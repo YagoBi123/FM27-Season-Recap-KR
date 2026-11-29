@@ -179,6 +179,7 @@ namespace SeasonReview
                 if (!targets.Exists(target => target.Page == _pageIndex))
                     return; // the tab changed, so its result is no longer needed
                 _pendingArtwork.Remove(decoded.Image);
+                Trail.Mark("picture upload " + (pixels == null ? "failed" : "ok"));
                 var texture = UploadPicture(decoded.Image, pixels, error);
                 _textures[decoded.Image] = texture;
                 if (texture != null)

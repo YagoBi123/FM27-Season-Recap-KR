@@ -52,6 +52,8 @@ namespace SeasonReview
         public string Tactic { get; set; }
         public List<LineupPlayer> Players { get; set; }
         public int MatchesWithLineup, MatchesInFormation;
+        /// <summary>Different formations started with over the matches with a lineup.</summary>
+        public int DistinctFormations;
 
         // Each row is a line of the formation. 0 is the goalkeeper; higher rows are farther upfield.
         public bool HasCompletePitch => Players?.Count == 11

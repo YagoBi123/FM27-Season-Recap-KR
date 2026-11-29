@@ -1,0 +1,112 @@
+using System;
+using UnityEngine;
+
+namespace SeasonReview
+{
+    /// <summary>The colours of the in-game review: classic (navy and gold), the club's own colours
+    /// (the default) or paper (a light newspaper look). Chosen with [Panel] Theme or the 🎨 button.</summary>
+    internal sealed class PanelPalette
+    {
+        public Color BoxBg, TitleBg, TileBg, TabBg, TabActiveBg, PagingActionBg, CloseBg, HeadRowBg, AltRowBg, HighlightBg, CardBorder,
+            TextColor, DimColor, AccentColor, NoticeColor;
+        public bool Light;
+
+        private static Color C(float r, float g, float b) => new Color(r, g, b, 1f);
+
+        public static readonly PanelPalette Classic = new PanelPalette
+        {
+            BoxBg = C(0.043f, 0.067f, 0.106f), TitleBg = C(0.075f, 0.114f, 0.173f), TileBg = C(0.106f, 0.153f, 0.227f),
+            TabBg = C(0.075f, 0.114f, 0.173f), TabActiveBg = C(0.239f, 0.188f, 0.094f), PagingActionBg = C(0.949f, 0.678f, 0.239f),
+            CloseBg = C(0.106f, 0.153f, 0.227f), HeadRowBg = C(0.098f, 0.145f, 0.212f), AltRowBg = C(0.086f, 0.129f, 0.192f),
+            HighlightBg = C(0.094f, 0.141f, 0.208f), CardBorder = C(0.165f, 0.224f, 0.318f), TextColor = C(0.937f, 0.949f, 0.965f),
+            DimColor = C(0.600f, 0.663f, 0.749f), AccentColor = C(0.961f, 0.690f, 0.247f), NoticeColor = C(0.961f, 0.690f, 0.247f),
+        };
+
+        public static readonly PanelPalette Paper = new PanelPalette
+        {
+            Light = true,
+            BoxBg = C(0.965f, 0.949f, 0.918f), TitleBg = C(0.937f, 0.914f, 0.867f), TileBg = C(1f, 1f, 1f),
+            TabBg = C(0.914f, 0.886f, 0.831f), TabActiveBg = C(0.918f, 0.839f, 0.827f), PagingActionBg = C(0.541f, 0.110f, 0.110f),
+            CloseBg = C(0.886f, 0.855f, 0.796f), HeadRowBg = C(0.914f, 0.886f, 0.831f), AltRowBg = C(0.941f, 0.922f, 0.882f),
+            HighlightBg = C(0.925f, 0.898f, 0.847f), CardBorder = C(0.788f, 0.761f, 0.706f), TextColor = C(0.10f, 0.10f, 0.10f),
+            DimColor = C(0.35f, 0.35f, 0.35f), AccentColor = C(0.541f, 0.110f, 0.110f), NoticeColor = C(0.541f, 0.110f, 0.110f),
+        };
+
+        /// <summary>Dark surfaces in the club's hue with a bright accent of the same hue; black, white
+        /// and grey clubs get neutral greys so they never turn an odd colour.</summary>
+        public static PanelPalette Club(byte r, byte g, byte b)
+        {
+            Color.RGBToHSV(new Color(r / 255f, g / 255f, b / 255f), out float h, out float s, out float v);
+            bool neutral = s < 0.18f || v < 0.12f;
+            float sat = neutral ? 0f : Math.Max(0.45f, Math.Min(0.9f, s));
+            Color Hsv(float value, float saturation) => Color.HSVToRGB(h, saturation, value);
+            // Deep blues and purples are dark even at full brightness: take saturation out until the
+            // accent reads well on the dark surfaces.
+            float accentSat = Math.Min(0.75f, sat);
+            while (!neutral && accentSat > 0.2f && Luminance(Hsv(1f, accentSat)) < 0.28f) accentSat -= 0.05f;
+            var accent = neutral ? C(0.91f, 0.91f, 0.93f) : Hsv(1f, accentSat);
+            return new PanelPalette
+            {
+                BoxBg = Hsv(0.09f, sat), TitleBg = Hsv(0.16f, sat), TileBg = Hsv(0.20f, sat * 0.9f),
+                TabBg = Hsv(0.15f, sat), TabActiveBg = Hsv(0.30f, sat), PagingActionBg = accent,
+                CloseBg = Hsv(0.22f, sat * 0.9f), HeadRowBg = Hsv(0.19f, sat), AltRowBg = Hsv(0.14f, sat),
+                HighlightBg = Hsv(0.17f, sat), CardBorder = Hsv(0.34f, sat * 0.8f), TextColor = C(0.96f, 0.96f, 0.97f),
+                DimColor = C(0.76f, 0.76f, 0.80f), AccentColor = accent, NoticeColor = accent,
+            };
+        }
+
+        /// <summary>WCAG relative luminance of a colour (0 black … 1 white).</summary>
+        private static float Luminance(Color c)
+        {
+            static float Linear(float x) => x <= 0.03928f ? x / 12.92f : (float)Math.Pow((x + 0.055f) / 1.055f, 2.4f);
+            return 0.2126f * Linear(c.r) + 0.7152f * Linear(c.g) + 0.0722f * Linear(c.b);
+        }
+
+        /// <summary>"classic", "club" (default) or "paper".</summary>
+        public static string Normalize(string theme)
+        {
+            string t = (theme ?? "").Trim().ToLowerInvariant();
+            return t is "classic" or "paper" ? t : "club";
+        }
+
+        public static string Next(string theme) => Normalize(theme) switch { "club" => "classic", "classic" => "paper", _ => "club" };
+    }
+
+    internal sealed partial class ReportPanel
+    {
+        private static PanelPalette _palette = PanelPalette.Classic;
+
+        private static Color BoxBg => _palette.BoxBg;
+        private static Color TitleBg => _palette.TitleBg;
+        private static Color TileBg => _palette.TileBg;
+        private static Color TabBg => _palette.TabBg;
+        private static Color TabActiveBg => _palette.TabActiveBg;
+        private static Color PagingActionBg => _palette.PagingActionBg;
+        private static Color CloseBg => _palette.CloseBg;
+        private static Color HeadRowBg => _palette.HeadRowBg;
+        private static Color AltRowBg => _palette.AltRowBg;
+        private static Color HighlightBg => _palette.HighlightBg;
+        private static Color CardBorder => _palette.CardBorder;
+        private static Color TextColor => _palette.TextColor;
+        private static Color DimColor => _palette.DimColor;
+        private static Color AccentColor => _palette.AccentColor;
+        private static Color NoticeColor => _palette.NoticeColor;
+
+        private static string ThemeLabel() =>
+            Plugin.LoadStrings().Get("panel.theme." + PanelPalette.Normalize(Plugin.PanelTheme?.Value));
+
+        /// <summary>Picks the colours for a report: the configured theme, with the club's colour for "club".</summary>
+        private static void ChoosePalette(ReportDocument document)
+        {
+            try
+            {
+                string theme = PanelPalette.Normalize(Plugin.PanelTheme?.Value);
+                if (theme == "paper") { _palette = PanelPalette.Paper; return; }
+                if (theme == "classic" || document?.Artwork == null) { _palette = PanelPalette.Classic; return; }
+                var (r, g, b) = document.Artwork.ClubColor;
+                _palette = PanelPalette.Club(r, g, b);
+            }
+            catch (Exception) { _palette = PanelPalette.Classic; }
+        }
+    }
+}

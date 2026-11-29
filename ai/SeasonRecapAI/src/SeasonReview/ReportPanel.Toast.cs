@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,14 +15,26 @@ namespace SeasonReview
         private GameObject _toastObject;
         private PanelSettings _toastSettings;
         private DateTime _toastUntil;
+        // Kept here (not in the panel's handler list, which a re-render clears) while the notice is up.
+        private Il2CppSystem.Action _toastCloseHandler;
 
         private void TickToast()
         {
             try
             {
                 if (_toastObject != null && DateTime.UtcNow >= _toastUntil) HideToast();
-                if (_toastObject != null || !_controller.HasAchievementToast || !GameHasFocus()) return;
-                if (_controller.TakeAchievementToast() is { } toast) ShowToast(toast);
+                if (_toastObject != null || !GameHasFocus()) return;
+                if (_controller.HasAchievementToast)
+                {
+                    if (_controller.TakeAchievementToast() is { } toast) ShowToast(toast);
+                    return;
+                }
+                if (UpdateNotice.TakeToast() is string version)
+                {
+                    var strings = Plugin.LoadStrings();
+                    ShowToast(new AchievementToast(strings.Format("update.toast.title", ("version", version)), null,
+                        strings.Get("update.toast.hint"), new List<ToastBadge>()));
+                }
             }
             catch (Exception e)
             {
@@ -63,9 +76,18 @@ namespace SeasonReview
             Round(card, 10f);
             Pad(card, 16f, 12f);
 
+            // The title with a close button: the only part of the notice that takes the pointer.
+            var head = Keep(new VisualElement());
+            if (_rows) head.style.flexDirection = _rowDirection;
+            head.style.alignItems = new StyleEnum<Align>(Align.Center);
+            head.style.marginBottom = new StyleLength(6f);
             var title = Keep(Text(PanelText.Bold("★ " + toast.Title), 17f, AccentColor, rich: true, wrap: false));
-            title.style.marginBottom = new StyleLength(6f);
-            card.Add(title);
+            title.style.flexGrow = new StyleFloat(1f);
+            title.style.flexShrink = new StyleFloat(1f);
+            title.style.minWidth = new StyleLength(0f);
+            head.Add(title);
+            Try(() => head.Add(ToastCloseButton()));
+            card.Add(head);
 
             foreach (var badge in toast.Badges)
             {
@@ -108,6 +130,32 @@ namespace SeasonReview
             root.Add(card);
         }
 
+        /// <summary>The "×" in the notice's corner. It only marks the notice as over; the next tick removes it
+        /// (never destroyed inside its own click).</summary>
+        private Button ToastCloseButton()
+        {
+            _toastCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(
+                new Action(() => Guarded("toast close", () => _toastUntil = DateTime.MinValue)));
+            var close = new Button();
+            close.text = "×";
+            close.tooltip = Plugin.LoadStrings().Get("toast.close");
+            close.style.fontSize = new StyleLength(18f);
+            close.style.color = new StyleColor(DimColor);
+            close.style.backgroundColor = new StyleColor(Color.clear);
+            close.style.width = new StyleLength(28f);
+            close.style.height = new StyleLength(28f);
+            close.style.marginLeft = new StyleLength(8f);
+            close.style.flexShrink = new StyleFloat(0f);
+            close.style.paddingLeft = close.style.paddingRight = close.style.paddingTop = close.style.paddingBottom = new StyleLength(0f);
+            close.style.borderTopWidth = close.style.borderBottomWidth = close.style.borderLeftWidth = close.style.borderRightWidth = new StyleFloat(1f);
+            close.style.borderTopColor = close.style.borderBottomColor = close.style.borderLeftColor = close.style.borderRightColor = new StyleColor(CardBorder);
+            Round(close, 14f);
+            if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
+            close.pickingMode = PickingMode.Position;
+            close.add_clicked(_toastCloseHandler);
+            return close;
+        }
+
         private void HideToast()
         {
             try { if (_toastObject != null) UnityEngine.Object.Destroy(_toastObject); }
@@ -116,6 +164,7 @@ namespace SeasonReview
             catch (Exception) { }
             _toastObject = null;
             _toastSettings = null;
+            _toastCloseHandler = null;
         }
     }
 }

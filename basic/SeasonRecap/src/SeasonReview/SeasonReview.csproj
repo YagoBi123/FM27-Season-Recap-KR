@@ -4,7 +4,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>SeasonRecapKR</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>2.12.4</Version>
+    <Version>3.5.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

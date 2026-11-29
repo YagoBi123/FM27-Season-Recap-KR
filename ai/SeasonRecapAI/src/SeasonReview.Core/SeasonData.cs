@@ -27,6 +27,11 @@ namespace SeasonReview
         public bool PenaltyWin, PenaltyLoss;
         public int GoalsFor, GoalsAgainst;
         public char Outcome => GoalsFor > GoalsAgainst ? 'W' : GoalsFor < GoalsAgainst ? 'L' : 'D';
+        /// <summary>The competition stage of the fixture as the game names it ("4강", "Group Stage"…), or null.</summary>
+        public string Stage;
+        /// <summary>Second leg of a two-legged tie, with the aggregate (from the club's side) when the game gives it.</summary>
+        public bool SecondLeg;
+        public int? AggregateFor, AggregateAgainst;
     }
 
     internal sealed class CupRun
@@ -37,6 +42,8 @@ namespace SeasonReview
         public bool PlayOff;
         public MatchResult LastMatch;
         public int Played, Won, Drawn, Lost;
+        /// <summary>The next fixture in this competition, when one is already scheduled.</summary>
+        public MatchResult NextMatch;
     }
 
     internal sealed class PlayerSeason
@@ -46,6 +53,11 @@ namespace SeasonReview
         public int Age, Appearances, Goals, Assists, Minutes;
         public int? Starts;
         public double AverageRating;
+
+        /// <summary>Visible attributes (1-20) by name, e.g. "Finishing"; empty when the game gave none.</summary>
+        public Dictionary<string, double> Attributes = new(StringComparer.Ordinal);
+        /// <summary>The player-card rating this report gave (kept with the season's player history).</summary>
+        public int? CardOverall;
 
         /// <summary>Out on loan this season (sent out in this season's transfers). The game's
         /// season statistics then mostly come from the loan club.</summary>
@@ -123,6 +135,8 @@ namespace SeasonReview
         public LeagueRecord Total, Home, Away;
         public int LongestWinningRun, LongestUnbeatenRun;
         public MatchResult BiggestWin, HeaviestDefeat; // competitive matches only
+        /// <summary>Competitive games still to play, in date order (no score yet).</summary>
+        public List<MatchResult> Upcoming = new();
         public int LeagueFixturesRemaining;
         /// <summary>Play-off fixtures of the club without a result. The season is not complete
         /// while one is left, so the report includes the play-offs.</summary>
@@ -416,6 +430,14 @@ namespace SeasonReview
                 bool played = Bool(f.Get("HasResult"));
                 if (!played)
                 {
+                    string nextHome = Text(f.Get("HomeTeam.Name")), nextAway = Text(f.Get("AwayTeam.Name"));
+                    if (!Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && data.Upcoming.Count < 60)
+                        data.Upcoming.Add(new MatchResult
+                        {
+                            Date = Date(f.Get("FixtureDate")), Competition = competition, League = league, PlayOff = playOff,
+                            Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome,
+                            Stage = StageText(f.Get("StageName"), competition),
+                        });
                     if (league) data.LeagueFixturesRemaining++;
                     else if (playOff) data.PlayOffFixturesRemaining++;
                     else if (SeasonEnd.IsCompetitiveCup(data.Division, competition, f.Get("Competition.IsFriendly")))
@@ -448,6 +470,10 @@ namespace SeasonReview
                     GoalsFor = isHome ? homeGoals.Value : awayGoals.Value,
                     GoalsAgainst = isHome ? awayGoals.Value : homeGoals.Value,
                     Score = Text(f.Get("Result")) ?? $"{homeGoals}-{awayGoals}",
+                    Stage = StageText(f.Get("StageName"), competition),
+                    SecondLeg = Bool(f.Get("IsSecondLeg")),
+                    AggregateFor = Int(f.Get(isHome ? "AggregateHomeScore" : "AggregateAwayScore")),
+                    AggregateAgainst = Int(f.Get(isHome ? "AggregateAwayScore" : "AggregateHomeScore")),
                 });
             }
 
@@ -480,8 +506,21 @@ namespace SeasonReview
                     Drawn = group.Count(m => m.Outcome == 'D'),
                     Lost = group.Count(m => m.Outcome == 'L'),
                     LastMatch = last,
+                    NextMatch = data.Upcoming.Where(u => u.Competition == group.Key.Competition && u.PlayOff == group.Key.PlayOff)
+                        .OrderBy(u => u.Date ?? DateTime.MaxValue).FirstOrDefault(),
                 });
             }
+        }
+
+        /// <summary>The fixture's stage name, or null when the game gave nothing usable (an empty
+        /// value, an object name instead of text, or just the competition's own name).</summary>
+        private static string StageText(string value, string competition)
+        {
+            string text = Text(value)?.Trim();
+            if (string.IsNullOrEmpty(text) || text.Length > 40 || text.StartsWith("#", StringComparison.Ordinal)
+                || text.Contains("Reference") || text.Contains("FM.UI") || text.Contains("Il2Cpp")) return null;
+            if (competition != null && string.Equals(text, competition, StringComparison.OrdinalIgnoreCase)) return null;
+            return text;
         }
 
         private static LeagueRecord Tally(IEnumerable<MatchResult> matches)
@@ -551,6 +590,7 @@ namespace SeasonReview
                     ContractEnd = Date(p.Get("FullContract.EndDate")),
                     WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue"))),
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
+                    Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
                 });
             }
             if (data.Players.Count == 0) throw new InvalidOperationException("no players");

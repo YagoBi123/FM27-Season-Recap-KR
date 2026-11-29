@@ -476,8 +476,16 @@ namespace SeasonReview
                     break;
                 case GradeCard grade:
                     rows.Add(new PanelRow { Kind = PanelRowKind.Highlight, Cells = new[] { Clean(grade.Title), Clean(grade.Grade), Clean(grade.Detail) } });
-                    rows.Add(Single(PanelRowKind.Note, string.Join(" → ", grade.Levels.Select((name, i) => i == grade.Level ? "[" + name + "]" : name))));
+                    rows.Add(Single(PanelRowKind.Note, string.Join(" → ", grade.Levels.Select((name, i) => i == grade.Level && !grade.Locked ? "[" + name + "]" : name))));
                     if (!string.IsNullOrEmpty(grade.NextText)) rows.Add(Single(PanelRowKind.Note, grade.NextText));
+                    if (grade.Stats.Count > 0)
+                    {
+                        var gradeStats = new Facts();
+                        foreach (var (label, value, sub) in grade.Stats)
+                            gradeStats.Items.Add((label, string.IsNullOrEmpty(sub) ? value : value + " · " + sub));
+                        AddBlock(rows, gradeStats, artwork);
+                    }
+                    if (grade.Compare.Count == 0 && !string.IsNullOrEmpty(grade.Verdict)) rows.Add(Single(PanelRowKind.Note, grade.Verdict));
                     if (grade.Strip.Count > 0)
                     {
                         rows.Add(Single(PanelRowKind.Heading, grade.StripTitle));

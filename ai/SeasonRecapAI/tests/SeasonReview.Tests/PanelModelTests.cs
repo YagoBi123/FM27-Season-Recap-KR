@@ -24,7 +24,7 @@ namespace SeasonReview.Tests
             var model = PanelModelBuilder.Build(doc, strings);
 
             Assert.Equal(doc.Sections.Select(s => s.Id), model.Tabs.Select(t => t.Id));
-            Assert.Equal(new[] { "summary", "wrapped", "career", "achievements", "fut", "story", "fans", "league", "timeline", "lineup", "players", "awards", "injuries", "transfers", "finances", "board", "outlook" }, model.Tabs.Select(t => t.Id));
+            Assert.Equal(new[] { "summary", "wrapped", "league", "timeline", "players", "awards", "injuries", "lineup", "fut", "transfers", "finances", "board", "fans", "story", "career", "achievements", "outlook" }, model.Tabs.Select(t => t.Id));
             Assert.Equal(new[] { "Summary", "Achievements", "League", "Timeline", "Lineup", "Transfers", "Finances", "Awards", "Players", "Injuries", "Board", "Next season" }, model.Tabs.Select(t => t.Label));
             Assert.Equal(Enumerable.Range(1, 17).Select(i => $"{i} / 17"), model.Tabs.Select(tab => tab.PagePosition));
             string html = HtmlRenderer.Render(doc);

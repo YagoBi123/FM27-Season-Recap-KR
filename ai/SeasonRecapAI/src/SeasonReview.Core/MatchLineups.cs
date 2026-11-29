@@ -81,6 +81,7 @@ namespace SeasonReview
                     .ThenByDescending(group => group.Key.Length).First().Key,
                 MatchesWithLineup = teams.Count,
                 MatchesInFormation = selectedMatches.Length,
+                DistinctFormations = teams.Select(xi => xi.Label).Where(label => !string.IsNullOrEmpty(label)).Distinct().Count(),
                 Players = new List<LineupPlayer>(),
             };
             for (int slot = 0; slot < best.Length; slot++)

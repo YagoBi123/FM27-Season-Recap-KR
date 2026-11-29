@@ -1,3 +1,4 @@
+using System.Linq;
 namespace SeasonReview
 {
     /// <summary>
@@ -86,13 +87,15 @@ namespace SeasonReview
             spec.List(Team + ".Players", new Spec { AwardHistory = true, PlayerPath = "", PlayerInjuryHistory = true }.Value(
                 "Name", "Age", "ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
                 "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", InjuryHistory.PlayerSeasonCount,
-                "FullContract.EndDate", "FullContract.Wage", "SquadNumber"), 80, Players);
+                "FullContract.EndDate", "FullContract.Wage", "SquadNumber")
+                .Value(PlayerAttributes.Names.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 80, Players);
 
             // Fixture list of the whole season: the game's screen passes these context values.
             var fixture = new Spec { CompetitionIdPath = "Competition", FixtureFinal = true, FixtureLineup = true }.Value(
                 "FixtureDate", "Competition.Name", "Competition.IsFriendly",
                 "HomeTeam.Name", "AwayTeam.Name", "HomeScore", "AwayScore", "HasResult", "Result",
-                "HomeTeamWon", "AwayTeamWon", "IsPlayOffs");
+                "HomeTeamWon", "AwayTeamWon", "IsPlayOffs",
+                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore");
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
 

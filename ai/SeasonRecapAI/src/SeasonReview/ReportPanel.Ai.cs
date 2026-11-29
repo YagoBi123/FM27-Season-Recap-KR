@@ -66,6 +66,7 @@ namespace SeasonReview
                 Plugin.L.LogInfo($"AI writing: asking {engine} (up to {timeout} s).");
                 string gameDate = document.GameDateText;
                 bool final = document.Banner != null && document.Banner == strings.Get("banner.final");
+                Trail.Mark("ai start " + engine);
                 _aiTask = Task.Run(() => AiEngines.Ask(prompt, engine, timeout, cache, final, gameDate));
                 return;
             }
@@ -102,6 +103,7 @@ namespace SeasonReview
             _aiTask = null;
             _aiDocument = null;
             var strings = Plugin.LoadStrings();
+            Trail.Mark("ai done " + task.Status);
             if (task.IsFaulted || task.IsCanceled || task.Result == null)
             {
                 Plugin.L.LogWarning("AI writing failed: " + (task.Exception?.GetBaseException().Message ?? "no answer"));
@@ -112,7 +114,9 @@ namespace SeasonReview
             try
             {
                 AiEdition.Apply(document, strings, task.Result);
+                Trail.Mark("ai applied");
                 if (_open && _model?.Document == document) Guarded("ai", () => RefreshAfterAi(document));
+                Trail.Mark("ai shown");
             }
             catch (Exception e) { Plugin.L.LogWarning("AI answer could not be shown: " + e.Message); }
         }

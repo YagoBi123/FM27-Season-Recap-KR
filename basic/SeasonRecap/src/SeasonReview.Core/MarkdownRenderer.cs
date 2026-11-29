@@ -256,6 +256,8 @@ namespace SeasonReview
                 case GradeCard grade:
                     m.Append("**").Append(Inline(grade.Grade)).Append("** · ").AppendLine(Inline(grade.Detail)).AppendLine();
                     if (!string.IsNullOrEmpty(grade.NextText)) m.AppendLine(Inline(grade.NextText)).AppendLine();
+                    foreach (var (label, value, sub) in grade.Stats) m.Append("- ").AppendLine(Inline(label + ": " + value + (string.IsNullOrEmpty(sub) ? "" : " (" + sub + ")")));
+                    if (grade.Stats.Count > 0) m.AppendLine();
                     if (!string.IsNullOrEmpty(grade.Verdict)) m.AppendLine(Inline(grade.Verdict)).AppendLine();
                     foreach (var item in grade.Invaders) m.Append("- ").AppendLine(Inline(item));
                     foreach (var item in grade.Highlights) m.Append("- ").AppendLine(Inline(item));

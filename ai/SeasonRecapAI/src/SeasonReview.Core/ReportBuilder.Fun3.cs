@@ -25,18 +25,27 @@ namespace SeasonReview
 
         // ── Tab order ──────────────────────────────────────────────────────
 
+        // Nine main tabs; a group with more than one page shows its pages as smaller tabs.
         private static readonly string[][] TabGroups =
         {
-            new[] { "summary", "wrapped", "career", "achievements", "fut" },
-            new[] { "story", "fans" },
-            new[] { "league", "timeline", "lineup" },
-            new[] { "players", "awards", "injuries" },
-            new[] { "transfers", "finances", "board", "outlook" },
+            new[] { "summary" },
+            new[] { "now" },
+            new[] { "wrapped" },
+            new[] { "league", "timeline" },
+            new[] { "players", "awards", "injuries", "lineup" },
+            new[] { "fut" },
+            new[] { "transfers", "finances" },
+            new[] { "board", "fans", "story" },
+            new[] { "career" },
+            new[] { "achievements" },
+            new[] { "outlook" },
         };
 
         /// <summary>Puts the pages in reading order by group; a page not listed goes last, in its own group.</summary>
-        private static void ArrangeTabs(ReportDocument doc)
+        private void ArrangeTabs(ReportDocument doc)
         {
+            doc.TabGroupNames.Clear();
+            for (int g = 0; g < TabGroups.Length; g++) doc.TabGroupNames.Add(_s.Get("panel.group." + g));
             var order = TabGroups.SelectMany((ids, group) => ids.Select(id => (Id: id, Group: group))).ToList();
             int Rank(ReportSection section) => order.FindIndex(o => o.Id == section.Id);
             var arranged = doc.Sections.OrderBy(s => Rank(s) < 0 ? int.MaxValue : Rank(s)).ToList();

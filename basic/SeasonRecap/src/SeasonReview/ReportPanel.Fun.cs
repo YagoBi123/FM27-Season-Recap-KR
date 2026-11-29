@@ -62,27 +62,41 @@ namespace SeasonReview
             var strings = Plugin.LoadStrings();
             if (headings.Count >= 3)
             {
-                var bar = new VisualElement();
+                // One quiet row that scrolls sideways: small links with dots between, the label first.
+                var bar = new ScrollView(ScrollViewMode.Horizontal);
                 bar.style.flexShrink = new StyleFloat(0f);
-                if (_rows) bar.style.flexDirection = _rowDirection;
-                bar.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
-                bar.style.alignItems = new StyleEnum<Align>(Align.Center);
-                bar.style.marginBottom = new StyleLength(8f);
+                bar.style.marginBottom = new StyleLength(10f);
+                bar.style.paddingTop = bar.style.paddingBottom = new StyleLength(4f);
+                bar.style.borderTopWidth = bar.style.borderBottomWidth = new StyleFloat(1f);
+                bar.style.borderTopColor = bar.style.borderBottomColor = new StyleColor(CardBorder);
                 var label = Text(strings.Get("panel.jump"), 12f, DimColor, wrap: false);
-                label.style.marginRight = new StyleLength(6f);
+                label.style.marginRight = new StyleLength(8f);
+                label.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold);
+                label.style.alignSelf = new StyleEnum<Align>(Align.Center);
                 bar.Add(label);
-                foreach (var (text, element) in headings.Take(12))
+                var seen = new HashSet<string>(System.StringComparer.Ordinal);
+                int shown = 0;
+                foreach (var (text, element) in headings)
                 {
-                    string name = string.IsNullOrEmpty(text) ? "?" : text.Length > 16 ? text.Substring(0, 15) + "…" : text;
+                    if (shown >= 14) break;
+                    string name = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+                    if (name == null || !seen.Add(name)) continue;
+                    if (name.Length > 18) name = name.Substring(0, 17) + "…";
+                    if (shown > 0)
+                    {
+                        var dot = Text("·", 12f, CardBorder, wrap: false);
+                        dot.style.alignSelf = new StyleEnum<Align>(Align.Center);
+                        dot.pickingMode = PickingMode.Ignore;
+                        bar.Add(dot);
+                    }
                     var target = element;
-                    var jump = MakeButton(name, TabBg, () => Try(() =>
+                    var jump = JumpLink(name, () => Try(() =>
                     {
                         float y = target.worldBound.y - view.contentContainer.worldBound.y;
                         view.scrollOffset = new Vector2(0f, System.Math.Max(0f, y - 6f));
                     }));
-                    jump.style.marginRight = new StyleLength(4f);
-                    jump.style.marginBottom = new StyleLength(4f);
                     bar.Add(jump);
+                    shown++;
                 }
                 view.Insert(0, bar);
             }
@@ -141,7 +155,7 @@ namespace SeasonReview
                 head.style.flexDirection = _rowDirection;
                 head.style.alignItems = new StyleEnum<Align>(Align.Center);
                 head.Add(Text(PanelText.Bold(slide.Kicker), 11f, new Color(ink.r, ink.g, ink.b, 0.8f), rich: true, wrap: false));
-                var number = Text((i + 1) + " / " + total, 10f, new Color(ink.r, ink.g, ink.b, 0.6f), wrap: false);
+                var number = Text((i + 1) + " / " + total, 11f, new Color(ink.r, ink.g, ink.b, 0.6f), wrap: false);
                 number.style.marginLeft = new StyleLength(8f);
                 head.Add(number);
                 tile.Add(head);
@@ -324,6 +338,28 @@ namespace SeasonReview
             return row;
         }
 
+        /// <summary>A line of the manager's own shape: five columns, each card in its own one.</summary>
+        private VisualElement FutPlacedRow(List<FutCard> cards, int[] sides, float scale)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = _rowDirection;
+            row.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            for (int column = -2; column <= 2; column++)
+            {
+                int at = System.Array.IndexOf(sides, column);
+                if (at >= 0)
+                {
+                    row.Add(FutCardElement(cards[at], scale));
+                    continue;
+                }
+                var gap = new VisualElement();
+                gap.style.width = new StyleLength(166f * scale); // a card and its margin
+                gap.style.flexShrink = new StyleFloat(0f);
+                row.Add(gap);
+            }
+            return row;
+        }
+
         private VisualElement FutSquadElement(FutSquad squad)
         {
             var root = new VisualElement();
@@ -350,9 +386,56 @@ namespace SeasonReview
                 pitch.style.borderTopColor = pitch.style.borderBottomColor = pitch.style.borderLeftColor = pitch.style.borderRightColor = new StyleColor(new Color(1f, 1f, 1f, 0.3f));
                 Round(pitch, 14f);
                 Pad(pitch, 10f, 8f);
-                pitch.Add(Spaced(Text(PanelText.Bold(squad.TotsTitle) + "  " + squad.Formation, 14f, TextColor, rich: true, wrap: false), 0f, 6f));
-                for (int line = squad.Lines.Count - 1; line >= 0; line--)
-                    pitch.Add(FutRow(squad.Lines[line], 0.88f, true));
+                var shapes = squad.Shapes.Count > 0 ? squad.Shapes
+                    : new List<FutShape> { new FutShape { Formation = squad.Formation, Lines = squad.Lines } };
+                var title = Text(PanelText.Bold(squad.TotsTitle) + "  " + shapes[0].Formation, 14f, TextColor, rich: true, wrap: false);
+                pitch.Add(Spaced(title, 0f, 6f));
+                // Every formation is built at once and only one is shown, so the pictures load as usual.
+                var views = new List<VisualElement>();
+                var buttons = new List<Button>();
+                void Show(int pick)
+                {
+                    for (int v = 0; v < views.Count; v++)
+                        views[v].style.display = new StyleEnum<DisplayStyle>(v == pick ? DisplayStyle.Flex : DisplayStyle.None);
+                    for (int v = 0; v < buttons.Count; v++)
+                        buttons[v].style.backgroundColor = new StyleColor(v == pick ? AccentColor : TabBg);
+                    title.text = PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation;
+                }
+                if (shapes.Count > 1 && _rows)
+                {
+                    var bar = new VisualElement();
+                    bar.style.flexDirection = _rowDirection;
+                    bar.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                    bar.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                    bar.style.marginBottom = new StyleLength(8f);
+                    for (int b = 0; b < shapes.Count; b++)
+                    {
+                        int chosen = b;
+                        string label = shapes[b].Mine && !string.IsNullOrEmpty(squad.MineLabel) ? squad.MineLabel + " " + shapes[b].Formation : shapes[b].Formation;
+                        var button = MakeButton(label, TabBg, () => Show(chosen));
+                        button.style.marginRight = new StyleLength(6f);
+                        button.style.fontSize = new StyleLength(12.5f * TextScale);
+                        buttons.Add(button);
+                        bar.Add(button);
+                    }
+                    pitch.Add(bar);
+                }
+                foreach (var shape in shapes)
+                {
+                    var view = new VisualElement();
+                    for (int line = shape.Lines.Count - 1; line >= 0; line--)
+                    {
+                        var row = shape.Lines[line];
+                        var sides = shape.Sides != null && line < shape.Sides.Length ? shape.Sides[line] : null;
+                        if (sides != null && sides.Length == row.Count && sides.Distinct().Count() == sides.Length && _rows)
+                            view.Add(FutPlacedRow(row, sides, 0.88f));
+                        else view.Add(FutRow(row, 0.88f, true));
+                    }
+                    views.Add(view);
+                    pitch.Add(view);
+                    if (!_rows) break; // without side-by-side rows only the first formation is shown
+                }
+                Show(0);
                 root.Add(pitch);
             }
             return root;

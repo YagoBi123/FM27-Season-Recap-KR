@@ -56,7 +56,9 @@ namespace SeasonReview
             foreach (var cup in _d.Cups.Where(c => !c.PlayOff && usedNames.Add(c.Competition)))
             {
                 var card = GameCard(cup.Competition);
+                try { card.Outcome ??= CupOutcome(cup); } catch (Exception) { /* the stage is an extra */ }
                 if (cup.LastMatch != null) AddFact(card.Facts, "cups.last", MatchLine(cup.LastMatch));
+                if (cup.NextMatch != null) AddFact(card.Facts, "cups.next", MatchPreview(cup.NextMatch));
                 section.Add(card);
             }
             foreach (var title in _d.ConfirmedTitles.Where(usedNames.Add)) section.Add(GameCard(title));
@@ -68,6 +70,45 @@ namespace SeasonReview
             }
         }
 
+        // ── Cup runs: where it ended (or where it stands) ───────────────────
+
+        private static bool StageHas(string stage, params string[] words) =>
+            stage != null && words.Any(w => stage.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+
+        /// <summary>A final, but not a semi- or quarter-final.</summary>
+        internal static bool IsFinalStage(string stage) =>
+            stage != null && !StageHas(stage, "준결승", "semi", "quarter", "yarı", "çeyrek", "8강", "4강", "16강")
+            && (stage.Trim() == "결승" || StageHas(stage, "결승전", "final"));
+
+        /// <summary>A group or league phase: losing its last game does not mean going out.</summary>
+        internal static bool IsGroupStage(string stage) =>
+            StageHas(stage, "조별", "그룹", "리그 페이즈", "리그 스테이지", "group", "grup", "league phase", "league stage", "lig aşaması");
+
+        /// <summary>
+        /// "8강 진출", "4강 탈락", "준우승", "조별리그 탈락"… from the game's stage names; null when
+        /// it cannot be told (no stage names, or a pause between rounds that could go either way).
+        /// </summary>
+        private string CupOutcome(CupRun cup)
+        {
+            var last = cup.LastMatch;
+            if (cup.NextMatch != null)
+                return cup.NextMatch.Stage != null ? _s.Format("cup.stage.next", ("stage", cup.NextMatch.Stage)) : _s.Get("cup.alive");
+            if (last == null) return null;
+            string stage = last.Stage;
+            bool lostTie = last.SecondLeg
+                ? last.AggregateFor is int forTotal && last.AggregateAgainst is int againstTotal
+                    && (forTotal < againstTotal || forTotal == againstTotal && last.PenaltyLoss)
+                : last.Outcome == 'L' || last.PenaltyLoss;
+            bool decided = _d.SeasonComplete || lostTie && !IsGroupStage(stage);
+            if (stage == null) return _d.SeasonComplete ? _s.Get("cup.out") : null;
+            if (decided) return IsFinalStage(stage) ? _s.Get("cup.runnerup") : _s.Format("cup.stage.out", ("stage", stage));
+            return _s.Format("cup.stage.reached", ("stage", stage));
+        }
+
+        private string MatchPreview(MatchResult m) =>
+            (m.Date is DateTime day ? _s.Date(day) + " · " : "") + _s.Get(m.Home ? "common.home" : "common.away") + " · " + (m.Opponent ?? "?")
+            + (m.Stage != null ? " (" + m.Stage + ")" : "");
+
         private void AddStandings(ReportSection section)
         {
             var form = _d.Matches.Where(m => m.League).OrderBy(m => m.Date).TakeLast(5)
@@ -77,9 +118,16 @@ namespace SeasonReview
             if (form.Length > 0) AddFact(facts, "details.recentform", string.Join(" · ", form));
             if (history.Length > 0) AddFact(facts, "details.positionhistory", string.Join(" → ", history));
             if (facts.Items.Count > 0) section.Add(facts);
+            AddStandingsTable(section);
+            AddRecords(section, "details.adjustments", _d.Details?.LeagueAdjustments);
+        }
+
+        /// <summary>The full league table with crests, zones and the club highlighted.</summary>
+        private void AddStandingsTable(ReportSection section, string headingKey = null)
+        {
             if (_d.Standings.Count > 0)
             {
-                section.Add(new Subheading { Text = _s.Get("details.standings") });
+                section.Add(new Subheading { Text = _s.Get("details.standings"), Key = headingKey });
                 var table = NewTable(new[] { "tile.position", "details.team", "league.played", "league.won",
                     "league.drawn", "league.lost", "details.goaldifference", "league.points" },
                     false, false, true, true, true, true, true, true);
@@ -110,7 +158,6 @@ namespace SeasonReview
                     section.Add(new Note { Text = legend });
                 }
             }
-            AddRecords(section, "details.adjustments", _d.Details?.LeagueAdjustments);
         }
 
         private bool AddTacticalLineup(ReportSection section)

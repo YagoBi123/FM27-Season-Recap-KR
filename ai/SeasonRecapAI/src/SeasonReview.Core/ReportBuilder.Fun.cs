@@ -371,13 +371,32 @@ namespace SeasonReview
                 stats.Add(new FutStat(_s.Get("fut.stat.starts"), Clamp(30 + 65 * startShare)));
                 stats.Add(new FutStat(_s.Get("fut.stat.exp"), Clamp(p.Age > 0 ? 30 + (p.Age - 16) * 3.5 : 50)));
 
+                // With the game's attributes the card is FIFA-like: six face stats from the attributes,
+                // an overall weighted for the position, and this season's form on top (-3 to +6).
+                string formTag = null;
+                bool fromAttributes = p.Attributes != null && p.Attributes.Count >= PlayerAttributes.Needed;
+                if (fromAttributes)
+                {
+                    var face = PlayerAttributes.FaceStats(p.Attributes, keeper);
+                    int baseOverall = PlayerAttributes.Overall(p.Attributes, face, position);
+                    int form = p.Appearances >= 3 && p.AverageRating > 0
+                        ? (int)Math.Round(Math.Max(-3, Math.Min(6, (ShrunkRating(p.AverageRating, p.Appearances) - 6.8) * 6))) : 0;
+                    overall = Math.Max(40, Math.Min(99, baseOverall + form));
+                    string[] keys = keeper ? new[] { "div", "han", "kic", "ref", "spd", "pos" } : new[] { "pac", "sho", "pas", "dri", "def", "phy" };
+                    stats = keys.Select((key, i) => new FutStat(_s.Get("fut.stat." + key), face[i])).ToList();
+                    formTag = _s.Format("fut.formtag", ("base", N(baseOverall)), ("value", (form >= 0 ? "+" : "") + N(form)));
+                    _futFromAttributes = true;
+                }
+                p.CardOverall = fromAttributes ? overall : null;
+
                 int? delta = null;
                 var before = previous.FirstOrDefault(s => p.PersonId != null && s.PersonId == p.PersonId)
                     ?? previous.FirstOrDefault(s => string.Equals(s.Name, p.Name, StringComparison.OrdinalIgnoreCase));
                 if (before != null && before.Appearances >= 3 && before.AverageRating > 0)
                 {
-                    int old = PastOverall(before, previousTop, group) ?? overall;
-                    delta = overall - old;
+                    // Cards from attributes compare only with cards from attributes.
+                    int? old = fromAttributes ? before.CardOverall : before.CardOverall == null ? PastOverall(before, previousTop, group) : null;
+                    if (old is int was) delta = overall - was;
                 }
 
                 string kind = "normal";
@@ -386,28 +405,20 @@ namespace SeasonReview
                 else if (boot == p) kind = "boot";
                 else if (p.Age > 0 && p.Age <= 21 && overall >= 68) kind = "future";
                 string line1 = _s.Format("fut.line1", ("apps", N(p.Appearances)), ("goals", N(p.Goals)), ("assists", N(p.Assists)));
-                string line2 = _s.Format("fut.line2", ("rating", Rating(p)), ("age", N(p.Age)));
+                string line2 = _s.Format("fut.line2", ("rating", Rating(p)), ("age", N(p.Age))) + (formTag == null ? "" : " · " + formTag);
                 built.Add((p, new FutCard(p.Name, position, overall, FutTier(overall), kind, null, stats, _d.Artwork?.Face(p.PersonId), group, delta, line1, line2)));
             }
 
-            // Team of the season: 1-4-3-3 by the best cards of each line; missing places from the rest.
+            // Team of the season in the shape the manager used most, then 4-3-3, 4-2-3-1 and 4-4-2.
+            // The first shape that can be filled decides who is TOTS; the others are other views of it.
+            var cardsOnly = built.Select(b => b.Card).ToList();
+            var shapes = new List<(string Formation, bool Mine, List<List<FutCard>> Lines, int[][] Sides)>();
+            foreach (var (formation, mine, rows, sides) in TotsShapes())
+                if (PickTots(cardsOnly, rows) is { } lines) shapes.Add((formation, mine, lines, sides));
+            bool hasTots = shapes.Count > 0;
             var tots = new HashSet<string>(StringComparer.Ordinal);
-            int[] wanted = { 1, 4, 3, 3 };
+            if (hasTots) foreach (var c in shapes[0].Lines.SelectMany(l => l)) tots.Add(c.Name);
             var ordered = built.OrderByDescending(b => b.Card.Overall).ThenByDescending(b => b.Player.Appearances).ToList();
-            var picked = new List<FutCard>[4] { new(), new(), new(), new() };
-            for (int g = 0; g < 4; g++)
-                foreach (var b in ordered.Where(o => o.Card.Line == g && !tots.Contains(o.Card.Name)).Take(wanted[g]))
-                {
-                    tots.Add(b.Card.Name);
-                    picked[g].Add(b.Card);
-                }
-            for (int g = 1; g < 4; g++)
-                foreach (var b in ordered.Where(o => o.Card.Line != 0 && !tots.Contains(o.Card.Name)).Take(wanted[g] - picked[g].Count))
-                {
-                    tots.Add(b.Card.Name);
-                    picked[g].Add(b.Card);
-                }
-            bool hasTots = picked.Sum(l => l.Count) >= 11;
 
             string Label(FutCard c) => c.Kind == "normal" ? _s.Get("fut.tier." + c.Tier) : _s.Get("fut.kind." + c.Kind);
             foreach (var (player, card) in ordered)
@@ -418,17 +429,173 @@ namespace SeasonReview
             }
             _d.Tots.Clear();
             if (hasTots)
-                foreach (var tc in picked.SelectMany(l => l))
+                foreach (var tc in shapes[0].Lines.SelectMany(l => l))
                 {
                     var source = built.First(b => b.Card.Name == tc.Name).Player;
                     var shown = _futCards.First(f => f.Name == tc.Name);
                     _d.Tots.Add(new TotsEntry { Name = tc.Name, PersonId = source.PersonId, Position = tc.Position, Overall = tc.Overall, Kind = shown.Kind });
                 }
-            _futTots = hasTots ? picked.Select(line => line.Select(c => _futCards.First(f => f.Name == c.Name)).ToList()).ToList() : null;
+            // Cards as shown: a player picked only in another shape still gets the TOTS look there.
+            FutCard Shown(FutCard c)
+            {
+                var card = _futCards.First(f => f.Name == c.Name);
+                if (card.Kind is "normal" or "future") card = card with { Kind = "tots", KindLabel = _s.Get("fut.kind.tots") };
+                return card;
+            }
+            _futShapes = shapes.Select(shape => (shape.Formation, shape.Mine, shape.Lines.Select(line => line.Select(Shown).ToList()).ToList(), shape.Sides)).ToList();
+            _futTots = hasTots ? _futShapes[0].Lines : null;
             return _futCards;
         }
 
         private List<List<FutCard>> _futTots;
+        private bool _futFromAttributes;
+
+        /// <summary>How the card numbers are made, in three small tables: stats, overall, form.</summary>
+        private void AddFutGuide(ReportSection section)
+        {
+            if (!_futFromAttributes) return;
+            section.Add(new Subheading { Text = _s.Get("fut.guide.title"), Key = "fut.guide.title" });
+            section.Add(new Paragraph { Text = _s.Get("fut.guide.scale") });
+            string Recipe((string Name, double Weight)[] parts) =>
+                string.Join(" · ", parts.Select(part => _s.Get("fut.attr." + part.Name) + " " + N((int)Math.Round(part.Weight * 100)) + "%"));
+            var stats = new Table { Headers = new[] { _s.Get("fut.guide.h.stat"), _s.Get("fut.guide.h.from") } };
+            foreach (var (key, parts) in PlayerAttributes.FieldRecipes) stats.Rows.Add(new[] { _s.Get("fut.stat." + key), Recipe(parts) });
+            foreach (var (key, parts) in PlayerAttributes.KeeperRecipes) stats.Rows.Add(new[] { "GK " + _s.Get("fut.stat." + key), Recipe(parts) });
+            section.Add(stats);
+            var fieldKeys = PlayerAttributes.FieldRecipes.Select(r => r.Key).ToArray();
+            var keeperKeys = PlayerAttributes.KeeperRecipes.Select(r => r.Key).ToArray();
+            var overall = new Table { Headers = new[] { _s.Get("fut.guide.h.pos"), _s.Get("fut.guide.h.weights") } };
+            foreach (var (positions, weights) in PlayerAttributes.OverallWeights)
+            {
+                var keys = positions == "GK" ? keeperKeys : fieldKeys;
+                var parts = weights.Select((w, i) => (Key: keys[i], W: w)).Where(x => x.W > 0).OrderByDescending(x => x.W)
+                    .Select(x => _s.Get("fut.stat." + x.Key) + " " + N((int)Math.Round(x.W * 100)) + "%");
+                overall.Rows.Add(new[] { positions, string.Join(" · ", parts) });
+            }
+            section.Add(overall);
+            section.Add(new Bullets { Items = { _s.Get("fut.guide.mind"), _s.Get("fut.guide.form"), _s.Get("fut.guide.tiers"), _s.Get("fut.guide.fallback") } });
+        }
+        private List<(string Formation, bool Mine, List<List<FutCard>> Lines, int[][] Sides)> _futShapes = new();
+
+        private static readonly string[] StandardShapes = { "4-3-3", "4-2-3-1", "4-4-2" };
+
+        /// <summary>The shapes the team of the season can be shown in: the manager's own first
+        /// (from the most used starting eleven), then the usual three. Rows are goalkeeper first,
+        /// each row's places from left to right.</summary>
+        private List<(string Formation, bool Mine, string[][] Rows, int[][] Sides)> TotsShapes()
+        {
+            var list = new List<(string, bool, string[][], int[][])>();
+            // The manager's own eleven, place by place: each slot of the most used starting
+            // eleven keeps its position and its side of the pitch (left-centre DM, right-centre CM...).
+            if (OwnSlots() is { } own)
+                list.Add((own.Label, true, own.Rows, own.Sides));
+            else if (OwnShape() is { } mine)
+                list.Add((string.Join("-", mine), true, ShapeRows(mine), null));
+            foreach (var standard in StandardShapes)
+            {
+                if (list.Count > 0 && list[0].Item1 == standard && list[0].Item4 == null) continue;
+                list.Add((standard, false, ShapeRows(standard.Split('-').Select(int.Parse).ToArray()), null));
+            }
+            return list;
+        }
+
+        /// <summary>The slots of the most used starting eleven, goalkeeper first, each line from left
+        /// to right with its side (-2 left ... 2 right); null when the eleven is not fully known.</summary>
+        private (string Label, string[][] Rows, int[][] Sides)? OwnSlots()
+        {
+            var lineup = _d.MatchLineup ?? _d.Details?.Lineup;
+            if (lineup?.HasCompletePitch != true || lineup.MatchesWithLineup <= 0) return null;
+            var lines = lineup.Players.GroupBy(p => p.Line ?? 0).OrderBy(g => g.Key)
+                .Select(g => g.OrderBy(p => p.IndexAcrossPitch).ToArray()).ToArray();
+            if (lines.Length < 3 || lines[0].Length != 1) return null;
+            var rows = lines.Select(line => line.Select(p => FutPosition(p.Position, p.Line ?? 0)).Select(code => code == "SUB" ? "CM" : code).ToArray()).ToArray();
+            var sides = lines.Select(line => line.Select(p => Math.Max(-2, Math.Min(2, p.IndexAcrossPitch))).ToArray()).ToArray();
+            rows[0] = new[] { "GK" };
+            string numeric = string.Join("-", lines.Skip(1).Select(line => line.Length));
+            string declared = lineup.Formation;
+            string label = !string.IsNullOrWhiteSpace(declared) && declared.Any(char.IsDigit) ? declared.Trim() : numeric;
+            return (label, rows, sides);
+        }
+
+        /// <summary>Outfield lines of the most used starting eleven, back to front (e.g. 4,2,3,1), or null.</summary>
+        private int[] OwnShape()
+        {
+            var lineup = _d.MatchLineup ?? _d.Details?.Lineup;
+            int[] counts = null;
+            if (lineup?.HasCompletePitch == true)
+                counts = lineup.Players.Where(p => p.Line > 0).GroupBy(p => p.Line).OrderBy(g => g.Key).Select(g => g.Count()).ToArray();
+            if ((counts == null || counts.Sum() != 10) && lineup?.Formation is string text)
+            {
+                var token = System.Text.RegularExpressions.Regex.Match(text, @"\d(?:\s*[-–]\s*\d){1,4}").Value;
+                counts = token.Length == 0 ? null : System.Text.RegularExpressions.Regex.Matches(token, @"\d").Select(m => int.Parse(m.Value)).ToArray();
+            }
+            if (counts == null || counts.Length < 2 || counts.Length > 5 || counts.Sum() != 10 || counts.Any(c => c < 1 || c > 5)) return null;
+            return counts;
+        }
+
+        private static string[][] ShapeRows(int[] outfield)
+        {
+            var rows = new List<string[]> { new[] { "GK" } };
+            int last = outfield.Length - 1;
+            for (int i = 0; i < outfield.Length; i++)
+            {
+                int n = outfield[i];
+                string[] row;
+                if (i == 0) row = n switch { 2 => new[] { "CB", "CB" }, 3 => new[] { "CB", "CB", "CB" }, 4 => new[] { "LB", "CB", "CB", "RB" }, _ => new[] { "LB", "CB", "CB", "CB", "RB" } };
+                else if (i == last) row = n switch { 1 => new[] { "ST" }, 2 => new[] { "ST", "ST" }, 3 => new[] { "LW", "ST", "RW" }, 4 => new[] { "LW", "ST", "ST", "RW" }, _ => new[] { "LW", "CAM", "ST", "CAM", "RW" } };
+                else
+                {
+                    bool deep = i == 1 && last > 2, high = i == last - 1 && last > 2;
+                    string centre = deep ? "CDM" : high ? "CAM" : "CM";
+                    row = n switch
+                    {
+                        1 => new[] { centre },
+                        2 => new[] { centre, centre },
+                        3 => high ? new[] { "LW", "CAM", "RW" } : new[] { "CM", deep ? "CDM" : "CM", "CM" },
+                        4 => new[] { "LM", centre, centre, "RM" },
+                        _ => new[] { "LM", "CM", centre, "CM", "RM" },
+                    };
+                }
+                rows.Add(row);
+            }
+            return rows.ToArray();
+        }
+
+        private static readonly Dictionary<string, string[]> NearPositions = new()
+        {
+            ["LB"] = new[] { "LM" }, ["RB"] = new[] { "RM" }, ["CB"] = new[] { "CDM" },
+            ["CDM"] = new[] { "CM", "CB" }, ["CM"] = new[] { "CDM", "CAM" }, ["CAM"] = new[] { "CM", "LW", "RW", "ST" },
+            ["LM"] = new[] { "LW", "LB" }, ["RM"] = new[] { "RW", "RB" },
+            ["LW"] = new[] { "LM", "RW", "ST", "CAM" }, ["RW"] = new[] { "RM", "LW", "ST", "CAM" }, ["ST"] = new[] { "CAM", "LW", "RW" },
+        };
+
+        /// <summary>The best eleven for the given places: each place takes the strongest card,
+        /// with a bonus for a player of that very position (or a near one). Null without eleven players.</summary>
+        private static List<List<FutCard>> PickTots(List<FutCard> cards, string[][] rows)
+        {
+            int Fit(string place, FutCard card)
+            {
+                if (card.Position == place) return 12;
+                if (NearPositions.TryGetValue(place, out var near) && near.Contains(card.Position)) return 6;
+                return FutGroup(place) == card.Line ? 2 : 0;
+            }
+            var places = rows.SelectMany((row, r) => row.Select((place, i) => (Row: r, Index: i, Place: place))).ToList();
+            // Scarce places first, so a lone left-back is not spent in midfield.
+            places = places.OrderBy(slot => slot.Place == "GK" ? 0 : 1)
+                .ThenBy(slot => cards.Count(c => c.Position == slot.Place)).ToList();
+            var chosen = rows.Select(row => new FutCard[row.Length]).ToArray();
+            var used = new HashSet<FutCard>();
+            foreach (var slot in places)
+            {
+                bool keeper = slot.Place == "GK";
+                var best = cards.Where(c => !used.Contains(c) && (c.Position == "GK") == keeper)
+                    .OrderByDescending(c => c.Overall + Fit(slot.Place, c)).ThenByDescending(c => c.Overall).FirstOrDefault();
+                if (best == null) return null;
+                used.Add(best);
+                chosen[slot.Row][slot.Index] = best;
+            }
+            return chosen.Select(row => row.ToList()).ToList();
+        }
 
         private ReportSection FutSection()
         {
@@ -442,12 +609,14 @@ namespace SeasonReview
             string seasonLabel = _d.Season ?? "";
             var squad = new FutSquad
             {
-                MvpTitle = _s.Get("fut.mvp"), TotsTitle = _s.Get("fut.tots"), Formation = "4-3-3", SeasonLabel = seasonLabel,
+                MvpTitle = _s.Get("fut.mvp"), TotsTitle = _s.Get("fut.tots"), Formation = _futShapes.Count > 0 ? _futShapes[0].Formation : "4-3-3", SeasonLabel = seasonLabel,
+                MineLabel = _s.Get("fut.shape.mine"),
                 Mvp = cards.FirstOrDefault(c => c.Kind == "mvp") ?? cards[0],
                 SaveMvpLabel = _s.Get("fut.save.mvp"), SaveTotsLabel = _s.Get("fut.save.tots"), ClubName = _d.Club ?? "",
             };
             if (BuildFutPack(squad.Mvp) is { } pack) section.Add(pack);
             if (_futTots != null) squad.Lines.AddRange(_futTots);
+            foreach (var (formation, mine, lines, sides) in _futShapes) squad.Shapes.Add(new FutShape { Formation = formation, Mine = mine, Lines = lines, Sides = sides });
             section.Add(new Subheading { Text = _s.Get("fut.squad.title"), Key = "fut.squad.title" });
             section.Add(squad);
 
@@ -476,6 +645,7 @@ namespace SeasonReview
             }
             Safe(() => AddFutTrend(section));
             Safe(() => AddTotsHall(section));
+            Safe(() => AddFutGuide(section));
             section.Add(new Note { Text = _s.Get("fut.note") });
             return section;
         }

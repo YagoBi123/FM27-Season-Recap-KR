@@ -35,7 +35,7 @@ namespace SeasonReview
                 teasers.Items.Add(new CoverTeaser(icon, _s.Get("cover.t." + key), value, sub ?? "", target, image));
             }
 
-            var fortress = Find<GradeCard>("league");
+            var fortress = doc.Sections.FirstOrDefault(sec => sec.Id == "league")?.Blocks.OfType<GradeCard>().FirstOrDefault(g => g.Kind == "home" && !g.Locked);
             if (fortress != null)
                 Add(fortress.Icon, "fortress", fortress.Grade, fortress.NextText, "league");
 

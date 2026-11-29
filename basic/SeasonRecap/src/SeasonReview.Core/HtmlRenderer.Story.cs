@@ -84,13 +84,13 @@ namespace SeasonReview
         {
             const double height = 200, top = 12, plotBottom = 150, stripTop = 158, stripHeight = 10;
             int count = Span(chart);
-            int most = Math.Max(3, Math.Max(chart.Rounds.Max(r => r.Points), chart.Previous.Select(p => p.Points.Length == 0 ? 0 : p.Points.Max()).DefaultIfEmpty(0).Max()));
+            int most = Math.Max(3, Math.Max(chart.Rounds.Max(r => r.Points), chart.Previous.Select(p => p.Points == null || p.Points.Length == 0 ? 0 : p.Points.Take(count).Max()).DefaultIfEmpty(0).Max()));
             double Y(int total) => plotBottom - total / (double)most * (plotBottom - top);
 
             h.Append("<figure class=\"chart-plot\"><figcaption>").Append(E(chart.PointsTitle)).AppendLine("</figcaption>");
             h.Append("<svg class=\"chart-svg\" viewBox=\"0 0 ").Append(F(ChartWidth)).Append(' ').Append(F(height))
                 .AppendLine("\" role=\"img\">");
-            h.AppendLine("<defs><linearGradient id=\"points-fill\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f2ad3d\" stop-opacity=\".32\"/><stop offset=\"1\" stop-color=\"#f2ad3d\" stop-opacity=\"0\"/></linearGradient></defs>");
+            h.AppendLine("<defs><linearGradient id=\"points-fill\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" style=\"stop-color:var(--gold)\" stop-opacity=\".32\"/><stop offset=\"1\" style=\"stop-color:var(--gold)\" stop-opacity=\"0\"/></linearGradient></defs>");
 
             int step = most <= 30 ? 10 : most <= 60 ? 20 : 25;
             for (int p = 0; p <= most; p += step)
@@ -109,12 +109,13 @@ namespace SeasonReview
                 line.Append(" L").Append(F(X(chart.Rounds[i].Round, count))).Append(' ').Append(F(Y(chart.Rounds[i].Points)));
             string area = line.ToString() + " L" + F(X(chart.Rounds[chart.Rounds.Count - 1].Round, count)) + " " + F(plotBottom)
                 + " L" + F(X(1, count)) + " " + F(plotBottom) + " Z";
-            h.Append("<path class=\"points-area\" d=\"").Append(area).AppendLine("\"/>");
+            h.Append("<path class=\"points-area\" fill=\"url(#points-fill)\" d=\"").Append(area).AppendLine("\"/>");
             for (int s = 0; s < chart.Previous.Count; s++)
             {
                 var past = chart.Previous[s];
                 var pastLine = new StringBuilder();
-                for (int i = 0; i < past.Points.Length; i++)
+                if (past.Points == null) continue;
+                for (int i = 0; i < Math.Min(past.Points.Length, count); i++)
                     pastLine.Append(i == 0 ? "M" : " L").Append(F(X(i + 1, count))).Append(' ').Append(F(Y(past.Points[i])));
                 h.Append("<path class=\"past-line past-").Append(s.ToString(CultureInfo.InvariantCulture)).Append("\" d=\"")
                     .Append(pastLine).Append("\"><title>").Append(E(past.Label)).AppendLine("</title></path>");
@@ -149,9 +150,14 @@ namespace SeasonReview
         }
 
         // Width of the x axis: this season's rounds, or a longer past season drawn beside it.
-        private static int Span(SeasonChart chart) => Math.Max(1, Math.Max(
-            chart.Rounds.Count == 0 ? 0 : chart.Rounds.Max(r => r.Round),
-            chart.Previous.Select(p => p.Points?.Length ?? 0).DefaultIfEmpty(0).Max()));
+        // With a known season length the axis is this season's; a longer past season (another
+        // division) is cut at it.
+        private static int Span(SeasonChart chart)
+        {
+            int played = chart.Rounds.Count == 0 ? 0 : chart.Rounds.Max(r => r.Round);
+            if (chart.Length > 0) return Math.Max(1, Math.Max(played, Math.Min(80, chart.Length)));
+            return Math.Max(1, Math.Max(played, chart.Previous.Select(p => p.Points?.Length ?? 0).DefaultIfEmpty(0).Max()));
+        }
 
         // Centre of a match's slot, so the line, the dots and the result strip share one x axis.
         private static double X(int round, int count)
@@ -326,6 +332,26 @@ namespace SeasonReview
         {
             if (codex.Entries.Count == 0) return;
             if (!string.IsNullOrEmpty(codex.Hint)) h.Append("<p class=\"badge-hint\">").Append(E(codex.Hint)).AppendLine("</p>");
+            // Progress over the whole codex and per category, then the search and the shown-entries switch.
+            string Pct(int part, int whole) => (whole == 0 ? 0 : (int)Math.Round(part * 100.0 / whole)).ToString(CultureInfo.InvariantCulture);
+            int allEarned = codex.Entries.Count(e => e.Best != null);
+            h.Append("<div class=\"codex-overview\"><div class=\"codex-total\"><span>").Append(E(codex.ProgressLabel)).Append("</span><strong>")
+                .Append(allEarned.ToString(CultureInfo.InvariantCulture)).Append(" / ").Append(codex.Entries.Count.ToString(CultureInfo.InvariantCulture))
+                .Append("</strong><em>").Append(Pct(allEarned, codex.Entries.Count)).Append("%</em><b style=\"--p:").Append(Pct(allEarned, codex.Entries.Count)).Append("%\"></b></div><ul class=\"codex-cats\">");
+            foreach (var (id, label) in codex.Categories)
+            {
+                var inCategory = codex.In(id).ToList();
+                if (inCategory.Count == 0) continue;
+                int got = inCategory.Count(e => e.Best != null);
+                h.Append("<li><span>").Append(E(label)).Append("</span><strong>").Append(got.ToString(CultureInfo.InvariantCulture)).Append("/")
+                    .Append(inCategory.Count.ToString(CultureInfo.InvariantCulture)).Append("</strong><b style=\"--p:").Append(Pct(got, inCategory.Count)).Append("%\"></b></li>");
+            }
+            h.AppendLine("</ul></div>");
+            h.Append("<div class=\"codex-tools\"><input type=\"search\" class=\"codex-search\" placeholder=\"").Append(E(codex.SearchLabel)).Append("\" aria-label=\"")
+                .Append(E(codex.SearchLabel)).Append("\"><div class=\"codex-show\" role=\"group\"><button type=\"button\" class=\"on\" data-show=\"all\">").Append(E(codex.ShowAllLabel))
+                .Append("</button><button type=\"button\" data-show=\"earned\">").Append(E(codex.ShowEarnedLabel))
+                .Append("</button><button type=\"button\" data-show=\"locked\">").Append(E(codex.ShowLockedLabel))
+                .Append("</button></div></div><p class=\"codex-nomatch\" hidden>").Append(E(codex.NoMatchLabel)).AppendLine("</p>");
             h.AppendLine("<div class=\"codex\">");
             foreach (var (id, label) in codex.Categories)
             {
@@ -338,7 +364,7 @@ namespace SeasonReview
                 {
                     if (entry.Best is not BadgeTier tier)
                     {
-                        h.Append("<li class=\"locked\" tabindex=\"0\">");
+                        h.Append("<li class=\"locked\" tabindex=\"0\" data-name=\"").Append(E(entry.Name)).Append("\">");
                         Art(h, ReportArtwork.BadgeIcon(entry.Id, entry.Category), "codex-icon");
                         h.Append(E(entry.Name));
                         WriteHow(h, codex.HowLabel, entry.How, codex.StepsLabel, entry.Steps);
@@ -346,7 +372,7 @@ namespace SeasonReview
                         continue;
                     }
                     string css = tier switch { BadgeTier.Legend => "legend", BadgeTier.Gold => "gold", BadgeTier.Silver => "silver", _ => "bronze" };
-                    h.Append("<li class=\"").Append(css).Append(entry.Now ? " now" : "").Append("\" tabindex=\"0\">");
+                    h.Append("<li class=\"").Append(css).Append(entry.Now ? " now" : "").Append("\" tabindex=\"0\" data-name=\"").Append(E(entry.Name)).Append("\">");
                     Art(h, ReportArtwork.BadgeIcon(entry.Id, entry.Category), "codex-icon");
                     h.Append(E(entry.Name));
                     if (entry.Now) h.Append("<i>").Append(E(codex.NowLabel)).Append("</i>");

@@ -16,10 +16,12 @@ namespace SeasonReview
 
         // ── Derby ──────────────────────────────────────────────────────────
 
-        private void AddDerby(ReportSection section)
+        /// <summary>The club's derby opponent: the team met most often over the recorded seasons and
+        /// again this season (at least two meetings in all), with the all-time record; null when none.</summary>
+        private (string Team, int[] Record)? DerbyPick()
         {
             var games = _d.Matches.Where(m => !m.Friendly && !string.IsNullOrEmpty(m.Opponent)).ToList();
-            if (games.Count < 3) return;
+            if (games.Count < 3) return null;
             var records = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
             void Merge(Dictionary<string, int[]> source)
             {
@@ -36,20 +38,27 @@ namespace SeasonReview
             var metNow = games.GroupBy(m => m.Opponent, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
             var pick = records.Where(r => metNow.ContainsKey(r.Key))
                 .OrderByDescending(r => r.Value[0]).ThenByDescending(r => metNow[r.Key]).ThenBy(r => r.Value[1] - r.Value[3]).FirstOrDefault();
-            if (pick.Key == null || pick.Value[0] < 2) return;
-            var all = pick.Value;
+            if (pick.Key == null || pick.Value[0] < 2) return null;
+            return (pick.Key, pick.Value);
+        }
+
+        private void AddDerby(ReportSection section)
+        {
+            var games = _d.Matches.Where(m => !m.Friendly && !string.IsNullOrEmpty(m.Opponent)).ToList();
+            if (DerbyPick() is not { } pick) return;
+            var all = pick.Record;
             double rate = all[0] == 0 ? 0 : (all[1] - all[3]) / (double)all[0];
             int verdict = rate >= 0.4 ? 0 : rate >= 0.1 ? 1 : rate > -0.1 ? 2 : rate > -0.4 ? 3 : 4;
             var card = new DerbyCard
             {
                 Title = _s.Get("derby.title"),
-                Team = pick.Key,
+                Team = pick.Team,
                 Subtitle = _s.Format("derby.subtitle", ("played", N(all[0]))),
                 AllTimeTitle = _s.Get("derby.alltime"),
                 Verdict = _s.Get("derby.verdict." + verdict),
                 Played = all[0], Won = all[1], Drawn = all[2], Lost = all[3], For = all[4], Against = all[5],
             };
-            foreach (var m in games.Where(m => string.Equals(m.Opponent, pick.Key, StringComparison.OrdinalIgnoreCase)).OrderBy(m => m.Date ?? DateTime.MaxValue))
+            foreach (var m in games.Where(m => string.Equals(m.Opponent, pick.Team, StringComparison.OrdinalIgnoreCase)).OrderBy(m => m.Date ?? DateTime.MaxValue))
                 card.Matches.Add(new DerbyMatch(m.Date is DateTime day ? _s.Date(day) : "", _s.Get(m.Home ? "fortress.home" : "fortress.away"),
                     m.GoalsFor + "-" + m.GoalsAgainst, m.Outcome, m.League ? "" : m.Competition ?? ""));
             section.Add(new Subheading { Text = card.Title, Key = "derby.title" });

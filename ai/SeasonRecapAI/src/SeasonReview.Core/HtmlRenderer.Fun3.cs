@@ -9,7 +9,7 @@ namespace SeasonReview
     {
         private static string TabIcon(string id) => id switch
         {
-            "summary" => "🏠 ", "wrapped" => "▶ ", "career" => "🛣️ ", "achievements" => "🏆 ", "fut" => "🃏 ",
+            "summary" => "🏠 ", "now" => "📍 ", "wrapped" => "▶ ", "career" => "🛣️ ", "achievements" => "🏆 ", "fut" => "🃏 ",
             "story" => "📖 ", "fans" => "📣 ", "league" => "⚽ ", "timeline" => "📅 ", "lineup" => "📋 ",
             "players" => "👟 ", "awards" => "🏅 ", "injuries" => "🩹 ", "transfers" => "💸 ", "finances" => "💰 ",
             "board" => "🏛️ ", "outlook" => "🔭 ", _ => "",
@@ -86,10 +86,10 @@ namespace SeasonReview
     {
         public const string Styles = @"
 /* v2.10 pack opening */
-.pack { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; padding:22px 10px 16px; margin-bottom:14px; border-radius:18px; overflow:hidden; background:radial-gradient(600px 260px at 50% 40%,rgba(255,255,255,.06),transparent 70%),#0b1220; --glow:#f2ad3d; }
+.pack { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; padding:22px 10px 16px; margin-bottom:14px; border-radius:18px; overflow:hidden; background:radial-gradient(600px 260px at 50% 40%,rgba(255,255,255,.06),transparent 70%),#0b1220; --glow:var(--gold); }
 .pack.t4 { --glow:#ffd24a; } .pack.k-mvp { --glow:#b56cff; } .pack.k-tots { --glow:#5c8dff; } .pack.k-boot { --glow:#ff5ea2; } .pack.k-future { --glow:#36e0d0; }
 .pack-stage { position:relative; width:220px; height:310px; display:grid; place-items:center; }
-.pack-box { position:relative; width:200px; height:290px; border:0; cursor:pointer; border-radius:14px; overflow:hidden; color:#1a1205; font:inherit; background:linear-gradient(160deg,#fff4c2,#f2ad3d 45%,#8a5a07); box-shadow:0 0 0 3px rgba(255,255,255,.25),0 20px 40px -10px var(--glow); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; transition:transform .3s; }
+.pack-box { position:relative; width:200px; height:290px; border:0; cursor:pointer; border-radius:14px; overflow:hidden; color:#1a1205; font:inherit; background:linear-gradient(160deg,#fff4c2,var(--gold) 45%,#8a5a07); box-shadow:0 0 0 3px rgba(255,255,255,.25),0 20px 40px -10px var(--glow); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; transition:transform .3s; }
 .pack-box:hover { transform:translateY(-4px) rotate(-1deg); }
 .pack-logo { font-size:44px; font-weight:900; letter-spacing:.08em; } .pack-title { font-weight:900; font-size:16px; } .pack-season { font-size:12px; opacity:.7; } .pack-hint { font-size:12px; margin-top:16px; padding:4px 12px; border-radius:999px; background:rgba(0,0,0,.15); }
 .pack-shine { position:absolute; inset:-60%; background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.7) 50%,transparent 58%); animation:futShine 3s ease-in-out infinite; }
@@ -110,11 +110,11 @@ namespace SeasonReview
 .fut-save button { cursor:pointer; border:1px solid var(--line); background:var(--soft); color:var(--ink); border-radius:999px; padding:6px 14px; font:inherit; font-size:13px; font-weight:700; }
 .fut-save button:hover { border-color:var(--gold); }
 /* v2.10 conquest dex */
-.dex-head strong { font-size:18px; } .dex-bar { display:block; height:10px; border-radius:6px; background:var(--soft); overflow:hidden; margin:8px 0; } .dex-bar i { display:block; height:100%; background:linear-gradient(90deg,#f2ad3d,#ff6b6b); }
+.dex-head strong { font-size:18px; } .dex-bar { display:block; height:10px; border-radius:6px; background:var(--soft); overflow:hidden; margin:8px 0; } .dex-bar i { display:block; height:100%; background:linear-gradient(90deg,var(--gold),#ff6b6b); }
 .dex-nemesis { color:var(--cost); margin:4px 0 10px; font-weight:700; }
 .dex-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px; }
 .dex-mon { display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 6px; border-radius:12px; background:var(--soft); text-align:center; }
-.dex-mon.won { background:linear-gradient(160deg,rgba(242,173,61,.18),var(--soft)); box-shadow:inset 0 0 0 1px rgba(242,173,61,.35); }
+.dex-mon.won { background:linear-gradient(160deg,rgba(var(--acc-rgb),.18),var(--soft)); box-shadow:inset 0 0 0 1px rgba(var(--acc-rgb),.35); }
 .dex-logo { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:rgba(255,255,255,.06); font-size:20px; }
 .dex-art { width:40px; height:40px; background-size:contain !important; }
 .dex-mon.locked .dex-logo { filter:grayscale(1) brightness(.2) contrast(1.6); } .dex-mon.locked .dex-name { color:var(--faint); }
@@ -217,8 +217,8 @@ namespace SeasonReview
     });
     var totsButton = bar.querySelector('[data-save=tots]');
     if (totsButton) totsButton.addEventListener('click', function () {
-      var lines = [].slice.call(squad.querySelectorAll('.fut-pitch .fut-line')); if (!lines.length) return;
-      var cards = [].slice.call(squad.querySelectorAll('.fut-pitch .fut'));
+      var lines = [].slice.call(squad.querySelectorAll('.fut-pitch:not([hidden]) .fut-line')); if (!lines.length) return;
+      var cards = [].slice.call(squad.querySelectorAll('.fut-pitch:not([hidden]) .fut'));
       Promise.all(cards.map(function (el) { return load(pictureOf(el.querySelector('.fut-face'))); })).then(function (faces) {
         var W = 1200, H = 1500, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
         for (var i = 0; i < 20; i++) { c.fillStyle = i % 2 ? '#1b5030' : '#1f5a33'; c.fillRect(0, i * H / 20, W, H / 20); }
@@ -250,11 +250,11 @@ namespace SeasonReview
 .jump button:hover { border-color:var(--gold); transform:translateY(-1px); }
 .to-top { position:fixed; right:22px; bottom:22px; z-index:50; width:46px; height:46px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--gold); font-size:20px; font-weight:900; cursor:pointer; box-shadow:0 10px 24px -10px #000; opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .2s,transform .2s; }
 .to-top.show { opacity:1; transform:none; pointer-events:auto; }
-.read-progress { position:fixed; left:0; top:0; z-index:60; height:3px; width:100%; transform-origin:0 50%; transform:scaleX(0); background:linear-gradient(90deg,#f2ad3d,#ff6b6b); pointer-events:none; }
+.read-progress { position:fixed; left:0; top:0; z-index:60; height:3px; width:100%; transform-origin:0 50%; transform:scaleX(0); background:linear-gradient(90deg,var(--gold),#ff6b6b); pointer-events:none; }
 .page h3 { scroll-margin-top:110px; }
 /* v2.12 cover spotlight */
 .spotlight { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; margin:16px 0 4px; }
-.spot { position:relative; overflow:hidden; display:flex; align-items:center; gap:16px; padding:18px 22px; border-radius:16px; text-decoration:none; color:#1a1205; background:linear-gradient(135deg,#ffd76b,#f2ad3d 55%,#c98a24); box-shadow:0 16px 30px -18px rgba(242,173,61,.9); transition:transform .2s,box-shadow .2s; }
+.spot { position:relative; overflow:hidden; display:flex; align-items:center; gap:16px; padding:18px 22px; border-radius:16px; text-decoration:none; color:#1a1205; background:linear-gradient(135deg,#ffd76b,var(--gold) 55%,#c98a24); box-shadow:0 16px 30px -18px rgba(var(--acc-rgb),.9); transition:transform .2s,box-shadow .2s; }
 .spot.spot-pack { color:#fff; background:linear-gradient(135deg,#c58cff,#7a2fd6 55%,#3a0f6a); box-shadow:0 16px 30px -18px rgba(155,60,240,.9); }
 .spot:hover { transform:translateY(-3px); } .spot:after { content:''; position:absolute; inset:-60%; background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.45) 50%,transparent 58%); animation:futShine 4s ease-in-out infinite; pointer-events:none; }
 .spot-ico { font-size:34px; line-height:1; } .spot-copy { display:flex; flex-direction:column; flex:1; } .spot-copy b { font-size:19px; } .spot-copy small { opacity:.85; font-size:13px; } .spot i { font-style:normal; font-size:22px; font-weight:900; }
@@ -262,8 +262,8 @@ namespace SeasonReview
 .theme-toggle { margin-left:10px; cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:999px; padding:3px 11px; font:inherit; font-size:12.5px; font-weight:700; }
 .theme-toggle:hover { color:var(--ink); border-color:var(--gold); }
 html.light { color-scheme:light; --ink:#1b2230; --muted:#566173; --faint:#8a94a3; --line:#d7dde7; --hair:rgba(0,0,0,.06); --base:#eef1f6; --panel:#ffffff; --soft:#f1f4f9; --stripe:rgba(0,0,0,.025); --accent:#2b2414; --gold:#c98a24; --gold-deep:#a8700f; --gold-soft:rgba(201,138,36,.12); --nav:rgba(255,255,255,.88); --gain:#1f9d63; --cost:#d64534; --shadow:0 1px 0 rgba(255,255,255,.6) inset,0 14px 30px -24px rgba(20,30,50,.35); }
-html.light body { background:radial-gradient(1100px 520px at 50% -260px,rgba(242,173,61,.14),transparent 72%) no-repeat,var(--base); }
-html.light .hero { background:radial-gradient(520px 340px at 14% 50%,rgba(242,173,61,.22),transparent 70%),linear-gradient(135deg,#ffffff 0%,#f6f3ec 55%,#efe9dc 100%); }
+html.light body { background:radial-gradient(1100px 520px at 50% -260px,rgba(var(--acc-rgb),.14),transparent 72%) no-repeat,var(--base); }
+html.light .hero { background:radial-gradient(520px 340px at 14% 50%,rgba(var(--acc-rgb),.22),transparent 70%),linear-gradient(135deg,#ffffff 0%,#f6f3ec 55%,#efe9dc 100%); }
 html.light .tile { background:linear-gradient(180deg,#ffffff,#f4f6fa); }
 html.light .hero { color:var(--ink); } html.light .pane > p:first-child { color:#2d3646; }
 html.light .tile .value { background:linear-gradient(180deg,#1b2230,#46526a); -webkit-background-clip:text; background-clip:text; color:transparent; }
@@ -283,13 +283,44 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
     if (heads.length < 3) return;
     var nav = document.createElement('nav'); nav.className = 'jump';
     var label = document.createElement('span'); label.textContent = jumpLabel; nav.appendChild(label);
-    heads.slice(0, 12).forEach(function (h) {
+    var seen = {};
+    heads.filter(function (h) {
+      var key = h.textContent.trim();
+      if (seen[key]) return false;
+      seen[key] = true; return true;
+    }).slice(0, 14).forEach(function (h) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = h.textContent.trim().slice(0, 22);
       b.addEventListener('click', function () { window.scrollTo({ top: h.getBoundingClientRect().top + window.pageYOffset - 100, behavior: 'smooth' }); });
       nav.appendChild(b);
     });
     var head = page.querySelector('.chapter-head');
     if (head) head.parentNode.insertBefore(nav, head.nextSibling);
+  });
+  // Achievement codex: search by name and show all, earned or locked entries.
+  [].forEach.call(document.querySelectorAll('.codex-tools'), function (tools) {
+    var box = tools.parentNode, input = tools.querySelector('.codex-search'), mode = 'all';
+    var none = box.querySelector('.codex-nomatch');
+    function apply() {
+      var q = (input.value || '').trim().toLowerCase(), any = false;
+      [].forEach.call(box.querySelectorAll('.codex-row'), function (row) {
+        var shown = 0;
+        [].forEach.call(row.querySelectorAll('li[data-name]'), function (li) {
+          var locked = li.classList.contains('locked');
+          var ok = (mode === 'all' || (mode === 'earned') !== locked) && (!q || li.getAttribute('data-name').toLowerCase().indexOf(q) >= 0);
+          li.style.display = ok ? '' : 'none'; if (ok) shown++;
+        });
+        row.style.display = shown ? '' : 'none'; if (shown) any = true;
+      });
+      if (none) none.hidden = any;
+    }
+    input.addEventListener('input', apply);
+    [].forEach.call(tools.querySelectorAll('[data-show]'), function (b) {
+      b.addEventListener('click', function () {
+        mode = b.getAttribute('data-show');
+        [].forEach.call(tools.querySelectorAll('[data-show]'), function (o) { o.classList.toggle('on', o === b); });
+        apply();
+      });
+    });
   });
   var top = document.createElement('button'); top.type = 'button'; top.className = 'to-top'; top.textContent = '↑'; top.setAttribute('aria-label', 'top');
   top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -307,19 +338,27 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
   update();
 
   var ko = document.documentElement.lang === 'ko';
-  function setTheme(light) {
-    document.documentElement.classList.toggle('light', light);
-    toggle.textContent = light ? (ko ? '🌙 다크 모드' : '🌙 Dark') : (ko ? '☀️ 라이트 모드' : '☀️ Light');
-    try { localStorage.setItem('seasonrecap.theme', light ? 'light' : 'dark'); } catch (e) { }
+  // Three looks: the club's colours (default), classic navy and gold, and a light newspaper.
+  var themes = ['club', 'classic', 'paper'];
+  var names = ko ? { club: '🎨 클럽 컬러', classic: '🎨 클래식', paper: '🎨 신문' } : { club: '🎨 Club colours', classic: '🎨 Classic', paper: '🎨 Paper' };
+  function setTheme(name) {
+    if (themes.indexOf(name) < 0) name = document.documentElement.getAttribute('data-default-theme') || 'club';
+    document.documentElement.setAttribute('data-theme', name);
+    document.documentElement.classList.toggle('light', name === 'paper');
+    toggle.textContent = names[name];
+    try { localStorage.setItem('seasonrecap.look', name); } catch (e) { }
   }
   var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'theme-toggle';
   var brand = document.querySelector('.brand') || document.querySelector('.masthead');
   if (brand) {
     brand.appendChild(toggle);
     var saved = null;
-    try { saved = localStorage.getItem('seasonrecap.theme'); } catch (e) { }
-    setTheme(saved === 'light');
-    toggle.addEventListener('click', function () { setTheme(!document.documentElement.classList.contains('light')); });
+    try { saved = localStorage.getItem('seasonrecap.look'); } catch (e) { }
+    setTheme(saved);
+    toggle.addEventListener('click', function () {
+      var at = themes.indexOf(document.documentElement.getAttribute('data-theme'));
+      setTheme(themes[(at + 1) % themes.length]);
+    });
   }
 
   [].forEach.call(document.querySelectorAll('[data-spot=pack]'), function (a) {

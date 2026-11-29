@@ -28,23 +28,8 @@ namespace SeasonReview
         private const int FallbackCharsPerLine = 120; // only for the positioned-text fallback
 
         // Dashboard palette: deep navy page, bordered navy cards, amber headings.
-        private static readonly Color BoxBg = new Color(0.043f, 0.067f, 0.106f, 1f);
-        private static readonly Color TitleBg = new Color(0.075f, 0.114f, 0.173f, 1f);
-        private static readonly Color TileBg = new Color(0.106f, 0.153f, 0.227f, 1f);
-        private static readonly Color TabBg = new Color(0.075f, 0.114f, 0.173f, 1f);
-        private static readonly Color TabActiveBg = new Color(0.239f, 0.188f, 0.094f, 1f);
-        private static readonly Color PagingActionBg = new Color(0.949f, 0.678f, 0.239f, 1f);
-        private static readonly Color CloseBg = new Color(0.106f, 0.153f, 0.227f, 1f);
-        private static readonly Color HeadRowBg = new Color(0.098f, 0.145f, 0.212f, 1f);
-        private static readonly Color AltRowBg = new Color(0.086f, 0.129f, 0.192f, 1f);
-        private static readonly Color HighlightBg = new Color(0.094f, 0.141f, 0.208f, 1f);
-        private static readonly Color CardBorder = new Color(0.165f, 0.224f, 0.318f, 1f);
-        private static readonly Color TextColor = new Color(0.937f, 0.949f, 0.965f, 1f);
-        private static readonly Color DimColor = new Color(0.600f, 0.663f, 0.749f, 1f);
-        private static readonly Color AccentColor = new Color(0.961f, 0.690f, 0.247f, 1f);
         private static readonly Color UrgentColor = new Color(1f, 0.408f, 0.373f, 1f);  // contract under a year: red
         private static readonly Color SoonColor = new Color(1f, 0.635f, 0.255f, 1f);    // under two years: orange
-        private static readonly Color NoticeColor = new Color(0.961f, 0.690f, 0.247f, 1f);
 
         private readonly SeasonController _controller;
         private Hotkey _hotkey;
@@ -58,6 +43,9 @@ namespace SeasonReview
         private PanelSettings _settings;
         private VisualElement _box, _body;
         private readonly List<Button> _tabButtons = new();
+        private readonly List<Button> _groupButtons = new();
+        private readonly List<int> _groupOfButton = new();
+        private VisualElement _subBar;
         private Button _previousPage, _nextPage;
         private Label _pagePosition;
         private int _pageIndex;
@@ -211,6 +199,7 @@ namespace SeasonReview
 
         private void Close()
         {
+            Trail.Mark("close");
             _open = false;
             _generation++;
             _controller.CancelPanelRead();
@@ -236,6 +225,11 @@ namespace SeasonReview
             _measureView = null;
             _measureIn = 0;
             _tabButtons.Clear();
+            _groupButtons.Clear();
+            _groupOfButton.Clear();
+            _groupIcons.Clear();
+            _groupLabels.Clear();
+            _subBar = null;
             _handlers.Clear();
         }
 
@@ -592,13 +586,22 @@ namespace SeasonReview
 
         private void Render(PanelModel model, int initialPage = 0)
         {
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
+            ChoosePalette(model?.Document);
+            Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
             _model = model;
+            _box.style.backgroundColor = new StyleColor(BoxBg);
             _box.Clear();
             _tooltip = null;
             ClearArtwork();
             _pitchRows.Clear();
             _pitchRowHeight = 0;
             _tabButtons.Clear();
+            _groupButtons.Clear();
+            _groupOfButton.Clear();
+            _groupIcons.Clear();
+            _groupLabels.Clear();
+            _subBar = null;
             _handlers.Clear();
             _hoverHandlers.Clear();
             _tabViews = new ScrollView[model.Tabs.Count];
@@ -659,6 +662,16 @@ namespace SeasonReview
                 size.style.fontSize = new StyleLength(13f);
                 if (!_rows) size.style.width = new StyleLength(200f);
                 actions.Add(size);
+                Button theme = null;
+                theme = MakeButton(ThemeLabel(), TabBg, () =>
+                {
+                    if (Plugin.PanelTheme != null) Plugin.PanelTheme.Value = PanelPalette.Next(Plugin.PanelTheme.Value);
+                    if (_model != null) Render(_model, _pageIndex);
+                });
+                theme.style.marginRight = new StyleLength(8f);
+                theme.style.fontSize = new StyleLength(13f);
+                if (!_rows) theme.style.width = new StyleLength(200f);
+                actions.Add(theme);
             }
             if (model.Document != null)
             {
@@ -678,6 +691,19 @@ namespace SeasonReview
                     actions.Add(ai);
                 }
             }
+            if (UpdateNotice.Available is string newer)
+            {
+                var update = MakeButton(Plugin.LoadStrings().Format("update.button", ("version", newer)), PagingActionBg, () =>
+                {
+                    string page = UpdateNotice.Page;
+                    if (!TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true }), "update"))
+                        TryOpen(() => Application.OpenURL(page), "update (Unity)");
+                });
+                update.style.marginRight = new StyleLength(8f);
+                update.style.fontSize = new StyleLength(13f);
+                if (!_rows) update.style.width = new StyleLength(200f);
+                actions.Add(update);
+            }
             var close = MakeButton(model.Close, CloseBg, () => Close());
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
@@ -692,29 +718,43 @@ namespace SeasonReview
                 return;
             }
 
+            // Main tabs (one per group) on top; the pages of the open group as smaller tabs below.
             // The contents stay reachable when the game runs in a narrow window.
+            var groupStrings = Plugin.LoadStrings();
             var tabBar = new ScrollView(ScrollViewMode.Horizontal);
             tabBar.style.flexShrink = new StyleFloat(0f);
             tabBar.style.marginTop = new StyleLength(8f);
-            tabBar.style.marginBottom = new StyleLength(6f);
-            var groupStrings = Plugin.LoadStrings();
+            // The main tabs sit on a band of their own, closed by a line: the page tabs below are pills.
+            tabBar.style.backgroundColor = new StyleColor(TitleBg);
+            tabBar.style.borderBottomWidth = new StyleFloat(1f);
+            tabBar.style.borderBottomColor = new StyleColor(CardBorder);
+            tabBar.style.paddingTop = new StyleLength(4f);
+            tabBar.style.paddingLeft = new StyleLength(4f);
+            var subBar = new ScrollView(ScrollViewMode.Horizontal);
+            subBar.style.flexShrink = new StyleFloat(0f);
+            subBar.style.marginTop = new StyleLength(8f);
+            subBar.style.marginBottom = new StyleLength(8f);
+            subBar.style.paddingLeft = new StyleLength(8f);
             for (int i = 0; i < model.Tabs.Count; i++)
             {
                 int index = i;
-                if ((i == 0 || model.Tabs[i].Group != model.Tabs[i - 1].Group) && groupStrings.Has("panel.group." + model.Tabs[i].Group))
+                int group = model.Tabs[i].Group;
+                if (i == 0 || group != model.Tabs[i - 1].Group)
                 {
-                    var caption = Text(groupStrings.Get("panel.group." + model.Tabs[i].Group), 10.5f, DimColor, wrap: false);
-                    caption.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
-                    caption.style.marginLeft = new StyleLength(i == 0 ? 0f : 10f);
-                    caption.style.marginRight = new StyleLength(4f);
-                    tabBar.Add(caption);
+                    string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
+                        ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
+                    var main = MainTab(label, group, () => SelectTab(index));
+                    _groupButtons.Add(main);
+                    _groupOfButton.Add(group);
+                    tabBar.Add(main);
                 }
-                var button = MakeButton(model.Tabs[i].Label, TabBg, () => SelectTab(index));
-                button.style.marginRight = new StyleLength(4f);
+                var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
                 _tabButtons.Add(button);
-                tabBar.Add(button);
+                subBar.Add(button);
             }
             _box.Add(tabBar);
+            _subBar = subBar;
+            _box.Add(subBar);
 
             _body = new VisualElement();
             _body.style.flexGrow = new StyleFloat(1f);
@@ -792,15 +832,24 @@ namespace SeasonReview
         {
             if (_model == null || _body == null || index < 0 || index >= _model.Tabs.Count) return;
             _pageIndex = index;
+            Trail.Mark("tab " + _model.Tabs[index].Id + (_tabViews[index] == null ? " (build)" : ""));
+            int openGroup = _model.Tabs[index].Group;
+            bool several = _model.Tabs.Count(t => t.Group == openGroup) > 1;
             for (int i = 0; i < _tabButtons.Count; i++)
             {
-                _tabButtons[i].style.backgroundColor = new StyleColor(i == index ? TabActiveBg : TabBg);
-                _tabButtons[i].style.color = new StyleColor(i == index ? NoticeColor : TextColor);
+                PaintSubTab(_tabButtons[i], i == index);
+                // Only the pages of the open group, and only when it has more than one.
+                bool shown = several && i < _model.Tabs.Count && _model.Tabs[i].Group == openGroup;
+                _tabButtons[i].style.display = new StyleEnum<DisplayStyle>(shown ? DisplayStyle.Flex : DisplayStyle.None);
             }
+            if (_subBar != null) _subBar.style.display = new StyleEnum<DisplayStyle>(several ? DisplayStyle.Flex : DisplayStyle.None);
+            for (int g = 0; g < _groupButtons.Count && g < _groupOfButton.Count; g++)
+                PaintMainTab(g, _groupOfButton[g] == openGroup);
 
             _tabViews[index] ??= TabView(_model.Tabs[index], index == 0); // built the first time the tab is opened
             _body.Clear();
             _body.Add(_tabViews[index]);
+            Trail.Mark("tab shown");
             _pagePosition.text = _model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label;
             Try(() => _previousPage.SetEnabled(index > 0));
             Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));

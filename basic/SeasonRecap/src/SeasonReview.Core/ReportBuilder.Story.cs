@@ -20,7 +20,7 @@ namespace SeasonReview
 
         // ── League chart ───────────────────────────────────────────────────
 
-        private void AddSeasonChart(ReportSection section)
+        private void AddSeasonChart(ReportSection section, bool monthly = true)
         {
             var league = _d.Matches.Where(m => m.League && !m.Friendly).ToList();
             if (league.Count < 2) return;
@@ -38,6 +38,7 @@ namespace SeasonReview
                 LossLabel = _s.Get("details.result.L"),
                 CurrentLabel = _s.Format("history.current", ("season", _d.Season ?? "?")),
                 Teams = Math.Max(_d.LeagueSize ?? 0, highest),
+                Length = league.Count + Math.Max(0, _d.LeagueFixturesRemaining),
             };
 
             int points = 0;
@@ -66,17 +67,20 @@ namespace SeasonReview
             else chart.Caption = _s.Get("chart.nopositions");
 
             int half = league.Count / 2;
+            if (_d.SeasonComplete && half > 0)
+            {
             int firstHalfPoints = chart.Rounds[half - 1].Points;
             int secondHalfPoints = chart.Rounds[league.Count - 1].Points - firstHalfPoints;
             AddFact(chart.Summary, "chart.halves", _s.Format("chart.halves.value",
                 ("first", _s.Decimal(firstHalfPoints / (double)half)),
                 ("second", _s.Decimal(secondHalfPoints / (double)(league.Count - half)))));
+            }
             if (known.Count > 0 && known.Count < league.Count)
                 chart.Caption = _s.Get("chart.partialpositions");
 
             AddPastSeasonLines(chart);
             section.Add(chart);
-            AddMonthlyTable(section, league, positions);
+            if (monthly) AddMonthlyTable(section, league, positions);
         }
 
         /// <summary>
@@ -220,7 +224,9 @@ namespace SeasonReview
                 bool won = !cup.PlayOff && _d.ConfirmedTitles.Contains(cup.Competition);
                 bool exited = !won && _d.SeasonComplete && (cup.LastMatch.Outcome == 'L' || cup.LastMatch.PenaltyLoss);
                 if (won) AddEvent(cup.LastMatch.Date, _s.Format("timeline.title", ("competition", name)), MatchLine(cup.LastMatch), "trophy");
-                else if (exited) AddEvent(cup.LastMatch.Date, _s.Format("timeline.exit", ("competition", name)), MatchLine(cup.LastMatch), "loss");
+                else if (exited) AddEvent(cup.LastMatch.Date, cup.LastMatch.Stage != null
+                        ? _s.Format("timeline.exit.stage", ("competition", name), ("stage", cup.LastMatch.Stage))
+                        : _s.Format("timeline.exit", ("competition", name)), MatchLine(cup.LastMatch), "loss");
             }
             if (_d.Division != null && _d.ConfirmedTitles.Contains(_d.Division) && league.Count > 0)
                 AddEvent(league[league.Count - 1].Date, _s.Format("timeline.title", ("competition", _d.Division)), null, "trophy");

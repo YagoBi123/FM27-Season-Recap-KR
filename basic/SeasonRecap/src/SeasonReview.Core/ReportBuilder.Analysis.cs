@@ -57,7 +57,7 @@ namespace SeasonReview
             "cleanwins", "busymonth", "rivalbeaten", "debutgoals", "goldenboot", "careerwins", "toptier", "banana", "formerclub", "allscores", "christmaslast", "oneclubman", "homegrown",
             "heavenhell", "drawtrain", "youngguns", "workhorse", "firsttrophy", "sameleague", "newyearwin", "boxingday", "aprilfool", "friday13",
             "copycat", "scorelose", "slowstart", "oldmaster", "titlefactory", "trophyrun", "keywordcollector", "nemesisbeaten", "regularvictim",
-            "newyearbig", "weekendhangover", "monthoff", "cleanset", "rocketstart", "fatherson", "loanhero", "nosanta", "nemesisnew", "drought", "goalrain", "sameopp", "cleanmonth", "scorelessmonth", "zigzag", "pelescore", "fourfour", "mondayman", "spicyaway", "leapday", "pepero", "coldhot", "soclose", "firstclubtitle", "goldenera", "heartattack", "drawcollector", "rollercoasterticket", "dayoff", "dejavu", "valentine", "halloween",
+            "newyearbig", "weekendhangover", "monthoff", "cleanset", "rocketstart", "fatherson", "loanhero", "nosanta", "nemesisnew", "drought", "goalrain", "sameopp", "cleanmonth", "scorelessmonth", "zigzag", "pelescore", "fourfour", "mondayman", "spicyaway", "leapday", "pepero", "coldhot", "soclose", "firstclubtitle", "goldenera", "heartattack", "drawcollector", "rollercoasterticket", "dayoff", "dejavu", "valentine", "halloween", "awayrun", "awaywall", "sejong", "runnerups", "academy", "bosman", "loanlord", "merchant", "deadlinemadness", "nomad",
             "birthday", "topandbottom", "elevator", "everyonescores", "oldandsea", "profitsale", "prodigalson",
             "triple7", "rainfall", "midweekwins", "weekthree", "conquest", "droughtend",
         };
@@ -132,6 +132,10 @@ namespace SeasonReview
             ["onenil"] = new double[] { 6, 9, 12 },
             ["pelescore"] = new double[] { 2, 3, 5 },
             ["spicyaway"] = new double[] { 1, 2, 4 },
+            ["awayrun"] = new double[] { 3, 5, 8 },
+            ["awaywall"] = new double[] { 4, 7, 10 },
+            ["awaygiant"] = new double[] { 1, 2, 3 },
+            ["armycareer"] = new double[] { 2, 3, 5 },
             ["divisions"] = new double[] { 3, 4, 6 },
             ["cleanwins"] = new double[] { 3, 5, 7 },
             ["clubtitles"] = new double[] { 2, 3, 5 },
@@ -1104,6 +1108,156 @@ namespace SeasonReview
                     Add("fortressfall", BadgeTier.Bronze, ("from", _s.Get("fortress.level." + fortWas)), ("to", _s.Get("fortress.level." + fortNow)));
             }
 
+            // ── v4: the away army's own achievements, the twins of the fortress ones ──
+            try
+            {
+                int? ArmyOf(SeasonSnapshot ps)
+                {
+                    if (ps.AwayPlayed is not int played || played < MinSideGames) return null;
+                    int pts = ps.AwayWon is int won ? won * 3 + (ps.AwayDrawn ?? 0) : ps.AwayPoints ?? -1;
+                    return pts < 0 ? (int?)null : ArmyLevel(pts / (double)played);
+                }
+                int? armyNow = awayLeague.Count >= MinSideGames ? ArmyLevel(awayPointsNow / (double)awayLeague.Count) : null;
+                if (_d.SeasonComplete && armyNow == 4) Add("armymax", BadgeTier.Gold);
+                var armyPrev = _d.PastSeasons.FirstOrDefault();
+                if (_d.SeasonComplete && armyNow is int armyToday && armyPrev != null && ArmyOf(armyPrev) is int armyWas)
+                {
+                    if (armyToday - armyWas >= 2)
+                        Add("armyup", BadgeTier.Silver, ("from", _s.Get("army.level." + armyWas)), ("to", _s.Get("army.level." + armyToday)));
+                    if (armyWas >= 3 && armyToday <= 1)
+                        Add("armyfall", BadgeTier.Bronze, ("from", _s.Get("army.level." + armyWas)), ("to", _s.Get("army.level." + armyToday)));
+                }
+                if (_d.SeasonComplete && armyNow >= 3 && _d.PastSeasons.Count >= 2 && _d.PastSeasons.Take(2).All(ps => ArmyOf(ps) >= 3))
+                    Add("army3", BadgeTier.Gold);
+                int strongArmies = _d.PastSeasons.Count(ps => ArmyOf(ps) >= 3) + (_d.SeasonComplete && armyNow >= 3 ? 1 : 0);
+                Tiered("armycareer", strongArmies, 2, 3, 5, ("count", N(strongArmies)));
+
+                // Runs and walls on the road: these only grow, so they count during the season too.
+                int awayRun = 0, awayRunBest = 0;
+                foreach (var game in awayLeague.OrderBy(x => x.Date ?? DateTime.MaxValue))
+                {
+                    awayRun = game.Outcome == 'W' ? awayRun + 1 : 0;
+                    awayRunBest = Math.Max(awayRunBest, awayRun);
+                }
+                Tiered("awayrun", awayRunBest, 3, 5, 8, ("count", N(awayRunBest)));
+                int awayWalls = awayLeague.Count(x => x.GoalsAgainst == 0);
+                Tiered("awaywall", awayWalls, 4, 7, 10, ("count", N(awayWalls)));
+
+                // Away wins at the grounds of the final top four (the table is only final at the end).
+                if (_d.SeasonComplete && _d.Standings.Count >= 6)
+                {
+                    var giants = new HashSet<string>(_d.Standings.Where(row => row.Position is int p && p <= 4 && row.Team != null
+                        && !string.Equals(row.Team, _d.Club, StringComparison.OrdinalIgnoreCase)).Select(row => row.Team), StringComparer.OrdinalIgnoreCase);
+                    int felled = awayLeague.Count(x => x.Outcome == 'W' && x.Opponent != null && giants.Contains(x.Opponent));
+                    Tiered("awaygiant", felled, 1, 2, 3, ("count", N(felled)));
+                }
+            }
+            catch (Exception) { /* optional extras */ }
+
+            // ── v4.5: the community's achievement ideas that the season's data can tell exactly ──
+            try
+            {
+                // 한글날 (9 October): a competitive win with three goals or more.
+                var qHangul = competitiveMatches.FirstOrDefault(x => x.Outcome == 'W' && x.GoalsFor >= 3 && x.Date is DateTime qHd && qHd.Month == 10 && qHd.Day == 9);
+                if (qHangul != null) Add("sejong", BadgeTier.Silver, ("opponent", qHangul.Opponent ?? "?"), ("score", qHangul.GoalsFor + "-" + qHangul.GoalsAgainst));
+
+                // Three shootouts or more, all won.
+                int qShootWins = competitiveMatches.Count(x => x.PenaltyWin), qShootLosses = competitiveMatches.Count(x => x.PenaltyLoss);
+                if (_d.SeasonComplete && qShootWins >= 3 && qShootLosses == 0) Add("coolshootout", BadgeTier.Gold, ("count", N(qShootWins)));
+
+                // Two cup finals or more in different cups, all lost.
+                var qLostFinals = _d.Cups.Where(qCup => !qCup.PlayOff && qCup.LastMatch != null && IsFinalStage(qCup.LastMatch.Stage)
+                        && (qCup.LastMatch.Outcome == 'L' || qCup.LastMatch.PenaltyLoss) && !_d.ConfirmedTitles.Contains(qCup.Competition))
+                    .Select(qCup => qCup.Competition).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (qLostFinals.Count >= 2) Add("runnerups", BadgeTier.Bronze, ("count", N(qLostFinals.Count)), ("cups", string.Join(", ", qLostFinals)));
+
+                // The last league game won against a side in the relegation places of the final table.
+                if (_d.SeasonComplete && league.Count > 0 && league[league.Count - 1] is { Outcome: 'W' } qLastDay && qLastDay.Opponent != null)
+                {
+                    var qRow = _d.Standings.FirstOrDefault(qS => string.Equals(qS.Team, qLastDay.Opponent, StringComparison.OrdinalIgnoreCase));
+                    string qFate = null;
+                    if (qRow.Team != null && !_d.TeamZones.TryGetValue(qRow.Team, out qFate) && qRow.Position is int qAt)
+                        qFate = LeagueRules.Zone(_d.Division, _d.Standings.Count, qAt);
+                    if (qFate == "down") Add("dropzonereaper", BadgeTier.Silver, ("opponent", qLastDay.Opponent));
+                }
+
+                // Every league meeting with the derby side won without conceding (two or more).
+                if (_d.SeasonComplete && DerbyPick() is { } qDerby)
+                {
+                    var qMeetings = league.Where(x => string.Equals(x.Opponent, qDerby.Team, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (qMeetings.Count >= 2 && qMeetings.All(x => x.Outcome == 'W' && x.GoalsAgainst == 0))
+                        Add("derbyking", BadgeTier.Gold, ("team", qDerby.Team), ("count", N(qMeetings.Count)));
+                }
+
+                var qOwn = _d.Squad.Where(p => !p.LoanedOut && !p.JoinedMidSeason).ToList();
+                // 19 or younger with 25 starts or more.
+                var qCadet = qOwn.Where(p => p.Age > 0 && p.Age <= 19 && p.Starts is int qSt && qSt >= 25).OrderByDescending(p => p.Starts).FirstOrDefault();
+                if (qCadet != null) Add("academy", BadgeTier.Gold, ("player", qCadet.Name), ("age", N(qCadet.Age)), ("starts", N(qCadet.Starts ?? 0)));
+
+                // 35 or older and the club's top scorer or top assister (10 games or more).
+                if (_d.SeasonComplete && qOwn.Count > 0)
+                {
+                    int qTopGoals = qOwn.Max(p => p.Goals), qTopAssists = qOwn.Max(p => p.Assists);
+                    var qElder = qOwn.FirstOrDefault(p => p.Age >= 35 && p.Appearances >= 10
+                        && (p.Goals > 0 && p.Goals == qTopGoals || p.Assists > 0 && p.Assists == qTopAssists));
+                    if (qElder != null) Add("lastdance", BadgeTier.Gold, ("player", qElder.Name), ("age", N(qElder.Age)));
+                }
+
+                // Three injuries or more and still a goal or an assist a game (10 games or more).
+                if (_d.SeasonComplete)
+                {
+                    var qHurt = _d.Injuries.Where(i => i.ThisSeason).GroupBy(i => i.PersonId?.ToString() ?? i.Player ?? "", StringComparer.OrdinalIgnoreCase)
+                        .Where(g => g.Key.Length > 0 && g.Count() >= 3).Select(g => g.First()).ToList();
+                    var qGlass = qOwn.Where(p => p.Appearances >= 10 && (p.Goals + p.Assists) >= p.Appearances
+                            && qHurt.Any(i => i.PersonId != null && i.PersonId == p.PersonId || i.PersonId == null && string.Equals(i.Player, p.Name, StringComparison.OrdinalIgnoreCase)))
+                        .OrderByDescending(p => p.Goals + p.Assists).FirstOrDefault();
+                    if (qGlass != null) Add("glassace", BadgeTier.Silver, ("player", qGlass.Name), ("points", N(qGlass.Goals + qGlass.Assists)), ("apps", N(qGlass.Appearances)));
+                }
+
+                if (!_d.Unavailable.Contains("transfers"))
+                {
+                    // Three free signings or more who each played 20 games.
+                    PlayerSeason qPlayed(TransferDeal qDeal) => _d.Squad.FirstOrDefault(p => qDeal.PersonId != null && p.PersonId == qDeal.PersonId
+                        || qDeal.PersonId == null && string.Equals(p.Name, qDeal.Player, StringComparison.OrdinalIgnoreCase));
+                    int qBosmans = _d.Arrivals.Count(t => !t.Loan && t.Fee <= 0 && qPlayed(t) is { Appearances: >= 20 });
+                    if (qBosmans >= 3) Add("bosman", BadgeTier.Silver, ("count", N(qBosmans)));
+
+                    // Fifteen players or more sent out on loan.
+                    int qLoansOut = _d.Departures.Where(t => t.Loan).Select(t => t.PersonId?.ToString() ?? t.Player).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+                    if (qLoansOut >= 15) Add("loanlord", BadgeTier.Silver, ("count", N(qLoansOut)));
+
+                    // Sold for three times the fee the club paid (recorded signings), or a free signing sold for £10M or more.
+                    var qBought = _d.PastSeasons.Where(ps => ps.Signings != null).SelectMany(ps => ps.Signings).ToList();
+                    foreach (var qSale in _d.Departures.Where(t => !t.Loan && t.Fee > 0).OrderByDescending(t => t.Fee))
+                    {
+                        var qBuy = qBought.FirstOrDefault(b => qSale.PersonId != null && b.PersonId == qSale.PersonId
+                            || qSale.PersonId == null && string.Equals(b.Name, qSale.Player, StringComparison.OrdinalIgnoreCase));
+                        if (qBuy == null) continue;
+                        if (qBuy.Fee > 0 ? qSale.Fee >= qBuy.Fee * 3 : qSale.Fee >= 10_000_000)
+                        {
+                            Add("merchant", BadgeTier.Gold, ("player", qSale.Player ?? "?"), ("bought", Cash(qBuy.Fee)), ("sold", Cash(qSale.Fee)));
+                            break;
+                        }
+                    }
+
+                    // Three deals or more on one deadline day.
+                    var qMadDay = _d.Arrivals.Concat(_d.Departures).Where(t => t.Date is DateTime qDd &&
+                            ((qDd.Month == 8 && qDd.Day >= 30) || (qDd.Month == 9 && qDd.Day <= 1) || (qDd.Month == 1 && qDd.Day >= 30) || (qDd.Month == 2 && qDd.Day <= 1)))
+                        .GroupBy(t => t.Date.Value.Date).OrderByDescending(g => g.Count()).FirstOrDefault();
+                    if (qMadDay != null && qMadDay.Count() >= 3) Add("deadlinemadness", BadgeTier.Silver, ("count", N(qMadDay.Count())), ("date", _s.Date(qMadDay.Key)));
+                }
+
+                // Formations: one shape in 90% of the games with a lineup, or five qShapes or more.
+                var qShapes = _d.MatchLineup;
+                if (qShapes != null && qShapes.MatchesWithLineup > 0)
+                {
+                    if (_d.SeasonComplete && qShapes.MatchesWithLineup >= 15 && qShapes.MatchesInFormation * 10 >= qShapes.MatchesWithLineup * 9)
+                        Add("onetactic", BadgeTier.Bronze, ("formation", qShapes.Formation ?? "?"), ("count", N(qShapes.MatchesInFormation)), ("played", N(qShapes.MatchesWithLineup)));
+                    if (qShapes.DistinctFormations >= 5) Add("nomad", BadgeTier.Bronze, ("count", N(qShapes.DistinctFormations)));
+                }
+            }
+            catch (Exception) { /* optional extras */ }
+
             // ── v2.4: more joke, calendar and opponent badges (scores, dates and the table only) ──
             var v24Dated = competitiveMatches.Where(x => x.Date.HasValue).OrderBy(x => x.Date.Value).ToList();
             int peleWins = competitiveMatches.Count(x => x.GoalsFor == 3 && x.GoalsAgainst == 2);
@@ -1612,6 +1766,11 @@ namespace SeasonReview
             ("titlefactory", "journey"), ("trophyrun", "journey"), ("topthreerun", "journey"), ("europeregular", "journey"), ("neverrelegated", "journey"),
             ("keywordcollector", "career"), ("nemesisbeaten", "league"), ("regularvictim", "history"),
             ("fortresscareer", "history"), ("fortressmax", "league"), ("awaycomfort", "fun"), ("homecat", "fun"), ("fortressup", "history"), ("fortressfall", "fun"),
+            ("armymax", "league"), ("armyup", "history"), ("armyfall", "fun"), ("army3", "history"), ("armycareer", "history"),
+            ("awayrun", "league"), ("awaywall", "league"), ("awaygiant", "league"),
+            ("sejong", "fun"), ("coolshootout", "cup"), ("runnerups", "cup"), ("dropzonereaper", "league"), ("derbyking", "league"),
+            ("academy", "players"), ("lastdance", "players"), ("glassace", "players"), ("bosman", "transfers"), ("loanlord", "transfers"),
+            ("merchant", "transfers"), ("deadlinemadness", "transfers"), ("onetactic", "career"), ("nomad", "career"),
             ("pelescore", "fun"), ("fourfour", "fun"), ("mondayman", "fun"), ("midweek", "league"), ("spicyaway", "league"), ("leapday", "fun"),
             ("pepero", "fun"), ("coldhot", "fun"), ("soclose", "fun"), ("winterking", "league"), ("springfever", "fun"), ("topslayer", "league"), ("bottomfear", "fun"),
             ("nosanta", "fun"), ("nemesisnew", "fun"), ("drought", "fun"), ("goalrain", "league"), ("sameopp", "fun"), ("cleanmonth", "league"),
@@ -1653,6 +1812,12 @@ namespace SeasonReview
                 Title = _s.Get("codex.title"),
                 NowLabel = _s.Get("codex.now"),
                 LockedLabel = _s.Get("codex.locked"),
+                ProgressLabel = _s.Get("codex.progress"),
+                SearchLabel = _s.Get("codex.search"),
+                ShowAllLabel = _s.Get("codex.show.all"),
+                ShowEarnedLabel = _s.Get("codex.show.earned"),
+                ShowLockedLabel = _s.Get("codex.show.locked"),
+                NoMatchLabel = _s.Get("codex.nomatch"),
                 HowLabel = _s.Get("badge.how"),
                 StepsLabel = _s.Get("badge.steps"),
                 Hint = _s.Get("badge.hint"),

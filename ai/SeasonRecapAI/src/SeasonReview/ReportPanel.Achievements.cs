@@ -459,6 +459,38 @@ namespace SeasonReview
 
         /// <summary>The codex: one line per category with a chip per achievement, coloured by the
         /// best tier ever earned; achievements not yet earned stay dim. Every chip can be selected.</summary>
+        /// <summary>A thin track filled in the accent colour to the given share.</summary>
+        private static VisualElement ProgressBar(int part, int whole, float width, float height)
+        {
+            float share = whole <= 0 ? 0f : Math.Max(0f, Math.Min(1f, part / (float)whole));
+            var track = new VisualElement();
+            track.pickingMode = PickingMode.Ignore;
+            track.style.width = new StyleLength(width);
+            track.style.height = new StyleLength(height);
+            track.style.flexShrink = new StyleFloat(0f);
+            track.style.backgroundColor = new StyleColor(new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.18f));
+            Round(track, height / 2f);
+            var fill = new VisualElement();
+            fill.pickingMode = PickingMode.Ignore;
+            fill.style.width = new StyleLength(width * share);
+            fill.style.height = new StyleLength(height);
+            fill.style.backgroundColor = new StyleColor(AccentColor);
+            Round(fill, height / 2f);
+            track.Add(fill);
+            return track;
+        }
+
+        /// <summary>"도감 달성률 58 / 349 · 17%" above a bar.</summary>
+        private VisualElement ProgressStrip(string label, int part, int whole, float width, bool big)
+        {
+            var box = new VisualElement();
+            box.style.flexShrink = new StyleFloat(0f);
+            int percent = whole <= 0 ? 0 : (int)Math.Round(part * 100.0 / whole);
+            box.Add(Text(PanelText.Bold((label ?? "") + "  " + part + " / " + whole + " · " + percent + "%"), big ? 15f : 12f, TextColor, rich: true, wrap: false));
+            box.Add(Spaced(ProgressBar(part, whole, width, big ? 7f : 4f), 4f, 0f));
+            return box;
+        }
+
         private VisualElement CodexRows(AchievementCodex codex)
         {
             var root = new VisualElement();
@@ -466,6 +498,9 @@ namespace SeasonReview
             var labels = new DetailLabels(codex.HowLabel, codex.StepsLabel, null, codex.Hint);
             VisualElement detail = _absolute ? null : DetailBox(codex.Hint);
             root.Add(detail ?? Spaced(Text(codex.Hint ?? "", 12.5f, DimColor), 2f, 6f));
+            int allEarned = codex.Entries.Count(e => e.Best != null);
+            if (codex.Entries.Count > 0)
+                Try(() => root.Add(Spaced(ProgressStrip(codex.ProgressLabel, allEarned, codex.Entries.Count, 260f, true), 4f, 10f)));
             foreach (var (id, label) in codex.Categories)
             {
                 var entries = codex.In(id).ToList();
@@ -478,7 +513,9 @@ namespace SeasonReview
                 head.style.width = new StyleLength(104f);
                 head.style.flexShrink = new StyleFloat(0f);
                 head.Add(Text(PanelText.Bold(label), 12.5f, TextColor, rich: true, wrap: false));
-                head.Add(Text(entries.Count(e => e.Best != null) + " / " + entries.Count, 11f, DimColor, wrap: false));
+                int got = entries.Count(e => e.Best != null);
+                head.Add(Text(got + " / " + entries.Count, 11f, DimColor, wrap: false));
+                Try(() => head.Add(Spaced(ProgressBar(got, entries.Count, 88f, 4f), 3f, 0f)));
                 line.Add(head);
                 var right = new VisualElement();
                 right.style.flexGrow = new StyleFloat(1f);
@@ -518,7 +555,7 @@ namespace SeasonReview
                     NoPointer(name);
                     text.Add(name);
                     string sub = codex.TierLabel(tier) + (entry.Now ? " · " + codex.NowLabel : "");
-                    var subText = Text(sub, 10.5f, entry.Now ? new Color(1f, 0.83f, 0.30f, 1f) : DimColor, wrap: false);
+                    var subText = Text(sub, 11.5f, entry.Now ? AccentColor : DimColor, wrap: false);
                     NoPointer(subText);
                     text.Add(subText);
                     tile.Add(text);

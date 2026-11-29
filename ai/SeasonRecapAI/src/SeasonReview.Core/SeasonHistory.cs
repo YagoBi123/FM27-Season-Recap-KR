@@ -31,6 +31,8 @@ namespace SeasonReview
         public int Assists { get; set; }
         public int Minutes { get; set; }
         public double AverageRating { get; set; }
+        /// <summary>The player-card rating of that season (from the attributes), when it was known.</summary>
+        public int? CardOverall { get; set; }
     }
 
     internal sealed class PlayerSnapshotFile
@@ -137,6 +139,11 @@ namespace SeasonReview
         public int? HomeFor { get; set; }
         public int? HomeAgainst { get; set; }
         public int? AwayPoints { get; set; }
+        // Away record; null before v3.8.
+        public int? AwayPlayed { get; set; }
+        public int? AwayWon { get; set; }
+        public int? AwayDrawn { get; set; }
+        public int? AwayLost { get; set; }
         public string Style { get; set; }
         public string ManagerType { get; set; }
         public List<TotsEntry> Tots { get; set; }
@@ -246,6 +253,7 @@ namespace SeasonReview
                 Assists = p.Assists,
                 Minutes = p.Minutes,
                 AverageRating = p.AverageRating,
+                CardOverall = p.CardOverall,
             }).ToList();
             if (players.Count == 0) return;
             WriteJson(path, new PlayerSnapshotFile { Players = players }, "season player history", warn);
@@ -350,6 +358,10 @@ namespace SeasonReview
                 HomeFor = home.Sum(m => m.GoalsFor),
                 HomeAgainst = home.Sum(m => m.GoalsAgainst),
                 AwayPoints = league.Where(m => !m.Home).Sum(m => m.Outcome == 'W' ? 3 : m.Outcome == 'D' ? 1 : 0),
+                AwayPlayed = league.Count(m => !m.Home),
+                AwayWon = league.Count(m => !m.Home && m.Outcome == 'W'),
+                AwayDrawn = league.Count(m => !m.Home && m.Outcome == 'D'),
+                AwayLost = league.Count(m => !m.Home && m.Outcome == 'L'),
                 Style = data.StyleCode,
                 ManagerType = data.ManagerType,
                 Tots = data.Tots.Count > 0 ? data.Tots.ToList() : null,

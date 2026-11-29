@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SeasonReview
+{
+    // v4: "this season so far" — a page for checking in during the season: where the club
+    // stands, the pace, recent form, the next games and who is carrying the team.
+    internal sealed partial class ReportBuilder
+    {
+        private ReportSection NowSection()
+        {
+            if (_d.SeasonComplete) return null;
+            var played = _d.Matches.Where(m => !m.Friendly).ToList();
+            if (played.Count == 0 && _d.Upcoming.Count == 0) return null;
+            var section = Section("now");
+            var league = LeagueMatches();
+
+            // Where we stand.
+            var facts = new Facts();
+            if (_d.LeaguePosition is int position)
+                facts.Items.Add((_s.Get("now.position"), _s.Ordinal(position) + (_d.LeagueSize is int size ? " / " + N(size) : "")));
+            if (league.Count > 0)
+            {
+                int points = league.Sum(m => Points(m));
+                double ppg = points / (double)league.Count;
+                int total = league.Count + _d.LeagueFixturesRemaining;
+                facts.Items.Add((_s.Get("now.points"), _s.Format("now.points.value", ("points", N(points)), ("played", N(league.Count)))));
+                facts.Items.Add((_s.Get("now.ppg"), _s.Decimal(ppg)));
+                if (_d.LeagueFixturesRemaining > 0)
+                    facts.Items.Add((_s.Get("now.pace"), _s.Format("now.pace.value", ("points", N((int)Math.Round(ppg * total))), ("games", N(total)))));
+                facts.Items.Add((_s.Get("now.left"), _s.Count(_d.LeagueFixturesRemaining, "leaguematch")));
+            }
+            if (_d.Standings.Count >= 2 && _d.LeaguePosition is int at)
+            {
+                var top = _d.Standings.FirstOrDefault(row => row.Position == 1);
+                var mine = _d.Standings.FirstOrDefault(row => row.Position == at);
+                int? Pts((string Team, int? Position, LeagueRecord Record, int? Points) row) => row.Points ?? row.Record?.Points;
+                if (at > 1 && Pts(top) is int topPoints && Pts(mine) is int myPoints)
+                    facts.Items.Add((_s.Get("now.gap"), _s.Format("now.gap.value", ("team", top.Team ?? "?"), ("points", N(topPoints - myPoints)))));
+                else if (at == 1)
+                {
+                    var second = _d.Standings.FirstOrDefault(row => row.Position == 2);
+                    if (Pts(second) is int secondPoints && Pts(mine) is int leadPoints)
+                        facts.Items.Add((_s.Get("now.lead"), _s.Format("now.lead.value", ("points", N(leadPoints - secondPoints)))));
+                }
+            }
+            // Each cup: through to which round, or where it ended.
+            foreach (var cup in _d.Cups.Where(c => !c.PlayOff && c.Competition != null).Take(5))
+            {
+                string status = null;
+                try { status = _d.ConfirmedTitles.Contains(cup.Competition) ? _s.Get("details.winner") : CupOutcome(cup); }
+                catch (Exception) { status = null; }
+                if (!string.IsNullOrEmpty(status)) facts.Items.Add((cup.Competition, status));
+            }
+            if (facts.Items.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("now.where"), Key = "now.where" });
+                section.Add(facts);
+            }
+
+            // Next games.
+            var next = _d.Upcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(5).ToList();
+            if (next.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("now.next"), Key = "now.next" });
+                var fixtures = new Table { Headers = new[] { _s.Get("now.h.date"), _s.Get("now.h.match"), _s.Get("now.h.comp") } };
+                foreach (var m in next)
+                    fixtures.Rows.Add(new[] { _s.Date(m.Date.Value), (m.Home ? _s.Get("now.home") : _s.Get("now.away")) + " · " + (m.Opponent ?? "?"), m.Competition ?? "" });
+                section.Add(fixtures);
+            }
+
+            // Who is carrying the team.
+            var squad = _d.Squad.Where(p => p.Appearances > 0).ToList();
+            if (squad.Count > 0)
+            {
+                var leaders = new Facts();
+                if (squad.OrderByDescending(p => p.Goals).FirstOrDefault() is { Goals: > 0 } scorer)
+                    leaders.Items.Add((_s.Get("now.scorer"), _s.Format("now.goals", ("name", scorer.Name), ("count", N(scorer.Goals)))));
+                if (squad.OrderByDescending(p => p.Assists).FirstOrDefault() is { Assists: > 0 } maker)
+                    leaders.Items.Add((_s.Get("now.maker"), _s.Format("now.assists", ("name", maker.Name), ("count", N(maker.Assists)))));
+                int least = Math.Max(1, played.Count / 3);
+                if (squad.Where(p => p.Appearances >= least && p.AverageRating > 0).OrderByDescending(p => p.AverageRating).FirstOrDefault() is { } best)
+                    leaders.Items.Add((_s.Get("now.rating"), _s.Format("now.rating.value", ("name", best.Name), ("rating", _s.Decimal(best.AverageRating)))));
+                if (leaders.Items.Count > 0)
+                {
+                    section.Add(new Subheading { Text = _s.Get("now.leaders"), Key = "now.leaders" });
+                    section.Add(leaders);
+                }
+            }
+
+            // The whole league table, our row highlighted.
+            if (_d.Standings.Count >= 2)
+                Safe(() => AddStandingsTable(section, "now.table"));
+
+            // Our league position round by round, next to the past seasons.
+            if (league.Count >= 2) Safe(() => AddSeasonChart(section));
+
+            // Recent form, newest first.
+            var recent = played.Where(m => m.Date != null).OrderByDescending(m => m.Date).Take(6).ToList();
+            if (recent.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("now.form"), Key = "now.form" });
+                var form = new Table { Headers = new[] { _s.Get("now.h.date"), _s.Get("now.h.match"), _s.Get("now.h.score"), _s.Get("now.h.result") } };
+                foreach (var m in recent)
+                    form.Rows.Add(new[] { _s.Date(m.Date.Value), (m.Home ? _s.Get("now.home") : _s.Get("now.away")) + " · " + (m.Opponent ?? "?") + " (" + (m.Competition ?? "") + ")",
+                        m.GoalsFor + "-" + m.GoalsAgainst, _s.Get("side.form." + m.Outcome) });
+                section.Add(form);
+                int unbeaten = 0, wins = 0;
+                var ordered = played.Where(m => m.Date != null).OrderBy(m => m.Date).ToList();
+                for (int i = ordered.Count - 1; i >= 0 && ordered[i].Outcome != 'L'; i--) unbeaten++;
+                for (int i = ordered.Count - 1; i >= 0 && ordered[i].Outcome == 'W'; i--) wins++;
+                var runs = new Bullets();
+                if (wins >= 2) runs.Items.Add(_s.Format("now.run.wins", ("count", N(wins))));
+                if (unbeaten >= 3) runs.Items.Add(_s.Format("now.run.unbeaten", ("count", N(unbeaten))));
+                if (runs.Items.Count > 0) section.Add(runs);
+            }
+
+            // Fortress at home, army on the road (locked until five games each).
+            if (!_d.Unavailable.Contains("matches") && league.Count > 0)
+            {
+                Safe(() => AddFortress(section));
+                Safe(() => AddAwayArmy(section));
+            }
+
+            section.Add(new Note { Text = _s.Get("now.note") });
+            return section;
+        }
+    }
+}

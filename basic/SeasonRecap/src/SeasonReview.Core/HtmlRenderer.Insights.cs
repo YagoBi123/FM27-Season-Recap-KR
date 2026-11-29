@@ -187,14 +187,16 @@ namespace SeasonReview
 
         private void WriteGrade(StringBuilder h, GradeCard grade)
         {
-            h.Append("<section class=\"fort level-").Append(grade.Level).AppendLine("\">");
+            bool away = grade.Kind == "away";
+            h.Append("<section class=\"fort level-").Append(grade.Level).Append(away ? " army" : "").Append(grade.Locked ? " locked" : "").AppendLine("\">");
             h.AppendLine("<div class=\"fort-top\">");
-            h.Append("<div class=\"fort-art\" aria-hidden=\"true\">").Append(FortressArt(grade.Level)).AppendLine("</div>");
+            h.Append("<div class=\"fort-art\" aria-hidden=\"true\">").Append(away ? ArmyArt(grade.Level, grade.Locked ? "🔒" : grade.Icon) : FortressArt(grade.Level))
+                .Append(grade.Locked ? "<span class=\"fort-lock\">🔒</span>" : "").AppendLine("</div>");
             h.Append("<div class=\"fort-main\"><p class=\"grade-name\">").Append(E(grade.Grade)).AppendLine("</p>");
             h.Append("<p class=\"grade-detail\">").Append(E(grade.Detail)).AppendLine("</p>");
             h.AppendLine("<ol class=\"grade-ladder\">");
             for (int i = 0; i < grade.Levels.Count; i++)
-                h.Append("<li").Append(i < grade.Level ? " class=\"passed\"" : i == grade.Level ? " class=\"here\"" : "").Append('>').Append(E(grade.Levels[i])).AppendLine("</li>");
+                h.Append("<li").Append(grade.Locked ? "" : i < grade.Level ? " class=\"passed\"" : i == grade.Level ? " class=\"here\"" : "").Append('>').Append(E(grade.Levels[i])).AppendLine("</li>");
             h.AppendLine("</ol>");
             if (grade.Progress >= 0)
             {
@@ -203,6 +205,15 @@ namespace SeasonReview
                 h.Append("<p class=\"fort-next\">").Append(E(grade.NextText ?? "")).AppendLine("</p>");
             }
             h.AppendLine("</div></div>");
+            if (grade.Stats.Count > 0)
+            {
+                h.Append("<div class=\"fort-stats\" aria-label=\"").Append(E(grade.StatsTitle ?? "")).AppendLine("\">");
+                foreach (var (label, value, sub) in grade.Stats)
+                    h.Append("<div><span>").Append(E(label)).Append("</span><b>").Append(E(value)).Append("</b><em>").Append(E(sub ?? "")).AppendLine("</em></div>");
+                h.AppendLine("</div>");
+            }
+            if (grade.Compare.Count == 0 && !string.IsNullOrEmpty(grade.Verdict))
+                h.Append("<p class=\"fort-verdict solo\">").Append(E(grade.Verdict)).AppendLine("</p>");
 
             h.AppendLine("<div class=\"fort-grid\">");
             if (grade.Strip.Count > 0)
@@ -259,7 +270,7 @@ namespace SeasonReview
                 {
                     var (season, level, name, detail) = grade.History[i];
                     h.Append("<li class=\"lv").Append(level).Append(i == grade.History.Count - 1 ? " now" : "").Append("\"><span class=\"fh-art\">")
-                        .Append(FortressArt(level)).Append("</span><b>").Append(E(season)).Append("</b><strong>").Append(E(name))
+                        .Append(away ? ArmyArt(level, null) : FortressArt(level)).Append("</span><b>").Append(E(season)).Append("</b><strong>").Append(E(name))
                         .Append("</strong><em>").Append(E(detail)).AppendLine("</em></li>");
                 }
                 h.AppendLine("</ol></div>");
@@ -479,6 +490,22 @@ namespace SeasonReview
                 h.AppendLine("</li>");
             }
             h.Append("</ul><p class=\"note\">").Append(E(conquest.Legend)).AppendLine("</p></section>");
+        }
+
+        /// <summary>The away army's grade as a banner: a big emblem on a pennant in the grade's colour.</summary>
+        private static string ArmyArt(int level, string icon)
+        {
+            string[] icons = { "🛋️", "🧳", "🚩", "⚔️", "👑" };
+            string[] colours = { "#5b6574", "#3d7bd9", "#2fa36b", "#c2412d", "#e0a526" };
+            int at = Math.Max(0, Math.Min(4, level));
+            string glyph = string.IsNullOrEmpty(icon) ? icons[at] : icon;
+            return "<svg viewBox=\"0 0 120 96\" xmlns=\"http://www.w3.org/2000/svg\">"
+                + "<ellipse cx=\"60\" cy=\"88\" rx=\"54\" ry=\"6\" fill=\"rgba(0,0,0,.28)\"/>"
+                + "<line x1=\"30\" y1=\"8\" x2=\"30\" y2=\"88\" stroke=\"#8a6b3c\" stroke-width=\"4\" stroke-linecap=\"round\"/>"
+                + "<path d=\"M32 10 H100 L88 34 L100 58 H32Z\" fill=\"" + colours[at] + "\"/>"
+                + "<path d=\"M32 10 H100 L88 34 L100 58 H32Z\" fill=\"url(#armyShine)\"/>"
+                + "<defs><linearGradient id=\"armyShine\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\".25\"/><stop offset=\"1\" stop-color=\"#000\" stop-opacity=\".15\"/></linearGradient></defs>"
+                + "<text x=\"62\" y=\"44\" font-size=\"26\" text-anchor=\"middle\">" + glyph + "</text></svg>";
         }
 
         /// <summary>A small drawing of each fortress grade: sandcastle, wooden fence, stone wall, citadel, steel fortress.</summary>

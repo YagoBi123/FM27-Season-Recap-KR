@@ -39,6 +39,9 @@ namespace SeasonReview
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
         internal static ConfigEntry<string> PanelFont;
+        internal static ConfigEntry<bool> UpdateCheckEnabled;
+        internal static ConfigEntry<string> PanelTheme;
+        internal static ConfigEntry<string> UpdateRepository;
         internal static ConfigEntry<string> TrophyPackFolder;
         internal static ConfigEntry<string> LogoPackFolder;
         internal static ConfigEntry<string> AiEngine;
@@ -54,6 +57,7 @@ namespace SeasonReview
         public override void Load()
         {
             L = Log;
+            Trail.Start();
 
             Enabled = Config.Bind("General", "Enabled", true,
                 "Turn the mod on or off.");
@@ -94,6 +98,14 @@ namespace SeasonReview
                 "While the panel is open, Left/Right arrow keys turn the pages and Up/Down scroll. The game may also see these keys; set false if that gets in the way.");
             AchievementToasts = Config.Bind("Panel", "AchievementToasts", true,
                 "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
+            PanelTheme = Config.Bind("Panel", "Theme", "club",
+                "Colours of the review (in the game and in the browser): club (the club's own colours, the default), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
+            HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
+            PanelTheme.SettingChanged += (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
+            UpdateCheckEnabled = Config.Bind("Update", "Check", true,
+                "Every 12 hours (also while the game stays open), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
+            UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
+                "GitHub repository (owner/name) whose releases are checked.");
             PanelFont = Config.Bind("Panel", "Font", "auto",
                 "Font of the in-game review: auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font). Try theme if Korean letters are missing in the review window.");
             PanelTextScale = Config.Bind("Panel", "TextScale", 100,
@@ -125,6 +137,7 @@ namespace SeasonReview
             }
 
             AddComponent<SeasonReviewBehaviour>();
+            UpdateNotice.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
             L.LogInfo($"Automatic season review: report {AutoReport.Value}, popup {PanelEnabled.Value && AutoOpenPanel.Value}.");
         }

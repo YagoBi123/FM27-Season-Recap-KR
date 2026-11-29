@@ -51,10 +51,21 @@ namespace SeasonReview
     /// <summary>The season MVP card and the team of the season as cards on a pitch.</summary>
     internal sealed class FutSquad : Block
     {
-        public string MvpTitle, TotsTitle, Formation, SeasonLabel, SaveMvpLabel, SaveTotsLabel, ClubName;
+        public string MvpTitle, TotsTitle, Formation, SeasonLabel, SaveMvpLabel, SaveTotsLabel, ClubName, MineLabel;
         public FutCard Mvp;
-        /// <summary>Team of the season by line, goalkeeper first.</summary>
+        /// <summary>Team of the season by line, goalkeeper first (the first of <see cref="Shapes"/>).</summary>
         public readonly List<List<FutCard>> Lines = new();
+        /// <summary>The same team in other formations; the first is the default (the manager's own when known).</summary>
+        public readonly List<FutShape> Shapes = new();
+    }
+
+    internal sealed class FutShape
+    {
+        public string Formation;
+        public bool Mine;
+        public List<List<FutCard>> Lines = new();
+        /// <summary>Side of the pitch of each card (-2 left ... 2 right), line by line; null = centred.</summary>
+        public int[][] Sides;
     }
 
     /// <summary>Every card of the season, best first.</summary>

@@ -111,6 +111,9 @@ namespace SeasonReview
             ReportSection wrappedPage = null;
             Safe(() => wrappedPage = WrappedSection());
             if (wrappedPage != null) doc.Sections.Insert(Math.Min(1, doc.Sections.Count), wrappedPage);
+            ReportSection nowPage = null;
+            Safe(() => nowPage = NowSection());
+            if (nowPage != null) doc.Sections.Add(nowPage);
             Safe(() => ArrangeTabs(doc));
             Safe(() => AddSpotlight(doc));
             try { AddCoverTeasers(doc); }
@@ -258,6 +261,7 @@ namespace SeasonReview
                 AddSeasonChart(section);
                 AddSeasonReplay(section);
                 AddFortress(section);
+                Safe(() => AddAwayArmy(section));
                 try { AddAwayConquest(section); } catch (Exception) { /* optional extra */ }
             }
             AddTeamProfile(section);

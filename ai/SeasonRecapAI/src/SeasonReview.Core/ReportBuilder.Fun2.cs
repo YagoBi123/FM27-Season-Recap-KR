@@ -17,6 +17,7 @@ namespace SeasonReview
         private static int? PastOverall(PlayerSnapshot snapshot, int seasonTop, int group)
         {
             if (snapshot == null || snapshot.Appearances < 3 || snapshot.AverageRating <= 0) return null;
+            if (snapshot.CardOverall is int card) return card;
             double nineties = snapshot.Minutes > 0 ? snapshot.Minutes / 90.0 : snapshot.Appearances * 0.85;
             int overall = FutOverall(snapshot.AverageRating, snapshot.Appearances, snapshot.Goals, snapshot.Assists, nineties,
                 Math.Min(1.0, snapshot.Appearances / (double)Math.Max(1, seasonTop)), group, 0.25);

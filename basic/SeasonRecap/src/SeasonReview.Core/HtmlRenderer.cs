@@ -73,17 +73,31 @@ namespace SeasonReview
 
             var html = new StringBuilder();
             html.AppendLine("<!DOCTYPE html>");
-            html.Append("<html lang=\"").Append(E(_doc.Language)).AppendLine("\"><head>");
+            html.Append("<html lang=\"").Append(E(_doc.Language)).Append("\" data-theme=\"").Append(StartTheme).Append("\" data-default-theme=\"").Append(StartTheme)
+                .Append('"').Append(StartTheme == "paper" ? " class=\"light\"" : "").AppendLine("><head>");
             html.AppendLine("<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
             html.Append("<title>").Append(E(_doc.Title)).AppendLine("</title><style>");
             html.AppendLine(HtmlTheme.Styles);
             html.AppendLine(FunTheme.Styles);
             html.AppendLine(Fun3Theme.Styles);
             html.AppendLine(UiTheme.Styles);
+            html.AppendLine(ThemeStyles);
+            html.AppendLine(TabIconStyles);
+            try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
             foreach (var (picture, number) in _pictures)
-                html.Append(".art-").Append(number).Append("{--picture:url('data:").Append(picture.Mime)
-                    .Append(";base64,").Append(Convert.ToBase64String(picture.Bytes)).AppendLine("')}");
+            {
+                // Browsers drop a CSS picture of more than about 2 MB: big photos go in shrunk.
+                var bytes = picture.Bytes;
+                string mime = picture.Mime;
+                if (bytes.Length > 900_000 && ArtworkPixels.SmallPng(bytes, 640) is { } small)
+                {
+                    bytes = small;
+                    mime = "image/png";
+                }
+                html.Append(".art-").Append(number).Append("{--picture:url('data:").Append(mime)
+                    .Append(";base64,").Append(Convert.ToBase64String(bytes)).AppendLine("')}");
+            }
             html.Append("</style></head><body");
             if (_interactive && !string.IsNullOrEmpty(_doc.KeysHint)) html.Append(" data-keys=\"").Append(E(_doc.KeysHint)).Append('"');
             html.AppendLine(">").Append(body);
@@ -99,7 +113,7 @@ namespace SeasonReview
             if (_interactive) html.Append("<script>").Append(FunTheme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(Fun3Theme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(UiTheme.Script).AppendLine("</script>");
-            return html.AppendLine("</body></html>").ToString();
+            return ScopeSvgIds(html.AppendLine("</body></html>").ToString());
         }
 
         private void WriteRoutes(StringBuilder h)
@@ -111,10 +125,17 @@ namespace SeasonReview
             for (int i = 1; i <= _doc.Sections.Count; i++)
             {
                 string route = $"body:has(.route:nth-child({i}):target)";
+                int group = _doc.Sections[i - 1].TabGroup;
                 h.Append(route).Append(" .page:nth-child(").Append(i).AppendLine("){display:block}");
-                h.Append(route).Append(" .tabs .tab-").Append(i).AppendLine("{color:var(--ink);border-color:var(--tab-active);font-weight:700}");
+                h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine("{color:var(--ink);border-color:var(--tab-active);font-weight:700}");
+                h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine(" .ti{background:var(--gold);opacity:1}");
+                h.Append(route).Append(" .subtabs .sub-").Append(group).AppendLine("{display:inline-flex}");
+                h.Append(route).Append(" .subtabs .tab-").Append(i).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
             }
             h.AppendLine("}");
+            // Without a target the cover is open: its group's pages are the ones listed.
+            if (_doc.Sections.Count > 0)
+                h.Append("body:not(:has(.route:target)) .subtabs .sub-").Append(_doc.Sections[0].TabGroup).AppendLine("{display:inline-flex}");
         }
 
         private void WriteNavigation(StringBuilder h)
@@ -137,12 +158,24 @@ namespace SeasonReview
                     h.Append("<a href=\"").Append(E(href)).Append("\">").Append(E(label)).Append("</a>");
                 h.AppendLine("</div></details></div>");
             }
+            // Main tabs: one per group, opening its first page. Below them, the pages of the open group.
             h.Append("<div class=\"nav-wrap\"><nav class=\"wrap tabs\" aria-label=\"").Append(E(_doc.SectionMenu)).AppendLine("\">");
             for (int index = 0; index < _doc.Sections.Count; index++)
             {
                 var section = _doc.Sections[index];
-                if (index > 0 && section.TabGroup != _doc.Sections[index - 1].TabGroup) h.Append("<span class=\"tab-sep\" aria-hidden=\"true\"></span>");
-                Link(h, section, TabIcon(section.Id) + (section.TabLabel ?? section.Title), "tab-" + (index + 1));
+                if (index > 0 && section.TabGroup == _doc.Sections[index - 1].TabGroup) continue;
+                int members = _doc.Sections.Count(s => s.TabGroup == section.TabGroup);
+                string label = members > 1 && section.TabGroup < _doc.TabGroupNames.Count && !string.IsNullOrEmpty(_doc.TabGroupNames[section.TabGroup])
+                    ? _doc.TabGroupNames[section.TabGroup] : section.TabLabel ?? section.Title;
+                Link(h, section, label, "grp-" + section.TabGroup + (index == 0 ? " tab-1" : ""), section.TabGroup);
+            }
+            h.AppendLine("</nav>");
+            h.Append("<nav class=\"wrap subtabs\" aria-label=\"").Append(E(_doc.SectionMenu)).AppendLine("\">");
+            for (int index = 0; index < _doc.Sections.Count; index++)
+            {
+                var section = _doc.Sections[index];
+                if (_doc.Sections.Count(s => s.TabGroup == section.TabGroup) < 2) continue;
+                Link(h, section, section.TabLabel ?? section.Title, "sub sub-" + section.TabGroup + " tab-" + (index + 1));
             }
             h.AppendLine("</nav></div></header>");
         }
@@ -171,6 +204,7 @@ namespace SeasonReview
                     case "finances": WriteFinances(h, section); break;
                     case "awards": WriteAwards(h, section); break;
                     case "outlook": GroupGrid(h, section.Blocks); break;
+                    case "now": WriteNow(h, section); break;
                     case "players": WritePlayers(h, section); break;
                     case "board": WriteBoard(h, section); break;
                     default: Pane(h, section.Blocks); break;
@@ -261,8 +295,43 @@ namespace SeasonReview
                 }
                 h.AppendLine("</div>");
             }
-            foreach (var chart in section.Blocks.OfType<SeasonChart>()) WriteSeasonChart(h, chart);
-            GroupGrid(h, section.Blocks.Where(block => block is not CompetitionCard && block is not SeasonChart));
+            var rest = WriteChartPair(h, section.Blocks.Where(block => block is not CompetitionCard).ToList());
+            GroupGrid(h, rest.Where(block => block is not SeasonChart));
+        }
+
+        /// <summary>
+        /// The season chart with the monthly league table beside it ("chart.monthly" up to the next
+        /// heading). Returns the blocks still to write.
+        /// </summary>
+        private List<Block> WriteChartPair(StringBuilder h, List<Block> blocks)
+        {
+            int at = blocks.FindIndex(b => b is SeasonChart);
+            if (at < 0) return blocks;
+            var chart = (SeasonChart)blocks[at];
+            var rest = blocks.Where((b, i) => i != at).ToList();
+            int monthly = rest.FindIndex(b => b is Subheading { Key: "chart.monthly" });
+            if (monthly < 0)
+            {
+                WriteSeasonChart(h, chart);
+                return rest;
+            }
+            int end = rest.FindIndex(monthly + 1, b => b is Subheading || b is SeasonChart);
+            if (end < 0) end = rest.Count;
+            // The recent games ("now" page) fill the room under the months.
+            int extraEnd = end;
+            if (end < rest.Count && rest[end] is Subheading { Key: "now.form" })
+            {
+                extraEnd = rest.FindIndex(end + 1, b => b is Subheading || b is SeasonChart);
+                if (extraEnd < 0) extraEnd = rest.Count;
+            }
+            h.AppendLine("<div class=\"chart-pair\"><div class=\"chart-pair-main\">");
+            WriteSeasonChart(h, chart);
+            h.AppendLine("</div><div class=\"chart-pair-side\">");
+            Group(h, rest.Skip(monthly).Take(end - monthly));
+            if (extraEnd > end) Group(h, rest.Skip(end).Take(extraEnd - end));
+            h.AppendLine("</div></div>");
+            rest.RemoveRange(monthly, extraEnd - monthly);
+            return rest;
         }
 
         private void WriteLineup(StringBuilder h, ReportSection section)
@@ -357,6 +426,30 @@ namespace SeasonReview
             return groups;
         }
 
+        /// <summary>
+        /// The "now" page: where we stand, the next games and the leading players on the left, the
+        /// league table on the right; the season chart across the page below, then the rest.
+        /// </summary>
+        private void WriteNow(StringBuilder h, ReportSection section)
+        {
+            var blocks = section.Blocks.ToList();
+            int table = blocks.FindIndex(b => b is Subheading { Key: "now.table" });
+            if (table <= 0)
+            {
+                GroupGrid(h, blocks);
+                return;
+            }
+            int end = blocks.FindIndex(table + 1, b => b is Subheading || b is SeasonChart);
+            if (end < 0) end = blocks.Count;
+            h.AppendLine("<div class=\"now-top\"><div class=\"now-left\">");
+            foreach (var group in Groups(blocks.Take(table))) Group(h, group);
+            h.AppendLine("</div><div class=\"now-right\">");
+            Group(h, blocks.Skip(table).Take(end - table));
+            h.AppendLine("</div></div>");
+            var rest = WriteChartPair(h, blocks.Skip(end).ToList());
+            if (rest.Count > 0) GroupGrid(h, rest);
+        }
+
         private void GroupGrid(StringBuilder h, IEnumerable<Block> blocks)
         {
             h.AppendLine("<div class=\"group-grid\">");
@@ -367,7 +460,7 @@ namespace SeasonReview
         private void Group(StringBuilder h, IEnumerable<Block> blocks)
         {
             var list = blocks as IList<Block> ?? blocks.ToList();
-            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is Subheading { Key: "verdict.title" });
+            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
             h.AppendLine(wide ? "<div class=\"group wide\">" : "<div class=\"group\">");
             blocks = list;
             foreach (var block in blocks) Block(h, block);
@@ -618,11 +711,14 @@ namespace SeasonReview
             h.AppendLine("</span>");
         }
 
-        private static void Link(StringBuilder h, ReportSection target, string label, string css = null)
+        private static void Link(StringBuilder h, ReportSection target, string label, string css = null, int iconGroup = -1)
         {
             h.Append("<a href=\"#").Append(E(target.Id)).Append('"');
             if (css != null) h.Append(" class=\"").Append(css).Append('"');
-            h.Append('>').Append(E(label)).AppendLine("</a>");
+            h.Append('>');
+            if (iconGroup >= 0 && iconGroup < TabIconCount)
+                h.Append("<span class=\"ti ti-").Append(iconGroup).Append("\" aria-hidden=\"true\"></span>");
+            h.Append(E(label)).AppendLine("</a>");
         }
 
         private static bool IsNumeric(Table t, int column) => t.Numeric != null && column < t.Numeric.Length && t.Numeric[column];

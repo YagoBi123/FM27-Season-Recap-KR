@@ -120,7 +120,7 @@ namespace SeasonReview
         }
 
         public static Dictionary<uint, string> LocateFaces(IEnumerable<uint> ids, IEnumerable<string> userData,
-            CancellationToken cancellation = default)
+            CancellationToken cancellation = default, ISet<string> skip = null)
         {
             var wanted = ids.ToHashSet();
             var faces = new Dictionary<uint, string>();
@@ -129,11 +129,46 @@ namespace SeasonReview
                 foreach (var root in new[] { Path.Combine(location, "graphics"), Path.Combine(location, "faces"), Path.Combine(location, "skins") })
                     foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation))
                     {
-                        foreach (var (id, file) in ReadMappings(folder.Path, image => PortraitMappingId(image.Target), wanted, cancellation, 80_000_000))
-                            if (faces.TryAdd(id, file)) wanted.Remove(id);
+                        foreach (var (id, file) in ReadMappings(folder.Path, image => PortraitMappingId(image.Target), wanted, cancellation, 400_000_000))
+                            if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
+                        // Packs without a config.xml (or with one that misses a player) still name each face by
+                        // the person's ID: 12345.png, r-12345.png. Only in face folders, so a club logo with the
+                        // same number is never taken for a face.
+                        if (wanted.Count > 0 && LooksLikeFaceFolder(Path.GetRelativePath(location, folder.Path)))
+                            foreach (var (id, file) in FacesByFileName(folder.Path, wanted, cancellation))
+                                if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
                         if (wanted.Count == 0) return faces;
                     }
             return faces;
+        }
+
+        private static bool LooksLikeFaceFolder(string path)
+        {
+            foreach (var part in path.Replace('\\', '/').Split('/'))
+            {
+                var name = part.ToLowerInvariant();
+                if (name.Contains("face") || name.Contains("newgan") || name.Contains("portrait") || name.Contains("person") ||
+                    name.Contains("player") || name.Contains("얼굴") || name.Contains("선수")) return true;
+            }
+            return false;
+        }
+
+        private static List<(uint Id, string File)> FacesByFileName(string folder, HashSet<uint> wanted, CancellationToken cancellation)
+        {
+            var found = new List<(uint, string)>();
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(folder, "*", new EnumerationOptions { IgnoreInaccessible = true }))
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (!IsImageExtension(Path.GetExtension(file))) continue;
+                    var stem = Path.GetFileNameWithoutExtension(file);
+                    if (stem.StartsWith("r-", StringComparison.OrdinalIgnoreCase)) stem = stem.Substring(2);
+                    if (DatabaseId(stem) is uint id && wanted.Contains(id)) found.Add((id, file));
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+            return found;
         }
 
         private static IEnumerable<(string Path, bool TrophyFolder)> Folders(string root, bool forceTrophies, bool skins,

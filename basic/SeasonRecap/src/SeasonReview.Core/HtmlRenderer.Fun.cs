@@ -143,13 +143,46 @@ namespace SeasonReview
                 WriteFutCard(h, squad.Mvp, squad.SeasonLabel, "big");
                 h.AppendLine("</div>");
             }
-            if (squad.Lines.Count > 0)
+            var shapes = squad.Shapes.Count > 0 ? squad.Shapes
+                : squad.Lines.Count > 0 ? new System.Collections.Generic.List<FutShape> { new FutShape { Formation = squad.Formation, Lines = squad.Lines } } : new System.Collections.Generic.List<FutShape>();
+            if (shapes.Count > 0)
             {
-                h.Append("<div class=\"fut-pitch\"><h4>").Append(E(squad.TotsTitle)).Append(" <small>").Append(E(squad.Formation)).AppendLine("</small></h4>");
-                for (int line = squad.Lines.Count - 1; line >= 0; line--)
+                h.AppendLine("<div class=\"fut-pitches\">");
+                for (int s = 0; s < shapes.Count; s++)
                 {
-                    h.AppendLine("<div class=\"fut-line\">");
-                    foreach (var card in squad.Lines[line]) WriteFutCard(h, card, squad.SeasonLabel, "mini");
+                    var shape = shapes[s];
+                    h.Append("<div class=\"fut-pitch\" data-shape=\"").Append(s).Append('"').Append(s > 0 ? " hidden" : "").Append("><h4>")
+                        .Append(E(squad.TotsTitle)).Append(" <small>").Append(E(shape.Formation)).AppendLine("</small></h4>");
+                    if (shapes.Count > 1)
+                    {
+                        h.Append("<div class=\"fut-shapes\">");
+                        for (int b = 0; b < shapes.Count; b++)
+                            h.Append("<button type=\"button\" data-shape-pick=\"").Append(b).Append('"').Append(b == s ? " class=\"on\"" : "").Append('>')
+                                .Append(E(shapes[b].Mine && !string.IsNullOrEmpty(squad.MineLabel) ? squad.MineLabel + " " + shapes[b].Formation : shapes[b].Formation)).Append("</button>");
+                        h.AppendLine("</div>");
+                    }
+                    for (int line = shape.Lines.Count - 1; line >= 0; line--)
+                    {
+                        var row = shape.Lines[line];
+                        var sides = shape.Sides != null && line < shape.Sides.Length ? shape.Sides[line] : null;
+                        bool placed = sides != null && sides.Length == row.Count && sides.Distinct().Count() == sides.Length;
+                        if (placed)
+                        {
+                            // The manager's own shape: each card in its column, as on the tactics screen.
+                            h.AppendLine("<div class=\"fut-line fut-grid\">");
+                            for (int i = 0; i < row.Count; i++)
+                            {
+                                h.Append("<div class=\"fut-slot\" style=\"grid-column:").Append(sides[i] + 3).Append("\">");
+                                WriteFutCard(h, row[i], squad.SeasonLabel, "mini");
+                                h.AppendLine("</div>");
+                            }
+                            h.AppendLine("</div>");
+                            continue;
+                        }
+                        h.AppendLine("<div class=\"fut-line\">");
+                        foreach (var card in row) WriteFutCard(h, card, squad.SeasonLabel, "mini");
+                        h.AppendLine("</div>");
+                    }
                     h.AppendLine("</div>");
                 }
                 h.AppendLine("</div>");
@@ -266,7 +299,7 @@ namespace SeasonReview
 .wrap-final dl { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 12px; }
 .wrap-final dl div { background:rgba(255,255,255,.07); border-radius:12px; padding:10px 12px; }
 .wrap-final dt { font-size:12px; opacity:.7; } .wrap-final dd { margin:2px 0 0; font-size:18px; font-weight:800; }
-.wrap-tags span { display:inline-block; margin:0 6px 6px 0; padding:3px 10px; border-radius:999px; background:rgba(242,173,61,.18); color:var(--gold); font-weight:700; font-size:13px; }
+.wrap-tags span { display:inline-block; margin:0 6px 6px 0; padding:3px 10px; border-radius:999px; background:rgba(var(--acc-rgb),.18); color:var(--gold); font-weight:700; font-size:13px; }
 .wrap-nav { display:none; align-items:center; justify-content:center; gap:14px; margin-top:4px; }
 .wrap-deck.js .wrap-nav { display:flex; }
 .wrap-nav button:disabled { opacity:.35; cursor:default; }
@@ -277,7 +310,7 @@ namespace SeasonReview
 .wrap-dots i.on { background:var(--gold); width:22px; border-radius:5px; }
 .wrap-hint { text-align:center; color:var(--muted); font-size:13px; margin:8px 0 0; }
 /* v2.8 jinx */
-.jinx-find { padding:14px 16px; border-radius:12px; background:linear-gradient(135deg,rgba(155,77,255,.16),rgba(242,173,61,.08)); border:1px solid rgba(155,77,255,.3); margin-bottom:14px; }
+.jinx-find { padding:14px 16px; border-radius:12px; background:linear-gradient(135deg,rgba(155,77,255,.16),rgba(var(--acc-rgb),.08)); border:1px solid rgba(155,77,255,.3); margin-bottom:14px; }
 .jinx-find h4,.jinx-col h4 { margin:0 0 8px; font-size:15px; } .jinx-find ul { margin:0; padding-left:18px; } .jinx-find li { margin:3px 0; }
 .jinx-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
 .jrow { display:grid; grid-template-columns:minmax(90px,128px) 1fr 42px 58px; align-items:center; gap:8px; padding:5px 6px; border-radius:8px; font-size:14px; }
@@ -291,12 +324,12 @@ namespace SeasonReview
 /* v2.8 manager type */
 .mtype { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:18px 26px; align-items:center; }
 .mtype-head small { color:var(--muted); font-weight:700; letter-spacing:.1em; }
-.mtype-code { display:flex; gap:6px; margin:8px 0; } .mtype-code span { width:48px; height:58px; display:grid; place-items:center; font-size:32px; font-weight:900; border-radius:10px; background:linear-gradient(160deg,#2c3c5c,#141d2e); color:var(--gold); box-shadow:inset 0 0 0 1px rgba(242,173,61,.35); }
+.mtype-code { display:flex; gap:6px; margin:8px 0; } .mtype-code span { width:48px; height:58px; display:grid; place-items:center; font-size:32px; font-weight:900; border-radius:10px; background:linear-gradient(160deg,#2c3c5c,#141d2e); color:var(--gold); box-shadow:inset 0 0 0 1px rgba(var(--acc-rgb),.35); }
 .mtype-head h3 { margin:4px 0 6px; font-size:24px; } .mtype-head p { margin:0; color:var(--muted); }
 .maxis { display:grid; grid-template-columns:76px 1fr 76px; gap:8px; align-items:center; margin:8px 0; }
 .maxis small { grid-column:1/-1; color:var(--muted); font-size:12px; margin-top:-4px; text-align:center; }
 .pole { font-size:13px; color:var(--muted); font-weight:700; } .pole.r { text-align:right; } .pole.on { color:var(--gold); }
-.mbar { height:10px; border-radius:6px; background:#3a2f55; overflow:hidden; } .mbar i { display:block; height:100%; background:linear-gradient(90deg,#f2ad3d,#c98a24); }
+.mbar { height:10px; border-radius:6px; background:#3a2f55; overflow:hidden; } .mbar i { display:block; height:100%; background:linear-gradient(90deg,var(--gold),#c98a24); }
 .mtype-hist { grid-column:1/-1; } .mtype-hist h4 { margin:0 0 6px; } .mtype-hist ol { list-style:none; display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; }
 .mtype-hist li { padding:6px 10px; border-radius:10px; background:var(--soft); display:flex; flex-direction:column; } .mtype-hist b { font-size:12px; color:var(--muted); }
 .mtype-hist span { font-weight:900; color:var(--gold); letter-spacing:.08em; } .mtype-hist em { font-size:12px; font-style:normal; }
@@ -325,9 +358,9 @@ namespace SeasonReview
 .fut-photo .shirt-icon { width:84px; height:84px; margin:10px; }
 .fut-kind { position:absolute; left:0; right:0; top:117px; text-align:center; font-size:10.5px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; opacity:.85; z-index:2; }
 .fut-name { position:absolute; left:8px; right:8px; top:131px; text-align:center; font-size:15px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom:1px solid currentColor; padding-bottom:3px; z-index:2; }
-.fut-stats { position:absolute; left:18px; right:18px; top:157px; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; font-size:12px; font-weight:700; z-index:2; }
-.fut .fut-stats li { display:flex; gap:5px; align-items:baseline; white-space:nowrap; margin:0; padding:0; line-height:1.15; } .fut-stats b { font-size:15px; min-width:20px; }
-.fut-foot { position:absolute; left:14px; right:14px; top:211px; text-align:center; font-size:10px; font-weight:700; line-height:1.3; opacity:.85; z-index:2; }
+.fut-stats { position:absolute; left:18px; right:18px; top:157px; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,auto); grid-auto-flow:column; gap:2px 8px; font-size:12px; font-weight:700; z-index:2; }
+.fut .fut-stats li { display:flex; gap:5px; align-items:baseline; white-space:nowrap; margin:0; padding:0; line-height:1.15; } .fut-stats b { font-size:14px; min-width:20px; }
+.fut-foot { position:absolute; left:14px; right:14px; top:213px; text-align:center; font-size:10px; font-weight:700; line-height:1.3; opacity:.85; z-index:2; }
 .fut-season { position:absolute; right:22px; top:22px; font-size:9px; font-weight:800; opacity:.6; z-index:2; writing-mode:vertical-rl; }
 .fut-delta { position:absolute; left:50%; bottom:2px; transform:translateX(-50%); z-index:3; font-style:normal; font-weight:900; font-size:11px; padding:1px 7px; border-radius:999px; background:#0a101a; color:var(--gain); }
 .fut-delta.down { color:var(--cost); }
@@ -344,6 +377,14 @@ namespace SeasonReview
 .fut-hero { text-align:center; } .fut-hero h4,.fut-pitch h4 { margin:0 0 10px; } .fut-hero .fut { margin:0 auto; }
 .fut-pitch { padding:14px; border-radius:16px; background:repeating-linear-gradient(180deg,#1f5a33 0 34px,#1b5030 34px 68px); box-shadow:inset 0 0 0 2px rgba(255,255,255,.25); }
 .fut-pitch h4 small { color:#cfe9d6; }
+.fut-pitch[hidden] { display:none !important; }
+.fut-line.fut-grid { display:grid; grid-template-columns:repeat(5,146px); justify-content:center; gap:0 12px; }
+.fut-slot { display:flex; justify-content:center; }
+@media (max-width:900px) { .fut-line.fut-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+.fut-shapes { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:-2px 0 12px; }
+.fut-shapes button { cursor:pointer; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.25); color:#e7f5ec; border-radius:999px; padding:5px 14px; font:inherit; font-size:13px; font-weight:800; }
+.fut-shapes button:hover { border-color:#ffe27a; }
+.fut-shapes button.on { background:#ffe27a; color:#1a1205; border-color:#ffe27a; }
 .fut-line { display:flex; justify-content:center; gap:12px; margin:4px 0 12px; flex-wrap:wrap; }
 .fut-summary { color:var(--muted); margin:0 0 12px; }
 .fut-binder { display:grid; grid-template-columns:repeat(auto-fill,minmax(172px,1fr)); gap:18px 14px; justify-items:center; }
@@ -364,7 +405,7 @@ namespace SeasonReview
 .ft-dot { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--line-c); } .ft-dot b { position:absolute; left:50%; bottom:9px; transform:translateX(-50%); font-size:12px; font-weight:800; white-space:nowrap; line-height:1; }
 .ft-head { margin-bottom:8px; }
 .ft-row strong { text-align:right; font-size:16px; } .ft-row strong.up { color:var(--gain); } .ft-row strong.down { color:var(--cost); }
-.th-regulars { margin-bottom:12px; } .th-regulars h4 { margin:0 0 8px; } .th-regulars span { display:inline-block; margin:0 8px 8px 0; padding:5px 12px; border-radius:999px; background:linear-gradient(135deg,rgba(242,173,61,.22),rgba(242,173,61,.06)); border:1px solid rgba(242,173,61,.4); font-weight:700; }
+.th-regulars { margin-bottom:12px; } .th-regulars h4 { margin:0 0 8px; } .th-regulars span { display:inline-block; margin:0 8px 8px 0; padding:5px 12px; border-radius:999px; background:linear-gradient(135deg,rgba(var(--acc-rgb),.22),rgba(var(--acc-rgb),.06)); border:1px solid rgba(var(--acc-rgb),.4); font-weight:700; }
 .th-regulars b { color:var(--gold); }
 .th-season { display:grid; grid-template-columns:86px 1fr; gap:10px; align-items:start; padding:10px 0; border-top:1px solid var(--line); }
 .th-season.now .th-label { color:var(--gold); } .th-players { display:flex; flex-wrap:wrap; gap:6px; }
@@ -376,6 +417,16 @@ namespace SeasonReview
 ";
 
         public const string Script = @"(function () {
+  // Team of the season: switch between formations.
+  [].forEach.call(document.querySelectorAll('.fut-pitches'), function (box) {
+    var pitches = box.querySelectorAll('.fut-pitch');
+    [].forEach.call(box.querySelectorAll('[data-shape-pick]'), function (button) {
+      button.addEventListener('click', function () {
+        var pick = button.getAttribute('data-shape-pick');
+        [].forEach.call(pitches, function (p) { if (p.getAttribute('data-shape') === pick) p.removeAttribute('hidden'); else p.setAttribute('hidden', ''); });
+      });
+    });
+  });
   [].forEach.call(document.querySelectorAll('[data-wrap]'), function (deck) {
     var track = deck.querySelector('.wrap-track'), dots = deck.querySelector('.wrap-dots');
     if (!track) return;

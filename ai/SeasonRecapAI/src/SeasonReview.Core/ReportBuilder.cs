@@ -118,6 +118,9 @@ namespace SeasonReview
                          "fans.persona.transfer", "fans.persona.joker", "fans.persona.optimist", "fans.persona.pessimist", "fans.persona.youth" })
                 doc.AiTexts[key] = _s.Get(key);
             AiEdition.ApplyCached(doc, _s); // a kept AI answer replaces the made-up texts (AI edition)
+            ReportSection nowPage = null;
+            Safe(() => nowPage = NowSection());
+            if (nowPage != null) doc.Sections.Add(nowPage);
             Safe(() => ArrangeTabs(doc));
             Safe(() => AddSpotlight(doc));
             try { AddCoverTeasers(doc); }
@@ -266,6 +269,7 @@ namespace SeasonReview
                 AddSeasonChart(section);
                 AddSeasonReplay(section);
                 AddFortress(section);
+                Safe(() => AddAwayArmy(section));
                 try { AddAwayConquest(section); } catch (Exception) { /* optional extra */ }
             }
             AddTeamProfile(section);

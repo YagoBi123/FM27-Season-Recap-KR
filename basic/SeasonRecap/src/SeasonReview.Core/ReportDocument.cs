@@ -14,6 +14,8 @@ namespace SeasonReview
         /// <summary>Browser hint for the arrow keys; also "all" for the achievement filter.</summary>
         public string KeysHint;
         public ReportArtwork Artwork;
+        /// <summary>Names of the main tabs, by <see cref="ReportSection.TabGroup"/>.</summary>
+        public readonly List<string> TabGroupNames = new();
         /// <summary>Figures for the shareable season card of the browser page; null when there is no league record.</summary>
         public ShareCard Share;
         /// <summary>Figures for the shareable career card; null before a career has a recorded season.</summary>
@@ -115,6 +117,13 @@ namespace SeasonReview
     internal sealed class GradeCard : Block
     {
         public string Title, Grade, Detail, Icon;
+        /// <summary>"home" (the fortress) or "away" (the away army): picks the drawings and colours.</summary>
+        public string Kind = "home";
+        /// <summary>Not enough games yet: the ladder is shown without a grade.</summary>
+        public bool Locked;
+        /// <summary>Small figures: label, value and a line under it.</summary>
+        public string StatsTitle;
+        public readonly List<(string Label, string Value, string Sub)> Stats = new();
         public int Level;
         public readonly List<string> Levels = new();
         /// <summary>How far to the next grade, e.g. "강철 요새까지 경기당 승점 0.13 더"; <see cref="Progress"/> 0…1, or -1 for none.</summary>
@@ -495,6 +504,8 @@ namespace SeasonReview
     /// </summary>
     internal sealed class SeasonChart : Block
     {
+        /// <summary>Rounds of the whole season (played and still to play), for the width of the x axis.</summary>
+        public int Length { get; set; }
         public string Title, PositionTitle, PointsTitle, Caption;
         public string WinLabel, DrawLabel, LossLabel, CurrentLabel;
         /// <summary>Axis label of a match, with "{n}" for its number, e.g. "{n}R".</summary>
@@ -663,6 +674,8 @@ namespace SeasonReview
     {
         public string Title, NowLabel, LockedLabel, HowLabel, StepsLabel, Hint;
         public string LegendLabel, GoldLabel, SilverLabel, BronzeLabel;
+        /// <summary>Browser tools over the codex: overall progress, a search box and a shown-entries switch.</summary>
+        public string ProgressLabel, SearchLabel, ShowAllLabel, ShowEarnedLabel, ShowLockedLabel, NoMatchLabel;
         public readonly List<(string Id, string Label)> Categories = new();
         public readonly List<CodexEntry> Entries = new();
 

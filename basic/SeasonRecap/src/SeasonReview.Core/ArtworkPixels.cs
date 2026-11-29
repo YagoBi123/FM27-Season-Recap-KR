@@ -55,6 +55,71 @@ namespace SeasonReview
             return DisplayPixels(image, result.Width, result.Height, result.Data);
         }
 
+        /// <summary>
+        /// The picture made small enough for the HTML page (longest side <paramref name="maximumSize"/>),
+        /// as a PNG. Browsers ignore a CSS picture of more than about 2 MB, so big face-pack photos
+        /// are shrunk before they go into the page. Null when the picture cannot be decoded.
+        /// </summary>
+        public static byte[] SmallPng(byte[] bytes, int maximumSize)
+        {
+            try
+            {
+                var image = new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes));
+                var pixels = Decode(image, maximumSize); // rows bottom-up, as Unity wants them
+                int stride = pixels.Width * 4;
+                var raw = new byte[(stride + 1) * pixels.Height];
+                for (int y = 0; y < pixels.Height; y++)
+                {
+                    int source = (pixels.Height - 1 - y) * stride; // back to top-down for PNG
+                    raw[y * (stride + 1)] = 0; // no filter
+                    Buffer.BlockCopy(pixels.Rgba, source, raw, y * (stride + 1) + 1, stride);
+                }
+                using var output = new MemoryStream();
+                output.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+                var header = new byte[13];
+                WriteBigEndian(header, 0, pixels.Width);
+                WriteBigEndian(header, 4, pixels.Height);
+                header[8] = 8; header[9] = 6; // 8-bit RGBA
+                PngChunk(output, "IHDR", header);
+                using (var packed = new MemoryStream())
+                {
+                    using (var zlib = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+                        zlib.Write(raw, 0, raw.Length);
+                    PngChunk(output, "IDAT", packed.ToArray());
+                }
+                PngChunk(output, "IEND", Array.Empty<byte>());
+                return output.ToArray();
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static void WriteBigEndian(byte[] target, int at, int value)
+        {
+            target[at] = (byte)(value >> 24); target[at + 1] = (byte)(value >> 16);
+            target[at + 2] = (byte)(value >> 8); target[at + 3] = (byte)value;
+        }
+
+        private static void PngChunk(Stream output, string type, byte[] data)
+        {
+            var length = new byte[4];
+            WriteBigEndian(length, 0, data.Length);
+            output.Write(length);
+            var typeBytes = System.Text.Encoding.ASCII.GetBytes(type);
+            output.Write(typeBytes);
+            output.Write(data);
+            uint crc = 0xFFFFFFFF;
+            foreach (var part in new[] { typeBytes, data })
+                foreach (byte b in part)
+                {
+                    crc ^= b;
+                    for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? 0xEDB88320 ^ (crc >> 1) : crc >> 1;
+                }
+            crc ^= 0xFFFFFFFF;
+            var tail = new byte[4];
+            WriteBigEndian(tail, 0, (int)crc);
+            output.Write(tail);
+        }
+
         private static ArtworkPixels DisplayPixels(ArtworkImage image, int width, int height, byte[] rgba)
         {
             if (image.FeatherTrophyEdges)

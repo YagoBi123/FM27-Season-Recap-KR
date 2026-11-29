@@ -1,0 +1,111 @@
+using System;
+using System.IO;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// Looks once a day (in the background, a while after the game starts) whether a newer
+    /// release of this edition is on GitHub. A new version gives one corner notice and a
+    /// "new version" button in the review window that opens the download page. Nothing is
+    /// downloaded or installed by the mod itself.
+    /// </summary>
+    internal static class UpdateNotice
+    {
+        private const double HoursBetweenChecks = 12;
+        private static volatile string _latest, _page;
+        private static volatile bool _toastDue;
+        private static string _notified;
+
+        /// <summary>The newer version, or null when this one is current (or nothing is known).</summary>
+        public static string Available => _latest != null && UpdateCheck.IsNewer(_latest, Plugin.Version) ? _latest : null;
+        public static string Page => _page ?? "https://github.com/" + Repository + "/releases/latest";
+
+        private static string Repository => string.IsNullOrWhiteSpace(Plugin.UpdateRepository?.Value)
+            ? "YagoBi123/FM27-Season-Recap-KR" : Plugin.UpdateRepository.Value.Trim().Trim('/');
+
+        private static string StatePath => Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".update.txt");
+        private static bool AiEdition => Plugin.Guid.EndsWith(".ai", StringComparison.Ordinal);
+
+        public static void Start()
+        {
+            try
+            {
+                if (Plugin.UpdateCheckEnabled?.Value == false) return;
+                DateTime checkedAt = DateTime.MinValue;
+                if (File.Exists(StatePath))
+                {
+                    var parts = File.ReadAllText(StatePath).Split('\n');
+                    if (parts.Length >= 4)
+                    {
+                        DateTime.TryParse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.RoundtripKind, out checkedAt);
+                        _latest = Empty(parts[1]);
+                        _page = Empty(parts[2]);
+                        _notified = Empty(parts[3]);
+                    }
+                }
+                if (Available != null && _notified != _latest) _toastDue = true;
+                // First check 45 s after start (or when 12 hours have passed since the last one),
+                // then every 12 hours while the game stays open. One small request each time.
+                var wait = TimeSpan.FromHours(HoursBetweenChecks) - (DateTime.UtcNow - checkedAt);
+                if (wait < TimeSpan.FromSeconds(45)) wait = TimeSpan.FromSeconds(45);
+                Task.Run(async () =>
+                {
+                    await Task.Delay(wait);
+                    while (true)
+                    {
+                        await CheckOnce();
+                        await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks));
+                    }
+                });
+            }
+            catch (Exception e) { Plugin.L.LogInfo("Update check skipped: " + e.Message); }
+        }
+
+        private static async Task CheckOnce()
+        {
+                    try
+                    {
+                        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+                        http.DefaultRequestHeaders.UserAgent.ParseAdd("FM27-Season-Recap-KR/" + Plugin.Version);
+                        http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+                        string json = await http.GetStringAsync("https://api.github.com/repos/" + Repository + "/releases/latest");
+                        string latest = UpdateCheck.LatestVersion(json, AiEdition);
+                        if (latest != null)
+                        {
+                            _latest = latest;
+                            _page = UpdateCheck.ReleasePage(json, Repository);
+                        }
+                        if (Available != null && _notified != _latest) _toastDue = true;
+                        Save();
+                        Plugin.L.LogInfo(Available != null
+                            ? $"Update check: version {_latest} is available ({_page})."
+                            : $"Update check: {Plugin.Version} is the newest version.");
+                    }
+                    catch (Exception e) { Plugin.L.LogInfo("Update check skipped: " + e.Message); }
+        }
+
+        /// <summary>The version to announce in the corner once, or null.</summary>
+        public static string TakeToast()
+        {
+            if (!_toastDue || Available == null) return null;
+            _toastDue = false;
+            _notified = _latest;
+            Save();
+            return _latest;
+        }
+
+        private static void Save()
+        {
+            try
+            {
+                File.WriteAllText(StatePath, DateTime.UtcNow.ToString("o") + "\n" + (_latest ?? "") + "\n" + (_page ?? "") + "\n" + (_notified ?? "") + "\n");
+            }
+            catch (Exception) { /* only a reminder */ }
+        }
+
+        private static string Empty(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    }
+}

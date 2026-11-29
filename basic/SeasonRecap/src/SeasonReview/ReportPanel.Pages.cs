@@ -110,6 +110,24 @@ namespace SeasonReview
                         page.Add(Columns(new[] { RenderBlocks(tab, blocks.Take(supporters)), RenderBlocks(tab, blocks.Skip(supporters)) }));
                     else page.Add(RenderBlocks(tab, blocks));
                     break;
+                case "now" when WidePage:
+                    // Where we stand, the next games and the leading players beside the league table;
+                    // the season chart and the rest below.
+                    int nowTable = blocks.FindIndex(b => b.Source is Subheading { Key: "now.table" });
+                    if (nowTable > 0)
+                    {
+                        int nowEnd = blocks.FindIndex(nowTable + 1, b => b.Source is Subheading || b.Source is SeasonChart);
+                        if (nowEnd < 0) nowEnd = blocks.Count;
+                        page.Add(Columns(new[]
+                        {
+                            RenderBlocks(tab, blocks.Take(nowTable)),
+                            RenderBlocks(tab, blocks.Skip(nowTable).Take(nowEnd - nowTable)),
+                        }));
+                        if (nowEnd < blocks.Count) AddNowRest(page, tab, blocks.Skip(nowEnd).ToList());
+                        break;
+                    }
+                    page.Add(RenderBlocks(tab, blocks));
+                    break;
                 case "outlook" when WidePage:
                     AddGrid(page, tab, blocks, 2);
                     break;
@@ -159,6 +177,49 @@ namespace SeasonReview
         /// Text before the first heading (an introduction) spans the full width. In a narrow
         /// window everything stays in one column.
         /// </summary>
+        /// <summary>The lower part of the "now" page: the season chart beside the months, the fortress beside the army.</summary>
+        private void AddNowRest(VisualElement page, PanelTab tab, List<PanelBlock> rest)
+        {
+            int chartAt = rest.FindIndex(b => b.Source is SeasonChart);
+            int monthAt = rest.FindIndex(b => b.Source is Subheading { Key: "chart.monthly" });
+            if (chartAt >= 0 && monthAt > chartAt)
+            {
+                int monthEnd = rest.FindIndex(monthAt + 1, b => b.Source is Subheading);
+                if (monthEnd < 0) monthEnd = rest.Count;
+                // The recent games fill the room under the months.
+                if (monthEnd < rest.Count && rest[monthEnd].Source is Subheading { Key: "now.form" })
+                {
+                    int formEnd = rest.FindIndex(monthEnd + 1, b => b.Source is Subheading);
+                    monthEnd = formEnd < 0 ? rest.Count : formEnd;
+                }
+                if (chartAt > 0) page.Add(RenderBlocks(tab, rest.Take(chartAt)));
+                page.Add(Columns(new[]
+                {
+                    RenderBlocks(tab, rest.Skip(chartAt).Take(monthAt - chartAt)),
+                    RenderBlocks(tab, rest.Skip(monthAt).Take(monthEnd - monthAt)),
+                }));
+                rest = rest.Skip(monthEnd).ToList();
+            }
+            int fort = rest.FindIndex(b => b.Source is Subheading { Key: "fortress.title" });
+            int army = rest.FindIndex(b => b.Source is Subheading { Key: "army.title" });
+            if (fort >= 0 && army > fort)
+            {
+                int armyEnd = rest.FindIndex(army + 1, b => b.Source is Subheading);
+                if (armyEnd < 0) armyEnd = rest.Count;
+                // A note at the very end (not a heading) belongs below both cards.
+                int notes = armyEnd;
+                while (notes - 1 > army + 1 && rest[notes - 1].Source is Note) notes--;
+                if (fort > 0) page.Add(RenderBlocks(tab, rest.Take(fort)));
+                page.Add(Columns(new[]
+                {
+                    RenderBlocks(tab, rest.Skip(fort).Take(army - fort)),
+                    RenderBlocks(tab, rest.Skip(army).Take(notes - army)),
+                }));
+                rest = rest.Skip(notes).ToList();
+            }
+            if (rest.Count > 0) page.Add(RenderBlocks(tab, rest));
+        }
+
         private void AddGrid(VisualElement page, PanelTab tab, List<PanelBlock> blocks, int columns)
         {
             if (blocks.Count == 0) return;
@@ -711,7 +772,7 @@ namespace SeasonReview
                 tile.Add(Text(PanelText.Bold(cell.Month), 11.5f, DimColor, rich: true, wrap: false));
                 tile.Add(Text(PanelText.Bold(cell.Points), 20f, TextColor, rich: true, wrap: false));
                 tile.Add(Text(cell.Record + " · " + cell.Goals, 11f, TextColor, wrap: false));
-                tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 10.5f, DimColor, wrap: false));
+                tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 11.5f, DimColor, wrap: false));
                 grid.Add(tile);
             }
             root.Add(grid);
@@ -722,7 +783,7 @@ namespace SeasonReview
                 legend.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
                 for (int i = heat.LevelLabels.Length - 1; i >= 0; i--)
                 {
-                    var chip = Text(heat.LevelLabels[i], 10.5f, DimColor, wrap: false);
+                    var chip = Text(heat.LevelLabels[i], 11.5f, DimColor, wrap: false);
                     chip.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, HeatColors[Math.Min(i, HeatColors.Length - 1)], 0.25f));
                     chip.style.marginRight = new StyleLength(4f);
                     Round(chip, 6f);
@@ -901,6 +962,20 @@ namespace SeasonReview
                 bar.style.height = new StyleLength(Math.Max(4f, height * share));
                 bar.style.backgroundColor = new StyleColor(round.Outcome == 'W' ? WinBar : round.Outcome == 'D' ? DrawBar : LossBar);
                 bars.Add(bar);
+            }
+            // Rounds still to play: thin grey slots, so a few games do not stretch across the page.
+            int slots = Math.Min(80, Math.Max(chart.Rounds.Count, chart.Length));
+            var waiting = DimColor;
+            waiting.a = 0.3f;
+            for (int i = chart.Rounds.Count; i < slots; i++)
+            {
+                var empty = new VisualElement();
+                empty.style.flexGrow = new StyleFloat(1f);
+                empty.style.flexBasis = new StyleLength(0f);
+                empty.style.marginRight = new StyleLength(2f);
+                empty.style.height = new StyleLength(4f);
+                empty.style.backgroundColor = new StyleColor(waiting);
+                bars.Add(empty);
             }
             return bars;
         }

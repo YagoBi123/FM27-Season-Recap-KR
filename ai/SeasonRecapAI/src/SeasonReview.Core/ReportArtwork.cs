@@ -23,7 +23,7 @@ namespace SeasonReview
 
     internal sealed class ReportArtwork
     {
-        private const int MaxFileBytes = 2 * 1024 * 1024;
+        private const int MaxFileBytes = 8 * 1024 * 1024;
         private const int MaxCompetitionImages = 12;
         private static readonly Dictionary<uint, Lazy<ArtworkImage>> Photos = new()
         {
@@ -66,9 +66,13 @@ namespace SeasonReview
         private static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
         {
             if (pixels?.Rgba == null) return null;
-            // Buckets of hue (24) for saturated, mid-bright pixels; the fullest bucket's average wins.
+            // Buckets of hue (24 × 15°) for strong, mid-bright pixels, weighted by how vivid they are.
+            // Gold and tan trim (15°–75°, not a vivid yellow) counts for less: many crests have a gold
+            // rim around the club's real colour. A bucket's neighbours count half, so a colour split
+            // over two buckets (red at 345° and 0°) is not beaten by one narrow band of trim.
+            var weight = new double[24];
             var count = new int[24];
-            var sums = new long[24, 3];
+            var sums = new double[24, 3];
             var rgba = pixels.Rgba;
             for (int i = 0; i + 3 < rgba.Length; i += 4)
             {
@@ -80,14 +84,37 @@ namespace SeasonReview
                 if (max == r) hue = ((g - b) / (double)(max - min) + 6) % 6;
                 else if (max == g) hue = (b - r) / (double)(max - min) + 2;
                 else hue = (r - g) / (double)(max - min) + 4;
-                int bucket = Math.Min(23, (int)(hue * 4));
+                int bucket = Math.Max(0, Math.Min(23, (int)(hue * 4)));
+                double chroma = (max - min) / 255.0, saturation = (max - min) / (double)max;
+                double w = chroma * chroma;
+                if (hue >= 0.25 && hue < 1.25 && saturation < 0.75) w *= 0.55;
+                weight[bucket] += w;
                 count[bucket]++;
-                sums[bucket, 0] += r; sums[bucket, 1] += g; sums[bucket, 2] += b;
+                sums[bucket, 0] += r * w; sums[bucket, 1] += g * w; sums[bucket, 2] += b * w;
             }
+            double Share(int j, int centre) => j == centre ? 1.0 : 0.5;
             int best = -1;
-            for (int k = 0; k < 24; k++) if (count[k] > 0 && (best < 0 || count[k] > count[best])) best = k;
-            if (best < 0 || count[best] < 12) return null;
-            return ((byte)(sums[best, 0] / count[best]), (byte)(sums[best, 1] / count[best]), (byte)(sums[best, 2] / count[best]));
+            double bestScore = 0;
+            for (int k = 0; k < 24; k++)
+            {
+                double score = 0;
+                for (int d = -1; d <= 1; d++) { int j = (k + d + 24) % 24; score += weight[j] * Share(j, k); }
+                if (score > bestScore) { bestScore = score; best = k; }
+            }
+            if (best < 0 || bestScore <= 0) return null;
+            int pixelsNear = 0;
+            double total = 0, red = 0, green = 0, blue = 0;
+            for (int d = -1; d <= 1; d++)
+            {
+                int j = (best + d + 24) % 24;
+                double share = Share(j, best);
+                pixelsNear += count[j];
+                total += weight[j] * share;
+                red += sums[j, 0] * share; green += sums[j, 1] * share; blue += sums[j, 2] * share;
+            }
+            if (pixelsNear < 12 || total <= 0) return null;
+            static byte Clamp(double v) => (byte)Math.Max(0, Math.Min(255, Math.Round(v)));
+            return (Clamp(red / total), Clamp(green / total), Clamp(blue / total));
         }
         public ArtworkImage Kit { get; private set; }
         public ArtworkImage MvpPortrait { get; private set; }
@@ -132,10 +159,27 @@ namespace SeasonReview
                 : lineup.Select(player => player.PersonId ?? data.PlayerId(player.Name));
             var mvp = data.PlayerOfTheSeason;
             var mvpId = mvp == null ? null : mvp.PersonId ?? data.PlayerId(mvp.Name);
+            // Every squad player who played gets a face: player cards, TOTS, leaderboards and the wrap
+            // show far more than the eleven and the transfers.
+            var squadIds = data.Players.Where(player => player.Appearances > 0).Select(player => player.PersonId);
             var portraitIds = lineupIds.Append(mvpId)
-                .Concat(deals.Select(deal => deal.PersonId ?? data.PlayerId(deal.Player))).OfType<uint>();
-            foreach (var entry in TrophyPack.LocateFaces(portraitIds, gameFolders, cancellation))
-                if (ReadImage(entry.Value, warn) is { } image) artwork._faces.Add(entry.Key, image);
+                .Concat(deals.Select(deal => deal.PersonId ?? data.PlayerId(deal.Player)))
+                .Concat(squadIds).OfType<uint>().Distinct().ToList();
+            // A face that cannot be read (too big, damaged, not a PNG/JPEG) is skipped and the next
+            // pack that has the same player is tried, the way the game falls back between packs.
+            var unreadable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var remaining = portraitIds;
+            for (int pass = 0; pass < 3 && remaining.Count > 0; pass++)
+            {
+                bool failed = false;
+                foreach (var entry in TrophyPack.LocateFaces(remaining, gameFolders, cancellation, unreadable))
+                {
+                    if (ReadImage(entry.Value, warn) is { } image) artwork._faces[entry.Key] = image;
+                    else { unreadable.Add(entry.Value); failed = true; }
+                }
+                if (!failed) break;
+                remaining = remaining.Where(id => !artwork._faces.ContainsKey(id)).ToList();
+            }
             artwork.MvpPortrait = artwork.Face(mvpId);
             artwork.Kit = ReadFile(folder, settings?.Kit, warn);
             var manual = SeasonDetails.Rows(data.Details?.Competitions);
@@ -176,7 +220,9 @@ namespace SeasonReview
                 else artwork._competitions[entry.Name] = TrophyImage(image);
             }
             trace?.Invoke($"Artwork: crest {(artwork.Crest != null ? "loaded" : "unavailable")} (club ID {clubId?.ToString() ?? "unknown"}); " +
-                $"portraits {artwork._faces.Count}, club logos {artwork._crests.Count}, trophies from local packs {localCount}, " +
+                $"portraits {artwork._faces.Count} of {portraitIds.Count} players" +
+                (artwork._faces.Count < portraitIds.Count ? $" (no picture: {string.Join(", ", portraitIds.Where(id => !artwork._faces.ContainsKey(id)).Take(12))})" : "") +
+                $", club logos {artwork._crests.Count}, trophies from local packs {localCount}, " +
                 $"bundled photos {photoCount}; unpaired: {string.Join(", ", missing)}");
             return artwork;
         }
@@ -201,7 +247,7 @@ namespace SeasonReview
             try
             {
                 using var input = File.OpenRead(file);
-                if (input.Length > MaxFileBytes) throw new InvalidDataException("maximum image size is 2 MB");
+                if (input.Length > MaxFileBytes) throw new InvalidDataException("maximum image size is 8 MB");
                 Span<byte> header = stackalloc byte[24];
                 int size = 0;
                 while (size < header.Length)
@@ -226,7 +272,7 @@ namespace SeasonReview
             try
             {
                 using var input = File.OpenRead(file);
-                if (input.Length > MaxFileBytes) throw new InvalidDataException("maximum image size is 2 MB");
+                if (input.Length > MaxFileBytes) throw new InvalidDataException("maximum image size is 8 MB");
                 var bytes = new byte[(int)input.Length];
                 int read = 0;
                 while (read < bytes.Length)

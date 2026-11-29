@@ -275,7 +275,11 @@ namespace SeasonReview
             var league = LeagueMatches();
             var home = league.Where(m => m.Home).OrderBy(m => m.Date ?? DateTime.MaxValue).ToList();
             var away = league.Where(m => !m.Home).ToList();
-            if (home.Count < 5) return;
+            if (home.Count < MinSideGames)
+            {
+                AddLockedSide(section, home, true);
+                return;
+            }
             double ppg = home.Average(m => (double)Points(m));
             int level = FortressLevel(ppg);
             int won = home.Count(m => m.Outcome == 'W'), drawn = home.Count(m => m.Outcome == 'D'), lost = home.Count(m => m.Outcome == 'L');
@@ -289,6 +293,7 @@ namespace SeasonReview
                     ("lost", N(lost)), ("ppg", _s.Decimal(ppg)), ("run", N(LongestRun(home, m => m.Outcome != 'L')))),
             };
             for (int i = 0; i <= 4; i++) card.Levels.Add(_s.Get("fortress.level." + i));
+            AddSideStats(card, home, league, true);
 
             // The way to the next grade.
             if (level >= 4)
@@ -381,6 +386,176 @@ namespace SeasonReview
             }
 
             section.Add(new Subheading { Text = _s.Get("fortress.title"), Key = "fortress.title" });
+            section.Add(card);
+        }
+
+        private const int MinSideGames = 5;
+
+        /// <summary>Before five home (or away) league games: the card is there, locked, with the games so far.</summary>
+        private void AddLockedSide(ReportSection section, List<MatchResult> games, bool home)
+        {
+            string side = home ? "fortress" : "army";
+            var card = new GradeCard
+            {
+                Title = _s.Get(side + ".title"),
+                Kind = home ? "home" : "away",
+                Locked = true,
+                Level = 0,
+                Grade = _s.Get("side.locked"),
+                Icon = "🔒",
+                Detail = _s.Format(home ? "side.locked.home" : "side.locked.away", ("count", N(games.Count)), ("need", N(MinSideGames))),
+                Progress = games.Count / (double)MinSideGames,
+                NextText = _s.Format("side.locked.next", ("left", N(MinSideGames - games.Count))),
+            };
+            for (int i = 0; i <= 4; i++) card.Levels.Add(_s.Get(side + ".level." + i));
+            if (games.Count > 0)
+            {
+                card.StripTitle = _s.Get(home ? "fortress.strip" : "army.strip");
+                foreach (var m in games)
+                    card.Strip.Add((m.Outcome, _s.Format("fortress.strip.tip", ("date", m.Date is DateTime day ? _s.Date(day) : ""),
+                        ("opponent", m.Opponent ?? "?"), ("score", m.GoalsFor + "-" + m.GoalsAgainst))));
+            }
+            section.Add(new Subheading { Text = card.Title, Key = side + ".title" });
+            section.Add(card);
+        }
+
+        private static readonly double[] ArmySteps = { 0.8, 1.2, 1.6, 2.0 };
+        private static int ArmyLevel(double ppg) => ppg >= ArmySteps[3] ? 4 : ppg >= ArmySteps[2] ? 3 : ppg >= ArmySteps[1] ? 2 : ppg >= ArmySteps[0] ? 1 : 0;
+        private static readonly string[] ArmyIcons = { "🛋️", "🧳", "🚩", "⚔️", "👑" };
+
+        /// <summary>
+        /// Score 0-100 for one side (home or away): points per game counts most, then clean sheets,
+        /// few goals against and the longest unbeaten run. Easier to compare than points alone.
+        /// </summary>
+        private static int SideScore(List<MatchResult> games)
+        {
+            if (games.Count == 0) return 0;
+            double ppg = games.Average(m => (double)Points(m));
+            double clean = games.Count(m => m.GoalsAgainst == 0) / (double)games.Count;
+            double against = games.Average(m => (double)m.GoalsAgainst);
+            int run = LongestRun(games, m => m.Outcome != 'L');
+            double score = 55 * Math.Min(1, ppg / 2.6) + 20 * clean + 15 * (1 - Math.Min(1, against / 2.5)) + 10 * Math.Min(1, run / 8.0);
+            return (int)Math.Round(Math.Max(0, Math.Min(100, score)));
+        }
+
+        /// <summary>Small figures under a home or away grade: score, current run, recent form, share of points.</summary>
+        private void AddSideStats(GradeCard card, List<MatchResult> games, List<MatchResult> league, bool home)
+        {
+            string side = home ? "fortress" : "army";
+            card.Kind = home ? "home" : "away";
+            card.StatsTitle = _s.Get(side + ".stats");
+            card.Stats.Add((_s.Get("side.score"), N(SideScore(games)) + " / 100", _s.Get("side.score.sub")));
+            // The run still going at the latest game.
+            int current = 0;
+            for (int i = games.Count - 1; i >= 0 && games[i].Outcome != 'L'; i--) current++;
+            card.Stats.Add((_s.Get(side + ".current"), current > 0 ? _s.Format("side.current.value", ("count", N(current))) : _s.Get("side.current.none"),
+                current > 0 ? _s.Get("side.current.sub") : ""));
+            var recent = games.Skip(Math.Max(0, games.Count - 5)).Select(m => _s.Get("side.form." + m.Outcome)).ToList();
+            card.Stats.Add((_s.Get("side.recent"), string.Join(" ", recent), _s.Format("side.recent.sub", ("count", N(recent.Count)))));
+            int total = league.Sum(m => Points(m)), mine = games.Sum(m => Points(m));
+            card.Stats.Add((_s.Get(side + ".share"), total > 0 ? N((int)Math.Round(100.0 * mine / total)) + "%" : "-", _s.Format("side.share.sub", ("points", N(mine)), ("total", N(total)))));
+            card.Stats.Add((_s.Get("side.goals"), _s.Decimal(games.Average(m => (double)m.GoalsFor)) + " : " + _s.Decimal(games.Average(m => (double)m.GoalsAgainst)), _s.Get("side.goals.sub")));
+            if (!home)
+            {
+                int grounds = games.Where(m => m.Outcome == 'W').Select(m => m.Opponent).Where(o => !string.IsNullOrEmpty(o)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+                card.Stats.Add((_s.Get("army.grounds"), N(grounds), _s.Get("army.grounds.sub")));
+            }
+            else card.Stats.Add((_s.Get("fortress.cleansheets"), N(games.Count(m => m.GoalsAgainst == 0)), _s.Format("side.of", ("count", N(games.Count)))));
+        }
+
+        /// <summary>The away twin of the home fortress: how feared the club is on the road.</summary>
+        private void AddAwayArmy(ReportSection section)
+        {
+            var league = LeagueMatches();
+            var away = league.Where(m => !m.Home).OrderBy(m => m.Date ?? DateTime.MaxValue).ToList();
+            if (away.Count < MinSideGames)
+            {
+                AddLockedSide(section, away, false);
+                return;
+            }
+            double ppg = away.Average(m => (double)Points(m));
+            int level = ArmyLevel(ppg);
+            int won = away.Count(m => m.Outcome == 'W'), drawn = away.Count(m => m.Outcome == 'D'), lost = away.Count(m => m.Outcome == 'L');
+            var card = new GradeCard
+            {
+                Title = _s.Get("army.title"),
+                Level = level,
+                Grade = _s.Get("army.level." + level),
+                Icon = ArmyIcons[level],
+                Detail = _s.Format("army.detail", ("won", N(won)), ("drawn", N(drawn)), ("lost", N(lost)),
+                    ("ppg", _s.Decimal(ppg)), ("run", N(LongestRun(away, m => m.Outcome != 'L')))),
+            };
+            for (int i = 0; i <= 4; i++) card.Levels.Add(_s.Get("army.level." + i));
+            AddSideStats(card, away, league, false);
+            if (level >= 4)
+            {
+                card.NextText = _s.Get("army.top");
+                card.Progress = 1;
+            }
+            else
+            {
+                double low = level == 0 ? 0 : ArmySteps[level - 1], high = ArmySteps[level];
+                card.Progress = Math.Max(0, Math.Min(1, (ppg - low) / (high - low)));
+                card.NextText = _s.Format("army.next", ("grade", _s.Get("army.level." + (level + 1))), ("gap", _s.Decimal(Math.Max(0.01, high - ppg))));
+            }
+
+            string Score(MatchResult m) => m.GoalsFor + "-" + m.GoalsAgainst;
+            string Day(MatchResult m) => m.Date is DateTime day ? _s.Date(day) : "";
+            card.StripTitle = _s.Get("army.strip");
+            int runStart = -1, runLength = 0, start = 0, length = 0;
+            for (int i = 0; i < away.Count; i++)
+            {
+                var m = away[i];
+                card.Strip.Add((m.Outcome, _s.Format("fortress.strip.tip", ("date", Day(m)), ("opponent", m.Opponent ?? "?"), ("score", Score(m)))));
+                if (m.Outcome == 'L') { length = 0; continue; }
+                if (length == 0) start = i;
+                length++;
+                if (length > runLength) { runLength = length; runStart = start; }
+            }
+            if (runLength >= 2)
+            {
+                card.RunStart = runStart;
+                card.RunLength = runLength;
+                card.StripNote = _s.Format("army.run", ("count", N(runLength)));
+            }
+
+            // Where the flag went up, and where the march ended.
+            card.HighlightsTitle = _s.Get("army.flags");
+            foreach (var m in away.Where(m => m.Outcome == 'W').OrderByDescending(m => m.GoalsFor - m.GoalsAgainst).ThenByDescending(m => m.GoalsFor).Take(6))
+                card.Highlights.Add(_s.Format("army.flag", ("opponent", m.Opponent ?? "?"), ("score", Score(m)), ("date", Day(m))));
+            int cleans = away.Count(m => m.GoalsAgainst == 0);
+            if (cleans > 0) card.Highlights.Add(_s.Format("army.cleans", ("count", N(cleans))));
+            card.InvadersTitle = _s.Get("army.defeats");
+            card.InvadersEmpty = _s.Get("army.nodefeats");
+            foreach (var m in away.Where(m => m.Outcome == 'L').OrderByDescending(m => m.GoalsAgainst - m.GoalsFor).Take(6))
+                card.Invaders.Add(_s.Format("army.defeat", ("opponent", m.Opponent ?? "?"), ("score", Score(m)), ("date", Day(m))));
+
+            // Home against away, from the road's side.
+            var home = league.Where(m => m.Home).ToList();
+            if (home.Count >= 3)
+            {
+                double gap = ppg - home.Average(m => (double)Points(m));
+                card.Verdict = gap >= 0.2 ? _s.Get("army.verdict.road") : gap <= -0.6 ? _s.Get("army.verdict.homebody") : _s.Get("army.verdict.even");
+            }
+
+            // Season by season, oldest first (older saves kept only the away points).
+            var past = _d.PastSeasons.Where(ps => ps.AwayPlayed is int ap && ap > 0 || ps.AwayPoints != null && ps.HomePlayed is int hp && hp > 0).Take(9).Reverse().ToList();
+            if (past.Count > 0)
+            {
+                card.HistoryTitle = _s.Get("army.history");
+                foreach (var ps in past)
+                {
+                    int played = ps.AwayPlayed ?? ps.HomePlayed ?? 1;
+                    int points = ps.AwayWon is int aw ? aw * 3 + (ps.AwayDrawn ?? 0) : ps.AwayPoints ?? 0;
+                    double pastPpg = points / (double)Math.Max(1, played);
+                    int pastLevel = ArmyLevel(pastPpg);
+                    string record = ps.AwayWon is int w2 ? $"{w2}-{ps.AwayDrawn ?? 0}-{ps.AwayLost ?? 0} · " : "";
+                    card.History.Add((ps.Season ?? "?", pastLevel, _s.Get("army.level." + pastLevel), record + _s.Decimal(pastPpg)));
+                }
+                card.History.Add((_d.Season ?? "?", level, card.Grade, $"{won}-{drawn}-{lost} · {_s.Decimal(ppg)}"));
+            }
+
+            section.Add(new Subheading { Text = _s.Get("army.title"), Key = "army.title" });
             section.Add(card);
         }
 
