@@ -189,7 +189,7 @@ namespace SeasonReview
         c.font = '600 ' + 11 * s + 'px ' + FONT; c.fillText(kv[0] || '', x + (44 + col * 72) * s, y + (172 + row * 17) * s);
       });
       c.textAlign = 'center'; c.font = '600 ' + 9.5 * s + 'px ' + FONT; c.globalAlpha = .85;
-      c.fillText(el.getAttribute('data-l1') || '', x + w / 2, y + 222 * s); c.fillText(el.getAttribute('data-l2') || '', x + w / 2, y + 234 * s);
+      c.fillText(el.getAttribute('data-l1') || '', x + w / 2, y + 222 * s); c.fillText((el.getAttribute('data-l2') || '').split(' · ').slice(0, 2).join(' · '), x + w / 2, y + 234 * s);
     }
     c.restore();
   }

@@ -124,7 +124,10 @@ namespace SeasonReview
             PlayerArt(h, c.Portrait, "fut-face");
             h.Append("</div><span class=\"fut-kind\">").Append(E(c.KindLabel)).Append("</span><div class=\"fut-name\">").Append(E(c.Name)).Append("</div><ul class=\"fut-stats\">");
             foreach (var stat in c.Stats) h.Append("<li><b>").Append(stat.Value).Append("</b>").Append(E(stat.Label)).Append("</li>");
-            h.Append("</ul><div class=\"fut-foot\">").Append(E(c.Line1)).Append("<br>").Append(E(c.Line2)).Append("</div><span class=\"fut-season\">").Append(E(season)).Append("</span>");
+            // The card's foot holds two short lines (the base/form tag stays in the tooltip): longer text
+            // wrapped to a third line and was cut by the card's pointed bottom.
+            string foot2 = string.Join(" · ", (c.Line2 ?? "").Split(new[] { " · " }, StringSplitOptions.None).Take(2));
+            h.Append("</ul><div class=\"fut-foot\"><span>").Append(E(c.Line1)).Append("</span><span>").Append(E(foot2)).Append("</span></div><span class=\"fut-season\">").Append(E(season)).Append("</span>");
             if (c.Delta is int delta && delta != 0)
                 h.Append("<i class=\"fut-delta ").Append(delta > 0 ? "up" : "down").Append("\">").Append(delta > 0 ? "▲" : "▼").Append(Math.Abs(delta)).Append("</i>");
             h.AppendLine("</div></div>");
@@ -337,7 +340,7 @@ namespace SeasonReview
 @media (max-width:760px) { .mtype { grid-template-columns:1fr; } }
 /* v2.8 FUT cards */
 .fut { --c1:#e3b38a; --c2:#9a5c33; --c3:#5b3016; --ink2:#2a1608; position:relative; width:172px; height:252px; flex:none; filter:drop-shadow(0 12px 14px rgba(0,0,0,.55)); transition:transform .3s cubic-bezier(.2,.8,.2,1); transform-style:preserve-3d; }
-.fut-in { position:absolute; inset:0; overflow:hidden; line-height:1.2; color:var(--ink2); background:radial-gradient(circle at 30% 18%,rgba(255,255,255,.55),transparent 38%),linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c3)); clip-path:polygon(10% 0,90% 0,100% 7%,100% 88%,50% 100%,0 88%,0 7%); }
+.fut-in { position:absolute; inset:0; overflow:hidden; line-height:1.2; color:var(--ink2); background:radial-gradient(circle at 30% 18%,rgba(255,255,255,.55),transparent 38%),linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c3)); clip-path:polygon(10% 0,90% 0,100% 7%,100% 90%,50% 100%,0 90%,0 7%); }
 .fut-in:before { content:''; position:absolute; inset:7px; clip-path:inherit; border:1px solid rgba(255,255,255,.35); pointer-events:none; }
 .fut:hover,.fut:focus { transform:perspective(700px) rotateY(-10deg) rotateX(6deg) translateY(-4px) scale(1.03); outline:none; }
 .fut.t1 { --c1:#f4f6f8; --c2:#aab3bd; --c3:#5f6873; --ink2:#1d232b; }
@@ -360,7 +363,7 @@ namespace SeasonReview
 .fut-name { position:absolute; left:8px; right:8px; top:131px; text-align:center; font-size:15px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom:1px solid currentColor; padding-bottom:3px; z-index:2; }
 .fut-stats { position:absolute; left:18px; right:18px; top:157px; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,auto); grid-auto-flow:column; gap:2px 8px; font-size:12px; font-weight:700; z-index:2; }
 .fut .fut-stats li { display:flex; gap:5px; align-items:baseline; white-space:nowrap; margin:0; padding:0; line-height:1.15; } .fut-stats b { font-size:14px; min-width:20px; }
-.fut-foot { position:absolute; left:14px; right:14px; top:213px; text-align:center; font-size:10px; font-weight:700; line-height:1.3; opacity:.85; z-index:2; }
+.fut-foot { position:absolute; left:16px; right:16px; top:210px; text-align:center; font-size:10px; font-weight:700; line-height:1.3; opacity:.85; z-index:2; } .fut-foot span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fut-foot span + span { padding:0 8px; }
 .fut-season { position:absolute; right:22px; top:22px; font-size:9px; font-weight:800; opacity:.6; z-index:2; writing-mode:vertical-rl; }
 .fut-delta { position:absolute; left:50%; bottom:2px; transform:translateX(-50%); z-index:3; font-style:normal; font-weight:900; font-size:11px; padding:1px 7px; border-radius:999px; background:#0a101a; color:var(--gain); }
 .fut-delta.down { color:var(--cost); }

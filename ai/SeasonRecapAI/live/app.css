@@ -1219,3 +1219,7 @@ span.ycab-crest { display: inline-grid; place-items: center; border-radius: 50%;
 .nx-meta i.h { background: rgba(29,145,82,.22); color: #9ae6be; } .nx-meta i.a { background: rgba(110,119,135,.28); color: #d4d9e2; }
 .nx-meta em { font-style: normal; font-size: 11px; color: var(--muted); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1100px) { .brief.with-next { grid-template-columns: 1fr; } .bf-next { padding-left: 0; border-left: 0; border-top: 1px solid var(--hair); padding-top: 8px; } }
+/* A clearer gap between the holding midfielder and the central one. */
+.prow.stagger { gap: 150px; }
+.prow.stagger .pp:not(.deep) { transform: translateY(-4px); }
+.prow.stagger .pp.deep { margin-top: 88px; }
