@@ -138,6 +138,7 @@ namespace SeasonReview
         private void Show(SeasonData data)
         {
             var document = ReportBuilder.Build(data, _loaded, _money, _version);
+            LiveHub.Publish(data, document, "panel", _money);
             _show(PanelModelBuilder.Build(document, _loaded));
         }
 

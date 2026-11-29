@@ -115,6 +115,8 @@ namespace SeasonReview
     {
         public DateTime? Date;
         public string Career, CareerStart, Club, ClubLongName, Division, Season;
+        /// <summary>Country of the league (or of the club), when the game gives it.</summary>
+        public string Nation;
         public bool SeasonComplete;
         public bool ReadyForFinalReview => SeasonComplete && SeasonEnd.HasReachedFinalReviewDate(Season, Date);
         public SeasonDetails Details;
@@ -248,6 +250,7 @@ namespace SeasonReview
                 data.ClubLongName = Text(r.Get(SeasonSpec.Team + ".LongName"));
                 data.ClubArtworkId = TrophyPack.DatabaseId(r.Get(SeasonSpec.Club + AwardHistory.CompetitionId));
                 data.Division = Text(r.Get(SeasonSpec.Division + ".Name"));
+                data.Nation = Text(r.Get(SeasonSpec.Division + ".Nation.Name")) ?? Text(r.Get(SeasonSpec.Team + ".Nation.Name"));
                 AddCompetitionId(data, data.Division, r.Get(SeasonSpec.Division + AwardHistory.CompetitionId));
                 data.Season = Text(r.Get(SeasonSpec.Division + ".SeasonName"));
                 data.LeaguePosition = Positive(Int(r.Get(SeasonSpec.Team + ".LeaguePosition")));
@@ -329,7 +332,7 @@ namespace SeasonReview
                     if (team != null)
                     {
                         data.Standings.Add((team, Positive(Int(row.Get("TablePosition"))), LeagueTableRecord(row), Int(row.Get("LeaguePoints"))));
-                        if (TrophyPack.DatabaseId(row.Get("Team.DatabaseId")) is uint teamId) data.TeamIds[team] = teamId;
+                        if (TrophyPack.DatabaseId(row.Get("Team.DatabaseId") ?? row.Get("Team.Club.UniqueId")) is uint teamId) data.TeamIds[team] = teamId;
                         if (LeagueZone(Text(row.Get("LeagueFate.Name")), Text(row.Get("LeagueFate.Description")), Text(row.Get("LeagueFate"))) is string zone)
                             data.TeamZones[team] = zone;
                     }
@@ -422,6 +425,11 @@ namespace SeasonReview
                 string competition = Text(f.Get("Competition.Name"));
                 if (!Bool(f.Get("Competition.IsFriendly")))
                     AddCompetitionId(data, competition, f.Get("Competition" + AwardHistory.CompetitionId));
+                // Club ids of both sides (crests for the dashboard's table and match cards; the
+                // league table's own Team.DatabaseId is not always answered).
+                foreach (var side in new[] { "HomeTeam", "AwayTeam" })
+                    if (Text(f.Get(side + ".Name")) is string sideName && TrophyPack.DatabaseId(f.Get(side + ".Club.UniqueId")) is uint sideId)
+                        data.TeamIds.TryAdd(sideName, sideId);
                 // The league's play-offs carry the league's name; only the fixture's flag tells
                 // them apart. Play-off rounds of other competitions stay ordinary cup matches.
                 bool leagueName = competition != null && competition == data.Division;

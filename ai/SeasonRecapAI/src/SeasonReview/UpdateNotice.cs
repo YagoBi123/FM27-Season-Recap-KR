@@ -15,6 +15,9 @@ namespace SeasonReview
     {
         private const double HoursBetweenChecks = 12;
         private static volatile string _latest, _page;
+        /// <summary>From the last check: the download of this edition, its size and the release notes (Yagobi's update dialog).</summary>
+        public static volatile string AssetUrl, Notes;
+        public static long AssetSize;
         private static volatile bool _toastDue;
         private static string _notified;
 
@@ -73,6 +76,7 @@ namespace SeasonReview
                         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
                         string json = await http.GetStringAsync("https://api.github.com/repos/" + Repository + "/releases/latest");
                         string latest = UpdateCheck.LatestVersion(json, AiEdition);
+                        ReadAsset(json);
                         if (latest != null)
                         {
                             _latest = latest;
@@ -85,6 +89,37 @@ namespace SeasonReview
                             : $"Update check: {Plugin.Version} is the newest version.");
                     }
                     catch (Exception e) { Plugin.L.LogInfo("Update check skipped: " + e.Message); }
+        }
+
+        /// <summary>Checks now (Yagobi asks before downloading when the last check is not in memory).</summary>
+        public static Task CheckNow() => CheckOnce();
+
+        private static void ReadAsset(string json)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("body", out var body) && body.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    string text = body.GetString() ?? "";
+                    Notes = text.Length > 4000 ? text.Substring(0, 4000) : text;
+                }
+                if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != System.Text.Json.JsonValueKind.Array) return;
+                string wanted = AiEdition ? "-AI-v" : "-Basic-v";
+                foreach (var asset in assets.EnumerateArray())
+                {
+                    string name = asset.TryGetProperty("name", out var n) ? n.GetString() : null;
+                    string url = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
+                    if (name == null || url == null || name.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) < 0
+                        || !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) continue;
+                    AssetUrl = url;
+                    AssetSize = asset.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes) ? bytes : 0;
+                    return;
+                }
+            }
+            catch (Exception) { /* the page link still works */ }
         }
 
         /// <summary>The version to announce in the corner once, or null.</summary>

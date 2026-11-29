@@ -41,6 +41,8 @@ namespace SeasonReview
         internal static ConfigEntry<string> PanelFont;
         internal static ConfigEntry<bool> UpdateCheckEnabled;
         internal static ConfigEntry<string> PanelTheme;
+        internal static ConfigEntry<bool> LiveEnabled;
+        internal static ConfigEntry<int> LivePort;
         internal static ConfigEntry<string> UpdateRepository;
         internal static ConfigEntry<string> TrophyPackFolder;
         internal static ConfigEntry<string> LogoPackFolder;
@@ -96,6 +98,10 @@ namespace SeasonReview
                 "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
             PanelTheme = Config.Bind("Panel", "Theme", "club",
                 "Colours of the review (in the game and in the browser): club (the club's own colours, the default), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
+            LiveEnabled = Config.Bind("Live", "Enabled", true,
+                "Yagobi: a dashboard of the running season on this PC only (http://127.0.0.1:port/). Open it from the review window's Yagobi button.");
+            LivePort = Config.Bind("Live", "Port", 27027,
+                "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
             PanelTheme.SettingChanged += (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
             UpdateCheckEnabled = Config.Bind("Update", "Check", true,
@@ -103,7 +109,7 @@ namespace SeasonReview
             UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
                 "GitHub repository (owner/name) whose releases are checked.");
             PanelFont = Config.Bind("Panel", "Font", "auto",
-                "Font of the in-game review: auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font). Try theme if Korean letters are missing in the review window.");
+                "Font of the in-game review: auto (a font the game uses for Korean, with its fallbacks; a Windows Korean font when a skin has none), theme (the game theme's own font) or system (always the Windows Korean font, Malgun Gothic). Try system if text is missing in the review window with a custom skin.");
             PanelTextScale = Config.Bind("Panel", "TextScale", 100,
                 "Text size of the in-game review in percent: 90, 100 or 115 (the button in the review switches it).");
             AchievementCheckDays = Config.Bind("Panel", "AchievementCheckDays", 30,
@@ -123,6 +129,7 @@ namespace SeasonReview
 
             AddComponent<SeasonReviewBehaviour>();
             UpdateNotice.Start();
+            LiveServer.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
             L.LogInfo($"Automatic season review: report {AutoReport.Value}, popup {PanelEnabled.Value && AutoOpenPanel.Value}.");
         }

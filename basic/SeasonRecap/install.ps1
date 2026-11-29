@@ -1,4 +1,4 @@
-﻿param([string] $GameDir)
+﻿param([string] $GameDir, [switch] $FromSetup)
 
 $ErrorActionPreference = 'Stop'
 $SteamAppId = '4530370'
@@ -7,6 +7,100 @@ $LoaderHash = '5b63d7d0e92a2448ccd13b738ff95ff1cc1026c6d718555d4df8e6c824953ac4'
 $SdkVersion = '10.0.404'
 $SdkUri = "https://builds.dotnet.microsoft.com/dotnet/Sdk/$SdkVersion/dotnet-sdk-$SdkVersion-win-x64.zip"
 $SdkHash = '330ddd2665b43cd2e428216a0d8ea1ac7bb19b5434fdc530e62010dc3b52823a620bf95489d628e1ed6f5122401793ee4887cca4a019122361a1231497f632ee'
+
+function New-LiveShortcut {
+    # Yagobi: a desktop icon that opens the dashboard as an app window (Edge without the address bar).
+    $desktop = [Environment]::GetFolderPath('Desktop')
+    if (-not $desktop) { return }
+    $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") |
+        Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+    # The test build called it 'MOTTA Live': one icon is enough.
+    $old = Join-Path $desktop 'MOTTA Live.lnk'
+    if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue }
+    $shell = New-Object -ComObject WScript.Shell
+    $link = $shell.CreateShortcut((Join-Path $desktop 'Yagobi.lnk'))
+    if ($edge) {
+        $link.TargetPath = $edge
+        $link.Arguments = '--app=http://127.0.0.1:27027/ --window-size=1440,920'
+        $link.IconLocation = "$edge,0"
+    }
+    else {
+        $link.TargetPath = Join-Path $env:WINDIR 'explorer.exe'
+        $link.Arguments = 'http://127.0.0.1:27027/'
+    }
+    $link.Description = 'Yagobi - FM27 실시간 대시보드 (FM27을 켠 뒤 열어 주세요)'
+    $link.Save()
+}
+
+function Get-LivePort([string] $Folder) {
+    # The [Live] Port the mod uses (both editions share the default 27027).
+    foreach ($name in @('fm27.seasonrecap.ko.cfg', 'fm27.seasonrecap.ko.ai.cfg')) {
+        $cfg = Join-Path $Folder "BepInEx/config/$name"
+        if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) { continue }
+        $section = ''
+        foreach ($line in (Get-Content -LiteralPath $cfg -ErrorAction SilentlyContinue)) {
+            if ($line -match '^\s*\[(.+)\]\s*$') { $section = $Matches[1]; continue }
+            if ($section -eq 'Live' -and $line -match '^\s*Port\s*=\s*(\d+)\s*$') {
+                $port = [int] $Matches[1]
+                if ($port -ge 1024 -and $port -le 65535) { return $port }
+            }
+        }
+    }
+    return 27027
+}
+
+function New-YagobiShortcuts([string] $Exe) {
+    $shell = New-Object -ComObject WScript.Shell
+    $places = @([Environment]::GetFolderPath('Desktop'), (Join-Path ([Environment]::GetFolderPath('Programs')) ''))
+    foreach ($place in $places) {
+        if (-not $place) { continue }
+        foreach ($old in @('MOTTA Live.lnk', 'Yagobi.lnk')) {
+            $path = Join-Path $place $old
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+        }
+        $link = $shell.CreateShortcut((Join-Path $place 'Yagobi.lnk'))
+        $link.TargetPath = $Exe
+        $link.WorkingDirectory = Split-Path -Parent $Exe
+        $link.IconLocation = "$Exe,0"
+        $link.Description = 'Yagobi - FM27 실시간 대시보드'
+        $link.Save()
+    }
+}
+
+function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder) {
+    # Yagobi.exe: the dashboard's own window. Built here (or shipped prebuilt) and kept in
+    # %LOCALAPPDATA%\Programs\Yagobi; when that is not possible, an Edge app-window icon instead.
+    $target = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Yagobi'
+    $source = $null
+    $prebuilt = Join-Path $PSScriptRoot 'yagobi'
+    if (Test-Path -LiteralPath (Join-Path $prebuilt 'Yagobi.exe') -PathType Leaf) { $source = $prebuilt }
+    elseif ($Dotnet) {
+        $project = Join-Path $PSScriptRoot 'src/Yagobi/Yagobi.csproj'
+        if (Test-Path -LiteralPath $project -PathType Leaf) {
+            Write-Host 'Yagobi 프로그램을 만들고 있습니다.'
+            $out = Join-Path $WorkFolder 'yagobi'
+            & $Dotnet publish $project -c Release --nologo -v quiet -o $out | Out-Host
+            if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath (Join-Path $out 'Yagobi.exe') -PathType Leaf)) { $source = $out }
+        }
+    }
+    if (-not $source) { return $false }
+    $running = @(Get-Process -Name 'Yagobi' -ErrorAction SilentlyContinue)
+    foreach ($process in $running) { try { $process.CloseMainWindow() | Out-Null } catch { } }
+    Start-Sleep -Milliseconds 800
+    Get-Process -Name 'Yagobi' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    [void] [IO.Directory]::CreateDirectory($target)
+    Copy-Item -Path (Join-Path $source '*') -Destination $target -Recurse -Force
+    $exe = Join-Path $target 'Yagobi.exe'
+    Set-Content -LiteralPath (Join-Path $target 'Yagobi.ini') -Value ("Port=" + (Get-LivePort $Folder)) -Encoding ASCII
+    New-YagobiShortcuts $exe
+    if ($running.Count -gt 0) { Start-Process -FilePath $exe -WorkingDirectory $target }
+    return $true
+}
+
+function Save-GameFolder([string] $Cache, [string] $Folder) {
+    # Remembered for Setup's uninstaller (it removes the mod from this folder).
+    try { Set-Content -LiteralPath (Join-Path $Cache 'gamedir.txt') -Value $Folder -Encoding UTF8 } catch { }
+}
 
 function Test-GameFiles([string] $Folder) {
     if (-not $Folder) { return $false }
@@ -236,6 +330,14 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
     foreach ($dll in (Get-ChildItem -LiteralPath $Prebuilt -Filter '*.dll' -File)) {
         Copy-Item -LiteralPath $dll.FullName -Destination $target -Force
     }
+    $live = Join-Path $PSScriptRoot 'live'
+    if (Test-Path -LiteralPath $live) {
+        $liveTarget = Join-Path $target 'live'
+        [void] [IO.Directory]::CreateDirectory($liveTarget)
+        foreach ($file in (Get-ChildItem -LiteralPath $live -File)) {
+            Copy-Item -LiteralPath $file.FullName -Destination $liveTarget -Force
+        }
+    }
     $lang = Join-Path $PSScriptRoot 'lang'
     if (Test-Path -LiteralPath $lang) {
         $langTarget = Join-Path $target 'lang'
@@ -305,6 +407,18 @@ function Install-SeasonRecap([string] $RequestedGame) {
             'BepInEx/plugins/SeasonRecapKR/StbImageSharp.dll'
         )
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
+        Save-GameFolder $cache $folder
+        if (-not $FromSetup) {
+            $sdk = $null
+            if (Get-Variable -Name dotnet -Scope Local -ErrorAction SilentlyContinue) { $sdk = $dotnet }
+            $made = $false
+            try { $made = [bool] (@(Install-Yagobi $folder $sdk $work) | Select-Object -Last 1) } catch { $made = $false }
+            if ($made) { Write-Host '바탕화면과 시작 메뉴에 Yagobi 프로그램을 설치했습니다. FM27을 켜면 자동으로 연결됩니다.' }
+            else {
+                try { New-LiveShortcut; Write-Host '바탕화면에 Yagobi 아이콘을 만들었습니다. FM27을 켠 뒤 열면 실시간 대시보드가 나옵니다.' }
+                catch { Write-Host 'Yagobi 아이콘을 만들지 못했습니다. 게임 안 결산 창의 Yagobi 버튼으로 여세요.' }
+            }
+        }
         Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green
     }
     finally {

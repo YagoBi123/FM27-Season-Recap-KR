@@ -293,6 +293,10 @@ namespace SeasonReview
                 _font = default;
                 _haveFont = false;
             }
+            else if (string.Equals(Plugin.PanelFont?.Value?.Trim(), "system", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TrySystemFont(out var system)) { _font = system; _haveFont = true; }
+            }
             if (!_stylesProbed) ProbeStyles();
 
             PanelSettings settings;
@@ -537,6 +541,86 @@ namespace SeasonReview
                     return;
                 }
             });
+
+            // Some skins (custom fonts without Hangul) leave no game font that can draw Korean: the
+            // review would show empty labels. Only when that is known for sure, use a Windows font.
+            Try(() =>
+            {
+                bool? chosenDraws = _haveFont && _font.fontAsset != null ? CanDrawHangul(_font.fontAsset, true) : null;
+                if (chosenDraws == true) return;
+                if (_haveFont && chosenDraws == null) return; // cannot tell: keep the game's font
+                if (!_haveFont)
+                {
+                    // The theme font with the game's fallbacks: any one of them drawing Hangul is enough.
+                    var fallbacks = new List<object>();
+                    foreach (var document in documents)
+                        Try(() => fallbacks.AddRange(Items(Property(Property(document.panelSettings, "textSettings"), "fallbackFontAssets"))));
+                    bool unknown = fallbacks.Count == 0;
+                    foreach (var fallback in fallbacks)
+                    {
+                        bool? draws = CanDrawHangul(fallback, false);
+                        if (draws == true) return;
+                        if (draws == null) unknown = true;
+                    }
+                    if (unknown) return;
+                }
+                if (TrySystemFont(out var system))
+                {
+                    _font = system;
+                    _haveFont = true;
+                    Plugin.L.LogInfo("Panel: no game font draws Korean (custom skin?); using a Windows Korean font for the review.");
+                }
+            });
+        }
+
+        /// <summary>True / false when the font asset can / cannot draw '한' (loading the glyph if it may);
+        /// null when this game build cannot tell.</summary>
+        private static bool? CanDrawHangul(object fontAsset, bool searchFallbacks)
+        {
+            if (fontAsset == null) return null;
+            try
+            {
+                var type = fontAsset.GetType();
+                var byChar = type.GetMethod("HasCharacter", new[] { typeof(char), typeof(bool), typeof(bool) });
+                if (byChar != null) return (bool)byChar.Invoke(fontAsset, new object[] { '한', searchFallbacks, true });
+                var byCode = type.GetMethod("HasCharacter", new[] { typeof(int), typeof(bool), typeof(bool) });
+                if (byCode != null) return (bool)byCode.Invoke(fontAsset, new object[] { (int)'한', searchFallbacks, true });
+            }
+            catch (Exception) { /* unknown */ }
+            return null;
+        }
+
+        /// <summary>A Korean font installed with Windows (Malgun Gothic first), as a panel font.
+        /// Every step is looked up at run time: a game build without one of them simply skips this.</summary>
+        private static bool TrySystemFont(out FontDefinition definition)
+        {
+            definition = default;
+            try
+            {
+                var create = typeof(Font).GetMethod("CreateDynamicFontFromOSFont", new[] { typeof(string), typeof(int) });
+                if (create == null) return false;
+                foreach (var family in new[] { "Malgun Gothic", "맑은 고딕", "Gulim", "Dotum" })
+                {
+                    Font font = null;
+                    try { font = create.Invoke(null, new object[] { family, 32 }) as Font; } catch (Exception) { font = null; }
+                    if (font == null) continue;
+                    // A TextCore font asset made from it, when the engine offers that; else the font itself.
+                    var assetType = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
+                                    ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
+                    var makeAsset = assetType?.GetMethod("CreateFontAsset", new[] { typeof(Font) });
+                    object asset = null;
+                    try { asset = makeAsset?.Invoke(null, new object[] { font }); } catch (Exception) { asset = null; }
+                    if (asset != null && CanDrawHangul(asset, false) != false)
+                    {
+                        var fromAsset = typeof(FontDefinition).GetMethod("FromSDFFont");
+                        if (fromAsset != null) { definition = (FontDefinition)fromAsset.Invoke(null, new[] { asset }); return true; }
+                    }
+                    var fromFont = typeof(FontDefinition).GetMethod("FromFont");
+                    if (fromFont != null) { definition = (FontDefinition)fromFont.Invoke(null, new object[] { font }); return true; }
+                }
+            }
+            catch (Exception e) { Plugin.L.LogDebug("Panel: Windows font unavailable: " + e.Message); }
+            return false;
         }
 
         // Reflection keeps these calls optional: a game build without them simply skips the check.
@@ -682,6 +766,17 @@ namespace SeasonReview
                 browser.style.fontSize = new StyleLength(13f);
                 if (!_rows) browser.style.width = new StyleLength(200f);
                 actions.Add(browser);
+                if (LiveServer.Running)
+                {
+                    // Yagobi: the season dashboard in its own window, updating as the game goes on.
+                    var live = MakeButton(Plugin.LoadStrings().Get("panel.live"), TabBg, () => LiveServer.Open());
+                    live.style.marginRight = new StyleLength(8f);
+                    live.style.fontSize = new StyleLength(13f);
+                    live.style.color = new StyleColor(AccentColor);
+                    live.style.borderTopColor = live.style.borderBottomColor = live.style.borderLeftColor = live.style.borderRightColor = new StyleColor(AccentColor);
+                    if (!_rows) live.style.width = new StyleLength(200f);
+                    actions.Add(live);
+                }
                 if (!string.Equals(Plugin.AiEngine?.Value?.Trim(), "off", StringComparison.OrdinalIgnoreCase))
                 {
                     var ai = AiButton(document);

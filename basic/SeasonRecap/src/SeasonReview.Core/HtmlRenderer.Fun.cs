@@ -290,7 +290,7 @@ namespace SeasonReview
 .th-purple { background:linear-gradient(140deg,#9b4dff,#2d0b66); } .th-teal { background:linear-gradient(140deg,#11c5c0,#063f4a); }
 .th-pink { background:linear-gradient(140deg,#ff4da6,#5e0b3c); } .th-navy { background:linear-gradient(140deg,#24324a,#0a101a); }
 .wrap-kicker { margin:0 0 10px; font-size:13px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.85; }
-.wrap-big { display:block; font-size:clamp(44px,7vw,72px); line-height:1.02; font-weight:900; letter-spacing:-.03em; margin:4px 0 12px; overflow-wrap:anywhere; }
+.wrap-big { display:block; font-size:clamp(44px,7vw,72px); line-height:1.15; font-weight:900; letter-spacing:-.015em; margin:4px 0 12px; overflow-wrap:anywhere; }
 .wrap-slide h4 { margin:0 0 8px; font-size:22px; line-height:1.3; }
 .wrap-sub { margin:0; font-size:15px; opacity:.88; }
 .wrap-pic { width:96px; height:96px; border-radius:50%; overflow:hidden; margin-bottom:12px; background:rgba(255,255,255,.14); box-shadow:0 0 0 3px rgba(255,255,255,.35); }

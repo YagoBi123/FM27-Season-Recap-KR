@@ -4,7 +4,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>SeasonRecapAI</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>4.5.0</Version>
+    <Version>4.10.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -24,6 +24,7 @@
   <ItemGroup>
     <Compile Include="../SeasonReview.Core/**/*.cs" Exclude="../SeasonReview.Core/bin/**;../SeasonReview.Core/obj/**" />
     <EmbeddedResource Include="../../lang/*.txt" LogicalName="SeasonReview.lang.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../live/*" LogicalName="SeasonReview.live.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/*" LogicalName="SeasonReview.art.%(Filename)%(Extension)" />
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
   </ItemGroup>
@@ -76,10 +77,12 @@
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
     <ItemGroup>
       <LangFiles Include="../../lang/*.txt" />
+      <LiveFiles Include="../../live/*" />
     </ItemGroup>
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI" />
     <Copy SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI" />
     <Copy SourceFiles="@(LangFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI/lang" />
+    <Copy SourceFiles="@(LiveFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI/live" />
     <Message Importance="high" Text="SeasonRecapAI.dll copied to $(BepInExDir)/plugins/SeasonRecapAI" />
   </Target>
 

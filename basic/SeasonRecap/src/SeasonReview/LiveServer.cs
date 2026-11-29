@@ -1,0 +1,277 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// Yagobi: a tiny web server on this PC only (127.0.0.1). It hands the dashboard page and
+    /// the latest published season data to the Yagobi window or any browser on the same PC.
+    /// It runs on its own background thread and never touches the game or Unity; requests from
+    /// other machines cannot reach it, and pages of other sites are refused by the Host check.
+    /// </summary>
+    internal static class LiveServer
+    {
+        private static TcpListener _listener;
+        private static volatile bool _running;
+        private static int _port;
+
+        public static bool Running => _running;
+        public static string Url => "http://127.0.0.1:" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/";
+
+        public static void Start()
+        {
+            try
+            {
+                if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
+                _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
+                LiveHub.ModVersion = Plugin.Version;
+                LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();
+                try { LeagueForm.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-form.json"); } catch (Exception) { }
+                try { MonthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-months.json"); } catch (Exception) { }
+                _listener = new TcpListener(IPAddress.Loopback, _port);
+                _listener.Start();
+                _running = true;
+                var thread = new Thread(Loop) { IsBackground = true, Name = "Yagobi" };
+                thread.Start();
+                Plugin.L.LogInfo("Yagobi ready: " + Url);
+            }
+            catch (Exception e)
+            {
+                _running = false;
+                Plugin.L.LogWarning("Yagobi could not start (port " + _port + "): " + e.Message);
+            }
+        }
+
+        public static void Stop()
+        {
+            _running = false;
+            try { _listener?.Stop(); } catch (Exception) { }
+        }
+
+        /// <summary>Opens the dashboard as an app window (Edge or Chrome without the address bar), or in the default browser.</summary>
+        public static void Open()
+        {
+            if (!_running) return;
+            try
+            {
+                LiveHub.RequestRefresh();
+                // The Yagobi program when it is installed (its own window, icon and taskbar entry).
+                string program = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Yagobi", "Yagobi.exe");
+                if (File.Exists(program))
+                {
+                    Process.Start(new ProcessStartInfo(program, "--port " + _port.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    {
+                        UseShellExecute = false,
+                        WorkingDirectory = Path.GetDirectoryName(program),
+                    });
+                    return;
+                }
+                foreach (var browser in new[]
+                {
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft", "Edge", "Application", "msedge.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft", "Edge", "Application", "msedge.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Google", "Chrome", "Application", "chrome.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Google", "Chrome", "Application", "chrome.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "Application", "chrome.exe"),
+                })
+                {
+                    if (!File.Exists(browser)) continue;
+                    Process.Start(new ProcessStartInfo(browser, "--app=" + Url + " --window-size=1440,920") { UseShellExecute = false });
+                    return;
+                }
+                Process.Start(new ProcessStartInfo(Url) { UseShellExecute = true });
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Could not open Yagobi: " + e.Message); }
+        }
+
+        private static void Loop()
+        {
+            while (_running)
+            {
+                TcpClient client;
+                try { client = _listener.AcceptTcpClient(); }
+                catch (Exception)
+                {
+                    if (!_running) break;
+                    Thread.Sleep(250);
+                    continue;
+                }
+                ThreadPool.QueueUserWorkItem(_ => Serve(client));
+            }
+        }
+
+        private static void Serve(TcpClient client)
+        {
+            try
+            {
+                using (client)
+                {
+                    client.ReceiveTimeout = 4000;
+                    client.SendTimeout = 8000;
+                    var stream = client.GetStream();
+                    string head = ReadHead(stream);
+                    if (head == null) return;
+                    var lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
+                    var first = lines[0].Split(' ');
+                    if (first.Length < 2) { Send(stream, 400, "text/plain", "bad request"); return; }
+                    string method = first[0].ToUpperInvariant(), target = first[1];
+                    string host = null, origin = null;
+                    foreach (var line in lines)
+                    {
+                        int colon = line.IndexOf(':');
+                        if (colon <= 0) continue;
+                        string name = line.Substring(0, colon).Trim();
+                        string value = line.Substring(colon + 1).Trim();
+                        if (name.Equals("Host", StringComparison.OrdinalIgnoreCase)) host = value;
+                        else if (name.Equals("Origin", StringComparison.OrdinalIgnoreCase)) origin = value;
+                    }
+                    // Only pages of this server: another site in the browser cannot read the data.
+                    string port = ":" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if (host != "127.0.0.1" + port && host != "localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
+                    if (origin != null && origin != "http://127.0.0.1" + port && origin != "http://localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
+
+                    string path = target.Split('?')[0];
+                    if (method == "POST" && path == "/api/refresh")
+                    {
+                        LiveHub.RequestRefresh();
+                        Send(stream, 200, "application/json", "{\"ok\":true}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/update/install")
+                    {
+                        UpdateInstaller.Start();
+                        Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
+                        return;
+                    }
+                    if (method != "GET" && method != "HEAD") { Send(stream, 405, "text/plain", "method not allowed"); return; }
+                    Route(stream, path);
+                }
+            }
+            catch (Exception) { /* a closed window or a timeout: nothing to do */ }
+        }
+
+        private static void Route(NetworkStream stream, string path)
+        {
+            switch (path)
+            {
+                case "/":
+                case "/index.html":
+                    SendFile(stream, "index.html", "text/html; charset=utf-8");
+                    return;
+                case "/app.js":
+                    SendFile(stream, "app.js", "text/javascript; charset=utf-8");
+                    return;
+                case "/app.css":
+                    SendFile(stream, "app.css", "text/css; charset=utf-8");
+                    return;
+                case "/api/version":
+                    LiveHub.Touch();
+                    Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
+                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+                    return;
+                case "/api/live":
+                    LiveHub.Touch();
+                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
+                    return;
+                case "/api/update":
+                    Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
+                    return;
+                case "/report":
+                    LiveHub.Touch();
+                    Send(stream, 200, "text/html; charset=utf-8", LiveHub.Html ?? WaitingPage());
+                    return;
+            }
+            if (path == "/img/crest" || path == "/img/league" || path.StartsWith("/img/face/", StringComparison.Ordinal) || path.StartsWith("/img/club/", StringComparison.Ordinal))
+            {
+                string kind = path == "/img/crest" ? "crest" : path == "/img/league" ? "league" : path.StartsWith("/img/face/", StringComparison.Ordinal) ? "face" : "club";
+                uint? id = null;
+                if (kind != "crest" && kind != "league")
+                {
+                    if (!uint.TryParse(path.Substring(path.LastIndexOf('/') + 1), System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out var number)) { Send(stream, 404, "text/plain", "not found"); return; }
+                    id = number;
+                }
+                var png = LiveHub.Picture(kind, id);
+                if (png == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", png, cache: true);
+                return;
+            }
+            Send(stream, 404, "text/plain", "not found");
+        }
+
+        private static string WaitingPage() =>
+            "<!doctype html><meta charset=utf-8><body style=\"background:#0b1018;color:#cfd6e2;font:16px system-ui;display:grid;place-items:center;height:90vh\">"
+            + "<p>시즌 결산을 준비하고 있어요. 잠시 후 다시 열어 주세요.</p></body>";
+
+        /// <summary>A page file: from the live folder beside the mod when it exists (so the page can be
+        /// updated without restarting the game), otherwise from the copy built into the mod.</summary>
+        private static void SendFile(NetworkStream stream, string name, string type)
+        {
+            byte[] bytes = null;
+            try
+            {
+                string folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                string file = folder == null ? null : Path.Combine(folder, "live", name);
+                if (file != null && File.Exists(file)) bytes = File.ReadAllBytes(file);
+            }
+            catch (Exception) { bytes = null; }
+            if (bytes == null)
+            {
+                try
+                {
+                    using var resource = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name);
+                    if (resource != null)
+                    {
+                        using var copy = new MemoryStream();
+                        resource.CopyTo(copy);
+                        bytes = copy.ToArray();
+                    }
+                }
+                catch (Exception) { bytes = null; }
+            }
+            if (bytes == null) { Send(stream, 404, "text/plain", "missing " + name); return; }
+            Send(stream, 200, type, bytes);
+        }
+
+        private static string ReadHead(NetworkStream stream)
+        {
+            var buffer = new byte[8192];
+            int total = 0;
+            while (total < buffer.Length)
+            {
+                int read = stream.Read(buffer, total, buffer.Length - total);
+                if (read <= 0) break;
+                total += read;
+                var text = Encoding.ASCII.GetString(buffer, 0, total);
+                int end = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                if (end >= 0) return text.Substring(0, end);
+            }
+            return null;
+        }
+
+        private static void Send(NetworkStream stream, int status, string type, string body) =>
+            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""));
+
+        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false)
+        {
+            string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", _ => "Error" };
+            var head = new StringBuilder();
+            head.Append("HTTP/1.1 ").Append(status).Append(' ').Append(reason).Append("\r\n");
+            head.Append("Content-Type: ").Append(type).Append("\r\n");
+            head.Append("Content-Length: ").Append(body.Length).Append("\r\n");
+            head.Append(cache ? "Cache-Control: max-age=300\r\n" : "Cache-Control: no-store\r\n");
+            head.Append("X-Content-Type-Options: nosniff\r\n");
+            head.Append("Connection: close\r\n\r\n");
+            var bytes = Encoding.ASCII.GetBytes(head.ToString());
+            stream.Write(bytes, 0, bytes.Length);
+            stream.Write(body, 0, body.Length);
+            stream.Flush();
+        }
+    }
+}

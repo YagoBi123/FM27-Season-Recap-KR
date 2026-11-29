@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -128,6 +128,12 @@ namespace SeasonReview
                     if (GameBusy()) _turns.DeferReport();
                     else StartHotkeyReport();
                     return;
+                }
+                // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
+                if (LiveServer.Running && DateTime.UtcNow >= _nextLiveCheck && LiveHub.ClientActive)
+                {
+                    _nextLiveCheck = DateTime.UtcNow.AddSeconds(3);
+                    if (TryLiveRefresh()) return;
                 }
                 if (Plugin.AutoReport.Value) WatchSeason();
 
@@ -667,6 +673,69 @@ namespace SeasonReview
 
         // ── Hotkey ─────────────────────────────────────────────────────────
 
+        private DateTime _nextLiveCheck = DateTime.MinValue;
+
+        /// <summary>Starts a live read when the dashboard wants one and the game is idle. Never throws.</summary>
+        private bool TryLiveRefresh()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || BusyInGame(bindings) || GameBusy()) return false;
+                DateTime? day = GameText.TryParseGameDate(GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
+                if (!LiveHub.WantsRefresh(day))
+                {
+                    // Player stats and league leaders: their own lighter read, every week of game time.
+                    if (!LiveHub.WantsStats(day)) return false;
+                    if (!_reader.Start(bindings, _owner, SeasonSpec.BuildStats(), OnLiveStats)) return false;
+                    LiveHub.StatsStarted();
+                    _bindings = bindings;
+                    _job = Job.LiveStats;
+                    return true;
+                }
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnLiveHeader)) return false;
+                LiveHub.RefreshStarted();
+                _bindings = bindings;
+                _job = Job.LiveHeader;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Yagobi refresh failed: " + e.Message);
+                return false;
+            }
+        }
+
+        private void OnLiveStats(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                string json = LiveStats.Build(raw, out int players, out int boards);
+                if (players == 0 && boards == 0)
+                {
+                    LiveHub.StatsEmpty();
+                    Plugin.L.LogInfo("Yagobi stats: the game gave no player stats this time; trying again later.");
+                    return;
+                }
+                LiveHub.PublishStats(json, SeasonDataBuilder.Date(raw.Get("CurrentGameDate")));
+                Plugin.L.LogInfo($"Yagobi stats: {players} players, {boards} league boards.");
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Yagobi stats read failed: " + e.Message);
+            }
+        }
+
+        private void OnLiveHeader(GameRecord header)
+        {
+            _job = Job.None;
+            var season = SeasonDataBuilder.Text(header.Get(SeasonSpec.Division + ".SeasonName"));
+            if (season == null) return;
+            StartFullRead(season, Job.LiveRefresh);
+        }
+
         private void StartHotkeyReport()
         {
             var bindings = GameReader.TryGetBindings();
@@ -718,7 +787,7 @@ namespace SeasonReview
         {
             _job = Job.None;
             _bindings = null;
-            var key = job == Job.AchievementCheck ? SeasonEnd.KeyOf(raw) : _seasonKey ?? SeasonEnd.KeyOf(raw);
+            var key = job is Job.AchievementCheck or Job.LiveRefresh ? SeasonEnd.KeyOf(raw) : _seasonKey ?? SeasonEnd.KeyOf(raw);
             var folder = Plugin.ReportFolder();
             _preparingReport = new PreparingReport(job, key, raw, folder, Task.Run(() =>
             {
@@ -762,9 +831,10 @@ namespace SeasonReview
                 }
                 var strings = Plugin.LoadStrings();
                 var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
-                if (pending.Job is Job.AchievementCheck or Job.HotkeyReport or Job.SeasonReport)
+                if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                if (pending.Job is Job.AchievementCheck or Job.HotkeyReport or Job.SeasonReport or Job.LiveRefresh)
                     QueueAchievementToast(pending.Key, data, document, strings);
-                if (pending.Job == Job.AchievementCheck) return;
+                if (pending.Job is Job.AchievementCheck or Job.LiveRefresh) return;
                 if (pending.Job == Job.PreparePopup)
                 {
                     if (NeedsPopup(pending.Key))

@@ -2910,3 +2910,4 @@ codex.show.all = Tümü
 codex.show.earned = Kazanılan
 codex.show.locked = Kilitli
 codex.nomatch = Eşleşen başarı yok.
+panel.live = ● Yagobi

@@ -1,0 +1,891 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Unicode;
+using System.Threading.Tasks;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// Yagobi: the latest season read, kept for the dashboard. Every read the mod already does
+    /// (the panel, the report hotkey, the achievement check, the season-end review) and the live
+    /// refresh publish here; the local server only hands out what was published. Nothing here
+    /// touches the game or Unity, and nothing throws to the caller.
+    /// </summary>
+    internal static class LiveHub
+    {
+        private static readonly object Gate = new();
+        private static string _json, _html;
+        private static long _version, _htmlVersion;
+        private static ReportArtwork _art;
+        private static string _division;
+        private static DateTime? _gameDate;
+        private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
+        private static volatile bool _refreshRequested;
+        private static readonly ConcurrentDictionary<string, byte[]> Pictures = new(StringComparer.Ordinal);
+
+        /// <summary>The mod's version, shown in the dashboard (set by the plugin).</summary>
+        internal static string ModVersion;
+
+        /// <summary>Loads the picture decoder before pictures are made small (set by the plugin).</summary>
+        internal static Action BeforePictures;
+
+        /// <summary>A dashboard has asked for something within the last 90 seconds.</summary>
+        public static bool ClientActive
+        {
+            get { lock (Gate) return DateTime.UtcNow - _clientSeen < TimeSpan.FromSeconds(90); }
+        }
+
+        public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
+        public static string Json
+        {
+            get
+            {
+                lock (Gate)
+                {
+                    if (_json == null || _statsJson == null) return _json;
+                    int end = _json.LastIndexOf('}');
+                    return end <= 0 ? _json : _json.Substring(0, end) + ",\"stats\":" + _statsJson + "}";
+                }
+            }
+        }
+
+        // ── Stats read (player stats and league leaders): a separate, occasional read ──
+        private static string _statsJson, _statsClub;
+        private static DateTime? _statsDate;
+        private static DateTime _statsStarted = DateTime.MinValue;
+        private static volatile bool _statsRequested;
+
+        /// <summary>A stats read is due: someone is watching, the season read is in, and the last
+        /// stats are a week of game time old (or missing, or "refresh now" was pressed).</summary>
+        public static bool WantsStats(DateTime? gameDate)
+        {
+            lock (Gate)
+            {
+                if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90) || _json == null) return false;
+                if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
+                if (DateTime.UtcNow - _statsStarted < TimeSpan.FromSeconds(60)) return false;
+                if (_statsRequested || _statsJson == null) return true;
+                return gameDate is DateTime day && (_statsDate == null || (day.Date - _statsDate.Value.Date).TotalDays >= 7 || day.Date < _statsDate.Value.Date);
+            }
+        }
+
+        public static void StatsStarted()
+        {
+            lock (Gate) _statsStarted = DateTime.UtcNow;
+            _statsRequested = false;
+        }
+
+        /// <summary>The game gave no stats at all: try again in about ten minutes, not every minute.</summary>
+        public static void StatsEmpty()
+        {
+            lock (Gate) _statsStarted = DateTime.UtcNow.AddMinutes(9);
+        }
+
+        public static void PublishStats(string json, DateTime? gameDate)
+        {
+            if (string.IsNullOrEmpty(json)) return;
+            lock (Gate)
+            {
+                _statsJson = json;
+                _statsDate = gameDate;
+                _version++;
+            }
+        }
+        public static string Html { get { lock (Gate) return _html; } }
+        public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
+
+        public static void Touch() { lock (Gate) _clientSeen = DateTime.UtcNow; }
+
+        /// <summary>The dashboard's "refresh now" button.</summary>
+        public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
+
+        /// <summary>
+        /// Whether a new read is worth starting: someone is watching, and either asked for it or the
+        /// game moved on to another day since the last read (at most one read every 20 seconds).
+        /// </summary>
+        public static bool WantsRefresh(DateTime? gameDate)
+        {
+            lock (Gate)
+            {
+                if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
+                if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
+                if (_refreshRequested || _json == null) return true;
+                return gameDate is DateTime day && (_gameDate == null || _gameDate.Value.Date != day.Date);
+            }
+        }
+
+        public static void RefreshStarted()
+        {
+            lock (Gate) _refreshStarted = DateTime.UtcNow;
+            _refreshRequested = false;
+        }
+
+        /// <summary>Takes a finished read. The full report page is rendered in the background.</summary>
+        public static void Publish(SeasonData data, ReportDocument document, string source, Func<double, string> money = null)
+        {
+            if (data == null || document == null) return;
+            try
+            {
+                long version;
+                lock (Gate) version = _version + 1;
+                string json = LiveSnapshot.Build(data, document, version, source, money);
+                lock (Gate)
+                {
+                    _json = json;
+                    _version = version;
+                    _gameDate = data.Date;
+                    _division = data.Division;
+                    // Another save (another club): the last stats belong to it no more.
+                    if (_statsJson != null && _statsClub != data.Club) { _statsJson = null; _statsDate = null; _statsRequested = true; }
+                    _statsClub = data.Club;
+                    _published = DateTime.UtcNow;
+                    if (!ReferenceEquals(_art, data.Artwork))
+                    {
+                        _art = data.Artwork;
+                        Pictures.Clear();
+                    }
+                }
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        try { BeforePictures?.Invoke(); } catch (Exception) { }
+                        string page = HtmlRenderer.Render(document, interactive: true);
+                        lock (Gate)
+                        {
+                            if (version < _htmlVersion) return; // a newer read already rendered
+                            _html = page;
+                            _htmlVersion = version;
+                        }
+                    }
+                    catch (Exception) { /* the dashboard keeps the last page */ }
+                });
+            }
+            catch (Exception) { /* the dashboard keeps the last snapshot */ }
+        }
+
+        /// <summary>The club crest, a face (or the kit) or another club's crest as a small PNG; null when there is none.</summary>
+        public static byte[] Picture(string kind, uint? id)
+        {
+            ReportArtwork art;
+            lock (Gate) art = _art;
+            if (art == null) return null;
+            string key = kind + ":" + (id?.ToString(CultureInfo.InvariantCulture) ?? "");
+            if (Pictures.TryGetValue(key, out var cached)) return cached;
+            byte[] png = null;
+            try
+            {
+                var image = kind switch
+                {
+                    "crest" => art.Crest,
+                    "face" => art.Face(id),
+                    "club" => art.ClubLogo(id),
+                    "league" => art.Trophy(_division),
+                    _ => null,
+                };
+                var bytes = image?.Contents?.Value;
+                if (bytes != null && bytes.Length > 0)
+                {
+                    try { BeforePictures?.Invoke(); } catch (Exception) { }
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 160 : 96);
+                }
+            }
+            catch (Exception) { png = null; }
+            if (Pictures.Count < 400) Pictures[key] = png;
+            return png;
+        }
+    }
+
+    /// <summary>
+    /// Recent results of every team in the league. The game's table gives only totals, so each
+    /// read is compared with the last one: a team whose played count went up won, drew or lost by
+    /// the change in its totals. Kept in a small file so it survives restarts; it fills as the
+    /// season is played with the dashboard in use.
+    /// </summary>
+    internal static class LeagueForm
+    {
+        internal static string File; // set by the plugin
+        private static readonly object Gate = new();
+        private static Book _book;
+
+        internal sealed class Book
+        {
+            public string Key;
+            public Dictionary<string, Team> Teams = new(StringComparer.Ordinal);
+        }
+
+        internal sealed class Team
+        {
+            public int Played, Won, Drawn, Lost;
+            public string Results = "";
+        }
+
+        private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
+
+        /// <summary>Updates the book from this read and returns each team's last results (oldest first).</summary>
+        public static Dictionary<string, string> Update(SeasonData d)
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            try
+            {
+                lock (Gate)
+                {
+                    string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "") + "|" + (d.Division ?? "");
+                    if (_book == null || _book.Key != key) _book = Load(key);
+                    bool changed = false;
+                    foreach (var row in d.Standings)
+                    {
+                        if (row.Team == null || row.Record == null) continue;
+                        var r = row.Record;
+                        if (!_book.Teams.TryGetValue(row.Team, out var team))
+                        {
+                            _book.Teams[row.Team] = team = new Team { Played = r.Played, Won = r.Won, Drawn = r.Drawn, Lost = r.Lost };
+                            changed = true;
+                        }
+                        else if (r.Played < team.Played || r.Won < team.Won || r.Drawn < team.Drawn || r.Lost < team.Lost)
+                        {
+                            // An older save was loaded: start this team's run again.
+                            team.Played = r.Played; team.Won = r.Won; team.Drawn = r.Drawn; team.Lost = r.Lost; team.Results = "";
+                            changed = true;
+                        }
+                        else if (r.Played > team.Played)
+                        {
+                            int won = r.Won - team.Won, drawn = r.Drawn - team.Drawn, lost = r.Lost - team.Lost;
+                            if (won + drawn + lost == r.Played - team.Played)
+                                team.Results = (team.Results + new string('L', lost) + new string('D', drawn) + new string('W', won));
+                            else team.Results = "";
+                            if (team.Results.Length > 10) team.Results = team.Results.Substring(team.Results.Length - 10);
+                            team.Played = r.Played; team.Won = r.Won; team.Drawn = r.Drawn; team.Lost = r.Lost;
+                            changed = true;
+                        }
+                        result[row.Team] = team.Results;
+                    }
+                    if (changed) Save();
+                }
+            }
+            catch (Exception) { /* form is a nicety */ }
+            return result;
+        }
+
+        private static Book Load(string key)
+        {
+            try
+            {
+                if (File != null && System.IO.File.Exists(File))
+                {
+                    var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
+                    if (book != null && book.Key == key && book.Teams != null)
+                    {
+                        book.Teams = new Dictionary<string, Team>(book.Teams, StringComparer.Ordinal);
+                        return book;
+                    }
+                }
+            }
+            catch (Exception) { }
+            return new Book { Key = key };
+        }
+
+        private static void Save()
+        {
+            try
+            {
+                if (File == null) return;
+                string temp = File + ".tmp";
+                System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
+                System.IO.File.Copy(temp, File, true);
+                System.IO.File.Delete(temp);
+            }
+            catch (Exception) { }
+        }
+    }
+
+    /// <summary>
+    /// Month by month numbers for the squad: the first read of each month keeps every player's
+    /// season totals, so a month's goals, assists, minutes and average rating are the difference to
+    /// the next month's first read (or to now). Kept in a small file beside the league form.
+    /// </summary>
+    internal static class MonthBook
+    {
+        internal static string File; // set by the plugin
+        private static readonly object Gate = new();
+        private static Book _book;
+        private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
+
+        internal sealed class Book
+        {
+            public string Key;
+            public Dictionary<string, Start> Months = new(StringComparer.Ordinal);
+        }
+
+        internal sealed class Start
+        {
+            public string Date;
+            public Dictionary<string, Totals> Players = new(StringComparer.Ordinal);
+        }
+
+        internal sealed class Totals { public int Apps, Goals, Assists, Minutes; public double RatingSum; public long? Id; public string Name; }
+
+        internal sealed class Month
+        {
+            public string month, from, to;
+            public bool current;
+            public List<Line> players = new();
+        }
+
+        internal sealed class Line { public string name; public long? id; public int apps, goals, assists, minutes; public double? rating; }
+
+        private static string KeyOf(PlayerSeason p) => p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? p.Name ?? "";
+
+        private static Totals TotalsOf(PlayerSeason p) => new()
+        {
+            Apps = p.Appearances, Goals = p.Goals, Assists = p.Assists, Minutes = p.Minutes,
+            RatingSum = p.AverageRating * p.Appearances, Id = p.PersonId, Name = p.Name,
+        };
+
+        /// <summary>Notes this read and returns up to the last four months (newest first).</summary>
+        public static List<Month> Update(SeasonData d)
+        {
+            var result = new List<Month>();
+            try
+            {
+                if (d.Date is not DateTime today) return result;
+                lock (Gate)
+                {
+                    string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "");
+                    if (_book == null || _book.Key != key) _book = Load(key);
+                    string month = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+                    var squad = d.Squad.Where(p => p.Name != null).ToList();
+                    var now = squad.GroupBy(KeyOf).ToDictionary(g => g.Key, g => TotalsOf(g.First()), StringComparer.Ordinal);
+                    bool changed = false;
+                    // An older save loaded: drop months after today.
+                    foreach (var later in _book.Months.Keys.Where(m => string.CompareOrdinal(m, month) > 0).ToList()) { _book.Months.Remove(later); changed = true; }
+                    if (!_book.Months.ContainsKey(month))
+                    {
+                        _book.Months[month] = new Start { Date = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Players = now };
+                        changed = true;
+                    }
+                    if (changed) Save();
+
+                    var months = _book.Months.Keys.OrderBy(m => m, StringComparer.Ordinal).ToList();
+                    for (int i = months.Count - 1; i >= 0 && result.Count < 4; i--)
+                    {
+                        var start = _book.Months[months[i]];
+                        bool current = i == months.Count - 1;
+                        var end = current ? now : _book.Months[months[i + 1]].Players;
+                        var m = new Month
+                        {
+                            month = months[i], from = start.Date, current = current,
+                            to = current ? today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : _book.Months[months[i + 1]].Date,
+                        };
+                        foreach (var pair in end)
+                        {
+                            start.Players.TryGetValue(pair.Key, out var before);
+                            var after = pair.Value;
+                            int apps = after.Apps - (before?.Apps ?? 0);
+                            if (apps <= 0) continue;
+                            double sum = after.RatingSum - (before?.RatingSum ?? 0);
+                            m.players.Add(new Line
+                            {
+                                name = after.Name, id = after.Id, apps = apps,
+                                goals = Math.Max(0, after.Goals - (before?.Goals ?? 0)), assists = Math.Max(0, after.Assists - (before?.Assists ?? 0)),
+                                minutes = Math.Max(0, after.Minutes - (before?.Minutes ?? 0)),
+                                rating = sum > 0 ? Math.Round(sum / apps, 2) : null,
+                            });
+                        }
+                        if (m.players.Count > 0) result.Add(m);
+                    }
+                }
+            }
+            catch (Exception) { /* a nicety */ }
+            return result;
+        }
+
+        private static Book Load(string key)
+        {
+            try
+            {
+                if (File != null && System.IO.File.Exists(File))
+                {
+                    var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
+                    if (book != null && book.Key == key && book.Months != null)
+                    {
+                        book.Months = new Dictionary<string, Start>(book.Months, StringComparer.Ordinal);
+                        return book;
+                    }
+                }
+            }
+            catch (Exception) { }
+            return new Book { Key = key };
+        }
+
+        private static void Save()
+        {
+            try
+            {
+                if (File == null) return;
+                string temp = File + ".tmp";
+                System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
+                System.IO.File.Copy(temp, File, true);
+                System.IO.File.Delete(temp);
+            }
+            catch (Exception) { }
+        }
+    }
+
+    /// <summary>The dashboard's data, as JSON. Field names are short and stable: the page reads them.</summary>
+    internal static class LiveSnapshot
+    {
+        private static readonly JsonSerializerOptions Options = new()
+        {
+            IncludeFields = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+        };
+
+        internal sealed class Snap
+        {
+            public long version;
+            public string source, updated, gameDate, phase, club, season, division, color, mod, nation;
+            public bool seasonComplete, hasCrest, hasLeagueLogo;
+            public Status status;
+            public List<Row> table = new();
+            public List<Game> recent = new(), next = new();
+            public List<Cup> cups = new();
+            public List<Side> sides = new();
+            public List<Player> squad = new();
+            public List<Injury> injuries = new();
+            public Ach achievements;
+            public Chart chart;
+            public Market market;
+            public int? media;
+            public Records records;
+            public string formation;
+            public List<Slot> lineup;
+            public List<MonthBook.Month> months;
+            public List<Award> awards = new(), clubAwards = new();
+        }
+
+        internal sealed class Slot { public string name, pos; public long? id; public int line, index; }
+
+        internal sealed class Award { public string name, winner, detail, icon, category, date; }
+
+        internal sealed class Records
+        {
+            public Game biggestWin, heaviestDefeat;
+            public int longestWin, longestUnbeaten, cleanSheets, failedToScore;
+            public CompRec home, away;
+            public List<CompRec> comps = new();
+        }
+
+        internal sealed class CompRec { public string name; public int played, won, drawn, lost, gf, ga, cleanSheets; public bool league; }
+
+        internal sealed class Market
+        {
+            public string paid, received, net, wages, wageBudget, arrivalsTotal, departuresTotal;
+            public double? netRaw, wagesRaw, budgetRaw;
+            public List<Deal> arrivals = new(), departures = new();
+        }
+
+        internal sealed class Deal
+        {
+            public string player, club, fee, date;
+            public long? id, clubId;
+            public double amount;
+            public bool loan, free;
+        }
+
+        internal sealed class Meet { public string date, res; public int gf, ga; public bool home; }
+
+        internal sealed class Status
+        {
+            public int? position, size, remaining, pace;
+            public int played, won, drawn, lost, goalsFor, goalsAgainst, points;
+            public double ppg;
+            public string leader;
+            public int? gap;
+            public string form;
+            public int winRun, unbeatenRun;
+        }
+
+        internal sealed class Row
+        {
+            public int? pos, points, logo;
+            public string team, zone;
+            public int played, won, drawn, lost, gd, gf, ga;
+            public bool mine;
+            public string form;
+        }
+
+        internal sealed class Game
+        {
+            public string date, comp, opp, stage, res;
+            public bool home, league;
+            public int? gf, ga;
+            public bool penWin, penLoss;
+            public List<Meet> meetings;
+            public long? logo;
+        }
+
+        internal sealed class Cup { public string name, outcome; public bool winner; }
+
+        internal sealed class Side
+        {
+            public string kind, title, grade, detail, icon, next;
+            public int level;
+            public bool locked;
+            public List<string> levels = new();
+        }
+
+        internal sealed class Player
+        {
+            public string name, pos, contract;
+            public long? id;
+            public int age, apps, starts, goals, assists, minutes;
+            public int? card, wage, number;
+            public double rating;
+            public bool injured, joinedMid, keeper;
+            public int line = -1;
+            public int[] stats;
+            public string wageText;
+        }
+
+        internal sealed class Injury { public string player, what, duration; public int? days; }
+
+        internal sealed class Ach
+        {
+            public string score, rank;
+            public int codexEarned, codexTotal;
+            public List<Earned> earned = new();
+            public List<Near> near = new();
+            public List<Cat> categories = new();
+        }
+
+        internal sealed class Earned { public string name, detail, tier, category, next; public double? progress; public bool first; }
+        internal sealed class Near { public string name, detail; public double progress; }
+        internal sealed class Cat { public string label; public int earned, total; }
+
+        internal sealed class Chart
+        {
+            public int length, teams;
+            public List<Point> rounds = new();
+        }
+
+        internal sealed class Point { public int round, points; public int? pos; public string res; }
+
+        private static string Day(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        private static string Res(MatchResult m) => m.Outcome.ToString();
+
+        internal static string Build(SeasonData d, ReportDocument doc, long version, string source, Func<double, string> money = null)
+        {
+            var snap = new Snap
+            {
+                version = version,
+                source = source,
+                mod = LiveHub.ModVersion,
+                updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                gameDate = Day(d.Date),
+                club = d.Club,
+                season = d.Season,
+                division = d.Division,
+                nation = d.Nation,
+                seasonComplete = d.SeasonComplete,
+            };
+            var competitive = d.Matches.Where(m => !m.Friendly).ToList();
+            var blocks = doc.Sections.SelectMany(s => s.Blocks).ToList();
+            snap.phase = d.SeasonComplete ? "review" : competitive.Count == 0 ? "preseason" : "season";
+            try
+            {
+                if (d.Artwork != null)
+                {
+                    var (r, g, b) = d.Artwork.ClubColor;
+                    snap.color = "#" + r.ToString("x2") + g.ToString("x2") + b.ToString("x2");
+                    snap.hasCrest = d.Artwork.Crest != null;
+                    snap.hasLeagueLogo = d.Artwork.Trophy(d.Division) != null;
+                }
+            }
+            catch (Exception) { }
+
+            Try(() => snap.status = BuildStatus(d));
+            Try(() => BuildTable(d, snap));
+            Try(() =>
+            {
+                foreach (var m in competitive.Where(m => m.Date != null).OrderByDescending(m => m.Date).Take(8)) snap.recent.Add(GameOf(m, true));
+                foreach (var m in d.Upcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(8))
+                {
+                    var game = GameOf(m, false);
+                    // This season's earlier meetings with the same opponent (head to head).
+                    var met = competitive.Where(x => x.Opponent == m.Opponent && x.Date != null).OrderBy(x => x.Date).ToList();
+                    if (met.Count > 0)
+                        game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
+                    snap.next.Add(game);
+                }
+            });
+            Try(() =>
+            {
+                foreach (var g in snap.recent.Concat(snap.next))
+                    if (g.opp != null && d.TeamIds.TryGetValue(g.opp, out var oppId)) g.logo = oppId;
+            });
+            snap.media = d.MediaPrediction;
+            Try(() =>
+            {
+                var lineup = d.MatchLineup;
+                if (lineup?.Players == null || lineup.Players.Count != 11) return;
+                snap.formation = lineup.Formation;
+                snap.lineup = lineup.Players.Where(p => p != null).Select(p => new Slot
+                {
+                    name = p.Name, pos = p.Position, id = p.PersonId, line = p.Line ?? -1, index = p.IndexAcrossPitch,
+                }).ToList();
+            });
+            Try(() => snap.records = BuildRecords(d, competitive));
+            Try(() => snap.months = MonthBook.Update(d));
+            Try(() =>
+            {
+                // The game's own awards for the club's people this season.
+                foreach (var a in SeasonDetails.Rows(d.Details?.Awards).Concat(d.Awards ?? new List<SeasonAward>()))
+                {
+                    if (string.IsNullOrWhiteSpace(a.Name)) continue;
+                    if (snap.awards.Any(x => x.name == a.Name && x.winner == a.Recipient && x.date == Day(a.Date))) continue;
+                    snap.awards.Add(new Award { name = a.Name, winner = a.Recipient, detail = a.Detail, category = a.Category, date = Day(a.Date) });
+                    if (snap.awards.Count >= 60) break;
+                }
+            });
+            Try(() =>
+            {
+                foreach (var ceremony in blocks.OfType<AwardsCeremony>())
+                    foreach (var a in ceremony.Awards)
+                        if (snap.clubAwards.All(x => x.name != a.Award))
+                            snap.clubAwards.Add(new Award { name = a.Award, icon = a.Icon, winner = a.Winner, detail = a.Detail });
+            });
+            Try(() => snap.market = BuildMarket(d, money));
+            Try(() =>
+            {
+                foreach (var card in blocks.OfType<CompetitionCard>())
+                    if (card.Name != null && card.Name != d.Division && snap.cups.All(c => c.name != card.Name))
+                        snap.cups.Add(new Cup { name = card.Name, outcome = card.Outcome, winner = card.Winner });
+            });
+            Try(() =>
+            {
+                foreach (var grade in blocks.OfType<GradeCard>())
+                {
+                    if (snap.sides.Any(s => s.kind == grade.Kind)) continue;
+                    var side = new Side
+                    {
+                        kind = grade.Kind, title = grade.Title, grade = grade.Grade, detail = grade.Detail, icon = grade.Icon,
+                        level = grade.Level, locked = grade.Locked, next = grade.NextText,
+                    };
+                    side.levels.AddRange(grade.Levels);
+                    snap.sides.Add(side);
+                }
+            });
+            Try(() => BuildSquad(d, snap, money));
+            Try(() =>
+            {
+                foreach (var hurt in d.Injuries.Where(i => i.Active == true).Take(30))
+                    snap.injuries.Add(new Injury { player = hurt.Player, what = hurt.Description, duration = hurt.Duration, days = hurt.Days });
+            });
+            Try(() => snap.achievements = BuildAchievements(blocks));
+            Try(() =>
+            {
+                var chart = blocks.OfType<SeasonChart>().FirstOrDefault();
+                if (chart == null) return;
+                snap.chart = new Chart { length = chart.Length, teams = chart.Teams };
+                foreach (var round in chart.Rounds)
+                    snap.chart.rounds.Add(new Point { round = round.Round, points = round.Points, pos = round.Position, res = round.Outcome.ToString() });
+            });
+            return JsonSerializer.Serialize(snap, Options);
+        }
+
+        private static void Try(Action part)
+        {
+            try { part(); } catch (Exception) { /* one part missing never loses the rest */ }
+        }
+
+        private static Game GameOf(MatchResult m, bool played) => new()
+        {
+            date = Day(m.Date), comp = m.Competition, opp = m.Opponent, stage = m.Stage, home = m.Home, league = m.League,
+            res = played ? Res(m) : null, gf = played ? m.GoalsFor : null, ga = played ? m.GoalsAgainst : null,
+            penWin = m.PenaltyWin, penLoss = m.PenaltyLoss,
+        };
+
+        private static Status BuildStatus(SeasonData d)
+        {
+            var league = d.Matches.Where(m => m.League && !m.Friendly).OrderBy(m => m.Date ?? DateTime.MaxValue).ToList();
+            var s = new Status
+            {
+                position = d.LeaguePosition, size = d.LeagueSize, remaining = d.LeagueFixturesRemaining,
+                played = league.Count,
+                won = league.Count(m => m.Outcome == 'W'), drawn = league.Count(m => m.Outcome == 'D'), lost = league.Count(m => m.Outcome == 'L'),
+                goalsFor = league.Sum(m => m.GoalsFor), goalsAgainst = league.Sum(m => m.GoalsAgainst),
+            };
+            s.points = s.won * 3 + s.drawn;
+            s.ppg = league.Count == 0 ? 0 : Math.Round(s.points / (double)league.Count, 2);
+            if (league.Count > 0) s.pace = (int)Math.Round(s.ppg * (league.Count + d.LeagueFixturesRemaining));
+            s.form = new string(league.Skip(Math.Max(0, league.Count - 6)).Select(m => m.Outcome).ToArray());
+            for (int i = league.Count - 1; i >= 0 && league[i].Outcome == 'W'; i--) s.winRun++;
+            for (int i = league.Count - 1; i >= 0 && league[i].Outcome != 'L'; i--) s.unbeatenRun++;
+            if (d.Standings.Count >= 2 && d.LeaguePosition is int at)
+            {
+                int? Pts((string Team, int? Position, LeagueRecord Record, int? Points) row) => row.Points ?? row.Record?.Points;
+                var top = d.Standings.FirstOrDefault(r => r.Position == 1);
+                var mine = d.Standings.FirstOrDefault(r => r.Position == at);
+                s.leader = top.Team;
+                if (at > 1 && Pts(top) is int topPoints && Pts(mine) is int myPoints) s.gap = myPoints - topPoints;
+                else if (at == 1 && d.Standings.FirstOrDefault(r => r.Position == 2) is var second && Pts(second) is int secondPoints && Pts(mine) is int leadPoints)
+                {
+                    s.gap = leadPoints - secondPoints;
+                    s.leader = second.Team;
+                }
+            }
+            return s;
+        }
+
+        private static void BuildTable(SeasonData d, Snap snap)
+        {
+            var forms = LeagueForm.Update(d);
+            // Our own results come from our fixtures: exact and in order.
+            string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
+                .Select(m => m.Outcome).ToArray());
+            foreach (var row in d.Standings.OrderBy(r => r.Position ?? int.MaxValue))
+            {
+                string zone = null;
+                if (row.Team != null && !d.TeamZones.TryGetValue(row.Team, out zone) && row.Position is int place)
+                    zone = LeagueRules.Zone(d.Division, d.Standings.Count, place);
+                int? logo = row.Team != null && d.TeamIds.TryGetValue(row.Team, out var id) ? (int?)id : null;
+                snap.table.Add(new Row
+                {
+                    pos = row.Position, team = row.Team, zone = zone, points = row.Points ?? row.Record?.Points, logo = logo,
+                    played = row.Record?.Played ?? 0, won = row.Record?.Won ?? 0, drawn = row.Record?.Drawn ?? 0, lost = row.Record?.Lost ?? 0,
+                    gd = (row.Record?.GoalsFor ?? 0) - (row.Record?.GoalsAgainst ?? 0),
+                    gf = row.Record?.GoalsFor ?? 0, ga = row.Record?.GoalsAgainst ?? 0,
+                    mine = row.Team != null && (row.Team == d.Club || row.Team == d.ClubLongName),
+                });
+                var added = snap.table[snap.table.Count - 1];
+                string form = added.mine ? ours : row.Team != null && forms.TryGetValue(row.Team, out var known) ? known : null;
+                if (!string.IsNullOrEmpty(form)) added.form = form.Length > 5 ? form.Substring(form.Length - 5) : form;
+            }
+        }
+
+        private static void BuildSquad(SeasonData d, Snap snap, Func<double, string> money)
+        {
+            var hurt = new HashSet<string>(d.Injuries.Where(i => i.Active == true)
+                .Select(i => i.PersonId?.ToString(CultureInfo.InvariantCulture) ?? i.Player ?? ""), StringComparer.OrdinalIgnoreCase);
+            foreach (var p in d.Squad.OrderByDescending(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal))
+            {
+                bool keeper = p.Position == "GK" || p.PositionLine == 0;
+                int[] stats = null;
+                try { if (p.Attributes != null && p.Attributes.Count >= PlayerAttributes.Needed) stats = PlayerAttributes.FaceStats(p.Attributes, keeper); }
+                catch (Exception) { stats = null; }
+                snap.squad.Add(new Player
+                {
+                    keeper = keeper, stats = stats, number = p.SquadNumber, line = p.PositionLine,
+                    name = p.Name, id = p.PersonId, pos = p.Position, age = p.Age, apps = p.Appearances, starts = Math.Max(p.Starts ?? 0, p.LineupStarts),
+                    goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2), card = p.CardOverall,
+                    contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
+                    injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
+                    joinedMid = p.JoinedMidSeason,
+                    wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
+                });
+            }
+        }
+
+        /// <summary>An amount through the game's currency formatter; null when it fails.</summary>
+        private static string Safe(Func<double, string> money, double amount)
+        {
+            try { return money(amount); } catch (Exception) { return null; }
+        }
+
+        private static Market BuildMarket(SeasonData d, Func<double, string> money)
+        {
+            if (d.Arrivals.Count == 0 && d.Departures.Count == 0 && d.WeeklyWages == null) return null;
+            string M(double? v) => v is double x && money != null ? Safe(money, x) : null;
+            var market = new Market
+            {
+                paid = M(d.FeesPaid), received = M(d.FeesReceived),
+                net = d.NetSpend is double n ? (n < 0 ? "-" + M(-n) : M(n)) : null, netRaw = d.NetSpend,
+                wages = M(d.WeeklyWages), wageBudget = M(d.WeeklyWageBudget), wagesRaw = d.WeeklyWages, budgetRaw = d.WeeklyWageBudget,
+            };
+            Deal Of(TransferDeal t) => new()
+            {
+                player = t.Player, club = t.OtherClub, id = t.PersonId, clubId = t.OtherClubId, date = Day(t.Date),
+                amount = t.Fee, loan = t.Loan, free = !t.Loan && t.Fee <= 0, fee = t.Fee > 0 ? M(t.Fee) : null,
+            };
+            // The lists' own totals (the game's season figures can also count instalments and add-ons).
+            double inTotal = d.Arrivals.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee));
+            market.arrivalsTotal = inTotal > 0 ? M(inTotal) : null;
+            market.departuresTotal = outTotal > 0 ? M(outTotal) : null;
+            foreach (var t in d.Arrivals.OrderByDescending(t => t.Fee).Take(40)) market.arrivals.Add(Of(t));
+            foreach (var t in d.Departures.OrderByDescending(t => t.Fee).Take(40)) market.departures.Add(Of(t));
+            return market;
+        }
+
+        private static Records BuildRecords(SeasonData d, List<MatchResult> competitive)
+        {
+            if (competitive.Count == 0) return null;
+            var ordered = competitive.OrderBy(m => m.Date ?? DateTime.MaxValue).ToList();
+            CompRec Sum(string name, IEnumerable<MatchResult> games)
+            {
+                var list = games.ToList();
+                return new CompRec
+                {
+                    name = name, played = list.Count, won = list.Count(m => m.Outcome == 'W'), drawn = list.Count(m => m.Outcome == 'D'),
+                    lost = list.Count(m => m.Outcome == 'L'), gf = list.Sum(m => m.GoalsFor), ga = list.Sum(m => m.GoalsAgainst),
+                    cleanSheets = list.Count(m => m.GoalsAgainst == 0), league = list.Count > 0 && list.All(m => m.League),
+                };
+            }
+            var records = new Records
+            {
+                longestWin = SeasonDataBuilder.LongestRun(ordered, m => m.Outcome == 'W'),
+                longestUnbeaten = SeasonDataBuilder.LongestRun(ordered, m => m.Outcome != 'L'),
+                cleanSheets = ordered.Count(m => m.GoalsAgainst == 0),
+                failedToScore = ordered.Count(m => m.GoalsFor == 0),
+                home = Sum("home", ordered.Where(m => m.Home)),
+                away = Sum("away", ordered.Where(m => !m.Home)),
+            };
+            if (d.BiggestWin != null) records.biggestWin = GameOf(d.BiggestWin, true);
+            if (d.HeaviestDefeat != null) records.heaviestDefeat = GameOf(d.HeaviestDefeat, true);
+            foreach (var group in ordered.Where(m => !string.IsNullOrWhiteSpace(m.Competition)).GroupBy(m => m.Competition))
+                records.comps.Add(Sum(group.Key, group));
+            records.comps = records.comps.OrderByDescending(c => c.league).ThenByDescending(c => c.played).ToList();
+            return records;
+        }
+
+        private static Ach BuildAchievements(List<Block> blocks)
+        {
+            var shelf = blocks.OfType<AchievementShelf>().FirstOrDefault();
+            var codex = blocks.OfType<AchievementCodex>().FirstOrDefault();
+            if (shelf == null && codex == null) return null;
+            var ach = new Ach();
+            if (shelf != null)
+            {
+                ach.score = shelf.Score;
+                ach.rank = shelf.Rank;
+                foreach (var badge in shelf.Badges)
+                    ach.earned.Add(new Earned
+                    {
+                        name = badge.Name, detail = badge.Detail, tier = badge.Tier.ToString().ToLowerInvariant(),
+                        category = shelf.CategoryLabel(badge.Category), next = badge.Next, progress = badge.Progress, first = badge.First,
+                    });
+                foreach (var miss in shelf.NearMisses) ach.near.Add(new Near { name = miss.Name, detail = miss.Detail, progress = miss.Progress });
+            }
+            if (codex != null)
+            {
+                ach.codexTotal = codex.Entries.Count;
+                ach.codexEarned = codex.Entries.Count(e => e.Best != null);
+                foreach (var (id, label) in codex.Categories)
+                {
+                    var entries = codex.In(id).ToList();
+                    if (entries.Count > 0) ach.categories.Add(new Cat { label = label, earned = entries.Count(e => e.Best != null), total = entries.Count });
+                }
+            }
+            return ach;
+        }
+    }
+}

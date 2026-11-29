@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yagobi</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img class="crest" id="crest" alt="" hidden>
+    <div class="who">
+      <strong id="club">Yagobi</strong>
+      <span id="sub">FM27 실시간 대시보드</span>
+    </div>
+  </div>
+  <div class="state">
+    <span class="date" id="gameDate" hidden></span>
+    <span class="live-dot" id="liveDot"><i></i><b id="liveText">연결 중</b></span>
+    <button class="ghost" id="miniOn" type="button" title="작은 창으로 게임 위에 띄우기">📌 미니</button>
+    <button class="ghost" id="refresh" type="button" title="지금 다시 읽기">↻ 지금 갱신</button>
+  </div>
+</header>
+
+<nav class="modes" aria-label="보기 전환">
+  <button type="button" class="mode" data-mode="live"><i class="dot"></i>LIVE<small>실시간 현황</small></button>
+  <button type="button" class="mode" data-mode="report"><i class="book">▤</i>시즌 결산<small>결산 리포트 전체</small></button>
+</nav>
+
+<div class="banner" id="banner" hidden></div>
+
+<nav class="subs" id="subs" aria-label="LIVE 화면">
+  <button type="button" class="sub" data-view="now">현황</button>
+  <button type="button" class="sub" data-view="predict">예측</button>
+  <button type="button" class="sub" data-view="squad">스쿼드</button>
+  <button type="button" class="sub" data-view="stats">기록실</button>
+  <button type="button" class="sub" data-view="records">기록·수상</button>
+  <button type="button" class="sub" data-view="market">이적·계약</button>
+  <button type="button" class="sub" data-view="ach">업적</button>
+</nav>
+
+<main id="main">
+  <section class="view" id="view-now"></section>
+  <section class="view" id="view-predict"></section>
+  <section class="view" id="view-squad"></section>
+  <section class="view" id="view-stats"></section>
+  <section class="view" id="view-records"></section>
+  <section class="view" id="view-market"></section>
+  <section class="view" id="view-ach"></section>
+  <section class="view" id="view-mini"></section>
+  <section class="view" id="view-report">
+    <div class="report-bar"><span id="reportNote">결산 리포트</span><button class="ghost" id="reportReload" type="button" hidden>새 결산 불러오기</button></div>
+    <iframe id="reportFrame" title="시즌 결산" src="about:blank"></iframe>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer" hidden><div class="drawer-card" id="drawerCard"></div></aside>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <div class="spinner"></div>
+    <h2 id="overlayTitle">FM27에 연결하고 있어요</h2>
+    <p id="overlayText">FM27을 켜고 커리어를 불러오면 자동으로 연결돼요.</p>
+  </div>
+</div>
+
+<footer class="foot"><span>Yagobi · FM27 실시간 대시보드</span><span id="modVersion"></span></footer>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -2806,3 +2806,4 @@ codex.show.all = 전체
 codex.show.earned = 달성
 codex.show.locked = 미달성
 codex.nomatch = 조건에 맞는 업적이 없습니다.
+panel.live = ● Yagobi

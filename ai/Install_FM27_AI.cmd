@@ -7,7 +7,7 @@ if not exist "%SEASON_SETUP_SCRIPT%" (
     pause
     exit /b 1
 )
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%SEASON_SETUP_SCRIPT%"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%SEASON_SETUP_SCRIPT%" %*
 set "SEASON_SETUP_STATUS=%ERRORLEVEL%"
 echo(
 pause

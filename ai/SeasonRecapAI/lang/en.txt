@@ -2852,3 +2852,4 @@ codex.show.all = All
 codex.show.earned = Earned
 codex.show.locked = Locked
 codex.nomatch = No achievement matches.
+panel.live = ● Yagobi

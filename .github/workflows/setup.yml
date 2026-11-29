@@ -1,0 +1,68 @@
+# Builds the Windows installer (FM27-SeasonRecap-Setup-vX.exe) and attaches it to the release.
+# It runs by itself when a release is published; it can also be started by hand from the
+# Actions tab (then the installer is only kept as a download on the run's page).
+name: Setup.exe 만들기
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Yagobi.exe 빌드
+        shell: pwsh
+        run: |
+          dotnet publish basic/SeasonRecap/src/Yagobi/Yagobi.csproj -c Release --nologo -o setup/out/yagobi
+          if (-not (Test-Path setup/out/yagobi/Yagobi.exe)) { throw 'Yagobi.exe was not built' }
+
+      - name: Inno Setup 준비
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup was not installed' }
+          $korean = 'C:\Program Files (x86)\Inno Setup 6\Languages\Korean.isl'
+          if (Test-Path $korean) { Copy-Item $korean setup/Korean.isl }
+          else {
+            foreach ($url in @('https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Korean.isl',
+                               'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Korean.isl')) {
+              try { Invoke-WebRequest $url -OutFile setup/Korean.isl; break } catch { }
+            }
+          }
+          if (-not (Test-Path setup/Korean.isl)) { throw 'Korean.isl not found' }
+
+      - name: Setup.exe 만들기
+        id: build
+        shell: pwsh
+        run: |
+          $tag = '${{ github.event.release.tag_name }}'
+          if (-not $tag) { $tag = 'v0.0.0' }
+          $version = $tag.TrimStart('v', 'V')
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$version" setup/Yagobi-Setup.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+          $exe = Get-ChildItem setup/Output/*.exe | Select-Object -First 1
+          "file=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: 릴리스에 첨부
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload '${{ github.event.release.tag_name }}' '${{ steps.build.outputs.file }}' --clobber --repo '${{ github.repository }}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: setup/Output/*.exe

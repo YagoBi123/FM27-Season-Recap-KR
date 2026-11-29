@@ -58,6 +58,45 @@ namespace SeasonReview
         public static Spec BuildHeader() => new Spec().Value(
             "CurrentGameDate", "CurrentGameYear", Team + ".Name", Division + ".Name", Division + ".SeasonName");
 
+        // ── Yagobi stats read (its own, lighter read, every few game days) ─────────
+        public const string StatsPlayers = "StatsPlayers";
+        public const string LeagueStatPrefix = "LeagueStat:";
+        public const string LeagueStatPlayers = "LeagueStatPlayers";
+
+        /// <summary>Season stats of each player, as the player profile's stats screen has them
+        /// (property name, short key for the dashboard). Each is a small record: its number is
+        /// in ".PropertyValue". Names checked against the game's property list (Nov 2026).</summary>
+        public static readonly (string Property, string Key)[] PlayerStats =
+        {
+            ("ExpectedGoals", "xg"), ("NonPenaltyExpectedGoals", "npxg"), ("ExpectedAssists", "xa"),
+            ("ShotAttempts", "shots"), ("ShotsOnTarget", "sot"), ("KeyPasses", "kp"), ("ChancesCreated", "cc"),
+            ("PassAttempts", "pa"), ("PassCompleted", "pcmp"), ("PassCompletionPercentage", "pcp"), ("ProgressivePasses", "prog"),
+            ("CrossAttempts", "cra"), ("CrossesCompleted", "crc"), ("DribblesMade", "drb"),
+            ("TackleAttempts", "tka"), ("TackleCompleted", "tkc"), ("KeyTackles", "ktk"), ("Interceptions", "int"),
+            ("PossessionWon", "pwon"), ("PossessionLost", "plost"), ("HeaderAttempts", "hda"), ("HeaderCompleted", "hdc"),
+            ("Blocks", "blk"), ("Clearances", "clr"), ("DistanceRan", "dist"), ("SprintsPer90", "spr90"),
+            ("FoulsMade", "fls"), ("FoulsAgainst", "fld"), ("YellowCards", "yc"), ("RedCards", "rc"), ("Offsides", "off"),
+            ("GoalMistakes", "err"), ("CleanSheets", "cs"), ("TotalSaves", "sv"), ("TotalSavePercentage", "svp"),
+            ("ExpectedGoalsPrevented", "xgp"), ("PenaltiesSaved", "psv"),
+        };
+
+        /// <summary>The league stats screen's categories (its "Type" context), as seen in the game.
+        /// The game gives each one's title, so the dashboard shows them in the game's words.</summary>
+        public static readonly int[] LeagueStatTypes = { 27, 1, 6, 7, 8, 9, 10, 11, 12, 17, 18, 30, 45, 52, 67, 127, 132, 139 };
+
+        public static Spec BuildStats()
+        {
+            var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
+            spec.List(Team + ".Players", new Spec { PlayerPath = "" }.Value("Name", "ClubAppearancesThisSeason")
+                .Value(PlayerStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, StatsPlayers);
+            var row = new Spec { PlayerPath = "Player" }.Value("Player.Name", "Team.Name", "Team.Club.UniqueId", "StatValue", "StatValueFloat", "Position");
+            foreach (int type in LeagueStatTypes)
+                spec.Object(Division, new Spec().Context("Type", type).Context("Stage", 0)
+                    .Value("PlayerStats.StatValueHeader", "PlayerStats.StatValueHeaderLong")
+                    .List("PlayerStats.Players", row, 10, LeagueStatPlayers), LeagueStatPrefix + type);
+            return spec;
+        }
+
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
         public static Spec Build(int seasonYear)
         {
@@ -65,6 +104,8 @@ namespace SeasonReview
                 "CurrentGameDate", "GameName", "GameStartDate",
                 Team + ".Name", Team + ".LongName", Team + ".LeaguePosition", Team + ".LeaguePositionString",
                 Division + ".Name", Division + ".SeasonName",
+                // The league's country, for the dashboard header (either path may be missing).
+                Division + ".Nation.Name", Team + ".Nation.Name",
 
                 Club + ".OverallBalance", Club + ".FinancialStatus",
                 Club + ".TotalIncomeThisSeason", Club + ".TotalExpenditureThisSeason",
@@ -93,7 +134,7 @@ namespace SeasonReview
             // Fixture list of the whole season: the game's screen passes these context values.
             var fixture = new Spec { CompetitionIdPath = "Competition", FixtureFinal = true, FixtureLineup = true }.Value(
                 "FixtureDate", "Competition.Name", "Competition.IsFriendly",
-                "HomeTeam.Name", "AwayTeam.Name", "HomeScore", "AwayScore", "HasResult", "Result",
+                "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "Result",
                 "HomeTeamWon", "AwayTeamWon", "IsPlayOffs",
                 "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore");
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
@@ -102,7 +143,7 @@ namespace SeasonReview
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",
                 "LeagueGoalsFor", "LeagueGoalsAgainst", "LeagueGoalDifference", "LeaguePoints",
-                "LeagueFate", "LeagueFate.Name", "LeagueFate.Description", "Team.DatabaseId");
+                "LeagueFate", "LeagueFate.Name", "LeagueFate.Description", "Team.DatabaseId", "Team.Club.UniqueId");
             spec.List(Division + ".CurrentStages", new Spec()
                 .Context("LeagueTableType", 0)
                 .Value("IsLeagueStage")

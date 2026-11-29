@@ -3,3 +3,6 @@ bin/
 obj/
 *.user
 .vs/
+setup/out/
+setup/Output/
+setup/Korean.isl
