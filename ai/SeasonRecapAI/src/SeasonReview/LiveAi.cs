@@ -322,10 +322,7 @@ namespace SeasonReview
         private static string AskPrompt(string kind, string text)
         {
             string team = TeamFacts() ?? "";
-            string extra = string.IsNullOrWhiteSpace(Plugin.AiExtraRequest?.Value) ? "" : "
-[말투 요청]
-" + Plugin.AiExtraRequest.Value.Trim() + "
-";
+            string extra = string.IsNullOrWhiteSpace(Plugin.AiExtraRequest?.Value) ? "" : "\n[말투 요청]\n" + Plugin.AiExtraRequest.Value.Trim() + "\n";
             string task = kind switch
             {
                 "diary" =>
@@ -341,14 +338,7 @@ namespace SeasonReview
 감독에게 하는 경기 전 브리핑을 써. 상대의 흐름과 강점·약점, 우리 팀이 노릴 점, 조심할 점, 우리 팀 키맨.
 { ""title"": ""브리핑 제목"", ""text"": ""브리핑 2~3문단"", ""points"": [ ""경기 플랜 핵심"" 3~5개 ] }",
             };
-            return task + "
-" + Rules + "
-" + extra + "
-[팀 상황]
-" + team + "
-[요청 자료]
-" + text.Trim() + "
-";
+            return task + "\n" + Rules + "\n" + extra + "\n[팀 상황]\n" + team + "\n[요청 자료]\n" + text.Trim() + "\n";
         }
 
         /// <summary>The team in a few lines for short requests: club, league, standing, recent results, key players.</summary>
