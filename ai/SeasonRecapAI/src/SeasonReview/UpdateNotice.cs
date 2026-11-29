@@ -6,14 +6,15 @@ using System.Threading.Tasks;
 namespace SeasonReview
 {
     /// <summary>
-    /// Looks once a day (in the background, a while after the game starts) whether a newer
+    /// Looks in the background 45 s after the game starts and then every hour whether a newer
     /// release of this edition is on GitHub. A new version gives one corner notice and a
     /// "new version" button in the review window that opens the download page. Nothing is
     /// downloaded or installed by the mod itself.
     /// </summary>
     internal static class UpdateNotice
     {
-        private const double HoursBetweenChecks = 12;
+        // Once an hour while the game is open, so a release shows up mid-session too (one small request; GitHub allows 60 an hour).
+        private const double HoursBetweenChecks = 1;
         private static volatile string _latest, _page;
         /// <summary>From the last check: the download of this edition, its size and the release notes (Yagobi's update dialog).</summary>
         public static volatile string AssetUrl, Notes;
@@ -60,8 +61,8 @@ namespace SeasonReview
                     }
                 }
                 if (Available != null && _notified != _latest) _toastDue = true;
-                // First check 45 s after every start (a new release shows the same day), then every
-                // 12 hours while the game stays open. One small request each time.
+                // First check 45 s after every start, then every hour while the game stays open
+                // (a release made mid-session shows within the hour). One small request each time.
                 var wait = TimeSpan.FromSeconds(45);
                 Task.Run(async () =>
                 {

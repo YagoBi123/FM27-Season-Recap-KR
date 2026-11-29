@@ -139,8 +139,13 @@ namespace SeasonReview
                 // The installer waits for FM27 to close, then builds and copies the mod as usual.
                 string shell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
                 if (!File.Exists(shell)) shell = "powershell.exe";
-                var start = new ProcessStartInfo(shell,
-                    "-NoProfile -STA -NoExit -ExecutionPolicy Bypass -File \"" + script + "\" -GameDir \"" + BepInEx.Paths.GameRootPath.TrimEnd('\\', '/') + "\"")
+                // The window closes by itself a few seconds after a good install (left open, Steam kept
+                // showing FM27 as "stopping"); after a failure it waits for Enter so the error can be read.
+                static string Quote(string text) => "'" + text.Replace("'", "''") + "'";
+                string command = "& " + Quote(script) + " -GameDir " + Quote(BepInEx.Paths.GameRootPath.TrimEnd('\\', '/'))
+                    + "; if ($LASTEXITCODE -ne 0) { [void](Read-Host '창을 닫으려면 Enter를 누르세요') }"
+                    + " else { Write-Host '이 창은 5초 뒤에 저절로 닫혀요.'; Start-Sleep -Seconds 5 }";
+                var start = new ProcessStartInfo(shell, "-NoProfile -STA -ExecutionPolicy Bypass -Command \"" + command + "\"")
                 {
                     UseShellExecute = true,
                     WorkingDirectory = Path.GetDirectoryName(script) ?? unpacked,
