@@ -42,7 +42,7 @@ namespace SeasonReview
             var first = SeasonDataBuilder.SeasonStart(season.Season);
             foreach (var fixture in fixtures)
             {
-                if (!SeasonDataBuilder.Bool(fixture.Get("HasResult")) || SeasonDataBuilder.Bool(fixture.Get("Competition.IsFriendly"))) continue;
+                if (!SeasonDataBuilder.Bool(fixture.Get("HasResult")) || SeasonDataBuilder.Bool(fixture.Get("IsLiveMatch")) || SeasonDataBuilder.Bool(fixture.Get("Competition.IsFriendly"))) continue;
                 var home = SeasonDataBuilder.Text(fixture.Get("HomeTeam.Name"));
                 var away = SeasonDataBuilder.Text(fixture.Get("AwayTeam.Name"));
                 if (season.Club == null || home != season.Club && away != season.Club) continue;

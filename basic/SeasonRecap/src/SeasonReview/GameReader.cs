@@ -240,7 +240,7 @@ namespace SeasonReview
                 var scope = _lineupFixtures[i];
                 var data = scope.GameRecord;
                 if (!bool.TryParse(data.Get("HasResult"), out bool played)) continue;
-                if (!played || SeasonDataBuilder.Bool(data.Get("Competition.IsFriendly")))
+                if (!played || SeasonDataBuilder.Bool(data.Get("IsLiveMatch")) || SeasonDataBuilder.Bool(data.Get("Competition.IsFriendly")))
                 {
                     _lineupFixtures.RemoveAt(i);
                     continue;

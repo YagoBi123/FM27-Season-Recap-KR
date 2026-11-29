@@ -32,6 +32,8 @@ namespace SeasonReview
         /// <summary>Second leg of a two-legged tie, with the aggregate (from the club's side) when the game gives it.</summary>
         public bool SecondLeg;
         public int? AggregateFor, AggregateAgainst;
+        /// <summary>The crowd, when the game gives it (v5.0).</summary>
+        public int? Attendance;
     }
 
     internal sealed class CupRun
@@ -79,6 +81,46 @@ namespace SeasonReview
         public string Position;
         public int PositionLine = -1;
         public int LineupStarts;
+
+        // v5.0, for the youth part (all as the game shows them; any may be missing).
+        public string BestPosition, BestRole, Height, ScoutBest, ScoutWorst, HomeGrown, Morale;
+        public string LoanClubName;
+        public int? LoanApps, LoanGoals, LoanAssists;
+        // v5.2: international record, and (for shortlisted players) the club and its logo id.
+        public DateTime? IntDebut;
+        /// <summary>The value range the club's scouts give (text as the game shows it), when known.</summary>
+        public string ValueMin, ValueMax;
+        public string IntCaps, ClubName, NationName;
+        public int? IntApps;
+        public uint? ClubId;
+        public double? LoanRating;
+        /// <summary>The youth team the player is in ("U18", "U21"…), or null for the first team.</summary>
+        public string YouthTeam;
+    }
+
+    /// <summary>A promise the manager made to a player (v5.0).</summary>
+    internal sealed class PromiseInfo
+    {
+        public string Title, Description, Status, Target;
+        public int? DaysLeft, Percent;
+        public bool Ongoing;
+        public DateTime? End;
+    }
+
+    /// <summary>A youth team's match (v5.0).</summary>
+    internal sealed class YouthMatch
+    {
+        public string Team, Competition, Opponent, Stage;
+        public DateTime? Date;
+        public bool Home;
+        public int GoalsFor, GoalsAgainst;
+    }
+
+    /// <summary>An open issue in the dressing room (v5.0).</summary>
+    internal sealed class DressingIssue
+    {
+        public string Description, Player, Severity;
+        public int? Agreeing, Disagreeing, SeverityLevel;
     }
 
     internal sealed class TransferDeal
@@ -150,6 +192,8 @@ namespace SeasonReview
         public List<(string Team, int? Position, LeagueRecord Record, int? Points)> Standings = new();
         /// <summary>Each team's recent form as the game gave it (raw text, format checked by the dashboard).</summary>
         public readonly Dictionary<string, string> TeamFormRaw = new(StringComparer.Ordinal);
+        /// <summary>The same in all competitions (the game gives it without a competition context).</summary>
+        public readonly Dictionary<string, string> TeamFormAllRaw = new(StringComparer.Ordinal);
         /// <summary>Database ids of the league's clubs, for their logos in the table.</summary>
         public readonly Dictionary<string, uint> TeamIds = new(StringComparer.Ordinal);
         /// <summary>Table zone of each club from its league fate: champion, europe, up, playoff or down.</summary>
@@ -207,6 +251,21 @@ namespace SeasonReview
         public List<(string Season, List<PlayerSnapshot> Players)> PastPlayers = new();
         /// <summary>The manager's earlier seasons in this career at any club, oldest first (this season excluded).</summary>
         public List<JournalEntry> CareerJournal = new();
+
+        // v5.0: youth, promises, the dressing room and the crowd.
+        public List<PlayerSeason> YouthPlayers = new();
+        /// <summary>v5.2: the manager's shortlist and the club's captains.</summary>
+        public List<PlayerSeason> Shortlist = new();
+        /// <summary>v5.0: the youth teams' played matches.</summary>
+        public List<YouthMatch> YouthMatches = new();
+        public string Captain, ViceCaptain;
+        public int? YouthIntakeDays, YouthCandidates;
+        public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
+        public bool YouthPreviewValid;
+        public double? AverageAttendance, ExpectedAttendance;
+        public int? HappinessIssueCount;
+        public List<PromiseInfo> Promises = new();
+        public List<DressingIssue> Issues = new();
         /// <summary>Ids of the achievements the report gave this season (set while the report is
         /// built), saved with the season summary so later seasons can tell first-time ones.</summary>
         public Dictionary<string, int> EarnedBadges = new(StringComparer.Ordinal);
@@ -283,6 +342,7 @@ namespace SeasonReview
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
             Section("finances", () => BuildFinances(r, data));
+            try { BuildYouthAndRoom(r, data); } catch (Exception) { /* v5.0 extras are optional */ }
             Section("injuries", () => InjuryHistory.Read(r, data));
             Section("confidence", () =>
             {
@@ -339,6 +399,7 @@ namespace SeasonReview
                     {
                         data.Standings.Add((team, Positive(Int(row.Get("TablePosition"))), LeagueTableRecord(row), Int(row.Get("LeaguePoints"))));
                         if (row.Get("Team.RecentFormValues") is string recentForm && recentForm.Trim().Length > 0) data.TeamFormRaw[team] = recentForm.Trim();
+                        if (row.Get("Team.RecentFormValuesAllComps") is string allForm && allForm.Trim().Length > 0) data.TeamFormAllRaw[team] = allForm.Trim();
                         if (TrophyPack.DatabaseId(row.Get("Team.DatabaseId") ?? row.Get("Team.Club.UniqueId")) is uint teamId) data.TeamIds[team] = teamId;
                         if (LeagueZone(Text(row.Get("LeagueFate.Name")), Text(row.Get("LeagueFate.Description")), Text(row.Get("LeagueFate"))) is string zone)
                             data.TeamZones[team] = zone;
@@ -442,7 +503,10 @@ namespace SeasonReview
                 bool leagueName = competition != null && competition == data.Division;
                 bool playOff = leagueName && Bool(f.Get("IsPlayOffs"));
                 bool league = leagueName && !playOff;
-                bool played = Bool(f.Get("HasResult"));
+                // A match still being played already carries its running score: it is not a result yet.
+                bool live = Bool(f.Get("IsLiveMatch"));
+                bool played = Bool(f.Get("HasResult")) && !live;
+                if (live) continue;
                 if (!played)
                 {
                     string nextHome = Text(f.Get("HomeTeam.Name")), nextAway = Text(f.Get("AwayTeam.Name"));
@@ -489,6 +553,7 @@ namespace SeasonReview
                     SecondLeg = Bool(f.Get("IsSecondLeg")),
                     AggregateFor = Int(f.Get(isHome ? "AggregateHomeScore" : "AggregateAwayScore")),
                     AggregateAgainst = Int(f.Get(isHome ? "AggregateAwayScore" : "AggregateHomeScore")),
+                    Attendance = Positive(Int(f.Get("Attendance"))),
                 });
             }
 
@@ -585,6 +650,151 @@ namespace SeasonReview
             if (data.Objectives.Count == 0) throw new InvalidOperationException("no competition objectives");
         }
 
+        /// <summary>The v5.0 player values: position, role, height, scouting notes, home-grown status, loan and morale.</summary>
+        private static void ReadYouthFields(GameRecord p, PlayerSeason player)
+        {
+            try
+            {
+                player.BestPosition = Text(p.Get("BestPositionShortString"));
+                player.BestRole = Text(p.Get("BestRole"));
+                player.Height = Text(p.Get("Height"));
+                player.ScoutBest = Text(p.Get("ScoutedStrongestArea"));
+                player.ScoutWorst = Text(p.Get("ScoutedWeakestArea"));
+                player.HomeGrown = Text(p.Get("HomeGrownStatusText"));
+                player.Morale = Text(p.Get("Morale"));
+                player.IntDebut = Date(p.Get("InternationalDebutDate"));
+                player.IntCaps = Text(p.Get("InternationalCapsAndGoalsString"));
+                player.IntApps = Int(p.Get("InternationalAppearancesThisSeason"));
+                player.ValueMin = Text(p.Get("ScoutedMinValue"));
+                player.ValueMax = Text(p.Get("ScoutedMaxValue"));
+                player.LoanClubName = Text(p.Get("LoanClub.Name"));
+                player.LoanApps = Int(p.Get("LoanAppearances"));
+                player.LoanGoals = Int(p.Get("LoanGoals"));
+                player.LoanAssists = Int(p.Get("LoanAssists"));
+                player.LoanRating = Number(p.Get("LoanAverageRating")) is double rating && rating > 0 ? Math.Round(rating, 2) : (double?)null;
+            }
+            catch (Exception) { /* optional */ }
+        }
+
+        /// <summary>Youth teams, intake preview, promises, dressing-room issues and the crowd (v5.0; each part optional).</summary>
+        private static void BuildYouthAndRoom(GameRecord r, SeasonData data)
+        {
+            data.YouthIntakeDays = Int(r.Get(SeasonSpec.Club + ".DaysUntilYouthIntake"));
+            data.YouthCandidates = Int(r.Get(SeasonSpec.Club + ".AllFirstTeamYouthCandidatesCount"));
+            data.YouthPreviewValid = Bool(r.Get(SeasonSpec.Club + ".YouthCandidatesPreview.IsValid"));
+            data.YouthPreviewTitle = Text(r.Get(SeasonSpec.Club + ".YouthCandidatesPreview.Title"));
+            data.YouthPreviewText = Text(r.Get(SeasonSpec.Club + ".YouthCandidatesPreview.YouthIntakeDescription"));
+            data.YouthPreviewStatus = Text(r.Get(SeasonSpec.Club + ".YouthCandidatesPreview.YouthIntakeStatus"));
+            data.YouthTeamName = Text(r.Get(SeasonSpec.Club + ".HighestLevelYouthTeam.Name"));
+            data.YouthTeamName2 = Text(r.Get(SeasonSpec.Club + ".SecondHighestLevelYouthTeam.Name"));
+            data.AverageAttendance = Positive(Number(r.Get(SeasonSpec.Team + ".AverageAttendance")));
+            data.ExpectedAttendance = Positive(Number(r.Get(SeasonSpec.Club + ".AverageOrExpectedAttendance")));
+            data.HappinessIssueCount = Int(r.Get(SeasonSpec.Team + ".HappinessIssuesPlayerCount"));
+
+            var firstTeam = new HashSet<string>(data.Players.Select(p => p.Name), StringComparer.Ordinal);
+            foreach (var (key, label) in new[] { (SeasonSpec.YouthPlayers, data.YouthTeamName ?? "U18"), (SeasonSpec.YouthPlayers2, data.YouthTeamName2 ?? "U21") })
+                foreach (var p in r.Items(key))
+                {
+                    var name = Text(p.Get("Name"));
+                    if (name == null || firstTeam.Contains(name) || data.YouthPlayers.Any(y => y.Name == name)) continue;
+                    var player = new PlayerSeason
+                    {
+                        Name = name,
+                        PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
+                        Age = Int(p.Get("Age")) ?? 0,
+                        Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0,
+                        Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason")),
+                        Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
+                        Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
+                        AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
+                        Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
+                        ContractEnd = Date(p.Get("FullContract.EndDate")),
+                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        YouthTeam = label,
+                    };
+                    ReadYouthFields(p, player);
+                    data.YouthPlayers.Add(player);
+                }
+
+            foreach (var key in new[] { SeasonSpec.YouthFixtures, SeasonSpec.YouthFixtures2 })
+                foreach (var team in r.Items(key))
+                {
+                    string name = Text(team.Get("Name"));
+                    if (name == null) continue;
+                    foreach (var f in team.Items(key))
+                    {
+                        if (!Bool(f.Get("HasResult")) || Bool(f.Get("IsLiveMatch"))) continue;
+                        string home = Text(f.Get("HomeTeam.Name")), away = Text(f.Get("AwayTeam.Name"));
+                        int? hs = Int(f.Get("HomeScore")), aw = Int(f.Get("AwayScore"));
+                        if (home == null || away == null || hs == null || aw == null) continue;
+                        bool atHome = home == name;
+                        if (!atHome && away != name) continue;
+                        data.YouthMatches.Add(new YouthMatch
+                        {
+                            Team = name, Competition = Text(f.Get("Competition.Name")), Stage = Text(f.Get("StageName")),
+                            Date = Date(f.Get("FixtureDate")), Home = atHome, Opponent = atHome ? away : home,
+                            GoalsFor = atHome ? hs.Value : aw.Value, GoalsAgainst = atHome ? aw.Value : hs.Value,
+                        });
+                    }
+                }
+            data.Captain = Text(r.Get(SeasonSpec.Team + ".Captain.Name"));
+            data.ViceCaptain = Text(r.Get(SeasonSpec.Team + ".ViceCaptain.Name"));
+            foreach (var key in new[] { SeasonSpec.Shortlist, SeasonSpec.Shortlist2 })
+            {
+                if (data.Shortlist.Count > 0) break;
+                foreach (var p in r.Items(key))
+                {
+                    var name = Text(p.Get("Name"));
+                    if (name == null || data.Shortlist.Any(x => x.Name == name) || data.Shortlist.Count >= 30) continue;
+                    var player = new PlayerSeason
+                    {
+                        Name = name,
+                        PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
+                        Age = Int(p.Get("Age")) ?? 0,
+                        BestPosition = Text(p.Get("BestPositionShortString")),
+                        BestRole = Text(p.Get("BestRole")),
+                        ClubName = Text(p.Get("Club.Name")),
+                        ClubId = TrophyPack.DatabaseId(p.Get("Club.UniqueId")),
+                        NationName = Text(p.Get("Nation.Name")),
+                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                    };
+                    data.Shortlist.Add(player);
+                }
+            }
+
+            foreach (var p in r.Items(SeasonSpec.Promises))
+            {
+                var title = Text(p.Get("InteractionPromiseTitle")) ?? Text(p.Get("TargetTitle"));
+                if (title == null) continue;
+                data.Promises.Add(new PromiseInfo
+                {
+                    Title = title,
+                    Description = Text(p.Get("InteractionPromiseDescription")),
+                    Status = Text(p.Get("InteractionPromiseStatusText")),
+                    Target = Text(p.Get("TargetTitle")),
+                    DaysLeft = Int(p.Get("InteractionPromiseDaysRemaining")),
+                    Percent = Int(p.Get("InteractionPromiseTimePassedPercentage")),
+                    Ongoing = Bool(p.Get("InteractionPromiseOngoing")),
+                    End = Date(p.Get("EndDate")),
+                });
+            }
+
+            foreach (var i in r.Items(SeasonSpec.HappinessIssues))
+            {
+                var description = Text(i.Get("Description"));
+                if (description == null) continue;
+                data.Issues.Add(new DressingIssue
+                {
+                    Description = description,
+                    Player = Text(i.Get("Player.Name")),
+                    Severity = Text(i.Get("SeverityString")),
+                    SeverityLevel = Int(i.Get("Severity")),
+                    Agreeing = Int(i.Get("PlayersAgreeingCount")),
+                    Disagreeing = Int(i.Get("PlayersDisagreeingCount")),
+                });
+            }
+        }
+
         private static void BuildPlayers(GameRecord r, SeasonData data)
         {
             foreach (var p in r.Items(SeasonSpec.Players))
@@ -607,6 +817,7 @@ namespace SeasonReview
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
                     Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
                 });
+                ReadYouthFields(p, data.Players[data.Players.Count - 1]);
             }
             if (data.Players.Count == 0) throw new InvalidOperationException("no players");
             MarkLoansAndLateArrivals(data);

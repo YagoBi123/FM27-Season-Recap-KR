@@ -37,6 +37,21 @@ namespace SeasonReview
         public const string CompetitionHistory = "CompetitionHistory";
         public const string SummaryObject = "SeasonSummaryObject";
         public const string LeagueTransfers = "LeagueTransfers";
+        public const string LiveStages = "LiveStages", LiveScores = "LiveScores";
+        // v5.0: youth teams, promises and the dressing room (all optional; an empty list just hides its part).
+        public const string YouthPlayers = "YouthPlayers", YouthPlayers2 = "YouthPlayers2", Promises = "Promises", HappinessIssues = "HappinessIssues";
+        // v5.2: the manager's shortlist (the game's path is tried two ways; an empty list hides the comparison).
+        public const string Shortlist = "Shortlist", Shortlist2 = "Shortlist2";
+        // v5.0: the youth teams' own matches (youth league, FA Youth Cup…).
+        public const string YouthFixtures = "YouthFixtures", YouthFixtures2 = "YouthFixtures2";
+        /// <summary>What Yagobi's youth part reads of every player (all visible in the game; hidden values are never read).</summary>
+        public static readonly string[] YouthValues =
+        {
+            "BestPositionShortString", "BestRole", "Height", "ScoutedStrongestArea", "ScoutedWeakestArea", "HomeGrownStatusText",
+            "LoanClub.Name", "LoanAppearances", "LoanGoals", "LoanAssists", "LoanAverageRating", "Morale",
+            "InternationalDebutDate", "InternationalCapsAndGoalsString", "InternationalAppearancesThisSeason",
+            "ScoutedMinValue", "ScoutedMaxValue",
+        };
 
         private static Spec InjuryRow() => new Spec()
             .Value("InjuryDescription", "InjuryDurationDays", "InjuryDurationShort", "InjuryDuration", "InjuryDate", "IsActive", "Date", "DisplayString");
@@ -104,6 +119,22 @@ namespace SeasonReview
             return spec;
         }
 
+        /// <summary>
+        /// During a match (Yagobi only): the league's live table and the latest scores of the other
+        /// matches, as the game's own live table and scores screens show them. Small on purpose.
+        /// </summary>
+        public static Spec BuildLiveMatch()
+        {
+            var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
+            var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
+                "LeagueGamesLost", "LeagueGoalsFor", "LeagueGoalsAgainst", "LeaguePoints", "LeagueTableArrowState", "IsRisingUpTable", "IsFallingDownTable");
+            spec.List(Division + ".CurrentLiveTableStages", new Spec().Context("LeagueTableType", 0).Value("IsLeagueStage")
+                .List("LeagueTable", row, 40, LeagueTable), 4, LiveStages);
+            spec.List(Division + ".LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
+                "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScores);
+            return spec;
+        }
+
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
         public static Spec Build(int seasonYear)
         {
@@ -132,7 +163,15 @@ namespace SeasonReview
                 Confidence + ".SupporterVisionString",
 
                 InjurySummary + ".MajorInjuryCount", InjurySummary + ".ModerateInjuryCount",
-                InjurySummary + ".MinorInjuryCount", InjurySummary + ".SlightInjuryCount");
+                InjurySummary + ".MinorInjuryCount", InjurySummary + ".SlightInjuryCount",
+
+                // v5.0: youth intake, the youth teams' names and the crowd (a missing one stays empty).
+                Club + ".DaysUntilYouthIntake", Club + ".AllFirstTeamYouthCandidatesCount",
+                Club + ".YouthCandidatesPreview.IsValid", Club + ".YouthCandidatesPreview.Title",
+                Club + ".YouthCandidatesPreview.YouthIntakeDescription", Club + ".YouthCandidatesPreview.YouthIntakeStatus",
+                Club + ".HighestLevelYouthTeam.Name", Club + ".SecondHighestLevelYouthTeam.Name",
+                Team + ".AverageAttendance", Club + ".AverageOrExpectedAttendance", Team + ".HappinessIssuesPlayerCount",
+                Team + ".Captain.Name", Team + ".ViceCaptain.Name");
 
             spec.Object("GameCurrentManager", new Spec { AwardHistory = true }.Value("Name"), AwardManager);
             spec.Object(Team, new Spec { AwardHistory = true, SeasonHonours = true }.Value("Name"), AwardTeam);
@@ -140,14 +179,38 @@ namespace SeasonReview
                 "Name", "Age", "ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
                 "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", InjuryHistory.PlayerSeasonCount,
                 "FullContract.EndDate", "FullContract.Wage", "SquadNumber")
+                .Value(YouthValues)
                 .Value(PlayerAttributes.Names.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 80, Players);
+
+            // v5.0: the youth teams (U18 / U21 or as the club names them), read like the first team.
+            foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam.Players", YouthPlayers), (Club + ".SecondHighestLevelYouthTeam.Players", YouthPlayers2) })
+                spec.List(path, new Spec { PlayerPath = "" }.Value(
+                    "Name", "Age", "ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
+                    "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", "FullContract.EndDate")
+                    .Value(YouthValues)
+                    .Value(PlayerAttributes.Names.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 45, key);
+            var youthFixture = new Spec().Value("FixtureDate", "Competition.Name", "HomeTeam.Name", "AwayTeam.Name", "HomeScore", "AwayScore",
+                "HasResult", "IsLiveMatch", "StageName");
+            foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam", YouthFixtures), (Club + ".SecondHighestLevelYouthTeam", YouthFixtures2) })
+                spec.Object(path, FixtureContexts(new Spec()).Context("team", Spec.Self).Value("Name").List("FixtureList", youthFixture, 60, key), key);
+            // v5.2: shortlisted players, to set beside our own prospects (attributes as far as they are scouted).
+            var scout = new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "BestRole", "Club.Name", "Club.UniqueId", "Nation.Name")
+                .Value(PlayerAttributes.Names.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            spec.List("GameCurrentManager.HumanSelectedShortlist", scout, 30, Shortlist);
+            spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, 30, Shortlist2);
+            // The manager's promises to players, and the dressing room's open issues.
+            spec.List("GameCurrentManager.HumanPlayerPromises", new Spec().Value("InteractionPromiseTitle", "InteractionPromiseDescription",
+                "InteractionPromiseDaysRemaining", "InteractionPromiseStatusText", "InteractionPromiseTimePassedPercentage",
+                "InteractionPromiseOngoing", "TargetTitle", "EndDate"), 20, Promises);
+            spec.List(Team + ".HappinessIssuesList", new Spec().Value("Description", "Player.Name", "SeverityString", "Severity",
+                "PlayersAgreeingCount", "PlayersDisagreeingCount"), 20, HappinessIssues);
 
             // Fixture list of the whole season: the game's screen passes these context values.
             var fixture = new Spec { CompetitionIdPath = "Competition", FixtureFinal = true, FixtureLineup = true }.Value(
                 "FixtureDate", "Competition.Name", "Competition.IsFriendly",
                 "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "Result",
                 "HomeTeamWon", "AwayTeamWon", "IsPlayOffs",
-                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore");
+                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch");
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
 
@@ -157,7 +220,10 @@ namespace SeasonReview
                 "LeagueFate", "LeagueFate.Name", "LeagueFate.Description", "Team.DatabaseId", "Team.Club.UniqueId",
                 // The team's recent results as the game's table shows them (TeamReference, seen in the probe of
                 // 30 Nov 2026). Its format is checked against our own results before it is used.
-                "Team.RecentFormValues");
+                "Team.RecentFormValues",
+                // Without the competition context the league form may come back empty: the all-competitions
+                // form needs none (checked against our own results of every competition before use).
+                "Team.RecentFormValuesAllComps");
             spec.List(Division + ".CurrentStages", new Spec()
                 .Context("LeagueTableType", 0)
                 .Value("IsLeagueStage")

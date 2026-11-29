@@ -108,6 +108,8 @@ namespace Yagobi
         private readonly WebView2 _web;
         private readonly System.Windows.Forms.Timer _retry = new System.Windows.Forms.Timer { Interval = 2000 };
         private bool _ready, _onDashboard, _checking, _mini;
+        // Mini window see-through level (the page asks for it; 1 = solid). Only the mini window uses it.
+        private double _miniOpacity = 1.0;
         private Rectangle _normalPlace;
         private FormWindowState _normalState;
 
@@ -187,8 +189,15 @@ namespace Yagobi
             {
                 string message = null;
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
-                if (message == "mini:on") SetMini(true);
-                else if (message == "mini:off") SetMini(false);
+                if (message == "mini:on") SetMini(true, false);
+                else if (message == "mini:tiny") SetMini(true, true);
+                else if (message == "mini:off") SetMini(false, false);
+                else if (message != null && message.StartsWith("opacity:", StringComparison.Ordinal)
+                    && int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int percent))
+                {
+                    _miniOpacity = Math.Max(30, Math.Min(100, percent)) / 100.0;
+                    try { if (_mini) Opacity = _miniOpacity; } catch (Exception) { }
+                }
             };
             // Links out of the dashboard (the download page, for one) open in the usual browser.
             core.NewWindowRequested += (s, e) =>
@@ -219,26 +228,42 @@ namespace Yagobi
 
         /// <summary>Mini mode: a small window kept above the game with the table position, form
         /// and the next match. Its place is remembered separately from the big window's.</summary>
-        private void SetMini(bool on)
+        private bool _tiny;
+        private void SetMini(bool on, bool tiny)
         {
-            if (on == _mini || !_ready) return;
-            _mini = on;
+            if (!_ready) return;
             float scale = DeviceDpi / 96f;
+            if (on && _mini)
+            {
+                // Already small: only the size changes (the very small strip or the bigger mini card).
+                if (tiny == _tiny) return;
+                _tiny = tiny;
+                MinimumSize = tiny ? new Size(240, 120) : new Size(300, 360);
+                var now = Bounds;
+                int w = (int)((tiny ? 320 : 380) * scale), h = (int)((tiny ? 190 : 600) * scale);
+                Bounds = new Rectangle(now.Right - w, now.Top, w, h);
+                return;
+            }
+            if (on == _mini) return;
+            _mini = on;
+            _tiny = on && tiny;
             if (on)
             {
                 _normalState = WindowState;
                 _normalPlace = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
                 WindowState = FormWindowState.Normal;
-                MinimumSize = new Size(300, 360);
+                MinimumSize = tiny ? new Size(240, 120) : new Size(300, 360);
                 var area = Screen.FromControl(this).WorkingArea;
-                int width = (int)(380 * scale), height = (int)(600 * scale);
+                int width = (int)((tiny ? 320 : 380) * scale), height = (int)((tiny ? 190 : 600) * scale);
                 Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
                 TopMost = true;
+                try { Opacity = _miniOpacity; } catch (Exception) { }
                 if (_onDashboard) _web.CoreWebView2.Navigate(_home + "?mini=1");
             }
             else
             {
                 TopMost = false;
+                try { Opacity = 1.0; } catch (Exception) { }
                 MinimumSize = new Size(900, 600);
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;

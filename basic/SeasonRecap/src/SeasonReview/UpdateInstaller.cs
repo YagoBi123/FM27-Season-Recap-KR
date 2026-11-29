@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -65,6 +65,66 @@ namespace SeasonReview
                 try { await Run(); }
                 catch (Exception e) { Set("error", 0, "업데이트를 받지 못했어요: " + e.Message); }
             });
+        }
+
+        /// <summary>
+        /// Opens a file through Explorer so the new process belongs to the Windows shell, not to the game
+        /// (and so not to Steam's view of FM27). False when Explorer could not be started.
+        /// </summary>
+        internal static bool LaunchOutside(string file, string folder = null)
+        {
+            try
+            {
+                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                if (!File.Exists(explorer)) explorer = "explorer.exe";
+                Process.Start(new ProcessStartInfo(explorer, "\"" + file + "\"") { UseShellExecute = false, WorkingDirectory = folder ?? Path.GetDirectoryName(file) ?? "" });
+                return true;
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Could not start through Explorer: " + e.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Starts a program with arguments outside the game: a one-line .cmd (ASCII only, so the console code
+        /// page cannot garble it; known folders are written as environment variables) is opened through
+        /// Explorer. False when that is not possible, so the caller can start it directly instead.
+        /// </summary>
+        internal static bool RunOutside(string exe, string args, string name)
+        {
+            try
+            {
+                string line = "start \"\" \"" + AsVariables(exe) + "\" " + (args ?? "");
+                foreach (char c in line) if (c > 126) return false;
+                string folder = Path.Combine(BepInEx.Paths.BepInExRootPath, "cache");
+                Directory.CreateDirectory(folder);
+                string cmd = Path.Combine(folder, name + ".cmd");
+                File.WriteAllText(cmd, "@echo off\r\n" + line + "\r\n", System.Text.Encoding.ASCII);
+                return LaunchOutside(cmd, folder);
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Could not start " + Path.GetFileName(exe) + " outside the game: " + e.Message);
+                return false;
+            }
+        }
+
+        /// <summary>A path with the Windows, Program Files and local app data folders as %variables%.</summary>
+        private static string AsVariables(string path)
+        {
+            var folders = new[]
+            {
+                (Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "%ProgramFiles(x86)%"),
+                (Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "%ProgramFiles%"),
+                (Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "%LOCALAPPDATA%"),
+                (Environment.GetFolderPath(Environment.SpecialFolder.Windows), "%SystemRoot%"),
+            };
+            foreach (var (folder, variable) in folders)
+                if (!string.IsNullOrEmpty(folder) && path.StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
+                    return variable + path.Substring(folder.TrimEnd('\\').Length);
+            return path;
         }
 
         private static void Set(string state, int progress, string message)
@@ -145,12 +205,25 @@ namespace SeasonReview
                 string command = "& " + Quote(script) + " -GameDir " + Quote(BepInEx.Paths.GameRootPath.TrimEnd('\\', '/'))
                     + "; if ($LASTEXITCODE -ne 0) { [void](Read-Host '창을 닫으려면 Enter를 누르세요') }"
                     + " else { Write-Host '이 창은 5초 뒤에 저절로 닫혀요.'; Start-Sleep -Seconds 5 }";
-                var start = new ProcessStartInfo(shell, "-NoProfile -STA -ExecutionPolicy Bypass -Command \"" + command + "\"")
+                // Started through Explorer, not as a child of the game: Steam counts every process the game
+                // starts as part of FM27, so an installer (or the build tools it runs) started from here kept
+                // FM27 "running" in Steam after the game was closed. The command goes in a small script (UTF-8
+                // with BOM, as Windows PowerShell expects), and a .cmd opened by Explorer runs it outside the game.
+                string wrapper = Path.Combine(work, "Yagobi-update.ps1");
+                File.WriteAllText(wrapper, command + "\r\n", new System.Text.UTF8Encoding(true));
+                // The .cmd holds only ASCII (a Korean folder name would be garbled by the console code page):
+                // it finds the script beside itself with %~dp0.
+                string launcher = Path.Combine(work, "Yagobi-update.cmd");
+                File.WriteAllText(launcher, "@echo off\r\ncd /d \"%~dp0\"\r\n\"" + AsVariables(shell) + "\" -NoProfile -STA -ExecutionPolicy Bypass -File \"%~dp0Yagobi-update.ps1\"\r\n",
+                    System.Text.Encoding.ASCII);
+                if (!LaunchOutside(launcher, Path.GetDirectoryName(script) ?? unpacked))
                 {
-                    UseShellExecute = true,
-                    WorkingDirectory = Path.GetDirectoryName(script) ?? unpacked,
-                };
-                Process.Start(start);
+                    Process.Start(new ProcessStartInfo(shell, "-NoProfile -STA -ExecutionPolicy Bypass -Command \"" + command + "\"")
+                    {
+                        UseShellExecute = true,
+                        WorkingDirectory = Path.GetDirectoryName(script) ?? unpacked,
+                    });
+                }
                 Set("waiting", 100, null);
                 Plugin.L.LogInfo("Update " + version + " downloaded; the installer finishes when FM27 is closed.");
             }

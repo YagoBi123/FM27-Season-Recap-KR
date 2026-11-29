@@ -8,6 +8,21 @@ $SdkVersion = '10.0.404'
 $SdkUri = "https://builds.dotnet.microsoft.com/dotnet/Sdk/$SdkVersion/dotnet-sdk-$SdkVersion-win-x64.zip"
 $SdkHash = '330ddd2665b43cd2e428216a0d8ea1ac7bb19b5434fdc530e62010dc3b52823a620bf95489d628e1ed6f5122401793ee4887cca4a019122361a1231497f632ee'
 
+# Steam counts every process started from the game as part of FM27; build servers left running (or a
+# Yagobi window opened from here) kept FM27 "running" in Steam after the game closed. Build servers are
+# stopped after each build, and Yagobi is opened through Explorer so it is not part of the game.
+function Stop-BuildServers($Tool) {
+    if (-not $Tool) { return }
+    $code = $global:LASTEXITCODE
+    try { & $Tool build-server shutdown 2>$null | Out-Null } catch { }
+    $global:LASTEXITCODE = $code
+}
+
+function Start-Outside([string] $File, [string] $Folder) {
+    try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $File + '"') -WorkingDirectory $Folder }
+    catch { Start-Process -FilePath $File -WorkingDirectory $Folder }
+}
+
 function New-LiveShortcut {
     # Yagobi: a desktop icon that opens the dashboard as an app window (Edge without the address bar).
     $desktop = [Environment]::GetFolderPath('Desktop')
@@ -79,7 +94,8 @@ function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder
         if (Test-Path -LiteralPath $project -PathType Leaf) {
             Write-Host 'Yagobi 프로그램을 만들고 있습니다.'
             $out = Join-Path $WorkFolder 'yagobi'
-            & $Dotnet publish $project -c Release --nologo -v quiet -o $out | Out-Host
+            & $Dotnet publish $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' -o $out | Out-Host
+            Stop-BuildServers $Dotnet
             if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath (Join-Path $out 'Yagobi.exe') -PathType Leaf)) { $source = $out }
         }
     }
@@ -90,10 +106,13 @@ function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder
     Get-Process -Name 'Yagobi' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     [void] [IO.Directory]::CreateDirectory($target)
     Copy-Item -Path (Join-Path $source '*') -Destination $target -Recurse -Force
+    # Files from a downloaded zip can carry the 'from the internet' mark; Yagobi is opened through Explorer,
+    # which would then show a SmartScreen warning.
+    try { Get-ChildItem -LiteralPath $target -Recurse -File | Unblock-File -ErrorAction SilentlyContinue } catch { }
     $exe = Join-Path $target 'Yagobi.exe'
     Set-Content -LiteralPath (Join-Path $target 'Yagobi.ini') -Value ("Port=" + (Get-LivePort $Folder)) -Encoding ASCII
     New-YagobiShortcuts $exe
-    if ($running.Count -gt 0) { Start-Process -FilePath $exe -WorkingDirectory $target }
+    if ($running.Count -gt 0) { Start-Outside $exe $target }
     return $true
 }
 
@@ -427,7 +446,8 @@ function Install-SeasonRecap([string] $RequestedGame) {
                 Wait-ForGameExit $folder
             }
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
-            & $dotnet build $project -c Release --nologo -v quiet "-p:GameDir=$folder" '-p:DeployToGame=true'
+            & $dotnet build $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true'
+            Stop-BuildServers $dotnet
             if ($LASTEXITCODE -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요.' }
         }
         $plugins = @(

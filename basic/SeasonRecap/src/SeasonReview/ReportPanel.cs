@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -782,7 +782,9 @@ namespace SeasonReview
                 var update = MakeButton(Plugin.LoadStrings().Format("update.button", ("version", newer)), PagingActionBg, () =>
                 {
                     string page = UpdateNotice.Page;
-                    if (!TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true }), "update"))
+                    // Through Explorer first: a browser started by the game would keep FM27 "running" in Steam.
+                    if (!UpdateInstaller.LaunchOutside(page, System.IO.Path.GetTempPath())
+                        && !TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true }), "update"))
                         TryOpen(() => Application.OpenURL(page), "update (Unity)");
                 });
                 update.style.marginRight = new StyleLength(8f);
@@ -1419,8 +1421,8 @@ namespace SeasonReview
                 Button button = null;
                 button = MakeButton(name, TabBg, () =>
                 {
-                    bool opened = TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
-                        || TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
+                    bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
+                        || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
                         || TryOpen(() => Application.OpenURL(new Uri(file).AbsoluteUri), "Unity");
                     if (!opened) button.text = strings.Get("panel.openhtml.failed");
                 });
@@ -1485,8 +1487,8 @@ namespace SeasonReview
                 if (button != null) button.text = strings.Get("panel.openhtml.failed");
                 return;
             }
-            bool opened = TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }), "shell")
-                || TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\""), "explorer")
+            bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\""), "explorer")
+                || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }), "shell")
                 || TryOpen(() => Application.OpenURL(new Uri(path).AbsoluteUri), "Unity");
             if (button != null) button.text = strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed");
             if (!opened) Plugin.L.LogWarning("Could not open the browser. Open this file yourself: " + path);

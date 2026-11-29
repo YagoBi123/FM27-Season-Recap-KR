@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -33,6 +33,7 @@ namespace SeasonReview
                 LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();
                 try { LeagueForm.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-form.json"); } catch (Exception) { }
                 try { MonthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-months.json"); } catch (Exception) { }
+                try { YouthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".youth-book.json"); } catch (Exception) { }
                 _listener = new TcpListener(IPAddress.Loopback, _port);
                 _listener.Start();
                 _running = true;
@@ -64,6 +65,17 @@ namespace SeasonReview
                 string program = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Yagobi", "Yagobi.exe");
                 if (File.Exists(program))
                 {
+                    // Through Explorer: started by the game, Yagobi would count as part of FM27 in Steam and keep
+                    // the game "running" there while its window is open. Explorer passes no arguments, so the
+                    // port goes in Yagobi.ini (read at start) in case it changed since the install.
+                    try
+                    {
+                        string ini = Path.Combine(Path.GetDirectoryName(program) ?? "", "Yagobi.ini");
+                        string line = "Port=" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        if (!File.Exists(ini) || File.ReadAllText(ini).Trim() != line) File.WriteAllText(ini, line + "\r\n");
+                    }
+                    catch (Exception e) { Plugin.L.LogInfo("Yagobi.ini not written: " + e.Message); }
+                    if (UpdateInstaller.LaunchOutside(program)) return;
                     Process.Start(new ProcessStartInfo(program, "--port " + _port.ToString(System.Globalization.CultureInfo.InvariantCulture))
                     {
                         UseShellExecute = false,
@@ -81,10 +93,12 @@ namespace SeasonReview
                 })
                 {
                     if (!File.Exists(browser)) continue;
+                    // Outside the game too: a browser started from here would keep FM27 "running" in Steam.
+                    if (UpdateInstaller.RunOutside(browser, "--app=" + Url + " \"--window-size=1440,920\"", "yagobi-open")) return;
                     Process.Start(new ProcessStartInfo(browser, "--app=" + Url + " --window-size=1440,920") { UseShellExecute = false });
                     return;
                 }
-                Process.Start(new ProcessStartInfo(Url) { UseShellExecute = true });
+                if (!UpdateInstaller.LaunchOutside(Url, Path.GetTempPath())) Process.Start(new ProcessStartInfo(Url) { UseShellExecute = true });
             }
             catch (Exception e) { Plugin.L.LogWarning("Could not open Yagobi: " + e.Message); }
         }

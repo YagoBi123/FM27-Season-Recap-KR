@@ -88,6 +88,9 @@ namespace SeasonReview
             Safe(() => futPage = FutSection());
             if (futPage != null) doc.Sections.Add(futPage);
             doc.Sections.Add(Injuries());
+            ReportSection youthPage = null;
+            Safe(() => youthPage = YouthSection());
+            if (youthPage != null) doc.Sections.Add(youthPage);
             doc.Sections.Add(BoardAndSupporters());
             doc.Sections.Add(Outlook());
             // Built in the old order (later sections read state the earlier ones leave behind),

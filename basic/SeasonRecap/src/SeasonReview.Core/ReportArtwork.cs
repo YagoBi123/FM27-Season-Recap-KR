@@ -162,7 +162,11 @@ namespace SeasonReview
             var mvpId = mvp == null ? null : mvp.PersonId ?? data.PlayerId(mvp.Name);
             // Every squad player who played gets a face: player cards, TOTS, leaderboards and the wrap
             // show far more than the eleven and the transfers.
-            var squadIds = data.Players.Where(player => player.Appearances > 0).Select(player => player.PersonId);
+            var squadIds = data.Players.Where(player => player.Appearances > 0).Select(player => player.PersonId)
+                // v5.0: the youth part shows every young player (faces from a regen face pack too, when installed).
+                .Concat(data.Players.Where(player => player.Age > 0 && player.Age <= 23).Select(player => player.PersonId))
+                .Concat(data.YouthPlayers.Select(player => player.PersonId))
+                .Concat(data.Shortlist.Select(player => player.PersonId));
             var portraitIds = lineupIds.Append(mvpId)
                 .Concat(deals.Select(deal => deal.PersonId ?? data.PlayerId(deal.Player)))
                 .Concat(squadIds).OfType<uint>().Distinct().ToList();

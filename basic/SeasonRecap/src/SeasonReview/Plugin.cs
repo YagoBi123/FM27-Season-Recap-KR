@@ -26,6 +26,7 @@ namespace SeasonReview
         internal static ConfigEntry<string> OutputFolder;
         internal static ConfigEntry<string> HotkeyText;
         internal static ConfigEntry<bool> ProbeHotkey;
+        internal static ConfigEntry<bool> LiveMatchTable;
         internal static ConfigEntry<bool> RawDump;
         internal static ConfigEntry<bool> PanelEnabled;
         internal static ConfigEntry<bool> AutoOpenPanel;
@@ -100,6 +101,8 @@ namespace SeasonReview
                 "Colours of the review (in the game and in the browser): club (the club's own colours, the default), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             LiveEnabled = Config.Bind("Live", "Enabled", true,
                 "Yagobi: a dashboard of the running season on this PC only (http://127.0.0.1:port/). Open it from the review window's Yagobi button.");
+            LiveMatchTable = Config.Bind("Live", "MatchTable", true,
+                "During a match, read the live league table and the other scores for Yagobi every 20 seconds (only while Yagobi is open). false = never read during matches.");
             LivePort = Config.Bind("Live", "Port", 27027,
                 "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);

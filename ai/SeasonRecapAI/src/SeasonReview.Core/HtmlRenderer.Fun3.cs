@@ -11,7 +11,7 @@ namespace SeasonReview
         {
             "summary" => "🏠 ", "now" => "📍 ", "wrapped" => "▶ ", "career" => "🛣️ ", "achievements" => "🏆 ", "fut" => "🃏 ",
             "story" => "📖 ", "fans" => "📣 ", "league" => "⚽ ", "timeline" => "📅 ", "lineup" => "📋 ",
-            "players" => "👟 ", "awards" => "🏅 ", "injuries" => "🩹 ", "transfers" => "💸 ", "finances" => "💰 ",
+            "players" => "👟 ", "awards" => "🏅 ", "injuries" => "🩹 ", "youth" => "🌱 ", "transfers" => "💸 ", "finances" => "💰 ",
             "board" => "🏛️ ", "outlook" => "🔭 ", _ => "",
         };
 

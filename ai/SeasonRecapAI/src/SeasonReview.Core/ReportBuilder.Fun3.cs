@@ -32,7 +32,7 @@ namespace SeasonReview
             new[] { "now" },
             new[] { "wrapped" },
             new[] { "league", "timeline" },
-            new[] { "players", "awards", "injuries", "lineup" },
+            new[] { "players", "awards", "injuries", "lineup", "youth" },
             new[] { "fut" },
             new[] { "transfers", "finances" },
             new[] { "board", "fans", "story" },

@@ -50,9 +50,13 @@ namespace SeasonReview
             {
                 lock (Gate)
                 {
-                    if (_json == null || _statsJson == null) return _json;
+                    if (_json == null) return null;
+                    bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
+                    if (_statsJson == null && !match) return _json;
                     int end = _json.LastIndexOf('}');
-                    return end <= 0 ? _json : _json.Substring(0, end) + ",\"stats\":" + _statsJson + "}";
+                    if (end <= 0) return _json;
+                    return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "")
+                        + (match ? ",\"liveMatch\":" + _matchJson : "") + "}";
                 }
             }
         }
@@ -89,6 +93,21 @@ namespace SeasonReview
             lock (Gate) _statsStarted = DateTime.UtcNow.AddMinutes(9);
         }
 
+        // ── Live match read (live table and other scores): only while a match is on ──
+        private static string _matchJson;
+        private static DateTime _matchAt = DateTime.MinValue;
+
+        /// <summary>The live table and latest scores of the match in progress (null clears them).</summary>
+        public static void PublishMatch(string json)
+        {
+            lock (Gate)
+            {
+                _matchJson = json;
+                _matchAt = DateTime.UtcNow;
+                _version++;
+            }
+        }
+
         public static void PublishStats(string json, DateTime? gameDate)
         {
             if (string.IsNullOrEmpty(json)) return;
@@ -121,6 +140,8 @@ namespace SeasonReview
             lock (Gate)
             {
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
+                // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
+                if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;
                 if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
                 if (_refreshRequested || _json == null) return true;
                 return gameDate is DateTime day && (_gameDate == null || _gameDate.Value.Date != day.Date);
@@ -465,6 +486,8 @@ namespace SeasonReview
             public bool seasonComplete, hasCrest, hasLeagueLogo;
             public Status status;
             public List<Row> table = new();
+            /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
+            public bool formAllComps;
             public List<Game> recent = new(), next = new();
             public List<Cup> cups = new();
             public List<Side> sides = new();
@@ -490,6 +513,13 @@ namespace SeasonReview
             public List<Shelf> trophies;
             /// <summary>The trophy room: the whole career and, after a change of club, one room per club.</summary>
             public List<Room> trophyRooms;
+            /// <summary>v5.0: young players' growth plans and the youth intakes, promises, the dressing room, the crowd, past seasons.</summary>
+            public Youth youth;
+            public List<PromiseRow> promises;
+            public List<IssueRow> issues;
+            public int? issuePlayers;
+            public Crowd crowd;
+            public List<SeasonLine> seasonLines;
             /// <summary>Every season of the career so far (the current one last).</summary>
             public List<CareerRow> careerSeasons;
             public int? trophyTotal;
@@ -545,6 +575,61 @@ namespace SeasonReview
             public List<Big> big;
         }
         internal sealed class Cand { public string name, pos; public int share; public bool winner; }
+        internal sealed class Youth
+        {
+            public int? intakeDays, candidates;
+            public bool previewValid;
+            public string previewTitle, previewText, previewStatus, team1, team2;
+            public int debuts;
+            public List<YouthRow> players = new();
+            public List<CohortRow> cohorts = new();
+            public List<StarterRow> starters = new();
+            public List<ScoutRow> scouts = new();
+            public List<Track> alumni = new();
+            public string captain, vice;
+            public List<YouthGame> matches = new();
+        }
+        internal sealed class YouthGame { public string team, comp, opp, stage, date, res; public bool home; public int gf, ga; }
+        internal sealed class ScoutRow { public string name, club, nation, group, arch, pos; public long? id, clubId; public int age; public int? ovr; public Dictionary<string, int> attrs; }
+        internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
+        /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>
+        internal sealed class Track
+        {
+            public string joined, firstApp, firstStart, firstGoal, firstAssist, firstTeam, cohort, debut, team, group, name;
+            public long? id;
+            public int? firstOvr, ovr;
+            // v5.2: club totals, the last match, and the big moments.
+            public int apps, goals, assists, minutes;
+            public int? debutAge, bestScore, hattricks, returns, loanClubs, seasons;
+            public string hattrick, captain, intDebut, caps, left, leftTo, leftFee, returned;
+            public double? leftFeeRaw;
+            public YouthBook.MatchLine last;
+            public List<YouthBook.Mark> teams;
+            public List<YouthBook.Snapshot> history;
+            public List<YouthBook.LoanMark> loans;
+        }
+        internal sealed class YouthRow
+        {
+            public string name, team, group, arch, role, pos, grade, path, reason, cohort, loanClub, height, scoutBest, scoutWorst, homeGrown, blocker;
+            public long? id;
+            public int age, ovr, apps, mins, goals, assists, gap, score;
+            public int? prev, first, loanApps, share;
+            public double rating;
+            public double? loanRating;
+            public bool firstTeam, onLoan;
+            public List<string> comps = new(), focus = new();
+            public List<Attr> strengths = new(), weaknesses = new();
+            public Dictionary<string, int> attrs;
+            public int? starts;
+            public string contract, value;
+            public Track track;
+        }
+        internal sealed class Attr { public string name; public int value; }
+        internal sealed class CohortRow { public string season, best; public int count, inFirstTeam, debuts, bestOvr, growth; public bool guess; public List<Track> members = new(); }
+        internal sealed class PromiseRow { public string title, text, status, target, end; public int? daysLeft, pct; public bool ongoing; }
+        internal sealed class IssueRow { public string text, player, severity; public int? level, agree, disagree; }
+        internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames; public string bestOpp, bestDate; }
+        internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played; public bool current; }
         internal sealed class Rival { public string title, team, subtitle, verdict; public int played, won, drawn, lost, gf, ga; public List<string> games = new(); }
         internal sealed class Stock { public string name, buy, now, grade; public double change; }
         internal sealed class Persona { public string kicker, code, name, text; public List<Axis> axes = new(); }
@@ -633,6 +718,8 @@ namespace SeasonReview
             public int line = -1;
             public int[] stats;
             public string wageText;
+            /// <summary>v5.0: morale as the game words it, and the best position text.</summary>
+            public string morale, bestPos;
         }
 
         internal sealed class Injury { public string player, what, duration; public int? days; }
@@ -773,6 +860,8 @@ namespace SeasonReview
             });
             Try(() => snap.achievements = BuildAchievements(blocks));
             Try(() => BuildStory(d, snap, blocks));
+            Try(() => BuildYouth(d, snap, money));
+            Try(() => BuildRoom(d, snap));
             Try(() => snap.ai = LiveHub.AiPart?.Invoke(doc));
             Try(() =>
             {
@@ -835,8 +924,15 @@ namespace SeasonReview
             // Our own results come from our fixtures: exact and in order.
             string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
                 .Select(m => m.Outcome).ToArray());
-            // Every team's form from the game itself, past matches included, when it reads right for our own team.
-            var gameForms = GameForms(d, ours);
+            // Every team's form from the game itself, past matches included, when it reads right for our own team:
+            // the league form first, else the all-competitions form (checked against all our competitive results).
+            string oursAll = new string(d.Matches.Where(m => !m.Friendly).OrderBy(m => m.Date ?? DateTime.MaxValue).Select(m => m.Outcome).ToArray());
+            var gameForms = GameForms(d, d.TeamFormRaw, ours, "league");
+            if (gameForms == null)
+            {
+                gameForms = GameForms(d, d.TeamFormAllRaw, oursAll, "all");
+                if (gameForms != null) { snap.formAllComps = true; ours = oursAll; }
+            }
             if (gameForms != null) forms = gameForms;
             foreach (var row in d.Standings.OrderBy(r => r.Position ?? int.MaxValue))
             {
@@ -865,14 +961,14 @@ namespace SeasonReview
         /// (letters or numbers, either order); null when it is missing or does not match, so the
         /// dashboard keeps collecting results itself. Never throws.
         /// </summary>
-        private static Dictionary<string, string> GameForms(SeasonData d, string ours)
+        private static Dictionary<string, string> GameForms(SeasonData d, Dictionary<string, string> raw, string ours, string kind)
         {
             try
             {
-                if (d.TeamFormRaw.Count == 0 || string.IsNullOrEmpty(ours)) { FormNote("none", "the game gave no form values"); return null; }
-                string mine = d.Club != null && d.TeamFormRaw.TryGetValue(d.Club, out var a) ? a
-                    : d.ClubLongName != null && d.TeamFormRaw.TryGetValue(d.ClubLongName, out var b) ? b : null;
-                if (mine == null) { FormNote("nomine", "no form value for our club"); return null; }
+                if (raw.Count == 0 || string.IsNullOrEmpty(ours)) { FormNote("none:" + kind, kind + ": the game gave no form values"); return null; }
+                string mine = d.Club != null && raw.TryGetValue(d.Club, out var a) ? a
+                    : d.ClubLongName != null && raw.TryGetValue(d.ClubLongName, out var b) ? b : null;
+                if (mine == null) { FormNote("nomine:" + kind, kind + ": no form value for our club"); return null; }
                 var maps = new Func<char, char?>[]
                 {
                     c => c switch { 'W' or 'w' or '승' => 'W', 'D' or 'd' or '무' => 'D', 'L' or 'l' or '패' => 'L', _ => (char?)null },
@@ -887,12 +983,12 @@ namespace SeasonReview
                         string decoded = DecodeForm(mine, map, reverse);
                         if (decoded == null || decoded.Length < 3 || !ours.EndsWith(decoded, StringComparison.Ordinal)) continue;
                         var result = new Dictionary<string, string>(StringComparer.Ordinal);
-                        foreach (var entry in d.TeamFormRaw)
+                        foreach (var entry in raw)
                             if (DecodeForm(entry.Value, map, reverse) is string form && form.Length > 0) result[entry.Key] = form;
-                        FormNote("ok", "using the game's form values");
+                        FormNote("ok:" + kind, kind + ": using the game's form values");
                         return result;
                     }
-                FormNote("nomatch:" + mine, $"form values did not match our results (game '{mine}', ours '{ours}')");
+                FormNote("nomatch:" + kind + mine, $"{kind}: form values did not match our results (game '{mine}', ours '{ours}')");
             }
             catch (Exception) { }
             return null;
@@ -938,6 +1034,7 @@ namespace SeasonReview
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
                     joinedMid = p.JoinedMidSeason,
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
+                    morale = p.Morale, bestPos = p.BestPosition,
                 });
             }
         }
@@ -1160,6 +1257,130 @@ namespace SeasonReview
                 {
                     name = sh.Competition, seasons = sh.Wins.Select(w => w.Season).Where(x => x != null).Take(30).ToList(),
                 }).ToList();
+            });
+        }
+
+        /// <summary>v5.0: young players' growth plans (YouthAdvisor) and the youth intakes.</summary>
+        private static Func<double, string> _youthMoney;
+        private static void BuildYouth(SeasonData d, Snap snap, Func<double, string> money)
+        {
+            _youthMoney = money;
+            var report = YouthAdvisor.Build(d);
+            bool any = report.Plans.Count > 0 || d.YouthIntakeDays != null || d.YouthPreviewTitle != null || report.Alumni.Count > 0 || d.YouthMatches.Count > 0;
+            if (!any) return;
+            var youth = new Youth
+            {
+                intakeDays = d.YouthIntakeDays, candidates = d.YouthCandidates, previewValid = d.YouthPreviewValid,
+                previewTitle = d.YouthPreviewTitle, previewText = d.YouthPreviewText, previewStatus = d.YouthPreviewStatus,
+                team1 = d.YouthTeamName, team2 = d.YouthTeamName2, debuts = report.Debuts,
+            };
+            foreach (var p in report.Plans)
+                youth.players.Add(new YouthRow
+                {
+                    name = p.Name, id = p.PersonId, team = p.Team, group = p.Group, arch = p.Archetype, role = p.Role, pos = p.Position,
+                    grade = p.Grade, path = p.Path, reason = p.Reason, cohort = p.Cohort, loanClub = p.LoanClub, height = p.Height,
+                    scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown, blocker = p.Blocker,
+                    age = p.Age, ovr = p.Overall, apps = p.Apps, mins = p.Minutes, goals = p.Goals, assists = p.Assists, gap = p.Gap, score = p.Score,
+                    prev = p.Previous, first = p.First, loanApps = p.LoanApps, share = p.MinutesShare, rating = p.Rating, loanRating = p.LoanRating,
+                    firstTeam = p.FirstTeam, onLoan = p.OnLoan, comps = p.Comps, focus = p.Focus,
+                    strengths = p.Strengths.Select(x => new Attr { name = x.Attribute, value = x.Value }).ToList(),
+                    weaknesses = p.Weaknesses.Select(x => new Attr { name = x.Attribute, value = x.Value }).ToList(),
+                    attrs = p.Attributes, starts = p.Starts, contract = Day(p.Contract), value = p.ValueText, track = TrackOf(p.Book, true),
+                });
+            foreach (var c in report.Cohorts)
+                youth.cohorts.Add(new CohortRow
+                {
+                    season = c.Season, count = c.Count, inFirstTeam = c.InFirstTeam, debuts = c.Debuts, best = c.Best, bestOvr = c.BestOverall, growth = c.Growth, guess = c.Guess,
+                    members = c.Members.Select(e => TrackOf(e, false)).Where(t => t != null).ToList(),
+                });
+            foreach (var x in report.Starters)
+                youth.starters.Add(new StarterRow { group = x.Group, name = x.Name, id = x.PersonId, ovr = x.Overall, attrs = x.Attributes });
+            youth.captain = d.Captain; youth.vice = d.ViceCaptain;
+            foreach (var m in d.YouthMatches.OrderByDescending(m => m.Date ?? DateTime.MinValue).Take(60))
+                youth.matches.Add(new YouthGame
+                {
+                    team = m.Team, comp = m.Competition, opp = m.Opponent, stage = m.Stage, date = Day(m.Date), home = m.Home, gf = m.GoalsFor, ga = m.GoalsAgainst,
+                    res = m.GoalsFor > m.GoalsAgainst ? "W" : m.GoalsFor < m.GoalsAgainst ? "L" : "D",
+                });
+            foreach (var x in report.Scouts)
+                youth.scouts.Add(new ScoutRow { name = x.Name, id = x.PersonId, club = x.Club, clubId = x.ClubId, nation = x.Nation, group = x.Group, arch = x.Archetype, pos = x.Position, age = x.Age, ovr = x.Overall, attrs = x.Attributes });
+            youth.alumni = report.Alumni.Select(e => TrackOf(e, false)).Where(t => t != null).ToList();
+            snap.youth = youth;
+        }
+
+        /// <summary>The youth book's record of a player for the dashboard (history and loans only when asked: they are larger).</summary>
+        private static Track TrackOf(YouthBook.Entry e, bool full)
+        {
+            if (e == null) return null;
+            return new Track
+            {
+                name = e.Name, id = e.PersonId, joined = e.Joined ?? (e.FirstSeason != null ? "~" + e.FirstSeason : null),
+                firstApp = e.FirstApp, firstStart = e.FirstStart, firstGoal = e.FirstGoal, firstAssist = e.FirstAssist, firstTeam = e.FirstTeamSince,
+                cohort = e.Cohort, debut = e.DebutSeason, team = e.Team, group = e.Group, firstOvr = e.FirstOverall, ovr = e.LastOverall,
+                teams = e.Teams?.ToList(),
+                apps = e.Seasons?.Values.Sum(c => c.Apps) ?? 0, goals = e.Seasons?.Values.Sum(c => c.Goals) ?? 0,
+                assists = e.Seasons?.Values.Sum(c => c.Assists) ?? 0, minutes = e.Seasons?.Values.Sum(c => c.Minutes) ?? 0,
+                debutAge = e.DebutAge, bestScore = e.BestScore, hattricks = e.HattrickCount, returns = e.Returns,
+                loanClubs = e.Loans?.Select(l => l.Club).Distinct().Count(),
+                seasons = e.Seasons?.Values.Count(c => c.Apps > 0),
+                hattrick = e.Hattrick, captain = e.Captain, intDebut = e.IntDebut, caps = e.Caps,
+                left = e.Left, leftTo = e.LeftTo, returned = e.Returned, leftFeeRaw = e.LeftFee,
+                leftFee = e.LeftFee is double fee ? (_youthMoney != null ? _youthMoney(fee) : fee.ToString("N0", CultureInfo.InvariantCulture)) : null,
+                last = e.Last,
+                history = full ? e.History?.ToList() : null,
+                loans = full ? e.Loans?.ToList() : null,
+            };
+        }
+
+        /// <summary>v5.0: promises, the dressing room, the crowd and past seasons side by side.</summary>
+        private static void BuildRoom(SeasonData d, Snap snap)
+        {
+            Try(() =>
+            {
+                if (d.Promises.Count == 0) return;
+                snap.promises = d.Promises.Take(20).Select(p => new PromiseRow
+                {
+                    title = p.Title, text = p.Description, status = p.Status, target = p.Target, end = Day(p.End),
+                    daysLeft = p.DaysLeft, pct = p.Percent, ongoing = p.Ongoing,
+                }).ToList();
+            });
+            Try(() =>
+            {
+                snap.issuePlayers = d.HappinessIssueCount;
+                if (d.Issues.Count == 0) return;
+                snap.issues = d.Issues.Take(12).Select(i => new IssueRow
+                {
+                    text = i.Description, player = i.Player, severity = i.Severity, level = i.SeverityLevel, agree = i.Agreeing, disagree = i.Disagreeing,
+                }).ToList();
+            });
+            Try(() =>
+            {
+                var home = d.Matches.Where(m => m.Home && !m.Friendly && m.Attendance != null).ToList();
+                if (home.Count == 0 && d.AverageAttendance == null) return;
+                var best = home.OrderByDescending(m => m.Attendance).FirstOrDefault();
+                snap.crowd = new Crowd
+                {
+                    average = d.AverageAttendance ?? (home.Count > 0 ? Math.Round(home.Average(m => m.Attendance.Value)) : (double?)null),
+                    expected = d.ExpectedAttendance, homeGames = home.Count,
+                    best = best?.Attendance, bestOpp = best?.Opponent, bestDate = Day(best?.Date),
+                    last = home.OrderByDescending(m => m.Date ?? DateTime.MinValue).FirstOrDefault()?.Attendance,
+                };
+            });
+            Try(() =>
+            {
+                var lines = d.CareerJournal.Where(j => j?.Season != null).Select(j => new SeasonLine
+                {
+                    season = j.Season, club = j.Club, division = j.Division, pos = j.Position, teams = j.Teams, points = j.Points,
+                    won = j.Won, drawn = j.Drawn, lost = j.Lost, gf = j.GoalsFor, ga = j.GoalsAgainst, played = j.Played,
+                }).ToList();
+                if (d.Total != null && d.Season != null && lines.All(l => l.season != d.Season || l.club != d.Club))
+                    lines.Add(new SeasonLine
+                    {
+                        season = d.Season, club = d.Club, division = d.Division, pos = d.LeaguePosition, teams = d.LeagueSize,
+                        points = d.PointsFromTable ?? d.Total.Points, won = d.Total.Won, drawn = d.Total.Drawn, lost = d.Total.Lost,
+                        gf = d.Total.GoalsFor, ga = d.Total.GoalsAgainst, played = d.Total.Played, current = true,
+                    });
+                if (lines.Count >= 2) snap.seasonLines = lines.TakeLast(15).ToList();
             });
         }
 

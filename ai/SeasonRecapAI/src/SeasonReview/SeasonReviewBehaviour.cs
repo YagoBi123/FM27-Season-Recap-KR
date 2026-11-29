@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -105,7 +105,8 @@ namespace SeasonReview
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
-                if (_reader.Busy && GameBusy()) DeferActiveRead();
+                // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
+                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch) DeferActiveRead();
                 _reader.Tick();
                 if (_reader.Busy)
                 {
@@ -129,6 +130,12 @@ namespace SeasonReview
                     if (GameBusy()) _turns.DeferReport();
                     else StartHotkeyReport();
                     return;
+                }
+                // Yagobi during a match: the live table and the other scores, every 20 seconds.
+                if (LiveServer.Running && DateTime.UtcNow >= _nextMatchRead && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
+                {
+                    _nextMatchRead = DateTime.UtcNow.AddSeconds(LiveMatchSeconds);
+                    if (TryLiveMatch()) return;
                 }
                 // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextLiveCheck && LiveHub.ClientActive)
@@ -677,6 +684,43 @@ namespace SeasonReview
         private DateTime _nextLiveCheck = DateTime.MinValue;
 
         /// <summary>Starts a live read when the dashboard wants one and the game is idle. Never throws.</summary>
+        private const int LiveMatchSeconds = 20;
+        private DateTime _nextMatchRead;
+
+        /// <summary>Starts the small live-match read when a match is on (never between matches).</summary>
+        private bool TryLiveMatch()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || !InMatch(bindings)) return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(), OnLiveMatch)) return false;
+                _bindings = bindings;
+                _job = Job.LiveMatch;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Yagobi live table failed: " + e.Message);
+                return false;
+            }
+        }
+
+        private void OnLiveMatch(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                string json = LiveMatch.Build(raw);
+                if (json != null) LiveHub.PublishMatch(json);
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Yagobi live table read failed: " + e.Message);
+            }
+        }
+
         private bool TryLiveRefresh()
         {
             try

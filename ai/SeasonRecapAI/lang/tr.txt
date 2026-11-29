@@ -2945,3 +2945,9 @@ codex.show.earned = Kazanılan
 codex.show.locked = Kilitli
 codex.nomatch = Eşleşen başarı yok.
 panel.live = ● Yagobi
+
+# v5.0 altyapı
+section.youth = Altyapı gelişimi
+youth.plans = Gelişim planları
+youth.cohorts = Yıllara göre altyapı
+youth.note = Notlar ve planlar yalnızca görünen özelliklere ve yaşa dayanır; gizli potansiyel okunmaz.
