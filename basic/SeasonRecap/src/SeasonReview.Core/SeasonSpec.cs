@@ -36,6 +36,7 @@ namespace SeasonReview
         public const string Honours = "SeasonHonours";
         public const string CompetitionHistory = "CompetitionHistory";
         public const string SummaryObject = "SeasonSummaryObject";
+        public const string LeagueTransfers = "LeagueTransfers";
 
         private static Spec InjuryRow() => new Spec()
             .Value("InjuryDescription", "InjuryDurationDays", "InjuryDurationShort", "InjuryDuration", "InjuryDate", "IsActive", "Date", "DisplayString");
@@ -94,6 +95,12 @@ namespace SeasonReview
                 spec.Object(Division, new Spec().Context("Type", type).Context("Stage", 0)
                     .Value("PlayerStats.StatValueHeader", "PlayerStats.StatValueHeaderLong")
                     .List("PlayerStats.Players", row, 10, LeagueStatPlayers), LeagueStatPrefix + type);
+            // The league's transfer window per club (Yagobi's transfer room). Optional: an empty list just hides it.
+            spec.List(Division + ".TransfersTeamActivityList", new Spec().Value("Team.Name", "Team.Club.UniqueId",
+                "TransferWindowIncomingCash", "TransferWindowOutgoingCash", "TransferWindowNetCash",
+                "TransferWindowIncomingPlayers", "TransferWindowOutgoingPlayers",
+                "TransferWindowBiggestSigningPerson.Name", "TransferWindowBiggestSigningCash",
+                "TransferWindowBiggestSalePerson.Name", "TransferWindowBiggestSaleCash"), 30, LeagueTransfers);
             return spec;
         }
 
@@ -112,6 +119,10 @@ namespace SeasonReview
                 Club + ".TotalIncomeLastSeason", Club + ".TotalExpenditureLastSeason",
                 Club + ".CurrentWageSpending", Club + ".WageBudget", Club + ".CurrentWageSpendingWithText",
                 Club + ".TotalIncomeThisSeasonTurnover", Club + ".ProjectionProfitLoss",
+                // Budgets for Yagobi's money card and transfer room (a missing one stays empty).
+                Club + ".TransferBudget", Club + ".OriginalTransferBudget", Club + ".TransferBudgetNextSeason",
+                Club + ".RemainingWageBudget", Club + ".WageBudgetNextSeason", Club + ".TransferPolicy",
+                Club + ".PlayersOutOnLoanCount", Club + ".TransferExpenditureThisSeason",
 
                 Confidence + ".BoardConfidenceOverallString", Confidence + ".BoardMatchString",
                 Confidence + ".BoardSquadConfidenceString", Confidence + ".BoardTransferConfidenceOverallSummaryText",

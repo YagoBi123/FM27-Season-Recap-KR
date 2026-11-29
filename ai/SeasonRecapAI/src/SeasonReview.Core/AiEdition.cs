@@ -71,8 +71,15 @@ namespace SeasonReview
         public string PullQuote { get; set; }
         public List<AiRivalPost> RivalFans { get; set; } = new();
         public AiDoc Documentary { get; set; }
+        /// <summary>For the dashboard (Yagobi): the last match, the next one, and a verdict on each signing.</summary>
+        public AiPiece LastMatch { get; set; }
+        public AiPiece NextMatch { get; set; }
+        public List<AiPiece> Signings { get; set; } = new();
+        /// <summary>A short terrace chant about the team (dashboard).</summary>
+        public string Chant { get; set; }
 
-        public bool IsEmpty => Fans.Count == 0 && Newspaper == null && Interview.Count == 0 && Column.Count == 0 && RivalFans.Count == 0 && Documentary == null;
+        public bool IsEmpty => Fans.Count == 0 && Newspaper == null && Interview.Count == 0 && Column.Count == 0 && RivalFans.Count == 0 && Documentary == null
+            && LastMatch == null && NextMatch == null && (Signings == null || Signings.Count == 0);
     }
 
     internal sealed class AiPost
@@ -100,6 +107,16 @@ namespace SeasonReview
         public string Quote { get; set; }
     }
 
+    /// <summary>A short piece for the dashboard: a title, a few sentences, and who it is about.</summary>
+    internal sealed class AiPiece
+    {
+        public string Title { get; set; }
+        public string Text { get; set; }
+        public string Player { get; set; }
+        /// <summary>What it is about (the match's opponent and date, as given), so the dashboard can match it.</summary>
+        public string About { get; set; }
+    }
+
     internal sealed class AiQa
     {
         public string Reporter { get; set; }
@@ -120,6 +137,12 @@ namespace SeasonReview
 
         /// <summary>The person's own wishes for the writing (tone, length), from the config file.</summary>
         public static string ExtraRequest;
+
+        /// <summary>
+        /// The latest news for the dashboard (last match, next match, signings), as plain lines; set
+        /// only while the dashboard asks, so the season review's request stays as it was.
+        /// </summary>
+        public static string LiveFacts;
 
         // ── The request ────────────────────────────────────────────────────
 
@@ -177,6 +200,15 @@ namespace SeasonReview
                 }
             }
             string extra = string.IsNullOrWhiteSpace(ExtraRequest) ? "" : "\n[추가 요청]\n" + ExtraRequest.Trim() + "\n";
+            string live = string.IsNullOrWhiteSpace(LiveFacts) ? "" :
+@"
+[최근 소식] 아래 항목도 JSON에 함께 넣어. 기록에 있는 사실만으로.
+  ""lastmatch"": { ""about"": ""상대 팀 이름"", ""title"": ""직전 경기 기사 제목"", ""text"": ""경기 기사 2~3문장"", ""player"": ""이 경기의 주인공 선수(기록에 있는 이름, 모르면 빈 문자열)"" },
+  ""nextmatch"": { ""about"": ""상대 팀 이름"", ""title"": ""다음 경기 프리뷰 제목"", ""text"": ""프리뷰 2문장(관전 포인트)"", ""player"": ""주목할 우리 선수"" },
+  ""signings"": [ { ""player"": ""영입 선수 이름"", ""title"": ""한 줄 평가(재치 있게, 15자 안팎)"", ""text"": ""평가 1~2문장: 이적료 대비 활약"" } ],
+  ""chant"": ""우리 팀 응원가 가사 2줄 (실존 노래 가사 인용 금지, 새로 지은 것)""
+- signings는 아래 영입 목록의 선수만, 활약이 좋으면 칭찬, 부진하면 유쾌하게 꼬집기(비하 금지).
+" + LiveFacts.Trim() + "\n";
             return
 $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 작가야. 아래 [시즌 기록]은 이 세계에서 실제로 일어난 일이야.
 - 기록에 있는 사실만 써. 기록에 없는 선수, 점수, 사건, 이적은 지어내지 마.
@@ -204,7 +236,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
 - rivalfans는 4~6개: [시즌 기록]에서 우리가 이긴 상대 팀 팬들이 쓴 글. 억울함·자조·인정·복수 다짐 등 다양하게, 비하·욕설 없이. 팀 이름은 기록에 있는 상대만.
 - documentary는 스트리밍 다큐 포스터처럼: 강렬한 제목, 한 줄 소개, 에피소드 4~6개(시즌 흐름 순서).
 - column은 전문 칼럼처럼 4문단: 시즌 총평 → 전술·경기력 분석 → 핵심 선수와 스쿼드 → 다음 과제와 전망. 차분하고 분석적인 문체.
-{extra}
+{extra}{live}
 [시즌 기록]
 {facts}";
         }
@@ -294,6 +326,19 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
                             if (Str(ep, "title", 80) is string epTitle) documentary.Episodes.Add(new AiQa { Q = epTitle, A = Str(ep, "summary", 300) ?? "" });
                     result.Documentary = documentary;
                 }
+                AiPiece Piece(JsonElement e, int max)
+                {
+                    if (e.ValueKind != JsonValueKind.Object) return null;
+                    var piece = new AiPiece { Title = Str(e, "title", 120), Text = Str(e, "text", max), Player = Str(e, "player", 40), About = Str(e, "about", 60) };
+                    return piece.Title == null && piece.Text == null ? null : piece;
+                }
+                if (root.TryGetProperty("lastmatch", out var last)) result.LastMatch = Piece(last, 600);
+                if (root.TryGetProperty("nextmatch", out var next)) result.NextMatch = Piece(next, 400);
+                if (root.TryGetProperty("signings", out var signings) && signings.ValueKind == JsonValueKind.Array)
+                    foreach (var item in signings.EnumerateArray().Take(16))
+                        if (Piece(item, 300) is { } signing && signing.Player != null) result.Signings.Add(signing);
+                if (root.TryGetProperty("chant", out var chant) && chant.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(chant.GetString()))
+                    result.Chant = Cut(chant.GetString().Trim(), 200);
                 return result.IsEmpty ? null : result;
             }
             catch (JsonException) { return null; }

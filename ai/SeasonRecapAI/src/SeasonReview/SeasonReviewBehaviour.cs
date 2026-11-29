@@ -101,6 +101,7 @@ namespace SeasonReview
         {
             try
             {
+                LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
@@ -831,7 +832,11 @@ namespace SeasonReview
                 }
                 var strings = Plugin.LoadStrings();
                 var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
-                if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                if (pending.Job != Job.PreparePopup)
+                {
+                    LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                    LiveAi.Remember(document);
+                }
                 if (pending.Job is Job.AchievementCheck or Job.HotkeyReport or Job.SeasonReport or Job.LiveRefresh)
                     QueueAchievementToast(pending.Key, data, document, strings);
                 if (pending.Job is Job.AchievementCheck or Job.LiveRefresh) return;

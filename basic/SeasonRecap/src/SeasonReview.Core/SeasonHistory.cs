@@ -45,6 +45,8 @@ namespace SeasonReview
     {
         public string Season { get; set; }
         public string Club { get; set; }
+        /// <summary>The club's id, for its logo in the trophy room; null before v4.16.</summary>
+        public uint? ClubId { get; set; }
         public string Division { get; set; }
         public int? Position { get; set; }
         public int? Teams { get; set; }
@@ -443,6 +445,7 @@ namespace SeasonReview
             {
                 Season = data.Season,
                 Club = data.Club,
+                ClubId = data.ClubArtworkId ?? TrophyPack.KnownClubId(data.ClubLongName) ?? TrophyPack.KnownClubId(data.Club),
                 Division = data.Division,
                 Position = data.LeaguePosition,
                 Teams = data.LeagueSize,
@@ -469,6 +472,17 @@ namespace SeasonReview
         }
 
         /// <summary>The manager's earlier seasons of this career at any club, oldest first.</summary>
+        /// <summary>Ids of the clubs of the career so far (for their logos); empty when unknown. Never throws.</summary>
+        public static List<uint> JournalClubIds(SeasonData data, string directory, Action<string> warn)
+        {
+            try
+            {
+                return ReadJournalFile(JournalPath(directory, data), warn)
+                    .Select(s => s.ClubId ?? TrophyPack.KnownClubId(s.Club)).OfType<uint>().Distinct().ToList();
+            }
+            catch (Exception) { return new List<uint>(); }
+        }
+
         public static void ReadJournal(SeasonData data, string directory, Action<string> warn)
         {
             data.CareerJournal = ReadJournalFile(JournalPath(directory, data), warn)

@@ -138,7 +138,8 @@ namespace SeasonReview
             var deals = data.Arrivals.Concat(data.Departures).ToArray();
             foreach (var entry in TrophyPack.LocateCrests(deals.Select(d => d.OtherClubId)
                 .Concat(data.TeamIds.Values.Select(id => (uint?)id))
-                .Concat(new[] { clubId, knownClub }).OfType<uint>().Distinct(), gameFolders, locations?.LogoPack, cancellation))
+                .Concat(new[] { clubId, knownClub }).OfType<uint>()
+                .Concat(SeasonHistory.JournalClubIds(data, reportFolder, warn)).Distinct(), gameFolders, locations?.LogoPack, cancellation))
                 if (ReadImage(entry.Value, warn) is { } image) artwork._crests.Add(entry.Key, image);
             if (artwork.Crest == null)
             {

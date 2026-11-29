@@ -114,13 +114,14 @@ namespace SeasonReview
                     client.ReceiveTimeout = 4000;
                     client.SendTimeout = 8000;
                     var stream = client.GetStream();
-                    string head = ReadHead(stream);
+                    string head = ReadHead(stream, out var rest);
                     if (head == null) return;
                     var lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
                     var first = lines[0].Split(' ');
                     if (first.Length < 2) { Send(stream, 400, "text/plain", "bad request"); return; }
                     string method = first[0].ToUpperInvariant(), target = first[1];
                     string host = null, origin = null;
+                    int length = 0;
                     foreach (var line in lines)
                     {
                         int colon = line.IndexOf(':');
@@ -129,6 +130,7 @@ namespace SeasonReview
                         string value = line.Substring(colon + 1).Trim();
                         if (name.Equals("Host", StringComparison.OrdinalIgnoreCase)) host = value;
                         else if (name.Equals("Origin", StringComparison.OrdinalIgnoreCase)) origin = value;
+                        else if (name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase)) int.TryParse(value, out length);
                     }
                     // Only pages of this server: another site in the browser cannot read the data.
                     string port = ":" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -148,6 +150,20 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
                         return;
                     }
+                    if (method == "POST" && path == "/api/ai/write")
+                    {
+                        // AI edition: write now (the dashboard's button, or after a match when the person turned that on).
+                        bool auto = target.Contains("auto=1");
+                        Send(stream, 200, "application/json; charset=utf-8", AiStart?.Invoke(auto) ?? NoAi);
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/ai/ask")
+                    {
+                        // AI edition: a short piece on request (a diary, advice on a note, a briefing on the next opponent).
+                        string body = ReadBody(stream, rest, length);
+                        Send(stream, 200, "application/json; charset=utf-8", AiAsk?.Invoke(body) ?? NoAi);
+                        return;
+                    }
                     if (method == "POST" && path == "/api/update/install")
                     {
                         UpdateInstaller.Start();
@@ -160,6 +176,12 @@ namespace SeasonReview
             }
             catch (Exception) { /* a closed window or a timeout: nothing to do */ }
         }
+
+        /// <summary>AI edition: the writing status as JSON, and a request to write now (the argument: asked automatically).</summary>
+        public static Func<string> AiStatus;
+        public static Func<bool, string> AiStart;
+        public static Func<string, string> AiAsk;
+        private const string NoAi = "{\"edition\":false}";
 
         private static void Route(NetworkStream stream, string path)
         {
@@ -187,6 +209,9 @@ namespace SeasonReview
                     return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
+                    return;
+                case "/api/ai":
+                    Send(stream, 200, "application/json; charset=utf-8", AiStatus?.Invoke() ?? NoAi);
                     return;
                 case "/report":
                     LiveHub.Touch();
@@ -255,8 +280,10 @@ namespace SeasonReview
             Send(stream, 200, type, bytes);
         }
 
-        private static string ReadHead(NetworkStream stream)
+        /// <summary>The request's head; whatever of the body came with it is handed back in <paramref name="rest"/>.</summary>
+        private static string ReadHead(NetworkStream stream, out byte[] rest)
         {
+            rest = Array.Empty<byte>();
             var buffer = new byte[8192];
             int total = 0;
             while (total < buffer.Length)
@@ -264,11 +291,39 @@ namespace SeasonReview
                 int read = stream.Read(buffer, total, buffer.Length - total);
                 if (read <= 0) break;
                 total += read;
-                var text = Encoding.ASCII.GetString(buffer, 0, total);
-                int end = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
-                if (end >= 0) return text.Substring(0, end);
+                int end = HeadEnd(buffer, total);
+                if (end >= 0)
+                {
+                    rest = new byte[total - end - 4];
+                    Array.Copy(buffer, end + 4, rest, 0, rest.Length);
+                    return Encoding.ASCII.GetString(buffer, 0, end);
+                }
             }
             return null;
+        }
+
+        private static int HeadEnd(byte[] bytes, int count)
+        {
+            for (int i = 0; i + 3 < count; i++)
+                if (bytes[i] == 13 && bytes[i + 1] == 10 && bytes[i + 2] == 13 && bytes[i + 3] == 10) return i;
+            return -1;
+        }
+
+        /// <summary>A small request body (UTF-8, at most 32 KB); longer ones are cut.</summary>
+        private static string ReadBody(NetworkStream stream, byte[] rest, int length)
+        {
+            if (length <= 0) return "";
+            length = Math.Min(length, 32 * 1024);
+            var body = new byte[length];
+            int have = Math.Min(rest.Length, length);
+            Array.Copy(rest, body, have);
+            while (have < length)
+            {
+                int read = stream.Read(body, have, length - have);
+                if (read <= 0) break;
+                have += read;
+            }
+            return Encoding.UTF8.GetString(body, 0, have);
         }
 
         private static void Send(NetworkStream stream, int status, string type, string body) =>

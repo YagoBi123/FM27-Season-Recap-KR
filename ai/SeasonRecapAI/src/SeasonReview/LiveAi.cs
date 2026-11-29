@@ -1,0 +1,441 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// AI edition: lets the dashboard (Yagobi) ask the person's AI tool to write now — the front
+    /// page, fans, interview and column as in the report, plus a match report, a preview of the next
+    /// match, a verdict on each signing and a chant. The request is made on the game's thread from
+    /// the last report the dashboard got; the AI runs in the background; the answer is kept like the
+    /// report's own and the dashboard is read again so it shows up. Never throws into the game.
+    /// </summary>
+    internal static class LiveAi
+    {
+        private static readonly object Gate = new();
+        private static ReportDocument _document;
+        private static bool _wanted, _auto;
+        private static Task<AiResult> _task;
+        private static string _state = "idle", _engine, _error;
+        private static DateTime _started, _finished;
+        private const int CooldownSeconds = 90;
+
+        /// <summary>Connects the dashboard's AI button. Called once at start-up.</summary>
+        public static void Install()
+        {
+            LiveHub.AiPart = AiLive.Build;
+            LiveServer.AiStatus = Status;
+            LiveServer.AiStart = Request;
+            LiveServer.AiAsk = Ask;
+        }
+
+        /// <summary>The latest report the dashboard was given (the request is built from it).</summary>
+        public static void Remember(ReportDocument document)
+        {
+            lock (Gate) _document = document;
+        }
+
+        /// <summary>From the dashboard (server thread): write when the game's thread next gets to it.</summary>
+        private static string Request(bool auto)
+        {
+            lock (Gate)
+            {
+                if (_task == null && !_wanted)
+                {
+                    bool cooling = _finished != default && (DateTime.UtcNow - _finished).TotalSeconds < CooldownSeconds;
+                    if (!(auto && cooling)) { _wanted = true; _auto = auto; _error = null; }
+                }
+            }
+            return Status();
+        }
+
+        private static string Status()
+        {
+            string engine = null;
+            try { engine = AiEngines.Pick(Plugin.AiEngine?.Value); } catch (Exception) { }
+            lock (Gate)
+            {
+                string state = _task != null ? "running" : _wanted ? "queued" : _state;
+                return JsonSerializer.Serialize(new
+                {
+                    edition = true,
+                    state,
+                    engine = AiEdition.EngineLabel(_task != null ? _engine : engine),
+                    ready = engine != null,
+                    error = _error,
+                    started = _started == default ? null : _started.ToString("o", CultureInfo.InvariantCulture),
+                    finished = _finished == default ? null : _finished.ToString("o", CultureInfo.InvariantCulture),
+                    seconds = _task != null ? (int)(DateTime.UtcNow - _started).TotalSeconds : 0,
+                    auto = _auto,
+                    asking = _askKey,
+                    askSeconds = _askTask != null ? (int)(DateTime.UtcNow - _askStarted).TotalSeconds : 0,
+                    askError = _askError,
+                    answers = Answers(),
+                });
+            }
+        }
+
+        /// <summary>Every frame on the game's thread: starts a waiting request and takes a finished answer.</summary>
+        public static void Tick()
+        {
+            try
+            {
+                Task<AiResult> done = null;
+                ReportDocument document = null;
+                lock (Gate)
+                {
+                    if (_task != null && _task.IsCompleted) { done = _task; _task = null; }
+                    else if (_task == null && _wanted && _document != null) { _wanted = false; document = _document; }
+                    else if (_task == null && _wanted && _document == null) { _wanted = false; _state = "error"; _error = "아직 게임 정보를 받지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
+                }
+                if (done != null) Finish(done);
+                if (document != null) Start(document);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi AI: " + e.Message); }
+        }
+
+        private static void Start(ReportDocument document)
+        {
+            string configured = Plugin.AiEngine?.Value ?? "auto";
+            string engine = AiEngines.Pick(configured);
+            if (engine == null)
+            {
+                lock (Gate)
+                {
+                    _state = "error";
+                    _error = string.Equals(configured.Trim(), "off", StringComparison.OrdinalIgnoreCase)
+                        ? "설정에서 AI가 꺼져 있어요 (AI 연결 도우미에서 켤 수 있어요)."
+                        : "이 PC에서 AI 도구(Claude · Codex · Gemini)를 찾지 못했어요. AI_연결_도우미.cmd를 먼저 실행해 주세요.";
+                }
+                return;
+            }
+            var strings = Plugin.LoadStrings();
+            AiEdition.ExtraRequest = Plugin.AiExtraRequest?.Value;
+            string prompt;
+            try
+            {
+                AiEdition.LiveFacts = Facts();
+                prompt = AiEdition.Prompt(document, strings);
+            }
+            finally { AiEdition.LiveFacts = null; }
+            string cache = AiEdition.CachePath(document);
+            int timeout = Plugin.AiTimeoutSeconds?.Value ?? 300;
+            string gameDate = document.GameDateText;
+            bool final = document.Banner != null && document.Banner == strings.Get("banner.final");
+            Plugin.L.LogInfo($"Yagobi AI: asking {engine} (up to {timeout} s).");
+            lock (Gate)
+            {
+                _engine = engine;
+                _started = DateTime.UtcNow;
+                _state = "running";
+                _task = Task.Run(() => AiEngines.Ask(prompt, engine, timeout, cache, final, gameDate));
+            }
+        }
+
+        private static void Finish(Task<AiResult> task)
+        {
+            bool ok = task.Status == TaskStatus.RanToCompletion && task.Result != null;
+            lock (Gate)
+            {
+                _finished = DateTime.UtcNow;
+                _state = ok ? "done" : "error";
+                _error = ok ? null : "AI가 글을 쓰지 못했어요: " + (task.Exception?.GetBaseException().Message ?? "답이 없어요");
+            }
+            if (ok)
+            {
+                Plugin.L.LogInfo("Yagobi AI: answer kept; reading the dashboard again.");
+                LiveHub.RequestRefresh(); // the next report picks up the kept answer
+            }
+            else Plugin.L.LogWarning("Yagobi AI failed: " + (task.Exception?.GetBaseException().Message ?? "no answer"));
+        }
+
+        // ── Short pieces on request: a diary, advice on a note, a briefing on the next opponent ──
+
+        internal sealed class Answer
+        {
+            public string kind { get; set; }
+            public string id { get; set; }
+            public string title { get; set; }
+            public string text { get; set; }
+            public List<string> points { get; set; } = new();
+            public string at { get; set; }
+            public string engine { get; set; }
+        }
+
+        private static Dictionary<string, Answer> _answers;
+        private static string _answersPath, _askKey, _askError;
+        private static Task<Answer> _askTask;
+        private static DateTime _askStarted;
+
+        /// <summary>From the dashboard (server thread): {"kind":"diary|note|scout","id":"…","text":"…"}. Runs in the background.</summary>
+        private static string Ask(string body)
+        {
+            string kind = null, id = null, text = null;
+            try
+            {
+                using var json = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+                var root = json.RootElement;
+                if (root.ValueKind == JsonValueKind.Object)
+                {
+                    if (root.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String) kind = k.GetString();
+                    if (root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String) id = i.GetString();
+                    if (root.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String) text = t.GetString();
+                }
+            }
+            catch (Exception) { }
+            if (kind is not ("diary" or "note" or "scout") || string.IsNullOrWhiteSpace(text))
+            {
+                lock (Gate) _askError = "요청을 읽지 못했어요.";
+                return Status();
+            }
+            id = string.IsNullOrWhiteSpace(id) ? "main" : id.Length > 60 ? id.Substring(0, 60) : id;
+            if (text.Length > 12000) text = text.Substring(0, 12000);
+            string engine = null;
+            try { engine = AiEngines.Pick(Plugin.AiEngine?.Value); } catch (Exception) { }
+            lock (Gate)
+            {
+                if (_askTask != null) return Status(); // one at a time
+                if (engine == null) { _askError = "이 PC에서 AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 먼저 실행해 주세요."; return Status(); }
+                _askError = null;
+                _askKey = kind + ":" + id;
+                _askStarted = DateTime.UtcNow;
+                string prompt = AskPrompt(kind, text);
+                int timeout = Plugin.AiTimeoutSeconds?.Value ?? 300;
+                string key = _askKey, askKind = kind, askId = id;
+                _askTask = Task.Run(() => RunAsk(engine, prompt, timeout, askKind, askId));
+                _askTask.ContinueWith(task => FinishAsk(task, key));
+            }
+            return Status();
+        }
+
+        private static Answer RunAsk(string engine, string prompt, int timeout, string kind, string id)
+        {
+            string answer = AiEngines.Run(engine, prompt, timeout);
+            int start = answer.IndexOf('{'), end = answer.LastIndexOf('}');
+            var result = new Answer { kind = kind, id = id, engine = AiEdition.EngineLabel(engine), at = GameDateOfSnapshot() };
+            if (start >= 0 && end > start)
+            {
+                try
+                {
+                    using var json = JsonDocument.Parse(answer.Substring(start, end - start + 1), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                    var root = json.RootElement;
+                    string Str(string name, int max) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+                        ? (v.GetString().Trim() is string x && x.Length > max ? x.Substring(0, max) + "…" : v.GetString().Trim()) : null;
+                    result.title = Str("title", 120);
+                    result.text = Str("text", 6000);
+                    if (root.TryGetProperty("points", out var points) && points.ValueKind == JsonValueKind.Array)
+                        foreach (var p in points.EnumerateArray().Take(8))
+                            if (p.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(p.GetString())) result.points.Add(p.GetString().Trim());
+                }
+                catch (JsonException) { }
+            }
+            if (result.text == null && result.points.Count == 0)
+            {
+                // Not JSON: keep the plain answer as the text.
+                string plain = answer.Trim();
+                if (plain.Length == 0) throw new InvalidOperationException("빈 답이 왔어요");
+                result.text = plain.Length > 6000 ? plain.Substring(0, 6000) + "…" : plain;
+            }
+            return result;
+        }
+
+        private static void FinishAsk(Task<Answer> task, string key)
+        {
+            lock (Gate)
+            {
+                _askTask = null;
+                _askKey = null;
+                if (task.Status == TaskStatus.RanToCompletion && task.Result != null)
+                {
+                    LoadAnswers();
+                    _answers[key] = task.Result;
+                    SaveAnswers();
+                    _askError = null;
+                }
+                else _askError = "AI가 답하지 못했어요: " + (task.Exception?.GetBaseException().Message ?? "답이 없어요");
+            }
+            LiveHub.Touch();
+        }
+
+        private static Dictionary<string, Answer> Answers()
+        {
+            LoadAnswers();
+            return _answers;
+        }
+
+        /// <summary>Answers are kept per save and season, next to the AI's other writing (must hold Gate).</summary>
+        private static void LoadAnswers()
+        {
+            string path = null;
+            try { if (_document != null && AiEdition.CachePath(_document) is string cache) path = Path.Combine(Path.GetDirectoryName(cache), Path.GetFileNameWithoutExtension(cache) + "_yagobi.json"); }
+            catch (Exception) { }
+            if (_answers != null && path == _answersPath) return;
+            _answersPath = path;
+            _answers = new Dictionary<string, Answer>();
+            try
+            {
+                if (path != null && File.Exists(path))
+                    _answers = JsonSerializer.Deserialize<Dictionary<string, Answer>>(File.ReadAllText(path, Encoding.UTF8)) ?? new Dictionary<string, Answer>();
+            }
+            catch (Exception) { _answers = new Dictionary<string, Answer>(); }
+        }
+
+        private static void SaveAnswers()
+        {
+            try
+            {
+                if (_answersPath == null) return;
+                // Keep the newest few per kind so the file stays small.
+                foreach (var kind in new[] { "note", "scout", "diary" })
+                {
+                    var old = _answers.Where(a => a.Value.kind == kind).OrderByDescending(a => a.Value.at ?? "").Skip(kind == "note" ? 40 : 12).Select(a => a.Key).ToList();
+                    foreach (var key in old) _answers.Remove(key);
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(_answersPath));
+                File.WriteAllText(_answersPath, JsonSerializer.Serialize(_answers), new UTF8Encoding(false));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi AI answer not kept: " + e.Message); }
+        }
+
+        private static string GameDateOfSnapshot()
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(LiveHub.Json ?? "{}");
+                return doc.RootElement.TryGetProperty("gameDate", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        private const string Rules =
+@"- 아래 [팀 상황]과 [요청 자료]에 있는 사실만 써. 없는 선수, 점수, 이적, 부상은 지어내지 마.
+- 게임 속 세계 안의 사람처럼 써. '화면', '데이터', '기록을 보면', '표' 같은 말은 쓰지 마.
+- 욕설·비하·혐오, 실존 인물·실존 매체 이름은 쓰지 마. 한국어로.
+- 출력은 JSON 하나만. 코드 블록, 설명, 인사말 없이.";
+
+        private static string AskPrompt(string kind, string text)
+        {
+            string team = TeamFacts() ?? "";
+            string extra = string.IsNullOrWhiteSpace(Plugin.AiExtraRequest?.Value) ? "" : "
+[말투 요청]
+" + Plugin.AiExtraRequest.Value.Trim() + "
+";
+            string task = kind switch
+            {
+                "diary" =>
+@"너는 축구 게임 Football Manager 27 속 이 팀의 감독이야. [요청 자료]는 감독 다이어리에 자동으로 적힌 일들과 감독이 직접 쓴 한 줄 일기야.
+이걸 바탕으로 감독이 밤에 혼자 쓰는 일기 한 편을 1인칭으로 써. 기쁨, 고민, 선수 이야기, 다음 각오가 자연스럽게 섞이게.
+{ ""title"": ""일기 제목"", ""text"": ""본문 4~6문단 (문단 사이는 빈 줄)"", ""points"": [ ""이 기간을 요약하는 한 줄"" 3개 ] }",
+                "note" =>
+@"너는 축구 게임 Football Manager 27 속 이 팀의 수석코치이자 단장 보좌야. [요청 자료]는 감독이 적어 둔 메모야.
+팀 상황을 보고 그 메모에 대해 현실적인 조언을 해. 영입이면 필요한 포지션·나이·예산 감각, 전술이면 지금 팀에 맞는지, 목표면 가능성과 방법.
+{ ""title"": ""조언 한 줄 요약"", ""text"": ""조언 2~3문단"", ""points"": [ ""바로 할 수 있는 행동"" 3~5개 ] }",
+                _ =>
+@"너는 축구 게임 Football Manager 27 속 이 팀의 수석코치야. [요청 자료]는 다음 상대 분석이야.
+감독에게 하는 경기 전 브리핑을 써. 상대의 흐름과 강점·약점, 우리 팀이 노릴 점, 조심할 점, 우리 팀 키맨.
+{ ""title"": ""브리핑 제목"", ""text"": ""브리핑 2~3문단"", ""points"": [ ""경기 플랜 핵심"" 3~5개 ] }",
+            };
+            return task + "
+" + Rules + "
+" + extra + "
+[팀 상황]
+" + team + "
+[요청 자료]
+" + text.Trim() + "
+";
+        }
+
+        /// <summary>The team in a few lines for short requests: club, league, standing, recent results, key players.</summary>
+        private static string TeamFacts()
+        {
+            var json = LiveHub.Json;
+            if (string.IsNullOrEmpty(json)) return null;
+            var text = new StringBuilder();
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                string S(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v)
+                    ? v.ValueKind == JsonValueKind.String ? v.GetString() : v.ValueKind == JsonValueKind.Number || v.ValueKind == JsonValueKind.True || v.ValueKind == JsonValueKind.False ? v.GetRawText() : null : null;
+                text.AppendLine("- 팀: " + S(root, "club") + " · " + S(root, "division") + " · " + S(root, "season") + " · 게임 날짜 " + S(root, "gameDate"));
+                if (root.TryGetProperty("status", out var st) && st.ValueKind == JsonValueKind.Object)
+                    text.AppendLine("- 리그 " + S(st, "position") + "위 / " + S(st, "size") + "팀, " + S(st, "played") + "경기 " + S(st, "won") + "승 " + S(st, "drawn") + "무 " + S(st, "lost") + "패, 득점 " + S(st, "goalsFor") + " 실점 " + S(st, "goalsAgainst") + ", 승점 " + S(st, "points") + ", 최근 " + S(st, "form"));
+                if (root.TryGetProperty("leagueObjective", out var obj) && obj.ValueKind == JsonValueKind.String) text.AppendLine("- 이사회 목표: " + obj.GetString());
+                if (root.TryGetProperty("market", out var m) && m.ValueKind == JsonValueKind.Object)
+                    text.AppendLine("- 남은 이적 예산 " + (S(m, "transferBudget") ?? "-") + ", 주급 " + (S(m, "wages") ?? "-") + " / 예산 " + (S(m, "wageBudget") ?? "-"));
+                if (root.TryGetProperty("recent", out var recent) && recent.ValueKind == JsonValueKind.Array)
+                    foreach (var g in recent.EnumerateArray().Take(5))
+                        text.AppendLine("- 최근 경기: " + S(g, "date") + " vs " + S(g, "opp") + " " + S(g, "gf") + "-" + S(g, "ga") + " (" + S(g, "comp") + ")");
+                if (root.TryGetProperty("squad", out var squad) && squad.ValueKind == JsonValueKind.Array)
+                {
+                    var players = squad.EnumerateArray().Select(p => (p, apps: double.TryParse(S(p, "apps"), NumberStyles.Float, CultureInfo.InvariantCulture, out var a) ? a : 0))
+                        .OrderByDescending(x => x.apps).Take(16);
+                    foreach (var (p, _) in players)
+                        text.AppendLine("- 선수: " + S(p, "name") + " (" + S(p, "pos") + ", " + S(p, "age") + "세) " + S(p, "apps") + "경기 " + S(p, "goals") + "골 " + S(p, "assists") + "도움 평점 " + S(p, "rating") + (S(p, "contract") is string c ? ", 계약 " + c : ""));
+                }
+            }
+            catch (Exception) { /* whatever was read is used */ }
+            return text.ToString();
+        }
+
+        /// <summary>The dashboard's latest news as plain lines: last and next match, and the signings with how they play.</summary>
+        private static string Facts()
+        {
+            var json = LiveHub.Json;
+            if (string.IsNullOrEmpty(json)) return null;
+            var text = new StringBuilder();
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                string S(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v)
+                    ? v.ValueKind == JsonValueKind.String ? v.GetString() : v.ValueKind == JsonValueKind.Number || v.ValueKind == JsonValueKind.True || v.ValueKind == JsonValueKind.False ? v.GetRawText() : null : null;
+                if (root.TryGetProperty("recent", out var recent) && recent.ValueKind == JsonValueKind.Array && recent.GetArrayLength() > 0)
+                {
+                    var g = recent[0];
+                    text.AppendLine("- 직전 경기: " + S(g, "date") + " " + (S(g, "home") == "true" ? "홈" : "원정") + " vs " + S(g, "opp") + " " + S(g, "gf") + "-" + S(g, "ga")
+                        + " (" + S(g, "comp") + (S(g, "stage") is string st && st.Length > 0 ? " " + st : "") + ")");
+                    foreach (var older in recent.EnumerateArray().Skip(1).Take(4))
+                        text.AppendLine("- 그 전 경기: " + S(older, "date") + " vs " + S(older, "opp") + " " + S(older, "gf") + "-" + S(older, "ga"));
+                }
+                if (root.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.Array && next.GetArrayLength() > 0)
+                {
+                    var g = next[0];
+                    text.AppendLine("- 다음 경기: " + S(g, "date") + " " + (S(g, "home") == "true" ? "홈" : "원정") + " vs " + S(g, "opp") + " (" + S(g, "comp") + ")");
+                }
+                if (root.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.Object)
+                    text.AppendLine("- 리그 " + S(status, "position") + "위, " + S(status, "played") + "경기 " + S(status, "won") + "승 " + S(status, "drawn") + "무 " + S(status, "lost") + "패, 승점 " + S(status, "points"));
+                if (root.TryGetProperty("market", out var market) && market.ValueKind == JsonValueKind.Object
+                    && market.TryGetProperty("arrivals", out var arrivals) && arrivals.ValueKind == JsonValueKind.Array)
+                {
+                    root.TryGetProperty("squad", out var squad);
+                    foreach (var a in arrivals.EnumerateArray().Take(12))
+                    {
+                        string name = S(a, "player");
+                        if (string.IsNullOrEmpty(name)) continue;
+                        string price = S(a, "loan") == "true" ? "임대" : S(a, "free") == "true" ? "자유 이적" : S(a, "fee") ?? "";
+                        string play = "아직 기록 없음";
+                        if (squad.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var p in squad.EnumerateArray())
+                            {
+                                if (S(p, "name") != name) continue;
+                                play = S(p, "apps") + "경기 " + S(p, "goals") + "골 " + S(p, "assists") + "도움, 평점 " + S(p, "rating");
+                                break;
+                            }
+                        }
+                        text.AppendLine("- 영입: " + name + " (" + price + ", " + S(a, "club") + "에서) — " + play);
+                    }
+                }
+            }
+            catch (Exception) { /* whatever was read is used */ }
+            return text.Length == 0 ? null : text.ToString();
+        }
+    }
+}

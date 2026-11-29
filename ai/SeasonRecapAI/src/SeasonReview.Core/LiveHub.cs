@@ -107,6 +107,9 @@ namespace SeasonReview
         /// <summary>The dashboard's "refresh now" button.</summary>
         public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
 
+        /// <summary>AI edition: the AI's writing for the dashboard (interview, column, match pieces), from a report. Null in the basic edition.</summary>
+        public static Func<ReportDocument, object> AiPart;
+
         /// <summary>
         /// Whether a new read is worth starting: someone is watching, and either asked for it or the
         /// game moved on to another day since the last read (at most one read every 20 seconds).
@@ -196,7 +199,7 @@ namespace SeasonReview
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 160 : 96);
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 160 : kind == "comp" ? 240 : 96); // trophies stand tall in the cabinet
                 }
             }
             catch (Exception) { png = null; }
@@ -455,6 +458,8 @@ namespace SeasonReview
         {
             public long version;
             public string source, updated, gameDate, phase, club, season, division, color, mod, nation;
+            /// <summary>Which save this is (career name and start), so Yagobi keeps each save's own notes.</summary>
+            public string career;
             public bool seasonComplete, hasCrest, hasLeagueLogo;
             public Status status;
             public List<Row> table = new();
@@ -474,6 +479,21 @@ namespace SeasonReview
             public List<CupRun> cupRuns;
             public string leagueObjective;
             public List<Award> awards = new(), clubAwards = new();
+            public LevelInfo level;
+            public List<Mission> missions;
+            public Paper paper;
+            public List<News> news;
+            public Fans fans;
+            public Mood board, supporters;
+            public List<Shelf> trophies;
+            /// <summary>The trophy room: the whole career and, after a change of club, one room per club.</summary>
+            public List<Room> trophyRooms;
+            /// <summary>Every season of the career so far (the current one last).</summary>
+            public List<CareerRow> careerSeasons;
+            public int? trophyTotal;
+            public Extras extras;
+            /// <summary>AI edition only: what the person's AI wrote (see LiveHub.AiPart).</summary>
+            public object ai;
         }
 
         /// <summary>One cup this season: the board's objective, where we stand, and every game of the run.</summary>
@@ -489,6 +509,46 @@ namespace SeasonReview
         internal sealed class Slot { public string name, pos; public long? id; public int line, index; }
 
         internal sealed class Award { public string name, winner, detail, icon, category, date; }
+        internal sealed class LevelInfo
+        {
+            public int level;
+            public string levelText, title, specialty, xp, next, gained, levelUp;
+            public double progress;
+            public List<string> parts = new();
+            public List<string> ladder = new();
+            public int reached;
+        }
+        internal sealed class Mission { public string name, category, goal, status, how; public int state; }
+        internal sealed class Paper { public string masthead, edition, kicker, headline, subhead, lead, quote, quoteBy; public List<string> body = new(); }
+        internal sealed class News { public string kicker, title, text; }
+        internal sealed class Fans { public string label, text; public int mood, level; public List<string> trends = new(); public List<string> posts = new(); }
+        internal sealed class Mood { public string overall, matches, squad, transfers, vision; }
+        internal sealed class Shelf { public string name; public List<string> seasons = new(); }
+        internal sealed class Room { public string label, heading; public int total; public List<RoomShelf> shelves = new(); public List<Medal> medals = new(); }
+        internal sealed class RoomShelf { public string name; public List<Win> wins = new(); }
+        internal sealed class Win { public string season, club; public long? logo; }
+        internal sealed class Medal { public string name, season; }
+        internal sealed class CareerRow { public string season, club, division, position, outcome, tone, mvp, trophies, score; public bool current; public long? logo; }
+        /// <summary>Fun pieces of the season report, shown in Yagobi's "스토리" view.</summary>
+        internal sealed class Extras
+        {
+            public string mvpTitle;
+            public List<Cand> mvp;
+            public Rival rival;
+            public List<Stock> stocks;
+            public Persona style, manager;
+            public string weatherHeadline;
+            public List<Weather> weather;
+            public List<string> jinx;
+            public List<Big> big;
+        }
+        internal sealed class Cand { public string name, pos; public int share; public bool winner; }
+        internal sealed class Rival { public string title, team, subtitle, verdict; public int played, won, drawn, lost, gf, ga; public List<string> games = new(); }
+        internal sealed class Stock { public string name, buy, now, grade; public double change; }
+        internal sealed class Persona { public string kicker, code, name, text; public List<Axis> axes = new(); }
+        internal sealed class Axis { public string left, right, detail; public double value; public bool rightWins; }
+        internal sealed class Weather { public string month, icon, label, temp, record; public int level; }
+        internal sealed class Big { public bool win; public string label, opp, score, meta; }
 
         internal sealed class Records
         {
@@ -503,6 +563,9 @@ namespace SeasonReview
         internal sealed class Market
         {
             public string paid, received, net, wages, wageBudget, arrivalsTotal, departuresTotal;
+            public string transferBudget, transferBudgetStart, transferBudgetNext, wageLeft, wageBudgetNext, spend, policy;
+            public double? transferBudgetRaw, transferBudgetStartRaw, wageLeftRaw;
+            public int? loansOut;
             public double? netRaw, wagesRaw, budgetRaw;
             public List<Deal> arrivals = new(), departures = new();
         }
@@ -609,6 +672,7 @@ namespace SeasonReview
                 season = d.Season,
                 division = d.Division,
                 nation = d.Nation,
+                career = string.IsNullOrWhiteSpace(d.Career) ? null : d.Career + "|" + (d.CareerStart ?? ""),
                 seasonComplete = d.SeasonComplete,
             };
             var competitive = d.Matches.Where(m => !m.Friendly).ToList();
@@ -706,6 +770,8 @@ namespace SeasonReview
                     snap.injuries.Add(new Injury { player = hurt.Player, what = hurt.Description, duration = hurt.Duration, days = hurt.Days });
             });
             Try(() => snap.achievements = BuildAchievements(blocks));
+            Try(() => BuildStory(d, snap, blocks));
+            Try(() => snap.ai = LiveHub.AiPart?.Invoke(doc));
             Try(() =>
             {
                 var chart = blocks.OfType<SeasonChart>().FirstOrDefault();
@@ -818,7 +884,7 @@ namespace SeasonReview
 
         private static Market BuildMarket(SeasonData d, Func<double, string> money)
         {
-            if (d.Arrivals.Count == 0 && d.Departures.Count == 0 && d.WeeklyWages == null) return null;
+            if (d.Arrivals.Count == 0 && d.Departures.Count == 0 && d.WeeklyWages == null && d.TransferBudget == null) return null;
             string M(double? v) => v is double x && money != null ? Safe(money, x) : null;
             var market = new Market
             {
@@ -837,6 +903,15 @@ namespace SeasonReview
             market.departuresTotal = outTotal > 0 ? M(outTotal) : null;
             foreach (var t in d.Arrivals.OrderByDescending(t => t.Fee).Take(40)) market.arrivals.Add(Of(t));
             foreach (var t in d.Departures.OrderByDescending(t => t.Fee).Take(40)) market.departures.Add(Of(t));
+            market.transferBudget = M(d.TransferBudget); market.transferBudgetRaw = d.TransferBudget;
+            market.transferBudgetStart = M(d.TransferBudgetStart); market.transferBudgetStartRaw = d.TransferBudgetStart;
+            market.transferBudgetNext = M(d.TransferBudgetNext);
+            market.wageLeft = d.WageBudgetRemaining is double left ? (left < 0 ? "-" + M(-left) : M(left)) : null;
+            market.wageLeftRaw = d.WageBudgetRemaining;
+            market.wageBudgetNext = M(d.WageBudgetNext);
+            market.spend = M(d.TransferSpend);
+            market.policy = d.TransferPolicy;
+            market.loansOut = d.LoanedOutCount;
             return market;
         }
 
@@ -919,6 +994,194 @@ namespace SeasonReview
                 records.comps.Add(Sum(group.Key, group));
             records.comps = records.comps.OrderByDescending(c => c.league).ThenByDescending(c => c.played).ToList();
             return records;
+        }
+
+        /// <summary>The report's own story pieces for Yagobi: manager level, season missions, the front page,
+        /// headlines, the fans' mood, the board's and supporters' view, and the trophy room. Each part is optional.</summary>
+        private static void BuildStory(SeasonData d, Snap snap, List<Block> blocks)
+        {
+            Try(() =>
+            {
+                var card = blocks.OfType<ManagerLevelCard>().FirstOrDefault(c => !c.Compact) ?? blocks.OfType<ManagerLevelCard>().FirstOrDefault();
+                if (card == null) return;
+                var level = new LevelInfo
+                {
+                    level = card.Level, levelText = card.LevelText, title = card.Title, specialty = card.Specialty, xp = card.XpText,
+                    next = card.NextText, gained = card.Gained, levelUp = card.LevelUp, progress = card.Progress,
+                };
+                foreach (var part in card.Parts) level.parts.Add(part.Label + " " + part.Value);
+                foreach (var step in card.Ladder)
+                {
+                    level.ladder.Add(step.Text);
+                    if (step.Reached) level.reached++;
+                }
+                snap.level = level;
+            });
+            Try(() =>
+            {
+                var board = blocks.OfType<ChallengeBoard>().FirstOrDefault();
+                if (board == null || board.Items.Count == 0) return;
+                snap.missions = board.Items.Take(12).Select(i => new Mission
+                {
+                    name = i.Name, category = i.Category, goal = i.GoalLabel, status = i.Status, how = i.How, state = i.State,
+                }).ToList();
+            });
+            Try(() =>
+            {
+                var paper = blocks.OfType<Newspaper>().FirstOrDefault();
+                if (paper == null || string.IsNullOrWhiteSpace(paper.Headline)) return;
+                snap.paper = new Paper
+                {
+                    masthead = paper.Masthead, edition = paper.Edition, kicker = paper.Kicker, headline = paper.Headline,
+                    subhead = paper.Subhead, lead = paper.Lead, quote = paper.Quote, quoteBy = paper.QuoteBy,
+                };
+                snap.paper.body.AddRange(paper.Body.Take(4));
+            });
+            Try(() =>
+            {
+                var stories = blocks.OfType<Headlines>().SelectMany(h => h.Stories).Where(h => h != null && h.Title != null).Take(6).ToList();
+                if (stories.Count > 0) snap.news = stories.Select(h => new News { kicker = h.Kicker, title = h.Title, text = h.Text }).ToList();
+            });
+            Try(() =>
+            {
+                var feed = blocks.OfType<FanFeed>().FirstOrDefault();
+                if (feed == null) return;
+                var fans = new Fans { label = feed.MoodLabel, text = feed.MoodText, mood = feed.Mood, level = feed.MoodLevel };
+                fans.trends.AddRange(feed.Trends.Take(6));
+                foreach (var post in feed.Posts.Where(p => !string.IsNullOrWhiteSpace(p.Text)).Take(3)) fans.posts.Add(post.Text);
+                snap.fans = fans;
+            });
+            Try(() =>
+            {
+                Mood Of(Confidence c) => c == null || c.Overall == null && c.Matches == null && c.Squad == null && c.Transfers == null ? null
+                    : new Mood { overall = c.Overall, matches = c.Matches, squad = c.Squad, transfers = c.Transfers, vision = c.Vision };
+                snap.board = Of(d.Board);
+                snap.supporters = Of(d.Supporters);
+            });
+            Try(() => snap.extras = BuildExtras(blocks));
+            Try(() =>
+            {
+                var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();
+                if (timeline == null || timeline.Seasons.Count == 0) return;
+                var ids = CareerClubIds(d);
+                snap.careerSeasons = timeline.Seasons.Take(40).Select(c => new CareerRow
+                {
+                    season = c.Season, club = c.Club, division = c.Division, position = c.Position, outcome = c.Outcome, tone = c.Tone,
+                    mvp = c.Mvp, trophies = c.Trophies, score = c.Score, current = c.Current,
+                    logo = c.Club != null && ids.TryGetValue(c.Club, out var id) ? id : null,
+                }).ToList();
+            });
+            Try(() =>
+            {
+                var room = blocks.OfType<TrophyRoom>().FirstOrDefault();
+                var view = room?.Rooms.FirstOrDefault();
+                if (view == null) return;
+                snap.trophyTotal = view.Total;
+                var ids = CareerClubIds(d);
+                snap.trophyRooms = room.Rooms.Take(8).Select(r =>
+                {
+                    var x = new Room { label = r.Label, heading = r.Heading, total = r.Total };
+                    foreach (var sh in r.Shelves.Take(30))
+                    {
+                        var shelf = new RoomShelf { name = sh.Competition };
+                        foreach (var w in sh.Wins.Take(40)) shelf.wins.Add(new Win { season = w.Season, club = w.Club, logo = w.Club != null && ids.TryGetValue(w.Club, out var id) ? id : null });
+                        x.shelves.Add(shelf);
+                    }
+                    foreach (var (name, season) in r.Medals.Take(40)) x.medals.Add(new Medal { name = name, season = season });
+                    return x;
+                }).ToList();
+                snap.trophies = view.Shelves.Take(20).Select(sh => new Shelf
+                {
+                    name = sh.Competition, seasons = sh.Wins.Select(w => w.Season).Where(x => x != null).Take(30).ToList(),
+                }).ToList();
+            });
+        }
+
+        /// <summary>Club name → logo id for every club of the career (the journal, the league table, known clubs).</summary>
+        private static Dictionary<string, long?> CareerClubIds(SeasonData d)
+        {
+            var map = new Dictionary<string, long?>(StringComparer.Ordinal);
+            foreach (var j in d.CareerJournal)
+            {
+                if (j?.Club == null) continue;
+                uint? id = j.ClubId ?? TrophyPack.KnownClubId(j.Club) ?? (d.TeamIds.TryGetValue(j.Club, out var team) ? team : (uint?)null);
+                if (id != null || !map.ContainsKey(j.Club)) map[j.Club] = id;
+            }
+            if (d.Club != null) map[d.Club] = d.ClubArtworkId ?? TrophyPack.KnownClubId(d.ClubLongName) ?? TrophyPack.KnownClubId(d.Club);
+            return map;
+        }
+
+        private static Extras BuildExtras(List<Block> blocks)
+        {
+            var x = new Extras();
+            bool any = false;
+            Try(() =>
+            {
+                var vote = blocks.OfType<MvpVote>().FirstOrDefault();
+                if (vote == null || vote.Candidates.Count == 0) return;
+                x.mvpTitle = vote.Title;
+                x.mvp = vote.Candidates.Take(6).Select(c => new Cand { name = c.Name, pos = c.Position, share = c.Share, winner = c.Winner }).ToList();
+                any = true;
+            });
+            Try(() =>
+            {
+                var derby = blocks.OfType<DerbyCard>().FirstOrDefault();
+                if (derby == null || derby.Team == null) return;
+                x.rival = new Rival
+                {
+                    title = derby.Title, team = derby.Team, subtitle = derby.Subtitle, verdict = derby.Verdict,
+                    played = derby.Played, won = derby.Won, drawn = derby.Drawn, lost = derby.Lost, gf = derby.For, ga = derby.Against,
+                };
+                foreach (var m in derby.Matches.Take(8))
+                    x.rival.games.Add(string.Join(" · ", new[] { m.Date, m.Venue, m.Score, m.Competition }.Where(t => !string.IsNullOrWhiteSpace(t))) + "|" + m.Outcome);
+                any = true;
+            });
+            Try(() =>
+            {
+                var board = blocks.OfType<StockBoard>().FirstOrDefault();
+                if (board == null || board.Rows.Count == 0) return;
+                x.stocks = board.Rows.Take(10).Select(r => new Stock { name = r.Name, buy = r.Buy, now = r.Now, grade = r.Grade, change = r.Change }).ToList();
+                any = true;
+            });
+            Try(() =>
+            {
+                var style = blocks.OfType<TeamStyleCard>().FirstOrDefault();
+                if (style == null || style.Name == null) return;
+                x.style = new Persona { code = style.Code, name = style.Name, text = style.Summary };
+                foreach (var a in style.Axes) x.style.axes.Add(new Axis { left = a.Left, right = a.Right, value = a.Value, rightWins = a.RightWins, detail = a.Detail });
+                any = true;
+            });
+            Try(() =>
+            {
+                var type = blocks.OfType<ManagerTypeCard>().FirstOrDefault();
+                if (type == null || type.Name == null) return;
+                x.manager = new Persona { kicker = type.Kicker, code = type.Code, name = type.Name, text = type.Text };
+                foreach (var a in type.Axes) x.manager.axes.Add(new Axis { left = a.LeftLabel, right = a.RightLabel, value = a.Share, rightWins = !a.Left, detail = a.Why });
+                any = true;
+            });
+            Try(() =>
+            {
+                var weather = blocks.OfType<SeasonWeather>().FirstOrDefault();
+                if (weather == null || weather.Months.Count == 0) return;
+                x.weatherHeadline = weather.Headline;
+                x.weather = weather.Months.Take(14).Select(m => new Weather { month = m.Month, icon = m.Icon, label = m.Label, temp = m.Temperature, record = m.Record, level = m.Level }).ToList();
+                any = true;
+            });
+            Try(() =>
+            {
+                var jinx = blocks.OfType<JinxReport>().FirstOrDefault();
+                if (jinx == null || jinx.Findings.Count == 0) return;
+                x.jinx = jinx.Findings.Take(6).ToList();
+                any = true;
+            });
+            Try(() =>
+            {
+                var big = blocks.OfType<BigMatches>().FirstOrDefault();
+                if (big == null || big.Matches.Count == 0) return;
+                x.big = big.Matches.Take(4).Select(m => new Big { win = m.Win, label = m.Label, opp = m.Opponent, score = m.Score, meta = m.Meta }).ToList();
+                any = true;
+            });
+            return any ? x : null;
         }
 
         private static Ach BuildAchievements(List<Block> blocks)

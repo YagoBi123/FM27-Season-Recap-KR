@@ -43,6 +43,9 @@ namespace SeasonReview
             _ => null,
         };
 
+        /// <summary>When two packs have the same picture, the one in the folder that sorts last wins (as in FM26/FM27).</summary>
+        public static bool ReverseOrder = true;
+
         private static string Normalize(string name) => string.Concat((name ?? "").Where(char.IsLetterOrDigit));
 
         public static Dictionary<uint, string> Locate(IEnumerable<uint> ids, IEnumerable<string> userData, string explicitFolder,
@@ -184,7 +187,13 @@ namespace SeasonReview
                 var folder = queue.Dequeue();
                 yield return (folder.Path, folder.TrophyFolder);
                 if (folder.Depth >= (skins ? 5 : 10)) continue;
-                foreach (var child in Children(folder.Path).OrderByDescending(c => IsArtworkPackName(Path.GetFileName(c))))
+                var children = Children(folder.Path).OrderByDescending(c => IsArtworkPackName(Path.GetFileName(c)));
+                // FM26 and later let the folder that sorts last win when two packs have the same picture,
+                // so by default those are looked at first (ReverseOrder = false keeps the old A→Z order).
+                children = ReverseOrder
+                    ? children.ThenByDescending(c => Path.GetFileName(c), StringComparer.OrdinalIgnoreCase)
+                    : children.ThenBy(c => Path.GetFileName(c), StringComparer.OrdinalIgnoreCase);
+                foreach (var child in children)
                     queue.Enqueue((child, folder.Depth + 1, folder.TrophyFolder || IsTrophyName(Path.GetFileName(child))));
             }
         }

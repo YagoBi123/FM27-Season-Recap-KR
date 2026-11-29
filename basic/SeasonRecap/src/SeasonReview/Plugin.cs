@@ -120,6 +120,8 @@ namespace SeasonReview
                 "Optional trophy pack folder. Empty searches the FM27 user graphics folder and skin trophy folders.");
             LogoPackFolder = Config.Bind("Artwork", "LogoPackFolder", "",
                 "Optional logo pack folder. Empty searches standard FM27 graphics folders.");
+            TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
+                "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;
 
             if (!Enabled.Value)
             {

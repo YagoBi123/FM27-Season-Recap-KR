@@ -124,6 +124,8 @@ namespace SeasonReview
                 "Optional trophy pack folder. Empty searches the FM27 user graphics folder and skin trophy folders.");
             LogoPackFolder = Config.Bind("Artwork", "LogoPackFolder", "",
                 "Optional logo pack folder. Empty searches standard FM27 graphics folders.");
+            TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
+                "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;
 
             AiEngine = Config.Bind("AI", "Engine", "auto",
                 "Which AI tool writes the fan posts, front page and interview, signed in with your own account: auto (the first one installed), claude (Claude Code), codex (Codex CLI / ChatGPT), gemini (Gemini CLI), manual (copy and paste the request yourself) or off.");
@@ -144,6 +146,7 @@ namespace SeasonReview
 
             AddComponent<SeasonReviewBehaviour>();
             UpdateNotice.Start();
+            try { LiveAi.Install(); } catch (Exception e) { L.LogWarning("Yagobi AI: " + e.Message); }
             LiveServer.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
             L.LogInfo($"Automatic season review: report {AutoReport.Value}, popup {PanelEnabled.Value && AutoOpenPanel.Value}.");

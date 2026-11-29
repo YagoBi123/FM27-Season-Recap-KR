@@ -28,6 +28,17 @@ namespace SeasonReview
             public string date, club;
             public List<Player> players = new();
             public List<Board> league = new();
+            public List<Club> transfers;
+        }
+
+        /// <summary>One club's transfer window in the league: money in and out, players, the biggest deals.</summary>
+        internal sealed class Club
+        {
+            public string team, spent, received, net, topSigning, topSigningFee, topSale, topSaleFee;
+            public long? logo;
+            public double? spentRaw, receivedRaw, netRaw, topSigningRaw, topSaleRaw;
+            public int? inCount, outCount;
+            public bool mine;
         }
 
         internal sealed class Player
@@ -101,7 +112,37 @@ namespace SeasonReview
                 if (board.rows.Count > 0 && board.title != null) result.league.Add(board);
             }
             boards = result.league.Count;
+            try { ReadTransfers(r, result); } catch (Exception) { /* optional */ }
             return JsonSerializer.Serialize(result, Options);
+        }
+
+        private static void ReadTransfers(GameRecord r, Result result)
+        {
+            string Money(GameRecord item, string path) =>
+                SeasonDataBuilder.Text(item.Get(path + ".DisplayValue")) ?? SeasonDataBuilder.Text(item.Get(path));
+            double? Raw(GameRecord item, string path) =>
+                SeasonDataBuilder.Number(item.Get(path + ".PropertyValue")) ?? SeasonDataBuilder.Number(item.Get(path));
+            int? Count(GameRecord item, string path) => Raw(item, path) is double n && n >= 0 && n < 1000 ? (int?)Math.Round(n) : null;
+            var list = new List<Club>();
+            foreach (var item in r.Items(SeasonSpec.LeagueTransfers))
+            {
+                string team = SeasonDataBuilder.Text(item.Get("Team.Name"));
+                if (team == null) continue;
+                list.Add(new Club
+                {
+                    team = team, mine = team == result.club,
+                    logo = TrophyPack.DatabaseId(item.Get("Team.Club.UniqueId")),
+                    spent = Money(item, "TransferWindowIncomingCash"), spentRaw = Raw(item, "TransferWindowIncomingCash"),
+                    received = Money(item, "TransferWindowOutgoingCash"), receivedRaw = Raw(item, "TransferWindowOutgoingCash"),
+                    net = Money(item, "TransferWindowNetCash"), netRaw = Raw(item, "TransferWindowNetCash"),
+                    inCount = Count(item, "TransferWindowIncomingPlayers"), outCount = Count(item, "TransferWindowOutgoingPlayers"),
+                    topSigning = SeasonDataBuilder.Text(item.Get("TransferWindowBiggestSigningPerson.Name")),
+                    topSigningFee = Money(item, "TransferWindowBiggestSigningCash"), topSigningRaw = Raw(item, "TransferWindowBiggestSigningCash"),
+                    topSale = SeasonDataBuilder.Text(item.Get("TransferWindowBiggestSalePerson.Name")),
+                    topSaleFee = Money(item, "TransferWindowBiggestSaleCash"), topSaleRaw = Raw(item, "TransferWindowBiggestSaleCash"),
+                });
+            }
+            if (list.Count > 0) result.transfers = list;
         }
     }
 }

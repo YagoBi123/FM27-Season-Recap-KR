@@ -36,10 +36,14 @@
     <button type="button" class="sub" data-view="squad"><i>👥</i><span>스쿼드</span><kbd>3</kbd></button>
     <button type="button" class="sub" data-view="stats"><i>📈</i><span>기록실</span><kbd>4</kbd></button>
     <button type="button" class="sub" data-view="records"><i>🏆</i><span>기록·수상</span><kbd>5</kbd></button>
-    <button type="button" class="sub" data-view="market"><i>💼</i><span>이적·계약</span><kbd>6</kbd></button>
+    <button type="button" class="sub" data-view="market"><i>💼</i><span>이적시장</span><kbd>6</kbd></button>
     <button type="button" class="sub" data-view="ach"><i>🏅</i><span>업적</span><kbd>7</kbd></button>
+    <button type="button" class="sub" data-view="story"><i>📰</i><span>스토리</span><kbd>8</kbd></button>
+    <button type="button" class="sub" data-view="diary"><i>📔</i><span>다이어리</span><kbd>9</kbd></button>
+    <button type="button" class="sub" data-view="trophy"><i>🏆</i><span>트로피룸</span><kbd>0</kbd></button>
   </nav>
-  <p class="side-tip">숫자키 1~7로 바로 이동</p>
+  <p class="side-tip">숫자키 1~9, 0으로 바로 이동</p>
+  <button type="button" class="soundbtn" id="soundBtn">🔕 효과음 꺼짐</button>
 </aside>
 <div class="content">
 <div class="banner" id="banner" hidden></div>
@@ -51,6 +55,9 @@
   <section class="view" id="view-records"></section>
   <section class="view" id="view-market"></section>
   <section class="view" id="view-ach"></section>
+  <section class="view" id="view-story"></section>
+  <section class="view" id="view-diary"></section>
+  <section class="view" id="view-trophy"></section>
   <section class="view" id="view-mini"></section>
   <section class="view" id="view-report">
     <div class="report-bar"><span id="reportNote">결산 리포트</span><button class="ghost" id="reportReload" type="button" hidden>새 결산 불러오기</button></div>

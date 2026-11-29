@@ -175,6 +175,10 @@ namespace SeasonReview
 
         // Finances
         public double? BalanceStart, BalanceEnd, WeeklyWages, WeeklyWageBudget;
+        /// <summary>Budgets as the club screen shows them (weekly for wages); null when the game gave none.</summary>
+        public double? TransferBudget, TransferBudgetStart, TransferBudgetNext, WageBudgetRemaining, WageBudgetNext, TransferSpend;
+        public string TransferPolicy;
+        public int? LoanedOutCount;
         /// <summary>The game's own accounting totals for the season (not cash: e.g. sponsorship
         /// is booked up front), and its projected profit/loss for the season.</summary>
         public double? Income, Expenditure, ProjectedProfit, PreviousIncome, PreviousExpenditure;
@@ -696,6 +700,14 @@ namespace SeasonReview
             data.ProjectedProfit = ProjectionValue(r, SeasonSpec.Club + ".ProjectionProfitLoss.ProjectionEndOfSeasonOne");
             data.WeeklyWages = Number(r.Get(SeasonSpec.Club + ".CurrentWageSpending"));
             data.WeeklyWageBudget = Number(r.Get(SeasonSpec.Club + ".WageBudget"));
+            data.TransferBudget = Number(r.Get(SeasonSpec.Club + ".TransferBudget"));
+            data.TransferBudgetStart = Number(r.Get(SeasonSpec.Club + ".OriginalTransferBudget"));
+            data.TransferBudgetNext = Number(r.Get(SeasonSpec.Club + ".TransferBudgetNextSeason"));
+            data.WageBudgetRemaining = Number(r.Get(SeasonSpec.Club + ".RemainingWageBudget"));
+            data.WageBudgetNext = Number(r.Get(SeasonSpec.Club + ".WageBudgetNextSeason"));
+            data.TransferSpend = Number(r.Get(SeasonSpec.Club + ".TransferExpenditureThisSeason"));
+            data.TransferPolicy = Text(r.Get(SeasonSpec.Club + ".TransferPolicy"));
+            data.LoanedOutCount = Number(r.Get(SeasonSpec.Club + ".PlayersOutOnLoanCount")) is double loans ? (int?)Math.Round(loans) : null;
             data.FinancialStatus = Text(r.Get(SeasonSpec.Club + ".FinancialStatus.DisplayValue"));
             data.IncomeBreakdown = FinanceBreakdown(r, SeasonSpec.IncomeBreakdown);
             data.ExpenditureBreakdown = FinanceBreakdown(r, SeasonSpec.ExpenditureBreakdown);
