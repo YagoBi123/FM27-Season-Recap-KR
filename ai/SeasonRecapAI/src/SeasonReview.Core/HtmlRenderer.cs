@@ -68,6 +68,7 @@ namespace SeasonReview
                         .AppendLine("</p></section>");
                 }
             }
+            problems.AddRange(_blockProblems);
             LastProblems = problems.Count == 0 ? null : string.Join("\n", problems);
             body.AppendLine("</div><footer class=\"credits\">");
             foreach (var line in _doc.Footer) body.Append("<p>").Append(E(line)).AppendLine("</p>");
@@ -428,7 +429,24 @@ namespace SeasonReview
             h.Append("<p class=\"mvp-selection\">").Append(E(mvp.Selection)).AppendLine("</p></div></article>");
         }
 
+        // One block that fails to draw is left out; the page and the rest of the report still render.
+        private readonly List<string> _blockProblems = new List<string>();
+
         private void Block(StringBuilder h, Block block)
+        {
+            var part = new StringBuilder();
+            try
+            {
+                BlockCore(part, block);
+                h.Append(part);
+            }
+            catch (Exception e)
+            {
+                _blockProblems.Add((block?.GetType().Name ?? "null") + ": " + e);
+            }
+        }
+
+        private void BlockCore(StringBuilder h, Block block)
         {
             switch (block)
             {

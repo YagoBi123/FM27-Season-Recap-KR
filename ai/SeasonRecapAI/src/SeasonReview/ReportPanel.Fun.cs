@@ -209,7 +209,7 @@ namespace SeasonReview
 
             var box = new VisualElement();
             box.style.width = new StyleLength(156f * s);
-            box.style.height = new StyleLength((full ? 236f : 158f) * s);
+            box.style.height = new StyleLength((full ? 236f : 182f) * s);
             box.style.flexShrink = new StyleFloat(0f);
             box.style.marginRight = new StyleLength(10f * s);
             box.style.marginBottom = new StyleLength(10f * s);
@@ -223,7 +223,8 @@ namespace SeasonReview
 
             Label Line(string text, float size, Color color, bool bold, float height)
             {
-                var label = Text(bold ? PanelText.Bold(text ?? "") : PanelText.Escape(text ?? ""), size * s * k, color, rich: true, wrap: false);
+                // Small cards never drop below a readable size.
+                var label = Text(bold ? PanelText.Bold(text ?? "") : PanelText.Escape(text ?? ""), System.Math.Max(size * s, 10.5f) * k, color, rich: true, wrap: false);
                 label.style.height = new StyleLength(height * s);
                 label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 if (_clip) label.style.overflow = _hidden;
@@ -264,18 +265,22 @@ namespace SeasonReview
             pillRow.style.marginTop = new StyleLength(4f * s);
             pillRow.style.alignItems = new StyleEnum<Align>(Align.Center);
             pillRow.style.flexShrink = new StyleFloat(0f);
-            var pill = Line(card.KindLabel, 9.5f, ink, true, 16f);
+            var pill = Line(card.KindLabel, full ? 9.5f : 11f, ink, true, 16f);
             pill.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.16f));
             Round(pill, 8f * s);
             Pad(pill, 8f * s, 0f);
             pillRow.Add(pill);
             box.Add(pillRow);
-            var name = Line(card.Name, 13.5f, ink, true, 22f);
+            var name = Line(card.Name, full ? 13.5f : 15f, ink, true, 22f);
             name.style.borderBottomWidth = new StyleFloat(1f);
             name.style.borderBottomColor = new StyleColor(new Color(ink.r, ink.g, ink.b, 0.35f));
             name.style.marginBottom = new StyleLength(5f * s);
             box.Add(name);
-            if (!full) return box;
+            if (!full)
+            {
+                box.Add(Line(card.Line1, 9f, soft, false, 16f));
+                return box;
+            }
 
             // Six numbers in two columns of three.
             for (int row = 0; row < 3; row++)
@@ -339,7 +344,7 @@ namespace SeasonReview
                 var pitch = new VisualElement();
                 pitch.style.flexGrow = new StyleFloat(1f);
                 pitch.style.flexShrink = new StyleFloat(1f);
-                pitch.style.minWidth = new StyleLength(420f);
+                pitch.style.minWidth = new StyleLength(560f);
                 pitch.style.backgroundColor = new StyleColor(new Color(0.12f, 0.33f, 0.20f, 1f));
                 pitch.style.borderTopWidth = pitch.style.borderBottomWidth = pitch.style.borderLeftWidth = pitch.style.borderRightWidth = new StyleFloat(2f);
                 pitch.style.borderTopColor = pitch.style.borderBottomColor = pitch.style.borderLeftColor = pitch.style.borderRightColor = new StyleColor(new Color(1f, 1f, 1f, 0.3f));
@@ -347,7 +352,7 @@ namespace SeasonReview
                 Pad(pitch, 10f, 8f);
                 pitch.Add(Spaced(Text(PanelText.Bold(squad.TotsTitle) + "  " + squad.Formation, 14f, TextColor, rich: true, wrap: false), 0f, 6f));
                 for (int line = squad.Lines.Count - 1; line >= 0; line--)
-                    pitch.Add(FutRow(squad.Lines[line], 0.62f, true));
+                    pitch.Add(FutRow(squad.Lines[line], 0.88f, true));
                 root.Add(pitch);
             }
             return root;
@@ -378,7 +383,7 @@ namespace SeasonReview
                     var line = new VisualElement();
                     line.style.flexDirection = _rowDirection;
                     line.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    line.Add(FutCardElement(card, 0.62f));
+                    line.Add(FutCardElement(card, 0.8f));
                     var copy = new VisualElement();
                     copy.Add(Text(PanelText.Bold(card.Name), 13f, TextColor, rich: true, wrap: false));
                     copy.Add(Text(before + " → " + card.Overall + "   " + (card.Delta > 0 ? "▲" : "▼") + System.Math.Abs(card.Delta ?? 0), 13f, tone, wrap: false));

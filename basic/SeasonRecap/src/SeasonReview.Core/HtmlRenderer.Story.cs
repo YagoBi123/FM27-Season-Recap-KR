@@ -40,7 +40,7 @@ namespace SeasonReview
         private void WritePositionPlot(StringBuilder h, SeasonChart chart)
         {
             const double height = 210, top = 14, bottom = 28;
-            int count = chart.Rounds.Count;
+            int count = Span(chart);
             int teams = Math.Max(2, Math.Max(chart.Teams, chart.Rounds.Max(r => r.Position ?? 0)));
             double plot = height - top - bottom;
             double Y(int rank) => top + (rank - 1) / (double)(teams - 1) * plot;
@@ -83,7 +83,7 @@ namespace SeasonReview
         private void WritePointsPlot(StringBuilder h, SeasonChart chart)
         {
             const double height = 200, top = 12, plotBottom = 150, stripTop = 158, stripHeight = 10;
-            int count = Math.Max(chart.Rounds.Count, chart.Previous.Select(p => p.Points.Length).DefaultIfEmpty(0).Max());
+            int count = Span(chart);
             int most = Math.Max(3, Math.Max(chart.Rounds.Max(r => r.Points), chart.Previous.Select(p => p.Points.Length == 0 ? 0 : p.Points.Max()).DefaultIfEmpty(0).Max()));
             double Y(int total) => plotBottom - total / (double)most * (plotBottom - top);
 
@@ -104,9 +104,10 @@ namespace SeasonReview
 
             var line = new StringBuilder();
             line.Append('M').Append(F(X(1, count))).Append(' ').Append(F(Y(chart.Rounds[0].Points)));
-            for (int i = 1; i < count; i++)
+            // Only the rounds played so far: a past season can be longer than this one.
+            for (int i = 1; i < chart.Rounds.Count; i++)
                 line.Append(" L").Append(F(X(chart.Rounds[i].Round, count))).Append(' ').Append(F(Y(chart.Rounds[i].Points)));
-            string area = line.ToString() + " L" + F(X(chart.Rounds[count - 1].Round, count)) + " " + F(plotBottom)
+            string area = line.ToString() + " L" + F(X(chart.Rounds[chart.Rounds.Count - 1].Round, count)) + " " + F(plotBottom)
                 + " L" + F(X(1, count)) + " " + F(plotBottom) + " Z";
             h.Append("<path class=\"points-area\" d=\"").Append(area).AppendLine("\"/>");
             for (int s = 0; s < chart.Previous.Count; s++)
@@ -135,17 +136,22 @@ namespace SeasonReview
 
         private static void WriteRoundAxis(StringBuilder h, SeasonChart chart, double y)
         {
-            int count = chart.Rounds.Count;
+            int count = Span(chart);
             int every = count <= 12 ? 1 : count <= 24 ? 2 : 5;
-            foreach (var round in chart.Rounds)
+            for (int number = 1; number <= count; number++)
             {
-                if (round.Round != 1 && round.Round != count && round.Round % every != 0) continue;
-                if (round.Round != count && count - round.Round < every / 2.0) continue; // keep the last label clear
-                string label = (chart.RoundLabel ?? "{n}").Replace("{n}", round.Round.ToString(CultureInfo.InvariantCulture));
-                h.Append("<text class=\"axis\" x=\"").Append(F(X(round.Round, count))).Append("\" y=\"").Append(F(y))
+                if (number != 1 && number != count && number % every != 0) continue;
+                if (number != count && count - number < every / 2.0) continue; // keep the last label clear
+                string label = (chart.RoundLabel ?? "{n}").Replace("{n}", number.ToString(CultureInfo.InvariantCulture));
+                h.Append("<text class=\"axis\" x=\"").Append(F(X(number, count))).Append("\" y=\"").Append(F(y))
                     .Append("\" text-anchor=\"middle\">").Append(E(label)).AppendLine("</text>");
             }
         }
+
+        // Width of the x axis: this season's rounds, or a longer past season drawn beside it.
+        private static int Span(SeasonChart chart) => Math.Max(1, Math.Max(
+            chart.Rounds.Count == 0 ? 0 : chart.Rounds.Max(r => r.Round),
+            chart.Previous.Select(p => p.Points?.Length ?? 0).DefaultIfEmpty(0).Max()));
 
         // Centre of a match's slot, so the line, the dots and the result strip share one x axis.
         private static double X(int round, int count)
