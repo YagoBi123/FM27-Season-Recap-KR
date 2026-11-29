@@ -148,6 +148,8 @@ namespace SeasonReview
         public List<CupRun> Cups = new();
         public List<Objective> Objectives = new();
         public List<(string Team, int? Position, LeagueRecord Record, int? Points)> Standings = new();
+        /// <summary>Each team's recent form as the game gave it (raw text, format checked by the dashboard).</summary>
+        public readonly Dictionary<string, string> TeamFormRaw = new(StringComparer.Ordinal);
         /// <summary>Database ids of the league's clubs, for their logos in the table.</summary>
         public readonly Dictionary<string, uint> TeamIds = new(StringComparer.Ordinal);
         /// <summary>Table zone of each club from its league fate: champion, europe, up, playoff or down.</summary>
@@ -336,6 +338,7 @@ namespace SeasonReview
                     if (team != null)
                     {
                         data.Standings.Add((team, Positive(Int(row.Get("TablePosition"))), LeagueTableRecord(row), Int(row.Get("LeaguePoints"))));
+                        if (row.Get("Team.RecentFormValues") is string recentForm && recentForm.Trim().Length > 0) data.TeamFormRaw[team] = recentForm.Trim();
                         if (TrophyPack.DatabaseId(row.Get("Team.DatabaseId") ?? row.Get("Team.Club.UniqueId")) is uint teamId) data.TeamIds[team] = teamId;
                         if (LeagueZone(Text(row.Get("LeagueFate.Name")), Text(row.Get("LeagueFate.Description")), Text(row.Get("LeagueFate"))) is string zone)
                             data.TeamZones[team] = zone;

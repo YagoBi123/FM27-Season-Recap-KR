@@ -109,6 +109,8 @@ namespace SeasonReview
 
         /// <summary>AI edition: the AI's writing for the dashboard (interview, column, match pieces), from a report. Null in the basic edition.</summary>
         public static Func<ReportDocument, object> AiPart;
+        /// <summary>Writes one line to the mod's log (set by the plugin); used for one-time notes.</summary>
+        public static Action<string> Trace;
 
         /// <summary>
         /// Whether a new read is worth starting: someone is watching, and either asked for it or the
@@ -833,6 +835,9 @@ namespace SeasonReview
             // Our own results come from our fixtures: exact and in order.
             string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
                 .Select(m => m.Outcome).ToArray());
+            // Every team's form from the game itself, past matches included, when it reads right for our own team.
+            var gameForms = GameForms(d, ours);
+            if (gameForms != null) forms = gameForms;
             foreach (var row in d.Standings.OrderBy(r => r.Position ?? int.MaxValue))
             {
                 string zone = null;
@@ -851,6 +856,67 @@ namespace SeasonReview
                 string form = added.mine ? ours : row.Team != null && forms.TryGetValue(row.Team, out var known) ? known : null;
                 if (!string.IsNullOrEmpty(form)) added.form = form.Length > 5 ? form.Substring(form.Length - 5) : form;
             }
+        }
+
+        private static string _formNote;
+
+        /// <summary>
+        /// The game's recent form of every team, decoded the way that matches our own known results
+        /// (letters or numbers, either order); null when it is missing or does not match, so the
+        /// dashboard keeps collecting results itself. Never throws.
+        /// </summary>
+        private static Dictionary<string, string> GameForms(SeasonData d, string ours)
+        {
+            try
+            {
+                if (d.TeamFormRaw.Count == 0 || string.IsNullOrEmpty(ours)) { FormNote("none", "the game gave no form values"); return null; }
+                string mine = d.Club != null && d.TeamFormRaw.TryGetValue(d.Club, out var a) ? a
+                    : d.ClubLongName != null && d.TeamFormRaw.TryGetValue(d.ClubLongName, out var b) ? b : null;
+                if (mine == null) { FormNote("nomine", "no form value for our club"); return null; }
+                var maps = new Func<char, char?>[]
+                {
+                    c => c switch { 'W' or 'w' or '승' => 'W', 'D' or 'd' or '무' => 'D', 'L' or 'l' or '패' => 'L', _ => (char?)null },
+                    c => c switch { '3' => 'W', '1' => 'D', '0' => 'L', _ => (char?)null },
+                    c => c switch { '0' => 'W', '1' => 'D', '2' => 'L', _ => (char?)null },
+                    c => c switch { '1' => 'W', '0' => 'D', '2' => 'L', _ => (char?)null },
+                    c => c switch { '2' => 'W', '1' => 'D', '0' => 'L', _ => (char?)null },
+                };
+                foreach (var map in maps)
+                    foreach (bool reverse in new[] { false, true })
+                    {
+                        string decoded = DecodeForm(mine, map, reverse);
+                        if (decoded == null || decoded.Length < 3 || !ours.EndsWith(decoded, StringComparison.Ordinal)) continue;
+                        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+                        foreach (var entry in d.TeamFormRaw)
+                            if (DecodeForm(entry.Value, map, reverse) is string form && form.Length > 0) result[entry.Key] = form;
+                        FormNote("ok", "using the game's form values");
+                        return result;
+                    }
+                FormNote("nomatch:" + mine, $"form values did not match our results (game '{mine}', ours '{ours}')");
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        private static string DecodeForm(string raw, Func<char, char?> map, bool reverse)
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (char c in raw)
+            {
+                if (char.IsWhiteSpace(c) || c == ',' || c == ';' || c == '|' || c == '/' || c == '-' || c == '·' || c == '[' || c == ']') continue;
+                if (map(c) is char result) text.Append(result);
+                else return null;
+            }
+            string s = text.ToString();
+            if (reverse) { var chars = s.ToCharArray(); Array.Reverse(chars); s = new string(chars); }
+            return s;
+        }
+
+        private static void FormNote(string key, string text)
+        {
+            if (_formNote == key) return;
+            _formNote = key;
+            try { LiveHub.Trace?.Invoke("Yagobi table form: " + text); } catch (Exception) { }
         }
 
         private static void BuildSquad(SeasonData d, Snap snap, Func<double, string> money)

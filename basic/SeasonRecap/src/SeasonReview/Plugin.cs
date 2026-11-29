@@ -105,7 +105,7 @@ namespace SeasonReview
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
             PanelTheme.SettingChanged += (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
             UpdateCheckEnabled = Config.Bind("Update", "Check", true,
-                "Every 12 hours (also while the game stays open), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
+                "Every hour while the game is open (and 45 s after it starts), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
             UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
                 "GitHub repository (owner/name) whose releases are checked.");
             PanelFont = Config.Bind("Panel", "Font", "auto",
@@ -120,6 +120,7 @@ namespace SeasonReview
                 "Optional trophy pack folder. Empty searches the FM27 user graphics folder and skin trophy folders.");
             LogoPackFolder = Config.Bind("Artwork", "LogoPackFolder", "",
                 "Optional logo pack folder. Empty searches standard FM27 graphics folders.");
+            LiveHub.Trace = text => L.LogInfo(text);
             TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
                 "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;
 

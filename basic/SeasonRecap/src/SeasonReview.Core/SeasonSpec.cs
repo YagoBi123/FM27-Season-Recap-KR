@@ -154,7 +154,10 @@ namespace SeasonReview
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",
                 "LeagueGoalsFor", "LeagueGoalsAgainst", "LeagueGoalDifference", "LeaguePoints",
-                "LeagueFate", "LeagueFate.Name", "LeagueFate.Description", "Team.DatabaseId", "Team.Club.UniqueId");
+                "LeagueFate", "LeagueFate.Name", "LeagueFate.Description", "Team.DatabaseId", "Team.Club.UniqueId",
+                // The team's recent results as the game's table shows them (TeamReference, seen in the probe of
+                // 30 Nov 2026). Its format is checked against our own results before it is used.
+                "Team.RecentFormValues");
             spec.List(Division + ".CurrentStages", new Spec()
                 .Context("LeagueTableType", 0)
                 .Value("IsLeagueStage")
