@@ -22,6 +22,18 @@ namespace SeasonReview
             ["UEFAChampionsLeague"] = 1301394, ["UEFA챔피언스리그"] = 1301394,
             ["UEFAEuropaLeague"] = 1301396, ["UEFA유로파리그"] = 1301396,
             ["UEFAConferenceLeague"] = 31051584, ["UEFA컨퍼런스리그"] = 31051584,
+            // The English pyramid (FM's competition ids), so trophies of past seasons find their picture too.
+            ["EFLChampionship"] = 12, ["SkyBetChampionship"] = 12, ["EnglishChampionship"] = 12, ["EFL챔피언십"] = 12, ["잉글랜드챔피언십"] = 12,
+            ["EFLLeagueOne"] = 13, ["EFLLeague1"] = 13, ["SkyBetLeagueOne"] = 13, ["SkyBetLeague1"] = 13, ["EnglishLeagueOne"] = 13, ["EFL리그원"] = 13, ["EFL리그1"] = 13,
+            ["EFLLeagueTwo"] = 14, ["EFLLeague2"] = 14, ["SkyBetLeagueTwo"] = 14, ["SkyBetLeague2"] = 14, ["EnglishLeagueTwo"] = 14, ["EFL리그투"] = 14, ["EFL리그2"] = 14,
+            ["EFLTrophy"] = 1301429, ["FootballLeagueTrophy"] = 1301429, ["VertuTrophy"] = 1301429, ["EFL트로피"] = 1301429,
+            ["NationalLeague"] = 109201, ["VanaramaNationalLeague"] = 109201, ["EnglishNationalLeague"] = 109201, ["내셔널리그"] = 109201,
+            ["EFLCup"] = 1301427, ["EFL컵"] = 1301427, ["리그컵"] = 1301427,
+            ["CommunityShield"] = 1301428, ["커뮤니티실드"] = 1301428, ["FA커뮤니티실드"] = 1301428,
+            // Other top leagues whose ids are confirmed. Any other competition is learned from the game
+            // when it is played (its id is kept with the title in the career journal).
+            ["Ligue1"] = 16, ["리그앙"] = 16, ["프랑스리그앙"] = 16, ["Ligue2"] = 17, ["리그되"] = 17, ["프랑스리그되"] = 17,
+            ["Bundesliga"] = 22, ["분데스리가"] = 22, ["독일분데스리가"] = 22,
         };
 
         public static uint? KnownId(string name, string division)
@@ -31,7 +43,7 @@ namespace SeasonReview
             if (KnownIds.TryGetValue(normalized, out var id)) return id;
             if ((normalized.Equals("FACup", StringComparison.OrdinalIgnoreCase) ||
                 normalized.Equals("FA컵", StringComparison.OrdinalIgnoreCase)) &&
-                KnownIds.TryGetValue(Normalize(division), out var league) && league == 11)
+                KnownIds.TryGetValue(Normalize(division), out var league) && (league is >= 11 and <= 14 || league == 109201))
                 return 1301426;
             return null;
         }

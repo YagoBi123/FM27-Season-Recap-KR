@@ -191,15 +191,22 @@ namespace SeasonReview
                 if (ReadFile(folder, competition.Image, warn) is { } image)
                     artwork._competitions.Add(competition.Name, TrophyImage(image));
             }
+            // This season's competitions, then every trophy of the career (the trophy room shows those too).
+            var past = SeasonHistory.JournalTitles(data, reportFolder, warn);
             var wanted = data.CompetitionIds.Keys.Concat(data.Cups.Select(cup => cup.Competition))
                 .Concat(data.ConfirmedTitles).Concat(manual.Select(competition => competition.Name)).Append(data.Division)
+                .Concat(past.Select(p => p.Name))
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(40)
                 .Select(name =>
                 {
-                    var alias = TrophyPack.KnownId(name, data.Division);
-                    var ids = data.CompetitionIds.TryGetValue(name, out var id)
-                        ? new[] { (uint?)id, alias } : new[] { alias };
+                    var ids = new List<uint?> { data.CompetitionIds.TryGetValue(name, out var id) ? id : (uint?)null, TrophyPack.KnownId(name, data.Division) };
+                    foreach (var won in past.Where(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        ids.Add(won.Id);
+                        ids.Add(TrophyPack.KnownId(name, won.Division));
+                    }
                     return (Name: name, Ids: ids.OfType<uint>().Distinct().ToArray());
                 }).ToArray();
             var files = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);

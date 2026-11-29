@@ -54,6 +54,8 @@ namespace SeasonReview
         public string Zone { get; set; }
         public bool Champion { get; set; }
         public List<string> Titles { get; set; }
+        /// <summary>The game's id of each title's competition (for its trophy picture); null before v4.17.2.</summary>
+        public Dictionary<string, uint> TitleIds { get; set; }
         public int? BadgeScore { get; set; }
         public int? ManagerScore { get; set; }
         /// <summary>League wins; null before v0.9.9.</summary>
@@ -452,6 +454,8 @@ namespace SeasonReview
                 Zone = OwnZone(data),
                 Champion = data.Division != null && data.ConfirmedTitles.Contains(data.Division),
                 Titles = data.ConfirmedTitles.OrderBy(t => t, StringComparer.Ordinal).ToList(),
+                TitleIds = data.ConfirmedTitles.Where(t => t != null && data.CompetitionIds.ContainsKey(t))
+                    .Distinct(StringComparer.Ordinal).ToDictionary(t => t, t => data.CompetitionIds[t], StringComparer.Ordinal),
                 BadgeScore = data.BadgeScore,
                 ManagerScore = ManagerRating.Compute(data).Total,
                 Won = data.Total?.Won,
@@ -472,6 +476,25 @@ namespace SeasonReview
         }
 
         /// <summary>The manager's earlier seasons of this career at any club, oldest first.</summary>
+        /// <summary>Every title of the career so far with its season's league and the competition's id when known
+        /// (for the trophy pictures of past seasons); empty when unknown. Never throws.</summary>
+        public static List<(string Name, string Division, uint? Id)> JournalTitles(SeasonData data, string directory, Action<string> warn)
+        {
+            var list = new List<(string Name, string Division, uint? Id)>();
+            try
+            {
+                foreach (var season in ReadJournalFile(JournalPath(directory, data), warn))
+                    foreach (var title in season.Titles ?? new List<string>())
+                    {
+                        if (string.IsNullOrWhiteSpace(title)) continue;
+                        uint? id = season.TitleIds != null && season.TitleIds.TryGetValue(title, out var known) ? known : (uint?)null;
+                        list.Add((title, season.Division, id));
+                    }
+            }
+            catch (Exception) { }
+            return list;
+        }
+
         /// <summary>Ids of the clubs of the career so far (for their logos); empty when unknown. Never throws.</summary>
         public static List<uint> JournalClubIds(SeasonData data, string directory, Action<string> warn)
         {

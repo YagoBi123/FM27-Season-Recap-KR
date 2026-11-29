@@ -19,6 +19,9 @@
   function api(path, opts) {
     return fetch(path, Object.assign({ cache: 'no-store' }, opts || {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
+  // Redraw a view only when its content changed: each refresh would otherwise restart the
+  // animations and reload the pictures (the trophy cabinet flickered every few seconds).
+  function setView(v, html) { if (v._yagobiHtml === html && v.firstChild && v.firstChild === v._yagobiFirst) return; v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; }
   function el(html) { var d = document.createElement('div'); d.innerHTML = html; return d; }
 
   // The club colour, brightened when it is too dark to read on the dark page.
@@ -128,6 +131,7 @@
 
   function showView(view) {
     if (view !== 'report') state.view = view;
+    if (view === 'trophy') { var tv = $('view-trophy'); if (tv) { tv.classList.remove('intro'); void tv.offsetWidth; tv.classList.add('intro'); clearTimeout(state.introTimer); state.introTimer = setTimeout(function () { tv.classList.remove('intro'); }, 3000); } }
     if (view === 'trophy' && state.data) { var shown = state.data; clearTimeout(state.trophyTimer); state.trophyTimer = setTimeout(function () { try { if (state.view === 'trophy' && state.mode === 'live') markTrophiesSeen(shown); } catch (e) { } }, 4000); }
     [].forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === 'view-' + view); });
     [].forEach.call(document.querySelectorAll('.sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-view') === view); });
@@ -199,7 +203,10 @@
     var mineRow = (d.table || []).filter(function (r) { return r.mine; })[0];
     var gapLabel = s.position === 1 ? '2위와 차이' : '선두와 차이';
     var gapValue = s.gap == null ? '–' : (s.gap > 0 ? '+' : '') + s.gap;
-    var gapSub = s.leader ? (s.position === 1 ? esc(s.leader) + '보다 앞서요' : esc(s.leader)) : '';
+    // When we lead, compare with second place (from the table, so the name and points are right).
+    var second = s.position === 1 ? (d.table || []).filter(function (r) { return !r.mine && r.pos === 2; })[0] : null;
+    if (second && second.points != null && s.points != null) gapValue = '+' + (s.points - second.points);
+    var gapSub = s.position === 1 ? (second ? esc(second.team) + '보다 앞서요' : s.leader ? esc(s.leader) + '보다 앞서요' : '') : s.leader ? esc(s.leader) : '';
     var form = (s.form || '').split('').map(function (c) { return '<b class="' + c + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>'; }).join('');
     var run = s.winRun >= 2 ? s.winRun + '연승 중' : s.unbeatenRun >= 3 ? s.unbeatenRun + '경기 무패' : '';
     var html = '<div class="kpis">'
@@ -217,7 +224,7 @@
       + ((d.next || []).length > 1 ? safeCard(function () { return gamesCard('이후 일정', d.next.slice(1, 5), false); }) : '') + safeCard(function () { return gamesCard('최근 결과', (d.recent || []).slice(0, 5), true); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div>'
       + safeCard(function () { return cupRunsHtml(d); });
-    v.innerHTML = html;
+    setView(v, html);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
   }
@@ -236,7 +243,7 @@
       var boxes = '';
       for (var i = 0; i < 5; i++) {
         var c = f[f.length - 5 + i];
-        boxes += c ? '<b class="fb ' + c + (i === 4 ? ' last' : '') + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>' : '<b class="fb none"></b>';
+        boxes += c ? '<b class="fb ' + c + (i === 4 ? ' last' : '') + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>' : '<b class="fb none" title="아직 기록 전 — Yagobi를 켠 뒤 경기부터 모여요"></b>';
       }
       var logo = r.logo != null ? '<img src="/img/club/' + r.logo + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="nologo"></i>';
       return '<tr class="' + (r.mine ? 'mine' : '') + '"><td class="zone ' + (r.zone ? 'z-' + r.zone : '') + '"></td><td class="num pos">' + (r.pos || '') + '</td>'
@@ -249,7 +256,7 @@
     return '<div class="card ltable">' + leagueHead(d) + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>팀</th>'
       + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">+/-</th><th class="r">득실</th><th class="r">승점</th><th class="formcol">최근 5경기</th></tr></thead><tbody>'
       + body + '</tbody></table></div>' + '<div class="zlegend">' + legend + '</div>'
-      + (anyForm && rows.some(function (r) { return !r.mine && !r.form; }) ? '<p class="note">다른 팀의 최근 기록은 Yagobi를 켜 둔 동안 경기 결과를 모아서 채워져요. 하루에 여러 경기가 지나가면 순서가 정확하지 않을 수 있어요.</p>' : '') + '</div>';
+      + (anyForm && rows.some(function (r) { return !r.mine && (r.form || '').length < Math.min(5, r.played || 0); }) ? '<p class="note">ℹ️ 게임 순위표는 다른 팀의 승·무·패 합계만 알려 줘서, 다른 팀 최근 경기는 Yagobi를 켠 뒤부터 라운드마다 모아 채워요. 몇 라운드 지나면 5칸이 다 차요. (우리 팀은 경기 기록에서 바로 가져와요)</p>' : '') + '</div>';
   }
 
   // League name, logo and country above the table.
@@ -632,7 +639,7 @@
     }).join('');
     html += '<div class="card" style="margin-top:14px"><h3>최종 순위 예측<small>남은 경기를 ' + simLabel() + ' 시뮬레이션 · 칸 안 숫자는 10% 이상</small></h3><div style="overflow:auto"><table class="predict"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
       + '<p class="note">각 팀의 득점·실점 페이스로 계산해요. 시즌 초반엔 리그 평균 쪽으로 보정하고, 실제 남은 대진표·부상·이적은 반영하지 않아요.</p></div>';
-    v.innerHTML = html;
+    setView(v, html);
   }
 
   // Match preview: date, both sides, win probability and this season's meetings.
@@ -821,17 +828,32 @@
       (lines[sl.line] = lines[sl.line] || []).push({ p: p, slot: sl });
     });
     var top = 0; slots.forEach(function (sl) { var p = mode === 'best' ? sl.best : byName[sl.name]; if (p && p.rating > top) top = p.rating; });
-    var rowsHtml = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }).map(function (line) {
-      return '<div class="prow">' + lines[line].sort(function (a, b) { return (a.slot.index || 0) - (b.slot.index || 0); }).map(function (x) {
+    // Rows from the front. Two lone central midfielders on lines of their own (a holding player behind a
+    // central one, "4-1-1-3-1") share one row, the deeper one a little lower, so the shape reads as 4-2-3-1.
+    var rows = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }).map(function (line) {
+      return lines[line].sort(function (a, b) { return (a.slot.index || 0) - (b.slot.index || 0); });
+    });
+    var midPos = /^(D?M|CDM|DMC|CM|MC|DM)$/i;
+    for (var r = 0; r + 1 < rows.length; r++) {
+      var a = rows[r], b = rows[r + 1];
+      if (a.length === 1 && b.length === 1 && midPos.test(a[0].slot.pos || '') && midPos.test(b[0].slot.pos || '') && b[0].slot.line !== 0) {
+        b[0].deep = true; rows.splice(r, 2, [b[0], a[0]]);
+      }
+    }
+    var shape = rows.slice(0, -1).map(function (x) { return x.length; }).reverse().join('-');
+    var gameShape = d.formation || '4-3-3';
+    var shown = rows.length > 2 && rows[rows.length - 1].length === 1 && shape.split('-').reduce(function (t, n) { return t + +n; }, 0) === 10 ? shape : gameShape;
+    var rowsHtml = rows.map(function (row) {
+      return '<div class="prow' + (row.some(function (x) { return x.deep; }) ? ' stagger' : '') + '">' + row.map(function (x) {
         var p = x.p;
-        if (!p) return '<div class="pp empty"><span class="pf"><span class="initials">?</span></span><b>' + esc(x.slot.pos || '') + '</b></div>';
+        if (!p) return '<div class="pp empty' + (x.deep ? ' deep' : '') + '"><span class="pf"><span class="initials">?</span></span><b>' + esc(x.slot.pos || '') + '</b></div>';
         var last = (p.name || '').split(' '); last = last[last.length - 1];
         var star = p.rating > 0 && p.rating === top;
-        return '<div class="pp" data-pid="' + esc(p.name) + '"><span class="pf">' + faceHtml(p.id, p.name) + (p.rating > 0 ? '<span class="prt ' + (star ? 'star' : rtClass(p.rating)) + '">' + num(p.rating, 1) + (star ? ' ★' : '') + '</span>' : '') + '</span><b>' + esc(last) + '</b><em>' + esc(x.slot.pos || p.pos || '') + '</em></div>';
+        return '<div class="pp' + (x.deep ? ' deep' : '') + '" data-pid="' + esc(p.name) + '"><span class="pf">' + faceHtml(p.id, p.name) + (p.rating > 0 ? '<span class="prt ' + (star ? 'star' : rtClass(p.rating)) + '">' + num(p.rating, 1) + (star ? ' ★' : '') + '</span>' : '') + '</span><b>' + esc(last) + '</b><em>' + esc(x.slot.pos || p.pos || '') + '</em></div>';
       }).join('') + '</div>';
     }).join('');
     var tabs = '<div class="seg small" id="pitchMode"><button type="button" data-m="best" class="' + (mode === 'best' ? 'on' : '') + '">시즌 베스트 11</button>' + (d.lineup ? '<button type="button" data-m="main" class="' + (mode === 'main' ? 'on' : '') + '">주 선발 라인업</button>' : '') + '</div>';
-    return '<div class="card pitch-card"><h3>' + (mode === 'best' ? '시즌 베스트 11' : '가장 많이 쓴 선발') + '<small>' + esc(d.formation || '4-3-3') + (mode === 'best' ? ' · 시즌 평점 기준 (3경기 이상)' : '') + '</small></h3>' + tabs
+    return '<div class="card pitch-card"><h3>' + (mode === 'best' ? '시즌 베스트 11' : '가장 많이 쓴 선발') + '<small>' + esc(shown) + (mode === 'best' ? ' · 시즌 평점 기준 (3경기 이상)' : '') + '</small></h3>' + tabs
       + '<div class="pitch"><i class="pl-half"></i><i class="pl-circle"></i><i class="pl-box pl-top"></i><i class="pl-box pl-bottom"></i>' + rowsHtml + '</div></div>';
   }
 
@@ -931,7 +953,7 @@
     html += '<div class="cols even" style="margin-top:14px"><div class="stack"><div class="card"><h3>나이 구성<small>평균 ' + (avgAge ? num(avgAge, 1) + '세' : '–') + '</small></h3>' + agesHtml + '</div>' + wagesHtml + '</div>'
       + '<div class="card"><h3>계약 만료 타임라인<small>주황 1년 이내 · 빨강 6개월 이내</small></h3>' + (timeline || '<p class="empty">계약 정보를 읽지 못했어요.</p>') + '</div></div>';
     html += '<div style="margin-top:14px">' + safeCard(function () { return decisionsCard(d); }) + '</div><div style="margin-top:14px">' + safeCard(function () { return leagueWindowCard(d); }) + '</div>';
-    v.innerHTML = html;
+    setView(v, html);
   }
 
   // ── Records & awards ───────────────────────────────────────
@@ -1651,7 +1673,8 @@
     var done = ms.filter(function (m) { return m.state > 0; }).length;
     return '<div class="card missions"><h3>시즌 미션<small>' + done + ' / ' + ms.length + ' 달성</small></h3><div class="ms-list">' + ms.map(function (m) {
       var cls = m.state > 0 ? 'ok' : m.state < 0 ? 'no' : 'go';
-      return '<div class="ms ' + cls + '"><span class="ms-ic">' + (m.state > 0 ? '✓' : m.state < 0 ? '✗' : '…') + '</span><div><b>' + esc(m.name) + '</b><span>' + esc([m.goal, m.status].filter(Boolean).join(' · ')) + '</span>' + (m.how ? '<em>' + esc(m.how) + '</em>' : '') + '</div></div>';
+      var medal = /전설|legend/i.test(m.goal || '') ? '💜' : /금|gold/i.test(m.goal || '') ? '🥇' : /은|silver/i.test(m.goal || '') ? '🥈' : /동|bronze/i.test(m.goal || '') ? '🥉' : '🎯';
+      return '<div class="ms ' + cls + '"><span class="ms-ic" title="' + (m.state > 0 ? '달성' : m.state < 0 ? '실패' : '진행 중 · 목표 ' + esc(m.goal || '')) + '">' + (m.state > 0 ? '✓' : m.state < 0 ? '✗' : medal) + '</span><div><b>' + esc(m.name) + '</b><span>' + esc([m.goal, m.status].filter(Boolean).join(' · ')) + '</span>' + (m.how ? '<em>' + esc(m.how) + '</em>' : '') + '</div></div>';
     }).join('') + '</div></div>';
   }
 
@@ -2281,7 +2304,29 @@
       rows.push(['📅', '일정', text]);
     }
     if (!rows.length) return '';
-    return '<div class="card brief">' + rows.map(function (r) { return '<div class="bf-row"><span class="bf-ic">' + r[0] + '</span><span class="bf-k">' + r[1] + '</span><div class="bf-v">' + r[2] + '</div></div>'; }).join('') + '</div>';
+    var left = rows.map(function (r) { return '<div class="bf-row"><span class="bf-ic">' + r[0] + '</span><span class="bf-k">' + r[1] + '</span><div class="bf-v">' + r[2] + '</div></div>'; }).join('');
+    var three = nextThree(d);
+    return '<div class="card brief' + (three ? ' with-next' : '') + '"><div class="bf-main">' + left + '</div>' + three + '</div>';
+  }
+
+  // The next three matches beside the briefing: opponent, home or away, date, days to go and the rest between games.
+  function nextThree(d) {
+    var games = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 3);
+    if (!games.length) return '';
+    var week = ['일', '월', '화', '수', '목', '금', '토'], prev = d.gameDate;
+    return '<div class="bf-next"><h4>다음 ' + games.length + '경기</h4>' + games.map(function (g, i) {
+      var dt = g.date ? new Date(g.date + 'T00:00:00') : null, ok = dt && !isNaN(dt.getTime());
+      var when = ok ? (dt.getMonth() + 1) + '.' + ('0' + dt.getDate()).slice(-2) + ' (' + week[dt.getDay()] + ')' : '';
+      var toGo = d.gameDate && g.date ? daysBetween(d.gameDate, g.date) : null;
+      var gap = prev && g.date ? daysBetween(prev, g.date) : null;
+      prev = g.date || prev;
+      var gapText = i === 0 ? (toGo === 0 ? '오늘' : toGo != null && toGo > 0 ? 'D-' + toGo : '') : gap != null && gap >= 0 ? '+' + gap + '일' : '';
+      var tight = i > 0 && gap != null && gap <= 3;
+      return '<div class="nx-g">'
+        + '<span class="nx-when"><b>' + when + '</b><em class="' + (tight ? 'tight' : '') + '" title="' + (i === 0 ? '오늘부터' : '앞 경기와') + ' 며칠인지">' + gapText + '</em></span>'
+        + '<span class="nx-opp">' + teamLogo(d, g.opp, 'tlogo') + '<b>' + esc(g.opp) + '</b></span>'
+        + '<span class="nx-meta"><i class="' + (g.home ? 'h' : 'a') + '">' + (g.home ? '홈' : '원정') + '</i>' + (g.comp ? '<em>' + esc(g.comp) + (g.stage ? ' · ' + esc(g.stage) : '') + '</em>' : '') + '</span></div>';
+    }).join('') + '</div>';
   }
 
   // ══ Trophy room: every trophy of the career, by kind, with this season's chances ══
@@ -2340,7 +2385,7 @@
     html += trophyCabinet(d, shelves, medals);
     html += trophyYears(d, shelves, room);
     html += '<div class="tr-tools"><button type="button" class="ghost" id="trophyShare">📷 트로피룸 카드 저장</button></div>';
-    v.innerHTML = html;
+    setView(v, html);
     var b = $('trophyShare'); if (b) b.onclick = function () { trophyImage(d, room, shelves, all.length, medals.length); };
   }
   function clubPic(d, club, logo, cls) {

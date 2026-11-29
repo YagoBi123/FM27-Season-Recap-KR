@@ -1189,3 +1189,33 @@ span.ycab-crest { display: inline-grid; place-items: center; border-radius: 50%;
 .ycab-row.empty .ycab-items { min-height: 74px; }
 @media (max-width: 900px) { .ycab-row { grid-template-columns: 170px 1fr; } .ycab-tro { width: 88px; } .ycab-pic, .ycab-pic img { height: 70px; } .ycab-tro.t-league .ycab-pic, .ycab-tro.t-league .ycab-pic img, .ycab-tro.t-cont .ycab-pic, .ycab-tro.t-cont .ycab-pic img { height: 76px; } }
 @media (max-width: 640px) { .ycab-row { grid-template-columns: 1fr; } .ycab-plaque { border-right: 0; border-bottom: 3px solid #1c1108; } }
+/* Two lone central midfielders share a row: the holding one sits a little deeper. */
+.prow.stagger { justify-content: center; gap: 110px; }
+.prow.stagger .pp.deep { margin-top: 46px; }
+.ms.go .ms-ic { background: rgba(255,255,255,.06); font-size: 15px; filter: saturate(.8); }
+.ms.go .ms-ic { opacity: .9; }
+/* The cabinet's "placing" animation plays when the trophy room is opened (and for a new trophy), not on every refresh. */
+.cab-slot, .cab-medal, .ycab-tro { animation: none; }
+#view-trophy.intro .cab-slot:not(.vacant), #view-trophy.intro .cab-medal { animation: cabIn .5s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+#view-trophy.intro .ycab-tro { animation: cabIn .5s calc(var(--i, 0) * 90ms) both; }
+.cab-slot.new { animation: cabIn .6s ease-out both; }
+
+/* Briefing card: the next three matches on the right */
+.brief.with-next { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 18px; align-items: stretch; }
+.bf-main { display: grid; align-content: start; min-width: 0; }
+.bf-next { display: grid; align-content: start; gap: 6px; padding-left: 18px; border-left: 1px solid var(--hair); }
+.bf-next h4 { margin: 4px 0 2px; font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: .02em; }
+.nx-g { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.035); }
+.nx-g:nth-child(2) { background: rgba(255,255,255,.07); box-shadow: inset 3px 0 0 var(--acc); }
+.nx-when { display: grid; line-height: 1.25; }
+.nx-when b { font-size: 13px; font-weight: 800; }
+.nx-when em { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.nx-when em.tight { color: #ffb4a8; }
+.nx-opp { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.nx-opp .tlogo { width: 20px; height: 20px; flex: none; }
+.nx-opp b { font-size: 13.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-meta { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.nx-meta i { font-style: normal; font-size: 11px; font-weight: 900; padding: 1px 7px; border-radius: 999px; }
+.nx-meta i.h { background: rgba(29,145,82,.22); color: #9ae6be; } .nx-meta i.a { background: rgba(110,119,135,.28); color: #d4d9e2; }
+.nx-meta em { font-style: normal; font-size: 11px; color: var(--muted); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .brief.with-next { grid-template-columns: 1fr; } .bf-next { padding-left: 0; border-left: 0; border-top: 1px solid var(--hair); padding-top: 8px; } }
