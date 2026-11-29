@@ -1,0 +1,694 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace SeasonReview
+{
+    /// <summary>Writes the season's story from <see cref="SeasonData"/> in one language.</summary>
+    internal sealed partial class ReportBuilder
+    {
+        private readonly SeasonData _d;
+        private readonly Strings _s;
+        private readonly Func<double, string> _money;
+
+        private ReportBuilder(SeasonData data, Strings strings, Func<double, string> money)
+        {
+            _d = data;
+            _s = strings;
+            _money = money;
+        }
+
+        /// <param name="money">Formats a raw amount (pounds) in the player's display currency.</param>
+        public static ReportDocument Build(SeasonData data, Strings strings, Func<double, string> money, string version) =>
+            new ReportBuilder(data, strings, money).Build(version);
+
+        private ReportDocument Build(string version)
+        {
+            var doc = new ReportDocument
+            {
+                Language = _s.Code,
+                Club = _d.Club,
+                Season = _d.Season,
+                CoverTitle = _s.Format("book.cover", ("season", _d.Season ?? "?")),
+                StartReview = _s.Get("book.start"),
+                PreviousPage = _s.Get("book.previous"),
+                NextPage = _s.Get("book.next"),
+                SectionMenu = _s.Get("book.menu"),
+                KeysHint = _s.Get("html.keys"),
+                Artwork = _d.Artwork ?? new ReportArtwork(),
+                Title = _s.Format("title", ("club", _d.Club ?? "?"), ("season", _d.Season ?? "?")),
+                Subtitle = _s.Format("subtitle", ("division", _d.Division ?? "?"), ("date", _s.Date(_d.Date))),
+                Banner = _s.Get("banner.interim"),
+            };
+            if (_d.ReadyForFinalReview)
+                doc.Banner = _s.Get("banner.final");
+            else if (_d.SeasonComplete)
+            {
+                doc.Banner = _s.Get("banner.pending");
+                doc.Notice = SeasonEnd.FinalReviewDate(_d.Season) is DateTime reviewDate
+                    ? _s.Format("interim.scheduled", ("date", _s.Date(reviewDate)))
+                    : _s.Get("interim.dateunavailable");
+            }
+            else
+                doc.Notice = _d.LeagueFixturesRemaining == 0 && _d.PlayOffFixturesRemaining > 0
+                    ? _s.Get("interim.playoffs")
+                    : _d.LeagueFixturesRemaining == 0 && _d.CupFixturesRemaining > 0
+                    ? _s.Format("interim.cups", ("remaining", _s.Count(_d.CupFixturesRemaining, "match")))
+                    : _s.Format("interim", ("remaining", _s.Count(_d.LeagueFixturesRemaining, "leaguematch")));
+
+            if (_d.Total != null)
+            {
+                var position = _d.LeaguePosition;
+                doc.Tiles.Add((_s.Get("tile.position"), position != null ? _s.Ordinal(position.Value) : "-"));
+                doc.Tiles.Add((_s.Get("tile.points"), N(_d.PointsFromTable ?? _d.Total.Points)));
+                doc.Tiles.Add((_s.Get("tile.record"), $"{_d.Total.Won}-{_d.Total.Drawn}-{_d.Total.Lost}"));
+                doc.Tiles.Add((_s.Get("tile.goals"), $"{_d.Total.GoalsFor}-{_d.Total.GoalsAgainst}"));
+            }
+
+            doc.Sections.Add(Summary());
+            doc.Sections.Add(AchievementsSection());
+            var storyPage = StorySection();
+            Safe(() => AddBlackMuseum(storyPage));
+            doc.Sections.Add(storyPage);
+            doc.Sections.Add(FansSection());
+            doc.Sections.Add(League());
+            var timelinePage = TimelineSection();
+            Safe(() => AddMonthReport(timelinePage));
+            Safe(() => AddWeather(timelinePage));
+            Safe(() => AddJinx(timelinePage));
+            doc.Sections.Add(timelinePage);
+            doc.Sections.Add(Lineup());
+            doc.Sections.Add(Transfers());
+            doc.Sections.Add(Finances());
+            doc.Sections.Add(AwardsAndRecords());
+            doc.Sections.Add(CareerSection());
+            doc.Sections.Add(Players());
+            ReportSection futPage = null;
+            Safe(() => futPage = FutSection());
+            if (futPage != null) doc.Sections.Add(futPage);
+            doc.Sections.Add(Injuries());
+            doc.Sections.Add(BoardAndSupporters());
+            doc.Sections.Add(Outlook());
+            // Built in the old order (later sections read state the earlier ones leave behind),
+            // then the career page moves up to sit right after the cover.
+            int careerAt = doc.Sections.FindIndex(sec => sec.Id == "career");
+            if (careerAt > 1)
+            {
+                var careerPage = doc.Sections[careerAt];
+                doc.Sections.RemoveAt(careerAt);
+                doc.Sections.Insert(1, careerPage);
+            }
+            // The player cards follow the achievements; the season "wrapped" deck opens the book.
+            int futAt = doc.Sections.FindIndex(sec => sec.Id == "fut");
+            int badgesAt = doc.Sections.FindIndex(sec => sec.Id == "achievements");
+            if (futAt > 0 && badgesAt > 0 && futAt > badgesAt + 1)
+            {
+                var futSection = doc.Sections[futAt];
+                doc.Sections.RemoveAt(futAt);
+                doc.Sections.Insert(badgesAt + 1, futSection);
+            }
+            ReportSection wrappedPage = null;
+            Safe(() => wrappedPage = WrappedSection());
+            if (wrappedPage != null) doc.Sections.Insert(Math.Min(1, doc.Sections.Count), wrappedPage);
+            foreach (var key in new[] { "ai.box.title", "ai.box.intro", "ai.box.step1", "ai.box.copy", "ai.box.copied", "ai.box.step2", "ai.box.paste",
+                         "ai.box.apply", "ai.box.clear", "ai.box.failed", "ai.box.done", "ai.box.auto", "ai.fans.note", "ai.corner.title",
+                         "ai.corner.interview", "ai.corner.column", "ai.corner.byline", "ai.corner.note", "ai.corner.manager", "ai.rival.title", "ai.docu.kicker",
+                         "fans.persona.hooligan", "fans.persona.casual", "fans.persona.onepick", "fans.persona.onepick.any", "fans.persona.analyst", "fans.persona.oldfan",
+                         "fans.persona.transfer", "fans.persona.joker", "fans.persona.optimist", "fans.persona.pessimist", "fans.persona.youth" })
+                doc.AiTexts[key] = _s.Get(key);
+            AiEdition.ApplyCached(doc, _s); // a kept AI answer replaces the made-up texts (AI edition)
+            Safe(() => ArrangeTabs(doc));
+            Safe(() => AddSpotlight(doc));
+            try { AddCoverTeasers(doc); }
+            catch (Exception) { /* the cover is complete without its teasers */ }
+            for (int index = 0; index < doc.Sections.Count; index++)
+            {
+                var section = doc.Sections[index];
+                string key = "panel.tab." + section.Id;
+                section.TabLabel = _s.Has(key) ? _s.Get(key) : section.Title;
+                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(doc.Sections.Count)));
+            }
+
+            doc.CareerFolder = ReportFiles.CareerFolder(_d.Career, _d.CareerStart);
+            doc.GameDateText = _d.Date is DateTime gameDay ? _s.Date(gameDay) : null;
+            try { doc.Share = BuildShareCard(); }
+            catch (Exception) { doc.Share = null; } // the card is an extra: never lose the report over it
+            try { doc.CareerShare = BuildCareerCard(); }
+            catch (Exception) { doc.CareerShare = null; }
+            doc.Footer.Add(_s.Format("footer.generated", ("version", version), ("date", _s.Date(_d.Date))));
+            doc.Footer.Add(_s.Get("footer.language"));
+            doc.Footer.Add(_s.Get("footer.money"));
+            doc.Footer.Add(_s.Get("footer.seealso"));
+            if (_d.Details != null) doc.Footer.Add(_s.Get("details.source"));
+            return doc;
+        }
+
+        // ── Sections ───────────────────────────────────────────────────────
+
+        private ReportSection Summary()
+        {
+            var section = Section("summary");
+            if (Unavailable(section, "summary")) return section;
+
+            AddTrophies(section);
+            if (_d.Total != null)
+            {
+                var story = new List<string>();
+                if (_d.LeaguePosition != null)
+                    story.Add(_s.Format(_d.SeasonComplete ? "summary.finished" : "summary.current",
+                        ("club", _d.Club), ("division", _d.Division), ("position", _s.Ordinal(_d.LeaguePosition.Value)),
+                        ("teams", N(_d.LeagueSize ?? 0)), ("points", _s.Count(_d.PointsFromTable ?? _d.Total.Points, "point")),
+                        ("played", _s.Count(_d.Total.Played, "match"))));
+                story.Add(_s.Format("summary.record", ("won", N(_d.Total.Won)), ("drawn", N(_d.Total.Drawn)),
+                        ("lost", N(_d.Total.Lost)), ("for", N(_d.Total.GoalsFor)), ("against", N(_d.Total.GoalsAgainst))));
+                if (_d.LeaguePosition != null && _d.MediaPrediction is int predicted && predicted > 0)
+                {
+                    int actual = _d.LeaguePosition.Value;
+                    string key = actual < predicted ? "summary.media.better" : actual > predicted ? "summary.media.worse" : "summary.media.same";
+                    story.Add(_s.Format(key, ("prediction", _s.Ordinal(predicted))));
+                }
+                section.Add(new Paragraph { Text = string.Join(" ", story) });
+            }
+            AddSeasonKeywords(section);
+            var level = LevelCard();
+            level.Compact = true;
+            section.Add(level);
+            AddHeadlines(section);
+
+            section.Add(new Subheading { Text = _s.Get("summary.expectations") });
+            if (_d.Unavailable.Contains("objectives") || _d.Objectives.Count == 0)
+                section.Add(new Note { Text = _s.Get("common.unavailable") });
+            else
+            {
+                var table = new Table { Headers = new[] { _s.Get("summary.objective"), _s.Get("summary.verdict") } };
+                foreach (var o in _d.Objectives)
+                    table.Rows.Add(new[] { _s.GameText("objective", o.Name, ("competition", o.Competition)), o.BoardView ?? "-" });
+                section.Add(table);
+            }
+
+            var moments = new Bullets();
+            if (_d.BiggestWin != null) moments.Items.Add(Moment("summary.moment.win", _d.BiggestWin));
+            if (_d.HeaviestDefeat != null) moments.Items.Add(Moment("summary.moment.defeat", _d.HeaviestDefeat));
+            var signing = _d.Arrivals.Where(t => !t.Loan && t.Fee > 0).OrderByDescending(t => t.Fee).FirstOrDefault();
+            if (signing != null)
+                moments.Items.Add(_s.Format("summary.moment.signing", ("player", signing.Player),
+                    ("club", signing.OtherClub ?? "?"), ("fee", Cash(signing.Fee))));
+            var scorer = _d.Squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).FirstOrDefault();
+            if (scorer != null)
+                moments.Items.Add(_s.Format("summary.moment.scorer", ("player", scorer.Name), ("goals", _s.Count(scorer.Goals, "goal"))));
+            if (moments.Items.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("summary.moments") });
+                section.Add(moments);
+            }
+            AddManagerRating(section);
+            AddAchievementTeaser(section);
+            return section;
+        }
+
+        private void AddCupRuns(ReportSection section)
+        {
+            section.Add(new Subheading { Text = _s.Get("summary.cups") });
+            if (_d.Unavailable.Contains("matches"))
+                section.Add(new Note { Text = _s.Get("common.unavailable") });
+            else if (_d.Cups.Count == 0)
+                section.Add(new Paragraph { Text = _s.Get("summary.cups.none") });
+            else
+            {
+                var table = new Table
+                {
+                    Headers = new[] { _s.Get("cups.competition"), _s.Get("cups.record"), _s.Get("cups.last") },
+                };
+                foreach (var cup in _d.Cups)
+                    table.Rows.Add(new[]
+                    {
+                        cup.PlayOff ? _s.Format("cups.playoffs", ("competition", cup.Competition)) : cup.Competition,
+                        $"{cup.Played} / {cup.Won} / {cup.Drawn} / {cup.Lost}",
+                        cup.LastMatch == null ? "-" : MatchLine(cup.LastMatch),
+                    });
+                section.Add(table);
+            }
+        }
+
+        private ReportSection League()
+        {
+            var section = Section("league");
+            if (Unavailable(section, "league") || _d.Total == null)
+            {
+                AddCupRuns(section);
+                AddCompetitionDetails(section);
+                return section;
+            }
+
+            section.Add(new Subheading { Text = _d.Division ?? _s.Get("section.league") });
+            var table = new Table
+            {
+                Headers = new[]
+                {
+                    _s.Get("league.split"), _s.Get("league.played"), _s.Get("league.won"), _s.Get("league.drawn"),
+                    _s.Get("league.lost"), _s.Get("league.for"), _s.Get("league.against"), _s.Get("league.points"),
+                },
+                Numeric = new[] { false, true, true, true, true, true, true, true },
+            };
+            table.Rows.Add(LeagueRow(_s.Get("league.total"), _d.Total, _d.PointsFromTable));
+            if (_d.LeagueFromFixtures) section.Add(new Note { Text = _s.Get("league.fromresults") });
+            if (_d.Home != null && _d.Home.Played > 0) table.Rows.Add(LeagueRow(_s.Get("league.home"), _d.Home, null));
+            if (_d.Away != null && _d.Away.Played > 0) table.Rows.Add(LeagueRow(_s.Get("league.away"), _d.Away, null));
+            section.Add(table);
+
+            if (!_d.Unavailable.Contains("matches"))
+            {
+                var runs = new Bullets();
+                runs.Items.Add(_s.Format("summary.moment.winrun", ("count", _s.Count(_d.LongestWinningRun, "match"))));
+                runs.Items.Add(_s.Format("summary.moment.unbeaten", ("count", _s.Count(_d.LongestUnbeatenRun, "match"))));
+                section.Add(runs);
+                AddSeasonChart(section);
+                AddSeasonReplay(section);
+                AddFortress(section);
+                try { AddAwayConquest(section); } catch (Exception) { /* optional extra */ }
+            }
+            AddTeamProfile(section);
+            AddSeasonVersus(section);
+            AddSeasonComparison(section);
+            AddRivals(section);
+            Safe(() => AddDerby(section));
+            AddClubRecords(section);
+            AddCupRuns(section);
+            AddCompetitionDetails(section);
+            AddStandings(section);
+            return section;
+        }
+
+        private ReportSection Lineup()
+        {
+            var section = Section("lineup");
+            if (AddTacticalLineup(section)) return section;
+            if (Unavailable(section, "players")) return section;
+
+            var (useStarts, players) = SelectLineup(_d);
+            if (players.Length == 0)
+            {
+                section.Add(new Note { Text = _s.Get("common.unavailable") });
+                return section;
+            }
+
+            section.Add(new Note { Text = _s.Get("lineup.formationunavailable") });
+            section.Add(new Note { Text = _s.Get(useStarts ? "lineup.starts" : "lineup.minutes") });
+            var table = new Table
+            {
+                Headers = new[] {
+                    _s.Get("players.name"), _s.Get(useStarts ? "lineup.startcount" : "players.apps"),
+                    _s.Get("players.minutes"), _s.Get("players.goals"), _s.Get("players.assistsshort"), _s.Get("players.rating"),
+                },
+                Numeric = new[] { false, true, true, true, true, true },
+            };
+            foreach (var p in players)
+            {
+                table.Rows.Add(new[] { Marked(p), N(useStarts ? p.Starts.Value : p.Appearances),
+                    p.Minutes > 0 ? N(p.Minutes) : "-", N(p.Goals), N(p.Assists), Rating(p) });
+                table.IllustrateLastRow(0, _d.Artwork?.Face(p.PersonId));
+            }
+            section.Add(table);
+            if (players.Any(p => p.JoinedMidSeason))
+                section.Add(new Note { Text = _s.Get("players.midseason") });
+            return section;
+        }
+
+        internal static (bool UseStarts, PlayerSeason[] Players) SelectLineup(SeasonData data)
+        {
+            var candidates = data.Squad.Where(p => p.Appearances > 0).ToArray();
+            bool useStarts = candidates.Length > 0 && candidates.All(p => p.Starts is int starts && starts >= 0 && starts <= p.Appearances)
+                && candidates.Any(p => p.Starts > 0);
+            var selection = useStarts
+                ? candidates.Where(p => p.Starts > 0).OrderByDescending(p => p.Starts).ThenByDescending(p => p.Minutes)
+                : candidates.Where(p => p.Minutes > 0).OrderByDescending(p => p.Minutes).ThenByDescending(p => p.Appearances);
+            return (useStarts, selection.ThenBy(p => p.Name, StringComparer.Ordinal).Take(11).ToArray());
+        }
+
+        private ReportSection Players()
+        {
+            var section = Section("players");
+            if (Unavailable(section, "players")) return section;
+            var pots = _d.PlayerOfTheSeason;
+            AddMvp(section);
+            try { AddMvpVote(section); } catch (Exception) { /* optional extra */ }
+            AddLeaderboard(section);
+            AddPlayerHonours(section);
+            AddPlayerCards(section);
+            AddGrowthChart(section);
+            Safe(() => AddYouthAlbum(section));
+            section.Add(new Note { Text = _s.Get("players.scope") });
+
+            var squad = _d.Squad.ToList();
+            bool flagged = false;
+            flagged |= PlayerTable(section, "players.scorers",
+                squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).Take(5));
+            flagged |= PlayerTable(section, "players.assists",
+                squad.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).Take(5));
+            // Same threshold as the player of the season: two thirds of the club's matches.
+            int minimum = _d.PlayerOfTheSeasonMinimum;
+            flagged |= PlayerTable(section, "players.ratings",
+                squad.Where(p => p.AverageRating > 0 && p.Appearances >= Math.Max(1, minimum))
+                    .OrderByDescending(p => p.AverageRating).ThenByDescending(p => p.Goals + p.Assists).Take(5),
+                ("min", _s.Count(minimum, "appearance")));
+            flagged |= PlayerTable(section, "players.young",
+                squad.Where(p => p.Age > 0 && p.Age <= 21 && p.Appearances > 0).OrderByDescending(p => p.Minutes));
+            if (flagged || (pots != null && pots.JoinedMidSeason))
+                section.Add(new Note { Text = _s.Get("players.midseason") });
+
+            var away = _d.Players.Where(p => p.LoanedOut).OrderByDescending(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).ToList();
+            if (away.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("players.onloan") });
+                var table = new Table
+                {
+                    Headers = new[]
+                    {
+                        _s.Get("players.name"), _s.Get("players.loanclub"), _s.Get("players.apps"),
+                        _s.Get("players.goals"), _s.Get("players.assistsshort"), _s.Get("players.rating"),
+                    },
+                    Numeric = new[] { false, false, true, true, true, true },
+                };
+                foreach (var p in away)
+                    table.Rows.Add(new[] { p.Name, p.LoanClub ?? "-", Apps(p), N(p.Goals), N(p.Assists), Rating(p) });
+                section.Add(table);
+                section.Add(new Note { Text = _s.Get("players.onloan.note") });
+            }
+            AddPlayerGrowth(section);
+            return section;
+        }
+
+        private ReportSection Transfers()
+        {
+            var section = Section("transfers");
+            if (Unavailable(section, "transfers"))
+            {
+                AddRecords(section, "details.transfernotes", _d.Details?.TransferNotes);
+                return section;
+            }
+
+            DealTable(section, "transfers.arrivals", "transfers.from", _d.Arrivals);
+            DealTable(section, "transfers.departures", "transfers.to", _d.Departures);
+
+            var facts = new Facts();
+            facts.Items.Add((_s.Get("transfers.deals"), _s.Format("transfers.deals.value",
+                ("count", N(_d.Arrivals.Count + _d.Departures.Count)), ("in", N(_d.Arrivals.Count)), ("out", N(_d.Departures.Count)))));
+            facts.Items.Add((_s.Get("transfers.paid"), Money(_d.FeesPaid)));
+            facts.Items.Add((_s.Get("transfers.received"), Money(_d.FeesReceived)));
+            // Spending more than was received shows red, a profit green.
+            facts.AddAmount(_s.Get("transfers.net"), Money(_d.NetSpend), -_d.NetSpend);
+            facts.Items.Add((_s.Get("transfers.loans"), _s.Format("transfers.loans.text",
+                ("in", N(_d.Arrivals.Count(t => t.Loan))), ("out", N(_d.Departures.Count(t => t.Loan))))));
+            section.Add(facts);
+            AddTransferVerdicts(section);
+            Safe(() => AddStockBoard(section));
+            AddTransferReport(section);
+            AddRecords(section, "details.transfernotes", _d.Details?.TransferNotes);
+            return section;
+        }
+
+        private ReportSection Finances()
+        {
+            var section = Section("finances");
+            if (Unavailable(section, "finances"))
+            {
+                AddFinanceDetails(section, _d.Details?.Finances);
+                return section;
+            }
+
+            var facts = new Facts();
+            facts.AddAmount(_s.Format("finances.balance.start", ("date", _s.Date(_d.BalanceStartDate))),
+                Money(_d.BalanceStart), _d.BalanceStart < 0 ? _d.BalanceStart : null);
+            facts.AddAmount(_s.Get("finances.balance.end"), Money(_d.BalanceEnd), _d.BalanceEnd < 0 ? _d.BalanceEnd : null);
+            AddChange("finances.profit", _d.BalanceEnd - _d.BalanceStart);
+            facts.Items.Add((_s.Get("finances.income"), Money(_d.Income)));
+            facts.Items.Add((_s.Get("finances.expenditure"), Money(_d.Expenditure)));
+            var previousIncome = _d.Details?.Finances?.PreviousIncome ?? _d.PreviousIncome;
+            var previousExpenditure = _d.Details?.Finances?.PreviousExpenditure ?? _d.PreviousExpenditure;
+            if (_d.Income != null && previousIncome != null)
+                AddChange("details.incomechange", _d.Income - previousIncome);
+            if (_d.Expenditure != null && previousExpenditure != null)
+                AddChange("details.expenditurechange", _d.Expenditure - previousExpenditure);
+            if (_d.ProjectedProfit != null) AddChange("finances.projection", _d.ProjectedProfit);
+            facts.Items.Add((_s.Get("finances.wages"), _d.WeeklyWages == null
+                ? _s.Get("common.unavailable")
+                : _s.Format("finances.wages.value", ("amount", Cash(_d.WeeklyWages.Value * 52)))));
+            if (_d.FinancialStatus != null)
+                facts.Items.Add((_s.Get("finances.status"), _s.GameValue("finances.status.value", _d.FinancialStatus)));
+            section.Add(facts);
+            AddFinancialDrivers(section);
+            AddFinanceBreakdown(section, "finances.income.breakdown", _d.IncomeBreakdown);
+            AddFinanceBreakdown(section, "finances.expenditure.breakdown", _d.ExpenditureBreakdown);
+            AddFinanceDetails(section, _d.Details?.Finances);
+            AddWageEfficiency(section);
+            section.Add(new Note { Text = _s.Get("finances.note") });
+            return section;
+
+            void AddChange(string key, double? change) => facts.AddAmount(_s.Get(key), PlusMinus(change), change);
+        }
+
+        private void AddFinanceBreakdown(ReportSection section, string title, List<(string Name, double? Amount, string Display)> rows)
+        {
+            if (rows.Count == 0) return;
+            section.Add(new Subheading { Text = _s.Get(title) });
+            var facts = new Facts();
+            foreach (var row in rows) facts.Items.Add((row.Name, row.Display ?? Money(row.Amount)));
+            section.Add(facts);
+        }
+
+        private ReportSection Injuries()
+        {
+            var section = Section("injuries");
+            if (Unavailable(section, "injuries")) return section;
+            if (_d.Injuries.Count == 0 && _d.SeasonInjuryCount == 0)
+            {
+                section.Add(new Paragraph { Text = _s.Get("injuries.none") });
+                return section;
+            }
+
+            if (_d.SeasonInjuryCount is int count)
+            {
+                var records = _d.Injuries.Where(injury => injury.ThisSeason).ToArray();
+                string summary = !_d.InjuryHistoryPartial && records.All(injury => injury.Active == false && injury.Days.HasValue)
+                    ? _s.Format("injuries.summary", ("injuries", _s.Count(count, "injury")), ("days", _s.Count(records.Sum(i => i.Days.Value), "day")))
+                    : _s.Format("injuries.count", ("injuries", _s.Count(count, "injury")));
+                section.Add(new Paragraph { Text = summary });
+            }
+            if (_d.Major.HasValue || _d.Moderate.HasValue || _d.Minor.HasValue || _d.Slight.HasValue)
+            {
+                var severity = new Facts();
+                AddFact(severity, "injuries.major", _d.Major is int major ? N(major) : null);
+                AddFact(severity, "injuries.moderate", _d.Moderate is int moderate ? N(moderate) : null);
+                AddFact(severity, "injuries.minor", _d.Minor is int minor ? N(minor) : null);
+                AddFact(severity, "injuries.slight", _d.Slight is int slight ? N(slight) : null);
+                section.Add(severity);
+            }
+            if (_d.InjuryHistoryPartial)
+                section.Add(new Note { Text = _s.Get("injuries.partial") });
+            if (_d.Injuries.Count == 0) return section;
+
+            AddInjuryCalendar(section);
+            section.Add(new Subheading { Text = _s.Get("injuries.records") });
+            var table = NewTable(new[] { "injuries.player", "injuries.injury", "injuries.from", "injuries.duration", "injuries.status" },
+                false, false, false, false, false);
+            foreach (var i in _d.Injuries.OrderByDescending(i => i.Active == true).ThenByDescending(i => i.Date).ThenBy(i => i.Player))
+                table.Rows.Add(new[]
+                {
+                    i.Player, i.Description == null ? "-" : _s.GameText("injury", i.Description), _s.Date(i.Date),
+                    i.Days is int days ? _s.Count(days, "day") : i.Duration ?? "-",
+                    i.Active.HasValue ? _s.Get(i.Active.Value ? "injuries.ongoing" : "injuries.recovered") : "-",
+                });
+            section.Add(table);
+            return section;
+        }
+
+        private ReportSection BoardAndSupporters()
+        {
+            var section = Section("board");
+            if (Unavailable(section, "confidence")) return section;
+            Confidence(section, "board.board", _d.Board);
+            Confidence(section, "board.supporters", _d.Supporters);
+            return section;
+        }
+
+        // ── Helpers ────────────────────────────────────────────────────────
+
+        private ReportSection Section(string id) => new ReportSection { Id = id, Title = _s.Get("section." + id) };
+
+        private bool Unavailable(ReportSection section, string dataSection)
+        {
+            if (!_d.Unavailable.Contains(dataSection)) return false;
+            section.Add(new Note { Text = _s.Get("common.unavailable") });
+            return true;
+        }
+
+        private void Confidence(ReportSection section, string titleKey, Confidence c)
+        {
+            section.Add(new Subheading { Text = _s.Get(titleKey), Key = titleKey });
+            var lines = new Bullets();
+            foreach (var line in new[] { c.Overall, c.Matches, c.Squad, c.Transfers, c.Vision })
+                if (line != null) lines.Items.Add(line);
+            if (lines.Items.Count == 0) section.Add(new Note { Text = _s.Get("common.unavailable") });
+            else section.Add(lines);
+
+            if (c.Highlights.Count > 0)
+            {
+                var positives = new Bullets { Feedback = FeedbackTone.Positive };
+                positives.Items.AddRange(c.Highlights);
+                section.Add(new Subheading { Text = _s.Get(titleKey + ".positive"), Key = titleKey + ".positive" });
+                section.Add(positives);
+            }
+            if (c.Criticism.Count > 0)
+            {
+                var concerns = new Bullets { Feedback = FeedbackTone.Negative };
+                concerns.Items.AddRange(c.Criticism);
+                section.Add(new Subheading { Text = _s.Get(titleKey + ".negative"), Key = titleKey + ".negative" });
+                section.Add(concerns);
+            }
+        }
+
+        /// <returns>True if a listed player joined during the season (marked with *).</returns>
+        private bool PlayerTable(ReportSection section, string titleKey, IEnumerable<PlayerSeason> players,
+            params (string Name, object Value)[] titleArgs)
+        {
+            section.Add(new Subheading { Text = _s.Format(titleKey, titleArgs) });
+            var list = players.ToList();
+            if (list.Count == 0) { section.Add(new Paragraph { Text = _s.Get("common.none") }); return false; }
+            var table = new Table
+            {
+                Headers = new[]
+                {
+                    _s.Get("players.name"), _s.Get("players.age"), _s.Get("players.appstotal"), _s.Get("players.startsub"),
+                    _s.Get("players.goals"), _s.Get("players.assistsshort"), _s.Get("players.rating"),
+                },
+                Numeric = new[] { false, true, true, true, true, true, true },
+            };
+            foreach (var p in list)
+                table.Rows.Add(new[] { Marked(p), N(p.Age), N(p.Appearances), StartsAndSubs(p), N(p.Goals), N(p.Assists), Rating(p) });
+            section.Add(table);
+            return list.Any(p => p.JoinedMidSeason);
+        }
+
+        private void AddMvp(ReportSection section)
+        {
+            if (_d.PlayerOfTheSeason is not { } player) return;
+            var mvp = new SeasonMvp
+            {
+                Title = _s.Get("players.pots"),
+                Name = Marked(player),
+                Portrait = _d.Artwork?.MvpPortrait,
+                StatsSummary = _s.Format("players.pots.text", ("player", player.Name),
+                    ("apps", _s.Count(player.Appearances, "appearance")), ("rating", Rating(player)),
+                    ("goals", _s.Count(player.Goals, "goal")), ("assists", _s.Count(player.Assists, "assist"))),
+                Selection = _s.Format("players.pots.how",
+                    ("min", _s.Count(_d.PlayerOfTheSeasonMinimum, "appearance")),
+                    ("matches", _s.Count(_d.CompetitiveMatches, "match"))),
+            };
+            AddFact(mvp.Stats, "players.rating", Rating(player));
+            AddFact(mvp.Stats, "players.apps", Apps(player));
+            AddFact(mvp.Stats, "players.goals", N(player.Goals));
+            AddFact(mvp.Stats, "players.assistsshort", N(player.Assists));
+            section.Add(mvp);
+        }
+
+        private static string Marked(PlayerSeason p) => p.JoinedMidSeason ? p.Name + " *" : p.Name;
+
+        private void DealTable(ReportSection section, string titleKey, string clubKey, List<TransferDeal> deals)
+        {
+            section.Add(new Subheading { Text = $"{_s.Get(titleKey)} ({deals.Count})" });
+            if (deals.Count == 0) { section.Add(new Paragraph { Text = _s.Get("common.none") }); return; }
+            var table = new Table
+            {
+                Headers = new[] { _s.Get("transfers.player"), _s.Get(clubKey), _s.Get("transfers.fee"), _s.Get("transfers.date") },
+                Numeric = new[] { false, false, true, false },
+            };
+            foreach (var t in deals.OrderBy(t => t.Loan).ThenByDescending(t => t.Fee).ThenBy(t => t.Player, StringComparer.Ordinal))
+            {
+                table.Rows.Add(new[]
+                {
+                    t.Player, t.OtherClub ?? "-",
+                    t.Loan ? _s.Get("common.loan") : t.Fee > 0 ? Cash(t.Fee) : _s.Get("common.free"),
+                    _s.Date(t.Date),
+                });
+                table.IllustrateLastRow(0, Portrait(t.Player, t.PersonId));
+                table.IllustrateLastRow(1, _d.Artwork?.ClubLogo(t.OtherClubId));
+            }
+            // A total line under the deals: the fees added up and how the deals split.
+            double totalFee = deals.Where(t => !t.Loan).Sum(t => t.Fee);
+            table.Rows.Add(new[]
+            {
+                _s.Format("transfers.total", ("count", N(deals.Count))),
+                _s.Format("transfers.total.detail", ("paid", N(deals.Count(t => !t.Loan && t.Fee > 0))),
+                    ("free", N(deals.Count(t => !t.Loan && t.Fee <= 0))), ("loan", N(deals.Count(t => t.Loan)))),
+                totalFee > 0 ? Cash(totalFee) : "-",
+                "",
+            });
+            table.HighlightRow = table.Rows.Count - 1;
+            section.Add(table);
+        }
+
+        private string Moment(string key, MatchResult m) => _s.Format(key,
+            ("score", $"{m.GoalsFor}-{m.GoalsAgainst}"), ("opponent", m.Opponent),
+            ("venue", _s.Get(m.Home ? "common.home" : "common.away")),
+            ("competition", m.Competition ?? "?"), ("date", _s.Date(m.Date)));
+
+        private string MatchLine(MatchResult m) =>
+            $"{m.Opponent} ({_s.Get(m.Home ? "common.home" : "common.away")}) {m.GoalsFor}-{m.GoalsAgainst}"
+            + (m.PenaltyWin ? $" ({_s.Get("match.penaltywin")})" : m.PenaltyLoss ? $" ({_s.Get("match.penaltyloss")})" : "")
+            + $", {_s.Date(m.Date)}";
+
+        private static string[] LeagueRow(string label, LeagueRecord r, int? points) => new[]
+        {
+            label, N(r.Played), N(r.Won), N(r.Drawn), N(r.Lost), N(r.GoalsFor), N(r.GoalsAgainst), N(points ?? r.Points),
+        };
+
+        /// <summary>Appearances as the game shows them: starts, then substitute appearances in brackets ("4 (34)").
+        /// Only the total when the game gives no starts.</summary>
+        private string Apps(PlayerSeason p)
+        {
+            if (p == null) return "-";
+            if (KnownStarts(p) is int starts)
+            {
+                int bench = p.Appearances - starts;
+                return bench > 0 ? $"{N(starts)} ({N(bench)})" : N(starts);
+            }
+            return N(p.Appearances);
+        }
+
+        /// <summary>Starts from the game; else the starts counted in the match line-ups, but only when
+        /// nearly every competitive match had its line-up read (otherwise the count would be too low).</summary>
+        private int? KnownStarts(PlayerSeason p)
+        {
+            if (p.Starts is int starts && starts >= 0 && starts <= p.Appearances) return starts;
+            int matches = _d.Matches.Count(m => !m.Friendly);
+            var lineup = _d.MatchLineup;
+            if (lineup != null && matches > 0 && lineup.MatchesWithLineup >= matches * 0.9
+                && p.LineupStarts >= 0 && p.LineupStarts <= p.Appearances)
+                return p.LineupStarts;
+            return null;
+        }
+
+        /// <summary>"30 (13)": starts and substitute appearances, or "-" when the starts are unknown.</summary>
+        private string StartsAndSubs(PlayerSeason p) =>
+            KnownStarts(p) is int starts ? $"{N(starts)} ({N(p.Appearances - starts)})" : "-";
+
+        private string Rating(PlayerSeason p) => p.AverageRating > 0 ? _s.Decimal(p.AverageRating) : "-";
+
+        private string Money(double? value) => value == null ? _s.Get("common.unavailable") : Signed(value);
+
+        private string Signed(double? value) =>
+            value == null ? _s.Get("common.unavailable")
+            : value < 0 ? "-" + Cash(-value.Value)
+            : Cash(value.Value);
+
+        /// <summary>Profit/loss style: explicitly signed when nonzero.</summary>
+        private string PlusMinus(double? value) =>
+            value > 0 ? "+" + Cash(value.Value) : Money(value);
+
+        /// <summary>An amount from the game's formatter, with this language's decimal separator.</summary>
+        private string Cash(double pounds) => _s.LocalizeDecimal(_money(pounds));
+
+        private static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
+    }
+}

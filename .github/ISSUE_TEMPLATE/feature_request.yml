@@ -1,0 +1,23 @@
+name: 💡 기능·업적 제안
+description: 이런 기능이나 업적이 있으면 좋겠어요
+title: "[제안] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 종류
+      options:
+        - 새 업적
+        - 새 기능 / 화면
+        - AI 글쓰기
+        - 기존 기능 개선
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 아이디어
+      description: 어떤 건지, 언제 나오면 좋을지 자유롭게 적어 주세요. 참고 이미지도 환영해요.
+    validations:
+      required: true

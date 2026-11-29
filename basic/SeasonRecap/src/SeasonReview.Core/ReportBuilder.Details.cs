@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SeasonReview
+{
+    internal sealed partial class ReportBuilder
+    {
+        private void AddTrophies(ReportSection section)
+        {
+            var trophies = new TrophyShelf
+            {
+                Title = _s.Get("details.trophies"),
+                EmptyMessage = _s.Get("details.notrophies"),
+                WinnerLabel = _s.Get("details.winner"),
+            };
+            var supplemental = SeasonDetails.Rows(_d.Details?.Competitions).Where(c => c.WonTitle).Select(c => c.Name);
+            trophies.Competitions.AddRange(_d.ConfirmedTitles.Concat(supplemental)
+                .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(name => string.Equals(name, _d.Division, StringComparison.OrdinalIgnoreCase)));
+            section.Add(trophies);
+        }
+
+        private void AddCompetitionDetails(ReportSection section)
+        {
+            var details = SeasonDetails.Rows(_d.Details?.Competitions).Where(c => !string.IsNullOrWhiteSpace(c.Name)).ToArray();
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var competition in details)
+            {
+                if (!usedNames.Add(competition.Name)) continue;
+                bool winner = competition.WonTitle || _d.ConfirmedTitles.Contains(competition.Name);
+                var card = new CompetitionCard
+                {
+                    Name = competition.Name,
+                    Winner = winner,
+                    Outcome = competition.Outcome ?? (winner ? _s.Get("details.winner") : null),
+                };
+                var facts = card.Facts;
+                AddFact(facts, "details.expectation", competition.Expectation);
+                AddFact(facts, "details.enddate", competition.EndDate == null ? null : _s.Date(competition.EndDate));
+                AddFact(facts, "details.final", competition.FinalResult);
+                AddFact(facts, "details.goals", competition.TopScorer);
+                AddFact(facts, "details.assists", competition.TopAssist);
+                AddFact(facts, "details.rating", competition.TopRating);
+                AddFact(facts, "details.teamstats", competition.TeamStats);
+                AddFact(facts, "details.playerratings", competition.PlayerRatings);
+                AddFact(facts, "details.rules", competition.Rules);
+                section.Add(card);
+            }
+            if (_d.Division != null && _d.LeaguePosition is int position && usedNames.Add(_d.Division))
+            {
+                var card = GameCard(_d.Division);
+                card.Outcome ??= _s.Ordinal(position);
+                section.Add(card);
+            }
+            foreach (var cup in _d.Cups.Where(c => !c.PlayOff && usedNames.Add(c.Competition)))
+            {
+                var card = GameCard(cup.Competition);
+                if (cup.LastMatch != null) AddFact(card.Facts, "cups.last", MatchLine(cup.LastMatch));
+                section.Add(card);
+            }
+            foreach (var title in _d.ConfirmedTitles.Where(usedNames.Add)) section.Add(GameCard(title));
+
+            CompetitionCard GameCard(string name)
+            {
+                bool winner = _d.ConfirmedTitles.Contains(name);
+                return new CompetitionCard { Name = name, Winner = winner, Outcome = winner ? _s.Get("details.winner") : null };
+            }
+        }
+
+        private void AddStandings(ReportSection section)
+        {
+            var form = _d.Matches.Where(m => m.League).OrderBy(m => m.Date).TakeLast(5)
+                .Select(m => _s.Get("details.result." + m.Outcome)).ToArray();
+            var history = SeasonDetails.Rows(_d.Details?.LeaguePositionHistory).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+            var facts = new Facts();
+            if (form.Length > 0) AddFact(facts, "details.recentform", string.Join(" · ", form));
+            if (history.Length > 0) AddFact(facts, "details.positionhistory", string.Join(" → ", history));
+            if (facts.Items.Count > 0) section.Add(facts);
+            if (_d.Standings.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("details.standings") });
+                var table = NewTable(new[] { "tile.position", "details.team", "league.played", "league.won",
+                    "league.drawn", "league.lost", "details.goaldifference", "league.points" },
+                    false, false, true, true, true, true, true, true);
+                bool guessedZones = false;
+                foreach (var row in _d.Standings.OrderBy(row => row.Position ?? int.MaxValue))
+                {
+                    table.Rows.Add(new[] { row.Position is int pos ? _s.Ordinal(pos) : "-", row.Team, N(row.Record.Played),
+                        N(row.Record.Won), N(row.Record.Drawn), N(row.Record.Lost), N(row.Record.GoalsFor - row.Record.GoalsAgainst),
+                        DisplayCount(row.Points) });
+                    uint? teamId = row.Team != null && _d.TeamIds.TryGetValue(row.Team, out var known) ? (uint?)known : null;
+                    table.IllustrateLastRow(1, _d.Artwork?.ClubLogo(teamId));
+                    // The game's fate first; otherwise the usual places of the league (marked as expected in the note).
+                    if (row.Team != null && _d.TeamZones.TryGetValue(row.Team, out var zone)) table.RowZones[table.Rows.Count - 1] = zone;
+                    else if (row.Position is int place && LeagueRules.Zone(_d.Division, _d.Standings.Count, place) is string expected)
+                    {
+                        table.RowZones[table.Rows.Count - 1] = expected;
+                        guessedZones = true;
+                    }
+                    if (row.Team == _d.Club) table.HighlightRow = table.Rows.Count - 1;
+                }
+                section.Add(table);
+                var zones = table.RowZones.Values.Distinct().ToList();
+                if (zones.Count > 0)
+                {
+                    string legend = string.Join("  ·  ", new[] { "champion", "europe", "europe2", "europe3", "up", "playoff", "down" }
+                        .Where(zones.Contains).Select(z => _s.Get("zone." + z)));
+                    if (guessedZones) legend += "  " + _s.Get("zone.expected");
+                    section.Add(new Note { Text = legend });
+                }
+            }
+            AddRecords(section, "details.adjustments", _d.Details?.LeagueAdjustments);
+        }
+
+        private bool AddTacticalLineup(ReportSection section)
+        {
+            var lineup = _d.MatchLineup ?? _d.Details?.Lineup;
+            var players = SeasonDetails.Rows(lineup?.Players).Where(p => !string.IsNullOrWhiteSpace(p.Name)).Take(11).ToArray();
+            if (players.Length == 0) return false;
+
+            var facts = new Facts();
+            AddFact(facts, "details.formation", lineup.Formation);
+            if (lineup.MatchesWithLineup > 0)
+                AddFact(facts, "lineup.formationusage", _s.Format("lineup.formationcount",
+                    ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));
+            AddFact(facts, "details.tactic", lineup.Tactic);
+            if (facts.Items.Count > 0) section.Add(facts);
+            if (lineup.HasCompletePitch)
+            {
+                var pitch = new Pitch { Caption = _s.Get("details.pitch") };
+                foreach (var line in players.GroupBy(p => p.Line).OrderByDescending(g => g.Key))
+                {
+                    var ordered = line.ToArray();
+                    bool sidesKnown = lineup.MatchesWithLineup > 0 &&
+                        ordered.Select(p => p.IndexAcrossPitch).Distinct().Count() == ordered.Length;
+                    pitch.Lines.Add(ordered.Select((p, i) => new PitchPlayer(p.Name, LineupRating(p),
+                        sidesKnown ? 50 + p.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length,
+                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name))).ToArray());
+                }
+                section.Add(pitch);
+                // The caption names it; the panel keeps both pitches together in its left column.
+                if (BestEleven(lineup) is Pitch best) section.Add(best);
+            }
+            // The substitute column only when the game gave it for someone.
+            bool subs = players.Any(p => p.SubstituteAppearances != null);
+            var table = subs
+                ? NewTable(new[] { "players.name", "details.position", "lineup.startcount", "details.subapps",
+                    "players.goals", "players.assistsshort", "players.rating" }, false, false, true, true, true, true, true)
+                : NewTable(new[] { "players.name", "details.position", "lineup.startcount",
+                    "players.goals", "players.assistsshort", "players.rating" }, false, false, true, true, true, true);
+            foreach (var p in players)
+            {
+                table.Rows.Add(subs
+                    ? new[] { p.Name, p.Position ?? "-", DisplayCount(p.Starts), DisplayCount(p.SubstituteAppearances),
+                        DisplayCount(p.Goals), DisplayCount(p.Assists), LineupRating(p) ?? "-" }
+                    : new[] { p.Name, p.Position ?? "-", DisplayCount(p.Starts),
+                        DisplayCount(p.Goals), DisplayCount(p.Assists), LineupRating(p) ?? "-" });
+                table.IllustrateLastRow(0, Portrait(p.Name, p.PersonId));
+            }
+            section.Add(table);
+            return true;
+        }
+
+        /// <summary>The player's shirt number as text, or null when the game does not give it.</summary>
+        private string ShirtNumber(uint? id, string name)
+        {
+            var player = id != null ? _d.Players.FirstOrDefault(p => p.PersonId == id) : null;
+            player ??= _d.Players.FirstOrDefault(p => p.Name == name);
+            return player?.SquadNumber is int number ? N(number) : null;
+        }
+
+        private string LineupRating(LineupPlayer player) =>
+            player.Rating is double rating && rating > 0 ? _s.Decimal(rating) : null;
+
+        private ArtworkImage Portrait(string name, uint? id)
+            => _d.Artwork?.Face(id ?? _d.PlayerId(name));
+
+        private void AddFinancialDrivers(ReportSection section)
+        {
+            var finance = _d.Details?.Finances;
+            var previousIncome = finance?.PreviousIncomeByCategory ?? _d.PreviousIncomeByCategory;
+            var previousExpenditure = finance?.PreviousExpenditureByCategory ?? _d.PreviousExpenditureByCategory;
+            var drivers = ComparableCategories(_d.IncomeBreakdown, previousIncome, 1)
+                .Concat(ComparableCategories(_d.ExpenditureBreakdown, previousExpenditure, -1))
+                .OrderByDescending(c => c.Effect).ToArray();
+            section.Add(new Subheading { Text = _s.Get("details.drivers") });
+            if (drivers.Length == 0)
+            {
+                section.Add(new Note { Text = _s.Get("details.nodrivers") });
+                return;
+            }
+            var table = NewTable(new[] { "details.item", "details.previous", "details.current", "details.effect" }, false, true, true, true);
+            foreach (var row in drivers)
+            {
+                table.Rows.Add(new[] { row.Name, Money(row.Previous), Money(row.Current), PlusMinus(row.Effect) });
+                table.Effects.Add(row.Effect);
+            }
+            section.Add(table);
+            section.Add(new Note { Text = _s.Get("details.driversnote") });
+        }
+
+        private static IEnumerable<(string Name, double Previous, double Current, double Effect)> ComparableCategories(
+            List<(string Name, double? Amount, string Display)> current, Dictionary<string, double> previous, int direction)
+        {
+            if (previous == null) yield break;
+            foreach (var row in current)
+            {
+                if (row.Name == null || row.Amount is not double amount || !previous.TryGetValue(row.Name, out var old)) continue;
+                amount = Math.Abs(amount);
+                old = Math.Abs(old);
+                if (amount != old) yield return (row.Name, old, amount, direction * (amount - old));
+            }
+        }
+
+        private void AddFinanceDetails(ReportSection section, FinancialDetails finance)
+        {
+            var reputation = new Facts();
+            AddFact(reputation, "details.reputationprevious", finance?.PreviousReputation);
+            AddFact(reputation, "details.reputationcurrent", finance?.Reputation);
+            if (reputation.Items.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("details.reputation") });
+                section.Add(reputation);
+            }
+            AddRecords(section, "details.sponsorship", finance?.Sponsors);
+            if (finance?.Merchandise is not { } merchandise) return;
+            var facts = new Facts();
+            if (merchandise.Revenue != null) AddFact(facts, "details.merchrevenue", Money(merchandise.Revenue));
+            if (merchandise.OverseasRevenue != null) AddFact(facts, "details.merchforeign", Money(merchandise.OverseasRevenue));
+            if (merchandise.ShirtsSold is int count) AddFact(facts, "details.shirts", N(count));
+            if (facts.Items.Count > 0)
+            {
+                section.Add(new Subheading { Text = _s.Get("details.merchandise"), Key = "details.merchandise" });
+                section.Add(facts);
+            }
+            AddRecords(section, "details.shirtleaders", merchandise.BestSellingShirts);
+        }
+
+        private ReportSection AwardsAndRecords()
+        {
+            var section = Section("awards");
+            AddMvp(section);
+            if (_d.Details?.Manager is { } manager)
+            {
+                var facts = new Facts();
+                AddFact(facts, "details.managername", manager.Name);
+                AddFact(facts, "details.nationality", manager.Nationality);
+                AddFact(facts, "details.birthdate", manager.BirthDate == null ? null : _s.Date(manager.BirthDate));
+                if (manager.BirthDate is DateTime birth && _d.Date is DateTime reportDate && birth <= reportDate)
+                {
+                    int age = reportDate.Year - birth.Year;
+                    if (birth.AddYears(age) > reportDate) age--;
+                    AddFact(facts, "details.age", _s.Format("details.agevalue", ("age", N(age))));
+                }
+                AddFact(facts, "details.playingcareer", manager.PlayingCareer);
+                if (facts.Items.Count > 0)
+                {
+                    section.Add(new Subheading { Text = _s.Get("details.manager") });
+                    section.Add(facts);
+                }
+            }
+            var awards = SeasonDetails.Rows(_d.Details?.Awards).Concat(_d.Awards)
+                .Where(a => !string.IsNullOrWhiteSpace(a.Name))
+                .GroupBy(a => (a.Name, a.Recipient, a.Date)).Select(group => group.First()).ToArray();
+            if (awards.Length > 0)
+            {
+                foreach (var group in awards.GroupBy(a => a.Category ?? "").OrderBy(g => g.Key))
+                {
+                    var title = group.Key.StartsWith("details.awards.", StringComparison.Ordinal) ? _s.Get(group.Key) : group.Key;
+                    section.Add(new Subheading { Text = string.IsNullOrWhiteSpace(title) ? _s.Get("details.awards") : title });
+                    var table = NewTable(new[] { "details.award", "details.recipient", "transfers.date", "details.notes" });
+                    foreach (var a in group.OrderBy(a => a.Date))
+                        table.Rows.Add(new[] { a.Name, a.Recipient ?? "-", a.Date == null ? "-" : _s.Date(a.Date), a.Detail ?? "-" });
+                    section.Add(table);
+                }
+            }
+            else section.Add(new Note { Text = _s.Get("details.noawards") });
+
+            var leaders = SeasonDetails.Rows(_d.Details?.SeasonLeaders).Where(r => !string.IsNullOrWhiteSpace(r.Name)).ToList();
+            if (leaders.Count == 0)
+            {
+                var played = _d.Squad.Where(p => p.Appearances > 0).ToArray();
+                AddLeader("details.goals", played.OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances)
+                    .FirstOrDefault(p => p.Goals > 0), p => _s.Count(p.Goals, "goal"));
+                AddLeader("details.assists", played.OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances)
+                    .FirstOrDefault(p => p.Assists > 0), p => _s.Count(p.Assists, "assist"));
+            }
+            AddRecords(section, "details.seasonleaders", leaders);
+            AddRecords(section, "details.clubrecords", _d.Details?.Records);
+            return section;
+
+            void AddLeader(string key, PlayerSeason player, Func<PlayerSeason, string> value)
+            {
+                if (player == null) return;
+                leaders.Add(new NamedRecord { Name = _s.Get(key), Holder = Marked(player), Value = value(player) });
+            }
+        }
+
+        private void AddRecords(ReportSection section, string heading, List<NamedRecord> records)
+        {
+            var rows = SeasonDetails.Rows(records).Where(r => !string.IsNullOrWhiteSpace(r.Name)).ToArray();
+            if (rows.Length == 0) return;
+            section.Add(new Subheading { Text = _s.Get(heading), Key = heading });
+            var table = NewTable(new[] { "details.item", "details.subject", "details.notes" });
+            foreach (var r in rows) table.Rows.Add(new[] { r.Name, r.Holder ?? "-", r.Value ?? "-" });
+            section.Add(table);
+        }
+
+        private void AddFact(Facts facts, string key, string value)
+        {
+            if (!string.IsNullOrWhiteSpace(value)) facts.Items.Add((_s.Get(key), value));
+        }
+
+        private Table NewTable(string[] keys, params bool[] numeric) =>
+            new() { Headers = keys.Select(_s.Get).ToArray(), Numeric = numeric };
+
+        private static string DisplayCount(int? value) => value is int count ? N(count) : "-";
+    }
+}

@@ -1,0 +1,868 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// Unity component that only forwards Update to <see cref="SeasonController"/>. Kept
+    /// minimal: methods on an injected component must use game-compatible parameter types,
+    /// and the controller's callbacks take plain C# types.
+    /// </summary>
+    public class SeasonReviewBehaviour : MonoBehaviour
+    {
+        private SeasonController _controller;
+        private ReportPanel _panel;
+        private bool _panelCreated;
+
+        public SeasonReviewBehaviour(IntPtr ptr) : base(ptr) { }
+
+        private void Update()
+        {
+            _controller ??= new SeasonController(this);
+            _controller.Update();
+
+            // The in-game panel is an extra: it has its own error handling and never throws here.
+            if (!_panelCreated)
+            {
+                _panelCreated = true;
+                _panel = ReportPanel.Create(_controller);
+            }
+            _panel?.Tick();
+        }
+    }
+
+    /// <summary>
+    /// Runs on Unity's main thread. Watches for the end of the club's season, handles the
+    /// hotkey, and turns game data into reports. Only reads from the game.
+    /// </summary>
+    internal sealed class SeasonController
+    {
+        private const double PeekSeconds = 3;            // how often to look at the in-game date
+        private const double PreparedPeekSeconds = 0.1;
+        private const double PreparedFallbackSeconds = 2;
+        private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
+        private const double RetrySeconds = 30;
+
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck }
+
+        private readonly GameReader _reader = new GameReader();
+        private ReportedSeasons _reported;
+        private PopupHistory _popupHistory;
+        private PopupHistory Popups => _popupHistory ??= new PopupHistory(Plugin.PopupStatePath());
+        private Hotkey _hotkey, _probeHotkey;
+        private string _parsedFrom;
+        private Job _job;
+        private SI.Bindable.Bindings _bindings;
+        private string _seasonKey;
+        private (string Date, string Career, string Club, string Season)? _lastCheck;
+        private string _lastObservedDate;
+        private DateTime _nextPeek, _nextFallbackCheck;
+        private DateTime _nextSameDayCheck = DateTime.MaxValue;
+        private DateTime _nextPanelCheck;
+        private DateTime _nextBusyPeek;
+        private bool _busyInGame;
+        private CompletedPanel _completedPanel;
+        private PreparedPopup _preparedPopup;
+        private CompletedPanel _shownPreparation;
+        private (PanelModel Before, PanelModel After)? _panelRefresh;
+        private DateTime _popupVerifiedUntil;
+        private sealed record CompletedPanel(string Key, string Season, DateTime GameDate, PanelModel Model, bool Prepared = false);
+        private sealed record PreparedPopup(string Key, DateTime Date, PanelModel Model);
+        private sealed record PreparingReport(Job Job, string Key, GameRecord Raw, string Folder, Task<SeasonData> Work);
+        private sealed record SavingReport(Job Job, string Key, Task<string> Work);
+        private PreparingReport _preparingReport;
+        private SavingReport _savingReport;
+
+        private readonly Il2CppSystem.Object _owner; // owns the game-side subscriptions
+        private string _lastLoggedStatus;
+        private string _lastSkippedKey; // "already reported" is logged once per season and session
+        private string _lastPositionRecord; // last league position written, so an unchanged day is not written again
+        private bool _midSeasonDue;
+        private string _midSeasonKey;
+        private DateTime _midSeasonDate;
+        private const int MidSeasonDays = 14; // the mid-season review is offered during the first two weeks of the second half
+        private string _achievementKey;
+        private DateTime? _lastAchievementCheck;
+        private AchievementNotices _notices;
+        private AchievementToast _toast;
+
+        // In-game panel: its read shares the reader but never the report path below.
+        private readonly ReaderTurns _turns = new ReaderTurns();
+        private PanelRead _panelRead;
+        private Action<PanelModel> _panelShow;
+
+        public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
+
+        public void Update()
+        {
+            try
+            {
+                ParseHotkeys();
+                if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
+                FinishBackgroundReport();
+                if (_reader.Busy && GameBusy()) DeferActiveRead();
+                _reader.Tick();
+                if (_reader.Busy)
+                {
+                    // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
+                    _turns.WhileBusy(_panelRead != null && _panelRead.InFlight, _hotkey.PressedThisFrame);
+                    return;
+                }
+                if (_preparingReport != null || _savingReport != null || _panelRead?.InFlight == true)
+                {
+                    if (_hotkey.PressedThisFrame()) _turns.DeferReport();
+                    return;
+                }
+
+                if (_probeHotkey != null && _probeHotkey.PressedThisFrame())
+                {
+                    Probe.Run(true);
+                    return;
+                }
+                if (_turns.ReportTurn(_hotkey.PressedThisFrame))
+                {
+                    if (GameBusy()) _turns.DeferReport();
+                    else StartHotkeyReport();
+                    return;
+                }
+                if (Plugin.AutoReport.Value) WatchSeason();
+
+                // Reports had their turn on this frame; a waiting panel read may use an idle reader.
+                if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(_reader.Busy)) StartPanelRead();
+            }
+            catch (Exception e)
+            {
+                // Never let an exception escape into the game's update loop.
+                Plugin.L.LogWarning($"Season Review update failed: {e.Message}");
+                _job = Job.None;
+            }
+        }
+
+        private void ParseHotkeys()
+        {
+            var text = Plugin.HotkeyText.Value;
+            if (text == _parsedFrom) return;
+            _parsedFrom = text;
+            if (!Hotkey.TryParse(text, out _hotkey))
+            {
+                Plugin.L.LogWarning($"Invalid hotkey '{text}', falling back to Ctrl+F11.");
+                Hotkey.TryParse("Ctrl+F11", out _hotkey);
+            }
+            _probeHotkey = null;
+            if (Plugin.ProbeHotkey.Value && !_hotkey.Disabled && !_hotkey.Shift && Hotkey.TryParse("Shift+" + _hotkey, out var probe))
+                _probeHotkey = probe;
+            Plugin.L.LogInfo($"Hotkey: {_hotkey}" + (_probeHotkey != null ? $", discovery probe: {_probeHotkey}" : ""));
+        }
+
+        // ── In-game panel ──────────────────────────────────────────────────
+
+        /// <summary>
+        /// The panel asks for a fresh read of the loaded career. It waits until the reader is idle
+        /// and no report wants it (see <see cref="ReaderTurns"/>); the result, or a message such
+        /// as "no career loaded", goes to <paramref name="show"/>. Nothing is written.
+        /// </summary>
+        public void RequestPanelRead(Action<PanelModel> show)
+        {
+            AbandonPanel();
+            _panelShow = show;
+            _turns.RequestPanel();
+        }
+
+        /// <summary>The panel was closed: cancel its own work and leave report requests alone.</summary>
+        public void CancelPanelRead()
+        {
+            _turns.CancelPanel();
+            AbandonPanel();
+            _panelShow = null;
+        }
+
+        private void AbandonPanel()
+        {
+            if (_panelRead == null) return;
+            if (_panelRead.ReadingGame && _job == Job.None) _reader.Cancel();
+            _panelRead.Abandon();
+            _panelRead = null;
+        }
+
+        internal bool GameBusy()
+        {
+            var now = DateTime.UtcNow;
+            if (now < _nextBusyPeek) return _busyInGame;
+            _nextBusyPeek = now.AddMilliseconds(350);
+            var bindings = GameReader.TryGetBindings();
+            return _busyInGame = bindings != null && BusyInGame(bindings);
+        }
+
+        private void DeferActiveRead()
+        {
+            if (_panelRead?.ReadingGame == true && _job == Job.None)
+            {
+                AbandonPanel();
+                if (_panelShow != null) _turns.RequestPanel();
+                return;
+            }
+            if (_job == Job.None) return;
+            if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
+            else if (_job != Job.PopupHeader) _lastCheck = null;
+            _job = Job.None;
+            _bindings = null;
+            _reader.Cancel();
+        }
+
+        public bool HasCompletedPanel => _completedPanel != null;
+
+        public PanelModel TakeCompletedPanel()
+        {
+            var now = DateTime.UtcNow;
+            if (_completedPanel is not { } pending || now < _nextPanelCheck) return null;
+            var bindings = GameReader.TryGetBindings();
+            if (bindings == null || BusyInGame(bindings))
+            {
+                _popupVerifiedUntil = DateTime.MinValue;
+                _nextPanelCheck = now.AddSeconds(1);
+                return null;
+            }
+            if (now < _popupVerifiedUntil) return pending.Model;
+            // Cached screen values can still belong to the previous day or save. Bind the
+            // current identity again before presenting the completed report.
+            if (!_reader.Busy && _reader.Start(bindings, _owner, SeasonEnd.BuildIdentityCheck(), header => OnPopupHeader(header, pending)))
+            {
+                _job = Job.PopupHeader;
+                _bindings = bindings;
+            }
+            _nextPanelCheck = now.AddSeconds(1);
+            return null;
+        }
+
+        private void OnPopupHeader(GameRecord header, CompletedPanel pending)
+        {
+            _job = Job.None;
+            _bindings = null;
+            if (!ReferenceEquals(_completedPanel, pending)) return;
+            if (SeasonEnd.KeyOf(header) == pending.Key && GameText.TryParseGameDate(header.Get("CurrentGameDate"), out var date) &&
+                SeasonEnd.HasReachedFinalReviewDate(pending.Season, date))
+            {
+                _popupVerifiedUntil = DateTime.UtcNow.AddSeconds(2);
+                _nextPanelCheck = DateTime.MinValue;
+                return;
+            }
+            _nextPanelCheck = DateTime.UtcNow.AddSeconds(RetrySeconds);
+            Plugin.L.LogInfo("Season review popup waiting: loaded date or season does not yet match the final review.");
+        }
+
+        public void ConfirmCompletedPanel(PanelModel model)
+        {
+            if (_completedPanel is not { } pending || !ReferenceEquals(model, pending.Model)) return;
+            _completedPanel = null;
+            if (pending.Prepared) _shownPreparation = pending;
+            try
+            {
+                Popups.Confirm(pending.Key, pending.GameDate);
+            }
+            catch (Exception e) { Plugin.L.LogWarning($"Could not remember the season review popup: {e.Message}"); }
+            Plugin.L.LogInfo("Season review popup shown.");
+        }
+
+        public PanelModel TakePanelRefresh(PanelModel displayed)
+        {
+            if (_panelRefresh is not { } refresh) return null;
+            _panelRefresh = null;
+            return ReferenceEquals(displayed, refresh.Before) ? refresh.After : null;
+        }
+
+        private void StartPanelRead()
+        {
+            var show = _panelShow;
+            if (show == null) return;
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                _panelRead = new PanelRead(
+                    (spec, done) => bindings != null && _reader.Start(bindings, _owner, spec, done),
+                    Plugin.LoadStrings, Money, Plugin.Version, show, message => Plugin.L.LogWarning(message),
+                    prepareDetails: (data, cancellation) => ReadDetails(data, Plugin.ReportFolder(), cancellation));
+                _panelRead.Start();
+            }
+            catch (Exception e)
+            {
+                // Never let the panel disturb the report path that shares this update.
+                Plugin.L.LogWarning($"Panel read could not start: {e.Message}");
+            }
+        }
+
+        // ── Season-end watch ───────────────────────────────────────────────
+
+        /// <summary>
+        /// Checks the date and career first. Only the preparation day or dates eligible
+        /// for a new final review get a fixture read.
+        /// </summary>
+        private void WatchSeason()
+        {
+            var now = DateTime.UtcNow;
+            if (now < _nextPeek) return;
+            _nextPeek = now.AddSeconds(_preparedPopup != null ? PreparedPeekSeconds : PeekSeconds);
+
+            var bindings = GameReader.TryGetBindings();
+            if (bindings == null) { _lastCheck = null; return; }
+
+            if (InMatch(bindings))
+            {
+                _lastCheck = null; // A result can arrive on the same game day as the previous check.
+                if (_preparedPopup != null) _nextFallbackCheck = DateTime.MinValue;
+                return;
+            }
+            if (GameReader.Peek(bindings, "GameProcessing") == "True")
+            {
+                if (_preparedPopup != null) _nextFallbackCheck = DateTime.MinValue;
+                return;
+            }
+
+            var date = GameReader.Peek(bindings, "CurrentGameDate");
+            var season = GameReader.Peek(bindings, SeasonSpec.Division + ".SeasonName");
+            bool hasDate = GameText.TryParseGameDate(date, out var today);
+            bool armed = _preparedPopup is { } prepared &&
+                (!hasDate || (today.Date >= prepared.Date && today.Date <= prepared.Date.AddDays(1)));
+            if (!armed) _nextPeek = now.AddSeconds(PeekSeconds);
+            double fallbackSeconds = armed ? PreparedFallbackSeconds : FallbackCheckSeconds;
+            bool clockRewound = hasDate && date != _lastObservedDate &&
+                GameText.TryParseGameDate(_lastObservedDate, out var previousDay) && today.Date < previousDay.Date;
+            _lastObservedDate = date;
+            var earliest = SeasonEnd.FinalReviewDate(SeasonDataBuilder.Text(season));
+            bool fallback = !hasDate || (earliest.HasValue && today.Date < earliest.Value);
+            bool farBeforeReview = fallback && hasDate && earliest.Value - today.Date > TimeSpan.FromDays(7);
+
+            bool canPrepare = hasDate && Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value &&
+                _preparedPopup == null && SeasonEnd.IsReviewPreparationDay(SeasonDataBuilder.Text(season), today);
+            if (armed && fallback && !clockRewound && now < _nextFallbackCheck) return;
+            var stamp = (Date: date, Career: GameReader.Peek(bindings, "GameName"),
+                Club: GameReader.Peek(bindings, SeasonSpec.Team + ".Name"), Season: season);
+            bool sameDay = _lastCheck == stamp && now < _nextSameDayCheck;
+            if (fallback)
+            {
+                bool sameClub = _lastCheck is { } last && last.Career == stamp.Career &&
+                    last.Club == stamp.Club && last.Season == stamp.Season;
+                if (!clockRewound && sameClub && !(canPrepare && !sameDay) && now < _nextFallbackCheck) return;
+                _nextFallbackCheck = now.AddSeconds(farBeforeReview ? 60 : fallbackSeconds);
+            }
+            else if (sameDay) return;
+
+            // A prepared popup has already passed a full read. Use the lighter fixture check
+            // directly on the due date. It still verifies the date and career from bound values.
+            bool quickCheck = armed && hasDate && earliest is DateTime due && today.Date >= due;
+            var query = quickCheck ? SeasonEnd.BuildCheck() : SeasonEnd.BuildIdentityCheck();
+            if (_reader.Start(bindings, _owner, query, quickCheck ? OnSeasonCheck : OnSeasonHeader))
+            {
+                _lastCheck = stamp;
+                _nextSameDayCheck = DateTime.MaxValue;
+                _bindings = bindings;
+                _job = quickCheck ? Job.SeasonCheck : Job.SeasonHeader;
+            }
+        }
+
+        private static bool InMatch(SI.Bindable.Bindings bindings) =>
+            GameReader.Peek(bindings, "IsDuringMatch") == "True" || GameReader.Peek(bindings, "IsViewingMatch") == "True";
+
+        private static bool BusyInGame(SI.Bindable.Bindings bindings) =>
+            GameReader.Peek(bindings, "GameProcessing") == "True" || InMatch(bindings);
+
+        private void OnSeasonHeader(GameRecord header)
+        {
+            _job = Job.None;
+            var bindings = _bindings;
+            _bindings = null;
+            var season = SeasonDataBuilder.Text(header.Get(SeasonSpec.Division + ".SeasonName"));
+            if (!GameText.TryParseGameDate(header.Get("CurrentGameDate"), out var date) ||
+                SeasonEnd.FinalReviewDate(season) == null ||
+                SeasonDataBuilder.Text(header.Get(SeasonSpec.Team + ".Name")) == null ||
+                SeasonDataBuilder.Text(header.Get(SeasonSpec.Division + ".Name")) == null)
+            {
+                RetrySeason("waiting for a readable game date, club, division and season");
+                return;
+            }
+            string key = SeasonEnd.KeyOf(header);
+            RecordLeaguePosition(header, season, date);
+            ObserveMidSeason(key, season, date);
+            ObservePopupDate(key, season, date);
+            if (SeasonEnd.HasReachedFinalReviewDate(season, date))
+            {
+                if (!NeedsAutomaticReview(key)) return;
+            }
+            else if (!ShouldPrepare(key, season, date))
+            {
+                TryAchievementCheck(bindings, key, season, date);
+                return;
+            }
+            if (bindings != null && _reader.Start(bindings, _owner, SeasonEnd.BuildCheck(), OnSeasonCheck))
+            {
+                _bindings = bindings;
+                _job = Job.SeasonCheck;
+            }
+            else RetrySeason("waiting for the fixture data reader");
+        }
+
+        /// <summary>
+        /// Keeps the club's league position of each game day for the season chart. The identity
+        /// check reads it anyway, so this costs no extra game read; the file only changes when
+        /// the day or the position does. Never throws.
+        /// </summary>
+        private void RecordLeaguePosition(GameRecord header, string season, DateTime date)
+        {
+            try
+            {
+                if (SeasonDataBuilder.Int(header.Get(SeasonSpec.Team + ".LeaguePosition")) is not int position || position <= 0) return;
+                string career = SeasonEnd.CareerName(SeasonDataBuilder.Text(header.Get("GameName")));
+                string start = SeasonDataBuilder.Text(header.Get("GameStartDate"));
+                string club = SeasonDataBuilder.Text(header.Get(SeasonSpec.Team + ".Name"));
+                string stamp = string.Join("|", career ?? "-", start ?? "-", club ?? "-", season ?? "-",
+                    date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    position.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                if (stamp == _lastPositionRecord) return;
+                _lastPositionRecord = stamp;
+                SeasonHistory.RecordPosition(Plugin.ReportFolder(), career, start, club, season, date, position,
+                    message => Plugin.L.LogWarning(message));
+            }
+            catch (Exception e) { Plugin.L.LogWarning($"Could not record the league position: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// At the season's midpoint (1 January for "2026/27", 1 July for "2026") the panel opens
+        /// once with the interim review, like the final one does on June 1. Remembered per
+        /// career, club and season in the popup history. Never throws.
+        /// </summary>
+        private void ObserveMidSeason(string key, string season, DateTime date)
+        {
+            try
+            {
+                if (!Plugin.PanelEnabled.Value || !Plugin.MidSeasonPopup.Value || _midSeasonDue) return;
+                if (SeasonDataBuilder.SeasonStart(season) is not DateTime start) return;
+                var middle = start.AddMonths(6);
+                if (date.Date < middle || date.Date >= middle.AddDays(MidSeasonDays)) return;
+                string midKey = key + "|midseason";
+                if (_midSeasonKey == midKey || Popups.Contains(midKey)) return;
+                _midSeasonKey = midKey;
+                _midSeasonDate = date.Date;
+                _midSeasonDue = true;
+                Plugin.L.LogInfo("Mid-season review due: the panel opens with the interim review.");
+            }
+            catch (Exception e) { Plugin.L.LogWarning($"Mid-season check failed: {e.Message}"); }
+        }
+
+        /// <summary>True once, when the mid-season review should open now.</summary>
+        public bool TakeMidSeasonPopup()
+        {
+            if (!_midSeasonDue || _completedPanel != null) return false;
+            _midSeasonDue = false;
+            try { Popups.Confirm(_midSeasonKey, _midSeasonDate); }
+            catch (Exception e) { Plugin.L.LogWarning($"Could not remember the mid-season review: {e.Message}"); }
+            return true;
+        }
+
+        // ── Achievement notices ────────────────────────────────────────────
+
+        /// <summary>
+        /// During the season, every AchievementCheckDays game days (and once after loading), reads
+        /// the season in the background like the hotkey review does, only to find achievements
+        /// earned since the last notice. Nothing is written except the notice list. Never throws.
+        /// </summary>
+        private void TryAchievementCheck(SI.Bindable.Bindings bindings, string key, string season, DateTime date)
+        {
+            try
+            {
+                if (bindings == null || !Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value) return;
+                int days = Plugin.AchievementCheckDays.Value;
+                if (days <= 0) return;
+                if (SeasonDataBuilder.SeasonStart(season) is not DateTime start || date.Date < start.AddDays(14)) return;
+                if (_achievementKey == key && _lastAchievementCheck is DateTime last &&
+                    date.Date >= last && (date.Date - last).TotalDays < days) return;
+                _achievementKey = key;
+                _lastAchievementCheck = date.Date;
+                _bindings = bindings;
+                StartFullRead(season, Job.AchievementCheck);
+            }
+            catch (Exception e) { Plugin.L.LogWarning($"Achievement check failed: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// Queues a notice for achievements not announced before in this career, club and season
+        /// (or reached at a higher tier). Before the season ends only achievements that cannot be
+        /// lost again are announced. Never throws.
+        /// </summary>
+        private void QueueAchievementToast(string key, SeasonData data, ReportDocument document, Strings strings)
+        {
+            try
+            {
+                if (!Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value || key == null) return;
+                var shelf = document.Sections.SelectMany(s => s.Blocks).OfType<AchievementShelf>().FirstOrDefault();
+                if (shelf == null || shelf.Badges.Count == 0) return;
+                _notices ??= new AchievementNotices(Plugin.AchievementStatePath());
+                var fresh = shelf.Badges
+                    .Where(b => data.SeasonComplete || ReportBuilder.InSeasonBadges.Contains(b.Id))
+                    .Where(b => _notices.IsNew(key, b.Id, (int)b.Tier))
+                    .ToList();
+                if (fresh.Count == 0) return;
+                foreach (var badge in fresh) _notices.Remember(key, badge.Id, (int)badge.Tier);
+                _notices.Save(message => Plugin.L.LogWarning(message));
+                var goals = data.PastSeasons.FirstOrDefault()?.Challenges;
+                string Named(Badge b) => goals != null && goals.Any(c => c.Id == b.Id && (int)b.Tier >= c.Tier)
+                    ? b.Name + " · " + strings.Get("challenge.toast") : b.Name;
+                var shown = fresh.Take(3).Select(b => new ToastBadge(Named(b), b.Detail, b.Tier, shelf.TierLabel(b.Tier))).ToList();
+                var toast = new AchievementToast(
+                    fresh.Count == 1 ? strings.Get("toast.title") : strings.Format("toast.title.many", ("count", fresh.Count.ToString())),
+                    fresh.Count > 3 ? strings.Format("toast.more", ("count", (fresh.Count - 3).ToString())) : null,
+                    strings.Format("toast.hint", ("key", Plugin.PanelHotkeyText.Value)),
+                    shown);
+                // A notice still waiting is merged, so nothing is lost when two checks finish close together.
+                if (_toast is { } waiting)
+                    toast = toast with
+                    {
+                        Badges = waiting.Badges.Concat(shown).Take(3).ToList(),
+                        Title = strings.Format("toast.title.many", ("count", (waiting.Count + fresh.Count).ToString())),
+                        Count = waiting.Count + fresh.Count,
+                        More = waiting.Count + fresh.Count > 3 ? strings.Format("toast.more", ("count", (waiting.Count + fresh.Count - 3).ToString())) : null,
+                    };
+                else toast = toast with { Count = fresh.Count };
+                _toast = toast;
+                Plugin.L.LogInfo($"Achievements earned: {string.Join(", ", fresh.Select(b => b.Name))}");
+            }
+            catch (Exception e) { Plugin.L.LogWarning($"Could not prepare the achievement notice: {e.Message}"); }
+        }
+
+        /// <summary>The waiting achievement notice, once.</summary>
+        public AchievementToast TakeAchievementToast()
+        {
+            var toast = _toast;
+            _toast = null;
+            return toast;
+        }
+
+        public bool HasAchievementToast => _toast != null;
+
+        /// <summary>
+        /// AI edition: once per season, after the final review is saved, asks the person's AI tool
+        /// (if one is installed and the setting allows it), keeps the answer and writes the page
+        /// again with it. Runs on the report's background task; any failure leaves the ordinary report.
+        /// </summary>
+        private static void TryAiAtSeasonEnd(SeasonData data, ReportDocument document, Strings strings, string root, string reportFolder)
+        {
+            try
+            {
+                // An answer written for the final review already is kept; one written mid-season is replaced.
+                if (Plugin.AiAtSeasonEnd == null || !Plugin.AiAtSeasonEnd.Value || AiEdition.LoadCached(document)?.Final == true) return;
+                AiEdition.ExtraRequest = Plugin.AiExtraRequest?.Value;
+                string engine = AiEngines.Pick(Plugin.AiEngine?.Value);
+                if (engine == null) return;
+                Plugin.L.LogInfo($"AI writing at season end: asking {engine}.");
+                AiEngines.Ask(AiEdition.Prompt(document, strings), engine, Plugin.AiTimeoutSeconds?.Value ?? 300, AiEdition.CachePath(document), final: true, gameDate: document.GameDateText);
+                var fresh = ReportBuilder.Build(data, strings, Money, Plugin.Version); // picks up the kept answer
+                try { ReportFiles.AddSeasonMenu(fresh, root, reportFolder, strings.Get("season.menu")); } catch (Exception) { }
+                fresh.Banner = document.Banner;
+                ReportFiles.Write(reportFolder, ReportFiles.BaseName(data), HtmlRenderer.Render(fresh, interactive: true), MarkdownRenderer.Render(fresh));
+                Plugin.L.LogInfo("AI writing at season end: page written again with the AI texts.");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("AI writing at season end skipped: " + e.Message); }
+        }
+
+        private bool AlreadyReported(string key) => (_reported ??= new ReportedSeasons(Plugin.StatePath())).Contains(key);
+
+        private bool NeedsPopup(string key) => Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value &&
+            _completedPanel?.Key != key && !Popups.Contains(key);
+
+        private void ObservePopupDate(string key, string season, DateTime date)
+        {
+            if (!Plugin.PanelEnabled.Value || !Plugin.AutoOpenPanel.Value || SeasonEnd.FinalReviewDate(season) is not DateTime due)
+                return;
+            if (date.Date < due)
+            {
+                if (_completedPanel?.Key == key) _completedPanel = null;
+                if (_shownPreparation?.Key == key) _shownPreparation = null;
+                if (_preparedPopup?.Key == key && _preparedPopup.Date != date.Date) _preparedPopup = null;
+                // A cached June date can precede the actual day change in the save.
+                if (_lastCheck is { } stamp && GameText.TryParseGameDate(stamp.Date, out var peek) && peek.Date >= due)
+                    _nextSameDayCheck = DateTime.UtcNow.AddSeconds(PreparedFallbackSeconds);
+            }
+            try
+            {
+                if (Popups.Rearm(key, date.Date, due))
+                {
+                    _lastSkippedKey = null;
+                    Plugin.L.LogInfo($"Season review popup rearmed: {date:yyyy-MM-dd}, due {due:yyyy-MM-dd}.");
+                }
+            }
+            catch (IOException e) { Plugin.L.LogWarning($"Could not save the popup history: {e.Message}"); }
+            catch (UnauthorizedAccessException e) { Plugin.L.LogWarning($"Could not save the popup history: {e.Message}"); }
+        }
+
+        private bool ShouldPrepare(string key, string season, DateTime? date) =>
+            _preparedPopup?.Key != key && SeasonEnd.IsReviewPreparationDay(season, date) && NeedsPopup(key);
+
+        private bool NeedsAutomaticReview(string key)
+        {
+            if (!AlreadyReported(key) || NeedsPopup(key)) return true;
+            if (_lastSkippedKey != key)
+            {
+                _lastSkippedKey = key;
+                Plugin.L.LogInfo("Season check: this season's report is already saved; no new automatic review needed.");
+            }
+            return false;
+        }
+
+        private void RetrySeason(string reason)
+        {
+            _nextSameDayCheck = DateTime.UtcNow.AddSeconds(RetrySeconds);
+            if (reason == _lastLoggedStatus) return;
+            _lastLoggedStatus = reason;
+            Plugin.L.LogInfo($"Season check: {reason}; retrying on the same game day.");
+        }
+
+        private void OnSeasonCheck(GameRecord record)
+        {
+            _job = Job.None;
+            var status = SeasonEnd.Evaluate(record);
+            if (status.Incomplete || status.GameDate == null)
+            {
+                RetrySeason(status.GameDate == null ? "game date unavailable" : status.Reason);
+                return;
+            }
+            ObservePopupDate(status.Key, status.Season, status.GameDate.Value);
+            // Log a changed outcome once so remaining fixtures are distinguishable from a missing popup.
+            if (status.Reason != _lastLoggedStatus)
+            {
+                _lastLoggedStatus = status.Reason;
+                Plugin.L.LogInfo($"Season check: {status.Club ?? "-"} {status.Season ?? "-"}: {status.Reason}");
+            }
+            if (!status.ReadyForReview)
+            {
+                if (status.Ended && ShouldPrepare(status.Key, status.Season, status.GameDate))
+                {
+                    _seasonKey = status.Key;
+                    StartFullRead(status.Season, Job.PreparePopup);
+                    return;
+                }
+                // An instant result can arrive between peeks on the same date.
+                if (!status.Ended && status.LeaguePlayed > 0 && status.LeagueRemaining <= 2)
+                    _nextSameDayCheck = DateTime.UtcNow.AddSeconds(RetrySeconds);
+                return;
+            }
+
+            if (!NeedsAutomaticReview(status.Key)) return;
+            if (_preparedPopup is { } prepared)
+            {
+                _preparedPopup = null;
+                if (prepared.Key == status.Key && prepared.Date.AddDays(1) == status.GameDate.Value.Date && NeedsPopup(status.Key))
+                {
+                    _completedPanel = new CompletedPanel(status.Key, status.Season, status.GameDate.Value, prepared.Model, Prepared: true);
+                    _nextPanelCheck = DateTime.MinValue;
+                    _popupVerifiedUntil = DateTime.UtcNow.AddSeconds(2);
+                    Plugin.L.LogInfo("Season review popup ready from the previous day.");
+                }
+            }
+            Plugin.L.LogInfo($"{status.Club}: the {status.Division} {status.Season} season is over. Preparing the season review...");
+            _seasonKey = status.Key;
+            StartFullRead(status.Season, Job.SeasonReport);
+        }
+
+        // ── Hotkey ─────────────────────────────────────────────────────────
+
+        private void StartHotkeyReport()
+        {
+            var bindings = GameReader.TryGetBindings();
+            if (bindings == null)
+            {
+                Plugin.L.LogWarning("Game data unavailable: load a career first.");
+                return;
+            }
+            if (_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnHotkeyHeader))
+            {
+                _bindings = bindings;
+                _job = Job.HotkeyHeader;
+                Plugin.L.LogInfo("Reading season data from the game...");
+            }
+        }
+
+        // First read: which season is it? Then the full read with that season's year.
+        private void OnHotkeyHeader(GameRecord header)
+        {
+            _job = Job.None;
+            var season = SeasonDataBuilder.Text(header.Get(SeasonSpec.Division + ".SeasonName"));
+            if (season == null)
+            {
+                Plugin.L.LogWarning("Game data unavailable: no club or season (are you employed by a club?).");
+                return;
+            }
+            _seasonKey = null;
+            StartFullRead(season, Job.HotkeyReport);
+        }
+
+        // ── Report ─────────────────────────────────────────────────────────
+
+        private void StartFullRead(string season, Job job)
+        {
+            int year = SeasonYear(season);
+            if (year == 0) Plugin.L.LogWarning($"Unrecognised season name '{season}'; transfers will be unavailable.");
+            var bindings = _bindings ?? GameReader.TryGetBindings();
+            if (bindings != null && _reader.Start(bindings, _owner, SeasonSpec.Build(year), raw => OnFullRead(raw, job)))
+                _job = job;
+            else
+            {
+                _bindings = null;
+                if (job is Job.SeasonReport or Job.PreparePopup) _nextSameDayCheck = DateTime.UtcNow.AddSeconds(RetrySeconds);
+                Plugin.L.LogWarning("Game data unavailable: could not start reading the season.");
+            }
+        }
+
+        private void OnFullRead(GameRecord raw, Job job)
+        {
+            _job = Job.None;
+            _bindings = null;
+            var key = job == Job.AchievementCheck ? SeasonEnd.KeyOf(raw) : _seasonKey ?? SeasonEnd.KeyOf(raw);
+            var folder = Plugin.ReportFolder();
+            _preparingReport = new PreparingReport(job, key, raw, folder, Task.Run(() =>
+            {
+                var data = SeasonDataBuilder.Build(raw, message => Plugin.L.LogWarning(message), preparingFinalReview: job == Job.PreparePopup);
+                if (job == Job.SeasonReport && (!data.ReadyForFinalReview || SeasonEnd.KeyOf(raw) != key)) return null;
+                if (job == Job.PreparePopup && (!data.SeasonComplete || !SeasonEnd.IsReviewPreparationDay(data.Season, data.Date)
+                    || SeasonEnd.KeyOf(raw) != key)) return null;
+                ReadDetails(data, folder, CancellationToken.None);
+                return data;
+            }));
+        }
+
+        private void FinishBackgroundReport()
+        {
+            if (_savingReport is { } saved && saved.Work.IsCompleted)
+            {
+                _savingReport = null;
+                try
+                {
+                    var path = saved.Work.GetAwaiter().GetResult();
+                    if (saved.Job == Job.SeasonReport)
+                    {
+                        _reported ??= new ReportedSeasons(Plugin.StatePath());
+                        _reported.Add(saved.Key);
+                    }
+                    Plugin.L.LogInfo("Season review written: " + path);
+                }
+                catch (Exception e) { ReportFailed(saved.Job, e); }
+            }
+
+            if (_preparingReport is not { } pending || !pending.Work.IsCompleted || GameBusy()) return;
+            _preparingReport = null;
+            try
+            {
+                var data = pending.Work.GetAwaiter().GetResult();
+                if (data == null)
+                {
+                    _nextSameDayCheck = DateTime.UtcNow.AddSeconds(30);
+                    Plugin.L.LogWarning("The full read did not confirm the final review conditions; waiting for the next check.");
+                    return;
+                }
+                var strings = Plugin.LoadStrings();
+                var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
+                if (pending.Job is Job.AchievementCheck or Job.HotkeyReport or Job.SeasonReport)
+                    QueueAchievementToast(pending.Key, data, document, strings);
+                if (pending.Job == Job.AchievementCheck) return;
+                if (pending.Job == Job.PreparePopup)
+                {
+                    if (NeedsPopup(pending.Key))
+                    {
+                        document.Banner = strings.Get("banner.final");
+                        document.Notice = null; // this snapshot is only displayed after the final date is verified
+                        _preparedPopup = new PreparedPopup(pending.Key, data.Date.Value.Date, PanelModelBuilder.Build(document, strings));
+                        _nextPeek = _nextFallbackCheck = DateTime.MinValue;
+                        Plugin.L.LogInfo("Season review popup prepared for June 1.");
+                    }
+                    return;
+                }
+                if (pending.Job == Job.SeasonReport)
+                {
+                    bool replacing = _completedPanel is { Prepared: true } initial && initial.Key == pending.Key;
+                    if (_shownPreparation is { } shown && shown.Key == pending.Key)
+                    {
+                        _panelRefresh = (shown.Model, PanelModelBuilder.Build(document, strings));
+                        _shownPreparation = null;
+                    }
+                    else if (replacing || NeedsPopup(pending.Key))
+                    {
+                        var model = PanelModelBuilder.Build(document, strings);
+                        _completedPanel = new CompletedPanel(pending.Key, data.Season, data.Date.Value, model);
+                        _popupVerifiedUntil = _nextPanelCheck = DateTime.MinValue;
+                        Plugin.L.LogInfo("Season review popup queued.");
+                    }
+                }
+
+                if (pending.Job == Job.SeasonReport && AlreadyReported(pending.Key)) return;
+                var rawDump = Plugin.RawDump.Value;
+                _savingReport = new SavingReport(pending.Job, pending.Key, Task.Run(() =>
+                {
+                    try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // for the club colour of the shirts
+                    // Each career keeps its reports in a folder of its own, so another save with the same
+                    // club never overwrites them; the page is the full browser page with the season menu.
+                    string reportFolder = document.CareerFolder == null ? pending.Folder : System.IO.Path.Combine(pending.Folder, document.CareerFolder);
+                    try { ReportFiles.AddSeasonMenu(document, pending.Folder, reportFolder, strings.Get("season.menu")); }
+                    catch (Exception) { }
+                    var path = ReportFiles.Write(reportFolder, ReportFiles.BaseName(data),
+                        HtmlRenderer.Render(document, interactive: true), MarkdownRenderer.Render(document));
+                    if (data.ReadyForFinalReview)
+                    {
+                        FinanceHistory.SaveCompleted(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        SeasonHistory.SavePlayers(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        SeasonHistory.SaveSeason(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                    }
+                    if (data.ReadyForFinalReview)
+                    {
+                        string aiRoot = pending.Folder; // the AI can take minutes: never hold up the report job
+                        Task.Run(() => TryAiAtSeasonEnd(data, document, strings, aiRoot, reportFolder));
+                    }
+                    if (data.Unavailable.Count > 0)
+                        Plugin.L.LogWarning("Sections without data: " + string.Join(", ", data.Unavailable));
+                    if (rawDump) Plugin.L.LogInfo("Raw data written: " + RawDump.Write(pending.Raw, pending.Folder));
+                    return path;
+                }));
+            }
+            catch (Exception e) { ReportFailed(pending.Job, e); }
+        }
+
+        private void ReportFailed(Job job, Exception error)
+        {
+            if (job is Job.SeasonReport or Job.PreparePopup) _nextSameDayCheck = DateTime.UtcNow.AddSeconds(RetrySeconds);
+            Plugin.L.LogWarning($"Could not write the season review: {error.Message}");
+        }
+
+        private static void ReadDetails(SeasonData data, string folder, CancellationToken cancellation)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            void Warn(string message) => Plugin.L.LogWarning(message);
+            SeasonDetailsFile.ReadInto(data, folder, Warn);
+            data.Artwork = ReportArtwork.Load(data, folder, Warn, Plugin.ArtworkLocations(),
+                message => Plugin.L.LogInfo(message), cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            int fixtures = data.Matches.Count(match => !match.Friendly);
+            Plugin.L.LogInfo($"Starting lineups: {data.MatchLineup?.MatchesWithLineup ?? 0} of {fixtures} competitive fixtures.");
+            if (data.MatchLineup == null && fixtures > 0)
+                Plugin.L.LogInfo($"Lineup sources: {data.FixturesWithArchivedTactics} fixtures with archived tactics, " +
+                    $"{data.ArchivedPositionRows} readable positions, {data.FixturesWithLineupRows} fixtures with lineup rows.");
+            FinanceHistory.ReadPrevious(data, folder, Warn);
+            SeasonHistory.ReadPositions(data, folder, Warn);
+            SeasonHistory.ReadPreviousPlayers(data, folder, Warn);
+            SeasonHistory.ReadPastSeasons(data, folder, Warn);
+            SeasonHistory.ReadPlayerHistory(data, folder, Warn);
+            SeasonHistory.ReadJournal(data, folder, Warn);
+        }
+
+        /// <summary>Calendar year a season starts in: "2026/27" and "2026" both give 2026.</summary>
+        private static int SeasonYear(string season) =>
+            season != null && season.Length >= 4 && int.TryParse(season.Substring(0, 4), out var year) ? year : 0;
+
+        /// <summary>Formats a raw amount (pounds) with the game's own formatter, which converts
+        /// to the currency chosen in the game's preferences.</summary>
+        private static string Money(double pounds)
+        {
+            try { return FM.UI.ChartCurrencyVisualFunctionLibrary.TranslateCurrencyValue(pounds); }
+            catch (Exception) { return "£" + pounds.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
+        }
+    }
+}

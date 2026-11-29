@@ -1,0 +1,364 @@
+[
+  {
+    "Club": "하버사이드 FC",
+    "Season": "2026/27",
+    "Artwork": {
+      "Crest": "harborside-crest.png",
+      "Kit": "harborside-kit.png"
+    },
+    "Competitions": [
+      {
+        "Name": "노스코스트 프리미어리그",
+        "Expectation": "상위 6위",
+        "Outcome": "2위 · 대륙 대회 진출",
+        "EndDate": "2027-05-23",
+        "TopScorer": "엘리엇 모건 · 20골",
+        "TopAssist": "마테오 로시 · 12도움",
+        "TopRating": "엘리엇 모건 · 7.59"
+      },
+      {
+        "Name": "코스탈 컵",
+        "Expectation": "준결승 진출",
+        "Outcome": "우승",
+        "EndDate": "2027-05-29",
+        "FinalResult": "하버사이드 FC 2–0 그린포트",
+        "WonTitle": true,
+        "TopScorer": "엘리엇 모건 · 3골",
+        "TopAssist": "마테오 로시 · 3도움",
+        "TopRating": "엘리엇 모건 · 7.87",
+        "TeamStats": "5경기 · 11득점 · 3실점",
+        "PlayerRatings": "엘리엇 모건 7.87 · 마테오 로시 7.63",
+        "Rules": "단판 토너먼트 · 동점 시 연장전과 승부차기"
+      },
+      {
+        "Name": "내셔널 컵",
+        "Expectation": "8강 진출",
+        "Outcome": "준결승 탈락",
+        "EndDate": "2027-04-10",
+        "FinalResult": "하버사이드 FC 1–2 브릭턴",
+        "TopScorer": "루카 마린 · 3골",
+        "TopAssist": "이사크 린드 · 2도움",
+        "TopRating": "루카 마린 · 7.48"
+      }
+    ],
+    "LeagueAdjustments": [
+      {
+        "Name": "승점 3점 차감",
+        "Holder": "스톤브리지",
+        "Value": "재정 규정 위반"
+      }
+    ],
+    "LeaguePositionHistory": [
+      "8월 12위",
+      "10월 8위",
+      "12월 5위",
+      "2월 4위",
+      "4월 3위",
+      "5월 2위"
+    ],
+    "Lineup": {
+      "Formation": "4-2-3-1 DM 넓게",
+      "Tactic": "측면 전개 · 공을 잃으면 즉시 압박",
+      "Players": [
+        {
+          "Name": "노아 베넷",
+          "Position": "GK",
+          "Line": 0,
+          "Starts": 43,
+          "SubstituteAppearances": 2,
+          "Goals": 0,
+          "Assists": 0,
+          "Rating": 7.15
+        },
+        {
+          "Name": "다니엘 프라이스",
+          "Position": "DL",
+          "Line": 1,
+          "Starts": 37,
+          "SubstituteAppearances": 3,
+          "Goals": 2,
+          "Assists": 3,
+          "Rating": 7.24
+        },
+        {
+          "Name": "조지 리드",
+          "Position": "DCL",
+          "Line": 1,
+          "Starts": 34,
+          "SubstituteAppearances": 4,
+          "Goals": 3,
+          "Assists": 6,
+          "Rating": 7.22
+        },
+        {
+          "Name": "라파엘 코스타",
+          "Position": "DCR",
+          "Line": 1,
+          "Starts": 33,
+          "SubstituteAppearances": 4,
+          "Goals": 4,
+          "Assists": 4,
+          "Rating": 7.18
+        },
+        {
+          "Name": "요나스 베리",
+          "Position": "DR",
+          "Line": 1,
+          "Starts": 32,
+          "SubstituteAppearances": 7,
+          "Goals": 1,
+          "Assists": 5,
+          "Rating": 7.11
+        },
+        {
+          "Name": "테오 월시",
+          "Position": "DML",
+          "Line": 2,
+          "Starts": 28,
+          "SubstituteAppearances": 10,
+          "Goals": 5,
+          "Assists": 6,
+          "Rating": 7.08
+        },
+        {
+          "Name": "밀로 그랜트",
+          "Position": "DMR",
+          "Line": 2,
+          "Starts": 25,
+          "SubstituteAppearances": 8,
+          "Goals": 3,
+          "Assists": 2,
+          "Rating": 7.09
+        },
+        {
+          "Name": "루카 마린",
+          "Position": "AML",
+          "Line": 3,
+          "Starts": 30,
+          "SubstituteAppearances": 11,
+          "Goals": 8,
+          "Assists": 7,
+          "Rating": 7.27
+        },
+        {
+          "Name": "마테오 로시",
+          "Position": "AMC",
+          "Line": 3,
+          "Starts": 39,
+          "SubstituteAppearances": 5,
+          "Goals": 12,
+          "Assists": 16,
+          "Rating": 7.49
+        },
+        {
+          "Name": "이사크 린드",
+          "Position": "AMR",
+          "Line": 3,
+          "Starts": 35,
+          "SubstituteAppearances": 7,
+          "Goals": 7,
+          "Assists": 11,
+          "Rating": 7.33
+        },
+        {
+          "Name": "엘리엇 모건",
+          "Position": "ST",
+          "Line": 4,
+          "Starts": 41,
+          "SubstituteAppearances": 4,
+          "Goals": 24,
+          "Assists": 8,
+          "Rating": 7.62
+        }
+      ]
+    },
+    "Finances": {
+      "PreviousReputation": "국내 인지도 · 3.0성",
+      "Reputation": "대륙 인지도 · 3.5성",
+      "PreviousIncome": 104400000,
+      "PreviousExpenditure": 116000000,
+      "PreviousIncomeByCategory": {
+        "중계권": 42500000,
+        "스폰서": 27000000,
+        "입장권": 21000000,
+        "대회 상금": 9200000,
+        "상품 판매": 4700000
+      },
+      "PreviousExpenditureByCategory": {
+        "선수 급여": 44000000,
+        "이적료": 18500000,
+        "기타 운영비": 53500000
+      },
+      "Sponsors": [
+        {
+          "Name": "메인 유니폼 후원",
+          "Holder": "머리디언 뱅크",
+          "Value": "2년 재계약 · 연 £18.0M"
+        },
+        {
+          "Name": "훈련복 후원",
+          "Holder": "애틀러스 스포츠",
+          "Value": "3년 신규 계약 · 연 £5.5M"
+        }
+      ],
+      "Merchandise": {
+        "Revenue": 6800000,
+        "OverseasRevenue": 2400000,
+        "ShirtsSold": 146230,
+        "BestSellingShirts": [
+          {
+            "Name": "1위",
+            "Holder": "엘리엇 모건",
+            "Value": "9번 · 35,200장"
+          },
+          {
+            "Name": "2위",
+            "Holder": "마테오 로시",
+            "Value": "10번 · 29,450장"
+          },
+          {
+            "Name": "3위",
+            "Holder": "이사크 린드",
+            "Value": "7번 · 18,840장"
+          },
+          {
+            "Name": "4위",
+            "Holder": "루카 마린",
+            "Value": "11번 · 15,160장"
+          },
+          {
+            "Name": "5위",
+            "Holder": "노아 베넷",
+            "Value": "1번 · 11,760장"
+          }
+        ]
+      }
+    },
+    "Manager": {
+      "Name": "정하늘",
+      "Nationality": "대한민국",
+      "BirthDate": "1991-04-17",
+      "PlayingCareer": "성인 국가대표 출전 없음"
+    },
+    "SeasonLeaders": [
+      {
+        "Name": "최다 득점",
+        "Holder": "엘리엇 모건",
+        "Value": "24골"
+      },
+      {
+        "Name": "최다 도움",
+        "Holder": "마테오 로시",
+        "Value": "16도움"
+      },
+      {
+        "Name": "최다 경기 MVP",
+        "Holder": "엘리엇 모건",
+        "Value": "8회"
+      },
+      {
+        "Name": "최고 평균 평점",
+        "Holder": "엘리엇 모건",
+        "Value": "7.62"
+      },
+      {
+        "Name": "90분당 최다 패스 성공",
+        "Holder": "조지 리드",
+        "Value": "76.4회"
+      }
+    ],
+    "Awards": [
+      {
+        "Category": "감독 수상",
+        "Name": "4월 이달의 감독",
+        "Recipient": "정하늘",
+        "Date": "2027-05-03",
+        "Detail": "리그 4경기 4승"
+      },
+      {
+        "Category": "구단 수상",
+        "Name": "팬 선정 올해의 선수",
+        "Recipient": "엘리엇 모건",
+        "Date": "2027-05-30",
+        "Detail": "팬 투표 42%"
+      },
+      {
+        "Category": "구단 수상",
+        "Name": "올해의 영플레이어",
+        "Recipient": "테오 월시",
+        "Date": "2027-05-30",
+        "Detail": "평균 평점 7.08"
+      },
+      {
+        "Category": "구단 수상",
+        "Name": "시즌 최고의 영입",
+        "Recipient": "마테오 로시",
+        "Date": "2027-05-30",
+        "Detail": "12골 · 16도움"
+      },
+      {
+        "Category": "구단 수상",
+        "Name": "시즌 최고의 골",
+        "Recipient": "이사크 린드",
+        "Date": "2027-03-13",
+        "Detail": "스톤브리지전 중거리 골"
+      },
+      {
+        "Category": "대회 수상",
+        "Name": "코스탈 컵 최우수 선수",
+        "Recipient": "엘리엇 모건",
+        "Date": "2027-05-29",
+        "Detail": "대회 3골 · 평점 7.87"
+      }
+    ],
+    "Records": [
+      {
+        "Name": "한 시즌 팀 최다 득점",
+        "Holder": "엘리엇 모건",
+        "Value": "24골 · 종전 22골"
+      },
+      {
+        "Name": "한 시즌 팀 최다 도움",
+        "Holder": "마테오 로시",
+        "Value": "16도움 · 종전 14도움"
+      },
+      {
+        "Name": "한 시즌 최다 무실점",
+        "Holder": "노아 베넷",
+        "Value": "16경기 · 종전 14경기"
+      },
+      {
+        "Name": "한 시즌 최다 경기 MVP",
+        "Holder": "엘리엇 모건",
+        "Value": "8회 · 종전 6회"
+      },
+      {
+        "Name": "한 시즌 최다 경고·퇴장",
+        "Holder": "조지 리드",
+        "Value": "경고 11회 · 퇴장 1회"
+      },
+      {
+        "Name": "구단 최연소 득점",
+        "Holder": "민준 박",
+        "Value": "17세 112일"
+      },
+      {
+        "Name": "구단 최고령 득점",
+        "Holder": "벤 밀스",
+        "Value": "37세 214일"
+      }
+    ],
+    "TransferNotes": [
+      {
+        "Name": "최고 이적료 영입",
+        "Holder": "마테오 로시",
+        "Value": "웨스트게이트 → 하버사이드 FC · £12.0M"
+      },
+      {
+        "Name": "최고 이적료 방출",
+        "Holder": "잭 오언스",
+        "Value": "하버사이드 FC → 오크버러 · £8.5M"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1429 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// The season review inside the game: a UI Toolkit panel on our own GameObject, UIDocument
+    /// and PanelSettings, drawn from a <see cref="PanelModel"/>. It only reads from the game
+    /// (the list of UI documents and panel settings, and the font of one game label) and only
+    /// creates and removes its own objects; no game element is changed and nothing is written
+    /// to disk (every entry point runs with disk writes forbidden).
+    ///
+    /// The panel is an extra. Its first unexpected error disables it for the rest of the
+    /// session, logs once and removes its own objects; the report writer is never involved.
+    /// </summary>
+    internal sealed partial class ReportPanel
+    {
+        private const int VkEscape = 0x1B;
+        private const int VkLeft = 0x25, VkUp = 0x26, VkRight = 0x27, VkDown = 0x28;
+        private bool _leftWasDown, _rightWasDown, _scrollBroken;
+        private const string OwnName = "SeasonRecapKRPanel";
+        private const string DefaultThemePanel = "HighlightingLayerSettings";
+        private const int FallbackCharsPerLine = 120; // only for the positioned-text fallback
+
+        // Dashboard palette: deep navy page, bordered navy cards, amber headings.
+        private static readonly Color BoxBg = new Color(0.043f, 0.067f, 0.106f, 1f);
+        private static readonly Color TitleBg = new Color(0.075f, 0.114f, 0.173f, 1f);
+        private static readonly Color TileBg = new Color(0.106f, 0.153f, 0.227f, 1f);
+        private static readonly Color TabBg = new Color(0.075f, 0.114f, 0.173f, 1f);
+        private static readonly Color TabActiveBg = new Color(0.239f, 0.188f, 0.094f, 1f);
+        private static readonly Color PagingActionBg = new Color(0.949f, 0.678f, 0.239f, 1f);
+        private static readonly Color CloseBg = new Color(0.106f, 0.153f, 0.227f, 1f);
+        private static readonly Color HeadRowBg = new Color(0.098f, 0.145f, 0.212f, 1f);
+        private static readonly Color AltRowBg = new Color(0.086f, 0.129f, 0.192f, 1f);
+        private static readonly Color HighlightBg = new Color(0.094f, 0.141f, 0.208f, 1f);
+        private static readonly Color CardBorder = new Color(0.165f, 0.224f, 0.318f, 1f);
+        private static readonly Color TextColor = new Color(0.937f, 0.949f, 0.965f, 1f);
+        private static readonly Color DimColor = new Color(0.600f, 0.663f, 0.749f, 1f);
+        private static readonly Color AccentColor = new Color(0.961f, 0.690f, 0.247f, 1f);
+        private static readonly Color UrgentColor = new Color(1f, 0.408f, 0.373f, 1f);  // contract under a year: red
+        private static readonly Color SoonColor = new Color(1f, 0.635f, 0.255f, 1f);    // under two years: orange
+        private static readonly Color NoticeColor = new Color(0.961f, 0.690f, 0.247f, 1f);
+
+        private readonly SeasonController _controller;
+        private Hotkey _hotkey;
+        private string _hotkeyParsedFrom;
+        private bool _disabled, _open, _escWasDown;
+        private bool _openWhenIdle;
+        private int _generation;
+
+        // Our own objects; all of them are removed on close.
+        private GameObject _object;
+        private PanelSettings _settings;
+        private VisualElement _box, _body;
+        private readonly List<Button> _tabButtons = new();
+        private Button _previousPage, _nextPage;
+        private Label _pagePosition;
+        private int _pageIndex;
+        private readonly List<Il2CppSystem.Action> _handlers = new(); // click handlers, kept alive while shown
+        private PanelModel _model;
+        private ScrollView[] _tabViews;
+        private readonly List<(VisualElement Row, List<(VisualElement Portrait, Label Name, Label Rating)> Players)> _pitchRows = new();
+        private int _pitchRowHeight;
+
+        private bool _stylesProbed, _rows, _wrap, _right, _clip, _absolute, _haveFont, _loggedHost, _loggedLayout;
+        private StyleEnum<Overflow> _hidden;
+        private int _measureIn; // frames until the tab's layout is measured for the log (0 = not waiting)
+        private ScrollView _measureView;
+        private StyleEnum<FlexDirection> _rowDirection;
+        private PanelSize _panelSize = PanelSize.Large;
+        private StyleEnum<WhiteSpace> _wrapNormal;
+        private StyleEnum<TextAnchor> _alignRight;
+        private FontDefinition _font;
+        /// <summary>Panel settings of the game screen whose label showed Korean: its text settings hold the
+        /// fallback fonts that draw Hangul (custom skins can keep them on a different panel).</summary>
+        private PanelSettings _hangulPanel;
+
+        private ReportPanel(SeasonController controller) => _controller = controller;
+
+        /// <summary>Null when the panel is switched off in the settings.</summary>
+        public static ReportPanel Create(SeasonController controller)
+        {
+            try
+            {
+                if (!Plugin.PanelEnabled.Value) return null;
+                return new ReportPanel(controller);
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("In-game panel unavailable: " + e.Message);
+                return null;
+            }
+        }
+
+        // ── Keys ───────────────────────────────────────────────────────────
+
+        /// <summary>Call once per frame.</summary>
+        public void Tick()
+        {
+            if (_disabled)
+            {
+                // A switched-off panel still takes its achievement notice away.
+                if (_toastObject != null) HideToast();
+                return;
+            }
+            try
+            {
+                ParseHotkey();
+                FitPitch();
+                TickArtwork();
+                TickToast();
+                TickAi();
+                if (_measureIn > 0 && --_measureIn == 0) LogLayout();
+                if (_controller.HasCompletedPanel && GameHasFocus()
+                    && _controller.TakeCompletedPanel() is { } completed)
+                {
+                    bool shown = false;
+                    Guarded("season end", () =>
+                    {
+                        _controller.CancelPanelRead();
+                        _openWhenIdle = false;
+                        _generation++;
+                        if (!_open) CreateHost();
+                        _open = true;
+                        _escWasDown = _leftWasDown = _rightWasDown = true;
+                        Render(completed);
+                        shown = true;
+                    });
+                    if (shown) _controller.ConfirmCompletedPanel(completed);
+                    return;
+                }
+                if (!_open && !_openWhenIdle && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())
+                {
+                    Guarded("mid-season", Open);
+                    return;
+                }
+                if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
+                    Guarded("refresh", () => Render(refreshed, _pageIndex));
+                if (_hotkey.PressedThisFrame())
+                {
+                    if (_open) Guarded("close", () => Close());
+                    else if (_openWhenIdle) _openWhenIdle = false;
+                    else if (_controller.GameBusy()) _openWhenIdle = true;
+                    else Guarded("open", Open);
+                    return;
+                }
+                if (_openWhenIdle && GameHasFocus() && !_controller.GameBusy())
+                {
+                    _openWhenIdle = false;
+                    Guarded("open", Open);
+                    return;
+                }
+                if (!_open) return; // Esc is not read at all while the panel is closed
+
+                var escDown = IsDown(VkEscape) && GameHasFocus();
+                if (escDown && !_escWasDown) Guarded("close", () => Close());
+                _escWasDown = escDown;
+                if (_open) ArrowKeys();
+            }
+            catch (Exception e) { Disable("keys", e); }
+        }
+
+        private void ParseHotkey()
+        {
+            var text = Plugin.PanelHotkeyText.Value;
+            if (text == _hotkeyParsedFrom) return;
+            _hotkeyParsedFrom = text;
+            if (!Hotkey.TryParse(text, out _hotkey))
+            {
+                Plugin.L.LogWarning($"Invalid PanelHotkey '{text}', falling back to {Plugin.DefaultPanelHotkey}.");
+                Hotkey.TryParse(Plugin.DefaultPanelHotkey, out _hotkey);
+            }
+            // Older versions defaulted to F10, and BepInEx keeps the value in existing config
+            // files. Only point it out; the user's setting is never changed.
+            if (_hotkey.ToString() == "F10" && OtherPluginLoaded("com.woba.fm26.managerlife"))
+                Plugin.L.LogWarning($"PanelHotkey F10 is also ManagerLife's panel key, so both panels open. "
+                                    + $"Set PanelHotkey (e.g. {Plugin.DefaultPanelHotkey}) in BepInEx/config/{Plugin.Guid}.cfg while the game is closed.");
+            if (!_hotkey.Disabled && Hotkey.TryParse(Plugin.HotkeyText.Value, out var report) && report.ToString() == _hotkey.ToString())
+                Plugin.L.LogWarning($"PanelHotkey and Hotkey are both {_hotkey}: the key will open the panel and write a report.");
+            Plugin.L.LogInfo($"Panel hotkey: {_hotkey}");
+        }
+
+        private static bool OtherPluginLoaded(string guid)
+        {
+            try { return BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(guid); }
+            catch (Exception) { return false; }
+        }
+
+        // ── Open / close ───────────────────────────────────────────────────
+
+        private void Open()
+        {
+            int generation = ++_generation;
+            var strings = Plugin.LoadStrings();
+
+            CreateHost();
+            _open = true;
+            _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
+            Render(PanelModelBuilder.Message(strings, "panel.loading"));
+
+            _controller.RequestPanelRead(model => Guarded("show", () =>
+            {
+                if (_open && generation == _generation) Render(model);
+            }));
+        }
+
+        private void Close()
+        {
+            _open = false;
+            _generation++;
+            _controller.CancelPanelRead();
+            Teardown();
+        }
+
+        /// <summary>Removes only what we created.</summary>
+        private void Teardown()
+        {
+            ClearArtwork();
+            try { if (_object != null) UnityEngine.Object.Destroy(_object); }
+            catch (Exception e) { Plugin.L.LogWarning("Panel: could not remove its GameObject: " + e.Message); }
+            try { if (_settings != null) UnityEngine.Object.Destroy(_settings); }
+            catch (Exception e) { Plugin.L.LogWarning("Panel: could not remove its PanelSettings: " + e.Message); }
+            _object = null;
+            _settings = null;
+            _box = null;
+            _tooltip = null;
+            _body = null;
+            _model = null;
+            _tabViews = null;
+            _pitchRows.Clear();
+            _measureView = null;
+            _measureIn = 0;
+            _tabButtons.Clear();
+            _handlers.Clear();
+        }
+
+        // ── Safety ─────────────────────────────────────────────────────────
+
+        /// <summary>Every entry point of the panel: read-only on disk, and an error only ever disables the panel.</summary>
+        private void Guarded(string what, Action action)
+        {
+            if (_disabled) return;
+            try
+            {
+                using (DiskWrites.Forbid(PanelRead.Reason)) action();
+            }
+            catch (Exception e) { Disable(what, e); }
+        }
+
+        private void Disable(string what, Exception e)
+        {
+            if (_disabled) return;
+            _disabled = true;
+            _open = false;
+            Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
+            try { _controller.CancelPanelRead(); } catch (Exception) { }
+            Teardown();
+        }
+
+        // ── Host: our own PanelSettings, GameObject and UIDocument ─────────
+
+        /// <summary>
+        /// A full-screen overlay document of our own, themed like the game, with a root that
+        /// lets the pointer through. Used by the panel and by the achievement notice.
+        /// </summary>
+        private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
+        {
+            var gameSettings = Resources.FindObjectsOfTypeAll(Il2CppType.Of<PanelSettings>())
+                .Select(o => o.TryCast<PanelSettings>())
+                .Where(p => p != null && !p.name.StartsWith(OwnName, StringComparison.Ordinal)).ToList();
+            var documents = new List<UIDocument>();
+            Try(() => documents.AddRange(UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>())
+                .Select(o => o.TryCast<UIDocument>())
+                .Where(doc => doc != null && doc.isActiveAndEnabled && !doc.gameObject.name.StartsWith(OwnName, StringComparison.Ordinal))));
+            PanelSettings activeTheme = null;
+            foreach (var gameDocument in documents)
+            {
+                if (Try(() => activeTheme = gameDocument.panelSettings) && HasTheme(activeTheme)) break;
+                activeTheme = null;
+            }
+            var themeSource = gameSettings.FirstOrDefault(p => p.name == DefaultThemePanel && HasTheme(p))
+                              ?? activeTheme ?? gameSettings.FirstOrDefault(HasTheme);
+            float highestOrder = gameSettings.Count > 0 ? gameSettings.Max(p => p.sortingOrder) : 0f;
+
+            // A skin change can replace the font assets between openings.
+            _font = default;
+            _haveFont = false;
+            _hangulPanel = null;
+            bool themeFont = string.Equals(Plugin.PanelFont?.Value?.Trim(), "theme", StringComparison.OrdinalIgnoreCase);
+            if (!Try(() => FindGameFont(documents)))
+                Plugin.L.LogDebug("Panel: game font discovery unavailable.");
+            if (themeFont)
+            {
+                _font = default;
+                _haveFont = false;
+            }
+            if (!_stylesProbed) ProbeStyles();
+
+            PanelSettings settings;
+            ownSettings = null;
+            float documentOrder = 0f;
+            string how;
+            try
+            {
+                var own = ScriptableObject.CreateInstance(Il2CppType.Of<PanelSettings>()).Cast<PanelSettings>();
+                ownSettings = own;
+                own.name = objectName + "Settings";
+                own.hideFlags = HideFlags.HideAndDontSave;
+                var appliedTheme = themeSource;
+                if (!ApplyTheme(own, appliedTheme))
+                    appliedTheme = activeTheme != themeSource && ApplyTheme(own, activeTheme) ? activeTheme : null;
+                // The game's text settings hold its fallback fonts (Korean glyphs among them on some
+                // skins); without them our labels can lose every character the main font lacks.
+                bool textCopied = false;
+                foreach (var textSource in new[] { _hangulPanel, activeTheme, appliedTheme, themeSource }.Concat(gameSettings))
+                {
+                    if (textSource == null) continue;
+                    if (Try(() =>
+                        {
+                            var gameText = textSource.textSettings;
+                            if (gameText == null) throw new InvalidOperationException();
+                            own.textSettings = gameText;
+                        }))
+                    {
+                        textCopied = true;
+                        break;
+                    }
+                }
+                if (!textCopied) Plugin.L.LogDebug("Panel: game text settings not found.");
+                own.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                own.referenceResolution = new Vector2Int(1920, 1080);
+                own.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+                own.match = 0.5f;
+                own.sortingOrder = highestOrder + 100f + orderOffset;
+                settings = own;
+                how = $"own panel settings above the game's (order {own.sortingOrder}), theme from '{(appliedTheme != null ? appliedTheme.name : "none")}'";
+            }
+            catch (Exception e)
+            {
+                // Known alternative, not an error: share the game's themed panel, drawn last.
+                try { if (ownSettings != null) UnityEngine.Object.Destroy(ownSettings); } catch (Exception) { }
+                ownSettings = null;
+                settings = activeTheme ?? themeSource ?? throw new InvalidOperationException("no panel settings available: " + e.Message);
+                documentOrder = 10000f + orderOffset;
+                how = $"shared panel settings '{settings.name}' (own ones could not be created: {e.Message})";
+            }
+
+            var host = new GameObject(objectName);
+            host.SetActive(false); // configure before UIDocument.OnEnable runs
+            UnityEngine.Object.DontDestroyOnLoad(host);
+            var overlayDocument = host.AddComponent(Il2CppType.Of<UIDocument>()).Cast<UIDocument>();
+            overlayDocument.panelSettings = settings;
+            overlayDocument.sortingOrder = documentOrder;
+            host.SetActive(true);
+
+            // Our document's full-screen root: lets clicks outside the box through to the game.
+            var root = overlayDocument.rootVisualElement;
+            root.pickingMode = PickingMode.Ignore;
+            root.style.flexGrow = new StyleFloat(1f);
+            root.style.width = new StyleLength(Length.Percent(100f));
+            root.style.height = new StyleLength(Length.Percent(100f));
+            return (host, root, how);
+        }
+
+        private void CreateHost()
+        {
+            var (host, root, how) = CreateDocument(OwnName, 0f, out var own);
+            _object = host;
+            _settings = own;
+
+            _box = new VisualElement { name = OwnName + "Box" };
+            _box.pickingMode = PickingMode.Position; // the box itself takes the pointer: nothing reaches the game behind it
+            var s = _box.style;
+            s.flexShrink = new StyleFloat(0f);
+            s.backgroundColor = new StyleColor(BoxBg);
+            if (_clip) s.overflow = _hidden; // nothing is ever drawn outside the panel
+            string placement;
+            _panelSize = PanelLayout.ParseSize(Plugin.PanelSizeText.Value, Plugin.FullScreenPanel.Value);
+            if (_panelSize == PanelSize.Full)
+            {
+                root.pickingMode = PickingMode.Position;
+                s.width = new StyleLength(Length.Percent(100f));
+                s.height = new StyleLength(Length.Percent(100f));
+                if (_absolute) Anchor(_box, 0f);
+                Pad(_box, PanelLayout.FullScreenPadding, 18f);
+                placement = "full viewport";
+            }
+            else
+            {
+                bool large = _panelSize == PanelSize.Large;
+                s.width = new StyleLength(large ? PanelLayout.LargeWidth : PanelLayout.Width);
+                s.height = new StyleLength(large ? PanelLayout.LargeHeight : PanelLayout.Height);
+                s.maxWidth = new StyleLength(Length.Percent(large ? PanelLayout.LargeMaxWidthPercent : PanelLayout.MaxWidthPercent));
+                s.maxHeight = new StyleLength(Length.Percent(large ? PanelLayout.LargeMaxHeightPercent : PanelLayout.MaxHeightPercent));
+                Pad(_box, large ? 20f : PanelLayout.BoxPadding, large ? 14f : 10f);
+                if (large)
+                {
+                    s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = new StyleFloat(1f);
+                    s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(TabActiveBg);
+                }
+                var position = PanelPosition.Center;
+                if (!large && !PanelLayout.TryParsePosition(Plugin.PanelPositionText.Value, out position))
+                    Plugin.L.LogWarning($"Invalid PanelPosition '{Plugin.PanelPositionText.Value}', using Center.");
+                var (left, top, right, bottom) = PanelLayout.Margins(position);
+                s.marginLeft = Margin(left);
+                s.marginTop = Margin(top);
+                s.marginRight = Margin(right);
+                s.marginBottom = Margin(bottom);
+                placement = position.ToString();
+            }
+            root.Add(_box);
+
+            if (!_loggedHost)
+            {
+                _loggedHost = true;
+                Plugin.L.LogInfo($"Panel: {how}; {placement}; rows {(_rows ? "side by side" : "as positioned text (fallback)")}, " +
+                                 $"wrapping {(_wrap ? "on" : "unavailable")}, clipping {(_clip ? "on" : "unavailable")}, right-aligned numbers {(_right ? "on" : "unavailable")}, " +
+                                 $"game font {(_haveFont ? "found" : "not found (theme font)")}.");
+            }
+        }
+
+        private static bool HasTheme(PanelSettings settings)
+        {
+            if (settings == null) return false;
+            bool available = false;
+            return Try(() => available = settings.themeStyleSheet != null) && available;
+        }
+
+        private static bool ApplyTheme(PanelSettings panel, PanelSettings source)
+        {
+            if (source == null) return false;
+            Try(() => panel.textSettings = source.textSettings);
+            return Try(() => panel.themeStyleSheet = source.themeStyleSheet);
+        }
+
+        private static StyleLength Margin(float? gap) =>
+            gap.HasValue ? new StyleLength(gap.Value) : new StyleLength(StyleKeyword.Auto);
+
+        /// <summary>
+        /// Style values of generic type exist per enum in the game build, which cannot be checked
+        /// in advance. Each is tried once on an element that is never shown; without them the
+        /// panel still works with a simpler layout.
+        /// </summary>
+        private void ProbeStyles()
+        {
+            _stylesProbed = true;
+            var probe = new VisualElement();
+            _rows = Try(() => { _rowDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); probe.style.flexDirection = _rowDirection; });
+            _wrap = Try(() => { _wrapNormal = new StyleEnum<WhiteSpace>(WhiteSpace.Normal); probe.style.whiteSpace = _wrapNormal; });
+            _right = Try(() => { _alignRight = new StyleEnum<TextAnchor>(TextAnchor.UpperRight); probe.style.unityTextAlign = _alignRight; });
+            _clip = Try(() => { _hidden = new StyleEnum<Overflow>(Overflow.Hidden); probe.style.overflow = _hidden; });
+            _absolute = Try(() => Anchor(probe, 0f));
+        }
+
+        private static void Anchor(VisualElement element, float inset)
+        {
+            var style = element.style;
+            style.left = new StyleLength(inset);
+            style.top = new StyleLength(inset);
+            style.right = new StyleLength(inset);
+            style.bottom = new StyleLength(inset);
+            style.position = new StyleEnum<Position>(Position.Absolute);
+        }
+
+        private static bool Try(Action action)
+        {
+            try { action(); return true; }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Reads a font from the currently active documents.</summary>
+        private void FindGameFont(IEnumerable<UIDocument> documents)
+        {
+            bool korean = string.Equals(Plugin.Language.Value?.Trim(), "ko", StringComparison.OrdinalIgnoreCase);
+            var queue = new Queue<(VisualElement Element, UIDocument Owner)>();
+            foreach (var document in documents)
+            {
+                var root = document.rootVisualElement;
+                if (root != null) queue.Enqueue((root, document));
+            }
+
+            // Korean reports take the font of a label that shows Korean; otherwise the font of a label
+            // with letters (never one with digits only, such as the clock, whose font may lack letters).
+            int visited = 0;
+            bool foundHangul = false;
+            while (queue.Count > 0 && visited < 8000)
+            {
+                var (element, owner) = queue.Dequeue();
+                visited++;
+                var text = element.TryCast<TextElement>();
+                if (text != null && !string.IsNullOrWhiteSpace(text.text))
+                {
+                    var definition = text.resolvedStyle.unityFontDefinition;
+                    if ((definition.fontAsset != null || definition.font != null) && text.text.Any(char.IsLetter))
+                    {
+                        bool hangul = text.text.Any(c => c is >= '\uac00' and <= '\ud7a3');
+                        if (!_haveFont || hangul)
+                        {
+                            _font = definition;
+                            _haveFont = true;
+                        }
+                        if (hangul)
+                        {
+                            foundHangul = true;
+                            Try(() => _hangulPanel = owner.panelSettings);
+                        }
+                        if (!korean || hangul) break;
+                    }
+                }
+                int count = element.childCount;
+                for (int i = 0; i < count; i++) queue.Enqueue((element.ElementAt(i), owner));
+            }
+            if (!korean) return;
+            if (!foundHangul)
+            {
+                // No label showed Korean: the theme's own font (with the game's fallback fonts) is safer
+                // than a font that may have no Korean glyphs at all.
+                _font = default;
+                _haveFont = false;
+            }
+            // Some skins draw Hangul only through a fallback font. When the chosen font cannot draw it
+            // by itself, use the first font of its fallbacks (or of the game's text settings) that can.
+            Try(() =>
+            {
+                object chosen = _haveFont ? (object)_font.fontAsset : null;
+                if (chosen != null && DrawsHangul(chosen, true, false)) return;
+                var candidates = new List<object>();
+                if (chosen != null) candidates.AddRange(Items(Property(chosen, "fallbackFontAssetTable")));
+                if (_hangulPanel != null) candidates.AddRange(Items(Property(Property(_hangulPanel, "textSettings"), "fallbackFontAssets")));
+                foreach (var candidate in candidates)
+                {
+                    if (!DrawsHangul(candidate, false, true)) continue;
+                    var make = typeof(FontDefinition).GetMethod("FromSDFFont");
+                    if (make == null) return;
+                    _font = (FontDefinition)make.Invoke(null, new[] { candidate });
+                    _haveFont = true;
+                    Plugin.L.LogInfo("Panel: using a Korean fallback font of the game for the review.");
+                    return;
+                }
+            });
+        }
+
+        // Reflection keeps these calls optional: a game build without them simply skips the check.
+        private static object Property(object target, string name)
+        {
+            if (target == null) return null;
+            try { return target.GetType().GetProperty(name)?.GetValue(target); }
+            catch (Exception) { return null; }
+        }
+
+        private static List<object> Items(object list)
+        {
+            var items = new List<object>();
+            if (list == null) return items;
+            try
+            {
+                int count = Convert.ToInt32(Property(list, "Count"));
+                var get = list.GetType().GetMethod("get_Item", new[] { typeof(int) });
+                if (get == null) return items;
+                for (int i = 0; i < count && i < 64; i++)
+                {
+                    var item = get.Invoke(list, new object[] { i });
+                    if (item != null) items.Add(item);
+                }
+            }
+            catch (Exception) { /* no list */ }
+            return items;
+        }
+
+        /// <summary>True when the font asset has (or can load) the glyph '한'.</summary>
+        private static bool DrawsHangul(object fontAsset, bool searchFallbacks, bool tryAdd)
+        {
+            if (fontAsset == null) return false;
+            try
+            {
+                var type = fontAsset.GetType();
+                var byChar = type.GetMethod("HasCharacter", new[] { typeof(char), typeof(bool), typeof(bool) });
+                if (byChar != null) return (bool)byChar.Invoke(fontAsset, new object[] { '한', searchFallbacks, tryAdd });
+                var byCode = type.GetMethod("HasCharacter", new[] { typeof(int), typeof(bool), typeof(bool) });
+                if (byCode != null) return (bool)byCode.Invoke(fontAsset, new object[] { (int)'한', searchFallbacks, tryAdd });
+            }
+            catch (Exception) { /* unknown */ }
+            return false;
+        }
+
+        // ── Drawing ────────────────────────────────────────────────────────
+
+        private void Render(PanelModel model, int initialPage = 0)
+        {
+            _model = model;
+            _box.Clear();
+            _tooltip = null;
+            ClearArtwork();
+            _pitchRows.Clear();
+            _pitchRowHeight = 0;
+            _tabButtons.Clear();
+            _handlers.Clear();
+            _hoverHandlers.Clear();
+            _tabViews = new ScrollView[model.Tabs.Count];
+
+            // Title bar with the Close button.
+            var bar = new VisualElement();
+            bar.style.backgroundColor = new StyleColor(TitleBg);
+            bar.style.flexShrink = new StyleFloat(0f);
+            Pad(bar, 10f, 6f);
+            if (_rows) bar.style.flexDirection = _rowDirection;
+            var title = Text(PanelText.Bold(model.Title), 21f, TextColor, rich: true);
+            title.style.flexGrow = new StyleFloat(1f);
+            title.style.flexShrink = new StyleFloat(1f);
+            bar.Add(title);
+            // The buttons sit in a column on the right; past seasons go in the row under them.
+            VisualElement side = null, actions = bar;
+            if (model.Message == null && model.Document != null)
+            {
+                side = new VisualElement();
+                side.style.flexShrink = new StyleFloat(0f);
+                Try(() => side.style.alignItems = new StyleEnum<Align>(_rows ? Align.FlexEnd : Align.FlexStart));
+                actions = new VisualElement();
+                actions.style.flexShrink = new StyleFloat(0f);
+                if (_rows) actions.style.flexDirection = _rowDirection;
+                side.Add(actions);
+                bar.Add(side);
+            }
+            // Achievement notices on/off, saved to the config file at once.
+            if (model.Message == null && Plugin.AchievementToasts != null)
+            {
+                var strings = Plugin.LoadStrings();
+                string ToggleText() => strings.Get(Plugin.AchievementToasts.Value ? "toast.toggle.on" : "toast.toggle.off");
+                Button toggle = null;
+                toggle = MakeButton(ToggleText(), TabBg, () =>
+                {
+                    Plugin.AchievementToasts.Value = !Plugin.AchievementToasts.Value;
+                    toggle.text = ToggleText();
+                    if (!Plugin.AchievementToasts.Value) HideToast();
+                });
+                toggle.style.marginRight = new StyleLength(8f);
+                toggle.style.fontSize = new StyleLength(13f);
+                if (!_rows) toggle.style.width = new StyleLength(200f);
+                actions.Add(toggle);
+            }
+            if (model.Message == null && Plugin.PanelTextScale != null)
+            {
+                var sizeStrings = Plugin.LoadStrings();
+                var size = MakeButton(sizeStrings.Get("panel.textsize." + TextScaleStep()), TabBg, () =>
+                {
+                    int[] steps = { 90, 100, 115 };
+                    int at = System.Array.IndexOf(steps, TextScaleStep());
+                    Plugin.PanelTextScale.Value = steps[(at + 1) % steps.Length];
+                    var current = _model;
+                    int page = _pageIndex;
+                    if (current != null) Render(current, page);
+                });
+                size.style.marginRight = new StyleLength(8f);
+                size.style.fontSize = new StyleLength(13f);
+                if (!_rows) size.style.width = new StyleLength(200f);
+                actions.Add(size);
+            }
+            if (model.Document != null)
+            {
+                var document = model.Document;
+                Button browser = null;
+                browser = MakeButton(Plugin.LoadStrings().Get("panel.openhtml"), TabBg, () => OpenInBrowser(document, browser));
+                browser.style.marginRight = new StyleLength(8f);
+                browser.style.fontSize = new StyleLength(13f);
+                if (!_rows) browser.style.width = new StyleLength(200f);
+                actions.Add(browser);
+                if (!string.Equals(Plugin.AiEngine?.Value?.Trim(), "off", StringComparison.OrdinalIgnoreCase))
+                {
+                    var ai = AiButton(document);
+                    ai.style.marginRight = new StyleLength(8f);
+                    ai.style.fontSize = new StyleLength(13f);
+                    if (!_rows) ai.style.width = new StyleLength(200f);
+                    actions.Add(ai);
+                }
+            }
+            var close = MakeButton(model.Close, CloseBg, () => Close());
+            if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
+            actions.Add(close);
+            if (side != null) AddPastSeasons(side, model.Document);
+            _box.Add(bar);
+
+            if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
+
+            if (model.Message != null)
+            {
+                _box.Add(Spaced(Text(model.Message, 18f, TextColor), 24f, 0f));
+                return;
+            }
+
+            // The contents stay reachable when the game runs in a narrow window.
+            var tabBar = new ScrollView(ScrollViewMode.Horizontal);
+            tabBar.style.flexShrink = new StyleFloat(0f);
+            tabBar.style.marginTop = new StyleLength(8f);
+            tabBar.style.marginBottom = new StyleLength(6f);
+            var groupStrings = Plugin.LoadStrings();
+            for (int i = 0; i < model.Tabs.Count; i++)
+            {
+                int index = i;
+                if ((i == 0 || model.Tabs[i].Group != model.Tabs[i - 1].Group) && groupStrings.Has("panel.group." + model.Tabs[i].Group))
+                {
+                    var caption = Text(groupStrings.Get("panel.group." + model.Tabs[i].Group), 10.5f, DimColor, wrap: false);
+                    caption.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                    caption.style.marginLeft = new StyleLength(i == 0 ? 0f : 10f);
+                    caption.style.marginRight = new StyleLength(4f);
+                    tabBar.Add(caption);
+                }
+                var button = MakeButton(model.Tabs[i].Label, TabBg, () => SelectTab(index));
+                button.style.marginRight = new StyleLength(4f);
+                _tabButtons.Add(button);
+                tabBar.Add(button);
+            }
+            _box.Add(tabBar);
+
+            _body = new VisualElement();
+            _body.style.flexGrow = new StyleFloat(1f);
+            _body.style.flexShrink = new StyleFloat(1f);
+            _body.style.flexBasis = new StyleLength(0f);
+            _box.Add(_body);
+
+            if (model.Tabs.Count > 0)
+            {
+                var pager = new VisualElement();
+                if (_rows)
+                {
+                    pager.style.flexDirection = _rowDirection;
+                    pager.style.alignItems = new StyleEnum<Align>(Align.Center);
+                }
+                pager.style.flexShrink = new StyleFloat(0f);
+                pager.style.backgroundColor = new StyleColor(TitleBg);
+                Pad(pager, 10f, 4f);
+                _previousPage = MakeButton("‹  " + model.PreviousPage, TabBg, () => MovePage(-1));
+                _nextPage = MakeButton(model.NextPage + "  ›", PagingActionBg, () => MovePage(1));
+                _nextPage.style.color = new StyleColor(BoxBg);
+                _previousPage.style.fontSize = _nextPage.style.fontSize = new StyleLength(16f);
+                _pagePosition = Text("", 16f, TextColor);
+                _pagePosition.style.flexGrow = new StyleFloat(1f);
+                _pagePosition.style.flexShrink = new StyleFloat(1f);
+                _pagePosition.style.minWidth = new StyleLength(0f);
+                if (_right) _pagePosition.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                Pad(_pagePosition, 10f, 3f);
+                pager.Add(_previousPage);
+                pager.Add(_pagePosition);
+                pager.Add(_nextPage);
+                _box.Add(Spaced(pager, 6f, 0f));
+                SelectTab(Math.Min(initialPage, model.Tabs.Count - 1));
+            }
+        }
+
+        /// <summary>
+        /// While the panel is open: Left and Right turn the pages (once per press), Up and Down
+        /// scroll the page while held. Off with PanelArrowKeys=false.
+        /// </summary>
+        private void ArrowKeys()
+        {
+            if (Plugin.PanelArrowKeys == null || !Plugin.PanelArrowKeys.Value) return;
+            bool focus = GameHasFocus();
+            bool left = focus && IsDown(VkLeft), right = focus && IsDown(VkRight);
+            if (left && !_leftWasDown) Guarded("previous page", () => MovePage(-1));
+            if (right && !_rightWasDown) Guarded("next page", () => MovePage(1));
+            _leftWasDown = left;
+            _rightWasDown = right;
+            if (!focus || _scrollBroken || _tabViews == null || _pageIndex < 0 || _pageIndex >= _tabViews.Length) return;
+            float delta = (IsDown(VkDown) ? 1f : 0f) - (IsDown(VkUp) ? 1f : 0f);
+            if (delta == 0f) return;
+            var view = _tabViews[_pageIndex];
+            if (view == null) return;
+            try
+            {
+                var offset = view.scrollOffset;
+                view.scrollOffset = new Vector2(offset.x, Math.Max(0f, offset.y + delta * 16f));
+            }
+            catch (Exception e)
+            {
+                _scrollBroken = true;
+                Plugin.L.LogInfo("Panel: arrow-key scrolling unavailable: " + e.Message);
+            }
+        }
+
+        private void MovePage(int step)
+        {
+            if (_model == null) return;
+            int target = _pageIndex + step;
+            if (target >= 0 && target < _model.Tabs.Count) SelectTab(target);
+        }
+
+        private void SelectTab(int index)
+        {
+            if (_model == null || _body == null || index < 0 || index >= _model.Tabs.Count) return;
+            _pageIndex = index;
+            for (int i = 0; i < _tabButtons.Count; i++)
+            {
+                _tabButtons[i].style.backgroundColor = new StyleColor(i == index ? TabActiveBg : TabBg);
+                _tabButtons[i].style.color = new StyleColor(i == index ? NoticeColor : TextColor);
+            }
+
+            _tabViews[index] ??= TabView(_model.Tabs[index], index == 0); // built the first time the tab is opened
+            _body.Clear();
+            _body.Add(_tabViews[index]);
+            _pagePosition.text = _model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label;
+            Try(() => _previousPage.SetEnabled(index > 0));
+            Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
+            if (!_loggedLayout)
+            {
+                _measureView = _tabViews[index];
+                _measureIn = 5; // let the layout settle first
+            }
+        }
+
+        /// <summary>
+        /// Writes the measured widths of the open tab to the log, once per session: the proof
+        /// that the content is as wide as the visible area and no wider. Only reads our own elements.
+        /// </summary>
+        private void LogLayout()
+        {
+            try
+            {
+                var view = _measureView;
+                _measureView = null;
+                if (view == null || _box == null) return;
+                float viewport = view.contentViewport.layout.width, content = view.contentContainer.layout.width, widest = 0f;
+                if (float.IsNaN(viewport) || viewport <= 0f) return; // not laid out yet: try again with the next tab
+                var container = view.contentContainer;
+                int count = container.childCount;
+                for (int i = 0; i < count; i++) widest = Math.Max(widest, container.ElementAt(i).layout.xMax);
+                _loggedLayout = true;
+                Plugin.L.LogInfo($"Panel layout: panel {_box.layout.width:0.#} x {_box.layout.height:0.#}, tab area {viewport:0.#} wide, " +
+                                 $"content {content:0.#}, widest row ends at {widest:0.#}" +
+                                 (widest > viewport + 0.5f || content > viewport + 0.5f ? " (WIDER than the tab area)." : " (fits)."));
+            }
+            catch (Exception e)
+            {
+                _loggedLayout = true; // a measurement only: never a reason to disable the panel
+                Plugin.L.LogInfo("Panel layout could not be measured: " + e.Message);
+            }
+        }
+
+        /// <param name="signs">Colours a value green or red by its sign (e.g. finance figures).</param>
+        /// <param name="tileWidth">Fixed tile width for wrapping grids; full-width rows stretch their tiles instead.</param>
+        private static Color ZoneColor(string zone) => zone switch
+        {
+            "champion" => new Color(0.96f, 0.76f, 0.30f, 1f),
+            "europe" => new Color(0.36f, 0.62f, 0.98f, 1f),
+            "europe2" => new Color(0.93f, 0.40f, 0.70f, 1f),
+            "europe3" => new Color(0.92f, 0.86f, 0.30f, 1f),
+            "up" => new Color(0.33f, 0.80f, 0.52f, 1f),
+            "playoff" => new Color(0.70f, 0.55f, 0.98f, 1f),
+            "down" => new Color(0.95f, 0.38f, 0.36f, 1f),
+            _ => AccentColor,
+        };
+
+        private VisualElement Tiles(IEnumerable<(string Label, string Value)> values, bool compact = false,
+            Facts signs = null, float tileWidth = 0f)
+        {
+            if (!_rows)
+                return Spaced(Text(string.Join("   ·   ", values.Select(t => t.Label + ": " + t.Value)), 16f, TextColor), 8f, 0f);
+
+            var tiles = new VisualElement();
+            tiles.style.flexDirection = _rowDirection;
+            if (compact) tiles.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            tiles.style.flexShrink = new StyleFloat(0f);
+            tiles.style.marginTop = new StyleLength(8f);
+            int index = 0;
+            foreach (var (label, value) in values)
+            {
+                var sign = signs?.SignAt(index) ?? AmountSign.None;
+                index++;
+                var tile = new VisualElement();
+                tile.style.backgroundColor = new StyleColor(TileBg);
+                tile.style.marginRight = new StyleLength(8f);
+                tile.style.borderTopWidth = new StyleFloat(2f);
+                tile.style.borderTopColor = new StyleColor(sign == AmountSign.None ? TabActiveBg : TileBg);
+                if (tileWidth > 0f) tile.style.width = new StyleLength(tileWidth);
+                else tile.style.minWidth = new StyleLength(compact ? 96f : 120f);
+                if (!compact && tileWidth <= 0f)
+                {
+                    tile.style.flexGrow = new StyleFloat(1f);
+                    tile.style.flexBasis = new StyleLength(0f);
+                }
+                if (compact || tileWidth > 0f) tile.style.marginBottom = new StyleLength(8f);
+                Pad(tile, 14f, compact ? 7f : 10f);
+                tile.style.borderTopLeftRadius = tile.style.borderTopRightRadius =
+                    tile.style.borderBottomLeftRadius = tile.style.borderBottomRightRadius = new StyleLength(6f);
+                tile.Add(Text(label, 12f, DimColor));
+                string shown = sign == AmountSign.None ? PanelText.Bold(value) : PanelText.SignedAmount(value, sign);
+                tile.Add(Text(shown, compact ? 19f : 24f, TextColor, rich: true));
+                tiles.Add(tile);
+            }
+            return tiles;
+        }
+
+        private ScrollView TabView(PanelTab tab, bool cover)
+        {
+            // Up and down only. The content is exactly as wide as the visible area, so rows
+            // (whose cells are shares of the row) and wrapped text can never be wider than the panel.
+            var view = new ScrollView(ScrollViewMode.Vertical);
+            view.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            view.style.flexGrow = new StyleFloat(1f);
+            view.style.minWidth = new StyleLength(0f);
+            var content = view.contentContainer.style;
+            content.width = new StyleLength(Length.Percent(100f));
+            content.maxWidth = new StyleLength(Length.Percent(100f));
+            content.minWidth = new StyleLength(0f);
+            _headingSink = cover ? null : new List<(string Text, VisualElement Element)>();
+            AddPageContent(view, tab, cover);
+            var headings = _headingSink;
+            _headingSink = null;
+            if (headings != null) Try(() => AddJumpBar(view, headings));
+            return view;
+        }
+
+        private VisualElement Row(PanelRow row)
+        {
+            switch (row.Kind)
+            {
+                case PanelRowKind.Heading:
+                    // A card title with a thin rule under it, as on a dashboard.
+                    var heading = Text(PanelText.Bold(row.Text), 16f, AccentColor, rich: true);
+                    heading.style.borderBottomWidth = new StyleFloat(1f);
+                    heading.style.borderBottomColor = new StyleColor(CardBorder);
+                    heading.style.borderLeftWidth = new StyleFloat(3f);
+                    heading.style.borderLeftColor = new StyleColor(AccentColor);
+                    heading.style.paddingLeft = new StyleLength(9f);
+                    heading.style.paddingBottom = new StyleLength(7f);
+                    var spacedHeading = Spaced(heading, 10f, 6f);
+                    _headingSink?.Add((row.Text, spacedHeading));
+                    return spacedHeading;
+                case PanelRowKind.Text:
+                    return Spaced(Text(row.Text, 14f, TextColor), 2f, 4f);
+                case PanelRowKind.Note:
+                    return Spaced(Text("<i>" + PanelText.Escape(row.Text) + "</i>", 12.5f, DimColor, rich: true), 2f, 2f);
+                case PanelRowKind.Keywords:
+                    var chips = new VisualElement();
+                    chips.style.flexShrink = new StyleFloat(0f);
+                    if (_rows) chips.style.flexDirection = _rowDirection;
+                    foreach (var tag in row.Cells)
+                    {
+                        var chip = Text(PanelText.Bold(tag), 15f, AccentColor, rich: true, wrap: false);
+                        chip.style.backgroundColor = new StyleColor(TabActiveBg);
+                        chip.style.borderTopWidth = chip.style.borderBottomWidth =
+                            chip.style.borderLeftWidth = chip.style.borderRightWidth = new StyleFloat(1f);
+                        chip.style.borderTopColor = chip.style.borderBottomColor =
+                            chip.style.borderLeftColor = chip.style.borderRightColor = new StyleColor(AccentColor);
+                        chip.style.borderTopLeftRadius = chip.style.borderTopRightRadius =
+                            chip.style.borderBottomLeftRadius = chip.style.borderBottomRightRadius = new StyleLength(12f);
+                        Pad(chip, 12f, 4f);
+                        chip.style.marginRight = new StyleLength(8f);
+                        chip.style.marginBottom = new StyleLength(4f);
+                        chips.Add(chip);
+                    }
+                    return Spaced(chips, 6f, 6f);
+                case PanelRowKind.Squares:
+                    var squares = new VisualElement();
+                    squares.style.flexShrink = new StyleFloat(0f);
+                    if (_rows) squares.style.flexDirection = _rowDirection;
+                    squares.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                    string tones = row.Tones ?? "";
+                    for (int i = 0; i < row.Cells.Length; i++)
+                    {
+                        char tone = i < tones.Length ? tones[i] : '-';
+                        bool marked = char.IsLower(tone);
+                        char upper = char.ToUpperInvariant(tone);
+                        var fill = upper == 'W' ? WinBar : upper == 'D' ? DrawBar : upper == 'L' ? LossBar : TileBg;
+                        bool label = row.Cells[i].Length > 0;
+                        var square = label
+                            ? Text(PanelText.Bold(row.Cells[i]), 11.5f, upper == '-' ? DimColor : new Color(0.06f, 0.08f, 0.11f, 1f), rich: true, wrap: false)
+                            : new VisualElement();
+                        if (!label) square.style.width = square.style.height = new StyleLength(18f);
+                        else Pad(square, 8f, 3f);
+                        square.style.flexShrink = new StyleFloat(0f);
+                        square.style.backgroundColor = new StyleColor(fill);
+                        square.style.borderTopWidth = square.style.borderBottomWidth =
+                            square.style.borderLeftWidth = square.style.borderRightWidth = new StyleFloat(marked || upper == '-' ? 2f : 0f);
+                        square.style.borderTopColor = square.style.borderBottomColor =
+                            square.style.borderLeftColor = square.style.borderRightColor = new StyleColor(marked ? AccentColor : DrawBar);
+                        Round(square, label ? 9f : 4f);
+                        square.style.marginRight = new StyleLength(4f);
+                        square.style.marginBottom = new StyleLength(4f);
+                        squares.Add(square);
+                    }
+                    return Spaced(squares, 4f, 4f);
+                case PanelRowKind.Bullet:
+                    return Spaced(Text("•  " + row.Text, 14f, TextColor), 1f, 1f);
+                case PanelRowKind.PositiveBullet:
+                case PanelRowKind.NegativeBullet:
+                    return FeedbackBullet(row.Text, row.Kind == PanelRowKind.PositiveBullet);
+                case PanelRowKind.Trophy:
+                    return IllustratedRow(row.Image, Text(row.Text, 19f, AccentColor));
+                case PanelRowKind.PitchLine:
+                    return PitchLine(row);
+                case PanelRowKind.Mvp:
+                    return MvpCard(row.Mvp);
+                case PanelRowKind.Highlight:
+                    var box = new VisualElement();
+                    box.style.backgroundColor = new StyleColor(HighlightBg);
+                    box.style.marginTop = new StyleLength(6f);
+                    box.style.marginBottom = new StyleLength(6f);
+                    box.style.flexShrink = new StyleFloat(0f);
+                    Pad(box, 12f, 8f);
+                    if (row.Cells[0].Length > 0) box.Add(Text(row.Cells[0], 13f, DimColor));
+                    box.Add(Text(PanelText.Bold(row.Cells[1]), 20f, TextColor, rich: true));
+                    if (row.Cells[2].Length > 0) box.Add(Text(row.Cells[2], 15f, TextColor));
+                    return row.Image == null ? box : IllustratedRow(row.Image, box);
+                default:
+                    return Cells(row);
+            }
+        }
+
+        private VisualElement FeedbackBullet(string value, bool positive)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            row.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
+            var icon = Text(positive ? "☺" : "", 13f, new Color(0.08f, 0.22f, 0.14f));
+            icon.style.backgroundColor = new StyleColor(positive ? new Color(0.26f, 0.77f, 0.47f) : new Color(0.86f, 0.36f, 0.36f));
+            icon.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            icon.style.width = icon.style.height = new StyleLength(17f);
+            icon.style.borderTopLeftRadius = icon.style.borderTopRightRadius =
+                icon.style.borderBottomLeftRadius = icon.style.borderBottomRightRadius = new StyleLength(9f);
+            icon.style.marginRight = new StyleLength(7f);
+            icon.style.marginTop = new StyleLength(2f);
+            icon.style.flexShrink = new StyleFloat(0f);
+            row.Add(icon);
+
+            var text = Text(value, 14f, TextColor);
+            text.style.flexShrink = new StyleFloat(1f);
+            text.style.minWidth = new StyleLength(0f);
+            row.Add(text);
+            return Spaced(row, 2f, 2f);
+        }
+
+        private VisualElement IllustratedRow(ArtworkImage artwork, VisualElement copy)
+        {
+            var picture = TrophyDisplay(artwork, 62f, 72f);
+            if (picture == null) return copy;
+            var row = new VisualElement();
+            row.style.backgroundColor = new StyleColor(HighlightBg);
+            row.style.flexShrink = new StyleFloat(0f);
+            if (_rows) row.style.flexDirection = _rowDirection;
+            Pad(row, 12f, 5f);
+            row.Add(picture);
+            row.Add(Spaced(copy, 8f, 4f));
+            return Spaced(row, 4f, 4f);
+        }
+
+        private VisualElement PitchLine(PanelRow lineup)
+        {
+            var grass = new Color(0.145f, 0.263f, 0.173f, 1f);
+            if (!_rows)
+            {
+                var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"})")),
+                    15f, TextColor);
+                text.style.backgroundColor = new StyleColor(grass);
+                Pad(text, 10f, 8f);
+                return text;
+            }
+            var row = new VisualElement();
+            row.style.flexDirection = _rowDirection;
+            row.style.flexShrink = new StyleFloat(0f);
+            row.style.backgroundColor = new StyleColor(grass);
+            row.style.minHeight = new StyleLength(PanelLayout.MaxPitchRowHeight);
+            Pad(row, 6f, 2f);
+            var cells = new List<(VisualElement Portrait, Label Name, Label Rating)>();
+            // Keep cells in the row's layout so wrapped names and ratings contribute to its height.
+            float previousRight = 0f;
+            foreach (var player in lineup.PitchPlayers)
+            {
+                var cell = new VisualElement();
+                float left = player.X - Pitch.SlotWidthPercent / 2f;
+                cell.style.marginLeft = new StyleLength(Length.Percent(left - previousRight));
+                cell.style.width = new StyleLength(Length.Percent(Pitch.SlotWidthPercent));
+                previousRight = left + Pitch.SlotWidthPercent;
+                cell.style.flexShrink = new StyleFloat(0f);
+                cell.style.minWidth = new StyleLength(0f);
+                cell.style.alignItems = new StyleEnum<Align>(Align.Center);
+                var image = player.Name == "-" ? null : KitShirt(34f, player.Number);
+                if (image != null) cell.Add(image);
+                var name = Text(player.Name, 14f, TextColor, wrap: false);
+                name.style.maxWidth = new StyleLength(Length.Percent(100f));
+                name.style.backgroundColor = new StyleColor(new Color(0.02f, 0.06f, 0.04f, 0.72f));
+                name.style.borderTopLeftRadius = name.style.borderTopRightRadius =
+                    name.style.borderBottomLeftRadius = name.style.borderBottomRightRadius = new StyleLength(4f);
+                if (_right) name.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                if (_wrap) name.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+                if (_clip) name.style.overflow = _hidden;
+                Try(() => name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+                Pad(name, 6f, 1f);
+                cell.Add(Spaced(name, 0f, 0f));
+                var rating = Text(player.Rating ?? "-", 12f,
+                    player.Rating == null ? DimColor : new Color(0.89f, 0.76f, 0.48f), wrap: false);
+                Pad(rating, 0f, 0f);
+                cell.Add(Spaced(rating, 0f, 0f));
+                Pad(cell, 2f, 0f);
+                row.Add(cell);
+                cells.Add((image, name, rating));
+            }
+            _pitchRows.Add((row, cells));
+            return row;
+        }
+
+        private void FitPitch()
+        {
+            if (!_open || _pitchRows.Count == 0 || _model.Tabs[_pageIndex].Id != "lineup") return;
+            float viewportHeight = _tabViews[_pageIndex].contentViewport.layout.height;
+            if (!float.IsFinite(viewportHeight) || viewportHeight <= 0f) return;
+            int height = PanelLayout.PitchRowHeight(viewportHeight, _pitchRows.Count);
+            if (height == _pitchRowHeight) return;
+            _pitchRowHeight = height;
+            float portraitSize = Math.Min(34f, height - 32f);
+            foreach (var (row, players) in _pitchRows)
+            {
+                row.style.minHeight = new StyleLength(height);
+                foreach (var (portrait, name, rating) in players)
+                {
+                    if (portrait != null) portrait.style.width = portrait.style.height = new StyleLength(portraitSize);
+                    name.style.fontSize = new StyleLength(height >= 62 ? 14f : 12f);
+                    rating.style.fontSize = new StyleLength(height >= 62 ? 12f : 11f);
+                }
+            }
+        }
+
+        /// <summary>A key/value pair or a table line: cells side by side, or one positioned line as the fallback.</summary>
+        private VisualElement Cells(PanelRow row)
+        {
+            bool header = row.Kind == PanelRowKind.TableHeader;
+            var background = header ? HeadRowBg : row.Alternate ? AltRowBg : (Color?)null;
+            float size = PanelLayout.TextSize - 2.5f; // compact dashboard text; widths are planned for TextSize, so it always fits
+            bool table = row.ColumnPixels != null && row.ColumnPixels.Length == row.Cells.Length;
+            bool oneLine = table && !row.WrapText;
+
+            if (!_rows)
+            {
+                var line = Text(PanelText.PositionedRow(row.Cells, row.Widths, FallbackCharsPerLine, header, row.ValueSign),
+                    size, TextColor, rich: true, wrap: false);
+                if (background.HasValue) line.style.backgroundColor = new StyleColor(background.Value);
+                if (_clip) line.style.overflow = _hidden;
+                Pad(line, PanelLayout.CellPadding, 5f);
+                return line;
+            }
+
+            var element = new VisualElement();
+            element.style.flexDirection = _rowDirection;
+            element.style.flexShrink = new StyleFloat(0f); // its height; the width comes from the tab
+            element.style.minWidth = new StyleLength(0f);
+            if (_clip) element.style.overflow = _hidden;
+            if (background.HasValue) element.style.backgroundColor = new StyleColor(background.Value);
+            // A label and its value stay close together (about 520 units apart at most), so the eye
+            // does not have to travel across a wide card to read one figure.
+            if (row.Kind == PanelRowKind.KeyValue) element.style.maxWidth = new StyleLength(PanelLayout.KeyValueMaxWidth);
+            // The row's own padding and zone stripe come on top of its columns, so numbers that may
+            // not shrink are never pushed out of the row.
+            else if (row.PreferredWidth > 0f) element.style.maxWidth = new StyleLength(row.PreferredWidth + 56f);
+            // League table: a coloured stripe for the zone, the manager's club in amber.
+            // Every table row keeps the same stripe width (transparent without a zone), so the
+            // columns of striped and plain rows line up.
+            if (row.Kind is PanelRowKind.TableRow or PanelRowKind.TableHeader && row.PreferredWidth > 0f)
+            {
+                element.style.borderLeftWidth = new StyleFloat(5f);
+                element.style.borderLeftColor = new StyleColor(new Color(0f, 0f, 0f, 0f));
+            }
+            if (row.Zone != null || row.Kind == PanelRowKind.TableRow && row.PreferredWidth > 0f && row.Highlight)
+            {
+                element.style.borderLeftWidth = new StyleFloat(5f);
+                element.style.borderLeftColor = new StyleColor(ZoneColor(row.Zone));
+                if (row.Zone != null && !row.Highlight)
+                {
+                    var zone = ZoneColor(row.Zone);
+                    element.style.backgroundColor = new StyleColor(new Color(zone.r, zone.g, zone.b, 0.10f));
+                }
+            }
+            if (row.Highlight) element.style.backgroundColor = new StyleColor(new Color(0.30f, 0.22f, 0.08f, 1f));
+
+            for (int i = 0; i < row.Cells.Length; i++)
+            {
+                var sign = i == row.Cells.Length - 1 ? row.ValueSign : AmountSign.None;
+                var color = row.Kind == PanelRowKind.KeyValue && i == 0 ? DimColor : TextColor;
+                string cellTone = !header && row.CellTones != null && i < row.CellTones.Length ? row.CellTones[i] : null;
+                if (cellTone == "urgent") color = UrgentColor;
+                else if (cellTone == "soon") color = SoonColor;
+                var text = header ? PanelText.Bold(row.Cells[i]) : row.Cells[i];
+                if (sign != AmountSign.None) text = PanelText.SignedAmount(text, sign);
+                var label = Text(text, header ? size - 1.5f : size, header ? DimColor : color, rich: header || sign != AmountSign.None);
+                if (oneLine)
+                {
+                    // One line per row: a text too long for its column ends in "…" instead of wrapping.
+                    if (_wrap) label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+                    if (_clip) label.style.overflow = _hidden;
+                    Try(() => label.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+                }
+                VisualElement cell = label;
+                bool picturedColumn = !header && row.PicturedColumns != null && i < row.PicturedColumns.Length && row.PicturedColumns[i];
+                var image = row.CellArtwork != null ? Picture(row.CellArtwork[i], 24f, 26f) : null;
+                if (image != null || picturedColumn)
+                {
+                    cell = new VisualElement();
+                    cell.style.flexDirection = _rowDirection;
+                    cell.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    VisualElement slot = image ?? new VisualElement();
+                    slot.style.width = new StyleLength(24f);
+                    slot.style.minWidth = new StyleLength(24f);
+                    slot.style.flexShrink = new StyleFloat(0f);
+                    slot.style.marginRight = new StyleLength(8f);
+                    label.style.minWidth = new StyleLength(0f);
+                    label.style.flexShrink = new StyleFloat(1f);
+                    cell.Add(slot);
+                    cell.Add(label);
+                }
+                bool number = row.Numeric != null && i < row.Numeric.Length && row.Numeric[i];
+                if (table)
+                {
+                    // Columns as wide as their longest text; when the card is narrower, the text
+                    // columns give way first (and end in "…"), numbers keep their room.
+                    // A text column never gets narrower than its text (up to about 12 Korean
+                    // characters), so names and labels stay whole; numbers shrink only a little.
+                    float full = row.ColumnPixels[i];
+                    cell.style.width = new StyleLength(full);
+                    // In a narrow card every column may give a little: numbers only their spare
+                    // padding (the digits always fit), texts down to about ten Korean characters.
+                    cell.style.minWidth = new StyleLength(number ? Math.Max(34f, full - 12f) : Math.Min(full, 140f));
+                    cell.style.flexGrow = new StyleFloat(0f);
+                    cell.style.flexShrink = new StyleFloat(number ? 0.5f : 1f);
+                }
+                else
+                {
+                    // A share of the row (the shares never add up to more than 100, see PanelModelBuilder),
+                    // padding inside it. The cell never grows with its text: long text wraps or is cut,
+                    // and if the cells were ever too wide together they shrink instead of widening the row.
+                    cell.style.width = new StyleLength(Length.Percent(row.Widths[i]));
+                    cell.style.minWidth = new StyleLength(0f);
+                    cell.style.flexGrow = new StyleFloat(0f);
+                    cell.style.flexShrink = new StyleFloat(1f);
+                }
+                if (_clip) cell.style.overflow = _hidden;
+                Pad(cell, PanelLayout.CellPadding, 3f);
+                if (_right && row.Numeric != null && row.Numeric[i]) label.style.unityTextAlign = _alignRight;
+                element.Add(cell);
+            }
+            return element;
+        }
+
+        // ── Small builders ─────────────────────────────────────────────────
+
+        /// <summary>A label with inline styles only. Plain text is shown exactly as given; rich text must be escaped by the caller.</summary>
+        private Label Text(string text, float size, Color color, bool rich = false, bool wrap = true)
+        {
+            var label = new Label(text ?? "");
+            label.enableRichText = rich;
+            label.style.color = new StyleColor(color);
+            label.style.fontSize = new StyleLength(size * TextScale);
+            if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
+            if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
+            return label;
+        }
+
+        /// <summary>
+        /// A row of buttons for the saved season-end reports of earlier seasons (newest first);
+        /// each opens its HTML file in the browser. Only files are listed: nothing is rebuilt.
+        /// </summary>
+        private void AddPastSeasons(VisualElement parent, ReportDocument document)
+        {
+            List<(string Label, string Path)> reports;
+            try { reports = PastReports(document); }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Could not list past reports: " + e.Message);
+                return;
+            }
+            var strings = Plugin.LoadStrings();
+            var row = new VisualElement();
+            row.style.flexShrink = new StyleFloat(0f);
+            row.style.marginTop = new StyleLength(6f);
+            if (_rows) row.style.flexDirection = _rowDirection;
+            Try(() => row.style.alignItems = new StyleEnum<Align>(Align.Center));
+            var label = Text(strings.Get("panel.past"), 12.5f, DimColor, wrap: false);
+            label.style.marginRight = new StyleLength(6f);
+            row.Add(label);
+            foreach (var (name, path) in reports)
+            {
+                string file = path;
+                Button button = null;
+                button = MakeButton(name, TabBg, () =>
+                {
+                    bool opened = TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
+                        || TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
+                        || TryOpen(() => Application.OpenURL(new Uri(file).AbsoluteUri), "Unity");
+                    if (!opened) button.text = strings.Get("panel.openhtml.failed");
+                });
+                SmallButton(button);
+                row.Add(button);
+            }
+            var folderButton = MakeButton(strings.Get("panel.past.folder"), TabBg, () =>
+            {
+                string folder = CareerReportFolder(document);
+                if (!TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + folder + "\""), "explorer"))
+                    TryOpen(() => Application.OpenURL(new Uri(folder).AbsoluteUri), "Unity");
+            });
+            SmallButton(folderButton);
+            row.Add(folderButton);
+            parent.Add(row);
+        }
+
+        private static void SmallButton(Button button)
+        {
+            button.style.fontSize = new StyleLength(12.5f);
+            button.style.marginLeft = new StyleLength(4f);
+            Pad(button, 9f, 3f);
+        }
+
+        /// <summary>Season-end reports of this career (and older ones from the reports folder), newest first, without this one; at most six.</summary>
+        private static List<(string Label, string Path)> PastReports(ReportDocument document) =>
+            ReportFiles.SeasonReports(Plugin.ReportFolder(), document.CareerFolder, document.Club,
+                ReportFiles.BaseName(document.Club, document.Season, null), 6);
+
+        private static string CareerReportFolder(ReportDocument document)
+        {
+            string root = Plugin.ReportFolder();
+            if (document?.CareerFolder == null) return root;
+            string own = System.IO.Path.Combine(root, document.CareerFolder);
+            return System.IO.Directory.Exists(own) ? own : root;
+        }
+
+        /// <summary>
+        /// Writes the panel's report as an HTML page next to the other reports (one file per club
+        /// and season, replaced each time) and opens it in the default browser. The button says
+        /// whether that worked; the log has the file path.
+        /// </summary>
+        private void OpenInBrowser(ReportDocument document, Button button)
+        {
+            var strings = Plugin.LoadStrings();
+            string path = null;
+            try
+            {
+                var folder = System.IO.Path.Combine(Plugin.ReportFolder(), document.CareerFolder ?? "", "view");
+                System.IO.Directory.CreateDirectory(folder);
+                try { ReportFiles.AddSeasonMenu(document, Plugin.ReportFolder(), folder, strings.Get("season.menu")); }
+                catch (Exception) { }
+                path = System.IO.Path.Combine(folder, ReportFiles.BaseName(document.Club, document.Season, null) + "_view.html");
+                try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // for the club colour of the shirts
+                System.IO.File.WriteAllText(path, HtmlRenderer.Render(document, interactive: true), new System.Text.UTF8Encoding(false));
+                Plugin.L.LogInfo("Review page written: " + path);
+                if (HtmlRenderer.LastProblems != null) Plugin.L.LogWarning("Some review pages could not be drawn:\n" + HtmlRenderer.LastProblems);
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Could not write the review page: " + e);
+                if (button != null) button.text = strings.Get("panel.openhtml.failed");
+                return;
+            }
+            bool opened = TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }), "shell")
+                || TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\""), "explorer")
+                || TryOpen(() => Application.OpenURL(new Uri(path).AbsoluteUri), "Unity");
+            if (button != null) button.text = strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed");
+            if (!opened) Plugin.L.LogWarning("Could not open the browser. Open this file yourself: " + path);
+        }
+
+        private static bool TryOpen(Action open, string how)
+        {
+            try
+            {
+                open();
+                return true;
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning($"Opening the review page ({how}) failed: {e.Message}");
+                return false;
+            }
+        }
+
+        private Button MakeButton(string text, Color background, Action onClick)
+        {
+            var handler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => Guarded("click", onClick)));
+            _handlers.Add(handler);
+
+            var button = new Button();
+            button.text = text ?? "";
+            button.style.backgroundColor = new StyleColor(background);
+            button.style.color = new StyleColor(TextColor);
+            button.style.fontSize = new StyleLength(15f);
+            button.style.flexShrink = new StyleFloat(0f);
+            if (_haveFont) Try(() => button.style.unityFontDefinition = new StyleFontDefinition(_font));
+            Pad(button, 14f, 5f);
+            button.style.borderTopLeftRadius = button.style.borderTopRightRadius =
+                button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = new StyleLength(6f);
+            button.style.borderTopWidth = button.style.borderBottomWidth =
+                button.style.borderLeftWidth = button.style.borderRightWidth = new StyleFloat(1f);
+            button.style.borderTopColor = button.style.borderBottomColor =
+                button.style.borderLeftColor = button.style.borderRightColor = new StyleColor(CardBorder);
+            button.add_clicked(handler);
+            return button;
+        }
+
+        private static T Spaced<T>(T element, float top, float bottom) where T : VisualElement
+        {
+            element.style.marginTop = new StyleLength(top);
+            element.style.marginBottom = new StyleLength(bottom);
+            element.style.flexShrink = new StyleFloat(0f);
+            return element;
+        }
+
+        private static void Pad(VisualElement element, float horizontal, float vertical)
+        {
+            element.style.paddingLeft = new StyleLength(horizontal);
+            element.style.paddingRight = new StyleLength(horizontal);
+            element.style.paddingTop = new StyleLength(vertical);
+            element.style.paddingBottom = new StyleLength(vertical);
+        }
+
+        // ── Win32 keys (same approach as Hotkey) ───────────────────────────
+
+        private static bool IsDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
+
+        private static bool GameHasFocus()
+        {
+            var window = GetForegroundWindow();
+            if (window == IntPtr.Zero) return false;
+            GetWindowThreadProcessId(window, out var pid);
+            return pid == (uint)Environment.ProcessId;
+        }
+
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    }
+}

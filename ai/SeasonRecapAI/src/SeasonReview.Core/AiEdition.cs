@@ -1,0 +1,617 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+
+namespace SeasonReview
+{
+    /// <summary>Interview answers and a short column written by the AI, shown on the fans page.</summary>
+    internal sealed class AiCorner : Block
+    {
+        public string Title, InterviewTitle, ColumnTitle, Byline, Note, ManagerLabel;
+        public ArtworkImage Crest;
+        /// <summary>The press conference: who asked (reporter, outlet), the question and the manager's answer.</summary>
+        public readonly List<(string Reporter, string Outlet, string Question, string Answer)> Interview = new();
+        /// <summary>The column: headline, columnist, outlet, a pull quote and its paragraphs.</summary>
+        public string Headline, Columnist, Outlet, PullQuote;
+        public readonly List<string> Column = new();
+    }
+
+    /// <summary>Fans of the clubs we beat, written by the AI.</summary>
+    internal sealed class RivalFanFeed : Block
+    {
+        public string Title, Note;
+        public readonly List<(string Team, string Nick, string Text)> Posts = new();
+    }
+
+    /// <summary>"If this season were a documentary": title, tagline and episodes, written by the AI.</summary>
+    internal sealed class AiDocumentary : Block
+    {
+        public string Kicker, Title, Tagline, EpisodesLabel, Note;
+        public readonly List<(string Title, string Summary)> Episodes = new();
+    }
+
+    internal sealed class AiRivalPost
+    {
+        public string Team { get; set; }
+        public string Nick { get; set; }
+        public string Text { get; set; }
+    }
+
+    internal sealed class AiDoc
+    {
+        public string Title { get; set; }
+        public string Tagline { get; set; }
+        public List<AiQa> Episodes { get; set; } = new();
+    }
+
+    /// <summary>
+    /// What one AI answer gave us: fan posts, the front page, an interview and a column. Any part
+    /// may be missing; whatever is there replaces the made-up text of the report.
+    /// </summary>
+    internal sealed class AiResult
+    {
+        public string Engine { get; set; }
+        public DateTime Created { get; set; }
+        /// <summary>Written for the final (season-end) review; an earlier answer is replaced at the season end.</summary>
+        public bool Final { get; set; }
+        /// <summary>The in-game date the answer was written for, as text.</summary>
+        public string GameDate { get; set; }
+        public List<AiPost> Fans { get; set; } = new();
+        public AiPaper Newspaper { get; set; }
+        public List<AiQa> Interview { get; set; } = new();
+        public List<string> Column { get; set; } = new();
+        public string ColumnTitle { get; set; }
+        public string Columnist { get; set; }
+        public string ColumnOutlet { get; set; }
+        public string PullQuote { get; set; }
+        public List<AiRivalPost> RivalFans { get; set; } = new();
+        public AiDoc Documentary { get; set; }
+
+        public bool IsEmpty => Fans.Count == 0 && Newspaper == null && Interview.Count == 0 && Column.Count == 0 && RivalFans.Count == 0 && Documentary == null;
+    }
+
+    internal sealed class AiPost
+    {
+        public string Nick { get; set; }
+        public string Text { get; set; }
+        public string Tone { get; set; }
+        public string Persona { get; set; }
+        public string Player { get; set; }
+        public int Likes { get; set; }
+        public List<AiReply> Replies { get; set; } = new();
+    }
+
+    internal sealed class AiReply
+    {
+        public string Nick { get; set; }
+        public string Text { get; set; }
+    }
+
+    internal sealed class AiPaper
+    {
+        public string Headline { get; set; }
+        public string Subhead { get; set; }
+        public string Lead { get; set; }
+        public string Quote { get; set; }
+    }
+
+    internal sealed class AiQa
+    {
+        public string Reporter { get; set; }
+        public string Outlet { get; set; }
+        public string Q { get; set; }
+        public string A { get; set; }
+    }
+
+    /// <summary>
+    /// The AI edition: the request (prompt) built from the report, reading the answer, putting it
+    /// into the report, and keeping it next to the season's report so it is written only once.
+    /// Nothing here talks to the network itself: the person's own AI tool or chat does that.
+    /// </summary>
+    internal static class AiEdition
+    {
+        /// <summary>The reports folder (set by the plugin at start-up); answers are kept below it.</summary>
+        public static string Root;
+
+        /// <summary>The person's own wishes for the writing (tone, length), from the config file.</summary>
+        public static string ExtraRequest;
+
+        // ── The request ────────────────────────────────────────────────────
+
+        public static string Prompt(ReportDocument doc, Strings s)
+        {
+            var facts = new StringBuilder();
+            void Line(string text)
+            {
+                if (!string.IsNullOrWhiteSpace(text) && facts.Length < 6000) facts.AppendLine("- " + text.Replace('\n', ' ').Trim());
+            }
+            Line((doc.Club ?? "?") + " · " + (doc.CoverTitle ?? doc.Season));
+            foreach (var (label, value) in doc.Tiles) Line(label + ": " + value);
+            foreach (var section in doc.Sections)
+            {
+                foreach (var block in section.Blocks)
+                {
+                    switch (block)
+                    {
+                        case Paragraph p when section.Id == "summary": Line(p.Text); break;
+                        case TrophyShelf t when t.Competitions.Count > 0: Line(t.Title + ": " + string.Join(", ", t.Competitions)); break;
+                        case Keywords k when k.Items.Count > 0: Line("키워드: " + string.Join(" ", k.Items)); break;
+                        case ManagerLevelCard level when section.Id == "career": Line(level.LevelText + " " + level.Title); break;
+                        case SeasonMvp mvp: Line(mvp.Title + ": " + mvp.Name + " (" + mvp.StatsSummary + ")"); break;
+                        case AwardsCeremony awards:
+                            foreach (var award in awards.Awards.Take(10)) Line(award.Award + ": " + award.Winner + " — " + award.Detail);
+                            break;
+                        case BigMatches matches:
+                            foreach (var match in matches.Matches) Line(match.Label + ": " + match.Score + " " + match.Opponent + " (" + match.Meta + ") " + string.Join(", ", match.Reasons));
+                            break;
+                        case GradeCard grade: Line(grade.Title + ": " + grade.Grade + " — " + grade.Detail); break;
+                        case AwayConquest conquest: Line(conquest.Title + ": " + conquest.Grade + " — " + conquest.Summary); break;
+                        case TeamStyleCard style: Line("팀 성향: " + style.Code + " " + style.Name + " — " + style.Summary); break;
+                        case MvpVote vote when vote.Candidates.Count > 0:
+                            Line(vote.Title + ": " + string.Join(", ", vote.Candidates.Select(c => c.Name + " " + c.Share + "% (" + c.Line + ")")));
+                            break;
+                        case FanFeed feed:
+                            Line(feed.MoodTitle + ": " + feed.MoodLabel + " " + feed.MoodText);
+                            foreach (var post in feed.Posts.Take(14)) Line("팬 글 소재: " + post.Text);
+                            break;
+                        case Newspaper paper: Line("신문 헤드라인 초안: " + paper.Headline + " / " + paper.Lead); break;
+                        case DerbyCard derby: Line("더비 상대: " + derby.Team + " — 통산 " + derby.Won + "승 " + derby.Drawn + "무 " + derby.Lost + "패, 이번 시즌 " + string.Join(", ", derby.Matches.Select(x => x.Venue + " " + x.Score))); break;
+                        case MonthReport months: Line("월별 성적: " + string.Join(" / ", months.Months.Select(x => x.Label + " " + x.Grade + " (" + x.Won + "승" + x.Drawn + "무" + x.Lost + "패, 최고 " + x.Best + ")"))); break;
+                        case StockBoard stocks: Line("영입 평가: " + string.Join(", ", stocks.Rows.Take(6).Select(x => x.Name + " " + x.Buy + "→" + x.Now + " (" + x.Grade + ")"))); break;
+                        case ManagerTypeCard mtypeCard: Line("감독 유형: " + mtypeCard.Code + " " + mtypeCard.Name + " — " + mtypeCard.Text); break;
+                        case JinxReport jinxReport: Line("징크스: " + string.Join(" / ", jinxReport.Findings)); break;
+                        case SeasonWeather weatherReport: Line("시즌 날씨(월별 흐름): " + weatherReport.Headline); break;
+                        case BlackMuseum museumHall: Line("흑역사: " + string.Join(" / ", museumHall.Exhibits.Select(y => y.Title + " " + y.Value))); break;
+                        case FutSquad futSquad when futSquad.Mvp != null:
+                            Line("선수 카드 MVP: " + futSquad.Mvp.Name + " OVR " + futSquad.Mvp.Overall + (futSquad.Lines.Count > 0 ? ", 올해의 팀: " + string.Join(", ", futSquad.Lines.SelectMany(y => y).Select(y => y.Position + " " + y.Name)) : ""));
+                            break;
+                        case Headlines news:
+                            foreach (var story in news.Stories.Take(6)) Line(story.Kicker + ": " + story.Title + " — " + story.Text);
+                            break;
+                    }
+                }
+            }
+            string extra = string.IsNullOrWhiteSpace(ExtraRequest) ? "" : "\n[추가 요청]\n" + ExtraRequest.Trim() + "\n";
+            return
+$@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 작가야. 아래 [시즌 기록]은 이 세계에서 실제로 일어난 일이야.
+- 기록에 있는 사실만 써. 기록에 없는 선수, 점수, 사건, 이적은 지어내지 마.
+- 게임 속 세계 안에서 쓰는 글이야. '결산 화면', '화면', '표', '기록', '데이터', '순위표를 읽는다', '숫자를 본다' 같은 화면·문서 이야기는 절대 쓰지 마. 실제 기자·팬·칼럼니스트처럼 경기와 선수 이야기를 해.
+- 기록의 '-'는 알 수 없다는 뜻이야. 언급하지 마.
+- 치른 경기가 0이거나 아주 적으면 시즌 개막 전/초반이야. 0승 0무 0패, 득실 0 같은 숫자를 강조하지 말고 기대·전망·영입·과제 위주로 써.
+- 욕설·비하·혐오, 실존 기자·실존 매체 이름은 쓰지 마. 기자와 매체는 그럴듯한 가상의 이름으로.
+
+출력은 아래 모양의 JSON 하나만. 코드 블록, 설명, 인사말 없이 JSON만.
+{{
+  ""fans"": [ {{ ""nick"": ""팬 닉네임"", ""persona"": ""팬 유형"", ""player"": ""(onepick일 때만) 좋아하는 선수"", ""text"": ""팬 글 1~2문장"", ""tone"": ""pos 또는 neg 또는 mid"", ""likes"": 숫자, ""replies"": [ {{ ""nick"": ""닉네임"", ""text"": ""댓글"" }} ] }} ],
+  ""newspaper"": {{ ""headline"": ""신문 1면 제목"", ""subhead"": ""부제"", ""lead"": ""리드 2~3문장"", ""quote"": ""감독 한마디"" }},
+  ""interview"": [ {{ ""reporter"": ""기자 이름"", ""outlet"": ""가상 매체 이름"", ""q"": ""질문 1~2문장"", ""a"": ""감독 답변 2~3문장"" }} ],
+  ""column"": {{ ""title"": ""칼럼 제목"", ""columnist"": ""칼럼니스트 이름"", ""outlet"": ""가상 매체 이름"", ""pullquote"": ""본문에서 뽑은 인상적인 한 문장"", ""paragraphs"": [ ""문단"" ] }},
+  ""rivalfans"": [ {{ ""team"": ""우리에게 진 상대 팀 이름"", ""nick"": ""그 팀 팬 닉네임"", ""text"": ""그 팀 팬의 반응 1~2문장"" }} ],
+  ""documentary"": {{ ""title"": ""이 시즌이 다큐멘터리라면 제목"", ""tagline"": ""포스터 한 줄 소개"", ""episodes"": [ {{ ""title"": ""에피소드 제목"", ""summary"": ""한두 문장 줄거리"" }} ] }}
+}}
+- fans는 12~16개, 닉네임은 모두 다르게, 각 글에 댓글 0~2개. 기쁜 글과 화난 글을 시즌 상황에 맞게 섞어.
+- fans의 persona는 아래 중 하나로, 최소 7종류 이상 섞어서 각자 말투가 확 다르게 써:
+  hooligan(거칠고 매운 열성 서포터. 분노·도발·응원가 느낌, 단 욕설·혐오·폭력 조장은 금지), casual(가볍게 보는 라이트팬, 축구 잘 모름),
+  onepick(특정 선수 한 명만 좋아하는 팬, player에 [시즌 기록]에 있는 선수 이름), analyst(숫자·전술로 따지는 분석러), oldfan(수십 년 응원한 올드팬, 옛날 얘기),
+  transfer(이적시장·재계약 얘기만 하는 덕후), joker(드립·밈 위주), optimist(무조건 긍정), pessimist(무조건 비관), youth(유망주·유스 덕후).
+- hooligan과 onepick은 각각 2개 이상 넣어.
+- interview는 기자회견처럼 서로 다른 기자 4명이 각자 다른 매체에서 하나씩 질문해. 질문 성격(전술, 선수, 이적, 팬·분위기)을 나눠.
+- rivalfans는 4~6개: [시즌 기록]에서 우리가 이긴 상대 팀 팬들이 쓴 글. 억울함·자조·인정·복수 다짐 등 다양하게, 비하·욕설 없이. 팀 이름은 기록에 있는 상대만.
+- documentary는 스트리밍 다큐 포스터처럼: 강렬한 제목, 한 줄 소개, 에피소드 4~6개(시즌 흐름 순서).
+- column은 전문 칼럼처럼 4문단: 시즌 총평 → 전술·경기력 분석 → 핵심 선수와 스쿼드 → 다음 과제와 전망. 차분하고 분석적인 문체.
+{extra}
+[시즌 기록]
+{facts}";
+        }
+
+        // ── The answer ─────────────────────────────────────────────────────
+
+        /// <summary>Reads an AI answer: the first JSON object in the text, however it is wrapped. Null when there is none.</summary>
+        public static AiResult Parse(string answer, string engine)
+        {
+            if (string.IsNullOrWhiteSpace(answer)) return null;
+            int start = answer.IndexOf('{'), end = answer.LastIndexOf('}');
+            if (start < 0 || end <= start) return null;
+            try
+            {
+                using var json = JsonDocument.Parse(answer.Substring(start, end - start + 1),
+                    new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                var root = json.RootElement;
+                if (root.ValueKind != JsonValueKind.Object) return null;
+                var result = new AiResult { Engine = engine, Created = DateTime.Now };
+                string Str(JsonElement e, string name, int max)
+                {
+                    if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(name, out var v)) return null;
+                    string text = v.ValueKind == JsonValueKind.String ? v.GetString() : v.ValueKind == JsonValueKind.Number ? v.GetRawText() : null;
+                    if (string.IsNullOrWhiteSpace(text)) return null;
+                    text = text.Trim();
+                    return text.Length > max ? text.Substring(0, max) + "…" : text;
+                }
+                if (root.TryGetProperty("fans", out var fans) && fans.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var f in fans.EnumerateArray().Take(20))
+                    {
+                        var text = Str(f, "text", 400);
+                        if (text == null) continue;
+                        var post = new AiPost { Nick = Str(f, "nick", 30) ?? "fan", Text = text, Tone = Str(f, "tone", 8) ?? "mid",
+                            Persona = Str(f, "persona", 20)?.ToLowerInvariant(), Player = Str(f, "player", 40) };
+                        if (f.TryGetProperty("likes", out var likes) && likes.ValueKind == JsonValueKind.Number && likes.TryGetInt32(out int n)) post.Likes = Math.Max(0, Math.Min(99999, n));
+                        if (f.TryGetProperty("replies", out var replies) && replies.ValueKind == JsonValueKind.Array)
+                            foreach (var r in replies.EnumerateArray().Take(3))
+                                if (Str(r, "text", 200) is string reply) post.Replies.Add(new AiReply { Nick = Str(r, "nick", 30) ?? "fan", Text = reply });
+                        result.Fans.Add(post);
+                    }
+                }
+                if (root.TryGetProperty("newspaper", out var paper) && paper.ValueKind == JsonValueKind.Object)
+                {
+                    var p = new AiPaper { Headline = Str(paper, "headline", 120), Subhead = Str(paper, "subhead", 200), Lead = Str(paper, "lead", 800), Quote = Str(paper, "quote", 300) };
+                    if (p.Headline != null || p.Lead != null) result.Newspaper = p;
+                }
+                if (root.TryGetProperty("interview", out var interview) && interview.ValueKind == JsonValueKind.Array)
+                    foreach (var qa in interview.EnumerateArray().Take(8))
+                        if (Str(qa, "q", 300) is string q && Str(qa, "a", 800) is string a)
+                            result.Interview.Add(new AiQa { Q = q, A = a, Reporter = Str(qa, "reporter", 30), Outlet = Str(qa, "outlet", 40) });
+                if (root.TryGetProperty("column", out var column))
+                {
+                    if (column.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var c in column.EnumerateArray().Take(6))
+                        {
+                            if (c.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(c.GetString())) result.Column.Add(Cut(c.GetString().Trim(), 1200));
+                        }
+                    }
+                    else if (column.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(column.GetString()))
+                    {
+                        result.Column.Add(Cut(column.GetString().Trim(), 2400));
+                    }
+                    else if (column.ValueKind == JsonValueKind.Object)
+                    {
+                        result.ColumnTitle = Str(column, "title", 120);
+                        result.Columnist = Str(column, "columnist", 30);
+                        result.ColumnOutlet = Str(column, "outlet", 40);
+                        result.PullQuote = Str(column, "pullquote", 200);
+                        if (column.TryGetProperty("paragraphs", out var paragraphs) && paragraphs.ValueKind == JsonValueKind.Array)
+                            foreach (var c in paragraphs.EnumerateArray().Take(6))
+                            {
+                                if (c.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(c.GetString())) result.Column.Add(Cut(c.GetString().Trim(), 1200));
+                            }
+                    }
+                }
+                if (root.TryGetProperty("rivalfans", out var rivals) && rivals.ValueKind == JsonValueKind.Array)
+                    foreach (var r in rivals.EnumerateArray().Take(8))
+                        if (Str(r, "text", 300) is string rivalText)
+                            result.RivalFans.Add(new AiRivalPost { Team = Str(r, "team", 40) ?? "?", Nick = Str(r, "nick", 30) ?? "fan", Text = rivalText });
+                if (root.TryGetProperty("documentary", out var docu) && docu.ValueKind == JsonValueKind.Object && Str(docu, "title", 80) is string docTitle)
+                {
+                    var documentary = new AiDoc { Title = docTitle, Tagline = Str(docu, "tagline", 200) };
+                    if (docu.TryGetProperty("episodes", out var episodes) && episodes.ValueKind == JsonValueKind.Array)
+                        foreach (var ep in episodes.EnumerateArray().Take(8))
+                            if (Str(ep, "title", 80) is string epTitle) documentary.Episodes.Add(new AiQa { Q = epTitle, A = Str(ep, "summary", 300) ?? "" });
+                    result.Documentary = documentary;
+                }
+                return result.IsEmpty ? null : result;
+            }
+            catch (JsonException) { return null; }
+        }
+
+        private static string Cut(string text, int max) => text.Length > max ? text.Substring(0, max) + "…" : text;
+
+        /// <summary>Puts an answer into the report: the fan posts, the front page and the interview corner.</summary>
+        public static void Apply(ReportDocument doc, Strings s, AiResult result)
+        {
+            if (doc == null || result == null || result.IsEmpty) return;
+            doc.AiApplied = true;
+            // The in-game date; answers kept by older versions only know the real time they were written.
+            doc.AiWrittenAt = !string.IsNullOrEmpty(result.GameDate) ? result.GameDate
+                : result.Created != default ? s.Format("ai.written.real", ("date", result.Created.ToString("M/d HH:mm", System.Globalization.CultureInfo.InvariantCulture)))
+                : null;
+            string engine = EngineLabel(result.Engine);
+            ApplyExtras(doc, s, result, engine);
+            var fansSection = doc.Sections.FirstOrDefault(section => section.Id == "fans");
+            var feed = fansSection?.Blocks.OfType<FanFeed>().FirstOrDefault();
+            if (feed == null && fansSection != null && result.Fans.Count > 0)
+            {
+                // Too early in the season for the ordinary feed: the AI's posts get a feed of their own.
+                fansSection.Blocks.RemoveAll(block => block is Note);
+                feed = new FanFeed
+                {
+                    Title = s.Get("fans.title"), MoodTitle = s.Get("fans.mood.title"), MoodLabel = s.Get("fans.mood.2"),
+                    MoodText = s.Format("fans.mood.text", ("score", "50")), Mood = 50, MoodLevel = 2,
+                    TrendTitle = s.Get("fans.trend"), FeedTitle = s.Get("fans.feed"), HotLabel = s.Get("fans.hot"),
+                };
+                fansSection.Blocks.Insert(0, feed);
+            }
+            if (feed != null && result.Fans.Count > 0)
+            {
+                string[] avatars = { "🦁", "🐯", "🦊", "🐻", "🐼", "🐸", "🐧", "🦉", "🐺", "🐙", "🦄", "🐝", "⚽", "🧢", "🧣", "📣" };
+                var random = new Random(result.Fans.Count * 7919 + (doc.Club ?? "").Length);
+                feed.Posts.Clear();
+                foreach (var ai in result.Fans)
+                {
+                    var post = new FanPost
+                    {
+                        Nick = ai.Nick,
+                        Avatar = avatars[random.Next(avatars.Length)],
+                        Text = ai.Text,
+                        Tone = ai.Tone == "pos" ? 1 : ai.Tone == "neg" ? -1 : 0,
+                        Likes = ai.Likes > 0 ? ai.Likes : 20 + random.Next(400),
+                        Ago = s.Format(random.Next(3) == 0 ? "fans.ago.hour" : "fans.ago.min", ("count", (1 + random.Next(50)).ToString())),
+                    };
+                    if (!string.IsNullOrEmpty(ai.Persona) && s.Has("fans.persona." + ai.Persona))
+                    {
+                        post.PersonaKey = ai.Persona;
+                        post.Persona = ai.Persona == "onepick" && string.IsNullOrEmpty(ai.Player)
+                            ? s.Get("fans.persona.onepick.any")
+                            : s.Format("fans.persona." + ai.Persona, ("player", ai.Player ?? ""));
+                    }
+                    foreach (var reply in ai.Replies) post.Replies.Add(new FanReply(reply.Nick, reply.Text));
+                    feed.Posts.Add(post);
+                }
+                feed.Posts.Sort((a, b) => b.Likes.CompareTo(a.Likes));
+                for (int i = 0; i < feed.Posts.Count; i++) feed.Posts[i].Hot = i < 3;
+                feed.Note = s.Format("ai.fans.note", ("engine", engine));
+                if (!string.IsNullOrEmpty(result.GameDate)) feed.Note = s.Format("ai.written.at", ("date", result.GameDate)) + " · " + feed.Note;
+            }
+            if (result.Newspaper != null)
+            {
+                foreach (var paper in doc.Sections.SelectMany(section => section.Blocks).OfType<Newspaper>())
+                {
+                    if (result.Newspaper.Headline != null) paper.Headline = result.Newspaper.Headline;
+                    if (result.Newspaper.Subhead != null) paper.Subhead = result.Newspaper.Subhead;
+                    if (result.Newspaper.Lead != null) paper.Lead = result.Newspaper.Lead;
+                    if (result.Newspaper.Quote != null) paper.Quote = result.Newspaper.Quote;
+                }
+            }
+            if (fansSection != null && (result.Interview.Count > 0 || result.Column.Count > 0))
+            {
+                fansSection.Blocks.RemoveAll(block => block is AiCorner);
+                var corner = new AiCorner
+                {
+                    Title = s.Get("ai.corner.title"),
+                    InterviewTitle = s.Get("ai.corner.interview"),
+                    ColumnTitle = s.Get("ai.corner.column"),
+                    Byline = string.IsNullOrEmpty(result.GameDate) ? s.Format("ai.corner.byline", ("engine", engine))
+                        : s.Format("ai.corner.byline.dated", ("engine", engine), ("date", result.GameDate)),
+                    Note = s.Get("ai.corner.note"),
+                    ManagerLabel = s.Get("ai.corner.manager"),
+                    Crest = doc.Artwork?.Crest,
+                    Headline = result.ColumnTitle,
+                    Columnist = result.Columnist,
+                    Outlet = result.ColumnOutlet,
+                    PullQuote = result.PullQuote,
+                };
+                foreach (var qa in result.Interview) corner.Interview.Add((qa.Reporter, qa.Outlet, qa.Q, qa.A));
+                corner.Column.AddRange(result.Column);
+                fansSection.Blocks.Add(corner);
+            }
+        }
+
+        private static void ApplyExtras(ReportDocument doc, Strings s, AiResult result, string engine)
+        {
+            var fansSection = doc.Sections.FirstOrDefault(section => section.Id == "fans");
+            if (fansSection != null && result.RivalFans.Count > 0)
+            {
+                fansSection.Blocks.RemoveAll(block => block is RivalFanFeed);
+                var rival = new RivalFanFeed { Title = s.Get("ai.rival.title"), Note = s.Format("ai.rival.note", ("engine", engine)) };
+                foreach (var post in result.RivalFans) rival.Posts.Add((post.Team, post.Nick, post.Text));
+                int at = fansSection.Blocks.FindIndex(block => block is FanFeed);
+                fansSection.Blocks.Insert(at < 0 ? 0 : at + 1, rival);
+            }
+            var story = doc.Sections.FirstOrDefault(section => section.Id == "story");
+            if (story != null && result.Documentary != null)
+            {
+                story.Blocks.RemoveAll(block => block is AiDocumentary);
+                var docu = new AiDocumentary
+                {
+                    Kicker = s.Get("ai.docu.kicker"), Title = result.Documentary.Title, Tagline = result.Documentary.Tagline,
+                    EpisodesLabel = s.Format("ai.docu.episodes", ("count", result.Documentary.Episodes.Count.ToString())),
+                    Note = s.Format("ai.docu.note", ("engine", engine)),
+                };
+                foreach (var ep in result.Documentary.Episodes) docu.Episodes.Add((ep.Q, ep.A));
+                int paper = story.Blocks.FindIndex(block => block is Newspaper);
+                story.Blocks.Insert(paper < 0 ? 0 : paper + 1, docu);
+            }
+        }
+
+        public static string EngineLabel(string engine) => (engine ?? "").ToLowerInvariant() switch
+        {
+            "claude" => "Claude",
+            "codex" => "ChatGPT (Codex)",
+            "gemini" => "Gemini",
+            "manual" or "paste" => "AI",
+            _ => string.IsNullOrWhiteSpace(engine) ? "AI" : engine,
+        };
+
+        // ── Keeping answers ────────────────────────────────────────────────
+
+        /// <summary>"…/careers/&lt;career&gt;/ai/&lt;Club_Season&gt;.json", or null without a reports folder.</summary>
+        public static string CachePath(ReportDocument doc)
+        {
+            if (string.IsNullOrEmpty(Root) || doc == null) return null;
+            string folder = Path.Combine(Root, doc.CareerFolder ?? "", "ai");
+            return Path.Combine(folder, ReportFiles.BaseName(doc.Club, doc.Season, null) + ".json");
+        }
+
+        public static AiResult LoadCached(ReportDocument doc)
+        {
+            try
+            {
+                var path = CachePath(doc);
+                if (path == null || !File.Exists(path)) return null;
+                return JsonSerializer.Deserialize<AiResult>(File.ReadAllText(path, Encoding.UTF8));
+            }
+            catch (Exception) { return null; }
+        }
+
+        public static bool HasCached(ReportDocument doc)
+        {
+            try { return CachePath(doc) is string path && File.Exists(path); }
+            catch (Exception) { return false; }
+        }
+
+        public static void Save(ReportDocument doc, AiResult result) => SaveTo(CachePath(doc), result);
+
+        public static void SaveTo(string path, AiResult result)
+        {
+            if (path == null || result == null) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+        }
+
+        /// <summary>Puts a kept answer into a freshly built report, if there is one. Never throws.</summary>
+        public static void ApplyCached(ReportDocument doc, Strings s)
+        {
+            try { if (LoadCached(doc) is { } cached) Apply(doc, s, cached); }
+            catch (Exception) { }
+        }
+
+        /// <summary>Saves the request as a text file next to the kept answers (for copying by hand). Returns its path.</summary>
+        public static string SavePrompt(ReportDocument doc, string prompt)
+        {
+            var path = CachePath(doc);
+            if (path == null) return null;
+            var file = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + "_request.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            File.WriteAllText(file, prompt, new UTF8Encoding(false));
+            return file;
+        }
+    }
+
+    /// <summary>
+    /// The AI tools a person may have on their PC, each signed in with their own account:
+    /// Claude Code (claude), Codex CLI (codex) and Gemini CLI (gemini). The request goes in on
+    /// standard input and the answer comes back as text; nothing is sent anywhere else.
+    /// </summary>
+    internal static class AiEngines
+    {
+        public static readonly string[] All = { "claude", "codex", "gemini" };
+
+        /// <summary>The tool to use: the configured one if it is installed; with "auto" the first installed one; else null.</summary>
+        public static string Pick(string configured)
+        {
+            string wanted = (configured ?? "auto").Trim().ToLowerInvariant();
+            if (wanted is "off" or "manual" or "paste") return null;
+            if (All.Contains(wanted)) return Find(wanted) != null ? wanted : null;
+            return All.FirstOrDefault(name => Find(name) != null);
+        }
+
+        /// <summary>Full path of the tool's program or script, or null when it is not installed.</summary>
+        public static string Find(string name)
+        {
+            var folders = new List<string>();
+            folders.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator));
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            folders.Add(Path.Combine(appData, "npm"));
+            folders.Add(Path.Combine(home, ".local", "bin"));
+            folders.Add(Path.Combine(local, "Programs", name));
+            foreach (var folder in folders.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                foreach (var extension in new[] { ".exe", ".cmd", ".bat" })
+                {
+                    try
+                    {
+                        var path = Path.Combine(folder.Trim().Trim('"'), name + extension);
+                        if (File.Exists(path)) return path;
+                    }
+                    catch (Exception) { }
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Runs the tool once with the request on standard input, in an empty working folder, and
+        /// returns its answer. Throws with a short reason when the tool fails or takes too long.
+        /// </summary>
+        public static string Run(string engine, string prompt, int timeoutSeconds, CancellationToken cancel = default)
+        {
+            var exe = Find(engine) ?? throw new InvalidOperationException(engine + " is not installed");
+            var work = Path.Combine(Path.GetTempPath(), "SeasonRecapAI", "work");
+            Directory.CreateDirectory(work);
+            string outFile = Path.Combine(work, "answer_" + Guid.NewGuid().ToString("N") + ".txt");
+            string args = engine switch
+            {
+                "claude" => "-p --output-format text",
+                "codex" => "exec --skip-git-repo-check --ephemeral -o \"" + outFile + "\" -",
+                "gemini" => "-p \"Follow the instructions given on standard input and output only the JSON.\"",
+                _ => throw new InvalidOperationException("unknown AI tool " + engine),
+            };
+            var start = new ProcessStartInfo
+            {
+                WorkingDirectory = work,
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+                StandardInputEncoding = new UTF8Encoding(false),
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+            };
+            string ext = Path.GetExtension(exe).ToLowerInvariant();
+            if (ext is ".cmd" or ".bat")
+            {
+                start.FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+                start.Arguments = "/d /s /c \"\"" + exe + "\" " + args + "\"";
+            }
+            else
+            {
+                start.FileName = exe;
+                start.Arguments = args;
+            }
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("could not start " + engine);
+            var output = new StringBuilder();
+            var errors = new StringBuilder();
+            process.OutputDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+            process.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (errors) { if (errors.Length < 4000) errors.AppendLine(e.Data); } };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            process.StandardInput.Write(prompt);
+            process.StandardInput.Close();
+            var deadline = DateTime.UtcNow.AddSeconds(Math.Max(30, timeoutSeconds));
+            while (!process.WaitForExit(500))
+            {
+                if (cancel.IsCancellationRequested || DateTime.UtcNow > deadline)
+                {
+                    try { process.Kill(true); } catch (Exception) { }
+                    throw new TimeoutException(engine + " took too long");
+                }
+            }
+            process.WaitForExit();
+            string answer = null;
+            try { if (File.Exists(outFile)) { answer = File.ReadAllText(outFile, Encoding.UTF8); File.Delete(outFile); } }
+            catch (Exception) { }
+            if (string.IsNullOrWhiteSpace(answer)) lock (output) answer = output.ToString();
+            if (string.IsNullOrWhiteSpace(answer))
+            {
+                string reason;
+                lock (errors) reason = errors.ToString().Trim();
+                throw new InvalidOperationException(engine + " gave no answer (exit " + process.ExitCode + ")" + (reason.Length > 0 ? ": " + Cut(reason, 300) : ""));
+            }
+            return answer;
+        }
+
+        private static string Cut(string text, int max) => text.Length > max ? text.Substring(0, max) + "…" : text;
+
+        /// <summary>
+        /// Asks the tool with a request made earlier (on the game's thread), reads the answer and
+        /// keeps it next to the season's report. Does not touch the report itself. Throws on failure.
+        /// </summary>
+        public static AiResult Ask(string prompt, string engine, int timeoutSeconds, string cachePath, bool final = false, string gameDate = null)
+        {
+            var answer = Run(engine, prompt, timeoutSeconds);
+            var result = AiEdition.Parse(answer, engine) ?? throw new InvalidOperationException(engine + " did not answer in the expected form");
+            result.Final = final;
+            result.GameDate = gameDate;
+            AiEdition.SaveTo(cachePath, result);
+            return result;
+        }
+    }
+}

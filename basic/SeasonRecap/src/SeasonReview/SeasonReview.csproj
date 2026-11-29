@@ -1,0 +1,86 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>SeasonRecapKR</AssemblyName>
+    <RootNamespace>SeasonReview</RootNamespace>
+    <Version>2.12.3</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- Release builds must not embed local paths (e.g. the PDB path with the user's home
+         folder): no debug symbols, and source paths mapped to a neutral root. -->
+    <DebugType>none</DebugType>
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))=/src/</PathMap>
+    <!-- FM27 install folder. Override with: dotnet build -p:GameDir="C:\...\Football Manager 27" -->
+    <GameDir Condition="'$(GameDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Football Manager 27</GameDir>
+    <BepInExDir>$(GameDir)/BepInEx</BepInExDir>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
+  </PropertyGroup>
+
+  <!-- Compile the shared report code into the plugin and copy its image decoder beside it. -->
+  <ItemGroup>
+    <Compile Include="../SeasonReview.Core/**/*.cs" Exclude="../SeasonReview.Core/bin/**;../SeasonReview.Core/obj/**" />
+    <EmbeddedResource Include="../../lang/*.txt" LogicalName="SeasonReview.lang.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/*" LogicalName="SeasonReview.art.%(Filename)%(Extension)" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+  </ItemGroup>
+
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('%(GameReference.Identity)')"
+           Text="Missing FM27/BepInEx reference: %(GameReference.Identity). Select the game folder and launch FM27 once with BepInEx before building." />
+  </Target>
+
+  <!-- Local build references only. These files belong to BepInEx / Sports Interactive / Unity
+       and are never copied into the repository or the release. -->
+  <ItemGroup>
+    <GameReference Include="$(BepInExDir)/core/BepInEx.Core.dll" />
+    <GameReference Include="$(BepInExDir)/core/BepInEx.Unity.IL2CPP.dll" />
+    <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Runtime.dll" />
+    <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Common.dll" />
+
+    <GameReference Include="$(BepInExDir)/interop/Il2Cppmscorlib.dll" />
+    <GameReference Include="$(BepInExDir)/interop/UnityEngine.CoreModule.dll" />
+    <!-- In-game panel (UI Toolkit; the text modules only for font and alignment types). -->
+    <GameReference Include="$(BepInExDir)/interop/UnityEngine.UIElementsModule.dll" />
+    <GameReference Include="$(BepInExDir)/interop/UnityEngine.TextCoreTextEngineModule.dll" />
+    <GameReference Include="$(BepInExDir)/interop/UnityEngine.TextRenderingModule.dll" />
+    <GameReference Include="$(BepInExDir)/interop/SI.Core.dll" />
+    <GameReference Include="$(BepInExDir)/interop/SI.Bindable.dll" />
+    <GameReference Include="$(BepInExDir)/interop/SI.Bindable.Reference.Core.dll" />
+    <GameReference Include="$(BepInExDir)/interop/SI.Interop.dll" />
+    <GameReference Include="$(BepInExDir)/interop/FM.UI.dll" />
+    <Reference Include="@(GameReference)" Private="false" />
+  </ItemGroup>
+
+  <!-- The version exists only in <Version> above. It is written into a generated constant,
+       because [BepInPlugin] needs a compile-time value; nothing else may hard-code it. -->
+  <Target Name="GenerateBuildInfo" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <BuildInfoFile>$(IntermediateOutputPath)BuildInfo.g.cs</BuildInfoFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <BuildInfoLine Include="// Generated from the project's Version by SeasonReview.csproj. Do not edit." />
+      <BuildInfoLine Include="namespace SeasonReview { internal static class BuildInfo { public const string Version = &quot;$(Version)&quot;%3B } }" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(BuildInfoFile)" Lines="@(BuildInfoLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(BuildInfoFile)" />
+      <FileWrites Include="$(BuildInfoFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Installs as BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll (+ lang/ for translations). -->
+  <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <ItemGroup>
+      <LangFiles Include="../../lang/*.txt" />
+    </ItemGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
+    <Copy SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
+    <Copy SourceFiles="@(LangFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR/lang" />
+    <Message Importance="high" Text="SeasonRecapKR.dll copied to $(BepInExDir)/plugins/SeasonRecapKR" />
+  </Target>
+
+</Project>

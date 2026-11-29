@@ -1,0 +1,267 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Xml;
+
+namespace SeasonReview
+{
+    internal static class TrophyPack
+    {
+        // Database IDs for common competitions, used when the game's ID binding is absent.
+        private static readonly Dictionary<string, uint> KnownIds = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["PremierLeague"] = 11, ["EnglishPremierLeague"] = 11, ["프리미어리그"] = 11, ["잉글랜드프리미어리그"] = 11,
+            ["CarabaoCup"] = 1301427, ["카라바오컵"] = 1301427,
+            ["EFLLeagueCup"] = 1301427, ["EnglishLeagueCup"] = 1301427, ["잉글랜드리그컵"] = 1301427,
+            ["EnglishFACup"] = 1301426, ["잉글랜드FA컵"] = 1301426,
+            ["EmiratesFACup"] = 1301426, ["에미레이츠FA컵"] = 1301426,
+            ["EnglishCommunityShield"] = 1301428, ["FACommunityShield"] = 1301428, ["잉글랜드FA커뮤니티실드"] = 1301428,
+            ["UEFAChampionsLeague"] = 1301394, ["UEFA챔피언스리그"] = 1301394,
+            ["UEFAEuropaLeague"] = 1301396, ["UEFA유로파리그"] = 1301396,
+            ["UEFAConferenceLeague"] = 31051584, ["UEFA컨퍼런스리그"] = 31051584,
+        };
+
+        public static uint? KnownId(string name, string division)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var normalized = Normalize(name);
+            if (KnownIds.TryGetValue(normalized, out var id)) return id;
+            if ((normalized.Equals("FACup", StringComparison.OrdinalIgnoreCase) ||
+                normalized.Equals("FA컵", StringComparison.OrdinalIgnoreCase)) &&
+                KnownIds.TryGetValue(Normalize(division), out var league) && league == 11)
+                return 1301426;
+            return null;
+        }
+
+        public static uint? KnownClubId(string name) => Normalize(name).ToLowerInvariant() switch
+        {
+            "tottenham" or "tottenhamhotspur" or "tottenhamhotspurfc" or "spurs" or
+                "토트넘" or "토트넘홋스퍼" or "토트넘핫스퍼" or "토트넘홋스퍼fc" => 728,
+            _ => null,
+        };
+
+        private static string Normalize(string name) => string.Concat((name ?? "").Where(char.IsLetterOrDigit));
+
+        public static Dictionary<uint, string> Locate(IEnumerable<uint> ids, IEnumerable<string> userData, string explicitFolder,
+            CancellationToken cancellation = default)
+        {
+            var wanted = ids.ToHashSet();
+            var found = new Dictionary<uint, string>();
+            if (wanted.Count == 0) return found;
+            var roots = new List<(string Folder, bool TrophyFolder, bool Skins)>();
+            if (!string.IsNullOrWhiteSpace(explicitFolder))
+                roots.Add((explicitFolder.Trim().Trim('"'), true, false));
+            foreach (var location in userData.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                roots.Add((Path.Combine(location, "Trophies"), true, false));
+                roots.Add((Path.Combine(location, "graphics"), false, false));
+                roots.Add((Path.Combine(location, "skins"), false, true));
+            }
+
+            foreach (var root in roots)
+            {
+                foreach (var folder in Folders(root.Folder, root.TrophyFolder, root.Skins, cancellation))
+                {
+                    if (!root.Skins || folder.TrophyFolder)
+                        foreach (var (id, file) in ReadMappings(folder.Path, image => TrophyMappingId(image.Target, folder.TrophyFolder ||
+                                     Path.GetFileName(image.Source).StartsWith("trophy_", StringComparison.OrdinalIgnoreCase)), wanted, cancellation))
+                            found.TryAdd(id, file);
+                    if (folder.TrophyFolder)
+                    {
+                        foreach (uint id in wanted.Where(id => !found.ContainsKey(id)))
+                        {
+                            string stem = id.ToString(CultureInfo.InvariantCulture);
+                            var file = ImagePath(folder.Path, "trophy_" + stem) ?? ImagePath(folder.Path, stem);
+                            if (file != null) found[id] = file;
+                        }
+                    }
+                    if (found.Count == wanted.Count) return found;
+                }
+            }
+            return found;
+        }
+
+        public static Dictionary<uint, string> LocateCrests(IEnumerable<uint> ids, IEnumerable<string> userData, string explicitFolder,
+            CancellationToken cancellation = default)
+        {
+            var roots = new List<string>();
+            string custom = explicitFolder?.Trim().Trim('"');
+            if (!string.IsNullOrWhiteSpace(custom)) roots.Add(custom);
+            foreach (var location in userData.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                roots.Add(Path.Combine(location, "graphics"));
+                roots.Add(Path.Combine(location, "logos"));
+                roots.Add(Path.Combine(location, "skins"));
+            }
+
+            var wanted = ids.ToHashSet();
+            var found = new Dictionary<uint, string>();
+            if (wanted.Count == 0) return found;
+            foreach (var root in roots)
+            {
+                foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation))
+                {
+                    foreach (var (id, file) in ReadMappings(folder.Path, image => ClubMappingId(image.Target), wanted, cancellation))
+                        if (found.TryAdd(id, file)) wanted.Remove(id);
+                    if (string.Equals(root, custom, StringComparison.OrdinalIgnoreCase))
+                        foreach (uint id in wanted.ToArray())
+                            if (ImagePath(folder.Path, id.ToString(CultureInfo.InvariantCulture)) is string loose)
+                            {
+                                found[id] = loose;
+                                wanted.Remove(id);
+                            }
+                    if (wanted.Count == 0) return found;
+                }
+            }
+            return found;
+        }
+
+        public static Dictionary<uint, string> LocateFaces(IEnumerable<uint> ids, IEnumerable<string> userData,
+            CancellationToken cancellation = default)
+        {
+            var wanted = ids.ToHashSet();
+            var faces = new Dictionary<uint, string>();
+            if (wanted.Count == 0) return faces;
+            foreach (var location in userData.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
+                foreach (var root in new[] { Path.Combine(location, "graphics"), Path.Combine(location, "faces"), Path.Combine(location, "skins") })
+                    foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation))
+                    {
+                        foreach (var (id, file) in ReadMappings(folder.Path, image => PortraitMappingId(image.Target), wanted, cancellation, 80_000_000))
+                            if (faces.TryAdd(id, file)) wanted.Remove(id);
+                        if (wanted.Count == 0) return faces;
+                    }
+            return faces;
+        }
+
+        private static IEnumerable<(string Path, bool TrophyFolder)> Folders(string root, bool forceTrophies, bool skins,
+            CancellationToken cancellation)
+        {
+            if (!Directory.Exists(root)) yield break;
+            var queue = new Queue<(string Path, int Depth, bool TrophyFolder)>();
+            queue.Enqueue((root, 0, forceTrophies || IsTrophyName(Path.GetFileName(root))));
+            int visited = 0;
+            while (queue.Count > 0 && visited++ < 6000)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                var folder = queue.Dequeue();
+                yield return (folder.Path, folder.TrophyFolder);
+                if (folder.Depth >= (skins ? 5 : 10)) continue;
+                foreach (var child in Children(folder.Path).OrderByDescending(c => IsArtworkPackName(Path.GetFileName(c))))
+                    queue.Enqueue((child, folder.Depth + 1, folder.TrophyFolder || IsTrophyName(Path.GetFileName(child))));
+            }
+        }
+
+        private static IEnumerable<string> Children(string folder)
+        {
+            try
+            {
+                return Directory.GetDirectories(folder, "*", new EnumerationOptions
+                {
+                    IgnoreInaccessible = true,
+                    AttributesToSkip = FileAttributes.ReparsePoint,
+                });
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                return Array.Empty<string>();
+            }
+        }
+
+        private static bool IsTrophyName(string name) =>
+            (name?.Contains("troph", StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (name?.Contains("트로피", StringComparison.Ordinal) ?? false);
+
+        private static bool IsArtworkPackName(string name) => IsTrophyName(name) ||
+            (name?.Contains("logo", StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (name?.Contains("face", StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (name?.Contains("newgan", StringComparison.OrdinalIgnoreCase) ?? false);
+
+        private static List<(uint Id, string File)> ReadMappings(string folder,
+            Func<(string Source, string Target), uint?> parse, HashSet<uint> wanted, CancellationToken cancellation, long maxCharacters = 12_000_000)
+        {
+            var found = new List<(uint, string)>();
+            var config = Path.Combine(folder, "config.xml");
+            if (!File.Exists(config)) return found;
+            try
+            {
+                using var reader = XmlReader.Create(config, new XmlReaderSettings
+                {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    MaxCharactersInDocument = maxCharacters,
+                });
+                while (reader.Read())
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (reader.NodeType != XmlNodeType.Element || reader.LocalName != "record") continue;
+                    var from = reader.GetAttribute("from");
+                    if (string.IsNullOrWhiteSpace(from)) continue;
+                    uint? id = parse((from, reader.GetAttribute("to")));
+                    if (id is not uint key || !wanted.Contains(key)) continue;
+                    if (ImagePath(folder, from) is { } file) found.Add((key, file));
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or XmlException or ArgumentException) { }
+            return found;
+        }
+
+        private static string[] MappingParts(string to) =>
+            to?.Replace('\\', '/').Trim().ToLowerInvariant().Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        private static uint? TrophyMappingId(string to, bool trophyFolder)
+        {
+            var parts = MappingParts(to);
+            if (parts == null || parts.Length < 4 || parts[0] != "graphics" || parts[1] != "pictures")
+                return null;
+            bool mapsTrophy = parts[2] is "trophy" or "trophies" ||
+                (parts[2] is "comp" or "competition" &&
+                    (parts.Length == 5 && (parts[4] == "trophy" || parts[4] == "logo" && trophyFolder) ||
+                        parts.Length == 4 && trophyFolder));
+            return mapsTrophy ? DatabaseId(parts[3]) : null;
+        }
+
+        private static uint? ClubMappingId(string to)
+        {
+            var parts = MappingParts(to);
+            if (parts == null || parts.Length is < 5 or > 6 || parts[0] != "graphics" || parts[1] != "pictures" ||
+                parts[2] is not ("club" or "team") || parts[4] != "logo" || parts.Length == 6 && parts[5] != "normal")
+                return null;
+            return DatabaseId(parts[3]);
+        }
+
+        private static uint? PortraitMappingId(string to)
+        {
+            const string prefix = "graphics/pictures/person/";
+            const string suffix = "/portrait";
+            if (to == null) return null;
+            var target = to.Trim().TrimStart('/').Replace('\\', '/');
+            if (!target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                !target.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ||
+                target.Length <= prefix.Length + suffix.Length) return null;
+            var person = target.AsSpan(prefix.Length, target.Length - prefix.Length - suffix.Length);
+            if (person.StartsWith("r-", StringComparison.OrdinalIgnoreCase)) person = person.Slice(2);
+            return uint.TryParse(person, NumberStyles.None, CultureInfo.InvariantCulture, out uint id) && id > 0 ? id : null;
+        }
+
+        public static uint? DatabaseId(string value) =>
+            uint.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+
+        private static string ImagePath(string folder, string from)
+        {
+            var parts = from.Trim().Replace('\\', '/').Split('/');
+            if (parts.Any(part => part.Length == 0 || part is "." or ".." || part.Contains(':'))) return null;
+            string fullPath = Path.Combine(folder, Path.Combine(parts));
+            if (IsImageExtension(Path.GetExtension(fullPath)) && File.Exists(fullPath)) return fullPath;
+            foreach (var extension in new[] { ".png", ".jpg", ".jpeg" })
+                if (File.Exists(fullPath + extension)) return fullPath + extension;
+            return null;
+        }
+
+        private static bool IsImageExtension(string extension) =>
+            extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase);
+    }
+}

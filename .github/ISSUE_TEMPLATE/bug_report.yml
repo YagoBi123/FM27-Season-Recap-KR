@@ -1,0 +1,61 @@
+name: 🐞 버그 제보
+description: 오류가 나거나 화면이 이상하게 나올 때
+title: "[버그] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제보 고마워요! 아래 칸을 채워 주시면 훨씬 빨리 고칠 수 있어요.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 어떤 판을 쓰나요?
+      options:
+        - 기본판 (AI 없음)
+        - AI판
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 버전
+      description: 시작하기.txt 첫 줄이나 ZIP 이름에 있어요. (예 v2.7.2, v3.1.2)
+      placeholder: v3.1.2
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 어디서 생겼나요?
+      options:
+        - 설치할 때
+        - 게임 안 결산 창 (Ctrl+F6)
+        - 브라우저로 보기
+        - AI 글쓰기
+        - 기타
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 무슨 일이 있었나요?
+      description: 어떻게 하면 생기는지, 원래는 어떻게 나와야 하는지 적어 주세요. 스크린샷은 여기에 끌어다 놓으면 올라가요.
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: 게임 안 시점
+      options:
+        - 프리시즌 (공식 경기 전)
+        - 시즌 중
+        - 시즌 종료 결산
+        - 잘 모르겠음
+  - type: textarea
+    id: log
+    attributes:
+      label: 로그 파일 (있으면 큰 도움)
+      description: |
+        FM27 게임 폴더 → BepInEx → LogOutput.log 파일을 여기에 끌어다 놓아 주세요.
+        (Steam에서 FM27 오른쪽 클릭 → 관리 → 로컬 파일 보기)

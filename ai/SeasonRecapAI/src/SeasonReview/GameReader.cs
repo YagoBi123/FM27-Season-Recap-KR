@@ -1,0 +1,606 @@
+using System;
+using System.Collections.Generic;
+using SI.Bindable;
+using SI.Core;
+using Il2CppCollections = Il2CppSystem.Collections;
+using Il2CppMemory = Il2CppSystem.MemoryExtensions;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// Reads game values through the game's own UI binding tree. Read-only towards the game.
+    ///
+    /// The tree has a permanent "game" node (a GameReference). Binding a property path under a
+    /// node makes the game resolve it exactly as it does for its own screens; the value arrives
+    /// some frames later. List values are enumerated and each item is parked on a private node
+    /// (under one top-level node owned by this mod) so its properties can be bound the same way.
+    /// The private nodes are removed when the read finishes. No values are ever written to
+    /// game-owned nodes and no events are sent to the simulation.
+    /// </summary>
+    internal sealed class GameReader
+    {
+        private const string PrivateRoot = "Fm27SeasonRecapKRBindings";
+        private const int MaxOpenRequests = 384;
+        private const int ScopesPerFrame = 6, ListItemsPerFrame = 12, PollsPerFrame = 72, CleanupPerFrame = 72;
+        private const int RequestFrames = 240;
+        private const int MaxFrames = 60 * 90;     // hard stop
+        private const int MaxScopes = 4000;        // safety cap on objects visited
+        private const int MaxAwardEntries = 480;
+
+        private sealed class Scope
+        {
+            public Bindings.Key Root;
+            public Spec Spec;
+            public GameRecord GameRecord;
+            public string TypeName;
+            public Il2CppSystem.Object TeamContext;
+        }
+
+        private sealed class Request
+        {
+            public Bindings.Key Key;
+            public string Path;
+            public GameRecord GameRecord;
+            public Il2CppSystem.Object TeamContext;
+            public ListSpec List; // null for plain values
+            public int Deadline;
+            public bool Expanding;
+        }
+
+        private sealed class ListWork
+        {
+            public Request Request;
+            public List<Il2CppSystem.Object> Items;
+            public List<GameRecord> Records;
+            public string TypeName, ItemType = "-";
+            public int Next;
+        }
+
+        private readonly Queue<Scope> _scopes = new();
+        private readonly Queue<ListWork> _lists = new();
+        private readonly List<Scope> _lineupFixtures = new();
+        private readonly List<Scope> _competitionEditions = new();
+        private readonly HashSet<string> _competitionsRead = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<Scope> _injuryPlayers = new();
+        private readonly Queue<Request> _open = new();
+        private Bindings _bindings;
+        private Il2CppSystem.Object _owner;
+        private Bindings.ValueChangedCallback _callback; // kept alive while bound
+        private Action<GameRecord> _done;
+        private GameRecord _result;
+        private int _frames, _scopeCount, _privateCount, _cleanupIndex, _answered, _requested, _seasonYear, _awardEntries;
+        private bool _cleaningUp;
+
+        public bool Busy => _bindings != null;
+        public string Progress => $"{_answered}/{_requested} values, {_scopeCount} objects";
+
+        public bool Start(Bindings bindings, Il2CppSystem.Object owner, Spec spec, Action<GameRecord> done)
+        {
+            if (Busy) return false;
+
+            var game = FindGameNode(bindings);
+            if (game == null)
+            {
+                Plugin.L.LogWarning("Game data unavailable: no 'game' node in the binding tree (is a save loaded?).");
+                return false;
+            }
+
+            _bindings = bindings;
+            _owner = owner;
+            _done = done;
+            _result = new GameRecord();
+            _frames = _scopeCount = _privateCount = _cleanupIndex = _answered = _requested = 0;
+            _seasonYear = spec.SeasonYear;
+            _awardEntries = 0;
+            // Keep the subscription alive. Read its cached value in Tick, never inside the game's update callback.
+            _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+
+            _scopes.Enqueue(new Scope { Root = game.Key, Spec = spec, GameRecord = _result });
+            return true;
+        }
+
+        /// <summary>Call once per frame.</summary>
+        public void Tick()
+        {
+            if (!Busy) return;
+            if (_cleaningUp)
+            {
+                int remaining = CleanupPerFrame;
+                while (remaining > 0 && _open.TryDequeue(out var request))
+                {
+                    remaining--;
+                    Unbind(request);
+                }
+                if (_open.Count == 0)
+                {
+                    for (int i = 0; i < remaining && _cleanupIndex < _privateCount; i++)
+                        RemoveNode(ContainerName(_cleanupIndex++));
+                    if (_cleanupIndex == _privateCount) Finish();
+                }
+                return;
+            }
+            _frames++;
+
+            for (int i = 0; i < ListItemsPerFrame && _lists.TryPeek(out var work); i++)
+            {
+                if (work.Next < work.Items.Count) ExpandItem(work, work.Items[work.Next++]);
+                if (work.Next >= work.Items.Count)
+                {
+                    work.Request.GameRecord.ListNotes[work.Request.List.Key] =
+                        $"type {work.TypeName}; {work.Records.Count} items of {work.ItemType}";
+                    _lists.Dequeue();
+                    Unbind(work.Request);
+                }
+            }
+            for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests; i++)
+                OpenScope(_scopes.Dequeue());
+
+            // Round-robin polling bounds the number of IL2CPP calls even with many lineups.
+            int polls = Math.Min(PollsPerFrame, _open.Count);
+            int listReads = 0;
+            for (int i = 0; i < polls; i++)
+            {
+                var r = _open.Dequeue();
+                if (r.List != null && listReads >= 4)
+                {
+                    if (_frames >= r.Deadline) Unbind(r);
+                    else _open.Enqueue(r);
+                    continue;
+                }
+                if (r.List != null) listReads++;
+                bool answered = false;
+                try
+                {
+                    var key = r.Key;
+                    answered = Answer(r, _bindings.Get(ref key));
+                }
+                catch (Exception) { /* not ready yet */ }
+                if (r.Expanding) continue; // the list's values may still belong to this subscription
+                if (answered || _frames >= r.Deadline) Unbind(r);
+                else _open.Enqueue(r);
+            }
+            bool moreLineups = RequestMatchLineups();
+            bool moreWinners = RequestCompetitionWinners();
+
+            if (_open.Count == 0 && _scopes.Count == 0 && _lists.Count == 0 && !moreLineups && !moreWinners && !RequestInjuryHistory())
+                BeginCleanup(false);
+            else if (_frames > MaxFrames) BeginCleanup(true);
+        }
+
+        public void Cancel()
+        {
+            if (!Busy) return;
+            _done = null;
+            BeginCleanup(false);
+        }
+
+        private void OpenScope(Scope scope)
+        {
+            if (++_scopeCount > MaxScopes) return;
+            foreach (var path in scope.Spec.Values) Bind(scope, path, null);
+            foreach (var list in scope.Spec.Lists) Bind(scope, list.Path, list);
+            if (scope.Spec.CompetitionIdPath is string competition && GameBindings.CompetitionIdProperty() is string id)
+                Bind(scope, competition + "." + id, null, competition + AwardHistory.CompetitionId);
+            if (scope.Spec.ClubArtworkId && GameBindings.ClubIdProperty() is string clubId)
+                Bind(scope, SeasonSpec.Club + "." + clubId, null, SeasonSpec.Club + AwardHistory.CompetitionId);
+            if (scope.Spec.FixtureFinal && scope.TypeName != null && GameBindings.FixtureFinalProperty(scope.TypeName) is string final)
+                Bind(scope, final, null, "IsCupFinal");
+            if (scope.Spec.FixtureLineup && scope.TypeName != null)
+                _lineupFixtures.Add(scope);
+            if (scope.Spec.CompetitionHistoryEntry)
+                _competitionEditions.Add(scope);
+            if (scope.Spec.PlayerInjuryHistory)
+                _injuryPlayers.Add(scope);
+            if (scope.Spec.SeasonHonours && scope.TypeName != null && GameBindings.SeasonHonours(scope.TypeName) is { } honours)
+                Bind(scope, honours.Path, honours);
+            if (scope.TypeName != null && ReadsAwardHistory(scope.Spec, scope.TypeName))
+                foreach (var list in GameBindings.Lists(scope.TypeName)) Bind(scope, list.Path, list);
+            if (scope.Spec.AwardEntry && scope.TypeName != null)
+                foreach (var path in GameBindings.PathsForEntry(scope.TypeName, scope.GameRecord))
+                    Bind(scope, path, null);
+            string player = scope.Spec.PlayerPath;
+            if (scope.Spec.MatchPlayer && scope.TypeName != null)
+            {
+                foreach (var path in GameBindings.MatchPlayerPaths(scope.TypeName, scope.GameRecord))
+                    Bind(scope, path, null);
+                player = GameBindings.MatchPlayerPersonPath(scope.TypeName, scope.GameRecord);
+            }
+            if (player != null && GameBindings.PersonIdProperty() is string playerId)
+                Bind(scope, player.Length == 0 ? playerId : player + "." + playerId, null, MatchLineups.PersonId);
+            if (scope.Spec.TransferArtwork && GameBindings.ClubIdProperty() is string transferClubId)
+            {
+                Bind(scope, "BuyingTeam.Club." + transferClubId, null, "BuyingTeam.DatabaseId");
+                Bind(scope, "SellingTeam.Club." + transferClubId, null, "SellingTeam.DatabaseId");
+            }
+        }
+
+        private bool RequestInjuryHistory()
+        {
+            if (_injuryPlayers.Count == 0) return false;
+            if (InjuryHistory.NeedsPlayerHistory(_result))
+                foreach (var player in _injuryPlayers)
+                    if (InjuryHistory.HasPlayerInjuries(player.GameRecord))
+                        _scopes.Enqueue(new Scope
+                        {
+                            Root = player.Root, GameRecord = player.GameRecord, Spec = SeasonSpec.InjuryHistoryFallback,
+                        });
+            _injuryPlayers.Clear();
+            return _scopes.Count > 0;
+        }
+
+        private bool RequestMatchLineups()
+        {
+            if (_lineupFixtures.Count == 0) return false;
+            var club = SeasonDataBuilder.Text(_result.Get(SeasonSpec.Team + ".Name"));
+            if (club == null) return false;
+            int scheduled = 0;
+            for (int i = _lineupFixtures.Count - 1; i >= 0 && scheduled < ScopesPerFrame; i--)
+            {
+                if (_open.Count >= MaxOpenRequests) break;
+                var scope = _lineupFixtures[i];
+                var data = scope.GameRecord;
+                if (!bool.TryParse(data.Get("HasResult"), out bool played)) continue;
+                if (!played || SeasonDataBuilder.Bool(data.Get("Competition.IsFriendly")))
+                {
+                    _lineupFixtures.RemoveAt(i);
+                    continue;
+                }
+                if (data.Get("Competition.IsFriendly") == null) continue;
+                var home = SeasonDataBuilder.Text(data.Get("HomeTeam.Name"));
+                var away = SeasonDataBuilder.Text(data.Get("AwayTeam.Name"));
+                var competition = SeasonDataBuilder.Text(data.Get("Competition.Name"));
+                if (home == null || away == null || competition == null) continue;
+                _lineupFixtures.RemoveAt(i);
+                if (club != home && club != away) continue;
+                scheduled++;
+                if (_competitionsRead.Count < 10 && _competitionsRead.Add(competition))
+                    Bind(scope, SeasonSpec.FixtureCompetitionHistory.Path, SeasonSpec.FixtureCompetitionHistory);
+                var spec = GameBindings.MatchLineup(scope.TypeName, club == home, scope.TeamContext != null);
+                if (spec.Formation != null) Bind(scope, spec.Formation, null, MatchLineups.Formation);
+                foreach (var players in spec.Players) Bind(scope, players.Path, players);
+            }
+            return scheduled == ScopesPerFrame;
+        }
+
+        private bool RequestCompetitionWinners()
+        {
+            if (_competitionEditions.Count == 0) return false;
+            var season = SeasonDataBuilder.Text(_result.Get(SeasonSpec.Division + ".SeasonName"));
+            if (season == null) return false;
+            int scheduled = 0;
+            for (int i = _competitionEditions.Count - 1; i >= 0 && scheduled < ScopesPerFrame && _open.Count < MaxOpenRequests; i--)
+            {
+                var scope = _competitionEditions[i];
+                var edition = scope.GameRecord.Get("Year");
+                if (string.IsNullOrWhiteSpace(edition)) continue;
+                _competitionEditions.RemoveAt(i);
+                if (!SeasonEnd.MatchesHistoryEdition(season, edition)) continue;
+                scheduled++;
+                Bind(scope, "FirstPlaced.Name", null);
+                Bind(scope, "FirstPlaced.Team.Name", null);
+            }
+            return scheduled == ScopesPerFrame;
+        }
+
+        private void Bind(Scope scope, string path, ListSpec list, string resultPath = null)
+        {
+            resultPath ??= path;
+            if (list == null) scope.GameRecord.Values.TryAdd(resultPath, null);
+            if (HiddenValues.IsHiddenPath(path)) return; // defence in depth
+
+            try
+            {
+                var root = scope.Root;
+                var span = Il2CppMemory.AsSpan(path);
+                var key = _bindings.Bind(ref root, ref span, _owner, _callback);
+                _open.Enqueue(new Request
+                {
+                    Key = key, Path = resultPath, GameRecord = scope.GameRecord, List = list, Deadline = _frames + RequestFrames,
+                    TeamContext = scope.TeamContext,
+                });
+                _requested++;
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning($"Could not request '{path}': {e.Message}");
+            }
+        }
+
+        private bool Answer(Request r, TypedValue value)
+        {
+            if (value == null) return false;
+
+            if (r.List != null)
+            {
+                Il2CppSystem.Object obj = null;
+                try { obj = value.Get(); } catch (Exception) { }
+                if (obj == null) return false;
+                _answered++;
+                QueueList(r, obj);
+                return true;
+            }
+
+            var text = value.AsString();
+            if (text == null) return false;
+            r.GameRecord.Values[r.Path] = text;
+            if (text.Length == 0) return false; // may be a placeholder
+            Flatten(r.GameRecord, r.Path, value);
+            _answered++;
+            return true;
+        }
+
+        private void QueueList(Request r, Il2CppSystem.Object obj)
+        {
+            var records = new List<GameRecord>();
+            r.GameRecord.Lists[r.List.Key] = records;
+            string typeName = "?";
+            try { typeName = obj.GetIl2CppType().FullName; } catch (Exception) { }
+
+            List<Il2CppSystem.Object> items;
+            try
+            {
+                int limit = r.List.MaxItems;
+                if (r.List.Item.AwardEntry)
+                {
+                    limit = Math.Min(limit, MaxAwardEntries - _awardEntries);
+                    if (limit == 0) return;
+                }
+                items = Enumerate(obj, limit);
+                if (r.List.Item.AwardEntry && items != null) _awardEntries += items.Count;
+            }
+            catch (Exception e)
+            {
+                r.GameRecord.ListNotes[r.List.Key] = $"type {typeName}; cannot enumerate: {e.Message}";
+                return;
+            }
+            if (items == null)
+            {
+                r.GameRecord.ListNotes[r.List.Key] = $"type {typeName}; not a collection";
+                return;
+            }
+
+            r.Expanding = true;
+            _lists.Enqueue(new ListWork { Request = r, Items = items, Records = records, TypeName = typeName });
+        }
+
+        private void ExpandItem(ListWork work, Il2CppSystem.Object item)
+        {
+            if (item == null || _privateCount >= MaxScopes) return;
+            try
+            {
+                // Lists hold either references directly or TypedValues wrapping them.
+                var payload = item;
+                var wrapped = item.TryCast<TypedValue>();
+                if (wrapped != null) payload = wrapped.Get();
+                if (payload == null) return;
+                var itemSpec = work.Request.List.Item;
+                string payloadType = work.ItemType == "-" || itemSpec.AwardHistory || itemSpec.AwardEntry ||
+                    itemSpec.FixtureFinal || itemSpec.SeasonHonours || itemSpec.MatchPlayer || itemSpec.FixtureLineup
+                    ? payload.GetIl2CppType().FullName : null;
+                if (work.ItemType == "-") work.ItemType = payloadType ?? "-";
+
+                // A fresh holder, so removing our node can never release a game-owned value.
+                var holder = ReferenceValue(payload);
+
+                // Private container: context values plus the object itself as "src".
+                string container = ContainerName(_privateCount++);
+                var contexts = itemSpec.Contexts;
+                if (payloadType != null && ReadsAwardHistory(itemSpec, payloadType))
+                {
+                    contexts = new Dictionary<string, object>(contexts);
+                    GameBindings.AddHistoryContexts(payloadType, _seasonYear, contexts);
+                }
+                Il2CppSystem.Object team = itemSpec.FixtureLineup ? work.Request.TeamContext : null;
+                if (team != null)
+                {
+                    SetContext(container, "team", ReferenceValue(team));
+                    SetContext(container, "InPossession", TypedValue.Create(true));
+                }
+                foreach (var context in contexts)
+                {
+                    TypedValue contextValue;
+                    if (ReferenceEquals(context.Value, Spec.Self))
+                    {
+                        contextValue = ReferenceValue(payload);
+                        if (context.Key == "team") team = payload;
+                    }
+                    else if (context.Value is bool flag) contextValue = TypedValue.Create(flag);
+                    else contextValue = TypedValue.Create(Convert.ToInt32(context.Value));
+                    SetContext(container, context.Key, contextValue);
+                }
+                var span = Il2CppMemory.AsSpan(container + ".src");
+                var key = _bindings.Set(ref span, holder, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+
+                var record = new GameRecord
+                {
+                    IsAwardDefinition = itemSpec.AwardEntry && payloadType != null && GameBindings.IsAwardDefinition(payloadType),
+                };
+                work.Records.Add(record);
+                if (wrapped != null) record.Values["."] = wrapped.AsString();
+                Flatten(record, "", wrapped);
+                _scopes.Enqueue(new Scope { Root = key, Spec = itemSpec, GameRecord = record, TypeName = payloadType, TeamContext = team });
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogDebug($"Skipped an item from {work.Request.List.Key}: {e.Message}");
+            }
+        }
+
+        private static TypedValue ReferenceValue(Il2CppSystem.Object payload)
+        {
+            var value = TypedValue.GetReferenceTypedValue();
+            value.SetValue(payload);
+            return value;
+        }
+
+        private void SetContext(string container, string name, TypedValue value)
+        {
+            var span = Il2CppMemory.AsSpan(container + "." + name);
+            _bindings.Set(ref span, value, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+        }
+
+        private static bool ReadsAwardHistory(Spec spec, string type) =>
+            spec.AwardHistory || spec.AwardEntry && GameBindings.IsAwardDefinition(type);
+
+        /// <summary>
+        /// Some values are small records (property id -> value) delivered in one piece. Their
+        /// fields are copied into the record as "path.FieldName"; hidden values are skipped.
+        /// </summary>
+        private static void Flatten(GameRecord record, string path, TypedValue value, int depth = 0)
+        {
+            try
+            {
+                var dynamic = value?.Get()?.TryCast<DynamicReference>();
+                if (dynamic == null) return;
+                var dictionary = dynamic.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>();
+                int count = dictionary.Count;
+                if (count == 0 || count > 200) return;
+                var keys = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<uint>(count);
+                dictionary.Keys.CopyTo(keys, 0);
+                var identifiers = Bindings.Node.s_propertyIdentifierSet;
+                foreach (uint id in keys)
+                {
+                    string name = identifiers?.GetInfo(id)?.Name ?? ("#" + id);
+                    if (HiddenValues.IsHidden(name)) continue;
+                    if (!dictionary.TryGetValue(id, out var field) || field == null) continue;
+                    string fieldPath = path.Length == 0 ? name : path + "." + name;
+                    record.Values[fieldPath] = field.AsString();
+                    if (depth < 2) Flatten(record, fieldPath, field, depth + 1); // records inside records
+                }
+            }
+            catch (Exception) { /* not a record, or not readable: keep the plain value */ }
+        }
+
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max)
+        {
+            var result = new List<Il2CppSystem.Object>();
+
+            var list = obj.TryCast<Il2CppCollections.IList>();
+            var collection = obj.TryCast<Il2CppCollections.ICollection>();
+            if (list != null && collection != null)
+            {
+                int count = Math.Min(collection.Count, max);
+                for (int i = 0; i < count; i++) result.Add(list[i]);
+                return result;
+            }
+
+            var enumerable = obj.TryCast<Il2CppCollections.IEnumerable>();
+            if (enumerable == null || obj.TryCast<Il2CppSystem.String>() != null)
+            {
+                result.Add(obj); // a single object: a list of one
+                return result;
+            }
+            var enumerator = enumerable.GetEnumerator();
+            while (result.Count < max && enumerator.MoveNext()) result.Add(enumerator.Current);
+            return result;
+        }
+
+        private void BeginCleanup(bool timedOut)
+        {
+            if (_cleaningUp) return;
+            _cleaningUp = true;
+            // Some values legitimately never answer (e.g. the competition of an objective that
+            // has none), so unanswered values are only worth a warning on a hard timeout.
+            if (timedOut)
+                Plugin.L.LogWarning($"Game data read timed out ({Progress}); {_open.Count} values unanswered.");
+            else
+                Plugin.L.LogDebug($"Game data read finished: {Progress}, {_open.Count} without an answer.");
+
+            _scopes.Clear();
+            while (_lists.TryDequeue(out var list)) _open.Enqueue(list.Request);
+            _lineupFixtures.Clear();
+            _competitionEditions.Clear();
+            _competitionsRead.Clear();
+            _injuryPlayers.Clear();
+        }
+
+        private void Unbind(Request request)
+        {
+            try
+            {
+                var key = request.Key;
+                if (key.IsValid()) _bindings.Unbind(ref key, _callback);
+            }
+            catch (Exception) { /* node may already be gone */ }
+        }
+
+        private static string ContainerName(int index) => PrivateRoot + "." + index.ToString("X");
+
+        private void RemoveNode(string path)
+        {
+            try
+            {
+                var span = Il2CppMemory.AsSpan(path);
+                var key = Bindings.MakeKey(ref span);
+                _bindings.Remove(ref key);
+            }
+            catch (Exception) { /* the game may already have unloaded its binding tree */ }
+        }
+
+        private void Finish()
+        {
+            if (_privateCount > 0) RemoveNode(PrivateRoot);
+            var done = _done;
+            var result = _result;
+            _bindings = null;
+            _owner = null;
+            _done = null;
+            _callback = null;
+            _result = null;
+            _cleaningUp = false;
+
+            try { done?.Invoke(result); }
+            catch (Exception e) { Plugin.L.LogWarning($"Result handler failed: {e}"); }
+        }
+
+        /// <summary>The game's UI binding tree, or null when no game is running.</summary>
+        public static Bindings TryGetBindings()
+        {
+            try
+            {
+                if (GameSubsystems.TryGet<BindingSubsystem>(out var subsystem)) return subsystem;
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        /// <summary>
+        /// Reads an already-bound path under the game's "game" node.
+        /// </summary>
+        public static string Peek(Bindings bindings, string name)
+        {
+            try
+            {
+                var node = FindGameNode(bindings);
+                foreach (var part in name.Split('.'))
+                {
+                    var child = node?.FirstChild;
+                    while (child != null && !string.Equals(child.Name, part, StringComparison.Ordinal))
+                        child = child.NextSibling;
+                    if (child == null) return null;
+                    node = child;
+                }
+                return node?.Value?.AsString();
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        /// <summary>Finds the permanent node named "game" near the top of the tree.</summary>
+        private static Bindings.Node FindGameNode(Bindings bindings)
+        {
+            var root = bindings.m_root;
+            if (root == null) return null;
+            for (var top = root.FirstChild; top != null; top = top.NextSibling)
+            {
+                if (IsGame(top)) return top;
+                for (var child = top.FirstChild; child != null; child = child.NextSibling)
+                    if (IsGame(child)) return child;
+            }
+            return null;
+        }
+
+        private static bool IsGame(Bindings.Node node) =>
+            string.Equals(node.Name, "game", StringComparison.Ordinal) && node.Value != null;
+    }
+}

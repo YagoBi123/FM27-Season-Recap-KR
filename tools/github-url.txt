@@ -1,0 +1,2 @@
+# 저장소를 만든 뒤 아래 줄을 본인 저장소 주소로 바꾸세요. 배포 ZIP의 시작하기.txt에 제보 링크로 들어갑니다.
+https://github.com/YagoBi123/FM27-Season-Recap-KR

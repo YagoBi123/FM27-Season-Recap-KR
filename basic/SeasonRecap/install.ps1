@@ -1,0 +1,322 @@
+﻿param([string] $GameDir)
+
+$ErrorActionPreference = 'Stop'
+$SteamAppId = '4530370'
+$LoaderUri = 'https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip'
+$LoaderHash = '5b63d7d0e92a2448ccd13b738ff95ff1cc1026c6d718555d4df8e6c824953ac4'
+$SdkVersion = '10.0.404'
+$SdkUri = "https://builds.dotnet.microsoft.com/dotnet/Sdk/$SdkVersion/dotnet-sdk-$SdkVersion-win-x64.zip"
+$SdkHash = '330ddd2665b43cd2e428216a0d8ea1ac7bb19b5434fdc530e62010dc3b52823a620bf95489d628e1ed6f5122401793ee4887cca4a019122361a1231497f632ee'
+
+function Test-GameFiles([string] $Folder) {
+    if (-not $Folder) { return $false }
+    foreach ($file in @('fm.exe', 'GameAssembly.dll', 'fm_Data/il2cpp_data/Metadata/global-metadata.dat')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Folder $file) -PathType Leaf)) { return $false }
+    }
+    return $true
+}
+
+function Get-SteamRoots {
+    foreach ($key in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'HKLM:\SOFTWARE\Valve\Steam')) {
+        $entry = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if ($entry.SteamPath) { $entry.SteamPath }
+        if ($entry.InstallPath) { $entry.InstallPath }
+    }
+    foreach ($programFiles in @(${env:ProgramFiles(x86)}, $env:ProgramFiles)) {
+        if ($programFiles) { Join-Path $programFiles 'Steam' }
+    }
+}
+
+function Find-SteamGame([string[]] $Roots) {
+    foreach ($root in ($Roots | Where-Object { $_ } | Select-Object -Unique)) {
+        $libraries = @($root)
+        $libraryFile = Join-Path $root 'steamapps/libraryfolders.vdf'
+        if (Test-Path -LiteralPath $libraryFile -PathType Leaf) {
+            $body = Get-Content -LiteralPath $libraryFile -Raw -Encoding UTF8
+            foreach ($match in [regex]::Matches($body, '(?i)"path"\s*"([^"\r\n]+)"')) {
+                $libraries += $match.Groups[1].Value.Replace('\\', '\')
+            }
+        }
+        foreach ($library in ($libraries | Select-Object -Unique)) {
+            $steamApps = Join-Path $library 'steamapps'
+            $manifest = Join-Path $steamApps "appmanifest_$SteamAppId.acf"
+            if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { continue }
+            $entry = [regex]::Match((Get-Content -LiteralPath $manifest -Raw -Encoding UTF8), '(?i)"installdir"\s*"([^"\\/:\r\n]+)"')
+            if (-not $entry.Success -or $entry.Groups[1].Value -in @('.', '..')) { continue }
+            $folder = Join-Path (Join-Path $steamApps 'common') $entry.Groups[1].Value
+            if (Test-GameFiles $folder) { return (Resolve-Path -LiteralPath $folder).ProviderPath }
+        }
+    }
+}
+
+function Select-GameFolder {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+    try {
+        $dialog.Description = 'FM27의 fm.exe 파일이 들어 있는 게임 폴더를 선택하세요.'
+        $dialog.ShowNewFolderButton = $false
+        if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { return $dialog.SelectedPath }
+    }
+    finally { $dialog.Dispose() }
+}
+
+function Resolve-GameFolder([string] $RequestedFolder, [string] $SteamGame) {
+    if (-not $RequestedFolder) {
+        if ($SteamGame) { return $SteamGame }
+        $RequestedFolder = Select-GameFolder
+    }
+    if (-not $RequestedFolder) { throw 'FM27 게임 폴더 선택이 취소됐습니다.' }
+    $folder = (Resolve-Path -LiteralPath $RequestedFolder.Trim().Trim('"')).ProviderPath
+    if (-not (Test-GameFiles $folder)) {
+        throw 'fm.exe, GameAssembly.dll, fm_Data가 있는 FM27 게임 폴더를 선택하세요.'
+    }
+    $appInfo = Join-Path $folder 'fm_Data/app.info'
+    $isFM27 = ((Split-Path -Leaf $folder) -eq 'Football Manager 27') -or ($folder -eq $SteamGame)
+    if (Test-Path -LiteralPath $appInfo -PathType Leaf) {
+        $product = @(Get-Content -LiteralPath $appInfo -Encoding UTF8)
+        if ($product.Count -gt 1 -and $product[1] -match '(?i)^Football Manager \d{2}\b') {
+            $isFM27 = $product[1] -match '(?i)^Football Manager 27\b'
+        }
+    }
+    if (-not $isFM27) { throw '선택한 폴더에서 Football Manager 27 설치를 확인하지 못했습니다.' }
+    return $folder
+}
+
+function Get-MissingFiles([string] $Folder, [string[]] $RelativePaths) {
+    foreach ($relative in $RelativePaths) {
+        $file = Get-Item -LiteralPath (Join-Path $Folder $relative) -ErrorAction SilentlyContinue
+        if (-not $file -or $file.PSIsContainer -or $file.Length -eq 0) { $relative }
+    }
+}
+
+function Receive-VerifiedZip([string] $Uri, [string] $SaveAs, [string] $Algorithm, [string] $ExpectedHash) {
+    # curl.exe (built into Windows 10/11) shows a progress bar and has no overall time limit;
+    # Invoke-WebRequest is the fallback for older systems.
+    $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+    $done = $false
+    if (Test-Path -LiteralPath $curl) {
+        & $curl -L --fail --retry 3 --connect-timeout 30 --progress-bar -o $SaveAs $Uri
+        $done = ($LASTEXITCODE -eq 0) -and (Test-Path -LiteralPath $SaveAs)
+        if (-not $done) { Write-Host '다른 방법으로 다시 내려받습니다.' }
+    }
+    if (-not $done) {
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $Uri -OutFile $SaveAs -UseBasicParsing -TimeoutSec 3600
+    }
+    Write-Host '내려받은 파일을 확인하고 있습니다.'
+    if ((Get-FileHash -LiteralPath $SaveAs -Algorithm $Algorithm).Hash -ne $ExpectedHash) {
+        throw '다운로드한 파일을 확인하지 못했습니다. 설치 파일을 다시 실행해 주세요.'
+    }
+}
+
+function Copy-LoaderFiles([string] $Source, [string] $Destination) {
+    $filesToCopy = foreach ($file in (Get-ChildItem -LiteralPath $Source -File -Force -Recurse)) {
+        $relative = $file.FullName.Substring($Source.Length + 1)
+        if ($relative -eq 'changelog.txt') { continue }
+        $target = Join-Path $Destination $relative
+        if (Test-Path -LiteralPath $target) {
+            if ($relative -eq 'doorstop_config.ini' -and
+                (Get-Content -LiteralPath $target -Raw) -match '(?im)^\s*target_assembly\s*=\s*BepInEx[/\\]+core[/\\]+BepInEx\.Unity\.IL2CPP\.dll\s*$') { continue }
+            if (-not (Test-Path -LiteralPath $target -PathType Leaf) -or
+                (Get-FileHash -LiteralPath $target).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                throw "기존 게임 로더 파일과 충돌합니다. 기존 파일을 유지했습니다. 대상: $relative"
+            }
+            continue
+        }
+        [pscustomobject]@{ From = $file.FullName; To = $target; IsBootstrap = $relative -eq 'winhttp.dll' }
+    }
+
+    # Copy the proxy last. A retry can reuse files already copied from the verified archive.
+    foreach ($file in ($filesToCopy | Sort-Object IsBootstrap)) {
+        [void] [IO.Directory]::CreateDirectory((Split-Path -Parent $file.To))
+        [IO.File]::Copy($file.From, $file.To)
+    }
+}
+
+function Install-Loader([string] $Folder, [string] $WorkFolder) {
+    Write-Host '게임에서 모드를 읽는 데 필요한 파일을 준비하고 있습니다.'
+    $zip = Join-Path $WorkFolder 'bepinex.zip'
+    $staged = Join-Path $WorkFolder 'loader'
+    Receive-VerifiedZip $LoaderUri $zip 'SHA256' $LoaderHash
+    Expand-Archive -LiteralPath $zip -DestinationPath $staged
+    Copy-LoaderFiles $staged $Folder
+}
+
+function Get-GameProcess([string] $Folder) {
+    $expected = Join-Path $Folder 'fm.exe'
+    Get-Process -Name fm -ErrorAction SilentlyContinue | Where-Object {
+        -not $_.Path -or $_.Path -eq $expected
+    }
+}
+
+function Wait-ForGameExit([string] $Folder) {
+    while (Get-GameProcess $Folder) { Start-Sleep -Seconds 1 }
+}
+
+function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $InteropPaths) {
+    if (-not (Get-MissingFiles $Folder $InteropPaths)) { return }
+    Write-Host 'FM27이 열리면 메인 메뉴까지 기다린 뒤 게임을 종료해 주세요. 종료하면 설치를 이어갑니다.'
+    $detected = $false
+    try {
+        if ($Folder -eq $SteamGame) { Start-Process "steam://rungameid/$SteamAppId" }
+        else { Start-Process -FilePath (Join-Path $Folder 'fm.exe') -WorkingDirectory $Folder }
+        for ($seconds = 0; $seconds -lt 45; $seconds++) {
+            if (Get-GameProcess $Folder) {
+                $detected = $true
+                Wait-ForGameExit $Folder
+                break
+            }
+            if (-not (Get-MissingFiles $Folder $InteropPaths)) {
+                $detected = $true
+                break
+            }
+            Start-Sleep -Seconds 1
+        }
+    }
+    catch { Write-Host 'FM27 자동 실행을 확인하지 못했습니다.' }
+    if (-not $detected) {
+        [void] (Read-Host 'Steam에서 FM27을 열고 메인 메뉴에 도착하면 종료한 뒤 Enter를 눌러 주세요')
+        Wait-ForGameExit $Folder
+    }
+    $missing = @(Get-MissingFiles $Folder $InteropPaths)
+    if ($missing.Count -gt 0) {
+        throw "FM27 첫 실행에서 모드 파일을 만들지 못했습니다. 게임 폴더의 BepInEx\LogOutput.log를 확인해 주세요. 누락: $($missing[0])"
+    }
+}
+
+function Test-Sdk([string] $Dotnet) {
+    if (-not $Dotnet -or -not (Test-Path -LiteralPath $Dotnet -PathType Leaf)) { return $false }
+    try { $installed = & $Dotnet --list-sdks 2>$null }
+    catch { return $false }
+    if ($LASTEXITCODE -ne 0) { return $false }
+    foreach ($entry in $installed) {
+        if ($entry -match '^(\d+)\.' -and [int] $Matches[1] -ge 6) { return $true }
+    }
+    return $false
+}
+
+function Get-Sdk([string] $CacheFolder, [string] $WorkFolder) {
+    $installed = Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($installed -and (Test-Sdk $installed.Source)) { return $installed.Source }
+    $sdkFolder = Join-Path $CacheFolder "sdk-$SdkVersion"
+    $dotnet = Join-Path $sdkFolder 'dotnet.exe'
+    if (Test-Sdk $dotnet) { return $dotnet }
+
+    Write-Host '모드를 만들 때 필요한 도구(.NET SDK, 약 300MB)를 자동으로 내려받습니다. 처음 한 번만 시간이 걸립니다(인터넷 속도에 따라 수 분~20분).'
+    $zip = Join-Path $WorkFolder 'sdk.zip'
+    $staged = Join-Path $WorkFolder 'sdk'
+    Receive-VerifiedZip $SdkUri $zip 'SHA512' $SdkHash
+    Write-Host '압축을 풀고 있습니다. 파일이 많아 몇 분 걸릴 수 있습니다. 창을 닫지 마세요.'
+    # ZipFile is much faster than Expand-Archive in Windows PowerShell 5.1.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $staged)
+    Write-Host '빌드 도구 준비 완료.'
+    $stagedDotnet = Join-Path $staged 'dotnet.exe'
+    if (-not (Test-Sdk $stagedDotnet)) { throw '빌드 도구 준비에 실패했습니다.' }
+    if (Test-Path -LiteralPath $sdkFolder) {
+        # Recover from an unusable local cache without replacing unrelated files.
+        Move-Item -LiteralPath $sdkFolder -Destination "$sdkFolder.invalid-$([guid]::NewGuid().ToString('N'))"
+    }
+    Move-Item -LiteralPath $staged -Destination $sdkFolder
+    return (Join-Path $sdkFolder 'dotnet.exe')
+}
+
+# Release ZIPs carry the plugin already built in bin/: no build tools are needed then.
+function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Prebuilt, [string] $Name) {
+    $loader = @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/core/BepInEx.Unity.IL2CPP.dll', 'winhttp.dll', 'doorstop_config.ini')
+    $fresh = @(Get-MissingFiles $Folder $loader).Count -gt 0
+    if ($fresh) { Install-Loader $Folder $WorkFolder }
+    if (Get-GameProcess $Folder) {
+        Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
+        Wait-ForGameExit $Folder
+    }
+    Write-Host '시즌 결산 모드 파일을 복사하고 있습니다.'
+    $target = Join-Path $Folder "BepInEx/plugins/$Name"
+    [void] [IO.Directory]::CreateDirectory($target)
+    foreach ($dll in (Get-ChildItem -LiteralPath $Prebuilt -Filter '*.dll' -File)) {
+        Copy-Item -LiteralPath $dll.FullName -Destination $target -Force
+    }
+    $lang = Join-Path $PSScriptRoot 'lang'
+    if (Test-Path -LiteralPath $lang) {
+        $langTarget = Join-Path $target 'lang'
+        [void] [IO.Directory]::CreateDirectory($langTarget)
+        foreach ($file in (Get-ChildItem -LiteralPath $lang -Filter '*.txt' -File)) {
+            Copy-Item -LiteralPath $file.FullName -Destination $langTarget -Force
+        }
+    }
+    if ($fresh) {
+        Write-Host 'BepInEx를 처음 설치했습니다. FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸릴 수 있습니다. 멈춘 게 아니니 기다려 주세요.' -ForegroundColor Yellow
+    }
+}
+
+function Install-SeasonRecap([string] $RequestedGame) {
+    if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
+        throw '이 설치 파일은 Windows 64비트 FM27 PC판에서 실행하세요.'
+    }
+
+    Write-Host 'FM27 시즌 결산 [기본판 · AI 기능 없음] 설치'
+    $steamGame = Find-SteamGame @(Get-SteamRoots)
+    $folder = Resolve-GameFolder $RequestedGame $steamGame
+    Write-Host "게임 폴더  $folder"
+    if (Get-GameProcess $folder) {
+        Write-Host 'FM27을 종료하면 설치를 시작합니다.'
+        Wait-ForGameExit $folder
+    }
+
+    $cache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SeasonRecapKR'
+    [void] [IO.Directory]::CreateDirectory($cache)
+    $lock = [IO.File]::Open((Join-Path $cache 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $work = Join-Path $cache ("setup-" + [guid]::NewGuid().ToString('N'))
+    try {
+        [void] [IO.Directory]::CreateDirectory($work)
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $prebuilt = Join-Path $PSScriptRoot 'bin'
+        if (Test-Path -LiteralPath (Join-Path $prebuilt 'SeasonRecapKR.dll') -PathType Leaf) {
+            Install-Prebuilt $folder $work $prebuilt 'SeasonRecapKR'
+        }
+        else {
+            $project = Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj'
+            [xml] $projectFile = Get-Content -LiteralPath $project -Raw
+            $refs = @($projectFile.SelectNodes('/Project/ItemGroup/GameReference') | ForEach-Object {
+                ([string] $_.Include).Replace('$(BepInExDir)', 'BepInEx')
+            })
+            $core = @($refs | Where-Object { $_ -like 'BepInEx/core/*' })
+            $interop = @($refs | Where-Object { $_ -like 'BepInEx/interop/*' })
+            if ($core.Count -eq 0 -or $interop.Count -eq 0) { throw '설치 ZIP을 폴더에 모두 풀고 다시 실행해 주세요.' }
+            $needsCore = @(Get-MissingFiles $folder $core).Count -gt 0
+            $needsBootstrap = (Get-MissingFiles $folder $interop) -and
+                (Get-MissingFiles $folder @('winhttp.dll', 'doorstop_config.ini'))
+            if ($needsCore -or $needsBootstrap) { Install-Loader $folder $work }
+            Initialize-Game $folder $steamGame $interop
+
+            $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+            $env:DOTNET_NOLOGO = '1'
+            $dotnet = Get-Sdk $cache $work
+            if (Get-GameProcess $folder) {
+                Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
+                Wait-ForGameExit $folder
+            }
+            Write-Host '시즌 결산 모드를 설치하고 있습니다.'
+            & $dotnet build $project -c Release --nologo -v quiet "-p:GameDir=$folder" '-p:DeployToGame=true'
+            if ($LASTEXITCODE -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요.' }
+        }
+        $plugins = @(
+            'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll',
+            'BepInEx/plugins/SeasonRecapKR/StbImageSharp.dll'
+        )
+        if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
+        Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green
+    }
+    finally {
+        Remove-Item -LiteralPath $work -Force -Recurse -ErrorAction SilentlyContinue
+        $lock.Dispose()
+    }
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    try { Install-SeasonRecap $GameDir }
+    catch {
+        Write-Host "설치를 완료하지 못했습니다. $($_.Exception.Message)" -ForegroundColor Red
+        exit 1
+    }
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "Club": "게임에 표시되는 구단명",
+    "Season": "2026/27",
+    "Career": null,
+    "Artwork": {
+      "Crest": null,
+      "Kit": null
+    },
+    "Competitions": [],
+    "LeagueAdjustments": [],
+    "LeaguePositionHistory": [],
+    "Lineup": {
+      "Formation": null,
+      "Tactic": null,
+      "Players": []
+    },
+    "Finances": {
+      "PreviousReputation": null,
+      "Reputation": null,
+      "PreviousIncome": null,
+      "PreviousExpenditure": null,
+      "PreviousIncomeByCategory": {},
+      "PreviousExpenditureByCategory": {},
+      "Sponsors": [],
+      "Merchandise": {
+        "Revenue": null,
+        "OverseasRevenue": null,
+        "ShirtsSold": null,
+        "BestSellingShirts": []
+      }
+    },
+    "Manager": null,
+    "SeasonLeaders": [],
+    "Awards": [],
+    "Records": [],
+    "TransferNotes": []
+  }
+]

@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Xunit;
+
+namespace SeasonReview.Tests
+{
+    public class MatchLineupTests
+    {
+        private static readonly uint[] StoredPositions =
+            { 0x1, 0x8, 0x100010, 0x200010, 0x4, 0x100080, 0x200080, 0x1000, 0x2000, 0x800, 0x4000 };
+
+        [Fact]
+        public void BestElevenUsesTheMostFrequentCompetitiveStartingShapeAndSelectsEachPlayerOnce()
+        {
+            var raw = TestData.Season();
+            var fixtures = raw.Items(SeasonSpec.Fixtures)[0].Items(SeasonSpec.Fixtures);
+            string[] shape = { "GK", "D(L)", "DCL", "DCR", "D(R)", "DMCL", "DMCR", "AML", "AMC", "AMR", "STC" };
+            string[] other = { "GK", "DL", "DCL", "DCR", "DR", "MCL", "MCR", "ML", "MR", "STCL", "STCR" };
+            Use(fixtures[1], shape);
+            Use(fixtures[2], shape, switchMidfield: true);
+            Use(fixtures[3], shape);
+            Use(fixtures[4], other);
+            Use(fixtures[0], other); // friendly
+            var lineup = SeasonDataBuilder.Build(raw, _ => { }).MatchLineup;
+            Assert.True(lineup.HasCompletePitch);
+            Assert.Equal("4-2-3-1", lineup.Formation);
+            Assert.Equal(3, lineup.MatchesInFormation);
+            Assert.Equal(4, lineup.MatchesWithLineup);
+            Assert.Equal(11, lineup.Players.Select(p => p.PersonId).Distinct().Count());
+            Assert.Contains(lineup.Players, p => p.Name == "Starter 5" && p.Position == "DMCL");
+            Assert.Contains(lineup.Players, p => p.Name == "Starter 6" && p.Position == "DMCR");
+        }
+
+        [Fact]
+        public void ArchivedTacticsUsesKickoffSlotsAndExcludesSubstitutesDuringTheSeason()
+        {
+            var raw = TestData.Season(remaining: 1);
+            var fixtures = raw.Items(SeasonSpec.Fixtures)[0].Items(SeasonSpec.Fixtures);
+            foreach (var fixture in fixtures.Take(3))
+            {
+                var rows = ArchivedRows();
+                rows.Insert(2, ArchivedPlayer(11, 0x4000, "9", replaced: true));
+                rows.Insert(5, ArchivedPlayer(12, 0x800, "13"));
+                rows.Reverse();
+                fixture.Lists[MatchLineups.ArchivedTactics] = rows;
+            }
+
+            var data = SeasonDataBuilder.Build(raw, _ => { });
+            var lineup = data.MatchLineup;
+            Assert.True(lineup.HasCompletePitch);
+            Assert.Equal("4-2-3-1", lineup.Formation);
+            Assert.Equal(2, lineup.MatchesWithLineup);
+            Assert.Equal(2, data.FixturesWithArchivedTactics);
+            Assert.Equal(26, data.ArchivedPositionRows);
+            Assert.DoesNotContain(lineup.Players, p => p.PersonId is 111 or 112);
+            Assert.Contains(lineup.Players, p => p.Position == "DCR" && p.PersonId == 103);
+            Assert.Contains(lineup.Players, p => p.Position == "DMCL" && p.PersonId == 105);
+        }
+
+        [Fact]
+        public void FixtureLineupCanIdentifyStartersWhenTheArchivedRowsHaveNoIndices()
+        {
+            var raw = TestData.Season();
+            var fixture = raw.Items(SeasonSpec.Fixtures)[0].Items(SeasonSpec.Fixtures)[1];
+            var archived = ArchivedRows(withIndices: false);
+            fixture.Lists[MatchLineups.FixtureLineup] = archived
+                .Select((_, index) => ArchivedPlayer(index, null, null)).ToList();
+            archived.Insert(2, ArchivedPlayer(11, 0x4000, null));
+            fixture.Lists[MatchLineups.ArchivedTactics] = archived;
+            var lineup = SeasonDataBuilder.Build(raw, _ => { }).MatchLineup;
+            Assert.True(lineup.HasCompletePitch);
+            Assert.Equal(1, lineup.MatchesWithLineup);
+            Assert.DoesNotContain(lineup.Players, p => p.PersonId == 111);
+
+            archived.Single(row => row.Get(MatchLineups.PersonId) == "110").Values["Position.Value"] = "0x4100";
+            Assert.Null(SeasonDataBuilder.Build(raw, _ => { }).MatchLineup);
+        }
+
+        [Theory]
+        [InlineData(84, true)]
+        [InlineData(85, false)]
+        public void PremierLeagueTrophyAppearsOnceEveryOpponentIsOutOfReach(int secondPoints, bool won)
+        {
+            var raw = TestData.Season(remaining: 1);
+            raw.Values[SeasonSpec.Division + ".Name"] = "Premier League";
+            var stage = raw.Items(SeasonSpec.Stages).Single();
+            var table = stage.Items(SeasonSpec.LeagueTable);
+            table.Clear();
+            for (int i = 0; i < 20; i++)
+            {
+                var row = new GameRecord();
+                row.Values["Team.Name"] = i == 0 ? TestData.Club : "Rival " + i;
+                row.Values["LeagueGamesPlayed"] = "37";
+                row.Values["TablePosition"] = (i + 1).ToString();
+                row.Values["LeaguePoints"] = (i == 0 ? 88 : secondPoints - i + 1).ToString();
+                table.Add(row);
+            }
+            foreach (var fixture in raw.Items(SeasonSpec.Fixtures)[0].Items(SeasonSpec.Fixtures))
+                if (fixture.Get("Competition.Name") == TestData.Link(TestData.League))
+                    fixture.Values["Competition.Name"] = "Premier League";
+            var data = SeasonDataBuilder.Build(raw, _ => { });
+            Assert.Equal(1, data.LeagueFixturesRemaining);
+            Assert.Equal(won, data.ConfirmedTitles.Contains("Premier League"));
+        }
+
+        [Fact]
+        public void FacepackPortraitsReachTheLineupTransfersAndMvpCards()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                var faces = Directory.CreateDirectory(Path.Combine(folder, "graphics", "Faces", "Portraits")).FullName;
+                var logos = Directory.CreateDirectory(Path.Combine(folder, "graphics", "Logos")).FullName;
+                var season = new SeasonData { Club = TestData.Club, Division = "Premier League" };
+                var photo = ReportArtwork.Load(season, folder, _ => { }).Trophy("Premier League").Bytes;
+                File.WriteAllBytes(Path.Combine(faces, "starter.jpg"), photo);
+                File.WriteAllBytes(Path.Combine(faces, "arrival.jpg"), photo);
+                File.WriteAllBytes(Path.Combine(faces, "mvp.jpg"), photo);
+                File.WriteAllBytes(Path.Combine(logos, "rival.jpg"), photo);
+                File.WriteAllText(Path.Combine(faces, "config.xml"), """
+                    <record>
+                      <record from="starter" to="graphics/pictures/person/101/portrait"/>
+                      <record from="arrival" to="graphics/pictures/person/r-2001234567/portrait"/>
+                      <record from="mvp" to="graphics/pictures/person/202/portrait"/>
+                    </record>
+                    """);
+                File.WriteAllText(Path.Combine(logos, "config.xml"),
+                    "<record from='rival' to='graphics/pictures/club/501/logo'/>");
+                season.Players.Add(new PlayerSeason { Name = "Starter", PersonId = 101, Starts = 12, Appearances = 12, Minutes = 1080 });
+                season.PlayerOfTheSeason = new PlayerSeason
+                    { Name = "Cup Player", PersonId = 202, Appearances = 10, AverageRating = 7.8, Goals = 4, Assists = 3 };
+                season.Arrivals.Add(new TransferDeal { Player = "Arrival", PersonId = 2001234567, OtherClub = "Rival", OtherClubId = 501 });
+                season.Artwork = ReportArtwork.Load(season, folder, _ => { }, new ArtworkFolders(new[] { folder }, null, null));
+                var strings = TestData.English();
+                var report = ReportBuilder.Build(season, strings, TestData.Money, "test");
+                var panel = PanelModelBuilder.Build(report, strings);
+                var starter = panel.Tabs.Single(tab => tab.Id == "lineup").Rows.Single(row => row.Kind == PanelRowKind.TableRow);
+                var arrival = panel.Tabs.Single(tab => tab.Id == "transfers").Rows.First(row => row.Kind == PanelRowKind.TableRow);
+                Assert.NotNull(starter.CellArtwork[0]);
+                Assert.NotNull(arrival.CellArtwork[0]);
+                Assert.NotNull(arrival.CellArtwork[1]);
+                foreach (var tab in panel.Tabs.Where(tab => tab.Id is "awards" or "players"))
+                {
+                    var mvp = tab.Rows[0].Mvp;
+                    Assert.NotNull(mvp);
+                    Assert.Equal("Cup Player", mvp.Name);
+                    Assert.Same(season.Artwork.Face(202), mvp.Portrait);
+                    Assert.Equal(new[] { "7.80", "10", "4", "3" }, mvp.Stats.Items.Select(stat => stat.Value));
+                }
+                var html = HtmlRenderer.Render(report);
+                Assert.Contains("illustrated-cell", html);
+                Assert.Equal(2, html.Split(" mvp-portrait\"", StringSplitOptions.None).Length - 1);
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        private static void Use(GameRecord fixture, string[] shape, bool switchMidfield = false)
+        {
+            fixture.Lists[MatchLineups.Starting + "Match"] = shape.Select((position, index) =>
+            {
+                int player = switchMidfield && index is 5 or 6 ? 11 - index : index;
+                var row = new GameRecord();
+                row.Values["Person.Name"] = "Starter " + player;
+                row.Values[MatchLineups.PersonId] = (100 + player).ToString();
+                row.Values["Position"] = position;
+                return row;
+            }).ToList();
+        }
+
+        private static List<GameRecord> ArchivedRows(bool withIndices = true) => StoredPositions
+            .Select((position, index) => ArchivedPlayer(index, position, withIndices ? index.ToString() : null)).ToList();
+
+        private static GameRecord ArchivedPlayer(int index, uint? mask, string selectionIndex, bool replaced = false)
+        {
+            var row = new GameRecord();
+            row.Values["Player.Name"] = "Starter " + index;
+            row.Values[MatchLineups.PersonId] = (100 + index).ToString();
+            row.Values["TeamSelectionIndex"] = selectionIndex;
+            row.Values["MatchWasSubbedOn"] = replaced.ToString();
+            if (mask is uint position)
+            {
+                if (index % 2 == 0) row.Values["Position.Value"] = "0x" + position.ToString("X");
+                else row.Values["Position"] = position.ToString();
+            }
+            return row;
+        }
+    }
+}

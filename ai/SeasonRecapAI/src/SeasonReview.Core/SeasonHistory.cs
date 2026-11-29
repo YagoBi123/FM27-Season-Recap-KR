@@ -1,0 +1,523 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace SeasonReview
+{
+    /// <summary>The club's league position on one game day.</summary>
+    internal sealed class PositionPoint
+    {
+        public DateTime Date { get; set; }
+        public int Position { get; set; }
+    }
+
+    internal sealed class PositionLog
+    {
+        public List<PositionPoint> Points { get; set; }
+    }
+
+    /// <summary>One player's season, kept for the next season's comparison.</summary>
+    internal sealed class PlayerSnapshot
+    {
+        public uint? PersonId { get; set; }
+        public string Name { get; set; }
+        public int Age { get; set; }
+        public int Appearances { get; set; }
+        public int Goals { get; set; }
+        public int Assists { get; set; }
+        public int Minutes { get; set; }
+        public double AverageRating { get; set; }
+    }
+
+    internal sealed class PlayerSnapshotFile
+    {
+        public List<PlayerSnapshot> Players { get; set; }
+    }
+
+    /// <summary>One finished season of the manager's career, at whichever club.</summary>
+    internal sealed class JournalEntry
+    {
+        public string Season { get; set; }
+        public string Club { get; set; }
+        public string Division { get; set; }
+        public int? Position { get; set; }
+        public int? Teams { get; set; }
+        /// <summary>The club's league zone at the end: champion, europe, up, playoff, down or null.</summary>
+        public string Zone { get; set; }
+        public bool Champion { get; set; }
+        public List<string> Titles { get; set; }
+        public int? BadgeScore { get; set; }
+        public int? ManagerScore { get; set; }
+        /// <summary>League wins; null before v0.9.9.</summary>
+        public int? Won { get; set; }
+        // League record, the season's player, keywords and achievements; null before v2.0.
+        public int? Played { get; set; }
+        public int? Drawn { get; set; }
+        public int? Lost { get; set; }
+        public int? GoalsFor { get; set; }
+        public int? GoalsAgainst { get; set; }
+        public int? Points { get; set; }
+        public string Mvp { get; set; }
+        public List<string> Keywords { get; set; }
+        /// <summary>Id of the season's strongest achievement.</summary>
+        public string BestBadge { get; set; }
+        public int? Legends { get; set; }
+        public int? Golds { get; set; }
+    }
+
+    /// <summary>An achievement set as a goal for the next season, with the tier to reach (0 bronze … 3 legend).</summary>
+    /// <summary>A player in the season's team of the season (FUT cards).</summary>
+    internal sealed class TotsEntry
+    {
+        public string Name { get; set; }
+        public uint? PersonId { get; set; }
+        public string Position { get; set; }
+        public int Overall { get; set; }
+        public string Kind { get; set; }
+    }
+
+    internal sealed class ChallengeEntry
+    {
+        public string Id { get; set; }
+        public int Tier { get; set; }
+    }
+
+    internal sealed class JournalFile
+    {
+        public List<JournalEntry> Seasons { get; set; }
+    }
+
+    /// <summary>One finished season of a career, kept for the season-to-season comparison.</summary>
+    internal sealed class SeasonSnapshot
+    {
+        public string Season { get; set; }
+        public string Division { get; set; }
+        public int? Position { get; set; }
+        public int? Teams { get; set; }
+        public int Played { get; set; }
+        public int Won { get; set; }
+        public int Drawn { get; set; }
+        public int Lost { get; set; }
+        public int GoalsFor { get; set; }
+        public int GoalsAgainst { get; set; }
+        public int Points { get; set; }
+        /// <summary>Cumulative league points after each league match.</summary>
+        public List<int> PointsByMatch { get; set; }
+        public int? ManagerScore { get; set; }
+        public string ManagerGrade { get; set; }
+        public List<string> Titles { get; set; }
+        /// <summary>Achievement ids earned that season; null in files written before v0.8.3.</summary>
+        public List<string> Badges { get; set; }
+        /// <summary>Achievement id → tier (0 bronze … 3 legend); null before v0.8.4.</summary>
+        public Dictionary<string, int> BadgeTiers { get; set; }
+        // Club record inputs; null in files written before v0.8.4.
+        public int? WinRun { get; set; }
+        public int? UnbeatenRun { get; set; }
+        public int? CleanSheets { get; set; }
+        public int? TopScorerGoals { get; set; }
+        public string TopScorer { get; set; }
+        public int? BiggestWinMargin { get; set; }
+        // For the career chronicle; null before v0.8.6.
+        public string Mvp { get; set; }
+        public double? MvpRating { get; set; }
+        public int? BadgeScore { get; set; }
+        /// <summary>The goals set for the next season; null before v0.9.9.</summary>
+        public List<ChallengeEntry> Challenges { get; set; }
+        /// <summary>Competitive record against each opponent: played, won, drawn, lost, scored, conceded; null before v1.0.1.</summary>
+        public Dictionary<string, int[]> Opponents { get; set; }
+        // Home record, team style, squad ages, signings; null before v2.1.
+        public int? HomePlayed { get; set; }
+        public int? HomeWon { get; set; }
+        public int? HomeDrawn { get; set; }
+        public int? HomeLost { get; set; }
+        public int? HomeFor { get; set; }
+        public int? HomeAgainst { get; set; }
+        public int? AwayPoints { get; set; }
+        public string Style { get; set; }
+        public string ManagerType { get; set; }
+        public List<TotsEntry> Tots { get; set; }
+        public int? JinxDay { get; set; }
+        public double? U23Share { get; set; }
+        public double? Over30Share { get; set; }
+        public double? AverageAge { get; set; }
+        public List<SigningEntry> Signings { get; set; }
+        /// <summary>Signings judged a big success that season.</summary>
+        public int? BigHits { get; set; }
+        public string TopRated { get; set; }
+    }
+
+    /// <summary>A permanent signing, remembered to follow the player in later seasons.</summary>
+    internal sealed class SigningEntry
+    {
+        public string Name { get; set; }
+        public uint? PersonId { get; set; }
+        public double Fee { get; set; }
+        public string From { get; set; }
+    }
+
+    /// <summary>
+    /// Small files beside the reports that remember what a single read cannot see: the league
+    /// position on each game day of the season (for the season chart) and the squad's
+    /// statistics of the last final review (for next season's player comparison). One file per
+    /// career, club and season. Reading never throws; a failed write is only logged.
+    /// </summary>
+    internal static class SeasonHistory
+    {
+        public const string PositionFolder = "position-history";
+        public const string PlayerFolder = "player-history";
+        public const string SeasonFolder = "season-history";
+        public const string JournalFolder = "career-journal";
+        private const int MaxPastSeasons = 12;
+        private const int MaxPositionPoints = 500;
+
+        public static string FilePath(string directory, string folder, string career, string careerStart, string club, string season)
+        {
+            if (string.IsNullOrEmpty(directory) || career == null || careerStart == null || club == null || season == null)
+                return null;
+            var identity = JsonSerializer.Serialize(new[] { career, careerStart, club, season });
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+            return Path.Combine(directory, folder, hash + ".json");
+        }
+
+        // ── League positions ───────────────────────────────────────────────
+
+        /// <summary>Stores the position for the game day; a later reading of the same day replaces it.</summary>
+        /// <returns>True when the file was written.</returns>
+        public static bool RecordPosition(string directory, string career, string careerStart, string club, string season,
+            DateTime date, int position, Action<string> warn)
+        {
+            if (position <= 0) return false;
+            var path = FilePath(directory, PositionFolder, career, careerStart, club, season);
+            if (path == null) return false;
+
+            var points = ReadPositionFile(path, warn);
+            var day = date.Date;
+            var existing = points.FirstOrDefault(point => point.Date.Date == day);
+            if (existing != null && existing.Position == position) return false;
+            if (existing != null) existing.Position = position;
+            else points.Add(new PositionPoint { Date = day, Position = position });
+
+            points = points.OrderBy(point => point.Date).ToList();
+            if (points.Count > MaxPositionPoints) points = points.Skip(points.Count - MaxPositionPoints).ToList();
+            return WriteJson(path, new PositionLog { Points = points }, "league position history", warn);
+        }
+
+        public static void ReadPositions(SeasonData data, string directory, Action<string> warn)
+        {
+            var path = FilePath(directory, PositionFolder, data.Career, data.CareerStart, data.Club, data.Season);
+            if (path == null) return;
+            data.PositionHistory = ReadPositionFile(path, warn).OrderBy(point => point.Date).ToList();
+        }
+
+        private static List<PositionPoint> ReadPositionFile(string path, Action<string> warn)
+        {
+            if (!File.Exists(path)) return new List<PositionPoint>();
+            try
+            {
+                using var stream = File.OpenRead(path);
+                var log = JsonSerializer.Deserialize<PositionLog>(stream);
+                return (log?.Points ?? new List<PositionPoint>()).Where(point => point != null && point.Position > 0).ToList();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
+            {
+                warn($"League position history could not be read: {e.Message}");
+                return new List<PositionPoint>();
+            }
+        }
+
+        // ── Player statistics ──────────────────────────────────────────────
+
+        public static void SavePlayers(SeasonData data, string directory, Action<string> warn)
+        {
+            if (!data.SeasonComplete || data.Unavailable.Contains("players")) return;
+            var path = FilePath(directory, PlayerFolder, data.Career, data.CareerStart, data.Club, data.Season);
+            if (path == null) return;
+            var players = data.Squad.Where(p => p.Appearances > 0).Select(p => new PlayerSnapshot
+            {
+                PersonId = p.PersonId,
+                Name = p.Name,
+                Age = p.Age,
+                Appearances = p.Appearances,
+                Goals = p.Goals,
+                Assists = p.Assists,
+                Minutes = p.Minutes,
+                AverageRating = p.AverageRating,
+            }).ToList();
+            if (players.Count == 0) return;
+            WriteJson(path, new PlayerSnapshotFile { Players = players }, "season player history", warn);
+        }
+
+        public static void ReadPreviousPlayers(SeasonData data, string directory, Action<string> warn)
+        {
+            var path = FilePath(directory, PlayerFolder, data.Career, data.CareerStart, data.Club,
+                FinanceHistory.PreviousSeason(data.Season));
+            if (path == null || !File.Exists(path)) return;
+            try
+            {
+                using var stream = File.OpenRead(path);
+                var file = JsonSerializer.Deserialize<PlayerSnapshotFile>(stream);
+                var players = file?.Players?.Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList();
+                if (players != null && players.Count > 0) data.PreviousPlayers = players;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
+            {
+                warn($"Prior season player statistics could not be read: {e.Message}");
+            }
+        }
+
+        /// <summary>Squad statistics of every earlier recorded season of this career at this club, newest first.</summary>
+        public static void ReadPlayerHistory(SeasonData data, string directory, Action<string> warn)
+        {
+            var seasons = new List<(string Season, List<PlayerSnapshot> Players)>();
+            string season = data.Season;
+            for (int i = 0; i < MaxPastSeasons; i++)
+            {
+                season = FinanceHistory.PreviousSeason(season);
+                if (season == null) break;
+                var path = FilePath(directory, PlayerFolder, data.Career, data.CareerStart, data.Club, season);
+                if (path == null) break;
+                if (!File.Exists(path)) continue;
+                try
+                {
+                    using var stream = File.OpenRead(path);
+                    var file = JsonSerializer.Deserialize<PlayerSnapshotFile>(stream);
+                    var players = file?.Players?.Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList();
+                    if (players != null && players.Count > 0) seasons.Add((season, players));
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
+                {
+                    warn($"Player statistics of {season} could not be read: {e.Message}");
+                }
+            }
+            data.PastPlayers = seasons;
+        }
+
+        // ── Season summaries ───────────────────────────────────────────────
+
+        public static SeasonSnapshot Snapshot(SeasonData data)
+        {
+            var league = data.Matches.Where(m => m.League && !m.Friendly).ToList();
+            var cumulative = new List<int>();
+            int points = 0;
+            foreach (var m in league)
+            {
+                points += m.Outcome == 'W' ? 3 : m.Outcome == 'D' ? 1 : 0;
+                cumulative.Add(points);
+            }
+            var total = data.Total ?? new LeagueRecord();
+            var score = ManagerRating.Compute(data);
+            var home = league.Where(m => m.Home).ToList();
+            var aged = data.Squad.Where(p => p.Age > 0 && p.Minutes > 0).ToList();
+            double minutes = aged.Sum(p => (double)p.Minutes);
+            return new SeasonSnapshot
+            {
+                Season = data.Season,
+                Division = data.Division,
+                Position = data.LeaguePosition,
+                Teams = data.LeagueSize,
+                Played = total.Played,
+                Won = total.Won,
+                Drawn = total.Drawn,
+                Lost = total.Lost,
+                GoalsFor = total.GoalsFor,
+                GoalsAgainst = total.GoalsAgainst,
+                Points = data.PointsFromTable ?? total.Points,
+                PointsByMatch = cumulative,
+                ManagerScore = score.Total,
+                ManagerGrade = score.Grade,
+                Titles = data.ConfirmedTitles.OrderBy(title => title, StringComparer.Ordinal).ToList(),
+                Badges = data.EarnedBadges.Keys.OrderBy(id => id, StringComparer.Ordinal).ToList(),
+                BadgeTiers = new Dictionary<string, int>(data.EarnedBadges, StringComparer.Ordinal),
+                WinRun = data.LongestWinningRun,
+                UnbeatenRun = data.LongestUnbeatenRun,
+                CleanSheets = league.Count(m => m.GoalsAgainst == 0),
+                TopScorerGoals = data.Squad.Select(p => p.Goals).DefaultIfEmpty(0).Max(),
+                TopScorer = data.Squad.OrderByDescending(p => p.Goals).FirstOrDefault()?.Name,
+                BiggestWinMargin = data.BiggestWin is { } win ? win.GoalsFor - win.GoalsAgainst : 0,
+                Mvp = data.PlayerOfTheSeason?.Name,
+                MvpRating = data.PlayerOfTheSeason?.AverageRating,
+                BadgeScore = data.BadgeScore,
+                Challenges = data.NextChallenges.Select(c => new ChallengeEntry { Id = c.Id, Tier = c.Tier }).ToList(),
+                Opponents = OpponentRecords(data.Matches),
+                HomePlayed = home.Count,
+                HomeWon = home.Count(m => m.Outcome == 'W'),
+                HomeDrawn = home.Count(m => m.Outcome == 'D'),
+                HomeLost = home.Count(m => m.Outcome == 'L'),
+                HomeFor = home.Sum(m => m.GoalsFor),
+                HomeAgainst = home.Sum(m => m.GoalsAgainst),
+                AwayPoints = league.Where(m => !m.Home).Sum(m => m.Outcome == 'W' ? 3 : m.Outcome == 'D' ? 1 : 0),
+                Style = data.StyleCode,
+                ManagerType = data.ManagerType,
+                Tots = data.Tots.Count > 0 ? data.Tots.ToList() : null,
+                JinxDay = data.JinxDay,
+                U23Share = minutes > 0 ? aged.Where(p => p.Age <= 23).Sum(p => (double)p.Minutes) / minutes : (double?)null,
+                Over30Share = minutes > 0 ? aged.Where(p => p.Age >= 30).Sum(p => (double)p.Minutes) / minutes : (double?)null,
+                AverageAge = minutes > 0 ? aged.Sum(p => (double)p.Age * p.Minutes) / minutes : (double?)null,
+                Signings = data.Arrivals.Where(t => !t.Loan && !string.IsNullOrWhiteSpace(t.Player))
+                    .Select(t => new SigningEntry { Name = t.Player, PersonId = t.PersonId, Fee = t.Fee, From = t.OtherClub }).ToList(),
+                BigHits = data.BigHits,
+                TopRated = data.Squad.Where(p => p.Appearances >= 10 && p.AverageRating > 0).OrderByDescending(p => p.AverageRating).FirstOrDefault()?.Name,
+            };
+        }
+
+        /// <summary>Competitive matches grouped by opponent: played, won, drawn, lost, scored, conceded.</summary>
+        public static Dictionary<string, int[]> OpponentRecords(IEnumerable<MatchResult> matches)
+        {
+            var result = new Dictionary<string, int[]>(StringComparer.Ordinal);
+            foreach (var m in matches)
+            {
+                if (m.Friendly || string.IsNullOrWhiteSpace(m.Opponent)) continue;
+                if (!result.TryGetValue(m.Opponent, out var row)) result[m.Opponent] = row = new int[6];
+                row[0]++;
+                if (m.Outcome == 'W') row[1]++;
+                else if (m.Outcome == 'D') row[2]++;
+                else row[3]++;
+                row[4] += m.GoalsFor;
+                row[5] += m.GoalsAgainst;
+            }
+            return result;
+        }
+
+        public static void SaveSeason(SeasonData data, string directory, Action<string> warn)
+        {
+            if (!data.SeasonComplete || data.Total == null) return;
+            var path = FilePath(directory, SeasonFolder, data.Career, data.CareerStart, data.Club, data.Season);
+            if (path == null) return;
+            WriteJson(path, Snapshot(data), "season summary history", warn);
+            SaveJournal(data, directory, warn);
+        }
+
+        // ── Career journal: every club the manager has had in this career ──
+
+        private static string JournalPath(string directory, SeasonData data) =>
+            FilePath(directory, JournalFolder, data.Career, data.CareerStart, "*", "*");
+
+        /// <summary>The club's own league zone (champion, europe, up, playoff, down) from the final table, or null.</summary>
+        public static string OwnZone(SeasonData data)
+        {
+            if (data.Club != null && data.TeamZones.TryGetValue(data.Club, out var zone)) return zone;
+            if (data.ClubLongName != null && data.TeamZones.TryGetValue(data.ClubLongName, out var longZone)) return longZone;
+            return null;
+        }
+
+        private static List<JournalEntry> ReadJournalFile(string path, Action<string> warn)
+        {
+            if (path == null || !File.Exists(path)) return new List<JournalEntry>();
+            try
+            {
+                using var stream = File.OpenRead(path);
+                return JsonSerializer.Deserialize<JournalFile>(stream)?.Seasons?.Where(s => s != null && s.Season != null && s.Club != null).ToList()
+                    ?? new List<JournalEntry>();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
+            {
+                warn($"The career journal could not be read: {e.Message}");
+                return new List<JournalEntry>();
+            }
+        }
+
+        /// <summary>Adds or replaces this season's line in the career journal.</summary>
+        private static void SaveJournal(SeasonData data, string directory, Action<string> warn)
+        {
+            var path = JournalPath(directory, data);
+            if (path == null) return;
+            var seasons = ReadJournalFile(path, warn);
+            seasons.RemoveAll(s => s.Season == data.Season && s.Club == data.Club);
+            seasons.Add(new JournalEntry
+            {
+                Season = data.Season,
+                Club = data.Club,
+                Division = data.Division,
+                Position = data.LeaguePosition,
+                Teams = data.LeagueSize,
+                Zone = OwnZone(data),
+                Champion = data.Division != null && data.ConfirmedTitles.Contains(data.Division),
+                Titles = data.ConfirmedTitles.OrderBy(t => t, StringComparer.Ordinal).ToList(),
+                BadgeScore = data.BadgeScore,
+                ManagerScore = ManagerRating.Compute(data).Total,
+                Won = data.Total?.Won,
+                Played = data.Total?.Played,
+                Drawn = data.Total?.Drawn,
+                Lost = data.Total?.Lost,
+                GoalsFor = data.Total?.GoalsFor,
+                GoalsAgainst = data.Total?.GoalsAgainst,
+                Points = data.Total == null ? (int?)null : data.PointsFromTable ?? data.Total.Points,
+                Mvp = data.PlayerOfTheSeason?.Name,
+                Keywords = data.SeasonKeywords.ToList(),
+                BestBadge = data.BestBadge,
+                Legends = data.EarnedBadges.Values.Count(tier => tier >= 3),
+                Golds = data.EarnedBadges.Values.Count(tier => tier == 2),
+            });
+            seasons.Sort((a, b) => string.CompareOrdinal(a.Season, b.Season));
+            WriteJson(path, new JournalFile { Seasons = seasons }, "career journal", warn);
+        }
+
+        /// <summary>The manager's earlier seasons of this career at any club, oldest first.</summary>
+        public static void ReadJournal(SeasonData data, string directory, Action<string> warn)
+        {
+            data.CareerJournal = ReadJournalFile(JournalPath(directory, data), warn)
+                .Where(s => string.CompareOrdinal(s.Season, data.Season ?? "") < 0)
+                .OrderBy(s => s.Season, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>Saved summaries of the seasons before this one, newest first.</summary>
+        public static void ReadPastSeasons(SeasonData data, string directory, Action<string> warn)
+        {
+            var seasons = new List<SeasonSnapshot>();
+            string season = data.Season;
+            for (int i = 0; i < MaxPastSeasons; i++)
+            {
+                season = FinanceHistory.PreviousSeason(season);
+                if (season == null) break;
+                var path = FilePath(directory, SeasonFolder, data.Career, data.CareerStart, data.Club, season);
+                if (path == null) break;
+                if (!File.Exists(path)) continue;
+                try
+                {
+                    using var stream = File.OpenRead(path);
+                    var snapshot = JsonSerializer.Deserialize<SeasonSnapshot>(stream);
+                    if (snapshot != null)
+                    {
+                        snapshot.Season ??= season;
+                        seasons.Add(snapshot);
+                    }
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
+                {
+                    warn($"Season summary {season} could not be read: {e.Message}");
+                }
+            }
+            data.PastSeasons = seasons;
+        }
+
+        // ── Writing ────────────────────────────────────────────────────────
+
+        private static bool WriteJson<T>(string path, T value, string what, Action<string> warn)
+        {
+            DiskWrites.Demand(what);
+            string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                using (var stream = File.Create(temporary)) JsonSerializer.Serialize(stream, value);
+                File.Move(temporary, path, overwrite: true);
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                warn($"The {what} could not be saved: {e.Message}");
+                return false;
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+    }
+}

@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+
+namespace SeasonReview
+{
+    internal sealed class ArtworkSettings
+    {
+        public string Crest { get; set; }
+        public string Kit { get; set; }
+    }
+
+    internal sealed record ArtworkCredit(string Title, string Author, string Source, string License, string LicenseUrl);
+    internal sealed record ArtworkImage(string Mime, Lazy<byte[]> Contents)
+    {
+        public byte[] Bytes => Contents.Value;
+        public ArtworkCredit Credit { get; init; }
+        public bool FeatherTrophyEdges { get; init; }
+    }
+    internal sealed record ArtworkFolders(IReadOnlyList<string> GameFolders, string TrophyPack, string LogoPack);
+
+    internal sealed class ReportArtwork
+    {
+        private const int MaxFileBytes = 2 * 1024 * 1024;
+        private const int MaxCompetitionImages = 12;
+        private static readonly Dictionary<uint, Lazy<ArtworkImage>> Photos = new()
+        {
+            [11] = new(() => Embedded("premier-league.jpg", new ArtworkCredit("Premier League trophy", "Ank Kumar",
+                "https://commons.wikimedia.org/wiki/File:Premier_League_Trophy_at_Manchester%27s_National_Football_Museum_(Ank_Kumar)_02.jpg",
+                "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"))),
+            [1301426] = new(() => Embedded("fa-cup.jpg", new ArtworkCredit("FA Cup trophy", "FYI2023",
+                "https://commons.wikimedia.org/wiki/File:FA_Cup_trophy_displayed_in_Liverpool_museum.jpg",
+                "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"))),
+            [1301427] = new(() => Embedded("efl-cup.jpg", new ArtworkCredit("EFL Cup trophy", "FYI2023",
+                "https://commons.wikimedia.org/wiki/File:EFL_Cup_trophy_displyed_in_Liverpool_FC_museum.jpg",
+                "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"))),
+        };
+        private readonly Dictionary<string, ArtworkImage> _competitions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<uint, ArtworkImage> _faces = new(), _crests = new();
+
+        public ArtworkImage Crest { get; private set; }
+
+        private (byte R, byte G, byte B)? _clubColor;
+        private bool _clubColorDone;
+
+        /// <summary>
+        /// The club's main colour, taken from the most common strong colour of the crest, for the
+        /// drawn shirts on the pitch; a deep red when the crest is missing, colourless or unreadable.
+        /// </summary>
+        public (byte R, byte G, byte B) ClubColor
+        {
+            get
+            {
+                if (!_clubColorDone)
+                {
+                    _clubColorDone = true;
+                    try { if (Crest != null) _clubColor = DominantColor(ArtworkPixels.Decode(Crest, 64)); }
+                    catch (Exception) { _clubColor = null; }
+                }
+                return _clubColor ?? ((byte)178, (byte)34, (byte)52);
+            }
+        }
+
+        private static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
+        {
+            if (pixels?.Rgba == null) return null;
+            // Buckets of hue (24) for saturated, mid-bright pixels; the fullest bucket's average wins.
+            var count = new int[24];
+            var sums = new long[24, 3];
+            var rgba = pixels.Rgba;
+            for (int i = 0; i + 3 < rgba.Length; i += 4)
+            {
+                if (rgba[i + 3] < 200) continue;
+                int r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+                int max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+                if (max < 50 || max - min < 60) continue;
+                double hue;
+                if (max == r) hue = ((g - b) / (double)(max - min) + 6) % 6;
+                else if (max == g) hue = (b - r) / (double)(max - min) + 2;
+                else hue = (r - g) / (double)(max - min) + 4;
+                int bucket = Math.Min(23, (int)(hue * 4));
+                count[bucket]++;
+                sums[bucket, 0] += r; sums[bucket, 1] += g; sums[bucket, 2] += b;
+            }
+            int best = -1;
+            for (int k = 0; k < 24; k++) if (count[k] > 0 && (best < 0 || count[k] > count[best])) best = k;
+            if (best < 0 || count[best] < 12) return null;
+            return ((byte)(sums[best, 0] / count[best]), (byte)(sums[best, 1] / count[best]), (byte)(sums[best, 2] / count[best]));
+        }
+        public ArtworkImage Kit { get; private set; }
+        public ArtworkImage MvpPortrait { get; private set; }
+        public ArtworkImage Trophy(string name) =>
+            name != null && _competitions.TryGetValue(name, out var image) ? image : null;
+        /// <summary>The player's face, or the club kit when the face is missing or could not be found.</summary>
+        public ArtworkImage Face(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) && image != null ? image : Kit;
+        public ArtworkImage ClubLogo(uint? id) => id is uint key && _crests.TryGetValue(key, out var image) ? image : null;
+
+        public static ReportArtwork Load(SeasonData data, string reportFolder, Action<string> warn,
+            ArtworkFolders locations = null, Action<string> trace = null, CancellationToken cancellation = default)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var artwork = new ReportArtwork();
+            var folder = Path.Combine(reportFolder, "artwork");
+            var settings = data.Details?.Artwork;
+            var gameFolders = locations?.GameFolders ?? Array.Empty<string>();
+            uint? knownClub = TrophyPack.KnownClubId(data.ClubLongName) ?? TrophyPack.KnownClubId(data.Club);
+            artwork.Crest = ReadFile(folder, settings?.Crest, warn);
+            uint? clubId = data.ClubArtworkId ?? knownClub;
+            var deals = data.Arrivals.Concat(data.Departures).ToArray();
+            foreach (var entry in TrophyPack.LocateCrests(deals.Select(d => d.OtherClubId)
+                .Concat(data.TeamIds.Values.Select(id => (uint?)id))
+                .Concat(new[] { clubId, knownClub }).OfType<uint>().Distinct(), gameFolders, locations?.LogoPack, cancellation))
+                if (ReadImage(entry.Value, warn) is { } image) artwork._crests.Add(entry.Key, image);
+            if (artwork.Crest == null)
+            {
+                foreach (var id in new[] { clubId, knownClub }.OfType<uint>().Distinct())
+                {
+                    if (artwork.ClubLogo(id) is { } image)
+                    {
+                        artwork.Crest = image;
+                        clubId = id;
+                        break;
+                    }
+                }
+            }
+            var lineup = SeasonDetails.Rows((data.MatchLineup ?? data.Details?.Lineup)?.Players)
+                .Where(player => !string.IsNullOrWhiteSpace(player.Name)).Take(11).ToArray();
+            var lineupIds = lineup.Length == 0
+                ? ReportBuilder.SelectLineup(data).Players.Select(p => p.PersonId)
+                : lineup.Select(player => player.PersonId ?? data.PlayerId(player.Name));
+            var mvp = data.PlayerOfTheSeason;
+            var mvpId = mvp == null ? null : mvp.PersonId ?? data.PlayerId(mvp.Name);
+            var portraitIds = lineupIds.Append(mvpId)
+                .Concat(deals.Select(deal => deal.PersonId ?? data.PlayerId(deal.Player))).OfType<uint>();
+            foreach (var entry in TrophyPack.LocateFaces(portraitIds, gameFolders, cancellation))
+                if (ReadImage(entry.Value, warn) is { } image) artwork._faces.Add(entry.Key, image);
+            artwork.MvpPortrait = artwork.Face(mvpId);
+            artwork.Kit = ReadFile(folder, settings?.Kit, warn);
+            var manual = SeasonDetails.Rows(data.Details?.Competitions);
+            foreach (var competition in manual)
+            {
+                if (artwork._competitions.Count >= MaxCompetitionImages) break;
+                if (string.IsNullOrWhiteSpace(competition.Name) || artwork._competitions.ContainsKey(competition.Name)) continue;
+                if (ReadFile(folder, competition.Image, warn) is { } image)
+                    artwork._competitions.Add(competition.Name, TrophyImage(image));
+            }
+            var wanted = data.CompetitionIds.Keys.Concat(data.Cups.Select(cup => cup.Competition))
+                .Concat(data.ConfirmedTitles).Concat(manual.Select(competition => competition.Name)).Append(data.Division)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(name =>
+                {
+                    var alias = TrophyPack.KnownId(name, data.Division);
+                    var ids = data.CompetitionIds.TryGetValue(name, out var id)
+                        ? new[] { (uint?)id, alias } : new[] { alias };
+                    return (Name: name, Ids: ids.OfType<uint>().Distinct().ToArray());
+                }).ToArray();
+            var files = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);
+            var missing = new List<string>();
+            int localCount = 0, photoCount = 0;
+            foreach (var entry in wanted)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                var image = entry.Ids.Where(files.ContainsKey).Select(id => ReadImage(files[id], warn))
+                    .FirstOrDefault(photo => photo != null);
+                if (image != null) localCount++;
+                else
+                {
+                    if (artwork._competitions.ContainsKey(entry.Name)) continue;
+                    image = entry.Ids.Where(Photos.ContainsKey).Select(id => Photos[id].Value).FirstOrDefault(photo => photo != null);
+                    if (image != null) photoCount++;
+                }
+                if (image == null) missing.Add($"{entry.Name} ({(entry.Ids.Length > 0 ? string.Join("/", entry.Ids) : "no ID")})");
+                else artwork._competitions[entry.Name] = TrophyImage(image);
+            }
+            trace?.Invoke($"Artwork: crest {(artwork.Crest != null ? "loaded" : "unavailable")} (club ID {clubId?.ToString() ?? "unknown"}); " +
+                $"portraits {artwork._faces.Count}, club logos {artwork._crests.Count}, trophies from local packs {localCount}, " +
+                $"bundled photos {photoCount}; unpaired: {string.Join(", ", missing)}");
+            return artwork;
+        }
+
+        private static ArtworkImage TrophyImage(ArtworkImage image) =>
+            image.Mime == "image/jpeg" ? image with { FeatherTrophyEdges = true } : image;
+
+        private static ArtworkImage ReadFile(string folder, string name, Action<string> warn)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            if (name.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || Path.GetFileName(name) != name)
+            {
+                warn("Artwork names must be local filenames.");
+                return null;
+            }
+
+            return ReadImage(Path.Combine(folder, name), warn);
+        }
+
+        private static ArtworkImage ReadImage(string file, Action<string> warn)
+        {
+            try
+            {
+                using var input = File.OpenRead(file);
+                if (input.Length > MaxFileBytes) throw new InvalidDataException("maximum image size is 2 MB");
+                Span<byte> header = stackalloc byte[24];
+                int size = 0;
+                while (size < header.Length)
+                {
+                    int read = input.Read(header.Slice(size));
+                    if (read == 0) break;
+                    size += read;
+                }
+                var mime = Detect(header.Slice(0, size));
+                if (mime == null) throw new InvalidDataException("use a PNG or JPEG image");
+                return new ArtworkImage(mime, new Lazy<byte[]>(() => ReadBytes(file, mime, warn)));
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+            {
+                warn($"Artwork '{Path.GetFileName(file)}' could not be loaded: {e.Message}");
+                return null;
+            }
+        }
+
+        private static byte[] ReadBytes(string file, string mime, Action<string> warn)
+        {
+            try
+            {
+                using var input = File.OpenRead(file);
+                if (input.Length > MaxFileBytes) throw new InvalidDataException("maximum image size is 2 MB");
+                var bytes = new byte[(int)input.Length];
+                int read = 0;
+                while (read < bytes.Length)
+                {
+                    int count = input.Read(bytes, read, bytes.Length - read);
+                    if (count == 0) throw new EndOfStreamException();
+                    read += count;
+                }
+                return Detect(bytes) == mime ? bytes : null;
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+            {
+                warn($"Artwork '{Path.GetFileName(file)}' could not be loaded: {e.Message}");
+                return null;
+            }
+        }
+
+        private static readonly Lazy<ArtworkImage>[] Medals =
+        {
+            new(() => Embedded("medal-bronze.png", null)), new(() => Embedded("medal-silver.png", null)),
+            new(() => Embedded("medal-gold.png", null)), new(() => Embedded("medal-legend.png", null)),
+        };
+
+        /// <summary>The mod's own medal picture for an achievement tier (0 bronze … 3 legend), or null when missing.</summary>
+        public static ArtworkImage Medal(int tier) => tier >= 0 && tier < Medals.Length ? Medals[tier].Value : null;
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ArtworkImage> BadgeIcons = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// The achievement's picture (badge-&lt;id&gt;.png), else its category's picture (badge-cat-&lt;category&gt;.png),
+        /// else null. Drawn from Noto Color Emoji (SIL Open Font License); the tier frame is added by the page.
+        /// </summary>
+        public static ArtworkImage BadgeIcon(string id, string category)
+        {
+            ArtworkImage Load(string name) => BadgeIcons.GetOrAdd(name, key =>
+            {
+                try { return Embedded(key, null); }
+                catch (Exception) { return null; }
+            });
+            if (!string.IsNullOrEmpty(id) && id.All(c => char.IsLetterOrDigit(c)) && Load("badge-" + id + ".png") is { } own) return own;
+            if (!string.IsNullOrEmpty(category) && category.All(c => char.IsLetterOrDigit(c)) && Load("badge-cat-" + category + ".png") is { } shared) return shared;
+            return Load("badge-cat-league.png");
+        }
+
+        private static ArtworkImage Embedded(string name, ArtworkCredit credit)
+        {
+            using var input = typeof(ReportArtwork).Assembly.GetManifestResourceStream("SeasonReview.art." + name);
+            if (input == null) return null;
+            using var buffer = new MemoryStream();
+            input.CopyTo(buffer);
+            var bytes = buffer.ToArray();
+            return Detect(bytes) is { } mime ? new ArtworkImage(mime, new Lazy<byte[]>(() => bytes)) { Credit = credit } : null;
+        }
+
+        private static string Detect(ReadOnlySpan<byte> bytes)
+        {
+            if (bytes.Length >= 24 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78
+                && bytes[3] == 71 && bytes[4] == 13 && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10)
+                return "image/png";
+            if (bytes.Length >= 4 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255)
+                return "image/jpeg";
+            return null;
+        }
+    }
+}

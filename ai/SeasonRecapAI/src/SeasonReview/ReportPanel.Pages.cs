@@ -1,0 +1,948 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    internal sealed partial class ReportPanel
+    {
+        private bool WidePage => _rows && _panelSize != PanelSize.Small &&
+            (float.IsNaN(_box.layout.width) || _box.layout.width >= 1000f);
+
+        private void AddPageContent(VisualElement page, PanelTab tab, bool cover)
+        {
+            if (cover)
+            {
+                Cover(page, tab);
+                return;
+            }
+
+            var blocks = tab.Blocks;
+            bool pitchPage = tab.Id == "lineup" && blocks.Any(b => b.Source is Pitch);
+            page.Add(Spaced(Text(PanelText.Bold(tab.Title), pitchPage ? 22f : 24f, TextColor, rich: true),
+                4f, pitchPage ? 6f : 10f));
+            if (blocks.FirstOrDefault() is { Source: SeasonMvp } mvp)
+            {
+                page.Add(Row(tab.Rows[mvp.Start]));
+                blocks = blocks.Skip(1).ToList();
+            }
+            switch (tab.Id)
+            {
+                case "league":
+                    var competitions = blocks.Where(b => b.Source is CompetitionCard).ToArray();
+                    foreach (var cards in competitions.Chunk(WidePage ? 3 : 1))
+                        page.Add(Columns(cards.Select(b => RenderBlocks(tab, new[] { b }))));
+                    // Two columns: the league table and its team names need the room.
+                    AddGrid(page, tab, blocks.Where(b => b.Source is not CompetitionCard).ToList(), 2);
+                    break;
+                case "lineup" when pitchPage:
+                    var pitch = RenderBlocks(tab, blocks.Where(b => b.Source is Pitch));
+                    Pad(pitch, 10f, 6f);
+                    page.Add(Columns(new[]
+                    {
+                        pitch,
+                        RenderBlocks(tab, blocks.Where(b => b.Source is not Pitch)),
+                    }));
+                    break;
+                case "transfers" when WidePage:
+                    var lists = blocks.Select((b, i) => (Block: b.Source, Index: i))
+                        .Where(b => b.Block is Subheading)
+                        .Select(b => b.Index).Take(2).ToArray();
+                    int totals = blocks.FindIndex(b => b.Source is Facts);
+                    if (lists.Length == 2 && totals > lists[1])
+                    {
+                        if (blocks[totals].Source is Facts transferTotals)
+                            page.Add(Spaced(Tiles(transferTotals.Items), 0f, 14f));
+                        else page.Add(RenderBlocks(tab, blocks.Skip(totals).Take(1)));
+                        page.Add(Columns(new[]
+                        {
+                            RenderBlocks(tab, blocks.Take(lists[1])),
+                            RenderBlocks(tab, blocks.Skip(lists[1]).Take(totals - lists[1])),
+                        }));
+                        if (blocks.Count > totals + 1)
+                            page.Add(RenderBlocks(tab, blocks.Skip(totals + 1)));
+                        break;
+                    }
+                    page.Add(RenderBlocks(tab, blocks));
+                    break;
+                case "finances" when WidePage && blocks.FirstOrDefault()?.Source is Facts overall:
+                    // Every headline figure at once as tiles, the club's kit beside them; the
+                    // breakdowns below in three columns.
+                    var figures = Card();
+                    figures.style.flexDirection = _rowDirection;
+                    figures.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    var figureTiles = Tiles(overall.Items, compact: true, signs: overall, tileWidth: 236f);
+                    figureTiles.style.flexGrow = new StyleFloat(1f);
+                    figureTiles.style.flexShrink = new StyleFloat(1f);
+                    figureTiles.style.minWidth = new StyleLength(0f);
+                    figures.Add(figureTiles);
+                    var kit = Picture(_model.Artwork?.Kit, 150f, 160f);
+                    if (kit != null)
+                    {
+                        kit.style.marginLeft = new StyleLength(16f);
+                        figures.Add(kit);
+                    }
+                    page.Add(figures);
+                    AddGrid(page, tab, blocks.Skip(1).ToList(), 3);
+                    break;
+                case "awards":
+                    int records = blocks.FindIndex(b => b.Source is Subheading
+                    {
+                        Key: "details.seasonleaders" or "details.clubrecords"
+                    });
+                    // The career chronicle is a wide table: it gets the full width at the bottom.
+                    int chronicle = blocks.FindIndex(b => b.Source is Subheading { Key: "chronicle.title" });
+                    var chronicleBlocks = chronicle >= 0 ? blocks.Skip(chronicle).ToList() : new List<PanelBlock>();
+                    if (chronicle >= 0) blocks = blocks.Take(chronicle).ToList();
+                    if (records < 0 || records > blocks.Count) records = blocks.Count;
+                    var honors = RenderBlocks(tab, blocks.Take(records));
+                    if (records < blocks.Count)
+                        page.Add(Columns(new[] { honors, RenderBlocks(tab, blocks.Skip(records)) }));
+                    else page.Add(honors);
+                    if (chronicleBlocks.Count > 0) page.Add(RenderBlocks(tab, chronicleBlocks));
+                    break;
+                case "board" when WidePage:
+                    // The board on the left, the supporters on the right.
+                    int supporters = blocks.FindIndex(b => b.Source is Subheading { Key: "board.supporters" });
+                    if (supporters > 0)
+                        page.Add(Columns(new[] { RenderBlocks(tab, blocks.Take(supporters)), RenderBlocks(tab, blocks.Skip(supporters)) }));
+                    else page.Add(RenderBlocks(tab, blocks));
+                    break;
+                case "outlook" when WidePage:
+                    AddGrid(page, tab, blocks, 2);
+                    break;
+                case "achievements":
+                case "wrapped":
+                case "fut":
+                case "career":
+                case "story":
+                case "fans":
+                    page.Add(RenderBlocks(tab, blocks));
+                    break;
+                case "players" when WidePage:
+                    // The season titles get the full width, so the cards sit side by side.
+                    int honourStart = blocks.FindIndex(b => b.Source is Subheading { Key: "honour.title" });
+                    if (honourStart < 0)
+                    {
+                        AddGrid(page, tab, blocks, 3);
+                        break;
+                    }
+                    int honourEnd = blocks.FindIndex(honourStart + 1, b => b.Source is Subheading);
+                    if (honourEnd < 0) honourEnd = blocks.Count;
+                    if (honourStart > 0) AddGrid(page, tab, blocks.Take(honourStart).ToList(), 3);
+                    page.Add(RenderBlocks(tab, blocks.Skip(honourStart).Take(honourEnd - honourStart)));
+                    if (honourEnd < blocks.Count) AddGrid(page, tab, blocks.Skip(honourEnd).ToList(), 3);
+                    break;
+                case "summary" when WidePage:
+                    // The achievements and the codex get the full width below the overview cards.
+                    int shelfStart = blocks.FindIndex(b => b.Source is Subheading { Key: "badge.title" });
+                    if (shelfStart < 0) shelfStart = blocks.Count;
+                    AddGrid(page, tab, blocks.Take(shelfStart).ToList(), 3);
+                    if (shelfStart < blocks.Count) page.Add(RenderBlocks(tab, blocks.Skip(shelfStart)));
+                    break;
+                case "injuries" when WidePage:
+                case "timeline" when WidePage:
+                    AddWithSplitTables(page, tab, blocks);
+                    break;
+                default:
+                    // Narrow columns side by side, like the game's own overview screens.
+                    AddGrid(page, tab, blocks, 3);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Blocks split at their headings into small cards, laid out in columns of about equal
+        /// height and in reading order, so a page shows most of its content without scrolling.
+        /// Text before the first heading (an introduction) spans the full width. In a narrow
+        /// window everything stays in one column.
+        /// </summary>
+        private void AddGrid(VisualElement page, PanelTab tab, List<PanelBlock> blocks, int columns)
+        {
+            if (blocks.Count == 0) return;
+            if (!WidePage || columns < 2)
+            {
+                page.Add(RenderBlocks(tab, blocks));
+                return;
+            }
+
+            var groups = new List<List<PanelBlock>>();
+            foreach (var block in blocks)
+            {
+                if (groups.Count == 0 || block.Source is Subheading) groups.Add(new List<PanelBlock>());
+                groups[groups.Count - 1].Add(block);
+            }
+            if (groups[0][0].Source is not Subheading)
+            {
+                page.Add(RenderBlocks(tab, groups[0]));
+                groups.RemoveAt(0);
+            }
+            if (groups.Count == 0) return;
+            if (groups.Count == 1)
+            {
+                page.Add(RenderBlocks(tab, groups[0]));
+                return;
+            }
+
+            columns = Math.Min(columns, groups.Count);
+            float total = groups.Sum(group => GroupWeight(group));
+            var stacks = new List<VisualElement>();
+            var stack = NewColumn();
+            stacks.Add(stack);
+            float filled = 0f;
+            foreach (var group in groups)
+            {
+                float weight = GroupWeight(group);
+                // Start the next column once this card would end past the column's share.
+                if (filled > 0f && stacks.Count < columns && filled + weight / 2f > total * stacks.Count / columns)
+                {
+                    stack = NewColumn();
+                    stacks.Add(stack);
+                }
+                stack.Add(RenderBlocks(tab, group));
+                filled += weight;
+            }
+            page.Add(Columns(stacks));
+
+            static VisualElement NewColumn()
+            {
+                var column = new VisualElement();
+                column.style.minWidth = new StyleLength(0f);
+                column.style.flexShrink = new StyleFloat(1f);
+                return column;
+            }
+        }
+
+        // A card's height in rows, plus its heading and padding.
+        private static float GroupWeight(List<PanelBlock> group) => group.Sum(block => block.Count) + 2f;
+
+        /// <summary>Long tables (injury records, the timeline) as two half tables side by side.</summary>
+        private void AddWithSplitTables(VisualElement page, PanelTab tab, List<PanelBlock> blocks)
+        {
+            const int splitFrom = 12; // rows below the column titles
+            var pending = new List<PanelBlock>();
+            foreach (var block in blocks)
+            {
+                bool longTable = block.Count > splitFrom + 1
+                    && tab.Rows[block.Start].Kind == PanelRowKind.TableHeader
+                    && tab.Rows[block.Start + block.Count - 1].Kind == PanelRowKind.TableRow;
+                if (!longTable)
+                {
+                    pending.Add(block);
+                    continue;
+                }
+                // A heading right before the table stays with it, above both halves.
+                PanelBlock heading = null;
+                if (pending.Count > 0 && pending[pending.Count - 1].Source is Subheading)
+                {
+                    heading = pending[pending.Count - 1];
+                    pending.RemoveAt(pending.Count - 1);
+                }
+                if (pending.Count > 0) page.Add(RenderBlocks(tab, pending));
+                pending.Clear();
+                if (heading != null)
+                    for (int i = heading.Start; i < heading.Start + heading.Count; i++) page.Add(Row(tab.Rows[i]));
+                page.Add(SplitTable(tab, block));
+            }
+            if (pending.Count > 0) page.Add(RenderBlocks(tab, pending));
+        }
+
+        private VisualElement SplitTable(PanelTab tab, PanelBlock table)
+        {
+            int header = table.Start, end = table.Start + table.Count;
+            int firstHalf = (table.Count - 1 + 1) / 2;
+            VisualElement Half(int from, int to)
+            {
+                var card = Card();
+                card.Add(Row(tab.Rows[header]));
+                for (int i = from; i < to; i++) card.Add(Row(tab.Rows[i]));
+                return card;
+            }
+            return Columns(new[] { Half(header + 1, header + 1 + firstHalf), Half(header + 1 + firstHalf, end) });
+        }
+
+        private const float MvpPortraitSize = 158f;
+
+        private VisualElement MvpCard(SeasonMvp mvp)
+        {
+            var card = Card();
+            card.style.backgroundColor = new StyleColor(HighlightBg);
+            card.style.borderLeftWidth = new StyleFloat(3f);
+            card.style.borderLeftColor = new StyleColor(NoticeColor);
+            if (_rows) card.style.flexDirection = _rowDirection;
+            card.style.alignItems = new StyleEnum<Align>(Align.Center);
+            var image = PlayerPicture(mvp.Portrait, MvpPortraitSize, MvpPortraitSize);
+            if (image != null)
+            {
+                if (_rows) image.style.marginRight = new StyleLength(24f);
+                else image.style.marginBottom = new StyleLength(12f);
+                card.Add(image);
+            }
+
+            var copy = new VisualElement();
+            copy.style.flexGrow = new StyleFloat(1f);
+            copy.style.flexShrink = new StyleFloat(1f);
+            copy.style.minWidth = new StyleLength(0f);
+            copy.Add(Text(PanelText.Bold(mvp.Title), 19f, NoticeColor, rich: true));
+            copy.Add(Spaced(Text(PanelText.Bold(mvp.Name), 36f, TextColor, rich: true), 3f, 8f));
+            copy.Add(Tiles(mvp.Stats.Items, compact: true));
+            copy.Add(Spaced(Text(mvp.Selection, 13f, DimColor), 8f, 0f));
+            card.Add(copy);
+            return card;
+        }
+
+        private void Cover(VisualElement page, PanelTab tab)
+        {
+            var identity = new VisualElement();
+            identity.style.minWidth = new StyleLength(0f);
+            if (WidePage)
+            {
+                identity.style.flexDirection = _rowDirection;
+                identity.style.alignItems = new StyleEnum<Align>(Align.Center);
+            }
+            float crestSize = WidePage ? 174f : 112f;
+            var crest = Picture(_model.Artwork?.Crest, crestSize, crestSize);
+            if (crest != null)
+            {
+                if (WidePage) crest.style.marginRight = new StyleLength(25f);
+                else crest.style.marginBottom = new StyleLength(12f);
+                identity.Add(crest);
+            }
+
+            var copy = new VisualElement();
+            copy.style.minWidth = new StyleLength(0f);
+            copy.style.flexShrink = new StyleFloat(1f);
+            copy.Add(Spaced(Text(_model.Banner, 15f, NoticeColor), 4f, 5f));
+            copy.Add(Spaced(Text(PanelText.Bold(_model.Club), WidePage ? 56f : 32f,
+                TextColor, rich: true), 0f, 4f));
+            copy.Add(Text(_model.CoverTitle, WidePage ? 37f : 23f, AccentColor));
+            copy.Add(Spaced(Text(_model.Subtitle, 16f, DimColor), 8f, 8f));
+            identity.Add(copy);
+
+            var cover = Card();
+            if (WidePage)
+            {
+                cover.style.flexDirection = _rowDirection;
+                cover.style.alignItems = new StyleEnum<Align>(Align.Center);
+                identity.style.flexBasis = new StyleLength(0f);
+                identity.style.flexGrow = new StyleFloat(1.35f);
+            }
+            cover.Add(identity);
+            foreach (var shelf in tab.Blocks.Where(block => block.Source is TrophyShelf))
+                cover.Add(CoverTrophies(tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray()));
+            page.Add(cover);
+            if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument)));
+
+            if (_model.Tiles.Count > 0) page.Add(Spaced(Tiles(_model.Tiles), 8f, 14f));
+            AddGrid(page, tab, tab.Blocks.Where(b => b.Source is not TrophyShelf).ToList(), 2);
+        }
+
+        private VisualElement CoverTrophies(IReadOnlyList<PanelRow> rows)
+        {
+            var shelf = new VisualElement();
+            shelf.style.minWidth = new StyleLength(0f);
+            if (WidePage)
+            {
+                shelf.style.flexBasis = new StyleLength(0f);
+                shelf.style.flexGrow = new StyleFloat(1f);
+                shelf.style.marginLeft = new StyleLength(16f);
+                shelf.style.paddingLeft = new StyleLength(16f);
+                shelf.style.borderLeftWidth = new StyleFloat(1f);
+                shelf.style.borderLeftColor = new StyleColor(TileBg);
+            }
+            else shelf.style.marginTop = new StyleLength(12f);
+            var tiles = new VisualElement();
+            if (_rows)
+            {
+                tiles.style.flexDirection = _rowDirection;
+                tiles.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            }
+            foreach (var row in rows)
+            {
+                if (row.Kind != PanelRowKind.Trophy)
+                {
+                    shelf.Add(Row(row));
+                    continue;
+                }
+                var tile = new VisualElement();
+                tile.style.width = new StyleLength(150f);
+                tile.style.marginRight = new StyleLength(10f);
+                tile.style.marginTop = new StyleLength(8f);
+                tile.style.alignItems = new StyleEnum<Align>(Align.Center);
+                Pad(tile, 6f, 4f);
+                var photo = TrophyDisplay(row.Image, 106f, 118f);
+                if (photo != null) tile.Add(Spaced(photo, 0f, 7f));
+                var caption = Text(row.Text, 15f, TextColor);
+                if (_right) caption.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                tile.Add(caption);
+                tiles.Add(tile);
+            }
+            shelf.Add(tiles);
+            return shelf;
+        }
+
+        private VisualElement RenderBlocks(PanelTab tab, IEnumerable<PanelBlock> blocks)
+        {
+            var card = Card();
+            foreach (var block in blocks)
+            {
+                if (block.Source is CompetitionCard)
+                {
+                    var heading = tab.Rows[block.Start];
+                    var cup = TrophyDisplay(heading.Image, 102f, 114f);
+                    if (cup != null) card.Add(Spaced(cup, 0f, 8f));
+                    card.Add(Text(PanelText.Bold(heading.Cells[1]), 22f, TextColor, rich: true));
+                    if (heading.Cells[2].Length > 0)
+                        card.Add(Spaced(Text(heading.Cells[2], 17f, NoticeColor), 3f, 5f));
+                    for (int i = block.Start + 1; i < block.Start + block.Count; i++)
+                        card.Add(Row(tab.Rows[i]));
+                    continue;
+                }
+                if (_rows && block.Source is Leaderboard board && board.Lists.Count > 0)
+                {
+                    card.Add(LeaderCards(board));
+                    continue;
+                }
+                if (_rows && block.Source is TeamProfile profile && profile.Stats.Count > 0)
+                {
+                    card.Add(ProfileRows(profile));
+                    continue;
+                }
+                if (_rows && block.Source is Headlines news && news.Stories.Count > 0)
+                {
+                    card.Add(NewsCards(news));
+                    continue;
+                }
+                if (_rows && block.Source is AchievementShelf shelf && shelf.Badges.Count > 0)
+                {
+                    card.Add(BadgeGrid(shelf));
+                    continue;
+                }
+                if (_rows && block.Source is WrappedDeck deck && deck.Slides.Count > 0)
+                {
+                    if (Try(() => card.Add(WrappedTiles(deck)))) continue;
+                }
+                if (_rows && block.Source is FutSquad futSquad)
+                {
+                    if (Try(() => card.Add(FutSquadElement(futSquad)))) continue;
+                }
+                if (_rows && block.Source is FutBinder futBinder && futBinder.Cards.Count > 0)
+                {
+                    if (Try(() => card.Add(FutBinderElement(futBinder)))) continue;
+                }
+                if (_rows && block.Source is FutMovers futMovers)
+                {
+                    if (Try(() => card.Add(FutMoversElement(futMovers)))) continue;
+                }
+                if (_rows && block.Source is ChallengeBoard challenges && challenges.Items.Count > 0)
+                {
+                    if (Try(() => card.Add(ChallengeTiles(challenges)))) continue;
+                }
+                if (_rows && block.Source is AchievementCodex codex && codex.Entries.Count > 0)
+                {
+                    card.Add(CodexRows(codex));
+                    continue;
+                }
+                if (_rows && block.Source is MonthlyHeatmap heat && heat.Cells.Count > 0)
+                {
+                    card.Add(HeatTiles(heat));
+                    continue;
+                }
+                if (_rows && block.Source is PlayerHonours honours && honours.Titles.Count > 0)
+                {
+                    card.Add(HonourCards(honours));
+                    continue;
+                }
+                if (_rows && block.Source is Pitch)
+                {
+                    card.Add(PitchField(tab, block));
+                    continue;
+                }
+                if (_rows && block.Source is SeasonChart chart && chart.Rounds.Count > 0)
+                {
+                    for (int i = block.Start; i < block.Start + block.Count; i++)
+                        card.Add(Row(tab.Rows[i]));
+                    card.Add(SeasonBars(chart));
+                    continue;
+                }
+                if (_rows && tab.Id == "injuries" && block.Source is Facts severity)
+                {
+                    card.Add(Tiles(severity.Items, compact: true));
+                    continue;
+                }
+                for (int i = block.Start; i < block.Start + block.Count; i++)
+                    card.Add(Row(tab.Rows[i]));
+            }
+            return card;
+        }
+
+        /// <summary>Top three of each category in small cards side by side: rank, face, name, value.</summary>
+        private VisualElement LeaderCards(Leaderboard board)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = _rowDirection;
+            row.style.flexShrink = new StyleFloat(0f);
+            bool first = true;
+            foreach (var list in board.Lists)
+            {
+                var panel = new VisualElement();
+                panel.style.flexGrow = new StyleFloat(1f);
+                panel.style.flexBasis = new StyleLength(0f);
+                panel.style.minWidth = new StyleLength(0f);
+                if (!first) panel.style.marginLeft = new StyleLength(8f);
+                first = false;
+                panel.style.backgroundColor = new StyleColor(HighlightBg);
+                panel.style.borderTopLeftRadius = panel.style.borderTopRightRadius =
+                    panel.style.borderBottomLeftRadius = panel.style.borderBottomRightRadius = new StyleLength(6f);
+                Pad(panel, 10f, 6f);
+                panel.Add(Spaced(Text(PanelText.Bold(list.Title), 13f, AccentColor, rich: true), 0f, 4f));
+                for (int i = 0; i < list.Entries.Count; i++)
+                {
+                    var entry = list.Entries[i];
+                    var line = new VisualElement();
+                    line.style.flexDirection = _rowDirection;
+                    line.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    line.style.flexShrink = new StyleFloat(0f);
+                    line.style.minHeight = new StyleLength(30f);
+                    var rank = Text(PanelText.Bold((i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), 13f,
+                        i == 0 ? AccentColor : DimColor, rich: true, wrap: false);
+                    rank.style.width = new StyleLength(16f);
+                    rank.style.flexShrink = new StyleFloat(0f);
+                    line.Add(rank);
+                    var face = PlayerPicture(entry.Face, 26f, 28f);
+                    if (face != null)
+                    {
+                        face.style.marginRight = new StyleLength(6f);
+                        line.Add(face);
+                    }
+                    var name = Text(entry.Name, 13.5f, TextColor);
+                    name.style.flexGrow = new StyleFloat(1f);
+                    name.style.flexShrink = new StyleFloat(1f);
+                    name.style.minWidth = new StyleLength(0f);
+                    line.Add(name);
+                    line.Add(Text(PanelText.Bold(entry.Value), 13.5f, i == 0 ? AccentColor : TextColor, rich: true, wrap: false));
+                    panel.Add(line);
+                }
+                row.Add(panel);
+            }
+            return row;
+        }
+
+        private static readonly Color StrengthChip = new Color(0.20f, 0.62f, 0.36f, 1f);
+        private static readonly Color WeaknessChip = new Color(0.80f, 0.29f, 0.27f, 1f);
+        private static readonly Color NeutralChip = new Color(0.30f, 0.36f, 0.45f, 1f);
+
+        /// <summary>Strength / weakness chips: tag, measure, five rank dots, value and league rank.</summary>
+        private VisualElement ProfileRows(TeamProfile profile)
+        {
+            var list = new VisualElement();
+            list.style.flexShrink = new StyleFloat(0f);
+            list.style.maxWidth = new StyleLength(620f);
+            if (!string.IsNullOrEmpty(profile.Summary)) list.Add(Spaced(Text(PanelText.Bold(profile.Summary), 14f, TextColor, rich: true), 2f, 6f));
+            foreach (var stat in profile.Stats)
+            {
+                var color = stat.Tone == ChipTone.Strength ? StrengthChip : stat.Tone == ChipTone.Weakness ? WeaknessChip : NeutralChip;
+                var line = new VisualElement();
+                line.style.flexDirection = _rowDirection;
+                line.style.alignItems = new StyleEnum<Align>(Align.Center);
+                line.style.flexShrink = new StyleFloat(0f);
+                line.style.minHeight = new StyleLength(36f);
+                line.style.borderBottomWidth = new StyleFloat(1f);
+                line.style.borderBottomColor = new StyleColor(CardBorder);
+
+                var chip = Text(PanelText.Bold(profile.ToneLabel(stat.Tone)), 11.5f, TextColor, rich: true, wrap: false);
+                chip.style.width = new StyleLength(44f);
+                chip.style.flexShrink = new StyleFloat(0f);
+                chip.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                chip.style.backgroundColor = new StyleColor(new Color(color.r, color.g, color.b, 0.28f));
+                chip.style.borderTopWidth = chip.style.borderBottomWidth = chip.style.borderLeftWidth = chip.style.borderRightWidth = new StyleFloat(1f);
+                chip.style.borderTopColor = chip.style.borderBottomColor = chip.style.borderLeftColor = chip.style.borderRightColor = new StyleColor(color);
+                chip.style.borderTopLeftRadius = chip.style.borderTopRightRadius =
+                    chip.style.borderBottomLeftRadius = chip.style.borderBottomRightRadius = new StyleLength(4f);
+                chip.style.marginRight = new StyleLength(10f);
+                line.Add(chip);
+
+                var metric = Text(stat.Metric, 13.5f, TextColor, wrap: false);
+                metric.style.flexGrow = new StyleFloat(1f);
+                metric.style.flexShrink = new StyleFloat(1f);
+                metric.style.minWidth = new StyleLength(96f);
+                line.Add(metric);
+
+                var dots = new VisualElement();
+                dots.style.flexDirection = _rowDirection;
+                dots.style.flexShrink = new StyleFloat(0f);
+                dots.style.marginRight = new StyleLength(10f);
+                for (int i = 0; i < 5; i++)
+                {
+                    var dot = new VisualElement();
+                    dot.style.width = new StyleLength(9f);
+                    dot.style.height = new StyleLength(9f);
+                    dot.style.marginRight = new StyleLength(2f);
+                    dot.style.borderTopLeftRadius = dot.style.borderTopRightRadius =
+                        dot.style.borderBottomLeftRadius = dot.style.borderBottomRightRadius = new StyleLength(2f);
+                    dot.style.backgroundColor = new StyleColor(i < stat.Dots ? color : new Color(1f, 1f, 1f, 0.12f));
+                    dots.Add(dot);
+                }
+                line.Add(dots);
+                // The value with its league rank under it, in one narrow column.
+                var figures = new VisualElement();
+                figures.style.width = new StyleLength(132f);
+                figures.style.flexShrink = new StyleFloat(0f);
+                var value = Text(PanelText.Bold(stat.Value), 13.5f, TextColor, rich: true, wrap: false);
+                if (_right) value.style.unityTextAlign = _alignRight;
+                figures.Add(value);
+                var rank = Text(stat.Rank, 11f, DimColor, wrap: false);
+                if (_right) rank.style.unityTextAlign = _alignRight;
+                figures.Add(rank);
+                line.Add(figures);
+                list.Add(line);
+            }
+            return list;
+        }
+
+        /// <summary>The season's top stories as news cards: picture, kicker, headline, one line.</summary>
+        private VisualElement NewsCards(Headlines news)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = _rowDirection;
+            row.style.flexShrink = new StyleFloat(0f);
+            bool first = true;
+            foreach (var story in news.Stories)
+            {
+                var item = new VisualElement();
+                item.style.flexDirection = _rowDirection;
+                item.style.alignItems = new StyleEnum<Align>(Align.Center);
+                item.style.flexGrow = new StyleFloat(1f);
+                item.style.flexBasis = new StyleLength(0f);
+                item.style.minWidth = new StyleLength(0f);
+                if (!first) item.style.marginLeft = new StyleLength(8f);
+                first = false;
+                item.style.backgroundColor = new StyleColor(HighlightBg);
+                item.style.borderTopWidth = new StyleFloat(2f);
+                item.style.borderTopColor = new StyleColor(AccentColor);
+                item.style.borderTopLeftRadius = item.style.borderTopRightRadius =
+                    item.style.borderBottomLeftRadius = item.style.borderBottomRightRadius = new StyleLength(6f);
+                Pad(item, 10f, 8f);
+                var picture = Picture(story.Image, 52f, 56f);
+                if (picture != null)
+                {
+                    picture.style.marginRight = new StyleLength(10f);
+                    item.Add(picture);
+                }
+                var copy = new VisualElement();
+                copy.style.flexGrow = new StyleFloat(1f);
+                copy.style.flexShrink = new StyleFloat(1f);
+                copy.style.minWidth = new StyleLength(0f);
+                copy.Add(Text(PanelText.Bold(story.Kicker), 11.5f, AccentColor, rich: true));
+                copy.Add(Spaced(Text(PanelText.Bold(story.Title), 15f, TextColor, rich: true), 1f, 2f));
+                if (!string.IsNullOrEmpty(story.Text)) copy.Add(Text(story.Text, 12.5f, DimColor));
+                item.Add(copy);
+                row.Add(item);
+            }
+            return row;
+        }
+
+        private static readonly Color GoldMedal = new Color(0.96f, 0.76f, 0.30f, 1f);
+        private static readonly Color SilverMedal = new Color(0.78f, 0.82f, 0.88f, 1f);
+        private static readonly Color BronzeMedal = new Color(0.84f, 0.56f, 0.36f, 1f);
+
+        private static readonly Color LegendMedal = new Color(0.71f, 0.55f, 1f, 1f);
+        private static readonly Color NewChip = new Color(1f, 0.83f, 0.30f, 1f);
+
+        private static Color MedalColor(BadgeTier tier) => tier switch
+        {
+            BadgeTier.Legend => LegendMedal,
+            BadgeTier.Gold => GoldMedal,
+            BadgeTier.Silver => SilverMedal,
+            _ => BronzeMedal,
+        };
+
+        private static void Round(VisualElement e, float radius) =>
+            e.style.borderTopLeftRadius = e.style.borderTopRightRadius =
+                e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = new StyleLength(radius);
+
+        /// <summary>A thin progress bar, filled to <paramref name="share"/> (0..1).</summary>
+        private static VisualElement Bar(double share, Color fill, float width)
+        {
+            var track = new VisualElement();
+            track.style.width = new StyleLength(width);
+            track.style.height = new StyleLength(5f);
+            track.style.flexShrink = new StyleFloat(0f);
+            track.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, 0.10f));
+            Round(track, 3f);
+            var bar = new VisualElement();
+            bar.style.width = new StyleLength(width * (float)Math.Max(0, Math.Min(1, share)));
+            bar.style.height = new StyleLength(5f);
+            bar.style.backgroundColor = new StyleColor(fill);
+            Round(bar, 3f);
+            track.Add(bar);
+            return track;
+        }
+
+        private static readonly Color[] HeatColors =
+        {
+            new Color(0.85f, 0.34f, 0.29f, 1f), new Color(0.85f, 0.60f, 0.29f, 1f), new Color(0.55f, 0.61f, 0.69f, 1f),
+            new Color(0.35f, 0.73f, 0.49f, 1f), new Color(0.18f, 0.82f, 0.54f, 1f),
+        };
+
+        /// <summary>League months as coloured tiles: points large, record, goals, points per game and position.</summary>
+        private VisualElement HeatTiles(MonthlyHeatmap heat)
+        {
+            var root = new VisualElement();
+            root.style.flexShrink = new StyleFloat(0f);
+            var grid = new VisualElement();
+            grid.style.flexDirection = _rowDirection;
+            grid.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            grid.style.marginTop = new StyleLength(4f);
+            foreach (var cell in heat.Cells)
+            {
+                var color = HeatColors[Math.Max(0, Math.Min(HeatColors.Length - 1, cell.Level))];
+                var tile = new VisualElement();
+                tile.style.width = new StyleLength(96f);
+                tile.style.marginRight = new StyleLength(6f);
+                tile.style.marginBottom = new StyleLength(6f);
+                tile.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, color, 0.30f));
+                tile.style.borderTopWidth = new StyleFloat(3f);
+                tile.style.borderTopColor = new StyleColor(color);
+                Round(tile, 6f);
+                Pad(tile, 8f, 6f);
+                tile.Add(Text(PanelText.Bold(cell.Month), 11.5f, DimColor, rich: true, wrap: false));
+                tile.Add(Text(PanelText.Bold(cell.Points), 20f, TextColor, rich: true, wrap: false));
+                tile.Add(Text(cell.Record + " · " + cell.Goals, 11f, TextColor, wrap: false));
+                tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 10.5f, DimColor, wrap: false));
+                grid.Add(tile);
+            }
+            root.Add(grid);
+            if (heat.LevelLabels != null)
+            {
+                var legend = new VisualElement();
+                legend.style.flexDirection = _rowDirection;
+                legend.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                for (int i = heat.LevelLabels.Length - 1; i >= 0; i--)
+                {
+                    var chip = Text(heat.LevelLabels[i], 10.5f, DimColor, wrap: false);
+                    chip.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, HeatColors[Math.Min(i, HeatColors.Length - 1)], 0.25f));
+                    chip.style.marginRight = new StyleLength(4f);
+                    Round(chip, 6f);
+                    Pad(chip, 6f, 1f);
+                    legend.Add(chip);
+                }
+                root.Add(legend);
+            }
+            return root;
+        }
+
+        /// <summary>Player titles as small cards: portrait, title, name and the reason.</summary>
+        private VisualElement HonourCards(PlayerHonours honours)
+        {
+            var grid = new VisualElement();
+            grid.style.flexDirection = _rowDirection;
+            grid.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            grid.style.flexShrink = new StyleFloat(0f);
+            grid.style.marginTop = new StyleLength(4f);
+            foreach (var title in honours.Titles)
+            {
+                // Four equal columns: every row lines up instead of five wide and three stretched.
+                var cell = new VisualElement();
+                cell.style.width = new StyleLength(Length.Percent(25f));
+                cell.style.flexShrink = new StyleFloat(0f);
+                cell.style.paddingRight = new StyleLength(6f);
+                cell.style.paddingBottom = new StyleLength(6f);
+                var tile = new VisualElement();
+                tile.style.flexDirection = _rowDirection;
+                tile.style.alignItems = new StyleEnum<Align>(Align.Center);
+                tile.style.flexGrow = new StyleFloat(1f);
+                tile.style.backgroundColor = new StyleColor(HighlightBg);
+                tile.style.borderLeftWidth = new StyleFloat(3f);
+                tile.style.borderLeftColor = new StyleColor(AccentColor);
+                Round(tile, 6f);
+                Pad(tile, 8f, 6f);
+                var picture = PlayerPicture(title.Image, 40f, 40f);
+                if (picture != null)
+                {
+                    picture.style.marginRight = new StyleLength(8f);
+                    tile.Add(picture);
+                }
+                var copy = new VisualElement();
+                copy.style.flexGrow = new StyleFloat(1f);
+                copy.style.flexShrink = new StyleFloat(1f);
+                copy.style.minWidth = new StyleLength(0f);
+                copy.Add(Text(PanelText.Bold(title.Kicker), 11f, AccentColor, rich: true, wrap: false));
+                copy.Add(Text(PanelText.Bold(title.Title), 13.5f, TextColor, rich: true, wrap: false));
+                copy.Add(Text(title.Text ?? "", 11.5f, DimColor));
+                tile.Add(copy);
+                cell.Add(tile);
+                grid.Add(cell);
+            }
+            return grid;
+        }
+
+        private static readonly Color PitchStripeA = new Color(0.165f, 0.345f, 0.204f, 1f);
+        private static readonly Color PitchStripeB = new Color(0.141f, 0.306f, 0.180f, 1f);
+        private static readonly Color PitchMarking = new Color(1f, 1f, 1f, 0.55f);
+
+        /// <summary>
+        /// The formation on a striped pitch with touchlines, a halfway line, a centre circle and
+        /// both penalty areas. The markings are drawn behind the players and never take the pointer.
+        /// </summary>
+        private VisualElement PitchField(PanelTab tab, PanelBlock block)
+        {
+            var wrapper = new VisualElement();
+            wrapper.style.flexShrink = new StyleFloat(0f);
+            var field = new VisualElement();
+            field.style.flexShrink = new StyleFloat(0f);
+            field.style.borderTopWidth = field.style.borderBottomWidth =
+                field.style.borderLeftWidth = field.style.borderRightWidth = new StyleFloat(2f);
+            field.style.borderTopColor = field.style.borderBottomColor =
+                field.style.borderLeftColor = field.style.borderRightColor = new StyleColor(PitchMarking);
+            field.style.borderTopLeftRadius = field.style.borderTopRightRadius =
+                field.style.borderBottomLeftRadius = field.style.borderBottomRightRadius = new StyleLength(6f);
+            if (_clip) field.style.overflow = _hidden;
+
+            var lines = new List<VisualElement>();
+            for (int i = block.Start; i < block.Start + block.Count; i++)
+            {
+                var row = tab.Rows[i];
+                if (row.Kind != PanelRowKind.PitchLine)
+                {
+                    wrapper.Add(Row(row));
+                    continue;
+                }
+                var line = Row(row);
+                line.style.backgroundColor = new StyleColor(lines.Count % 2 == 0 ? PitchStripeA : PitchStripeB);
+                lines.Add(line);
+                field.Add(line);
+            }
+            if (lines.Count >= 2)
+            {
+                var middle = lines[lines.Count / 2];
+                middle.style.borderTopWidth = new StyleFloat(2f);
+                middle.style.borderTopColor = new StyleColor(PitchMarking);
+                if (_absolute)
+                {
+                    Try(() =>
+                    {
+                        lines[0].Insert(0, PitchMark(atTop: true, circle: false));
+                        lines[lines.Count - 1].Insert(0, PitchMark(atTop: false, circle: false));
+                        middle.Insert(0, PitchMark(atTop: true, circle: true));
+                    });
+                }
+            }
+            wrapper.Add(field);
+            return wrapper;
+        }
+
+        private static VisualElement PitchMark(bool atTop, bool circle)
+        {
+            var mark = new VisualElement();
+            mark.pickingMode = PickingMode.Ignore;
+            mark.style.position = new StyleEnum<Position>(Position.Absolute);
+            if (circle)
+            {
+                const float size = 84f;
+                mark.style.width = mark.style.height = new StyleLength(size);
+                mark.style.left = new StyleLength(Length.Percent(50f));
+                mark.style.marginLeft = new StyleLength(-size / 2f);
+                mark.style.top = new StyleLength(-size / 2f);
+                mark.style.borderTopLeftRadius = mark.style.borderTopRightRadius =
+                    mark.style.borderBottomLeftRadius = mark.style.borderBottomRightRadius = new StyleLength(size / 2f);
+                mark.style.borderTopWidth = mark.style.borderBottomWidth =
+                    mark.style.borderLeftWidth = mark.style.borderRightWidth = new StyleFloat(2f);
+                mark.style.borderTopColor = mark.style.borderBottomColor =
+                    mark.style.borderLeftColor = mark.style.borderRightColor = new StyleColor(PitchMarking);
+                return mark;
+            }
+            mark.style.left = new StyleLength(Length.Percent(28f));
+            mark.style.width = new StyleLength(Length.Percent(44f));
+            mark.style.height = new StyleLength(Length.Percent(60f));
+            if (atTop) mark.style.top = new StyleLength(0f);
+            else mark.style.bottom = new StyleLength(0f);
+            mark.style.borderLeftWidth = mark.style.borderRightWidth = new StyleFloat(2f);
+            if (atTop) mark.style.borderBottomWidth = new StyleFloat(2f);
+            else mark.style.borderTopWidth = new StyleFloat(2f);
+            mark.style.borderLeftColor = mark.style.borderRightColor =
+                mark.style.borderTopColor = mark.style.borderBottomColor = new StyleColor(PitchMarking);
+            return mark;
+        }
+
+        private static readonly Color WinBar = new Color(0.35f, 0.83f, 0.58f, 1f);
+        private static readonly Color DrawBar = new Color(0.55f, 0.59f, 0.65f, 1f);
+        private static readonly Color LossBar = new Color(1f, 0.52f, 0.45f, 1f);
+
+        /// <summary>
+        /// One bar per league match, coloured by its result. When positions were recorded, a bar's
+        /// height is the league position after the match (taller = higher up the table); otherwise
+        /// the bars form a flat strip of results.
+        /// </summary>
+        private VisualElement SeasonBars(SeasonChart chart)
+        {
+            // Positions recorded for only a few rounds (the mod was installed mid-season) would
+            // draw a handful of tall bars beside short ones: then only the results are shown.
+            bool positions = chart.HasPositions && chart.Rounds.Count(r => r.Position != null) * 2 >= chart.Rounds.Count;
+            float height = positions ? 96f : 16f;
+            int teams = Math.Max(2, Math.Max(chart.Teams, chart.Rounds.Max(r => r.Position ?? 0)));
+            var bars = new VisualElement();
+            bars.style.flexDirection = _rowDirection;
+            bars.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
+            bars.style.height = new StyleLength(height);
+            bars.style.marginTop = new StyleLength(10f);
+            bars.style.marginBottom = new StyleLength(6f);
+            bars.style.flexShrink = new StyleFloat(0f);
+            foreach (var round in chart.Rounds)
+            {
+                var bar = new VisualElement();
+                bar.style.flexGrow = new StyleFloat(1f);
+                bar.style.flexBasis = new StyleLength(0f);
+                bar.style.marginRight = new StyleLength(2f);
+                // A match without a recorded position still shows its result, as a short bar.
+                float share = !positions ? 1f : round.Position is int position ? (teams - position + 1f) / teams : 0.15f;
+                bar.style.height = new StyleLength(Math.Max(4f, height * share));
+                bar.style.backgroundColor = new StyleColor(round.Outcome == 'W' ? WinBar : round.Outcome == 'D' ? DrawBar : LossBar);
+                bars.Add(bar);
+            }
+            return bars;
+        }
+
+        private VisualElement Columns(IEnumerable<VisualElement> cards)
+        {
+            var row = new VisualElement();
+            row.style.flexShrink = new StyleFloat(0f);
+            row.style.minWidth = new StyleLength(0f);
+            if (WidePage) row.style.flexDirection = _rowDirection;
+            bool separated = false;
+            foreach (var card in cards)
+            {
+                if (WidePage)
+                {
+                    card.style.flexBasis = new StyleLength(0f);
+                    card.style.flexGrow = new StyleFloat(1f);
+                    card.style.flexShrink = new StyleFloat(1f);
+                    if (separated) card.style.marginLeft = new StyleLength(10f);
+                }
+                row.Add(card);
+                separated = true;
+            }
+            return row;
+        }
+
+        /// <summary>A dashboard card: navy, thin border, rounded corners, tight padding.</summary>
+        private static VisualElement Card()
+        {
+            var card = new VisualElement();
+            card.style.minWidth = new StyleLength(0f);
+            card.style.backgroundColor = new StyleColor(TitleBg);
+            card.style.marginBottom = new StyleLength(10f);
+            card.style.flexShrink = new StyleFloat(0f);
+            card.style.borderTopWidth = card.style.borderBottomWidth =
+                card.style.borderLeftWidth = card.style.borderRightWidth = new StyleFloat(1f);
+            card.style.borderTopColor = card.style.borderBottomColor =
+                card.style.borderLeftColor = card.style.borderRightColor = new StyleColor(CardBorder);
+            card.style.borderTopLeftRadius = card.style.borderTopRightRadius =
+                card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = new StyleLength(8f);
+            Pad(card, 14f, 8f);
+            return card;
+        }
+    }
+}

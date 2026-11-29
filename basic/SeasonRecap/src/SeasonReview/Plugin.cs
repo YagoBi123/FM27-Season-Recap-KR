@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Loader;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+
+namespace SeasonReview
+{
+    [BepInPlugin(Guid, Name, Version)]
+    public class Plugin : BasePlugin
+    {
+        public const string Guid = "fm27.seasonrecap.ko";
+        public const string Name = "Season Recap KR";
+        /// <summary>From the project's &lt;Version&gt; (generated at build time; never edit by hand).</summary>
+        public const string Version = BuildInfo.Version;
+
+        internal static ManualLogSource L;
+        internal static ConfigEntry<bool> Enabled;
+        internal static ConfigEntry<bool> AutoReport;
+        internal static ConfigEntry<string> Language;
+        internal static ConfigEntry<string> OutputFolder;
+        internal static ConfigEntry<string> HotkeyText;
+        internal static ConfigEntry<bool> ProbeHotkey;
+        internal static ConfigEntry<bool> RawDump;
+        internal static ConfigEntry<bool> PanelEnabled;
+        internal static ConfigEntry<bool> AutoOpenPanel;
+        internal static ConfigEntry<string> PanelHotkeyText;
+        internal static ConfigEntry<string> PanelPositionText;
+        internal static ConfigEntry<bool> FullScreenPanel;
+        internal static ConfigEntry<string> PanelSizeText;
+        internal static ConfigEntry<bool> MidSeasonPopup;
+        internal static ConfigEntry<bool> AchievementToasts;
+        internal static ConfigEntry<bool> PanelArrowKeys;
+        internal static ConfigEntry<int> AchievementCheckDays;
+        internal static ConfigEntry<int> PanelTextScale;
+        internal static ConfigEntry<string> PanelFont;
+        internal static ConfigEntry<string> TrophyPackFolder;
+        internal static ConfigEntry<string> LogoPackFolder;
+        private static bool _artworkDecoderLoaded;
+
+        /// <summary>Default panel key. Not F8 (Heffem Nations Draw), F9 (FM View Exporter, FM27
+        /// Player Export) or F10 (ManagerLife, which always listens to F10).</summary>
+        internal const string DefaultPanelHotkey = "Ctrl+F6";
+
+        public override void Load()
+        {
+            L = Log;
+
+            Enabled = Config.Bind("General", "Enabled", true,
+                "Turn the mod on or off.");
+            AutoReport = Config.Bind("General", "AutoReport", true,
+                "Write one final review on or after June 1 after your club's scheduled competitive fixtures are complete.");
+            Language = Config.Bind("General", "Language", "ko",
+                "Report language: ko (한국어), en (English), or tr (Türkçe).");
+            OutputFolder = Config.Bind("General", "OutputFolder", "",
+                "Where reports are saved. Empty = Documents/Sports Interactive/Football Manager 27/SeasonReviews-KO.");
+            HotkeyText = Config.Bind("General", "Hotkey", "Ctrl+F11",
+                "Writes a report for the season so far. Use Off to disable the key. Format: [Ctrl+][Shift+][Alt+]<F1-F24, A-Z or 0-9>.");
+            ProbeHotkey = Config.Bind("Developer", "ProbeHotkey", false,
+                "Shift+<Hotkey> writes discovery dumps of the current screen to BepInEx/SeasonReview/ (names only, hidden values skipped). For adapting the mod after game updates.");
+            RawDump = Config.Bind("Developer", "RawDump", false,
+                "Also write everything that was read, unformatted, to raw-data.txt next to the reports.");
+
+            PanelEnabled = Config.Bind("Panel", "PanelEnabled", true,
+                "Show the season review inside the game.");
+            AutoOpenPanel = Config.Bind("Panel", "AutoOpenPanel", true,
+                "Open the final review on the management screen once its June 1 date and fixture conditions are met. Requires AutoReport.");
+            PanelHotkeyText = Config.Bind("Panel", "PanelHotkey", DefaultPanelHotkey,
+                "Opens and closes the in-game panel (Esc also closes it). Use Off to disable the key. Same format as Hotkey.");
+            var hotkeyUpdated = Config.Bind("Internal", "PanelHotkeyV043", false,
+                "Tracks the one-time default hotkey update. Leave this value unchanged.");
+            if (!hotkeyUpdated.Value)
+            {
+                if (Hotkey.TryParse(PanelHotkeyText.Value, out var previous) && previous.ToString() == "Ctrl+F7")
+                    PanelHotkeyText.Value = DefaultPanelHotkey;
+                hotkeyUpdated.Value = true;
+            }
+            PanelPositionText = Config.Bind("Panel", "PanelPosition", "Center",
+                "Where the panel appears: Center, TopLeft, TopRight, BottomLeft or BottomRight.");
+            PanelSizeText = Config.Bind("Panel", "PanelSize", "Large",
+                "Panel size: Large (a centred window over most of the screen, the default), Full (the whole game viewport) or Small (a compact window placed by PanelPosition).");
+            MidSeasonPopup = Config.Bind("Panel", "MidSeasonPopup", true,
+                "Open an interim review once at the midpoint of the season (1 January for seasons such as 2026/27, 1 July for calendar-year seasons). Requires AutoReport.");
+            PanelArrowKeys = Config.Bind("Panel", "PanelArrowKeys", true,
+                "While the panel is open, Left/Right arrow keys turn the pages and Up/Down scroll. The game may also see these keys; set false if that gets in the way.");
+            AchievementToasts = Config.Bind("Panel", "AchievementToasts", true,
+                "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
+            PanelFont = Config.Bind("Panel", "Font", "auto",
+                "Font of the in-game review: auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font). Try theme if Korean letters are missing in the review window.");
+            PanelTextScale = Config.Bind("Panel", "TextScale", 100,
+                "Text size of the in-game review in percent: 90, 100 or 115 (the button in the review switches it).");
+            AchievementCheckDays = Config.Bind("Panel", "AchievementCheckDays", 30,
+                "During the season, look for new achievements every this many game days with a background read (default 30, about once a month). 0 turns the automatic check off; notices still follow the hotkey and final reviews.");
+            FullScreenPanel = Config.Bind("Panel", "FullScreen", true,
+                "Fill the game viewport. When false, use the smaller window and PanelPosition.");
+            TrophyPackFolder = Config.Bind("Artwork", "TrophyPackFolder", "",
+                "Optional trophy pack folder. Empty searches the FM27 user graphics folder and skin trophy folders.");
+            LogoPackFolder = Config.Bind("Artwork", "LogoPackFolder", "",
+                "Optional logo pack folder. Empty searches standard FM27 graphics folders.");
+
+            if (!Enabled.Value)
+            {
+                L.LogInfo("Season Review is disabled in the config.");
+                return;
+            }
+
+            AddComponent<SeasonReviewBehaviour>();
+            L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
+            L.LogInfo($"Automatic season review: report {AutoReport.Value}, popup {PanelEnabled.Value && AutoOpenPanel.Value}.");
+        }
+
+        /// <summary>" (abc1234)": the commit the DLL was built from, so an outdated copy in the
+        /// plugins folder shows in the log. Empty if the build did not record one.</summary>
+        private static string BuildCommit()
+        {
+            try
+            {
+                var info = typeof(Plugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+                int plus = info?.IndexOf('+') ?? -1;
+                if (plus < 0 || plus + 1 >= info.Length) return "";
+                var commit = info.Substring(plus + 1);
+                return " (" + (commit.Length > 7 ? commit.Substring(0, 7) : commit) + ")";
+            }
+            catch (Exception) { return ""; }
+        }
+
+        internal static string ReportFolder()
+        {
+            if (!string.IsNullOrWhiteSpace(OutputFolder.Value)) return OutputFolder.Value.Trim();
+            // Under Proton this resolves to C:\users\steamuser\Documents inside the game's prefix.
+            return Path.Combine(DefaultUserDataFolder(), "SeasonReviews-KO");
+        }
+
+        internal static ArtworkFolders ArtworkLocations()
+        {
+            var folders = new List<string> { UserDataFolder(), DefaultUserDataFolder() };
+            foreach (var variable in new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" })
+            {
+                var oneDrive = Environment.GetEnvironmentVariable(variable);
+                if (!string.IsNullOrWhiteSpace(oneDrive))
+                    folders.Add(Path.Combine(oneDrive, "Documents", "Sports Interactive", "Football Manager 27"));
+            }
+            folders.Add(Paths.GameRootPath);
+            return new ArtworkFolders(folders.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                TrophyPackFolder.Value, LogoPackFolder.Value);
+        }
+
+        private static string UserDataFolder()
+        {
+            const string option = "--user_data_location=";
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 1; i < args.Length; i++)
+            {
+                if (args[i].StartsWith(option, StringComparison.OrdinalIgnoreCase) && args[i].Length > option.Length)
+                    return args[i].Substring(option.Length).Trim('"');
+                if (args[i].Equals("--user_data_location", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    return args[i + 1].Trim('"');
+            }
+            return DefaultUserDataFolder();
+        }
+
+        private static string DefaultUserDataFolder() => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sports Interactive", "Football Manager 27");
+
+        internal static string StatePath() => Path.Combine(Paths.ConfigPath, Guid + ".reported.txt");
+        internal static string PopupStatePath() => Path.Combine(Paths.ConfigPath, Guid + ".popup.txt");
+        internal static string AchievementStatePath() => Path.Combine(Paths.ConfigPath, Guid + ".achievements.txt");
+
+        internal static void LoadArtworkDecoder()
+        {
+            if (_artworkDecoderLoaded) return;
+            var assembly = typeof(Plugin).Assembly;
+            var context = AssemblyLoadContext.GetLoadContext(assembly) ?? AssemblyLoadContext.Default;
+            if (!context.Assemblies.Any(a => a.GetName().Name == "StbImageSharp"))
+            {
+                var decoder = Path.Combine(Path.GetDirectoryName(assembly.Location), "StbImageSharp.dll");
+                context.LoadFromAssemblyPath(decoder);
+            }
+            _artworkDecoderLoaded = true;
+        }
+
+        /// <summary>
+        /// Report text in the configured language. A lang/&lt;code&gt;.txt file next to the plugin
+        /// wins over the built-in copy, so translations can be added without rebuilding.
+        /// </summary>
+        internal static Strings LoadStrings()
+        {
+            var english = Strings.Parse("en", ReadLanguage("en") ?? "");
+            var code = (Language.Value ?? "en").Trim().ToLowerInvariant();
+            if (code == "en" || code.Length == 0) return english;
+            var text = ReadLanguage(code);
+            if (text != null) return Strings.Parse(code, text, english);
+            L.LogWarning($"Language '{code}' not found; using English.");
+            return english;
+        }
+
+        private static string ReadLanguage(string code)
+        {
+            try
+            {
+                var folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                if (!string.IsNullOrEmpty(folder))
+                {
+                    var file = Path.Combine(folder, "lang", code + ".txt");
+                    if (File.Exists(file)) return File.ReadAllText(file);
+                }
+            }
+            catch (Exception e) { L.LogWarning($"Could not read language file '{code}': {e.Message}"); }
+
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"SeasonReview.lang.{code}.txt");
+            if (stream == null) return null;
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+    }
+}
