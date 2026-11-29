@@ -173,12 +173,12 @@ namespace SeasonReview
         }
 
         /// <summary>The club crest, a face (or the kit) or another club's crest as a small PNG; null when there is none.</summary>
-        public static byte[] Picture(string kind, uint? id)
+        public static byte[] Picture(string kind, uint? id, string name = null)
         {
             ReportArtwork art;
             lock (Gate) art = _art;
             if (art == null) return null;
-            string key = kind + ":" + (id?.ToString(CultureInfo.InvariantCulture) ?? "");
+            string key = kind + ":" + (id?.ToString(CultureInfo.InvariantCulture) ?? "") + ":" + (name ?? "");
             if (Pictures.TryGetValue(key, out var cached)) return cached;
             byte[] png = null;
             try
@@ -189,6 +189,7 @@ namespace SeasonReview
                     "face" => art.Face(id),
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(_division),
+                    "comp" => art.Trophy(name),
                     _ => null,
                 };
                 var bytes = image?.Contents?.Value;
@@ -470,7 +471,19 @@ namespace SeasonReview
             public string formation;
             public List<Slot> lineup;
             public List<MonthBook.Month> months;
+            public List<CupRun> cupRuns;
+            public string leagueObjective;
             public List<Award> awards = new(), clubAwards = new();
+        }
+
+        /// <summary>One cup this season: the board's objective, where we stand, and every game of the run.</summary>
+        internal sealed class CupRun
+        {
+            public string name, objective, outcome, status, outBy, outStage, outScore;
+            public long? outLogo;
+            public bool hasLogo;
+            public List<Game> games = new();
+            public Game next;
         }
 
         internal sealed class Slot { public string name, pos; public long? id; public int line, index; }
@@ -646,6 +659,7 @@ namespace SeasonReview
             });
             Try(() => snap.records = BuildRecords(d, competitive));
             Try(() => snap.months = MonthBook.Update(d));
+            Try(() => BuildCups(d, snap, competitive, blocks));
             Try(() =>
             {
                 // The game's own awards for the club's people this season.
@@ -824,6 +838,56 @@ namespace SeasonReview
             foreach (var t in d.Arrivals.OrderByDescending(t => t.Fee).Take(40)) market.arrivals.Add(Of(t));
             foreach (var t in d.Departures.OrderByDescending(t => t.Fee).Take(40)) market.departures.Add(Of(t));
             return market;
+        }
+
+        private static void BuildCups(SeasonData d, Snap snap, List<MatchResult> competitive, List<Block> blocks)
+        {
+            snap.leagueObjective = d.Objectives.FirstOrDefault(o => o.Competition != null && o.Competition == d.Division)?.Name;
+            var names = competitive.Where(m => !m.League && !m.PlayOff && m.Competition != null).Select(m => m.Competition)
+                .Concat(d.Upcoming.Where(m => !m.League && !m.PlayOff && m.Competition != null).Select(m => m.Competition))
+                .Distinct(StringComparer.Ordinal).ToList();
+            if (names.Count == 0) return;
+            snap.cupRuns = new List<CupRun>();
+            foreach (var name in names)
+            {
+                var games = competitive.Where(m => m.Competition == name && m.Date != null).OrderBy(m => m.Date).ToList();
+                var upcoming = d.Upcoming.Where(m => m.Competition == name && m.Date != null).OrderBy(m => m.Date).FirstOrDefault();
+                var card = blocks.OfType<CompetitionCard>().FirstOrDefault(c => c.Name == name);
+                var run = new CupRun
+                {
+                    name = name,
+                    objective = d.Objectives.FirstOrDefault(o => o.Competition == name)?.Name,
+                    outcome = card?.Outcome,
+                    next = upcoming == null ? null : GameOf(upcoming, false),
+                };
+                try { run.hasLogo = d.Artwork?.Trophy(name) != null; } catch (Exception) { }
+                foreach (var m in games)
+                {
+                    var g = GameOf(m, true);
+                    if (m.SecondLeg && m.AggregateFor is int af && m.AggregateAgainst is int aa) g.stage = (g.stage ?? "") + " · 합계 " + af + "-" + aa;
+                    if (m.Opponent != null && d.TeamIds.TryGetValue(m.Opponent, out var oid)) g.logo = oid;
+                    run.games.Add(g);
+                }
+                if (run.next != null && run.next.opp != null && d.TeamIds.TryGetValue(run.next.opp, out var nid)) run.next.logo = nid;
+                var last = games.LastOrDefault();
+                bool lostTie = last != null && (last.SecondLeg && last.AggregateFor is int f && last.AggregateAgainst is int a
+                    ? f < a || f == a && last.PenaltyLoss
+                    : last.Outcome == 'L' || last.PenaltyLoss);
+                if (card?.Winner == true) run.status = "winner";
+                else if (upcoming != null) run.status = "alive";
+                else if (lostTie)
+                {
+                    run.status = "out";
+                    run.outBy = last.Opponent;
+                    run.outStage = last.Stage;
+                    run.outScore = last.SecondLeg && last.AggregateFor is int f2 && last.AggregateAgainst is int a2
+                        ? "합계 " + f2 + "-" + a2 : last.GoalsFor + "-" + last.GoalsAgainst;
+                    if (last.PenaltyLoss) run.outScore += " (승부차기 패)";
+                    if (last.Opponent != null && d.TeamIds.TryGetValue(last.Opponent, out var lid)) run.outLogo = lid;
+                }
+                else run.status = games.Count > 0 ? "waiting" : "alive";
+                snap.cupRuns.Add(run);
+            }
         }
 
         private static Records BuildRecords(SeasonData d, List<MatchResult> competitive)

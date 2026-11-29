@@ -115,6 +115,7 @@
     state.mode = mode; if (byUser) state.userChose = true;
     [].forEach.call(document.querySelectorAll('.mode'), function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
     $('subs').hidden = mode !== 'live';
+    document.body.classList.toggle('reportmode', mode === 'report');
     if (mode === 'report') { showView('report'); loadReport(false); }
     else showView(state.view && state.view !== 'report' ? state.view : defaultView(state.data || {}));
   }
@@ -125,8 +126,20 @@
     [].forEach.call(document.querySelectorAll('.sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-view') === view); });
   }
 
+  // Inside Yagobi the report may use the whole width (its own page keeps a reading width).
+  function widenReport() {
+    try {
+      var doc = $('reportFrame').contentDocument;
+      if (!doc || !doc.head || doc.getElementById('yagobi-embed')) return;
+      var st = doc.createElement('style'); st.id = 'yagobi-embed';
+      st.textContent = '.wrap{width:calc(100% - 40px)!important;max-width:1760px!important}.page{padding-top:16px!important}';
+      doc.head.appendChild(st);
+    } catch (e) { /* another origin or not ready: the report keeps its own width */ }
+  }
+
   function loadReport(force) {
     var frame = $('reportFrame');
+    if (!frame.onload) frame.onload = widenReport;
     if (force || state.reportVersion < 0 || frame.getAttribute('src') === 'about:blank') {
       var rv = state.htmlVersion != null ? state.htmlVersion : state.version;
       frame.setAttribute('src', '/report?v=' + rv);
@@ -141,7 +154,7 @@
     $('club').textContent = d.club || 'Yagobi';
     $('sub').textContent = [d.season, d.division, leagueNation(d)].filter(Boolean).join(' · ');
     $('gameDate').hidden = !d.gameDate; $('gameDate').textContent = ymd(d.gameDate);
-    $('modVersion').textContent = d.mod ? '시즌 결산 모드 v' + d.mod : '';
+    if (!state.upd) $('modVersion').textContent = d.mod ? '시즌 결산 모드 v' + d.mod : '';
     var crest = $('crest');
     crest.onerror = function () { crest.hidden = true; };
     if (d.hasCrest) { var src = '/img/crest?v=' + encodeURIComponent(d.club || ''); if (crest.getAttribute('src') !== src) { crest.hidden = false; crest.src = src; } } else crest.hidden = true;
@@ -189,9 +202,10 @@
       + '</div>';
 
     html += '<div class="cols"><div class="stack">' + safeCard(function () { return tableCard(d); }) + safeCard(function () { return predWidget(d); }) + '<div class="card"><h3>시즌 흐름<small>선: 순위 · 면: 누적 승점</small></h3>' + safeCard(function () { return chartSvg(d.chart); }) + '</div><div class="card"><h3>홈 요새 · 원정 군단</h3>' + safeCard(function () { return sidesHtml(d.sides); }) + '</div></div><div class="stack">'
-      + safeCard(function () { return previewCard(d, (d.next || [])[0], strengths(d), false); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return monthCard(d); })
+      + safeCard(function () { return previewCard(d, (d.next || [])[0], strengths(d), false); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return monthCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.next || []).length > 1 ? safeCard(function () { return gamesCard('이후 일정', d.next.slice(1, 5), false); }) : '') + safeCard(function () { return gamesCard('최근 결과', (d.recent || []).slice(0, 5), true); })
-      + safeCard(function () { return cupsCard(d); }) + '</div></div>';
+      + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div>'
+      + safeCard(function () { return cupRunsHtml(d); });
     v.innerHTML = html;
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
@@ -242,7 +256,7 @@
   function leagueHead(d) {
     var logo = d.hasLeagueLogo ? '<img class="lg-logo" src="/img/league" alt="" onerror="this.outerHTML=\'<span class=lg-logo>🏆</span>\'">' : '<span class="lg-logo">🏆</span>';
     var nation = leagueNation(d), mine = (d.table || []).filter(function (r) { return r.mine; })[0];
-    return '<div class="lg-head">' + logo + '<div><b>' + esc(d.division || '리그') + '</b><span>' + esc([nation, d.season].filter(Boolean).join(' · ')) + '</span></div>'
+    return '<div class="lg-head">' + logo + '<div><b>' + esc(d.division || '리그') + '</b><span>' + esc([nation, d.season].filter(Boolean).join(' · ')) + '</span>' + (d.leagueObjective ? '<span class="lg-obj">목표 · ' + esc(d.leagueObjective) + '</span>' : '') + '</div>'
       + (mine ? '<div class="lg-me"><span>우리 순위</span><b>' + mine.pos + '위</b></div>' : '') + '</div>';
   }
 
@@ -368,6 +382,7 @@
   function renderAch(d) {
     var a = d.achievements, v = $('view-ach');
     if (!a) { v.innerHTML = '<div class="card"><p class="empty">업적 정보가 아직 없어요.</p></div>'; return; }
+    var feed = achFeedCard(d, true);
     var pct = a.codexTotal ? Math.round(a.codexEarned * 100 / a.codexTotal) : 0;
     var html = '<div class="ach-head"><div class="card"><h3>이번 시즌 업적</h3><div style="font-size:24px;font-weight:900">' + esc(a.score || (a.earned.length + '개')) + '</div>'
       + '<p class="empty" style="padding:4px 0 10px">' + esc(a.rank || '') + '</p><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>도감 달성률</span><b style="color:var(--ink)">' + a.codexEarned + ' / ' + a.codexTotal + ' · ' + pct + '%</b></div>'
@@ -382,7 +397,7 @@
     if (a.near && a.near.length) html += '<div class="card" style="margin-top:14px"><h3>조금만 더!</h3><div class="near">' + a.near.map(function (n) {
       var pc = Math.round((n.progress || 0) * 100);
       return '<div><span><b>' + esc(n.name) + '</b><span>' + esc(n.detail || '') + '</span></span><div class="nbar"><div class="bar"><i style="width:' + pc + '%"></i></div><b>' + pc + '%</b></div></div>'; }).join('') + '</div></div>';
-    v.innerHTML = html;
+    v.innerHTML = (feed ? feed.replace('class="card achfeed wide"', 'class="card achfeed wide" style="margin-bottom:14px"') : '') + html;
   }
 
   // ── Ratings (club-app style colour scale) ──────────────────
@@ -660,6 +675,30 @@
   // A card that fails is left out instead of taking the page with it.
   function safeCard(make) {
     try { return make() || ''; } catch (e) { if (window.console) console.error('Yagobi card', e); return ''; }
+  }
+
+  // ── Cups we are in: objective, status and the whole run ─────
+  function cupRunsHtml(d) {
+    var runs = d.cupRuns || [];
+    if (!runs.length) return '';
+    var nation = leagueNation(d);
+    return '<div class="sec-title" style="margin-top:18px">참가 중인 대회<small>' + runs.length + '개 컵 대회</small></div><div class="cupgrid c' + Math.min(runs.length, 3) + '">' + runs.map(function (r) {
+      var logo = r.hasLogo ? '<img class="cg-logo" src="/img/comp/' + encodeURIComponent(r.name) + '" alt="" onerror="this.outerHTML=\'<span class=cg-logo>🏆</span>\'">' : '<span class="cg-logo">🏆</span>';
+      var status;
+      if (r.status === 'winner') status = '<span class="cg-st win">🏆 우승!</span>';
+      else if (r.status === 'out') status = '<span class="cg-st out">✕ ' + (r.outBy ? (r.outLogo != null ? '<img class="glogo" src="/img/club/' + r.outLogo + '" alt="" onerror="this.remove()">' : '') + esc(r.outBy) + '에 ' : '') + esc(r.outStage || '') + ' ' + esc(r.outScore || '') + ' 패배로 탈락</span>';
+      else if (r.next) status = '<span class="cg-st alive">✓ ' + esc(r.next.stage || '다음 경기') + ' 진행 중</span>';
+      else status = '<span class="cg-st alive">✓ ' + esc(r.outcome || '진행 중') + '</span>';
+      var games = r.games.map(function (g) {
+        return '<div class="cg-g"><span class="cg-stage">' + esc(g.stage || '') + '</span><span class="cg-opp"><span class="ha ' + (g.home ? 'h' : '') + '">' + (g.home ? '홈' : '원정') + '</span>' + (g.logo != null ? '<img class="glogo" src="/img/club/' + g.logo + '" alt="" onerror="this.remove()">' : '') + esc(g.opp) + '</span>'
+          + '<span class="score ' + g.res + '">' + g.gf + '-' + g.ga + (g.penWin ? ' PK승' : g.penLoss ? ' PK패' : '') + '</span></div>';
+      }).join('');
+      var next = r.next ? '<div class="cg-g next"><span class="cg-stage">' + esc(r.next.stage || '다음') + '</span><span class="cg-opp"><span class="ha ' + (r.next.home ? 'h' : '') + '">' + (r.next.home ? '홈' : '원정') + '</span>' + (r.next.logo != null ? '<img class="glogo" src="/img/club/' + r.next.logo + '" alt="" onerror="this.remove()">' : '') + esc(r.next.opp) + '</span><span class="pill">' + md(r.next.date) + '</span></div>' : '';
+      var region = /uefa|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(r.name) ? '유럽' : /클럽 월드컵|club world/i.test(r.name) ? '세계' : /afc|아시아/i.test(r.name) ? '아시아' : nation;
+      return '<div class="card cupcard ' + (r.status || '') + '"><div class="cg-head">' + logo + '<div><b>' + esc(r.name) + '</b><span>' + esc(region || '') + '</span></div></div>'
+        + '<div class="cg-rows"><div><span>목표</span><b>' + esc(r.objective || '–') + '</b></div><div><span>상태</span>' + status + '</div></div>'
+        + '<div class="cg-games">' + (games || '<p class="empty">아직 치른 경기가 없어요.</p>') + next + '</div></div>';
+    }).join('') + '</div>';
   }
 
   // ── Insights (Opta-facts style): short sentences built from what was read ──
@@ -1146,9 +1185,47 @@
       toast(b.res === 'W' ? '🎉' : b.res === 'L' ? '😞' : '🤝', '경기 종료 · ' + res, (b.home ? '홈 ' : '원정 ') + b.opp + ' ' + b.gf + '-' + b.ga + (b.comp ? ' (' + b.comp + ')' : ''));
     }
     var had = {}; ((prev.achievements && prev.achievements.earned) || []).forEach(function (x) { had[x.name + '|' + x.tier] = 1; });
-    ((d.achievements && d.achievements.earned) || []).forEach(function (x) { if (!had[x.name + '|' + x.tier]) toast('🏅', '업적 달성 · ' + x.name, x.detail || ''); });
+    ((d.achievements && d.achievements.earned) || []).forEach(function (x) {
+      if (had[x.name + '|' + x.tier]) return;
+      rememberAch(d, x);
+      celebrate(x);
+    });
     if (prev.status && d.status && prev.status.position && d.status.position && prev.status.position !== d.status.position)
       toast(d.status.position < prev.status.position ? '⬆️' : '⬇️', '리그 순위 ' + d.status.position + '위', (d.status.position < prev.status.position ? prev.status.position - d.status.position + '계단 올랐어요' : d.status.position - prev.status.position + '계단 내려갔어요') + ' (' + prev.status.position + '위 → ' + d.status.position + '위)');
+  }
+
+  // ── Achievement unlocks: a celebration card and a feed that survives restarts ──
+  var tierInfo = { legend: ['전설', '#b58cff', '💜'], gold: ['금', '#e8c547', '🥇'], silver: ['은', '#c4cdd8', '🥈'], bronze: ['동', '#d08a52', '🥉'] };
+  function feedKey(d) { return 'yagobi.achfeed.' + (d.club || '') + '|' + (d.season || ''); }
+  function achFeed(d) { try { return JSON.parse(localStorage.getItem(feedKey(d)) || '[]'); } catch (e) { return []; } }
+  function rememberAch(d, x) {
+    try {
+      var list = achFeed(d).filter(function (f) { return !(f.name === x.name && f.tier === x.tier); });
+      list.unshift({ name: x.name, tier: x.tier, detail: x.detail, category: x.category, date: d.gameDate, first: x.first });
+      localStorage.setItem(feedKey(d), JSON.stringify(list.slice(0, 30)));
+    } catch (e) { }
+  }
+  var celebrateQueue = [], celebrating = false;
+  function celebrate(x) { celebrateQueue.push(x); if (!celebrating) nextCelebration(); }
+  function nextCelebration() {
+    var x = celebrateQueue.shift();
+    if (!x) { celebrating = false; return; }
+    celebrating = true;
+    var t = tierInfo[x.tier] || ['', 'var(--acc)', '🏅'];
+    var box = document.createElement('div'); box.className = 'celebrate';
+    box.innerHTML = '<div class="cb-card" style="--tc:' + t[1] + '"><div class="cb-burst"></div><div class="cb-medal">' + t[2] + '</div><span class="cb-kicker">업적 달성' + (t[0] ? ' · ' + t[0] : '') + (x.first ? ' · 첫 달성!' : '') + '</span>'
+      + '<h2>' + esc(x.name) + '</h2><p>' + esc(x.detail || '') + '</p>' + (x.category ? '<em>' + esc(x.category) + '</em>' : '') + '<small>눌러서 닫기</small></div>';
+    var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
+    box.onclick = close; document.body.appendChild(box);
+    setTimeout(close, 7000);
+  }
+  function achFeedCard(d, wide) {
+    var list = achFeed(d);
+    if (!list.length) return '';
+    return '<div class="card achfeed' + (wide ? ' wide' : '') + '"><h3>최근 달성한 업적<small>Yagobi가 켜져 있을 때 모아요</small></h3><div class="af-list">' + list.slice(0, wide ? 8 : 5).map(function (f) {
+      var t = tierInfo[f.tier] || ['', 'var(--acc)', '🏅'];
+      return '<div class="af" style="--tc:' + t[1] + '"><span class="af-m">' + t[2] + '</span><div><b>' + esc(f.name) + (f.first ? ' <i>첫 달성</i>' : '') + '</b><span>' + esc(f.detail || '') + '</span></div><em>' + (f.date ? ymd(f.date) : '') + '</em></div>';
+    }).join('') + '</div></div>';
   }
 
   // ── CSV export of the table on screen ──────────────────────
@@ -1204,8 +1281,40 @@
   }
 
   // ── Update dialog ──────────────────────────────────────────
+  // Version box: this version, the newest on GitHub, when it was checked, and a "check now" button.
+  function agoText(iso) {
+    if (!iso) return '';
+    var s = (Date.now() - Date.parse(iso)) / 1000;
+    return s < 60 ? '방금' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : Math.floor(s / 86400) + '일 전';
+  }
+  function renderVersion(u) {
+    state.upd = u;
+    var pill = $('verPill'), foot = $('modVersion');
+    var status = u.checking ? '<span class="vs wait">확인 중…</span>'
+      : u.available ? '<span class="vs new">⬆ 새 버전 v' + esc(u.latest) + '</span>'
+      : u.checkError ? '<span class="vs bad">' + esc(u.checkError) + '</span>'
+      : u.checkedAt ? '<span class="vs ok">✓ 최신 버전</span>' : '<span class="vs wait">아직 확인 전</span>';
+    pill.hidden = false;
+    pill.className = 'verpill ' + (u.available ? 'new' : u.checkError ? 'bad' : 'ok');
+    pill.innerHTML = 'v' + esc(u.current || '') + (u.available ? ' → <b>v' + esc(u.latest) + '</b>' : u.checking ? ' · 확인 중' : u.checkedAt ? ' · 최신' : '');
+    pill.title = u.available ? '새 버전을 설치하려면 누르세요' : '눌러서 지금 업데이트 확인';
+    foot.innerHTML = '시즌 결산 모드 ' + esc(u.edition || '') + ' <b>v' + esc(u.current || '') + '</b> · ' + status
+      + (u.checkedAt ? ' <em>(마지막 확인 ' + agoText(u.checkedAt) + ')</em>' : '')
+      + ' <button type="button" class="ghost tiny" id="verCheck"' + (u.checking ? ' disabled' : '') + '>업데이트 확인</button>'
+      + (u.available ? ' <button type="button" class="ghost tiny acc" id="verInstall">설치</button>' : '');
+    $('verCheck').onclick = function () { askUpdateCheck(true); };
+    if ($('verInstall')) $('verInstall').onclick = function () { showUpdate(u); };
+  }
+  function askUpdateCheck(byUser) {
+    if (byUser && state.upd) renderVersion(Object.assign({}, state.upd, { checking: true }));
+    api('/api/update/check', { method: 'POST' }).then(renderVersion).catch(function () { });
+    // the answer from GitHub takes a moment
+    [2500, 6000, 15000].forEach(function (ms) { setTimeout(checkUpdate, ms); });
+  }
+
   function checkUpdate() {
     api('/api/update').then(function (u) {
+      try { renderVersion(u); } catch (e) { }
       var chip = $('updateChip');
       if (u.available && !chip) {
         chip = document.createElement('button'); chip.id = 'updateChip'; chip.type = 'button'; chip.className = 'ghost';
@@ -1261,13 +1370,14 @@
 
   // ── wiring ─────────────────────────────────────────────────
   [].forEach.call(document.querySelectorAll('.mode'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-mode'), true); }; });
-  [].forEach.call(document.querySelectorAll('.sub'), function (b) { b.onclick = function () { state.userChose = true; showView(b.getAttribute('data-view')); }; });
+  [].forEach.call(document.querySelectorAll('.sub'), function (b) { b.onclick = function () { state.userChose = true; showView(b.getAttribute('data-view')); window.scrollTo(0, 0); }; });
   $('refresh').onclick = function () {
     var b = $('refresh'); b.disabled = true; b.textContent = '↻ 요청함';
     api('/api/refresh', { method: 'POST' }).catch(function () { }).then(function () { setTimeout(function () { b.disabled = false; b.textContent = '↻ 지금 갱신'; }, 4000); });
   };
   $('reportReload').onclick = function () { loadReport(true); };
   $('miniOn').onclick = function () { toggleMini(true); };
+  $('verPill').onclick = function () { if (state.upd && state.upd.available) showUpdate(state.upd); else askUpdateCheck(true); };
   if (isMini) { document.body.classList.add('mini'); }
   // Number keys 1-8 switch the LIVE tabs (not while typing in a search box).
   document.addEventListener('keydown', function (e) {
@@ -1291,5 +1401,6 @@
   setMode('live', false);
   poll();
   setTimeout(checkUpdate, 1500);
+  setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens
   setInterval(checkUpdate, 30 * 60 * 1000);
 })();

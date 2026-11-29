@@ -142,6 +142,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
+                    if (method == "POST" && path == "/api/update/check")
+                    {
+                        UpdateNotice.CheckSoon();
+                        Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
+                        return;
+                    }
                     if (method == "POST" && path == "/api/update/install")
                     {
                         UpdateInstaller.Start();
@@ -186,6 +192,16 @@ namespace SeasonReview
                     LiveHub.Touch();
                     Send(stream, 200, "text/html; charset=utf-8", LiveHub.Html ?? WaitingPage());
                     return;
+            }
+            if (path.StartsWith("/img/comp/", StringComparison.Ordinal))
+            {
+                // A competition's logo or trophy by its name, as the graphics packs have it.
+                string name = null;
+                try { name = Uri.UnescapeDataString(path.Substring("/img/comp/".Length)); } catch (Exception) { name = null; }
+                var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("comp", null, name) : null;
+                if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", picture, cache: true);
+                return;
             }
             if (path == "/img/crest" || path == "/img/league" || path.StartsWith("/img/face/", StringComparison.Ordinal) || path.StartsWith("/img/club/", StringComparison.Ordinal))
             {

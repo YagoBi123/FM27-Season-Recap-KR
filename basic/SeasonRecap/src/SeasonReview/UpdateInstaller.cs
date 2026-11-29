@@ -39,6 +39,10 @@ namespace SeasonReview
                     state = _state,
                     progress = _progress,
                     message = _message,
+                    checking = UpdateNotice.Checking,
+                    checkedAt = UpdateNotice.CheckedAt == DateTime.MinValue ? null : UpdateNotice.CheckedAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
+                    checkError = UpdateNotice.Error,
+                    edition = AiEdition ? "AI판" : "기본판",
                 };
                 return JsonSerializer.Serialize(status, new JsonSerializerOptions
                 {

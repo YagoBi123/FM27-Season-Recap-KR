@@ -428,9 +428,21 @@ function Install-SeasonRecap([string] $RequestedGame) {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
+    # Everything this window shows also goes to 설치기록.txt beside the installer, for support.
+    $installLog = $null
+    try {
+        $installLog = Join-Path (Split-Path -Parent $PSScriptRoot) '설치기록.txt'
+        Start-Transcript -LiteralPath $installLog -Force | Out-Null
+        Write-Host ("PowerShell " + $PSVersionTable.PSVersion + " · " + [Environment]::OSVersion.VersionString + " · " + $PSScriptRoot)
+    }
+    catch { $installLog = $null }
+    $exitCode = 0
     try { Install-SeasonRecap $GameDir }
     catch {
         Write-Host "설치를 완료하지 못했습니다. $($_.Exception.Message)" -ForegroundColor Red
-        exit 1
+        if ($installLog) { Write-Host "문제가 계속되면 이 파일을 보내 주세요: $installLog" -ForegroundColor Yellow }
+        $exitCode = 1
     }
+    if ($installLog) { try { Stop-Transcript | Out-Null } catch { } }
+    exit $exitCode
 }

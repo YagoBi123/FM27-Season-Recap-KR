@@ -19,6 +19,15 @@ namespace SeasonReview
         public static volatile string AssetUrl, Notes;
         public static long AssetSize;
         private static volatile bool _toastDue;
+        private static volatile bool _checking;
+        private static DateTime _checkedAt = DateTime.MinValue, _askedAt = DateTime.MinValue;
+        private static volatile string _error;
+
+        /// <summary>When GitHub was last asked (UTC; MinValue when never), and whether a check is running now.</summary>
+        public static DateTime CheckedAt => _checkedAt;
+        public static bool Checking => _checking;
+        /// <summary>The last check's problem in plain words, or null.</summary>
+        public static string Error => _error;
         private static string _notified;
 
         /// <summary>The newer version, or null when this one is current (or nothing is known).</summary>
@@ -47,13 +56,13 @@ namespace SeasonReview
                         _latest = Empty(parts[1]);
                         _page = Empty(parts[2]);
                         _notified = Empty(parts[3]);
+                        _checkedAt = checkedAt;
                     }
                 }
                 if (Available != null && _notified != _latest) _toastDue = true;
-                // First check 45 s after start (or when 12 hours have passed since the last one),
-                // then every 12 hours while the game stays open. One small request each time.
-                var wait = TimeSpan.FromHours(HoursBetweenChecks) - (DateTime.UtcNow - checkedAt);
-                if (wait < TimeSpan.FromSeconds(45)) wait = TimeSpan.FromSeconds(45);
+                // First check 45 s after every start (a new release shows the same day), then every
+                // 12 hours while the game stays open. One small request each time.
+                var wait = TimeSpan.FromSeconds(45);
                 Task.Run(async () =>
                 {
                     await Task.Delay(wait);
@@ -69,6 +78,8 @@ namespace SeasonReview
 
         private static async Task CheckOnce()
         {
+                    if (_checking) return;
+                    _checking = true;
                     try
                     {
                         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -83,16 +94,34 @@ namespace SeasonReview
                             _page = UpdateCheck.ReleasePage(json, Repository);
                         }
                         if (Available != null && _notified != _latest) _toastDue = true;
+                        _checkedAt = DateTime.UtcNow;
+                        _error = null;
                         Save();
                         Plugin.L.LogInfo(Available != null
                             ? $"Update check: version {_latest} is available ({_page})."
                             : $"Update check: {Plugin.Version} is the newest version.");
                     }
-                    catch (Exception e) { Plugin.L.LogInfo("Update check skipped: " + e.Message); }
+                    catch (Exception e)
+                    {
+                        _error = e is HttpRequestException || e is TaskCanceledException
+                            ? "GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요."
+                            : "업데이트를 확인하지 못했어요.";
+                        Plugin.L.LogInfo("Update check skipped: " + e.Message);
+                    }
+                    finally { _checking = false; }
         }
 
         /// <summary>Checks now (Yagobi asks before downloading when the last check is not in memory).</summary>
         public static Task CheckNow() => CheckOnce();
+
+        /// <summary>Yagobi's "check for updates": at most once a minute, so GitHub is never asked in a loop.</summary>
+        public static bool CheckSoon()
+        {
+            if (_checking || DateTime.UtcNow - _askedAt < TimeSpan.FromSeconds(60)) return false;
+            _askedAt = DateTime.UtcNow;
+            Task.Run(async () => { try { await CheckOnce(); } catch (Exception) { } });
+            return true;
+        }
 
         private static void ReadAsset(string json)
         {
