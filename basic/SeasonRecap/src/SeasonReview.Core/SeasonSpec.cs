@@ -102,6 +102,12 @@ namespace SeasonReview
         /// The game gives each one's title, so the dashboard shows them in the game's words.</summary>
         public static readonly int[] LeagueStatTypes = { 27, 1, 6, 7, 8, 9, 10, 11, 12, 17, 18, 30, 45, 52, 67, 127, 132, 139 };
 
+        /// <summary>The league's team stats screen: the categories seen on it (its "Type" context). Each gives
+        /// every team's value, with the title in the game's words.</summary>
+        public static readonly int[] TeamStatTypes = { 28, 34, 35, 100, 101, 24, 25, 49 };
+        public const string TeamStatPrefix = "TeamStat:";
+        public const string TeamStatTeams = "TeamStatTeams";
+
         public static Spec BuildStats()
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
@@ -111,7 +117,13 @@ namespace SeasonReview
             foreach (int type in LeagueStatTypes)
                 spec.Object(Division, new Spec().Context("Type", type).Context("Stage", 0)
                     .Value("PlayerStats.StatValueHeader", "PlayerStats.StatValueHeaderLong")
-                    .List("PlayerStats.Players", row, 10, LeagueStatPlayers), LeagueStatPrefix + type);
+                    .List("PlayerStats.Players", row, 30, LeagueStatPlayers), LeagueStatPrefix + type);
+            var teamRow = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "StatValue", "StatValue.DisplayValue",
+                "ContextStatValue1", "ContextStatValue1.DisplayValue", "ContextStatValue2", "ContextStatValue2.DisplayValue");
+            foreach (int type in TeamStatTypes)
+                spec.Object(Division, new Spec().Context("Type", type).Context("Stage", 0)
+                    .Value("TeamStats.StatValueHeader", "TeamStats.ContextStatValueHeader1", "TeamStats.ContextStatValueHeader2")
+                    .List("TeamStats.Teams", teamRow, 30, TeamStatTeams), TeamStatPrefix + type);
             // The league's transfer window per club (Yagobi's transfer room). Optional: an empty list just hides it.
             spec.List(Division + ".TransfersTeamActivityList", new Spec().Value("Team.Name", "Team.Club.UniqueId",
                 "TransferWindowIncomingCash", "TransferWindowOutgoingCash", "TransferWindowNetCash",

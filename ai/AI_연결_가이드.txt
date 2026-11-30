@@ -34,7 +34,9 @@ AI가 없어도 결산은 기존 기본 글로 그대로 나옵니다.
 ■ ChatGPT (Codex CLI)
   Node.js(https://nodejs.org, LTS) 설치 후:   npm install -g @openai/codex
   codex 를 한 번 실행해 'Sign in with ChatGPT'로 로그인
-■ Gemini (Gemini CLI, 개인 Google 계정 무료 사용 가능)
+■ Gemini (Gemini CLI) — 지금은 권하지 않아요
+  ※ 구글이 2026년 6월 18일부터 개인 구글 계정 로그인(Login with Google)을 막았어요.
+     로그인이 안 되는 건 고장이 아니에요. Claude나 ChatGPT(Codex)를 쓰거나, 아래 '요청문 복사' 방식을 써 주세요.
   Node.js 설치 후:   npm install -g @google/gemini-cli
   gemini 를 한 번 실행해 'Login with Google'로 로그인
 

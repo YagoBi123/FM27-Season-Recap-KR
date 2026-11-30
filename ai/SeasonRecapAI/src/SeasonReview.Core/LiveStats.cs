@@ -29,6 +29,72 @@ namespace SeasonReview
             public List<Player> players = new();
             public List<Board> league = new();
             public List<Club> transfers;
+            public List<TeamBoard> teams = new();
+        }
+
+        /// <summary>One team stat across the league (possession, shots and the like), as the game's team stats screen lists it.</summary>
+        internal sealed class TeamBoard
+        {
+            public int type;
+            public string title, sub1, sub2;
+            public List<TeamRow> rows = new();
+        }
+
+        internal sealed class TeamRow
+        {
+            public string team, text, c1, c2;
+            public long? logo;
+            public double? value;
+            public int? pos;
+            public bool mine;
+        }
+
+        /// <summary>The number at the front of a shown value ("54%", "1,204", "12.4 km").</summary>
+        private static double? Leading(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            var digits = new System.Text.StringBuilder();
+            foreach (char c in text.Trim())
+            {
+                if (char.IsDigit(c) || c == '.' || (c == '-' && digits.Length == 0)) digits.Append(c);
+                else if (c == ',' && digits.Length > 0) continue;
+                else if (digits.Length > 0) break;
+            }
+            return double.TryParse(digits.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : (double?)null;
+        }
+
+        private static void ReadTeamStats(GameRecord r, Result result)
+        {
+            foreach (int type in SeasonSpec.TeamStatTypes)
+            {
+                var holder = r.Items(SeasonSpec.TeamStatPrefix + type).FirstOrDefault();
+                if (holder == null) continue;
+                var board = new TeamBoard
+                {
+                    type = type,
+                    title = SeasonDataBuilder.Text(holder.Get("TeamStats.StatValueHeader")),
+                    sub1 = SeasonDataBuilder.Text(holder.Get("TeamStats.ContextStatValueHeader1")),
+                    sub2 = SeasonDataBuilder.Text(holder.Get("TeamStats.ContextStatValueHeader2")),
+                };
+                foreach (var item in holder.Items(SeasonSpec.TeamStatTeams))
+                {
+                    string team = SeasonDataBuilder.Text(item.Get("Team.Name"));
+                    if (team == null) continue;
+                    string text = SeasonDataBuilder.Text(item.Get("StatValue.DisplayValue")) ?? SeasonDataBuilder.Text(item.Get("StatValue"));
+                    double? place = SeasonDataBuilder.Number(item.Get("TablePosition"));
+                    board.rows.Add(new TeamRow
+                    {
+                        team = team, text = text,
+                        c1 = SeasonDataBuilder.Text(item.Get("ContextStatValue1.DisplayValue")) ?? SeasonDataBuilder.Text(item.Get("ContextStatValue1")),
+                        c2 = SeasonDataBuilder.Text(item.Get("ContextStatValue2.DisplayValue")) ?? SeasonDataBuilder.Text(item.Get("ContextStatValue2")),
+                        logo = TrophyPack.DatabaseId(item.Get("Team.Club.UniqueId")),
+                        value = SeasonDataBuilder.Number(item.Get("StatValue")) ?? Leading(text),
+                        pos = place is double p && p >= 1 && p < 200 ? (int?)Math.Round(p) : null,
+                        mine = team == result.club,
+                    });
+                }
+                if (board.rows.Count > 0 && board.title != null) result.teams.Add(board);
+            }
         }
 
         /// <summary>One club's transfer window in the league: money in and out, players, the biggest deals.</summary>
@@ -113,6 +179,7 @@ namespace SeasonReview
             }
             boards = result.league.Count;
             try { ReadTransfers(r, result); } catch (Exception) { /* optional */ }
+            try { ReadTeamStats(r, result); } catch (Exception) { /* optional */ }
             return JsonSerializer.Serialize(result, Options);
         }
 

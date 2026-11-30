@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 $Tools = [ordered]@{
     '1' = @{ Id = 'claude'; Name = 'Claude (Claude Code)';     Need = 'Claude Pro 또는 Max 구독'; Npm = $null }
     '2' = @{ Id = 'codex';  Name = 'ChatGPT (Codex CLI)';      Need = 'ChatGPT 계정';             Npm = '@openai/codex' }
-    '3' = @{ Id = 'gemini'; Name = 'Gemini (Gemini CLI)';      Need = 'Google 계정 (개인 계정 무료)'; Npm = '@google/gemini-cli' }
+    '3' = @{ Id = 'gemini'; Name = 'Gemini (Gemini CLI)';      Need = '지금은 권하지 않음 - 구글이 개인 계정 로그인을 막음'; Npm = '@google/gemini-cli' }
 }
 
 function Write-Step([string] $Text) { Write-Host ''; Write-Host "▶ $Text" -ForegroundColor Cyan }
@@ -127,6 +127,8 @@ function Connect-Tool($Tool, [string] $Path) {
             Invoke-Tool $Path @('login')
         }
         'gemini' {
+            Write-Host '  [알림] 구글이 2026년 6월 18일부터 Gemini CLI의 개인 구글 계정 로그인(Login with Google)을 막았습니다.' -ForegroundColor Yellow
+            Write-Host '         로그인이 안 되면 고장이 아니라 구글 쪽 정책입니다. 1번(Claude)이나 2번(ChatGPT)을 써 주세요.' -ForegroundColor Yellow
             Write-Host '  잠시 후 Gemini CLI가 열립니다.'
             Write-Host '  1) 테마 등을 물으면 아무거나 고르고'
             Write-Host '  2) 인증 방법에서 "Login with Google"을 고른 뒤 브라우저에서 로그인'
