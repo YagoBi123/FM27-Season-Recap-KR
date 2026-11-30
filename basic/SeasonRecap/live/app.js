@@ -27,7 +27,7 @@
   function balanceCols(v) {
     if (!v || !v.offsetParent) return;
     [].forEach.call(v.querySelectorAll('.cols'), function (cols) {
-      if (/\b(eq|diarycols)\b/.test(cols.className)) return;
+      if (/\b(eq|diarycols|predtop)\b/.test(cols.className)) return;
       var stacks = [].filter.call(cols.querySelectorAll('.stack'), function (st) { return st.closest('.cols') === cols; });
       if (stacks.length < 2) return;
       for (var guard = 0; guard < 40; guard++) {
@@ -337,22 +337,23 @@
     var second = s.position === 1 ? (d.table || []).filter(function (r) { return !r.mine && r.pos === 2; })[0] : null;
     if (second && second.points != null && s.points != null) gapValue = '+' + (s.points - second.points);
     var gapSub = s.position === 1 ? (second ? esc(second.team) + '보다 앞서요' : s.leader ? esc(s.leader) + '보다 앞서요' : '') : s.leader ? esc(s.leader) : '';
-    var form = (s.form || '').split('').map(function (c) { return '<b class="' + c + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>'; }).join('');
+    var form = (s.form || '').slice(-5).split('').map(function (c) { return '<b class="' + c + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>'; }).join('');
     var run = s.winRun >= 2 ? s.winRun + '연승 중' : s.unbeatenRun >= 3 ? s.unbeatenRun + '경기 무패' : '';
-    var html = '<div class="kpis">'
+    var mk = d.market || {}, hasMoney = mk.transferBudget != null || mk.wageBudget != null || mk.wages != null;
+    var moneyKpi = hasMoney ? '<div class="kpi kpi-money" data-go="market" title="눌러서 이적시장 보기"><span>이적 · 주급 예산</span><strong class="num">' + esc(mk.transferBudget != null ? mk.transferBudget : '–') + '</strong><em>주급 ' + (mk.wageLeft ? (mk.wageLeftRaw < 0 ? '<b class="dn">초과 ' + esc(mk.wageLeft.replace(/^-/, '')) + '</b>' : '여유 ' + esc(mk.wageLeft)) : esc(mk.wages || '–') + (mk.wageBudget ? ' / ' + esc(mk.wageBudget) : '')) + '</em></div>' : '';
+    var html = '<div class="kpis' + (hasMoney ? ' k7' : '') + '">'
       + kpi('리그 순위', s.position ? s.position + '<small style="font-size:15px;color:var(--muted)"> / ' + (s.size || '–') + '</small>' : '–', mineRow && mineRow.zone ? zoneLabel(mineRow.zone) + ' 권' : (d.division || ''), mineRow && mineRow.zone ? 'zone-' + mineRow.zone : '')
       + kpi('승점', num(s.points), s.played + '경기 · ' + s.won + '승 ' + s.drawn + '무 ' + s.lost + '패')
       + kpi('경기당 승점', s.played ? num(s.ppg, 2) : '–', '득점 ' + num(s.goalsFor) + ' · 실점 ' + num(s.goalsAgainst))
       + kpi('시즌 페이스', s.pace != null ? '약 ' + num(s.pace) + '점' : '–', s.remaining != null ? '남은 리그 ' + s.remaining + '경기' : '')
       + kpi(gapLabel, gapValue, gapSub)
       + '<div class="kpi"><span>최근 폼</span><div class="form">' + (form || '<em>경기 전</em>') + '</div><em>' + esc(run) + '</em></div>'
-      + '</div>';
+      + moneyKpi + '</div>';
     var aiNote = safeCard(function () { return aiPreviewNote(d); }), briefHtml = safeCard(function () { return briefCard(d, aiNote); }), aiInBrief = !!aiNote && briefHtml.indexOf('bf-ai') >= 0;
     html = safeCard(function () { return todayCard(d); }) + safeCard(function () { return liveMatchCard(d); }) + safeCard(function () { return deadlineCard(d); }) + html + briefHtml + safeCard(function () { return bigMatchCard(d); });
 
     html += '<div class="cols now3"><div class="stack">' + safeCard(function () { return tableCard(d); }) + safeCard(function () { return predWidget(d); }) + safeCard(function () { return milestonesCard(d); }) + '</div><div class="now-side"><div class="stack">'
       + safeCard(function () { return previewCard(d, (d.next || [])[0], strengths(d), 'compact'); }) + '<div class="card"><h3>시즌 흐름<small>선: 순위 · 면: 누적 승점</small></h3>' + safeCard(function () { return chartSvg(d.chart, true); }) + '</div>' + '<div class="card sides-c"><h3>홈 요새 · 원정 군단</h3>' + safeCard(function () { return sidesHtml(d.sides); }) + '</div>' + '</div><div class="stack">' + safeCard(function () { return scoutCard(d); }) + (aiInBrief ? '' : aiNote) + safeCard(function () { return punditGameCard(d); }) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + safeCard(function () { return moneyCard(d); }) + safeCard(function () { return roomBrief(d); }) + safeCard(function () { return notesCard(d); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return monthCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
-      + ((d.next || []).length > 1 ? safeCard(function () { return gamesCard('이후 일정', d.next.slice(1, 5), false); }) : '') + safeCard(function () { return gamesCard('최근 결과', (d.recent || []).slice(0, 5), true); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div></div>'
       + safeCard(function () { return cupRunsHtml(d); });
     setView(v, html);
@@ -774,9 +775,11 @@
     var sim = getSim(d);
     var st = strengths(d), html = '';
     var next = (d.next || [])[0];
-    html += '<div class="cols"><div class="stack">' + previewCard(d, next, st, true) + safeCard(function () { return scoutCard(d); }) + fixtureOdds(d, st) + '</div><div class="stack">';
+    // Season outlook and the finishing-place table on the left; the next match and the rest on the right.
+    var matchSide = previewCard(d, next, st, 'mid') + safeCard(function () { return scoutCard(d); }) + fixtureOdds(d, st);
+    html += '<div class="cols"><div class="stack">';
     if (!sim) {
-      v.innerHTML = html + '<div class="card"><h3>최종 순위 예측</h3><p class="empty">리그 경기가 조금 더 쌓이면 예측이 나와요. (각 팀 1경기 이상, 남은 경기가 있어야 해요)</p></div></div></div>';
+      v.innerHTML = html + matchSide + '</div><div class="stack"><div class="card"><h3>최종 순위 예측</h3><p class="empty">리그 경기가 조금 더 쌓이면 예측이 나와요. (각 팀 1경기 이상, 남은 경기가 있어야 해요)</p></div></div></div>';
       return;
     }
     var me = sim.filter(function (r) { return r.mine; })[0];
@@ -791,7 +794,7 @@
         + '<div class="dist">' + me.probs.map(function (p, i) { var h = Math.max(2, Math.round(p * 100 / Math.max.apply(null, me.probs) * 64)); return '<div title="' + (i + 1) + '위 ' + pct(p) + '"><i class="' + ((d.table[i] || {}).zone ? 'zf-' + d.table[i].zone : 'zf-none') + '" style="height:' + h + 'px"></i><span>' + (i + 1) + '</span></div>'; }).join('') + '</div>'
         + '<p class="note">막대: 순위별 확률. 색은 그 순위의 진출·강등 구역이에요.</p>';
     } else meCard += '<p class="empty">순위표에서 우리 팀을 찾지 못했어요.</p>';
-    html += meCard + '</div>' + safeCard(function () { return probTableCard(d, me); }) + targetsCard(d, me, cuts) + safeCard(function () { return oddsChartCard(d); }) + safeCard(function () { return predTrendCard(d); }) + '</div></div>';
+    var outlookSide = meCard + '</div>' + safeCard(function () { return probTableCard(d, me); });
 
     var n = sim.length, head = '<tr><th>#</th><th>팀</th><th class="r">승점</th><th class="r">예상</th>' + zoneKeys.map(function (z) { return '<th class="r zh">' + zoneHead(z, cuts[z]) + '</th>'; }).join('')
       + '<th class="grid-h">최종 순위 확률 (1–' + n + '위)</th></tr>';
@@ -802,8 +805,11 @@
         + zoneKeys.map(function (z) { var p = r.zones[z] || 0; return '<td class="r num ' + (p >= 0.5 ? 'hi' : p < 0.01 ? 'lo' : '') + '">' + (p < 0.005 ? '–' : pct(p)) + '</td>'; }).join('')
         + '<td><div class="pgrid" style="grid-template-columns:repeat(' + n + ',1fr)">' + grid + '</div></td></tr>';
     }).join('');
-    html += '<div class="card" style="margin-top:14px"><h3>최종 순위 예측<small>남은 경기를 ' + simLabel() + ' 시뮬레이션 · 칸 안 숫자는 10% 이상</small></h3><div style="overflow:auto"><table class="predict"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
+    var finalCard = '<div class="card"><h3>최종 순위 예측<small>남은 경기를 ' + simLabel() + ' 시뮬레이션 · 칸 안 숫자는 10% 이상</small></h3><div style="overflow:auto"><table class="predict"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
       + '<p class="note">각 팀의 득점·실점 페이스로 계산해요. 시즌 초반엔 리그 평균 쪽으로 보정하고, 실제 남은 대진표·부상·이적은 반영하지 않아요.</p></div>';
+    // Top: our outlook beside the full finishing table. Below: the next match beside targets and trends.
+    html = '<div class="cols predtop"><div class="stack">' + outlookSide + '</div><div class="stack">' + finalCard + '</div></div>'
+      + '<div class="cols" style="margin-top:14px"><div class="stack">' + matchSide + '</div><div class="stack">' + targetsCard(d, me, cuts) + safeCard(function () { return oddsChartCard(d); }) + safeCard(function () { return predTrendCard(d); }) + '</div></div>';
     setView(v, html);
   }
 
@@ -851,7 +857,7 @@
       cmp += '<p class="cmp-note">' + (mf.length >= 3 && of.length >= 3 ? '최근 5경기: 우리 ' + wdl(mf) + ' · 상대 ' + wdl(of) + '. ' : '') + '순위 차이 ' + Math.abs(meRow.pos - oppRow.pos) + '계단 (' + (meRow.pos < oppRow.pos ? '우리가 위' : '상대가 위') + ').</p>';
     }
     var meet = (g.meetings || []).map(function (m) { return '<span class="meet ' + m.res + '">' + md(m.date) + ' ' + (m.home ? '홈' : '원정') + ' <b>' + m.gf + '-' + m.ga + '</b></span>'; }).join('');
-    return '<div class="card preview' + (wide === 'compact' ? ' compact' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small></h3>'
+    return '<div class="card preview' + (wide === 'compact' ? ' compact' : wide === 'mid' ? ' mid' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small></h3>'
       + '<div class="pv"><span class="pv-when">' + ymd(g.date) + '<em>' + (home ? '홈 경기' : '원정 경기') + '</em></span>' + left + '<span class="pv-vs">VS</span>' + right + '</div>' + oddsHtml
       + cmp + '<div class="h2h"><span>이번 시즌 맞대결</span>' + (meet || '<em>아직 없음</em>') + '</div>'
       + (function () { var ex = exAtClub(d, g.opp); return ex.length ? '<div class="exmatch">🔁 <b>친정 매치</b> — 상대 팀에 우리 유스 출신 ' + ex.map(function (t) { return '<b>' + esc(t.name) + '</b>'; }).join(', ') + '이(가) 있어요. 제자에게 한 수 가르쳐 줄 시간!</div>' : ''; })() + '</div>';
@@ -1560,17 +1566,17 @@
     ['t-fans', '🗳️', '팬 투표 알림', '스코어 적중 같은 투표 소식']
   ];
   // Patch notes: one short card, shown once after an update. Rewrite WHATSNEW for each release (new id).
-  var WHATSNEW = { id: '5.8.2', title: '영입 데스크 · 화면 정리 업데이트', fixes: '카드 아래 글자 잘림 · 약속 내용이 안 보이던 문제 · 글자 크기를 키웠을 때 화면 넘침 · 유소년 선수 카드 깨짐', groups: [
+  var WHATSNEW = { id: '5.8.5', title: '팬 민심 그래프 · 이달의 베스트 XI', fixes: '칼럼이 "~다."로만 끝나 딱딱하던 문장 · 카드 아래 글자 잘림 · 글자 크기를 키웠을 때 화면 넘침', groups: [
     ['🆕 새 기능', [
-      ['🧑‍💼', '영입 데스크', '스쿼드 진단 · 출전 시간 · 주급 · 영입 성적', 'desk', 'check'],
-      ['🎯', '추천 목표', '업적 탭에서 지금 가장 가까운 목표', 'ach', ''],
-      ['🎙️', '스튜디오 확장', '오늘의 논쟁 · 채점표 · 예상 스코어', 'story', '']
+      ['📈', '팬 민심 그래프', '경기마다 민심이 어떻게 움직였는지', 'fans', ''],
+      ['🗓️', '이달의 베스트 XI', '클럽하우스 이주의 팀 옆에 한 달 치', 'club', ''],
+      ['🫥', '못 뽑힌 주전', '많이 뛰는데 이주의 팀 0회인 선수', 'club', ''],
+      ['📍', '나이 분포도 강화', '포지션 필터 · 3년 뒤 보기 · 계약 만료', 'desk', 'check']
     ]],
     ['✨ 바뀐 점', [
-      ['📊', '현황 정리', '빈 공간 없이 자동 배치 · AI 코멘트는 브리핑 안으로', 'now', ''],
-      ['📰', '칼럼 새 문체', '사람이 쓴 글처럼 이어지는 문장으로', 'story', ''],
-      ['🎴', '카드 크게', '카드와 카드 상세 창을 키웠어요', 'cards', ''],
-      ['🖼️', '얼굴 대신 팀 로고', '얼굴이 없는 선수는 팀 로고로 표시', 'stats', '']
+      ['📰', '칼럼 문체', '전문 칼럼니스트처럼 이어지는 문장으로', 'story', ''],
+      ['📊', '현황 정리', '브리핑에 최근 결과 · 다음 일정 · 예산 칸', 'now', ''],
+      ['🔮', '예측 정리', '시즌 전망 옆에 최종 순위 예측', 'predict', '']
     ]]
   ] };
   function whatsNewSeen() { try { return localStorage.getItem('yagobi.whatsnew') === WHATSNEW.id; } catch (e) { return true; } }
@@ -3555,47 +3561,51 @@
       : winless >= 5 ? club + ', ' + winless + '경기째 승리가 없다'
       : was && was - pos >= 4 ? pick([was + '위에서 ' + pos + '위로, 조용히 치고 올라온 ' + club, club + '의 상승세, ' + (was - pos) + '계단을 뛰어오르다'], 7)
       : pick([pos + '위 ' + club + ', 숫자로 본 시즌 중간 점검', club + '의 시즌, 지금 어디쯤 와 있나', pos + '위라는 숫자가 말해 주는 것들'], 8);
-    // The column reads as one piece: a personal opening, then paragraphs that lead into each other (no sub-headings).
+    // The column reads as one piece, in a columnist's voice: long and short sentences mixed, clauses joined
+    // (…는데, …지만, …고), questions and asides, so that it does not end every sentence the same way.
     var over = media && pos && media - pos >= 5, under = media && pos && pos - media >= 5, danger = mineRow.zone === 'down' || (pos && pos > down);
     var stage = s.remaining != null && s.played ? s.played / (s.played + s.remaining) : 0.5;
-    var hook = s.winRun >= 3 ? pick(['솔직히 고백하자면, 시즌 전에는 이 팀 이야기를 이렇게 자주 쓰게 될 줄 몰랐다.', '요즘 ' + club + ' 경기를 보러 가는 길은 발걸음이 가볍다. 이기는 팀을 보는 일은 언제나 즐겁다.'], 9)
-      : lossRun >= 3 ? pick(['이번 주 칼럼은 쓰기가 쉽지 않았다. 좋은 이야기만 쓸 수 있다면 얼마나 좋을까.', '지는 팀에 대해 쓰는 건 늘 어렵다. 그래도 지금이야말로 써야 할 때다.'], 9)
-      : over ? pick(['개막 전에 적어 둔 내 예상표를 다시 꺼내 봤다. ' + club + ' 옆에는 ' + media + '위라고 적혀 있었다. 틀려도 이렇게 틀릴 수가 없다.', '시즌 전 ' + jos(club, '을', '를') + ' ' + media + '위 후보로 꼽은 사람 중에는 나도 있었다. 지금은 그 예상이 조금 부끄럽다.'], 9)
-      : under ? pick(['기대가 크면 실망도 크다. 요즘 ' + club + ' 팬들이 가장 실감하는 말일 것이다.', '시즌 전 ' + club + '에 걸었던 기대를 떠올리면, 지금 순위표는 낯설기만 하다.'], 9)
-      : pos === 1 ? pick(['1위 팀에 대한 글은 늘 조심스럽다. 칭찬하면 꼭 다음 주에 진다는 징크스가 있어서다.', '맨 위에 있는 팀에 대해서는 할 말이 많지 않다. 순위표가 이미 다 말해 주기 때문이다.'], 9)
-      : danger ? pick(['순위표를 아래에서부터 읽는 버릇이 생긴 팬들이 있다. 요즘 ' + club + ' 팬들이 그렇다.', '강등권이라는 단어는 쓰는 사람도 읽는 사람도 불편하다. 그래도 피할 수는 없다.'], 9)
-      : pick(['시즌이 ' + (stage > 0.66 ? '막바지로 향하고 있다' : stage > 0.33 ? '반환점을 돌고 있다' : '초반을 지나고 있다') + '. 이쯤에서 ' + club + '의 현재를 한번 짚어 보려 한다.', '매주 순위표를 들여다보지만, 가끔은 한 발 물러서서 봐야 보이는 것들이 있다. 오늘은 ' + club + ' 이야기다.'], 9);
+    var hook = s.winRun >= 3 ? pick(['솔직히 말해 시즌 전에는 이 팀 이야기를 이렇게 자주 쓰게 될 줄 몰랐다.', '요즘 ' + club + ' 경기를 보러 가는 길은 발걸음부터 가볍다. 이기는 팀을 보는 일이 즐겁지 않을 리가 있나.'], 9)
+      : lossRun >= 3 ? pick(['이번 주 칼럼은 좀처럼 첫 문장이 써지지 않았다. 좋은 이야기만 쓸 수 있다면 얼마나 좋을까.', '지는 팀에 대해 쓰는 건 늘 어렵지만, 그래도 지금이야말로 써야 할 때라고 생각했다.'], 9)
+      : over ? pick(['개막 전에 적어 둔 예상표를 다시 꺼내 봤더니 ' + club + ' 옆에 ' + media + '위라고 적혀 있었다. 틀려도 이렇게 틀릴 수가 있나 싶다.', '고백하자면, 시즌 전 ' + jos(club, '을', '를') + ' ' + media + '위 후보로 꼽은 사람 중에는 나도 있었다. 지금 와서 보면 꽤 민망한 예상이다.'], 9)
+      : under ? pick(['기대가 크면 실망도 크다고들 하는데, 요즘 ' + club + ' 팬들만큼 그 말을 실감하는 사람들이 또 있을까.', '시즌 전 ' + club + '에 걸었던 기대를 떠올려 보면, 지금의 순위표는 아무리 봐도 낯설다.'], 9)
+      : pos === 1 ? pick(['1위 팀에 대한 글은 늘 조심스럽다. 칭찬하면 꼭 그다음 주에 진다는, 이 바닥의 오랜 징크스 때문이다.', '맨 위에 있는 팀에 대해서는 사실 덧붙일 말이 많지 않다. 순위표가 이미 할 말을 다 해 버렸으니까.'], 9)
+      : danger ? pick(['순위표를 아래에서부터 읽는 버릇이 생긴 팬들이 있는데, 요즘 ' + club + ' 팬들이 딱 그렇다.', '강등권이라는 말은 쓰는 사람도 읽는 사람도 불편하지만, 그렇다고 피해 갈 수 있는 단어도 아니다.'], 9)
+      : pick(['시즌이 어느덧 ' + (stage > 0.66 ? '막바지로 향하고 있다' : stage > 0.33 ? '반환점을 돌고 있다' : '초반을 지나고 있다') + '. 이쯤에서 ' + club + '의 현재를 한번 짚어 보고 싶었다.', '매주 순위표를 들여다보지만 가끔은 한 발 물러서야 보이는 것들이 있고, 오늘은 그런 눈으로 ' + jos(club, '을', '를') + ' 보려 한다.'], 9);
     var gapAbs = s.gap != null ? Math.abs(s.gap) : null;
-    var lede = hook + ' ' + jos(club, '은', '는') + ' 지금 ' + (d.division || '리그') + ' ' + pos + '위다. ' + s.played + '경기에서 승점 ' + s.points + '점, 경기당 ' + num(s.ppg, 2) + '점 페이스인데 이대로라면 시즌이 끝날 때 ' + num(s.pace) + '점 안팎이 된다.'
-      + (s.leader && s.leader !== club && gapAbs != null ? ' 선두 ' + jos(s.leader, '과', '와') + '는 ' + gapAbs + '점 차' + (gapAbs <= 3 ? ', 한 경기면 뒤집힐 수 있는 거리다.' : gapAbs <= 8 ? ', 멀지만 아예 못 볼 거리는 아니다.' : ', 지금은 위를 보기보다 자리를 지킬 때다.') : '');
+    var lede = hook + ' 지금 ' + jos(club, '은', '는') + ' ' + (d.division || '리그') + ' ' + pos + '위. ' + s.played + '경기에서 승점 ' + s.points + '점을 쌓았고, 경기당 ' + num(s.ppg, 2) + '점인 이 속도라면 시즌이 끝날 무렵 ' + num(s.pace) + '점 안팎에 닿게 된다.'
+      + (s.leader && s.leader !== club && gapAbs != null ? ' 선두 ' + jos(s.leader, '과', '와') + '의 거리는 ' + gapAbs + '점' + (gapAbs <= 3 ? '인데, 한 경기면 뒤집힐 수도 있는 차이다.' : gapAbs <= 8 ? '으로, 멀긴 해도 아예 안 보이는 거리는 아니다.' : '이라 지금은 위를 쳐다보기보다 자리를 지키는 쪽이 현실적이겠다.') : '');
     var parts = []; // paragraphs, in reading order
     // The run of form, with home and away woven in
     var flow = [];
     if (form.length >= 3) {
-      var fw = (form.match(/W/g) || []).length, fl = (form.match(/L/g) || []).length;
-      flow.push('흐름부터 보자. 최근 ' + form.length + '경기 성적은 ' + fw + '승 ' + (form.length - fw - fl) + '무 ' + fl + '패다.');
-      if (s.winRun >= 3) flow.push(pick(['이기는 법을 아는 팀이 됐다는 게 경기마다 느껴진다.', '이길 때마다 자신감이 붙는 게 눈에 보일 정도다.', '요즘 라커룸 분위기는 굳이 물어볼 필요도 없겠다.'], 10));
-      else if (lossRun >= 2) flow.push(pick(['결과가 따라오지 않으니 선수들 표정도 굳어 간다.', '작은 실수 하나가 곧바로 실점이 되는, 전형적인 악순환이다.', '지금은 내용보다 결과 하나가 더 급하다.'], 11));
-      else if (s.unbeatenRun >= 5) flow.push('벌써 ' + s.unbeatenRun + '경기째 지지 않았다. 화려하지는 않아도 쉽게 무너지지 않는다는 뜻이고, 긴 시즌에서는 그게 더 무섭다.');
-      else flow.push(pick(['좋은 날과 나쁜 날이 번갈아 찾아온다. 꾸준함은 아직 숙제로 남아 있다.', '이기고 지기를 반복하면서도 자리는 지키고 있다.', '한 번 치고 나갈 계기가 필요해 보이는 시점이다.'], 12));
+      var fw = (form.match(/W/g) || []).length, fl = (form.match(/L/g) || []).length, rec = fw + '승 ' + (form.length - fw - fl) + '무 ' + fl + '패';
+      if (s.winRun >= 3) flow.push('최근 ' + form.length + '경기에서 ' + rec + pick(['. 이기는 법을 아는 팀이 됐다는 게 경기마다 느껴지고, 선수들 표정에서도 자신감이 묻어난다.', '를 거뒀는데, 이길 때마다 팀이 한 뼘씩 자라는 게 눈에 보일 정도다.', '. 요즘 라커룸 분위기가 어떨지는 굳이 물어볼 필요도 없지 않을까.'], 10));
+      else if (lossRun >= 2) flow.push('최근 ' + form.length + '경기 성적은 ' + rec + pick(['. 결과가 따라오지 않으니 선수들 표정도 눈에 띄게 굳어 간다.', '로, 작은 실수 하나가 곧바로 실점이 되는 전형적인 악순환에 빠져 있다.', '인데, 지금은 좋은 내용보다 어떻게든 결과 하나가 더 급해 보인다.'], 11));
+      else if (s.unbeatenRun >= 5) flow.push('최근 ' + form.length + '경기에서 ' + rec + '를 기록했고, 지지 않은 지는 벌써 ' + s.unbeatenRun + '경기째다. 화려하지는 않아도 쉽게 무너지지 않는 팀, 긴 시즌에서는 오히려 이런 팀이 더 무섭다.');
+      else flow.push('최근 ' + form.length + '경기 성적은 ' + rec + pick(['. 좋은 날과 나쁜 날이 번갈아 찾아오다 보니 꾸준함은 아직 숙제로 남았다.', '로, 이기고 지기를 반복하면서도 용케 자리는 지키고 있다.', '인데, 한 번 치고 나갈 계기가 필요해 보이는 시점이기도 하다.'], 12));
     }
-    if (was && pos && Math.abs(was - pos) >= 3) flow.push('다섯 라운드 전만 해도 ' + was + '위였으니, ' + (was > pos ? '그 사이 ' + (was - pos) + '계단을 올라선 셈이다.' : '그 사이 ' + (pos - was) + '계단을 미끄러진 셈이다.'));
-    else if (best && pos && pos - best >= 3 && !(s.winRun >= 3)) flow.push('한때 ' + best + '위까지 올랐던 팀이다. 그때의 기세를 되찾을 수 있느냐가 관건이다.');
+    if (was && pos && Math.abs(was - pos) >= 3) flow.push('다섯 라운드 전만 해도 ' + was + '위였으니 그 사이 ' + (was > pos ? (was - pos) + '계단을 올라선 셈인데, 이 정도면 우연이라고 하기는 어렵다.' : (pos - was) + '계단을 미끄러진 셈이라 마음이 편할 리 없다.'));
+    else if (best && pos && pos - best >= 3 && !(s.winRun >= 3)) flow.push('한때 ' + best + '위까지 올랐던 팀이라는 걸 기억한다면, 그때의 기세를 되찾을 수 있느냐가 남은 시즌의 관건이 아닐까 싶다.');
     var h = r.home, a = r.away;
     if (h && a && h.played && a.played) {
       var hp = (h.won * 3 + h.drawn) / h.played, ap = (a.won * 3 + a.drawn) / a.played, ha = '홈 ' + h.won + '승 ' + h.drawn + '무 ' + h.lost + '패, 원정 ' + a.won + '승 ' + a.drawn + '무 ' + a.lost + '패';
-      flow.push(hp - ap >= 0.6 ? pick(['눈에 띄는 건 안방과 바깥의 온도 차다(' + ha + '). 홈 관중 앞에서는 다른 팀이 되는데, 문제는 버스를 타고 나갈 때다.', '다만 성적표를 뜯어 보면 홈에 많이 기대고 있다(' + ha + '). 원정 승점이 따라와야 다음 단계로 갈 수 있다.'], 16)
-        : ap - hp >= 0.4 ? pick(['재미있는 건 오히려 원정에서 더 강하다는 점이다(' + ha + '). 홈 팬들은 조금 서운할지도 모르겠다.', '희한하게도 짐을 싸서 나가면 더 잘한다(' + ha + '). 홈에서의 부담을 덜어 주는 게 숙제다.'], 17)
-        : pick(['장소를 가리지 않는다는 것도 이 팀의 장점이다(' + ha + ').', '홈과 원정의 차이가 거의 없다는 점도 적어 둘 만하다(' + ha + '). 어디서든 비슷한 경기를 한다.'], 18));
+      flow.push(hp - ap >= 0.6 ? pick(['다만 안방과 바깥의 온도 차는 짚고 넘어가야겠다(' + ha + '). 홈 관중 앞에서는 전혀 다른 팀이 되는데, 문제는 늘 버스를 타고 나갈 때 생긴다.', '성적표를 뜯어 보면 홈에 꽤 많이 기대고 있어서(' + ha + '), 원정 승점이 따라와 주지 않으면 다음 단계는 쉽지 않아 보인다.'], 16)
+        : ap - hp >= 0.4 ? pick(['재미있게도 이 팀은 원정에서 더 강하다(' + ha + '). 홈 팬들로서는 조금 서운할 법도 한 숫자다.', '희한한 건 짐을 싸서 나가면 오히려 더 잘한다는 점인데(' + ha + '), 홈에서의 부담을 어떻게 덜어 주느냐가 감독의 숙제겠다.'], 17)
+        : pick(['장소를 가리지 않는다는 것도 이 팀의 장점으로 꼽을 만하다(' + ha + ').', '홈과 원정의 차이가 거의 없다는 점도 눈에 띄는데(' + ha + '), 어디서든 비슷한 경기를 한다는 건 생각보다 큰 미덕이다.'], 18));
     }
     if (flow.length) parts.push(flow.join(' '));
     // The last match, told as an example
     var last = (d.recent || [])[0];
     if (last) {
-      var margin = Math.abs((last.gf || 0) - (last.ga || 0)), where = md(last.date) + ' ' + (last.home ? '홈에서' : '원정에서');
-      var lt = last.res === 'W' ? (s.winRun >= 2 || s.unbeatenRun >= 3 ? pick(['지난 경기가 좋은 예다. ', '가장 최근 경기를 떠올려 보자. ', ''], 13) : lossRun === 0 && winless === 0 ? pick(['그래도 가장 최근 경기는 웃으며 끝났다. ', '가장 최근 경기를 떠올려 보자. '], 13) : '') + where + ' ' + jos(last.opp, '을', '를') + ' ' + last.gf + '-' + last.ga + '로 ' + (margin >= 3 ? '완전히 눌렀다. 점수 차가 말해 주듯 처음부터 끝까지 일방적이었다.' : margin === 1 ? '잡았다. 한 골 차, 마지막 휘슬이 울릴 때까지 손에 땀을 쥐게 한 경기였다.' : '꺾었다. 내용도 결과도 나무랄 데 없었다.')
-        : last.res === 'L' ? pick(['지난 경기는 떠올리기 싫을 것이다. ', '가장 최근 경기부터 이야기해야 한다. ', ''], 14) + where + ' ' + last.opp + '에 ' + last.gf + '-' + last.ga + '로 ' + (margin >= 3 ? '무너졌다. 이런 경기는 분석보다 빨리 잊는 게 상책이다.' : margin === 1 ? '졌다. 한 골 차였기에 아쉬움이 더 크게 남는다.' : '졌다. 승점을 하나도 챙기지 못한 채 돌아서야 했다.')
-        : where + ' ' + jos(last.opp, '과', '와') + ' ' + last.gf + '-' + last.ga + '로 비긴 지난 경기는 ' + pick(['이 팀의 지금을 그대로 보여 준다. 지지는 않지만, 이기지도 못했다.', '평가가 갈릴 만하다. 승점 1점을 얻었다고 볼 수도, 2점을 잃었다고 볼 수도 있다.'], 15);
+      var margin = Math.abs((last.gf || 0) - (last.ga || 0)), where = md(last.date) + ' ' + (last.home ? '홈에서' : '원정에서'), sc = last.gf + '-' + last.ga;
+      var lt = last.res === 'W' ? (margin >= 3 ? where + ' ' + jos(last.opp, '을', '를') + ' ' + sc + '로 완전히 눌러 버린 지난 경기는 따로 설명이 필요 없다. 처음부터 끝까지 일방적이었고, 점수는 오히려 덜 났다고 느껴질 정도였으니까.'
+          : margin === 1 ? '지난 경기도 그랬다. ' + where + ' ' + jos(last.opp, '을', '를') + ' ' + sc + '로 잡았는데, 한 골 차라 마지막 휘슬이 울릴 때까지 누구도 자리에서 일어나지 못했다.'
+          : where + ' ' + jos(last.opp, '을', '를') + ' ' + sc + '로 꺾은 지난 경기는 내용으로 보나 결과로 보나 흠잡을 데가 없었다.')
+        : last.res === 'L' ? (margin >= 3 ? where + ' ' + last.opp + '에 ' + sc + '로 무너진 지난 경기는 솔직히 떠올리기도 싫을 것이다. 이런 날은 분석보다 빨리 잊는 편이 낫다.'
+          : margin === 1 ? where + ' ' + last.opp + '에 ' + sc + '로 진 지난 경기는 한 골 차였기에 아쉬움이 더 길게 남는다. 내용만 보면 질 경기는 아니었는데 말이다.'
+          : where + ' ' + last.opp + '에 ' + sc + '로 졌고, 승점을 하나도 챙기지 못한 채 돌아서야 했다는 게 뼈아프다.')
+        : where + ' ' + jos(last.opp, '과', '와') + ' ' + sc + '로 비긴 지난 경기는 ' + pick(['이 팀의 지금을 그대로 보여 준다. 지지는 않았지만, 그렇다고 이긴 것도 아니니까.', '보는 사람에 따라 평가가 갈릴 텐데, 승점 1점을 얻었다고 할 수도 있고 2점을 잃었다고 할 수도 있겠다.'], 15);
       parts.push(lt);
     }
     // The people
@@ -3603,18 +3613,18 @@
     var star = sq.filter(function (p) { return p.apps >= 5 && p.rating; }).sort(function (x, y) { return y.rating - x.rating; })[0];
     var maker = sq.slice().sort(function (x, y) { return y.assists - x.assists; })[0];
     var kid = yTracks(d).filter(function (x) { return x.p && x.p.firstTeam && !x.p.onLoan && (x.p.mins || 0) > 0; }).sort(function (x, y) { return (y.p.mins || 0) - (x.p.mins || 0); })[0];
-    var who = [];
+    var who = [], hasMaker = maker && maker.assists >= 3 && (!top || maker.name !== top.name);
     if (top && top.goals) {
       var share = s.goalsFor ? Math.round(top.goals * 100 / s.goalsFor) : 0;
-      who.push(pick(['이 팀을 이야기하면서 ' + jos(nm(top.name), '을', '를') + ' 빼놓을 수는 없다. 벌써 ' + top.goals + '골이다.', '사람 이야기를 하자면 역시 ' + nm(top.name) + '부터다. 시즌 ' + top.goals + '골로 팀에서 가장 많이 넣었다.', '공격의 한가운데에는 ' + jos(nm(top.name), '이', '가') + ' 있다. ' + top.goals + '골을 넣었다.'], 19)
-        + (share >= 40 ? ' 팀 득점의 ' + share + '%가 그의 발에서 나왔다는 건 든든한 일이지만, 그가 막히는 날에는 답이 없다는 뜻이기도 하다.' : ''));
-    }
-    if (maker && maker.assists >= 3 && (!top || maker.name !== top.name)) who.push('그 뒤에는 ' + jos(nm(maker.name), '이', '가') + ' 있다. 도움 ' + maker.assists + '개, 골의 상당수가 그의 발끝에서 시작됐다.');
-    if (star && (!top || star.name !== top.name) && (!maker || star.name !== maker.name)) who.push(pick(['한 시즌 내내 가장 꾸준했던 선수를 꼽으라면 ' + nm(star.name) + '다(평균 평점 ' + num(star.rating, 2) + ').', '눈에 덜 띄지만 평점으로 보면 ' + jos(nm(star.name), '이', '가') + ' 팀에서 가장 높다(' + num(star.rating, 2) + ').'], 20));
-    else if (star && top && star.name === top.name) who.push('평균 평점도 ' + num(star.rating, 2) + '로 팀에서 가장 높다.');
-    if (kid) who.push(pick(['개인적으로 가장 반가운 이름은 ' + kid.p.age + '세 ' + nm(kid.p.name) + '다. 유스에서 올라와 벌써 ' + num(kid.p.mins) + '분을 뛰었다. 이런 선수가 자라는 걸 지켜보는 게 이 일의 즐거움이다.', '그리고 한 명 더, ' + kid.p.age + '세 ' + nm(kid.p.name) + '. 유스 출신으로 이미 ' + num(kid.p.mins) + '분을 소화했다. 이 팀의 내일이 여기 있다.'], 21));
+      who.push(pick(['선수 이야기를 하자면 ' + jos(nm(top.name), '을', '를') + ' 빼놓을 수 없는데, 벌써 ' + top.goals + '골을 넣었', '사람 이야기를 꺼내면 역시 ' + nm(top.name) + '부터다. 시즌 ' + top.goals + '골로 팀에서 가장 많이 넣었', '공격의 한가운데에는 언제나 ' + jos(nm(top.name), '이', '가') + ' 있다. 그의 발에서만 ' + top.goals + '골이 나왔'], 19)
+        + (hasMaker ? '고 그 뒤에서 ' + jos(nm(maker.name), '이', '가') + ' 도움 ' + maker.assists + '개로 판을 깔아 줬다.' : '다.')
+        + (share >= 40 ? ' 팀 득점의 ' + share + '%가 한 사람에게서 나온다는 건 든든한 일이면서, 그가 막히는 날에는 답이 없다는 뜻이기도 하다.' : ''));
+    } else if (hasMaker) who.push('기회를 만드는 건 ' + nm(maker.name) + '의 몫으로, 도움만 ' + maker.assists + '개다.');
+    if (star && (!top || star.name !== top.name) && (!maker || star.name !== maker.name)) who.push(pick(['한 시즌 내내 가장 꾸준했던 선수를 한 명만 꼽으라면 나는 ' + jos(nm(star.name), '을', '를') + ' 고르겠다(평균 평점 ' + num(star.rating, 2) + ').', '눈에는 덜 띄어도 평점으로 따지면 ' + jos(nm(star.name), '이', '가') + ' 팀에서 가장 높은데(' + num(star.rating, 2) + '), 이런 선수가 있는 팀은 쉽게 흔들리지 않는다.'], 20));
+    else if (star && top && star.name === top.name) who.push('평균 평점 ' + num(star.rating, 2) + ' 역시 팀 최고이니, 지금 이 팀의 얼굴이 누구인지는 분명하다.');
+    if (kid) who.push(pick(['개인적으로 가장 반가운 이름은 ' + kid.p.age + '세 ' + nm(kid.p.name) + '. 유스에서 올라와 벌써 ' + num(kid.p.mins) + '분을 뛰었는데, 이런 선수가 자라는 걸 지켜보는 게 이 일의 즐거움 아니겠나.', '여기에 ' + kid.p.age + '세 ' + nm(kid.p.name) + '까지 더해야 한다. 유스 출신으로 이미 ' + num(kid.p.mins) + '분을 소화했으니, 이 팀의 내일은 생각보다 가까이 와 있다.'], 21));
     var lsh = localShare(d);
-    if (lsh != null && (s.played || 0) >= 5) who.push(lsh >= 70 ? '출전 시간의 ' + Math.round(lsh) + '%를 ' + (d.nation || '자국') + ' 선수가 책임진다는 점도 눈여겨볼 만하다.' : lsh < 25 ? '출전 시간의 ' + Math.round(100 - lsh) + '%가 외국인 선수 몫이니, 다국적 군단이라는 말이 과장은 아니다.' : '');
+    if (lsh != null && (s.played || 0) >= 5) who.push(lsh >= 70 ? '출전 시간의 ' + Math.round(lsh) + '%를 ' + (d.nation || '자국') + ' 선수가 책임진다는 점도 요즘 축구에서는 드문 풍경이다.' : lsh < 25 ? '출전 시간의 ' + Math.round(100 - lsh) + '%가 외국인 선수 몫이니, 다국적 군단이라는 별명이 과장만은 아니다.' : '');
     who = who.filter(Boolean);
     if (who.length) parts.push(who.join(' '));
     // The other side of the story
@@ -3622,30 +3632,30 @@
     var avgGa = lg.length ? lg.reduce(function (t, x) { return t + x.ga / x.played; }, 0) / lg.length : null;
     var avgGf = lg.length ? lg.reduce(function (t, x) { return t + x.gf / x.played; }, 0) / lg.length : null;
     var myGa = mineRow.played ? mineRow.ga / mineRow.played : null, myGf = mineRow.played ? mineRow.gf / mineRow.played : null;
-    if (avgGa != null && myGa != null && myGa > avgGa + 0.2) worry.push('가장 마음에 걸리는 건 수비다. 경기당 ' + num(myGa, 2) + '골을 내주는데, 리그 평균(' + num(avgGa, 2) + ')보다 많다.');
-    if (avgGf != null && myGf != null && myGf < avgGf - 0.3) worry.push((worry.length ? '골도 부족하다. ' : '골이 부족하다는 게 가장 큰 숙제다. ') + '경기당 ' + num(myGf, 2) + '골로는 이기기가 쉽지 않다.');
-    if ((r.failedToScore || 0) >= 4) worry.push('한 골도 넣지 못한 경기가 벌써 ' + r.failedToScore + '번이다.');
-    if ((d.injuries || []).length >= 3) worry.push('부상자가 ' + d.injuries.length + '명이나 된다는 점도 부담이다. 로테이션이 시험대에 올랐다.');
-    else if ((d.injuries || []).length) { var inj = d.injuries[0]; worry.push(jos(nm(inj.player), '이', '가') + ' ' + (inj.what ? inj.what + ' 때문에 ' : '부상으로 ') + (inj.duration || '한동안') + (worry.length ? ' 빠지는 것도 아쉽다.' : ' 빠진다는 소식이 아쉽다.')); }
-    var solid = avgGa != null && myGa != null && myGa < avgGa - 0.3 ? '경기당 ' + num(myGa, 2) + '실점으로 리그 평균(' + num(avgGa, 2) + ')을 한참 밑돈다' + ((r.cleanSheets || 0) >= 3 ? '. 무실점 경기만 ' + r.cleanSheets + '번이다' : '') : null;
-    if (worry.length) parts.push(pick(['물론 걱정이 없는 건 아니다. ', '좋은 이야기만 할 수는 없다. ', '다만 짚고 넘어가야 할 것도 있다. '], 28) + worry.join(' ') + (solid ? ' 그나마 뒷문은 믿을 만하다. ' + solid + '.' : ''));
-    else if (solid) parts.push(pick(['수비 이야기를 하지 않으면 공평하지 않다. ', '이 팀의 진짜 힘은 뒤에 있다. '], 28) + solid + '. 공격이 안 풀리는 날에도 승점을 챙길 수 있는 이유다.');
+    if (avgGa != null && myGa != null && myGa > avgGa + 0.2) worry.push('가장 마음에 걸리는 건 수비인데, 경기당 ' + num(myGa, 2) + '골을 내주는 건 리그 평균(' + num(avgGa, 2) + ')보다 분명히 많다.');
+    if (avgGf != null && myGf != null && myGf < avgGf - 0.3) worry.push((worry.length ? '골도 넉넉하지 않아서, ' : '무엇보다 골이 부족해서, ') + '경기당 ' + num(myGf, 2) + '골로는 이기는 경기를 만들기가 쉽지 않다.');
+    if ((r.failedToScore || 0) >= 4) worry.push('한 골도 넣지 못하고 끝난 경기가 벌써 ' + r.failedToScore + '번이라는 것도 그냥 넘길 숫자는 아니다.');
+    if ((d.injuries || []).length >= 3) worry.push('부상자가 ' + d.injuries.length + '명이나 되는 지금, 로테이션은 말 그대로 시험대에 올랐다.');
+    else if ((d.injuries || []).length) { var inj = d.injuries[0]; worry.push(jos(nm(inj.player), '이', '가') + ' ' + (inj.what ? inj.what + ' 때문에 ' : '부상으로 ') + (inj.duration || '한동안') + (worry.length ? ' 빠지는 것까지 겹쳤다.' : ' 자리를 비운다는 소식은 아무래도 아쉽다.')); }
+    var solid = avgGa != null && myGa != null && myGa < avgGa - 0.3 ? '경기당 ' + num(myGa, 2) + '실점으로 리그 평균(' + num(avgGa, 2) + ')을 한참 밑도는 데다' + ((r.cleanSheets || 0) >= 3 ? ' 무실점 경기도 ' + r.cleanSheets + '번이나 된다' : ' 좀처럼 무너지지 않는다') : null;
+    if (worry.length) parts.push(pick(['물론 걱정이 없는 건 아니다. ', '좋은 이야기만 늘어놓을 수는 없겠다. ', '다만 짚고 넘어가야 할 대목도 있다. '], 28) + worry.join(' ') + (solid ? ' 그나마 뒷문이 든든하다는 게 위안인데, ' + solid + '.' : ''));
+    else if (solid) parts.push(pick(['수비 이야기를 빼면 공평하지 않을 것이다. ', '사실 이 팀의 진짜 힘은 뒤쪽에 있다. '], 28) + solid + '. 공격이 안 풀리는 날에도 승점을 챙겨 올 수 있는 이유가 여기에 있다.');
     // The road ahead
     var road = [];
     var nx = (d.next || []).slice(0, 3).map(function (g) { var t = (d.table || []).filter(function (x) { return x.team === g.opp; })[0]; return { g: g, pos: t ? t.pos : null }; });
     if (nx.length) {
       var known = nx.filter(function (x) { return x.pos; }), avg = known.length ? known.reduce(function (t, x) { return t + x.pos; }, 0) / known.length : null;
-      road.push('이제 남은 길을 보자. 다음 상대는 ' + nx.map(function (x) { return x.g.opp + (x.pos ? '(' + x.pos + '위)' : ''); }).join(', ') + ' 순이다.' + (avg == null ? '' : avg <= 6 ? ' 말 그대로 죽음의 일정이다.' : avg >= 14 ? ' 승점을 쓸어 담아야 하는 구간이다.' : ' 여기서 얼마나 버티느냐가 최종 순위를 가를 것이다.'));
+      road.push('앞으로의 일정도 살펴보자. ' + nx.map(function (x) { return x.g.opp + (x.pos ? '(' + x.pos + '위)' : ''); }).join(', ') + ' 순으로 이어지는데, ' + (avg == null ? '어느 하나 쉬운 상대는 없다.' : avg <= 6 ? '말 그대로 죽음의 일정이라 할 만하다.' : avg >= 14 ? '승점을 쓸어 담아야 하는 구간이라는 건 선수들이 더 잘 알 것이다.' : '여기서 얼마나 버티느냐에 따라 최종 순위가 갈릴 가능성이 크다.'));
       var first = nx[0].g, met = (first.meetings || [])[0];
-      if (met) road.push('첫 상대 ' + jos(first.opp, '과', '와') + '는 ' + md(met.date) + '에 만나 ' + met.gf + '-' + met.ga + (met.res === 'W' ? '로 이긴 기억이 있다. 같은 그림을 한 번 더 그릴 수 있을까.' : met.res === 'L' ? '로 졌다. 빚을 갚을 기회다.' : '로 비겼다. 이번에는 승부를 내야 한다.'));
+      if (met) road.push('첫 상대 ' + jos(first.opp, '과', '와') + '는 ' + md(met.date) + '에 만나 ' + met.gf + '-' + met.ga + (met.res === 'W' ? '로 이긴 기억이 있으니, 같은 그림을 한 번 더 그릴 수 있을지 지켜볼 일이다.' : met.res === 'L' ? '로 졌던 터라 이번은 빚을 갚을 기회이기도 하다.' : '로 비겼는데, 이번만큼은 승부를 내야 하지 않을까.'));
     }
     var sim = getSim(d), mine = sim && sim.filter(function (x) { return x.mine; })[0];
-    if (mine) road.push('Yagobi가 남은 ' + (s.remaining || 0) + '경기를 1만 번 시뮬레이션해 보니 가장 자주 나온 최종 순위는 ' + mine.likely + '위, 승점은 ' + num(mine.exp, 0) + '점쯤이었다. 물론 축구가 계산대로 흘러간 적은 별로 없다.');
+    if (mine) road.push('참고로 Yagobi가 남은 ' + (s.remaining || 0) + '경기를 1만 번 돌려 봤더니 가장 자주 나온 결말은 ' + mine.likely + '위, 승점 ' + num(mine.exp, 0) + '점쯤이었다. 물론 축구가 계산대로 흘러간 적이 얼마나 있었나 싶지만.');
     if (road.length) parts.push(road.join(' '));
     // Closing
-    var close = s.winRun >= 3 ? pick(['지금 이 팀을 막을 팀이 있을까. 적어도 이번 주에는 없어 보인다.', '좋을 때일수록 조심하라는 말이 있다. 그래도 지금은, 조금은 즐겨도 된다.'], 22)
-      : lossRun >= 2 ? pick(['바닥을 찍었다면 이제 올라갈 일만 남았다. 그걸 증명하는 건 다음 경기다.', '위기는 팀의 진짜 얼굴을 보여 준다. ' + club + '의 얼굴이 어떤지, 곧 알게 될 것이다.'], 23)
-      : pick(['숫자는 숫자일 뿐이다. 결국 증명은 그라운드에서 한다.', '시즌은 길다. 그런데 늘 생각보다 빨리 끝난다.', '아직 쓰이지 않은 페이지가 더 많다. 다음 주에 다시 쓰겠다.'], 24);
+    var close = s.winRun >= 3 ? pick(['지금 이 팀을 막을 팀이 있을까. 적어도 이번 주에는 없어 보인다.', '좋을 때일수록 조심하라고들 하지만, 그래도 지금만큼은 조금 즐겨도 되지 않을까.'], 22)
+      : lossRun >= 2 ? pick(['바닥을 찍었다면 이제 올라갈 일만 남았다. 그걸 증명하는 건 결국 다음 경기다.', '위기는 팀의 진짜 얼굴을 보여 준다는데, ' + club + '의 얼굴이 어떤지는 곧 알게 될 것이다.'], 23)
+      : pick(['숫자는 어디까지나 숫자일 뿐, 증명은 결국 그라운드에서 해야 한다.', '시즌은 길다. 그런데 이상하게도 늘 생각보다 빨리 끝난다.', '아직 쓰이지 않은 페이지가 더 많이 남았다. 다음 주에 이어서 쓰겠다.'], 24);
     parts.push(close);
     var quote = s.winRun >= 3 ? pick(['좋은 흐름이지만 들뜨면 안 됩니다. 다음 경기만 봅니다.', '선수들이 서로를 믿고 있어요. 그게 제일 큽니다.'], 25)
       : lossRun >= 2 ? pick(['결과가 안 나올 때일수록 우리가 하던 걸 믿어야 합니다.', '책임은 제게 있습니다. 선수들은 할 만큼 하고 있어요.'], 26)
@@ -5264,9 +5274,35 @@
     var agree = V.st.v ? V.st.h * 100 / V.st.v : 50, exp = d.media && d.status && d.status.position ? d.media - d.status.position : 0;
     return Math.max(0, Math.min(100, Math.round(50 + (pts - 7) * 4 + (agree - 50) * 0.25 + exp * 2 + pressMoodAdj(d))));
   }
+  // Fan mood after each match, kept so it can be drawn as a line (one point per match, the latest refreshed in place).
+  function fvMoodLog(d, V, mood) {
+    var g = (d.recent || [])[0]; V.moodLog = V.moodLog || [];
+    var k = g ? (g.date || '') + '|' + g.opp : 'start', last = V.moodLog[V.moodLog.length - 1], tone = null;
+    try { var pl = pressAll(d).list.filter(function (e) { return e.tone && e.head; }); if (pl.length) tone = pl[0].tone || null; } catch (e) { }
+    var e = { k: k, date: g ? g.date : d.gameDate, opp: g ? g.opp : '', res: g ? g.res : '', gf: g ? g.gf : null, ga: g ? g.ga : null, m: mood, tone: tone };
+    if (last && last.k === k) { if (last.m === mood) return V.moodLog; V.moodLog[V.moodLog.length - 1] = e; }
+    else V.moodLog.push(e);
+    if (V.moodLog.length > 80) V.moodLog = V.moodLog.slice(-80);
+    saveJson(votesKey(d), V); return V.moodLog;
+  }
+  function fvMoodCard(d, log) {
+    var L = log.slice(-24), W = 640, H = 210, l = 30, r = 12, t = 14, b = 34;
+    var head = '<div class="card fv-moodc"><h3>📈 팬 민심 그래프<small>경기가 끝날 때마다 한 점씩 · 최근 ' + L.length + '경기</small></h3>';
+    if (L.length < 2) return head + '<p class="empty">경기를 두 번 이상 치르면 민심이 어떻게 움직였는지 선으로 보여요. 지금 민심은 <b>' + (L[0] ? L[0].m : '–') + '</b>이에요.</p></div>';
+    var x = function (i) { return l + i * (W - l - r) / (L.length - 1); }, y = function (m) { return t + (100 - m) * (H - t - b) / 100; };
+    var svg = '<svg class="fv-mood" viewBox="0 0 ' + W + ' ' + H + '">' + [[70, 100, 'rgba(34,197,94,.09)'], [30, 70, 'rgba(148,163,184,.06)'], [0, 30, 'rgba(239,68,68,.09)']].map(function (z) { return '<rect x="' + l + '" y="' + y(z[1]) + '" width="' + (W - l - r) + '" height="' + (y(z[0]) - y(z[1])) + '" fill="' + z[2] + '"/>'; }).join('')
+      + [0, 30, 50, 70, 100].map(function (m) { return '<text class="ax" x="' + (l - 6) + '" y="' + (y(m) + 4) + '" text-anchor="end">' + m + '</text>'; }).join('')
+      + '<path class="ln" d="' + L.map(function (e, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(e.m).toFixed(1); }).join(' ') + '"/>'
+      + L.map(function (e, i) { var step = L.length > 14 ? 2 : 1; return '<circle class="' + (e.res || 'D') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(e.m).toFixed(1) + '" r="5"><title>' + esc((e.opp ? md(e.date) + ' ' + e.opp + ' ' + e.gf + '-' + e.ga + ' · ' : '') + '민심 ' + e.m) + '</title></circle>' + (e.opp && i % step === 0 ? '<text class="ax" x="' + x(i).toFixed(1) + '" y="' + (H - 16) + '" text-anchor="middle">' + esc(md(e.date)) + '</text>' : ''); }).join('') + '</svg>';
+    var first = L[0], last = L[L.length - 1], hi = L.slice().sort(function (p, q) { return q.m - p.m; })[0], lo = L.slice().sort(function (p, q) { return p.m - q.m; })[0], diff = last.m - first.m;
+    var jump = null; for (var i = 1; i < L.length; i++) { var dv = L[i].m - L[i - 1].m; if (!jump || Math.abs(dv) > Math.abs(jump.d)) jump = { d: dv, e: L[i] }; }
+    var say = (diff >= 8 ? '민심이 <b>' + diff + '</b>만큼 올랐어요.' : diff <= -8 ? '민심이 <b>' + (-diff) + '</b>만큼 떨어졌어요.' : '민심은 큰 변화 없이 유지되고 있어요.')
+      + (jump && Math.abs(jump.d) >= 6 && jump.e.opp ? ' 가장 크게 움직인 건 ' + esc(md(jump.e.date)) + ' ' + esc(jump.e.opp) + '전(' + jump.e.gf + '-' + jump.e.ga + ') 뒤 <b>' + (jump.d > 0 ? '+' : '') + jump.d + '</b>.' : '');
+    return head + svg + '<p class="dk-agesay">💡 ' + say + ' <small>최고 ' + hi.m + (hi.opp ? ' (' + esc(hi.opp) + '전 뒤)' : '') + ' · 최저 ' + lo.m + (lo.opp ? ' (' + esc(lo.opp) + '전 뒤)' : '') + '</small></p><p class="rt-key">점 색: 초록 승 · 회색 무 · 빨강 패 · 민심은 최근 성적, 기대 대비 순위, 기자회견 답변으로 움직여요</p></div>';
+  }
   function renderFans(d) {
     var v = $('view-fans'); if (!v) return;
-    var V = votesAll(d), st = V.st, rate = st.v ? Math.round(st.h * 100 / st.v) : null, mood = fvMood(d, V);
+    var V = votesAll(d), st = V.st, rate = st.v ? Math.round(st.h * 100 / st.v) : null, mood = fvMood(d, V), moodLog = fvMoodLog(d, V, mood);
     var title = st.v < 5 ? '🐣 새내기 투표자' : rate >= 70 ? '📢 팬들의 대변인' : rate >= 50 ? '🤝 팬심 읽는 감독' : rate >= 35 ? '🧭 소신파' : '😎 마이웨이 감독';
     var html = '<div class="kpis">' + kpi('내 투표', num(st.v) + '<small style="font-size:14px;color:var(--muted)">회</small>', '여론조사 ' + (st.pn || 0) + '회 참여') + kpi('팬 1위 적중률', rate == null ? '–' : rate + '%', title)
       + kpi('연속 적중', (st.run || 0) + '회', '최고 ' + (st.best || 0) + '회') + kpi('팬 민심', mood + '<small style="font-size:14px;color:var(--muted)"> / 100</small>', mood >= 70 ? '😍 축제 분위기' : mood >= 50 ? '🙂 무난' : mood >= 30 ? '😒 술렁술렁' : '🔥 폭발 직전')
@@ -5276,14 +5312,14 @@
     // Fan MOM table for the season
     var wins = {}, sea = d.season; Object.keys(V.mom).forEach(function (k) { var e = V.mom[k]; if (e.club === d.club && e.sea === sea && e.win) wins[e.win] = (wins[e.win] || 0) + 1; });
     var wl = Object.keys(wins).sort(function (a, b) { return wins[b] - wins[a]; }).slice(0, 6), byN = {}; (d.squad || []).forEach(function (p) { byN[cleanName(p.name)] = p; });
-    html += '<div class="cols"><div class="card"><h3>💖 팬 MOM 순위<small>' + esc(sea || '') + ' · 3번 1위면 "팬들의 영웅" 카드</small></h3>' + (wl.length ? '<div class="fv-rank">' + wl.map(function (n, i) { var p = byN[n] || {}; return '<div data-pid="' + esc(p.name || n) + '"><i>' + (i === 0 ? '👑' : i + 1) + '</i>' + faceHtml(p.id, n, 'face') + '<span><b>' + esc(n) + '</b><small>' + esc(p.pos || '') + '</small></span><strong>' + wins[n] + '회</strong></div>'; }).join('') + '</div>' : '<p class="empty">아직 팬 MOM 기록이 없어요.</p>') + '</div>';
+    html += '<div class="cols"><div class="stack"><div class="card"><h3>💖 팬 MOM 순위<small>' + esc(sea || '') + ' · 3번 1위면 "팬들의 영웅" 카드</small></h3>' + (wl.length ? '<div class="fv-rank">' + wl.map(function (n, i) { var p = byN[n] || {}; return '<div data-pid="' + esc(p.name || n) + '"><i>' + (i === 0 ? '👑' : i + 1) + '</i>' + faceHtml(p.id, n, 'face') + '<span><b>' + esc(n) + '</b><small>' + esc(p.pos || '') + '</small></span><strong>' + wins[n] + '회</strong></div>'; }).join('') + '</div>' : '<p class="empty">아직 팬 MOM 기록이 없어요.</p>') + '</div>';
     var hist = [];
     ['mom', 'potm', 'award', 'poll'].forEach(function (k) { Object.keys(V[k]).forEach(function (id) { var e = V[k][id]; if (e.club === d.club && (e.pick || e.closed)) hist.push({ k: k, e: e }); }); });
     hist.sort(function (a, b) { return (b.e.date || '').localeCompare(a.e.date || ''); });
-    html += '<div class="card"><h3>📜 지난 투표<small>최근 ' + Math.min(15, hist.length) + '개</small></h3>' + (hist.length ? '<div class="fv-hist">' + hist.slice(0, 15).map(function (x) {
+    html += safeCard(function () { return fvMoodCard(d, moodLog); }) + '</div><div class="stack"><div class="card"><h3>📜 지난 투표<small>최근 ' + Math.min(15, hist.length) + '개</small></h3>' + (hist.length ? '<div class="fv-hist">' + hist.slice(0, 15).map(function (x) {
       var e = x.e, ok = x.k === 'poll' ? null : e.pick ? e.pick === e.fan1 : null;
       return '<div><span>' + { mom: '⭐', potm: '📅', award: '🏅', poll: e.fun ? '🤪' : '📊' }[x.k] + '</span><b>' + esc(x.k === 'poll' ? e.q : e.title) + '</b><small>' + (e.pick ? '내 선택: ' + esc(x.k === 'poll' ? e.pick : lastName(e.pick)) : '투표 안 함') + (x.k !== 'poll' ? ' · 수상: ' + esc(lastName(e.win || '')) : e.settled ? ' · 결과 ' + e.settled + (e.hit ? ' 🔮' : '') : '') + '</small><em>' + (ok === true ? '🎯' : ok === false ? '🙃' : '') + '</em></div>';
-    }).join('') + '</div>' : '<p class="empty">아직 투표 기록이 없어요.</p>') + '</div></div>';
+    }).join('') + '</div>' : '<p class="empty">아직 투표 기록이 없어요.</p>') + '</div></div></div>';
     setView(v, html);
   }
   function fvNowCard(d) {
@@ -5542,18 +5578,29 @@
     var W = weeksAll(d); if (!W.length) return '<div class="card"><p class="empty">경기가 끝날 때마다 경기 기록이 쌓이고, 한 주가 지나면 이주의 팀이 발표돼요.</p></div>';
     var sel = W.filter(function (w) { return w.wk === state.chWeek; })[0] || W.filter(function (w) { return w.done; })[0] || W[0];
     var pick = '<select class="tw-week" data-chweek="1">' + W.slice(0, 20).map(function (w) { return '<option value="' + w.wk + '"' + (w === sel ? ' selected' : '') + '>' + w.label + (w.done ? '' : ' (진행 중)') + ' · ' + w.games.length + '경기</option>'; }).join('') + '</select>';
-    var rows = xiLayout(sel.xi, function (x) { return x; });
-    var pitch = '<div class="sr-pitch srv-pitch tw-pitch"><i class="pl-half"></i><i class="pl-circle"></i>' + rows.map(function (row) {
-      return '<div class="sr-row xy' + (row.merged ? ' stagger' : '') + '">' + row.map(function (c) { var x = c.it, dp = c.deep ? ' deep' : ''; return x.p ? '<div class="sr-pl' + dp + (sel.potw && x.p.n === sel.potw.n ? ' star' : '') + '"' + xiStyle(c) + ' data-pid="' + esc(x.p.n) + '">' + faceHtml(x.p.id, x.p.n, 'face sm') + '<b>' + esc(lastName(x.p.n)) + '</b><small>' + esc(x.pos) + ' · ' + rtText(x.p.r) + '</small></div>' : '<div class="sr-pl empty' + dp + '"' + xiStyle(c) + '><b>–</b><small>' + esc(x.pos) + '</small></div>'; }).join('') + '</div>';
+    var mkPitch = function (xi, star, cls) { var rows = xiLayout(xi, function (x) { return x; }); return '<div class="sr-pitch srv-pitch tw-pitch' + (cls || '') + '"><i class="pl-half"></i><i class="pl-circle"></i>' + rows.map(function (row) {
+      return '<div class="sr-row xy' + (row.merged ? ' stagger' : '') + '">' + row.map(function (c) { var x = c.it, dp = c.deep ? ' deep' : ''; return x.p ? '<div class="sr-pl' + dp + (star && x.p.n === star.n ? ' star' : '') + '"' + xiStyle(c) + ' data-pid="' + esc(x.p.n) + '">' + faceHtml(x.p.id, x.p.n, 'face sm') + '<b>' + esc(lastName(x.p.n)) + '</b><small>' + esc(x.pos) + ' · ' + rtText(x.p.r) + '</small></div>' : '<div class="sr-pl empty' + dp + '"' + xiStyle(c) + '><b>–</b><small>' + esc(x.pos) + '</small></div>'; }).join('') + '</div>';
     }).join('') + '</div>';
+    }, pitch = mkPitch(sel.xi, sel.potw, '');
+    // The month's best XI: everyone's games in the month of the chosen week, pooled (two games needed once the month has four).
+    var mon = (sel.games[0] && sel.games[0].date || sel.wk).slice(0, 7), mGames = perfAll(d).games.filter(function (g) { return !g.multi && g.date && g.date.slice(0, 7) === mon; }), mAgg = {}, sqN = {};
+    (d.squad || []).forEach(function (p) { sqN[cleanName(p.name)] = p; });
+    mGames.forEach(function (g) { g.ps.forEach(function (x) { if (!x.r || x.m < 30) return; var q = mAgg[x.n] = mAgg[x.n] || { n: x.n, id: x.id, pos: (sqN[x.n] && posName(sqN[x.n].pos)) || x.pos, k: x.k, rs: 0, c: 0, g: 0, a: 0 }; q.rs += x.r; q.c++; q.g += x.g; q.a += x.a; }); });
+    var need = mGames.length >= 4 ? 2 : 1, mPool = Object.keys(mAgg).map(function (n) { var q = mAgg[n]; q.r = Math.round(q.rs / q.c * 100) / 100; return q; }).filter(function (q) { return q.c >= need; });
+    var mXi = xiFromPool(d, mPool), mStar = mPool.slice().sort(function (x, y) { return (y.r + y.c * 0.05) - (x.r + x.c * 0.05); })[0], mIn = mXi.xi.filter(function (x) { return x.p; });
+    var monthCard = '<div class="srv-c tw-month"><h3 class="srv-h">🗓️ ' + (+mon.slice(5, 7)) + '월의 베스트 XI<small>' + mGames.length + '경기' + (need > 1 ? ' · 2경기 이상 뛴 선수' : '') + (mIn.length ? ' · 평균 ' + num(mIn.reduce(function (t0, x) { return t0 + x.p.r; }, 0) / mIn.length, 2) : '') + '</small></h3>'
+      + (mIn.length >= 8 ? mkPitch(mXi.xi, mStar, ' sm') + (mStar ? '<p class="srv-note">🌟 이달 최고 <b>' + esc(mStar.n) + '</b> · ' + mStar.c + '경기 평균 ' + num(mStar.r, 2) + ' · ' + mStar.g + '골 ' + mStar.a + '도움</p>' : '') : '<p class="empty">이 달 경기 기록이 조금 더 쌓이면 나와요.</p>') + '</div>';
     var aw = function (ic, t, p, val, cls) { return p ? '<div class="srv-aw ' + (cls || '') + '" data-pid="' + esc(p.n) + '"><i>' + ic + '</i>' + faceHtml(p.id, p.n, 'face') + '<span><small>' + t + '</small><b>' + esc(p.n) + '</b><em>' + p.c + '경기 · ' + p.g + '골 ' + p.a + '도움</em></span><strong>' + val + '</strong></div>' : ''; };
     var res = sel.games.map(function (g) { return '<span class="twk-g ' + g.res + '">' + (g.home ? '🏠' : '✈️') + ' ' + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b></span>'; }).join('');
     var line = sel.w + '승 ' + sel.dr + '무 ' + sel.l + '패 · ' + sel.gf + '득점 ' + sel.ga + '실점' + (sel.cs ? ' · 무실점 ' + sel.cs + '경기' : '');
     var cnt = {}, sea = d.season; W.filter(function (w) { return w.done; }).forEach(function (w) { w.xi.forEach(function (x) { if (x.p) cnt[x.p.n] = (cnt[x.p.n] || 0) + 1; }); });
     var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8), byN = {}; (d.squad || []).forEach(function (p) { byN[cleanName(p.name)] = p; });
+    var doneN = W.filter(function (w) { return w.done; }).length, maxMin = Math.max.apply(null, (d.squad || []).map(function (p) { return p.minutes || 0; }).concat([1]));
+    var never = doneN >= 3 ? (d.squad || []).filter(function (p) { return (p.minutes || 0) / maxMin >= 0.45 && !cnt[cleanName(p.name)]; }).sort(function (x, y) { return (y.minutes || 0) - (x.minutes || 0); }).slice(0, 5) : [];
+    var neverHtml = '<h3 class="srv-h tw-nv">🫥 아직 한 번도 못 뽑힌 주전<small>많이 뛰는데 이주의 팀 0회</small></h3>' + (doneN < 3 ? '<p class="empty">세 주쯤 지나면 집계돼요.</p>' : never.length ? '<div class="fv-rank">' + never.map(function (p) { return '<div data-pid="' + esc(p.name) + '"><i>–</i>' + faceHtml(p.id, p.name, 'face', 'me') + '<span><b>' + esc(cleanName(p.name)) + '</b><small>' + esc(posName(p.pos) || '') + ' · ' + num(p.minutes || 0) + '분' + (p.rating ? ' · 평점 ' + num(p.rating, 2) : '') + '</small></span><strong>0회</strong></div>'; }).join('') + '</div><p class="srv-note">꾸준히 뛰지만 눈에 띄는 주가 없었어요. 역할을 바꿔 보거나 경쟁자를 붙여 볼 만해요.</p>' : '<p class="empty">주전 모두가 한 번씩은 뽑혔어요 👍</p>');
     return '<div class="srv-grid1 tw-grid"><div class="srv-c">' + '<h3 class="srv-h">📰 ' + sel.label + ' 이주의 팀<small>' + esc(sel.formation || '') + ' · 평균 평점 ' + num(sel.avg, 2) + (sel.done ? '' : ' · 주가 끝나면 확정') + '</small></h3>' + pick + pitch + '<div class="tw-res">' + res + '</div><p class="srv-note">' + line + '</p></div>'
-      + '<div class="srv-c srv-aws"><h3 class="srv-h">🏅 이번 주의 주인공들</h3>' + aw('🌟', '이주의 선수', sel.potw, sel.potw ? rtChip(sel.potw.r) : '', 'mvp') + aw('⚽', '이주의 골잡이', sel.scorer, sel.scorer ? sel.scorer.g + '골' : '') + aw('🎯', '이주의 도우미', sel.maker, sel.maker ? sel.maker.a + '도움' : '') + aw('🧱', '이주의 벽', sel.wall, sel.wall ? rtChip(sel.wall.r) : '') + aw('🫠', '이주의 실망 (ㅋㅋ)', sel.flop, sel.flop ? rtChip(sel.flop.r) : '', 'bad') + '</div>'
-      + '<div class="srv-c"><h3 class="srv-h">📚 이주의 팀 단골<small>' + esc(sea || '') + ' · 5번 뽑히면 특별 카드</small></h3>' + (top.length ? '<div class="fv-rank">' + top.map(function (n, i) { var p = byN[n] || {}; return '<div data-pid="' + esc(p.name || n) + '"><i>' + (i === 0 ? '👑' : i + 1) + '</i>' + faceHtml(p.id, n, 'face') + '<span><b>' + esc(n) + '</b><small>' + esc(posName(p.pos) || '') + '</small></span><strong>' + cnt[n] + '회</strong></div>'; }).join('') + '</div>' : '<p class="empty">한 주가 끝나면 집계돼요.</p>') + '</div></div>';
+      + '<div class="srv-c srv-aws"><h3 class="srv-h">🏅 이번 주의 주인공들</h3>' + aw('🌟', '이주의 선수', sel.potw, sel.potw ? rtChip(sel.potw.r) : '', 'mvp') + aw('⚽', '이주의 골잡이', sel.scorer, sel.scorer ? sel.scorer.g + '골' : '') + aw('🎯', '이주의 도우미', sel.maker, sel.maker ? sel.maker.a + '도움' : '') + aw('🧱', '이주의 벽', sel.wall, sel.wall ? rtChip(sel.wall.r) : '') + aw('🫠', '이주의 실망 (ㅋㅋ)', sel.flop, sel.flop ? rtChip(sel.flop.r) : '', 'bad') + monthCard + '</div>'
+      + '<div class="srv-c"><h3 class="srv-h">📚 이주의 팀 단골<small>' + esc(sea || '') + ' · 5번 뽑히면 특별 카드</small></h3>' + (top.length ? '<div class="fv-rank">' + top.map(function (n, i) { var p = byN[n] || {}; return '<div data-pid="' + esc(p.name || n) + '"><i>' + (i === 0 ? '👑' : i + 1) + '</i>' + faceHtml(p.id, n, 'face') + '<span><b>' + esc(n) + '</b><small>' + esc(posName(p.pos) || '') + '</small></span><strong>' + cnt[n] + '회</strong></div>'; }).join('') + '</div>' : '<p class="empty">한 주가 끝나면 집계돼요.</p>') + neverHtml + '</div></div>';
   }
   function pressHtml(d) {
     var P = pressAll(d), mine = P.list.filter(function (e) { return e.club === d.club; }), open = mine.filter(function (e) { return (!e.done && !e.closed) || (state.pcJust && state.pcJust[e.id]); }), done = mine.filter(function (e) { return e.done; }).reverse();
@@ -5714,13 +5761,17 @@
     }
     return '<div class="card"><h3>🗓️ 이적시장 달력<small>앞으로 12개월 · 색칠된 달에 시장이 열려요</small></h3><div class="dk-cal">' + cells + '</div><p class="rt-key">📝 = 그 달에 계약이 끝나는 선수 수 (마우스를 올리면 이름) · 시장 날짜는 유럽 주요 리그 기준이라 리그마다 조금 달라요</p></div>';
   }
+  // Age map: age against minutes. Position filter, a look three years ahead, a ring on contracts ending within a year,
+  // and one line that says what the picture means.
   function dkAgeSvg(d) {
+    var grp = state.dkAgeGrp || 'all', fut = !!state.dkAgeFut, add = fut ? 3 : 0;
+    var grpOf = function (p) { var k = dkPos(p.pos); return /^(GK|CB|LB|RB)$/.test(k) ? 'def' : /^(CDM|CM|CAM)$/.test(k) ? 'mid' : 'att'; };
     var sq = (d.squad || []).filter(function (p) { return p.age; }), W = 640, H = 340, maxM = Math.max.apply(null, sq.map(function (p) { return p.minutes || 0; }).concat([90]));
     var x = function (a) { return 36 + (Math.max(16, Math.min(38, a)) - 16) * (W - 52) / 22; }, y = function (m) { return H - 40 - m * (H - 92) / maxM; };
     var zones = [[16, 23, '유망주', 'rgba(34,197,94,.10)'], [23, 30, '전성기', 'rgba(59,130,246,.10)'], [30, 38, '노장', 'rgba(239,68,68,.10)']];
     var s = '<svg class="dk-age" viewBox="0 0 ' + W + ' ' + H + '">' + zones.map(function (z) { return '<rect x="' + x(z[0]) + '" y="30" width="' + (x(z[1]) - x(z[0])) + '" height="' + (H - 58) + '" fill="' + z[3] + '"/><text class="z" x="' + ((x(z[0]) + x(z[1])) / 2) + '" y="20" text-anchor="middle">' + z[2] + '</text>'; }).join('');
     for (var a = 18; a <= 36; a += 3) s += '<text class="ax" x="' + x(a) + '" y="' + (H - 8) + '" text-anchor="middle">' + a + '세</text>';
-    var pts = sq.map(function (p) { return { p: p, cx: x(p.age + (seedOf(p.name) % 7 - 3) * 0.08), cy: y(p.minutes || 0), r: 6.5 + Math.min(4, (p.card || 60) / 25) }; });
+    var pts = sq.map(function (p) { var on = grp === 'all' || grpOf(p) === grp; return { p: p, on: on, age: p.age + add, soon: !!contractClass(p.contract, d.gameDate), cx: x(p.age + add + (seedOf(p.name) % 7 - 3) * 0.08), cy: y(p.minutes || 0), r: 6.5 + Math.min(4, (p.card || 60) / 25) }; });
     // Name labels: most-used players first, each placed where it touches no dot and no other label; dropped if nowhere fits.
     var boxes = [], hit = function (b) {
       if (b.x0 < 2 || b.x1 > W - 2 || b.y0 < 32 || b.y1 > H - 30) return true;
@@ -5728,9 +5779,9 @@
       for (var j = 0; j < pts.length; j++) { var q = pts[j]; if (q !== b.own && q.cx + q.r > b.x0 && q.cx - q.r < b.x1 && q.cy + q.r > b.y0 && q.cy - q.r < b.y1) return true; }
       return false;
     };
-    var want = pts.slice().sort(function (m, n) { return (n.p.minutes || 0) - (m.p.minutes || 0); }), labels = {};
+    var want = pts.filter(function (q) { return q.on; }).sort(function (m, n) { return (n.p.minutes || 0) - (m.p.minutes || 0); }), labels = {};
     want.forEach(function (q, idx) {
-      if (!(idx < 8 || q.p.age >= 33 || q.p.age <= 18)) return;
+      if (!(idx < 8 || q.age >= 33 || q.age <= 18 || grp !== 'all')) return;
       var t = lastName(q.p.name), w = t.length * (/[^\x00-\x7f]/.test(t) ? 14 : 8.4) + 4, g = q.r + 4;
       var tries = [['start', q.cx + g, q.cy + 5], ['end', q.cx - g, q.cy + 5], ['middle', q.cx, q.cy - g - 3], ['middle', q.cx, q.cy + g + 13]];
       for (var k = 0; k < tries.length; k++) {
@@ -5738,8 +5789,17 @@
         if (!hit(b)) { boxes.push(b); labels[q.p.name] = '<text class="nm" text-anchor="' + c[0] + '" x="' + c[1].toFixed(1) + '" y="' + c[2].toFixed(1) + '">' + esc(t) + '</text>'; break; }
       }
     });
-    s += pts.map(function (q) { var p = q.p; return '<g data-pid="' + esc(p.name) + '"><circle class="' + rtClass(p.rating || 6) + '" cx="' + q.cx.toFixed(1) + '" cy="' + q.cy.toFixed(1) + '" r="' + q.r.toFixed(1) + '"><title>' + esc(p.name) + ' · ' + p.age + '세 · ' + num(p.minutes || 0) + '분</title></circle>' + (labels[p.name] || '') + '</g>'; }).join('');
-    return s + '</svg><p class="rt-key">가로: 나이 · 세로: 출전 시간 · 점 색: 평점 · 이름은 많이 뛴 선수 위주 · 점에 마우스를 올리면 이름, 누르면 선수 창</p>';
+    s += pts.slice().sort(function (m, n) { return (m.on ? 1 : 0) - (n.on ? 1 : 0); }).map(function (q) { var p = q.p; return '<g data-pid="' + esc(p.name) + '" class="' + (q.on ? '' : 'off') + (q.soon ? ' soon' : '') + '"><circle class="' + rtClass(p.rating || 6) + '" cx="' + q.cx.toFixed(1) + '" cy="' + q.cy.toFixed(1) + '" r="' + q.r.toFixed(1) + '"><title>' + esc(p.name) + ' · ' + (fut ? '3년 뒤 ' : '') + q.age + '세 · ' + num(p.minutes || 0) + '분' + (q.soon ? ' · 계약 만료 임박' : '') + '</title></circle>' + (labels[p.name] || '') + '</g>'; }).join('');
+    // One line: who carries the minutes (now, or three years on with the same players).
+    var sel = pts.filter(function (q) { return q.on; }), tot = sel.reduce(function (t, q) { return t + (q.p.minutes || 0); }, 0), sh = function (lo, hi) { return tot ? Math.round(sel.filter(function (q) { return q.age >= lo && q.age < hi; }).reduce(function (t, q) { return t + (q.p.minutes || 0); }, 0) * 100 / tot) : 0; };
+    var yo = sh(0, 23), pr = sh(23, 30), ol = sh(30, 99), gname = { all: '', def: '수비진은 ', mid: '미드필더진은 ', att: '공격진은 ' }[grp];
+    var say = !tot ? '아직 출전 기록이 없어요.' : (fut ? '지금 선수 그대로 3년이 지나면 ' : '') + gname + (ol >= 40 ? '노장이 출전 시간의 <b>' + ol + '%</b>를 맡' + (fut ? '게 돼요. 지금부터 후계자를 준비해야 해요.' : '고 있어요. 세대교체를 서둘러야 해요.')
+      : yo >= 40 ? '유망주가 출전 시간의 <b>' + yo + '%</b>를 맡' + (fut ? '게 돼요.' : '고 있어요.') + ' 젊은 팀이라 경험이 변수예요.'
+      : '전성기 선수가 출전 시간의 <b>' + pr + '%</b>를 맡' + (fut ? '게 돼요.' : '고 있어요.') + (ol <= 20 ? ' 나이 구성이 좋아요.' : ' 노장 비중(' + ol + '%)은 지켜볼 만해요.'));
+    var soonN = sel.filter(function (q) { return q.soon; }).length;
+    var ctl = '<div class="dk-agectl"><div class="seg small">' + [['all', '전체'], ['def', '수비'], ['mid', '미드'], ['att', '공격']].map(function (g) { return '<button type="button" data-dkage="' + g[0] + '" class="' + (grp === g[0] ? 'on' : '') + '">' + g[1] + '</button>'; }).join('') + '</div><button type="button" class="dk-fut' + (fut ? ' on' : '') + '" data-dkfut="1">' + (fut ? '⏪ 지금으로' : '⏩ 3년 뒤 보기') + '</button></div>';
+    return ctl + s + '</svg><p class="dk-agesay">💡 ' + say + ' <small>유망주 ' + yo + '% · 전성기 ' + pr + '% · 노장 ' + ol + '%</small></p>'
+      + '<p class="rt-key">가로: 나이 · 세로: 출전 시간 · 점 색: 평점 · <i class="dk-ring"></i> 노란 테두리: 1년 안에 계약 만료' + (soonN ? ' (' + soonN + '명)' : '') + ' · 점을 누르면 선수 창</p>';
   }
   // Playing time: who is run into the ground, who is waiting for a chance.
   function dkMinuteRows(d) {
@@ -5818,6 +5878,7 @@
     }
     setView(v, html);
   }
+  document.addEventListener('click', function (e) { var g = e.target.closest ? e.target.closest('[data-dkage],[data-dkfut]') : null; if (!g || !state.data) return; if (g.hasAttribute('data-dkfut')) state.dkAgeFut = !state.dkAgeFut; else state.dkAgeGrp = g.getAttribute('data-dkage'); renderDesk(state.data); });
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-dktab]') : null; if (b && state.data) { state.dkTab = b.getAttribute('data-dktab'); renderDesk(state.data); } });
 
   // Head to head with every opponent, this season and since Yagobi started watching.
@@ -6762,10 +6823,17 @@
 
   // The next three matches beside the briefing: opponent, home or away, date, days to go and the rest between games.
   function nextThree(d) {
-    var games = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 3);
-    if (!games.length) return '';
+    var games = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 4), past = (d.recent || []).filter(function (g) { return g && g.opp; }).slice(0, 4);
+    if (!games.length && !past.length) return '';
     var week = ['일', '월', '화', '수', '목', '금', '토'], prev = d.gameDate;
-    return '<div class="bf-next"><h4>다음 ' + games.length + '경기</h4>' + games.map(function (g, i) {
+    var fmt = function (iso) { var dt = iso ? new Date(iso + 'T00:00:00') : null; return dt && !isNaN(dt.getTime()) ? (dt.getMonth() + 1) + '.' + ('0' + dt.getDate()).slice(-2) + ' (' + week[dt.getDay()] + ')' : ''; };
+    var pastHtml = past.length ? '<div class="bf-col"><h4>최근 결과</h4>' + past.map(function (g) {
+      return '<div class="nx-g past">'
+        + '<span class="nx-when"><b>' + fmt(g.date) + '</b><em>' + (g.comp ? esc(g.comp) : '') + '</em></span>'
+        + '<span class="nx-opp">' + teamLogo(d, g.opp, 'tlogo') + '<b>' + esc(g.opp) + '</b></span>'
+        + '<span class="nx-meta"><i class="' + (g.home ? 'h' : 'a') + '">' + (g.home ? '홈' : '원정') + '</i><b class="nx-sc ' + esc(g.res || 'D') + '">' + g.gf + '-' + g.ga + '</b></span></div>';
+    }).join('') + '</div>' : '';
+    return '<div class="bf-next' + (pastHtml && games.length ? ' two' : '') + '">' + pastHtml + (games.length ? '<div class="bf-col"><h4>다음 일정</h4>' : '') + games.map(function (g, i) {
       var dt = g.date ? new Date(g.date + 'T00:00:00') : null, ok = dt && !isNaN(dt.getTime());
       var when = ok ? (dt.getMonth() + 1) + '.' + ('0' + dt.getDate()).slice(-2) + ' (' + week[dt.getDay()] + ')' : '';
       var toGo = d.gameDate && g.date ? daysBetween(d.gameDate, g.date) : null;
@@ -6777,7 +6845,7 @@
         + '<span class="nx-when"><b>' + when + '</b><em class="' + (tight ? 'tight' : '') + '" title="' + (i === 0 ? '오늘부터' : '앞 경기와') + ' 며칠인지">' + gapText + '</em></span>'
         + '<span class="nx-opp">' + teamLogo(d, g.opp, 'tlogo') + '<b>' + esc(g.opp) + '</b></span>'
         + '<span class="nx-meta"><i class="' + (g.home ? 'h' : 'a') + '">' + (g.home ? '홈' : '원정') + '</i>' + (g.comp ? '<em>' + esc(g.comp) + (g.stage ? ' · ' + esc(g.stage) : '') + '</em>' : '') + '</span></div>';
-    }).join('') + '</div>';
+    }).join('') + (games.length ? '</div>' : '') + '</div>';
   }
 
   // ══ Trophy room: every trophy of the career, by kind, with this season's chances ══
