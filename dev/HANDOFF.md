@@ -40,6 +40,11 @@
 - Claude 데스크톱 앱으로 `C:\Program Files (x86)\Steam\steamapps\common\Football Manager 27\BepInEx` 읽기 권한을 받은 적이 있다(세션마다 다시 요청해야 할 수 있음). `LogOutput.log`, `SeasonRecap-logs\events.log`, `SeasonReview\probe-*.txt`로 실제 동작을 확인할 수 있다.
 - 프로브: config `[Developer] ProbeHotkey = true` → Ctrl+Shift+F11 → `BepInEx\SeasonReview\probe-tree-N.txt`(이름·형식만).
 
+## 가장 먼저 할 일
+- 사용자 PC에 설치된 것은 **v5.11.3**이다(로그로 확인). v5.11.4~5.11.8은 올라가 있지만 아직 설치하지 않았다. Pre-release는 Yagobi의 자동 업데이트로 오지 않으므로, 릴리스 페이지에서 Setup 파일을 직접 받아 설치해야 한다. 새 작업을 얹기 전에 사용자가 v5.11.8을 설치해 확인하도록 안내하고, 아래 "아직 확인 못 한 것"을 로그로 같이 본다.
+- 줄바꿈: 저장소는 LF로 보관하고 GitHub Actions(Windows)가 CRLF로 꺼내 zip을 만든다(v5.11.8 zip에서 .cmd/.ps1이 CRLF인 것 확인). 리눅스에서 받은 .cmd가 LF여도 그대로 두면 된다.
+- `dev/setup.sh`는 새 복제본에서 실제로 돌려 봤다: app.css가 그대로 재현되고 `/tmp/runall.sh`가 통과했다.
+
 ## 최근 상태 (v5.11.8, 2026-12-01)
 - 한 일: Data Lab(카드 10장·5위+더보기, 확률표, 기대 승점표, 레이스, 파워 랭킹, 팀 기록 지도), 첫 화면 위쪽 줄, 약속·출전 시간 주의, 이주의 팀(시즌 베스트 XI, 히트맵, 골·도움 지분), 다이어리 대회 여정, 이적시장 한 줄, 덱 지름길, 리캡 PNG 폴더 저장.
 - 실제 게임에서 아직 확인 못 한 것: 팀 기록 읽기(`Yagobi stats: … N team boards` 로그), 다른 팀 최근 5경기 직접 읽기(`Yagobi table form: all: using the game's form values`가 나오면 성공), 리캡 폴더 저장, AdGuard 대응, 로고 선명도.
