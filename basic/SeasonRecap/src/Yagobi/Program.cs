@@ -143,6 +143,22 @@ namespace Yagobi
         }
 
         private static string PlaceFile => Path.Combine(Folder, "window.txt");
+        private static string TrayFile => Path.Combine(Folder, "tray.txt");
+        private static string TrayTipFile => Path.Combine(Folder, "tray-tip.txt");
+
+        /// <summary>Closing the window keeps Yagobi in the notification area (on unless switched off there).</summary>
+        public static bool Tray
+        {
+            get { try { return !File.Exists(TrayFile) || File.ReadAllText(TrayFile).Trim() != "0"; } catch (Exception) { return true; } }
+            set { try { Directory.CreateDirectory(Folder); File.WriteAllText(TrayFile, value ? "1" : "0"); } catch (Exception) { } }
+        }
+
+        /// <summary>The "still running" note is shown once.</summary>
+        public static bool TrayTipSeen
+        {
+            get { try { return File.Exists(TrayTipFile); } catch (Exception) { return true; } }
+            set { try { Directory.CreateDirectory(Folder); File.WriteAllText(TrayTipFile, "1"); } catch (Exception) { } }
+        }
 
         public static Rectangle? LoadPlace(out bool maximized)
         {
@@ -186,6 +202,9 @@ namespace Yagobi
         private double _miniOpacity = 1.0;
         private Rectangle _normalPlace;
         private FormWindowState _normalState;
+        // The icon beside the clock: closing the window leaves Yagobi running there, like a messenger.
+        private NotifyIcon _tray;
+        private bool _quit;
 
         public MainForm(int port)
         {
@@ -215,16 +234,51 @@ namespace Yagobi
             Controls.Add(_web);
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
+            try
+            {
+                _tray = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = "Yagobi", Visible = true };
+                var menu = new ContextMenuStrip();
+                menu.Items.Add("Yagobi 열기", null, (s, e) => BringToFront2());
+                var keep = new ToolStripMenuItem("닫기(X)를 눌러도 여기에 남기") { Checked = Settings.Tray, CheckOnClick = true };
+                keep.CheckedChanged += (s, e) => Settings.Tray = keep.Checked;
+                menu.Items.Add(keep);
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add("Yagobi 끝내기", null, (s, e) => { _quit = true; Close(); });
+                _tray.ContextMenuStrip = menu;
+                _tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) BringToFront2(); };
+            }
+            catch (Exception e) { YLog.Write("[알림] 트레이 아이콘을 만들지 못했어요: " + e.Message); _tray = null; }
             FormClosing += (s, e) =>
             {
-                if (_mini) { Settings.SavePlace(_normalPlace, _normalState == FormWindowState.Maximized); return; }
-                var place = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-                Settings.SavePlace(place, WindowState == FormWindowState.Maximized);
+                if (_mini) Settings.SavePlace(_normalPlace, _normalState == FormWindowState.Maximized);
+                else
+                {
+                    var place = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                    Settings.SavePlace(place, WindowState == FormWindowState.Maximized);
+                }
+                // The X button: stay in the notification area and keep collecting the season's records.
+                // Shutting down Windows, an update, or "끝내기" in the icon's menu really closes.
+                if (!_quit && _tray != null && e.CloseReason == CloseReason.UserClosing && Settings.Tray)
+                {
+                    e.Cancel = true;
+                    Hide();
+                    if (!Settings.TrayTipSeen)
+                    {
+                        Settings.TrayTipSeen = true;
+                        try { _tray.ShowBalloonTip(5000, "Yagobi는 계속 켜져 있어요", "시계 옆 아이콘을 누르면 다시 열려요. 완전히 끄려면 아이콘을 오른쪽 클릭 → Yagobi 끝내기.", ToolTipIcon.Info); }
+                        catch (Exception) { }
+                    }
+                }
+            };
+            FormClosed += (s, e) =>
+            {
+                try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
             };
         }
 
         public void BringToFront2()
         {
+            if (!Visible) Show();
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             TopMost = true;
@@ -251,6 +305,7 @@ namespace Yagobi
                 YLog.Write("[오류] 화면 엔진 시작 실패: " + e);
                 MessageBox.Show(this, "화면 엔진을 시작하지 못했어요.\n\n" + e.Message + "\n\n브라우저로 대신 열게요.", "Yagobi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 OpenOutside(_home);
+                _quit = true;
                 Close();
                 return;
             }
@@ -506,6 +561,7 @@ namespace Yagobi
                 "Yagobi", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
             if (answer == DialogResult.Yes) OpenOutside("https://developer.microsoft.com/microsoft-edge/webview2/");
             else if (answer == DialogResult.No) OpenOutside(_home);
+            _quit = true;
             Close();
         }
 
