@@ -459,12 +459,19 @@ namespace SeasonReview
                             int apps = after.Apps - (before?.Apps ?? 0);
                             if (apps <= 0) continue;
                             double sum = after.RatingSum - (before?.RatingSum ?? 0);
+                            double? monthRating = sum > 0 ? Math.Round(sum / apps, 2) : (double?)null;
+                            // The earlier total can be missing (an appearance that had no rating yet). Then the
+                            // month would look far too good (9.90 for two quiet games): such a value cannot fit
+                            // the season average, so the season average stands in.
+                            int others = after.Apps - apps;
+                            if (monthRating != null && (monthRating > 10 || sum > after.RatingSum - 3.0 * others + 0.05))
+                                monthRating = after.Apps > 0 && after.RatingSum > 0 ? Math.Round(after.RatingSum / after.Apps, 2) : (double?)null;
                             m.players.Add(new Line
                             {
                                 name = after.Name, id = after.Id, apps = apps,
                                 goals = Math.Max(0, after.Goals - (before?.Goals ?? 0)), assists = Math.Max(0, after.Assists - (before?.Assists ?? 0)),
                                 minutes = Math.Max(0, after.Minutes - (before?.Minutes ?? 0)),
-                                rating = sum > 0 ? Math.Round(sum / apps, 2) : null,
+                                rating = monthRating,
                             });
                         }
                         if (m.players.Count > 0) result.Add(m);
