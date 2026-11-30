@@ -33,14 +33,40 @@ namespace SeasonReview
                 double scale = (double)maximumSize / Math.Max(result.Width, result.Height);
                 int width = Math.Max(1, (int)Math.Round(result.Width * scale));
                 int height = Math.Max(1, (int)Math.Round(result.Height * scale));
+                // Each small pixel is the average of the block of pixels it replaces (colours weighted by
+                // how solid they are). Taking a single pixel from the block colFrom club logos jagged.
                 var resized = new byte[width * height * 4];
                 for (int y = 0; y < height; y++)
+                {
+                    int rowFrom = (height - 1 - y) * result.Height / height;
+                    int rowTo = Math.Max(rowFrom + 1, (height - y) * result.Height / height);
                     for (int x = 0; x < width; x++)
                     {
-                        int from = ((height - 1 - y) * result.Height / height * result.Width + x * result.Width / width) * 4;
+                        int colFrom = x * result.Width / width;
+                        int colTo = Math.Max(colFrom + 1, (x + 1) * result.Width / width);
+                        long red = 0, green = 0, blue = 0, solid = 0;
+                        int count = 0;
+                        for (int sy = rowFrom; sy < rowTo && sy < result.Height; sy++)
+                            for (int sx = colFrom; sx < colTo && sx < result.Width; sx++)
+                            {
+                                int from = (sy * result.Width + sx) * 4;
+                                int alpha = result.Data[from + 3];
+                                red += result.Data[from] * alpha;
+                                green += result.Data[from + 1] * alpha;
+                                blue += result.Data[from + 2] * alpha;
+                                solid += alpha;
+                                count++;
+                            }
                         int to = (y * width + x) * 4;
-                        Buffer.BlockCopy(result.Data, from, resized, to, 4);
+                        if (solid > 0)
+                        {
+                            resized[to] = (byte)(red / solid);
+                            resized[to + 1] = (byte)(green / solid);
+                            resized[to + 2] = (byte)(blue / solid);
+                        }
+                        resized[to + 3] = (byte)(count > 0 ? solid / count : 0);
                     }
+                }
                 return DisplayPixels(image, width, height, resized);
             }
             int stride = result.Width * 4;

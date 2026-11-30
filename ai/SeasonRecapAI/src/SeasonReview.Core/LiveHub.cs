@@ -262,7 +262,7 @@ namespace SeasonReview
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 160 : kind == "comp" ? 240 : 96); // trophies stand tall in the cabinet
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "crest" ? 256 : 128); // trophies stand tall in the cabinet
                 }
             }
             catch (Exception) { png = null; }
