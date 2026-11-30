@@ -16,6 +16,7 @@
     </div>
   </div>
   <div class="state">
+    <button type="button" class="verpill lvpill" id="lvBtn" hidden></button>
     <button type="button" class="verpill" id="verPill" hidden></button>
     <button type="button" class="verpill wnbtn" id="wnBtn" title="이번 버전에서 바뀐 내용을 봐요">🆕 패치 노트</button>
     <span class="date" id="gameDate" hidden></span>
@@ -47,12 +48,13 @@
     <button type="button" class="sub" data-view="story"><i>📰</i><span>스토리</span><kbd>8</kbd></button>
     <button type="button" class="sub" data-view="diary"><i>📔</i><span>다이어리</span><kbd>9</kbd></button>
     <button type="button" class="sub" data-view="trophy"><i>🏆</i><span>트로피룸</span><kbd>0</kbd></button>
+    <button type="button" class="sub" data-view="recap"><i>🖼️</i><span>시즌 리캡</span><kbd>R</kbd></button>
     <p class="sub-group">즐길 거리</p>
     <button type="button" class="sub" data-view="cards"><i>🎴</i><span>카드</span><kbd>C</kbd></button>
     <button type="button" class="sub" data-view="fans"><i>📣</i><span>팬 광장</span><kbd>V</kbd></button>
     <button type="button" class="sub" data-view="club"><i>🏟️</i><span>클럽하우스</span><kbd>H</kbd></button>
   </nav>
-  <p class="side-tip">숫자키 1~9·0, Y·D·C·V·H로 바로 이동</p>
+  <p class="side-tip">숫자키 1~9·0, Y·D·R·C·V·H로 바로 이동</p>
   <div class="side-tools">
   <button type="button" class="soundbtn" id="soundBtn">🔕 효과음 꺼짐</button>
   <button type="button" class="soundbtn" id="achPopBtn">🏅 업적 알림 켜짐</button>
@@ -78,6 +80,7 @@
   <section class="view" id="view-cards"></section>
   <section class="view" id="view-fans"></section>
   <section class="view" id="view-club"></section>
+  <section class="view" id="view-recap"></section>
   <section class="view" id="view-desk"></section>
   <section class="view" id="view-mini"></section>
   <section class="view" id="view-report">
