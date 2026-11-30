@@ -126,7 +126,7 @@ namespace SeasonReview
                 using (client)
                 {
                     client.ReceiveTimeout = 4000;
-                    client.SendTimeout = 8000;
+                    client.SendTimeout = 30000;
                     var stream = client.GetStream();
                     string head = ReadHead(stream, out var rest);
                     if (head == null) return;
@@ -383,8 +383,29 @@ namespace SeasonReview
             head.Append("Connection: close\r\n\r\n");
             var bytes = Encoding.ASCII.GetBytes(head.ToString());
             stream.Write(bytes, 0, bytes.Length);
-            stream.Write(body, 0, body.Length);
+            // In pieces: a traffic filter on the PC (AdGuard and the like) reads the page files slowly,
+            // and one large write could run into the send timeout half way.
+            for (int at = 0; at < body.Length; at += 65536)
+                stream.Write(body, at, Math.Min(65536, body.Length - at));
             stream.Flush();
+            Finish(stream);
+        }
+
+        /// <summary>Ends the answer politely: says "nothing more to send", then waits a moment for the other
+        /// side to close. Closing at once made Windows reset the connection when a filter program sat in
+        /// between, and the large page files arrived cut off.</summary>
+        private static void Finish(NetworkStream stream)
+        {
+            try
+            {
+                var socket = stream.Socket;
+                socket.Shutdown(SocketShutdown.Send);
+                socket.ReceiveTimeout = 1500;
+                var spare = new byte[2048];
+                var until = DateTime.UtcNow.AddSeconds(3);
+                while (DateTime.UtcNow < until && socket.Receive(spare) > 0) { }
+            }
+            catch (Exception) { /* already closed by the other side: fine */ }
         }
     }
 }

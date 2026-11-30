@@ -2910,3 +2910,36 @@ body.zoom-narrow .cols.now3 > .now-side { display: contents; } body.zoom-narrow 
 /* Match preview: each crest on its own outer edge */
 .preview.compact .pv-side, .preview.mid .pv-side { justify-content: start; } .preview.compact .pv-side.rgt, .preview.mid .pv-side.rgt { grid-template-columns: minmax(0, auto) auto; justify-content: end; text-align: right; }
 .preview.compact .pv-side.rgt .pv-logo, .preview.mid .pv-side.rgt .pv-logo { grid-column: 2; grid-row: 1 / span 2; } .preview.compact .pv-side.rgt b, .preview.compact .pv-side.rgt span, .preview.mid .pv-side.rgt b, .preview.mid .pv-side.rgt span { grid-column: 1; }
+/* Next match in the number row (two tiles wide) */
+.kpis .kpi-pv { grid-column: span 2; cursor: pointer; padding: 10px 14px 9px; display: grid; gap: 5px; align-content: center; } .kpis .kpi-pv:hover { border-color: var(--acc); }
+.kpi-pv > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpv-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto minmax(0, 1fr) 36px; gap: 8px; align-items: center; } .kpv-row > img, .kpv-row > i:not(.kpv-vs) { width: 36px; height: 36px; object-fit: contain; display: block; } .kpv-row > i:not(.kpv-vs) { border-radius: 50%; background: var(--soft); }
+.kpv-t { min-width: 0; } .kpv-t.r { text-align: right; } .kpv-t b { display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; } .kpv-t em { display: block; font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.kpv-vs { font-style: normal; font-weight: 900; font-size: 12px; color: var(--faint, var(--muted)); }
+.kpv-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; } .kpv-bar s { display: block; min-width: 0; } .kpv-bar .d { background: #94a3b8; } .kpv-bar .h { background: var(--acc); } .kpv-bar .a { background: #5b8def; } .kpv-bar.away .h { background: #5b8def; } .kpv-bar.away .a { background: var(--acc); }
+.kpv-od { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--muted); white-space: nowrap; } .kpv-od b { color: var(--ink); } .kpv-od.one { justify-content: center; overflow: hidden; }
+.pvx-box { width: min(620px, 100%); padding: 18px; } .pvx-box > .card { margin: 0; border: 0; background: none; padding: 0; box-shadow: none; }
+@media (max-width: 760px) { .kpis .kpi-pv { grid-column: 1 / -1; } }
+.kpv-none { display: grid; gap: 3px; } .kpv-none b { font-size: 19px; font-weight: 900; } .kpv-none em { font-style: normal; font-size: 12.5px; color: var(--muted); } .kpv-none u { text-decoration: none; font-size: 12.5px; font-weight: 800; color: var(--acc); } .kpis .kpi-pv.none:not([data-kpvreview]) { cursor: default; }
+/* Season flow: clearer line, the current place labelled, key numbers under the chart */
+svg.chart .pos { stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; } svg.chart .pts { opacity: .55; } svg.chart text.now { font-size: 12px; font-weight: 900; fill: var(--ink); }
+.chart-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); } .chart-foot .cf-key { margin-right: auto; } .chart-foot .cf-key b { color: var(--ink); }
+.chart-foot i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 6px; } .chart-foot i.W { background: var(--win); } .chart-foot i.D { background: var(--draw); } .chart-foot i.L { background: var(--loss); }
+.chart-foot span em { font-style: normal; margin-right: 5px; } .chart-foot span > b { color: var(--ink); font-size: 13.5px; font-weight: 900; font-variant-numeric: tabular-nums; } .chart-note { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
+.now-side svg.chart { max-height: 270px; }
+.nx-end { align-self: stretch; display: grid; gap: 3px; align-content: center; justify-items: center; text-align: center; padding: 12px; border-radius: 10px; border: 1px dashed var(--hair); font-size: 12.5px; color: var(--muted); min-height: 50px; } .nx-end small { font-size: 11.5px; }
+.now-side .bf-next .bf-col:has(.nx-end) { grid-template-rows: auto; grid-auto-rows: minmax(50px, auto); } .now-side .bf-next .bf-col:has(.nx-end) .nx-end { grid-row: span 2; }
+/* Squad pitch with the season's cards in the players' places */
+.pitch-card .pitch-cards { margin-left: 8px; padding: 6px 12px; font-size: 12.5px; vertical-align: middle; } .pitch-card .pitch-cards.on { border-color: var(--acc); color: var(--ink); } .pitch-card #pitchMode { display: inline-flex; vertical-align: middle; }
+.pitch-note { display: block; margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.pitch.cardsmode { --pk: .66; min-height: 0; gap: 12px; padding: 18px 8px; background: repeating-linear-gradient(0deg, #1d5a36 0 9%, #1a5231 9% 18%); } .pitch.cardsmode .pl-half, .pitch.cardsmode .pl-circle, .pitch.cardsmode .pl-box { border-color: rgba(255,255,255,.22); }
+.pitch.cardsmode .prow.xy { height: calc(278px * var(--pk) + 6px); } .pitch.cardsmode .prow.xy.stagger { height: calc(278px * var(--pk) * 1.5 + 6px); } .pitch.cardsmode .prow.xy.stagger .pp.deep { top: calc(278px * var(--pk) * .5); }
+.pitch.cardsmode .prow.xy > .pp { width: calc(164px * var(--pk)); } .pp.pcard { display: block; }
+.pp.pcard .pc-zoom { display: block; position: relative; width: calc(164px * var(--pk)); height: calc(278px * var(--pk)); pointer-events: none; }
+.pp.pcard .pc-zoom > .ycard { position: absolute; left: 0; top: 0; width: 164px; height: 278px; margin: 0; transform: scale(var(--pk)); transform-origin: 0 0; box-shadow: 0 10px 22px rgba(0,0,0,.45); text-align: center; }
+.pp.pcard .prt { right: -8px; top: -9px; z-index: 3; box-shadow: 0 2px 6px rgba(0,0,0,.4); } .pp.pcard:hover { z-index: 4; filter: brightness(1.08); }
+.pitch.cardsmode .pp:not(.pcard) { top: 30px; }
+@media (max-width: 1500px) { .pitch.cardsmode { --pk: .54; } } @media (max-width: 760px) { .pitch.cardsmode { --pk: .4; } }
+.pp.pcard .yc-st span, .pp.pcard .yc-st i, .pp.pcard .yc-st b { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; } .pp.pcard .ycard b { max-width: none; overflow: visible; text-overflow: clip; }
+.pp.pcard .yc-st { grid-template-columns: max-content max-content; justify-content: center; }
+.pvx-box > .card > .sec-head, .pvx-box > .card > :first-child { padding-right: 46px; }
