@@ -1,12 +1,15 @@
-# A version tag (v5.10.2) pushed to the repository makes the release by itself:
-# the two zip files from the ai/ and basic/ folders, the Windows installer, and a release
-# marked "pre-release" with the notes kept in release-notes/. Nothing reaches users until
-# the release is switched to "latest" by hand on its page.
-name: 릴리스 만들기 (태그를 올리면 자동)
+# Release notes for a new version (release-notes/v5.10.2.md) pushed to main make the release
+# by themselves: the two zip files from the ai/ and basic/ folders, the Windows installer, and
+# a release marked "pre-release" with those notes. The version is the one written in the AI
+# edition's project file. Nothing reaches users until the release is switched to "latest" by
+# hand on its page. A version that already has a release is left alone.
+name: 릴리스 만들기 (릴리스 설명을 올리면 자동)
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['release-notes/v*.md']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,14 +27,26 @@ jobs:
       - name: 버전과 릴리스 설명 읽기
         id: info
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = '${{ github.ref_name }}'
-          $version = $tag.TrimStart('v', 'V')
+          $version = ''
+          $aiProject = Get-Content ai/SeasonRecapAI/src/SeasonReview/SeasonReview.csproj -Raw -Encoding UTF8
+          if ($aiProject -match '<Version>([^<]+)</Version>') { $version = $Matches[1].Trim() }
+          if (-not $version) { throw 'The version was not found in the project file' }
+          $tag = "v$version"
           $basic = $version
           $project = Get-Content basic/SeasonRecap/src/SeasonReview/SeasonReview.csproj -Raw -Encoding UTF8
           if ($project -match '<Version>([^<]+)</Version>') { $basic = $Matches[1].Trim() }
           $notes = "release-notes/$tag.md"
-          if (-not (Test-Path $notes)) { $notes = 'release-notes/_none.md'; Set-Content $notes "v$version" -Encoding UTF8 }
+          $go = 'yes'
+          if (-not (Test-Path $notes)) { Write-Host "No notes for $tag yet: nothing to release."; $go = 'no' }
+          else {
+            gh release view $tag --repo '${{ github.repository }}' *> $null
+            if ($LASTEXITCODE -eq 0) { Write-Host "$tag already has a release: left alone."; $go = 'no' }
+            $global:LASTEXITCODE = 0
+          }
+          "go=$go" >> $env:GITHUB_OUTPUT
           $title = "v$version"
           $titleFile = "release-notes/$tag.title.txt"
           if (Test-Path $titleFile) { $title = (Get-Content $titleFile -Encoding UTF8 | Select-Object -First 1).Trim() }
@@ -42,6 +57,7 @@ jobs:
           "notes=$notes" >> $env:GITHUB_OUTPUT
 
       - name: zip 두 개 만들기
+        if: steps.info.outputs.go == 'yes'
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -56,12 +72,14 @@ jobs:
           Get-ChildItem release-out | ForEach-Object { "{0}  {1:N0} bytes" -f $_.Name, $_.Length }
 
       - name: Yagobi.exe 빌드
+        if: steps.info.outputs.go == 'yes'
         shell: pwsh
         run: |
           dotnet publish basic/SeasonRecap/src/Yagobi/Yagobi.csproj -c Release --nologo -o setup/out/yagobi
           if (-not (Test-Path setup/out/yagobi/Yagobi.exe)) { throw 'Yagobi.exe was not built' }
 
       - name: Inno Setup 준비
+        if: steps.info.outputs.go == 'yes'
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
@@ -78,6 +96,7 @@ jobs:
           if (-not (Test-Path setup/Korean.isl)) { throw 'Korean.isl not found' }
 
       - name: Setup.exe 만들기
+        if: steps.info.outputs.go == 'yes'
         shell: pwsh
         run: |
           & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=${{ steps.info.outputs.version }}" setup/Yagobi-Setup.iss
@@ -85,23 +104,19 @@ jobs:
           Get-ChildItem setup/Output/*.exe | Copy-Item -Destination release-out
 
       - name: Pre-release 만들기
+        if: steps.info.outputs.go == 'yes'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = '${{ steps.info.outputs.tag }}'
           $files = Get-ChildItem release-out | ForEach-Object { $_.FullName }
-          gh release view $tag --repo '${{ github.repository }}' *> $null
-          if ($LASTEXITCODE -eq 0) {
-            # Already made by hand: only the files are added.
-            gh release upload $tag @files --clobber --repo '${{ github.repository }}'
-          } else {
-            $title = (Get-Content release-title.txt -Encoding UTF8 | Select-Object -First 1)
-            gh release create $tag @files --prerelease --title $title --notes-file '${{ steps.info.outputs.notes }}' --repo '${{ github.repository }}'
-          }
+          $title = (Get-Content release-title.txt -Encoding UTF8 | Select-Object -First 1)
+          gh release create $tag @files --prerelease --target '${{ github.sha }}' --title $title --notes-file '${{ steps.info.outputs.notes }}' --repo '${{ github.repository }}'
           if ($LASTEXITCODE -ne 0) { throw 'The release was not made' }
 
       - uses: actions/upload-artifact@v4
+        if: steps.info.outputs.go == 'yes'
         with:
           name: release-files
           path: release-out/*
