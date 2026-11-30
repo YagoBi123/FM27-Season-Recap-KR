@@ -164,7 +164,11 @@ namespace Yagobi
             script.Append("try {\r\n");
             script.Append("    Write-Host 'Yagobi 업데이트를 준비하고 있어요.'\r\n");
             script.Append("    $files = Join-Path $PSScriptRoot 'files'\r\n");
-            script.Append("    Expand-Archive -LiteralPath (Join-Path $PSScriptRoot 'update.zip') -DestinationPath $files -Force -ErrorAction Stop\r\n");
+            // Not Expand-Archive: Windows PowerShell reads the Korean file names in the zip with the system
+            // code page and stops with "illegal characters in path". The names are UTF-8, so say so.
+            script.Append("    if (Test-Path -LiteralPath $files) { Remove-Item -LiteralPath $files -Recurse -Force }\r\n");
+            script.Append("    Add-Type -AssemblyName System.IO.Compression.FileSystem\r\n");
+            script.Append("    [System.IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $PSScriptRoot 'update.zip'), $files, [System.Text.Encoding]::UTF8)\r\n");
             script.Append("    $installer = Get-ChildItem -LiteralPath $files -Recurse -Filter 'install.ps1' -ErrorAction Stop | Select-Object -First 1\r\n");
             script.Append("    if (-not $installer) { throw '받은 파일에 설치 프로그램이 없어요.' }\r\n");
             script.Append("    & $installer.FullName -GameDir '" + game + "'\r\n");
