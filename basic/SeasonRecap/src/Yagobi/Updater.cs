@@ -161,6 +161,8 @@ namespace Yagobi
             string game = (info.GameDir ?? "").TrimEnd('\\', '/').Replace("'", "''");
             var script = new StringBuilder();
             script.Append("$code = 1\r\n");
+            // The build tool writes UTF-8; without this its Korean lines show as broken characters in the window.
+            script.Append("try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }\r\n");
             script.Append("try {\r\n");
             script.Append("    Write-Host 'Yagobi 업데이트를 준비하고 있어요.'\r\n");
             script.Append("    $files = Join-Path $PSScriptRoot 'files'\r\n");
