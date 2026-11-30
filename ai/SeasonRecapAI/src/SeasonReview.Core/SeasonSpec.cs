@@ -42,6 +42,8 @@ namespace SeasonReview
         public const string YouthPlayers = "YouthPlayers", YouthPlayers2 = "YouthPlayers2", Promises = "Promises", HappinessIssues = "HappinessIssues";
         // v5.2: the manager's shortlist (the game's path is tried two ways; an empty list hides the comparison).
         public const string Shortlist = "Shortlist", Shortlist2 = "Shortlist2";
+        /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
+        public const int ShortlistMax = 40;
         // v5.0: the youth teams' own matches (youth league, FA Youth Cup…).
         public const string YouthFixtures = "YouthFixtures", YouthFixtures2 = "YouthFixtures2";
         /// <summary>What Yagobi's youth part reads of every player (all visible in the game; hidden values are never read).</summary>
@@ -194,7 +196,7 @@ namespace SeasonReview
                 "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", InjuryHistory.PlayerSeasonCount,
                 "FullContract.EndDate", "FullContract.Wage", "SquadNumber")
                 .Value(YouthValues)
-                .Value(PlayerAttributes.Names.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 80, Players);
+                .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 80, Players);
 
             // v5.0: the youth teams (U18 / U21 or as the club names them), read like the first team.
             foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam.Players", YouthPlayers), (Club + ".SecondHighestLevelYouthTeam.Players", YouthPlayers2) })
@@ -208,10 +210,14 @@ namespace SeasonReview
             foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam", YouthFixtures), (Club + ".SecondHighestLevelYouthTeam", YouthFixtures2) })
                 spec.Object(path, FixtureContexts(new Spec()).Context("team", Spec.Self).Value("Name").List("FixtureList", youthFixture, 60, key), key);
             // v5.2: shortlisted players, to set beside our own prospects (attributes as far as they are scouted).
+            // v5.12: also the season numbers, contract and scouted value, for the scouting desk (all visible in the game).
             var scout = new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "BestRole", "Club.Name", "Club.UniqueId", "Nation.Name")
-                .Value(PlayerAttributes.Names.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
-            spec.List("GameCurrentManager.HumanSelectedShortlist", scout, 30, Shortlist);
-            spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, 30, Shortlist2);
+                .Value("ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason", "ClubAverageRatingThisSeason", "Minutes",
+                    "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
+                .Value(YouthValues)
+                .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            spec.List("GameCurrentManager.HumanSelectedShortlist", scout, ShortlistMax, Shortlist);
+            spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
             // The manager's promises to players, and the dressing room's open issues.
             spec.List("GameCurrentManager.HumanPlayerPromises", new Spec().Value("InteractionPromiseTitle", "InteractionPromiseDescription",
                 "InteractionPromiseDaysRemaining", "InteractionPromiseStatusText", "InteractionPromiseTimePassedPercentage",

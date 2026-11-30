@@ -90,6 +90,8 @@ namespace SeasonReview
         public DateTime? IntDebut;
         /// <summary>The value range the club's scouts give (text as the game shows it), when known.</summary>
         public string ValueMin, ValueMax;
+        /// <summary>v5.12: the division of a shortlisted player's club, when the game gives it.</summary>
+        public string DivisionName;
         public string IntCaps, ClubName, NationName;
         public int? IntApps;
         public uint? ClubId;
@@ -746,7 +748,7 @@ namespace SeasonReview
                 foreach (var p in r.Items(key))
                 {
                     var name = Text(p.Get("Name"));
-                    if (name == null || data.Shortlist.Any(x => x.Name == name) || data.Shortlist.Count >= 30) continue;
+                    if (name == null || data.Shortlist.Any(x => x.Name == name) || data.Shortlist.Count >= SeasonSpec.ShortlistMax) continue;
                     var player = new PlayerSeason
                     {
                         Name = name,
@@ -759,6 +761,21 @@ namespace SeasonReview
                         NationName = Text(p.Get("Nation.Name")),
                         Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
                     };
+                    // v5.12: season numbers, contract and division for the scouting desk (each optional).
+                    try
+                    {
+                        player.Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0;
+                        player.Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason"));
+                        player.Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0;
+                        player.Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0;
+                        player.AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2);
+                        player.Minutes = Int(p.Get("Minutes.PropertyValue")) ?? Int(p.Get("Minutes")) ?? 0;
+                        player.ContractEnd = Date(p.Get("FullContract.EndDate"));
+                        player.WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue")));
+                        player.DivisionName = Text(p.Get("Club.Division.Name"));
+                    }
+                    catch (Exception) { /* optional */ }
+                    ReadYouthFields(p, player);
                     data.Shortlist.Add(player);
                 }
             }

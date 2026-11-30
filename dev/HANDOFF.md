@@ -45,6 +45,18 @@
 - 줄바꿈: 저장소는 LF로 보관하고 GitHub Actions(Windows)가 CRLF로 꺼내 zip을 만든다(v5.11.8 zip에서 .cmd/.ps1이 CRLF인 것 확인). 리눅스에서 받은 .cmd가 LF여도 그대로 두면 된다.
 - `dev/setup.sh`는 새 복제본에서 실제로 돌려 봤다: app.css가 그대로 재현되고 `/tmp/runall.sh`가 통과했다.
 
+## v5.12.0 (2026-11-30) 스카우팅 접목
+- 새 화면 `scout`(영입 묶음, 단축키 S): 모드가 읽은 쇼트리스트(`snap.scouting`, 최대 `SeasonSpec.ShortlistMax`=40명)를 app.js의 `sc*` 함수들이 줄 세운다. 역할·키워드·스타일 표는 `SC_ROLES / SC_TRAITS / SC_PROFILES`(숨겨진 능력치 기반 항목은 뺐다).
+- 메뉴: 5묶음 접힘(`navFold`, `yagobi.navopen`) + 고정(`navPins`, `yagobi.pins`). **자동 검사(navigator.webdriver)에서는 접지 않는다.** 접힘까지 보려면 `add_init_script('window.__fold=1')`. v5.12 이전에 저장한 메뉴 순서는 묶음이 달라 기본 순서로 돌아간다(이름·아이콘·숨김은 유지).
+- 유소년: `월간 보고` 탭(`yrBuild/yrTick/youthReportTab`), 성장 노트의 스타일 카드(`youthStyleCard`).
+- `dev/v512/`는 처음 붙일 때 쓴 조각과 스크립트(참고용). 이제는 app.js가 원본이니 app.js를 직접 고친다.
+- 검사: `dev/tmp/rc/pitch.py`(포메이션 8종×폭 4종: 중복·겹침·잘림), `navtest.py`(메뉴), `scout.py [폭] [테마]`(화면 캡처), `mkscout.py`(연습 데이터에 쇼트리스트 추가), `wnshots.py`(패치 노트 그림).
+- 패치 노트 그림 `WN_IMG`는 그 릴리스의 `WHATSNEW.items`가 쓰는 것만 남긴다(안 쓰는 그림이 250KB였다).
+- **기본판 Core는 AI판과 같지 않다**(AiEdition.cs, AiLive.cs 등 없음). Core를 통째로 복사하지 말고 바꾼 부분만 patch로 옮긴다.
+- 이 컨테이너에서 모드 전체 컴파일 가능: apt로 dotnet-sdk-8.0/10.0, 사용자 PC의 BepInEx core/interop DLL 14개를 `/home/claude/gamedir/Football Manager 27/BepInEx/`에 두고 `dotnet build src/SeasonReview -c Release -p:GameDir=...`. DLL은 커밋 금지.
+- 아직 확인 못 한 것(실제 게임): 쇼트리스트의 새 값(시즌 기록·계약·주급·리그)과 추가 능력치 15개가 실제로 읽히는지, 40명 읽을 때 부하, 한글 포지션 표기의 그룹 분류. 화면은 연습 데이터로만 확인.
+- 사용자 요청 대기: 실시간 연결(FMAX/elevenform식), 경기 중 라이브 화면, AI 활용, 전반적 UI·편의성 업그레이드(시안 먼저), 프로그램 이름은 "야고비"로 부른다.
+
 ## 최근 상태 (v5.11.8, 2026-12-01)
 - 한 일: Data Lab(카드 10장·5위+더보기, 확률표, 기대 승점표, 레이스, 파워 랭킹, 팀 기록 지도), 첫 화면 위쪽 줄, 약속·출전 시간 주의, 이주의 팀(시즌 베스트 XI, 히트맵, 골·도움 지분), 다이어리 대회 여정, 이적시장 한 줄, 덱 지름길, 리캡 PNG 폴더 저장.
 - 실제 게임에서 아직 확인 못 한 것: 팀 기록 읽기(`Yagobi stats: … N team boards` 로그), 다른 팀 최근 5경기 직접 읽기(`Yagobi table form: all: using the game's form values`가 나오면 성공), 리캡 폴더 저장, AdGuard 대응, 로고 선명도.

@@ -562,6 +562,8 @@ namespace SeasonReview
             public List<Room> trophyRooms;
             /// <summary>v5.0: young players' growth plans and the youth intakes, promises, the dressing room, the crowd, past seasons.</summary>
             public Youth youth;
+            /// <summary>v5.12: the manager's shortlist with what the scouting desk ranks (visible values only).</summary>
+            public List<ScoutFull> scouting;
             public List<PromiseRow> promises;
             public List<IssueRow> issues;
             public int? issuePlayers;
@@ -638,6 +640,17 @@ namespace SeasonReview
         }
         internal sealed class YouthGame { public string team, comp, opp, stage, date, res; public bool home; public int gf, ga; }
         internal sealed class ScoutRow { public string name, club, nation, group, arch, pos; public long? id, clubId; public int age; public int? ovr; public Dictionary<string, int> attrs; }
+        /// <summary>v5.12: a shortlisted player for the scouting desk: everything the game shows of him, hidden values never.</summary>
+        internal sealed class ScoutFull
+        {
+            public string name, club, nation, division, pos, role, height, contract, wageText, valueMin, valueMax, scoutBest, scoutWorst, homeGrown, group;
+            public int? ovr;
+            public long? id, clubId;
+            public int age, apps, goals, assists, minutes;
+            public int? starts, wage;
+            public double rating;
+            public Dictionary<string, int> attrs;
+        }
         internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
         /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>
         internal sealed class Track
@@ -667,6 +680,8 @@ namespace SeasonReview
             public List<string> comps = new(), focus = new();
             public List<Attr> strengths = new(), weaknesses = new();
             public Dictionary<string, int> attrs;
+            /// <summary>v5.12: every visible attribute (1-20), for the style match.</summary>
+            public Dictionary<string, int> all;
             public int? starts;
             public string contract, value;
             public Track track;
@@ -771,6 +786,9 @@ namespace SeasonReview
             public string valueMin, valueMax;
             /// <summary>v5.1: nationality as the game names it.</summary>
             public string nation;
+            /// <summary>v5.12: visible attributes (1-20) and the position group, for the scouting desk's comparison with our starters.</summary>
+            public Dictionary<string, int> attrs;
+            public string group;
         }
 
         internal sealed class Injury { public string player, what, duration; public int? days; }
@@ -912,6 +930,7 @@ namespace SeasonReview
             Try(() => snap.achievements = BuildAchievements(blocks));
             Try(() => BuildStory(d, snap, blocks));
             Try(() => BuildYouth(d, snap, money));
+            Try(() => BuildScouting(d, snap, money));
             Try(() => BuildRoom(d, snap));
             Try(() => snap.ai = LiveHub.AiPart?.Invoke(doc));
             Try(() =>
@@ -1087,6 +1106,7 @@ namespace SeasonReview
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
+                    attrs = AttrsOf(p.Attributes), group = GroupSafe(p),
                 });
             }
         }
@@ -1337,7 +1357,7 @@ namespace SeasonReview
                     firstTeam = p.FirstTeam, onLoan = p.OnLoan, comps = p.Comps, focus = p.Focus,
                     strengths = p.Strengths.Select(x => new Attr { name = x.Attribute, value = x.Value }).ToList(),
                     weaknesses = p.Weaknesses.Select(x => new Attr { name = x.Attribute, value = x.Value }).ToList(),
-                    attrs = p.Attributes, starts = p.Starts, contract = Day(p.Contract), value = p.ValueText, track = TrackOf(p.Book, true),
+                    attrs = p.Attributes, all = AttrsOf(p.All), starts = p.Starts, contract = Day(p.Contract), value = p.ValueText, track = TrackOf(p.Book, true),
                 });
             foreach (var c in report.Cohorts)
                 youth.cohorts.Add(new CohortRow
@@ -1358,6 +1378,32 @@ namespace SeasonReview
                 youth.scouts.Add(new ScoutRow { name = x.Name, id = x.PersonId, club = x.Club, clubId = x.ClubId, nation = x.Nation, group = x.Group, arch = x.Archetype, pos = x.Position, age = x.Age, ovr = x.Overall, attrs = x.Attributes });
             youth.alumni = report.Alumni.Select(e => TrackOf(e, false)).Where(t => t != null).ToList();
             snap.youth = youth;
+        }
+
+        /// <summary>v5.12: the shortlist for the scouting desk (ranked and judged in the dashboard).</summary>
+        private static void BuildScouting(SeasonData d, Snap snap, Func<double, string> money)
+        {
+            if (d.Shortlist.Count == 0) return;
+            snap.scouting = d.Shortlist.Select(p => new ScoutFull
+            {
+                name = p.Name, id = p.PersonId, club = p.ClubName, clubId = p.ClubId, nation = p.NationName, division = p.DivisionName,
+                pos = p.BestPosition, role = p.BestRole, height = p.Height, age = p.Age,
+                apps = p.Appearances, starts = p.Starts, goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2),
+                contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
+                wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
+                valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
+                attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
+            }).ToList();
+        }
+
+        private static string GroupSafe(PlayerSeason p) { try { return YouthAdvisor.GroupOf(p); } catch (Exception) { return null; } }
+        private static int? OverallSafe(PlayerSeason p) { try { return YouthAdvisor.OverallOf(p, YouthAdvisor.GroupOf(p)); } catch (Exception) { return null; } }
+
+        /// <summary>Attributes (1-20) rounded for the dashboard; null when too few are known.</summary>
+        private static Dictionary<string, int> AttrsOf(Dictionary<string, double> a)
+        {
+            if (a == null || a.Count < 8) return null;
+            return a.ToDictionary(x => x.Key, x => (int)Math.Round(x.Value), StringComparer.Ordinal);
         }
 
         /// <summary>The youth book's record of a player for the dashboard (history and loans only when asked: they are larger).</summary>

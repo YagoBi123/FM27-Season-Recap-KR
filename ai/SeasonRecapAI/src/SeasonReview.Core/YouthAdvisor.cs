@@ -29,6 +29,8 @@ namespace SeasonReview
             public List<(string Attribute, int Value)> Strengths = new(), Weaknesses = new();
             // v5.0.1: the group's attributes now, starts, contract, and what the book followed over time.
             public Dictionary<string, int> Attributes = new();
+            /// <summary>v5.12: every visible attribute read for the player (the style match uses more than the group's ten).</summary>
+            public Dictionary<string, double> All;
             public int? Starts;
             public DateTime? Contract;
             public string ValueText;
@@ -253,6 +255,7 @@ namespace SeasonReview
                 var before = previous.FirstOrDefault(s => p.PersonId != null && s.PersonId == p.PersonId) ?? previous.FirstOrDefault(s => s.Name == p.Name);
                 plan.Previous = before?.CardOverall;
                 plan.Attributes = GroupValues(p, group);
+                plan.All = p.Attributes;
                 plan.Starts = p.Starts;
                 plan.Contract = p.ContractEnd;
                 plan.ValueText = p.ValueMin != null && p.ValueMax != null && p.ValueMin != p.ValueMax ? p.ValueMin + " – " + p.ValueMax : p.ValueMax ?? p.ValueMin;

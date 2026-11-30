@@ -20,6 +20,20 @@ namespace SeasonReview
             "Reflexes", "Handling", "OneOnOnes", "CommandOfArea", "Kicking", "Throwing", "AerialReach",
         };
 
+        /// <summary>
+        /// v5.12: the other visible attributes (mental, set pieces, goalkeeping extras) the scouting desk
+        /// scores roles with. Read for the first team and the shortlist only; hidden values are never read.
+        /// </summary>
+        public static readonly string[] Extra =
+        {
+            "Concentration", "Bravery", "Teamwork", "Determination", "Flair", "Leadership",
+            "Corners", "FreeKicks", "PenaltyTaking", "LongThrows", "NaturalFitness",
+            "Communication", "Eccentricity", "RushingOut", "TendencyToPunch",
+        };
+
+        /// <summary>Every visible attribute Yagobi may read.</summary>
+        public static readonly string[] All = Names.Concat(Extra).Distinct().ToArray();
+
         /// <summary>Fewer readable attributes than this: the card falls back to the season numbers.</summary>
         public const int Needed = 16;
 
@@ -27,7 +41,7 @@ namespace SeasonReview
         public static Dictionary<string, double> Read(Func<string, string> get)
         {
             var values = new Dictionary<string, double>(StringComparer.Ordinal);
-            foreach (var name in Names)
+            foreach (var name in All)
             {
                 string text = get(name);
                 if (string.IsNullOrWhiteSpace(text)) continue;
