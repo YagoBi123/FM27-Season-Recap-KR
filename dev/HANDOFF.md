@@ -1,0 +1,47 @@
+# Yagobi / FM27 시즌 결산 KR — 작업 인수인계 (Claude용)
+
+새 대화(프로젝트)에서 이 저장소를 붙인 뒤 **이 파일을 먼저 읽고** `bash dev/setup.sh`를 실행하면 이전 작업 환경이 그대로 만들어진다.
+
+## 사용자와의 약속 (항상 지킬 것)
+- 항상 한국어. 사용자는 비개발자, 모바일로 자주 봄 → 결론 먼저, 짧게, 목록으로.
+- 직접 해야 하는 일은 단계별로 자세히.
+- 품질 기준 "팔 수 있는 수준". **숨겨진 능력치(hidden)는 절대 읽지 않는다.**
+- 빌드마다 오류·버그·크래시·한글·UI 비율·글씨 잘림 점검, 바뀐 화면은 스크린샷으로 보낸다.
+- 검증한 것과 못 한 것을 정직하게: 화면은 연습용 데이터로만 검사. 모드 C# DLL과 PowerShell은 여기서 컴파일·실행 불가(사용자 PC에서 install.ps1이 컴파일). Yagobi.exe C#은 GitHub Actions가 컴파일.
+- 새 아이디어는 시안(이미지) 먼저 → 번호로 고르게. 사용자가 원하는 것: **몰입감, 한눈에 보이는 정보, 정신없지 않은 화면, 이미지가 들어간 정보, 빈 공간 없음, 기록·스탯 중시.** 목록이 길어지면 높이는 고정하고 "더보기".
+- GitHub Desktop은 쓰지 않는다. 큰 업데이트는 "🚀 대규모 업데이트"로 표시.
+
+## 공개 정책
+- 내가 올리는 것은 전부 **Pre-release("나만 쓰기")**. 사용자가 직접 Latest로 바꿔야 모든 사용자에게 퍼진다(업데이터가 `/releases/latest`를 읽음). 공개할 만하면 "공개 추천"이라고 말한다.
+- 올릴 때마다 릴리스 링크 + "특히 확인할 것"(꼭 확인 / 한 번 눌러 보기 / 안 봐도 되는 것).
+- 패치 노트 팝업과 릴리스 설명은 **마지막 공개 버전 이후 바뀐 것만**. 현재 공개 Latest = v5.10.2.
+
+## 올리는 방법
+1. `bash dev/sync-back.sh` (작업 트리 → 저장소)
+2. `release-notes/vX.md`, `release-notes/vX.title.txt` 작성 (X = `ai/SeasonRecapAI/src/SeasonReview/SeasonReview.csproj`의 Version). 기본판은 4.x.y로 같이 올린다(csproj, 시작하기.txt, README.md 모두).
+3. 커밋 후 `git -c push.negotiate=true push origin main` → `.github/workflows/release.yml`이 zip 2개 + Setup exe를 만들어 Pre-release 생성(약 4~5분).
+4. `gh api repos/YagoBi123/FM27-Season-Recap-KR/releases?per_page=1`로 자산 3개 확인, `/releases/latest`가 그대로인지 확인.
+- API로 릴리스 직접 만들기·태그 푸시는 이 세션 종류에서 막혀 있었다.
+
+## 구조
+- `ai/`(AI판 5.x) · `basic/`(기본판 4.x). `live/app.js · app.css · index.html`은 두 트리에서 **완전히 같아야** 한다.
+- 모드: BepInEx IL2CPP C#(net6). Yagobi.exe: .NET Framework 4.8 WinForms + WebView2. 대시보드: `live/app.js`(ES5 IIFE, 약 1.5MB).
+- **app.css는 직접 고치지 않는다.** `/tmp/app.css.pre57` + 테마 + `/tmp/post57.css` → `python3 /tmp/theme.py`. 새 CSS는 post57.css 끝에 추가.
+- app.js를 고칠 때는 파이썬으로 **정확한 문자열이 1번만 나오는지 assert** 후 교체. 큰 교체 뒤에는 파일 크기·함수 수(`grep -c "^  function \|^    function "`)를 확인(한 번 3천 줄을 날린 사고가 있었다).
+- 고친 뒤: `node --check`, 두 트리와 `/home/claude/work/livetest`에 복사.
+
+## 검사
+- 연습용 서버: `/home/claude/work/livetest/server.py 27027`(자주 죽음 → curl로 확인 후 다시 띄움). 기준 데이터 `/tmp/live_keep.json`.
+- `/tmp/runall.sh` → `/tmp/runall.txt` (`v52t`는 원래 시간 초과 — 무시. 나머지는 `ERR []` · `fails []` · `problems: 0`).
+- `python3 /home/claude/work/checks/deep_audit.py <폭> <dark|light>` (무시: `.rc-*`, `.col-art`, `.exmatch`, `.bf-v`, `.bf-rows`; 760에서 알려진 것: story `div > b x span`, trophy `.cabinet`).
+- `/tmp/rc/`: views.py(모든 화면 스크린샷), gaps.py(빈 공간 찾기), club2.py(경기 7번 치른 뒤 클럽하우스), prom.py, mk.py, six.py, tm.py, lab.py, lab2.py, now2.py, pop3.py, wnimg.py(패치 노트 그림 다시 찍기), rcsave.py. `k.py`는 낡았다(없어진 칸을 누름).
+
+## 사용자 PC 연결
+- Claude 데스크톱 앱으로 `C:\Program Files (x86)\Steam\steamapps\common\Football Manager 27\BepInEx` 읽기 권한을 받은 적이 있다(세션마다 다시 요청해야 할 수 있음). `LogOutput.log`, `SeasonRecap-logs\events.log`, `SeasonReview\probe-*.txt`로 실제 동작을 확인할 수 있다.
+- 프로브: config `[Developer] ProbeHotkey = true` → Ctrl+Shift+F11 → `BepInEx\SeasonReview\probe-tree-N.txt`(이름·형식만).
+
+## 최근 상태 (v5.11.8, 2026-12-01)
+- 한 일: Data Lab(카드 10장·5위+더보기, 확률표, 기대 승점표, 레이스, 파워 랭킹, 팀 기록 지도), 첫 화면 위쪽 줄, 약속·출전 시간 주의, 이주의 팀(시즌 베스트 XI, 히트맵, 골·도움 지분), 다이어리 대회 여정, 이적시장 한 줄, 덱 지름길, 리캡 PNG 폴더 저장.
+- 실제 게임에서 아직 확인 못 한 것: 팀 기록 읽기(`Yagobi stats: … N team boards` 로그), 다른 팀 최근 5경기 직접 읽기(`Yagobi table form: all: using the game's form values`가 나오면 성공), 리캡 폴더 저장, AdGuard 대응, 로고 선명도.
+- 알려진 문제: 이 세이브에서 선수별 주급을 못 읽음(계약 화면 프로브 필요). Gemini CLI는 구글이 2026-06-18부터 개인 로그인을 막음(대체: Antigravity CLI `agy -p`, 미지원).
+- 사용자 답을 기다리는 것: 팬 투표 칸 대체(1 다음 5경기 난이도 / 2 득실 페이스 / 3 뜨거운 선수 / 4 되돌리기), 경기 날 화면(A 전용 화면 / B 큰 팝업 / C 둘 다), 육성실 개선, 짧은 탭 채우기, Antigravity 지원 여부.
