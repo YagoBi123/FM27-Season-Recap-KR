@@ -116,8 +116,17 @@ namespace SeasonReview
                 "Every hour while the game is open (and 45 s after it starts), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
             UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
                 "GitHub repository (owner/name) whose releases are checked.");
-            PanelFont = Config.Bind("Panel", "Font", "auto",
-                "Font of the in-game review: auto (a font the game uses for Korean, with its fallbacks; a Windows Korean font when a skin has none), theme (the game theme's own font) or system (always the Windows Korean font, Malgun Gothic). Try system if text is missing in the review window with a custom skin.");
+            PanelFont = Config.Bind("Panel", "Font", "system",
+                "Font of the in-game review: system (the Windows Korean font, Malgun Gothic; the default because some skins show no Korean with the game font), auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font).");
+            // Earlier versions defaulted to auto, which shows no Korean with some skins: move those installs to system once.
+            var fontDefaultMoved = Config.Bind("Panel", "FontDefaultMoved", false,
+                "Internal: set after the font default was moved from auto to system. Leave as is.");
+            if (!fontDefaultMoved.Value)
+            {
+                if (string.Equals((PanelFont.Value ?? "").Trim(), "auto", StringComparison.OrdinalIgnoreCase))
+                    PanelFont.Value = "system";
+                fontDefaultMoved.Value = true;
+            }
             PanelTextScale = Config.Bind("Panel", "TextScale", 100,
                 "Text size of the in-game review in percent: 90, 100 or 115 (the button in the review switches it).");
             AchievementCheckDays = Config.Bind("Panel", "AchievementCheckDays", 30,
