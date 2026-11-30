@@ -322,11 +322,42 @@ namespace SeasonReview
 
             var text = value.AsString();
             if (text == null) return false;
+            if (text.IndexOf("List`1[", StringComparison.Ordinal) >= 0 && JoinValues(value) is string joined) text = joined;
             r.GameRecord.Values[r.Path] = text;
             if (text.Length == 0) return false; // may be a placeholder
             Flatten(r.GameRecord, r.Path, value);
             _answered++;
             return true;
+        }
+
+        /// <summary>A value that is itself a short list of values (a team's recent results, say): its items as text, comma separated.
+        /// Result words become W, D and L so they read the same in every language the game hands them over in.</summary>
+        private static string JoinValues(TypedValue value)
+        {
+            try
+            {
+                var obj = value.Get();
+                if (obj == null) return null;
+                var items = Enumerate(obj, 12);
+                if (items == null || items.Count == 0) return null;
+                var parts = new List<string>();
+                foreach (var item in items)
+                {
+                    if (item == null) continue;
+                    string s = null;
+                    var wrapped = item.TryCast<TypedValue>();
+                    try { s = wrapped != null ? wrapped.AsString() : item.ToString(); } catch (Exception) { }
+                    if (string.IsNullOrWhiteSpace(s)) continue;
+                    s = s.Trim();
+                    string low = s.ToLowerInvariant();
+                    if (low == "win" || low == "won" || low == "w" || s == "승" || s == "승리") s = "W";
+                    else if (low == "draw" || low == "drawn" || low == "d" || s == "무" || s == "무승부") s = "D";
+                    else if (low == "loss" || low == "lost" || low == "lose" || low == "defeat" || low == "l" || s == "패" || s == "패배") s = "L";
+                    parts.Add(s);
+                }
+                return parts.Count > 0 ? string.Join(",", parts) : null;
+            }
+            catch (Exception) { return null; }
         }
 
         private void QueueList(Request r, Il2CppSystem.Object obj)

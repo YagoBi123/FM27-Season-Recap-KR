@@ -129,6 +129,9 @@ namespace SeasonReview
             public bool mine;
         }
 
+        /// <summary>How many team stat boards the last read gave (for the log).</summary>
+        public static int LastTeamBoards;
+
         public static string Build(GameRecord r, out int players, out int boards)
         {
             players = boards = 0;
@@ -180,6 +183,7 @@ namespace SeasonReview
             boards = result.league.Count;
             try { ReadTransfers(r, result); } catch (Exception) { /* optional */ }
             try { ReadTeamStats(r, result); } catch (Exception) { /* optional */ }
+            LastTeamBoards = result.teams.Count;
             return JsonSerializer.Serialize(result, Options);
         }
 

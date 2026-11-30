@@ -778,7 +778,7 @@ namespace SeasonReview
                     return;
                 }
                 LiveHub.PublishStats(json, SeasonDataBuilder.Date(raw.Get("CurrentGameDate")));
-                Plugin.L.LogInfo($"Yagobi stats: {players} players, {boards} league boards.");
+                Plugin.L.LogInfo($"Yagobi stats: {players} players, {boards} league boards, {LiveStats.LastTeamBoards} team boards.");
             }
             catch (Exception e)
             {
