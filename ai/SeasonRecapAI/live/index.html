@@ -21,6 +21,7 @@
     <button type="button" class="verpill wnbtn" id="wnBtn" title="이번 버전에서 바뀐 내용을 봐요">🆕 패치 노트</button>
     <span class="date" id="gameDate" hidden></span>
     <span class="live-dot" id="liveDot"><i></i><b id="liveText">연결 중</b></span>
+    <button class="ghost" id="soundBtn" type="button">🔕 효과음 꺼짐</button>
     <button class="ghost" id="miniOn" type="button" title="작은 창으로 게임 위에 띄우기">📌 미니</button>
     <button class="ghost" id="refresh" type="button" title="지금 다시 읽기">↻ 지금 갱신</button>
   </div>
@@ -54,9 +55,20 @@
     <button type="button" class="sub" data-view="fans"><i>📣</i><span>팬 광장</span><kbd>V</kbd></button>
     <button type="button" class="sub" data-view="club"><i>🏟️</i><span>클럽하우스</span><kbd>H</kbd></button>
   </nav>
+  <nav class="subs" id="rsubs" aria-label="시즌 결산 화면" hidden>
+    <p class="sub-group">결산</p>
+    <button type="button" class="sub" data-rv="home"><i>📖</i><span>한눈에</span><kbd>1</kbd></button>
+    <button type="button" class="sub" data-rv="table"><i>🏟️</i><span>순위 · 대회</span><kbd>2</kbd></button>
+    <button type="button" class="sub" data-rv="players"><i>👥</i><span>선수 · 베스트 11</span><kbd>3</kbd></button>
+    <button type="button" class="sub" data-rv="market"><i>💼</i><span>이적 · 재정</span><kbd>4</kbd></button>
+    <button type="button" class="sub" data-rv="honours"><i>🏆</i><span>수상 · 업적 · 카드</span><kbd>5</kbd></button>
+    <button type="button" class="sub" data-rv="story"><i>📰</i><span>신문 · 칼럼</span><kbd>6</kbd></button>
+    <p class="sub-group">더 보기</p>
+    <button type="button" class="sub" data-rv="recap"><i>🖼️</i><span>리캡 이미지</span><kbd>R</kbd></button>
+    <button type="button" class="sub" data-rv="old"><i>📄</i><span>예전 결산 리포트</span><kbd>0</kbd></button>
+  </nav>
   <p class="side-tip">숫자키 1~9·0, Y·D·R·C·V·H로 바로 이동</p>
   <div class="side-tools">
-  <button type="button" class="soundbtn" id="soundBtn">🔕 효과음 꺼짐</button>
   <button type="button" class="soundbtn" id="achPopBtn">🏅 업적 알림 켜짐</button>
   <button type="button" class="soundbtn" id="menuBtn" title="왼쪽 메뉴의 순서, 이름, 아이콘을 바꾸고 안 쓰는 메뉴를 숨겨요"><i>🧩</i><span>메뉴 꾸미기</span></button>
   <button type="button" class="soundbtn" id="notiBtn" title="테마, 글자 크기, 팝업과 알림을 골라요"><i>⚙️</i><span>설정 · 테마</span></button>
@@ -84,6 +96,7 @@
   <section class="view" id="view-recap"></section>
   <section class="view" id="view-desk"></section>
   <section class="view" id="view-mini"></section>
+  <section class="view" id="view-review"></section>
   <section class="view" id="view-report">
     <div class="report-bar"><span id="reportNote">결산 리포트</span><button class="ghost" id="reportReload" type="button" hidden>새 결산 불러오기</button></div>
     <iframe id="reportFrame" title="시즌 결산" src="about:blank"></iframe>
@@ -99,6 +112,14 @@
     <div class="spinner"></div>
     <h2 id="overlayTitle">FM27에 연결하고 있어요</h2>
     <p id="overlayText">FM27을 켜고 커리어를 불러오면 자동으로 연결돼요.</p>
+    <div class="overlay-acts" id="overlayActs" hidden>
+      <button type="button" class="primary" id="overlayRetry">↻ 지금 다시 읽기</button>
+      <ul>
+        <li>감독이 <b>구단을 맡고 있어야</b> 읽을 수 있어요. 무직 상태에서는 읽을 시즌이 없어요.</li>
+        <li>세이브를 막 불러왔다면 게임이 한가해질 때(경기 중 · 날짜 넘기는 중이 아닐 때) 읽어요.</li>
+        <li>계속 그대로라면 게임 폴더의 <b>BepInEx\LogOutput.log</b> 파일을 제보에 붙여 주세요.</li>
+      </ul>
+    </div>
   </div>
 </div>
 
