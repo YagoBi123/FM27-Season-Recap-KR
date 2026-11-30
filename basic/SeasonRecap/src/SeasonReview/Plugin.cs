@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -57,6 +57,7 @@ namespace SeasonReview
         {
             L = Log;
             Trail.Start();
+            Diagnostics.Start();
 
             Enabled = Config.Bind("General", "Enabled", true,
                 "Turn the mod on or off.");

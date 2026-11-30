@@ -22,7 +22,10 @@ namespace SeasonReview
             public Piece lastMatch, nextMatch;
             public List<Piece> signings;
             public string chant;
+            /// <summary>v5.1: the AI's studio panel (invented pundits).</summary>
+            public List<Pundit> pundits;
         }
+        internal sealed class Pundit { public string name, role, text; }
         internal sealed class Qa { public string reporter, outlet, q, a; }
         internal sealed class Column { public string title, columnist, outlet, pullquote; public List<string> paragraphs = new(); }
         internal sealed class Rival { public string team, nick, text; }
@@ -69,6 +72,8 @@ namespace SeasonReview
                 part.nextMatch = Of(kept.NextMatch);
                 if (kept.Signings != null && kept.Signings.Count > 0) part.signings = kept.Signings.Select(Of).Where(x => x != null).ToList();
                 part.chant = kept.Chant;
+                if (kept.Pundits != null && kept.Pundits.Count > 0)
+                    part.pundits = kept.Pundits.Take(5).Select(x => new Pundit { name = x.Name, role = x.Role, text = x.Text }).ToList();
             });
             return part;
         }

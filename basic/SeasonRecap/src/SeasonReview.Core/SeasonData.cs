@@ -667,6 +667,7 @@ namespace SeasonReview
                 player.IntApps = Int(p.Get("InternationalAppearancesThisSeason"));
                 player.ValueMin = Text(p.Get("ScoutedMinValue"));
                 player.ValueMax = Text(p.Get("ScoutedMaxValue"));
+                player.NationName ??= Text(p.Get("Nation.Name"));
                 player.LoanClubName = Text(p.Get("LoanClub.Name"));
                 player.LoanApps = Int(p.Get("LoanAppearances"));
                 player.LoanGoals = Int(p.Get("LoanGoals"));

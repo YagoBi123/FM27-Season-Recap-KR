@@ -1,4 +1,4 @@
-﻿FM27 시즌 결산 KR [기본판 · AI 기능 없음] v4.0.0
+﻿FM27 시즌 결산 KR [기본판 · AI 기능 없음] v4.7.0
 Windows 64비트 · Steam판 Football Manager 27
 
 설치하기
@@ -29,6 +29,12 @@ BepInEx\config\fm27.seasonrecap.ko.cfg 파일을 메모장으로 열어 [Panel] 
 
 설치가 안 될 때
 압축을 푼 폴더에 생기는 설치기록.txt 파일을 보내 주시면 원인을 찾아 드려요. FM27 게임 폴더의 BepInEx\plugins 안에 SeasonRecapKR(AI판은 SeasonRecapAI) 폴더가 생기면 설치된 거예요.
+
+오류가 나거나 화면이 이상할 때 (문제 보고)
+Yagobi 왼쪽 아래 🧰 문제 보고 → 📦 기록 묶음 만들기를 누르면 바탕화면에 야고비_오류보고_….zip 파일이 생겨요.
+GitHub 이슈(오류 제보)에 이 zip과 화면 캡처를 올려 주시면 어디서 문제가 났는지 바로 찾을 수 있어요.
+세이브·계정 정보는 들어가지 않고, PC 사용자 이름은 가려져요.
+게임이 안 켜질 때는 게임 폴더의 BepInEx\SeasonRecap-logs 폴더와 BepInEx\LogOutput.log를 올려 주세요.
 
 제거하기
 FM27 종료 후 게임 폴더 안 BepInEx\plugins\SeasonRecapKR 폴더만 삭제하면 됩니다. 다른 모드도 사용하는 BepInEx 폴더는 유지하세요.

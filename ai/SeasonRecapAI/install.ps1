@@ -446,7 +446,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
                 Wait-ForGameExit $folder
             }
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
-            & $dotnet build $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true'
+            & $dotnet build $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
             Stop-BuildServers $dotnet
             if ($LASTEXITCODE -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요.' }
         }
@@ -491,8 +491,20 @@ if ($MyInvocation.InvocationName -ne '.') {
     catch {
         Write-Host "설치를 완료하지 못했습니다. $($_.Exception.Message)" -ForegroundColor Red
         if ($installLog) { Write-Host "문제가 계속되면 이 파일을 보내 주세요: $installLog" -ForegroundColor Yellow }
+        # Where it failed, for the report (the window shows it too, in grey).
+        try { Write-Host ("위치: " + $_.InvocationInfo.PositionMessage + "`n" + $_.ScriptStackTrace) -ForegroundColor DarkGray } catch { }
         $exitCode = 1
     }
-    if ($installLog) { try { Stop-Transcript | Out-Null } catch { } }
+    if ($installLog) {
+        try { Stop-Transcript | Out-Null } catch { }
+        # A copy kept for "문제 보고" in Yagobi (the folder beside the installer may be a temporary one).
+        try {
+            $logs = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'FM27-SeasonRecap\logs'
+            [void] [IO.Directory]::CreateDirectory($logs)
+            Copy-Item -LiteralPath $installLog -Destination (Join-Path $logs ('install-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')) -Force
+            Get-ChildItem -LiteralPath $logs -Filter 'install-*.log' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 5 | Remove-Item -Force -ErrorAction SilentlyContinue
+        }
+        catch { }
+    }
     exit $exitCode
 }

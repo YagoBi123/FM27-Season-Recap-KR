@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
@@ -17,6 +17,10 @@ namespace Yagobi
         [STAThread]
         private static void Main(string[] args)
         {
+            // Started by the game (older mod versions did that, and Steam passes SteamAppId to everything the
+            // game starts): Steam would count this window as part of FM27 and keep the game "running" after
+            // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.
+            if (StartedByGame() && RestartOutside()) return;
             // One window only: a second start brings the first one to the front.
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Yagobi.Show.8d3f", out bool first))
             {
@@ -25,9 +29,14 @@ namespace Yagobi
                     signal.Set();
                     return;
                 }
+                YLog.Write("==== Yagobi 시작 · " + Environment.OSVersion + " · .NET " + Environment.Version + " ====");
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => YLog.Write("[치명적 오류] " + e.ExceptionObject);
+                Application.ThreadException += (s, e) => YLog.Write("[오류] " + e.Exception);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                var form = new MainForm(Settings.Port(args));
+                int port = Settings.Port(args);
+                YLog.Write("포트 " + port + (args.Length > 0 ? " (실행 인자)" : " (Yagobi.ini 또는 기본값)"));
+                var form = new MainForm(port);
                 var listener = new Thread(() =>
                 {
                     while (signal.WaitOne())
@@ -38,6 +47,71 @@ namespace Yagobi
                 listener.Start();
                 Application.Run(form);
             }
+        }
+
+        private static bool StartedByGame() =>
+            !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId"));
+
+        /// <summary>Starts this program again through Explorer (once: a restart within 15 seconds is not repeated).</summary>
+        private static bool RestartOutside()
+        {
+            try
+            {
+                Directory.CreateDirectory(Settings.Folder);
+                string mark = Path.Combine(Settings.Folder, "restart.txt");
+                if (File.Exists(mark) && DateTime.UtcNow - File.GetLastWriteTimeUtc(mark) < TimeSpan.FromSeconds(15)) return false;
+                File.WriteAllText(mark, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                int self = Process.GetCurrentProcess().Id;
+                Process.Start(new ProcessStartInfo(File.Exists(explorer) ? explorer : "explorer.exe", "\"" + Application.ExecutablePath + "\"") { UseShellExecute = false });
+                // Only hands over once the new copy is really there (up to 4 seconds); otherwise this one stays.
+                for (int i = 0; i < 20; i++)
+                {
+                    Thread.Sleep(200);
+                    foreach (var other in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName))
+                        if (other.Id != self)
+                        {
+                            YLog.Write("게임이 연 창이라 Explorer로 다시 시작 (Steam이 FM27 실행 중으로 잡지 않게)");
+                            return true;
+                        }
+                }
+                YLog.Write("[경고] Explorer로 다시 시작하지 못해 이 창을 그대로 씀");
+                return false;
+            }
+            catch (Exception e)
+            {
+                YLog.Write("[경고] 다시 시작 못 함: " + e.Message);
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Yagobi's own log (%LOCALAPPDATA%\Yagobi\Yagobi.log): start, connection, screen engine problems.
+    /// The mod puts it in the "문제 보고" zip. Kept small: over 256 KB it becomes Yagobi.1.log.
+    /// </summary>
+    internal static class YLog
+    {
+        private static readonly object Gate = new object();
+
+        public static void Write(string line)
+        {
+            try
+            {
+                lock (Gate)
+                {
+                    Directory.CreateDirectory(Settings.Folder);
+                    string file = Path.Combine(Settings.Folder, "Yagobi.log");
+                    if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024)
+                    {
+                        string old = Path.Combine(Settings.Folder, "Yagobi.1.log");
+                        if (File.Exists(old)) File.Delete(old);
+                        File.Move(file, old);
+                    }
+                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " " + line + "\r\n", new System.Text.UTF8Encoding(false));
+                }
+            }
+            catch (Exception) { /* a diagnostic only */ }
         }
     }
 
@@ -164,14 +238,17 @@ namespace Yagobi
                 Directory.CreateDirectory(Settings.Folder);
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"));
                 await _web.EnsureCoreWebView2Async(environment);
+                YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
             }
             catch (WebView2RuntimeNotFoundException)
             {
+                YLog.Write("[오류] WebView2 런타임이 없음");
                 NoEngine();
                 return;
             }
             catch (Exception e)
             {
+                YLog.Write("[오류] 화면 엔진 시작 실패: " + e);
                 MessageBox.Show(this, "화면 엔진을 시작하지 못했어요.\n\n" + e.Message + "\n\n브라우저로 대신 열게요.", "Yagobi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 OpenOutside(_home);
                 Close();
@@ -211,11 +288,19 @@ namespace Yagobi
                 e.Cancel = true;
                 OpenOutside(e.Uri);
             };
+            // The page's renderer can stop (low memory, a driver reset): noted, and the page comes back.
+            core.ProcessFailed += (s, e) =>
+            {
+                YLog.Write("[오류] 화면 프로세스 문제: " + e.ProcessFailedKind + " · " + e.Reason);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                    try { BeginInvoke((Action)(() => { try { _web.CoreWebView2.Reload(); } catch (Exception) { } })); } catch (Exception) { }
+            };
             core.NavigationCompleted += (s, e) =>
             {
                 if (!_onDashboard) return;
                 if (!e.IsSuccess)
                 {
+                    YLog.Write("대시보드 연결 끊김 (" + e.WebErrorStatus + "): 다시 기다림");
                     // The game closed before the page came: wait again.
                     _onDashboard = false;
                     ShowWaiting();
@@ -245,6 +330,7 @@ namespace Yagobi
                 return;
             }
             if (on == _mini) return;
+            YLog.Write(on ? "미니 모드 켬" + (tiny ? " (아주 작게)" : "") : "미니 모드 끔");
             _mini = on;
             _tiny = on && tiny;
             if (on)
@@ -316,6 +402,7 @@ namespace Yagobi
             if (!up || _onDashboard || IsDisposed) return;
             _retry.Stop();
             _onDashboard = true;
+            YLog.Write("게임에 연결됨");
             _web.CoreWebView2.Navigate(_home);
         }
 

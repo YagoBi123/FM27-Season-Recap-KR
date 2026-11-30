@@ -31,21 +31,33 @@
     <button type="button" class="mode" data-mode="report"><i class="book">▤</i><span>시즌 결산</span><small>결산 리포트 전체</small></button>
   </nav>
   <nav class="subs" id="subs" aria-label="LIVE 화면">
+    <p class="sub-group">팀</p>
     <button type="button" class="sub" data-view="now"><i>📊</i><span>현황</span><kbd>1</kbd></button>
     <button type="button" class="sub" data-view="predict"><i>🔮</i><span>예측</span><kbd>2</kbd></button>
     <button type="button" class="sub" data-view="squad"><i>👥</i><span>스쿼드</span><kbd>3</kbd></button>
     <button type="button" class="sub" data-view="youth"><i>🌱</i><span>유소년</span><kbd>Y</kbd></button>
+    <p class="sub-group">기록</p>
     <button type="button" class="sub" data-view="stats"><i>📈</i><span>기록실</span><kbd>4</kbd></button>
     <button type="button" class="sub" data-view="records"><i>🏆</i><span>기록·수상</span><kbd>5</kbd></button>
     <button type="button" class="sub" data-view="market"><i>💼</i><span>이적시장</span><kbd>6</kbd></button>
     <button type="button" class="sub" data-view="ach"><i>🏅</i><span>업적</span><kbd>7</kbd></button>
+    <p class="sub-group">이야기</p>
     <button type="button" class="sub" data-view="story"><i>📰</i><span>스토리</span><kbd>8</kbd></button>
     <button type="button" class="sub" data-view="diary"><i>📔</i><span>다이어리</span><kbd>9</kbd></button>
     <button type="button" class="sub" data-view="trophy"><i>🏆</i><span>트로피룸</span><kbd>0</kbd></button>
+    <p class="sub-group">즐길 거리</p>
+    <button type="button" class="sub" data-view="cards"><i>🎴</i><span>카드</span><kbd>C</kbd></button>
+    <button type="button" class="sub" data-view="fans"><i>🗳️</i><span>팬 투표</span><kbd>V</kbd></button>
+    <button type="button" class="sub" data-view="club"><i>🏟️</i><span>클럽하우스</span><kbd>H</kbd></button>
   </nav>
-  <p class="side-tip">숫자키 1~9, 0으로 바로 이동</p>
+  <p class="side-tip">숫자키 1~9·0, Y·C·V·H로 바로 이동</p>
+  <div class="side-tools">
   <button type="button" class="soundbtn" id="soundBtn">🔕 효과음 꺼짐</button>
   <button type="button" class="soundbtn" id="achPopBtn">🏅 업적 알림 켜짐</button>
+  <button type="button" class="soundbtn" id="notiBtn" title="테마, 글자 크기, 팝업과 알림을 골라요"><i>⚙️</i><span>설정 · 테마</span></button>
+  <button type="button" class="soundbtn" id="backupBtn" title="Yagobi 기록을 파일로 백업하고 되살려요"><i>💾</i><span>기록 백업</span></button>
+  <button type="button" class="soundbtn" id="diagBtn" title="오류가 났을 때 기록 묶음을 만들어 제보해요"><i>🐞</i><span>버그·제안 보내기</span></button>
+  </div>
 </aside>
 <div class="content">
 <div class="banner" id="banner" hidden></div>
@@ -61,6 +73,9 @@
   <section class="view" id="view-story"></section>
   <section class="view" id="view-diary"></section>
   <section class="view" id="view-trophy"></section>
+  <section class="view" id="view-cards"></section>
+  <section class="view" id="view-fans"></section>
+  <section class="view" id="view-club"></section>
   <section class="view" id="view-mini"></section>
   <section class="view" id="view-report">
     <div class="report-bar"><span id="reportNote">결산 리포트</span><button class="ghost" id="reportReload" type="button" hidden>새 결산 불러오기</button></div>

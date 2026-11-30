@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
@@ -126,6 +126,20 @@ namespace SeasonReview
         /// <summary>The dashboard's "refresh now" button.</summary>
         public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
 
+        /// <summary>
+        /// Something happened in the game that the dashboard should show without waiting for the next day:
+        /// a match just ended (soon, with the player stats too), or the game finished processing (at the
+        /// usual pace of one automatic read every 20 seconds).
+        /// </summary>
+        public static void GameEvent(bool matchEnded)
+        {
+            if (matchEnded) { _refreshRequested = true; _statsRequested = true; }
+            else _eventRequested = true;
+        }
+        private static volatile bool _eventRequested;
+        /// <summary>A read the person asked for is still waiting.</summary>
+        public static bool RefreshPending => _refreshRequested;
+
         /// <summary>AI edition: the AI's writing for the dashboard (interview, column, match pieces), from a report. Null in the basic edition.</summary>
         public static Func<ReportDocument, object> AiPart;
         /// <summary>Writes one line to the mod's log (set by the plugin); used for one-time notes.</summary>
@@ -143,7 +157,9 @@ namespace SeasonReview
                 // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
                 if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;
                 if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
-                if (_refreshRequested || _json == null) return true;
+                if (_refreshRequested || _eventRequested || _json == null) return true;
+                // Also every 90 seconds on the same game day (news, injuries, a deal done while the date stays).
+                if (DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(90)) return true;
                 return gameDate is DateTime day && (_gameDate == null || _gameDate.Value.Date != day.Date);
             }
         }
@@ -152,12 +168,36 @@ namespace SeasonReview
         {
             lock (Gate) _refreshStarted = DateTime.UtcNow;
             _refreshRequested = false;
+            _eventRequested = false;
         }
+
+        private static string _lastWho;
+        private static int _lastPlayed, _shortReads;
 
         /// <summary>Takes a finished read. The full report page is rendered in the background.</summary>
         public static void Publish(SeasonData data, ReportDocument document, string source, Func<double, string> money = null)
         {
             if (data == null || document == null) return;
+            // A read that came back short (fewer played matches than the last one for the same career,
+            // club and season, on the same day or later) is a partial read: kept out, so the dashboard does
+            // not lose matches and then show them again as new.
+            int played = data.Matches?.Count ?? 0;
+            string who = (data.Career ?? "") + "|" + (data.Club ?? "") + "|" + (data.Season ?? "");
+            lock (Gate)
+            {
+                if (who == _lastWho && played < _lastPlayed && (data.Date == null || _gameDate == null || data.Date.Value >= _gameDate.Value))
+                {
+                    if (++_shortReads <= 3)
+                    {
+                        Trace?.Invoke("Yagobi: a read came back with " + played + " matches instead of " + _lastPlayed + "; kept the last one.");
+                        return;
+                    }
+                    // Three short reads in a row: the game really has fewer now (a match removed, a reload).
+                }
+                _shortReads = 0;
+                _lastWho = who;
+                _lastPlayed = played;
+            }
             try
             {
                 long version;
@@ -720,6 +760,10 @@ namespace SeasonReview
             public string wageText;
             /// <summary>v5.0: morale as the game words it, and the best position text.</summary>
             public string morale, bestPos;
+            /// <summary>v5.1: the value range the game shows for the player (its own formatted text), for the transfer report.</summary>
+            public string valueMin, valueMax;
+            /// <summary>v5.1: nationality as the game names it.</summary>
+            public string nation;
         }
 
         internal sealed class Injury { public string player, what, duration; public int? days; }
@@ -1035,6 +1079,7 @@ namespace SeasonReview
                     joinedMid = p.JoinedMidSeason,
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition,
+                    valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
                 });
             }
         }

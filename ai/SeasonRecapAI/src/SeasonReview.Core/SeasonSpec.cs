@@ -51,6 +51,8 @@ namespace SeasonReview
             "LoanClub.Name", "LoanAppearances", "LoanGoals", "LoanAssists", "LoanAverageRating", "Morale",
             "InternationalDebutDate", "InternationalCapsAndGoalsString", "InternationalAppearancesThisSeason",
             "ScoutedMinValue", "ScoutedMaxValue",
+            // v5.1: nationality (Yagobi's local-players challenge and the paper).
+            "Nation.Name",
         };
 
         private static Spec InjuryRow() => new Spec()

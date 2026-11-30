@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -77,6 +77,8 @@ namespace SeasonReview
         public List<AiPiece> Signings { get; set; } = new();
         /// <summary>A short terrace chant about the team (dashboard).</summary>
         public string Chant { get; set; }
+        /// <summary>v5.1: a studio panel of invented pundits, each with a voice (dashboard paper).</summary>
+        public List<AiPundit> Pundits { get; set; } = new();
 
         public bool IsEmpty => Fans.Count == 0 && Newspaper == null && Interview.Count == 0 && Column.Count == 0 && RivalFans.Count == 0 && Documentary == null
             && LastMatch == null && NextMatch == null && (Signings == null || Signings.Count == 0);
@@ -108,6 +110,13 @@ namespace SeasonReview
     }
 
     /// <summary>A short piece for the dashboard: a title, a few sentences, and who it is about.</summary>
+    internal sealed class AiPundit
+    {
+        public string Name { get; set; }
+        public string Role { get; set; }
+        public string Text { get; set; }
+    }
+
     internal sealed class AiPiece
     {
         public string Title { get; set; }
@@ -206,7 +215,10 @@ namespace SeasonReview
   ""lastmatch"": { ""about"": ""상대 팀 이름"", ""title"": ""직전 경기 기사 제목"", ""text"": ""경기 기사 2~3문장"", ""player"": ""이 경기의 주인공 선수(기록에 있는 이름, 모르면 빈 문자열)"" },
   ""nextmatch"": { ""about"": ""상대 팀 이름"", ""title"": ""다음 경기 프리뷰 제목"", ""text"": ""프리뷰 2문장(관전 포인트)"", ""player"": ""주목할 우리 선수"" },
   ""signings"": [ { ""player"": ""영입 선수 이름"", ""title"": ""한 줄 평가(재치 있게, 15자 안팎)"", ""text"": ""평가 1~2문장: 이적료 대비 활약"" } ],
-  ""chant"": ""우리 팀 응원가 가사 2줄 (실존 노래 가사 인용 금지, 새로 지은 것)""
+  ""chant"": ""우리 팀 응원가 가사 2줄 (실존 노래 가사 인용 금지, 새로 지은 것)"",
+  ""pundits"": [ { ""name"": ""가상 해설가 이름"", ""role"": ""경력·성격 한 줄(예: 전 국가대표 수비수 · 독설가)"", ""text"": ""우리 팀에 대한 한마디 1~2문장"" } ]
+- pundits는 방송 스튜디오 해설진 3~4명. 모두 지어낸 가상 인물이야: 실존 선수·감독·해설가의 이름, 별명, 유명한 말버릇은 쓰지 마.
+  성격을 서로 다르게: 매운맛 독설가, 차분한 전술 분석가, 공격수 출신 열정파, 유머러스한 진행자 등. 기록에 있는 사실만 근거로, 비하·욕설 없이.
 - signings는 아래 영입 목록의 선수만, 활약이 좋으면 칭찬, 부진하면 유쾌하게 꼬집기(비하 금지).
 " + LiveFacts.Trim() + "\n";
             return
@@ -337,6 +349,10 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
                 if (root.TryGetProperty("signings", out var signings) && signings.ValueKind == JsonValueKind.Array)
                     foreach (var item in signings.EnumerateArray().Take(16))
                         if (Piece(item, 300) is { } signing && signing.Player != null) result.Signings.Add(signing);
+                if (root.TryGetProperty("pundits", out var pundits) && pundits.ValueKind == JsonValueKind.Array)
+                    foreach (var item in pundits.EnumerateArray().Take(5))
+                        if (item.ValueKind == JsonValueKind.Object && Str(item, "text", 300) is string say)
+                            result.Pundits.Add(new AiPundit { Name = Str(item, "name", 30) ?? "해설가", Role = Str(item, "role", 60), Text = say });
                 if (root.TryGetProperty("chant", out var chant) && chant.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(chant.GetString()))
                     result.Chant = Cut(chant.GetString().Trim(), 200);
                 return result.IsEmpty ? null : result;
@@ -571,6 +587,19 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             return null;
         }
 
+        private static readonly HashSet<Process> Running = new();
+        private static int _exitWatched;
+        private static void WatchExit()
+        {
+            if (Interlocked.Exchange(ref _exitWatched, 1) == 1) return;
+            AppDomain.CurrentDomain.ProcessExit += (s, e) =>
+            {
+                Process[] left;
+                lock (Running) left = Running.ToArray();
+                foreach (var p in left) try { if (!p.HasExited) p.Kill(true); } catch (Exception) { }
+            };
+        }
+
         /// <summary>
         /// Runs the tool once with the request on standard input, in an empty working folder, and
         /// returns its answer. Throws with a short reason when the tool fails or takes too long.
@@ -612,24 +641,32 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
                 start.Arguments = args;
             }
             using var process = Process.Start(start) ?? throw new InvalidOperationException("could not start " + engine);
+            // If the game closes while the AI still writes, the tool goes with it (left running, Steam would
+            // keep showing FM27 as running until it finished).
+            lock (Running) Running.Add(process);
+            WatchExit();
             var output = new StringBuilder();
             var errors = new StringBuilder();
-            process.OutputDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
-            process.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (errors) { if (errors.Length < 4000) errors.AppendLine(e.Data); } };
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-            process.StandardInput.Write(prompt);
-            process.StandardInput.Close();
-            var deadline = DateTime.UtcNow.AddSeconds(Math.Max(30, timeoutSeconds));
-            while (!process.WaitForExit(500))
+            try
             {
-                if (cancel.IsCancellationRequested || DateTime.UtcNow > deadline)
+                process.OutputDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+                process.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (errors) { if (errors.Length < 4000) errors.AppendLine(e.Data); } };
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+                process.StandardInput.Write(prompt);
+                process.StandardInput.Close();
+                var deadline = DateTime.UtcNow.AddSeconds(Math.Max(30, timeoutSeconds));
+                while (!process.WaitForExit(500))
                 {
-                    try { process.Kill(true); } catch (Exception) { }
-                    throw new TimeoutException(engine + " took too long");
+                    if (cancel.IsCancellationRequested || DateTime.UtcNow > deadline)
+                    {
+                        try { process.Kill(true); } catch (Exception) { }
+                        throw new TimeoutException(engine + " took too long");
+                    }
                 }
+                process.WaitForExit();
             }
-            process.WaitForExit();
+            finally { lock (Running) Running.Remove(process); }
             string answer = null;
             try { if (File.Exists(outFile)) { answer = File.ReadAllText(outFile, Encoding.UTF8); File.Delete(outFile); } }
             catch (Exception) { }

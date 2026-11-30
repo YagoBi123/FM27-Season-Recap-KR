@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -700,7 +700,18 @@ namespace SeasonReview
             try
             {
                 var bindings = GameReader.TryGetBindings();
-                if (bindings == null || BusyInGame(bindings) || GameBusy()) return false;
+                if (bindings == null) return false;
+                NoteGameEvents(bindings);
+                if (BusyInGame(bindings) || GameBusy())
+                {
+                    // For a problem report: why "지금 갱신" waits (once a minute at most).
+                    if (LiveHub.RefreshPending && DateTime.UtcNow - _waitNoted > TimeSpan.FromSeconds(60))
+                    {
+                        _waitNoted = DateTime.UtcNow;
+                        Plugin.L.LogInfo("Yagobi refresh waits: " + (InMatch(bindings) ? "match on" : GameReader.Peek(bindings, "GameProcessing") == "True" ? "game processing" : "reader busy"));
+                    }
+                    return false;
+                }
                 DateTime? day = GameText.TryParseGameDate(GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
                 if (!LiveHub.WantsRefresh(day))
                 {
@@ -723,6 +734,34 @@ namespace SeasonReview
                 Plugin.L.LogWarning("Yagobi refresh failed: " + e.Message);
                 return false;
             }
+        }
+
+        // Yagobi after a match or a busy stretch: the match screen was left (the result, the table and the
+        // player stats are new), or the game stopped processing (news, a deal done): read again then,
+        // not only when the day changes.
+        private bool _matchSeen, _processingSeen;
+        private DateTime _waitNoted;
+        private void NoteGameEvents(SI.Bindable.Bindings bindings)
+        {
+            try
+            {
+                bool match = InMatch(bindings);
+                bool processing = GameReader.Peek(bindings, "GameProcessing") == "True";
+                if (match) _matchSeen = true;
+                else if (_matchSeen)
+                {
+                    _matchSeen = false;
+                    LiveHub.GameEvent(matchEnded: true);
+                    Trail.Mark("yagobi: match over, reading again");
+                }
+                if (processing) _processingSeen = true;
+                else if (_processingSeen)
+                {
+                    _processingSeen = false;
+                    LiveHub.GameEvent(matchEnded: false);
+                }
+            }
+            catch (Exception) { /* only a hint for the next read */ }
         }
 
         private void OnLiveStats(GameRecord raw)

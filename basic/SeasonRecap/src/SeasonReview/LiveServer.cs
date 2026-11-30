@@ -178,6 +178,22 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", AiAsk?.Invoke(body) ?? NoAi);
                         return;
                     }
+                    if (method == "POST" && path == "/api/log")
+                    {
+                        // A script error (or a short note) from the Yagobi page, kept in the event log.
+                        Diagnostics.Page(ReadBody(stream, rest, length));
+                        Send(stream, 200, "application/json", "{\"ok\":true}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/diag/bundle")
+                    {
+                        // "문제 보고": the logs and facts in one zip on the desktop; the folder opens.
+                        string file = Diagnostics.Bundle(ReadBody(stream, rest, length));
+                        if (file != null) UpdateInstaller.LaunchOutside(Path.GetDirectoryName(file));
+                        Send(stream, 200, "application/json; charset=utf-8", file == null ? "{\"ok\":false}"
+                            : "{\"ok\":true,\"name\":\"" + JsonText(Path.GetFileName(file)) + "\",\"folder\":\"" + JsonText(Diagnostics.Hide(Path.GetDirectoryName(file))) + "\"}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/update/install")
                     {
                         UpdateInstaller.Start();
@@ -324,6 +340,18 @@ namespace SeasonReview
         }
 
         /// <summary>A small request body (UTF-8, at most 32 KB); longer ones are cut.</summary>
+        private static string JsonText(string text)
+        {
+            var b = new StringBuilder();
+            foreach (char c in text ?? "")
+            {
+                if (c == '"' || c == '\\') b.Append('\\').Append(c);
+                else if (c < ' ') b.Append(' ');
+                else b.Append(c);
+            }
+            return b.ToString();
+        }
+
         private static string ReadBody(NetworkStream stream, byte[] rest, int length)
         {
             if (length <= 0) return "";
