@@ -1,0 +1,191 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace Yagobi
+{
+    /// <summary>What the update check found. Error is null when the check went through.</summary>
+    internal sealed class UpdateInfo
+    {
+        public string GameDir;
+        public string Edition;
+        public string Installed;
+        public string Latest;
+        public string ZipUrl;
+        public string Error;
+        public bool Newer;
+
+        public string EditionKo { get { return Edition == "AI" ? "AI판" : "기본판"; } }
+    }
+
+    /// <summary>
+    /// Updating while FM27 is closed. The mod inside the game can only check for updates while the game
+    /// runs and can only install them after it closes; from the waiting screen Yagobi does both itself:
+    /// it reads the installed edition and version from the game folder, asks GitHub for the newest release,
+    /// downloads that edition's zip and starts the edition's own installer (the same one the mod starts).
+    /// Uses only what .NET Framework 4.8 has built in (no extra references).
+    /// </summary>
+    internal static class Updater
+    {
+        private const string Repository = "YagoBi123/FM27-Season-Recap-KR";
+        public const string ReleasePage = "https://github.com/" + Repository + "/releases/latest";
+
+        private static readonly Regex Asset = new Regex(
+            @"""browser_download_url""\s*:\s*""(https://[^""]+-(AI|Basic)-v(\d+(?:\.\d+){1,3})\.zip)""",
+            RegexOptions.IgnoreCase);
+
+        /// <summary>The FM27 folder the installer remembered, or null.</summary>
+        public static string GameDir()
+        {
+            try
+            {
+                string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SeasonRecapKR", "gamedir.txt");
+                if (!File.Exists(file)) return null;
+                string folder = File.ReadAllText(file, Encoding.UTF8).Trim().Trim('﻿').Trim();
+                return folder.Length > 0 && Directory.Exists(folder) ? folder : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Which edition is installed in the game folder, and its version ("5.8.10").</summary>
+        public static bool Installed(string gameDir, out bool ai, out string version)
+        {
+            ai = false;
+            version = null;
+            try
+            {
+                string aiDll = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI", "SeasonRecapAI.dll");
+                string basicDll = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapKR", "SeasonRecapKR.dll");
+                string dll = null;
+                if (File.Exists(aiDll)) { dll = aiDll; ai = true; }
+                else if (File.Exists(basicDll)) dll = basicDll;
+                if (dll == null) return false;
+                try
+                {
+                    string text = FileVersionInfo.GetVersionInfo(dll).FileVersion;
+                    Version parsed;
+                    if (!string.IsNullOrEmpty(text) && Version.TryParse(text.Trim(), out parsed)) version = Three(parsed).ToString();
+                }
+                catch (Exception) { version = null; }
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        private static Version Three(Version v)
+        {
+            return new Version(Math.Max(0, v.Major), Math.Max(0, v.Minor), Math.Max(0, v.Build));
+        }
+
+        private static WebClient NewClient()
+        {
+            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch (Exception) { }
+            var client = new WebClient();
+            client.Encoding = Encoding.UTF8;
+            client.Headers[HttpRequestHeader.UserAgent] = "Yagobi-Updater";
+            return client;
+        }
+
+        /// <summary>Looks at the game folder and at the newest release on GitHub.</summary>
+        public static async Task<UpdateInfo> CheckAsync()
+        {
+            var info = new UpdateInfo();
+            try
+            {
+                info.GameDir = GameDir();
+                if (info.GameDir == null) { info.Error = "nogame"; return info; }
+                bool ai;
+                string installed;
+                if (!Installed(info.GameDir, out ai, out installed)) { info.Error = "nomod"; return info; }
+                info.Edition = ai ? "AI" : "Basic";
+                info.Installed = installed;
+
+                string json;
+                using (var client = NewClient())
+                    json = await client.DownloadStringTaskAsync(new Uri("https://api.github.com/repos/" + Repository + "/releases/latest"));
+
+                Version best = null;
+                string url = null;
+                foreach (Match match in Asset.Matches(json ?? ""))
+                {
+                    if (!string.Equals(match.Groups[2].Value, info.Edition, StringComparison.OrdinalIgnoreCase)) continue;
+                    Version found;
+                    if (!Version.TryParse(match.Groups[3].Value, out found)) continue;
+                    found = Three(found);
+                    if (best == null || found > best) { best = found; url = match.Groups[1].Value; }
+                }
+                if (best == null) { info.Error = "noasset"; return info; }
+                info.Latest = best.ToString();
+                info.ZipUrl = url;
+                Version current;
+                info.Newer = installed == null || !Version.TryParse(installed, out current) || best > Three(current);
+            }
+            catch (Exception e)
+            {
+                info.Error = "net:" + e.Message;
+            }
+            return info;
+        }
+
+        /// <summary>
+        /// Downloads the edition's zip and writes the two small scripts that unpack it and run its installer.
+        /// Returns the .cmd to start. The .cmd holds only ASCII (a Korean folder name would be garbled by the
+        /// console code page) and finds the script beside itself; the script is UTF-8 with BOM, as Windows
+        /// PowerShell expects.
+        /// </summary>
+        public static async Task<string> DownloadAsync(UpdateInfo info, Action<int> progress)
+        {
+            string parent = Path.Combine(Settings.Folder, "update");
+            if (Directory.Exists(parent))
+                foreach (var old in Directory.GetDirectories(parent))
+                    try { Directory.Delete(old, true); } catch (Exception) { /* still in use: left for next time */ }
+            string work = Path.Combine(parent, info.Latest + "-" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture));
+            Directory.CreateDirectory(work);
+            string zip = Path.Combine(work, "update.zip");
+
+            using (var client = NewClient())
+            {
+                client.DownloadProgressChanged += (s, e) =>
+                {
+                    try { if (progress != null) progress(e.ProgressPercentage); } catch (Exception) { }
+                };
+                await client.DownloadFileTaskAsync(new Uri(info.ZipUrl), zip);
+            }
+            if (!File.Exists(zip) || new FileInfo(zip).Length < 200000) throw new IOException("받은 파일이 온전하지 않아요.");
+
+            string game = (info.GameDir ?? "").TrimEnd('\\', '/').Replace("'", "''");
+            var script = new StringBuilder();
+            script.Append("$code = 1\r\n");
+            script.Append("try {\r\n");
+            script.Append("    Write-Host 'Yagobi 업데이트를 준비하고 있어요.'\r\n");
+            script.Append("    $files = Join-Path $PSScriptRoot 'files'\r\n");
+            script.Append("    Expand-Archive -LiteralPath (Join-Path $PSScriptRoot 'update.zip') -DestinationPath $files -Force -ErrorAction Stop\r\n");
+            script.Append("    $installer = Get-ChildItem -LiteralPath $files -Recurse -Filter 'install.ps1' -ErrorAction Stop | Select-Object -First 1\r\n");
+            script.Append("    if (-not $installer) { throw '받은 파일에 설치 프로그램이 없어요.' }\r\n");
+            script.Append("    & $installer.FullName -GameDir '" + game + "'\r\n");
+            script.Append("    $code = $LASTEXITCODE\r\n");
+            script.Append("}\r\n");
+            script.Append("catch { Write-Host ('업데이트를 끝내지 못했어요. ' + $_.Exception.Message) -ForegroundColor Red }\r\n");
+            script.Append("if ($code -ne 0) { [void](Read-Host '창을 닫으려면 Enter를 누르세요') }\r\n");
+            script.Append("else { Write-Host '이 창은 5초 뒤에 저절로 닫혀요.'; Start-Sleep -Seconds 5 }\r\n");
+            File.WriteAllText(Path.Combine(work, "Yagobi-update.ps1"), script.ToString(), new UTF8Encoding(true));
+
+            string launcher = Path.Combine(work, "Yagobi-update.cmd");
+            File.WriteAllText(launcher,
+                "@echo off\r\ncd /d \"%~dp0\"\r\n\"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -STA -ExecutionPolicy Bypass -File \"%~dp0Yagobi-update.ps1\"\r\n",
+                Encoding.ASCII);
+            return launcher;
+        }
+
+        /// <summary>Opens the installer window.</summary>
+        public static void Launch(string launcher)
+        {
+            Process.Start(new ProcessStartInfo(launcher) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(launcher) ?? "" });
+        }
+    }
+}

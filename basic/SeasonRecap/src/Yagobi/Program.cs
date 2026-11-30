@@ -269,6 +269,9 @@ namespace Yagobi
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
+                else if (message == "update:check") CheckUpdate(true);
+                else if (message == "update:install") StartUpdate(false);
+                else if (message == "update:reinstall") StartUpdate(true);
                 else if (message != null && message.StartsWith("opacity:", StringComparison.Ordinal)
                     && int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int percent))
                 {
@@ -297,7 +300,8 @@ namespace Yagobi
             };
             core.NavigationCompleted += (s, e) =>
             {
-                if (!_onDashboard) return;
+                // The waiting screen is up: show what is known about updates, and look once.
+                if (!_onDashboard) { PushUpdate(); CheckUpdate(false); return; }
                 if (!e.IsSuccess)
                 {
                     YLog.Write("대시보드 연결 끊김 (" + e.WebErrorStatus + "): 다시 기다림");
@@ -379,6 +383,94 @@ namespace Yagobi
             _retry.Start();
         }
 
+        // ── Updating from the waiting screen (FM27 closed) ──
+        private UpdateInfo _update;
+        private bool _updateChecking, _updateBusy;
+        private string _updateState = "", _updateText = "";
+        private int _updatePercent;
+        private DateTime _updateAt = DateTime.MinValue;
+
+        private static string Js(string text)
+        {
+            return (text ?? "").Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ");
+        }
+
+        private void SetUpdate(string state, string text, int percent)
+        {
+            _updateState = state ?? "";
+            _updateText = text ?? "";
+            _updatePercent = percent;
+            PushUpdate();
+        }
+
+        /// <summary>Hands the update state to the waiting page (it does nothing on the dashboard).</summary>
+        private void PushUpdate()
+        {
+            if (!_ready || _onDashboard || IsDisposed) return;
+            try
+            {
+                _web.CoreWebView2.ExecuteScriptAsync("if(window.yUpd)yUpd('" + Js(_updateState) + "','" + Js(_updateText) + "'," + _updatePercent.ToString(CultureInfo.InvariantCulture) + ");");
+            }
+            catch (Exception) { }
+        }
+
+        private async void CheckUpdate(bool force)
+        {
+            if (_updateChecking || _updateBusy) return;
+            if (!force && _updateAt != DateTime.MinValue && DateTime.UtcNow - _updateAt < TimeSpan.FromMinutes(30)) return;
+            _updateChecking = true;
+            SetUpdate("checking", "업데이트를 확인하고 있어요…", 0);
+            UpdateInfo info = null;
+            try { info = await Updater.CheckAsync(); }
+            catch (Exception e) { YLog.Write("[경고] 업데이트 확인 실패: " + e.Message); }
+            _updateChecking = false;
+            if (IsDisposed) return;
+            _update = info;
+            _updateAt = DateTime.UtcNow;
+            if (info == null) { SetUpdate("error", "업데이트를 확인하지 못했어요.", 0); return; }
+            if (info.Error == "nogame" || info.Error == "nomod")
+            {
+                YLog.Write("업데이트 확인 건너뜀: 설치된 모드를 찾지 못함 (" + info.Error + ")");
+                SetUpdate("none", "", 0);
+                return;
+            }
+            if (info.Error != null)
+            {
+                YLog.Write("[경고] 업데이트 확인 실패: " + info.Error);
+                SetUpdate("error", info.Error == "noasset" ? "새 버전 파일을 찾지 못했어요." : "업데이트를 확인하지 못했어요. 인터넷 연결을 확인해 주세요.", 0);
+                return;
+            }
+            string have = info.Installed == null ? "" : "v" + info.Installed + " · ";
+            YLog.Write("업데이트 확인: 설치 " + (info.Installed ?? "?") + " · 최신 " + info.Latest + " · " + info.Edition);
+            if (info.Newer) SetUpdate("available", "새 버전 v" + info.Latest + " 이 나왔어요 (지금 " + have + info.EditionKo + ")", 0);
+            else SetUpdate("latest", "최신 버전이에요 (" + have + info.EditionKo + ")", 0);
+        }
+
+        private async void StartUpdate(bool again)
+        {
+            if (_updateBusy || _update == null || _update.ZipUrl == null || (!again && !_update.Newer)) return;
+            _updateBusy = true;
+            YLog.Write("업데이트 받기 시작: " + _update.Latest);
+            SetUpdate("downloading", "v" + _update.Latest + " 받는 중…", 0);
+            try
+            {
+                string label = "v" + _update.Latest + " 받는 중…";
+                string launcher = await Updater.DownloadAsync(_update, percent =>
+                {
+                    try { BeginInvoke((Action)(() => { if (_updateState == "downloading") SetUpdate("downloading", label, Math.Max(0, Math.Min(100, percent))); })); } catch (Exception) { }
+                });
+                Updater.Launch(launcher);
+                YLog.Write("업데이트 설치 창을 엶");
+                SetUpdate("installing", "설치 창이 열렸어요. 설치가 끝나면 Yagobi가 저절로 다시 켜져요.", 100);
+            }
+            catch (Exception e)
+            {
+                YLog.Write("[오류] 업데이트 받기 실패: " + e);
+                _updateBusy = false;
+                SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
+            }
+        }
+
         private async void CheckServer()
         {
             if (!_ready || _onDashboard || _checking) return;
@@ -428,9 +520,28 @@ h1{margin:0 0 6px;font-size:21px}p{margin:0;color:#9aa8bc}
 .dot{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:6px 14px;border-radius:999px;background:rgba(139,149,165,.12);border:1px solid rgba(139,149,165,.35);color:#c9d1dd;font-weight:800;font-size:13px}
 .dot i{width:9px;height:9px;border-radius:50%;background:#8b95a5;animation:p 1.4s ease-in-out infinite}@keyframes p{50%{opacity:.3}}
 ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#182232;text-align:left;color:#c9d1dd;font-size:13.5px}
+.u{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
+.u b{display:block;color:#eef2f8}.u.available{border-color:#f28c28}.u.error b{color:#fca5a5}
+.u small{display:block;margin-top:6px;color:#8b95a5;font-size:12px}
+.bar{display:none;height:8px;margin-top:8px;border-radius:4px;background:#0b1018;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#f28c28}
+.ua{margin-top:8px}.ua button,.ua a{display:none;margin-right:6px;padding:7px 14px;border-radius:9px;border:1px solid #33435c;background:#121a26;color:#eef2f8;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;text-decoration:none}
+.ua #ubtn{background:#f28c28;border-color:#f28c28;color:#1a1206}
 </style>
 <div class=c><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
 <span class=dot><i></i>연결 대기 중</span>
-<ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol></div></html>";
+<ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
+<div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small></div></div>
+<script>
+function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
+function ySet(id,on){document.getElementById(id).style.display=on?'inline-block':'none'}
+function yUpd(s,t,p){var u=document.getElementById('u');if(!s||s=='none'){u.style.display='none';return}
+u.style.display='block';u.className='u '+s;document.getElementById('ut').textContent=t||'';
+document.getElementById('ub').style.display=s=='downloading'?'block':'none';document.getElementById('ui').style.width=(p||0)+'%';
+ySet('ubtn',s=='available');ySet('ure',s=='latest');ySet('uchk',s=='latest'||s=='error'||s=='available');ySet('ulnk',s=='error');
+document.getElementById('us').style.display=(s=='available'||s=='latest')?'block':'none'}
+document.getElementById('ubtn').onclick=function(){yPost('update:install')};
+document.getElementById('uchk').onclick=function(){yPost('update:check')};
+document.getElementById('ure').onclick=function(){yPost('update:reinstall')};
+</script></html>";
     }
 }
