@@ -373,6 +373,29 @@ namespace Yagobi
                 try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true;"); } catch (Exception) { }
+            // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
+            core.DownloadStarting += (s, e) =>
+            {
+                try
+                {
+                    string full = e.ResultFilePath, name = Path.GetFileNameWithoutExtension(full);
+                    const string prefix = "Yagobi_리캡_";
+                    if (name == null || !name.StartsWith(prefix, StringComparison.Ordinal) || !full.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return;
+                    string rest = name.Substring(prefix.Length);
+                    int paren = rest.LastIndexOf(" (", StringComparison.Ordinal);
+                    if (paren > 0 && rest.EndsWith(")", StringComparison.Ordinal)) rest = rest.Substring(0, paren);
+                    int cut = rest.LastIndexOf('_');
+                    if (cut <= 0 || cut >= rest.Length - 1) return;
+                    string folder = rest.Substring(0, cut).Replace('_', ' ').Trim() + " 리캡", page = rest.Substring(cut + 1);
+                    foreach (char c in Path.GetInvalidFileNameChars()) { folder = folder.Replace(c, ' '); page = page.Replace(c, ' '); }
+                    string dir = Path.Combine(Path.GetDirectoryName(full), folder);
+                    Directory.CreateDirectory(dir);
+                    e.ResultFilePath = Path.Combine(dir, page + ".png");
+                    e.Handled = true;
+                }
+                catch (Exception error) { YLog.Write("[알림] 리캡 저장 폴더 만들기 실패: " + error.Message); }
+            };
             core.DocumentTitleChanged += (s, e) => Text = TitleOf(core.DocumentTitle);
             // The page asks for the small always-on-top window (and back).
             core.WebMessageReceived += (s, e) =>
