@@ -189,7 +189,7 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { }
-            if (kind is not ("diary" or "note" or "scout") || string.IsNullOrWhiteSpace(text))
+            if (kind is not ("diary" or "note" or "scout" or "training") || string.IsNullOrWhiteSpace(text))
             {
                 lock (Gate) _askError = "요청을 읽지 못했어요.";
                 return Status();
@@ -292,7 +292,7 @@ namespace SeasonReview
             {
                 if (_answersPath == null) return;
                 // Keep the newest few per kind so the file stays small.
-                foreach (var kind in new[] { "note", "scout", "diary" })
+                foreach (var kind in new[] { "note", "scout", "diary", "training" })
                 {
                     var old = _answers.Where(a => a.Value.kind == kind).OrderByDescending(a => a.Value.at ?? "").Skip(kind == "note" ? 40 : 12).Select(a => a.Key).ToList();
                     foreach (var key in old) _answers.Remove(key);
@@ -333,6 +333,10 @@ namespace SeasonReview
 @"너는 축구 게임 Football Manager 27 속 이 팀의 수석코치이자 단장 보좌야. [요청 자료]는 감독이 적어 둔 메모야.
 팀 상황을 보고 그 메모에 대해 현실적인 조언을 해. 영입이면 필요한 포지션·나이·예산 감각, 전술이면 지금 팀에 맞는지, 목표면 가능성과 방법.
 { ""title"": ""조언 한 줄 요약"", ""text"": ""조언 2~3문단"", ""points"": [ ""바로 할 수 있는 행동"" 3~5개 ] }",
+                "training" =>
+@"너는 축구 게임 Football Manager 27 속 이 팀의 수석코치야. [요청 자료]는 이번 주 일정, 선수별 훈련 평점·경기 감각·지금 개인 훈련, 유망주와 홈그로운 현황이야.
+감독에게 이번 주 훈련 계획을 제안해. 일반 훈련은 경기 사이 간격과 다음 상대에 맞춰 강도와 비중을 정하고, 개인 훈련은 선수마다 포지션·나이·약점에 맞는 종목(예: 18세 이하는 신체 위주)을, 가르칠 만한 플레이 스타일은 그 선수가 잘하는 것에 맞춰 이유와 함께. 출전이 부족한 유망주는 임대, 홈그로운 직전 선수는 지키기도 짚어.
+{ ""title"": ""이번 주 훈련 계획 한 줄"", ""text"": ""일반 훈련 계획 2~3문단"", ""points"": [ ""선수 이름: 개인 훈련 또는 플레이 스타일 추천과 이유"" 4~8개 ] }",
                 _ =>
 @"너는 축구 게임 Football Manager 27 속 이 팀의 수석코치야. [요청 자료]는 다음 상대 분석이야.
 감독에게 하는 경기 전 브리핑을 써. 상대의 흐름과 강점·약점, 우리 팀이 노릴 점, 조심할 점, 우리 팀 키맨.

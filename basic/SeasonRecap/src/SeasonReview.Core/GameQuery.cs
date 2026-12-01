@@ -16,6 +16,9 @@ namespace SeasonReview
         public bool ClubArtworkId, FixtureFinal, SeasonHonours;
         public bool FixtureLineup, MatchPlayer, TransferArtwork, CompetitionHistoryEntry;
         public bool PlayerInjuryHistory;
+        /// <summary>v5.15: each item gets the owning team as its "team" and "human" contexts (the squad and training
+        /// screens pass them for a player's training, morale and home-grown values). Only used under our own team.</summary>
+        public bool OwnerTeamContext;
         public string PlayerPath;
         public string CompetitionIdPath;
         public int SeasonYear;

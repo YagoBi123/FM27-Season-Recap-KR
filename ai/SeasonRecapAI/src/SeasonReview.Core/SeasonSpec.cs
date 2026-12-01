@@ -191,6 +191,50 @@ namespace SeasonReview
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
 
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
+        /// <summary>v5.15 training: our team with its training (key Training), its players (TrainingPlayers),
+        /// this week's days (TrainingWeek) and the week's best and worst trainers.</summary>
+        public const string Training = "Training", TrainingPlayers = "TrainingPlayers", TrainingWeek = "TrainingWeek",
+            TrainingBest = "TrainingBest", TrainingWorst = "TrainingWorst",
+            TrainingYouth1 = "TrainingYouth1", TrainingYouth2 = "TrainingYouth2";
+
+        /// <summary>Per player, everything the training, squad and medical screens show (no hidden values: the reader
+        /// skips any name HiddenValues marks). Paths the game does not know stay empty.</summary>
+        public static readonly string[] TrainingPlayerValues =
+        {
+            "Name", "Age", "UniqueId",
+            "PlayerTraining.TrainingRating", "PlayerTraining.Load", "PlayerTraining.LoadDetail", "PlayerTraining.Workload",
+            "PlayerTraining.RecentChanges", "PlayerTraining.ImprovementOverall", "PlayerTraining.IsTrainingWeakerFoot",
+            "PlayerTraining.TrainingPosition.NewPositionString", "PlayerTraining.TrainingPosition.NewPositionAndRole",
+            "PlayerTraining.AdditionalFocus.IndividualTrainingType.Name",
+            "PlayerTraining.TrainingIntensityOrRest.IndividualTrainingIntensity", "PlayerTraining.TrainingIntensityOrRest.RestDaysRemaining",
+            "PlayerTraining.ProgressReport.ProgressionSummary",
+            "Sharpness", "SharpnessStatusDescription", "Fatigue", "MatchLoad", "MatchLoadDescription", "MatchWorkload",
+            "Morale", "MoraleString", "MentoringEffect",
+            "HomeGrownStatusText", "HomeGrownDueDateString", "PlayerClubsTrainedAtProgress",
+            "IsInjured", "InjuryPreventingTraining", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays",
+            "CurrentInjury.InjuryReturnMinutesRecommendedForNextMatch", "LastInjury.InjuryReturnMinutesRecommendedForNextMatch",
+            "IsOnHoliday", "InternationalReturnDate",
+        };
+
+        /// <summary>v5.15: the training read, under our team with the "team" and "human" contexts the training screen passes.</summary>
+        public static void AddTraining(Spec spec)
+        {
+            var day = new Spec().Value("DayOfTheWeek", "FMCCurrentDayTrainingType", "IsCurrentDay", "HasDayPassed", "OppositionTeam.Name");
+            var rated = new Spec().Value("TrainingPerson.Name", "TrainingPerson.UniqueId", "TrainingRatingAndColour.TrainingRating");
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("human", Spec.Self).Context("Number", 5)
+                .Value("Name", "CanViewTraining", "TeamTraining.AverageTrainingRating", "TeamTraining.LastWeekTrainingCategoryName",
+                    "TeamTraining.LastWeekTrainingTemplateName", "TeamTraining.CurrentWeekTraining",
+                    "TeamTraining.IndividualTrainingOverview.PlayerImprovementCount",
+                    "TeamTraining.IndividualTrainingOverview.PlayerRegressionCount", "SquadRegistrationRulesCompliance")
+                .List("Players", new Spec { OwnerTeamContext = true }.Value(TrainingPlayerValues), 60, TrainingPlayers)
+                .List("TeamTraining.FMCTrainingCurrentWeekTraining", day, 7, TrainingWeek)
+                .List("TeamTraining.TrainingBestRatings", rated, 5, TrainingBest)
+                .List("TeamTraining.TrainingWorstRatings", rated, 5, TrainingWorst), Training);
+            // The youth teams' players too, for the youth individual-training rules (each under its own team).
+            foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam", TrainingYouth1), (Club + ".SecondHighestLevelYouthTeam", TrainingYouth2) })
+                spec.Object(path, new Spec().Context("team", Spec.Self).Context("human", Spec.Self).Value("Name")
+                    .List("Players", new Spec { OwnerTeamContext = true }.Value(TrainingPlayerValues), 45, TrainingPlayers), key);
+        }
         public const string MatchStatsHome = "MatchStatsHome", MatchStatsAway = "MatchStatsAway";
         public const string MatchPlayersHome = "MatchPlayersHome", MatchPlayersAway = "MatchPlayersAway";
 
@@ -353,6 +397,8 @@ namespace SeasonReview
             // v5.13: the numbers of the match we played last, for the match report.
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
             spec.Object(Team + ".LastFixture", MatchAwaySide(), MatchLast + MatchAwayKey);
+            // v5.15: training, sharpness, workload, home-grown progress (the training read; empty values are fine).
+            AddTraining(spec);
 
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",

@@ -571,6 +571,8 @@ namespace SeasonReview
             public List<ScoutFull> scouting;
             /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
             public LiveMatch.Detail lastMatch;
+            /// <summary>v5.15: training ratings, schedule, sharpness, workload and home-grown progress (visible values only).</summary>
+            public TrainingRead.Info training;
             public List<PromiseRow> promises;
             /// <summary>v5.14.2: rival clubs by name (fierce ones first list), null when the game gave none.</summary>
             public List<string> rivals, rivalsFierce;
@@ -944,6 +946,7 @@ namespace SeasonReview
             Try(() => BuildScouting(d, snap, money));
             Try(() => { var m = LiveMatch.DetailOf(d.LastMatchRaw, d.Club); if (m != null && m.done) snap.lastMatch = m; });
             Try(() => BuildRoom(d, snap));
+            Try(() => snap.training = TrainingRead.Build(d.TrainingRaw, d.TrainingYouthRaw));
             Try(() => snap.ai = LiveHub.AiPart?.Invoke(doc));
             Try(() =>
             {

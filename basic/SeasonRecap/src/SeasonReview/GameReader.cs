@@ -474,11 +474,13 @@ namespace SeasonReview
                     contexts = new Dictionary<string, object>(contexts);
                     GameBindings.AddHistoryContexts(payloadType, _seasonYear, contexts);
                 }
-                Il2CppSystem.Object team = itemSpec.FixtureLineup ? work.Request.TeamContext : null;
+                Il2CppSystem.Object team = itemSpec.FixtureLineup || itemSpec.OwnerTeamContext ? work.Request.TeamContext : null;
                 if (team != null)
                 {
                     SetContext(container, "team", ReferenceValue(team));
-                    SetContext(container, "InPossession", TypedValue.Create(true));
+                    if (itemSpec.FixtureLineup) SetContext(container, "InPossession", TypedValue.Create(true));
+                    // Our own team is also the human side; a property that wants another kind of reference simply stays empty.
+                    if (itemSpec.OwnerTeamContext) SetContext(container, "human", ReferenceValue(team));
                 }
                 foreach (var context in contexts)
                 {
