@@ -81,6 +81,8 @@ namespace SeasonReview
             public bool yellow, red;
             /// <summary>v5.14.2: the minute he came on or went off (null when the game gave none).</summary>
             public int? on, off;
+            /// <summary>Body language as the game words it in the match tactics screen, with its level and direction of change (null when not given).</summary>
+            public string body, bodyLv, bodyCh;
             /// <summary>More match numbers by the game's own names (Clearances, PossessionWon, ...), only those above zero.</summary>
             public Dictionary<string, double> x;
         }
@@ -157,6 +159,31 @@ namespace SeasonReview
             return n is int v && v > 0 && v <= 130 ? n : null;
         }
 
+        /// <summary>Adds what the match's own player list knows (minutes on and off, body language) to the players we already have, by name.</summary>
+        private static List<Man> WithSquad(List<Man> men, GameRecord f, string key)
+        {
+            try
+            {
+                if (men == null || f == null) return men;
+                var by = new Dictionary<string, GameRecord>();
+                foreach (var q in f.Items(key + SeasonSpec.MatchSquad))
+                {
+                    var n = SeasonDataBuilder.Text(q.Get("Player.Name")) ?? SeasonDataBuilder.Text(q.Get("Person.Name")) ?? SeasonDataBuilder.Text(q.Get("DisplayString"));
+                    if (n != null && !by.ContainsKey(n)) by[n] = q;
+                }
+                foreach (var m in men)
+                {
+                    if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
+                    m.on = m.on ?? Minute(q, "CameOnMinute", "CameOnMinute"); m.off = m.off ?? Minute(q, "CameOffMinute", "CameOffMinute");
+                    m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString"));
+                    m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel"));
+                    m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType"));
+                }
+            }
+            catch (Exception) { }
+            return men;
+        }
+
         private static List<Man> MenOf(List<GameRecord> rows)
         {
             var list = new List<Man>();
@@ -202,7 +229,7 @@ namespace SeasonReview
                     Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
                         ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
                         ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
-                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
                 }
                 catch (Exception) { }
                 if (f != null && b != null)
@@ -217,6 +244,16 @@ namespace SeasonReview
         }
 
         /// <summary>The players of one side: everyone who played when the game lists them (a finished match), else those on the pitch.</summary>
+        private static string SquadSample(GameRecord f)
+        {
+            try
+            {
+                var x = f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad).FirstOrDefault() ?? f?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad).FirstOrDefault();
+                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(10)) + "]";
+            }
+            catch (Exception) { return ""; }
+        }
+
         private static string IncSample(GameRecord f, GameRecord b)
         {
             try
@@ -268,7 +305,7 @@ namespace SeasonReview
                     att = Whole(f.Get("Attendance")), scorers = SeasonDataBuilder.Text(f.Get("GoalscorersString")),
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
                     hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
-                    hMen = MenOf(Side(f, SeasonSpec.MatchPlayersHome)), aMen = MenOf(Side(f, SeasonSpec.MatchPlayersAway)),
+                    hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome), aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway),
                     hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
             }
