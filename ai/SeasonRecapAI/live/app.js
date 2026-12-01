@@ -12546,7 +12546,7 @@
       var obj = d.leagueObjective, pos = st.position, size = st.size;
       if (!pos) return '시즌이 시작되면 목표 가능성을 같이 따져 보죠.';
       out.push('지금 ' + (size ? size + '팀 중 ' : '') + pos + '위, 승점 ' + (st.points != null ? jos(String(st.points), '이에요', '예요') : '은 아직 없어요') + '.');
-      if (obj) out.push('보드 목표는 「' + esc(obj) + '」 판정이에요.');
+      if (obj) out.push('보드 목표는 「' + esc(obj) + '」예요.');
       if (st.remaining != null) out.push('남은 경기는 ' + st.remaining + '경기' + (st.ppg && (st.played || 0) >= 6 ? ', 지금 페이스면 시즌 승점은 ' + Math.round(st.points + st.ppg * st.remaining) + ' 정도예요.' : '예요.'));
       var early = (st.played || 0) < 6;
       out.push(pos <= 2 ? '이대로만 가면 충분해요.' : size && pos >= size - 3 ? (early ? '아직 초반이에요. 순위표는 몇 경기 뒤에 보죠.' : '지금은 한 경기 한 경기가 결승이에요.') : size && pos <= Math.ceil(size / 4) ? (early ? '출발은 좋아요. 초반 순위에 들뜨지 말고 계속 가죠.' : '지금 자리만 지키면 돼요.') : early ? '아직 초반이라 순위는 큰 의미 없어요.' : '아직 뒤집을 시간은 충분해요.');
