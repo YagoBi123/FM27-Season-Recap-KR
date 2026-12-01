@@ -16,6 +16,14 @@ namespace SeasonReview
         public bool ClubArtworkId, FixtureFinal, SeasonHonours;
         public bool FixtureLineup, MatchPlayer, TransferArtwork, CompetitionHistoryEntry;
         public bool PlayerInjuryHistory;
+        /// <summary>v5.15: each item gets the owning team as its "team" and "human" contexts (the squad and training
+        /// screens pass them for a player's training, morale and home-grown values). Only used under our own team.</summary>
+        public bool OwnerTeamContext;
+        /// <summary>v5.15: this object is the human manager; the reader keeps it for the "human" context
+        /// (<see cref="Human"/>, and the OwnerTeamContext items).</summary>
+        public bool CaptureHuman;
+        /// <summary>v5.15 (test): keep each item's own value for a later write (the focus dropdown rows).</summary>
+        public bool KeepPayload;
         public string PlayerPath;
         public string CompetitionIdPath;
         public int SeasonYear;
@@ -30,6 +38,8 @@ namespace SeasonReview
         public readonly Dictionary<string, object> Contexts = new();
 
         public static readonly object Self = new object();
+        /// <summary>v5.15: the human manager read earlier with <see cref="CaptureHuman"/> (the object itself when not read yet).</summary>
+        public static readonly object Human = new object();
 
         public Spec Context(string name, object value) { Contexts[name] = value; return this; }
 

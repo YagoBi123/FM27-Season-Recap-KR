@@ -4,7 +4,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>SeasonRecapAI</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>5.14.2</Version>
+    <Version>5.15.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -46,6 +46,8 @@
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.CoreModule.dll" />
     <!-- In-game panel (UI Toolkit; the text modules only for font and alignment types). -->
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.UIElementsModule.dll" />
+    <GameReference Include="$(BepInExDir)/interop/SI.UI.dll" />
+    <GameReference Include="$(BepInExDir)/interop/FM.GamePlugin.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.TextCoreTextEngineModule.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.TextRenderingModule.dll" />
     <GameReference Include="$(BepInExDir)/interop/SI.Core.dll" />
