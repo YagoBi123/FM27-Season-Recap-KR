@@ -67,6 +67,15 @@
 - 검사: `minitest.py`(미니 모드 탭·초소형·알림·경기 직후), `mctest.py [폴더]`(테마·폭별 잘림/가로 스크롤/깨진 저장), `mrtest.py`(카드 지급·연출), `node mrsim.js`(시즌 시뮬레이션: 비율 40/30/30 확인).
 - 다음 할 일: 실제 경기 데이터로 야고비 점수 가중치 보정(FM 평점과 비교, 항상 0인 기록 제외), 패스 선(`Fixture.HomePassMap` → `PassMapReference.SubjectTeamPlayerData/PassCombinations`는 프로브에 타입이 안 나와 PC에서 더 깊이 프로브 필요), 미니 모드 새 시안(`/mnt/project-files/yagobi/mock-mini-live.png`, 사용자 선택 대기), 대회 센터(시안 `mock-competitions.png`, 선택 대기), 카드 진화·레전드, 실시간 푸시(SSE).
 
+## v5.14.0 (2026-12-01) 수석 코치 · 3D 경기 화면 패널
+- app.js: `coachTips(d, m)` = 조언 규칙 30여 개(보이는 경기 기록만). `coachMatchTick`이 아직 말하지 않은 가장 급한 조언을 골라요(pr 80 이상은 조용한 간격 무시). 말투는 `coachWrap`.
+- 측면 사용 = 측면 포지션 선수의 패스 수 비교(게임이 공 구역을 주지 않음). 드리블 실패 수도 없어서 볼 뺏김으로 대신.
+- 패널: `?overlay=1` 페이지 + `src/Yagobi/Overlay.cs`. 옮기기 = `overlay:move` → `BeginMove`(클릭 통과 해제) → 페이지가 `ov:pos:dx:dy` → `ov:movedone` → `__ovMoved(fx, fy)`가 `yagobi.overlay`에 place=free 저장.
+- 여러 감독: `NoteGameEvents`가 2초마다 감독 구단 이름을 보고 바뀌면 `LiveHub.RequestRefresh()`.
+- 테스트: `/tmp/rc/coachtest.py`, `/tmp/rc/ovtest.py`, `dev/tmp/tiptest.js`(node, 규칙 문장 전부 출력), `dev/tmp/shot.py`.
+- **실제 게임에서 확인 못 한 것**: 패널 끌어서 옮기기(C# 쪽), 새 조언이 실제 경기에서 뜨는 모습, 감독 전환 자동 다시 읽기, 미니 모드 🎬 자동 숨김. 패널 자체(기록 줄 · 하프타임 브리핑)는 v5.14 작업 중 실제 경기에서 확인.
+- 카드 · 앨범 · 경기 기록실 기록은 커리어 단위 키라 여러 감독 세이브에서는 팀이 섞여요(미해결, 감독별 기록 + 전환기 제안 상태).
+
 ## v5.13.1 (2026-12-01) 1초 라이브 · 미니 모드 자동 숨김
 - **경기 중 읽기의 핵심**: 경기 중에는 바인딩 최상위(`game` 옆)에 **`Match`** 노드(FM.UI.MatchReference)가 생긴다. `Team.NextFixture`는 경기 중에 갱신되지 않는다. `Spec.Global` + `GameReader.ParkGlobal`로 읽는다(`SeasonSpec.MatchView`).
 - 전체 읽기는 10초마다(약 2.4초 걸림), 그 사이 `SeasonSpec.BuildMatchTick`(RequestFrames 40)으로 시간·점수·화면 상태·팀 기록만 1초마다 덮어쓴다(`LiveMatch.Tick`, `Behaviour.TryMatchTick`). 사용자 PC 버밍엄 테스트 세이브에서 실제 경기 2번 확인: 오류 0, 프레임당 평균 0.05~0.09ms.

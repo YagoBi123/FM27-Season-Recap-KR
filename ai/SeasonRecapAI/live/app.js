@@ -139,15 +139,20 @@
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { tidyData(d); } catch (e) { }
       tidy(d);
+      if (isOverlay) { state.data = d; state.version = d.version; state.ovSeen = Date.now(); try { overlayTick(d); } catch (e) { } return; }
       var prev = state.data;
       if (!state.wnAsked) { state.wnAsked = true; setTimeout(function () { try { whatsNewTick(0); } catch (e) { } }, 2500); }
       setTimeout(function () { bigMatchTick(d, 0); }, 6000);
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
-      state.data = d; state.version = d.version; diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
+      state.data = d; state.version = d.version;
+      try { overlayHostTick(d); } catch (e) { }
+      diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
       try { recordOdds(d); } catch (e) { }
       try { perfTick(d); } catch (e) { diagNote('perf ' + e); }
       try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
+      var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
+      if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       try { announce(prev, d); } catch (e) { }
       try { labTick(prev, d); } catch (e) { }
       try { labSnapTick(d); } catch (e) { }
@@ -453,7 +458,7 @@
       + moneyKpi + '</div>';
     var aiNote = safeCard(function () { return aiPreviewNote(d); }), pvCard = (d.next || []).length ? safeCard(function () { return previewCard(d, d.next[0], strengths(d), 'compact'); }) : '', briefHtml = safeCard(function () { return briefCard(d, ''); }), pvInBrief = false;
     var mdayHtml = safeCard(function () { return matchdayCard(d, matchToday); });
-    html = safeCard(function () { return todayCard(d); }) + safeCard(function () { return matchCentreCard(d); }) + safeCard(function () { return liveMatchCard(d); }) + safeCard(function () { return deadlineCard(d); }) + html + (matchToday ? mdayHtml : '') + safeCard(function () { return bigMatchCard(d); });
+    html = safeCard(function () { return todayCard(d); }) + safeCard(function () { var lm = d.liveMatch && d.liveMatch.match; return coachOn('app') && !(lm && lm.live) ? '<div class="co-day">' + coachBox(coachDayLine(d), '오늘의 한마디', null, 'co-slim') + '</div>' : ''; }) + safeCard(function () { return matchCentreCard(d); }) + safeCard(function () { return liveMatchCard(d); }) + safeCard(function () { return deadlineCard(d); }) + html + (matchToday ? mdayHtml : '') + safeCard(function () { return bigMatchCard(d); });
 
     html += '<div class="cols now3"><div class="stack">' + safeCard(function () { return tableCard(d); }) + safeCard(function () { return predWidget(d); }) + safeCard(function () { return milestonesCard(d); }) + '</div><div class="now-side">' + (briefHtml ? '<div class="now-brief">' + briefHtml + '</div>' : '') + '<div class="stack">'
       + '<div class="card"><h3>시즌 흐름<small>라운드별 리그 순위와 승점</small></h3>' + safeCard(function () { return chartSvg(d.chart, true); }) + '</div>' + safeCard(function () { return formCard(d); }) + '</div><div class="stack">' + (matchToday ? '' : mdayHtml) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + safeCard(function () { return moneyCard(d); }) + safeCard(function () { return roomBrief(d); }) + safeCard(function () { return notesCard(d); }) + safeCard(function () { return insightsCard(d); }) + (pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); })) + safeCard(function () { return achFeedCard(d, false); })
@@ -1877,8 +1882,9 @@
     yrep: "data:image/webp;base64,UklGRnw/AABXRUJQVlA4IHA/AACQFAGdASqAAmgBPrFSo02nJCOjI9HLAOAWCWdu1PRCSXjpodzjznsiXqYag75ARy+17OV/xvVH/cfUA56fmR/ZH1dPSD/WvUA/qv8560v+6eoB+53p0/ul8MH9m/8f7Xe2Hqsvp3/Edwv+P8Q/H97W/dfQn0B9dGpT8x/AP73/I+iH/S/u/iX8OtQX8q/p3+99Jj8Hsbc//4/7KewF7B/Y/Ih+X/9X+Y9Rvz3++/s5+4f0AfzP+z/9L1R/xP7O+RT9q/03/n/1HwBfzb+8f+D/P/mx9K/9//9/935+v0r/f//X/c/AP+wnXB9GkiFhycZ4MrGPdrrOz+lz5fLs/UgNjKCoJDsMoibw8bgeRS3y0I6sJRloa64VuTnkubc6GWBJiJdi+dCRu38RlegJS7TpaQtyMKNC1KhEn4pW/32F7/+X+j6/LOXbSyKDi2RDANUIi7FSXtnFTtzXvdmS+7NgX8MhTPWX0c1RpGi/FqBA30tFz8SsLLkx1CXc26b9EEXbSS4S90RCucjRCeYKIFgoHLhIN9A6Ekmb4sRbfNtdeA/SR6fA//Ni/sc6r3lsxqKb32Jf0KoSyeQE6bUPn2fTGB9A8MO3UkCDKCP4XBRO8goEi/A+HVrrilKJiwnhexN0FR4BZK76/Kfmzw1FolblLwYJkk1TJd13RzeCWL4UVSKysBX42XxDNOQVUIXNrHW3AUdpA3Qv4v/cs5g8Pocu5HyJs+1y4fZoOWhEauKLXRkqwWZTOTccjWBVTM+skcmY9rUdlaO1uiYkpDIrH6Ru5xNT8eVJ8eXOoGkE22fNxVLdYaBBn6njgyEbw9YYn1OgTS3CKPmDUDnQX/CY2q5J1E+5JUjxE5m4WzWdW8dcUfjf2PbPofg84JQ/DP0EqgEacoFBBjykT7TTDpjmmsojT+VpZSei1cPaD3CDrSf+KXVv81/84z/+LO22sRD+9BEKO5fH3wusDu0PzDowEM9pTZTeHu/kjTUAbvQm1JpcOSRX/UUhC42qq9BvYJ+jzrV+PIFbxFHeiFaRm6xwpb4lfasFQ3eqbJUJIx/T09TsKsQIDbprVAoad2XpIdw1fMxWuNkk25yaINO6ZYTHO3EhRnZnpISlOxFfHGcBEUCbTxAGQtDBOgfVTWbq2i2LGeBfbr5TykywQJb8Nb/n9x86OWf0azsKg36RN/NS2YxULEMFb66V0sKkuLH/lunJweYzf3PukrDMxQVs3WbPdrE7KlNy9ht9eDJefLdH9WLl4u5b3ci1CyvRlSE2y4z8wEbyxn61ZwLmYhD6vLmfXDfrFyaFBb5a5t8AYlT8pyO1XkYkMobI9xUmCSiusDOlYv3Pb4ITkG9AwJkpu1C3c5KdImdmkJ1rKIF9kUNDAxiyKLfJXuFNDm6viRLtfQjQnCGuKkZ6X3HMZhHGTZmP0FDan7Y8GSs/xLadjkx2FwcFQ5j1BUZq1VXVWlywrkcVDngDLSvzrVSn2yT+ZctV5BYdT71meAZuBTry9iLoxwE7zejENSK8inEWk4605be92J8KQOLJMr0M0cLmbUXsHWrrht8eJ7sM5JNh9+EgjIHGPR8+gaO4sGbjqBRK02sUPSlKhrx6miWPUyxQJ3qs6vME9l9LcvvZMjL1mkQI7Wz1q12snHEItUde475qSaOg2vexlcgt4BJcYYjnYmMUx2EjvNEaj3cM3i3Yw5tXFph5enAAWoLWhL9Y3cYnQyHM8MdWDkFcA10Z9l6wTjCnDCJnob2l3a4vZWZAw9U7d8DpfsswbQkvjqIvkzeAYn+HMZuaRQY+XjKArL0j+7eYPLBnGVhTFP2sCwH7A6So4Svz6Su88d4G1BH03Mn4+f7+oB7fMGcB93QdevOoQnhuu7dLu4VPznI0z/ZR2MkoVCjVSfL4LGBFxd7XBNdyjTvpXcJEwEj3bZvMjllRdl0SudCXm/aMsBrNTX9BIB2AlEWdMyw14fqMw6hcCG/vm5uYOImTv7pFWTi9ERdg02iz6FpcvAVh6OK5TQxAKU3fE7eMJUEV542Xll9rTAvmrDUOm+DY+i3TGONu0Paf7hUXJBrsM+0yRFsP4iqGgQYjiJZo1feEprlWhtUru8L6nBbkPc9VGaRjimb0sXR7m+L967gtF+I1HQmZibT7271LjuYO8bv6ohiQT1HfIJAm4Cm1fH2SGgjpjcL0F072NzgkAMpqYhCz70w6+xAnN7I8O4ouD2NrRsGptvCpwy7l6ppTG+nNeDg0I8KDg980oStRsQv8KFeVG03uhnuLJsS3QZI+x5u6hcnIWvduBTAMkffMJKBRKC4ENdn8HdKLCLvOL7SPswcHkARcwcGhHV6heJBdwhwZhRNDRgH20307Wg+ts9Hso7gyXfKe2mgO5I4GNCq+8Be5KDNoXE32XWK+o5PUGA2TapW0RBIG8LfAfND0u6yRs/xC97/CZ2NOJ0DvETKMpikvRL/zAEaVQIYvmpFXaxK2iISZjUraIgkFv/sLqtdBTPBAOtFbw3NJIRzHMejVo4H40yMVRPF6NJeUh1r66cBrIPF4HnjaQMcl9VpVLazd9UW7nXCHBoS4BoiCQXcIbPO8ci47P40z17LQE5IsPTWB2xSMg07Eq38237U+Anupa+Wcb5lN7cGhHVQJk6btCOqbnXWXY/nctUAuUqjiMQ0AQewyJI1DbKDzrFAWC3GktALBC4fCvv4gFOMPQdze12hHVN2YGo6soOhlLVmu/GEAn2t/QZ8Ee+NBKId0vrAEk/gihhf4y80Er25spyFQRBILuEOHD9z1BEEgu0Cgd1mnA99so6RegKbz6M+elWTwHUDz34H5/kQ7RaYTJtlBeFB0DdUEOVB2fqGQ46EPg59C0U/+U8PSnWZW6rzTJhJ5bQQKCIJgWueoIgkF2oDA/AgvPpcStuNch4mMGCoWBaLBYVz6q7350yubvFLBRZGCvSp+3/ViChtUraGoAP7Zqxi77vgJTAkMWRo3J4V7V8JLcuU2gUe1UVhfEggN2u9CGzQDYCHOnjo8noNPByFAj5nd97vO6/V9mAeFo257PSCPljPDyOQ62VWSe7LYAsjw7FWcZB6hloli19KTVWInnaoe5S9wJnWke9oXKDpkfJoTjxjwzXc5iy8cfsWhSfcyM57qZ7B5Cfn0/dPLKbj9vgdrx5HzdEwnApQUT8+y+9INbJMULV6VsrWf6BjoHt861uAFjo516d3lzSoupkydN5Fp36VrNYxS/kSwnTwpimO74Su2GHfeiUYDLa+kPiIk6XwM5B+/GRzApVySVGeNSEnBieZu5U3qW/n1NGj9ZBsTPNjqkBp5nhS/W/gklDh0OPs2sxA8B1D7cGd6pXA4QKTsMTHDG8HtH4yrWtDE6ufP0S+rcqT55ucNuiV7nOOf2b8TSGFpO12vLf4WPc9fHqyurNDBub/9QiRXhv1jdPRyD4Sf8izaXzHmSW2CzxSJQoCEWOylRcITzit5du7ILFDBzyuCsWYU9JDRyBVcYwYxo3bOlwna7YfCeO6I/qCvh893KXyTr5BEFmS4+KnUhGoUUGsaxrLck+cA6/adAoZFF/ME6qfZCWqtOuT4jF9IzqTL8g0xYZug0H5xumdAV6FinpaHaAVRrbniycZ5nQMLntDaHOAGwtXwsK73/Alauv+gPcb+1dhaZovfgY4PObi8M4t+BvAdD8lbjmRm7LYwYZKHaTCeo9xy0+8tXSBRWyWMlJp0S1aYqITg2gxtbYQB1P88stoLjnn3rsjdSNyUa07N23PWMpDmdptS7bUoG6vSk5jfnC+bvnkJa1yjXrpoyH7Bzhkr7vgtYaW/ROzuwTBuh8pqyanP+W5qEoTK/8541BZ/q9Z3RoEZ1LCBz7aNWteVIYzRHRnUStplt9amZoC7AOrgA8KTDPG82VZQ2NzVUKi1ZQUcvdgq/ELlrMQPki1NhWuDhAg0q2blB1yr24pD193XelZ2ALHLvWsmsPxcVfv6Dze8TStod+xcxXKEDaYXNh4VRKebwvEFine3gqe5+zQV6Aymo2OTZVlUmpxdiTSNmNf7Il+XLYeAVnooeuKmSos36ncnaE5ielT3df9dMKpCeWwYja1rBg2TqrisyEGQ3tq9PfsAbMrfQbd0dnlcEb/8VXPuFNdTmrdtkoMgJWEtxQx+FXs+bvdtIqJxLfnKLAPyifDVKaOo6gEi3gfdLqdyqzS/Ev9Z5Rj24tgBBPWdM8MG/cypY4gDtc0yrkDicN17Eh8yjD4MXf3NNelD9HBLJrANx8kbBSjba428+EnIY+iLPZdVAvNh77PUY7OM4t7SyCjJF8F0rY7Qt8yPf8THn3OQuD1BbpZeiNAYJRLOIRxFXBXVgvhzJ/3HJtFiDT8giBmN9KH2ciJDnYd1lGd+GDK+C8A0+6RsPQTcSOIBY/HCA8OMhQSurbj2doXHYBCvLFPA5qv6Pr0Rz2Xfr3VSwi1UlnS7iCneBJQtcviA55+Qy5tPGOT7Sm37cy+g5f6hH/eWxzuhnPkttztdrvVAvDCUJvRaYw2hgq4Mkd9ngrJKqRK0yx2baazk6QvQqKXfPtIqvODQTSRvjY+W1HaL0wooz3xv2h4pbA6AGUI/BsxJdR8g1DTLN0itIshSiTTpJvoCzpDbRD4CZgpj4OuFzsBXGljRMnDtSbQ7ojK31nAisa8BkyXHbmLE5P9GVz/Rk3BJjmMi/sPM9Z7WZT72Fi4gF4dzVCHBaXjipEcXWgLGKGxyjZz5QBji2KbH7o6qk+EDIgRtA1sW8Q9U4B69qEzY/qMtHPnQQ+vr+SCRyvATDoHPFdKwAjrMIRDUSbWU3uQJ8FEG6kagi5/xHLX4MmzWC/tQzeKjoNBb5/EEjKlgJqkJMjhILcUQNUsjAqaMOzdHmFZoC9iks4Ntw3XelG4w3bKaROuuYpxH35rbHhES04ek5ruocx0L2pTGlITpwqTuFW/FI5sU/aQM6WXwEUV7RZA4J46K1iECTlrFSNlyabiRnCke1RPUAiBq0pCPFtjwfZDG3rVTjn3tuFc6g0l82CjNLOdu5oetHkal1Trcqi8k0E+I4aUXQe3NqJ7f5+f/Lxoz2yPu6fSBGXwGXgdw/mr9LHkcVOTSYkCV7bJmqefNUYk7SSpAhGtIbD2a18jt+UBYpkhlH1Y5agADBiwyiewEeGyvPBRDtJs4b++Z29doRPOW4/5W+yQYrgHBmtmEKdI2Q7m5bvJ0bmAdKRfxa69WPtM8D5w1vqU3DEurjwwx/8PO9r5cf0rPRJqsKZU0ydWfsoUK06upn1wZH9PUacy1qHaDtX748MiSUFDTmZGsMDvJRPMZv2fvbqGF6I3up7yYmQn5LqIqDVIAWicHb7nFVlRrgATSSjc+h/5XqZB5ptnmyarYaqS0oIwrcTuZRs3492M4QKw0fszYv7kQg/4AhmH0hMy+aQRks/5zPeGPzQj4ivGljB69ONAg2EQGCleJ4N8FFF2sSsCL4pIGT4Ag2suqqWgvflDYAQTkTaID7o7EaPQHsToQTsCtBhyZr3jCSasMERoId/XmmiBfyIgEZcXipTLQSF5xqRxwyVPLeOA2z4xo8JpPQ4QC0VZT631nsPSLCNmzqW1y87l9xNVbgvH+vqskbsLU1P063uQdNMsQzqYFqt/BGtHfJOa7vKS9P/6kgJvrRxg7TjK0T9GRQ/ggUcd4SxgwQszHCqI9RchWxxp4uOPyK+lS+UydaM0gcU6zOPsimWqs3OKTGWjuAtvLol2Pf1y7dcXHhNUSi2hX4TJ66Y7cgn3IMDi63ccexd6q9zb83Gc+wM/IBDUzZYWcpiawvtii1U07w02W/rNUA4zG/YvDbPmUSSr/kNvhBqbmunGQ2Lj6l+KJiccP/Fp71GmMWg/O+P3865P9npEU1k+l8taJBkzGmTDEdE7SXELJwcQ8Q8oKGKAXiEE05s7A1AnoYe2JlTE9di66fVkT2CA+PUbfpyUSBOMtOJsyGw0D/U9Z6oGf7dQUaP70rMkHXQoptLn+W3uEdTXV/IaQoJ8ctAL2EOJ9HHBXRAs/dQ+Bxc60t50mvQFHahnUiAm0MADLMnOCbuCFu9djs42l4XjoRPvhl1WXjxbPGN957pFDQ8xp3v+cVKdi9rEJn6C/EWyd8ZnYHagxnXibNgeFmc8MTXv3FCrRRXidzWhELxMbG8bKLpXxmc08fjzQwu3xIWZX+SYTQHAzSUkRwjHyQQdj5ekkDaQ0IDle8d2NSp816asjZVy+v9L1buvep8zw74D+VP1qNdbAMYgBruAGEFNsKVTmDkCFu7phstYepTz38+TaXQKm0SeRDtzC52bQ+W8TeNWtV2rIgFCNRczKvTZGwPiliL1f/BdYsSCS/rEMfilFpsJiZ+x5KmKP0a728ji3cXWaeYXoBHYfyqA7ly3AZD1Ju+NX8qmSzICS9gekW6ixNifUDFyz4+6OB/qpLleuzWdtq6f1+MN20PLoGCgLVG1Cm8XMgMErbS8ajk/7KWeh2kXWdYxhROSMCQKkrj3s5C2j7We+RHylU+JVM2hQgGZtDKm9e96m9lgLYDnwXjFd/WEf2Y6/T1KqIkiKG+kOlIu9zjPaN37afZAN13iuMP+RJB+ervXSbW8chmNHtKuqgcZmZTSqo5j0eNbsraSKSaFRhGt1+AJVIG6FWoNXu/OBK4Nh85mNcOjkNnEY9AWw/S+60a6/+kNuFuT+j63D7NuoA3k36wBOY1ymdvQDOQpldj2uZrh/8scG4Kd2nMlyYBJJ5O9jG4JHrEXf6WBNqjNxi9Kn+N6YFgRH/jYEt/F9c7g5O6hF5C1A2soFO23oZL/VO3azcik9wDMypXYTCAflClp2hZnQk7yyU2F607VwBeYV3pREgQBlw0Cot/EQfKCYhjeToQJUQPRqQJSS3dRrrL9y+a5t0RdWgXBeu1A3CjTGcKa9134ceHuxI0v6c/qspuR026Rz2zNXdpIAC7BDSASrjDu0BMi9JQx5EGbKgWEwbxrnEC79B32epmxowWvnvAjbpFGcUpyNMfvcWUWY10NmEPQhw0/PTNIjCas+hinXLN8yVYR3Emv/mCz2Vh98lKcQ2Q+oBzooslKtGkaG7VzNyPWWcchZANRz1LHqJTsawtsODyL9ncCueBSxInsg0n8J2oQ0nFV94lvGttUFveqaayJA0XPqBh2dm5ljG0n9aPaDUgLcB/YXT43C7gULYnTfKApETG9PY/vTN/QRvt83U+K2OkVOFHkIwpBVSRc3HgEGhh6LPcee3p+9TnnCm0Q3nG/HNLJ4B9es7IOOPMg9hUZ7G9Q1mOexM8ex0516RKzmYXuh6v4GUnP+xOeC2iNCvFok3XYS8uZnEhNeC4cROjGwNsxwRdCPmvISNPPjHBv4JQVGJIFjTN2hH9QjoGV1lrDzHAgo/uMKSU1AGKgEijPi3sXMNXdPv4MkFKlxVLJpF46wkCltrSjIP8C1eyf1p747HmkbeCnd3NimaxJ6kyx/CrBWVDiawjb9fYSJJopb7anrBxrOgHAkqui4DfIHPlHE5S4UOjesO7cX52scHwRb+wNm1V1ehnxnkVYZkvnct5gril+wc+ZOqg0IiTEI2BDpF1Mb+2akXvORTxLk/bzAlU2l1nGqnayt8qUXk/0Zul/4h7kE5HrmicN7I71DiXF6ed+RpJFD8D7FX+xvxp7399PoWOJTfXb+53YrrkMuV/u4Lik/jO5/yl7iEy6QCJkAyU61vi2QjO8jbOIcafEM7KK0vRacdObZvWdlcolrwXkTsjm8HdjD+8/c9wCDXpS/5Vrm3EkliGcq6j83H/Djgp3HXQZkF3sY/vjf5dDrrfBxMO5wg/FibCScr2+wGXE0Ue7JHCueIN7SPwvn8b87999ukCl8vngg4tE3L9QkXCuZ2SDeNYZMVLwl6yuDfgmPusz1SXlc4wY5+6uEVQkskBnHs5opSt18bMO6MENQpjGPVnbT9+0RjFYjnGivHvJqGKAhuLQjOpj+b+I+ElB1uIPDAa0fFsGoEhSBb4tkqUPWSRxL5u3FNYIWEebVXD6155VXIgYItpu4oSlw79Wq2yDwKO1QsnkN17yzx8nnJA1mwIj5QmlaUVVb/lpXJOrI4V63eIGLBxo8eWOmaSVKdu/0ThGd/n3bmXUdTzR5+lAd0ybwUp+JBdukchV/YBAWc002W+RYe3OcsH41QzQ9MUbeck6fXduGKc3EK7L3tUvNIACpPx3kSMnQEaHw8zIqSqHVDyKzIDdVFqo+Q7+DQUwqRbLtzzTaGB3ca8guxcDC3rod1wPd+CHpI9IcJf+5sQTV5YxSVKCG3v3pW2W46WwOkMLiFoLjIYzG12ED+8cH0r0fshhYdCu+0s6XotqcFowVQ0xVxZ4TfK7+sbcEhBZhQXeG4+FvJy3Zwq7C1bnCOJ+P5HuixLFwVkbQAfGarnGZlQneIPkPlIK0Gg7E65KZ8XAMhgIsI0FYPTx2jIQXjQJeQPi+v4eDIEl+TCEoDEKNSoPRJSlMjw1bho7eLFVmb1DYdWTOwuVS12Rfs8Aj4lAmyIWVhXBCToHfWQZ84bMgJY31FdhyIBmj+XmEl+SxDdv/Rti76TRXf07/B9VdYdJRL4Tk7ZuikvwyjmbIUiBbvf6c4cdOlJRqLMSGhRM4RomeHhkas6hTEqdAxrcqrg1O5Zr8Ac+8+lybD0FF2tanNADcWaIWTj3qaK+norLeH9qAx27pjFpxQnBNCDXh7SCfjhrDOnRwZOWjtl9MKpCcGyrcmqIP7ow524kSYUxcrOaii0wNQ6x47W9eIKkrcruNMLXn0s2fQioDHHABCqQ3wUop8N4WVErJvG8A4LiOTHcv2N91GKE5q+gsq0rbV9XP+MrE4L3SQ8kVtCJ4I+4kfypucPouyQZplyu7WbyVIrv5o1tKlg7V9YyJ0miAhuQVMGjYZjsg1tFen+GaEWRdGwLoNRu/KkZBqonRjEUq/HqD6LnihERStyf5RfkskeOL4/9nOia3Jola2pVp64Xn348DQGO4iSr/ucNZsXs6rdrqtPlAwCobA0o8c8Q66GlvPIC/bTvc99OYJx7o5U84/6Vjblwt8pDGe5NA3n9FkABLBNCQBgs7prbiJUw1mXxyicWDA9A/B7sHyWMC20lc328E9ekNpAAUkUrlabW4sKgT6WRJZrwbSEqUptDBJZxhrXOqqPLneoJtji0pem45lMtiO2glFCT7OZABh2kUE/PvFOJuLnKeY1as6k3EVEUviXObgQ4T6un5Qq/oUz3204O5gIC5Lue/hTagVx53PFGbIwPqjiIMXdLJ7WTKYZD/+caAII1PNurwyxBlY//B4PCpHbH2DQryHBj6GWhfX+WeN0+jC5JsUNnu2m5o0Eb4HuPnKNLbCHlQvighz+9SEpBAJoiByceDN6A8dUpeK1qTneumQi54XGSL3Wy0JCfnFJwlBBQHIvxK5+AiOEgWnhI13C2h5GtbddarvMs7imRgPXx89jOyMT2XByezEtWdfNTvbg5gzHTc8NrbwlTYlre6VUMaqHznKL3ReP/OSoDFqYma4Jm1pZeLwBDe65WUWx/hCmyGmD9RcuRr3I+k+gzo5+JuPVPqFFYACIQjts/zc6D7JUeJYniLcAdw6f4ORYvaw646bhX6wkl4+KEqyNDgo+rfOdWP/5gNMENd2wAVdxu2NvGvNorp0uuWT+zZ44/jgXnb7nxom+NHPqNjvvHohIiZzxkwqjUMz/xLMezyzYGx5aM4dE2NWUQFn93MTm38pS5gq4KvDBP83q4qFGj6jq4VDQmCByTSfChZ2+qjMTRslQTsVmprz/bW+UtmZX3zCL/K8qZKCI2IOgyxN7c+qliD67wVFYQmxm9mBTNIFYaQ4Q8vG1CjkxrN45lnkCVJsD3qibuKLxNFSy02/J6jI3dOt5CcyLi8kugO+poo8Bu3wxN80/7Y2UrwqPDBWsFIT4gcTmhPHWM7+qkosM1+prhRTt4qk6ni/zoMonkVZa884Rq3Kp9rMS+VxMF9cPEz6VUJCkOp3D98i2OgzolibWa2WiRwNQ8L+IfSoJSoelmvpuC4KXKmf2FMKaV79Xhxn6irEGFbNvVni69/oFAAqkrPIWY0tZjNXPhlwpQ5F5Z7COzq6IfojJV28QwBLh7wcIK62A8vtqKVd37WUUOAMrYnpXfldMOVxzuVthZ0+YDNgaY+MpMdpMqywskA6fD1Ydm3ZsKHBoru2NSETdNMGsGULLQTbu+vG+aG6k+LQaMdW0pas8zMCIJfhx1wzYzLEn9jfs7H3FvpQvvQKi//dWudepA8PEGwNDedJR9X8tjr/p9v9eaYeHjTONvdnfjU42Ja7sw+nJFnJLl0Q3TDf+qVSTIDqv3mkqtm1nnxCdySeWmH9Xr+Vjo6B78xSXUlQDNq0w6IYTODqLBWRPT44y50p/ZpQL+IOY4oN1tPkCSObJXnvf317gR02FkjfSArMpfUxkUoqlHfjwuTBvJPot3X45T+TcvTynBHYM4EVv8erl/BfBTcnTwVUzso1t2feAIWXVdcVI80zeC3rWnq02VM7NU9dTEllgp5g8NlRuiN05AAoFn857ZydJcOInU/eAi+s+X2Sxkp1ba9ewtTPu35vARyUmenh2iGnSaLMVnyBDIeuxjvFYCq2dfy2TUf+MLAzH7H5htX0jjA5HehYab75nMgsMo/y2rddN5wOkvW/fgfWBaAvyrKiFjJS7Bo41kT+T52VlzNoYh1Jjx6WOApa2VlVtMUb6xoWnYiXXEjEJ1XL3Q4sWxiTgYz1bgwX2NSKuQWiAjpXt6/Mik8NlcNdoVMcwjyyaxdhNnWFrlTPsjf9gtKZnQ/sTbjs708xNj4rg142UYXzB6+57YLMuqzQojP3bg0SNnYqehEV4QBnW5Ot8M9DscMCPQdYvMkvz1PORbbS7JtWcT4nvi1OQauCARCMAA7uaOEHJOwKrNaYKsihLbO7Nid18O3VlgY1sUizMZWPtHT5tWPKI58VwOkkPLX5FKIOftHogbhH2Be9RcybzOLwe9kcAtH1yUjezfvVET2a4+/0OnlWozqzFC1oO1GItlQxteyGXcurceSufiXV3tSFe61wjJzfOv/SL2RnN3sc1AmsHOUy40gLexp+zFt7NSh1HXrcRaHLc56iLR8/izzdOEwWTWva4h+1RliTEb+KYC7uvMFg38UUMMm8DGovdc1HV/jvG3fSTb8DZ+qvdGWZU8WZqRThK6ytYaP360ehc/t0w7lkP+JeTBF63BewMmE5E64fGJ/tmisih4c/cdAjU626Y2j7W0JRBNnW1YxsH5MsDYTAaP+r3ajZXMUZf/rvBDUgGUY9GZg2+HR2VLxEtW5BF3VmUUTG+FEs4NLk3KjRW6p7BdX37iC3Qehwk33Y7IgfhCen8aQ3K3iRgZ+2D2VmQUAFWdQpAFJhG7D+Q5hWauz++yUU4duLRbgv8AC4C/38LVwCNAMFSeqjCqFfOQ7rdIN4jyURRBbh4EU5IrMD12yjKun6w45fX3i7rd+NWKcd9TSR1aGCqF0Ir3nDhHJ0BbaQrpABDTnAjm7qDLNAVFOR0vLTvdUIDJu8VSejWhbRumNXhp8ygQg1XTDQpeMQ/Mbdqxdr3D5uX6+hpgXtR2wkfRaqRMcYD9xvMVR9EYf5ocRNhJnansT5STfW7o8IAN6qXWTQ9pIJwy+A7h38Z/M000oLCdlyVdblrSFraVgv36NywUHkCYTsD9lKfUEqTmAqm70XeArDMVSjft9/B++435dSkdkAoLR03IxPb/y9w71/oOX1PktBQLrrAKMwcHAG3/aWJ/3Mvvz3+XK3dz7qKWIRDpsEamoJIfX7htMFw1mUBYBQyP2/95PZ8nvw06GJpjaESQKf9c6B3R1cv9Zc2U53BN+idEXxQImAQ5YawJCbEk0vI2Mx9cBmJp1APDoID217kOJRCJVbSu/ZJTm5nJudNTOruQm+rU6EDn2uHT7U5n186tG9nInVMSt0QszZy9e910e608T1hyS2LIGziMwab5z98ofnaswNlYgmgwppC3rPv28LLSs417DcMLpjfftInk+GMun+aQEJQmy2m+Gk9d9g/iqh2p6Hnv50k01Ffk5mKghlJl73AYK4bDj03u4EWKcCexixZvQIhe6gvWoAPGuWV1WPtmA5u/ooTzYKHed1dWRWm+6gi2td9gn8BIrC4LlV0bf6nx2PQ+MV4wReOcXIDRfT/B7zBvN28vnai+1x6T9MoO+W5mrHdnhz+Bb8f50WQ4HXQniciu8MSqpziZGLKXihi4Fh242tNNs+MGWzQm8aFXZUua6/Kni2I+jxnFjq0rOAN+/wa4R4l6xj9H5kNF+P2il+vJoGGm1se2wou5R7PR/NEwEV+r3x3F3y0AqiMDexW1fxYVQI3LASjcSrmhZnNHNHlwYlC5q0rOp8zzFBBhgQGtD2Mt2wNgW+TWXVzeGkfkB4r9HDKIQCpv+TR5w9SjUmUfGLkCLwqPqV/dVaT8xDL6557hujjhrmEXNF6AL0fbtcrkz/0u+h2//pjcJqf+L3GXzekS6cZTSTQUKmFJwCdvBA36Z4CX35nFKbfaEuBjdYJwQSHB8A+A57b/7G3PpSU7XSKbSZmKuKNvK7q4CURb/QNutabiIC57Ixbk1YXsqbcaxbdmVjR1Y4iONeUsZD1zQt+L3uBcAechDe3Hi+eU9VJpXFlTOm5U7Y9auTziw/Ke/6Jgg57WFF7CdLo+PnnzkVXy0DW7csOm8skx+iHlcpLxCl6xyNQDLigBQSH9UvD+cY/Xweh7yAThE7qLVgnhJryJIDLtjZoCJcTMZ/EbblpnDoCVhp/2jjKUgc4m9+DjwgdlwZ6vdAmhJSaOto356koU2/n85wdRaJxRTUB2gw8YF6TKio4z/KZqWemACFfv2NZTKNoyCiCtijgfsstARhS/UQfw3pQv2xsw12UB9BittMDsLZ1I06c0+wK/rJRYIpc8UubhJOr0WHsxj4IAknqqxUZvXCbILUGZ/a1vCrEMmT24Q+pW5MTa7Dyh3SxbxeACWYBmB21k40qQkVKUFCS+fsWOo76rU/kd51LERFiaMOnMLo2EKlRO56GV4INzehOyIusoA/VX7Ddvr/lSjagqwSka6SYcQgh6kzDEFw1Mb1AXn0E8M73Ma6NCNUrolY5PibvUDnxLdgsjvPWozN5eaBfw42p276aCWmwVFYXlbJvKmVzrO3P6M/Ja+lZNj21uYk19FOg+6pjfBr6Mlu5tEcDAVegg/ChqMRV8WkPG/dTdo9aSaFbF9pXZdvJ+3Ev2AZWICO9butzqhnx52S7jghaO5TorUu4hl/ARmk0wMFRk89DmXfBrXDNftDHinS67hy55a6MnV/hDxw89/wQOJre7uQyoxhTdi+CroEKUwms3oxUzOm7TIDi3k0XzuDt0rMA5GnhhNmhWy3fIbYnQe1tdRT0LVVtfK9Hr/qMpy69P3d91aEmAgD7gS2nW2T6rzs8Ju828mSQtPou16BaC0JyEsa3ekVFBl48pWFYkxnZaG2Ki6VHUctXv9t9cxPZgsztC98qxo98hLXF3CbjBn7AVGPrCz5RnRQepPwq5pSkgAFD8XczzFn/nzlFBMDiDtBFr9dCqf8ZaRFRul0kQQHiGbmgBa9HdP7vqxsLhJ7YZqsFy1lz53N4fYKV4/WV4AK4/+sVJamoY8IMhi/yCoQortH0cFBv+toVEaxJi88atIujnCMhDdj/+JfexkHYSPNr2BMbTyWj1DaZceZoG921+1FsIHmEedPv8f353s5wEQlZCrZDRRqEjqSwTfgjb7QF0JpnSokDM60vyxeCfSYEmbXhVKUFuARfjOXmaQHonV35hw+d6bJLKxzfxrdaF3tz/R5nLsG0tJtgSAfUVRUn4NcBiFNFQ/7EpN4DYei7oA+NbKYsW1jd6o3GWlBMh7ShS9wQZRGrnB4Csrot0I0xrBr1mD7TyiXBQ+Bzwciit4Ji76wCt3HWTkEKFW10htmJMEXuOR9Wrl+TbRqvJthNrzXetpcdj4Ngo6njbsY8wn5QbDYXkCWKJXkngac0rKmZHNZ5kWfQioDHMvylbmDBbX2jwwUjsBg537AQUNR/ygCEaejmF2/3Nj2+xdNFZ2uC9QvzvmXBkyfYlv7zugTTZJI3RLfjqqkyXr+9Neu9ov71UfStwN0q8iDQ58oxlfgSNsrp+cVlAZ+5VU/5jGMi5VXtm8cZ0QJEeOZaPO8IZ657rqvCKObjq0JNvklV27ZC6I2yfNU12Cey/NdtAci/ymPA2q9Zu8VLv4yFie2CtPQ8S97s0murLYWTed0Yp/sWcDj/g+49V71wP8JPPoJZAMIpTEnKV74lHhZ0RaA10eiC3X4nmcuXqHRtxNscaD5FMRPeo1rYZWo5Fis3s75iPcoeDI8uR55BqgjiA3JPlgcb4TKFHF5BDeLeF0UY3aYLXmO7QS/KiCioTI2fhJR4VKUYZhMpmFO3Uy8PX9GVX96MLa/nGve7CGMZP93L/i62OUz6arJHCB34XeXwQ/F+8PyYCrHaCmiE6MlUmypg9B7QWQRVTdx36MY9wL9+sS/GSciXciOkYfpUt/IAZVL8Yxcd4nQPt1nfuvVl6oXPbvlvEhGV+QIql3cmN2EQ8qjtDudxKXPqLESEGXFU5nYzQ1BMsBOXqY6EaY/Aq0x8W+3PUJB0Htkc1hP+WhpS+Kz3Vfa2sudupfNAoAsaazn8QTJiWqRBQu2sl+9fUJPaQcUWghuCSC45H3wqPuWfGNM22QQRNII7AFbfsWsYJ520Y3UdFAAnWnz4uZVd/QJ4AgEVWILxrq/kV/2ldMDIbnfCRFqr0BPGtRcStecr0XU/BZsmbkw7bGxZRzaK9ew72wUBS/Yfo7W5iYRzCWk5lfxAlhfDZ35jIfucKtXqV1lbyrXfYxV3VEdoCKHl+dHlR45gfjHGQ1ljxX4vesC9SwaRUtOK+tPEFl0S1LkJP3JqUJjL3KiSBCGSU3BD8V5ivg5r5ir5q82qnJBP7C4joNZhuzENADEHtm1DBvZZgEUM8dNQTX+62sbXNvl8I+U3N+m0bejcjlbTwLyNa2xh9YB5ACEXRn/dbcAog1BAuGw3VHkpRdnb5a7IGI6vEn1bE6TAvXeiWlIZkWp4U6Kp3qy2Xfd1njYt8hpP4HJj2/35F9+bN3bRcfy4I7A8GR+J2V86C80PIo66cZCwwvVnH7wJYQKmPCGtUBRxT7HFwhnvweyHaR1RTfsf/rAG8/NtTA3NDRVQXlRkQ+rUEVeiIkwjFKm+jnMcK1o0oYFMgZw4HfIu8eHeY0i7d5Mym5VCD1ZyItdFXeL2THChAInoJNz4391MYbMTYitnvFndLNcNIbP/HyBr3MJ0mAgih80cP7V+7jQvmUlHJJj1ceRxykUoO/qoO8tmg8fWKldP54SKi4tO/VsXa98we8+ls0A5PfV5849pAlzfs4ZJXSIOvUW1BrZTQfphAtSlWdgIRt4pNMwWe8PRxCm1l9ESN0eQNrHiRBjjEnVxJfuKn3e4zb1H4Fv59NOumdouZZrGr1xbb7OQcjiwThbWHpz6LkGBdMXFfe+MClz2rViXDAPAZ9C4lXU8gnoOrHTcmBHCgsz3gBNKzqxLVFgVdmvAnl7i9sdMFV0t9K36Sgpj1Vg3GLIUDsUqr9xApzY0GnBGfQ4HwisNNjVpqaBKLvbS0A055IYOvnBJ4DMJWhsoUZoON2DnHGObDqNHOg4ic0Z1JFy4d+frB2hMr6zaSYhmmTNeXp0kLkYH2E6PiMmVZaVeMS6LLBe1TjpxIWOVRjp2V6Ll7vn+Vn1dRfgcyuMAAALNcjoNf+T4JIiZVcbzgPooZRzoQn7j0oTklErk+2dQO6oRQUgMb9Bt34yjYHpQlhLuOnDTRB39P7HsL7LIDxelLLWsLf5lRclbKY/kao0kBBL2i0DHWEgRkVZbYLUzAKePvJC3m0X7BOUS38QTznz/v6FFJWkco5AVHHjtla4WGglLJSki6mUEImxN0C1yseTiptJlCnjdCd1kGNv51u4tA2BKhL1jwGktj9i2gM3IdrBdTsq47b632D1PKWFOCwyDoLAZwCVVXISSOvFsaf7KSHzaH7dpnjwTy51e2xMybz8ePPhnKATIaU+ABw2Cj4arooPdFWjOQ5zHOXZVemNuw6EoGIsiHUmxFNehZniD1t1Buc/LOmDFq+N9XbO7MC98f4h0oNCDrHQkKqVVrsKAptsvto7YJ4YkSgWCAOxaKbX/6CH/ghA0e8Afpyt3pf9PBBCp46un0WkpU+XRsliG4Lo4p8SRXserrVK7rCBX8np1IjEkIrtKUXvsWff8a/ssR6EjXqtXHTVkpBD2coVZZHj+syefrgBM0m0KGJdKalBi/LFhhn9FYjI7G53+Fwh1FpxTDvlL8NI66zVeWZvFYDWRuDt7z71ZGw7Ff1mfiLy6v4Hj0Cr+zKwt/gaVrhYW2BC9YWjvtsVOAHlK3m12AMwKi/AvAKX5c+sj9UCmoD+E4W/oydpS/0SdYGXEOR268nBdLfAVV5S8IkFcvw/Uno+IWEYDb5b92nqRFJZNjsGiOVLOqSQo6QYkBCMpF0TwCDLiYbEF4PX7VrlCNmCM5TawY0KVIMZ7x1wSxzxyF1quRLkoIoTk8I7Dk2TE1lcDz7//vkX/9FSCNhUtgpLRQ/n8ReyQR3brTd3nBj4CAiY62UdEaUmb+rIQw7dUO1U9Wvt7cjiQ+XQlQJvDR81HftOTOvrXHte0F/zjaNxF/sFsBTUIxC796qyTk11sEgNI8c4XUMZfenNxoACmP06OoaYhpVIcY0FcA+wdMeRbQ4M1OSBSHAfb8NSalCLlFe/Np6ACHDwDY/eJQoselWovEnqIJ/qI1HhHvKQy+Q/3vgw9PAYnn3A9qQ3OCLATUn6FYqhK/HXFZzpGwAKJvXdj8L/UhbtdN6L8tkX8fQrOWtXiYQNGvAgPrWk3WP4tUJTxiMuTMK/boCLFASyH2FQOSYM3XMSY7rrsGtdEiKNhj8tW6aNi1c/pMYAfjaUxfgkVuTI7VJbV4ZzbRGGBnwFbiMei5rRMLRBajEJRlLRPtVs/5kaQOtSwns+JMBhXbYDO8hqJKp12ZtdiZImnSultIqEaiGP5jMHRSQ/gASIrwa55US1ortKbXZo4kuPMt0J77dMGyEPvmRexj/raHl47B63o/4qsHqm4wwabukk+wSvpasN4VoPZK2iRKZykKjcBQYHVLIwZKS//PEOZyU7X+2fnkKJO1R76ADDMGEEETIEfjzyky7wpRpRiWuiyEYH5Lr/7xJ01YuRYeXBGvJxe19Ucd77jj30j282VY2c2em8M6bOqSuTrMv/6NfdwlIKnAl1a9H8cryaX3EQpE+9RT1JWLZvW/m3Bv10+szH0Zh+hoFpNa87Ah0e30mENhOG9IZuc/Br0CUE0Y7l2cW05SyBrMFMdaJsX2+Ky07abRJ+Wo+vl6yFW9FguYZGokIUw79mF8S7KPbVYJu7Jdh6s0R7pO0OtOVqcLnXsa/+CaL3vCt3B8VzggGso62GNGGwyva9Q2eDe3EnOxoo+1q8b8U9SC/jGylPrtsYP7I3wqsigOP01xBpPPA5K6NK+uQbuxND1YiovkWpOsrKcKSsjxNjID4xKpA1qt5J48JPsQkNlaCC0e26OtvQso5AJ0mWJzDJPKKPHdDkQNSVo/EAAABVlNqnF5xJjvkyt5KKEazPzwLJVu7P+nr4w209gRMg8HH+W01ekN8dlcWZRl7IaM+8NsjoeO5C9TEDuGKIY8Y4Qt4TTHojWWjjelKm7UG1xtFudB/7r2xDjxwLlyX88fM+jd9BF5ox8Tjxwpp3PhK2dQ9GOUQoegDXa9DzGcptYKJlLyfPHIXWq4yzDZ+eEJqa21ZMv8Ny0gQgAjzkfDTO+k60k3jVlmmBukyudQP+p4BolEaquwroYbzkfOanMEMd9R2hSFS7kRZi8g+Xn5m6CNf+n976Q3vB0qVn/q9hoKeREQi/YvEwDsR+jIdPt8rC14AFWcyWNZnOjuLX4V3pP1s1CiTi2imrhTPnE4k6mkNd8BFxSnD/WMD+sX6B+F0VkckjzP6hfz1aFE+CXbv5GEJ9c0hMyc2QWvpK73njjG8SpIGfMILJUcXW7Vda15H7DurNaGxoXVGfvapW/IAiy5phF7Zz9kuk8VCBi72N/cTIfvsZKAbUI0N4yREd1UqmvUHmXi/41fCAAgnnIpCohBc3XOfPsVV2TMkBNGweMfMDG2ir4B4a19nPV1rTESz9sAzYsq40+JhfGoWoJWukitbIlqBMpjRSaR6pcUlTxMrNNMPYzWwjcQPqCDQLlw+R7xTnS3yYnlP2ZDP5OrMSFUnPNdkiyM0DMXvcn6FHwm1H4DR1Jt1e8lDfwsAfTxVVn8Ner6EH2GdKAm1CWRhxUNy3kTSwwA2EAyiJFbnQrGhF6fW7HMIeeXi0Nxv03t9OKlh1PAz+bIRlrWa1qqij6O4UFDDgCRJWrTwds8fX+HcjNZ5UKyAW8BkYFfE4K6o9NvgfxPzFibjLyy9iHlOGiWAuNtBPVvDSMJz3c5Wsd4Chn4ideaAgqRFkv1iw6nFUCEzwZlHv4wjlNPQdbhY1a6IekxYxYdxT5dtw2Xr6NO/w7xAK80OtMF204JHFVTrv5Gxmrz5lt5Kr8DscIWmrtarBWJxuPIez0E9Kdk1XVxiAJRIRfsrrmYYJj5So3Qu0W68ZGrl6Qb+1PMTdN0NGv8SYYNkoCa7IE9k81sZgmQH5QAVGXG6eapuFqAAmhx5SZdVWsfaWQSUAGHsOLLU+Lk9X56ORCe74cxFWU2jKe4H+HtOcfpemooYQuHS1nnC9ZEnt+U6uyMpGFhucNP6hSsew5REZqcyUVbVxTWCluLKdhhzava/Y50SsbT1dDcwdAYKn+9Iq2U5rX3COPRFyov2N6YajDqyFEka2zPAmQjWZ7Ss9zBFCrdV9GJKIN272hRnccsUel1mliJrF45eUwebruJ+PLDyZyd+lAh9BZySfHFVGodGCPkeiVQvyu7YIbAE0pbIxUAcwZCdGYKwkOjQO0mcUHaYpKwrmY88HWS/cu/I9dmNN2RDtcgY4RprQ5/X/cHX4hUGLfka/g6IBVTOndkDsRxjdpFsj/WuqLV3ym4KfuEXUV/TTCT5kHn3u1SXU/LmbMo1QC+mNo4OWhlE+Ldyl2zXM/ZitEQQJeOTCDU4xMabArfVHvE5snbcWtkTMottqf+x4QzS2WYlRcQjwcCGTRb59hkTFB8CjvLq5jDKLSUb3IG/aypso1xT2s1lJFEJB3O52/M5igQmNoT7Maqouz7uOMECHCG5NmlaTHCRh7ekgID17j0xS69hBVAzKHhOzRLTUnFaAADJgAmqkPTzyMlvDT1FmaW1gw36y0fDnhdu8aPJRD0UDJsr071fHdXGvCbKi+VghXp/Au0BB5arzStyXVcBt/FFthcDmyixUoIubWXfqeqsCDAexpFzEv5zBYCL4KCnic1GTSelRDIgMfHitBjGdWwTMOAhxXKCISXybDff02CeAW9OHpP/4aQVV4FsD4oVIrMJqHeR1l/Chf/X51Zbme8YQKkv7AUVrdP460XxnDuWiokffP3DW7zUAOV3WAFJpbCNKYvQ5ftYcqU1wJCB3jELCm3jobczi0bzRiVDdM3jVtZWOgXBNBpcA+c1QiuzbGlkyp4XR7DPzt/q1IUCpsb8ml2jhC+QgyQp8XjICbF+ToXwxP0cxKAdeGfeodFwlr4baG8qa/xrYKkiRzNFDgfC50KG+Ey5Inr8fHG0bS2RdWTkU6avK3tUtXVcFNRqEbc4J1wwr/iNXv2EFUDMAAABVberKdhFnva9fCsHANgy2WIwVyz3IPZmaxM7SKWGbHHKVHvgm7bZKdg2L5ol4f9KAorrZ7p+hZZnAxcvMlUgdAZleJoeLTWQ385s6zKQJiCxIF6zIWTa9CFs28nq3TpGKXf9tnhwWWpz5iTzzeeanZ/BQmadDe0b/wdIMQhhQt70fQEoc4znYnfmNHmX+7M4iLdu8W2kaIYVxxzL3YCMNWu5zrg/DOEYi/etopFHt3DU4bu2t5ZdGavs2IQtAA4ozp4+RMCkbkTfulPjmmtQrocalD6eEi+mlNqJXTumMAACmkAhMU8m+rp2tbiwymYFh0c1R6myq/kXobCCZFF6gqezV82kaYVbCUaLeeK18K8oSXne3HW4O/gbNlUMeC54CTr2UlvB3ZeMOZjSHVmczolBd2L+2/lwQM7i7M6D2osGf6ZrAUvkZtlRBHrSUO6u6s4ZKhJW54te2GuF0fHOHAJDHoWcPTDnvderiCfudFg4avJ3AUw46MCjKT1twlUHABiLar4eYN2rvowx3/DjF5hS1oT4nd/gGrB/LwKz1AB25BINDRa+dZNNPJLqNaRNewDv+HtvoR8w5amkUe+kRG75EzJMjGovX1scMhMzBj975gFOWw6DhqbYFFhxQjvJdOmEFmoVE6orh6jeV7mEeLOQNDEEHEtqzH3Lo/J7RMLqKsgI+r0Cv4SaskmGSXKDAnm6ILVnuGrxtCuYd4fBQXwAAAA+f6vFZtNuZGKbFw+XJVZOTXZgQKwQW6nsFRMwZsIZndel4w2JT72dP4toB4i0e44elADS3a53DUOiaScAMVbEZERwEVHVHyDYOpY/WC0I96YEsDWglJXKNwzBsLSmTASLTzVZdrKnolMx1YZYaPgXuAoCEEP7Jl/Odwu4lvs841f4KppdOje1e/Va9fqYhN0ET/J9BUegMtz4cr/SOvGYXLPHwy9I4sfjPugraGGD3L7d6tnxCa7X/JVllHclZHdyYzPdMPcgbAIAb2boZnx1wAMV3wMySrn5Zy778FAU0B32wq+rx8sWoq0E3welOQh/b6TgvGTJy7stoO+UIAqWHk/s+oKCygByOyCU2Jif5dl+tLWW/mfyViGHK5bRlsaP3h6ssXE3RzEo2ri6zas8KfsJsrJK1i3PumV1kCEMcJeZbkqe206W/6Rs9bo/VvP4HRZw4IVH8E3GwlI47jhXa9drALrPFMAHNkEvjcEQ4vtqeiKDj7WO1wyeVWgRX82HnRqNEAUOn6S6ZTTLj+w5+gODltW2up7SqFSmreui8bZehepdt+FLQ2EzQpPsa6WEvolpMaL4E41mHA4CTJwBuQVoJ2AE19URE0C80vFbM6cTpbLO8jcmxtXjk9EJC/N5XyNHDMM7WQs/KYRh5XAUydLzdew+GMiA+VB5x373PWdXTuBpOIKN5AMkv6grIBNN23zW/jWXqgpfCA9zPP5+o/gRB22voLulquYvKfWgnozFTfB0Jc2RqX21T1Yl4j2C3CudWwS6pekpRqCr6xRDqZ65Qn/+CZOqo6+KLINXWzJ2wAzUjdHuhDkh1iQS41pqa89VBIZNrZssgqtjEvGqRc/EZeXgsc+JB0a+HpKbjVPuQoAAABdCXXL/BNzHMIh35XczYNsGa1eXgdurrt2c9E8yPGW9HTDJT7UIXY4kjwAw6gmtvfWdFhNBtXm4mQN8f3rV3xcL5MRX4wkVfv4dF8wP5ZXU9eYNReKfiH0Er+Pjk8rvWxNYnttQuSi9mUraYiKLnWYSSPmVTeoty9wAAABB7AAAAAAA"
   };
   // Shown once per public release: only what changed since the last version people were given (5.10.2).
-  var WHATSNEW = { id: '5.13.1', big: true, title: '라이브 센터 · 경기 기록실 · 경기 카드', fixes: '', items: [
-["mlive", "🔴 라이브 센터", "경기 중 실시간 기록 · 경기 흐름 · 선수 평점 · 교체 체크", "now", "", ["경기 중에는 현황 맨 위에 라이브 센터가 떠요: 스코어 · 경기 시간 · 빨간 LIVE 불", "경기 흐름 그래프, 점유율 · 슈팅 · 기대 득점 막대, 한 줄 분석, 타임라인", "우리 선수가 포메이션 순서(GK → 공격수)로: 최근 5경기 폼 · 체력 · 시즌 골/도움 · FM 평점 · 야고비 점수", "야고비 점수: 포지션마다 중요한 기록으로 따로 계산한 점수예요. FM 평점과 0.5 이상 다르면 ▲▼로 알려줘요", "xG 한마디: 기회에 비해 골이 없는 선수 등을 짧게 (오른쪽 위 버튼으로 끌 수 있어요)", "교체 체크: 체력 72% 이하 · 경고 · 낮은 평점 선수를 모아 보여줘요", "경기 시간 · 점수 · 기록이 약 1초마다 따라가요 (v5.13.1)", "상대 요주의 선수 3명", "미니 모드 위쪽 👁/🎬 버튼: 항상 켜기 또는 3D 경기 장면에서만 보이기 (v5.13.1)", "📌 미니 모드도 새로: 경기 중에는 스코어 · 핵심 기록 · 교체 체크 · 평점(탭), 경기 직후에는 결과 · 한 줄 리뷰 · TOP 3. 골 · 체력 · 순위 변화는 알림 한 줄로 (🔔로 끄기)"]],
+  var WHATSNEW = { id: '5.14.0', big: true, title: '수석 코치 · 라이브 센터 · 경기 기록실 · 경기 카드', fixes: '', items: [
+["coach", "🧢 수석 코치", "경기 중 조언 30여 가지 · 사진과 말투 고르기 · 3D 경기 화면 위 패널", "now", "", ["경기 중에 무엇을 바꾸면 좋을지 이유와 함께 알려줘요: 멘탈리티 · 팀 지시 변경, 체력 · 경기력 · 퇴장 위험 교체", "다음 경기가 가까우면 주전을 아끼라고, 한쪽 측면이 조용하면 그쪽을 쓰라고, 슈팅이 수비에 막히면 폭을 넓히라고 알려줘요", "상대 에이스 · 흔들리는 상대 수비수 · 경고 받은 상대 선수도 짚어 줘요", "하프타임 브리핑, 경기 후 한마디, 첫 화면 오늘의 한마디", "⚙ 설정 → 수석 코치: 사진 · 이름 · 사진 크기 · 말투 5가지 · 빈도를 고를 수 있어요. 직접 넣은 사진은 이 PC에만 저장돼요", "3D 경기 화면 위 패널: 코치 한마디와 기록 줄이 게임 위에 떠요. 끌어서 원하는 자리에 놓을 수 있고 클릭은 게임으로 통과해요 (설정에서 켜기)", "게임 화면에 보이는 기록만 써요. 숨겨진 능력치는 읽지 않아요"]],
+    ["mlive", "🔴 라이브 센터", "경기 중 실시간 기록 · 경기 흐름 · 선수 평점 · 교체 체크", "now", "", ["경기 중에는 현황 맨 위에 라이브 센터가 떠요: 스코어 · 경기 시간 · 빨간 LIVE 불", "경기 흐름 그래프, 점유율 · 슈팅 · 기대 득점 막대, 한 줄 분석, 타임라인", "우리 선수가 포메이션 순서(GK → 공격수)로: 최근 5경기 폼 · 체력 · 시즌 골/도움 · FM 평점 · 야고비 점수", "야고비 점수: 포지션마다 중요한 기록으로 따로 계산한 점수예요. FM 평점과 0.5 이상 다르면 ▲▼로 알려줘요", "xG 한마디: 기회에 비해 골이 없는 선수 등을 짧게 (오른쪽 위 버튼으로 끌 수 있어요)", "교체 체크: 체력 72% 이하 · 경고 · 낮은 평점 선수를 모아 보여줘요", "경기 시간 · 점수 · 기록이 약 1초마다 따라가요 (v5.13.1)", "상대 요주의 선수 3명", "미니 모드 위쪽 👁/🎬 버튼: 항상 켜기 또는 3D 경기 장면에서만 보이기 (v5.13.1)", "📌 미니 모드도 새로: 경기 중에는 스코어 · 핵심 기록 · 교체 체크 · 평점(탭), 경기 직후에는 결과 · 한 줄 리뷰 · TOP 3. 골 · 체력 · 순위 변화는 알림 한 줄로 (🔔로 끄기)"]],
     ["march", "🗂️ 경기 기록실", "경기마다 리포트가 쌓여요 · 경기 리뷰 글 · 포메이션과 패스", "matches", "", ["왼쪽 메뉴 기록 묶음에 \"경기 기록실\"이 생겼어요 (단축키 M)", "경기를 치르면 그 경기의 기록 · 선수 평점 · 타임라인이 한 경기씩 쌓여요", "경기 리뷰: 그 경기를 글로 정리해 줘요", "우리 포메이션 · 패스: 선발 11명이 경기장에 서고, 원 크기는 패스 수, 테두리 색은 패스 성공률이에요", "기록된 경기 합계: 대회별 · 홈/원정 승무패와 경기당 기대 득점", "가장 몰아붙인 경기 · 가장 억울한 경기 · 가장 운 좋았던 승리도 골라 줘요", "야고비를 켜 둔 경기부터 쌓여요"]],
     ["mcard", "🎴 경기 카드", "경기마다 선수 카드 한 장 · 팩 개봉 연출 · 대회별 팩", "cards", "", ["기존 카드는 그대로, 경기가 끝나면 우리 선수 한 명의 \"경기 스타\" 카드를 한 장 더 받아요", "뽑는 기준은 야고비 점수라 수비수 · 미드필더도 공평해요. 시즌 전체로 공격 40% · 미들 30% · 수비 30% 비율로 나와요", "해트트릭 · 경기 최우수 · 무실점 같은 활약이 있으면 \"매치 TOTS\" 카드 확률이 올라가요", "이기면 카드 + 보통 확률, 비기면 카드는 받지만 확률이 낮고, 지면 카드가 없어요", "졌어도 야고비 점수 8.5 이상인 선수가 있으면 \"패배 속 빛난 선수\" 카드를 받아요", "리그 · 컵 · 대륙 대회 · 더비 · 결승마다 팩 모양이 달라요", "팩이 열릴 때 등장 연출이 나와요 (누르면 건너뛰기, 알림 설정에서 끌 수 있어요)"]],
     ["scout", "🔭 스카우팅", "영입 명단을 자리별로 줄 세우기 · 키워드로 찾기 · 비교 · 영입 보드", "scout", "", ["왼쪽 메뉴 영입 묶음에 \"스카우팅\"이 생겼어요 (단축키 S)", "게임의 영입 명단(쇼트리스트)에 넣은 선수를 그대로 읽어 와요. 따로 옮겨 적을 필요가 없어요", "추천 순위: 포메이션 자리마다 1순위 후보를 경기장 그림에 보여 주고, 자리를 누르면 그 자리 순위가 나와요", "즉시 전력 · 미래 주전 · 되팔기 중 목적을 고르면 점수 기준이 바뀌어요. 역할도 직접 고를 수 있어요", "키워드로 찾기: 스피드 스타, 볼 위닝 미드필더 같은 특징으로 걸러 봐요", "비교: 후보끼리, 또는 우리 주전과 나란히 놓고 봐요", "영입 보드: 관찰 중 → 스카우팅 중 → 협상 중 → 영입 완료로 옮기며 관리해요", "보이는 능력치와 기록만 써요. 스카우트 리포트가 쌓일수록 정확해져요"]],
@@ -1949,7 +1955,7 @@
       + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="다른 글꼴 이름 직접 입력 (예: 나눔바른고딕)" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>'
       + '<p class="ns-tip">아래 알림은 꺼도 기록·업적·카드가 계속 쌓여요. 해당 탭에 가면 언제든 볼 수 있어요.</p>'
       + '<h3>큰 팝업</h3>' + POP_KINDS.map(row).join('') + '<h3>작은 알림 <small class="ns-fh">오른쪽 아래에 뜨는 알림</small></h3><div class="ns-tsec"><span>자동으로 닫기</span><div class="seg">' + [[0, '안 닫음'], [3, '3초 뒤'], [5, '5초 뒤'], [7, '7초 뒤']].map(function (x) { return '<button type="button" data-nstsec="' + x[0] + '" class="' + (toastSec() === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' + TOAST_KINDS.map(row).join('')
-      + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button></div></div></div>').firstChild;
+      + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nscoach="1">🧢 수석 코치 설정</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     var set = function (k, on) { try { if (k === 'ach') localStorage.setItem('yagobi.achpop', on ? 'on' : 'off'); else localStorage.setItem('yagobi.pop.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'ach') achPopButton(); };
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
@@ -1980,6 +1986,7 @@
         return;
       }
       if (e.target.closest('[data-nswn]')) { close(); return openWhatsNew(); }
+      if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
       var on = a.getAttribute('data-nsall') === 'on';
       [].forEach.call(ov.querySelectorAll('[data-nskey]'), function (c) { c.checked = on; set(c.getAttribute('data-nskey'), on); });
@@ -2253,7 +2260,7 @@
       if (nw) { var q = low[nw]; msg = '🔋 <b>' + esc(lastName(nw)) + ' 체력 ' + q.cond + '%</b>' + (q.rating != null ? ' · 평점 ' + num(q.rating, 1) : '') + ' · 교체를 생각해 보세요'; cls = 'bad'; }
       else if (cur.pos != null && P.pos != null && cur.pos !== P.pos) { msg = '📡 <b>다른 경기 결과</b>로 우리 순위 ' + (cur.pos < P.pos ? '▲' + (P.pos - cur.pos) : '▼' + (cur.pos - P.pos)) + ' (' + cur.pos + '위)'; cls = cur.pos < P.pos ? 'good' : 'bad'; }
     }
-    if (!msg) return;
+    if (!msg || (coachOn('live') && cls !== 'good' && msg.indexOf('📡') < 0)) return;
     var old = document.querySelector('.mnl-toast'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'mnl-toast ' + cls; el.innerHTML = msg; document.body.appendChild(el);
     document.body.classList.add('mnl-flash'); setTimeout(function () { document.body.classList.remove('mnl-flash'); }, 3000);
@@ -10072,6 +10079,7 @@
     if (!e.target.closest) return;
     var g = e.target.closest('#subs .sub-group'), p;
     if (g) { var k = g.getAttribute('data-mk') || g.textContent.trim(), cur = null; try { cur = localStorage.getItem('yagobi.navopen'); localStorage.setItem('yagobi.navopen', cur === k ? '' : k); } catch (er) { } navFold(false); return; }
+    if (e.target.closest('.co-box .co-av, .co-box .co-b > b') && !e.target.closest('.co-ov') && !isMini) { openCoachSettings(); return; }
     if ((p = e.target.closest('[data-pinview]'))) { state.userChose = true; showView(p.getAttribute('data-pinview')); window.scrollTo(0, 0); }
   });
   // ══ v5.13: match centre. Our own match with the game's match numbers while it is played (d.liveMatch.match),
@@ -10213,6 +10221,307 @@
     return rows || (m.scorers ? '<p class="mtc-hint">' + esc(m.scorers) + '</p>' : '<p class="mtc-hint">아직 큰 장면이 없어요.</p>');
   }
   // One line a coach would say, from the numbers alone.
+  // ══ v5.14: 수석 코치 (head coach). One voice across the app: short lines during our match, a half-time briefing,
+  // the match review and a line on the first screen. The picture and name are the user's own (kept in this browser
+  // only, never in share images); the default is a drawn silhouette. Numbers always come from the game's records.
+  var COACH_TONES = [['calm', '차분한 분석가', 'xG는 앞서요. 왼쪽만 막죠.'], ['fire', '열혈 코치', '좋아요! 지금 몰아쳐야 해요!'], ['mentor', '다정한 멘토', '잘하고 있어요. 한 가지만 봐요.'], ['short', '짧고 굵게', '왼쪽 뚫림. 풀백 교체.'], ['cheer', '다정한 응원', '오늘 진짜 잘했어! 7번은 좀 쉬게 해 주자 😊']];
+  function coachCfg() {
+    var c = loadJson('yagobi.coach', {}) || {}, w = c.where || {};
+    return { name: typeof c.name === 'string' ? c.name.slice(0, 16) : '', tone: COACH_TONES.some(function (t) { return t[0] === c.tone; }) ? c.tone : 'calm',
+      freq: ['off', 'goal', 'normal', 'often'].indexOf(c.freq) >= 0 ? c.freq : 'normal', size: ['s', 'm', 'l', 'xl'].indexOf(c.size) >= 0 ? c.size : 'm', where: { live: w.live !== false, half: w.half !== false, post: w.post !== false, app: w.app !== false } };
+  }
+  // The size of the coach's picture everywhere it shows (a class on the page; the panel over the match follows it too).
+  function coachSizeApply() { try { var h = document.documentElement, z = coachCfg().size; ['s', 'm', 'l', 'xl'].forEach(function (k) { h.classList.toggle('co-sz-' + k, k === z); }); } catch (e) { } }
+  coachSizeApply(); if (isOverlay) setInterval(coachSizeApply, 4000);
+  function coachSet(k, v) { var c = loadJson('yagobi.coach', {}) || {}; if (k.indexOf('where.') === 0) { c.where = c.where || {}; c.where[k.slice(6)] = v; } else c[k] = v; saveJson('yagobi.coach', c); }
+  function coachPhoto() { try { var p = localStorage.getItem('yagobi.coach.photo') || ''; return /^data:image\/(jpeg|png);base64,/.test(p) ? p : ''; } catch (e) { return ''; } }
+  function coachName() { return coachCfg().name || '수석 코치'; }
+  function coachAv(cls) { var p = coachPhoto(); return p ? '<img class="co-av ' + (cls || '') + '" src="' + p + '" alt="" data-noshare="1">' : '<span class="co-av co-def ' + (cls || '') + '"></span>'; }
+  function coachOn(where) { var c = coachCfg(); return where === 'live' ? c.freq !== 'off' && c.where.live : !!c.where[where]; }
+  // One line per moment and tone. {a} {b} … are filled with numbers and names from the game.
+  var COACH_LINES = {
+    goal: { calm: ['{min}분 골, {us}-{ts}. 지금 흐름 그대로 가죠.', '좋은 골이에요. {us}-{ts}, 라인만 유지해요.'], fire: ['골!! {us}-{ts}! 지금 몰아쳐야 해요!', '이거죠! {us}-{ts}! 한 골 더 갑시다!'], mentor: ['잘했어요, {us}-{ts}. 들뜨지 말고 하던 대로만 해요.', '준비한 대로 나왔어요. 이제 {us}-{ts}.'], short: ['골. {us}-{ts}. 유지.', '{us}-{ts}. 집중 유지.'], cheer: ['골이다! {us}-{ts}! 완전 멋있었어 😊', '와 {us}-{ts}! 오늘 느낌 좋다!'] },
+    lead2: { calm: ['{us}-{ts}. 이제 체력 관리할 시간이에요.'], fire: ['{us}-{ts}! 끝까지 방심 금지예요!'], mentor: ['{us}-{ts}, 여유가 생겼어요. 지친 선수부터 챙겨요.'], short: ['{us}-{ts}. 체력 안배.'], cheer: ['{us}-{ts}! 이제 좀 편하게 봐도 되겠다 😊'] },
+    conceded: { calm: ['{min}분 실점, {us}-{ts}. 5분만 차분하게 가죠.', '실점했어요. {us}-{ts}, 라인 간격부터 다시 맞춰요.'], fire: ['괜찮아요! {us}-{ts}, 바로 되갚아 줍시다!', '고개 들어요! {us}-{ts}, 아직 시간 많아요!'], mentor: ['괜찮아요, {us}-{ts}. 한 번의 실수예요. 다시 하던 대로 해요.'], short: ['실점. {us}-{ts}. 재정비.'], cheer: ['아쉽다, {us}-{ts}. 그래도 괜찮아, 아직 시간 있어!'] },
+    tired: { calm: ['{p} 체력 {v}%예요. 교체를 준비하죠.'], fire: ['{p} 체력 {v}%! 새 다리가 필요해요!'], mentor: ['{p}{iga} 많이 뛰었어요(체력 {v}%). 쉬게 해 줄 때예요.'], short: ['{p} 체력 {v}%. 교체.'], cheer: ['{p} 체력 {v}%래. 좀 쉬게 해 주자 😊'] },
+    press: { calm: ['최근 10분은 상대 흐름이에요(기대 득점 +{v}). 수비 간격을 좁히죠.'], fire: ['밀리고 있어요! 최근 10분 상대 기대 득점 +{v}, 정신 차려야 해요!'], mentor: ['조금 밀리고 있어요(최근 10분 상대 기대 득점 +{v}). 한 템포 늦추고 공을 지켜요.'], short: ['밀림. 상대 xG +{v}. 간격 좁힘.'], cheer: ['지금 좀 밀리네(상대 기대 득점 +{v}). 조금만 버티자!'] },
+    ontop: { calm: ['기회는 우리가 더 좋아요(기대 득점 {a} 대 {b}). 마무리만 남았어요.'], fire: ['계속 두드려요! 기대 득점 {a} 대 {b}, 곧 터져요!'], mentor: ['내용은 충분히 좋아요(기대 득점 {a} 대 {b}). 조급해하지 않아도 돼요.'], short: ['xG {a}:{b}. 마무리만.'], cheer: ['내용은 우리가 훨씬 좋아(기대 득점 {a} 대 {b})! 곧 들어갈 거야!'] },
+    halfW: { calm: '전반은 계획대로였어요.', fire: '전반 아주 좋았어요! 후반도 이대로 갑시다!', mentor: '전반 잘 치렀어요. 후반은 지키는 법만 생각해요.', short: '전반 양호.', cheer: '전반 진짜 잘했어! 😊' },
+    halfD: { calm: '전반은 팽팽했어요.', fire: '아직 아무것도 안 끝났어요! 후반에 가져옵시다!', mentor: '전반은 나쁘지 않았어요. 후반에 한 걸음만 더 가요.', short: '전반 팽팽.', cheer: '전반 수고했어. 후반에 하나만 넣자!' },
+    halfL: { calm: '전반은 뜻대로 안 됐어요. 고칠 건 분명해요.', fire: '이대로는 안 돼요! 후반에 뒤집읍시다!', mentor: '괜찮아요. 전반은 잊고 후반 45분만 봐요.', short: '전반 부진. 수정 필요.', cheer: '전반은 아쉬웠지만 괜찮아. 후반에 뒤집자!' },
+    postW: { calm: '{sc}, 깔끔하게 이겼어요.', fire: '{sc} 승리! 오늘 정말 잘 싸웠어요!', mentor: '{sc}. 준비한 만큼 나온 경기예요. 수고했어요.', short: '{sc} 승.', cheer: '{sc} 이겼다! 오늘 진짜 잘했어 😊' },
+    postD: { calm: '{sc}, 승점 1점이에요.', fire: '{sc}. 이길 수 있었던 경기라 아쉬워요!', mentor: '{sc}. 얻은 것도 있어요. 다음엔 한 끗만 더 해요.', short: '{sc} 무.', cheer: '{sc} 비겼네. 그래도 수고 많았어!' },
+    postL: { calm: '{sc}, 졌어요. 원인부터 보죠.', fire: '{sc}. 오늘은 졌지만 다음 경기에 갚아 줍시다!', mentor: '{sc}. 지는 날도 있어요. 배울 것만 챙겨요.', short: '{sc} 패. 복기.', cheer: '{sc} 졌지만 괜찮아. 다음에 꼭 이기자!' },
+    dayW: { calm: '{n}연승 중이에요. 하던 대로 준비하죠.', fire: '{n}연승! 이 기세 그대로 갑시다!', mentor: '{n}연승이에요. 잘하고 있을 때일수록 기본을 챙겨요.', short: '{n}연승. 유지.', cheer: '{n}연승이야! 요즘 진짜 잘한다 😊' },
+    dayL: { calm: '{n}경기째 승리가 없어요. 수비부터 점검하죠.', fire: '{n}경기 무승, 이번엔 끊어야 해요!', mentor: '{n}경기째 못 이겼지만 흐름은 금방 바뀌어요.', short: '{n}경기 무승. 점검.', cheer: '{n}경기째 못 이겼네. 이번엔 꼭 될 거야!' },
+    dayN: { calm: '다음은 {opp}전({dd})이에요. 컨디션부터 확인하죠.', fire: '다음 상대는 {opp}! {dd}, 제대로 준비합시다!', mentor: '{dd} {opp}전이에요. 지친 선수는 미리 쉬게 해 줘요.', short: '{dd} {opp}전. 컨디션 확인.', cheer: '다음은 {opp}전({dd})이야. 같이 준비하자!' },
+    day0: { calm: '오늘은 큰 일정이 없어요. 훈련과 컨디션을 보죠.', fire: '쉬는 날에도 준비는 계속돼요!', mentor: '조용한 날이에요. 선수단 상태를 한번 둘러봐요.', short: '일정 없음. 점검.', cheer: '오늘은 여유 있는 날이야. 천천히 둘러보자 😊' }
+  };
+  function coachFill(t, x) { x = x || {}; return String(t).replace(/\{(\w+)\}/g, function (_, k) { return k === 'iga' ? jos(x.p || '', '이', '가').slice(String(x.p || '').length) : x[k] != null ? esc(String(x[k])) : ''; }); }
+  function coachLine(kind, x, seed) { var L = COACH_LINES[kind], t = L && L[coachCfg().tone]; if (!t) return ''; if (Array.isArray(t)) t = t[Math.abs(seed || 0) % t.length]; return coachFill(t, x); }
+  function coachBox(text, when, chips, cls) {
+    return '<div class="co-box ' + (cls || '') + '">' + coachAv() + '<div class="co-b"><b>' + esc(coachName()) + (when ? '<small>' + esc(when) + '</small>' : '') + '</b><p>' + text + '</p>'
+      + ((chips || []).length ? '<div class="co-chips">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '') + '</div></div>';
+  }
+  // Half-time: the first half in a few sentences, from the game's numbers.
+  function coachHalfText(d, m) {
+    var mh = mnMineHome(d, m), g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0;
+    var out = [coachLine(us > ts ? 'halfW' : us < ts ? 'halfL' : 'halfD')], ux = g('ExpectedGoals', 1), tx = g('ExpectedGoals', 0), sh = g('TotalShots', 1), so = g('TotalShots', 0), po = g('TotalPossession', 1);
+    if (ux != null && tx != null) out.push('기대 득점 ' + num(ux, 2) + ' 대 ' + num(tx, 2) + (sh != null && so != null ? ', 슈팅 ' + sh + ' 대 ' + so : '') + (po != null ? ', 점유율 ' + Math.round(po) + '%' : '') + '예요.');
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return !p.red; }), low = men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return a.rating - b.rating; })[0];
+    var tired = men.filter(function (p) { return p.cond != null; }).sort(function (a, b) { return a.cond - b.cond; })[0], chips = [];
+    if (low && low.rating < 6.5) { out.push(esc(lastName(low.name)) + jos(lastName(low.name), '이', '가').slice(lastName(low.name).length) + ' 평점 ' + num(low.rating, 1) + (/[036]$/.test(num(low.rating, 1)) ? '으로' : '로') + ' 가장 낮아요.'); chips.push('주의 · ' + esc(lastName(low.name)) + ' ' + num(low.rating, 1)); }
+    if (tired && tired.cond <= 75) { out.push('후반 중반에는 ' + esc(lastName(tired.name)) + '(체력 ' + tired.cond + '%) 교체를 준비해 두죠.'); chips.push('체력 · ' + esc(lastName(tired.name)) + ' ' + tired.cond + '%'); }
+    return { text: out.join(' '), chips: chips };
+  }
+  // v5.14: match advice. Every line is built from numbers the game itself shows during a match (score, clock, team stats,
+  // player ratings, condition, cards). Nothing hidden is read; where the game gives no number, there is no advice.
+  var COACH_WRAP = {
+    fire: [['감독님! ', ''], ['지금입니다! ', ''], ['주목! ', '']],
+    mentor: [['', ' 차근차근 바꾸면 돼요.'], ['', ' 급할 것 없어요.'], ['', ' 충분히 풀 수 있어요.']],
+    cheer: [['', ' 감독님이라면 잘 풀 거예요!'], ['', ' 끝까지 응원할게요!'], ['', ' 할 수 있어요!']]
+  };
+  function coachWrap(t, seed) { var tone = coachCfg().tone; if (tone === 'short') return t.short || t.text; var w = COACH_WRAP[tone]; if (!w) return t.text; w = w[Math.abs(seed || 0) % w.length]; return w[0] + t.text + w[1]; }
+  function coachSide(ps) { return /^(LB|LWB|LM|LW)$/.test(ps) ? 'L' : /^(RB|RWB|RM|RW)$/.test(ps) ? 'R' : ''; }
+  function coachNextGame(d, m) {
+    var from = Date.parse(m.date || d.gameDate || ''); if (isNaN(from)) return null;
+    var n = (d.next || []).filter(function (f) { return f && f.date && Date.parse(f.date) > from; })[0]; if (!n) return null;
+    return { opp: n.opp, dd: Math.round((Date.parse(n.date) - from) / 864e5), comp: n.comp };
+  }
+  function coachTips(d, m) {
+    var mh = mnMineHome(d, m), min = mcMinute(m) || 0, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, diff = us - ts, T = [];
+    var g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, sqPos = {};
+    ((d && d.squad) || []).forEach(function (p) { sqPos[cleanName(p.name)] = posName(p.pos) || ''; });
+    var pos = function (p, ours) { return mcBitPos(p) || (ours ? sqPos[cleanName(p.name)] : '') || ''; };
+    var mine = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return !p.red; }), opp = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return !p.red; });
+    var N = function (p) { return esc(lastName(p.name)); }, iga = function (p) { return esc(jos(lastName(p.name), '이', '가')); }, eun = function (p) { return esc(jos(lastName(p.name), '은', '는')); };
+    var add = function (id, pr, cls, title, text, short, chips, k) { T.push({ id: id, pr: pr, cls: cls, title: title, text: text, short: short, chips: chips || [], k: k || 'tip' }); };
+    var pct = function (a, b) { return b > 0 ? Math.round(a / b * 100) : null; };
+    var sh = g('TotalShots', 1), so = g('TotalShots', 0), sot = g('ShotsOnTarget', 1), osot = g('ShotsOnTarget', 0), po = g('TotalPossession', 1), ux = g('ExpectedGoals', 1), tx = g('ExpectedGoals', 0);
+    // ── our players ──
+    mine.forEach(function (p) {
+      var ps = pos(p, true), nm = cleanName(p.name);
+      if (p.cond != null && p.cond <= 65) add('tired:' + nm, p.cond <= 55 ? 92 : 80, 'bad', '체력 교체', iga(p) + ' 체력 ' + p.cond + '%까지 떨어졌어요. 교체하거나, 남겨 둘 거면 압박을 덜 하게 해 주세요.', N(p) + ' 체력 ' + p.cond + '%. 교체.', ['체력 ' + p.cond + '%'].concat(p.rating != null ? ['평점 ' + num(p.rating, 1)] : []), 'tired');
+      if (p.rating != null && ps !== 'GK' && ((min >= 50 && p.rating <= 6.0) || (min >= 30 && p.rating <= 5.7))) {
+        var why = [], pp = pct(p.passesOk, p.passes);
+        if (p.lost >= 10) why.push('공을 ' + p.lost + '번 잃었고'); if (pp != null && p.passes >= 10 && pp < 65) why.push('패스 성공률이 ' + pp + '%이고');
+        add('poor:' + nm, p.rating <= 5.7 ? 72 : 62, 'bad', '경기력 교체', eun(p) + ' 오늘 안 풀려요. ' + (why.length ? why.join(' ') + ' ' : '') + '평점이 ' + num(p.rating, 1) + '이에요. 교체를 추천해요.', N(p) + ' 평점 ' + num(p.rating, 1) + '. 교체.', ['평점 ' + num(p.rating, 1)].concat(p.lost >= 10 ? ['볼 뺏김 ' + p.lost] : []));
+      }
+      if (p.yellow && min < 88) {
+        var f = +p.fouls || 0, def = /^(CB|CDM|LB|RB|LWB|RWB|SW)$/.test(ps);
+        if (f >= 3 || (f >= 2 && def)) add('card:' + nm, f >= 3 ? 74 : 64, 'bad', '퇴장 위험', eun(p) + ' 경고 1장에 파울이 벌써 ' + f + '개예요. 퇴장 위험이 커요. 교체하거나 개별 지시로 태클을 약하게 해 주세요.', N(p) + ' 경고+파울 ' + f + '. 퇴장 위험.', ['경고 1', '파울 ' + f]);
+        else if (def || f >= 1) add('card1:' + nm, 36, 'bad', '경고 관리', iga(p) + ' 경고를 받았어요. 개별 지시에서 태클을 약하게 두면 안전해요.', N(p) + ' 경고. 태클 약하게.', ['경고 1']);
+      }
+      if (/^(LW|RW|LM|RM|CAM|ST)$/.test(ps) && p.lost >= (min >= 60 ? 12 : 10) && min >= 30) add('lost:' + nm, 48, 'bad', '돌파가 막힘', iga(p) + ' 공을 ' + p.lost + '번 잃었어요. 돌파가 계속 끊기고 있어요. 개별 지시로 드리블을 줄이고 패스를 빨리 하게 해 보세요.', N(p) + ' 볼 뺏김 ' + p.lost + '. 드리블 줄이기.', ['볼 뺏김 ' + p.lost].concat(p.dribbles != null ? ['드리블 성공 ' + p.dribbles] : []));
+      if (ps === 'ST' && min >= 40 && (+p.shots || 0) === 0 && p.passes != null && p.passes <= min / 6) add('alone:' + nm, 47, 'bad', '공격수 고립', iga(p) + ' 고립돼 있어요. ' + min + '분 동안 슈팅 0개, 패스 ' + p.passes + '개예요. 미드필더를 한 칸 올리거나 공격수에게 더 빨리 붙여 주세요.', N(p) + ' 고립. 지원 필요.', ['슈팅 0', '패스 ' + p.passes]);
+    });
+    // ── rest the regulars when the game is won and the next one is close ──
+    var nx = coachNextGame(d, m);
+    if (nx && diff >= 2 && min >= 60 && nx.dd >= 1 && nx.dd <= 4) {
+      var tiredOne = mine.filter(function (p) { return p.cond != null && pos(p, true) !== 'GK'; }).sort(function (a, b) { return a.cond - b.cond; })[0];
+      add('rest', 66, 'good', '주전 아끼기', diff + '골 차로 앞서 있고 다음 경기가 ' + nx.dd + '일 뒤(' + esc(nx.opp || '') + ')예요. ' + (tiredOne ? esc(lastName(tiredOne.name)) + '(체력 ' + tiredOne.cond + '%)부터 ' : '많이 뛴 주전부터 ') + '빼서 쉬게 하죠.', '다음 경기 ' + nx.dd + '일 뒤. 주전 빼기.', ['다음 · ' + esc(nx.opp || '') + ' ' + nx.dd + '일 뒤'].concat(tiredOne ? ['체력 ' + tiredOne.cond + '%'] : []));
+    }
+    // ── the state of the game ──
+    var redUs = g('RedCards', 1) || 0, redThem = g('RedCards', 0) || 0;
+    if (redUs > redThem) add('red-us', 86, 'bad', '수적 열세', '한 명이 부족해요. 수비 라인을 내리고 폭을 좁힌 뒤 역습을 노리는 게 안전해요.', '수적 열세. 내리고 역습.', ['퇴장 ' + redUs]);
+    else if (redThem > redUs) add('red-them', 76, 'good', '수적 우세', '상대가 한 명 적어요. 폭을 넓게 벌리고 템포를 올려서 지치게 만들죠.', '수적 우세. 넓게, 빠르게.', ['상대 퇴장 ' + redThem]);
+    if (diff === 1 && min >= 75) add('protect', 78, 'good', '리드 지키기', '한 골 차로 ' + min + '분이에요. 멘탈리티를 한 단계 내리고 시간 끌기를 켜서 지키는 쪽을 추천해요.', '한 골 차. 내리고 시간 끌기.', tx != null ? ['상대 xG ' + num(tx, 2)] : []);
+    else if (diff >= 2 && min >= 78) add('calm', 34, 'good', '마무리', '승부는 거의 났어요. 템포를 낮춰서 체력과 부상 위험을 줄이죠.', '템포 낮추기.', []);
+    if (diff < 0 && min >= 75) add('chase2', 82, 'bad', '총공세', '시간이 얼마 없어요. 멘탈리티를 "매우 공격적"으로 올리고 수비수 한 명을 공격수로 바꾸는 승부수를 추천해요.', '총공세. 공격수 투입.', [min + "'", us + '-' + ts]);
+    else if (diff < 0 && min >= 55) add('chase', 60, 'bad', '추격', '지고 있는 채로 ' + min + '분이에요. 멘탈리티를 한 단계 올리고 풀백을 더 올려 보세요.', '멘탈리티 한 단계 위로.', [us + '-' + ts]);
+    else if (diff === 0 && min >= 72 && ux != null && tx != null && ux - tx >= 0.5) add('push', 50, 'good', '밀어붙이기', '기회는 우리가 더 좋아요(기대 득점 ' + num(ux, 2) + ' 대 ' + num(tx, 2) + '). 멘탈리티를 올려 승점 3점을 노려 볼 만해요.', '밀어붙일 때.', ['xG ' + num(ux, 2) + ' : ' + num(tx, 2)]);
+    // ── how we attack ──
+    var lng = g('LongShots', 1), blk = g('ShotsBlockedDefending', 0), fired = false;
+    if (sh >= 6 && lng != null && lng / sh >= 0.5) { fired = true; add('long', 55, 'bad', '중거리만 때림', '슈팅 ' + sh + '개 중 ' + lng + '개가 중거리예요. "박스 안까지 공 운반"을 켜고 슈팅을 아끼게 해 주세요.', '중거리 ' + lng + '/' + sh + '. 박스 안으로.', ['중거리 ' + lng + '/' + sh]); }
+    if (sh >= 6 && blk != null && blk >= 4 && blk / sh >= 0.35) { fired = true; add('blocked', 58, 'bad', '상대 수비에 막힘', '슈팅 ' + sh + '개 중 ' + blk + '개가 수비수 몸에 막혔어요. 상대 수비가 잘 버티고 있어요. 폭을 넓혀 수비를 벌리고, 슈팅 전에 한 번 더 내주게 하죠.', '슈팅 ' + blk + '개 블록. 넓게 벌리기.', ['블록당함 ' + blk + '/' + sh]); }
+    if (!fired && sh >= 8 && sot != null && sot / sh <= 0.25) add('aim', 50, 'bad', '유효 슈팅 부족', '슈팅 ' + sh + '개 중 유효 슈팅이 ' + sot + '개뿐이에요. 무리한 슈팅이 많아요. 슈팅을 아끼고 더 좋은 자리를 만들게 해 주세요.', '유효 ' + sot + '/' + sh + '. 슈팅 아끼기.', ['유효 ' + sot + '/' + sh]);
+    var ca = g('CrossAttempts', 1), cc = g('CrossesCompleted', 1);
+    if (ca >= 10 && cc != null && cc / ca < 0.2) add('cross', 52, 'bad', '크로스가 안 맞음', '크로스 ' + ca + '개 중 ' + cc + '개만 연결됐어요. 낮은 크로스로 바꾸거나 중앙으로 풀어 가는 쪽이 나아요.', '크로스 ' + cc + '/' + ca + '. 낮게 또는 중앙.', ['크로스 ' + cc + '/' + ca]);
+    var pc = g('PassCompletionPercentage', 1);
+    if (pc != null && pc > 0 && pc < 72 && min >= 20) add('pass', 50, 'bad', '패스가 끊김', '패스 성공률이 ' + Math.round(pc) + '%예요. 패스를 더 짧게, 템포를 조금 낮추면 공을 덜 잃어요.', '패스 ' + Math.round(pc) + '%. 짧게, 천천히.', ['패스 ' + Math.round(pc) + '%']);
+    if (po != null && po >= 60 && sh != null && min >= 30 && sh <= min / 12) add('sterile', 54, 'bad', '점유만 높음', '공은 ' + Math.round(po) + '% 갖고 있는데 슈팅이 ' + sh + '개뿐이에요. 템포를 올리고 전진 패스를 더 자주 하게 해 주세요.', '점유 ' + Math.round(po) + '%, 슈팅 ' + sh + '. 템포 올리기.', ['점유 ' + Math.round(po) + '%', '슈팅 ' + sh]);
+    var off = g('Offsides', 1); if (off >= 4) add('offside', 42, 'bad', '오프사이드', '오프사이드에 ' + off + '번 걸렸어요. 상대 라인이 높아요. 뒷공간 패스를 줄이고 발밑으로 주게 하죠.', '오프사이드 ' + off + '. 발밑 패스.', ['오프사이드 ' + off]);
+    var wood = g('ShotHitWoodwork', 1); if (wood >= 2) add('wood', 30, 'good', '골대 불운', '골대만 ' + wood + '번 맞혔어요. 방향은 맞아요. 지금 방식 그대로 가도 돼요.', '골대 ' + wood + '번. 유지.', ['골대 ' + wood]);
+    var co = g('Corners', 1); if (co >= 7 && us === 0) add('corner', 35, 'bad', '코너킥 낭비', '코너킥 ' + co + '개에서 골이 없어요. 코너킥 방식을 가까운 쪽이나 짧은 코너로 바꿔 보세요.', '코너 ' + co + '개 무득점. 방식 변경.', ['코너 ' + co]);
+    // flank use: how often the men on each side are on the ball (the game gives no ball-zone map)
+    var L = 0, R = 0, ln = 0, rn = 0; mine.forEach(function (p) { var s = coachSide(pos(p, true)); if (s === 'L') { L += +p.passes || 0; ln++; } else if (s === 'R') { R += +p.passes || 0; rn++; } });
+    if (ln && rn && ln === rn && L + R >= 50 && min >= 25) {
+      if (L <= R * 0.6) add('flankL', 46, 'bad', '왼쪽이 조용함', '공이 왼쪽으로 잘 안 가요. 왼쪽 측면 선수 패스가 ' + L + '개, 오른쪽이 ' + R + '개예요. 왼쪽 공략을 켜거나 폭을 넓혀 보세요.', '왼쪽 ' + L + ' 대 오른쪽 ' + R + '. 왼쪽 쓰기.', ['왼쪽 ' + L, '오른쪽 ' + R]);
+      else if (R <= L * 0.6) add('flankR', 46, 'bad', '오른쪽이 조용함', '공이 오른쪽으로 잘 안 가요. 오른쪽 측면 선수 패스가 ' + R + '개, 왼쪽이 ' + L + '개예요. 오른쪽 공략을 켜거나 폭을 넓혀 보세요.', '오른쪽 ' + R + ' 대 왼쪽 ' + L + '. 오른쪽 쓰기.', ['왼쪽 ' + L, '오른쪽 ' + R]);
+    }
+    var aa = 0, aw = 0; mine.forEach(function (p) { if (p.x) { aa += +p.x.AerialDuelsAttempted || 0; aw += +p.x.AerialDuelsCompleted || 0; } });
+    if (aa >= 12 && aw / aa < 0.4) add('air', 44, 'bad', '공중볼 열세', '공중볼을 ' + pct(aw, aa) + '%밖에 못 따내요. 롱볼과 높은 크로스를 줄이고 짧게 풀어 가죠.', '공중볼 ' + pct(aw, aa) + '%. 짧게.', ['공중볼 ' + aw + '/' + aa]);
+    // ── how we defend ──
+    if (po != null && po <= 38 && so != null && sh != null && so - sh >= 5 && min >= 25) add('pinned', 56, 'bad', '밀리는 중', '계속 밀리고 있어요(점유율 ' + Math.round(po) + '%, 슈팅 ' + sh + ' 대 ' + so + '). 수비 라인을 내리고 역습으로 바꾸는 게 좋아요.', '밀림. 내리고 역습.', ['점유 ' + Math.round(po) + '%', '슈팅 ' + sh + ' : ' + so]);
+    if (osot >= 6) add('keeper', 57, 'bad', '골키퍼가 바쁨', '상대 유효 슈팅이 ' + osot + '개예요. 슈팅을 너무 쉽게 주고 있어요. 압박을 올려 슈팅 전에 끊거나 수비 간격을 좁혀 주세요.', '상대 유효 ' + osot + '. 간격 좁히기.', ['상대 유효 ' + osot]);
+    var ta = g('TackleAttempts', 1), tc = g('TackleCompleted', 1);
+    if (ta >= 10 && tc != null && tc / ta < 0.55) add('tackle', 45, 'bad', '태클 실패', '태클 성공률이 ' + pct(tc, ta) + '%예요. 덤비다가 벗겨지고 있어요. 태클을 신중하게(서서 수비) 하게 해 주세요.', '태클 ' + pct(tc, ta) + '%. 서서 수비.', ['태클 ' + tc + '/' + ta]);
+    var fo = g('FoulsMade', 1), yc = g('YellowCards', 1);
+    if ((fo >= 12 || yc >= 3) && min < 85) add('fouls', 50, 'bad', '파울이 많음', '파울 ' + (fo != null ? fo : '-') + '개, 경고 ' + (yc != null ? yc : 0) + '장이에요. 태클 강도를 낮추지 않으면 퇴장이 나올 수 있어요.', '파울 ' + fo + '. 강도 낮추기.', ['파울 ' + (fo != null ? fo : '-'), '경고 ' + (yc || 0)]);
+    var oc = g('Corners', 0); if (oc >= 7) add('ocorner', 40, 'bad', '세트피스 위험', '상대 코너킥이 벌써 ' + oc + '개예요. 세트피스 수비에 키 큰 선수를 더 내리고, 쉽게 걷어내 코너를 주지 않게 하죠.', '상대 코너 ' + oc + '. 세트피스 주의.', ['상대 코너 ' + oc]);
+    // ── their players ──
+    var star = opp.filter(function (p) { return p.rating != null && p.rating >= 8.0; }).sort(function (a, b) { return b.rating - a.rating; })[0];
+    if (star && min >= 30) { var w = []; if (star.goals) w.push(star.goals + '골'); if (star.assists) w.push(star.assists + '도움'); if (star.keyPasses >= 2) w.push('키패스 ' + star.keyPasses); if (star.dribbles >= 3) w.push('드리블 ' + star.dribbles);
+      add('star:' + cleanName(star.name), 62, 'bad', '상대 에이스', '상대 ' + iga(star) + ' 경기를 흔들고 있어요(평점 ' + num(star.rating, 1) + (w.length ? ', ' + w.join(' · ') : '') + '). 상대 지시에서 밀착 마크와 강한 압박을 걸어 주세요.', '상대 ' + N(star) + ' ' + num(star.rating, 1) + '. 밀착 마크.', ['평점 ' + num(star.rating, 1)].concat(w)); }
+    var weak = opp.filter(function (p) { return p.rating != null && p.rating <= 6.0 && /^(CB|LB|RB|LWB|RWB)$/.test(pos(p)); }).sort(function (a, b) { return a.rating - b.rating; })[0];
+    if (weak && min >= 40) { var ws = coachSide(pos(weak)); add('weak:' + cleanName(weak.name), 44, 'good', '상대 약점', '상대 수비수 ' + iga(weak) + ' 흔들려요(평점 ' + num(weak.rating, 1) + '). ' + (ws ? '우리 ' + (ws === 'L' ? '오른쪽' : '왼쪽') + ' 공격을 그쪽으로 몰아 보세요.' : '중앙 침투를 그쪽으로 붙여 보세요.'), '상대 ' + N(weak) + ' ' + num(weak.rating, 1) + '. 집중 공략.', ['평점 ' + num(weak.rating, 1)]); }
+    var booked = opp.filter(function (p) { return p.yellow && /^(CB|LB|RB|LWB|RWB|CDM)$/.test(pos(p)); })[0];
+    if (booked && min < 85) add('booked:' + cleanName(booked.name), 38, 'good', '상대 경고', '상대 ' + iga(booked) + ' 경고를 받았어요. 그 선수 쪽으로 드리블 돌파를 시키면 함부로 태클을 못 해요.', '상대 ' + N(booked) + ' 경고. 그쪽 돌파.', ['경고 1']);
+    // one line per player: the most pressing reason wins
+    var seenWho = {}; return T.sort(function (a, b) { return b.pr - a.pr; }).filter(function (t) { var i = t.id.indexOf(':'); if (i < 0) return true; var w = t.id.slice(i + 1); if (seenWho[w]) return false; seenWho[w] = 1; return true; });
+  }
+  // Watches our match and returns a new line when something happens (at most one per answer from the game).
+  function coachMatchTick(d) {
+    var m = d && d.liveMatch && d.liveMatch.match, P = state.coPrev, c = coachCfg();
+    if (!m || !m.live || m.done) { state.coPrev = null; return null; }
+    var mh = mnMineHome(d, m), id = mcId(m), min = mcMinute(m) || 0, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, ux = mcSt(m, mh, 'ExpectedGoals') || 0, tx = mcSt(m, !mh, 'ExpectedGoals') || 0;
+    var low = {}; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p.cond != null && p.cond <= 65 && !p.red) low[p.name] = p; });
+    if (!P || P.id !== id || min < P.min - 20) P = state.coPrev = { id: id, min: min, us: us, ts: ts, low: Object.keys(low), hist: [], said: -99, half: false, log: [], tipSaid: {}, tips: [] };
+    var cur = P, ev = null, x = { min: min, us: us, ts: ts }, gap = c.freq === 'often' ? 3 : 8, quiet = min - cur.said < gap;
+    cur.hist.push({ t: min, ux: ux, tx: tx }); if (cur.hist.length > 400) cur.hist.shift();
+    if (c.freq !== 'off' && c.where.live) {
+      if (us > cur.us) ev = { k: us - ts >= 2 && us > 1 ? 'lead2' : 'goal', cls: 'goal' };
+      else if (ts > cur.ts) ev = { k: 'conceded', cls: 'bad' };
+      else if (c.freq !== 'goal') {
+        var nw = Object.keys(low).filter(function (n) { return cur.low.indexOf(n) < 0; })[0], old = cur.hist.filter(function (h) { return h.t <= min - 10; }).pop();
+        if (!cur.half && c.where.half && min >= 45 && min <= 47 && (m.overview === 'True' || m.playing === 'False')) { cur.half = true; var ht = coachHalfText(d, m); ev = { k: 'half', cls: 'half', text: ht.text, chips: ht.chips, when: '하프타임' }; }
+        else if (!quiet && old && (tx - old.tx) - (ux - old.ux) >= 0.35) { x.v = num(tx - old.tx, 2); ev = { k: 'press', cls: 'bad' }; }
+        else if (!quiet && min >= 25 && ux - tx >= 0.8 && us <= ts && !cur.ontop) { cur.ontop = true; x.a = num(ux, 2); x.b = num(tx, 2); ev = { k: 'ontop', cls: 'good' }; }
+      }
+      // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
+      try { cur.tips = coachTips(d, m); } catch (e) { cur.tips = []; diagNote('tips ' + e); }
+      if (!ev && c.freq !== 'goal') {
+        var tgap = c.freq === 'often' ? 3 : 6, tp = cur.tips.filter(function (t) { var sd = cur.tipSaid[t.id]; return (sd == null || (t.pr >= 60 && min - sd >= 25)) && (t.pr >= 80 || min - cur.said >= tgap); })[0];
+        if (tp) { cur.tipSaid[tp.id] = min; ev = { k: tp.k, cls: tp.cls, text: coachWrap(tp, min + us + ts), chips: tp.chips, title: tp.title }; }
+      }
+    }
+    cur.min = Math.max(cur.min, min); cur.us = us; cur.ts = ts; cur.low = Object.keys(low);
+    if (!ev) return null;
+    if (!ev.text) ev.text = coachLine(ev.k, x, min + us * 3 + ts);
+    if (!ev.when) ev.when = min + "'";
+    ev.at = Date.now(); cur.said = min; cur.log.unshift(ev); if (cur.log.length > 6) cur.log.pop();
+    return ev;
+  }
+  function coachToast(ev) {
+    var old = document.querySelector('.co-toast'); if (old) old.remove();
+    var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips); document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, ev.k === 'half' ? 14000 : 7000);
+  }
+  // The latest line in the live centre (falls back to the plain one-line analysis).
+  function coachLiveBox(d, m, mineHome) {
+    if (!coachOn('live')) return '<p class="mtc-say">🎙️ <b>한 줄 분석</b> ' + mcInsight(m, mineHome) + '</p>';
+    var P = state.coPrev, ev = P && P.id === mcId(m) && P.log[0];
+    var tips = (P && P.id === mcId(m) && P.tips || []).slice(0, 3);
+    return coachBox(ev ? ev.text : mcInsight(m, mineHome), ev ? ev.when : '지금', ev ? ev.chips : null, 'co-live')
+      + (tips.length ? '<ul class="co-tips">' + tips.map(function (t) { return '<li class="' + t.cls + '"><b>' + t.title + '</b><span>' + (t.short || t.text) + '</span></li>'; }).join('') + '</ul>' : '');
+  }
+  function coachPostLine(d, r) {
+    var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
+    return coachLine(us > ts ? 'postW' : us < ts ? 'postL' : 'postD', { sc: (mh ? '홈 ' : '원정 ') + us + '-' + ts });
+  }
+  function coachDayLine(d) {
+    var f = String((d.status || {}).form || ''), w = (f.match(/W+$/) || [''])[0].length, nw = (f.match(/[DL]+$/) || [''])[0].length, next = (d.next || [])[0];
+    if (w >= 3) return coachLine('dayW', { n: w });
+    if (nw >= 3) return coachLine('dayL', { n: nw });
+    if (next && next.opp && next.date && d.gameDate) { var dd = Math.round((Date.parse(next.date) - Date.parse(d.gameDate)) / 864e5); if (dd >= 0 && dd <= 14) return coachLine('dayN', { opp: next.opp, dd: dd === 0 ? '오늘' : dd === 1 ? '내일' : dd + '일 뒤' }); }
+    return coachLine('day0');
+  }
+  // Settings: picture, name, tone, how often, where. The picture is shrunk and kept in this browser only.
+  function openCoachSettings() {
+    var old = document.querySelector('.co-ov'); if (old) old.remove();
+    var c = coachCfg(), seg = function (key, opts, cur) { return '<div class="seg">' + opts.map(function (o) { return '<button type="button" data-cokey="' + key + '" data-coval="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+    var ov = el('<div class="tw-ov co-ov"><div class="tw-box co-set"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">🧢 수석 코치</span><h2>코치 설정</h2>'
+      + '<div class="co-row"><label>사진</label><span class="co-pv">' + coachAv('big') + '</span><input type="file" accept="image/png,image/jpeg" id="coFile" hidden><button type="button" class="ghost" data-copick="1">내 PC에서 사진 고르기</button><button type="button" class="ghost" data-coreset="1">기본으로</button></div>'
+      + '<div class="co-row"><label>이름</label><input type="text" id="coName" maxlength="16" placeholder="수석 코치" value="' + esc(c.name) + '"></div>'
+      + '<div class="co-row co-top"><label>말투</label><div class="co-tones">' + COACH_TONES.map(function (t) { return '<button type="button" data-cokey="tone" data-coval="' + t[0] + '" class="' + (c.tone === t[0] ? 'on' : '') + '"><b>' + t[1] + '</b><small>"' + t[2] + '"</small></button>'; }).join('') + '</div></div>'
+      + '<div class="co-row"><label>사진 크기</label>' + seg('size', [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], c.size) + '</div>'
+      + '<div class="co-row"><label>경기 중 빈도</label>' + seg('freq', [['off', '끄기'], ['goal', '골만'], ['normal', '보통'], ['often', '자주']], c.freq) + '</div>'
+      + '<div class="co-row"><label>나오는 곳</label><div class="seg">' + [['live', '경기 중'], ['half', '하프타임'], ['post', '경기 후'], ['app', '첫 화면']].map(function (o) { return '<button type="button" data-cowhere="' + o[0] + '" class="' + (c.where[o[0]] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="co-row"><label>경기 화면 위</label><div class="seg">' + [[false, '끄기'], [true, '켜기']].map(function (o) { return '<button type="button" data-ovon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().on === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" data-ovstrip="1" class="co-chk' + (ovCfg().strip ? ' on' : '') + '">기록 줄</button><div class="seg co-pl">' + [['tl', '↖'], ['tc', '↑'], ['tr', '↗'], ['bl', '↙'], ['bc', '↓'], ['br', '↘']].map(function (o) { return '<button type="button" data-ovplace="' + o[0] + '" class="' + (ovCfg().place === o[0] ? 'on' : '') + '" title="위치">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost co-mv" data-ovmove="1" title="게임 화면 위에 견본이 떠요. 끌어서 놓고 완료를 누르면 그 자리를 기억해요">✥ 끌어서 옮기기</button><small class="co-hint">3D 경기 장면에서만 떠요 · 클릭은 게임으로 통과 · Yagobi 창 프로그램에서만 · 게임이 창 모드(테두리 없는 창)일 때</small></div>'
+      + '<div class="co-try">' + coachBox(coachLine('goal', { min: 62, us: 2, ts: 0 }), '미리 보기') + '</div>'
+      + '<p class="co-note">직접 넣은 사진과 이름은 이 PC에만 저장되고, 공유 이미지에는 들어가지 않아요. 직접 넣은 사진·이름의 권리와 책임은 사용자에게 있으니 개인 용도로만 써 주세요.</p></div></div>').firstChild;
+    document.body.appendChild(ov);
+    var redraw = function () { coachSizeApply(); var t = ov.querySelector('.co-try'); if (t) t.innerHTML = coachBox(coachLine('goal', { min: 62, us: 2, ts: 0 }), '미리 보기'); var pv = ov.querySelector('.co-pv'); if (pv) pv.innerHTML = coachAv('big'); try { render(false, false); } catch (e) { } };
+    var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
+    var onKey = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.querySelector('#coName').oninput = function () { coachSet('name', this.value.replace(/[<>]/g, '').slice(0, 16)); redraw(); };
+    ov.querySelector('#coFile').onchange = function () {
+      var f = this.files && this.files[0]; if (!f || !/^image\/(png|jpeg)$/.test(f.type) || f.size > 12e6) { toast('🧢', '사진을 쓸 수 없어요', 'PNG 또는 JPG 사진(12MB 이하)을 골라 주세요.', false); return; }
+      var rd = new FileReader(); rd.onload = function () {
+        var im = new Image(); im.onload = function () {
+          try { var s = Math.min(im.width, im.height), cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').drawImage(im, (im.width - s) / 2, Math.max(0, (im.height - s) / 4), s, s, 0, 0, 256, 256); localStorage.setItem('yagobi.coach.photo', cv.toDataURL('image/jpeg', 0.86)); redraw(); }
+          catch (e) { toast('🧢', '사진을 저장하지 못했어요', '다른 사진으로 다시 해 보세요.', false); }
+        }; im.src = rd.result;
+      }; rd.readAsDataURL(f);
+    };
+    ov.onclick = function (e) {
+      if (e.target === ov || e.target.closest('.tw-x')) return close();
+      if (e.target.closest('[data-copick]')) return ov.querySelector('#coFile').click();
+      if (e.target.closest('[data-coreset]')) { try { localStorage.removeItem('yagobi.coach.photo'); } catch (er) { } coachSet('name', ''); ov.querySelector('#coName').value = ''; return redraw(); }
+      var o1 = e.target.closest('[data-ovon]'), o2 = e.target.closest('[data-ovstrip]'), o3 = e.target.closest('[data-ovplace]');
+      if (e.target.closest('[data-ovmove]')) {
+        if (!hostMessage('overlay:move:' + ovPlaceMsg(ovCfg()))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 패널을 쓸 수 없어요.', false); return; }
+        [].forEach.call(ov.querySelectorAll('[data-ovplace]'), function (o) { o.classList.remove('on'); });
+        toast('✥', '견본을 띄웠어요', '게임 화면 위의 견본을 끌어서 옮기고 완료를 누르세요.', false); return;
+      }
+      if (o1) { ovSet('on', o1.getAttribute('data-ovon') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovon]'), function (o) { o.classList.toggle('on', o === o1); }); try { overlayHostTick(state.data); } catch (er) { } return; }
+      if (o2) { var sOn = !o2.classList.contains('on'); ovSet('strip', sOn); o2.classList.toggle('on', sOn); return; }
+      if (o3) { ovSet('place', o3.getAttribute('data-ovplace')); [].forEach.call(ov.querySelectorAll('[data-ovplace]'), function (o) { o.classList.toggle('on', o === o3); }); try { overlayHostTick(state.data); } catch (er) { } return; }
+      var b = e.target.closest('[data-cokey]'), w = e.target.closest('[data-cowhere]');
+      if (b) { var k = b.getAttribute('data-cokey'); coachSet(k, b.getAttribute('data-coval')); [].forEach.call(ov.querySelectorAll('[data-cokey="' + k + '"]'), function (o) { o.classList.toggle('on', o === b); }); redraw(); }
+      else if (w) { var on = !w.classList.contains('on'); coachSet('where.' + w.getAttribute('data-cowhere'), on); w.classList.toggle('on', on); redraw(); }
+    };
+  }
+  // ══ v5.14: the panel over the 3D match (Yagobi window only). This page opened with "?overlay=1" is the panel's
+  // inside: the coach's line when he speaks and a thin row of match numbers. The window follows what we post.
+  var isOverlay = /[?&]overlay=1/.test(location.search);
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; return { on: c.on === true, strip: c.strip !== false, place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tl', fx: +c.fx || 0, fy: +c.fy || 0 }; }
+  function ovPlaceMsg(c) { return c.place === 'free' ? 'free:' + c.fx.toFixed(4) + ':' + c.fy.toFixed(4) : c.place; }
+  function ovSet(k, v) { var c = loadJson('yagobi.overlay', {}) || {}; c[k] = v; saveJson('yagobi.overlay', c); }
+  var ovSent = '';
+  // The ordinary page tells the window when the panel is wanted: our match is on and the user turned it on.
+  function overlayHostTick(d) {
+    if (isOverlay || !(window.chrome && window.chrome.webview)) return;
+    var c = ovCfg(), m = d && d.liveMatch && d.liveMatch.match, want = c.on && m && m.live && !m.done ? 'overlay:on:' + ovPlaceMsg(c) : 'overlay:off';
+    if (want !== ovSent) { ovSent = want; hostMessage(want); }
+  }
+  var OV_TITLES = { goal: '골', lead2: '골', conceded: '실점', half: '하프타임', press: '흐름 주의', ontop: '흐름 좋음' };
+  function overlayTick(d) {
+    var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
+    var c = ovCfg(), m = d && d.liveMatch && d.liveMatch.match, ev = null;
+    try { ev = coachMatchTick(d); } catch (e) { }
+    if (ev) { state.ovEv = ev; setTimeout(function () { if (state.ovEv === ev) { state.ovEv = null; try { overlayTick(state.data); } catch (e) { } } }, ev.k === 'half' ? 14000 : 7000); }
+    var on3d = m && m.live && !m.done && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True'));
+    var cur = state.ovEv, html = '', mv = !!state.ovMove;
+    var cell = function (label, a, b, dec) { if (a == null || b == null) return ''; var t = (+a) + (+b), w = t > 0 ? Math.max(6, Math.min(94, a / t * 100)) : 50; return '<div class="ov-st"><small>' + label + '</small><div><b>' + num(a, dec || 0) + '</b><em><u style="width:' + w.toFixed(0) + '%"></u></em><span>' + num(b, dec || 0) + '</span></div></div>'; };
+    var coachHtml = function (e) { return '<div class="ov-coach ' + (e.cls || '') + '">' + coachAv() + '<div class="ov-cb"><div class="ov-ch"><b>' + esc(coachName()) + '</b>' + ((e.title || OV_TITLES[e.k]) ? '<i>' + (e.title || OV_TITLES[e.k]) + '</i>' : '') + (e.when ? '<small>' + esc(e.when) + '</small>' : '') + '</div><p>' + e.text + '</p>' + ((e.chips || []).length ? '<div class="ov-chips">' + e.chips.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div><u class="ov-life' + (e.k === 'half' ? ' long' : '') + '"></u></div>'; };
+    if (mv) {
+      html = '<div class="ov-move"><span>✥ 여기를 잡고 끌어서 옮기세요</span><button type="button" data-ovdone="1">완료</button></div>'
+        + coachHtml({ cls: 'good', title: '견본', when: "62'", text: '조언은 이 자리에 이렇게 나와요. 원하는 곳에 놓고 완료를 누르세요.', chips: ['점유 54%', '슈팅 13 : 9'] })
+        + '<div class="ov-strip"><span class="ov-tag"><i></i>62\'</span>' + cell('점유율', 54, 46) + cell('슈팅', 13, 9) + cell('유효', 6, 4) + cell('xG', 1.84, 1.12, 2) + '</div>';
+    } else if (c.on && on3d) {
+      var mh = mnMineHome(d, m), g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, po = g('TotalPossession', 1), minute = mcMinute(m);
+      if (cur) html += coachHtml(cur);
+      if (c.strip && po != null) html += '<div class="ov-strip"><span class="ov-tag"><i></i>' + (minute != null ? minute + "'" : 'LIVE') + '</span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2) + '</div>';
+    }
+    if (root.innerHTML !== html) root.innerHTML = html;
+    var msg = html ? 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) : 'ov:hide';
+    if (msg !== ovSent) { ovSent = msg; hostMessage(msg); }
+  }
+  // Moving the panel: the window asks the page for the sample ("__ovMove"), the page sends how far the mouse dragged it,
+  // and "완료" (or Esc, or two minutes) ends it; the window answers with the new place, kept as a share of the screen.
+  if (isOverlay) {
+    window.__ovMove = function (on) { state.ovMove = !!on; state.ovMoveAt = Date.now(); try { overlayTick(state.data); } catch (e) { } };
+    window.__ovMoved = function (fx, fy) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); } state.ovMove = false; try { overlayTick(state.data); } catch (e) { } };
+    var ovDrag = null, ovEnd = function () { ovDrag = null; hostMessage('ov:movedone'); };
+    document.addEventListener('pointerdown', function (e) { if (!state.ovMove) return; if (e.target.closest('[data-ovdone]')) { ovEnd(); return; } ovDrag = { x: e.screenX, y: e.screenY }; try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
+    document.addEventListener('pointermove', function (e) { if (!ovDrag || !state.ovMove) return; var dx = Math.round(e.screenX - ovDrag.x), dy = Math.round(e.screenY - ovDrag.y); if (!dx && !dy) return; ovDrag.x += dx; ovDrag.y += dy; state.ovMoveAt = Date.now(); hostMessage('ov:pos:' + dx + ':' + dy); });
+    document.addEventListener('pointerup', function () { ovDrag = null; });
+    document.addEventListener('keydown', function (e) { if (state.ovMove && e.key === 'Escape') ovEnd(); });
+    setInterval(function () { if (state.ovMove && Date.now() - (state.ovMoveAt || 0) > 120000) ovEnd(); }, 5000);
+  }
+  if (isOverlay) { document.documentElement.classList.add('overlay'); setInterval(function () { if (!state.ovMove && ovSent !== 'ov:hide' && Date.now() - (state.ovSeen || 0) > 8000) { ovSent = 'ov:hide'; hostMessage('ov:hide'); } }, 3000); }
   function mcInsight(m, mineHome) {
     var g = function (k, mine) { return mcSt(m, mine ? mineHome : !mineHome, k); }, ux = g('ExpectedGoals', 1), tx = g('ExpectedGoals', 0), us = +(mineHome ? m.hs : m['as']) || 0, ts = +(mineHome ? m['as'] : m.hs) || 0;
     var men = (mineHome ? m.hMen : m.aMen) || [], low = men.filter(function (p) { return p.rating != null && p.rating < 6.3; }).sort(function (a, b) { return a.rating - b.rating; })[0], out = [];
@@ -10249,7 +10558,7 @@
     var m = d.liveMatch && d.liveMatch.match; if (!m || !m.live) return '';
     var S = state.mcS || mcStore(d), L = S.live && S.live.id === mcId(m) ? S.live : { pts: [], ev: [] }, mineHome = m.mineHome != null ? !!m.mineHome : m.home === d.club, mine = mineHome ? m.hMen : m.aMen;
     return '<div class="card mtc-live">' + mcScore(m, true)
-      + '<div class="mtc-grid"><div class="mtc-col"><h4>📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev) + '<p class="mtc-say">🎙️ <b>한 줄 분석</b> ' + mcInsight(m, mineHome) + '</p><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(m, L.ev, mineHome) + '</div></div>'
+      + '<div class="mtc-grid"><div class="mtc-col"><h4>📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev) + coachLiveBox(d, m, mineHome) + '<h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(m, L.ev, mineHome) + '</div></div>'
       + '<div class="mtc-col"><h4>📊 경기 기록<small>왼쪽 우리 · 오른쪽 상대</small></h4>' + mcBars(m, mineHome) + mcWatch(m, mineHome) + '</div>'
       + '<div class="mtc-col"><h4><span>⭐ 지금 평점' + (m.live ? '<i class="mtc-lv" title="경기 진행 중"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>' : '') + '</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + '<div class="mtc-mh' + (mcXgOn() ? '' : ' nox') + '"><span></span><span></span><span>최근 5</span><span>체력</span><span>시즌 ⚽ 🅰</span><span>FM</span><span>야고비</span>' + (mcXgOn() ? '<span>xG 한마디</span>' : '') + '</div>' + mcMen(mine, 11, d, +(mineHome ? m['as'] : m.hs) || 0) + '</div></div></div></div>';
   }
@@ -10257,7 +10566,7 @@
     var mineHome = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mineHome ? r.hs : r['as']) || 0, ts = +(mineHome ? r['as'] : r.hs) || 0;
     return '<div class="card mtc-rep">' + mcScore(r, false)
       + '<p class="mtc-meta">' + [r.att ? '관중 ' + num(r.att, 0) + '명' : null, r.potm ? '⭐ 경기 최우수 ' + esc(r.potm) + (r.potmRating ? ' ' + num(r.potmRating, 1) : '') : null, r.scorers ? '⚽ ' + esc(r.scorers) : null].filter(Boolean).join(' · ') + '</p>'
-      + (function () { var P = []; try { P = mcReview(d, r); } catch (e) { } return P.length ? '<div class="mtc-review"><h4>📝 경기 리뷰</h4>' + P.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : ''; })()
+      + (function () { var P = []; try { P = mcReview(d, r); } catch (e) { } return P.length ? '<div class="mtc-review"><h4>📝 경기 리뷰</h4>' + (coachOn('post') ? coachBox(coachPostLine(d, r), '경기 후', null, 'co-post') : '') + P.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : ''; })()
       + '<div class="mtc-grid two"><div class="mtc-col"><h4>📊 경기 기록<small>왼쪽 우리 · 오른쪽 상대</small></h4>' + mcBars(r, mineHome) + '<h4>📈 경기 흐름</h4>' + mcFlow(r, r.pts, mineHome, r.ev) + (function () { try { return mcPitch(d, r); } catch (e) { return ''; } })() + '</div>'
       + '<div class="mtc-col"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + '<div class="mtc-mh' + (mcXgOn() ? '' : ' nox') + '"><span></span><span></span><span>최근 5</span><span>체력</span><span>시즌 ⚽ 🅰</span><span>FM</span><span>야고비</span>' + (mcXgOn() ? '<span>xG 한마디</span>' : '') + '</div>' + mcMen(mineHome ? r.hMen : r.aMen, 14, d, ts) + '</div>' + ((r.ev || []).length ? '<h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mineHome) + '</div>' : '')
       + (function () { var T = []; try { T = mrTable(d, r); } catch (e) { } if (!T.length) return ''; return '<h4><span>🎴 야고비 점수 TOP 5</span><small>포지션별 계산 · 카드 추첨에 쓰여요</small></h4><div class="mtc-ys">' + T.slice(0, 5).map(function (e, i) { return '<div class="mtc-y"><i>' + (i + 1) + '</i><span class="nm"><b>' + esc(e.m.name) + '</b><small>' + MR_ROLE_KO[e.role] + (e.why.length ? ' · ' + esc(e.why.join(' · ')) : '') + '</small></span><em>' + (e.m.rating != null ? '평점 ' + num(e.m.rating, 1) : '') + '</em><strong>' + num(e.s, 1) + '</strong></div>'; }).join('') + '</div>'; })()

@@ -869,13 +869,30 @@ namespace SeasonReview
         // player stats are new), or the game stopped processing (news, a deal done): read again then,
         // not only when the day changes.
         private bool _matchSeen, _processingSeen;
-        private DateTime _waitNoted;
+        private DateTime _waitNoted, _nextClubLook, _noSeasonNoted;
+        private string _clubSeen;
         private void NoteGameEvents(SI.Bindable.Bindings bindings)
         {
             try
             {
                 bool match = InMatch(bindings);
                 bool processing = GameReader.Peek(bindings, "GameProcessing") == "True";
+                // v5.14: a save with several human managers: when the game hands over to another manager (another
+                // club), read again at once instead of waiting for the day to change.
+                if (!match && !processing && DateTime.UtcNow >= _nextClubLook)
+                {
+                    _nextClubLook = DateTime.UtcNow.AddSeconds(2);
+                    var club = GameReader.Peek(bindings, SeasonSpec.Team + ".Name");
+                    if (!string.IsNullOrEmpty(club))
+                    {
+                        if (_clubSeen != null && club != _clubSeen)
+                        {
+                            Plugin.L.LogInfo("Yagobi: the manager's club changed (another manager's turn); reading again.");
+                            LiveHub.RequestRefresh();
+                        }
+                        _clubSeen = club;
+                    }
+                }
                 if (match) _matchSeen = true;
                 else if (_matchSeen)
                 {
@@ -920,7 +937,17 @@ namespace SeasonReview
         {
             _job = Job.None;
             var season = SeasonDataBuilder.Text(header.Get(SeasonSpec.Division + ".SeasonName"));
-            if (season == null) return;
+            if (season == null)
+            {
+                // For a problem report: why the dashboard keeps waiting (once a minute at most).
+                if (DateTime.UtcNow - _noSeasonNoted > TimeSpan.FromSeconds(60))
+                {
+                    _noSeasonNoted = DateTime.UtcNow;
+                    Plugin.L.LogInfo("Yagobi waits: the game gave no league season for the current manager's team (club '"
+                        + (SeasonDataBuilder.Text(header.Get(SeasonSpec.Team + ".Name")) ?? "-") + "'). A manager without a club, a national team only, or a save still loading.");
+                }
+                return;
+            }
             StartFullRead(season, Job.LiveRefresh);
         }
 

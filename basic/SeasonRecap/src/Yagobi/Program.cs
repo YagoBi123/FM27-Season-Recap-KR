@@ -324,6 +324,7 @@ namespace Yagobi
             };
             FormClosed += (s, e) =>
             {
+                try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
             };
         }
@@ -343,6 +344,7 @@ namespace Yagobi
             {
                 Directory.CreateDirectory(Settings.Folder);
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"));
+                _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
             }
@@ -405,6 +407,9 @@ namespace Yagobi
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
+                else if (message != null && message.StartsWith("overlay:on", StringComparison.Ordinal)) SetOverlay(true, message.Length > 11 ? message.Substring(11) : "tl");
+                else if (message == "overlay:off") SetOverlay(false, null);
+                else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
@@ -460,6 +465,61 @@ namespace Yagobi
         /// and the next match. Its place is remembered separately from the big window's.</summary>
         private bool _tiny;
         private bool _ghost;
+        private CoreWebView2Environment _environment;
+        private OverlayForm _overlay;
+        private bool _overlayStarting;
+
+        /// <summary>The panel over the 3D match (the page asks for it while our match is on and the user turned it on).</summary>
+        private bool _overlayWanted;
+
+        /// <summary>"끌어서 옮기기": shows the panel (also when no match is on) and lets the user drag it.</summary>
+        private async void MoveOverlay(string place)
+        {
+            try
+            {
+                if (_overlay == null) await StartOverlay(place);
+                if (_overlay != null) _overlay.BeginMove();
+            }
+            catch (Exception e) { YLog.Write("오버레이 옮기기 실패: " + e.Message); }
+        }
+
+        private async void SetOverlay(bool on, string place)
+        {
+            _overlayWanted = on;
+            if (!on && _overlay != null && _overlay.Moving) return;
+            await StartOverlay(on ? place : null);
+        }
+
+        private async System.Threading.Tasks.Task StartOverlay(string place)
+        {
+            bool on = place != null;
+            OverlayForm form = null;
+            try
+            {
+                if (!on)
+                {
+                    if (_overlay != null) { var old = _overlay; _overlay = null; old.Close(); old.Dispose(); YLog.Write("경기 화면 오버레이 끔"); }
+                    return;
+                }
+                if (_overlay != null) { _overlay.SetPlace(place); return; }
+                if (_overlayStarting || _environment == null) return;
+                _overlayStarting = true;
+                form = new OverlayForm(_home + "?overlay=1");
+                form.SetPlace(place);
+                form.MoveDone += () => { try { if (!_overlayWanted) BeginInvoke((Action)(() => { if (!_overlayWanted) SetOverlay(false, null); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                _overlay = form;
+                YLog.Write("경기 화면 오버레이 켬 (" + place + ")");
+            }
+            catch (Exception e)
+            {
+                YLog.Write("경기 화면 오버레이 실패: " + e.Message);
+                try { if (form != null && form != _overlay) { form.Close(); form.Dispose(); } } catch (Exception) { }
+                try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
+            }
+            finally { _overlayStarting = false; }
+        }
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr window, int index, int value);
 

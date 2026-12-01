@@ -27,10 +27,10 @@ with sync_playwright() as p:
     # alert line: a goal for us, then a tired man
     pg=page(380,640)
     d=json.load(open(P)); m=d['liveMatch']['match']; m['hs']='3'; m['time']="74'"; d['version']+=1; json.dump(d,open(P,'w'),ensure_ascii=False)
-    pg.wait_for_timeout(4500); t=pg.evaluate("(document.querySelector('.mnl-toast')||{}).innerText||''"); print('toast goal:',t); ok=ok and ('골' in t)
+    pg.wait_for_timeout(4500); t=pg.evaluate("(document.querySelector('.mnl-toast,.co-toast')||{}).innerText||''"); print('toast goal:',t); ok=ok and ('골' in t)
     pg.screenshot(path=out+'/toast-goal.png')
     d=json.load(open(P)); d['liveMatch']['match']['hMen'][1]['cond']=61; d['version']+=1; json.dump(d,open(P,'w'),ensure_ascii=False)
-    pg.wait_for_timeout(4500); t=pg.evaluate("(document.querySelector('.mnl-toast')||{}).innerText||''"); print('toast cond:',t); ok=ok and ('체력' in t)
+    pg.wait_for_timeout(4500); t=pg.evaluate("(document.querySelector('.mnl-toast,.co-toast')||{}).innerText||''"); print('toast cond:',t); ok=ok and ('체력' in t)
     pg.click('#miniBell'); pg.wait_for_timeout(300); print('bell off', pg.evaluate("localStorage.getItem('yagobi.mini.toast')")); pg.close()
     setm('live')
     for w in (380,300):

@@ -1,0 +1,228 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Yagobi
+{
+    /// <summary>
+    /// The small panel shown over the game's 3D match: the coach's line and a thin row of match numbers.
+    /// It never takes the keyboard or the mouse (clicks go to the game underneath), is always above other
+    /// windows and is see-through while there is nothing to show. The page inside (the dashboard opened with
+    /// "?overlay=1") decides what is shown and how big the panel is; this window only follows it.
+    /// Any error closes the panel and leaves the rest of Yagobi alone.
+    /// </summary>
+    internal sealed class OverlayForm : Form
+    {
+        private readonly WebView2 _web;
+        private readonly string _url;
+        private string _place = "tl";
+        private Size _size = new Size(10, 10);
+        private bool _shown;
+        private bool _moving;
+        private double _fx, _fy;
+
+        /// <summary>The user finished moving the panel.</summary>
+        public event Action MoveDone;
+        public bool Moving => _moving;
+
+        [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
+        [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr window, int index, int value);
+
+        public OverlayForm(string url)
+        {
+            _url = url;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            TopMost = true;
+            BackColor = Color.FromArgb(13, 18, 28);
+            Bounds = new Rectangle(-32000, -32000, 10, 10);
+            Opacity = 0;
+            _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
+            Controls.Add(_web);
+        }
+
+        protected override bool ShowWithoutActivation => true;
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                // layered + click-through + never the active window + not in Alt-Tab
+                const int Transparent = 0x20, Layered = 0x80000, NoActivate = 0x08000000, ToolWindow = 0x80;
+                var p = base.CreateParams;
+                p.ExStyle |= Transparent | Layered | NoActivate | ToolWindow;
+                return p;
+            }
+        }
+
+        public async Task StartAsync(CoreWebView2Environment environment)
+        {
+            await _web.EnsureCoreWebView2Async(environment);
+            var core = _web.CoreWebView2;
+            try { core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.IsStatusBarEnabled = false; core.Settings.AreDevToolsEnabled = false; } catch (Exception) { }
+            core.WebMessageReceived += (s, e) =>
+            {
+                string message = null;
+                try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
+                try { OnPage(message); } catch (Exception error) { YLog.Write("오버레이 메시지 처리 실패: " + error.Message); }
+            };
+            core.Navigate(_url);
+        }
+
+        /// <summary>"ov:show:WIDTHxHEIGHT" (CSS pixels) or "ov:hide" from the page.</summary>
+        private void OnPage(string message)
+        {
+            if (message == null) return;
+            if (message == "ov:movedone") { EndMove(); return; }
+            if (message.StartsWith("ov:pos:", StringComparison.Ordinal))
+            {
+                var d = message.Substring(7).Split(':');
+                if (_moving && d.Length == 2 && int.TryParse(d[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int dx)
+                    && int.TryParse(d[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int dy))
+                {
+                    float s = DeviceDpi / 96f;
+                    var area = GameScreen().Bounds;
+                    int nx = Math.Max(area.Left, Math.Min(area.Right - Width, Left + (int)Math.Round(Math.Max(-400, Math.Min(400, dx)) * s)));
+                    int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, Top + (int)Math.Round(Math.Max(-400, Math.Min(400, dy)) * s)));
+                    Location = new Point(nx, ny);
+                }
+                return;
+            }
+            if (message == "ov:hide") { if (_moving) return; _shown = false; Opacity = 0; return; }
+            if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
+            var parts = message.Substring(8).Split('x');
+            if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
+                || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
+            float scale = DeviceDpi / 96f;
+            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(400, h)) * scale));
+            bool first = !_shown;
+            _shown = true;
+            if (_moving && !first) { if (Size != _size) { Size = _size; Round(); } }
+            else Place();
+            Opacity = _moving ? 1 : 0.95;
+        }
+
+        /// <summary>Rounded corners (the window itself is a plain rectangle).</summary>
+        private void Round()
+        {
+            try
+            {
+                int r = (int)(12 * DeviceDpi / 96f) * 2;
+                using (var path = new GraphicsPath())
+                {
+                    path.AddArc(0, 0, r, r, 180, 90); path.AddArc(Width - r, 0, r, r, 270, 90);
+                    path.AddArc(Width - r, Height - r, r, r, 0, 90); path.AddArc(0, Height - r, r, r, 90, 90);
+                    path.CloseFigure();
+                    var old = Region; Region = new Region(path); if (old != null) old.Dispose();
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private void ClickThrough(bool on)
+        {
+            try
+            {
+                const int ExStyle = -20, Transparent = 0x20;
+                int style = GetWindowLong(Handle, ExStyle);
+                SetWindowLong(Handle, ExStyle, on ? style | Transparent : style & ~Transparent);
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Lets the user drag the panel: it takes the mouse and shows a sample until "완료".</summary>
+        public async void BeginMove()
+        {
+            try
+            {
+                _moving = true;
+                ClickThrough(false);
+                // The page may still be loading: ask a few times (asking twice does no harm).
+                foreach (int wait in new[] { 0, 1200, 2500, 4000 })
+                {
+                    if (wait > 0) await Task.Delay(wait);
+                    if (!_moving || IsDisposed) return;
+                    if (_shown && wait > 0) return;
+                    try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMove&&window.__ovMove(true)"); } catch (Exception) { }
+                }
+            }
+            catch (Exception e) { YLog.Write("오버레이 옮기기 시작 실패: " + e.Message); EndMove(); }
+        }
+
+        private async void EndMove()
+        {
+            if (!_moving) return;
+            _moving = false;
+            try
+            {
+                ClickThrough(true);
+                var area = GameScreen().Bounds;
+                _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
+                _fy = Math.Max(0, Math.Min(1, (Top - area.Top) / (double)Math.Max(1, area.Height)));
+                _place = "free";
+                YLog.Write("오버레이 위치 저장: " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
+                if (_web.CoreWebView2 != null)
+                    await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoved&&window.__ovMoved(" + _fx.ToString("0.0000", CultureInfo.InvariantCulture) + "," + _fy.ToString("0.0000", CultureInfo.InvariantCulture) + ")");
+            }
+            catch (Exception e) { YLog.Write("오버레이 위치 저장 실패: " + e.Message); }
+            try { MoveDone?.Invoke(); } catch (Exception) { }
+        }
+
+        public void SetPlace(string place)
+        {
+            if (_moving) return;
+            place = place ?? "tl";
+            if (place.StartsWith("free:", StringComparison.Ordinal))
+            {
+                var p = place.Split(':');
+                if (p.Length == 3 && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double fx)
+                    && double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double fy) && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)
+                { _fx = fx; _fy = fy; _place = "free"; }
+                else _place = "tl";
+            }
+            else _place = place;
+            if (_shown) Place();
+        }
+
+        /// <summary>Puts the panel on the screen the game is on (else the main screen), at the chosen edge.</summary>
+        private void Place()
+        {
+            var area = GameScreen().Bounds;
+            float scale = DeviceDpi / 96f;
+            int marginX = (int)(16 * scale), top = (int)(84 * scale), bottom = (int)(150 * scale);
+            int x = _place.EndsWith("l", StringComparison.Ordinal) ? area.Left + marginX
+                : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - _size.Width - marginX
+                : area.Left + (area.Width - _size.Width) / 2;
+            int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
+            if (_place == "free") { x = area.Left + (int)(_fx * area.Width); y = area.Top + (int)(_fy * area.Height); }
+            x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
+            y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
+            var next = new Rectangle(x, y, _size.Width, _size.Height);
+            if (Bounds != next) { Bounds = next; Round(); }
+        }
+
+        private static Screen GameScreen()
+        {
+            try
+            {
+                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                    foreach (var process in Process.GetProcessesByName(name))
+                        using (process)
+                        {
+                            var window = process.MainWindowHandle;
+                            if (window != IntPtr.Zero) return Screen.FromHandle(window);
+                        }
+            }
+            catch (Exception) { }
+            return Screen.PrimaryScreen;
+        }
+    }
+}
