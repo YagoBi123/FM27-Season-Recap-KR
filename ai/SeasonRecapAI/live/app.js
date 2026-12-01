@@ -503,7 +503,7 @@
     var mdayHtml = safeCard(function () { return matchdayCard(d, matchToday); });
     // The next match leads the side, with the fixture list beside it; the team news takes the place the match card had.
     var topLead = !matchToday && mdayHtml ? mdayHtml : bfParts.main, infoLow = topLead === bfParts.main ? '' : bfParts.main;
-    var nextCard = bfParts.next ? '<div class="card nb-next">' + bfParts.next.replace('<h4>다음 일정</h4>', '<h3>다음 일정<small>앞으로 4경기</small></h3>') + '</div>' : '';
+    var nextCard = bfParts.next ? '<div class="card nb-next">' + bfParts.next.replace('<h4>다음 일정</h4>', '<h3>다음 일정<small>앞으로 4경기</small>' + paperBtn(d, (d.next || [])[0]) + '</h3>') + oppX(d) + '</div>' : '';
     // The checklist sits beside the next match (seen first); the fixture list goes below it.
     var topB = infoLow || nextCard, colA = '', colB = ''; if (infoLow) infoLow = nextCard;
     // Wide windows: the two side columns run on their own, so a short card never leaves a hole beside a tall one.
@@ -1214,6 +1214,7 @@
     document.addEventListener('keydown', onKey);
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); });
   }
+  function oppX(d) { return (d.next || []).length ? '<details class="opp-x"' + (state.oppOpen ? ' open' : '') + '><summary>🔍 상대 분석 · ' + esc(d.next[0].opp) + ' <small>강점 · 약점 · 주의할 선수</small></summary>' + modPiece('paper', 'oppCard', [d]) + '</details>' : ''; }
   function paperBtn(d, g) {
     if (!g || !g.date) return '';
     var dt = lfDays(d.gameDate, g.date); if (dt == null || dt < 0) return '';
@@ -1265,6 +1266,7 @@
     return '<div class="card preview' + (wide === 'compact' ? ' compact' : wide === 'mid' ? ' mid' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small>' + paperBtn(d, g) + '</h3>'
       + '<div class="pv"><span class="pv-when">' + ymd(g.date) + '<em>' + (home ? '홈 경기' : '원정 경기') + '</em></span>' + left + '<span class="pv-vs">VS</span>' + right + '</div>' + oddsHtml
       + cmp + '<div class="h2h"><span>이번 시즌 맞대결</span>' + (meet || '<em>아직 없음</em>') + '</div>'
+      + oppX(d)
       + (function () { var ex = exAtClub(d, g.opp); return ex.length ? '<div class="exmatch">🔁 <b>친정 매치</b> — 상대 팀에 우리 유스 출신 ' + ex.map(function (t) { return '<b>' + esc(t.name) + '</b>'; }).join(', ') + '이(가) 있어요. 제자에게 한 수 가르쳐 줄 시간!</div>' : ''; })() + '</div>';
   }
   // Where the chances come from: likely scores, goal markets and the strength behind them.
@@ -8851,6 +8853,7 @@
   }
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest || !state.data) return;
+    if (t.closest('.opp-x > summary')) { var dx = t.closest('.opp-x'); setTimeout(function () { state.oppOpen = dx.open; }, 0); }
     if ((b = t.closest('[data-npopen]'))) { e.preventDefault(); e.stopPropagation(); loadMod('paper', function () { window.YG.mods.paper.open(state.data); }); return; }
     if ((b = t.closest('[data-mpost]'))) { managerPost(state.data, b.getAttribute('data-mpost')); try { renderStory(state.data); renderFans(state.data); } catch (er) { } toast('✍️', '감독 SNS에 올렸어요', '반응이 SNS 타임라인에 달려요.', 'story'); }
   });

@@ -2419,3 +2419,27 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 #e0312b; }
 .aw-card.g .aw-bar em { background: #f2c94c; }
 .aw-val { display: block; margin-top: 3px; font-size: 11px; color: var(--faint); }
 @media (max-width: 900px) { .aw-nrow { grid-template-columns: 1fr; } }
+/* ── v5.17 ⑧ opponent card ── */
+.opp-x { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.opp-x > summary { cursor: pointer; font-weight: 800; font-size: 13px; list-style: none; display: flex; align-items: baseline; gap: 6px; }
+.opp-x > summary::-webkit-details-marker { display: none; }
+.opp-x > summary::after { content: '▾'; margin-left: auto; color: var(--faint); } .opp-x[open] > summary::after { content: '▴'; }
+.opp-x > summary small { font-weight: 500; color: var(--faint); font-size: 11.5px; }
+.oc { display: grid; gap: 8px; margin-top: 8px; }
+.oc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.oc-pos, .oc-n { display: grid; font-size: 11px; color: var(--muted); } .oc-pos b, .oc-n b { font-size: 17px; color: var(--ink); line-height: 1.1; }
+.oc .np-form i { width: 18px; height: 18px; font-size: 10.5px; border-radius: 4px; }
+.oc-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.oc-sw > div { padding: 8px 10px; border-radius: 10px; background: var(--soft); border-left: 3px solid var(--ok); } .oc-sw > div.bad { border-left-color: var(--bad); }
+.oc-sw h5, .oc-men h5 { margin: 0 0 3px; font-size: 12px; color: var(--muted); } .oc-sw p { margin: 2px 0; font-size: 12.5px; }
+.oc-men { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .oc-men h5 { width: 100%; }
+.oc-men span { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; padding: 3px 8px; border-radius: 999px; background: var(--soft); }
+.oc-rt { font-style: normal; font-size: 11px; font-weight: 900; padding: 0 5px; border-radius: 4px; background: var(--line); }
+.oc-dim, .oc-empty { color: var(--faint); font-size: 12px; } .oc-foot { margin: 0; font-size: 11px; color: var(--faint); }
+.linkish { background: none; border: 0; padding: 0; color: var(--acc); font: inherit; font-weight: 700; cursor: pointer; }
+.nb-next h3 { display: flex; align-items: center; gap: 8px; }
+.nb-next > .bf-next { height: auto; } .nb-next .bf-col { height: auto; }
+.nb-next { display: flex; flex-direction: column; } .nb-next > .opp-x { margin-top: 10px; }
+.nb-next h3 small { margin-left: 0; }
+.nb-next > .bf-next { flex: none; } .nb-next .bf-col { grid-template-rows: auto; align-content: start; }
+.card.nb-next .bf-col { grid-template-rows: auto !important; grid-auto-rows: minmax(50px, auto); }
