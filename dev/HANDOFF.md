@@ -116,4 +116,14 @@
 - **실제 게임 미확인**: `MatchReference.MatchHomeTeamPlayers / MatchAwayTeamPlayers` (컨텍스트 없음, 항목은 MatchPlayerReference 로 추정)에서 `CameOnMinute`, `CameOffMinute`, `BodyLanguage.InteractionBodyLanguageString / Level / ChangeType` 을 요청한다(키 `.Sq`). 답이 오면 `Man.on/off/body/bodyLv/bodyCh` 로 나간다. 로그 "Yagobi match read: … squad n / n [샘플]" 로 확인. 답이 없으면 아무것도 안 보인다(오류 없음).
 - 반응(body): 게임 경기 전술 화면의 "반응" 칸과 같은 글자. 평점표 줄 툴팁, 하프타임 브리핑 한 줄("선수단 반응은 …"), 하프타임 뒤 반응이 바뀐 선수 잡담(`talk`). 팀 토크 화면 자체(`MatchTacticReference.TeamTalk.Players[].Reaction`)는 팀 토크 창이 떠 있을 때만 있고 가는 길(컨텍스트)이 불확실해 쓰지 않았다.
 - 이벤트 번호: 게임 interop DLL 의 enum 에는 경기 이벤트 번호표가 없다(FM.UI.dll 전체를 이름으로 찾아봄). 그래서 `mcIncStudy` 가 경기에서 배운다: 선수 목록에 퇴장 표시가 있고 그 선수의 모르는 번호 이벤트가 하나면 red, 골 수가 모자라고 모르는 번호 한 종류가 딱 그만큼이면 → 그 선수의 골 수가 맞으면 goal(표시 없음, 아마 PK), 그 선수가 상대 팀이면 og("자책" 표시). `localStorage yagobi.inctypes` 에 저장, 진단 메모 "inc type N = kind". 확인되면 `MC_INC_FIXED` 에 옮길 것.
+## v5.15 작업 중 (2026-12-01) 감독 생활: 연대기 · 경기 분석 · 라커룸 · 이적시장 상황실
+- 새 메뉴 없이 기존 화면에 넣었다(사용자 요청). app.js 끝 쪽 "v5.15: 감독 생활" 블록 하나 + 연결 몇 줄.
+- 감독 연대기: 트로피룸 위 탭(`state.trTab`, `chronHtml`, 저장 `chTick` → careerKey 'chron'). careerSeasons + seasonLines + 앨범 + 박물관 + 경기 기록실을 합친다.
+- 수석 코치 경기 분석: 경기 리뷰 아래(`caCard/caBuild`). 새 경기 기록 때 토스트 한 번(키 'caseen').
+- 라커룸: 스쿼드 `roomCard` 끝에 `lrExtra`(리더 그룹: 보이는 리더십·의지·팀워크, 계약 고민, 출전 불만 위험, 소식 기록 `lrTick` 키 'room').
+- 상황실: 영입 데스크 첫 탭(기본 탭) `wrRoom`. D-7, D-1 토스트(`wrTick`, 키 'wroom').
+- 검사: `dev/tmp/rc/lifeshot.py <폭> <dark|light>` (live.json 에 mkmatch.py done 먼저). runall 통과(v52t 기존 시간 초과).
+- 아직 게임에서 안 읽는 것(PC 프로브 후보): 팀 위계(팀 리더·영향력), 받은/보낸 이적 제안, 리그별 실제 이적시장 날짜.
 - **실제 게임 결과(2026-12-01, 감독 생활 스레드 시험)**: `MatchHomeTeamPlayers/AwayTeamPlayers` 는 경기 중 0개, 경기 뒤 20개가 오지만 항목이 PlayerMatchStatsReference 라서 교체 시간 · 반응 값이 없다. → 교체 시간과 반응은 **읽을 수 없음**으로 결론. 답 없는 요청(TeamIncidents, 선수 목록, CameOn/Off 5개)은 읽기 시간만 늘려서(4.3초 → 6초) 뺐다. JS 쪽 표시 코드는 값이 없으면 아무것도 안 하므로 그대로 뒀다. `IncidentType=7` 은 승부차기 성공(교체 · 카드 아님).
+- **5.15.0 출시 준비(2026-12-01)**: 버밍엄 실경기(위컴 컵 원정 0-0, 승부차기 승)로 확인. 승부차기는 `d.recent[].penWin/penLoss`를 날짜·상대로 찾아 읽는다(`caPk`): 경기 리뷰 첫 문장, 코치 경기 후 한마디(postW/postL + "(승부차기 승/패)"), 분석 헤드라인 · 잘된 것/고칠 것 · 점수 ±5. 선수 한 줄 "아쉬움"은 bad > good 일 때만. 365e52d 합친 DLL로 match read 6초 → 2.2초. 패치 노트 수석 코치 카드 그림(WN_IMG.coach) 추가.
+- 주의: 목업 서버(`/home/claude/work/livetest`)는 자기 폴더의 app.js/app.css를 쓴다. 테스트 전에 live/ 파일을 그 폴더로 복사할 것.

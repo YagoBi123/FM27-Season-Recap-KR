@@ -22,6 +22,7 @@ names=[p['name'] for p in base['squad'] if p['apps']>0]
 print(len(names), names[:12])
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1440,'height':950}, device_scale_factor=1.3); errs=[]
+    pg.add_init_script("try{var c=JSON.parse(localStorage.getItem('yagobi.coach')||'{}');c.monthly=false;localStorage.setItem('yagobi.coach',JSON.stringify(c))}catch(e){}")
     pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append('console:'+m.text) if m.type=='error' else None)
     pg.route('**/api/live*',serve); pg.route('**/api/version*',serve)
