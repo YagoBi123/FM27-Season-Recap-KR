@@ -1321,3 +1321,5 @@ html.mc-noys .mtc-live .mtc-man, html.mc-noys .mtc-live .mtc-mh, html.mc-noys .m
 .mtc-bh span b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
 .mtc-bh span.t b { text-align: right; }
 @media (max-width: 1320px) { .mtc-bh { gap: 5px; padding: 6px; } .mtc-bh span b { font-size: 11.5px; } .mtc-bh img, .mtc-bh .lg, .mtc-bh svg { display: none; } .mtc-bh strong { font-size: 13.5px; } }
+
+.sb-g small.gt, .mtc-live small.gt, .mct small.gt { font-size: .82em; font-weight: 700; opacity: .7; }

@@ -217,6 +217,9 @@ namespace SeasonReview
 
         /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
         public static readonly string[] MatchIncident = { "IncidentType", "TimeString", "MatchTimeSlice", "Player.Name", "Player2.Name" };
+        public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "CameOnMinute", "CameOffMinute", "MatchWasSubbedOn", "IsSub",
+            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType" };
+        public const string MatchSquad = ".Sq";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
 
@@ -262,7 +265,10 @@ namespace SeasonReview
                 .List("TeamIncidents", new Spec().Context("isHomeTeam", home).Value(MatchIncident), 40, playersKey + MatchIncidents)
                 // The same events under the match's other name (asked for with "show every event type"); whichever answers is used.
                 .Context("ShowAllEventTypes", true)
-                .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2");
+                .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2")
+                // The match's own player list (starters and substitutes): when each came on or went off, and the body
+                // language the game shows in the "reaction" column of the match tactics screen.
+                .List(home ? "MatchHomeTeamPlayers" : "MatchAwayTeamPlayers", new Spec().Value(MatchSquadMan), 30, playersKey + MatchSquad);
         }
 
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
