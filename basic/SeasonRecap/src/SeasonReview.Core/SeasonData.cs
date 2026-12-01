@@ -258,6 +258,8 @@ namespace SeasonReview
         public List<PlayerSeason> YouthPlayers = new();
         /// <summary>v5.2: the manager's shortlist and the club's captains.</summary>
         public List<PlayerSeason> Shortlist = new();
+        /// <summary>v5.13: the last fixture with its match stats, as read (the dashboard's match report).</summary>
+        public GameRecord LastMatchRaw;
         /// <summary>v5.0: the youth teams' played matches.</summary>
         public List<YouthMatch> YouthMatches = new();
         public string Captain, ViceCaptain;
@@ -343,6 +345,7 @@ namespace SeasonReview
             Section("players", () => BuildPlayers(r, data));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
+            Section("lastmatch", () => data.LastMatchRaw = r.Items(SeasonSpec.MatchLast).FirstOrDefault());
             Section("finances", () => BuildFinances(r, data));
             try { BuildYouthAndRoom(r, data); } catch (Exception) { /* v5.0 extras are optional */ }
             Section("injuries", () => InjuryHistory.Read(r, data));

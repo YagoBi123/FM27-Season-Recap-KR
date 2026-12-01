@@ -57,6 +57,16 @@
 - 아직 확인 못 한 것(실제 게임): 쇼트리스트의 새 값(시즌 기록·계약·주급·리그)과 추가 능력치 15개가 실제로 읽히는지, 40명 읽을 때 부하, 한글 포지션 표기의 그룹 분류. 화면은 연습 데이터로만 확인.
 - 사용자 요청 대기: 실시간 연결(FMAX/elevenform식), 경기 중 라이브 화면, AI 활용, 전반적 UI·편의성 업그레이드(시안 먼저), 프로그램 이름은 "야고비"로 부른다.
 
+## v5.13.0 (2026-12-01) 라이브 센터 · 경기 기록실 · 경기 카드
+- 모드(C#): `SeasonSpec.MatchDetail()`로 `Team.NextFixture/LastFixture`의 `Stats`(ctx isHomeTeam)와 `PlayerMatchStatsOnPitch`를 읽는다 → `liveMatch.match`(경기 중), `snap.lastMatch`(끝난 경기). 선수별 체력은 `Player.Condition(String)`(화면에 보이는 값). 추가 기록은 `Man.x`. 전부 try로 감싸 실패하면 그냥 비어 나온다.
+- **실제 게임에서 하나도 확인 못 했다**: 경기 읽기 전체(팀 기록·선수 기록·체력·추가 기록), 경기 중 갱신 주기(지금 약 20초), LIVE 판정. 화면은 연습 데이터(`dev/tmp/rc/mkmatch.py live|done|none`)로만 확인.
+- 대시보드: `mtc-*` 클래스. `mcTick`(경기 추적·기록 저장, 저장 키 careerKey 'matches'), `matchCentreCard`(현황 맨 위), `renderMatches`(경기 기록실, 단축키 M), `mcReport`, `mcReview`(리뷰 글), `mcPitch`(포메이션·패스 원. 패스 선 없음), `mcMen`(선수 줄: 포지션·이름·최근 5·체력·시즌·FM·야고비·xG).
+- 경기 카드: `mrScore`(포지션별 야고비 점수, 가중치 `MR_W`는 1차 값), `mrGive`(승/무/패 규칙, 40/30/30, TOTS 확률·천장), 카드 종류 `mstar/mtots/shine`, 팩 등장 연출 `.walk`(알림 설정 'walk'로 끔).
+- 미니 모드(경기 중·직후): `miniLiveHero`(3탭: 요약/평점/순위), `miniPostHero`, `miniTinyLive`, `miniAlerts`(알림 한 줄, `yagobi.mini.toast`). 가로 띠 모양은 Yagobi.exe 창 크기 추가가 필요해 아직 안 만듦.
+- `/tmp/v52t.py`는 `[data-mpost=troll]` 클릭에서 멈춘다. v5.12.1에서도 똑같이 멈추는 기존 검사 문제(스토리 화면 버튼이 안 보임)라 이번 변경과 무관. 원인 미확인.
+- 검사: `minitest.py`(미니 모드 탭·초소형·알림·경기 직후), `mctest.py [폴더]`(테마·폭별 잘림/가로 스크롤/깨진 저장), `mrtest.py`(카드 지급·연출), `node mrsim.js`(시즌 시뮬레이션: 비율 40/30/30 확인).
+- 다음 할 일: 실제 경기 데이터로 야고비 점수 가중치 보정(FM 평점과 비교, 항상 0인 기록 제외), 패스 선(`Fixture.HomePassMap` → `PassMapReference.SubjectTeamPlayerData/PassCombinations`는 프로브에 타입이 안 나와 PC에서 더 깊이 프로브 필요), 미니 모드 새 시안(`/mnt/project-files/yagobi/mock-mini-live.png`, 사용자 선택 대기), 대회 센터(시안 `mock-competitions.png`, 선택 대기), 카드 진화·레전드, 실시간 푸시(SSE).
+
 ## 최근 상태 (v5.11.8, 2026-12-01)
 - 한 일: Data Lab(카드 10장·5위+더보기, 확률표, 기대 승점표, 레이스, 파워 랭킹, 팀 기록 지도), 첫 화면 위쪽 줄, 약속·출전 시간 주의, 이주의 팀(시즌 베스트 XI, 히트맵, 골·도움 지분), 다이어리 대회 여정, 이적시장 한 줄, 덱 지름길, 리캡 PNG 폴더 저장.
 - 실제 게임에서 아직 확인 못 한 것: 팀 기록 읽기(`Yagobi stats: … N team boards` 로그), 다른 팀 최근 5경기 직접 읽기(`Yagobi table form: all: using the game's form values`가 나오면 성공), 리캡 폴더 저장, AdGuard 대응, 로고 선명도.

@@ -564,6 +564,8 @@ namespace SeasonReview
             public Youth youth;
             /// <summary>v5.12: the manager's shortlist with what the scouting desk ranks (visible values only).</summary>
             public List<ScoutFull> scouting;
+            /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
+            public LiveMatch.Detail lastMatch;
             public List<PromiseRow> promises;
             public List<IssueRow> issues;
             public int? issuePlayers;
@@ -931,6 +933,7 @@ namespace SeasonReview
             Try(() => BuildStory(d, snap, blocks));
             Try(() => BuildYouth(d, snap, money));
             Try(() => BuildScouting(d, snap, money));
+            Try(() => { var m = LiveMatch.DetailOf(d.LastMatchRaw, d.Club); if (m != null && m.done) snap.lastMatch = m; });
             Try(() => BuildRoom(d, snap));
             Try(() => snap.ai = LiveHub.AiPart?.Invoke(doc));
             Try(() =>

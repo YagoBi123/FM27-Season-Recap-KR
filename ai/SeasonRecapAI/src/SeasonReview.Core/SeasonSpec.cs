@@ -148,7 +148,54 @@ namespace SeasonReview
                 .List("LeagueTable", row, 40, LeagueTable), 4, LiveStages);
             spec.List(Division + ".LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
                 "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScores);
+            // v5.13: our own match as the game's match-stats screens show it (the live one is whichever of the two is live).
+            spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
+            spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
             return spec;
+        }
+
+        public const string MatchNext = "MatchNext", MatchLast = "MatchLast";
+        public const string MatchStatsHome = "MatchStatsHome", MatchStatsAway = "MatchStatsAway";
+        public const string MatchPlayersHome = "MatchPlayersHome", MatchPlayersAway = "MatchPlayersAway";
+
+        /// <summary>v5.13: the team numbers of one match (the game's own match stats; all visible on its screens).</summary>
+        public static readonly string[] MatchTeamStats =
+        {
+            "TotalPossession", "TotalShots", "ShotsOnTarget", "ExpectedGoals", "PassAttempts", "PassCompleted", "PassCompletionPercentage",
+            "Corners", "FoulsMade", "Offsides", "YellowCards", "RedCards", "ChancesCreated", "ShotHitWoodwork", "ShotsBlockedDefending",
+            "TackleAttempts", "TackleCompleted", "CrossAttempts", "CrossesCompleted", "FinalThirdPasses", "ProgressivePasses",
+            "LongShots", "DistanceRan", "AverageRatingFloat",
+        };
+
+        /// <summary>v5.13: one player's numbers in one match.</summary>
+        public static readonly string[] MatchPlayerStats =
+        {
+            "Player.Name", "SquadNumber", "TotalRating", "Goals", "Assists", "ShotAttempts", "ShotsOnTarget", "ExpectedGoals", "ExpectedAssists",
+            "PassAttempts", "PassCompleted", "KeyPasses", "DribblesMade", "TackleCompleted", "Interceptions", "PossessionLost",
+            "DistanceRan", "FoulsMade", "YellowCardedInMatch", "RedCardedInMatch", "TotalSaves",
+            // The condition the game shows the manager (the percentage on the tactics screen), for the substitution hints.
+            "Player.Condition", "Player.ConditionString",
+        };
+
+        /// <summary>v5.13: more of a player's match numbers, for the per-position match score of the cards (kept only when above zero).</summary>
+        public static readonly string[] MatchPlayerExtras =
+        {
+            "MatchTime", "Position", "Clearances", "AerialDuelsAttempted", "AerialDuelsCompleted", "ShotsBlockedDefending", "PossessionWon",
+            "ProgressivePasses", "CrossAttempts", "CrossesCompleted", "ChancesCreated", "ClearCutChances", "Conceded", "GoalMistakes",
+            "KeyTackles", "KeyHeaders", "Sprints", "OpenPlayFinalThirdPasses", "ShotHitWoodwork", "SavesHeld", "ShotsFaced", "FoulsAgainst",
+        };
+        private static string[] MatchPlayerAll() { var all = new System.Collections.Generic.List<string>(MatchPlayerStats); all.AddRange(MatchPlayerExtras); return all.ToArray(); }
+
+        /// <summary>v5.13: one of our fixtures with its match stats: both teams' totals and the players on the pitch.</summary>
+        public static Spec MatchDetail()
+        {
+            return new Spec().Value("FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name",
+                    "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "IsLiveMatch",
+                    "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString", "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating")
+                .Object("Stats", new Spec().Context("isHomeTeam", true).Value(MatchTeamStats), MatchStatsHome)
+                .Object("Stats", new Spec().Context("isHomeTeam", false).Value(MatchTeamStats), MatchStatsAway)
+                .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", true).Value(MatchPlayerAll()), 14, MatchPlayersHome)
+                .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", false).Value(MatchPlayerAll()), 14, MatchPlayersAway);
         }
 
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
@@ -233,6 +280,8 @@ namespace SeasonReview
                 "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch");
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
+            // v5.13: the numbers of the match we played last, for the match report.
+            spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
 
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",
