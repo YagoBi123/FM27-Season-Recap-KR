@@ -74,5 +74,5 @@
     }).join('') + '</div>';
     return head + nearHtml + '<div class="card"><h3>모든 도전<small>마우스를 올리면 단계별 목표가 보여요 · 최고 기록은 이 커리어 전체에서</small></h3>' + grid + '</div>';
   }
-  Y.mods.wall = { html: html, tick: tick };
+  Y.mods.wall = { html: html, tick: tick, LIST: LIST };
 })();
