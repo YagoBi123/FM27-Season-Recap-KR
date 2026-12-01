@@ -204,6 +204,17 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", AiAsk?.Invoke(body) ?? NoAi);
                         return;
                     }
+                    if (method == "POST" && path == "/api/plugins/toggle")
+                    {
+                        // v5.17 플러그인 점검: one plugin off or on again (applies when FM27 restarts).
+                        Send(stream, 200, "application/json; charset=utf-8", PluginCheck.Toggle(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/plugins")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", PluginCheck.StatusJson());
+                        return;
+                    }
                     if (method == "POST" && path == "/api/log")
                     {
                         // A script error (or a short note) from the Yagobi page, kept in the event log.

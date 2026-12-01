@@ -10197,6 +10197,8 @@
   $('miniOn').onclick = function () { toggleMini(true); };
   if ($('achPopBtn')) { achPopButton(); $('achPopBtn').onclick = function () { try { localStorage.setItem('yagobi.achpop', achPopOn() ? 'off' : 'on'); } catch (e) { } achPopButton(); toast(achPopOn() ? '🏅' : '🚫', achPopOn() ? 'Yagobi 업적 알림 켜짐' : 'Yagobi 업적 알림 꺼짐', '게임 안 결산 창의 업적 알림과는 따로 설정돼요. 업적은 꺼져 있어도 계속 기록돼요.', false); }; }
   if ($('diagBtn')) $('diagBtn').onclick = openDiag;
+  setTimeout(function () { loadMod('plugins'); }, 20000); // the 🔌 dot shows a broken plugin without opening anything
+  if ($('plugBtn')) $('plugBtn').onclick = function () { loadMod('plugins', function () { window.YG.mods.plugins.open(); }); };
   if ($('backupBtn')) $('backupBtn').onclick = openBackup;
   window.addEventListener('resize', function () { zoomNarrow(); balanceSoon(150); });
   try { window.matchMedia('(min-width: 1700px)').addEventListener('change', function () { try { if (state.data && state.view === 'now') renderNow(state.data); } catch (e) { } }); } catch (e) { }
