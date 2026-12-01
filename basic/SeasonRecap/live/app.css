@@ -3877,3 +3877,10 @@ button.trn-ch.trn-staff:hover u { text-decoration: underline; }
 .mtc-bh span b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
 .mtc-bh span.t b { text-align: right; }
 @media (max-width: 1320px) { .mtc-bh { gap: 5px; padding: 6px; } .mtc-bh span b { font-size: 11.5px; } .mtc-bh img, .mtc-bh .lg, .mtc-bh svg { display: none; } .mtc-bh strong { font-size: 13.5px; } }
+
+/* v5.15: monthly report, "N more" line under the training changes */
+.mon-more { margin-top: auto; padding: 7px 2px 0; font-size: 11.5px; color: var(--muted); border-top: 1px dashed var(--line); }
+
+/* v5.15: the monthly report waits under match popups (result, card pack, achievements) */
+.tw-ov.mon-ov { z-index: 65; }
+body:has(.celebrate:not(.out)) .tw-ov.mon-ov, body:has(.wn-ov) .tw-ov.mon-ov { display: none !important; }
