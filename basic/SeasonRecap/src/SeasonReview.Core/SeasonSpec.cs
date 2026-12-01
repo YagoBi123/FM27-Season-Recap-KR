@@ -51,6 +51,8 @@ namespace SeasonReview
         {
             "BestPositionShortString", "BestRole", "Height", "ScoutedStrongestArea", "ScoutedWeakestArea", "HomeGrownStatusText",
             "LoanClub.Name", "LoanAppearances", "LoanGoals", "LoanAssists", "LoanAverageRating", "Morale",
+            // v5.14: the two percentages of the game's own squad screen (컨디션 · 경기력). Names the game does not know simply stay empty.
+            "Condition", "ConditionString", "MatchSharpness", "MatchSharpnessString", "Sharpness", "MatchFitness",
             "InternationalDebutDate", "InternationalCapsAndGoalsString", "InternationalAppearancesThisSeason",
             "ScoutedMinValue", "ScoutedMaxValue",
             // v5.1: nationality (Yagobi's local-players challenge and the paper).

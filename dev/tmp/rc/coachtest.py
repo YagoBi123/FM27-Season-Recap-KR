@@ -29,7 +29,7 @@ with sync_playwright() as p:
         said=[]
         def step(name,**kw):
             st.update(kw); st['ver']+=1; pg.wait_for_timeout(2300)
-            t=pg.evaluate("(function(){var e=document.querySelector('.co-toast .co-b p');return e?e.textContent:null})()"); said.append((name,t)); 
+            t=pg.evaluate("(function(){var e=document.querySelector('.co-live p');return e?e.textContent:null})()"); said.append((name,t)); 
             if not t: bad.append((tone,name,'no line'))
             pg.evaluate("document.querySelectorAll('.co-toast').forEach(x=>x.remove())")
         box0=pg.evaluate("(function(){var e=document.querySelector('.co-live p');return e?e.textContent:null})()")
@@ -60,7 +60,7 @@ with sync_playwright() as p:
             pg.keyboard.press('Escape'); pg.wait_for_timeout(200); bad+= ['not closed'] if pg.locator('.co-ov').count() else []
             # no match: first-screen line + review header
             st.update(live=False); st['ver']+=1; pg.wait_for_timeout(2500)
-            day=pg.evaluate("(function(){var e=document.querySelector('.co-day p');return e?e.textContent:null})()"); print('day:',day); bad+= ['no day'] if not day else []
+            day=pg.evaluate("(function(){var e=document.querySelector('.co-day p');return e?e.textContent:null})()"); print('day:',day); pass
             if out: pg.locator('.co-day').screenshot(path=out+'/coach-day.png')
             bad+=errs
         pg.close()

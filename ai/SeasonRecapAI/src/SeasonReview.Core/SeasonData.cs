@@ -84,6 +84,8 @@ namespace SeasonReview
 
         // v5.0, for the youth part (all as the game shows them; any may be missing).
         public string BestPosition, BestRole, Height, ScoutBest, ScoutWorst, HomeGrown, Morale;
+        /// <summary>v5.14: condition and match sharpness in percent, as the squad screen shows them (null when the game gave none).</summary>
+        public int? Condition, Sharpness;
         public string LoanClubName;
         public int? LoanApps, LoanGoals, LoanAssists;
         // v5.2: international record, and (for shortlisted players) the club and its logo id.
@@ -656,6 +658,22 @@ namespace SeasonReview
         }
 
         /// <summary>The v5.0 player values: position, role, height, scouting notes, home-grown status, loan and morale.</summary>
+
+        /// <summary>A shown percentage ("92%", 92, 0.92 or the game's 0-10000 scale) as 0-100; null when unreadable.</summary>
+        private static int? Percent(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(raw, @"-?\d+(?:[.,]\d+)?");
+            if (!m.Success) return null;
+            if (!double.TryParse(m.Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return null;
+            if (raw.IndexOf('%') < 0)
+            {
+                if (v > 100) v /= 100.0;
+                else if (v > 0 && v <= 1 && m.Value.IndexOfAny(new[] { '.', ',' }) >= 0) v *= 100.0;
+            }
+            if (v < 0 || v > 100) return null;
+            return (int)Math.Round(v);
+        }
         private static void ReadYouthFields(GameRecord p, PlayerSeason player)
         {
             try
@@ -667,6 +685,8 @@ namespace SeasonReview
                 player.ScoutWorst = Text(p.Get("ScoutedWeakestArea"));
                 player.HomeGrown = Text(p.Get("HomeGrownStatusText"));
                 player.Morale = Text(p.Get("Morale"));
+                player.Condition = Percent(p.Get("ConditionString")) ?? Percent(p.Get("Condition"));
+                player.Sharpness = Percent(p.Get("MatchSharpnessString")) ?? Percent(p.Get("MatchSharpness")) ?? Percent(p.Get("Sharpness")) ?? Percent(p.Get("MatchFitness"));
                 player.IntDebut = Date(p.Get("InternationalDebutDate"));
                 player.IntCaps = Text(p.Get("InternationalCapsAndGoalsString"));
                 player.IntApps = Int(p.Get("InternationalAppearancesThisSeason"));

@@ -423,6 +423,7 @@ namespace SeasonReview
         private static bool _matchByRead;
         private static DateTime _matchByReadAt;
         private static string _matchStateLogged;
+        private static int _matchOffs;
         private static bool MatchByRead => _matchByRead && DateTime.UtcNow - _matchByReadAt < TimeSpan.FromSeconds(60);
 
         private static void NoteMatchState(GameRecord r, string source)
@@ -435,6 +436,9 @@ namespace SeasonReview
                 bool on = during == "True" || viewing == "True" || next == "True" || last == "True";
                 _matchByRead = on;
                 _matchByReadAt = DateTime.UtcNow;
+                // Twice in a row "no match": it ended. Take the live block away at once (it used to linger for two minutes).
+                if (on) _matchOffs = 0;
+                else if (++_matchOffs == 2) { LiveMatch.Forget(); LiveHub.ClearMatch(); Plugin.L.LogInfo("Yagobi match ended: live block cleared (" + source + ")"); }
                 string state = $"during={during ?? "-"} viewing={viewing ?? "-"} nextLive={next ?? "-"} lastLive={last ?? "-"}";
                 if (state != _matchStateLogged) Plugin.L.LogInfo($"Yagobi match state ({source}): {_matchStateLogged = state}");
             }

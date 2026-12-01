@@ -97,7 +97,12 @@ namespace SeasonReview
         private static string _matchJson;
         private static DateTime _matchAt = DateTime.MinValue;
 
-        /// <summary>The live table and latest scores of the match in progress (null clears them).</summary>
+        /// <summary>The match is over: stop handing out the last live answer.</summary>
+        public static void ClearMatch()
+        {
+            lock (Gate) { if (_matchJson == null) return; _matchJson = null; _matchAt = DateTime.MinValue; _version++; }
+        }
+
         public static void PublishMatch(string json)
         {
             lock (Gate)
@@ -784,6 +789,8 @@ namespace SeasonReview
             public string wageText;
             /// <summary>v5.0: morale as the game words it, and the best position text.</summary>
             public string morale, bestPos;
+            /// <summary>v5.14: condition and match sharpness in percent (the squad screen's two columns).</summary>
+            public int? cond, sharp;
             /// <summary>v5.1: the value range the game shows for the player (its own formatted text), for the transfer report.</summary>
             public string valueMin, valueMax;
             /// <summary>v5.1: nationality as the game names it.</summary>
@@ -1107,7 +1114,7 @@ namespace SeasonReview
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
                     joinedMid = p.JoinedMidSeason,
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
-                    morale = p.Morale, bestPos = p.BestPosition,
+                    morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
                     attrs = AttrsOf(p.Attributes), group = GroupSafe(p),
                 });

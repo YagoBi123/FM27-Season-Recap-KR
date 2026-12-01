@@ -231,10 +231,28 @@ namespace Yagobi
             base.OnHandleCreated(e);
             // Ask Windows to work the frame out again, now without the title bar.
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
+            // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
+            try { if (!RegisterHotKey(Handle, MoveHotKey, 0x0002 | 0x0004 | 0x4000, 0x59)) YLog.Write("[알림] 단축키 Ctrl+Shift+Y를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
         }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            try { UnregisterHotKey(Handle, MoveHotKey); } catch (Exception) { }
+            base.OnHandleDestroyed(e);
+        }
+
+        private const int MoveHotKey = 0x5947;
+        private string _overlayPlace = "tr";
+        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+        [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr window, int id);
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
+            {
+                try { if (_overlay != null && _overlay.Moving) _overlay.FinishMove(); else if (_onDashboard) MoveOverlay(_overlayPlace); } catch (Exception) { }
+                return;
+            }
             const int WM_NCCALCSIZE = 0x0083;
             if (_frameless && m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
             {
@@ -407,9 +425,10 @@ namespace Yagobi
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
-                else if (message != null && message.StartsWith("overlay:on", StringComparison.Ordinal)) SetOverlay(true, message.Length > 11 ? message.Substring(11) : "tl");
+                else if (message != null && message.StartsWith("overlay:on", StringComparison.Ordinal)) SetOverlay(true, message.Length > 11 ? message.Substring(11) : "tr");
                 else if (message == "overlay:off") SetOverlay(false, null);
-                else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tl");
+                else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
+                else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
@@ -486,6 +505,7 @@ namespace Yagobi
         private async void SetOverlay(bool on, string place)
         {
             _overlayWanted = on;
+            if (on && place != null) _overlayPlace = place;
             if (!on && _overlay != null && _overlay.Moving) return;
             await StartOverlay(on ? place : null);
         }
@@ -506,6 +526,7 @@ namespace Yagobi
                 _overlayStarting = true;
                 form = new OverlayForm(_home + "?overlay=1");
                 form.SetPlace(place);
+                form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
                 form.MoveDone += () => { try { if (!_overlayWanted) BeginInvoke((Action)(() => { if (!_overlayWanted) SetOverlay(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);

@@ -352,6 +352,9 @@ namespace SeasonReview
         private static DateTime _lastAt;
 
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
+        /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
+        public static void Forget() { _last = null; }
+
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
 
         /// <summary>

@@ -22,14 +22,23 @@ namespace Yagobi
     {
         private readonly WebView2 _web;
         private readonly string _url;
-        private string _place = "tl";
+        private string _place = "tr";
         private Size _size = new Size(10, 10);
         private bool _shown;
         private bool _moving;
+        private bool _clickThrough = true;
         private double _fx, _fy;
 
         /// <summary>The user finished moving the panel.</summary>
         public event Action MoveDone;
+        /// <summary>Alt + right click on the panel: the user wants the coach settings.</summary>
+        public event Action SettingsWanted;
+
+        // Alt held over the panel: it takes the mouse so it can be dragged; otherwise clicks go to the game.
+        private readonly Timer _altTimer = new Timer { Interval = 40 };
+        private bool _altOn, _drag, _leftBefore, _rightBefore;
+        private Point _dragOffset;
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
         public bool Moving => _moving;
 
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
@@ -47,6 +56,62 @@ namespace Yagobi
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
+            _altTimer.Tick += (s, e) => { try { AltTick(); } catch (Exception) { } };
+            _altTimer.Start();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { try { _altTimer.Stop(); _altTimer.Dispose(); } catch (Exception) { } }
+            base.Dispose(disposing);
+        }
+
+        private async void AltHint(bool on)
+        {
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovAlt&&window.__ovAlt(" + (on ? "true" : "false") + ")"); } catch (Exception) { }
+        }
+
+        private void AltTick()
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            if (!_shown || _moving) { if (_altOn) { _altOn = false; _drag = false; AltHint(false); if (!_moving) ClickThrough(true); } return; }
+            bool alt = GetAsyncKeyState(0x12) < 0, left = GetAsyncKeyState(0x01) < 0, right = GetAsyncKeyState(0x02) < 0;
+            var cursor = Cursor.Position;
+            if (_drag)
+            {
+                if (left)
+                {
+                    var area = GameScreen().Bounds;
+                    int nx = Math.Max(area.Left, Math.Min(area.Right - Width, cursor.X - _dragOffset.X));
+                    int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, cursor.Y - _dragOffset.Y));
+                    if (Left != nx || Top != ny) Location = new Point(nx, ny);
+                }
+                else { _drag = false; SavePlace(); }
+            }
+            else
+            {
+                bool want = alt && Bounds.Contains(cursor);
+                if (want != _altOn) { _altOn = want; ClickThrough(!want); AltHint(want); }
+                if (want && left && !_leftBefore) { _drag = true; _dragOffset = new Point(cursor.X - Left, cursor.Y - Top); }
+                else if (want && right && !_rightBefore) { try { SettingsWanted?.Invoke(); } catch (Exception) { } }
+            }
+            _leftBefore = left; _rightBefore = right;
+        }
+
+        /// <summary>Remembers where the panel is now (as a share of the game's screen) and tells the page.</summary>
+        private async void SavePlace()
+        {
+            try
+            {
+                var area = GameScreen().Bounds;
+                _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
+                _fy = Math.Max(0, Math.Min(1, (Top - area.Top) / (double)Math.Max(1, area.Height)));
+                _place = "free";
+                YLog.Write("오버레이 위치 저장(Alt+끌기): " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
+                if (_web.CoreWebView2 != null)
+                    await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoved&&window.__ovMoved(" + _fx.ToString("0.0000", CultureInfo.InvariantCulture) + "," + _fy.ToString("0.0000", CultureInfo.InvariantCulture) + ")");
+            }
+            catch (Exception e) { YLog.Write("오버레이 위치 저장 실패: " + e.Message); }
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -58,7 +123,8 @@ namespace Yagobi
                 // layered + click-through + never the active window + not in Alt-Tab
                 const int Transparent = 0x20, Layered = 0x80000, NoActivate = 0x08000000, ToolWindow = 0x80;
                 var p = base.CreateParams;
-                p.ExStyle |= Transparent | Layered | NoActivate | ToolWindow;
+                p.ExStyle |= Layered | NoActivate | ToolWindow;
+                if (_clickThrough) p.ExStyle |= Transparent;
                 return p;
             }
         }
@@ -105,9 +171,9 @@ namespace Yagobi
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(400, h)) * scale));
             bool first = !_shown;
             _shown = true;
-            if (_moving && !first) { if (Size != _size) { Size = _size; Round(); } }
+            if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
             else Place();
-            Opacity = _moving ? 1 : 0.95;
+            Opacity = _moving ? 0.98 : 0.95;
         }
 
         /// <summary>Rounded corners (the window itself is a plain rectangle).</summary>
@@ -131,6 +197,7 @@ namespace Yagobi
         {
             try
             {
+                _clickThrough = on;
                 const int ExStyle = -20, Transparent = 0x20;
                 int style = GetWindowLong(Handle, ExStyle);
                 SetWindowLong(Handle, ExStyle, on ? style | Transparent : style & ~Transparent);
@@ -157,6 +224,8 @@ namespace Yagobi
             catch (Exception e) { YLog.Write("오버레이 옮기기 시작 실패: " + e.Message); EndMove(); }
         }
 
+        public void FinishMove() { EndMove(); }
+
         private async void EndMove()
         {
             if (!_moving) return;
@@ -179,14 +248,14 @@ namespace Yagobi
         public void SetPlace(string place)
         {
             if (_moving) return;
-            place = place ?? "tl";
+            place = place ?? "tr";
             if (place.StartsWith("free:", StringComparison.Ordinal))
             {
                 var p = place.Split(':');
                 if (p.Length == 3 && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double fx)
                     && double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double fy) && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)
                 { _fx = fx; _fy = fy; _place = "free"; }
-                else _place = "tl";
+                else _place = "tr";
             }
             else _place = place;
             if (_shown) Place();
