@@ -1,0 +1,30 @@
+# Makes a tested release the one users get: when release-notes/latest.txt (one line, e.g. v5.16.8) is
+# pushed to main, that release stops being a pre-release and becomes "Latest". Patch releases are
+# checked in the real game first; only then is this file changed.
+name: 최신 버전으로 배포 (latest.txt)
+
+on:
+  push:
+    branches: [main]
+    paths: ['release-notes/latest.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Latest로 바꾸기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(head -n1 release-notes/latest.txt | tr -d '[:space:]')
+          case "$tag" in v[0-9]*) ;; *) echo "bad tag '$tag'"; exit 1;; esac
+          gh release edit "$tag" --prerelease=false --latest --repo "${{ github.repository }}"
+          got=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)
+          echo "latest is now $got"
+          [ "$got" = "$tag" ]
+          gh api "repos/${{ github.repository }}/releases/latest" --jq '.assets[] | .name + " " + (.size|tostring)'
