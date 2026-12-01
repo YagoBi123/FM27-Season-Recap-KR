@@ -1448,3 +1448,4 @@ button.trn-ch.trn-staff:hover u { text-decoration: underline; }
 /* v5.15: the monthly report waits under match popups (result, card pack, achievements) */
 .tw-ov.mon-ov { z-index: 65; }
 body:has(.celebrate:not(.out)) .tw-ov.mon-ov, body:has(.wn-ov) .tw-ov.mon-ov { display: none !important; }
+.sb-g small.gt, .mtc-live small.gt, .mct small.gt { font-size: .82em; font-weight: 700; opacity: .7; }

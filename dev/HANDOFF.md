@@ -111,3 +111,8 @@
 - 백업: 직접 넣은 사진(`yagobi.coach.photo`, `yagobi.yphoto.*`)은 체크했을 때만 파일에 들어간다. `yagobi.cofeed` 는 넣지 않는다.
 - PC 에서 FM 을 끌 때: Steam 라이브러리의 "정지" 버튼(저장 안 함). 바탕화면의 "풋볼 매니저 26" 바로가기는 FM26 이라 쓰지 않는다. Steam 창을 보려면 steamwebhelper.exe 권한이 필요하다.
 - (v5.14.2 뒤, 릴리스 없음) 승부차기/종료 대기 중에는 조언을 멈춘다(`cur.over`: 이벤트 종류 7·8 또는 90분 이후 시계가 20초 넘게 멈춤). 후반이 시작되면 하프타임 브리핑을 라이브 센터와 3D 패널에서 내린다(`coachSecondHalfOn`). 경기 기록 위 팀 이름은 두 줄까지 나오고 1320px 이하에서는 엠블럼을 뺀다. `시작하기.txt` 원본은 /home/claude/src_ai/ 와 /home/claude/src/ 에 있다(sync-back 이 저장소 쪽을 덮어쓴다). 다음 릴리스 때 버전을 올리면서 그 줄도 같이 바꿀 것.
+
+## v5.14.2 뒤 추가 (2026-12-01, 릴리스 없음 · 메이저 릴리스에 합칠 것) 교체 시간 · 반응 · 모르는 이벤트 번호
+- **실제 게임 미확인**: `MatchReference.MatchHomeTeamPlayers / MatchAwayTeamPlayers` (컨텍스트 없음, 항목은 MatchPlayerReference 로 추정)에서 `CameOnMinute`, `CameOffMinute`, `BodyLanguage.InteractionBodyLanguageString / Level / ChangeType` 을 요청한다(키 `.Sq`). 답이 오면 `Man.on/off/body/bodyLv/bodyCh` 로 나간다. 로그 "Yagobi match read: … squad n / n [샘플]" 로 확인. 답이 없으면 아무것도 안 보인다(오류 없음).
+- 반응(body): 게임 경기 전술 화면의 "반응" 칸과 같은 글자. 평점표 줄 툴팁, 하프타임 브리핑 한 줄("선수단 반응은 …"), 하프타임 뒤 반응이 바뀐 선수 잡담(`talk`). 팀 토크 화면 자체(`MatchTacticReference.TeamTalk.Players[].Reaction`)는 팀 토크 창이 떠 있을 때만 있고 가는 길(컨텍스트)이 불확실해 쓰지 않았다.
+- 이벤트 번호: 게임 interop DLL 의 enum 에는 경기 이벤트 번호표가 없다(FM.UI.dll 전체를 이름으로 찾아봄). 그래서 `mcIncStudy` 가 경기에서 배운다: 선수 목록에 퇴장 표시가 있고 그 선수의 모르는 번호 이벤트가 하나면 red, 골 수가 모자라고 모르는 번호 한 종류가 딱 그만큼이면 → 그 선수의 골 수가 맞으면 goal(표시 없음, 아마 PK), 그 선수가 상대 팀이면 og("자책" 표시). `localStorage yagobi.inctypes` 에 저장, 진단 메모 "inc type N = kind". 확인되면 `MC_INC_FIXED` 에 옮길 것.
