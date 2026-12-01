@@ -12148,6 +12148,8 @@
     if (!n || (!n.c && n.a == null)) return ['quiet', '🌫️', '소식 없음'];
     if (!n.c) return ['quiet', '🌫️', '무소속 · 은퇴?'];
     var pct = lgSeasonPct(d), pl = +((d.status || {}).played) || 0, a = n.a || 0;
+    // Another league (MLS, J1…) can be mid-season while ours just started: his own games speak first.
+    if (a >= 4 && (pl < 4 || a > pl)) return (n.r || 0) >= 7.2 ? ['hot', '🔥', '펄펄 나는 중'] : (n.r || 0) >= 6.6 ? ['ok', '✅', '꾸준히 뛰는 중'] : ['bench', '🥶', '고전 중'];
     if (pl < 4 || pct != null && pct < 0.1) return a > 0 && n.r >= 7.2 ? ['hot', '🔥', '산뜻한 출발'] : ['new', '🌱', '새 시즌 준비'];
     var share = a / Math.max(1, pl);
     if (share >= 0.55 && (n.r || 0) >= 7.15) return ['hot', '🔥', '펄펄 나는 중'];
@@ -12345,7 +12347,7 @@
     if (topic === 'next') {
       var g = (d.next || [])[0]; if (!g) return '아직 잡힌 경기가 없어요. 일정이 나오면 바로 분석해 둘게요.';
       var o = (d.table || []).filter(function (r) { return r.team === g.opp; })[0], dd = g.date && d.gameDate ? daysBetween(d.gameDate, g.date) : null;
-      out.push(esc(g.opp) + '전은 ' + (dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 0 ? dd + '일 뒤' : '곧') + ', ' + (g.home ? '홈' : '원정') + '이에요.');
+      out.push(esc(g.opp) + '전' + (g.comp && !/리그|League|Championship|챔피언십/i.test(g.comp) ? '(' + esc(g.comp) + ')' : '') + '은 ' + (dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 0 ? dd + '일 뒤' : '곧') + ', ' + (g.home ? '홈' : '원정') + '이에요.');
       if (o && o.played) { out.push('상대는 리그 ' + o.pos + '위, 경기당 ' + num(o.gf / o.played, 1) + '골 넣고 ' + num(o.ga / o.played, 1) + '골 내줘요.'); var f = (o.form || '').slice(-5); if (f) out.push('최근 다섯 경기 ' + f.split('').map(function (c) { return { W: '승', D: '무', L: '패' }[c] || c; }).join('') + '예요.'); }
       var meets = (g.meetings || []).filter(function (m) { return m.res; }); if (meets.length) out.push('(이번 시즌 맞대결 ' + meets.map(function (m) { return m.gf + '-' + m.ga; }).join(', ') + ')');
       try { var ex = gnList(d).filter(function (x) { return x.e.now && x.e.now.c && cleanName(x.e.now.c) === cleanName(g.opp); })[0]; if (ex) out.push('참, 거기엔 우리 출신 ' + jos(ln(ex.e.n), '이', '가') + ' 있어요. 우리 약점을 잘 아니까 조심해야 해요.'); } catch (e) { }
@@ -12355,27 +12357,31 @@
     if (topic === 'form') {
       var r = sq.filter(function (p) { return p.rating > 0 && p.apps >= 3; }).sort(function (a, b) { return b.rating - a.rating; });
       if (!r.length) return '아직 경기 수가 적어서 폼을 말하긴 일러요. 몇 경기 더 보죠.';
-      out.push('지금 제일 좋은 건 ' + ln(r[0].name) + '(평점 ' + num(r[0].rating, 2) + ', ' + r[0].apps + '경기 ' + r[0].goals + '골)예요.');
+      out.push('지금 폼이 제일 좋은 건 ' + jos(ln(r[0].name), '이에요', '예요') + '. ' + r[0].apps + '경기' + (r[0].goals ? ' ' + r[0].goals + '골' : '') + ', 평점 ' + jos(num(r[0].rating, 2), '을', '를') + ' 찍었어요.');
       if (r[1]) out.push(ln(r[1].name) + '(' + num(r[1].rating, 2) + ')' + (r[2] ? '와 ' + ln(r[2].name) + '(' + num(r[2].rating, 2) + ')' : '') + '도 꾸준해요.');
-      var lo = r.filter(function (p) { return p.apps >= 5; }).slice(-1)[0]; if (lo && lo.rating < 6.7) out.push('반대로 ' + jos(ln(lo.name), '은', '는') + ' 평점 ' + num(lo.rating, 2) + '로 처져 있어요. 한 경기 쉬게 하는 것도 방법이에요.');
+      var lo = r.filter(function (p) { return p.apps >= 5; }).slice(-1)[0]; if (lo && lo.rating < 6.7) out.push('반대로 ' + jos(ln(lo.name), '은', '는') + ' 평점 ' + ro(num(lo.rating, 2)) + ' 처져 있어요. 한 경기 쉬게 하는 것도 방법이에요.');
       var sc = sq.slice().sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0]; if (sc && sc.goals > 0 && sc !== r[0]) out.push('득점은 ' + jos(ln(sc.name), '이', '가') + ' ' + sc.goals + '골로 제일 많아요.');
       return out.join(' ');
     }
     if (topic === 'mood') {
       var low = sq.filter(function (p) { return moraleKind(p.morale) === 'low'; }), hi = sq.filter(function (p) { return moraleKind(p.morale) === 'high'; });
-      out.push(sq.length ? '사기가 좋은 선수가 ' + hi.length + '명, 낮은 선수가 ' + low.length + '명이에요.' : '선수단 정보를 아직 못 받았어요.');
+      var hasMo = sq.some(function (p) { return p.morale != null && p.morale !== ''; });
+      if (!sq.length) out.push('선수단 정보를 아직 못 받았어요.');
+      else if (hasMo) out.push('사기가 좋은 선수가 ' + hi.length + '명, 낮은 선수가 ' + low.length + '명이에요.');
       if (low.length) out.push(low.slice(0, 3).map(function (p) { return ln(p.name); }).join(', ') + ' 쪽은 한번 챙겨 봐야 해요.');
       var iss = (d.issues || [])[0]; if (iss) out.push((iss.player ? jos(ln(iss.player), '이', '가') + ' ' : '') + '불만이 있어요: ' + esc(String(iss.text || '').replace(/[.。]$/, '')) + '.');
       var pr = (d.promises || []).filter(function (p) { return p.ongoing && p.daysLeft != null; }).sort(function (a, b) { return a.daysLeft - b.daysLeft; })[0]; if (pr) out.push('약속(' + esc(pr.title || '') + ')은 ' + (pr.daysLeft <= 0 ? '기한이 지났어요' : pr.daysLeft + '일 남았어요') + '.');
       var fm = (st.form || '').slice(-5); if (fm) out.push(/WWW/.test(fm) ? '연승 덕에 라커룸 공기가 좋아요.' : /LLL/.test(fm) ? '연패라 다들 예민해요. 미팅 한 번 하죠.' : '');
-      return out.filter(Boolean).join(' ');
+      out = out.filter(Boolean);
+      if (!out.length || out.length === 1 && !hasMo) out.push('지금은 크게 걱정되는 선수는 없어요. 라커룸 분위기는 무난해요.');
+      return out.join(' ');
     }
     if (topic === 'gone') {
       var G = []; try { G = gnList(d); } catch (e) { }
       if (!G.length) return '최근에 떠난 선수가 없어요. 누가 떠나면 근황은 제가 챙겨 볼게요.';
       var best = G.filter(function (x) { return x.e.now && x.e.now.r && x.e.now.a >= 3; }).sort(function (a, b) { return b.e.now.r - a.e.now.r; });
       out.push('떠난 선수 ' + G.length + '명을 챙겨 보고 있어요.');
-      if (best[0]) out.push(jos(ln(best[0].e.n), '은', '는') + ' ' + esc(best[0].e.now.c || '') + '에서 ' + best[0].e.now.a + '경기 ' + (best[0].e.now.g || 0) + '골, 평점 ' + num(best[0].e.now.r, 2) + '로 잘 지내요.');
+      if (best[0]) out.push(jos(ln(best[0].e.n), '은', '는') + ' ' + esc(best[0].e.now.c || '') + '에서 ' + best[0].e.now.a + '경기 ' + (best[0].e.now.g || 0) + '골, 평점 ' + ro(num(best[0].e.now.r, 2)) + ' 잘 지내요.');
       var bad = G.filter(function (x) { return x.mood[0] === 'bench'; })[0]; if (bad) out.push(jos(ln(bad.e.n), '은', '는') + ' 거기서 자리를 못 잡고 있네요' + (bad.e.loan ? '. 임대를 다시 생각해 봐요.' : '.'));
       var vs = G.filter(function (x) { return x.vs.some(function (v) { return v.g > 0; }); })[0]; if (vs) out.push(jos(ln(vs.e.n), '은', '는') + ' 우리 상대로 골도 넣었죠. 그건 아직도 아파요.');
       var rg = G.filter(function (x) { return x.deal && x.deal.k === 'regret'; })[0], gd = G.filter(function (x) { return x.deal && x.deal.k === 'good'; })[0];
@@ -12388,7 +12394,8 @@
       var A = []; try { A = lgAll(d); } catch (e) { }
       if (!A.length) return '아직 레전드라고 부를 만큼 기록이 쌓이지 않았어요. 함께 써 나가죠.';
       var t = A[0], tier = lgTier(t);
-      out.push('지금까지 기록으로 보면 ' + jos(ln(t.n), '이', '가') + ' 최고예요. ' + t.seasons.length + '시즌 ' + t.apps + '경기 ' + t.goals + '골' + (t.trophies.length ? ', 트로피 ' + t.trophies.length + '개' : '') + (tier ? '로 「' + tier[2] + '」 급이에요.' : '예요.'));
+      var lgTail = t.seasons.length + '시즌 ' + t.apps + '경기 ' + t.goals + '골' + (t.trophies.length ? ', 트로피 ' + t.trophies.length + '개' : '');
+      out.push('지금까지 기록으로 보면 ' + jos(ln(t.n), '이', '가') + ' 최고예요. ' + (tier ? ro(lgTail) + ' 「' + tier[2] + '」 급이에요.' : jos(lgTail, '이에요', '예요') + '.'));
       var sc2 = A.slice().sort(function (a, b) { return b.goals - a.goals; })[0]; if (sc2 && sc2 !== t && sc2.goals > 0) out.push('골은 ' + jos(ln(sc2.n), '이', '가') + ' ' + sc2.goals + '골로 제일 많아요.');
       var nx2 = A.filter(function (p) { return p.cur && p !== t && p.apps > 0; })[0]; if (nx2 && t.apps > nx2.apps) out.push('현역 중엔 ' + jos(ln(nx2.n), '이', '가') + ' 뒤를 쫓고 있어요(' + nx2.apps + '경기).');
       return out.join(' ');
@@ -12397,13 +12404,14 @@
       var inj = d.injuries || [];
       out.push(inj.length ? '부상자는 ' + inj.length + '명이에요: ' + inj.slice(0, 4).map(function (i) { return ln(i.player) + (i.days ? '(약 ' + i.days + '일)' : ''); }).join(', ') + '.' : '지금 부상자는 없어요. 다행이에요.');
       var heavy = sq.filter(function (p) { return p.minutes > 0; }).sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); }).slice(0, 2);
-      if (heavy.length) out.push('출전 시간은 ' + heavy.map(function (p) { return ln(p.name) + '(' + num(p.minutes) + '분)'; }).join(', ') + '이 제일 많아요. 일정이 몰리면 먼저 쉬게 하죠.');
+      if (heavy.length) out.push('출전 시간은 ' + ro(heavy.map(function (p) { return ln(p.name) + ' ' + num(p.minutes) + '분'; }).join(', ')) + ' 제일 많아요. 일정이 몰리면 먼저 쉬게 하죠.');
       return out.join(' ');
     }
     if (topic === 'market') {
       var mk = d.market || {};
-      out.push(mk.transferBudget ? '남은 이적 예산은 ' + esc(mk.transferBudget) + '예요.' : '이적 예산 정보를 아직 못 받았어요.');
-      if (mk.wages && mk.wageBudget) out.push('주급은 ' + esc(mk.wages) + ' / ' + esc(mk.wageBudget) + '예요.');
+      var tbZero = mk.transferBudget && !/[1-9]/.test(String(mk.transferBudget));
+      out.push(!mk.transferBudget ? '이적 예산 정보를 아직 못 받았어요.' : tbZero ? '이적 예산은 다 썼어요. 더 사려면 먼저 팔아야 해요.' : '남은 이적 예산은 ' + jos(esc(mk.transferBudget), '이에요', '예요') + '.');
+      if (mk.wages && mk.wageBudget) out.push('주급은 예산 ' + esc(mk.wageBudget) + ' 중에 ' + jos(esc(mk.wages), '을', '를') + ' 쓰고 있어요.');
       var ct = sq.filter(function (p) { var m = p.contract ? dkMonths(d, p.contract) : null; return m != null && m >= 0 && m <= 6; }); if (ct.length) out.push('계약이 6개월 안에 끝나는 선수가 ' + ct.length + '명이에요(' + ct.slice(0, 3).map(function (p) { return ln(p.name); }).join(', ') + '). 재계약부터 정리하죠.');
       if ((mk.departures || []).length || (mk.arrivals || []).length) out.push('이번 시즌 ' + (mk.arrivals || []).length + '명 들어오고 ' + (mk.departures || []).length + '명 나갔어요.');
       out.push('보강 우선순위는 영입 데스크 → 상황실에 정리해 뒀어요.');
@@ -12412,10 +12420,11 @@
     if (topic === 'goal') {
       var obj = d.leagueObjective, pos = st.position, size = st.size;
       if (!pos) return '시즌이 시작되면 목표 가능성을 같이 따져 보죠.';
-      out.push('지금 ' + pos + '위' + (size ? '(' + size + '팀 중)' : '') + ', 승점 ' + (st.points != null ? st.points : '–') + '이에요.');
+      out.push('지금 ' + (size ? size + '팀 중 ' : '') + pos + '위, 승점 ' + (st.points != null ? jos(String(st.points), '이에요', '예요') : '은 아직 없어요') + '.');
       if (obj) out.push('보드 목표는 「' + esc(obj) + '」예요.');
-      if (st.remaining != null) out.push('남은 경기는 ' + st.remaining + '경기' + (st.ppg ? ', 지금 페이스면 시즌 승점은 ' + Math.round(st.points + st.ppg * st.remaining) + ' 정도예요.' : '예요.'));
-      out.push(pos <= 2 ? '이대로만 가면 충분해요.' : size && pos >= size - 3 ? '지금은 한 경기 한 경기가 결승이에요.' : '아직 뒤집을 시간은 충분해요.');
+      if (st.remaining != null) out.push('남은 경기는 ' + st.remaining + '경기' + (st.ppg && (st.played || 0) >= 6 ? ', 지금 페이스면 시즌 승점은 ' + Math.round(st.points + st.ppg * st.remaining) + ' 정도예요.' : '예요.'));
+      var early = (st.played || 0) < 6;
+      out.push(pos <= 2 ? '이대로만 가면 충분해요.' : size && pos >= size - 3 ? (early ? '아직 초반이에요. 순위표는 몇 경기 뒤에 보죠.' : '지금은 한 경기 한 경기가 결승이에요.') : size && pos <= Math.ceil(size / 4) ? (early ? '출발은 좋아요. 초반 순위에 들뜨지 말고 계속 가죠.' : '지금 자리만 지키면 돼요.') : early ? '아직 초반이라 순위는 큰 의미 없어요.' : '아직 뒤집을 시간은 충분해요.');
       return out.join(' ');
     }
     return '';
