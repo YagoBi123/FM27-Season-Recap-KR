@@ -977,6 +977,17 @@ namespace SeasonReview
                     deal.NowPosition = Text(t.Get("Player.BestPositionShortString"));
                     deal.NowValueMin = Text(t.Get("Player.ScoutedMinValue"));
                     deal.NowValueMax = Text(t.Get("Player.ScoutedMaxValue"));
+                    if (deal.NowValueMin == null && deal.NowValueMax == null)
+                    {
+                        // "£1.2M - £3.5M" (or one amount) as the profile shows it.
+                        var range = Text(t.Get("Player.TransferValueRange.TransferValueRangeString"));
+                        if (range != null)
+                        {
+                            var parts = range.Split(new[] { " - ", " – ", "~", " to " }, StringSplitOptions.RemoveEmptyEntries);
+                            deal.NowValueMin = parts[0].Trim();
+                            deal.NowValueMax = parts[parts.Length - 1].Trim();
+                        }
+                    }
                     int? I(string path) => Number(t.Get(path)) is double v ? (int?)Math.Round(v) : null;
                     deal.NowAge = I("Player.Age");
                     deal.NowApps = I("Player.ClubAppearancesThisSeason");

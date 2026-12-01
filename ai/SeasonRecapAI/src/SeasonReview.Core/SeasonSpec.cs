@@ -33,6 +33,8 @@ namespace SeasonReview
             "Player.Club.Name", "Player.Club.UniqueId", "Player.Club.Division.Name", "Player.Age", "Player.BestPositionShortString",
             "Player.ClubAppearancesThisSeason", "Player.ClubGoalsThisSeason", "Player.ClubAssistsThisSeason", "Player.ClubAverageRatingThisSeason",
             "Player.ScoutedMinValue", "Player.ScoutedMaxValue",
+            // The value range the player profile shows (the scouted values need the "human" context; this one is what other mods read).
+            "Player.TransferValueRange.TransferValueRangeString", "Player.TransferValueRange.TransferValueRangeMaxValue",
         };
         public const string Objectives = "Objectives";
         public const string BalanceHistory = "BalanceHistory";
@@ -476,14 +478,14 @@ namespace SeasonReview
                 .Value("Player.Name", "BuyingTeam.Name", "SellingTeam.Name", "Fee", "IsOnLoan", "Date")
                 .Value(TransferNowValues);
             spec.Object(Team, new Spec()
-                .Context("team", Spec.Self).Context("Year", seasonYear).Context("TransferType", 0)
+                .Context("team", Spec.Self).Context("Year", seasonYear).Context("TransferType", 0).Context("human", Spec.Human)
                 .Value("Division.SeasonTransferInfo.SeasonTransfersNetSpend")
                 .List(TransfersIn, transfer, 80)
                 .List(TransfersOut, departure, 80), Transfers);
             // v5.16: the departures of the seasons before (same list, earlier "Year"). An empty answer just leaves them out.
             for (int back = 1; back <= PastTransferYears && seasonYear > 1900; back++)
                 spec.Object(Team, new Spec()
-                    .Context("team", Spec.Self).Context("Year", seasonYear - back).Context("TransferType", 0)
+                    .Context("team", Spec.Self).Context("Year", seasonYear - back).Context("TransferType", 0).Context("human", Spec.Human)
                     .List(TransfersOut, departure, 50), PastTransfers + back);
 
             // Board objectives (setter 1 = board, type 0 = all), as on the club vision screen.
