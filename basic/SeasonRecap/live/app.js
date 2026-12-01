@@ -1214,6 +1214,11 @@
     document.addEventListener('keydown', onKey);
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); });
   }
+  function paperBtn(d, g) {
+    if (!g || !g.date) return '';
+    var dt = lfDays(d.gameDate, g.date); if (dt == null || dt < 0) return '';
+    return '<button type="button" class="np-open' + (dt <= 1 ? ' out' : '') + '" data-npopen="1" title="' + (dt <= 1 ? '내일 경기 신문이 나왔어요' : '신문은 경기 전날 나와요 · 지금은 미리 보기') + '">📰 ' + (dt <= 1 ? '신문 도착' : '신문 D-' + (dt - 1)) + '</button>';
+  }
   function previewCard(d, g, st, wide) {
     if (!g) return '<div class="card"><h3>다음 경기</h3><p class="empty">남은 일정이 없어요.</p></div>';
     var odds = st && d.club ? matchOdds(st, myTeamName(d), g.opp, g.home) : null;
@@ -1257,7 +1262,7 @@
       cmp += '<p class="cmp-note">' + (mf.length >= 3 && of.length >= 3 ? '최근 5경기: 우리 ' + wdl(mf) + ' · 상대 ' + wdl(of) + '. ' : '') + '순위 차이 ' + Math.abs(meRow.pos - oppRow.pos) + '계단 (' + (meRow.pos < oppRow.pos ? '우리가 위' : '상대가 위') + ').</p>';
     }
     var meet = (g.meetings || []).map(function (m) { return '<span class="meet ' + m.res + '">' + md(m.date) + ' ' + (m.home ? '홈' : '원정') + ' <b>' + m.gf + '-' + m.ga + '</b></span>'; }).join('');
-    return '<div class="card preview' + (wide === 'compact' ? ' compact' : wide === 'mid' ? ' mid' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small></h3>'
+    return '<div class="card preview' + (wide === 'compact' ? ' compact' : wide === 'mid' ? ' mid' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small>' + paperBtn(d, g) + '</h3>'
       + '<div class="pv"><span class="pv-when">' + ymd(g.date) + '<em>' + (home ? '홈 경기' : '원정 경기') + '</em></span>' + left + '<span class="pv-vs">VS</span>' + right + '</div>' + oddsHtml
       + cmp + '<div class="h2h"><span>이번 시즌 맞대결</span>' + (meet || '<em>아직 없음</em>') + '</div>'
       + (function () { var ex = exAtClub(d, g.opp); return ex.length ? '<div class="exmatch">🔁 <b>친정 매치</b> — 상대 팀에 우리 유스 출신 ' + ex.map(function (t) { return '<b>' + esc(t.name) + '</b>'; }).join(', ') + '이(가) 있어요. 제자에게 한 수 가르쳐 줄 시간!</div>' : ''; })() + '</div>';
@@ -2045,7 +2050,8 @@
     ['challenge', '🎯', '챌린지 완료 팝업', '챌린지를 달성하면 뜨는 카드'],
     ['whatsnew', '🆕', '패치 노트 팝업', '새 버전을 설치하면 한 번 뜨는 패치 내용'],
     ['bigmatch', '🔥', '빅매치 특집 팝업', '더비 · 상위권 맞대결 · 결승전 전에 한 번 (꺼도 현황에 띠로 남아요)'],
-    ['lab', '📊', '데이터 카드 팝업', '경기가 끝나면 그날의 데이터 카드 한 장 (꺼도 Data Lab에서 볼 수 있어요)']
+    ['lab', '📊', '데이터 카드 팝업', '경기가 끝나면 그날의 데이터 카드 한 장 (꺼도 Data Lab에서 볼 수 있어요)'],
+    ['paper', '📰', '신문 · 칼럼 도착 알림', '경기 전날 신문, 경기 뒤 칼럼이 나오면 알려줘요 (꺼도 다음 경기 카드의 📰로 볼 수 있어요)']
   ];
   var TOAST_KINDS = [
     ['toast', '🔔', '작은 알림 전체', '오른쪽 아래에 잠깐 뜨는 알림 모두'],
@@ -5560,7 +5566,7 @@
       var sf = function (f) { try { return f(d) || ''; } catch (e) { return ''; } };
       var rum = sf(paperRumorsHtml), back = sf(paperRatingsHtml), toon = sf(paperCartoonHtml), let0 = sf(paperLettersHtml);
       var p4 = back || toon || let0 ? mast + back + '<div class="pp-two">' + '<div>' + toon + '</div><div>' + let0 + '</div></div>' : '';
-      if (col) return '<div class="card paper"><button type="button" class="pp-zoom" data-ppzoom="1" title="신문을 크게 펼쳐 봐요">🔍 크게 보기</button>' + bookHtml('paper', [{ tab: '1면 · 칼럼', html: col }, { tab: '2면 · 스튜디오', html: studio ? mast + studio : '' }, { tab: '3면 · 이적·루머', html: trn || newsHtml || rum ? mast + trn + rum + newsHtml : '' }, { tab: '4면 · 평점·만평·독자', html: p4 }]) + '</div>';
+      if (col) return '<div class="card paper"><button type="button" class="pp-zoom" data-ppzoom="1" title="신문을 크게 펼쳐 봐요">🔍 크게 보기</button>' + bookHtml('paper', [{ tab: '1면 · 칼럼', html: modPiece('paper', 'columnLine', [d]) + col }, { tab: '2면 · 스튜디오', html: studio ? mast + studio : '' }, { tab: '3면 · 이적·루머', html: trn || newsHtml || rum ? mast + trn + rum + newsHtml : '' }, { tab: '4면 · 평점·만평·독자', html: p4 }]) + '</div>';
     }
     // Off-season too (the summer window): the transfer articles alone make a paper.
     var trOnly = ''; try { trOnly = transferNewsHtml(d); } catch (e) { trOnly = ''; }
@@ -8828,6 +8834,7 @@
   }
   function v52Tick(d) {
     try { pundGameTick(d); } catch (e) { }
+    try { if (d && d.club && d.phase !== 'review') loadMod('paper', function () { var m = window.YG.mods.paper; if (m && state.data) m.tick(state.data); }); } catch (e) { }
     try { feedTick(d); } catch (e) { }
     try { diaryWeekTick(d); } catch (e) { }
     try { albumTick(d); } catch (e) { }
@@ -8843,6 +8850,7 @@
   }
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest || !state.data) return;
+    if ((b = t.closest('[data-npopen]'))) { e.preventDefault(); e.stopPropagation(); loadMod('paper', function () { window.YG.mods.paper.open(state.data); }); return; }
     if ((b = t.closest('[data-mpost]'))) { managerPost(state.data, b.getAttribute('data-mpost')); try { renderStory(state.data); renderFans(state.data); } catch (er) { } toast('✍️', '감독 SNS에 올렸어요', '반응이 SNS 타임라인에 달려요.', 'story'); }
   });
 
@@ -13510,6 +13518,35 @@
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-cochat]')) { e.preventDefault(); e.stopPropagation(); openCoachChat(); } }, true);
   setInterval(function () { if (state.data && state.fails === 0) setLive('on'); }, 5000);
   setMode('live', false);
+  // v5.17: screens that live in their own files (mod-*.js), loaded the first time they are needed.
+  // They get the shared helpers through window.YG and give back their screens through YG.mods.
+  var MODS = {}, MOD_WAIT = {};
+  function loadMod(name, done) {
+    if (MODS[name] === true) { if (done) done(); return true; }
+    (MOD_WAIT[name] = MOD_WAIT[name] || []).push(done || function () { });
+    if (MODS[name] === 'loading') return false;
+    MODS[name] = 'loading';
+    var sc = document.createElement('script'); sc.src = '/mod-' + name + '.js?b=' + encodeURIComponent(BUILD_TAG);
+    sc.onload = function () { MODS[name] = true; var w = MOD_WAIT[name] || []; MOD_WAIT[name] = []; w.forEach(function (f) { try { f(); } catch (e) { modDiag('mod ' + name, e); } }); };
+    sc.onerror = function () { MODS[name] = 'failed'; modDiag('mod ' + name, 'load failed'); };
+    document.head.appendChild(sc);
+    return false;
+  }
+  function modDiag(where, e) { try { diagNote(where + ': ' + (e && e.message || e)); } catch (x) { } }
+  // Draws a module's piece when it is ready; until then a quiet placeholder that is swapped in place.
+  function modPiece(name, fn, args, cls) {
+    var api = window.YG && window.YG.mods && window.YG.mods[name];
+    if (api && api[fn]) { try { return api[fn].apply(null, args || []); } catch (e) { modDiag(name + '.' + fn, e); return ''; } }
+    var id = 'mp' + (++modPieceSeq);
+    loadMod(name, function () { var el0 = document.getElementById(id); if (!el0) return; var api2 = window.YG.mods[name]; var h = ''; try { h = api2 && api2[fn] ? api2[fn].apply(null, args || []) : ''; } catch (e) { modDiag(name + '.' + fn, e); } var t = document.createElement('div'); t.innerHTML = h; el0.replaceWith.apply(el0, Array.prototype.slice.call(t.childNodes)); });
+    return '<div id="' + id + '" class="mod-wait ' + (cls || '') + '"></div>';
+  }
+  var modPieceSeq = 0;
+  var BUILD_TAG = String(Date.now());
+  window.YG = { mods: {}, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
+    PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
+    cleanName: cleanName, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf,
+    mcStore: mcStore, state: state, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   poll();
   setTimeout(checkUpdate, 1500);
   setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens

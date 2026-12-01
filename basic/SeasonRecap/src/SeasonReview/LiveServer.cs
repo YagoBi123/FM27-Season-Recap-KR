@@ -241,6 +241,13 @@ namespace SeasonReview
 
         private static void Route(NetworkStream stream, string path)
         {
+            // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
+            if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
+            {
+                SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8");
+                return;
+            }
             switch (path)
             {
                 case "/":
