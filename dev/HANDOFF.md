@@ -125,3 +125,5 @@
 - 검사: `dev/tmp/rc/lifeshot.py <폭> <dark|light>` (live.json 에 mkmatch.py done 먼저). runall 통과(v52t 기존 시간 초과).
 - 아직 게임에서 안 읽는 것(PC 프로브 후보): 팀 위계(팀 리더·영향력), 받은/보낸 이적 제안, 리그별 실제 이적시장 날짜.
 - **실제 게임 결과(2026-12-01, 감독 생활 스레드 시험)**: `MatchHomeTeamPlayers/AwayTeamPlayers` 는 경기 중 0개, 경기 뒤 20개가 오지만 항목이 PlayerMatchStatsReference 라서 교체 시간 · 반응 값이 없다. → 교체 시간과 반응은 **읽을 수 없음**으로 결론. 답 없는 요청(TeamIncidents, 선수 목록, CameOn/Off 5개)은 읽기 시간만 늘려서(4.3초 → 6초) 뺐다. JS 쪽 표시 코드는 값이 없으면 아무것도 안 하므로 그대로 뒀다. `IncidentType=7` 은 승부차기 성공(교체 · 카드 아님).
+- **5.15.0 출시 준비(2026-12-01)**: 버밍엄 실경기(위컴 컵 원정 0-0, 승부차기 승)로 확인. 승부차기는 `d.recent[].penWin/penLoss`를 날짜·상대로 찾아 읽는다(`caPk`): 경기 리뷰 첫 문장, 코치 경기 후 한마디(postW/postL + "(승부차기 승/패)"), 분석 헤드라인 · 잘된 것/고칠 것 · 점수 ±5. 선수 한 줄 "아쉬움"은 bad > good 일 때만. 365e52d 합친 DLL로 match read 6초 → 2.2초. 패치 노트 수석 코치 카드 그림(WN_IMG.coach) 추가.
+- 주의: 목업 서버(`/home/claude/work/livetest`)는 자기 폴더의 app.js/app.css를 쓴다. 테스트 전에 live/ 파일을 그 폴더로 복사할 것.
