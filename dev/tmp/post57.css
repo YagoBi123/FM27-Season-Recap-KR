@@ -1684,3 +1684,21 @@ html[data-theme="light"] .lr-l > i { color: #111; }
 #popAll:hover { border-color: var(--acc, #ff5a4d); }
 #popAll[hidden] { display: none; }
 body.mini #popAll { top: 6px; padding: 6px 12px; font-size: 12.5px; }
+/* v5.16.3: live ratings table without "최근 5", easier to read */
+.mtc-man, .mtc-mh, .mtc-men:has(.xgn) .mtc-man, .mtc-mh:not(.nox),
+.mtc-live .mtc-man, .mtc-live .mtc-mh, .mtc-live .mtc-men:has(.xgn) .mtc-man, .mtc-live .mtc-mh:not(.nox) { grid-template-columns: 40px minmax(0, 1fr) var(--cdw, 52px) 70px 50px 58px !important; column-gap: 12px !important; }
+.mtc-man.sh, .mtc-mh.sh { --cdw: 96px; }
+html.mc-noys .mtc-man, html.mc-noys .mtc-mh, html.mc-noys .mtc-live .mtc-man, html.mc-noys .mtc-live .mtc-mh, html.mc-noys .mtc-live .mtc-men:has(.xgn) .mtc-man, html.mc-noys .mtc-live .mtc-mh:not(.nox) { grid-template-columns: 40px minmax(0, 1fr) var(--cdw, 52px) 70px 50px !important; }
+.mtc-mh > span:nth-child(n), .mtc-live .mtc-mh > span:nth-child(n) { display: block !important; }
+.mtc-man .ss, .mtc-mh > span.ssh:nth-child(n), .mtc-live .mtc-mh > span.ssh:nth-child(n) { display: grid !important; }
+.mtc-man { padding: 6px 0 !important; }
+.mtc-man .nm b { font-size: 14px !important; }
+.mtc-man .ss i { color: var(--muted) !important; font-weight: 600 !important; }
+.mtc-mh .ssh i { font-size: 10.5px; }
+.mtc-man .cd { font-weight: 800; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mtc-man .cd i { font-style: normal; font-weight: 600; font-size: 11.5px; color: var(--muted); margin-left: 8px; }
+.mtc-man .cd i.low { color: var(--warn); }
+.mtc-mh { font-size: 11px !important; }
+.mtc-man .rt, .mtc-man .ys { font-size: 13.5px !important; padding: 4px 0 !important; }
+@media (max-width: 1320px) { .mtc-live .mtc-man, .mtc-live .mtc-mh, .mtc-live .mtc-men:has(.xgn) .mtc-man, .mtc-live .mtc-mh:not(.nox) { grid-template-columns: 40px minmax(0, 1fr) var(--cdw, 52px) 50px 58px !important; } html.mc-noys .mtc-live .mtc-man, html.mc-noys .mtc-live .mtc-mh { grid-template-columns: 40px minmax(0, 1fr) var(--cdw, 52px) 50px !important; } .mtc-live .mtc-man .ss, .mtc-live .mtc-mh > span.ssh:nth-child(n) { display: none !important; } }
+@container mtc (max-width: 620px) { .mtc-man, .mtc-mh, .mtc-men:has(.xgn) .mtc-man, .mtc-mh:not(.nox) { grid-template-columns: 34px minmax(0, 1fr) var(--cdw, 48px) 46px 52px !important; column-gap: 8px !important; } .mtc-man .ss, .mtc-mh > span.ssh:nth-child(n), .mtc-live .mtc-mh > span.ssh:nth-child(n) { display: none !important; } }
