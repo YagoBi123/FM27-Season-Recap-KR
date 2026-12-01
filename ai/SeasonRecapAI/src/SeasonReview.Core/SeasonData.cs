@@ -135,7 +135,7 @@ namespace SeasonReview
         public bool Loan;
         public DateTime? Date;
         /// <summary>v5.16 (departures): where the player is now and his season there, as his profile shows it.</summary>
-        public string NowClub, NowDivision, NowPosition;
+        public string NowClub, NowDivision, NowPosition, NowValueMin, NowValueMax;
         public uint? NowClubId;
         public int? NowAge, NowApps, NowGoals, NowAssists;
         public double? NowRating;
@@ -975,6 +975,8 @@ namespace SeasonReview
                     deal.NowClubId = TrophyPack.DatabaseId(t.Get("Player.Club.UniqueId"));
                     deal.NowDivision = Text(t.Get("Player.Club.Division.Name"));
                     deal.NowPosition = Text(t.Get("Player.BestPositionShortString"));
+                    deal.NowValueMin = Text(t.Get("Player.ScoutedMinValue"));
+                    deal.NowValueMax = Text(t.Get("Player.ScoutedMaxValue"));
                     int? I(string path) => Number(t.Get(path)) is double v ? (int?)Math.Round(v) : null;
                     deal.NowAge = I("Player.Age");
                     deal.NowApps = I("Player.ClubAppearancesThisSeason");

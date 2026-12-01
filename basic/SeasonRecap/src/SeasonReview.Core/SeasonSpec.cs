@@ -32,6 +32,7 @@ namespace SeasonReview
         {
             "Player.Club.Name", "Player.Club.UniqueId", "Player.Club.Division.Name", "Player.Age", "Player.BestPositionShortString",
             "Player.ClubAppearancesThisSeason", "Player.ClubGoalsThisSeason", "Player.ClubAssistsThisSeason", "Player.ClubAverageRatingThisSeason",
+            "Player.ScoutedMinValue", "Player.ScoutedMaxValue",
         };
         public const string Objectives = "Objectives";
         public const string BalanceHistory = "BalanceHistory";

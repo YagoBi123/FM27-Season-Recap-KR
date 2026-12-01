@@ -23,11 +23,11 @@ else:
     leg('Jack Simpson',2005,[('2027/28',22,1,0,6.81)],False)
     d['legends']=L
     d['gone']=[
-      {'id':2001,'name':'Kieran Dowell','date':'2028-08-20','to':'노리치','toId':8,'fee':'£7M','amount':7e6,'loan':False,'free':False,'nowClub':'노리치','nowClubId':8,'nowDiv':'EFL 챔피언십','nowPos':'AM RC','nowAge':31,'nowApps':12,'nowGoals':6,'nowAssists':3,'nowRating':7.38},
-      {'id':2002,'name':'Ruel Sotona','date':'2028-07-20','to':'포츠머스','toId':300,'fee':'£4.2M','amount':4.2e6,'loan':False,'free':False,'nowClub':'포츠머스','nowClubId':300,'nowDiv':'EFL 챔피언십','nowPos':'ST C','nowAge':25,'nowApps':3,'nowGoals':0,'nowAssists':0,'nowRating':6.52},
+      {'id':2001,'name':'Kieran Dowell','date':'2027-08-20','to':'노리치','toId':8,'fee':'£7M','amount':7e6,'loan':False,'free':False,'nowClub':'노리치','nowClubId':8,'nowDiv':'EFL 챔피언십','nowPos':'AM RC','nowAge':31,'nowApps':12,'nowGoals':6,'nowAssists':3,'nowRating':7.38,'nowVmin':'£6M','nowVmax':'£8.5M'},
+      {'id':2002,'name':'Ruel Sotona','date':'2028-07-20','to':'포츠머스','toId':300,'fee':'£4.2M','amount':4.2e6,'loan':False,'free':False,'nowClub':'포츠머스','nowClubId':300,'nowDiv':'EFL 챔피언십','nowPos':'ST C','nowAge':25,'nowApps':3,'nowGoals':0,'nowAssists':0,'nowRating':6.52,'nowVmin':'£1.8M','nowVmax':'£2.6M'},
       {'id':2005,'name':'Jack Simpson','date':'2028-08-30','to':'찰턴','toId':9,'fee':None,'amount':0,'loan':True,'free':False,'nowClub':'찰턴','nowClubId':9,'nowDiv':'EFL 리그 원','nowPos':'D C','nowAge':21,'nowApps':2,'nowGoals':0,'nowAssists':0,'nowRating':6.7},
-      {'id':2003,'name':'Marcus Reid','date':'2028-06-30','to':'토트넘','toId':100,'fee':'£18.5M','amount':1.85e7,'loan':False,'free':False,'nowClub':'토트넘','nowClubId':100,'nowDiv':'프리미어 리그','nowPos':'DM','nowAge':26,'nowApps':10,'nowGoals':1,'nowAssists':2,'nowRating':7.12},
-      {'id':2004,'name':'Danny Holt','date':'2027-07-01','to':'에버턴','toId':5,'fee':None,'amount':0,'loan':False,'free':True,'nowClub':'에버턴','nowClubId':5,'nowDiv':'프리미어 리그','nowPos':'D RL','nowAge':29,'nowApps':9,'nowGoals':0,'nowAssists':1,'nowRating':6.94},
+      {'id':2003,'name':'Marcus Reid','date':'2028-06-30','to':'토트넘','toId':100,'fee':'£18.5M','amount':1.85e7,'loan':False,'free':False,'nowClub':'토트넘','nowClubId':100,'nowDiv':'프리미어 리그','nowPos':'DM','nowAge':26,'nowApps':10,'nowGoals':1,'nowAssists':2,'nowRating':7.12,'nowVmin':'£32M','nowVmax':'£40M'},
+      {'id':2004,'name':'Danny Holt','date':'2027-07-01','to':'에버턴','toId':5,'fee':None,'amount':0,'loan':False,'free':True,'nowClub':'에버턴','nowClubId':5,'nowDiv':'프리미어 리그','nowPos':'D RL','nowAge':29,'nowApps':9,'nowGoals':0,'nowAssists':1,'nowRating':6.94,'nowVmin':'£3M','nowVmax':'£4M'},
       {'id':2006,'name':'Ben Carter','date':'2027-01-15','to':'볼턴','toId':None,'fee':'£450K','amount':4.5e5,'loan':False,'free':False,'nowClub':None,'nowApps':None},
     ]
     lm=d.get('lastMatch')

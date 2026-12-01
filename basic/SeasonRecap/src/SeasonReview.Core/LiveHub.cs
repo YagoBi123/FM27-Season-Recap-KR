@@ -609,7 +609,7 @@ namespace SeasonReview
         internal sealed class Gone
         {
             public long? id, toId, nowClubId;
-            public string name, date, fee, to, nowClub, nowDiv, nowPos;
+            public string name, date, fee, to, nowClub, nowDiv, nowPos, nowVmin, nowVmax;
             public double amount;
             public bool loan, free;
             public int? nowAge, nowApps, nowGoals, nowAssists;
@@ -1207,7 +1207,7 @@ namespace SeasonReview
                 {
                     id = t.PersonId, name = t.Player, date = Day(t.Date), to = t.OtherClub, toId = t.OtherClubId,
                     amount = t.Fee, fee = M(t.Fee), loan = t.Loan, free = !t.Loan && t.Fee <= 0,
-                    nowClub = t.NowClub, nowClubId = t.NowClubId, nowDiv = t.NowDivision, nowPos = t.NowPosition, nowAge = t.NowAge,
+                    nowClub = t.NowClub, nowClubId = t.NowClubId, nowVmin = t.NowValueMin, nowVmax = t.NowValueMax, nowDiv = t.NowDivision, nowPos = t.NowPosition, nowAge = t.NowAge,
                     nowApps = t.NowApps, nowGoals = t.NowGoals, nowAssists = t.NowAssists, nowRating = t.NowRating,
                 });
                 if (list.Count >= 80) break;

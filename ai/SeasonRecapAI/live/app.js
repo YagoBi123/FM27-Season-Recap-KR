@@ -12086,7 +12086,7 @@
       if (!e) e = S.g[k] = { n: g.name, id: g.id, h: {} };
       ['date', 'to', 'toId', 'fee', 'amount', 'loan', 'free'].forEach(function (f) { if (g[f] != null && e[f] !== g[f]) { e[f] = g[f]; ch = true; } });
       if (g.nowClub || g.nowApps != null) {
-        var now = { c: g.nowClub || null, ci: g.nowClubId, dv: g.nowDiv || null, ps: g.nowPos || null, ag: g.nowAge, a: g.nowApps, g: g.nowGoals, x: g.nowAssists, r: g.nowRating };
+        var now = { c: g.nowClub || null, ci: g.nowClubId, dv: g.nowDiv || null, ps: g.nowPos || null, ag: g.nowAge, a: g.nowApps, g: g.nowGoals, x: g.nowAssists, r: g.nowRating, v1: g.nowVmin || null, v2: g.nowVmax || null };
         if (JSON.stringify(now) !== JSON.stringify(e.now || null)) { e.now = now; e.at = d.gameDate; ch = true; }
         if (now.c) { var hv = [now.c, now.a, now.g, now.x, now.r]; if (JSON.stringify(e.h[d.season]) !== JSON.stringify(hv)) { e.h[d.season] = hv; ch = true; } }
       }
@@ -12155,6 +12155,43 @@
     if (share >= 0.25) return ['rot', '🔄', '로테이션'];
     return ['bench', '🪑', '벤치 신세'];
   }
+  // Money text as the game writes it ("£7M", "€450K", "£1.2B", "₩3억") to a number; null when it can't be read.
+  function gnMoney(t) {
+    if (t == null) return null; t = String(t).replace(/,/g, '');
+    var m = t.match(/(\d+(?:\.\d+)?)\s*([KMB]|천|만|억|조)?/i); if (!m) return null;
+    var k = { k: 1e3, m: 1e6, b: 1e9, '천': 1e3, '만': 1e4, '억': 1e8, '조': 1e12 }[String(m[2] || '').toLowerCase()] || 1;
+    return +m[1] * k;
+  }
+  // Looking back on a sale: the fee against what he is worth now, how he plays, and how long ago it was.
+  // Looking back on a sale (jacob asked for it funny): the fee against what he is worth now, how he plays, how long ago.
+  var GN_DEAL = {
+    good: [['🤑', '사기 대성공', '가치가 판매가의 {pct}%로 떨어졌어요. 사 간 팀 스카우트, 지금 면담 중이래요.'], ['🧠', '매각의 신', '비쌀 때 정확히 팔았어요. 우리 단장 보너스 받아야 해요.'], ['🎯', '팔 타이밍 장인', '{club} 팬들이 환불 문의 중이라는 소문이 있어요.']],
+    flop: [['🤑', '사기 대성공', '{club}에서 자리를 못 잡았어요. 우린 돈 받고 웃었죠.'], ['🧹', '먹튀 미리 방지', '거기서 벤치만 데우는 중이에요. 우리 판단이 맞았어요.']],
+    regret: [['😭', '역대급 헐값 세일', '가치가 {r}배가 됐어요. 그때 판 사람 누구예요? …아, 감독님이시구나.'], ['🛒', '1+1 행사였나', '판 뒤로 가치가 {r}배. 사 간 팀은 지금 축제예요.'], ['🙈', '보면 안 되는 차트', '{club}에서 펄펄 날고 가치는 {r}배. 이 카드는 조용히 넘기죠.']],
+    meh: [['🤔', '살짝 배 아픔', '가치가 {r}배로 올랐고 잘 뛰고 있어요. 아주 조금 아까워요.'], ['😗', '휘파람 불며 외면', '조금 올랐어요({r}배). 못 본 걸로 해요.']],
+    fair: [['🤝', '서로 윈윈', '판 값이나 지금 값이나 비슷해요. 모두가 행복한 결말.'], ['😐', '무난한 장사', '본전은 했어요. 노벨 경제학상은 다음 기회에.']],
+    freeBad: [['🎁', '공짜로 보물 선물', '공짜로 보냈는데 {club}에서 주전이에요. 감사 편지라도 와야 해요.'], ['💸', '0원의 후회', '자유 이적으로 보냈는데 거기서 잘나가요. 계약 연장할 걸 그랬어요.']],
+    freeOk: [['🧹', '깔끔한 정리', '공짜로 보냈고 거기서도 자리를 못 잡았어요. 서로를 위한 선택이었어요.'], ['👋', '아름다운 이별', '공짜로 보냈지만 아쉬울 건 없었어요.']],
+    wait: [['⏳', '숙성 중', '떠난 지 {days}일. 와인도 이적도 숙성이 필요해요.'], ['🍿', '팝콘 준비', '떠난 지 {days}일. 아직은 지켜보는 중이에요.']]
+  };
+  function gnDeal(d, e, mood) {
+    if (!e || e.loan) return null;
+    var n = e.now || {}, fee = e.free ? 0 : gnMoney(e.fee), lo = gnMoney(n.v1), hi = gnMoney(n.v2), val = lo != null && hi != null ? (lo + hi) / 2 : lo != null ? lo : hi;
+    var days = e.date && d.gameDate ? lfDays(e.date, d.gameDate) : null, good = mood && (mood[0] === 'hot' || mood[0] === 'ok'), weak = mood && (mood[0] === 'bench' || mood[0] === 'quiet');
+    var valTxt = n.v1 && n.v2 && n.v1 !== n.v2 ? n.v1 + ' – ' + n.v2 : n.v2 || n.v1 || null;
+    var line = (e.free ? '자유 이적' : e.fee ? e.fee + '에 판매' : '이적') + (valTxt ? ' → 지금 가치 ' + valTxt : '');
+    var r = val != null && fee > 0 ? val / fee : null, seed = 0; String(e.n || '').split('').forEach(function (c) { seed += c.charCodeAt(0); });
+    var mk = function (k, set) { var x = GN_DEAL[set][seed % GN_DEAL[set].length]; return { k: k, ic: x[0], t: x[1], line: line, why: x[2].replace('{pct}', r != null ? Math.round(r * 100) : '').replace('{r}', r != null ? num(r, 1) : '').replace('{club}', n.c || e.to || '그 팀').replace('{days}', days) }; };
+    if (days != null && days < 75) return mk('wait', 'wait');
+    if (mood && mood[0] === 'quiet') return { k: 'unk', ic: '🌫️', t: '행방불명', line: line, why: '어디서 뭘 하는지 소식이 없어요.' };
+    if (fee == null || (val == null && !weak && !good)) return { k: 'unk', ic: '❔', t: '판단 보류', line: line, why: '지금 가치를 알 수 없어요.' };
+    if (e.free || fee === 0) return good ? mk('regret', 'freeBad') : mk('good', 'freeOk');
+    if (r != null && r >= 1.7 && !weak) return mk('regret', 'regret');
+    if (r != null && r <= 0.65) return mk('good', 'good');
+    if (weak && (r == null || r < 1.2)) return mk('good', 'flop');
+    if (r != null && r >= 1.25 && good) return mk('regret', 'meh');
+    return mk('fair', 'fair');
+  }
   function gnList(d) {
     var S = lgStore(d), all = null;
     try { all = lgAll(d); } catch (e) { all = []; }
@@ -12162,7 +12199,8 @@
     var sqIds = {}; (d.squad || []).forEach(function (p) { sqIds[lgId(p.id, p.name)] = 1; sqIds['n' + cleanName(p.name)] = 1; });
     return Object.keys(S.g).map(function (k) {
       var e = S.g[k], us = byK[k] || byK['n' + cleanName(e.n)] || null, V = S.vs[k] || {}, vs = Object.keys(V).map(function (id) { return V[id]; }).sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); });
-      return { k: k, e: e, us: us, vs: vs, mood: gnMood(d, e), back: !!(sqIds[k] || sqIds['n' + cleanName(e.n)]) && !e.loan };
+      var mood = gnMood(d, e);
+      return { k: k, e: e, us: us, vs: vs, mood: mood, deal: gnDeal(d, e, mood), back: !!(sqIds[k] || sqIds['n' + cleanName(e.n)]) && !e.loan };
     }).filter(function (x) { return !x.back; }).sort(function (a, b) { return String(b.e.date || '').localeCompare(String(a.e.date || '')); });
   }
   function lgFace(id, n, cls, logo) { return faceHtml(id, n, cls || 'face', logo); }
@@ -12196,13 +12234,17 @@
   }
   function goneHtml(d, G) {
     if (!G.length) return '<div class="card"><p class="empty">이번 시즌과 지난 시즌에 떠난 선수가 없어요. 누군가 이적하거나 임대를 떠나면 여기서 근황을 챙겨 볼게요.</p></div>';
-    var f = state.gnF || 'all', list = G.filter(function (x) { return f === 'all' || (f === 'loan' ? x.e.loan : f === 'sold' ? !x.e.loan : x.vs.length); });
+    var f = state.gnF || 'all', list = G.filter(function (x) { return f === 'all' || (f === 'loan' ? x.e.loan : f === 'sold' ? !x.e.loan : f === 'deal' ? x.deal && /good|regret|fair/.test(x.deal.k) : x.vs.length); });
+    if (f === 'deal') list.sort(function (a, b) { var o = { regret: 0, fair: 1, good: 2 }; return o[a.deal.k] - o[b.deal.k]; });
     var hot = G.filter(function (x) { return x.mood[0] === 'hot'; }), best = G.filter(function (x) { return x.e.now && x.e.now.r && x.e.now.a >= 3; }).sort(function (a, b) { return b.e.now.r - a.e.now.r; })[0];
     var vsGoals = 0, vsGames = 0; G.forEach(function (x) { vsGames += x.vs.length; x.vs.forEach(function (v) { vsGoals += v.g || 0; }); });
     var say = [];
     say.push('떠난 선수 ' + G.length + '명 중 ' + G.filter(function (x) { return x.mood[0] === 'hot' || x.mood[0] === 'ok'; }).length + '명이 새 팀에서 주전으로 뛰고 있어요.');
     if (best) say.push('지금 제일 잘하는 건 ' + esc(lastName(best.e.n)) + '(' + esc(best.e.now.c || '') + ', 평점 ' + num(best.e.now.r, 2) + ')예요.' + (best.e.loan ? ' 임대 효과가 있네요.' : ''));
     if (vsGames) say.push('우리 상대로는 ' + vsGames + '경기에 나와 ' + (vsGoals ? vsGoals + '골을 넣었어요. 친정이라고 봐주진 않네요.' : '골은 없었어요.'));
+    var good = G.filter(function (x) { return x.deal && x.deal.k === 'good'; }), bad = G.filter(function (x) { return x.deal && x.deal.k === 'regret'; });
+    if (bad.length) say.push(esc(lastName(bad[0].e.n)) + ' 건은… 「' + esc(bad[0].deal.t) + '」예요. ' + esc(bad[0].deal.why));
+    else if (good.length) say.push(esc(lastName(good[0].e.n)) + ' 건은 「' + esc(good[0].deal.t) + '」. ' + esc(good[0].deal.why));
     var gnBench = G.filter(function (x) { return x.mood[0] === 'bench' && x.e.loan; })[0];
     if (gnBench) say.push(jos(lastName(gnBench.e.n), '은', '는') + ' 임대 가서 잘 못 뛰고 있어요. 복귀를 고민해 봐요.');
     var chip = function (k, lab, n) { return '<button type="button" data-gnf="' + k + '" class="' + (f === k ? 'on' : '') + '">' + lab + (n != null ? ' <i>' + n + '</i>' : '') + '</button>'; };
@@ -12210,17 +12252,25 @@
       var e = x.e, n = e.now || {}, us = x.us, m = x.mood, vsG = x.vs.reduce(function (t, v) { return t + (v.g || 0); }, 0);
       var route = (e.date ? ymd(e.date) + ' · ' : '') + (e.loan ? '임대' : e.free ? '자유 이적' : e.fee ? esc(e.fee) : '이적');
       var hist = Object.keys(e.h || {}).sort(function (a, b) { return seasonSortKey(a) - seasonSortKey(b); }).slice(-3);
+      var dl = x.deal && x.deal.k !== 'unk' ? '<div class="gn-deal k-' + x.deal.k + '" title="' + esc(x.deal.why) + '"><b>' + x.deal.ic + ' ' + esc(x.deal.t) + '</b><small>' + esc(x.deal.line) + '</small></div>' : '';
       return '<div class="gn-card m-' + m[0] + (e.loan ? ' loan' : '') + '" data-lgp="' + esc(x.us ? x.us.k : x.k) + '"><div class="gn-top">' + lgFace(e.id, e.n, 'face md', null) + '<div class="gn-who"><b>' + esc(cleanName(e.n)) + '</b><small>' + esc([n.ps, n.ag ? n.ag + '세' : ''].filter(Boolean).join(' · ')) + '</small></div><span class="gn-mood">' + m[1] + ' ' + esc(m[2]) + '</span></div>'
         + '<div class="gn-route"><span class="gn-from">' + (d.hasCrest ? '<img class="logo" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + '<small>' + route + '</small></span><i>→</i><span class="gn-to">' + clubLogo(n.ci != null ? n.ci : e.toId) + '<span><b>' + esc(n.c || e.to || '소속 없음') + '</b><small>' + esc(n.dv || (e.loan ? '임대 중' : '')) + '</small></span></span></div>'
         + '<div class="gn-nums"><span><b>' + (n.a != null ? n.a : '–') + '</b><small>경기</small></span><span><b>' + (n.g != null ? n.g : '–') + '</b><small>골</small></span><span><b>' + (n.x != null ? n.x : '–') + '</b><small>도움</small></span><span class="' + (n.r >= 7.2 ? 'up' : n.r && n.r < 6.6 ? 'dn' : '') + '"><b>' + (n.r ? num(n.r, 2) : '–') + '</b><small>평점</small></span></div>'
-        + '<div class="gn-foot">' + (us ? '<span title="우리 팀에서 남긴 기록">🏠 ' + us.apps + '경기 ' + us.goals + '골 ' + us.assists + '도움' + (lgTier(us) ? ' · ' + esc(lgTier(us)[2]) : '') + '</span>' : '<span>🏠 우리 팀 기록 없음</span>')
+        + dl + '<div class="gn-foot">' + (us ? '<span title="우리 팀에서 남긴 기록">🏠 ' + us.apps + '경기 ' + us.goals + '골 ' + us.assists + '도움' + (lgTier(us) ? ' · ' + esc(lgTier(us)[2]) : '') + '</span>' : '<span>🏠 우리 팀 기록 없음</span>')
         + (x.vs.length ? '<span class="gn-vs' + (vsG ? ' hit' : '') + '" title="' + esc(x.vs.slice(0, 4).map(function (v) { return ymd(v.d) + ' ' + v.o + ' ' + v.s + (v.g ? ' · ' + v.g + '골' : '') + (v.r ? ' · 평점 ' + num(v.r, 1) : ''); }).join('\n')) + '">⚔️ 우리 상대 ' + x.vs.length + '경기' + (vsG ? ' ' + vsG + '골' : '') + '</span>' : '')
         + (hist.length > 1 ? '<span class="gn-h" title="시즌별 근황">' + hist.map(function (s) { var h = e.h[s]; return esc(String(s).slice(2)) + ' ' + (h[1] || 0) + '경기' + (h[2] ? ' ' + h[2] + '골' : ''); }).join(' · ') + '</span>' : '') + '</div></div>';
     }).join('');
-    return '<div class="card gn-head">' + coachBox(lfSay(say.join(' ')), '떠난 선수 근황', null, 'gn-co') + '<div class="segs gn-f">' + chip('all', '전체', G.length) + chip('sold', '이적', G.filter(function (x) { return !x.e.loan; }).length) + chip('loan', '임대', G.filter(function (x) { return x.e.loan; }).length) + chip('vs', '⚔️ 우리 상대', G.filter(function (x) { return x.vs.length; }).length) + '</div></div>'
+    return '<div class="card gn-head">' + coachBox(lfSay(say.join(' ')), '떠난 선수 근황', null, 'gn-co') + '<div class="segs gn-f">' + chip('all', '전체', G.length) + chip('sold', '이적', G.filter(function (x) { return !x.e.loan; }).length) + chip('loan', '임대', G.filter(function (x) { return x.e.loan; }).length) + chip('vs', '⚔️ 우리 상대', G.filter(function (x) { return x.vs.length; }).length) + chip('deal', '💰 이적 손익', null) + '</div>' + gnLedger(G) + '</div>'
       + (list.length ? '<div class="gn-grid">' + cards + '</div>' : '<div class="card"><p class="empty">해당하는 선수가 없어요.</p></div>')
       + (list.length > 12 ? '<button type="button" class="ghost sc-moreb" data-gnmore>' + (state.gnMore ? '접기 ▴' : '전체 ' + list.length + '명 보기 ▾') + '</button>' : '')
       + '<p class="rt-key">소속 · 경기 수 · 평점은 게임의 선수 프로필에 보이는 이번 시즌 기록이에요(임대 선수는 그 팀 기록). 우리 상대 경기는 야고비 경기 기록실에 남은 경기에서 찾아요.</p>';
+  }
+  function gnLedger(G) {
+    var S = G.filter(function (x) { return x.deal; }), c = function (k) { return S.filter(function (x) { return x.deal.k === k; }).length; };
+    var sold = G.filter(function (x) { return !x.e.loan && !x.e.free && gnMoney(x.e.fee); }), tot = sold.reduce(function (t, x) { return t + (gnMoney(x.e.fee) || 0); }, 0), cur = sold.length ? String(sold[0].e.fee).replace(/[\d.,\s].*$/, '') : '';
+    if (!S.length) return '';
+    return '<div class="gn-ledger"><span class="k-good">🤑 잘 판 거래 <b>' + c('good') + '</b></span><span class="k-fair">🤝 본전 <b>' + c('fair') + '</b></span><span class="k-regret">😭 아까운 거래 <b>' + c('regret') + '</b></span><span>⏳ 숙성 중 <b>' + (c('wait') + c('unk')) + '</b></span>'
+      + (sold.length ? '<span>💷 판매 ' + sold.length + '건' + (tot && /[£€$]/.test(cur) ? ' · 합계 ' + esc(cur + (tot >= 1e6 ? num(tot / 1e6, 1) + 'M' : num(tot / 1e3) + 'K')) : '') + '</span>' : '') + '</div>';
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !state.data) return; var b;
@@ -12249,6 +12299,7 @@
       + (p ? '<div class="lg-nums lgp-nums"><span><b>' + p.apps + '</b><small>경기</small></span><span><b>' + p.goals + '</b><small>골</small></span><span><b>' + p.assists + '</b><small>도움</small></span><span><b>' + (p.rating ? num(p.rating, 2) : '–') + '</b><small>평점</small></span><span><b>' + p.trophies.length + '</b><small>트로피</small></span><span><b>' + Math.round(p.score) + '</b><small>레전드 점수</small></span></div>'
         + '<h4>🏠 우리 팀에서</h4><div class="tbl-wrap"><table class="lgp-tbl"><thead><tr><th>시즌</th><th>경기</th><th>골</th><th>도움</th><th>평점</th><th>트로피</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '')
       + (e ? '<h4>✈️ 떠난 뒤</h4><div class="lgp-out">' + clubLogo(n.ci != null ? n.ci : e.toId) + '<div><b>' + esc((e.date ? ymd(e.date) + ' · ' : '') + (e.loan ? '임대' : e.free ? '자유 이적' : e.fee || '이적') + ' → ' + (e.to || '')) + '</b><small>' + esc(n.c ? '지금 ' + n.c + (n.dv ? ' · ' + n.dv : '') : '지금 소속을 알 수 없어요 (무소속이거나 은퇴)') + '</small></div><span class="gn-mood">' + g.mood[1] + ' ' + esc(g.mood[2]) + '</span></div>'
+        + (g.deal && g.deal.k !== 'unk' ? '<div class="gn-deal k-' + g.deal.k + '"><b>' + g.deal.ic + ' ' + esc(g.deal.t) + '</b><small>' + esc(g.deal.line + ' · ' + g.deal.why) + '</small></div>' : '')
         + (hist ? '<div class="tbl-wrap"><table class="lgp-tbl"><thead><tr><th>시즌</th><th>소속</th><th>경기</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>' + hist + '</tbody></table></div>' : '') : '')
       + (vs ? '<h4>⚔️ 우리 상대로</h4>' + vs : '') + '</div></div>';
     var ov = el(html).firstChild; document.body.appendChild(ov);
@@ -12327,6 +12378,9 @@
       if (best[0]) out.push(jos(ln(best[0].e.n), '은', '는') + ' ' + esc(best[0].e.now.c || '') + '에서 ' + best[0].e.now.a + '경기 ' + (best[0].e.now.g || 0) + '골, 평점 ' + num(best[0].e.now.r, 2) + '로 잘 지내요.');
       var bad = G.filter(function (x) { return x.mood[0] === 'bench'; })[0]; if (bad) out.push(jos(ln(bad.e.n), '은', '는') + ' 거기서 자리를 못 잡고 있네요' + (bad.e.loan ? '. 임대를 다시 생각해 봐요.' : '.'));
       var vs = G.filter(function (x) { return x.vs.some(function (v) { return v.g > 0; }); })[0]; if (vs) out.push(jos(ln(vs.e.n), '은', '는') + ' 우리 상대로 골도 넣었죠. 그건 아직도 아파요.');
+      var rg = G.filter(function (x) { return x.deal && x.deal.k === 'regret'; })[0], gd = G.filter(function (x) { return x.deal && x.deal.k === 'good'; })[0];
+      if (rg) out.push('솔직히 ' + ln(rg.e.n) + ' 건은 「' + rg.deal.t + '」예요. ' + rg.deal.why);
+      if (gd) out.push('대신 ' + ln(gd.e.n) + ' 건은 「' + gd.deal.t + '」. ' + gd.deal.why);
       out.push('자세한 건 트로피룸 → 레전드관에 정리해 뒀어요.');
       return out.join(' ');
     }
