@@ -158,6 +158,18 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
+                    if (path == "/api/ingame")
+                    {
+                        // v5.16.4: the in-game season panel (its key, its pop-ups and notices) on or off, from Yagobi's settings.
+                        if (method == "POST")
+                        {
+                            string q = target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "";
+                            if (q.Contains("on=0")) Plugin.PanelEnabled.Value = false;
+                            else if (q.Contains("on=1")) Plugin.PanelEnabled.Value = true;
+                        }
+                        Send(stream, 200, "application/json", "{\"on\":" + (Plugin.PanelEnabled.Value ? "true" : "false") + ",\"key\":\"" + (Plugin.PanelHotkeyText.Value ?? "").Replace("\"", "") + "\"}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/training/apply")
                     {
                         // v5.15: individual-training orders; the next read sends them to the game.

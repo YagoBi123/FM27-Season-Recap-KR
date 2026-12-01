@@ -96,6 +96,13 @@ namespace SeasonReview
                 if (_toastObject != null) HideToast();
                 return;
             }
+            // v5.16.4: switched off from Yagobi while the game runs: no key, no pop-ups, and an open panel closes.
+            if (!Plugin.PanelEnabled.Value)
+            {
+                if (_open) Guarded("off", () => Close());
+                if (_toastObject != null) HideToast();
+                return;
+            }
             try
             {
                 ParseHotkey();
