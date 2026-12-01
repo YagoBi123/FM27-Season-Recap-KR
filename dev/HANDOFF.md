@@ -124,3 +124,4 @@
 - 상황실: 영입 데스크 첫 탭(기본 탭) `wrRoom`. D-7, D-1 토스트(`wrTick`, 키 'wroom').
 - 검사: `dev/tmp/rc/lifeshot.py <폭> <dark|light>` (live.json 에 mkmatch.py done 먼저). runall 통과(v52t 기존 시간 초과).
 - 아직 게임에서 안 읽는 것(PC 프로브 후보): 팀 위계(팀 리더·영향력), 받은/보낸 이적 제안, 리그별 실제 이적시장 날짜.
+- **실제 게임 결과(2026-12-01, 감독 생활 스레드 시험)**: `MatchHomeTeamPlayers/AwayTeamPlayers` 는 경기 중 0개, 경기 뒤 20개가 오지만 항목이 PlayerMatchStatsReference 라서 교체 시간 · 반응 값이 없다. → 교체 시간과 반응은 **읽을 수 없음**으로 결론. 답 없는 요청(TeamIncidents, 선수 목록, CameOn/Off 5개)은 읽기 시간만 늘려서(4.3초 → 6초) 뺐다. JS 쪽 표시 코드는 값이 없으면 아무것도 안 하므로 그대로 뒀다. `IncidentType=7` 은 승부차기 성공(교체 · 카드 아님).
