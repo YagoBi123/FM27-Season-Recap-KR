@@ -24,6 +24,18 @@ namespace SeasonReview
         public const string Transfers = "Transfers";
         public const string TransfersIn = "Division.SeasonTransferInfo.SeasonTransfersInPlayers";
         public const string TransfersOut = "Division.SeasonTransferInfo.SeasonTransfersOutPlayers";
+        /// <summary>v5.16: the club's departures of earlier seasons (key + number of years back), for "where are they now".</summary>
+        public const string PastTransfers = "PastTransfers";
+        public const int PastTransferYears = 3;
+        /// <summary>v5.16: where a departed player is now and how his season goes (all visible on his profile in the game).</summary>
+        public static readonly string[] TransferNowValues =
+        {
+            "Player.Club.Name", "Player.Club.UniqueId", "Player.Club.Division.Name", "Player.Age", "Player.BestPositionShortString",
+            "Player.ClubAppearancesThisSeason", "Player.ClubGoalsThisSeason", "Player.ClubAssistsThisSeason", "Player.ClubAverageRatingThisSeason",
+            "Player.ScoutedMinValue", "Player.ScoutedMaxValue",
+            // The value range the player profile shows (the scouted values need the "human" context; this one is what other mods read).
+            "Player.TransferValueRange.TransferValueRangeString", "Player.TransferValueRange.TransferValueRangeMaxValue",
+        };
         public const string Objectives = "Objectives";
         public const string BalanceHistory = "BalanceHistory";
         public const string IncomeBreakdown = "IncomeBreakdown";
@@ -461,11 +473,20 @@ namespace SeasonReview
             // The club's transfers this season, as listed for its division.
             var transfer = new Spec { PlayerPath = "Player", TransferArtwork = true }
                 .Value("Player.Name", "BuyingTeam.Name", "SellingTeam.Name", "Fee", "IsOnLoan", "Date");
+            // v5.16: the departures also say where the player is now (for the legends hall and "where are they now").
+            var departure = new Spec { PlayerPath = "Player", TransferArtwork = true }
+                .Value("Player.Name", "BuyingTeam.Name", "SellingTeam.Name", "Fee", "IsOnLoan", "Date")
+                .Value(TransferNowValues);
             spec.Object(Team, new Spec()
-                .Context("team", Spec.Self).Context("Year", seasonYear).Context("TransferType", 0)
+                .Context("team", Spec.Self).Context("Year", seasonYear).Context("TransferType", 0).Context("human", Spec.Human)
                 .Value("Division.SeasonTransferInfo.SeasonTransfersNetSpend")
-                .List(TransfersIn, transfer, 80)
-                .List(TransfersOut, transfer, 80), Transfers);
+                .List(TransfersIn, departure, 80)
+                .List(TransfersOut, departure, 80), Transfers);
+            // v5.16: the departures of the seasons before (same list, earlier "Year"). An empty answer just leaves them out.
+            for (int back = 1; back <= PastTransferYears && seasonYear > 1900; back++)
+                spec.Object(Team, new Spec()
+                    .Context("team", Spec.Self).Context("Year", seasonYear - back).Context("TransferType", 0).Context("human", Spec.Human)
+                    .List(TransfersOut, departure, 50), PastTransfers + back);
 
             // Board objectives (setter 1 = board, type 0 = all), as on the club vision screen.
             spec.Object(Club, new Spec { AwardHistory = true, SeasonHonours = true }

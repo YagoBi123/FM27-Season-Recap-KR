@@ -582,10 +582,38 @@ namespace SeasonReview
             public List<SeasonLine> seasonLines;
             /// <summary>Every season of the career so far (the current one last).</summary>
             public List<CareerRow> careerSeasons;
+            /// <summary>v5.16: the club's players over every recorded season (legends hall), most games first.</summary>
+            public List<Legend> legends;
+            /// <summary>v5.16: players who left the club (this season and the seasons before) and where they are now.</summary>
+            public List<Gone> gone;
             public int? trophyTotal;
             public Extras extras;
             /// <summary>AI edition only: what the person's AI wrote (see LiveHub.AiPart).</summary>
             public object ai;
+        }
+
+        /// <summary>v5.16: one player's whole time at the club (recorded seasons plus this one).</summary>
+        internal sealed class Legend
+        {
+            public long? id;
+            public string name, first, last;
+            public int apps, goals, assists, seasons;
+            public double? rating;
+            public bool current;
+            public List<LegendSeason> list = new();
+        }
+
+        internal sealed class LegendSeason { public string s; public int a, g, x; public double? r; }
+
+        /// <summary>v5.16: a player who left (sold, released or loaned out) and how he is doing now.</summary>
+        internal sealed class Gone
+        {
+            public long? id, toId, nowClubId;
+            public string name, date, fee, to, nowClub, nowDiv, nowPos, nowVmin, nowVmax;
+            public double amount;
+            public bool loan, free;
+            public int? nowAge, nowApps, nowGoals, nowAssists;
+            public double? nowRating;
         }
 
         /// <summary>One cup this season: the board's objective, where we stand, and every game of the run.</summary>
@@ -736,6 +764,11 @@ namespace SeasonReview
             public long? id, clubId;
             public double amount;
             public bool loan, free;
+            // v5.16: how a signing is doing now (value range as the profile shows it, still with us, season numbers).
+            public string vmin, vmax, nowClub;
+            public long? nowClubId;
+            public int? age, apps, goals, assists;
+            public double? rating;
         }
 
         internal sealed class Meet { public string date, res; public int gf, ga; public bool home; }
@@ -914,6 +947,7 @@ namespace SeasonReview
                             snap.clubAwards.Add(new Award { name = a.Award, icon = a.Icon, winner = a.Winner, detail = a.Detail });
             });
             Try(() => snap.market = BuildMarket(d, money));
+            Try(() => snap.gone = BuildGone(d, money));
             Try(() =>
             {
                 foreach (var card in blocks.OfType<CompetitionCard>())
@@ -1132,6 +1166,60 @@ namespace SeasonReview
             try { return money(amount); } catch (Exception) { return null; }
         }
 
+        /// <summary>v5.16: totals at this club from the saved season histories plus the season so far.</summary>
+        private static List<Legend> BuildLegends(SeasonData d)
+        {
+            var all = new Dictionary<string, Legend>(StringComparer.Ordinal);
+            void Add(string season, uint? id, string name, int apps, int goals, int assists, double rating, bool now)
+            {
+                if (string.IsNullOrWhiteSpace(name) || apps <= 0) return;
+                string key = id?.ToString(CultureInfo.InvariantCulture) ?? "n:" + name;
+                if (!all.TryGetValue(key, out var l)) all[key] = l = new Legend { id = id, name = name };
+                if (l.list.Any(x => x.s == season)) return;
+                l.list.Add(new LegendSeason { s = season, a = apps, g = goals, x = assists, r = rating > 0 && rating <= 10 ? Math.Round(rating, 2) : null });
+                if (now) l.current = true;
+            }
+            foreach (var p in d.Squad) Add(d.Season ?? "", p.PersonId, p.Name, p.Appearances, p.Goals, p.Assists, p.AverageRating, true);
+            foreach (var (season, players) in d.PastPlayers)
+                foreach (var p in players) Add(season, p.PersonId, p.Name, p.Appearances, p.Goals, p.Assists, p.AverageRating, false);
+            // Players still in the squad without a game this season are still ours.
+            var squadIds = new HashSet<string>(d.Players.Select(p => p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "n:" + p.Name), StringComparer.Ordinal);
+            foreach (var (key, l) in all)
+            {
+                if (squadIds.Contains(key) && !d.Players.Any(p => p.LoanedOut && (p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "n:" + p.Name) == key)) l.current = true;
+                l.list = l.list.OrderBy(x => x.s, StringComparer.Ordinal).ToList();
+                l.apps = l.list.Sum(x => x.a); l.goals = l.list.Sum(x => x.g); l.assists = l.list.Sum(x => x.x); l.seasons = l.list.Count;
+                var rated = l.list.Where(x => x.r != null).ToList();
+                int ra = rated.Sum(x => x.a);
+                l.rating = ra > 0 ? Math.Round(rated.Sum(x => x.r.Value * x.a) / ra, 2) : null;
+                l.first = l.list.First().s; l.last = l.list.Last().s;
+            }
+            var list = all.Values.OrderByDescending(l => l.apps + l.goals * 2 + l.assists).ThenByDescending(l => l.seasons).Take(60).ToList();
+            return list.Count == 0 ? null : list;
+        }
+
+        private static List<Gone> BuildGone(SeasonData d, Func<double, string> money)
+        {
+            string M(double v) => v > 0 && money != null ? Safe(money, v) : null;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var list = new List<Gone>();
+            foreach (var t in d.Departures.Concat(d.PastDepartures).OrderByDescending(t => t.Date ?? DateTime.MinValue))
+            {
+                if (string.IsNullOrWhiteSpace(t.Player)) continue;
+                string key = t.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "n:" + t.Player;
+                if (!seen.Add(key)) continue; // the newest move only
+                list.Add(new Gone
+                {
+                    id = t.PersonId, name = t.Player, date = Day(t.Date), to = t.OtherClub, toId = t.OtherClubId,
+                    amount = t.Fee, fee = M(t.Fee), loan = t.Loan, free = !t.Loan && t.Fee <= 0,
+                    nowClub = t.NowClub, nowClubId = t.NowClubId, nowVmin = t.NowValueMin, nowVmax = t.NowValueMax, nowDiv = t.NowDivision, nowPos = t.NowPosition, nowAge = t.NowAge,
+                    nowApps = t.NowApps, nowGoals = t.NowGoals, nowAssists = t.NowAssists, nowRating = t.NowRating,
+                });
+                if (list.Count >= 80) break;
+            }
+            return list.Count == 0 ? null : list;
+        }
+
         private static Market BuildMarket(SeasonData d, Func<double, string> money)
         {
             if (d.Arrivals.Count == 0 && d.Departures.Count == 0 && d.WeeklyWages == null && d.TransferBudget == null) return null;
@@ -1146,6 +1234,8 @@ namespace SeasonReview
             {
                 player = t.Player, club = t.OtherClub, id = t.PersonId, clubId = t.OtherClubId, date = Day(t.Date),
                 amount = t.Fee, loan = t.Loan, free = !t.Loan && t.Fee <= 0, fee = t.Fee > 0 ? M(t.Fee) : null,
+                vmin = t.NowValueMin, vmax = t.NowValueMax, nowClub = t.NowClub, nowClubId = t.NowClubId, age = t.NowAge,
+                apps = t.NowApps, goals = t.NowGoals, assists = t.NowAssists, rating = t.NowRating,
             };
             // The lists' own totals (the game's season figures can also count instalments and add-ons).
             double inTotal = d.Arrivals.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee));
@@ -1309,6 +1399,7 @@ namespace SeasonReview
                 snap.supporters = Of(d.Supporters);
             });
             Try(() => snap.extras = BuildExtras(blocks));
+            Try(() => snap.legends = BuildLegends(d));
             Try(() =>
             {
                 var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();

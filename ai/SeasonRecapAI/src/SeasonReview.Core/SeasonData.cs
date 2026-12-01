@@ -134,6 +134,11 @@ namespace SeasonReview
         public double Fee;
         public bool Loan;
         public DateTime? Date;
+        /// <summary>v5.16 (departures): where the player is now and his season there, as his profile shows it.</summary>
+        public string NowClub, NowDivision, NowPosition, NowValueMin, NowValueMax;
+        public uint? NowClubId;
+        public int? NowAge, NowApps, NowGoals, NowAssists;
+        public double? NowRating;
     }
 
     internal sealed class Objective
@@ -221,6 +226,8 @@ namespace SeasonReview
 
         // Transfers (raw money is pounds; format through the game)
         public List<TransferDeal> Arrivals = new(), Departures = new();
+        /// <summary>v5.16: departures of the seasons before this one (newest first), when the game gives them.</summary>
+        public List<TransferDeal> PastDepartures = new();
         public double? FeesPaid, FeesReceived, NetSpend;
 
         // Finances
@@ -959,8 +966,58 @@ namespace SeasonReview
                 Loan = Bool(t.Get("IsOnLoan")),
                 Date = Date(t.Get("Date")),
             };
-            data.Arrivals = root.Items(SeasonSpec.TransfersIn).Select(t => Deal(t, true)).ToList();
-            data.Departures = root.Items(SeasonSpec.TransfersOut).Select(t => Deal(t, false)).ToList();
+            TransferDeal Out(GameRecord t) => Now(Deal(t, false), t);
+            TransferDeal Now(TransferDeal deal, GameRecord t)
+            {
+                try
+                {
+                    deal.NowClub = Text(t.Get("Player.Club.Name"));
+                    deal.NowClubId = TrophyPack.DatabaseId(t.Get("Player.Club.UniqueId"));
+                    deal.NowDivision = Text(t.Get("Player.Club.Division.Name"));
+                    deal.NowPosition = Text(t.Get("Player.BestPositionShortString"));
+                    deal.NowValueMin = Text(t.Get("Player.ScoutedMinValue"));
+                    deal.NowValueMax = Text(t.Get("Player.ScoutedMaxValue"));
+                    if (deal.NowValueMin == null && deal.NowValueMax == null)
+                    {
+                        // "£1.2M - £3.5M" (or one amount) as the profile shows it.
+                        var range = Text(t.Get("Player.TransferValueRange.TransferValueRangeString"));
+                        if (range != null)
+                        {
+                            var parts = range.Split(new[] { " - ", " – ", "~", " to " }, StringSplitOptions.RemoveEmptyEntries);
+                            deal.NowValueMin = parts[0].Trim();
+                            deal.NowValueMax = parts[parts.Length - 1].Trim();
+                        }
+                    }
+                    int? I(string path) => Number(t.Get(path)) is double v ? (int?)Math.Round(v) : null;
+                    deal.NowAge = I("Player.Age");
+                    deal.NowApps = I("Player.ClubAppearancesThisSeason");
+                    deal.NowGoals = I("Player.ClubGoalsThisSeason");
+                    deal.NowAssists = I("Player.ClubAssistsThisSeason");
+                    deal.NowRating = Number(t.Get("Player.ClubAverageRatingThisSeason")) is double r && r > 0 && r <= 10 ? r : null;
+                }
+                catch (Exception) { /* the deal itself is enough */ }
+                return deal;
+            }
+            data.Arrivals = root.Items(SeasonSpec.TransfersIn).Select(t => Now(Deal(t, true), t)).ToList();
+            data.Departures = root.Items(SeasonSpec.TransfersOut).Select(Out).ToList();
+            data.PastDepartures = new List<TransferDeal>();
+            for (int back = 1; back <= SeasonSpec.PastTransferYears; back++)
+            {
+                try
+                {
+                    var past = r.Items(SeasonSpec.PastTransfers + back).FirstOrDefault();
+                    if (past == null) continue;
+                    foreach (var t in past.Items(SeasonSpec.TransfersOut))
+                    {
+                        var deal = Out(t);
+                        // The game may answer an earlier "Year" with this season's list: keep only older deals.
+                        if (data.Departures.Any(x => x.Player == deal.Player && x.Date == deal.Date)) continue;
+                        if (data.PastDepartures.Any(x => x.Player == deal.Player && x.Date == deal.Date)) continue;
+                        data.PastDepartures.Add(deal);
+                    }
+                }
+                catch (Exception) { }
+            }
             data.FeesPaid = data.Arrivals.Sum(t => t.Fee);
             data.FeesReceived = data.Departures.Sum(t => t.Fee);
             data.NetSpend = data.FeesPaid - data.FeesReceived;
