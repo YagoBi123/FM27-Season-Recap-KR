@@ -277,7 +277,6 @@ namespace SeasonReview
             // The condition the game shows the manager (the percentage on the tactics screen), for the substitution hints.
             "Player.Condition", "Player.ConditionString",
             // v5.14.2: when a player came on or went off (asked under the names the game may use; an unanswered one is dropped).
-            "Player.CameOnMinute", "Player.CameOffMinute", "CameOnMinute", "CameOffMinute", "Player.MatchWasSubbedOn",
         };
 
         /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
@@ -327,13 +326,10 @@ namespace SeasonReview
                 .Value("Stats")
                 .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
                 .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
-                .List("TeamIncidents", new Spec().Context("isHomeTeam", home).Value(MatchIncident), 40, playersKey + MatchIncidents)
-                // The same events under the match's other name (asked for with "show every event type"); whichever answers is used.
+                // The match's events. ("TeamIncidents" and the match's own player lists were tried in the real game: the first is
+                // always empty and the second has no minutes on/off or body language, so neither is asked for: each costs read time.)
                 .Context("ShowAllEventTypes", true)
-                .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2")
-                // The match's own player list (starters and substitutes): when each came on or went off, and the body
-                // language the game shows in the "reaction" column of the match tactics screen.
-                .List(home ? "MatchHomeTeamPlayers" : "MatchAwayTeamPlayers", new Spec().Value(MatchSquadMan), 30, playersKey + MatchSquad);
+                .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2");
         }
 
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
