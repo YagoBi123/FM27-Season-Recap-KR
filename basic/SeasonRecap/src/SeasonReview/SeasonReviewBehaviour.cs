@@ -161,6 +161,7 @@ namespace SeasonReview
                     _nextMatchProbe = DateTime.UtcNow.AddSeconds(6);
                     if (TryMatchProbe()) return;
                 }
+                if (LiveMatch.ReadWanted) { LiveMatch.ReadWanted = false; _nextMatchRead = DateTime.MinValue; }
                 // Yagobi during a match: the live table and the other scores, every 20 seconds.
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchRead && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
                 {

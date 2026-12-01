@@ -11012,7 +11012,7 @@
       + '<div class="co-row"><label>잡담</label><div class="seg">' + [['1', '켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-cochat="' + o[0] + '" class="' + ((c.chat ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">조용한 시간에 가끔 한마디: 지난·다음 경기, 순위가 걸린 상황, 선수 컨디션과 몸놀림, 상대 전력, 분위기. 골이나 조언이 있을 때는 끼어들지 않아요.</small></div>'
       + '<div class="co-row"><label>보이는 때</label><div class="seg">' + [['3d', '3D 장면에서만'], ['match', '경기 중 계속']].map(function (o) { return '<button type="button" data-ovwhen="' + o[0] + '" class="' + (ovCfg().when === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">경기 중 계속: 하이라이트 사이와 게임의 기록 화면 위에서도 떠 있어요</small></div>'
       + '<div class="co-row"><label>표시 시간</label><div class="seg co-hold" title="한마디가 떠 있는 시간">' + [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상 유지']].map(function (o) { return '<button type="button" data-ovhold="' + o[0] + '" class="' + (ovCfg().hold === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">항상 유지: 다음 한마디가 나올 때까지 그대로 있어요</small></div>'
-      + '<div class="co-row"><label>쌓이는 방향</label><div class="seg">' + [['down', '아래로 쌓기 (최신이 맨 위)'], ['up', '위로 쌓기 (최신이 맨 아래)']].map(function (o) { return '<button type="button" data-ovdir="' + o[0] + '" class="' + (ovCfg().dir === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">먼저 나온 한마디는 작아져서 최대 3개까지 남아요</small></div>'
+      + '<div class="co-row"><label>쌓이는 방향</label><div class="seg">' + [['down', '⬆ 최신이 맨 위'], ['up', '⬇ 최신이 맨 아래']].map(function (o) { return '<button type="button" data-ovdir="' + o[0] + '" class="' + (ovCfg().dir === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">새 한마디가 크게 나오고, 먼저 나온 한마디는 작아져서 반대쪽으로 밀려요 (최대 3개)</small></div>'
       + '<div class="co-row"><label>옮기기</label><p class="co-how"><b>Alt</b>를 누른 채 게임 위의 패널을 <b>끌면</b> 옮겨져요. 놓은 자리를 기억해요.<br><b>Alt + 오른쪽 클릭</b>: 이 설정 열기 · 경기 전에 미리 놓기: <b>Ctrl+Shift+Y</b></p></div>'
       + '<div class="co-try">' + coachBox(coachLine('goal', { min: 62, us: 2, ts: 0 }), '미리 보기') + '</div>'
       + '<p class="co-note">직접 넣은 사진과 이름은 이 PC에만 저장되고, 공유 이미지에는 들어가지 않아요. 직접 넣은 사진·이름의 권리와 책임은 사용자에게 있으니 개인 용도로만 써 주세요.</p></div></div>').firstChild;
@@ -11125,7 +11125,7 @@
     var want = [], stripHtml = '', headHtml = '';
     if (mv) {
       headHtml = '<div class="ov-move"><span>✥ 여기를 잡고 끌어서 옮기세요</span><button type="button" data-ovdone="1">완료</button></div>';
-      stripHtml = '<span class="ov-tag"><i></i><b>62\'</b></span>' + cell('점유율', 54, 46) + cell('슈팅', 13, 9) + cell('유효', 6, 4) + cell('xG', 1.84, 1.12, 2);
+      stripHtml = !c.strip ? '' : '<span class="ov-tag"><i></i><b>62\'</b></span>' + cell('점유율', 54, 46) + cell('슈팅', 13, 9) + cell('유효', 6, 4) + cell('xG', 1.84, 1.12, 2);
       want = [{ id: 'ovm-s1', ev: { cls: 'bad', title: '견본', when: "55'", text: '먼저 나온 한마디는 이렇게 ' + (c.dir === 'up' ? '위에' : '아래에') + ' 남아요.' } }, { id: 'ovm-s2', ev: { cls: 'good', title: '견본', when: "62'", text: '새 한마디는 ' + (c.dir === 'up' ? '아래에' : '맨 위에') + ' 나와요. 원하는 곳에 놓고 완료를 누르세요.', chips: ['점유 54%', '슈팅 13 : 9'] } }];
     } else if (c.on && live) {
       var mh = mnMineHome(d, m), g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, po = g('TotalPossession', 1), minute = mcMinute(m);
