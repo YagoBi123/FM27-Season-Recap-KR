@@ -12086,7 +12086,7 @@
       if (!e) e = S.g[k] = { n: g.name, id: g.id, h: {} };
       ['date', 'to', 'toId', 'fee', 'amount', 'loan', 'free'].forEach(function (f) { if (g[f] != null && e[f] !== g[f]) { e[f] = g[f]; ch = true; } });
       if (g.nowClub || g.nowApps != null) {
-        var now = { c: g.nowClub || null, ci: g.nowClubId, dv: g.nowDiv || null, ps: g.nowPos || null, ag: g.nowAge, a: g.nowApps, g: g.nowGoals, x: g.nowAssists, r: g.nowRating, v1: g.nowVmin || null, v2: g.nowVmax || null };
+        var now = { c: g.nowClub || null, ci: g.nowClubId, dv: g.nowDiv || null, ps: g.nowPos || null, ag: g.nowAge, a: g.nowApps, g: g.nowGoals, x: g.nowAssists, r: g.nowRating, v1: /[1-9]/.test(g.nowVmin || '') ? g.nowVmin : null, v2: /[1-9]/.test(g.nowVmax || '') ? g.nowVmax : null };
         if (JSON.stringify(now) !== JSON.stringify(e.now || null)) { e.now = now; e.at = d.gameDate; ch = true; }
         if (now.c) { var hv = [now.c, now.a, now.g, now.x, now.r]; if (JSON.stringify(e.h[d.season]) !== JSON.stringify(hv)) { e.h[d.season] = hv; ch = true; } }
       }
