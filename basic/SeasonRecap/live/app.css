@@ -4113,3 +4113,4 @@ html[data-theme="light"] .lr-l > i { color: #111; }
 .by-cp small { font-size: 11px; color: var(--muted); } .by-cp b { font-size: 14px; font-weight: 900; }
 .by-cp.off b { color: var(--muted); opacity: .5; } .by-cp.g-S b, .by-cp.g-A b { color: var(--ok); } .by-cp.g-C b, .by-cp.g-D b { color: #ff9c8e; }
 .by-cp.now { border-color: rgba(var(--ov, 255, 255, 255), .18); }
+.by-card .gn-route small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
