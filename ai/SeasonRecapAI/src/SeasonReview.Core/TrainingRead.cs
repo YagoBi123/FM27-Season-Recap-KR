@@ -38,6 +38,7 @@ namespace SeasonReview
         internal sealed class Man
         {
             public string team;
+            public bool? staff; // individual training run by a youth/reserve coach (FM asks before the manager takes over)
             public string name, loadText, workload, recent, position, role, focus, intensity, progress;
             public string sharpText, matchLoadText, morale, homeGrown, homeGrownDue, clubTrained;
             public string injury, injuryBlocks, intReturn;
@@ -94,6 +95,7 @@ namespace SeasonReview
                     improve = Int(p.Get("PlayerTraining.ImprovementOverall")), weakFoot = Bool(p.Get("PlayerTraining.IsTrainingWeakerFoot")),
                     position = pos, role = Text(p.Get("PlayerTraining.TrainingPosition.NewPositionAndRole")),
                     focus = Text(p.Get("PlayerTraining.AdditionalFocus.IndividualTrainingType.Name")),
+                    staff = Bool(p.Get("PlayerTraining.AdditionalFocus.HumanControlled")) is bool hc ? !hc : (bool?)null,
                     intensity = Text(p.Get("PlayerTraining.TrainingIntensityOrRest.IndividualTrainingIntensity")),
                     restDays = Int(p.Get("PlayerTraining.TrainingIntensityOrRest.RestDaysRemaining")),
                     progress = Text(p.Get("PlayerTraining.ProgressReport.ProgressionSummary")),
@@ -117,10 +119,10 @@ namespace SeasonReview
 
         private static string Text(string raw)
         {
-            if (string.IsNullOrWhiteSpace(raw)) return null;
-            raw = raw.Trim();
-            // A reference or an unanswered value comes through as its type name; that is not something to show.
-            return raw.StartsWith("FM.UI.", StringComparison.Ordinal) || raw.StartsWith("SI.", StringComparison.Ordinal) ? null : raw;
+            // Names come with the game's link prefix (an encoded blob before the text); the shared reader strips it.
+            var text = SeasonDataBuilder.Text(raw);
+            // "-" and "없음"/"None" are the game's way of saying nothing is set.
+            return text == null || text == "-" || text == "없음" || text.Equals("None", StringComparison.OrdinalIgnoreCase) ? null : text;
         }
 
         private static bool? Bool(string raw) =>

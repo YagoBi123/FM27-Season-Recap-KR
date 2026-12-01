@@ -46,6 +46,8 @@
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.CoreModule.dll" />
     <!-- In-game panel (UI Toolkit; the text modules only for font and alignment types). -->
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.UIElementsModule.dll" />
+    <GameReference Include="$(BepInExDir)/interop/SI.UI.dll" />
+    <GameReference Include="$(BepInExDir)/interop/FM.GamePlugin.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.TextCoreTextEngineModule.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.TextRenderingModule.dll" />
     <GameReference Include="$(BepInExDir)/interop/SI.Core.dll" />

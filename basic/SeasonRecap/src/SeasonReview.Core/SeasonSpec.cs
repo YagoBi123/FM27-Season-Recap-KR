@@ -193,6 +193,7 @@ namespace SeasonReview
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
         /// <summary>v5.15 training: our team with its training (key Training), its players (TrainingPlayers),
         /// this week's days (TrainingWeek) and the week's best and worst trainers.</summary>
+        public const string TrainingHuman = "TrainingHuman";
         public const string Training = "Training", TrainingPlayers = "TrainingPlayers", TrainingWeek = "TrainingWeek",
             TrainingBest = "TrainingBest", TrainingWorst = "TrainingWorst",
             TrainingYouth1 = "TrainingYouth1", TrainingYouth2 = "TrainingYouth2";
@@ -214,26 +215,46 @@ namespace SeasonReview
             "IsInjured", "InjuryPreventingTraining", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays",
             "CurrentInjury.InjuryReturnMinutesRecommendedForNextMatch", "LastInjury.InjuryReturnMinutesRecommendedForNextMatch",
             "IsOnHoliday", "InternationalReturnDate",
+            // Diagnostic for the planned write test (read only): what the game's own focus dropdown carries.
+            "PlayerTraining.AdditionalFocus.CanEdit", "PlayerTraining.AdditionalFocus.HumanControlled", "PlayerTraining.AdditionalFocus.Available",
+            "PlayerTraining.AdditionalFocus.EventData", "PlayerTraining.AdditionalFocus.UnavailableReason", "PlayerTraining.AdditionalFocus.PossibleIndividualTrainingTypes",
+            "PlayerTraining.TrainingPosition.CanEdit", "PlayerTraining.TrainingPosition.HumanControlled", "PlayerTraining.TrainingPosition.EventData",
+            "PlayerTraining.CanTrainWeakerFoot", "PlayerTraining.IndividualTrainingAdditionalFocusList",
         };
+
+        public const string TrainingFocusRows = "FocusRows";
+
+        /// <summary>One player's training values; with a write waiting, also the focus dropdown's rows to pick from.</summary>
+        private static Spec TrainingPlayerSpec()
+        {
+            var player = new Spec { OwnerTeamContext = true }.Value(TrainingPlayerValues);
+            if (TrainingWrite.HasPending)
+                player.Value("PlayerTraining.AdditionalFocus.IndividualTrainingTypeRow")
+                    .List("PlayerTraining.IndividualTrainingAdditionalFocusList", new Spec { KeepPayload = true }.Value("RowData.DisplayValue"), 30, TrainingFocusRows);
+            return player;
+        }
 
         /// <summary>v5.15: the training read, under our team with the "team" and "human" contexts the training screen passes.</summary>
         public static void AddTraining(Spec spec)
         {
             var day = new Spec().Value("DayOfTheWeek", "FMCCurrentDayTrainingType", "IsCurrentDay", "HasDayPassed", "OppositionTeam.Name");
             var rated = new Spec().Value("TrainingPerson.Name", "TrainingPerson.UniqueId", "TrainingRatingAndColour.TrainingRating");
-            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("human", Spec.Self).Context("Number", 5)
+            // The "human" context the training properties want is the manager (a person), not the team:
+            // read him first of all lists so the training objects below find him.
+            spec.Lists.Insert(0, new ListSpec { Path = "GameCurrentManager", Key = TrainingHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("human", Spec.Human).Context("Number", 5)
                 .Value("Name", "CanViewTraining", "TeamTraining.AverageTrainingRating", "TeamTraining.LastWeekTrainingCategoryName",
                     "TeamTraining.LastWeekTrainingTemplateName", "TeamTraining.CurrentWeekTraining",
                     "TeamTraining.IndividualTrainingOverview.PlayerImprovementCount",
                     "TeamTraining.IndividualTrainingOverview.PlayerRegressionCount", "SquadRegistrationRulesCompliance")
-                .List("Players", new Spec { OwnerTeamContext = true }.Value(TrainingPlayerValues), 60, TrainingPlayers)
+                .List("Players", TrainingPlayerSpec(), 60, TrainingPlayers)
                 .List("TeamTraining.FMCTrainingCurrentWeekTraining", day, 7, TrainingWeek)
                 .List("TeamTraining.TrainingBestRatings", rated, 5, TrainingBest)
                 .List("TeamTraining.TrainingWorstRatings", rated, 5, TrainingWorst), Training);
             // The youth teams' players too, for the youth individual-training rules (each under its own team).
             foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam", TrainingYouth1), (Club + ".SecondHighestLevelYouthTeam", TrainingYouth2) })
-                spec.Object(path, new Spec().Context("team", Spec.Self).Context("human", Spec.Self).Value("Name")
-                    .List("Players", new Spec { OwnerTeamContext = true }.Value(TrainingPlayerValues), 45, TrainingPlayers), key);
+                spec.Object(path, new Spec().Context("team", Spec.Self).Context("human", Spec.Human).Value("Name")
+                    .List("Players", TrainingPlayerSpec(), 45, TrainingPlayers), key);
         }
         public const string MatchStatsHome = "MatchStatsHome", MatchStatsAway = "MatchStatsAway";
         public const string MatchPlayersHome = "MatchPlayersHome", MatchPlayersAway = "MatchPlayersAway";

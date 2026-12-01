@@ -158,6 +158,20 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
+                    if (method == "POST" && path == "/api/training/apply")
+                    {
+                        // v5.15: individual-training orders; the next read sends them to the game.
+                        string body = ReadBody(stream, rest, length);
+                        string answer = TrainingWrite.Queue(body);
+                        LiveHub.RequestRefresh();
+                        Send(stream, 200, "application/json; charset=utf-8", answer);
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/training/apply")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", TrainingWrite.Status);
+                        return;
+                    }
                     if (method == "POST" && path == "/api/update/check")
                     {
                         UpdateNotice.CheckSoon();

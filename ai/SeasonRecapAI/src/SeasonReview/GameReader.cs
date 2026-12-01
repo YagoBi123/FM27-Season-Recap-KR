@@ -66,6 +66,10 @@ namespace SeasonReview
         private readonly Queue<Request> _open = new();
         private Bindings _bindings;
         private Il2CppSystem.Object _owner;
+        private Il2CppSystem.Object _human; // v5.15: the human manager, for the "human" context
+        private readonly Dictionary<GameRecord, string> _containerOf = new(); // v5.15 test: player record -> its private node
+        private readonly Dictionary<GameRecord, TypedValue> _payloadOf = new(); // v5.15 test: dropdown row record -> its value
+        private readonly List<Bindings.Key> _writeKeys = new(); // v5.15 test: live bindings used for writes, released at cleanup
         private Bindings.ValueChangedCallback _callback; // kept alive while bound
         private Action<GameRecord> _done;
         private GameRecord _result;
@@ -90,6 +94,9 @@ namespace SeasonReview
             _owner = owner;
             _done = done;
             _result = new GameRecord();
+            _human = null;
+            _containerOf.Clear(); _writesPrepared = false; _writeJobs.Clear(); _writeLines = null;
+            _payloadOf.Clear();
             _frames = _scopeCount = _privateCount = _cleanupIndex = _answered = _requested = 0;
             _seasonYear = spec.SeasonYear;
             _requestFrames = spec.RequestFrames > 0 ? spec.RequestFrames : RequestFrames;
@@ -122,7 +129,7 @@ namespace SeasonReview
                 foreach (var context in global.Item.Contexts)
                 {
                     if (context.Value is bool flag) SetContext(container, context.Key, TypedValue.Create(flag));
-                    else if (!ReferenceEquals(context.Value, Spec.Self)) SetContext(container, context.Key, TypedValue.Create(Convert.ToInt32(context.Value)));
+                    else if (!ReferenceEquals(context.Value, Spec.Self) && !ReferenceEquals(context.Value, Spec.Human)) SetContext(container, context.Key, TypedValue.Create(Convert.ToInt32(context.Value)));
                 }
                 var span = Il2CppMemory.AsSpan(container + ".src");
                 var key = _bindings.Set(ref span, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
@@ -216,8 +223,155 @@ namespace SeasonReview
             bool moreWinners = RequestCompetitionWinners();
 
             if (_open.Count == 0 && _scopes.Count == 0 && _lists.Count == 0 && !moreLineups && !moreWinners && !RequestInjuryHistory())
+            {
+                if (TrainingWritesBusy()) return;
                 BeginCleanup(false);
-            else if (_frames > MaxFrames) BeginCleanup(true);
+            }
+            else if (_frames > MaxFrames) { if (TrainingWritesBusy()) return; BeginCleanup(true); }
+        }
+
+        /// <summary>
+        /// v5.15: the individual-training orders, sent the way the game's own focus dropdown does ("player training focus
+        /// changed" with the chosen row in the player's AdditionalFocus). Only while the read's private nodes still exist,
+        /// only for players the game marks editable, and coach-run players only when the manager asked (FM then asks too).
+        /// </summary>
+        private void RunTrainingWrites()
+        {
+            // Only the full read carries the training lists (and the dropdown rows); other reads leave the orders waiting.
+            if (!TrainingWrite.HasPending || _result.Items(SeasonSpec.Training).Count == 0) return;
+            List<TrainingWrite.Order> orders;
+            try { orders = TrainingWrite.Take(); } catch (Exception) { return; }
+            if (orders == null || orders.Count == 0) return;
+            var lines = new List<string>();
+            int ok = 0;
+            try
+            {
+                string club = SeasonDataBuilder.Text(_result.Get(SeasonSpec.Team + ".Name")) ?? SeasonDataBuilder.Text(_result.Items(SeasonSpec.Training)[0].Get("Name"));
+                if (!TrainingWrite.Allowed(club))
+                {
+                    TrainingWrite.Done("{\"state\":\"blocked\"}");
+                    return;
+                }
+                var players = new List<GameRecord>();
+                foreach (var key in new[] { SeasonSpec.Training, SeasonSpec.TrainingYouth1, SeasonSpec.TrainingYouth2 })
+                    foreach (var team in _result.Items(key)) players.AddRange(team.Items(SeasonSpec.TrainingPlayers));
+                foreach (var order in orders)
+                {
+                    GameRecord player = null;
+                    foreach (var p in players)
+                        if (string.Equals(SeasonDataBuilder.Text(p.Get("Name")), order.Player, StringComparison.OrdinalIgnoreCase)) { player = p; break; }
+                    if (player == null || !_containerOf.TryGetValue(player, out var container)) { lines.Add(order.Player + ": 선수 없음"); continue; }
+                    if (!string.Equals(player.Get("PlayerTraining.AdditionalFocus.CanEdit"), "True", StringComparison.OrdinalIgnoreCase)) { lines.Add(order.Player + ": 바꿀 수 없음"); continue; }
+                    // Youth/reserve players whose training a coach runs: FM would ask to take it over, so leave them alone.
+                    if (!order.Ask && !string.Equals(player.Get("PlayerTraining.AdditionalFocus.HumanControlled"), "True", StringComparison.OrdinalIgnoreCase)) { lines.Add(order.Player + ": 코치 담당"); continue; }
+                    GameRecord row = null;
+                    var labels = new List<string>();
+                    foreach (var r in player.Items(SeasonSpec.TrainingFocusRows))
+                    {
+                        // The rows are the dropdown's own rows: their text sits under RowData (RowData.DisplayValue = "신속함").
+                        string label = SeasonDataBuilder.Text(r.Get("RowData.DisplayValue")) ?? SeasonDataBuilder.Text(r.Get("DisplayValue")) ?? SeasonDataBuilder.Text(r.Get("Name")) ?? "?";
+                        labels.Add(label);
+                        if (row == null && label.IndexOf(order.Focus, StringComparison.OrdinalIgnoreCase) >= 0) row = r;
+                    }
+                    if (row == null || !_payloadOf.TryGetValue(row, out var value)) { lines.Add(order.Player + ": 종목 없음 (" + string.Join("/", labels) + ")"); continue; }
+                    // Like the dropdown: the choice's selection value, set once a live binding of the selection path has resolved.
+                    TypedValue selection = null;
+                    try { selection = SIDropdown.GetChoiceSelectionValue(value); } catch (Exception e) { lines.Add(order.Player + ": 선택값 오류 " + e.Message); }
+                    var src = Il2CppMemory.AsSpan(container + ".src");
+                    var root = Bindings.MakeKey(ref src);
+                    var rel = Il2CppMemory.AsSpan("PlayerTraining");
+                    var relFocus = Il2CppMemory.AsSpan("PlayerTraining.AdditionalFocus");
+                    var focusKey = _bindings.Bind(ref root, ref relFocus, _owner, _callback);
+                    _writeKeys.Add(focusKey);
+                    var key = _bindings.Bind(ref root, ref rel, _owner, _callback);
+                    var rel2 = Il2CppMemory.AsSpan("PlayerTraining.AdditionalFocus.IndividualTrainingType.Name");
+                    var nameKey = _bindings.Bind(ref root, ref rel2, _owner, _callback);
+                    _writeKeys.Add(key); _writeKeys.Add(nameKey);
+                    _writeJobs.Add(new WriteJob { Key = key, NameKey = nameKey, FocusKey = focusKey, Value = selection ?? value, Player = order.Player, Focus = order.Focus });
+                    ok++;
+                }
+            }
+            catch (Exception e) { lines.Add("오류: " + e.Message); }
+            _writeLines = lines;
+            if (_writeJobs.Count == 0) FinishTrainingWrites();
+        }
+
+        private sealed class WriteJob
+        {
+            public Bindings.Key Key, NameKey, FocusKey;
+            public TypedValue Value;
+            public string Player, Focus, Before, After;
+            public int Stage, Frames;
+        }
+        private readonly List<WriteJob> _writeJobs = new();
+        private List<string> _writeLines;
+        private bool _writesPrepared;
+
+        /// <summary>True while training writes still need frames (the read's private nodes must stay until then).</summary>
+        private bool TrainingWritesBusy()
+        {
+            if (!_writesPrepared) { _writesPrepared = true; RunTrainingWrites(); }
+            if (_writeJobs.Count == 0) return false;
+            bool busy = false;
+            foreach (var job in _writeJobs)
+            {
+                if (job.Stage >= 2) continue;
+                job.Frames++;
+                string name = null;
+                try { var k = job.NameKey; name = SeasonDataBuilder.Text(_bindings.Get(ref k)?.AsString()); } catch (Exception) { }
+                if (job.Stage == 0)
+                {
+                    TypedValue current = null;
+                    try { var k = job.Key; current = _bindings.Get(ref k); } catch (Exception) { }
+                    TypedValue focusNow = null;
+                    try { var fk = job.FocusKey; focusNow = _bindings.Get(ref fk); } catch (Exception) { }
+                    if ((current == null || name == null || focusNow == null) && job.Frames < 120) { busy = true; continue; }
+                    job.Before = name ?? "null";
+                    // What the game's own focus dropdown sends: "player training focus changed", aimed at the player's
+                    // training object, carrying the chosen row.
+                    try
+                    {
+                        var target = current?.Get()?.TryCast<SI.Interop.InteropReference>();
+                        if (target == null) { job.After = "대상 없음"; job.Stage = 2; continue; }
+                        if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { job.After = "이벤트 없음"; job.Stage = 2; continue; }
+                        var evt = FM.GamePlugin.EventToPlugin.GetPooled();
+                        evt.ID = FM.GamePlugin.InteropEventIDs.EventFmxPlayerTrainingFocusChanged;
+                        evt.Target = target;
+                        // The dropdown sends the player's whole "AdditionalFocus" object with the chosen row in it.
+                        TypedValue focus = null;
+                        try { var fk = job.FocusKey; focus = _bindings.Get(ref fk); } catch (Exception) { }
+                        if (focus == null) { job.After = "집중 훈련 정보 없음"; job.Stage = 2; continue; }
+                        if (!TrainingSpy.SetField(focus, "IndividualTrainingTypeRow", job.Value)) { job.After = "종목 칸 없음"; job.Stage = 2; continue; }
+                        evt.DataToSend = focus;
+                        events.SendEvent(evt);
+                    }
+                    catch (Exception e) { job.After = "오류 " + e.Message; job.Stage = 2; continue; }
+                    job.Stage = 1; job.Frames = 0; busy = true;
+                }
+                else if (job.Frames < 30) busy = true;
+                else { job.After = name ?? "null"; job.Stage = 2; }
+            }
+            if (busy) return true;
+            FinishTrainingWrites();
+            return false;
+        }
+
+        private void FinishTrainingWrites()
+        {
+            var lines = _writeLines ?? new List<string>();
+            int ok = 0;
+            foreach (var job in _writeJobs)
+            {
+                bool took = job.After != null && job.After.IndexOf(job.Focus, StringComparison.OrdinalIgnoreCase) >= 0;
+                if (took) ok++;
+                lines.Add(job.Player + ": " + (took ? "적용됨" : "안 바뀜") + " (" + job.Before + " → " + job.After + ")");
+            }
+            _writeJobs.Clear();
+            Plugin.L.LogInfo("Yagobi training: " + string.Join("; ", lines));
+            var sb = new System.Text.StringBuilder("{\"state\":\"sent\",\"ok\":" + ok + ",\"lines\":[");
+            for (int i = 0; i < lines.Count; i++) sb.Append(i > 0 ? "," : "").Append('"').Append(lines[i].Replace("\\", "\\\\").Replace("\"", "\\\"")).Append('"');
+            TrainingWrite.Done(sb.Append("]}").ToString());
+            LiveHub.RequestRefresh(); // read again so the page can show what the game kept
         }
 
         public void Cancel()
@@ -474,13 +628,19 @@ namespace SeasonReview
                     contexts = new Dictionary<string, object>(contexts);
                     GameBindings.AddHistoryContexts(payloadType, _seasonYear, contexts);
                 }
+                if (itemSpec.CaptureHuman) _human = payload;
                 Il2CppSystem.Object team = itemSpec.FixtureLineup || itemSpec.OwnerTeamContext ? work.Request.TeamContext : null;
                 if (team != null)
                 {
                     SetContext(container, "team", ReferenceValue(team));
                     if (itemSpec.FixtureLineup) SetContext(container, "InPossession", TypedValue.Create(true));
                     // Our own team is also the human side; a property that wants another kind of reference simply stays empty.
-                    if (itemSpec.OwnerTeamContext) SetContext(container, "human", ReferenceValue(team));
+                    if (itemSpec.OwnerTeamContext)
+                    {
+                        SetContext(container, "human", ReferenceValue(_human ?? team));
+                        // The training screen judges as the manager (individual focus, traits, progress report).
+                        if (_human != null) SetContext(container, "Judge", ReferenceValue(_human));
+                    }
                 }
                 foreach (var context in contexts)
                 {
@@ -490,6 +650,7 @@ namespace SeasonReview
                         contextValue = ReferenceValue(payload);
                         if (context.Key == "team") team = payload;
                     }
+                    else if (ReferenceEquals(context.Value, Spec.Human)) contextValue = ReferenceValue(_human ?? payload);
                     else if (context.Value is bool flag) contextValue = TypedValue.Create(flag);
                     else contextValue = TypedValue.Create(Convert.ToInt32(context.Value));
                     SetContext(container, context.Key, contextValue);
@@ -502,6 +663,8 @@ namespace SeasonReview
                     IsAwardDefinition = itemSpec.AwardEntry && payloadType != null && GameBindings.IsAwardDefinition(payloadType),
                 };
                 work.Records.Add(record);
+                if (itemSpec.OwnerTeamContext) _containerOf[record] = container;
+                if (itemSpec.KeepPayload) _payloadOf[record] = wrapped ?? ReferenceValue(payload);
                 if (wrapped != null) record.Values["."] = wrapped.AsString();
                 Flatten(record, "", wrapped);
                 _scopes.Enqueue(new Scope { Root = key, Spec = itemSpec, GameRecord = record, TypeName = payloadType, TeamContext = team });
@@ -625,6 +788,8 @@ namespace SeasonReview
 
         private void Finish()
         {
+            foreach (var k in _writeKeys) { try { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } catch (Exception) { } }
+            _writeKeys.Clear();
             if (_privateCount > 0) RemoveNode(PrivateRoot);
             var done = _done;
             var result = _result;
