@@ -1,0 +1,52 @@
+/* Yagobi v5.17 — 🗺️ 이적 작전실: one board for the transfer window.
+   Money (transfer budget, wage room, spent so far), the window clock, the positions that need help most,
+   the targets on the 영입 보드 by deal stage (관찰 · 스카우팅 · 협상 · 완료), and the best fits from the scout
+   pool for each weak position. Budget lines are what the game shows; scores are visible attributes only. */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y) return;
+  var esc = Y.esc;
+  function M(n) { n = +n || 0; var a = Math.abs(n); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
+  function midValue(pl) { var r = pl && pl.raw || pl || {}, a = Y.parseMoney(r.valueMin), b = Y.parseMoney(r.valueMax); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
+
+  function html(d) {
+    var mk = d.market || {}, L = null; try { L = Y.windowLive(d); } catch (e) { L = null; }
+    var budget = +mk.transferBudgetRaw || 0, start = +mk.transferBudgetStartRaw || 0, wageLeft = +mk.wageLeftRaw || 0, wageCap = +mk.budgetRaw || 0, wages = +mk.wagesRaw || 0;
+    var Mo = null, S = null, slots = []; try { Mo = Y.scModel(d); S = Y.state.scS || Y.scStore(d); slots = Y.scSlots(d) || []; } catch (e) { Mo = null; }
+    var by = {}; if (Mo) Mo.all.forEach(function (x) { by[x.key] = x; });
+    // the board, by stage, with what each target would cost (the game's value range, middle)
+    var board = S && S.board || {}, stages = Y.SC_STAGES.filter(function (s) { return s[0] !== 'drop'; });
+    var cost = 0, costN = 0;
+    var cols = stages.map(function (st) {
+      var ks = Object.keys(board).filter(function (k) { return board[k].st === st[0]; }).sort(function (a, b) { return (board[b].pr || 0) - (board[a].pr || 0); });
+      var cards = ks.slice(0, st[0] === 'watch' ? 8 : 6).map(function (k) {
+        var b = board[k], pl = by[k], v = midValue(pl);
+        if (st[0] === 'talk' || st[0] === 'scout') { if (v) { cost += v; costN++; } }
+        var fits = v && budget ? (v <= budget ? 'ok' : v <= budget * 1.3 ? 'tight' : 'over') : '';
+        return '<div class="wr-t ' + fits + '"' + (pl ? ' data-wrp="' + esc(k) + '" title="' + esc(b.name + ' · ' + (Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세' + (fits === 'over' ? ' · 남은 예산보다 비싸요' : fits === 'tight' ? ' · 예산 빠듯' : '')) + '"' : '') + '>' + (pl ? Y.scFace(pl, 'face xs') : '<i class="wr-in">' + esc((b.name || '?').charAt(0)) + '</i>') + '<span><b>' + esc(b.name || '') + '</b><small>' + (pl ? esc((Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세') : '명단에서 빠짐') + '</small></span>' + (v ? '<em>' + M(v) + '</em>' : '') + (b.pr ? '<i class="wr-pr">' + '★★★'.slice(0, b.pr) + '</i>' : '') + '</div>';
+      }).join('');
+      return '<div class="wr-col st-' + st[0] + '"><h4>' + st[2] + ' ' + st[1] + '<small>' + ks.length + '</small></h4>' + (cards ? '<div class="wr-tl">' + cards + '</div>' : '<p class="wr-empty">없음</p>') + (ks.length > (st[0] === 'watch' ? 8 : 6) ? '<p class="wr-more">+' + (ks.length - (st[0] === 'watch' ? 8 : 6)) + '명 · 스카우팅 → 영입 보드에서 전체 보기</p>' : '') + '</div>';
+    }).join('');
+    // the weakest places and the best fit for each from the scout pool
+    var needs = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) {
+      var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2); } catch (e) { top = []; }
+      return '<div class="wr-need ' + (sl.lv || '') + '"><b>' + esc(Y.SC_GKO[sl.group] || sl.k) + '</b><small>' + (sl.lv === 'bad' ? '가장 급해요' : sl.lv === 'mid' ? '보강하면 좋아요' : '괜찮아요') + '</small>'
+        + (top.length ? top.map(function (r) { var vd = Y.scVerdict(r.ev.total), v = midValue(r.pl); return '<span class="wr-fit" data-wrp="' + esc(r.pl.key) + '">' + Y.scFace(r.pl, 'face xs') + '<i>' + esc(r.pl.name) + '</i><strong class="' + vd[1] + '">' + Math.round(r.ev.total) + '</strong>' + (v ? '<em>' + M(v) + '</em>' : '') + '</span>'; }).join('') : '<span class="wr-dim">후보가 없어요 · 게임 영입 명단에 넣어 보세요</span>') + '</div>';
+    }).join('');
+    var spentPct = start ? Math.max(0, Math.min(100, Math.round((start - budget) / start * 100))) : 0;
+    var plan = budget ? Math.max(0, Math.min(100, Math.round(cost / budget * 100))) : 0;
+    var clock = L ? '<div class="wr-clock ' + (L.days != null && L.days <= 3 ? 'hot' : '') + '"><b>' + (L.days === 0 ? 'D-DAY' : 'D-' + L.days) + '</b><span>' + esc(L.w.name || '') + ' 이적시장 · ' + esc(Y.md(L.w.to)) + ' 마감</span></div>' : '<div class="wr-clock off"><b>닫힘</b><span>이적시장이 열리면 마감 카운트다운이 떠요</span></div>';
+    var money = '<div class="wr-money">'
+      + '<div><small>남은 이적 예산</small><b>' + M(budget) + '</b><div class="wr-bar"><em style="width:' + spentPct + '%"></em></div><span>' + (start ? '시작 ' + M(start) + ' 중 ' + spentPct + '% 사용' : '') + '</span></div>'
+      + '<div><small>주급 여유</small><b>' + M(wageLeft) + '<i>/주</i></b><div class="wr-bar"><em style="width:' + (wageCap ? Math.min(100, Math.round(wages / wageCap * 100)) : 0) + '%"></em></div><span>' + (wageCap ? '한도 ' + M(wageCap) + ' 중 ' + Math.round(wages / wageCap * 100) + '%' : '') + '</span></div>'
+      + '<div><small>진행 중인 영입 예상 비용</small><b>' + M(cost) + '</b><div class="wr-bar ' + (cost > budget ? 'over' : '') + '"><em style="width:' + plan + '%"></em></div><span>' + costN + '명 · 몸값 범위의 가운데 값 · ' + (cost > budget ? '예산 초과 ' + M(cost - budget) : '예산 안') + '</span></div>'
+      + '<div><small>이번 이적시장</small><b>' + (L && L.r ? '<span class="wr-g">' + esc(L.r.grade[0]) + '</span> ' : '') + M(L && L.r ? L.r.spent : 0) + '</b><span>' + (L && L.r ? '영입 ' + (L.r.buys || []).length + ' · 방출 ' + (L.r.sells || []).length + ' · 수입 ' + M(L.r.got) : '열려 있을 때 실시간으로 채워져요') + '</span></div></div>';
+    return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small></h3>'
+      + '<div class="wr-top">' + clock + money + '</div>'
+      + '<div class="wr-grid"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>'
+      + '<div><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols">' + cols + '</div></div></div>'
+      + '<p class="wr-note">예산과 주급은 게임 화면 값이에요. 협상 단계는 영입 보드에서 ◀ ▶로 옮기면 여기에도 바로 반영돼요. 후보를 누르면 스카우트 리포트가 열려요.</p></div>';
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-wrp]'); if (b) { try { Y.scOpen(b.getAttribute('data-wrp')); } catch (er) { } } });
+  Y.mods.warroom = { html: html };
+})();
