@@ -1702,3 +1702,30 @@ html.mc-noys .mtc-man, html.mc-noys .mtc-mh, html.mc-noys .mtc-live .mtc-man, ht
 .mtc-man .rt, .mtc-man .ys { font-size: 13.5px !important; padding: 4px 0 !important; }
 @media (max-width: 1320px) { .mtc-live .mtc-man, .mtc-live .mtc-mh, .mtc-live .mtc-men:has(.xgn) .mtc-man, .mtc-live .mtc-mh:not(.nox) { grid-template-columns: 40px minmax(0, 1fr) var(--cdw, 52px) 50px 58px !important; } html.mc-noys .mtc-live .mtc-man, html.mc-noys .mtc-live .mtc-mh { grid-template-columns: 40px minmax(0, 1fr) var(--cdw, 52px) 50px !important; } .mtc-live .mtc-man .ss, .mtc-live .mtc-mh > span.ssh:nth-child(n) { display: none !important; } }
 @container mtc (max-width: 620px) { .mtc-man, .mtc-mh, .mtc-men:has(.xgn) .mtc-man, .mtc-mh:not(.nox) { grid-template-columns: 34px minmax(0, 1fr) var(--cdw, 48px) 46px 52px !important; column-gap: 8px !important; } .mtc-man .ss, .mtc-mh > span.ssh:nth-child(n), .mtc-live .mtc-mh > span.ssh:nth-child(n) { display: none !important; } }
+/* v5.16.4: league table fits its card: the recent-form column only where there is room */
+.card.ltable { container-type: inline-size; container-name: ltab; }
+@container ltab (max-width: 720px) { .ltable .formcol { display: none; } .ltable td, .ltable th { padding-left: 5px; padding-right: 5px; } }
+@container ltab (max-width: 720px) { .ltable > p.note { display: none; } }
+@container ltab (max-width: 470px) { .ltable tr > :nth-child(8) { display: none; } .ltable td, .ltable th { padding-left: 3px; padding-right: 3px; } }
+/* v5.16.4: team condition, board · fans, top scorer (and money) the same width */
+@media (min-width: 1200px) {
+  body:not(.zoom-narrow) .kp2 > .kp-r.f3 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  body:not(.zoom-narrow) .kp2 > .kp-r.f2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  body:not(.zoom-narrow) .kp2 > .kp-r.f3 > .kpi, body:not(.zoom-narrow) .kp2 > .kp-r.f2 > .kpi { grid-column: span 1 !important; }
+}
+@media (min-width: 1200px) {
+  body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f3 > .kpi-cond .fk-r, body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f2 > .kpi-cond .fk-r { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-flow: row !important; gap: 5px !important; }
+  body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f3 > .kpi-cond .fk-c, body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f2 > .kpi-cond .fk-c { display: flex !important; align-items: baseline; gap: 6px; padding: 3px 8px !important; }
+  body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f3 > .kpi-cond .fk-c i { font-size: 16px !important; }
+}
+.nx-meta i.nx-df.h { color: #f87171 !important; border-color: rgba(248, 113, 113, .5) !important; background: rgba(248, 113, 113, .1); }
+.nx-meta i.nx-df.m { color: #fbbf24 !important; border-color: rgba(251, 191, 36, .45) !important; background: rgba(251, 191, 36, .08); }
+.nx-meta i.nx-df.e { color: #4ade80 !important; border-color: rgba(74, 222, 128, .45) !important; background: rgba(74, 222, 128, .08); }
+/* v5.16.4: season weather fills its card */
+.td-wx { display: flex; flex-direction: column; }
+.td-wx .td-wxr { flex: 1 1 auto; align-items: stretch; gap: 6px !important; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: 2px; }
+.td-wx .td-wxr span { min-width: 64px !important; scroll-snap-align: end; }
+.td-wx .td-wxr span { max-width: 130px !important; display: flex; flex-direction: column; justify-content: center; padding: 6px 0 5px !important; }
+.td-wx .td-wxr i { font-size: 21px !important; }
+.td-wx .td-wxr em { font-size: 12px !important; } .td-wx .td-wxr b { font-size: 12px !important; }
+.td-wx .td-wxr { flex-direction: row-reverse; justify-content: flex-end; }
