@@ -2246,3 +2246,5 @@ body.zoom-narrow .lab-quad { grid-template-columns: minmax(0, 1fr); }
 .cabinet .cab-slot .cab-tro.svgt img.tro-badge { height: 13px !important; width: 13px !important; max-width: 13px !important; transform: translateX(-50%) !important; filter: none !important; -webkit-box-reflect: unset !important; bottom: 5px; }
 .cabinet .cab-slot:hover .cab-tro.svgt img.tro-badge { transform: translateX(-50%) !important; }
 .cabinet .cab-slot.vacant:not(.chal) .cab-ghost { opacity: .5; }
+/* v5.16.9: year-by-year cabinet in two columns on wide screens, so rows don't leave a half-empty shelf */
+@media (min-width: 1300px) { .ycab { grid-template-columns: 1fr 1fr; } .ycab-row.now { grid-column: 1 / -1; } .ycab-row { grid-template-columns: 190px 1fr; } .ycab-items { min-height: 104px; } }
