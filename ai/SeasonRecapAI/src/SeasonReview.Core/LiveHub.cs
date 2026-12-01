@@ -572,6 +572,8 @@ namespace SeasonReview
             /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
             public LiveMatch.Detail lastMatch;
             public List<PromiseRow> promises;
+            /// <summary>v5.14.2: rival clubs by name (fierce ones first list), null when the game gave none.</summary>
+            public List<string> rivals, rivalsFierce;
             public List<IssueRow> issues;
             public int? issuePlayers;
             public Crowd crowd;
@@ -1443,6 +1445,7 @@ namespace SeasonReview
         /// <summary>v5.0: promises, the dressing room, the crowd and past seasons side by side.</summary>
         private static void BuildRoom(SeasonData d, Snap snap)
         {
+            Try(() => { if (d.RivalsFierce.Count > 0) snap.rivalsFierce = d.RivalsFierce.ToList(); if (d.RivalsOther.Count > 0) snap.rivals = d.RivalsOther.ToList(); });
             Try(() =>
             {
                 if (d.Promises.Count == 0) return;

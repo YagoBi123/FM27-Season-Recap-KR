@@ -100,3 +100,13 @@
 - 알려진 한계: 야고비를 경기 도중에 켜면 이미 들어간 골의 득점자·도움을 분과 묶지 못한다(짐작하지 않고 이름만 표시). FM 경기 개요 화면에는 "도움 → 득점자 분" 목록이 있으니 다음에 그 바인딩을 probe해서 읽을 것. 사기(Morale)는 ctx "team, human" 필요, 라이벌/더비 플래그와 팀 토크 반응도 미확인.
 - 사용자 PC 설치 주의: /mnt/project-files 에 복사한 직후 device_commit_files 하면 예전 파일이 갈 수 있다. 15초 기다리고 device_list_dir 로 크기 확인.
 - 테스트: /tmp/runall.sh, dev/tmp/rc/live3.py <폭>, dev/tmp/rc/coachtest.py (코치 줄은 .co-live 에서 읽음. 라이브 센터 위에서는 토스트를 띄우지 않는다).
+
+## v5.14.2 (2026-12-01) 경기 이벤트 읽기 · 최근 5 상세 · 말투 층 · PC 옮기기
+- 경기 이벤트: `MatchReference.IncidentsHomeTeam / IncidentsAwayTeam` (컨텍스트 `ShowAllEventTypes=true`) 가 실제 게임에서 답한다. `TeamIncidents`(isHomeTeam)는 항상 빈 목록이었다(둘 다 요청하고 답하는 쪽을 쓴다, 키 `.Inc` / `.Inc2`).
+- `IncidentType` 는 숫자로 온다. 실제 경기에서 본 값: 1 = 골(Player = 득점자, Player2 = 도움), 6 = 부상, 38 = 경고, 7 = 승부차기 성공, 8 = 승부차기 실축. 자책골 · PK 골 · 퇴장 · 교체 번호는 아직 모른다 → `mcIncKind` 는 모르는 번호를 무시하고, 골 개수가 스코어와 다르면 목록을 쓰지 않는다(예전 방식으로 돌아간다).
+- 교체 시간(`CameOnMinute` 등)은 경기 중 선수 기록(PlayerMatchStatsReference)에서 답하지 않는다. JS 의 ▲▼ 표시는 값이 있을 때만 나오므로 지금은 보이지 않는다. 교체는 이벤트 목록에도 없다.
+- 라이벌: `Club.FierceRivals` / `Club.Rivals` 가 답한다 → `snap.rivalsFierce`, `snap.rivals` (팀 이름). 잡담 주제 `derby`.
+- 팀 토크 반응: 읽을 곳을 찾지 못해 넣지 않았다.
+- 말투: `coachVoice()` 가 `COACH_PLAIN`(vet, cheer) 말투에서 존댓말을 반말로 바꾼다. 문장을 새로 쓸 때는 "~요/~세요/~죠" 끝맺음을 지키면 자동으로 바뀐다.
+- 백업: 직접 넣은 사진(`yagobi.coach.photo`, `yagobi.yphoto.*`)은 체크했을 때만 파일에 들어간다. `yagobi.cofeed` 는 넣지 않는다.
+- PC 에서 FM 을 끌 때: Steam 라이브러리의 "정지" 버튼(저장 안 함). 바탕화면의 "풋볼 매니저 26" 바로가기는 FM26 이라 쓰지 않는다. Steam 창을 보려면 steamwebhelper.exe 권한이 필요하다.

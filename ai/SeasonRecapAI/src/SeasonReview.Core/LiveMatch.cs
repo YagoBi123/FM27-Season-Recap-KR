@@ -44,6 +44,31 @@ namespace SeasonReview
             /// <summary>Team numbers by the game's own names (TotalShots, ExpectedGoals, ...), home and away.</summary>
             public Dictionary<string, double> hStats, aStats;
             public List<Man> hMen, aMen;
+            /// <summary>v5.14.2: the game's own incident list per side, as the game words it (type, time, player, second player).</summary>
+            public List<Inc> hInc, aInc;
+        }
+
+        internal sealed class Inc { public string type, time, slice, p, p2; }
+
+        private static List<Inc> IncOf(GameRecord f, GameRecord b, string key)
+        {
+            try
+            {
+                var rows = f != null ? f.Items(key) : new List<GameRecord>();
+                if (rows.Count == 0 && b != null) rows = b.Items(key);
+                if (rows.Count == 0 && f != null) rows = f.Items(key + "2");
+                if (rows.Count == 0 && b != null) rows = b.Items(key + "2");
+                var list = new List<Inc>();
+                foreach (var x in rows)
+                {
+                    var i = new Inc { type = SeasonDataBuilder.Text(x.Get("IncidentType")), time = SeasonDataBuilder.Text(x.Get("TimeString")), slice = SeasonDataBuilder.Text(x.Get("MatchTimeSlice")),
+                        p = SeasonDataBuilder.Text(x.Get("Player.Name")), p2 = SeasonDataBuilder.Text(x.Get("Player2.Name")) };
+                    if (i.type != null || i.p != null) list.Add(i);
+                    if (list.Count >= 40) break;
+                }
+                return list.Count > 0 ? list : null;
+            }
+            catch (Exception) { return null; }
         }
 
         internal sealed class Man
@@ -54,6 +79,8 @@ namespace SeasonReview
             /// <summary>Condition in percent as the game shows it (null when it gave none).</summary>
             public int? cond;
             public bool yellow, red;
+            /// <summary>v5.14.2: the minute he came on or went off (null when the game gave none).</summary>
+            public int? on, off;
             /// <summary>More match numbers by the game's own names (Clearances, PossessionWon, ...), only those above zero.</summary>
             public Dictionary<string, double> x;
         }
@@ -124,6 +151,12 @@ namespace SeasonReview
             return d.Count > 0 ? d : null;
         }
 
+        private static int? Minute(GameRecord p, string a, string b)
+        {
+            var n = Whole(p.Get(a)) ?? Whole(p.Get(b));
+            return n is int v && v > 0 && v <= 130 ? n : null;
+        }
+
         private static List<Man> MenOf(List<GameRecord> rows)
         {
             var list = new List<Man>();
@@ -144,6 +177,7 @@ namespace SeasonReview
                     saves = Whole(p.Get("TotalSaves")), km = Num(p.Get("DistanceRan")),
                     yellow = SeasonDataBuilder.Bool(p.Get("YellowCardedInMatch")), red = SeasonDataBuilder.Bool(p.Get("RedCardedInMatch")),
                     x = ExtrasOf(p), cond = CondOf(p),
+                    on = Minute(p, "Player.CameOnMinute", "CameOnMinute"), off = Minute(p, "Player.CameOffMinute", "CameOffMinute"),
                 });
             }
             return list.Count > 0 ? list : null;
@@ -167,7 +201,8 @@ namespace SeasonReview
                     string Count(GameRecord x, string k) => x == null ? "-" : x.Items(k).Count + (x.ListNotes.TryGetValue(k, out var n) ? " (" + n + ")" : "");
                     Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
                         ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
-                        ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull);
+                        ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
+                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
                 }
                 catch (Exception) { }
                 if (f != null && b != null)
@@ -182,6 +217,16 @@ namespace SeasonReview
         }
 
         /// <summary>The players of one side: everyone who played when the game lists them (a finished match), else those on the pitch.</summary>
+        private static string IncSample(GameRecord f, GameRecord b)
+        {
+            try
+            {
+                var x = (f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents).FirstOrDefault()) ?? (f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2").FirstOrDefault()) ?? (f?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2").FirstOrDefault()) ?? (b?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents).FirstOrDefault());
+                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(6)) + "]";
+            }
+            catch (Exception) { return ""; }
+        }
+
         private static List<GameRecord> Side(GameRecord f, string key)
         {
             var pitch = f.Items(key);
@@ -224,6 +269,7 @@ namespace SeasonReview
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
                     hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
                     hMen = MenOf(Side(f, SeasonSpec.MatchPlayersHome)), aMen = MenOf(Side(f, SeasonSpec.MatchPlayersAway)),
+                    hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
             }
             catch (Exception) { return null; }

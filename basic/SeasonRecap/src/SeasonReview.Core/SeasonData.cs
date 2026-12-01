@@ -271,6 +271,8 @@ namespace SeasonReview
         public double? AverageAttendance, ExpectedAttendance;
         public int? HappinessIssueCount;
         public List<PromiseInfo> Promises = new();
+        /// <summary>v5.14.2: the club's rivals by name, as the club screen lists them.</summary>
+        public List<string> RivalsFierce = new(), RivalsOther = new();
         public List<DressingIssue> Issues = new();
         /// <summary>Ids of the achievements the report gave this season (set while the report is
         /// built), saved with the season summary so later seasons can tell first-time ones.</summary>
@@ -802,6 +804,19 @@ namespace SeasonReview
                     data.Shortlist.Add(player);
                 }
             }
+
+            try
+            {
+                foreach (var key in new[] { SeasonSpec.RivalsFierce, SeasonSpec.RivalsOther })
+                    foreach (var x in r.Items(key))
+                    {
+                        string name = null;
+                        foreach (var path in SeasonSpec.RivalNames) { name = Text(x.Get(path)); if (name != null) break; }
+                        var into = key == SeasonSpec.RivalsFierce ? data.RivalsFierce : data.RivalsOther;
+                        if (name != null && name.Length <= 60 && !into.Contains(name) && into.Count < 16) into.Add(name);
+                    }
+            }
+            catch (Exception) { }
 
             foreach (var p in r.Items(SeasonSpec.Promises))
             {

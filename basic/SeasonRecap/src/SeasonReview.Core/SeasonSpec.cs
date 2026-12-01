@@ -211,7 +211,14 @@ namespace SeasonReview
             "DistanceRan", "FoulsMade", "YellowCardedInMatch", "RedCardedInMatch", "TotalSaves",
             // The condition the game shows the manager (the percentage on the tactics screen), for the substitution hints.
             "Player.Condition", "Player.ConditionString",
+            // v5.14.2: when a player came on or went off (asked under the names the game may use; an unanswered one is dropped).
+            "Player.CameOnMinute", "Player.CameOffMinute", "CameOnMinute", "CameOffMinute", "Player.MatchWasSubbedOn",
         };
+
+        /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
+        public static readonly string[] MatchIncident = { "IncidentType", "TimeString", "MatchTimeSlice", "Player.Name", "Player2.Name" };
+        public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
+        public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
 
         /// <summary>v5.13: more of a player's match numbers, for the per-position match score of the cards (kept only when above zero).</summary>
         public static readonly string[] MatchPlayerExtras =
@@ -251,7 +258,11 @@ namespace SeasonReview
                 // flattens it into "Stats.TotalShots" and so on (seen in the real game: it cannot be listed).
                 .Value("Stats")
                 .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
-                .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull);
+                .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
+                .List("TeamIncidents", new Spec().Context("isHomeTeam", home).Value(MatchIncident), 40, playersKey + MatchIncidents)
+                // The same events under the match's other name (asked for with "show every event type"); whichever answers is used.
+                .Context("ShowAllEventTypes", true)
+                .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2");
         }
 
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
@@ -322,6 +333,9 @@ namespace SeasonReview
             spec.List("GameCurrentManager.HumanSelectedShortlist", scout, ShortlistMax, Shortlist);
             spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
             // The manager's promises to players, and the dressing room's open issues.
+            // v5.14.2: the club's rivals as the club screen lists them (for the coach's derby talk).
+            spec.List(Club + ".FierceRivals", new Spec().Value(RivalNames), 12, RivalsFierce);
+            spec.List(Club + ".Rivals", new Spec().Value(RivalNames), 16, RivalsOther);
             spec.List("GameCurrentManager.HumanPlayerPromises", new Spec().Value("InteractionPromiseTitle", "InteractionPromiseDescription",
                 "InteractionPromiseDaysRemaining", "InteractionPromiseStatusText", "InteractionPromiseTimePassedPercentage",
                 "InteractionPromiseOngoing", "TargetTitle", "EndDate"), 20, Promises);
