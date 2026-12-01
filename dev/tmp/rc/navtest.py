@@ -7,7 +7,7 @@ with sync_playwright() as p:
         init="window.__fold=1;try{localStorage.setItem('yagobi.whatsnew','5.12.0');"
         if old: init+="localStorage.setItem('yagobi.menu',JSON.stringify({order:['g:팀','squad','now','g:이야기','story','youth','g:없는묶음','desk'],hide:{fans:1},name:{now:'홈'},icon:{}}));"
         pg.add_init_script(init+"}catch(e){}")
-        pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(2500)
+        pg.add_init_script("document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent='#updateBox{display:none!important}';document.head.appendChild(s)})"); pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(2500)
         pg.evaluate("document.querySelectorAll('.celebrate,.tw-ov,.wn-ov,.toast').forEach(x=>x.remove())")
         st=lambda: pg.evaluate("""()=>{var n=document.getElementById('subs');return {groups:[].map.call(n.querySelectorAll('.sub-group'),e=>e.textContent.trim()+(e.classList.contains('open')?'*':'')),
           vis:[].filter.call(n.querySelectorAll('.sub'),e=>e.getBoundingClientRect().height>2).map(e=>e.getAttribute('data-view')),first:n.querySelector('.sub,.sub-group').className,

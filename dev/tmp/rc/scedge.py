@@ -18,7 +18,7 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':1440,'height':950}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)[:200])); pg.on('console',lambda m: m.type=='error' and '404' not in m.text and errs.append(m.text[:200]))
         pg.route('**/api/live*',serve); pg.route('**/api/version*',serve)
         pg.add_init_script("try{localStorage.setItem('yagobi.whatsnew','5.12.0')}catch(e){}")
-        pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(2500)
+        pg.add_init_script("document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent='#updateBox{display:none!important}';document.head.appendChild(s)})"); pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(2500)
         kill="document.querySelectorAll('.celebrate,.tw-ov:not(.sc-ov),.wn-ov,.toast').forEach(x=>x.remove())"
         pg.evaluate(kill); pg.keyboard.press('Escape'); pg.keyboard.press('s'); pg.wait_for_timeout(500); fails=[]
         for t in ['rank','kw','cmp','board']:

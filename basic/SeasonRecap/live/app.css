@@ -3305,3 +3305,4 @@ html[data-theme="light"] .sc-tot small.up { color: #15803d; } html[data-theme="l
 html[data-theme="light"] .sc-tot b.good, html[data-theme="light"] .sc-spot-top strong.good, html[data-theme="light"] .sc-dt-score strong.good { color: #15803d; }
 html[data-theme="light"] .sc-tot b.warn, html[data-theme="light"] .sc-spot-top strong.warn, html[data-theme="light"] .sc-dt-score strong.warn { color: #b45309; }
 .sc-pbs.roles .sc-pb { grid-template-columns: minmax(132px, 46%) minmax(0, 1fr) 30px; }
+.sc-slot.tight4 { width: min(104px, 19%); grid-template-columns: minmax(0, 1fr); } .sc-slot.tight4 .face, .sc-slot.tight4 .initials { display: none; }

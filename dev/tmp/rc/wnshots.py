@@ -12,7 +12,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1280,'height':720},device_scale_factor=1)
     pg.route('**/api/live*',serve); pg.route('**/api/version*',serve)
     pg.add_init_script("window.__fold=1;try{localStorage.setItem('yagobi.whatsnew','x')}catch(e){}")
-    pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(3000); pg.evaluate(kill); pg.keyboard.press('Escape')
+    pg.add_init_script("document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent='#updateBox{display:none!important}';document.head.appendChild(s)})"); pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(3000); pg.evaluate(kill); pg.keyboard.press('Escape')
     def shot(k):
         pg.wait_for_timeout(600); pg.evaluate(kill); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/rc/wn_%s.png'%k)
         Image.open('/tmp/rc/wn_%s.png'%k).convert('RGB').resize((640,360),Image.LANCZOS).save('/tmp/rc/wn_%s.webp'%k,'WEBP',quality=62,method=6)

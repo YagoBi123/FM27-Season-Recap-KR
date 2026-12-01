@@ -12,7 +12,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':W,'height':1000},device_scale_factor=SC); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)[:300])); pg.on('console',lambda m: m.type=='error' and 'Yagobi' in m.text and errs.append(m.text[:300]))
     pg.route('**/api/live*',serve); pg.route('**/api/version*',serve)
     pg.add_init_script("try{localStorage.setItem('yagobi.whatsnew','x')}catch(e){}")
-    pg.add_init_script('window.__fold=1'); pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(3000)
+    pg.add_init_script('window.__fold=1'); pg.add_init_script("document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent='#updateBox{display:none!important}';document.head.appendChild(s)})"); pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(3000)
     if TH!='dark': pg.evaluate("t=>{document.documentElement.setAttribute('data-theme',t);document.body.setAttribute('data-theme',t)}",TH)
     pg.evaluate(kill); pg.keyboard.press('Escape'); pg.keyboard.press('s'); pg.wait_for_timeout(800); pg.evaluate(kill)
     def shot(n): pg.wait_for_timeout(400); pg.evaluate(kill); pg.screenshot(path='/tmp/rc/sc_%s_%d_%s.png'%(n,W,TH), full_page=True)
