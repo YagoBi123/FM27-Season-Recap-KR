@@ -110,3 +110,12 @@
 - 말투: `coachVoice()` 가 `COACH_PLAIN`(vet, cheer) 말투에서 존댓말을 반말로 바꾼다. 문장을 새로 쓸 때는 "~요/~세요/~죠" 끝맺음을 지키면 자동으로 바뀐다.
 - 백업: 직접 넣은 사진(`yagobi.coach.photo`, `yagobi.yphoto.*`)은 체크했을 때만 파일에 들어간다. `yagobi.cofeed` 는 넣지 않는다.
 - PC 에서 FM 을 끌 때: Steam 라이브러리의 "정지" 버튼(저장 안 함). 바탕화면의 "풋볼 매니저 26" 바로가기는 FM26 이라 쓰지 않는다. Steam 창을 보려면 steamwebhelper.exe 권한이 필요하다.
+
+## v5.15 작업 중 (2026-12-01) 감독 생활: 연대기 · 경기 분석 · 라커룸 · 이적시장 상황실
+- 새 메뉴 없이 기존 화면에 넣었다(사용자 요청). app.js 끝 쪽 "v5.15: 감독 생활" 블록 하나 + 연결 몇 줄.
+- 감독 연대기: 트로피룸 위 탭(`state.trTab`, `chronHtml`, 저장 `chTick` → careerKey 'chron'). careerSeasons + seasonLines + 앨범 + 박물관 + 경기 기록실을 합친다.
+- 수석 코치 경기 분석: 경기 리뷰 아래(`caCard/caBuild`). 새 경기 기록 때 토스트 한 번(키 'caseen').
+- 라커룸: 스쿼드 `roomCard` 끝에 `lrExtra`(리더 그룹: 보이는 리더십·의지·팀워크, 계약 고민, 출전 불만 위험, 소식 기록 `lrTick` 키 'room').
+- 상황실: 영입 데스크 첫 탭(기본 탭) `wrRoom`. D-7, D-1 토스트(`wrTick`, 키 'wroom').
+- 검사: `dev/tmp/rc/lifeshot.py <폭> <dark|light>` (live.json 에 mkmatch.py done 먼저). runall 통과(v52t 기존 시간 초과).
+- 아직 게임에서 안 읽는 것(PC 프로브 후보): 팀 위계(팀 리더·영향력), 받은/보낸 이적 제안, 리그별 실제 이적시장 날짜.
