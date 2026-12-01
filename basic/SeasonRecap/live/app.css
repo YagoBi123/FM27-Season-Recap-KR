@@ -4830,3 +4830,28 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 #e0312b; }
 .pc-probs { margin-top: 10px; font-size: 12px; } .pc-probs code { display: block; font-size: 11px; color: var(--muted); padding: 2px 0; word-break: break-all; }
 @media (max-width: 640px) { .pc-sum { grid-template-columns: repeat(3, 1fr); } .pc-row { grid-template-columns: 1fr auto; } .pc-badge { grid-column: 1 / -1; } }
 .pc-box .cb-kicker { color: var(--acc); }
+/* ── v5.17 🎖️ 업적 벽 ── */
+.aw-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: linear-gradient(135deg, rgba(var(--acc-rgb), .14), transparent 60%), var(--panel); }
+.aw-hero h2 { margin: 2px 0 4px; } .aw-hero p { margin: 0; color: var(--muted); font-size: 13px; }
+.aw-sum { display: flex; gap: 8px; }
+.aw-sum span { display: grid; justify-items: center; min-width: 70px; padding: 8px 10px; border-radius: 10px; background: var(--soft); font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); }
+.aw-sum b { font-size: 22px; color: var(--ink); line-height: 1.1; } .aw-sum b small { font-size: 12px; color: var(--faint); }
+.aw-sum .b b { color: #d08b4f; } .aw-sum .s b { color: #c9d2de; } .aw-sum .g b { color: #f2c94c; }
+.aw-nrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.aw-nrow > div { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto auto; column-gap: 8px; padding: 10px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); }
+.aw-nrow i { grid-row: 1 / 4; font-style: normal; font-size: 26px; align-self: center; }
+.aw-nrow b { font-size: 13.5px; } .aw-nrow span { font-size: 12px; color: var(--muted); }
+.aw-nrow em { height: 6px; border-radius: 3px; margin-top: 5px; background: linear-gradient(90deg, var(--acc) var(--p), var(--line) var(--p)); }
+.aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.aw-card { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+.aw-medal { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #4a5468, #262d3b); border: 3px solid #3a4356; box-shadow: inset 0 -4px 8px rgba(0,0,0,.4); }
+.aw-medal i { font-style: normal; font-size: 24px; filter: grayscale(1) opacity(.55); }
+.aw-card.b .aw-medal { background: radial-gradient(circle at 35% 30%, #f0b27a, #8a4b1f); border-color: #c07a3f; } .aw-card.s .aw-medal { background: radial-gradient(circle at 35% 30%, #ffffff, #8f9bab); border-color: #c9d2de; } .aw-card.g .aw-medal { background: radial-gradient(circle at 35% 30%, #fff1b0, #b8860b); border-color: #f2c94c; box-shadow: 0 0 14px rgba(242,201,76,.45), inset 0 -4px 8px rgba(0,0,0,.3); }
+.aw-card.b .aw-medal i, .aw-card.s .aw-medal i, .aw-card.g .aw-medal i { filter: none; }
+.aw-body { min-width: 0; } .aw-body b { font-size: 14px; } .aw-body small { display: block; font-size: 11.5px; color: var(--muted); }
+.aw-steps { display: flex; gap: 4px; margin: 5px 0 4px; } .aw-steps span { font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--faint); }
+.aw-steps span.on.b { background: #8a4b1f; color: #fff; border-color: #c07a3f; } .aw-steps span.on.s { background: #8f9bab; color: #10141c; border-color: #c9d2de; } .aw-steps span.on.g { background: #b8860b; color: #fff; border-color: #f2c94c; }
+.aw-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .aw-bar em { display: block; height: 100%; background: var(--acc); }
+.aw-card.g .aw-bar em { background: #f2c94c; }
+.aw-val { display: block; margin-top: 3px; font-size: 11px; color: var(--faint); }
+@media (max-width: 900px) { .aw-nrow { grid-template-columns: 1fr; } }
