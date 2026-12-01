@@ -942,6 +942,7 @@ namespace SeasonReview
                             snap.clubAwards.Add(new Award { name = a.Award, icon = a.Icon, winner = a.Winner, detail = a.Detail });
             });
             Try(() => snap.market = BuildMarket(d, money));
+            Try(() => snap.gone = BuildGone(d, money));
             Try(() =>
             {
                 foreach (var card in blocks.OfType<CompetitionCard>())
@@ -1392,7 +1393,6 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
-            Try(() => snap.gone = BuildGone(d, money));
             Try(() =>
             {
                 var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();
