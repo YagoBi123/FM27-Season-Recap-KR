@@ -773,16 +773,21 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .u{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
 .u b{display:block;color:#eef2f8}.u.available{border-color:#f28c28}.u.error b{color:#fca5a5}
 .u small{display:block;margin-top:6px;color:#8b95a5;font-size:12px}
+.tb{display:none;position:fixed;top:0;left:0;right:0;height:38px;align-items:center;padding-left:14px;font-weight:800;font-size:13px;color:#9aa8bc;app-region:drag;-webkit-app-region:drag;background:rgba(11,16,24,.6);border-bottom:1px solid #1a2433}
+.tb span{flex:1}.tb button{app-region:no-drag;-webkit-app-region:no-drag;width:46px;height:38px;border:0;background:transparent;color:#c9d1dd;font-size:15px;cursor:pointer}
+.tb button:hover{background:#1c2636}.tb button.x:hover{background:#e5484d;color:#fff}
 .bar{display:none;height:8px;margin-top:8px;border-radius:4px;background:#0b1018;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#f28c28}
 .ua{margin-top:8px}.ua button,.ua a{display:none;margin-right:6px;padding:7px 14px;border-radius:9px;border:1px solid #33435c;background:#121a26;color:#eef2f8;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;text-decoration:none}
 .ua #ubtn{background:#f28c28;border-color:#f28c28;color:#1a1206}
 </style>
+<div class=tb id=tb><span>Yagobi</span><button onclick=""yPost('win:min')"" title='최소화'>&#8211;</button><button onclick=""yPost('win:max')"" title='크게 / 원래대로'>&#9633;</button><button class=x onclick=""yPost('win:close')"" title='닫기'>&#10005;</button></div>
 <div class=c><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
 <span class=dot><i></i>연결 대기 중</span>
 <ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small></div></div>
 <script>
 function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
+if(window.__yagobiFrameless)document.getElementById('tb').style.display='flex';
 function ySet(id,on){document.getElementById(id).style.display=on?'inline-block':'none'}
 function yUpd(s,t,p){var u=document.getElementById('u');if(!s||s=='none'){u.style.display='none';return}
 u.style.display='block';u.className='u '+s;document.getElementById('ut').textContent=t||'';
