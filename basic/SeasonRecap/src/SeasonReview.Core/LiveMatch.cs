@@ -406,7 +406,7 @@ namespace SeasonReview
             }
             Note = notes;
             HoldScore(result.match);
-            _last = result.match != null ? result : null;
+            _last = result.match != null ? result : null; _miss = 0;
             _lastAt = DateTime.UtcNow;
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             return JsonSerializer.Serialize(result, Options);
@@ -437,6 +437,9 @@ namespace SeasonReview
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
         public static void Forget() { _last = null; }
+        private static int _miss;
+        /// <summary>Set when a tick saw the match end: the behaviour reads the whole match again right away.</summary>
+        public static volatile bool ReadWanted;
 
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
 
@@ -454,7 +457,20 @@ namespace SeasonReview
                 var f = Fixture(r, SeasonSpec.MatchView);
                 Note = note;
                 var m = DetailOf(f, last.club, true, last.match.date, null);
-                if (m == null || !m.live || m.home != last.match.home || m.away != last.match.away) return null;
+                if (m != null && m.live && (m.home != last.match.home || m.away != last.match.away)) return null;
+                if (m == null || !m.live)
+                {
+                    // v5.16.2: the match screen is gone or the game has the result. Two quiet looks in a row (never
+                    // one: the game can drop the node for a moment) end the live state at once instead of after the
+                    // next full read, and that full read is asked for now.
+                    if (++_miss < 2 || !last.match.live) return null;
+                    last.match.live = false;
+                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }
+                    ReadWanted = true;
+                    last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                    return JsonSerializer.Serialize(last, Options);
+                }
+                _miss = 0;
                 var d = last.match;
                 if (m.time != null) d.time = m.time;
                 d.hs = m.hs ?? d.hs; d.@as = m.@as ?? d.@as;
