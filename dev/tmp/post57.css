@@ -1709,7 +1709,8 @@ html.mc-noys .mtc-man, html.mc-noys .mtc-mh, html.mc-noys .mtc-live .mtc-man, ht
 @container ltab (max-width: 470px) { .ltable tr > :nth-child(8) { display: none; } .ltable td, .ltable th { padding-left: 3px; padding-right: 3px; } }
 /* v5.16.4: team condition, board · fans, top scorer (and money) the same width */
 @media (min-width: 1200px) {
-  body:not(.zoom-narrow) .kp2 > .kp-r.f3 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  body:not(.zoom-narrow) .kp2 > .kp-r.f3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .72fr) !important; }
+  body:not(.zoom-narrow) #view-now .kpis.kp2 { grid-template-columns: minmax(0, .62fr) minmax(0, 1.38fr) !important; }
   body:not(.zoom-narrow) .kp2 > .kp-r.f2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   body:not(.zoom-narrow) .kp2 > .kp-r.f3 > .kpi, body:not(.zoom-narrow) .kp2 > .kp-r.f2 > .kpi { grid-column: span 1 !important; }
 }
@@ -1729,3 +1730,35 @@ html.mc-noys .mtc-man, html.mc-noys .mtc-mh, html.mc-noys .mtc-live .mtc-man, ht
 .td-wx .td-wxr i { font-size: 21px !important; }
 .td-wx .td-wxr em { font-size: 12px !important; } .td-wx .td-wxr b { font-size: 12px !important; }
 .td-wx .td-wxr { flex-direction: row-reverse; justify-content: flex-end; }
+/* v5.16.5: top scorers card with the top three */
+.kpi.kt3 .kt-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.kpi.kt3 .kt-c > small { display: block; font-size: 10.5px; font-weight: 800; color: var(--muted); margin-bottom: 2px; }
+.kpi.kt3 .kt-r { display: flex !important; grid-template-columns: none !important; align-items: center; gap: 5px; min-width: 0; margin-top: 2px; font-size: 13px; }
+.kpi.kt3 .kt-r b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.kpi.kt3 .kt-r i { font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; }
+.kpi.kt3 .kt-r.sub { font-size: 12px; color: var(--muted); } .kpi.kt3 .kt-r.sub b { font-weight: 600; } .kpi.kt3 .kt-r u { text-decoration: none; width: 22px; text-align: center; font-size: 10.5px; font-weight: 800; opacity: .7; }
+.kpi.kt3 em.kt-ap { display: block; margin-top: 5px; font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .kpi.kt3 em.kt-ap b { color: var(--ink); }
+/* v5.16.5: match-day compare lines on one line; gap after the match; coloured ratings */
+.cl span small { white-space: nowrap; }
+.md-if .md-gap { display: block; font-size: 11px; font-weight: 800; opacity: .9; margin-top: 2px; }
+.fm-row em.rtc { font-style: normal; font-weight: 900; padding: 2px 8px; border-radius: 7px; color: #fff; font-variant-numeric: tabular-nums; }
+.fm-row em.rtc.hi { background: #1d9152; } .fm-row em.rtc.mid { background: #5c8f2e; } .fm-row em.rtc.lo { background: #b7791f; } .fm-row em.rtc.bad { background: #c0392b; }
+.pc-step { margin: 2px 0 6px; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.pc-q.pc-done { opacity: .75; } .pc-q.pc-done p { font-size: 12px; margin-bottom: 2px; } .pc-q.pc-done .pc-ans { font-size: 12px; padding: 4px 8px; }
+/* v5.16.5: rotation board and rival radar */
+.kpi-rot .rk-r, .kpi-riv .rr-r { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; min-width: 0; }
+.kpi-rot .rk-r b, .kpi-riv .rr-r b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.kpi-rot .rk-r i { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; white-space: nowrap; background: rgba(234, 179, 8, .14); color: #eab308; }
+.kpi-rot .rk-r i.bad { background: rgba(239, 68, 68, .15); color: #f87171; }
+.kpi-rot .rk-ok { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.kpi-rot > span u, .kpi-riv > span u { margin-left: auto; text-decoration: none; font-size: 11px; font-weight: 700; color: var(--muted); }
+.kpi-rot > span, .kpi-riv > span { display: flex; gap: 6px; align-items: center; }
+.kpi-riv .rr-r .tlogo { width: 18px; height: 18px; object-fit: contain; }
+.kpi-riv .rr-r b u { text-decoration: none; display: inline-block; min-width: 16px; margin-right: 4px; color: var(--muted); font-size: 11px; }
+.kpi-riv .rr-f { display: inline-flex; gap: 2px; } .kpi-riv .rr-f i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); } .kpi-riv .rr-f i.w { background: #22c55e; } .kpi-riv .rr-f i.d { background: #94a3b8; } .kpi-riv .rr-f i.l { background: #ef4444; }
+.kpi-riv .rr-r > i { font-style: normal; font-weight: 900; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; } .kpi-riv .rr-r > i.up { color: #4ade80; } .kpi-riv .rr-r > i.dn { color: #f87171; }
+.kpi-rot em, .kpi-riv em { margin-top: 5px !important; }
+.kpi.kt3 .kt-r u { display: inline-block !important; margin: 0 !important; padding: 0 !important; line-height: 1.2 !important; position: static !important; float: none !important; border: 0 !important; background: none !important; flex: 0 0 18px; } .kpi.kt3 .kt-2 { gap: 8px; } .kpi.kt3 .kt-r .face { flex: 0 0 auto; }
+.kpi.kt3 .kt-r { padding: 0 !important; min-height: 0 !important; height: auto !important; border: 0 !important; background: none !important; }
+.mtc-man .nm b em.ssn { font-style: normal; font-weight: 600; font-size: 10.5px; color: var(--faint, var(--muted)); margin-left: 6px; }
+.mtc-man .ss i.on { color: var(--ink) !important; font-weight: 900 !important; }
