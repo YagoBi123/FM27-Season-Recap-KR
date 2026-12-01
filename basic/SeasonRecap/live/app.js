@@ -10818,6 +10818,12 @@
     var low = {}; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p.cond != null && p.cond <= 65 && !p.red) low[p.name] = p; });
     if (!P || P.id !== id || min < P.min - 20) P = state.coPrev = { id: id, min: min, us: us, ts: ts, low: Object.keys(low), hist: [], said: -99, half: false, log: [], tipSaid: {}, tips: [] };
     var cur = P, ev = null, x = { min: min, us: us, ts: ts }, gap = c.freq === 'often' ? 3 : 8, quiet = min - cur.said < gap;
+    // Penalty shoot-out (or the wait after the final whistle): nothing left to advise on. Known from the game's own
+    // shoot-out kicks (types 7 and 8), or from a clock that has stood still past the 90th minute.
+    var ck = String(m.time || ''); if (cur.ckT !== ck) { cur.ckT = ck; cur.ckAt = Date.now(); }
+    var over = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || (min >= 90 && Date.now() - (cur.ckAt || 0) > 20000);
+    if (over) { cur.tips = []; cur.over = true; cur.min = Math.max(cur.min, min); cur.us = us; cur.ts = ts; return null; }
+    cur.over = false;
     cur.hist.push({ t: min, ux: ux, tx: tx }); if (cur.hist.length > 400) cur.hist.shift();
     if (c.freq !== 'off' && c.where.live) {
       if (us > cur.us && us - ts >= 3) ev = { k: 'lead2', cls: 'goal', text: coachWrap({ text: us + '-' + ts + '. 승부는 기울었어요. 주전은 쉬게 하고 벤치 선수에게 기회를 주죠.', short: us + '-' + ts + '. 주전 휴식.' }, min) };
@@ -10869,10 +10875,13 @@
     var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips); document.body.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.remove(); }, ovHoldMs(ev) || 30000);
   }
+  function coachSecondHalfOn(m) { var mn = mcMinute(m) || 0; return mn >= 48 && m.overview !== 'True' && m.playing !== 'False'; }
   // The latest line in the live centre (falls back to the plain one-line analysis).
   function coachLiveBox(d, m, mineHome) {
     if (!coachOn('live')) return '<p class="mtc-say">🎙️ <b>한 줄 분석</b> ' + mcInsight(m, mineHome) + '</p>';
     var P = state.coPrev, ev = P && P.id === mcId(m) && P.log[0];
+    if (ev && ev.k === 'half' && coachSecondHalfOn(m)) ev = null;
+    if (P && P.id === mcId(m) && P.over) ev = { text: coachVoice('이제 선수들을 믿고 지켜볼 시간이에요.'), when: '지금' };
     var tips = (P && P.id === mcId(m) && P.tips || []).filter(function (t) { return !/^card/.test(t.id || '') && !(ev && (ev.title === t.title || String(ev.text || '').indexOf(t.text) >= 0)); }).slice(0, 4);
     return coachBox(ev ? ev.text : mcInsight(m, mineHome), ev ? ev.when : '지금', ev ? ev.chips : null, 'co-live')
       + (tips.length ? '<ul class="co-tips">' + tips.map(function (t) { return '<li class="' + t.cls + '"><b>' + t.title + '</b><span>' + (t.short || t.text) + '</span></li>'; }).join('') + '</ul>' : '');
@@ -11003,6 +11012,8 @@
       if (holdMs) setTimeout(function () { var k = list.indexOf(it); if (k >= 0) { list.splice(k, 1); try { overlayTick(state.data); } catch (e) { } } }, holdMs);
     }
     if (!live && list.length) list.length = 0;
+    // The half-time briefing does not stay on screen once the second half is being played; nothing stays during a shoot-out.
+    if (live && list.length) { var sh2 = coachSecondHalfOn(m), ovr = !!(state.coPrev && state.coPrev.over); for (var li = list.length - 1; li >= 0; li--) if (ovr || (sh2 && list[li].ev && list[li].ev.k === 'half')) list.splice(li, 1); }
     var on3d = live && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True')), now = Date.now(), mv = !!state.ovMove;
     // The game drops out of the 3D scene for a moment between highlights: wait a little before hiding.
     if (on3d) state.ov3dAt = now;
