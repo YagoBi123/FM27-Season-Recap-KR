@@ -67,6 +67,16 @@
 - 검사: `minitest.py`(미니 모드 탭·초소형·알림·경기 직후), `mctest.py [폴더]`(테마·폭별 잘림/가로 스크롤/깨진 저장), `mrtest.py`(카드 지급·연출), `node mrsim.js`(시즌 시뮬레이션: 비율 40/30/30 확인).
 - 다음 할 일: 실제 경기 데이터로 야고비 점수 가중치 보정(FM 평점과 비교, 항상 0인 기록 제외), 패스 선(`Fixture.HomePassMap` → `PassMapReference.SubjectTeamPlayerData/PassCombinations`는 프로브에 타입이 안 나와 PC에서 더 깊이 프로브 필요), 미니 모드 새 시안(`/mnt/project-files/yagobi/mock-mini-live.png`, 사용자 선택 대기), 대회 센터(시안 `mock-competitions.png`, 선택 대기), 카드 진화·레전드, 실시간 푸시(SSE).
 
+## v5.13.1 (2026-12-01) 1초 라이브 · 미니 모드 자동 숨김
+- **경기 중 읽기의 핵심**: 경기 중에는 바인딩 최상위(`game` 옆)에 **`Match`** 노드(FM.UI.MatchReference)가 생긴다. `Team.NextFixture`는 경기 중에 갱신되지 않는다. `Spec.Global` + `GameReader.ParkGlobal`로 읽는다(`SeasonSpec.MatchView`).
+- 전체 읽기는 10초마다(약 2.4초 걸림), 그 사이 `SeasonSpec.BuildMatchTick`(RequestFrames 40)으로 시간·점수·화면 상태·팀 기록만 1초마다 덮어쓴다(`LiveMatch.Tick`, `Behaviour.TryMatchTick`). 사용자 PC 버밍엄 테스트 세이브에서 실제 경기 2번 확인: 오류 0, 프레임당 평균 0.05~0.09ms.
+- 게임은 골 리플레이 동안 `MatchHomeScore/MatchAwayScore`를 되감는다 → `LiveMatch.HoldScore`(리플레이 중에는 점수를 내리지 않음) + app.js `mcTick`이 같은 점수의 골을 한 번만 기록. 킥오프 전 `Match` 노드에는 지난 경기 값이 남아 있을 수 있다 → 시계가 20분 넘게 뒤로 가면 라이브 기록을 새로 시작.
+- 화면 상태 값: `MatchHighlightVisibility`(3D 장면이면 True), `MatchIsInReplay`, `IsInOverview` → `liveMatch.match.highlight/replay/overview`(문자열).
+- 미니 모드 자동 숨김: app.js `miniAuto()`(`yagobi.mini.auto` = always|live3d), `miniGhostTick` → Yagobi.exe에 `mini:hide`/`mini:show` → `Program.SetGhost`(Opacity 0 + WS_EX_TRANSPARENT). **연습 화면 테스트만 함(`dev/tmp/rc/ghosttest.py`), Yagobi.exe 쪽은 실제 PC에서 미확인.**
+- `Probe.MatchTree()`는 `BepInEx\SeasonReview\probe-match.flag` 파일이 있을 때만 동작하는 개발용 덤프(사용자 PC에는 플래그가 남아 있다).
+- 다음 작업(사용자 확정): **수석 코치 모드**(경기 중 한마디·하프타임·경기 후·앱 곳곳, 사진/이름 변경, 말투 5종, 빈도) + **경기 화면 오버레이 B안**(한마디 + 끌 수 있는 얇은 기록 줄). 시안: `/mnt/project-files/yagobi/mock-coach.png`. 실존 인물 사진·이름은 배포물 어디에도 넣지 않는다. 사용자가 넣은 사진은 그 PC에만 저장하고 공유 이미지에서 뺀다.
+- ELEVENFORM(사용자 PC에 설치된 다른 프로그램): 화면·기능 관찰만. 코드·디자인을 가져오지 않고 설정도 바꾸지 않는다.
+
 ## 최근 상태 (v5.11.8, 2026-12-01)
 - 한 일: Data Lab(카드 10장·5위+더보기, 확률표, 기대 승점표, 레이스, 파워 랭킹, 팀 기록 지도), 첫 화면 위쪽 줄, 약속·출전 시간 주의, 이주의 팀(시즌 베스트 XI, 히트맵, 골·도움 지분), 다이어리 대회 여정, 이적시장 한 줄, 덱 지름길, 리캡 PNG 폴더 저장.
 - 실제 게임에서 아직 확인 못 한 것: 팀 기록 읽기(`Yagobi stats: … N team boards` 로그), 다른 팀 최근 5경기 직접 읽기(`Yagobi table form: all: using the game's form values`가 나오면 성공), 리캡 폴더 저장, AdGuard 대응, 로고 선명도.

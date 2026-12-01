@@ -345,7 +345,7 @@ namespace SeasonReview
             Section("players", () => BuildPlayers(r, data));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
-            Section("lastmatch", () => data.LastMatchRaw = r.Items(SeasonSpec.MatchLast).FirstOrDefault());
+            Section("lastmatch", () => data.LastMatchRaw = LiveMatch.Fixture(r, SeasonSpec.MatchLast));
             Section("finances", () => BuildFinances(r, data));
             try { BuildYouthAndRoom(r, data); } catch (Exception) { /* v5.0 extras are optional */ }
             Section("injuries", () => InjuryHistory.Read(r, data));

@@ -35,6 +35,8 @@ namespace SeasonReview
         internal sealed class Detail
         {
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
+            /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
+            public string overview, highlight, replay, playing;
             public long? homeLogo, awayLogo;
             public bool live, done, mineHome;
             public int? att;
@@ -73,17 +75,33 @@ namespace SeasonReview
 
         private static int? Whole(string raw) { var n = Num(raw); return n == null ? null : (int?)Math.Round(n.Value); }
 
-        private static Dictionary<string, double> StatsOf(GameRecord s)
+        private static Dictionary<string, double> StatsOf(GameRecord s, string prefix)
         {
             if (s == null) return null;
             var d = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (var name in SeasonSpec.MatchTeamStats)
             {
-                var n = Num(s.Get(name));
+                var n = Num(s.Get(prefix + "." + name));
                 if (n != null) d[name] = Math.Round(n.Value, 2);
+            }
+            if (d.Count == 0 && prefix != null)
+            {
+                // No "Stats" record yet (a match in play): the fixture's own running totals.
+                string side = prefix == AwayStats ? "Away" : "Home";
+                foreach (var pair in Direct)
+                {
+                    var n = Num(s.Get(side + pair[0]));
+                    if (n != null) d[pair[1]] = Math.Round(n.Value, 2);
+                }
             }
             return d.Count > 0 ? d : null;
         }
+
+        private static readonly string[][] Direct =
+        {
+            new[] { "Possession", "TotalPossession" }, new[] { "Shots", "TotalShots" }, new[] { "ShotsOnTarget", "ShotsOnTarget" },
+            new[] { "ExpectedGoals", "ExpectedGoals" }, new[] { "Corners", "Corners" }, new[] { "Fouls", "FoulsMade" },
+        };
 
         /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 1 and 100.</summary>
         internal static int? CondOf(GameRecord p)
@@ -131,8 +149,52 @@ namespace SeasonReview
             return list.Count > 0 ? list : null;
         }
 
+        private const string AwayStats = "StatsAway";
+
+        /// <summary>What the last match read brought back (counts only), for the log.</summary>
+        public static string Note, NoteLogged, Note2;
+
+        /// <summary>The fixture record of <paramref name="key"/> with the away half (read separately) folded in. Never throws.</summary>
+        public static GameRecord Fixture(GameRecord r, string key)
+        {
+            try
+            {
+                var f = r.Items(key).FirstOrDefault();
+                var b = r.Items(key + SeasonSpec.MatchAwayKey).FirstOrDefault();
+                try
+                {
+                    string Team(GameRecord x) => x == null ? "-" : x.Values.Count(v => v.Key.StartsWith("Stats.", StringComparison.Ordinal) && v.Value != null).ToString();
+                    string Count(GameRecord x, string k) => x == null ? "-" : x.Items(k).Count + (x.ListNotes.TryGetValue(k, out var n) ? " (" + n + ")" : "");
+                    Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
+                        ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
+                        ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull);
+                }
+                catch (Exception) { }
+                if (f != null && b != null)
+                    foreach (var value in b.Values.ToList())
+                        if (value.Key.StartsWith("Stats.", StringComparison.Ordinal)) f.Values[AwayStats + value.Key.Substring(5)] = value.Value;
+                if (f != null && b != null)
+                    foreach (var list in b.Lists)
+                        if (list.Value != null && list.Value.Count > 0 && !f.Lists.ContainsKey(list.Key)) f.Lists[list.Key] = list.Value;
+                return f;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>The players of one side: everyone who played when the game lists them (a finished match), else those on the pitch.</summary>
+        private static List<GameRecord> Side(GameRecord f, string key)
+        {
+            var pitch = f.Items(key);
+            var all = f.Items(key + SeasonSpec.MatchPlayersFull).Where(p =>
+            {
+                var rating = Num(p.Get("TotalRating"));
+                return rating is double x && x > 0; // unused substitutes have no rating
+            }).ToList();
+            return all.Count >= pitch.Count && all.Count > 0 ? all : pitch;
+        }
+
         /// <summary>One fixture record read with SeasonSpec.MatchDetail; null when the game gave no teams. Never throws.</summary>
-        public static Detail DetailOf(GameRecord f, string club)
+        public static Detail DetailOf(GameRecord f, string club, bool during = false, string today = null, string rootClock = null)
         {
             try
             {
@@ -140,19 +202,28 @@ namespace SeasonReview
                 string home = SeasonDataBuilder.Text(f.Get("HomeTeam.Name")), away = SeasonDataBuilder.Text(f.Get("AwayTeam.Name"));
                 if (home == null || away == null) return null;
                 var date = SeasonDataBuilder.Date(f.Get("FixtureDate"));
+                string day = date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                bool done = SeasonDataBuilder.Bool(f.Get("HasResult"));
+                // v5.13.1 (seen in the real game): during our own match the fixture's IsLiveMatch stays False. The match
+                // is live when the game says a match is on, this fixture is today's and it has no result yet.
+                bool live = SeasonDataBuilder.Bool(f.Get("IsLiveMatch")) || SeasonDataBuilder.Bool(f.Get("MatchIsLive"))
+                    || during && !done && day != null && day == today;
+                string clock = SeasonDataBuilder.Text(f.Get("MatchTime")) ?? rootClock;
                 return new Detail
                 {
                     home = home, away = away, mineHome = home == club,
                     homeLogo = TrophyPack.DatabaseId(f.Get("HomeTeam.Club.UniqueId")), awayLogo = TrophyPack.DatabaseId(f.Get("AwayTeam.Club.UniqueId")),
-                    hs = SeasonDataBuilder.Text(f.Get("HomeScore")), @as = SeasonDataBuilder.Text(f.Get("AwayScore")),
-                    live = SeasonDataBuilder.Bool(f.Get("IsLiveMatch")), done = SeasonDataBuilder.Bool(f.Get("HasResult")),
-                    time = SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
+                    hs = SeasonDataBuilder.Text(f.Get("MatchHomeScore")) ?? SeasonDataBuilder.Text(f.Get("HomeScore")),
+                    @as = SeasonDataBuilder.Text(f.Get("MatchAwayScore")) ?? SeasonDataBuilder.Text(f.Get("AwayScore")),
+                    overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"),
+                    live = live, done = done,
+                    time = (live ? clock : null) ?? SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     comp = SeasonDataBuilder.Text(f.Get("Competition.Name")), stage = SeasonDataBuilder.Text(f.Get("StageName")),
-                    date = date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    date = day,
                     att = Whole(f.Get("Attendance")), scorers = SeasonDataBuilder.Text(f.Get("GoalscorersString")),
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
-                    hStats = StatsOf(f.Items(SeasonSpec.MatchStatsHome).FirstOrDefault()), aStats = StatsOf(f.Items(SeasonSpec.MatchStatsAway).FirstOrDefault()),
-                    hMen = MenOf(f.Items(SeasonSpec.MatchPlayersHome)), aMen = MenOf(f.Items(SeasonSpec.MatchPlayersAway)),
+                    hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
+                    hMen = MenOf(Side(f, SeasonSpec.MatchPlayersHome)), aMen = MenOf(Side(f, SeasonSpec.MatchPlayersAway)),
                 };
             }
             catch (Exception) { return null; }
@@ -221,13 +292,96 @@ namespace SeasonReview
                 });
             }
             // v5.13: our own match, live: the next fixture while it is being played, else the last one if it still says live.
-            foreach (var key in new[] { SeasonSpec.MatchNext, SeasonSpec.MatchLast })
+            bool during = r.Get("IsDuringMatch") == "True" || r.Get("IsViewingMatch") == "True";
+            string today = SeasonDataBuilder.Date(r.Get("CurrentGameDate"))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            try
             {
-                var m = DetailOf(r.Items(key).FirstOrDefault(), result.club);
-                if (m != null && m.live && (m.home == result.club || m.away == result.club)) { result.match = m; break; }
+                var nf = r.Items(SeasonSpec.MatchNext).FirstOrDefault();
+                Note2 = $"during={during} today={today} next: date={nf?.Get("FixtureDate")} result={nf?.Get("HasResult")} live={nf?.Get("IsLiveMatch")} matchLive={nf?.Get("MatchIsLive")} clock={nf?.Get("MatchTime")} score={nf?.Get("HomeScore")}-{nf?.Get("AwayScore")} / {nf?.Get("MatchHomeScore")}-{nf?.Get("MatchAwayScore")} latest={nf?.Get("LatestScoreTime")} poss={nf?.Get("HomePossession")}-{nf?.Get("AwayPossession")} shots={nf?.Get("HomeShots")}-{nf?.Get("AwayShots")}";
+                var vf = r.Items(SeasonSpec.MatchView).FirstOrDefault();
+                Note2 += $" | rootClock={r.Get("MatchTime")} view: {(vf == null ? "none" : vf.Get("HomeTeam.Name") + " v " + vf.Get("AwayTeam.Name"))} date={vf?.Get("FixtureDate")} result={vf?.Get("HasResult")} live={vf?.Get("IsLiveMatch")} matchLive={vf?.Get("MatchIsLive")} clock={vf?.Get("MatchTime")} min={vf?.Get("MatchTimeInMinutes")} period={vf?.Get("MatchStatePeriod")} score={vf?.Get("HomeScore")}-{vf?.Get("AwayScore")} / {vf?.Get("MatchHomeScore")}-{vf?.Get("MatchAwayScore")} / {vf?.Get("MatchScore")} poss={vf?.Get("HomePossession")}-{vf?.Get("AwayPossession")} shots={vf?.Get("HomeShots")}-{vf?.Get("AwayShots")} xg={vf?.Get("HomeExpectedGoals")}-{vf?.Get("AwayExpectedGoals")}";
+                Note2 += $" viewNote={(r.ListNotes.TryGetValue(SeasonSpec.MatchView, out var vn) ? vn : "-")}";
+                if (vf != null)
+                    foreach (var name in new[] { "MatchTimeWithoutAddedTime", "MatchPlaybackTime", "MatchInjuryTime", "AddedTime", "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice", "IsManaging", "IsSpectating", "LatestScoreTime" })
+                        Note2 += " " + name + "=" + vf.Get(name);
             }
+            catch (Exception) { }
+            string rootClock = during ? SeasonDataBuilder.Text(r.Get("MatchTime")) : null;
+            string notes = null;
+            foreach (var key in new[] { SeasonSpec.MatchView, SeasonSpec.MatchNext, SeasonSpec.MatchLast })
+            {
+                var m = DetailOf(Fixture(r, key), result.club, during, today, rootClock);
+                notes = notes == null ? Note : notes + " || " + Note;
+                if (m == null || !m.live || m.home != result.club && m.away != result.club) continue;
+                // The fullest answer wins (the match on screen usually; the next fixture as the fallback).
+                if (result.match == null) { result.match = m; continue; }
+                var best = result.match;
+                if (m.home != best.home || m.away != best.away) continue; // only the same match may fill gaps
+                if (best.hMen == null && m.hMen != null) { best.hMen = m.hMen; best.aMen = m.aMen ?? best.aMen; }
+                if (best.hStats == null && m.hStats != null) { best.hStats = m.hStats; best.aStats = m.aStats ?? best.aStats; }
+                best.hs = best.hs ?? m.hs; best.@as = best.@as ?? m.@as;
+            }
+            Note = notes;
+            HoldScore(result.match);
+            _last = result.match != null ? result : null;
+            _lastAt = DateTime.UtcNow;
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             return JsonSerializer.Serialize(result, Options);
+        }
+
+        private static Result _last;
+        private static string _heldMatch;
+        private static int _heldHome, _heldAway;
+
+        /// <summary>
+        /// The game winds its score back while it replays a goal; the score we show never drops during a replay
+        /// (outside one it may: a goal ruled out).
+        /// </summary>
+        private static void HoldScore(Detail d)
+        {
+            if (d == null) return;
+            string id = d.date + "|" + d.home + "|" + d.away;
+            if (!int.TryParse(d.hs, out int h) || !int.TryParse(d.@as, out int a)) return;
+            if (id == _heldMatch && d.replay == "True")
+            {
+                if (h < _heldHome) { h = _heldHome; d.hs = h.ToString(CultureInfo.InvariantCulture); }
+                if (a < _heldAway) { a = _heldAway; d.@as = a.ToString(CultureInfo.InvariantCulture); }
+            }
+            _heldMatch = id; _heldHome = h; _heldAway = a;
+        }
+        private static DateTime _lastAt;
+
+        /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
+        public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+
+        /// <summary>
+        /// The one-second tick (SeasonSpec.BuildMatchTick): clock, score, screen state and team numbers laid over the
+        /// last full answer. Null when there is nothing to update. Never throws.
+        /// </summary>
+        public static string Tick(GameRecord r)
+        {
+            try
+            {
+                var last = _last;
+                if (last?.match == null) return null;
+                string note = Note;
+                var f = Fixture(r, SeasonSpec.MatchView);
+                Note = note;
+                var m = DetailOf(f, last.club, true, last.match.date, null);
+                if (m == null || !m.live || m.home != last.match.home || m.away != last.match.away) return null;
+                var d = last.match;
+                if (m.time != null) d.time = m.time;
+                d.hs = m.hs ?? d.hs; d.@as = m.@as ?? d.@as;
+                d.replay = m.replay ?? d.replay;
+                HoldScore(d);
+                d.overview = m.overview ?? d.overview; d.highlight = m.highlight ?? d.highlight;
+                d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
+                if (m.hStats != null && m.hStats.Count >= 6) d.hStats = m.hStats;
+                if (m.aStats != null && m.aStats.Count >= 6) d.aStats = m.aStats;
+                last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                return JsonSerializer.Serialize(last, Options);
+            }
+            catch (Exception) { return null; }
         }
     }
 }

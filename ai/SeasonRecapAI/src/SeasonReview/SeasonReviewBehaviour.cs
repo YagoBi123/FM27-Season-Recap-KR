@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch, LiveProbe, LiveTick }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -97,7 +97,32 @@ namespace SeasonReview
 
         public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
 
+        // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
+        // while a match is on, and whenever a single frame cost more than 25 ms.
+        private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum;
+        private DateTime _frameLogAt = DateTime.UtcNow;
+        private void NoteFrame(long ticks)
+        {
+            _frameCount++;
+            _frameTicksSum += ticks;
+            if (ticks > _frameTicksMax) _frameTicksMax = ticks;
+            double ms = ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (ms > 8) _frameSlow++;
+            var now = DateTime.UtcNow;
+            if (now - _frameLogAt < TimeSpan.FromSeconds(60)) return;
+            if (MatchByRead || _frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 25)
+                Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames, average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}");
+            _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0;
+        }
+
         public void Update()
+        {
+            long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { UpdateCore(); }
+            finally { try { NoteFrame(System.Diagnostics.Stopwatch.GetTimestamp() - frameStart); } catch (Exception) { } }
+        }
+
+        private void UpdateCore()
         {
             try
             {
@@ -106,7 +131,7 @@ namespace SeasonReview
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
-                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch) DeferActiveRead();
+                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick) DeferActiveRead();
                 _reader.Tick();
                 if (_reader.Busy)
                 {
@@ -131,11 +156,23 @@ namespace SeasonReview
                     else StartHotkeyReport();
                     return;
                 }
+                // v5.13.1: is a match on? Asked (not peeked) every 6 seconds while a dashboard is open and no match is known.
+                if (LiveServer.Running && DateTime.UtcNow >= _nextMatchProbe && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && !MatchByRead)
+                {
+                    _nextMatchProbe = DateTime.UtcNow.AddSeconds(6);
+                    if (TryMatchProbe()) return;
+                }
                 // Yagobi during a match: the live table and the other scores, every 20 seconds.
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchRead && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
                 {
                     _nextMatchRead = DateTime.UtcNow.AddSeconds(LiveMatchSeconds);
                     if (TryLiveMatch()) return;
+                }
+                // v5.13.1: between the full reads, a one-second look at the running match (clock, score, screen state).
+                if (LiveServer.Running && DateTime.UtcNow >= _nextMatchTick && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
+                {
+                    _nextMatchTick = DateTime.UtcNow.AddSeconds(1);
+                    if (TryMatchTick()) return;
                 }
                 // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextLiveCheck && LiveHub.ClientActive)
@@ -378,7 +415,54 @@ namespace SeasonReview
         }
 
         private static bool InMatch(SI.Bindable.Bindings bindings) =>
-            GameReader.Peek(bindings, "IsDuringMatch") == "True" || GameReader.Peek(bindings, "IsViewingMatch") == "True";
+            GameReader.Peek(bindings, "IsDuringMatch") == "True" || GameReader.Peek(bindings, "IsViewingMatch") == "True" || MatchByRead;
+
+        // v5.13.1: the peek above only sees values the game's own screen happens to have bound; in the real game it
+        // stayed empty during a match. So the match state is also ASKED for (a four-value read every few seconds
+        // while a dashboard is open) and remembered here for a minute.
+        private static bool _matchByRead;
+        private static DateTime _matchByReadAt;
+        private static string _matchStateLogged;
+        private static bool MatchByRead => _matchByRead && DateTime.UtcNow - _matchByReadAt < TimeSpan.FromSeconds(60);
+
+        private static void NoteMatchState(GameRecord r, string source)
+        {
+            try
+            {
+                string during = r.Get("IsDuringMatch"), viewing = r.Get("IsViewingMatch");
+                string next = r.Items(SeasonSpec.MatchNext).FirstOrDefault()?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".NextFixture.IsLiveMatch");
+                string last = r.Items(SeasonSpec.MatchLast).FirstOrDefault()?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".LastFixture.IsLiveMatch");
+                bool on = during == "True" || viewing == "True" || next == "True" || last == "True";
+                _matchByRead = on;
+                _matchByReadAt = DateTime.UtcNow;
+                string state = $"during={during ?? "-"} viewing={viewing ?? "-"} nextLive={next ?? "-"} lastLive={last ?? "-"}";
+                if (state != _matchStateLogged) Plugin.L.LogInfo($"Yagobi match state ({source}): {_matchStateLogged = state}");
+            }
+            catch (Exception) { }
+        }
+
+        private DateTime _nextMatchProbe;
+        private bool TryMatchProbe()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || GameReader.Peek(bindings, "GameProcessing") == "True") return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchProbe(), OnMatchProbe)) return false;
+                _bindings = bindings;
+                _job = Job.LiveProbe;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        private void OnMatchProbe(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            NoteMatchState(raw, "probe");
+            if (MatchByRead) _nextMatchRead = DateTime.MinValue; // a match just started: read it now
+        }
 
         private static bool BusyInGame(SI.Bindable.Bindings bindings) =>
             GameReader.Peek(bindings, "GameProcessing") == "True" || InMatch(bindings);
@@ -684,10 +768,12 @@ namespace SeasonReview
         private DateTime _nextLiveCheck = DateTime.MinValue;
 
         /// <summary>Starts a live read when the dashboard wants one and the game is idle. Never throws.</summary>
-        private const int LiveMatchSeconds = 20;
+        private const int LiveMatchSeconds = 10;
         private DateTime _nextMatchRead;
 
         /// <summary>Starts the small live-match read when a match is on (never between matches).</summary>
+        private DateTime _matchReadStart;
+        private int _matchReads;
         private bool TryLiveMatch()
         {
             try
@@ -695,6 +781,7 @@ namespace SeasonReview
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || !InMatch(bindings)) return false;
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(), OnLiveMatch)) return false;
+                _matchReadStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveMatch;
                 return true;
@@ -706,14 +793,56 @@ namespace SeasonReview
             }
         }
 
+        private DateTime _nextMatchTick, _tickStart;
+        private int _ticks;
+        private double _tickMs;
+
+        private bool TryMatchTick()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null) return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(), OnMatchTick)) return false;
+                _tickStart = DateTime.UtcNow;
+                _bindings = bindings;
+                _job = Job.LiveTick;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        private void OnMatchTick(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                string json = LiveMatch.Tick(raw);
+                if (json != null) LiveHub.PublishMatch(json);
+                _tickMs += (DateTime.UtcNow - _tickStart).TotalMilliseconds;
+                if (++_ticks % 300 == 1)
+                {
+                    var v = raw.Items(SeasonSpec.MatchView).FirstOrDefault();
+                    Plugin.L.LogInfo($"Yagobi match tick #{_ticks}: average {_tickMs / Math.Max(1, _ticks == 1 ? 1 : 30):0} ms, {(json == null ? "no update" : "ok")}; clock={v?.Get("MatchTime")} score={v?.Get("MatchHomeScore")}-{v?.Get("MatchAwayScore")} overview={v?.Get("IsInOverview")} highlight={v?.Get("MatchHighlightVisibility")} replay={v?.Get("MatchIsInReplay")} stats={v?.Values.Count(x => x.Key.StartsWith("Stats.", StringComparison.Ordinal))}");
+                    _tickMs = 0;
+                }
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi match tick failed: " + e.Message); }
+        }
+
         private void OnLiveMatch(GameRecord raw)
         {
             _job = Job.None;
             _bindings = null;
             try
             {
+                NoteMatchState(raw, "live");
                 string json = LiveMatch.Build(raw);
+                try { if (++_matchReads <= 3 || _matchReads % 60 == 0) Plugin.L.LogInfo($"Yagobi match read #{_matchReads}: {(DateTime.UtcNow - _matchReadStart).TotalMilliseconds:0} ms, {(json == null ? "nothing live" : json.Length + " bytes")}; {LiveMatch.Note2}; {LiveMatch.Note}"); } catch (Exception) { }
+                try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
                 if (json != null) LiveHub.PublishMatch(json);
+                if (_matchReads == 8 && MatchByRead) Probe.MatchTree(); // developer flag file only
             }
             catch (Exception e)
             {
@@ -805,6 +934,7 @@ namespace SeasonReview
                 }
                 LiveHub.PublishStats(json, SeasonDataBuilder.Date(raw.Get("CurrentGameDate")));
                 Plugin.L.LogInfo($"Yagobi stats: {players} players, {boards} league boards, {LiveStats.LastTeamBoards} team boards.");
+                try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
             }
             catch (Exception e)
             {

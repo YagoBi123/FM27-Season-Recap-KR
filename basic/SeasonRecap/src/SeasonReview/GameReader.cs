@@ -23,6 +23,7 @@ namespace SeasonReview
         private const int MaxOpenRequests = 384;
         private const int ScopesPerFrame = 6, ListItemsPerFrame = 12, PollsPerFrame = 72, CleanupPerFrame = 72;
         private const int RequestFrames = 240;
+        private int _requestFrames = RequestFrames;
         private const int MaxFrames = 60 * 90;     // hard stop
         private const int MaxScopes = 4000;        // safety cap on objects visited
         private const int MaxAwardEntries = 480;
@@ -91,12 +92,64 @@ namespace SeasonReview
             _result = new GameRecord();
             _frames = _scopeCount = _privateCount = _cleanupIndex = _answered = _requested = 0;
             _seasonYear = spec.SeasonYear;
+            _requestFrames = spec.RequestFrames > 0 ? spec.RequestFrames : RequestFrames;
             _awardEntries = 0;
             // Keep the subscription alive. Read its cached value in Tick, never inside the game's update callback.
             _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
 
             _scopes.Enqueue(new Scope { Root = game.Key, Spec = spec, GameRecord = _result });
+            foreach (var global in spec.Globals) ParkGlobal(bindings, global);
             return true;
+        }
+
+        /// <summary>
+        /// v5.13.1: an object the game keeps at the top of its tree (the running "Match"): a fresh holder of the same
+        /// object goes on a private node with the spec's contexts, exactly like a list item. Nothing is written to the
+        /// game's own node. Never throws; a missing node simply leaves the list empty.
+        /// </summary>
+        private void ParkGlobal(Bindings bindings, ListSpec global)
+        {
+            try
+            {
+                var node = FindTopNode(bindings, global.Path);
+                Il2CppSystem.Object payload = null;
+                try { payload = node?.Value?.Get(); } catch (Exception) { }
+                if (payload == null) { _result.ListNotes[global.Key] = node == null ? "no node" : "no object"; return; }
+                var record = new GameRecord();
+                _result.Lists[global.Key] = new List<GameRecord> { record };
+                try { _result.ListNotes[global.Key] = "type " + payload.GetIl2CppType().FullName; } catch (Exception) { }
+                string container = ContainerName(_privateCount++);
+                foreach (var context in global.Item.Contexts)
+                {
+                    if (context.Value is bool flag) SetContext(container, context.Key, TypedValue.Create(flag));
+                    else if (!ReferenceEquals(context.Value, Spec.Self)) SetContext(container, context.Key, TypedValue.Create(Convert.ToInt32(context.Value)));
+                }
+                var span = Il2CppMemory.AsSpan(container + ".src");
+                var key = _bindings.Set(ref span, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+                _scopes.Enqueue(new Scope { Root = key, Spec = global.Item, GameRecord = record });
+            }
+            catch (Exception e) { Plugin.L.LogDebug($"Skipped the top-level '{global.Path}': {e.Message}"); }
+        }
+
+        private static Bindings.Node FindTopNode(Bindings bindings, string name)
+        {
+            var root = bindings.m_root;
+            if (root == null) return null;
+            for (var top = root.FirstChild; top != null; top = top.NextSibling)
+            {
+                if (string.Equals(top.Name, name, StringComparison.Ordinal) && top.Value != null) return top;
+                for (var child = top.FirstChild; child != null; child = child.NextSibling)
+                    if (string.Equals(child.Name, name, StringComparison.Ordinal) && child.Value != null && IsGameSibling(top)) return child;
+            }
+            return null;
+        }
+
+        // Only the level that also holds "game" counts (other mods park their own "Match" copies deeper).
+        private static bool IsGameSibling(Bindings.Node parent)
+        {
+            for (var child = parent.FirstChild; child != null; child = child.NextSibling)
+                if (IsGame(child)) return true;
+            return false;
         }
 
         /// <summary>Call once per frame.</summary>
@@ -295,7 +348,7 @@ namespace SeasonReview
                 var key = _bindings.Bind(ref root, ref span, _owner, _callback);
                 _open.Enqueue(new Request
                 {
-                    Key = key, Path = resultPath, GameRecord = scope.GameRecord, List = list, Deadline = _frames + RequestFrames,
+                    Key = key, Path = resultPath, GameRecord = scope.GameRecord, List = list, Deadline = _frames + _requestFrames,
                     TeamContext = scope.TeamContext,
                 });
                 _requested++;

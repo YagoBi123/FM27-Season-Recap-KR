@@ -19,6 +19,8 @@ namespace SeasonReview
         public string PlayerPath;
         public string CompetitionIdPath;
         public int SeasonYear;
+        /// <summary>How many frames an unanswered value is waited for (0 = the reader's default). Small for the match tick.</summary>
+        public int RequestFrames;
 
         /// <summary>
         /// Context values some properties need (e.g. "YearIndex" for a fixture list). They are
@@ -43,6 +45,13 @@ namespace SeasonReview
 
         /// <summary>Reads one referenced object with its own spec (and contexts).</summary>
         public Spec Object(string path, Spec item, string key = null) => List(path, item, 1, key);
+
+        /// <summary>
+        /// Objects the game keeps beside "game" at the top of its tree while they exist (the running "Match").
+        /// Path = the node's name; read like one list item (with the item spec's contexts) into the list named Key.
+        /// </summary>
+        public readonly List<ListSpec> Globals = new();
+        public Spec Global(string name, Spec item, string key) { Globals.Add(new ListSpec { Path = name, Key = key, Item = item, MaxItems = 1 }); return this; }
     }
 
     internal sealed class ListSpec

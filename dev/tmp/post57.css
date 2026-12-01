@@ -1026,3 +1026,9 @@ body.mini .mini-head2 .mh-t { min-width: 0; flex: 1 1 0; overflow: hidden; } bod
 .mtc-rep .mtc-grid.two > .mtc-col:first-child { grid-column: auto; }
 @container mtc (max-width: 760px) { .mtc-rep .mtc-grid.two { grid-template-columns: minmax(0,1fr); } }
 .mtc-seasonc { container-type: inline-size; } @container (max-width: 330px) { .mtc-seasonc .mtc-sr { grid-template-columns: minmax(0,1fr) 22px 50px 40px; } .mtc-seasonc .mtc-sr .wdl, .mtc-seasonc .mtc-sr span:last-child { display: none; } }
+
+/* v5.13.1: menu names stay on one line (경기 기록실 · 클럽하우스 broke into two) */
+#subs .sub > span:not(.nv-star) { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
+/* v5.13.1: one more head button (자동 숨김) must still fit the 380px mini card */
+.mini-head2 .mh-t { min-width: 0; flex: 1 1 0; } .mini-head2 .mh-t b, .mini-head2 .mh-t span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-head2 .mini-tag { flex: none; } .mini-head2 .mh-btn { flex: none; gap: 2px; } .mini-head2 .mh-btn button { width: 25px; } .mh-btn button.on { color: var(--accent, #ff5a4d); border-color: currentColor; }

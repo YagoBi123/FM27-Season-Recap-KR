@@ -139,9 +139,13 @@ namespace SeasonReview
         /// During a match (Yagobi only): the league's live table and the latest scores of the other
         /// matches, as the game's own live table and scores screens show them. Small on purpose.
         /// </summary>
+        /// <summary>v5.13.1: four values that say whether a match is on (asked every few seconds while a dashboard is open).</summary>
+        public static Spec BuildMatchProbe() =>
+            new Spec().Value("IsDuringMatch", "IsViewingMatch", Team + ".NextFixture.IsLiveMatch", Team + ".LastFixture.IsLiveMatch");
+
         public static Spec BuildLiveMatch()
         {
-            var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
+            var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
                 "LeagueGamesLost", "LeagueGoalsFor", "LeagueGoalsAgainst", "LeaguePoints", "LeagueTableArrowState", "IsRisingUpTable", "IsFallingDownTable");
             spec.List(Division + ".CurrentLiveTableStages", new Spec().Context("LeagueTableType", 0).Value("IsLeagueStage")
@@ -149,12 +153,42 @@ namespace SeasonReview
             spec.List(Division + ".LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
                 "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScores);
             // v5.13: our own match as the game's match-stats screens show it (the live one is whichever of the two is live).
+            // v5.13.1 (seen in the real game): while our match is played, the next fixture has no stats yet; the match on
+            // screen is the game's "CurrentViewedFixture" (and the clock is the root "MatchTime").
+            spec.Global("Match", MatchSide(new Spec().Value(MatchLiveValues), true, MatchStatsHome, MatchPlayersHome), MatchView);
+            spec.Global("Match", MatchAwaySide(), MatchView + MatchAwayKey);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
+            spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
+            spec.Object(Team + ".LastFixture", MatchAwaySide(), MatchLast + MatchAwayKey);
             return spec;
         }
 
-        public const string MatchNext = "MatchNext", MatchLast = "MatchLast";
+        /// <summary>v5.13.1: the running match itself (the object the game's match screen shows): clock, score, what is on screen.</summary>
+        public static readonly string[] MatchLiveValues =
+        {
+            "FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
+            "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString",
+            "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating",
+            "MatchTime", "MatchTimeInMinutes", "MatchTimeWithoutAddedTime", "MatchPlaybackTime", "MatchInjuryTime", "AddedTime", "MatchStatePeriod",
+            "MatchHomeScore", "MatchAwayScore", "MatchScore", "MatchIsLive", "MatchHomeTeamName", "MatchAwayTeamName",
+            "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility",
+            "MatchCurrentTimeSlice", "MatchMaximumTimeSlice", "IsManaging", "IsSpectating",
+            "HomePossession", "AwayPossession", "HomeShots", "AwayShots", "HomeShotsOnTarget", "AwayShotsOnTarget",
+            "HomeExpectedGoals", "AwayExpectedGoals", "HomeCorners", "AwayCorners", "HomeFouls", "AwayFouls",
+        };
+
+        /// <summary>
+        /// v5.13.1: the one-second look at the running match: clock, score, what is on screen and the team numbers.
+        /// No players, no tables (those come with the ten-second read). Unanswered values are dropped after 40 frames.
+        /// </summary>
+        public static Spec BuildMatchTick() => new Spec { RequestFrames = 40 }
+            .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
+                "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
+                "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "Stats"), MatchView)
+            .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
+
+        public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
         public const string MatchStatsHome = "MatchStatsHome", MatchStatsAway = "MatchStatsAway";
         public const string MatchPlayersHome = "MatchPlayersHome", MatchPlayersAway = "MatchPlayersAway";
 
@@ -189,13 +223,33 @@ namespace SeasonReview
         /// <summary>v5.13: one of our fixtures with its match stats: both teams' totals and the players on the pitch.</summary>
         public static Spec MatchDetail()
         {
-            return new Spec().Value("FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name",
+            // v5.13.1: "isHomeTeam" is a context of the FIXTURE's own properties (Stats, PlayerMatchStats...), so it has to sit
+            // beside the fixture, not beside the answer. One fixture read per side (see MatchAwaySide).
+            var spec = new Spec().Value("FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name",
                     "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "IsLiveMatch",
-                    "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString", "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating")
-                .Object("Stats", new Spec().Context("isHomeTeam", true).Value(MatchTeamStats), MatchStatsHome)
-                .Object("Stats", new Spec().Context("isHomeTeam", false).Value(MatchTeamStats), MatchStatsAway)
-                .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", true).Value(MatchPlayerAll()), 14, MatchPlayersHome)
-                .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", false).Value(MatchPlayerAll()), 14, MatchPlayersAway);
+                    "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString", "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating",
+                    // While the match is being played the fixture is the game's match object: its clock and running score.
+                    "MatchTime", "MatchHomeScore", "MatchAwayScore", "MatchIsLive", "MatchTimeInMinutes", "MatchScore", "MatchStatePeriod",
+                    // The fixture's own running totals (the numbers of the game's score bar), used when "Stats" is not there yet.
+                    "HomePossession", "AwayPossession", "HomeShots", "AwayShots", "HomeShotsOnTarget", "AwayShotsOnTarget",
+                    "HomeExpectedGoals", "AwayExpectedGoals", "HomeCorners", "AwayCorners", "HomeFouls", "AwayFouls");
+            return MatchSide(spec, true, MatchStatsHome, MatchPlayersHome);
+        }
+
+        /// <summary>The away half of a fixture read with <see cref="MatchDetail"/> (same fixture, the other "isHomeTeam").</summary>
+        public static Spec MatchAwaySide() => MatchSide(new Spec().Value("HasResult"), false, MatchStatsAway, MatchPlayersAway);
+
+        /// <summary>Suffix of the list key that holds every player of the match (not only those on the pitch at the end).</summary>
+        public const string MatchPlayersFull = ".All", MatchAwayKey = ".Away";
+
+        private static Spec MatchSide(Spec spec, bool home, string statsKey, string playersKey)
+        {
+            return spec.Context("isHomeTeam", home)
+                // "Stats" is one small record (name -> number) handed over in one piece: asked for as a value, the reader
+                // flattens it into "Stats.TotalShots" and so on (seen in the real game: it cannot be listed).
+                .Value("Stats")
+                .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
+                .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull);
         }
 
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
@@ -282,6 +336,7 @@ namespace SeasonReview
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
             // v5.13: the numbers of the match we played last, for the match report.
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
+            spec.Object(Team + ".LastFixture", MatchAwaySide(), MatchLast + MatchAwayKey);
 
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",

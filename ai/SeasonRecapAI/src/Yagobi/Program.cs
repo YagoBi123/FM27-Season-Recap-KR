@@ -405,6 +405,8 @@ namespace Yagobi
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
+                else if (message == "mini:hide") SetGhost(true);
+                else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
                 else if (message == "win:max") { if (!_mini) WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
@@ -415,7 +417,7 @@ namespace Yagobi
                     && int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int percent))
                 {
                     _miniOpacity = Math.Max(30, Math.Min(100, percent)) / 100.0;
-                    try { if (_mini) Opacity = _miniOpacity; } catch (Exception) { }
+                    try { if (_mini && !_ghost) Opacity = _miniOpacity; } catch (Exception) { }
                 }
             };
             // Links out of the dashboard (the download page, for one) open in the usual browser.
@@ -457,9 +459,36 @@ namespace Yagobi
         /// <summary>Mini mode: a small window kept above the game with the table position, form
         /// and the next match. Its place is remembered separately from the big window's.</summary>
         private bool _tiny;
+        private bool _ghost;
+        [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
+        [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr window, int index, int value);
+
+        /// <summary>Mini mode "only on the 3D match": while hidden the small window is fully see-through and
+        /// clicks go to the game underneath. Only ever on in mini mode; any error leaves the window visible.</summary>
+        private void SetGhost(bool on)
+        {
+            if (!_mini) on = false;
+            if (on == _ghost) return;
+            _ghost = on;
+            try
+            {
+                const int ExStyle = -20, Transparent = 0x20;
+                int style = GetWindowLong(Handle, ExStyle);
+                Opacity = on ? 0.0 : (_mini ? _miniOpacity : 1.0);
+                SetWindowLong(Handle, ExStyle, on ? style | Transparent : style & ~Transparent);
+            }
+            catch (Exception e)
+            {
+                _ghost = false;
+                try { Opacity = _mini ? _miniOpacity : 1.0; } catch (Exception) { }
+                YLog.Write("미니 모드 자동 숨김 실패: " + e.Message);
+            }
+        }
+
         private void SetMini(bool on, bool tiny)
         {
             if (!_ready) return;
+            if (!on) SetGhost(false);
             float scale = DeviceDpi / 96f;
             if (on && _mini)
             {

@@ -37,6 +37,26 @@ namespace SeasonReview
 
         private static int _dumpIndex;
 
+        // Developer check of a running match: with these on, the tree dump also shows the plain values of nodes whose
+        // name is about the match on screen (clock, score, shots...). All of them are numbers the match screen shows.
+        private static bool _matchValues;
+        private static readonly string[] MatchWords = { "match", "score", "time", "possession", "shots", "goals", "minute", "period", "live" };
+
+        /// <summary>One tree dump with the match values, only when the developer flag file exists. Never throws.</summary>
+        public static void MatchTree()
+        {
+            try
+            {
+                var dir = Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview");
+                if (!File.Exists(Path.Combine(dir, "probe-match.flag"))) return;
+                if (!GameSubsystems.TryGet<BindingSubsystem>(out var subsystem)) return;
+                _matchValues = true;
+                try { WalkTree(subsystem, Path.Combine(dir, "probe-match-tree.txt")); }
+                finally { _matchValues = false; }
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Match tree dump failed: " + e.Message); }
+        }
+
         /// <summary>Returns the binding tree, or null (with a warning) when no game is loaded.</summary>
         public static Bindings Run(bool dump)
         {
@@ -112,7 +132,8 @@ namespace SeasonReview
                 // Binding variables and contexts are written in lower case by the game's UI files
                 // (property names are PascalCase); their values tell us which contexts lists need.
                 bool isVariable = (name.Length > 1 && name == lower && char.IsLetter(name[0]) && type != "ReferenceTypedValue")
-                                  || ContextNames.Contains(lower);
+                                  || ContextNames.Contains(lower)
+                                  || _matchValues && type != "ReferenceTypedValue" && MatchWords.Any(w => lower.Contains(w));
                 if (value != null && (isDate || isClub || isLabelUnderClub || isVariable))
                 {
                     shown = Safe(() => value.AsString());
@@ -130,7 +151,7 @@ namespace SeasonReview
                     writer.Write("  [");
                     writer.Write(type);
                     writer.Write(']');
-                    if (shown != null) { writer.Write("  = "); writer.Write(shown.Replace('\n', ' ')); }
+                    if (shown != null) { writer.Write("  = "); writer.Write(shown.Length > 80 ? shown.Substring(0, 80).Replace('\n', ' ') : shown.Replace('\n', ' ')); }
                     writer.WriteLine();
                 }
 
