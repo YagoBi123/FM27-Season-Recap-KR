@@ -12299,13 +12299,15 @@
   function byJudge(d, b, n, when) {
     n = n || b.now || {};
     var fee = b.loan || b.free ? 0 : gnMoney(b.fee) || 0, lo = gnMoney(n.v1), hi = gnMoney(n.v2), val = lo != null && hi != null ? (lo + hi) / 2 : lo != null ? lo : hi;
-    var r = fee > 0 && val != null ? val / fee : null, share = n.tp ? Math.min(1, (n.a || 0) / n.tp) : null, ga = (n.g || 0) + (n.x || 0);
+    var r = fee > 0 && val != null ? val / fee : null, v0 = b.v0 || null, tr = v0 && val != null && b.v0d && d.gameDate && lfDays(b.v0d, d.gameDate) >= 45 ? val / v0 : null, share = n.tp ? Math.min(1, (n.a || 0) / n.tp) : null, ga = (n.g || 0) + (n.x || 0);
     var days = b.date && d.gameDate ? lfDays(b.date, d.gameDate) : null, seed = 0; String(b.n || '').split('').forEach(function (c) { seed += c.charCodeAt(0); });
     var bad = [], badge = function (ic, t, why, tone) { bad.push({ ic: ic, t: t, why: why, k: tone || '' }); };
     var perGa = fee > 0 && ga > 0 ? fee / ga : null, feeTxt = b.fee || '';
     var money = function (v) { var u = String(b.fee || n.v1 || '').replace(/[\d.,\sKMBkmb]/g, '').replace(/[억만천조]/g, '').trim(); if (/원/.test(String(b.fee || n.v1 || ''))) return v >= 1e8 ? num(v / 1e8, 1) + '억 원' : num(v / 1e4) + '만 원'; return (u || '£') + (v >= 1e6 ? num(v / 1e6, 1) + 'M' : num(v / 1e3) + 'K'); };
     // Badges: each side of the deal, said a bit cheekily.
-    if (r != null && r >= 1.5) badge('📈', '가치 ' + num(r, 1) + '배', '주식이었으면 지금 팔고 은퇴해요.', 'up');
+    if (tr != null && tr >= 1.3) badge('🚀', '영입 뒤 가치 +' + Math.round((tr - 1) * 100) + '%', '우리 팀 오고 몸값이 올랐어요. 우리 덕이에요.', 'up');
+    else if (tr != null && tr <= 0.75) badge('🧊', '영입 뒤 가치 ' + Math.round((tr - 1) * 100) + '%', '몸값이 식고 있어요. 냉동 보관 중.', 'dn');
+    if (r != null && r >= 1.5) badge('📈', '이적료의 ' + num(r, 1) + '배', '주식이었으면 지금 팔고 은퇴해요.', 'up');
     else if (r != null && r <= 0.6) badge('📉', '가치 ' + Math.round(r * 100) + '%', '산 순간부터 반값 세일이 시작됐어요.', 'dn');
     if (perGa != null && n.a >= 5) badge('🧾', '공격P당 ' + money(perGa), ga >= 10 ? '포인트 적립률이 카드사보다 좋아요.' : '포인트 하나에 이 가격. 명품이네요.', perGa <= fee / 8 ? 'up' : '');
     if (share != null && n.tp >= 8 && share >= 0.85) badge('🦾', '철인 출석', '거의 다 뛰었어요. 노예 계약 아니냐는 소문이 있어요.', 'up');
@@ -12320,7 +12322,9 @@
     if (!n.here && b.s !== d.season) badge('✈️', '이미 떠남', '레전드관 → 떠난 선수 근황에서 이어서 봐요.', '');
     // The grade: value change, playing time, rating and points, each worth a few points.
     var pts = 0;
-    if (r != null) pts += Math.max(-4, Math.min(4, Math.log(r) / Math.log(1.3)));
+    // The game's value range runs high next to real fees, so the fee side counts a little and the change since we first saw him counts more.
+    if (r != null) pts += Math.max(-2.5, Math.min(2, Math.log(r) / Math.log(1.8)));
+    if (tr != null) pts += Math.max(-2.5, Math.min(2.5, Math.log(tr) / Math.log(1.25)));
     if (share != null && n.tp >= 4) pts += (share - 0.5) * 4;
     if (n.r && n.a >= 3) pts += Math.max(-3, Math.min(3, (n.r - 6.9) * 5));
     if (n.a >= 5) pts += Math.min(2, ga / n.a * 3);
@@ -12340,6 +12344,7 @@
       var k = lgId(a.id, a.player), b = S.b[k];
       if (!b) { b = S.b[k] = { n: a.player, id: a.id, s: d.season, date: a.date, fee: a.fee || null, free: !!a.free, loan: !!a.loan, from: a.club || null, fromId: a.clubId, cp: {} }; ch = true; }
       var n = byNow(d, a); if (JSON.stringify(b.now) !== JSON.stringify(n)) { b.now = n; ch = true; }
+      if (!b.v0 && (n.v1 || n.v2)) { var l0 = gnMoney(n.v1), h0 = gnMoney(n.v2); b.v0 = l0 != null && h0 != null ? (l0 + h0) / 2 : l0 != null ? l0 : h0; b.v0d = d.gameDate; ch = true; }
       if (b.s === d.season && tro[d.season] && n.a >= 5 && !b.tro) { b.tro = 1; ch = true; }
       var freeze = function (key, label) { if (b.cp[key] || b.s !== d.season) return; if (byJudge(d, b, n).gr === 'W' && key === 'mid') return; var j = byJudge(d, b, n, key); b.cp[key] = { gr: j.gr, t: j.t, ic: j.ic, a: n.a, g: n.g, x: n.x, r: n.r, v1: n.v1, v2: n.v2, d: d.gameDate }; ch = true; news.push([b, j, label]); };
       if (pct != null && pct >= 0.5) freeze('mid', '중간 정산');
@@ -12385,7 +12390,7 @@
       + '<div class="gn-ledger"><span class="k-good">🕵️ S <b>' + c('S') + '</b></span><span class="k-good">😎 A <b>' + c('A') + '</b></span><span class="k-fair">🤝 B <b>' + c('B') + '</b></span><span class="k-regret">🫠 C <b>' + c('C') + '</b></span><span class="k-regret">💸 D <b>' + c('D') + '</b></span><span>🌱 적응 중 <b>' + c('W') + '</b></span></div></div>'
       + (list.length ? '<div class="gn-grid">' + cards + '</div>' : '<div class="card"><p class="empty">해당하는 선수가 없어요.</p></div>')
       + (list.length > 12 ? '<button type="button" class="ghost sc-moreb" data-bymore>' + (state.byMore ? '접기 ▴' : '전체 ' + list.length + '명 보기 ▾') + '</button>' : '')
-      + '<p class="rt-key">등급은 여러 기준을 합쳐요: 이적료 대비 지금 가치(게임 프로필의 가치 범위 가운데값), 팀 경기 중 출전 비율, 평점, 경기당 공격 포인트, 자유 이적·임대 가산점, 트로피. 영입 60일 안이거나 3경기 미만이면 「적응 중」이에요. 중간 정산은 리그 일정 절반, 시즌 결산은 마지막 경기 때 그대로 얼려 둬요.</p>';
+      + '<p class="rt-key">등급은 여러 기준을 합쳐요: 이적료 대비 지금 가치(게임 프로필의 가치 범위 가운데값), 야고비가 처음 본 뒤 가치 변화, 팀 경기 중 출전 비율, 평점, 경기당 공격 포인트, 자유 이적·임대 가산점, 트로피. 영입 60일 안이거나 3경기 미만이면 「적응 중」이에요. 중간 정산은 리그 일정 절반, 시즌 결산은 마지막 경기 때 그대로 얼려 둬요.</p>';
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !state.data) return; var b;
