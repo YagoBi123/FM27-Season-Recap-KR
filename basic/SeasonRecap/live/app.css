@@ -3976,3 +3976,5 @@ body:has(.celebrate:not(.out)) .tw-ov.mon-ov, body:has(.wn-ov) .tw-ov.mon-ov { d
 html[data-theme="light"] .ca-t.top { color: #a16207; background: rgba(250, 204, 21, .28); } html[data-theme="light"] .ca-t.good { color: #15803d; } html[data-theme="light"] .ca-t.warn { color: #b45309; } html[data-theme="light"] .ca-t.bad { color: #b91c1c; }
 html[data-theme="light"] .ca-grade.gA b, html[data-theme="light"] .wr-c em.ok, html[data-theme="light"] .lr-e.good b { color: #15803d; } html[data-theme="light"] .ca-grade.gC b, html[data-theme="light"] .ca-grade.gD b, html[data-theme="light"] .wr-c em.no, html[data-theme="light"] .lr-e.bad b, html[data-theme="light"] .wr-hero.hot .wr-clock b { color: #b91c1c; }
 html[data-theme="light"] .lr-l > i { color: #111; }
+.wr-none { margin: 2px 0 6px; font-size: 12.5px; color: var(--muted); } .wr-need .dk-brief { margin-top: 4px; }
+.wr-nums b.sm { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; }
