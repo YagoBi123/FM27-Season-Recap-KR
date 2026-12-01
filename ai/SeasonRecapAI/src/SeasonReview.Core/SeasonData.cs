@@ -966,9 +966,9 @@ namespace SeasonReview
                 Loan = Bool(t.Get("IsOnLoan")),
                 Date = Date(t.Get("Date")),
             };
-            TransferDeal Out(GameRecord t)
+            TransferDeal Out(GameRecord t) => Now(Deal(t, false), t);
+            TransferDeal Now(TransferDeal deal, GameRecord t)
             {
-                var deal = Deal(t, false);
                 try
                 {
                     deal.NowClub = Text(t.Get("Player.Club.Name"));
@@ -998,7 +998,7 @@ namespace SeasonReview
                 catch (Exception) { /* the deal itself is enough */ }
                 return deal;
             }
-            data.Arrivals = root.Items(SeasonSpec.TransfersIn).Select(t => Deal(t, true)).ToList();
+            data.Arrivals = root.Items(SeasonSpec.TransfersIn).Select(t => Now(Deal(t, true), t)).ToList();
             data.Departures = root.Items(SeasonSpec.TransfersOut).Select(Out).ToList();
             data.PastDepartures = new List<TransferDeal>();
             for (int back = 1; back <= SeasonSpec.PastTransferYears; back++)

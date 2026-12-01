@@ -764,6 +764,11 @@ namespace SeasonReview
             public long? id, clubId;
             public double amount;
             public bool loan, free;
+            // v5.16: how a signing is doing now (value range as the profile shows it, still with us, season numbers).
+            public string vmin, vmax, nowClub;
+            public long? nowClubId;
+            public int? age, apps, goals, assists;
+            public double? rating;
         }
 
         internal sealed class Meet { public string date, res; public int gf, ga; public bool home; }
@@ -1229,6 +1234,8 @@ namespace SeasonReview
             {
                 player = t.Player, club = t.OtherClub, id = t.PersonId, clubId = t.OtherClubId, date = Day(t.Date),
                 amount = t.Fee, loan = t.Loan, free = !t.Loan && t.Fee <= 0, fee = t.Fee > 0 ? M(t.Fee) : null,
+                vmin = t.NowValueMin, vmax = t.NowValueMax, nowClub = t.NowClub, nowClubId = t.NowClubId, age = t.NowAge,
+                apps = t.NowApps, goals = t.NowGoals, assists = t.NowAssists, rating = t.NowRating,
             };
             // The lists' own totals (the game's season figures can also count instalments and add-ons).
             double inTotal = d.Arrivals.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee));

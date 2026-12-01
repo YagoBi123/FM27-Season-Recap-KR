@@ -480,7 +480,7 @@ namespace SeasonReview
             spec.Object(Team, new Spec()
                 .Context("team", Spec.Self).Context("Year", seasonYear).Context("TransferType", 0).Context("human", Spec.Human)
                 .Value("Division.SeasonTransferInfo.SeasonTransfersNetSpend")
-                .List(TransfersIn, transfer, 80)
+                .List(TransfersIn, departure, 80)
                 .List(TransfersOut, departure, 80), Transfers);
             // v5.16: the departures of the seasons before (same list, earlier "Year"). An empty answer just leaves them out.
             for (int back = 1; back <= PastTransferYears && seasonYear > 1900; back++)
