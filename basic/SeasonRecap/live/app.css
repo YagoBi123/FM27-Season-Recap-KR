@@ -6233,3 +6233,5 @@ body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; positi
 .sbx-facup.sbx-shield { --sb-bg: linear-gradient(115deg, transparent 0 86%, #d4002a 86%), linear-gradient(0deg, #d4002a 0 6px, transparent 6px), radial-gradient(500px 200px at 30% 0, #ffffff, #e9ecf2); }
 .sbx-pl, .sbx-champ, .sbx-eflcup, .sbx-europe { --sb-bg2: none; }
 .sbx-pl { --sb-bg: radial-gradient(500px 180px at 85% 120%, rgba(4,245,255,.25), transparent 70%), radial-gradient(500px 180px at 10% -30%, rgba(233,0,82,.25), transparent 70%), linear-gradient(115deg, #3d0042, #2a0030 55%, #1c0022); }
+/* PC 2026-12-02: the wider 비서 bubble covered the right end of the scoreboard; keep the board clear of it */
+@media (min-width: 1541px) { .mtc-live.full .mtc-sb.sbx { margin-right: calc(clamp(360px, calc(50% - 320px), 660px) + 12px); } }

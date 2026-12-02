@@ -26,7 +26,7 @@
     if (S.polling) return;
     S.polling = true;
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) { } }, 1500);
-    fetch('/api/pitch?since=' + S.seq, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch('/api/pitch?since=' + S.seq, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.text(); }).then(function (tx) { var j = JSON.parse(String(tx).replace(/"ku":(?=[,}\]])/g, '"ku":null')); /* old DLL wrote "ku":, */
       clearTimeout(tm); S.polling = false; S.lastAns = Date.now(); S.err = 0;
       S.note = j.note || ''; S.still = +j.still || 0;
       if (j.seq < S.seq) S.frames = []; // the game restarted
