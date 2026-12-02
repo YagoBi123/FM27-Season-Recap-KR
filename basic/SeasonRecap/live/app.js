@@ -13261,6 +13261,9 @@
     var BQ = state.bxQ || (state.bxQ = {}), bid = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), bq = BQ[bid], now = Date.now(),
         nR = function (home) { return (ev || []).filter(function (e) { return e.k === 'red' && !!e.home === home; }).length; };
     if (!bq) bq = BQ[bid] = { hs: m.hs, as: m['as'], rh: nR(true), ra: nR(false), ph: 0, pa: 0, fh: 0, fa: 0 };
+    // VAR: FM gives no VAR flag, but a score that goes back down mid-match is a goal the VAR ruled out
+    if (live && bq.hs != null && bq.hs !== '' && m.hs != null && +m.hs < +bq.hs) bq.vh = now + 10000;
+    if (live && bq['as'] != null && bq['as'] !== '' && m['as'] != null && +m['as'] < +bq['as']) bq.va = now + 10000;
     if (live) { if (String(m.hs) !== String(bq.hs)) bq.ph = now; if (String(m['as']) !== String(bq['as'])) bq.pa = now; if (nR(true) > bq.rh) bq.fh = now + 5000; if (nR(false) > bq.ra) bq.fa = now + 5000; }
     bq.hs = m.hs; bq['as'] = m['as']; bq.rh = nR(true); bq.ra = nR(false);
     var popW = function (t) { return t && now - t > 5500 && now - t < 11000; };   // after the 6-second GOAL takeover
@@ -13268,7 +13271,7 @@
     var ph = mcSt(m, true, 'TotalPossession'), pa = mcSt(m, false, 'TotalPossession'), pos = ph != null && pa != null && ph + pa > 0 ? Math.round(ph / (ph + pa) * 100) : null;
     var hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0'), P = live ? sbxPens(m) : null;
     var t = String(m.time || ''), min = mcMinute(m), add = t.match(/\+\s*(\d+)/);
-    var half = !live ? '종료' : P ? '승부차기' : add ? '추가 시간' : min == null ? '킥오프' : min <= 45 ? '전반' : min <= 90 ? '후반' : min <= 101 ? '추가 시간' : '연장';
+    var per = String(m.period || ''), half = !live ? '종료' : P ? '승부차기' : /^HalfTime$/i.test(per) ? '하프타임' : /^FullTime$/i.test(per) ? '경기 종료' : /^KickOff$/i.test(per) ? '킥오프' : /ExtraTime.*Half|ExtraTimeHalf/i.test(per) ? (/Half.?Time/i.test(per) ? '연장 휴식' : '연장') : add ? '추가 시간' : min == null ? '킥오프' : min <= 45 ? '전반' : min <= 90 ? '후반' : min <= 101 ? '추가 시간' : '연장';
     var clk = !live ? '<b>FT</b><small>' + esc(m.date ? md(m.date) : '경기 종료') + '</small>'
       : P ? '<b>PK</b><small>' + (P.h != null ? esc(P.h) + ' : ' + esc(P.a) : '승부차기') + '</small>'
       : '<b>' + esc(t.replace(/\+.*$/, '').replace(/'/g, '') || 'LIVE') + '<i>\'</i></b>' + (add ? '<em>+' + add[1] + '</em>' : '') + '<small>' + half + '</small>';
@@ -13279,7 +13282,11 @@
       + '<span class="bx-t a">' + mcLogo(m.awayLogo, m.away) + '<b>' + esc(m.away) + '</b><b class="cd">' + esc(sbxCode(m.away)) + '</b>' + rc(false) + '</span>'
       + '<span class="bx-clk' + (P ? ' pso' : '') + '">' + (live && !P ? '<u></u>' : '') + clk + (m.stage ? '<s>' + esc(m.stage) + '</s>' : '') + '</span>'
       + (pos != null ? '<span class="bx-pos" style="--p:' + pos + '%"><b>' + pos + '%</b><i><u></u></i><small>점유율</small><b>' + (100 - pos) + '%</b></span>' : '')
-      + '<div class="bx-g sb-g h">' + (gh || '') + '</div><div class="bx-g sb-g a">' + (ga || '') + '</div>' + (lt && !/sbx-lt add/.test(lt) ? lt : '') + '</div>';
+      + '<div class="bx-g sb-g h">' + (gh || '') + '</div><div class="bx-g sb-g a">' + (ga || '') + '</div>' + (function () {
+        var vh = now < (bq.vh || 0), va = now < (bq.va || 0), chip = function (side) { return '<div class="sbx-lt ' + side + ' k-var"><i class="var-i">VAR</i><b>골 취소</b><span>비디오 판독</span></div>'; };
+        var keep = lt && !/sbx-lt add/.test(lt) && !(vh && /sbx-lt h/.test(lt)) && !(va && /sbx-lt a/.test(lt));
+        return (keep ? lt : '') + (vh ? chip('h') : '') + (va ? chip('a') : '');
+      })() + '</div>';
   }
   // ══ Big match mode (jacob 2026-12-02 "라이벌전 좋다 결승이나 그럴때도"): derbies, finals, title and survival deciders,
   // play-offs, European knockouts. One shared signal: YG.bigMatch(d) → { kind, label, heat 1–3, tag, sub }, and body classes
