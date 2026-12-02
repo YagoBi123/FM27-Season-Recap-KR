@@ -6398,6 +6398,13 @@
 
   // Money as the game writes it ("£12.5M", "€800K", "12억 5,000만"): a number to compare two amounts
   // written the same way (a fee and a value range). Null when it cannot be read.
+  // v5.19: an amount in the game's base unit (the DLL's *Raw numbers and deal amounts, pounds) shown the way the game
+  // shows money. On a Korean game that is 원: the rate comes from the transfer budget, which the DLL sends both ways.
+  function moneyRate(d) { var mk = (d && d.market) || {}, t = String(mk.transferBudget || ''), raw = +mk.transferBudgetRaw || 0, shown = /원/.test(t) ? parseMoney(t) : null; return shown && raw ? shown / raw : 0; }
+  function moneyFmt(a, won) { var sg = a < 0 ? '-' : ''; a = Math.abs(+a || 0); if (!won) return sg + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); return sg + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.?0+$/, '') + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); }
+  function moneyRaw(d, v) { var r = moneyRate(d); return moneyFmt((+v || 0) * (r || 1), !!r); }
+  // A value already in the game's display money (parsed from its own text, e.g. a scouted value range).
+  function moneyShown(d, v) { return moneyFmt(v, !!moneyRate(d)); }
   function parseMoney(text) {
     if (text == null) return null;
     var s = String(text).replace(/\s+/g, '');
@@ -6570,7 +6577,7 @@
   function windowHero(d) {
     var all = savedWindows(d), ids = Object.keys(all).sort().reverse(), L = windowLive(d);
     if (!ids.length && !L) return '';
-    var M = function (n) { return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; };
+    var M = function (n) { return moneyRaw(d, n); };
     var live = '';
     if (L) {
       var r = L.r || { buys: [], sells: [], grade: ['?', '평가 보류'], spent: 0, got: 0 }, g = r.grade[0];
@@ -6593,7 +6600,7 @@
     var perf = {}; try { gradeSignings(d).forEach(function (x) { perf[cleanName(x.t.player)] = x.key; }); } catch (e) { }
     var fresh = r.live || !r.closedAt || (Date.parse(d.gameDate || '') - Date.parse(r.closedAt)) / 86400000 < 30;
     var old = document.querySelector('.tw-ov'); if (old) old.remove();
-    var M = function (n) { return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '£' + Math.round(n / 1e3) + 'K' : '£' + n; };
+    var M = function (n) { return moneyRaw(d, n); };
     var seed = 0; (r.id + (r.club || '')).split('').forEach(function (c) { seed = (seed * 31 + c.charCodeAt(0)) % 9973; });
     var pick = function (list, salt) { return list[(seed + salt * 7) % list.length]; };
     // Best and worst deal of the window (by the price verdict).
@@ -6900,7 +6907,7 @@
   function windowPopup(d, r) {
     var scored = r.buys.map(function (b) { return { x: b, buy: true, s: BUY_V[b.key][2] }; }).concat(r.sells.map(function (x) { return { x: x, buy: false, s: SELL_V[x.key][2] }; })).filter(function (z) { return z.s != null; }).sort(function (a, b) { return b.s - a.s; });
     var best = scored[0], worst = scored.length > 1 && scored[scored.length - 1].s < 3 ? scored[scored.length - 1] : null;
-    var M = function (n) { return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '£' + Math.round(n / 1e3) + 'K' : '£' + n; };
+    var M = function (n) { return moneyRaw(d, n); };
     var chip = function (z, label) { if (!z) return ''; var v = z.buy ? BUY_V[z.x.key] : SELL_V[z.x.key]; return '<div class="sum-deal"><span>' + label + '</span><b>' + esc(z.x.name) + '</b><em>' + v[0] + ' ' + v[1] + '</em></div>'; };
     summaryCard({ cls: 'tw-sum', go: '결산 자세히 보기', onGo: function () { openWindowReport(state.data || d, r.id); },
       html: '<div class="sum-top"><div class="tw-stamp g' + esc(r.grade[0]) + '"><small>단장 평가</small><b>' + esc(r.grade[0]) + '</b></div><div><span class="cb-kicker">📋 이적시장 마감</span><h2>' + esc(r.name) + ' 이적시장 결산</h2><p>' + esc(r.grade[1]) + ' — ' + esc(r.grade[2]) + '</p></div></div>'
@@ -10288,7 +10295,7 @@
   // v5.16.9: 영입 성적표 at a glance. Each signing is one equal-height card: big face, three number cells
   // (price → value, games, rating), one bold headline (AI text folds out). A grade bar sums up the window.
   var SG_BAND = { jackpot: 'ok', value: 'ok', hit: 'ok', good: 'ok', fine: 'ok', even: 'mid', meh: 'bad', flop: 'bad', bust: 'bad', disaster: 'bad', wait: 'wait', gone: 'wait' };
-  function sgMoney(n) { return !(n > 0) ? '' : n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 || n % 1e6 === 0 ? 0 : 1) + 'M' : '£' + Math.round(n / 1e3) + 'K'; }
+  function sgMoney(n) { return !(n > 0) ? '' : moneyRaw(state.data, n); }
   function korDate(iso) { if (!iso) return ''; var p = String(iso).split('-'); return p.length === 3 ? (+p[1]) + '월 ' + (+p[2]) + '일' : iso; }
   function signingReportCard(d) {
     var rows = gradeSignings(d);
@@ -15087,7 +15094,7 @@
     var W = wrWindow(d), C = dkCheck(d), mk = d.market || {}, g = d.gameDate || '', html = '';
     var inWin = function (x) { return W && W.open && W.from && x.date && x.date >= W.from && x.date <= g; };
     var ins = (mk.arrivals || []).filter(inWin), outs = (mk.departures || []).filter(inWin);
-    var bud = mk.transferBudgetRaw != null ? mk.transferBudgetRaw : null, wl = mk.wageLeftRaw != null ? mk.wageLeftRaw : null;
+    var bud = mk.transferBudgetRaw != null ? mk.transferBudgetRaw * (moneyRate(d) || 1) : null, wl = mk.wageLeftRaw != null ? mk.wageLeftRaw : null; // bud in display money, like the values it is compared with
     var big = W ? (W.open ? (W.left <= 0 ? 'D-DAY' : 'D-' + W.left) : 'D-' + W.left) : '–', el = W && W.open && W.len ? Math.max(0, Math.min(100, Math.round((W.len - W.left) * 100 / W.len))) : null;
     html += '<div class="card wr-hero' + (W && W.open ? ' open' : '') + (W && W.open && W.left <= 3 ? ' hot' : '') + '"><div class="wr-clock"><small>' + esc(W ? (W.open ? W.n + ' 마감까지' : W.n + ' 개장까지') : '이적시장') + '</small><b>' + big + '</b>' + (W && W.to ? '<em>' + esc(ymd(W.to)) + ' 마감</em>' : '') + (el != null ? '<i class="wr-prog"><i style="width:' + el + '%"></i></i>' : '') + '</div>'
       + '<div class="wr-nums"><div><small>남은 이적 예산</small><b>' + esc(mk.transferBudget || '–') + '</b>' + (mk.transferBudgetStart ? '<em>시작 ' + esc(mk.transferBudgetStart) + '</em>' : '') + '</div><div><small>주급 여유</small><b>' + esc(mk.wageLeft || '–') + '</b>' + (mk.wageBudget ? '<em>예산 ' + esc(mk.wageBudget) + '</em>' : '') + '</div>'
@@ -15099,7 +15106,7 @@
     var brief = need.map(function (r) {
       var slot = slots.filter(function (s) { return s.k === r.k; })[0], cands = [];
       try { if (slot) cands = scRank(d, slot, 'now').slice(0, 3); } catch (e) { }
-      var c = cands.map(function (x) { var v = x.pl.value, ok = bud == null || v == null ? null : v <= bud * 1.05; return '<div class="wr-c" data-scp="' + esc(x.pl.key) + '">' + faceHtml(x.pl.raw.id, x.pl.name, 'face xs') + '<span><b>' + esc(x.pl.name) + scSrcBadges(x.pl) + '</b><small>' + (x.pl.age || '?') + '세 · ' + esc(x.pl.club || '') + (x.up != null && x.up > 0 ? ' · 주전보다 +' + x.up : '') + '</small></span><em class="' + (ok == null ? '' : ok ? 'ok' : 'no') + '">' + (v != null ? '£' + num(Math.round(v / 1e5) / 10, 1) + 'M' : '가치 미확인') + (ok === false ? ' · 예산 초과' : '') + '</em><strong>' + Math.round(x.ev.total) + '</strong></div>'; }).join('');
+      var c = cands.map(function (x) { var v = x.pl.value, ok = bud == null || v == null ? null : v <= bud * 1.05; return '<div class="wr-c" data-scp="' + esc(x.pl.key) + '">' + faceHtml(x.pl.raw.id, x.pl.name, 'face xs') + '<span><b>' + esc(x.pl.name) + scSrcBadges(x.pl) + '</b><small>' + (x.pl.age || '?') + '세 · ' + esc(x.pl.club || '') + (x.up != null && x.up > 0 ? ' · 주전보다 +' + x.up : '') + '</small></span><em class="' + (ok == null ? '' : ok ? 'ok' : 'no') + '">' + (v != null ? moneyShown(d, v) : '가치 미확인') + (ok === false ? ' · 예산 초과' : '') + '</em><strong>' + Math.round(x.ev.total) + '</strong></div>'; }).join('');
       return '<div class="wr-need ' + r.lv + '"><div class="wr-nh"><span class="dk-tag ' + r.lv + '">' + (r.lv === 'bad' ? '급함' : '주의') + '</span><b>' + esc(r.k) + ' ' + esc(DK_KO[r.k] || '') + '</b><small>주전 ' + esc(r.st.map(function (p) { return lastName(p.name); }).join(', ') || '없음') + ' · 점수 ' + r.score + '</small></div>'
         + (c || (function () { var br = []; try { br = dkBrief(d, r); } catch (e) { } return '<p class="wr-none">' + (function () { var M0 = null; try { M0 = scModel(d); } catch (e) { } return M0 && M0.pool.length && !M0.list.length ? '후보 풀에는 ' + M0.pool.length + '명이 있지만 위 출처 필터에서 모두 꺼져 있어요. 스카우팅 화면에서 출처를 켜 주세요.' : '이 자리 후보가 아직 없어요. FM <b>선수 검색</b>에서 아래 조건으로 찾거나 <b>영입 명단</b>에 넣고, 스카우트 보고가 오면 1분 안에 여기서 비교해 드려요.'; })() + '</p>' + (br.length ? '<div class="dk-brief">' + br.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : ''); })()) + '</div>';
     }).join('');
@@ -15113,7 +15120,7 @@
     // The deals card: this window's when it is open, otherwise the whole season's, newest first.
     var winOn = !!(W && W.open && (ins.length || outs.length)), byD = function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); };
     var dIn = winOn ? ins : (mk.arrivals || []).slice().sort(byD), dOut = winOn ? outs : (mk.departures || []).slice().sort(byD), dT = winOn ? '이번 시장 거래' : '이번 시즌 거래';
-    var dSum = function (L) { var t = 0, n = 0; L.forEach(function (x) { if (x.amount > 0) { t += x.amount; n++; } }); return n ? (t >= 1e6 ? '£' + num(t / 1e6, 1) + 'M' : '£' + Math.round(t / 1e3) + 'K') : ''; };
+    var dSum = function (L) { var t = 0, n = 0; L.forEach(function (x) { if (x.amount > 0) { t += x.amount; n++; } }); return n ? moneyRaw(d, t) : ''; };
     var dN = (winOn ? esc(W.n) + ' · ' : '') + '영입 ' + dIn.length + (dSum(dIn) ? ' ' + dSum(dIn) : '') + ' · 방출 ' + dOut.length + (dSum(dOut) ? ' ' + dSum(dOut) : '');
     setTimeout(wrFitDeals, 0);
     html += '<div class="stack"><div class="card"><h3>🚪 내보낼 후보<small>22세 이상 · 거의 못 뛰는 순</small></h3>' + (outC.length ? outC.map(function (p) { return row(p, esc(posName(p.pos) || '') + ' · ' + (p.age || '?') + '세 · 출전 ' + Math.round(share(p) * 100) + '%' + (p.valueMin ? ' · ' + esc(p.valueMin) + '~' : ''), share(p) < 0.05 ? '전력 외' : '임대·판매', share(p) < 0.05 ? 'bad' : 'warn'); }).join('') : '<p class="empty">정리할 선수가 없어요.</p>') + '</div>'
