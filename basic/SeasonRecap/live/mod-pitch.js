@@ -147,6 +147,9 @@
     if (v.wrap.parentNode !== slot) { slot.innerHTML = ''; slot.appendChild(v.wrap); }
     if (!S.raf && S.live) S.raf = requestAnimationFrame(draw);
   }
+  // jacob PC 2026-12-02 "2d계속 깜박거리고": the game view re-renders every tick with an empty slot, and the pitch
+  // came back up to 300 ms later. Move it into the new slot in the same task (observer runs before paint).
+  try { new MutationObserver(function () { if (!S.inl || isMini) return; var sl = document.querySelector('[data-ypt-inline]'); if (sl && S.inl.wrap.parentNode !== sl) placeInline(); }).observe(document.body || document.documentElement, { childList: true, subtree: true }); } catch (e) { }
   function inlineOn() { return !!(S.inl && S.inl.wrap.isConnected && S.inl.wrap.offsetParent); }
   function ensureEl() {
     if (S.el) return S.el;
