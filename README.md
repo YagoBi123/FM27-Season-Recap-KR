@@ -33,6 +33,8 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 | **Esc** | 닫기 |
 | **Ctrl+F11** | HTML · Markdown 파일로 저장 |
 
+야고비 창에서 **?** 를 누르면 단축키 창이 열려요. 메뉴 키, 어디서나 쓰는 키(Ctrl+Shift+Y · Ctrl+Shift+H), 게임 안 결산 키(Ctrl+F6)를 눌러서 원하는 키로 바꿀 수 있어요.
+
 결산 파일은 `문서\Sports Interactive\Football Manager 27\SeasonReviews-KO`에 저장돼요.
 
 ### 업데이트 · 복구 · 제거
