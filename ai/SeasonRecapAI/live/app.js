@@ -12644,7 +12644,10 @@
     if (keep) { if (!E) E = { text: '감독님 옆에서 같이 보고 있어요.', k: 'idle', when: '', at: 0, hold: 0 }; show = true; }
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
     if (state.ovMove) { show = true; E = { text: '여기를 잡고 끌어서 옮기세요 · 완료는 Esc', k: 'move', when: '' }; }
-    var html = show ? coachAv() + '<p><b>' + esc(coachName()) + '</b>' + coNums(E.text) + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') : '';
+    // v5.18.5 (jacob: "보기 너무 별로고 사진은 더 크게", picked B): a big round photo and a speech bubble, the name
+    // line (name · 비서 · minute) over it. Numbers stand out without italics.
+    var cmn = E.k === 'half' ? '하프타임' : E.when && E.k !== 'idle' && E.k !== 'move' ? E.when : '';
+    var html = show ? '<span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(E.text) + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div>' : '';
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; root.classList.remove('out'); }
     root.classList.toggle('fade', !!(show && !keep && E.hold && now - E.at > E.hold - 1200));
     var fg = 'ov:fg:' + (ovCfg().top === 'any' ? 'any' : 'game'); if (state.ovFgSent !== fg) { state.ovFgSent = fg; hostMessage(fg); }
