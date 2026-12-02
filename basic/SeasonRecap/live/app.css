@@ -6937,3 +6937,25 @@ html.overlay #ovRoot.cap.sk-diamond .cap-ph .co-av { box-shadow: 0 0 0 3px #fff,
 
 /* v5.18.5 말투 팩: tones not bought yet are shown locked in the 비서 settings. */
 .co-tones button.co-lock { opacity: .55; cursor: not-allowed; border-style: dashed; }
+
+/* v5.18.5c (jacob: "자막이 너무 크고", "사진이랑 글씨 따로 크기 조절"): the photo and the words scale on their own
+   (--cap-zp, --cap-zf set from the 비서 settings; 보통 is the default, 아주 크게 the old size). Older lines stay solid:
+   dimmed by brightness, never see-through, so nothing of the game shows through them. */
+html.overlay #ovRoot.cap .cap-ph { zoom: var(--cap-zp, .667); }
+html.overlay #ovRoot.cap .cap-bd { zoom: var(--cap-zf, .853); }
+html.overlay #ovRoot.cap p.cap-o { zoom: var(--cap-zf, .853); }
+html.overlay #ovRoot.cap .cap-row { gap: 12px; }
+html.overlay #ovRoot.cap .cap-olds, html.overlay #ovRoot.cap.sk-chat .cap-olds { margin-left: calc(110px * var(--cap-zp, .667) + 12px); }
+html.overlay #ovRoot.cap.sk-cast .cap-olds { margin-left: calc(126px * var(--cap-zp, .667)); }
+html.overlay #ovRoot.cap.sk-cast .cap-row { gap: 0; }
+html.overlay #ovRoot.cap p.cap-o { opacity: 1 !important; filter: brightness(.94); }
+html.overlay #ovRoot.cap p.cap-o:first-child:not(:last-child) { filter: brightness(.84); }
+html.overlay #ovRoot.cap.idle { opacity: 1 !important; }
+html.overlay #ovRoot.cap.idle .cap-row { filter: brightness(.86); }
+/* the caption as it will look, inside the 비서 settings (its rules are copied from the ones above at run time) */
+.co-cappv { flex: 1 1 100%; min-height: 120px; padding: 14px 12px; border-radius: 10px; overflow: hidden; background: linear-gradient(180deg, #2f6b3a 0%, #24592f 55%, #1d4a27 100%); background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 60px, transparent 60px 120px), linear-gradient(180deg, #2f6b3a, #1d4a27); }
+.co-cappv .cappv { display: flex; font-family: inherit; }
+/* the name and the minute sit on small solid tags, readable over any part of the game without a shadow */
+html.overlay #ovRoot.cap .cap-nm { margin: 0 0 5px 2px; }
+html.overlay #ovRoot.cap .cap-nm b, html.overlay #ovRoot.cap .cap-nm i { display: inline-block; background: #0b101a; padding: 1px 7px 2px; border-radius: 4px; line-height: 1.35; }
+html.overlay #ovRoot.cap .cap-nm i { margin-left: 4px; }
