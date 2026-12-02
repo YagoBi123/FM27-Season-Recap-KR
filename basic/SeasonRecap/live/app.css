@@ -5744,3 +5744,4 @@ i.pl-sp.none { display: block; width: 54px; height: 18px; background: linear-gra
 @keyframes ovAl { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
 .ov-fan .fc-bd.bj, .ov-fan .fc-bd.mgr { display: inline-block; font-size: 9.5px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; line-height: 15px; color: #fff; } .ov-fan .fc-bd.bj { background: #e5484d; } .ov-fan .fc-bd.mgr { background: #2f9e6e; }
 .ov-fan .fc-n.st-bj { color: #ff8a8f; } .ov-fan .fc-n.st-mgr { color: #5fd4a0; }
+.ov-fan .fc-bd.me { display: inline-block; font-size: 9.5px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; line-height: 15px; background: linear-gradient(90deg, #f2ad3d, #ffd479); color: #1a1407; } .ov-fan .fc-n.st-me { color: #ffd479; }

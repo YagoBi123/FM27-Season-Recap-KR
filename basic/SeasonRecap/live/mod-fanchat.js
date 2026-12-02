@@ -12,7 +12,7 @@
 
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false, ovn: [5, 10, 16].indexOf(+c.ovn) >= 0 ? +c.ovn : 10, speed: c.speed || 'mid', troll: c.troll !== false, rival: c.rival !== false, don: c.don !== false }; }
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: [5, 10, 16].indexOf(+c.ovn) >= 0 ? +c.ovn : 10, speed: c.speed || 'mid', troll: c.troll !== false, rival: c.rival !== false, don: c.don !== false }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c); }
 
   // ── helpers ──
@@ -37,7 +37,7 @@
   // [key, label, emoji, how often they speak (weight), roster size]
   var PER = {
     jjin: ['찐팬', '💚', 10, 9], troll: ['분탕', '😈', 3, 3], rival: ['상대 팬', '🆚', 3, 4], tac: ['훈수 전술가', '📋', 3, 2], doom: ['비관러', '🌧️', 2, 2],
-    stat: ['스탯충', '📊', 2, 2], newb: ['뉴비', '🔰', 2, 2], old: ['올드팬', '👴', 2, 2], mom: ['선수 가족', '💞', 1, 1], joke: ['드립러', '🤡', 3, 3], prophet: ['예언가', '🔮', 1, 1], crowd: ['시청자', '👀', 9, 14]
+    stat: ['스탯충', '📊', 2, 2], newb: ['뉴비', '🔰', 2, 2], old: ['올드팬', '👴', 2, 2], mom: ['선수 가족', '💞', 0.6, 1], joke: ['드립러', '🤡', 3, 3], prophet: ['예언가', '🔮', 1, 1], crowd: ['시청자', '👀', 9, 14]
   };
   var ADJ = ['새벽의', '야근하는', '배고픈', '졸린', '행복한', '반차쓴', '직관가는', '소심한', '월급날', '출근길', '퇴근한', '자취하는', '방구석', '주말의', '기숙사', '편의점', '동네', '전설의', '조용한', '눈물의', '수요일의', '비오는날', '잠못드는', '용감한'];
   var NOUN = ['수달', '감자', '두부', '펭귄', '너구리', '붕어빵', '호떡', '고양이', '라면', '김밥', '곰돌이', '다람쥐', '만두', '오리', '햄스터', '고구마', '떡볶이', '도토리', '부엉이', '계란말이', '식빵', '젤리', '해달', '참새'];
@@ -281,10 +281,11 @@
   }
   // Put lines in the queue: n chatters for one moment, spread over a few seconds.
   function burst(sit, x, n, spread) {
-    var t = Date.now(), c = cfg(), sp = c.speed === 'slow' ? 1.6 : c.speed === 'fast' ? 0.6 : 1;
+    var momOnce = 0, t = Date.now(), c = cfg(), sp = c.speed === 'slow' ? 1.6 : c.speed === 'fast' ? 0.6 : 1;
     for (var i = 0; i < n; i++) {
       var per = pickPer(sit), pool = poolFor(per, sit) || poolFor(per, 'idle'); if (!pool) continue;
       var who = pickChatter(per); if (!who) continue;
+      if (per === 'mom') { if (momOnce) continue; momOnce = 1; }
       // the family only cheers or worries about their own boy
       if (per === 'mom' && /^(goal|hiR|loR|yelU|sub)$/.test(sit) && C.ctx.momOf) { var mine = last(C.ctx.momOf); if ((sit === 'goal' ? (x && x.g) || (C.snap && C.snap.g) : x && x.p) !== mine) continue; }
       var R = C.recent, fresh = pool.filter(function (l) { return R.indexOf(l) < 0; }), tpl = rnd(fresh.length ? fresh : pool); R.push(tpl); if (R.length > 14) R.shift();
@@ -494,7 +495,7 @@
   // ── drawing ──
   function nickHtml(w) {
     var col = 'hsl(' + hue(w.nick) + ' 72% 66%)';
-    if (w.staff) return '<i class="fc-bd ' + w.staff + '">' + (w.staff === 'bj' ? 'BJ' : '매니저') + '</i><b class="fc-n st-' + w.staff + '">' + esc(w.nick) + '</b>';
+    if (w.staff) return '<i class="fc-bd ' + w.staff + '">' + (w.staff === 'bj' ? 'BJ' : w.staff === 'me' ? '감독' : '매니저') + '</i><b class="fc-n st-' + w.staff + '">' + esc(w.nick) + '</b>';
     var badge = w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '';
     return badge + '<b class="fc-n" style="--nc:' + col + '"' + (w.sub && Y.scTip ? ' data-mctip="' + Y.scTip((w.sub >= 36 ? '💎 ' : '⭐ ') + w.nick, '구독 ' + w.sub + '개월') + '"' : '') + '>' + esc(w.nick) + '</b>';
   }
@@ -533,6 +534,7 @@
     return '<div class="card fc" data-fc="1"><div class="fc-hd">' + headHtml() + '<button type="button" class="fc-gear" data-fcgear="1" aria-label="채팅 설정">⚙</button></div>'
       + '<div class="fc-tabs">' + tabs.map(function (t) { return '<button type="button" data-fctab="' + t[0] + '" class="' + (C.tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'don' && C.dons.length ? ' <small>' + C.dons.length + '</small>' : '') + '</button>'; }).join('') + '</div>'
       + '<div class="fc-body">' + bodyHtml() + '</div>' + setHtml()
+      + (c.me ? '<form class="fc-in" data-fcform="1" autocomplete="off"><i class="fc-bd me">감독</i><input data-fcin="1" maxlength="80" placeholder="' + esc(c.nick) + '(으)로 채팅 · Enter"><button type="submit">전송</button></form>' : '')
       + '<div class="fc-ft"><span>내 팀 <b>' + esc(C.ctx.cs) + '</b></span><span>💬 ' + C.total + '</span>' + (C.banned ? '<span>🔇 ' + C.banned + '</span>' : '') + (C.ai ? '<span class="fc-ai" data-mctip="' + (Y.scTip ? Y.scTip('🤖 AI 대사', '연결한 AI가 이번 경기용 대사를 더 써 줬어요') : '') + '">🤖 AI</span>' : '') + '</div></div>';
   }
   function setHtml() {
@@ -540,7 +542,7 @@
     var c = cfg(), seg = function (k, opts) { return '<div class="fc-seg">' + opts.map(function (o) { return '<button type="button" data-fcset="' + k + '" data-fcval="' + o[0] + '" class="' + (String(c[k]) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     return '<div class="fc-set"><label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
       + '<label>분탕</label>' + seg('troll', [[true, '있음'], [false, '없음']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']])
-      + '<label>후원</label>' + seg('don', [[true, '있음'], [false, '없음']]) + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']]) + '<label>위 화면 줄 수</label>' + seg('ovn', [[5, '5줄'], [10, '10줄'], [16, '16줄']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
+      + '<label>후원</label>' + seg('don', [[true, '있음'], [false, '없음']]) + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']]) + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>위 화면 줄 수</label>' + seg('ovn', [[5, '5줄'], [10, '10줄'], [16, '16줄']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
   }
   function paint() {
     var boxes = document.querySelectorAll('[data-fc]'); if (!boxes.length || !C) return;
@@ -557,9 +559,36 @@
     e.preventDefault();
     if (t.hasAttribute('data-fctab')) { if (C) C.tab = t.getAttribute('data-fctab'); [].forEach.call(document.querySelectorAll('[data-fctab]'), function (b) { b.classList.toggle('on', b.getAttribute('data-fctab') === (C && C.tab)); }); paint(); return; }
     if (t.hasAttribute('data-fcgear')) { if (C) C.setOpen = !C.setOpen; redraw(); return; }
-    var k = t.getAttribute('data-fcset'), v = t.getAttribute('data-fcval'); setCfg(k, k === 'speed' ? v : k === 'ovn' ? +v : v === 'true' || v === '1');
+    var k = t.getAttribute('data-fcset'), v = t.getAttribute('data-fcval'); setCfg(k, k === 'speed' ? v : k === 'ovn' ? +v : v === 'true' || v === '1'); if (k === 'me' && v === 'true') setTimeout(function () { var i = document.querySelector('[data-fcin]'); if (i) i.focus(); }, 80);
     if (k === 'on' && v === '1') { C = null; try { tick(Y.state.data); } catch (er) { } }
     redraw();
+  }, true);
+
+  // ── the manager (the person) types in the chat: off by default (jacob wondered if it breaks the immersion) ──
+  var MEREACT = {
+    first: ['헐 감독님 등판 ㄷㄷㄷ', '감독님이다!!!', '실화냐 감독님 채팅 치심 ㅋㅋㅋ', '캡처했다 ㅋㅋㅋ', '감독님 사랑해요', '와 진짜 감독님?', '감독님 오늘 전술 좋아요 👍'],
+    q: ['ㅇㅇ 맞아요', '그쵸 감독님', '감독님 질문 ㄷㄷ', '{p} 믿어보죠', '저는 찬성'],
+    sub: ['교체 ㄱㄱ', '감독님 결단 ㄷㄷ', '{p} 빼주세요 ㅋㅋ', '교체 타이밍 지금이죠'],
+    hype: ['{GZ}', '{CH}', '감독님 믿습니다!!', '가자!!!!', '감독님이 하라면 한다'],
+    any: ['감독님 말씀 ㅇㅈ', 'ㅋㅋㅋㅋ 감독님', '감독님 오늘 텐션 좋으시네', '감독님 채팅 칠 시간에 작전 ㅋㅋㅋ', '2222', '감독님 화이팅', 'ㄹㅇ', '명언 나왔다'],
+    troll: ['감독 사칭 아님? ㅋㅋ', '채팅 칠 시간에 전술이나 짜셈 ㅋㅋ', '감독님 경질 전에 한마디 ㅋㅋ']
+  };
+  function userSay(text) {
+    if (!C || !text) return; var c = cfg(), now = Date.now();
+    var me = C.roster.filter(function (r) { return r.staff === 'me'; })[0]; if (!me) { me = { per: 'me', nick: c.nick, staff: 'me', w: 0 }; C.roster.push(me); } me.nick = c.nick;
+    C.msgs.push({ who: me, html: esc(text), at: now, t: C.snap ? C.snap.min : 0 }); C.total++; feed(); paint();
+    var first = !C.meSaid; C.meSaid = (C.meSaid || 0) + 1;
+    var kind = /[?？]$/.test(text) ? 'q' : /교체|바꿔|빼|넣어/.test(text) ? 'sub' : /가즈아|화이팅|파이팅|이기|가자|할 수 있/.test(text) ? 'hype' : 'any';
+    var men = (C.snap && C.snap.men) || [], said = men.filter(function (p) { return p.name && text.indexOf(last(p.name)) >= 0; })[0], xp = said ? { p: last(said.name) } : {};
+    var n = first ? rint(5, 8) : rint(2, 4);
+    for (var i = 0; i < n; i++) { var w = someone(); if (!w) continue; var pool = w.per === 'troll' && chance(0.6) ? MEREACT.troll : first && i < 4 ? MEREACT.first : chance(0.7) ? MEREACT[kind] : MEREACT.any; C.q.push({ at: now + rint(900, 1800) + i * rint(500, 1300), who: w, tpl: rnd(pool), x: xp }); }
+    if (first) { C.q.push({ at: now + 1800, who: C.roster.filter(function (r) { return r.staff === 'bj'; })[0], tpl: rnd(['와 감독님 오셨어요?? 여러분 인사 ㄱㄱ', '감독님 반갑습니다!! ㅋㅋㅋ 오늘 꼭 이겨주세요', '감독님 등판!! 채팅창 난리 났다 ㅋㅋ']), x: {}, staff: 1 }); }
+    else if (chance(0.35)) staffSay('bj', 'read', { n: c.nick }, rint(2500, 4500));
+    C.q.sort(function (a, b) { return a.at - b.at; }); C.hype = Math.min(1, C.hype + (first ? 0.4 : 0.1)); ensureTimer();
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target && e.target.closest ? e.target.closest('[data-fcform]') : null; if (!f) return; e.preventDefault();
+    var i = f.querySelector('[data-fcin]'), t = i ? String(i.value || '').trim().slice(0, 80) : ''; if (!t) return; i.value = ''; userSay(t); i.focus();
   }, true);
 
   // ── the person's own AI: fresh lines for this match (asked once, before or at kick-off) ──
@@ -619,6 +648,8 @@
     + '.fc-al.big{border-color:#c084fc;background:linear-gradient(135deg,#2b1640,#1a1206);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 24px rgba(192,132,252,.35)}.fc-al.sub{border-color:rgba(96,165,250,.6);background:linear-gradient(135deg,#0f1d33,#0b1220)}.fc-al.sub em{color:#93c5fd}.fc-al.sub b{color:#dbeafe}'
     + '@keyframes fcAl{0%{opacity:0;transform:translateX(40px)}6%{opacity:1;transform:none}90%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}'
     + '.fc-bd.bj,.fc-bd.mgr{display:inline-block;font-size:10px;font-weight:900;border-radius:4px;padding:0 5px;margin-right:4px;line-height:16px;vertical-align:1px}.fc-bd.bj{background:#e5484d;color:#fff}.fc-bd.mgr{background:#2f9e6e;color:#fff}.fc-n.st-bj{color:#ff8a8f!important}.fc-n.st-mgr{color:#5fd4a0!important}'
+    + '.fc-bd.me{display:inline-block;font-size:10px;font-weight:900;border-radius:4px;padding:0 5px;margin-right:4px;line-height:16px;vertical-align:1px;background:linear-gradient(90deg,#f2ad3d,#ffd479);color:#1a1407}.fc-n.st-me{color:#ffd479!important}'
+    + '.fc-in{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--hair);background:var(--soft)}.fc-in input{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}.fc-in input:focus{outline:none;border-color:var(--acc)}.fc-in button{border:0;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12.5px;background:var(--acc);color:var(--on-acc)}.fc-in .fc-bd.me{flex:none}'
     + '@keyframes fcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
     + 'html[data-theme="light"] .fc-m.sys.conc{color:#a81600}html[data-theme="light"] .fc-bd.rv{color:#1d4ed8}html[data-theme="light"] .fc-m .fc-n{filter:brightness(.62) saturate(1.3)}';
   (function () { if (document.getElementById('fc-css')) return; var st = document.createElement('style'); st.id = 'fc-css'; st.textContent = CSS; document.head.appendChild(st); })();
