@@ -86,14 +86,14 @@
   function badSpells(bins) { var out = []; bins.forEach(function (v, i) { if (v < -0.35) out.push(i * 5 + '~' + (i * 5 + 5) + '′'); }); return out; }
 
   function keyEvents(C) {
-    var ev = (C.L.ev || []).filter(function (e) { return (e.t || 0) <= 47; }).map(function (e) {
+    var ev = (C.L.ev || []).filter(function (e) { return e.t > 0 && e.t <= 47; }).map(function (e) {
       var ours = !!e.home === C.mh;
       return { t: e.t || 0, ic: e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨', who: e.who ? last(cleanName(e.who)) : (e.k === 'goal' ? (ours ? '우리 골' : '실점') : ''), ours: ours };
     });
     if (!ev.length) {   // no stored timeline (opened mid-match): the game's own incidents
       ((C.mh ? C.m.hInc : C.m.aInc) || []).forEach(function (i) {
         var mn = parseInt(String(i.time || ''), 10), t = String(i.type);
-        if (!isNaN(mn) && mn <= 47) ev.push({ t: mn, ic: t === '1' ? '⚽' : t === '38' ? '🟨' : t === '6' ? '✚' : '•', who: last(cleanName(i.p || '')), ours: true });
+        if (!isNaN(mn) && mn > 0 && mn <= 47) ev.push({ t: mn, ic: t === '1' ? '⚽' : t === '38' ? '🟨' : t === '6' ? '✚' : '•', who: last(cleanName(i.p || '')), ours: true });
       });
     }
     C.on.forEach(function (p) { if (p.inj && !ev.some(function (e) { return e.ic === '✚'; })) ev.push({ t: 44, ic: '✚', who: last(p.name), ours: true }); });
@@ -613,6 +613,7 @@
       '.ht-kc{display:flex;gap:6px;flex-wrap:wrap}.ht-kc span{font-size:11.5px;background:var(--cd2);border:1px solid var(--ln);border-radius:8px;padding:3px 8px}.ht-kc b{color:#fff}.ht-kc b.g{color:#7fe0a6}.ht-kc b.b{color:#ff9a9a}',
       '.ht-none,.ht-mu{color:var(--mu);font-size:12px;margin:0}',
       '.ht-body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);gap:12px;padding:12px 14px}',
+      '@media (min-width:2200px){.ht-pop{width:min(1760px,88vw)}}',
       '@media (max-width:1300px){.ht-strip{grid-template-columns:minmax(240px,300px) 1fr}.ht-km{grid-column:1/-1}}',
       '@media (max-width:1150px){.ht-body,.ht-strip{grid-template-columns:1fr}}',
       '.ht-col{overflow:hidden;background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:0;min-width:0}',
