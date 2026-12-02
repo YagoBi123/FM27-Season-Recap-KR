@@ -71,6 +71,7 @@ namespace Yagobi
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
                             form.BeginInvoke((Action)(() => { Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks); Interlocked.Exchange(ref waiting, 0); }));
+                        else { try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
                         var now = DateTime.UtcNow;
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         if (lag > 2.5)
@@ -122,6 +123,8 @@ namespace Yagobi
             }
             catch (Exception e) { return "?" + e.GetType().Name; }
         }
+
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
 
         // v5.19.2: CPU seconds of Yagobi, its WebView2 processes and FM, so a stall line says who was busy meanwhile.
         private static System.Collections.Generic.Dictionary<string, double> CpuNow()
@@ -941,9 +944,17 @@ namespace Yagobi
             base.WndProc(ref m);
         }
 
+        private readonly System.Windows.Forms.Timer _nudge;
         public MainForm(int port)
         {
             OverlayForm.Main = this;
+            // v5.19.3 (jacob: 야고비 창 멈춤, 진행도 멈춤): the stall dumps showed the window's thread idle in WaitMessage while
+            // WebView2's own "have work" message (0x0401 to Chrome_MessageWindow) sat in the queue already peeked, so nothing
+            // woke the thread until the mouse moved over a Yagobi-owned window (5-48 s, no CPU anywhere). A tiny timer makes a
+            // fresh message every 200 ms, so the loop always wakes and runs whatever is waiting.
+            _nudge = new System.Windows.Forms.Timer { Interval = 200 };
+            _nudge.Tick += (s, e) => { };
+            _nudge.Start();
             _port = port;
             _home = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture) + "/";
             Text = "Yagobi";
