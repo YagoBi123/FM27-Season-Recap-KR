@@ -5750,3 +5750,71 @@ body.cc-has-new [data-cochat] { position: relative; } body.cc-has-new [data-coch
 :root[data-theme="light"] .cc-ln.tm { color: #2563eb; } :root[data-theme="light"] .cc-act { color: #1d4ed8; } :root[data-theme="light"] .cc-memo { color: #b45309; } :root[data-theme="light"] .cc-faces i { color: #15803d; }
 /* Yagobi Stat 모드 (PR #7): one rating when the add-on is detected */
 html.ysm [data-mcys], html.ysm .mnl-r .ys, html.ysm .nx-seg, html.ysm .bx-h .seg { display: none !important; }
+/* v5.18.0 (jacob: "가로를 줄이면 공간은 많을듯"): one rating (Yagobi Stat 모드) → the ratings column narrows; live add-ons
+   (2D pitch, fan chat) get their own column beside it (.mtc-slot, only when one is registered) */
+@media (min-width: 1700px) { html.ysm .mtc-live .mtc-grid { grid-template-columns: minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr) !important; }
+  .mtc-live.has-slot .mtc-grid { grid-template-columns: minmax(0,.7fr) minmax(0,1.25fr) minmax(0,.75fr) minmax(0,1fr) !important; }
+  html.ysm .mtc-live.has-slot .mtc-grid { grid-template-columns: minmax(0,.72fr) minmax(0,.95fr) minmax(0,.78fr) minmax(0,1.15fr) !important; } }
+@media (max-width: 1699px) { .mtc-live.has-slot .mtc-grid > .mtc-slot { grid-column: 1 / -1; } }
+.mtc-slot { min-width: 0; display: grid; gap: 14px; align-content: start; } .mtc-slot-p { min-width: 0; }
+
+/* v5.18: the 비서's notice shows their photo, not an icon */
+.toast.cc-t .ti { display: flex; line-height: 0; }
+.toast.cc-t .ti .co-av { width: 40px !important; height: 40px !important; border-radius: 50%; flex: none; }
+.toast.cc-t p { line-height: 1.45; }
+body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !important; }
+/* v5.18: 비서와 내기 */
+.cc-bet { margin-top: 8px; padding: 9px 10px; border-radius: 12px; background: rgba(var(--acc-rgb), .07); border: 1px solid rgba(var(--acc-rgb), .3); display: grid; gap: 6px; }
+.cc-bet .cb-l { font-size: 11.5px; font-weight: 800; color: var(--mut); } .cc-bet .cb-l small { font-weight: 600; }
+.cc-bet .cb-opts { display: flex; flex-wrap: wrap; gap: 5px; }
+.cc-bet .cb-opts button { font: inherit; font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.cc-bet .cb-opts.who button { font-size: 12.5px; padding: 2px 10px 2px 3px; } .cc-bet .cb-opts.who button .face { width: 22px; height: 22px; }
+.cc-bet .cb-opts button:hover { border-color: var(--acc); } .cc-bet .cb-opts button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.cc-bet .cb-go { justify-self: start; font-size: 13px; padding: 6px 14px; } .cc-bet .cb-go:disabled { opacity: .45; cursor: default; }
+.cc-bet .cb-h { font-size: 13px; font-weight: 800; } .cc-bet .cb-h b { font-size: 15px; margin-left: 4px; }
+.cc-bet .cb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cc-bet .cb-side { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; column-gap: 6px; padding: 6px 9px; border-radius: 10px; background: var(--panel2, rgba(255,255,255,.04)); border: 1px solid var(--line); }
+.cc-bet .cb-side span { font-size: 11.5px; color: var(--mut); font-weight: 700; } .cc-bet .cb-side b { font-size: 17px; font-variant-numeric: tabular-nums; } .cc-bet .cb-side small { grid-column: 1 / -1; font-size: 12px; }
+.cc-bet .cb-side em { font-style: normal; font-weight: 900; color: var(--acc); grid-row: 1; grid-column: 3; } .cc-bet .cb-side i { grid-column: 1 / -1; font-style: normal; font-size: 11px; color: var(--mut); }
+.cc-bet .cb-side.win { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.cc-bet .cb-tot { font-size: 11.5px; color: var(--mut); } .cc-bet .cb-tot b { color: var(--ink); font-size: 13px; }
+.cc-betb b { font-variant-numeric: tabular-nums; }
+.cc-bet-list > div { display: flex; justify-content: space-between; gap: 8px; } .cc-bet-list > div span:last-child { color: var(--mut); font-size: 12px; } .cc-bet-list .cur { color: var(--acc); }
+/* v5.18.0 (jacob: "왼쪽으로 좀더 키워도"): the 비서 bubble beside the score takes the free room up to the score block */
+@media (min-width: 1541px) { .mtc-live.full .mtc-cohead { width: clamp(360px, calc(50% - 320px), 660px); } .mtc-live.full .mtc-cohead .co-box p, .mtc-live.full .mtc-cohead .co-b > span { -webkit-line-clamp: 2; } }
+
+/* Yagobi Stat 모드: one rating (FM 평점 = 야고비 점수), so the second column and the FM/야고비 switches go away. */
+/* v5.18: 조언 성적표 */
+.cc-adv-list .adv-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
+.cc-adv-list .adv-kpi span { display: grid; justify-items: center; padding: 6px 4px; border-radius: 10px; background: var(--panel2, rgba(255,255,255,.04)); border: 1px solid var(--line); font-size: 11px; color: var(--mut); }
+.cc-adv-list .adv-kpi b { font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cc-adv-list > div:not(.adv-kpi) { display: flex; justify-content: space-between; gap: 8px; } .cc-adv-list > div > b { font-variant-numeric: tabular-nums; }
+.cc-advb b { font-variant-numeric: tabular-nums; }
+.cc-rel { gap: 6px; } .cc-rel .cc-memb { padding-left: 9px; padding-right: 9px; }
+.cc-adv-list, .cc-bet-list { max-height: 260px; overflow: auto; }
+.cc-rel .cc-trust i { width: 44px; } .cc-rel .cc-memb { font-size: 11.5px; }
+.cc-box { width: min(680px, 100%); }
+/* v5.18.0 경기 중 (jacob): bigger clock · crests · names on the score header */
+.mtc-live.full .mtc-sb .sc i { font-size: 15px; font-weight: 900; letter-spacing: .02em; } .mtc-live.full .mtc-sb .sc strong { font-size: 42px; }
+.mtc-live.full .mtc-sb .tm > b { font-size: 22px; } .mtc-live.full .mtc-sb .mtc-crest { width: 50px; height: 50px; }
+/* columns: coach side · match stats (2D pitch on top) · live ratings */
+@media (min-width: 1251px) { .mtc-live .mtc-grid.mtc-v518 { grid-template-columns: minmax(0,.78fr) minmax(0,.86fr) minmax(0,1.4fr) !important; } html.ysm .mtc-live .mtc-grid.mtc-v518 { grid-template-columns: minmax(0,.9fr) minmax(0,.95fr) minmax(0,1.1fr) !important; } }
+@media (max-width: 1250px) { .mtc-live .mtc-grid.mtc-v518 { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; } .mtc-live .mtc-grid.mtc-v518 > .mtc-col { grid-column: auto !important; order: 0 !important; } .mtc-live .mtc-grid.mtc-v518 > .mtc-c-men { grid-column: 1 / -1 !important; } }
+@media (max-width: 760px) { .mtc-live .mtc-grid.mtc-v518 { grid-template-columns: 1fr !important; } .mtc-live .mtc-grid.mtc-v518 > .mtc-c-men { order: -1 !important; } }
+.mtc-slot { min-width: 0; display: grid; gap: 12px; align-content: start; } .mtc-slot.w-stats { margin-bottom: 12px; } .mtc-slot-p { min-width: 0; }
+/* the charts row: narrower, taller, a third chart (15-minute periods) */
+@media (min-width: 1251px) { .mtc-flowrow.two { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr) minmax(0,.9fr); } .mtc-flowrow.two.has-slot { grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1fr); } }
+.mtc-live.full .mfl-plot { height: 170px; } .mtc-live.full .mtc-flow { height: 150px; }
+.mpc-p { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 6px; height: 170px; padding: 8px 8px 0; border-radius: 12px; background: rgba(var(--ov, 255,255,255), .03); }
+.mtc-live:not(.full) .mpc-p { height: 118px; }
+.mpc-c { display: grid; grid-template-rows: 1fr 1fr auto; min-width: 0; cursor: default; } .mpc-c.cur em { color: var(--ink); font-weight: 900; }
+.mpc-c > span { position: relative; display: flex; justify-content: center; } .mpc-c > span.up { align-items: flex-end; border-bottom: 1px solid var(--line); } .mpc-c > span.dn { align-items: flex-start; }
+.mpc-c i { position: relative; display: block; width: 62%; max-width: 30px; min-height: 2px; border-radius: 5px 5px 0 0; background: var(--acc); } .mpc-c .dn i { border-radius: 0 0 5px 5px; background: #94a3b8; }
+.mpc-c i b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; } .mpc-c .up i b { bottom: 100%; margin-bottom: 1px; } .mpc-c .dn i b { top: 100%; margin-top: 1px; color: var(--muted); }
+.mpc-c em { font-style: normal; text-align: center; font-size: 10.5px; color: var(--muted); font-weight: 700; padding: 3px 0 4px; } .mpc-c.none { opacity: .35; } .mpc-c.part i { opacity: .7; }
+/* bench under the live ratings */
+.mtc-bench { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); } .mtc-bench h5 { margin: 0 0 4px; font-size: 12px; font-weight: 800; color: var(--muted); } .mtc-bench h5 small { font-weight: 600; margin-left: 4px; }
+.mtc-bn { display: grid; grid-template-columns: 46px 24px minmax(0,1fr) auto auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; font-size: 13px; opacity: .82; cursor: pointer; } .mtc-bn:hover { opacity: 1; background: rgba(var(--ov, 255,255,255), .04); }
+.mtc-bn .ps { font-size: 11px; font-weight: 800; color: var(--muted); text-align: center; padding: 2px 0; border-radius: 6px; background: rgba(var(--ov, 255,255,255), .05); } .mtc-bn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.mtc-bn i { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; } .mtc-bn i.ok { color: #4ade80; } .mtc-bn i.mid { color: #facc15; } .mtc-bn i.low { color: #f87171; } .mtc-bn em { font-style: normal; font-size: 12px; color: var(--muted); }
+.mtc-bn b small { font-size: 11px; color: var(--muted); font-weight: 700; }

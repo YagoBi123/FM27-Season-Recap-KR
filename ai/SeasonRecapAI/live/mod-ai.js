@@ -552,7 +552,7 @@
   function mood(d, B, S) {
     if (!on(d) || !B) return '';
     var id = 'mood.' + String(d.gameDate || '').slice(0, 10).replace(/-\d\d$/, '') + '.' + (Math.floor(+String(d.gameDate || '').slice(8, 10) / 8));
-    return block(d, id, { what: '라커룸 보고', go: Y.coachName() + '에게 라커룸 보고 받기', empty: Y.coachName() + '이(가) 선수단 분위기를 보고 누구와 언제 이야기할지 보고할 수 있어요.', cls: 'rm-ai',
+    return block(d, id, { what: '라커룸 보고', go: Y.coachName() + '에게 라커룸 보고 받기', empty: '비서가 선수단 분위기를 보고 누구와 언제 이야기할지 보고할 수 있어요.', cls: 'rm-ai',
       build: function () {
         var LV = ['아주 나쁨', '나쁨', '보통', '좋음', '아주 좋음', '최고'];
         var T = teamLines(d, { table: false });
