@@ -13572,29 +13572,35 @@
     }, 'bx2');
     return pitch + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준 · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선 테두리)' : '두 기준이 <b>같은 11명</b>을 뽑았어요. 평점만 달라요') + '</p>';
   }
-  // ── Monthly report best XI: a formation sheet with symmetric lines (each line centred, left to right by side),
-  // real pitch markings, one rating pill under the face and one short key stat, so no two labels can collide.
-  var MX_TIER = { GK: 0, SW: 1, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, WB: 2, DM: 3, CDM: 3, CM: 4, LM: 4, RM: 4, LCM: 4, RCM: 4, AM: 5, CAM: 5, LW: 5, RW: 5, LAM: 5, RAM: 5, ST: 6, CF: 6, LS: 6, RS: 6, F9: 6 };
-  var MX_X = { 1: [50], 2: [32, 68], 3: [18, 50, 82], 4: [12, 37, 63, 88], 5: [10, 30, 50, 70, 90], 6: [8, 25, 42, 58, 75, 92] };
+  // ── Monthly report best XI: a formation sheet with real pitch markings, one rating pill and one short key stat.
+  // FM's own tactics grid: a band for each depth (GK, D, WB, DM, M, AM, ST) and five lanes (L, LC, C, RC, R).
+  // Wide positions take the outside lanes; central ones fill LC/C/RC in the game's order (right to left), so a back
+  // three with one wing-back, a 4-2-4 or a diamond all come out the way the tactic is set up.
+  var MX_BAND = { GK: 0, SW: 0.5, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, WB: 2, DM: 3, CDM: 3, CM: 4, LM: 4, RM: 4, LCM: 4, RCM: 4, AM: 5, CAM: 5, LW: 5, RW: 5, LAM: 5, RAM: 5, ST: 6, CF: 6, LS: 6, RS: 6, F9: 6 };
+  var MX_LANE = { L: 10, LC: 30, C: 50, RC: 70, R: 90 };
   var MX_SHORT = [[/찬스 메이킹/, '찬스'], [/크로스 성공/, '크로스'], [/유효 슈팅/, '유효슈팅'], [/공중볼 승/, '공중볼'], [/선방률/, '선방'], [/태클·차단/, '태클·차단']];
-  function mxSide(s, i) { var p = String(posName(s.pos) || ''), v = typeof s.side === 'number' ? s.side : null; return v != null ? v : /^L/.test(p) ? -1 : /^R/.test(p) ? 1 : 0; }
+  function mxBandOf(s) { var p = String(posName(s.pos) || '').toUpperCase(), b = MX_BAND[p]; if (b != null) return b; var r = String(s.role || ''); return /GK/.test(r) ? 0 : /CB|FB/.test(r) ? 1 : /WB/.test(r) ? 2 : /DM/.test(r) ? 3 : /AM|^W$/.test(r) ? 5 : /ST/.test(r) ? 6 : 4; }
+  function mxWide(s) { var raw = String(s.raw || s.pos || '').toUpperCase().replace(/\s+/g, ''), p = String(posName(s.pos) || '').toUpperCase(); if (/(CL|LC|CR|RC)$/.test(raw)) return 0; return /^(LB|LWB|LM|LW|LAM|LS)$/.test(p) || /^(D|WB|DM|M|AM)L$/.test(raw) ? -1 : /^(RB|RWB|RM|RW|RAM|RS)$/.test(p) || /^(D|WB|DM|M|AM)R$/.test(raw) ? 1 : 0; }
   function mxHtml(B, which) {
     if (!B) return '';
     var X = B[which], other = B[which === 'fm' ? 'ys' : 'fm'], inOther = {}; other.forEach(function (s) { if (s.b) inOther[s.b.k] = 1; });
-    var key = which === 'fm' ? 'fmA' : 'ysA', best = xiBest(X, key), lines = {}, nDiff = 0;
-    X.forEach(function (s, i) { var t = MX_TIER[String(posName(s.pos) || '').toUpperCase()]; if (t == null) t = /GK/.test(s.role) ? 0 : /CB|FB/.test(s.role) ? 1 : /WB/.test(s.role) ? 2 : /DM/.test(s.role) ? 3 : /AM|W$/.test(s.role) ? 5 : /ST/.test(s.role) ? 6 : 4; (lines[t] = lines[t] || []).push({ s: s, i: i, side: mxSide(s, i) }); });
-    // Every depth keeps its own line (a DM sits below a CM); a lone player stands where the game put him across the pitch.
-    var tiers = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }), nT = tiers.length;
+    var key = which === 'fm' ? 'fmA' : 'ysA', best = xiBest(X, key), bands = {}, nDiff = 0;
+    X.forEach(function (s, i) { var t = mxBandOf(s); (bands[t] = bands[t] || []).push({ s: s, i: i, w: mxWide(s) }); });
+    var tiers = Object.keys(bands).map(Number).sort(function (a, b) { return b - a; }), nT = tiers.length;
     var TOP = 54, GAP = 102, BOT = 60, h = Math.max(440, TOP + (nT - 1) * GAP + BOT);
-    var cells = [];
+    var place = []; // {c, x, y}
     tiers.forEach(function (t, r) {
-      var row = lines[t].sort(function (a, b) { return a.side - b.side || a.i - b.i; }), xs = MX_X[row.length] || row.map(function (_, j) { return (j + 1) * 100 / (row.length + 1); });
-      // Only wide players in a line of two (full-backs alone, wingers alone) sit out wide.
-      if (row.length === 2 && row[0].side < 0 && row[1].side > 0 && /^(L|R)/.test(String(posName(row[0].s.pos)))) xs = [16, 84];
-      if (row.length === 1 && row[0].side) xs = [50 + Math.max(-1, Math.min(1, row[0].side)) * 16];
-      var y = nT === 1 ? h / 2 : TOP + r * (h - TOP - BOT) / (nT - 1);
-      row.forEach(function (c, j) {
-        var s = c.s, st = ' style="left:' + xs[j] + '%;top:' + Math.round(y) + 'px"', pos = String(posName(s.pos) || '');
+      var y = nT === 1 ? h / 2 : TOP + r * (h - TOP - BOT) / (nT - 1), row = bands[t];
+      var cen = row.filter(function (c) { return !c.w; }).sort(function (a, b) { var ra = String(a.s.raw || a.s.pos || '').toUpperCase(), rb = String(b.s.raw || b.s.pos || '').toUpperCase(), la = /(CL|LC)$/.test(ra) ? -1 : /(CR|RC)$/.test(ra) ? 1 : 0, lb = /(CL|LC)$/.test(rb) ? -1 : /(CR|RC)$/.test(rb) ? 1 : 0; return la - lb || b.i - a.i; });
+      var lanes = cen.length === 1 ? ['C'] : cen.length === 2 ? ['LC', 'RC'] : cen.length === 3 ? ['LC', 'C', 'RC'] : null;
+      cen.forEach(function (c, j) { place.push({ c: c, x: lanes ? MX_LANE[lanes[j]] : 18 + j * 64 / Math.max(1, cen.length - 1), y: y }); });
+      row.filter(function (c) { return c.w; }).forEach(function (c) { place.push({ c: c, x: MX_LANE[c.w < 0 ? 'L' : 'R'], y: y }); });
+    });
+    // Two wide players on the same side of one band (rare custom shapes): nudge them apart.
+    place.forEach(function (a, i) { place.slice(i + 1).forEach(function (b) { if (a.y === b.y && Math.abs(a.x - b.x) < 18) { a.x = Math.max(8, a.x - 9); b.x = Math.min(92, b.x + 9); } }); });
+    var cells = [];
+    place.forEach(function (q) {
+        var s = q.c.s, st = ' style="left:' + q.x + '%;top:' + Math.round(q.y) + 'px"', pos = String(posName(s.pos) || '');
         if (!s.b) { cells.push('<div class="mx-p empty"' + st + '><span class="mx-f"><em>?</em></span><b>빈 자리</b><small><u>' + esc(pos) + '</u></small></div>'); return; }
         var b = s.b, v = b[key], diff = !inOther[b.k], star = v != null && v === best; if (diff) nDiff++;
         var ks = (xiKS(b.p, s.role)[0] || ''); MX_SHORT.forEach(function (m) { ks = ks.replace(m[0], m[1]); });
@@ -13605,7 +13611,6 @@
           + '<small><u>' + esc(pos) + '</u>' + (ks ? '<span>' + esc(ks) + '</span>' : '') + '</small>'
           + (g || a ? '<em class="mx-ga">' + (g ? '<span>' + g + '골</span>' : '') + (a ? '<span>' + a + '도움</span>' : '') + '</em>' : '')
           + '</div>');
-      });
     });
     var lines0 = '<svg class="mx-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="1.5" width="96" height="97" /><line x1="2" y1="50" x2="98" y2="50" /><rect x="22" y="1.5" width="56" height="13" /><rect x="36" y="1.5" width="28" height="5" /><rect x="22" y="85.5" width="56" height="13" /><rect x="36" y="93.5" width="28" height="5" /></svg><i class="mx-cc"></i><i class="mx-spot"></i>';
     return '<div class="mx-pitch" style="height:' + h + 'px">' + lines0 + cells.join('') + '</div>'
@@ -13629,7 +13634,7 @@
     [].forEach.call(box.querySelectorAll('[data-bxw]'), function (x) { x.classList.toggle('on', x === b); });
     body.innerHTML = body.getAttribute(w === 'fm' ? 'data-bxfm' : 'data-bxys');
   }, true);
-  try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); } }; } catch (e) { }
+  try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); }, mx: function (B) { return mxHtml(B, 'ys'); } }; } catch (e) { }
   function openMonthPopup(d, m, onClose) {
     var old = document.querySelector('.mon-ov'); if (old) old.remove();
     var M = monthSummary(d, m), on = coachOn('app'), sq = d.squad || [];
