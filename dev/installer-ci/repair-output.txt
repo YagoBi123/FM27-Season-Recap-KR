@@ -1,0 +1,20 @@
+  | ??? ?? ???? v5.18.1 · ?? · ??? · Microsoft Windows NT 10.0.26100.0
+  | ?? ??: D:\a\_temp\Football Manager 27
+prepare:Active app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Active loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Done loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Done loader:Active firstrun:Pending sdk:Pending mod:Pending finish:Pending
+  | PowerShell 5.1.26100.33822 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
+  | FM27 ?? ?? [??? · AI ?? ??] ??
+  | ?? ??  D:\a\_temp\Football Manager 27
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Active finish:Pending
+  | ?? ?? ?? ??? ???? ????.
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Pending
+  | ?? ??. FM27?? ???? ??? ? Ctrl+F6? ?? ???.
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Active
+  | ???? ??? ??: Unable to save shortcut "C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Yagobi\??? ??·??.lnk".
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
+  | ??
+OK
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261202-083944.log
