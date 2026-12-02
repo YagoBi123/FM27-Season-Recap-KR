@@ -103,6 +103,8 @@ namespace SeasonReview
         /// <summary>v5.19: the scout's one-line verdict as the game words it (shown, never scored), and whether a scout is on him now.</summary>
         public string ScoutLine;
         public bool? BeingScouted;
+        /// <summary>v5.19.2: came from a scout recruitment focus ("진행 중인 집중").</summary>
+        public bool Focus;
         /// <summary>v5.12: the division of a shortlisted player's club, when the game gives it.</summary>
         public string DivisionName;
         public string IntCaps, ClubName, NationName;
@@ -720,13 +722,16 @@ namespace SeasonReview
             }
         }
         /// <summary>v5.19.1: one list of player records into the pool (names unique, at most max).</summary>
-        private static void ReadScoutItems(IEnumerable<GameRecord> items, List<PlayerSeason> into, int max)
+        private static void ReadScoutItems(IEnumerable<GameRecord> items, List<PlayerSeason> into, int max, bool focus = false)
         {
             {
                 foreach (var p in items)
                 {
                     var name = Text(p.Get("Name"));
-                    if (name == null || into.Any(x => x.Name == name) || into.Count >= max) continue;
+                    if (name == null) continue;
+                    var known = into.FirstOrDefault(x => x.Name == name);
+                    if (known != null) { if (focus) known.Focus = true; continue; }
+                    if (into.Count >= max) continue;
                     var player = new PlayerSeason
                     {
                         Name = name,
@@ -760,6 +765,7 @@ namespace SeasonReview
                         player.BeingScouted = Text(p.Get("IsBeingScouted")) is string bs ? bs == "1" || bs.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
                     }
                     catch (Exception) { /* optional */ }
+                    player.Focus = focus;
                     into.Add(player);
                 }
             }
@@ -855,6 +861,8 @@ namespace SeasonReview
                 }
             data.Captain = Text(r.Get(SeasonSpec.Team + ".Captain.Name"));
             data.ViceCaptain = Text(r.Get(SeasonSpec.Team + ".ViceCaptain.Name"));
+            try { foreach (var root in r.Items(SeasonSpec.ShortlistRoot)) ReadScoutItems(root.Items(SeasonSpec.ShortlistCtx), data.Shortlist, SeasonSpec.ShortlistMax); }
+            catch (Exception) { /* optional: the older paths below */ }
             ReadScoutList(r, data.Shortlist, SeasonSpec.ShortlistMax, SeasonSpec.Shortlist, SeasonSpec.Shortlist2);
             // v5.19: the scouting pool (each list on its own: one that fails or is empty leaves the others as they are).
             try { ReadScoutList(r, data.SearchList, SeasonSpec.SearchMax, SeasonSpec.SearchList); } catch (Exception) { /* optional */ }
@@ -864,7 +872,7 @@ namespace SeasonReview
             {
                 foreach (var root in r.Items(SeasonSpec.ScoutFocusRoot))
                     foreach (var focus in root.Items(SeasonSpec.ScoutFocus))
-                        ReadScoutItems(focus.Items(SeasonSpec.ScoutFocusPool), data.ScoutedList, SeasonSpec.ScoutedMax + SeasonSpec.FocusMax);
+                        ReadScoutItems(focus.Items(SeasonSpec.ScoutFocusPool), data.ScoutedList, SeasonSpec.ScoutedMax + SeasonSpec.FocusMax, true);
             }
             catch (Exception) { /* optional */ }
 

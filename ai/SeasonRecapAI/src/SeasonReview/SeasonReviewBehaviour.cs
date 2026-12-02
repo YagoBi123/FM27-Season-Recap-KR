@@ -167,6 +167,7 @@ namespace SeasonReview
                 if (LiveMatch.LiveNow) { Compat.Run("pitch2d", PitchFeed.Tick); HighlightLead.Tick(); } Probe.NowTick(); UiSpy.Tick(); // v5.18: live 2D pitch, only while a page watches
                 if (!Compat.Checked) CompatCheckTick();
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
+                if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();

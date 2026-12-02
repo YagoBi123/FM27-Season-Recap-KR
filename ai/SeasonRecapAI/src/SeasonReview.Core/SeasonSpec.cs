@@ -61,7 +61,9 @@ namespace SeasonReview
         /// <summary>v5.19.1: the scouts' recruitment focuses (the inbox's "진행 중인 집중 업데이트"): their recommended players.
         /// Read under our team (the manager's ScoutingInfo wants the "team" context).</summary>
         public const string ScoutFocusRoot = "ScoutFocusRoot", ScoutFocus = "ScoutFocus", ScoutFocusPool = "ScoutFocusPool";
-        public const int FocusMax = 40;
+        /// <summary>v5.19.2: the shortlist read the way FM 27's 영입 명단 screen reads it (contexts team + IsPlayerRecruitment).</summary>
+        public const string ShortlistRoot = "ShortlistRoot", ShortlistCtx = "ShortlistCtx";
+        public const int FocusMax = 60;
         /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
         public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
         /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
@@ -457,6 +459,10 @@ namespace SeasonReview
                     "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
                 .Value(YouthValues)
                 .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            // v5.19.2: FM 27 gives the selected shortlist only with the screen's contexts (team, IsPlayerRecruitment = true);
+            // it is a player search whose PersonList holds the players. The two older paths stay as fallbacks.
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("IsPlayerRecruitment", true)
+                .List("Manager.HumanSelectedShortlist.PersonList", scout, ShortlistMax, ShortlistCtx), ShortlistRoot);
             spec.List("GameCurrentManager.HumanSelectedShortlist", scout, ShortlistMax, Shortlist);
             spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
             // v5.19: the scouting pool. Same visible values as the shortlist, plus what the scout's report line says
@@ -465,7 +471,7 @@ namespace SeasonReview
             spec.List("GameCurrentManager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchList);
             spec.List("GameCurrentManager.ScoutingCentreActions.Players", pooled, ScoutedMax, ScoutedList);
             spec.Object(Team, new Spec().Context("team", Spec.Self)
-                .List("Manager.ScoutingInfo.RecruitmentFocusesList", new Spec().Value("UniqueId").List("RecommendedPlayerPool", pooled, 15, ScoutFocusPool), 4, ScoutFocus), ScoutFocusRoot);
+                .List("Manager.ScoutingInfo.RecruitmentFocusesList", new Spec().Value("UniqueId").List("RecommendedPlayerPool", pooled, 15, ScoutFocusPool), 8, ScoutFocus), ScoutFocusRoot);
             // The manager's promises to players, and the dressing room's open issues.
             // v5.14.2: the club's rivals as the club screen lists them (for the coach's derby talk).
             spec.List(Club + ".FierceRivals", new Spec().Value(RivalNames), 12, RivalsFierce);
