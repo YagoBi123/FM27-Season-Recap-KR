@@ -510,6 +510,8 @@ namespace SeasonReview
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
         public static void Forget() { _last = null; }
+        /// <summary>v5.18 Quick Sub: our club and whether it is the home side of the live match (null when no match is live).</summary>
+        public static (string Club, bool Home)? Ours { get { var l = _last; return l?.match == null || !l.match.live ? null : (l.club, l.match.mineHome); } }
         private static int _miss;
         /// <summary>Set when a tick saw the match end: the behaviour reads the whole match again right away.</summary>
         public static volatile bool ReadWanted;
