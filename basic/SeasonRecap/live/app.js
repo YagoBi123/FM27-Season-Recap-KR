@@ -10825,6 +10825,7 @@
   if ($('notiBtn')) $('notiBtn').onclick = openNotiSettings;
   try { menuApply(); } catch (e) { }
   if ($('menuBtn')) $('menuBtn').onclick = openMenuEdit;
+  if ($('shopBtn')) $('shopBtn').onclick = function () { loadMod('fanchat', function () { try { window.YG.shop.open(''); } catch (e) { toast('🛍', '상점을 열지 못했어요', '야고비를 다시 켜 보세요'); } }); };
   if ($('overlayRetry')) $('overlayRetry').onclick = function () { var b = this; try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } b.disabled = true; b.textContent = '다시 읽는 중… (최대 1분)'; setTimeout(function () { b.disabled = false; b.textContent = '↻ 지금 다시 읽기'; }, 20000); };
   if ($('wnBtn')) $('wnBtn').onclick = openWhatsNew;
   if ($('soundBtn')) $('soundBtn').onclick = function () { try { localStorage.setItem('yagobi.sound', soundOn() ? 'off' : 'on'); } catch (e) { } soundButton(); if (soundOn()) playTone('up'); };
@@ -15686,6 +15687,7 @@
   function fanTick(d) {
     var api = window.YG && window.YG.mods && window.YG.mods.fanchat; if (api) { api.tick(d); return; }
     var lm = d.liveMatch && d.liveMatch.match, nx = (d.next || [])[0], soon = nx && nx.date && d.gameDate && aiOn(d) && Math.abs(Date.parse(nx.date) - Date.parse(d.gameDate)) <= 864e5;
+    if (fanOn() && !state.fcOnce) { state.fcOnce = 1; loadMod('fanchat', function () { }); } // the post-match 정산 card and the shop work outside a match too
     if (fanOn() && ((lm && lm.live) || soon)) loadMod('fanchat', function () { var a2 = window.YG.mods.fanchat; if (a2) a2.tick(state.data || d); });
   }
   function aiX(fn, d, extra) { var m = window.YG && window.YG.mods && window.YG.mods.ai; if (!m || !m[fn]) return ''; try { return m[fn](d, extra) || ''; } catch (e) { modDiag('ai.' + fn, e); return ''; } }

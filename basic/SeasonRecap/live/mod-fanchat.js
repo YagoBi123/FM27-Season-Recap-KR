@@ -395,7 +395,7 @@
     if (!m || !m.live) { aiPre(d); if (C && !C.over && C.prev) finish(); return; }
     if (!c.on) return;
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
-    if (!C || C.id !== id) { var R = stLoad(id); C = newChat(d, m, mh, !!R); C.id = id; C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && (C.prev ? 0 : 1) && predOpen()) sys('mod', '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
+    if (!C || C.id !== id) { var R = stLoad(id); C = newChat(d, m, mh, !!R); C.id = id; try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && (C.prev ? 0 : 1) && predOpen()) sys('mod', '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
     aiLoad(d);
     if (TIMER && !LEAD) { C.snap = snapOf(d, m, mh); return; }   // another window runs the room right now
     var s = C.snap = snapOf(d, m, mh), P = C.prev;
@@ -966,6 +966,7 @@
     // 🔁 the double (jacob): a league win home and away over the same big-6 club in one season, paid on the second win
     C.b6dbl = 0; if (b6 && typeof C.home === 'boolean' && /리그/.test(String(C.econ.parts[1] && C.econ.parts[1][2]))) { try { var sd = achSt(), sse = String((Y.state.data || {}).season || '').slice(0, 9); if (sd.b6ds !== sse) { sd.b6ds = sse; sd.b6d = {}; } var rec = sd.b6d[b6.team] = sd.b6d[b6.team] || {}, was = rec.h && rec.a; rec[C.home ? 'h' : 'a'] = 1; if (!was && rec.h && rec.a) { C.b6dbl = 1; var db = Math.round(C.econ.T * 0.1 / 1000) * 1000; b6b += db; gkb += db; rb += db; total += db; add = Math.max(0, total - got); } } catch (e) { } }
     sh.earned += add; var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total;
+    sh.last = { id: C.id, at: Date.now(), opp: C.ctx.os, cs: C.ctx.cs, sc: s.us + '-' + s.ts, res: s.us > s.ts ? 'w' : s.us < s.ts ? 'l' : 'd', base: Math.max(total, got) - rb, rb: rb - (typeof gkb === 'number' ? gkb : 0), gk: typeof gkb === 'number' ? gkb : 0, e0: C.e0 || 0, seen: 0 };
     sh.log = sh.log || []; sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: add, total: Math.max(total, got) }); if (sh.log.length > 60) sh.log.length = 60;
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
@@ -1016,6 +1017,17 @@
   // the app may rewrite body.className when it renders; put our skin classes back if they go missing
   var SK_CLS = [], SK_OBS = null;
   function skWatch() { if (SK_OBS || typeof MutationObserver !== 'function' || !document.body) return; SK_OBS = new MutationObserver(function () { var b = document.body, miss = SK_CLS.filter(function (k) { return !b.classList.contains(k); }); if (miss.length) miss.forEach(function (k) { b.classList.add(k); }); }); SK_OBS.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+  // 🧾 지난 경기 정산 (jacob: "경기 끝나니까 나오는 화면도 못 봤어"): a card on the main window after the match, and again from the shop
+  function lastSet() { var s = shop(); var L = s && s.last; if (!L) return null; if (L.extra == null && Date.now() - L.at > 60000) { L.extra = Math.max(0, Math.round((s.earned - L.e0 - L.base - L.rb - L.gk) / 100) * 100); fcSave(true); } return L; }
+  function setHtml(L) { var s = shop(), ex = L.extra != null ? L.extra : Math.max(0, s.earned - L.e0 - L.base - L.rb - L.gk), tot = L.base + L.rb + L.gk + ex, R = { w: ['🏆', '승리'], d: ['🤝', '무승부'], l: ['😞', '패배'] }[L.res];
+    var row = function (a, b, c) { return '<div class="yst-r"><span>' + a + '</span><b>' + (b ? '+' + won(b) : '<small>' + (c || '없음') + '</small>') + '</b></div>'; };
+    return '<div class="yst-c"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + esc(L.cs || '') + ' ' + esc(L.sc) + ' ' + esc(L.opp || '') + '</b></div>'
+      + row('💰 경기 수입 (후원 포함)', L.base) + row(L.res === 'l' ? '결과 보너스' : R[0] + ' ' + R[1] + ' 보너스', L.rb, '졌으니 없어요') + (L.gk ? row('🗡️ 자이언트 킬링 · 👑 빅6', L.gk) : '') + row('🏅 업적 · 감독 · 예측 · 비서', ex, '이번엔 없어요')
+      + '<div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + '</div>'
+      + '<div class="yst-b"><button type="button" class="primary" data-ystshop="1">🛍 꾸미기 상점 열기</button><button type="button" class="ghost" data-ystx="1">닫기</button></div></div>'; }
+  function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = setHtml(L); L.seen = 1; fcSave(true); }
+  if (!IS_OV) setInterval(function () { try { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (m && m.live) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (L && !L.seen && Date.now() - L.at > 45000 && !SH_OPEN && !document.hidden) setShow(true); } catch (e) { } }, 4000);
+  document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
   function shApply() {
     var b = document.body; if (!b || !FC) return;
     var keep = (b.className || '').split(/\s+/).filter(function (k) { return k && k.indexOf('ysk-') !== 0; });
@@ -1440,7 +1452,7 @@
     var parts = E ? E.parts.map(function (p) { return '<span title="' + esc(p[2]) + '">' + esc(p[0]) + ' <b>×' + (Math.round(p[1] * 100) / 100) + '</b></span>'; }).join('') : '';
     return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em title="승리 보너스: 어려운 경기일수록 많이 (최대 +27%) · 자이언트 킬링: 선발 몸값 2·3·5배 차이면 +10·20·35% · 빅6 격파 +10% (더블이면 +10% 더) · 무승부: 약할수록 많이 (최대 +13%) · 패배: 보너스 없음">승 ×1.05 + 보너스 · 무 + 보너스 · 패 ×0.85 · 골마다 +5% ⓘ</em></div>'
       + '<div class="sh-inc-b">' + parts + '</div>'
-      + '<div class="sh-inc-c"><span>지난 경기 <b>' + (last ? won(last.total) : '–') + '</b>' + (last ? '<small>' + esc(last.opp || '') + ' ' + esc(last.sc || '') + '</small>' : '') + '</span><span>이번 시즌 <b>' + won(seaT) + '</b></span><span>경기당 평균 <b>' + won(Math.round(shPerMatch() / 1000) * 1000) + '</b></span></div></div>';
+      + '<div class="sh-inc-c"><span>지난 경기 <b>' + (last ? won(last.total) : '–') + '</b>' + (last ? '<small>' + esc(last.opp || '') + ' ' + esc(last.sc || '') + '</small>' : '') + (s.last ? ' <button type="button" class="ghost yst-o" data-ystopen="1">🧾 정산 보기</button>' : '') + '</span><span>이번 시즌 <b>' + won(seaT) + '</b></span><span>경기당 평균 <b>' + won(Math.round(shPerMatch() / 1000) * 1000) + '</b></span></div></div>';
   }
   // 🏷 오늘의 할인: one item a game day, 20% off (the same all day, a new one when the game date moves)
   function shDeal() {
@@ -1667,7 +1679,13 @@
     + '[data-fc] .fc-al.yt3 em,[data-fc] .fc-al.yt4 em,[data-fc] .fc-al.yt5 em{font-size:18px;display:inline;margin-left:6px}[data-fc] .fc-al.yt5 small{letter-spacing:.16em;font-size:9.5px}[data-fc] .fc-al.yt5 b,[data-fc] .fc-al.yt4 b{display:inline;font-size:13px}'
     + '[data-fc] .fc-al span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}[data-fc] .fc-al>div{min-width:0}[data-fc] .fc-al.yt5 .ycr{display:none}[data-fc] .fc-al .yrn .ycn{width:12px;height:12px}'
     + '[data-fc] .fc-al.ach .ach-md{width:40px;height:40px;font-size:21px}[data-fc] .fc-al.ach b{display:inline;font-size:13.5px}[data-fc] .fc-al.ach em{display:inline;margin-left:6px;font-size:13px}';
-  var SH_CSS2 = ''
+  var SH_CSS2 = '#ysk-settle{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:rgba(5,8,16,.55);backdrop-filter:blur(3px)}'
+    + '.yst-c{width:min(420px,92vw);background:linear-gradient(160deg,#1a2238,#0e1322);border:1px solid rgba(255,215,106,.45);border-radius:18px;padding:18px 20px;color:#e8ecf6;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:ovIn .35s ease-out}'
+    + '.yst-h small{display:block;color:#ffd76a;font-weight:800;font-size:12px;letter-spacing:.04em}.yst-h b{display:block;font-size:19px;font-weight:900;margin:3px 0 12px}'
+    + '.yst-r,.yst-t{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}.yst-r small{color:#8b96b3;font-weight:600}'
+    + '.yst-t{border:0;margin-top:4px;font-size:15px}.yst-t b{color:#ffd76a;font-size:20px}.yst-w{text-align:right;color:#9aa6c4;font-size:12px}'
+    + '.yst-b{display:flex;gap:8px;margin-top:14px}.yst-b button{flex:1;padding:10px;border-radius:10px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:#1f2a44;color:#e8ecf6}.yst-b .primary{background:linear-gradient(90deg,#f0b429,#d97706);color:#2a1a00;border:0}.yst-o{margin-left:6px;padding:1px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid rgba(255,215,106,.4);background:rgba(255,215,106,.08);color:#ffd76a}'
+    + ''
     + '.fc-mem{font-style:normal;display:inline-block;margin-left:5px;font-size:10px;font-weight:800;color:#ffd76a;border:1px solid rgba(255,215,106,.5);border-radius:5px;padding:0 5px;vertical-align:1px}'
     + '.fc-m.sys.vote .fc-t{display:block;width:100%}.fc-vote{margin:4px 0;padding:10px;border-radius:11px;background:#0d1222;border:1px solid #2a3556}.fv-h{display:flex;justify-content:space-between;font-weight:800;font-size:12.5px;margin-bottom:6px}.fv-h small{font-weight:500;color:#9aa6ba}'
     + '.fv-hh,.fv-r{display:grid;grid-template-columns:16px minmax(0,1fr) 38px 36px;gap:7px;align-items:center}.fv-hh{font-size:10px;color:#8a94a8;margin-bottom:2px}.fv-r{margin-top:5px;font-size:12px}.fv-r i{font-style:normal;font-weight:900;color:#8a94a8;text-align:center}.fv-r.top i{color:#ffd76a}'
@@ -1798,9 +1816,10 @@
   };
   Y.shop = {
     owns: function (key) { var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
-    open: function (key) { var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1])) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
+    open: function (key) { try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1])) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
     add: function (cat, list) { var g = shCat(cat); if (!g || !list) return; (list || []).forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1] || x[0]), priceCurve(Math.max(300000, Math.round((+x[2] || 5000) * 100))), x[3] || '📣']); }); if (SH_OPEN) shDraw(); },
     wallet: function () { return Math.round(shWallet() / CUR.per); },
+    settle: function () { try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } setShow(true); },
     eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // worn or being tried on; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
   };
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
