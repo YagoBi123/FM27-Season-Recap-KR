@@ -147,6 +147,9 @@
     if (v.wrap.parentNode !== slot) { slot.innerHTML = ''; slot.appendChild(v.wrap); }
     if (!S.raf && S.live) S.raf = requestAnimationFrame(draw);
   }
+  // The 경기 중 screen is redrawn with each answer from the game: move the pitch into the new slot before the
+  // browser paints (a MutationObserver runs before paint), so it never blinks out.
+  try { new MutationObserver(function () { var sl = document.querySelector('[data-ypt-inline]'); if (sl && S.inl && S.inl.wrap.parentNode !== sl) placeInline(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
   function inlineOn() { return !!(S.inl && S.inl.wrap.isConnected && S.inl.wrap.offsetParent); }
   function ensureEl() {
     if (S.el) return S.el;
@@ -232,8 +235,9 @@
     var a = smp.a, b = smp.f, k = smp.k, prev = {}, seen = {}, C = cfg();
     a.p.forEach(function (p) { prev[p[0]] = p; });
     var tm = S.teams || { by: {} };
+    var edge = 0; b.p.forEach(function (p) { var uv = norm(p[3], p[4]); if (uv[1] < 0.02 || uv[1] > 0.98) edge++; });
     b.p.forEach(function (p) {
-      if (p[6] === 1 && !onPitch(p)) return; // a substitute on the bench
+      if ((p[6] === 1 || edge > 4) && !onPitch(p)) return; // the bench: a row of players on the touchline
       var q = prev[p[0]] || p, x = q[3] + (p[3] - q[3]) * k, y = q[4] + (p[4] - q[4]) * k;
       var uv = norm(x, y), px = uv[0] * W, py = uv[1] * H;
       var el = dotEl(v, p[0]); seen[p[0]] = 1;
@@ -258,7 +262,7 @@
       sh.style.opacity = (0.5 - lift * 0.3).toFixed(2);
     } else { ball.style.display = sh.style.display = 'none'; }
   }
-  function onPitch(p) { var uv = norm(p[3], p[4]); return uv[0] > -0.02 && uv[0] < 1.02 && uv[1] > -0.02 && uv[1] < 1.02; }
+  function onPitch(p) { var uv = norm(p[3], p[4]); return uv[0] > 0.01 && uv[0] < 0.99 && uv[1] > 0.035 && uv[1] < 0.965; } // the bench sits on the touchline (seen in the real game)
   function angDiff(a, b) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 
   function header() {
