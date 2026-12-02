@@ -716,7 +716,14 @@ namespace SeasonReview
             foreach (var key in keys)
             {
                 if (into.Count > 0) break;
-                foreach (var p in r.Items(key))
+                ReadScoutItems(r.Items(key), into, max);
+            }
+        }
+        /// <summary>v5.19.1: one list of player records into the pool (names unique, at most max).</summary>
+        private static void ReadScoutItems(IEnumerable<GameRecord> items, List<PlayerSeason> into, int max)
+        {
+            {
+                foreach (var p in items)
                 {
                     var name = Text(p.Get("Name"));
                     if (name == null || into.Any(x => x.Name == name) || into.Count >= max) continue;
@@ -852,6 +859,14 @@ namespace SeasonReview
             // v5.19: the scouting pool (each list on its own: one that fails or is empty leaves the others as they are).
             try { ReadScoutList(r, data.SearchList, SeasonSpec.SearchMax, SeasonSpec.SearchList); } catch (Exception) { /* optional */ }
             try { ReadScoutList(r, data.ScoutedList, SeasonSpec.ScoutedMax, SeasonSpec.ScoutedList); } catch (Exception) { /* optional */ }
+            // v5.19.1: the scouts' recruitment focuses ("진행 중인 집중" in the inbox): each focus's recommended players.
+            try
+            {
+                foreach (var root in r.Items(SeasonSpec.ScoutFocusRoot))
+                    foreach (var focus in root.Items(SeasonSpec.ScoutFocus))
+                        ReadScoutItems(focus.Items(SeasonSpec.ScoutFocusPool), data.ScoutedList, SeasonSpec.ScoutedMax + SeasonSpec.FocusMax);
+            }
+            catch (Exception) { /* optional */ }
 
             try
             {

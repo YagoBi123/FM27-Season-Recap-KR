@@ -58,6 +58,10 @@ namespace SeasonReview
         /// the game's own order) and the scouting centre's players (scout reports). Both optional: an empty list hides its part.</summary>
         public const string SearchList = "SearchList", ScoutedList = "ScoutedList";
         public const int SearchMax = 60, ScoutedMax = 40;
+        /// <summary>v5.19.1: the scouts' recruitment focuses (the inbox's "진행 중인 집중 업데이트"): their recommended players.
+        /// Read under our team (the manager's ScoutingInfo wants the "team" context).</summary>
+        public const string ScoutFocusRoot = "ScoutFocusRoot", ScoutFocus = "ScoutFocus", ScoutFocusPool = "ScoutFocusPool";
+        public const int FocusMax = 40;
         /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
         public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
         /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
@@ -460,6 +464,8 @@ namespace SeasonReview
             var pooled = new Spec { PlayerPath = "" }.Value(scout.Values.ToArray()).Value("ShortScoutRecommendation", "IsBeingScouted");
             spec.List("GameCurrentManager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchList);
             spec.List("GameCurrentManager.ScoutingCentreActions.Players", pooled, ScoutedMax, ScoutedList);
+            spec.Object(Team, new Spec().Context("team", Spec.Self)
+                .List("Manager.ScoutingInfo.RecruitmentFocusesList", new Spec().Value("UniqueId").List("RecommendedPlayerPool", pooled, 15, ScoutFocusPool), 4, ScoutFocus), ScoutFocusRoot);
             // The manager's promises to players, and the dressing room's open issues.
             // v5.14.2: the club's rivals as the club screen lists them (for the coach's derby talk).
             spec.List(Club + ".FierceRivals", new Spec().Value(RivalNames), 12, RivalsFierce);
