@@ -12132,6 +12132,9 @@
       dayW: ['{n}연승 실화냐? 요즘 우리 팀 폼 미쳤다', '{n}연승 중. 이게 바로 갓생 축구지 ✨'], dayL: ['{n}경기째 승리가 없음… 근데 서사는 원래 이렇게 시작함. 중꺾마', '{n}경기 무승. 분위기 좀 밤티지만 한 판 이기면 바로 반등각'], dayN: ['다음은 {opp}전({dd}). 가보자고~ 🔥', '{opp}전({dd}) 다가옴. 이번엔 진짜 찢어야 됨 ㄹㅇ'], day0: ['오늘은 일정 없음. 갓생 훈련 하는 날이죠 💪', '오늘 경기 없음. 훈련으로 폼 끌어올리는 날~'] }
   };
   Object.keys(COACH_LINES_X).forEach(function (tone) { Object.keys(COACH_LINES_X[tone]).forEach(function (k) { if (COACH_LINES[k]) COACH_LINES[k][tone] = COACH_LINES_X[tone][k]; }); });
+  // VAR lines (the score went back down). Other tones fall back to calm and pass through coachVoice.
+  COACH_LINES.varus = { calm: ['VAR로 골이 취소됐어요. {us}-{ts}. 아쉽지만 흐름은 우리 쪽이에요.', '골 취소예요, {us}-{ts}. 방금 그 장면처럼만 계속 두드리죠.'], cheer: ['헉, VAR로 골 취소됐어 😣 {us}-{ts}. 괜찮아, 한 번 더 넣으면 되지!', '아깝다… 골 취소야. {us}-{ts}. 방금처럼만 하면 또 들어가!'], busan: ['마, VAR 이기 뭐꼬. {us}-{ts}. 한 골 더 넣으믄 된다!'], vet: ['VAR일세. {us}-{ts}. 이런 날도 있는 법이야. 다시 두드리게.'], fire: ['골 취소라니! {us}-{ts}. 화낼 시간에 한 골 더 넣어요!'], cold: ['VAR 판독으로 득점 취소. 현재 {us}-{ts}.'], short: ['VAR 골 취소. {us}-{ts}.'], caster: ['아~ VAR! 골이 취소됩니다! 스코어는 {us}-{ts}!'] };
+  COACH_LINES.varthem = { calm: ['VAR로 상대 골이 취소됐어요. {us}-{ts}. 다시 집중해요.', '살았어요, 상대 골 취소예요. {us}-{ts}. 같은 장면 다시 안 나오게 해요.'], cheer: ['휴, 상대 골 취소됐어! 😮‍💨 {us}-{ts}. 이번엔 진짜 집중하자!', '살았다! VAR로 상대 골 취소야. {us}-{ts}. 방금 그 자리 꼭 막자!'], busan: ['휴, 살았다. VAR가 살맀네. {us}-{ts}. 정신 차리라!'], vet: ['운이 따랐어. {us}-{ts}. 같은 실수는 두 번 하지 말게.'], fire: ['살았어요! {us}-{ts}. 이번엔 진짜 막아야 해요!'], cold: ['VAR 판독으로 상대 득점 취소. 현재 {us}-{ts}.'], short: ['상대 골 VAR 취소. {us}-{ts}.'], caster: ['VAR! 상대의 골이 취소됩니다! {us}-{ts}!'] };
   function coachLine(kind, x, seed) { var L = COACH_LINES[kind], t = L && (L[coachCfg().tone] || L.calm); if (!t) return ''; if (Array.isArray(t)) t = t[Math.abs(seed != null ? seed : Math.floor(Date.now() / 36e5)) % t.length]; return emoTrim(coachFill(t, x)); }
   function coachBox(text, when, chips, cls) {
     return '<div class="co-box ' + (cls || '') + '">' + coachAv() + '<div class="co-b"><b>' + esc(coachName()) + (when ? '<small>' + esc(when) + '</small>' : '') + '</b><p>' + text + '</p>'
@@ -12568,6 +12571,9 @@
     if (c.freq !== 'off' && c.where.live) {
       if (us > cur.us && us - ts >= 3) ev = { k: 'lead2', cls: 'goal', text: coachWrap({ text: us + '-' + ts + '. 승부는 기울었어요. 주전은 쉬게 하고 벤치 선수에게 기회를 주죠.', short: us + '-' + ts + '. 주전 휴식.' }, min) };
       else if (us > cur.us) ev = { k: us - ts >= 2 && us > 1 ? 'lead2' : 'goal', cls: 'goal' };
+      // VAR (the scoreboard thread saw FM take a goal back: 2-0 → 1-0). She takes back what she said about it.
+      else if (us < cur.us && ts <= cur.ts) ev = { k: 'varus', cls: 'bad', title: 'VAR' };
+      else if (ts < cur.ts && us <= cur.us) ev = { k: 'varthem', cls: 'goal', title: 'VAR' };
       else if (ts > cur.ts) ev = { k: 'conceded', cls: 'bad' };
       else if (c.freq !== 'goal') {
         var nw = Object.keys(low).filter(function (n) { return cur.low.indexOf(n) < 0; })[0], old = cur.hist.filter(function (h) { return h.t <= min - 10; }).pop();
@@ -12614,6 +12620,7 @@
     if (!ev) return null;
     if (!ev.text && (ev.k === 'goal' || ev.k === 'conceded') && coBigM(d)) { var bx = { us: us, ts: ts, min: min, opp: cleanName(mh ? m.away : m.home) }; ev.text = bigLine(ev.k, coBigM(d), bx, min + us + ts); }
     if (!ev.text && (ev.k === 'goal' || ev.k === 'lead2') && gpackOn()) { var gp = GOAL_PACK[(min + us * 7 + ts) % GOAL_PACK.length]; x.us = us; x.ts = ts; ev.text = coachEmo(coachVoice(coachFill(gp, x)), min); ev.title = '골 세리머니'; }
+    if (ev.k === 'varus' || ev.k === 'varthem') { x.us = us; x.ts = ts; }
     if (!ev.text) { try { ev.text = coachEventLine(d, m, mh, ev.k, x); } catch (e) { ev.text = ''; } if (!ev.text) ev.text = coachLine(ev.k, x, ev.k === 'press' ? (cur.pressN = (cur.pressN || 0) + 1) + ccSeed(id) : min + us * 3 + ts); }
     if (!ev.when) ev.when = min + "'";
     if (cur.log.some(function (l) { return l.text === ev.text; })) return null;   // never the same line twice in a match
