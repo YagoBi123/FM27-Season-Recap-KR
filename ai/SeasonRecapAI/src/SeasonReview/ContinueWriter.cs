@@ -96,7 +96,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow; _ptDone = false; _playtime.Clear();
+            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow; _ptDone = false; _playtime.Clear(); _msgChecked = false;
             _seq = ContinueWrite.NextSeq();
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -181,6 +181,7 @@ namespace SeasonReview
         // nothing in the real game (2026-12-02 test), so the module is called directly, exactly like its own button.
         private FM.UI.ContinueManagerModule _module;
         private int _presses, _directTries;
+        private bool _msgChecked;
         private string _pressedState;
 
         private FM.UI.ContinueManagerModule Module()
@@ -228,6 +229,13 @@ namespace SeasonReview
             }
             string stop = StopFor(state);
             if (stop != null) { End("stopped", stop, state); return; }
+            // FM stops on a message it thinks matters (Messages / NextUnreadMessage). Pressing on would open it and move
+            // past: read the inbox first and judge it like a new day's mail (a contract talk, a 우려), then press.
+            if (_order.Mode != ContinueWrite.Mode.Step && (state == "Messages" || state == "NextUnreadMessage" || state == "Portal") && !_msgChecked)
+            {
+                _msgChecked = true; _lines.Add("FM이 메시지에서 멈춤 → 먼저 확인");
+                InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
+            }
             if (++_presses > 10) { End("stopped", "FM이 화면을 계속 보여 줘요", state); return; }
             try { m.ProcessCurrentContinueFlowState(FM.UI.ContinueGameEvent.GetPooled()); }
             catch (Exception e) { End("failed", "진행 오류 " + e.Message, state); return; }
@@ -250,7 +258,7 @@ namespace SeasonReview
                 if (secs < 0.6) return; // let the day settle (the inbox fills right after)
                 _noProgress = moved ? 0 : _noProgress + 1;
                 // Steps are game days moved, not presses (FM's message screens take presses without moving a day).
-                if (moved) _lastMove = DateTime.UtcNow;
+                if (moved) { _lastMove = DateTime.UtcNow; _msgChecked = false; }
                 if (moved) _steps += GameText.TryParseGameDate(_dateBefore, out var d0) && GameText.TryParseGameDate(date, out var d1) && d1 > d0 ? Math.Max(1, (int)(d1 - d0).TotalDays) : 1;
                 _dateBefore = null; _presses = 0; _directTries = 0;
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
@@ -345,7 +353,8 @@ namespace SeasonReview
                 string key = id ?? title;
                 if (key == null) continue;
                 if (!_seen.Add(key) || _seeding) continue;
-                if (Text(pend.Keys["NewsItemHasBeenRead"]) == "True") continue;
+                // No "already read" skip: FM's own continue opens the message it stopped for (which marks it read)
+                // before this read sees it. Old mail is in _seen from the seed, so read-but-new still counts.
                 var it = new ContinueWrite.Item
                 {
                     Id = id, Title = title, Sender = Clean(Text(pend.Keys["NewsPersonSender.Name"])),
