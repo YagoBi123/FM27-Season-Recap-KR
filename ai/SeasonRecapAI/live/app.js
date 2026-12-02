@@ -11583,6 +11583,7 @@
     var S = mcStore(d), ch = false, lm = d.liveMatch && d.liveMatch.match;
     if (lm && lm.live && lm.home && lm.away) {
       var id = mcId(lm); if (!S.live || S.live.id !== id) { S.live = { id: id, pts: [], ev: [], seen: {} }; ch = true; }
+      state.mcSeenLive = { id: id, m: lm, at: Date.now() }; // v5.18.5: the just-played card until FM hands over the report
       var L = S.live, last = L.pts[L.pts.length - 1], min = mcMinute(lm);
       // The clock went far back: what we had was left over from before kick-off, so start again.
       if (last && min != null && min < last.t - 20) { S.live = L = { id: id, pts: [], ev: [], seen: {} }; last = null; ch = true; }
@@ -12986,18 +12987,62 @@
     return '<button type="button" class="card gm-ban gm-bug" data-go="game"><span' + sbxAttrs(m, K) + '>' + sbxBug(m, K, '<i class="mtc-lv"><u></u>' + esc(m.time || 'LIVE') + '</i>') + '</span><em>경기 화면 열기 (G) →</em></button>';
   }
 
+  // v5.18.5 (jacob "너무 보기안좋아 · 한 페이지 안에"): the idle 경기 중 screen as one dashboard. Next match on the left,
+  // the last match's scoreboard across the top and its report in three columns (비서 · 기록/분석 · 평점). Columns
+  // stack below 1700 / 1150 / 760px of width (container query in app.css, .gmd-*).
+  function gmJustPlayed(d, S) {
+    var J = state.mcSeenLive, L = S && S.live; if (!J || !L || L.id !== J.id || !(L.pts || []).length) return null;
+    if (Date.now() - J.at > 3 * 3600000 || S.list.some(function (r) { return r.id === J.id; })) return null;
+    var p = L.pts[L.pts.length - 1], m = J.m || {}, r = {}; for (var k in m) r[k] = m[k];
+    if (r.hs == null || r.hs === '') r.hs = p.hs; if (r['as'] == null || r['as'] === '') r['as'] = p['as']; r.live = false; r.done = true; r.time = null; r.highlight = null;
+    return { r: r, L: L, id: J.id };
+  }
+  function gmIdleDash(d, auto) {
+    var S = null, last = null; try { S = mcStore(d); last = S.list[0] || null; } catch (e) { S = null; }
+    var J = null; try { J = gmJustPlayed(d, S); } catch (e) { J = null; }
+    var nxs = (d.next || []).slice(), nx = nxs[0];
+    // FM keeps the played fixture as "next" until it finishes its own after-match work: skip it then.
+    if (J && nx && (J.id.indexOf('|' + nx.opp) >= 0 || J.id.indexOf(nx.opp + '|') >= 0)) nx = nxs[1] || null;
+    if (J && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
+    var dd = nx && nx.date && d.gameDate ? daysBetween(d.gameDate, nx.date) : null;
+    var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
+    var pv = ''; if (nx) { try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } }
+    var colA = '<div class="gmd-a">' + (pv || '<div class="card gmd-none"><h3>다음 경기</h3><p class="empty">남은 일정이 없어요.</p></div>');
+    if (J) {
+      var jm = J.r.mineHome != null ? !!J.r.mineHome : J.r.home === d.club, fl = '', tl = '';
+      try { fl = mcFlow(J.r, J.L.pts, jm, J.L.ev); } catch (e) { fl = ''; }
+      try { tl = mcTimeline(J.r, J.L.ev, jm); } catch (e) { tl = ''; }
+      var hx = J.L.pts[J.L.pts.length - 1];
+      return top + '<div class="gmd gmd-just">' + colA + '</div>'
+        + '<div class="gmd-sb"><h3 class="gm-lasth">방금 끝난 경기</h3>' + mcScore(J.r, false, '', J.L.ev)
+        + '<p class="mtc-meta gmd-wait">⏳ FM이 경기 결과를 정리하는 중이에요. 정리되면 비서 리포트 · 평점 · 분석이 여기에 저절로 떠요. · xG ' + num(hx.hx || 0, 2) + ' : ' + num(hx.ax || 0, 2) + ' · 슈팅 ' + (hx.hh || 0) + ' : ' + (hx.ah || 0) + '</p></div>'
+        + '<div class="gmd-b"><div class="card gmd-c"><h4>📈 경기 흐름</h4>' + fl + '</div><div class="card gmd-c"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + tl + '</div></div></div>'
+        + '<div class="gmd-c3">' + (J.r.hStats || J.r.aStats ? '<div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(J.r, jm) + '</div>' : '') + '</div>'
+        + '<div class="gmd-d">' + (function () { var men = (jm ? J.r.hMen : J.r.aMen) || [], us = +(jm ? J.r.hs : J.r['as']) || 0, ts = +(jm ? J.r['as'] : J.r.hs) || 0; if (!men.length) return ''; try { return '<div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>경기 끝 무렵 기록</small></h4><div class="mtc-men">' + mcMenHead() + mcMen(men, 14, d, ts, us) + '</div></div>'; } catch (e) { return ''; } })() + '</div></div>';
+    }
+    if (!last) return top + '<div class="gmd gmd-nolast">' + colA + '</div></div>';
+    var r = last, mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
+    var pitch = ''; try { pitch = mcPitch(d, r); } catch (e) { pitch = ''; }
+    colA += (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div>';
+    var meta = [r.att ? '관중 ' + num(r.att, 0) + '명' : null, r.potm ? '⭐ 경기 최우수 ' + esc(r.potm) + (r.potmRating ? ' ' + num(r.potmRating, 1) : '') : null, r.scorers ? '⚽ ' + esc(r.scorers) : null].filter(Boolean).join(' · ');
+    var sb = '<div class="gmd-sb"><h3 class="gm-lasth">지난 경기</h3>' + mcScore(r, false) + (meta ? '<p class="mtc-meta">' + meta + '</p>' : '') + '</div>';
+    var co = ''; try { co = coachReport(d, r); } catch (e) { diagNote('coachReport ' + e); co = ''; }
+    var fl2 = ''; try { fl2 = mcFlow(r, r.pts, mh, r.ev, (r.ev || []).length > 0); } catch (e) { fl2 = ''; }
+    var colB = '<div class="gmd-b">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '<div class="card gmd-c gmd-fl"><h4>📈 경기 흐름</h4>' + fl2 + '</div>'
+      + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + '</div>';
+    var colC = '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r]) + '</div>';
+    var top5 = (function () { var T = []; try { T = mrTable(d, r); } catch (e) { } if (!T.length) return ''; return '<div class="card gmd-c gmd-y5"><h4><span>🎴 야고비 점수 TOP 5</span><small>포지션별 계산 · 카드 추첨</small></h4><div class="mtc-ys">' + T.slice(0, 5).map(function (e, i) { return '<div class="mtc-y"><i>' + (i + 1) + '</i><span class="nm"><b>' + esc(e.m.name) + '</b><small>' + MR_ROLE_KO[e.role] + (e.why.length ? ' · ' + esc(e.why.join(' · ')) : '') + '</small></span><em>' + (e.m.rating != null ? '평점 ' + num(e.m.rating, 1) : '') + '</em><strong>' + num(e.s, 1) + '</strong></div>'; }).join('') + '</div></div>'; })();
+    var colD = '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead() + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us) + '</div>' + mcMenFoot() + '</div>'
+      + top5 + modPiece('ystat', 'card', [d, r]) + '</div>';
+    return top + '<div class="gmd">' + sb + colA + colB + colC + colD + '</div>';
+  }
   function renderGame(d) {
     var v = $('view-game'); if (!v) return;
     var auto = '<button type="button" class="ghost gm-auto" data-gmauto="1" title="경기가 시작되면 이 화면으로 저절로 넘어오고, 끝나면 보던 화면으로 돌아가요">' + (gameAutoOn() ? '🔁 자동 전환 켜짐' : '⏸ 자동 전환 꺼짐') + '</button>';
     var html;
     if (gameLive(d)) html = '<div class="gm-top"><b>⚽ 경기 중</b><span>경기가 끝나면 보던 화면으로 돌아가요</span>' + auto + '</div>' + matchCentreCard(d, true);
     else {
-      var last = null; try { last = mcStore(d).list[0] || null; } catch (e) { last = null; }
-      var nx = (d.next || [])[0], dd = nx && nx.date && d.gameDate ? daysBetween(d.gameDate, nx.date) : null;
-      html = '<div class="gm-top"><b>⚽ 경기 중</b><span>지금은 진행 중인 경기가 없어요</span>' + auto + '</div>'
-        + '<div class="card gm-idle"><div class="gmi-ico">🏟️</div><h2>' + (nx ? esc(nx.opp) + '전' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') : '다음 경기를 기다리는 중') + '</h2><p>경기가 시작되면 이 화면으로 바로 넘어와요. 스코어 · 경기 흐름 · 지금 평점 · 비서 조언 · 실시간 순위를 한 화면에서 봐요.</p></div>'
-        + (nx ? (function () { try { var pv = previewCard(d, nx, strengths(d)); return pv ? '<h3 class="gm-lasth">다음 경기 미리 보기</h3>' + pv : ''; } catch (e) { return ''; } })() : '')
-        + (last ? (function () { try { return '<h3 class="gm-lasth">지난 경기</h3>' + mcReport(d, last); } catch (e) { return ''; } })() : '');
+      html = gmIdleDash(d, auto);
     }
     if (gameLive(d)) { morphView(v, html); try { balanceCols(v); } catch (e) { } } else setView(v, html);
     if (v.gmBound) return; v.gmBound = true;

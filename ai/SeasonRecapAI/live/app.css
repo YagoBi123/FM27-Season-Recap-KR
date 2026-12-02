@@ -6560,3 +6560,66 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .mtc-live .msr > b.u { text-align: right; } .mtc-live .msr > b.t { text-align: left; }
 .sbx-l1 .sbx-hl, .sbx-facup .sbx-hl, .sbx-friendly .sbx-hl { --hl: #9a6a00; } .sbx-l1 .sbx-hl.on, .sbx-facup .sbx-hl.on, .sbx-friendly .sbx-hl.on { --hl: #d01818; }
 @media (prefers-reduced-motion: reduce) { .sbx-hl * { animation: none !important; } }
+
+/* v5.18.5 경기 중 (idle): one-page dashboard (.gmd) */
+#view-game{container-type:inline-size}
+.gmd{display:grid;gap:12px;align-items:stretch;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"a sb sb sb" "a b c d"}
+.gmd>.gmd-sb{grid-area:sb;min-width:0}.gmd>.gmd-a{grid-area:a}.gmd>.gmd-b{grid-area:b}.gmd>.gmd-c3{grid-area:c}.gmd>.gmd-d{grid-area:d}
+.gmd>.gmd-a,.gmd>.gmd-b,.gmd>.gmd-c3,.gmd>.gmd-d{display:flex;flex-direction:column;gap:12px;min-width:0}
+.gmd>div>.card,.gmd>div>.mtc-review{margin:0}
+.gmd>div>:last-child{flex:1 1 auto}
+.gmd-nolast{grid-template-columns:minmax(0,1fr);grid-template-areas:"a"}
+.gmd-top{margin-bottom:10px!important;padding:6px 12px!important}
+.gmd-top span b{color:var(--text)}
+.gmd .gm-lasth{display:none}
+.gmd-sb .mtc-sb{margin-bottom:0}
+.gmd-sb .mtc-sb.sbx{padding-top:24px;padding-bottom:6px}
+.gmd-sb .mtc-meta{margin:6px 2px 0;font-size:12.5px}
+.gmd-sb .mtc-meta::before{content:"지난 경기";font-weight:800;color:var(--text);margin-right:8px;padding:1px 8px;border-radius:999px;background:var(--panel2,rgba(255,255,255,.06));border:1px solid var(--line)}
+.gmd-just .gmd-sb .mtc-meta::before{content:"방금 끝난 경기"}
+.gmd .card{padding:12px 14px}
+.gmd .card h4,.gmd .mtc-review>h4{margin:0 0 8px;font-size:14px}
+/* next match: keep the comparison rows, but as slim lines */
+.gmd .preview.compact .cmp{display:grid;gap:5px;margin-top:8px}
+.gmd .preview.compact .cmp-note{display:block;margin:6px 0 0;font-size:11.5px}
+.gmd .preview .cmp .cl{padding:0;row-gap:2px;font-size:12px}
+.gmd .preview .cmp .cl b{font-size:13px}
+.gmd .preview .cmp .cl span{font-size:11.5px;line-height:1.2}
+.gmd .preview .cmp .cl span small{display:inline;margin-left:5px;font-size:10.5px}
+.gmd .preview .cmp .cb{height:5px;margin-top:1px}
+.gmd .preview .h2h{margin-top:8px}
+.gmd .preview h3{margin-bottom:6px}
+/* 비서 리포트 */
+.gmd-co .mtc-review{margin:0;padding:0;border:0;background:none}
+.gmd-co .cr-two{gap:8px}
+.gmd-co .cr-men{grid-template-columns:1fr 1fr;gap:4px 10px}
+.gmd-co .cr-man{grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;row-gap:0;align-items:center}
+.gmd-co .cr-man .cr-rt{grid-row:1/span 2}
+.gmd-co .cr-man u{grid-row:1/span 2}
+.gmd-co .cr-man b{grid-column:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmd-co .cr-man .cr-tx{grid-column:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;opacity:.85}
+/* 분석실 */
+.gmd .mtc-review.an{margin:0}
+.gmd .an-v{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gmd .an-v>div{padding:6px 8px;min-height:0}
+.gmd .an-v>div b{font-size:17px}
+.gmd .an-sp>div{grid-template-rows:30px 30px auto auto;padding:4px 2px}
+.gmd .an-fl>div{padding:4px}
+.gmd .an-fl span{height:38px}
+.gmd .an-note{margin:4px 0 0;font-size:11.5px}
+.gmd .ca-h{margin:10px 0 6px}
+/* ratings: one line per player */
+.gmd .mtc-men .mtc-man,.gmd .mtc-men .mtc-mh,.gmd .mtc-men:has(.xgn) .mtc-man,.gmd .mtc-mh:not(.nox){grid-template-columns:34px minmax(0,1fr) 40px 36px 44px 44px!important}
+.gmd .mtc-man{padding-top:4px;padding-bottom:4px;min-height:0}
+.gmd .mtc-man .nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmd .mtc-leg{font-size:11px;margin-top:6px}
+.gmd-tl .mtc-evs{max-height:none}
+/* narrower: the cards flow into balanced columns (3 → 2 → 1) instead of fixed column groups */
+@container (max-width:1700px){
+ .gmd{display:block;columns:3;column-gap:12px}
+ .gmd>.gmd-a,.gmd>.gmd-b,.gmd>.gmd-c3,.gmd>.gmd-d{display:contents}
+ .gmd>div>*{break-inside:avoid;margin:0 0 12px!important;display:block}
+ .gmd>.gmd-sb{column-span:all;margin-bottom:12px}
+}
+@container (max-width:1150px){.gmd{columns:2}}
+@container (max-width:760px){.gmd{columns:1}.gmd .an-v{grid-template-columns:repeat(2,minmax(0,1fr))}}
