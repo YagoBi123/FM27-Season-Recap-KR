@@ -63,6 +63,8 @@ namespace SeasonReview
         public const string ScoutFocusRoot = "ScoutFocusRoot", ScoutFocus = "ScoutFocus", ScoutFocusPool = "ScoutFocusPool";
         /// <summary>v5.19.2: the shortlist read the way FM 27's 영입 명단 screen reads it (contexts team + IsPlayerRecruitment).</summary>
         public const string ShortlistRoot = "ShortlistRoot", ShortlistCtx = "ShortlistCtx";
+        /// <summary>v5.19.2: the 선수 데이터베이스 search list, read with that screen's contexts (team + Type = 1).</summary>
+        public const string SearchRoot = "SearchRoot", SearchCtx = "SearchCtx";
         public const int FocusMax = 60;
         /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
         public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
@@ -468,6 +470,10 @@ namespace SeasonReview
             // v5.19: the scouting pool. Same visible values as the shortlist, plus what the scout's report line says
             // (the game's own text; never used for Yagobi's scores) and whether a scout is on him now.
             var pooled = new Spec { PlayerPath = "" }.Value(scout.Values.ToArray()).Value("ShortScoutRecommendation", "IsBeingScouted");
+            // v5.19.2: FM 27's 선수 데이터베이스 screen asks for the manager's person search with team + Type = 1 (the 영입 명단
+            // screen uses another Type); without them the list came back empty. Only the first SearchMax rows, in FM's order.
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("Type", 1)
+                .List("Manager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchCtx), SearchRoot);
             spec.List("GameCurrentManager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchList);
             spec.List("GameCurrentManager.ScoutingCentreActions.Players", pooled, ScoutedMax, ScoutedList);
             spec.Object(Team, new Spec().Context("team", Spec.Self)
