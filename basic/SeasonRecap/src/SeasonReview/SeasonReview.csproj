@@ -55,6 +55,7 @@
     <GameReference Include="$(BepInExDir)/interop/SI.Bindable.Reference.Core.dll" />
     <GameReference Include="$(BepInExDir)/interop/SI.Interop.dll" />
     <GameReference Include="$(BepInExDir)/interop/FM.UI.dll" />
+    <GameReference Include="$(BepInExDir)/interop/FM.Match.dll" />
     <Reference Include="@(GameReference)" Private="false" />
   </ItemGroup>
 

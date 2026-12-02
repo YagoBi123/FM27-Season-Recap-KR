@@ -315,5 +315,28 @@
     } catch (e) { }
   }, 2000);
 
+  // v5.19 (jacob): a clear swap sign beside the man who came on (green ↑ minute) and the man who went off (red ↓ minute)
+  // in every player list (지금 평점, the match report), like FM and FotMob. The rows already know it (data-sub); this draws it.
+  function subMarks() {
+    var by = (Y.state && Y.state.mcMenBy) || {};
+    document.querySelectorAll('.mtc-man[data-sub]').forEach(function (row) {
+      var b = row.querySelector('.nm b'); if (!b || b.querySelector('.sbm, .ygsb')) return;
+      var t = row.getAttribute('data-sub') || '', on = /^↑/.test(t), red = /퇴장/.test(t), mn = (/(\d+)\s*분/.exec(t) || [])[1];
+      if (red) return;
+      var p = by[row.getAttribute('data-mcman')] || {}, f = p._for && p._for.name ? p._for.name : '';
+      if (!on) { Object.keys(by).forEach(function (k) { var q = by[k]; if (q && q._for && q._for.name === row.getAttribute('data-mcman') && !q._gone) f = q.name; }); }
+      var i = document.createElement('i'); i.className = 'ygsb ' + (on ? 'on' : 'off');
+      i.title = on ? (mn ? mn + '분에 ' : '') + '교체로 들어옴' + (f ? ' · ' + f + ' 대신' : '') : (mn ? mn + '분에 ' : '') + '교체로 나감' + (f ? ' · ' + f + ' 투입' : '');
+      i.innerHTML = '<svg viewBox="0 0 12 12"><path d="' + (on ? 'M6 1.5l4 4.5H7.5V10.5h-3V6H2z' : 'M6 10.5L2 6h2.5V1.5h3V6H10z') + '"/></svg>' + (mn ? mn + "'" : '');
+      b.appendChild(i);
+    });
+  }
+  (function () {
+    var st = document.createElement('style'); st.textContent = '.ygsb{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:10.5px;font-weight:800;margin-left:6px;padding:1px 6px 1px 3px;border-radius:9px;vertical-align:middle;line-height:15px}.ygsb svg{width:11px;height:11px;fill:currentColor}.ygsb.on{color:#22c55e;background:#22c55e1f;border:1px solid #22c55e55}.ygsb.off{color:#ff6b6b;background:#ff6b6b1a;border:1px solid #ff6b6b55}.mtc-man.gone .ygsb{opacity:1}';
+    document.head.appendChild(st);
+    var q = false; new MutationObserver(function () { if (q) return; q = true; requestAnimationFrame(function () { q = false; try { subMarks(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true });
+    try { subMarks(); } catch (e) { }
+  })();
+
   Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
 })();

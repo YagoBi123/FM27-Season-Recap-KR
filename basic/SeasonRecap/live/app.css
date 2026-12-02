@@ -7641,3 +7641,10 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .ovf-row { position: relative; }
 .ovf-al { position: absolute; top: 0; right: 0; width: 190px; z-index: 3; flex: none; }
 .ovf-al .fc-al { box-shadow: 0 0 0 2px #0b101a, 0 0 18px rgba(251, 191, 36, .25); }
+
+/* possmark-v1 */
+.msr.poss2 { grid-template-columns: 30px minmax(0,1fr) 32px !important; }
+.msr.poss2 > s { font-size: 10px !important; line-height: 16px; border-radius: 5px; padding: 0 2px; white-space: nowrap; }
+.msr.poss2.d-u > s { background: var(--acc); color: #fff !important; } .msr.poss2.d-t > s { background: #475569; color: #e2e8f0 !important; }
+.msr-lg { margin-left: 6px; font-size: 10px; font-weight: 800; color: var(--muted); padding: 1px 6px; border: 1px solid rgba(var(--ov,255,255,255),.18); border-radius: 5px; }
+.msr-w.cc .msr-lg { display: none; }

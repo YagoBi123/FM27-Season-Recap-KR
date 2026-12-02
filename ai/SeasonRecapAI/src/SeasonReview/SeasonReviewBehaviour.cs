@@ -138,16 +138,32 @@ namespace SeasonReview
             catch (Exception e) { PauseWrite.Done("{\"state\":\"fail\"}"); try { Plugin.L?.LogWarning("pause: " + e.Message); } catch (Exception) { } }
         }
 
+        private int _compatFrames;
+
+        /// <summary>The patch check, once the game's binding names are available (about 10 s after they appear).</summary>
+        private void CompatCheckTick()
+        {
+            try
+            {
+                if (SI.Bindable.Bindings.Node.s_propertyIdentifierSet == null) return;
+                if (++_compatFrames < 600) return;
+                Compat.Check();
+            }
+            catch (Exception e) { Compat.Checked = true; Plugin.L.LogWarning("[호환] 검사 실패: " + e.Message); }
+        }
+
         private void UpdateCore()
         {
             try
             {
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
-                _subWriter.Tick(); // v5.18 Quick Sub: substitutions asked for on the dashboard (never throws)
+                // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
+                Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
-                if (LiveMatch.LiveNow) { PitchFeed.Tick(); HighlightLead.Tick(); } Probe.NowTick(); // v5.18: live 2D pitch, only while a page watches (never throws)
+                if (LiveMatch.LiveNow) { Compat.Run("pitch2d", PitchFeed.Tick); HighlightLead.Tick(); } Probe.NowTick(); // v5.18: live 2D pitch, only while a page watches
+                if (!Compat.Checked) CompatCheckTick();
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();

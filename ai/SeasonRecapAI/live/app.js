@@ -192,6 +192,55 @@
     else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true);
   }
 
+  // FM patch safety (FM27 27.2.0, 2026-12): the mod checks every game part it uses when FM was updated and switches off
+  // only what broke. /api/version carries "compat" (a number that moves) while there is something to say; then the full
+  // state comes from /api/compat and a thin strip at the top says it. Yagobi Stat: when Steam put FM's own simatch.fmf
+  // back, the 평점 해설 stops claiming the Yagobi Stat formula and the strip offers to switch it on again.
+  var compatSeen = null, compatState = null;
+  function compatTick(stamp) {
+    if (stamp == null) { if (compatState) { compatState = null; compatSeen = null; compatDraw(); } return; }
+    if (stamp === compatSeen) return;
+    compatSeen = stamp;
+    api('/api/compat').then(function (c) { compatState = c; try { compatYStat(c); } catch (e) { } compatDraw(); diagNote('호환 ' + (c.changed ? 'FM 업데이트 ' : '') + (c.game || '') + ' · 꺼진 기능 ' + ((c.off || []).length)); }).catch(function () { compatSeen = null; });
+  }
+  function compatYStat(c) {
+    var y = c && c.ystat, cfg = window.YG_YSTAT;
+    if (!y || !cfg || !cfg.preset || cfg.preset === 'stock') return;
+    if (y.kind === 'stock' || y.kind === 'other') window.YG_YSTAT = { preset: 'stock', was: cfg.preset, overwritten: y.kind, version: cfg.version, at: cfg.at };
+  }
+  function compatKey(c) { return 'yagobi.compat.ok.' + (c.build || '') + '.' + (c.mod || ''); }
+  function compatDraw() {
+    var bar = document.getElementById('compatBar');
+    var c = compatState, msg = '', tone = 'ok', more = '';
+    if (c) {
+      var off = c.off || [], ys = window.YG_YSTAT && window.YG_YSTAT.overwritten ? window.YG_YSTAT : null;
+      var dismissed = false; try { dismissed = localStorage.getItem(compatKey(c)) === '1'; } catch (e) { }
+      if (off.length) {
+        tone = 'warn';
+        msg = '🛠️ <b>FM이 업데이트돼서 호환 모드예요</b> · ' + off.length + '개 기능을 잠시 껐어요: ' + off.map(function (f) { return esc(f.ko); }).join(', ') + ' · 나머지는 그대로 써요. 고친 버전이 나오면 자동 업데이트로 돌아와요.';
+        more = off.map(function (f) { return esc(f.ko) + ': ' + esc(f.why || ''); }).join('\n');
+      } else if (c.changed && !dismissed) {
+        msg = c.checked ? '✅ <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 모두 확인했어요. 그대로 쓰시면 돼요.' : '🔎 <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 확인하고 있어요. 문제가 있는 기능만 잠시 꺼요.';
+      }
+      if (ys) {
+        tone = 'warn';
+        msg += (msg ? '<br>' : '') + '🧮 <b>Yagobi Stat이 꺼졌어요</b> · FM 업데이트로 평점 파일이 원래대로 돌아갔어요. 지금 경기는 FM 기본 평점이에요. ' + (ys.overwritten === 'stock' ? 'FM을 끄고 "Yagobi Stat 켜기 - ' + ({ base: '기본', salty: '짠물', generous: '후함' }[ys.was] || '기본') + '.bat"을 다시 실행하면 돌아와요.' : '새 FM 파일용 Yagobi Stat을 만들고 있어요. 준비되면 알려 드릴게요.');
+      }
+    }
+    if (!msg) { if (bar) bar.remove(); return; }
+    if (!document.getElementById('compatCss')) {
+      var st = document.createElement('style'); st.id = 'compatCss';
+      st.textContent = '#compatBar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9000;max-width:min(920px,calc(100vw - 32px));display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;color:#eef2f7;background:rgba(17,24,36,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 24px rgba(0,0,0,.35)}#compatBar.warn{border-color:#d9a441;background:rgba(40,30,12,.96)}#compatBar.ok{border-color:#3fae6e}#compatBar b{font-weight:700}#compatBar button{flex:none;border:0;background:rgba(255,255,255,.1);color:inherit;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit}';
+      document.head.appendChild(st);
+    }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'compatBar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
+    bar.className = tone;
+    bar.title = more;
+    bar.innerHTML = '<span>' + msg + '</span>' + (tone === 'ok' ? '<button type="button" data-compatok="1" title="이 FM 버전에서는 다시 안 보여요">확인</button>' : '');
+    var b = bar.querySelector('[data-compatok]');
+    if (b) b.onclick = function () { try { localStorage.setItem(compatKey(compatState), '1'); } catch (e) { } bar.remove(); };
+  }
+
   // Self-recovery: one polling chain at a time (pollGen); a watchdog starts a new one when the chain stopped,
   // e.g. an error inside an error handler skipped the step that asks again.
   var pollGen = 0, pollAt = 0;
@@ -205,6 +254,7 @@
       // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       state.problem = v.problem || '';
+      if (!isOverlay) try { compatTick(v.compat); } catch (e) { }
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().catch(function (e) { state.seenVersion = 0; throw e; }); } // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
@@ -11995,13 +12045,13 @@
       var tip = esc('<b>' + r.lab + '</b><br>' + (poss ? '점유율 ' + r.us + '% : ' + r.them + '%' : '만든 기회 ' + r.us + ' : ' + r.them) + (r.part ? '<br><small>야고비가 보기 시작한 뒤만</small>' : ''));
       // v5.18.6 (jacob "UI 더 업글"): one thick split bar with the numbers inside, a 50% mark and who ran the period.
       if (poss) { var dom = r.us >= 55 ? 'u' : r.them >= 55 ? 't' : 'e';
-        return '<div class="msr poss2 d-' + dom + (r.cur ? ' cur' : '') + '" data-mctip="' + tip + '"><em>' + r.lab + '</em><span class="mpz"><i class="u" style="width:' + r.us + '%"><b>' + r.us + '</b></i><i class="t" style="width:' + r.them + '%"><b>' + r.them + '</b></i><u></u></span><s>' + (dom === 'u' ? '▲' : dom === 't' ? '▼' : '') + '</s></div>'; }
+        return '<div class="msr poss2 d-' + dom + (r.cur ? ' cur' : '') + '" data-mctip="' + tip + '"><em>' + r.lab + '</em><span class="mpz"><i class="u" style="width:' + r.us + '%"><b>' + r.us + '</b></i><i class="t" style="width:' + r.them + '%"><b>' + r.them + '</b></i><u></u></span><s title="' + (dom === 'u' ? '이 15분 동안 우리 점유율 ' + r.us + '% (55% 이상 = 우세)' : dom === 't' ? '이 15분 동안 상대 점유율 ' + r.them + '% (55% 이상 = 우세)' : '') + '">' + (dom === 'u' ? '우리' : dom === 't' ? '상대' : '') + '</s></div>'; }
       // v5.18.6 (jacob: "그 시간안에 올라갈 숫자가 높지않을거같은데 가로 폭 많이 줄여도"): a dot per chance, ours left, theirs right.
       var dots = function (n, c) { var h = ''; for (var i = 0; i < Math.min(n, 4); i++) h += '<i></i>'; return n > 4 ? h + '<b>+' + (n - 4) + '</b>' : n ? h : '<span class="z">·</span>'; };
       return '<div class="msr cc2' + (r.cur ? ' cur' : '') + '" data-mctip="' + tip + '"><em>' + r.lab + '</em><span class="ccd l' + (r.us > r.them ? ' lead' : '') + '">' + dots(r.us) + '</span><span class="ccd r' + (r.them > r.us ? ' lead' : '') + '">' + dots(r.them) + '</span></div>';
     };
     var hd;
-    if (poss) { var cu = pts[pts.length - 1].hp; if (!mineHome) cu = 100 - cu; hd = '<b>15분 구간 점유율</b><span class="us">우리 ' + Math.round(cu) + '%</span><span class="them">상대 ' + Math.round(100 - cu) + '%</span>'; }
+    if (poss) { var cu = pts[pts.length - 1].hp; if (!mineHome) cu = 100 - cu; hd = '<b>15분 구간 점유율</b><small class="msr-lg" title="한 구간에서 점유율 55% 이상이면 그 팀 칸에 우세 표시가 붙어요">55%↑ 우세</small><span class="us">우리 ' + Math.round(cu) + '%</span><span class="them">상대 ' + Math.round(100 - cu) + '%</span>'; }
     else { var su = 0, sth = 0; R.forEach(function (r) { if (!r.st) { su += r.us; sth += r.them; } }); hd = '<b>만든 기회</b><span class="us">' + su + '</span><span class="them">' + sth + '</span>'; }
     // v5.18.6 (jacob "맨 밑은 총합, 확실하게 구분해서"): a total row under a divider.
     var tot = '';
