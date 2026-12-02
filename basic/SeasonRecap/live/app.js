@@ -12661,6 +12661,9 @@
     var olds = '';
     if (show && ovCfg().capStack && !state.ovMove && E.k !== 'idle') (state.capOld || []).filter(function (o) { return o.at && (keep || now - o.at < (E.hold || 15000) + 4000); }).slice(-2).forEach(function (o) { olds += '<p class="cap-o">' + (o.k === 'half' ? '<i>하프타임</i>' : o.when ? '<i>' + esc(o.when) + '</i>' : '') + coNums(o.text) + '</p>'; });
     var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(E.text) + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
+    // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
+    var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z]{2,12}$/.test(skin) || skin === 'base') skin = '';
+    if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.__sk = skin; }
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; root.classList.remove('out'); }
     root.classList.toggle('fade', !!(show && !keep && E.hold && now - E.at > E.hold - 1200));
     var fg = 'ov:fg:' + (ovCfg().top === 'any' ? 'any' : 'game'); if (state.ovFgSent !== fg) { state.ovFgSent = fg; hostMessage(fg); }
