@@ -10,7 +10,7 @@
   var esc = Y.esc;
   var isMini = /[?&]mini=1/.test(location.search), isOverlayPage = /[?&]overlay=1/.test(location.search);
   var KEY = 'yagobi.pitch';
-  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop !== false, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop2 === true, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
   function setCfg(k, v) { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
   function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
 
@@ -357,7 +357,7 @@
     if (k === 'close') { S.dismissed = S.hl; closePitch(); }
     else if (k === 'pin') { S.mode = S.mode === 'pin' ? 'auto' : 'pin'; if (S.mode === 'pin') popOff(); header(); }
     else if (k === 'cfg') cfgPop(S.el.querySelector('.ypt-pop').hidden);
-    else if (k.indexOf('set:') === 0) { var key = k.slice(4), c = cfg(); setCfg(key, !c[key]); if (key === 'pop' && c.pop) popOff(); cfgPop(true); }
+    else if (k.indexOf('set:') === 0) { var key = k.slice(4), c = cfg(); setCfg(key === 'pop' ? 'pop2' : key, !c[key]); if (key === 'pop' && c.pop) popOff(); cfgPop(true); }
   }
   function cfgPop(show) {
     if (!S.el) return;
@@ -367,7 +367,7 @@
     function row(key, title, sub) { return '<button class="ypt-row" data-ypt="set:' + key + '"><span><b>' + title + '</b><small>' + sub + '</small></span><i class="ypt-sw' + (c[key] ? ' on' : '') + '"></i></button>'; }
     p.innerHTML = '<div class="ypt-pop-h">2D 경기장 설정</div>'
       + row('auto2', '하이라이트 때 2D 크게 열기', '3D 장면이 나오면 이 큰 화면이 열려요 (기본 꺼짐)')
-      + row('pop', '하이라이트 사이엔 야고비를 앞으로', '3D 장면이 끝나면 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 키보드는 FM에 그대로')
+      + row('pop', '하이라이트 사이엔 야고비를 앞으로', '기본은 꺼짐. 켜면 3D 장면이 끝날 때 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 꺼 두면 스코어보드의 하이라이트 표시만 바뀌어요')
       + row('names', '선수 이름 보기', '등번호 아래에 성을 적어요');
     p.hidden = false;
   }
