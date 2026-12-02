@@ -6054,7 +6054,8 @@ body.ypt-open { overflow: hidden; }
 .ypt-inl-st.on { color: #e0a800; }
 .ypt-inl-b { flex: 0 0 auto; white-space: nowrap; height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font-size: 12px; cursor: pointer; }
 .ypt-inl-b:hover { border-color: var(--acc, #3b82f6); }
-.ypt-inl .ypt-field { width: 100%; margin: 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); container-type: inline-size; }
+.ypt-inl-row { display: flex; align-items: stretch; gap: 12px; }
+.ypt-inl .ypt-field { flex: 0 0 56%; width: 56%; margin: 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); container-type: inline-size; }
 .ypt-inl .ypt-dot { --s: clamp(15px, 4.4cqw, 24px); border-width: 1.5px; }
 .ypt-inl .ypt-ball { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
 .ypt-inl .ypt-ballsh { width: 9px; height: 5px; margin: -1px 0 0 -4.5px; }
@@ -6090,3 +6091,15 @@ body.ypt-open { overflow: hidden; }
 .ov-fan .fc-ch { display: inline-flex; gap: 2px; vertical-align: -2px; } .ov-fan .fc-ch i { font-style: normal; display: inline-grid; place-items: center; min-width: 17px; height: 17px; border-radius: 4px; font-weight: 900; font-size: 11px; border: 2px solid currentColor; }
 .ov-fan .fc-ch.gz { color: #ff5a6a; } .ov-fan .fc-ch.cl { color: var(--acc); } .ov-fan .fc-ch.op { color: #60a5fa; }
 .ov-fan .fc-m.muted .fc-t { text-decoration: line-through; opacity: .45; }
+
+.ypt-inl-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.ypt-inl-t { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; }
+.ypt-inl-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ypt-inl-t .ypt-kit { width: 14px; height: 14px; border-width: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.ypt-inl-side .ypt-inl-st { white-space: nowrap; }
+.ypt-inl-side .ypt-inl-b { align-self: flex-start; }
+.ypt-inl .ypt-dot { --s: clamp(11px, 4.6cqw, 18px); border-width: 1px; }
+.ypt-inl .ypt-dot .dir { display: none; }
+.ypt-inl .ypt-ball { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
+.ypt-inl .ypt-ballsh { width: 7px; height: 4px; margin: -1px 0 0 -3.5px; }
+.ypt-inl .ypt-msg { font-size: 11px; padding: 6px 9px; white-space: normal; width: 86%; text-align: center; }
