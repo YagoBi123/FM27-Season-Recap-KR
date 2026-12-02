@@ -2780,3 +2780,75 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 #e0312b; }
 @media (min-width: 1541px) { .mtc-live.full .mtc-cocol { display: block; } .mtc-live.full .mtc-cocol > h4, .mtc-live.full .mtc-cocol > .co-box { display: none; } }
 /* v5.17.1: a short coach line sits in the middle of the face's height (left aligned) */
 body.mini .co-box, .mtc-live .co-box.co-live, .co-toast .co-box { align-items: center; }
+/* v5.17.1: two bigger coach picture sizes */
+html.co-sz-xxl .co-box .co-av:not(.big) { width: 112px; height: 112px; }
+html.co-sz-xxl .ov-coach .co-av { width: 116px; height: 116px; }
+html.co-sz-xxl .co-av.big { width: 128px; height: 128px; }
+html.co-sz-max .co-box .co-av:not(.big) { width: 136px; height: 136px; }
+html.co-sz-max .ov-coach .co-av { width: 140px; height: 140px; }
+html.co-sz-max .co-av.big { width: 150px; height: 150px; }
+html.co-sz-xxl body.mini .co-toast .co-av, html.co-sz-max body.mini .co-toast .co-av { width: 72px !important; height: 72px !important; }
+html.co-sz-xxl .kpi-coach .co-box .co-av, html.co-sz-max .kpi-coach .co-box .co-av { width: 76px !important; height: 76px !important; }
+html.co-sz-xxl .ov-coach.old .co-av, html.co-sz-max .ov-coach.old .co-av { width: 26px !important; height: 26px !important; }
+/* v5.17.1: coach photo — drag to move, wheel/slider to zoom */
+.co-set .co-pv { cursor: grab; touch-action: none; user-select: none; }
+.co-set .co-pv.drag { cursor: grabbing; }
+.co-set .co-pv .co-def { cursor: default; }
+.co-fit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.co-fit input[type=range] { width: 200px; accent-color: var(--accent, #ff5a4d); }
+.co-fit b { min-width: 42px; font-size: 13px; font-variant-numeric: tabular-nums; }
+/* v5.17.1: coach text colour. The chat list had class "up", which the green up-arrow rule coloured. */
+#ovRoot #ovChat { color: #e8ecf2; }
+.ov-cb p, .co-box .co-b p { color: #e8ecf2; }
+.ov-cb p .con, .co-box .co-b p .con { font-style: normal; font-weight: 800; }
+html.co-tc-auto .ov-cb p::first-line { color: var(--ovc); }
+html.co-tc-auto .ov-cb p .con { color: var(--ovc); }
+html.co-tc-white .ov-cb p, html.co-tc-white .co-box .co-b p { color: #f4f6fa; }
+html.co-tc-mint .ov-cb p, html.co-tc-mint .co-box .co-b p { color: #7ef0c1; }
+html.co-tc-sky .ov-cb p, html.co-tc-sky .co-box .co-b p { color: #8fd0ff; }
+html.co-tc-gold .ov-cb p, html.co-tc-gold .co-box .co-b p { color: #ffd479; }
+html.co-tc-pink .ov-cb p, html.co-tc-pink .co-box .co-b p { color: #ffaad4; }
+/* v5.17.1: live ratings — one line per player, 1–2 key stats beside the name (full line in the tooltip) */
+.mtc-man .nm { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mtc-man .nm > b { flex: 0 1 auto; min-width: 0; }
+.mtc-man .nm small.kl[hidden] { display: none !important; }
+.mtc-man .mkcs { flex: none; display: inline-flex; gap: 4px; }
+.mtc-man .mkc { font-style: normal; display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px 1px 4px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line, rgba(255,255,255,.1)); font-size: 11px; line-height: 1.5; white-space: nowrap; }
+.mtc-man .mkc b { font-weight: 800; font-size: 11px; color: var(--ink, #eef2f8); font-variant-numeric: tabular-nums; }
+.mtc-man .mkc.z { opacity: .5; }
+.mtc-man .mkc.xg { padding: 1px 4px; }
+.mtc-man .mkc.xg.hot { border-color: var(--ok); }
+.mtc-man .mkc.xg.cold { border-color: var(--warn); }
+@media (max-width: 560px) { .mtc-man .mkc:nth-child(2):not(.xg) { display: none; } }
+.mtc-man .nm > b { flex: 0 1 auto; min-width: 7.5em; }
+.mtc-man .mkc { padding: 0 5px 0 3px; font-size: 10.5px; gap: 1px; }
+.mtc-man .mkc b { font-size: 10.5px; }
+@media (max-width: 1600px) { .mtc-man .mkc:nth-child(2) { display: none; } }
+/* v5.17.1: loaned-in players' cards */
+.ycard .yc-face { position: relative; }
+.yc-loan { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%) rotate(-6deg); font-style: normal; font-size: 9.5px; font-weight: 900; letter-spacing: .04em; padding: 1px 6px; border-radius: 4px; border: 1.5px solid #38bdf8; color: #38bdf8; background: rgba(8, 20, 36, .85); white-space: nowrap; z-index: 2; }
+.yc-loan.past { border-color: #a78bfa; color: #c4b5fd; }
+.ycard.sm .yc-loan { font-size: 8px; padding: 0 4px; }
+.cd-loanf { margin-left: 6px; border-left: 1px solid var(--line); }
+.cd-loanf.on { background: #0ea5e9 !important; color: #fff !important; }
+/* v5.17.1: data card picker */
+.lp-box { width: min(620px, 94vw); max-height: 86vh; display: flex; flex-direction: column; }
+.lp-sub { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
+.lp-body { overflow: auto; padding-right: 4px; flex: 1; }
+.lp-body h4 { margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
+.lp-body h4 small { color: var(--faint); margin-left: 4px; }
+.lp-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: var(--card2, rgba(255,255,255,.02)); }
+.lp-row.on { border-color: var(--accent); background: rgba(255, 90, 77, .07); }
+.lp-tg { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font: inherit; font-weight: 900; }
+.lp-row.on .lp-tg { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lp-tg i { font-style: normal; color: var(--muted); }
+.lp-row > span { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-row > span small { display: block; font-size: 11px; font-weight: 500; color: var(--faint); }
+.lp-row em { font-style: normal; display: flex; gap: 4px; }
+.lp-row em button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.lp-row em button:disabled { opacity: .3; cursor: default; }
+.lp-none { color: var(--faint); font-size: 13px; margin: 4px 0; }
+.lp-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.lp-row.on { border-color: #ff5a4d; background: rgba(255, 90, 77, .08); }
+.lp-row.on .lp-tg { background: #ff5a4d; border-color: #ff5a4d; color: #fff; }
+.lp-done { border: 0; border-radius: 10px; padding: 9px 22px; background: #ff5a4d; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
