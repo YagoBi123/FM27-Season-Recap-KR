@@ -144,6 +144,7 @@ namespace SeasonReview
                 // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
                 Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
                 if (!Compat.Checked) CompatCheckTick();
+                if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();

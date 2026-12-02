@@ -17,7 +17,7 @@
   function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
   function tip(t, a) { return Y.scTip ? Y.scTip(t, a) : esc(t + (a ? ' · ' + a : '')); }
   function srcName(k) { var s = (Y.SC_SRC || []).filter(function (x) { return x[0] === k; })[0]; return s ? s[1] + ' ' + s[2] : k; }
-  function live(x) { return x.src && (x.src.list || x.src.scouted || x.src.search); }
+  function live(x) { return x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search); }
   function trimRaw(r) { var o = {}; for (var k in r) if (r[k] != null && r[k] !== '') o[k] = r[k]; return o; }
   function addLog(A, d, k, x, text) { A.log.push({ t: d.gameDate, k: k, key: x.key, n: x.name, id: x.raw && x.raw.id != null ? x.raw.id : null, c: x.clubId != null ? x.clubId : null, x: text || '' }); }
 
@@ -112,6 +112,7 @@
   }
   function trendOf(e) { var pts = ((e && e.h) || []).filter(function (p) { return p[1]; }); return pts.length >= 2 ? pts[pts.length - 1][1] / pts[0][1] - 1 : null; }
 
+  var SHORT = { GK: 'GK', CB: 'CB', FB: '풀백', DM: 'DM', CM: 'CM', AM: 'AM', W: '윙어', ST: 'ST' };
   function poolTab(d, M) {
     var A = S.poolA || load(d), purpose = S.scPurpose || 'now', pos = S.plPos || 'ALL', sort = S.plSort || 'score', st = S.scS || Y.scStore(d), board = st.board || {};
     var L = M.list.map(function (x) {
@@ -127,12 +128,12 @@
     var fresh = L.filter(function (r) { return r.age != null && r.age <= 7; }).length, rising = L.filter(function (r) { return r.tr != null && r.tr >= 0.1; }).length;
     var deal = L.filter(function (r) { return r.pl.months != null && r.pl.months >= 0 && r.pl.months <= 6; }).length, onIt = L.filter(function (r) { return r.pl.raw.onIt; }).length;
     var kp = function (n, l, t, cls) { return '<div class="pl-k ' + (cls || '') + '" data-mctip="' + tip(l + ' ' + n + '명', t) + '"><b>' + n + '</b><small>' + l + '</small></div>'; };
-    var more = S.scMore, shown = more ? rows : rows.slice(0, 12);
+    var more = S.scMore, shown = more ? rows : rows.slice(0, 8);
     var left = '<div class="card pl-card"><h3>🗂️ 후보 풀<small>' + rows.length + '명 · 출처 상관없이 한 사람은 한 번만</small></h3>'
       + '<div class="pl-kpis">' + kp(L.length, '전체', '지금 켜 둔 출처의 후보') + kp(fresh, '이번 주 새 얼굴', '7일 안에 처음 본 선수', fresh ? 'hi' : '') + kp(rising, '몸값 오름', '처음 본 뒤 10% 넘게 오른 선수', rising ? 'warn' : '') + kp(deal, '사전 계약', '계약 6개월 이하', deal ? 'hi' : '') + kp(onIt, '스카우트 중', '지금 스카우트가 보고 있는 선수') + '</div>'
-      + '<div class="pl-ctl"><div class="seg small sc-pos"><button type="button" data-plpos="ALL" class="' + (pos === 'ALL' ? 'on' : '') + '">전체</button>' + Y.SC_POSN.filter(function (p) { return p[0] !== 'ALL'; }).map(function (p) { var n = groups[p[0]] || 0; return '<button type="button" data-plpos="' + p[0] + '" class="' + (pos === p[0] ? 'on' : '') + (n ? '' : ' zero') + '">' + esc(p[1]) + '<em>' + n + '</em></button>'; }).join('') + '</div>'
+      + '<div class="pl-ctl"><div class="seg small sc-pos"><button type="button" data-plpos="ALL" class="' + (pos === 'ALL' ? 'on' : '') + '">전체</button>' + Y.SC_POSN.filter(function (p) { return p[0] !== 'ALL'; }).map(function (p) { var n = groups[p[0]] || 0; return '<button type="button" data-plpos="' + p[0] + '" class="' + (pos === p[0] ? 'on' : '') + (n ? '' : ' zero') + '" data-mctip="' + tip(p[1], n + '명') + '">' + esc(SHORT[p[0]] || p[1]) + '<em>' + n + '</em></button>'; }).join('') + '</div>'
       + '<div class="seg small pl-sort">' + SORTS.map(function (s) { return '<button type="button" data-plsort="' + s[0] + '" class="' + (sort === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>'
-      + (rows.length ? '<div class="pl-rows">' + shown.map(function (r, i) { return rowHtml(d, r, i, board); }).join('') + '</div>' + (rows.length > 12 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 12) + '명)') + '</button>' : '')
+      + (rows.length ? '<div class="pl-rows">' + shown.map(function (r, i) { return rowHtml(d, r, i, board); }).join('') + '</div>' + (rows.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 8) + '명)') + '</button>' : '')
         : '<p class="empty">' + (L.length ? '이 포지션 후보가 없어요. 게임에서 이 포지션 선수를 검색하거나 쇼트리스트에 넣어 보세요.' : '켜 둔 출처에 후보가 없어요. 위의 출처 버튼을 켜 보세요.') + '</p>') + '</div>';
     var right = diaryCard(d, M, A) + mixCard(d, M, L) + savedCard(d, M);
     return '<div class="cols sc-cols pl-cols"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>';
@@ -187,9 +188,17 @@
       + (thin.length ? '<p class="pl-warn">⚠️ <b>' + thin.map(function (p) { return esc(p[1]); }).join(' · ') + '</b> 보강이 필요한데 추천할 후보가 없어요. 게임에서 이 자리를 검색해 보세요.</p>' : '') + '</div>';
   }
 
+  // v5.19: an empty 저장한 검색 card offers one-click searches for the spots the squad needs most.
+  function quickStarts(d) {
+    var slots = []; try { slots = Y.scSlots(d) || []; } catch (e) { }
+    var seen = {}, need = slots.filter(function (s) { return s.lv && s.lv !== 'good'; }).sort(function (a, b) { return a.score - b.score; }).filter(function (s) { if (seen[s.group]) return false; seen[s.group] = 1; return true; }).slice(0, 4);
+    if (!need.length) return '';
+    var nm = {}; (Y.SC_POSN || []).forEach(function (p) { nm[p[0]] = p[1]; });
+    return '<div class="pl-qs"><small>급한 자리부터 찾아보기</small>' + need.map(function (s) { return '<button type="button" class="ghost ' + esc(s.lv) + '" data-plqs="' + esc(s.group) + '"><i></i>' + esc(nm[s.group] || s.group) + '<em>점수 ' + s.score + '</em></button>'; }).join('') + '</div>';
+  }
   function savedCard(d, M) {
     var P = Y.loadJson(Y.careerKey(d, 'scsearch'), []) || [], SQ = Y.mods.search;
-    if (!P.length) return '<div class="card pl-saved"><h3>🔔 저장한 검색<small>새 후보가 맞으면 알려 드려요</small></h3><p class="empty">키워드로 찾기나 말로 찾기에서 <b>💾 이 검색 저장</b>을 누르면, 새로 들어온 후보 중 맞는 선수를 알려 드려요.</p></div>';
+    if (!P.length) return '<div class="card pl-saved"><h3>🔔 저장한 검색<small>새 후보가 맞으면 알려 드려요</small></h3><p class="pl-svhint">키워드로 찾기에서 <b>💾 이 검색 저장</b>을 누르면, 새로 들어온 후보 중 맞는 선수를 알려 드려요.</p>' + quickStarts(d) + '</div>';
     if (!SQ) Y.loadMod('search', function () { if (S.scTab === 'pool' && S.data) Y.renderScout(S.data); });
     var A = S.poolA || load(d);
     return '<div class="card pl-saved"><h3>🔔 저장한 검색<small>새 후보가 맞으면 알려 드려요</small></h3>' + P.map(function (p, i) {
@@ -206,6 +215,7 @@
     var b, d = S.data, again = function () { S.scMore = false; Y.renderScout(d); };
     if ((b = e.target.closest('[data-plpos]'))) { e.stopPropagation(); S.plPos = b.getAttribute('data-plpos'); again(); return; }
     if ((b = e.target.closest('[data-plsort]'))) { e.stopPropagation(); S.plSort = b.getAttribute('data-plsort'); again(); return; }
+    if ((b = e.target.closest('[data-plqs]'))) { e.stopPropagation(); var q0 = S.scQ || (S.scQ = { pos: 'ST', t: {}, c: {}, vmax: 0, wmax: 0, nat: '', scope: 'list', rank: false }); q0.pos = b.getAttribute('data-plqs'); q0.t = {}; q0.c = {}; q0.vmax = 0; q0.wmax = 0; q0.nat = ''; S.scTab = 'kw'; again(); window.scrollTo(0, 0); return; }
     if ((b = e.target.closest('[data-plpreset]'))) {
       e.stopPropagation(); var p = (Y.loadJson(Y.careerKey(d, 'scsearch'), []) || [])[+b.getAttribute('data-plpreset')]; if (!p) return;
       var x = p.q || {}, q = S.scQ || (S.scQ = { pos: 'ST', t: {}, c: {}, vmax: 0, wmax: 0, nat: '', scope: 'list', rank: false });

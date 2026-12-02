@@ -30,8 +30,8 @@
     // the weakest places and the best fit for each from the scout pool
     var needs = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) {
       var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2); } catch (e) { top = []; }
-      return '<div class="wr-need ' + (sl.lv || '') + '"><b>' + esc(Y.SC_GKO[sl.group] || sl.k) + '</b><small>' + (sl.lv === 'bad' ? '가장 급해요' : sl.lv === 'mid' ? '보강하면 좋아요' : '괜찮아요') + '</small>'
-        + (top.length ? top.map(function (r) { var vd = Y.scVerdict(r.ev.total), v = midValue(r.pl); return '<span class="wr-fit" data-wrp="' + esc(r.pl.key) + '">' + Y.scFace(r.pl, 'face xs') + '<i>' + esc(r.pl.name) + '</i><strong class="' + vd[1] + '">' + Math.round(r.ev.total) + '</strong>' + (v ? '<em>' + M(v) + '</em>' : '') + '</span>'; }).join('') : '<span class="wr-dim">후보가 없어요 · 게임 영입 명단에 넣어 보세요</span>') + '</div>';
+      return '<div class="wr-need ' + (sl.lv || '') + '"><b>' + esc(Y.SC_GKO[sl.group] || sl.k) + '</b><small>' + (sl.lv === 'bad' ? '가장 급해요' : (sl.lv === 'mid' || sl.lv === 'warn') ? '보강하면 좋아요' : '괜찮아요') + '</small>'
+        + (top.length ? top.map(function (r) { var vd = Y.scVerdict(r.ev.total), v = midValue(r.pl); return '<span class="wr-fit" data-wrp="' + esc(r.pl.key) + '">' + Y.scFace(r.pl, 'face xs') + '<i>' + esc(r.pl.name) + '</i><strong class="' + vd[1] + '">' + Math.round(r.ev.total) + '</strong>' + (v ? '<em>' + M(v) + '</em>' : '') + '</span>'; }).join('') : '<span class="wr-dim">후보가 없어요 · FM 선수 검색이나 영입 명단으로 찾아 보세요</span>') + '</div>';
     }).join('');
     var spentPct = start ? Math.max(0, Math.min(100, Math.round((start - budget) / start * 100))) : 0;
     var plan = budget ? Math.max(0, Math.min(100, Math.round(cost / budget * 100))) : 0;
@@ -44,7 +44,7 @@
     return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small></h3>'
       + '<div class="wr-top">' + clock + money + '</div>'
       + '<div class="wr-grid"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>'
-      + '<div><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols">' + cols + '</div></div></div>'
+      + '<div class="wr-bd"><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols">' + cols + '</div></div></div>'
       + (function () { try { if (!Y.mods.ai || !Y.mods.ai.warroom) return ''; // v5.18: the AI's war-room memo
           var NX = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) { var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2).map(function (r) { var v = midValue(r.pl); return r.pl.name + ' (' + (r.pl.raw.age || '?') + '세' + (v ? ', 몸값 약 ' + M(v) : '') + ', 점수 ' + Math.round(r.ev.total) + ')'; }); } catch (e) { top = []; } return { pos: Y.SC_GKO[sl.group] || sl.k, lv: sl.lv === 'bad' ? '가장 급함' : sl.lv === 'mid' ? '보강하면 좋음' : '괜찮음', top: top }; });
           var BD = Object.keys(board).filter(function (k) { return board[k].st !== 'drop'; }).slice(0, 12).map(function (k) { var b = board[k], st = Y.SC_STAGES.filter(function (s) { return s[0] === b.st; })[0], v = midValue(by[k]); return b.name + ' · ' + (st ? st[1] : b.st) + (v ? ' · 몸값 약 ' + M(v) : ''); });

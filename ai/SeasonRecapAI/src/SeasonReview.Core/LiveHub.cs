@@ -718,6 +718,8 @@ namespace SeasonReview
             /// <summary>v5.19: the scout's one-line verdict as the game words it (shown only), and whether a scout is on him now.</summary>
             public string rec;
             public bool? onIt;
+            /// <summary>v5.19.2: one of the scouts' recruitment-focus recommendations.</summary>
+            public bool? focus;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
@@ -1559,7 +1561,7 @@ namespace SeasonReview
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-                rec = p.ScoutLine, onIt = p.BeingScouted,
+                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
             };
         }
 
