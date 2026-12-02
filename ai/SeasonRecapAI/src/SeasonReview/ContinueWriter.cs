@@ -99,7 +99,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow; _ptDone = false; _playtime.Clear(); _msgChecked = false; _pressAt = _doneAt = default; _fmSec = _ySec = 0; _dayN = 0;
+            _lines.Clear(); _report.Clear(); _presses = 0; _mailPresses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow; _ptDone = false; _playtime.Clear(); _msgChecked = false; _pressAt = _doneAt = default; _fmSec = _ySec = 0; _dayN = 0;
             _seq = ContinueWrite.NextSeq();
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -185,6 +185,7 @@ namespace SeasonReview
         private FM.UI.ContinueManagerModule _module;
         private int _presses, _directTries;
         private bool _msgChecked;
+        private int _mailPresses;
         private string _pressedState;
 
         private FM.UI.ContinueManagerModule Module()
@@ -240,8 +241,10 @@ namespace SeasonReview
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
             }
             // Each press on a message screen opens the next unread one, so a full inbox needs more presses than a screen.
+            // Counted apart: 16 unread messages after a load or a match used to eat the screen allowance, so the first
+            // plain CanContinue press after them stopped the run (real game, 2026-12-03).
             bool mail = state == "Messages" || state == "NextUnreadMessage" || state == "Portal";
-            if (++_presses > (mail ? 40 : 10)) { End("stopped", "FM이 화면을 계속 보여 줘요", state); return; }
+            if (mail ? ++_mailPresses > 60 : ++_presses > 10) { End("stopped", "FM이 화면을 계속 보여 줘요", state); return; }
             var nowP = DateTime.UtcNow;
             if (_doneAt != default) { _ySec += (nowP - _doneAt).TotalSeconds; _doneAt = default; }
             _pressAt = nowP;
@@ -270,7 +273,7 @@ namespace SeasonReview
                 // Steps are game days moved, not presses (FM's message screens take presses without moving a day).
                 if (moved) { _lastMove = DateTime.UtcNow; _msgChecked = false; }
                 if (moved) _steps += GameText.TryParseGameDate(_dateBefore, out var d0) && GameText.TryParseGameDate(date, out var d1) && d1 > d0 ? Math.Max(1, (int)(d1 - d0).TotalDays) : 1;
-                _dateBefore = null; _presses = 0; _directTries = 0;
+                _dateBefore = null; _presses = 0; _mailPresses = 0; _directTries = 0;
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
             }
             if (!processing && !_sawProcessing && secs > 0.9) // was 1.5 s: FM answers a press within a few frames
