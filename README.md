@@ -6,7 +6,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ## 📥 다운로드
 
-👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요.
+👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요. (v5.18.4 전 버전은 `FM27-SeasonRecap-Setup-vX.exe`)
 
 - Steam판 FM27 · Windows 10/11 64비트
 - 받은 파일을 실행하면 "Windows의 PC 보호" 창이 뜰 수 있어요. **추가 정보 → 실행**을 눌러 주세요. 개인이 만든 무료 프로그램이라 서명 인증서가 없어서 나오는 안내예요.
