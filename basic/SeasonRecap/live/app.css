@@ -3491,7 +3491,7 @@ body.mini .co-toast { right: 8px; left: 8px; bottom: 8px; width: auto; padding: 
 /* v5.14: panel over the 3D match (?overlay=1) */
 html.overlay, html.overlay body { background: #0d121c !important; margin: 0; padding: 0; overflow: hidden; min-width: 0; }
 html.overlay body > *:not(#ovRoot) { display: none !important; }
-#ovRoot { display: inline-block; width: 540px; color: #eef2f8; font-feature-settings: "tnum"; background: linear-gradient(180deg, #131a28, #0b101a); }
+#ovRoot { display: inline-block; width: 486px; color: #eef2f8; font-feature-settings: "tnum"; background: linear-gradient(180deg, #131a28, #0b101a); }
 #ovRoot:before { content: ''; display: block; height: 3px; background: linear-gradient(90deg, var(--accent, #ff5a4d), #ffb347 55%, transparent); }
 .ov-coach { position: relative; display: flex; gap: 11px; align-items: flex-start; padding: 11px 14px 12px; border-bottom: 1px solid rgba(255, 255, 255, .08); animation: ovIn .35s cubic-bezier(.2, .8, .2, 1); }
 .ov-coach .co-av { flex: none; width: 46px; height: 46px; cursor: default; box-shadow: 0 0 0 2px #0b101a, 0 0 0 4px var(--ovc, #ff5a4d); }
@@ -3600,7 +3600,7 @@ body.zoom-narrow #view-now .kpis.kp2 { grid-template-columns: repeat(6, minmax(0
 @media (max-width: 760px) { .mtc-live .mtc-grid { grid-template-columns: 1fr; } .mtc-live .mtc-grid > .mtc-col:nth-child(2) { order: 0; grid-column: auto; } }
 /* overlay: stacking direction, Alt to move */
 #ovChat.up { display: flex; flex-direction: column-reverse; } #ovChat.up .ov-coach { border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); }
-#ovRoot.alt { outline: 2px dashed var(--accent, #ff5a4d); outline-offset: -2px; cursor: move; } #ovRoot.alt::after { content: '✥ 끌어서 옮기기 · 오른쪽 클릭: 설정'; position: absolute; right: 8px; top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 800; pointer-events: none; }
+#ovRoot.alt { outline: 2px dashed var(--accent, #ff5a4d); outline-offset: -2px; cursor: move; } #ovRoot.alt::after { content: '✥ 끌어서 옮기기 · 휠: 채팅 길이 · 오른쪽 클릭: 설정'; position: absolute; right: 8px; top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 800; pointer-events: none; }
 .co-how { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); } .co-how b { color: var(--ink); }
 .kpi-coach > span u[data-cosettings], #coachOn { cursor: pointer; } .kpi-coach > span u[data-cosettings]:hover { text-decoration: underline; }
 /* ratings list: a line of today's numbers for every player, explanations, hover card */
