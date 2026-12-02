@@ -12,7 +12,7 @@
 
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: +c.ovn >= 3 && +c.ovn <= 16 ? Math.round(+c.ovn) : 10, speed: c.speed || 'mid', troll: c.troll !== false, rival: c.rival !== false, don: c.don !== false }; }
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: +c.ovn >= 3 && +c.ovn <= 28 ? Math.round(+c.ovn) : 14, speed: c.speed || 'mid', troll: c.troll !== false, rival: c.rival !== false, don: c.don !== false }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c); }
 
   // ── helpers ──
@@ -639,7 +639,7 @@
     if (!C || !cfg().ov || !LEAD) return;   // only the window running the room writes it (a waiting window holds old lines)
     var now = Date.now(); if (now - FEED_AT < 600) { if (!feed.t) feed.t = setTimeout(function () { feed.t = null; feed(); }, 650); return; } FEED_AT = now;
     var ml = moodLabel(C.mood);
-    try { Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), rows: C.msgs.slice(-18).map(function (x) { var h = msgHtml(x).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }); } catch (e) { }
+    try { Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), rows: C.msgs.slice(-30).map(function (x) { var h = msgHtml(x).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }); } catch (e) { }
   }
   // keep the panel alive in quiet spells (it hides a feed older than 20 s)
   setInterval(function () { if (C && !C.over) feed(); }, 8000);
@@ -710,7 +710,7 @@
     var c = cfg(), seg = function (k, opts) { return '<div class="fc-seg">' + opts.map(function (o) { return '<button type="button" data-fcset="' + k + '" data-fcval="' + o[0] + '" class="' + (String(c[k]) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     return '<div class="fc-set"><label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
       + '<label>분탕</label>' + seg('troll', [[true, '있음'], [false, '없음']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']])
-      + '<label>' + CUR.name + '</label>' + seg('don', [[true, '있음'], [false, '없음']]) + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']]) + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>게임 화면 위 채팅</label>' + (function () { var o = Y.loadJson('yagobi.overlay', {}) || {}, a = o.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + seg('ovn', [[3, '3줄'], [5, '5줄'], [8, '8줄'], [10, '10줄'], [13, '13줄'], [16, '16줄']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
+      + '<label>' + CUR.name + '</label>' + seg('don', [[true, '있음'], [false, '없음']]) + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']]) + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>게임 화면 위 채팅</label>' + (function () { var o = Y.loadJson('yagobi.overlay', {}) || {}, a = o.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [28, '28줄']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
   }
   function paint() {
     var boxes = document.querySelectorAll('[data-fc]'); if (!boxes.length || !C) return;
