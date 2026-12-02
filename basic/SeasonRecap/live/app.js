@@ -11980,7 +11980,7 @@
   // ══ v5.14: 비서 (head coach). One voice across the app: short lines during our match, a half-time briefing,
   // the match review and a line on the first screen. The picture and name are the user's own (kept in this browser
   // only, never in share images); the default is a drawn silhouette. Numbers always come from the game's records.
-  var COACH_TONES = [['calm', '차분한 분석가', 'xG는 앞서요. 왼쪽만 막죠.'], ['fire', '열혈파', '좋아요! 지금 몰아쳐야 해요!'], ['mentor', '다정한 멘토', '잘하고 있어요. 한 가지만 봐요.'], ['short', '짧고 굵게', '왼쪽 뚫림. 풀백 교체.'], ['cheer', '다정한 응원', '오늘 진짜 잘했어! 7번은 좀 쉬게 해 주자 😊'],
+  var COACH_TONES = [['calm', '차분한 분석가', 'xG는 앞서요. 왼쪽만 막죠.'], ['fire', '열혈파', '좋아요! 지금 몰아쳐야 해요!'], ['mentor', '다정한 멘토', '잘하고 있어요. 한 가지만 봐요.'], ['short', '짧고 굵게', '왼쪽 뚫림. 풀백 교체.'], ['cheer', '발랄한 응원 (이모티콘 듬뿍, 반말)', '와아 오늘 진짜 잘했어!! 🥰✨ 7번은 좀 쉬게 해 주자~ 🔋😊'],
     ['joker', '유쾌한 장난꾸러기', 'ㅋㅋ 상대 키퍼 퇴근했나요? 더 때려 봐요!'], ['tsun', '츤데레 독설가', '흥, 이 정도로 만족하면 안 되죠. …잘하긴 했어요.'], ['vet', '노장 베테랑', '내가 30년 봤는데, 이럴 땐 버텨야 해.'],
     ['fm', '펨붕이', '전술 깎은 보람이 있네요. 이게 갓겜이지.'], ['mz', 'MZ 비서', '와 폼 미쳤다 ㄹㅇ 완전 럭키비키잖아 🍀']];
   function coNum(v, lo, hi, def) { v = parseFloat(v); return isNaN(v) ? def : Math.max(lo, Math.min(hi, v)); }
@@ -12004,22 +12004,22 @@
   function coachOn(where) { var c = coachCfg(); return where === 'live' ? c.freq !== 'off' && c.where.live : !!c.where[where]; }
   // One line per moment and tone. {a} {b} … are filled with numbers and names from the game.
   var COACH_LINES = {
-    goal: { calm: ['{min}분 골, {us}-{ts}. 지금 흐름 그대로 가죠.', '좋은 골이에요. {us}-{ts}, 라인만 유지해요.'], fire: ['골!! {us}-{ts}! 지금 몰아쳐야 해요!', '이거죠! {us}-{ts}! 한 골 더 갑시다!'], mentor: ['잘했어요, {us}-{ts}. 들뜨지 말고 하던 대로만 해요.', '준비한 대로 나왔어요. 이제 {us}-{ts}.'], short: ['골. {us}-{ts}. 유지.', '{us}-{ts}. 집중 유지.'], cheer: ['골이다! {us}-{ts}! 완전 멋있었어 😊', '와 {us}-{ts}! 오늘 느낌 좋다!'] },
-    lead2: { calm: ['{us}-{ts}. 이제 체력 관리할 시간이에요.'], fire: ['{us}-{ts}! 끝까지 방심 금지예요!'], mentor: ['{us}-{ts}, 여유가 생겼어요. 지친 선수부터 챙겨요.'], short: ['{us}-{ts}. 체력 안배.'], cheer: ['{us}-{ts}! 이제 좀 편하게 봐도 되겠다 😊'] },
-    conceded: { calm: ['{min}분 실점, {us}-{ts}. 5분만 차분하게 가죠.', '실점했어요. {us}-{ts}, 라인 간격부터 다시 맞춰요.'], fire: ['괜찮아요! {us}-{ts}, 바로 되갚아 줍시다!', '고개 들어요! {us}-{ts}, 아직 시간 많아요!'], mentor: ['괜찮아요, {us}-{ts}. 한 번의 실수예요. 다시 하던 대로 해요.'], short: ['실점. {us}-{ts}. 재정비.'], cheer: ['아쉽다, {us}-{ts}. 그래도 괜찮아, 아직 시간 있어!'] },
-    tired: { calm: ['{p} 체력 {v}%예요. 교체를 준비하죠.'], fire: ['{p} 체력 {v}%! 새 다리가 필요해요!'], mentor: ['{p}{iga} 많이 뛰었어요(체력 {v}%). 쉬게 해 줄 때예요.'], short: ['{p} 체력 {v}%. 교체.'], cheer: ['{p} 체력 {v}%래. 좀 쉬게 해 주자 😊'] },
-    press: { calm: ['최근 10분은 상대 흐름이에요(xG +{v}). 수비 간격을 좁히죠.'], fire: ['밀리고 있어요! 최근 10분 상대 xG +{v}, 정신 차려야 해요!'], mentor: ['조금 밀리고 있어요(최근 10분 상대 xG +{v}). 한 템포 늦추고 공을 지켜요.'], short: ['밀림. 상대 xG +{v}. 간격 좁힘.'], cheer: ['지금 좀 밀리네(상대 xG +{v}). 조금만 버티자!'] },
-    ontop: { calm: ['기회는 우리가 더 좋아요(xG {a} 대 {b}). 마무리만 남았어요.'], fire: ['계속 두드려요! xG {a} 대 {b}, 곧 터져요!'], mentor: ['내용은 충분히 좋아요(xG {a} 대 {b}). 조급해하지 않아도 돼요.'], short: ['xG {a}:{b}. 마무리만.'], cheer: ['내용은 우리가 훨씬 좋아(xG {a} 대 {b})! 곧 들어갈 거야!'] },
-    halfW: { calm: '전반은 계획대로였어요.', fire: '전반 아주 좋았어요! 후반도 이대로 갑시다!', mentor: '전반 잘 치렀어요. 후반은 지키는 법만 생각해요.', short: '전반 양호.', cheer: '전반 진짜 잘했어! 😊' },
-    halfD: { calm: '전반은 팽팽했어요.', fire: '아직 아무것도 안 끝났어요! 후반에 가져옵시다!', mentor: '전반은 나쁘지 않았어요. 후반에 한 걸음만 더 가요.', short: '전반 팽팽.', cheer: '전반 수고했어. 후반에 하나만 넣자!' },
-    halfL: { calm: '전반은 뜻대로 안 됐어요. 고칠 건 분명해요.', fire: '이대로는 안 돼요! 후반에 뒤집읍시다!', mentor: '괜찮아요. 전반은 잊고 후반 45분만 봐요.', short: '전반 부진. 수정 필요.', cheer: '전반은 아쉬웠지만 괜찮아. 후반에 뒤집자!' },
-    postW: { calm: '{sc}, 깔끔하게 이겼어요.', fire: '{sc} 승리! 오늘 정말 잘 싸웠어요!', mentor: '{sc}. 준비한 만큼 나온 경기예요. 수고했어요.', short: '{sc} 승.', cheer: '{sc} 이겼다! 오늘 진짜 잘했어 😊' },
-    postD: { calm: '{sc}, 승점 1점이에요.', fire: '{sc}. 이길 수 있었던 경기라 아쉬워요!', mentor: '{sc}. 얻은 것도 있어요. 다음엔 한 끗만 더 해요.', short: '{sc} 무.', cheer: '{sc} 비겼네. 그래도 수고 많았어!' },
-    postL: { calm: '{sc}, 졌어요. 원인부터 보죠.', fire: '{sc}. 오늘은 졌지만 다음 경기에 갚아 줍시다!', mentor: '{sc}. 지는 날도 있어요. 배울 것만 챙겨요.', short: '{sc} 패. 복기.', cheer: '{sc} 졌지만 괜찮아. 다음에 꼭 이기자!' },
-    dayW: { calm: '{n}연승 중이에요. 하던 대로 준비하죠.', fire: '{n}연승! 이 기세 그대로 갑시다!', mentor: '{n}연승이에요. 잘하고 있을 때일수록 기본을 챙겨요.', short: '{n}연승. 유지.', cheer: '{n}연승이야! 요즘 진짜 잘한다 😊' },
-    dayL: { calm: '{n}경기째 승리가 없어요. 수비부터 점검하죠.', fire: '{n}경기 무승, 이번엔 끊어야 해요!', mentor: '{n}경기째 못 이겼지만 흐름은 금방 바뀌어요.', short: '{n}경기 무승. 점검.', cheer: '{n}경기째 못 이겼네. 이번엔 꼭 될 거야!' },
-    dayN: { calm: '다음은 {opp}전({dd})이에요. 컨디션부터 확인하죠.', fire: '다음 상대는 {opp}! {dd}, 제대로 준비합시다!', mentor: '{dd} {opp}전이에요. 지친 선수는 미리 쉬게 해 줘요.', short: '{dd} {opp}전. 컨디션 확인.', cheer: '다음은 {opp}전({dd})이야. 같이 준비하자!' },
-    day0: { calm: '오늘은 큰 일정이 없어요. 훈련과 컨디션을 보죠.', fire: '쉬는 날에도 준비는 계속돼요!', mentor: '조용한 날이에요. 선수단 상태를 한번 둘러봐요.', short: '일정 없음. 점검.', cheer: '오늘은 여유 있는 날이야. 천천히 둘러보자 😊' }
+    goal: { calm: ['{min}분 골, {us}-{ts}. 지금 흐름 그대로 가죠.', '좋은 골이에요. {us}-{ts}, 라인만 유지해요.'], fire: ['골!! {us}-{ts}! 지금 몰아쳐야 해요!', '이거죠! {us}-{ts}! 한 골 더 갑시다!'], mentor: ['잘했어요, {us}-{ts}. 들뜨지 말고 하던 대로만 해요.', '준비한 대로 나왔어요. 이제 {us}-{ts}.'], short: ['골. {us}-{ts}. 유지.', '{us}-{ts}. 집중 유지.'], cheer: ['골이다아!! ⚽💕 {us}-{ts}! 완전 멋있었어 🥰', '와아 {us}-{ts}!! 🙌✨ 오늘 느낌 완전 좋아!', '꺄 들어갔다!! ⚽ {us}-{ts}! 감독님 최고 😆💖'] },
+    lead2: { calm: ['{us}-{ts}. 이제 체력 관리할 시간이에요.'], fire: ['{us}-{ts}! 끝까지 방심 금지예요!'], mentor: ['{us}-{ts}, 여유가 생겼어요. 지친 선수부터 챙겨요.'], short: ['{us}-{ts}. 체력 안배.'], cheer: ['{us}-{ts}!! 🎉 이제 좀 편하게 봐도 되겠다 😊✨', '{us}-{ts} 실화야?! 😍 오늘 완전 축제다 🎊'] },
+    conceded: { calm: ['{min}분 실점, {us}-{ts}. 5분만 차분하게 가죠.', '실점했어요. {us}-{ts}, 라인 간격부터 다시 맞춰요.'], fire: ['괜찮아요! {us}-{ts}, 바로 되갚아 줍시다!', '고개 들어요! {us}-{ts}, 아직 시간 많아요!'], mentor: ['괜찮아요, {us}-{ts}. 한 번의 실수예요. 다시 하던 대로 해요.'], short: ['실점. {us}-{ts}. 재정비.'], cheer: ['앗 😢 {us}-{ts}… 그래도 괜찮아! 아직 시간 있어 💪', '으앙 먹혔다 🥲 {us}-{ts}. 괜찮아, 다시 가자! 🔥'] },
+    tired: { calm: ['{p} 체력 {v}%예요. 교체를 준비하죠.'], fire: ['{p} 체력 {v}%! 새 다리가 필요해요!'], mentor: ['{p}{iga} 많이 뛰었어요(체력 {v}%). 쉬게 해 줄 때예요.'], short: ['{p} 체력 {v}%. 교체.'], cheer: ['{p} 체력 {v}%래 🔋😵 좀 쉬게 해 주자~', '{p} 지쳐 보여 🥵 체력 {v}%! 교체해 줄까? 🔄'] },
+    press: { calm: ['최근 10분은 상대 흐름이에요(xG +{v}). 수비 간격을 좁히죠.'], fire: ['밀리고 있어요! 최근 10분 상대 xG +{v}, 정신 차려야 해요!'], mentor: ['조금 밀리고 있어요(최근 10분 상대 xG +{v}). 한 템포 늦추고 공을 지켜요.'], short: ['밀림. 상대 xG +{v}. 간격 좁힘.'], cheer: ['지금 좀 밀리네 😣 (상대 xG +{v}) 조금만 버티자! 🛡️💪'] },
+    ontop: { calm: ['기회는 우리가 더 좋아요(xG {a} 대 {b}). 마무리만 남았어요.'], fire: ['계속 두드려요! xG {a} 대 {b}, 곧 터져요!'], mentor: ['내용은 충분히 좋아요(xG {a} 대 {b}). 조급해하지 않아도 돼요.'], short: ['xG {a}:{b}. 마무리만.'], cheer: ['내용은 우리가 훨씬 좋아! 📊 (xG {a} 대 {b}) 곧 들어갈 거야 ✨⚽'] },
+    halfW: { calm: '전반은 계획대로였어요.', fire: '전반 아주 좋았어요! 후반도 이대로 갑시다!', mentor: '전반 잘 치렀어요. 후반은 지키는 법만 생각해요.', short: '전반 양호.', cheer: '전반 진짜 잘했어!! 🥰👏 후반도 이대로 가자 ✨' },
+    halfD: { calm: '전반은 팽팽했어요.', fire: '아직 아무것도 안 끝났어요! 후반에 가져옵시다!', mentor: '전반은 나쁘지 않았어요. 후반에 한 걸음만 더 가요.', short: '전반 팽팽.', cheer: '전반 수고했어~ 😊 후반에 딱 하나만 넣자! ⚽🔥' },
+    halfL: { calm: '전반은 뜻대로 안 됐어요. 고칠 건 분명해요.', fire: '이대로는 안 돼요! 후반에 뒤집읍시다!', mentor: '괜찮아요. 전반은 잊고 후반 45분만 봐요.', short: '전반 부진. 수정 필요.', cheer: '전반은 아쉬웠지만 괜찮아 🫂 후반에 뒤집자!! 💪✨' },
+    postW: { calm: '{sc}, 깔끔하게 이겼어요.', fire: '{sc} 승리! 오늘 정말 잘 싸웠어요!', mentor: '{sc}. 준비한 만큼 나온 경기예요. 수고했어요.', short: '{sc} 승.', cheer: '{sc} 이겼다아!! 🎉🥳 오늘 진짜 최고였어 💖' },
+    postD: { calm: '{sc}, 승점 1점이에요.', fire: '{sc}. 이길 수 있었던 경기라 아쉬워요!', mentor: '{sc}. 얻은 것도 있어요. 다음엔 한 끗만 더 해요.', short: '{sc} 무.', cheer: '{sc} 비겼네~ 🙂 그래도 수고 많았어! 🍀' },
+    postL: { calm: '{sc}, 졌어요. 원인부터 보죠.', fire: '{sc}. 오늘은 졌지만 다음 경기에 갚아 줍시다!', mentor: '{sc}. 지는 날도 있어요. 배울 것만 챙겨요.', short: '{sc} 패. 복기.', cheer: '{sc} 졌지만 괜찮아 🫂 다음엔 꼭 이기자! 💪✨' },
+    dayW: { calm: '{n}연승 중이에요. 하던 대로 준비하죠.', fire: '{n}연승! 이 기세 그대로 갑시다!', mentor: '{n}연승이에요. 잘하고 있을 때일수록 기본을 챙겨요.', short: '{n}연승. 유지.', cheer: '{n}연승이야!! 🔥🥰 요즘 우리 팀 완전 잘한다 ✨' },
+    dayL: { calm: '{n}경기째 승리가 없어요. 수비부터 점검하죠.', fire: '{n}경기 무승, 이번엔 끊어야 해요!', mentor: '{n}경기째 못 이겼지만 흐름은 금방 바뀌어요.', short: '{n}경기 무승. 점검.', cheer: '{n}경기째 못 이겼네 🥲 이번엔 꼭 될 거야! 🍀💪' },
+    dayN: { calm: '다음은 {opp}전({dd})이에요. 컨디션부터 확인하죠.', fire: '다음 상대는 {opp}! {dd}, 제대로 준비합시다!', mentor: '{dd} {opp}전이에요. 지친 선수는 미리 쉬게 해 줘요.', short: '{dd} {opp}전. 컨디션 확인.', cheer: '다음은 {opp}전({dd})이야! 📅 같이 준비하자 😊✨' },
+    day0: { calm: '오늘은 큰 일정이 없어요. 훈련과 컨디션을 보죠.', fire: '쉬는 날에도 준비는 계속돼요!', mentor: '조용한 날이에요. 선수단 상태를 한번 둘러봐요.', short: '일정 없음. 점검.', cheer: '오늘은 여유로운 날~ ☕😊 천천히 둘러보자 🌸' }
   };
   function coachFill(t, x) { x = x || {}; return String(t).replace(/\{(\w+)\}/g, function (_, k) { return k === 'iga' ? jos(x.p || '', '이', '가').slice(String(x.p || '').length) : x[k] != null ? esc(String(x[k])) : ''; }); }
   // v5.14: five more personalities. Where one has no line of its own, the analyst's line is used with its own opener and closer.
@@ -12090,7 +12090,7 @@
   var COACH_WRAP = {
     fire: [['감독님! ', ''], ['지금입니다! ', ''], ['주목! ', ''], ['', ' 망설일 시간 없어요!'], ['빨리요! ', ''], ['', ' 지금 바로 갑시다!'], ['', '']],
     mentor: [['', ' 차근차근 바꾸면 돼요.'], ['', ' 급할 것 없어요.'], ['', ' 충분히 풀 수 있어요.'], ['한 가지만 볼게요. ', ''], ['', ' 하나씩 하면 돼요.'], ['괜찮아요. ', ''], ['', '']],
-    cheer: [['', ' 너라면 잘 풀 거야!'], ['', ' 끝까지 응원할게!'], ['', ' 할 수 있어!'], ['있잖아, ', ''], ['', ' 내가 옆에 있잖아!'], ['', ''], ['걱정 마. ', '']],
+    cheer: [['', ' 너라면 잘 풀 거야!'], ['', ' 끝까지 응원할게!! 📣'], ['', ' 할 수 있어!! 💪'], ['있잖아~ ', ''], ['', ' 내가 옆에 있잖아 🫶'], ['', ''], ['걱정 마! ', ''], ['감독님 감독님! ', ''], ['', ' 화이팅!! 🙌'], ['헤헤, ', '']],
     joker: [['자, 농담 빼고 말할게요. ', ''], ['', ' 진지한 얘기 끝, ㅋㅋ'], ['이건 웃을 일이 아니라서요. ', ''], ['', ' 안 그러면 제가 대신 뛸 거예요 ㅋㅋ'], ['잠깐 진지 모드. ', ''], ['', ''], ['', ' 제 말 듣길 잘했죠? ㅋㅋ']],
     tsun: [['한 번만 말할게요. ', ''], ['', ' …걱정돼서 하는 말은 아니에요.'], ['딱 봐도 보이잖아요. ', ''], ['', ' 뭐, 알아서 하세요.'], ['하, 진짜. ', ''], ['', ''], ['', ' …잘될 거라고는 생각해요.']],
     vet: [['내 경험상 말이야, ', ''], ['', ' 30년 동안 늘 그랬어.'], ['옛날부터 이런 경기는 똑같아. ', ''], ['', ' 내 말 믿어 봐.'], ['자네, 잘 듣게. ', ''], ['', ''], ['', ' 축구는 안 변해.']],
@@ -12098,7 +12098,7 @@
     mz: [['솔직히 ', ''], ['', ' 이게 국룰임.'], ['', ' 가보자고~'], ['ㄹㅇ ', ''], ['', ' 안 하면 손해 그 잡채.'], ['', ''], ['', ' 반박 시 니 말이 맞음 ㅋㅋ'], ['이건 킹정. ', ''], ['', ' 완전 럭키비키 각.']]
   };
   // Each personality uses pictures its own way: the analyst almost none, the fiery one fire and muscle, the mentor soft ones, the cheerful one warm ones, the short one none.
-  var COACH_EMO = { calm: [''], fire: [' 🔥', ' 💪', ' ⚡', ' 🔥'], mentor: [' 🙂', '', ' 🌿', ' 👍'], cheer: [' 😊', ' 💕', ' ✨', ' 🥰'], short: [''], joker: [' 😆', ' 🤣', ' 😜', ''], tsun: [' 😤', '', ' 🙄', ' 💢'], vet: ['', '', ' 🧓', ''], fm: [' 🎮', ' 📈', ' 💾', ''], mz: [' ✨', ' 🔥', ' 🫶', ' 💯', ' 🍀', ''] };
+  var COACH_EMO = { calm: [''], fire: [' 🔥', ' 💪', ' ⚡', ' 🔥'], mentor: [' 🙂', '', ' 🌿', ' 👍'], cheer: [' 😊💕', ' ✨🥰', ' 💪😆', ' 🙌✨', ' 💖', ' 🫶', ' 😍', ' 🍀✨'], short: [''], joker: [' 😆', ' 🤣', ' 😜', ''], tsun: [' 😤', '', ' 🙄', ' 💢'], vet: ['', '', ' 🧓', ''], fm: [' 🎮', ' 📈', ' 💾', ''], mz: [' ✨', ' 🔥', ' 🫶', ' 💯', ' 🍀', ''] };
   // Plain speech (반말) for the personalities that talk that way, applied to every advice and small-talk sentence.
   var COACH_PLAIN = { vet: 1, cheer: 1 };
   function coachVoice(txt) {
@@ -12106,10 +12106,15 @@
     var end = '(?=[.!?…~)(]|\\s*$|\\s*<br>|\\s[^가-힣A-Za-z0-9(]|,\\s)';
     var R = [['해 주세요', '해 줘'], ['주세요', '줘'], ['지켜보세요', '지켜봐'], ['눈여겨보세요', '눈여겨봐'], ['보세요', '봐'], ['하세요', '해'], ['마세요', '마'], ['두세요', '둬'], ['참으세요', '참아'], ['바꾸세요', '바꿔'], ['올리세요', '올려'],
       ['아니에요', '아니야'], ['거예요', '거야'], ['이에요', '이야'], ['예요', '야'], ['하죠', '하자'], ['가죠', '가자'], ['보죠', '보자'], ['두죠', '두자'], ['죠', '지'], ['할게요', '할게'], ['게요', '게'], ['네요', '네'], ['까요', '까'], ['래요', '래'], ['대요', '대']];
+    // the cheerful 비서 suggests ("줄이자", "주자"), where the veteran states ("줄이지"); "…라고들 하죠" stays a statement.
+    if (coachCfg().tone === 'cheer') R = [['들 하죠', '들 하잖아'], ['거죠', '거지']].concat(R.map(function (r) { return r[0] === '죠' ? ['죠', '자'] : r; }));
     R.forEach(function (r) { txt = txt.replace(new RegExp(r[0] + end, 'g'), r[1]); });
-    return txt.replace(new RegExp('([가-힣])요' + end, 'g'), '$1').replace(/감독님,\s*/g, '').replace(/감독님이라면/g, '너라면').replace(/감독님/g, '자네');
+    return txt.replace(new RegExp('([가-힣])요' + end, 'g'), '$1').replace(/감독님,\s*/g, coachCfg().tone === 'cheer' ? '감독님! ' : '').replace(/감독님이라면/g, '너라면').replace(/감독님/g, coachCfg().tone === 'cheer' ? '감독님' : '자네');
   }
-  function coachEmo(txt, seed) { var e = COACH_EMO[coachCfg().tone] || ['']; if (/[\u2600-\u27bf]|\ud83c|\ud83d|\ud83e/.test(String(txt).slice(-4))) return txt; return txt + e[Math.abs(seed || 0) % e.length]; }
+  // v5.18.5 (jacob: "이모티콘도 많이 쓰고 더 발랄했으면"): the cheerful 비서 also puts a picture after a key word (twice at most).
+  var COACH_KEYEMO = [[/(골|득점)(?=[이을은도을에가,! .]|$)/, ' ⚽'], [/체력/, ' 🔋'], [/경고/, ' 🟨'], [/퇴장/, ' 🟥'], [/교체/, ' 🔄'], [/슈팅/, ' 🎯'], [/부상/, ' 🩹'], [/압박/, ' 💨'], [/점유율/, ' 📊'], [/수비/, ' 🛡️'], [/크로스/, ' 🎯'], [/역습/, ' ⚡']];
+  function coachKeyEmo(txt) { var n = 0; if (/[\u2600-\u27bf]|\ud83c|\ud83d|\ud83e/.test(txt)) return txt; COACH_KEYEMO.forEach(function (k) { if (n >= 2) return; var m = k[0].exec(txt); if (!m || /[\u2600-\u27bf]|\ud83c|\ud83d|\ud83e/.test(txt.slice(m.index + m[0].length, m.index + m[0].length + 4))) return; var e = txt.slice(m.index + m[0].length).search(/[\s.,!?)]/); if (e < 0) return; var at = m.index + m[0].length + e; if (/<[^>]*$/.test(txt.slice(0, at))) return; txt = txt.slice(0, at) + k[1] + txt.slice(at); n++; }); return txt; }
+  function coachEmo(txt, seed) { var e = COACH_EMO[coachCfg().tone] || ['']; if (coachCfg().tone === 'cheer') txt = coachKeyEmo(String(txt)); if (/[\u2600-\u27bf]|\ud83c|\ud83d|\ud83e/.test(String(txt).slice(-4))) return txt; return txt + e[Math.abs(seed || 0) % e.length]; }
   function coachWrap(t, seed) { var tone = coachCfg().tone; if (tone === 'short') return t.short || t.text; var w = COACH_WRAP[tone]; if (!w) return coachEmo(coachVoice(t.text), seed); w = w[Math.abs(seed || 0) % w.length]; return coachEmo(coachVoice(w[0] + t.text + w[1]), seed); }
   function coachSide(ps) { return /^(LB|LWB|LM|LW)$/.test(ps) ? 'L' : /^(RB|RWB|RM|RW)$/.test(ps) ? 'R' : ''; }
   function coachNextGame(d, m) {
@@ -12206,7 +12211,7 @@
   var COACH_CHAT_WRAP = {
     fire: [['감독님, ', ''], ['', ' 집중합시다!'], ['', ''], ['보세요, ', '']],
     mentor: [['', ''], ['', ' 지금처럼만 해요.'], ['제 생각엔요, ', ''], ['', ' 서두를 것 없어요.']],
-    cheer: [['', ''], ['', ' 오늘 느낌 좋아!'], ['', ' 끝까지 같이 보자!'], ['있잖아, ', '']],
+    cheer: [['', ''], ['', ' 오늘 느낌 좋아! ✨'], ['', ' 끝까지 같이 보자!! 📺'], ['있잖아~ ', ''], ['헤헤 ', '']],
     joker: [['', ' ㅋㅋ'], ['그건 그렇고, ', ''], ['', ''], ['', ' 아, 이건 농담 아니에요.']],
     tsun: [['', ' …그냥 그렇다고요.'], ['굳이 말하자면, ', ''], ['', ''], ['', ' 관심 있어서 본 건 아니에요.']],
     vet: [['', ''], ['그러고 보니, ', ''], ['', ' 축구는 늘 돌고 돌아.'], ['내가 보기엔 말이야, ', '']],
@@ -12515,6 +12520,7 @@
       + '</div>'
       + '<div class="co-sec"><h3>🎮 경기 중 FM 화면 위<small>야고비 프로그램에서만</small></h3>'
       + '<div class="co-row"><label>비서 자막</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovcap="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().cap === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-capmove="1">✥ 자막 따로 옮기기</button><small class="co-hint">비서 말은 왼쪽 위 자막으로 따로 · Alt를 누른 채 끌어도 옮겨져요</small></div>'
+      + '<div class="co-row"><label>자막 쌓기</label><div class="seg">' + [[true, '3개까지 쌓기'], [false, '하나씩']].map(function (o) { return '<button type="button" data-ovstack="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().capStack === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">새 말이 아래에 오고, 앞의 두 마디는 위로 작게 밀려나요</small></div>'
       + '<div class="co-row"><label>자막 시간</label><div class="seg co-hold" title="한마디가 떠 있는 시간">' + [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상 유지']].map(function (o) { return '<button type="button" data-ovhold="' + o[0] + '" class="' + (ovCfg().hold === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">비서 자막과 한마디가 떠 있는 시간 · 항상 유지는 경기 내내 비서가 보여요</small></div>'
       + '<div class="co-row"><label>숫자 줄 · 팬 채팅</label><div class="seg">' + [[false, '끄기'], [true, '켜기']].map(function (o) { return '<button type="button" data-ovon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().on === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" data-ovstrip="1" class="co-chk' + (ovCfg().strip ? ' on' : '') + '">기록 줄</button><div class="seg co-pl">' + [['tl', '↖'], ['tc', '↑'], ['tr', '↗'], ['bl', '↙'], ['bc', '↓'], ['br', '↘']].map(function (o) { return '<button type="button" data-ovplace="' + o[0] + '" class="' + (ovCfg().place === o[0] ? 'on' : '') + '" title="위치">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">경기 화면 위 패널 · 화살표로 자리 고르기 · 클릭은 게임으로 통과</small></div>'
       + '<div class="co-row"><label>단축키</label><p class="co-how"><b>Alt + 끌기</b> 옮기기 · <b>Alt + 오른쪽 클릭</b> 이 설정 · <b>Ctrl+Shift+Y</b> 경기 전에 미리 놓기 · <b>Ctrl+Shift+H</b> 잠깐 숨기기</p></div>'
@@ -12583,6 +12589,8 @@
         [].forEach.call(ov.querySelectorAll('[data-ovplace]'), function (o) { o.classList.remove('on'); });
         toast('✥', '견본을 띄웠어요', '게임 화면 위의 견본을 끌어서 옮기고 완료를 누르세요.', false); return;
       }
+      var os = e.target.closest('[data-ovstack]');
+      if (os) { ovSet('capStack', os.getAttribute('data-ovstack') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovstack]'), function (o) { o.classList.toggle('on', o === os); }); return; }
       var oc = e.target.closest('[data-ovcap]');
       if (oc) { ovSet('cap', oc.getAttribute('data-ovcap') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === oc); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (e.target.closest('[data-capmove]')) { if (!hostMessage('caption:move:' + capPlaceMsg())) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 자막을 쓸 수 없어요.', false); return; } toast('✥', '자막 견본을 띄웠어요', '게임 화면 왼쪽 위의 견본을 끌어서 옮기고 완료를 누르세요.', false); return; }
@@ -12600,7 +12608,7 @@
   // jacob (the numbers row still under the fan chat): the panel windows over the game never reloaded, so after an update
   // they kept the old look until Yagobi restarted. The main window marks each start; the panels reload when it changes.
   (function () { try { var K = 'yagobi.mainboot'; if (!isOverlay) localStorage.setItem(K, String(Date.now())); else { var b0 = localStorage.getItem(K); window.addEventListener('storage', function (e) { if (e.key === K && e.newValue && e.newValue !== b0) setTimeout(function () { location.reload(); }, 800); }); } } catch (e) { } })();
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; return { on: c.on === true, cap: c.cap != null ? c.cap === true : c.on === true, strip: c.strip !== false, place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game' }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; return { on: c.on === true, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, strip: c.strip !== false, place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game' }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   function ovPlaceMsg(c) { return c.place === 'free' ? 'free:' + c.fx.toFixed(4) + ':' + c.fy.toFixed(4) : c.place; }
@@ -12630,11 +12638,12 @@
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), ev = null, now = Date.now();
+    if (m && state.capMid !== mcId(m)) { state.capMid = mcId(m); state.capOld = []; state.capEv = null; }
     try { localStorage.setItem('yagobi.capalive', String(now)); } catch (e) { } // tells the main panel a caption window exists (older Yagobi.exe has none)
     // v5.18.5: the caption no longer thinks up lines of its own (each window talking gave different words for one
     // goal). It shows what the 비서 just said in the app or the panel, from the shared feed.
     try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
-    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now };
+    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now }; }
     // v5.18.5 (jacob: "경기중 비서 계속 켜놓는 옵션없나?"): the caption follows '자막 시간' (7 / 15 / 30 s) like the panel
     // did; it used to stay a fixed 8 s. '항상 유지' keeps the 비서 on screen the whole match: the last thing said (dimmed
     // once it is old), or a quiet line before the first one.
@@ -12647,7 +12656,11 @@
     // v5.18.5 (jacob: "보기 너무 별로고 사진은 더 크게", picked B): a big round photo and a speech bubble, the name
     // line (name · 비서 · minute) over it. Numbers stand out without italics.
     var cmn = E.k === 'half' ? '하프타임' : E.when && E.k !== 'idle' && E.k !== 'move' ? E.when : '';
-    var html = show ? '<span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(E.text) + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div>' : '';
+    // v5.18.5 (jacob: "비서 말하는 거 3개 위로 올라가면서 쌓이는 모드"): the two lines before the newest stay above it,
+    // small and dim without the photo, each until its own time is up (or all match with '항상 유지').
+    var olds = '';
+    if (show && ovCfg().capStack && !state.ovMove && E.k !== 'idle') (state.capOld || []).filter(function (o) { return o.at && (keep || now - o.at < (E.hold || 15000) + 4000); }).slice(-2).forEach(function (o) { olds += '<p class="cap-o">' + (o.k === 'half' ? '<i>하프타임</i>' : o.when ? '<i>' + esc(o.when) + '</i>' : '') + coNums(o.text) + '</p>'; });
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(E.text) + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; root.classList.remove('out'); }
     root.classList.toggle('fade', !!(show && !keep && E.hold && now - E.at > E.hold - 1200));
     var fg = 'ov:fg:' + (ovCfg().top === 'any' ? 'any' : 'game'); if (state.ovFgSent !== fg) { state.ovFgSent = fg; hostMessage(fg); }
@@ -12789,7 +12802,7 @@
     document.addEventListener('keydown', function (e) { if (state.ovMove && e.key === 'Escape') ovEnd(); });
     setInterval(function () { if (state.ovMove && Date.now() - (state.ovMoveAt || 0) > 120000) ovEnd(); }, 5000);
   }
-  if (isOverlay) { document.documentElement.classList.add('overlay'); setInterval(function () { if (!state.ovMove && ovSent !== 'ov:hide' && Date.now() - (state.ovSeen || 0) > 8000) { ovSent = 'ov:hide'; hostMessage('ov:hide'); } }, 3000); }
+  if (isOverlay) { document.documentElement.classList.add('overlay'); if (isCap) document.documentElement.classList.add('capwin'); setInterval(function () { if (!state.ovMove && ovSent !== 'ov:hide' && Date.now() - (state.ovSeen || 0) > 8000) { ovSent = 'ov:hide'; hostMessage('ov:hide'); } }, 3000); }
   function mcInsight(m, mineHome) {
     var g = function (k, mine) { return mcSt(m, mine ? mineHome : !mineHome, k); }, ux = g('ExpectedGoals', 1), tx = g('ExpectedGoals', 0), us = +(mineHome ? m.hs : m['as']) || 0, ts = +(mineHome ? m['as'] : m.hs) || 0;
     var men = (mineHome ? m.hMen : m.aMen) || [], low = men.filter(function (p) { return p.rating != null && p.rating < 6.3; }).sort(function (a, b) { return a.rating - b.rating; })[0], out = [];
@@ -14717,7 +14730,7 @@
   function ccLog(d) { var L = loadJson(ccKey(d), null); return Array.isArray(L) ? L : []; }
   function ccSave(d, L) { if (L.length > 80) L = L.slice(-80); saveJson(ccKey(d), L); }
   var CC_TOPICS = [['next', '🔎 다음 상대 어때요?'], ['form', '📈 요즘 폼 좋은 선수는?'], ['mood', '😊 팀 분위기는요?'], ['gone', '✈️ 떠난 선수들 소식은?'], ['legend', '🏛️ 우리 팀 레전드는?'], ['injury', '🩹 부상자랑 체력은?'], ['market', '💼 이적시장은요?'], ['goal', '🎯 시즌 목표 가능할까요?']];
-  var CC_HI = { calm: '감독님, 뭐든 물어보세요. 자료는 다 준비해 뒀어요.', fire: '감독님! 뭐든 물어보세요, 바로 답해 드릴게요!', mentor: '어서 와요, 감독님. 편하게 물어봐요.', short: '질문 주세요.', cheer: '왔어? 궁금한 거 뭐든 물어봐! 😊', joker: '감독님 오셨어요? 커피 한 잔 하면서 물어보세요 ㅋㅋ', tsun: '…왔어요? 뭐, 물어볼 게 있으면 물어보든가요.', vet: '왔나. 궁금한 거 있으면 물어봐.', fm: '감독님, 전술 깎다 오셨죠? 뭐든 물어보세요.', mz: '감독님 오셨어요? 뭐든 ㄱㄱ' };
+  var CC_HI = { calm: '감독님, 뭐든 물어보세요. 자료는 다 준비해 뒀어요.', fire: '감독님! 뭐든 물어보세요, 바로 답해 드릴게요!', mentor: '어서 와요, 감독님. 편하게 물어봐요.', short: '질문 주세요.', cheer: '왔어?! 🥰 궁금한 거 뭐든 물어봐~ 다 알려 줄게 ✨', joker: '감독님 오셨어요? 커피 한 잔 하면서 물어보세요 ㅋㅋ', tsun: '…왔어요? 뭐, 물어볼 게 있으면 물어보든가요.', vet: '왔나. 궁금한 거 있으면 물어봐.', fm: '감독님, 전술 깎다 오셨죠? 뭐든 물어보세요.', mz: '감독님 오셨어요? 뭐든 ㄱㄱ' };
   function ccTopicOf(t) {
     t = String(t || '');
     return /상대|다음 경기|맞대결/.test(t) ? 'next' : /떠난|근황|나간|이적한|임대 간|옛/.test(t) ? 'gone' : /레전드|전설|명예|통산|역대/.test(t) ? 'legend' : /폼|잘하는|컨디션|평점|에이스/.test(t) ? 'form'

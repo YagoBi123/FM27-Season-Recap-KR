@@ -61,6 +61,10 @@ namespace Yagobi
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
             BackColor = Color.FromArgb(13, 18, 28);
+            // v5.18.5 (jacob: "뒤에 저 검정 박스 같은 건 안 없애?"): the 비서 caption window has no box behind it. The page
+            // paints its background in a key colour (rgb 1,2,3) and the window lets the game show through that colour,
+            // so only the photo and the speech bubbles float over the match.
+            if (url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; }
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };

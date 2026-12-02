@@ -4151,3 +4151,22 @@ html.overlay #ovRoot.cap p .con { font-style: normal; font-weight: 800; color: #
 html.overlay #ovRoot.cap button { margin: 8px 0 0; color: #fff; border-color: rgba(255,255,255,.5); background: rgba(10,14,22,.85); }
 html.overlay #ovRoot.cap.idle { opacity: .8; }
 html.overlay #ovRoot.cap.idle p { font-weight: 500; color: #4a5468; }
+
+/* v5.18.5: the bubble's top and bottom space is border, not padding, so a 4th line cut by the clamp never peeks out. */
+html.overlay #ovRoot.cap p { padding: 0 18px; border-top: 11px solid #f7f8fb; border-bottom: 12px solid #f7f8fb; }
+html.overlay #ovRoot.cap.idle p { border-color: #f7f8fb; }
+
+/* v5.18.5 stacked caption: the newest line with the photo at the bottom, up to two older ones above it, small and dim. */
+html.overlay #ovRoot.cap { flex-direction: column; align-items: flex-start; gap: 6px; }
+html.overlay #ovRoot.cap .cap-row { display: flex; align-items: flex-start; gap: 16px; }
+html.overlay #ovRoot.cap .cap-olds { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin-left: 126px; max-width: 600px; }
+html.overlay #ovRoot.cap p.cap-o { margin: 0; max-width: 560px; padding: 0 14px; border-top: 6px solid #c9ced8; border-bottom: 7px solid #c9ced8; border-radius: 12px; background: #c9ced8; color: #2a3142; box-shadow: none; font-size: 13.5px; line-height: 1.45; font-weight: 500; -webkit-line-clamp: 2; }
+html.overlay #ovRoot.cap p.cap-o:first-child:not(:last-child) { opacity: .7; }
+html.overlay #ovRoot.cap p.cap-o i { font-style: normal; font-weight: 700; color: #5b6477; margin-right: 6px; font-size: 12px; }
+html.overlay #ovRoot.cap p.cap-o .con { color: #b3362c; }
+
+/* v5.18.5 (jacob: "뒤에 검정 박스 안 없애?"): the caption window's background is the key colour Yagobi.exe makes see-through,
+   so only the photo and the bubbles float over the game. Shadows keep them readable on a bright pitch. */
+html.overlay.capwin, html.overlay.capwin body { background: rgb(1,2,3) !important; }
+html.overlay.capwin #ovRoot.cap p { box-shadow: 0 4px 12px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.28); }
+html.overlay.capwin #ovRoot.cap .cap-nm { text-shadow: 0 1px 2px #000, 0 0 5px #000; }
