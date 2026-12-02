@@ -69,6 +69,7 @@
       '#view-inbox .ib-r .ib-rh{padding:16px 20px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}',
       '#view-inbox .ib-r .ib-rh .ib-who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:700}#view-inbox .ib-r .ib-rh .ib-who b{color:var(--ink)}',
       '#view-inbox .ib-r .ib-rh .ib-who .ib-tm{margin-left:auto;font-variant-numeric:tabular-nums}',
+      '#view-inbox .ib-fm{margin-left:8px;height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}#view-inbox .ib-fm:hover{border-color:rgba(var(--acc-rgb),.7)}#view-inbox .ib-fm.ib-hotbtn{background:rgba(240,178,60,.16);border-color:rgba(240,178,60,.7)}',
       '#view-inbox .ib-r .ib-rh h2{margin:0;font-size:19px;line-height:1.35;font-weight:900;letter-spacing:-.01em}',
       '#view-inbox .ib-r .ib-rh .ib-tags{display:flex;gap:6px;flex-wrap:wrap}#view-inbox .ib-r .ib-rh .ib-tags span{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:var(--soft)}',
       '#view-inbox .ib-r .ib-rh .ib-tags .ib-w{background:rgba(240,178,60,.15);color:#f0b23c}#view-inbox .ib-r .ib-rh .ib-tags .ib-dl{background:rgba(229,96,79,.14);color:#e5604f}#view-inbox .ib-r .ib-rh .ib-tags .ib-ok{background:rgba(61,196,125,.14);color:#3dc47d}',
@@ -183,7 +184,7 @@
     }).join('') + '</ul></div>';
     else if (i.respond && !i.responded) ans = '<div class="ib-an"><h3><span>FM 답장</span></h3><div class="ib-rs">FM에서 이 메시지를 열어 답해 주세요.</div></div>';
     if (i.response) ans += '<div class="ib-an"><h3><span>보낸 답장</span></h3><div class="ib-rs">' + esc(i.response) + '</div></div>';
-    return '<div class="ib-rh"><div class="ib-who"><b>' + esc(i.from || '보낸 사람 없음') + '</b>' + (i.fromTeam ? '<span>' + esc(i.fromTeam) + '</span>' : '') + '<span class="ib-tm">' + esc([i.age, i.time].filter(Boolean).join(' · ')) + '</span></div>'
+    return '<div class="ib-rh"><div class="ib-who"><b>' + esc(i.from || '보낸 사람 없음') + '</b>' + (i.fromTeam ? '<span>' + esc(i.fromTeam) + '</span>' : '') + '<span class="ib-tm">' + esc([i.age, i.time].filter(Boolean).join(' · ')) + '</span><button type="button" class="ib-fm' + (needs(i) && !i.responded ? ' ib-hotbtn' : '') + '" data-ibfm="' + esc(i.id) + '" title="FM 받은 편지함에서 이 메시지를 바로 열어요">🎮 ' + (i.respond && !i.responded ? 'FM에서 답하기' : 'FM에서 열기') + '</button></div>'
       + '<h2>' + esc(i.title || i.task || '소식') + '</h2><div class="ib-tags">' + tags + '</div></div>'
       + '<div class="ib-rb">' + tip + '<div class="ib-tx">' + esc(i.body || '내용이 없어요.') + '</div>' + ans + '</div>';
   }
@@ -191,7 +192,15 @@
   function onClick(e) {
     var o = e.target.closest('[data-ibo]'); if (o) { S.open = o.getAttribute('data-ibo'); draw(); return; }
     var f = e.target.closest('[data-ibf]'); if (f) { S.filter = f.getAttribute('data-ibf'); S.open = null; draw(); return; }
-    if (e.target.closest('[data-ibr]')) { load(true); }
+    if (e.target.closest('[data-ibr]')) { load(true); return; }
+    var fm = e.target.closest('[data-ibfm]');
+    if (fm) { var id = fm.getAttribute('data-ibfm'), t0 = fm.textContent; fm.disabled = true; fm.textContent = 'FM 여는 중…'; fmOpen(id).then(function () { setTimeout(function () { fm.disabled = false; fm.textContent = t0; }, 1500); }); }
+  }
+  function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
+  function fmOpen(id) {
+    if (Y.fmOpen) return Y.fmOpen({ id: id });
+    var front = function () { try { if (Y.fmFront) Y.fmFront(); else host('pop:fm'); } catch (e) { } };
+    return fetch('/api/inbox/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: String(id) }) }).then(function () { setTimeout(front, 350); }, front);
   }
   function onInput(e) { if (e.target.classList.contains('ib-q')) { S.q = e.target.value; clearTimeout(S.qt); S.qt = setTimeout(draw, 120); } }
   document.addEventListener('keydown', function (e) {

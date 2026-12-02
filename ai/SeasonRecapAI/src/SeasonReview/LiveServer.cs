@@ -267,6 +267,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Status);
                         return;
                     }
+                    if (path == "/api/inbox/open")
+                    {
+                        // "FM에서 처리하기": open this message in FM's own inbox (same as clicking it there). GET = result.
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? InboxRead.AskOpen(ReadBody(stream, rest, length)) : InboxRead.OpenStatus);
+                        return;
+                    }
                     if (path == "/api/inbox" && (method == "GET" || method == "POST"))
                     {
                         // v5.19 받은 편지함: FM's inbox read into Yagobi (read only). GET returns the last read and asks for a
