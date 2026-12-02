@@ -441,10 +441,12 @@ namespace SeasonReview
                     "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
                 .Value(YouthValues)
                 .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
-            // v5.19.2: FM 27 gives the selected shortlist only with the screen's contexts (team, IsPlayerRecruitment = true);
-            // it is a player search whose PersonList holds the players. The two older paths stay as fallbacks.
-            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("IsPlayerRecruitment", true)
-                .List("Manager.HumanSelectedShortlist.PersonList", scout, ShortlistMax, ShortlistCtx), ShortlistRoot);
+            // v5.19.2: FM 27's 영입 명단 screen shows the manager's person search with team + Type = HumanShortlistSearchType
+            // (0 on the probe; HumanSelectedShortlist is only the dropdown's choice). The 선수 데이터베이스 screen is Type 1.
+            // The two older paths stay as fallbacks.
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("IsPlayerRecruitment", true).Context("Type", 0)
+                .Value("Manager.HumanShortlistSearchType", "Manager.HumanShortlistPersonCount")
+                .List("Manager.HumanPersonSearch.PersonList", scout, ShortlistMax, ShortlistCtx), ShortlistRoot);
             spec.List("GameCurrentManager.HumanSelectedShortlist", scout, ShortlistMax, Shortlist);
             spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
             // v5.19: the scouting pool. Same visible values as the shortlist, plus what the scout's report line says

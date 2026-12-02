@@ -386,7 +386,7 @@ namespace SeasonReview
             Section("training", () => data.TrainingRaw = r.Items(SeasonSpec.Training).FirstOrDefault());
             Section("training-youth", () => { data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth1)); data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth2)); });
             Section("finances", () => BuildFinances(r, data));
-            try { BuildYouthAndRoom(r, data); } catch (Exception) { /* v5.0 extras are optional */ }
+            try { BuildYouthAndRoom(r, data, warn); } catch (Exception) { /* v5.0 extras are optional */ }
             Section("injuries", () => InjuryHistory.Read(r, data));
             Section("confidence", () =>
             {
@@ -722,6 +722,7 @@ namespace SeasonReview
             }
         }
         /// <summary>v5.19.1: one list of player records into the pool (names unique, at most max).</summary>
+        private static bool _shortlistWarned;
         private static void ReadScoutItems(IEnumerable<GameRecord> items, List<PlayerSeason> into, int max, bool focus = false)
         {
             {
@@ -799,7 +800,7 @@ namespace SeasonReview
         }
 
         /// <summary>Youth teams, intake preview, promises, dressing-room issues and the crowd (v5.0; each part optional).</summary>
-        private static void BuildYouthAndRoom(GameRecord r, SeasonData data)
+        private static void BuildYouthAndRoom(GameRecord r, SeasonData data, Action<string> warn = null)
         {
             data.YouthIntakeDays = Int(r.Get(SeasonSpec.Club + ".DaysUntilYouthIntake"));
             data.YouthCandidates = Int(r.Get(SeasonSpec.Club + ".AllFirstTeamYouthCandidatesCount"));
@@ -861,7 +862,20 @@ namespace SeasonReview
                 }
             data.Captain = Text(r.Get(SeasonSpec.Team + ".Captain.Name"));
             data.ViceCaptain = Text(r.Get(SeasonSpec.Team + ".ViceCaptain.Name"));
-            try { foreach (var root in r.Items(SeasonSpec.ShortlistRoot)) ReadScoutItems(root.Items(SeasonSpec.ShortlistCtx), data.Shortlist, SeasonSpec.ShortlistMax); }
+            try
+            {
+                foreach (var root in r.Items(SeasonSpec.ShortlistRoot))
+                {
+                    ReadScoutItems(root.Items(SeasonSpec.ShortlistCtx), data.Shortlist, SeasonSpec.ShortlistMax);
+                    // v5.19.2: one line per session for the probe when the game says the shortlist has players but none came back.
+                    var want = Int(root.Get("Manager.HumanShortlistPersonCount"));
+                    if (data.Shortlist.Count == 0 && want > 0 && !_shortlistWarned)
+                    {
+                        _shortlistWarned = true;
+                        warn?.Invoke($"Yagobi shortlist: game says {want} players, read 0 (HumanShortlistSearchType = {Text(root.Get("Manager.HumanShortlistSearchType")) ?? "?"})");
+                    }
+                }
+            }
             catch (Exception) { /* optional: the older paths below */ }
             ReadScoutList(r, data.Shortlist, SeasonSpec.ShortlistMax, SeasonSpec.Shortlist, SeasonSpec.Shortlist2);
             // v5.19: the scouting pool (each list on its own: one that fails or is empty leaves the others as they are).
