@@ -253,6 +253,7 @@ namespace Yagobi
                     if (_popped || _mini || !_ready) return;
                     var fg = GetForegroundWindow();
                     if (fg == Handle) return; // already in front
+                    if (!IsFm(fg) && !IsMine(fg)) return; // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
                     _popWasHidden = !Visible;
                     _popWasMin = WindowState == FormWindowState.Minimized;
                     _popBehind = fg;
@@ -261,8 +262,21 @@ namespace Yagobi
                     _popped = true; OverlayForm.MainUp = true;
                     if (_popTimer == null)
                     {
-                        _popTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-                        _popTimer.Tick += (s, e) => { if (_popped && (DateTime.UtcNow - _popKeep).TotalSeconds > 15) Pop(false); };
+                        _popTimer = new System.Windows.Forms.Timer { Interval = 400 };
+                        _popTimer.Tick += (s, e) =>
+                        {
+                            if (!_popped) return;
+                            if ((DateTime.UtcNow - _popKeep).TotalSeconds > 15) { Pop(false); return; }
+                            // jacob: FM and Yagobi are one set. The user went to another app (browser etc.): the set stays behind it.
+                            var f = GetForegroundWindow();
+                            if (f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f))
+                            {
+                                _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
+                                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                                SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                                YLog.Write("하이라이트: 다른 프로그램이 앞이라 야고비를 뒤로");
+                            }
+                        };
                     }
                     _popTimer.Start();
                     YLog.Write("하이라이트: 야고비 창을 앞으로");
@@ -284,6 +298,25 @@ namespace Yagobi
         // v5.18.5: a 3D clip starts. Drop the pop, and when the user was in Yagobi between clips, hand the focus back to FM
         // (allowed: Yagobi is the window in front then), so the clip and FM's keys (space) work without a click.
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+        private static bool IsFm(IntPtr w)
+        {
+            try
+            {
+                if (w == IntPtr.Zero) return false;
+                GetWindowThreadProcessId(w, out uint pid);
+                using (var pr = System.Diagnostics.Process.GetProcessById((int)pid))
+                {
+                    string n = pr.ProcessName ?? "";
+                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (Exception) { return false; }
+        }
+        private static bool IsMine(IntPtr w)
+        {
+            try { GetWindowThreadProcessId(w, out uint pid); return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { return false; }
+        }
         private void FmFront()
         {
             try
@@ -298,6 +331,7 @@ namespace Yagobi
                     if (fm != IntPtr.Zero) break;
                 }
                 if (fm == IntPtr.Zero) return;
+                if (!mine && !IsFm(GetForegroundWindow()) && !IsMine(GetForegroundWindow())) return; // another app is in front: leave it alone
                 if (mine) { bool ok = SetForegroundWindow(fm); YLog.Write("3D: FM을 앞으로 (야고비에서 넘김" + (ok ? ")" : ", 실패)")); }
                 else { SetWindowPos(Handle, fm, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); YLog.Write("3D: FM을 앞으로"); }
             }
