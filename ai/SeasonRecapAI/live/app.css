@@ -7497,3 +7497,12 @@ html.overlay #ovRoot.cap p .cap-h2h b.r-w { background: #16a34a; color: #fff; } 
 html.overlay #ovRoot.cap .cap-nm, html.overlay.capwin #ovRoot.cap .cap-nm { text-shadow: none !important; margin: 0 0 4px 2px; }
 html.overlay #ovRoot.cap .cap-nm b { background: #f7f8fb !important; color: #1b2230 !important; -webkit-text-stroke: 0 !important; border-radius: 4px; padding: 1px 9px 2px; font-size: 14px; line-height: 1.35; }
 html.overlay #ovRoot.cap .cap-nm i { background: #e7ebf2 !important; color: #5b6578 !important; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 800; margin-left: 4px; line-height: 1.35; vertical-align: 1px; }
+/* event lower-third (jacob 2026-12-02 "경고가 밑에 떠서 비율 이상해지는 게 싫어"): laid over the board on the team's own side, under its band; the board keeps its height */
+.mtc-sb.sbx:has(> .bx):not(.sbx-retro) > .sbx-lt { display: none !important; }
+.bx > .sbx-lt { position: absolute; top: calc(100% - 4px); z-index: 4; grid-column: auto; justify-self: auto; max-width: calc(50% - 115px); padding: 4px 12px 4px 6px; gap: 7px; font-size: 12.5px; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.bx > .sbx-lt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bx > .sbx-lt .mtc-crest { width: 20px !important; height: 20px !important; flex: none; }
+.bx.scr > .sbx-lt { max-width: calc(50% - 150px); }
+.bx > .sbx-lt.h { left: 0; } .bx > .sbx-lt.a { right: 0; }
+.bx:not(.scr) > .sbx-lt { top: 62px; }
+.bx.scr > .sbx-lt { top: auto; bottom: -6px; }
