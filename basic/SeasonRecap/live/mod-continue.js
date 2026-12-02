@@ -109,20 +109,23 @@
     }
     return box;
   }
+  // v5.19.1: the bar is drawn on every data tick; replacing the buttons between a mouse press and release swallowed the
+  // click (⏩ 경기 날 sometimes did nothing). Only touch the DOM when the markup really changed.
+  function setHtml(box, h) { if (box._yh === h) return; box._yh = h; box.innerHTML = h; }
   function drawCtl() {
     var box = ctl(), d = S.d; if (!box) return;
     if (!d || !d.club) { box.hidden = true; return; }
     box.hidden = false;
     // In a match: one press of FM's own continue (half-time, a stoppage, after a highlight). Space stays FM's play/pause.
-    if (liveNow(d)) { box.innerHTML = '<button type="button" class="yct-go" data-yct="press" title="FM의 계속 버튼을 한 번 눌러요 (하프타임 · 경기 중단 · 하이라이트 뒤)">' + (S.run ? '<span class="spin"></span>' : '') + '▶ 진행</button>'; return; }
+    if (liveNow(d)) { setHtml(box, '<button type="button" class="yct-go" data-yct="press" title="FM의 계속 버튼을 한 번 눌러요 (하프타임 · 경기 중단 · 하이라이트 뒤)">' + (S.run ? '<span class="spin"></span>' : '') + '▶ 진행</button>'); return; }
     if (S.run) {
       var st = S.last || {}, n = st.steps || 0;
-      box.innerHTML = '<button type="button" class="yct-stop" data-yct="stop" title="진행을 멈춰요"><span class="spin"></span>' + (S.mode === 'step' ? '진행 중…' : '⏹ 멈추기 <small>· ' + (n ? n + '일째' : '시작') + '</small>') + '</button>';
+      setHtml(box, '<button type="button" class="yct-stop" data-yct="stop" title="진행을 멈춰요"><span class="spin"></span>' + (S.mode === 'step' ? '진행 중…' : '⏹ 멈추기 <small>· ' + (n ? n + '일째' : '시작') + '</small>') + '</button>');
       return;
     }
     var nx = next(d), dd = nx ? days(d.gameDate, nx.date) : null, t = cfg().target;
     var lbl = t === 'eve' ? '🌙 경기 전날' : '⏩ 경기 날', sub = nx && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';
-    box.innerHTML = '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>'
+    setHtml(box, '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>')
       + (nx ? '<button type="button" class="yct-run" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요') + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : '');
   }
   function onClick(e) {
