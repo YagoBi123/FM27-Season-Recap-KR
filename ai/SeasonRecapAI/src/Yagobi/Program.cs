@@ -46,8 +46,51 @@ namespace Yagobi
                     }
                 }) { IsBackground = true, Name = "Yagobi show" };
                 listener.Start();
+                StartUiWatchdog(form);
                 Application.Run(form);
             }
+        }
+
+        /// <summary>v5.18.8: notes in Yagobi.log when the window's thread stops answering for more than 2 seconds (with the
+        /// last thing it logged before, so the cause can be found), and a short "alive" line every 10 minutes, so a quiet log
+        /// can be told apart from a stuck program.</summary>
+        private static void StartUiWatchdog(Form form)
+        {
+            long beat = DateTime.UtcNow.Ticks; int waiting = 0;
+            var dog = new Thread(() =>
+            {
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0;
+                while (true)
+                {
+                    Thread.Sleep(500);
+                    try
+                    {
+                        if (form.IsDisposed) return;
+                        if (!form.IsHandleCreated) continue;
+                        if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
+                            form.BeginInvoke((Action)(() => { Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks); Interlocked.Exchange(ref waiting, 0); }));
+                        var now = DateTime.UtcNow;
+                        double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
+                        if (lag > 2.5)
+                        {
+                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last; noted = 0; }
+                            if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
+                        }
+                        else if (stallFrom != DateTime.MinValue)
+                        {
+                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")");
+                            stallFrom = DateTime.MinValue;
+                        }
+                        if ((now - lastAlive).TotalMinutes >= 10)
+                        {
+                            lastAlive = now;
+                            using (var me = Process.GetCurrentProcess()) YLog.Write("[상태] 정상 · 메모리 " + (me.PrivateMemorySize64 >> 20) + "MB · 핸들 " + me.HandleCount);
+                        }
+                    }
+                    catch (Exception) { /* closing */ }
+                }
+            }) { IsBackground = true, Name = "Yagobi watchdog", Priority = ThreadPriority.BelowNormal };
+            dog.Start();
         }
 
         private static bool StartedByGame() =>
@@ -94,6 +137,8 @@ namespace Yagobi
     internal static class YLog
     {
         private static readonly object Gate = new object();
+        /// <summary>The last line written: the UI watchdog names it when the window stalls.</summary>
+        public static volatile string Last = "";
 
         public static void Write(string line)
         {
@@ -103,13 +148,20 @@ namespace Yagobi
                 {
                     Directory.CreateDirectory(Settings.Folder);
                     string file = Path.Combine(Settings.Folder, "Yagobi.log");
-                    if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024)
+                    // v5.18.8: a failed roll-over (another program has the old log open) no longer stops all logging.
+                    try
                     {
-                        string old = Path.Combine(Settings.Folder, "Yagobi.1.log");
-                        if (File.Exists(old)) File.Delete(old);
-                        File.Move(file, old);
+                        if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024)
+                        {
+                            string old = Path.Combine(Settings.Folder, "Yagobi.1.log");
+                            if (File.Exists(old)) File.Delete(old);
+                            File.Move(file, old);
+                        }
                     }
-                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + line + "\r\n", new System.Text.UTF8Encoding(false));
+                    catch (Exception) { }
+                    var bytes = new System.Text.UTF8Encoding(false).GetBytes(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + line + "\r\n");
+                    using (var fs = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) fs.Write(bytes, 0, bytes.Length);
+                    Last = line;
                 }
             }
             catch (Exception) { /* a diagnostic only */ }
@@ -412,7 +464,10 @@ namespace Yagobi
                     else if (f == Handle)
                     {
                         var fm = FmWindow();
-                        if (fm != IntPtr.Zero && !IsIconic(fm)) SetWindowPos(fm, Handle, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                        // v5.18.8: FM's window belongs to another program. A plain SetWindowPos on it waits for FM to answer, and FM
+                        // does not answer while it processes (after a match, continue): Yagobi froze for a minute on jacob's PC.
+                        // ASYNCWINDOWPOS hands the move to FM's own queue, and a hung FM is left alone.
+                        if (fm != IntPtr.Zero && !IsIconic(fm) && !IsHungAppWindow(fm)) SetWindowPos(fm, Handle, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x4000);
                     }
                 }
                 catch (Exception) { }
@@ -420,11 +475,18 @@ namespace Yagobi
             _glueTimer.Start();
         }
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
+        // v5.18.8: the game's window, remembered for 5 seconds. Looking it up lists every process on the PC, and the
+        // 1-second timers did that on the window's own thread all the time.
+        private static IntPtr _fmWin; private static DateTime _fmWinAt;
         private static IntPtr FmWindow()
         {
+            if (_fmWin != IntPtr.Zero && (DateTime.UtcNow - _fmWinAt).TotalSeconds < 5 && IsWindow(_fmWin)) return _fmWin;
+            _fmWin = IntPtr.Zero; _fmWinAt = DateTime.UtcNow;
             foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
-                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (pr.MainWindowHandle != IntPtr.Zero) return pr.MainWindowHandle;
-            return IntPtr.Zero;
+                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (_fmWin == IntPtr.Zero && pr.MainWindowHandle != IntPtr.Zero) _fmWin = pr.MainWindowHandle;
+            return _fmWin;
         }
         // Game overlays (Xbox Game Bar, NVIDIA, Razer, Logitech, FPS counters) take the front window without being an app the
         // user went to: they never count as "another app in front".

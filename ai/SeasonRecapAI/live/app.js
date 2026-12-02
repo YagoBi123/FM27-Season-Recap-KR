@@ -14210,11 +14210,15 @@
     var ov = el(html).firstChild;
     ov.addEventListener('click', function (e) {
       var g = e.target.closest('[data-mongo]');
-      var done = function () { ov.remove(); try { if (onClose) onClose(); } catch (er) { } };
+      var done = function () { monDone(); };
       if (g) { var to = g.getAttribute('data-mongo'); done(); if (to === 'youth') { state.youthTab = 'report'; state.yrMonth = m; } try { showView(to); } catch (er) { } return; }
       if (e.target === ov || e.target.closest('.tw-x')) done();
       else if (e.target.closest('[data-pid]')) setTimeout(done, 0);
     });
+    // Esc closes it too (it had only ✕ and the backdrop).
+    var monKey = function (e) { if (e.key === 'Escape') monDone(); };
+    var monDone = function () { document.removeEventListener('keydown', monKey); if (!ov.isConnected) return; ov.remove(); try { if (onClose) onClose(); } catch (er) { } };
+    document.addEventListener('keydown', monKey);
     document.body.appendChild(ov);
   }
   function trCandDone(x) { return trFocusIs(x.t.focus, x.foc); }

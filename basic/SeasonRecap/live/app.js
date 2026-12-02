@@ -14158,11 +14158,11 @@
     var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
     if (!B) return '';
     var id = 'bx' + Math.random().toString(36).slice(2, 7);
-    return '<div class="bx" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(bxiHtml(B, 'ys')) + '" data-bxfm="' + esc(bxiHtml(B, 'fm')) + '">' + bxiHtml(B, 'ys') + '</div></div>';
+    return '<div class="bxi" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(bxiHtml(B, 'ys')) + '" data-bxfm="' + esc(bxiHtml(B, 'fm')) + '">' + bxiHtml(B, 'ys') + '</div></div>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-bxw]') : null; if (!b) return;
-    var box = b.closest('.bx'), body = box && box.querySelector('.bx-body'); if (!body) return;
+    var box = b.closest('.bxi'), body = box && box.querySelector('.bx-body'); if (!body) return;
     e.stopPropagation(); var w = b.getAttribute('data-bxw');
     [].forEach.call(box.querySelectorAll('[data-bxw]'), function (x) { x.classList.toggle('on', x === b); });
     body.innerHTML = body.getAttribute(w === 'fm' ? 'data-bxfm' : 'data-bxys');
@@ -14192,23 +14192,33 @@
     var rows = function (arr, cls) { return arr.map(function (x, i) { var p = who(x.n); return '<div class="mon-r" data-pid="' + esc(x.n) + '"><em>' + (i + 1) + '</em>' + face(x.n) + '<span><b>' + esc(cleanName(x.n)) + '</b><small>' + esc([p.pos, p.age ? p.age + '세' : ''].filter(Boolean).join(' · ')) + '</small></span><i class="' + cls + '">' + num(x.v, 2) + '</i></div>'; }).join(''); };
     var logRows = M.log.slice(-5).reverse().map(function (x) { return '<div class="mon-r" data-pid="' + esc(x.n) + '">' + face(x.n) + '<span><b>' + esc(x.n) + '</b><small>' + esc(md(x.d)) + (x.auto ? ' · 나이 규칙' : ' · 직접') + '</small></span><i class="mon-ch"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</i></div>'; }).join(''); if (M.log.length > 5) logRows += '<div class="mon-more">외 ' + (M.log.length - 5) + '번 더</div>';
     var col = function (t, body, empty) { return '<div class="mon-sec"><h4>' + t + '</h4>' + (body || '<p class="mon-empty">' + empty + '</p>') + '</div>'; };
+    // The month's games, newest first: the third column when no training was changed (an empty card said the same as the tile above).
+    var gameRows = G.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }).slice(0, 6).map(function (r) {
+      var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D', opp = mh ? r.away : r.home;
+      return '<div class="mon-r mon-g"><em class="mon-res ' + res + '">' + { W: '승', D: '무', L: '패' }[res] + '</em><span><b>' + esc(opp || '') + '</b><small>' + esc(md(r.date)) + (mh ? ' · 홈' : ' · 원정') + (r.comp ? ' · ' + esc(r.comp) : '') + '</small></span><i class="mon-sc">' + us + ' - ' + ts + '</i></div>';
+    }).join('') + (G.length > 6 ? '<div class="mon-more">+ ' + (G.length - 6) + '경기 더</div>' : '');
+    var third = M.log.length || !G.length ? col('🎯 개인 훈련 변경', logRows, '이번 달은 바꾼 게 없어요') : col('📅 이달의 경기', gameRows, '');
     var yr = M.yr && M.yr.head && M.yr.head.length ? '<div class="mon-yr"><span class="initials">총괄</span><div><b>유소년 총괄 보고</b><p>' + esc(M.yr.head.slice(0, 2).join(' ')) + '</p></div><button type="button" class="ghost" data-mongo="youth">📬 전체 보고</button></div>' : '';
     var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
       + '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2>' + esc(yrLabel(m)) + ' 정리</h2></div>'
       + '<div class="mon-ks">' + kpis + '</div>'
       + '<div class="mon-coach">' + (on ? coachAv() : '<span class="initials">비서</span>') + '<div><b>' + esc(on ? coachName() : '비서') + '</b><p>' + lines.join(' ') + '</p></div></div>'
-      + '<div class="mon-grid">' + col('🏋️ 훈련 잘한 선수', rows(M.top, 'ok'), '훈련 평점이 며칠 쌓이면 보여요') + col('⚠️ 훈련이 처진 선수', rows(M.low, 'warn'), '처진 선수가 없어요') + col('🎯 개인 훈련 변경', logRows, '이번 달은 바꾼 게 없어요') + '</div>'
+      + '<div class="mon-grid">' + col('🏋️ 훈련 잘한 선수', rows(M.top, 'ok'), '훈련 평점이 며칠 쌓이면 보여요') + col('⚠️ 훈련이 처진 선수', rows(M.low, 'warn'), '처진 선수가 없어요') + third + '</div>'
       + bxiBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4)
       + yr
       + '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button><small>⚙ 비서 설정 → 월간 보고에서 끌 수 있어요</small></div></div></div>';
     var ov = el(html).firstChild;
     ov.addEventListener('click', function (e) {
       var g = e.target.closest('[data-mongo]');
-      var done = function () { ov.remove(); try { if (onClose) onClose(); } catch (er) { } };
+      var done = function () { monDone(); };
       if (g) { var to = g.getAttribute('data-mongo'); done(); if (to === 'youth') { state.youthTab = 'report'; state.yrMonth = m; } try { showView(to); } catch (er) { } return; }
       if (e.target === ov || e.target.closest('.tw-x')) done();
       else if (e.target.closest('[data-pid]')) setTimeout(done, 0);
     });
+    // Esc closes it too (it had only ✕ and the backdrop).
+    var monKey = function (e) { if (e.key === 'Escape') monDone(); };
+    var monDone = function () { document.removeEventListener('keydown', monKey); if (!ov.isConnected) return; ov.remove(); try { if (onClose) onClose(); } catch (er) { } };
+    document.addEventListener('keydown', monKey);
     document.body.appendChild(ov);
   }
   function trCandDone(x) { return trFocusIs(x.t.focus, x.foc); }
