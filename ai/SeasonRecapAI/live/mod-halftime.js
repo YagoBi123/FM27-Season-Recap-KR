@@ -497,7 +497,7 @@
     var hd = '<div class="ht-hd"><span class="ht-tag' + (H.pre ? ' pre' : '') + '">' + (H.pre ? '경기 전' : '하프타임') + '</span><div class="ht-sc">' + logo(C.ourLogo) + '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b><span class="n">' + (H.pre ? 'VS' : C.us + ' : ' + C.ts) + '</span><b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>' + logo(C.oppLogo) + '</div>'
       + '<div class="ht-st">' + (C.po != null ? '<span><b>' + Math.round(C.po) + '%</b>점유율</span>' : '') + (C.ush != null ? '<span><b>' + C.ush + ' : ' + (C.tsh != null ? C.tsh : '-') + '</b>슈팅</span>' : '')
       + (C.ux != null ? '<span><b>' + C.ux.toFixed(2) + ' : ' + (C.tx != null ? C.tx.toFixed(2) : '-') + '</b>xG</span>' : '') + (mvp ? '<span><b>' + esc(last(mvp.name)) + ' ' + mvp.rating.toFixed(1) + '</b>전반 MVP</span>' : '') + '</div>'
-      + '<button class="ht-x" data-ht="close" title="닫기 (교체 바의 🏟️ 로 다시 열기)">✕</button></div>';
+      + (Y.mods.board ? '<button class="ht-cb" data-ht="board" style="margin-left:8px">🧩 전술판</button>' : '') + '<button class="ht-x" data-ht="close" title="닫기 (교체 바의 🏟️ 로 다시 열기)">✕</button></div>';
     var mb = bins.map(function (v) { var h = Math.round(Math.abs(v) / peak * 100); return '<div class="ht-mb"><div class="ht-up">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="ht-dn">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
     var tl = ev.map(function (e) { return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + Math.max(2, Math.min(98, e.t / 47 * 100)).toFixed(0) + '%"><b>' + e.ic + '</b>' + e.t + '′ ' + esc(e.who || '') + '</span>'; }).join('');
     var strip = '<div class="ht-strip"><div class="ht-box ht-mom"><div class="t"><span>📈 전반 흐름</span><span>위 우리 · 아래 상대</span></div><div class="ht-mbars">' + mb + '</div><div class="t"><span>' + (spells.length ? '밀린 때' : '크게 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div></div>'
@@ -782,7 +782,7 @@
     if (t === ov) { close(); return; }
     if ((b = t.closest('[data-ht]'))) {
       var k = b.getAttribute('data-ht');
-      if (k === 'close') close(); else if (k === 'fill') { fillRec(P); draw(); } else if (k === 'reset') { P.team = P.teamRec; P.per = {}; P.line = 0; draw(); } else if (k === 'go') send(); else if (k === 'fm') { try { Y.fmFront(); } catch (er) { } }
+      if (k === 'close') close(); else if (k === 'fill') { fillRec(P); draw(); } else if (k === 'reset') { P.team = P.teamRec; P.per = {}; P.line = 0; draw(); } else if (k === 'go') send(); else if (k === 'fm') { try { Y.fmFront(); } catch (er) { } } else if (k === 'board' && Y.mods.board) Y.mods.board.open({ pause: false });
       return;
     }
     if ((b = t.closest('[data-ht-st]'))) { var sp = b.getAttribute('data-ht-st').split('|'); P.team = sp[0]; P.line = +sp[1]; draw(); return; }
@@ -948,10 +948,10 @@
       + '<h3>🧩 추천 대응' + (P.shape ? ' <small>' + P.shape + '로 버티기</small>' : '') + '</h3>' + P.why.map(function (w) { return '<p class="cr-why">• ' + esc(w) + '</p>'; }).join('')
       + (subL ? '<h4 class="cr-h">🔁 교체</h4>' + subL : '<p class="ht-mu">' + (P.free <= 0 ? '⛔ 교체를 다 썼어요' : '교체 없이 가요') + '</p>')
       + (twL ? '<h4 class="cr-h">🎛️ 전술 조정</h4><div class="ht-tones">' + twL + '</div>' : '')
-      + '<p class="ht-hint">포지션 이동(누가 빈 자리로 내려갈지)은 FM이 자동으로 정리해요. 원하는 위치가 있으면 경기 화면에서 바꿀 수 있어요.</p>'
+      + '<p class="ht-hint">누가 어느 자리로 갈지 직접 정하려면 🧩 전술판에서 끌어다 놓으면 돼요.</p>'
       + (CR.msg ? '<div class="ht-sent">' + CR.msg + '</div>' : '') + '</div>'
       + '<div class="ht-col ht-subs"><h3>📍 지금 경기장</h3>' + pitch(C, { subs: P.subs }) + '</div></div>'
-      + '<div class="ht-ft"><div class="ht-steps"><span>FM은 멈춰 있어요 · 적용하면 FM에 바로 들어가요</span></div><button class="ht-cb g" data-cr="close">닫기</button><button class="ht-go"' + (CR.busy ? ' disabled' : '') + ' data-cr="go">' + (CR.busy ? '⏳ 적용 중…' : '✓ 적용하고 경기 재개') + '</button></div></div>';
+      + '<div class="ht-ft"><div class="ht-steps"><span>FM은 멈춰 있어요 · 적용하면 FM에 바로 들어가요</span></div><button class="ht-cb g" data-cr="close">닫기</button>' + (Y.mods.board ? '<button class="ht-cb" data-cr="board">🧩 전술판에서 직접 짜기</button>' : '') + '<button class="ht-go"' + (CR.busy ? ' disabled' : '') + ' data-cr="go">' + (CR.busy ? '⏳ 적용 중…' : '✓ 적용하고 경기 재개') + '</button></div></div>';
   }
   function crDraw() {
     if (!CR.open) return; css();
@@ -996,14 +996,19 @@
     if (X.oppRed && !CR.oppSeen[X.oppRed]) { CR.oppSeen[X.oppRed] = 1; if (!CR.first) try { Y.toast('🟥', '상대 퇴장 · 수적 우세', '전술 조정 카드에서 ↔️ 폭을 활용해 · ⚡ 더 급하게를 눌러 보세요'); } catch (e) { } }
     // Whatever was already true when we first looked (reloading mid-match) is not news.
     if (CR.first) { CR.first = false; return; }
-    if (evs.length && !CR.open && !H.open) crOpen(evs[0]);
+    if (evs.length && !CR.open && !H.open && !(Y.mods.board && Y.mods.board.isOpen())) crOpen(evs[0]);
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-cr]'); if (!b) return;
     var k = b.getAttribute('data-cr');
     if (k === 'close') crClose(); else if (k === 'go' && !CR.busy) crApply();
+    else if (k === 'board' && Y.mods.board) { var pl = CR.plan; CR.open = false; var ov = document.getElementById('crOv'); if (ov) ov.remove(); Y.mods.board.open({ plan: pl, pause: false, paused: true }); }
   });
 
-  Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick, open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H };
+  Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick, open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H,
+    // shared with 🧩 전술판 (mod-board.js)
+    _kit: { ctx: ctx, crCtx: crCtx, crPlan: crPlan, layout: layout, minute: minute, pauseFM: pauseFM, hostMsg: hostMsg, tweakSend: tweakSend, TWEAKS: TWEAKS, TWS: TWS, ICO_BALL: ICO_BALL, ICO_BOOT: ICO_BOOT } };
+  // 🧩 전술판 rides along with the match screens.
+  if (!Y.mods.board && !document.querySelector('script[src*="mod-board"]')) { var bsc = document.createElement('script'); bsc.src = '/mod-board.js?b=' + Date.now(); document.head.appendChild(bsc); }
   try { tick(); } catch (e) { }
 })();
