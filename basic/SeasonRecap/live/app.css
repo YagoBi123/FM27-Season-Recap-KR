@@ -7217,3 +7217,37 @@ html.overlay.cofr-laurel #ovRoot.cap .cap-ph .co-av:after, html.overlay.cofr-tro
 @media (prefers-reduced-motion: reduce) { .bgm-edge, .bgm-tag::before, .bgm-in, .bgm-in *, .bgm-in::before, .mtc-sb.ybm-derby .sbx-deco::after { animation-duration: .01s !important; } }
 .mtc-sb.ybm-survival::after { top: auto !important; }
 .mtc-sb.ybm:has(> .bx.scr) { padding-top: 40px; }
+
+/* v5.18.6 (jacob): 15' possession panel upgraded, 만든 기회 panel narrow with a dot per chance */
+.mtc-flowrow.two:has(.msr-w) { grid-template-columns: minmax(0,1.25fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.05fr) minmax(0,.5fr); }
+.mtc-flowrow.two.has-slot:has(.msr-w) { grid-template-columns: minmax(0,1.15fr) minmax(0,.74fr) minmax(0,.74fr) minmax(0,1fr) minmax(0,.48fr) minmax(0,1fr); }
+.msr.poss2 { grid-template-columns: 30px minmax(0,1fr) 14px; gap: 7px; }
+.mpz { position: relative; display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: rgba(var(--ov, 255,255,255), .06); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.mpz > i { display: flex; align-items: center; height: 100%; min-width: 0; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.mpz > i.u { justify-content: flex-start; padding-left: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 70%, #000) 0%, var(--acc) 100%); }
+.mpz > i.t { justify-content: flex-end; padding-right: 6px; background: linear-gradient(90deg, rgba(148,163,184,.55), rgba(148,163,184,.3)); }
+.mpz > i b { font-size: 10.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); font-variant-numeric: tabular-nums; line-height: 1; }
+.mpz > i.t b { color: rgba(255,255,255,.85); }
+.mpz > u { position: absolute; left: 50%; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); border-radius: 1px; pointer-events: none; }
+.msr.poss2 > s { text-decoration: none; font-size: 9px; font-weight: 900; text-align: center; color: var(--muted); }
+.msr.poss2.d-u > s { color: var(--acc); } .msr.poss2.d-t > s { color: #94a3b8; }
+.msr.poss2.d-u .mpz { box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 10px -2px color-mix(in srgb, var(--acc) 55%, transparent); }
+.msr.poss2.cur .mpz { outline: 1px solid rgba(var(--ov, 255,255,255), .35); outline-offset: 1px; }
+.msr.poss2.cur > em::after, .msr.cc2.cur > em::after { content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 3px; border-radius: 50%; background: #ef4444; vertical-align: 1px; animation: ybm-blink 1.4s ease-in-out infinite; }
+@keyframes ybm-blink { 50% { opacity: .2; } }
+.msr.cc2 { grid-template-columns: 30px minmax(0,1fr) minmax(0,1fr); gap: 0; }
+.ccd { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 3px; height: 16px; padding: 0 5px; min-width: 0; }
+.ccd.l { justify-content: flex-end; border-right: 1px solid rgba(var(--ov, 255,255,255), .14); }
+.ccd.r { justify-content: flex-start; }
+.ccd > i { display: block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ccd.l > i { background: var(--acc); box-shadow: 0 0 6px -1px color-mix(in srgb, var(--acc) 70%, transparent); }
+.ccd.r > i { background: #94a3b8; opacity: .8; }
+.ccd > b { font-size: 9.5px; font-weight: 900; color: var(--muted); }
+.ccd > .z { color: var(--muted); opacity: .35; font-weight: 900; }
+.ccd.lead > i { transform: scale(1.12); }
+.msr-w.cc .mxg-h b { font-size: 11.5px; }
+.bgm-w i u { text-decoration: none; margin-left: 8px; padding-left: 9px; border-left: 1px solid rgba(255,255,255,.35); font-size: 12px; font-weight: 800; font-style: italic; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.bgm-w b.lg { font-size: 40px; letter-spacing: .03em; }
+@media (max-width: 760px) { .bgm-w b.lg { font-size: 24px; } }
+/* v5.18.7 (jacob: "끝에 검은 거"): over the game the bubble has no tail; its little triangle could not be cut cleanly and left a dark corner. */
+html.capwin #ovRoot.cap .cap-bd:before { display: none !important; }
