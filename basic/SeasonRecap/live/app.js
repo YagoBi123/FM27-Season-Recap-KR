@@ -12531,7 +12531,9 @@
   var isCap = isOverlay && /[?&]cap=1/.test(location.search);
   // Only the moments that matter get a caption, so it never competes with the chat: goals, the half-time word,
   // and advice to act on now (subs, a red-card risk, injuries).
-  function capWorthy(ev) { return !!ev && (/^(goal|lead2|conceded|half)$/.test(ev.k || '') || (ev.k === 'tip' && /교체|퇴장|부상/.test(ev.title || ''))); }
+  // v5.18.2 fix (jacob: "3d일때 비서 안보여"): goals and half-time alone left whole spells silent, so every piece of
+  // advice and the flow calls (press / on top) come up too; only the small talk stays out of the caption.
+  function capWorthy(ev) { return !!ev && ev.k !== 'chat' && !!(ev.text || '').trim(); }
   function capAlive() { try { return Date.now() - (+localStorage.getItem('yagobi.capalive') || 0) < 15000; } catch (e) { return false; } }
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
