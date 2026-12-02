@@ -282,13 +282,14 @@ namespace SeasonReview
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(_division),
                     "comp" => art.Trophy(name),
+                    "complogo" => art.CompLogo(name),
                     _ => null,
                 };
                 var bytes = image?.Contents?.Value;
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "crest" ? 256 : 128); // trophies stand tall in the cabinet
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 160 : kind == "crest" ? 256 : 128); // trophies stand tall in the cabinet
                 }
             }
             catch (Exception) { png = null; }
@@ -596,6 +597,8 @@ namespace SeasonReview
             public Youth youth;
             /// <summary>v5.12: the manager's shortlist with what the scouting desk ranks (visible values only).</summary>
             public List<ScoutFull> scouting;
+            /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list and the scouting centre's players.</summary>
+            public List<ScoutFull> scoutSearch, scouted;
             /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
             public LiveMatch.Detail lastMatch;
             /// <summary>v5.15: training ratings, schedule, sharpness, workload and home-grown progress (visible values only).</summary>
@@ -712,6 +715,9 @@ namespace SeasonReview
         internal sealed class ScoutFull
         {
             public string name, club, nation, division, pos, role, height, contract, wageText, valueMin, valueMax, scoutBest, scoutWorst, homeGrown, group;
+            /// <summary>v5.19: the scout's one-line verdict as the game words it (shown only), and whether a scout is on him now.</summary>
+            public string rec;
+            public bool? onIt;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
@@ -1537,8 +1543,14 @@ namespace SeasonReview
         /// <summary>v5.12: the shortlist for the scouting desk (ranked and judged in the dashboard).</summary>
         private static void BuildScouting(SeasonData d, Snap snap, Func<double, string> money)
         {
-            if (d.Shortlist.Count == 0) return;
-            snap.scouting = d.Shortlist.Select(p => new ScoutFull
+            if (d.Shortlist.Count > 0) snap.scouting = d.Shortlist.Select(p => ScoutOf(p, money)).ToList();
+            if (d.SearchList.Count > 0) snap.scoutSearch = d.SearchList.Select(p => ScoutOf(p, money)).ToList();
+            if (d.ScoutedList.Count > 0) snap.scouted = d.ScoutedList.Select(p => ScoutOf(p, money)).ToList();
+        }
+
+        private static ScoutFull ScoutOf(PlayerSeason p, Func<double, string> money)
+        {
+            return new ScoutFull
             {
                 name = p.Name, id = p.PersonId, club = p.ClubName, clubId = p.ClubId, nation = p.NationName, division = p.DivisionName,
                 pos = p.BestPosition, role = p.BestRole, height = p.Height, age = p.Age,
@@ -1547,7 +1559,8 @@ namespace SeasonReview
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-            }).ToList();
+                rec = p.ScoutLine, onIt = p.BeingScouted,
+            };
         }
 
         private static string GroupSafe(PlayerSeason p) { try { return YouthAdvisor.GroupOf(p); } catch (Exception) { return null; } }

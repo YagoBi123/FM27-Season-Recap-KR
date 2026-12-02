@@ -196,48 +196,162 @@
   }
 
   // ── Drawing ──
-  function xiHtml(P) {
-    if (!P.xi.length) return '<p class="np-dim">게임에 정해진 선발이 아직 없어요.</p>';
-    var lines = {}; P.xi.forEach(function (x) { (lines[x.line] = lines[x.line] || []).push(x); });
-    return '<div class="np-xi">' + Object.keys(lines).sort(function (a, b) { return b - a; }).map(function (k) { return '<div>' + lines[k].map(function (x) { return '<span class="' + (x.out ? 'out' : '') + '" title="' + esc(x.pos || '') + '">' + esc(shortName(x.name)) + '</span>'; }).join('') + '</div>'; }).join('') + '</div>';
-  }
   function manCard(m, side, g, op) {
     if (!m && g) return '<div class="np-man ' + side + ' team">' + Y.clubLogo(g.logo != null ? g.logo : op && op.logo) + '<b>' + esc(g.opp) + '</b><small>' + (op ? '경기당 ' + ((+op.gf || 0) / Math.max(1, +op.played || 0)).toFixed(1) + '골 · 맞대결 기록이 쌓이면 선수가 나와요' : '맞대결 기록이 쌓이면 선수가 나와요') + '</small></div>';
     if (!m) return '<div class="np-man ' + side + ' none"><b>?</b><small>기록 없음</small></div>';
     return '<div class="np-man ' + side + '">' + (m.id != null ? Y.faceHtml(m.id, m.name, 'np-face') : '<i class="np-face nf">' + esc(shortName(m.name).slice(0, 1)) + '</i>') + '<b>' + esc(Y.cleanName(m.name)) + '</b><small>'
       + (m.goals != null && m.apps != null ? (m.goals || 0) + '골 ' + (m.assists || 0) + '도움 · 평점 ' + (+m.rating ? (+m.rating).toFixed(2) : '-') : '지난 맞대결 평점 ' + (+m.rating ? (+m.rating).toFixed(1) : '-')) + '</small></div>';
   }
+  // ── v5.18 layout helpers: a real pitch, a form graph, the table's what-ifs ──
+  function posSide(pos) { var p = String(pos || '').toUpperCase(); if (/^(L|ML|DL|AML|WBL)|L$/.test(p) && !/^CL/.test(p)) return 'L'; if (/^(R|MR|DR|AMR|WBR)|R$/.test(p)) return 'R'; return 'C'; }
+  function pitchHtml(P, d) {
+    if (!P.xi.length) return '<p class="np-dim">게임에 정해진 선발이 아직 없어요.</p>';
+    var sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[p.name] = p; });
+    var lines = {}; P.xi.forEach(function (x, i) { x.i = i; (lines[x.line] = lines[x.line] || []).push(x); });
+    var keys = Object.keys(lines).map(Number).sort(function (a, b) { return a - b; }), n = keys.length;
+    var out = '';
+    keys.forEach(function (k, li) {
+      var row = lines[k], top = n > 1 ? 91 - li * (82 / (n - 1)) : 50;
+      var L = row.filter(function (x) { return posSide(x.pos) === 'L'; }), R = row.filter(function (x) { return posSide(x.pos) === 'R'; }), C = row.filter(function (x) { return posSide(x.pos) === 'C'; });
+      C.sort(function (a, b) { return b.i - a.i; });
+      var place = [];
+      L.forEach(function (x, j) { place.push([x, 12 + j * 8]); }); R.forEach(function (x, j) { place.push([x, 88 - j * 8]); });
+      var lo = L.length ? 32 : 22, hi = R.length ? 68 : 78;
+      C.forEach(function (x, j) { place.push([x, C.length === 1 ? 50 : lo + (hi - lo) * j / (C.length - 1)]); });
+      place.forEach(function (q) {
+        var x = q[0], p = sq[x.name] || {}, gA = (+p.goals || 0), aA = (+p.assists || 0), r = +p.rating || 0;
+        out += '<div class="np-pp' + (x.out ? ' out' : '') + '" style="left:' + q[1].toFixed(1) + '%;top:' + top.toFixed(1) + '%" data-pid="' + esc(x.name) + '" title="' + esc(Y.cleanName(x.name) + ' · ' + (x.pos || '') + (r ? ' · 평점 ' + r.toFixed(2) : '') + (gA || aA ? ' · ' + gA + '골 ' + aA + '도움' : '') + (x.out ? ' · 부상' : '')) + '">'
+          + Y.faceHtml(x.id != null ? x.id : p.id, x.name, 'np-pf', 'me') + (r ? '<i class="np-pr">' + r.toFixed(1) + '</i>' : '') + (gA ? '<i class="np-pg">⚽' + gA + '</i>' : '')
+          + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(x.pos || '') + '</small></div>';
+      });
+    });
+    return '<div class="np-pitch"><i class="np-pbox t"></i><i class="np-pbox b"></i><i class="np-pmid"></i>' + out + '</div>';
+  }
+  // Last six results as a little bar chart: goals for up, against down, xG dots from Yagobi's own match archive.
+  function formGraph(d) {
+    var R = (d.recent || []).slice(0, 6).reverse(); if (!R.length) return '<p class="np-dim">경기 기록이 쌓이면 나와요.</p>';
+    var arch = {}; try { (Y.mcStore(d).list || []).forEach(function (m) { if (m && m.date) arch[String(m.date).slice(0, 10)] = m; }); } catch (e) { }
+    var mx = Math.max(3, Math.max.apply(null, R.map(function (m) { return Math.max(+m.gf || 0, +m.ga || 0); })));
+    return '<div class="np-fg">' + R.map(function (m) {
+      var a = arch[String(m.date || '').slice(0, 10)], xg = null, xga = null;
+      if (a) { var mh = a.mineHome != null ? a.mineHome : a.home === d.club, S1 = (mh ? a.hStats : a.aStats) || {}, S2 = (mh ? a.aStats : a.hStats) || {}; if (S1.ExpectedGoals != null) xg = +S1.ExpectedGoals; if (S2.ExpectedGoals != null) xga = +S2.ExpectedGoals; }
+      var res = String(m.res || '').toLowerCase();
+      return '<div class="np-fgc ' + res + '" title="' + esc(Y.md(m.date) + ' ' + (m.home ? '홈 ' : '원정 ') + m.opp + ' ' + m.gf + '-' + m.ga + (xg != null ? ' · xG ' + xg.toFixed(2) + ' : ' + (xga || 0).toFixed(2) : '')) + '">'
+        + '<div class="up"><i style="height:' + ((+m.gf || 0) / mx * 100).toFixed(0) + '%"></i>' + (xg != null ? '<u style="bottom:' + Math.min(100, xg / mx * 100).toFixed(0) + '%"></u>' : '') + '</div>'
+        + '<em>' + (m.gf != null ? m.gf + '-' + m.ga : '') + '</em>'
+        + '<div class="dn"><i style="height:' + ((+m.ga || 0) / mx * 100).toFixed(0) + '%"></i>' + (xga != null ? '<u style="top:' + Math.min(100, xga / mx * 100).toFixed(0) + '%"></u>' : '') + '</div>'
+        + '<small>' + esc(shortName(m.opp || '').slice(0, 5)) + '</small></div>';
+    }).join('') + '</div>';
+  }
+  // Where the table would put us after a win, a draw and a loss (both teams' points move when it is a league game).
+  function whatIf(d, g) {
+    var T = rows(d); if (!T.length || !g.league) return null;
+    var me = meRow(d); if (!me) return null;
+    var res = {};
+    [['W', 3, 0], ['D', 1, 1], ['L', 0, 3]].forEach(function (k) {
+      var pts = T.map(function (r) { return { t: r.team, mine: r.mine, p: (+r.points || 0) + (r.mine ? k[1] : r.team === g.opp ? k[2] : 0), gd: +r.gd || 0 }; });
+      pts.sort(function (a, b) { return b.p - a.p || (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.gd - a.gd; });
+      for (var i = 0; i < pts.length; i++) if (pts[i].mine) { res[k[0]] = i + 1; break; }
+    });
+    return res;
+  }
+  function oppRanks(d, op) {
+    var T = rows(d).filter(function (r) { return +r.played; }); if (!op || !+op.played) return {};
+    var rk = function (f, desc) { var xs = T.map(function (r) { return { t: r.team, v: f(r) }; }).sort(function (a, b) { return desc ? b.v - a.v : a.v - b.v; }); for (var i = 0; i < xs.length; i++) if (xs[i].t === op.team) return i + 1; return null; };
+    return { att: rk(function (r) { return r.gf / r.played; }, true), def: rk(function (r) { return r.ga / r.played; }, false), n: T.length };
+  }
+  function cmpBars(me, op, home) {
+    if (!me || !op || !+me.played || !+op.played) return '';
+    var fp = function (f) { f = String(f || '').slice(-5); return (f.match(/W/g) || []).length * 3 + (f.match(/D/g) || []).length; };
+    var L = [['경기당 득점', me.gf / me.played, op.gf / op.played, 0, 2], ['경기당 실점', me.ga / me.played, op.ga / op.played, 1, 2], ['경기당 승점', me.points / me.played, op.points / op.played, 0, 2], ['최근 5경기 승점', fp(me.form), fp(op.form), 0, 0], ['승률', me.won / me.played * 100, op.won / op.played * 100, 0, 0, '%']];
+    return '<div class="np-cmp"><div class="np-cmph"><b>우리</b><span></span><b>' + esc(op.team) + '</b></div>' + L.map(function (l) {
+      var a = l[1], b = l[2], tot = (a + b) || 1, better = l[3] ? a < b : a > b, worse = l[3] ? a > b : a < b, f = function (v) { return (+v).toFixed(l[4]) + (l[5] || ''); };
+      return '<div class="np-cl"><b class="' + (better ? 'w' : '') + '">' + f(a) + '</b><span>' + l[0] + '</span><b class="' + (worse ? 'w' : '') + '">' + f(b) + '</b><div class="np-cb"><i style="width:' + (a / tot * 100).toFixed(0) + '%"></i></div></div>';
+    }).join('') + '</div>';
+  }
+  function oppTips(d, g, op, ranks) {
+    var t = [], form = String(op && op.form || '').slice(-5).split('').filter(Boolean), run = 0, k = form[form.length - 1];
+    for (var i = form.length - 1; i >= 0 && form[i] === k; i--) run++;
+    if (ranks.att && ranks.att <= 3) t.push(['⚠️', '리그 득점 ' + ranks.att + '위 공격력 — 수비 집중']);
+    if (ranks.def && ranks.def <= 3) t.push(['🧱', '최소 실점 ' + ranks.def + '위 — 인내심 있게 두드려야']);
+    if (ranks.def && ranks.n && ranks.def >= ranks.n - 3) t.push(['🎯', '실점이 많은 팀 — 적극적으로 나가 볼 만']);
+    if (run >= 3 && k === 'W') t.push(['🔥', run + '연승 중']); if (run >= 3 && k === 'L') t.push(['🥶', run + '연패 중 — 기회']);
+    return t;
+  }
+  function oppMenAll(d, g) {
+    var L = (Y.mcStore(d).list || []).filter(function (r) { return r && (r.home === g.opp || r.away === g.opp); }), by = {};
+    L.forEach(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club; ((mh ? r.aMen : r.hMen) || []).forEach(function (m) { if (!m || !m.name) return; var b = by[m.name] = by[m.name] || { name: m.name, id: m.id, n: 0, r: 0, g: 0, a: 0, xg: 0 }; b.n++; b.r += +m.rating || 0; b.g += +m.goals || 0; b.a += +m.assists || 0; b.xg += +m.xg || 0; if (m.id != null) b.id = m.id; }); });
+    return Object.keys(by).map(function (k) { var b = by[k]; b.avg = b.n ? b.r / b.n : 0; return b; }).sort(function (a, b) { return (b.g * 2 + b.a + b.avg) - (a.g * 2 + a.a + a.avg); }).slice(0, 4);
+  }
+  function meetAll(d, g) {
+    var seen = {}, out = [];
+    (Y.mcStore(d).list || []).filter(function (r) { return r && r.done !== false && (r.home === g.opp || r.away === g.opp) && r.hs != null; }).forEach(function (r) {
+      var mh = r.mineHome != null ? r.mineHome : r.home === d.club, gf = +(mh ? r.hs : r['as']), ga = +(mh ? r['as'] : r.hs), S1 = (mh ? r.hStats : r.aStats) || {}, S2 = (mh ? r.aStats : r.hStats) || {};
+      var k = String(r.date || '').slice(0, 10); seen[k] = 1;
+      out.push({ date: r.date, home: mh, gf: gf, ga: ga, res: gf > ga ? 'w' : gf < ga ? 'l' : 'd', xg: S1.ExpectedGoals, xga: S2.ExpectedGoals, comp: r.comp });
+    });
+    (g.meetings || []).forEach(function (m) { if (!seen[String(m.date || '').slice(0, 10)]) out.push({ date: m.date, home: m.home, gf: m.gf, ga: m.ga, res: String(m.res || '').toLowerCase() }); });
+    return out.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+  }
+  function weatherNow(d) { var w = d.extras && d.extras.weather; w = Array.isArray(w) ? w[w.length - 1] : null; return w && w.label ? w : null; }
   function html(d) {
     var P = build(d); if (!P) return '';
-    var g = P.g, E = P.E, oi = P.oppInfo;
-    var mast = '<div class="np-mast"><span class="np-tag">' + esc(E.tag) + '</span><b>' + esc(E.name) + '</b><span>' + esc(Y.md(d.gameDate)) + ' · 내일 ' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '전</span></div>';
-    var VOTE = (function () { var v = myVote(d, g); var o = P.odds; var pc = o ? [Math.round(o.win * 100), Math.round(o.draw * 100), Math.round(o.loss * 100)] : null;
-      return '<div class="np-box np-vote"><h4>🗳️ 팬 예상 투표</h4><div class="np-vbtn">' + [['W', '승'], ['D', '무'], ['L', '패']].map(function (x, i) { return '<button type="button" data-npvote="' + x[0] + '" class="' + (v === x[0] ? 'on' : '') + '">' + x[1] + (pc ? '<small>' + pc[i] + '%</small>' : '') + '</button>'; }).join('') + '</div><p class="np-dim">' + (v ? '내 예상이 저장됐어요. 경기 후 칼럼에서 맞혔는지 알려줘요.' : '누르면 내 예상이 저장돼요. 퍼센트는 야고비 계산이에요.') + '</p></div>'; })();
-    var FANS = '<div class="np-box np-fans"><h4>💬 경기 전 팬 반응</h4>' + P.fans.map(function (f) { return '<p class="' + f.k + '"><b>' + esc(f.h) + '</b> ' + esc(f.t) + ' <small>♥ ' + f.likes + '</small></p>'; }).join('') + '</div>';
+    var g = P.g, E = P.E, oi = P.oppInfo, o = P.odds, wx = weatherNow(d), sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[p.name] = p; });
+    var mast = '<div class="np-mast"><span class="np-tag">' + esc(E.tag) + '</span><b>' + esc(E.name) + '</b><span>' + esc(Y.md(d.gameDate)) + ' · 내일 ' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '전' + (wx ? ' · ' + wx.icon + ' ' + esc(wx.label) : '') + '</span></div>';
+    // the odds box: who wins, the likeliest scores, xG, and the reader's own vote
+    var v = myVote(d, g), pc = o ? [Math.round(o.win * 100), Math.round(o.draw * 100), Math.round(o.loss * 100)] : null;
+    var ODDS = '<div class="np-box np-odds"><h4>🎲 승부 예측 <small>야고비 계산</small></h4>'
+      + (o ? '<div class="np-ob"><i class="w" style="width:' + pc[0] + '%">' + pc[0] + '%</i><i class="d" style="width:' + pc[1] + '%">' + pc[1] + '%</i><i class="l" style="width:' + pc[2] + '%">' + pc[2] + '%</i></div>'
+        + '<div class="np-onums"><span><small>예상 스코어</small><b>' + esc(o.score) + '</b></span><span><small>예상 xG</small><b>' + o.xg.toFixed(1) + ' : ' + o.xga.toFixed(1) + '</b></span><span><small>3골 이상</small><b>' + Math.round(o.over * 100) + '%</b></span><span><small>무실점</small><b>' + Math.round(o.cleanA * 100) + '%</b></span></div>'
+        + '<div class="np-oscores">' + o.scores.slice(0, 5).map(function (s) { return '<span title="' + Math.round(s.p * 100) + '%">' + s.a + '-' + s.b + '<small>' + Math.round(s.p * 100) + '%</small></span>'; }).join('') + '</div>'
+        : '<p class="np-dim">리그 기록이 더 쌓이면 확률이 나와요.</p>')
+      + '<div class="np-vbtn">' + [['W', '승'], ['D', '무'], ['L', '패']].map(function (x) { return '<button type="button" data-npvote="' + x[0] + '" class="' + (v === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><p class="np-dim">' + (v ? '내 예상이 저장됐어요. 경기 후 칼럼에서 맞혔는지 알려줘요.' : '내 예상을 눌러 두면 경기 후 칼럼에서 맞혔는지 알려줘요.') + '</p></div>';
+    var oMen = oppMenAll(d, g), oKey = oMen[0] ? { name: oMen[0].name, id: oMen[0].id, rating: oMen[0].avg, goals: oMen[0].g } : P.oppStar;
+    var VS = '<div class="np-box"><h4>⚔️ 핵심 맞대결</h4><div class="np-vs">' + manCard(P.star, 'us') + '<em>VS</em>' + manCard(oKey, 'them', g, P.op) + '</div>'
+      + (P.star ? '<div class="np-vsn">' + [['골', P.star.goals], ['도움', P.star.assists], ['평점', +P.star.rating ? (+P.star.rating).toFixed(2) : null], ['출전', P.star.apps]].filter(function (x) { return x[1] != null; }).map(function (x) { return '<span><b>' + x[1] + '</b>' + x[0] + '</span>'; }).join('') + '</div>' : '') + '</div>';
+    var MILES = '<div class="np-box"><h4>🎯 걸린 기록</h4>' + (P.miles.length ? '<div class="np-ml">' + P.miles.map(function (m) { return '<div data-pid="' + esc(m.p.name) + '">' + Y.faceHtml(m.p.id, m.p.name, 'np-mf', 'me') + '<span><b>' + esc(Y.cleanName(m.p.name)) + '</b>' + esc(m.t) + '</span></div>'; }).join('') + '</div>' : '<p class="np-dim">이번 경기에 걸린 기록은 없어요.</p>')
+      + '<div class="np-facts">' + [g.comp ? ['🏆', g.comp] : null, ['🏟️', P.crowd], wx ? [wx.icon, '이번 달 ' + wx.label + (wx.record ? ' · 이 날씨에 ' + wx.record : '')] : null, P.me ? ['📍', '지금 ' + P.me.pos + '위 · 승점 ' + P.me.points] : null].filter(Boolean).map(function (x) { return '<span>' + x[0] + ' ' + esc(x[1]) + '</span>'; }).join('') + '</div></div>';
+    var FORM = '<div class="np-box"><h4>📈 최근 6경기 <small>막대 = 골 · 점 = xG</small></h4>' + formGraph(d)
+      + '<h5>🔥 요즘 폼</h5>' + (P.inForm.length ? '<div class="np-hot">' + P.inForm.map(function (p) { return '<div data-pid="' + esc(p.name) + '">' + Y.faceHtml(p.id, p.name, 'np-mf', 'me') + '<span><b>' + esc(shortName(p.name)) + '</b><small>' + (+p.goals || 0) + '골 ' + (+p.assists || 0) + '도움</small></span><i class="np-badge ' + Y.rtClass(p.rating) + '">' + (+p.rating).toFixed(2) + '</i></div>'; }).join('') + '</div>' : '<p class="np-dim">기록이 더 쌓이면 나와요.</p>')
+      + '<h5>🩹 부상 · 결장 <small>' + P.hurt.length + '명</small></h5>' + (P.hurt.length ? '<div class="np-inj">' + P.hurt.slice(0, 5).map(function (x) { var p = sq[x.player] || {}; return '<div data-pid="' + esc(x.player) + '">' + Y.faceHtml(p.id, x.player, 'np-mf', 'me') + '<span><b>' + esc(shortName(x.player)) + '</b><small>' + esc(x.what || '') + '</small></span><em>' + esc(x.duration || '') + '</em></div>'; }).join('') + '</div>' : '<p class="np-dim">빠지는 선수 없이 완전체.</p>') + '</div>';
+    var XI = '<div class="np-box np-xibox"><h4>📋 예상 선발 <small>' + esc(P.formation) + ' · 게임에 지금 정해진 선발</small></h4>' + pitchHtml(P, d) + '</div>';
+    var FANS = '<div class="np-box np-fans"><h4>💬 경기 전 팬 반응</h4><div class="np-fcols">' + P.fans.map(function (f) { return '<p class="' + f.k + '"><b>' + esc(f.h) + '</b> ' + esc(f.t) + ' <small>♥ ' + f.likes + '</small></p>'; }).join('') + '</div>'
+      + (P.briefs.length ? '<div class="np-briefs">' + P.briefs.map(function (b) { return '<span><em>' + esc(b.k) + '</em>' + esc(b.t) + '</span>'; }).join('') + '</div>' : '') + '</div>';
     var left = '<section class="np-page np-l">' + mast
       + '<h1 class="np-h1">' + esc(P.headline) + '</h1><p class="np-sub">' + esc(P.sub) + '</p><p class="np-lead">' + esc(P.lead) + '</p>'
-      + '<div class="np-cols">'
-      + '<div class="np-box"><h4>⚔️ 핵심 맞대결</h4><div class="np-vs">' + manCard(P.star, 'us') + '<em>VS</em>' + manCard(P.oppStar, 'them', g, P.op) + '</div></div>'
-      + '<div class="np-box"><h4>📋 예상 선발 <small>' + esc(P.formation) + '</small></h4>' + xiHtml(P) + '</div>'
-      + '<div class="np-box"><h4>🔥 요즘 폼</h4>' + (P.inForm.length ? '<ol class="np-list">' + P.inForm.map(function (p) { return '<li><b>' + esc(Y.cleanName(p.name)) + '</b><span class="np-badge ' + Y.rtClass(p.rating) + '">' + (+p.rating).toFixed(2) + '</span></li>'; }).join('') + '</ol>' : '<p class="np-dim">기록이 더 쌓이면 나와요.</p>') + '</div>'
-      + '<div class="np-box"><h4>🩹 부상 · 결장</h4>' + (P.hurt.length ? '<ul class="np-list">' + P.hurt.slice(0, 5).map(function (x) { return '<li><b>' + esc(Y.cleanName(x.player)) + '</b><span>' + esc(x.what || '') + ' · ' + esc(x.duration || '') + '</span></li>'; }).join('') + '</ul>' : '<p class="np-dim">빠지는 선수 없이 완전체.</p>') + '</div>'
-      + (P.miles.length ? '<div class="np-box np-wide"><h4>🎯 걸린 기록</h4><div class="np-miles">' + P.miles.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.p.name)) + '</b> ' + esc(m.t) + '</span>'; }).join('') + '</div></div>' : '')
-      + '</div>'
-      + (P.briefs.length ? '<div class="np-briefs">' + P.briefs.map(function (b) { return '<span><em>' + esc(b.k) + '</em>' + esc(b.t) + '</span>'; }).join('') + '</div>' : '')
-      + '<div class="np-cols np-lfoot">' + VOTE + FANS + '</div>'
-      + '<p class="np-foot">' + esc(P.crowd) + ' · 가상 신문 · 게임 화면에 보이는 정보로만 만들어요</p></section>';
-    var oppBox = '<div class="np-box np-opp"><h4>🔍 상대 분석 · ' + esc(g.opp) + '</h4>' + (oi ? (oi.row ? '<div class="np-oprow"><span><b>' + oi.row.pos + '위</b> · 승점 ' + oi.row.points + '</span>' + formChips(oi.row.form) + '<span>득 ' + oi.row.gf + ' · 실 ' + oi.row.ga + '</span></div>' : '')
-      + '<div class="np-sw"><div><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="np-dim">뚜렷한 강점이 안 보여요</p>') + '</div><div><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="np-dim">뚜렷한 약점이 안 보여요</p>') + '</div></div>'
-      + (oi.men.length ? '<h5>주의할 선수 <small>지난 맞대결 평점</small></h5><div class="np-watch">' + oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="np-badge ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i>' + ((+m.goals) ? ' ⚽' + m.goals : '') + '</span>'; }).join('') + '</div>' : '<p class="np-dim">맞대결 기록이 쌓이면 주의할 선수가 나와요.</p>')
-      : '<p class="np-dim">상대 정보가 아직 없어요.</p>') + '</div>';
-    var h2h = '<div class="np-box"><h4>📜 ' + (P.rival ? '라이벌전 역사' : '지난 맞대결') + '</h4>'
-      + (P.rival ? '<p class="np-rv"><b>' + esc(P.rival.subtitle || '더비') + '</b> 통산 ' + P.rival.won + '승 ' + P.rival.drawn + '무 ' + P.rival.lost + '패 · ' + P.rival.gf + '득 ' + P.rival.ga + '실</p>' + (P.rival.games || []).slice(0, 3).map(function (x) { var a = String(x).split('|'); return '<p class="np-mt ' + String(a[1] || '').toLowerCase() + '">' + esc(a[0]) + '</p>'; }).join('') : '')
-      + (!P.rival ? (P.meetings.length ? P.meetings.slice(0, 4).map(function (m) { return '<p class="np-mt ' + String(m.res || '').toLowerCase() + '">' + esc(Y.md(m.date)) + ' · ' + (m.home ? '홈' : '원정') + ' · <b>' + m.gf + '-' + m.ga + '</b></p>'; }).join('') : '<p class="np-dim">이번 시즌 첫 맞대결이에요.</p>') : '') + '</div>';
-    var tbl = P.around.length ? '<div class="np-box"><h4>📊 순위표 주변</h4><table class="np-tbl">' + P.around.map(function (r) { return '<tr class="' + (r.mine ? 'me' : r.team === g.opp ? 'op' : '') + '"><td>' + r.pos + '</td><td>' + esc(r.team) + '</td><td>' + formChips(r.form) + '</td><td><b>' + r.points + '</b></td></tr>'; }).join('') + '</table></div>' : '';
-    var pund = P.takes.length ? '<div class="np-box np-pund"><h4>🎙️ 전문가 예상 <small>정확한 스코어 3점 · 승무패 1점</small></h4>' + P.takes.map(function (t) { return '<div class="np-take ' + t.res + (t.guest ? ' guest' : '') + '"><i>' + t.icon + '</i><div><b>' + esc(t.name) + (t.guest ? ' <em>게스트</em>' : '') + '</b><small>' + esc(t.line) + '</small></div><strong>' + t.gf + '-' + t.ga + '</strong></div>'; }).join('')
-      + (P.board.length && P.board[0].pts > 0 ? '<div class="np-board">' + P.board.slice(0, 5).map(function (b, k) { var p = Y.PUNDITS[b.i]; return '<span class="' + (k === 0 ? 'lead' : '') + '">' + (k + 1) + '. ' + p.icon + ' ' + esc(p.name) + ' <b>' + b.pts + '점</b></span>'; }).join('') + '</div>' : '') + '</div>' : '';
-    var right = '<section class="np-page np-r"><div class="np-mast sm"><b>' + esc(E.name) + '</b><span>2면 · 분석</span></div><div class="np-cols">' + oppBox + h2h + tbl + pund + '</div></section>';
-    return '<div class="np-spread ' + E.cls + '" data-np="' + esc(gid(g)) + '">' + left + '<i class="np-fold"></i>' + right + '</div>';
+      + '<div class="np-g3">' + ODDS + VS + MILES + '</div>'
+      + '<div class="np-g2">' + XI + FORM + '</div>'
+      + FANS
+      + '<p class="np-foot">가상 신문 · 게임 화면에 보이는 정보로만 만들어요 · 선수를 누르면 정보가 열려요</p></section>';
+    // ── page 2: the opponent, the head-to-head, the table and the studio ──
+    var op = P.op, rk = oppRanks(d, op), tips = op ? oppTips(d, g, op, rk) : [];
+    var OPP = '<div class="np-box np-opp"><h4>🔍 상대 분석</h4>' + (op ? '<div class="np-ohead">' + Y.clubLogo(op.logo != null ? op.logo : g.logo) + '<div><b>' + esc(g.opp) + '</b><span>' + op.pos + '위 / ' + rows(d).length + ' · 승점 ' + op.points + ' · ' + op.won + '승 ' + op.drawn + '무 ' + op.lost + '패</span></div>' + formChips(op.form) + '</div>'
+      + '<div class="np-tiles"><span><small>경기당 득점</small><b>' + (op.gf / Math.max(1, op.played)).toFixed(2) + '</b><em>' + (rk.att ? '리그 ' + rk.att + '위' : '') + '</em></span><span><small>경기당 실점</small><b>' + (op.ga / Math.max(1, op.played)).toFixed(2) + '</b><em>' + (rk.def ? '적은 순 ' + rk.def + '위' : '') + '</em></span><span><small>득실차</small><b>' + ((+op.gd || 0) > 0 ? '+' : '') + (+op.gd || 0) + '</b><em>' + op.gf + '득 ' + op.ga + '실</em></span></div>' : '<p class="np-dim">리그 밖 상대라 순위표 정보가 없어요.</p>')
+      + (oi ? '<div class="np-sw"><div><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="np-dim">뚜렷한 강점이 없어요</p>') + '</div><div><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="np-dim">뚜렷한 약점이 없어요</p>') + '</div></div>' : '')
+      + (tips.length ? '<ul class="np-tips">' + tips.slice(0, 3).map(function (t) { return '<li><span>' + t[0] + '</span>' + esc(t[1]) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+    var CMP = '<div class="np-box"><h4>⚖️ 우리 vs ' + esc(g.opp) + ' <small>이번 시즌 리그</small></h4>' + (cmpBars(P.me, op, g.home) || '<p class="np-dim">두 팀 모두 리그 기록이 있어야 비교돼요.</p>')
+      + (d.ai && d.ai.nextMatch && d.ai.nextMatch.text && (!d.ai.nextMatch.about || d.ai.nextMatch.about === g.opp) ? '<div class="np-aipv"><span class="ai-badge sm">AI</span><b>' + esc(d.ai.nextMatch.title || 'AI 프리뷰') + '</b><p>' + esc(d.ai.nextMatch.text) + '</p></div>' : '') + '</div>';
+    var AIP = ''; try { AIP = Y.mods.ai && Y.mods.ai.preview ? Y.mods.ai.preview(d, g, P) : ''; } catch (e) { AIP = ''; }
+    var meets = meetAll(d, g), mw = meets.filter(function (m) { return m.res === 'w'; }).length, md = meets.filter(function (m) { return m.res === 'd'; }).length, ml = meets.filter(function (m) { return m.res === 'l'; }).length;
+    var H2H = '<div class="np-box"><h4>📜 ' + (P.rival ? '라이벌전 역사' : '맞대결 기록') + '</h4>'
+      + (P.rival ? '<div class="np-h2s"><span class="w"><b>' + P.rival.won + '</b>승</span><span class="d"><b>' + P.rival.drawn + '</b>무</span><span class="l"><b>' + P.rival.lost + '</b>패</span><em>' + esc(P.rival.subtitle || '더비') + ' 통산 · ' + P.rival.gf + '득 ' + P.rival.ga + '실</em></div>'
+        : meets.length ? '<div class="np-h2s"><span class="w"><b>' + mw + '</b>승</span><span class="d"><b>' + md + '</b>무</span><span class="l"><b>' + ml + '</b>패</span><em>야고비가 본 경기</em></div>' : '')
+      + (meets.length ? '<div class="np-h2l">' + meets.slice(0, 5).map(function (m) { return '<div class="' + m.res + '"><i>' + ({ w: '승', d: '무', l: '패' }[m.res] || '–') + '</i><span>' + esc(Y.md(m.date)) + ' · ' + (m.home ? '홈' : '원정') + '</span><b>' + m.gf + '-' + m.ga + '</b><small>' + (m.xg != null ? 'xG ' + (+m.xg).toFixed(1) + ':' + (+m.xga || 0).toFixed(1) : '') + '</small></div>'; }).join('') + '</div>'
+        : (P.rival ? (P.rival.games || []).slice(0, 4).map(function (x) { var a = String(x).split('|'); return '<p class="np-mt ' + String(a[1] || '').toLowerCase() + '">' + esc(a[0]) + '</p>'; }).join('') : '<p class="np-dim">이번이 첫 맞대결이에요.</p>')) + '</div>';
+    var side = (d.recent || []).filter(function (m) { return !!m.home === !!g.home && m.res; }), sw = side.filter(function (m) { return m.res === 'W'; }).length, sd = side.filter(function (m) { return m.res === 'D'; }).length, sl = side.filter(function (m) { return m.res === 'L'; }).length;
+    var sgf = side.reduce(function (a, m) { return a + (+m.gf || 0); }, 0), sga = side.reduce(function (a, m) { return a + (+m.ga || 0); }, 0);
+    H2H = H2H.slice(0, -6) + (side.length ? '<h5>' + (g.home ? '🏠 우리 홈' : '🚌 우리 원정') + ' 성적 <small>최근 ' + side.length + '경기</small></h5><div class="np-h2s"><span class="w"><b>' + sw + '</b>승</span><span class="d"><b>' + sd + '</b>무</span><span class="l"><b>' + sl + '</b>패</span><em>' + sgf + '득 ' + sga + '실 · ' + side.slice(0, 5).map(function (m) { return m.gf + '-' + m.ga; }).join(', ') + '</em></div>' : '')
+      + (!oMen.length ? '<p class="np-dim">👀 상대 선수 기록은 한 번 붙어 보면 쌓여요.</p>' : '') + '</div>';
+    var WATCH = !oMen.length ? '' : '<div class="np-box"><h4>👀 주의할 선수 <small>맞대결 기록</small></h4>' + (oMen.length ? '<div class="np-wl">' + oMen.map(function (m) { return '<div>' + (m.id != null ? Y.faceHtml(m.id, m.name, 'np-mf') : '<i class="np-mf nf">' + esc(shortName(m.name).slice(0, 1)) + '</i>') + '<span><b>' + esc(Y.cleanName(m.name)) + '</b><small>' + m.n + '경기' + (m.g ? ' · ⚽' + m.g : '') + (m.a ? ' · 🅰️' + m.a : '') + (m.xg ? ' · xG ' + m.xg.toFixed(1) : '') + '</small></span><i class="np-badge ' + Y.rtClass(m.avg) + '">' + m.avg.toFixed(1) + '</i></div>'; }).join('') + '</div>' : '<p class="np-dim">한 번 붙어 보면 상대 선수 기록이 쌓여요.</p>') + '</div>';
+    var wi = whatIf(d, g);
+    var TBL = '<div class="np-box"><h4>📊 순위표 주변</h4>' + (P.around.length ? '<table class="np-tbl"><tr class="hd"><td>#</td><td>팀</td><td>득실</td><td>최근 5</td><td>승점</td></tr>' + P.around.map(function (r) { return '<tr class="' + (r.mine ? 'me' : r.team === g.opp ? 'op' : '') + '"><td>' + r.pos + '</td><td>' + Y.clubLogo(r.logo) + esc(r.team) + '</td><td>' + ((+r.gd || 0) > 0 ? '+' : '') + (+r.gd || 0) + '</td><td>' + formChips(r.form) + '</td><td><b>' + r.points + '</b></td></tr>'; }).join('') + '</table>' : '<p class="np-dim">순위표가 아직 없어요.</p>')
+      + (wi ? '<div class="np-wi"><span class="w">이기면 <b>' + wi.W + '위</b></span><span class="d">비기면 <b>' + wi.D + '위</b></span><span class="l">지면 <b>' + wi.L + '위</b></span></div>' : '') + '</div>';
+    var PUND = P.takes.length ? '<div class="np-box np-pund"><h4>🎙️ 전문가 예상 <small>정확한 스코어 3점 · 승무패 1점</small></h4><div class="np-tk">' + P.takes.map(function (t) { return '<div class="np-take ' + t.res + (t.guest ? ' guest' : '') + '"><i>' + t.icon + '</i><div><b>' + esc(t.name) + (t.guest ? ' <em>게스트</em>' : '') + '</b><small>' + esc(t.line) + '</small></div><strong>' + t.gf + '-' + t.ga + '</strong></div>'; }).join('') + '</div>'
+      + (P.board.length && P.board[0].pts > 0 ? '<div class="np-board"><span class="np-bh">시즌 순위</span>' + P.board.slice(0, 5).map(function (b, k) { var p = Y.PUNDITS[b.i]; return '<span class="' + (k === 0 ? 'lead' : '') + '"><i>' + (k + 1) + '</i>' + p.icon + ' ' + esc(p.name) + '<b>' + b.pts + '점</b></span>'; }).join('') + '</div>' : '') + '</div>' : '';
+    var right = '<section class="np-page np-r"><div class="np-mast sm"><b>' + esc(E.name) + '</b><span>2면 · 상대 분석 · 프리뷰</span></div>'
+      + '<div class="np-g2">' + OPP + CMP + '</div>' + (AIP ? '<div class="np-box np-aibox"><h4>🤖 AI 프리뷰 기사</h4>' + AIP + '</div>' : '')
+      + '<div class="' + (WATCH ? 'np-g3' : 'np-g2 np-g2b') + '">' + H2H + WATCH + TBL + '</div>' + PUND + '</section>';
+    return '<div class="np-spread v2 ' + E.cls + '" data-np="' + esc(gid(g)) + '">' + left + '<i class="np-fold"></i>' + right + '</div>';
   }
   function voteKey(d) { return Y.saveKey(d, 'npvote'); }
   function myVote(d, g) { var v = Y.loadJson(voteKey(d), {}) || {}; return v[gid(g)] || null; }
@@ -254,7 +368,7 @@
     document.addEventListener('keydown', onKey);
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-npvote]');
-      if (b) { var v = Y.loadJson(voteKey(d), {}) || {}; v[gid(g)] = b.getAttribute('data-npvote'); Y.saveJson(voteKey(d), v); ov.querySelectorAll('[data-npvote]').forEach(function (x) { x.classList.toggle('on', x === b); }); var p = b.closest('.np-vote').querySelector('.np-dim'); if (p) p.textContent = '내 예상이 저장됐어요. 경기 후 칼럼에서 맞혔는지 알려줘요.'; return; }
+      if (b) { var v = Y.loadJson(voteKey(d), {}) || {}; v[gid(g)] = b.getAttribute('data-npvote'); Y.saveJson(voteKey(d), v); ov.querySelectorAll('[data-npvote]').forEach(function (x) { x.classList.toggle('on', x === b); }); var p = b.closest('.np-box').querySelector('.np-vbtn + .np-dim'); if (p) p.textContent = '내 예상이 저장됐어요. 경기 후 칼럼에서 맞혔는지 알려줘요.'; return; }
       if (e.target === ov || e.target.closest('.tw-x')) close();
     });
   }

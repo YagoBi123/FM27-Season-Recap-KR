@@ -37,7 +37,7 @@ namespace SeasonReview
                 "https://commons.wikimedia.org/wiki/File:EFL_Cup_trophy_displyed_in_Liverpool_FC_museum.jpg",
                 "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"))),
         };
-        private readonly Dictionary<string, ArtworkImage> _competitions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, ArtworkImage> _competitions = new(StringComparer.OrdinalIgnoreCase), _compLogos = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<uint, ArtworkImage> _faces = new(), _crests = new();
 
         public ArtworkImage Crest { get; private set; }
@@ -118,6 +118,10 @@ namespace SeasonReview
         }
         public ArtworkImage Kit { get; private set; }
         public ArtworkImage MvpPortrait { get; private set; }
+        /// <summary>v5.18: the competition's logo from the logo packs (scoreboards); null when no pack has it.</summary>
+        public ArtworkImage CompLogo(string name) =>
+            name != null && _compLogos.TryGetValue(name, out var image) ? image : null;
+
         public ArtworkImage Trophy(string name) =>
             name != null && _competitions.TryGetValue(name, out var image) ? image : null;
         /// <summary>The player's face, or the club kit when the face is missing or could not be found.</summary>
@@ -167,7 +171,10 @@ namespace SeasonReview
                 // v5.0: the youth part shows every young player (faces from a regen face pack too, when installed).
                 .Concat(data.Players.Where(player => player.Age > 0 && player.Age <= 23).Select(player => player.PersonId))
                 .Concat(data.YouthPlayers.Select(player => player.PersonId))
-                .Concat(data.Shortlist.Select(player => player.PersonId));
+                .Concat(data.Shortlist.Select(player => player.PersonId))
+                // v5.19: the scouting pool's faces too (search list and scouting centre).
+                .Concat(data.SearchList.Select(player => player.PersonId))
+                .Concat(data.ScoutedList.Select(player => player.PersonId));
             var portraitIds = lineupIds.Append(mvpId)
                 .Concat(deals.Select(deal => deal.PersonId ?? data.PlayerId(deal.Player)))
                 .Concat(squadIds).OfType<uint>().Distinct().ToList();
@@ -215,6 +222,15 @@ namespace SeasonReview
                     return (Name: name, Ids: ids.OfType<uint>().Distinct().ToArray());
                 }).ToArray();
             var files = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);
+            try
+            {
+                var logoFiles = TrophyPack.LocateCompLogos(wanted.SelectMany(item => item.Ids), gameFolders, locations?.LogoPack, cancellation);
+                foreach (var entry in wanted)
+                    foreach (var id in entry.Ids)
+                        if (logoFiles.TryGetValue(id, out var file) && ReadImage(file, warn) is { } logo) { artwork._compLogos[entry.Name] = logo; break; }
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { /* scoreboards fall back to drawn badges */ }
             var missing = new List<string>();
             int localCount = 0, photoCount = 0;
             foreach (var entry in wanted)

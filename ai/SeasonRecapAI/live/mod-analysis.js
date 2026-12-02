@@ -91,8 +91,9 @@
   function card(d, r) {
     if (!r) return '';
     var L = archive(d), V = vsSeason(d, r, L), P = spells(d, r), F = factors(d, r), H = meetings(d, r, L), FL = formLine(d, r, L), s = sc(d, r);
-    if (!V.rows.length && !P && !F.length && !H.length) return '';
+    if (!V.rows.length && !P && !F.length && !H.length && !(Y.mods.ai && Y.mods.ai.on(d))) return '';
     var out = '<div class="mtc-review an"><h4>🔬 분석실<small>이 경기만이 아니라 시즌 전체와 견줘 봐요</small></h4>';
+    try { if (Y.mods.ai && Y.mods.ai.analysis) out += Y.mods.ai.analysis(d, r, { F: F, V: V, P: P, H: H }); } catch (e) { } // v5.18: the AI analyst
     if (F.length) out += '<div class="an-f">' + F.map(function (x) { return '<div class="' + x[0] + '"><i>' + x[1] + '</i><span><small>' + esc(x[2]) + '</small><b>' + esc(x[3]) + '</b></span></div>'; }).join('') + '</div>';
     if (V.rows.length) out += '<h5 class="ca-h">📏 시즌 평균과 비교<small>이번 시즌 다른 ' + V.n + '경기 평균 · 순위는 ' + (V.n + 1) + '경기 중</small></h5><div class="an-v">' + V.rows.map(function (x) {
       var good = x.diff > (x.k[3] ? 0.15 : 1.5), bad = x.diff < -(x.k[3] ? 0.15 : 1.5), w = Math.max(4, Math.min(100, x.inv ? 50 : x.avg ? x.me / Math.max(x.me, x.avg) * 100 : 50));

@@ -28,6 +28,9 @@ namespace Yagobi
         private bool _moving;
         private bool _clickThrough = true;
         private double _fx, _fy;
+        // v5.18.0: CSS height of what sits above the stats bar (the coach's pop-up). The bar is the anchor: the panel grows
+        // upward from it, so the bar never jumps when a line pops up (jacob: "막대기준으로 팝업이 위로올라와야").
+        private int _above;
         // v5.17.2: shown only while the game (or Yagobi) is the window in front, unless the user keeps it on top always.
         private bool _gameOnly = true, _fgOk = true, _moveAck, _userHidden;
         private int _fgEvery;
@@ -112,7 +115,7 @@ namespace Yagobi
             {
                 var area = GameScreen().Bounds;
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
-                _fy = Math.Max(0, Math.Min(1, (Top - area.Top) / (double)Math.Max(1, area.Height)));
+                _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * DeviceDpi / 96f) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
                 YLog.Write("오버레이 위치 저장(Alt+끌기): " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
                 if (_web.CoreWebView2 != null)
@@ -177,6 +180,21 @@ namespace Yagobi
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
                 try { OnPage(message); } catch (Exception error) { YLog.Write("오버레이 메시지 처리 실패: " + error.Message); }
             };
+            // Self-recovery: a renderer that stopped (low memory, a driver reset) comes back by itself, and a page that
+            // did not load (the game was still starting) is asked for again a few times.
+            core.ProcessFailed += (s, e) =>
+            {
+                YLog.Write("[오류] 오버레이 화면 프로세스 문제: " + e.ProcessFailedKind + " · " + e.Reason);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                    try { BeginInvoke((Action)(() => { try { _web.CoreWebView2.Reload(); } catch (Exception) { } })); } catch (Exception) { }
+            };
+            int misses = 0;
+            core.NavigationCompleted += async (s, e) =>
+            {
+                if (e.IsSuccess) { misses = 0; return; }
+                if (++misses > 5) { YLog.Write("오버레이 페이지를 열지 못했어요 (" + e.WebErrorStatus + ")"); return; }
+                try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
+            };
             core.Navigate(_url);
         }
 
@@ -199,6 +217,11 @@ namespace Yagobi
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, Top + (int)Math.Round(Math.Max(-400, Math.Min(400, dy)) * s)));
                     Location = new Point(nx, ny);
                 }
+                return;
+            }
+            if (message.StartsWith("ov:above:", StringComparison.Ordinal))
+            {
+                if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int ab)) _above = Math.Max(0, Math.Min(400, ab));
                 return;
             }
             if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
@@ -277,7 +300,7 @@ namespace Yagobi
                 ClickThrough(true); _fgOk = ForegroundOk(); ApplyOpacity();
                 var area = GameScreen().Bounds;
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
-                _fy = Math.Max(0, Math.Min(1, (Top - area.Top) / (double)Math.Max(1, area.Height)));
+                _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * DeviceDpi / 96f) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
                 YLog.Write("오버레이 위치 저장: " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
                 if (_web.CoreWebView2 != null)
@@ -314,6 +337,7 @@ namespace Yagobi
                 : area.Left + (area.Width - _size.Width) / 2;
             int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
             if (_place == "free") { x = area.Left + (int)(_fx * area.Width); y = area.Top + (int)(_fy * area.Height); }
+            if (!_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
             var next = new Rectangle(x, y, _size.Width, _size.Height);

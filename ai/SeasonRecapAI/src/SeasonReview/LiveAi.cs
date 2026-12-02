@@ -74,9 +74,10 @@ namespace SeasonReview
                     seconds = _task != null ? (int)(DateTime.UtcNow - _started).TotalSeconds : 0,
                     auto = _auto,
                     asking = _askKey,
+                    pieces = true, // v5.18: the page may ask for any piece ("piece" kind, its own task and JSON)
                     askSeconds = _askTask != null ? (int)(DateTime.UtcNow - _askStarted).TotalSeconds : 0,
                     askError = _askError,
-                    answers = Answers(),
+                    answers = StatusAnswers(),
                 });
             }
         }
@@ -166,6 +167,10 @@ namespace SeasonReview
             public List<string> points { get; set; } = new();
             public string at { get; set; }
             public string engine { get; set; }
+            /// <summary>v5.18 "piece": the AI's whole JSON answer, for the page to read.</summary>
+            public string data { get; set; }
+            /// <summary>When it was written (UTC ticks): the status carries only the newest pieces.</summary>
+            public long t { get; set; }
         }
 
         private static Dictionary<string, Answer> _answers;
@@ -176,7 +181,7 @@ namespace SeasonReview
         /// <summary>From the dashboard (server thread): {"kind":"diary|note|scout","id":"…","text":"…"}. Runs in the background.</summary>
         private static string Ask(string body)
         {
-            string kind = null, id = null, text = null;
+            string kind = null, id = null, text = null, pieceTask = null;
             try
             {
                 using var json = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
@@ -186,16 +191,19 @@ namespace SeasonReview
                     if (root.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String) kind = k.GetString();
                     if (root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String) id = i.GetString();
                     if (root.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String) text = t.GetString();
+                    if (root.TryGetProperty("task", out var tk) && tk.ValueKind == JsonValueKind.String) pieceTask = tk.GetString();
                 }
             }
             catch (Exception) { }
-            if (kind is not ("diary" or "note" or "scout" or "training" or "coach" or "toon" or "colines") || string.IsNullOrWhiteSpace(text))
+            if (kind is not ("diary" or "note" or "scout" or "training" or "coach" or "toon" or "colines" or "piece") || string.IsNullOrWhiteSpace(text)
+                || (kind == "piece" && string.IsNullOrWhiteSpace(pieceTask)))
             {
                 lock (Gate) _askError = "요청을 읽지 못했어요.";
                 return Status();
             }
             id = string.IsNullOrWhiteSpace(id) ? "main" : id.Length > 60 ? id.Substring(0, 60) : id;
             if (text.Length > 12000) text = text.Substring(0, 12000);
+            if (pieceTask != null && pieceTask.Length > 4000) pieceTask = pieceTask.Substring(0, 4000);
             string engine = null;
             try { engine = AiEngines.Pick(Plugin.AiEngine?.Value); } catch (Exception) { }
             lock (Gate)
@@ -205,7 +213,7 @@ namespace SeasonReview
                 _askError = null;
                 _askKey = kind + ":" + id;
                 _askStarted = DateTime.UtcNow;
-                string prompt = AskPrompt(kind, text);
+                string prompt = kind == "piece" ? PiecePrompt(pieceTask, text) : AskPrompt(kind, text);
                 int timeout = Plugin.AiTimeoutSeconds?.Value ?? 300;
                 string key = _askKey, askKind = kind, askId = id;
                 _askTask = Task.Run(() => RunAsk(engine, prompt, timeout, askKind, askId));
@@ -227,6 +235,11 @@ namespace SeasonReview
                     var root = json.RootElement;
                     string Str(string name, int max) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
                         ? (v.GetString().Trim() is string x && x.Length > max ? x.Substring(0, max) + "…" : v.GetString().Trim()) : null;
+                    if (kind == "piece")
+                    {
+                        string raw = answer.Substring(start, end - start + 1);
+                        if (raw.Length <= 24000) result.data = raw;
+                    }
                     result.title = Str("title", 120);
                     result.text = Str("text", 6000);
                     if (root.TryGetProperty("points", out var points) && points.ValueKind == JsonValueKind.Array)
@@ -235,6 +248,7 @@ namespace SeasonReview
                 }
                 catch (JsonException) { }
             }
+            if (kind == "piece" && result.data == null) throw new InvalidOperationException("AI 답을 읽지 못했어요 (JSON이 아니에요)");
             if (result.text == null && result.points.Count == 0)
             {
                 // Not JSON: keep the plain answer as the text.
@@ -254,6 +268,7 @@ namespace SeasonReview
                 if (task.Status == TaskStatus.RanToCompletion && task.Result != null)
                 {
                     LoadAnswers();
+                    task.Result.t = DateTime.UtcNow.Ticks;
                     _answers[key] = task.Result;
                     SaveAnswers();
                     _askError = null;
@@ -261,6 +276,21 @@ namespace SeasonReview
                 else _askError = "AI가 답하지 못했어요: " + (task.Exception?.GetBaseException().Message ?? "답이 없어요");
             }
             LiveHub.Touch();
+        }
+
+        /// <summary>What the status carries: every short answer, but only the newest pieces (each piece can be long,
+        /// and the page keeps its own copy of the pieces it has seen), so the status stays small.</summary>
+        private static Dictionary<string, Answer> StatusAnswers()
+        {
+            var all = Answers();
+            var keep = new HashSet<string>(all.Where(a => a.Value.kind == "piece").OrderByDescending(a => a.Value.t).ThenByDescending(a => a.Value.at ?? "").Take(6).Select(a => a.Key));
+            var o = new Dictionary<string, Answer>();
+            foreach (var a in all)
+            {
+                if (a.Value.kind != "piece") o[a.Key] = a.Value;
+                else if (keep.Contains(a.Key)) o[a.Key] = new Answer { kind = a.Value.kind, id = a.Value.id, title = a.Value.title, at = a.Value.at, engine = a.Value.engine, data = a.Value.data, t = a.Value.t };
+            }
+            return o;
         }
 
         private static Dictionary<string, Answer> Answers()
@@ -298,6 +328,12 @@ namespace SeasonReview
                         .Skip(kind == "note" || kind == "coach" ? 40 : 12).Select(a => a.Key).ToList();
                     foreach (var key in old) _answers.Remove(key);
                 }
+                // Pieces: the newest 16 of each family ("paper.…", "book.…"); the page keeps its own copy too.
+                foreach (var family in _answers.Where(a => a.Value.kind == "piece").GroupBy(a => (a.Value.id ?? "").Split('.')[0]).ToList())
+                {
+                    var old = family.OrderByDescending(a => a.Value.at ?? "").ThenByDescending(a => a.Key, StringComparer.Ordinal).Skip(16).Select(a => a.Key).ToList();
+                    foreach (var key in old) _answers.Remove(key);
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(_answersPath));
                 File.WriteAllText(_answersPath, JsonSerializer.Serialize(_answers), new UTF8Encoding(false));
             }
@@ -320,6 +356,16 @@ namespace SeasonReview
 - 욕설·비하·혐오, 실존 인물·실존 매체 이름은 쓰지 마. 한국어로.
 - 출력은 JSON 하나만. 코드 블록, 설명, 인사말 없이.";
 
+        /// <summary>v5.18: a piece the page asks for. The page gives the task and the JSON shape; the rules and the team are always ours.</summary>
+        private static string PiecePrompt(string task, string text)
+        {
+            string team = TeamFacts() ?? "";
+            string extra = string.IsNullOrWhiteSpace(Plugin.AiExtraRequest?.Value) ? "" : "\n[말투 요청]\n" + Plugin.AiExtraRequest.Value.Trim() + "\n";
+            return "너는 축구 게임 Football Manager 27 속 세계에서 이 팀을 다루는 글쓴이야. 아래 [할 일]을 해.\n[할 일]\n" + task.Trim() + "\n[규칙]\n" + Rules
+                + "\n- 숨겨진 능력치(잠재력, 성격 수치 같은 게임이 보여 주지 않는 값)는 말하지 마. 승부 조작·치트 같은 얘기도 하지 마."
+                + "\n- 선수 이름은 자료에 적힌 그대로 써.\n" + extra + "\n[팀 상황]\n" + team + "\n[요청 자료]\n" + text.Trim() + "\n";
+        }
+
         private static string AskPrompt(string kind, string text)
         {
             string team = TeamFacts() ?? "";
@@ -335,18 +381,18 @@ namespace SeasonReview
 팀 상황을 보고 그 메모에 대해 현실적인 조언을 해. 영입이면 필요한 포지션·나이·예산 감각, 전술이면 지금 팀에 맞는지, 목표면 가능성과 방법.
 { ""title"": ""조언 한 줄 요약"", ""text"": ""조언 2~3문단"", ""points"": [ ""바로 할 수 있는 행동"" 3~5개 ] }",
                 "coach" =>
-@"너는 축구 게임 Football Manager 27 속 이 팀의 수석 코치야. [요청 자료] 맨 위에 너의 이름과 말투가 있어. 그 말투를 끝까지 지켜.
-감독이 사무실에 들러 너에게 말을 걸었어. [요청 자료]의 지난 대화를 이어서, 마지막 질문에 수석 코치로서 직접 대답해.
-현실의 코치처럼 구체적으로: 선수 이름, 숫자, 다음 경기, 할 일을 짚어. 모르는 건 모른다고 하고 지어내지 마. 레전드나 떠난 선수 이야기는 자료에 있을 때만.
+@"너는 축구 게임 Football Manager 27 속 감독의 전속 비서이자 오른팔이야(구단 스태프가 아니라 감독을 따라다니는 개인 비서). [요청 자료] 맨 위에 너의 이름과 말투가 있어. 그 말투를 끝까지 지켜.
+감독이 사무실에 들러 너에게 말을 걸었어. [요청 자료]의 지난 대화를 이어서, 마지막 질문에 비서로서 직접 대답해.
+유능한 오른팔처럼 구체적으로: 선수 이름, 숫자, 다음 경기, 할 일을 짚어. 모르는 건 모른다고 하고 지어내지 마. 레전드나 떠난 선수 이야기는 자료에 있을 때만.
 대답은 2~5문장, 길어야 두 문단. 감독을 '감독님'이라고 불러(말투가 반말이면 편하게).
-{ ""title"": ""한 줄 요약"", ""text"": ""코치의 대답"", ""points"": [ ""바로 할 일이 있으면 1~3개, 없으면 빈 배열"" ] }",
+{ ""title"": ""한 줄 요약"", ""text"": ""비서의 대답"", ""points"": [ ""바로 할 일이 있으면 1~3개, 없으면 빈 배열"" ] }",
                 "toon" =>
 @"너는 축구 게임 Football Manager 27 속 세계의 스포츠 신문 만평가야. [요청 자료]는 이 팀의 지난 경기와 이번 주 상황이야.
 오늘 신문에 실을 한 컷 만평의 제목과 대사를 써. 대사는 따옴표 속 짧은 대화 한두 마디(“…” “…”)로, 재치 있고 살짝 비꼬되 선수를 모욕하지 않게. 40~90자.
 [최근에 쓴 만평]과 비슷한 말장난은 피하고, 그림은 [그림 목록]에서 상황에 가장 맞는 키 하나를 골라.
 { ""title"": ""만평 제목 2~8자"", ""text"": ""만평 대사"", ""points"": [ ""그림 키 하나 (예: rain)"" ] }",
                 "colines" =>
-@"너는 축구 게임 Football Manager 27 속 이 팀의 수석 코치야. [요청 자료] 맨 위에 너의 이름과 말투가 있어. 그 말투를 끝까지 지켜.
+@"너는 축구 게임 Football Manager 27 속 감독의 전속 비서이자 오른팔이야(구단 스태프가 아니라 감독을 따라다니는 개인 비서). [요청 자료] 맨 위에 너의 이름과 말투가 있어. 그 말투를 끝까지 지켜.
 다음 경기 중에 벤치에서 감독에게 바로 할 짧은 한마디들을 미리 써 둬. 한 줄에 하나, 형식은 '키: 대사'. 대사는 15~60자, 서로 다 다르게, [최근에 한 말]과 겹치지 않게.
 키와 개수: goal 8개(우리 골), first 3개(선제골), equal 3개(동점골), ahead 3개(역전·앞서가는 골), late 3개(85분 이후 우리 골), lead2 3개(두 골 차), conceded 8개(실점), equalC 3개(동점 허용), lateC 3개(85분 이후 실점).
 점수는 {점수}, 득점한 선수 이름은 {득점자}로 써(우리 골에서만, 일부 줄에만). 상대 팀 이름과 [우리 선수] 이름은 써도 돼. 실점 대사엔 들뜬 말투를 쓰지 마.
