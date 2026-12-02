@@ -101,6 +101,8 @@
       cfgWait.push(function () { var el0 = document.getElementById(id); if (!el0) return; var t = document.createElement('div'); t.innerHTML = card(d, r); el0.replaceWith.apply(el0, Array.prototype.slice.call(t.childNodes)); });
       return '<div id="' + id + '"></div>';
     }
+    // Private until the Yagobi Stat installer has run on this PC (it writes mod-ystatcfg.js): no card otherwise.
+    if (!window.YG_YSTAT) return '';
     css();
     var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, men = (mh ? r.hMen : r.aMen) || [];
     var sc = n(mh ? r.hs : r['as']), conc = n(mh ? r['as'] : r.hs), PF = presetFor(d, r), pre = PF.p;
