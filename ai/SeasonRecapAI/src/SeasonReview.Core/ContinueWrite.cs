@@ -97,7 +97,10 @@ namespace SeasonReview
         private static readonly string[] Routine =
         {
             "스카우트 보고", "경기 보고", "경기 결과", "리그 순위", "월간", "재정 보고", "다음 상대", "경기 미리보기", "훈련 보고",
-            "scout report", "match report", "monthly", "financial", "preview",
+            // The staff's weekly notes (real game 2026-12-03: these stopped a run 3 times in two days). A reply or a
+            // date still stops them; the words below only stop them when they are in the title.
+            "경기 준비", "훈련 일정", "훈련 검토", "코치 조언", "스탭 조언", "스태프 조언", "전술 조언", "프리뷰",
+            "scout report", "match report", "monthly", "financial", "preview", "match preparation", "training schedule", "training review", "staff advice", "coach advice",
         };
 
         /// <summary>FM fills the deadline text with "즉시" (immediately) on every plain message; only a date counts.</summary>
@@ -118,7 +121,7 @@ namespace SeasonReview
             bool routine = false;
             foreach (var r in Routine) if (head.Contains(r)) { routine = true; break; }
             foreach (var (word, why) in Words)
-                if (text.Contains(word))
+                if ((routine ? head : text).Contains(word))
                 {
                     // A routine report only stops for the strong words (people, not numbers).
                     if (routine && !(why == "선수 불만" || why == "선수 우려" || why == "부상" || why == "이사회")) continue;
