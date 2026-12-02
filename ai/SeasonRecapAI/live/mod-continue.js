@@ -98,7 +98,13 @@
       '@keyframes ycphb{0%,100%{transform:scale(1);opacity:.75}15%{transform:scale(1.25);opacity:1}30%{transform:scale(1)}}',
       '.ycp.yp-slow .yp-hl{background:rgba(240,178,60,.12);color:#f0b23c}.ycp.yp-slow .yp-hb{animation-duration:2s}',
       '.ycp.yp-bad{border-color:rgba(229,96,79,.8)}.ycp.yp-bad .yp-hl{background:rgba(229,96,79,.14);color:#e5604f}.ycp.yp-bad .yp-hb{animation:none}.ycp.yp-bad .yp-dot{background:#e5604f;animation:none}',
-      '.ycp.yp-min .yp-dt,.ycp.yp-min .yp-cnt,.ycp.yp-min .yp-fd{display:none}.ycp.yp-min .yp-bar{padding-bottom:9px}',
+      '.ycp.yp-pill{width:auto;border-radius:999px;animation:none}',
+      '.ycp .yp-pl{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 4px}',
+      '.ycp .yp-pb{display:flex;align-items:center;gap:7px;background:none;border:0;color:var(--ink);cursor:pointer;padding:3px 6px 3px 8px;font-size:12.5px;font-weight:700;white-space:nowrap;border-radius:999px}',
+      '.ycp .yp-pb:hover{background:var(--soft)}.ycp .yp-pb b{font-weight:900;font-variant-numeric:tabular-nums}.ycp .yp-pb i{font-style:normal;color:rgb(var(--acc-rgb));font-weight:900;font-size:11.5px}',
+      '.ycp .yp-pb em{font-style:normal;font-size:11.5px;color:#3dc47d;font-weight:800;max-width:190px;overflow:hidden;text-overflow:ellipsis}.ycp .yp-pb u{text-decoration:none;color:var(--muted);font-size:11px}',
+      '.ycp .yp-pb .yp-hb{color:#3dc47d}.ycp.yp-slow .yp-pb em,.ycp.yp-slow .yp-pb .yp-hb,.ycp.yp-stop .yp-pb em{color:#f0b23c}.ycp.yp-bad .yp-pb em,.ycp.yp-bad .yp-pb .yp-hb{color:#e5604f}',
+      '.ycp .yp-pl .yp-ib{border-radius:999px;height:26px}',
       '@media (max-width:1000px){.yct .yct-run small{display:none}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -305,7 +311,7 @@
     var hl = health(st, final);
     var p = document.querySelector('.ycp');
     if (!p) { p = document.createElement('div'); p.className = 'ycp'; document.body.appendChild(p); p.addEventListener('click', onPanel); }
-    p.className = 'ycp' + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() && !final ? ' yp-min' : '');
+    p.className = 'ycp' + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() ? ' yp-pill' : '');
     var label = st.mode === 'eve' ? '🌙 경기 전날까지' : '⏩ 경기 날까지';
     var stateTxt = final ? (ok ? '도착' : st.state === 'failed' ? '오류' : '멈춤') : '진행 중';
     if (hl && hl.k === 'bad') stateTxt = '응답 없음';
@@ -315,7 +321,7 @@
     for (var k = 0; k < total; k++) bar += '<i class="' + (k < done || ok ? 'yp-on' : k === done ? 'yp-now' : '') + '"></i>';
     var opp = nx ? esc(nx.opp) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : '') : '';
     // feed: newest first, grouped by day
-    var rows = '', lastDay = null, list = items.slice().reverse();
+    var rows = '', lastDay = null, list = items.slice().reverse().sort(function (a, b) { var da = a.date || '', db = b.date || ''; if (da !== db) return da < db ? 1 : -1; return (b.time || '').localeCompare(a.time || ''); });
     list.forEach(function (i) {
       var day = i.date || cur;
       if (day !== lastDay) { lastDay = day; rows += '<div class="yp-dh">' + esc(md(day)) + (wd(day) ? ' (' + wd(day) + ')' : '') + '</div>'; }
@@ -339,8 +345,9 @@
         + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
     }
     p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
+      + '<button type="button" class="yp-ib" data-ycp="min" title="작게 접어요 (상태는 계속 보여요)">— 접기</button>'
       + (final ? '<button type="button" class="yp-ib" data-ycp="close" title="닫기">✕</button>'
-        : '<button type="button" class="yp-ib" data-ycp="min" title="' + (pmin() ? '펼치기' : '접기') + '">' + (pmin() ? '▾' : '▴') + '</button><button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸ 멈추기</button>')
+        : '<button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸ 멈추기</button>')
       + '</span></div>'
       + '<div class="yp-dt"><div class="yp-a"><b>' + mdShort(cur) + '</b><small>' + (wd(cur) ? wd(cur) + '요일' : '') + ' · 오늘</small></div><div class="yp-m">' + (opp ? 'vs ' + opp : '') + '<br>' + (left > 0 ? 'D-' + left : st.mode === 'eve' ? '전날' : 'D-DAY') + '</div>'
       + '<div class="yp-c"><b>' + mdShort(target) + '</b><small>' + (st.mode === 'eve' ? '경기 전날' : '경기 날') + (wd(target) ? ' · ' + wd(target) : '') + '</small></div></div>'
@@ -348,6 +355,15 @@
       + (hl ? '<div class="yp-hl" title="' + esc(hl.tip || '') + '"><span class="yp-hb"></span>' + esc(hl.t) + (hl.k === 'bad' ? '<small>' + esc(hl.tip) + '</small>' : '') + '</div>' : '')
       + '<div class="yp-cnt"><span>진행 <b>' + (st.steps != null ? st.steps : 0) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
       + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + foot;
+    if (pmin()) {
+      // Folded: one small pill that still shows it is alive (heartbeat), the dates, and why it stopped.
+      var short = final ? (ok ? '도착 ⚽' : (hot[0] && hot[0].why) || reason || '멈춤') : hl ? hl.t.replace(' 하루 넘김', '') : '진행 중';
+      p.innerHTML = '<div class="yp-pl"><button type="button" class="yp-pb" data-ycp="min" title="펼치기"><span class="yp-dot"></span>' + (st.mode === 'eve' ? '🌙' : '⏩')
+        + ' <b>' + mdShort(cur) + '</b> → ' + mdShort(target) + ' <i>' + (left > 0 ? 'D-' + left : 'D-DAY') + '</i>'
+        + (!final && hl ? '<span class="yp-hb"></span>' : '') + '<em>' + esc(short) + '</em><u>▾</u></button>'
+        + (final ? '<button type="button" class="yp-ib" data-ycp="close" title="닫기">✕</button>' : '<button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸</button>') + '</div>';
+      return;
+    }
     var fdNew = p.querySelector('.yp-fd'); if (fdNew && keep) fdNew.scrollTop = keep;
   }
   function onPanel(e) {
