@@ -7119,3 +7119,44 @@ html.overlay #ovRoot.cap .cap-h2h b.r-w { background: #16a34a; color: #fff; } ht
 .co-spot.sp-br i { right: 37px; bottom: 6px; } .co-spot.sp-br u { right: 6px; bottom: 7px; }
 .co-spot.sp-free > span:after { content: "✥"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; }
 .co-spot.sp-free i, .co-spot.sp-free u { display: none; }
+
+/* v5.18.6 오늘의 한마디 카드 · 시즌 회고 (비서 대화 창) */
+.cc-card-list .coc-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.cc-card-list .coc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.coc { background: var(--card2, #141a26); border: 1px solid var(--line, #232c3d); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.coc-h { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted, #8b95a7); }
+.coc-r { font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 20px; background: #64748b33; color: #cbd5e1; }
+.coc-r.w { background: #16a34a26; color: #4ade80; } .coc-r.l { background: #dc262626; color: #f87171; }
+.coc-sc { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; font-size: 13px; } .coc-sc b { font-size: 26px; font-weight: 900; letter-spacing: 1px; }
+.coc-q { display: flex; gap: 10px; align-items: flex-start; } .coc-q .co-av { width: 40px !important; height: 40px !important; flex: none; }
+.coc-q p, .coc-pick p, .coc-end { margin: 0; background: #f7f8fb; color: #141a26; border-radius: 4px 14px 14px 14px; padding: 8px 12px; font-weight: 600; font-size: 13.5px; line-height: 1.5; }
+.coc-k { display: flex; flex-wrap: wrap; gap: 6px; } .coc-k span { flex: 1 1 auto; background: #0f1420; border: 1px solid var(--line, #232c3d); border-radius: 8px; padding: 5px 9px; font-size: 11px; color: var(--muted, #8b95a7); } .coc-k b { display: block; color: var(--ink, #fff); font-size: 14px; white-space: nowrap; }
+.coc-recap { background: linear-gradient(160deg, #1b2233, #141a26); margin: 0 0 10px; }
+.coc-rh { display: flex; gap: 10px; align-items: center; } .coc-rh .co-av { width: 48px !important; height: 48px !important; } .coc-rh b { font-size: 16px; display: block; } .coc-rh small { color: var(--muted, #8b95a7); font-size: 12px; }
+.coc-lab { color: var(--muted, #8b95a7); font-size: 11.5px; } .coc-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; } .coc-pick > div { display: flex; flex-direction: column; gap: 6px; } .coc-pick p { font-size: 12.5px; }
+/* v5.18.6 비서 사진 프레임 (꾸미기 상점 yagobi.coframe). Over the game (caption window) only solid rings, never glows. */
+html.cofr-laurel .co-av, html.cofr-trophy .co-av, html.cofr-neon .co-av, html.cofr-scarf .co-av { position: relative; overflow: visible; }
+html.cofr-laurel .co-av { box-shadow: 0 0 0 3px #3a2a06, 0 0 0 6px #e6b93c, 0 0 14px rgba(230,185,60,.6) !important; }
+html.cofr-neon .co-av { box-shadow: 0 0 0 2px #0b101a, 0 0 0 5px #22d3ee, 0 0 18px #22d3ee !important; }
+html.cofr-scarf .co-av { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--acc, #d4001f), 0 0 0 10px #fff !important; }
+html.cofr-trophy .co-av { box-shadow: 0 0 0 3px #0b101a, 0 0 0 6px #c0c7d4 !important; }
+html.cofr-laurel .co-av:after, html.cofr-trophy .co-av:after { position: absolute; left: 50%; transform: translateX(-50%); line-height: 1; pointer-events: none; font-size: 30%; font-size: max(14px, 30%); }
+html.cofr-laurel .co-av:after { content: "👑"; top: -0.55em; }
+html.cofr-trophy .co-av:after { content: "🏆"; bottom: -0.45em; }
+.cofr-laurel .co-cappv .co-av:after, .cofr-trophy .co-cappv .co-av:after { font-size: 26px; }
+/* v5.18.6 박싱데이 한정 자막 */
+html.overlay #ovRoot.cap.sk-boxing p { background: #0f3d24; border-color: #0f3d24; color: #fff; box-shadow: 0 0 0 2px #f5c542 !important; }
+html.overlay #ovRoot.cap.sk-boxing .cap-bd:before { border-top-color: #0f3d24; }
+html.overlay #ovRoot.cap.sk-boxing p .con { color: #fde68a; }
+html.overlay #ovRoot.cap.sk-boxing .cap-nm b:before { content: "🎁 "; }
+html.overlay #ovRoot.cap.sk-boxing .cap-ph .co-av { box-shadow: 0 0 0 4px #0b101a, 0 0 0 7px #f5c542, 0 0 0 10px #0f3d24 !important; }
+html.overlay #ovRoot.cap.sk-boxing p.cap-o { background: #e8f3ec; border-color: #e8f3ec; color: #0f3d24; }
+.cc-card-list { margin-top: 6px; max-height: 520px; overflow: auto; padding-right: 2px; }
+.cc-card-list > small { color: var(--muted); font-size: 12px; }
+html.overlay #ovRoot.cap.sk-boxing p.cap-o .con { color: #b45309; }
+/* the frame bought for the photo wins over a caption skin's own ring */
+html.overlay.cofr-laurel #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 4px #3a2a06, 0 0 0 8px #e6b93c, 0 0 0 10px #f8e3a2 !important; }
+html.overlay.cofr-neon #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 3px #0b101a, 0 0 0 6px #22d3ee, 0 0 0 8px #a5f3fc !important; }
+html.overlay.cofr-scarf #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 4px #fff, 0 0 0 9px var(--acc, #d4001f), 0 0 0 12px #fff !important; }
+html.overlay.cofr-trophy #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 4px #0b101a, 0 0 0 8px #c0c7d4 !important; }
+html.overlay.cofr-laurel #ovRoot.cap .cap-ph .co-av:after, html.overlay.cofr-trophy #ovRoot.cap .cap-ph .co-av:after { font-size: 26px; }
