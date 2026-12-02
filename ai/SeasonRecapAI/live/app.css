@@ -7693,3 +7693,14 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .bx.scr > .bx-g > .sbx-lt { inset: 0 auto auto auto; width: max-content; padding: 6px 14px; }
 .bx.scr > .bx-g.h > .sbx-lt { right: 0; } .bx.scr > .bx-g.a > .sbx-lt { left: 0; }
 .bx.scr > .bx-g > .sbx-lt { background: #0a1433 !important; box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 0 0 1px rgba(169,200,255,.35); z-index: 5; }
+
+/* diag-v1: 설정 > 문제 진단 */
+.dg-box { max-width: 640px; }
+.dg-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 6px; }
+.dg-kpis > div { background: rgba(var(--ov,255,255,255),.05); border: 1px solid rgba(var(--ov,255,255,255),.1); border-radius: 10px; padding: 10px 8px; text-align: center; }
+.dg-kpis b { display: block; font-size: 22px; font-weight: 900; color: var(--acc); }
+.dg-kpis .bad b { color: #ef4444; }
+.dg-kpis small { font-size: 11px; color: var(--muted); }
+.dg-row { cursor: default; }
+.dg-n { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.dg-body code { font-size: 11px; word-break: break-all; }

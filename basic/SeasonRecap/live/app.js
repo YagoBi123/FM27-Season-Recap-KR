@@ -2531,7 +2531,7 @@
       + '<p class="ns-tip">아래 알림은 꺼도 기록·업적·카드가 계속 쌓여요. 해당 탭에 가면 언제든 볼 수 있어요.</p>'
       + '<h3>큰 팝업</h3>' + POP_KINDS.map(row).join('') + '<h3>작은 알림 <small class="ns-fh">오른쪽 아래에 뜨는 알림</small></h3><div class="ns-tsec"><span>자동으로 닫기</span><div class="seg">' + [[0, '안 닫음'], [3, '3초 뒤'], [5, '5초 뒤'], [7, '7초 뒤']].map(function (x) { return '<button type="button" data-nstsec="' + x[0] + '" class="' + (toastSec() === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' + TOAST_KINDS.map(row).join('')
       + '<h3>야고비 정보</h3>' + YG_DISCLAIMER
-      + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nscoach="1">🧢 비서 설정</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button></div></div></div>').firstChild;
+      + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nscoach="1">🧢 비서 설정</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button><button type="button" class="ghost" data-nsdiag="1">🩺 문제 진단</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     // v5.16.4: the in-game panel switch (an older mod has no /api/ingame: the row stays hidden).
     var capaShow = function (j) { var box = ov.querySelector('.ns-capa'); if (!box || !j || !j.mode) return; box.hidden = false; [].forEach.call(box.querySelectorAll('[data-nscapa]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nscapa') === j.mode); }); };
@@ -2573,6 +2573,7 @@
         return;
       }
       if (e.target.closest('[data-nswn]')) { close(); return openWhatsNew(); }
+      if (e.target.closest('[data-nsdiag]')) { close(); return openDiag(); }
       if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
       var on = a.getAttribute('data-nsall') === 'on';
@@ -5228,6 +5229,42 @@
   function hkNow() { var h = loadJson('yagobi.hotkeys', null) || {}; return { move: h.move || HK_DEF.move, hide: h.hide || HK_DEF.hide, taken: h.taken || '' }; }
   window.yHotkeys = function (move, hide, taken) { saveJson('yagobi.hotkeys', { move: move || HK_DEF.move, hide: hide || HK_DEF.hide, taken: taken || '' }); try { if (window.__hkDraw) window.__hkDraw(); } catch (e) { } };
   try { hostMessage('hotkeys:get'); } catch (e) { }
+  // ══ v5.19.1 (jacob: "다른사람들도 문제생기면 어케"): when another program keeps taking the focus, the FM/Yagobi switch tells
+  // the user which one and how to stop it (Yagobi.exe calls ySwitchFail after two failed switches in a row), and
+  // 설정 > 🩺 문제 진단 lists the overlay programs running now, the ones that took the focus, and the switch success rate.
+  var SW_KIND = { overlay: '게임 오버레이', invisible: '보이지 않는 창', tiny: '아주 작은 창', tool: '도구 창', clickthrough: '투명 창', noactivate: '알림 창', app: '다른 프로그램' };
+  var swFailAt = {};
+  window.ySwitchFail = function (name, kind) {
+    var now = Date.now(); if (swFailAt[name] && now - swFailAt[name] < 10 * 60000) return; swFailAt[name] = now;
+    toast('🔁', '창 전환이 막혔어요', (name || '다른 프로그램') + '(' + (SW_KIND[kind] || kind || '') + ')이 화면을 가져가고 있어요. FM을 한 번 클릭하면 바로 돌아와요 · 설정 > 🩺 문제 진단에서 끄는 법을 볼 수 있어요', false);
+  };
+  function openDiag() {
+    var old = document.querySelector('.dg-ov'); if (old) old.remove();
+    var ov = el('<div class="tw-ov ns-ov dg-ov"><div class="tw-box ns-box dg-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">🩺 문제 진단</span><h2>FM ↔ 야고비 창 전환</h2><div class="dg-body"><p class="ns-tip">확인하는 중…</p></div></div></div>').firstChild;
+    document.body.appendChild(ov);
+    var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); window.yDiag = null; };
+    var onKey = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.onclick = function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); };
+    var body = ov.querySelector('.dg-body'), got = false;
+    window.yDiag = function (j) {
+      got = true; if (!j) return;
+      var row = function (ic, t, sub) { return '<div class="ns-row dg-row"><span class="ns-ic">' + ic + '</span><span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></div>'; };
+      var tot = (j.ok || 0) + (j.fail || 0), h = '';
+      h += '<div class="dg-kpis"><div><b>' + (j.rate == null ? '–' : j.rate + '%') + '</b><small>전환 성공률</small></div><div><b>' + (j.ok || 0) + '</b><small>성공' + (j.retried ? ' (다시 시도 ' + j.retried + ')' : '') + '</small></div><div class="' + (j.fail ? 'bad' : '') + '"><b>' + (j.fail || 0) + '</b><small>실패</small></div><div class="' + (j.fm ? '' : 'bad') + '"><b>' + (j.fm ? '✓' : '✕') + '</b><small>FM 창 찾음</small></div></div>';
+      if (!tot) h += '<p class="ns-tip">이번에 야고비를 켠 뒤로 아직 경기 장면 전환이 없었어요. 경기를 한 번 본 뒤 다시 열면 성공률이 나와요.</p>';
+      var seen = j.seen || [];
+      h += '<h3>포커스를 가져간 프로그램 <small class="ns-fh">이번 실행 동안</small></h3>';
+      h += seen.length ? seen.map(function (x) { return row('⚠️', esc(x.label || x.name) + ' <small class="dg-n">' + esc(x.name) + ' · ' + esc(SW_KIND[x.kind] || x.kind || '') + ' · ' + x.n + '번</small>', esc(x.tip || '경기 중에는 이 프로그램을 끄거나 최소화해 두면 돼요. 야고비는 자동으로 FM을 다시 앞으로 가져와요.')); }).join('') : row('✅', '없어요', '전환을 막은 프로그램이 없었어요.');
+      var run = j.running || [];
+      h += '<h3>지금 켜져 있는 오버레이 프로그램 <small class="ns-fh">문제가 없으면 그대로 둬도 돼요</small></h3>';
+      h += run.length ? run.map(function (x) { return row('🧩', esc(x.label) + ' <small class="dg-n">' + esc(x.name) + '</small>', esc(x.tip)); }).join('') : row('✅', '없어요', '알려진 게임 오버레이 프로그램이 안 보여요.');
+      h += '<p class="ns-tip">문제를 알려 줄 때는 이 파일을 같이 보내 주세요: <code>' + esc(j.log || 'Yagobi.log') + '</code></p>';
+      body.innerHTML = h;
+    };
+    if (!hostMessage('diag:get')) { body.innerHTML = '<p class="ns-tip">야고비 프로그램(Yagobi.exe)에서 열었을 때만 진단할 수 있어요.</p>'; return; }
+    setTimeout(function () { if (!got && body.isConnected) body.innerHTML = '<p class="ns-tip">이 기능은 다음 야고비 업데이트부터 돼요.</p>'; }, 2000);
+  }
   // Ctrl/Alt (+Shift) and a letter, a digit or F1-F12, as "Ctrl+Shift+Y"; null when the press is not one of those.
   function hkFrom(e) {
     var k = e.key || '', main = /^F([1-9]|1[0-2])$/.test(k) ? k : k.length === 1 && /[a-z0-9]/i.test(k) ? k.toUpperCase() : (/^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3) : /^Digit[0-9]$/.test(e.code || '') ? e.code.slice(5) : null);
