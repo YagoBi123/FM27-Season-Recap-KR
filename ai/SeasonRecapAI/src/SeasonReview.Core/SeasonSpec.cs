@@ -130,9 +130,21 @@ namespace SeasonReview
         public const string TeamStatPrefix = "TeamStat:";
         public const string TeamStatTeams = "TeamStatTeams";
 
-        public static Spec BuildStats()
+        // v5.18.5: every league team's own fixture list (as the team's Fixtures screen shows it), read only when the
+        // table moved on since the last such read, so the table's last-5 column is exact for every team from the start.
+        public const string LeagueFixStages = "LeagueFixStages", LeagueFixRows = "LeagueFixRows", LeagueFixTeam = "LeagueFixTeam", LeagueFixList = "LeagueFixList";
+
+        public static Spec BuildStats(bool leagueFixtures = false)
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
+            if (leagueFixtures)
+            {
+                var fx = new Spec().Value("FixtureDate", "Competition.Name", "Competition.IsFriendly", "HomeTeam.Name", "AwayTeam.Name",
+                    "HomeScore", "AwayScore", "HasResult", "IsPlayOffs", "IsLiveMatch");
+                var teamFx = FixtureContexts(new Spec()).Context("team", Spec.Self).List("FixtureList", fx, 80, LeagueFixList);
+                spec.List(Division + ".CurrentStages", new Spec().Context("LeagueTableType", 0)
+                    .List("LeagueTable", new Spec().Value("Team.Name", "LeagueGamesPlayed").Object("Team", teamFx, LeagueFixTeam), 30, LeagueFixRows), 3, LeagueFixStages);
+            }
             spec.List(Team + ".Players", new Spec { PlayerPath = "" }.Value("Name", "ClubAppearancesThisSeason")
                 .Value(PlayerStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, StatsPlayers);
             var row = new Spec { PlayerPath = "Player" }.Value("Player.Name", "Team.Name", "Team.Club.UniqueId", "StatValue", "StatValueFloat", "Position");
