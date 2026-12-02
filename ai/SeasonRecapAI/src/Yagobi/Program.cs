@@ -711,6 +711,22 @@ namespace Yagobi
             catch (Exception e) { YLog.Write("[알림] FM 앞으로 실패: " + e.Message); }
         }
 
+        // v5.19.2 (jacob: "최대화도 이상하다 · 누르면 렉"): a maximise was first drawn at the work-area size and only a second
+        // later stretched over the taskbar by CoverTick, so the page laid out twice and the window visibly jumped. Cover
+        // right away instead, before the first paint at the maximised size.
+        private bool _coverQueued;
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            try
+            {
+                if (_covered || _mini || _coverQueued || WindowState != FormWindowState.Maximized || !IsHandleCreated) return;
+                _coverQueued = true;
+                BeginInvoke((Action)(() => { _coverQueued = false; if (_coverTries >= 99 && !_wasNormal) { _wasNormal = true; } CoverTick(); }));
+            }
+            catch (Exception) { _coverQueued = false; }
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
