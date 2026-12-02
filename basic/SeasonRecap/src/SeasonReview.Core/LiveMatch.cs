@@ -46,6 +46,8 @@ namespace SeasonReview
             public List<Man> hMen, aMen;
             /// <summary>v5.18: unused substitutes still on the bench (name, shirt number, condition), for the bench row and Quick Sub.</summary>
             public List<Bench> hBench, aBench;
+            /// <summary>v5.18.4: our subs and substitution windows left, as our match tactic says (null when not read yet).</summary>
+            public int? qsSubs, qsStops;
             /// <summary>v5.14.2: the game's own incident list per side, as the game words it (type, time, player, second player).</summary>
             public List<Inc> hInc, aInc;
         }
@@ -475,6 +477,23 @@ namespace SeasonReview
                     m.hBench = BenchFrom(bench, SeasonSpec.MatchBenchHome, m.hMen) ?? m.hBench;
                     m.aBench = BenchFrom(bench, SeasonSpec.MatchBenchAway, m.aMen) ?? m.aBench;
                     Note += $" || bench {bench.Items(SeasonSpec.MatchBenchHome).Count}/{bench.Items(SeasonSpec.MatchBenchAway).Count} -> {m.hBench?.Count ?? 0}/{m.aBench?.Count ?? 0}";
+                    var first = bench.Items(SeasonSpec.MatchBenchHome).FirstOrDefault();
+                    if (first != null) Note += " first: " + string.Join(", ", first.Values.Select(kv => kv.Key + "=" + kv.Value));
+                }
+                // v5.18.4: our bench and what is left, from the quiet look at our match tactic (its bench slots), when the
+                // line-up list gave none (seen in the real game: 9 rows read, none with a usable name).
+                var seen = SubWrite.Last;
+                if (m != null && seen != null && (DateTime.UtcNow - seen.At).TotalSeconds < 45)
+                {
+                    m.qsSubs = seen.Subs; m.qsStops = seen.Stops;
+                    var men = m.mineHome ? m.hMen : m.aMen;
+                    if ((m.mineHome ? m.hBench : m.aBench) == null && seen.Bench.Count > 0)
+                    {
+                        var gone = new HashSet<string>(StringComparer.Ordinal);
+                        if (men != null) foreach (var x in men) if (x.name != null) gone.Add(x.name);
+                        var list = seen.Bench.Where(n => !gone.Contains(n)).Select(n => new Bench { name = n }).ToList();
+                        if (list.Count > 0) { if (m.mineHome) m.hBench = list; else m.aBench = list; }
+                    }
                 }
             }
             catch (Exception) { }

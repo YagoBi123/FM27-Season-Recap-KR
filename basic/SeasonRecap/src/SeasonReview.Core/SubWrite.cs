@@ -11,7 +11,13 @@ namespace SeasonReview
     internal static class SubWrite
     {
         public sealed class Pair { public string Out, In; }
-        public sealed class Order { public List<Pair> Pairs = new(); public bool DryRun; public DateTime At = DateTime.UtcNow; }
+        public sealed class Order { public List<Pair> Pairs = new(); public bool DryRun, Watch; public DateTime At = DateTime.UtcNow; }
+
+        /// <summary>v5.18.4: what the quiet look at our match tactic saw last: subs and substitution windows left, and the
+        /// names in the bench slots (team-selection 11+), in the game's order.</summary>
+        public sealed class Seen { public int? Subs, Stops; public List<string> Bench = new(); public DateTime At = DateTime.UtcNow; }
+        private static Seen _seen;
+        public static Seen Last { get { lock (Gate) return _seen; } set { lock (Gate) _seen = value; } }
 
         private static readonly object Gate = new();
         private static Order _pending;

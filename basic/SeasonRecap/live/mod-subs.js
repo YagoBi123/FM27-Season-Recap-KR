@@ -15,7 +15,7 @@
   function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { mode: ['bal', 'goal', 'hold', 'rest'].indexOf(c.mode) >= 0 ? c.mode : 'bal', max: +c.max > 0 ? +c.max : 5 }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c); }
 
-  var S = { queue: [], sending: false, last: null, ctx: null, left: null, stops: null, dismiss: {} };
+  var S = { queue: [], sending: false, last: null, ctx: null, left: null, stops: null, dismiss: {}, pend: [] };
 
   // ── positions ──
   var GROUP = { GK: 0, SW: 1, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, CDM: 2, CM: 3, LM: 3, RM: 3, CAM: 4, LW: 4, RW: 4, ST: 5 };
@@ -50,9 +50,14 @@
     var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) {
       var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0 };
     }).filter(function (b) { return !S.queue.some(function (x) { return x.in === b.name; }); });
+    // v5.18.4: subs FM holds until the next stoppage ("교체 대기 중") stay off the bench and off the pitch list here.
+    S.pend = S.pend.filter(function (x) { return !played[cleanName(x.in)] && Date.now() - x.at < 10 * 60 * 1000; });
+    var pendIn = {}, pendOut = {}; S.pend.forEach(function (x) { pendIn[cleanName(x.in)] = 1; pendOut[cleanName(x.out)] = 1; });
+    bench = bench.filter(function (b) { return !pendIn[b.name]; });
     var used = Math.max(0, men.filter(function (p) { return p && p.name; }).length - 11);
+    var gSubs = m.qsSubs != null ? +m.qsSubs : null, gStops = m.qsStops != null ? +m.qsStops : null;
     var us = +(mineHome ? m.hs : m['as']) || 0, them = +(mineHome ? m['as'] : m.hs) || 0;
-    return { sq: sq, on: on, bench: bench, used: used, us: us, them: them, min: minute(m), m: m };
+    return { sq: sq, on: on.filter(function (p) { return !pendOut[p.name]; }), bench: bench, used: used, us: us, them: them, min: minute(m), m: m, gSubs: gSubs, gStops: gStops, pend: S.pend.length };
   }
 
   // How much a player on the pitch needs taking off (0 = none), with the reasons shown as chips.
@@ -109,11 +114,16 @@
   function bar(d, m, mineHome) {
     css();
     var c = context(d, m, mineHome), conf = cfg(); S.ctx = c;
-    var left = S.left != null ? S.left : Math.max(0, conf.max - c.used - S.queue.length);
-    var dots = ''; for (var i = 0; i < conf.max; i++) dots += '<i class="' + (i < c.used ? 'u' : i < c.used + S.queue.length ? 'q' : '') + '"></i>';
+    // The game's own numbers win (they count subs FM is holding for the next stoppage only once they are made).
+    var max = c.gSubs != null ? Math.max(conf.max, c.gSubs + c.used) : conf.max;
+    var free = c.gSubs != null ? c.gSubs - c.pend : S.left != null ? S.left : conf.max - c.used;
+    var left = Math.max(0, free - S.queue.length);
+    var stops = c.gStops != null ? c.gStops : S.stops;
+    var dots = ''; for (var i = 0; i < max; i++) dots += '<i class="' + (i < max - free ? 'u' : i < max - free + S.queue.length ? 'q' : '') + '"></i>';
     var recs = c.bench.length ? suggestions(c, conf.mode) : [];
     var head = '<div class="qs-head"><b>🔁 교체</b><span class="qs-left" title="이 경기에서 쓴 교체 · 대기 중 · 남은 교체">' + dots + ' <em>' + left + '명 남음</em></span>'
-      + (S.stops != null ? '<span class="qs-chip" title="경기 중 교체할 수 있는 남은 기회(하프타임 제외)">기회 ' + S.stops + '번</span>' : '')
+      + (stops != null ? '<span class="qs-chip' + (stops <= 1 ? ' warn' : '') + '" title="경기 중 교체할 수 있는 남은 기회 (하프타임 교체는 세지 않아요). 한 번에 여러 명 바꾸면 기회는 1번만 써요">교체 기회 <b>' + stops + '</b>번 남음</span>' : '')
+      + (c.pend ? '<span class="qs-chip" title="FM이 다음 경기 중단 때 넣어요">⏳ ' + c.pend + '명 대기</span>' : '')
       + '<span class="qs-modes">' + MODES.map(function (x) { return '<button class="qs-mode' + (conf.mode === x[0] ? ' on' : '') + '" data-qs-mode="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
     var recH = recs.length ? '<div class="qs-recs"><h6>🗂️ 비서 추천</h6>' + recs.map(function (r) {
       return '<div class="qs-rec"><div class="qs-m"><div class="qs-ln"><span class="o">↓ ' + esc(Y.lastName(r.out.name)) + ' <small>' + esc(r.out.pos || '') + '</small></span><span class="ar">→</span>' + face(r.in.id, r.in.name) + '<span class="i">↑ ' + esc(Y.lastName(r.in.name)) + ' <small>' + esc(r.in.pos || '') + '</small></span></div>'
@@ -186,15 +196,16 @@
         if ((st === 'queued' || st === 'idle') && n < 40) { poll(pairs, n + 1); return; }
         S.sending = false;
         var lines = (j && j.lines) || [];
-        if (st === 'sent') {
+        if (st === 'sent' || st === 'pending') {
           S.queue = S.queue.filter(function (x) { return !pairs.some(function (p) { return p.out === x.out && p.in === x.in; }); });
           S.left = null;
+          if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
           var t = pairs.map(function (p) { return Y.lastName(p.in); }).join(', ') + ' 투입 준비 ✓ 다음 볼 데드 때 들어가요';
           S.last = { ok: true, text: t };
           try { Y.toast('🔁', '교체 준비 완료', t); } catch (e) { }
         } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 /.test(l); }).join(' · ') || st || '응답 없음') };
         var lm = lines.filter(function (l) { return /^남은 교체/.test(l); })[0];
-        if (lm) { var a = /남은 교체 (\d+)/.exec(lm), b = /기회 (\d+)/.exec(lm); if (a) S.left = +a[1] - (st === 'sent' ? 0 : 0); if (b) S.stops = +b[1]; }
+        if (lm) { var a = /남은 교체 (\d+)/.exec(lm), b = /기회 (\d+)/.exec(lm); if (a && st !== 'pending') S.left = +a[1]; if (b) S.stops = +b[1]; }
         redraw();
       }).catch(function () { if (n < 40) poll(pairs, n + 1); else { S.sending = false; S.last = { ok: false, text: '응답이 없어요' }; redraw(); } });
     }, 600);
@@ -234,6 +245,7 @@
       '.qs-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}',
       '.qs-left{display:inline-flex;align-items:center;gap:3px;color:var(--muted,#8a98ad)}.qs-left i{width:8px;height:8px;border-radius:50%;background:#3ccf7a;display:inline-block}.qs-left i.u{background:#3a465a}.qs-left i.q{background:#4ea1ff}.qs-left em{font-style:normal;margin-left:4px;color:var(--text,#e8eef7);font-weight:700}',
       '.qs-chip{font-size:11px;border:1px solid var(--line,#223047);border-radius:20px;padding:2px 8px;color:var(--muted,#8a98ad)}',
+      '.qs-chip b{color:var(--text,#e8eef7);font-weight:800}.qs-chip.warn{border-color:#b4532a;color:#f0a070}.qs-chip.warn b{color:#ffb27a}',
       '.qs-modes{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.qs-mode{font:inherit;font-size:11px;border:1px solid var(--line,#223047);background:transparent;color:var(--muted,#8a98ad);border-radius:8px;padding:3px 7px;cursor:pointer}.qs-mode.on{border-color:var(--accent,#ff5d6c);color:var(--text,#e8eef7);background:color-mix(in srgb,var(--accent,#ff5d6c) 16%,transparent)}',
       '.qs-recs{display:flex;flex-direction:column;gap:5px;margin-top:8px}.qs-recs h6{margin:0 0 1px;font-size:11px;color:var(--muted,#8a98ad);font-weight:600}',
       '.qs-rec{border:1px solid var(--line,#223047);border-radius:10px;padding:6px 8px;background:var(--card,#141e2c);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.qs-m{min-width:0;display:flex;flex-direction:column;gap:4px}',
