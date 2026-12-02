@@ -15203,9 +15203,11 @@
       if (x.paid != null || !x.who || x.gf == null || x.fol == null) return;
       if (!x.fol || !(x.ga === 0 || x.gf > x.ga)) { x.paid = 0; ch = true; return; }
       var cap = big ? ADV_PAY.bigCap : ADV_PAY.cap, y = Math.min(big ? ADV_PAY.big : ADV_PAY.hit, Math.max(0, cap - (P.sum || 0)));
-      x.paid = y; ch = true; if (!y) return;
-      P.sum = (P.sum || 0) + y; P.byMatch[mcId(m)] = (P.byMatch[mcId(m)] || 0) + y;
-      try { window.yagobiCoins.add(y, '📋 비서 조언 적중 · ' + (x.t || '교체') + (big ? ' (큰 경기 2배)' : '')); } catch (e) { }
+      x.paid = 0; ch = true; if (!y) return;
+      // the shop has the last word: at most 5% of a match's income a time, twice a match (false when nothing was given)
+      var got = false; try { got = window.yagobiCoins.add(y, '📋 비서 조언 적중 · ' + (x.t || '교체') + (big ? ' (큰 경기 2배)' : '')); } catch (e) { got = false; }
+      if (got === false || got === 0) return; if (typeof got === 'number' && got > 0) y = Math.round(got);
+      x.paid = y; P.sum = (P.sum || 0) + y; P.byMatch[mcId(m)] = (P.byMatch[mcId(m)] || 0) + y;
       try { toast('📋', '조언 적중! +' + y + ' Y코인', '"' + lastName(x.who) + ' 교체" → 그 뒤 15분 ' + (x.gf ? x.gf + '골 · ' : '') + '실점 ' + (x.ga || 0) + (big ? ' · 큰 경기 2배' : ''), false); } catch (e) { }
     });
     if (ch) { advSave(d, A); var ks = Object.keys(P.byMatch); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(function (k) { delete P.byMatch[k]; }); saveJson(key, P); }

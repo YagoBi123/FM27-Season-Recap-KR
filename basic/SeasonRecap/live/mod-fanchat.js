@@ -914,17 +914,17 @@
     var crowd = att ? Math.max(0.45, Math.min(2, Math.sqrt(att / 15000))) : 1;
     var mood = d && d.fans && d.fans.mood != null ? +d.fans.mood : 55, pop = 0.75 + Math.max(0, Math.min(100, mood)) / 200;
     var place = !pos ? 1 : pos <= 3 ? 1.25 : pos <= size / 2 ? 1.1 : pos > size - 3 ? 0.85 : 1;
-    var club = Math.pow(L[0] * crowd * pop * place, 0.2), K = econComp(m && m.comp, m && m.stage), kf = K.f < 1 ? K.f : Math.pow(K.f, 0.6), kr = Math.pow(K.r, 0.8);   // ⚖️ v3 economy: a small club is not 7× poorer
+    var club0 = Math.pow(L[0] * crowd * pop * place, 0.2), club = club0 < 1.05 ? club0 + (1.05 - club0) * 0.8 : club0, K = econComp(m && m.comp, m && m.stage), kf = K.f < 1 ? K.f : Math.pow(K.f, 0.6), kr = Math.pow(K.r, 0.8);   // ⚖️ v3 economy: a small club is not 7× poorer
     var run = played >= (size * 2 - 2) * 0.75 && pos && (pos <= 3 || pos > size - 4) && K.f === 1 ? 1.3 : 1, gear = econGear();
     var fcN = 0; try { var FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (k) { if ((FF[k].don || 0) >= 10000) fcN++; }); } catch (e) { } var fcF = 1 + Math.min(0.2, fcN * 0.008);   // 💚 a bigger fan club gives a little more (up to +20%)
     var T = 210000 * club * kf * kr * run * fcF * (1 + gear / 100);
-    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null].filter(Boolean) };
+    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club0, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null, club > club0 + 0.01 ? ['💪 약팀 응원', club / club0, '작은 구단일수록 팬들이 더 챙겨 줘요'] : null].filter(Boolean) };
   }
   function econScale() { return C && C.econ ? Math.max(0.3, Math.min(8, C.econ.T / 80000)) : 1; }
   // the final whistle: whatever the chat did not give in alerts comes as the match-day settlement
   // the chance we had to win (from the table, home or away), kept from the 승부 예측 maths
   function econPW() { try { if (C && C.pW == null) predInfo(); } catch (e) { } return C && C.pW != null ? C.pW : 0.45; }
-  function econRB(s, pW) { return s.us > s.ts ? 0.3 * (1 - pW) : s.us < s.ts ? 0 : 0.05; }
+  function econRB(s, pW) { return s.us > s.ts ? 0.3 * (1 - pW) : s.us < s.ts ? 0 : 0.15 * (1 - pW); }   // a draw an underdog fought for is worth more
   // 🧮 gifts during the match are an advance on the match money: never more than the score right now would pay
   function donRoom() {
     if (!C || !C.econ || !C.snap) return 1e12; var s = C.snap, T = C.econ.T, w = s.us > s.ts, l = s.us < s.ts;
@@ -1400,7 +1400,7 @@
     if (!E && d) { try { var nx = (d.next || [])[0]; E = econCalc(d, nx ? { comp: nx.comp, stage: nx.stage } : null); } catch (e) { } }
     var last = (s.log || [])[0], sea = String((d && d.season) || '').slice(0, 9), seaT = s.sea && s.sea[sea] || 0;
     var parts = E ? E.parts.map(function (p) { return '<span title="' + esc(p[2]) + '">' + esc(p[0]) + ' <b>×' + (Math.round(p[1] * 100) / 100) + '</b></span>'; }).join('') : '';
-    return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em>승 ×1.05 + 승리 보너스 (어려운 경기일수록 많이, 최대 +27%) · 무 + 5% · 패 ×0.85 (보너스 없음) · 골마다 +5%</em></div>'
+    return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em>승 ×1.05 + 승리 보너스 (어려운 경기일수록 많이, 최대 +27%) · 무 + 보너스 (약할수록 많이, 최대 +13%) · 패 ×0.85 (보너스 없음) · 골마다 +5%</em></div>'
       + '<div class="sh-inc-b">' + parts + '</div>'
       + '<div class="sh-inc-c"><span>지난 경기 <b>' + (last ? won(last.total) : '–') + '</b>' + (last ? '<small>' + esc(last.opp || '') + ' ' + esc(last.sc || '') + '</small>' : '') + '</span><span>이번 시즌 <b>' + won(seaT) + '</b></span><span>경기당 평균 <b>' + won(Math.round(shPerMatch() / 1000) * 1000) + '</b></span></div></div>';
   }
