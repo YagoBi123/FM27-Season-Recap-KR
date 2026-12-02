@@ -494,6 +494,11 @@
     // The whistle at 45:00 / 90:00: the clock has only just stopped, so 'running' is still true for a few seconds and no flag is up.
     // Hold Yagobi where it is instead of sending FM to the front for a moment (it came back 3 s later as the half-time screen).
     if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } return; }
+    if (S.earlyAt) { // switched early: wait for FM's own clip flag (2.5 s at most), then on as usual
+      if (m.highlight === 'True' && m.overview !== 'True') { host('log:[미리 전환] 장면 플래그 +' + (Date.now() - S.earlyAt) + 'ms'); S.earlyAt = 0; S.phase = 'clip'; return; }
+      if (Date.now() - S.earlyAt < 2500 && live && !ht) return;
+      host('log:[미리 전환] 장면이 안 와서 되돌림'); S.earlyAt = 0;
+    }
     var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
     if ((ph === 'ht') !== (S.phase === 'ht') && ph !== '') S.hold = false; // half or full time, or the restart after it: Yagobi comes up again
     if ((ph === 'between' || ph === 'ht') && S.hold) { S.phase = ph; S.blankAt = 0; fmBtn(); return; } // the user is looking at FM
@@ -521,6 +526,28 @@
     var ld = f.ld; S.ld = ld || null;
     if (ld && cfg().pop && (ld.hs !== S.ldHs || ld.nx !== S.ldNx)) { S.ldHs = ld.hs; S.ldNx = ld.nx; host('log:[다음 장면] ' + (m.time || '') + ' cur ' + ld.cur + ' hs ' + ld.hs + ' he ' + ld.he + ' nx ' + ld.nx + ' (' + (ld.hs - ld.cur) + ' 남음)'); }
     swTick(m, S.live, 'q');
+    earlyClip(ld);
+  }
+  // v5.18.8 (jacob: "동시에, 아니면 1초쯤 먼저"): FM's flag for a 3D clip comes only once the clip is on screen (and then
+  // ~0.2 s late). The DLL's look ahead (ld) knows the next clip's start slice 3–5 s before; from how fast the slices run
+  // between clips, FM comes to the front just as the clip begins (LEAD ms early, which covers the fade).
+  var LEAD = 250;
+  function earlyClip(ld) {
+    var now = Date.now();
+    if (!ld) return;
+    if (S.rcs != null && ld.cur > S.rcs && now > S.rAt) { var r = (ld.cur - S.rcs) / ((now - S.rAt) / 1000); if (r > 20 && r < 3000) S.rate = S.rate ? S.rate * 0.6 + r * 0.4 : r; }
+    S.rcs = ld.cur; S.rAt = now;
+    if (!cfg().pop || S.hold || S.phase !== 'between' || !S.popped || !S.rate) return;
+    if (!(ld.nx > 0 && ld.nx === ld.hs && ld.hs > ld.cur && ld.hs < 2000000000) || S.earlyHs === ld.hs) return;
+    var eta = (ld.hs - ld.cur) / S.rate * 1000;
+    if (eta > LEAD + 450) return; // decide on one of the last flag reads before the clip
+    var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return; // typing: the clip flag hands over as before
+    S.earlyHs = ld.hs; clearTimeout(S.earlyT);
+    S.earlyT = setTimeout(function () {
+      if (S.phase !== 'between' || S.hold || !S.popped) return;
+      host('pop:fm'); S.popped = false; S.phase = 'clip'; S.earlyAt = Date.now();
+      host('log:[미리 전환] hs ' + ld.hs + ' 예상 ' + Math.round(eta) + 'ms 속도 ' + Math.round(S.rate) + '/s'); fmBtn();
+    }, Math.max(0, eta - LEAD));
   }
 
   // Called with each dashboard answer.
