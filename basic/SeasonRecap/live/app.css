@@ -7100,3 +7100,22 @@ body.pop-group #popAll { top: auto !important; bottom: 3vh !important; left: 50%
 .sbx-bug .bs { font-size: 24px; min-width: 34px; }
 .sbx-bug .bl img { width: 34px; height: 34px; margin: 0; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bx-tab), 0 2px 6px rgba(0,0,0,.45); }
 .sbx-bugt > * { background: linear-gradient(180deg, color-mix(in srgb, var(--bx-tab) 75%, #fff) 0, var(--bx-tab) 45%, color-mix(in srgb, var(--bx-tab) 82%, #000) 100%) !important; color: var(--bx-tabink, #fff) !important; font-weight: 900; padding: 2px 14px !important; }
+
+/* v5.18.6 지난 맞대결 chips under the 비서's line (solid tags, the caption window is cut to them) */
+html.overlay #ovRoot.cap .cap-h2h { display: flex; gap: 5px; align-items: center; margin: 6px 0 0 2px; }
+html.overlay #ovRoot.cap .cap-h2h span, html.overlay #ovRoot.cap .cap-h2h b { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 5px; background: #0b101a; color: #b9c2d2; line-height: 1.35; }
+html.overlay #ovRoot.cap .cap-h2h b.r-w { background: #16a34a; color: #fff; } html.overlay #ovRoot.cap .cap-h2h b.r-l { background: #dc2626; color: #fff; } html.overlay #ovRoot.cap .cap-h2h b.r-d { background: #64748b; color: #fff; }
+/* v5.18.6 자막 위치: little screens to pick a corner */
+.co-spots { display: flex; flex-wrap: wrap; gap: 10px; }
+.co-spot { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--muted, #b9c2d2); font-size: 12px; font-weight: 700; cursor: pointer; }
+.co-spot > span { position: relative; display: block; width: 92px; height: 52px; border-radius: 7px; background: linear-gradient(160deg, #2f6b3a, #1d4a27); box-shadow: 0 0 0 1px #2c3648; }
+.co-spot.on { color: var(--text, #fff); } .co-spot.on > span { box-shadow: 0 0 0 3px var(--acc, #ff5a4d); }
+.co-spot i, .co-spot u { position: absolute; display: block; }
+.co-spot i { width: 10px; height: 10px; border-radius: 50%; background: #ff5a4d; } .co-spot u { width: 28px; height: 8px; border-radius: 3px; background: #f7f8fb; }
+.co-spot.sp-tl i { left: 6px; top: 6px; } .co-spot.sp-tl u { left: 19px; top: 7px; }
+.co-spot.sp-bl i { left: 6px; bottom: 6px; } .co-spot.sp-bl u { left: 19px; bottom: 7px; }
+.co-spot.sp-bc i { left: 27px; bottom: 6px; } .co-spot.sp-bc u { left: 40px; bottom: 7px; }
+.co-spot.sp-tr i { right: 37px; top: 6px; } .co-spot.sp-tr u { right: 6px; top: 7px; }
+.co-spot.sp-br i { right: 37px; bottom: 6px; } .co-spot.sp-br u { right: 6px; bottom: 7px; }
+.co-spot.sp-free > span:after { content: "✥"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; }
+.co-spot.sp-free i, .co-spot.sp-free u { display: none; }

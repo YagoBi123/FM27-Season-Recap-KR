@@ -12445,6 +12445,21 @@
     if (coachCfg().tone === 'short') return pick.length > 40 ? sc + (k === 'conceded' ? ' 실점.' : ' 골.') : pick;
     return k === 'conceded' ? coachVoice(pick) : coachWrap({ text: pick, short: sc }, seed);   // no cheerful closer after a goal against
   }
+  function coachH2H(d, m, mh) {
+    var opp = cleanName(mh ? m.away : m.home), key = function (n) { return String(cleanName(n) || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, ''); }, ok = key(opp); if (!ok) return null;
+    var today = String(m.date || d.gameDate || '').slice(0, 10), L = (loadJson(matchLogKey(d), []) || []).filter(function (g) { return g && g.res && key(g.opp) === ok && String(g.date || '').slice(0, 10) !== today; });
+    if (!L.length) return null;
+    var last = L[L.length - 1], sc = last.gf + '-' + last.ga, wh = last.home ? '홈' : '원정', run = 0, kind = last.res === 'W' ? 0 : 1;
+    for (var i = L.length - 1; i >= 0; i--) { if ((L[i].res === 'W') === (kind === 0)) run++; else break; }
+    var oE = esc(opp), t;
+    if (last.res === 'L') t = '감독님, 지난 ' + oE + ' ' + wh + ' 경기 기억나요? ' + sc + '로 졌어요. 오늘은 갚아 줘요.';
+    else if (last.res === 'W') t = '지난번 ' + oE + '전은 ' + wh + '에서 ' + sc + '로 이겼죠. 그때 느낌 그대로 가요.';
+    else t = '지난 ' + oE + '전은 ' + sc + ' 무승부였어요. 오늘은 승부를 내죠.';
+    if (kind === 1 && run >= 3) t += ' 이 팀 상대로 최근 ' + run + '경기 무승이에요. 오늘 끊어요.';
+    else if (kind === 0 && run >= 3) t += ' 상대로 ' + run + '연승 중이에요.';
+    else if (L.length >= 4) { var w = L.filter(function (g) { return g.res === 'W'; }).length, l = L.filter(function (g) { return g.res === 'L'; }).length; t += ' 통산 ' + w + '승 ' + (L.length - w - l) + '무 ' + l + '패예요.'; }
+    return { text: coachEmo(coachVoice(t), L.length), form: L.slice(-3).map(function (g) { return { r: g.res, sc: g.gf + '-' + g.ga }; }) };
+  }
   function coachMatchTick(d) {
     var m = d && d.liveMatch && d.liveMatch.match, P = state.coPrev, c = coachCfg();
     if (!m || !m.live || m.done) { state.coPrev = null; return null; }
@@ -12472,6 +12487,9 @@
         else if (!quiet && old && (tx - old.tx) - (ux - old.ux) >= 0.35) { x.v = num(tx - old.tx, 2); ev = { k: 'press', cls: 'bad' }; }
         else if (!quiet && min >= 25 && ux - tx >= 0.8 && us <= ts && !cur.ontop) { cur.ontop = true; x.a = num(ux, 2); x.b = num(tx, 2); ev = { k: 'ontop', cls: 'good' }; }
       }
+      // v5.18.6 (jacob picked "지난 맞대결 기억"): just after kick-off, once a match, the 비서 brings up the last meeting
+      // with today's opponent from the matches Yagobi has kept (result, where, and a run against them when there is one).
+      if (!ev && !cur.h2h && min >= 1 && min <= 8 && c.freq !== 'goal' && m.playing !== 'False') { cur.h2h = 1; try { var hh = coachH2H(d, m, mh); if (hh) ev = { k: 'h2h', cls: 'chat', title: '지난 맞대결', text: hh.text, h2h: hh.form }; } catch (e) { diagNote('h2h ' + e); } }
       // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
       try { cur.tips = coachTips(d, m); } catch (e) { cur.tips = []; diagNote('tips ' + e); }
       if (!ev && c.freq !== 'goal') {
@@ -12567,6 +12585,7 @@
       + '<div class="co-row"><label>자막 쌓기</label><div class="seg">' + [[true, '3개까지 쌓기'], [false, '하나씩']].map(function (o) { return '<button type="button" data-ovstack="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().capStack === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">새 말이 아래에 오고, 앞의 두 마디는 위로 작게 밀려나요</small></div>'
       + '<div class="co-row"><label>자막 사진 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcph="' + o[0] + '" class="' + (ovCfg().capPh === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>자막 글씨 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcfs="' + o[0] + '" class="' + (ovCfg().capFs === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="co-row co-top"><label>자막 위치</label><div class="co-spots">' + CAP_SPOTS.concat([['free', '직접 옮기기']]).map(function (o) { var at = capSpot(); return '<button type="button" ' + (o[0] === 'free' ? 'data-capmove="1"' : 'data-capat="' + o[0] + '"') + ' class="co-spot sp-' + o[0] + ((at === o[0] || (o[0] === 'tl' && at === 'tl0')) ? ' on' : '') + '"><span><i></i><u></u></span>' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">누르면 다음 경기부터(경기 중이면 바로) 그 자리에 떠요 · 직접 옮기기는 끌어서 놓기</small></div>'
       + '<div class="co-row co-top"><label>자막 미리 보기</label><div class="co-cappv"></div><small class="co-hint">말투 · 사진 · 크기 · 쌓기 · 상점에서 입은 스킨을 바꾸면 바로 바뀌어요</small></div>'
       + '<div class="co-row"><label>자막 시간</label><div class="seg co-hold" title="한마디가 떠 있는 시간">' + [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상 유지']].map(function (o) { return '<button type="button" data-ovhold="' + o[0] + '" class="' + (ovCfg().hold === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">비서 자막과 한마디가 떠 있는 시간 · 항상 유지는 경기 내내 비서가 보여요</small></div>'
       + '<div class="co-row"><label>숫자 줄 · 팬 채팅</label><div class="seg">' + [[false, '끄기'], [true, '켜기']].map(function (o) { return '<button type="button" data-ovon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().on === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" data-ovstrip="1" class="co-chk' + (ovCfg().strip ? ' on' : '') + '">기록 줄</button><div class="seg co-pl">' + [['tl', '↖'], ['tc', '↑'], ['tr', '↗'], ['bl', '↙'], ['bc', '↓'], ['br', '↘']].map(function (o) { return '<button type="button" data-ovplace="' + o[0] + '" class="' + (ovCfg().place === o[0] ? 'on' : '') + '" title="위치">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">경기 화면 위 패널 · 화살표로 자리 고르기 · 클릭은 게임으로 통과</small></div>'
@@ -12646,6 +12665,8 @@
       if (ozf) { ovSet('capFs', ozf.getAttribute('data-ovcfs')); [].forEach.call(ov.querySelectorAll('[data-ovcfs]'), function (o) { o.classList.toggle('on', o === ozf); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
       var oc = e.target.closest('[data-ovcap]');
       if (oc) { ovSet('cap', oc.getAttribute('data-ovcap') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === oc); }); try { overlayHostTick(state.data); } catch (er) { } return; }
+      var cat = e.target.closest('[data-capat]');
+      if (cat) { saveJson('yagobi.ovcap', { at: cat.getAttribute('data-capat') }); [].forEach.call(ov.querySelectorAll('.co-spot'), function (o) { o.classList.toggle('on', o === cat); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (e.target.closest('[data-capmove]')) { if (!hostMessage('caption:move:' + capPlaceMsg())) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 자막을 쓸 수 없어요.', false); return; } toast('✥', '자막 견본을 띄웠어요', '게임 화면 왼쪽 위의 견본을 끌어서 옮기고 완료를 누르세요.', false); return; }
       if (o1) { ovSet('on', o1.getAttribute('data-ovon') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovon]'), function (o) { o.classList.toggle('on', o === o1); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (o2) { var sOn = !o2.classList.contains('on'); ovSet('strip', sOn); o2.classList.toggle('on', sOn); return; }
@@ -12714,7 +12735,10 @@
   }
   var capSent = '';
   function capCfg() { var k = loadJson('yagobi.ovcap', {}) || {}; return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? k : {}; }
-  function capPlaceMsg() { var k = capCfg(); return k.fx != null ? 'free:' + k.fx.toFixed(4) + ':' + k.fy.toFixed(4) : 'free:0.0120:0.1300'; }
+  // v5.18.6 (jacob picked "자막 위치 빠른 선택"): a named corner, kept until the caption is dragged somewhere by hand.
+  var CAP_SPOTS = [['tl', '왼쪽 위'], ['bl', '왼쪽 아래'], ['bc', '가운데 아래'], ['tr', '오른쪽 위'], ['br', '오른쪽 아래']];
+  function capSpot() { var k = loadJson('yagobi.ovcap', {}) || {}; return /^(tl|tr|bl|br|bc)$/.test(k.at || '') ? k.at : (k.fx != null && k.fx >= 0 ? 'free' : 'tl0'); }
+  function capPlaceMsg() { var at = capSpot(); if (at !== 'free' && at !== 'tl0') return at; var k = capCfg(); return k.fx != null ? 'free:' + k.fx.toFixed(4) + ':' + k.fy.toFixed(4) : 'free:0.0120:0.1300'; }
   var isCap = isOverlay && /[?&]cap=1/.test(location.search);
   // Only the moments that matter get a caption, so it never competes with the chat: goals, the half-time word,
   // and advice to act on now (subs, a red-card risk, injuries).
@@ -12730,7 +12754,7 @@
     // v5.18.5: the caption no longer thinks up lines of its own (each window talking gave different words for one
     // goal). It shows what the 비서 just said in the app or the panel, from the shared feed.
     try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
-    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now }; }
+    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now, h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
     // v5.18.5 (jacob: "경기중 비서 계속 켜놓는 옵션없나?"): the caption follows '자막 시간' (7 / 15 / 30 s) like the panel
     // did; it used to stay a fixed 8 s. '항상 유지' keeps the 비서 on screen the whole match: the last thing said (dimmed
     // once it is old), or a quiet line before the first one.
@@ -12754,7 +12778,7 @@
     // small and dim without the photo, each until its own time is up (or all match with '항상 유지').
     var olds = '';
     if (show && ovCfg().capStack && !state.ovMove && E.k !== 'idle') (state.capOld || []).filter(function (o) { return o.at && (keep || now - o.at < (E.hold || 15000) + 4000); }).slice(-2).forEach(function (o) { olds += '<p class="cap-o">' + (o.k === 'half' ? '<i>하프타임</i>' : o.when ? '<i>' + esc(o.when) + '</i>' : '') + coNums(o.text) + '</p>'; });
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(E.text) + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(E.text) + '</p>' + (E.h2h && E.h2h.length ? '<div class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</div>' : '') + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
     var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(skin) || skin === 'base') skin = '';
     if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.__sk = skin; }
@@ -12772,6 +12796,7 @@
         if (!state.ovMove) {
           add('c', root.querySelector('.cap-ph .co-av'), 8);
           add('r', root.querySelector('.cap-nm b'), 1, 5); add('r', root.querySelector('.cap-nm i'), 1, 5);
+          [].forEach.call(root.querySelectorAll('.cap-h2h span, .cap-h2h b'), function (q) { add('r', q, 1, 5); });
           [].forEach.call(root.querySelectorAll('.cap-bd > p, p.cap-o'), function (p) { var cs = getComputedStyle(p), rad = parseFloat(cs.borderTopRightRadius) || 0; add('r', p, 3, rad); });
           var bd = root.querySelector('.cap-bd'); if (bd && getComputedStyle(bd, '::before').display !== 'none') { var br = bd.getBoundingClientRect(); var zf = root.__zf || 1; shp += ';r,' + Math.round(br.left - 16 * zf) + ',' + Math.round(br.top + 22 * zf) + ',' + Math.round(18 * zf) + ',' + Math.round(22 * zf) + ',0'; }
           var cw = root.querySelector('.cap-row'); if (cw && root.classList.contains('sk-cast')) { shp = ''; add('r', cw, 0, 0); var co = root.querySelector('.cap-olds'); add('r', co, 0, 0); }
