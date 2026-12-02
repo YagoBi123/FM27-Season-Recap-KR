@@ -13017,6 +13017,9 @@
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
     var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(skin) || skin === 'base') skin = '';
     if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.__sk = skin; }
+    // v5.18.8 (jacob: "흰색 주변 테두리에 얇은 띠를, 팀색으로"): the bubbles and the name chips get a thin solid line in our
+    // club's colour (from our badge, like the scoreboard), so they stand off the grass. Solid only: the window is colour-keyed.
+    try { if (m) { var mhC = mnMineHome(state.data || {}, m), tcC = sbxCol(logoSrc(mhC ? m.homeLogo : m.awayLogo, mhC ? m.home : m.away)); if (tcC && root.__tc !== tcC) { root.__tc = tcC; root.style.setProperty('--capc', tcC); } } } catch (e) { }
     capSize(root);
     var frN = coachFrame(); if (root.__fr !== frN) { root.__fr = frN; try { coachSizeApply(); } catch (e) { } }
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; root.classList.remove('out'); }

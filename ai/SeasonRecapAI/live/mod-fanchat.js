@@ -315,7 +315,7 @@
     return { id: Y.matchId ? Y.matchId(m) : [m.date, m.home, m.away].join('|'), ctx: ctx, roster: roster, msgs: [], q: [], dons: [], hl: [], banned: 0, total: 0,
       prev: null, seen: {}, top: topDonor(), mood: 55, hype: 0, vBase: vb, viewers: vb, nextIdle: Date.now() + 2500, tab: 'chat', aiId: null, recent: [] };
   }
-  function pickChatter(per) { var now = Date.now(), r = C.roster.filter(function (x) { return x.per === per && !(x.mutedTill > now); }); if (!r.length) return null; var t = 0; r.forEach(function (x) { t += x.w || 1; }); var q = Math.random() * t; for (var i = 0; i < r.length; i++) { q -= r[i].w || 1; if (q <= 0) return r[i]; } return r[0]; }
+  function pickChatter(per) { var now = Date.now(), r = C.roster.filter(function (x) { return x.per === per && !(x.mutedTill > now) && !(x.busy > now - 25000); }); if (!r.length) return null; var t = 0; r.forEach(function (x) { t += x.w || 1; }); var q = Math.random() * t; for (var i = 0; i < r.length; i++) { q -= r[i].w || 1; if (q <= 0) return r[i]; } return r[0]; }
   function pickPer(sit) {
     var c = cfg(), w = WHO[sit] || null, keys = Object.keys(PER), tot = 0, ws = keys.map(function (k) {
       var v = w ? (w[k] || 0) : PER[k][2]; if (k === 'troll' && !c.troll) v = 0; if (k === 'rival' && !c.rival) v = 0; if (k === 'mom' && !C.ctx.momOf) v = 0;
@@ -350,7 +350,7 @@
     var momOnce = 0, t = Date.now(), c = cfg(), sp = c.speed === 'slow' ? 1.6 : c.speed === 'fast' ? 0.6 : 1;
     for (var i = 0; i < n; i++) {
       var per = pickPer(sit), pool = poolFor(per, sit) || poolFor(per, 'idle'); if (!pool) continue;
-      var who = pickChatter(per); if (!who) continue;
+      var who = pickChatter(per); if (!who) continue; who.busy = Date.now();
       if (per === 'mom') { if (momOnce) continue; momOnce = 1; }
       // the family only cheers or worries about their own boy
       if (per === 'mom' && /^(goal|hiR|loR|yelU|sub)$/.test(sit) && C.ctx.momOf) { var mine = last(C.ctx.momOf); if ((sit === 'goal' ? (x && x.g) || (C.snap && C.snap.g) : x && x.p) !== mine) continue; }
@@ -461,8 +461,8 @@
     // ratings: a big day and a bad day, once each per player
     s.men.forEach(function (p) {
       if (p.rating == null || !p.name || s.min < 25) return;
-      if (p.rating >= 8 && !C.seen['hi' + p.name]) { C.seen['hi' + p.name] = 1; burst('hiR', { p: last(p.name), r: p.rating }, rint(2, 4), 5000); }
-      if (p.rating <= 6.0 && s.min >= 35 && !C.seen['lo' + p.name]) { C.seen['lo' + p.name] = 1; var x = { p: last(p.name), r: p.rating }; burst('loR', x, rint(3, 5), 6000); if (C.ctx.momOf === p.name) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 5000, who: mw, tpl: rnd(L.mom.loR), x: x }); } }
+      if (p.rating >= 8 && !C.seen['hi' + p.name]) { C.seen['hi' + p.name] = 1; if (Date.now() - (C.rAt || 0) > 120000) { C.rAt = Date.now(); burst('hiR', { p: last(p.name), r: p.rating }, rint(1, 2), 5000); } }
+      if (p.rating <= 6.0 && s.min >= 35 && !C.seen['lo' + p.name]) { C.seen['lo' + p.name] = 1; var x = { p: last(p.name), r: p.rating }; if (Date.now() - (C.rAt || 0) > 120000) { C.rAt = Date.now(); burst('loR', x, rint(2, 3), 6000); } if (C.ctx.momOf === p.name) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 5000, who: mw, tpl: rnd(L.mom.loR), x: x }); } }
     });
     // the crowd drifts back to what the score says
     var target = Math.max(5, Math.min(95, 55 + lead * 16 + ((s.xg || 0) - (s.oxg || 0)) * 6));
@@ -580,9 +580,11 @@
     }
     else {
       if (j.who.mutedTill && j.who.mutedTill > Date.now()) return;
+      if (!j.staff && !j.echo) { var pm = C.msgs.slice(-3); for (var pi = 0; pi < pm.length; pi++) if (pm[pi].who === j.who) return; }   // never the same nick twice in a few lines
+      j.who.busy = Date.now();
       if (!j.staff) shEntry(j.who);
       msg = { who: j.who, html: j.staff ? fill(j.tpl, j.x) : j.mem ? fill(j.tpl, j.x) + '<i class="fc-mem">기억</i>' : typed(fill(j.tpl, j.x), j.who) };
-      var EM = shEmotes(); if (EM.length && !j.staff && j.who.per !== 'rival' && chance(C.hype > 0.5 ? 0.3 : 0.1)) msg.html += shEmoHtml(rnd(EM));   // 🛍 the club emotes the manager bought
+      var EM = shEmotes(); if (EM.length && !j.staff && j.who.per !== 'rival' && chance(C.hype > 0.5 ? 0.3 : 0.1)) { var RE = C.emoR || (C.emoR = []), ef = EM.filter(function (e) { return RE.indexOf(e) < 0; }); if (ef.length) { var e1 = rnd(ef); RE.push(e1); if (RE.length > Math.min(4, EM.length - 1)) RE.shift(); C.emoAt = C.total; msg.html += shEmoHtml(e1); } }   // 🛍 the club emotes the manager bought
       // someone agrees: 2222, ㄹㅇ, ㅇㅈ
       if (chance(0.1) && !j.echo && !j.staff) { var e2 = pickChatter('crowd'); if (e2 && e2 !== j.who) C.q.push({ at: Date.now() + rint(700, 2200), who: e2, tpl: rnd(['2222', 'ㄹㅇㅋㅋ', 'ㅇㅈ', 'ㄹㅇ', '이건 인정', '22', 'ㅋㅋㅋㅋ 공감']), x: {}, echo: 1 }); }
       // a troll may be muted by the manager a moment later, and the crowd enjoys it
