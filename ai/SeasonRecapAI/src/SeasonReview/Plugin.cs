@@ -163,6 +163,8 @@ namespace SeasonReview
             }
 
             CheckLoader();
+            Compat.Start();   // FM build now vs last start (patch safety)
+            YStat.Start();    // which simatch.fmf is in the game folder (Yagobi Stat), in the background
             try { AddComponent<SeasonReviewBehaviour>(); }
             catch (Exception e)
             {
