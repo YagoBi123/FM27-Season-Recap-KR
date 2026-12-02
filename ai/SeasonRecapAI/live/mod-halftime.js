@@ -22,14 +22,24 @@
   function minute(m) { try { return Y.mcMinute(m) || 0; } catch (e) { var n = parseInt(String(m && m.time || ''), 10); return isNaN(n) ? 0 : n; } }
   // Half-time = the clock has stopped at 45:00 (or stood still for over 4 s between 45 and 50), not the overview
   // screen between highlights in added time.
-  var CK = { t: null, at: 0 };
+  // Half-time = the clock stands at 45 across at least two fresh reads (reads come every few seconds, so a clock
+  // that only looks still between reads is not enough), with FM showing the break (overview) or exactly 45:00.
+  // Once the clock moves again after that, the second half has started: no more auto-open, and the popup closes.
+  var CK = { t: null, at: 0, upd: null, n: 0, id: null }, SECOND = {};
   function isHT(m) {
     if (!m || !m.live || m.done) return false;
-    var mn = minute(m), t = String(m.time || '');
-    if (CK.t !== t) { CK.t = t; CK.at = Date.now(); }
+    var mn = minute(m), t = String(m.time || ''), id = mid(m), upd = null;
+    try { var lmU = Y.state.data.liveMatch; upd = (lmU && lmU.updated) || Y.state.data.updated || null; } catch (e) { }
+    if (CK.id !== id) { CK = { t: null, at: 0, upd: null, n: 0, id: id }; }
+    if (CK.t !== t) { if (CK.ht) SECOND[id] = 1; CK.t = t; CK.at = Date.now(); CK.n = 0; CK.ht = false; }
+    else if (upd !== CK.upd) CK.n++;
+    CK.upd = upd;
+    if (SECOND[id] || mn >= 46 && !/^45/.test(t.trim())) { if (mn >= 46) SECOND[id] = 1; return false; }
     if (mn < 45 || mn > 50) return false;
-    var still = Date.now() - CK.at > 4000;
-    return /HT|하프/i.test(t) || (/^45(:00)?'?$/.test(t.trim()) && still) || (still && (m.overview === 'True' || m.playing === 'False'));
+    var still = CK.n >= 2 && Date.now() - CK.at > 4000;
+    var ht = /HT|하프/i.test(t) || (still && /^45(:00)?'?$/.test(t.trim())) || (still && m.overview === 'True');
+    if (ht) CK.ht = true;
+    return ht;
   }
 
   // ── reading the match ──
@@ -400,7 +410,7 @@
     var keys = Object.keys(lines).map(Number).sort(function (a, b) { return a - b; });
     keys.forEach(function (ln) { lines[ln].forEach(function (r) { r.x = DEPTH[ln] != null ? DEPTH[ln] : 54; }); });
     // A lone holding player + a lone central midfielder = a double pivot side by side (4-2-3-1).
-    if (lines[2] && lines[3] && lines[2].length === 1 && lines[3].length === 1 && lines[2][0].side === 0 && lines[3][0].side === 0) {
+    if (lines[2] && lines[3] && lines[2].length === 1 && lines[3].length === 1 && Math.abs(lines[2][0].side) < 2 && Math.abs(lines[3][0].side) < 2) {
       lines[2][0].x = lines[3][0].x = 44; lines[2][0].side = -1; lines[3][0].side = 1; lines[2][0].piv = lines[3][0].piv = 1;
     }
     keys.forEach(function (ln) {
@@ -544,9 +554,9 @@
   function tick() {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
     var id = mid(m), ht = isHT(m);
-    if (ht && !H.auto[id] && autoOn()) { H.auto[id] = 1; open(); }
+    if (ht && !H.auto[id] && !SECOND[id] && autoOn()) { H.auto[id] = 1; open(); }
     if (ht) { try { var b0 = {}; ((mineHomeOf(d, m) ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.body) b0[cleanName(p.name)] = p.body; }); if (Object.keys(b0).length) H.bodyHT = { id: id, b: b0 }; } catch (e) { } }
-    if (!ht && H.open && minute(m) > 50) close();
+    if (!ht && H.open && (SECOND[id] || minute(m) > 50)) close();
     try { kTick(d, m, ht); } catch (e) { }
     packsToShop();
     followUp(d, m);
