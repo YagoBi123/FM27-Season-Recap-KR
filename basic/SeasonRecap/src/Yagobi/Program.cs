@@ -242,6 +242,11 @@ namespace Yagobi
         private IntPtr _popBehind;
         private DateTime _popKeep;
         private IntPtr _popFg;
+        private int _otherN;
+        private static string ProcName(IntPtr w)
+        {
+            try { GetWindowThreadProcessId(w, out uint pid); using (var pr = System.Diagnostics.Process.GetProcessById((int)pid)) return pr.ProcessName; } catch (Exception) { return "?"; }
+        }
         private System.Windows.Forms.Timer _popTimer;
 
         private void Pop(bool on)
@@ -282,12 +287,16 @@ namespace Yagobi
                             if (f != _popFg && f != IntPtr.Zero && IsFm(f) && _popFg != IntPtr.Zero && !IsFm(_popFg)) { Pop(false); YLog.Write("하이라이트: 사용자가 FM을 고름"); return; }
                             if (f != IntPtr.Zero) _popFg = f;
                             if (IsFm(f) && IsIconic(f)) { Pop(false); return; }
-                            if (f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f))
+                            bool other = f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f);
+                            // A window that only flashes in front (taskbar, a toast, a tool's overlay) must not end it: wait ~1.2 s.
+                            if (!other) _otherN = 0; else if (++_otherN < 3) return;
+                            if (other)
                             {
+                                _otherN = 0;
                                 _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
                                 SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
                                 SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
-                                YLog.Write("하이라이트: 다른 프로그램이 앞이라 야고비를 뒤로");
+                                YLog.Write("하이라이트: 다른 프로그램이 앞이라 야고비를 뒤로 (" + ProcName(f) + ")");
                             }
                         };
                     }
