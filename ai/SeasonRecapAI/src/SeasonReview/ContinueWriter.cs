@@ -56,7 +56,7 @@ namespace SeasonReview
         {
             "UniqueId", "NewsItemId", "NewsTitleString", "NewsPersonSender.Name", "NewsFirstBubbleSpeechString", "NewsBodyString",
             "ManagerTaskDeadlineDateText", "ManagerTaskTitle", "NewsItemIsImportant", "NewsItemIsPriority", "CanRespond", "NewsHasResponded",
-            "NewsItemAgeRoundedString", "NewsItemHasBeenRead",
+            "NewsItemAgeRoundedString", "NewsItemHasBeenRead", "NewsItemTimeSent", "TagsList", "MediaNewsCategory",
         };
 
         /// <summary>Once per frame. Never throws.</summary>
@@ -89,7 +89,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null;
+            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0;
             _seq = ContinueWrite.NextSeq();
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -127,6 +127,7 @@ namespace SeasonReview
             }
             string date = Text(_date);
             _manager = Get(_managerKey)?.Get(); _team = Get(_teamKey)?.Get();
+            if (_start == null && GameText.TryParseGameDate(date, out var sd)) _start = sd.ToString("yyyy-MM-dd");
             if ((date == null || _manager == null) && _frames < 150) return;
             if (_order.Mode != ContinueWrite.Mode.Step)
             {
@@ -341,7 +342,11 @@ namespace SeasonReview
                     Date = Clean(Text(_date)) is string d && GameText.TryParseGameDate(d, out var dd) ? dd.ToString("yyyy-MM-dd") : null,
                     Important = Text(pend.Keys["NewsItemIsImportant"]) == "True" || Text(pend.Keys["NewsItemIsPriority"]) == "True",
                     Respond = Text(pend.Keys["CanRespond"]) == "True" && Text(pend.Keys["NewsHasResponded"]) != "True",
+                    Time = Clean(Text(pend.Keys["NewsItemTimeSent"])),
+                    Tag = Clean(Text(pend.Keys["TagsList"])) ?? Clean(Text(pend.Keys["MediaNewsCategory"])),
                 };
+                // What FM hands over for the inbox chip is unknown yet: note it for the first few items.
+                if (_tagLogged++ < 4) _lines.Add("태그 " + (Text(pend.Keys["TagsList"]) ?? "-") + " / " + (Text(pend.Keys["MediaNewsCategory"]) ?? "-") + " / " + (it.Time ?? "-"));
                 ContinueWrite.Judge(it);
                 _report.Add(it);
             }
@@ -351,6 +356,8 @@ namespace SeasonReview
         }
 
         private bool _inboxLogged;
+        private string _start;
+        private int _tagLogged;
 
         private static string Count(Il2CppSystem.Object list)
         {
@@ -405,7 +412,7 @@ namespace SeasonReview
             string date = GameText.TryParseGameDate(Text(_date), out var d) ? d.ToString("yyyy-MM-dd") : null;
             string mode = _order == null ? null : ContinueWrite.Name(_order.Mode);
             string r = reason == null ? null : why == null ? reason : reason + " · " + why;
-            ContinueWrite.Publish(ContinueWrite.Json(state, mode, date, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq));
+            ContinueWrite.Publish(ContinueWrite.Json(state, mode, date, _start, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq));
         }
 
         private void End(string state, string reason, string why)

@@ -19,7 +19,7 @@ namespace SeasonReview
 
         public sealed class Item
         {
-            public string Id, Title, Sender, Body, Deadline, Task, Date, Why;
+            public string Id, Title, Sender, Body, Deadline, Task, Date, Why, Time, Tag;
             public bool Important, Respond, Stop;
         }
 
@@ -119,12 +119,12 @@ namespace SeasonReview
 
         // ── Status JSON ────────────────────────────────────────────────────
 
-        public static string Json(string state, string mode, string date, string target, int steps, string reason, string fmTask,
+        public static string Json(string state, string mode, string date, string start, string target, int steps, string reason, string fmTask,
             string fmReason, IList<Item> items, IList<string> lines, int seq)
         {
             var sb = new StringBuilder("{");
             sb.Append("\"state\":").Append(Q(state)).Append(",\"mode\":").Append(Q(mode)).Append(",\"date\":").Append(Q(date))
-              .Append(",\"target\":").Append(Q(target)).Append(",\"steps\":").Append(steps).Append(",\"reason\":").Append(Q(reason))
+              .Append(",\"start\":").Append(Q(start)).Append(",\"target\":").Append(Q(target)).Append(",\"steps\":").Append(steps).Append(",\"reason\":").Append(Q(reason))
               .Append(",\"fmTask\":").Append(Q(fmTask)).Append(",\"fmReason\":").Append(Q(fmReason)).Append(",\"seq\":").Append(seq)
               .Append(",\"at\":").Append(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Append(",\"items\":[");
             for (int i = 0; items != null && i < items.Count; i++)
@@ -134,7 +134,7 @@ namespace SeasonReview
                   .Append(",\"from\":").Append(Q(it.Sender)).Append(",\"body\":").Append(Q(Cut(it.Body, 280))).Append(",\"deadline\":").Append(Q(RealDeadline(it.Deadline) ? it.Deadline : null))
                   .Append(",\"task\":").Append(Q(it.Task)).Append(",\"date\":").Append(Q(it.Date)).Append(",\"important\":").Append(it.Important ? "true" : "false")
                   .Append(",\"respond\":").Append(it.Respond ? "true" : "false").Append(",\"stop\":").Append(it.Stop ? "true" : "false")
-                  .Append(",\"why\":").Append(Q(it.Why)).Append('}');
+                  .Append(",\"why\":").Append(Q(it.Why)).Append(",\"time\":").Append(Q(it.Time)).Append(",\"tag\":").Append(Q(Cut(it.Tag, 24))).Append('}');
             }
             sb.Append("],\"lines\":[");
             for (int i = 0; lines != null && i < lines.Count; i++) sb.Append(i > 0 ? "," : "").Append(Q(lines[i]));

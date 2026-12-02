@@ -20,6 +20,7 @@
   function liveNow(d) { try { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done); } catch (e) { return false; } }
   function md(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[2]) + '월 ' + (+m[3]) + '일' : ''; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 86400000); }
+  function ymdAdd(iso, n) { var t = Date.parse(iso); if (isNaN(t)) return iso; var x = new Date(t + n * 86400000); return x.toISOString().slice(0, 10); }
   function next(d) { var n = (d && d.next || []).filter(function (g) { return g && g.date && g.opp; })[0]; return n || null; }
 
   // ── CSS (own block; the theme tokens follow dark / light) ──
@@ -55,6 +56,43 @@
       '.ycb .more{color:var(--muted);font-size:12px;margin-top:6px}',
       '.ycb .act{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.ycb .act button{height:32px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;padding:0 12px;cursor:pointer}',
       '.ycb .act .pri{background:rgba(var(--acc-rgb),.2);border-color:rgba(var(--acc-rgb),.7)}',
+      /* run panel (경기 날까지 / 경기 전날까지): stays on top while FM moves on */
+      '.ycp{position:fixed;z-index:111;top:calc(var(--toph,65px) + 10px);right:18px;width:336px;max-width:calc(100vw - 36px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.85);overflow:hidden;font-size:13px;animation:ycbin .22s ease-out}',
+      '.ycp.yp-stop{border-color:rgba(240,178,60,.7)}.ycp.yp-ok{border-color:rgba(61,196,125,.6)}',
+      '.ycp .yp-ph{display:flex;align-items:center;gap:8px;padding:9px 10px 0 12px}',
+      '.ycp .yp-ph .yp-md{font-size:11.5px;font-weight:800;letter-spacing:.02em;color:var(--muted);display:flex;align-items:center;gap:6px}',
+      '.ycp .yp-dot{width:7px;height:7px;border-radius:50%;background:rgb(var(--acc-rgb));box-shadow:0 0 0 0 rgba(var(--acc-rgb),.6);animation:ycppulse 1.4s ease-out infinite}',
+      '.ycp.yp-stop .yp-dot{background:#f0b23c;animation:none}.ycp.yp-ok .yp-dot{background:#3dc47d;animation:none}',
+      '@keyframes ycppulse{70%{box-shadow:0 0 0 7px rgba(var(--acc-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--acc-rgb),0)}}',
+      '.ycp .yp-ph .yp-sp{margin-left:auto;display:flex;gap:4px}',
+      '.ycp .yp-ib{height:26px;min-width:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}',
+      '.ycp .yp-ib:hover{border-color:rgba(var(--acc-rgb),.7)}.ycp .yp-ib.yp-pz{background:rgba(229,96,79,.14);border-color:rgba(229,96,79,.7)}',
+      '.ycp .yp-dt{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:8px;padding:6px 12px 0}',
+      '.ycp .yp-dt .yp-a b,.ycp .yp-dt .yp-c b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}',
+      '.ycp .yp-dt small{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-top:2px}',
+      '.ycp .yp-dt .yp-c{text-align:right}.ycp .yp-dt .yp-c b{color:rgb(var(--acc-rgb))}',
+      '.ycp .yp-dt .yp-m{align-self:center;text-align:center;color:var(--muted);font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.ycp .yp-bar{display:flex;gap:3px;padding:8px 12px 10px}.ycp .yp-bar i{flex:1;height:5px;border-radius:3px;background:var(--soft)}',
+      '.ycp .yp-bar i.yp-on{background:rgb(var(--acc-rgb))}.ycp .yp-bar i.yp-now{background:rgb(var(--acc-rgb));animation:ycpblink 1s ease-in-out infinite alternate}',
+      '.ycp.yp-stop .yp-bar i.yp-now{background:#f0b23c;animation:none}',
+      '@keyframes ycpblink{to{opacity:.35}}',
+      '.ycp .yp-cnt{display:flex;gap:10px;padding:0 12px 8px;font-size:11.5px;color:var(--muted);font-weight:700}.ycp .yp-cnt b{color:var(--ink);font-variant-numeric:tabular-nums}.ycp .yp-cnt .yp-w b{color:#f0b23c}',
+      '.ycp .yp-fd{border-top:1px solid var(--line);max-height:252px;overflow:auto;scrollbar-width:thin}.ycp.yp-fin .yp-fd{max-height:176px}',
+      '.ycp .yp-dh{position:sticky;top:0;z-index:1;padding:4px 12px;font-size:10.5px;font-weight:800;color:var(--muted);background:var(--soft);backdrop-filter:blur(6px)}',
+      '.ycp .yp-r{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:6px 12px 6px 10px;border-bottom:1px solid var(--line);border-left:2px solid transparent}',
+      '.ycp .yp-r.yp-new{animation:ycprow .35s ease-out}@keyframes ycprow{from{opacity:0;transform:translateX(10px)}}',
+      '.ycp .yp-r.yp-hot{border-left-color:#f0b23c;background:rgba(240,178,60,.07)}',
+      '.ycp .yp-r .yp-t{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}',
+      '.ycp .yp-r .yp-w{min-width:0}.ycp .yp-r .yp-w small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.ycp .yp-r .yp-w b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.ycp .yp-chip{font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;border:1px solid currentColor;white-space:nowrap;line-height:1.2;opacity:.95}',
+      '.ycp .yp-emp{padding:14px 12px;color:var(--muted);font-size:12px;text-align:center}',
+      '.ycp .yp-ft{border-top:1px solid var(--line);padding:9px 12px 10px;display:grid;gap:8px}',
+      '.ycp .yp-ft .yp-sy{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45}.ycp .yp-ft .yp-sy .co-av{flex:none;width:26px;height:26px}',
+      '.ycp .yp-ft .yp-sy em{font-style:normal;font-weight:800;color:#f0b23c}.ycp.yp-ok .yp-ft .yp-sy em{color:#3dc47d}',
+      '.ycp .yp-ft .yp-bt{display:flex;gap:6px;justify-content:flex-end}.ycp .yp-ft .yp-bt button{height:28px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:12px;padding:0 10px;cursor:pointer}',
+      '.ycp .yp-ft .yp-bt .yp-pri{background:rgba(var(--acc-rgb),.2);border-color:rgba(var(--acc-rgb),.7)}',
+      '.ycp.yp-min .yp-dt,.ycp.yp-min .yp-cnt,.ycp.yp-min .yp-fd{display:none}.ycp.yp-min .yp-bar{padding-bottom:9px}',
       '@media (max-width:1000px){.yct .yct-run small{display:none}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -114,11 +152,15 @@
     var d = S.d; if (!d || !d.club) return;
     if (liveNow(d) && mode !== 'press') { say({ state: 'stopped', reason: '경기 중' }, true); return; }
     S.run = true; S.mode = mode; S.seqBefore = S.last && S.last.seq || 0; drawCtl();
+    var ob = document.querySelector('.ycb'); if (ob) ob.remove();
+    var op = document.querySelector('.ycp'); if (op) op.remove();
+    P.start = d.gameDate; P.seq = -3;
+    if (mode === 'matchday' || mode === 'eve') { var nx0 = next(d); panel({ mode: mode, state: 'running', seq: -2, start: d.gameDate, date: d.gameDate, target: nx0 && (mode === 'eve' ? ymdAdd(nx0.date, -1) : nx0.date), items: [] }, false); }
     post(mode).then(function (j) {
       if (!j || !j.ok) throw 0;
       poll();
     }).catch(function () {
-      S.run = false; drawCtl();
+      S.run = false; drawCtl(); var pp = document.querySelector('.ycp'); if (pp) pp.remove();
       if (Date.now() - S.warned > 8000) { S.warned = Date.now(); try { Y.toast('▶', '진행', '다음 야고비 업데이트(FM을 끈 뒤 설치)부터 돼요'); } catch (er) { } }
     });
   }
@@ -132,7 +174,7 @@
       var mine = (st.seq || 0) > S.seqBefore;
       if (mine) { S.last = st; }
       if (mine && st.state !== 'running') { S.run = false; drawCtl(); done(st); return; }
-      if (mine) drawCtl();
+      if (mine) { drawCtl(); panel(st, false); }
       S.poll = setTimeout(poll, 450);
     }).catch(function () { S.poll = setTimeout(poll, 1200); });
   }
@@ -140,7 +182,7 @@
   function peek() {
     fetch('/api/continue', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
       if (!st) return; S.last = st; S.shownSeq = st.seq || 0;
-      if (st.state === 'running') { S.run = true; S.mode = st.mode; S.seqBefore = (st.seq || 1) - 1; drawCtl(); poll(); }
+      if (st.state === 'running') { S.run = true; S.mode = st.mode; S.seqBefore = (st.seq || 1) - 1; drawCtl(); panel(st, false); poll(); }
     }).catch(function () { });
   }
 
@@ -150,7 +192,7 @@
     if (S.mode === 'press' && st.state !== 'pressed' && st.reason === '경기 중') { try { Y.toast('▶', '진행', '경기 중 진행은 다음 야고비 업데이트(FM 재시작)부터 돼요'); } catch (e) { } return; }
     if (st.state === 'pressed') { try { Y.toast('▶', '진행', 'FM에서 계속을 눌렀어요'); } catch (e) { } return; }
     try { var L = Y.loadJson(LOG, null) || []; L.push({ at: Date.now(), st: st.state, r: st.reason, date: st.date, n: (st.items || []).length, items: (st.items || []).slice(0, 8) }); Y.saveJson(LOG, L.slice(-30)); } catch (e) { }
-    say(st, false);
+    if (st.mode === 'matchday' || st.mode === 'eve') panel(st, true); else say(st, false);
     try { if (Y.rerender) Y.rerender(); } catch (e) { }
   }
   function say(st, quick) {
@@ -193,6 +235,94 @@
     if (!isStop && !stops.length) setTimeout(function () { if (b.parentNode) { b.style.transition = 'opacity .4s'; b.style.opacity = '0'; setTimeout(function () { b.remove(); }, 450); } }, items.length ? 9000 : quick ? 4000 : 5000);
   }
 
+
+  // ── run panel: date → target, a day bar, and the inbox as FM fills it, while a run goes on ──
+  var CATS = [
+    [/선수 불만|선수 우려|선수 실망|대화 요청|면담|불만|우려|실망|unhapp|concern/i, '선수', '#f0b23c'],
+    [/부상|회복|의료|injur/i, '의료', '#e5604f'],
+    [/이적|제안|입찰|계약|임대|offer|bid|contract|loan/i, '이적', '#ff8a3d'],
+    [/이사회|구단주|재정|예산|board|financ/i, '이사회', '#a78bfa'],
+    [/대표팀|소집|국가대표|대회|조 추첨|international/i, '대회', '#f472b6'],
+    [/조언|전술|스태프|스탭|advice/i, '스탭 조언', '#eab308'],
+    [/스카우트|스카우팅|scout/i, '스카우트', '#2dd4bf'],
+    [/훈련|training/i, '훈련', '#38bdf8'],
+    [/채용|지휘봉|선임|경질|사임|부임|appoint/i, '채용', '#4ade80'],
+    [/기자|언론|프리뷰|인터뷰|루머|헤드라인|제외|press|media|rumou?r/i, '언론', '#e879f9'],
+    [/경기|상대|대진|u-?2[13]|리저브|match|fixture/i, '경기', '#60a5fa']
+  ];
+  function cat(i) {
+    var tg = String(i.tag || '').trim();
+    var txt = (i.why || '') + ' ' + (i.task || '') + ' ' + (i.title || '') + ' ' + (tg.length && tg.length < 12 && !/^[\d.\-]+$/.test(tg) ? tg : '');
+    for (var k = 0; k < CATS.length; k++) if (CATS[k][0].test(txt)) return { l: CATS[k][1], c: CATS[k][2] };
+    if (tg && tg.length <= 8 && !/^[\d.\-]+$/.test(tg)) return { l: tg, c: '#94a3b8' };
+    return { l: '소식', c: '#94a3b8' };
+  }
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function wd(iso) { var t = Date.parse(iso); return isNaN(t) ? '' : WD[new Date(t).getUTCDay()]; }
+  function mdShort(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[2]) + '/' + (+m[3]) : '–'; }
+  function pmin() { try { return !!(Y.loadJson(CFG, null) || {}).pmin; } catch (e) { return false; } }
+  function setPmin(v) { var c = Y.loadJson(CFG, null) || {}; c.pmin = !!v; Y.saveJson(CFG, c); }
+  var P = { seen: {}, start: null, seq: -1 };
+
+  function panel(st, final) {
+    if (!st || (st.mode !== 'matchday' && st.mode !== 'eve')) return;
+    if (P.seq !== st.seq) { P.seq = st.seq; P.seen = {}; if (st.start) P.start = st.start; else if (!P.start) P.start = (S.d && S.d.gameDate) || st.date; }
+    var start = st.start || P.start, cur = st.date || start, d = S.d || {}, nx = next(d);
+    var target = st.target || (nx && nx.date) || cur;
+    var total = Math.max(1, days(start, target) || 1), done = Math.max(0, Math.min(total, days(start, cur) || 0));
+    var items = st.items || [], hot = items.filter(function (i) { return i.stop; });
+    var reason = String(st.reason || ''), stopped = final && st.state !== 'arrived', ok = final && st.state === 'arrived';
+    var p = document.querySelector('.ycp');
+    if (!p) { p = document.createElement('div'); p.className = 'ycp'; document.body.appendChild(p); p.addEventListener('click', onPanel); }
+    p.className = 'ycp' + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() && !final ? ' yp-min' : '');
+    var label = st.mode === 'eve' ? '🌙 경기 전날까지' : '⏩ 경기 날까지';
+    var stateTxt = final ? (ok ? '도착' : st.state === 'failed' ? '오류' : '멈춤') : '진행 중';
+    var bar = '';
+    for (var k = 0; k < total; k++) bar += '<i class="' + (k < done || ok ? 'yp-on' : k === done ? 'yp-now' : '') + '"></i>';
+    var opp = nx ? esc(nx.opp) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : '') : '';
+    // feed: newest first, grouped by day
+    var rows = '', lastDay = null, list = items.slice().reverse();
+    list.forEach(function (i) {
+      var day = i.date || cur;
+      if (day !== lastDay) { lastDay = day; rows += '<div class="yp-dh">' + esc(md(day)) + (wd(day) ? ' (' + wd(day) + ')' : '') + '</div>'; }
+      var c = cat(i), key = i.id || i.title, fresh = key && !P.seen[key];
+      if (key) P.seen[key] = 1;
+      rows += '<div class="yp-r' + (i.stop ? ' yp-hot' : '') + (fresh ? ' yp-new' : '') + '"><span class="yp-t">' + esc(i.time || '') + '</span>'
+        + '<div class="yp-w"><small>' + esc(i.from || '') + (i.stop && i.why ? ' · ' + esc(i.why) : '') + '</small><b>' + esc(i.title || i.task || '소식') + '</b></div>'
+        + '<span class="yp-chip" style="color:' + c.c + '">' + esc(c.l) + '</span></div>';
+    });
+    var foot = '';
+    if (final) {
+      var line, f = hot[0];
+      if (ok) line = '<em>' + (st.mode === 'eve' ? '경기 전날 도착' : '경기 날 도착') + '</em> ' + (nx ? esc(nx.opp) + '전 준비할 시간이에요.' : '준비할 시간이에요.');
+      else if (reason.indexOf('확인할 소식') === 0 && f) line = '<em>' + esc(f.why || '확인할 소식') + '</em> ' + esc(jos(f.from || '누군가', '이', '가')) + ' 보낸 소식이라 멈췄어요. ' + esc(WHY_TIP[f.why] || (f.respond ? '답장이 필요해요.' : 'FM에서 확인해 주세요.')) + (f.deadline && /\d/.test(f.deadline) ? ' <em>기한 ' + esc(f.deadline) + '</em>' : '');
+      else if (reason === '멈춤 요청') line = '<em>일시정지</em> 여기서 멈췄어요. 이어서 갈 땐 계속을 눌러요.';
+      else if (reason === '선발 명단 확인') line = '<em>선발 명단</em> FM에서 명단을 정하면 이어서 갈게요.';
+      else if (reason === 'FM이 답을 기다려요') line = '<em>FM 응답 필요</em> ' + esc(st.fmTask || 'FM 화면을 한 번 봐 주세요.');
+      else line = '<em>' + esc(reason || '멈춤') + '</em>' + (st.fmReason ? ' ' + esc(st.fmReason) : '');
+      var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중';
+      foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt"><button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
+        + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
+    }
+    p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
+      + (final ? '<button type="button" class="yp-ib" data-ycp="close" title="닫기">✕</button>'
+        : '<button type="button" class="yp-ib" data-ycp="min" title="' + (pmin() ? '펼치기' : '접기') + '">' + (pmin() ? '▾' : '▴') + '</button><button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸ 멈추기</button>')
+      + '</span></div>'
+      + '<div class="yp-dt"><div class="yp-a"><b>' + mdShort(cur) + '</b><small>' + (wd(cur) ? wd(cur) + '요일' : '') + ' · 오늘</small></div><div class="yp-m">' + (opp ? 'vs ' + opp : '') + '<br>' + (total - done > 0 ? 'D-' + (total - done) : '도착') + '</div>'
+      + '<div class="yp-c"><b>' + mdShort(target) + '</b><small>' + (st.mode === 'eve' ? '경기 전날' : '경기 날') + (wd(target) ? ' · ' + wd(target) : '') + '</small></div></div>'
+      + '<div class="yp-bar">' + bar + '</div>'
+      + '<div class="yp-cnt"><span>진행 <b>' + (st.steps || done) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
+      + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + foot;
+  }
+  function onPanel(e) {
+    var b = e.target.closest('[data-ycp]'); if (!b) return;
+    var k = b.getAttribute('data-ycp'), p = document.querySelector('.ycp');
+    if (k === 'pause') { b.disabled = true; b.textContent = '멈추는 중…'; post('stop'); return; }
+    if (k === 'min') { setPmin(!pmin()); if (S.last) panel(S.last, false); return; }
+    if (k === 'close') { if (p) p.remove(); return; }
+    if (k === 'go') { var m = S.last && S.last.mode; if (p) p.remove(); if (m) go(m); }
+  }
+
   // ── Space = one step (FM's own key), outside a live match ──
   document.addEventListener('keydown', function (e) {
     if (e.code !== 'Space' && e.key !== ' ') return;
@@ -212,6 +342,6 @@
       if (!started) { started = true; peek(); }
       drawCtl();
     },
-    go: go, _state: S, _say: say
+    go: go, _state: S, _say: say, _panel: panel
   };
 })();
