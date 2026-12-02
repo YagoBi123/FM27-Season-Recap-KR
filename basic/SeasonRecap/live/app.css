@@ -8133,3 +8133,249 @@ html.goalwin #ovRoot.gwin { all: unset; display: block; position: fixed; inset: 
 .gw-dragon { --g1: #14080a; --g2: #3a0c04; --gt: #ffb21e; --gs: #8a1204; --p2: #ff7a1f; --pt: #14080a; --b1: #ff7a1f; --b2: #ffcf5a; --b3: #ff3d00; }
 html.goalwin body::before, html.goalwin body::after, html.goalwin::before, html.goalwin::after { display: none !important; }
 .gw-band > * { position: relative; z-index: 1; } .gw-band::after { z-index: 0; }
+
+/* ══ goal pop-up structures by the ⚽ GOAL 연출 item (.gs-<style>, .gi-<item>); solid colours only (colour-keyed window) ══ */
+.gw { inset: auto; left: 0; top: 0; }
+.gw .gw-cr .mtc-crest { width: 88px; height: 88px; }
+.gi-fire { --g1: #8a1204; --g2: #ff6a1f; --gt: #fff3d6; --gs: #b31d04; --p2: #2a0703; --pt: #ffb21e; --b1: #ffb21e; --b2: #ff4d1a; --b3: #ffd23e; }
+.gi-fire .gw-bits i { top: auto; bottom: -24px; width: 12px; height: 18px; clip-path: polygon(50% 0, 100% 100%, 0 100%); animation-name: gwUp; }
+.gi-sakura { --g1: #7a2a52; --g2: #e86aa0; --gt: #fff; --gs: #9d174d; --p2: #fff0f6; --pt: #9d174d; --b1: #ffc4dd; --b2: #ff8fbf; --b3: #ffffff; }
+.gi-sakura .gw-bits i { width: 12px; height: 9px; border-radius: 60% 10% 60% 10%; animation-duration: 3s; }
+.gi-neon { --g1: #0a0414; --g2: #0a0414; --gt: #fff6ff; --gs: #ff3df2; --p2: #0a0414; --pt: #2bf0ff; --b1: #ff3df2; --b2: #2bf0ff; --b3: #fff200; }
+.gi-bolt { --g1: #0a0d16; --g2: #2a3348; --gt: #fff; --gs: #5b8cff; --p2: #ffe066; --pt: #10131a; }
+.gi-pixel { --g1: #1d2b53; --g2: #29366f; --gt: #ffec27; --gs: #ff004d; --p2: #000; --pt: #00e436; }
+
+/* ── 사선 슬래시 (희귀): two white flash frames, team stripes slam across, the scorer's name huge on the slash ── */
+.gs-slash .gs-wh { position: absolute; inset: 0; background: #ffffff; visibility: hidden; animation: gsWh .5s steps(1) both; }
+@keyframes gsWh { 0% { visibility: visible; } 20% { visibility: hidden; } 40% { visibility: visible; } 55%, 100% { visibility: hidden; } }
+.gs-slash .gs-st { position: absolute; left: -10%; right: -10%; top: 40px; height: 120px; transform: skewY(-8deg); }
+.gs-slash .gs-st i { position: absolute; left: 0; right: 0; height: 18px; background: var(--tc); animation: gsSl .35s both cubic-bezier(.2,1,.3,1); }
+.gs-slash .gs-st i:nth-child(1) { top: 0; } .gs-slash .gs-st i:nth-child(2) { top: 102px; animation-delay: .08s; background: var(--gt); } .gs-slash .gs-st i:nth-child(3) { top: 26px; height: 70px; background: var(--g1); animation-delay: .04s; }
+@keyframes gsSl { from { transform: translateX(-110%); } to { transform: translateX(0); } }
+.gs-slash .gs-bar { position: absolute; left: 0; right: 0; top: 52px; height: 92px; display: grid; place-items: center; transform: skewY(-8deg); overflow: hidden; }
+.gs-slash .gs-bar b { font-size: 76px; font-weight: 900; font-style: italic; letter-spacing: .02em; color: var(--gt); text-shadow: 5px 5px 0 var(--gs); white-space: nowrap; animation: gsNm .5s .25s both cubic-bezier(.2,1.3,.4,1); }
+@keyframes gsNm { from { transform: translateX(120%) skewX(-20deg); } to { transform: translateX(0) skewX(-8deg); } }
+.gs-slash .gs-tag { position: absolute; left: 26px; top: 6px; display: flex; align-items: center; gap: 10px; animation: gwRise .4s .45s both; }
+.gs-slash .gs-tag .mtc-crest { width: 50px !important; height: 50px !important; }
+.gs-slash .gs-tag b { font-size: 26px; font-weight: 900; font-style: italic; padding: 2px 12px; background: var(--gt); color: var(--g1); }
+.gs-slash .gs-tag em { font-style: normal; font-size: 18px; font-weight: 900; padding: 3px 9px; background: var(--g1); color: var(--gt); }
+.gs-slash .gw-sc { top: 170px; }
+
+/* ── 카메라 플래시 (희귀): the stands go off with flashes, GOAL box, broadcast ticker ── */
+.gs-flash .gf-crowd { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; }
+.gs-flash .gf-crowd i { position: absolute; left: -40px; right: -40px; height: 60px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='30'%3E%3Cpath d='M0 30V20Q5 8 10 20Q15 6 20 19Q25 9 30 20Q35 5 40 19Q45 8 50 20Q55 7 60 20V30Z' fill='%23070b16'/%3E%3C/svg%3E") 0 100% / 60px 30px repeat-x; animation: gfBob .5s ease-in-out infinite alternate; }
+.gs-flash .gf-crowd i:nth-child(1) { bottom: 50px; background-color: transparent; filter: brightness(1.8); animation-delay: -.2s; } .gs-flash .gf-crowd i:nth-child(2) { bottom: 22px; } .gs-flash .gf-crowd i:nth-child(3) { bottom: -6px; animation-delay: -.35s; }
+@keyframes gfBob { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+.gs-flash .gf-fl { position: absolute; inset: 0 0 50px; }
+.gs-flash .gf-fl i { position: absolute; left: var(--x); top: calc(30% + var(--y) * .7); width: 14px; height: 14px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); visibility: hidden; animation: gfFl .9s var(--d) steps(1) infinite; }
+@keyframes gfFl { 0% { visibility: visible; } 12% { visibility: hidden; } }
+.gs-flash .gf-box { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 8px 28px 8px 14px; background: var(--g1); border-bottom: 8px solid var(--tc); animation: gfIn .45s both cubic-bezier(.2,1.4,.4,1); }
+.gs-flash .gf-box b { white-space: nowrap; font-size: 84px; line-height: 1; font-weight: 900; font-style: italic; color: var(--gt); text-shadow: 5px 5px 0 var(--gs); }
+@keyframes gfIn { from { transform: translateX(-50%) scale(0); } to { transform: translateX(-50%) scale(1); } }
+.gs-flash .gf-tick { position: absolute; left: 0; right: 0; bottom: 8px; height: 38px; overflow: hidden; background: var(--p2); color: var(--pt); border-left: 10px solid var(--tc); animation: gwRise .4s .4s both; }
+.gs-flash .gf-tick span { position: absolute; top: 6px; white-space: nowrap; font-size: 20px; font-weight: 800; animation: gfTk 4.5s .5s linear both; }
+@keyframes gfTk { from { transform: translateX(760px); } to { transform: translateX(-60%); } }
+
+/* ── 머플러 웨이브 (영웅): three rows of team scarves swing up from the stands ── */
+.gs-scarf .gc-rows { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; }
+.gs-scarf .gc-row { position: absolute; left: -20px; right: -20px; display: flex; justify-content: space-around; }
+.gs-scarf .gc-row.r0 { bottom: 104px; } .gs-scarf .gc-row.r1 { bottom: 52px; left: 20px; } .gs-scarf .gc-row.r2 { bottom: 0; }
+.gs-scarf .gc-row i { width: 64px; height: 52px; background: repeating-linear-gradient(90deg, var(--tc) 0 12px, var(--gt) 12px 18px, var(--g1) 18px 24px); border-left: 4px dashed var(--gt); border-right: 4px dashed var(--gt); transform-origin: 50% 100%; animation: gcWave .6s var(--d) ease-in-out infinite alternate, gcUp .5s both cubic-bezier(.2,1.3,.4,1); }
+@keyframes gcWave { from { transform: rotate(-14deg) translateY(0); } to { transform: rotate(14deg) translateY(-14px); } }
+@keyframes gcUp { from { margin-top: 200px; } to { margin-top: 0; } }
+.gs-scarf .gc-tx { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 8px 26px; background: var(--g1); border-radius: 14px; border: 4px solid var(--tc); white-space: nowrap; animation: gfIn .5s .2s both cubic-bezier(.2,1.4,.4,1); }
+.gs-scarf .gc-tx .gw-goal { font-size: 64px; } .gs-scarf .gc-tx .gw-who, .gs-scarf .gc-tx .gw-goal { transform: none; animation: none; }
+.gs-scarf .gw-sc { top: 240px; z-index: 2; }
+
+/* ── 불꽃놀이 (영웅): bursts of sparks across the sky around the band ── */
+.gs-fwork .gw-band { top: 70px; }
+.gs-fwork .gw-sc { top: 226px; }
+.gs-fwork .gk-sky i { position: absolute; left: var(--x); top: var(--y); width: 8px; height: 8px; margin: -4px; border-radius: 50%; color: var(--b1); background: currentColor; transform: scale(0); animation: gkBoom 1.3s var(--d) ease-out 3 both;
+  box-shadow: 0 -60px 0 0, 42px -42px 0 0, 60px 0 0 0, 42px 42px 0 0, 0 60px 0 0, -42px 42px 0 0, -60px 0 0 0, -42px -42px 0 0, 0 -32px 0 -1px #fff, 32px 0 0 -1px #fff, 0 32px 0 -1px #fff, -32px 0 0 -1px #fff; }
+.gs-fwork .gk-sky i:nth-child(3n+1) { color: var(--b2); } .gs-fwork .gk-sky i:nth-child(3n+2) { color: var(--b3); }
+@keyframes gkBoom { 0% { transform: scale(0); visibility: visible; } 70% { transform: scale(1); visibility: visible; } 71%, 100% { transform: scale(1.05); visibility: hidden; } }
+
+/* ── 카드섹션 (영웅): the stands flip card by card into GOAL in our colour ── */
+.gs-cards { background: transparent; }
+.gs-cards .gd-grid { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(19, 22px); gap: 3px; padding: 10px; background: #1b1f2a; border-radius: 10px; }
+.gs-cards .gd-grid i { width: 22px; height: 22px; background: #3a4150; animation: gdFlip .5s var(--d) both; }
+.gs-cards .gd-grid i.on { background: #ffffff; box-shadow: inset 0 -4px 0 #c9d1de; }
+.gs-cards .gd-grid i:not(.on) { background: var(--tc); box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--tc) 60%, #000); }
+.gi-pixel .gd-grid i.on { background: #ffec27; } .gi-pixel .gd-grid i:not(.on) { background: #1d2b53; }
+@keyframes gdFlip { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+.gs-cards .gd-nm { position: absolute; left: 50%; top: 172px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 4px 18px 4px 6px; background: var(--g1); border-radius: 12px; white-space: nowrap; animation: gwRise .4s 1.3s both; --tx: -50%; }
+.gs-cards .gd-nm .mtc-crest { width: 44px !important; height: 44px !important; }
+.gs-cards .gd-nm b { font-size: 28px; font-weight: 900; color: var(--gt); } .gs-cards .gd-nm em { font-style: normal; font-size: 16px; font-weight: 900; padding: 2px 8px; border-radius: 6px; background: var(--gt); color: var(--g1); }
+.gs-cards .gw-sc { top: 236px; animation-delay: 1.5s; }
+
+/* ── shared big stage (전설 · 신화) ── */
+.gt-tx { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; white-space: nowrap; z-index: 3; }
+.gt-tx .gw-goal { font-size: 120px; transform: none; animation: gtSlam .6s .35s both cubic-bezier(.2,1.5,.4,1); }
+.gt-tx .gw-who { transform: none; animation: gwRise .4s .8s both; padding: 4px 16px; border-radius: 10px; background: var(--g1); }
+@keyframes gtSlam { 0% { transform: scale(3); visibility: hidden; } 1% { visibility: visible; } 100% { transform: scale(1); } }
+.gs-trophy .gw-cr, .gs-warp .gw-cr, .gs-dragon .gw-cr, .gs-phoenix .gw-cr { position: absolute; left: 30px; top: 24px; animation: gwPop .55s .2s both; transform: none; }
+.gs-trophy .gw-sc, .gs-warp .gw-sc { top: 336px; z-index: 3; } .gs-dragon .gw-sc, .gs-phoenix .gw-sc { top: 356px; z-index: 3; }
+.gt-rays { position: absolute; left: 50%; top: 50%; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; border-radius: 50%; background: repeating-conic-gradient(var(--r1, #f2c94c) 0 7deg, var(--r2, #b8841c) 7deg 15deg); animation: gtSpin 8s linear infinite, gtGrow .6s both; -webkit-mask: radial-gradient(circle, transparent 0 60px, #000 61px); mask: radial-gradient(circle, transparent 0 60px, #000 61px); }
+@keyframes gtSpin { to { rotate: 360deg; } } @keyframes gtGrow { from { scale: 0; } to { scale: 1; } }
+/* 황금 트로피 (전설) */
+.gs-trophy { --r1: #f2c94c; --r2: #6b4a08; --g1: #3b2a08; --gt: #ffe08a; --gs: #7a5308; --p2: #f2c94c; --pt: #3b2a08; --b1: #f2c94c; --b2: #fff1b8; --b3: #c8962a; }
+.gs-trophy .gt-cup { position: absolute; left: 50%; top: 0; width: 140px; height: 175px; margin-left: -70px; filter: drop-shadow(4px 4px 0 #3b2a08); animation: gtCup .9s both cubic-bezier(.2,1.4,.4,1), gtBob 1.2s .9s ease-in-out infinite alternate; z-index: 2; }
+.gs-trophy .gt-cup svg { width: 100%; height: 100%; }
+@keyframes gtCup { from { transform: translateY(260px) scale(.4); } to { transform: translateY(0) scale(1); } }
+@keyframes gtBob { to { transform: translateY(-8px) rotate(2deg); } }
+.gw-bits.coins i { width: 18px; height: 18px; border-radius: 50%; background: #f2c94c; box-shadow: inset 0 0 0 3px #b8841c; animation-duration: 1.8s; animation-iteration-count: 3; }
+.gw-bits.coins i:nth-child(3n) { width: 8px; height: 14px; border-radius: 2px; background: #fff1b8; box-shadow: none; }
+/* 우주 워프 (전설) */
+.gs-warp { --g1: #0b0620; --gt: #ffffff; --gs: #7c3aed; --p2: #c4b5fd; --pt: #0b0620; }
+.gs-warp .gp-warp { position: absolute; left: 50%; top: 46%; }
+.gs-warp .gp-warp i { position: absolute; left: 0; top: 0; width: var(--l); height: 3px; background: #e0e7ff; transform-origin: 0 50%; rotate: var(--a); animation: gpW .7s var(--d) linear infinite; }
+.gs-warp .gp-warp i:nth-child(3n) { background: #fde68a; } .gs-warp .gp-warp i:nth-child(4n) { background: #a78bfa; }
+@keyframes gpW { from { transform: translateX(20px) scaleX(.1); } to { transform: translateX(480px) scaleX(1.4); } }
+.gs-warp .gp-pl { position: absolute; right: 60px; top: 30px; width: 110px; height: 110px; border-radius: 50%; background: linear-gradient(160deg, #a78bfa, #4c1d95 70%); animation: gpPl 4.6s linear both; }
+.gs-warp .gp-ring { position: absolute; right: 30px; top: 74px; width: 170px; height: 24px; border-radius: 50%; border: 5px solid #fde68a; rotate: -14deg; animation: gpPl 4.6s linear both; }
+@keyframes gpPl { from { transform: translateX(200px); } to { transform: translateX(-40px); } }
+.gs-warp .gw-goal { text-shadow: 6px 0 0 #ff3df2, -6px 0 0 #2bf0ff; }
+/* 드래곤 (신화): a fire dragon coils across the screen, breathes over GOAL and burns the name in */
+.gs-dragon { --g1: #14080a; --gt: #ffb21e; --gs: #8a1204; --p2: #ff7a1f; --pt: #14080a; --b1: #ff7a1f; --b2: #ffcf5a; --b3: #ff3d00; }
+.gs-dragon .gg-path i, .gs-dragon .gg-path u { position: absolute; left: 0; top: 0; offset-path: path("M-120 330 C 120 120, 260 60, 420 180 S 700 330, 820 140 S 980 40, 1060 120"); offset-rotate: auto; animation: ggFly 2.6s calc(var(--i, 0) * 0.045s) cubic-bezier(.4,.1,.6,.9) both; }
+.gs-dragon .gg-path i { width: calc(70px - var(--i) * 2.6px); height: calc(52px - var(--i) * 2px); margin: calc(-26px + var(--i) * 1px) 0 0 -30px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ff9a1f 0 30%, #c42204 31% 60%, #6a0d03 61%); box-shadow: inset 0 -6px 0 #3a0603; }
+.gs-dragon .gg-path i:nth-child(even) { background: radial-gradient(circle at 50% 30%, #ffcf5a 0 26%, #e0420c 27% 60%, #7a1204 61%); }
+.gs-dragon .gg-path u { --i: -2; width: 110px; height: 70px; margin: -35px 0 0 -30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 70'%3E%3Cpath d='M0 20L40 6 60 0 50 14 80 16 110 34 80 46 92 62 60 52 30 60 0 46Z' fill='%23c42204'/%3E%3Cpath d='M48 2L58 -12 64 10ZM34 6L38 -8 46 8Z' fill='%23ffcf5a'/%3E%3Ccircle cx='70' cy='26' r='5' fill='%23fff3a0'/%3E%3Cpath d='M80 40L110 34 84 48Z' fill='%23fff1b8'/%3E%3C/svg%3E") center / contain no-repeat; animation-delay: 0s; }
+@keyframes ggFly { 0% { offset-distance: 0%; } 100% { offset-distance: 100%; } }
+.gs-dragon .gg-fire { position: absolute; left: 0; right: 0; top: 120px; height: 170px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 60C40 30 90 10 150 22 130 6 180 0 230 14 220 -2 280 4 320 26 300 10 360 20 400 44 370 50 390 70 400 80 360 96 300 112 230 106 250 120 180 118 140 100 90 106 40 92 0 60Z' fill='%23c42204'/%3E%3Cpath d='M0 60C50 40 100 30 160 40 150 28 200 26 250 38 240 28 300 36 350 54 320 66 340 78 350 84 300 92 240 96 180 88 190 98 130 96 100 84 60 86 30 76 0 60Z' fill='%23ff7a1f'/%3E%3Cpath d='M0 60C60 50 110 46 170 52 200 50 250 56 290 64 250 72 200 76 160 72 110 74 60 70 0 60Z' fill='%23ffd23e'/%3E%3Cpath d='M0 60C60 56 100 56 150 60 100 64 60 64 0 60Z' fill='%23fff8e0'/%3E%3C/svg%3E") center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); animation: ggBreath .8s 1.1s ease-out both, ggFlick .12s 1.1s steps(2) 10, ggOut .4s 2.4s steps(1) both; }
+@keyframes ggFlick { 50% { transform: scaleY(1.12) translateX(6px); } }
+@keyframes ggBreath { to { clip-path: inset(0 0 0 0); } } @keyframes ggOut { to { visibility: hidden; } }
+.gs-dragon .gt-tx .gw-goal { animation-delay: 1.5s; color: #ffcf5a; text-shadow: 4px 4px 0 #c42204, 8px 8px 0 #3a0603; }
+.gs-dragon .gg-name { padding: 4px 18px; border-radius: 10px; background: #14080a; border: 3px solid #ff7a1f; clip-path: inset(0 100% 0 0); animation: ggBreath 1s 2s steps(12) both; }
+.gs-dragon .gg-name b { font-size: 30px; font-weight: 900; color: #ffcf5a; letter-spacing: .04em; }
+.gs-dragon .gt-tx .gw-who { animation-delay: 2.5s; }
+.gw-bits.embers i { top: auto; bottom: -20px; width: 8px; height: 8px; border-radius: 50%; animation-name: gwUp; animation-duration: 1.6s; animation-iteration-count: 3; }
+/* 황금 불사조 (신화): golden wings spread over rotating rays, feathers rain */
+.gs-phoenix { --g1: #3a0c04; --gt: #fff1b8; --gs: #c42204; --p2: #ffb21e; --pt: #3a0c04; --b1: #ffb21e; --b2: #fff1b8; --b3: #ff7a1f; --r1: #c42204; --r2: #5a0d06; }
+.gs-phoenix .gx-bird { position: absolute; left: 50%; top: 4px; width: 0; height: 150px; z-index: 2; animation: gtCup .8s both cubic-bezier(.2,1.3,.4,1); }
+.gs-phoenix .gx-bird .w { position: absolute; top: 0; width: 330px; height: 200px; animation: gxFlap .45s .8s ease-in-out infinite alternate; }
+.gs-phoenix .gx-bird .w.l { right: 10px; transform-origin: 100% 60%; } .gs-phoenix .gx-bird .w.r { left: 10px; scale: -1 1; transform-origin: 50% 60%; }
+@keyframes gxFlap { from { rotate: 8deg; } to { rotate: -14deg; } }
+.gs-phoenix .gx-bird .w { animation: gxOpen .7s .2s both cubic-bezier(.2,1.4,.4,1), gxFlap .45s .9s ease-in-out infinite alternate; }
+@keyframes gxOpen { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.gs-phoenix .gx-bird .bd { position: absolute; left: -18px; top: 70px; width: 36px; height: 90px; border-radius: 50% 50% 40% 40%; background: #ffb21e; box-shadow: inset 0 -16px 0 #ff7a1f; }
+.gs-phoenix .gx-bird .bd::before { content: ""; position: absolute; left: 8px; top: -24px; width: 20px; height: 28px; border-radius: 50%; background: #fff1b8; }
+.gw-bits.feathers i { width: 8px; height: 20px; border-radius: 50% 50% 50% 50% / 80% 80% 20% 20%; animation-duration: 2.4s; }
+.gs-phoenix .gt-tx { top: 176px; } .gs-phoenix .gt-tx .gw-goal { animation-delay: .9s; }
+
+.gs-dragon .gg-name { display: flex; align-items: center; gap: 10px; } .gs-dragon .gg-name em { font-style: normal; font-size: 18px; font-weight: 900; padding: 2px 8px; border-radius: 6px; background: #ff7a1f; color: #14080a; }
+.gs-scarf .gw-sc { top: 128px; } .gs-scarf .gc-rows { height: 150px; } .gs-scarf .gc-row.r0 { bottom: 84px; } .gs-scarf .gc-row.r1 { bottom: 42px; } .gs-scarf .gc-row.r2 { bottom: -4px; } .gs-scarf .gc-row i { height: 46px; }
+.gs-flash .gf-crowd { bottom: 44px; height: 90px; } .gs-flash .gf-crowd i { height: 44px; background-size: 44px 22px; }
+.gs-flash .gf-fl { inset: 96px 0 50px; } .gs-flash .gf-fl i { top: calc(var(--y) * .8); width: 22px; height: 22px; }
+.gs-flash .gf-box { top: 6px; }
+.gs-flash .gf-crowd { background: linear-gradient(#0b1020, #0b1020) 0 24px / 100% 100% no-repeat; }
+.gs-flash .gf-crowd i:nth-child(1) { bottom: 50px; filter: none; } .gs-flash .gf-crowd i:nth-child(2) { bottom: 28px; } .gs-flash .gf-crowd i:nth-child(3) { display: none; }
+.gs-flash .gf-fl { inset: 104px 0 46px; } .gs-flash .gf-fl i { top: calc(var(--y) * .9); }
+
+/* ══ Y코인 scoreboard skins round 3 (jacob "이런거 많이 · 여러가지 버전으로", higher tier = far richer) ══ */
+body:is(.ysk-sbst-glitch, .ysk-sbst-sakura, .ysk-sbst-ice, .ysk-sbst-scarf, .ysk-sbst-galaxy, .ysk-sbst-phoenix) .sbx-deco { display: none; }
+body:is(.ysk-sbst-glitch, .ysk-sbst-sakura, .ysk-sbst-ice, .ysk-sbst-scarf, .ysk-sbst-galaxy, .ysk-sbst-phoenix) .bx::after, body:is(.ysk-sbst-glitch, .ysk-sbst-sakura, .ysk-sbst-ice, .ysk-sbst-scarf, .ysk-sbst-galaxy, .ysk-sbst-phoenix) .bx-t::after { display: none !important; }
+/* 📺 네온 글리치 (희귀): scanlines, RGB-split digits that jitter, a glitch bar that runs down; goal = the screen tears */
+@keyframes yskGl { 0%, 90%, 100% { transform: none; } 91% { transform: translate(-3px, 1px); } 93% { transform: translate(3px, -1px); } 95% { transform: translate(-1px, 0); } }
+@keyframes yskGlBar { from { top: -10%; } to { top: 110%; } }
+body.ysk-sbst-glitch .mtc-sb.sbx { background: #07040f !important; }
+body.ysk-sbst-glitch .ysk-fx { background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px); }
+body.ysk-sbst-glitch .ysk-fx i:nth-child(1) { left: 0; right: 0; height: 14px; background: linear-gradient(90deg, rgba(0,255,240,.25), rgba(255,0,200,.25)); animation: yskGlBar 3.5s linear infinite; }
+body.ysk-sbst-glitch .bx-t { background: #120a22 !important; color: #fff !important; clip-path: none; box-shadow: inset 4px 0 0 var(--hc), 3px 0 0 rgba(0,255,240,.5), -3px 0 0 rgba(255,0,200,.5) !important; }
+body.ysk-sbst-glitch .bx-t.a { box-shadow: inset -4px 0 0 var(--ac), 3px 0 0 rgba(0,255,240,.5), -3px 0 0 rgba(255,0,200,.5) !important; }
+body.ysk-sbst-glitch .bx-d, body.ysk-sbst-glitch .bx-em { background: #000 !important; box-shadow: none !important; }
+body.ysk-sbst-glitch .bx-d { color: #fff; text-shadow: 3px 0 0 #ff00c8, -3px 0 0 #00fff0; animation: yskGl 2.6s infinite; }
+body.ysk-sbst-glitch .bx-d.a { animation-delay: 1.3s; }
+body.ysk-sbst-glitch .bx-clk { background: #00fff0 !important; color: #07040f; }
+body.ysk-sbst-glitch .sbx-gl { background: #07040f !important; }
+body.ysk-sbst-glitch .sbx-gl b { color: #fff; text-shadow: 6px 0 0 #ff00c8, -6px 0 0 #00fff0; animation: sbxGlT .5s both, yskGl .4s .5s 8; }
+body.ysk-sbst-glitch .ysk-fx i:nth-child(5) { inset: 0; background: linear-gradient(transparent 20%, rgba(0,255,240,.35) 20% 26%, transparent 26% 58%, rgba(255,0,200,.35) 58% 63%, transparent 63%); animation: yskGl .3s infinite, yskGoalIn 6s both; }
+/* 🌸 벚꽃 (희귀): pink dusk, petals drifting across; goal = a gust of petals */
+@keyframes yskPetal { from { transform: translate(0, 0); } to { transform: translate(-180px, 140px); } }
+body.ysk-sbst-sakura .mtc-sb.sbx { background: linear-gradient(180deg, #3a1530, #7a2a52 60%, #c05a86) !important; }
+body.ysk-sbst-sakura .ysk-fx i:nth-child(1), body.ysk-sbst-sakura .ysk-fx i:nth-child(2) { left: 0; right: -180px; top: -140px; bottom: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='140'%3E%3Cellipse cx='20' cy='20' rx='6' ry='3.5' fill='%23ffc4dd' transform='rotate(30 20 20)'/%3E%3Cellipse cx='110' cy='60' rx='5' ry='3' fill='%23ffe3ef' transform='rotate(-20 110 60)'/%3E%3Cellipse cx='60' cy='110' rx='6' ry='3.5' fill='%23ff9cc6' transform='rotate(60 60 110)'/%3E%3Cellipse cx='160' cy='120' rx='4' ry='2.5' fill='%23ffc4dd'/%3E%3C/svg%3E") 0 0 / 180px 140px; animation: yskPetal 7s linear infinite; }
+body.ysk-sbst-sakura .ysk-fx i:nth-child(2) { opacity: .6; animation-duration: 11s; background-position: 70px 40px; }
+body.ysk-sbst-sakura .bx-t { background: linear-gradient(180deg, rgba(255,240,246,.95), rgba(255,214,232,.95)) !important; color: #5a1a3a !important; box-shadow: inset 0 -5px 0 var(--hc) !important; }
+body.ysk-sbst-sakura .bx-t.a { box-shadow: inset 0 -5px 0 var(--ac) !important; }
+body.ysk-sbst-sakura .bx-d, body.ysk-sbst-sakura .bx-em { background: #5a1a3a !important; box-shadow: inset 0 0 0 2px #ff9cc6 !important; }
+body.ysk-sbst-sakura .bx-d { color: #fff0f6; text-shadow: 0 2px 0 #c0386e; }
+body.ysk-sbst-sakura .bx-clk { background: #ff9cc6 !important; color: #3a1530; }
+body.ysk-sbst-sakura .sbx-gl { background: linear-gradient(180deg, #7a2a52, #e86aa0) !important; }
+body.ysk-sbst-sakura .ysk-fx i:nth-child(5) { left: 0; right: -180px; top: -140px; bottom: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='70'%3E%3Cellipse cx='14' cy='14' rx='7' ry='4' fill='%23ffc4dd' transform='rotate(30 14 14)'/%3E%3Cellipse cx='60' cy='40' rx='6' ry='3.5' fill='%23ffffff' transform='rotate(-20 60 40)'/%3E%3Cellipse cx='36' cy='60' rx='7' ry='4' fill='%23ff9cc6'/%3E%3C/svg%3E") 0 0 / 90px 70px; animation: yskPetal 1.2s linear infinite, yskGoalIn 6s both; }
+/* 🧊 아이스 (영웅): frozen glass with frost edges and drifting snow; goal = the board cracks and shatters into light */
+@keyframes yskSnow { from { transform: translateY(0); } to { transform: translateY(140px); } }
+body.ysk-sbst-ice .mtc-sb.sbx { background: radial-gradient(120% 80% at 50% 0%, #1e5a86, #0a1f33 70%) !important; box-shadow: inset 0 0 0 2px rgba(190,235,255,.6), inset 0 0 40px rgba(160,220,255,.3) !important; }
+body.ysk-sbst-ice .ysk-fx i:nth-child(1) { left: 0; right: 0; top: -140px; bottom: 0; background: radial-gradient(2px 2px at 20px 20px, #fff, transparent), radial-gradient(1.5px 1.5px at 110px 70px, #e0f4ff, transparent), radial-gradient(2.5px 2.5px at 160px 30px, #fff, transparent), radial-gradient(1.5px 1.5px at 70px 120px, #fff, transparent); background-size: 180px 140px; animation: yskSnow 6s linear infinite; }
+body.ysk-sbst-ice .ysk-fx i:nth-child(2) { inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.35) 0, transparent 12%), linear-gradient(-45deg, rgba(255,255,255,.3) 0, transparent 10%); }
+body.ysk-sbst-ice .bx-t { background: linear-gradient(180deg, rgba(220,245,255,.28), rgba(120,190,230,.16)) !important; color: #f0fbff !important; box-shadow: inset 0 0 0 1px rgba(220,245,255,.7), inset 0 -5px 0 var(--hc), 0 0 16px rgba(160,220,255,.35) !important; backdrop-filter: blur(6px); }
+body.ysk-sbst-ice .bx-t.a { box-shadow: inset 0 0 0 1px rgba(220,245,255,.7), inset 0 -5px 0 var(--ac), 0 0 16px rgba(160,220,255,.35) !important; }
+body.ysk-sbst-ice .bx-d, body.ysk-sbst-ice .bx-em { background: linear-gradient(180deg, rgba(230,248,255,.95), rgba(170,220,245,.95)) !important; box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgba(60,130,180,.5) !important; }
+body.ysk-sbst-ice .bx-d { color: #0a2d4a; text-shadow: 0 1px 0 #fff; }
+body.ysk-sbst-ice .bx-clk { background: #0a2d4a !important; color: #bfeaff; }
+body.ysk-sbst-ice .sbx-gl { background: radial-gradient(100% 120% at 50% 0%, #3a8cc4, #0a1f33 75%) !important; }
+body.ysk-sbst-ice .sbx-gl b { color: #f0fbff; text-shadow: 0 0 18px #9cdcff, 0 4px 0 #0a2d4a; }
+body.ysk-sbst-ice .ysk-fx i:nth-child(5) { inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M200 60L120 0M200 60L60 40M200 60L40 110M200 60L150 120M200 60L260 0M200 60L360 20M200 60L400 90M200 60L280 120M120 0L90 30M60 40L30 20M260 0L300 40M360 20L380 60' stroke='%23e0f6ff' stroke-width='2' fill='none'/%3E%3C/svg%3E") center / 100% 100% no-repeat; filter: drop-shadow(0 0 6px #9cdcff); animation: yskStrike 1.2s 3, yskGoalIn 6s both; }
+/* 🧣 머플러 웨이브 (영웅): the stands hold up team scarves that sway under the board; goal = they swing high */
+@keyframes yskSway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+body.ysk-sbst-scarf .mtc-sb.sbx { background: linear-gradient(180deg, #0b1426, #141d33 60%, #0b1020) !important; }
+body.ysk-sbst-scarf .ysk-fx i:nth-child(-n+4) { bottom: -18px; width: 26%; height: 44px; transform-origin: 50% 100%; background: repeating-linear-gradient(90deg, var(--hc) 0 16px, #fff 16px 22px, color-mix(in srgb, var(--hc) 55%, #000) 22px 30px); border-top: 4px dashed #fff; animation: yskSway 1.4s ease-in-out infinite alternate; }
+body.ysk-sbst-scarf .ysk-fx i:nth-child(1) { left: -2%; } body.ysk-sbst-scarf .ysk-fx i:nth-child(2) { left: 24%; animation-delay: -.5s; background: repeating-linear-gradient(90deg, var(--ac) 0 16px, #fff 16px 22px, color-mix(in srgb, var(--ac) 55%, #000) 22px 30px); }
+body.ysk-sbst-scarf .ysk-fx i:nth-child(3) { left: 50%; animation-delay: -.9s; } body.ysk-sbst-scarf .ysk-fx i:nth-child(4) { left: 76%; animation-delay: -.3s; background: repeating-linear-gradient(90deg, var(--ac) 0 16px, #fff 16px 22px, color-mix(in srgb, var(--ac) 55%, #000) 22px 30px); }
+body.ysk-sbst-scarf .bx-t { background: var(--hc) !important; color: #fff !important; clip-path: none; border-radius: 8px 0 0 8px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.25), inset 0 6px 0 rgba(255,255,255,.18) !important; }
+body.ysk-sbst-scarf .bx-t.a { background: var(--ac) !important; border-radius: 0 8px 8px 0; }
+body.ysk-sbst-scarf .bx-d, body.ysk-sbst-scarf .bx-em { background: #fff !important; box-shadow: inset 0 -4px 0 #d5dbe6 !important; }
+body.ysk-sbst-scarf .bx-d { color: #0b1020; text-shadow: none; }
+body.ysk-sbst-scarf .bx-clk { background: #0b1020 !important; color: #fff; }
+body.ysk-sbst-scarf .mtc-sb.sbx-goal .ysk-fx i:nth-child(-n+4) { opacity: 1; height: 110px; animation-duration: .35s; }
+body.ysk-sbst-scarf .ysk-fx i:nth-child(5) { display: none !important; }
+/* 🌀 은하 소용돌이 (전설): a spiral galaxy turns behind the board, star trails, gold-violet digits; goal = the galaxy spins up and the stars warp */
+@keyframes yskSwirl { to { transform: rotate(360deg); } }
+@keyframes yskWarp { from { transform: scale(.2); opacity: 0; } 30% { opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+body.ysk-sbst-galaxy .mtc-sb.sbx { background: radial-gradient(1px 1px at 10% 20%, #fff, transparent), radial-gradient(1px 1px at 30% 80%, #fff, transparent), radial-gradient(1.4px 1.4px at 70% 15%, #fde68a, transparent), radial-gradient(1px 1px at 88% 65%, #c7d2fe, transparent), radial-gradient(60% 120% at 50% 50%, #1e1145 0, #05030f 70%) !important; box-shadow: inset 0 0 0 1px rgba(196,181,253,.5), inset 0 0 50px rgba(124,58,237,.35) !important; }
+body.ysk-sbst-galaxy .ysk-fx i:nth-child(1) { left: 50%; top: 50%; width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0, rgba(167,139,250,.55) 8%, transparent 20%, rgba(244,114,182,.45) 33%, transparent 45%, rgba(125,211,252,.5) 58%, transparent 70%, rgba(253,230,138,.45) 83%, transparent 95%); -webkit-mask: radial-gradient(circle, #000 0, rgba(0,0,0,.8) 20%, transparent 62%); mask: radial-gradient(circle, #000 0, rgba(0,0,0,.8) 20%, transparent 62%); filter: blur(6px); animation: yskSwirl 24s linear infinite; }
+body.ysk-sbst-galaxy .ysk-fx i:nth-child(2) { left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(circle, #fff 0, #fde68a 14%, rgba(167,139,250,.6) 40%, transparent 70%); }
+body.ysk-sbst-galaxy .ysk-fx i:nth-child(3) { inset: 0; background: radial-gradient(1.6px 1.6px at 15% 40%, #fff, transparent), radial-gradient(1.6px 1.6px at 40% 70%, #fde68a, transparent), radial-gradient(1.6px 1.6px at 62% 30%, #fff, transparent), radial-gradient(1.6px 1.6px at 85% 55%, #c7d2fe, transparent); animation: sbxTw 2.2s ease-in-out infinite; }
+body.ysk-sbst-galaxy .ysk-fx i:nth-child(4) { left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%; border: 1px dashed rgba(221,214,254,.35); animation: yskSwirl 60s linear infinite reverse; }
+body.ysk-sbst-galaxy .bx-t { background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 40%, rgba(20,10,50,.75)), rgba(8,4,24,.8)) !important; color: #f5f3ff !important; box-shadow: inset 0 0 0 1px rgba(196,181,253,.55), inset 0 -5px 0 var(--hc), 0 0 20px rgba(139,92,246,.35) !important; backdrop-filter: blur(4px); }
+body.ysk-sbst-galaxy .bx-t.a { background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 40%, rgba(20,10,50,.75)), rgba(8,4,24,.8)) !important; box-shadow: inset 0 0 0 1px rgba(196,181,253,.55), inset 0 -5px 0 var(--ac), 0 0 20px rgba(139,92,246,.35) !important; }
+body.ysk-sbst-galaxy .bx-d, body.ysk-sbst-galaxy .bx-em { background: radial-gradient(120% 100% at 50% 0%, #3b1d7a, #0b0620 80%) !important; box-shadow: inset 0 0 0 1px rgba(253,230,138,.55), 0 0 24px rgba(124,58,237,.5) !important; }
+body.ysk-sbst-galaxy .bx-d { color: transparent; background-image: linear-gradient(180deg, #fff 0, #fde68a 40%, #c4b5fd 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; text-shadow: none; filter: drop-shadow(0 0 12px rgba(196,181,253,.9)); }
+body.ysk-sbst-galaxy .bx-clk { background: linear-gradient(90deg, #7c3aed, #db2777) !important; color: #fff; }
+body.ysk-sbst-galaxy .sbx-gl { background: radial-gradient(70% 140% at 50% 50%, #3b1d7a, #05030f 80%) !important; }
+body.ysk-sbst-galaxy .sbx-gl b { color: #fff; text-shadow: 0 0 16px #c4b5fd, 0 0 40px #8b5cf6, 6px 0 0 rgba(244,114,182,.7), -6px 0 0 rgba(125,211,252,.7); }
+body.ysk-sbst-galaxy .mtc-sb.sbx-goal .ysk-fx i:nth-child(1) { opacity: 1; animation-duration: 2s; }
+body.ysk-sbst-galaxy .mtc-sb.sbx-goal .ysk-fx { z-index: 4; }
+body.ysk-sbst-galaxy .ysk-fx i:nth-child(5) { left: 50%; top: 50%; width: 700px; height: 700px; margin: -350px 0 0 -350px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,255,255,.9) 0 .6deg, transparent .6deg 7deg); -webkit-mask: radial-gradient(circle, transparent 10%, #000 30%, transparent 60%); mask: radial-gradient(circle, transparent 10%, #000 30%, transparent 60%); animation: yskWarp .7s ease-in infinite, yskGoalIn 6s both; }
+/* 🔥🕊 황금 불사조 (신화): a golden phoenix spreads its wings behind the score, ember rain, rotating sun rays, molten gold digits; goal = rebirth burst */
+@keyframes yskWing { from { transform: rotate(-6deg) scaleY(.94); } to { transform: rotate(6deg) scaleY(1.04); } }
+body.ysk-sbst-phoenix .mtc-sb.sbx { background: radial-gradient(60% 130% at 50% 40%, #7a1a04 0, #2a0602 55%, #0b0202 100%) !important; box-shadow: inset 0 0 0 2px #c8962a, inset 0 0 0 4px #2a0602, inset 0 0 0 5px #ffb21e, inset 0 0 60px rgba(255,120,0,.3) !important; }
+body.ysk-sbst-phoenix .ysk-fx i:nth-child(1) { left: 50%; top: 50%; width: 1000px; height: 1000px; margin: -500px 0 0 -500px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,178,30,.16) 0 6deg, transparent 6deg 14deg); animation: yskSwirl 30s linear infinite; }
+body.ysk-sbst-phoenix .ysk-fx i:nth-child(2), body.ysk-sbst-phoenix .ysk-fx i:nth-child(3) { top: -6%; width: 46%; height: 112%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120' preserveAspectRatio='none'%3E%3Cpath d='M200 70C160 60 120 20 20 0 50 20 70 34 84 44 50 40 26 44 0 58 40 56 70 60 96 66 70 72 46 86 30 110 70 92 110 82 150 84 170 84 190 80 200 76Z' fill='%23ff9a1f'/%3E%3Cpath d='M200 72C170 66 140 44 90 34 112 46 126 56 136 64 110 64 92 70 76 80 110 74 150 76 200 76Z' fill='%23fff1b8'/%3E%3C/svg%3E") center / 100% 100% no-repeat; opacity: .55; filter: drop-shadow(0 0 12px rgba(255,140,0,.7)); animation: yskWing 2.2s ease-in-out infinite alternate; }
+body.ysk-sbst-phoenix .ysk-fx i:nth-child(2) { right: 50%; transform-origin: 100% 60%; }
+body.ysk-sbst-phoenix .ysk-fx i:nth-child(3) { left: 50%; transform-origin: 0 60%; scale: -1 1; animation-delay: -1.1s; }
+body.ysk-sbst-phoenix .ysk-fx i:nth-child(4) { left: 0; right: 0; top: -120px; bottom: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120'%3E%3Ccircle cx='20' cy='20' r='1.8' fill='%23ffcf5a'/%3E%3Ccircle cx='90' cy='70' r='1.4' fill='%23ff8a3d'/%3E%3Ccircle cx='150' cy='30' r='2' fill='%23fff1b8'/%3E%3Ccircle cx='60' cy='100' r='1.3' fill='%23ffb21e'/%3E%3C/svg%3E") 0 0 / 180px 120px; animation: yskRise 3.4s linear infinite; }
+body.ysk-sbst-phoenix .bx-t { background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 35%, #2a0a05), #120302) !important; color: #fff1b8 !important; box-shadow: inset 0 0 0 1.5px #c8962a, inset 0 -5px 0 var(--hc), 0 0 22px rgba(255,120,0,.35) !important; }
+body.ysk-sbst-phoenix .bx-t.a { background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 35%, #2a0a05), #120302) !important; box-shadow: inset 0 0 0 1.5px #c8962a, inset 0 -5px 0 var(--ac), 0 0 22px rgba(255,120,0,.35) !important; }
+body.ysk-sbst-phoenix .bx-d, body.ysk-sbst-phoenix .bx-em { background: linear-gradient(180deg, #3a0c04, #120302) !important; box-shadow: inset 0 0 0 2px #ffb21e, 0 0 26px rgba(255,140,0,.5) !important; }
+body.ysk-sbst-phoenix .bx-d { color: transparent; background-image: linear-gradient(180deg, #fff8e0 0, #ffd23e 35%, #ff7a1f 70%, #c42204 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; text-shadow: none; filter: drop-shadow(0 0 10px rgba(255,150,0,.9)); }
+body.ysk-sbst-phoenix .bx-em img { box-shadow: 0 0 0 3px #ffb21e, 0 0 0 5px #3a0c04, 0 0 22px #ff9a1f !important; }
+body.ysk-sbst-phoenix .bx-clk { background: linear-gradient(180deg, #ffd23e, #ff7a1f) !important; color: #2a0602; }
+body.ysk-sbst-phoenix .sbx-gl { background: radial-gradient(70% 140% at 50% 50%, #ff9a1f 0, #c42204 40%, #2a0602 85%) !important; }
+body.ysk-sbst-phoenix .sbx-gl b { color: #fff8e0; text-shadow: 0 0 20px #ffb21e, 0 0 50px #ff5a00, 0 4px 0 #7a1a04; }
+body.ysk-sbst-phoenix .mtc-sb.sbx-goal .ysk-fx i:nth-child(-n+3) { opacity: 1; }
+body.ysk-sbst-phoenix .mtc-sb.sbx-goal .ysk-fx i:nth-child(2), body.ysk-sbst-phoenix .mtc-sb.sbx-goal .ysk-fx i:nth-child(3) { opacity: .9; animation-duration: .3s; }
+body.ysk-sbst-phoenix .ysk-fx i:nth-child(5) { left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; box-shadow: 0 0 0 6px #fff1b8, 0 0 0 16px #ffb21e, 0 0 0 30px rgba(255,122,31,.7); animation: yskWarp .9s ease-out 4, yskGoalIn 6s both; }
+
+/* ══ rarity you can see (jacob "차등을 확실하게"): 전설 skins get a gold runner around the board, 신화 a double prism runner and a breathing aura ══ */
+.ysk-tier { display: none; }
+body:is(.ysk-sbst-aurora, .ysk-sbst-gold, .ysk-sbst-champ, .ysk-sbst-galaxy, .ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix) .ysk-tier { display: block; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; padding: 3px;
+  background: conic-gradient(from var(--bga), transparent 0 55%, #b8841c 72%, #fff6c8 80%, #f2c94c 86%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: bgmSpin 3.6s linear infinite; }
+body:is(.ysk-sbst-aurora, .ysk-sbst-gold, .ysk-sbst-champ, .ysk-sbst-galaxy) .mtc-sb.sbx { box-shadow: 0 0 0 1px rgba(242,201,76,.45), 0 0 22px rgba(242,201,76,.22) !important; }
+body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix) .ysk-tier { padding: 4px; background: conic-gradient(from var(--bga), #ff3d6e, #ffb21e, #fff6c8, #3df2ff, #a78bfa, #ff3df2, #ff3d6e); animation-duration: 2.6s; }
+body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix) .ysk-tier::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; background: conic-gradient(from calc(var(--bga) * -1), transparent 0 70%, #fff 85%, transparent 100%); -webkit-mask: inherit; mask: inherit; }
+@keyframes yskAura { 0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,.4), 0 0 26px rgba(255,120,60,.35), 0 0 60px rgba(167,139,250,.25); } 50% { box-shadow: 0 0 0 1px rgba(255,255,255,.6), 0 0 40px rgba(255,120,60,.55), 0 0 90px rgba(167,139,250,.45); } }
+body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix) .mtc-sb.sbx { animation: yskAura 3s ease-in-out infinite; }
+body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix) .mtc-sb.sbx-goal .ysk-tier { animation-duration: .6s; }
+@media (prefers-reduced-motion: reduce) { .ysk-tier, .ysk-tier::after { animation: none !important; } }
+body.ysk-sbst-cosmic .mtc-sb.sbx { animation: yskStars 40s linear infinite, yskAura 3s ease-in-out infinite; }
