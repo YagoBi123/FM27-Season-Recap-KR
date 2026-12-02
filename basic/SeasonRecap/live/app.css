@@ -5431,3 +5431,18 @@ body.mini #toasts { left: 8px; right: 8px; bottom: 8px; width: auto; gap: 6px; }
 .mfl-tl .tl-c { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .mfl-tl .tl-c i { font-style: normal; font-size: 10px; } .mfl-tl .tl-row.us .tl-c { flex-direction: row-reverse; color: var(--ink); }
 .mfl-tl .tl-row, .mfl-tl .tl-head { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0; border-radius: 0; min-height: 0; }
 .mfl-tl .tl-row.c { min-height: 22px; } .mfl-tl .tl-row.g { margin: 3px 0; }
+.ltable .tbl-old { margin: 2px 0 6px; font-size: 11.5px; color: var(--muted); }
+/* v5.17.9: 경기 기록실 — the report gets the room, the list and the totals stay narrow and dense */
+@media (min-width: 1101px) { .mtc-cols { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) !important; } }
+.mtc-cols .mtc-list { gap: 3px; }
+.mtc-cols .mtc-row { grid-template-columns: 22px 22px minmax(0,1fr) auto auto; gap: 7px; padding: 5px 8px; }
+.mtc-cols .mtc-row .res { width: 20px; height: 20px; font-size: 10.5px; } .mtc-cols .mtc-row .mtc-crest { width: 22px; height: 22px; }
+.mtc-cols .mtc-row .nm b { font-size: 12.5px; } .mtc-cols .mtc-row .nm small { font-size: 10.5px; } .mtc-cols .mtc-row strong { font-size: 13.5px; }
+.mtc-cols .mtc-row .xg { min-width: 46px; } .mtc-cols .mtc-row .xgb { width: 44px; }
+.mtc-seasonc .mtc-sr { padding: 4px 2px; font-size: 11.5px; gap: 4px; }
+/* 코치 리포트: a slim head row (grade, small photo, one line) and the good / fix boxes tighter */
+.mtc-review.cr .cr-head { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; margin-bottom: 8px; }
+.mtc-review.cr .cr-head > .ca-grade { min-width: 0; padding: 4px 0; border-radius: 10px; } .mtc-review.cr .cr-head > .ca-grade b { font-size: 24px; } .mtc-review.cr .cr-head > .ca-grade small { font-size: 10px; }
+.mtc-review.cr .cr-head .co-box { align-items: center; padding: 6px 10px; }
+.mtc-review.cr .cr-head .co-box .co-av { width: 56px !important; height: 56px !important; flex: none; }
+.mtc-review.cr .cr-two { gap: 8px; margin-bottom: 6px; } .mtc-review.cr .cr-two .ca-list { padding: 6px 10px; } .mtc-review.cr .cr-two .ca-list h5 { margin: 0 0 2px; font-size: 12.5px; } .mtc-review.cr .cr-two .ca-list p { margin: 2px 0; font-size: 12px; }
