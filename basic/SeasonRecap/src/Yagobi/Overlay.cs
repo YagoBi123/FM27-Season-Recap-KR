@@ -372,7 +372,17 @@ namespace Yagobi
         {
             if (_moving) return;
             place = place ?? "tr";
-            if (place.StartsWith("free:", StringComparison.Ordinal))
+            if (place.StartsWith("pinb:", StringComparison.Ordinal) || place.StartsWith("pint:", StringComparison.Ordinal))
+            {
+                // v5.18.8: a fixed corner (right edge at fx; bottom (pinb) or top (pint) at fy). The window grows away from it,
+                // so a longer or shorter caption never moves the corner.
+                var p = place.Split(':');
+                if (p.Length == 3 && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double px)
+                    && double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double py) && px >= 0 && px <= 1 && py >= 0 && py <= 1)
+                { _fx = px; _fy = py; _place = p[0]; }
+                else _place = "tr";
+            }
+            else if (place.StartsWith("free:", StringComparison.Ordinal))
             {
                 var p = place.Split(':');
                 if (p.Length == 3 && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double fx)
@@ -394,12 +404,14 @@ namespace Yagobi
                 : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - _size.Width - marginX
                 : area.Left + (area.Width - _size.Width) / 2;
             int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
+            bool pin = _place == "pinb" || _place == "pint";
             if (_place == "free") { x = area.Left + (int)(_fx * area.Width); y = area.Top + (int)(_fy * area.Height); }
-            if (!_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
+            if (pin) { x = area.Left + (int)(_fx * area.Width) - _size.Width; y = _place == "pinb" ? area.Top + (int)(_fy * area.Height) - _size.Height : area.Top + (int)(_fy * area.Height); }
+            if (!pin && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
-            // v5.18.8 safe zone: never reach into the bottom fifth of the game screen (FM's commentary bar and our player strip).
-            int safeBottom = area.Bottom - (int)(area.Height * 0.2);
+            // v5.18.8 safe zone: never reach into the bottom quarter of the game screen (FM's commentary bar and our player strip).
+            int safeBottom = area.Bottom - (int)(area.Height * 0.25);
             if (y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }

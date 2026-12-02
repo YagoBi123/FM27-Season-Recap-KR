@@ -7619,3 +7619,19 @@ html.overlay #ovRoot.cap .cap-olds { display: none !important; }
 .yach-card .ach-r { background: rgba(127,127,127,.06); }
 .hl-cards { display: block; }
 .hl-cards .fcd-grid { margin-top: 10px; }
+
+/* v5.18.8 caption styles (jacob picked "A 나 C, 고를 수 있게"). A: improved bubble (default). C: corner card. Solid colours only. */
+html.overlay #ovRoot.cap.st-a p { border: 3px solid var(--capc,#e0453a) !important; border-radius: 10px !important; padding: 11px 18px !important; font-size: 21px !important; line-height: 1.5 !important; -webkit-line-clamp: 2 !important; box-shadow: none !important; max-width: 600px; background: #ffffff !important; color: #141a26 !important; }
+html.overlay #ovRoot.cap.st-a .cap-bd:before, html.overlay #ovRoot.cap.st-a .cap-bd:after, html.overlay #ovRoot.cap.st-c .cap-bd:before, html.overlay #ovRoot.cap.st-c .cap-bd:after { display: none !important; }
+html.overlay #ovRoot.cap.st-a .cap-nm b { background: var(--capc,#e0453a) !important; color: #ffffff !important; box-shadow: none !important; border-radius: 4px; padding: 2px 10px; font-size: 14px; }
+html.overlay #ovRoot.cap.st-a .cap-nm i { background: #ffffff !important; color: var(--capc,#e0453a) !important; box-shadow: inset 0 0 0 2px var(--capc,#e0453a) !important; border-radius: 4px; padding: 2px 7px; font-size: 12px; font-weight: 900; }
+html.overlay #ovRoot.cap.st-a .cap-row { align-items: flex-end; }
+html.overlay #ovRoot.cap.st-c { width: 440px !important; min-width: 440px !important; max-width: 440px !important; padding: 0 !important; }
+html.overlay #ovRoot.cap.st-c .cap-row { width: 440px; box-sizing: border-box; align-items: center; gap: 12px; padding: 10px 14px; background: #0e1626; border: 3px solid var(--capc,#e0453a); border-radius: 12px; }
+html.overlay #ovRoot.cap.st-c .cap-ph { zoom: .62 !important; padding: 4px; }
+html.overlay #ovRoot.cap.st-c .cap-ph .co-av { box-shadow: 0 0 0 4px var(--capc,#e0453a) !important; }
+html.overlay #ovRoot.cap.st-c .cap-bd { zoom: 1 !important; margin: 0 !important; flex: 1 1 auto; min-width: 0; }
+html.overlay #ovRoot.cap.st-c .cap-nm { margin: 0 0 3px 0 !important; }
+html.overlay #ovRoot.cap.st-c .cap-nm b { background: transparent !important; color: #ffffff !important; box-shadow: none !important; padding: 0 !important; font-size: 15px; font-weight: 900; }
+html.overlay #ovRoot.cap.st-c .cap-nm i { background: var(--capc,#e0453a) !important; color: #ffffff !important; box-shadow: none !important; border-radius: 4px; padding: 1px 6px; font-size: 11.5px; margin-left: 6px; }
+html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8 !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; font-size: 16px !important; line-height: 1.5 !important; -webkit-line-clamp: 2 !important; max-width: none !important; }
