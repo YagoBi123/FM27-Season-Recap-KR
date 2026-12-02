@@ -54,6 +54,8 @@ namespace SeasonReview
         public const string YouthPlayers = "YouthPlayers", YouthPlayers2 = "YouthPlayers2", Promises = "Promises", HappinessIssues = "HappinessIssues";
         // v5.2: the manager's shortlist (the game's path is tried two ways; an empty list hides the comparison).
         public const string Shortlist = "Shortlist", Shortlist2 = "Shortlist2";
+        /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
+        public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
         /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
         public const int ShortlistMax = 40;
         // v5.0: the youth teams' own matches (youth league, FA Youth Cup…).
@@ -383,13 +385,19 @@ namespace SeasonReview
                 Team + ".Captain.Name", Team + ".ViceCaptain.Name");
 
             spec.Object("GameCurrentManager", new Spec { AwardHistory = true }.Value("Name"), AwardManager);
+            // v5.17.5: the game's own picks (visible on the competition's awards screens).
+            var bestTeamPick = new Spec().Value("Player.Name", "Position", "PositionString", "Team.Name", "AverageRating", "Goals", "Appearances");
+            spec.Object(Division + ".LatestTeamOfTheWeekAwardData", new Spec().Value("Name", "AwardPeriodString", "MediaNewsSubjectString")
+                .List("SquadOfPlayers", bestTeamPick, 11, GameTotw), GameTotw);
+            spec.List(Division + ".AwardList", new Spec().Value("Name", "AwardPeriodString").List("SquadOfPlayers", bestTeamPick, 11, GameAwardTeams), 30, GameAwardTeams);
             spec.Object(Team, new Spec { AwardHistory = true, SeasonHonours = true }.Value("Name"), AwardTeam);
             spec.List(Team + ".Players", new Spec { AwardHistory = true, PlayerPath = "", PlayerInjuryHistory = true }.Value(
                 "Name", "Age", "ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
                 "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", InjuryHistory.PlayerSeasonCount,
-                "FullContract.EndDate", "FullContract.Wage", "SquadNumber", "ClubJoinDate")
+                "FullContract.EndDate", "FullContract.Wage", "SquadNumber", "ClubJoinDate", "IsLoanIn", "OnLoanFrom.Name")
                 .Value(YouthValues)
-                .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 80, Players);
+                .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray())
+                .Value(HiddenValues.AbilityPaths), 80, Players); // v5.17.5: read only when the person turned CA/PA on (the reader skips them otherwise)
 
             // v5.0: the youth teams (U18 / U21 or as the club names them), read like the first team.
             foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam.Players", YouthPlayers), (Club + ".SecondHighestLevelYouthTeam.Players", YouthPlayers2) })

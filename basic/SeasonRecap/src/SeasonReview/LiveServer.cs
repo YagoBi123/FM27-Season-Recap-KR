@@ -170,6 +170,21 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"on\":" + (Plugin.PanelEnabled.Value ? "true" : "false") + ",\"key\":\"" + (Plugin.PanelHotkeyText.Value ?? "").Replace("\"", "") + "\"}");
                         return;
                     }
+                    if (path == "/api/capa")
+                    {
+                        // v5.17.5: CA/PA opt-in from Yagobi's settings (off / ca / both). Off by default; applies from the next read.
+                        if (method == "POST")
+                        {
+                            string q = target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "";
+                            string mode = q.Contains("mode=both") ? "both" : q.Contains("mode=ca") ? "ca" : "off";
+                            Plugin.CaPaMode.Value = mode;
+                            HiddenValues.AbilityMode = mode == "both" ? 2 : mode == "ca" ? 1 : 0;
+                            if (HiddenValues.AbilityMode == 0) HiddenValues.AbilityNamesSeen.Clear();
+                            LiveHub.RequestRefresh();
+                        }
+                        Send(stream, 200, "application/json", "{\"mode\":\"" + (Plugin.CaPaMode?.Value ?? "off").Replace("\"", "") + "\"}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/training/apply")
                     {
                         // v5.15: individual-training orders; the next read sends them to the game.
@@ -275,7 +290,7 @@ namespace SeasonReview
                     LiveHub.Touch();
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
-                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + "}");
                     return;
                 case "/api/live":
                     LiveHub.Touch();

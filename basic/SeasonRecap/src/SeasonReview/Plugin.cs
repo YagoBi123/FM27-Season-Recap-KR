@@ -27,6 +27,7 @@ namespace SeasonReview
         internal static ConfigEntry<string> HotkeyText;
         internal static ConfigEntry<bool> ProbeHotkey;
         internal static ConfigEntry<bool> LiveMatchTable;
+        internal static ConfigEntry<string> CaPaMode;
         internal static ConfigEntry<bool> RawDump;
         internal static ConfigEntry<bool> PanelEnabled;
         internal static ConfigEntry<bool> AutoOpenPanel;
@@ -104,6 +105,9 @@ namespace SeasonReview
                 "Yagobi: a dashboard of the running season on this PC only (http://127.0.0.1:port/). Open it from the review window's Yagobi button.");
             LiveMatchTable = Config.Bind("Live", "MatchTable", true,
                 "During a match, read the live league table and the other scores for Yagobi every 20 seconds (only while Yagobi is open). false = never read during matches.");
+            CaPaMode = Config.Bind("Live", "CaPaMode", "off",
+                "CA/PA in Yagobi (the person's own choice in its settings): off = never read (default), ca = current ability only, both = current and potential ability.");
+            HiddenValues.AbilityMode = CaPaMode.Value == "both" ? 2 : CaPaMode.Value == "ca" ? 1 : 0;
             LivePort = Config.Bind("Live", "Port", 27027,
                 "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
@@ -143,11 +147,68 @@ namespace SeasonReview
                 return;
             }
 
-            AddComponent<SeasonReviewBehaviour>();
+            CheckLoader();
+            try { AddComponent<SeasonReviewBehaviour>(); }
+            catch (Exception e)
+            {
+                // v5.17.4 (GitHub #4): an older copy of this mod (same class names) loaded first and took the names, so
+                // this copy cannot run. Say which file it is, in the log and on Yagobi's waiting screen, instead of
+                // leaving Yagobi at "FM27을 기다리고 있어요" with nothing to go on.
+                string others = OtherCopies();
+                L.LogError("Season Review could not start: " + e.Message + (others.Length > 0
+                    ? " Another copy of Season Recap is installed and loaded first: " + others + ". Delete it (or rename .dll to .dll.off) and restart FM27."
+                    : " Another mod may use the same names."));
+                LiveHub.Problem = "dup|" + (others.Length > 0 ? others : "?");
+                LiveServer.Start(); // only so Yagobi can show the reason
+                return;
+            }
             UpdateNotice.Start();
             LiveServer.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
             L.LogInfo($"Automatic season review: report {AutoReport.Value}, popup {PanelEnabled.Value && AutoOpenPanel.Value}.");
+        }
+
+        /// <summary>v5.17.4 (GitHub #5): BepInEx builds older than be.785 hand the game an empty name for every value
+        /// this mod asks for, so nothing is ever read ("감독 중인 구단과 시즌을 확인할 수 없습니다"). Logged and kept
+        /// for Yagobi's waiting screen; reading still goes ahead (a newer copy of the same build number may work).</summary>
+        private static void CheckLoader()
+        {
+            try
+            {
+                var info = typeof(Paths).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+                var m = System.Text.RegularExpressions.Regex.Match(info, @"be\.(\d+)");
+                if (!m.Success) return;
+                int build = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (build >= MinLoaderBuild) return;
+                L.LogWarning($"BepInEx {info} is older than be.{MinLoaderBuild}: this mod may not be able to read the game with it. Run Install_FM27 again to update BepInEx.");
+                LiveHub.Problem = "oldloader|be." + build;
+            }
+            catch (Exception) { }
+        }
+
+        internal const int MinLoaderBuild = 785;
+
+        /// <summary>Other Season Recap DLLs in the plugins folder (paths relative to it), "" when none.</summary>
+        private static string OtherCopies()
+        {
+            try
+            {
+                string own = typeof(Plugin).Assembly.Location ?? "";
+                string root = Paths.PluginPath;
+                var found = new List<string>();
+                foreach (string f in Directory.GetFiles(root, "*.dll", SearchOption.AllDirectories))
+                {
+                    if (string.Equals(Path.GetFullPath(f), Path.GetFullPath(own), StringComparison.OrdinalIgnoreCase)) continue;
+                    string name = Path.GetFileNameWithoutExtension(f);
+                    string product = "";
+                    try { var vi = System.Diagnostics.FileVersionInfo.GetVersionInfo(f); product = (vi.ProductName ?? "") + " " + (vi.FileDescription ?? ""); } catch (Exception) { }
+                    bool ours = name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)
+                        || product.IndexOf("Season Recap", StringComparison.OrdinalIgnoreCase) >= 0 || product.IndexOf("SeasonReview", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (ours) found.Add(f.Substring(root.Length).TrimStart('\\', '/'));
+                }
+                return string.Join(", ", found.Take(4));
+            }
+            catch (Exception) { return ""; }
         }
 
         /// <summary>" (abc1234)": the commit the DLL was built from, so an outdated copy in the

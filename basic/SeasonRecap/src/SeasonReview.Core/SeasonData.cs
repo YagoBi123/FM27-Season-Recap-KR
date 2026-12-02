@@ -74,10 +74,16 @@ namespace SeasonReview
         public DateTime? ContractEnd;
         /// <summary>v5.17.1: the day he joined the club (ClubJoinDate), for 입단 몇 년 차.</summary>
         public DateTime? ClubJoined;
+        /// <summary>v5.17.5: the game says he is here on loan (IsLoanIn), and from which club (OnLoanFrom.Name).
+        /// Unlike the season's transfer list, this also knows loans that started last season.</summary>
+        public bool? LoanIn;
+        public string LoanFrom;
         /// <summary>Weekly wage in pounds, when the game gives it (FullContract.Wage).</summary>
         public double? WeeklyWage;
         /// <summary>Shirt number, when the game gives it (SquadNumber).</summary>
         public int? SquadNumber;
+        /// <summary>v5.17.5: CA / PA, only when the person turned that on in Yagobi's settings.</summary>
+        public int? Ca, Pa;
         /// <summary>Most used starting position (e.g. "DCL") and its line (0 goalkeeper … 5 striker)
         /// from the season's starting line-ups; null / -1 when the player never started.</summary>
         public string Position;
@@ -175,6 +181,12 @@ namespace SeasonReview
         public SeasonDetails Details;
         public ReportArtwork Artwork;
         public List<SeasonAward> Awards = new();
+        /// <summary>v5.17.5: the game's own Team of the Week, and award line-ups such as Team of the Year.</summary>
+        public List<BestPick> GameTeamOfWeek = new();
+        public string GameTeamOfWeekTitle;
+        public List<GameAwardTeam> GameAwardTeams = new();
+        internal sealed class BestPick { public string Name, Position, Team; public double? Rating; public int? Goals, Apps; }
+        internal sealed class GameAwardTeam { public string Name, Period; public List<BestPick> Players = new(); }
         public readonly Dictionary<string, uint> CompetitionIds = new(StringComparer.Ordinal);
         public readonly HashSet<string> ConfirmedTitles = new(StringComparer.OrdinalIgnoreCase);
         public uint? ClubArtworkId;
@@ -362,6 +374,7 @@ namespace SeasonReview
             Section("players", () => BuildPlayers(r, data));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
+            Section("game-teams", () => ReadGameTeams(r, data));
             Section("lastmatch", () => data.LastMatchRaw = LiveMatch.Fixture(r, SeasonSpec.MatchLast));
             Section("training", () => data.TrainingRaw = r.Items(SeasonSpec.Training).FirstOrDefault());
             Section("training-youth", () => { data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth1)); data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth2)); });
@@ -885,6 +898,10 @@ namespace SeasonReview
                     Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
                     ContractEnd = Date(p.Get("FullContract.EndDate")),
                     ClubJoined = Date(p.Get("ClubJoinDate")),
+                    LoanIn = string.IsNullOrWhiteSpace(p.Get("IsLoanIn")) ? (bool?)null : Bool(p.Get("IsLoanIn")) || p.Get("IsLoanIn").Trim() == "1",
+                    LoanFrom = Text(p.Get("OnLoanFrom.Name")),
+                    Ca = HiddenValues.AbilityMode >= 1 ? Positive(Int(p.Get("CurrentAbility")) ?? Int(p.Get("CurrentAbility.PropertyValue"))) : null,
+                    Pa = HiddenValues.AbilityMode >= 2 ? Positive(Int(p.Get("PotentialAbility")) ?? Int(p.Get("PotentialAbility.PropertyValue"))) : null,
                     WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue"))),
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
                     Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
@@ -904,6 +921,33 @@ namespace SeasonReview
         /// are therefore kept out of the club's statistics, and players who joined during the
         /// season are flagged. Both are recognised from this season's transfers.
         /// </summary>
+        private static SeasonData.BestPick ReadPick(GameRecord p)
+        {
+            string name = Text(p.Get("Player.Name"));
+            if (name == null) return null;
+            return new SeasonData.BestPick
+            {
+                Name = name, Position = Text(p.Get("PositionString")) ?? Text(p.Get("Position")), Team = Text(p.Get("Team.Name")),
+                Rating = Number(p.Get("AverageRating")), Goals = Int(p.Get("Goals")), Apps = Int(p.Get("Appearances")),
+            };
+        }
+
+        /// <summary>v5.17.5: the league's Team of the Week and its award line-ups, as the game shows them.</summary>
+        private static void ReadGameTeams(GameRecord r, SeasonData data)
+        {
+            foreach (var w in r.Items(SeasonSpec.GameTotw))
+            {
+                data.GameTeamOfWeekTitle = Text(w.Get("AwardPeriodString")) ?? Text(w.Get("MediaNewsSubjectString")) ?? Text(w.Get("Name"));
+                foreach (var p in w.Items(SeasonSpec.GameTotw)) if (ReadPick(p) is { } pick) data.GameTeamOfWeek.Add(pick);
+            }
+            foreach (var a in r.Items(SeasonSpec.GameAwardTeams))
+            {
+                var team = new SeasonData.GameAwardTeam { Name = Text(a.Get("Name")), Period = Text(a.Get("AwardPeriodString")) };
+                foreach (var p in a.Items(SeasonSpec.GameAwardTeams)) if (ReadPick(p) is { } pick) team.Players.Add(pick);
+                if (team.Name != null && team.Players.Count >= 5) data.GameAwardTeams.Add(team);
+            }
+        }
+
         private static void MarkLoansAndLateArrivals(SeasonData data)
         {
             var loanedOut = new Dictionary<string, TransferDeal>(StringComparer.Ordinal);
