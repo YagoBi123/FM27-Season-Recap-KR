@@ -28,6 +28,11 @@ namespace Yagobi
         private bool _moving;
         private bool _clickThrough = true;
         private double _fx, _fy;
+        // v5.17.2: shown only while the game (or Yagobi) is the window in front, unless the user keeps it on top always.
+        private bool _gameOnly = true, _fgOk = true, _moveAck;
+        private int _fgEvery;
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
         /// <summary>The user finished moving the panel.</summary>
         public event Action MoveDone;
@@ -74,6 +79,7 @@ namespace Yagobi
         private void AltTick()
         {
             if (IsDisposed || !IsHandleCreated) return;
+            if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (!_shown || _moving) { if (_altOn) { _altOn = false; _drag = false; AltHint(false); if (!_moving) ClickThrough(true); } return; }
             bool alt = GetAsyncKeyState(0x12) < 0, left = GetAsyncKeyState(0x01) < 0, right = GetAsyncKeyState(0x02) < 0;
             var cursor = Cursor.Position;
@@ -114,6 +120,29 @@ namespace Yagobi
             catch (Exception e) { YLog.Write("오버레이 위치 저장 실패: " + e.Message); }
         }
 
+        /// <summary>The window in front belongs to the game, to Yagobi itself, or the user wants the panel everywhere.</summary>
+        private bool ForegroundOk()
+        {
+            if (!_gameOnly || _moving) return true;
+            try
+            {
+                var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return true;
+                GetWindowThreadProcessId(fg, out uint pid);
+                if (pid == (uint)Process.GetCurrentProcess().Id) return true;
+                using (var pr = Process.GetProcessById((int)pid))
+                {
+                    string n = pr.ProcessName ?? "";
+                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (Exception) { return true; }
+        }
+
+        private void ApplyOpacity()
+        {
+            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk ? 0.95 : 0; } catch (Exception) { }
+        }
+
         protected override bool ShowWithoutActivation => true;
 
         protected override CreateParams CreateParams
@@ -148,6 +177,8 @@ namespace Yagobi
         {
             if (message == null) return;
             if (message == "ov:movedone") { EndMove(); return; }
+            if (message == "ov:moving") { _moveAck = true; return; }
+            if (message == "ov:fg:any" || message == "ov:fg:game") { _gameOnly = message == "ov:fg:game"; _fgOk = ForegroundOk(); ApplyOpacity(); return; }
             if (message.StartsWith("ov:pos:", StringComparison.Ordinal))
             {
                 var d = message.Substring(7).Split(':');
@@ -162,7 +193,7 @@ namespace Yagobi
                 }
                 return;
             }
-            if (message == "ov:hide") { if (_moving) return; _shown = false; Opacity = 0; return; }
+            if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             var parts = message.Substring(8).Split('x');
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
@@ -173,7 +204,7 @@ namespace Yagobi
             _shown = true;
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
             else Place();
-            Opacity = _moving ? 0.98 : 0.95;
+            ApplyOpacity();
         }
 
         /// <summary>Rounded corners (the window itself is a plain rectangle).</summary>
@@ -210,16 +241,19 @@ namespace Yagobi
         {
             try
             {
-                _moving = true;
-                ClickThrough(false);
+                _moving = true; _moveAck = false;
+                ClickThrough(false); ApplyOpacity();
                 // The page may still be loading: ask a few times (asking twice does no harm).
                 foreach (int wait in new[] { 0, 1200, 2500, 4000 })
                 {
                     if (wait > 0) await Task.Delay(wait);
                     if (!_moving || IsDisposed) return;
-                    if (_shown && wait > 0) return;
+                    if (_moveAck) return;
                     try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMove&&window.__ovMove(true)"); } catch (Exception) { }
                 }
+                await Task.Delay(3000);
+                // The page never showed the sample: do not stay in a move nobody can finish (the panel would not go away).
+                if (_moving && !_moveAck && !IsDisposed) { YLog.Write("오버레이 옮기기: 화면이 견본을 띄우지 못해 끝냄"); EndMove(); }
             }
             catch (Exception e) { YLog.Write("오버레이 옮기기 시작 실패: " + e.Message); EndMove(); }
         }
@@ -232,7 +266,7 @@ namespace Yagobi
             _moving = false;
             try
             {
-                ClickThrough(true);
+                ClickThrough(true); _fgOk = ForegroundOk(); ApplyOpacity();
                 var area = GameScreen().Bounds;
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
                 _fy = Math.Max(0, Math.Min(1, (Top - area.Top) / (double)Math.Max(1, area.Height)));
