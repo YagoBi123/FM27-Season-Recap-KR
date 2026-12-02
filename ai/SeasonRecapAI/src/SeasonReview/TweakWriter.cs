@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SI.Core;
 using Il2CppInterop.Runtime;
+using Il2CppMemory = Il2CppSystem.MemoryExtensions;
 
 namespace SeasonReview
 {
@@ -14,6 +15,8 @@ namespace SeasonReview
     internal static class TweakWriter
     {
         private static List<FM.UI.TacticalTweakEntry> _entries;
+        private const uint MentalityProp = 1131965302;
+        private static readonly HashSet<string> OpenedChannels = new HashSet<string>();
 
         private static List<FM.UI.TacticalTweakEntry> Entries()
         {
@@ -46,6 +49,22 @@ namespace SeasonReview
                 {
                     // "slot:N" (0-based) = FM's own 전술 1/2/3 buttons: EventFmxSetTacticSlot on the match tactic with a number,
                     // exactly what the UI sent in the spy log (target = match tactic, data = num:1 then num:0).
+                    // "mentality:N" (seen: 4 균형, 6 공격형 → likely 1 극단적 수비형 … 7 극단적 공격형) = FM's 마인드셋 dropdown. The UI doesn't send an
+                    // event for it: it opens a channel on the tactic (property 1131965302) and writes the number (spy log run4).
+                    if (it.Tweak.StartsWith("mentality:", StringComparison.Ordinal))
+                    {
+                        if (!int.TryParse(it.Tweak.Substring(10), out int mv) || mv < 0 || mv > 7) { lines.Add(it.Tweak + ": 잘못된 값"); continue; }
+                        var tref = tactic.TryCast<SI.Interop.InteropReference>();
+                        if (tref == null) { lines.Add("전술 대상이 아니에요"); continue; }
+                        if (!GameSubsystems.TryGet<FM.GamePlugin.GameInteropSubsystem>(out var gi) || gi == null) { lines.Add("게임 연결을 못 찾았어요"); continue; }
+                        string ident = "?"; try { ident = tref.GetPersistentIdentity(); } catch (Exception) { }
+                        var path = Il2CppMemory.AsSpan("SeasonReview.Channel.Mentality." + ident.GetHashCode().ToString("X"));
+                        var key = SI.Bindable.Bindings.MakeKey(ref path);
+                        if (!OpenedChannels.Contains(ident)) { gi.OpenChannel(tref, (SI.Bindable.Reference.Core.PropertyID)MentalityProp, key); OpenedChannels.Add(ident); }
+                        gi.UpdateChannelData(key, TypedValue.Create(mv));
+                        ok++; lines.Add("마인드셋 " + mv + " 보냄 (ref " + ident + ")");
+                        continue;
+                    }
                     if (it.Tweak.StartsWith("slot:", StringComparison.Ordinal))
                     {
                         if (!int.TryParse(it.Tweak.Substring(5), out int sl) || sl < 0 || sl > 2) { lines.Add(it.Tweak + ": 잘못된 번호"); continue; }
@@ -56,7 +75,8 @@ namespace SeasonReview
                         ev.Target = target;
                         ev.DataToSend = TypedValue.Create(sl);
                         events.SendEvent(ev);
-                        ok++; lines.Add("전술 " + (sl + 1) + "번으로 바꾸기 보냄");
+                        string sid = "?"; try { sid = target.GetPersistentIdentity(); } catch (Exception) { }
+                        ok++; lines.Add("전술 " + (sl + 1) + "번으로 바꾸기 보냄 (ref " + sid + ")");
                         continue;
                     }
                     bool indiv = !string.IsNullOrEmpty(it.Player);
