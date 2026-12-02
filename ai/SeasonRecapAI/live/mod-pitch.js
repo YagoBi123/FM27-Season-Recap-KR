@@ -420,6 +420,12 @@
     if (live && Date.now() - (S.glueAt || 0) > 1000) { S.glueAt = Date.now(); host('glue:on'); } // FM and Yagobi keep together in the window order (Alt+Tab)
     // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
     var ht = live && !running && /^45:00/.test(String(m.time || ''));
+    // Full time: Yagobi comes to the front for good with its post-match screens (jacob: FM's own full-time screen should not stay up).
+    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; host('pop:on'); S.popped = true; setTimeout(function () { host('kbd:on'); setTimeout(function () { host('kbd:off'); }, 1500); }, 400); return; }
+    S.wasLive = live;
+    // The whistle at 45:00 / 90:00: the clock has only just stopped, so 'running' is still true for a few seconds and no flag is up.
+    // Hold Yagobi where it is instead of sending FM to the front for a moment (it came back 3 s later as the half-time screen).
+    if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } return; }
     var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
     if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { host('pop:on'); S.popped = true; } else if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } }
     else if (ph === 'clip') { if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
@@ -461,7 +467,7 @@
     // Only while the match clock runs: paused for tactics or a team talk, FM stays in front.
     if (m && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
     // v5.18.6: while the fast flags come in (five a second, with /api/version), they alone drive the switch.
-    if (Date.now() - (S.flAt || 0) > 1500) swTick(m, live, 'f');
+    if (Date.now() - (S.flAt || 0) > 1500 || (!live && S.wasLive)) swTick(m || (S.wasLive ? { done: true } : null), live, 'f');
     if (!S.hl && was) {
       S.dismissed = false;
       if (S.open && S.mode === 'auto') closePitch();

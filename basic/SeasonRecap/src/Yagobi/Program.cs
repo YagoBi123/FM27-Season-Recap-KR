@@ -235,6 +235,8 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
 
         // v5.18: during a match highlight the page can raise this window over the game without taking the keyboard
         // from it ("pop:on", kept alive by "pop:keep"), and put it back where it was afterwards ("pop:off").
@@ -261,6 +263,7 @@ namespace Yagobi
                     if (_popped || _mini || !_ready) return;
                     var fg = GetForegroundWindow();
                     if (fg == Handle) return; // already in front
+                    if (IsOverlayApp(fg)) { var fmw = FmWindow(); if (fmw != IntPtr.Zero) fg = fmw; } // a Steam toast or overlay in front: FM is the window behind it
                     if (!IsFm(fg) && !IsMine(fg)) { if (fg != _popNoteFg) { _popNoteFg = fg; YLog.Write("하이라이트: 앞 창이 " + ProcName(fg) + "라서 야고비는 그대로 둠"); } return; } // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
                     _popNoteFg = IntPtr.Zero;
                     _popWasHidden = !Visible;
@@ -384,10 +387,14 @@ namespace Yagobi
         }
         // Game overlays (Xbox Game Bar, NVIDIA, Razer, Logitech, FPS counters) take the front window without being an app the
         // user went to: they never count as "another app in front".
-        private static bool IsOverlayApp(IntPtr w)
+        internal static bool IsOverlayApp(IntPtr w)
         {
             string n = ProcName(w).ToLowerInvariant();
-            return n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost";
+            if (n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost" || n == "gameoverlayui") return true;
+            // v5.18.7: Steam's toasts and its in-game overlay run in steamwebhelper. Took the front at half time and stopped the swap
+            // for the whole second half (jacob, 웨스트햄 match). A small Steam window counts as an overlay; the full Steam client does not.
+            if (n == "steamwebhelper") { try { if (!IsWindowVisible(w) || !GetWindowRect(w, out RECT r)) return true; return (r.Right - r.Left) < GetSystemMetrics(0) * 0.6 || (r.Bottom - r.Top) < GetSystemMetrics(1) * 0.6; } catch (Exception) { return true; } }
+            return false;
         }
         private static bool IsMine(IntPtr w)
         {
