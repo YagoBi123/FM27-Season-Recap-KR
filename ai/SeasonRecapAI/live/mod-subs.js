@@ -274,5 +274,18 @@
     document.head.appendChild(s);
   }
 
-  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); } };
+  // v5.19: 🏟️ 하프타임 팝업 (mod-halftime.js), loaded once our match is live; a button on this bar reopens it at half-time.
+  var htLoad = 0;
+  function htHook(d, m, mineHome) {
+    try {
+      if (!Y.mods.halftime && !htLoad) { htLoad = 1; var sc = document.createElement('script'); sc.src = '/mod-halftime.js?b=' + Date.now(); document.head.appendChild(sc); }
+      var H = Y.mods.halftime; if (!H) return '';
+      H.tick();
+      return H.isHT(m) ? '<button class="qs-htb" data-ht-open="1">🏟️ 하프타임 열기</button>' : '';
+    } catch (e) { return ''; }
+  }
+  var barCore = bar;
+  bar = function (d, m, mineHome) { var h = barCore(d, m, mineHome), b = htHook(d, m, mineHome); return b ? h.replace('<span class="qs-modes">', b + '<span class="qs-modes">') : h; };
+
+  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
 })();
