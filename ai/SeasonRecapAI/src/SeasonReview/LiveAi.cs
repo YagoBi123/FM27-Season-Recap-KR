@@ -189,7 +189,7 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { }
-            if (kind is not ("diary" or "note" or "scout" or "training" or "coach") || string.IsNullOrWhiteSpace(text))
+            if (kind is not ("diary" or "note" or "scout" or "training" or "coach" or "toon" or "colines") || string.IsNullOrWhiteSpace(text))
             {
                 lock (Gate) _askError = "요청을 읽지 못했어요.";
                 return Status();
@@ -292,7 +292,7 @@ namespace SeasonReview
             {
                 if (_answersPath == null) return;
                 // Keep the newest few per kind so the file stays small.
-                foreach (var kind in new[] { "note", "scout", "diary", "training", "coach" })
+                foreach (var kind in new[] { "note", "scout", "diary", "training", "coach", "toon", "colines" })
                 {
                     var old = _answers.Where(a => a.Value.kind == kind).OrderByDescending(a => a.Value.at ?? "").ThenByDescending(a => a.Key, StringComparer.Ordinal)
                         .Skip(kind == "note" || kind == "coach" ? 40 : 12).Select(a => a.Key).ToList();
@@ -340,6 +340,17 @@ namespace SeasonReview
 현실의 코치처럼 구체적으로: 선수 이름, 숫자, 다음 경기, 할 일을 짚어. 모르는 건 모른다고 하고 지어내지 마. 레전드나 떠난 선수 이야기는 자료에 있을 때만.
 대답은 2~5문장, 길어야 두 문단. 감독을 '감독님'이라고 불러(말투가 반말이면 편하게).
 { ""title"": ""한 줄 요약"", ""text"": ""코치의 대답"", ""points"": [ ""바로 할 일이 있으면 1~3개, 없으면 빈 배열"" ] }",
+                "toon" =>
+@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 신문 만평가야. [요청 자료]는 이 팀의 지난 경기와 이번 주 상황이야.
+오늘 신문에 실을 한 컷 만평의 제목과 대사를 써. 대사는 따옴표 속 짧은 대화 한두 마디(“…” “…”)로, 재치 있고 살짝 비꼬되 선수를 모욕하지 않게. 40~90자.
+[최근에 쓴 만평]과 비슷한 말장난은 피하고, 그림은 [그림 목록]에서 상황에 가장 맞는 키 하나를 골라.
+{ ""title"": ""만평 제목 2~8자"", ""text"": ""만평 대사"", ""points"": [ ""그림 키 하나 (예: rain)"" ] }",
+                "colines" =>
+@"너는 축구 게임 Football Manager 27 속 이 팀의 수석 코치야. [요청 자료] 맨 위에 너의 이름과 말투가 있어. 그 말투를 끝까지 지켜.
+다음 경기 중에 벤치에서 감독에게 바로 할 짧은 한마디들을 미리 써 둬. 한 줄에 하나, 형식은 '키: 대사'. 대사는 15~60자, 서로 다 다르게, [최근에 한 말]과 겹치지 않게.
+키와 개수: goal 8개(우리 골), first 3개(선제골), equal 3개(동점골), ahead 3개(역전·앞서가는 골), late 3개(85분 이후 우리 골), lead2 3개(두 골 차), conceded 8개(실점), equalC 3개(동점 허용), lateC 3개(85분 이후 실점).
+점수는 {점수}, 득점한 선수 이름은 {득점자}로 써(우리 골에서만, 일부 줄에만). 상대 팀 이름과 [우리 선수] 이름은 써도 돼. 실점 대사엔 들뜬 말투를 쓰지 마.
+{ ""title"": ""다음 경기 대사"", ""text"": ""키: 대사 줄들 (줄바꿈으로 구분)"", ""points"": [] }",
                 "training" =>
 @"너는 축구 게임 Football Manager 27 속 이 팀의 수석코치야. [요청 자료]는 이번 주 일정, 선수별 훈련 평점·경기 감각·지금 개인 훈련, 유망주와 홈그로운 현황이야.
 감독에게 이번 주 훈련 계획을 제안해. 일반 훈련은 경기 사이 간격과 다음 상대에 맞춰 강도와 비중을 정하고, 개인 훈련은 선수마다 포지션·나이·약점에 맞는 종목(예: 18세 이하는 신체 위주)을, 가르칠 만한 플레이 스타일은 그 선수가 잘하는 것에 맞춰 이유와 함께. 출전이 부족한 유망주는 임대, 홈그로운 직전 선수는 지키기도 짚어.

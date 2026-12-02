@@ -29,8 +29,9 @@ namespace Yagobi
         private bool _clickThrough = true;
         private double _fx, _fy;
         // v5.17.2: shown only while the game (or Yagobi) is the window in front, unless the user keeps it on top always.
-        private bool _gameOnly = true, _fgOk = true, _moveAck;
+        private bool _gameOnly = true, _fgOk = true, _moveAck, _userHidden;
         private int _fgEvery;
+        private static readonly uint SelfId = (uint)Process.GetCurrentProcess().Id;
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
@@ -128,7 +129,7 @@ namespace Yagobi
             {
                 var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return true;
                 GetWindowThreadProcessId(fg, out uint pid);
-                if (pid == (uint)Process.GetCurrentProcess().Id) return true;
+                if (pid == SelfId) return true;
                 using (var pr = Process.GetProcessById((int)pid))
                 {
                     string n = pr.ProcessName ?? "";
@@ -140,7 +141,14 @@ namespace Yagobi
 
         private void ApplyOpacity()
         {
-            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk ? 0.95 : 0; } catch (Exception) { }
+            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? 0.95 : 0; } catch (Exception) { }
+        }
+
+        /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
+        public void ToggleUserHidden()
+        {
+            _userHidden = !_userHidden; ApplyOpacity();
+            YLog.Write(_userHidden ? "경기 화면 패널 숨김 (Ctrl+Shift+H)" : "경기 화면 패널 다시 보임 (Ctrl+Shift+H)");
         }
 
         protected override bool ShowWithoutActivation => true;

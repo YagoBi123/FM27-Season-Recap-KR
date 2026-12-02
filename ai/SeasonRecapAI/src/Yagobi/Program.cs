@@ -233,15 +233,17 @@ namespace Yagobi
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
             try { if (!RegisterHotKey(Handle, MoveHotKey, 0x0002 | 0x0004 | 0x4000, 0x59)) YLog.Write("[알림] 단축키 Ctrl+Shift+Y를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
+            // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
+            try { if (!RegisterHotKey(Handle, HideHotKey, 0x0002 | 0x0004 | 0x4000, 0x48)) YLog.Write("[알림] 단축키 Ctrl+Shift+H를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
         }
 
         protected override void OnHandleDestroyed(EventArgs e)
         {
-            try { UnregisterHotKey(Handle, MoveHotKey); } catch (Exception) { }
+            try { UnregisterHotKey(Handle, MoveHotKey); UnregisterHotKey(Handle, HideHotKey); } catch (Exception) { }
             base.OnHandleDestroyed(e);
         }
 
-        private const int MoveHotKey = 0x5947;
+        private const int MoveHotKey = 0x5947, HideHotKey = 0x5948;
         private string _overlayPlace = "tr";
         [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
         [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr window, int id);
@@ -251,6 +253,11 @@ namespace Yagobi
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
                 try { if (_overlay != null && _overlay.Moving) _overlay.FinishMove(); else if (_onDashboard) MoveOverlay(_overlayPlace); } catch (Exception) { }
+                return;
+            }
+            if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
+            {
+                try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { }
                 return;
             }
             const int WM_NCCALCSIZE = 0x0083;
@@ -496,11 +503,14 @@ namespace Yagobi
         {
             try
             {
-                if (_overlay == null) await StartOverlay(place);
-                if (_overlay != null) _overlay.BeginMove();
+                _overlayForMove = true;
+                try { if (_overlay == null) await StartOverlay(place); if (_overlay != null) _overlay.BeginMove(); }
+                finally { _overlayForMove = false; }
             }
             catch (Exception e) { YLog.Write("오버레이 옮기기 실패: " + e.Message); }
         }
+
+        private bool _overlayForMove;
 
         private async void SetOverlay(bool on, string place)
         {
@@ -532,6 +542,9 @@ namespace Yagobi
                 await form.StartAsync(_environment);
                 _overlay = form;
                 YLog.Write("경기 화면 오버레이 켬 (" + place + ")");
+                // v5.17.2: "off" (or a new place) that came while the window was starting is not lost.
+                if (!_overlayWanted && !_overlayForMove && !form.Moving) { _overlay = null; form.Close(); form.Dispose(); YLog.Write("경기 화면 오버레이 끔 (켜는 도중 끄기)"); return; }
+                if (_overlayPlace != null && _overlayPlace != place) form.SetPlace(_overlayPlace);
             }
             catch (Exception e)
             {
