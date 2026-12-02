@@ -177,6 +177,12 @@ namespace SeasonReview
             // screen is the game's "CurrentViewedFixture" (and the clock is the root "MatchTime").
             spec.Global("Match", MatchSide(new Spec().Value(MatchLiveValues), true, MatchStatsHome, MatchPlayersHome), MatchView);
             spec.Global("Match", MatchAwaySide(), MatchView + MatchAwayKey);
+            // v5.18: the benches. During play the match's player lists hold only the players who have played; the game's
+            // own match screen lists the substitutes from the pre-match line-up with "ShowingSubs" (seen in the probe tree).
+            var bench = new Spec().Context("ShowingSubs", true).Value(MatchBenchValues);
+            spec.Global("Match", new Spec().Context("ShowingSubs", true)
+                .List("MatchHomePrematchLineup", bench, 14, MatchBenchHome)
+                .List("MatchAwayPrematchLineup", bench, 14, MatchBenchAway), MatchView + MatchBench);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
@@ -209,6 +215,12 @@ namespace SeasonReview
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
 
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
+        /// <summary>v5.18: the match's substitutes (see BuildLiveMatch). Each item is the game's line-up row: Person and Player (the match player).</summary>
+        public const string MatchBench = ".Bench", MatchBenchHome = "BenchHome", MatchBenchAway = "BenchAway";
+        public static readonly string[] MatchBenchValues =
+        {
+            "Person.Name", "Player.SquadNumber", "Player.ConditionString", "Player.Condition", "Player.Sharpness", "Player.MatchWasSubbedOn",
+        };
         /// <summary>v5.15 training: our team with its training (key Training), its players (TrainingPlayers),
         /// this week's days (TrainingWeek) and the week's best and worst trainers.</summary>
         public const string TrainingHuman = "TrainingHuman";
