@@ -73,8 +73,10 @@
   }
   function drawCtl() {
     var box = ctl(), d = S.d; if (!box) return;
-    if (!d || !d.club || liveNow(d)) { box.hidden = true; return; }
+    if (!d || !d.club) { box.hidden = true; return; }
     box.hidden = false;
+    // In a match: one press of FM's own continue (half-time, a stoppage, after a highlight). Space stays FM's play/pause.
+    if (liveNow(d)) { box.innerHTML = '<button type="button" class="yct-go" data-yct="press" title="FM의 계속 버튼을 한 번 눌러요 (하프타임 · 경기 중단 · 하이라이트 뒤)">' + (S.run ? '<span class="spin"></span>' : '') + '▶ 진행</button>'; return; }
     if (S.run) {
       var st = S.last || {}, n = st.steps || 0;
       box.innerHTML = '<button type="button" class="yct-stop" data-yct="stop" title="진행을 멈춰요"><span class="spin"></span>' + (S.mode === 'step' ? '진행 중…' : '⏹ 멈추기 <small>· ' + (n ? n + '일째' : '시작') + '</small>') + '</button>';
@@ -91,6 +93,7 @@
     if (k === 'menu') { e.stopPropagation(); menu(b); return; }
     if (k === 'stop') { post('stop'); return; }
     if (k === 'step') { go('step'); return; }
+    if (k === 'press') { go('press'); return; }
     if (k === 'run') { go(cfg().target); return; }
   }
   function menu(anchor) {
@@ -109,7 +112,7 @@
   function go(mode) {
     if (S.run) return;
     var d = S.d; if (!d || !d.club) return;
-    if (liveNow(d)) { say({ state: 'stopped', reason: '경기 중' }, true); return; }
+    if (liveNow(d) && mode !== 'press') { say({ state: 'stopped', reason: '경기 중' }, true); return; }
     S.run = true; S.mode = mode; S.seqBefore = S.last && S.last.seq || 0; drawCtl();
     post(mode).then(function (j) {
       if (!j || !j.ok) throw 0;
@@ -144,6 +147,8 @@
   // ── the 비서's bubble ──
   var WHY_TIP = { '선수 우려': '우려는 미루면 불만이 돼요', '선수 불만': '빨리 대화하는 게 좋아요', '선수 실망': '한마디 해 주는 게 좋아요', '대화 요청': '면담을 기다리고 있어요', '면담 요청': '면담을 기다리고 있어요', '약속': '약속은 기한을 꼭 지켜야 해요', '출전 시간': '출전 시간 얘기는 불만으로 번지기 쉬워요' };
   function done(st) {
+    if (S.mode === 'press' && st.state !== 'pressed' && st.reason === '경기 중') { try { Y.toast('▶', '진행', '경기 중 진행은 다음 야고비 업데이트(FM 재시작)부터 돼요'); } catch (e) { } return; }
+    if (st.state === 'pressed') { try { Y.toast('▶', '진행', 'FM에서 계속을 눌렀어요'); } catch (e) { } return; }
     try { var L = Y.loadJson(LOG, null) || []; L.push({ at: Date.now(), st: st.state, r: st.reason, date: st.date, n: (st.items || []).length, items: (st.items || []).slice(0, 8) }); Y.saveJson(LOG, L.slice(-30)); } catch (e) { }
     say(st, false);
     try { if (Y.rerender) Y.rerender(); } catch (e) { }

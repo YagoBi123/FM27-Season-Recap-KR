@@ -113,6 +113,18 @@ namespace SeasonReview
         private void LookStep()
         {
             if (_frames < 6) return;
+            if (_order.Mode == ContinueWrite.Mode.Press)
+            {
+                // In a match (half-time, a stoppage, after a highlight): exactly one press of FM's own continue button,
+                // whatever screen FM is on. FM decides what it means there (second half, team talk, back to the match).
+                var pm = Module();
+                if (pm == null) { End("failed", "FM 진행 버튼을 못 찾았어요", null); return; }
+                string ps = FlowState(pm);
+                try { pm.ProcessCurrentContinueFlowState(FM.UI.ContinueGameEvent.GetPooled()); }
+                catch (Exception e) { End("failed", "진행 오류 " + e.Message, ps); return; }
+                _lines.Add("경기 중 진행 (상태 " + (ps ?? "?") + ")");
+                End("pressed", null, ps); return;
+            }
             string date = Text(_date);
             _manager = Get(_managerKey)?.Get(); _team = Get(_teamKey)?.Get();
             if ((date == null || _manager == null) && _frames < 150) return;
