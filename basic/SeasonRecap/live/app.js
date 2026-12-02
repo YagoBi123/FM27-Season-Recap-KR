@@ -2662,13 +2662,16 @@
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
     if (celebrateQueue.length && matchOnNow()) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 5000); return; }
+    // v5.19.3 (QA: 경기 뒤 팝업이 겹침): the coin settlement card goes first; the queue waits until it is closed.
+    if (celebrateQueue.length && document.getElementById('ysk-settle')) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 3000); return; }
     var room = celebRoom();
     for (var k = 0; k < room; k++) {
       var nx = celebrateQueue[0]; if (!nx) break;
-      if (k > 0 && nx.onGo) break; // a notice with its own page keeps the screen to itself
+      if (k > 0 && (nx.onGo || nx.solo)) break; // a notice with its own page (or the big card pack) keeps the screen to itself
       var before = document.querySelectorAll('.celebrate').length;
       showCelebration(celebrateQueue.shift());
-      var all = document.querySelectorAll('.celebrate'); if (all.length > before) { all[all.length - 1].classList.add('pop-slot'); if (nx.onGo) all[all.length - 1].classList.add('pop-solo'); }
+      var all = document.querySelectorAll('.celebrate'); if (all.length > before) { all[all.length - 1].classList.add('pop-slot'); if (nx.onGo || nx.solo) all[all.length - 1].classList.add('pop-solo'); }
+      if (nx.solo) { celebOpen++; break; }
       celebOpen++;
       if (nx.onGo) break;
     }
@@ -2679,7 +2682,7 @@
   // A pop-up that arrives while others are open takes a free place beside them.
   function celebKick() {
     if (!celebrating) return nextCelebration();
-    while (celebOpen >= 1 && celebOpen < celebRoom() && celebrateQueue[0] && celebrateQueue[0].custom && !document.querySelector('.celebrate.pop-solo')) {
+    while (celebOpen >= 1 && celebOpen < celebRoom() && celebrateQueue[0] && celebrateQueue[0].custom && !celebrateQueue[0].solo && !document.querySelector('.celebrate.pop-solo')) {
       var before = document.querySelectorAll('.celebrate').length;
       showCelebration(celebrateQueue.shift());
       var all = document.querySelectorAll('.celebrate'); if (all.length > before) all[all.length - 1].classList.add('pop-slot');
@@ -7904,7 +7907,7 @@
       st.onclick = function (e) { e.stopPropagation(); finish(); };
     }
     playTone('ach');
-    celebrateQueue.push({ custom: box, close: close });
+    celebrateQueue.push({ custom: box, close: close, solo: true });
     celebKick();
   }
   function packFit(box) {
