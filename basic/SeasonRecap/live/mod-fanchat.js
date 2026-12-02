@@ -499,13 +499,14 @@
   }
   function alertHtml(a) {
     if (!a) return '';
-    if (a.don) return '<div class="fc-al don' + (a.don >= 30000 ? ' big' : '') + '"><i>🎁</i><div><b>' + esc(a.who.nick) + '</b><em>' + won(a.don) + ' 후원!</em><span>' + a.html + '</span></div></div>';
-    return '<div class="fc-al sub"><i>' + (a.gift ? '🎉' : '⭐') + '</i><div><b>' + esc(a.who.nick) + '</b><em>' + (a.gift ? '구독권 ' + a.gift + '개 선물!' : a.sub === 1 ? '구독 시작!' : a.sub + '개월째 구독!') + '</em><span>' + (a.gift ? '채팅창에 구독권을 뿌렸어요' : a.sub === 1 ? '새 구독자 환영해요' : '오래 함께해 줘서 고마워요') + '</span></div></div>';
+    var dl = ' style="animation-delay:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms"';
+    if (a.don) return '<div class="fc-al don' + (a.don >= 30000 ? ' big' : '') + '"' + dl + '><i>🎁</i><div><b>' + esc(a.who.nick) + '</b><em>' + won(a.don) + ' 후원!</em><span>' + a.html + '</span></div></div>';
+    return '<div class="fc-al sub"' + dl + '><i>' + (a.gift ? '🎉' : '⭐') + '</i><div><b>' + esc(a.who.nick) + '</b><em>' + (a.gift ? '구독권 ' + a.gift + '개 선물!' : a.sub === 1 ? '구독 시작!' : a.sub + '개월째 구독!') + '</em><span>' + (a.gift ? '채팅창에 구독권을 뿌렸어요' : a.sub === 1 ? '새 구독자 환영해요' : '오래 함께해 줘서 고마워요') + '</span></div></div>';
   }
   function feed() {
     if (!C || !cfg().ov) return; var now = Date.now(); if (now - FEED_AT < 600) { if (!feed.t) feed.t = setTimeout(function () { feed.t = null; feed(); }, 650); return; } FEED_AT = now;
     var ml = moodLabel(C.mood);
-    try { Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + AL_MS } : null; })(), rows: C.msgs.slice(-18).map(function (x) { return { at: x.at || now, html: msgHtml(x).replace(/ data-mctip="[^"]*"/g, '') }; }) }); } catch (e) { }
+    try { Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + AL_MS } : null; })(), rows: C.msgs.slice(-18).map(function (x) { var h = msgHtml(x).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }); } catch (e) { }
   }
   // keep the panel alive in quiet spells (it hides a feed older than 20 s)
   setInterval(function () { if (C && !C.over) feed(); }, 8000);
@@ -548,7 +549,10 @@
     if (C.tab === 'hl') {
       return '<div class="fc-hl">' + (C.hl.length ? C.hl.map(function (h) { return '<div class="fc-hi"><em>' + h.m + '\'</em><i>' + h.icon + '</i><div><b>' + esc(h.title) + '</b>' + (h.best ? '<span>' + h.best + '</span>' : '') + '</div></div>'; }).join('') : '<p class="fc-empty">골 · 퇴장 같은 장면이 나오면 채팅 반응과 함께 여기 모여요.</p>') + '</div>';
     }
-    return alertHtml(alertNow()) + '<div class="fc-list">' + C.msgs.slice(-60).reverse().map(msgHtml).join('') + '</div>';
+    // jacob ("후원했을때 채팅 올라오면 또 후원한거처럼"): the body is redrawn on every new line, so a line or alert that is
+    // already on screen must not play its entry animation again: older rows are marked still, the alert keeps its clock.
+    var now = Date.now();
+    return alertHtml(alertNow()) + '<div class="fc-list">' + C.msgs.slice(-60).reverse().map(function (x) { var h = msgHtml(x); return now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h; }).join('') + '</div>';
   }
   function headHtml() {
     var ml = moodLabel(C.mood), v = Math.max(1, Math.round(C.viewers));
@@ -661,7 +665,7 @@
     + '.fc-gear{border:0;background:none;color:var(--muted);font-size:15px;padding:0 2px}.fc-gear:hover{color:var(--ink)}'
     + '.fc-tabs{display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--hair)}.fc-tabs button{border:0;background:none;color:var(--muted);font-size:12.5px;font-weight:700;padding:5px 10px 6px;border-bottom:2px solid transparent}.fc-tabs button.on{color:var(--ink);border-color:var(--acc)}.fc-tabs small{font-size:10.5px;background:rgba(var(--acc-rgb),.25);border-radius:8px;padding:0 5px;margin-left:2px}'
     + '.fc-body{height:420px;overflow:hidden;position:relative}.fc-list{height:100%;display:flex;flex-direction:column-reverse;gap:3px;padding:8px 12px;overflow-y:auto;scrollbar-width:thin;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 40px)}'
-    + '.fc-m{font-size:13px;line-height:1.45;word-break:break-word;animation:fcIn .25s ease-out}.fc-m .fc-n{color:var(--nc);font-weight:800;margin-right:2px;cursor:default}.fc-m.muted .fc-t{text-decoration:line-through;opacity:.45}'
+    + '.fc-m{font-size:13px;line-height:1.45;word-break:break-word;animation:fcIn .25s ease-out}.fc-m.fcs{animation:none}.fc-m .fc-n{color:var(--nc);font-weight:800;margin-right:2px;cursor:default}.fc-m.muted .fc-t{text-decoration:line-through;opacity:.45}'
     + '.fc-bd{font-style:normal;font-size:10.5px;margin-right:3px}.fc-bd.rv{background:rgba(96,165,250,.18);color:#93c5fd;border-radius:4px;padding:0 4px;font-weight:800}'
     + '.fc-m.sys{font-size:12px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:7px;padding:3px 8px}.fc-m.sys.goal{color:#fff;background:linear-gradient(90deg,rgba(var(--acc-rgb),.85),rgba(var(--acc-rgb),.35));font-size:13px}.fc-m.sys.conc{background:rgba(229,96,79,.18);color:#ffb4a8}'
     + '.fc-m.don{border:1px solid rgba(240,178,60,.45);background:linear-gradient(90deg,rgba(240,178,60,.16),rgba(240,178,60,.04));border-radius:8px;padding:5px 9px}.fc-m.don.big{border-color:#c084fc;background:linear-gradient(90deg,rgba(192,132,252,.25),rgba(240,178,60,.12));box-shadow:0 0 12px rgba(192,132,252,.25)}.fc-dh em{font-style:normal;font-weight:900;color:#fbbf24}.fc-m.don .fc-t{display:block;font-weight:600}'
