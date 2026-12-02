@@ -12728,10 +12728,14 @@
     var E = state.capEv, show = live && E && now - E.at < E.hold && now - (state.ovSeen || 0) < 8000;
     if (keep) { if (!E) E = { text: '감독님 옆에서 같이 보고 있어요.', k: 'idle', when: '', at: 0, hold: 0 }; show = true; }
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
+    // v5.18.5c: after the final whistle (FM's full-time and team-talk screens) the 비서 steps away like the panel does:
+    // a clock standing past the 90th minute for 20 s, and no shoot-out going on.
+    var ckT = m ? String(m.time || '') : ''; if (state.capCk !== ckT) { state.capCk = ckT; state.capCkAt = now; }
+    if (live && (mcMinute(m) || 0) >= 90 && now - (state.capCkAt || now) > 20000 && !(m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) show = false;
     if (state.ovMove) { show = true; E = { text: '여기를 잡고 끌어서 옮기세요 · 완료는 Esc', k: 'move', when: '' }; }
     // v5.18.5 (jacob: "보기 너무 별로고 사진은 더 크게", picked B): a big round photo and a speech bubble, the name
     // line (name · 비서 · minute) over it. Numbers stand out without italics.
-    var cmn = E.k === 'half' ? '하프타임' : E.when && E.k !== 'idle' && E.k !== 'move' ? E.when : '';
+    var cmn = !E ? '' : E.k === 'half' ? '하프타임' : E.when && E.k !== 'idle' && E.k !== 'move' ? E.when : '';
     // v5.18.5 (jacob: "비서 말하는 거 3개 위로 올라가면서 쌓이는 모드"): the two lines before the newest stay above it,
     // small and dim without the photo, each until its own time is up (or all match with '항상 유지').
     var olds = '';

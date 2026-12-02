@@ -68,7 +68,7 @@ namespace Yagobi
             // reached its pixels). The web view is now see-through itself and the page paints nothing behind the bubbles;
             // the window's own background stays keyed so whatever the web view leaves clear shows the game.
             bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
-            if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; }
+            if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
@@ -150,9 +150,11 @@ namespace Yagobi
             catch (Exception) { return true; }
         }
 
+        // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
+        private bool _capWin;
         private void ApplyOpacity()
         {
-            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? 0.95 : 0; } catch (Exception) { }
+            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_capWin ? 1.0 : 0.95) : 0; } catch (Exception) { }
         }
 
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
@@ -240,6 +242,13 @@ namespace Yagobi
                 if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int ab)) _above = Math.Max(0, Math.Min(400, ab));
                 return;
             }
+            if (message.StartsWith("ov:shape:", StringComparison.Ordinal))
+            {
+                // v5.18.5b: the 비서 caption's own outline (photo circle, name, bubbles), so only those show over the game.
+                string sh = message.Substring(9); if (sh.Length > 4000) sh = sh.Substring(0, 4000);
+                if (sh != _shape) { _shape = sh.Length == 0 ? null : sh; Round(); }
+                return;
+            }
             if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             var parts = message.Substring(8).Split('x');
@@ -254,12 +263,38 @@ namespace Yagobi
             ApplyOpacity();
         }
 
+        private string _shape;
+        /// <summary>"c,x,y,w,h" ellipses and "r,x,y,w,h,radius" rounded boxes in CSS pixels, separated by ';'.</summary>
+        private bool ShapePath(out GraphicsPath path)
+        {
+            path = new GraphicsPath { FillMode = FillMode.Winding };
+            float s = DeviceDpi / 96f; int n = 0;
+            foreach (var item in _shape.Split(';'))
+            {
+                var f = item.Split(','); if (f.Length < 5) continue;
+                if (!float.TryParse(f[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) || !float.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+                    || !float.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float w) || !float.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float h) || w < 1 || h < 1) continue;
+                x *= s; y *= s; w *= s; h *= s;
+                if (f[0] == "c") { path.AddEllipse(x, y, w, h); n++; continue; }
+                float rad = 0; if (f.Length > 5) float.TryParse(f[5], NumberStyles.Float, CultureInfo.InvariantCulture, out rad);
+                float d = Math.Min(Math.Min(w, h), Math.Max(0, rad * s) * 2);
+                if (d < 2) { path.AddRectangle(new RectangleF(x, y, w, h)); n++; continue; }
+                path.StartFigure();
+                path.AddArc(x, y, d, d, 180, 90); path.AddArc(x + w - d, y, d, d, 270, 90);
+                path.AddArc(x + w - d, y + h - d, d, d, 0, 90); path.AddArc(x, y + h - d, d, d, 90, 90);
+                path.CloseFigure(); n++;
+            }
+            if (n == 0) { path.Dispose(); path = null; return false; }
+            return true;
+        }
+
         /// <summary>Rounded corners (the window itself is a plain rectangle).</summary>
         private void Round()
         {
             try
             {
                 int r = (int)(12 * DeviceDpi / 96f) * 2;
+                if (_shape != null && !_moving && ShapePath(out var shaped)) { using (shaped) { var o = Region; Region = new Region(shaped); if (o != null) o.Dispose(); } return; }
                 using (var path = new GraphicsPath())
                 {
                     path.AddArc(0, 0, r, r, 180, 90); path.AddArc(Width - r, 0, r, r, 270, 90);
