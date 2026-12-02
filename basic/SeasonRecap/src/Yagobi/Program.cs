@@ -565,6 +565,10 @@ namespace Yagobi
         internal static string StealerKind(IntPtr w)
         {
             if (w == IntPtr.Zero) return null;
+            // v5.19.2 (jacob: "어느 순간 두 개 말고 다른 걸 못 켜"): Alt+Tab's switcher, Task View and the taskbar belong to
+            // explorer and are the user choosing a window; counting them as a focus stealer made the 3D switch force FM back
+            // (with an Alt tap that ended Alt+Tab), so only FM and Yagobi could be picked.
+            if (ProcName(w).Equals("explorer", StringComparison.OrdinalIgnoreCase)) return null;
             if (IsOverlayApp(w)) return "overlay";
             try
             {
@@ -588,6 +592,8 @@ namespace Yagobi
         // Brings target to the front and checks it got there. Windows only lets the front app hand the focus over, so when
         // another window holds it the tries step up: plain, then an Alt tap (Windows then allows the next call), then joining
         // the input of the window in front. Tries at 0, 150, 400 and 900 ms; the result goes to SwitchStats and the log.
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+        private static bool UserSwitching() => GetAsyncKeyState(0x12) < 0 || GetAsyncKeyState(0x5B) < 0 || GetAsyncKeyState(0x5C) < 0 || GetAsyncKeyState(0x09) < 0;
         private System.Windows.Forms.Timer _ffTimer;
         private void ForceFront(IntPtr target, string what)
         {
@@ -598,6 +604,7 @@ namespace Yagobi
             {
                 var fg = GetForegroundWindow();
                 if (fg == target) return true;
+                if (UserSwitching()) return false; // Alt/Win held (Alt+Tab, Win+Tab): never tap Alt or pull focus under the user's hands
                 if (fg != IntPtr.Zero && fg != Handle && !IsFm(fg)) blocker = fg;
                 try
                 {
