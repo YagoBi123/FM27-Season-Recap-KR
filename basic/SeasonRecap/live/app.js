@@ -13093,6 +13093,14 @@
   function sbxBxStyle() { var v = 'a'; try { v = localStorage.getItem('yagobi.sb.bx') || 'a'; } catch (e) { } return /^[abc]$/.test(v) ? v : 'a'; }
   function sbxBx(m, live, K, lg, gh, ga, ev) {
     var rc = function (home) { var n = (ev || []).filter(function (e) { return e.k === 'red' && !!e.home === home; }).length; return n ? '<span class="bx-rc" title="퇴장 ' + n + '명">' + new Array(n + 1).join('<i></i>') + '</span>' : ''; };
+    // a digit that just changed pops, a red card that just came flashes (for a few seconds, through the re-renders)
+    var BQ = state.bxQ || (state.bxQ = {}), bid = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), bq = BQ[bid], now = Date.now(),
+        nR = function (home) { return (ev || []).filter(function (e) { return e.k === 'red' && !!e.home === home; }).length; };
+    if (!bq) bq = BQ[bid] = { hs: m.hs, as: m['as'], rh: nR(true), ra: nR(false), ph: 0, pa: 0, fh: 0, fa: 0 };
+    if (live) { if (String(m.hs) !== String(bq.hs)) bq.ph = now; if (String(m['as']) !== String(bq['as'])) bq.pa = now; if (nR(true) > bq.rh) bq.fh = now + 5000; if (nR(false) > bq.ra) bq.fa = now + 5000; }
+    bq.hs = m.hs; bq['as'] = m['as']; bq.rh = nR(true); bq.ra = nR(false);
+    var popW = function (t) { return t && now - t > 5500 && now - t < 11000; };   // after the 6-second GOAL takeover
+    var fx = (popW(bq.ph) ? ' pop-h' : '') + (popW(bq.pa) ? ' pop-a' : '') + (now < bq.fh ? ' red-h' : '') + (now < bq.fa ? ' red-a' : '');
     var ph = mcSt(m, true, 'TotalPossession'), pa = mcSt(m, false, 'TotalPossession'), pos = ph != null && pa != null && ph + pa > 0 ? Math.round(ph / (ph + pa) * 100) : null;
     var hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0'), P = live ? sbxPens(m) : null;
     var t = String(m.time || ''), min = mcMinute(m), add = t.match(/\+\s*(\d+)/);
@@ -13101,7 +13109,7 @@
       : P ? '<b>PK</b><small>' + (P.h != null ? esc(P.h) + ' : ' + esc(P.a) : '승부차기') + '</small>'
       : '<b>' + esc(t.replace(/\+.*$/, '').replace(/'/g, '') || 'LIVE') + '<i>\'</i></b>' + (add ? '<em>+' + add[1] + '</em>' : '') + '<small>' + half + '</small>';
     var em = lg ? '<img src="' + lg + '" alt="" onerror="this.parentNode.classList.add(\'nolg\');this.remove()">' : '';
-    return '<div class="bx bxv-' + sbxBxStyle() + (K.k === 'europe' ? ' scr' : '') + (live ? ' live' : '') + '">'
+    return '<div class="bx bxv-' + sbxBxStyle() + (K.k === 'europe' ? ' scr' : '') + (live ? ' live' : '') + fx + '">'
       + '<span class="bx-t h">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home) + '</b><b class="cd">' + esc(sbxCode(m.home)) + '</b>' + rc(true) + '</span>'
       + '<b class="bx-d h">' + hs + '</b><span class="bx-em' + (lg ? '' : ' nolg') + '">' + em + '<i>' + esc(K.g) + '</i></span><b class="bx-d a">' + as + '</b>'
       + '<span class="bx-t a">' + mcLogo(m.awayLogo, m.away) + '<b>' + esc(m.away) + '</b><b class="cd">' + esc(sbxCode(m.away)) + '</b>' + rc(false) + '</span>'
