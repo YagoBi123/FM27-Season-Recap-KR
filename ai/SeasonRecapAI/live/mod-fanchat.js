@@ -231,6 +231,18 @@
 
   // ── one match's chat ──
   var C = null, TIMER = null;
+  // ── regulars across matches (jacob: heavy fans stand out): a fan club kept per career in this browser ──
+  // careerKey 'fanclub' = { fans: { nick: { per, don, sub, n, xp } }, bj, mgr }. Levels from activity + donations;
+  // badges: 👑 회장 (the top donor), 💜 열혈팬 (10만원+), 💚 팬클럽 (1만원+), ⭐/💎 subscription months, Lv chip.
+  var FC = null, FC_KEY = null, FC_DIRTY = 0;
+  function fcLoad(d) { FC_KEY = Y.careerKey(d, 'fanclub'); FC = Y.loadJson(FC_KEY, null) || {}; FC.fans = FC.fans || {}; return FC; }
+  function fcSave(force) { if (!FC || !FC_KEY) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
+    var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
+    Y.saveJson(FC_KEY, FC); }
+  function fanOf(w) { if (!FC || !w || w.staff || w.per === 'rival' || w.per === 'mom') return null; var f = FC.fans[w.nick]; if (!f) f = FC.fans[w.nick] = { per: w.per, don: 0, sub: w.sub || 0, n: 0, xp: 0 }; return f; }
+  function lvOf(f) { return f ? Math.min(99, 1 + Math.floor(Math.sqrt((f.xp || 0) / 3))) : 1; }
+  function topDonor() { if (!FC) return null; var b = null, bv = 0; Object.keys(FC.fans).forEach(function (k) { var v = FC.fans[k].don || 0; if (v > bv) { bv = v; b = k; } }); return bv >= 30000 ? b : null; }
+  function tierOf(w) { var f = FC && FC.fans[w.nick]; if (!f) return null; if (C && C.top === w.nick) return ['👑', '회장', 'king']; if (f.don >= 100000) return ['💜', '열혈팬', 'hot']; if (f.don >= 10000) return ['💚', '팬클럽', 'club']; return null; }
   function newChat(d, m, mh) {
     var us = mh ? m.home : m.away, opp = mh ? m.away : m.home;
     var ctx = { cs: shortName(Y.myTeamName ? Y.myTeamName(d) : d.club) || shortName(us) || '우리', os: shortName(opp) || '상대', y0: 0 };
@@ -241,13 +253,25 @@
     var men = (mh ? m.hMen : m.aMen) || [], ages = {}; (d.squad || []).forEach(function (p) { ages[p.name] = p.age; });
     var young = men.slice(0, 11).filter(function (p) { return p.name && (ages[p.name] || 30) <= 23; });
     ctx.momOf = (young.length ? rnd(young) : men.length ? rnd(men.slice(0, 11)) : null); ctx.momOf = ctx.momOf && ctx.momOf.name;
-    var used = {}, roster = [];
-    Object.keys(PER).forEach(function (k) { for (var i = 0; i < PER[k][3]; i++) roster.push({ per: k, nick: nickFor(k, ctx, used), sub: (k === 'jjin' || k === 'old') && chance(0.5) || chance(0.12) ? rint(1, 48) : 0, w: chance(0.25) ? 3 : 1 }); });
-    roster.push({ per: 'bj', nick: rnd([ctx.cs + 'TV', '축구읽어주는' + rnd(['형', '누나', '남자']), ctx.cs + '중계석', '감독놀이' + rint(1, 9)]), sub: 0, w: 0, staff: 'bj' });
-    roster.push({ per: 'mgr', nick: rnd(['매니저_' + rnd(ROM), '채팅지킴이', '방송매니저' + rint(1, 9), rnd(ROM) + '_mgr']), sub: 0, w: 0, staff: 'mgr' });
+    var used = {}, roster = [], F = fcLoad(d);
+    Object.keys(PER).forEach(function (k) {
+      // most of the crowd are regulars who come back (the keenest first), the rest are new faces
+      var regs = k === 'rival' || k === 'mom' ? [] : Object.keys(F.fans).filter(function (n) { return F.fans[n].per === k; }).sort(function (a, b) { return (F.fans[b].xp + F.fans[b].don / 500) - (F.fans[a].xp + F.fans[a].don / 500); });
+      for (var i = 0; i < PER[k][3]; i++) {
+        var reg = regs.length && chance(0.7) ? regs.splice(i < 2 ? 0 : rint(0, regs.length - 1), 1)[0] : null;
+        if (reg && !used[reg]) { used[reg] = 1; var f = F.fans[reg]; if (f.sub && chance(0.3)) f.sub++; roster.push({ per: k, nick: reg, sub: f.sub || 0, w: f.xp > 60 || f.don > 20000 ? 3 : 1 }); }
+        else roster.push({ per: k, nick: nickFor(k, ctx, used), sub: (k === 'jjin' || k === 'old') && chance(0.4) || chance(0.1) ? rint(1, 12) : 0, w: chance(0.25) ? 3 : 1 });
+      }
+    });
+    roster.forEach(function (w) { var f = fanOf(w); if (f) { f.n++; f.xp += 5; f.sub = Math.max(f.sub || 0, w.sub || 0); } });
+    F.bj = F.bj || rnd([ctx.cs + 'TV', '축구읽어주는' + rnd(['형', '누나', '남자']), ctx.cs + '중계석', '감독놀이' + rint(1, 9)]);
+    F.mgr = F.mgr || rnd(['매니저_' + rnd(ROM), '채팅지킴이', '방송매니저' + rint(1, 9), rnd(ROM) + '_mgr']);
+    roster.push({ per: 'bj', nick: F.bj, sub: 0, w: 0, staff: 'bj' });
+    roster.push({ per: 'mgr', nick: F.mgr, sub: 0, w: 0, staff: 'mgr' });
+    fcSave(true);
     var vb = (d.crowd && d.crowd.average) ? Math.round(d.crowd.average / 12) : 900; vb = Math.max(180, Math.min(9000, vb));
     return { id: Y.matchId ? Y.matchId(m) : [m.date, m.home, m.away].join('|'), ctx: ctx, roster: roster, msgs: [], q: [], dons: [], hl: [], banned: 0, total: 0,
-      prev: null, seen: {}, mood: 55, hype: 0, vBase: vb, viewers: vb, nextIdle: Date.now() + 2500, tab: 'chat', aiId: null, recent: [] };
+      prev: null, seen: {}, top: topDonor(), mood: 55, hype: 0, vBase: vb, viewers: vb, nextIdle: Date.now() + 2500, tab: 'chat', aiId: null, recent: [] };
   }
   function pickChatter(per) { var now = Date.now(), r = C.roster.filter(function (x) { return x.per === per && !(x.mutedTill > now); }); if (!r.length) return null; var t = 0; r.forEach(function (x) { t += x.w || 1; }); var q = Math.random() * t; for (var i = 0; i < r.length; i++) { q -= r[i].w || 1; if (q <= 0) return r[i]; } return r[0]; }
   function pickPer(sit) {
@@ -297,8 +321,9 @@
   function someone() { var r = C.roster.filter(function (x) { return !x.staff && x.per !== 'mom'; }); return r.length ? rnd(r) : null; }
   function sys(kind, tpl, x, delay) { C.q.push({ at: Date.now() + (delay || 0), sys: kind, tpl: tpl, x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; }); }
   function donate(sit, x, delay, big) {
-    if (!cfg().don) return; var pool = DON[sit] || DON.idle, who = pickChatter(chance(0.8) ? 'jjin' : rnd(['joke', 'old', 'mom', 'stat'])); if (!who) return;
-    var amt = big ? rnd([30000, 50000, 100000]) : rnd([1000, 1000, 2000, 3000, 5000, 5000, 10000, 10000, 20000]);
+    if (!cfg().don) return; var pool = DON[sit] || DON.idle, who = pickChatter(chance(0.8) ? 'jjin' : rnd(['joke', 'old', 'stat', 'crowd'])); if (!who) return;
+    if (FC && chance(0.5)) { var bigs = C.roster.filter(function (w) { return tierOf(w); }); if (bigs.length) who = rnd(bigs); }
+    var tr = tierOf(who), amt = big || (tr && chance(0.35)) ? rnd([30000, 50000, 100000]) : rnd([1000, 1000, 2000, 3000, 5000, 5000, 10000, 10000, 20000]);
     C.q.push({ at: Date.now() + (delay || 0), don: amt, who: who, tpl: rnd(pool), x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; });
   }
   function highlight(icon, title) { C.hl.unshift({ m: C.snap ? C.snap.min : 0, icon: icon, title: title, best: '' }); if (C.hl.length > 20) C.hl.pop(); }
@@ -410,9 +435,9 @@
     sys('mod', rnd(MODL[k]), {}, 0); burst(k, { p: s.best ? last(s.best.name) : '' }, rint(BURST[k][0], BURST[k][1]), 16000);
     donate(k, { p: s.best ? last(s.best.name) : '' }, 5000, k === 'ftW' && chance(0.4)); if (k === 'ftW') donate(k, { p: s.best ? last(s.best.name) : '' }, 10000);
     staffSay('bj', k, {}, 2000);
-    highlight('🏁', '경기 종료 ' + s.us + '-' + s.ts);
+    highlight('🏁', '경기 종료 ' + s.us + '-' + s.ts); setTimeout(function () { fcSave(true); }, 30000);
   }
-  function finish() { if (C) C.over = true; }
+  function finish() { if (C) C.over = true; fcSave(true); }
 
   // ── the clock that lets lines out one by one ──
   function ensureTimer() { if (!TIMER) TIMER = setInterval(pump, 350); }
@@ -443,6 +468,7 @@
     if (j.sys) msg = { sys: j.sys, html: fill(j.tpl, j.x) };
     else if (j.don || j.subMsg) {   // jacob: donations and subscriptions are not chat lines: a stream-style alert pops up instead
       var al = j.don ? { who: j.who, don: j.don, html: fill(j.tpl, j.x) } : { who: j.who, sub: j.subMsg, gift: j.gift || 0 };
+      var fd = fanOf(j.who); if (fd && j.don) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; C.top = topDonor(); fcSave(true); } if (fd && j.subMsg) { fd.sub = Math.max(fd.sub || 0, j.subMsg); fcSave(true); }
       if (j.don) { C.dons.unshift({ who: j.who.nick, amt: j.don, html: al.html, m: C.snap ? C.snap.min : 0 }); if (C.dons.length > 40) C.dons.pop(); }
       al.at = Date.now(); C.alq = C.alq || []; C.alq.push(al); feed();
       if (j.don && (j.don >= 10000 || chance(0.55))) staffSay('bj', 'thank', { n: j.who.nick, amt: won(j.don) }, 1500 + C.alq.length * AL_MS); else if (j.gift) staffSay('bj', 'gift', { n: j.who.nick }, 1500 + C.alq.length * AL_MS);
@@ -458,6 +484,7 @@
       // the family stands up for their boy
       if (j.who.per === 'troll' && C.ctx.momOf && j.x && j.x.p === last(C.ctx.momOf)) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 2500, who: mw, tpl: rnd(L.mom.loR), x: j.x }); }
     }
+    var fo = msg.who && fanOf(msg.who); if (fo) { fo.xp += 1; fcSave(); }
     msg.t = C.snap ? C.snap.min : 0; msg.at = Date.now(); C.msgs.push(msg); feed(); C.total++; if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120);
     if (C.hl[0] && !C.hl[0].best && msg.who && msg.who.per === 'jjin' && msg.html) C.hl[0].best = msg.html;
   }
@@ -496,8 +523,10 @@
   function nickHtml(w) {
     var col = 'hsl(' + hue(w.nick) + ' 72% 66%)';
     if (w.staff) return '<i class="fc-bd ' + w.staff + '">' + (w.staff === 'bj' ? 'BJ' : w.staff === 'me' ? '감독' : '매니저') + '</i><b class="fc-n st-' + w.staff + '">' + esc(w.nick) + '</b>';
-    var badge = w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '';
-    return badge + '<b class="fc-n" style="--nc:' + col + '"' + (w.sub && Y.scTip ? ' data-mctip="' + Y.scTip((w.sub >= 36 ? '💎 ' : '⭐ ') + w.nick, '구독 ' + w.sub + '개월') + '"' : '') + '>' + esc(w.nick) + '</b>';
+    var tr = tierOf(w), f = FC && FC.fans[w.nick], lv = f ? lvOf(f) : 0;
+    var badge = (tr ? '<i class="fc-tier ' + tr[2] + '">' + tr[0] + '</i>' : '') + (w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '') + (lv >= 5 ? '<i class="fc-lv l' + (lv >= 40 ? 4 : lv >= 20 ? 3 : lv >= 10 ? 2 : 1) + '">' + lv + '</i>' : '');
+    var tip = f && (tr || w.sub || lv >= 5) && Y.scTip ? ' data-mctip="' + Y.scTip((tr ? tr[0] + ' ' : '') + w.nick, [tr ? tr[1] : null, 'Lv.' + lv, f.don ? '누적 후원 ' + won(f.don) : null, w.sub ? '구독 ' + w.sub + '개월' : null, '함께한 경기 ' + f.n].filter(Boolean).join(' · ')) + '"' : '';
+    return badge + '<b class="fc-n' + (tr ? ' t-' + tr[2] : '') + '" style="--nc:' + col + '"' + tip + '>' + esc(w.nick) + '</b>';
   }
   function msgHtml(x) {
     if (x.sys) return '<div class="fc-m sys ' + x.sys + '"><span class="fc-t">' + x.html + '</span></div>';
@@ -510,7 +539,9 @@
     if (C.tab === 'don') {
       var tot = C.dons.reduce(function (t, x) { return t + x.amt; }, 0), top = {}; C.dons.forEach(function (x) { top[x.who] = (top[x.who] || 0) + x.amt; });
       var rank = Object.keys(top).sort(function (a, b) { return top[b] - top[a]; }).slice(0, 3);
-      return '<div class="fc-don"><div class="fc-dsum"><span>오늘 후원</span><b>' + won(tot) + '</b><small>' + C.dons.length + '건</small></div>'
+      var all = FC ? Object.keys(FC.fans).filter(function (k) { return FC.fans[k].don > 0; }).sort(function (a, b) { return FC.fans[b].don - FC.fans[a].don; }).slice(0, 5) : [];
+      var board = all.length ? '<div class="fc-club"><h5>🏆 우리 팬클럽 누적 후원 순위</h5>' + all.map(function (k, i) { var f = FC.fans[k], tr = tierOf({ nick: k }); return '<div class="fc-cl"><i>' + (i + 1) + '</i><span>' + (tr ? tr[0] + ' ' : '') + '<b>' + esc(k) + '</b> <small>Lv.' + lvOf(f) + ' · ' + f.n + '경기</small></span><u>' + won(f.don) + '</u></div>'; }).join('') + '</div>' : '';
+      return '<div class="fc-don">' + board + '<div class="fc-dsum"><span>오늘 후원</span><b>' + won(tot) + '</b><small>' + C.dons.length + '건</small></div>'
         + (rank.length ? '<div class="fc-drank">' + rank.map(function (n, i) { return '<span><i>' + ['🥇', '🥈', '🥉'][i] + '</i>' + esc(n) + ' <b>' + won(top[n]) + '</b></span>'; }).join('') + '</div>' : '')
         + (C.dons.length ? C.dons.map(function (x) { return '<div class="fc-dl"><em>' + x.m + '\'</em><b>' + esc(x.who) + '</b><u>' + won(x.amt) + '</u><span>' + x.html + '</span></div>'; }).join('') : '<p class="fc-empty">아직 후원이 없어요. 골이 터지면 들어와요 🎁</p>') + '</div>';
     }
@@ -650,10 +681,13 @@
     + '.fc-bd.bj,.fc-bd.mgr{display:inline-block;font-size:10px;font-weight:900;border-radius:4px;padding:0 5px;margin-right:4px;line-height:16px;vertical-align:1px}.fc-bd.bj{background:#e5484d;color:#fff}.fc-bd.mgr{background:#2f9e6e;color:#fff}.fc-n.st-bj{color:#ff8a8f!important}.fc-n.st-mgr{color:#5fd4a0!important}'
     + '.fc-bd.me{display:inline-block;font-size:10px;font-weight:900;border-radius:4px;padding:0 5px;margin-right:4px;line-height:16px;vertical-align:1px;background:linear-gradient(90deg,#f2ad3d,#ffd479);color:#1a1407}.fc-n.st-me{color:#ffd479!important}'
     + '.fc-in{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--hair);background:var(--soft)}.fc-in input{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}.fc-in input:focus{outline:none;border-color:var(--acc)}.fc-in button{border:0;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12.5px;background:var(--acc);color:var(--on-acc)}.fc-in .fc-bd.me{flex:none}'
+    + '.fc-tier{font-style:normal;font-size:12px;margin-right:2px}.fc-n.t-king{text-shadow:0 0 8px rgba(251,191,36,.7)}.fc-n.t-hot{text-shadow:0 0 6px rgba(192,132,252,.6)}'
+    + '.fc-lv{display:inline-block;font-style:normal;font-size:9.5px;font-weight:900;min-width:17px;text-align:center;line-height:14px;border-radius:7px;padding:0 4px;margin-right:4px;vertical-align:1px;color:#0b101a;background:#9aa8bc}.fc-lv.l2{background:#4ade80}.fc-lv.l3{background:#60a5fa}.fc-lv.l4{background:linear-gradient(90deg,#c084fc,#fbbf24)}'
+    + '.fc-club{padding:0 0 4px;border-bottom:1px solid var(--hair);margin-bottom:4px}.fc-club h5{margin:0 0 6px;font-size:12px;color:var(--muted)}.fc-cl{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 0}.fc-cl i{font-style:normal;color:var(--faint);font-weight:800}.fc-cl small{color:var(--faint)}.fc-cl u{text-decoration:none;color:#fbbf24;font-weight:800}'
     + '@keyframes fcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
     + 'html[data-theme="light"] .fc-m.sys.conc{color:#a81600}html[data-theme="light"] .fc-bd.rv{color:#1d4ed8}html[data-theme="light"] .fc-m .fc-n{filter:brightness(.62) saturate(1.3)}';
   (function () { if (document.getElementById('fc-css')) return; var st = document.createElement('style'); st.id = 'fc-css'; st.textContent = CSS; document.head.appendChild(st); })();
 
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
-    _debug: function () { return C; } };
+    _debug: function () { return C; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();
