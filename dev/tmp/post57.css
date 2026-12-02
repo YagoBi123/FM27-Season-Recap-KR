@@ -5385,3 +5385,63 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
 .mtc-flowrow.two:has(.msr-w) .m2 { border-top: 0; padding-top: 0; border-left: 1px solid rgba(var(--ov,255,255,255),.1); padding-left: 12px; gap: 4px; }
 .mtc-flowrow.two:has(.msr-w) .m2-c { gap: 2px; } .mtc-flowrow.two:has(.msr-w) .m2-r > b { font-size: 12px; } .mtc-flowrow.two:has(.msr-w) .m2-r { grid-template-columns: 36px minmax(0,1fr) 36px; gap: 6px; }
 .mtc-flowrow.two:has(.msr-w) .mgm-g { max-width: 190px; }
+/* ══ board looks, round 4 (jacob 2026-12-02 "좀 더 이쁘게, 여러 가지 안"): d slim broadcast bar · e premium glass · f team-colour split · g minimal ══ */
+/* d · 슬림 방송 바 */
+.bxv-d:not(.scr) { width: min(860px, 100%); filter: drop-shadow(0 8px 18px rgba(0,0,0,.35)); }
+.bxv-d:not(.scr) .bx-t { height: 46px; font-size: 19px; letter-spacing: .02em; text-transform: uppercase; clip-path: none; border-radius: 0; color: #fff !important; background: linear-gradient(180deg, #232a3a, #121722) !important; box-shadow: none; padding: 0 18px; }
+.bxv-d:not(.scr) .bx-t.h { border-radius: 6px 0 0 6px; box-shadow: inset 8px 0 0 var(--hc), inset 0 -3px 0 var(--hc) !important; }
+.bxv-d:not(.scr) .bx-t.a { border-radius: 0 6px 6px 0; box-shadow: inset -8px 0 0 var(--ac), inset 0 -3px 0 var(--ac) !important; }
+.bxv-d:not(.scr) .bx-t .mtc-crest { width: 30px !important; height: 30px !important; }
+.bxv-d:not(.scr) .bx-t::after, .bxv-d:not(.scr) .bx-t::before, .bxv-d.live::after { display: none !important; }
+.bxv-d:not(.scr) .bx-d, .bxv-d:not(.scr) .bx-em { height: 46px; background: #f4f6fa !important; box-shadow: none !important; }
+.bxv-d:not(.scr) .bx-d { font-size: 36px; min-width: 52px; color: #0d1220; text-shadow: none; border-radius: 0 !important; }
+.bxv-d:not(.scr) .bx-em { width: 46px; } .bxv-d:not(.scr) .bx-em img { width: 34px; height: 34px; box-shadow: none !important; }
+.bxv-d:not(.scr) .bx-clk { height: 28px; border-radius: 0 0 8px 8px; background: var(--bx-tab) !important; }
+.bxv-d:not(.scr) .bx-clk b { font-size: 17px; }
+.bxv-d:not(.scr) > .bx-g { background: rgba(10,14,22,.55); margin-left: 0; margin-right: 0; font-size: 12px; min-height: 26px; padding-top: 4px; padding-bottom: 4px; }
+.bxv-d:not(.scr) > .bx-g.h { margin-left: 8px; } .bxv-d:not(.scr) > .bx-g.a { margin-right: 8px; }
+/* e · 프리미엄 글래스 */
+.bxv-e:not(.scr) { padding: 14px 18px 0; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 18px 40px rgba(0,0,0,.35); backdrop-filter: blur(10px); }
+.bxv-e:not(.scr) .bx-t { height: 64px; background: none !important; box-shadow: none !important; clip-path: none; color: #fff !important; font-size: 24px; font-weight: 800; }
+.bxv-e:not(.scr) .bx-t .mtc-crest { width: 52px !important; height: 52px !important; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--hc) 80%, transparent)) drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.bxv-e:not(.scr) .bx-t.a .mtc-crest { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--ac) 80%, transparent)) drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.bxv-e:not(.scr) .bx-t.h { background: radial-gradient(60% 120% at 92% 50%, color-mix(in srgb, var(--hc) 45%, transparent), transparent 70%) !important; border-radius: 14px 0 0 14px; }
+.bxv-e:not(.scr) .bx-t.a { background: radial-gradient(60% 120% at 8% 50%, color-mix(in srgb, var(--ac) 45%, transparent), transparent 70%) !important; border-radius: 0 14px 14px 0; }
+.bxv-e:not(.scr) .bx-t::after, .bxv-e:not(.scr) .bx-t::before, .bxv-e.live::after { display: none !important; }
+.bxv-e:not(.scr) .bx-d, .bxv-e:not(.scr) .bx-em { height: 64px; background: none !important; box-shadow: none !important; }
+.bxv-e:not(.scr) .bx-d { font-size: 66px; font-weight: 300; color: #fff; text-shadow: 0 0 22px rgba(255,255,255,.35); }
+.bxv-e:not(.scr) .bx-em { width: 40px; } .bxv-e:not(.scr) .bx-em img { width: 30px; height: 30px; opacity: .9; box-shadow: none !important; }
+.bxv-e:not(.scr) .bx-clk { justify-self: center; height: 28px; border-radius: 999px; margin-top: 2px; background: rgba(255,255,255,.12) !important; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.bxv-e:not(.scr) .bx-clk b { font-size: 16px; } .bxv-e:not(.scr) .bx-clk em { background: var(--bx-tab); color: var(--bx-tabink, #fff); }
+.bxv-e:not(.scr) > .bx-g { background: none; box-shadow: none; margin: 0; border-top: 1px solid rgba(255,255,255,.1); padding-top: 6px; }
+/* f · 팀 컬러 스플릿 */
+.bxv-f:not(.scr) { border-radius: 14px; overflow: hidden; background: linear-gradient(105deg, color-mix(in srgb, var(--hc) 88%, #000) 0 49.4%, #fff 49.4% 50.6%, color-mix(in srgb, var(--ac) 88%, #000) 50.6% 100%); box-shadow: 0 14px 34px rgba(0,0,0,.4); }
+.bxv-f:not(.scr)::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.18), transparent 45%, rgba(0,0,0,.25)); pointer-events: none; }
+.bxv-f:not(.scr) .bx-t { height: 70px; background: none !important; box-shadow: none !important; clip-path: none; color: #fff !important; font-size: 26px; font-style: italic; text-transform: uppercase; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.bxv-f:not(.scr) .bx-t .mtc-crest { width: 46px !important; height: 46px !important; }
+.bxv-f:not(.scr) .bx-t::after, .bxv-f:not(.scr) .bx-t::before, .bxv-f.live::after { display: none !important; }
+.bxv-f:not(.scr) .bx-d, .bxv-f:not(.scr) .bx-em { height: 70px; background: none !important; box-shadow: none !important; }
+.bxv-f:not(.scr) .bx-d { font-size: 70px; font-style: italic; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.bxv-f:not(.scr) .bx-em img { width: 50px; height: 50px; box-shadow: 0 0 0 4px #fff, 0 6px 14px rgba(0,0,0,.4) !important; }
+.bxv-f:not(.scr) .bx-clk { justify-self: center; height: 28px; border-radius: 999px; background: #0b0f18 !important; color: #fff; padding: 0 14px; margin-bottom: 6px; }
+.bxv-f:not(.scr) .bx-clk b { font-size: 16px; }
+.bxv-f:not(.scr) > .bx-g { background: rgba(0,0,0,.28); margin: 0 0 8px; border-radius: 8px !important; }
+.bxv-f:not(.scr) > .bx-g.h { margin-left: 12px; } .bxv-f:not(.scr) > .bx-g.a { margin-right: 12px; }
+/* g · 미니멀 (밝은 카드) */
+.bxv-g:not(.scr) { padding: 12px 14px 10px; border-radius: 18px; background: #fbfcfe; box-shadow: 0 14px 34px rgba(0,0,0,.3); }
+.bxv-g:not(.scr) .bx-t { height: 56px; background: none !important; box-shadow: none !important; clip-path: none; color: #121722 !important; font-size: 22px; font-weight: 800; }
+.bxv-g:not(.scr) .bx-t .mtc-crest { width: 44px !important; height: 44px !important; filter: none; }
+.bxv-g:not(.scr) .bx-t::after, .bxv-g:not(.scr) .bx-t::before, .bxv-g.live::after { display: none !important; }
+.bxv-g:not(.scr) .bx-d, .bxv-g:not(.scr) .bx-em { height: 56px; background: none !important; box-shadow: none !important; }
+.bxv-g:not(.scr) .bx-d { font-size: 54px; color: #0d1220; text-shadow: none; font-weight: 800; }
+.bxv-g:not(.scr) .bx-em { width: 34px; } .bxv-g:not(.scr) .bx-em img { display: none; } .bxv-g:not(.scr) .bx-em::after { content: "–"; font-size: 34px; font-weight: 700; color: #9aa3b2; }
+.bxv-g:not(.scr) .bx-em.nolg i { display: none; }
+.bxv-g:not(.scr) .bx-clk { justify-self: center; height: 24px; background: none !important; color: #e11d48; box-shadow: none; }
+.bxv-g:not(.scr) .bx-clk b { font-size: 15px; } .bxv-g:not(.scr) .bx-clk small { color: #6b7280; } .bxv-g:not(.scr) .bx-clk em { background: #fee2e2; color: #b91c1c; }
+.bxv-g:not(.scr) > .bx-g { background: none; box-shadow: none; margin: 0; color: #4b5563; border-top: 1px solid #eef0f4; }
+.bxv-g:not(.scr) > .bx-g b { color: #121722 !important; } .bxv-g:not(.scr) > .bx-g > span > i { color: #6b7280; }
+.bxv-g:not(.scr) > .bx-g > .sbx-lt { background: #121722; color: #fff; }
+.bx:not(.scr) > .bx-clk { align-self: start; }
+.bxv-g:not(.scr) > .bx-g, .bxv-g:not(.scr) > .bx-g small, .bxv-g:not(.scr) > .bx-g > span > i { opacity: 1 !important; color: #6b7280 !important; }
+.bxv-g:not(.scr) > .bx-g b { color: #121722 !important; }
+.bxv-f:not(.scr) .bx-t, .bxv-f:not(.scr) .bx-d, .bxv-f:not(.scr) .bx-em { height: 60px; } .bxv-f:not(.scr) .bx-d { font-size: 60px; } .bxv-f:not(.scr) .bx-em img { width: 44px; height: 44px; }
