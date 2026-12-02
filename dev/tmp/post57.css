@@ -3799,3 +3799,16 @@ body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; positi
 .sbx-pl { --sb-bg: radial-gradient(500px 180px at 85% 120%, rgba(4,245,255,.25), transparent 70%), radial-gradient(500px 180px at 10% -30%, rgba(233,0,82,.25), transparent 70%), linear-gradient(115deg, #3d0042, #2a0030 55%, #1c0022); }
 /* PC 2026-12-02: the wider 비서 bubble covered the right end of the scoreboard; keep the board clear of it */
 @media (min-width: 1541px) { .mtc-live.full .mtc-sb.sbx { margin-right: calc(clamp(360px, calc(50% - 320px), 660px) + 12px); } }
+/* fan chat v2 (thread qfx1yn): overlay rows, alerts, BJ/manager/me badges */
+/* the chat keeps its height (jacob: taller), the newest line at the bottom; donations/subs pop up on the right */
+.ovf-row { display: flex; gap: 10px; align-items: stretch; min-height: calc(var(--ovn, 10) * 19px); }
+.ovf-list { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.ovf-al { flex: 0 0 180px; display: flex; align-items: flex-start; }
+.ovf-al .fc-al { width: 100%; display: grid; justify-items: center; text-align: center; gap: 2px; padding: 10px 8px; border-radius: 11px; background: linear-gradient(160deg, #2a1f08, #1b1406); border: 1px solid rgba(251, 191, 36, .6); box-shadow: 0 0 18px rgba(251, 191, 36, .2); animation: ovAl .5s cubic-bezier(.2, .8, .2, 1); white-space: normal; }
+.ovf-al .fc-al > i { font-style: normal; font-size: 26px; } .ovf-al .fc-al b { display: block; color: #fde68a; font-size: 12.5px; } .ovf-al .fc-al em { display: block; font-style: normal; font-weight: 900; font-size: 15px; color: #fbbf24; } .ovf-al .fc-al span { display: block; font-size: 12px; color: #e8ecf2; }
+.ovf-al .fc-al.big { border-color: #c084fc; background: linear-gradient(160deg, #2b1640, #1a1206); box-shadow: 0 0 22px rgba(192, 132, 252, .35); }
+.ovf-al .fc-al.sub { border-color: rgba(96, 165, 250, .6); background: linear-gradient(160deg, #0f1d33, #0b1220); } .ovf-al .fc-al.sub em { color: #93c5fd; } .ovf-al .fc-al.sub b { color: #dbeafe; }
+@keyframes ovAl { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+.ov-fan .fc-bd.bj, .ov-fan .fc-bd.mgr { display: inline-block; font-size: 9.5px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; line-height: 15px; color: #fff; } .ov-fan .fc-bd.bj { background: #e5484d; } .ov-fan .fc-bd.mgr { background: #2f9e6e; }
+.ov-fan .fc-n.st-bj { color: #ff8a8f; } .ov-fan .fc-n.st-mgr { color: #5fd4a0; }
+.ov-fan .fc-bd.me { display: inline-block; font-size: 9.5px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; line-height: 15px; background: linear-gradient(90deg, #f2ad3d, #ffd479); color: #1a1407; } .ov-fan .fc-n.st-me { color: #ffd479; }

@@ -12502,8 +12502,8 @@
     if (!show || !m) return '';
     var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return '';
     var F = loadJson('yagobi.fcfeed', null); if (!F || F.id !== mcId(m) || Date.now() - (F.at || 0) > 20000) return '';
-    var rows = (F.rows || []).filter(function (r) { return Date.now() - r.at < 45000; }).slice(-5); if (!rows.length) return '';
-    return '<div class="ov-fan"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 ' + esc(String(F.viewers || '')) + '</span><em>' + esc(F.mood || '') + '</em></div>' + rows.map(function (r) { return r.html; }).join('') + '</div>';
+    var n = [5, 10, 16].indexOf(+fc.ovn) >= 0 ? +fc.ovn : 10, rows = (F.rows || []).filter(function (r) { return Date.now() - r.at < 150000; }).slice(-n); if (!rows.length && !F.al) return '';
+    return '<div class="ov-fan" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 ' + esc(String(F.viewers || '')) + '</span><em>' + esc(F.mood || '') + '</em></div><div class="ovf-row"><div class="ovf-list">' + rows.map(function (r) { return r.html; }).join('') + '</div>' + (F.al && Date.now() < F.al.until ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '</div></div>';
   }
   var OV_TITLES = { chat: '잡담', goal: '골', lead2: '골', conceded: '실점', half: '하프타임', press: '흐름 주의', ontop: '흐름 좋음' };
   // The panel is drawn in two parts that change on their own: the coach's lines (a short chat: the newest at the
