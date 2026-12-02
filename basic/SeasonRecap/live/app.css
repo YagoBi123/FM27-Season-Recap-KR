@@ -6493,3 +6493,11 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .today .tg-riv .rr-r b { line-height: 15px; font-size: 11.5px; }
 .today .tg-riv .rr-r .tlogo { width: 13px; height: 13px; }
 .today .tg-ow { margin-top: 5px; }
+/* v5.18.4 (jacob "가로 더 줄이고 한 두개 더"): 경기 흐름 + four small charts (xG, 슈팅, 점유율, 만든 기회) in one row */
+@media (min-width: 1251px) {
+  .mtc-flowrow.two:has(.mpc.poss) { grid-template-columns: minmax(0,1.3fr) repeat(4, minmax(0,.78fr)); gap: 14px; }
+  .mtc-flowrow.two.has-slot:has(.mpc.poss) { grid-template-columns: minmax(0,1.2fr) repeat(4, minmax(0,.72fr)) minmax(0,1fr); }
+  .mtc-flowrow.two:has(.mpc.poss) .mxg-h { gap: 6px; font-size: 11.5px; white-space: nowrap; }
+  .mtc-flowrow.two:has(.mpc.poss) .mxg-h b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+@media (min-width: 1251px) and (max-width: 1700px) { .mtc-flowrow.two:has(.mpc.poss) { grid-template-columns: repeat(3, minmax(0,1fr)); } .mtc-flowrow.two:has(.mpc.poss) > div:first-child { grid-column: 1 / -1; } .mtc-flowrow.two.has-slot:has(.mpc.poss) { grid-template-columns: repeat(3, minmax(0,1fr)); } }
