@@ -897,6 +897,10 @@
    { cat: 'q15', name: '⏱️ 15분 패널', note: '15분마다 나오는 구간 정리 패널', items: [['base', '기본', 0, '⏱️'], ['card', '카드형', 1500, '🃏'], ['glass', '유리', 3500, '🧊'], ['paper', '스포츠 신문', 6000, '📰'], ['neon', '네온', 12000, '🌃'], ['film', '필름 릴', 25000, '🎞️']] },
    { cat: 'bmi', name: '🔥 빅매치 인트로', note: '더비 · 결승 같은 빅 매치 날 시작 연출', items: [['base', '기본', 0, '🎬'], ['smoke', '홍염 연기', 5000, '💨'], ['tifo', '대형 티포', 12000, '🚩'], ['fireworks', '불꽃놀이', 30000, '🎆'], ['drone', '드론 라이트쇼', 90000, '🛸'], ['stadium', '스타디움 레이저쇼', 220000, '🏟️']] }
   ].forEach(function (g) { g.items.forEach(function (it) { it[2] = it[2] * 100; }); var at = -1; SHOP.forEach(function (x, k) { if (x.cat === 'flow') at = k; }); SHOP.splice(at >= 0 ? at + 1 : SHOP.length, 0, g); });
+  // v520menu: 카드 테두리 (a glow around every player card) and 덱 배경 (behind the season deck)
+  [{ cat: 'cframe', name: '🎴 카드 테두리', note: '카드 앨범 · 시즌 덱의 선수 카드 둘레 빛 (카드 등급 색은 그대로)', items: [['base', '없음', 0, '🎴'], ['silver', '실버 라인', 2000, '🥈'], ['holo', '홀로그램', 6000, '🌈'], ['neon', '네온', 6000, '💡'], ['gold', '24K 골드', 18000, '🥇'], ['galaxy', '은하수', 45000, '🌌']] },
+   { cat: 'dbg', name: '🃏 덱 배경', note: '시즌 덱 화면 뒤 배경', items: [['base', '기본', 0, '🃏'], ['grass', '잔디', 1800, '🌱'], ['tunnel', '선수 입장 터널', 5000, '🚇'], ['night', '경기장 야경', 8000, '🏟️'], ['tifo', '대형 티포', 20000, '🚩'], ['gold', '황금 전당', 60000, '🏛️']] }
+  ].forEach(function (g) { g.items.forEach(function (it) { it[2] = it[2] * 100; }); WIDGET_CATS.push(g.cat); SHOP.push(g); });
   var SETS = [['neon', '🌃 네온 세트', { chat: 'neon', goal: 'neon', sb: 'neon', pitch: 'night', rt: 'neon', flow: 'neon', alert: 'super', bg: 'night' }], ['retro', '📼 레트로 세트', { chat: 'crt', goal: 'pixel', sb: 'carbon', pitch: 'chalk', rt: 'mono', flow: 'mono', alert: 'retro', horn: 'fanfare' }],
     ['winter', '❄️ 겨울 세트', { chat: 'glass', pitch: 'snow', bg: 'snow', flow: 'ice', rt: 'pastel', sb: 'sapphire' }], ['legend', '🐐 레전드 세트', { chat: 'diamond', goal: 'phoenix', sb: 'diamond', pitch: 'gold', rt: 'aurora', flow: 'laser', alert: 'goldrain', bg: 'galaxy', crown: 'diamond', horn: 'orch' }]];
   var TIERS = [[270000, '일반', 'c'], [1130000, '희귀', 'r'], [3600000, '영웅', 'e'], [11250000, '전설', 'l'], [1e15, '신화', 'm']];   // 1–2 경기 · 몇 경기 · 반 시즌 · 한 시즌 · 여러 시즌
@@ -1027,8 +1031,22 @@
     var row = function (a, b, c) { return '<div class="yst-r"><span>' + a + '</span><b>' + (b ? '+' + won(b) : '<small>' + (c || '없음') + '</small>') + '</b></div>'; };
     return '<div class="yst-c"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + esc(L.cs || '') + ' ' + esc(L.sc) + ' ' + esc(L.opp || '') + '</b></div>'
       + row('💰 경기 수입 (후원 포함)', L.base) + row(L.res === 'l' ? '결과 보너스' : R[0] + ' ' + R[1] + ' 보너스', L.rb, '졌으니 없어요') + (L.gk ? row('🗡️ 자이언트 킬링 · 👑 빅6', L.gk) : '') + row('🏅 업적 · 감독 · 예측 · 비서', ex, '이번엔 없어요')
+      + setColl(L)
       + '<div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + '</div>'
       + '<div class="yst-b"><button type="button" class="primary" data-ystshop="1"><i class="ycn"></i> Y코인 상점 열기</button><button type="button" class="ghost" data-ystx="1">닫기</button></div></div>'; }
+  function setColl(L) {
+    try {
+      var s = shop(), A = s.ach || {}, day = String(L.id || '').split('|')[0].slice(0, 10), t0 = L.at - 4 * 3600000, t1 = L.at + 20 * 60000, inW = function (t) { return t > 0 && t >= t0 && t <= t1; }, ach = [];
+      ACH.forEach(function (a) { for (var t = 1; t <= 5; t++) if (inW((A.got || {})[a[0] + '.' + t])) ach.push(a[1] + ' ' + a[2] + ' ' + ACH_T[t][1]); });
+      ACH_H.concat(ACH_X).forEach(function (h) { if (inW((A.hid || {})[h[0]])) ach.push(h[1] + ' ' + h[2]); });
+      var fc = (s.cards || []).filter(function (c) { return c.day === day; }).map(function (c) { return c.icon + ' ' + c.title; });
+      var pc = []; try { var ci = Y.collect && Y.collect(day); pc = ((ci && ci.cards) || []).map(function (c) { return c.icon + ' ' + c.who + ' · ' + c.name; }); } catch (e) { }
+      var cards = fc.concat(pc); if (!ach.length && !cards.length) return '';
+      var chips = function (L2) { return L2.slice(0, 4).map(function (x) { return '<i>' + esc(x) + '</i>'; }).join('') + (L2.length > 4 ? '<i>+' + (L2.length - 4) + '</i>' : ''); };
+      return '<div class="yst-col">' + (ach.length ? '<div><span>🏅 새 업적 <b>' + ach.length + '</b></span>' + chips(ach) + '</div>' : '') + (cards.length ? '<div><span>🎴 새 카드 <b>' + cards.length + '</b></span>' + chips(cards) + '</div>' : '')
+        + '<button type="button" class="yst-go" data-ystx="1" data-hub="' + (cards.length ? 'cards' : 'yach') + '">🎁 컬렉션에서 보기 ›</button></div>';
+    } catch (e) { return ''; }
+  }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L); L.seen = 1; fcSave(true); }
   if (!IS_OV) setInterval(function () { try { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (m && m.live) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (L && !L.seen && Date.now() - L.at > 45000 && !SH_OPEN && !document.hidden) setShow(true); } catch (e) { } }, 4000);
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
@@ -1190,7 +1208,9 @@
     ['chat', '💬', '수다방', '팬 채팅', [1000, 4000, 12000, 30000, 80000], '줄'],
     ['shop', '🛍', '수집가', '가진 꾸미기 아이템', [5, 15, 40, 80, 150], '개'],
     ['mgr', '🧠', '명장의 한 수', '감독 보너스', [1, 5, 15, 40, 100], '번'],
-    ['card', '🃏', '카드 수집가', '모은 팬 카드', [1, 5, 15, 30, 60], '장']
+    ['card', '🃏', '카드 수집가', '모은 팬 카드', [1, 5, 15, 30, 60], '장'],
+    ['dex', '📖', '카드 도감', '선수 카드 도감', [10, 25, 45, 70, 90], '%'],   // v520menu: the card album pays through the same steps
+    ['deck', '🃏', '덱 마스터', '시즌 덱 최고 등급 (D·C·B·A·S)', [1, 2, 3, 4, 5], '단계']
   ];
   var ACH_H = [
     ['comeback', '🔄', '대역전극', '2골 차로 지다가 뒤집고 이기기', 2500],
@@ -1199,7 +1219,9 @@
     ['thrash', '💥', '대학살', '5골 차 이상으로 이기기', 2000],
     ['crazy', '🎢', '롤러코스터', '3-3 이상으로 비기기', 1500],
     ['oracle', '🔮', '예언자', '승부 예측 3번 연속 맞히기', 2500],
-    ['nil', '😴', '노잼 축구', '0-0으로 비기기', 300]
+    ['nil', '😴', '노잼 축구', '0-0으로 비기기', 300],
+    ['trophy', '🏆', '트로피를 들다', '대회에서 우승하기', 3000],
+    ['hall', '🏛️', '명예의 전당', '시즌 덱이 명예의 전당에 오르기', 1500]
   ];
   // 🏆 도전 업적 (jacob 2026-12-02): hard feats, funny/bittersweet ones, all read from the match's own record.
   // Shown with their conditions so there is something to chase. Pay by rarity (× club size like the rest); again later 25%, 5 a season.
@@ -1332,7 +1354,7 @@
     sys('mod', '🃏 명장면 카드 #' + c.no + ' 「' + esc(title) + '」 저장! <button type="button" class="fc-plink" data-fctab="hl">명장면 탭에서 보기</button>', { raw: 1 }, 2500);
   }
   function cardHtml(c, big) {
-    return '<div class="fcd k-' + c.kind + (big ? ' big' : '') + '" tabindex="0"><div class="fcd-in"><div class="fcd-f"><div class="fcd-tp"><span>' + ({ leg: 'LEGENDARY', hid: '숨겨진 업적', mom: '팬 선정 MOM', hat: '해트트릭', fin: '결승' }[c.kind] || '명장면') + '</span><span>#' + c.no + '</span></div><i class="fcd-ic">' + c.icon + '</i><b>' + esc(c.title) + '</b><small>' + esc(c.sub) + '</small>' + (c.quote ? '<q>' + esc(c.quote) + '</q>' : '') + '<div class="fcd-ft"><span>vs ' + esc(c.opp) + ' · ' + esc(c.sc) + '</span><span>' + (c.min ? c.min + '\'' : esc(c.day)) + '</span></div></div>'
+    return '<div class="fcd k-' + c.kind + (big ? ' big' : '') + '" tabindex="0"><div class="fcd-in"><div class="fcd-f"><div class="fcd-tp"><span>' + ({ leg: 'LEGENDARY', hid: '숨겨진 업적', mom: '팬 선정 MOM', hat: '해트트릭', fin: '결승' }[c.kind] || '명장면') + '</span><span>#' + c.no + '</span></div><i class="fcd-ic">' + c.icon + '</i><b>' + esc(c.title) + '</b><small>' + esc(c.sub) + '</small>' + (c.quote ? '<q>' + esc(c.quote) + '</q>' : '') + '<div class="fcd-ft"><span>' + (c.opp ? 'vs ' + esc(c.opp) + ' · ' + esc(c.sc) : '🏆 트로피') + '</span><span>' + (c.min ? c.min + '\'' : esc(c.day)) + '</span></div></div>'
       + '<div class="fcd-b"><small>그때 채팅</small>' + (c.lines || []).map(function (l) { return '<p><b>' + esc(l.n) + '</b> ' + esc(l.t) + '</p>'; }).join('') + '<div class="fcd-ft"><span>' + esc(c.day) + '</span><span>뒤집기</span></div></div></div></div>';
   }
   function cardsStrip() {
@@ -1389,13 +1411,14 @@
     if (k === 'coin') { var t = 0; Object.keys(s.sea || {}).forEach(function (x) { t += s.sea[x] || 0; }); return t; }
     if (k === 'club') { var n = 0, FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (x) { if ((FF[x].don || 0) >= 10000) n++; }); return n; }
     if (k === 'shop') return Object.keys(s.own || {}).length;
+    if (k === 'dex' || k === 'deck') { try { var ci = Y.collect && Y.collect(); return ci ? ci[k] || 0 : 0; } catch (e) { return 0; } }
     return st[k] || 0;
   }
   function achPay(t) { var k = Math.max(0.4, Math.min(1, shPerMatch() / 300000)); return Math.max(100, Math.round(ACH_T[t][2] * 100 * k / 100) * 100); }
   function achLevel(a) { var v = achVal(a[0]), t = 0; a[4].forEach(function (x, i) { if (v >= (a[0] === 'coin' ? x * 100 : x)) t = i + 1; }); return t; }
   function achFmt(a, x) { return a[0] === 'coin' ? won(x * 100) : (x >= 10000 ? (Math.round(x / 1000) / 10) + '만' : x.toLocaleString('ko-KR')) + a[5]; }
   function achCheck() {
-    var s = shop(); if (!s) return; achSt(); var A = s.ach, n = 0, GOT = [];
+    var s = shop(); if (!s) return; achSt(); var A = s.ach, n = 0, GOT = []; fcV520();
     ACH.forEach(function (a) { var lv = achLevel(a); for (var t = 1; t <= lv; t++) { var key = a[0] + '.' + t; if (A.got[key]) continue;
       // first run on an old career: steps already passed are marked without paying (no flood), only the next step pays
       if (!A.init) { A.got[key] = -1; continue; }
@@ -1683,6 +1706,15 @@
     + '[data-fc] .fc-al.yt3 em,[data-fc] .fc-al.yt4 em,[data-fc] .fc-al.yt5 em{font-size:18px;display:inline;margin-left:6px}[data-fc] .fc-al.yt5 small{letter-spacing:.16em;font-size:9.5px}[data-fc] .fc-al.yt5 b,[data-fc] .fc-al.yt4 b{display:inline;font-size:13px}'
     + '[data-fc] .fc-al span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}[data-fc] .fc-al>div{min-width:0}[data-fc] .fc-al.yt5 .ycr{display:none}[data-fc] .fc-al .yrn .ycn{width:12px;height:12px}'
     + '[data-fc] .fc-al.ach .ach-md{width:40px;height:40px;font-size:21px}[data-fc] .fc-al.ach b{display:inline;font-size:13.5px}[data-fc] .fc-al.ach em{display:inline;margin-left:6px;font-size:13px}';
+  var SH_CSS3 = '.yst-col{margin:8px 0 2px;padding:9px 10px;border-radius:11px;background:rgba(255,215,106,.07);border:1px solid rgba(255,215,106,.22)}.yst-col>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:5px}.yst-col span{font-size:12px;font-weight:800;margin-right:2px}.yst-col span b{color:#ffd76a}'
+    + '.yst-col i{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.07);white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}.yst-go{width:100%;margin-top:2px;padding:6px;border-radius:8px;border:1px solid rgba(255,215,106,.45);background:transparent;color:#ffd76a;font:inherit;font-size:12px;font-weight:800;cursor:pointer}'
+    + '.fcd-grid{display:flex;flex-wrap:wrap;gap:10px}.yach-card .sh-g.ach{margin:0}'
+    + 'body.ysk-cframe-silver .ycard{box-shadow:0 0 0 2px #cfd6e2,0 0 10px rgba(207,214,226,.35)}body.ysk-cframe-holo .ycard{box-shadow:0 0 0 2px transparent,0 0 0 3px #a78bfa,0 0 14px rgba(56,189,248,.5),0 0 22px rgba(244,114,182,.3)}'
+    + 'body.ysk-cframe-neon .ycard{box-shadow:0 0 0 2px #22d3ee,0 0 12px #22d3ee,0 0 24px rgba(34,211,238,.35)}body.ysk-cframe-gold .ycard{box-shadow:0 0 0 2px #f5c84b,0 0 0 4px rgba(120,80,10,.8),0 0 18px rgba(245,200,75,.5)}'
+    + 'body.ysk-cframe-galaxy .ycard{box-shadow:0 0 0 2px #c4b5fd,0 0 16px rgba(139,92,246,.6),0 0 30px rgba(59,130,246,.35)}'
+    + 'body[class*="ysk-dbg-"]:not(.ysk-dbg-base) #view-deck{border-radius:16px;padding:12px;background-size:cover}body.ysk-dbg-grass #view-deck{background:repeating-linear-gradient(90deg,rgba(34,120,60,.28) 0 60px,rgba(30,100,50,.18) 60px 120px)}'
+    + 'body.ysk-dbg-tunnel #view-deck{background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(180deg,#1b2333,#0b0f18)}body.ysk-dbg-night #view-deck{background:radial-gradient(circle at 15% 0%,rgba(255,240,200,.22),transparent 30%),radial-gradient(circle at 85% 0%,rgba(255,240,200,.22),transparent 30%),linear-gradient(180deg,#0b1a2e,#07210f)}'
+    + 'body.ysk-dbg-tifo #view-deck{background:linear-gradient(135deg,rgba(var(--acc-rgb,37,99,235),.35),transparent 40%),repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px),#0d1222}body.ysk-dbg-gold #view-deck{background:radial-gradient(ellipse at 50% -10%,rgba(255,215,106,.35),transparent 60%),linear-gradient(180deg,#2a1d06,#0f0b04)}';
   var SH_CSS2 = '#ysk-settle{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:rgba(5,8,16,.55);backdrop-filter:blur(3px)}'
     + '.yst-c{width:min(420px,92vw);background:linear-gradient(160deg,#1a2238,#0e1322);border:1px solid rgba(255,215,106,.45);border-radius:18px;padding:18px 20px;color:#e8ecf6;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:ovIn .35s ease-out}'
     + '.yst-h small{display:block;color:#ffd76a;font-weight:800;font-size:12px;letter-spacing:.04em}.yst-h b{display:block;font-size:19px;font-weight:900;margin:3px 0 12px}'
@@ -1835,7 +1867,7 @@
     }
     draw(); setInterval(draw, 2500);
   })();
-  (function () { if (document.getElementById('ysk-css2')) return; var st = document.createElement('style'); st.id = 'ysk-css2'; st.textContent = SH_CSS2 + (IS_OV ? '' : AL_MAIN_CSS); document.head.appendChild(st); })();
+  (function () { if (document.getElementById('ysk-css2')) return; var st = document.createElement('style'); st.id = 'ysk-css2'; st.textContent = SH_CSS2 + SH_CSS3 + (IS_OV ? '' : AL_MAIN_CSS); document.head.appendChild(st); })();
 
   // 🛍 for other parts of 야고비 (the half-time pop-up's 연설 팩): owns('speech:thunder'), open('speech:thunder'), add('speech', [[id, name, priceY, icon]])
   // 📋 other parts of 야고비 pay small bonuses here (the 비서's advice that came true): add(y, why) in Y코인
@@ -1852,6 +1884,22 @@
     settle: function () { try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } setShow(true); },
     eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // worn or being tried on; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
   };
+  // v520menu: the coin achievements and 명장면 cards on 야고비's own screens (업적 · 카드 앨범 · 대시보드)
+  function fcEnsure() { try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } try { return !!shop(); } catch (e) { return false; } }
+  function fcV520() { var s = shop(); if (!s) return; achSt(); var A = s.ach; if (A.v520 || !A.init) return; A.v520 = 1;   // new steps already passed on an old career are marked, not paid (no flood)
+    ACH.forEach(function (a) { if (a[0] !== 'dex' && a[0] !== 'deck') return; var lv = achLevel(a); for (var t = 1; t <= lv; t++) if (!A.got[a[0] + '.' + t]) A.got[a[0] + '.' + t] = -1; }); fcSave(true); }
+  function cardPut(kind, icon, title, sub) { var s = shop(); if (!s) return; if (C) return cardAdd(kind, icon, title, sub); s.cards = s.cards || [];
+    var c = { no: (s.cardN = (s.cardN || 0) + 1), kind: kind, icon: icon, title: title, sub: sub || '', quote: '', opp: '', sc: '', min: 0, day: String((Y.state && Y.state.data && Y.state.data.gameDate) || '').slice(0, 10), lines: [] };
+    s.cards.unshift(c); if (s.cards.length > 80) s.cards.length = 80; achAdd('card', 1); fcSave(true); }
+  Y.shop.achPage = function () { if (!fcEnsure()) return '<p class="empty">Y코인 업적을 읽는 중이에요.</p>'; try { fcV520(); achCheck(); } catch (e) { } return achHtml(); };
+  Y.shop.achFresh = function () { try { var s = fcEnsure() && shop(); return s && s.ach ? s.ach.fresh || 0 : 0; } catch (e) { return 0; } };
+  Y.shop.nextAch = function () { if (!fcEnsure()) return null; var best = null;
+    ACH.forEach(function (a) { var lv = achLevel(a); if (lv >= 5) return; var m = a[0] === 'coin' ? 100 : 1, v = achVal(a[0]), nx = a[4][lv] * m, pv = lv ? a[4][lv - 1] * m : 0, p = (v - pv) / Math.max(1, nx - pv);
+      if (!best || p > best.p) best = { p: p, icon: a[1], name: a[2], tier: ACH_T[lv + 1][0], left: a[0] === 'coin' ? won(nx - v) : achFmt(a, Math.max(1, Math.ceil((nx - v) / m))) }; });
+    return best; };
+  Y.shop.cardsPage = function () { if (!fcEnsure()) return ''; var L = shop().cards || []; if (!L.length) return cardsStrip(); return '<div class="fcd-grid">' + L.map(function (c) { return cardHtml(c); }).join('') + '</div>'; };
+  Y.shop.hidden = function (k) { if (fcEnsure()) achHidden(k); };
+  Y.shop.trophy = function (name, comp) { if (!fcEnsure()) return; var s = shop(); s.trc = s.trc || {}; var key = String(comp || '') + '|' + name; if (s.trc[key]) return; s.trc[key] = Date.now(); cardPut('leg', '🏆', String(name || '우승') + ' 우승', String(comp || '') + ' · 트로피룸에 진열'); achHidden('trophy'); fcSave(true); };
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
     _debug: function () { return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();

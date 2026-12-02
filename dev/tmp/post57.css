@@ -5154,3 +5154,32 @@ html.overlay #ovRoot.cap p { -webkit-line-clamp: 2; padding: 10px 16px; line-hei
 html.overlay #ovRoot.cap .cap-nm b { background: #1b2230 !important; color: #ffffff !important; box-shadow: inset 3px 0 0 var(--capc,#e0453a) !important; padding: 1px 9px 2px 11px; font-size: 13px; }
 html.overlay #ovRoot.cap .cap-nm i { background: var(--capc,#e0453a) !important; color: #ffffff !important; box-shadow: none !important; padding: 2px 7px; font-size: 11.5px; }
 html.overlay #ovRoot.cap .cap-olds { display: none !important; }
+
+
+/* v520menu (메뉴 D안): hub tab row, dashboard chips, the tools fold, Y코인 업적 screen */
+.hubbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.hubbar[hidden] { display: none; }
+.hb-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.hb-tabs button { padding: 7px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.hb-tabs button:hover { color: var(--ink); background: rgba(127,127,127,.08); }
+.hb-tabs button.on { background: var(--acc); color: var(--on-acc); }
+.hb-chips { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.hb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.hb-chip:hover { border-color: rgba(var(--acc-rgb), .5); }
+.hb-chip b { font-weight: 900; }
+.hb-chip small { color: var(--muted); font-size: 11px; font-weight: 600; }
+.hb-chip.coin b { color: #d99a06; }
+#subs .sub .nv-new { margin-left: auto; margin-right: 4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; line-height: 17px; text-align: center; }
+.side-tools[data-v520menu] { grid-template-columns: 1fr 1fr !important; }
+.side-tools[data-v520menu] > .soundbtn { grid-column: auto !important; }
+.side-tools[data-v520menu] .side-more .soundbtn { grid-column: auto !important; }
+.side-tools .tools-tg { position: relative; }
+.side-tools .tools-tg.on { color: var(--ink); border-color: rgba(var(--acc-rgb), .45); }
+.side-tools .tools-dot { position: absolute; top: 4px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
+.side-tools .side-more { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 5px; }
+.side-tools .side-more[hidden] { display: none; }
+.side-tools .side-more #shopBtn { display: none; }
+.yach-card { padding: 14px 16px; }
+.yach-card .ach-r { background: rgba(127,127,127,.06); }
+.hl-cards { display: block; }
+.hl-cards .fcd-grid { margin-top: 10px; }
