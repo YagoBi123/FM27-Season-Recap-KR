@@ -128,6 +128,7 @@ namespace SeasonReview
             {
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
                 if (LiveMatch.LiveNow) PitchFeed.Tick(); // v5.18: live 2D pitch, only while a page watches (never throws)
+                GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
