@@ -40,12 +40,38 @@ namespace SeasonReview
                 var thread = new Thread(Loop) { IsBackground = true, Name = "Yagobi" };
                 thread.Start();
                 Plugin.L.LogInfo("Yagobi ready: " + Url);
+                AutoOpen();
             }
             catch (Exception e)
             {
                 _running = false;
                 Plugin.L.LogWarning("Yagobi could not start (port " + _port + "): " + e.Message);
             }
+        }
+
+        // v5.18.1: "FM 켜면 야고비도 같이 켜기" (Yagobi writes %LocalAppData%\Yagobi\fm-start.txt = 1). Opens the Yagobi
+        // program a few seconds after the game starts, unless it is already running.
+        private static void AutoOpen()
+        {
+            try
+            {
+                string flag = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "fm-start.txt");
+                if (!File.Exists(flag) || File.ReadAllText(flag).Trim() != "1") return;
+                var t = new Thread(() =>
+                {
+                    try
+                    {
+                        Thread.Sleep(6000);
+                        if (!_running) return;
+                        if (Process.GetProcessesByName("Yagobi").Length > 0) return;
+                        Plugin.L.LogInfo("Yagobi: opening with the game (setting on)");
+                        Open();
+                    }
+                    catch (Exception e) { Plugin.L.LogInfo("Yagobi auto open skipped: " + e.Message); }
+                }) { IsBackground = true, Name = "Yagobi-open" };
+                t.Start();
+            }
+            catch (Exception) { }
         }
 
         public static void Stop()
@@ -306,6 +332,16 @@ namespace SeasonReview
                     LiveHub.Touch();
                     Send(stream, 200, "text/html; charset=utf-8", LiveHub.Html ?? WaitingPage());
                     return;
+            }
+            if (path.StartsWith("/img/complogo/", StringComparison.Ordinal))
+            {
+                // v5.18: a competition's logo from the logo packs, for the scoreboards.
+                string name = null;
+                try { name = Uri.UnescapeDataString(path.Substring("/img/complogo/".Length)); } catch (Exception) { name = null; }
+                var logo = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("complogo", null, name) : null;
+                if (logo == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", logo, cache: true);
+                return;
             }
             if (path.StartsWith("/img/comp/", StringComparison.Ordinal))
             {

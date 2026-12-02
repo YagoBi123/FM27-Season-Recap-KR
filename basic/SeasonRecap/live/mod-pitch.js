@@ -1,0 +1,390 @@
+/* Yagobi v5.18 — 🏟️ 2D 경기장: FM's own 2D match picture, live in Yagobi.
+   The mod reads the game's 2D match data (every player's shirt number, kit colours and place, and the ball)
+   a dozen times a second while this screen asks for it (/api/pitch). Here the frames are drawn with the
+   steps in between filled in, so the dots move smoothly like FM's 2D view.
+   During a highlight the screen opens by itself and the Yagobi window can come up over the game
+   (Yagobi.exe "pop:on" / "pop:off"); both can be turned off. Read only: nothing in the game is changed. */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y) return;
+  var esc = Y.esc;
+  var isMini = /[?&]mini=1/.test(location.search);
+  var KEY = 'yagobi.pitch';
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto !== false, pop: c.pop !== false, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
+  function setCfg(k, v) { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
+  function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
+
+  var S = {
+    m: null, d: null, live: false, hl: false, hlOffAt: 0,
+    open: false, mode: null, // 'auto' (a highlight opened it) or 'pin' (the user opened it)
+    seq: 0, frames: [], polling: false, pollT: 0, lastAns: 0, note: '', still: 0,
+    off: null, raf: 0, popped: false, popKeep: 0, el: null, launcher: null, range: null, teams: null, teamAt: 0, err: 0
+  };
+
+  // ---------- data ----------
+  function poll() {
+    if (S.polling) return;
+    S.polling = true;
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) { } }, 1500);
+    fetch('/api/pitch?since=' + S.seq, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { if (r.status === 404) { S.unavail = true; throw new Error('no pitch'); } return r.text(); }).then(function (tx) { var j = JSON.parse(String(tx).replace(/"ku":(?=[,}\]])/g, '"ku":null')); /* old DLL wrote "ku":, */
+      if (S.unavail) { S.unavail = false; if (S.inl) S.inl.wrap.hidden = false; }
+      clearTimeout(tm); S.polling = false; S.lastAns = Date.now(); S.err = 0;
+      S.note = j.note || ''; S.still = +j.still || 0;
+      if (j.seq < S.seq) S.frames = []; // the game restarted
+      S.seq = j.seq || S.seq;
+      var now = performance.now();
+      (j.f || []).forEach(function (f) {
+        if (!f || !f.p) return;
+        var o = now - f.t; S.off = S.off == null ? o : Math.min(o, S.off + 2); // the smallest delay seen, slowly forgiving
+        learnRange(f);
+        S.frames.push(f);
+      });
+      if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
+      if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
+    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
+  }
+  function pollLoop() {
+    clearTimeout(S.pollT);
+    var want = S.open || (S.live && (S.hl || inlineOn()));
+    if (!want) return;
+    poll();
+    S.pollT = setTimeout(pollLoop, S.open || S.hl || S.still < 12 && S.frames.length ? 140 : 500);
+  }
+
+  // Coordinates: the game's 2D picture uses its own scale. Learnt from what comes: 0..1, -1..1 or metres.
+  function learnRange(f) {
+    var r = S.range || { mx: 0, my: 0, lo: 0 };
+    f.p.forEach(function (p) { var x = +p[3], y = +p[4]; r.mx = Math.max(r.mx, Math.abs(x)); r.my = Math.max(r.my, Math.abs(y)); r.lo = Math.min(r.lo, x, y); });
+    S.range = r;
+  }
+  // -> [0..1 along the length (home goal left), 0..1 across]
+  function norm(x, y) {
+    var c = cfg().cal, r = S.range || { mx: 1, my: 1, lo: 0 };
+    if (c && c.swap) { var t = x; x = y; y = t; }
+    var u, v;
+    if (r.lo >= -0.25 && r.mx <= 1.5 && r.my <= 1.5) { u = x; v = y; }                   // 0..1 (players a little off the pitch at a throw-in)
+    else if (r.mx <= 1.6 && r.my <= 1.6) { u = (x + 1) / 2; v = (y + 1) / 2; }           // -1..1
+    else { var L = c && c.len || 105, W = c && c.wid || 68; u = x / L + 0.5; v = y / W + 0.5; } // metres from the centre spot
+    if (c && c.fx) u = 1 - u;
+    if (c && c.fy) v = 1 - v;
+    return [u, v];
+  }
+
+  // Which dots are home and which are away: kit colours group the outfield players; shirt numbers vote.
+  function teamsOf(f) {
+    var m = S.m || {}, hn = {}, an = {};
+    (m.hMen || []).forEach(function (x) { if (x.no != null) hn[x.no] = x; });
+    (m.aMen || []).forEach(function (x) { if (x.no != null) an[x.no] = x; });
+    var groups = {};
+    f.p.forEach(function (p) { (groups[p[7]] = groups[p[7]] || []).push(p); });
+    var keys = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; });
+    var side = {};
+    keys.forEach(function (k) {
+      var h = 0, a = 0;
+      groups[k].forEach(function (p) { var inH = !!hn[p[2]], inA = !!an[p[2]]; if (inH && !inA) h++; else if (inA && !inH) a++; });
+      side[k] = h > a ? 'h' : a > h ? 'a' : null;
+    });
+    // the two biggest groups are the two outfield teams
+    if (keys.length >= 2) {
+      var k0 = keys[0], k1 = keys[1];
+      if (!side[k0] && !side[k1]) { side[k0] = groups[k0][0][1] <= groups[k1][0][1] ? 'h' : 'a'; side[k1] = side[k0] === 'h' ? 'a' : 'h'; }
+      else if (!side[k0]) side[k0] = side[k1] === 'h' ? 'a' : 'h';
+      else if (!side[k1]) side[k1] = side[k0] === 'h' ? 'a' : 'h';
+    }
+    var out = {}, kit = { h: null, a: null };
+    f.p.forEach(function (p) {
+      var s = side[p[7]], inH = !!hn[p[2]], inA = !!an[p[2]];
+      if (groups[p[7]].length <= 2) s = inH && !inA ? 'h' : inA && !inH ? 'a' : s || (p[1] < 11 ? 'h' : 'a'); // keepers
+      out[p[0]] = s || 'h';
+      if (groups[p[7]].length > 2 && s && !kit[s]) kit[s] = { bg: p[7], fg: p[8] };
+    });
+    return { by: out, kit: kit, hn: hn, an: an };
+  }
+
+  // The picture at render time: between the two frames around it.
+  function sample() {
+    var F = S.frames; if (!F.length) return null;
+    var t = performance.now() - (S.off || 0) - 160; // a little behind, so there is always a next frame
+    var i = F.length - 1;
+    while (i > 0 && F[i - 1].t > t) i--;
+    var a = F[Math.max(0, i - 1)], b = F[i];
+    if (b.t <= t || a === b) return { f: b, k: 1, a: b };
+    var k = Math.max(0, Math.min(1, (t - a.t) / Math.max(1, b.t - a.t)));
+    return { f: b, a: a, k: k };
+  }
+
+  // ---------- screen ----------
+  function makeField() {
+    var f = document.createElement('div');
+    f.className = 'ypt-field';
+    f.innerHTML = '<svg class="ypt-lines" viewBox="0 0 1050 680" preserveAspectRatio="none" aria-hidden="true">' + linesSvg() + '</svg>'
+      + '<div class="ypt-dots"></div><div class="ypt-ballsh"></div><div class="ypt-ball"></div><div class="ypt-msg"></div>';
+    return { field: f, dots: {}, box: f.querySelector('.ypt-dots'), ball: f.querySelector('.ypt-ball'), sh: f.querySelector('.ypt-ballsh'), msg: f.querySelector('.ypt-msg') };
+  }
+  // v5.18 (jacob: "실시간 2D는 경기 기록 위로"): the small pitch on the 경기 중 screen, above 경기 기록.
+  // The page redraws that screen often, so the pitch is one element kept here and moved into each new slot.
+  function inlineEl() {
+    if (S.inl) return S.inl;
+    var w = document.createElement('div');
+    w.className = 'ypt-inl';
+    // v5.18 (jacob: "사이즈도 반정도는 줄여야"): the pitch takes about half the width; the teams and the state sit beside it.
+    w.innerHTML = '<h4 class="ypt-inl-h"><span>🏟️ 실시간 2D</span></h4><div class="ypt-inl-row"><div class="ypt-inl-side">'
+      + '<div class="ypt-inl-t" data-t="h"><i class="ypt-kit"></i><b></b></div><div class="ypt-inl-t" data-t="a"><i class="ypt-kit"></i><b></b></div>'
+      + '<small class="ypt-inl-st"></small><button type="button" class="ypt-inl-b" data-ypt="big" title="크게 보기">⤢ 크게 보기</button></div></div>';
+    var v = makeField(); w.querySelector('.ypt-inl-row').insertBefore(v.field, w.querySelector('.ypt-inl-side')); v.wrap = w;
+    w.addEventListener('click', onClick);
+    w.addEventListener('mousemove', onHover);
+    w.addEventListener('mouseleave', function () { tip(null); });
+    S.inl = v;
+    return v;
+  }
+  var lastSlot = 0;
+  function placeInline() {
+    if (isMini) return;
+    var slot = document.querySelector('[data-ypt-inline]');
+    if (!slot) return;
+    var v = inlineEl();
+    if (v.wrap.parentNode !== slot) { slot.innerHTML = ''; slot.appendChild(v.wrap); }
+    if (!S.raf && S.live) S.raf = requestAnimationFrame(draw);
+  }
+  // jacob PC 2026-12-02 "2d계속 깜박거리고": the game view re-renders every tick with an empty slot, and the pitch
+  // came back up to 300 ms later. Move it into the new slot in the same task (observer runs before paint).
+  try { new MutationObserver(function () { if (!S.inl || isMini) return; var sl = document.querySelector('[data-ypt-inline]'); if (sl && S.inl.wrap.parentNode !== sl) placeInline(); }).observe(document.body || document.documentElement, { childList: true, subtree: true }); } catch (e) { }
+  function inlineOn() { return !!(S.inl && S.inl.wrap.isConnected && S.inl.wrap.offsetParent); }
+  function ensureEl() {
+    if (S.el) return S.el;
+    var el = document.createElement('div');
+    el.id = 'ypitch'; el.className = 'ypt';
+    el.innerHTML = '<div class="ypt-top">'
+      + '<div class="ypt-side h"><i class="ypt-kit" data-k="h"></i><b class="ypt-nm" data-n="h"></b></div>'
+      + '<div class="ypt-mid"><b class="ypt-sc"></b><span class="ypt-clock"></span><span class="ypt-st"></span></div>'
+      + '<div class="ypt-side a"><b class="ypt-nm" data-n="a"></b><i class="ypt-kit" data-k="a"></i></div>'
+      + '<div class="ypt-btns"><button class="ypt-b" data-ypt="cfg" title="설정">⚙</button><button class="ypt-b" data-ypt="pin" title="계속 보기">📌</button><button class="ypt-b" data-ypt="close" title="닫기">✕</button></div>'
+      + '</div>'
+      + '<div class="ypt-stage"></div>'
+      + '<div class="ypt-foot"><span class="ypt-src">FM 2D 데이터 · 실시간</span><span class="ypt-hint"></span></div>'
+      + '<div class="ypt-pop" hidden></div>';
+    document.body.appendChild(el);
+    S.big = makeField(); el.querySelector('.ypt-stage').appendChild(S.big.field);
+    el.addEventListener('click', onClick);
+    el.addEventListener('mousemove', onHover);
+    el.addEventListener('mouseleave', function () { tip(null); });
+    S.el = el;
+    return el;
+  }
+  function linesSvg() {
+    var s = '';
+    for (var i = 0; i < 10; i++) s += '<rect x="' + (i * 105) + '" y="0" width="105" height="680" class="ypt-stripe' + (i % 2 ? ' o' : '') + '"/>';
+    s += '<g class="ypt-ln"><rect x="2" y="2" width="1046" height="676"/><line x1="525" y1="2" x2="525" y2="678"/><circle cx="525" cy="340" r="91.5"/><circle cx="525" cy="340" r="4" class="dot"/>'
+      + '<rect x="2" y="138.4" width="165" height="403.2"/><rect x="2" y="248.4" width="55" height="183.2"/><circle cx="110" cy="340" r="4" class="dot"/><path d="M165,266.9 A91.5,91.5 0 0 1 165,413.1"/>'
+      + '<rect x="883" y="138.4" width="165" height="403.2"/><rect x="993" y="248.4" width="55" height="183.2"/><circle cx="940" cy="340" r="4" class="dot"/><path d="M885,266.9 A91.5,91.5 0 0 0 885,413.1"/>'
+      + '<path d="M2,12 A10,10 0 0 0 12,2 M1038,2 A10,10 0 0 0 1048,12 M2,668 A10,10 0 0 1 12,678 M1048,668 A10,10 0 0 0 1038,678"/>'
+      + '<rect x="-14" y="303.4" width="16" height="73.2" class="goal"/><rect x="1048" y="303.4" width="16" height="73.2" class="goal"/></g>';
+    return s;
+  }
+  function dotEl(v, key) {
+    var d = v.dots[key];
+    if (d) return d;
+    d = document.createElement('div'); d.className = 'ypt-dot'; d.setAttribute('data-e', key);
+    d.innerHTML = '<span class="n"></span><span class="nm"></span><i class="dir"></i>';
+    v.box.appendChild(d);
+    v.dots[key] = d;
+    return d;
+  }
+  function lastName(n) { if (!n) return ''; try { return Y.lastName ? Y.lastName(n) : n.split(' ').pop(); } catch (e) { return n; } }
+  function manOf(e, no) {
+    var t = S.teams; if (!t) return null;
+    var s = t.by[e];
+    return s === 'a' ? t.an[no] : t.hn[no];
+  }
+
+  function draw() {
+    S.raf = 0;
+    var views = [];
+    if (S.open && S.big) views.push([S.big, true]);
+    if (inlineOn()) views.push([S.inl, false]);
+    if (Date.now() - lastSlot > 300) { lastSlot = Date.now(); placeInline(); }
+    if (!views.length && !(S.live && document.querySelector('[data-ypt-inline]'))) return;
+    S.raf = requestAnimationFrame(draw);
+    if (!views.length) return;
+    var smp = sample();
+    views.forEach(function (vw) { drawView(vw[0], vw[1], smp); });
+    if (S.el) { S.el.classList.toggle('still', S.still > 12); S.el.classList.toggle('hl', !!S.hl); }
+    if (S.inl) inlineTeams();
+    if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
+  }
+  function inlineTeams() {
+    var m = S.m || {}, kit = S.teams && S.teams.kit || {}, key = (m.home || '') + '|' + (m.away || '') + '|' + JSON.stringify(kit);
+    if (S.inl._tk === key) return; S.inl._tk = key;
+    ['h', 'a'].forEach(function (s) {
+      var r = S.inl.wrap.querySelector('[data-t=' + s + ']'), c = kit[s], k = r.querySelector('.ypt-kit');
+      r.querySelector('b').textContent = (s === 'h' ? m.home : m.away) || (s === 'h' ? '홈' : '원정');
+      k.style.background = c ? c.bg : ''; k.style.borderColor = c ? c.fg : '';
+    });
+  }
+  function drawView(v, big, smp) {
+    var W = v.field.clientWidth, H = v.field.clientHeight, msg = v.msg;
+    if (!W || !H) return;
+    if (!smp) {
+      msg.hidden = false;
+      var t = S.err > 3 ? '게임과 연결이 안 돼요' : (S.note && S.note.indexOf('ok') !== 0 && S.note !== '아직 안 읽음' ? S.note : '하이라이트가 시작되면 선수들이 움직여요');
+      if (msg._t !== t) { msg._t = t; msg.textContent = t; }
+      return;
+    }
+    msg.hidden = true;
+    var a = smp.a, b = smp.f, k = smp.k, prev = {}, seen = {}, C = cfg();
+    a.p.forEach(function (p) { prev[p[0]] = p; });
+    var tm = S.teams || { by: {} };
+    b.p.forEach(function (p) {
+      if (p[6] === 1 && !onPitch(p)) return; // a substitute on the bench
+      var q = prev[p[0]] || p, x = q[3] + (p[3] - q[3]) * k, y = q[4] + (p[4] - q[4]) * k;
+      var uv = norm(x, y), px = uv[0] * W, py = uv[1] * H;
+      var el = dotEl(v, p[0]); seen[p[0]] = 1;
+      var side = tm.by[p[0]] || 'h';
+      if (el._c !== p[7] + p[8]) { el._c = p[7] + p[8]; el.style.background = p[7]; el.style.color = p[8]; el.style.borderColor = p[8]; }
+      if (el._n !== p[2]) { el._n = p[2]; el.querySelector('.n').textContent = p[2] || ''; }
+      var man = manOf(p[0], p[2]), nm = big && C.names && man ? lastName(man.name) : '';
+      if (el._nm !== nm) { el._nm = nm; el.querySelector('.nm').textContent = nm; }
+      if (el._s !== side) { el._s = side; el.className = 'ypt-dot ' + side; }
+      var rot = q[5] + angDiff(q[5], p[5]) * k;
+      el.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+      el.querySelector('.dir').style.transform = 'rotate(' + (-rot) + 'rad)';
+    });
+    Object.keys(v.dots).forEach(function (key) { var d = v.dots[key], on = !!seen[key]; if (d._on !== on) { d._on = on; d.style.display = on ? '' : 'none'; } });
+    var ball = v.ball, sh = v.sh;
+    if (b.b) {
+      var ab = a.b || b.b, bx = ab[0] + (b.b[0] - ab[0]) * k, by = ab[1] + (b.b[1] - ab[1]) * k, bh = Math.max(0, ab[2] + (b.b[2] - ab[2]) * k);
+      var buv = norm(bx, by), lift = Math.min(1, bh / (S.range && S.range.mx > 2 ? 6 : 0.12)), up = big ? 26 : 12;
+      ball.style.display = sh.style.display = '';
+      ball.style.transform = 'translate(' + (buv[0] * W).toFixed(1) + 'px,' + (buv[1] * H - lift * up).toFixed(1) + 'px) scale(' + (1 + lift * 0.6).toFixed(2) + ')';
+      sh.style.transform = 'translate(' + (buv[0] * W).toFixed(1) + 'px,' + (buv[1] * H).toFixed(1) + 'px) scale(' + (1 - lift * 0.4).toFixed(2) + ')';
+      sh.style.opacity = (0.5 - lift * 0.3).toFixed(2);
+    } else { ball.style.display = sh.style.display = 'none'; }
+  }
+  function onPitch(p) { var uv = norm(p[3], p[4]); return uv[0] > -0.02 && uv[0] < 1.02 && uv[1] > -0.02 && uv[1] < 1.02; }
+  function angDiff(a, b) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+
+  function header() {
+    if (!S.el) return;
+    var m = S.m || {}, t = S.teams && S.teams.kit || {};
+    S.el.querySelector('[data-n=h]').textContent = m.home || '홈';
+    S.el.querySelector('[data-n=a]').textContent = m.away || '원정';
+    ['h', 'a'].forEach(function (s) { var k = S.el.querySelector('[data-k=' + s + ']'), c = t[s]; k.style.background = c ? c.bg : ''; k.style.borderColor = c ? c.fg : ''; });
+    S.el.querySelector('.ypt-sc').textContent = (m.hs != null ? m.hs : '-') + ' : ' + (m.as != null ? m.as : '-');
+    S.el.querySelector('.ypt-clock').textContent = m.time || '';
+    var st = S.el.querySelector('.ypt-st');
+    st.textContent = S.hl ? '하이라이트' : m.live ? '진행 중' : '';
+    st.className = 'ypt-st' + (S.hl ? ' on' : '');
+    S.el.querySelector('.ypt-hint').textContent = S.mode === 'auto' ? '하이라이트가 끝나면 닫혀요 · 📌 누르면 계속 보기' : '';
+    S.el.querySelector('[data-ypt=pin]').classList.toggle('on', S.mode === 'pin');
+  }
+
+  function openPitch(mode) {
+    if (isMini) return;
+    ensureEl();
+    S.mode = mode; S.open = true;
+    S.el.classList.add('on');
+    document.body.classList.add('ypt-open');
+    header(); launcher();
+    pollLoop();
+    if (!S.raf) S.raf = requestAnimationFrame(draw);
+    if (mode === 'auto' && cfg().pop) popOn();
+  }
+  function closePitch() {
+    S.open = false; S.mode = null;
+    if (S.el) S.el.classList.remove('on');
+    document.body.classList.remove('ypt-open');
+    popOff(); launcher(); cfgPop(false); tip(null);
+  }
+  function popOn() { if (S.popped) return; if (host('pop:on')) { S.popped = true; S.popKeep = Date.now(); } }
+  function popOff() { if (!S.popped) return; S.popped = false; host('pop:off'); }
+  setInterval(function () { if (S.popped && S.open) host('pop:keep'); }, 5000);
+
+  function onClick(e) {
+    var b = e.target.closest && e.target.closest('[data-ypt]');
+    if (!b) { if (!e.target.closest('.ypt-pop')) cfgPop(false); return; }
+    var k = b.getAttribute('data-ypt');
+    if (k === 'big') { openPitch('pin'); return; }
+    if (k === 'close') { S.dismissed = S.hl; closePitch(); }
+    else if (k === 'pin') { S.mode = S.mode === 'pin' ? 'auto' : 'pin'; if (S.mode === 'pin') popOff(); header(); }
+    else if (k === 'cfg') cfgPop(S.el.querySelector('.ypt-pop').hidden);
+    else if (k.indexOf('set:') === 0) { var key = k.slice(4), c = cfg(); setCfg(key, !c[key]); if (key === 'pop' && c.pop) popOff(); cfgPop(true); }
+  }
+  function cfgPop(show) {
+    if (!S.el) return;
+    var p = S.el.querySelector('.ypt-pop');
+    if (!show) { p.hidden = true; return; }
+    var c = cfg();
+    function row(key, title, sub) { return '<button class="ypt-row" data-ypt="set:' + key + '"><span><b>' + title + '</b><small>' + sub + '</small></span><i class="ypt-sw' + (c[key] ? ' on' : '') + '"></i></button>'; }
+    p.innerHTML = '<div class="ypt-pop-h">2D 경기장 설정</div>'
+      + row('auto', '하이라이트 때 자동으로 열기', '하이라이트가 시작되면 이 화면이 열려요')
+      + row('pop', '야고비 창을 게임 위로 올리기', 'FM을 보다가 하이라이트 때 야고비가 앞으로 와요. 끝나면 다시 뒤로')
+      + row('names', '선수 이름 보기', '등번호 아래에 성을 적어요');
+    p.hidden = false;
+  }
+  function onHover(e) {
+    var d = e.target.closest && e.target.closest('.ypt-dot');
+    if (!d) { tip(null); return; }
+    var key = d.getAttribute('data-e'), f = S.frames[S.frames.length - 1], p = null;
+    if (f) f.p.forEach(function (x) { if (String(x[0]) === key) p = x; });
+    if (!p) { tip(null); return; }
+    var man = manOf(p[0], p[2]), side = S.teams && S.teams.by[p[0]], m = S.m || {};
+    var h = '<div class="ypt-tip-h">' + (man ? Y.faceHtml(man.id, man.name, 'ypt-face') : '') + '<span><b>' + esc(man ? man.name : '#' + p[2]) + '</b><small>' + esc((side === 'a' ? m.away : m.home) || '') + ' · ' + (p[2] || '-') + '번</small></span></div>';
+    if (man) {
+      var bits = [];
+      if (man.rating != null) bits.push('<span><em>평점</em><b>' + man.rating.toFixed(1) + '</b></span>');
+      if (man.goals) bits.push('<span><em>골</em><b>' + man.goals + '</b></span>');
+      if (man.assists) bits.push('<span><em>도움</em><b>' + man.assists + '</b></span>');
+      if (man.cond != null) bits.push('<span><em>체력</em><b>' + man.cond + '%</b></span>');
+      if (man.km != null) bits.push('<span><em>뛴 거리</em><b>' + man.km + 'km</b></span>');
+      if (bits.length) h += '<div class="ypt-tip-s">' + bits.join('') + '</div>';
+    }
+    tip(h, e.clientX, e.clientY);
+  }
+  function tip(h, x, y) {
+    var t = S.tipEl;
+    if (!t) { if (!h) return; t = S.tipEl = document.createElement('div'); t.className = 'ypt-tip'; t.hidden = true; document.body.appendChild(t); }
+    if (!h) { t.hidden = true; return; }
+    if (t._h !== h) { t.innerHTML = h; t._h = h; }
+    t.hidden = false;
+    var w = t.offsetWidth, hh = t.offsetHeight;
+    t.style.left = Math.min(window.innerWidth - w - 8, x + 14) + 'px';
+    t.style.top = Math.max(8, Math.min(window.innerHeight - hh - 8, y - hh - 10)) + 'px';
+  }
+
+  // A small button while a match is on, to open the pitch by hand.
+  function launcher() { } // the pitch has its own place on the 경기 중 screen (above 경기 기록)
+
+  // Called with each dashboard answer.
+  function tick(d) {
+    if (isMini) return;
+    var lm = d && d.liveMatch, m = lm && lm.match;
+    var live = !!(m && m.live && !m.done);
+    var hl = live && m.highlight === 'True' && m.overview !== 'True';
+    S.d = d; S.m = m || S.m;
+    var was = S.hl;
+    S.live = live;
+    if (hl) { S.hl = true; S.hlOffAt = 0; }
+    else if (S.hl) { if (!S.hlOffAt) S.hlOffAt = Date.now(); if (Date.now() - S.hlOffAt > 2500 || !live) S.hl = false; } // FM leaves the 3D scene for a moment between clips
+    if (S.hl && !was) {
+      if (cfg().auto && !S.open && !S.dismissed && !S.unavail) openPitch('auto');
+      else if (S.open && S.mode === 'auto' && cfg().pop) popOn();
+    }
+    if (!S.hl && was) {
+      S.dismissed = false;
+      if (S.open && S.mode === 'auto') closePitch();
+    }
+    if (!live && S.open && S.mode === 'auto') closePitch();
+    if (!live) { S.frames = []; S.teams = null; S.range = null; }
+    if (S.open) header();
+    launcher();
+    placeInline();
+    if (!S.raf && S.live) S.raf = requestAnimationFrame(draw);
+    pollLoop();
+  }
+
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) closePitch(); });
+  window.addEventListener('beforeunload', popOff);
+
+  Y.mods.pitch = { tick: tick, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg };
+})();

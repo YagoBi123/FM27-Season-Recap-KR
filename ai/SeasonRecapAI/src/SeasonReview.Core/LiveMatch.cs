@@ -44,6 +44,8 @@ namespace SeasonReview
             /// <summary>Team numbers by the game's own names (TotalShots, ExpectedGoals, ...), home and away.</summary>
             public Dictionary<string, double> hStats, aStats;
             public List<Man> hMen, aMen;
+            /// <summary>v5.18: unused substitutes still on the bench (name, shirt number, condition), for the bench row and Quick Sub.</summary>
+            public List<Bench> hBench, aBench;
             /// <summary>v5.14.2: the game's own incident list per side, as the game words it (type, time, player, second player).</summary>
             public List<Inc> hInc, aInc;
         }
@@ -65,6 +67,33 @@ namespace SeasonReview
                         p = SeasonDataBuilder.Text(x.Get("Player.Name")), p2 = SeasonDataBuilder.Text(x.Get("Player2.Name")) };
                     if (i.type != null || i.p != null) list.Add(i);
                     if (list.Count >= 40) break;
+                }
+                return list.Count > 0 ? list : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        internal sealed class Bench { public string name; public int? no, cond; }
+
+        /// <summary>v5.18: players of the match list who are neither on the pitch nor have played (no rating, never came on). Never throws.</summary>
+        private static List<Bench> BenchOf(GameRecord f, string key)
+        {
+            try
+            {
+                if (f == null) return null;
+                var pitch = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var p in f.Items(key)) { var n = SeasonDataBuilder.Text(p.Get("Player.Name")); if (n != null) pitch.Add(n); }
+                if (pitch.Count == 0) return null;
+                var list = new List<Bench>();
+                foreach (var p in f.Items(key + SeasonSpec.MatchPlayersFull))
+                {
+                    string name = SeasonDataBuilder.Text(p.Get("Player.Name"));
+                    if (name == null || pitch.Contains(name) || list.Any(b => b.name == name)) continue;
+                    var rating = Num(p.Get("TotalRating"));
+                    if (rating is double r && r > 0) continue; // played and went off
+                    if (Minute(p, "Player.CameOnMinute", "CameOnMinute") != null) continue;
+                    list.Add(new Bench { name = name, no = Whole(p.Get("SquadNumber")), cond = CondOf(p) });
+                    if (list.Count >= 14) break;
                 }
                 return list.Count > 0 ? list : null;
             }
@@ -306,6 +335,7 @@ namespace SeasonReview
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
                     hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
                     hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome), aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway),
+                    hBench = BenchOf(f, SeasonSpec.MatchPlayersHome), aBench = BenchOf(f, SeasonSpec.MatchPlayersAway),
                     hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
             }
@@ -401,6 +431,7 @@ namespace SeasonReview
                 var best = result.match;
                 if (m.home != best.home || m.away != best.away) continue; // only the same match may fill gaps
                 if (best.hMen == null && m.hMen != null) { best.hMen = m.hMen; best.aMen = m.aMen ?? best.aMen; }
+                if (best.hBench == null && m.hBench != null) { best.hBench = m.hBench; best.aBench = m.aBench ?? best.aBench; }
                 if (best.hStats == null && m.hStats != null) { best.hStats = m.hStats; best.aStats = m.aStats ?? best.aStats; }
                 best.hs = best.hs ?? m.hs; best.@as = best.@as ?? m.@as;
             }
