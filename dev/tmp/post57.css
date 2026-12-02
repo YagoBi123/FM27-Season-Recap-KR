@@ -3867,3 +3867,19 @@ html.overlay #ovRoot.cap.fade { opacity: 0; }
   .sbx-cofull .sbx-sty { right: auto; left: 12px; }
 }
 @media (min-width: 1541px) { .sbx-cofull .sbx-co .co-box { align-items: center; } }
+/* 2D pitch 44% + 경기 기록 beside it (thread s385h6 34fc305) */
+<<<<<<< HEAD
+.ypt-inl .ypt-field { transform: translateZ(0); }
+/* v5.18.1 (jacob: "실시간을 좀 더 줄여서 그 오른쪽에 경기 기록"): smaller pitch, 경기 기록 beside it; stacked when the column is narrow */
+.ypt-slot { container-type: inline-size; }
+.ypt-inl .ypt-field { flex: 0 0 44%; width: 44%; align-self: flex-start; cursor: zoom-in; }
+.ypt-inl-stats { flex: 1 1 0; min-width: 0; }
+.ypt-inl-stats > h4:first-child { margin-top: 0; }
+.ypt-inl-h .ypt-inl-st { flex: 0 1 auto; }
+@container (max-width: 380px) { .ypt-inl-row { flex-direction: column; } .ypt-inl .ypt-field { flex: none; width: 100%; } }
+=======
+>>>>>>> origin/claude/project-thread-e9b7e0
+.ypt-inl-stats .mtc-bh { padding: 4px 6px; margin: 0 0 4px; }
+.ypt-inl-stats .mtc-bh img, .ypt-inl-stats .mtc-bh .lg, .ypt-inl-stats .mtc-bh svg { display: none; }
+.ypt-inl-stats .mtc-bh span b { font-size: 11.5px; -webkit-line-clamp: 1; }
+.ypt-inl-stats .mtc-bar { padding-top: 1px; padding-bottom: 1px; min-height: 0; font-size: 12px; }
