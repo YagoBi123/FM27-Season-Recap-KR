@@ -1186,9 +1186,12 @@
     var run = played >= (size * 2 - 2) * 0.75 && pos && (pos <= 3 || pos > size - 4) && K.f === 1 ? 1.3 : 1, gear = econGear();
     var fcN = 0; try { var FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (k) { if ((FF[k].don || 0) >= 10000) fcN++; }); } catch (e) { } var fcF = 1 + Math.min(0.2, fcN * 0.008);   // 💚 a bigger fan club gives a little more (up to +20%)
     var BM = m && m.live === false ? null : bigM(d), bp = bigPay(BM);
-    // ⚖️ shop v2 (2026-12-03): the catalog's 일반~전설 grew 3.35M → 4.64M Y (×1.39), so the base pay grew the same (230000 → 320000) to keep ~10 seasons
-    var T = 320000 * club * kf * kr * run * fcF * (1 + gear / 100) * bp;
-    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club0, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null, club > club0 + 0.01 ? ['💪 약팀 응원', club / club0, '작은 구단일수록 팬들이 더 챙겨 줘요'] : null, bp > 1 ? ['🔥 ' + BM.label, bp, '빅 매치 날'] : null].filter(Boolean) };
+    // ⚖️ shop v2 econ (2026-12-03, 20-season sim weak/mid/strong): a lower start (220000) that grows with the channel. Every subscriber
+    // milestone (13, up to 1천만) adds +14% to the match pay, so the shop's later tiers come into reach later in a career:
+    // mid club ≈ S1 31k · S5 198k · S10 457k (일반~전설 + 장비 ≈ 481k at ~10.4) · 신화 at ~18; strong club ~7 / ~12 seasons.
+    var chM = 0, chN = 0; try { var CHs = FC && FC.ch; if (CHs) { chM = CHs.ms || 0; chN = CHs.subs || 0; } } catch (e) { } var chF = 1 + 0.14 * chM;
+    var T = 220000 * club * chF * kf * kr * run * fcF * (1 + gear / 100) * bp;
+    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club0, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null, club > club0 + 0.01 ? ['💪 약팀 응원', club / club0, '작은 구단일수록 팬들이 더 챙겨 줘요'] : null, bp > 1 ? ['🔥 ' + BM.label, bp, '빅 매치 날'] : null, chF > 1 ? ['🔔 채널 성장', chF, '구독자 ' + chFmt(chN) + ' · 기념 ' + chM + '번'] : null].filter(Boolean) };
   }
   function econScale() { return C && C.econ ? Math.max(0.3, Math.min(8, C.econ.T / 80000)) : 1; }
   // the final whistle: whatever the chat did not give in alerts comes as the match-day settlement
@@ -1218,7 +1221,7 @@
   // 🔔 채널 구독자 (jacob 2026-12-02 "구독자수 느는 시스템도 있지??"): one number per save that grows with results
   // (win, giant killing, big-6, big match, streaks, finals, trophies) and slips a little on losing runs; the live viewers
   // lean on it, and round numbers pay a Y코인 bonus with an alert.
-  var CH_MS = [[1000, 500], [2000, 800], [5000, 1500], [10000, 2500], [20000, 3500], [50000, 6000], [100000, 10000], [200000, 15000], [500000, 25000], [1000000, 40000]];
+  var CH_MS = [[1000, 500], [2000, 800], [5000, 1500], [10000, 2500], [20000, 3500], [50000, 6000], [100000, 10000], [200000, 15000], [500000, 25000], [1000000, 40000], [2000000, 50000], [5000000, 60000], [10000000, 80000]];
   function chSt(vb) {
     if (!FC) return null; var c = FC.ch;
     if (!c) { var b = vb || 900; c = FC.ch = { subs: Math.round(b * 8), b0: b, lr: 0, ms: 0, hist: [] }; CH_MS.forEach(function (m, i) { if (c.subs >= m[0]) c.ms = i + 1; }); fcSave(true); }
@@ -1767,7 +1770,7 @@
     if (c === 'goal') return '<span class="sh-goal ysk-goal-' + id + '"><b>GOAL</b></span>';
     if (c === 'sb') return '<span class="sh-sb ysk-sb-' + id + '"><b>2</b><i>:</i><b>1</b></span>';
     if (c === 'alert') return '<span class="sh-al ysk-alert-' + id + '"><i>🎁</i><b>' + won(1000000) + '</b></span>';
-    if (c === 'nick') return '<span class="sh-nk ysk-nick-' + id + '"><b class="fc-n t-club">💚 레이턴사랑37</b></span>';
+    if (c === 'nick') return '<span class="sh-nk ysk-nick-' + id + '"><b class="fc-n t-club">💚 찐팬37</b></span>';
     if (c === 'flag') { var FS2 = FLAG_ST; return '<span class="sh-fl ysk-flag-' + FS2[id] + '"><b>' + (it[3] ? esc(String(it[3]).replace(/\{c\}/g, '우리 팀')) : '—') + '</b></span>'; }
     if (c === 'voice' || c === 'speech' || c === 'frame' || c === 'gpack') return '<span class="sh-big">' + (it[3] || '🗣️') + '</span>';
     if (c === 'boost') return '<span class="sh-big">' + { base: '👁', hot: '🔥', trend: '📈', mega: '🚀' }[id] + '</span>';
@@ -1780,7 +1783,8 @@
     if (!E && d) { try { var nx = (d.next || [])[0]; E = econCalc(d, nx ? { comp: nx.comp, stage: nx.stage } : null); } catch (e) { } }
     var last = (s.log || [])[0], sea = String((d && d.season) || '').slice(0, 9), seaT = s.sea && s.sea[sea] || 0;
     var parts = E ? E.parts.map(function (p) { return '<span title="' + esc(p[2]) + '">' + esc(p[0]) + ' <b>×' + (Math.round(p[1] * 100) / 100) + '</b></span>'; }).join('') : '';
-    return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em title="승리 보너스: 어려운 경기일수록 많이 (최대 +27%) · 자이언트 킬링: 선발 몸값 2·3·5배 차이면 +10·20·35% · 빅6 격파 +10% (더블이면 +10% 더) · 무승부: 약할수록 많이 (최대 +13%) · 패배: 보너스 없음">승 ×1.05 + 보너스 · 무 + 보너스 · 패 ×0.85 · 골마다 +5% ⓘ</em></div>'
+    var wl = shWallet();
+    return '<div class="sh-inc"><div class="sh-inc-w"><small>내 ' + CUR.name + '</small><b><i class="ycn"></i>' + wonN(wl) + '</b><em>' + (wl < shPerMatch() ? '한 경기면 ' + won(Math.round(shPerMatch() / 1000) * 1000) + ' 더 들어와요' : '쓸 수 있어요') + '</em></div><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em title="승리 보너스: 어려운 경기일수록 많이 (최대 +27%) · 자이언트 킬링: 선발 몸값 2·3·5배 차이면 +10·20·35% · 빅6 격파 +10% (더블이면 +10% 더) · 무승부: 약할수록 많이 (최대 +13%) · 패배: 보너스 없음">승 ×1.05 + 보너스 · 무 + 보너스 · 패 ×0.85 · 골마다 +5% ⓘ</em></div>'
       + '<div class="sh-inc-b">' + parts + '</div>'
       + '<div class="sh-inc-c"><span>지난 경기 <b>' + (last ? won(last.total) : '–') + '</b>' + (last ? '<small>' + esc(last.opp || '') + ' ' + esc(last.sc || '') + '</small>' : '') + (s.last ? ' <button type="button" class="ghost yst-o" data-ystopen="1">🧾 정산 보기</button>' : '') + '</span><span>이번 시즌 <b>' + won(seaT) + '</b></span><span>경기당 평균 <b>' + won(Math.round(shPerMatch() / 1000) * 1000) + '</b></span></div></div>';
   }
@@ -1829,20 +1833,89 @@
       if (di) body = '<section class="sh-g sh-dealbox"><h5>🏷 오늘의 할인 <small>게임 날짜가 바뀌면 다른 아이템으로 바뀌어요</small></h5><div class="sh-dealrow">' + shCard(dg, di) + '<div class="sh-dealtx"><b>' + esc(dg.name) + ' · ' + esc(di[1]) + '</b><span><s>' + won(di[2]) + '</s> → <em>' + won(shPrice(dl.c, dl.id)) + '</em></span><small>' + (shOwn(dl.c, dl.id) ? '✓ 오늘 할인으로 샀어요' : '오늘만 20% 싸게 살 수 있어요') + '</small></div></div></section>' + body; }
     if (!body) body = '<p class="sh-none">' + (U.fil === 'wish' ? '찜한 게 없어요. 카드 오른쪽 위 ♡를 눌러 보세요.' : U.fil === 'own' ? '아직 산 게 없어요.' : '조건에 맞는 게 없어요.') + '</p>';
     var sets = U.cat === 'all' && U.fil === 'all' && !q ? '<div class="sh-sets">' + SETS.map(function (st) { var p = shSetPrice(st), all = Object.keys(st[2]).every(function (c) { return (s.eq[c] || 'base') === st[2][c]; });
-      return '<button type="button" class="sh-set st-' + st[0] + (all ? ' on' : '') + '" data-shset="' + st[0] + '"><b>' + st[1] + '</b><small>' + (all ? '✓ 장착 중' : p ? won(p) + ' · 20% 할인' + (p > w ? ' · ' + shWait(p) : '') : '모두 가짐 · 한 번에 장착') + '</small></button>'; }).join('') + '</div>' : '';
+      return '<button type="button" class="sh-set st-' + st[0] + (all ? ' on' : '') + '" data-shset="' + st[0] + '"><b>' + st[1] + '</b><small>' + (all ? '✓ 장착 중' : p ? won(p) + '</small><small>' + Object.keys(st[2]).length + '개 · -20%' + (p > w ? ' · ' + shWait(p).replace(' 뒤', '') : '') : '모두 가짐 · 한 번에 장착') + '</small></button>'; }).join('') + '</div>' : '';
     var pre = SH_PRE && Object.keys(SH_PRE).length ? (function () {
       var ks = Object.keys(SH_PRE), one = ks.length === 1 ? shItem(ks[0], SH_PRE[ks[0]]) : null, price = one ? shPrice(ks[0], SH_PRE[ks[0]]) : SH_PRE.__set ? shSetPrice(SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0]) : 0, ok2 = w >= price;
       var nm = one ? shCat(ks[0]).name.replace(/^\S+\s/, '') + ' · ' + one[1] : SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : '';
       var dm = one && SH_DEMO[ks[0]] ? '<button type="button" class="ghost" data-shdemo="' + ks[0] + '.' + SH_PRE[ks[0]] + '">' + SH_DEMO[ks[0]] + '</button>' : '', vs = one && ks[0] === 'voice' && VOICE_SAMPLE[SH_PRE.voice] ? '<em class="sh-vs">🗨️ ' + esc(VOICE_SAMPLE[SH_PRE.voice]) + (shop().tried && shop().tried[SH_PRE.voice] ? '' : '') + '<br>🎧 처음 입어 보면 3경기 동안 무료로 써 볼 수 있어요</em>' : '';
-      return '<div class="sh-buy"><span>👀 미리 보는 중 <b>' + esc(nm) + '</b>' + vs + '</span><div><button type="button" class="primary" data-shbuy="' + (one ? ks[0] + '.' + SH_PRE[ks[0]] : 'set.' + SH_PRE.__set) + '"' + (ok2 && !(one && one[4] && !shReqOk(one[4])) ? '' : ' disabled') + '>' + (one && one[4] && !shReqOk(one[4]) ? '🔒 ' + shReqTxt(one[4]) + ' 살 수 있어요' : ok2 ? won(price) + ' 사기' : won(price - w) + ' 모자라요 · ' + shWait(price)) + '</button>' + dm + '<button type="button" class="ghost" data-shpeek="1">화면 크게 보기</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'; })() : '';
-    return '<div class="sh-hd"><b><i class="ycn"></i> Y코인 상점</b><span class="sh-w" title="' + CUR.name + '은 팬 채팅에서만 쓰는 가상 화폐예요. 진짜 돈이 아니고, 사고팔 수도 없어요.">' + won(w) + '<small style="margin-left:6px">가상 화폐</small></span><button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
+      return '<div class="sh-buy"><span>👀 미리 보는 중 <b>' + esc(nm) + '</b>' + vs + '</span><div><button type="button" class="primary" data-shbuy="' + (one ? ks[0] + '.' + SH_PRE[ks[0]] : 'set.' + SH_PRE.__set) + '"' + (ok2 && !(one && one[4] && !shReqOk(one[4])) ? '' : ' disabled') + '>' + (one && one[4] && !shReqOk(one[4]) ? '🔒 ' + shReqTxt(one[4]) + ' 살 수 있어요' : ok2 ? won(price) + ' 사기' : won(price - w) + ' 모자라요 · ' + shWait(price)) + '</button>' + dm + '<button type="button" class="ghost" data-shpeek="1">🖥 경기 화면에서 보기</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'; })() : '';
+    return '<div class="sh-hd"><b><i class="ycn"></i> Y코인 상점</b><span class="sh-w" title="' + CUR.name + '은 팬 채팅에서만 쓰는 가상 화폐예요. 진짜 돈이 아니고, 사고팔 수도 없어요.">' + '<small>내 ' + CUR.name + '</small>' + won(w) + '</span><button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
       + (s.gift ? '<p class="sh-gift">🎉 상점이 커졌어요! 선물로 <b>' + won(s.gift) + '</b>을 넣어 뒀어요.</p>' : '')
       + shIncome() + '<div class="sh-main">' + cats + '<div class="sh-right">' + fil + '<div class="sh-body">' + sets + body + '</div></div></div>' + pre
       + '<div class="sh-ft"><label><input type="checkbox" data-shsnd="1"' + (s.snd ? ' checked' : '') + '> 효과음 (Y코인 알림 · 골)</label><label title="켜면 산 것과 Y코인이 모든 세이브(새 세이브 포함)에서 같이 쓰여요. 끄면 이 세이브만의 상점이 돼요."><input type="checkbox" data-shall="1"' + (shopShared() ? ' checked' : '') + '> 🔗 모든 세이브에서 같이 쓰기</label><span>모은 ' + CUR.name + ' ' + won(s.earned) + ' · 쓴 것 ' + won(s.spent) + ' · 가상 화폐, 진짜 돈 아님</span></div>';
   }
+  // 🎬 미리보기 무대 (jacob 2026-12-03 "미리보는거 안나와"): trying something on away from the live match showed nothing,
+  // because the chat, pitch and scoreboard only exist during a match. The stage is a mock 경기 중 screen built from the same
+  // classes the skins aim at (.mtc-live.full .card.fc, .fc-al, .fc-n, .mtc-man .rt …), so every look shows exactly as it will.
+  var STG_ZONE = { chat: 'chat', nick: 'chat', mascot: 'chat', flag: 'chat', emote: 'chat', entry: 'chat', alert: 'chat', title: 'chat', boost: 'chat', horn: 'chat',
+    sb: 'sb', sbst: 'sb', goal: 'pitch', pitch: 'pitch', bg: 'bg', rt: 'men', crown: 'men', flow: 'flow', mom: 'wid', q15: 'wid', bmi: 'wid', cframe: 'wid', dbg: 'wid',
+    cap: 'cap', voice: 'cap', speech: 'cap', frame: 'cap', gpack: 'cap', gear: 'wid' };
+  function stgLive() { var e = document.querySelector('.mtc-live.full:not(.ysk-stg) .card.fc'); if (!e || !e.offsetWidth) return false; var r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+  function stgHtml() {
+    var ks = SH_PRE ? Object.keys(SH_PRE).filter(function (k) { return k !== '__set'; }) : [], one = ks.length === 1 ? ks[0] : '', set = SH_PRE && SH_PRE.__set;
+    var it = one ? shItem(one, SH_PRE[one]) : null, nm = set ? SETS.filter(function (x) { return x[0] === set; })[0][1] : it ? it[1] : '';
+    var zone = one ? STG_ZONE[one] || 'chat' : '', on = function (z) { return set ? ' stg-on' : zone === z ? ' stg-on' : ''; };
+    var tag = function (z) { return !set && zone === z ? '<em class="stg-tag">👀 ' + esc(shCat(one).name.replace(/^\S+\s/, '')) + '</em>' : ''; };
+    var cs = (C && C.ctx && C.ctx.cs) || (Y.myTeamName && Y.state && Y.state.data ? Y.myTeamName(Y.state.data) : '') || '우리 팀', os = '상대 팀';
+    var n = function (tier, nick) { return '<b class="fc-n t-' + tier + '" style="color:hsl(' + (nick.length * 47 % 360) + ' 72% 66%)">' + ({ club: '💚 ', vip: '💜 ', king: '👑 ' }[tier] || '') + esc(nick) + '</b>'; };
+    var row = function (tier, nick, t) { return '<div class="fc-m">' + n(tier, nick) + ' <span class="fc-t">' + t + '</span></div>'; };
+    var em = shEq('emote'), emI = em && em !== 'base' ? shItem('emote', em) : null, en = shEq('entry'), ttl = shTitle();
+    var rows = [row('fan', '킥오프알림', '시작부터 분위기 좋네'), row('vip', '홈석시즌권', '오늘 이기면 3연승'), row('fan', '축구는과학', '오늘 경기력 좋다'), row('club', '레이턴사랑37', '가즈아!!! ' + esc(cs) + ' 최고'),
+      en && en !== 'base' ? '<div class="fc-m sys ent ent-' + en + '"><span class="fc-t">' + entTxt(en, '💜 열혈팬', '푸른물결') + '</span></div>' : row('vip', '푸른물결', '입장 완료 ㅋㅋ'),
+      row('fan', '전술오타쿠', '압박 타이밍 미쳤다'), emI ? '<div class="fc-m">' + n('club', '응원단장') + ' <span class="fc-t">가자' + shEmoHtml([].concat(emI[3])[0]) + '</span></div>' : row('club', '응원단장', '한 골 더!'),
+      '<div class="fc-m don"><div class="fc-dh">🎁 ' + n('king', '골든부츠') + ' <em>' + won(30000) + '</em></div><span class="fc-t">감독님 오늘 전술 최고예요</span></div>',
+      row('vip', '하이라인', '이대로 끝내자'), row('fan', '원정석직관러', '여기 목 터지게 응원 중'), row('club', '수비형미드', '수비 라인 좋다'), row('fan', '오늘도출근', 'ㅋㅋㅋ 몰래 보는 중'), '<div class="fc-m">' + '<i class="fc-bd me">' + (ttl ? ttl.icon + ' ' + esc(ttl.name) : '감독') + '</i><b class="fc-n st-me">감독</b> <span class="fc-t">집중하자, 아직 안 끝났어</span></div>'];
+    var al = shEq('alert'), alH = '<div class="fc-al don yt3 stg-al"><i class="ycn ybig"></i><div><small>💛 골드 후원</small><b>골든부츠</b><em>' + won(30000) + '</em><span>' + (al && al !== 'base' ? '알림 효과 미리보기' : '후원 알림은 이렇게 떠요') + '</span></div></div>';
+    var bo = shEq('boost'), bi = bo && bo !== 'base' ? shItem('boost', bo) : null;
+    var chat = '<div class="card fc stg-chat' + on('chat') + '">' + tag('chat') + '<div class="fc-hd"><span class="fc-live"><u></u>LIVE</span><b class="fc-ttl">매치데이 채팅</b><span class="fc-vw">👁 ' + (bi ? Math.round(12400 * (+bi[3] || 1)).toLocaleString('ko-KR') : '12,400') + '</span>' + (bi ? '<span class="fc-bo">' + esc(bi[1].split(' ')[0]) + '</span>' : '') + '</div>'
+      + '<div class="fc-tabs"><button type="button" class="on">채팅</button><button type="button">' + CUR.name + '</button><button type="button">명장면</button></div>'
+      + '<div class="fc-body">' + alH + '<div class="fc-list"><div class="fc-rows">' + rows.join('') + '</div></div></div></div>';
+    var sbs = shEq('sbst'), sb = (shCat('sbst') && sbs && sbs !== 'base') ? shSample('sbst', sbs, shItem('sbst', sbs) || []) : shSample('sb', shEq('sb') || 'base', []);
+    var men = [['9', '스트라이커', '8.6', 'hi', 1], ['10', '플레이메이커', '7.9', 'hi'], ['8', '미드필더', '7.1', 'mid'], ['4', '센터백', '6.6', 'lo'], ['2', '풀백', '5.9', 'bad']].map(function (p) {
+      return '<div class="mtc-man stg-man' + (p[4] ? ' ysk-mvp' : '') + '"><i>' + p[0] + '</i><b>' + p[1] + '</b><span class="rt ' + p[3] + '">' + p[2] + '</span></div>'; }).join('');
+    var wid = ['mom', 'q15', 'bmi', 'cframe', 'dbg'].filter(function (c) { return shCat(c); }).map(function (c) { var v = shEq(c), w2 = v && v !== 'base' ? shItem(c, v) : null;
+      return '<span class="stg-w' + (one === c ? ' stg-on' : '') + '"><u>' + (w2 ? w2[3] || '✨' : '·') + '</u><small>' + esc(shCat(c).name.replace(/^\S+\s/, '')) + '</small><b>' + (w2 ? esc(w2[1]) : '기본') + '</b></span>'; }).join('');
+    var vs = one === 'voice' && VOICE_SAMPLE[SH_PRE.voice] ? VOICE_SAMPLE[SH_PRE.voice] : one && it && (one === 'speech' || one === 'gpack' || one === 'frame') ? it[1] + ' · 비서가 이 경기에서 이렇게 말해요' : '앞서가요! 이대로 끝까지 밀어붙여요';
+    var cap = '<div class="stg-cap' + on('cap') + '">' + tag('cap') + shSample('cap', shEq('cap') || 'base', []).replace('<em>앞서가요!</em>', '<em>' + esc(vs) + '</em>') + '</div>';
+    var dk = one && SH_DEMO[one] ? one + '.' + SH_PRE[one] : '', price = one ? shPrice(one, SH_PRE[one]) : set ? shSetPrice(SETS.filter(function (x) { return x[0] === set; })[0]) : 0, w = shWallet(), own = one && shOwn(one, SH_PRE[one]);
+    return '<div class="stg-bar"><span>👀 미리보기 · <b>' + esc(nm) + '</b><small>경기 중 화면에서 이렇게 보여요 (예시 화면)</small></span><div>'
+      + (dk ? '<button type="button" class="ghost" data-shdemo="' + dk + '">' + SH_DEMO[one] + '</button>' : '')
+      + (own ? '' : '<button type="button" class="primary" data-shbuy="' + (one ? one + '.' + SH_PRE[one] : 'set.' + set) + '"' + (w >= price ? '' : ' disabled') + '>' + (w >= price ? won(price) + ' 사기' : won(price - w) + ' 모자라요') + '</button>')
+      + '<button type="button" class="ghost" data-shback="1">🛍 상점으로</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'
+      + '<div class="mtc-live full ysk-stg">' + '<div class="stg-bgw' + on('bg') + '">' + shSample('bg', shEq('bg') || 'base', []) + '</div>' + tag('bg')
+      + chat + '<div class="stg-mid"><div class="stg-sb' + on('sb') + '">' + tag('sb') + '<span class="stg-tm">' + esc(cs) + '</span>' + sb + '<span class="stg-tm">' + os + '</span></div>'
+      + '<div class="stg-pitch' + on('pitch') + '">' + tag('pitch') + stgPitch() + '<div class="stg-goal">' + shSample('goal', shEq('goal') || 'base', []) + '</div></div>' + cap + '</div>'
+      + '<div class="stg-side"><div class="stg-men' + on('men') + '">' + tag('men') + '<h6>지금 평점</h6>' + men + '</div><div class="stg-flow' + on('flow') + '">' + tag('flow') + '<h6>지금 흐름</h6>' + shSample('flow', shEq('flow') || 'base', []) + '</div>'
+      + (wid ? '<div class="stg-wid' + on('wid') + '">' + tag('wid') + wid + '</div>' : '') + '</div></div>';
+  }
+  function stgPitch() {   // the same field the 2D pitch draws (mod-pitch.js linesSvg), so the pitch skins land on it
+    var l = ''; for (var i = 0; i < 10; i++) l += '<rect x="' + (i * 105) + '" y="0" width="105" height="680" class="ypt-stripe' + (i % 2 ? ' o' : '') + '"/>';
+    l += '<g class="ypt-ln"><rect x="2" y="2" width="1046" height="676"/><line x1="525" y1="2" x2="525" y2="678"/><circle cx="525" cy="340" r="91.5"/><circle cx="525" cy="340" r="4" class="dot"/><rect x="2" y="138.4" width="165" height="403.2"/><rect x="2" y="248.4" width="55" height="183.2"/><path d="M165,266.9 A91.5,91.5 0 0 1 165,413.1"/><rect x="883" y="138.4" width="165" height="403.2"/><rect x="993" y="248.4" width="55" height="183.2"/><path d="M885,266.9 A91.5,91.5 0 0 0 885,413.1"/></g>';
+    var dots = [[6, 50, 1], [22, 22, 1], [20, 42, 1], [20, 60, 1], [22, 80, 1], [40, 35, 1], [42, 62, 1], [55, 50, 1], [66, 25, 1], [70, 72, 1], [78, 48, 1], [94, 50, 0], [80, 30, 0], [76, 58, 0], [84, 68, 0], [64, 40, 0], [62, 60, 0], [58, 78, 0], [50, 22, 0], [46, 48, 0], [36, 70, 0], [30, 50, 0]];
+    return '<div class="ypt-field stg-field"><svg class="ypt-lines" viewBox="0 0 1050 680" preserveAspectRatio="none" aria-hidden="true">' + l + '</svg>' + dots.map(function (d) { return '<i class="stg-dot' + (d[2] ? ' us' : '') + '" style="left:' + d[0] + '%;top:' + d[1] + '%"></i>'; }).join('') + '<i class="stg-ball" style="left:73%;top:45%"></i></div>';
+  }
+  function stgDemo(c, id) {
+    var st = document.getElementById('ysk-stage'); if (!st) return false;
+    if (c === 'horn') { shSound('h-' + id); return true; }
+    if (c === 'alert') { var a = st.querySelector('.stg-al'); if (a) { a.classList.remove('stg-al'); void a.offsetWidth; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = ''; } try { shSound(id); } catch (e) { } setTimeout(function () { var a2 = st.querySelector('.fc-al'); if (a2) a2.classList.add('stg-al'); }, 6500); return true; }
+    if (c === 'goal') { var g = st.querySelector('.stg-goal'); if (g) { g.classList.remove('go'); void g.offsetWidth; g.classList.add('go'); } return true; }
+    var rows = st.querySelector('.fc-rows'); if (!rows) return false;
+    if (c === 'entry') rows.insertAdjacentHTML('beforeend', '<div class="fc-m sys ent ent-' + id + ' fcnew"><span class="fc-t">' + entTxt(id, '👑 VIP', '골든부츠') + '</span></div>');
+    else if (c === 'emote') { var it = shItem(c, id); if (!it) return false; [].concat(it[3]).forEach(function (e, k) { rows.insertAdjacentHTML('beforeend', '<div class="fc-m fcnew"><b class="fc-n t-club">💚 ' + ['응원단장', '레이턴사랑37', '하이라인'][k % 3] + '</b> <span class="fc-t">' + (k ? 'ㅋㅋㅋ' : '가자') + shEmoHtml(e) + '</span></div>'); }); }
+    else return false;
+    while (rows.children.length > 9) rows.removeChild(rows.firstChild); return true;
+  }
   function shDraw() {
     var el = document.getElementById('ysk-shop'), pk = document.getElementById('ysk-peek');
-    if (!SH_OPEN) { if (el) el.remove(); if (pk) pk.remove(); return; }
+    var sg = document.getElementById('ysk-stage');
+    if (!SH_OPEN) { if (el) el.remove(); if (pk) pk.remove(); if (sg) sg.remove(); return; }
+    if (SH_PEEK && SH_PRE && !stgLive()) {
+      if (el) el.style.display = 'none'; if (pk) pk.remove();
+      if (!sg) { sg = document.createElement('div'); sg.id = 'ysk-stage'; document.body.appendChild(sg); }
+      var fresh = sg.getAttribute('data-k') !== JSON.stringify(SH_PRE); sg.setAttribute('data-k', JSON.stringify(SH_PRE)); sg.innerHTML = '<div class="stg-box">' + stgHtml() + '</div>'; if (fresh && SH_PRE.goal && Object.keys(SH_PRE).length === 1) setTimeout(function () { stgDemo('goal', SH_PRE.goal); }, 250); return;
+    }
+    if (sg) sg.remove();
+    if (SH_PEEK && !SH_PRE && !stgLive()) SH_PEEK = false;
     if (SH_PEEK) {
       if (el) el.style.display = 'none';
       if (!pk) { pk = document.createElement('div'); pk.id = 'ysk-peek'; document.body.appendChild(pk); }
@@ -1870,7 +1943,7 @@
     if (t.hasAttribute('data-shside')) { shDraw.left = !shDraw.left; shDraw(); return; }
     if (t.hasAttribute('data-shpeek')) { SH_PEEK = true; shDraw(); return; }
     if (t.hasAttribute('data-shback')) { SH_PEEK = false; shDraw(); return; }
-    if (t.hasAttribute('data-shdemo')) { var dk2 = t.getAttribute('data-shdemo').split('.'); if (shDemo(dk2[0], dk2[1]) && dk2[0] !== 'horn' && !SH_PEEK) { SH_PEEK = true; shDraw(); } return; }
+    if (t.hasAttribute('data-shdemo')) { var dk2 = t.getAttribute('data-shdemo').split('.'); if (document.getElementById('ysk-stage') && stgDemo(dk2[0], dk2[1])) return; if (!SH_PEEK && SH_PRE && !stgLive() && dk2[0] !== 'horn') { SH_PEEK = true; shDraw(); setTimeout(function () { stgDemo(dk2[0], dk2[1]); }, 120); return; } if (shDemo(dk2[0], dk2[1]) && dk2[0] !== 'horn' && !SH_PEEK) { SH_PEEK = true; shDraw(); } return; }
     if (t.hasAttribute('data-shcat')) { SH_UI.cat = t.getAttribute('data-shcat'); var b0 = document.querySelector('#ysk-shop .sh-body'); if (b0) b0.scrollTop = 0; shDraw(); return; }
     if (t.hasAttribute('data-shfil')) { SH_UI.fil = t.getAttribute('data-shfil'); shDraw(); return; }
     if (t.hasAttribute('data-shsort')) { SH_UI.sort = t.getAttribute('data-shsort'); shDraw(); return; }
@@ -2205,6 +2278,51 @@
   Y.shop.cardsPage = function () { if (!fcEnsure()) return ''; var L = shop().cards || []; if (!L.length) return cardsStrip(); return '<div class="fcd-grid">' + L.map(function (c) { return cardHtml(c); }).join('') + '</div>'; };
   Y.shop.hidden = function (k) { if (fcEnsure()) achHidden(k); };
   Y.shop.trophy = function (name, comp) { if (!fcEnsure()) return; var s = shop(); s.trc = s.trc || {}; var key = String(comp || '') + '|' + name; if (s.trc[key]) return; s.trc[key] = Date.now(); cardPut('leg', '🏆', String(name || '우승') + ' 우승', String(comp || '') + ' · 트로피룸에 진열'); achHidden('trophy'); try { if (typeof chBump === 'function') chBump(15, '우승'); } catch (e) { } fcSave(true); };
+  // 🎬 stage + shop polish CSS (2026-12-03: 미리보기 무대, nothing clipped in the shop, a big wallet)
+  (function () {
+    if (IS_OV || document.getElementById('ysk-stgcss')) return;
+    var r = '#ysk-stage{position:fixed;inset:0;z-index:9002;display:flex;align-items:center;justify-content:center;background:rgba(4,7,14,.72);backdrop-filter:blur(3px);animation:shIn .2s ease-out}'
+      + '#ysk-stage .stg-box{width:min(1240px,calc(100vw - 32px));height:min(760px,calc(100vh - 32px));display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:#0b111c;border:1px solid rgba(96,165,250,.35);box-shadow:0 24px 80px rgba(0,0,0,.6)}'
+      + '#ysk-stage .stg-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#121a2a;border-bottom:1px solid rgba(255,255,255,.07)}'
+      + '#ysk-stage .stg-bar>span{font-size:15px;color:#e8edf5;display:flex;align-items:baseline;gap:10px;min-width:0}#ysk-stage .stg-bar>span b{color:#fde68a}#ysk-stage .stg-bar small{font-size:11.5px;color:#8b97ad}'
+      + '#ysk-stage .stg-bar>div{display:flex;gap:6px;flex-shrink:0}#ysk-stage .stg-bar button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:9px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#e8edf5}'
+      + '#ysk-stage .stg-bar button.primary{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1b1406;border-color:#fbbf24}#ysk-stage .stg-bar button[disabled]{opacity:.55;cursor:default}'
+      + '#ysk-stage .ysk-stg{position:relative;flex:1;min-height:0;display:grid!important;grid-template-columns:330px minmax(0,1fr) 250px;gap:12px;padding:12px;overflow:hidden;isolation:isolate}'
+      + '#ysk-stage .stg-bgw{position:absolute;inset:0;z-index:-1}#ysk-stage .stg-bgw .sh-bg{position:absolute;inset:0;width:auto;height:auto;border-radius:0;display:block}#ysk-stage .stg-bgw .sh-bg i{position:absolute;inset:0;width:auto;height:auto;border-radius:0;opacity:.55}'
+      + '#ysk-stage .stg-on{outline:2px solid #fbbf24;outline-offset:3px;box-shadow:0 0 0 6px rgba(251,191,36,.12),0 0 30px rgba(251,191,36,.25)!important}#ysk-stage .stg-bgw.stg-on{outline-offset:-8px}'
+      + '#ysk-stage .stg-tag{position:absolute;z-index:5;top:-11px;right:10px;font-style:normal;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#fbbf24;color:#1b1406;box-shadow:0 4px 12px rgba(0,0,0,.4)}'
+      + '#ysk-stage .ysk-stg>.stg-tag{top:8px;right:auto;left:50%;transform:translateX(-50%)}'
+      + '#ysk-stage .card.fc{overflow:visible;position:relative;margin:0;display:flex;flex-direction:column;min-height:0;height:auto}#ysk-stage .card.fc .fc-body{flex:1;height:auto;min-height:0}'
+      + '#ysk-stage .card.fc .fc-list{flex-direction:column;justify-content:flex-end;overflow:hidden}#ysk-stage .fc-rows{gap:4px}'
+      + '#ysk-stage .fc-al{animation:none}#ysk-stage .fc-al:not(.stg-al){animation:fcAl 7s ease both}'
+      + '#ysk-stage .stg-mid{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}'
+      + '#ysk-stage .stg-sb{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;border-radius:12px;background:rgba(10,15,26,.8)}#ysk-stage .stg-tm{font-size:14px;font-weight:800;color:#e8edf5;min-width:90px;text-align:center}'
+      + '#ysk-stage .stg-sb .sh-sb,#ysk-stage .stg-sb .sh-sbst{transform:scale(1.35);transform-origin:center}'
+      + '#ysk-stage .stg-pitch{position:relative;flex:1;min-height:0;border-radius:14px}#ysk-stage .stg-field{position:absolute!important;inset:0;width:auto!important;height:auto!important;border-radius:14px;overflow:hidden;aspect-ratio:auto!important}#ysk-stage .stg-field svg{position:absolute;inset:0;width:100%;height:100%}#ysk-stage .ypt-ln{fill:none;stroke:rgba(255,255,255,.75);stroke-width:2.5}#ysk-stage .ypt-ln .dot{fill:rgba(255,255,255,.8)}#ysk-stage .stg-dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#e2e8f0;border:2px solid #0b1020;box-shadow:0 2px 6px rgba(0,0,0,.4)}#ysk-stage .stg-dot.us{background:#ef4444}#ysk-stage .stg-ball{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #111,0 3px 6px rgba(0,0,0,.5)}'
+      + '#ysk-stage .stg-goal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(0);z-index:30;pointer-events:none}#ysk-stage .stg-goal .sh-goal{display:flex!important;align-items:center;justify-content:center;width:300px!important;height:120px!important;border-radius:18px!important;font-size:52px!important;box-shadow:0 12px 40px rgba(0,0,0,.6)}#ysk-stage .stg-goal .sh-goal b{font-size:52px!important}'
+      + '#ysk-stage .stg-goal.go{animation:stgGoal 2.6s ease-out both}@keyframes stgGoal{0%{transform:translate(-50%,-50%) scale(0);opacity:1}18%{transform:translate(-50%,-50%) scale(1.15);opacity:1}30%,82%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(0);opacity:0}}'
+      + '#ysk-stage .stg-cap{position:relative;border-radius:12px}#ysk-stage .stg-cap .sh-cap{height:auto;min-height:62px;width:auto;padding:10px 14px}#ysk-stage .stg-cap .sh-cap em{white-space:normal;font-size:13px;line-height:1.4}'
+      + '#ysk-stage .stg-side{display:flex;flex-direction:column;gap:12px;min-height:0}#ysk-stage .stg-side>div{position:relative;padding:10px 12px;border-radius:12px;background:rgba(14,20,33,.88);border:1px solid rgba(255,255,255,.07)}'
+      + '#ysk-stage .stg-side h6{margin:0 0 6px;font-size:11.5px;color:#8b97ad;font-weight:800}'
+      + '#ysk-stage .stg-man{display:grid!important;grid-template-columns:22px minmax(0,1fr) auto!important;grid-template-areas:none!important;align-items:center;gap:6px;padding:4px 0!important;min-height:0!important;height:auto!important;font-size:12.5px;color:#e8edf5}#ysk-stage .stg-man>*{grid-area:auto!important;position:static!important;width:auto!important}#ysk-stage .stg-man b{white-space:nowrap;overflow:visible;font-weight:700;writing-mode:horizontal-tb}#ysk-stage .stg-man i{font-style:normal;color:#8b97ad;font-size:11px}'
+      + '#ysk-stage .stg-man .rt{display:inline-block;min-width:34px;text-align:center;padding:2px 6px;border-radius:6px;font-weight:800;font-size:12px;background:#334155;color:#fff}'
+      + '#ysk-stage .stg-man .rt.hi{background:#16a34a}#ysk-stage .stg-man .rt.mid{background:#65a30d}#ysk-stage .stg-man .rt.lo{background:#ca8a04}#ysk-stage .stg-man .rt.bad{background:#dc2626}'
+      + '#ysk-stage .stg-flow .sh-flow{display:block;width:100%;height:96px;border-radius:8px}#ysk-stage .stg-flow .sh-flow svg{width:100%;height:100%}'
+      + '#ysk-stage .stg-wid{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}#ysk-stage .stg-w{display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center;padding:5px 6px;border-radius:8px;background:rgba(255,255,255,.04)}'
+      + '#ysk-stage .stg-w u{text-decoration:none;font-size:18px;grid-row:span 2}#ysk-stage .stg-w small{font-size:9.5px;color:#8b97ad;line-height:1.2}#ysk-stage .stg-w b{font-size:11px;color:#e8edf5;line-height:1.2}'
+      + '@media (max-width:980px){#ysk-stage .ysk-stg{grid-template-columns:280px minmax(0,1fr)}#ysk-stage .stg-side{display:none}}'
+      // 🛍 shop: wider list column, names and counts never cut, a big wallet
+      + '#ysk-shop{width:min(820px,100vw)}#ysk-shop .sh-main{grid-template-columns:184px minmax(0,1fr)}'
+      + '#ysk-shop .sh-cats button{display:grid;grid-template-columns:minmax(0,1fr) auto;white-space:normal;line-height:1.25;font-size:12px;padding:6px 8px;word-break:keep-all}#ysk-shop .sh-cats button small{white-space:nowrap;align-self:center}'
+      + '#ysk-shop .sh-hd{display:flex;align-items:center;gap:10px}#ysk-shop .sh-hd>b{flex:1}'
+      + '#ysk-shop .sh-w{display:inline-flex;align-items:center;gap:8px;font-size:22px!important;font-weight:900;padding:6px 16px!important;border-radius:14px}#ysk-shop .sh-w small{font-size:11.5px!important;font-weight:700;color:#fcd34d;margin:0!important;opacity:.85}'
+      + '#ysk-shop .sh-inc{grid-template-columns:auto auto 1fr}#ysk-shop .sh-inc-w{grid-row:span 2;display:grid;align-content:center;gap:1px;padding-right:16px;margin-right:2px;border-right:1px dashed rgba(255,255,255,.14)}'
+      + '#ysk-shop .sh-inc-w small{font-size:11px;color:#9aa6ba}#ysk-shop .sh-inc-w b{display:flex;align-items:center;gap:6px;font-size:30px;font-weight:900;color:#fde68a;line-height:1.1;font-variant-numeric:tabular-nums}#ysk-shop .sh-inc-w em{font-style:normal;font-size:10.5px;color:#9aa6ba}'
+      + '#ysk-shop .sh-set{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}#ysk-shop .sh-set small{display:block;white-space:nowrap;overflow:visible;line-height:1.3}#ysk-shop .sh-set small+small{color:#9aa6ba;font-size:10.5px}'
+      + '#ysk-shop .sh-dealrow{grid-template-columns:170px minmax(0,1fr)}#ysk-shop .sh-deal{top:6px!important;left:auto!important;right:26px}'
+      + '#ysk-shop .sh-nk .fc-n{font-size:12px;white-space:nowrap;overflow:visible!important;text-overflow:clip!important;max-width:none!important}#ysk-shop .sh-nk{overflow:visible}';
+    var st = document.createElement('style'); st.id = 'ysk-stgcss'; st.textContent = r; document.head.appendChild(st);
+  })();
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
     _debug: function () { return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();
