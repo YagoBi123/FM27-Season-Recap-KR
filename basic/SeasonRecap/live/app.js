@@ -241,6 +241,8 @@
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
+      // v5.19: the 교체 bar and the 🏟️ half-time popup are ready during our match whatever screen is open (the popup opens itself at half-time).
+      try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
       try { announce(prev, d); } catch (e) { }
       try { labTick(prev, d); } catch (e) { }
       try { labSnapTick(d); } catch (e) { }
