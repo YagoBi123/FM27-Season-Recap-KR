@@ -152,6 +152,14 @@ namespace SeasonReview
                     if (origin != null && origin != "http://127.0.0.1" + port && origin != "http://localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
 
                     string path = target.Split('?')[0];
+                    if (path == "/api/pitch")
+                    {
+                        long since = 0;
+                        int q = target.IndexOf("since=", StringComparison.Ordinal);
+                        if (q >= 0) long.TryParse(target.Substring(q + 6).Split('&')[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out since);
+                        Send(stream, 200, "application/json; charset=utf-8", PitchFeed.Json(since));
+                        return;
+                    }
                     if (method == "POST" && path == "/api/refresh")
                     {
                         LiveHub.RequestRefresh();
