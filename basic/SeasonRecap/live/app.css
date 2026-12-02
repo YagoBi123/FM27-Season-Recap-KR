@@ -7481,3 +7481,13 @@ html.overlay #ovRoot.cap p .cap-h2h { display: flex; flex-wrap: wrap; gap: 5px; 
 html.overlay #ovRoot.cap p .cap-h2h span, html.overlay #ovRoot.cap p .cap-h2h b { font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 5px; line-height: 1.5; background: #e9edf3; color: #4a5468; }
 html.overlay #ovRoot.cap p .cap-h2h > span { background: transparent; padding-left: 0; color: #6b7487; }
 html.overlay #ovRoot.cap p .cap-h2h b.r-w { background: #16a34a; color: #fff; } html.overlay #ovRoot.cap p .cap-h2h b.r-l { background: #dc2626; color: #fff; } html.overlay #ovRoot.cap p .cap-h2h b.r-d { background: #64748b; color: #fff; }
+/* jacob: "세로가 더 길어야" · "메시지마다 공간이 있어야 읽기 편할 듯" — a taller chat window, a slimmer head, one row of
+   question chips (scrolls sideways), and clear space between messages. */
+.cc-box { height: min(980px, calc(100vh - 24px)); }
+.cc-head { padding: 12px 18px 10px; }
+.cc-body { gap: 18px; padding: 18px 18px 20px; }
+.cc-m p { line-height: 1.62; padding: 10px 14px; }
+.cc-m.ev > div > p, .cc-m.bet > div > p { margin-bottom: 2px; }
+.cc-pick { margin-top: 9px; }
+.cc-chips { flex-wrap: nowrap; overflow-x: auto; padding: 10px 18px 8px; scrollbar-width: thin; }
+.cc-chips button { flex: none; white-space: nowrap; }

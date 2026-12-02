@@ -15586,14 +15586,17 @@
     ccSave(d, L); ccRender();
     if (c[1] >= 2 && t.v >= 70 && !(loadJson(careerKey(d, 'cctrust70'), 0))) { saveJson(careerKey(d, 'cctrust70'), 1); ccMoment(d, 'trust70', '💪', '신뢰가 70을 넘은 날. 이제 속마음도 털어놓는 사이'); toast('🤝', jos(coachName(), '과', '와') + '의 신뢰가 깊어졌어요', '이제 비서가 속마음까지 털어놓아요.'); }
   }
+  // jacob: "반말인데 존댓말" — the record-made lines in the chat were written in 존댓말 and shown as is. They now go
+  // through the chosen personality like every other 비서 line (the AI's own answers already follow it).
+  function ccTx(m) { if (!m || m.ai || m.w === 'me') return m ? m.t : ''; try { var t = String(m.t || ''); if (COACH_PLAIN[coachCfg().tone]) t = t.replace(/(^|[\s(])제가(?=\s)/g, '$1내가').replace(/(^|[\s(])저는(?=\s)/g, '$1나는').replace(/(^|[\s(])저도(?=\s)/g, '$1나도').replace(/(^|[\s(])저한테(?=\s)/g, '$1나한테').replace(/드린(?=\s)/g, '준').replace(/드릴게요/g, '줄게요').replace(/주셨어요/g, '줬어요').replace(/주셨네요/g, '줬네요').replace(/([가-힣])요(?= \()/g, '$1'); return coachVoice(t); } catch (e) { return m.t; } }
   function ccBubble(m, i) {
     if (m.w === 'me') return '<div class="cc-m me"><p>' + esc(m.t) + '</p></div>';
     var AIM = window.YG.mods && window.YG.mods.ai;
     if (m.o && AIM && AIM.chatHtml) { var rich = ''; try { rich = AIM.chatHtml(state.data, m.o, m.id); } catch (e) { rich = ''; } if (rich) return '<div class="cc-m co rich">' + coachAv('sm') + '<div class="cc-rich">' + rich + '<small>AI</small></div></div>'; }
     if (m.pend && m.piece && AIM && AIM.chatState && AIM.chatState(m.pend) === 'queued') return '<div class="cc-m co">' + coachAv('sm') + '<div><p><span class="cc-dots"><i></i><i></i><i></i></span> 다른 AI 글이 끝나면 바로 답할게요…</p></div></div>';
-    if (m.bet || m.betres) return '<div class="cc-m co ev bet">' + coachAv('sm') + '<div><p>' + esc(m.t) + '</p>' + ccBetHtml(m, i) + '</div></div>';
-    if (m.ch) return '<div class="cc-m co ev">' + coachAv('sm') + '<div><p>' + esc(m.t) + '</p>' + (m.picked == null ? '<div class="cc-pick">' + m.ch.map(function (c, k) { return '<button type="button" data-ccpick="' + i + '|' + k + '">' + esc(c[0]) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
-    return '<div class="cc-m co' + (m.err ? ' err' : '') + '">' + coachAv('sm') + '<div><p>' + (m.pend ? '<span class="cc-dots"><i></i><i></i><i></i></span> 생각 중…' : esc(m.t).replace(/\n/g, '<br>')) + '</p>' + (m.ai ? '<small>AI</small>' : '') + '</div></div>';
+    if (m.bet || m.betres) return '<div class="cc-m co ev bet">' + coachAv('sm') + '<div><p>' + esc(ccTx(m)) + '</p>' + ccBetHtml(m, i) + '</div></div>';
+    if (m.ch) return '<div class="cc-m co ev">' + coachAv('sm') + '<div><p>' + esc(ccTx(m)) + '</p>' + (m.picked == null ? '<div class="cc-pick">' + m.ch.map(function (c, k) { return '<button type="button" data-ccpick="' + i + '|' + k + '">' + esc(c[0]) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
+    return '<div class="cc-m co' + (m.err ? ' err' : '') + '">' + coachAv('sm') + '<div><p>' + (m.pend ? '<span class="cc-dots"><i></i><i></i><i></i></span> 생각 중…' : esc(ccTx(m)).replace(/\n/g, '<br>')) + '</p>' + (m.ai ? '<small>AI</small>' : '') + '</div></div>';
   }
   function ccRender() {
     var ov = document.querySelector('.cc-ov'), d = state.data; if (!ov || !d) return;
