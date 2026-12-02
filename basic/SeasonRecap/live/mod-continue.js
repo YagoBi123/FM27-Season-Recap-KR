@@ -163,7 +163,7 @@
       var f = stops[0], who = f.from || '누군가';
       head = '감독님, 여기서 멈췄어요. ' + jos(who, '이', '가') + ' 보낸 소식이에요' + (f.why ? ' (' + f.why + ')' : '') + '.';
       tip = WHY_TIP[f.why] || (f.respond ? '답장이 필요해요.' : '');
-      if (f.deadline) tip = (tip ? tip + ' ' : '') + '기한: ' + f.deadline;
+      if (f.deadline && /\d/.test(f.deadline)) tip = (tip ? tip + ' ' : '') + '기한: ' + f.deadline;
     }
     else if (reason === 'FM이 답을 기다려요') head = 'FM이 답을 기다리고 있어요' + (st.fmTask ? ': ' + st.fmTask : '') + '. FM에서 처리하면 이어서 갈게요.';
     else if (reason === '경기 중') head = '경기가 진행 중이라 멈췄어요.';

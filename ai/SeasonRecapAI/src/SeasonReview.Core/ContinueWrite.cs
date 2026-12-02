@@ -90,13 +90,21 @@ namespace SeasonReview
             "scout report", "match report", "monthly", "financial", "preview",
         };
 
+        /// <summary>FM fills the deadline text with "즉시" (immediately) on every plain message; only a date counts.</summary>
+        public static bool RealDeadline(string d)
+        {
+            if (string.IsNullOrWhiteSpace(d)) return false;
+            foreach (char c in d) if (char.IsDigit(c)) return true;
+            return false;
+        }
+
         /// <summary>Decides whether one new inbox item stops a run, and says why in a few words.</summary>
         public static void Judge(Item it)
         {
             string text = ((it.Title ?? "") + " " + (it.Task ?? "") + " " + (it.Body ?? "")).ToLowerInvariant();
             string head = ((it.Title ?? "") + " " + (it.Task ?? "")).ToLowerInvariant();
             if (it.Respond) { it.Stop = true; it.Why = "답장 필요"; }
-            if (!string.IsNullOrWhiteSpace(it.Deadline)) { it.Stop = true; it.Why ??= "기한 있음"; }
+            if (RealDeadline(it.Deadline)) { it.Stop = true; it.Why ??= "기한 있음"; }
             bool routine = false;
             foreach (var r in Routine) if (head.Contains(r)) { routine = true; break; }
             foreach (var (word, why) in Words)
@@ -123,7 +131,7 @@ namespace SeasonReview
             {
                 var it = items[i];
                 sb.Append(i > 0 ? "," : "").Append("{\"id\":").Append(Q(it.Id)).Append(",\"title\":").Append(Q(it.Title))
-                  .Append(",\"from\":").Append(Q(it.Sender)).Append(",\"body\":").Append(Q(Cut(it.Body, 280))).Append(",\"deadline\":").Append(Q(it.Deadline))
+                  .Append(",\"from\":").Append(Q(it.Sender)).Append(",\"body\":").Append(Q(Cut(it.Body, 280))).Append(",\"deadline\":").Append(Q(RealDeadline(it.Deadline) ? it.Deadline : null))
                   .Append(",\"task\":").Append(Q(it.Task)).Append(",\"date\":").Append(Q(it.Date)).Append(",\"important\":").Append(it.Important ? "true" : "false")
                   .Append(",\"respond\":").Append(it.Respond ? "true" : "false").Append(",\"stop\":").Append(it.Stop ? "true" : "false")
                   .Append(",\"why\":").Append(Q(it.Why)).Append('}');
