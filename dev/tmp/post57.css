@@ -2972,3 +2972,7 @@ body.mini #toasts { left: 8px; right: 8px; bottom: 8px; width: auto; gap: 6px; }
 .lg-p b, .lg-p em { display: block; width: 100%; } .lg-bd { flex-wrap: nowrap; white-space: nowrap; } .lg-team:not(.big) .lg-bd i { font-size: 10px; padding: 1px 3px; } .lg-team:not(.big) .lg-bd i.g { display: none; }
 /* v5.17.6: pop style keeps the numbers; the coach line rises from behind them */
 #ovRoot.pop #ovStrip { position: relative; z-index: 2; background: linear-gradient(180deg, #131a28, #0b101a); } #ovRoot.pop #ovChat { position: relative; z-index: 1; }
+/* v5.17.7: loan players carry "임대 중" where the years at the club go */
+.ten.loan { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.45); color: #7dd3fc; }
+/* v5.17.7: today's key-stat chips sit at the right of the name cell, next to condition (no gap in the middle) */
+.mtc-man .nm .mkcs { margin-left: auto; padding-left: 6px; }
