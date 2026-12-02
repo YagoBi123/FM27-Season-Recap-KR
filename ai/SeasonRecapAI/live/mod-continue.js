@@ -99,6 +99,8 @@
       '.ycp.yp-slow .yp-hl{background:rgba(240,178,60,.12);color:#f0b23c}.ycp.yp-slow .yp-hb{animation-duration:2s}',
       '.ycp.yp-bad{border-color:rgba(229,96,79,.8)}.ycp.yp-bad .yp-hl{background:rgba(229,96,79,.14);color:#e5604f}.ycp.yp-bad .yp-hb{animation:none}.ycp.yp-bad .yp-dot{background:#e5604f;animation:none}',
       '.ycp.yp-pill{width:auto;border-radius:999px;animation:none}',
+      '.ycp .yp-ft .yp-bt .yp-fm{margin-right:auto;background:rgba(240,178,60,.16);border-color:rgba(240,178,60,.7)}',
+      '.ycp .yp-ph{cursor:grab;user-select:none}.ycp .yp-pb{cursor:grab}.ycp.yp-drag,.ycp.yp-drag *{cursor:grabbing!important;user-select:none}.ycp.yp-drag{box-shadow:0 26px 50px -16px rgba(0,0,0,.9);transition:none}',
       '.ycp .yp-pl{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 4px}',
       '.ycp .yp-pb{display:flex;align-items:center;gap:7px;background:none;border:0;color:var(--ink);cursor:pointer;padding:3px 6px 3px 8px;font-size:12.5px;font-weight:700;white-space:nowrap;border-radius:999px}',
       '.ycp .yp-pb:hover{background:var(--soft)}.ycp .yp-pb b{font-weight:900;font-variant-numeric:tabular-nums}.ycp .yp-pb i{font-style:normal;color:rgb(var(--acc-rgb));font-weight:900;font-size:11.5px}',
@@ -205,6 +207,7 @@
   var WHY_TIP = { '선수 우려': '우려는 미루면 불만이 돼요', '선수 불만': '빨리 대화하는 게 좋아요', '선수 실망': '한마디 해 주는 게 좋아요', '대화 요청': '면담을 기다리고 있어요', '면담 요청': '면담을 기다리고 있어요', '약속': '약속은 기한을 꼭 지켜야 해요', '출전 시간': '출전 시간 얘기는 불만으로 번지기 쉬워요' };
   function done(st) {
     if (S.mode === 'press' && st.state !== 'pressed' && st.reason === '경기 중') { try { Y.toast('▶', '진행', '경기 중 진행은 다음 야고비 업데이트(FM 재시작)부터 돼요'); } catch (e) { } return; }
+    if (st.mode === 'open') return; // FM에서 처리하기: FM comes to the front instead
     if (st.state === 'pressed') { try { Y.toast('▶', '진행', 'FM에서 계속을 눌렀어요'); } catch (e) { } return; }
     try { var L = Y.loadJson(LOG, null) || []; L.push({ at: Date.now(), st: st.state, r: st.reason, date: st.date, n: (st.items || []).length, items: (st.items || []).slice(0, 8) }); Y.saveJson(LOG, L.slice(-30)); } catch (e) { }
     if (st.mode === 'matchday' || st.mode === 'eve') panel(st, true); else say(st, false);
@@ -250,6 +253,19 @@
     if (!isStop && !stops.length) setTimeout(function () { if (b.parentNode) { b.style.transition = 'opacity .4s'; b.style.opacity = '0'; setTimeout(function () { b.remove(); }, 450); } }, items.length ? 9000 : quick ? 4000 : 5000);
   }
 
+
+
+  // "FM에서 처리하기": open that message (or the screen FM waits for) in FM, then bring FM to the front.
+  function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
+  function fmFront() { try { if (Y.fmFront) return Y.fmFront(); } catch (e) { } return host('pop:fm'); }
+  function fmOpen(item, fmTask) {
+    var J = function (url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    var front = function () { setTimeout(fmFront, 350); };
+    if (item && item.id) return J('/api/inbox/open', { id: String(item.id) }).then(front, function () { fmFront(); });
+    if (fmTask) return J('/api/continue', { mode: 'open' }).then(front, function () { fmFront(); });
+    fmFront(); return Promise.resolve();
+  }
+  Y.fmOpen = fmOpen;
 
   // ── run panel: date → target, a day bar, and the inbox as FM fills it, while a run goes on ──
   var CATS = [
@@ -310,8 +326,8 @@
     var reason = String(st.reason || '').split(' · ')[0], stopped = final && st.state !== 'arrived', ok = final && st.state === 'arrived';
     var hl = health(st, final);
     var p = document.querySelector('.ycp');
-    if (!p) { p = document.createElement('div'); p.className = 'ycp'; document.body.appendChild(p); p.addEventListener('click', onPanel); }
-    p.className = 'ycp' + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() ? ' yp-pill' : '');
+    if (!p) { p = document.createElement('div'); p.className = 'ycp'; document.body.appendChild(p); p.addEventListener('click', onPanel, true); drag(p); }
+    p.className = 'ycp' + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() ? ' yp-pill' : '') + (P.dragging ? ' yp-drag' : '');
     var label = st.mode === 'eve' ? '🌙 경기 전날까지' : '⏩ 경기 날까지';
     var stateTxt = final ? (ok ? '도착' : st.state === 'failed' ? '오류' : '멈춤') : '진행 중';
     if (hl && hl.k === 'bad') stateTxt = '응답 없음';
@@ -341,7 +357,9 @@
       else if (reason === 'FM이 답을 기다려요') line = '<em>FM 응답 필요</em> ' + esc(st.fmTask || 'FM 화면을 한 번 봐 주세요.');
       else line = '<em>' + esc(reason || '멈춤') + '</em>' + (st.fmReason ? ' ' + esc(st.fmReason) : '');
       var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중' && reason !== '선발 명단 확인' && reason !== '경기' && left > 0;
-      foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt"><button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
+      var fmTask = /^(FM이 답을 기다려요|선발 명단 확인|기자회견|팀 토크|인터뷰|경기)$/.test(reason);
+      P.fmItem = f && f.id ? f : null; P.fmTask = fmTask;
+      foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt">' + (!ok && (P.fmItem || fmTask) ? '<button type="button" class="yp-fm" data-ycp="fm" title="FM에서 바로 그 메시지(화면)를 열어요">🎮 FM에서 처리하기</button>' : '') + '<button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
         + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
     }
     p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
@@ -362,16 +380,58 @@
         + ' <b>' + mdShort(cur) + '</b> → ' + mdShort(target) + ' <i>' + (left > 0 ? 'D-' + left : 'D-DAY') + '</i>'
         + (!final && hl ? '<span class="yp-hb"></span>' : '') + '<em>' + esc(short) + '</em><u>▾</u></button>'
         + (final ? '<button type="button" class="yp-ib" data-ycp="close" title="닫기">✕</button>' : '<button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸</button>') + '</div>';
+      if (!P.dragging) place(p);
       return;
     }
     var fdNew = p.querySelector('.yp-fd'); if (fdNew && keep) fdNew.scrollTop = keep;
+    if (!P.dragging) place(p);
+  }
+  // Drag anywhere (header or the folded pill); the spot is remembered and kept on screen.
+  function ppos() { try { return (Y.loadJson(CFG, null) || {}).pos || null; } catch (e) { return null; } }
+  function place(p) {
+    var ps = ppos(); if (!p) return;
+    if (!ps) { p.style.left = ''; p.style.top = ''; p.style.right = ''; return; }
+    var w = p.offsetWidth || 336, h = p.offsetHeight || 40, W = window.innerWidth, H = window.innerHeight;
+    var x = Math.max(8, Math.min(W - w - 8, ps.x)), y = Math.max(8, Math.min(H - Math.min(h, 120) - 8, ps.y));
+    p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.right = 'auto';
+  }
+  function drag(p) {
+    var st = null;
+    p.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      var t = e.target, onPill = t.closest('.yp-pb'), onHead = t.closest('.yp-ph');
+      if (!onPill && (!onHead || t.closest('button'))) return;
+      var r = p.getBoundingClientRect();
+      st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false, id: e.pointerId };
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      var dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      if (!st.moved) { st.moved = true; P.dragging = true; p.classList.add('yp-drag'); try { p.setPointerCapture(st.id); } catch (er) { } }
+      var W = window.innerWidth, H = window.innerHeight, w = p.offsetWidth, h = p.offsetHeight;
+      var x = Math.max(8, Math.min(W - w - 8, st.l + dx)), y = Math.max(8, Math.min(H - Math.min(h, 120) - 8, st.t + dy));
+      p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.right = 'auto';
+    });
+    window.addEventListener('pointerup', function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      if (st.moved) {
+        var r = p.getBoundingClientRect(), c = Y.loadJson(CFG, null) || {}; c.pos = { x: Math.round(r.left), y: Math.round(r.top) }; Y.saveJson(CFG, c);
+        P.justDragged = Date.now(); P.dragging = false; p.classList.remove('yp-drag');
+      }
+      st = null;
+    });
+    p.addEventListener('dblclick', function (e) { if (!e.target.closest('.yp-ph') || e.target.closest('button')) return; var c = Y.loadJson(CFG, null) || {}; delete c.pos; Y.saveJson(CFG, c); place(p); }); // back to the corner
+    window.addEventListener('resize', function () { place(p); });
   }
   function onPanel(e) {
+    if (P.justDragged && Date.now() - P.justDragged < 300) { e.stopPropagation(); e.preventDefault(); return; }
     var b = e.target.closest('[data-ycp]'); if (!b) return;
     var k = b.getAttribute('data-ycp'), p = document.querySelector('.ycp');
     if (k === 'pause') { b.disabled = true; b.textContent = '멈추는 중…'; post('stop'); return; }
     if (k === 'min') { setPmin(!pmin()); if (S.last) panel(S.last, false); return; }
     if (k === 'close') { if (p) p.remove(); setTitle(null, true); return; }
+    if (k === 'fm') { b.disabled = true; b.textContent = 'FM 여는 중…'; fmOpen(P.fmTask ? null : P.fmItem, P.fmTask).then(function () { setTimeout(function () { b.disabled = false; b.textContent = '🎮 FM에서 처리하기'; }, 1500); }); return; }
     if (k === 'go') { var m = S.last && S.last.mode; if (p) p.remove(); if (m) go(m); }
   }
 

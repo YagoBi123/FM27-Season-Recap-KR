@@ -37,6 +37,25 @@ namespace SeasonReview
 
         public static bool Take() { lock (Gate) { var p = _pending; _pending = false; return p; } }
 
+        // "FM에서 처리하기": open one message in FM's own inbox (what clicking it in FM's message list does).
+        private static string _openId, _openResult = "{\"state\":\"idle\"}";
+        public static string AskOpen(string body)
+        {
+            string id = null;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+                if (doc.RootElement.TryGetProperty("id", out var v)) id = v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ToString();
+            }
+            catch (Exception) { return "{\"ok\":false,\"error\":\"bad body\"}"; }
+            if (string.IsNullOrWhiteSpace(id)) return "{\"ok\":false,\"error\":\"no id\"}";
+            lock (Gate) { _openId = id; _openResult = "{\"state\":\"queued\",\"id\":" + Q(id) + "}"; }
+            return "{\"ok\":true,\"state\":\"queued\"}";
+        }
+        public static string TakeOpen() { lock (Gate) { var i = _openId; _openId = null; return i; } }
+        public static string OpenStatus { get { lock (Gate) return _openResult; } }
+        public static void OpenDone(string id, bool ok, string why) { lock (Gate) _openResult = "{\"state\":" + Q(ok ? "opened" : "failed") + ",\"id\":" + Q(id) + ",\"why\":" + Q(why) + ",\"at\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "}"; }
+
         public static string Status { get { lock (Gate) return _last; } }
 
         public static void Publish(string json) { lock (Gate) { _last = json; _done = DateTime.UtcNow; } }

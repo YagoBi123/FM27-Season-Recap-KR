@@ -113,13 +113,17 @@ namespace SeasonReview
         private void LookStep()
         {
             if (_frames < 6) return;
-            if (_order.Mode == ContinueWrite.Mode.Press)
+            if (_order.Mode == ContinueWrite.Mode.Press || _order.Mode == ContinueWrite.Mode.Open)
             {
                 // In a match (half-time, a stoppage, after a highlight): exactly one press of FM's own continue button,
                 // whatever screen FM is on. FM decides what it means there (second half, team talk, back to the match).
                 var pm = Module();
                 if (pm == null) { End("failed", "FM 진행 버튼을 못 찾았어요", null); return; }
                 string ps = FlowState(pm);
+                // "FM에서 처리하기": FM's continue button opens what FM waits for (press conference, team meeting, contract
+                // talk, team selection...). When FM could simply go on to the next day, nothing is pressed.
+                if (_order.Mode == ContinueWrite.Mode.Open && (ps == null || ps == "CanContinue" || ps == "Processing" || ps == "Waiting" || ps == "Saving"))
+                { End("pressed", "열 화면이 없어요", ps); return; }
                 try { pm.ProcessCurrentContinueFlowState(FM.UI.ContinueGameEvent.GetPooled()); }
                 catch (Exception e) { End("failed", "진행 오류 " + e.Message, ps); return; }
                 _lines.Add("경기 중 진행 (상태 " + (ps ?? "?") + ")");

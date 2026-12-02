@@ -13,7 +13,7 @@ namespace SeasonReview
     /// </summary>
     internal static class ContinueWrite
     {
-        public enum Mode { Step, MatchDay, Eve, Press }
+        public enum Mode { Step, MatchDay, Eve, Press, Open }
 
         public sealed class Order { public Mode Mode; public DateTime At = DateTime.UtcNow; }
 
@@ -45,7 +45,7 @@ namespace SeasonReview
             {
                 if (mode == "stop") { _stopAsked = true; _pending = null; return "{\"ok\":true,\"state\":\"stopping\"}"; }
                 _stopAsked = false;
-                _pending = new Order { Mode = mode == "matchday" ? Mode.MatchDay : mode == "eve" ? Mode.Eve : mode == "press" ? Mode.Press : Mode.Step };
+                _pending = new Order { Mode = mode == "matchday" ? Mode.MatchDay : mode == "eve" ? Mode.Eve : mode == "press" ? Mode.Press : mode == "open" ? Mode.Open : Mode.Step };
                 return "{\"ok\":true,\"state\":\"queued\",\"mode\":\"" + Name(_pending.Mode) + "\"}";
             }
         }
@@ -55,7 +55,7 @@ namespace SeasonReview
         /// <summary>True once after the page asked to stop a run.</summary>
         public static bool TakeStop() { lock (Gate) { var s = _stopAsked; _stopAsked = false; return s; } }
 
-        public static string Name(Mode m) => m == Mode.MatchDay ? "matchday" : m == Mode.Eve ? "eve" : m == Mode.Press ? "press" : "step";
+        public static string Name(Mode m) => m == Mode.MatchDay ? "matchday" : m == Mode.Eve ? "eve" : m == Mode.Press ? "press" : m == Mode.Open ? "open" : "step";
 
         public static string Status { get { lock (Gate) return _last; } }
 

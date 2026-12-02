@@ -29,11 +29,11 @@ namespace SeasonReview
         private readonly List<Bindings.Key> _keys = new();
         private Bindings.Key _date, _managerKey, _teamKey;
         private readonly List<(string Name, Bindings.Key Key)> _lists = new();
-        private sealed class Pending { public Dictionary<string, Bindings.Key> Keys = new(); public InboxRead.Item Item; public Bindings.Key ActList; public List<Dictionary<string, Bindings.Key>> Acts = new(); }
+        private sealed class Pending { public Dictionary<string, Bindings.Key> Keys = new(); public InboxRead.Item Item; public Il2CppSystem.Object Obj; public Bindings.Key ActList; public List<Dictionary<string, Bindings.Key>> Acts = new(); }
         private readonly List<Pending> _items = new();
         private readonly List<string> _lines = new();
         private int _frames, _n;
-        private string _source;
+        private string _source, _openId;
 
         public bool Busy => _stage != Stage.Idle;
 
@@ -50,7 +50,12 @@ namespace SeasonReview
         {
             try
             {
-                if (_stage == Stage.Idle) { if (!InboxRead.Take()) return; Begin(); return; }
+                if (_stage == Stage.Idle)
+                {
+                    _openId = InboxRead.TakeOpen();
+                    if (_openId == null && !InboxRead.Take()) return;
+                    Begin(); return;
+                }
                 _frames++;
                 switch (_stage)
                 {
@@ -121,7 +126,7 @@ namespace SeasonReview
             foreach (var p in objs.Take(ListMax))
             {
                 string c = Container(Root + ".i" + (_n++).ToString("X"), p, null, _manager);
-                var pend = new Pending();
+                var pend = new Pending { Obj = p };
                 foreach (var fl in Fields) pend.Keys[fl] = Bind(c, fl);
                 _items.Add(pend);
                 pend.Item = new InboxRead.Item { Id = c };
@@ -153,6 +158,7 @@ namespace SeasonReview
                 it.Respond = T(pend, "CanRespond") == "True"; it.Responded = T(pend, "NewsHasResponded") == "True";
                 if (it.Respond && !it.Responded && acts++ < ActItems) pend.ActList = Bind(c, "SpeakTo.Actions.ActionsForButtonsList");
             }
+            if (_openId != null) { Open(); return; }
             if (_items.Count > 0) _lines.Add("tag " + (T(_items[0], "TagsList") ?? "-") + " / " + (T(_items[0], "MediaNewsCategory") ?? "-"));
             _stage = Stage.Acts; _frames = 0;
         }
@@ -191,6 +197,28 @@ namespace SeasonReview
                     p.Item.Acts.Add(new InboxRead.Act { Title = t, Sub = Clean(Text(d["ActionSubTitle"])), Recommended = Text(d["Recommended"]) == "True", Disabled = Text(d["IsDisabled"]) == "True" });
                 }
             Finish();
+        }
+
+        /// <summary>Opens one message in FM's inbox: the module FM's own message list calls when a message is clicked.</summary>
+        private void Open()
+        {
+            string id = _openId;
+            var hit = _items.FirstOrDefault(p => p.Item.Id == id);
+            if (hit == null) { InboxRead.OpenDone(id, false, "FM 받은 편지함에서 이 메시지를 못 찾았어요"); End("open: not found " + id); return; }
+            try
+            {
+                var news = hit.Obj?.TryCast<FM.UI.NewsItemReference>();
+                if (news == null) { InboxRead.OpenDone(id, false, "메시지 형식이 달라요"); End("open: not a NewsItemReference"); return; }
+                FM.UI.NewsActionHandlerModule module = null;
+                foreach (var o in UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<FM.UI.NewsActionHandlerModule>()))
+                { module = o.TryCast<FM.UI.NewsActionHandlerModule>(); if (module != null) break; }
+                if (module == null) { InboxRead.OpenDone(id, false, "FM 메시지 화면을 못 찾았어요"); End("open: no NewsActionHandlerModule"); return; }
+                module.OpenPortalMessagesTool(news, 0);
+                _lines.Add("open " + id + " · " + (hit.Item.Title ?? "?"));
+                InboxRead.OpenDone(id, true, null);
+                End(null);
+            }
+            catch (Exception e) { InboxRead.OpenDone(id, false, e.Message); End("open: " + e.Message); }
         }
 
         private string T(Pending p, string f) => p.Keys.TryGetValue(f, out var k) && k.IsValid() ? Text(k) : null;
