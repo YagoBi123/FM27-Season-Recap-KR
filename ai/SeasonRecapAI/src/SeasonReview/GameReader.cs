@@ -152,6 +152,8 @@ namespace SeasonReview
         }
 
         // Only the level that also holds "game" counts (other mods park their own "Match" copies deeper).
+        internal static Bindings.Node FindTop(Bindings bindings, string name) => FindTopNode(bindings, name);
+
         private static bool IsGameSibling(Bindings.Node parent)
         {
             for (var child = parent.FirstChild; child != null; child = child.NextSibling)
