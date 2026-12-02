@@ -86,7 +86,7 @@ namespace YagobiSubSpy
             {
                 uint id = (uint)evt.ID;
                 string name = evt.ID.ToString();
-                if (Seen.TryGetValue(name, out int n) && n > 40) return;
+                if (Seen.TryGetValue(name, out int n) && n > 200) return;
                 Seen[name] = n + 1;
                 var target = evt.Target;
                 string t = "null";
@@ -125,9 +125,12 @@ namespace YagobiSubSpy
         {
             try
             {
-                var dynamic = value?.Get()?.TryCast<SI.Bindable.DynamicReference>();
-                if (dynamic == null) return "";
-                var dictionary = dynamic.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>();
+                var obj = value?.Get();
+                Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue> dictionary = null;
+                var dynamic = obj?.TryCast<SI.Bindable.DynamicReference>();
+                if (dynamic != null) dictionary = dynamic.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>();
+                else { var rec = obj?.TryCast<SI.Core.Record>(); if (rec != null) dictionary = rec.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>(); }
+                if (dictionary == null) return "";
                 int count = dictionary.Count;
                 if (count == 0 || count > 80) return "{" + count + "}";
                 var keys = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<uint>(count);
@@ -144,7 +147,7 @@ namespace YagobiSubSpy
                     try { text = field.AsString(); } catch (Exception) { }
                     if (text != null && text.Length > 60) text = text.Substring(0, 60);
                     sb.Append(name).Append('=').Append(type).Append(':').Append(text);
-                    if (depth < 2 && type == "DynamicReference") sb.Append(Dump(field, depth + 1));
+                    if (depth < 3 && (type == "DynamicReference" || type == "Record")) sb.Append(Dump(field, depth + 1));
                     else if (type != null && type.EndsWith("Reference"))
                     {
                         try { var r = field.Get().TryCast<SI.Interop.InteropReference>(); if (r != null) sb.Append('[').Append(r.GetPersistentIdentity()).Append(']'); } catch (Exception) { }
