@@ -13606,7 +13606,7 @@
   // v3 board centre (jacob's mockups, 2026-12-02): one broadcast bar — team-colour bands with the names, two big digits with
   // the competition's badge between them and the clock on a tab underneath; Europe gets the stadium-screen layout instead
   // (clock chip on top, big crests either side of big digits, scorers under each side). Same data as the old centre.
-  function sbxBxStyle() { var v = 'a'; try { v = localStorage.getItem('yagobi.sb.bx') || 'a'; } catch (e) { } return /^[abc]$/.test(v) ? v : 'a'; }
+  function sbxBxStyle() { var v = 'a'; try { v = localStorage.getItem('yagobi.sb.bx') || 'a'; } catch (e) { } return /^[a-g]$/.test(v) ? v : 'a'; }
   function sbxBx(m, live, K, lg, gh, ga, ev, lt) {
     var rc = function (home) { var n = (ev || []).filter(function (e) { return e.k === 'red' && !!e.home === home; }).length; return n ? '<span class="bx-rc" title="퇴장 ' + n + '명">' + new Array(n + 1).join('<i></i>') + '</span>' : ''; };
     // a digit that just changed pops, a red card that just came flashes (for a few seconds, through the re-renders)
