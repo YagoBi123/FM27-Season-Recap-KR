@@ -905,7 +905,9 @@ namespace SeasonReview
                 {
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day)) return false;
-                    if (!_reader.Start(bindings, _owner, SeasonSpec.BuildStats(), OnLiveStats)) return false;
+                    bool leagueFixtures = LeagueForm.WantsFixtures;
+                    if (!_reader.Start(bindings, _owner, SeasonSpec.BuildStats(leagueFixtures), OnLiveStats)) return false;
+                    if (leagueFixtures) LeagueForm.FixturesStarted();
                     LiveHub.StatsStarted();
                     _bindings = bindings;
                     _job = Job.LiveStats;
@@ -975,6 +977,8 @@ namespace SeasonReview
             _bindings = null;
             try
             {
+                // v5.18.5: every league team's results from its fixture list (only in a read that asked for them).
+                try { if (raw.Items(SeasonSpec.LeagueFixStages).Count > 0 && LeagueForm.ReadFixtures(raw) > 0) LiveHub.RequestTableRefresh(); } catch (Exception) { }
                 string json = LiveStats.Build(raw, out int players, out int boards);
                 if (players == 0 && boards == 0)
                 {

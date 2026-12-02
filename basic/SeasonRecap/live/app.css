@@ -6575,3 +6575,8 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .kh-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 13px; min-width: 0; } .kh-k { flex: none; min-width: 34px; } .kh-w { min-width: 0; }
 .kh-row kbd, .kh-k kbd { font: 800 12px/1 ui-monospace, Consolas, monospace; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .06); }
 .kh-bad { display: block; font-style: normal; color: var(--bad); font-size: 12px; } .kh-acts { margin: 6px 0 0; } .kh-tip { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+/* v5.18.5: 홈 요새 · 원정 군단 fills its cell to the bottom (lines up with the chase box beside it); last five home/away results instead of the grade ladder. */
+.today .td-sides { display: flex; flex-direction: column; } .today .td-sides > .ts-r { flex: 1 1 auto; align-items: stretch; }
+.today .ts-c { align-content: space-between; } .today .ts-c .ts-f { display: flex; gap: 3px; margin: 2px 0 4px; } .today .ts-c .ts-f .fb { width: auto; flex: 1 1 0; max-width: 30px; height: 19px; line-height: 19px; font-size: 10.5px; }
+.today .td-sides small .ts-all { text-decoration: none; font-size: 10px; font-weight: 700; color: var(--muted); padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: rgba(var(--ov, 255,255,255), .06); }
+.ltable th.formcol small { font-size: 10px; font-weight: 600; color: var(--muted); }
