@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 using YagobiManager.Core;
@@ -25,22 +27,47 @@ namespace YagobiManager.Engine
 
         public static bool AppInstalled { get { return File.Exists(AppExe); } }
 
+        /// <summary>Writes a .lnk through the Unicode IShellLinkW (WScript.Shell cannot save names outside the ANSI code page, such as Korean on an English Windows).</summary>
         public static void Shortcut(string lnk, string target, string args, string description, string icon)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(lnk));
-            var type = Type.GetTypeFromProgID("WScript.Shell");
-            dynamic shell = Activator.CreateInstance(type);
+            var link = (IShellLinkW)new ShellLink();
             try
             {
-                dynamic link = shell.CreateShortcut(lnk);
-                link.TargetPath = target;
-                if (!string.IsNullOrEmpty(args)) link.Arguments = args;
-                link.WorkingDirectory = Path.GetDirectoryName(target);
-                link.Description = description ?? "";
-                link.IconLocation = (icon ?? target) + ",0";
-                link.Save();
+                link.SetPath(target);
+                if (!string.IsNullOrEmpty(args)) link.SetArguments(args);
+                link.SetWorkingDirectory(Path.GetDirectoryName(target));
+                link.SetDescription(description ?? "");
+                link.SetIconLocation(icon ?? target, 0);
+                ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Save(lnk, true);
             }
-            finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
+            finally { Marshal.FinalReleaseComObject(link); }
+        }
+
+        [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+        private class ShellLink { }
+
+        [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+        private interface IShellLinkW
+        {
+            void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int max, IntPtr findData, int flags);
+            void GetIDList(out IntPtr idl);
+            void SetIDList(IntPtr idl);
+            void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder name, int max);
+            void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string name);
+            void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder dir, int max);
+            void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string dir);
+            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder args, int max);
+            void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string args);
+            void GetHotkey(out short hotkey);
+            void SetHotkey(short hotkey);
+            void GetShowCmd(out int show);
+            void SetShowCmd(int show);
+            void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int max, out int index);
+            void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int index);
+            void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, int reserved);
+            void Resolve(IntPtr hwnd, int flags);
+            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
         }
 
         public static void TryDelete(string file)

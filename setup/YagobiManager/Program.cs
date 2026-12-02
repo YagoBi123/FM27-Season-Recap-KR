@@ -199,7 +199,7 @@ namespace YagobiManager
         /// </summary>
         private static int SelfTest(string gameDir, string edition)
         {
-            try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch (Exception) { }
+            try { Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }); } catch (Exception) { }
             var job = new InstallJob(new InstallOptions
             {
                 GameDir = gameDir,
