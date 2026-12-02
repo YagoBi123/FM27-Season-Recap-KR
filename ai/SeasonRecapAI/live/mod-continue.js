@@ -10,7 +10,7 @@
   // Our own small "FM" monogram for buttons that go to FM (no official logo or artwork is ever bundled).
   var YFMB = '<i class="yfm-b" aria-hidden="true">FM</i>';
   (function () { if (document.getElementById('yfm-b-css')) return; var c = document.createElement('style'); c.id = 'yfm-b-css';
-    c.textContent = '.yfm-b{display:inline-flex;align-items:center;justify-content:center;font:900 9.5px/1 inherit;font-style:normal;letter-spacing:-.03em;width:20px;height:15px;border-radius:4px;margin-right:6px;vertical-align:-2px;color:#fff;background:linear-gradient(160deg,#2b2f3a,#11131a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -2px 0 rgb(var(--acc-rgb,229 96 79))}';
+    c.textContent = '.yfm-b{display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:9.5px;line-height:1;font-style:normal;white-space:nowrap;flex:none;letter-spacing:-.03em;width:20px;height:15px;border-radius:4px;margin-right:6px;vertical-align:-2px;color:#fff;background:linear-gradient(160deg,#2b2f3a,#11131a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -2px 0 rgb(var(--acc-rgb,229 96 79))}';
     document.head.appendChild(c); })();
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
@@ -62,6 +62,8 @@
       '.ycb .more{color:var(--muted);font-size:12px;margin-top:6px}',
       '.ycb .act{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.ycb .act button{height:32px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;padding:0 12px;cursor:pointer}',
       '.ycb .act .pri{background:rgba(var(--acc-rgb),.2);border-color:rgba(var(--acc-rgb),.7)}',
+      '.ycb .act{flex-wrap:wrap}.ycb .act button{white-space:nowrap;padding:0 10px}',
+      '.ycb .act .fm{margin-right:auto;background:rgba(240,178,60,.16);border-color:rgba(240,178,60,.7);display:inline-flex;align-items:center;gap:6px}',
       /* run panel (경기 날까지 / 경기 전날까지): stays on top while FM moves on */
       '.ycp{position:fixed;z-index:111;top:calc(var(--toph,65px) + 10px);right:18px;width:336px;max-width:calc(100vw - 36px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.85);overflow:hidden;font-size:13px;animation:ycbin .22s ease-out}',
       '.ycp.yp-stop{border-color:rgba(240,178,60,.7)}.ycp.yp-ok{border-color:rgba(61,196,125,.6)}',
@@ -230,6 +232,12 @@
   }
 
   // ── the 비서's bubble ──
+  // FM's flow states, in the words of its own screens.
+  var SCREEN = { Messages: '받은 메시지', NextUnreadMessage: '안 읽은 메시지', Portal: '받은 메시지', NewsAggregator: '뉴스', NewsForYou: '뉴스', Fixtures: '경기 일정', Results: '경기 결과',
+    LatestScores: '다른 경기 결과', CompetitionHub: '대회', CompetitionOverview: '대회 개요', TransferHub: '이적 센터', ManagerVacancies: '감독 공석', AroundTheWorld: '세계 소식', DataHub: '데이터 허브',
+    YouthSetup: '유소년 설정', Training: '훈련', SquadNumbers: '등번호 정하기', PenaltyTakers: '키커 지정', Tactics: '전술', TeamNews: '팀 소식', SubmitTeam: '선발 명단', NeedAction: '해야 할 일' };
+  function screenOf(st) { var w = String(st.reason || '').split(' · ')[1] || ''; return SCREEN[w] || ''; }
+  function stuckLine(st) { var n = screenOf(st); return 'FM에 ' + (n ? '"' + n + '" 화면' : '확인할 화면') + '이 떠 있어서 멈췄어요. FM에서 확인하고 다시 ▶ 진행을 눌러 주세요.'; }
   var WHY_TIP = { '선수 우려': '우려는 미루면 불만이 돼요', '선수 불만': '빨리 대화하는 게 좋아요', '선수 실망': '한마디 해 주는 게 좋아요', '대화 요청': '면담을 기다리고 있어요', '면담 요청': '면담을 기다리고 있어요', '약속': '약속은 기한을 꼭 지켜야 해요', '출전 시간': '출전 시간 얘기는 불만으로 번지기 쉬워요' };
   function done(st) {
     if (S.mode === 'press' && st.state !== 'pressed' && st.reason === '경기 중') { try { Y.toast('▶', '진행', '경기 중 진행은 다음 야고비 업데이트(FM 재시작)부터 돼요'); } catch (e) { } return; }
@@ -258,6 +266,7 @@
     else if (reason === 'FM이 진행하지 않아요') head = 'FM이 다음 날로 넘어가지 않아요' + (st.fmReason ? ' (' + st.fmReason + ')' : '') + '. FM 화면을 한 번 봐 주세요.';
     else if (reason === '기자회견' || reason === '팀 토크' || reason === '인터뷰') head = jos(reason, '이', '가') + ' 기다리고 있어서 멈췄어요. FM에서 마치면 이어서 갈게요.';
     else if (reason === '경기') head = '경기 차례라 멈췄어요. FM에서 경기를 시작해 주세요 ⚽';
+    else if (reason === 'FM이 화면을 계속 보여 줘요' || reason === 'FM이 바빠요') head = reason === 'FM이 바빠요' ? 'FM이 아직 처리 중이라 멈췄어요. 잠시 뒤 다시 ▶ 진행을 눌러 주세요.' : stuckLine(st);
     else if (isStop) head = (reason || '멈췄어요') + (st.fmReason ? ' (' + st.fmReason + ')' : '') + '.';
     else head = items.length ? (day ? day + ' ' : '') + '새 소식 ' + items.length + '개예요.' : '새 소식은 없어요.' + (day ? ' ' + day + '로 넘어왔어요.' : '');
     if (!isStop && stops.length && st.state !== 'stopped') { var s0 = stops[0]; tip = '이건 꼭 보세요: ' + jos(s0.from || s0.title || '소식', '이', '가') + ' 보낸 ' + (s0.why || '소식') + (s0.deadline ? ' (기한 ' + s0.deadline + ')' : '') + '.'; }
@@ -267,15 +276,16 @@
         + '<span>' + esc((i.from ? i.from + ' · ' : '') + (i.body || '')) + '</span>' + (i.deadline ? '<em>⏰ ' + esc(i.deadline) + '</em>' : '') + '</li>';
     }).join('');
     var canGoOn = isStop && st.mode && st.mode !== 'step' && reason !== '경기 중' && st.state !== 'blocked';
+    var fmBtn = isStop && reason !== '멈춤 요청' && reason !== '경기 중' && reason !== 'FM이 바빠요';
     var old = document.querySelector('.ycb'); if (old) old.remove();
     var b = document.createElement('div'); b.className = 'ycb' + (isStop ? ' stop' : '');
     b.innerHTML = '<div class="hd">' + av() + '<div><b>' + esc(cname()) + '</b><small>' + (st.mode === 'step' ? '▶ 진행' : st.mode === 'eve' ? '🌙 경기 전날까지' : st.mode === 'matchday' ? '⏩ 경기 날까지' : '진행') + (st.steps ? ' · ' + st.steps + '일 진행' : '') + (day ? ' · ' + day : '') + '</small></div><button type="button" class="x" aria-label="닫기">✕</button></div>'
       + '<div class="say">' + esc(head) + (tip ? '<br><b>' + esc(tip) + '</b>' : '') + '</div>'
       + (list ? '<ul>' + list + '</ul>' : '') + (more ? '<div class="more">+ ' + more + '개 더 · FM 받은 편지함에서 볼 수 있어요</div>' : '')
-      + (canGoOn ? '<div class="act"><button type="button" data-ycb="close">확인했어요</button><button type="button" class="pri" data-ycb="go">그래도 계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button></div>' : '');
+      + (canGoOn || fmBtn ? '<div class="act">' + (fmBtn ? '<button type="button" class="fm" data-ycb="fm">' + YFMB + (reason === '선발 명단 확인' ? 'FM에서 명단 정하기' : 'FM에서 확인하기') + '</button>' : '') + (reason === '선발 명단 확인' ? '<button type="button" data-ycb="squad" title="컨디션·폼·출전 시간을 야고비 스쿼드에서 보고 FM에서 명단을 정해요">👥 스쿼드 보기</button>' : '') + (canGoOn ? '<button type="button" data-ycb="close">확인했어요</button>' : '') + (canGoOn ? '<button type="button" class="pri" data-ycb="go">그래도 계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div>' : '');
     document.body.appendChild(b);
     b.querySelector('.x').onclick = function () { b.remove(); };
-    b.addEventListener('click', function (e) { var x = e.target.closest('[data-ycb]'); if (!x) return; b.remove(); if (x.getAttribute('data-ycb') === 'go') go(st.mode); });
+    b.addEventListener('click', function (e) { var x = e.target.closest('[data-ycb]'); if (!x) return; b.remove(); var k = x.getAttribute('data-ycb'); if (k === 'go') go(st.mode); if (k === 'squad') { try { Y.navGo('squad'); } catch (er) { } } if (k === 'fm') { var f = stops[0]; fmOpen(f && f.id ? f : null, !(f && f.id)); } });
     if (!isStop && !stops.length) setTimeout(function () { if (b.parentNode) { b.style.transition = 'opacity .4s'; b.style.opacity = '0'; setTimeout(function () { b.remove(); }, 450); } }, items.length ? 9000 : quick ? 4000 : 5000);
   }
 
@@ -382,11 +392,12 @@
       else if (reason === '선발 명단 확인') line = '<em>선발 명단</em> FM에서 명단을 정하면 이어서 갈게요.';
       else if (reason === 'FM이 답을 기다려요') line = '<em>FM 응답 필요</em> ' + esc(st.fmTask || 'FM 화면을 한 번 봐 주세요.');
       else if (reason === '기자회견') line = '<em>기자회견</em> ' + (cfg().pc ? '수석코치에게 맡기지 못했어요. FM에서 직접 처리해 주세요.' : 'FM에서 마치면 이어서 갈게요. ⏩ 메뉴에서 "기자회견은 수석코치에게 맡기기"를 켤 수 있어요.');
+      else if (reason === 'FM이 화면을 계속 보여 줘요') line = '<em>FM 화면 확인</em> ' + esc(stuckLine(st));
       else line = '<em>' + esc(reason || '멈춤') + '</em>' + (st.fmReason ? ' ' + esc(st.fmReason) : '');
       var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중' && reason !== '선발 명단 확인' && reason !== '경기' && left > 0;
-      var fmTask = /^(FM이 답을 기다려요|선발 명단 확인|기자회견|팀 토크|인터뷰|경기)$/.test(reason);
+      var fmTask = /^(FM이 답을 기다려요|선발 명단 확인|기자회견|팀 토크|인터뷰|경기|FM이 화면을 계속 보여 줘요|FM이 진행하지 않아요)$/.test(reason);
       P.fmItem = f && f.id ? f : null; P.fmTask = fmTask;
-      foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt">' + (!ok && (P.fmItem || fmTask) ? '<button type="button" class="yp-fm" data-ycp="fm" title="FM에서 바로 그 메시지(화면)를 열어요">' + YFMB + 'FM에서 처리하기</button>' : '') + '<button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
+      foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt">' + (!ok && (P.fmItem || fmTask) ? '<button type="button" class="yp-fm" data-ycp="fm" title="FM에서 바로 그 메시지(화면)를 열어요">' + YFMB + 'FM에서 처리하기</button>' : '') + (reason === '선발 명단 확인' ? '<button type="button" data-ycp="squad" title="컨디션·폼·출전 시간을 야고비 스쿼드에서 봐요">👥 스쿼드 보기</button>' : '') + '<button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
         + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
     }
     p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
@@ -459,6 +470,7 @@
     if (k === 'pause') { b.disabled = true; b.textContent = '멈추는 중…'; post('stop'); return; }
     if (k === 'min') { setPmin(!pmin()); if (S.last) panel(S.last, false); return; }
     if (k === 'close') { if (p) p.remove(); setTitle(null, true); return; }
+    if (k === 'squad') { try { Y.navGo('squad'); } catch (er) { } return; }
     if (k === 'fm') { b.disabled = true; b.textContent = 'FM 여는 중…'; fmOpen(P.fmTask ? null : P.fmItem, P.fmTask).then(function () { setTimeout(function () { b.disabled = false; b.innerHTML = YFMB + 'FM에서 처리하기'; }, 1500); }); return; }
     if (k === 'go') { var m = S.last && S.last.mode; if (p) p.remove(); if (m) go(m); }
   }
