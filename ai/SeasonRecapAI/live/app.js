@@ -12977,6 +12977,8 @@
   function mcBenchHtml(d, m, mineHome) {
     var B = (mineHome ? m.hBench : m.aBench) || []; if (!B.length) return '';
     var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
+    // v5.18.4: subs sent to FM and waiting for the next stoppage leave the bench list right away.
+    try { ((YG.mods && YG.mods.subs && YG.mods.subs._state.pend) || []).forEach(function (x) { played[cleanName(x.in)] = 1; }); } catch (e) { }
     B = B.filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }); if (!B.length) return '';
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     return '<div class="mtc-bench"><h5>🪑 후보 <small>' + B.length + '명</small></h5>' + B.map(function (p) {

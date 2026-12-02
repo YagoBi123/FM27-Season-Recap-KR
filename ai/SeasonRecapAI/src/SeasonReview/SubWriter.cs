@@ -40,6 +40,18 @@ namespace SeasonReview
 
         public bool Busy => _stage != Stage.Idle;
 
+        // v5.18.4: every few seconds while our match is live, a quiet dry look (no events sent) at the subs and
+        // substitution windows left and at who sits in the bench slots, for the dashboard's 교체 bar and bench.
+        private System.DateTime _nextWatch;
+        private bool _watchLogged;
+        private bool WatchDue()
+        {
+            var now = System.DateTime.UtcNow;
+            if (now < _nextWatch) return false;
+            _nextWatch = now.AddSeconds(6);
+            return LiveMatch.Ours != null;
+        }
+
         /// <summary>Once per frame. Never throws.</summary>
         public void Tick()
         {
@@ -47,8 +59,8 @@ namespace SeasonReview
             {
                 if (_stage == Stage.Idle)
                 {
-                    if (!SubWrite.HasPending) return;
-                    _order = SubWrite.Take();
+                    if (SubWrite.HasPending) _order = SubWrite.Take();
+                    else if (WatchDue()) _order = new SubWrite.Order { DryRun = true, Watch = true };
                     if (_order == null) return;
                     Begin();
                     return;
@@ -70,13 +82,17 @@ namespace SeasonReview
         {
             _lines.Clear(); _keys.Clear(); _slots.Clear(); _containers = 0; _sent = 0; _tacticRef = null; _before = null;
             var ours = LiveMatch.Ours;
-            if (ours == null) { SubWrite.Done(SubWrite.Json("blocked", 0, new[] { "진행 중인 경기가 없어요" })); _stage = Stage.Idle; return; }
+            if (ours == null) { if (_order.Watch) { _order = null; return; } SubWrite.Done(SubWrite.Json("blocked", 0, new[] { "진행 중인 경기가 없어요" })); _stage = Stage.Idle; return; }
             _club = ours.Value.Club; _homeSide = ours.Value.Home;
             _bindings = GameReader.TryGetBindings();
             var match = _bindings == null ? null : GameReader.FindTop(_bindings, "Match");
             Il2CppSystem.Object payload = null;
             try { payload = match?.Value?.Get(); } catch (Exception) { }
-            if (payload == null) { SubWrite.Done(SubWrite.Json("blocked", 0, new[] { "경기 화면을 찾지 못했어요" })); _stage = Stage.Idle; _bindings = null; return; }
+            if (payload == null)
+            {
+                if (!_order.Watch) SubWrite.Done(SubWrite.Json("blocked", 0, new[] { "경기 화면을 찾지 못했어요" }));
+                _stage = Stage.Idle; _bindings = null; _order = null; return;
+            }
             _owner = new Il2CppSystem.Object();
             _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
             string c = Container(payload, null, 0);
@@ -162,6 +178,13 @@ namespace SeasonReview
             string left = Text(_subsLeft), stops = Text(_stopsLeft);
             _lines.Add("남은 교체 " + (left ?? "?") + " · 남은 교체 기회 " + (stops ?? "?"));
             _lines.Add("명단 " + string.Join(", ", map.OrderBy(p => p.Value.Slot).Select(p => p.Value.Slot + ":" + p.Key)));
+            if (_order.Watch)
+            {
+                var seen = new SubWrite.Seen { Subs = int.TryParse(left, out int l) ? l : null, Stops = int.TryParse(stops, out int st) ? st : null };
+                foreach (var p in map.Where(p => p.Value.Slot > 10).OrderBy(p => p.Value.Slot)) seen.Bench.Add(p.Key);
+                SubWrite.Last = seen;
+                Finish("watch", 0); return;
+            }
             if (_order.DryRun) { Finish("checked", 0, ",\"subsLeft\":" + Num(left) + ",\"stopsLeft\":" + Num(stops)); return; }
             _stage = Stage.Send; _frames = 0;
         }
@@ -201,7 +224,11 @@ namespace SeasonReview
             foreach (var pair in _order.Pairs)
                 if (map.TryGetValue(pair.In, out var now) && now.Slot <= 10) { ok++; _lines.Add(pair.In + ": 들어갈 자리 " + now.Slot + " ✓"); }
                 else _lines.Add(pair.In + ": 확인 안 됨");
-            Finish(ok > 0 ? "sent" : "unchanged", ok, ",\"sent\":" + _sent);
+            // v5.18.4 (seen in the real game): FM keeps a sent sub as "교체 대기 중 · 다음 경기 중단 시 실행" and swaps the
+            // slots only at the stoppage, so a sub the game took without complaint reads back unchanged until then.
+            if (ok == 0 && _sent > 0) _lines.Add("FM 교체 대기 · 다음 경기 중단 때 들어가요");
+            Finish(ok > 0 ? "sent" : _sent > 0 ? "pending" : "unchanged", ok, ",\"sent\":" + _sent);
+            _nextWatch = System.DateTime.UtcNow;
         }
 
         private static Record Entry(uint id, Il2CppSystem.Object person, int slot)
@@ -269,18 +296,26 @@ namespace SeasonReview
 
         private static string Num(string s) => int.TryParse(s, out int n) ? n.ToString() : "null";
 
-        private void Fail(string why) { _lines.Add(why); Finish("failed", 0); }
+        private void Fail(string why)
+        {
+            _lines.Add(why);
+            if (_order != null && _order.Watch) _nextWatch = System.DateTime.UtcNow.AddSeconds(20);
+            Finish("failed", 0);
+        }
 
         private void Finish(string state, int ok, string extra = null)
         {
-            try { Plugin.L.LogInfo("Yagobi quick sub: " + state + " | " + string.Join("; ", _lines)); } catch (Exception) { }
-            SubWrite.Done(SubWrite.Json(state, ok, _lines, extra));
+            bool watch = _order != null && _order.Watch;
+            if (!watch || !_watchLogged)
+                try { Plugin.L.LogInfo("Yagobi quick sub: " + (watch ? "watch " : "") + state + " | " + string.Join("; ", _lines)); } catch (Exception) { }
+            if (watch) _watchLogged = true;
+            else SubWrite.Done(SubWrite.Json(state, ok, _lines, extra));
             try { foreach (var k in _keys) { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } } catch (Exception) { }
             _keys.Clear();
             try { var span = Il2CppMemory.AsSpan(Root); var key = Bindings.MakeKey(ref span); _bindings.Remove(ref key); } catch (Exception) { }
             _bindings = null; _owner = null; _callback = null; _tacticRef = null; _matchPayload = null; _order = null;
             _stage = Stage.Idle;
-            if (state == "sent") LiveHub.RequestRefresh();
+            if (state == "sent" || state == "pending") LiveHub.RequestRefresh();
         }
     }
 }
