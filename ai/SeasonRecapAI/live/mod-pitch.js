@@ -443,7 +443,7 @@
     // Hold Yagobi where it is instead of sending FM to the front for a moment (it came back 3 s later as the half-time screen).
     if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } return; }
     var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
-    if (ph === 'ht' && S.phase !== 'ht') S.hold = false; // half or full time: Yagobi comes up again
+    if ((ph === 'ht') !== (S.phase === 'ht') && ph !== '') S.hold = false; // half or full time, or the restart after it: Yagobi comes up again
     if ((ph === 'between' || ph === 'ht') && S.hold) { S.phase = ph; S.blankAt = 0; fmBtn(); return; } // the user is looking at FM
     if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { host('pop:on'); S.popped = true; if (ph === 'ht' && !/^45:/.test(tm)) setTimeout(function () { host('kbd:on'); setTimeout(function () { host('kbd:off'); }, 1500); }, 400); } else if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } }
     else if (ph === 'clip') { S.hold = false; if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }

@@ -75,8 +75,10 @@ namespace SeasonReview
             string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
             Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
-                + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + "}";
+                + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
         }
+        /// <summary>v5.18.8: the next 3D clip's time slices from FM's match (HighlightLead), as a small JSON object, or null.</summary>
+        public static volatile string Lead;
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
