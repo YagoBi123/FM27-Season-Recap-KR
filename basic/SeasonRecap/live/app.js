@@ -204,6 +204,7 @@
     api('/api/compat').then(function (c) { compatState = c; try { compatYStat(c); } catch (e) { } compatDraw(); diagNote('호환 ' + (c.changed ? 'FM 업데이트 ' : '') + (c.game || '') + ' · 꺼진 기능 ' + ((c.off || []).length)); }).catch(function () { compatSeen = null; });
   }
   function compatYStat(c) {
+    return; // the DLL's checker only knows old rating-file hashes (false "꺼졌어요" banner); main removed this in #20
     var y = c && c.ystat, cfg = window.YG_YSTAT;
     if (!y || !cfg || !cfg.preset || cfg.preset === 'stock') return;
     if (y.kind === 'stock' || y.kind === 'other') window.YG_YSTAT = { preset: 'stock', was: cfg.preset, overwritten: y.kind, version: cfg.version, at: cfg.at };
