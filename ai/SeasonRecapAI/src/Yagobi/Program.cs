@@ -263,8 +263,10 @@ namespace Yagobi
                     _popWasHidden = !Visible;
                     _popWasMin = WindowState == FormWindowState.Minimized;
                     _popBehind = fg;
+                    FadeStart(); // v5.18.6 (jacob: "하나의 프로그램처럼"): Yagobi fades in over the game instead of popping
                     if (_popWasHidden || _popWasMin) ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE
                     SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
+                    Fade(1.0, 160, null);
                     _popped = true; OverlayForm.MainUp = true; _popFg = fg;
                     if (_popTimer == null)
                     {
@@ -309,10 +311,14 @@ namespace Yagobi
                 try { _popTimer?.Stop(); } catch (Exception) { }
                 SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // not topmost any more
                 YLog.Write("하이라이트: FM을 다시 앞으로");
-                if (GetForegroundWindow() == Handle) return; // the user clicked into Yagobi: it stays
-                if (_popWasHidden) Hide();
-                else if (_popWasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
-                else if (_popBehind != IntPtr.Zero) SetWindowPos(Handle, _popBehind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
+                if (GetForegroundWindow() == Handle) { FadeStop(); return; } // the user clicked into Yagobi: it stays
+                bool wasHidden = _popWasHidden, wasMin = _popWasMin; IntPtr behind = _popBehind;
+                Fade(0.0, 130, () =>
+                {
+                    if (wasHidden) Hide();
+                    else if (wasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
+                    else if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
+                });
             }
             catch (Exception e) { YLog.Write("[알림] 하이라이트 창 올리기 실패: " + e.Message); }
         }
@@ -384,6 +390,39 @@ namespace Yagobi
         {
             try { GetWindowThreadProcessId(w, out uint pid); return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { return false; }
         }
+        // v5.18.6: a short fade for the FM/Yagobi swap. Fade(to, ms, done) runs on the UI thread; a newer fade cancels the
+        // older one (its done is skipped). After a fade out, done moves the window and the opacity goes back to full,
+        // so the window is never left see-through. Mini mode keeps its own opacity and never fades.
+        private System.Windows.Forms.Timer _fadeTimer;
+        private Action _fadeDone;
+        private double _fadeFrom, _fadeTo;
+        private DateTime _fadeAt;
+        private int _fadeMs;
+        private void FadeStart() { if (_mini) return; FadeStop(); try { Opacity = 0.0; } catch (Exception) { } }
+        private void FadeStop() { try { _fadeTimer?.Stop(); } catch (Exception) { } _fadeDone = null; if (!_mini) try { if (Opacity < 1.0) Opacity = 1.0; } catch (Exception) { } }
+        private void Fade(double to, int ms, Action done)
+        {
+            try { _fadeTimer?.Stop(); } catch (Exception) { }
+            if (_mini) { _fadeDone = null; done?.Invoke(); return; }
+            _fadeDone = done; _fadeFrom = Opacity; _fadeTo = to; _fadeAt = DateTime.UtcNow; _fadeMs = Math.Max(1, ms);
+            if (_fadeTimer == null)
+            {
+                _fadeTimer = new System.Windows.Forms.Timer { Interval = 15 };
+                _fadeTimer.Tick += (s, e) =>
+                {
+                    double k = Math.Min(1.0, (DateTime.UtcNow - _fadeAt).TotalMilliseconds / _fadeMs);
+                    k = 1 - (1 - k) * (1 - k); // ease out
+                    try { Opacity = _fadeFrom + (_fadeTo - _fadeFrom) * k; } catch (Exception) { k = 1; }
+                    if (k < 1) return;
+                    _fadeTimer.Stop();
+                    var d = _fadeDone; _fadeDone = null;
+                    try { d?.Invoke(); } catch (Exception ex) { YLog.Write("[알림] 창 전환 마무리 실패: " + ex.Message); }
+                    try { if (Opacity < 1.0) Opacity = 1.0; } catch (Exception) { }
+                };
+            }
+            _fadeTimer.Start();
+        }
+
         private void FmFront()
         {
             try
@@ -399,8 +438,9 @@ namespace Yagobi
                 }
                 if (fm == IntPtr.Zero) return;
                 if (!mine && !IsFm(GetForegroundWindow()) && !IsMine(GetForegroundWindow())) return; // another app is in front: leave it alone
-                if (mine) { bool ok = SetForegroundWindow(fm); YLog.Write("3D: FM을 앞으로 (야고비에서 넘김" + (ok ? ")" : ", 실패)")); }
-                else { SetWindowPos(Handle, fm, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); YLog.Write("3D: FM을 앞으로"); }
+                // v5.18.6: Yagobi fades out over FM first (130 ms), then steps behind it, so the swap looks like one program.
+                if (mine) Fade(0.0, 130, () => { if (GetForegroundWindow() != Handle) return; bool ok = SetForegroundWindow(fm); YLog.Write("3D: FM을 앞으로 (야고비에서 넘김" + (ok ? ")" : ", 실패)")); });
+                else Fade(0.0, 130, () => { SetWindowPos(Handle, fm, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); YLog.Write("3D: FM을 앞으로"); });
             }
             catch (Exception e) { YLog.Write("[알림] FM 앞으로 실패: " + e.Message); }
         }

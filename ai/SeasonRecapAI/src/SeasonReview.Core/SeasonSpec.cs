@@ -214,6 +214,12 @@ namespace SeasonReview
                 "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
 
+        /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
+        public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
+            .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
+                "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice"), MatchFlags);
+        public const string MatchFlags = "MatchFlags";
+
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
         /// <summary>v5.18: the match's substitutes (see BuildLiveMatch). Each item is the game's line-up row: Person and Player (the match player).</summary>
         public const string MatchBench = ".Bench", MatchBenchHome = "BenchHome", MatchBenchAway = "BenchAway";

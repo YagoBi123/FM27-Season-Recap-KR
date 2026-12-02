@@ -64,6 +64,19 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
+        /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
+        public static volatile string Flags;
+        private static long _flagsSeq;
+        public static void PublishFlags(string time, string ovw, string hl, string rep, string play, string com, string ban, string cs, string ms)
+        {
+            static string B(string v) => v == "True" ? "1" : v == "False" ? "0" : "null";
+            static string N(string v) => long.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null";
+            string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
+            long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
+            Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
+                + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + "}";
+        }
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
