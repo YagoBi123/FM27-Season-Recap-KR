@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -34,6 +34,9 @@ namespace SeasonReview
         private int _frames, _containers, _steps, _seq, _noProgress;
         private Bindings.Key _processing, _date, _during, _viewing, _taskHas, _taskText, _teamSel, _stopReason, _fixtureDate, _managerKey, _teamKey;
         private DateTime _waitStarted, _fallbackAt;
+        // v5.19.2 (jacob: "하루 넘어가는게 느린데 FM 속도야, 우리 쪽이야?"): seconds FM spent processing vs seconds Yagobi spent
+        // between FM finishing and the next press (settle, inbox read, message screens), over this run.
+        private DateTime _pressAt, _doneAt; private double _fmSec, _ySec; private int _dayN;
         private bool _sawProcessing, _fallbackSent;
         private string _dateBefore, _target;
         private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
@@ -96,7 +99,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow; _ptDone = false; _playtime.Clear(); _msgChecked = false;
+            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow; _ptDone = false; _playtime.Clear(); _msgChecked = false; _pressAt = _doneAt = default; _fmSec = _ySec = 0; _dayN = 0;
             _seq = ContinueWrite.NextSeq();
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -237,6 +240,9 @@ namespace SeasonReview
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
             }
             if (++_presses > 10) { End("stopped", "FM이 화면을 계속 보여 줘요", state); return; }
+            var nowP = DateTime.UtcNow;
+            if (_doneAt != default) { _ySec += (nowP - _doneAt).TotalSeconds; _doneAt = default; }
+            _pressAt = nowP;
             try { m.ProcessCurrentContinueFlowState(FM.UI.ContinueGameEvent.GetPooled()); }
             catch (Exception e) { End("failed", "진행 오류 " + e.Message, state); return; }
             _pressedState = state;
@@ -255,7 +261,9 @@ namespace SeasonReview
             double secs = (DateTime.UtcNow - _waitStarted).TotalSeconds;
             if (!processing && (moved || (_sawProcessing && secs > 1.0)))
             {
-                if (secs < 0.6) return; // let the day settle (the inbox fills right after)
+                if (_doneAt == default && _pressAt != default) { _doneAt = DateTime.UtcNow; _fmSec += (_doneAt - _pressAt).TotalSeconds; }
+                if (secs < 0.3) return; // let the day settle (the inbox fills right after); was 0.6 s
+                if (moved) _dayN++;
                 _noProgress = moved ? 0 : _noProgress + 1;
                 // Steps are game days moved, not presses (FM's message screens take presses without moving a day).
                 if (moved) { _lastMove = DateTime.UtcNow; _msgChecked = false; }
@@ -263,8 +271,9 @@ namespace SeasonReview
                 _dateBefore = null; _presses = 0; _directTries = 0;
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
             }
-            if (!processing && !_sawProcessing && secs > 1.5)
+            if (!processing && !_sawProcessing && secs > 0.9) // was 1.5 s: FM answers a press within a few frames
             {
+                if (_doneAt == default && _pressAt != default) _doneAt = _pressAt; // a screen, not a day: all Yagobi's wait
                 // The press showed one of FM's screens (a message, the news) instead of moving on: look again and press
                 // on, like a manager pressing the button again. When FM says it can continue but nothing starts, the
                 // module's own continue is called once.
@@ -442,8 +451,12 @@ namespace SeasonReview
                 try { busy |= Module()?.IsProcessing == true; } catch (Exception) { }
                 phase = _stage == Stage.Inbox || _stage == Stage.Seed ? "inbox" : busy ? "processing" : _stage == Stage.Wait ? "waiting" : "pressing";
             }
-            ContinueWrite.Publish(ContinueWrite.Json(state, mode, date, _start, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq,
-                phase, _lastMove == default ? 0 : new DateTimeOffset(_lastMove).ToUnixTimeMilliseconds(), _playtime));
+            string json = ContinueWrite.Json(state, mode, date, _start, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq,
+                phase, _lastMove == default ? 0 : new DateTimeOffset(_lastMove).ToUnixTimeMilliseconds(), _playtime);
+            if (_dayN > 0 && json.EndsWith("}", StringComparison.Ordinal))
+                json = json.Substring(0, json.Length - 1) + ",\"timing\":{\"days\":" + _dayN + ",\"fm\":" + _fmSec.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"y\":" + _ySec.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "}}";
+            ContinueWrite.Publish(json);
         }
 
         // ── Playing time, the day before / of a match ───────────────────────
@@ -514,6 +527,7 @@ namespace SeasonReview
         private void End(string state, string reason, string why)
         {
             if (WantPlaytime(state, reason)) { try { PlaytimeBegin(state, reason, why); return; } catch (Exception) { } }
+            if (_dayN > 0) _lines.Add("시간: " + _dayN + "일 · FM 처리 " + _fmSec.ToString("0.0") + "초 · 야고비 " + _ySec.ToString("0.0") + "초");
             try { Publish(state, reason, why); } catch (Exception) { }
             try { Plugin.L.LogInfo("Yagobi continue: " + state + " (" + (reason ?? "-") + (why != null ? " · " + why : "") + ") steps " + _steps + ", items " + _report.Count + " | " + string.Join("; ", _lines)); } catch (Exception) { }
             InboxClear();
