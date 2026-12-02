@@ -6248,3 +6248,17 @@ body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; positi
 .ov-fan .fc-bd.bj, .ov-fan .fc-bd.mgr { display: inline-block; font-size: 9.5px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; line-height: 15px; color: #fff; } .ov-fan .fc-bd.bj { background: #e5484d; } .ov-fan .fc-bd.mgr { background: #2f9e6e; }
 .ov-fan .fc-n.st-bj { color: #ff8a8f; } .ov-fan .fc-n.st-mgr { color: #5fd4a0; }
 .ov-fan .fc-bd.me { display: inline-block; font-size: 9.5px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; line-height: 15px; background: linear-gradient(90deg, #f2ad3d, #ffd479); color: #1a1407; } .ov-fan .fc-n.st-me { color: #ffd479; }
+/* 2D pitch inline half-size (thread s385h6) */
+.ypt-inl-row { display: flex; align-items: stretch; gap: 12px; }
+.ypt-inl .ypt-field { flex: 0 0 56%; width: 56%; margin: 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); container-type: inline-size; }
+.ypt-inl-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.ypt-inl-t { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; }
+.ypt-inl-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ypt-inl-t .ypt-kit { width: 14px; height: 14px; border-width: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.ypt-inl-side .ypt-inl-st { white-space: nowrap; }
+.ypt-inl-side .ypt-inl-b { align-self: flex-start; }
+.ypt-inl .ypt-dot { --s: clamp(11px, 4.6cqw, 18px); border-width: 1px; }
+.ypt-inl .ypt-dot .dir { display: none; }
+.ypt-inl .ypt-ball { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
+.ypt-inl .ypt-ballsh { width: 7px; height: 4px; margin: -1px 0 0 -3.5px; }
+.ypt-inl .ypt-msg { font-size: 11px; padding: 6px 9px; white-space: normal; width: 86%; text-align: center; }

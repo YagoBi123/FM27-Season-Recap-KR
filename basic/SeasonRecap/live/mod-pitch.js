@@ -26,7 +26,8 @@
     if (S.polling) return;
     S.polling = true;
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) { } }, 1500);
-    fetch('/api/pitch?since=' + S.seq, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.text(); }).then(function (tx) { var j = JSON.parse(String(tx).replace(/"ku":(?=[,}\]])/g, '"ku":null')); /* old DLL wrote "ku":, */
+    fetch('/api/pitch?since=' + S.seq, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { if (r.status === 404) { S.unavail = true; throw new Error('no pitch'); } return r.text(); }).then(function (tx) { var j = JSON.parse(String(tx).replace(/"ku":(?=[,}\]])/g, '"ku":null')); /* old DLL wrote "ku":, */
+      if (S.unavail) { S.unavail = false; if (S.inl) S.inl.wrap.hidden = false; }
       clearTimeout(tm); S.polling = false; S.lastAns = Date.now(); S.err = 0;
       S.note = j.note || ''; S.still = +j.still || 0;
       if (j.seq < S.seq) S.frames = []; // the game restarted
@@ -40,7 +41,7 @@
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
-    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; });
+    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
   }
   function pollLoop() {
     clearTimeout(S.pollT);
@@ -126,8 +127,11 @@
     if (S.inl) return S.inl;
     var w = document.createElement('div');
     w.className = 'ypt-inl';
-    w.innerHTML = '<h4 class="ypt-inl-h"><span>🏟️ 실시간 2D</span><small class="ypt-inl-st"></small><button type="button" class="ypt-inl-b" data-ypt="big" title="크게 보기">⤢ 크게</button></h4>';
-    var v = makeField(); w.appendChild(v.field); v.wrap = w;
+    // v5.18 (jacob: "사이즈도 반정도는 줄여야"): the pitch takes about half the width; the teams and the state sit beside it.
+    w.innerHTML = '<h4 class="ypt-inl-h"><span>🏟️ 실시간 2D</span></h4><div class="ypt-inl-row"><div class="ypt-inl-side">'
+      + '<div class="ypt-inl-t" data-t="h"><i class="ypt-kit"></i><b></b></div><div class="ypt-inl-t" data-t="a"><i class="ypt-kit"></i><b></b></div>'
+      + '<small class="ypt-inl-st"></small><button type="button" class="ypt-inl-b" data-ypt="big" title="크게 보기">⤢ 크게 보기</button></div></div>';
+    var v = makeField(); w.querySelector('.ypt-inl-row').insertBefore(v.field, w.querySelector('.ypt-inl-side')); v.wrap = w;
     w.addEventListener('click', onClick);
     w.addEventListener('mousemove', onHover);
     w.addEventListener('mouseleave', function () { tip(null); });
@@ -203,7 +207,17 @@
     var smp = sample();
     views.forEach(function (vw) { drawView(vw[0], vw[1], smp); });
     if (S.el) { S.el.classList.toggle('still', S.still > 12); S.el.classList.toggle('hl', !!S.hl); }
+    if (S.inl) inlineTeams();
     if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
+  }
+  function inlineTeams() {
+    var m = S.m || {}, kit = S.teams && S.teams.kit || {}, key = (m.home || '') + '|' + (m.away || '') + '|' + JSON.stringify(kit);
+    if (S.inl._tk === key) return; S.inl._tk = key;
+    ['h', 'a'].forEach(function (s) {
+      var r = S.inl.wrap.querySelector('[data-t=' + s + ']'), c = kit[s], k = r.querySelector('.ypt-kit');
+      r.querySelector('b').textContent = (s === 'h' ? m.home : m.away) || (s === 'h' ? '홈' : '원정');
+      k.style.background = c ? c.bg : ''; k.style.borderColor = c ? c.fg : '';
+    });
   }
   function drawView(v, big, smp) {
     var W = v.field.clientWidth, H = v.field.clientHeight, msg = v.msg;
@@ -350,7 +364,7 @@
     if (hl) { S.hl = true; S.hlOffAt = 0; }
     else if (S.hl) { if (!S.hlOffAt) S.hlOffAt = Date.now(); if (Date.now() - S.hlOffAt > 2500 || !live) S.hl = false; } // FM leaves the 3D scene for a moment between clips
     if (S.hl && !was) {
-      if (cfg().auto && !S.open && !S.dismissed) openPitch('auto');
+      if (cfg().auto && !S.open && !S.dismissed && !S.unavail) openPitch('auto');
       else if (S.open && S.mode === 'auto' && cfg().pop) popOn();
     }
     if (!S.hl && was) {
