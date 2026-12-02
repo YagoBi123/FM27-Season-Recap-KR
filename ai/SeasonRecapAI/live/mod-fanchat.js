@@ -900,7 +900,7 @@
   function shOwn(c, id) { var s = shop(); return !!(s && (id === 'base' || s.own[c + '.' + id])); }
   function shEq(c) { var s = shop(), g = shCat(c); if (SH_PRE && SH_PRE[c] != null) return SH_PRE[c]; return s && s.eq[c] || (g && g.multi ? '' : 'base'); }
   // 🎟 limited items: bought only on the day (or after) the condition is met
-  var REQ = { final: '결승전 날에만', euro: '유럽 대회 경기 날에만', m50: '정산 50경기를 채우면', bigday: '한 경기 수입 60만 야고볼 단위 이상을 찍은 뒤', s3: '3시즌 동안 함께하면' };
+  var REQ = { final: '결승전 날에만', euro: '유럽 대회 경기 날에만', m50: '정산 50경기를 채우면', bigday: '한 경기 수입 6,000 Y코인 이상을 찍은 뒤', s3: '3시즌 동안 함께하면' };
   function shReqOk(r) {
     if (!r) return true; var s = shop() || {}, d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, lg = s.log || [];
     if (r === 'final') return !!(m && m.live && /결승/.test(String(m.stage || '')) && !/준결승/.test(String(m.stage || '')));
@@ -966,6 +966,25 @@
     } catch (e) { }
   }
   function shGoal() { var h = shEq('horn'); if (h && h !== 'base') shSound('h-' + h); }
+  // ▶ try it for real before buying (jacob: see what it looks like): a test alert, a test goal, a test entrance; nothing is paid or counted
+  var VOICE_SAMPLE = { caster: '자, 전반 끝났습니다! 점유율 57%, 경기를 쥐고 있어요. 이대로 밀어붙이면 됩니다.', busan: '감독님, 전반 괜찮았다 아이가. 쫌만 더 밀어보이소.', butler: '감독님, 전반은 무난히 마무리되었습니다. 후반 준비를 도와드리겠습니다.', idol: '감독님 전반 너무 잘했어요! 팬들 반응 대박이에요 ✨', cold: '전반 xG 1.16 대 0.60. 경기 내용은 우리 쪽이 확실히 앞섭니다.', sage: '공은 둥글고 흐름은 돌아온다. 서두르지 마라, 후반은 우리 것이다.' };
+  var SH_DEMO = { alert: '▶ 알림 띄워 보기', goal: '▶ 골 장면 보기', entry: '▶ 입장 보기', emote: '▶ 채팅에 써 보기', horn: '▶ 다시 듣기' };
+  function shDemo(c, id) {
+    var now = Date.now(), it = shItem(c, id);
+    if (c === 'horn') { shSound('h-' + id); return; }
+    if (c === 'goal') {
+      var m = Y.state && Y.state.data && Y.state.data.liveMatch && Y.state.data.liveMatch.match; if (!m || !m.live) return false;
+      var G = Y.state.sbxG || (Y.state.sbxG = {}), gk = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), o = G[gk] || (G[gk] = { h: +m.hs || 0, a: +m['as'] || 0 });
+      o.side = 'h'; o.until = now + 6000; shGoal(); if (Y.rerender) Y.rerender(); setTimeout(function () { if (Y.rerender) Y.rerender(); }, 6200); return true;
+    }
+    if (!C) return false;
+    var w = pickChatter('jjin') || pickChatter('crowd'); if (!w) return false;
+    if (c === 'alert') { var don = Math.max(1000, Math.round(30000 * econScale() / 1000) * 1000); C.alq = C.alq || []; C.alq.unshift({ who: w, don: don, html: '미리보기 알림이에요 (진짜로 들어온 코인 아님)', at: now, demo: 1 }); C.alShown = -1; }
+    else if (c === 'entry') { var t = id === 'royal' ? '🎺 💜 열혈팬 <b>' + esc(w.nick) + '</b>님 입장! 모두 기립!' : id === 'vip' ? '🟥 VIP 💜 <b>' + esc(w.nick) + '</b>님이 레드카펫을 밟고 입장' : '✨ 💜 <b>' + esc(w.nick) + '</b>님 입장'; C.msgs.push({ sys: 'ent ent-' + id, html: t, at: now, t: C.snap ? C.snap.min : 0, id: C.mid = (C.mid || 0) + 1 }); }
+    else if (c === 'emote' && it) { [].concat(it[3]).slice(0, 2).forEach(function (e, k) { var ww = k ? (pickChatter('crowd') || w) : w; C.msgs.push({ who: ww, html: (k ? 'ㅋㅋㅋ' : '가자') + shEmoHtml(e), at: now, t: C.snap ? C.snap.min : 0, id: C.mid = (C.mid || 0) + 1 }); }); }
+    else return false;
+    feed(); paint(); return true;
+  }
   // 🚪 a 💚💜👑 fan's first line of the match comes with an entrance
   function shEntry(w) {
     var e = shEq('entry'); if (!e || e === 'base' || !w || w.staff || !C) return; var tr = tierOf(w); if (!tr) return;
@@ -1043,7 +1062,8 @@
     var pre = SH_PRE && Object.keys(SH_PRE).length ? (function () {
       var ks = Object.keys(SH_PRE), one = ks.length === 1 ? shItem(ks[0], SH_PRE[ks[0]]) : null, price = one ? one[2] : SH_PRE.__set ? shSetPrice(SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0]) : 0, ok2 = w >= price;
       var nm = one ? shCat(ks[0]).name.replace(/^\S+\s/, '') + ' · ' + one[1] : SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : '';
-      return '<div class="sh-buy"><span>👀 미리 보는 중 <b>' + esc(nm) + '</b></span><div><button type="button" class="primary" data-shbuy="' + (one ? ks[0] + '.' + SH_PRE[ks[0]] : 'set.' + SH_PRE.__set) + '"' + (ok2 && !(one && ks[0] === 'title' && one[4] && !shReqOk(one[4])) ? '' : ' disabled') + '>' + (one && ks[0] === 'title' && one[4] && !shReqOk(one[4]) ? '🔒 ' + shReqTxt(one[4]) + ' 살 수 있어요' : ok2 ? won(price) + ' 사기' : won(price - w) + ' 모자라요 · ' + shWait(price)) + '</button><button type="button" class="ghost" data-shpeek="1">화면 크게 보기</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'; })() : '';
+      var dm = one && SH_DEMO[ks[0]] ? '<button type="button" class="ghost" data-shdemo="' + ks[0] + '.' + SH_PRE[ks[0]] + '">' + SH_DEMO[ks[0]] + '</button>' : '', vs = one && ks[0] === 'voice' && VOICE_SAMPLE[SH_PRE.voice] ? '<em class="sh-vs">🗨️ ' + esc(VOICE_SAMPLE[SH_PRE.voice]) + '</em>' : '';
+      return '<div class="sh-buy"><span>👀 미리 보는 중 <b>' + esc(nm) + '</b>' + vs + '</span><div><button type="button" class="primary" data-shbuy="' + (one ? ks[0] + '.' + SH_PRE[ks[0]] : 'set.' + SH_PRE.__set) + '"' + (ok2 && !(one && ks[0] === 'title' && one[4] && !shReqOk(one[4])) ? '' : ' disabled') + '>' + (one && ks[0] === 'title' && one[4] && !shReqOk(one[4]) ? '🔒 ' + shReqTxt(one[4]) + ' 살 수 있어요' : ok2 ? won(price) + ' 사기' : won(price - w) + ' 모자라요 · ' + shWait(price)) + '</button>' + dm + '<button type="button" class="ghost" data-shpeek="1">화면 크게 보기</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'; })() : '';
     return '<div class="sh-hd"><b>🛍 꾸미기 상점</b><span class="sh-w" title="' + CUR.name + '은 팬 채팅에서만 쓰는 가상 화폐예요. 진짜 돈이 아니고, 사고팔 수도 없어요.">' + won(w) + '<small style="margin-left:6px">가상 화폐</small></span><button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
       + (s.gift ? '<p class="sh-gift">🎉 상점이 커졌어요! 선물로 <b>' + won(s.gift) + '</b>을 넣어 뒀어요.</p>' : '')
       + shIncome() + '<div class="sh-main">' + cats + '<div class="sh-right">' + fil + '<div class="sh-body">' + sets + body + '</div></div></div>' + pre
@@ -1056,7 +1076,8 @@
       if (el) el.style.display = 'none';
       if (!pk) { pk = document.createElement('div'); pk.id = 'ysk-peek'; document.body.appendChild(pk); }
       var ks = SH_PRE ? Object.keys(SH_PRE).filter(function (k) { return k !== '__set'; }) : [], nm = SH_PRE && SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : ks.length ? shItem(ks[0], SH_PRE[ks[0]])[1] : '';
-      pk.innerHTML = '<span>👀 <b>' + esc(nm) + '</b> 미리 보는 중</span><button type="button" class="primary" data-shback="1">🛍 상점으로</button><button type="button" class="ghost" data-shundo="1">되돌리기</button>'; return;
+      var dk = ks.length === 1 && SH_DEMO[ks[0]] ? ks[0] + '.' + SH_PRE[ks[0]] : '';
+      pk.innerHTML = '<span>👀 <b>' + esc(nm) + '</b> 미리 보는 중</span>' + (dk ? '<button type="button" class="ghost" data-shdemo="' + dk + '">' + SH_DEMO[ks[0]] + '</button>' : '') + '<button type="button" class="primary" data-shback="1">🛍 상점으로</button><button type="button" class="ghost" data-shundo="1">되돌리기</button>'; return;
     }
     if (pk) pk.remove();
     if (!el) { el = document.createElement('div'); el.id = 'ysk-shop'; document.body.appendChild(el); }
@@ -1067,7 +1088,7 @@
   }
   function shOpen(on) { if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; if (!on) SH_PRE = null; shApply(); shDraw(); }
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-fcshop],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback]') : null; if (!t) return;
+    var t = e.target && e.target.closest ? e.target.closest('[data-fcshop],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo]') : null; if (!t) return;
     e.preventDefault();
     // another window may be running the room (and saving the fan club): start from what is stored
     if (C && TIMER && (!leadNow() || C.syncAt)) { try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (er) { } }
@@ -1078,6 +1099,7 @@
     if (t.hasAttribute('data-shside')) { shDraw.left = !shDraw.left; shDraw(); return; }
     if (t.hasAttribute('data-shpeek')) { SH_PEEK = true; shDraw(); return; }
     if (t.hasAttribute('data-shback')) { SH_PEEK = false; shDraw(); return; }
+    if (t.hasAttribute('data-shdemo')) { var dk2 = t.getAttribute('data-shdemo').split('.'); if (shDemo(dk2[0], dk2[1]) && dk2[0] !== 'horn' && !SH_PEEK) { SH_PEEK = true; shDraw(); } return; }
     if (t.hasAttribute('data-shcat')) { SH_UI.cat = t.getAttribute('data-shcat'); var b0 = document.querySelector('#ysk-shop .sh-body'); if (b0) b0.scrollTop = 0; shDraw(); return; }
     if (t.hasAttribute('data-shfil')) { SH_UI.fil = t.getAttribute('data-shfil'); shDraw(); return; }
     if (t.hasAttribute('data-shsort')) { SH_UI.sort = t.getAttribute('data-shsort'); shDraw(); return; }
@@ -1235,7 +1257,7 @@
     + '#ysk-shop .sh-it.on{box-shadow:0 0 0 2px #fbbf24,0 0 16px rgba(251,191,36,.3)}#ysk-shop .sh-it.pre{box-shadow:0 0 0 2px #60a5fa,0 0 16px rgba(96,165,250,.35)}'
     + '#ysk-shop .sh-wish{position:absolute;top:3px;right:7px;font-style:normal;font-size:14px;color:#6b7891;cursor:pointer;line-height:1}#ysk-shop .sh-wish.on{color:#fb7185}#ysk-shop .sh-wish:hover{color:#fda4af}'
     + '#ysk-shop .sh-it em.shp{color:#fde68a}#ysk-shop .sh-it em.shp.no{color:#8a94a8}#ysk-shop .sh-it em.eqb{color:#93c5fd}#ysk-shop .sh-it .wt{font-size:10px;color:#6b7891;line-height:1.2}'
-    + '#ysk-shop .sh-buy{position:sticky;bottom:0;margin:0;border-radius:0;border-width:1px 0 0;background:#13213a;flex-wrap:nowrap}#ysk-shop .sh-buy span{flex:1 1 auto}#ysk-shop .sh-buy>div{display:flex;gap:6px;flex:none}'
+    + '#ysk-shop .sh-buy{position:sticky;bottom:0;margin:0;border-radius:0;border-width:1px 0 0;background:#13213a;flex-wrap:nowrap}#ysk-shop .sh-buy span{flex:1 1 auto}#ysk-shop .sh-buy .sh-vs,.sh-vs{display:block;margin-top:4px;font-style:normal;font-weight:500;color:#cfe0ff;font-size:12px;line-height:1.45}#ysk-shop .sh-buy>div{display:flex;gap:6px;flex:none}'
     + '#ysk-peek{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9001;display:flex;align-items:center;gap:10px;padding:9px 12px 9px 16px;border-radius:999px;background:rgba(15,21,34,.95);border:1px solid rgba(96,165,250,.5);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#e8edf5;font-size:13px}#ysk-peek button{border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}'
     + '.sh-big{font-size:28px}.sh-ent{font-size:10.5px;font-weight:800;padding:0 6px;color:#fde68a}.sh-ent.ent-vip{background:linear-gradient(90deg,#7f1d1d,#b91c1c);color:#fff}.sh-ent.ent-royal{background:linear-gradient(90deg,#78350f,#f59e0b,#78350f);color:#1a1205}'
     + '.sh-bg{background:#0f1522}.sh-bg i{display:block;width:100%;height:100%}'
