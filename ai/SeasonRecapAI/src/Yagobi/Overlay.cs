@@ -138,8 +138,9 @@ namespace Yagobi
         private bool ForegroundOk()
         {
             if (_moving) return true;
-            // The 비서 caption is for the game screen: Yagobi already shows the 비서, so it hides while Yagobi is in front.
-            if (_capWin && !_altOn && !_drag && (MainUp || SelfFront())) return false;
+            // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
+            // it, so they hide while the Yagobi window is in front or popped up between clips (jacob: 야고비 위에 겹침).
+            if (!_altOn && !_drag && (MainUp || SelfFront()) && OverMain()) return false;
             if (!_gameOnly) return true;
             try
             {
@@ -398,6 +399,14 @@ namespace Yagobi
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
+        }
+
+        /// <summary>The main Yagobi window (set by MainForm); a panel hides only where it would sit on top of it.</summary>
+        public static Form Main;
+        private bool OverMain()
+        {
+            try { var m = Main; if (m == null || m.IsDisposed || !m.Visible || m.WindowState == FormWindowState.Minimized) return false; return m.Bounds.IntersectsWith(Bounds); }
+            catch (Exception) { return true; }
         }
 
         private static bool SelfFront()

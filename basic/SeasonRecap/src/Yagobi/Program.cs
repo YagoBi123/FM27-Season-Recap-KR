@@ -432,6 +432,7 @@ namespace Yagobi
 
         public MainForm(int port)
         {
+            OverlayForm.Main = this;
             _port = port;
             _home = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture) + "/";
             Text = "Yagobi";
