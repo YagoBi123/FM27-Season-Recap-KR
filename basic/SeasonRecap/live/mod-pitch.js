@@ -419,7 +419,7 @@
     if (!(cfg().pop && !isOverlayPage)) return;
     if (live && Date.now() - (S.glueAt || 0) > 1000) { S.glueAt = Date.now(); host('glue:on'); } // FM and Yagobi keep together in the window order (Alt+Tab)
     // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
-    var ht = live && !running && /^45:00/.test(String(m.time || ''));
+    var tm = String(m.time || ''), ht = live && !running && (/^45:00/.test(tm) || (/^(90|105|120):00/.test(tm) && m.highlight !== 'True')); // 90:00 stopped = full time (or the break before extra time): Yagobi comes up like at half time
     // Full time: Yagobi comes to the front for good with its post-match screens (jacob: FM's own full-time screen should not stay up).
     if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; host('pop:on'); S.popped = true; setTimeout(function () { host('kbd:on'); setTimeout(function () { host('kbd:off'); }, 1500); }, 400); return; }
     S.wasLive = live;
