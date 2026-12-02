@@ -249,6 +249,11 @@ namespace SeasonReview
             try
             {
                 string club = SeasonDataBuilder.Text(_result.Get(SeasonSpec.Team + ".Name")) ?? SeasonDataBuilder.Text(_result.Items(SeasonSpec.Training)[0].Get("Name"));
+                if (!Compat.On("training"))
+                {
+                    TrainingWrite.Done("{\"state\":\"blocked\",\"why\":\"compat\"}");
+                    return;
+                }
                 if (!TrainingWrite.Allowed(club))
                 {
                     TrainingWrite.Done("{\"state\":\"blocked\"}");
@@ -337,7 +342,7 @@ namespace SeasonReview
                         if (target == null) { job.After = "대상 없음"; job.Stage = 2; continue; }
                         if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { job.After = "이벤트 없음"; job.Stage = 2; continue; }
                         var evt = FM.GamePlugin.EventToPlugin.GetPooled();
-                        evt.ID = FM.GamePlugin.InteropEventIDs.EventFmxPlayerTrainingFocusChanged;
+                        evt.ID = Compat.Event("EventFmxPlayerTrainingFocusChanged");
                         evt.Target = target;
                         // The dropdown sends the player's whole "AdditionalFocus" object with the chosen row in it.
                         TypedValue focus = null;
