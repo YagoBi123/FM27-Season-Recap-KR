@@ -9276,7 +9276,7 @@
     try { simMe = (getSim(d) || []).filter(function (r) { return r.mine; })[0] || null; } catch (e) { simMe = null; }
     if (simMe && simMe.probs && simMe.probs.length) {
       var mxp = Math.max.apply(null, simMe.probs); likely = simMe.probs.indexOf(mxp) + 1;
-      var ch = [['예상 최종', likely + '위', likely < s.position ? 'up' : likely > s.position ? 'dn' : '']]; if (simMe.exp != null) ch.push(['예상 승점', num(simMe.exp, 0) + '점', '']);
+      var ch = [['예상 최종', likely + '위', likely < s.position ? 'up' : likely > s.position ? 'dn' : '']]; if (simMe.exp != null) ch.push(['예상 승점', num(simMe.exp, 0) + '점', 'xp']);
       if ((simMe.probs[0] || 0) >= 0.01) ch.push(['우승', pct(simMe.probs[0]), 'gold']);
       ['up', 'europe', 'playoff', 'europe2', 'europe3'].some(function (z) { var p = (simMe.zones || {})[z] || 0; if (p >= 0.03 && zoneLabel(z)) { ch.push([zoneLabel(z), pct(p), 'up']); return true; } return false; });
       if (((simMe.zones || {}).down || 0) >= 0.03) ch.push(['강등', pct(simMe.zones.down), 'dn']);

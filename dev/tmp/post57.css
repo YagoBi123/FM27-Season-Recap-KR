@@ -4000,3 +4000,26 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .today .t3v2.t3x3 .t3-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.12fr); }
 .t3v2 .t3-rating .t3-big { font-size: 16px; }
 .t3v2.t3x3 .t3-lead { padding-right: 6px; gap: 6px; }
+/* 현황 row height: rival radar inside 시즌 목표 becomes a one-line chip beside the 예상 pills (row keeps its old height) */
+.today .tg-ow { align-items: center; gap: 6px; margin-top: 7px; flex-wrap: nowrap; }
+.today .tg-ow > .tg-odds { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; margin-top: 0; min-width: 0; }
+.today .tg-ow > .tg-odds span { padding: 3px 7px; gap: 4px; }
+.today .tg-riv { flex: 0 0 auto !important; display: flex; align-items: center; gap: 7px; margin-left: auto; padding: 3px 8px !important; border-radius: 999px; line-height: 1; }
+.today .tg-riv > span { font-size: 0 !important; gap: 3px; line-height: 1; }
+.today .tg-riv > span::before { content: '📡'; font-size: 12px; }
+.today .tg-riv > span .rr-swap { font-size: 11px; margin-left: 0; order: 2; }
+.today .tg-riv > em { display: none !important; }
+.today .tg-riv .rr-r { display: inline-flex !important; align-items: center; gap: 3px; margin: 0 !important; }
+.today .tg-riv .rr-r .tlogo { width: 16px; height: 16px; }
+.today .tg-riv .rr-r b, .today .tg-riv .rr-r > span.rr-f { display: none !important; }
+.today .tg-riv .rr-r > i { min-width: 0; font-size: 12.5px; font-weight: 900; }
+.today .tg-ow > .tg-odds span { padding: 2px 6px; font-size: 11px; gap: 3px; }
+.today .tg-ow > .tg-odds span * { overflow: visible !important; text-overflow: clip !important; max-width: none !important; }
+.today .tg-ow > .tg-odds b { font-size: 12px; }
+.today .tg-riv { gap: 5px; padding: 2px 7px !important; }
+.today .tg-riv > span .rr-swap { font-size: 10px; padding: 0 2px; }
+.today .tg-riv .rr-r .tlogo { width: 14px; height: 14px; }
+.today .tg-riv .rr-r > i { font-size: 12px; }
+.today .td-goal { container-type: inline-size; container-name: tdgoal; }
+@container tdgoal (max-width: 470px) { .today .tg-ow:has(.tg-riv) > .tg-odds .xp { display: none; } }
+@container tdgoal (max-width: 360px) { .today .tg-riv > span .rr-swap { display: none; } .today .tg-ow > .tg-odds span { padding: 2px 5px; } }
