@@ -272,6 +272,7 @@ namespace Yagobi
                 _popped = false;
                 try { _popTimer?.Stop(); } catch (Exception) { }
                 SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // not topmost any more
+                YLog.Write("하이라이트: FM을 다시 앞으로");
                 if (GetForegroundWindow() == Handle) return; // the user clicked into Yagobi: it stays
                 if (_popWasHidden) Hide();
                 else if (_popWasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
@@ -496,6 +497,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (message == "pop:on" || message == "pop:keep") Pop(true);
                 else if (message == "pop:off") Pop(false);
+                else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;

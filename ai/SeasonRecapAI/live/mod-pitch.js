@@ -423,6 +423,8 @@
     // Only while the match clock runs: paused for tactics or a team talk, FM stays in front.
     if (m && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
     var running = live && Date.now() - (S.clkAt || 0) < 4000;
+    // v5.18.5: while switching is on, note each change of FM's screen flags in Yagobi.log (to tune it on real matches).
+    if (cfg().pop && !isOverlayPage && m) { var fl = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].map(function (v) { return v === 'True' ? 1 : v === 'False' ? 0 : '-'; }).join('') + (S.hl ? ' hl' : '') + (running ? ' run' : ''); if (fl !== S.flLog) { S.flLog = fl; host('log:' + (m.time || '') + ' ovw/hl/rep/play/com/ban=' + fl); } }
     if (cfg().pop && !isOverlayPage) { if (running && !S.hl) { if (!S.betweenAt) S.betweenAt = Date.now(); if (Date.now() - S.betweenAt > 1500) { if (!S.popped) popOn(); else host('pop:keep'); } } else { S.betweenAt = 0; popOff(); } }
     if (!S.hl && was) {
       S.dismissed = false;
