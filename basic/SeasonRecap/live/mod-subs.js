@@ -44,8 +44,10 @@
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     var men = (mineHome ? m.hMen : m.aMen) || [];
     var played = {}; men.forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
-    var on = men.filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && !p.red && !p._gone; }).map(function (p) {
-      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0 };
+    // v5.18.4: the same "who is still on the pitch" as the 지금 평점 rows (an injured man stays on until he is replaced).
+    try { if (Y.mcMarkMt) Y.mcMarkMt(men); } catch (e) { }
+    var on = men.filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && !p.red && p._mtOff !== true; }).map(function (p) {
+      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0, inj: !!p._inj };
     }).slice(0, 11);
     var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) {
       var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0 };
@@ -63,6 +65,7 @@
   // How much a player on the pitch needs taking off (0 = none), with the reasons shown as chips.
   function need(p, c, mode) {
     var s = 0, why = [], mn = c.min || 0;
+    if (p.inj) return { s: 20, why: [['d', '✚ 부상 · 교체해야 해요']] }; // v5.18.4: an injured man goes first, whatever the mode
     if (p.cond != null) { if (p.cond <= 65) { s += 3; why.push(['d', '체력 ' + p.cond + '%']); } else if (p.cond <= 72) { s += 2; why.push(['w', '체력 ' + p.cond + '%']); } else if (p.cond <= 80) { s += mode === 'rest' ? 1.5 : 0.8; why.push(['w', '체력 ' + p.cond + '%']); } }
     if (p.rating != null && mn >= 50) { if (p.rating < 6.2) { s += 2; why.push(['d', '평점 ' + p.rating.toFixed(1)]); } else if (p.rating < 6.6) { s += 1; why.push(['w', '평점 ' + p.rating.toFixed(1)]); } }
     if (p.yellow) { var risky = /^(CB|LB|RB|CDM|SW)$/.test(p.pos); s += risky ? 2 : 1.3; why.push(['d', '🟨 경고 · 퇴장 위험']); }
@@ -152,6 +155,7 @@
   function closePick() { var p = document.getElementById('qsPick'); if (p) p.remove(); }
   function openPick(anchor, html) {
     closePick();
+    document.querySelectorAll('.mtc-pc').forEach(function (x) { x.remove(); }); // the hover card must not cover the list
     var box = document.createElement('div'); box.id = 'qsPick'; box.className = 'qs-pick'; box.innerHTML = html;
     document.body.appendChild(box);
     var r = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;

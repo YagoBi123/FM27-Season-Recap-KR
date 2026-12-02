@@ -6357,3 +6357,9 @@ html.overlay #ovRoot.cap.fade { opacity: 0; }
 .ov-fan .fc-lv { display: inline-block; font-style: normal; font-size: 9px; font-weight: 900; min-width: 16px; text-align: center; line-height: 13px; border-radius: 7px; padding: 0 4px; margin-right: 4px; color: #0b101a; background: #9aa8bc; } .ov-fan .fc-lv.l2 { background: #4ade80; } .ov-fan .fc-lv.l3 { background: #60a5fa; } .ov-fan .fc-lv.l4 { background: linear-gradient(90deg, #c084fc, #fbbf24); }
 .ov-fan .fc-n.t-king { text-shadow: 0 0 8px rgba(251, 191, 36, .7); } .ov-fan .fc-n.t-hot { text-shadow: 0 0 6px rgba(192, 132, 252, .6); }
 .ov-fan .fc-m.fcs { animation: none; }
+
+/* v5.18.4: an injured player still on the pitch: red cross badge, red edge */
+.mtc-man.inj { box-shadow: inset 3px 0 0 #e5484d; background: color-mix(in srgb, #e5484d 9%, transparent); }
+.mtc-inj { display: inline-grid; place-items: center; width: 16px; height: 16px; font-style: normal; font-size: 12px; font-weight: 900; line-height: 1; color: #fff; background: #e5484d; border-radius: 4px; vertical-align: 1px; animation: mtcInj 1.6s ease-in-out infinite; }
+@keyframes mtcInj { 50% { opacity: .6; } }
+.mtc-injc { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: #e5484d; border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
