@@ -11795,7 +11795,40 @@
     var hd;
     if (poss) { var cu = pts[pts.length - 1].hp; if (!mineHome) cu = 100 - cu; hd = '<b>15분 구간 점유율</b><span class="us">우리 ' + Math.round(cu) + '%</span><span class="them">상대 ' + Math.round(100 - cu) + '%</span>'; }
     else { var su = 0, sth = 0; R.forEach(function (r) { if (!r.st) { su += r.us; sth += r.them; } }); hd = '<b>만든 기회</b><span class="us">' + su + '</span><span class="them">' + sth + '</span>'; }
-    return '<div class="msr-w ' + (poss ? 'poss' : 'cc') + '"><div class="mxg-h">' + hd + '</div><div class="msr-b">' + R.map(row).join('') + '</div></div>';
+    // v5.18.6 (jacob "맨 밑은 총합, 확실하게 구분해서"): a total row under a divider.
+    var tot = '';
+    if (poss) { var cu2 = Math.round(mineHome ? pts[pts.length - 1].hp : 100 - pts[pts.length - 1].hp); tot = '<div class="msr-tot"><em>합계</em><span class="mpz"><i class="u" style="width:' + cu2 + '%"><b>' + cu2 + '</b></i><i class="t" style="width:' + (100 - cu2) + '%"><b>' + (100 - cu2) + '</b></i><u></u></span></div>'; }
+    else { var su2 = 0, st2 = 0; R.forEach(function (r) { if (!r.st) { su2 += r.us; st2 += r.them; } }); tot = '<div class="msr-tot cc"><em>합계</em><b class="u' + (su2 > st2 ? ' lead' : '') + '">' + su2 + '</b><i>:</i><b class="t' + (st2 > su2 ? ' lead' : '') + '">' + st2 + '</b></div>'; }
+    return '<div class="msr-w ' + (poss ? 'poss' : 'cc') + '"><div class="mxg-h">' + hd + '</div><div class="msr-b">' + R.map(row).join('') + tot + '</div></div>';
+  }
+  // v5.18.6 (jacob picked A "지금 흐름"): who is pushing now. The last five minutes of shots, chances, xG and the ball,
+  // ours against theirs, as a broadcast-style gauge; the needle swings from where it last stood and pulses on a swing.
+  function mcMomentum(m, pts, mineHome) {
+    pts = (pts || []).filter(function (p) { return p && p.t != null; }); if (pts.length < 3) return '';
+    var lastT = +pts[pts.length - 1].t || 0, from = Math.max(0, lastT - 5);
+    var p1 = pts[pts.length - 1], p0 = pts[0]; pts.forEach(function (p) { if ((+p.t || 0) <= from) p0 = p; });
+    var k = mineHome ? ['hh', 'ah', 'hc', 'ac', 'hx', 'ax'] : ['ah', 'hh', 'ac', 'hc', 'ax', 'hx'];
+    var d = function (key) { return Math.max(0, (+p1[key] || 0) - (+p0[key] || 0)); };
+    var sU = d(k[0]), sT = d(k[1]), cU = d(k[2]), cT = d(k[3]), xU = d(k[4]), xT = d(k[5]);
+    var pv = []; pts.forEach(function (p) { if ((+p.t || 0) >= from && p.hp != null) pv.push(mineHome ? +p.hp : 100 - p.hp); });
+    var po = pv.length ? Math.round(pv.reduce(function (a, b) { return a + b; }, 0) / pv.length) : 50;
+    var U = sU * 1 + cU * 1.6 + xU * 8 + Math.max(0, po - 50) / 8, T = sT * 1 + cT * 1.6 + xT * 8 + Math.max(0, 50 - po) / 8;
+    var v = (U - T) / (U + T + 2.5); v = Math.max(-1, Math.min(1, v));
+    var ang = Math.round(v * 80), st = window.__ygMom || {}, a0 = st.key === m.home + m.away && st.ang != null ? st.ang : 0;
+    var swing = st.key === m.home + m.away && st.v != null && ((st.v > .2 && v < -.05) || (st.v < -.2 && v > .05) || Math.abs(v - st.v) > .45);
+    if (st.t !== lastT) window.__ygMom = { key: m.home + m.away, ang: ang, v: v, t: lastT };
+    var who = v > .55 ? '우리가 몰아붙이는 중' : v > .2 ? '우리 쪽으로 기울어요' : v < -.55 ? '상대가 몰아붙이는 중' : v < -.2 ? '상대 쪽으로 기울어요' : '팽팽해요';
+    var side = v > .2 ? 'u' : v < -.2 ? 't' : 'e', pct = Math.round(Math.abs(v) * 100);
+    var R = 78, cx = 100, cy = 92, arc = function (a, b) { var r1 = (a - 90) * Math.PI / 180, r2 = (b - 90) * Math.PI / 180; return 'M' + (cx + R * Math.cos(r1)).toFixed(1) + ' ' + (cy + R * Math.sin(r1)).toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + (cx + R * Math.cos(r2)).toFixed(1) + ' ' + (cy + R * Math.sin(r2)).toFixed(1); };
+    var ticks = ''; for (var i = -80; i <= 80; i += 20) { var r = (i - 90) * Math.PI / 180, o = i === 0 ? 14 : 9; ticks += '<line x1="' + (cx + (R - 12) * Math.cos(r)).toFixed(1) + '" y1="' + (cy + (R - 12) * Math.sin(r)).toFixed(1) + '" x2="' + (cx + (R - 12 - o) * Math.cos(r)).toFixed(1) + '" y2="' + (cy + (R - 12 - o) * Math.sin(r)).toFixed(1) + '" class="' + (i === 0 ? 'mid' : '') + '"/>'; }
+    var fill = v >= 0 ? arc(0, Math.max(1, ang)) : arc(Math.min(-1, ang), 0);
+    var row = function (lab, a, b, f) { var t = a + b, w = t > 0 ? Math.round(a / t * 100) : 50; return '<div class="mgm-r"><b class="u' + (a > b ? ' lead' : '') + '">' + (f ? f(a) : a) + '</b><span><i style="width:' + w + '%"></i></span><b class="t' + (b > a ? ' lead' : '') + '">' + (f ? f(b) : b) + '</b><em>' + lab + '</em></div>'; };
+    return '<div class="mgm ' + side + (swing ? ' swing' : '') + '"><div class="mxg-h"><b>지금 흐름</b><span class="mgm-win">최근 5분 · ' + Math.max(0, Math.round(from)) + "'–" + Math.round(lastT) + "'</span></div>"
+      + '<div class="mgm-b"><div class="mgm-g"><svg viewBox="0 0 200 104" aria-hidden="true"><defs><linearGradient id="mgmG" x1="0" x2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset=".5" stop-color="rgba(255,255,255,.25)"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs>'
+      + '<path d="' + arc(-80, 80) + '" class="trk"/><path d="' + arc(-80, 80) + '" class="grd"/><path d="' + fill + '" class="fil"/>' + ticks
+      + '<g class="ndl" style="--a0:' + a0 + 'deg;--a1:' + ang + 'deg"><line x1="100" y1="92" x2="100" y2="26"/><circle cx="100" cy="92" r="7"/><circle cx="100" cy="92" r="2.6" class="hub"/></g></svg>'
+      + '<span class="mgm-l t">상대</span><span class="mgm-l u">우리</span><div class="mgm-who"><b>' + who + '</b>' + (side !== 'e' ? '<i>' + pct + '%</i>' : '') + '</div></div>'
+      + '<div class="mgm-s">' + row('슈팅', sU, sT) + row('기회', cU, cT) + row('xG', xU, xT, function (x) { return num(x, 2); }) + row('점유', po, 100 - po, function (x) { return x + '%'; }) + '</div></div></div>';
   }
   function mcPeriodChart(m, pts, mineHome, o) {
     pts = pts || []; if (pts.length < 3) return ''; o = o || {};
@@ -13393,7 +13426,7 @@
     var slot = full ? liveSlotHtml(d, m, mineHome, 'flow') : '', slotTop = full ? liveSlotHtml(d, m, mineHome, 'stats') : '';
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
     return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '">' + coB + '</div>' : '', L.ev)
-      + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two' : '') + (slot ? ' has-slot' : '') + '"><div><h4>📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var pc = ''; try { pc = mcPeriodChart(m, L.pts, mineHome); } catch (e) { } return pc ? '<div>' + pc + '</div>' : ''; })() + (function () { var o = '', c = ''; try { o = mcSegRows(m, L.pts, mineHome, 'poss'); } catch (e) { o = ''; } try { c = mcSegRows(m, L.pts, mineHome, 'cc'); } catch (e) { c = ''; } return (o ? '<div>' + o + '</div>' : '') + (c ? '<div>' + c + '</div>' : ''); })() + slot + '</div>'; })()
+      + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two' : '') + (slot ? ' has-slot' : '') + '"><div><h4>📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var pc = ''; try { pc = mcPeriodChart(m, L.pts, mineHome); } catch (e) { } return pc ? '<div>' + pc + '</div>' : ''; })() + (function () { var o = '', c = ''; try { o = mcSegRows(m, L.pts, mineHome, 'poss'); } catch (e) { o = ''; } try { c = mcSegRows(m, L.pts, mineHome, 'cc'); } catch (e) { c = ''; } var g = ''; try { g = mcMomentum(m, L.pts, mineHome); } catch (e) { g = ''; } return (o ? '<div>' + o + '</div>' : '') + (c ? '<div>' + c + '</div>' : '') + (g ? '<div>' + g + '</div>' : ''); })() + slot + '</div>'; })()
       + (function () { var cS = '<div class="mtc-col mtc-c-stats">' + (full && !isMini ? '<div class="ypt-slot" data-ypt-inline></div>' : '') + slotTop + '<h4>📊 경기 기록</h4>' + mcBars(m, mineHome) + (full ? '' : mcWatch(m, mineHome, 'opp')) + '<h4 class="mtc-subh"><span>⏱ 경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>' + (full ? gmRaceHtml(d) : '') + '</div>';
         try { var IJ = {}; ((mineHome ? m.hInc : m.aInc) || []).forEach(function (i) { if (i && i.p && (mcIncRaw(i.type) === 'inj' || /injur|부상/i.test(String(i.type)))) { IJ[cleanName(i.p)] = 1; IJ[lastName(cleanName(i.p))] = 1; } }); state._mcInj = IJ; } catch (e) { state._mcInj = {}; }
         var cM = '<div class="mtc-col mtc-c-men"><h4><span>⭐ 지금 평점' + (m.live ? '<i class="mtc-lv" title="경기 진행 중"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>' : '') + '</span><small>' + mcXgToggle() + '</small></h4>' + (menOld ? '<p class="mtc-old" title="FM 경기 화면에서 선수 기록 칸이 안 보일 때는 게임이 기록을 내주지 않아요. 다시 보이면 바로 갱신돼요.">⏸ ' + (m._menOld ? esc(m._menOld) + ' 기준 · ' : '') + '게임이 선수 기록을 잠깐 안 보여 줘서 마지막 기록을 보여 줘요</p>' : '') + (m.live ? subsBar(d, m, mineHome) : '') + '<div class="mtc-men' + (m.live ? ' qs-on' : '') + '">' + mcMenHead() + mcMen(mine, 16, d, +(mineHome ? m['as'] : m.hs) || 0, +(mineHome ? m.hs : m['as']) || 0, m.live) + '</div>' + mcBenchHtml(d, m, mineHome) + mcMenFoot() + '</div>';
