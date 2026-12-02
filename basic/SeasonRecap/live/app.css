@@ -7317,3 +7317,33 @@ html.capwin #ovRoot.cap .cap-bd:before { display: none !important; }
 .mgm-r { grid-template-columns: 38px minmax(0,1fr) 38px 30px; gap: 7px; height: auto; }
 .mgm-r > b { display: block; white-space: nowrap; margin: 0; padding: 0; min-width: 0; }
 .mgm-r > em { white-space: nowrap; }
+/* shop skins: mom (momentum gauge) */
+body.ysk-mom-wave .mgm-b { background: linear-gradient(180deg, rgba(14,165,233,.16), rgba(14,165,233,.03)); box-shadow: inset 0 0 0 1px rgba(56,189,248,.25); }
+body.ysk-mom-wave .mgm-b::after { content: ""; position: absolute; left: -50%; right: -50%; bottom: -6px; height: 26px; opacity: .35; pointer-events: none; background: radial-gradient(14px 10px at 14px 0, transparent 98%, #38bdf8) 0 0/28px 26px repeat-x; animation: mgmWave 4s linear infinite; }
+@keyframes mgmWave { to { transform: translateX(28px); } }
+body.ysk-mom-wave .mgm-g .fil { stroke: #38bdf8; filter: drop-shadow(0 0 6px rgba(56,189,248,.8)); }
+body.ysk-mom-fire .mgm-b { background: linear-gradient(0deg, rgba(234,88,12,.32), rgba(127,29,29,.08) 70%); box-shadow: inset 0 0 0 1px rgba(251,146,60,.35); }
+body.ysk-mom-fire .mgm-g .fil { stroke: #fb923c; filter: drop-shadow(0 0 4px #f97316) drop-shadow(0 -2px 8px rgba(250,204,21,.7)); animation: mgmFl .45s ease-in-out infinite alternate; }
+@keyframes mgmFl { from { opacity: .82; } to { opacity: 1; } }
+body.ysk-mom-pulse .mgm-g .fil { stroke: #f472b6; animation: mgmHb 1.1s ease-in-out infinite; } body.ysk-mom-pulse .mgm-b { box-shadow: inset 0 0 0 1px rgba(244,114,182,.3); }
+@keyframes mgmHb { 0%,40%,100% { filter: drop-shadow(0 0 2px #f472b6); } 20% { filter: drop-shadow(0 0 12px #f472b6); } }
+body.ysk-mom-lava .mgm-b { background: radial-gradient(120% 80% at 50% 110%, rgba(220,38,38,.45), rgba(30,10,10,.2) 60%), #120808; box-shadow: inset 0 0 0 1px rgba(248,113,113,.3); }
+body.ysk-mom-lava .mgm-g .trk { stroke: #2a0f0a; } body.ysk-mom-lava .mgm-g .fil { stroke: #ef4444; filter: drop-shadow(0 0 8px #dc2626); }
+body.ysk-mom-aurora .mgm-b { background: linear-gradient(120deg, rgba(16,185,129,.22), rgba(99,102,241,.2), rgba(236,72,153,.18)); background-size: 220% 220%; animation: mgmAu 8s ease-in-out infinite alternate; box-shadow: inset 0 0 0 1px rgba(167,139,250,.3); }
+@keyframes mgmAu { to { background-position: 100% 100%; } }
+body.ysk-mom-aurora .mgm-g .fil { stroke: #5eead4; filter: drop-shadow(0 0 6px #818cf8); }
+body.ysk-mom-thunder .mgm-b { background: linear-gradient(180deg, rgba(250,204,21,.12), rgba(15,23,42,.4)); box-shadow: inset 0 0 0 1px rgba(250,204,21,.35); }
+body.ysk-mom-thunder .mgm-g .fil { stroke: #facc15; stroke-dasharray: 10 4; filter: drop-shadow(0 0 6px #fde047); }
+body.ysk-mom-thunder .mgm.swing .mgm-b { animation: mgmBolt .9s steps(2) 3; }
+@keyframes mgmBolt { 50% { background-color: rgba(253,224,71,.35); } }
+body[class*="ysk-mom-"] .mgm-g .ndl circle.hub { fill: #fff; }
+/* shop skins: q15 (15-minute panels) */
+body.ysk-q15-card .msr-b { background: linear-gradient(180deg, rgba(var(--ov,255,255,255),.09), rgba(var(--ov,255,255,255),.03)); box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1); }
+body.ysk-q15-glass .msr-b { background: rgba(255,255,255,.07); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.12); }
+body.ysk-q15-paper .msr-b { background: #f4efe3; color: #2b2418; box-shadow: 0 2px 0 #d6ccb4, inset 0 0 0 1px #e0d6bf; }
+body.ysk-q15-paper .msr-b .msr > b, body.ysk-q15-paper .msr-b .msr-tot > em, body.ysk-q15-paper .msr-b .msr-tot.cc > b { color: #2b2418; text-shadow: none; }
+body.ysk-q15-paper .msr-b .msr-tot { border-top-color: #cbbf9f; }
+body.ysk-q15-neon .msr-b { background: #07070f; box-shadow: 0 0 0 1px #22d3ee, 0 0 14px rgba(34,211,238,.45), inset 0 0 12px rgba(217,70,239,.2); }
+body.ysk-q15-neon .msr-b .msr > b, body.ysk-q15-neon .msr-tot > em { color: #a5f3fc; text-shadow: 0 0 6px #22d3ee; }
+body.ysk-q15-film .msr-b { background: #141414; filter: sepia(.35) contrast(1.05); box-shadow: inset 0 0 0 1px #333; border-left: 6px dashed #2b2b2b; border-right: 6px dashed #2b2b2b; }
+body.ysk-q15-paper .msr-b .msr > :first-child, body.ysk-q15-paper .msr-b .msr > em, body.ysk-q15-paper .msr-b .msr.none > * { color: #5b4a2e !important; opacity: 1; }
