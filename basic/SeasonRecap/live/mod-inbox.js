@@ -5,6 +5,11 @@
    Data: /api/inbox (InboxReader in the mod reads FM's inbox through the game's UI bindings). */
 (function () {
   'use strict';
+  // Our own small "FM" monogram for buttons that go to FM (no official logo or artwork is ever bundled).
+  var YFMB = '<i class="yfm-b" aria-hidden="true">FM</i>';
+  (function () { if (document.getElementById('yfm-b-css')) return; var c = document.createElement('style'); c.id = 'yfm-b-css';
+    c.textContent = '.yfm-b{display:inline-flex;align-items:center;justify-content:center;font:900 9.5px/1 inherit;font-style:normal;letter-spacing:-.03em;width:20px;height:15px;border-radius:4px;margin-right:6px;vertical-align:-2px;color:#fff;background:linear-gradient(160deg,#2b2f3a,#11131a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -2px 0 rgb(var(--acc-rgb,229 96 79))}';
+    document.head.appendChild(c); })();
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
   var S = { d: null, st: null, open: null, filter: 'all', q: '', poll: null, busy: false, lastAsk: 0, seenRead: {} };
@@ -184,7 +189,7 @@
     }).join('') + '</ul></div>';
     else if (i.respond && !i.responded) ans = '<div class="ib-an"><h3><span>FM 답장</span></h3><div class="ib-rs">FM에서 이 메시지를 열어 답해 주세요.</div></div>';
     if (i.response) ans += '<div class="ib-an"><h3><span>보낸 답장</span></h3><div class="ib-rs">' + esc(i.response) + '</div></div>';
-    return '<div class="ib-rh"><div class="ib-who"><b>' + esc(i.from || '보낸 사람 없음') + '</b>' + (i.fromTeam ? '<span>' + esc(i.fromTeam) + '</span>' : '') + '<span class="ib-tm">' + esc([i.age, i.time].filter(Boolean).join(' · ')) + '</span><button type="button" class="ib-fm' + (needs(i) && !i.responded ? ' ib-hotbtn' : '') + '" data-ibfm="' + esc(i.id) + '" title="FM 받은 편지함에서 이 메시지를 바로 열어요">🎮 ' + (i.respond && !i.responded ? 'FM에서 답하기' : 'FM에서 열기') + '</button></div>'
+    return '<div class="ib-rh"><div class="ib-who"><b>' + esc(i.from || '보낸 사람 없음') + '</b>' + (i.fromTeam ? '<span>' + esc(i.fromTeam) + '</span>' : '') + '<span class="ib-tm">' + esc([i.age, i.time].filter(Boolean).join(' · ')) + '</span><button type="button" class="ib-fm' + (needs(i) && !i.responded ? ' ib-hotbtn' : '') + '" data-ibfm="' + esc(i.id) + '" title="FM 받은 편지함에서 이 메시지를 바로 열어요">' + YFMB + (i.respond && !i.responded ? 'FM에서 답하기' : 'FM에서 열기') + '</button></div>'
       + '<h2>' + esc(i.title || i.task || '소식') + '</h2><div class="ib-tags">' + tags + '</div></div>'
       + '<div class="ib-rb">' + tip + '<div class="ib-tx">' + esc(i.body || '내용이 없어요.') + '</div>' + ans + '</div>';
   }
@@ -194,7 +199,7 @@
     var f = e.target.closest('[data-ibf]'); if (f) { S.filter = f.getAttribute('data-ibf'); S.open = null; draw(); return; }
     if (e.target.closest('[data-ibr]')) { load(true); return; }
     var fm = e.target.closest('[data-ibfm]');
-    if (fm) { var id = fm.getAttribute('data-ibfm'), t0 = fm.textContent; fm.disabled = true; fm.textContent = 'FM 여는 중…'; fmOpen(id).then(function () { setTimeout(function () { fm.disabled = false; fm.textContent = t0; }, 1500); }); }
+    if (fm) { var id = fm.getAttribute('data-ibfm'), t0 = fm.innerHTML; fm.disabled = true; fm.textContent = 'FM 여는 중…'; fmOpen(id).then(function () { setTimeout(function () { fm.disabled = false; fm.innerHTML = t0; }, 1500); }); }
   }
   function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
   function fmOpen(id) {

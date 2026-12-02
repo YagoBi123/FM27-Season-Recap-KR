@@ -7,6 +7,11 @@
    The mod sends only FM's own continue event (/api/continue). Choice of target lives in localStorage 'yagobi.cont'. */
 (function () {
   'use strict';
+  // Our own small "FM" monogram for buttons that go to FM (no official logo or artwork is ever bundled).
+  var YFMB = '<i class="yfm-b" aria-hidden="true">FM</i>';
+  (function () { if (document.getElementById('yfm-b-css')) return; var c = document.createElement('style'); c.id = 'yfm-b-css';
+    c.textContent = '.yfm-b{display:inline-flex;align-items:center;justify-content:center;font:900 9.5px/1 inherit;font-style:normal;letter-spacing:-.03em;width:20px;height:15px;border-radius:4px;margin-right:6px;vertical-align:-2px;color:#fff;background:linear-gradient(160deg,#2b2f3a,#11131a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -2px 0 rgb(var(--acc-rgb,229 96 79))}';
+    document.head.appendChild(c); })();
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
@@ -359,7 +364,7 @@
       var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중' && reason !== '선발 명단 확인' && reason !== '경기' && left > 0;
       var fmTask = /^(FM이 답을 기다려요|선발 명단 확인|기자회견|팀 토크|인터뷰|경기)$/.test(reason);
       P.fmItem = f && f.id ? f : null; P.fmTask = fmTask;
-      foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt">' + (!ok && (P.fmItem || fmTask) ? '<button type="button" class="yp-fm" data-ycp="fm" title="FM에서 바로 그 메시지(화면)를 열어요">🎮 FM에서 처리하기</button>' : '') + '<button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
+      foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt">' + (!ok && (P.fmItem || fmTask) ? '<button type="button" class="yp-fm" data-ycp="fm" title="FM에서 바로 그 메시지(화면)를 열어요">' + YFMB + 'FM에서 처리하기</button>' : '') + '<button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
         + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
     }
     p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
@@ -431,7 +436,7 @@
     if (k === 'pause') { b.disabled = true; b.textContent = '멈추는 중…'; post('stop'); return; }
     if (k === 'min') { setPmin(!pmin()); if (S.last) panel(S.last, false); return; }
     if (k === 'close') { if (p) p.remove(); setTitle(null, true); return; }
-    if (k === 'fm') { b.disabled = true; b.textContent = 'FM 여는 중…'; fmOpen(P.fmTask ? null : P.fmItem, P.fmTask).then(function () { setTimeout(function () { b.disabled = false; b.textContent = '🎮 FM에서 처리하기'; }, 1500); }); return; }
+    if (k === 'fm') { b.disabled = true; b.textContent = 'FM 여는 중…'; fmOpen(P.fmTask ? null : P.fmItem, P.fmTask).then(function () { setTimeout(function () { b.disabled = false; b.innerHTML = YFMB + 'FM에서 처리하기'; }, 1500); }); return; }
     if (k === 'go') { var m = S.last && S.last.mode; if (p) p.remove(); if (m) go(m); }
   }
 
