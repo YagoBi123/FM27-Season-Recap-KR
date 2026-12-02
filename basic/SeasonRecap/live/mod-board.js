@@ -188,6 +188,12 @@
     var r = live ? mn.rating : mn.season;
     return (r != null ? '<i class="bd-r ' + rc(r) + '">' + r.toFixed(1) + '</i>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + (g ? '<b class="bd-g">' + g + '</b>' : '') + (a ? '<b class="bd-a">' + a + '</b>' : '') + (mn.inj ? '<b class="bd-j">✚</b>' : '') + (mn.came ? '<b class="bd-cm" title="' + (mn.cameAt != null ? mn.cameAt + '분에 ' : '') + '교체로 들어옴' + (mn.cameFor ? ' · ' + esc(last(mn.cameFor)) + ' 대신' : '') + '">↑' + (mn.cameAt != null ? mn.cameAt + "'" : '') + '</b>' : '');
   }
+  // today's goals and assists inline (FotMob-style own icons, overlapping when 2+)
+  function gaIcons(mn) {
+    var k = K(), ball = k ? k.ICO_BALL : '⚽', boot = k ? k.ICO_BOOT : '👟', g = '', a = '', i;
+    for (i = 0; i < Math.min(mn.goals || 0, 4); i++) g += ball; for (i = 0; i < Math.min(mn.assists || 0, 4); i++) a += boot;
+    return g || a ? '<span class="bd-ga" title="오늘 ' + (mn.goals || 0) + '골 ' + (mn.assists || 0) + '도움">' + (g ? '<b>' + g + '</b>' : '') + (a ? '<b>' + a + '</b>' : '') + '</span>' : '';
+  }
   function pitch(M, A) {
     var k = K(), rows = A.slots.map(function (sl) { return { p: { slot: sl.geo, name: sl.man && sl.man.name }, pos: sl.pos, sl: sl }; }).concat(M.ghosts.map(function (g) { return { p: { slot: g.slot, name: g.name }, pos: g.pos, ghost: g }; }));
     if (k) k.layout(rows); else rows.forEach(function (r, i) { r.x = 10 + (i % 4) * 25; r.y = 15 + Math.floor(i / 4) * 30; });
@@ -203,11 +209,11 @@
       var pc = f < 1.2 ? ' bad' : f < 2 ? ' meh' : '', V = view(), rt = M.live ? mn.rating : mn.season;
       html += '<div class="bd-pk' + (sl.sub ? ' sub' : moved ? ' mv' : '') + (sel ? ' sel' : '') + pc + '" style="' + st + '" data-bd="p" data-bd-n="' + esc(mn.name) + '" data-bd-pos="' + esc(sl.pos) + '">';
       if (V === 'card') // FM-like card: photo, name, position, rating, condition bar, stars
-        html += '<div class="bd-cd2"><i class="bd-cp ' + (LINE[sl.pos] || '') + pc + '">' + esc(sl.pos) + '</i>' + face(mn, 'sm') + '<span class="bd-ci"><b>' + esc(last(mn.name)) + '</b>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : stars(mn.card)) + '</span>'
+        html += '<div class="bd-cd2"><i class="bd-cp ' + (LINE[sl.pos] || '') + pc + '">' + esc(sl.pos) + '</i>' + face(mn, 'sm') + '<span class="bd-ci"><b>' + esc(last(mn.name)) + '</b>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : gaIcons(mn) || stars(mn.card)) + '</span>'
           + (rt != null ? '<i class="bd-r ' + rc(rt) + '">' + rt.toFixed(1) + '</i>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + (mn.inj ? '<b class="bd-j">✚</b>' : '') + (sl.sub ? '<b class="bd-in">↑</b>' : '')
           + '<span class="bd-cb"><em style="width:' + (mn.cond != null ? mn.cond : 0) + '%;background:' + cc(mn.cond) + '"></em></span></div>';
       else if (V === 'basic') // plain: a shirt dot in the line colour + the name
-        html += '<span class="bd-dot ' + (LINE[sl.pos] || '') + pc + '">' + esc(sl.pos) + (sl.sub ? '<b class="bd-in">↑</b>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + '</span><span class="bd-nm">' + esc(last(mn.name)) + '</span>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : '');
+        html += '<span class="bd-dot ' + (LINE[sl.pos] || '') + pc + '">' + esc(sl.pos) + (sl.sub ? '<b class="bd-in">↑</b>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + '</span><span class="bd-nm">' + esc(last(mn.name)) + gaIcons(mn) + '</span>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : '');
       else // FotMob-like: face circle with condition ring, rating badge, icons, name below
         html += '<div class="bd-fw">' + face(mn) + badges(mn, M.live) + (sl.sub ? '<b class="bd-in">↑</b>' : '') + '</div>'
           + '<span class="bd-nm">' + esc(last(mn.name)) + '</span><span class="bd-ps' + pc + '">' + esc(sl.pos) + (f < 2 ? ' ⚠' : '') + '</span>'
@@ -232,7 +238,7 @@
     var key = B.sort, num = function (r) { var mn = r.mn; return key === 'cond' ? mn.cond : key === 'sharp' ? mn.sharp : key === 'now' ? mn.rating : key === 'season' ? mn.season : key === 'card' ? mn.card : key === 'ga' ? mn.sgoals + mn.sassists : null; };
     if (key !== 'slot') rows.sort(function (a, b) { var x = num(a), y = num(b); return (y == null ? -99 : y) - (x == null ? -99 : x); });
     var th = function (k, t) { return '<th data-bd-sort="' + k + '"' + (B.sort === k ? ' class="on"' : '') + '>' + t + '</th>'; };
-    return '<table class="bd-t"><thead><tr>' + th('slot', '자리') + '<th>선수</th>' + th('card', '능력') + th('cond', '컨디션') + th('sharp', '감각') + (M.live ? th('now', '지금') : '') + th('season', '시즌') + '<th>사기</th>' + th('ga', '골·도움') + '</tr></thead><tbody>'
+    return '<table class="bd-t"><thead><tr>' + th('slot', '자리') + '<th>선수</th>' + th('card', '능력') + th('cond', '컨디션') + th('sharp', '감각') + (M.live ? th('now', '지금') : '') + th('season', '시즌') + '<th>사기</th>' + (M.live ? '<th>오늘</th>' : '') + th('ga', '시즌 골·도움') + '</tr></thead><tbody>'
       + rows.map(function (r) {
         var mn = r.mn, mo = MORALE[mn.morale] || null, f = r.k === 'p' ? fit(r.slot, mn) : 3;
         return '<tr class="' + (r.k === 'b' ? 'bn' : '') + (B.sel === mn.name ? ' sel' : '') + '" data-bd="' + r.k + '" data-bd-n="' + esc(mn.name) + '"><td><i class="bd-tp ' + (r.k === 'b' ? 'b' : LINE[r.slot] || '') + (f < 2 ? ' meh' : '') + '">' + esc(r.slot) + '</i></td>'
@@ -243,8 +249,78 @@
           + (M.live ? '<td>' + (mn.rating != null ? '<i class="bd-r ' + rc(mn.rating) + '">' + mn.rating.toFixed(1) + '</i>' : '<small class="dim">—</small>') + '</td>' : '')
           + '<td>' + (mn.season != null ? '<b class="bd-sr ' + rc(mn.season) + '">' + mn.season.toFixed(2) + '</b>' : '<small class="dim">—</small>') + '</td>'
           + '<td title="' + esc(mo ? mo[1] : mn.morale) + '">' + (mo ? mo[0] : '·') + '</td>'
-          + '<td><small>' + mn.sgoals + ' · ' + mn.sassists + '</small></td></tr>';
+          + (M.live ? '<td>' + (gaIcons(mn) || '<small class="dim">—</small>') + '</td>' : '') + '<td><small>' + mn.sgoals + ' · ' + mn.sassists + '</small></td></tr>';
       }).join('') + '</tbody></table>';
+  }
+
+  // ── 아래 패널: what fills the space under the squad table (3 kinds, remembered) ──
+  var UNDERS = [['opp', '🆚 상대 분석'], ['flow', '📈 경기 흐름'], ['risk', '🔋 체력·카드 위험']];
+  function under() { try { var v = localStorage.getItem('yagobi.board.under'); return v === 'flow' || v === 'risk' ? v : 'opp'; } catch (e) { return 'opp'; } }
+  var OPP_T = ['GK', 'RB', 'CB', 'CB', 'LB', 'CDM', 'CM', 'RW', 'CAM', 'LW', 'ST'];
+  function oppMen(M) {
+    var guess = false, them = (M.them || []).filter(function (p) { return p && p.name; });
+    var on = them.filter(function (p) { return !(p.off != null && !isNaN(p.off)) && !p.red; }).slice(0, 11);
+    var men = on.map(function (p, i) { var ps = ''; try { ps = Y.mcBitPos(p) || ''; } catch (e) { } if (!ps) { ps = OPP_T[i] || 'CM'; guess = true; } return { name: clean(p.name), pos: ps, rating: p.rating != null ? +p.rating : null, cond: p.cond != null ? +p.cond : null, yellow: !!p.yellow, goals: p.goals | 0, assists: p.assists | 0, shots: p.shots | 0 }; });
+    return { men: men, guess: guess };
+  }
+  function oppPitch(O) {
+    var k = K(), rows = O.men.map(function (p) { return { p: { slot: null, name: p.name }, pos: p.pos, o: p }; });
+    if (k) k.layout(rows); else rows.forEach(function (r, i) { r.x = 10 + i * 8; r.y = 50; });
+    var top = O.men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
+    var h = rows.map(function (r) {
+      var o = r.o, L = 100 - r.y, T = 6 + r.x * 0.86, hot = top && o.name === top.name && o.rating >= 7;
+      return '<div class="bd-op2' + (hot ? ' hot' : '') + '" style="left:' + L.toFixed(1) + '%;top:' + T.toFixed(1) + '%"><i class="d">' + esc(o.pos) + (o.yellow ? '<em class="bd-cd y"></em>' : '') + (o.rating != null ? '<b class="bd-r ' + rc(o.rating) + '">' + o.rating.toFixed(1) + '</b>' : '') + '</i><span>' + esc(last(o.name)) + gaIcons(o) + '</span></div>';
+    }).join('');
+    return '<div class="bd-opp"><i class="bd-half"></i><i class="bd-circ"></i><i class="bd-box1"></i><i class="bd-box2"></i><span class="bd-dir">▼ 상대 공격</span>' + h + '</div>';
+  }
+  // Duels by area: our full-back vs their winger on that side, our centre-backs vs their striker, midfield, our attack vs their centre-backs.
+  function duels(A, O) {
+    var ours = function (re) { return A.slots.filter(function (s) { return s.man && re.test(s.pos); }).map(function (s) { return s.man; }); };
+    var theirs = function (re) { return O.men.filter(function (p) { return re.test(p.pos); }); };
+    var D = [['왼쪽 측면', ours(/^(LB|LWB)$/), theirs(/^(RW|RM|RWB)$/)], ['중앙 수비', ours(/^(CB|SW)$/), theirs(/^(ST|CF)$/)], ['중원', ours(/^(CDM|DM|CM)$/), theirs(/^(CAM|CM|CDM|DM)$/)], ['오른쪽 측면', ours(/^(RB|RWB)$/), theirs(/^(LW|LM|LWB)$/)], ['우리 공격', ours(/^(ST|CF|CAM)$/), theirs(/^(CB|SW)$/)]];
+    var av = function (a, f) { var v = a.map(f).filter(function (x) { return x != null; }); return v.length ? v.reduce(function (x, y) { return x + y; }, 0) / v.length : null; };
+    return D.filter(function (d) { return d[1].length && d[2].length; }).map(function (d) {
+      var ur = av(d[1], function (p) { return p.rating; }), tr = av(d[2], function (p) { return p.rating; }), uc = av(d[1], function (p) { return p.cond; }), tc = av(d[2], function (p) { return p.cond; });
+      var edge = (ur || 6.7) - (tr || 6.7) + ((uc || 85) - (tc || 85)) / 40, v = edge > 0.25 ? ['g', '우세'] : edge < -0.25 ? ['d', '열세'] : ['', '팽팽'];
+      var side = function (a, us) { return a.map(function (p) { return '<span class="bd-du">' + (us ? face(p, 'xs') : '') + '<b>' + esc(last(p.name)) + '</b>' + (p.rating != null ? '<i class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</i>' : '') + (p.cond != null ? '<small style="color:' + cc(p.cond) + '">' + p.cond + '%</small>' : '') + (p.yellow ? '<em class="bd-cdi y"></em>' : '') + '</span>'; }).join(''); };
+      return '<div class="bd-duel ' + v[0] + '"><em>' + d[0] + '</em><div class="l">' + side(d[1], true) + '</div><strong class="' + v[0] + '">' + v[1] + '</strong><div class="r">' + side(d[2], false) + '</div></div>';
+    }).join('');
+  }
+  function underOpp(M, A) {
+    if (!M.live) return '<p class="bd-empty">경기가 시작되면 상대 라인업과 맞대결이 여기에 떠요.</p>';
+    var O = oppMen(M), dz = duels(A, O), top = O.men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
+    return '<div class="bd-u-opp">' + oppPitch(O) + '<div class="bd-u-r"><h5>⚔️ 자리별 맞대결 <small>평점 + 체력 기준</small></h5><div class="bd-duels">' + (dz || '<p class="bd-empty">상대 위치를 아직 못 읽었어요</p>') + '</div>'
+      + '<h5>👀 상대 위협 TOP 3</h5><div class="bd-thr">' + top.map(function (p, i) { return '<span><i>' + (i + 1) + '</i><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><em class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</em>' + gaIcons(p) + (p.shots ? '<small>슈팅 ' + p.shots + '</small>' : '') + '</span>'; }).join('') + '</div>'
+      + (O.guess ? '<p class="bd-note">상대 위치 일부는 FM 명단 순서로 추정했어요</p>' : '') + '</div></div>';
+  }
+  function underFlow(M) {
+    if (!M.live) return '<p class="bd-empty">경기 중에 흐름이 여기에 그려져요.</p>';
+    var S = (Y.state && Y.state.mcS) || {}, L = S.live && S.live.pts ? S.live : { pts: [], ev: [] }, pts = L.pts || [], mh = M.mh, bins = [], i;
+    for (i = 0; i < 18; i++) bins.push(0);
+    for (i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], dh = (b.hx - a.hx) * 6 + (b.hh - a.hh) * 0.7 + (b.hs - a.hs) * 1.5, da = (b.ax - a.ax) * 6 + (b.ah - a.ah) * 0.7 + (b['as'] - a['as']) * 1.5, v = mh ? dh - da : da - dh, kk = Math.max(0, Math.min(17, Math.floor(((b.t || 0) - 0.01) / 5))); if (!isNaN(v)) bins[kk] += v; }
+    var pk = Math.max(0.5, Math.max.apply(null, bins.map(Math.abs))), now = Math.min(17, Math.floor((M.min || 0) / 5));
+    var bars = bins.map(function (v, j) { var h = Math.round(Math.abs(v) / pk * 100); return '<div class="bd-fb' + (j > now ? ' fut' : '') + '"><div class="u">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="d">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
+    var m = M.m, st = function (home, k) { var x = home ? m.hStats : m.aStats; return x && x[k] != null && !isNaN(x[k]) ? +x[k] : null; };
+    var rowsS = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['ChancesCreated', '만든 기회'], ['PassCompletionPercentage', '패스 성공', '%'], ['Corners', '코너킥']].map(function (r) {
+      var u = st(mh, r[0]), t = st(!mh, r[0]); if (u == null && t == null) return ''; u = u || 0; t = t || 0; var pu = u + t > 0 ? u / (u + t) * 100 : 50, f = function (v) { return r[2] === '%' ? Math.round(v) + '%' : r[2] === 2 ? v.toFixed(2) : Math.round(v); };
+      return '<div class="bd-sr2"><b class="' + (u > t ? 'w' : '') + '">' + f(u) + '</b><span><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + r[1] + '</em><span class="t"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'w' : '') + '">' + f(t) + '</b></div>';
+    }).join('');
+    var ev = (L.ev || []).slice(-6).reverse().map(function (e) { var ours = e.home === mh; return '<span class="' + (ours ? 'us' : '') + '"><b>' + (e.t != null ? e.t + '′' : '') + '</b>' + (e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + ' ' + esc(last(e.who || '')) + '</span>'; }).join('');
+    return '<div class="bd-u-flow"><div><h5>📈 흐름 <small>5분 단위 · 위 우리 · 아래 상대</small></h5><div class="bd-fbs">' + bars + '</div><div class="bd-fx"><span>0′</span><span>45′</span><span>90′</span></div>' + (ev ? '<h5>⏱️ 최근 장면</h5><div class="bd-evs">' + ev + '</div>' : '') + '</div><div><h5>📊 경기 기록 <small>' + esc(M.ourName || '우리') + ' · ' + esc(M.oppName || '상대') + '</small></h5>' + (rowsS || '<p class="bd-empty">팀 기록을 기다리는 중이에요</p>') + '</div></div>';
+  }
+  function underRisk(M, A) {
+    var left = Math.max(0, 90 - (M.min || 0));
+    var all = A.slots.filter(function (s) { return s.man; }).map(function (s) { var p = s.man; return { p: p, pos: s.pos, proj: p.cond != null ? Math.max(0, Math.round(p.cond - left * 0.22)) : null }; });
+    var low = all.filter(function (x) { return x.p.cond != null; }).sort(function (a, b) { return a.p.cond - b.p.cond; }).slice(0, 6);
+    var cards = all.filter(function (x) { return x.p.yellow; }), oc = M.live ? oppMen(M).men.filter(function (p) { return p.yellow; }) : [];
+    var bar = function (v, w) { return '<span class="bd-rb"><i style="width:' + v + '%;background:' + cc(v) + '"></i>' + (w != null ? '<u style="left:' + w + '%"></u>' : '') + '</span>'; };
+    return '<div class="bd-u-risk"><div><h5>🔋 체력 <small>지금 → 90′ 예상 (흰 선)</small></h5>' + (low.map(function (x) { return '<div class="bd-rk">' + face(x.p, 'xs') + '<b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small>' + bar(x.p.cond, x.proj) + '<em style="color:' + cc(x.p.cond) + '">' + x.p.cond + '%</em><small class="pj">→ ' + x.proj + '%</small></div>'; }).join('') || '<p class="bd-empty">체력 정보를 기다리는 중이에요</p>') + '</div>'
+      + '<div><h5>🟨 카드 위험 <small>우리</small></h5>' + (cards.length ? cards.map(function (x) { var df = LINE[x.pos] === 'def'; return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small><span class="bd-tag2 ' + (df ? 'd' : 'w') + '">' + (df ? '수비 · 위험 높음' : '조심') + '</span></div>'; }).join('') : '<p class="bd-empty">경고 받은 선수가 없어요 👍</p>')
+      + '<h5 style="margin-top:10px">🎯 상대 경고 <small>노려 볼 만한 선수</small></h5>' + (oc.length ? oc.map(function (p) { return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><span class="bd-tag2 g">돌파로 공략</span></div>'; }).join('') : '<p class="bd-empty">상대 경고 없음</p>') + '</div></div>';
+  }
+  function underHtml(M, A) {
+    var u = under();
+    return '<div class="bd-under"><div class="bd-uh">' + UNDERS.map(function (x) { return '<button data-bd-under="' + x[0] + '"' + (u === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><div class="bd-ub">' + (u === 'flow' ? underFlow(M) : u === 'risk' ? underRisk(M, A) : underOpp(M, A)) + '</div></div>';
   }
   function strength(d0, d1) {
     return '<div class="bd-str">' + ['def', 'mid', 'att'].map(function (l) {
@@ -274,7 +350,7 @@
       + '<h4>📝 변경 목록</h4>' + opsList(M)
       + '</div>';
     var applyTxt = M.live ? (B.busy ? '⏳ FM에 넣는 중…' : '✓ FM에 적용' + (B.paused ? '하고 경기 재개' : '')) : '📋 FM 팀 선발에 옮길 목록';
-    return '<div class="bd-pop">' + hd + '<div class="bd-body"><div class="bd-main">' + pitch(M, A) + bench(M, A) + '</div><div class="bd-tw"><div class="bd-twh"><b>📋 선수단</b><small>행을 끌어서 경기장에 놓아도 돼요 · 머리글을 누르면 정렬</small></div><div class="bd-tws">' + table(M, A) + '</div></div>' + right + '</div>'
+    return '<div class="bd-pop">' + hd + '<div class="bd-body"><div class="bd-main">' + pitch(M, A) + bench(M, A) + '</div><div class="bd-tw"><div class="bd-twh"><b>📋 선수단</b><small>행을 끌어서 경기장에 놓아도 돼요 · 머리글을 누르면 정렬</small></div><div class="bd-tws">' + table(M, A) + '</div>' + underHtml(M, A) + '</div>' + right + '</div>'
       + '<div class="bd-ft"><span class="bd-help">끌어다 놓기 = 자리 바꾸기·교체 · 두 명 눌러도 돼요 · <kbd>T</kbd> 열기/닫기 · <kbd>Ctrl+Z</kbd> 되돌리기</span>' + (M.live ? '<span class="bd-lock" title="FM이 경기 중 포메이션·역할 변경 신호를 아직 열어 주지 않았어요">🔒 포메이션·역할 변경은 확인 중</span>' : '')
       + (B.msg ? '<div class="bd-msg">' + B.msg + '</div>' : '') + '<button class="bd-go" data-bd-do="go"' + (B.busy || (!B.ops.length && !Object.keys(B.tw).length) ? ' disabled' : '') + '>' + applyTxt + '</button></div></div>';
   }
@@ -417,6 +493,7 @@
     }
     if ((b = t.closest('[data-bd-x]'))) { B.ops.splice(+b.getAttribute('data-bd-x'), 1); draw(); return; }
     if ((b = t.closest('[data-bd-tw]'))) { delete B.tw[b.getAttribute('data-bd-tw')]; draw(); return; }
+    if ((b = t.closest('[data-bd-under]'))) { try { localStorage.setItem('yagobi.board.under', b.getAttribute('data-bd-under')); } catch (er) { } draw(); return; }
     if ((b = t.closest('[data-bd-view]'))) { try { localStorage.setItem('yagobi.board.view', b.getAttribute('data-bd-view')); } catch (er) { } draw(); return; }
     if ((b = t.closest('[data-bd-sort]'))) { B.sort = b.getAttribute('data-bd-sort'); draw(); return; }
     if ((b = t.closest('[data-bd-rec]'))) { var R = recs(B._M, B._A)[+b.getAttribute('data-bd-rec')]; if (R) push(R.op); return; }
@@ -461,7 +538,7 @@
       '.bd-hb{margin-left:auto;display:flex;gap:16px}.bd-hb span{display:flex;flex-direction:column;align-items:center;font-size:10.5px;color:var(--mu,#8a98ad)}.bd-hb b{font-size:18px;color:#fff;line-height:1.1}',
       '.bd-btn{font:inherit;font-size:12px;border:1px solid #2c3d5c;background:#14223a;color:#dbe6f5;border-radius:9px;padding:6px 11px;cursor:pointer}.bd-btn:hover{border-color:#4ea1ff}.bd-btn:disabled{opacity:.4;cursor:default}.bd-btn.pri{background:#4ea1ff;border-color:#4ea1ff;color:#071322;font-weight:800}',
       '.bd-x{background:none;border:0;color:#8a98ad;font-size:18px;cursor:pointer;padding:0 4px}.bd-x:hover{color:#fff}',
-      '.bd-body{flex:1;min-height:0;display:grid;grid-template-columns:clamp(440px,25vw,600px) minmax(0,1fr) clamp(330px,19vw,410px);grid-template-rows:minmax(0,1fr);gap:12px;padding:12px 14px}',
+      '.bd-body{flex:1;min-height:0;display:grid;grid-template-columns:clamp(460px,28vw,700px) minmax(0,1fr) clamp(340px,21vw,460px);grid-template-rows:minmax(0,1fr);gap:12px;padding:12px 14px}',
       '.bd-main{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}',
       '.bd-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;scrollbar-width:thin}',
       '.bd-tw{min-height:0;display:flex;flex-direction:column;border:1px solid #1d2c47;border-radius:14px;background:#0d1627;overflow:hidden}.bd-twh{flex:none;display:flex;align-items:baseline;gap:10px;padding:9px 12px;border-bottom:1px solid #1d2c47}.bd-twh b{font-size:13.5px}.bd-twh small{font-size:11px;color:var(--mu,#8a98ad)}.bd-tws{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}',
@@ -478,16 +555,16 @@
       '.bd-fw{position:relative}',
       '.bd-f{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;padding:3px;background:conic-gradient(var(--c) var(--p),#ffffff1f 0);transition:transform .15s,box-shadow .15s}',
       '#bdOv img{-webkit-user-drag:none;user-select:none}.bd-f>.face,.bd-f>.initials,.bd-f>img{width:100%!important;height:100%!important;border-radius:50%;object-fit:cover;background:#0f1a2c;display:grid;place-items:center;font-size:13px;font-weight:800;color:#cfe0f7;margin:0}',
-      '.bd-f.sm{width:38px;height:38px;padding:2.5px}.bd-f.xs{width:26px;height:26px;padding:2px;flex:none}.bd-f.xs>*{font-size:9px}',
+      '.bd-f.sm{width:38px;height:38px;padding:2.5px}.bd-f.xs{width:21px;height:21px;padding:1.5px;flex:none}.bd-f.xs>*{font-size:9px}',
       '.bd-nm{font-weight:800;font-size:12.5px;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}',
       '.bd-ps{font-size:10px;font-weight:800;color:#cfe0f7;background:#0b1424cc;border-radius:6px;padding:0 6px;line-height:16px}.bd-ps.meh{background:#7a5410;color:#ffe2a6}.bd-ps.bad{background:#8a1f2b;color:#ffd0d6}',
       '.bd-pk.mv .bd-nm{color:#ffe9a8}.bd-pk.sub .bd-nm{color:#8ff0b6}.bd-pk s{font-size:10px;color:#ff9a9a;text-decoration:none}',
       '.bd-r{position:absolute;top:-4px;right:-12px;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;border-radius:7px;padding:0 5px;line-height:17px;background:#5b6b82}.bd-bc .bd-r,.bd-t .bd-r{position:static}',
       '.bd-r.gg{background:#1f9d55}.bd-r.g{background:#2fb36a}.bd-r.o{background:#e08a1e}.bd-r.r{background:#d64545}',
       '.bd-cd{position:absolute;top:0;left:-4px;width:9px;height:12px;border-radius:2px}.bd-cd.y{background:#ffd43b}.bd-cd.r{background:#ff3b3b}',
-      '.bd-g,.bd-a{position:absolute;bottom:-3px;display:flex}.bd-g{left:-8px}.bd-a{right:-8px}.bd-g svg,.bd-a svg{width:15px;height:15px;margin-left:-6px;filter:drop-shadow(0 1px 1px #000)}.bd-g svg:first-child,.bd-a svg:first-child{margin-left:0}',
+      '.bd-g,.bd-a{position:absolute;bottom:-3px;display:flex}.bd-g{left:-8px}.bd-a{right:-8px}.bd-g svg,.bd-a svg{width:17px;height:17px;margin-left:-6px;filter:drop-shadow(0 1px 1px #000)}.bd-g svg:first-child,.bd-a svg:first-child{margin-left:0}',
       '.bd-j{position:absolute;top:-4px;left:-8px;color:#fff;background:#d64545;border-radius:50%;width:16px;height:16px;font-size:11px;display:grid;place-items:center}',
-      '.bd-cm{position:absolute;top:-6px;left:-20px;font-size:9.5px;font-weight:800;color:#fff;background:#22a35a;border-radius:8px;padding:0 4px;line-height:15px;box-shadow:0 1px 3px #0008}.bd-cmt{font-style:normal;font-size:10px;font-weight:800;color:#22c55e;background:#22c55e1f;border-radius:7px;padding:0 5px;margin-left:4px}.bd-in{position:absolute;bottom:-2px;right:-6px;background:#2fb36a;color:#fff;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;font-size:12px}',
+      '.bd-cm{position:absolute;top:50%;transform:translateY(-50%);left:-26px;font-size:9.5px;font-weight:800;color:#fff;background:#22a35a;border-radius:8px;padding:0 4px;line-height:15px;box-shadow:0 1px 3px #0008}.bd-cmt{font-style:normal;font-size:10px;font-weight:800;color:#22c55e;background:#22c55e1f;border-radius:7px;padding:0 5px;margin-left:4px}.bd-ga{display:inline-flex;gap:5px;align-items:center;vertical-align:middle;margin-left:4px}.bd-ga b{display:inline-flex}.bd-ga svg{width:15px;height:15px;margin-left:-6px;filter:drop-shadow(0 1px 1px #000a)}.bd-ga b svg:first-child{margin-left:0}.bd-ci .bd-ga{margin:1px 0 0}.bd-in{position:absolute;bottom:-2px;right:-6px;background:#2fb36a;color:#fff;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;font-size:12px}',
       '.bd-pk.ghost{cursor:default}.bd-gh{width:50px;height:50px;border-radius:50%;border:2px dashed #ff6b6b;display:grid;place-items:center;color:#ff9a9a;font-weight:800;font-size:11px;background:#ff3b3b14;animation:bdPulse 1.6s ease-in-out infinite}@keyframes bdPulse{50%{box-shadow:0 0 0 6px #ff3b3b22}}',
       '.bd-drag{position:fixed!important;z-index:9999;pointer-events:none;transform:translate(-50%,-55%) scale(1.12) rotate(-2deg);filter:drop-shadow(0 10px 18px #000c);opacity:.95}',
       '.bd-vw{display:flex;border:1px solid #2c3d5c;border-radius:9px;overflow:hidden}.bd-vw button{font:inherit;font-size:11.5px;background:#0f1a2e;color:#8a98ad;border:0;padding:6px 10px;cursor:pointer}.bd-vw button.on{background:#4ea1ff;color:#071322;font-weight:800}',
@@ -516,12 +593,27 @@
       '.bd-ops{display:flex;flex-direction:column;gap:4px}.bd-op{display:flex;align-items:center;gap:8px;font-size:12.5px;background:#132039;border:1px solid #1f3050;border-radius:9px;padding:5px 9px;animation:bdIn .3s ease-out}.bd-op span{flex:1}.bd-op button{background:none;border:0;color:#8a98ad;cursor:pointer}.bd-op .o{color:#ff9a9a}.bd-op .i{color:#8ff0b6}@keyframes bdIn{from{opacity:0;transform:translateY(-4px)}}',
       '.bd-empty{margin:0;font-size:12px;color:var(--mu,#8a98ad);line-height:1.5}',
       // table
-      '.bd-t{width:100%;height:100%;border-collapse:collapse;font-size:12.5px}.bd-t td.nm b{font-size:13px}.bd-t th{position:sticky;top:0;background:#111d33;color:#8a98ad;font-weight:600;font-size:11px;text-align:left;padding:6px 8px;cursor:pointer;white-space:nowrap;z-index:1}.bd-t th.on{color:#fff}.bd-t th.on::after{content:" ▼";font-size:8px}',
-      '.bd-t td{padding:5px 8px;border-top:1px solid #16223a;white-space:nowrap}.bd-t tbody tr:nth-child(even) td{background:#ffffff04}.bd-t tr{cursor:grab}.bd-t tr:hover td{background:#14233f}.bd-t tr.sel td{background:#4ea1ff22}.bd-t tr.bn td{opacity:.88}.bd-t tr.bn:first-of-type td{border-top:2px solid #2c3d5c}',
-      '.bd-t td.nm{display:flex;align-items:center;gap:7px}.bd-t td.nm span{display:flex;flex-direction:column}.bd-t td.nm small{font-size:10px;color:#7f8ea6}.bd-t .dim{color:#4a5870}',
+      '.bd-t{width:100%;border-collapse:collapse;font-size:11.5px}.bd-t td.nm b{font-size:12px}.bd-t th{position:sticky;top:0;background:#111d33;color:#8a98ad;font-weight:600;font-size:11px;text-align:left;padding:5px 6px;cursor:pointer;white-space:nowrap;z-index:1}.bd-t th.on{color:#fff}.bd-t th.on::after{content:" ▼";font-size:8px}',
+      '.bd-t td{padding:2px 6px;height:27px;border-top:1px solid #16223a;white-space:nowrap}.bd-t tbody tr:nth-child(even) td{background:#ffffff04}.bd-t tr{cursor:grab}.bd-t tr:hover td{background:#14233f}.bd-t tr.sel td{background:#4ea1ff22}.bd-t tr.bn td{opacity:.88}.bd-t tr.bn:first-of-type td{border-top:2px solid #2c3d5c}',
+      '.bd-t td.nm{display:flex;align-items:center;gap:6px;height:27px;box-sizing:border-box}.bd-t td.nm span{display:flex;align-items:baseline;gap:6px}.bd-t td.nm small{font-size:10px;color:#7f8ea6}.bd-t .dim{color:#4a5870}',
       '.bd-tp{font-style:normal;font-size:10px;font-weight:800;border-radius:5px;padding:1px 6px;background:#2c3d5c;color:#fff;display:inline-block;min-width:30px;text-align:center}.bd-tp.gk{background:#b8860b}.bd-tp.def{background:#2f6fd0}.bd-tp.mid{background:#2fa36a}.bd-tp.att{background:#d0483f}.bd-tp.b{background:#3a465a}.bd-tp.meh{box-shadow:0 0 0 2px #f0b04a}',
-      '.bd-bar{display:inline-block;width:46px;height:6px;border-radius:4px;background:#1a2740;overflow:hidden;vertical-align:middle;margin-right:5px}.bd-bar em{display:block;height:100%}',
+      '.bd-bar{display:inline-block;width:38px;height:6px;border-radius:4px;background:#1a2740;overflow:hidden;vertical-align:middle;margin-right:5px}.bd-bar em{display:block;height:100%}',
       '.bd-sr{font-size:12px}.bd-sr.gg,.bd-sr.g{color:#3ccf7a}.bd-sr.o{color:#f0b04a}.bd-sr.r{color:#ff6b6b}',
+      '.bd-tws{flex:none!important;max-height:56%}.bd-under{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid #1d2c47;background:linear-gradient(180deg,#0f1b30,#0c1526)}',
+      '.bd-uh{flex:none;display:flex;gap:4px;padding:8px 10px 0}.bd-uh button{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:9px 9px 0 0;padding:7px 14px;background:transparent;color:#8a98ad;cursor:pointer}.bd-uh button.on{background:#16264a;color:#fff;box-shadow:inset 0 2px 0 #4ea1ff}',
+      '.bd-ub{flex:1;min-height:0;overflow:auto;padding:10px 12px;background:#16264a55;scrollbar-width:thin}.bd-ub h5{margin:0 0 6px;font-size:12.5px}.bd-ub h5 small{font-weight:400;color:#8a98ad;font-size:10.5px;margin-left:4px}.bd-note{font-size:10.5px;color:#6f7f98;margin:6px 0 0}',
+      '.bd-u-opp{display:grid;grid-template-columns:minmax(220px,32%) 1fr;gap:14px;height:100%}.bd-u-r{min-width:0;display:flex;flex-direction:column;gap:6px}',
+      '.bd-opp{position:relative;min-height:280px;height:100%;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(180deg,#2a1c3f 0 6.25%,#251838 6.25% 12.5%);box-shadow:inset 0 0 0 2px #ffffff1c}.bd-opp>i{position:absolute;border:2px solid #ffffff22;pointer-events:none}',
+      '.bd-op2{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px}.bd-op2 .d{position:relative;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:8.5px;font-weight:800;color:#fff;background:#7b3fd0;border:2px solid #fff9}.bd-op2.hot .d{background:#ff4d6d;box-shadow:0 0 0 4px #ff4d6d44,0 0 16px #ff4d6d}.bd-op2 .bd-r{position:absolute;top:-7px;left:18px;right:auto;white-space:nowrap;font-size:9.5px;line-height:14px}.bd-op2 span{font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;display:flex;align-items:center}.bd-op2 .bd-cd{top:-2px;left:-5px;width:7px;height:9px}',
+      '.bd-duels{display:flex;flex-direction:column;gap:4px}.bd-duel{display:grid;grid-template-columns:70px minmax(0,1fr) 46px minmax(0,1fr);align-items:center;gap:8px;padding:5px 8px;border-radius:9px;background:#ffffff07;border-left:3px solid #5b6b82}.bd-duel.g{border-color:#3ccf7a}.bd-duel.d{border-color:#ff5d6c}.bd-duel>em{font-style:normal;font-size:10.5px;color:#8a98ad}.bd-duel .l,.bd-duel .r{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:0}.bd-duel .l{justify-content:flex-end}',
+      '.bd-duel strong{text-align:center;font-size:11px;border-radius:7px;padding:2px 0;background:#ffffff10}.bd-duel strong.g{background:#3ccf7a26;color:#7fe0a6}.bd-duel strong.d{background:#ff5d6c26;color:#ffb3b3}.bd-du{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;white-space:nowrap}.bd-du .bd-r{position:static;font-size:9.5px;line-height:14px}.bd-du small{font-size:10px}.bd-cdi{display:inline-block;width:7px;height:10px;border-radius:1.5px}.bd-cdi.y{background:#ffd43b}',
+      '.bd-thr{display:flex;flex-wrap:wrap;gap:6px}.bd-thr span{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:9px;background:#ff4d6d14;border:1px solid #ff4d6d40;font-size:12px}.bd-thr i{font-style:normal;font-weight:800;color:#ff8fa3}.bd-thr small{color:#8a98ad;font-size:10.5px}.bd-thr .bd-r{position:static;font-style:normal}',
+      '.bd-u-flow{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}.bd-fbs{display:flex;gap:3px;height:130px;position:relative}.bd-fbs:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed #2a3a55}.bd-fbs:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #ffffff22}.bd-fb{flex:1;display:flex;flex-direction:column}.bd-fb .u,.bd-fb .d{flex:1;display:flex}.bd-fb .u{align-items:flex-end}.bd-fb .d{align-items:flex-start}.bd-fb u{display:block;width:100%;border-radius:3px}.bd-fb .u u{background:linear-gradient(0deg,#2f7de0,#4ea1ff)}.bd-fb .d u{background:linear-gradient(180deg,#d0483f,#ff6b6b)}.bd-fb.fut{opacity:.25}',
+      '.bd-fx{display:flex;justify-content:space-between;font-size:10px;color:#6f7f98;margin:2px 0 8px}.bd-evs{display:flex;flex-wrap:wrap;gap:5px}.bd-evs span{font-size:11.5px;padding:3px 8px;border-radius:8px;background:#ffffff0a}.bd-evs span.us{background:#4ea1ff1f}.bd-evs b{margin-right:4px;color:#8a98ad}',
+      '.bd-sr2{display:grid;grid-template-columns:40px 1fr 62px 1fr 40px;align-items:center;gap:6px;font-size:11.5px;margin-bottom:6px}.bd-sr2 em{font-style:normal;text-align:center;color:#8a98ad;font-size:10.5px}.bd-sr2 b{text-align:center;color:#c8d4e6}.bd-sr2 b.w{color:#fff}.bd-sr2 span{height:7px;border-radius:4px;background:#1a2740;display:flex;justify-content:flex-end;overflow:hidden}.bd-sr2 span i{display:block;background:#4ea1ff}.bd-sr2 span.t{justify-content:flex-start}.bd-sr2 span.t i{background:#ff6b6b}',
+      '.bd-u-risk{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}.bd-rk{display:flex;align-items:center;gap:7px;font-size:12px;padding:4px 0;border-bottom:1px solid #ffffff08}.bd-rk>small{color:#8a98ad;font-size:10.5px;min-width:30px}.bd-rk em{font-style:normal;font-weight:800;font-size:11.5px}.bd-rk .pj{color:#8a98ad}',
+      '.bd-rb{position:relative;flex:1;height:7px;border-radius:4px;background:#1a2740}.bd-rb i{display:block;height:100%;border-radius:4px}.bd-rb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;border-radius:1px}',
+      '.bd-tag2{margin-left:auto;font-size:10.5px;font-weight:700;border-radius:7px;padding:1px 7px}.bd-tag2.d{background:#ff5d6c26;color:#ffb3b3}.bd-tag2.w{background:#f0b04a26;color:#ffd59a}.bd-tag2.g{background:#3ccf7a26;color:#7fe0a6}',
       // footer
       '.bd-ft{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #233350;background:#0d1628}.bd-help{font-size:11.5px;color:var(--mu,#8a98ad)}.bd-help kbd,.bd-open kbd{font:inherit;font-size:10px;border:1px solid #3a4a66;border-radius:4px;padding:0 4px}',
       '.bd-lock{font-size:11px;color:#8a98ad;border:1px dashed #3a4a66;border-radius:8px;padding:2px 8px}',
