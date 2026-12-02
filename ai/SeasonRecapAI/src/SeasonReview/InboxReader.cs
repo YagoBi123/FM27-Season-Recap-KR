@@ -89,13 +89,25 @@ namespace SeasonReview
             _manager = Get(_managerKey)?.Get(); _team = Get(_teamKey)?.Get();
             if (_manager == null) { if (_frames > 150) End("no manager"); return; }
             // FM's inbox lists, fullest first. Which one answers on this build is logged.
-            string m = Container(Root + ".m0", _manager, _team, _manager);
-            SetNode(m + ".Number", TypedValue.Create(ListMax));
-            _lists.Add(("more", Bind(m, "HumanPortalMoreMessages")));
-            string f = Container(Root + ".m1", _manager, _team, _manager);
-            SetNode(f + ".PortalMessagesTab", TypedValue.Create(0));
-            _lists.Add(("filtered", Bind(f, "HumanPortalFilteredMessages")));
-            string u = Container(Root + ".m2", _manager, _team, _manager);
+            // The full list's context values are not known yet (2026-12-03: Number=80 and tab 0 gave nothing), so a few
+            // candidates are read and the fullest wins; the log line names each one's count.
+            int k = 0;
+            foreach (int num in new[] { 0, 1, 20 })
+            {
+                string m = Container(Root + ".m" + (k++), _manager, _team, _manager);
+                SetNode(m + ".Number", TypedValue.Create(num));
+                _lists.Add(("more" + num, Bind(m, "HumanPortalMoreMessages")));
+            }
+            foreach (int tab in new[] { 0, 1, 2 })
+            {
+                string f = Container(Root + ".m" + (k++), _manager, _team, _manager);
+                SetNode(f + ".PortalMessagesTab", TypedValue.Create(tab));
+                SetNode(f + ".StringType", TypedValue.Create(""));
+                _lists.Add(("filtered" + tab, Bind(f, "HumanPortalFilteredMessages")));
+            }
+            string an = Container(Root + ".m" + (k++), _manager, _team, _manager);
+            _lists.Add(("allnews", Bind(an, "AllNews")));
+            string u = Container(Root + ".m" + (k++), _manager, _team, _manager);
             _lists.Add(("new", Bind(u, "HumanPortalNewMessages")));
             _lists.Add(("unread", Bind(u, "HumanPortalUnreadMessages")));
             _stage = Stage.Lists; _frames = 0;
@@ -108,21 +120,18 @@ namespace SeasonReview
             if (got.All(g => g.Obj == null) && _frames < 120) return;
             var objs = new List<Il2CppSystem.Object>();
             var ids = new HashSet<IntPtr>();
-            foreach (var (name, obj) in got)
-            {
-                var list = obj == null ? new List<Il2CppSystem.Object>() : Enumerate(obj, ListMax);
-                _lines.Add(name + " " + list.Count);
-                // The two full lists answer for the whole inbox; new + unread only when neither does.
-                if (list.Count == 0) continue;
-                if ((name == "new" || name == "unread") && _source != null && _source != "new+unread") continue;
-                if (name == "filtered" && _source == "more") continue;
-                _source = name == "new" || name == "unread" ? "new+unread" : _source ?? name;
+            var lists = got.Select(g => (g.Name, L: g.Obj == null ? new List<Il2CppSystem.Object>() : Enumerate(g.Obj, ListMax))).ToList();
+            _lines.Add(string.Join(" ", lists.Select(l => l.Name + "=" + l.L.Count)));
+            // The fullest whole-inbox list wins; new + unread together only when none of them answers.
+            var full = lists.Where(l => l.Name != "new" && l.Name != "unread" && l.L.Count > 0).OrderByDescending(l => l.L.Count).FirstOrDefault();
+            var use = full.L != null ? new[] { full } : lists.Where(l => l.Name == "new" || l.Name == "unread").ToArray();
+            _source = full.L != null ? full.Name : "new+unread";
+            foreach (var (name, list) in use)
                 foreach (var o in list)
                 {
                     var p = o; var w = o?.TryCast<TypedValue>(); if (w != null) p = w.Get();
                     if (p != null && ids.Add(p.Pointer)) objs.Add(p);
                 }
-            }
             foreach (var p in objs.Take(ListMax))
             {
                 string c = Container(Root + ".i" + (_n++).ToString("X"), p, null, _manager);
@@ -141,11 +150,13 @@ namespace SeasonReview
             if (answered < _items.Count && _frames < 120) return;
             if (_frames < 12) return;
             int acts = 0;
-            foreach (var pend in _items)
+            var seenIds = new HashSet<string>();
+            foreach (var pend in _items.ToList())
             {
                 var c = pend.Item.Id;
                 var it = pend.Item;
                 it.Id = T(pend, "UniqueId") ?? T(pend, "NewsItemId") ?? c;
+                if (!seenIds.Add(it.Id)) { _items.Remove(pend); continue; } // new and unread hold the same message
                 it.Title = Clean(T(pend, "NewsTitleString")); it.Sender = Clean(T(pend, "NewsPersonSender.Name"));
                 it.SenderTeam = Clean(T(pend, "NewsPersonSenderTeam.Name"));
                 it.Body = CleanBody(T(pend, "NewsBodyString")) ?? Clean(T(pend, "NewsFirstBubbleSpeechString"));
