@@ -508,7 +508,7 @@
     sys('mod', rnd(MODL[k]), {}, 0); burst(k, { p: s.best ? last(s.best.name) : '' }, rint(BURST[k][0], BURST[k][1]), 16000);
     donate(k, { p: s.best ? last(s.best.name) : '' }, 5000, k === 'ftW' && chance(0.4)); if (k === 'ftW') donate(k, { p: s.best ? last(s.best.name) : '' }, 10000);
     staffSay('bj', k, {}, 2000);
-    setTimeout(function () { try { econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, 40000);   // after the final-whistle donations
+    setTimeout(function () { try { econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, 11000);   // jacob "정산 카드 바로": right after the final-whistle gifts (5 s, 10 s)
     setTimeout(function () { try { momStart(C.snap || s); } catch (e) { } }, 9000);
     try { (s.men || []).forEach(function (p) { if ((p.goals || 0) >= 3 && p.name) cardAdd('hat', '🎩', last(p.name), '해트트릭 · ' + p.goals + '골'); }); if (k === 'ftW' && C.econ && C.econ.parts.some(function (p) { return p && p[2] === '결승'; })) cardAdd('fin', '🏆', C.ctx.cs + ' 우승', '결승 ' + s.us + '-' + s.ts + ' 승리'); } catch (e) { }
     highlight('🏁', '경기 종료 ' + s.us + '-' + s.ts); setTimeout(function () { fcSave(true); }, 30000);
@@ -1098,7 +1098,15 @@
     } catch (e) { return ''; }
   }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L); L.seen = 1; fcSave(true); }
-  if (!IS_OV) setInterval(function () { try { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))); if (m && m.live && !ft) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (L && !L.seen && Date.now() - L.at > (ft ? 12000 : 45000) && !SH_OPEN && !document.hidden) setShow(true); /* jacob: on the full-time screen too, 12 s after the settle */ } catch (e) { } }, 4000);
+  // the settlement card (jacob "정산카드 바로 나오게 / 끝나고 라커룸 대화하고"): right after the settle at full time; never over FM's
+  // team talk (it steps aside and comes back when the talk is over); after a match ended outside the app, when 야고비 is opened.
+  if (!IS_OV) setInterval(function () { try {
+    var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
+    if (m && m.live && !ft) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (!L) return;
+    var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
+    if (talk) { if (el) { el.remove(); L.wait = 1; } return; }
+    if ((!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden) { L.wait = 0; setShow(true); }
+  } catch (e) { } }, 1500);
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
   function shApply() {
     var b = document.body; if (!b || !FC) return;
