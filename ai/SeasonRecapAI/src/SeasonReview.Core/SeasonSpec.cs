@@ -387,7 +387,7 @@ namespace SeasonReview
             spec.List(Team + ".Players", new Spec { AwardHistory = true, PlayerPath = "", PlayerInjuryHistory = true }.Value(
                 "Name", "Age", "ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
                 "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", InjuryHistory.PlayerSeasonCount,
-                "FullContract.EndDate", "FullContract.Wage", "SquadNumber")
+                "FullContract.EndDate", "FullContract.Wage", "SquadNumber", "ClubJoinDate")
                 .Value(YouthValues)
                 .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 80, Players);
 

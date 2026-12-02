@@ -821,6 +821,8 @@ namespace SeasonReview
             public int? card, wage, number;
             public double rating;
             public bool injured, joinedMid, keeper;
+            /// <summary>v5.17.1: the day he joined the club (yyyy-MM-dd), when the game gives it.</summary>
+            public string joined;
             public int line = -1;
             public int[] stats;
             public string wageText;
@@ -1151,7 +1153,7 @@ namespace SeasonReview
                     goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2), card = p.CardOverall,
                     contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
-                    joinedMid = p.JoinedMidSeason,
+                    joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined),
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,

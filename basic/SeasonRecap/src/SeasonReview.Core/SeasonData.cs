@@ -72,6 +72,8 @@ namespace SeasonReview
 
         /// <summary>End of the player's contract, when the game gives it (FullContract.EndDate).</summary>
         public DateTime? ContractEnd;
+        /// <summary>v5.17.1: the day he joined the club (ClubJoinDate), for 입단 몇 년 차.</summary>
+        public DateTime? ClubJoined;
         /// <summary>Weekly wage in pounds, when the game gives it (FullContract.Wage).</summary>
         public double? WeeklyWage;
         /// <summary>Shirt number, when the game gives it (SquadNumber).</summary>
@@ -882,6 +884,7 @@ namespace SeasonReview
                     AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
                     Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
                     ContractEnd = Date(p.Get("FullContract.EndDate")),
+                    ClubJoined = Date(p.Get("ClubJoinDate")),
                     WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue"))),
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
                     Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
