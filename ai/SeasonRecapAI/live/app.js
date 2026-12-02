@@ -12407,6 +12407,10 @@
         if (feed.ev.k === 'half') { if (cur.half) same = true; cur.half = true; }
         if (feed.ev.k === 'chat') { cur.chatSaid = cur.chatSaid || {}; cur.chatAt = min; if (feed.ev.cid) cur.chatSaid[feed.ev.cid] = 1; if (ev && ev.k === 'chat') ev = null; }
         if (cur.log.some(function (l) { return l.text === feed.ev.text; })) same = true;
+        // v5.18.5 (jacob: "비서시스템이 이상해진 거 같아"): both windows saw the same goal on the same tick and each worded it
+        // its own way, so the app and the panel over the game said different things. The line already in the feed wins.
+        var fm = parseInt(feed.ev.when, 10);
+        if (same && ev && ev.k === feed.ev.k && (ev.title || '') === (feed.ev.title || '') && !cur.log.some(function (l) { return l.text === feed.ev.text; }) && (isNaN(fm) || Math.abs(fm - min) <= 2)) same = false;
         if (!same) { ev = feed.ev; ev.at = Date.now(); cur.said = min; cur.log.unshift(ev); if (cur.log.length > 6) cur.log.pop(); return ev; }
       }
     } catch (e) { }
@@ -12589,7 +12593,9 @@
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), ev = null, now = Date.now();
     try { localStorage.setItem('yagobi.capalive', String(now)); } catch (e) { } // tells the main panel a caption window exists (older Yagobi.exe has none)
-    try { ev = coachMatchTick(d); } catch (e) { }
+    // v5.18.5: the caption no longer thinks up lines of its own (each window talking gave different words for one
+    // goal). It shows what the 비서 just said in the app or the panel, from the shared feed.
+    try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
     if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now, hold: ev.k === 'half' ? 14000 : 8000 };
     var E = state.capEv, show = live && E && now - E.at < E.hold && now - (state.ovSeen || 0) < 8000;
     if (state.ovMove) { show = true; E = { text: '여기를 잡고 끌어서 옮기세요 · 완료는 Esc', k: 'move', when: '' }; }
