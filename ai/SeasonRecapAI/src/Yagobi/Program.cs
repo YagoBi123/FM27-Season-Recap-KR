@@ -241,6 +241,7 @@ namespace Yagobi
         private bool _popped, _popWasHidden, _popWasMin;
         private IntPtr _popBehind;
         private DateTime _popKeep;
+        private IntPtr _popFg;
         private System.Windows.Forms.Timer _popTimer;
 
         private void Pop(bool on)
@@ -259,7 +260,7 @@ namespace Yagobi
                     _popBehind = fg;
                     if (_popWasHidden || _popWasMin) ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE
                     SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
-                    _popped = true; OverlayForm.MainUp = true;
+                    _popped = true; OverlayForm.MainUp = true; _popFg = fg;
                     if (_popTimer == null)
                     {
                         _popTimer = new System.Windows.Forms.Timer { Interval = 400 };
@@ -269,6 +270,18 @@ namespace Yagobi
                             if ((DateTime.UtcNow - _popKeep).TotalSeconds > 15) { Pop(false); return; }
                             // jacob: FM and Yagobi are one set. The user went to another app (browser etc.): the set stays behind it.
                             var f = GetForegroundWindow();
+                            if (f == Handle)
+                            {
+                                // The user clicked into Yagobi: it is simply the front window now (no topmost), so Alt+Tab and
+                                // the taskbar work as usual. The next 3D clip still hands the focus back to FM.
+                                _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
+                                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040);
+                                YLog.Write("하이라이트: 사용자가 야고비를 고름");
+                                return;
+                            }
+                            if (f != _popFg && f != IntPtr.Zero && IsFm(f) && _popFg != IntPtr.Zero && !IsFm(_popFg)) { Pop(false); YLog.Write("하이라이트: 사용자가 FM을 고름"); return; }
+                            if (f != IntPtr.Zero) _popFg = f;
+                            if (IsFm(f) && IsIconic(f)) { Pop(false); return; }
                             if (f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f))
                             {
                                 _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
