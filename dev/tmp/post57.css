@@ -3817,3 +3817,4 @@ body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; positi
 .sbx-l1 .sbx-co .co-chips span, .sbx-facup .sbx-co .co-chips span, .sbx-friendly .sbx-co .co-chips span { background: rgba(0,0,0,.07); }
 .sbx-retro .sbx-co { display: block !important; } .sbx-retro .sbx-co .co-box { background: linear-gradient(180deg, #fff, #d6dbe4); color: #10234f; } .sbx-retro .sbx-co .co-b > p { color: #10234f; } .sbx-retro .sbx-co .co-b > b { color: #0c2d8a; }
 @media (max-width: 1100px) { .sbx-co .co-chips { display: none; } .sbx-co .co-box { border-radius: 14px; } }
+@media (min-width: 1800px) { .sbx-cofull .sbx .sbx-team b { font-size: 30px; } .sbx-cofull .sbx .mtc-crest { width: 80px; height: 80px; } .sbx-cofull .sbx .sbx-score { font-size: 72px; } .sbx-cofull .sbx .sc > .sbx-lg { height: 64px; } }
