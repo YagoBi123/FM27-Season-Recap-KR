@@ -70,7 +70,7 @@ namespace SeasonReview
             {
                 _hx = new HarmonyLib.Harmony("yagobi.uispy");
                 var pre = new HarmonyLib.HarmonyMethod(typeof(UiSpy).GetMethod(nameof(PreInterop), BindingFlags.NonPublic | BindingFlags.Static));
-                foreach (var t in new[] { typeof(FM.GamePlugin.GameInteropSubsystem), typeof(FM.GamePlugin.GamePlugin) })
+                foreach (var t in new[] { typeof(FM.GamePlugin.GameInteropSubsystem) })
                 {
                     try
                     {
@@ -97,20 +97,51 @@ namespace SeasonReview
                 if (!_on) return;
                 string id; try { id = ((FM.GamePlugin.InteropEventIDs)__0).ToString(); } catch (Exception) { id = "?"; }
                 string tgt = "null", dat = "null";
-                try { if (__1 != null) tgt = Show(__1); } catch (Exception) { tgt = "!"; }
-                try
-                {
-                    if (__2 != null)
-                    {
-                        string dt = ""; try { dt = __2.DataType?.FullName ?? ""; } catch (Exception) { }
-                        object v = null; try { v = __2.Get(); } catch (Exception) { }
-                        dat = dt + " = " + Show(v);
-                    }
-                }
-                catch (Exception) { dat = "!"; }
+                try { if (__1 != null) tgt = __1.GetPersistentIdentity() ?? "?"; } catch (Exception) { tgt = "!"; }
+                try { if (__2 != null) dat = Tv(__2, 0); } catch (Exception) { dat = "!"; }
                 Write(DateTime.Now.ToString("HH:mm:ss.fff") + " INTEROP " + id + " (" + __0 + ") | target=" + tgt + " | data=" + dat);
             }
             catch (Exception) { }
+        }
+
+        private static string Tv(SI.Core.TypedValue tv, int depth)
+        {
+            if (tv == null) return "null";
+            Il2CppSystem.Object v = null; try { v = tv.Get(); } catch (Exception) { }
+            return Val(v, depth);
+        }
+        private static string Val(Il2CppSystem.Object v, int depth)
+        {
+            if (v == null) return "null";
+            string tn = "?"; try { tn = v.GetIl2CppType().FullName; } catch (Exception) { }
+            try
+            {
+                switch (tn)
+                {
+                    case "SI.Core.DynamicNumber": return "num:" + v.Unbox<SI.Core.DynamicNumber>().GetDouble();
+                    case "System.Int32": return "i:" + v.Unbox<int>();
+                    case "System.UInt32": return "u:" + v.Unbox<uint>();
+                    case "System.Int64": return "l:" + v.Unbox<long>();
+                    case "System.Boolean": return "b:" + v.Unbox<bool>();
+                    case "System.Single": return "f:" + v.Unbox<float>();
+                    case "System.String": return "\"" + v.ToString() + "\"";
+                    case "SI.Interop.InteropReference": return "ref:" + v.Cast<SI.Interop.InteropReference>().GetPersistentIdentity();
+                    case "SI.Core.Record":
+                        if (depth > 3) return "Record{…}";
+                        var sb = new StringBuilder("Record{");
+                        int i = 0;
+                        foreach (var kv in v.Cast<SI.Core.Record>())
+                        {
+                            if (i++ > 0) sb.Append(", ");
+                            if (i > 40) { sb.Append("…"); break; }
+                            sb.Append(kv.Key).Append('=').Append(Tv(kv.Value, depth + 1));
+                        }
+                        return sb.Append('}').ToString();
+                }
+            }
+            catch (Exception e) { return tn + "(!" + e.GetType().Name + ")"; }
+            string txt = ""; try { txt = v.ToString(); } catch (Exception) { }
+            return tn + (txt.Length > 0 && txt != tn ? "(" + (txt.Length > 200 ? txt.Substring(0, 200) : txt) + ")" : "");
         }
 
         private static int _uiN;
