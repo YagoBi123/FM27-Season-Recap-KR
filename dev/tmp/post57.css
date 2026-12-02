@@ -3942,3 +3942,16 @@ html.overlay #ovRoot.cap.fade { opacity: 0; }
   .sbx-cofull .sbx-co .co-box > :first-child { width: 46px !important; height: 46px !important; }
   .sbx-cofull .sbx-co .co-b > p { -webkit-line-clamp: 3; font-size: 14px; }
 }
+/* v5.18.3b (jacob "스코어보드는 가운데로"): the score sits in the middle of the whole board; an empty column on the left balances the 비서 on the right */
+@media (min-width: 1541px) {
+  .sbx-cofull .mtc-sb.sbx { grid-template-columns: minmax(300px, 24%) minmax(0,1fr) auto minmax(0,1fr) minmax(300px, 24%); }
+  .sbx-cofull .mtc-sb.sbx > .tm:not(.r) { grid-column: 2; }
+  .sbx-cofull .mtc-sb.sbx > .sc { grid-column: 3; }
+  .sbx-cofull .mtc-sb.sbx > .tm.r { grid-column: 4; }
+  .sbx-cofull .sbx-stat, .sbx-cofull .sbx-lt { grid-column: 2 / 5; }
+  .sbx-cofull .sbx-co { grid-column: 5; }
+}
+/* (jacob "골넣고하는거 세로로"): one goal per line under the team name */
+.sbx .sbx-nm .sb-g { flex-direction: column; flex-wrap: nowrap; gap: 1px; max-height: 5.6em; overflow: hidden; }
+.sbx .sbx-nm .sb-g.h { align-items: flex-end; } .sbx .sbx-nm .sb-g.a { align-items: flex-start; }
+@media (min-width: 1541px) and (max-width: 1799px) { .sbx-cofull .mtc-sb.sbx { grid-template-columns: minmax(240px, 20%) minmax(0,1fr) auto minmax(0,1fr) minmax(240px, 20%); column-gap: 16px; } .sbx-cofull .sbx .sbx-team b { font-size: 21px; } .sbx-cofull .sbx .mtc-crest { width: 48px; height: 48px; } .sbx-cofull .sbx .sbx-team { gap: 10px; } }
