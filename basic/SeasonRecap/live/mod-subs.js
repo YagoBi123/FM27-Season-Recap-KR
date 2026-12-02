@@ -287,5 +287,33 @@
   var barCore = bar;
   bar = function (d, m, mineHome) { var h = barCore(d, m, mineHome), b = htHook(d, m, mineHome); return b ? h.replace('<span class="qs-modes">', b + '<span class="qs-modes">') : h; };
 
+  // Space = FM's own play/pause, from Yagobi's live screen (not while typing). Needs the DLL's /api/match/pause.
+  var PZ = { on: false, at: 0, warned: 0 };
+  function pzLive() { try { var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done) && Y.state.view === 'game'; } catch (e) { return false; } }
+  function pzBadge() {
+    var b = document.getElementById('ygPause');
+    if (!PZ.on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'ygPause'; b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;background:#0b1220ee;border:1px solid #ffd166;color:#ffd166;font-weight:800;font-size:14px;padding:6px 16px;border-radius:999px;box-shadow:0 6px 20px #0008;pointer-events:none;letter-spacing:.3px'; document.body.appendChild(b); }
+    b.textContent = '⏸ 일시정지 · 스페이스로 다시 시작';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    var t = e.target, tag = t && t.tagName;
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (!pzLive()) return;
+    e.preventDefault();
+    fetch('/api/match/pause', { method: 'POST' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      if (j && j.state === 'queued') { PZ.on = !PZ.on; PZ.at = Date.now(); pzBadge(); try { Y.toast(PZ.on ? '⏸' : '▶', PZ.on ? '일시정지' : '다시 시작', PZ.on ? 'FM 경기를 멈췄어요' : 'FM 경기를 다시 시작했어요'); } catch (er) { } }
+    }).catch(function () { if (Date.now() - PZ.warned > 10000) { PZ.warned = Date.now(); try { Y.toast('⏸', '스페이스 일시정지', '다음 야고비 업데이트(FM을 끈 뒤 설치)부터 돼요'); } catch (er) { } } });
+  });
+  // The game's own state wins once the next read arrives (e.g. paused or resumed in FM itself).
+  setInterval(function () {
+    try {
+      var m = Y.state.data.liveMatch.match; if (!m || !m.live || m.done) { if (PZ.on) { PZ.on = false; pzBadge(); } return; }
+      if (Date.now() - PZ.at < 4000 || m.playing == null) return;
+      if (PZ.on && String(m.playing) === 'True') { PZ.on = false; pzBadge(); }
+    } catch (e) { }
+  }, 2000);
+
   Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
 })();

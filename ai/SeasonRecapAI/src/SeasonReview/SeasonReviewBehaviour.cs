@@ -124,12 +124,26 @@ namespace SeasonReview
 
         private readonly SubWriter _subWriter = new();
 
+        private static void PauseTick()
+        {
+            if (!PauseWrite.Take()) return;
+            try
+            {
+                if (!LiveMatch.LiveNow) { PauseWrite.Done("{\"state\":\"nomatch\"}"); return; }
+                if (!SI.Core.GameSubsystems.TryGet<SI.Core.EventSubsystem>(out var events) || events == null) { PauseWrite.Done("{\"state\":\"fail\"}"); return; }
+                events.SendEvent(FM.Match.MatchTogglePlayPauseEvent.GetPooled());
+                PauseWrite.Done("{\"state\":\"sent\",\"at\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "}");
+            }
+            catch (Exception e) { PauseWrite.Done("{\"state\":\"fail\"}"); try { Plugin.L?.LogWarning("pause: " + e.Message); } catch (Exception) { } }
+        }
+
         private void UpdateCore()
         {
             try
             {
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
                 _subWriter.Tick(); // v5.18 Quick Sub: substitutions asked for on the dashboard (never throws)
+                PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 if (LiveMatch.LiveNow) PitchFeed.Tick(); // v5.18: live 2D pitch, only while a page watches (never throws)
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 ParseHotkeys();
