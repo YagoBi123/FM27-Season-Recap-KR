@@ -12732,6 +12732,9 @@
     // a clock standing past the 90th minute for 20 s, and no shoot-out going on.
     var ckT = m ? String(m.time || '') : ''; if (state.capCk !== ckT) { state.capCk = ckT; state.capCkAt = now; }
     if (live && (mcMinute(m) || 0) >= 90 && now - (state.capCkAt || now) > 20000 && !(m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) show = false;
+    // v5.18.5c (jacob: the half-time bubble sat over FM's player list): the caption follows '보이는 때' like the panel:
+    // the 3D match only (default), or the whole match when '경기 중 계속' is picked.
+    if (m) { var on3c = live && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True')); if (on3c) state.cap3dAt = now; if (!(on3c || ovCfg().when === 'match' || (live && m.overview !== 'True' && now - (state.cap3dAt || 0) < 4000))) show = false; }
     if (state.ovMove) { show = true; E = { text: '여기를 잡고 끌어서 옮기세요 · 완료는 Esc', k: 'move', when: '' }; }
     // v5.18.5 (jacob: "보기 너무 별로고 사진은 더 크게", picked B): a big round photo and a speech bubble, the name
     // line (name · 비서 · minute) over it. Numbers stand out without italics.

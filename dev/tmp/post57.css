@@ -4523,3 +4523,5 @@ html.overlay #ovRoot.cap.idle .cap-row { filter: brightness(.86); }
 html.overlay #ovRoot.cap .cap-nm { margin: 0 0 5px 2px; }
 html.overlay #ovRoot.cap .cap-nm b, html.overlay #ovRoot.cap .cap-nm i { display: inline-block; background: #0b101a; padding: 1px 7px 2px; border-radius: 4px; line-height: 1.35; }
 html.overlay #ovRoot.cap .cap-nm i { margin-left: 4px; }
+/* v5.18.5c (jacob: "이러면 …은 의미 없을 듯"): every line is shown whole; the bubble grows instead of cutting it with "…". */
+html.overlay #ovRoot.cap p, html.overlay #ovRoot.cap p.cap-o { display: block; -webkit-line-clamp: unset; overflow: visible; }
