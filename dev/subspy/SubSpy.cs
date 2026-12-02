@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BepInEx;
+using BepInEx.Unity.IL2CPP;
+using FM.GamePlugin;
+using Il2CppInterop.Runtime;
+using SI.Core;
+using UnityEngine;
+
+namespace YagobiSubSpy
+{
+    /// <summary>
+    /// TEST ONLY (버밍엄 test save). Writes every event FM27's own screens send to the game while a match runs,
+    /// to BepInEx/SeasonReview/subspy.txt: event name, target type and the fields of the data sent
+    /// (hidden values skipped). Changes nothing in the game. Delete the DLL after the test.
+    /// </summary>
+    [BepInPlugin("fm27.yagobi.subspy", "Yagobi Sub Spy (test)", "0.1.0")]
+    public class Plugin : BasePlugin
+    {
+        internal static BepInEx.Logging.ManualLogSource L;
+        public override void Load()
+        {
+            L = Log;
+            Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<SpyBehaviour>();
+            AddComponent<SpyBehaviour>();
+        }
+    }
+
+    public class SpyBehaviour : MonoBehaviour
+    {
+        public SpyBehaviour(IntPtr ptr) : base(ptr) { }
+        private static bool _registered;
+        private static int _frames;
+        private static Il2CppSystem.Object _owner;
+        private static StreamWriter _out;
+        private static readonly Dictionary<string, int> Seen = new();
+
+        private void Update()
+        {
+            if (_registered || ++_frames % 120 != 0) return;
+            try
+            {
+                if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) return;
+                _owner = new Il2CppSystem.Object();
+                events.Register<EventToPlugin>(_owner, DelegateSupport.ConvertDelegate<Il2CppSystem.Action<EventToPlugin>>(new Action<EventToPlugin>(OnToPlugin)));
+                try { events.Register<FM.UI.SwapPlayersEvent>(_owner, DelegateSupport.ConvertDelegate<Il2CppSystem.Action<FM.UI.SwapPlayersEvent>>(new Action<FM.UI.SwapPlayersEvent>(OnSwap))); Write("swap listener on"); }
+                catch (Exception e) { Write("swap listener failed: " + e.Message); }
+                _registered = true;
+                Write("listening");
+            }
+            catch (Exception e) { _registered = true; Write("failed: " + e); }
+        }
+
+        private static void Write(string line)
+        {
+            try
+            {
+                Plugin.L.LogWarning("subspy: " + line);
+                if (_out == null)
+                {
+                    string dir = Path.Combine(Paths.BepInExRootPath, "SeasonReview");
+                    Directory.CreateDirectory(dir);
+                    _out = new StreamWriter(Path.Combine(dir, "subspy.txt"), true) { AutoFlush = true };
+                }
+                _out.WriteLine(System.DateTime.Now.ToString("HH:mm:ss.fff") + " " + line);
+            }
+            catch (Exception) { }
+        }
+
+        private static void OnSwap(FM.UI.SwapPlayersEvent e)
+        {
+            try
+            {
+                string s = "UI SwapPlayersEvent p1=" + e._Player1_k__BackingField + " p2=" + e._Player2_k__BackingField
+                    + " pos=" + e._SwapPosition_k__BackingField + " inPoss=" + e._IsInPossession_k__BackingField;
+                try { var r = e._EditSessionReference_k__BackingField; s += " session=" + (r == null ? "null" : r.GetIl2CppType().FullName + "[" + r.GetPersistentIdentity() + "]"); } catch (Exception x) { s += " session?" + x.Message; }
+                Write(s);
+            }
+            catch (Exception x) { Write("swap read failed " + x.Message); }
+        }
+
+        private static void OnToPlugin(EventToPlugin evt)
+        {
+            try
+            {
+                uint id = (uint)evt.ID;
+                string name = evt.ID.ToString();
+                if (Seen.TryGetValue(name, out int n) && n > 40) return;
+                Seen[name] = n + 1;
+                var target = evt.Target;
+                string t = "null";
+                if (target != null) { t = target.GetIl2CppType().FullName; try { t += "[" + target.GetPersistentIdentity() + "]"; } catch (Exception) { } }
+                var data = evt.DataToSend;
+                Write("EVENT " + name + " (" + id + ") target=" + t + " data=" + (data == null ? "null" : Describe(data)));
+            }
+            catch (Exception e) { Write("event read failed " + e.Message); }
+        }
+
+        private static string Describe(TypedValue v)
+        {
+            string type = "?";
+            try { var o = v.Get(); type = o == null ? "null" : o.GetIl2CppType().FullName; } catch (Exception) { }
+            string s = "?";
+            try { s = v.AsString(); } catch (Exception) { }
+            if (s != null && s.Length > 80) s = s.Substring(0, 80);
+            string extra = "";
+            try { var r = v.Get()?.TryCast<SI.Interop.InteropReference>(); if (r != null) extra = "[" + r.GetPersistentIdentity() + "]"; } catch (Exception) { }
+            return type + extra + " '" + s + "' " + Dump(v, 0);
+        }
+
+        private static readonly string[] Hidden = { "ability", "potential", "hidden", "debug", "proneness", "personality", "adaptability", "ambition", "controversy", "loyalty", "pressure", "professional", "sportsmanship", "temperament", "consistency", "dirtiness", "importantmatches", "versatility", "susceptib", "injuryrisk", "riskfactor" };
+        private static bool IsHidden(string name)
+        {
+            foreach (var f in Hidden) if (name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        private static string NameOf(uint id)
+        {
+            try { return SI.Bindable.Bindings.Node.s_propertyIdentifierSet?.GetInfo(id)?.Name ?? ("#" + id); } catch (Exception) { return "#" + id; }
+        }
+
+        private static string Dump(TypedValue value, int depth)
+        {
+            try
+            {
+                var dynamic = value?.Get()?.TryCast<SI.Bindable.DynamicReference>();
+                if (dynamic == null) return "";
+                var dictionary = dynamic.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>();
+                int count = dictionary.Count;
+                if (count == 0 || count > 80) return "{" + count + "}";
+                var keys = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<uint>(count);
+                dictionary.Keys.CopyTo(keys, 0);
+                var sb = new System.Text.StringBuilder("{");
+                foreach (uint id in keys)
+                {
+                    string name = NameOf(id);
+                    if (IsHidden(name)) continue;
+                    if (!dictionary.TryGetValue(id, out var field) || field == null) { sb.Append(name).Append("=null; "); continue; }
+                    string type = "?";
+                    try { var o = field.Get(); type = o == null ? "null" : o.GetIl2CppType().Name; } catch (Exception) { }
+                    string text = "?";
+                    try { text = field.AsString(); } catch (Exception) { }
+                    if (text != null && text.Length > 60) text = text.Substring(0, 60);
+                    sb.Append(name).Append('=').Append(type).Append(':').Append(text);
+                    if (depth < 2 && type == "DynamicReference") sb.Append(Dump(field, depth + 1));
+                    else if (type != null && type.EndsWith("Reference"))
+                    {
+                        try { var r = field.Get().TryCast<SI.Interop.InteropReference>(); if (r != null) sb.Append('[').Append(r.GetPersistentIdentity()).Append(']'); } catch (Exception) { }
+                    }
+                    sb.Append("; ");
+                }
+                return sb.Append('}').ToString();
+            }
+            catch (Exception e) { return "{dump failed " + e.Message + "}"; }
+        }
+    }
+}
