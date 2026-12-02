@@ -100,6 +100,9 @@ namespace SeasonReview
         public DateTime? IntDebut;
         /// <summary>The value range the club's scouts give (text as the game shows it), when known.</summary>
         public string ValueMin, ValueMax;
+        /// <summary>v5.19: the scout's one-line verdict as the game words it (shown, never scored), and whether a scout is on him now.</summary>
+        public string ScoutLine;
+        public bool? BeingScouted;
         /// <summary>v5.12: the division of a shortlisted player's club, when the game gives it.</summary>
         public string DivisionName;
         public string IntCaps, ClubName, NationName;
@@ -281,6 +284,8 @@ namespace SeasonReview
         public List<PlayerSeason> YouthPlayers = new();
         /// <summary>v5.2: the manager's shortlist and the club's captains.</summary>
         public List<PlayerSeason> Shortlist = new();
+        /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list and the scouting centre's players.</summary>
+        public List<PlayerSeason> SearchList = new(), ScoutedList = new();
         /// <summary>v5.13: the last fixture with its match stats, as read (the dashboard's match report).</summary>
         public GameRecord LastMatchRaw;
         /// <summary>v5.15: our team with its training read (see TrainingRead).</summary>
@@ -704,6 +709,54 @@ namespace SeasonReview
             if (v < 0 || v > 100) return null;
             return (int)Math.Round(v);
         }
+        /// <summary>v5.2/v5.19: a list of other clubs' players for the scouting desk (shortlist, search list, scouting centre).
+        /// The first key that gives any player wins; names are unique within the list.</summary>
+        private static void ReadScoutList(GameRecord r, List<PlayerSeason> into, int max, params string[] keys)
+        {
+            foreach (var key in keys)
+            {
+                if (into.Count > 0) break;
+                foreach (var p in r.Items(key))
+                {
+                    var name = Text(p.Get("Name"));
+                    if (name == null || into.Any(x => x.Name == name) || into.Count >= max) continue;
+                    var player = new PlayerSeason
+                    {
+                        Name = name,
+                        PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
+                        Age = Int(p.Get("Age")) ?? 0,
+                        BestPosition = Text(p.Get("BestPositionShortString")),
+                        BestRole = Text(p.Get("BestRole")),
+                        ClubName = Text(p.Get("Club.Name")),
+                        ClubId = TrophyPack.DatabaseId(p.Get("Club.UniqueId")),
+                        NationName = Text(p.Get("Nation.Name")),
+                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                    };
+                    // v5.12: season numbers, contract and division for the scouting desk (each optional).
+                    try
+                    {
+                        player.Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0;
+                        player.Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason"));
+                        player.Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0;
+                        player.Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0;
+                        player.AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2);
+                        player.Minutes = Int(p.Get("Minutes.PropertyValue")) ?? Int(p.Get("Minutes")) ?? 0;
+                        player.ContractEnd = Date(p.Get("FullContract.EndDate"));
+                        player.WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue")));
+                        player.DivisionName = Text(p.Get("Club.Division.Name"));
+                    }
+                    catch (Exception) { /* optional */ }
+                    ReadYouthFields(p, player);
+                    try
+                    {
+                        player.ScoutLine = Text(p.Get("ShortScoutRecommendation"));
+                        player.BeingScouted = Text(p.Get("IsBeingScouted")) is string bs ? bs == "1" || bs.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
+                    }
+                    catch (Exception) { /* optional */ }
+                    into.Add(player);
+                }
+            }
+        }
         private static void ReadYouthFields(GameRecord p, PlayerSeason player)
         {
             try
@@ -795,43 +848,10 @@ namespace SeasonReview
                 }
             data.Captain = Text(r.Get(SeasonSpec.Team + ".Captain.Name"));
             data.ViceCaptain = Text(r.Get(SeasonSpec.Team + ".ViceCaptain.Name"));
-            foreach (var key in new[] { SeasonSpec.Shortlist, SeasonSpec.Shortlist2 })
-            {
-                if (data.Shortlist.Count > 0) break;
-                foreach (var p in r.Items(key))
-                {
-                    var name = Text(p.Get("Name"));
-                    if (name == null || data.Shortlist.Any(x => x.Name == name) || data.Shortlist.Count >= SeasonSpec.ShortlistMax) continue;
-                    var player = new PlayerSeason
-                    {
-                        Name = name,
-                        PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
-                        Age = Int(p.Get("Age")) ?? 0,
-                        BestPosition = Text(p.Get("BestPositionShortString")),
-                        BestRole = Text(p.Get("BestRole")),
-                        ClubName = Text(p.Get("Club.Name")),
-                        ClubId = TrophyPack.DatabaseId(p.Get("Club.UniqueId")),
-                        NationName = Text(p.Get("Nation.Name")),
-                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
-                    };
-                    // v5.12: season numbers, contract and division for the scouting desk (each optional).
-                    try
-                    {
-                        player.Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0;
-                        player.Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason"));
-                        player.Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0;
-                        player.Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0;
-                        player.AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2);
-                        player.Minutes = Int(p.Get("Minutes.PropertyValue")) ?? Int(p.Get("Minutes")) ?? 0;
-                        player.ContractEnd = Date(p.Get("FullContract.EndDate"));
-                        player.WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue")));
-                        player.DivisionName = Text(p.Get("Club.Division.Name"));
-                    }
-                    catch (Exception) { /* optional */ }
-                    ReadYouthFields(p, player);
-                    data.Shortlist.Add(player);
-                }
-            }
+            ReadScoutList(r, data.Shortlist, SeasonSpec.ShortlistMax, SeasonSpec.Shortlist, SeasonSpec.Shortlist2);
+            // v5.19: the scouting pool (each list on its own: one that fails or is empty leaves the others as they are).
+            try { ReadScoutList(r, data.SearchList, SeasonSpec.SearchMax, SeasonSpec.SearchList); } catch (Exception) { /* optional */ }
+            try { ReadScoutList(r, data.ScoutedList, SeasonSpec.ScoutedMax, SeasonSpec.ScoutedList); } catch (Exception) { /* optional */ }
 
             try
             {

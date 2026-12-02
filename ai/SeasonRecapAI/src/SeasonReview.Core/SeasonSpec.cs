@@ -54,6 +54,10 @@ namespace SeasonReview
         public const string YouthPlayers = "YouthPlayers", YouthPlayers2 = "YouthPlayers2", Promises = "Promises", HappinessIssues = "HappinessIssues";
         // v5.2: the manager's shortlist (the game's path is tried two ways; an empty list hides the comparison).
         public const string Shortlist = "Shortlist", Shortlist2 = "Shortlist2";
+        /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list (the 선수 검색 screen, first rows in
+        /// the game's own order) and the scouting centre's players (scout reports). Both optional: an empty list hides its part.</summary>
+        public const string SearchList = "SearchList", ScoutedList = "ScoutedList";
+        public const int SearchMax = 60, ScoutedMax = 40;
         /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
         public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
         /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
@@ -419,6 +423,11 @@ namespace SeasonReview
                 .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
             spec.List("GameCurrentManager.HumanSelectedShortlist", scout, ShortlistMax, Shortlist);
             spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
+            // v5.19: the scouting pool. Same visible values as the shortlist, plus what the scout's report line says
+            // (the game's own text; never used for Yagobi's scores) and whether a scout is on him now.
+            var pooled = new Spec { PlayerPath = "" }.Value(scout.Values.ToArray()).Value("ShortScoutRecommendation", "IsBeingScouted");
+            spec.List("GameCurrentManager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchList);
+            spec.List("GameCurrentManager.ScoutingCentreActions.Players", pooled, ScoutedMax, ScoutedList);
             // The manager's promises to players, and the dressing room's open issues.
             // v5.14.2: the club's rivals as the club screen lists them (for the coach's derby talk).
             spec.List(Club + ".FierceRivals", new Spec().Value(RivalNames), 12, RivalsFierce);
