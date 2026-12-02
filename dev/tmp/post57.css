@@ -4023,3 +4023,20 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .today .td-goal { container-type: inline-size; container-name: tdgoal; }
 @container tdgoal (max-width: 470px) { .today .tg-ow:has(.tg-riv) > .tg-odds .xp { display: none; } }
 @container tdgoal (max-width: 360px) { .today .tg-riv > span .rr-swap { display: none; } .today .tg-ow > .tg-odds span { padding: 2px 5px; } }
+
+/* v5.18.3 (jacob: "좀 더 이해하기 좋게"): 비서 설정 in four groups, a preview with three presets on top, the rarely used ones folded away */
+.co-set .co-quick { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; align-items: stretch; margin: 6px 0 14px; }
+.co-set .co-quick .co-try { margin: 0; display: flex; align-items: center; }
+.co-set .co-presets { display: grid; gap: 6px; align-content: start; } .co-set .co-presets > span { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.co-set .co-presets button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.co-set .co-presets button b { font-size: 13.5px; } .co-set .co-presets button small { font-size: 11.5px; color: var(--muted); }
+.co-set .co-presets button.on { border-color: var(--acc, #ff5a4d); box-shadow: inset 0 0 0 1px var(--acc, #ff5a4d); background: rgba(var(--acc-rgb, 255, 90, 77), .1); }
+.co-set .co-sec { margin: 0 0 12px; padding: 4px 14px 6px; border-radius: 14px; background: var(--card, var(--panel)); border: 1px solid var(--line); }
+.co-set .co-sec > h3, .co-set .co-sec > summary { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 4px; font-size: 14.5px; font-weight: 800; }
+.co-set .co-sec > h3 small, .co-set .co-sec > summary small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.co-set .co-sec > summary { cursor: pointer; list-style: none; padding: 4px 0 6px; } .co-set .co-sec > summary::-webkit-details-marker { display: none; }
+.co-set .co-sec > summary::after { content: '▸'; margin-left: auto; color: var(--muted); } .co-set details[open].co-sec > summary::after { content: '▾'; }
+.co-set .co-sec .co-row:first-of-type { border-top: 0; }
+.co-set .co-row > label { flex: 0 0 104px; font-weight: 700; font-size: 13px; }
+.co-set .co-row .co-hint { flex: 1 0 100%; margin: 0 0 0 114px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+@media (max-width: 640px) { .co-set .co-quick { grid-template-columns: 1fr; } .co-set .co-row .co-hint { margin-left: 0; } }
