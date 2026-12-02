@@ -122,13 +122,10 @@ namespace SeasonReview
             finally { try { NoteFrame(System.Diagnostics.Stopwatch.GetTimestamp() - frameStart); } catch (Exception) { } }
         }
 
-        private readonly SubWriter _subWriter = new();
-
         private void UpdateCore()
         {
             try
             {
-                _subWriter.Tick(); // v5.18 Quick Sub: substitutions asked for on the dashboard (never throws)
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();

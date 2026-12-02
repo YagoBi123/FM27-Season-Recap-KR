@@ -73,12 +73,11 @@
     }).join('');
     var S = signs(d, B), avgLv = Math.round(B.avg), trend = B.prevAvg != null ? B.avg - B.prevAvg : null;
     var head = '<div class="rm-top"><div class="rm-temp b' + avgLv + '"><small>라커룸 온도</small><b>' + LV[avgLv] + '</b><span>' + (trend == null ? '다음 주부터 변화가 보여요' : Math.abs(trend) < 0.15 ? '지난주와 비슷해요' : (trend > 0 ? '▲ 지난주보다 좋아졌어요' : '▼ 지난주보다 처졌어요')) + '</span></div><div class="rm-lines">' + lines + '</div></div>';
-    var AI = ''; try { AI = Y.mods.ai && Y.mods.ai.mood ? Y.mods.ai.mood(d, B, S) : ''; } catch (e) { AI = ''; } // v5.18: the coach's report
     return '<div class="card rmood"><h3>🗺️ 라커룸 분위기 지도<small>가로 = 출전 비중 · 세로 = 사기 · 선수를 누르면 자세히</small></h3>' + head
       + '<div class="rm-map"><div class="rm-quads">' + quads + '</div>' + dots + '<span class="rm-ax x">출전 많음 →</span><span class="rm-ax y">사기 좋음 ↑</span></div>'
       + '<p class="rm-key"><span><i class="k iss"></i>불만</span><span><i class="k pr"></i>약속 진행 중</span><span><i class="k inj"></i>부상</span><span>▲▼ 지난주보다</span></p>'
       + (S.length ? '<h4 class="ca-h">🚨 먼저 챙길 선수<small>불만 · 약속 마감 · 처진 사기 · 계약</small></h4><div class="rm-signs">' + S.map(function (s) { return '<div><i>' + s[1] + '</i><span><b>' + s[2] + '</b><small>' + esc(s[3]) + '</small></span></div>'; }).join('') + '</div>' : '<p class="rb-ok">😊 지금 급히 챙길 선수는 없어요.</p>')
-      + AI + '</div>';
+      + '</div>';
   }
   Y.mods.mood = { card: card, build: build };
 })();

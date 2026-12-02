@@ -53,8 +53,7 @@
       (c.aw || []).slice(0, 1).forEach(function (a) { facts.push(['🎖️', '감독상', esc(a)]); });
       var story = [r.div ? esc(r.div) + '에서' : '', r.pos ? (r.cur ? '지금 ' + r.pos + '위' : r.pos + '위로 마쳤어요') + (r.teams ? ' (' + r.teams + '팀 중)' : '') : (r.cs.position ? esc(r.cs.position) : ''), r.cs.outcome ? '· ' + esc(r.cs.outcome) : ''].filter(Boolean).join(' ');
       P.push('<div class="bk-ch h-' + r.h[2] + '"><span class="bk-no">제' + (i + 1) + '장</span><h2>' + r.h[0] + ' ' + esc(r.cur ? '지금 쓰는 중 · ' + r.h[1] : r.h[1]) + '</h2><p class="bk-meta"><b>' + esc(r.x.season) + '</b> · ' + esc(r.x.club || '') + '</p>'
-        + (function () { var A = null; try { A = Y.mods.ai && Y.mods.ai.bookChapter ? Y.mods.ai.bookChapter(d, r) : null; } catch (e) { A = null; } // v5.18: the AI writer's chapter
-          return (A && A.story ? '<p class="bk-story ai">' + A.story + '</p>' : '<p class="bk-story">' + (story || '이 시즌의 기록은 짧아요.') + '</p>') + (A && A.bar ? A.bar : ''); })()
+        + '<p class="bk-story">' + (story || '이 시즌의 기록은 짧아요.') + '</p>'
         + (r.w != null ? '<div class="bk-rec"><span><b>' + r.w + '</b>승</span><span><b>' + (r.dr || 0) + '</b>무</span><span><b>' + (r.l || 0) + '</b>패</span>' + (r.gf != null ? '<span><b>' + r.gf + ':' + (r.ga || 0) + '</b>득실</span>' : '') + (r.pts != null ? '<span><b>' + r.pts + '</b>승점</span>' : '') + '</div>' : '')
         + (r.tro.length ? '<div class="bk-tro">' + r.tro.slice(0, 4).map(function (t) { return '<span>' + Y.compPic(t, 'tr-pic sm') + '<small>' + esc(t) + '</small></span>'; }).join('') + '</div>' : '')
         + (facts.length ? '<ul class="bk-facts">' + facts.slice(0, 5).map(function (f) { return '<li><i>' + f[0] + '</i><small>' + f[1] + '</small><b>' + f[2] + '</b></li>'; }).join('') + '</ul>' : (r.cur ? '' : '<p class="bk-none">야고비를 쓰기 전의 시즌이라 세부 기록은 게임의 커리어 기록만 있어요.</p>'))

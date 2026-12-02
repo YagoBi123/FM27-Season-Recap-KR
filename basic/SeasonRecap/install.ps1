@@ -1,17 +1,10 @@
-﻿param([string] $GameDir, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes')
+﻿param([string] $GameDir, [switch] $FromSetup)
 
 $ErrorActionPreference = 'Stop'
 # Build tools write their messages as UTF-8: without this their Korean text is garbled in Windows PowerShell 5.1.
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 try { $OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 $SteamAppId = '4530370'
-
-# -Quiet: started by the Yagobi setup program (Yagobi-Setup.exe), which shows its own window. Nothing is asked
-# here then, and '@@' lines tell that window which step is running (an ordinary console run shows none of them).
-function Mark([string] $Text) {
-    if (-not $Quiet) { return }
-    try { [Console]::Out.WriteLine('@@' + $Text); [Console]::Out.Flush() } catch { }
-}
 $LoaderUri = 'https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip'
 $LoaderHash = '5b63d7d0e92a2448ccd13b738ff95ff1cc1026c6d718555d4df8e6c824953ac4'
 $SdkVersion = '10.0.404'
@@ -262,7 +255,6 @@ function Copy-LoaderFiles([string] $Source, [string] $Destination) {
 }
 
 function Install-Loader([string] $Folder, [string] $WorkFolder) {
-    Mark 'step loader'
     Write-Host '게임에서 모드를 읽는 데 필요한 파일을 준비하고 있습니다.'
     $zip = Join-Path $WorkFolder 'bepinex.zip'
     $staged = Join-Path $WorkFolder 'loader'
@@ -278,16 +270,12 @@ function Get-GameProcess([string] $Folder) {
     }
 }
 
-function Wait-ForGameExit([string] $Folder, [string] $Why = 'game') {
-    if (-not (Get-GameProcess $Folder)) { return }
-    Mark "wait $Why"
+function Wait-ForGameExit([string] $Folder) {
     while (Get-GameProcess $Folder) { Start-Sleep -Seconds 1 }
-    Mark 'wait-end'
 }
 
 function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $InteropPaths) {
     if (-not (Get-MissingFiles $Folder $InteropPaths)) { return }
-    Mark 'step firstrun'
     Write-Host 'FM27이 열리면 메인 메뉴까지 기다린 뒤 게임을 종료해 주세요. 종료하면 설치를 이어갑니다.'
     $detected = $false
     try {
@@ -296,7 +284,7 @@ function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $Inte
         for ($seconds = 0; $seconds -lt 45; $seconds++) {
             if (Get-GameProcess $Folder) {
                 $detected = $true
-                Wait-ForGameExit $Folder 'firstrun'
+                Wait-ForGameExit $Folder
                 break
             }
             if (-not (Get-MissingFiles $Folder $InteropPaths)) {
@@ -307,14 +295,7 @@ function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $Inte
         }
     }
     catch { Write-Host 'FM27 자동 실행을 확인하지 못했습니다.' }
-    if (-not $detected -and $Quiet) {
-        # The setup window asks the person to start FM27 from Steam; the files appear on that start.
-        Mark 'wait firstrun-manual'
-        for ($seconds = 0; $seconds -lt 3600 -and -not (Get-GameProcess $Folder) -and (Get-MissingFiles $Folder $InteropPaths); $seconds++) { Start-Sleep -Seconds 1 }
-        Mark 'wait-end'
-        Wait-ForGameExit $Folder 'firstrun'
-    }
-    elseif (-not $detected) {
+    if (-not $detected) {
         [void] (Read-Host 'Steam에서 FM27을 열고 메인 메뉴에 도착하면 종료한 뒤 Enter를 눌러 주세요')
         Wait-ForGameExit $Folder
     }
@@ -379,7 +360,6 @@ function Get-Sdk([string] $CacheFolder, [string] $WorkFolder, [bool] $Old = $fal
     if (Test-Sdk $dotnet) { return $dotnet }
 
     if ($Old) { Write-Host '이 PC의 윈도우에 맞는 빌드 도구(.NET SDK 8)를 사용합니다.' }
-    Mark 'step sdk'
     Write-Host '모드를 만들 때 필요한 도구(.NET SDK, 약 300MB)를 자동으로 내려받습니다. 처음 한 번만 시간이 걸립니다(인터넷 속도에 따라 수 분~20분).'
     $zip = Join-Path $WorkFolder ("sdk-$version.zip")
     $staged = Join-Path $WorkFolder ("sdk-$version")
@@ -425,13 +405,11 @@ function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
     Write-Host "BepInEx를 be.793으로 바꾸면 해결됩니다. 지금 쓰는 BepInEx는 지우지 않고 BepInEx\backup-be$build 폴더에 옮겨 둡니다."
     Write-Host '(다른 모드도 같은 BepInEx를 씁니다. 대부분 새 버전에서도 그대로 동작합니다.)'
     $answer = ''
-    if ($Quiet) { $answer = $ReplaceLoader }
-    else { try { $answer = Read-Host 'BepInEx를 be.793으로 바꿀까요? [Y/n]' } catch { $answer = 'y' } }
+    try { $answer = Read-Host 'BepInEx를 be.793으로 바꿀까요? [Y/n]' } catch { $answer = 'y' }
     if ($answer -and $answer.Trim() -match '^(n|no|아니|ㄴ)') {
         Write-Host 'BepInEx를 그대로 두었습니다. 이대로면 시즌 결산이 게임 정보를 읽지 못할 수 있습니다.' -ForegroundColor Yellow
         return
     }
-    Mark 'step loader-update'
     $zip = Join-Path $WorkFolder 'bepinex-update.zip'
     $staged = Join-Path $WorkFolder 'loader-update'
     Receive-VerifiedZip $LoaderUri $zip 'SHA256' $LoaderHash
@@ -489,7 +467,6 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
         Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
         Wait-ForGameExit $Folder
     }
-    Mark 'step copy'
     Write-Host '시즌 결산 모드 파일을 복사하고 있습니다.'
     $target = Join-Path $Folder "BepInEx/plugins/$Name"
     [void] [IO.Directory]::CreateDirectory($target)
@@ -526,7 +503,6 @@ function Install-SeasonRecap([string] $RequestedGame) {
     $steamGame = Find-SteamGame @(Get-SteamRoots)
     $folder = Resolve-GameFolder $RequestedGame $steamGame
     Write-Host "게임 폴더  $folder"
-    Mark 'step start'
     if (Get-GameProcess $folder) {
         Write-Host 'FM27을 종료하면 설치를 시작합니다.'
         Wait-ForGameExit $folder
@@ -566,7 +542,6 @@ function Install-SeasonRecap([string] $RequestedGame) {
                 Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
                 Wait-ForGameExit $folder
             }
-            Mark 'step build'
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
             & $dotnet build $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
             Stop-BuildServers $dotnet
@@ -598,7 +573,6 @@ function Install-SeasonRecap([string] $RequestedGame) {
                 catch { Write-Host 'Yagobi 아이콘을 만들지 못했습니다. 게임 안 결산 창의 Yagobi 버튼으로 여세요.' }
             }
         }
-        Mark 'step done'
         Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green
     }
     finally {
@@ -620,7 +594,6 @@ if ($MyInvocation.InvocationName -ne '.') {
     try { Install-SeasonRecap $GameDir }
     catch {
         Write-Host "설치를 완료하지 못했습니다. $($_.Exception.Message)" -ForegroundColor Red
-        Mark ('fail ' + ($_.Exception.Message -replace '[\r\n]+', ' '))
         if ($installLog) { Write-Host "문제가 계속되면 이 파일을 보내 주세요: $installLog" -ForegroundColor Yellow }
         # Where it failed, for the report (the window shows it too, in grey).
         try { Write-Host ("위치: " + $_.InvocationInfo.PositionMessage + "`n" + $_.ScriptStackTrace) -ForegroundColor DarkGray } catch { }

@@ -45,12 +45,12 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("Yagobi training spy: event read failed " + e.Message); }
         }
 
-        internal static string SafeIdentity(SI.Interop.InteropReference r)
+        private static string SafeIdentity(SI.Interop.InteropReference r)
         {
             try { return r.GetPersistentIdentity(); } catch (Exception) { return "?"; }
         }
 
-        internal static string Describe(TypedValue v)
+        private static string Describe(TypedValue v)
         {
             string type = "?";
             try { var o = v.Get(); type = o == null ? "null" : o.GetIl2CppType().FullName; } catch (Exception) { }

@@ -4,7 +4,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>SeasonRecapAI</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>5.18.4</Version>
+    <Version>5.17.5</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -55,10 +55,6 @@
     <GameReference Include="$(BepInExDir)/interop/SI.Bindable.Reference.Core.dll" />
     <GameReference Include="$(BepInExDir)/interop/SI.Interop.dll" />
     <GameReference Include="$(BepInExDir)/interop/FM.UI.dll" />
-    <!-- v5.18 live 2D pitch: the game's own 2D match picture (read only). -->
-    <GameReference Include="$(BepInExDir)/interop/FM.Match.dll" />
-    <GameReference Include="$(BepInExDir)/interop/SI.Match.dll" />
-    <GameReference Include="$(BepInExDir)/interop/Unity.Mathematics.dll" />
     <Reference Include="@(GameReference)" Private="false" />
   </ItemGroup>
 
