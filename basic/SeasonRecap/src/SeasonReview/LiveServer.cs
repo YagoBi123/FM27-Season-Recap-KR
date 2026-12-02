@@ -220,6 +220,18 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", answer);
                         return;
                     }
+                    if (method == "POST" && path == "/api/match/sub")
+                    {
+                        // v5.18 Quick Sub: substitutions for the running match; sent on the game's main thread.
+                        string body = ReadBody(stream, rest, length);
+                        Send(stream, 200, "application/json; charset=utf-8", SubWrite.Queue(body));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/match/sub")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", SubWrite.Status);
+                        return;
+                    }
                     if (method == "GET" && path == "/api/training/apply")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", TrainingWrite.Status);
