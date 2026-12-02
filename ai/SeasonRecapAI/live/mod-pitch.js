@@ -464,6 +464,10 @@
     function b(v) { return v === 1 ? 'True' : v === 0 ? 'False' : null; }
     var m = { time: f.t, overview: b(f.o), highlight: b(f.h), replay: b(f.r), playing: b(f.p), commentary: b(f.c), banner: b(f.b), cs: f.cs, ms: f.ms };
     if (m.time && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
+    // v5.18.8: the DLL's look ahead at FM's next 3D clip (ld: current slice, chosen clip start/end, pacer target).
+    // Logged whenever the chosen clip changes, to measure how early a clip is known before FM shows it.
+    var ld = f.ld; S.ld = ld || null;
+    if (ld && cfg().pop && (ld.hs !== S.ldHs || ld.nx !== S.ldNx)) { S.ldHs = ld.hs; S.ldNx = ld.nx; host('log:[다음 장면] ' + (m.time || '') + ' cur ' + ld.cur + ' hs ' + ld.hs + ' he ' + ld.he + ' nx ' + ld.nx + ' (' + (ld.hs - ld.cur) + ' 남음)'); }
     swTick(m, S.live, 'q');
   }
 
