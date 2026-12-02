@@ -3852,3 +3852,18 @@ html.overlay #ovRoot.cap p { margin: 0; font-size: 15.5px; line-height: 1.42; fo
 html.overlay #ovRoot.cap p b { color: var(--acc, #ff5a4d); font-weight: 800; margin-right: 7px; }
 html.overlay #ovRoot.cap button { margin-left: 8px; font-size: 12.5px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; cursor: pointer; }
 html.overlay #ovRoot.cap.fade { opacity: 0; }
+/* v5.18.2b (jacob "비서 말 오른쪽에"): on wide screens the 비서 sits in the board's right column, stacked */
+@media (min-width: 1541px) {
+  .sbx-cofull .mtc-sb.sbx { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) minmax(320px, 26%); column-gap: 22px; }
+  .sbx-cofull .mtc-sb.sbx > .tm, .sbx-cofull .mtc-sb.sbx > .sc { grid-row: 1; }
+  .sbx-cofull .sbx-stat, .sbx-cofull .sbx-lt { grid-column: 1 / 4; }
+  .sbx-cofull .sbx-co { grid-column: 4; grid-row: 1 / span 3; align-self: stretch; justify-self: stretch; width: auto; display: flex; }
+  .sbx-cofull .sbx-co .co-box { flex: 1; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; }
+  .sbx-cofull .sbx-co .co-box > :first-child { width: 56px !important; height: 56px !important; }
+  .sbx-cofull .sbx-co .co-b { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .sbx-cofull .sbx-co .co-b > p { -webkit-line-clamp: 4; font-size: 14.5px; line-height: 1.5; }
+  .sbx-cofull .sbx-co .co-chips { flex-wrap: wrap; }
+  .sbx-cofull .sbx-wm { right: auto; left: -60px; }
+  .sbx-cofull .sbx-sty { right: auto; left: 12px; }
+}
+@media (min-width: 1541px) { .sbx-cofull .sbx-co .co-box { align-items: center; } }
