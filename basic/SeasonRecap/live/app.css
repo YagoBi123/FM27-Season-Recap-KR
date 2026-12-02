@@ -7881,3 +7881,8 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
 .bxv-g:not(.scr) > .bx-g, .bxv-g:not(.scr) > .bx-g small, .bxv-g:not(.scr) > .bx-g > span > i { opacity: 1 !important; color: #6b7280 !important; }
 .bxv-g:not(.scr) > .bx-g b { color: #121722 !important; }
 .bxv-f:not(.scr) .bx-t, .bxv-f:not(.scr) .bx-d, .bxv-f:not(.scr) .bx-em { height: 60px; } .bxv-f:not(.scr) .bx-d { font-size: 60px; } .bxv-f:not(.scr) .bx-em img { width: 44px; height: 44px; }
+/* glass (jacob 2026-12-02 picked 안 2): softer crest glow with no visible box edge */
+.bxv-e:not(.scr) .bx-t.h { background: radial-gradient(ellipse 42% 75% at 84% 50%, color-mix(in srgb, var(--hc) 42%, transparent), transparent 100%) !important; }
+.bxv-e:not(.scr) .bx-t.a { background: radial-gradient(ellipse 42% 75% at 16% 50%, color-mix(in srgb, var(--ac) 42%, transparent), transparent 100%) !important; }
+.bxv-e:not(.scr) .bx-t { overflow: visible; }
+.bxv-e:not(.scr) > .bx-g > .sbx-lt { background: rgba(14,20,34,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); border-radius: 8px; }
