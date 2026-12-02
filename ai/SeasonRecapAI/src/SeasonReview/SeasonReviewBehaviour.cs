@@ -123,6 +123,7 @@ namespace SeasonReview
         }
 
         private readonly SubWriter _subWriter = new();
+        private readonly ContinueWriter _continueWriter = new();
 
         private static void PauseTick()
         {
@@ -144,6 +145,7 @@ namespace SeasonReview
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
                 _subWriter.Tick(); // v5.18 Quick Sub: substitutions asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
+                _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
                 if (LiveMatch.LiveNow) PitchFeed.Tick(); // v5.18: live 2D pitch, only while a page watches (never throws)
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 ParseHotkeys();
