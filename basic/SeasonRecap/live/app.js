@@ -246,6 +246,7 @@
       try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
       // v5.19: the 교체 bar and the 🏟️ half-time popup are ready during our match whatever screen is open (the popup opens itself at half-time).
       try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
+      try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
       try { announce(prev, d); } catch (e) { }
       try { labTick(prev, d); } catch (e) { }
       try { labSnapTick(d); } catch (e) { }
@@ -2509,9 +2510,13 @@
     document.body.classList.toggle('pop-group', n > 1);
   }
   window.addEventListener('resize', function () { try { celebSlots(); } catch (e) { } });
+  // Big pop-ups (achievements, cards, trophies...) never cover a live match: they wait for the final whistle (the pack already did).
+  function matchOnNow() { try { var lm = state.data && state.data.liveMatch && state.data.liveMatch.match; return !!(lm && lm.live && !lm.done); } catch (e) { return false; } }
+  var celebWaitT = null;
   function nextCelebration() {
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
+    if (celebrateQueue.length && matchOnNow()) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 5000); return; }
     var room = celebRoom();
     for (var k = 0; k < room; k++) {
       var nx = celebrateQueue[0]; if (!nx) break;

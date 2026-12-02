@@ -5079,3 +5079,5 @@ html.overlay #ovRoot.cap .cap-nm i { background: #e7ebf2 !important; color: #5b6
 .ypt-fmb small{font-size:11px;opacity:.7}
 .ypt-fmb:hover{border-color:rgba(255,255,255,.3);background:rgba(24,32,52,.96)}
 body.theme-light .ypt-fmb{background:rgba(255,255,255,.95);color:#142033;border-color:rgba(0,0,0,.12)}
+/* big pop-ups wait for full time: during a live match they step aside (they come back after) */
+body.celeb-held .celebrate,body.celeb-held #popAll{display:none!important}
