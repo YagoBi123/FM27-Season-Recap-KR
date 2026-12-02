@@ -1185,8 +1185,8 @@
     var run = played >= (size * 2 - 2) * 0.75 && pos && (pos <= 3 || pos > size - 4) && K.f === 1 ? 1.3 : 1, gear = econGear();
     var fcN = 0; try { var FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (k) { if ((FF[k].don || 0) >= 10000) fcN++; }); } catch (e) { } var fcF = 1 + Math.min(0.2, fcN * 0.008);   // 💚 a bigger fan club gives a little more (up to +20%)
     var BM = m && m.live === false ? null : bigM(d), bp = bigPay(BM);
-    // ⚖️ shop v2 (2026-12-03): the catalog's 일반~전설 grew 3.35M → 4.40M Y (×1.31), so the base pay grew the same (230000 → 300000) to keep ~10 seasons
-    var T = 300000 * club * kf * kr * run * fcF * (1 + gear / 100) * bp;
+    // ⚖️ shop v2 (2026-12-03): the catalog's 일반~전설 grew 3.35M → 4.64M Y (×1.39), so the base pay grew the same (230000 → 320000) to keep ~10 seasons
+    var T = 320000 * club * kf * kr * run * fcF * (1 + gear / 100) * bp;
     return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club0, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null, club > club0 + 0.01 ? ['💪 약팀 응원', club / club0, '작은 구단일수록 팬들이 더 챙겨 줘요'] : null, bp > 1 ? ['🔥 ' + BM.label, bp, '빅 매치 날'] : null].filter(Boolean) };
   }
   function econScale() { return C && C.econ ? Math.max(0.3, Math.min(8, C.econ.T / 80000)) : 1; }
