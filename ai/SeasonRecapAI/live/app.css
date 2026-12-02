@@ -6560,3 +6560,30 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .mtc-live .msr > b.u { text-align: right; } .mtc-live .msr > b.t { text-align: left; }
 .sbx-l1 .sbx-hl, .sbx-facup .sbx-hl, .sbx-friendly .sbx-hl { --hl: #9a6a00; } .sbx-l1 .sbx-hl.on, .sbx-facup .sbx-hl.on, .sbx-friendly .sbx-hl.on { --hl: #d01818; }
 @media (prefers-reduced-motion: reduce) { .sbx-hl * { animation: none !important; } }
+
+/* v5.18.5: caption kept on for the whole match ('경기 내내'): an old line or the quiet line sits dimmer. */
+html.overlay #ovRoot.cap.idle { opacity: .72; }
+html.overlay #ovRoot.cap.idle p { font-weight: 500; color: #c9d1de; }
+
+/* v5.18.4: an injured player still on the pitch: red cross badge, red edge */
+.mtc-man.inj { box-shadow: inset 3px 0 0 #e5484d; background: color-mix(in srgb, #e5484d 9%, transparent); }
+.mtc-inj { display: inline-grid; place-items: center; width: 16px; height: 16px; font-style: normal; font-size: 12px; font-weight: 900; line-height: 1; color: #fff; background: #e5484d; border-radius: 4px; vertical-align: 1px; animation: mtcInj 1.6s ease-in-out infinite; }
+@keyframes mtcInj { 50% { opacity: .6; } }
+.mtc-injc { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: #e5484d; border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
+
+/* v5.18.5 caption redesign (B, speech bubble; jacob's pick): big round photo, name line, white bubble. Overrides the earlier caption rules. */
+html.overlay #ovRoot.cap { display: flex; align-items: flex-start; gap: 16px; width: max-content; min-width: 320px; max-width: 780px; padding: 8px 12px 14px 8px; background: transparent; border: 0; border-radius: 0; box-shadow: none; box-sizing: border-box; }
+html.overlay #ovRoot.cap .cap-ph { flex: none; display: block; padding: 7px; }
+html.overlay #ovRoot.cap .cap-ph .co-av { display: block; width: 96px !important; height: 96px !important; border: 0; border-radius: 50%; cursor: default; box-shadow: 0 0 0 4px #0b101a, 0 0 0 7px var(--acc, #ff5a4d), 0 8px 20px rgba(0,0,0,.5); }
+html.overlay #ovRoot.cap .cap-bd { flex: 1 1 auto; min-width: 0; margin-top: 6px; }
+html.overlay #ovRoot.cap .cap-nm { margin: 0 0 6px 4px; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); }
+html.overlay #ovRoot.cap .cap-nm b { font-size: 16px; font-weight: 800; color: #fff; margin: 0; }
+html.overlay #ovRoot.cap .cap-nm i { font-style: normal; margin-left: 7px; font-size: 13px; font-weight: 700; color: #ffb4ac; }
+html.overlay #ovRoot.cap p { position: relative; margin: 0; max-width: 620px; padding: 11px 18px 12px; background: #f7f8fb; color: #141a26; border-radius: 4px 18px 18px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.4); font-size: 17px; line-height: 1.5; font-weight: 600; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html.overlay #ovRoot.cap .cap-bd { position: relative; }
+html.overlay #ovRoot.cap .cap-bd:before { content: ""; position: absolute; left: -10px; top: 27px; border-top: 14px solid #f7f8fb; border-left: 11px solid transparent; }
+html.overlay #ovRoot.cap p b { color: inherit; margin: 0; }
+html.overlay #ovRoot.cap p .con { font-style: normal; font-weight: 800; color: #d63a2f; }
+html.overlay #ovRoot.cap button { margin: 8px 0 0; color: #fff; border-color: rgba(255,255,255,.5); background: rgba(10,14,22,.85); }
+html.overlay #ovRoot.cap.idle { opacity: .8; }
+html.overlay #ovRoot.cap.idle p { font-weight: 500; color: #4a5468; }
