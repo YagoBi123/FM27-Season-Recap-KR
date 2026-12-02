@@ -4206,7 +4206,7 @@ html.overlay #ovRoot.cap.sk-gold p .con { color: #9a3412; }
 html.overlay #ovRoot.cap.sk-gold .cap-ph .co-av { box-shadow: 0 0 0 4px #3a2a06, 0 0 0 8px #e6b93c, 0 0 18px rgba(230,185,60,.7) !important; }
 html.overlay #ovRoot.cap.sk-gold .cap-nm b { color: #fde68a; } html.overlay #ovRoot.cap.sk-gold .cap-nm i { color: #fcd34d; }
 html.overlay #ovRoot.cap.sk-gold .cap-nm b:before { content: "👑 "; }
-html.overlay #ovRoot.cap.sk-holo p { background: linear-gradient(120deg, #fdf2ff, #e0f2fe, #ecfccb, #fef9c3, #fdf2ff); background-size: 300% 100%; animation: skHolo 6s linear infinite; border-color: transparent; color: #1e1b4b; box-shadow: 0 0 0 2px rgba(167,139,250,.9), 0 0 18px rgba(167,139,250,.55) !important; }
+html.overlay #ovRoot.cap.sk-holo p { background: linear-gradient(120deg, #fdf2ff, #e0f2fe, #ecfccb, #fef9c3, #fdf2ff); background-size: 300% 100%; animation: skHolo 6s linear 1; border-color: transparent; color: #1e1b4b; box-shadow: 0 0 0 2px rgba(167,139,250,.9), 0 0 18px rgba(167,139,250,.55) !important; }
 html.overlay #ovRoot.cap.sk-holo .cap-bd:before { border-top-color: #e9d5ff; }
 html.overlay #ovRoot.cap.sk-holo .cap-ph .co-av { box-shadow: 0 0 0 4px #0b101a, 0 0 0 7px #a78bfa, 0 0 20px #f0abfc !important; }
 html.overlay #ovRoot.cap.sk-holo p .con { color: #7c3aed; }
@@ -4470,7 +4470,7 @@ html.overlay #ovRoot.cap.sk-fire .cap-bd:before { border-top-color: #f97316; }
 html.overlay #ovRoot.cap.sk-fire .cap-ph .co-av { box-shadow: 0 0 0 4px #0b101a, 0 0 0 7px #f97316, 0 6px 16px rgba(0,0,0,.45) !important; }
 html.overlay #ovRoot.cap.sk-fire .cap-nm b { color: #fed7aa; }
 html.overlay #ovRoot.cap.sk-fire p.cap-o { background: #7c2d12; color: #fff7ed; opacity: .82; }
-html.overlay #ovRoot.cap.sk-fire p { box-shadow: 0 0 0 2px #fdba74, 0 0 22px rgba(249,115,22,.7) !important; animation: skFire 1.6s ease-in-out infinite alternate; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+html.overlay #ovRoot.cap.sk-fire p { box-shadow: 0 0 0 2px #fdba74, 0 0 22px rgba(249,115,22,.7) !important; animation: skFire 1.6s ease-in-out 2 alternate; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 @keyframes skFire { from { box-shadow: 0 0 0 2px #fdba74, 0 0 12px rgba(249,115,22,.5); } to { box-shadow: 0 0 0 2px #fdba74, 0 0 26px rgba(250,204,21,.8); } }
 html.overlay #ovRoot.cap.sk-fire .cap-nm b:before { content: '🔥 '; }
 html.overlay #ovRoot.cap.sk-ice p { background: linear-gradient(135deg,#ecfeff,#cffafe 50%,#a5f3fc); border-color: transparent; color: #083344;  }
@@ -4487,7 +4487,7 @@ html.overlay #ovRoot.cap.sk-rainbow .cap-bd:before { border-top-color: #fff; }
 html.overlay #ovRoot.cap.sk-rainbow .cap-ph .co-av { box-shadow: 0 0 0 4px #0b101a, 0 0 0 7px #f472b6, 0 6px 16px rgba(0,0,0,.45) !important; }
 html.overlay #ovRoot.cap.sk-rainbow .cap-nm b { color: #fff; }
 html.overlay #ovRoot.cap.sk-rainbow p.cap-o { background: #fff; color: #1f2937; opacity: .82; }
-html.overlay #ovRoot.cap.sk-rainbow p { box-shadow: 0 0 0 3px transparent !important; border: 3px solid transparent !important; background: linear-gradient(#fff,#fff) padding-box, linear-gradient(90deg,#f43f5e,#f59e0b,#84cc16,#06b6d4,#8b5cf6,#f43f5e) border-box; background-size: 100% 100%, 300% 100%; animation: skRain 4s linear infinite; padding: 8px 16px !important; }
+html.overlay #ovRoot.cap.sk-rainbow p { box-shadow: 0 0 0 3px transparent !important; border: 3px solid transparent !important; background: linear-gradient(#fff,#fff) padding-box, linear-gradient(90deg,#f43f5e,#f59e0b,#84cc16,#06b6d4,#8b5cf6,#f43f5e) border-box; background-size: 100% 100%, 300% 100%; animation: skRain 4s linear 1; padding: 8px 16px !important; }
 @keyframes skRain { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 300% 0; } }
 html.overlay #ovRoot.cap.sk-diamond p { background: linear-gradient(135deg,#f8fafc,#e0f2fe 30%,#f5f3ff 55%,#ecfeff 80%,#fff); border-color: transparent; color: #0f172a;  }
 html.overlay #ovRoot.cap.sk-diamond p .con { color: #0284c7; }
