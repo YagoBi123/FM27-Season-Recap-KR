@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SI.Bindable;
+using SI.Core;
+using Il2CppMemory = Il2CppSystem.MemoryExtensions;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// v5.18 Quick Sub: makes a substitution in the running match exactly the way FM's own match tactics screen does
+    /// (seen in the game's own event log): "making tactical changes" → "swap players" (the player going off with his
+    /// team-selection slot, the substitute with his) → "confirm tactical changes", all aimed at our team's match tactic.
+    /// The game then brings the substitute on at the next stoppage, as it does for its own screen. Nothing hidden is
+    /// read and nothing but these three of the game's own UI events is sent. Runs on the main thread, a few frames per step.
+    /// </summary>
+    internal sealed class SubWriter
+    {
+        private const string Root = "YagobiQuickSub";
+        private const int Slots = 26, WaitFrames = 150;
+        // Field ids of the game's swap record (from the event the game's own screen sends).
+        private const uint First = 929121399, Second = 944851554, FlagA = 1769491558, FlagB = 877999731, SlotField = 857762170;
+
+        private enum Stage { Idle, Team, Tactic, Slots, Send, Verify }
+
+        private Stage _stage;
+        private SubWrite.Order _order;
+        private Bindings _bindings;
+        private Il2CppSystem.Object _owner;
+        private Bindings.ValueChangedCallback _callback;
+        private readonly List<Bindings.Key> _keys = new();
+        private int _frames, _containers, _sent;
+        private Bindings.Key _home, _away, _homeName, _awayName, _tactic, _subsLeft, _stopsLeft;
+        private Il2CppSystem.Object _tacticRef;
+        private sealed class Slot { public int Index; public Bindings.Key Main, Person, Name, PersonName; }
+        private readonly List<Slot> _slots = new();
+        private Dictionary<string, (int Slot, Il2CppSystem.Object Person)> _before;
+        private readonly List<string> _lines = new();
+        private string _club; private bool _homeSide;
+
+        public bool Busy => _stage != Stage.Idle;
+
+        /// <summary>Once per frame. Never throws.</summary>
+        public void Tick()
+        {
+            try
+            {
+                if (_stage == Stage.Idle)
+                {
+                    if (!SubWrite.HasPending) return;
+                    _order = SubWrite.Take();
+                    if (_order == null) return;
+                    Begin();
+                    return;
+                }
+                _frames++;
+                switch (_stage)
+                {
+                    case Stage.Team: TeamStep(); break;
+                    case Stage.Tactic: TacticStep(); break;
+                    case Stage.Slots: SlotsStep(); break;
+                    case Stage.Send: SendStep(); break;
+                    case Stage.Verify: VerifyStep(); break;
+                }
+            }
+            catch (Exception e) { Fail("오류 " + e.Message); }
+        }
+
+        private void Begin()
+        {
+            _lines.Clear(); _keys.Clear(); _slots.Clear(); _containers = 0; _sent = 0; _tacticRef = null; _before = null;
+            var ours = LiveMatch.Ours;
+            if (ours == null) { SubWrite.Done(SubWrite.Json("blocked", 0, new[] { "진행 중인 경기가 없어요" })); _stage = Stage.Idle; return; }
+            _club = ours.Value.Club; _homeSide = ours.Value.Home;
+            _bindings = GameReader.TryGetBindings();
+            var match = _bindings == null ? null : GameReader.FindTop(_bindings, "Match");
+            Il2CppSystem.Object payload = null;
+            try { payload = match?.Value?.Get(); } catch (Exception) { }
+            if (payload == null) { SubWrite.Done(SubWrite.Json("blocked", 0, new[] { "경기 화면을 찾지 못했어요" })); _stage = Stage.Idle; _bindings = null; return; }
+            _owner = new Il2CppSystem.Object();
+            _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+            string c = Container(payload, null, 0);
+            _home = Bind(c, "HomeTeam"); _away = Bind(c, "AwayTeam");
+            _homeName = Bind(c, "HomeTeam.Name"); _awayName = Bind(c, "AwayTeam.Name");
+            _matchPayload = payload;
+            _stage = Stage.Team; _frames = 0;
+        }
+
+        private Il2CppSystem.Object _matchPayload;
+
+        private void TeamStep()
+        {
+            var home = Get(_home); var away = Get(_away);
+            string hn = Text(_homeName), an = Text(_awayName);
+            if ((home == null || away == null) && _frames < WaitFrames) return;
+            // Our side: by name when the game gives names, else the side the live read says.
+            bool ourHome = hn != null && hn == _club ? true : an != null && an == _club ? false : _homeSide;
+            var team = (ourHome ? home : away)?.Get();
+            if (team == null) { Fail("팀 정보를 못 읽었어요"); return; }
+            string c = Container(_matchPayload, team, 0);
+            _tactic = Bind(c, "Tactic");
+            _subsLeft = Bind(c, "Tactic.SubsRemaining");
+            _stopsLeft = Bind(c, "Tactic.StoppagesRemaining");
+            _stage = Stage.Tactic; _frames = 0;
+        }
+
+        private void TacticStep()
+        {
+            var t = Get(_tactic);
+            if (t == null && _frames < WaitFrames) return;
+            _tacticRef = t?.Get();
+            if (_tacticRef == null) { Fail("경기 전술을 못 찾았어요"); return; }
+            try { _lines.Add("전술 " + _tacticRef.GetIl2CppType().Name); } catch (Exception) { }
+            BindSlots();
+            _stage = Stage.Slots; _frames = 0;
+        }
+
+        private void BindSlots()
+        {
+            _slots.Clear();
+            for (int i = 0; i < Slots; i++)
+            {
+                string c = Container(_tacticRef, null, i, true);
+                _slots.Add(new Slot
+                {
+                    Index = i,
+                    Main = Bind(c, "PlayerFromTeamSelectionIndex"),
+                    Person = Bind(c, "PlayerFromTeamSelectionIndex.Person"),
+                    Name = Bind(c, "PlayerFromTeamSelectionIndex.Name"),
+                    PersonName = Bind(c, "PlayerFromTeamSelectionIndex.Person.Name"),
+                });
+            }
+        }
+
+        /// <summary>Name → (slot, person reference) for every slot the game has answered.</summary>
+        private Dictionary<string, (int Slot, Il2CppSystem.Object Person)> ReadSlots(out int answered)
+        {
+            var map = new Dictionary<string, (int, Il2CppSystem.Object)>(StringComparer.Ordinal);
+            answered = 0;
+            foreach (var s in _slots)
+            {
+                var main = Get(s.Main)?.Get();
+                if (main == null) continue;
+                answered++;
+                string name = Text(s.PersonName) ?? Text(s.Name);
+                Il2CppSystem.Object person = Get(s.Person)?.Get();
+                if (person == null)
+                {
+                    try { if (main.GetIl2CppType().Name == "PersonReference") person = main; } catch (Exception) { }
+                }
+                if (name != null && person != null && !map.ContainsKey(name)) map[name] = (s.Index, person);
+            }
+            return map;
+        }
+
+        private void SlotsStep()
+        {
+            var map = ReadSlots(out int answered);
+            if (answered < 12 && _frames < WaitFrames) return;
+            if (_frames < 20) return; // let the rest of the slots answer
+            _before = map;
+            string left = Text(_subsLeft), stops = Text(_stopsLeft);
+            _lines.Add("남은 교체 " + (left ?? "?") + " · 남은 교체 기회 " + (stops ?? "?"));
+            _lines.Add("명단 " + string.Join(", ", map.OrderBy(p => p.Value.Slot).Select(p => p.Value.Slot + ":" + p.Key)));
+            if (_order.DryRun) { Finish("checked", 0, ",\"subsLeft\":" + Num(left) + ",\"stopsLeft\":" + Num(stops)); return; }
+            _stage = Stage.Send; _frames = 0;
+        }
+
+        private void SendStep()
+        {
+            if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { Fail("게임 이벤트를 못 찾았어요"); return; }
+            var target = _tacticRef.TryCast<SI.Interop.InteropReference>();
+            if (target == null) { Fail("전술 대상이 아니에요"); return; }
+            Send(events, target, FM.GamePlugin.InteropEventIDs.EventFmxMakingTacticalChanges, null);
+            foreach (var pair in _order.Pairs)
+            {
+                if (!_before.TryGetValue(pair.Out, out var off)) { _lines.Add(pair.Out + ": 명단에 없음"); continue; }
+                if (!_before.TryGetValue(pair.In, out var on)) { _lines.Add(pair.In + ": 명단에 없음"); continue; }
+                if (off.Slot > 10) { _lines.Add(pair.Out + ": 지금 뛰는 선수가 아님"); continue; }
+                if (on.Slot <= 10) { _lines.Add(pair.In + ": 이미 뛰는 중"); continue; }
+                var data = new Record();
+                data.InsertOrAssign(First, Wrap(Entry(First, off.Person, off.Slot)));
+                data.InsertOrAssign(Second, Wrap(Entry(Second, on.Person, on.Slot)));
+                Send(events, target, FM.GamePlugin.InteropEventIDs.EventFmxSwapPlayers, Wrap(data));
+                _sent++;
+                _lines.Add(pair.Out + " ↔ " + pair.In + " 보냄 (" + off.Slot + "↔" + on.Slot + ")");
+                // Afterwards the two have each other's slot (later pairs in the same order use the new slots).
+                _before[pair.Out] = (on.Slot, off.Person); _before[pair.In] = (off.Slot, on.Person);
+            }
+            Send(events, target, FM.GamePlugin.InteropEventIDs.EventFmxConfirmTacticalChanges, TypedValue.Create(true));
+            BindSlots(); // fresh bindings to read back what the game kept
+            _stage = Stage.Verify; _frames = 0;
+        }
+
+        private void VerifyStep()
+        {
+            if (_frames < 45) return;
+            var map = ReadSlots(out int answered);
+            if (answered < 12 && _frames < WaitFrames) return;
+            int ok = 0;
+            foreach (var pair in _order.Pairs)
+                if (map.TryGetValue(pair.In, out var now) && now.Slot <= 10) { ok++; _lines.Add(pair.In + ": 들어갈 자리 " + now.Slot + " ✓"); }
+                else _lines.Add(pair.In + ": 확인 안 됨");
+            Finish(ok > 0 ? "sent" : "unchanged", ok, ",\"sent\":" + _sent);
+        }
+
+        private static Record Entry(uint id, Il2CppSystem.Object person, int slot)
+        {
+            var r = new Record();
+            r.InsertOrAssign(id, Ref(person));
+            r.InsertOrAssign(FlagA, TypedValue.Create(true));
+            r.InsertOrAssign(FlagB, TypedValue.Create(true));
+            r.InsertOrAssign(SlotField, TypedValue.Create(slot));
+            return r;
+        }
+
+        private static TypedValue Wrap(Record r) => Ref(r);
+
+        private static TypedValue Ref(Il2CppSystem.Object o)
+        {
+            var v = TypedValue.GetReferenceTypedValue();
+            v.SetValue(o);
+            return v;
+        }
+
+        private static void Send(EventSubsystem events, SI.Interop.InteropReference target, FM.GamePlugin.InteropEventIDs id, TypedValue data)
+        {
+            var evt = FM.GamePlugin.EventToPlugin.GetPooled();
+            evt.ID = id;
+            evt.Target = target;
+            if (data != null) evt.DataToSend = data;
+            events.SendEvent(evt);
+        }
+
+        private string Container(Il2CppSystem.Object payload, Il2CppSystem.Object team, int index, bool selection = false)
+        {
+            string c = Root + "." + (_containers++).ToString("X");
+            if (team != null) SetNode(c + ".team", Ref(team));
+            if (selection) SetNode(c + ".TeamSelectionIndex", TypedValue.Create(index));
+            SetNode(c + ".src", Ref(payload));
+            return c;
+        }
+
+        private void SetNode(string path, TypedValue value)
+        {
+            var span = Il2CppMemory.AsSpan(path);
+            _bindings.Set(ref span, value, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+        }
+
+        private Bindings.Key Bind(string container, string path)
+        {
+            var src = Il2CppMemory.AsSpan(container + ".src");
+            var root = Bindings.MakeKey(ref src);
+            var rel = Il2CppMemory.AsSpan(path);
+            var key = _bindings.Bind(ref root, ref rel, _owner, _callback);
+            _keys.Add(key);
+            return key;
+        }
+
+        private TypedValue Get(Bindings.Key key)
+        {
+            try { return key.IsValid() ? _bindings.Get(ref key) : null; } catch (Exception) { return null; }
+        }
+
+        private string Text(Bindings.Key key)
+        {
+            try { return SeasonDataBuilder.Text(Get(key)?.AsString()); } catch (Exception) { return null; }
+        }
+
+        private static string Num(string s) => int.TryParse(s, out int n) ? n.ToString() : "null";
+
+        private void Fail(string why) { _lines.Add(why); Finish("failed", 0); }
+
+        private void Finish(string state, int ok, string extra = null)
+        {
+            try { Plugin.L.LogInfo("Yagobi quick sub: " + state + " | " + string.Join("; ", _lines)); } catch (Exception) { }
+            SubWrite.Done(SubWrite.Json(state, ok, _lines, extra));
+            try { foreach (var k in _keys) { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } } catch (Exception) { }
+            _keys.Clear();
+            try { var span = Il2CppMemory.AsSpan(Root); var key = Bindings.MakeKey(ref span); _bindings.Remove(ref key); } catch (Exception) { }
+            _bindings = null; _owner = null; _callback = null; _tacticRef = null; _matchPayload = null; _order = null;
+            _stage = Stage.Idle;
+            if (state == "sent") LiveHub.RequestRefresh();
+        }
+    }
+}

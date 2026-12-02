@@ -122,12 +122,16 @@ namespace SeasonReview
             finally { try { NoteFrame(System.Diagnostics.Stopwatch.GetTimestamp() - frameStart); } catch (Exception) { } }
         }
 
+        private readonly SubWriter _subWriter = new();
+
         private void UpdateCore()
         {
             try
             {
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
+                _subWriter.Tick(); // v5.18 Quick Sub: substitutions asked for on the dashboard (never throws)
                 if (LiveMatch.LiveNow) PitchFeed.Tick(); // v5.18: live 2D pitch, only while a page watches (never throws)
+                GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();

@@ -1,0 +1,262 @@
+/* Yagobi v5.18 — 🔁 Quick Sub+: in-match substitutions from the 지금 평점 table, applied to the real match.
+   - Tap a player row (or drag a 후보 onto it) to pick who comes on; tap a 후보 to pick who goes off.
+   - 비서 suggests up to three subs from condition, today's rating, bookings, position fit and the score
+     (modes: 균형 / 골 필요 / 지키기 / 체력 아끼기). One tap sends one; several can be queued and sent together,
+     so they use one stoppage like FM's own "make all changes".
+   - Sending goes to the mod (/api/match/sub), which does exactly what FM's own match tactics screen does
+     (making changes → swap → confirm). The game brings the player on at the next stoppage.
+   Settings (mode) live in this browser only: localStorage 'yagobi.qsub'. */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y) return;
+  var esc = Y.esc, cleanName = Y.cleanName;
+
+  var CFG_KEY = 'yagobi.qsub';
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { mode: ['bal', 'goal', 'hold', 'rest'].indexOf(c.mode) >= 0 ? c.mode : 'bal', max: +c.max > 0 ? +c.max : 5 }; }
+  function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c); }
+
+  var S = { queue: [], sending: false, last: null, ctx: null, left: null, stops: null, dismiss: {} };
+
+  // ── positions ──
+  var GROUP = { GK: 0, SW: 1, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, CDM: 2, CM: 3, LM: 3, RM: 3, CAM: 4, LW: 4, RW: 4, ST: 5 };
+  var GROUP_KO = ['골키퍼', '수비', '수비형 미드', '미드필더', '공격형 미드', '공격수'];
+  function posOf(p, sq) {
+    var b = p && p.x ? Y.mcBitPos(p) : '';
+    if (b) return b;
+    var q = sq || {}, raw = q.bestPos || q.pos || p.pos || '';
+    var first = String(raw).split(/[,/]/)[0].trim();
+    var n = Y.posName(first.replace(/\s*\(.*\)/, '')) || first;
+    if (/^(AM|M|D|WB)\s*\(/.test(first)) { var side = /\((.*)\)/.exec(first)[1]; n = ({ D: side === 'C' ? 'CB' : side === 'L' ? 'LB' : 'RB', WB: side === 'L' ? 'LWB' : 'RWB', M: side === 'C' ? 'CM' : side === 'L' ? 'LM' : 'RM', AM: side === 'C' ? 'CAM' : side === 'L' ? 'LW' : 'RW' })[first.split(/\s*\(/)[0]] || n; }
+    if (/^ST/.test(first)) n = 'ST'; if (/^GK/.test(first)) n = 'GK'; if (/^DM/.test(first)) n = 'CDM';
+    return GROUP[n] != null ? n : '';
+  }
+  function fit(outPos, inPos) {
+    if (!outPos || !inPos) return 1;
+    if ((outPos === 'GK') !== (inPos === 'GK')) return -9;
+    if (outPos === inPos) return 3;
+    var d = Math.abs(GROUP[outPos] - GROUP[inPos]);
+    return d === 0 ? 2.4 : d === 1 ? 1.2 : d === 2 ? 0 : -2;
+  }
+
+  // ── the match as the table sees it ──
+  function minute(m) { var t = String(m && m.time || ''); var n = parseInt(t, 10); return isNaN(n) ? null : n; }
+  function context(d, m, mineHome) {
+    var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
+    var men = (mineHome ? m.hMen : m.aMen) || [];
+    var played = {}; men.forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
+    var on = men.filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && !p.red && !p._gone; }).map(function (p) {
+      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0 };
+    }).slice(0, 11);
+    var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) {
+      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0 };
+    }).filter(function (b) { return !S.queue.some(function (x) { return x.in === b.name; }); });
+    var used = Math.max(0, men.filter(function (p) { return p && p.name; }).length - 11);
+    var us = +(mineHome ? m.hs : m['as']) || 0, them = +(mineHome ? m['as'] : m.hs) || 0;
+    return { sq: sq, on: on, bench: bench, used: used, us: us, them: them, min: minute(m), m: m };
+  }
+
+  // How much a player on the pitch needs taking off (0 = none), with the reasons shown as chips.
+  function need(p, c, mode) {
+    var s = 0, why = [], mn = c.min || 0;
+    if (p.cond != null) { if (p.cond <= 65) { s += 3; why.push(['d', '체력 ' + p.cond + '%']); } else if (p.cond <= 72) { s += 2; why.push(['w', '체력 ' + p.cond + '%']); } else if (p.cond <= 80) { s += mode === 'rest' ? 1.5 : 0.8; why.push(['w', '체력 ' + p.cond + '%']); } }
+    if (p.rating != null && mn >= 50) { if (p.rating < 6.2) { s += 2; why.push(['d', '평점 ' + p.rating.toFixed(1)]); } else if (p.rating < 6.6) { s += 1; why.push(['w', '평점 ' + p.rating.toFixed(1)]); } }
+    if (p.yellow) { var risky = /^(CB|LB|RB|CDM|SW)$/.test(p.pos); s += risky ? 2 : 1.3; why.push(['d', '🟨 경고 · 퇴장 위험']); }
+    var g = GROUP[p.pos];
+    if (mode === 'goal' && c.us <= c.them && g != null && g <= 2 && p.pos !== 'GK') { s += 0.8; why.push(['i', '공격 숫자 늘리기']); }
+    if (mode === 'hold' && c.us > c.them && g != null && g >= 4) { s += 0.8; why.push(['i', '리드 지키기']); }
+    if (p.goals > 0 && mode !== 'rest') s -= 0.6; // the man who scored today stays unless he must go
+    if (p.pos === 'GK' && !(p.cond != null && p.cond <= 60)) s -= 3;
+    if (mn < 45 && !(p.cond != null && p.cond <= 65) && !p.yellow) s *= 0.4;
+    return { s: s, why: why };
+  }
+  function benchScore(b, outPos, c, mode) {
+    var f = fit(outPos, b.pos), g = GROUP[b.pos], og = GROUP[outPos];
+    if (mode === 'goal' && c.us <= c.them && g != null && og != null && g > og) f += 1.4;
+    if (mode === 'hold' && c.us > c.them && g != null && og != null && g < og) f += 1.4;
+    var s = f * 2 + (b.cond != null ? (b.cond - 80) / 10 : 0) + (b.sharp != null ? (b.sharp - 70) / 25 : 0) + Math.min(1, (b.goals || 0) / 8);
+    return { s: s, f: f };
+  }
+  function suggestions(c, mode) {
+    var out = c.on.map(function (p) { return { p: p, n: need(p, c, mode) }; }).filter(function (x) { return x.n.s >= 1.4 && !S.queue.some(function (q) { return q.out === x.p.name; }) && !S.dismiss[x.p.name]; })
+      .sort(function (a, b) { return b.n.s - a.n.s; });
+    var taken = {}, recs = [];
+    out.forEach(function (x) {
+      if (recs.length >= 3) return;
+      var best = c.bench.filter(function (b) { return !taken[b.name]; }).map(function (b) { return { b: b, k: benchScore(b, x.p.pos, c, mode) }; }).filter(function (y) { return y.k.f > -1; })
+        .sort(function (a, b) { return b.k.s - a.k.s; })[0];
+      if (!best) return;
+      taken[best.b.name] = 1;
+      var why = x.n.why.slice(0, 3);
+      if (best.k.f >= 3) why.push(['', '같은 자리']); else if (best.k.f >= 2) why.push(['', '같은 라인']);
+      if (best.b.cond != null) why.push(['', '↑ 체력 ' + best.b.cond + '%']);
+      recs.push({ out: x.p, in: best.b, why: why });
+    });
+    return recs;
+  }
+  function benchFor(outName, c, mode) {
+    var p = c.on.filter(function (x) { return x.name === outName; })[0];
+    return c.bench.map(function (b) { return { b: b, k: benchScore(b, p ? p.pos : '', c, mode) }; }).sort(function (a, b) { return b.k.s - a.k.s; });
+  }
+  function startersFor(inName, c, mode) {
+    var b = c.bench.filter(function (x) { return x.name === inName; })[0] || { pos: '' };
+    return c.on.filter(function (p) { return !S.queue.some(function (q) { return q.out === p.name; }); }).map(function (p) { return { p: p, s: need(p, c, mode).s + fit(p.pos, b.pos) * 0.8 }; }).sort(function (a, b2) { return b2.s - a.s; });
+  }
+
+  // ── drawing ──
+  var MODES = [['bal', '⚖️ 균형'], ['goal', '⚔️ 골 필요'], ['hold', '🛡️ 지키기'], ['rest', '💤 체력 아끼기']];
+  function face(id, name) { try { return Y.faceHtml(id, name, 'face xs', 'me'); } catch (e) { return ''; } }
+  function condCls(v) { return v == null ? '' : v >= 88 ? 'ok' : v >= 75 ? 'mid' : 'low'; }
+  function bar(d, m, mineHome) {
+    css();
+    var c = context(d, m, mineHome), conf = cfg(); S.ctx = c;
+    var left = S.left != null ? S.left : Math.max(0, conf.max - c.used - S.queue.length);
+    var dots = ''; for (var i = 0; i < conf.max; i++) dots += '<i class="' + (i < c.used ? 'u' : i < c.used + S.queue.length ? 'q' : '') + '"></i>';
+    var recs = c.bench.length ? suggestions(c, conf.mode) : [];
+    var head = '<div class="qs-head"><b>🔁 교체</b><span class="qs-left" title="이 경기에서 쓴 교체 · 대기 중 · 남은 교체">' + dots + ' <em>' + left + '명 남음</em></span>'
+      + (S.stops != null ? '<span class="qs-chip" title="경기 중 교체할 수 있는 남은 기회(하프타임 제외)">기회 ' + S.stops + '번</span>' : '')
+      + '<span class="qs-modes">' + MODES.map(function (x) { return '<button class="qs-mode' + (conf.mode === x[0] ? ' on' : '') + '" data-qs-mode="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
+    var recH = recs.length ? '<div class="qs-recs"><h6>🗂️ 비서 추천</h6>' + recs.map(function (r) {
+      return '<div class="qs-rec"><div class="qs-m"><div class="qs-ln"><span class="o">↓ ' + esc(Y.lastName(r.out.name)) + ' <small>' + esc(r.out.pos || '') + '</small></span><span class="ar">→</span>' + face(r.in.id, r.in.name) + '<span class="i">↑ ' + esc(Y.lastName(r.in.name)) + ' <small>' + esc(r.in.pos || '') + '</small></span></div>'
+        + '<div class="qs-why">' + r.why.map(function (w) { return '<span class="' + w[0] + '">' + esc(w[1]) + '</span>'; }).join('') + '</div></div>'
+        + '<div class="qs-act"><button class="qs-go1" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '">교체</button><button class="qs-add" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '" title="대기열에 넣고 여러 명을 한 번에 교체">＋</button><button class="qs-no" data-qs-no="' + esc(r.out.name) + '" title="이 추천 숨기기">✕</button></div></div>';
+    }).join('') + '</div>' : (c.bench.length ? '<p class="qs-calm">🗂️ 비서: 지금은 바꿀 선수가 안 보여요. 선수 줄을 누르면 직접 고를 수 있어요.</p>' : '<p class="qs-calm">후보 명단을 기다리는 중이에요.</p>');
+    var qH = S.queue.length ? '<div class="qs-q"><b>⏳ 대기 ' + S.queue.length + '명</b>' + S.queue.map(function (x, k) { return '<span class="qs-qi">↓ ' + esc(Y.lastName(x.out)) + ' → ↑ ' + esc(Y.lastName(x.in)) + '<button data-qs-x="' + k + '">✕</button></span>'; }).join('')
+      + '<button class="qs-goall"' + (S.sending ? ' disabled' : '') + '>⚡ ' + S.queue.length + '명 한 번에 교체</button></div>' : '';
+    var st = S.sending ? '<p class="qs-st run">⏳ 게임에 보내는 중…</p>' : S.last ? '<p class="qs-st ' + (S.last.ok ? 'ok' : 'bad') + '">' + esc(S.last.text) + '</p>' : '';
+    setTimeout(decorate, 0);
+    return '<div class="qs-bar">' + head + recH + qH + st + '<p class="qs-hint">선수 줄을 누르거나 🪑 후보를 끌어다 놓으면 교체 · 다음 볼 데드 때 들어가요</p></div>';
+  }
+  // Marks the rows of the table (drawn by the main page) that are queued.
+  function decorate() {
+    try {
+      document.querySelectorAll('.mtc-man[data-man]').forEach(function (el) {
+        var q = S.queue.filter(function (x) { return x.out === el.getAttribute('data-man'); })[0];
+        el.classList.toggle('qs-pend', !!q); if (q) el.setAttribute('data-qs-in', '→ ' + Y.lastName(q.in)); else el.removeAttribute('data-qs-in');
+      });
+      document.querySelectorAll('.mtc-bn[data-bench]').forEach(function (el) { el.classList.toggle('qs-used', S.queue.some(function (x) { return x.in === el.getAttribute('data-bench'); })); });
+    } catch (e) { }
+  }
+  function redraw() { try { Y.rerender(); } catch (e) { } }
+
+  // ── picking ──
+  function closePick() { var p = document.getElementById('qsPick'); if (p) p.remove(); }
+  function openPick(anchor, html) {
+    closePick();
+    var box = document.createElement('div'); box.id = 'qsPick'; box.className = 'qs-pick'; box.innerHTML = html;
+    document.body.appendChild(box);
+    var r = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    var x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)), y = r.bottom + 6;
+    if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+  }
+  function pickBench(el) {
+    var c = S.ctx; if (!c) return;
+    var name = el.getAttribute('data-man'), list = benchFor(name, c, cfg().mode);
+    if (!list.length) { openPick(el, '<p class="qs-pe">남은 후보가 없어요.</p>'); return; }
+    openPick(el, '<h6>↓ ' + esc(name) + ' 대신 들어갈 선수</h6>' + list.map(function (x, i) {
+      var b = x.b; return '<button class="qs-po" data-qs-out="' + esc(name) + '" data-qs-in="' + esc(b.name) + '">' + face(b.id, b.name) + '<span class="n">' + esc(b.name) + (i === 0 ? ' <em>추천</em>' : '') + '</span><small>' + esc(b.pos || '?') + '</small><i class="' + condCls(b.cond) + '">' + (b.cond != null ? b.cond + '%' : '–') + '</i>' + (x.k.f >= 3 ? '<u>같은 자리</u>' : x.k.f >= 2 ? '<u>같은 라인</u>' : x.k.f < 0 ? '<u class="x">다른 포지션</u>' : '') + '</button>';
+    }).join('') + '<p class="qs-pf">누르면 바로 교체 · <label><input type="checkbox" id="qsHold"> 대기열에만 넣기</label></p>');
+  }
+  function pickStarter(el) {
+    var c = S.ctx; if (!c) return;
+    var name = el.getAttribute('data-bench'), list = startersFor(name, c, cfg().mode);
+    openPick(el, '<h6>↑ ' + esc(name) + ' 넣고 뺄 선수</h6>' + list.map(function (x, i) {
+      var p = x.p; return '<button class="qs-po" data-qs-out="' + esc(p.name) + '" data-qs-in="' + esc(name) + '">' + face(p.id, p.name) + '<span class="n">' + esc(p.name) + (i === 0 && x.s > 1 ? ' <em>추천</em>' : '') + '</span><small>' + esc(p.pos || '?') + '</small><i class="' + condCls(p.cond) + '">' + (p.cond != null ? p.cond + '%' : '–') + '</i>' + (p.rating != null ? '<u>' + p.rating.toFixed(1) + '</u>' : '') + (p.yellow ? '<u class="x">🟨</u>' : '') + '</button>';
+    }).join('') + '<p class="qs-pf">누르면 바로 교체 · <label><input type="checkbox" id="qsHold"> 대기열에만 넣기</label></p>');
+  }
+  function addPair(out, inn) {
+    S.queue = S.queue.filter(function (x) { return x.out !== out && x.in !== inn; });
+    S.queue.push({ out: out, in: inn });
+    S.last = null;
+  }
+
+  // ── sending ──
+  function send(pairs) {
+    if (S.sending || !pairs.length) return;
+    S.sending = true; S.last = null; redraw();
+    fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs.map(function (x) { return { out: x.out, in: x.in }; }) }) })
+      .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error(j && j.error || 'bad'); poll(pairs, 0); })
+      .catch(function (e) { S.sending = false; S.last = { ok: false, text: String(e && e.message) === 'old' ? '이 기능은 야고비 모드를 업데이트해야 써요 (FM 재시작 필요)' : '보내지 못했어요: ' + (e && e.message || e) }; redraw(); });
+  }
+  function poll(pairs, n) {
+    setTimeout(function () {
+      fetch('/api/match/sub').then(function (r) { return r.json(); }).then(function (j) {
+        var st = j && j.state;
+        if ((st === 'queued' || st === 'idle') && n < 40) { poll(pairs, n + 1); return; }
+        S.sending = false;
+        var lines = (j && j.lines) || [];
+        if (st === 'sent') {
+          S.queue = S.queue.filter(function (x) { return !pairs.some(function (p) { return p.out === x.out && p.in === x.in; }); });
+          S.left = null;
+          var t = pairs.map(function (p) { return Y.lastName(p.in); }).join(', ') + ' 투입 준비 ✓ 다음 볼 데드 때 들어가요';
+          S.last = { ok: true, text: t };
+          try { Y.toast('🔁', '교체 준비 완료', t); } catch (e) { }
+        } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 /.test(l); }).join(' · ') || st || '응답 없음') };
+        var lm = lines.filter(function (l) { return /^남은 교체/.test(l); })[0];
+        if (lm) { var a = /남은 교체 (\d+)/.exec(lm), b = /기회 (\d+)/.exec(lm); if (a) S.left = +a[1] - (st === 'sent' ? 0 : 0); if (b) S.stops = +b[1]; }
+        redraw();
+      }).catch(function () { if (n < 40) poll(pairs, n + 1); else { S.sending = false; S.last = { ok: false, text: '응답이 없어요' }; redraw(); } });
+    }, 600);
+  }
+
+  // ── events (once) ──
+  var dragName = null;
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var po = t.closest && t.closest('.qs-po');
+    if (po) { var hold = document.getElementById('qsHold'); var out = po.getAttribute('data-qs-out'), inn = po.getAttribute('data-qs-in'); closePick(); if (hold && hold.checked) { addPair(out, inn); redraw(); } else send([{ out: out, in: inn }]); return; }
+    if (t.closest && t.closest('#qsPick')) return;
+    closePick();
+    var b;
+    if ((b = t.closest && t.closest('[data-qs-mode]'))) { setCfg('mode', b.getAttribute('data-qs-mode')); S.dismiss = {}; redraw(); return; }
+    if ((b = t.closest && t.closest('.qs-go1'))) { send([{ out: b.getAttribute('data-qs-out'), in: b.getAttribute('data-qs-in') }]); return; }
+    if ((b = t.closest && t.closest('.qs-add'))) { addPair(b.getAttribute('data-qs-out'), b.getAttribute('data-qs-in')); redraw(); return; }
+    if ((b = t.closest && t.closest('[data-qs-no]'))) { S.dismiss[b.getAttribute('data-qs-no')] = 1; redraw(); return; }
+    if ((b = t.closest && t.closest('[data-qs-x]'))) { S.queue.splice(+b.getAttribute('data-qs-x'), 1); redraw(); return; }
+    if ((b = t.closest && t.closest('.qs-goall'))) { send(S.queue.slice()); return; }
+    if ((b = t.closest && t.closest('.qs-on .mtc-man[data-man]'))) { e.preventDefault(); e.stopPropagation(); pickBench(b); return; }
+    if ((b = t.closest && t.closest('.mtc-bn[data-bench]')) && S.ctx) { e.preventDefault(); e.stopPropagation(); pickStarter(b); return; }
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePick(); });
+  document.addEventListener('dragstart', function (e) { var b = e.target.closest && e.target.closest('.mtc-bn[data-bench]'); if (!b) return; dragName = b.getAttribute('data-bench'); try { e.dataTransfer.setData('text/plain', dragName); e.dataTransfer.effectAllowed = 'move'; } catch (x) { } b.classList.add('qs-drag'); });
+  document.addEventListener('dragend', function (e) { dragName = null; document.querySelectorAll('.qs-drag,.qs-over').forEach(function (el) { el.classList.remove('qs-drag'); el.classList.remove('qs-over'); }); });
+  document.addEventListener('dragover', function (e) { if (!dragName) return; var r = e.target.closest && e.target.closest('.mtc-man[data-man]'); if (!r) return; e.preventDefault(); document.querySelectorAll('.qs-over').forEach(function (el) { if (el !== r) el.classList.remove('qs-over'); }); r.classList.add('qs-over'); });
+  document.addEventListener('drop', function (e) { if (!dragName) return; var r = e.target.closest && e.target.closest('.mtc-man[data-man]'); if (!r) return; e.preventDefault(); addPair(r.getAttribute('data-man'), dragName); dragName = null; redraw(); });
+
+  // ── look ──
+  var cssDone = false;
+  function css() {
+    if (cssDone) return; cssDone = true;
+    var s = document.createElement('style'); s.id = 'qsCss';
+    s.textContent = [
+      '.qs-bar{border:1px solid var(--line,#223047);border-radius:12px;padding:9px 10px;margin:0 0 10px;background:color-mix(in srgb,var(--card,#141e2c) 88%,var(--accent,#4ea1ff) 12%)}',
+      '.qs-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}',
+      '.qs-left{display:inline-flex;align-items:center;gap:3px;color:var(--muted,#8a98ad)}.qs-left i{width:8px;height:8px;border-radius:50%;background:#3ccf7a;display:inline-block}.qs-left i.u{background:#3a465a}.qs-left i.q{background:#4ea1ff}.qs-left em{font-style:normal;margin-left:4px;color:var(--text,#e8eef7);font-weight:700}',
+      '.qs-chip{font-size:11px;border:1px solid var(--line,#223047);border-radius:20px;padding:2px 8px;color:var(--muted,#8a98ad)}',
+      '.qs-modes{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.qs-mode{font:inherit;font-size:11px;border:1px solid var(--line,#223047);background:transparent;color:var(--muted,#8a98ad);border-radius:8px;padding:3px 7px;cursor:pointer}.qs-mode.on{border-color:var(--accent,#ff5d6c);color:var(--text,#e8eef7);background:color-mix(in srgb,var(--accent,#ff5d6c) 16%,transparent)}',
+      '.qs-recs{display:flex;flex-direction:column;gap:5px;margin-top:8px}.qs-recs h6{margin:0 0 1px;font-size:11px;color:var(--muted,#8a98ad);font-weight:600}',
+      '.qs-rec{border:1px solid var(--line,#223047);border-radius:10px;padding:6px 8px;background:var(--card,#141e2c);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.qs-m{min-width:0;display:flex;flex-direction:column;gap:4px}',
+      '.qs-ln{display:flex;align-items:center;gap:5px;font-weight:700;font-size:12.5px;flex-wrap:wrap}.qs-ln .o{color:#ff8f8f}.qs-ln .i{color:#7fe0a6}.qs-ln small{color:var(--muted,#8a98ad);font-weight:500}.qs-ln .ar{color:var(--muted,#8a98ad)}.qs-ln .face{width:20px;height:20px}',
+      '.qs-why{display:flex;flex-wrap:nowrap;gap:4px;overflow:hidden}.qs-why span{white-space:nowrap;font-size:10.5px;border-radius:10px;padding:1px 7px;background:color-mix(in srgb,var(--line,#223047) 80%,transparent);color:var(--text,#c9d4e4)}.qs-why .w{background:#3a2a12;color:#f5c06a}.qs-why .d{background:#3a1717;color:#ff9a9a}.qs-why .i{background:#14304d;color:#9fd0ff}',
+      '.qs-act{display:flex;gap:4px}.qs-act button,.qs-goall{font:inherit;font-weight:700;font-size:12px;border:0;border-radius:8px;padding:6px 8px;cursor:pointer}.qs-go1{min-width:54px;background:#4ea1ff;color:#06121f}.qs-add,.qs-no{background:transparent;border:1px solid var(--line,#223047)!important;color:var(--muted,#8a98ad)}',
+      '.qs-q{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;border:1px dashed #4ea1ff;border-radius:10px;padding:6px 8px;font-size:12px}.qs-qi{background:color-mix(in srgb,#4ea1ff 15%,transparent);border-radius:8px;padding:2px 4px 2px 8px}.qs-qi button{border:0;background:none;color:var(--muted,#8a98ad);cursor:pointer}.qs-goall{margin-left:auto;background:linear-gradient(90deg,#4ea1ff,#7b6cff);color:#fff}.qs-goall[disabled]{opacity:.5}',
+      '.qs-st{margin:7px 0 0;font-size:12px}.qs-st.ok{color:#7fe0a6}.qs-st.bad{color:#ff9a9a}.qs-st.run{color:#9fd0ff}',
+      '.qs-calm,.qs-hint{margin:7px 0 0;font-size:11.5px;color:var(--muted,#8a98ad)}.qs-hint{font-size:10.5px;opacity:.8}',
+      '.qs-on .mtc-man[data-man]{cursor:pointer;position:relative}.qs-on .mtc-man[data-man]:hover{background:color-mix(in srgb,#4ea1ff 10%,transparent)}',
+      '.qs-on .mtc-man[data-man]:hover{box-shadow:inset 3px 0 0 color-mix(in srgb,#4ea1ff 60%,transparent)}',
+      '.mtc-man.qs-pend{background:color-mix(in srgb,#4ea1ff 14%,transparent)!important;box-shadow:inset 3px 0 0 #4ea1ff}.mtc-man.qs-pend::before{content:attr(data-qs-in);position:absolute;right:6px;top:-7px;font-size:10px;font-weight:700;background:#4ea1ff;color:#06121f;border-radius:6px;padding:0 6px}',
+      '.mtc-man.qs-over{outline:2px dashed #4ea1ff;outline-offset:-2px;border-radius:8px}',
+      '.mtc-bn[data-bench]{cursor:grab}.mtc-bn.qs-drag{opacity:.55}.mtc-bn.qs-used{opacity:.45}',
+      '.qs-pick{position:fixed;z-index:90;min-width:250px;max-width:330px;max-height:60vh;overflow:auto;background:var(--card,#141e2c);border:1px solid var(--line,#223047);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:8px}',
+      '.qs-pick h6{margin:2px 4px 6px;font-size:12px;color:var(--muted,#8a98ad)}',
+      '.qs-po{display:grid;grid-template-columns:24px 1fr auto auto auto;align-items:center;gap:6px;width:100%;font:inherit;font-size:12.5px;text-align:left;background:none;border:0;border-radius:8px;padding:5px 6px;color:var(--text,#e8eef7);cursor:pointer}.qs-po:hover{background:color-mix(in srgb,#4ea1ff 14%,transparent)}',
+      '.qs-po .face{width:22px;height:22px}.qs-po .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qs-po .n em{font-style:normal;font-size:10px;background:#4ea1ff;color:#06121f;border-radius:6px;padding:0 5px;margin-left:3px}.qs-po small{color:var(--muted,#8a98ad)}',
+      '.qs-po i{font-style:normal;font-weight:700}.qs-po i.ok{color:#3ccf7a}.qs-po i.mid{color:#f0a73a}.qs-po i.low{color:#e2453c}.qs-po u{text-decoration:none;font-size:10px;color:var(--muted,#8a98ad)}.qs-po u.x{color:#f0a73a}',
+      '.qs-pf,.qs-pe{margin:6px 4px 2px;font-size:11px;color:var(--muted,#8a98ad)}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); } };
+})();

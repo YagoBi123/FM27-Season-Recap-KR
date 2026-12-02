@@ -8,9 +8,9 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
-  var isMini = /[?&]mini=1/.test(location.search);
+  var isMini = /[?&]mini=1/.test(location.search), isOverlayPage = /[?&]overlay=1/.test(location.search);
   var KEY = 'yagobi.pitch';
-  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto !== false, pop: c.pop !== false, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop !== false, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
   function setCfg(k, v) { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
   function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
 
@@ -35,6 +35,11 @@
       var now = performance.now();
       (j.f || []).forEach(function (f) {
         if (!f || !f.p) return;
+        // Seen on the PC: some frames come with every player at 0,0 (the game's 2D picture between scenes). Skipped,
+        // or every dot jumps to the corner and back (the blinking). A ball at exactly 0,0 keeps its last place.
+        var zero = 0, n = 0; f.p.forEach(function (p) { if (p[6] !== 1) { n++; if (!+p[3] && !+p[4]) zero++; } });
+        if (n && zero * 2 >= n) return;
+        if (f.b && !+f.b[0] && !+f.b[1]) { var lb = S.frames.length ? S.frames[S.frames.length - 1].b : null; if (lb) f.b = lb; else delete f.b; }
         var o = now - f.t; S.off = S.off == null ? o : Math.min(o, S.off + 2); // the smallest delay seen, slowly forgiving
         learnRange(f);
         S.frames.push(f);
@@ -127,16 +132,53 @@
     if (S.inl) return S.inl;
     var w = document.createElement('div');
     w.className = 'ypt-inl';
-    // v5.18 (jacob: "사이즈도 반정도는 줄여야"): the pitch takes about half the width; the teams and the state sit beside it.
-    w.innerHTML = '<h4 class="ypt-inl-h"><span>🏟️ 실시간 2D</span></h4><div class="ypt-inl-row"><div class="ypt-inl-side">'
-      + '<div class="ypt-inl-t" data-t="h"><i class="ypt-kit"></i><b></b></div><div class="ypt-inl-t" data-t="a"><i class="ypt-kit"></i><b></b></div>'
-      + '<small class="ypt-inl-st"></small><button type="button" class="ypt-inl-b" data-ypt="big" title="크게 보기">⤢ 크게 보기</button></div></div>';
-    var v = makeField(); w.querySelector('.ypt-inl-row').insertBefore(v.field, w.querySelector('.ypt-inl-side')); v.wrap = w;
+    // v5.18 (jacob: "실시간을 좀 더 줄여서 그 오른쪽에 경기 기록"): a smaller pitch with the match numbers beside it.
+    w.innerHTML = '<h4 class="ypt-inl-h"><span>🏟️ 실시간 2D</span><small class="ypt-inl-st"></small><button type="button" class="ypt-inl-b" data-ypt="big" title="크게 보기">⤢ 크게</button></h4>'
+      + '<div class="ypt-inl-row"><div class="ypt-inl-stats"></div></div>';
+    var v = makeField(); w.querySelector('.ypt-inl-row').insertBefore(v.field, w.querySelector('.ypt-inl-stats')); v.wrap = w;
+    v.field.addEventListener('click', function (e) { if (!e.target.closest('.ypt-dot')) openPitch('pin'); });
+    v.field.title = '누르면 크게';
     w.addEventListener('click', onClick);
     w.addEventListener('mousemove', onHover);
     w.addEventListener('mouseleave', function () { tip(null); });
     S.inl = v;
+    // jacob: "이거 둘도 높이 맞춰주고": the pitch is as tall as 경기 기록 beside it (width from the pitch's 105:68 shape).
+    try { var ro = new ResizeObserver(function () { fitInline(); }); ro.observe(w.querySelector('.ypt-inl-stats')); ro.observe(w); } catch (e) { }
     return v;
+  }
+  function fitInline() {
+    var v = S.inl; if (!v) return;
+    var row = v.wrap.querySelector('.ypt-inl-row'), box = v.wrap.querySelector('.ypt-inl-stats'), f = v.field;
+    if (!row.clientWidth || getComputedStyle(row).flexDirection === 'column') { if (f._w) { f._w = 0; f.style.width = f.style.flex = box.style.height = ''; box.classList.remove('fit'); } return; }
+    // How tall 경기 기록 wants to be (rows at their tight size), then a pitch that tall if the row has room for it.
+    var cuts = box.querySelectorAll('.ypt-cut');
+    for (var i = 0; i < cuts.length; i++) cuts[i].classList.remove('ypt-cut');
+    var oh = box.style.height, had = box.classList.contains('fit');
+    box.style.height = ''; box.classList.remove('fit');
+    var need = box.scrollHeight;
+    box.style.height = oh; if (had) box.classList.add('fit');
+    var rw = row.clientWidth, w = Math.round(Math.max(160, Math.min(rw * 0.62, rw - 190, Math.max(rw * 0.42, need * 105 / 68)))), h = Math.round(w * 68 / 105);
+    if (Math.abs((f._w || 0) - w) >= 2) {
+      f._w = w; f.style.width = w + 'px'; f.style.flex = '0 0 ' + w + 'px';
+      box.style.height = h + 'px'; box.classList.add('fit'); // the rows of 경기 기록 spread or tighten to the pitch's height
+    }
+    // On a narrow screen not every row fits beside the pitch: the last rows (the least looked at) step out, never clipped.
+    var bars = box.querySelector('.mtc-bars'); if (!bars) return;
+    var rows = bars.querySelectorAll('.mtc-bar'), k = rows.length;
+    var used = function () { var t = 0; for (var c = bars.firstElementChild; c; c = c.nextElementSibling) t += c.offsetHeight; return t; };
+    while (k > 5 && (box.scrollHeight > box.clientHeight + 1 || used() + 2 * k + 6 > bars.clientHeight)) rows[--k].classList.add('ypt-cut'); // each row keeps a little air
+  }
+
+  // 경기 기록 (its title and the bars right after it) is drawn by the page under the slot: it moves in beside the pitch.
+  function grabStats(slot) {
+    var box = S.inl.wrap.querySelector('.ypt-inl-stats'), h = null;
+    for (var n = slot.nextElementSibling; n; n = n.nextElementSibling) { if (n.tagName === 'H4' && n.textContent.indexOf('경기 기록') >= 0) { h = n; break; } }
+    if (!h) return;
+    var bars = h.nextElementSibling;
+    box.innerHTML = '';
+    box.appendChild(h);
+    if (bars && bars.tagName !== 'H4') box.appendChild(bars);
+    fitInline();
   }
   var lastSlot = 0;
   function placeInline() {
@@ -145,11 +187,18 @@
     if (!slot) return;
     var v = inlineEl();
     if (v.wrap.parentNode !== slot) { slot.innerHTML = ''; slot.appendChild(v.wrap); }
+    grabStats(slot);
     if (!S.raf && S.live) S.raf = requestAnimationFrame(draw);
   }
-  // jacob PC 2026-12-02 "2d계속 깜박거리고": the game view re-renders every tick with an empty slot, and the pitch
-  // came back up to 300 ms later. Move it into the new slot in the same task (observer runs before paint).
-  try { new MutationObserver(function () { if (!S.inl || isMini) return; var sl = document.querySelector('[data-ypt-inline]'); if (sl && S.inl.wrap.parentNode !== sl) placeInline(); }).observe(document.body || document.documentElement, { childList: true, subtree: true }); } catch (e) { }
+  // The 경기 중 screen is redrawn with each answer from the game: move the pitch (and 경기 기록) into the new place
+  // before the browser paints (a MutationObserver runs before paint), so nothing blinks or jumps.
+  function needPlace() {
+    var sl = document.querySelector('[data-ypt-inline]'); if (!sl || !S.inl) return false;
+    if (S.inl.wrap.parentNode !== sl) return true;
+    for (var n = sl.nextElementSibling; n; n = n.nextElementSibling) if (n.tagName === 'H4' && n.textContent.indexOf('경기 기록') >= 0) return true;
+    return false;
+  }
+  try { new MutationObserver(function () { if (needPlace()) placeInline(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
   function inlineOn() { return !!(S.inl && S.inl.wrap.isConnected && S.inl.wrap.offsetParent); }
   function ensureEl() {
     if (S.el) return S.el;
@@ -210,7 +259,6 @@
     var smp = sample();
     views.forEach(function (vw) { drawView(vw[0], vw[1], smp); });
     if (S.el) { S.el.classList.toggle('still', S.still > 12); S.el.classList.toggle('hl', !!S.hl); }
-    if (S.inl) inlineTeams();
     if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
   }
   function inlineTeams() {
@@ -235,8 +283,9 @@
     var a = smp.a, b = smp.f, k = smp.k, prev = {}, seen = {}, C = cfg();
     a.p.forEach(function (p) { prev[p[0]] = p; });
     var tm = S.teams || { by: {} };
+    var edge = 0; b.p.forEach(function (p) { var uv = norm(p[3], p[4]); if (uv[1] < 0.02 || uv[1] > 0.98) edge++; });
     b.p.forEach(function (p) {
-      if (p[6] === 1 && !onPitch(p)) return; // a substitute on the bench
+      if ((p[6] === 1 || edge > 4) && !onPitch(p)) return; // the bench: a row of players on the touchline
       var q = prev[p[0]] || p, x = q[3] + (p[3] - q[3]) * k, y = q[4] + (p[4] - q[4]) * k;
       var uv = norm(x, y), px = uv[0] * W, py = uv[1] * H;
       var el = dotEl(v, p[0]); seen[p[0]] = 1;
@@ -248,7 +297,7 @@
       if (el._s !== side) { el._s = side; el.className = 'ypt-dot ' + side; }
       var rot = q[5] + angDiff(q[5], p[5]) * k;
       el.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
-      el.querySelector('.dir').style.transform = 'rotate(' + (-rot) + 'rad)';
+      if (big) { var dr = Math.round(-rot); if (el._r !== dr) { el._r = dr; el.querySelector('.dir').style.transform = 'rotate(' + dr + 'deg)'; } }
     });
     Object.keys(v.dots).forEach(function (key) { var d = v.dots[key], on = !!seen[key]; if (d._on !== on) { d._on = on; d.style.display = on ? '' : 'none'; } });
     var ball = v.ball, sh = v.sh;
@@ -261,8 +310,8 @@
       sh.style.opacity = (0.5 - lift * 0.3).toFixed(2);
     } else { ball.style.display = sh.style.display = 'none'; }
   }
-  function onPitch(p) { var uv = norm(p[3], p[4]); return uv[0] > -0.02 && uv[0] < 1.02 && uv[1] > -0.02 && uv[1] < 1.02; }
-  function angDiff(a, b) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+  function onPitch(p) { var uv = norm(p[3], p[4]); return uv[0] > 0.01 && uv[0] < 0.99 && uv[1] > 0.035 && uv[1] < 0.965; } // the bench sits on the touchline (seen in the real game)
+  function angDiff(a, b) { var d = b - a; while (d > 180) d -= 360; while (d < -180) d += 360; return d; } // the game gives degrees
 
   function header() {
     if (!S.el) return;
@@ -317,8 +366,8 @@
     var c = cfg();
     function row(key, title, sub) { return '<button class="ypt-row" data-ypt="set:' + key + '"><span><b>' + title + '</b><small>' + sub + '</small></span><i class="ypt-sw' + (c[key] ? ' on' : '') + '"></i></button>'; }
     p.innerHTML = '<div class="ypt-pop-h">2D 경기장 설정</div>'
-      + row('auto', '하이라이트 때 자동으로 열기', '하이라이트가 시작되면 이 화면이 열려요')
-      + row('pop', '야고비 창을 게임 위로 올리기', 'FM을 보다가 하이라이트 때 야고비가 앞으로 와요. 끝나면 다시 뒤로')
+      + row('auto2', '하이라이트 때 2D 크게 열기', '3D 장면이 나오면 이 큰 화면이 열려요 (기본 꺼짐)')
+      + row('pop', '하이라이트 사이엔 야고비를 앞으로', '3D 장면이 끝나면 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 키보드는 FM에 그대로')
       + row('names', '선수 이름 보기', '등번호 아래에 성을 적어요');
     p.hidden = false;
   }
@@ -368,13 +417,19 @@
     else if (S.hl) { if (!S.hlOffAt) S.hlOffAt = Date.now(); if (Date.now() - S.hlOffAt > 2500 || !live) S.hl = false; } // FM leaves the 3D scene for a moment between clips
     if (S.hl && !was) {
       if (cfg().auto && !S.open && !S.dismissed && !S.unavail) openPitch('auto');
-      else if (S.open && S.mode === 'auto' && cfg().pop) popOn();
     }
+    // v5.18.2 (jacob: "하이라이트 때는 야고비가 위로, 3D로 들어가면 FM이 위로"): the normal Yagobi window comes up over the
+    // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.
+    // Only while the match clock runs: paused for tactics or a team talk, FM stays in front.
+    if (m && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
+    var running = live && Date.now() - (S.clkAt || 0) < 4000;
+    if (cfg().pop && !isOverlayPage) { if (running && !S.hl) { if (!S.betweenAt) S.betweenAt = Date.now(); if (Date.now() - S.betweenAt > 1500) { if (!S.popped) popOn(); else host('pop:keep'); } } else { S.betweenAt = 0; popOff(); } }
     if (!S.hl && was) {
       S.dismissed = false;
       if (S.open && S.mode === 'auto') closePitch();
     }
     if (!live && S.open && S.mode === 'auto') closePitch();
+    if (!live) popOff();
     if (!live) { S.frames = []; S.teams = null; S.range = null; }
     if (S.open) header();
     launcher();

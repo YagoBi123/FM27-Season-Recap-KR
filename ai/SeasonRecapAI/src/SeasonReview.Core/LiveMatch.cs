@@ -73,7 +73,7 @@ namespace SeasonReview
             catch (Exception) { return null; }
         }
 
-        internal sealed class Bench { public string name; public int? no, cond; }
+        internal sealed class Bench { public string name; public int? no, cond, sharp; }
 
         /// <summary>v5.18: players of the match list who are neither on the pitch nor have played (no rating, never came on). Never throws.</summary>
         private static List<Bench> BenchOf(GameRecord f, string key)
@@ -94,6 +94,33 @@ namespace SeasonReview
                     if (Minute(p, "Player.CameOnMinute", "CameOnMinute") != null) continue;
                     list.Add(new Bench { name = name, no = Whole(p.Get("SquadNumber")), cond = CondOf(p) });
                     if (list.Count >= 14) break;
+                }
+                return list.Count > 0 ? list : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>v5.18: the substitutes the game lists for the match (pre-match line-up, ShowingSubs), less anyone who has played. Never throws.</summary>
+        private static List<Bench> BenchFrom(GameRecord b, string key, List<Man> played)
+        {
+            try
+            {
+                if (b == null) return null;
+                var gone = new HashSet<string>(StringComparer.Ordinal);
+                if (played != null) foreach (var m in played) if (m.name != null) gone.Add(m.name);
+                var list = new List<Bench>();
+                foreach (var p in b.Items(key))
+                {
+                    string name = SeasonDataBuilder.Text(p.Get("Person.Name"));
+                    if (name == null || gone.Contains(name) || list.Any(x => x.name == name)) continue;
+                    if (SeasonDataBuilder.Bool(p.Get("Player.MatchWasSubbedOn"))) continue;
+                    var sharp = Num(p.Get("Player.Sharpness"));
+                    list.Add(new Bench
+                    {
+                        name = name, no = Whole(p.Get("Player.SquadNumber")),
+                        cond = CondOf(p, "Player.ConditionString", "Player.Condition"),
+                        sharp = sharp is double v && v > 0 ? (int?)Math.Round(v > 100 ? v / 100 : v) : null,
+                    });
                 }
                 return list.Count > 0 ? list : null;
             }
@@ -162,9 +189,11 @@ namespace SeasonReview
         };
 
         /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 1 and 100.</summary>
-        internal static int? CondOf(GameRecord p)
+        internal static int? CondOf(GameRecord p) => CondOf(p, "Player.ConditionString", "Player.Condition");
+
+        private static int? CondOf(GameRecord p, string text, string number)
         {
-            var n = Num(p.Get("Player.ConditionString")) ?? Num(p.Get("Player.Condition"));
+            var n = Num(p.Get(text)) ?? Num(p.Get(number));
             if (n == null) return null;
             double v = n.Value;
             if (v > 100 && v <= 10000) v /= 100;
@@ -436,6 +465,19 @@ namespace SeasonReview
                 best.hs = best.hs ?? m.hs; best.@as = best.@as ?? m.@as;
             }
             Note = notes;
+            try
+            {
+                // v5.18: the benches from the game's match line-up (the match lists only hold who has played).
+                var m = result.match;
+                var bench = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchBench).FirstOrDefault();
+                if (bench != null)
+                {
+                    m.hBench = BenchFrom(bench, SeasonSpec.MatchBenchHome, m.hMen) ?? m.hBench;
+                    m.aBench = BenchFrom(bench, SeasonSpec.MatchBenchAway, m.aMen) ?? m.aBench;
+                    Note += $" || bench {bench.Items(SeasonSpec.MatchBenchHome).Count}/{bench.Items(SeasonSpec.MatchBenchAway).Count} -> {m.hBench?.Count ?? 0}/{m.aBench?.Count ?? 0}";
+                }
+            }
+            catch (Exception) { }
             HoldScore(result.match);
             _last = result.match != null ? result : null; _miss = 0;
             _lastAt = DateTime.UtcNow;
@@ -468,6 +510,8 @@ namespace SeasonReview
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
         public static void Forget() { _last = null; }
+        /// <summary>v5.18 Quick Sub: our club and whether it is the home side of the live match (null when no match is live).</summary>
+        public static (string Club, bool Home)? Ours { get { var l = _last; return l?.match == null || !l.match.live ? null : (l.club, l.match.mineHome); } }
         private static int _miss;
         /// <summary>Set when a tick saw the match end: the behaviour reads the whole match again right away.</summary>
         public static volatile bool ReadWanted;
