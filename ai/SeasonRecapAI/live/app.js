@@ -12780,6 +12780,7 @@
   // advice and the flow calls (press / on top) come up too; only the small talk stays out of the caption.
   function capWorthy(ev) { return !!ev && ev.k !== 'chat' && !!(ev.text || '').trim(); }
   function capAlive() { try { return Date.now() - (+localStorage.getItem('yagobi.capalive') || 0) < 15000; } catch (e) { return false; } }
+  function capFirst(t) { t = String(t || ''); var pl = t.replace(/<[^>]*>/g, ''), m1 = /^(.{8,}?[.!?…~])(\s|$)/.exec(pl); return m1 && m1[1].length < pl.length ? esc(m1[1]) : t; }
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), ev = null, now = Date.now();
@@ -12810,9 +12811,13 @@
     var cmn = !E ? '' : E.k === 'half' ? '하프타임' : E.when && E.k !== 'idle' && E.k !== 'move' ? E.when : '';
     // v5.18.5 (jacob: "비서 말하는 거 3개 위로 올라가면서 쌓이는 모드"): the two lines before the newest stay above it,
     // small and dim without the photo, each until its own time is up (or all match with '항상 유지').
+    // v5.18.7 (FM's team talk covered by a 6–8 line stack): while the clock stands with FM's talk screen up (no overview,
+    // no highlight, no play), the caption shrinks to the newest line's first sentence, without the older lines.
+    var talk = !!(m && live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.capCkAt || now) > 3000) && !state.ovMove;
+    root.classList.toggle('talk', talk);
     var olds = '';
-    if (show && ovCfg().capStack && !state.ovMove && E.k !== 'idle') (state.capOld || []).filter(function (o) { return o.at && (keep || now - o.at < (E.hold || 15000) + 4000); }).slice(-2).forEach(function (o) { olds += '<p class="cap-o">' + (o.k === 'half' ? '<i>하프타임</i>' : o.when ? '<i>' + esc(o.when) + '</i>' : '') + coNums(o.text) + '</p>'; });
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(E.text) + '</p>' + (E.h2h && E.h2h.length ? '<div class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</div>' : '') + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
+    if (show && !talk && ovCfg().capStack && !state.ovMove && E.k !== 'idle') (state.capOld || []).filter(function (o) { return o.at && (keep || now - o.at < (E.hold || 15000) + 4000); }).slice(-2).forEach(function (o) { olds += '<p class="cap-o">' + (o.k === 'half' ? '<i>하프타임</i>' : o.when ? '<i>' + esc(o.when) + '</i>' : '') + coNums(o.text) + '</p>'; });
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>비서' + (cmn ? ' · ' + esc(cmn) : '') + '</i></div><p>' + coNums(talk ? capFirst(E.text) : E.text) + '</p>' + (!talk && E.h2h && E.h2h.length ? '<div class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</div>' : '') + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
     var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(skin) || skin === 'base') skin = '';
     if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.__sk = skin; }
