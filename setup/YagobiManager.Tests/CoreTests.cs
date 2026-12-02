@@ -199,6 +199,19 @@ namespace YagobiManager.Tests
         }
 
         [Fact]
+        public void FolderNameOrAppInfoMustSayFm27()
+        {
+            string named = MakeGame(Path.Combine(_root, "a"), "FM27", "");
+            Assert.NotNull(Game.CheckFolder(named));
+            Assert.Null(Game.CheckFolder(named, true));
+            string byInfo = MakeGame(Path.Combine(_root, "b"), "Games FM");
+            Assert.Null(Game.CheckFolder(byInfo));
+            string byName = MakeGame(Path.Combine(_root, "c"), "Football Manager 27", "");
+            Assert.Null(Game.CheckFolder(byName));
+            Assert.True(Game.HasGameFiles(named));
+        }
+
+        [Fact]
         public void ListsOtherModsButNotOurs()
         {
             string game = MakeGame(Path.Combine(_root, "lib"), "FM27");

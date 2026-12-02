@@ -105,7 +105,7 @@ namespace YagobiManager.Engine
         {
             Cancelled = true;
             var p = _ps;
-            if (p != null) { try { Shell.KillTree(p.Id); } catch (Exception) { } }
+            if (p != null) { try { Shell.KillScript(p.Id); } catch (Exception) { } }
         }
 
         public void Start()
@@ -178,7 +178,9 @@ namespace YagobiManager.Engine
             string script = Directory.GetFiles(editionFolder, "install.ps1", SearchOption.AllDirectories).FirstOrDefault();
             if (script == null) throw new FileNotFoundException("모드 설치 스크립트(install.ps1)를 찾지 못했어요.");
             string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
+            // No trailing backslash inside the quotes (\" would escape the quote); a drive root stays a root.
             string game = (_o.GameDir ?? "").TrimEnd('\\', '/');
+            if (game.EndsWith(":")) game += "\\.";
             var info = new ProcessStartInfo(ps,
                 "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -GameDir \"" + game + "\" -FromSetup -Quiet -ReplaceLoader " + (_o.ReplaceOldLoader ? "yes" : "no"))
             {
@@ -365,7 +367,7 @@ namespace YagobiManager.Engine
         {
             var notes = new List<string>();
             Shell.CloseApp(Shell.AppFolder);
-            if (!string.IsNullOrEmpty(gameDir) && Game.CheckFolder(gameDir) == null)
+            if (!string.IsNullOrEmpty(gameDir) && Game.HasGameFiles(gameDir))
             {
                 foreach (var name in Game.OurPluginFolders)
                 {
@@ -421,10 +423,12 @@ namespace YagobiManager.Engine
         {
             try
             {
-                string cmd = Path.Combine(Path.GetTempPath(), "yagobi-remove-" + Guid.NewGuid().ToString("N") + ".cmd");
-                File.WriteAllText(cmd,
-                    "@echo off\r\nping 127.0.0.1 -n 3 >nul\r\nrmdir /s /q \"" + Shell.AppFolder + "\"\r\ndel \"%~f0\"\r\n", Encoding.Default);
-                Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + cmd + "\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
+                // The folder goes in through an environment variable: no batch file, so no code page can garble a
+                // non-English user name.
+                var info = new ProcessStartInfo("cmd.exe", "/d /c ping 127.0.0.1 -n 3 >nul & rmdir /s /q \"%YAGOBI_REMOVE%\"")
+                { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden };
+                info.EnvironmentVariables["YAGOBI_REMOVE"] = Shell.AppFolder;
+                Process.Start(info);
             }
             catch (Exception) { }
         }

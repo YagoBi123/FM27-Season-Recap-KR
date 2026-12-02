@@ -67,22 +67,43 @@ namespace YagobiManager.Core
         }
 
         /// <summary>null when the folder holds FM27; otherwise a short Korean reason.</summary>
-        public static string CheckFolder(string folder)
+        /// <summary>fm.exe, GameAssembly.dll and the il2cpp metadata are there (any FM on this engine).</summary>
+        public static bool HasGameFiles(string folder)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return false;
+                foreach (var f in new[] { "fm.exe", "GameAssembly.dll", Path.Combine("fm_Data", "il2cpp_data", "Metadata", "global-metadata.dat") })
+                    if (!File.Exists(Path.Combine(folder, f))) return false;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>
+        /// Null when <paramref name="folder"/> is an FM27 folder by the same rule as install.ps1's Resolve-GameFolder:
+        /// the game files, and either fm_Data\app.info names Football Manager 27, or (without a product line there)
+        /// the folder is called "Football Manager 27" or is Steam's FM27 folder (<paramref name="fromSteam"/>).
+        /// </summary>
+        public static string CheckFolder(string folder, bool fromSteam = false)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return "폴더가 없어요";
-                foreach (var f in new[] { "fm.exe", "GameAssembly.dll", Path.Combine("fm_Data", "il2cpp_data", "Metadata", "global-metadata.dat") })
-                    if (!File.Exists(Path.Combine(folder, f))) return "fm.exe가 있는 FM27 게임 폴더가 아니에요";
+                if (!HasGameFiles(folder)) return "fm.exe가 있는 FM27 게임 폴더가 아니에요";
+                string leaf = Path.GetFileName(Path.GetFullPath(folder).TrimEnd('\\', '/'));
+                bool isFm27 = fromSteam || string.Equals(leaf, "Football Manager 27", StringComparison.OrdinalIgnoreCase);
                 string info = Path.Combine(folder, "fm_Data", "app.info");
                 if (File.Exists(info))
                 {
                     var lines = File.ReadAllLines(info, Encoding.UTF8);
-                    if (lines.Length > 1 && Regex.IsMatch(lines[1], @"^Football Manager \d{2}\b", RegexOptions.IgnoreCase)
-                        && !Regex.IsMatch(lines[1], @"^Football Manager 27\b", RegexOptions.IgnoreCase))
-                        return lines[1].Trim() + " 폴더예요. FM27 폴더를 골라 주세요";
+                    if (lines.Length > 1 && Regex.IsMatch(lines[1], @"^Football Manager \d{2}\b", RegexOptions.IgnoreCase))
+                    {
+                        isFm27 = Regex.IsMatch(lines[1], @"^Football Manager 27\b", RegexOptions.IgnoreCase);
+                        if (!isFm27) return lines[1].Trim() + " 폴더예요. FM27 폴더를 골라 주세요";
+                    }
                 }
-                return null;
+                return isFm27 ? null : "Football Manager 27 폴더인지 확인하지 못했어요. Steam의 FM27 폴더를 골라 주세요";
             }
             catch (Exception e) { return "폴더를 읽지 못했어요: " + e.Message; }
         }
@@ -141,7 +162,7 @@ namespace YagobiManager.Core
                         var m = Regex.Match(File.ReadAllText(manifest, Encoding.UTF8), "\"installdir\"\\s*\"([^\"\\\\/:\\r\\n]+)\"", RegexOptions.IgnoreCase);
                         if (!m.Success || m.Groups[1].Value == "." || m.Groups[1].Value == "..") continue;
                         string folder = Path.Combine(apps, "common", m.Groups[1].Value);
-                        if (CheckFolder(folder) == null) return Path.GetFullPath(folder);
+                        if (CheckFolder(folder, true) == null) return Path.GetFullPath(folder);
                     }
                     catch (Exception) { }
                 }
@@ -293,7 +314,7 @@ namespace YagobiManager.Core
                 string folder = !string.IsNullOrWhiteSpace(preferred) ? preferred : Remembered() ?? steam;
                 s.GameDir = folder;
                 s.FoundBySteam = folder != null && steam != null && string.Equals(Path.GetFullPath(folder).TrimEnd('\\'), steam.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
-                s.GameProblem = folder == null ? "Steam에서 FM27을 찾지 못했어요" : CheckFolder(folder);
+                s.GameProblem = folder == null ? "Steam에서 FM27을 찾지 못했어요" : CheckFolder(folder, s.FoundBySteam);
                 if (s.GameProblem == null)
                 {
                     s.LoaderInstalled = File.Exists(Path.Combine(folder, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")) && File.Exists(Path.Combine(folder, "winhttp.dll"));
