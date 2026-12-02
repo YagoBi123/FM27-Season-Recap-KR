@@ -89,7 +89,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _report.Clear(); _steps = 0; _noProgress = 0; _containers = 0; _target = null;
+            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null;
             _seq = ContinueWrite.NextSeq();
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -151,12 +151,64 @@ namespace SeasonReview
             return string.CompareOrdinal(today.ToString("yyyy-MM-dd"), _target) >= 0;
         }
 
+        // FM's own continue lives in its ContinueManagerModule: the button and the space bar end in
+        // ProcessCurrentContinueFlowState, which looks at the module's flow state (a forced screen to show, a message to
+        // answer, or "can continue") and does what the button would. Sending the event through the event subsystem did
+        // nothing in the real game (2026-12-02 test), so the module is called directly, exactly like its own button.
+        private FM.UI.ContinueManagerModule _module;
+        private int _presses, _directTries;
+        private string _pressedState;
+
+        private FM.UI.ContinueManagerModule Module()
+        {
+            try { if (_module != null && _module.Pointer != IntPtr.Zero) return _module; } catch (Exception) { }
+            try { _module = UnityEngine.Object.FindObjectOfType<FM.UI.ContinueManagerModule>(); } catch (Exception e) { _lines.Add("모듈 못 찾음 " + e.Message); _module = null; }
+            return _module;
+        }
+
+        private string FlowState(FM.UI.ContinueManagerModule m)
+        {
+            if (m == null) return null;
+            try { return m.m_continueState.Value.ToString(); } catch (Exception) { }
+            try { return "flags " + m.m_gameStateFlags.ToString(); } catch (Exception) { }
+            return null;
+        }
+
+        // States where FM itself waits for the manager: the run stops and says why.
+        private static string StopFor(string state) => state switch
+        {
+            "NeedAction" => "FM이 답을 기다려요",
+            "NeedHumanManager" or "NeedHumanManagerAndSaving" or "AddingHumanManager" => "FM이 감독 설정을 기다려요",
+            "PressConference" => "기자회견",
+            "TeamTalk" or "FullTimeTeamTalk" => "팀 토크",
+            "TunnelInterview" => "인터뷰",
+            "SubmitTeam" or "TeamNews" or "Tactics" => "선발 명단 확인",
+            "Match" or "MatchLoading" or "StepOntoThePitch" or "WarmUp" or "SecondHalf" or "ExtraTime" or "Penalties" or "LeaveMatch"
+                or "PostMatchReaction" or "FullTimeMatchReport" or "AttendMatch" or "LatestScores" => "경기",
+            "Disabled" => "FM이 지금은 진행할 수 없어요",
+            "OnHoliday" => "휴가 중",
+            _ => null,
+        };
+
         private void SendStep()
         {
-            if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { End("failed", "게임 이벤트를 못 찾았어요", null); return; }
-            _dateBefore = Text(_date);
-            events.SendEvent(FM.UI.ContinueGameEvent.GetPooled());
-            _steps++;
+            _dateBefore ??= Text(_date);
+            var m = Module();
+            if (m == null) { End("failed", "FM 진행 버튼을 못 찾았어요", null); return; }
+            string state = FlowState(m);
+            if (_lines.Count < 14) _lines.Add("상태 " + (state ?? "?"));
+            if (state == "Processing" || state == "Waiting" || state == "Saving")
+            {
+                if (_frames < 600) return; // FM is still busy with the last press
+                End("stopped", "FM이 바빠요", state); return;
+            }
+            string stop = StopFor(state);
+            if (stop != null) { End("stopped", stop, state); return; }
+            if (++_presses > 10) { End("stopped", "FM이 화면을 계속 보여 줘요", state); return; }
+            try { m.ProcessCurrentContinueFlowState(FM.UI.ContinueGameEvent.GetPooled()); }
+            catch (Exception e) { End("failed", "진행 오류 " + e.Message, state); return; }
+            _pressedState = state;
+            if (state == "CanContinue" || state == null) _steps++;
             _sawProcessing = false; _fallbackSent = false; _waitStarted = DateTime.UtcNow;
             _stage = Stage.Wait; _frames = 0;
             Publish("running", null, null);
@@ -165,6 +217,7 @@ namespace SeasonReview
         private void WaitStep()
         {
             bool processing = Text(_processing) == "True";
+            try { processing |= Module()?.IsProcessing == true; } catch (Exception) { }
             if (processing) _sawProcessing = true;
             string date = Text(_date);
             bool moved = date != null && _dateBefore != null && date != _dateBefore;
@@ -173,33 +226,22 @@ namespace SeasonReview
             {
                 if (secs < 0.6) return; // let the day settle (the inbox fills right after)
                 _noProgress = moved ? 0 : _noProgress + 1;
+                _dateBefore = null; _presses = 0; _directTries = 0;
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
             }
-            if (!processing && !_sawProcessing && secs > 2.5)
+            if (!processing && !_sawProcessing && secs > 1.5)
             {
-                // FM did not start: something it wants first (an answer, a screen). Say so instead of pressing again.
-                if (Blocked(out string why)) { End("stopped", why, null); return; }
-                if (!_fallbackSent)
+                // The press showed one of FM's screens (a message, the news) instead of moving on: look again and press
+                // on, like a manager pressing the button again. When FM says it can continue but nothing starts, the
+                // module's own continue is called once.
+                string state = FlowState(Module());
+                if (state == "CanContinue" && _pressedState == "CanContinue" && _directTries++ == 0)
                 {
-                    // The UI event may be ignored outside FM's own screen focus: the interop continue the button ends in.
-                    _fallbackSent = true;
-                    try
-                    {
-                        var target = _game?.TryCast<SI.Interop.InteropReference>();
-                        if (target != null && GameSubsystems.TryGet<EventSubsystem>(out var events) && events != null)
-                        {
-                            var evt = FM.GamePlugin.EventToPlugin.GetPooled();
-                            evt.ID = FM.GamePlugin.InteropEventIDs.EventFmxContinueGame;
-                            evt.Target = target;
-                            events.SendEvent(evt);
-                            _lines.Add("UI 이벤트 무반응 → interop 계속 보냄");
-                        }
-                    }
-                    catch (Exception e) { _lines.Add("interop 계속 실패 " + e.Message); }
-                    _fallbackAt = DateTime.UtcNow;
-                    return;
+                    try { Module()?.ContinueGame(FM.UI.ContinueManagerModule.TimerType.None); _lines.Add("ContinueGame 직접 호출"); } catch (Exception e) { _lines.Add("ContinueGame 실패 " + e.Message); }
+                    _waitStarted = DateTime.UtcNow; return;
                 }
-                if ((DateTime.UtcNow - _fallbackAt).TotalSeconds > 5) { End("stopped", "FM이 진행하지 않아요", null); return; }
+                if (state == "CanContinue" && _directTries > 0 && secs > 4) { End("stopped", "FM이 진행하지 않아요", state); return; }
+                _stage = Stage.Send; _frames = 0; return;
             }
             if (secs > 150) End("stopped", "진행이 너무 오래 걸려요", null);
         }
