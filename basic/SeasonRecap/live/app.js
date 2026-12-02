@@ -2600,7 +2600,7 @@
     return '<div class="mnl-st"><b>' + f(a) + '</b><div class="m l"><i style="width:' + (a / t * 100).toFixed(0) + '%"></i></div><em>' + label + '</em><div class="m r"><i style="width:' + (b / t * 100).toFixed(0) + '%"></i></div><b>' + f(b) + '</b></div>';
   }
   function mnScore(d, m, kicker, sub) {
-    return '<div class="mnl-sb"><div class="t">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home) + '</b></div><div class="s">' + kicker + '<strong>' + esc(m.hs != null && m.hs !== '' ? m.hs : '0') + ' - ' + esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0') + '</strong><small>' + sub + '</small></div><div class="t">' + mcLogo(m.awayLogo, m.away) + '<b>' + esc(m.away) + '</b></div></div>';
+    return '<div' + sbxAttrs(m, sbxKind(m.comp)).replace('class="', 'class="mnl-sb ') + '><div class="t">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home) + '</b></div><div class="s">' + kicker + '<strong>' + esc(m.hs != null && m.hs !== '' ? m.hs : '0') + ' - ' + esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0') + '</strong><small>' + sub + '</small></div><div class="t">' + mcLogo(m.awayLogo, m.away) + '<b>' + esc(m.away) + '</b></div></div>';
   }
   // The mini card while our match is on: score and minute, where we would finish, then one of three tabs.
   function miniLiveHero(d, m, tblHtml, othersHtml) {
@@ -12630,12 +12630,70 @@
     var tail = left.length ? '<span class="as" title="어느 골의 도움인지는 경기 도중에 야고비를 켜서 알 수 없어요"><small>👟 ' + left.join(' · ') + '</small></span>' : '';
     return L.map(function (g) { return '<span title="' + esc((g.t != null ? g.t + "' " : '') + (g.who || '득점자 확인 중') + (g.ast ? ' · 도움 ' + g.ast : '')) + '"><i>' + (g.t != null ? g.t + "'" : '') + '</i> ⚽ <b' + (g.who ? '' : ' class="anon"') + '>' + esc(g.who ? lastName(g.who) : (m.mineHome != null && !!m.mineHome !== !!home ? '상대 득점' : '득점')) + '</b>' + mcGoalTag(g) + (g.ast ? ' <small>- 👟 ' + esc(lastName(g.ast)) + '</small>' : '') + '</span>'; }).join('') + tail;
   }
-  function mcScore(m, live, extra, ev) {
-    var min = live ? mcMinute(m) : null, gh = '', ga = ''; if (ev) { gh = mcScorers(m, ev, true); ga = mcScorers(m, ev, false); }
-    return '<div class="mtc-sb"><div class="tm">' + (gh ? '<div class="sb-g h">' + gh + '</div>' : '') + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home) + '</b></div>'
-      + '<div class="sc">' + (live ? '<i class="live">● LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>' : '<i>' + esc(m.date || '') + '</i>') + '<strong>' + esc(m.hs != null && m.hs !== '' ? m.hs : '0') + ' - ' + esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0') + '</strong><u>' + esc([m.comp, m.stage].filter(Boolean).join(' · ')) + '</u></div>'
-      + '<div class="tm r"><b>' + esc(m.away) + '</b>' + mcLogo(m.awayLogo, m.away) + (ga ? '<div class="sb-g a">' + ga + '</div>' : '') + '</div>' + (extra || '') + '</div>';
+  // v5.18 (jacob "대회마다 스코어보드, 다들 유니크하고 컨셉있게"): one broadcast-style board per competition.
+  // Each kind sets its own look in CSS (.sbx-<kind>); the markup is the same so scorers, clock and logos work everywhere.
+  var SBX = [
+    ['intl', /국가대표|월드 ?컵|world cup|네이션스|nations league|유러피언 챔피언십|european championship|유로 ?20\d\d|euro ?20\d\d|아시안 ?컵|asian cup|코파 ?아메리카|copa am[eé]rica|골드 ?컵|gold cup|international/i, '🌐', '국가대항전'],
+    ['friendly', /친선|friendl|프리시즌|pre-?season|투어|tour/i, '☀', '친선 경기'],
+    ['europe', /챔피언스 ?리그|champions league|유로파|europa|컨퍼런스|conference league|uefa|슈퍼 ?컵|super cup|clubwc/i, '✦', '유럽 대항전'],
+    ['facup', /fa ?컵|fa cup|에미레이츠|커뮤니티 ?실드|community shield/i, '♛', 'FA컵'],
+    ['eflcup', /efl ?컵|efl cup|리그 ?컵|league cup|카라바오|carabao|efl ?트로피|efl trophy|풋볼 리그 트로피/i, '⚡', '리그컵'],
+    ['pl', /프리미어 ?리그|premier league/i, '◆', '프리미어 리그'],
+    ['champ', /챔피언십|championship/i, '⚙', '챔피언십'],
+    ['l1', /리그 ?원|league one/i, '✚', '리그 원'],
+    ['l2', /리그 ?투|league two/i, '✎', '리그 투']];
+  function sbxKind(comp) {
+    var c = String(comp || '').replace(/클럽 ?월드 ?컵|club world cup/gi, 'clubwc'), k = 'gen', g = /컵|cup|trophy|트로피|shield|실드|copa|pokal|coppa|coupe/i.test(c) ? '🏆' : '⚽', v = '';
+    if (!/스코티시|scottish|스코틀랜드|u-?\d\d|\b(?:2|23|21|18)$|리저브|reserve|여자|women/i.test(c)) for (var i = 0; i < SBX.length; i++) if (SBX[i][1].test(c)) { k = SBX[i][0]; g = SBX[i][2]; break; }
+    if (k === 'europe') v = /유로파|europa/i.test(c) ? 'uel' : /컨퍼런스|conference/i.test(c) ? 'uecl' : /슈퍼|super|clubwc/i.test(c) ? 'usc' : 'ucl';
+    return { k: k, g: g, v: v };
   }
+  // The crest's main colour (most common saturated hue), for the team stripes. Worked out once per crest, in the background.
+  function sbxCol(src) {
+    if (!src) return null; var C = state.sbxCol || (state.sbxCol = {}); if (src in C) return C[src]; C[src] = null;
+    try {
+      var im = new Image(); im.onload = function () {
+        try {
+          var cv = document.createElement('canvas'); cv.width = cv.height = 24; var x = cv.getContext('2d'); x.drawImage(im, 0, 0, 24, 24);
+          var px = x.getImageData(0, 0, 24, 24).data, B = {}, best = null, any = [0, 0, 0, 0];
+          for (var i = 0; i < px.length; i += 4) {
+            if (px[i + 3] < 200) continue; var r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, sat = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+            if (l > .1 && l < .93) { any[0] += r; any[1] += g; any[2] += b; any[3]++; }
+            if (sat < .3 || l < .12 || l > .88) continue;
+            var h = mx === r ? ((g - b) / (mx - mn) + 6) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4, k = Math.floor(h * 2);
+            var o = B[k] || (B[k] = [0, 0, 0, 0]); o[0] += r; o[1] += g; o[2] += b; o[3]++; if (!best || o[3] > best[3]) best = o;
+          }
+          var o2 = best && best[3] >= 6 ? best : any[3] ? any : null;
+          C[src] = o2 ? 'rgb(' + Math.round(o2[0] / o2[3]) + ',' + Math.round(o2[1] / o2[3]) + ',' + Math.round(o2[2] / o2[3]) + ')' : '';
+          var q = document.querySelectorAll('.sbx[data-sbh="' + src + '"],.sbx[data-sba="' + src + '"]');
+          for (var j = 0; j < q.length; j++) q[j].style.setProperty(q[j].getAttribute('data-sbh') === src ? '--hc' : '--ac', C[src] || '#8a94a6');
+        } catch (e) { C[src] = ''; }
+      };
+      im.src = src;
+    } catch (e) { C[src] = ''; }
+    return null;
+  }
+  function sbxAttrs(m, K) {
+    var hs = logoSrc(m.homeLogo, m.home), as = logoSrc(m.awayLogo, m.away), hc = sbxCol(hs), ac = sbxCol(as);
+    return ' class="sbx sbx-' + K.k + (K.v ? ' sbx-' + K.v : '') + '" data-sbh="' + esc(hs || '') + '" data-sba="' + esc(as || '') + '" style="--hc:' + (hc || '#8a94a6') + ';--ac:' + (ac || '#8a94a6') + '"';
+  }
+  // The clock: minute, which half, a line for how far the match has gone.
+  function sbxClock(m, live) {
+    if (!live) return '<span class="sbx-clk end"><b>경기 종료</b><small>' + esc(m.date ? md(m.date) : '') + '</small></span>';
+    var t = String(m.time || ''), min = mcMinute(m), half = /\+/.test(t) ? '추가 시간' : min == null ? '킥오프' : min <= 45 ? '전반' : min <= 90 ? '후반' : '연장';
+    var pc = min == null ? 0 : Math.min(100, min / (min > 90 ? 120 : 90) * 100);
+    return '<span class="sbx-clk"><u></u><b>' + esc(t || 'LIVE') + '</b><small>' + half + '</small><span class="sbx-pr"><i style="width:' + pc.toFixed(1) + '%"></i></span></span>';
+  }
+  function mcScore(m, live, extra, ev) {
+    var gh = '', ga = ''; if (ev) { gh = mcScorers(m, ev, true); ga = mcScorers(m, ev, false); }
+    var K = sbxKind(m.comp), hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0');
+    var comp = '<span class="sbx-comp"><em>' + K.g + '</em><b>' + esc(m.comp || '경기') + '</b>' + (m.stage ? '<i>' + esc(m.stage) + '</i>' : '') + '</span>';
+    return '<div' + sbxAttrs(m, K).replace('class="', 'class="mtc-sb ') + '><span class="sbx-deco" aria-hidden="true"><i></i><i></i><i></i></span><span class="sbx-tc h"></span><span class="sbx-tc a"></span>'
+      + '<div class="tm"><span class="sbx-team">' + mcLogo(m.homeLogo, m.home) + '<span class="sbx-nm"><b>' + esc(m.home) + '</b>' + (gh ? '<div class="sb-g h">' + gh + '</div>' : '') + '</span></span></div>'
+      + '<div class="sc">' + comp + '<strong class="sbx-score"><span class="d">' + hs + '</span><i class="x">:</i><span class="d">' + as + '</span></strong>' + sbxClock(m, live) + '</div>'
+      + '<div class="tm r"><span class="sbx-team">' + mcLogo(m.awayLogo, m.away) + '<span class="sbx-nm"><b>' + esc(m.away) + '</b>' + (ga ? '<div class="sb-g a">' + ga + '</div>' : '') + '</span></span></div>' + (extra || '') + '</div>';
+  }
+
   // The live centre on the first screen while our match is on.
   // ══ v5.16.7: 경기 중 screen. Opens by itself at kick-off (setting), goes back where you were at full time. ══
   function gameAutoOn() { try { return localStorage.getItem('yagobi.pop.autogame') !== 'off'; } catch (e) { return true; } }
@@ -12698,7 +12756,7 @@
   }
   function gameBanner(d) {
     var m = d.liveMatch.match, mh = m.mineHome != null ? !!m.mineHome : m.home === d.club;
-    return '<button type="button" class="card gm-ban" data-go="game"><i class="mtc-lv"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i><span>' + (m.homeLogo != null ? clubLogo(m.homeLogo) : '') + '<b>' + esc(m.home || '') + '</b><strong>' + esc(m.hs != null ? m.hs : 0) + ' - ' + esc(m['as'] != null ? m['as'] : 0) + '</strong><b>' + esc(m.away || '') + '</b>' + (m.awayLogo != null ? clubLogo(m.awayLogo) : '') + '</span><em>경기 화면 열기 (G) →</em></button>';
+    return '<button type="button" class="card gm-ban sbx-' + sbxKind(m.comp).k + '" data-go="game"><i class="mtc-lv"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i><span>' + (m.homeLogo != null ? clubLogo(m.homeLogo) : '') + '<b>' + esc(m.home || '') + '</b><strong>' + esc(m.hs != null ? m.hs : 0) + ' - ' + esc(m['as'] != null ? m['as'] : 0) + '</strong><b>' + esc(m.away || '') + '</b>' + (m.awayLogo != null ? clubLogo(m.awayLogo) : '') + '</span><em>경기 화면 열기 (G) →</em></button>';
   }
   function renderGame(d) {
     var v = $('view-game'); if (!v) return;
