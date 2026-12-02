@@ -2264,6 +2264,7 @@
       + '<h3>경기 화면</h3>' + '<label class="ns-row"><span class="ns-ic">⚽</span><span><b>경기가 시작되면 경기 화면으로 자동 전환</b><small>끝나면 보던 화면으로 돌아가요 · 왼쪽 메뉴 "경기 중"(G)으로 언제든 열 수 있어요</small></span><input type="checkbox" data-nskey="autogame"' + (gameAutoOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<h3>선수 정보</h3>' + '<label class="ns-row"><span class="ns-ic">📈</span><span><b>시즌 성장 ▲▼ 보이기</b><small>스쿼드 표와 선수 정보에 이번 시즌 능력치 변화를 보여줘요 · 게임 화면에 보이는 능력치로 계산해요</small></span><input type="checkbox" data-nskey="sgrow"' + (sgOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<div class="ns-capa" hidden><div class="ns-row ns-capah"><span class="ns-ic">🔍</span><span><b>CA/PA 보기</b><small>게임 속 숨겨진 현재 능력(CA)·잠재 능력(PA)이에요. 켜면 스쿼드 표에 숫자가 나와요 · 기본은 꺼짐</small></span></div><div class="seg ns-capas">' + [['off', '다 끄기'], ['ca', 'CA만 보기'], ['both', 'CA/PA 다 보기']].map(function (o) { return '<button type="button" data-nscapa="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
+      + (ysDetected() ? '<div class="ns-row ns-capah"><span class="ns-ic">🧮</span><span><b>Yagobi Stat 모드</b><small>Yagobi Stat이 켜져 있어서 FM 평점이 곧 야고비 평점이에요. 켜면 평점을 하나만 보여줘요 · 끄면 FM·야고비 두 칸으로 따로 봐요</small></span></div><div class="seg ns-ysm">' + [['on', '켜기 (평점 하나)'], ['off', '끄기 (두 칸 따로)']].map(function (o) { return '<button type="button" data-nsysm="' + o[0] + '" class="' + ((ysMode() ? 'on' : 'off') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' : '')
       + '<p class="ns-tip">아래 알림은 꺼도 기록·업적·카드가 계속 쌓여요. 해당 탭에 가면 언제든 볼 수 있어요.</p>'
       + '<h3>큰 팝업</h3>' + POP_KINDS.map(row).join('') + '<h3>작은 알림 <small class="ns-fh">오른쪽 아래에 뜨는 알림</small></h3><div class="ns-tsec"><span>자동으로 닫기</span><div class="seg">' + [[0, '안 닫음'], [3, '3초 뒤'], [5, '5초 뒤'], [7, '7초 뒤']].map(function (x) { return '<button type="button" data-nstsec="' + x[0] + '" class="' + (toastSec() === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' + TOAST_KINDS.map(row).join('')
       + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nscoach="1">🧢 수석 코치 설정</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button></div></div></div>').firstChild;
@@ -2288,6 +2289,8 @@
         try { render(false, false); } catch (er) { }
         return;
       }
+      var ym = e.target.closest('[data-nsysm]');
+      if (ym) { try { localStorage.setItem('yagobi.ysmode', ym.getAttribute('data-nsysm')); } catch (er) { } ysModeApply(); [].forEach.call(ov.querySelectorAll('[data-nsysm]'), function (b0) { b0.classList.toggle('on', b0 === ym); }); toast('🧮', ysMode() ? '평점을 하나로 보여줘요 (Yagobi Stat 모드)' : 'FM 평점과 야고비 점수를 따로 보여줘요'); try { render(false, false); } catch (er) { } return; }
       var cp = e.target.closest('[data-nscapa]');
       if (cp) { var mo = cp.getAttribute('data-nscapa'); fetch('/api/capa?mode=' + mo, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { capaShow(j); toast('🔍', j.mode === 'off' ? 'CA/PA를 껐어요' : j.mode === 'ca' ? 'CA를 보여줘요' : 'CA·PA를 보여줘요', j.mode === 'off' ? '숨겨진 능력은 다시 읽지 않아요.' : '다음 갱신(몇 초)부터 스쿼드 표에 나와요.', false); }).catch(function () { }); return; }
       var ig = e.target.closest('[data-nsingame]');
@@ -2554,7 +2557,7 @@
     try { packs = ((cardsAll(d) || {}).packs || []).length; } catch (e3) { }
     var html = mnScore(d, r, '<i class="mnl-end ' + (us > ts ? 'w' : us < ts ? 'l' : 'd') + '">🏁 ' + (us > ts ? '승리' : us < ts ? '패배' : '무승부') + '</i>', esc([r.date ? md(r.date) : '', r.comp].filter(Boolean).join(' · ')) + (s.position ? ' · ' + s.position + '위' : ''));
     if (P.length) html += '<div class="mini-sec"><h4><span>📝 한 줄 리뷰</span></h4><p class="mnl-rv">' + P[0] + '</p></div>';
-    if (T.length) html += '<div class="mini-sec"><h4><span>⭐ 야고비 점수 TOP 3</span><span>FM · 야고비</span></h4>' + T.slice(0, 3).map(function (e) { return mnRow({ p: { name: e.m.name, rating: e.m.rating, red: e.m.red, yellow: e.m.yellow, cond: null }, ps: posName(e.q.pos) || '', ys: e.s }); }).join('') + '</div>';
+    if (T.length) html += '<div class="mini-sec"><h4><span>⭐ 야고비 점수 TOP 3</span><span>' + (ysMode() ? '평점' : 'FM · 야고비') + '</span></h4>' + T.slice(0, 3).map(function (e) { return mnRow({ p: { name: e.m.name, rating: e.m.rating, red: e.m.red, yellow: e.m.yellow, cond: null }, ps: posName(e.q.pos) || '', ys: e.s }); }).join('') + '</div>';
     if (packs) html += '<button type="button" class="mnl-pack" id="mnPack"><i>★</i><span><b>카드 ' + packs + '장 도착</b><small>눌러서 팩 열기</small></span></button>';
     return html;
   }
@@ -5324,7 +5327,7 @@
     try {
       var bxDays = {}; (perfAll(d).games || []).forEach(function (g) { if (g.date) bxDays[g.date] = 1; });
       var bxRecs = mcStore(d).list.filter(function (r) { return r && r.date && bxDays[r.date]; }), BX = bxRecs.length >= 6 ? bxiData(d, bxRecs, 0.3) : null;
-      if (BX) P.push(['베스트 11 · FM vs 야고비', '<div class="rc-body rc-bx"><div class="rc-bxc"><span class="rc-kick">FM 평점 베스트 11</span>' + bxiHtml(BX, 'fm') + '</div><div class="rc-bxc"><span class="rc-kick">야고비 점수 베스트 11</span>' + bxiHtml(BX, 'ys') + '</div></div>', 'bxi']);
+      if (BX && !ysMode()) P.push(['베스트 11 · FM vs 야고비', '<div class="rc-body rc-bx"><div class="rc-bxc"><span class="rc-kick">FM 평점 베스트 11</span>' + bxiHtml(BX, 'fm') + '</div><div class="rc-bxc"><span class="rc-kick">야고비 점수 베스트 11</span>' + bxiHtml(BX, 'ys') + '</div></div>', 'bxi']);
     } catch (e) { }
     // 3 — squad in numbers
     var scorers = sq.filter(function (p) { return p.goals > 0; }).length, mins = 0, ageSum = 0, yMin = 0; sq.forEach(function (p) { if (p.minutes > 0 && p.age) { mins += p.minutes; ageSum += p.age * p.minutes; if (p.age <= 21) yMin += p.minutes; } });
@@ -11588,8 +11591,13 @@
     return null;
   }
   function mcYsOn() { try { return localStorage.getItem('yagobi.mc.ys') !== 'off'; } catch (e) { return true; } }
-  function mcYsApply() { try { document.documentElement.classList.toggle('mc-noys', !mcYsOn()); } catch (e) { } }
-  mcYsApply();
+  // Yagobi Stat 모드: the private Yagobi Stat add-on changes FM's own ratings to our formula, so FM 평점 and 야고비 점수
+  // are the same number. Detected from the installer's mod-ystatcfg.js; on by default when found, can be turned off in 설정.
+  function ysDetected() { var c = window.YG_YSTAT; return !!(c && c.preset && c.preset !== 'stock'); }
+  function ysMode() { if (!ysDetected()) return false; try { return localStorage.getItem('yagobi.ysmode') !== 'off'; } catch (e) { return true; } }
+  function ysModeApply() { try { document.documentElement.classList.toggle('ysm', ysMode()); } catch (e) { } mcYsApply(); }
+  function mcYsApply() { try { document.documentElement.classList.toggle('mc-noys', !mcYsOn() || ysMode()); } catch (e) { } }
+  ysModeApply();
   function mcXgToggle() { var on = mcXgOn(), ys = mcYsOn(); return '<button type="button" class="mtc-tg' + (ys ? ' on' : '') + '" data-mcys title="야고비 점수 칸을 보이거나 접어요 (선택은 기억돼요)">야고비 점수 ' + (ys ? '켬' : '접음') + '</button>' + '<button type="button" class="mtc-tg' + (on ? ' on' : '') + '" data-mcxg title="xG = xG. 슈팅마다 골이 될 가능성을 더한 값이에요. xG가 특별한 선수 밑에 한 줄 설명을 보여 줘요">💡 xG 설명 ' + (on ? '켬' : '끔') + '</button>'; }
   // v5.13.1: where a man actually played in this match, from the game's own position flags (GK 1, SW 2, DR 4, DL 8, DC 16,
   // WBR 32, WBL 64, DM 128, MR 256, ML 512, MC 1024, AMR 2048, AML 4096, AMC 8192, ST 16384; higher bits = left/right of a pair).
@@ -13182,7 +13190,7 @@
   function mrScore(p, role, conceded, scored) {
     var q = mrRaw(p, role, conceded, scored); if (!q) return null;
     // Yagobi Stat on this PC: the game's own rating already is our formula, so 야고비 점수 = the game's rating.
-    var ys = window.YG_YSTAT; if (ys && ys.preset && ys.preset !== 'stock' && p && p.rating > 0) { q.why.sort(function (a, b) { return b[0] - a[0]; }); return { s: Math.round(+p.rating * 10) / 10, why: q.why.slice(0, 3).map(function (y) { return y[1]; }), ys: true }; }
+    if (ysMode() && p && p.rating > 0) { q.why.sort(function (a, b) { return b[0] - a[0]; }); return { s: Math.round(+p.rating * 10) / 10, why: q.why.slice(0, 3).map(function (y) { return y[1]; }), ys: true }; }
     var off = 0; try { off = mrFair()[role] || 0; } catch (e) { }
     var s = Math.max(4, Math.min(10, Math.round((q.s - off) * 10) / 10));
     q.why.sort(function (a, b) { return b[0] - a[0]; });
@@ -14406,7 +14414,7 @@
     cleanName: cleanName, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf,
     mcStore: mcStore, mcFlow: mcFlow, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
-  try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); document.head.appendChild(ysc); } catch (e) { }
+  try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }
   poll();
   setTimeout(checkUpdate, 1500);
   setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens

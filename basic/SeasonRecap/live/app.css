@@ -5446,3 +5446,5 @@ body.mini #toasts { left: 8px; right: 8px; bottom: 8px; width: auto; gap: 6px; }
 .mtc-review.cr .cr-head .co-box { align-items: center; padding: 6px 10px; }
 .mtc-review.cr .cr-head .co-box .co-av { width: 56px !important; height: 56px !important; flex: none; }
 .mtc-review.cr .cr-two { gap: 8px; margin-bottom: 6px; } .mtc-review.cr .cr-two .ca-list { padding: 6px 10px; } .mtc-review.cr .cr-two .ca-list h5 { margin: 0 0 2px; font-size: 12.5px; } .mtc-review.cr .cr-two .ca-list p { margin: 2px 0; font-size: 12px; }
+/* Yagobi Stat 모드: one rating (FM 평점 = 야고비 점수), so the second column and the FM/야고비 switches go away. */
+html.ysm [data-mcys], html.ysm .mnl-r .ys, html.ysm .nx-seg, html.ysm .bx-h .seg { display: none !important; }
