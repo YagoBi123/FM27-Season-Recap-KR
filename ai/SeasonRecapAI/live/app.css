@@ -5704,7 +5704,6 @@ i.pl-sp.none { display: block; width: 54px; height: 18px; background: linear-gra
 .np-aibox .aip-st.none { color: var(--np-dim); }
 .np-r .np-g2b { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .np-onums b { font-size: 15px; white-space: nowrap; }
-<<<<<<< HEAD
 /* v5.18.0: rival radar position switch (own card ⇄ corner of the season goal) */
 .rr-swap { text-decoration: none !important; margin-left: 6px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--hair); font-size: 11px; font-weight: 900; color: var(--muted); cursor: pointer; opacity: .75; }
 .rr-swap:hover { opacity: 1; color: var(--ink); border-color: var(--acc); }
@@ -5718,7 +5717,6 @@ i.pl-sp.none { display: block; width: 54px; height: 18px; background: linear-gra
 .today .tg-riv .rr-r > span.rr-f { display: none !important; }
 .today .tg-riv .rr-r > i { min-width: 24px; font-size: 12px; }
 @media (max-width: 1250px) { .tg-ow { flex-wrap: wrap; } .today .tg-riv { flex-basis: 100%; } }
-=======
 /* v5.18 비서와 대화 v2: rich answers, links, follow-ups, trust, memory, the talks the secretary starts */
 .cc-rel { display: flex; align-items: center; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
 .cc-trust { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -5750,4 +5748,3 @@ i.pl-sp.none { display: block; width: 54px; height: 18px; background: linear-gra
 .cc-pick button { background: rgba(var(--acc-rgb), .12); border-color: rgba(var(--acc-rgb), .5); }
 body.cc-has-new [data-cochat] { position: relative; } body.cc-has-new [data-cochat]::after { content: ''; position: absolute; top: -3px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 2px var(--panel); }
 :root[data-theme="light"] .cc-ln.tm { color: #2563eb; } :root[data-theme="light"] .cc-act { color: #1d4ed8; } :root[data-theme="light"] .cc-memo { color: #b45309; } :root[data-theme="light"] .cc-faces i { color: #15803d; }
->>>>>>> f8dc42d6d288cbeb0054ed27b10f16a4e75b33f7
