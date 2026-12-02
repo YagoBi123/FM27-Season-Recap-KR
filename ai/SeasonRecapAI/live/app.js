@@ -170,7 +170,7 @@
     if (kind === 'on') text.innerHTML = 'FM27 연결됨' + (d && d.updated ? ' <small>· ' + esc(ago(d.updated)) + ' 갱신</small>' : '');
     else if (kind === 'off') text.textContent = '연결 끊김';
     else text.textContent = '연결 중';
-    document.body.classList.toggle('stale', kind === 'off' && !!d);
+    document.body.classList.toggle('stale', kind === 'off' && !!d && !state.fmOffBrowse);
   }
 
   function overlay(show, title, text, waiting) {
@@ -199,7 +199,7 @@
     if (gen == null) gen = pollGen; else if (gen !== pollGen) return;
     pollAt = Date.now();
     api('/api/version').then(function (v) {
-      state.fails = 0; state.lastOk = Date.now();
+      state.fails = 0; state.lastOk = Date.now(); try { if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
       if (v.html != null) state.htmlVersion = v.html;
       state.problem = v.problem || '';
@@ -212,6 +212,7 @@
       try { if (state.fails > 1 && !isOverlay && ovSent !== 'overlay:off' && window.chrome && window.chrome.webview) { ovSent = 'overlay:off'; hostMessage('overlay:off'); } } catch (e) { } // the game went away: no panel left behind
       if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)'); }
       else if (state.fails > 1) overlay(false);
+      try { fmOffTick(); } catch (e) { }
     }).then(function () { var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; setTimeout(function () { poll(gen); }, state.fails ? 3000 : lv && lv.live && !lv.done ? 1000 : 1500); }); // asks twice as often while connected; the answer is a few bytes
   }
   setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('연결 확인이 멈춰서 다시 시작'); poll(pollGen); } }, 10000);
@@ -2314,6 +2315,29 @@
     if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov')) { if ((tries || 0) < 40) setTimeout(function () { whatsNewTick((tries || 0) + 1); }, 3000); return; }
     openWhatsNew();
   }
+  // v5.18.1 (jacob): what happens around FM. fmstart = the mod opens Yagobi with the game; fmquit = close with the game.
+  function fmPref(k) { try { return localStorage.getItem('yagobi.fm.' + k) === 'on'; } catch (e) { return false; } }
+  function fmPrefSet(k, on) { try { localStorage.setItem('yagobi.fm.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'fmstart') hostMessage('set:fmstart:' + (on ? 1 : 0)); }
+  var YG_DISCLAIMER = '<div class="ns-legal"><p><b>야고비는 무료 · 비공식 팬 메이드 도구예요.</b> Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요. 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 사용자가 직접 설치한 로고 팩에서 오며 권리는 각 권리자에게 있어요. 스코어보드 디자인은 중계 스타일에서 영감을 받은 자체 디자인이에요. 비상업적 용도로 무료 배포돼요. 후원 · 기부 · 스폰서 · 유료 기능 없이 팬으로서 만들고 있어요. 팬 채팅의 \'후원\'은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.</p>'
+    + '<p lang="en">Yagobi is a free, unofficial fan-made tool, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster. It ships no official logos or trademarks; logos shown come from logo packs users install themselves and belong to their owners. Scoreboard designs are original works inspired by broadcast styles. Distributed free for non-commercial use. Yagobi accepts no donations, sponsorships or payments of any kind; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.</p></div>';
+  // v5.18.1 (jacob: "FM꺼졌는데 그냥 구경할꺼냐고"): when the game goes away, ask instead of dimming everything.
+  function fmOffTick() {
+    if (isMini || /[?&]overlay=1/.test(location.search) || !state.data || !(window.chrome && window.chrome.webview)) return;
+    if (state.fails === 0) { state.fmOffAsked = false; state.fmOffBrowse = false; var o0 = document.querySelector('.fmoff-ov'); if (o0) o0.remove(); document.body.classList.remove('fm-off'); return; }
+    if (state.fails < 4 || state.fmOffAsked) return;
+    state.fmOffAsked = true;
+    var quit = function (msg) { var b = document.querySelector('.fmoff-ov .fmo-box'); if (b) b.innerHTML = '<div class="fmo-ic">🌙</div><h2>' + msg + '</h2><p>다음에 FM을 켜고 다시 만나요.</p>'; setTimeout(function () { hostMessage('app:quit'); setTimeout(function () { hostMessage('win:close'); }, 900); }, 1300); };
+    var ov = el('<div class="tw-ov fmoff-ov"><div class="tw-box fmo-box"><div class="fmo-ic">🎮</div><h2>FM이 꺼졌어요</h2><p>마지막으로 읽은 기록은 그대로 있어요. 지금 기록을 그냥 구경할까요?</p>'
+      + '<div class="fmo-acts"><button type="button" class="primary" data-fmo="yes">예, 구경할게요</button><button type="button" class="ghost" data-fmo="no">아니요, 야고비 끄기</button></div>'
+      + '<label class="fmo-chk"><input type="checkbox" data-fmo="always"> 다음부터 묻지 않고 FM과 같이 끄기</label></div></div>').firstChild;
+    document.body.appendChild(ov);
+    if (fmPref('fmquit')) { quit('FM이 꺼져서 야고비도 끌게요'); return; }
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fmo]'); if (!b) return; var k = b.getAttribute('data-fmo');
+      if (k === 'yes') { state.fmOffBrowse = true; document.body.classList.remove('stale'); document.body.classList.add('fm-off'); ov.remove(); }
+      else if (k === 'no') { if ((ov.querySelector('[data-fmo=always]') || {}).checked) fmPrefSet('fmquit', true); quit('야고비를 종료할게요'); }
+    });
+  }
   function popOn(k) { if (k === 'ach') return achPopOn(); try { return localStorage.getItem('yagobi.pop.' + k) !== 'off'; } catch (e) { return true; } }
   function toastOn(view) {
     if (view === false) return true;
@@ -2332,11 +2356,14 @@
       + '<div class="ns-ingame" hidden><h3>게임 안 결산 창 <small class="ns-fh">FM 화면 위에 뜨는 야고비 창</small></h3><div class="seg">' + [['1', '켜기'], ['0', '끄기 (야고비에서만 보기)']].map(function (o) { return '<button type="button" data-nsingame="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'
       + '<p class="ns-tip ns-igtip">게임 안에서 <b class="ns-igkey">Ctrl+F6</b>을 누르면 FM 화면 위에 시즌 결산 창이 열려요. 시즌 중간(1월)·시즌 끝에는 저절로 뜨고, 업적을 따면 구석에 작은 알림도 떠요.<br><b>끄면</b> 이 단축키·자동 팝업·구석 알림이 모두 게임 안에 안 떠요. 같은 내용은 야고비의 <b>스토리 · 트로피룸 · 업적</b> 탭에서 그대로 볼 수 있고, 시즌 결산 파일도 계속 저장돼요. 바로 적용돼요.</p></div>'
       + '<h3>경기 화면</h3>' + '<label class="ns-row"><span class="ns-ic">⚽</span><span><b>경기가 시작되면 경기 화면으로 자동 전환</b><small>끝나면 보던 화면으로 돌아가요 · 왼쪽 메뉴 "경기 중"(G)으로 언제든 열 수 있어요</small></span><input type="checkbox" data-nskey="autogame"' + (gameAutoOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + '<h3>FM과 같이</h3>' + '<label class="ns-row"><span class="ns-ic">🚀</span><span><b>FM 켜면 야고비도 같이 켜기</b><small>FM27을 켜면 몇 초 뒤 야고비 창이 열려요 · 이미 켜져 있으면 그대로</small></span><input type="checkbox" data-nsfm="fmstart"' + (fmPref('fmstart') ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + '<label class="ns-row"><span class="ns-ic">🌙</span><span><b>FM 끄면 야고비도 같이 끄기</b><small>끄면 FM이 꺼졌을 때 "그냥 구경할까요?"를 물어봐요</small></span><input type="checkbox" data-nsfm="fmquit"' + (fmPref('fmquit') ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<h3>선수 정보</h3>' + '<label class="ns-row"><span class="ns-ic">📈</span><span><b>시즌 성장 ▲▼ 보이기</b><small>스쿼드 표와 선수 정보에 이번 시즌 능력치 변화를 보여줘요 · 게임 화면에 보이는 능력치로 계산해요</small></span><input type="checkbox" data-nskey="sgrow"' + (sgOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<div class="ns-capa" hidden><div class="ns-row ns-capah"><span class="ns-ic">🔍</span><span><b>CA/PA 보기</b><small>게임 속 숨겨진 현재 능력(CA)·잠재 능력(PA)이에요. 켜면 스쿼드 표에 숫자가 나와요 · 기본은 꺼짐</small></span></div><div class="seg ns-capas">' + [['off', '다 끄기'], ['ca', 'CA만 보기'], ['both', 'CA/PA 다 보기']].map(function (o) { return '<button type="button" data-nscapa="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + (ysDetected() ? '<div class="ns-row ns-capah"><span class="ns-ic">🧮</span><span><b>Yagobi Stat 모드</b><small>Yagobi Stat이 켜져 있어서 FM 평점이 곧 야고비 평점이에요. 켜면 평점을 하나만 보여줘요 · 끄면 FM·야고비 두 칸으로 따로 봐요</small></span></div><div class="seg ns-ysm">' + [['on', '켜기 (평점 하나)'], ['off', '끄기 (두 칸 따로)']].map(function (o) { return '<button type="button" data-nsysm="' + o[0] + '" class="' + ((ysMode() ? 'on' : 'off') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' : '')
       + '<p class="ns-tip">아래 알림은 꺼도 기록·업적·카드가 계속 쌓여요. 해당 탭에 가면 언제든 볼 수 있어요.</p>'
       + '<h3>큰 팝업</h3>' + POP_KINDS.map(row).join('') + '<h3>작은 알림 <small class="ns-fh">오른쪽 아래에 뜨는 알림</small></h3><div class="ns-tsec"><span>자동으로 닫기</span><div class="seg">' + [[0, '안 닫음'], [3, '3초 뒤'], [5, '5초 뒤'], [7, '7초 뒤']].map(function (x) { return '<button type="button" data-nstsec="' + x[0] + '" class="' + (toastSec() === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' + TOAST_KINDS.map(row).join('')
+      + '<h3>야고비 정보</h3>' + YG_DISCLAIMER
       + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nscoach="1">🧢 비서 설정</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     // v5.16.4: the in-game panel switch (an older mod has no /api/ingame: the row stays hidden).
@@ -2348,7 +2375,7 @@
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
     var onKey = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
-    ov.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-nskey'); if (k) set(k, e.target.checked); if (k === 'sgrow') { try { render(false, false); } catch (er) { } } });
+    ov.addEventListener('change', function (e) { var fk = e.target.getAttribute && e.target.getAttribute('data-nsfm'); if (fk) { fmPrefSet(fk, e.target.checked); return; } var k = e.target.getAttribute && e.target.getAttribute('data-nskey'); if (k) set(k, e.target.checked); if (k === 'sgrow') { try { render(false, false); } catch (er) { } } });
     ov.onclick = function (e) {
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       var th = e.target.closest('[data-nstheme]'), zm = e.target.closest('[data-nszoom]');

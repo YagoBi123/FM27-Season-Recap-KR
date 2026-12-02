@@ -40,12 +40,38 @@ namespace SeasonReview
                 var thread = new Thread(Loop) { IsBackground = true, Name = "Yagobi" };
                 thread.Start();
                 Plugin.L.LogInfo("Yagobi ready: " + Url);
+                AutoOpen();
             }
             catch (Exception e)
             {
                 _running = false;
                 Plugin.L.LogWarning("Yagobi could not start (port " + _port + "): " + e.Message);
             }
+        }
+
+        // v5.18.1: "FM 켜면 야고비도 같이 켜기" (Yagobi writes %LocalAppData%\Yagobi\fm-start.txt = 1). Opens the Yagobi
+        // program a few seconds after the game starts, unless it is already running.
+        private static void AutoOpen()
+        {
+            try
+            {
+                string flag = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "fm-start.txt");
+                if (!File.Exists(flag) || File.ReadAllText(flag).Trim() != "1") return;
+                var t = new Thread(() =>
+                {
+                    try
+                    {
+                        Thread.Sleep(6000);
+                        if (!_running) return;
+                        if (Process.GetProcessesByName("Yagobi").Length > 0) return;
+                        Plugin.L.LogInfo("Yagobi: opening with the game (setting on)");
+                        Open();
+                    }
+                    catch (Exception e) { Plugin.L.LogInfo("Yagobi auto open skipped: " + e.Message); }
+                }) { IsBackground = true, Name = "Yagobi-open" };
+                t.Start();
+            }
+            catch (Exception) { }
         }
 
         public static void Stop()

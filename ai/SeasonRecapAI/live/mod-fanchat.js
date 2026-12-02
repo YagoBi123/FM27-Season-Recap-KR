@@ -469,7 +469,7 @@
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live) return '';
     if (!C) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }
     if (!C) return '';
-    var tabs = [['chat', '채팅'], ['don', '후원'], ['hl', '명장면']];
+    var tabs = [['chat', '채팅'], ['don', '후원(가상)'], ['hl', '명장면']];
     return '<div class="card fc" data-fc="1"><div class="fc-hd">' + headHtml() + '<button type="button" class="fc-gear" data-fcgear="1" aria-label="채팅 설정">⚙</button></div>'
       + '<div class="fc-tabs">' + tabs.map(function (t) { return '<button type="button" data-fctab="' + t[0] + '" class="' + (C.tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'don' && C.dons.length ? ' <small>' + C.dons.length + '</small>' : '') + '</button>'; }).join('') + '</div>'
       + '<div class="fc-body">' + bodyHtml() + '</div>' + setHtml()

@@ -6090,3 +6090,17 @@ body.ypt-open { overflow: hidden; }
 .ov-fan .fc-ch { display: inline-flex; gap: 2px; vertical-align: -2px; } .ov-fan .fc-ch i { font-style: normal; display: inline-grid; place-items: center; min-width: 17px; height: 17px; border-radius: 4px; font-weight: 900; font-size: 11px; border: 2px solid currentColor; }
 .ov-fan .fc-ch.gz { color: #ff5a6a; } .ov-fan .fc-ch.cl { color: var(--acc); } .ov-fan .fc-ch.op { color: #60a5fa; }
 .ov-fan .fc-m.muted .fc-t { text-decoration: line-through; opacity: .45; }
+/* v5.18.1 FM-off popup, offline badge, disclaimer */
+.tw-ov.fmoff-ov { z-index: 9300; }
+.tw-box.fmo-box { width: min(440px, 100%); text-align: center; padding: 28px 26px 22px; }
+.fmo-box .fmo-ic { font-size: 40px; line-height: 1; margin-bottom: 10px; }
+.fmo-box h2 { margin: 0 0 8px; font-size: 20px; }
+.fmo-box p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.fmo-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.fmo-acts button { min-width: 150px; padding: 10px 16px; border-radius: 10px; font-weight: 700; }
+.fmo-chk { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: var(--faint); cursor: pointer; }
+body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9000; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; }
+.ns-legal { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--hair); background: rgba(var(--acc-rgb), .04); }
+.ns-legal p { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.ns-legal p:last-child { margin: 0; }
+.ns-legal b { color: var(--ink); }
