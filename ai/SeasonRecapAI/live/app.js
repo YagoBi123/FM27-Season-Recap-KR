@@ -14217,31 +14217,46 @@
     // The month's results from Yagobi's match archive.
     var G = []; try { G = ((state.mcS || mcTick(d)).list || []).filter(function (r) { return String(r.date || '').slice(0, 7) === m; }); } catch (e) { }
     var w = 0, dr = 0, l = 0, gf = 0, ga = 0; G.forEach(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0; gf += us; ga += ts; if (us > ts) w++; else if (us < ts) l++; else dr++; });
+    // The assistant's summary: one short line per topic (icon + text), not one paragraph.
     var lines = [];
-    if (G.length) lines.push(G.length + '경기 ' + w + '승 ' + dr + '무 ' + l + '패' + (w > l + dr ? ', 좋은 한 달이었어요.' : l > w ? ', 쉽지 않은 한 달이었어요.' : '였어요.'));
-    if (M.avg != null) lines.push('팀 훈련 평균은 ' + num(M.avg, 2) + (M.avg >= 7.2 ? '로 훈련장 분위기가 좋았어요.' : M.avg < 6.8 ? '예요. 강도와 일정을 한번 점검해 봐요.' : '예요.'));
-    if (M.king) lines.push(esc(lastName(cleanName(M.king))) + ', 이달의 훈련왕이에요' + (M.kingN > 1 ? ' (주간 1위 ' + M.kingN + '번).' : '.'));
-    if (M.low.length) lines.push(esc(lastName(cleanName(M.low[0].n))) + '의 훈련 평점이 처졌어요. 면담을 고려해 봐요.');
-    try { var gl = gnMonthLine(d, m); if (gl) lines.push(gl); } catch (e) { }
-    if (!lines.length) lines.push('기록이 쌓이는 중이에요. 다음 달부터 훈련과 경기 기록이 더 채워져요.');
-    var tile = function (k, v, sub, extra) { return '<div class="mon-k"><span>' + k + '</span><b>' + v + '</b><small>' + (sub || '') + '</small>' + (extra || '') + '</div>'; };
+    if (G.length) lines.push(['⚽', G.length + '경기 ' + w + '승 ' + dr + '무 ' + l + '패' + (w > l + dr ? ', 좋은 한 달' : l > w ? ', 쉽지 않은 한 달' : '')]);
+    if (M.avg != null) lines.push(['🏋️', '훈련 평균 ' + num(M.avg, 2) + (M.avg >= 7.2 ? ', 분위기 좋음' : M.avg < 6.8 ? ', 강도·일정 점검 필요' : '')]);
+    if (M.king) lines.push(['👑', esc(lastName(cleanName(M.king))) + ' 이달의 훈련왕' + (M.kingN > 1 ? ' (주간 1위 ' + M.kingN + '번)' : '')]);
+    if (M.low.length) lines.push(['⚠️', esc(lastName(cleanName(M.low[0].n))) + ' 훈련 평점 하락, 면담 고려']);
+    try { var gl = gnMonthLine(d, m); if (gl) lines.push(['💼', gl]); } catch (e) { }
+    if (!lines.length) lines.push(['🗒️', '기록이 쌓이는 중이에요. 다음 달부터 훈련과 경기 기록이 채워져요.']);
+    var B = null; try { B = G.length ? bxiData(d, G, 0.4) : null; } catch (e) { B = null; }
+    // The month's best performer by Yagobi score (for a tile when no training change happened).
+    var star = null; if (B) B.ys.forEach(function (x) { if (x.b && x.b.ysA != null && (!star || x.b.ysA > star.ysA)) star = x.b; });
+    var tile = function (k, v, sub, extra, cls) { return '<div class="mon-k' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b><small>' + (sub || '') + '</small>' + (extra || '') + '</div>'; };
     var nAuto = M.log.filter(function (x) { return x.auto; }).length;
-    var kpis = tile('경기', G.length ? w + '승 ' + dr + '무 ' + l + '패' : '–', G.length ? gf + '득점 · ' + ga + '실점' : '기록된 경기 없음')
-      + tile('팀 훈련 평균', M.avg != null ? num(M.avg, 2) : '–', '하루 평점의 한 달 평균')
+    var res = G.length ? (w > l ? 'up' : l > w ? 'down' : '') : '';
+    var kpis = tile('경기', G.length ? w + '승 ' + dr + '무 ' + l + '패' : '–', G.length ? gf + '득점 · ' + ga + '실점' : '기록된 경기 없음', '', res)
+      + tile('팀 훈련 평균', M.avg != null ? num(M.avg, 2) : '–', M.avg != null ? '하루 평점의 한 달 평균' : '훈련 평점이 쌓이면 나와요')
       + tile('이달의 훈련왕', M.king ? esc(lastName(cleanName(M.king))) : '–', M.king ? '주간 1위 ' + M.kingN + '번' : '한 주가 끝나면 나와요', M.king ? '<i class="mon-kf">' + face(M.king) + '</i>' : '')
-      + tile('개인 훈련 변경', M.log.length + '번', nAuto ? '나이 규칙 자동 ' + nAuto + '번' : '⚡ 버튼 · 나이 규칙');
+      + (M.log.length || !star ? tile('개인 훈련 변경', M.log.length + '번', M.log.length ? (nAuto ? '나이 규칙 자동 ' + nAuto + '번' : '모두 ⚡ 버튼') : '이번 달은 그대로', '')
+        : tile('이달의 선수', esc(lastName(cleanName(star.p.name))), '야고비 점수 ' + num(star.ysA, 1) + ' · ' + star.n + '경기', '<i class="mon-kf">' + face(star.p.name) + '</i>'));
     var rows = function (arr, cls) { return arr.map(function (x, i) { var p = who(x.n); return '<div class="mon-r" data-pid="' + esc(x.n) + '"><em>' + (i + 1) + '</em>' + face(x.n) + '<span><b>' + esc(cleanName(x.n)) + '</b><small>' + esc([p.pos, p.age ? p.age + '세' : ''].filter(Boolean).join(' · ')) + '</small></span><i class="' + cls + '">' + num(x.v, 2) + '</i></div>'; }).join(''); };
-    var logRows = M.log.slice(-5).reverse().map(function (x) { return '<div class="mon-r" data-pid="' + esc(x.n) + '">' + face(x.n) + '<span><b>' + esc(x.n) + '</b><small>' + esc(md(x.d)) + (x.auto ? ' · 나이 규칙' : ' · 직접') + '</small></span><i class="mon-ch"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</i></div>'; }).join(''); if (M.log.length > 5) logRows += '<div class="mon-more">외 ' + (M.log.length - 5) + '번 더</div>';
-    var col = function (t, body, empty) { return '<div class="mon-sec"><h4>' + t + '</h4>' + (body || '<p class="mon-empty">' + empty + '</p>') + '</div>'; };
+    var logRows = M.log.slice(-4).reverse().map(function (x) { return '<div class="mon-r" data-pid="' + esc(x.n) + '">' + face(x.n) + '<span><b>' + esc(x.n) + '</b><small>' + esc(md(x.d)) + (x.auto ? ' · 나이 규칙' : ' · 직접') + '</small></span><i class="mon-ch"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</i></div>'; }).join(''); if (M.log.length > 4) logRows += '<div class="mon-more">외 ' + (M.log.length - 4) + '번 더</div>';
+    // Only the lists that have something in them.
+    var secs = [];
+    if (M.top.length) secs.push('<div class="mon-sec"><h4>🏋️ 훈련 잘한 선수</h4>' + rows(M.top, 'ok') + '</div>');
+    if (M.low.length) secs.push('<div class="mon-sec"><h4>⚠️ 훈련이 처진 선수</h4>' + rows(M.low, 'warn') + '</div>');
+    if (M.log.length) secs.push('<div class="mon-sec"><h4>🎯 개인 훈련 변경</h4>' + logRows + '</div>');
+    // The month's results (newest first), so the page reads as the month's record and not only training.
+    var gRows = G.slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }).slice(0, 6).map(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0, k = us > ts ? 'W' : us < ts ? 'L' : 'D'; return '<div class="mon-r mon-g"><em class="r' + k + '">' + ({ W: '승', D: '무', L: '패' })[k] + '</em><span><b>' + esc(mh ? r.away : r.home) + '</b><small>' + esc(md(r.date)) + ' · ' + (mh ? '홈' : '원정') + (r.comp ? ' · ' + esc(r.comp) : '') + '</small></span><i>' + us + ' - ' + ts + '</i></div>'; }).join('');
+    var gSec = gRows ? '<div class="mon-sec"><h4>📋 이달 경기</h4>' + gRows + (G.length > 6 ? '<div class="mon-more">외 ' + (G.length - 6) + '경기</div>' : '') + '</div>' : '';
+    var xi = B ? bxiBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4) : '';
+    var body = xi
+      ? '<div class="mon-main"><div class="mon-side">' + (secs.join('') || '<p class="mon-empty">훈련 기록은 며칠 쌓이면 보여요</p>') + (secs.length < 3 ? gSec : '') + '</div><div class="mon-xi">' + xi + '</div></div>'
+      : secs.length ? '<div class="mon-grid n' + secs.length + '">' + secs.join('') + '</div>' : '';
     var yr = M.yr && M.yr.head && M.yr.head.length ? '<div class="mon-yr"><span class="initials">총괄</span><div><b>유소년 총괄 보고</b><p>' + esc(M.yr.head.slice(0, 2).join(' ')) + '</p></div><button type="button" class="ghost" data-mongo="youth">📬 전체 보고</button></div>' : '';
-    var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
+    var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box' + (xi ? ' wide' : '') + '"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
       + '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2>' + esc(yrLabel(m)) + ' 정리</h2></div>'
       + '<div class="mon-ks">' + kpis + '</div>'
-      + '<div class="mon-coach">' + (on ? coachAv() : '<span class="initials">비서</span>') + '<div><b>' + esc(on ? coachName() : '비서') + '</b><p>' + lines.join(' ') + '</p></div></div>'
-      + '<div class="mon-grid">' + col('🏋️ 훈련 잘한 선수', rows(M.top, 'ok'), '훈련 평점이 며칠 쌓이면 보여요') + col('⚠️ 훈련이 처진 선수', rows(M.low, 'warn'), '처진 선수가 없어요') + col('🎯 개인 훈련 변경', logRows, '이번 달은 바꾼 게 없어요') + '</div>'
-      + bxiBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4)
-      + yr
-      + '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button><small>⚙ 비서 설정 → 월간 보고에서 끌 수 있어요</small></div></div></div>';
+      + '<div class="mon-coach">' + (on ? coachAv() : '<span class="initials">비서</span>') + '<div><b>' + esc(on ? coachName() : '비서') + '</b><ul>' + lines.map(function (x) { return '<li><i>' + x[0] + '</i><span>' + x[1] + '</span></li>'; }).join('') + '</ul></div></div>'
+      + body + yr
+      + '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button>' + (G.length ? '<button type="button" class="ghost" data-mongo="matches">🗂️ 경기 기록실</button>' : '') + '<small>⚙ 비서 설정 → 월간 보고에서 끌 수 있어요</small></div></div></div>';
     var ov = el(html).firstChild;
     ov.addEventListener('click', function (e) {
       var g = e.target.closest('[data-mongo]');
