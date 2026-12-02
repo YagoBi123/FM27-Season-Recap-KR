@@ -45,9 +45,10 @@
     var subs = Y.mods.subs, c = subs && subs.ctx ? subs.ctx(d, m, mh) : null;
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
     var byName = {}; men.forEach(function (p) { byName[cleanName(p.name)] = p; });
+    var lu = {}; ((d && d.lineup) || []).forEach(function (x) { if (x && x.name) lu[cleanName(x.name)] = x; });
     var on = (c ? c.on : men.slice(0, 11).map(function (p) { return { name: cleanName(p.name), pos: '', cond: p.cond, rating: p.rating, yellow: !!p.yellow }; })).map(function (p) {
-      var raw = byName[p.name] || {}, q = sq[p.name] || {};
-      return { name: p.name, pos: p.pos || '', cond: p.cond, rating: p.rating, yellow: p.yellow || !!raw.yellow, goals: raw.goals || 0, assists: raw.assists || 0, id: p.id || q.id, inj: !!p.inj,
+      var raw = byName[p.name] || {}, q = sq[p.name] || {}, x = lu[p.name] || null, bp = ''; try { bp = Y.mcBitPos(raw) || ''; } catch (e) { }
+      return { name: p.name, pos: p.pos || bp || (x && x.pos) || '', slot: x ? { raw: x.raw || x.pos, line: x.line, pos: x.pos } : null, cond: p.cond, rating: p.rating, yellow: p.yellow || !!raw.yellow, goals: raw.goals || 0, assists: raw.assists || 0, id: p.id || q.id, inj: !!p.inj,
         body: raw.body || '', morale: q.morale || '', km: raw.km, shots: raw.shots || 0, passes: raw.passes, passesOk: raw.passesOk, tackles: raw.tackles || 0 };
     });
     var them = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return p && p.name; });
@@ -376,23 +377,59 @@
   function fillRec(P) { P.team = P.teamRec; P.line = 0; P.per = {}; P.perLine = {}; Object.keys(P.rec).forEach(function (k) { P.per[k] = P.rec[k]; }); P.filled = true; }
 
   // ── drawing ──
-  var PITCH = { GK: [7, [50]], SW: [17, [50]], CB: [22, [50], [38, 62], [28, 50, 72]], LB: [26, [12]], RB: [26, [88]], LWB: [38, [10]], RWB: [38, [90]], CDM: [38, [50], [36, 64], [28, 50, 72]], CM: [50, [50], [36, 64], [28, 50, 72]],
-    LM: [55, [12]], RM: [55, [88]], CAM: [66, [50], [38, 62], [28, 50, 72]], LW: [70, [14]], RW: [70, [86]], ST: [86, [50], [40, 60], [30, 50, 70]] };
+  // Formation on a sideways pitch (our goal on the left). Rows by line, sides from the game's position code
+  // (DCL/DCR, AML…), so a back three/five, a double pivot or a diamond sit where FM shows them.
+  var LINE_OF = { GK: 0, SW: 0.5, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, CDM: 2, DM: 2, CM: 3, LM: 3, RM: 3, CAM: 4, LW: 4, RW: 4, ST: 5, CF: 5 };
+  var DEPTH = { 0: 7, 0.5: 15, 1: 22, 2: 40, 3: 52, 4: 68, 5: 87 };
+  function pSide(raw, pos) {
+    var c = String(raw || '').toUpperCase().replace(/\s+/g, '');
+    if (/^(D|ST|M|AM|DM)(CL|LC)$/.test(c)) return -1;
+    if (/^(D|ST|M|AM|DM)(CR|RC)$/.test(c)) return 1;
+    if (/^(D|WB|DM|M|AM|ST)L$/.test(c)) return -2;
+    if (/^(D|WB|DM|M|AM|ST)R$/.test(c)) return 2;
+    var q = String(pos || ''); return /^L/.test(q) ? -2 : /^R/.test(q) ? 2 : 0;
+  }
+  function pLine(r) {
+    var pos = r.pos, sl = r.p.slot;
+    if (sl && !r.sub && typeof sl.line === 'number' && sl.line >= 0 && sl.line <= 5 && (!pos || pos === sl.pos)) return pos === 'SW' ? 0.5 : sl.line;
+    return LINE_OF[pos] != null ? LINE_OF[pos] : 3;
+  }
+  function layout(rows) {
+    var lines = {};
+    rows.forEach(function (r, i) { var sl = r.p.slot, raw = sl && !r.sub && (!r.pos || r.pos === sl.pos) ? sl.raw : ''; r.side = pSide(raw, r.pos); r.order = i; var ln = pLine(r); (lines[ln] = lines[ln] || []).push(r); });
+    var keys = Object.keys(lines).map(Number).sort(function (a, b) { return a - b; });
+    keys.forEach(function (ln) { lines[ln].forEach(function (r) { r.x = DEPTH[ln] != null ? DEPTH[ln] : 54; }); });
+    // A lone holding player + a lone central midfielder = a double pivot side by side (4-2-3-1).
+    if (lines[2] && lines[3] && lines[2].length === 1 && lines[3].length === 1 && lines[2][0].side === 0 && lines[3][0].side === 0) {
+      lines[2][0].x = lines[3][0].x = 44; lines[2][0].side = -1; lines[3][0].side = 1; lines[2][0].piv = lines[3][0].piv = 1;
+    }
+    keys.forEach(function (ln) {
+      var row = lines[ln];
+      row.forEach(function (r) { r.y = r.piv ? 50 + r.side * 13 : 50 + r.side * 19; });
+      var g = {}; row.forEach(function (r) { (g[r.y] = g[r.y] || []).push(r); });
+      Object.keys(g).forEach(function (k) { var L = g[k]; if (L.length < 2) return; L.sort(function (p, q) { return p.order - q.order; }); L.forEach(function (r, i) { r.y = +k + (i - (L.length - 1) / 2) * 19; }); });
+      row.sort(function (p, q) { return p.y - q.y || p.order - q.order; });
+      for (var i = 1; i < row.length; i++) if (row[i].y - row[i - 1].y < 18) row[i].y = row[i - 1].y + 18;
+      var lo = row[0].y, hi = row[row.length - 1].y;
+      if (hi - lo > 80) row.forEach(function (r) { r.y = 10 + (r.y - lo) * 80 / (hi - lo); });
+      else if (hi > 90) row.forEach(function (r) { r.y -= hi - 90; });
+      else if (lo < 10) row.forEach(function (r) { r.y += 10 - lo; });
+    });
+    return rows;
+  }
   function pitch(C, P) {
     var rows = C.on.map(function (p) { var sub = P.subs.filter(function (x) { return x.out === p.name; })[0], b = sub ? C.bench.filter(function (x) { return x.name === sub.in; })[0] : null; return { p: p, sub: sub, inP: b, pos: p.pos || 'CM' }; });
-    var byPos = {}; rows.forEach(function (r) { (byPos[r.pos] = byPos[r.pos] || []).push(r); });
     var html = '';
-    Object.keys(byPos).forEach(function (k) {
-      var L = byPos[k], spec = PITCH[k] || PITCH.CM, ys = spec[Math.min(L.length, spec.length - 1)] || spec[1];
-      L.forEach(function (r, i) {
-        var y = ys[i] != null ? ys[i] : 15 + 70 * (i + 0.5) / L.length, x = spec[0], p = r.p, nm = r.sub ? r.sub.in : p.name;
-        var rt = r.sub ? '<i class="ht-r in">IN</i>' : p.rating != null ? '<i class="ht-r ' + rcls(p.rating) + '">' + p.rating.toFixed(1) + '</i>' : '';
-        var mark = p.inj && !r.sub ? '<em>✚</em>' : p.yellow && !r.sub ? '<em class="y"></em>' : p.goals && !r.sub ? '<em>⚽</em>' : '';
-        html += '<div class="ht-pk' + (r.sub ? ' sw' : '') + (p.inj && !r.sub ? ' inj' : '') + '" style="left:' + x + '%;top:' + y + '%" data-ht-man="' + esc(p.name) + '"><span class="d">' + esc(r.sub && r.inP && r.inP.pos ? r.inP.pos : k) + mark + '</span><span class="nm">' + esc(last(nm)) + '</span>' + rt
-          + (r.sub ? '<s>' + esc(last(p.name)) + '</s>' : '') + '</div>';
-      });
+    layout(rows).forEach(function (r) {
+      var p = r.p, nm = r.sub ? r.sub.in : p.name, k = r.pos;
+      var rt = r.sub ? '<i class="ht-r in">IN</i>' : p.rating != null ? '<i class="ht-r ' + rcls(p.rating) + '">' + p.rating.toFixed(1) + '</i>' : '';
+      var mark = p.inj && !r.sub ? '<em>✚</em>' : p.yellow && !r.sub ? '<em class="y"></em>' : p.goals && !r.sub ? '<em>⚽</em>' : '';
+      html += '<div class="ht-pk' + (r.sub ? ' sw' : '') + (p.inj && !r.sub ? ' inj' : '') + '" style="left:' + r.y.toFixed(1) + '%;top:' + (100 - r.x).toFixed(1) + '%" data-ht-man="' + esc(p.name) + '"><span class="d">' + esc(r.sub && r.inP && r.inP.pos ? r.inP.pos : k) + mark + '</span><span class="nm">' + esc(last(nm)) + '</span>' + rt
+        + (r.sub ? '<s>' + esc(last(p.name)) + '</s>' : '') + '</div>';
     });
-    return '<div class="ht-pitch">' + html + '</div>';
+    var dep = {}; rows.forEach(function (r) { if (r.x > 10) dep[r.x] = (dep[r.x] || 0) + 1; });
+    var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return dep[k]; });
+    return '<div class="ht-pitch"><i class="ht-half"></i><i class="ht-circ"></i><i class="ht-box1"></i><i class="ht-box2"></i>' + (shape.reduce(function (a, b) { return a + b; }, 0) === 10 ? '<span class="ht-shape">' + shape.join('-') + '</span>' : '') + html + '</div>';
   }
   function rcls(r) { return r >= 7 ? 'g' : r >= 6.5 ? 'o' : 'r'; }
   function condCol(v) { return v == null ? '#3a465a' : v >= 80 ? '#3ccf7a' : v >= 68 ? '#f0b04a' : '#ff6b6b'; }
@@ -434,12 +471,13 @@
     var coach = '<div class="ht-coach"><span class="av"></span><div><p><b class="ht-who">' + esc(cn) + '</b> ' + esc(why.join('. ')) + '. 전체는 <b>' + tone(P.teamRec)[2] + '</b>이 좋겠어요.' + (perTxt ? ' 따로 한마디: ' + perTxt + '.' : '') + '</p>'
       + '<div class="ht-cbtns"><button class="ht-cb" data-ht="fill">✨ 비서 추천대로 채우기' + (nPer ? ' (' + nPer + '명)' : '') + '</button><button class="ht-cb g" data-ht="reset">모두 초기화</button></div></div></div>';
     var left = '<div class="ht-col"><h3>🗣️ 라커룸 대화 <small>팀 전체 한마디 + 선수별 한마디 · FM 팀 토크 그대로</small></h3>' + coach
-      + '<div class="ht-sub-h">팀 전체에게 할 말 · ' + TONES.length + '가지 종류 전부 · 칸마다 예상 반응 (👍 좋음 · ⚠ 위험)</div><div class="ht-stg">' + TONES.map(function (x) {
+      + '<div class="ht-talkh">🗣️ 팀 전체에게 할 말<small>' + TONES.length + '가지 종류 전부 · 칸마다 예상 반응 (👍 좋음 · ⚠ 위험)</small></div><div class="ht-stg">' + TONES.map(function (x) {
           return '<div class="ht-stc' + (P.team === x[0] ? ' on' : '') + '"><div class="ht-sth" data-ht-team="' + x[0] + '">' + x[1] + ' ' + x[2] + (P.teamRec === x[0] ? ' <em>추천</em>' : '') + '</div>' + teamStmts(C, P, x[0]).map(function (st, i) {
             var c2 = countFor(C, P, x[0], st.mod), on = P.team === x[0] && P.line === i, rk = c2.warn + c2.bad;
             return '<button class="ht-sm' + (on ? ' on' : '') + (st.pk ? ' pk' : '') + '" data-ht-st="' + x[0] + '|' + i + '">' + '<span class="tx">' + (st.pk ? '<b>' + st.pk + '</b> ' : '') + esc(st.t) + '</span><i><span class="g">👍' + c2.good + '</span>' + (rk ? '<span class="r">⚠' + rk + '</span>' : '') + '</i></button>';
           }).join('') + '</div>';
         }).join('') + '</div>'
+      + (tt ? '<div class="ht-said"><span class="k">' + tt[1] + ' ' + tt[2] + '</span><b>"' + esc(teamLines(C, P)[P.line] || '') + '"</b><span class="ht-re good">👍 ' + cnt.good + '</span>' + (cnt.warn + cnt.bad ? '<span class="ht-re bad">⚠ ' + (cnt.warn + cnt.bad) + '</span>' : '') + '</div>' : '')
       + '<div class="ht-row" style="flex-wrap:wrap;margin:2px 0 8px"><span class="lab">그룹 한마디</span><div class="ht-tones">' + GROUPS.map(function (g) { var ps = C.on.filter(function (p) { return grpOf(p) === g[0]; }); if (!ps.length) return ''; var cur = ps.every(function (p) { return P.per[p.name] === P.per[ps[0].name]; }) ? (P.per[ps[0].name] || '') : '*';
           return '<label class="ht-grp">' + g[1] + ' <small>' + ps.length + '명</small><select class="ht-sel' + (cur && cur !== '*' ? ' on' : '') + '" data-ht-grp="' + g[0] + '"><option value="">팀 전체와 같이</option>' + (cur === '*' ? '<option value="*" selected>제각각</option>' : '') + TONES.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? ' selected' : '') + '>' + x[1] + ' ' + x[2] + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div></div>'
       + '<div class="ht-row ht-packs"><span class="lab">연설 팩</span><div class="ht-tones">' + PACKS.map(function (k) { var own = packOwned(k.id); return '<button class="ht-pk2' + (P.pack === k.id ? ' on' : '') + (own ? '' : ' lock') + '" data-ht-pack="' + k.id + '" title="' + esc(k.desc) + '">' + k.icon + ' ' + esc(k.name) + (own ? '' : ' <small>🔒</small>') + '</button>'; }).join('') + '</div></div>'
@@ -672,7 +710,10 @@
       '.ht-row{display:flex;align-items:center;gap:8px}.ht-row .lab{color:var(--mu);font-size:12px;white-space:nowrap}',
       '.ht-tones{display:flex;flex-wrap:wrap;gap:6px}.ht-tone{font:inherit;border:1px solid var(--ln);background:transparent;border-radius:20px;padding:5px 11px;color:var(--mu);font-weight:600;cursor:pointer;position:relative}.ht-tone.on{border-color:#ff5d6c;color:#fff;background:#ff5d6c26}.ht-tone small{color:#7fe0a6;font-weight:700}',
       '.ht-tone.rec:after{content:"추천";position:absolute;top:-8px;right:-4px;font-size:9px;background:#3ccf7a;color:#06210f;border-radius:6px;padding:0 4px;font-weight:800}',
-      '.ht-stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 8px}.ht-stc{border:1px solid var(--ln);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:3px}.ht-stc.on{border-color:#4ea1ff88}.ht-sth{font-weight:700;font-size:12px;padding:2px 4px 3px;cursor:pointer}.ht-sth em{font-style:normal;font-size:10px;color:#ffd166;margin-left:4px}.ht-sm{justify-content:flex-start;width:100%;font:inherit;font-size:12px;line-height:1.3;text-align:left;color:var(--tx);background:transparent;border:1px solid transparent;border-radius:7px;padding:4px 6px;cursor:pointer;display:flex;gap:6px;align-items:flex-start}.ht-sm:hover{background:#ffffff0d}.ht-sm.on{border-color:#4ea1ff;background:#4ea1ff22}.ht-sm.pk{background:#ffd16612}.ht-sm .tx{flex:1;text-align:left}.ht-sm i{font-style:normal;margin-left:auto;font-size:10.5px;white-space:nowrap;display:flex;gap:4px}.ht-sm i .g{color:#3ccf7a}.ht-sm i .r{color:#ff9a3c}.ht-grp{display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-right:8px}.ht-grp small{color:var(--mu)}',
+      '.ht-half{position:absolute;top:50%;left:0;right:0;border-top:1px solid #ffffff26}.ht-circ{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border:1px solid #ffffff26;border-radius:50%}.ht-box1,.ht-box2{position:absolute;left:28%;width:44%;height:8%;border:1px solid #ffffff26}.ht-box1{bottom:-1px;border-bottom:0}.ht-box2{top:-1px;border-top:0}.ht-shape{position:absolute;right:8px;bottom:6px;font-size:11px;font-weight:800;color:#ffffffb0;background:#0007;border-radius:6px;padding:2px 7px}',
+      '.ht-col>h3{font-size:18px;font-weight:800;letter-spacing:-.2px}.ht-col>h3 small{font-size:12px}.ht-talkh{font-size:13px;font-weight:800;color:var(--tx);margin:4px 0 2px}.ht-talkh small{color:var(--mu);font-weight:500;margin-left:6px}',
+      '.ht-said{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,#4ea1ff2e,#4ea1ff0a);border:1px solid #4ea1ff77}.ht-said .k{font-size:12px;font-weight:700;color:#9cc9ff;white-space:nowrap}.ht-said b{font-size:17px;font-weight:800;color:#fff;flex:1}',
+      '.ht-stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 8px}.ht-stc{border:1px solid var(--ln);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:3px}.ht-stc.on{border-color:#4ea1ff88}.ht-sth{font-weight:800;font-size:13.5px;padding:2px 4px 3px;cursor:pointer}.ht-sth em{font-style:normal;font-size:10px;color:#ffd166;margin-left:4px}.ht-sm{justify-content:flex-start;width:100%;font:inherit;font-size:13.5px;font-weight:600;line-height:1.35;text-align:left;color:var(--tx);background:transparent;border:1px solid transparent;border-radius:7px;padding:4px 6px;cursor:pointer;display:flex;gap:6px;align-items:flex-start}.ht-sm:hover{background:#ffffff0d}.ht-sm.on{border-color:#4ea1ff;background:#4ea1ff33;font-weight:800;box-shadow:0 0 0 1px #4ea1ff}.ht-sm.pk{background:#ffd16612}.ht-sm .tx{flex:1;text-align:left}.ht-sm i{font-style:normal;margin-left:auto;font-size:10.5px;white-space:nowrap;display:flex;gap:4px}.ht-sm i .g{color:#3ccf7a}.ht-sm i .r{color:#ff9a3c}.ht-grp{display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-right:8px}.ht-grp small{color:var(--mu)}',
       '.ht-lines{display:grid;gap:5px;margin:7px 0 8px}.ht-line{font:inherit;text-align:left;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:10px;padding:7px 10px;display:flex;align-items:center;gap:8px;cursor:pointer}.ht-line.on{border-color:#4ea1ff;background:#4ea1ff18}.ht-line i{font-style:normal;margin-left:auto;font-size:11px;color:var(--mu);white-space:nowrap}',
       '.ht-re{font-size:11px;padding:1px 7px;border-radius:9px;font-weight:700;white-space:nowrap}.ht-re.good{background:#3ccf7a22;color:#7fe0a6}.ht-re.mid{background:#8a98ad22;color:#b8c3d3}.ht-re.warn{background:#ff9a3c22;color:#ffb27a}.ht-re.bad{background:#ff6b6b22;color:#ff9a9a}',
       '.ht-pl{width:100%;border-collapse:collapse}.ht-pl td{padding:5px 4px;border-top:1px solid #1c2a40;vertical-align:middle;font-size:12.5px}.ht-pl .th td{color:var(--mu);font-size:11px;border-top:0;padding-bottom:2px}.ht-pl tr.inj{background:#ff6b6b10}',
@@ -685,7 +726,7 @@
       '.ht-sel{font:inherit;font-size:12px;background:transparent;color:var(--mu);border:1px solid var(--ln);border-radius:8px;padding:3px 6px;cursor:pointer;max-width:150px}.ht-sel.on{border-color:#4ea1ff;color:#cfe4ff}.ht-sel option{background:#121c2c;color:#e8eef7}.ht-pl .ln{display:block;color:#9cc8ff;font-size:11px;margin-top:2px}',
       '.ht-hint{color:var(--mu);font-size:11px;margin:8px 0}',
       '.ht-hist{margin-top:4px}',
-      '.ht-pitch{position:relative;height:270px;border-radius:12px;background:repeating-linear-gradient(90deg,#14381f 0 40px,#163d22 40px 80px);border:1px solid #2b5a37;overflow:hidden;margin-bottom:10px}',
+      '.ht-pitch{position:relative;height:440px;width:100%;max-width:520px;margin-left:auto;margin-right:auto;border-radius:12px;background:repeating-linear-gradient(0deg,#14381f 0 40px,#163d22 40px 80px);border:1px solid #2b5a37;overflow:hidden;margin-bottom:10px}',
       '.ht-pitch:before{content:"";position:absolute;inset:10px;border:1.5px solid #ffffff30;border-radius:4px}.ht-pitch:after{content:"";position:absolute;top:10px;bottom:10px;left:50%;border-left:1.5px solid #ffffff30}',
       '.ht-pk{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:700;text-shadow:0 1px 2px #000;z-index:1;cursor:default}',
       '.ht-pk .d{position:relative;width:28px;height:28px;border-radius:50%;background:#d4202c;border:2px solid #fff;display:grid;place-items:center;font-size:8.5px;letter-spacing:-.3px;white-space:nowrap}.ht-pk .d em{position:absolute;top:-4px;right:-8px;font-style:normal;font-size:10px}.ht-pk .d em.y{width:7px;height:10px;background:#f5c518;border-radius:1px;right:-5px;top:-2px}',
