@@ -186,17 +186,28 @@
   // The chat manager (always there) and donation lines.
   // The stream's own people (jacob: the manager and the BJ chat now and then). They carry badges, like on a real stream.
   var STAFF = {
+    // jacob: the BJ is a member of our club's PR team streaming the match: on our side, plugs the club, and cracks bad jokes.
     bj: {
-      kick: ['자 여러분 킥오프입니다!! 다들 자리 잡으셨죠?', '오늘 {o}전 다 같이 응원 가봅시다 ㅎㅎ', '채팅 많이 쳐주세요 오늘 이겨야 돼요!!'],
-      goal: ['들어갔다!!!!!! {g}!!!!!', '와 여러분 방금 거 보셨어요?? ㅋㅋㅋㅋ', '{g} 오늘 왜 이렇게 잘해요 ㅋㅋㅋ', '소리 질러!!!!!', '아 이거지!!! {s}!!!'],
-      conc: ['아... 괜찮아요 여러분 아직 시간 있어요', '채팅창 진정하세요 ㅋㅋㅋ 아직 안 끝났어요', '하... 저도 지금 할 말이 없네요', '이건 좀 아프다'],
-      half: ['전반 끝! 화장실 다녀오세요 5분 뒤에 봬요', '전반 어떻게 보셨어요? 채팅으로 평점 ㄱㄱ', '후반엔 무조건 넣는다 저는 믿습니다'],
-      late: ['심장 떨려서 못 보겠어요 ㅋㅋㅋ', '여러분 조금만 버텨봅시다!!'],
-      ftW: ['이겼다!!!!! 여러분 수고하셨어요!!', '오늘 방송 레전드다 ㅋㅋㅋ 다들 고마워요', '{s} 승리!! 하이라이트 같이 보실 분?'], ftD: ['무승부네요 ㅎ 그래도 승점 1점', '아쉽지만 다음 경기 기대해봅시다'], ftL: ['오늘은 졌네요... 그래도 끝까지 봐주셔서 감사해요', '다음 경기에서 꼭 갚아줍시다'],
-      idle: ['채팅 다 보고 있어요 ㅋㅋ', '오늘 시청자분들 많네요 감사합니다', '{p} 오늘 어때요 여러분?', '아 저 지금 목 말라서 물 좀 마실게요', '구독 안 하신 분들 구독 부탁드려요 ㅎㅎ', '여러분 오늘 스코어 예상 한번 해보세요'],
-      thank: ['{n}님 {amt} 감사합니다!!', '{n}님 후원 감사해요 ㅠㅠ', '와 {n}님 {amt}!! 감사합니다!!', '{n}님 감사합니다~ 메시지 잘 읽었어요'],
-      gift: ['{n}님 구독권 선물 감사합니다!!', '와 {n}님 통 크시다 ㅋㅋ 감사해요'],
-      read: ['ㅋㅋㅋ {n}님 말 맞아요', '{n}님 ㅋㅋㅋ 그건 좀', 'ㅇㅈ합니다 {n}님', '{n}님 반가워요~']
+      kick: ['안녕하세요 {c} 홍보팀입니다!! 오늘도 공식 채널에서 같이 봐요', '홍보팀 막내 출근했습니다 ㅋㅋ 킥오프!!', '팀장님이 오늘 시청자 적으면 야근이래요 여러분 ㅠㅠ 채팅 부탁', '킥오프!! 오늘 {o}전 채팅 화력 보여줍시다'],
+      goal: ['들어갔다!!!!!! {g}!!!!!', '{g} 골!!! 이거 유니폼 또 품절각이다 ㅋㅋㅋ', '홍보팀 지금 하이라이트 편집 들어갑니다!!!', '저 방금 소리 질러서 옆 사무실에서 항의 들어옴 ㅋㅋㅋ', '소리 질러!!!!! {s}!!!', '와 여러분 방금 거 보셨어요?? 이거 썸네일이다 ㅋㅋ'],
+      conc: ['아... 이 장면은 하이라이트에서 편집하겠습니다', '괜찮아요 여러분 아직 시간 있어요', '저 지금 공식 채널이라 욕을 못 해요 ㅠㅠ', '채팅창 진정하세요 ㅋㅋㅋ 아직 안 끝났어요', '하... 홍보팀 SNS 문구 다시 써야겠다'],
+      half: ['전반 끝! 그 사이에 구단 스토어 한 번 들러주세요 ㅋㅋ (진심)', '전반 어떻게 보셨어요? 채팅으로 평점 ㄱㄱ', '하프타임이니까 홍보팀도 물 한 잔 마실게요', '후반엔 무조건 넣는다 저는 믿습니다 (홍보팀 공식 입장)'],
+      late: ['심장 떨려서 못 보겠어요 ㅋㅋㅋ 홍보팀도 산재 되나요', '여러분 조금만 버텨봅시다!!', '팀장님 지금 제 뒤에서 서서 보세요 ㄷㄷ'],
+      ftW: ['이겼다!!!!! 여러분 수고하셨어요!!', '승리!! 홍보팀 오늘 퇴근 못 함 ㅎㅎ 행복한 야근', '{s} 승리!! 하이라이트 곧 올립니다 구독 ㄱㄱ', '오늘 SNS 업로드 각 나왔다 ㅋㅋㅋ'],
+      ftD: ['무승부네요 ㅎ 승점 1점도 소중합니다 (공식 입장)', '아쉽지만 다음 경기 기대해봅시다'],
+      ftL: ['오늘은 졌네요... 홍보팀도 오늘은 조용히 퇴근하겠습니다', '다음 경기에서 꼭 갚아줍시다', '끝까지 봐주셔서 감사해요. 하이라이트는... 내일 올릴게요'],
+      idle: ['채팅 다 보고 있어요 ㅋㅋ', '오늘 시청자분들 많네요 팀장님 보고 계세요?', '{p} 오늘 어때요 여러분?', '구독 안 하신 분들 구독 부탁드려요 ㅎㅎ', '여러분 오늘 스코어 예상 한번 해보세요'],
+      joke: ['{p} 오늘 너무 잘 뛰어서 홍보팀 카메라가 못 따라가요 ㅋㅋ', '여러분 축구공이 왜 집에 못 가는지 아세요? 맨날 차여서요 ㅋㅋㅋ', '감독님이 아까 제 노트 보시더니 "이거 전술이야 낙서야" 하셨어요', '골키퍼가 소개팅 잘하는 이유 아세요? 잘 막... 아 이건 아니다', '방금 팀장님이 채팅 보고 웃으셨어요. 입사하고 처음 봄', '홍보팀 3년차, 드디어 선수들 얼굴 구분 가능해졌습니다', '{p} 오늘 머리 스타일 바꿨대요. 홍보팀 단독 입수 ㅋㅋ', '{o} 버스 아까 봤는데 다들 기죽어 있었음 (아님)', '저 오늘 점심 구단 식당에서 {p}랑 같은 반찬 먹음. 그래서 오늘 잘하는 듯', '심판님 저희 구단 굿즈 하나 드릴까요? (농담입니다 진짜로)'],
+      promo: ['📢 새 홈 유니폼 구단 스토어에서 판매 중! (제 실적 걸려 있어요)', '📢 다음 홈경기 예매 오픈했어요 여러분 ㅎㅎ', '📢 구단 SNS 팔로우 부탁드려요. 팀장님이 숫자만 봐요', '📢 경기 끝나고 라커룸 영상 올라갑니다! 구독 꼭', '📢 시즌권 아직 안 사신 분? 저랑 눈 마주치지 마세요 ㅋㅋ', '📢 {p} 응원 머플러 재입고! 저도 하나 샀어요'],
+      thank: ['{n}님 {amt} 감사합니다!!', '{n}님 후원 감사해요 ㅠㅠ 구단에서 사인볼 드려야 하는데', '와 {n}님 {amt}!! 감사합니다!!', '{n}님 감사합니다~ 메시지 잘 읽었어요'],
+      gift: ['{n}님 구독권 선물 감사합니다!!', '와 {n}님 통 크시다 ㅋㅋ 홍보팀 스카우트하고 싶네'],
+      read: ['ㅋㅋㅋ {n}님 말 맞아요', '{n}님 ㅋㅋㅋ 그건 공식 채널에서 대답 못 해요', 'ㅇㅈ합니다 {n}님', '{n}님 반가워요~']
+    },
+    // jacob ("사람들 반응하게"): the chat answers the PR guy's jokes and plugs.
+    bjre: {
+      joke: ['ㅋㅋㅋㅋㅋㅋ', '노잼', 'ㅋㅋㅋ 아재개그 실화냐', '홍보팀 드립 수준 ㄷㄷ', '웃겨서 웃는 거 아님', '이걸 웃으라고 ㅋㅋㅋ', '아 개웃기네 ㅋㅋㅋ', '드립 컷', '팀장님 이분 월급 깎아주세요', 'ㄹㅇㅋㅋ', '2222 노잼', '아니 근데 웃김 ㅋㅋ', '홍보팀 드립 공장 가동', 'ㅋㅋㅋ 퇴사각'],
+      promo: ['홍보팀 일해라 ㅋㅋ', '광고 스킵 어케 함', '이 와중에 영업 ㅋㅋㅋ', '유니폼 이미 삼', '굿즈 사면 이기나요?', '홍보 멈춰 ㅋㅋ', '실적 채워드립니다 ㅋㅋ', '시즌권 있음 ㅇㅇ', '광고 보고 결제함 ㅋㅋ', '영업 잘하네 ㅋㅋㅋ', '홍보팀 실적 압박 ㄷㄷ'],
+      any: ['홍보팀 ㅋㅋㅋ', 'ㅋㅋㅋ 공식 채널 맞음?', 'BJ 텐션 좋다', 'ㅋㅋ 오늘 컨디션 좋네']
     },
     mgr: {
       kick: ['📌 욕설·도배·분탕은 바로 채금입니다', '📌 상대 팬분들도 환영해요. 매너 채팅 부탁드려요'],
@@ -264,7 +275,7 @@
       }
     });
     roster.forEach(function (w) { var f = fanOf(w); if (f) { f.n++; f.xp += 5; f.sub = Math.max(f.sub || 0, w.sub || 0); } });
-    F.bj = F.bj || rnd([ctx.cs + 'TV', '축구읽어주는' + rnd(['형', '누나', '남자']), ctx.cs + '중계석', '감독놀이' + rint(1, 9)]);
+    if (!F.bjPR) { F.bjPR = 1; F.bj = rnd([ctx.cs + ' 홍보팀', ctx.cs + '공식TV', '홍보팀막내_' + ctx.cs, ctx.cs + ' 미디어팀']); } // the club's PR man (jacob)
     F.mgr = F.mgr || rnd(['매니저_' + rnd(ROM), '채팅지킴이', '방송매니저' + rint(1, 9), rnd(ROM) + '_mgr']);
     roster.push({ per: 'bj', nick: F.bj, sub: 0, w: 0, staff: 'bj' });
     roster.push({ per: 'mgr', nick: F.mgr, sub: 0, w: 0, staff: 'mgr' });
@@ -317,7 +328,11 @@
     }
     C.q.sort(function (a, b) { return a.at - b.at; });
   }
-  function staffSay(who, key, x, delay) { var w = C.roster.filter(function (r) { return r.staff === who; })[0], L0 = STAFF[who][key]; if (!w || !L0) return; C.q.push({ at: Date.now() + (delay || 0), who: w, tpl: rnd(L0), x: x || {}, staff: 1 }); C.q.sort(function (a, b) { return a.at - b.at; }); }
+  function staffSay(who, key, x, delay) { var w = C.roster.filter(function (r) { return r.staff === who; })[0], L0 = STAFF[who][key]; if (!w || !L0) return; var at = Date.now() + (delay || 0); C.q.push({ at: at, who: w, tpl: rnd(L0), x: x || {}, staff: 1 });
+    // fans answer the BJ: always after a joke or a plug, now and then after anything else
+    if (who === 'bj') { var RE = STAFF.bjre, k = key === 'joke' || key === 'promo' ? key : null, n = k ? rint(2, 4) : chance(0.18) ? 1 : 0;
+      for (var i = 0; i < n; i++) { var f = someone(); if (f) C.q.push({ at: at + rint(1100, 2200) + i * rint(500, 1200), who: f, tpl: rnd(k && chance(0.85) ? RE[k] : RE.any), x: {} }); } }
+    C.q.sort(function (a, b) { return a.at - b.at; }); }
   function someone() { var r = C.roster.filter(function (x) { return !x.staff && x.per !== 'mom'; }); return r.length ? rnd(r) : null; }
   function sys(kind, tpl, x, delay) { C.q.push({ at: Date.now() + (delay || 0), sys: kind, tpl: tpl, x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; }); }
   function donate(sit, x, delay, big) {
@@ -373,7 +388,7 @@
         if (chance(0.7)) donate('goal', {}, rint(3000, 8000), chance(0.15)); if (chance(0.35)) donate('goal', {}, rint(8000, 14000));
         if (chance(0.4)) sys('mod', rnd(MODL.slow), {}, 6000);
         if (chance(0.3)) { var gw = pickChatter('jjin'); if (gw) C.q.push({ at: Date.now() + rint(9000, 15000), subMsg: 1, gift: rnd([5, 10, 20]), who: gw, tpl: '', x: {} }); }
-        staffSay('bj', 'goal', gx, 2600);
+        staffSay('bj', 'goal', gx, 2600); if (chance(0.25)) staffSay('bj', 'joke', gx, 9000);
         highlight('⚽', '골! ' + s.us + '-' + s.ts);
       }
     }
@@ -398,7 +413,7 @@
     if (dox >= 0.3 && s.ts === P.ts) { burst('bigT', {}, rint(3, 5), 5000); C.mood = Math.max(0, C.mood - 4); }
     P.xg = s.xg || 0; P.oxg = s.oxg || 0;
     // half-time, second half, the last ten minutes
-    if (!C.seen.half && s.min >= 45 && s.min <= 52 && s.paused) { C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); poll(4000); }
+    if (!C.seen.half && s.min >= 45 && s.min <= 52 && s.paused) { C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); poll(4000); }
     if (C.seen.half && !C.seen.half2 && s.min >= 46 && !s.paused) { C.seen.half2 = 1; C.q = C.q.filter(function (j) { return j.sit !== 'half'; }); sys('mod', MODL.half2[0], {}, 0); burst('half2', {}, rint(3, 5), 5000); }
     if (!C.seen.late && s.min >= 80 && Math.abs(lead) <= 1) { C.seen.late = 1; burst('late', {}, rint(4, 6), 8000); if (chance(0.6)) staffSay('bj', 'late', {}, 3000); }
     if (s.poss != null && s.min >= 20) {
@@ -450,7 +465,7 @@
     if (!C.over && now >= C.nextIdle && C.q.length < 3 && C.snap) {
       var s = C.snap, sit = s.min < 12 && s.us === 0 && s.ts === 0 ? 'idle0' : s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : 'idleD';
       if (now - (C.staffAt || 0) > rint(40000, 80000)) { C.staffAt = now; var r0 = Math.random(), lastW = C.msgs.slice(-4).filter(function (m) { return m.who && !m.who.staff; }).pop();
-        if (r0 < 0.4) staffSay('bj', 'idle', {}, 0); else if (r0 < 0.65 && lastW) staffSay('bj', 'read', { n: lastW.who.nick }, 600); else if (r0 < 0.85) { var nw = someone(); if (nw) staffSay('mgr', 'greet', { n: nw.nick }, 0); } else if (s.min > 10 && s.min < 80 && !C.seen.poll2) { C.seen.poll2 = 1; poll(0); } else staffSay('mgr', 'notice', {}, 0); }
+        if (r0 < 0.4) staffSay('bj', chance(0.4) ? 'joke' : chance(0.45) ? 'promo' : 'idle', {}, 0); else if (r0 < 0.65 && lastW) staffSay('bj', 'read', { n: lastW.who.nick }, 600); else if (r0 < 0.85) { var nw = someone(); if (nw) staffSay('mgr', 'greet', { n: nw.nick }, 0); } else if (s.min > 10 && s.min < 80 && !C.seen.poll2) { C.seen.poll2 = 1; poll(0); } else staffSay('mgr', 'notice', {}, 0); }
       else if (chance(0.05) && cfg().don) donate('idle', {}, 0);
       else if (chance(0.04)) { var sw = pickChatter('jjin'); if (sw) C.q.push({ at: now, subMsg: chance(0.3) ? 1 : rint(2, 36), who: sw, tpl: '', x: {} }); }
       else burst(sit, {}, 1, 0);
