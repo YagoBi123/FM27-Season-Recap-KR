@@ -235,6 +235,7 @@
       try { fixMonths(d); } catch (e) { }
       state.data = d; state.version = d.version;
       try { gameAutoTick(prev, d); } catch (e) { }
+      try { bgmBody(gameLive(d) ? bigmOf(d) : null); } catch (e) { }
       try { overlayHostTick(d); } catch (e) { }
       diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
       try { recordOdds(d); } catch (e) { }
@@ -13171,14 +13172,73 @@
       + (pos != null ? '<span class="bx-pos" style="--p:' + pos + '%"><b>' + pos + '%</b><i><u></u></i><small>점유율</small><b>' + (100 - pos) + '%</b></span>' : '')
       + '<div class="bx-g sb-g h">' + (gh || '') + '</div><div class="bx-g sb-g a">' + (ga || '') + '</div></div>';
   }
+  // ══ Big match mode (jacob 2026-12-02 "라이벌전 좋다 결승이나 그럴때도"): derbies, finals, title and survival deciders,
+  // play-offs, European knockouts. One shared signal: YG.bigMatch(d) → { kind, label, heat 1–3, tag, sub }, and body classes
+  // "ybm-day ybm-<kind>" while our match is live, so fan chat, Y코인 and 비서 can turn up the heat with the scoreboard.
+  var BGM = { derby: ['⚔️', 'DERBY DAY', '더비 매치', 3], final: ['🏆', 'FINAL', '결승전', 3], title: ['👑', 'TITLE DECIDER', '우승 결정전', 3], playoff: ['🎟️', 'PLAY-OFF', '승격 플레이오프', 3],
+    survival: ['🛟', 'SURVIVAL', '잔류 결정전', 3], euroko: ['⭐', 'KNOCKOUT', '유럽 토너먼트', 2], semi: ['🥈', 'SEMI-FINAL', '준결승', 2], top: ['🔥', 'BIG MATCH', '상위권 맞대결', 1] };
+  function bigmOf(d, m) {
+    d = d || state.data; if (!d) return null; m = m || (d.liveMatch && d.liveMatch.match); if (!m || !m.home || !m.away) return null;
+    var ck = (d.version || '') + '|' + (d.gameDate || '') + '|' + m.home + '|' + m.away + '|' + (m.comp || '') + '|' + (m.stage || ''), C = state.bgmC;
+    if (C && C.k === ck) return C.v;
+    var v = bigmCalc(d, m); state.bgmC = { k: ck, v: v }; return v;
+  }
+  function bigmCalc(d, m) {
+    try {
+      var club = d.club || '', mineH = m.home === club || cleanName(m.home) === cleanName(club), mineA = m.away === club || cleanName(m.away) === cleanName(club);
+      if (!mineH && !mineA) return null;
+      var opp = mineH ? m.away : m.home, comp = String(m.comp || ''), stage = String(m.stage || ''), cs = comp + ' ' + stage;
+      var riv = d.extras && d.extras.rival, k = null;
+      if (/결승|final/i.test(stage) && !/준결승|semi|quarter|8강|16강|4강/i.test(stage) || /결승전$/.test(comp)) k = 'final';
+      else if (/플레이오프|play-?off/i.test(cs)) k = 'playoff';
+      else if (riv && riv.team && (riv.team === opp || cleanName(riv.team) === cleanName(opp))) k = 'derby';
+      else if (/준결승|semi|4강/i.test(stage)) k = 'semi';
+      else if (compTier(comp) === 'cont' && stage && !/조|그룹|group|리그 ?페이즈|league ?phase|예선|qualif/i.test(stage)) k = 'euroko';
+      else {
+        var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0], or = T.filter(function (r) { return r.team === opp; })[0], st = d.status || {}, rem = +st.remaining;
+        var lg = (d.next || []).some(function (g) { return g.league && g.opp === opp; }) || (me && or);
+        if (lg && me && rem >= 0 && rem <= 4) {
+          var first = T[0], gap = first ? (+first.points || 0) - (+me.points || 0) : 99, drop = T.filter(function (r) { return /down|relegation/.test(r.zone || ''); })[0];
+          if (me.pos <= 2 && gap <= (rem + 1) * 3) k = 'title';
+          else if (drop && (/down|relegation/.test(me.zone || '') || (+me.points || 0) - (+drop.points || 0) <= 3)) k = 'survival';
+        }
+        if (!k && me && or && me.pos <= 6 && or.pos <= 4) k = 'top';
+      }
+      return k ? bgmMake(d, k, opp) : null;
+    } catch (e) { return null; }
+  }
+  function bgmMake(d, k, opp) {
+    var B = BGM[k], riv = d.extras && d.extras.rival, sub = B[2];
+    if (k === 'derby' && riv && riv.subtitle) sub = riv.subtitle;
+    var rec = null; if (k === 'derby' && riv && riv.played) rec = { w: +riv.won || 0, d: +riv.drawn || 0, l: +riv.lost || 0 };
+    if (!rec) try { var log = recordMatches(d).filter(function (x) { return x.opp === opp; }); if (log.length) rec = { w: log.filter(function (x) { return x.res === 'W'; }).length, d: log.filter(function (x) { return x.res === 'D'; }).length, l: log.filter(function (x) { return x.res === 'L'; }).length }; } catch (e) { }
+    return { kind: k, icon: B[0], tag: B[1], label: B[2], heat: B[3], sub: sub, opp: opp, rec: rec };
+  }
+  function bgmBody(B) {
+    try {
+      var c = document.body.classList, want = B && B.heat >= 2 ? 'ybm-' + B.kind : '';
+      for (var k in BGM) if ('ybm-' + k !== want) c.remove('ybm-' + k);
+      c.toggle('ybm-day', !!want); if (want) c.add(want);
+    } catch (e) { }
+  }
+  // The intro: once per match, a 4.5-second title card over the board at kick-off (or the first time 야고비 sees the match).
+  function bgmIntro(m, B, live) {
+    if (!live || !B || B.heat < 2 || state.view !== 'game') return '';
+    var id = 'yagobi.bgm.' + String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), Q = state.bgmQ || (state.bgmQ = {}), now = Date.now();
+    if (Q[id] == null) { var seen = false; try { seen = !!localStorage.getItem(id); localStorage.setItem(id, '1'); } catch (e) { } Q[id] = seen ? 0 : now; }
+    if (!Q[id] || now - Q[id] > 4500) return '';
+    var r = B.rec ? '<em>역대 ' + B.rec.w + '승 ' + B.rec.d + '무 ' + B.rec.l + '패</em>' : '';
+    return '<span class="bgm-in" aria-hidden="true">' + mcLogo(m.homeLogo, m.home) + '<span class="bgm-w"><small>' + esc(B.icon + ' ' + B.label) + '</small><b>' + esc(B.tag) + '</b><i>' + esc(B.sub !== B.label ? B.sub : (m.comp || '')) + '</i>' + r + '</span>' + mcLogo(m.awayLogo, m.away) + '</span>';
+  }
   function mcScore(m, live, extra, ev) {
     var gh = '', ga = ''; if (ev) { gh = mcScorers(m, ev, true); ga = mcScorers(m, ev, false); }
     var K = sbxKind(m.comp), hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0');
     var lg = m.comp ? '/img/complogo/' + encodeURIComponent(m.comp) : '';
     var comp = (lg ? '<img class="sbx-lg" src="' + lg + '" alt="" onerror="this.nextSibling.classList.add(\'nolg\');this.remove()">' : '') + '<span class="sbx-comp' + (lg ? '' : ' nolg') + '"><em>' + K.g + '</em><b>' + esc(m.comp || '경기') + '</b>' + (m.stage ? '<i>' + esc(m.stage) + '</i>' : '') + '</span>';
     var fin = /^(?:.*\s)?(?:결승|final)$|^결승|결승전/i.test(String(m.stage || '')) && !/준결승|semi|quarter/i.test(String(m.stage || '')), gl = live ? sbxGoal(m) : '';
-    return '<div' + sbxAttrs(m, K).replace('class="', 'class="mtc-sb ' + (fin ? 'sbx-final ' : '') + (gl ? 'sbx-goal sbx-goal-' + gl + ' ' : '')) + '><span class="sbx-deco" aria-hidden="true"><i></i><i></i><i></i>' + (lg ? '<img class="sbx-wm" src="' + lg + '" alt="" onerror="this.remove()">' : '') + '</span><span class="sbx-tc h"></span><span class="sbx-tc a"></span>'
-      + (gl ? (function () { var hm = gl === 'h', who = ''; (ev || []).slice().reverse().some(function (e) { if (e.k === 'goal' && !!e.home === hm) { who = e.who ? cleanName(e.who) : ''; return true; } return false; }); return '<span class="sbx-gl ' + gl + '" aria-hidden="true">' + mcLogo(hm ? m.homeLogo : m.awayLogo, hm ? m.home : m.away) + '<b>GOAL</b><small>' + esc(who || (hm ? m.home : m.away)) + '</small></span>'; })() : '') + (fin ? '<span class="sbx-fin" aria-hidden="true">🏆 결승</span>' : '')
+    var BM = bigmOf(null, m), bmi = bgmIntro(m, BM, live);
+    return '<div' + sbxAttrs(m, K).replace('class="', 'class="mtc-sb ' + (fin ? 'sbx-final ' : '') + (BM ? 'ybm ybm-' + BM.kind + ' ybm-h' + BM.heat + ' ' : '') + (bmi ? 'bgm-on ' : '') + (gl ? 'sbx-goal sbx-goal-' + gl + ' ' : '')) + '><span class="sbx-deco" aria-hidden="true"><i></i><i></i><i></i>' + (lg ? '<img class="sbx-wm" src="' + lg + '" alt="" onerror="this.remove()">' : '') + '</span><span class="sbx-tc h"></span><span class="sbx-tc a"></span>'
+      + (gl ? (function () { var hm = gl === 'h', who = ''; (ev || []).slice().reverse().some(function (e) { if (e.k === 'goal' && !!e.home === hm) { who = e.who ? cleanName(e.who) : ''; return true; } return false; }); return '<span class="sbx-gl ' + gl + '" aria-hidden="true">' + mcLogo(hm ? m.homeLogo : m.awayLogo, hm ? m.home : m.away) + '<b>GOAL</b><small>' + esc(who || (hm ? m.home : m.away)) + '</small></span>'; })() : '') + (BM ? '<span class="bgm-tag" title="' + esc(BM.label + (BM.sub !== BM.label ? ' · ' + BM.sub : '')) + '"><i>' + BM.icon + '</i><b>' + esc(BM.tag) + '</b>' + (BM.sub !== BM.label ? '<small>' + esc(BM.sub) + '</small>' : '') + '</span><span class="bgm-edge" aria-hidden="true"></span>' + bmi : fin ? '<span class="sbx-fin" aria-hidden="true">🏆 결승</span>' : '')
       + '<button type="button" class="sbx-sty" data-sbsty title="스코어보드 스타일 바꾸기 (대회별 · 올드스쿨 2012)">🎨</button>'
       + '<div class="sbx-old" aria-hidden="true"><span class="ob"><i></i></span><span class="on h">' + esc(m.home) + '</span><b class="os">' + hs + '<i>-</i>' + as + '</b><span class="on a">' + esc(m.away) + '</span><span class="oc">' + esc(live ? (String(m.time || '').replace(/\+.*$/, '') || 'LIVE') : '종료') + (live && /\+\s*\d+/.test(String(m.time || '')) ? '<em>+' + String(m.time).match(/\+\s*(\d+)/)[1] + '</em>' : '') + '</span></div>'
       + (live && m.highlight != null ? sbxHl(m, ev) : '')
@@ -15528,7 +15588,7 @@
   var BUILD_TAG = String(Date.now());
   window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
-    cleanName: cleanName, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf,
+    cleanName: cleanName, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); },
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
   try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }
