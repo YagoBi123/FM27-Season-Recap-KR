@@ -252,6 +252,7 @@ namespace Yagobi
         private System.Windows.Forms.Timer _popTimer;
 
         private IntPtr _popNoteFg;
+        private DateTime _popRefusedAt = DateTime.MinValue; // a pop that another app's window blocked: the page's keep-alive tries it again
         private volatile bool _kbdWant;
         private void Pop(bool on)
         {
@@ -264,8 +265,8 @@ namespace Yagobi
                     var fg = GetForegroundWindow();
                     if (fg == Handle) return; // already in front
                     if (IsOverlayApp(fg)) { var fmw = FmWindow(); if (fmw != IntPtr.Zero) fg = fmw; } // a Steam toast or overlay in front: FM is the window behind it
-                    if (!IsFm(fg) && !IsMine(fg)) { if (fg != _popNoteFg) { _popNoteFg = fg; YLog.Write("하이라이트: 앞 창이 " + ProcName(fg) + "라서 야고비는 그대로 둠"); } return; } // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
-                    _popNoteFg = IntPtr.Zero;
+                    if (!IsFm(fg) && !IsMine(fg)) { _popRefusedAt = DateTime.UtcNow; if (fg != _popNoteFg) { _popNoteFg = fg; YLog.Write("하이라이트: 앞 창이 " + ProcName(fg) + "라서 야고비는 그대로 둠"); } return; } // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
+                    _popNoteFg = IntPtr.Zero; _popRefusedAt = DateTime.MinValue;
                     _popWasHidden = !Visible;
                     _popWasMin = WindowState == FormWindowState.Minimized;
                     _popBehind = fg;
@@ -390,7 +391,7 @@ namespace Yagobi
         internal static bool IsOverlayApp(IntPtr w)
         {
             string n = ProcName(w).ToLowerInvariant();
-            if (n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost" || n == "gameoverlayui") return true;
+            if (n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost" || n == "gameoverlayui" || n == "remoting_desktop") return true; // remoting_desktop: Chrome Remote Desktop (watching from a phone) took the front at half time
             // v5.18.7: Steam's toasts and its in-game overlay run in steamwebhelper. Took the front at half time and stopped the swap
             // for the whole second half (jacob, 웨스트햄 match). A small Steam window counts as an overlay; the full Steam client does not.
             if (n == "steamwebhelper") { try { if (!IsWindowVisible(w) || !GetWindowRect(w, out RECT r)) return true; return (r.Right - r.Left) < GetSystemMetrics(0) * 0.6 || (r.Bottom - r.Top) < GetSystemMetrics(1) * 0.6; } catch (Exception) { return true; } }
@@ -437,7 +438,7 @@ namespace Yagobi
         {
             try
             {
-                bool mine = GetForegroundWindow() == Handle;
+                bool mine = GetForegroundWindow() == Handle; _popRefusedAt = DateTime.MinValue;
                 if (_popped) { _popped = false; OverlayForm.MainUp = false; try { _popTimer?.Stop(); } catch (Exception) { } }
                 SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
                 IntPtr fm = IntPtr.Zero;
@@ -725,8 +726,8 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (message == "pop:on") Pop(true);
-                else if (message == "pop:keep") { if (_popped) _popKeep = DateTime.UtcNow; } // only keeps a pop alive; never brings Yagobi back after the user chose FM
-                else if (message == "pop:off") Pop(false);
+                else if (message == "pop:keep") { if (_popped) _popKeep = DateTime.UtcNow; else if ((DateTime.UtcNow - _popRefusedAt).TotalSeconds < 30) Pop(true); } // a blocked pop (a toast in front at half time) comes up once that window is gone // only keeps a pop alive; never brings Yagobi back after the user chose FM
+                else if (message == "pop:off") { _popRefusedAt = DateTime.MinValue; Pop(false); }
                 else if (message == "pop:fm") FmFront();
                 else if (message == "glue:on") Glue();
                 else if (message == "kbd:on") { _kbdWant = true; if (_popped && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("하이라이트: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
