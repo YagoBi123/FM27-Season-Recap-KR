@@ -6357,3 +6357,4 @@ html.overlay #ovRoot.cap.fade { opacity: 0; }
 .ov-fan .fc-lv { display: inline-block; font-style: normal; font-size: 9px; font-weight: 900; min-width: 16px; text-align: center; line-height: 13px; border-radius: 7px; padding: 0 4px; margin-right: 4px; color: #0b101a; background: #9aa8bc; } .ov-fan .fc-lv.l2 { background: #4ade80; } .ov-fan .fc-lv.l3 { background: #60a5fa; } .ov-fan .fc-lv.l4 { background: linear-gradient(90deg, #c084fc, #fbbf24); }
 .ov-fan .fc-n.t-king { text-shadow: 0 0 8px rgba(251, 191, 36, .7); } .ov-fan .fc-n.t-hot { text-shadow: 0 0 6px rgba(192, 132, 252, .6); }
 .ov-fan .fc-m.fcs { animation: none; }
+.ov-fan .fc-emo { display: inline-flex; align-items: center; gap: 2px; font-style: normal; font-size: 10.5px; font-weight: 800; padding: 0 6px 0 3px; margin-left: 4px; border-radius: 999px; background: rgba(251, 191, 36, .18); border: 1px solid rgba(251, 191, 36, .45); color: #fde68a; } .ov-fan .fc-emo u { text-decoration: none; }
