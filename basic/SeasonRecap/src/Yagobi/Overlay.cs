@@ -48,6 +48,22 @@ namespace Yagobi
         private bool _altOn, _drag, _leftBefore, _rightBefore;
         private Point _dragOffset;
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        private static IntPtr _fmMain; private static DateTime _fmMainAt;
+        private static IntPtr FmMain()
+        {
+            if (_fmMain != IntPtr.Zero && (DateTime.UtcNow - _fmMainAt).TotalSeconds < 5) return _fmMain;
+            _fmMain = IntPtr.Zero; _fmMainAt = DateTime.UtcNow;
+            try
+            {
+                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                    foreach (var p in Process.GetProcessesByName(name)) using (p) if (_fmMain == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero) _fmMain = p.MainWindowHandle;
+            }
+            catch (Exception) { }
+            return _fmMain;
+        }
         public bool Moving => _moving;
 
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
@@ -152,8 +168,16 @@ namespace Yagobi
                 using (var pr = Process.GetProcessById((int)pid))
                 {
                     string n = pr.ProcessName ?? "";
-                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
+                    if (n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase)) return true;
                 }
+                // v5.19.2 (jacob: "fm 누르고 있을 때는 채팅이랑 비서 뜨는데 다른 거 누르면 안 떠"): another app in front no longer
+                // hides the panels by itself. They stay while FM is on screen (not minimised) and that app's window does not
+                // reach over the panel; a window over it (a maximised browser, say) still hides it.
+                var fm = FmMain();
+                if (fm == IntPtr.Zero || IsIconic(fm)) return false;
+                if (!GetWindowRect(fg, out RECT r)) return false;
+                var fr = new Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+                return !fr.IntersectsWith(Bounds);
             }
             catch (Exception) { return true; }
         }
