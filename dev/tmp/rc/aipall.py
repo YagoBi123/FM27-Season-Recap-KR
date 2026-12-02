@@ -23,7 +23,7 @@ with sync_playwright() as p:
         if not h.count(): print('NO HOST', name, host); return False
         btn=h.locator(bar).first
         if not btn.count(): print('NO BUTTON', name); return False
-        btn.scroll_into_view_if_needed(); btn.click(); time.sleep(1)
+        btn.scroll_into_view_if_needed(); btn.evaluate('b=>b.click()'); time.sleep(1)
         ok=wait_done(pg, host+' [data-aipbar]'); print(name, 'done' if ok else 'TIMEOUT'); time.sleep(.6); return ok
     # 1 match analysis
     pg.evaluate("YG.go('matches')"); time.sleep(1.5)
@@ -35,23 +35,23 @@ with sync_playwright() as p:
     pg.evaluate("YG.go('market')"); time.sleep(1.5)
     if ask('warroom', '.card.wr'): shot('warroom', '.card.wr')
     # 4 book
-    pg.evaluate("YG.go('trophy')"); time.sleep(1); pg.locator('[data-trtab=book]').first.click(); time.sleep(1.5)
-    pg.locator('.bk-wrap [data-bkgo="2"]').first.click(); time.sleep(.8)
+    pg.evaluate("YG.go('trophy')"); time.sleep(1); pg.locator('[data-trtab=book]').first.evaluate('b=>b.click()'); time.sleep(1.5)
+    pg.locator('.bk-wrap [data-bkgo="2"]').first.evaluate('b=>b.click()'); time.sleep(.8)
     if ask('book', '.bk-wrap'): shot('book', '.bk-wrap')
     # 5 legend popup
-    pg.locator('[data-trtab=legend]').first.click(); time.sleep(1.2)
+    pg.locator('[data-trtab=legend]').first.evaluate('b=>b.click()'); time.sleep(1.2)
     c=pg.locator('[data-lgp]').first
     print('legend opener', c.count())
     if c.count():
-        c.click(); time.sleep(1)
+        c.evaluate('b=>b.click()'); time.sleep(1)
         if ask('legend', '.lgp-box'): shot('legend', '.lgp-box')
         pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.lgp-ov').forEach(function(x){x.remove()})")
     # 6 search
     pg.evaluate("YG.go('scout')"); time.sleep(1.2)
     t=pg.locator('[data-sctab=kw]').first
-    if t.count(): t.click(); time.sleep(1)
+    if t.count(): t.evaluate('b=>b.click()'); time.sleep(1)
     if pg.locator('[data-aisq]').count():
-        pg.fill('[data-aisq]','빠르고 젊은 왼쪽 윙어, 예산 안에서'); pg.locator('[data-aisqgo]').click(); time.sleep(10)
+        pg.fill('[data-aisq]','빠르고 젊은 왼쪽 윙어, 예산 안에서'); pg.locator('[data-aisqgo]').evaluate('b=>b.click()'); time.sleep(10)
         shot('search', '.card.sq')
     else: print('NO SEARCH BOX')
     print('errs', errs[:6])

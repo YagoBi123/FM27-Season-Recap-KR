@@ -13,23 +13,28 @@
 
   // ── store ──
   function skey(d) { return Y.careerKey(d, 'aipc'); }
-  function store(d) { return Y.loadJson(skey(d), {}) || {}; }
+  var MEMO = { k: null, v: null };
+  function store(d) { var k = skey(d); if (MEMO.k !== k || !MEMO.v) { MEMO.k = k; MEMO.v = Y.loadJson(k, {}) || {}; } return MEMO.v; }
   function keep(d, id, a) {
     if (!a || !a.data) return null;
     var o = null; try { o = JSON.parse(a.data); } catch (e) { o = null; }
     if (!o || typeof o !== 'object' || !Object.keys(o).length) return null;
-    var s = store(d); if (s[id] && s[id].raw === a.data) return s[id];
-    s[id] = { o: o, at: a.at || '', en: a.engine || '', t: Date.now(), raw: a.data };
+    var s = store(d); if (s[id] && s[id].raw === a.data) return withObj(s[id]);
+    s[id] = { at: a.at || '', en: a.engine || '', t: Date.now(), raw: a.data }; // the text only: parsed again when read
+    PARSED[a.data] = o;
     var ids = Object.keys(s).sort(function (x, y) { return (s[y].t || 0) - (s[x].t || 0); });
     ids.slice(90).forEach(function (k) { delete s[k]; });
-    try { Y.saveJson(skey(d), s); } catch (e) { // full: drop the older half and try again
-      ids.slice(30).forEach(function (k) { if (k !== id) delete s[k]; }); try { Y.saveJson(skey(d), s); } catch (e2) { }
+    MEMO.k = skey(d); MEMO.v = s;
+    try { localStorage.setItem(skey(d), JSON.stringify(s)); } catch (e) { // full: keep the newest 30 and try again
+      ids.slice(30).forEach(function (k) { if (k !== id) delete s[k]; }); try { localStorage.setItem(skey(d), JSON.stringify(s)); } catch (e2) { }
     }
-    return s[id];
+    return withObj(s[id]);
   }
+  var PARSED = {};
+  function withObj(e) { if (!e || !e.raw) return null; var o = PARSED[e.raw]; if (!o) { try { o = JSON.parse(e.raw); } catch (x) { o = null; } if (o) PARSED[e.raw] = o; } return o ? { o: o, at: e.at, en: e.en, t: e.t } : null; }
   function get(d, id) {
     if (!d || !id) return null;
-    var s = store(d)[id]; if (s && s.o) return s;
+    var s = withObj(store(d)[id]); if (s) return s;
     var a = ST && ST.answers && ST.answers['piece:' + id];
     return a ? keep(d, id, a) : null;
   }
