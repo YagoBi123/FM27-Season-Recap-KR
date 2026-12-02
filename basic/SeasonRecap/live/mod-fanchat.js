@@ -405,7 +405,10 @@
       if (s.min > 5) s.men.forEach(function (p) { if (p.rating >= 8) C.seen['hi' + p.name] = 1; if (p.rating <= 6.0) C.seen['lo' + p.name] = 1; });
       if (s.min >= 80) C.seen.late = 1; if (s.min >= 50) { C.seen.half = C.seen.half2 = 1; }
       staffSay('mgr', 'kick', {}, 300); if (s.min <= 5) staffSay('bj', 'kick', {}, 2500);
-      if (s.min <= 5) { burst('kick', {}, rint(BURST.kick[0], BURST.kick[1]), 9000); donate('kick', {}, 4000); }
+      if (s.min <= 5) { burst('kick', {}, rint(BURST.kick[0], BURST.kick[1]), 9000); donate('kick', {}, 4000);
+        C.bm = bigM(d); if (C.bm) { var bl = C.bm.label; sys('mod', '🔥 오늘은 ' + bl + '! 채팅도 Y코인도 평소보다 뜨거워요', {}, 1500); C.hype = Math.min(1, (C.hype || 0) + 0.15 * C.bm.heat);
+          var BL = { derby: ['더비다!!!!!', '오늘 지면 일주일 잠 못 잠', '저쪽 팬들 조용히 시켜주자', '더비는 순위 상관없다', '이 경기만은 무조건'], final: ['결승이다 ㄷㄷㄷ', '트로피 보인다', '역사 쓰자 오늘', '손 떨려서 못 보겠음', '우승하면 퍼레이드 간다'], title: ['우승 결정전 ㄷㄷ', '이거 이기면 끝이다', '심장 아파', '오늘 트로피 들자'], survival: ['잔류 걸린 경기다', '제발 제발 살자', '오늘 지면 끝', '마지막까지 싸우자'] }, pool = BL[C.bm.kind] || ['빅 매치다!!', '오늘은 다르다', '분위기 미쳤다', '경기장 터지겠네']; if (C.bm.real && C.bm.label) pool = [bl + ' 날이다!!!!', bl + '는 그냥 경기가 아니다'].concat(pool.slice(0, 3));
+          pool.forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 2500 + i * rint(500, 1000), who: w, tpl: tx, x: {}, echo: 1 }); }); C.q.sort(function (a, b) { return a.at - b.at; }); } }
       else { sys('mod', MODL.join[0], {}, 400); burst(s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : 'idleD', {}, 4, 5000); }
       ensureTimer(); return;
     }
@@ -551,7 +554,7 @@
       else if (shTitle() && chance(0.07)) { var tw = someone(); if (tw) C.q.push({ at: now, who: tw, tpl: rnd(SH_TL), x: {} }); }
       else burst(sit, {}, 1, 0);
       var base = c.speed === 'slow' ? [5500, 9500] : c.speed === 'fast' ? [900, 2200] : [2200, 4800];
-      C.nextIdle = now + rint(base[0], base[1]) * (s.paused && !C.seen.half ? 1.8 : 1) * (1 - C.hype * 0.45);
+      C.nextIdle = now + rint(base[0], base[1]) * (s.paused && !C.seen.half ? 1.8 : 1) * (1 - C.hype * 0.45) * (C.bm ? 1 - 0.13 * C.bm.heat : 1);
     }
     if (C.over && !C.q.length && now - (C.overAt || (C.overAt = now)) > 60000) { stopTimer(); }
     // viewers wander, jump with the excitement
@@ -908,6 +911,9 @@
     return { f: f, lab: lab, r: r[0], rlab: r[1] };
   }
   function econGear() { var s = shop(), g = 0; if (s) shCat('gear').items.forEach(function (it) { if (s.own['gear.' + it[0]]) g += it[3]; }); return g; }
+  function bigM(d) { try { var b = typeof Y.bigMatch === 'function' ? Y.bigMatch(d || (Y.state && Y.state.data)) : null; return b && b.heat ? b : null; } catch (e) { return null; } }
+  // derby / title race / survival get a pay boost; finals, semis, play-offs and Europe already pay more through the cup factors, so only a little on top
+  function bigPay(b) { if (!b) return 1; var own = /derby|title|survival/.test(b.kind); return own ? (b.heat >= 3 ? 1.5 : b.heat >= 2 ? 1.25 : 1.1) : (b.heat >= 3 ? 1.15 : 1.05); }
   function econCalc(d, m) {
     var st = (d && d.status) || {}, size = st.size || 24, pos = st.position || 0, played = st.played || 0;
     var L = econLeague(d && d.division), att = +(m && m.att) || 0;
@@ -917,8 +923,9 @@
     var club0 = Math.pow(L[0] * crowd * pop * place, 0.2), club = club0 < 1.05 ? club0 + (1.05 - club0) * 0.8 : club0, K = econComp(m && m.comp, m && m.stage), kf = K.f < 1 ? K.f : Math.pow(K.f, 0.6), kr = Math.pow(K.r, 0.8);   // ⚖️ v3 economy: a small club is not 7× poorer
     var run = played >= (size * 2 - 2) * 0.75 && pos && (pos <= 3 || pos > size - 4) && K.f === 1 ? 1.3 : 1, gear = econGear();
     var fcN = 0; try { var FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (k) { if ((FF[k].don || 0) >= 10000) fcN++; }); } catch (e) { } var fcF = 1 + Math.min(0.2, fcN * 0.008);   // 💚 a bigger fan club gives a little more (up to +20%)
-    var T = 210000 * club * kf * kr * run * fcF * (1 + gear / 100);
-    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club0, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null, club > club0 + 0.01 ? ['💪 약팀 응원', club / club0, '작은 구단일수록 팬들이 더 챙겨 줘요'] : null].filter(Boolean) };
+    var BM = m && m.live === false ? null : bigM(d), bp = bigPay(BM);
+    var T = 210000 * club * kf * kr * run * fcF * (1 + gear / 100) * bp;
+    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club0, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null, club > club0 + 0.01 ? ['💪 약팀 응원', club / club0, '작은 구단일수록 팬들이 더 챙겨 줘요'] : null, bp > 1 ? ['🔥 ' + BM.label, bp, '빅 매치 날'] : null].filter(Boolean) };
   }
   function econScale() { return C && C.econ ? Math.max(0.3, Math.min(8, C.econ.T / 80000)) : 1; }
   // the final whistle: whatever the chat did not give in alerts comes as the match-day settlement

@@ -250,6 +250,7 @@ namespace Yagobi
         private System.Windows.Forms.Timer _popTimer;
 
         private IntPtr _popNoteFg;
+        private volatile bool _kbdWant;
         private void Pop(bool on)
         {
             try
@@ -471,6 +472,10 @@ namespace Yagobi
 
         protected override void WndProc(ref Message m)
         {
+            // v5.18.6 (the grey FM screen): while Yagobi is up over the match between clips, a click in it does not take
+            // the activation away from FM. FM goes grey for several seconds whenever it gets the activation back, so it keeps
+            // it; Yagobi still gets the click. Typing in a text box asks for the activation first ("kbd:on").
+            if (m.Msg == 0x0021 && _popped && !_kbdWant) { m.Result = (IntPtr)3; return; } // WM_MOUSEACTIVATE -> MA_NOACTIVATE
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
                 try { if (_overlay != null && _overlay.Moving) _overlay.FinishMove(); else if (_onDashboard) MoveOverlay(_overlayPlace); } catch (Exception) { }
@@ -667,6 +672,8 @@ namespace Yagobi
                 else if (message == "pop:off") Pop(false);
                 else if (message == "pop:fm") FmFront();
                 else if (message == "glue:on") Glue();
+                else if (message == "kbd:on") { _kbdWant = true; if (_popped && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("하이라이트: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
+                else if (message == "kbd:off") _kbdWant = false;
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
