@@ -13576,11 +13576,11 @@
     var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
     if (!B) return '';
     var id = 'bx' + Math.random().toString(36).slice(2, 7);
-    return '<div class="bx" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(bxiHtml(B, 'ys')) + '" data-bxfm="' + esc(bxiHtml(B, 'fm')) + '">' + bxiHtml(B, 'ys') + '</div></div>';
+    return '<div class="bxw" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(bxiHtml(B, 'ys')) + '" data-bxfm="' + esc(bxiHtml(B, 'fm')) + '">' + bxiHtml(B, 'ys') + '</div></div>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-bxw]') : null; if (!b) return;
-    var box = b.closest('.bx'), body = box && box.querySelector('.bx-body'); if (!body) return;
+    var box = b.closest('.bxw'), body = box && box.querySelector('.bx-body'); if (!body) return;
     e.stopPropagation(); var w = b.getAttribute('data-bxw');
     [].forEach.call(box.querySelectorAll('[data-bxw]'), function (x) { x.classList.toggle('on', x === b); });
     body.innerHTML = body.getAttribute(w === 'fm' ? 'data-bxfm' : 'data-bxys');
