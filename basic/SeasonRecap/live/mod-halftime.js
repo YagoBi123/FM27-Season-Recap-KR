@@ -131,7 +131,7 @@
   // Owned via the Y코인 shop when it exists (Y.shop.owns(id)); without a shop every pack can be used.
   var PACKS = [
     { id: 'base', name: '기본', icon: '🎙️', price: 0, desc: '무난하고 깔끔한 말투' },
-    { id: 'thunder', name: '헤어드라이어', icon: '⚡', price: 900, desc: '오마주 · 스코틀랜드 노장의 헤어드라이어 스타일. 라커룸 문이 흔들리는 불호령',
+    { id: 'thunder', name: '헤어드라이어', icon: '⚡', price: 9000, desc: '오마주 · 스코틀랜드 노장의 헤어드라이어 스타일. 라커룸 문이 흔들리는 불호령',
       team: { calm: ['다들 숨 쉬어. 그리고 하던 거 그대로 해.', '흥분하지 마. 우리 축구만 하면 돼.', '침착해. 근데 한 번만 더 실수하면 각오해.'],
         praise: ['좋아. 근데 여기서 멈추면 다 무효야.', '전반은 합격. 후반에 증명해.', '열심히 한 거 알아. 결과로 보여 줘.'],
         passion: ['끝장 내! 저쪽 숨도 못 쉬게 만들어!', '이 경기 가져와! 지금 당장!', '45분! 다 쏟아붓고 나와!'],
@@ -139,7 +139,7 @@
         disappoint: ['이기고 있어서 다행인 줄 알아.', '창피한 줄 알아. 이게 우리 축구야?', '실망이다. 정말 실망이다.'],
         encourage: ['끝까지 버텨. 너흰 할 수 있어.', '고개 들어. 우리가 더 강해.', '아직 안 끝났어. 일어나!'] },
       one: { calm: '"흥분하면 바로 뺀다. 차분하게."', praise: '"오늘 너 덕분에 산다. 계속 해."', passion: '"네가 경기 바꿔. 지금!"', demand: '"이게 네 실력이야? 아니잖아."', disappoint: '"너한테 이건 용납 못 해."', encourage: '"믿는다. 보여 줘."' } },
-    { id: 'eyebrow', name: '눈썹 하나', icon: '🤨', price: 1100, desc: '오마주 · 이탈리아 명장 스타일. 조용히 눈썹 하나로 말하는 아버지형',
+    { id: 'eyebrow', name: '눈썹 하나', icon: '🤨', price: 12000, desc: '오마주 · 이탈리아 명장 스타일. 조용히 눈썹 하나로 말하는 아버지형',
       team: { calm: ['(눈썹을 올리며) 됐어. 이대로.', '조용히, 차분하게. 공은 우리가 갖는다.', '서두르지 마라. 너희는 이 무대를 안다.'],
         praise: ['좋다. 너희를 믿는다. 그게 전부다.', '잘하고 있다. 더 말할 게 없다.', '너희 축구를 해라. 나머지는 따라온다.'],
         passion: ['이런 밤을 위해 축구를 하는 거다.', '큰 경기는 큰 선수가 결정한다. 너희다.', '즐겨라. 그리고 이겨라.'],
@@ -147,7 +147,7 @@
         disappoint: ['(긴 침묵) …다들 알 거다.', '이건 우리 수준이 아니다.', '나는 실망하지 않는다. 너희가 고칠 테니까.'],
         encourage: ['괜찮다. 이런 경기 많이 뒤집어 봤다.', '침착해라. 한 골이면 모든 게 바뀐다.', '너희 경험을 믿어라.'] },
       one: { calm: '"(어깨 툭) 평소처럼."', praise: '"좋다. 계속."', passion: '"오늘 밤은 네 거다."', demand: '"(눈썹) …알지?"', disappoint: '"(아무 말 없이 바라본다)"', encourage: '"너를 믿는다."' } },
-    { id: 'metal', name: '헤비메탈', icon: '🤘', price: 1100, desc: '오마주 · 독일 게겐프레싱 스타일. 포옹과 풀스로틀',
+    { id: 'metal', name: '헤비메탈', icon: '🤘', price: 12000, desc: '오마주 · 독일 게겐프레싱 스타일. 포옹과 풀스로틀',
       team: { calm: ['좋아, 좋아! 숨 고르고 다시 풀스로틀!', '공 뺏기면? 바로 다시 뺏는다. 그대로!', '흐름 우리 거야. 리듬만 유지해!'],
         praise: ['미쳤어! 이게 우리 축구야! (포옹)', '전반 완전 헤비메탈이었다!', '팬들 들리지? 너희가 만든 소리야!'],
         passion: ['풀스로틀! 상대 숨 못 쉬게 몰아쳐!', '45분 동안 미친 듯이 압박! 가자!', '이 경기장을 흔들어 버려!'],
@@ -155,7 +155,7 @@
         disappoint: ['이건 우리 음악이 아니야.', '열정이 안 보였어. 어디 갔어?', '이건 클래식 음악이야. 메탈을 틀어!'],
         encourage: ['괜찮아! 우리 언제나 뒤집었잖아!', '믿어! 팬들이 우리를 밀어 줄 거야!', '실수? 다음에 더 크게 압박해!'] },
       one: { calm: '"(포옹) 괜찮아, 리듬 찾아."', praise: '"너 미쳤어! 최고야!"', passion: '"네가 압박의 시작이야!"', demand: '"더 뛰어! 넌 할 수 있어!"', disappoint: '"오늘 에너지가 안 보여."', encourage: '"(하이파이브) 다음 거!"' } },
-    { id: 'special', name: '스페셜 원', icon: '😏', price: 1200, desc: '오마주 · 포르투갈 명장 스타일. 우리 대 세상, 신경전의 달인',
+    { id: 'special', name: '스페셜 원', icon: '😏', price: 20000, desc: '오마주 · 포르투갈 명장 스타일. 우리 대 세상, 신경전의 달인',
       team: { calm: ['저쪽은 벌써 흔들린다. 우린 기다리기만 하면 돼.', '경기는 이미 우리 손에 있다. 실수만 하지 마.', '침착해. 심판도, 관중도, 다 우리 적이다. 괜찮다.'],
         praise: ['전반은 완벽했다. 내 계획대로다.', '언론이 뭐라 하든 너희가 최고다.', '이게 챔피언의 경기다.'],
         passion: ['아무도 우리가 이길 거라 생각 안 했다. 보여 줘.', '세상이 우리를 싫어한다. 좋다. 이겨라.', '우리 대 모두. 이 경기 가져와.'],
@@ -163,7 +163,7 @@
         disappoint: ['몇 명은 다음 경기 명단에 없을 거다.', '이 유니폼을 입을 자격이 있는지 생각해.', '부끄러운 줄 알아라. 나는 패배를 모른다.'],
         encourage: ['내가 왜 여기 있는지 알지? 뒤집으려고.', '나를 믿어. 후반은 내가 바꾼다.', '버스를 세우든 부수든, 우리가 이긴다.'] },
       one: { calm: '"네 실수는 내가 책임진다. 침착하게."', praise: '"넌 특별하다. 나처럼."', passion: '"오늘 세상이 네 이름을 기억할 거다."', demand: '"벤치에 앉고 싶어?"', disappoint: '"다음 경기는 관중석에서 봐도 돼."', encourage: '"너는 내 선수다. 끝까지 지킨다."' } },
-    { id: 'professor', name: '교수님', icon: '🎓', price: 1000, desc: '오마주 · 프랑스 명장 스타일. 우아한 축구와 선수에 대한 믿음',
+    { id: 'professor', name: '교수님', icon: '🎓', price: 11000, desc: '오마주 · 프랑스 명장 스타일. 우아한 축구와 선수에 대한 믿음',
       team: { calm: ['좋은 축구는 서두르지 않습니다. 패스로 말합시다.', '공을 사랑하세요. 그러면 공이 돌려줍니다.', '우아하게, 정확하게. 그대로 갑시다.'],
         praise: ['아름다운 축구였습니다. 자랑스럽습니다.', '여러분의 재능이 빛났습니다.', '이게 우리가 꿈꾸던 축구입니다.'],
         passion: ['이제 예술을 보여 줄 시간입니다.', '관중이 박수 칠 골을 만들어 봅시다.', '자유롭게, 과감하게, 아름답게.'],
@@ -171,7 +171,7 @@
         disappoint: ['우리답지 않은 축구였습니다.', '여러분은 이것보다 훨씬 좋은 선수입니다.', '오늘은 축구를 즐기지 않았군요.'],
         encourage: ['저는 여러분을 끝까지 믿습니다.', '실수는 배움입니다. 다시 해 봅시다.', '재능은 사라지지 않습니다. 보여 주세요.'] },
       one: { calm: '"천천히. 공을 사랑하세요."', praise: '"아름다웠습니다."', passion: '"당신의 재능을 마음껏."', demand: '"기본부터 다시."', disappoint: '"당신답지 않았어요."', encourage: '"저는 당신을 믿습니다."' } },
-    { id: 'genius', name: '15번 패스', icon: '🧠', price: 1200, desc: '오마주 · 스페인 명장 스타일. 디테일과 공 소유에 집착하는 천재형',
+    { id: 'genius', name: '15번 패스', icon: '🧠', price: 20000, desc: '오마주 · 스페인 명장 스타일. 디테일과 공 소유에 집착하는 천재형',
       team: { calm: ['공을 가져. 공이 있으면 상대는 아무것도 못 해.', '포지션 지켜. 간격, 간격, 간격.', '서두르지 마. 15번 패스하고 공격해.'],
         praise: ['좋아, 좋아, 좋아! 근데 아직 아무것도 안 끝났어.', '완벽에 가까웠어. 근데 더 할 수 있어.', '이게 우리가 연습한 거야. 계속!'],
         passion: ['하프스페이스! 하프스페이스를 공략해!', '공을 잃으면 5초 안에 되찾아! 가자!', '이 경기를 지배해. 완전히.'],
@@ -179,7 +179,7 @@
         disappoint: ['우리 축구가 아니었어. 전혀.', '연습한 거 하나도 안 보였어.', '이건 내가 원하는 축구가 아니야.'],
         encourage: ['계획을 믿어. 기회는 온다.', '공만 지키면 골은 따라온다.', '우리 방식을 믿어. 끝까지.'] },
       one: { calm: '"한 터치 덜. 간결하게."', praise: '"완벽해. 정말 완벽해."', passion: '"하프스페이스는 네 거야."', demand: '"포지션! 포지션 지켜!"', disappoint: '"연습한 거 기억 안 나?"', encourage: '"공을 원해. 계속 요구해."' } },
-    { id: 'warrior', name: '한 경기씩', icon: '⚔️', price: 1000, desc: '오마주 · 아르헨티나 투사 스타일. 한 경기씩, 끝까지 싸운다',
+    { id: 'warrior', name: '한 경기씩', icon: '⚔️', price: 11000, desc: '오마주 · 아르헨티나 투사 스타일. 한 경기씩, 끝까지 싸운다',
       team: { calm: ['한 경기씩. 지금은 이 45분뿐이다.', '침착하게 버텨. 우리는 고통을 즐긴다.', '수비부터. 이기는 건 그다음이다.'],
         praise: ['좋다. 그런데 노력은 협상 대상이 아니다.', '전반 싸움 이겼다. 후반 싸움도 이긴다.', '이 팀은 전사들이다.'],
         passion: ['싸워라! 모든 공을 결승처럼!', '경기장에 피와 땀을 남겨라!', '상대가 두려워하게 만들어!'],
@@ -187,7 +187,7 @@
         disappoint: ['오늘 싸우지 않았다. 그게 제일 화난다.', '전사가 아니라 관광객 같았다.', '이 셔츠는 싸우는 자만 입는다.'],
         encourage: ['고통스러워도 버텨라. 그게 우리다.', '한 골씩. 한 경기씩. 뒤집는다.', '절대 포기하지 않는다. 절대.'] },
       one: { calm: '"버텨. 네가 벽이다."', praise: '"넌 진짜 전사다."', passion: '"모든 공을 결승처럼!"', demand: '"더 강하게 붙어!"', disappoint: '"오늘 싸우지 않았다."', encourage: '"절대 포기하지 마."' } },
-    { id: 'loco', name: '엘 로코', icon: '📓', price: 1100, desc: '오마주 · 아르헨티나 전술 광인 스타일. 분석 노트와 끝없는 질주',
+    { id: 'loco', name: '엘 로코', icon: '📓', price: 12000, desc: '오마주 · 아르헨티나 전술 광인 스타일. 분석 노트와 끝없는 질주',
       team: { calm: ['노트에 적어 왔다. 상대 왼쪽, 3번 비었다.', '내 분석대로다. 그대로 실행하라.', '숫자는 거짓말 안 한다. 우리가 이기고 있다.'],
         praise: ['전반 전력 질주 횟수 팀 최고. 훌륭하다.', '분석과 실행이 일치했다. 아름답다.', '너희는 내 비디오 속 그대로였다.'],
         passion: ['뛰어라! 상대보다 2킬로미터 더!', '맨투맨! 모두 자기 상대를 지워라!', '후반은 체력 싸움이다. 우리는 준비됐다.'],
@@ -195,7 +195,7 @@
         disappoint: ['내 노트와 전혀 다른 경기였다.', '준비한 걸 하나도 안 했다.', '오늘 밤 비디오를 다시 볼 거다. 모두 함께.'],
         encourage: ['분석상 후반 20분에 기회가 온다.', '상대가 지쳤다. 데이터가 그렇게 말한다.', '뛰는 팀이 이긴다. 우리가 더 뛴다.'] },
       one: { calm: '"네 위치, 노트대로."', praise: '"질주 횟수 1위. 훌륭하다."', passion: '"네 상대를 지워라."', demand: '"37분 장면, 기억해."', disappoint: '"비디오 다시 보자."', encourage: '"후반엔 너의 시간이다."' } },
-    { id: 'warhorse', name: '승격 장인', icon: '🐴', price: 900, desc: '오마주 · 잉글랜드 하부리그 베테랑 스타일. 승격만 여러 번 해 본 노장',
+    { id: 'warhorse', name: '승격 장인', icon: '🐴', price: 9000, desc: '오마주 · 잉글랜드 하부리그 베테랑 스타일. 승격만 여러 번 해 본 노장',
       team: { calm: ['이 리그는 버티는 놈이 이긴다. 버텨.', '예쁜 축구 필요 없다. 실수만 하지 마.', '롱볼 하나면 된다. 침착하게.'],
         praise: ['좋아, 이 맛에 승격하는 거다.', '전반 딱 우리 축구였다. 거칠고 단단하게.', '이 정도면 5월에 파티 한다.'],
         passion: ['세트피스! 머리 박아라!', '상대 홈 관중 조용하게 만들어 줘!', '승점 3점, 무조건 들고 간다!'],
@@ -203,7 +203,7 @@
         disappoint: ['이게 승격하려는 팀이야? 웃기지 마.', '버스 타고 집에 가고 싶으면 이렇게 해.', '오늘은 리그 최하위처럼 뛰었다.'],
         encourage: ['이 리그는 90분까지 모른다. 버텨.', '롱 스로인 하나면 뒤집는다.', '나는 이런 경기 백 번 뒤집어 봤다.'] },
       one: { calm: '"그냥 걷어 내. 그게 최고다."', praise: '"너 같은 놈이 승격시킨다."', passion: '"세트피스는 네 머리에 달렸다."', demand: '"두 번째 공! 두 번째 공!"', disappoint: '"오늘은 벤치가 낫겠다."', encourage: '"끝까지. 이 리그는 몰라."' } },
-    { id: 'mentor', name: '차분한 멘토', icon: '🧘', price: 600, desc: '낮은 목소리로 하나씩 짚어 주는 말투',
+    { id: 'mentor', name: '차분한 멘토', icon: '🧘', price: 6000, desc: '낮은 목소리로 하나씩 짚어 주는 말투',
       team: { calm: ['좋은 흐름이에요. 템포만 지켜요.', '서두를 이유 없어요. 공 소유부터.', '하나씩 정리하고 나가요. 괜찮아요.'],
         praise: ['전반 정말 잘했어요. 그대로 가요.', '보여 준 거 다 좋았어요. 자신 있게.', '내용은 우리가 더 좋았어요.'],
         passion: ['후반 첫 10분이 중요해요. 같이 밀어요.', '이 경기, 우리가 가져올 수 있어요.', '지금부터가 진짜예요. 함께 가요.'],
@@ -211,7 +211,7 @@
         disappoint: ['결과는 좋지만 내용은 아쉬워요.', '우리 모습이 아니었어요.', '이건 우리가 준비한 게 아니에요.'],
         encourage: ['잘 버티고 있어요. 조금만 더.', '믿어요. 우리 할 수 있어요.', '실수는 잊어요. 다음 플레이만.'] },
       one: { calm: '"천천히. 네 타이밍에 해."', praise: '"오늘 정말 좋아. 그대로."', passion: '"네가 한 번 해결해 봐."', demand: '"조금만 더. 네 기준은 높잖아."', disappoint: '"오늘은 너답지 않아."', encourage: '"괜찮아. 다음 거 하자."' } },
-    { id: 'bigbro', name: '큰형님', icon: '🤝', price: 700, desc: '어깨 두드려 주는 의리 말투',
+    { id: 'bigbro', name: '큰형님', icon: '🤝', price: 7000, desc: '어깨 두드려 주는 의리 말투',
       team: { calm: ['얘들아, 괜찮아. 형 믿고 하던 대로.', '급할 거 하나 없다. 우리 거 하자.', '숨 한번 크게 쉬고, 우리 축구.'],
         praise: ['다들 진짜 멋있다. 형이 자랑스럽다.', '전반 최고였다. 이대로만 가자.', '잘하고 있어. 골은 곧 온다.'],
         passion: ['한 골 더 가자! 형이 쏜다!', '오늘 이기면 고기다! 가자!', '끝까지 같이 간다. 뒤집자!'],
@@ -219,7 +219,7 @@
         disappoint: ['형 솔직히 좀 서운하다.', '이건 우리 아니잖아, 그치?', '형 실망시키지 마라.'],
         encourage: ['고개 들어. 형이 옆에 있다.', '할 수 있어. 형은 안다.', '한 골이면 돼. 같이 가자.'] },
       one: { calm: '"야, 진정. 형 봐."', praise: '"오늘 네가 주인공이다."', passion: '"한 번 미쳐 봐라."', demand: '"너 이거보다 잘하잖아."', disappoint: '"형 섭섭하다."', encourage: '"괜찮아. 형이 있잖아."' } },
-    { id: 'mz', name: 'MZ 감독', icon: '😎', price: 800, desc: '요즘 말투 · 밈 섞인 하프타임',
+    { id: 'mz', name: 'MZ 감독', icon: '😎', price: 8000, desc: '요즘 말투 · 밈 섞인 하프타임',
       team: { calm: ['다들 진정ㅋㅋ 우리 폼 미쳤으니까 그대로.', '급발진 금지. 우리 거 하면 됨.', '멘탈 챙기고 하던 거 ㄱㄱ.'],
         praise: ['전반 폼 미쳤다. 이거 레전드 각.', '완전 갓벽했음. 후반도 그대로.', '내용은 우리가 찢었음. 골만 남음.'],
         passion: ['한 골 더 박고 끝내자 ㄱㄱ!', '오늘 우리가 주인공임. 가보자고!', '도파민 터지는 후반 만들자!'],
@@ -227,7 +227,7 @@
         disappoint: ['이기고 있는데 왜 이렇게 킹받지.', '솔직히 좀 실망임.', '이건 좀 아니잖아.'],
         encourage: ['중꺾마. 끝까지 간다.', '우리 할 수 있음. 믿고 가자.', '아직 서사 시작도 안 했음.'] },
       one: { calm: '"진정ㅋㅋ 네 폼 그대로."', praise: '"오늘 너 완전 폼 미침."', passion: '"하이라이트 한 번 찍고 와."', demand: '"네 폼 이거 아니잖아."', disappoint: '"오늘 좀 노잼이야."', encourage: '"중꺾마. 다음 거 가자."' } },
-    { id: 'sage', name: '노장 철학자', icon: '📜', price: 1000, desc: '격언으로 말하는 베테랑 감독',
+    { id: 'sage', name: '노장 철학자', icon: '📜', price: 10000, desc: '격언으로 말하는 베테랑 감독',
       team: { calm: ['강물은 서두르지 않아도 바다에 닿는다.', '조급함이 패배를 부른다. 우리 길을 가자.', '고요한 머리가 경기를 이긴다.'],
         praise: ['오늘의 너희는 내가 꿈꾸던 팀이다.', '좋은 경기는 기억된다. 계속 써 내려가라.', '씨앗은 뿌렸다. 이제 거둘 차례다.'],
         passion: ['역사는 후반에 쓰인다.', '이 45분이 시즌을 바꾼다.', '전설은 뒤지고 있을 때 태어난다.'],
@@ -236,6 +236,9 @@
         encourage: ['넘어진 자만이 일어서는 법을 안다.', '어둠이 가장 깊을 때 새벽이 온다.', '포기하지 않는 자를 이길 수는 없다.'] },
       one: { calm: '"서두르지 마라. 공이 너를 기다린다."', praise: '"오늘 너는 빛났다."', passion: '"너의 순간이 왔다."', demand: '"재능은 노력 없이 녹슨다."', disappoint: '"오늘 너는 너를 잃었다."', encourage: '"넘어져도 괜찮다. 일어나면 된다."' } }
   ];
+  // Register the packs with the Y코인 shop (it ignores ids it already has).
+  var packsAdded = false;
+  function packsToShop() { if (packsAdded || !Y.shop || !Y.shop.add) return; try { Y.shop.add('speech', PACKS.filter(function (p) { return p.price > 0; }).map(function (p) { return [p.id, p.name, p.price, p.icon]; })); packsAdded = true; } catch (e) { } }
   function packOwned(id) { if (id === 'base') return true; try { return !Y.shop || !Y.shop.owns || !!Y.shop.owns('speech:' + id); } catch (e) { return true; } }
   function packId() { var k = 'base'; try { k = localStorage.getItem('yagobi.ht.pack') || 'base'; } catch (e) { } return PACKS.some(function (p) { return p.id === k; }) && packOwned(k) ? k : 'base'; }
   function pack(id) { return PACKS.filter(function (p) { return p.id === id; })[0] || PACKS[0]; }
@@ -396,7 +399,7 @@
     var left = '<div class="ht-col"><h3>🗣️ 라커룸 대화 <small>팀 전체 한마디 + 선수별 한마디 · FM 팀 토크 그대로</small></h3>' + coach
       + '<div class="ht-row"><span class="lab">팀 전체</span><div class="ht-tones">' + TONES.map(function (x) { return '<button class="ht-tone' + (P.team === x[0] ? ' on' : '') + (P.teamRec === x[0] ? ' rec' : '') + '" data-ht-team="' + x[0] + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div></div>'
       + '<div class="ht-lines">' + lines.map(function (l, i) { return '<button class="ht-line' + (P.line === i ? ' on' : '') + '" data-ht-line="' + i + '">"' + esc(l) + '"' + (i === P.line ? '<i>예상 반응 <span class="ht-re good">좋음 ' + cnt.good + '</span>' + (cnt.mid ? ' <span class="ht-re mid">무반응 ' + cnt.mid + '</span>' : '') + (cnt.warn + cnt.bad ? ' <span class="ht-re bad">위험 ' + (cnt.warn + cnt.bad) + '</span>' : '') + '</i>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="ht-row ht-packs"><span class="lab">연설 팩</span><div class="ht-tones">' + PACKS.map(function (k) { var own = packOwned(k.id); return '<button class="ht-pk2' + (P.pack === k.id ? ' on' : '') + (own ? '' : ' lock') + '" data-ht-pack="' + k.id + '" title="' + esc(k.desc) + '">' + k.icon + ' ' + esc(k.name) + (own ? '' : ' <small>🔒 ' + k.price + '</small>') + '</button>'; }).join('') + '</div></div>'
+      + '<div class="ht-row ht-packs"><span class="lab">연설 팩</span><div class="ht-tones">' + PACKS.map(function (k) { var own = packOwned(k.id); return '<button class="ht-pk2' + (P.pack === k.id ? ' on' : '') + (own ? '' : ' lock') + '" data-ht-pack="' + k.id + '" title="' + esc(k.desc) + '">' + k.icon + ' ' + esc(k.name) + (own ? '' : ' <small>🔒 ' + k.price.toLocaleString() + 'Y</small>') + '</button>'; }).join('') + '</div></div>'
       + '<table class="ht-pl"><tr class="th"><td></td><td>선수 (' + C.on.length + '명 전원)</td><td>평점</td><td>체력</td><td>지금 반응</td><td>개별 한마디</td><td>예상 변화</td></tr>' + rows + '</table>'
       + '<p class="ht-hint">이름 옆 노란 글씨 = ' + esc(cn) + '가 따로 말해 보라는 이유 · 예상 반응은 야고비의 추측이고, 후반 시작 뒤 FM의 실제 반응으로 바뀌어요</p>'
       + '<div class="ht-box ht-hist"><h4>🧠 지난 하프타임 기록 <small>이 세이브 · ' + hist.n + '경기</small></h4>' + (hist.lines.length ? '<div class="ht-kc">' + hist.lines.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' : '<p class="ht-mu">이번이 첫 기록이에요. 오늘 고른 말과 후반 결과를 기억해 둘게요.</p>') + '</div></div>';
@@ -450,6 +453,7 @@
     if (ht) { try { var b0 = {}; ((mineHomeOf(d, m) ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.body) b0[cleanName(p.name)] = p.body; }); if (Object.keys(b0).length) H.bodyHT = { id: id, b: b0 }; } catch (e) { } }
     if (!ht && H.open && minute(m) > 50) close();
     try { kTick(d, m, ht); } catch (e) { }
+    packsToShop();
     followUp(d, m);
   }
   function autoOn() { try { return localStorage.getItem('yagobi.ht.auto') !== 'off'; } catch (e) { return true; } }
