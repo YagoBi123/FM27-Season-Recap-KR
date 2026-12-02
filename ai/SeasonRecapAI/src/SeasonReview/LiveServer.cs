@@ -262,6 +262,11 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Queue(ReadBody(stream, rest, length)));
                         return;
                     }
+                    if (method == "GET" && path == "/api/continue/fm")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.FmTimers);
+                        return;
+                    }
                     if (method == "GET" && path == "/api/continue")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Status);

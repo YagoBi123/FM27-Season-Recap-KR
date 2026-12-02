@@ -104,6 +104,9 @@
       '.ycp.yp-slow .yp-hl{background:rgba(240,178,60,.12);color:#f0b23c}.ycp.yp-slow .yp-hb{animation-duration:2s}',
       '.ycp.yp-bad{border-color:rgba(229,96,79,.8)}.ycp.yp-bad .yp-hl{background:rgba(229,96,79,.14);color:#e5604f}.ycp.yp-bad .yp-hb{animation:none}.ycp.yp-bad .yp-dot{background:#e5604f;animation:none}',
       '.ycp.yp-pill{width:auto;border-radius:999px;animation:none}',
+      '.ycp .yp-fmw{margin:-2px 12px 8px;padding:5px 9px;border-radius:8px;background:rgba(240,178,60,.12);color:#f0b23c;font-size:11.5px;font-weight:800}',
+      '.yct-menu .yct-warn{margin:4px 6px 4px;padding:8px 10px;border-radius:8px;background:rgba(240,178,60,.12);color:#f0b23c;font-size:12px;line-height:1.45;max-width:260px}',
+      '.yct .yct-run.fmw:after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#f0b23c;box-shadow:0 0 0 2px var(--bg,#0b0f17)}',
       '.ycp .yp-ft .yp-bt .yp-fm{margin-right:auto;background:rgba(240,178,60,.16);border-color:rgba(240,178,60,.7)}',
       '.ycp .yp-ph{cursor:grab;user-select:none}.ycp .yp-pb{cursor:grab}.ycp.yp-drag,.ycp.yp-drag *{cursor:grabbing!important;user-select:none}.ycp.yp-drag{box-shadow:0 26px 50px -16px rgba(0,0,0,.9);transition:none}',
       '.ycp .yp-pl{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 4px}',
@@ -145,7 +148,7 @@
     var nx = next(d), dd = nx ? days(d.gameDate, nx.date) : null, t = cfg().target;
     var lbl = t === 'eve' ? '🌙 경기 전날' : '⏩ 경기 날', sub = nx && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';
     setHtml(box, '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>'
-      + (nx ? '<button type="button" class="yct-run" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요') + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
+      + (nx ? '<button type="button" class="yct-run' + (fmOn() ? ' fmw' : '') + '" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요' + (fmOn() ? '\n⚠️ ' + FM_TIP : '')) + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
   }
   function onClick(e) {
     var b = e.target.closest('[data-yct]'); if (!b) return;
@@ -157,11 +160,13 @@
     if (k === 'run') { go(cfg().target); return; }
   }
   function menu(anchor) {
+    fmTimers(true);
     var old = document.querySelector('.yct-menu'); if (old) { old.remove(); return; }
     var d = S.d, nx = next(d), t = cfg().target, opp = nx ? nx.opp + '전' : '다음 경기';
     var m = document.createElement('div'); m.className = 'yct-menu';
     m.innerHTML = '<button type="button" data-t="matchday" class="' + (t === 'matchday' ? 'on' : '') + '">⏩<div>경기 날까지<small>' + esc(opp) + (nx ? ' · ' + esc(md(nx.date)) : '') + ' 아침에 멈춰요</small></div></button>'
-      + '<button type="button" data-t="eve" class="' + (t === 'eve' ? 'on' : '') + '">🌙<div>경기 전날까지<small>하루 전에 멈춰서 준비할 시간을 둬요</small></div></button>';
+      + '<button type="button" data-t="eve" class="' + (t === 'eve' ? 'on' : '') + '">🌙<div>경기 전날까지<small>하루 전에 멈춰서 준비할 시간을 둬요</small></div></button>'
+      + (fmOn() ? '<p class="yct-warn">⚠️ ' + esc(FM_TIP) + '</p>' : '');
     var r = anchor.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.right - 260) + 'px';
     document.body.appendChild(m);
     m.addEventListener('click', function (ev) { var x = ev.target.closest('[data-t]'); if (!x) return; setTarget(x.getAttribute('data-t')); m.remove(); drawCtl(); go(x.getAttribute('data-t')); });
@@ -376,6 +381,7 @@
       + '<div class="yp-c"><b>' + mdShort(target) + '</b><small>' + (st.mode === 'eve' ? '경기 전날' : '경기 날') + (wd(target) ? ' · ' + wd(target) : '') + '</small></div></div>'
       + '<div class="yp-bar">' + bar + '</div>'
       + (hl ? '<div class="yp-hl" title="' + esc(hl.tip || '') + '"><span class="yp-hb"></span>' + esc(hl.t) + (hl.k === 'bad' ? '<small>' + esc(hl.tip) + '</small>' : '') + '</div>' : '')
+      + (!final && fmOn() ? '<div class="yp-fmw">⚠️ FM 자동 진행이 켜져 있어요 · FM 환경 설정에서 꺼 주세요</div>' : '')
       + '<div class="yp-cnt"><span>진행 <b>' + (st.steps != null ? st.steps : 0) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
       + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + foot;
     if (pmin()) {
@@ -453,9 +459,22 @@
   });
 
   var started = false;
+  // FM's own auto-continue timer: it presses continue by itself, which can tangle with a run and skip concerns.
+  var FMT = { at: 0, soft: false, forced: false };
+  var FM_TIP = 'FM 자동 진행(타이머)이 켜져 있어요. 야고비 진행과 겹치면 우려 소식을 건너뛸 수 있어서, FM 환경 설정에서 끄는 게 안전해요.';
+  function fmTimers(force) {
+    if (!force && Date.now() - FMT.at < 30000) return;
+    FMT.at = Date.now();
+    fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.known) { if (j && !FMT.asked) { FMT.asked = 1; setTimeout(function () { fmTimers(true); }, 1500); } return; }
+      var was = FMT.soft || FMT.forced; FMT.soft = !!j.soft; FMT.forced = !!j.forced;
+      if ((FMT.soft || FMT.forced) !== was) { try { var bx = document.getElementById('yct'); if (bx) bx._yh = null; } catch (e) { } drawCtl(); }
+    }).catch(function () { });
+  }
+  function fmOn() { return FMT.soft || FMT.forced; }
   Y.mods.cont = {
     tick: function (d) {
-      S.d = d; css();
+      S.d = d; css(); fmTimers(false);
       if (!started) { started = true; peek(); }
       drawCtl();
     },
