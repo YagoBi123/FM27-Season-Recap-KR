@@ -496,7 +496,7 @@
     if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } return; }
     if (S.earlyAt) { // switched early: wait for FM's own clip flag (2.5 s at most), then on as usual
       if (m.highlight === 'True' && m.overview !== 'True') { host('log:[미리 전환] 장면 플래그 +' + (Date.now() - S.earlyAt) + 'ms'); S.earlyAt = 0; S.phase = 'clip'; return; }
-      if (Date.now() - S.earlyAt < 2500 && live && !ht) return;
+      if (Date.now() - S.earlyAt < 3500 && live && !ht) return;
       host('log:[미리 전환] 장면이 안 와서 되돌림'); S.earlyAt = 0;
     }
     var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
@@ -538,15 +538,18 @@
     if (S.rcs != null && ld.cur > S.rcs && now > S.rAt) { var r = (ld.cur - S.rcs) / ((now - S.rAt) / 1000); if (r > 20 && r < 3000) S.rate = S.rate ? S.rate * 0.6 + r * 0.4 : r; }
     S.rcs = ld.cur; S.rAt = now;
     if (!cfg().pop || S.hold || S.phase !== 'between' || !S.popped || !S.rate) return;
-    if (!(ld.nx > 0 && ld.nx === ld.hs && ld.hs > ld.cur && ld.hs < 2000000000) || S.earlyHs === ld.hs) return;
+    // v5.18.9: the pacer's target (nx) is no longer required (it can be gone or not yet set while the chosen clip is
+    // already known), and every flag read re-plans one timer from the latest slice and speed, so a stalled flag stream
+    // (the 75' clip of the 버밍엄 match) still switches on time.
+    if (!(ld.hs > ld.cur && ld.hs < 2000000000 && ld.he >= ld.hs && (ld.nx === ld.hs || ld.nx <= 0)) || S.earlyHs === ld.hs) return;
     var eta = (ld.hs - ld.cur) / S.rate * 1000;
-    if (eta > LEAD + 450) return; // decide on one of the last flag reads before the clip
+    if (eta > 3500) return;
     var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return; // typing: the clip flag hands over as before
-    S.earlyHs = ld.hs; clearTimeout(S.earlyT);
+    clearTimeout(S.earlyT); var hs = ld.hs, rate = S.rate;
     S.earlyT = setTimeout(function () {
-      if (S.phase !== 'between' || S.hold || !S.popped) return;
-      host('pop:fm'); S.popped = false; S.phase = 'clip'; S.earlyAt = Date.now();
-      host('log:[미리 전환] hs ' + ld.hs + ' 예상 ' + Math.round(eta) + 'ms 속도 ' + Math.round(S.rate) + '/s'); fmBtn();
+      if (S.phase !== 'between' || S.hold || !S.popped || S.earlyHs === hs) return;
+      S.earlyHs = hs; host('pop:fm'); S.popped = false; S.phase = 'clip'; S.earlyAt = Date.now();
+      host('log:[미리 전환] hs ' + hs + ' 예상 ' + Math.round(eta) + 'ms 속도 ' + Math.round(rate) + '/s'); fmBtn();
     }, Math.max(0, eta - LEAD));
   }
 
