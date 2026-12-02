@@ -51,10 +51,79 @@ namespace SeasonReview
                 n += Reg<FM.UI.TacticTeamSelectionDropdownEvent>("TacticTeamSelectionDropdown");
                 n += Reg<FM.Match.TacticUndoEvent>("TacticUndo");
                 n += Reg<FM.Match.OnMatchTacticsChangedEvent>("OnMatchTacticsChanged");
-                Write("== listening (" + n + " event types) " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                n += Hook();
+                Write("== listening (" + n + " event types/hooks) " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 if (!_toldOn) { _toldOn = true; Plugin.L.LogInfo("Yagobi UI spy (test): listening to " + n + " FM UI event types → uispy.txt"); }
             }
             catch (Exception e) { _next = DateTime.UtcNow.AddSeconds(30); try { Plugin.L.LogWarning("Yagobi UI spy: " + e.GetType().Name + " " + e.Message); } catch (Exception) { } }
+        }
+
+        // v5.20: FM's UI writes most actions (team talk, tactic slot, TI, role...) as interop events, not EventSubsystem
+        // events: GameInteropSubsystem.SendEvent(InteropEventIDs, target, data). A Harmony prefix only READS the call and
+        // logs it (the call itself goes on unchanged). Same idea as other FM27 mods' event watch.
+        private static HarmonyLib.Harmony _hx;
+        private static int Hook()
+        {
+            if (_hx != null) return 0;
+            int n = 0;
+            try
+            {
+                _hx = new HarmonyLib.Harmony("yagobi.uispy");
+                var pre = new HarmonyLib.HarmonyMethod(typeof(UiSpy).GetMethod(nameof(PreInterop), BindingFlags.NonPublic | BindingFlags.Static));
+                foreach (var t in new[] { typeof(FM.GamePlugin.GameInteropSubsystem), typeof(FM.GamePlugin.GamePlugin) })
+                {
+                    try
+                    {
+                        var m = t.GetMethod("SendEvent", new[] { typeof(uint), typeof(SI.Interop.InteropReference), typeof(SI.Core.TypedValue) });
+                        if (m != null) { _hx.Patch(m, prefix: pre); n++; }
+                    }
+                    catch (Exception e) { Write("!! hook " + t.Name + ".SendEvent failed: " + e.GetType().Name + " " + e.Message); }
+                }
+                try
+                {
+                    var m = typeof(SI.Core.EventSubsystem).GetMethod("SendEvent", new[] { typeof(SI.Core.EventBase) });
+                    if (m != null) { _hx.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(UiSpy).GetMethod(nameof(PreUi), BindingFlags.NonPublic | BindingFlags.Static))); n++; }
+                }
+                catch (Exception e) { Write("!! hook EventSubsystem.SendEvent failed: " + e.GetType().Name + " " + e.Message); }
+            }
+            catch (Exception e) { Write("!! harmony failed: " + e.GetType().Name + " " + e.Message); }
+            return n;
+        }
+
+        private static void PreInterop(uint __0, SI.Interop.InteropReference __1, SI.Core.TypedValue __2)
+        {
+            try
+            {
+                if (!_on) return;
+                string id; try { id = ((FM.GamePlugin.InteropEventIDs)__0).ToString(); } catch (Exception) { id = "?"; }
+                string tgt = "null", dat = "null";
+                try { if (__1 != null) tgt = Show(__1); } catch (Exception) { tgt = "!"; }
+                try
+                {
+                    if (__2 != null)
+                    {
+                        string dt = ""; try { dt = __2.DataType?.FullName ?? ""; } catch (Exception) { }
+                        object v = null; try { v = __2.Get(); } catch (Exception) { }
+                        dat = dt + " = " + Show(v);
+                    }
+                }
+                catch (Exception) { dat = "!"; }
+                Write(DateTime.Now.ToString("HH:mm:ss.fff") + " INTEROP " + id + " (" + __0 + ") | target=" + tgt + " | data=" + dat);
+            }
+            catch (Exception) { }
+        }
+
+        private static int _uiN;
+        private static void PreUi(SI.Core.EventBase __0)
+        {
+            try
+            {
+                if (!_on || __0 == null || ++_uiN > 3000) return;
+                string tn; try { tn = __0.GetIl2CppType().FullName; } catch (Exception) { tn = __0.GetType().FullName; }
+                if (tn.Contains("Hover") || tn.Contains("Pointer") || tn.Contains("Mouse") || tn.Contains("Tooltip") || tn.Contains("Focus") || tn.Contains("Layout") || tn.Contains("Tick")) return;
+                Write(DateTime.Now.ToString("HH:mm:ss.fff") + " UI " + tn);
+            }
+            catch (Exception) { }
         }
 
         private static int Reg<T>(string name) where T : Il2CppSystem.Object

@@ -38,6 +38,7 @@
        and are never copied into the repository or the release. -->
   <ItemGroup>
     <GameReference Include="$(BepInExDir)/core/BepInEx.Core.dll" />
+    <GameReference Include="$(BepInExDir)/core/0Harmony.dll" />
     <GameReference Include="$(BepInExDir)/core/BepInEx.Unity.IL2CPP.dll" />
     <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Runtime.dll" />
     <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Common.dll" />
