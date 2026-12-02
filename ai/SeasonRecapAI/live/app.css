@@ -7491,3 +7491,27 @@ html.overlay #ovRoot.cap p .cap-h2h b.r-w { background: #16a34a; color: #fff; } 
 .cc-pick { margin-top: 9px; }
 .cc-chips { flex-wrap: nowrap; overflow-x: auto; padding: 10px 18px 8px; scrollbar-width: thin; }
 .cc-chips button { flex: none; white-space: nowrap; }
+/* jacob: "카리나랑 비서 써 있는 곳" · "카리나 옆에 비서는 뭐야" — no black boxes and no "비서" word on the name row: the
+   name on a light chip that matches the bubble, then the minute small and light. Solid colours only, square-ish corners
+   (the caption window is colour-keyed and cut to these shapes, so no shadows, see-through colours or round pills). */
+html.overlay #ovRoot.cap .cap-nm, html.overlay.capwin #ovRoot.cap .cap-nm { text-shadow: none !important; margin: 0 0 4px 2px; }
+html.overlay #ovRoot.cap .cap-nm b { background: #f7f8fb !important; color: #1b2230 !important; -webkit-text-stroke: 0 !important; border-radius: 4px; padding: 1px 9px 2px; font-size: 14px; line-height: 1.35; }
+html.overlay #ovRoot.cap .cap-nm i { background: #e7ebf2 !important; color: #5b6578 !important; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 800; margin-left: 4px; line-height: 1.35; vertical-align: 1px; }
+/* event lower-third (jacob 2026-12-02 "경고가 밑에 떠서 비율 이상해지는 게 싫어"): laid over the board on the team's own side, under its band; the board keeps its height */
+.mtc-sb.sbx:has(> .bx):not(.sbx-retro) > .sbx-lt { display: none !important; }
+.bx > .sbx-lt { position: absolute; top: calc(100% - 4px); z-index: 4; grid-column: auto; justify-self: auto; max-width: calc(50% - 115px); padding: 4px 12px 4px 6px; gap: 7px; font-size: 12.5px; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.bx > .sbx-lt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bx > .sbx-lt .mtc-crest { width: 20px !important; height: 20px !important; flex: none; }
+.bx.scr > .sbx-lt { max-width: calc(50% - 150px); }
+.bx > .sbx-lt.h { left: 0; } .bx > .sbx-lt.a { right: 0; }
+.bx:not(.scr) > .sbx-lt { top: 62px; }
+.bx.scr > .sbx-lt { top: auto; bottom: -6px; }
+/* FM 화면 보기 (between clips, Yagobi over the match): jacob wants a look at FM; back to auto from the next clip */
+.ypt-fmb{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(14,20,34,.92);color:#e8eefc;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;font:inherit;backdrop-filter:blur(6px)}
+.ypt-fmb[hidden]{display:none}
+.ypt-fmb i{font-style:normal;font-size:18px}
+.ypt-fmb span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.ypt-fmb b{font-size:13px;font-weight:700}
+.ypt-fmb small{font-size:11px;opacity:.7}
+.ypt-fmb:hover{border-color:rgba(255,255,255,.3);background:rgba(24,32,52,.96)}
+body.theme-light .ypt-fmb{background:rgba(255,255,255,.95);color:#142033;border-color:rgba(0,0,0,.12)}

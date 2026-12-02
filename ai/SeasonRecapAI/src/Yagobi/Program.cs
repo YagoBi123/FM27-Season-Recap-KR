@@ -109,7 +109,7 @@ namespace Yagobi
                         if (File.Exists(old)) File.Delete(old);
                         File.Move(file, old);
                     }
-                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " " + line + "\r\n", new System.Text.UTF8Encoding(false));
+                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + line + "\r\n", new System.Text.UTF8Encoding(false));
                 }
             }
             catch (Exception) { /* a diagnostic only */ }
@@ -468,36 +468,49 @@ namespace Yagobi
         }
 
         // v5.18.7 (jacob: "전체화면인데 밑에 남는거"): maximised, Yagobi fills the work area, which leaves out the taskbar. With FM
-        // full screen behind it the taskbar is hidden, so a strip of FM showed under Yagobi. While FM covers the whole monitor,
-        // the maximised Yagobi is stretched over the whole monitor too (same frame overhang as Windows uses), and back after.
+        // full screen behind it the taskbar is hidden, so a strip of FM showed under Yagobi. v5.18.8: maximised Yagobi always
+        // covers the whole monitor like FM's borderless full screen (same frame overhang as Windows uses). Restore down or a
+        // move makes it an ordinary window; maximising again covers again.
         private System.Windows.Forms.Timer _coverTimer;
-        private bool _covered;
-        private RECT _coverPad;
+        private bool _covered, _wasNormal;
+        private int _coverTries;
+        private Rectangle _preCover;
+        private RECT _coverRect;
         private void CoverTick()
         {
+            // A maximised window is kept inside the work area by Windows (SetWindowPos on it is undone), so the maximised
+            // Yagobi becomes a normal window the size of the whole monitor.
             try
             {
-                if (_mini || !Visible || WindowState != FormWindowState.Maximized) { _covered = false; return; }
+                if (_mini || !Visible) return;
                 var scr = Screen.FromHandle(Handle); var b = scr.Bounds; var wa = scr.WorkingArea;
-                if (b == wa) { _covered = false; return; } // no taskbar on this monitor
                 bool fmFull = false;
                 var fm = FmWindow();
                 if (fm != IntPtr.Zero && IsWindowVisible(fm) && !IsIconic(fm) && GetWindowRect(fm, out RECT fr))
                     fmFull = fr.Left <= b.Left && fr.Top <= b.Top && fr.Right >= b.Right && fr.Bottom >= b.Bottom;
-                if (!GetWindowRect(Handle, out RECT r)) return;
-                if (_covered && r.Bottom < b.Bottom) _covered = false; // Windows put it back to the work area
-                if (fmFull && !_covered)
+                if (!_covered)
                 {
-                    _coverPad = new RECT { Left = wa.Left - r.Left, Top = wa.Top - r.Top, Right = r.Right - wa.Right, Bottom = r.Bottom - wa.Bottom };
-                    if (_coverPad.Left < 0 || _coverPad.Left > 40 || _coverPad.Bottom < 0 || _coverPad.Bottom > 40) return; // not the usual maximised frame
-                    _covered = true;
-                    SetWindowPos(Handle, IntPtr.Zero, b.Left - _coverPad.Left, b.Top - _coverPad.Top, b.Width + _coverPad.Left + _coverPad.Right, b.Height + _coverPad.Top + _coverPad.Bottom, 0x0004 | 0x0010);
-                    YLog.Write("전체화면: FM이 화면 전체라서 야고비도 작업 표시줄 자리까지 덮음");
+                    if (WindowState != FormWindowState.Maximized) { if (_coverTries >= 99 && WindowState == FormWindowState.Normal) _wasNormal = true; return; }
+                    if (_wasNormal) { _wasNormal = false; _coverTries = 0; } // maximised again by the user: cover again
+                    if (b == wa) { _coverTries = 0; return; } // the taskbar is hidden anyway: maximised already fills the monitor
+                    if (++_coverTries > 3) return; // tried and Windows would not have it: leave it
+                    _covered = true; _preCover = RestoreBounds;
+                    WindowState = FormWindowState.Normal;
+                    int fx = _frameless ? GetSystemMetrics(32) + GetSystemMetrics(92) : 0; // the invisible resize border (left, right, bottom)
+                    _coverRect = new RECT { Left = b.Left - fx, Top = b.Top, Right = b.Right + fx, Bottom = b.Bottom + fx };
+                    SetWindowPos(Handle, IntPtr.Zero, _coverRect.Left, _coverRect.Top, _coverRect.Right - _coverRect.Left, _coverRect.Bottom - _coverRect.Top, 0x0004 | 0x0010);
+                    GetWindowRect(Handle, out RECT nr);
+                    YLog.Write("전체화면: 야고비를 모니터 전체로 (작업 표시줄 자리까지). 모니터 " + b + ", 작업 영역 " + wa + ", 창 " + nr.Left + "," + nr.Top + "," + nr.Right + "," + nr.Bottom + ", FM 전체화면 " + fmFull + ", 배율 " + DeviceDpi);
                 }
-                else if (!fmFull && _covered)
+                else if (WindowState == FormWindowState.Minimized) { } // restored, it comes back at the cover rect
+                else if (WindowState != FormWindowState.Normal)
                 {
-                    _covered = false;
-                    SetWindowPos(Handle, IntPtr.Zero, wa.Left - _coverPad.Left, wa.Top - _coverPad.Top, wa.Width + _coverPad.Left + _coverPad.Right, wa.Height + _coverPad.Top + _coverPad.Bottom, 0x0004 | 0x0010);
+                    _covered = false; _coverTries = 0; // maximised or minimised from the cover: the next tick covers again
+                }
+                else if (GetWindowRect(Handle, out RECT r) && (r.Left != _coverRect.Left || r.Top != _coverRect.Top || r.Right != _coverRect.Right || r.Bottom != _coverRect.Bottom))
+                {
+                    // the user moved or resized it: it is an ordinary window now
+                    _covered = false; _coverTries = 99;
                 }
             }
             catch (Exception) { }
@@ -601,8 +614,8 @@ namespace Yagobi
                 if (_mini) Settings.SavePlace(_normalPlace, _normalState == FormWindowState.Maximized);
                 else
                 {
-                    var place = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-                    Settings.SavePlace(place, WindowState == FormWindowState.Maximized);
+                    var place = _covered ? _preCover : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                    Settings.SavePlace(place, _covered || WindowState == FormWindowState.Maximized);
                 }
                 // The X button: stay in the notification area and keep collecting the season's records.
                 // Shutting down Windows, an update, or "끝내기" in the icon's menu really closes.
@@ -722,7 +735,7 @@ namespace Yagobi
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
-                else if (message == "win:max") { if (!_mini) WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
+                else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
@@ -943,8 +956,9 @@ namespace Yagobi
             _tiny = on && tiny;
             if (on)
             {
-                _normalState = WindowState;
-                _normalPlace = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                _normalState = _covered ? FormWindowState.Maximized : WindowState;
+                _normalPlace = _covered ? _preCover : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                _covered = false; _coverTries = 0;
                 WindowState = FormWindowState.Normal;
                 MinimumSize = tiny ? new Size(240, 120) : new Size(300, 360);
                 var area = Screen.FromControl(this).WorkingArea;
