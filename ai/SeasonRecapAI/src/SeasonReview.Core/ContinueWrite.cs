@@ -17,6 +17,8 @@ namespace SeasonReview
 
         public sealed class Order { public Mode Mode; public DateTime At = DateTime.UtcNow; }
 
+        public sealed class Play { public string Name, Id, Level, Text, Agreed, Promises; }
+
         public sealed class Item
         {
             public string Id, Title, Sender, Body, Deadline, Task, Date, Why, Time, Tag;
@@ -127,7 +129,7 @@ namespace SeasonReview
         // ── Status JSON ────────────────────────────────────────────────────
 
         public static string Json(string state, string mode, string date, string start, string target, int steps, string reason, string fmTask,
-            string fmReason, IList<Item> items, IList<string> lines, int seq, string phase = null, long moved = 0)
+            string fmReason, IList<Item> items, IList<string> lines, int seq, string phase = null, long moved = 0, IList<Play> play = null)
         {
             var sb = new StringBuilder("{");
             sb.Append("\"state\":").Append(Q(state)).Append(",\"mode\":").Append(Q(mode)).Append(",\"date\":").Append(Q(date))
@@ -142,6 +144,13 @@ namespace SeasonReview
                   .Append(",\"task\":").Append(Q(it.Task)).Append(",\"date\":").Append(Q(it.Date)).Append(",\"important\":").Append(it.Important ? "true" : "false")
                   .Append(",\"respond\":").Append(it.Respond ? "true" : "false").Append(",\"stop\":").Append(it.Stop ? "true" : "false")
                   .Append(",\"why\":").Append(Q(it.Why)).Append(",\"time\":").Append(Q(it.Time)).Append(",\"tag\":").Append(Q(Cut(it.Tag, 24))).Append('}');
+            }
+            sb.Append("],\"playtime\":[");
+            for (int i = 0; play != null && i < play.Count; i++)
+            {
+                var p = play[i];
+                sb.Append(i > 0 ? "," : "").Append("{\"name\":").Append(Q(p.Name)).Append(",\"id\":").Append(Q(p.Id)).Append(",\"lvl\":").Append(Q(p.Level))
+                  .Append(",\"text\":").Append(Q(Cut(p.Text, 200))).Append(",\"agreed\":").Append(Q(p.Agreed)).Append(",\"promises\":").Append(Q(p.Promises)).Append('}');
             }
             sb.Append("],\"lines\":[");
             for (int i = 0; lines != null && i < lines.Count; i++) sb.Append(i > 0 ? "," : "").Append(Q(lines[i]));
