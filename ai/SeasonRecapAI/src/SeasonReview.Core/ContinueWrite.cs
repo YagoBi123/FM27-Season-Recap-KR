@@ -82,6 +82,7 @@ namespace SeasonReview
             ("화가", "선수 불만"), ("화났", "선수 불만"), ("면담", "면담 요청"), ("대화를 원", "대화 요청"), ("이야기하고 싶", "대화 요청"),
             ("약속", "약속"), ("요구", "요구"), ("요청", "요청"), ("출전 시간", "출전 시간"), ("기회를", "출전 시간"),
             ("이적 제안", "이적 제안"), ("제안", "제안"), ("입찰", "이적 제안"), ("계약", "계약"), ("재계약", "계약"),
+            ("갱신", "계약"), ("협상", "계약"), ("만족하지", "선수 불만"), ("불안", "선수 우려"), ("이적 요청", "이적 요청"), ("이적을 원", "이적 요청"), ("떠나고 싶", "이적 요청"), ("향수병", "선수 우려"), ("사기", "선수단 분위기"),
             ("부상", "부상"), ("이사회", "이사회"), ("구단주", "이사회"), ("보드", "이사회"), ("기자", "언론"), ("인터뷰", "언론"),
             ("기자회견", "언론"), ("회견", "언론"), ("미디어", "언론"), ("회의", "회의"), ("미팅", "회의"), ("팀 미팅", "팀 미팅"),
             ("선수단 분위기", "선수단 분위기"), ("동요", "선수단 분위기"), ("징계", "징계"), ("사임", "이사회"), ("경질", "이사회"),
@@ -110,7 +111,7 @@ namespace SeasonReview
         /// <summary>Decides whether one new inbox item stops a run, and says why in a few words.</summary>
         public static void Judge(Item it)
         {
-            string text = ((it.Title ?? "") + " " + (it.Task ?? "") + " " + (it.Body ?? "")).ToLowerInvariant();
+            string text = ((it.Title ?? "") + " " + (it.Task ?? "") + " " + (it.Body ?? "") + " " + (it.Tag ?? "")).ToLowerInvariant();
             string head = ((it.Title ?? "") + " " + (it.Task ?? "")).ToLowerInvariant();
             if (it.Respond) { it.Stop = true; it.Why = "답장 필요"; }
             if (RealDeadline(it.Deadline)) { it.Stop = true; it.Why ??= "기한 있음"; }
