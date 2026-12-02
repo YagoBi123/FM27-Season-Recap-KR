@@ -17,7 +17,7 @@
   function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
   function tip(t, a) { return Y.scTip ? Y.scTip(t, a) : esc(t + (a ? ' · ' + a : '')); }
   function srcName(k) { var s = (Y.SC_SRC || []).filter(function (x) { return x[0] === k; })[0]; return s ? s[1] + ' ' + s[2] : k; }
-  function live(x) { return x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search); }
+  function live(x) { return !x.sticky && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search); }
   function trimRaw(r) { var o = {}; for (var k in r) if (r[k] != null && r[k] !== '') o[k] = r[k]; return o; }
   function addLog(A, d, k, x, text) { A.log.push({ t: d.gameDate, k: k, key: x.key, n: x.name, id: x.raw && x.raw.id != null ? x.raw.id : null, c: x.clubId != null ? x.clubId : null, x: text || '' }); }
 
@@ -40,7 +40,9 @@
       } else {
         srcs.forEach(function (k) {
           if (e.src[k] && !(e.gone && e.gone[k])) return;
+          var back = e.gone && e.gone[k] ? days(e.gone[k], d.gameDate) : null;
           if (e.gone) delete e.gone[k];
+          if (back != null && back <= 7 && k !== 'list') return;
           e.src[k] = d.gameDate;
           if (k === 'list') addLog(A, d, 'up', x, '영입 명단에 올렸어요');
           else if (k === 'scouted') addLog(A, d, 'rep', x, '스카우트 보고가 올라왔어요');
