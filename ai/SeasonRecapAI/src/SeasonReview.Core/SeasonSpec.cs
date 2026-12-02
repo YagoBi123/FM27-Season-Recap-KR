@@ -329,6 +329,8 @@ namespace SeasonReview
             "MatchTime", "Position", "Clearances", "AerialDuelsAttempted", "AerialDuelsCompleted", "ShotsBlockedDefending", "PossessionWon",
             "ProgressivePasses", "CrossAttempts", "CrossesCompleted", "ChancesCreated", "ClearCutChances", "Conceded", "GoalMistakes",
             "KeyTackles", "KeyHeaders", "Sprints", "OpenPlayFinalThirdPasses", "ShotHitWoodwork", "SavesHeld", "ShotsFaced", "FoulsAgainst",
+            // v5.18.6: the value the player profile shows (the scouted range; our own players' value), for the XI values.
+            "Player.ScoutedMinValue", "Player.ScoutedMaxValue", "Player.Value",
         };
         private static string[] MatchPlayerAll() { var all = new System.Collections.Generic.List<string>(MatchPlayerStats); all.AddRange(MatchPlayerExtras); return all.ToArray(); }
 
