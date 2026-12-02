@@ -494,15 +494,16 @@
     var P = H.plan, bins = flowBins(C), peak = Math.max(1, Math.max.apply(null, bins.map(Math.abs))), spells = badSpells(bins), ev = keyEvents(C), facts = keyFacts(C);
     var mvp = C.on.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
     var tpH = H.pre ? tablePos(C) : null;
+    var tl = ev.map(function (e) { return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + Math.max(2, Math.min(98, e.t / 47 * 100)).toFixed(0) + '%"><b>' + e.ic + '</b>' + e.t + '′ ' + esc(e.who || '') + '</span>'; }).join('');
     var hd = '<div class="ht-hd"><span class="ht-tag' + (H.pre ? ' pre' : '') + '">' + (H.pre ? '경기 전' : '하프타임') + '</span><div class="ht-sc">' + logo(C.ourLogo) + '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b><span class="n">' + (H.pre ? 'VS' : C.us + ' : ' + C.ts) + '</span><b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>' + logo(C.oppLogo) + '</div>'
+      + (H.pre ? '' : '<div class="ht-box ht-km ht-kmh"><div class="t"><span>🎬 핵심 장면</span></div><div class="ht-tl">' + (tl || '<span class="ht-none">아직 큰 장면이 없었어요</span>') + '</div><div class="ht-kc">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div></div>')
       + '<div class="ht-st">' + (C.po != null ? '<span><b>' + Math.round(C.po) + '%</b>점유율</span>' : '') + (C.ush != null ? '<span><b>' + C.ush + ' : ' + (C.tsh != null ? C.tsh : '-') + '</b>슈팅</span>' : '')
       + (C.ux != null ? '<span><b>' + C.ux.toFixed(2) + ' : ' + (C.tx != null ? C.tx.toFixed(2) : '-') + '</b>xG</span>' : '') + (mvp ? '<span><b>' + esc(last(mvp.name)) + ' ' + mvp.rating.toFixed(1) + '</b>전반 MVP</span>' : '') + '</div>'
       + (Y.mods.board ? '<button class="ht-cb" data-ht="board" style="margin-left:8px">🧩 전술판</button>' : '') + '<button class="ht-x" data-ht="close" title="닫기 (교체 바의 🏟️ 로 다시 열기)">✕</button></div>';
     var mb = bins.map(function (v) { var h = Math.round(Math.abs(v) / peak * 100); return '<div class="ht-mb"><div class="ht-up">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="ht-dn">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
-    var tl = ev.map(function (e) { return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + Math.max(2, Math.min(98, e.t / 47 * 100)).toFixed(0) + '%"><b>' + e.ic + '</b>' + e.t + '′ ' + esc(e.who || '') + '</span>'; }).join('');
-    var strip = '<div class="ht-strip"><div class="ht-box ht-mom"><div class="t"><span>📈 전반 흐름</span><span>위 우리 · 아래 상대</span></div><div class="ht-mbars">' + mb + '</div><div class="t"><span>' + (spells.length ? '밀린 때' : '크게 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div></div>'
-      + statsBox(C) + '<div class="ht-box ht-km"><div class="t"><span>🎬 핵심 장면</span></div><div class="ht-tl">' + (tl || '<span class="ht-none">아직 큰 장면이 없었어요</span>') + '</div><div class="ht-kc">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div></div></div>';
-    if (H.pre) strip = preStrip(C);
+    var flowStats = '<div class="ht-fs"><div class="ht-box ht-mom"><div class="t"><span>📈 전반 흐름</span><span>위 우리 · 아래 상대</span></div><div class="ht-mbars">' + mb + '</div><div class="t"><span>' + (spells.length ? '밀린 때' : '크게 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div></div>'
+      + statsBox(C) + '</div>';
+    var strip = H.pre ? preStrip(C) : '';
 
     // talk
     var tt = tone(P.team), md = curMod(C, P);
@@ -552,13 +553,13 @@
     var bench = C.bench.filter(function (b) { return !P.subs.some(function (x) { return x.in === b.name; }); }).map(function (b) { return '<button class="ht-bn" data-ht-bench="' + esc(b.name) + '"><span class="ht-ps">' + esc(b.pos || '?') + '</span>' + esc(last(b.name)) + '<em style="color:' + condCol(b.cond) + '">' + (b.cond != null ? b.cond + '%' : '') + '</em></button>'; }).join('');
     var tw = tweaks(C);
     var opp = oppOutlook(C), mood = { good: cnt.good, mid: cnt.mid, risk: cnt.warn + cnt.bad }, tot = Math.max(1, C.on.length);
-    var right = '<div class="ht-col ht-subs"><h3>🔁 교체 · 전술 <small><span class="ht-dots">' + dots + '</span> ' + Math.max(0, free) + '명 남음' + (c.gStops != null ? ' · 기회 ' + c.gStops + '번' : '') + ' (하프타임 교체는 기회 안 써요)</small></h3>'
+    var right = '<div class="ht-col ht-subs">' + flowStats + '<h3>🔁 교체 · 전술 <small><span class="ht-dots">' + dots + '</span> ' + Math.max(0, free) + '명 남음' + (c.gStops != null ? ' · 기회 ' + c.gStops + '번' : '') + ' (하프타임 교체는 기회 안 써요)</small></h3>'
       + pitch(C, P) + subH + (C.bench.length ? '<div class="ht-sub-h">후보 · 후보를 누른 다음 경기장의 선수를 누르면 교체</div><div class="ht-bench">' + bench + '</div>' : '<p class="ht-mu">후보 명단을 기다리는 중이에요.</p>')
       + '<h3 style="margin-top:12px">🎛️ 후반 전술 <small>고른 건 보낼 때 FM에 바로 적용돼요</small></h3><div class="ht-tones">' + tw.map(function (t) { return '<button class="ht-tone' + (P.tw[t[0]] ? ' on' : '') + '" data-ht-tw="' + esc(t[0]) + '">' + esc(t[1]) + (t[2] ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div>'
       + '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') + '</div>'
-      + '<div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:#3ccf7a"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:#3a465a"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:#ff9a3c"></u></div>'
+      + '<div class="ht-mh"><div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:#3ccf7a"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:#3a465a"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:#ff9a3c"></u></div>'
       + '<div class="ht-leg"><span>👍 좋음 ' + mood.good + '</span><span>🤷 무반응 ' + mood.mid + '</span><span>⚠ 위험 ' + mood.risk + '</span></div></div>'
-      + '<div class="ht-box ht-hist"><h4>🧠 지난 하프타임 기록 <small>이 세이브 · ' + hist.n + '경기</small></h4>' + (hist.lines.length ? '<div class="ht-kc">' + hist.lines.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' : '<p class="ht-mu">이번이 첫 기록이에요. 오늘 고른 말과 후반 결과를 기억해 둘게요.</p>') + '</div>'
+      + '<div class="ht-box ht-hist"><h4>🧠 지난 하프타임 기록 <small>이 세이브 · ' + hist.n + '경기</small></h4>' + (hist.lines.length ? '<div class="ht-kc">' + hist.lines.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' : '<p class="ht-mu">이번이 첫 기록이에요. 오늘 고른 말과 후반 결과를 기억해 둘게요.</p>') + '</div></div>'
       + '</div>';
     if (H.pre) right = '<div class="ht-col ht-subs"><h3>📋 선발 라인업 <small>FM 전술 그대로</small></h3>' + pitch(C, P)
       + '<div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:#3ccf7a"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:#3a465a"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:#ff9a3c"></u></div>'
@@ -825,7 +826,7 @@
       '.ht-box .t{font-size:11px;color:var(--mu);display:flex;justify-content:space-between}.ht-box .t .w{color:#9cc8ff}',
       '.ht-mbars{display:flex;gap:3px;height:60px;margin:4px 0;position:relative}.ht-mbars:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed #2a3a55}',
       '.ht-mb{flex:1;display:flex;flex-direction:column}.ht-mb .ht-up,.ht-mb .ht-dn{flex:1;display:flex}.ht-mb .ht-up{align-items:flex-end}.ht-mb u{display:block;width:100%}.ht-mb .ht-up u{background:#d4202c;border-radius:3px 3px 0 0}.ht-mb .ht-dn u{background:#4ea1ff;border-radius:0 0 3px 3px}',
-      '.ht-km{display:flex;flex-direction:column;gap:6px}.ht-tl{position:relative;height:32px;margin:0 10px}.ht-tl:before{content:"";position:absolute;left:0;right:0;top:12px;border-top:2px solid #2a3a55}',
+      '.ht-fs{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}.ht-fs .ht-box{background:var(--cd2)}.ht-fs .ht-mbars{height:46px}.ht-kmh{flex:1;min-width:0;max-width:760px;margin:0 auto;background:#0006;padding:6px 12px}.ht-kmh .ht-tl{height:28px}.ht-kmh .ht-kc span{font-size:11px;padding:2px 7px}.ht-hd .ht-st{margin-left:0}.ht-km{display:flex;flex-direction:column;gap:6px}.ht-tl{position:relative;height:32px;margin:0 10px}.ht-tl:before{content:"";position:absolute;left:0;right:0;top:12px;border-top:2px solid #2a3a55}',
       '.ht-ev{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--mu);white-space:nowrap}.ht-ev b{font-size:14px;line-height:1;background:var(--cd);padding:0 2px}.ht-ev.opp{color:#9cc8ff}',
       '.ht-kc{display:flex;gap:6px;flex-wrap:wrap}.ht-kc span{font-size:11.5px;background:var(--cd2);border:1px solid var(--ln);border-radius:8px;padding:3px 8px}.ht-kc b{color:#fff}.ht-kc b.g{color:#7fe0a6}.ht-kc b.b{color:#ff9a9a}',
       '.ht-none,.ht-mu{color:var(--mu);font-size:12px;margin:0}',
@@ -880,7 +881,12 @@
       '.ht-k{border:1px solid #4ea1ff;background:linear-gradient(90deg,#0f2440,var(--card,#121c2c));border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:12.5px}.ht-kh{display:flex;align-items:center;gap:6px;font-size:13.5px;margin-bottom:4px}.ht-kx{margin-left:auto;background:none;border:0;color:var(--muted,#8a98ad);cursor:pointer}',
       '.ht-kr{padding:4px 0;border-top:1px solid #1c2a40}.ht-kr .r{color:#ff9a9a}.ht-kr .g{color:#7fe0a6}.ht-kr small{color:var(--muted,#8a98ad)}.ht-kadv b{color:#ff8fb0}',
       '.ht-packs{margin:-2px 0 8px}.ht-pk2{font:inherit;font-size:11.5px;border:1px solid var(--ln);background:transparent;border-radius:8px;padding:3px 9px;color:var(--mu);cursor:pointer}.ht-pk2.on{border-color:#ffd75e;color:#ffe9a8;background:#ffd75e1a;font-weight:700}.ht-pk2.lock{opacity:.6}.ht-pk2 small{color:#ffd75e}',
-      '.qs-htb{font:inherit;font-size:11px;border:1px solid #ff5d6c;background:#ff5d6c22;color:#fff;border-radius:8px;padding:3px 8px;cursor:pointer;font-weight:700}'
+      '.qs-htb{font:inherit;font-size:11px;border:1px solid #ff5d6c;background:#ff5d6c22;color:#fff;border-radius:8px;padding:3px 8px;cursor:pointer;font-weight:700}',
+      // v5.19 one page (jacob): key moments in the top bar, flow + numbers above 교체·전술, the talk moves up
+      '.ht-hd{padding:8px 18px;gap:14px}.ht-kmh{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:2px 10px;align-items:center}.ht-kmh .t{grid-row:1/3}.ht-kmh .ht-tl{height:26px;margin:0 6px}.ht-kmh .ht-kc{flex-wrap:nowrap;overflow:hidden}.ht-kmh .ht-kc span{white-space:nowrap}',
+      '.ht-fs{display:grid;grid-template-columns:minmax(150px,.62fr) minmax(0,1.38fr);gap:8px;margin:0 0 10px}.ht-fs .ht-mbars{height:56px}.ht-fs .ht-sbs{grid-template-columns:1fr;gap:1px}.ht-fs .ht-sb{font-size:11px;grid-template-columns:30px 1fr auto 1fr 30px}.ht-fs .ht-box{padding:6px 10px}',
+      '.ht-fs .ht-sb:nth-child(n+8){display:none}.ht-mh{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ht-mh>.ht-box{margin:0}.ht-subs .ht-pitch{height:300px}.ht-bench{grid-template-columns:repeat(3,minmax(0,1fr))}.ht-bn{padding:4px 6px;font-size:11.5px}',
+      '.ht-pl td{padding:3px 4px}.ht-pl select{padding:2px 4px}'
     ].join('\n');
     document.head.appendChild(s);
   }
