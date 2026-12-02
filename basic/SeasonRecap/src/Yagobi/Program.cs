@@ -154,6 +154,14 @@ namespace Yagobi
         }
 
         private static string TrayFile => Path.Combine(Folder, "tray.txt");
+        private static string FmStartFile => Path.Combine(Folder, "fm-start.txt");
+
+        /// <summary>v5.18.1: the mod opens Yagobi when FM27 starts (off unless switched on in Yagobi's settings).</summary>
+        public static bool FmStart
+        {
+            get { try { return File.Exists(FmStartFile) && File.ReadAllText(FmStartFile).Trim() == "1"; } catch (Exception) { return false; } }
+            set { try { Directory.CreateDirectory(Folder); File.WriteAllText(FmStartFile, value ? "1" : "0"); } catch (Exception) { } }
+        }
         private static string TrayTipFile => Path.Combine(Folder, "tray-tip.txt");
 
         /// <summary>Closing the window keeps Yagobi in the notification area (on unless switched off there).</summary>
@@ -441,6 +449,8 @@ namespace Yagobi
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
                 else if (message == "win:max") { if (!_mini) WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
+                else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
+                else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
                 else if (message == "update:check") CheckUpdate(true);
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:reinstall") StartUpdate(true);

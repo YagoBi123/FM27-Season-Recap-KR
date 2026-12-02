@@ -118,7 +118,7 @@ namespace SeasonReview
             bool rev = false;
             try { rev = _sim.IsReverse(); } catch (Exception) { }
             sb.Append(",\"rev\":").Append(rev ? "1" : "0");
-            try { sb.Append(",\"ku\":").Append(_sim.TeamKickingUpfield.Value.ToString(CultureInfo.InvariantCulture)); } catch (Exception) { }
+            try { var ku = _sim.TeamKickingUpfield.Value.ToString(CultureInfo.InvariantCulture); if (!string.IsNullOrEmpty(ku)) sb.Append(",\"ku\":").Append(ku); } catch (Exception) { } // a throw after the key left "ku":, (bad JSON, 2D showed not connected)
             if (ball != null)
             {
                 var bp = ball.Position;

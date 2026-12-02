@@ -23,6 +23,8 @@ namespace SeasonReview
             ["UEFAEuropaLeague"] = 1301396, ["UEFA유로파리그"] = 1301396,
             ["UEFAConferenceLeague"] = 31051584, ["UEFA컨퍼런스리그"] = 31051584,
             // The English pyramid (FM's competition ids), so trophies of past seasons find their picture too.
+            // FM27's Korean names with the sponsor (spaces are dropped before the lookup).
+            ["스카이벳챔피언십"] = 12, ["스카이벳리그원"] = 13, ["스카이벳리그1"] = 13, ["스카이벳리그투"] = 14, ["스카이벳리그2"] = 14,
             ["EFLChampionship"] = 12, ["SkyBetChampionship"] = 12, ["EnglishChampionship"] = 12, ["EFL챔피언십"] = 12, ["잉글랜드챔피언십"] = 12,
             ["EFLLeagueOne"] = 13, ["EFLLeague1"] = 13, ["SkyBetLeagueOne"] = 13, ["SkyBetLeague1"] = 13, ["EnglishLeagueOne"] = 13, ["EFL리그원"] = 13, ["EFL리그1"] = 13,
             ["EFLLeagueTwo"] = 14, ["EFLLeague2"] = 14, ["SkyBetLeagueTwo"] = 14, ["SkyBetLeague2"] = 14, ["EnglishLeagueTwo"] = 14, ["EFL리그투"] = 14, ["EFL리그2"] = 14,
@@ -165,6 +167,47 @@ namespace SeasonReview
                 catch (Exception) { }
             }
             return found;
+        }
+
+        /// <summary>v5.18: competition logos (graphics/pictures/comp/&lt;id&gt;/logo) from the logo packs, for the scoreboards.
+        /// Trophy folders are skipped (their comp/&lt;id&gt;/logo maps are trophies); a folder named Competitions may also hold loose &lt;id&gt;.png.</summary>
+        public static Dictionary<uint, string> LocateCompLogos(IEnumerable<uint> ids, IEnumerable<string> userData, string explicitFolder,
+            CancellationToken cancellation = default)
+        {
+            var roots = new List<string>();
+            string custom = explicitFolder?.Trim().Trim('"');
+            if (!string.IsNullOrWhiteSpace(custom)) roots.Add(custom);
+            foreach (var location in userData.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                roots.Add(Path.Combine(location, "graphics"));
+                roots.Add(Path.Combine(location, "logos"));
+            }
+            var wanted = ids.ToHashSet();
+            var found = new Dictionary<uint, string>();
+            if (wanted.Count == 0) return found;
+            foreach (var root in roots)
+            {
+                foreach (var folder in Folders(root, false, false, cancellation))
+                {
+                    if (folder.TrophyFolder) continue;
+                    foreach (var (id, file) in ReadMappings(folder.Path, image => CompLogoMappingId(image.Target), wanted, cancellation))
+                        if (found.TryAdd(id, file)) wanted.Remove(id);
+                    if (wanted.Count > 0 && folder.Path.IndexOf("competition", StringComparison.OrdinalIgnoreCase) >= 0)
+                        foreach (uint id in wanted.ToArray())
+                            if (ImagePath(folder.Path, id.ToString(CultureInfo.InvariantCulture)) is string loose) { found[id] = loose; wanted.Remove(id); }
+                    if (wanted.Count == 0) return found;
+                }
+            }
+            return found;
+        }
+
+        private static uint? CompLogoMappingId(string to)
+        {
+            var parts = MappingParts(to);
+            if (parts == null || parts.Length is < 5 or > 6 || parts[0] != "graphics" || parts[1] != "pictures" ||
+                parts[2] is not ("comp" or "competition") || parts[4] != "logo" || parts.Length == 6 && parts[5] != "normal")
+                return null;
+            return DatabaseId(parts[3]);
         }
 
         private static DateTime ChangedAt(string file)
