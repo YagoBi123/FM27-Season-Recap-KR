@@ -3883,3 +3883,39 @@ html.overlay #ovRoot.cap.fade { opacity: 0; }
 .ypt-inl-stats .mtc-bh img, .ypt-inl-stats .mtc-bh .lg, .ypt-inl-stats .mtc-bh svg { display: none; }
 .ypt-inl-stats .mtc-bh span b { font-size: 11.5px; -webkit-line-clamp: 1; }
 .ypt-inl-stats .mtc-bar { padding-top: 1px; padding-bottom: 1px; min-height: 0; font-size: 12px; }
+/* v5.18.2 rival radar inside the season goal card: form dots + gap + one line (jacob "2번사진 오른쪽밑에 1번") */
+.today .tg-riv { flex: 0 0 236px; padding: 7px 10px 6px; cursor: pointer; }
+.today .tg-riv .rr-r { display: grid !important; grid-template-columns: 18px minmax(0,1fr) auto 30px; align-items: center; gap: 6px; margin-top: 3px; }
+.today .tg-riv .rr-r .tlogo { width: 18px; height: 18px; }
+.today .tg-riv .rr-r b { display: flex !important; align-items: baseline; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; }
+.today .tg-riv .rr-r b u { text-decoration: none; font-size: 10.5px; color: var(--muted); font-weight: 800; flex: 0 0 auto; }
+.today .tg-riv .rr-r > span.rr-f { display: inline-flex !important; gap: 2px; }
+.today .tg-riv .rr-r > span.rr-f i { width: 6px; height: 6px; }
+.today .tg-riv .rr-r > i { text-align: right; font-size: 12.5px; font-weight: 900; font-style: normal; }
+.today .tg-riv > em { display: block; margin-top: 4px; font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1500px) { .today .tg-riv { flex-basis: 200px; } .today .tg-riv .rr-r > span.rr-f { display: none !important; } .today .tg-riv .rr-r { grid-template-columns: 18px minmax(0,1fr) 30px; } }
+/* v5.18.2 득점 · 도움 TOP 3 v2: leader big with face, others with bars to scale */
+.today .t3v2 .t3-ttl { font-size: 12px; font-weight: 800; color: var(--muted); }
+.today .t3v2 .t3-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.t3v2 .t3-c { min-width: 0; }
+.t3v2 .t3-h { font-size: 10.5px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+.t3v2 .t3-lead { display: flex; align-items: center; gap: 7px; padding: 5px 8px 5px 5px; border-radius: 10px; background: linear-gradient(90deg, rgba(var(--acc-rgb), .18), rgba(var(--acc-rgb), .04)); border: 1px solid rgba(var(--acc-rgb), .3); min-width: 0; }
+.t3v2 .t3-assists .t3-lead { background: linear-gradient(90deg, rgba(96,165,250,.18), rgba(96,165,250,.04)); border-color: rgba(96,165,250,.32); }
+.t3v2 .t3-lead .face { width: 30px !important; height: 30px !important; flex: 0 0 30px; }
+.t3v2 .t3-ln { flex: 1 1 auto; min-width: 0; line-height: 1.2; }
+.t3v2 .t3-nm { font-size: 13.5px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t3v2 .t3-sb { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.t3v2 .t3-big { flex: 0 0 auto; font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--acc); }
+.t3v2 .t3-assists .t3-big { color: #60a5fa; }
+.t3v2 .t3-r { display: flex; align-items: center; gap: 6px; margin-top: 5px; padding: 0 6px 0 4px; min-width: 0; }
+.t3v2 .t3-rk { flex: 0 0 14px; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.t3v2 .t3-rn { flex: 1 1 auto; min-width: 0; }
+.t3v2 .t3-nm2 { font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.t3v2 .t3-bar { height: 3px; margin-top: 2px; border-radius: 2px; background: rgba(var(--ov, 255,255,255), .08); overflow: hidden; }
+.t3v2 .t3-bar > div { height: 100%; border-radius: 2px; background: var(--acc); opacity: .8; }
+.t3v2 .t3-assists .t3-bar > div { background: #60a5fa; }
+.t3v2 .t3-v { flex: 0 0 auto; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.t3v2 .t3-none { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.t3v2 .t3-ft { margin-top: 7px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t3v2 .t3-ft b { color: var(--ink); font-weight: 800; }
+.today .t3v2 .t3-ft b { display: inline !important; font-size: inherit !important; line-height: inherit !important; margin: 0 !important; padding: 0 !important; letter-spacing: 0 !important; }
