@@ -14212,15 +14212,17 @@
     X.forEach(function (s, i) { var t = mxBandOf(s); (bands[t] = bands[t] || []).push({ s: s, i: i, w: mxWide(s) }); });
     var tiers = Object.keys(bands).map(Number).sort(function (a, b) { return b - a; }), nT = tiers.length;
     var TOP = 54, GAP = 102, BOT = 60, h = Math.max(440, TOP + (nT - 1) * GAP + BOT);
-    var place = []; // {c, x, y}
+    var place = [], sd = sidesOf(X), game = X.some(function (s) { return s.side != null; }) && sd.every(function (v) { return v >= -2 && v <= 2; }) && sd.some(function (v) { return v !== 0; }); // {c, x, y}
     tiers.forEach(function (t, r) {
       var y = nT === 1 ? h / 2 : TOP + r * (h - TOP - BOT) / (nT - 1), row = bands[t];
+      // The game's own lane for each slot (-2 left … 2 right) is the truth when the save has it.
+      if (game) { row.forEach(function (c) { place.push({ c: c, x: 50 + sd[c.i] * 20, y: y }); }); return; }
       var cen = row.filter(function (c) { return !c.w; }).sort(function (a, b) { var ra = String(a.s.raw || a.s.pos || '').toUpperCase(), rb = String(b.s.raw || b.s.pos || '').toUpperCase(), la = /(CL|LC)$/.test(ra) ? -1 : /(CR|RC)$/.test(ra) ? 1 : 0, lb = /(CL|LC)$/.test(rb) ? -1 : /(CR|RC)$/.test(rb) ? 1 : 0; return la - lb || b.i - a.i; });
       var lanes = cen.length === 1 ? ['C'] : cen.length === 2 ? ['LC', 'RC'] : cen.length === 3 ? ['LC', 'C', 'RC'] : null;
       cen.forEach(function (c, j) { place.push({ c: c, x: lanes ? MX_LANE[lanes[j]] : 18 + j * 64 / Math.max(1, cen.length - 1), y: y }); });
       row.filter(function (c) { return c.w; }).forEach(function (c) { place.push({ c: c, x: MX_LANE[c.w < 0 ? 'L' : 'R'], y: y }); });
     });
-    // Two wide players on the same side of one band (rare custom shapes): nudge them apart.
+    // Two players in one lane of one band (rare custom shapes): nudge them apart.
     place.forEach(function (a, i) { place.slice(i + 1).forEach(function (b) { if (a.y === b.y && Math.abs(a.x - b.x) < 18) { a.x = Math.max(8, a.x - 9); b.x = Math.min(92, b.x + 9); } }); });
     var cells = [];
     place.forEach(function (q) {
