@@ -11738,30 +11738,41 @@
   }
   // v5.18.0 (jacob: "저런 그래프나 그런애들이 어울릴거"): 15-minute periods, ours up and theirs down: shots (bar) and
   // xG (number on top), from the samples Yagobi keeps while watching.
-  // v5.18.4 (jacob "한 두개 더"): possession per 15' (worked out from the game's running average), ours above the line.
-  function mcPossChart(m, pts, mineHome) {
-    pts = (pts || []).filter(function (p) { return p.hp != null; }); if (pts.length < 3) return '';
-    var lastT = pts[pts.length - 1].t || 0, first = pts[0].t || 0, at = function (t) { var v = null, tt = first; pts.forEach(function (p) { if ((p.t || 0) <= t) { v = +p.hp; tt = p.t || 0; } }); return v == null ? null : { v: v, t: tt }; }, B = [];
-    for (var a = 0; a < 90; a += 15) { var b = a + 15 >= 90 ? 200 : a + 15; if (a > lastT) { B.push({ a: a, none: true }); continue; }
-      var p1 = at(b), p0 = at(Math.max(a, first)), v = null;
-      if (p1 && p0 && p1.t > p0.t + 2 && p0.t > 0) v = (p1.v * p1.t - p0.v * p0.t) / (p1.t - p0.t); else if (p1) v = p1.v;
-      if (v != null) v = Math.max(5, Math.min(95, v)); if (v != null && !mineHome) v = 100 - v;
-      B.push({ a: a, v: v, cur: lastT >= a && lastT < b, part: a < first }); }
-    var col = function (x) {
-      var lab = x.a === 75 ? "75'+" : x.a + "'";
-      if (x.none || x.v == null) return '<div class="mpc-c none"><span class="up"></span><span class="dn"></span><em>' + lab + '</em></div>';
-      var d = x.v - 50, h = Math.min(80, Math.abs(d) / 40 * 100).toFixed(0);
-      return '<div class="mpc-c' + (x.cur ? ' cur' : '') + (x.part ? ' part' : '') + '" data-mctip="' + esc('<b>' + lab + (x.a === 75 ? '' : '–' + (x.a + 15) + "'") + '</b><br>점유율 우리 ' + Math.round(x.v) + '% : 상대 ' + Math.round(100 - x.v) + '%' + (x.part ? '<br><small>야고비가 보기 시작한 뒤만</small>' : '')) + '">'
-        + '<span class="up"><i style="height:' + (d > 0 ? h : 0) + '%"><b>' + (d >= 0 ? Math.round(x.v) : '') + '</b></i></span><span class="dn"><i style="height:' + (d < 0 ? h : 0) + '%"><b>' + (d < 0 ? Math.round(x.v) : '') + '</b></i></span><em>' + lab + '</em></div>';
+  // v5.18.4 (jacob "한 두개 더", then "UI가 별로"): per 15' rows. 점유율 = one split bar (ours | theirs);
+  // 만든 기회 = mirrored bars from the middle. Periods before Yagobi started watching say so instead of drawing nothing.
+  function mcSegRows(m, pts, mineHome, kind) {
+    var poss = kind === 'poss', kU = mineHome ? 'hc' : 'ac', kT = mineHome ? 'ac' : 'hc';
+    pts = (pts || []).filter(function (p) { return poss ? p.hp != null : p.hc != null; }); if (pts.length < 2) return '';
+    var lastT = pts[pts.length - 1].t || 0, first = pts[0].t || 0;
+    var last = function (t) { var r = null; pts.forEach(function (p) { if ((p.t || 0) <= t) r = p; }); return r; };
+    var R = [];
+    for (var a = 0; a < 90; a += 15) {
+      var b = a + 15 >= 90 ? 200 : a + 15, lab = a === 75 ? "75'+" : a + "'", st = a > lastT ? 'todo' : b <= first ? 'before' : '';
+      if (st) { R.push({ lab: lab, st: st }); continue; }
+      var p1 = last(Math.min(b, lastT)), p0 = a <= first ? pts[0] : last(a), part = a < first;
+      if (poss) { var v = null; if (p1 && p0 && p1 !== p0 && (p1.t - p0.t) >= 3 && p0.t > 0) v = (p1.hp * p1.t - p0.hp * p0.t) / (p1.t - p0.t); else if (p1) v = +p1.hp;
+        if (v == null || isNaN(v)) { R.push({ lab: lab, st: 'before' }); continue; } v = Math.max(5, Math.min(95, v)); if (!mineHome) v = 100 - v;
+        R.push({ lab: lab, us: Math.round(v), them: 100 - Math.round(v), cur: lastT >= a && lastT < b, part: part }); }
+      else { var us = Math.max(0, (+p1[kU] || 0) - (a <= first ? (+pts[0][kU] || 0) * (first > 1 ? 1 : 0) : (+p0[kU] || 0))), th = Math.max(0, (+p1[kT] || 0) - (a <= first ? (+pts[0][kT] || 0) * (first > 1 ? 1 : 0) : (+p0[kT] || 0)));
+        R.push({ lab: lab, us: us, them: th, cur: lastT >= a && lastT < b, part: part }); }
+    }
+    var mx = poss ? 100 : Math.max(2, Math.max.apply(null, R.map(function (r) { return r.st ? 0 : Math.max(r.us, r.them); })));
+    var row = function (r) {
+      if (r.st) return '<div class="msr ' + r.st + '"><em>' + r.lab + '</em><span class="msr-n">' + (r.st === 'todo' ? '' : '기록 전') + '</span></div>';
+      var tip = esc('<b>' + r.lab + '</b><br>' + (poss ? '점유율 ' + r.us + '% : ' + r.them + '%' : '만든 기회 ' + r.us + ' : ' + r.them) + (r.part ? '<br><small>야고비가 보기 시작한 뒤만</small>' : ''));
+      if (poss) return '<div class="msr poss' + (r.cur ? ' cur' : '') + '" data-mctip="' + tip + '"><em>' + r.lab + '</em><b class="u' + (r.us > r.them ? ' lead' : '') + '">' + r.us + '</b><span class="msr-sp"><i class="u" style="width:' + r.us + '%"></i><i class="t" style="width:' + r.them + '%"></i></span><b class="t' + (r.them > r.us ? ' lead' : '') + '">' + r.them + '</b></div>';
+      return '<div class="msr cc' + (r.cur ? ' cur' : '') + '" data-mctip="' + tip + '"><em>' + r.lab + '</em><b class="u' + (r.us > r.them ? ' lead' : '') + '">' + r.us + '</b><span class="msr-bf"><span class="l"><i style="width:' + (r.us / mx * 100).toFixed(0) + '%"></i></span><span class="r"><i style="width:' + (r.them / mx * 100).toFixed(0) + '%"></i></span></span><b class="t' + (r.them > r.us ? ' lead' : '') + '">' + r.them + '</b></div>';
     };
-    var cur = pts[pts.length - 1].hp; if (!mineHome) cur = 100 - cur;
-    return '<div class="mpc poss"><div class="mxg-h"><b>15분 구간 점유율</b><span class="us">우리 ' + Math.round(cur) + '%</span><span class="them">상대 ' + Math.round(100 - cur) + '%</span></div><div class="mpc-p">' + B.map(col).join('') + '</div></div>';
+    var hd;
+    if (poss) { var cu = pts[pts.length - 1].hp; if (!mineHome) cu = 100 - cu; hd = '<b>15분 구간 점유율</b><span class="us">우리 ' + Math.round(cu) + '%</span><span class="them">상대 ' + Math.round(100 - cu) + '%</span>'; }
+    else { var su = 0, sth = 0; R.forEach(function (r) { if (!r.st) { su += r.us; sth += r.them; } }); hd = '<b>15분 구간 만든 기회</b><span class="us">우리 ' + su + '</span><span class="them">상대 ' + sth + '</span>'; }
+    return '<div class="msr-w ' + (poss ? 'poss' : 'cc') + '"><div class="mxg-h">' + hd + '</div><div class="msr-b">' + R.map(row).join('') + '</div></div>';
   }
   function mcPeriodChart(m, pts, mineHome, o) {
     pts = pts || []; if (pts.length < 3) return ''; o = o || {};
     var lastT = pts[pts.length - 1].t || 0, B = [], at = function (t, k) { var v = 0; pts.forEach(function (p) { if ((p.t || 0) <= t && p[k] != null) v = Math.max(v, +p[k] || 0); }); return v; };
     var first = pts[0].t || 0, kU = mineHome ? (o.h || 'hh') : (o.a || 'ah'), kT = mineHome ? (o.a || 'ah') : (o.h || 'hh'), xU = mineHome ? 'hx' : 'ax', xT = mineHome ? 'ax' : 'hx';
-    for (var a = 0; a < 90; a += 15) { var b = a + 15 >= 90 ? 200 : a + 15; if (a > lastT) { B.push({ a: a, none: true }); continue; } var lo = Math.max(a, first) === a ? a : first;
+    for (var a = 0; a < 90; a += 15) { var b = a + 15 >= 90 ? 200 : a + 15; if (a > lastT || b <= first) { B.push({ a: a, none: true }); continue; } var lo = Math.max(a, first) === a ? a : first;
       B.push({ a: a, us: at(b, kU) - at(lo, kU), them: at(b, kT) - at(lo, kT), ux: at(b, xU) - at(lo, xU), tx: at(b, xT) - at(lo, xT), cur: lastT >= a && lastT < b, part: a < first }); }
     var mx = Math.max(2, Math.max.apply(null, B.map(function (x) { return x.none ? 0 : Math.max(x.us, x.them); })));
     var col = function (x) {
@@ -13002,7 +13013,7 @@
     var slot = full ? liveSlotHtml(d, m, mineHome, 'flow') : '', slotTop = full ? liveSlotHtml(d, m, mineHome, 'stats') : '';
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
     return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '">' + coB + '</div>' : '', L.ev)
-      + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two' : '') + (slot ? ' has-slot' : '') + '"><div><h4>📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var pc = ''; try { pc = mcPeriodChart(m, L.pts, mineHome); } catch (e) { } return pc ? '<div>' + pc + '</div>' : ''; })() + (function () { var o = '', c = ''; try { o = mcPossChart(m, L.pts, mineHome); } catch (e) { o = ''; } try { c = mcPeriodChart(m, L.pts.filter(function (p) { return p.hc != null; }), mineHome, { h: 'hc', a: 'ac', title: '15분 구간 만든 기회', lab: '만든 기회' }); } catch (e) { c = ''; } return (o ? '<div>' + o + '</div>' : '') + (c ? '<div>' + c + '</div>' : ''); })() + slot + '</div>'; })()
+      + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two' : '') + (slot ? ' has-slot' : '') + '"><div><h4>📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var pc = ''; try { pc = mcPeriodChart(m, L.pts, mineHome); } catch (e) { } return pc ? '<div>' + pc + '</div>' : ''; })() + (function () { var o = '', c = ''; try { o = mcSegRows(m, L.pts, mineHome, 'poss'); } catch (e) { o = ''; } try { c = mcSegRows(m, L.pts, mineHome, 'cc'); } catch (e) { c = ''; } return (o ? '<div>' + o + '</div>' : '') + (c ? '<div>' + c + '</div>' : ''); })() + slot + '</div>'; })()
       + (function () { var cS = '<div class="mtc-col mtc-c-stats">' + (full && !isMini ? '<div class="ypt-slot" data-ypt-inline></div>' : '') + slotTop + '<h4>📊 경기 기록</h4>' + mcBars(m, mineHome) + (full ? '' : mcWatch(m, mineHome, 'opp')) + '<h4 class="mtc-subh"><span>⏱ 경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>' + (full ? gmRaceHtml(d) : '') + '</div>';
         var cM = '<div class="mtc-col mtc-c-men"><h4><span>⭐ 지금 평점' + (m.live ? '<i class="mtc-lv" title="경기 진행 중"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>' : '') + '</span><small>' + mcXgToggle() + '</small></h4>' + (menOld ? '<p class="mtc-old" title="FM 경기 화면에서 선수 기록 칸이 안 보일 때는 게임이 기록을 내주지 않아요. 다시 보이면 바로 갱신돼요.">⏸ ' + (m._menOld ? esc(m._menOld) + ' 기준 · ' : '') + '게임이 선수 기록을 잠깐 안 보여 줘서 마지막 기록을 보여 줘요</p>' : '') + (m.live ? subsBar(d, m, mineHome) : '') + '<div class="mtc-men' + (m.live ? ' qs-on' : '') + '">' + mcMenHead() + mcMen(mine, 16, d, +(mineHome ? m['as'] : m.hs) || 0, +(mineHome ? m.hs : m['as']) || 0, m.live) + '</div>' + mcBenchHtml(d, m, mineHome) + mcMenFoot() + '</div>';
         var cD = '<div class="mtc-col mtc-c-side">' + (full ? modPiece('fanchat', 'panel', [d]) + '<div class="mtc-cocol">' + coH + coB + '</div>' : coH + coB) + mcWatch(m, mineHome, 'col') + (full ? gmScoresHtml(d) : '') + '</div>';
