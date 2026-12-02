@@ -6249,3 +6249,10 @@ body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; positi
 /* PC 2026-12-02: the wider 비서 bubble covered the right end of the scoreboard; keep the board clear of it */
 @media (min-width: 1541px) { .mtc-live.full .mtc-sb.sbx { margin-right: calc(clamp(360px, calc(50% - 320px), 660px) + 12px); } }
 .ypt-inl .ypt-field { transform: translateZ(0); }
+/* v5.18.1 (jacob: "실시간을 좀 더 줄여서 그 오른쪽에 경기 기록"): smaller pitch, 경기 기록 beside it; stacked when the column is narrow */
+.ypt-slot { container-type: inline-size; }
+.ypt-inl .ypt-field { flex: 0 0 44%; width: 44%; align-self: flex-start; cursor: zoom-in; }
+.ypt-inl-stats { flex: 1 1 0; min-width: 0; }
+.ypt-inl-stats > h4:first-child { margin-top: 0; }
+.ypt-inl-h .ypt-inl-st { flex: 0 1 auto; }
+@container (max-width: 560px) { .ypt-inl-row { flex-direction: column; } .ypt-inl .ypt-field { flex: none; width: 100%; } }
