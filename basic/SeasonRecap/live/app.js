@@ -13181,6 +13181,8 @@
   // the match is left out.
   function mrScore(p, role, conceded, scored) {
     var q = mrRaw(p, role, conceded, scored); if (!q) return null;
+    // Yagobi Stat on this PC: the game's own rating already is our formula, so 야고비 점수 = the game's rating.
+    var ys = window.YG_YSTAT; if (ys && ys.preset && ys.preset !== 'stock' && p && p.rating > 0) { q.why.sort(function (a, b) { return b[0] - a[0]; }); return { s: Math.round(+p.rating * 10) / 10, why: q.why.slice(0, 3).map(function (y) { return y[1]; }), ys: true }; }
     var off = 0; try { off = mrFair()[role] || 0; } catch (e) { }
     var s = Math.max(4, Math.min(10, Math.round((q.s - off) * 10) / 10));
     q.why.sort(function (a, b) { return b[0] - a[0]; });
@@ -14403,6 +14405,8 @@
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
     cleanName: cleanName, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf,
     mcStore: mcStore, mcFlow: mcFlow, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
+  // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
+  try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); document.head.appendChild(ysc); } catch (e) { }
   poll();
   setTimeout(checkUpdate, 1500);
   setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens
