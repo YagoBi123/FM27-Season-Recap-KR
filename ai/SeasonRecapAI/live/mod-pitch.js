@@ -142,8 +142,33 @@
     w.addEventListener('mousemove', onHover);
     w.addEventListener('mouseleave', function () { tip(null); });
     S.inl = v;
+    // jacob: "이거 둘도 높이 맞춰주고": the pitch is as tall as 경기 기록 beside it (width from the pitch's 105:68 shape).
+    try { var ro = new ResizeObserver(function () { fitInline(); }); ro.observe(w.querySelector('.ypt-inl-stats')); ro.observe(w); } catch (e) { }
     return v;
   }
+  function fitInline() {
+    var v = S.inl; if (!v) return;
+    var row = v.wrap.querySelector('.ypt-inl-row'), box = v.wrap.querySelector('.ypt-inl-stats'), f = v.field;
+    if (!row.clientWidth || getComputedStyle(row).flexDirection === 'column') { if (f._w) { f._w = 0; f.style.width = f.style.flex = box.style.height = ''; box.classList.remove('fit'); } return; }
+    // How tall 경기 기록 wants to be (rows at their tight size), then a pitch that tall if the row has room for it.
+    var cuts = box.querySelectorAll('.ypt-cut');
+    for (var i = 0; i < cuts.length; i++) cuts[i].classList.remove('ypt-cut');
+    var oh = box.style.height, had = box.classList.contains('fit');
+    box.style.height = ''; box.classList.remove('fit');
+    var need = box.scrollHeight;
+    box.style.height = oh; if (had) box.classList.add('fit');
+    var rw = row.clientWidth, w = Math.round(Math.max(160, Math.min(rw * 0.62, rw - 190, Math.max(rw * 0.42, need * 105 / 68)))), h = Math.round(w * 68 / 105);
+    if (Math.abs((f._w || 0) - w) >= 2) {
+      f._w = w; f.style.width = w + 'px'; f.style.flex = '0 0 ' + w + 'px';
+      box.style.height = h + 'px'; box.classList.add('fit'); // the rows of 경기 기록 spread or tighten to the pitch's height
+    }
+    // On a narrow screen not every row fits beside the pitch: the last rows (the least looked at) step out, never clipped.
+    var bars = box.querySelector('.mtc-bars'); if (!bars) return;
+    var rows = bars.querySelectorAll('.mtc-bar'), k = rows.length;
+    var used = function () { var t = 0; for (var c = bars.firstElementChild; c; c = c.nextElementSibling) t += c.offsetHeight; return t; };
+    while (k > 5 && (box.scrollHeight > box.clientHeight + 1 || used() + 2 * k + 6 > bars.clientHeight)) rows[--k].classList.add('ypt-cut'); // each row keeps a little air
+  }
+
   // 경기 기록 (its title and the bars right after it) is drawn by the page under the slot: it moves in beside the pitch.
   function grabStats(slot) {
     var box = S.inl.wrap.querySelector('.ypt-inl-stats'), h = null;
@@ -153,6 +178,7 @@
     box.innerHTML = '';
     box.appendChild(h);
     if (bars && bars.tagName !== 'H4') box.appendChild(bars);
+    fitInline();
   }
   var lastSlot = 0;
   function placeInline() {
