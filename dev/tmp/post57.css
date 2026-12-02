@@ -5316,8 +5316,8 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .mon-coach li:only-child { grid-column: 1 / -1; }
 
 /* v5.17.12: monthly best XI as a formation sheet: centred lines, pitch markings, one rating pill and one stat per player */
-.mx-pitch { position: relative; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(180deg, #1d6b3a 0 9.09%, #1a6235 9.09% 18.18%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180deg, #2f8a50 0 9.09%, #2a7f49 9.09% 18.18%); }
+.mx-pitch { position: relative; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(180deg, #1b4a33 0 9.09%, #18432e 9.09% 18.18%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180deg, #2b6a47 0 9.09%, #276242 9.09% 18.18%); }
 .mx-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .mx-lines rect, .mx-lines line { fill: none; stroke: rgba(255,255,255,.28); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .mx-cc { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.28); pointer-events: none; }
@@ -5329,13 +5329,16 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
 .mx-p.diff .mx-f .face, .mx-p.diff .mx-f .initials { border-style: dashed; border-color: #facc15; }
 .mx-r { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 900; line-height: 1; padding: 3px 6px; border-radius: 999px; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .mx-r.t-g { background: #16a34a; } .mx-r.t-o { background: #d97706; } .mx-r.t-r { background: #dc2626; } .mx-r.t-n { background: #475569; } .mx-r.t-star { background: #facc15; color: #111; }
-.mx-p > b { font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-.mx-p > b u { text-decoration: none; font-weight: 600; opacity: .65; margin-right: 3px; font-size: 11px; }
-.mx-p > small { display: flex; gap: 3px; align-items: center; justify-content: center; font-size: 10px; line-height: 1; white-space: nowrap; }
-.mx-p > small u, .mx-p > small span { text-decoration: none; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,.38); }
-.mx-p > small u { font-weight: 800; background: rgba(255,255,255,.16); }
+.mx-t > b { font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.mx-t > b u { text-decoration: none; font-weight: 600; opacity: .65; margin-right: 3px; font-size: 11px; }
+.mx-t > small { display: flex; gap: 3px; align-items: center; justify-content: center; font-size: 10px; line-height: 1; white-space: nowrap; }
+.mx-t > small u, .mx-t > small span { text-decoration: none; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,.38); }
+.mx-t > small u { font-weight: 800; background: rgba(255,255,255,.16); }
 .mx-ga { display: flex; gap: 4px; font-style: normal; font-size: 10px; font-weight: 700; color: #fde68a; line-height: 1.1; margin-top: 1px; }
 .mx-p.empty { cursor: default; opacity: .7; } .mx-p.empty .mx-f em { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.4); font-style: normal; font-weight: 800; }
 .mon-xi .mx-pitch { flex: none; }
-@media (max-width: 560px) { .mx-p { width: 78px; } .mx-p .mx-f, .mx-p .mx-f .face, .mx-p .mx-f .initials { width: 36px; height: 36px; } .mx-p > small span { display: none; } }
+@media (max-width: 560px) { .mx-p { width: 78px; } .mx-p .mx-f, .mx-p .mx-f .face, .mx-p .mx-f .initials { width: 36px; height: 36px; } .mx-t > small span { display: none; } }
+.mx-t { display: grid; justify-items: center; gap: 2px; padding: 3px 6px 4px; border-radius: 8px; background: rgba(6,16,11,.62); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.mx-t > b { text-shadow: none; }
+.mx-p.empty .mx-t { background: none; box-shadow: none; }
 /* end: monthly best XI formation sheet */
