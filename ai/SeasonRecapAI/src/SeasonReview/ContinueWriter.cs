@@ -220,7 +220,6 @@ namespace SeasonReview
             try { m.ProcessCurrentContinueFlowState(FM.UI.ContinueGameEvent.GetPooled()); }
             catch (Exception e) { End("failed", "진행 오류 " + e.Message, state); return; }
             _pressedState = state;
-            if (state == "CanContinue" || state == null) _steps++;
             _sawProcessing = false; _fallbackSent = false; _waitStarted = DateTime.UtcNow;
             _stage = Stage.Wait; _frames = 0;
             Publish("running", null, null);
@@ -238,6 +237,8 @@ namespace SeasonReview
             {
                 if (secs < 0.6) return; // let the day settle (the inbox fills right after)
                 _noProgress = moved ? 0 : _noProgress + 1;
+                // Steps are game days moved, not presses (FM's message screens take presses without moving a day).
+                if (moved) _steps += GameText.TryParseGameDate(_dateBefore, out var d0) && GameText.TryParseGameDate(date, out var d1) && d1 > d0 ? Math.Max(1, (int)(d1 - d0).TotalDays) : 1;
                 _dateBefore = null; _presses = 0; _directTries = 0;
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
             }
