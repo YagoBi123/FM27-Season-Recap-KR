@@ -1492,7 +1492,7 @@
         + '<div class="olab"><span><b>' + pct(hw) + '</b> ' + (home ? '우리 승' : '상대 승') + '</span><span><b>' + pct(odds.draw) + '</b> 무승부</span><span><b>' + pct(aw) + '</b> ' + (home ? '상대 승' : '우리 승') + '</span></div>'
         + '<div class="omore">가장 유력한 스코어 <b>' + (home ? odds.score : odds.score.split('-').reverse().join('-')) + '</b> · 예상 득점 우리 ' + num(odds.xg, 1) + ' / 상대 ' + num(odds.xga, 1) + '</div>'
         + oddsDetail(odds, home) + '</div>';
-    } else oddsHtml = '<p class="note" style="text-align:center">' + (g.league ? '순위표 정보가 더 쌓이면 승부 예측이 나와요.' : '리그 밖 상대라 승부 예측은 리그 경기만 보여드려요.') + '</p>';
+    } else oddsHtml = '<p class="note" style="text-align:center">' + (g.league ? (d._tableOld ? '게임에서 순위표를 새로 받는 중이에요. 받으면 승부 예측이 나와요.' : '순위표 정보가 더 쌓이면 승부 예측이 나와요.') : '리그 밖 상대라 승부 예측은 리그 경기만 보여드려요.') + '</p>';
     var cmp = '';
     if (meRow && oppRow && meRow.played && oppRow.played) {
       var lines = [['경기당 득점', meRow.gf / meRow.played, oppRow.gf / oppRow.played, false], ['경기당 실점', meRow.ga / meRow.played, oppRow.ga / oppRow.played, true],
@@ -10408,7 +10408,7 @@
   // ── The next opponent, read from the table: form, attack, defence, what to watch ──
   function scoutCard(d) {
     var g = (d.next || [])[0]; if (!g) return '';
-    var table = d.table || [], o = table.filter(function (r) { return r.team === g.opp; })[0], me = table.filter(function (r) { return r.mine; })[0];
+    var table = (d.table && d.table.length ? d.table : d._tableShow) || [], o = table.filter(function (r) { return r.team === g.opp; })[0], me = table.filter(function (r) { return r.mine; })[0];
     if (!o || !o.played) return '';
     function rank(key, desc) { var xs = table.filter(function (r) { return r.played; }).map(function (r) { return { t: r.team, v: r[key] / r.played }; }); xs.sort(function (a, b) { return desc ? b.v - a.v : a.v - b.v; }); for (var i = 0; i < xs.length; i++) if (xs[i].t === o.team) return i + 1; return null; }
     var n = table.length, gf = o.gf / o.played, ga = o.ga / o.played, ppg = o.points / o.played;
