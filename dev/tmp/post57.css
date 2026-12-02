@@ -2740,3 +2740,43 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 #e0312b; }
 .kcm-bar.w u { background: linear-gradient(90deg, #34d399, #22c55e); } .kcm-bar.w.hot u { background: #ef4444; }
 @media (max-width: 1250px) { .kc-money { width: 150px; } .kcm-ic { width: 30px; height: 30px; } .kcm-b strong { font-size: 15px; } }
 @media (max-width: 560px) { .kc-money { width: 124px; padding: 6px; } .kcm-ic { display: none; } }
+/* v5.17.1: the coach's word as one rotating line under the next match's title */
+.co-strip { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; padding: 6px 8px 6px 6px; border-radius: 12px; background: linear-gradient(90deg, rgba(var(--acc-rgb), .12), rgba(var(--acc-rgb), .04)); border: 1px solid rgba(var(--acc-rgb), .18); min-width: 0; }
+.co-strip .cs-av .co-av { width: 32px !important; height: 32px !important; border-width: 2px; flex: none; display: block; }
+.co-strip .cs-av { flex: none; cursor: pointer; } .co-strip .cs-ic { flex: none; font-size: 18px; }
+.cs-lines { position: relative; flex: 1 1 auto; min-width: 0; height: 20px; cursor: pointer; overflow: hidden; }
+.cs-line { position: absolute; inset: 0; margin: 0; font-size: 13px; font-weight: 700; line-height: 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(6px); transition: opacity .45s, transform .45s; pointer-events: none; }
+.cs-line.on { opacity: 1; transform: none; pointer-events: auto; }
+.cs-dots { display: flex; gap: 4px; flex: none; } .cs-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--ov, 255,255,255), .22); cursor: pointer; } .cs-dots i.on { background: var(--acc); width: 14px; border-radius: 3px; }
+.cs-btn { flex: none; text-decoration: none; cursor: pointer; font-size: 13px; opacity: .75; padding: 2px 3px; } .cs-btn:hover { opacity: 1; }
+.cs-box { max-width: 560px; } .cs-all { display: flex; gap: 14px; align-items: flex-start; margin-top: 10px; } .cs-all .co-av { width: 64px !important; height: 64px !important; flex: none; }
+.cs-all ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; } .cs-all li { font-size: 14px; font-weight: 600; line-height: 1.5; } .cs-all li[data-pid] { cursor: pointer; }
+.kpi-coach.cs-solo { padding: 10px 12px; } .kpi-coach.cs-solo .co-strip { margin: 0; }
+@media (max-width: 560px) { .cs-dots { display: none; } }
+/* names never collide: a cell is at most 16% of the row wide (players are at least 17% apart) */
+.xi2 .sr-pl.x2, .nx2.xi2 .sr-pl.x2 { width: clamp(58px, 16%, 96px); }
+.xi2 .sr-pl.x2 b, .nx2.xi2 .sr-pl.x2 b, .xi2 .sr-pl.x2 small, .nx2.xi2 .sr-pl.x2 small { max-width: 100%; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xi2 .sr-pl.x2 small { min-height: 1.2em; }
+@media (max-width: 560px) { .xi2 .sr-pl.x2, .nx2.xi2 .sr-pl.x2 { width: 16%; min-width: 0; } .xi2 .sr-pl.x2 b { font-size: 10.5px; } .xi2 .sr-pl.x2 small { display: none; } .x2f, .xi2 .sr-pl.x2 .face, .xi2 .sr-pl.x2 .initials, .nx2 .x2f, .nx2.xi2 .sr-pl.x2 .face { width: 32px; height: 32px; } .x2r, .nx2 .x2r { left: 20px; font-size: 9.5px; padding: 0 4px; } .x2ga { right: -10px; } .x2ga i { font-size: 9px; padding: 0 2px; } .xi2 .sr-row.xy, .nx2.xi2 .sr-row.xy { height: 62px; } }
+@media (max-width: 560px) { .nx2.xi2 .sr-pl.x2 small, .xi2 .sr-pl.x2 small { display: none; } .nx2.xi2 .sr-pl.x2 b { font-size: 10.5px; } .nx2.xi2 .sr-row.xy { height: 60px; } .nx2.xi2 .sr-row.xy.stagger { height: 80px; } .nx2.xi2 .sr-row.xy.stagger > .deep { top: 20px; } }
+/* the freed top-right slot: TOP 3 + budget chip in one card */
+.kpi.kpi-ours { display: flex; align-items: stretch; gap: 12px; padding: 10px 12px; }
+.kpi-ours > .ko-top { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.kpi-ours > .ko-top::before, .kpi-ours > .ko-top::after { display: none !important; }
+.kpi-ours > .kc-money { align-self: center; margin-left: 0; }
+@media (max-width: 560px) { .kpi.kpi-ours { flex-direction: column; } .kpi-ours > .kc-money { width: 100%; } }
+/* v5.17.1: coach advice beside the score on the full match screen (wide windows); the column copy shows when narrow */
+.mtc-live.full { position: relative; }
+.mtc-live.full .mtc-cohead { position: absolute; top: 12px; right: 14px; width: min(400px, 31%); z-index: 2; }
+.mtc-live.full .mtc-cohead > h4 { margin: 0 0 6px; font-size: 12.5px; }
+.mtc-live.full .mtc-cocol { display: none; }
+.mtc-cohead.pulse { animation: coPulse 2.2s ease-out 1; border-radius: 14px; }
+@keyframes coPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--acc-rgb), .75); } 60% { box-shadow: 0 0 0 10px rgba(var(--acc-rgb), 0); } 100% { box-shadow: none; } }
+@media (max-width: 1540px) { .mtc-live.full .mtc-cohead { display: none; } .mtc-live.full .mtc-cocol { display: block; } }
+.mtc-live.full .mtc-cohead { top: 8px; width: min(380px, 28%); }
+.mtc-live.full .mtc-cohead > h4, .mtc-live.full .mtc-cohead .co-tips { display: none; }
+.mtc-live.full .mtc-cohead .co-box { margin: 0; }
+.mtc-live.full .mtc-cohead .co-box p, .mtc-live.full .mtc-cohead .co-b > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 1541px) { .mtc-live.full .mtc-cocol { display: block; } .mtc-live.full .mtc-cocol > h4, .mtc-live.full .mtc-cocol > .co-box { display: none; } }
+/* v5.17.1: a short coach line sits in the middle of the face's height (left aligned) */
+body.mini .co-box, .mtc-live .co-box.co-live, .co-toast .co-box { align-items: center; }
