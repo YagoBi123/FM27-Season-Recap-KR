@@ -269,7 +269,7 @@
     if (P.seq !== st.seq) { P.seq = st.seq; P.seen = {}; if (st.start) P.start = st.start; else if (!P.start) P.start = (S.d && S.d.gameDate) || st.date; }
     var start = st.start || P.start, cur = st.date || start, d = S.d || {}, nx = next(d);
     var target = st.target || (nx && nx.date) || cur;
-    var total = Math.max(1, days(start, target) || 1), done = Math.max(0, Math.min(total, days(start, cur) || 0));
+    var span = Math.max(0, days(start, target) || 0), total = Math.max(1, span), done = span === 0 ? total : Math.max(0, Math.min(total, days(start, cur) || 0)), left = Math.max(0, days(cur, target) || 0);
     var items = st.items || [], hot = items.filter(function (i) { return i.stop; });
     var reason = String(st.reason || ''), stopped = final && st.state !== 'arrived', ok = final && st.state === 'arrived';
     var p = document.querySelector('.ycp');
@@ -300,7 +300,7 @@
       else if (reason === '선발 명단 확인') line = '<em>선발 명단</em> FM에서 명단을 정하면 이어서 갈게요.';
       else if (reason === 'FM이 답을 기다려요') line = '<em>FM 응답 필요</em> ' + esc(st.fmTask || 'FM 화면을 한 번 봐 주세요.');
       else line = '<em>' + esc(reason || '멈춤') + '</em>' + (st.fmReason ? ' ' + esc(st.fmReason) : '');
-      var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중';
+      var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중' && reason !== '선발 명단 확인' && reason !== '경기' && left > 0;
       foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt"><button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
         + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
     }
@@ -308,10 +308,10 @@
       + (final ? '<button type="button" class="yp-ib" data-ycp="close" title="닫기">✕</button>'
         : '<button type="button" class="yp-ib" data-ycp="min" title="' + (pmin() ? '펼치기' : '접기') + '">' + (pmin() ? '▾' : '▴') + '</button><button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸ 멈추기</button>')
       + '</span></div>'
-      + '<div class="yp-dt"><div class="yp-a"><b>' + mdShort(cur) + '</b><small>' + (wd(cur) ? wd(cur) + '요일' : '') + ' · 오늘</small></div><div class="yp-m">' + (opp ? 'vs ' + opp : '') + '<br>' + (total - done > 0 ? 'D-' + (total - done) : '도착') + '</div>'
+      + '<div class="yp-dt"><div class="yp-a"><b>' + mdShort(cur) + '</b><small>' + (wd(cur) ? wd(cur) + '요일' : '') + ' · 오늘</small></div><div class="yp-m">' + (opp ? 'vs ' + opp : '') + '<br>' + (left > 0 ? 'D-' + left : st.mode === 'eve' ? '전날' : 'D-DAY') + '</div>'
       + '<div class="yp-c"><b>' + mdShort(target) + '</b><small>' + (st.mode === 'eve' ? '경기 전날' : '경기 날') + (wd(target) ? ' · ' + wd(target) : '') + '</small></div></div>'
       + '<div class="yp-bar">' + bar + '</div>'
-      + '<div class="yp-cnt"><span>진행 <b>' + (st.steps || done) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
+      + '<div class="yp-cnt"><span>진행 <b>' + (st.steps != null ? st.steps : 0) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
       + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + foot;
   }
   function onPanel(e) {
