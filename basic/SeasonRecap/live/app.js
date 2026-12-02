@@ -265,6 +265,7 @@
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { tidyData(d); } catch (e) { }
       tidy(d);
+      try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
       if (isOverlay) { state.data = d; state.version = d.version; state.ovSeen = Date.now(); try { overlayTick(d); } catch (e) { } try { if (!/[?&]cap=1/.test(location.search)) fanTick(d); } catch (e) { } return; }   // the game-screen panel can run the fan chat when the main window is held back
@@ -11922,6 +11923,38 @@
   function mcIncRaw(t) { t = String(t || ''); return MC_INC_FIXED[t] || mcIncLearned()[t] || ''; }
   function mcGoalTag(e) { return e && e.og ? ' <small class="gt">(자책)</small>' : e && e.pen ? ' <small class="gt">(PK)</small>' : ''; }
   function mcIncKind(t) { t = String(t || ''); if (/^\d+$/.test(t)) { var k = MC_INC_FIXED[t] || mcIncLearned()[t] || ''; return k === 'pen' ? 'goal' : k === 'goal' || k === 'yellow' || k === 'red' || k === 'og' ? k : ''; } /* the game's own numbers: 1 = goal, 38 = yellow card, 6 = injury (seen in the real game); the others are left alone until they are known */ return /own|자책/i.test(t) ? 'og' : /pen.*miss|실축/i.test(t) ? '' : /goal|골|득점|pen/i.test(t) ? 'goal' : /second.*yellow|red|퇴장|레드/i.test(t) ? 'red' : /yellow|경고|옐로/i.test(t) ? 'yellow' : /sub|교체/i.test(t) ? 'sub' : ''; }
+  // v5.19.0 (spoiler gate): FM works a match out ahead of what its screen plays, and its incident list has a goal
+  // before the highlight shows it. While the match is on, a goal whose time slice is past FM's playback slice is held
+  // back (taken out of the incident list, the score lowered) until FM plays it, for 90 seconds at most. When the
+  // playback slice is unknown, a goal is held while its minute is past the clock's minute less one. Released at full time.
+  function spoilGate(d) {
+    var lm = d && d.liveMatch, m = lm && lm.match; if (!m) return;
+    var key = [m.home, m.away, m.date].join('|'), G = state.spoil;
+    if (!G || G.key !== key) G = state.spoil = { key: key, seen: {}, logged: {} };
+    if (!m.live || m.done) return;
+    var cur = [m.cs, m.lcs].filter(function (v) { return typeof v === 'number' && v >= 0; }), at = cur.length ? Math.min.apply(null, cur) : null;
+    var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false;
+    [['hInc', 0], ['aInc', 1]].forEach(function (x) {
+      var list = m[x[0]]; if (!list || !list.length) return;
+      m[x[0]] = list.filter(function (i) {
+        var k = i && mcIncKind(i.type); if (k !== 'goal' && k !== 'og') return true;
+        var id = x[1] + '|' + i.type + '|' + i.time + '|' + i.p + '|' + i.slice; if (!G.seen[id]) G.seen[id] = now;
+        var sl = parseInt(i.slice, 10), im = mcIncMin(i);
+        if (!G.logged[id]) { G.logged[id] = 1; diagNote('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
+        var hold = now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1);
+        if (!hold) return true;
+        held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
+        if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
+        return false;
+      });
+    });
+    if (!any) return;
+    if (held[0]) m.hs = String(Math.max(0, (+m.hs || 0) - held[0]));
+    if (held[1]) m['as'] = String(Math.max(0, (+m['as'] || 0) - held[1]));
+    if (m.mscore && /\d+\s*[-:]\s*\d+/.test(m.mscore)) m.mscore = m.hs + ' - ' + m['as'];
+    m.scorers = null;
+    if (G.last !== held.join()) { G.last = held.join(); diagNote('spoil hold ' + held.join(':') + ' at ' + at); }
+  }
   function mcIncMin(i) { var m = /(\d+)/.exec(String(i.time || '')); return m ? +m[1] : null; }
   function mcIncApply(lm, L) {
     var changed = false, sig = '';
