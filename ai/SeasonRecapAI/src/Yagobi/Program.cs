@@ -162,6 +162,46 @@ namespace Yagobi
             get { try { return File.Exists(FmStartFile) && File.ReadAllText(FmStartFile).Trim() == "1"; } catch (Exception) { return false; } }
             set { try { Directory.CreateDirectory(Folder); File.WriteAllText(FmStartFile, value ? "1" : "0"); } catch (Exception) { } }
         }
+        private static string HotKeysFile => Path.Combine(Folder, "hotkeys.txt");
+
+        /// <summary>v5.19: the two keys that work everywhere (also inside the game), as "Ctrl+Shift+Y"; changed in Yagobi's shortcut window.</summary>
+        public static string HotKey(string name, string fallback)
+        {
+            try
+            {
+                if (File.Exists(HotKeysFile))
+                    foreach (var line in File.ReadAllLines(HotKeysFile))
+                    {
+                        int eq = line.IndexOf('=');
+                        if (eq > 0 && line.Substring(0, eq).Trim() == name) return line.Substring(eq + 1).Trim();
+                    }
+            }
+            catch (Exception) { }
+            return fallback;
+        }
+
+        public static void SetHotKeys(string move, string hide)
+        {
+            try { Directory.CreateDirectory(Folder); File.WriteAllLines(HotKeysFile, new[] { "move=" + move, "hide=" + hide }); } catch (Exception) { }
+        }
+
+        /// <summary>"Ctrl+Shift+Y" as RegisterHotKey's modifiers and key: at least Ctrl or Alt, and one letter, digit or F1-F12.</summary>
+        public static bool ParseHotKey(string text, out uint modifiers, out uint key)
+        {
+            modifiers = 0; key = 0;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            foreach (var raw in text.Split('+'))
+            {
+                string part = raw.Trim().ToUpperInvariant();
+                if (part == "CTRL") modifiers |= 0x0002;
+                else if (part == "ALT") modifiers |= 0x0001;
+                else if (part == "SHIFT") modifiers |= 0x0004;
+                else if (part.Length == 1 && ((part[0] >= 'A' && part[0] <= 'Z') || (part[0] >= '0' && part[0] <= '9'))) key = part[0];
+                else if (part.Length >= 2 && part[0] == 'F' && int.TryParse(part.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int f) && f >= 1 && f <= 12) key = (uint)(0x70 + f - 1);
+                else return false;
+            }
+            return key != 0 && (modifiers & 0x0003) != 0;
+        }
         private static string TrayTipFile => Path.Combine(Folder, "tray-tip.txt");
 
         /// <summary>Closing the window keeps Yagobi in the notification area (on unless switched off there).</summary>
@@ -462,10 +502,35 @@ namespace Yagobi
             // Ask Windows to work the frame out again, now without the title bar.
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
-            try { if (!RegisterHotKey(Handle, MoveHotKey, 0x0002 | 0x0004 | 0x4000, 0x59)) YLog.Write("[알림] 단축키 Ctrl+Shift+Y를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
             try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => CoverTick(); _coverTimer.Start(); } catch (Exception) { }
             // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
-            try { if (!RegisterHotKey(Handle, HideHotKey, 0x0002 | 0x0004 | 0x4000, 0x48)) YLog.Write("[알림] 단축키 Ctrl+Shift+H를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
+            // v5.19: both can be changed in Yagobi's shortcut window (kept in hotkeys.txt).
+            RegisterHotKeys();
+        }
+
+        private string _moveKey = "Ctrl+Shift+Y", _hideKey = "Ctrl+Shift+H", _hotKeyTaken = "";
+
+        private void RegisterHotKeys()
+        {
+            try { UnregisterHotKey(Handle, MoveHotKey); UnregisterHotKey(Handle, HideHotKey); } catch (Exception) { }
+            _moveKey = Settings.HotKey("move", "Ctrl+Shift+Y");
+            _hideKey = Settings.HotKey("hide", "Ctrl+Shift+H");
+            var taken = new System.Collections.Generic.List<string>();
+            foreach (var (id, name, text, fallback) in new[] { (MoveHotKey, "move", _moveKey, "Ctrl+Shift+Y"), (HideHotKey, "hide", _hideKey, "Ctrl+Shift+H") })
+            {
+                try
+                {
+                    if (!Settings.ParseHotKey(text, out uint mods, out uint key)) Settings.ParseHotKey(fallback, out mods, out key);
+                    if (!RegisterHotKey(Handle, id, mods | 0x4000, key)) { taken.Add(name); YLog.Write("[알림] 단축키 " + text + "를 다른 프로그램이 쓰고 있어요"); }
+                }
+                catch (Exception) { }
+            }
+            _hotKeyTaken = string.Join(",", taken);
+        }
+
+        private void ReportHotKeys()
+        {
+            try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yHotkeys)yHotkeys('" + Js(_moveKey) + "','" + Js(_hideKey) + "','" + Js(_hotKeyTaken) + "');"); } catch (Exception) { }
         }
 
         // v5.18.7 (jacob: "전체화면인데 밑에 남는거"): maximised, Yagobi fills the work area, which leaves out the taskbar. With FM
@@ -740,6 +805,20 @@ namespace Yagobi
                 else if (message == "win:close") Close();
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
+                else if (message == "hotkeys:get") ReportHotKeys();
+                else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
+                {
+                    // "hotkeys:set:Ctrl+Shift+Y|Ctrl+Shift+H" (move | hide); a key that does not parse keeps the old one.
+                    var keys = message.Substring(12).Split('|');
+                    if (keys.Length == 2)
+                    {
+                        string move = Settings.ParseHotKey(keys[0], out _, out _) ? keys[0].Trim() : _moveKey, hide = Settings.ParseHotKey(keys[1], out _, out _) ? keys[1].Trim() : _hideKey;
+                        Settings.SetHotKeys(move, hide);
+                        RegisterHotKeys();
+                        YLog.Write("단축키 바꿈: 패널 옮기기 " + move + " · 숨기기 " + hide + (_hotKeyTaken.Length > 0 ? " (다른 프로그램이 쓰는 키: " + _hotKeyTaken + ")" : ""));
+                    }
+                    ReportHotKeys();
+                }
                 else if (message == "update:check") CheckUpdate(true);
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:reinstall") StartUpdate(true);

@@ -110,7 +110,7 @@ namespace YagobiManager.Engine
 
         public void Start()
         {
-            var t = new Thread(Run) { IsBackground = true, Name = "install" };
+            var t = new Thread(Run) { IsBackground = true, Name = "install", Priority = ThreadPriority.BelowNormal };
             t.Start();
         }
 

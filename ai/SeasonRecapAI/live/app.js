@@ -2405,7 +2405,7 @@
     // v5.16.4: the in-game panel switch (an older mod has no /api/ingame: the row stays hidden).
     var capaShow = function (j) { var box = ov.querySelector('.ns-capa'); if (!box || !j || !j.mode) return; box.hidden = false; [].forEach.call(box.querySelectorAll('[data-nscapa]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nscapa') === j.mode); }); };
     fetch('/api/capa', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(capaShow).catch(function () { });
-    var igShow = function (j) { var box = ov.querySelector('.ns-ingame'); if (!box || !j || typeof j.on !== 'boolean') return; box.hidden = false; [].forEach.call(box.querySelectorAll('[data-nsingame]'), function (b0) { b0.classList.toggle('on', (b0.getAttribute('data-nsingame') === '1') === j.on); }); var k = box.querySelector('.ns-igkey'); if (k && j.key && !/^off$/i.test(j.key)) k.textContent = j.key; };
+    var igShow = function (j) { var box = ov.querySelector('.ns-ingame'); if (!box || !j || typeof j.on !== 'boolean') return; box.hidden = false; [].forEach.call(box.querySelectorAll('[data-nsingame]'), function (b0) { b0.classList.toggle('on', (b0.getAttribute('data-nsingame') === '1') === j.on); }); var k = box.querySelector('.ns-igkey'); if (j.key && !/^off$/i.test(j.key)) state.igKey = j.key; if (k && j.key && !/^off$/i.test(j.key)) k.textContent = j.key; };
     try { fetch('/api/ingame').then(function (r) { return r.ok ? r.json() : null; }).then(igShow).catch(function () { }); } catch (e) { }
     var set = function (k, on) { try { if (k === 'ach') localStorage.setItem('yagobi.achpop', on ? 'on' : 'off'); else localStorage.setItem('yagobi.pop.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'ach') achPopButton(); };
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
@@ -5004,14 +5004,14 @@
   // ── The paper's back pages: player ratings with a line each, a one-panel cartoon, readers' letters, the
   // rumour mill and the pundits' league table. All invented and labelled so; wording is fixed for a given day.
   // ══ Menu customising: order (also across groups), names, icons, hidden items. Kept in this browser; shortcuts stay with their item.
-  function menuCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.menu') || '{}') || {}; } catch (e) { c = {}; } return { order: Array.isArray(c.order) ? c.order : [], hide: c.hide || {}, name: c.name || {}, icon: c.icon || {} }; }
+  function menuCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.menu') || '{}') || {}; } catch (e) { c = {}; } return { order: Array.isArray(c.order) ? c.order : [], hide: c.hide || {}, name: c.name || {}, icon: c.icon || {}, key: c.key || {} }; }
   function menuSave(c) { try { localStorage.setItem('yagobi.menu', JSON.stringify(c)); } catch (e) { } }
   function menuParts() {
     var nav = $('subs'); if (!nav) return [];
     var els = [].slice.call(nav.children).filter(function (e) { return e.classList.contains('sub') || e.classList.contains('sub-group'); });
     els.forEach(function (e, i) {
       if (e.hasAttribute('data-def')) return; e.setAttribute('data-def', i);
-      if (e.classList.contains('sub')) { var sp = e.querySelector('span'), ic = e.querySelector('i'); e.setAttribute('data-mk', e.getAttribute('data-view')); e.setAttribute('data-oname', sp ? sp.textContent : ''); e.setAttribute('data-oicon', ic ? ic.textContent : ''); }
+      if (e.classList.contains('sub')) { var sp = e.querySelector('span'), ic = e.querySelector('i'), kb0 = e.querySelector('kbd'); e.setAttribute('data-mk', e.getAttribute('data-view')); e.setAttribute('data-oname', sp ? sp.textContent : ''); e.setAttribute('data-oicon', ic ? ic.textContent : ''); e.setAttribute('data-okey', kb0 ? kb0.textContent.trim() : ''); }
       else { e.setAttribute('data-mk', 'g:' + e.textContent.trim()); e.setAttribute('data-oname', e.textContent.trim()); }
     });
     return els.sort(function (a, b) { return a.getAttribute('data-def') - b.getAttribute('data-def'); });
@@ -5029,15 +5029,30 @@
     var head = null, shown = 0, done = function () { if (head) head.classList.toggle('mn-hide', !shown); };
     menuOrder(c).forEach(function (k) {
       var e = by[k], nm = String(c.name[k] || '').trim() || e.getAttribute('data-oname'); nav.appendChild(e);
-      if (e.classList.contains('sub')) { var sp = e.querySelector('span'), ic = e.querySelector('i'); if (sp) sp.textContent = nm; if (ic) ic.textContent = String(c.icon[k] || '').trim() || e.getAttribute('data-oicon'); e.classList.toggle('mn-hide', !!c.hide[k]); if (!c.hide[k]) shown++; }
+      if (e.classList.contains('sub')) { var sp = e.querySelector('span'), ic = e.querySelector('i'); if (sp) sp.textContent = nm; if (ic) ic.textContent = String(c.icon[k] || '').trim() || e.getAttribute('data-oicon'); menuKbd(e, menuKeyOf(c, e)); e.classList.toggle('mn-hide', !!c.hide[k]); if (!c.hide[k]) shown++; }
       else { done(); head = e; shown = 0; e.textContent = nm; }
     });
     done();
     try { navFold(false); } catch (e) { }
   }
+  // v5.19: menu shortcuts can be changed too ('' = none). The key of an item that has none of its own is the default one.
+  function menuKeyOf(c, e) { var k = e.getAttribute('data-mk'); return c.key[k] != null ? String(c.key[k]) : (e.getAttribute('data-okey') || ''); }
+  function menuKbd(e, key) { var kb = e.querySelector('kbd'); if (!kb && key) { kb = document.createElement('kbd'); e.appendChild(kb); } if (kb) { kb.textContent = key; kb.hidden = !key; } }
+  // The item that uses a key now (other than the one asked about).
+  function menuKeyOwner(c, key, except) { var hit = null; menuParts().forEach(function (e) { if (!hit && e.classList.contains('sub') && e.getAttribute('data-mk') !== except && menuKeyOf(c, e).toUpperCase() === key) hit = e; }); return hit; }
+  function menuSetKey(k, key) {
+    var c = menuCfg(), me = menuParts().filter(function (e) { return e.getAttribute('data-mk') === k; })[0]; if (!me) return '';
+    var mine = menuKeyOf(c, me), other = key ? menuKeyOwner(c, key, k) : null, note = '';
+    if (other) { var ok = other.getAttribute('data-mk'); c.key[ok] = mine; note = '"' + key + '"는 "' + (other.querySelector('span') || other).textContent + '"이(가) 쓰던 키라서 ' + (mine ? '그 메뉴는 "' + mine + '"로 바꿨어요.' : '그 메뉴는 단축키를 뺐어요.'); }
+    if (key === (me.getAttribute('data-okey') || '')) delete c.key[k]; else c.key[k] = key;
+    Object.keys(c.key).forEach(function (x) { var e2 = menuParts().filter(function (e) { return e.getAttribute('data-mk') === x; })[0]; if (e2 && c.key[x] === (e2.getAttribute('data-okey') || '')) delete c.key[x]; });
+    c.order = menuOrder(c); menuSave(c); menuApply(); return note;
+  }
+  // A key typed while a shortcut box listens: a letter, a digit or a sign ('?' opens the shortcut list, so it is kept).
+  function menuKeyFrom(e) { var k = e.key || ''; if (k.length !== 1 || /\s|\?/.test(k)) return null; return k.toUpperCase(); }
   function openMenuEdit() {
     var old = document.querySelector('.mn-ov'); if (old) old.remove();
-    var ov = el('<div class="tw-ov mn-ov"><div class="tw-box mn-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">🧩 메뉴 꾸미기</span><h2>왼쪽 메뉴를 원하는 대로</h2><p class="mn-tip">▲▼로 순서를 옮기고(다른 묶음으로도 넘어가요), 이름과 아이콘을 바꾸고, 안 쓰는 메뉴는 숨기세요. 바꾸는 즉시 왼쪽 메뉴에 반영돼요. 단축키는 그대로예요.</p><div class="mn-list"></div><div class="sum-acts"><button type="button" class="ghost" data-mnreset="1">↺ 기본값으로 되돌리기</button><button type="button" class="primary" data-mnok="1">완료</button></div></div></div>').firstChild;
+    var ov = el('<div class="tw-ov mn-ov"><div class="tw-box mn-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">🧩 메뉴 꾸미기</span><h2>왼쪽 메뉴를 원하는 대로</h2><p class="mn-tip">▲▼로 순서를 옮기고(다른 묶음으로도 넘어가요), 이름과 아이콘을 바꾸고, 안 쓰는 메뉴는 숨기세요. 바꾸는 즉시 왼쪽 메뉴에 반영돼요. <b>단축키</b> 칸을 누르고 원하는 키를 누르면 바뀌어요(다른 메뉴와 겹치면 서로 바꿔요 · Delete = 없음).</p><p class="mn-keymsg" hidden></p><div class="mn-list"></div><div class="sum-acts"><button type="button" class="ghost" data-keyshelp="1">⌨️ 전체 단축키</button><button type="button" class="ghost" data-mnreset="1">↺ 기본값으로 되돌리기</button><button type="button" class="primary" data-mnok="1">완료</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     var list = ov.querySelector('.mn-list');
     var draw = function (focusKey) {
@@ -5048,23 +5063,92 @@
         return '<div class="mn-row' + (g ? ' g' : '') + (c.hide[k] ? ' off' : '') + '" data-k="' + esc(k) + '"><span class="mn-mv"><button type="button" data-mnmv="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="위로">▲</button><button type="button" data-mnmv="1"' + (i === ord.length - 1 ? ' disabled' : '') + ' aria-label="아래로">▼</button></span>'
           + (g ? '<em class="mn-g">묶음 이름</em>' : '<input type="text" class="mn-ic" maxlength="4" data-mnf="icon" value="' + esc(c.icon[k] || '') + '" placeholder="' + esc(e.getAttribute('data-oicon')) + '" aria-label="아이콘">')
           + '<input type="text" class="mn-nm" maxlength="14" data-mnf="name" value="' + esc(c.name[k] || '') + '" placeholder="' + esc(e.getAttribute('data-oname')) + '" aria-label="이름">'
-          + (g ? '' : '<kbd>' + esc(kb ? kb.textContent : '') + '</kbd><button type="button" class="mn-eye" data-mnhide="1">' + (c.hide[k] ? '🙈 숨김' : '👁 보임') + '</button>') + '</div>';
+          + (g ? '' : '<button type="button" class="mn-key" data-mnkey="1" title="눌러서 단축키 바꾸기">' + esc(menuKeyOf(c, e) || '–') + '</button><button type="button" class="mn-eye" data-mnhide="1">' + (c.hide[k] ? '🙈 숨김' : '👁 보임') + '</button>') + '</div>';
       }).join('');
       if (focusKey) { var r = [].filter.call(list.children, function (x) { return x.getAttribute('data-k') === focusKey; })[0]; if (r) { r.classList.add('moved'); try { r.scrollIntoView({ block: 'nearest' }); } catch (e) { } } }
     };
     draw();
-    var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); }, onKey = function (e) { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
+    var listen = null, msg = ov.querySelector('.mn-keymsg'), say = function (t) { msg.textContent = t || ''; msg.hidden = !t; };
+    var close = function () { ov.remove(); document.removeEventListener('keydown', onKey, true); }, onKey = function (e) {
+      if (listen) {
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === 'Escape') { listen = null; return draw(); }
+        if (e.ctrlKey || e.altKey || e.metaKey) return say('메뉴 단축키는 키 하나만 돼요(Ctrl · Alt 없이).');
+        var k = listen, key = e.key === 'Delete' || e.key === 'Backspace' ? '' : menuKeyFrom(e); if (key == null) return;
+        listen = null; say(menuSetKey(k, key)); return draw(k);
+      }
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKey, true);
     ov.addEventListener('input', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-mnf'), row = f && e.target.closest('.mn-row'); if (!row) return; var c = menuCfg(), k = row.getAttribute('data-k'), v = e.target.value.replace(/[<>]/g, '').trim(); if (v) c[f][k] = v; else delete c[f][k]; c.order = menuOrder(c); menuSave(c); menuApply(); });
     ov.addEventListener('keydown', function (e) { if (/input/i.test(e.target.tagName)) e.stopPropagation(); });
     ov.onclick = function (e) {
       if (e.target === ov || e.target.closest('.tw-x') || e.target.closest('[data-mnok]')) return close();
-      if (e.target.closest('[data-mnreset]')) { try { localStorage.removeItem('yagobi.menu'); } catch (er) { } menuApply(); return draw(); }
+      if (e.target.closest('[data-mnreset]')) { try { localStorage.removeItem('yagobi.menu'); } catch (er) { } menuApply(); say(''); return draw(); }
       var row = e.target.closest('.mn-row'); if (!row) return; var c = menuCfg(), k = row.getAttribute('data-k'), b;
+      if ((b = e.target.closest('[data-mnkey]'))) { draw(); listen = k; var b2 = [].filter.call(list.querySelectorAll('[data-mnkey]'), function (x) { return x.closest('.mn-row').getAttribute('data-k') === k; })[0]; if (b2) { b2.textContent = '키 누르기…'; b2.classList.add('on'); } say('바꿀 키를 누르세요 · Delete = 없음 · Esc = 취소'); return; }
       if ((b = e.target.closest('[data-mnmv]'))) { var ord = menuOrder(c), i = ord.indexOf(k), j = i + (+b.getAttribute('data-mnmv')); if (j < 0 || j >= ord.length) return; ord.splice(i, 1); ord.splice(j, 0, k); c.order = ord; menuSave(c); menuApply(); return draw(k); }
       if (e.target.closest('[data-mnhide]')) { if (c.hide[k]) delete c.hide[k]; else c.hide[k] = 1; c.order = menuOrder(c); menuSave(c); menuApply(); return draw(k); }
     };
   }
+  // ══ v5.19: every shortcut in one window ('?' or the ⌨️ button): the menu keys (changed in 메뉴 꾸미기), the two keys that
+  // work everywhere (Yagobi.exe registers them; changed here, kept by Yagobi in hotkeys.txt), and the fixed ones.
+  var HK_DEF = { move: 'Ctrl+Shift+Y', hide: 'Ctrl+Shift+H' };
+  function hkNow() { var h = loadJson('yagobi.hotkeys', null) || {}; return { move: h.move || HK_DEF.move, hide: h.hide || HK_DEF.hide, taken: h.taken || '' }; }
+  window.yHotkeys = function (move, hide, taken) { saveJson('yagobi.hotkeys', { move: move || HK_DEF.move, hide: hide || HK_DEF.hide, taken: taken || '' }); try { if (window.__hkDraw) window.__hkDraw(); } catch (e) { } };
+  try { hostMessage('hotkeys:get'); } catch (e) { }
+  // Ctrl/Alt (+Shift) and a letter, a digit or F1-F12, as "Ctrl+Shift+Y"; null when the press is not one of those.
+  function hkFrom(e) {
+    var k = e.key || '', main = /^F([1-9]|1[0-2])$/.test(k) ? k : k.length === 1 && /[a-z0-9]/i.test(k) ? k.toUpperCase() : (/^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3) : /^Digit[0-9]$/.test(e.code || '') ? e.code.slice(5) : null);
+    if (!main || !(e.ctrlKey || e.altKey)) return null;
+    return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + main;
+  }
+  function openKeysHelp() {
+    var old = document.querySelector('.kh-ov'); if (old) old.remove();
+    var ov = el('<div class="tw-ov kh-ov"><div class="tw-box kh-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">⌨️ 단축키</span><h2>야고비 단축키</h2><div class="kh-body"></div></div></div>').firstChild;
+    document.body.appendChild(ov);
+    var listen = null, note = '', body = ov.querySelector('.kh-body');
+    var row = function (keys, what, act) { return '<div class="kh-row"><span class="kh-k">' + keys + '</span><span class="kh-w">' + what + '</span>' + (act || '') + '</div>'; };
+    var draw = window.__hkDraw = function () {
+      var c = menuCfg(), h = hkNow(), menu = menuParts().filter(function (e) { return e.classList.contains('sub') && !e.classList.contains('mn-hide') && menuKeyOf(c, e); });
+      var gl = [['move', '경기 화면 패널 옮기기 (경기 전에 미리 놓기)'], ['hide', '경기 화면 패널 잠깐 숨기기 / 다시 보이기']];
+      body.innerHTML = '<h4>📌 메뉴 이동 <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + menu.map(function (e) { return row('<kbd>' + esc(menuKeyOf(c, e)) + '</kbd>', esc((e.querySelector('i') || {}).textContent || '') + ' ' + esc((e.querySelector('span') || e).textContent)); }).join('') + '</div>'
+        + '<div class="kh-acts"><button type="button" class="ghost" data-khmenu>🧩 메뉴 단축키 바꾸기</button></div>'
+        + '<h4>🌐 어디서나 <small>게임 안에서도 · 눌러서 바꾸기</small></h4>'
+        + gl.map(function (g) { var on = listen === g[0], tk = h.taken.split(',').indexOf(g[0]) >= 0; return row('<button type="button" class="mn-key' + (on ? ' on' : '') + '" data-khset="' + g[0] + '">' + (on ? '키 누르기…' : esc(h[g[0]])) + '</button>', esc(g[1]) + (tk ? ' <em class="kh-bad">다른 프로그램이 이미 쓰고 있어서 안 돼요. 다른 키로 바꿔 주세요.</em>' : '')); }).join('')
+        + (note ? '<p class="kh-note">' + esc(note) + '</p>' : '')
+        + '<div class="kh-acts"><button type="button" class="ghost" data-khreset>↺ 기본값 (' + HK_DEF.move + ' · ' + HK_DEF.hide + ')</button></div>'
+        + '<h4>🎮 게임 안 <small>FM 화면에서</small></h4>' + row('<kbd>' + esc(state.igKey || 'Ctrl+F6') + '</kbd>', '시즌 결산 창 열기 · 설정(⚙️) → 게임 안 결산 창에서 켜고 끄기')
+        + '<h4>🖱️ 그 밖에</h4>' + row('<kbd>?</kbd>', '이 단축키 창') + row('<kbd>Esc</kbd>', '열린 팝업 닫기') + row('<kbd>Alt</kbd> + 끌기', '경기 화면 패널 옮기기') + row('<kbd>Alt</kbd> + 오른쪽 클릭', '경기 화면 패널 설정')
+        + '<p class="kh-tip">' + (window.chrome && window.chrome.webview ? '바꾼 키는 바로 적용되고 다음에 켜도 그대로예요.' : '어디서나 쓰는 키는 Yagobi 프로그램 안에서 열었을 때만 바꿀 수 있어요.') + '</p>';
+    };
+    draw();
+    try { fetch('/api/ingame').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.key && !/^off$/i.test(j.key)) { state.igKey = j.key; draw(); } }).catch(function () { }); } catch (e) { }
+    var send = function (move, hide) { var h = hkNow(); saveJson('yagobi.hotkeys', { move: move, hide: hide, taken: h.taken }); if (!hostMessage('hotkeys:set:' + move + '|' + hide)) note = 'Yagobi 프로그램 밖이라 저장만 해 뒀어요.'; draw(); };
+    var close = function () { window.__hkDraw = null; ov.remove(); document.removeEventListener('keydown', onKey, true); }, onKey = function (e) {
+      if (listen) {
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === 'Escape') { listen = null; note = ''; return draw(); }
+        if (/^(Control|Alt|Shift|Meta)$/.test(e.key)) return;
+        var k = hkFrom(e); if (!k) { note = 'Ctrl이나 Alt를 누른 채로 글자 · 숫자 · F1~F12 중 하나를 눌러 주세요.'; return draw(); }
+        var h = hkNow(), mine = listen, other = mine === 'move' ? 'hide' : 'move'; listen = null;
+        if (/^Ctrl\+F6$/i.test(k) || k === (state.igKey || '')) { note = k + '는 게임 안 결산 창 키라서 쓸 수 없어요.'; return draw(); }
+        var nv = { move: h.move, hide: h.hide }; note = '';
+        if (h[other] === k) { nv[other] = h[mine]; note = k + '는 다른 단축키가 쓰던 키라서 서로 바꿨어요.'; }
+        nv[mine] = k; return send(nv.move, nv.hide);
+      }
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKey, true);
+    ov.onclick = function (e) {
+      if (e.target === ov || e.target.closest('.tw-x')) return close();
+      var b;
+      if ((b = e.target.closest('[data-khset]'))) { listen = b.getAttribute('data-khset'); note = 'Ctrl이나 Alt를 누른 채로 키를 누르세요 · Esc = 취소'; return draw(); }
+      if (e.target.closest('[data-khreset]')) { note = '기본값으로 되돌렸어요.'; return send(HK_DEF.move, HK_DEF.hide); }
+      if (e.target.closest('[data-khmenu]')) { close(); openMenuEdit(); }
+    };
+  }
+  document.addEventListener('click', function (e) { var a = e.target.closest ? e.target.closest('[data-keyshelp]') : null; if (a) { e.preventDefault(); openKeysHelp(); } });
   // ══ Season review, drawn here like the LIVE screens (the report the mod writes stays reachable as "예전 결산 리포트").
   // One season at a time: the running one from live data, finished ones from a data snapshot kept at season end,
   // older ones (finished before snapshots existed) from the review page that was archived then.
@@ -10850,6 +10934,7 @@
     if (isMini || e.ctrlKey || e.altKey || e.metaKey || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
     var key = (e.key || '').toUpperCase(), hit = null;
     if (document.querySelector('.tw-ov, .celebrate')) return;
+    if (key === '?') { e.preventDefault(); openKeysHelp(); return; }
     var rep = state.mode === 'report' && $('rsubs');
     [].forEach.call(document.querySelectorAll(rep ? '#rsubs .sub' : '#subs .sub'), function (b) { var k = b.querySelector('kbd'); if (k && k.textContent.trim().toUpperCase() === key) hit = b; });
     if (hit && rep) { rvGo(hit.getAttribute('data-rv')); return; }
@@ -10962,6 +11047,7 @@
   // ══ v5.12: scouting desk — the game's shortlist ranked for our formation, keyword search, comparison, a recruitment
   // board and the chief scout's notes. Everything is worked out from what the game shows (visible attributes, season
   // numbers, contract, the scouted value); hidden values are never read. Role and keyword weights are Yagobi's own.
+  var SC_NEAR = { CB: ['DM'], FB: ['W'], DM: ['CM', 'CB'], CM: ['DM', 'AM'], AM: ['CM', 'W', 'ST'], W: ['AM', 'FB'], ST: ['AM'] };
   var SC_DK2G = { GK: 'GK', CB: 'CB', RB: 'FB', LB: 'FB', CDM: 'DM', CM: 'CM', CAM: 'AM', RW: 'W', LW: 'W', ST: 'ST' };
   var SC_GKO = { GK: '골키퍼', CB: '센터백', FB: '풀백', DM: '수비형 미드', CM: '중앙 미드', AM: '공격형 미드', W: '윙어', ST: '스트라이커' };
   var SC_PURPOSE = [['now', '즉시 전력'], ['future', '미래 주전'], ['resale', '되팔기']];
@@ -11014,10 +11100,20 @@
   function scSave(d, s) { saveJson(scKey(d), s); }
   function scId(p) { return p.id != null ? 'i' + p.id : 'n' + cleanName(p.name || ''); }
   // Position groups a player can play, from the game's position text ("D/WB (R), DM") and the group the mod worked out.
+  // v5.18.5: the Korean game shows positions in Korean ("공격형 미드필더 (좌우중)", "공미 (중)"): turned into the
+  // English codes first, so a shortlisted player always finds his spot.
+  function scPosEn(pos) {
+    var t = String(pos || '');
+    if (!/[가-힣]/.test(t)) return t;
+    t = t.replace(/\(([^)]*)\)/g, function (m, sd) { return '(' + sd.replace(/중앙|가운데|중/g, 'C').replace(/왼쪽|왼|좌/g, 'L').replace(/오른쪽|오른|우/g, 'R').replace(/[^CLR]/g, '') + ')'; });
+    [[/골키퍼|골/g, 'GK'], [/스위퍼/g, 'SW'], [/윙백/g, 'WB'], [/수비형\s*미드필더|수비형\s*미드|수미/g, 'DM'], [/공격형\s*미드필더|공격형\s*미드|공미/g, 'AM'], [/센터백|중앙\s*수비수/g, 'D (C)'],
+      [/풀백|측면\s*수비수/g, 'D (RL)'], [/수비수|수/g, 'D'], [/윙어|윙/g, 'AM (RL)'], [/미드필더|미드|미/g, 'M'], [/스트라이커|공격수|스트|공/g, 'ST']].forEach(function (r) { t = t.replace(r[0], r[1]); });
+    return t.replace(/\s+\(/g, ' (');
+  }
   function scGroups(pos, group) {
     var out = [], add = function (g) { if (g && out.indexOf(g) < 0) out.push(g); };
     add(group);
-    String(pos || '').toUpperCase().split(',').forEach(function (seg) {
+    String(scPosEn(pos)).toUpperCase().split(',').forEach(function (seg) {
       var side = (seg.match(/\(([^)]*)\)/) || [])[1] || '', wide = /[RL]/.test(side), mid = /C/.test(side) || !side;
       seg.replace(/\(.*?\)/g, '').split('/').forEach(function (t) {
         t = t.trim();
@@ -11136,8 +11232,12 @@
     var M = scModel(d), S = state.scS || scStore(d), rk = S.roles[slot.k] || null, mineBy = {};
     M.mine.forEach(function (x) { mineBy[x.name] = x; });
     var starters = slot.st.map(function (p) { return mineBy[cleanName(p.name || '')]; }).filter(Boolean);
-    return M.list.filter(function (x) { return x.groups.indexOf(slot.group) >= 0; }).map(function (x) {
+    // v5.18.5: a player from the spot next door (a DM for a centre-midfield spot, an AM for a wing) also counts,
+    // 10 points down and marked, so a formation without his exact spot still shows him.
+    var near = SC_NEAR[slot.group] || [];
+    return M.list.filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || x.groups.some(function (g) { return near.indexOf(g) >= 0; }); }).map(function (x) {
       var ev = scEval(d, M, x, slot.group, rk, purpose), up = null, vs = null;
+      if (x.groups.indexOf(slot.group) < 0) { ev.total = Math.max(0, Math.round((ev.total - 10) * 10) / 10); ev.flags.unshift(['near', '원래 ' + (SC_GKO[x.groups[0]] || '다른 자리'), '이 자리 바로 옆 포지션 선수예요. 적응이 필요할 수 있어요.']); }
       if (ev.role && ev.fit != null) starters.forEach(function (s) { var f = scRoleFit(s, ev.role); if (f && (up == null || ev.fit - f.fit > up)) { up = ev.fit - f.fit; vs = s; } });
       return { pl: x, ev: ev, up: up == null ? null : Math.round(up), vs: vs };
     }).sort(function (a, b) { return b.ev.total - a.ev.total; });
@@ -11276,7 +11376,8 @@
   function renderScout(d) {
     var v = $('view-scout'); if (!v) return;
     var S = scTick(d), M = scModel(d), tab = state.scTab || 'rank', purpose = state.scPurpose || 'now', slots = scSlots(d);
-    var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || slots.slice().sort(function (a, b) { return a.score - b.score; })[0] || slots[0];
+    var bySc = slots.slice().sort(function (a, b) { return a.score - b.score; });
+    var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return scRank(d, s, purpose).length; })[0] || bySc[0] || slots[0];
     var allTop = []; slots.forEach(function (s) { var t = scRank(d, s, purpose)[0]; if (t) allTop.push({ s: s, r: t }); });
     allTop.sort(function (a, b) { return b.r.ev.total - a.r.ev.total; });
     var ages = M.list.map(function (x) { return x.age; }).filter(Boolean), inTalk = Object.keys(S.board).filter(function (k) { return S.board[k].st === 'talk'; }).length;
@@ -11312,9 +11413,17 @@
       + '<select data-scform>' + forms.map(function (f) { return '<option value="' + f + '"' + ((S.form || 'auto') === f ? ' selected' : '') + '>' + (f === 'auto' ? '포메이션: 실제로 쓰는 것' + (d.formation ? ' (' + esc(d.formation) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
       + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>급함 <i class="sc-dot warn"></i>주의 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 지금 주전</p></div>';
     var right = '<div class="card"><h3>🏅 ' + (sel ? DK_KO[sel.k] + ' 추천 순위' : '추천 순위') + '<small>' + rows.length + '명 · ' + SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1] + ' 기준</small></h3>' + (SQ ? SQ.rankBanner() : '') + '<div class="sc-ctl">' + roleSel + '<span class="sc-legend">막대: 적합도 · 성적 · 성장 · 가성비 · 안정성</span></div>'
-      + (rows.length ? shown.map(scRow).join('') + (rows.length > 6 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 6) + '명)') + '</button>' : '') : '<p class="empty">이 자리에 맞는 후보가 명단에 없어요. 게임에서 이 포지션 선수를 영입 명단에 넣어 보세요.</p>') + '</div>';
+      + (rows.length ? shown.map(scRow).join('') + (rows.length > 6 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 6) + '명)') + '</button>' : '') : scNoneHere(d, M, slots, sel, purpose)) + '</div>';
     var brief = '<div class="card"><h3>🧑‍💼 수석 스카우트 브리핑<small>' + ymd(d.gameDate) + '</small></h3>' + scBrief(d, M, slots, purpose) + '</div>';
     return '<div class="cols sc-cols"><div class="stack">' + left + brief + '</div><div class="stack">' + right + (rows[0] ? scSpot(d, M, rows[0]) : '') + '</div></div>';
+  }
+  // v5.18.5: an empty spot: which spots the candidates do fit (one click away), and who could not be placed.
+  function scNoneHere(d, M, slots, sel, purpose) {
+    var other = slots.filter(function (s) { return s !== sel; }).map(function (s) { return { s: s, n: scRank(d, s, purpose).length }; }).filter(function (x) { return x.n; });
+    var lost = M.list.filter(function (x) { return !x.groups.length; });
+    return '<p class="empty">이 자리에 맞는 후보가 아직 없어요. 게임에서 이 포지션 선수를 영입 명단에 넣으면 1분 안에 여기 떠요.</p>'
+      + (other.length ? '<p class="sc-here">후보가 있는 자리: ' + other.map(function (x) { return '<button type="button" class="ghost" data-scslot="' + x.s.k + '">' + esc(DK_KO[x.s.k]) + ' ' + x.n + '명</button>'; }).join(' ') + '</p>' : '')
+      + (lost.length ? '<p class="sc-here">포지션을 못 읽은 선수 ' + lost.length + '명: ' + lost.slice(0, 6).map(function (x) { return '<u data-scp="' + esc(x.key) + '">' + esc(x.name) + '</u>' + (x.pos ? ' (' + esc(x.pos) + ')' : ''); }).join(', ') + (lost.length > 6 ? ' 외' : '') + '. 스카우트 보고가 오면 능력치로 자리를 찾아요.</p>' : '');
   }
   // The top candidate of the slot, opened up: percentile bars against players of the same position.
   function scSpot(d, M, row) {
@@ -12690,7 +12799,7 @@
       + '<div class="co-row co-top"><label>자막 미리 보기</label><div class="co-cappv"></div><small class="co-hint">말투 · 사진 · 크기 · 쌓기 · 상점에서 입은 스킨을 바꾸면 바로 바뀌어요</small></div>'
       + '<div class="co-row"><label>자막 시간</label><div class="seg co-hold" title="한마디가 떠 있는 시간">' + [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상 유지']].map(function (o) { return '<button type="button" data-ovhold="' + o[0] + '" class="' + (ovCfg().hold === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">비서 자막과 한마디가 떠 있는 시간 · 항상 유지는 경기 내내 비서가 보여요</small></div>'
       + '<div class="co-row"><label>숫자 줄 · 팬 채팅</label><div class="seg">' + [[false, '끄기'], [true, '켜기']].map(function (o) { return '<button type="button" data-ovon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().on === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" data-ovstrip="1" class="co-chk' + (ovCfg().strip ? ' on' : '') + '">기록 줄</button><div class="seg co-pl">' + [['tl', '↖'], ['tc', '↑'], ['tr', '↗'], ['bl', '↙'], ['bc', '↓'], ['br', '↘']].map(function (o) { return '<button type="button" data-ovplace="' + o[0] + '" class="' + (ovCfg().place === o[0] ? 'on' : '') + '" title="위치">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">경기 화면 위 패널 · 화살표로 자리 고르기 · 클릭은 게임으로 통과</small></div>'
-      + '<div class="co-row"><label>단축키</label><p class="co-how"><b>Alt + 끌기</b> 옮기기 · <b>Alt + 오른쪽 클릭</b> 이 설정 · <b>Ctrl+Shift+Y</b> 경기 전에 미리 놓기 · <b>Ctrl+Shift+H</b> 잠깐 숨기기</p></div>'
+      + '<div class="co-row"><label>단축키</label><p class="co-how"><b>Alt + 끌기</b> 옮기기 · <b>Alt + 오른쪽 클릭</b> 이 설정 · <b>' + esc(hkNow().move) + '</b> 경기 전에 미리 놓기 · <b>' + esc(hkNow().hide) + '</b> 잠깐 숨기기 · <a href="#" data-keyshelp>바꾸기</a></p></div>'
       + '</div>'
       + '<details class="co-sec co-adv"><summary>⚙️ 고급 설정 <small>대부분은 그대로 두면 돼요</small></summary>'
       + '<div class="co-row"><label>다른 창 위에</label><div class="seg">' + [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']].map(function (o) { return '<button type="button" data-ovtop="' + o[0] + '" class="' + (ovCfg().top === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">게임 볼 때만: 다른 창을 보면 숨어요</small></div>'

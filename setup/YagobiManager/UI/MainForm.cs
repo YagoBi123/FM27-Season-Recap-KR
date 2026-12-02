@@ -390,7 +390,11 @@ namespace YagobiManager.UI
                 Action = action, LogoFolder = PickedLogoFolder,
             });
             ShowProgress();
-            Job.Start();
+            // Paint the progress screen before the work starts, so the window is never blank while the
+            // payload is unpacked (a handover from an update starts here straight from Shown).
+            Update();
+            var job = Job;
+            BeginInvoke((Action)(() => job.Start()));
         }
 
         internal void ShowProgress()
