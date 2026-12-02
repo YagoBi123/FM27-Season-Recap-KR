@@ -7875,7 +7875,9 @@
       + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + '</div></div></div>'; }).join('') + '</div>'
       + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '')
       + '<div class="sum-acts"><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
-    var close = function () { if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
+    var close = function () { box._gone = true; if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
+    // v5.19.3 (jacob: "카드 너무 작다" · 12장 팩은 잘림): the cards are sized to fill the window for however many there are.
+    var fitT = setInterval(function () { if (box._gone) { clearInterval(fitT); return; } if (box.isConnected) packFit(box); }, 400);
     box.onclick = function (e) {
       var f = e.target.closest('.yflip');
       if (f && !f.classList.contains('open')) { f.classList.add('open'); if (/g[4-6]/.test(f.className)) playTone('ach'); return; }
@@ -7904,6 +7906,17 @@
     playTone('ach');
     celebrateQueue.push({ custom: box, close: close });
     celebKick();
+  }
+  function packFit(box) {
+    try {
+      var row = box.querySelector('.pack-row'), inner = box.firstChild; if (!row || !inner) return;
+      var n = row.children.length; if (!n) return;
+      var W = Math.min(1560, window.innerWidth * 0.96) - 60, H = window.innerHeight * 0.96 - (inner.offsetHeight - row.offsetHeight) - 8;
+      var cw = 164, ch = 284, g = 18, best = 0.55;
+      for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
+      best = Math.min(best, 2.2);
+      var v = best.toFixed(2); if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v);
+    } catch (e) { }
   }
   function openCard(d, k) {
     var S = cardsAll(d), c = S.list.filter(function (x) { return x.k === k; })[0]; if (!c) return;
