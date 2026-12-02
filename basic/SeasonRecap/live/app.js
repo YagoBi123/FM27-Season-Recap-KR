@@ -12966,7 +12966,7 @@
       + '<div class="co-row"><label>얼마나 자주</label>' + seg('freq', [['off', '끄기'], ['goal', '골만'], ['normal', '보통'], ['often', '자주'], ['chatty', '🗣️ 수다쟁이']], c.freq) + '</div>'
       + '<div class="co-row"><label>말하는 곳</label><div class="seg">' + [['live', '경기 중'], ['half', '하프타임'], ['post', '경기 후'], ['app', '첫 화면']].map(function (o) { return '<button type="button" data-cowhere="' + o[0] + '" class="' + (c.where[o[0]] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>잡담</label><div class="seg">' + [['1', '켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-cosmall="' + o[0] + '" class="' + ((c.chat ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">조용한 시간에 가끔 하는 한마디 (골·조언 때는 안 끼어들어요)</small></div>'
-      + '<div class="co-row"><label>월간 보고</label><div class="seg">' + [['1', '팝업 켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-comonth="' + o[0] + '" class="' + ((monthPopOn() ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">달이 바뀌면 지난달 훈련 · 유소년 보고</small></div>'
+      + '<div class="co-row"><label>월간 보고</label><div class="seg">' + [['1', '팝업 켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-comonth="' + o[0] + '" class="' + ((monthPopOn() ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost small" data-moagain>📅 지난달 다시 보기</button><small class="co-hint">달이 바뀌면 지난달 훈련 · 유소년 보고</small></div>'
       + '</div>'
       + '<div class="co-sec"><h3>🎮 경기 중 FM 화면 위<small>야고비 프로그램에서만</small></h3>'
       + '<div class="co-row"><label>비서 자막</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovcap="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().cap === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-capmove="1">✥ 자막 따로 옮기기</button><small class="co-hint">비서 말은 왼쪽 위 자막으로 따로 · Alt를 누른 채 끌어도 옮겨져요</small></div>'
@@ -13028,6 +13028,7 @@
       var cp = e.target.closest('[data-copreset]');
       if (cp) { var P = CO_PRESETS[cp.getAttribute('data-copreset')]; if (P) { coachSet('freq', P.freq); coachSet('chat', P.chat); ovSet('hold', P.hold); var keep = ov.querySelector('.tw-box').scrollTop; close(); openCoachSettings(); try { document.querySelector('.co-ov .tw-box').scrollTop = keep; } catch (er) { } } return; }
       var o1 = e.target.closest('[data-ovon]'), o2 = e.target.closest('[data-ovstrip]'), o3 = e.target.closest('[data-ovplace]');
+      if (e.target.closest('[data-moagain]')) { var gd = String((state.data && state.data.gameDate) || ''), yy = +gd.slice(0, 4), mm = +gd.slice(5, 7); if (yy && mm) { mm--; if (!mm) { mm = 12; yy--; } close(); try { openMonthPopup(state.data, yy + '-' + (mm < 10 ? '0' : '') + mm); } catch (er) { diagNote('monthpop ' + er); } } return; }
       var cm = e.target.closest('[data-comonth]');
       if (cm) { coachSet('monthly', cm.getAttribute('data-comonth') === '1'); [].forEach.call(ov.querySelectorAll('[data-comonth]'), function (o) { o.classList.toggle('on', o === cm); }); return; }
       var cc = e.target.closest('[data-cosmall]');
