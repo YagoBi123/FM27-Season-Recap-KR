@@ -6564,3 +6564,9 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 /* v5.18.5: caption kept on for the whole match ('경기 내내'): an old line or the quiet line sits dimmer. */
 html.overlay #ovRoot.cap.idle { opacity: .72; }
 html.overlay #ovRoot.cap.idle p { font-weight: 500; color: #c9d1de; }
+
+/* v5.18.4: an injured player still on the pitch: red cross badge, red edge */
+.mtc-man.inj { box-shadow: inset 3px 0 0 #e5484d; background: color-mix(in srgb, #e5484d 9%, transparent); }
+.mtc-inj { display: inline-grid; place-items: center; width: 16px; height: 16px; font-style: normal; font-size: 12px; font-weight: 900; line-height: 1; color: #fff; background: #e5484d; border-radius: 4px; vertical-align: 1px; animation: mtcInj 1.6s ease-in-out infinite; }
+@keyframes mtcInj { 50% { opacity: .6; } }
+.mtc-injc { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: #e5484d; border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
