@@ -313,6 +313,44 @@ namespace Yagobi
             }
             catch (Exception) { return false; }
         }
+        // v5.18.5 (jacob: "그둘은 셋트로", Alt+Tab can shuffle the order): while switching is on in a match, FM and Yagobi
+        // move as one set. When one of them comes to the front, the other is put right behind it, so no other window sits
+        // between them. Only on a change of the front window, never steals focus; another app in front is left alone.
+        private DateTime _glueAt;
+        private IntPtr _glueLast;
+        private System.Windows.Forms.Timer _glueTimer;
+        private void Glue()
+        {
+            _glueAt = DateTime.UtcNow;
+            if (_glueTimer != null) return;
+            _glueTimer = new System.Windows.Forms.Timer { Interval = 300 };
+            _glueTimer.Tick += (s, e) =>
+            {
+                try
+                {
+                    if ((DateTime.UtcNow - _glueAt).TotalSeconds > 10) return; // switching off or no match
+                    var f = GetForegroundWindow();
+                    if (f == _glueLast || f == IntPtr.Zero) return;
+                    _glueLast = f;
+                    if (_mini || !Visible || WindowState == FormWindowState.Minimized) return;
+                    if (IsFm(f)) { if (!_popped) SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+                    else if (f == Handle)
+                    {
+                        var fm = FmWindow();
+                        if (fm != IntPtr.Zero && !IsIconic(fm)) SetWindowPos(fm, Handle, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                    }
+                }
+                catch (Exception) { }
+            };
+            _glueTimer.Start();
+        }
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        private static IntPtr FmWindow()
+        {
+            foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (pr.MainWindowHandle != IntPtr.Zero) return pr.MainWindowHandle;
+            return IntPtr.Zero;
+        }
         private static bool IsMine(IntPtr w)
         {
             try { GetWindowThreadProcessId(w, out uint pid); return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { return false; }
@@ -555,6 +593,7 @@ namespace Yagobi
                 else if (message == "pop:on" || message == "pop:keep") Pop(true);
                 else if (message == "pop:off") Pop(false);
                 else if (message == "pop:fm") FmFront();
+                else if (message == "glue:on") Glue();
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);

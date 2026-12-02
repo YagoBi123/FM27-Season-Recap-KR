@@ -429,6 +429,7 @@
     // (Yagobi up, no focus taken); a 3D clip playing (highlight, not overview) = FM to the front, even when the user was in
     // Yagobi (it hands focus back to FM, unless the user is typing in Yagobi). Paused / half time / team talk: left alone.
     if (cfg().pop && !isOverlayPage) {
+      if (live) host('glue:on'); // FM and Yagobi keep together in the window order (Alt+Tab)
       var ph = !live ? '' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
       if (ph === 'between') { if (!S.popped) popOn(); else host('pop:keep'); }
       else if (ph === 'clip') { if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
