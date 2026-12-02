@@ -24,6 +24,9 @@ namespace YagobiManager
             Func<string, string> value = name => { int i = a.FindIndex(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase)); return i >= 0 && i + 1 < a.Count ? a[i + 1] : null; };
             Func<string, bool> flag = name => a.Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
 
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s, e) => Crash(e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Crash(e.ExceptionObject as Exception);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -34,6 +37,13 @@ namespace YagobiManager
             bool first;
             using (var mutex = new Mutex(true, @"Local\Yagobi-Setup", out first))
             {
+                // A setup program that hands over (update, going back) starts the next one and then closes:
+                // the new one waits for it instead of saying "already open".
+                if (!first && flag("--install"))
+                {
+                    try { first = mutex.WaitOne(TimeSpan.FromSeconds(30)); }
+                    catch (AbandonedMutexException) { first = true; }
+                }
                 if (!first)
                 {
                     MessageBox.Show("야고비 설치·관리가 이미 열려 있어요.", "야고비", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -171,6 +181,26 @@ namespace YagobiManager
             }
             Console.WriteLine("shots: " + shots.Count);
             return 0;
+        }
+
+        /// <summary>Anything unexpected: written to the log folder and shown plainly instead of the WinForms crash box.</summary>
+        private static void Crash(Exception e)
+        {
+            string file = null;
+            try
+            {
+                Directory.CreateDirectory(Shell.LogFolder);
+                file = Path.Combine(Shell.LogFolder, "error-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+                File.WriteAllText(file, e?.ToString() ?? "(unknown)", new System.Text.UTF8Encoding(true));
+            }
+            catch (Exception) { }
+            if (Shots) return;
+            try
+            {
+                MessageBox.Show("예상하지 못한 문제가 생겼어요. 게임과 세이브는 그대로예요.\n\n" + (e?.Message ?? "") + (file != null ? "\n\n기록: " + file : ""),
+                    "야고비", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception) { }
         }
 
         private static GameState Clone(GameState s)

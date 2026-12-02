@@ -18,10 +18,11 @@ function Pack([string] $Folder, [string] $Zip) {
     $stage = Join-Path ([IO.Path]::GetTempPath()) ('yp-' + [guid]::NewGuid().ToString('N'))
     Copy-Item -LiteralPath $Folder -Destination $stage -Recurse
     Get-ChildItem $stage -Recurse -Directory -Force | Where-Object { $_.Name -in 'bin', 'obj' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-    if ($TestPlugin -and (Split-Path -Leaf $Folder) -eq 'basic') {
-        $bin = Join-Path $stage 'SeasonRecap/bin'
+    if ($TestPlugin) {
+        $ai = (Split-Path -Leaf $Folder) -eq 'ai'
+        $bin = Join-Path $stage ($(if ($ai) { 'SeasonRecapAI/bin' } else { 'SeasonRecap/bin' }))
         [void] [IO.Directory]::CreateDirectory($bin)
-        Set-Content -LiteralPath (Join-Path $bin 'SeasonRecapKR.dll') -Value 'test stand-in' -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $bin ($(if ($ai) { 'SeasonRecapAI.dll' } else { 'SeasonRecapKR.dll' }))) -Value 'test stand-in' -Encoding ASCII
         Set-Content -LiteralPath (Join-Path $bin 'StbImageSharp.dll') -Value 'test stand-in' -Encoding ASCII
     }
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $Zip)

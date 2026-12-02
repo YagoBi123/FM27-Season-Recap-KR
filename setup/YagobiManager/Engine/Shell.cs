@@ -189,6 +189,76 @@ namespace YagobiManager.Engine
             catch (Exception) { }
         }
 
+        /// <summary>
+        /// Stops the install script and only the helpers it started (powershell, curl, dotnet, MSBuild, the compiler
+        /// server, consoles). FM27 and Steam, which the script may have started for the first run, keep running.
+        /// </summary>
+        public static void KillScript(int pid)
+        {
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "powershell.exe", "pwsh.exe", "curl.exe", "dotnet.exe", "msbuild.exe", "vbcscompiler.exe",
+                "conhost.exe", "cmd.exe", "dotnet-install.exe", "tar.exe", "expand.exe",
+            };
+            var parents = Snapshot();
+            var kill = new List<int> { pid };
+            var queue = new Queue<int>(); queue.Enqueue(pid);
+            var seen = new HashSet<int> { pid };
+            while (queue.Count > 0)
+            {
+                int cur = queue.Dequeue();
+                foreach (var e in parents)
+                {
+                    if (e.Parent != cur || seen.Contains(e.Pid)) continue;
+                    seen.Add(e.Pid);
+                    // Children of a process we do not stop (e.g. FM27 started through Steam) are left alone too.
+                    if (!allowed.Contains(e.Name)) continue;
+                    kill.Add(e.Pid);
+                    queue.Enqueue(e.Pid);
+                }
+            }
+            kill.Reverse();
+            foreach (int id in kill)
+            {
+                try { using (var p = Process.GetProcessById(id)) { p.Kill(); p.WaitForExit(3000); } }
+                catch (Exception) { }
+            }
+        }
+
+        private struct ProcEntry { public int Pid; public int Parent; public string Name; }
+
+        private static List<ProcEntry> Snapshot()
+        {
+            var list = new List<ProcEntry>();
+            IntPtr snap = CreateToolhelp32Snapshot(2 /* TH32CS_SNAPPROCESS */, 0);
+            if (snap == IntPtr.Zero || snap == new IntPtr(-1)) return list;
+            try
+            {
+                var e = new PROCESSENTRY32W { dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32W)) };
+                if (!Process32FirstW(snap, ref e)) return list;
+                do list.Add(new ProcEntry { Pid = (int)e.th32ProcessID, Parent = (int)e.th32ParentProcessID, Name = e.szExeFile ?? "" });
+                while (Process32NextW(snap, ref e));
+            }
+            finally { CloseHandle(snap); }
+            return list;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct PROCESSENTRY32W
+        {
+            public uint dwSize, cntUsage, th32ProcessID;
+            public IntPtr th32DefaultHeapID;
+            public uint th32ModuleID, cntThreads, th32ParentProcessID;
+            public int pcPriClassBase;
+            public uint dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExeFile;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32FirstW(IntPtr snap, ref PROCESSENTRY32W e);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32NextW(IntPtr snap, ref PROCESSENTRY32W e);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
+
         /// <summary>Asks FM27 to close the way its own window close button does (it may still ask to save).</summary>
         public static void AskGameToClose()
         {

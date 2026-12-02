@@ -199,6 +199,19 @@ namespace YagobiManager.Tests
         }
 
         [Fact]
+        public void FolderNameOrAppInfoMustSayFm27()
+        {
+            string named = MakeGame(Path.Combine(_root, "a"), "FM27", "");
+            Assert.NotNull(Game.CheckFolder(named));
+            Assert.Null(Game.CheckFolder(named, true));
+            string byInfo = MakeGame(Path.Combine(_root, "b"), "Games FM");
+            Assert.Null(Game.CheckFolder(byInfo));
+            string byName = MakeGame(Path.Combine(_root, "c"), "Football Manager 27", "");
+            Assert.Null(Game.CheckFolder(byName));
+            Assert.True(Game.HasGameFiles(named));
+        }
+
+        [Fact]
         public void ListsOtherModsButNotOurs()
         {
             string game = MakeGame(Path.Combine(_root, "lib"), "FM27");
@@ -270,6 +283,42 @@ namespace YagobiManager.Tests
                 History.Add(_file, new HistoryEntry { When = new DateTime(2026, 1, 1).AddHours(i), Version = "1.0." + i, Action = "설치" });
             Assert.Equal(40, History.Load(_file).Count);
             Assert.Equal("1.0.44", History.Load(_file)[0].Version);
+        }
+    }
+}
+
+namespace YagobiManager.Tests
+{
+    public class LineSplitterTests
+    {
+        private static List<string> Run(params string[] chunks)
+        {
+            var s = new LineSplitter();
+            var all = new List<string>();
+            foreach (var c in chunks) all.AddRange(s.Feed(c.ToCharArray(), c.Length));
+            var last = s.Flush();
+            if (last != null) all.Add(last);
+            return all;
+        }
+
+        [Fact]
+        public void SplitsOnCrLfAndLoneCr()
+        {
+            Assert.Equal(new[] { "a", "b", "###  10.0%", "#####  20.5%", "c" }, Run("a\r\nb\n###  10.0%\r#####  20.5%\rc"));
+        }
+
+        [Fact]
+        public void CrLfAcrossChunksIsOneBreak()
+        {
+            Assert.Equal(new[] { "one", "two" }, Run("one\r", "\ntwo"));
+        }
+
+        [Fact]
+        public void EmptyAndEndless()
+        {
+            Assert.Empty(Run(""));
+            Assert.Equal(new[] { "", "x" }, Run("\nx"));
+            Assert.Equal(4000, Run(new string('#', 9000))[0].Length);
         }
     }
 }

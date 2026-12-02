@@ -51,6 +51,18 @@ namespace YagobiManager.UI
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(S(W), S(H));
+            // A screen too small for the window (e.g. 1366×768 at 125%): fit it and let the window scroll.
+            try
+            {
+                var area = Screen.PrimaryScreen.WorkingArea;
+                int frameW = Width - ClientSize.Width, frameH = Height - ClientSize.Height;
+                if (Height > area.Height || Width > area.Width)
+                {
+                    AutoScroll = true;
+                    ClientSize = new Size(Math.Min(ClientSize.Width, area.Width - frameW), Math.Min(ClientSize.Height, area.Height - frameH));
+                }
+            }
+            catch (Exception) { }
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             _side.SetBounds(0, 0, S(Side), S(H));
             _side.BackColor = Theme.Surface;
@@ -80,8 +92,12 @@ namespace YagobiManager.UI
 
         // ───────────────────────── building blocks ─────────────────────────
 
-        private void Clear(string title)
+        /// <summary>Which screen is showing ("manage", "uninstall", ...): late answers redraw only their own screen.</summary>
+        private string _screen;
+
+        private void Clear(string title, string screen = null)
         {
+            _screen = screen;
             _onTick = null;
             Text = title;
             _main.SuspendLayout();
@@ -304,9 +320,14 @@ namespace YagobiManager.UI
 
         // ───────────────────────── ② 판 고르기 ─────────────────────────
 
+        private bool _choicesShown;
+
         internal void ShowEdition(bool switching = false)
         {
-            Clear("야고비 설치");
+            Clear("야고비 설치", "edition");
+            _choicesShown = true;
+            if (switching) DesktopShortcut = Settings.DesktopShortcut;
+            if (switching && State.LoaderTooOld) ReplaceLoader = Settings.ReplaceLoader;
             SideSteps(1);
             Heading(switching ? "판을 바꿀까요?" : "어떤 판으로 설치할까요?", "나중에 「야고비 설치·관리」에서 언제든 바꿀 수 있어요. 세이브와 기록은 그대로예요.");
             int tw = (ContentW - 14) / 2;
@@ -349,6 +370,20 @@ namespace YagobiManager.UI
                 return;
             }
             Action = action;
+            RemoveLeftovers = false;
+            if (_choicesShown)
+            {
+                // The person saw the options (first install, edition switch): keep them for repairs and updates.
+                Settings.DesktopShortcut = DesktopShortcut;
+                if (State.LoaderTooOld) Settings.ReplaceLoader = ReplaceLoader;
+            }
+            else
+            {
+                // Repair, update, going back: no options screen, so use what was chosen before. A desktop icon the
+                // person deleted is not brought back.
+                ReplaceLoader = Settings.ReplaceLoader;
+                DesktopShortcut = Settings.DesktopShortcut && File.Exists(Path.Combine(Shell.Desktop, "Yagobi.lnk"));
+            }
             Job = new InstallJob(new InstallOptions
             {
                 Edition = Chosen, GameDir = State.GameDir, ReplaceOldLoader = ReplaceLoader, DesktopShortcut = DesktopShortcut,
@@ -426,6 +461,7 @@ namespace YagobiManager.UI
                     else if (w == "firstrun") { waitTitle.Text = "FM27이 처음 한 번 켜졌어요"; waitText.Text = "메인 메뉴가 나오면 게임을 꺼 주세요. 끄면 이어서 설치해요. 처음 설치할 때만 필요해요."; waitBtn.Text = "FM27 끄기 요청"; }
                     else if (w == "firstrun-manual") { waitTitle.Text = "Steam에서 FM27을 켜 주세요"; waitText.Text = "모드 로더가 처음 한 번 게임 파일을 읽어야 해요. 메인 메뉴가 나오면 게임을 끄면 이어서 설치해요."; waitBtn.Text = "Steam으로 FM27 켜기"; }
                 }
+                cancel.Enabled = !job.Steps.Any(x => x.Id == "loader" && x.State == StepState.Active);
                 if (job.Finished)
                 {
                     _onTick = null;
@@ -475,7 +511,7 @@ namespace YagobiManager.UI
                     if (File.Exists(helper)) Shell.Open(helper);
                 });
             B(_main, "닫기", BtnKind.Secondary, W - Side - Pad - 250, H - 66, 100, 38, Close);
-            B(_main, "야고비 열기", BtnKind.Primary, W - Side - Pad - 140, H - 66, 140, 38, () => { Shell.StartOutside(Shell.AppExe); Close(); });
+            B(_main, "야고비 열기", BtnKind.Primary, W - Side - Pad - 140, H - 66, 140, 38, () => { _appOpened = true; Shell.StartOutside(Shell.AppExe); Close(); });
         }
 
         internal void ShowFailed()
@@ -506,7 +542,7 @@ namespace YagobiManager.UI
         internal void ShowManage()
         {
             _managing = true;
-            Clear("야고비 설치·관리");
+            Clear("야고비 설치·관리", "manage");
             SideSteps(-1);
             var st = State;
             Version installed = st.ModVersion;
@@ -607,7 +643,7 @@ namespace YagobiManager.UI
             L(hc, "문제가 생기면 예전 버전으로 되돌릴 수 있어요", ContentW - 330, 12, 316, Theme.F(8.5f), Theme.Text3, false, ContentAlignment.TopRight);
             int hy = 36;
             if (Past.Count == 0) L(hc, "이 PC에서 아직 기록이 없어요 (예전 설치 프로그램으로 설치했어요).", 16, hy, ContentW - 32, Theme.F(9f), Theme.Text3);
-            foreach (var p in Past.Take(Math.Max(1, (hc.Height / S(1) - 40) / 24)))
+            foreach (var p in Past.Take(Math.Max(1, (int)((hc.Height / _s - 40) / 24))))
             {
                 L(hc, "v" + p.Version, 16, hy, 70, Theme.Mono(9f), Theme.Text2);
                 L(hc, p.When.ToString("M월 d일 HH:mm") + " · " + p.Action + " · " + History.Ko(p.Edition), 92, hy, 300, Theme.F(9f), Theme.Text2);
@@ -632,7 +668,7 @@ namespace YagobiManager.UI
         {
             if (Program.Shots) return;
             Checking = true;
-            if (_managing) ShowManage();
+            if (_screen == "manage") ShowManage();
             Task.Run(() => Updates.CheckAsync(Settings.Previews)).ContinueWith(t =>
             {
                 try
@@ -641,7 +677,7 @@ namespace YagobiManager.UI
                     {
                         Checking = false;
                         Online = t.Status == TaskStatus.RanToCompletion ? t.Result : new UpdateCheck { Error = "확인하지 못했어요" };
-                        if (_managing && Job == null) ShowManage();
+                        if (_screen == "manage" && Job == null) ShowManage();
                     }));
                 }
                 catch (Exception) { }
@@ -757,7 +793,7 @@ namespace YagobiManager.UI
         internal void ShowUninstall()
         {
             _managing = true;
-            Clear("야고비 제거");
+            Clear("야고비 제거", "uninstall");
             SideSteps(-1);
             Heading("야고비를 지울까요?", "게임과 세이브는 건드리지 않아요. BepInEx는 다른 모드도 쓰니까 그대로 둬요.");
             bool all = false, reports = false;
@@ -783,14 +819,26 @@ namespace YagobiManager.UI
             {
                 State.GameRunning = Game.IsGameRunning(State.GameDir);
                 if (State.GameRunning) { MessageBox.Show(this, "FM27을 끈 뒤 다시 눌러 주세요.", "야고비"); return; }
-                UninstallNotes = Uninstaller.Run(State.GameDir, all, reports);
-                ShowUninstalled();
+                Clear("야고비 제거", "removing");
+                Heading("지우고 있어요", "잠깐이면 끝나요. 창을 닫지 마세요.");
+                var bar = new Bar { Value = -1 };
+                bar.SetBounds(S(Pad), S(110), S(ContentW), S(6));
+                _main.Controls.Add(bar);
+                string game = State.GameDir;
+                Task.Run(() =>
+                {
+                    try { return Uninstaller.Run(game, all, reports); }
+                    catch (Exception ex) { return new List<string> { "일부를 지우지 못했어요: " + ex.Message }; }
+                }).ContinueWith(t =>
+                {
+                    try { BeginInvoke((Action)(() => { UninstallNotes = t.Result; ShowUninstalled(); })); } catch (Exception) { }
+                });
             });
         }
 
         internal void ShowUninstalled()
         {
-            Clear("야고비 제거");
+            Clear("야고비 제거", "removed");
             SideSteps(-1);
             var mark = new BigMark { Good = true };
             mark.SetBounds(S(Pad), S(30), S(44), S(44));
@@ -805,6 +853,7 @@ namespace YagobiManager.UI
         }
 
         internal bool RemoveLeftovers;
+        private bool _appOpened;
 
         // ───────────────────────── about ─────────────────────────
 
@@ -823,6 +872,12 @@ namespace YagobiManager.UI
         {
             if (Job != null && !Job.Finished && !Program.Shots)
             {
+                if (Job.Steps.Any(x => x.Id == "loader" && x.State == StepState.Active))
+                {
+                    MessageBox.Show(this, "모드 로더(BepInEx)를 바꾸는 중이에요. 다른 모드도 쓰는 파일이라 끝날 때까지 기다려 주세요. 보통 1분 안에 끝나요.", "야고비", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    e.Cancel = true;
+                    return;
+                }
                 if (MessageBox.Show(this, "설치가 아직 끝나지 않았어요. 멈추고 닫을까요?", "야고비", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) { e.Cancel = true; return; }
                 Job.Cancel();
             }
@@ -831,7 +886,7 @@ namespace YagobiManager.UI
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            if (Job != null && Job.Finished && Job.Error == null && Job.ReopenApp) Shell.StartOutside(Shell.AppExe);
+            if (Job != null && Job.Finished && Job.Error == null && Job.ReopenApp && !_appOpened) Shell.StartOutside(Shell.AppExe);
             if (RemoveLeftovers) Uninstaller.CleanUpAfterExit();
             base.OnFormClosed(e);
         }
@@ -920,10 +975,34 @@ namespace YagobiManager.UI
     {
         private static string File_ { get { return Path.Combine(History.Folder, "settings.txt"); } }
 
-        public static bool Previews
+        private static string Get(string key)
         {
-            get { try { return File.Exists(File_) && File.ReadAllText(File_).Contains("previews=1"); } catch (Exception) { return false; } }
-            set { try { Directory.CreateDirectory(History.Folder); File.WriteAllText(File_, "previews=" + (value ? "1" : "0")); } catch (Exception) { } }
+            try
+            {
+                if (!File.Exists(File_)) return null;
+                foreach (var line in File.ReadAllLines(File_))
+                    if (line.StartsWith(key + "=")) return line.Substring(key.Length + 1).Trim();
+            }
+            catch (Exception) { }
+            return null;
         }
+
+        private static void Set(string key, string value)
+        {
+            try
+            {
+                Directory.CreateDirectory(History.Folder);
+                var lines = File.Exists(File_) ? File.ReadAllLines(File_).Where(l => !l.StartsWith(key + "=")).ToList() : new List<string>();
+                lines.Add(key + "=" + value);
+                File.WriteAllLines(File_, lines);
+            }
+            catch (Exception) { }
+        }
+
+        public static bool Previews { get { return Get("previews") == "1"; } set { Set("previews", value ? "1" : "0"); } }
+        /// <summary>Whether the person wants the desktop icon (default yes).</summary>
+        public static bool DesktopShortcut { get { return Get("desktop") != "0"; } set { Set("desktop", value ? "1" : "0"); } }
+        /// <summary>Whether an old BepInEx (before be.785) may be replaced (default yes, as the console installer's answer).</summary>
+        public static bool ReplaceLoader { get { return Get("replaceLoader") != "0"; } set { Set("replaceLoader", value ? "1" : "0"); } }
     }
 }

@@ -96,11 +96,27 @@ jobs:
           $p2 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/repair-output.txt"
           Check 'repair (second install) exit code 0' ($p2.ExitCode -eq 0)
 
+          # Edition switch: basic → AI → basic.
+          $p3 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'ai') -Wait -PassThru -RedirectStandardOutput "$ci/switch-ai-output.txt"
+          Check 'switch to AI exit code 0' ($p3.ExitCode -eq 0)
+          Check 'AI plugin copied' (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapAI/SeasonRecapAI.dll'))
+          Check 'basic plugin switched off' ((-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'))) -and (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll.off')))
+          Check 'start menu: AI 연결 도우미.lnk' (Test-Path (Join-Path $start 'AI 연결 도우미.lnk'))
+          Check 'package is AI only' ((Test-Path (Join-Path $app 'package/ai')) -and -not (Test-Path (Join-Path $app 'package/basic')))
+          $p4 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/switch-basic-output.txt"
+          Check 'switch back to basic exit code 0' ($p4.ExitCode -eq 0)
+          Check 'basic plugin back' (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'))
+          Check 'AI plugin switched off' (-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapAI/SeasonRecapAI.dll')))
+          Check 'AI helper shortcut removed' (-not (Test-Path (Join-Path $start 'AI 연결 도우미.lnk')))
+          $hist = Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8
+          Check 'history has 4 installs' ($hist.Count -eq 4)
+
           # Uninstall (quiet), from the installed copy like Apps & Features does.
           $u = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet') -Wait -PassThru
           Start-Sleep -Seconds 5
           Check 'uninstall exit code 0' ($u.ExitCode -eq 0)
           Check 'plugin removed' (-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR')))
+          Check 'AI plugin folder removed' (-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapAI')))
           Check 'BepInEx kept' (Test-Path (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll'))
           Check 'other mod kept' (Test-Path (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll'))
           Check 'program folder removed' (-not (Test-Path (Join-Path $app 'Yagobi.exe')))
