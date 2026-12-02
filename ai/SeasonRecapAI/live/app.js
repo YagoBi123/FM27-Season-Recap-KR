@@ -13053,8 +13053,10 @@
   function sbxStat(m) {
     var L = [['TotalPossession', '점유율', 0, '%'], ['ShotsOnTarget', '유효 슈팅', 0, ''], ['Corners', '코너킥', 0, ''], ['ExpectedGoals', '기대 득점 (xG)', 2, ''], ['TotalShots', '슈팅', 0, '']].filter(function (k) { return (mcSt(m, true, k[0]) != null || mcSt(m, false, k[0]) != null) && !(k[0] === 'TotalPossession' && sbxBxStyle() === 'c'); });
     if (!L.length) return '';
-    var k = L[Math.floor(Date.now() / 5000) % L.length], a = mcSt(m, true, k[0]) || 0, b = mcSt(m, false, k[0]) || 0, tot = a + b || 1, f = function (v) { return (k[2] ? num(v, k[2]) : String(Math.round(v))) + k[3]; };
-    return '<div class="sbx-stat"><b>' + f(a) + '</b><span class="br h"><i style="width:' + (a / tot * 100).toFixed(0) + '%"></i></span><em>' + k[1] + '</em><span class="br a"><i style="width:' + (b / tot * 100).toFixed(0) + '%"></i></span><b>' + f(b) + '</b></div>';
+    var ix = Math.floor(Date.now() / 5000) % L.length, nw = state.sbxStatIx !== ix; state.sbxStatIx = ix;   // 'nw': slide in only when it changes, not on every redraw
+    var dots = L.length > 1 ? '<s class="sbx-dots">' + L.map(function (x, j) { return '<i' + (j === ix ? ' class="on"' : '') + '></i>'; }).join('') + '</s>' : '';
+    var k = L[ix], a = mcSt(m, true, k[0]) || 0, b = mcSt(m, false, k[0]) || 0, tot = a + b || 1, f = function (v) { return (k[2] ? num(v, k[2]) : String(Math.round(v))) + k[3]; };
+    return '<div class="sbx-stat' + (nw ? ' nw' : '') + '"><b>' + f(a) + '</b><span class="br h"><i style="width:' + (a / tot * 100).toFixed(0) + '%"></i></span><em>' + k[1] + dots + '</em><span class="br a"><i style="width:' + (b / tot * 100).toFixed(0) + '%"></i></span><b>' + f(b) + '</b></div>';
   }
   // The compact broadcast bug (mini window, dashboard banner): codes on slanted team colours, the competition logo between the scores.
   function sbxBug(m, K, under) {

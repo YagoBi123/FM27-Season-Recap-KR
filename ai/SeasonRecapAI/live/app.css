@@ -7075,3 +7075,13 @@ html.overlay #ovRoot.cap .cap-nm i { margin-left: 4px; }
 @keyframes bxBand { 0%, 100% { filter: none; } 50% { filter: brightness(1.35) saturate(1.2); } }
 @keyframes bxRed { to { opacity: .15; } }
 @media (prefers-reduced-motion: reduce) { .bx * { animation: none !important; } }
+/* the one-line stat under the board: slides in when it changes, dots show which of the set it is */
+.sbx-stat > em { position: relative; }
+.sbx-stat .sbx-dots { position: absolute; left: 50%; top: calc(100% + 3px); transform: translateX(-50%); display: flex; gap: 4px; text-decoration: none; }
+.sbx-stat .sbx-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .3; } .sbx-stat .sbx-dots i.on { opacity: 1; width: 12px; border-radius: 2px; background: var(--bx-tab, var(--sb-acc)); }
+.sbx-stat.nw > b, .sbx-stat.nw > em { animation: sbxStatIn .5s ease-out 1; }
+.sbx-stat.nw .br i { animation: sbxStatBar .7s ease-out 1; }
+@keyframes sbxStatIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sbxStatBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.sbx-stat .br.h i { transform-origin: right; } .sbx-stat .br.a i { transform-origin: left; }
+.sbx-stat { padding-bottom: 8px; }
