@@ -46,6 +46,7 @@ namespace Yagobi
                     }
                 }) { IsBackground = true, Name = "Yagobi show" };
                 listener.Start();
+                Application.AddMessageFilter(new LastMessage());
                 StartUiWatchdog(form);
                 Application.Run(form);
             }
@@ -60,7 +61,7 @@ namespace Yagobi
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null;
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -74,13 +75,14 @@ namespace Yagobi
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         if (lag > 2.5)
                         {
-                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last; noted = 0; stacked = false; }
+                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; YLog.Write("[멈춤] 멈춘 자리: " + UiStack(ui)); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); }
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
-                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")");
+                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")" + (cpu0 != null ? " · CPU " + CpuDelta(cpu0, CpuNow()) : ""));
+                            cpu0 = null;
                             stallFrom = DateTime.MinValue;
                         }
                         if ((now - lastAlive).TotalMinutes >= 10)
@@ -118,6 +120,31 @@ namespace Yagobi
                 return sb.ToString();
             }
             catch (Exception e) { return "?" + e.GetType().Name; }
+        }
+
+        // v5.19.2: CPU seconds of Yagobi, its WebView2 processes and FM, so a stall line says who was busy meanwhile.
+        private static System.Collections.Generic.Dictionary<string, double> CpuNow()
+        {
+            var d = new System.Collections.Generic.Dictionary<string, double>();
+            foreach (var name in new[] { "Yagobi", "msedgewebview2", "fm", "FM27" })
+            {
+                try
+                {
+                    foreach (var p in Process.GetProcessesByName(name))
+                        using (p) { try { string k = name + "#" + p.Id; d[k] = p.TotalProcessorTime.TotalSeconds; } catch (Exception) { } }
+                }
+                catch (Exception) { }
+            }
+            return d;
+        }
+        private static string CpuDelta(System.Collections.Generic.Dictionary<string, double> a, System.Collections.Generic.Dictionary<string, double> b)
+        {
+            var list = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, double>>();
+            foreach (var kv in b) { a.TryGetValue(kv.Key, out double was); double dlt = kv.Value - was; if (dlt > 0.05) list.Add(new System.Collections.Generic.KeyValuePair<string, double>(kv.Key, dlt)); }
+            list.Sort((x, y) => y.Value.CompareTo(x.Value));
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < list.Count && i < 5; i++) sb.Append(i > 0 ? ", " : "").Append(list[i].Key).Append(' ').Append(list[i].Value.ToString("0.0", CultureInfo.InvariantCulture)).Append('s');
+            return sb.Length > 0 ? sb.ToString() : "거의 없음";
         }
 
         private static bool StartedByGame() =>
@@ -1567,6 +1594,28 @@ document.getElementById('ure').onclick=function(){yPost('update:reinstall')};
                 sb.Append("]}");
             }
             return sb.ToString();
+        }
+    }
+
+    /// <summary>v5.19.2: the message the window's thread is dispatching now. A stall's stack ends in DispatchMessageW
+    /// (a native window procedure, e.g. WebView2's), so the window class and message say which one waits.</summary>
+    internal sealed class LastMessage : IMessageFilter
+    {
+        private static IntPtr _hwnd; private static int _msg; private static long _at;
+        public bool PreFilterMessage(ref Message m) { _hwnd = m.HWnd; _msg = m.Msg; _at = DateTime.UtcNow.Ticks; return false; }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr w, System.Text.StringBuilder s, int n);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
+        public static string Describe()
+        {
+            try
+            {
+                var h = _hwnd; var sb = new System.Text.StringBuilder(128);
+                if (h != IntPtr.Zero) GetClassName(h, sb, 128);
+                uint pid = 0; if (h != IntPtr.Zero) GetWindowThreadProcessId(h, out pid);
+                double ago = (DateTime.UtcNow - new DateTime(System.Threading.Interlocked.Read(ref _at), DateTimeKind.Utc)).TotalSeconds;
+                return "메시지 0x" + _msg.ToString("X4") + " → " + (sb.Length > 0 ? sb.ToString() : "창 없음") + (pid != 0 && pid != (uint)Process.GetCurrentProcess().Id ? " (다른 프로세스 " + pid + ")" : "") + ", " + ago.ToString("0.0", CultureInfo.InvariantCulture) + "초 전";
+            }
+            catch (Exception e) { return "?" + e.GetType().Name; }
         }
     }
 }

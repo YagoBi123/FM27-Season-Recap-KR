@@ -13215,15 +13215,36 @@
     for (var i = 0; i < ss.length && i < 2; i++) { if (out && (out + ss[i]).length > 78) break; out += ss[i]; }
     return esc(capCut(out || pt, 78));
   }
-  var GW_W = 760, GW_H = 230, GW_MS = 4600;
+  // The pop-up's structure follows the shop's ⚽ GOAL 연출 item (yagobi.sb.goalfx); its colours follow the scoreboard skin unless
+  // the item has its own. Higher tiers get a bigger window and much more going on (jacob: "레전더리는 얼마나 화려할지").
+  var GW_MS = 4600, GW_ST = { base: 'band', fire: 'band', sakura: 'band', neon: 'slash', slash: 'slash', bolt: 'flash', flash: 'flash', scarf: 'scarf', fwork: 'fwork', pixel: 'cards', cards: 'cards', gold: 'trophy', space: 'warp', dragon: 'dragon', phoenix: 'phoenix' },
+      GW_SZ = { band: [760, 230], slash: [760, 230], flash: [760, 230], scarf: [820, 300], fwork: [820, 300], cards: [820, 300], trophy: [900, 400], warp: [900, 400], dragon: [900, 420], phoenix: [900, 420] };
   function gwSkin() { var k = ''; try { k = String(localStorage.getItem('yagobi.sb.skin') || ''); } catch (e) { } return /^[a-z0-9]{2,12}$/.test(k) && k !== 'base' ? k : 'glass'; }
+  function gwItem() { var k = ''; try { k = String(localStorage.getItem('yagobi.sb.goalfx') || ''); } catch (e) { } return GW_ST[k] ? k : 'base'; }
+  function gwStyle() { return GW_ST[gwItem()] || 'band'; }
+  function gwSize() { return GW_SZ[gwStyle()] || GW_SZ.band; }
   function gwOn() { var c = loadJson('yagobi.overlay', {}) || {}; return c.goal !== false; }
+  var GW_FONT = { G: ['.###', '#...', '#.##', '#..#', '.###'], O: ['.##.', '#..#', '#..#', '#..#', '.##.'], A: ['.##.', '#..#', '####', '#..#', '#..#'], L: ['#...', '#...', '#...', '#...', '####'] };
+  function gwRep(n, f) { var h = ''; for (var i = 0; i < n; i++) h += f(i); return h; }
   function gwHtml(o, sample) {
-    var bits = ''; for (var i = 0; i < 18; i++) bits += '<i style="--x:' + ((i * 37) % 100) + '%;--d:' + ((i * 53) % 10) / 10 + 's;--r:' + ((i * 71) % 180) + 'deg"></i>';
-    return '<div class="gw gw-' + gwSkin() + (o.side === 'a' ? ' gw-a' : '') + (sample ? ' gw-sample' : '') + '" style="--tc:' + (o.col || '#2a6fdb') + '">'
-      + '<div class="gw-bits">' + bits + '</div>'
-      + '<div class="gw-band"><span class="gw-cr">' + mcLogo(o.logo, o.team) + '</span><div class="gw-tx"><b class="gw-goal">GOAL!</b><div class="gw-who"><em>' + esc(o.min || '') + '</em><span>' + esc(o.who || o.team || '') + '</span></div></div></div>'
-      + '<div class="gw-sc"><span>' + esc(o.home) + '</span><b>' + esc(o.hs) + '</b><i></i><b>' + esc(o.as) + '</b><span>' + esc(o.away) + '</span></div>'
+    var st = gwStyle(), it = gwItem(), sz = gwSize(), nm = String(o.who || o.team || ''), last = /[a-z]/i.test(nm) ? nm.split(/\s+/).pop().toUpperCase() : nm;
+    var crest = '<span class="gw-cr">' + mcLogo(o.logo, o.team) + '</span>', min = '<em>' + esc(o.min || '') + '</em>';
+    var who = '<div class="gw-who">' + min + '<span>' + esc(nm) + '</span></div>';
+    var sc = '<div class="gw-sc"><span>' + esc(o.home) + '</span><b>' + esc(o.hs) + '</b><i></i><b>' + esc(o.as) + '</b><span>' + esc(o.away) + '</span></div>';
+    var bits = function (n, cls) { return '<div class="gw-bits' + (cls ? ' ' + cls : '') + '">' + gwRep(n, function (i) { return '<i style="--x:' + ((i * 37) % 100) + '%;--d:' + ((i * 53) % 10) / 10 + 's;--r:' + ((i * 71) % 180) + 'deg;--k:' + (i % 7) + '"></i>'; }) + '</div>'; };
+    var body = '';
+    if (st === 'band') body = bits(18) + '<div class="gw-band">' + crest + '<div class="gw-tx"><b class="gw-goal">GOAL!</b>' + who + '</div></div>' + sc;
+    else if (st === 'slash') body = '<div class="gs-wh"></div><div class="gs-st"><i></i><i></i><i></i></div><div class="gs-bar"><b>' + esc(last) + '</b></div><div class="gs-tag">' + crest + '<b>GOAL</b>' + min + '</div>' + sc;
+    else if (st === 'flash') body = '<div class="gf-crowd"><i></i><i></i><i></i></div><div class="gf-fl">' + gwRep(26, function (i) { return '<i style="--x:' + ((i * 41) % 100) + '%;--y:' + ((i * 29) % 70) + '%;--d:' + ((i * 37) % 20) / 10 + 's"></i>'; }) + '</div><div class="gf-box">' + crest + '<b>GOAL</b></div><div class="gf-tick"><span><b>⚽ ' + esc(o.min || '') + ' ' + esc(nm) + '</b> · ' + esc(o.home) + ' ' + esc(o.hs) + '-' + esc(o.as) + ' ' + esc(o.away) + ' · <b>⚽ ' + esc(nm) + '</b></span></div>';
+    else if (st === 'scarf') body = '<div class="gc-rows">' + gwRep(3, function (r) { return '<div class="gc-row r' + r + '">' + gwRep(9, function (i) { return '<i style="--d:' + ((i * 13 + r * 7) % 10) / 10 + 's"></i>'; }) + '</div>'; }) + '</div><div class="gc-tx">' + crest + '<div><b class="gw-goal">우리 골!!</b>' + who + '</div></div>' + sc;
+    else if (st === 'fwork') body = '<div class="gk-sky">' + gwRep(7, function (i) { return '<i style="--x:' + [12, 82, 30, 66, 50, 20, 88][i] + '%;--y:' + [30, 26, 60, 58, 18, 72, 70][i] + '%;--d:' + (i * 0.38).toFixed(2) + 's;--k:' + i + '"></i>'; }) + '</div>' + '<div class="gw-band">' + crest + '<div class="gw-tx"><b class="gw-goal">GOAL!</b>' + who + '</div></div>' + sc;
+    else if (st === 'cards') { var cols = [], L = 'GOAL'.split(''); L.forEach(function (ch, k) { for (var c = 0; c < 4; c++) cols.push(GW_FONT[ch].map(function (row) { return row[c] === '#'; })); if (k < 3) cols.push([0, 0, 0, 0, 0]); });
+      body = '<div class="gd-grid">' + gwRep(5, function (r) { return gwRep(cols.length, function (c) { return '<i class="' + (cols[c][r] ? 'on' : '') + '" style="--d:' + (c * 0.06 + r * 0.03).toFixed(2) + 's"></i>'; }); }) + '</div><div class="gd-nm">' + crest + '<b>' + esc(nm) + '</b>' + min + '</div>' + sc; }
+    else if (st === 'trophy') body = '<div class="gt-rays"></div>' + bits(40, 'coins') + '<div class="gt-cup"><svg viewBox="0 0 64 80"><path d="M16 8H5c0 11 5 17 13 19M48 8h11c0 11-5 17-13 19" fill="none" stroke="#c8962a" stroke-width="5"/><path d="M14 3h36v15c0 13-8 23-18 25-10-2-18-12-18-25z" fill="#f2c94c"/><path d="M20 6h7v12c0 8 3 14 6 17-7-2-13-9-13-17z" fill="#fff1b8"/><rect x="28" y="42" width="8" height="13" fill="#e0a92e"/><rect x="18" y="55" width="28" height="8" rx="2" fill="#f2c94c"/><rect x="13" y="65" width="38" height="12" rx="2" fill="#b8841c"/></svg></div><div class="gt-tx"><b class="gw-goal">GOAL!</b>' + who + '</div>' + crest + sc;
+    else if (st === 'warp') body = '<div class="gp-warp">' + gwRep(36, function (i) { return '<i style="--a:' + (i * 10) + 'deg;--d:' + ((i * 7) % 10) / 10 + 's;--l:' + (60 + (i * 37) % 90) + 'px"></i>'; }) + '</div><div class="gp-pl"></div><div class="gp-ring"></div><div class="gt-tx"><b class="gw-goal">GOAL!</b>' + who + '</div>' + crest + sc;
+    else if (st === 'dragon') body = bits(26, 'embers') + '<div class="gg-path">' + gwRep(18, function (i) { return '<i style="--i:' + i + '"></i>'; }) + '<u></u></div><div class="gg-fire"></div><div class="gt-tx"><b class="gw-goal">GOAL!</b><div class="gg-name">' + min + '<b>' + esc(nm) + '</b></div></div>' + crest + sc;
+    else if (st === 'phoenix') body = '<div class="gt-rays"></div>' + bits(30, 'feathers') + '<div class="gx-bird"><svg class="w l" viewBox="0 0 200 120"><path d="M200 70C160 60 120 20 20 0 50 20 70 34 84 44 50 40 26 44 0 58 40 56 70 60 96 66 70 72 46 86 30 110 70 92 110 82 150 84 170 84 190 80 200 76Z" fill="#ffb21e"/><path d="M200 72C170 66 140 44 90 34 112 46 126 56 136 64 110 64 92 70 76 80 110 74 150 76 200 76Z" fill="#fff1b8"/></svg><svg class="w r" viewBox="0 0 200 120"><path d="M200 70C160 60 120 20 20 0 50 20 70 34 84 44 50 40 26 44 0 58 40 56 70 60 96 66 70 72 46 86 30 110 70 92 110 82 150 84 170 84 190 80 200 76Z" fill="#ffb21e"/><path d="M200 72C170 66 140 44 90 34 112 46 126 56 136 64 110 64 92 70 76 80 110 74 150 76 200 76Z" fill="#fff1b8"/></svg><i class="bd"></i></div><div class="gt-tx"><b class="gw-goal">GOAL!</b>' + who + '</div>' + crest + sc;
+    return '<div class="gw gs-' + st + ' gw-' + gwSkin() + (it !== 'base' ? ' gi-' + it : '') + (o.side === 'a' ? ' gw-a' : '') + (sample ? ' gw-sample' : '') + '" style="--tc:' + (o.col || '#2a6fdb') + ';width:' + sz[0] + 'px;height:' + sz[1] + 'px">' + body
       + (sample ? '<div class="gw-mv"><span>✥ 끌어서 옮기세요 · 골 연출 위치</span><button type="button" data-ovdone="1">완료</button></div>' : '') + '</div>';
   }
   function gwTick(d) {
@@ -13243,9 +13264,9 @@
     }
     var mv = !!state.ovMove, sh = G.show && now - G.show.at < GW_MS && gwOn() ? G.show : null;
     if (mv) sh = { side: 'h', who: 'Kemp', team: (m && (mh ? m.home : m.away)) || '우리 팀', logo: m ? (mh ? m.homeLogo : m.awayLogo) : null, min: "63'", home: (m && m.home) || '우리 팀', away: (m && m.away) || '상대 팀', hs: '2', as: '1' };
-    var key = sh ? (mv ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '') + '|' + gwSkin() : '';
+    var key = sh ? (mv ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '') + '|' + gwSkin() + '|' + gwItem() : '';
     if (root.__k !== key) { root.__k = key; root.innerHTML = sh ? gwHtml(sh, mv) : ''; }
-    var msg = sh ? 'ov:show:' + GW_W + 'x' + GW_H : 'ov:hide';
+    var msg = sh ? 'ov:show:' + gwSize()[0] + 'x' + gwSize()[1] : 'ov:hide';
     if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
     if (sh && !mv && !state.gwT) state.gwT = setTimeout(function () { state.gwT = 0; try { gwTick(state.data); } catch (e) { } }, GW_MS - (now - sh.at) + 50);
   }
@@ -13659,7 +13680,8 @@
   function sbxSkin() { var m = /(?:^|\s)ysk-sbst-([a-z0-9]+)/.exec(document.body ? document.body.className : ''); return m ? m[1] : ''; }
   // a skin bought or tried on in the shop shows at once (the board otherwise redraws only when the game's data changes)
   try { window.addEventListener('yagobi:skins', function () { var v = sbxBxStyle(); [].forEach.call(document.querySelectorAll('.bx'), function (b) { var c = b.className.replace(/\bbxv-[a-z]\b/, 'bxv-' + v); if (c !== b.className) b.className = c; }); }); } catch (e) { }
-  function sbxBxStyle() { var k = sbxSkin(), v = !k || k === 'base' ? 'e' : SBST_LOOK[k] || 'a'; try { if (localStorage.getItem('yagobi.sb.skin') !== (k || 'base')) localStorage.setItem('yagobi.sb.skin', k || 'base'); } catch (e) { } return v; }
+  function sbxGoalItem() { var m = /(?:^|\s)ysk-goal-([a-z0-9]+)/.exec(document.body ? document.body.className : ''); return m ? m[1] : 'base'; }
+  function sbxBxStyle() { var k = sbxSkin(), v = !k || k === 'base' ? 'e' : SBST_LOOK[k] || 'a'; try { if (localStorage.getItem('yagobi.sb.skin') !== (k || 'base')) localStorage.setItem('yagobi.sb.skin', k || 'base'); var gi = sbxGoalItem(); if (localStorage.getItem('yagobi.sb.goalfx') !== gi) localStorage.setItem('yagobi.sb.goalfx', gi); } catch (e) { } return v; }
   function sbxBx(m, live, K, lg, gh, ga, ev, lt) {
     var rc = function (home) { var n = (ev || []).filter(function (e) { return e.k === 'red' && !!e.home === home; }).length; return n ? '<span class="bx-rc" title="퇴장 ' + n + '명">' + new Array(n + 1).join('<i></i>') + '</span>' : ''; };
     // a digit that just changed pops, a red card that just came flashes (for a few seconds, through the re-renders)
@@ -13777,7 +13799,7 @@
     var fin = /^(?:.*\s)?(?:결승|final)$|^결승|결승전/i.test(String(m.stage || '')) && !/준결승|semi|quarter/i.test(String(m.stage || '')), gl = live ? sbxGoal(m) : '';
     var LT = live ? sbxLower(m, ev) : '';   // event lower-third: drawn once, laid over the board (inside .bx) so the board never changes height
     var BM = bigmOf(null, m), bmi = bgmIntro(m, BM, live);
-    return '<div' + sbxAttrs(m, K).replace('class="', 'class="mtc-sb ' + (fin ? 'sbx-final ' : '') + (BM ? 'ybm ybm-' + BM.kind + ' ybm-h' + BM.heat + ' ' : '') + (bmi ? 'bgm-on ' : '') + (gl ? 'sbx-goal sbx-goal-' + gl + ' ' : '')) + '><span class="sbx-deco" aria-hidden="true"><i></i><i></i><i></i>' + (lg ? '<img class="sbx-wm" src="' + lg + '" alt="" onerror="this.remove()">' : '') + '</span><span class="ysk-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sbx-tc h"></span><span class="sbx-tc a"></span>'
+    return '<div' + sbxAttrs(m, K).replace('class="', 'class="mtc-sb ' + (fin ? 'sbx-final ' : '') + (BM ? 'ybm ybm-' + BM.kind + ' ybm-h' + BM.heat + ' ' : '') + (bmi ? 'bgm-on ' : '') + (gl ? 'sbx-goal sbx-goal-' + gl + ' ' : '')) + '><span class="sbx-deco" aria-hidden="true"><i></i><i></i><i></i>' + (lg ? '<img class="sbx-wm" src="' + lg + '" alt="" onerror="this.remove()">' : '') + '</span><span class="ysk-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="ysk-tier" aria-hidden="true"></span><span class="sbx-tc h"></span><span class="sbx-tc a"></span>'
       + (gl ? (function () { var hm = gl === 'h', who = ''; (ev || []).slice().reverse().some(function (e) { if (e.k === 'goal' && !!e.home === hm) { who = e.who ? cleanName(e.who) : ''; return true; } return false; }); return '<span class="sbx-gl ' + gl + '" aria-hidden="true">' + mcLogo(hm ? m.homeLogo : m.awayLogo, hm ? m.home : m.away) + '<b>GOAL</b><small>' + esc(who || (hm ? m.home : m.away)) + '</small></span>'; })() : '') + (BM ? '<span class="bgm-tag" title="' + esc(BM.label + (BM.sub !== BM.label ? ' · ' + BM.sub : '')) + '"><i>' + BM.icon + '</i><b>' + esc(BM.tag) + '</b>' + (BM.sub !== BM.label ? '<small>' + esc(BM.sub) + '</small>' : '') + '</span><span class="bgm-edge" aria-hidden="true"></span>' + bmi : fin ? '<span class="sbx-fin" aria-hidden="true">🏆 결승</span>' : '')
       + '<button type="button" class="sbx-sty" data-sbsty title="스코어보드 스타일 바꾸기 (대회별 · 올드스쿨 2012)">🎨</button>'
       + '<div class="sbx-old" aria-hidden="true"><span class="ob"><i></i></span><span class="on h">' + esc(m.home) + '</span><b class="os">' + hs + '<i>-</i>' + as + '</b><span class="on a">' + esc(m.away) + '</span><span class="oc">' + esc(live ? (String(m.time || '').replace(/\+.*$/, '') || 'LIVE') : '종료') + (live && /\+\s*\d+/.test(String(m.time || '')) ? '<em>+' + String(m.time).match(/\+\s*(\d+)/)[1] + '</em>' : '') + '</span></div>'
