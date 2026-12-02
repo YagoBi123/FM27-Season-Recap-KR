@@ -553,7 +553,7 @@
     var opp = oppOutlook(C), mood = { good: cnt.good, mid: cnt.mid, risk: cnt.warn + cnt.bad }, tot = Math.max(1, C.on.length);
     var right = '<div class="ht-col ht-subs"><h3>🔁 교체 · 전술 <small><span class="ht-dots">' + dots + '</span> ' + Math.max(0, free) + '명 남음' + (c.gStops != null ? ' · 기회 ' + c.gStops + '번' : '') + ' (하프타임 교체는 기회 안 써요)</small></h3>'
       + pitch(C, P) + subH + (C.bench.length ? '<div class="ht-sub-h">후보 · 후보를 누른 다음 경기장의 선수를 누르면 교체</div><div class="ht-bench">' + bench + '</div>' : '<p class="ht-mu">후보 명단을 기다리는 중이에요.</p>')
-      + '<h3 style="margin-top:12px">🎛️ 후반 전술 <small>고른 건 후반 시작 전에 FM에서 같이 바꿔요</small></h3><div class="ht-tones">' + tw.map(function (t) { return '<button class="ht-tone' + (P.tw[t[0]] ? ' on' : '') + '" data-ht-tw="' + esc(t[0]) + '">' + esc(t[1]) + (t[2] ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div>'
+      + '<h3 style="margin-top:12px">🎛️ 후반 전술 <small>고른 건 보낼 때 FM에 바로 적용돼요</small></h3><div class="ht-tones">' + tw.map(function (t) { return '<button class="ht-tone' + (P.tw[t[0]] ? ' on' : '') + '" data-ht-tw="' + esc(t[0]) + '">' + esc(t[1]) + (t[2] ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div>'
       + '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') + '</div>'
       + '<div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:#3ccf7a"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:#3a465a"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:#ff9a3c"></u></div>'
       + '<div class="ht-leg"><span>👍 좋음 ' + mood.good + '</span><span>🤷 무반응 ' + mood.mid + '</span><span>⚠ 위험 ' + mood.risk + '</span></div></div>'
@@ -684,6 +684,42 @@
       + (K.adv ? '<div class="ht-kr ht-kadv">🧢 <b>' + esc(window.YG.coachName ? window.YG.coachName() : '비서') + '</b> ' + esc(K.adv) + '</div>' : '') + '</div>';
   }
 
+  // ── FM 전술 조정 (tactical tweaks): FM's own toggle, sent by the mod (/api/match/tweak) ──
+  var TWEAKS = [
+    ['LockItDown', '🔒 수비를 잠가라'], ['TakeABreather', '😮‍💨 숨 좀 돌려라'], ['PlayWithMorePatience', '🐢 더 인내심 있게'], ['PlayWithMoreUrgency', '⚡ 더 급하게'],
+    ['ThrowTheKitchenSink', '🚀 총공세'], ['MakeSomethingHappen', '✨ 뭔가 만들어 봐'], ['ExploitTheWidth', '↔️ 폭을 활용해'], ['GoNarrower', '↕️ 좁게 가'],
+    ['PressAggressively', '🔥 강하게 압박'], ['PressLessAggressively', '🧊 압박을 줄여'], ['GoLong', '🎯 길게 차'], ['PlayOutTheBack', '🧱 뒤에서부터 빌드업'],
+    ['KeepItSimple', '📏 단순하게'], ['ExpressYourself', '🎨 자유롭게'], ['GetPhysical', '💪 몸으로 부딪쳐'], ['Disrupt', '🪤 흐름 끊기'],
+    ['StickToThePlan', '📋 계획대로'], ['SwapWings', '🔁 윙 위치 바꾸기'], ['GkUpForSetPieces', '🧤 세트피스에 GK 올리기']
+  ];
+  var TW_OF = { lock: 'LockItDown', breath: 'TakeABreather', patience: 'PlayWithMorePatience', urgency: 'PlayWithMoreUrgency', width: 'ExploitTheWidth', press: 'PressAggressively', sink: 'ThrowTheKitchenSink', something: 'MakeSomethingHappen' };
+  var twOn = {};
+  function twReq(k) { if (k.indexOf('ease:') === 0) return { tweak: 'EaseOff', player: k.slice(5) }; return TW_OF[k] ? { tweak: TW_OF[k] } : null; }
+  function tweakSend(reqs, done) {
+    if (!reqs.length) { done(true, ''); return; }
+    fetch('/api/match/tweak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tweaks: reqs }) })
+      .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error(j && j.error || 'bad'); var n = 0; (function poll() { setTimeout(function () { fetch('/api/match/tweak').then(function (r) { return r.json(); }).then(function (s2) { if (s2.state === 'queued' && n++ < 20) { poll(); return; } done(s2.state === 'sent', s2.state === 'sent' ? '🎛️ 전술 조정 ' + s2.ok + '개를 FM에 적용했어요' : '전술 조정을 못 넣었어요: ' + ((s2.lines || []).slice(-1)[0] || s2.state)); }).catch(function () { done(false, '전술 조정 결과를 못 읽었어요'); }); }, 400); })(); })
+      .catch(function (e) { done(false, String(e && e.message) === 'old' ? '전술 조정은 야고비 모드 업데이트(FM을 끈 뒤 설치) 뒤에 돼요' : '전술 조정을 보내지 못했어요: ' + (e && e.message || e)); });
+  }
+  // In-match card on the live screen: every FM team tweak, one tap = on/off in FM.
+  var TWS = { id: null, on: {}, msg: '', busy: false };
+  function twSlot(d, m) {
+    if (!m || !m.live || m.done || H.open) return '';
+    if (TWS.id !== mid(m)) TWS = { id: mid(m), on: {}, msg: '', busy: false };
+    css();
+    return '<div class="ht-tws"><div class="ht-kh">🎛️ <b>전술 조정</b> <small>누르면 FM에 바로 켜고 꺼요</small>' + (TWS.busy ? ' <small>⏳</small>' : '') + '</div><div class="ht-tones">'
+      + TWEAKS.map(function (t) { return '<button class="ht-tone' + (TWS.on[t[0]] ? ' on' : '') + '" data-twk="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'
+      + (TWS.msg ? '<p class="ht-mu" style="margin:6px 0 0">' + esc(TWS.msg) + '</p>' : '') + '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-twk]'); if (!b || TWS.busy) return;
+    var id = b.getAttribute('data-twk'), off = !!TWS.on[id];
+    TWS.busy = true; TWS.msg = ''; try { Y.liveSlot('htw', twSlot, 'stats'); } catch (er) { }
+    tweakSend([{ tweak: id, off: off }], function (ok, msg) { TWS.busy = false; if (ok) { if (off) delete TWS.on[id]; else TWS.on[id] = 1; } TWS.msg = ok ? (off ? '꺼졌어요 · ' : '켜졌어요 · ') + (TWEAKS.filter(function (t) { return t[0] === id; })[0] || ['', id])[1] : msg; try { Y.liveSlot('htw', twSlot, 'stats'); } catch (er) { } });
+  });
+  try { Y.liveSlot('htw', twSlot, 'stats'); } catch (e) { }
+
   function send() {
     var d = Y.state.data, m = d.liveMatch.match, C = ctx(d, m), P = H.plan;
     if (H.pre) {
@@ -701,12 +737,19 @@
     var t = tone(P.team), line = teamLines(C, P)[P.line] || '', mn = MANNERS.filter(function (x) { return x[0] === P.manner; })[0];
     var todo = '<li>🗣️ 팀 토크 → <b>' + t[1] + ' ' + t[2] + '</b>' + (mn ? ' · 말투 <b>' + mn[1] + '</b>' : '') + ' · "' + esc(line) + '"</li>'
       + C.on.filter(function (p) { return P.per[p.name]; }).map(function (p) { var x = tone(P.per[p.name]); return '<li>👤 ' + esc(last(p.name)) + ' → <b>' + x[1] + ' ' + x[2] + '</b> · ' + esc(oneLine(P, P.per[p.name], P.perLine[p.name])) + '</li>'; }).join('')
-      + tw.map(function (x) { return '<li>🎛️ ' + esc(x[1]) + '</li>'; }).join('');
+      ;
+    var twTodo = tw.map(function (x) { return '<li>🎛️ ' + esc(x[1]) + '</li>'; }).join('');
     var subsDone = function (ok, msg) {
-      H.sending = false;
-      H.sent = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + '<p><b>FM에서 이것만 눌러 주세요</b> (팀 토크·전술 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="ht-btn" data-ht="fm">🎮 FM으로 가기</button>' : '') + '</p><ul>' + todo + '</ul>';
-      if (ok) P.subs = [];
-      draw();
+      H.sending = true; draw();
+      var reqs = tw.map(function (x) { return twReq(x[0]); }).filter(Boolean);
+      tweakSend(reqs, function (tok, tmsg) {
+        H.sending = false;
+        H.sent = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + (reqs.length ? '<p class="' + (tok ? 'ok' : 'bad') + '">' + esc(tmsg) + '</p>' : '')
+          + '<p><b>FM에서 이것만 눌러 주세요</b> (팀 토크 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="ht-btn" data-ht="fm">🎮 FM으로 가기</button>' : '') + '</p><ul>' + todo + (tok ? '' : twTodo) + '</ul>';
+        if (ok) P.subs = [];
+        if (tok) tw.forEach(function (x) { twOn[x[0]] = 1; });
+        draw();
+      });
     };
     if (!P.subs.length) { subsDone(true, ''); return; }
     H.sending = true; draw();
@@ -769,7 +812,7 @@
       '.ht-ov{position:fixed;inset:0;z-index:80;background:rgba(4,8,16,.72);display:flex;align-items:flex-start;justify-content:center;padding:2vh 1vw;overflow:auto}',
       '.ht-pop{--ln:var(--line,#223047);--cd:var(--card,#121c2c);--cd2:color-mix(in srgb,var(--card,#121c2c) 80%,#2d3c58);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);width:min(1440px,98vw);background:var(--bg,#0b1220);border:1px solid var(--ln);border-radius:18px;box-shadow:0 30px 80px #000a;overflow:hidden;color:var(--tx);font-size:13px}',
       '.ht-hd{display:flex;align-items:center;gap:16px;padding:14px 20px;background:linear-gradient(90deg,#3a0f18,var(--cd) 45%,#1b2033);border-bottom:1px solid var(--ln)}',
-      '.ht-tag.pre{background:#4ea1ff}.ht-sc small{font-size:12px;color:var(--mu);font-weight:600;margin-left:4px}.ht-tr2{display:grid;grid-template-columns:22px minmax(0,1fr) auto 40px;white-space:nowrap;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:12.5px}.ht-tr2.me{background:#4ea1ff1f}.ht-tr2 b{font-size:15px}.ht-tr2 span{overflow:hidden;text-overflow:ellipsis;font-weight:700}.ht-tr2 em{font-style:normal;color:var(--mu)}.ht-tr2 strong{text-align:right}.ht-tag{background:#ff5d6c;color:#fff;font-weight:800;border-radius:7px;padding:3px 9px;font-size:12px}',
+      '.ht-tws{--ln:var(--line,#223047);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);color:var(--tx);padding:10px 12px;border:1px solid var(--line,#223047);border-radius:12px;background:var(--card,#121c2c)}.ht-tws .ht-tones{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ht-tws small{color:var(--muted,#8a98ad);font-weight:500}.ht-tag.pre{background:#4ea1ff}.ht-sc small{font-size:12px;color:var(--mu);font-weight:600;margin-left:4px}.ht-tr2{display:grid;grid-template-columns:22px minmax(0,1fr) auto 40px;white-space:nowrap;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:12.5px}.ht-tr2.me{background:#4ea1ff1f}.ht-tr2 b{font-size:15px}.ht-tr2 span{overflow:hidden;text-overflow:ellipsis;font-weight:700}.ht-tr2 em{font-style:normal;color:var(--mu)}.ht-tr2 strong{text-align:right}.ht-tag{background:#ff5d6c;color:#fff;font-weight:800;border-radius:7px;padding:3px 9px;font-size:12px}',
       '.ht-sc{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}.ht-sc .logo{width:30px;height:30px;object-fit:contain}.ht-sc .n{font-size:28px;background:#0006;border-radius:8px;padding:1px 12px}',
       '.ht-st{margin-left:auto;display:flex;gap:16px;color:var(--mu);font-size:12px}.ht-st b{color:var(--tx);font-size:14px;display:block;text-align:center}',
       '.ht-x{background:none;border:0;color:var(--mu);font-size:18px;cursor:pointer;margin-left:6px}',

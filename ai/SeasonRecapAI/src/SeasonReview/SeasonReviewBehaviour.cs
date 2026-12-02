@@ -143,6 +143,7 @@ namespace SeasonReview
             {
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
                 _subWriter.Tick(); // v5.18 Quick Sub: substitutions asked for on the dashboard (never throws)
+                if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 if (LiveMatch.LiveNow) PitchFeed.Tick(); // v5.18: live 2D pitch, only while a page watches (never throws)
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag

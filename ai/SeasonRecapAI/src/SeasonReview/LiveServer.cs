@@ -235,6 +235,17 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Queue(body));
                         return;
                     }
+                    if (method == "POST" && path == "/api/match/tweak")
+                    {
+                        string body = ReadBody(stream, rest, length);
+                        Send(stream, 200, "application/json; charset=utf-8", TweakWrite.Queue(body));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/match/tweak")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", TweakWrite.Status);
+                        return;
+                    }
                     if (method == "POST" && path == "/api/match/pause")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Queue());
