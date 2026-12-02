@@ -8,9 +8,9 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
-  var isMini = /[?&]mini=1/.test(location.search);
+  var isMini = /[?&]mini=1/.test(location.search), isOverlayPage = /[?&]overlay=1/.test(location.search);
   var KEY = 'yagobi.pitch';
-  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto !== false, pop: c.pop !== false, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop !== false, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
   function setCfg(k, v) { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
   function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
 
@@ -340,8 +340,8 @@
     var c = cfg();
     function row(key, title, sub) { return '<button class="ypt-row" data-ypt="set:' + key + '"><span><b>' + title + '</b><small>' + sub + '</small></span><i class="ypt-sw' + (c[key] ? ' on' : '') + '"></i></button>'; }
     p.innerHTML = '<div class="ypt-pop-h">2D 경기장 설정</div>'
-      + row('auto', '하이라이트 때 자동으로 열기', '하이라이트가 시작되면 이 화면이 열려요')
-      + row('pop', '야고비 창을 게임 위로 올리기', 'FM을 보다가 하이라이트 때 야고비가 앞으로 와요. 끝나면 다시 뒤로')
+      + row('auto2', '하이라이트 때 2D 크게 열기', '3D 장면이 나오면 이 큰 화면이 열려요 (기본 꺼짐)')
+      + row('pop', '하이라이트 사이엔 야고비를 앞으로', '3D 장면이 끝나면 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 키보드는 FM에 그대로')
       + row('names', '선수 이름 보기', '등번호 아래에 성을 적어요');
     p.hidden = false;
   }
@@ -391,13 +391,19 @@
     else if (S.hl) { if (!S.hlOffAt) S.hlOffAt = Date.now(); if (Date.now() - S.hlOffAt > 2500 || !live) S.hl = false; } // FM leaves the 3D scene for a moment between clips
     if (S.hl && !was) {
       if (cfg().auto && !S.open && !S.dismissed && !S.unavail) openPitch('auto');
-      else if (S.open && S.mode === 'auto' && cfg().pop) popOn();
     }
+    // v5.18.2 (jacob: "하이라이트 때는 야고비가 위로, 3D로 들어가면 FM이 위로"): the normal Yagobi window comes up over the
+    // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.
+    // Only while the match clock runs: paused for tactics or a team talk, FM stays in front.
+    if (m && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
+    var running = live && Date.now() - (S.clkAt || 0) < 4000;
+    if (cfg().pop && !isOverlayPage) { if (running && !S.hl) { if (!S.betweenAt) S.betweenAt = Date.now(); if (Date.now() - S.betweenAt > 1500) { if (!S.popped) popOn(); else host('pop:keep'); } } else { S.betweenAt = 0; popOff(); } }
     if (!S.hl && was) {
       S.dismissed = false;
       if (S.open && S.mode === 'auto') closePitch();
     }
     if (!live && S.open && S.mode === 'auto') closePitch();
+    if (!live) popOff();
     if (!live) { S.frames = []; S.teams = null; S.range = null; }
     if (S.open) header();
     launcher();
