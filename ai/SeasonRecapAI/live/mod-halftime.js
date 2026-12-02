@@ -10,7 +10,7 @@
    Stored in this browser only: careerKey 'htlog' (past half-times). */
 (function () {
   'use strict';
-  var Y = window.YG; if (!Y) return;
+  var Y = window.YG; if (!Y || Y.mods.halftime) return;   // loaded once (app.js and the 교체 bar may both ask)
   var esc = Y.esc, cleanName = Y.cleanName;
   function last(n) { try { return Y.lastName(n); } catch (e) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || n; } }
 

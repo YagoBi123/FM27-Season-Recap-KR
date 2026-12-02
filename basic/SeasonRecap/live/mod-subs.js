@@ -278,7 +278,7 @@
   var htLoad = 0;
   function htHook(d, m, mineHome) {
     try {
-      if (!Y.mods.halftime && !htLoad) { htLoad = 1; var sc = document.createElement('script'); sc.src = '/mod-halftime.js?b=' + Date.now(); document.head.appendChild(sc); }
+      if (!Y.mods.halftime && !htLoad && !document.querySelector('script[src*="mod-halftime"]')) { htLoad = 1; var sc = document.createElement('script'); sc.src = '/mod-halftime.js?b=' + Date.now(); document.head.appendChild(sc); }
       var H = Y.mods.halftime; if (!H) return '';
       H.tick();
       return H.isHT(m) ? '<button class="qs-htb" data-ht-open="1">🏟️ 하프타임 열기</button>' : '';
