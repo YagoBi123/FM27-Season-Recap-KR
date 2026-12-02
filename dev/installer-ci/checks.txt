@@ -12,7 +12,7 @@ PASS  game folder remembered
 PASS  Apps & Features entry
       DisplayName            DisplayVersion UninstallString | -----------            -------------- --------------- | Yagobi · 야고비 (FM27) 5.18.1         "C:\Users\runneradmin\AppData\Local\Programs\Yagobi\Yagobi-Setup.exe" --uninstall
 PASS  start menu: Yagobi.lnk
-FAIL  start menu: 야고비 설치·관리.lnk
+PASS  start menu: 야고비 설치·관리.lnk
 PASS  history written
 PASS  version kept for going back
 PASS  repair (second install) exit code 0
