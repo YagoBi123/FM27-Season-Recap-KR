@@ -44,6 +44,21 @@ namespace SeasonReview
                 lines.Add("조정 항목 " + all.Count + "개");
                 foreach (var it in items)
                 {
+                    // "slot:N" (0-based) = FM's own 전술 1/2/3 buttons: EventFmxSetTacticSlot on the match tactic with a number,
+                    // exactly what the UI sent in the spy log (target = match tactic, data = num:1 then num:0).
+                    if (it.Tweak.StartsWith("slot:", StringComparison.Ordinal))
+                    {
+                        if (!int.TryParse(it.Tweak.Substring(5), out int sl) || sl < 0 || sl > 2) { lines.Add(it.Tweak + ": 잘못된 번호"); continue; }
+                        var target = tactic.TryCast<SI.Interop.InteropReference>();
+                        if (target == null) { lines.Add("전술 대상이 아니에요"); continue; }
+                        var ev = FM.GamePlugin.EventToPlugin.GetPooled();
+                        ev.ID = Compat.Event("EventFmxSetTacticSlot");
+                        ev.Target = target;
+                        ev.DataToSend = TypedValue.Create(sl);
+                        events.SendEvent(ev);
+                        ok++; lines.Add("전술 " + (sl + 1) + "번으로 바꾸기 보냄");
+                        continue;
+                    }
                     bool indiv = !string.IsNullOrEmpty(it.Player);
                     var entry = all.FirstOrDefault(e => { try { return e.TweakID.ToString() == it.Tweak && (e.Axis == FM.UI.TacticalTweakAxis.Individual) == indiv; } catch (Exception) { return false; } })
                         ?? all.FirstOrDefault(e => { try { return e.TweakID.ToString() == it.Tweak; } catch (Exception) { return false; } });

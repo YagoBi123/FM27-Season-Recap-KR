@@ -401,10 +401,23 @@
     }).join('') + '</div>';
   }
   function opsList(M) {
-    if (!B.ops.length && !Object.keys(B.tw).length) return '<p class="bd-empty">선수를 끌어서 다른 선수 위에 놓으면 자리를 바꾸고, 후보를 경기장에 놓으면 교체예요. 눌러서 두 명을 골라도 돼요.</p>';
+    var sl = B.slot != null ? '<div class="bd-op slot"><span>📋 FM 전술 <b>' + (B.slot + 1) + '번</b>으로 바꾸기</span><button data-bd-slot="' + B.slot + '" title="빼기">✕</button></div>' : '';
+    if (sl) return '<div class="bd-ops">' + sl + '</div>' + opsList0(M);
+    return opsList0(M);
+  }
+  function opsList0(M) {
+    if (!B.ops.length && !Object.keys(B.tw).length) return B.slot != null ? '' : '<p class="bd-empty">선수를 끌어서 다른 선수 위에 놓으면 자리를 바꾸고, 후보를 경기장에 놓으면 교체예요. 눌러서 두 명을 골라도 돼요.</p>';
     var k = K(), TW = k ? k.TWEAKS : [];
     return '<div class="bd-ops">' + B.ops.map(function (o, i) { return '<div class="bd-op ' + o.t + '"><span>' + (o.t === 'move' ? '📐 <b>' + esc(last(o.n)) + '</b> → ' + esc(CELLS[o.to] ? CELLS[o.to].pos + ' (' + BAND_KO[CELLS[o.to].band] + ')' : o.to) + ' 자리로' : o.t === 'swap' ? '🔀 <b>' + esc(last(o.a)) + '</b> ↔ <b>' + esc(last(o.b)) + '</b> 자리 바꾸기' : '🔁 <b class="o">↓ ' + esc(last(o.out)) + '</b> → <b class="i">↑ ' + esc(last(o.in)) + '</b>') + '</span><button data-bd-x="' + i + '" title="빼기">✕</button></div>'; }).join('')
       + Object.keys(B.tw).map(function (id) { var t = TW.filter(function (x) { return x[0] === id; })[0]; return '<div class="bd-op tw"><span>🎛️ ' + esc(t ? t[1] : id) + '</span><button data-bd-tw="' + id + '">✕</button></div>'; }).join('') + '</div>';
+  }
+  // FM's three saved tactics. The game doesn't tell us which one is on, so we show the last one 야고비 switched to.
+  function curSlot() { try { var v = localStorage.getItem('yagobi.board.slot'); return v == null ? null : +v; } catch (e) { return null; } }
+  function slotBar(M) {
+    var cur = curSlot();
+    return '<div class="bd-slots" title="' + (M.live ? 'FM에 저장해 둔 전술 1·2·3 중에서 고르기 · 적용 버튼을 누르면 바뀌어요' : '경기 중에만 바꿀 수 있어요') + '"><small>전술</small>' + [0, 1, 2].map(function (i) {
+      return '<button data-bd-slot="' + i + '"' + (M.live ? '' : ' disabled') + ' class="' + (B.slot === i ? 'pend' : '') + (B.slot == null && cur === i ? ' on' : '') + '">' + (i + 1) + '</button>';
+    }).join('') + '</div>';
   }
   function html() {
     var d = Y.state.data, M = model(d), A = apply(M), base = apply2(M), W = warns(M, A), R = recs(M, A), d0 = lines(base.slots, M.live), d1 = lines(A.slots, M.live), k = K();
@@ -412,6 +425,7 @@
     var cn = (Y.coachName ? Y.coachName() : '비서');
     var hd = '<div class="bd-hd"><span class="bd-tag">🧩 전술판</span><div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
       + '<div class="bd-hb">' + (M.live ? '<span><b>' + (M.left == null ? '?' : Math.max(0, M.left - A.subs)) + '</b>남은 교체</span>' : '') + '<span><b>' + B.ops.length + '</b>변경</span></div>'
+      + slotBar(M)
       + '<div class="bd-vw">' + VIEWS.map(function (v) { return '<button data-bd-view="' + v[0] + '"' + (view() === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>' + '<button class="bd-btn" data-bd-do="undo"' + (B.ops.length ? '' : ' disabled') + '>↶ 되돌리기</button><button class="bd-btn" data-bd-do="reset"' + (B.ops.length || Object.keys(B.tw).length ? '' : ' disabled') + '>처음으로</button><button class="bd-x" data-bd-do="close">✕</button></div>';
     var tenBtn = M.live && M.ghosts.length && k ? '<button class="bd-ten" data-bd-do="ten">🟥 10명 대형 한 번에 넣기</button>' : '';
     var right = '<div class="bd-side">'
@@ -425,7 +439,7 @@
     var applyTxt = M.live ? (B.busy ? '⏳ FM에 넣는 중…' : '✓ FM에 적용' + (B.paused ? '하고 경기 재개' : '')) : '📋 FM 팀 선발에 옮길 목록';
     return '<div class="bd-pop">' + hd + '<div class="bd-body"><div class="bd-main">' + pitch(M, A) + bench(M, A) + '</div><div class="bd-tw"><div class="bd-twh"><b>📋 선수단</b><small>행을 끌어서 경기장에 놓아도 돼요 · 머리글을 누르면 정렬</small></div><div class="bd-tws">' + table(M, A) + '</div>' + underHtml(M, A) + '</div>' + right + '</div>'
       + '<div class="bd-ft"><span class="bd-help">끌어다 놓기 = 자리 바꾸기·교체 · 두 명 눌러도 돼요 · <kbd>T</kbd> 열기/닫기 · <kbd>Ctrl+Z</kbd> 되돌리기</span>' + (M.live ? '<span class="bd-lock" title="FM이 경기 중 포메이션·역할 변경 신호를 아직 열어 주지 않았어요">🔒 포메이션·역할 변경은 확인 중</span>' : '')
-      + (B.msg ? '<div class="bd-msg">' + B.msg + '</div>' : '') + '<button class="bd-go" data-bd-do="go"' + (B.busy || (!B.ops.length && !Object.keys(B.tw).length) ? ' disabled' : '') + '>' + applyTxt + '</button></div></div>';
+      + (B.msg ? '<div class="bd-msg">' + B.msg + '</div>' : '') + '<button class="bd-go" data-bd-do="go"' + (B.busy || (!B.ops.length && !Object.keys(B.tw).length && B.slot == null) ? ' disabled' : '') + '>' + applyTxt + '</button></div></div>';
   }
   function lg(id) { try { return id != null ? Y.clubLogo(id) : ''; } catch (e) { return ''; } }
   function apply2(M) { var o = B.ops; B.ops = []; var r = apply(M); B.ops = o; return r; }
@@ -449,7 +463,7 @@
     opts = opts || {};
     var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match, key = m ? [m.date, m.home, m.away].join('|') : 'plan';
     if (B.key !== key) { B.ops = []; B.tw = {}; B.key = key; }
-    B.open = true; B.msg = ''; B.sel = null; B.busy = false;
+    B.open = true; B.msg = ''; B.sel = null; B.busy = false; B.slot = null; B.slotMsg = '';
     var k = K();
     if (m && m.live && !m.done && opts.pause !== false && k) { if (String(m.playing) === 'True') { k.pauseFM('pause'); B.paused = true; } k.hostMsg('pop:on'); }
     if (opts.plan) { B.ops = (opts.plan.subs || []).map(function (s) { return { t: 'sub', out: s.out, in: s.in }; }); B.tw = {}; (opts.plan.tw || []).forEach(function (id) { B.tw[id] = 1; }); }
@@ -495,13 +509,23 @@
       B.msg = '<p><b>FM 팀 선발에서 이렇게 맞춰 주세요</b> (경기 전 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="bd-btn" data-bd-do="fm">🎮 FM으로</button>' : '') + '</p><ul>' + A.slots.filter(function (s) { return s.man && s.orig && (s.man.name !== s.orig.name || s.moved); }).map(function (s) { return '<li><b>' + esc(s.pos) + '</b> → ' + esc(s.man.name) + (s.moved ? ' <small>(' + esc(CELLS[s.cell0] ? CELLS[s.cell0].pos : '') + '에서 옮김)</small>' : '') + (s.sub ? ' <small>(선발로)</small>' : '') + '</li>'; }).join('') + '</ul>';
       draw(); return;
     }
+    if (B.slot != null) {
+      var sl = B.slot; B.busy = true; B.msg = ''; draw();
+      k.tweakSend([{ tweak: 'slot:' + sl }], function (tok, tmsg) {
+        B.busy = false; B.slot = null; B.slotMsg = '<p class="' + (tok ? 'ok' : 'bad') + '">' + (tok ? '✓ FM 전술 ' + (sl + 1) + '번으로 바꿨어요' : esc(tmsg)) + '</p>';
+        if (tok) try { localStorage.setItem('yagobi.board.slot', String(sl)); } catch (e) { }
+        if (!tok || (!B.ops.length && !Object.keys(B.tw).length)) { B.msg = B.slotMsg; B.slotMsg = ''; draw(); if (tok) setTimeout(function () { close(true); }, 1600); return; }
+        sendAll();
+      });
+      return;
+    }
     var pairs = [], subs = [];
     var moves = B.ops.filter(function (o) { return o.t === 'move'; });
     B.ops.forEach(function (o) { if (o.t === 'move') return; if (o.t === 'swap') pairs.push({ out: o.a, in: o.b, swap: true }); else { pairs.push({ out: o.out, in: o.in }); subs.push({ out: o.out, in: o.in }); } });
     var tw = Object.keys(B.tw).map(function (id) { return { tweak: id }; });
     B.busy = true; B.msg = ''; draw();
     var fin = function (lines, ok) {
-      B.busy = false; if (moves.length) lines.push('<p>📐 포메이션 바꾸기 ' + moves.length + '개는 FM 신호를 확인하는 중이라 아직 계획으로만 남겨 뒀어요</p>'); B.msg = lines.join('');
+      B.busy = false; if (B.slotMsg) { lines.unshift(B.slotMsg); B.slotMsg = ''; } if (moves.length) lines.push('<p>📐 포메이션 바꾸기 ' + moves.length + '개는 FM 신호를 확인하는 중이라 아직 계획으로만 남겨 뒀어요</p>'); B.msg = lines.join('');
       if (ok) { try { var Q = Y.mods.subs._state; subs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { } B.ops = moves; B.tw = {}; }
       draw();
       if (ok && !moves.length) setTimeout(function () { close(true); }, 1600);
@@ -574,11 +598,12 @@
     var ov = document.getElementById('bdOv'); if (!ov || !ov.contains(t)) return;
     if ((b = t.closest('[data-bd-do]'))) {
       var k = b.getAttribute('data-bd-do');
-      if (k === 'close') close(true); else if (k === 'undo') { B.ops.pop(); B.msg = ''; draw(); } else if (k === 'reset') { B.ops = []; B.tw = {}; B.msg = ''; draw(); }
+      if (k === 'close') close(true); else if (k === 'undo') { B.ops.pop(); B.msg = ''; draw(); } else if (k === 'reset') { B.ops = []; B.tw = {}; B.slot = null; B.msg = ''; draw(); }
       else if (k === 'go') sendAll(); else if (k === 'fm') { try { Y.fmFront(); } catch (er) { } }
       else if (k === 'ten') { var M = B._M, kk = K(); if (M && M.X && kk) { var g = M.ghosts[0], P = kk.crPlan(M.X, { kind: 'red', name: g.name, pos: g.pos }); B.ops = B.ops.filter(function (o) { return o.t !== 'sub'; }).concat(P.subs.map(function (s) { return { t: 'sub', out: s.out, in: s.in }; })); P.tw.forEach(function (id) { B.tw[id] = 1; }); B.msg = '<p>' + P.why.map(esc).join('<br>') + '</p>'; draw(); } }
       return;
     }
+    if ((b = t.closest('[data-bd-slot]'))) { var si = +b.getAttribute('data-bd-slot'); B.slot = B.slot === si || (B.slot == null && curSlot() === si) ? null : si; B.msg = ''; draw(); return; }
     if ((b = t.closest('[data-bd-x]'))) { B.ops.splice(+b.getAttribute('data-bd-x'), 1); draw(); return; }
     if ((b = t.closest('[data-bd-tw]'))) { delete B.tw[b.getAttribute('data-bd-tw')]; draw(); return; }
     if ((b = t.closest('[data-bd-under]'))) { try { localStorage.setItem('yagobi.board.under', b.getAttribute('data-bd-under')); } catch (er) { } draw(); return; }
@@ -728,6 +753,7 @@
       '.bd-cell.b-ST,.bd-cell.b-AM{border-color:#ffd43b99}.bd-cell.b-M{border-color:#3ccf7a99}.bd-cell.b-DM,.bd-cell.b-D{border-color:#ff6b6b99}.bd-cell.fit3{background:#3ccf7a33;border-style:solid;border-color:#3ccf7a;color:#fff}.bd-cell.fit2{background:#f0b04a26}.bd-cell.hov{transform:translate(-50%,-50%) scale(1.12);background:#4ea1ff55;border-color:#fff;border-style:solid;color:#fff}',
       '.bd-pitch.grid .bd-pk:not(.lift){opacity:.55}.bd-pitch.grid .bd-pk.hov{opacity:1}.bd-arr path.mvp{stroke:#ffd43b;stroke-dasharray:2 1.4}.bd-drag[data-to]::after{content:"→ " attr(data-to);position:absolute;left:50%;top:-22px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#071322;background:#ffd43b;border-radius:6px;padding:1px 7px;white-space:nowrap}',
       '.bd-op.move{border-left-color:#ffd43b}',
+      '.bd-slots{display:flex;align-items:center;gap:3px;padding:3px 4px 3px 9px;border-radius:10px;background:#0b1424;border:1px solid #233350}.bd-slots small{font-size:11px;color:#8a98ad;margin-right:3px}.bd-slots button{font:inherit;font-size:12.5px;font-weight:800;width:28px;height:26px;border-radius:7px;border:0;background:#16233b;color:#c8d4e6;cursor:pointer}.bd-slots button.on{background:#4ea1ff;color:#071322}.bd-slots button.pend{background:#ffd43b;color:#071322;box-shadow:0 0 0 2px #ffd43b55}.bd-slots button:disabled{opacity:.4;cursor:default}.bd-op.slot{border-left-color:#ffd43b}',
       // footer
       '.bd-ft{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #233350;background:#0d1628}.bd-help{font-size:11.5px;color:var(--mu,#8a98ad)}.bd-help kbd,.bd-open kbd{font:inherit;font-size:10px;border:1px solid #3a4a66;border-radius:4px;padding:0 4px}',
       '.bd-lock{font-size:11px;color:#8a98ad;border:1px dashed #3a4a66;border-radius:8px;padding:2px 8px}',

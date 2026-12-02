@@ -81,6 +81,12 @@ namespace SeasonReview
                 }
                 try
                 {
+                    var m = typeof(FM.GamePlugin.GameInteropSubsystem).GetMethod("OpenChannel", new[] { typeof(SI.Interop.InteropReference), typeof(SI.Bindable.Reference.Core.PropertyID), typeof(SI.Bindable.Bindings.Key) });
+                    if (m != null) { _hx.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(UiSpy).GetMethod(nameof(PreOpen), BindingFlags.NonPublic | BindingFlags.Static))); n++; }
+                }
+                catch (Exception e) { Write("!! hook OpenChannel failed: " + e.GetType().Name + " " + e.Message); }
+                try
+                {
                     var m = typeof(FM.GamePlugin.GameInteropSubsystem).GetMethod("UpdateChannelData", new[] { typeof(SI.Bindable.Bindings.Key), typeof(SI.Core.TypedValue) });
                     if (m != null) { _hx.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(UiSpy).GetMethod(nameof(PreChannel), BindingFlags.NonPublic | BindingFlags.Static))); n++; }
                 }
@@ -152,12 +158,30 @@ namespace SeasonReview
 
         // A user edit of a game value (mentality, a TI toggle, a role...) goes back to the game as channel data.
         private static int _chN;
+        private static readonly System.Collections.Generic.Dictionary<string, string> _chans = new System.Collections.Generic.Dictionary<string, string>();
+        private static readonly System.Collections.Generic.Dictionary<string, int> _chCount = new System.Collections.Generic.Dictionary<string, int>();
+        private static void PreOpen(SI.Interop.InteropReference __0, SI.Bindable.Reference.Core.PropertyID __1, SI.Bindable.Bindings.Key __2)
+        {
+            try
+            {
+                if (!_on) return;
+                string k = "?", r = "null", pid = "?";
+                try { k = __2.ToString(); } catch (Exception) { }
+                try { if (__0 != null) r = __0.GetPersistentIdentity(); } catch (Exception) { }
+                try { pid = ((uint)__1).ToString(); } catch (Exception) { }
+                lock (_chans) _chans[k] = "ref=" + r + " prop=" + pid;
+            }
+            catch (Exception) { }
+        }
         private static void PreChannel(SI.Bindable.Bindings.Key __0, SI.Core.TypedValue __1)
         {
             try
             {
                 if (!_on || ++_chN > 3000) return;
                 string k = "?"; try { k = __0.ToString(); } catch (Exception) { }
+                int c; _chCount.TryGetValue(k, out c); _chCount[k] = ++c; if (c > 4 && c % 60 != 0) return; // a ticking counter would flood the log
+                string where; lock (_chans) _chans.TryGetValue(k, out where);
+                if (where != null) k += " [" + where + "]";
                 Write(DateTime.Now.ToString("HH:mm:ss.fff") + " CHANNEL " + k + " = " + Tv(__1, 0));
             }
             catch (Exception) { }

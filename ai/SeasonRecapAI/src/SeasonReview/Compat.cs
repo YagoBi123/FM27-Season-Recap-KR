@@ -184,6 +184,7 @@ namespace SeasonReview
             ("tweaks", "M", "FM.UI.ToggleTacticalTweakEvent::TurnOff"),
             ("tweaks", "M", "FM.UI.ToggleTacticalTweakEvent::TargetPlayer"),
             ("tweaks", "T", "FM.UI.MatchTacticReference"),
+            ("tweaks", "E", "EventFmxSetTacticSlot"),
             ("tweaks", "T", "FM.UI.TacticalTweakAxis"),
             ("pause", "T", "FM.Match.MatchTogglePlayPauseEvent"),
             ("training", "T", "FM.GamePlugin.EventToPlugin"),
