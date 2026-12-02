@@ -56,7 +56,6 @@ namespace SeasonReview
             ("teamtalk", "팀 토크 보내기", true),
             ("tactics", "전술판 전술 바꾸기 (확인 중)", true),
             ("panel", "게임 안 결산 창", false),
-            ("ystat", "Yagobi Stat 평점 파일", false),
         };
 
         private static Feature F(string key)
@@ -413,9 +412,8 @@ namespace SeasonReview
         public static string VersionField()
         {
             bool off; lock (Gate) off = Features.Values.Any(f => f.Off);
-            bool ys = YStat.Overwritten;
-            if (!BuildChanged && !off && !ys) return "";
-            return ",\"compat\":" + (_stamp * 2 + (ys ? 1 : 0)).ToString(CultureInfo.InvariantCulture);
+            if (!BuildChanged && !off) return "";
+            return ",\"compat\":" + _stamp.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>/api/compat</summary>
@@ -436,7 +434,7 @@ namespace SeasonReview
                 if (i > 0) sb.Append(',');
                 sb.Append("{\"key\":").Append(Json(off[i].Key)).Append(",\"ko\":").Append(Json(off[i].Ko)).Append(",\"why\":").Append(Json(off[i].Reason)).Append('}');
             }
-            sb.Append("],\"ystat\":").Append(YStat.Json());
+            sb.Append(']');
             return sb.Append('}').ToString();
         }
 
@@ -452,70 +450,5 @@ namespace SeasonReview
             }
             return sb.Append('"').ToString();
         }
-    }
-
-    /// <summary>
-    /// Yagobi Stat guard: the game's simatch.fmf (the match rating formula) is replaced by Yagobi Stat, and a Steam update
-    /// puts FM's own file back. This looks (once, in the background) at which file is there now, so Yagobi can say
-    /// "FM 업데이트로 Yagobi Stat이 꺼졌어요" and offer to put it back, and the 평점 해설 does not claim a formula the game no
-    /// longer uses. Read only.
-    /// </summary>
-    internal static class YStat
-    {
-        // Known files (SHA-256). Stock = FM27 as of 2026-11-25 (27.1). Presets: Yagobi Stat 1.2 for that file.
-        private static readonly Dictionary<string, string> Known = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["6FC7B8A856B08D485D90A4287340A02324E39921415D38D3A1C38D80AE05C745"] = "stock",
-            ["7142794EE94749511AE09613896F0A267649DB1B8DEDB59916D129D8EB1CA337"] = "base",
-            ["23568A86B157E9C5E122F845C2747B2E07D909EEAD98BFB17636233758432317"] = "salty",
-            ["869174E4D1A1963784EDC14205765E891CED9F0A0B811FBA948DA1A9A4EAB654"] = "generous",
-            ["8C4F5A517098D6AB96D96CB3805F1682EBB428EE4801BC9178D1F9FADAADC744"] = "oldmod",
-        };
-
-        private static volatile string _sha, _kind = "unknown", _backupKind;
-        private static long _size;
-        private static DateTime _time;
-        private static volatile bool _started;
-
-        public static void Start()
-        {
-            if (_started) return;
-            _started = true;
-            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
-            {
-                try
-                {
-                    var data = Path.Combine(BepInEx.Paths.GameRootPath, "shared", "data");
-                    var file = new FileInfo(Path.Combine(data, "simatch.fmf"));
-                    if (!file.Exists) { _kind = "missing"; return; }
-                    _size = file.Length; _time = file.LastWriteTimeUtc;
-                    _sha = Sha(file.FullName);
-                    _kind = Known.TryGetValue(_sha, out var k) ? k : "other";
-                    // The Yagobi Stat tool keeps the original next to it: tells "Yagobi Stat was on before" apart.
-                    var backup = Path.Combine(data, "simatch.fmf.yagobistat-backup");
-                    if (File.Exists(backup)) { var b = Sha(backup); _backupKind = Known.TryGetValue(b, out var bk) ? bk : "other"; }
-                    Plugin.L?.LogInfo($"[호환] simatch.fmf: {_kind} ({_sha.Substring(0, 12)}…)" + (_backupKind != null ? " · Yagobi Stat 백업 있음" : ""));
-                }
-                catch (Exception e) { _kind = "error"; try { Plugin.L?.LogInfo("[호환] simatch.fmf 확인 못 함: " + e.Message); } catch (Exception) { } }
-            });
-        }
-
-        private static string Sha(string path)
-        {
-            using var sha = System.Security.Cryptography.SHA256.Create();
-            using var s = File.OpenRead(path);
-            return string.Concat(sha.ComputeHash(s).Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
-        }
-
-        /// <summary>Yagobi Stat was put on this PC (its backup is there) but the game has FM's own file again
-        /// (or a new FM file): a Steam update replaced it.</summary>
-        public static bool Overwritten => _backupKind != null && (_kind == "stock" || _kind == "other");
-
-        /// <summary>kind: stock | base | salty | generous | oldmod | other (a new FM file or another mod) | missing | unknown.
-        /// backup: true when the Yagobi Stat tool's backup exists (Yagobi Stat was installed on this PC).</summary>
-        public static string Json() =>
-            "{\"kind\":" + Compat.Json(_kind) + ",\"sha\":" + Compat.Json(_sha) + ",\"backup\":" + (_backupKind != null ? "true" : "false")
-            + ",\"size\":" + _size.ToString(CultureInfo.InvariantCulture)
-            + ",\"time\":" + Compat.Json(_time == default ? null : _time.ToString("u", CultureInfo.InvariantCulture)) + "}";
     }
 }
