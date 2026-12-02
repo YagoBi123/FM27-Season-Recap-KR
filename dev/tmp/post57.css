@@ -5081,3 +5081,9 @@ html.overlay #ovRoot.cap .cap-nm i { background: #e7ebf2 !important; color: #5b6
 body.theme-light .ypt-fmb{background:rgba(255,255,255,.95);color:#142033;border-color:rgba(0,0,0,.12)}
 /* big pop-ups wait for full time: during a live match they step aside (they come back after) */
 body.celeb-held .celebrate,body.celeb-held #popAll{display:none!important}
+/* sidebar tools: one full-width column, nothing cut off; the shop is the Y코인 상점 */
+.side-tools{grid-template-columns:1fr}
+.side-tools .soundbtn{display:flex;align-items:center;justify-content:center;gap:6px}
+.side-tools .soundbtn i{margin:0}
+.side-tools #shopBtn{color:#ffd76a;border-color:rgba(255,215,106,.55);background:linear-gradient(90deg,rgba(255,215,106,.1),rgba(255,215,106,.02))}
+.side-tools #shopBtn .ycn{width:16px;height:16px}

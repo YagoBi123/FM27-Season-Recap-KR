@@ -12664,7 +12664,7 @@
       + '<div class="co-row"><label>사진</label><span class="co-pv">' + coachAv('big') + '</span><input type="file" accept="image/png,image/jpeg" id="coFile" hidden><button type="button" class="ghost" data-copick="1">내 PC에서 사진 고르기</button><button type="button" class="ghost" data-coreset="1">기본으로</button></div>'
       + '<div class="co-row"><label>사진 맞춤</label><div class="co-fit"><span class="co-zl">🔍</span><input type="range" id="coZoom" min="1" max="4" step="0.05" value="' + c.pz + '"><b id="coZv">' + c.pz.toFixed(1) + '배</b><button type="button" class="ghost" data-cofit="1">처음대로</button></div><small class="co-hint">왼쪽 사진을 <b>끌어서</b> 옮기고 <b>휠</b>로 확대해요.</small></div>'
       + '<div class="co-row"><label>이름</label><input type="text" id="coName" maxlength="16" placeholder="비서" value="' + esc(c.name) + '"></div>'
-      + '<div class="co-row co-top"><label>말투</label><div class="co-tones">' + COACH_TONES.map(function (t) { var own = coachToneOwned(t[0]); return '<button type="button" ' + (own ? 'data-cokey="tone" data-coval="' + t[0] + '"' : 'disabled title="🛍 꾸미기 상점의 말투 팩"') + ' class="' + (c.tone === t[0] ? 'on' : '') + (own ? '' : ' co-lock') + '"><b>' + (own ? '' : '🔒 ') + t[1] + '</b><small>' + (own ? '"' + t[2] + '"' : '🛍 꾸미기 상점에서 살 수 있어요') + '</small></button>'; }).join('') + '</div></div>'
+      + '<div class="co-row co-top"><label>말투</label><div class="co-tones">' + COACH_TONES.map(function (t) { var own = coachToneOwned(t[0]); return '<button type="button" ' + (own ? 'data-cokey="tone" data-coval="' + t[0] + '"' : 'disabled title="🛍 Y코인 상점의 말투 팩"') + ' class="' + (c.tone === t[0] ? 'on' : '') + (own ? '' : ' co-lock') + '"><b>' + (own ? '' : '🔒 ') + t[1] + '</b><small>' + (own ? '"' + t[2] + '"' : '🛍 Y코인 상점에서 살 수 있어요') + '</small></button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>사진 크기</label>' + seg('size', [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게'], ['xxl', '특대'], ['max', '최대']], c.size) + '</div>'
       + '<div class="co-row"><label>글자 색</label>' + seg('tc', [['auto', '🎨 상황별 자동'], ['white', '흰색'], ['mint', '민트'], ['sky', '하늘'], ['gold', '골드'], ['pink', '핑크']], c.tc) + '<small class="co-hint">자동: 본문은 흰색, 숫자만 상황 색</small></div>'
       + '</div>'
@@ -15380,7 +15380,7 @@
     A.push({ id: id, date: String(m.date || d.gameDate || '').slice(0, 10), season: d.season || '', opp: cleanName(mh ? m.away : m.home), home: !!mh, comp: m.comp || '', big: coBig(d, m), us: us, ts: ts, res: res, xg: [ux == null ? null : +(+ux).toFixed(2), tx == null ? null : +(+tx).toFixed(2)], q: q, hit: hit, n: n, mvp: mvp ? { n: cleanName(mvp.name), r: +mvp.rating } : null, coin: (pay.byMatch || {})[id] || 0 });
     if (A.length > 400) A = A.slice(-400); saveJson(careerKey(d, 'cocards'), A);
     // a pack on trial loses one of its free matches at each final whistle (the main window counts it)
-    if (!isOverlay) { var tr = toneTrial(); if (tr) { tr.left = Math.max(0, (+tr.left || 0) - 1); saveJson('yagobi.tonetrial', tr); if (!tr.left) try { toast('🎙️', '말투 팩 맛보기가 끝났어요', '꾸미기 상점에서 사면 계속 쓸 수 있어요.', false); } catch (e) { } } }
+    if (!isOverlay) { var tr = toneTrial(); if (tr) { tr.left = Math.max(0, (+tr.left || 0) - 1); saveJson('yagobi.tonetrial', tr); if (!tr.left) try { toast('🎙️', '말투 팩 맛보기가 끝났어요', 'Y코인 상점에서 사면 계속 쓸 수 있어요.', false); } catch (e) { } } }
     if (!isOverlay) try { toast('🃏', '오늘의 한마디 카드가 생겼어요', coachName() + ': ' + String(q).replace(/<[^>]+>/g, ''), false); } catch (e) { }
   }
   var ADV_PAY = { hit: 100, big: 200, cap: 300, bigCap: 600 };
