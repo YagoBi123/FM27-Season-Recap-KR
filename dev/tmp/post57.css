@@ -3979,9 +3979,24 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
   .sbx-cofull .sbx-hl i { font-size: 30px; } .sbx-cofull .sbx-hl span { flex-direction: column; align-items: center; gap: 2px; } .sbx-cofull .sbx-hl b { font-size: 16px; } .sbx-cofull .sbx-hl small { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .sbx-hl.on { animation: none; } }
-/* v5.18.4 (jacob "이 칸 가로 좀 줄여도될듯"): narrower month cards so the whole season fits without scrolling */
+/* v5.18.4 (jacob "시즌날씨는 4~5개정도만", "비율 잘 맞춰줘"): the weather shows the latest five months (scroll for older),
+   so the row's widths can follow the content: goal wider, home/away and TOP3 snug, weather + flow narrower */
 .td-wx .td-wxr { gap: 4px !important; }
-.td-wx .td-wxr span { min-width: 34px !important; max-width: 56px !important; flex: 1 1 0 !important; padding: 5px 0 4px !important; border-radius: 8px; }
-.td-wx .td-wxr i { font-size: 16px !important; }
+.td-wx .td-wxr span { flex: 0 0 50px !important; min-width: 50px !important; max-width: 50px !important; padding: 5px 0 4px !important; border-radius: 8px; }
+.td-wx .td-wxr i { font-size: 17px !important; }
 .td-wx .td-wxr em { font-size: 11px !important; } .td-wx .td-wxr b { font-size: 11px !important; letter-spacing: -.02em; }
 .td-wx .td-wxr .wx-pp { margin: 3px 5px 0; }
+.td-wxf:not(.solo) { grid-template-columns: 266px minmax(0, 1fr); }
+.td-wxf > .td-wx { max-width: 266px; }
+@media (min-width: 1700px) { body:not(.zoom-narrow) .today.slim.hassides.hastop3 { grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.25fr); } }
+/* v5.18.4 TOP3 with a third column: 평점 */
+.today .t3v2.t3x3 .t3-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.t3v2 .t3-rating .t3-lead { background: linear-gradient(90deg, rgba(234,179,8,.18), rgba(234,179,8,.04)); border-color: rgba(234,179,8,.34); }
+.t3v2 .t3-rating .t3-big { color: #eab308; font-size: 19px; }
+.t3v2 .t3-rating .t3-bar > div { background: #eab308; }
+.t3v2.t3x3 .t3-lead .face { width: 26px !important; height: 26px !important; flex-basis: 26px; }
+.t3v2.t3x3 .t3-big { font-size: 20px; }
+@media (min-width: 1700px) { body:not(.zoom-narrow) .today.slim.hassides.hastop3 { grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1.3fr) minmax(0, 1.1fr); } }
+.today .t3v2.t3x3 .t3-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.12fr); }
+.t3v2 .t3-rating .t3-big { font-size: 16px; }
+.t3v2.t3x3 .t3-lead { padding-right: 6px; gap: 6px; }

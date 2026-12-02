@@ -763,7 +763,7 @@
   }
   // v5.16.5: the rival radar: the teams just around us (2nd and 3rd when we lead), the gap and how they are going.
   // v5.18.0 (jacob: "둘중 보고싶은거 정할수있게"): the rival radar sits on its own card or in the corner of the season goal.
-  function rivPos() { try { return localStorage.getItem('yagobi.rivpos') === 'goal' ? 'goal' : 'card'; } catch (e) { return 'card'; } }
+  function rivPos() { try { return localStorage.getItem('yagobi.rivpos') === 'card' ? 'card' : 'goal'; } catch (e) { return 'goal'; } } // v5.18.4: inside the season goal by default (jacob)
   function rivSwap(to) { return '<u class="rr-swap" data-rivpos="' + to + '" title="' + (to === 'goal' ? '시즌 목표 칸 안으로 옮기기' : '따로 카드로 보기') + '">⇄</u>'; }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-rivpos]') : null; if (!b) return;
@@ -816,18 +816,22 @@
     var top = function (k) { return sq.filter(function (p) { return (p[k] || 0) > 0; }).sort(function (a, b) { return (b[k] || 0) - (a[k] || 0) || (a.minutes || 0) - (b.minutes || 0); }).slice(0, 3); };
     var G = top('goals'), A = top('assists'); if (!G.length && !A.length) return '';
     var nm = function (p) { return esc(lastName(cleanName(p.name))); };
+    // v5.18.4 (jacob "득점도움이랑 평점도"): average rating among regulars (at least a third of the most-used player's games).
+    var maxApps = sq.reduce(function (t, p) { return Math.max(t, p.apps || 0); }, 0), minApps = Math.max(3, Math.ceil(maxApps / 3));
+    var R = sq.filter(function (p) { return (p.rating || 0) > 0 && (p.apps || 0) >= minApps; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 3);
+    var fmtV = function (k, v) { return k === 'rating' ? (+v).toFixed(2) : v; };
     var col = function (k, ic, lab, unit, L) {
       if (!L.length) return '<div class="t3-c"><div class="t3-h">' + ic + ' ' + lab + '</div><div class="t3-none">아직 없어요</div></div>';
-      var max = L[0][k] || 1, p0 = L[0], tip = function (p) { return ' data-pid="' + esc(p.name) + '" title="' + esc(cleanName(p.name)) + ' · ' + p[k] + unit + (p.apps ? ' · ' + p.apps + '경기' : '') + '"'; };
-      var per = p0.apps ? (p0[k] / p0.apps) : null;
+      var max = L[0][k] || 1, p0 = L[0], tip = function (p) { return ' data-pid="' + esc(p.name) + '" title="' + esc(cleanName(p.name)) + ' · ' + fmtV(k, p[k]) + unit + (p.apps ? ' · ' + p.apps + '경기' : '') + '"'; };
+      var per = k === 'rating' ? null : p0.apps ? (p0[k] / p0.apps) : null;
       return '<div class="t3-c t3-' + k + '"><div class="t3-h">' + ic + ' ' + lab + '</div>'
-        + '<div class="t3-lead"' + tip(p0) + '>' + faceHtml(p0.id, p0.name, 'face', 'me') + '<div class="t3-ln"><div class="t3-nm">' + nm(p0) + '</div><div class="t3-sb">' + (per != null ? '경기당 ' + per.toFixed(2) : '팀 1위') + '</div></div><div class="t3-big">' + p0[k] + '</div></div>'
-        + L.slice(1).map(function (p, i) { return '<div class="t3-r"' + tip(p) + '><div class="t3-rk">' + (i + 2) + '</div><div class="t3-rn"><div class="t3-nm2">' + nm(p) + '</div><div class="t3-bar"><div style="width:' + Math.max(8, Math.round((p[k] || 0) * 100 / max)) + '%"></div></div></div><div class="t3-v">' + p[k] + '</div></div>'; }).join('')
+        + '<div class="t3-lead"' + tip(p0) + '>' + faceHtml(p0.id, p0.name, 'face', 'me') + '<div class="t3-ln"><div class="t3-nm">' + nm(p0) + '</div><div class="t3-sb">' + (per != null ? '경기당 ' + per.toFixed(2) : k === 'rating' ? (p0.apps || 0) + '경기 평균' : '팀 1위') + '</div></div><div class="t3-big">' + fmtV(k, p0[k]) + '</div></div>'
+        + L.slice(1).map(function (p, i) { return '<div class="t3-r"' + tip(p) + '><div class="t3-rk">' + (i + 2) + '</div><div class="t3-rn"><div class="t3-nm2">' + nm(p) + '</div><div class="t3-bar"><div style="width:' + Math.max(8, Math.round(k === 'rating' ? Math.max(0, (p[k] - 6) / Math.max(0.01, max - 6)) * 100 : (p[k] || 0) * 100 / max)) + '%"></div></div></div><div class="t3-v">' + fmtV(k, p[k]) + '</div></div>'; }).join('')
         + '</div>';
     };
     var ap = sq.filter(function (p) { return (p.goals || 0) + (p.assists || 0) > 0; }).sort(function (a, b) { return ((b.goals || 0) + (b.assists || 0)) - ((a.goals || 0) + (a.assists || 0)) || (b.goals || 0) - (a.goals || 0); })[0];
     var tg = sq.reduce(function (t, p) { return t + (p.goals || 0); }, 0), sh = G[0] && tg ? Math.round((G[0].goals || 0) * 100 / tg) : 0;
-    return '<div class="td-top3 kpi kt3 t3v2" data-go="squad"><div class="t3-ttl">득점 · 도움 TOP 3</div><div class="t3-2">' + col('goals', '⚽', '득점', '골', G) + col('assists', '👟', '도움', '도움', A) + '</div>'
+    return '<div class="td-top3 kpi kt3 t3v2' + (R.length ? ' t3x3' : '') + '" data-go="squad"><div class="t3-ttl">득점 · 도움' + (R.length ? ' · 평점' : '') + ' TOP 3</div><div class="t3-2">' + col('goals', '⚽', '득점', '골', G) + col('assists', '👟', '도움', '도움', A) + (R.length ? col('rating', '⭐', '평점', '', R) : '') + '</div>'
       + (ap ? '<div class="t3-ft">공격P 1위 <b>' + nm(ap) + ' ' + ((ap.goals || 0) + (ap.assists || 0)) + '</b>' + (sh ? ' · 팀 골의 <b>' + sh + '%</b>가 ' + nm(G[0]) : '') + '</div>' : '') + '</div>';
   }
   function topKpi(d) {
