@@ -120,12 +120,12 @@ namespace SeasonReview
         // ── Status JSON ────────────────────────────────────────────────────
 
         public static string Json(string state, string mode, string date, string start, string target, int steps, string reason, string fmTask,
-            string fmReason, IList<Item> items, IList<string> lines, int seq)
+            string fmReason, IList<Item> items, IList<string> lines, int seq, string phase = null, long moved = 0)
         {
             var sb = new StringBuilder("{");
             sb.Append("\"state\":").Append(Q(state)).Append(",\"mode\":").Append(Q(mode)).Append(",\"date\":").Append(Q(date))
               .Append(",\"start\":").Append(Q(start)).Append(",\"target\":").Append(Q(target)).Append(",\"steps\":").Append(steps).Append(",\"reason\":").Append(Q(reason))
-              .Append(",\"fmTask\":").Append(Q(fmTask)).Append(",\"fmReason\":").Append(Q(fmReason)).Append(",\"seq\":").Append(seq)
+              .Append(",\"fmTask\":").Append(Q(fmTask)).Append(",\"fmReason\":").Append(Q(fmReason)).Append(",\"seq\":").Append(seq).Append(",\"phase\":").Append(Q(phase)).Append(",\"moved\":").Append(moved)
               .Append(",\"at\":").Append(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Append(",\"items\":[");
             for (int i = 0; items != null && i < items.Count; i++)
             {
