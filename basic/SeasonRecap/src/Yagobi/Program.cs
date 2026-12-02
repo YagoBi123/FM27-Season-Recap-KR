@@ -61,7 +61,7 @@ namespace Yagobi
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null;
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -75,9 +75,10 @@ namespace Yagobi
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         if (lag > 2.5)
                         {
-                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; }
+                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
                             if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); }
+                            if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
@@ -188,6 +189,78 @@ namespace Yagobi
     /// Yagobi's own log (%LOCALAPPDATA%\Yagobi\Yagobi.log): start, connection, screen engine problems.
     /// The mod puts it in the "문제 보고" zip. Kept small: over 256 KB it becomes Yagobi.1.log.
     /// </summary>
+    /// <summary>v5.19.3 test: when the window has been stuck for 7 s, small minidumps (thread stacks only, no page memory)
+    /// of Yagobi and its WebView2 processes go to %LOCALAPPDATA%\Yagobi\dumps, so the native call it waits in can be
+    /// read. At most 3 per run, and the folder keeps only the newest 12 files.</summary>
+    internal static class StallDump
+    {
+        [DllImport("dbghelp.dll", SetLastError = true)] private static extern bool MiniDumpWriteDump(IntPtr process, uint pid, Microsoft.Win32.SafeHandles.SafeFileHandle file, uint type, IntPtr exc, IntPtr user, IntPtr cb);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32FirstW(IntPtr snap, ref PE32 e);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32NextW(IntPtr snap, ref PE32 e);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct PE32 { public uint dwSize, cntUsage, th32ProcessID; public IntPtr th32DefaultHeapID; public uint th32ModuleID, cntThreads, th32ParentProcessID; public int pcPriClassBase; public uint dwFlags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExeFile; }
+
+        public static void Write()
+        {
+            try
+            {
+                string dir = Path.Combine(Settings.Folder, "dumps");
+                Directory.CreateDirectory(dir);
+                string stamp = DateTime.Now.ToString("HHmmss");
+                var me = Process.GetCurrentProcess();
+                var pids = new System.Collections.Generic.List<int> { me.Id };
+                // WebView2 processes are children (browser) and grandchildren (renderer, gpu...) of Yagobi.
+                var parent = new System.Collections.Generic.Dictionary<int, int>(); var exe = new System.Collections.Generic.Dictionary<int, string>();
+                IntPtr snap = CreateToolhelp32Snapshot(2, 0);
+                if (snap != IntPtr.Zero && snap != (IntPtr)(-1))
+                {
+                    try
+                    {
+                        var e = new PE32 { dwSize = (uint)Marshal.SizeOf(typeof(PE32)) };
+                        if (Process32FirstW(snap, ref e)) do { parent[(int)e.th32ProcessID] = (int)e.th32ParentProcessID; exe[(int)e.th32ProcessID] = e.szExeFile; } while (Process32NextW(snap, ref e));
+                    }
+                    finally { CloseHandle(snap); }
+                }
+                foreach (var kv in parent)
+                {
+                    if (!exe.TryGetValue(kv.Key, out string n) || !n.StartsWith("msedgewebview2", StringComparison.OrdinalIgnoreCase)) continue;
+                    int up = kv.Value, hops = 0;
+                    while (up != 0 && up != me.Id && hops++ < 3 && parent.TryGetValue(up, out int next)) up = next;
+                    if (up == me.Id) pids.Add(kv.Key);
+                }
+                var sb = new System.Text.StringBuilder();
+                foreach (int pid in pids)
+                {
+                    try
+                    {
+                        using (var p = Process.GetProcessById(pid))
+                        {
+                            string file = Path.Combine(dir, stamp + "-" + p.ProcessName + "-" + pid + ".dmp");
+                            using (var fs = new FileStream(file, FileMode.Create, FileAccess.Write))
+                            {
+                                // Normal | HandleData | UnloadedModules | ThreadInfo
+                                bool ok = MiniDumpWriteDump(p.Handle, (uint)pid, fs.SafeFileHandle, 0x0 | 0x4 | 0x20 | 0x1000, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                                sb.Append(ok ? "" : "!").Append(p.ProcessName).Append('#').Append(pid).Append(' ');
+                            }
+                        }
+                    }
+                    catch (Exception e) { sb.Append("!" + pid + ":" + e.GetType().Name + " "); }
+                }
+                try
+                {
+                    var files = new DirectoryInfo(dir).GetFiles("*.dmp");
+                    Array.Sort(files, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                    for (int i = 12; i < files.Length; i++) try { files[i].Delete(); } catch (Exception) { }
+                }
+                catch (Exception) { }
+                YLog.Write("[멈춤] 덤프 저장 " + stamp + ": " + sb.ToString().Trim());
+            }
+            catch (Exception e) { YLog.Write("[멈춤] 덤프 실패: " + e.Message); }
+        }
+    }
+
     internal static class YLog
     {
         private static readonly object Gate = new object();
