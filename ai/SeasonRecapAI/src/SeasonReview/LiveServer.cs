@@ -245,6 +245,17 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Status);
                         return;
                     }
+                    if (method == "POST" && path == "/api/continue")
+                    {
+                        // v5.19 진행: FM's own continue (one step, or to match day / the day before), sent on the game's main thread.
+                        Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Queue(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/continue")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Status);
+                        return;
+                    }
                     if (method == "GET" && path == "/api/match/sub")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Status);

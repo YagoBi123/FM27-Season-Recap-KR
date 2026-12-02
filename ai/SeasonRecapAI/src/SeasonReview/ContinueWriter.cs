@@ -1,0 +1,410 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using SI.Bindable;
+using SI.Core;
+using DateTime = System.DateTime;
+using Il2CppCollections = Il2CppSystem.Collections;
+using Il2CppMemory = Il2CppSystem.MemoryExtensions;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// v5.19 진행 (FM's Continue from Yagobi). Sends the same UI event FM's own continue button / space bar sends, waits
+    /// for the game day to be processed, then reads the new inbox items (title, sender, first lines, deadline) so the
+    /// 비서 can summarise them. A run ("경기 날까지" / "경기 전날까지") repeats this until the target day, and stops at once
+    /// when FM wants an answer, a match is on, or a new item looks like it needs the manager (ContinueWrite.Judge).
+    /// Only FM's own continue event is sent; everything else is read through the game's UI bindings.
+    /// </summary>
+    internal sealed class ContinueWriter
+    {
+        private const string Root = "YagobiContinue";
+        private const int MaxSteps = 45, ItemMax = 25;
+
+        private enum Stage { Idle, Look, Seed, Send, Wait, Inbox }
+        private enum Sub { None, Lists, Items }
+
+        private Stage _stage;
+        private ContinueWrite.Order _order;
+        private Bindings _bindings;
+        private Il2CppSystem.Object _owner, _game, _manager, _team;
+        private Bindings.ValueChangedCallback _callback;
+        private readonly List<Bindings.Key> _gameKeys = new();
+        private int _frames, _containers, _steps, _seq, _noProgress;
+        private Bindings.Key _processing, _date, _during, _viewing, _taskHas, _taskText, _teamSel, _stopReason, _fixtureDate, _managerKey, _teamKey;
+        private DateTime _waitStarted, _fallbackAt;
+        private bool _sawProcessing, _fallbackSent;
+        private string _dateBefore, _target;
+        private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
+        private readonly List<ContinueWrite.Item> _report = new();
+        private readonly List<string> _lines = new();
+
+        // Inbox read (its own nodes, removed after each read).
+        private Sub _sub;
+        private string _inboxRoot;
+        private readonly List<Bindings.Key> _inboxKeys = new();
+        private Bindings.Key _listA, _listB;
+        private sealed class Pending { public Dictionary<string, Bindings.Key> Keys = new(); }
+        private readonly List<Pending> _items = new();
+        private int _subFrames;
+        private bool _seeding;
+
+        public bool Busy => _stage != Stage.Idle;
+
+        private static readonly string[] ItemFields =
+        {
+            "UniqueId", "NewsItemId", "NewsTitleString", "NewsPersonSender.Name", "NewsFirstBubbleSpeechString", "NewsBodyString",
+            "ManagerTaskDeadlineDateText", "ManagerTaskTitle", "NewsItemIsImportant", "NewsItemIsPriority", "CanRespond", "NewsHasResponded",
+            "NewsItemAgeRoundedString", "NewsItemHasBeenRead",
+        };
+
+        /// <summary>Once per frame. Never throws.</summary>
+        public void Tick()
+        {
+            try
+            {
+                if (_stage == Stage.Idle)
+                {
+                    ContinueWrite.TakeStop(); // nothing to stop
+                    if (!ContinueWrite.HasPending) return;
+                    _order = ContinueWrite.Take();
+                    if (_order == null) return;
+                    Begin();
+                    return;
+                }
+                if (ContinueWrite.TakeStop()) { End("stopped", "멈춤 요청", null); return; }
+                _frames++;
+                switch (_stage)
+                {
+                    case Stage.Look: LookStep(); break;
+                    case Stage.Seed: if (InboxTick()) { _stage = Stage.Send; _frames = 0; } break;
+                    case Stage.Send: SendStep(); break;
+                    case Stage.Wait: WaitStep(); break;
+                    case Stage.Inbox: if (InboxTick()) AfterStep(); break;
+                }
+            }
+            catch (Exception e) { End("failed", "오류 " + e.Message, null); }
+        }
+
+        private void Begin()
+        {
+            _lines.Clear(); _report.Clear(); _steps = 0; _noProgress = 0; _containers = 0; _target = null;
+            _seq = ContinueWrite.NextSeq();
+            _bindings = GameReader.TryGetBindings();
+            var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
+            Il2CppSystem.Object payload = null;
+            try { payload = node?.Value?.Get(); } catch (Exception) { }
+            if (payload == null) { _bindings = null; Publish("blocked", "세이브를 불러온 뒤에 할 수 있어요", null); _order = null; return; }
+            _game = payload;
+            _owner = new Il2CppSystem.Object();
+            _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+            string c = Container(Root + ".g", payload, null, null);
+            _processing = GBind(c, "GameProcessing"); _date = GBind(c, "CurrentGameDate");
+            _during = GBind(c, "IsDuringMatch"); _viewing = GBind(c, "IsViewingMatch");
+            _taskHas = GBind(c, "ImmediateUserRequiredTask.HasTask"); _taskText = GBind(c, "ImmediateUserRequiredTask.ContinueButtonMainString");
+            _teamSel = GBind(c, "HasTeamSelectionRequiredTask"); _stopReason = GBind(c, "LatestReasonForStopProcess");
+            _fixtureDate = GBind(c, SeasonSpec.Team + ".NextFixture.FixtureDate");
+            _managerKey = GBind(c, "GameCurrentManager"); _teamKey = GBind(c, SeasonSpec.Team);
+            _stage = Stage.Look; _frames = 0;
+            Publish("running", null, null);
+        }
+
+        private void LookStep()
+        {
+            if (_frames < 6) return;
+            string date = Text(_date);
+            _manager = Get(_managerKey)?.Get(); _team = Get(_teamKey)?.Get();
+            if ((date == null || _manager == null) && _frames < 150) return;
+            if (_order.Mode != ContinueWrite.Mode.Step)
+            {
+                string fx = Text(_fixtureDate);
+                if (GameText.TryParseGameDate(fx, out var fixture))
+                {
+                    var t = _order.Mode == ContinueWrite.Mode.Eve ? fixture.Date.AddDays(-1) : fixture.Date;
+                    _target = t.ToString("yyyy-MM-dd");
+                }
+                else _lines.Add("다음 경기 날짜를 못 읽음: " + (fx ?? "null"));
+            }
+            if (Blocked(out string why)) { End("stopped", why, null); return; }
+            if (_target != null && TodayReached()) { End("arrived", null, null); return; }
+            // The items already in the inbox are not news: remember them first.
+            if (_manager != null) { _seeding = true; InboxBegin(); _stage = Stage.Seed; }
+            else _stage = Stage.Send;
+            _frames = 0;
+        }
+
+        /// <summary>True when FM itself will not (or should not) move on: a match on, a required answer, team selection.</summary>
+        private bool Blocked(out string why)
+        {
+            why = null;
+            if (LiveMatch.LiveNow || Text(_during) == "True" || Text(_viewing) == "True") { why = "경기 중"; return true; }
+            if (Text(_taskHas) == "True") { why = "FM이 답을 기다려요"; return true; }
+            if (Text(_teamSel) == "True") { why = "선발 명단 확인"; return true; }
+            return false;
+        }
+
+        private bool TodayReached()
+        {
+            if (_target == null) return false;
+            if (!GameText.TryParseGameDate(Text(_date), out var today)) return false;
+            return string.CompareOrdinal(today.ToString("yyyy-MM-dd"), _target) >= 0;
+        }
+
+        private void SendStep()
+        {
+            if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { End("failed", "게임 이벤트를 못 찾았어요", null); return; }
+            _dateBefore = Text(_date);
+            events.SendEvent(FM.UI.ContinueGameEvent.GetPooled());
+            _steps++;
+            _sawProcessing = false; _fallbackSent = false; _waitStarted = DateTime.UtcNow;
+            _stage = Stage.Wait; _frames = 0;
+            Publish("running", null, null);
+        }
+
+        private void WaitStep()
+        {
+            bool processing = Text(_processing) == "True";
+            if (processing) _sawProcessing = true;
+            string date = Text(_date);
+            bool moved = date != null && _dateBefore != null && date != _dateBefore;
+            double secs = (DateTime.UtcNow - _waitStarted).TotalSeconds;
+            if (!processing && (moved || (_sawProcessing && secs > 1.0)))
+            {
+                if (secs < 0.6) return; // let the day settle (the inbox fills right after)
+                _noProgress = moved ? 0 : _noProgress + 1;
+                InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
+            }
+            if (!processing && !_sawProcessing && secs > 2.5)
+            {
+                // FM did not start: something it wants first (an answer, a screen). Say so instead of pressing again.
+                if (Blocked(out string why)) { End("stopped", why, null); return; }
+                if (!_fallbackSent)
+                {
+                    // The UI event may be ignored outside FM's own screen focus: the interop continue the button ends in.
+                    _fallbackSent = true;
+                    try
+                    {
+                        var target = _game?.TryCast<SI.Interop.InteropReference>();
+                        if (target != null && GameSubsystems.TryGet<EventSubsystem>(out var events) && events != null)
+                        {
+                            var evt = FM.GamePlugin.EventToPlugin.GetPooled();
+                            evt.ID = FM.GamePlugin.InteropEventIDs.EventFmxContinueGame;
+                            evt.Target = target;
+                            events.SendEvent(evt);
+                            _lines.Add("UI 이벤트 무반응 → interop 계속 보냄");
+                        }
+                    }
+                    catch (Exception e) { _lines.Add("interop 계속 실패 " + e.Message); }
+                    _fallbackAt = DateTime.UtcNow;
+                    return;
+                }
+                if ((DateTime.UtcNow - _fallbackAt).TotalSeconds > 5) { End("stopped", "FM이 진행하지 않아요", null); return; }
+            }
+            if (secs > 150) End("stopped", "진행이 너무 오래 걸려요", null);
+        }
+
+        private void AfterStep()
+        {
+            var fresh = _report.Where(i => i.Stop).ToList();
+            bool step = _order.Mode == ContinueWrite.Mode.Step;
+            if (step) { End("done", null, null); return; }
+            if (fresh.Count > 0) { End("stopped", "확인할 소식", fresh[0].Why); return; }
+            if (Blocked(out string why)) { End("stopped", why, null); return; }
+            if (TodayReached()) { End("arrived", null, null); return; }
+            if (_noProgress >= 2) { End("stopped", "FM이 진행하지 않아요", null); return; }
+            if (_steps >= MaxSteps) { End("stopped", "너무 많이 진행해서 쉬어요", null); return; }
+            Publish("running", null, null);
+            _stage = Stage.Send; _frames = 0;
+        }
+
+        // ── Inbox ──────────────────────────────────────────────────────────
+
+        private void InboxBegin()
+        {
+            InboxClear();
+            _inboxRoot = Root + ".i" + (_containers++).ToString("X");
+            _sub = Sub.Lists; _subFrames = 0;
+            if (_manager == null) { _sub = Sub.None; return; }
+            string c = Container(_inboxRoot + ".m", _manager, _team, _manager);
+            _listA = IBind(c, "HumanPortalNewMessages");
+            _listB = IBind(c, "HumanPortalUnreadMessages");
+        }
+
+        /// <summary>True when the read is finished (new items are in _report, or seeded into _seen).</summary>
+        private bool InboxTick()
+        {
+            _subFrames++;
+            if (_sub == Sub.None) { _seeding = false; return true; }
+            if (_sub == Sub.Lists)
+            {
+                var a = Get(_listA)?.Get(); var b = Get(_listB)?.Get();
+                if (a == null && b == null && _subFrames < 90) return false;
+                if (_subFrames < 8) return false; // both lists have a chance to answer
+                var items = new List<Il2CppSystem.Object>();
+                var ids = new HashSet<IntPtr>();
+                foreach (var list in new[] { a, b })
+                {
+                    if (list == null) continue;
+                    foreach (var o in Enumerate(list, ItemMax))
+                    {
+                        var p = o; var w = o?.TryCast<TypedValue>(); if (w != null) p = w.Get();
+                        if (p == null || !ids.Add(p.Pointer)) continue;
+                        items.Add(p);
+                    }
+                }
+                if (!_inboxLogged) { _inboxLogged = true; _lines.Add("받은 편지함 읽기: 새 " + Count(a) + " · 안 읽음 " + Count(b)); }
+                _items.Clear();
+                int n = 0;
+                foreach (var p in items.Take(ItemMax))
+                {
+                    string c = Container(_inboxRoot + "." + (n++).ToString("X"), p, null, _manager);
+                    var pend = new Pending();
+                    foreach (var f in ItemFields) pend.Keys[f] = IBind(c, f);
+                    _items.Add(pend);
+                }
+                _sub = Sub.Items; _subFrames = 0;
+                return _items.Count == 0 && Finish();
+            }
+            // Items: wait for titles.
+            int answered = _items.Count(i => Text(i.Keys["NewsTitleString"]) != null || Text(i.Keys["UniqueId"]) != null);
+            if (answered < _items.Count && _subFrames < 100) return false;
+            if (_subFrames < 12) return false;
+            foreach (var pend in _items)
+            {
+                string id = Text(pend.Keys["UniqueId"]) ?? Text(pend.Keys["NewsItemId"]);
+                string title = Clean(Text(pend.Keys["NewsTitleString"]));
+                string key = id ?? title;
+                if (key == null) continue;
+                if (!_seen.Add(key) || _seeding) continue;
+                if (Text(pend.Keys["NewsItemHasBeenRead"]) == "True") continue;
+                var it = new ContinueWrite.Item
+                {
+                    Id = id, Title = title, Sender = Clean(Text(pend.Keys["NewsPersonSender.Name"])),
+                    Body = Clean(Text(pend.Keys["NewsFirstBubbleSpeechString"]) ?? Text(pend.Keys["NewsBodyString"])),
+                    Deadline = Clean(Text(pend.Keys["ManagerTaskDeadlineDateText"])), Task = Clean(Text(pend.Keys["ManagerTaskTitle"])),
+                    Date = Clean(Text(_date)) is string d && GameText.TryParseGameDate(d, out var dd) ? dd.ToString("yyyy-MM-dd") : null,
+                    Important = Text(pend.Keys["NewsItemIsImportant"]) == "True" || Text(pend.Keys["NewsItemIsPriority"]) == "True",
+                    Respond = Text(pend.Keys["CanRespond"]) == "True" && Text(pend.Keys["NewsHasResponded"]) != "True",
+                };
+                ContinueWrite.Judge(it);
+                _report.Add(it);
+            }
+            return Finish();
+
+            bool Finish() { _seeding = false; InboxClear(); _sub = Sub.None; return true; }
+        }
+
+        private bool _inboxLogged;
+
+        private static string Count(Il2CppSystem.Object list)
+        {
+            if (list == null) return "없음";
+            try { var c = list.TryCast<Il2CppCollections.ICollection>(); if (c != null) return c.Count.ToString(); } catch (Exception) { }
+            return "?";
+        }
+
+        private static readonly Regex Tags = new("<[^>]{0,200}>", RegexOptions.Compiled);
+        private static string Clean(string s)
+        {
+            if (s == null) return null;
+            s = Tags.Replace(s, " ");
+            s = SeasonDataBuilder.Text(s);
+            return string.IsNullOrWhiteSpace(s) ? null : s;
+        }
+
+        private void InboxClear()
+        {
+            try { foreach (var k in _inboxKeys) { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } } catch (Exception) { }
+            _inboxKeys.Clear(); _items.Clear();
+            if (_inboxRoot != null) { Remove(_inboxRoot); _inboxRoot = null; }
+        }
+
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max)
+        {
+            var result = new List<Il2CppSystem.Object>();
+            try
+            {
+                var list = obj.TryCast<Il2CppCollections.IList>();
+                var collection = obj.TryCast<Il2CppCollections.ICollection>();
+                if (list != null && collection != null)
+                {
+                    int count = Math.Min(collection.Count, max);
+                    for (int i = 0; i < count; i++) result.Add(list[i]);
+                    return result;
+                }
+                var enumerable = obj.TryCast<Il2CppCollections.IEnumerable>();
+                if (enumerable == null || obj.TryCast<Il2CppSystem.String>() != null) { result.Add(obj); return result; }
+                var e = enumerable.GetEnumerator();
+                while (result.Count < max && e.MoveNext()) result.Add(e.Current);
+            }
+            catch (Exception) { }
+            return result;
+        }
+
+        // ── Plumbing ───────────────────────────────────────────────────────
+
+        private void Publish(string state, string reason, string why)
+        {
+            string fmTask = Text(_taskHas) == "True" ? Clean(Text(_taskText)) : null;
+            string date = GameText.TryParseGameDate(Text(_date), out var d) ? d.ToString("yyyy-MM-dd") : null;
+            string mode = _order == null ? null : ContinueWrite.Name(_order.Mode);
+            string r = reason == null ? null : why == null ? reason : reason + " · " + why;
+            ContinueWrite.Publish(ContinueWrite.Json(state, mode, date, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq));
+        }
+
+        private void End(string state, string reason, string why)
+        {
+            try { Publish(state, reason, why); } catch (Exception) { }
+            try { Plugin.L.LogInfo("Yagobi continue: " + state + " (" + (reason ?? "-") + (why != null ? " · " + why : "") + ") steps " + _steps + ", items " + _report.Count + " | " + string.Join("; ", _lines)); } catch (Exception) { }
+            InboxClear();
+            try { foreach (var k in _gameKeys) { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } } catch (Exception) { }
+            _gameKeys.Clear();
+            Remove(Root);
+            _bindings = null; _owner = null; _callback = null; _game = _manager = _team = null; _order = null; _inboxLogged = false;
+            _stage = Stage.Idle;
+            if (_steps > 0) LiveHub.RequestRefresh(); // the dashboard reads the new day
+        }
+
+        private string Container(string c, Il2CppSystem.Object payload, Il2CppSystem.Object team, Il2CppSystem.Object human)
+        {
+            if (team != null) SetNode(c + ".team", Ref(team));
+            if (human != null) SetNode(c + ".human", Ref(human));
+            SetNode(c + ".src", Ref(payload));
+            return c;
+        }
+
+        private static TypedValue Ref(Il2CppSystem.Object o) { var v = TypedValue.GetReferenceTypedValue(); v.SetValue(o); return v; }
+
+        private void SetNode(string path, TypedValue value)
+        {
+            var span = Il2CppMemory.AsSpan(path);
+            _bindings.Set(ref span, value, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+        }
+
+        private void Remove(string path)
+        {
+            try { if (_bindings == null) return; var span = Il2CppMemory.AsSpan(path); var key = Bindings.MakeKey(ref span); _bindings.Remove(ref key); } catch (Exception) { }
+        }
+
+        private Bindings.Key BindAt(string container, string path)
+        {
+            var src = Il2CppMemory.AsSpan(container + ".src");
+            var root = Bindings.MakeKey(ref src);
+            var rel = Il2CppMemory.AsSpan(path);
+            return _bindings.Bind(ref root, ref rel, _owner, _callback);
+        }
+        private Bindings.Key GBind(string c, string path) { var k = BindAt(c, path); _gameKeys.Add(k); return k; }
+        private Bindings.Key IBind(string c, string path) { var k = BindAt(c, path); _inboxKeys.Add(k); return k; }
+
+        private TypedValue Get(Bindings.Key key)
+        {
+            try { return _bindings != null && key.IsValid() ? _bindings.Get(ref key) : null; } catch (Exception) { return null; }
+        }
+
+        private string Text(Bindings.Key key)
+        {
+            try { var s = Get(key)?.AsString(); return string.IsNullOrEmpty(s) ? null : s; } catch (Exception) { return null; }
+        }
+    }
+}
