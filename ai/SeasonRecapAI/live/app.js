@@ -7922,7 +7922,7 @@
     try {
       var row = box.querySelector('.pack-row'), inner = box.firstChild; if (!row || !inner) return;
       var n = row.children.length; if (!n) return;
-      var W = Math.min(1560, window.innerWidth * 0.96) - 60, H = window.innerHeight * 0.96 - (inner.offsetHeight - row.offsetHeight) - 8;
+      var W = Math.min(1560, window.innerWidth * 0.96) - 60, pw = row.parentElement && row.parentElement.clientWidth; if (pw > 200) W = Math.min(W, pw - 4); /* the popup's own width decides how many cards fit a line */ var H = window.innerHeight * 0.96 - (inner.offsetHeight - row.offsetHeight) - 8;
       var cw = 164, ch = 284, g = 18, best = 0.55;
       for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
       best = Math.min(best, 2.2);
