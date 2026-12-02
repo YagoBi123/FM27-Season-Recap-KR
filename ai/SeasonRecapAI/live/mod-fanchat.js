@@ -1409,7 +1409,7 @@
   function shGoal() { var h = shEq('horn'); if (h && h !== 'base') shSound('h-' + h); }
   // ▶ try it for real before buying (jacob: see what it looks like): a test alert, a test goal, a test entrance; nothing is paid or counted
   var VOICE_SAMPLE = { caster: '자, 전반 끝났습니다! 점유율 57%, 경기를 쥐고 있어요. 이대로 밀어붙이면 됩니다.', busan: '감독님, 전반 괜찮았다 아이가. 쫌만 더 밀어보이소.', butler: '감독님, 전반은 무난히 마무리되었습니다. 후반 준비를 도와드리겠습니다.', idol: '감독님 전반 너무 잘했어요! 팬들 반응 대박이에요 ✨', cold: '전반 xG 1.16 대 0.60. 경기 내용은 우리 쪽이 확실히 앞섭니다.', sage: '공은 둥글고 흐름은 돌아온다. 서두르지 마라, 후반은 우리 것이다.' };
-  var SH_DEMO = { alert: '▶ 알림 띄워 보기', goal: '▶ 골 장면 보기', entry: '▶ 입장 보기', emote: '▶ 채팅에 써 보기', horn: '▶ 다시 듣기' };
+  var SH_DEMO = { alert: '▶ 알림 띄워 보기', goal: '▶ 골 장면 보기', entry: '▶ 입장 보기', emote: '▶ 채팅에 써 보기', horn: '▶ 다시 듣기', sbst: '🔊 골 소리 듣기' };
   function shDemo(c, id) {
     var now = Date.now(), it = shItem(c, id);
     if (c === 'horn') { shSound('h-' + id); return; }
@@ -1943,7 +1943,7 @@
     if (t.hasAttribute('data-shside')) { shDraw.left = !shDraw.left; shDraw(); return; }
     if (t.hasAttribute('data-shpeek')) { SH_PEEK = true; shDraw(); return; }
     if (t.hasAttribute('data-shback')) { SH_PEEK = false; shDraw(); return; }
-    if (t.hasAttribute('data-shdemo')) { var dk2 = t.getAttribute('data-shdemo').split('.'); if (document.getElementById('ysk-stage') && stgDemo(dk2[0], dk2[1])) return; if (!SH_PEEK && SH_PRE && !stgLive() && dk2[0] !== 'horn') { SH_PEEK = true; shDraw(); setTimeout(function () { stgDemo(dk2[0], dk2[1]); }, 120); return; } if (shDemo(dk2[0], dk2[1]) && dk2[0] !== 'horn' && !SH_PEEK) { SH_PEEK = true; shDraw(); } return; }
+    if (t.hasAttribute('data-shdemo')) { var dk2 = t.getAttribute('data-shdemo').split('.'); if (dk2[0] === 'sbst') { try { if (Y.goalSound) Y.goalSound(dk2[1]); } catch (e) { } return; } if (document.getElementById('ysk-stage') && stgDemo(dk2[0], dk2[1])) return; if (!SH_PEEK && SH_PRE && !stgLive() && dk2[0] !== 'horn') { SH_PEEK = true; shDraw(); setTimeout(function () { stgDemo(dk2[0], dk2[1]); }, 120); return; } if (shDemo(dk2[0], dk2[1]) && dk2[0] !== 'horn' && !SH_PEEK) { SH_PEEK = true; shDraw(); } return; }
     if (t.hasAttribute('data-shcat')) { SH_UI.cat = t.getAttribute('data-shcat'); var b0 = document.querySelector('#ysk-shop .sh-body'); if (b0) b0.scrollTop = 0; shDraw(); return; }
     if (t.hasAttribute('data-shfil')) { SH_UI.fil = t.getAttribute('data-shfil'); shDraw(); return; }
     if (t.hasAttribute('data-shsort')) { SH_UI.sort = t.getAttribute('data-shsort'); shDraw(); return; }
@@ -2276,6 +2276,7 @@
       if (!best || p > best.p) best = { p: p, icon: a[1], name: a[2], tier: ACH_T[lv + 1][0], left: a[0] === 'coin' ? wonT(nx - v) : achFmt(a, Math.max(1, Math.ceil((nx - v) / m))) }; });
     return best; };
   Y.shop.cardsPage = function () { if (!fcEnsure()) return ''; var L = shop().cards || []; if (!L.length) return cardsStrip(); return '<div class="fcd-grid">' + L.map(function (c) { return cardHtml(c); }).join('') + '</div>'; };
+  Y.shop.sndOn = function () { try { var s = fcEnsure() && shop(); return !!(s && s.snd); } catch (e) { return false; } };
   Y.shop.hidden = function (k) { if (fcEnsure()) achHidden(k); };
   Y.shop.trophy = function (name, comp) { if (!fcEnsure()) return; var s = shop(); s.trc = s.trc || {}; var key = String(comp || '') + '|' + name; if (s.trc[key]) return; s.trc[key] = Date.now(); cardPut('leg', '🏆', String(name || '우승') + ' 우승', String(comp || '') + ' · 트로피룸에 진열'); achHidden('trophy'); try { if (typeof chBump === 'function') chBump(15, '우승'); } catch (e) { } fcSave(true); };
   // 🎬 stage + shop polish CSS (2026-12-03: 미리보기 무대, nothing clipped in the shop, a big wallet)
