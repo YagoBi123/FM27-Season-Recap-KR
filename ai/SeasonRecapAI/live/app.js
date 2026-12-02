@@ -194,26 +194,20 @@
 
   // FM patch safety (FM27 27.2.0, 2026-12): the mod checks every game part it uses when FM was updated and switches off
   // only what broke. /api/version carries "compat" (a number that moves) while there is something to say; then the full
-  // state comes from /api/compat and a thin strip at the top says it. Yagobi Stat: when Steam put FM's own simatch.fmf
-  // back, the 평점 해설 stops claiming the Yagobi Stat formula and the strip offers to switch it on again.
+  // state comes from /api/compat and a thin strip at the top says it.
   var compatSeen = null, compatState = null;
   function compatTick(stamp) {
     if (stamp == null) { if (compatState) { compatState = null; compatSeen = null; compatDraw(); } return; }
     if (stamp === compatSeen) return;
     compatSeen = stamp;
-    api('/api/compat').then(function (c) { compatState = c; try { compatYStat(c); } catch (e) { } compatDraw(); diagNote('호환 ' + (c.changed ? 'FM 업데이트 ' : '') + (c.game || '') + ' · 꺼진 기능 ' + ((c.off || []).length)); }).catch(function () { compatSeen = null; });
-  }
-  function compatYStat(c) {
-    var y = c && c.ystat, cfg = window.YG_YSTAT;
-    if (!y || !cfg || !cfg.preset || cfg.preset === 'stock') return;
-    if (y.kind === 'stock' || y.kind === 'other') window.YG_YSTAT = { preset: 'stock', was: cfg.preset, overwritten: y.kind, version: cfg.version, at: cfg.at };
+    api('/api/compat').then(function (c) { compatState = c; compatDraw(); diagNote('호환 ' + (c.changed ? 'FM 업데이트 ' : '') + (c.game || '') + ' · 꺼진 기능 ' + ((c.off || []).length)); }).catch(function () { compatSeen = null; });
   }
   function compatKey(c) { return 'yagobi.compat.ok.' + (c.build || '') + '.' + (c.mod || ''); }
   function compatDraw() {
     var bar = document.getElementById('compatBar');
     var c = compatState, msg = '', tone = 'ok', more = '';
     if (c) {
-      var off = c.off || [], ys = window.YG_YSTAT && window.YG_YSTAT.overwritten ? window.YG_YSTAT : null;
+      var off = c.off || [];
       var dismissed = false; try { dismissed = localStorage.getItem(compatKey(c)) === '1'; } catch (e) { }
       if (off.length) {
         tone = 'warn';
@@ -221,10 +215,6 @@
         more = off.map(function (f) { return esc(f.ko) + ': ' + esc(f.why || ''); }).join('\n');
       } else if (c.changed && !dismissed) {
         msg = c.checked ? '✅ <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 모두 확인했어요. 그대로 쓰시면 돼요.' : '🔎 <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 확인하고 있어요. 문제가 있는 기능만 잠시 꺼요.';
-      }
-      if (ys) {
-        tone = 'warn';
-        msg += (msg ? '<br>' : '') + '🧮 <b>Yagobi Stat이 꺼졌어요</b> · FM 업데이트로 평점 파일이 원래대로 돌아갔어요. 지금 경기는 FM 기본 평점이에요. ' + (ys.overwritten === 'stock' ? 'FM을 끄고 "Yagobi Stat 켜기 - ' + ({ base: '기본', salty: '짠물', generous: '후함' }[ys.was] || '기본') + '.bat"을 다시 실행하면 돌아와요.' : '새 FM 파일용 Yagobi Stat을 만들고 있어요. 준비되면 알려 드릴게요.');
       }
     }
     if (!msg) { if (bar) bar.remove(); return; }
