@@ -344,6 +344,34 @@
       } });
   }
 
+  // ══ 📰 the pre-match paper's preview article (경기 전날판 2면) ══
+  function preview(d, g, P) {
+    if (!on(d) || !g || !P) return '';
+    var id = 'preview.' + String(g.date || '').slice(0, 10) + '.' + hash(g.opp);
+    return block(d, id, { what: 'AI 프리뷰 기사', go: 'AI 기자에게 프리뷰 기사 받기', empty: 'AI 기자가 이 신문의 숫자로 내일 경기 프리뷰 기사와 승부 포인트 3개를 써 줄 수 있어요.', cls: 'np-ai',
+      build: function () {
+        var T = teamLines(d, { table: false }), o = P.odds;
+        T.push('- 다음 경기: ' + g.date + ' ' + (g.home ? '홈' : '원정') + ' vs ' + g.opp + ' · ' + (g.comp || '') + ' · 신문 판: ' + (P.E && P.E.tag || ''));
+        if (P.me) T.push('- 우리: ' + P.me.pos + '위 승점 ' + P.me.points + ' (' + P.me.won + '승 ' + P.me.drawn + '무 ' + P.me.lost + '패, ' + P.me.gf + '득 ' + P.me.ga + '실, 최근 ' + (P.me.form || '') + ')');
+        if (P.op) T.push('- 상대: ' + P.op.pos + '위 승점 ' + P.op.points + ' (' + P.op.won + '승 ' + P.op.drawn + '무 ' + P.op.lost + '패, ' + P.op.gf + '득 ' + P.op.ga + '실, 최근 ' + (P.op.form || '') + ')');
+        if (o) T.push('- 야고비 확률: 승 ' + Math.round(o.win * 100) + '% 무 ' + Math.round(o.draw * 100) + '% 패 ' + Math.round(o.loss * 100) + '% · 예상 스코어 ' + o.score + ' · 예상 xG ' + o.xg.toFixed(2) + ':' + o.xga.toFixed(2));
+        (P.meetings || []).forEach(function (m) { T.push('- 이번 시즌 맞대결: ' + m.date + ' ' + (m.home ? '홈' : '원정') + ' ' + m.gf + '-' + m.ga); });
+        if (P.star) T.push('- 우리 에이스: ' + P.star.name + ' ' + (P.star.goals || 0) + '골 ' + (P.star.assists || 0) + '도움 평점 ' + (P.star.rating || '-'));
+        (P.inForm || []).forEach(function (p) { T.push('- 요즘 폼: ' + p.name + ' 평점 ' + p.rating); });
+        (P.hurt || []).forEach(function (x) { T.push('- 부상: ' + x.player + ' ' + (x.what || '') + ' ' + (x.duration || '')); });
+        (P.miles || []).forEach(function (m) { T.push('- 걸린 기록: ' + m.p.name + ' ' + m.t); });
+        if (P.xi && P.xi.length) T.push('- 예상 선발(' + (P.formation || '') + '): ' + P.xi.map(function (x) { return x.name + '(' + (x.pos || '') + ')'; }).join(', '));
+        if (P.oppInfo) { P.oppInfo.strong.forEach(function (x) { T.push('- 상대 강점: ' + x); }); P.oppInfo.weak.forEach(function (x) { T.push('- 상대 약점: ' + x); }); }
+        return { task: '스포츠 신문 기자로서 내일 경기 프리뷰 기사를 써. 자료의 숫자로 두 팀 흐름, 승부를 가를 포인트, 주목할 선수를 짚어. 자료에 없는 사실(상대 선수 이름, 감독 발언, 전술 지시)은 지어내지 마. 2~3문단, 신문 문체.' + JSON_ONLY + '{ "title": "기사 제목", "kicker": "제목 위 짧은 머리말", "text": "본문 (문단 사이는 빈 줄)", "keys": ["승부 포인트 3개"], "points": ["주목할 우리 선수 2~3명: \\"선수 이름: 이유\\" 형식"], "call": "기자의 예상 스코어 (예: 2-1)" }', text: T.join('\n') };
+      },
+      render: function (o) {
+        var keys = arr(o.keys).map(str).filter(Boolean).slice(0, 3);
+        return (o.kicker ? '<small class="np-aik">' + esc(clip(str(o.kicker), 40)) + '</small>' : '') + '<h3 class="np-aih">' + esc(clip(str(o.title) || '프리뷰', 90)) + (o.call ? ' <em>기자 예상 ' + esc(clip(str(o.call), 7)) + '</em>' : '') + '</h3>'
+          + (keys.length ? '<ol class="np-aikeys">' + keys.map(function (t) { return '<li>' + esc(clip(t, 120)) + '</li>'; }).join('') + '</ol>' : '')
+          + (arr(o.points).length ? facePoints(d, o.points) : '') + body(paras(o.text).slice(0, 4), 2);
+      } });
+  }
+
   // ══ 📚 a chapter of the career book (one per season) ══
   function bookChapter(d, r) {
     if (!on(d) || !r || !r.x) return '';
@@ -465,7 +493,7 @@
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq')) { e.preventDefault(); var d = Y.state.data; if (d) searchAsk(d, e.target.value); } }, true);
 
-  Y.mods.ai = {
+  Y.mods.ai = { preview: preview,
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,
     onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,
