@@ -5148,3 +5148,9 @@ html.overlay #ovRoot.cap .cap-nm b,html.overlay #ovRoot.cap .cap-nm i{box-shadow
 .mgm-th { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-right: 37px; font-size: 11px; font-weight: 800; color: var(--muted); }
 .mgm-th span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; } .mgm-th b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mgm-th .u { color: var(--acc-t, var(--acc)); } .mgm-th .mtc-crest { width: 16px !important; height: 16px !important; flex: none; font-size: 9px; }
+
+/* v5.18.8 caption polish (jacob "좀더 다듬자"): two short lines at most, roomier bubble, name and minute as dark chips with a team-colour accent. Solid colours only (colour-keyed window). */
+html.overlay #ovRoot.cap p { -webkit-line-clamp: 2; padding: 10px 16px; line-height: 1.5; font-size: 18.5px; max-width: 640px; }
+html.overlay #ovRoot.cap .cap-nm b { background: #1b2230 !important; color: #ffffff !important; box-shadow: inset 3px 0 0 var(--capc,#e0453a) !important; padding: 1px 9px 2px 11px; font-size: 13px; }
+html.overlay #ovRoot.cap .cap-nm i { background: var(--capc,#e0453a) !important; color: #ffffff !important; box-shadow: none !important; padding: 2px 7px; font-size: 11.5px; }
+html.overlay #ovRoot.cap .cap-olds { display: none !important; }

@@ -12976,6 +12976,23 @@
     state.capIdleId = mcId(m); state.capIdleT = t; return t;
   }
   function capFirst(t) { t = String(t || ''); var pl = t.replace(/<[^>]*>/g, ''), m1 = /^(.{8,}?[.!?…~])(\s|$)/.exec(pl); return m1 && m1[1].length < pl.length ? esc(m1[1]) : t; }
+  // v5.18.8 (jacob: "좀더 다듬자"): over FM's 3D view a caption is at most two short lines (about 38 characters each).
+  // The half-time briefing becomes "전반 xG · 슈팅" and the second-half plan; the full version stays in 야고비.
+  function capCut(t, n) { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/[\s,·]+$/, '') + '…' : t; }
+  function capPlain(t) { var el = document.createElement('div'); el.innerHTML = String(t || '').replace(/<br\s*\/?>/gi, '\n'); return el.textContent || ''; }
+  function capShort(E) {
+    var raw = String(E && E.text || '');
+    if (E && E.k === 'half') {
+      var ls = capPlain(raw).split('\n'), xl = ls.filter(function (l) { return /xG \d/.test(l); })[0], pl = ls.filter(function (l) { return l.indexOf('후반 계획') >= 0; })[0], o = [];
+      if (xl) { var q = xl.replace(/예요\.?\s*$/, '').split(/,\s*/).slice(0, 2).join(' · '); o.push(capCut('전반 ' + q.slice(q.indexOf('xG')), 40)); }
+      if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:\s*/, ''); o.push(capCut('후반 계획: ' + pp.split(/[,.](\s|$)/)[0], 40)); }
+      if (o.length) return o.map(esc).join('<br>');
+    }
+    var pt = capPlain(raw).replace(/\s+/g, ' ').trim(); if (pt.length <= 78) return raw;
+    var ss = pt.match(/[^.!?…~]+[.!?…~]*\s*/g) || [pt], out = '';
+    for (var i = 0; i < ss.length && i < 2; i++) { if (out && (out + ss[i]).length > 78) break; out += ss[i]; }
+    return esc(capCut(out || pt, 78));
+  }
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), ev = null, now = Date.now();
@@ -12990,6 +13007,7 @@
     // once it is old), or a quiet line before the first one.
     var cHold = ovCfg().hold, keep = cHold === 0 && live && now - (state.ovSeen || 0) < 8000 && !state.ovMove;
     if (state.capEv) state.capEv.hold = cHold === 0 ? 15000 : Math.max(cHold * 1000, state.capEv.k === 'half' ? 14000 : 0);
+    if (state.capEv && state.capEv.k === 'half' && live && (mcMinute(m) || 0) > 45 && m.playing === 'True' && now - state.capEv.at > 5000) state.capEv = null; // second half under way: the briefing goes
     var E = state.capEv, show = live && E && now - E.at < E.hold && now - (state.ovSeen || 0) < 8000;
     if (keep) { if (!E) E = { text: capIdle(d, m), k: 'idle', when: '', at: 0, hold: 0 }; show = true; }
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
@@ -13012,8 +13030,8 @@
     root.classList.toggle('talk', talk);
     if (talk && E && (E.k === 'idle' || now - (E.at || 0) > 8000)) show = false;
     var olds = '';
-    if (show && !talk && ovCfg().capStack && !state.ovMove && E.k !== 'idle') (state.capOld || []).filter(function (o) { return o.at && (keep || now - o.at < (E.hold || 15000) + 4000); }).slice(-2).forEach(function (o) { olds += '<p class="cap-o">' + (o.k === 'half' ? '<i>하프타임</i>' : o.when ? '<i>' + esc(o.when) + '</i>' : '') + coNums(o.text) + '</p>'; });
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(cmn) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : E.text) + (!talk && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
+    if (false && show && !talk && ovCfg().capStack && !state.ovMove && E.k !== 'idle') // v5.18.8: one caption at a time (stacked bubbles covered the 3D view) (state.capOld || []).filter(function (o) { return o.at && (keep || now - o.at < (E.hold || 15000) + 4000); }).slice(-2).forEach(function (o) { olds += '<p class="cap-o">' + (o.k === 'half' ? '<i>하프타임</i>' : o.when ? '<i>' + esc(o.when) + '</i>' : '') + coNums(o.text) + '</p>'; });
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(cmn) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : state.ovMove ? E.text : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
     var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(skin) || skin === 'base') skin = '';
     if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.__sk = skin; }

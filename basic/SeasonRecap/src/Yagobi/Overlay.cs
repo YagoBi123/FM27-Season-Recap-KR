@@ -398,6 +398,9 @@ namespace Yagobi
             if (!_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
+            // v5.18.8 safe zone: never reach into the bottom fifth of the game screen (FM's commentary bar and our player strip).
+            int safeBottom = area.Bottom - (int)(area.Height * 0.2);
+            if (y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
         }
