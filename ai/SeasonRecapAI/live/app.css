@@ -5408,6 +5408,45 @@ body.mini #toasts { left: 8px; right: 8px; bottom: 8px; width: auto; gap: 6px; }
 .lg-p b, .lg-p em { display: block; width: 100%; } .lg-bd { flex-wrap: nowrap; white-space: nowrap; } .lg-team:not(.big) .lg-bd i { font-size: 10px; padding: 1px 3px; } .lg-team:not(.big) .lg-bd i.g { display: none; }
 /* v5.17.6: pop style keeps the numbers; the coach line rises from behind them */
 #ovRoot.pop #ovStrip { position: relative; z-index: 2; background: linear-gradient(180deg, #131a28, #0b101a); } #ovRoot.pop #ovChat { position: relative; z-index: 1; }
+/* v5.17.7: loan players carry "임대 중" where the years at the club go */
+.ten.loan { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.45); color: #7dd3fc; }
+/* v5.17.7: today's key-stat chips sit at the right of the name cell, next to condition (no gap in the middle) */
+.mtc-man .nm .mkcs { margin-left: auto; padding-left: 6px; }
+/* v5.17.7: 경기 흐름 events as a two-sided timeline (ours left, theirs right, minute in the middle) */
+.mfl-tl { position: relative; margin: 10px 0 0 40px; display: grid; gap: 3px; font-size: 12.5px; }
+.mfl-tl::before { content: ""; position: absolute; left: 50%; top: 22px; bottom: 4px; width: 2px; margin-left: -1px; background: var(--line); border-radius: 2px; }
+.mfl-tl .none { color: var(--faint); font-size: 12px; }
+.mfl-tl .tl-head, .mfl-tl .tl-row { display: grid; grid-template-columns: minmax(0,1fr) 46px minmax(0,1fr); align-items: center; column-gap: 8px; }
+.mfl-tl .tl-head { font-size: 11px; font-weight: 800; color: var(--faint); letter-spacing: .3px; margin-bottom: 2px; }
+.mfl-tl .tl-head span:first-child { text-align: right; color: var(--acc-t, var(--acc)); } .mfl-tl .tl-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mfl-tl .tl-l { display: flex; justify-content: flex-end; min-width: 0; } .mfl-tl .tl-r { display: flex; justify-content: flex-start; min-width: 0; }
+.mfl-tl .tl-t { position: relative; z-index: 1; justify-self: center; min-width: 38px; text-align: center; font-weight: 900; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--card, #121a2b); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; }
+.mfl-tl .tl-row.g .tl-t { color: #fff; background: rgba(var(--acc-rgb), .9); border-color: transparent; font-size: 12px; padding: 3px 7px; }
+.mfl-tl .tl-row.g.them .tl-t { background: #64748b; }
+.mfl-tl .tl-g { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 10px; border-radius: 10px; background: rgba(var(--acc-rgb), .14); border: 1px solid rgba(var(--acc-rgb), .45); }
+.mfl-tl .tl-row.them .tl-g { background: rgba(148,163,184,.1); border-color: rgba(148,163,184,.35); }
+.mfl-tl .tl-g > i { font-style: normal; font-size: 14px; } .mfl-tl .tl-n { display: grid; line-height: 1.2; min-width: 0; } .mfl-tl .tl-n b { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mfl-tl .tl-n small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mfl-tl .tl-g > em { font-style: normal; font-weight: 900; font-size: 12.5px; padding: 2px 7px; border-radius: 7px; background: rgba(0,0,0,.3); color: #fff; font-variant-numeric: tabular-nums; }
+.mfl-tl .tl-row.us .tl-g { flex-direction: row-reverse; } .mfl-tl .tl-row.us .tl-n { text-align: right; }
+.mfl-tl .tl-c { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .mfl-tl .tl-c i { font-style: normal; font-size: 10px; } .mfl-tl .tl-row.us .tl-c { flex-direction: row-reverse; color: var(--ink); }
+.mfl-tl .tl-row, .mfl-tl .tl-head { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0; border-radius: 0; min-height: 0; }
+.mfl-tl .tl-row.c { min-height: 22px; } .mfl-tl .tl-row.g { margin: 3px 0; }
+.ltable .tbl-old { margin: 2px 0 6px; font-size: 11.5px; color: var(--muted); }
+/* v5.17.9: 경기 기록실 — the report gets the room, the list and the totals stay narrow and dense */
+@media (min-width: 1101px) { .mtc-cols { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) !important; } }
+.mtc-cols .mtc-list { gap: 3px; }
+.mtc-cols .mtc-row { grid-template-columns: 22px 22px minmax(0,1fr) auto auto; gap: 7px; padding: 5px 8px; }
+.mtc-cols .mtc-row .res { width: 20px; height: 20px; font-size: 10.5px; } .mtc-cols .mtc-row .mtc-crest { width: 22px; height: 22px; }
+.mtc-cols .mtc-row .nm b { font-size: 12.5px; } .mtc-cols .mtc-row .nm small { font-size: 10.5px; } .mtc-cols .mtc-row strong { font-size: 13.5px; }
+.mtc-cols .mtc-row .xg { min-width: 46px; } .mtc-cols .mtc-row .xgb { width: 44px; }
+.mtc-seasonc .mtc-sr { padding: 4px 2px; font-size: 11.5px; gap: 4px; }
+/* 코치 리포트: a slim head row (grade, small photo, one line) and the good / fix boxes tighter */
+.mtc-review.cr .cr-head { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; margin-bottom: 8px; }
+.mtc-review.cr .cr-head > .ca-grade { min-width: 0; padding: 4px 0; border-radius: 10px; } .mtc-review.cr .cr-head > .ca-grade b { font-size: 24px; } .mtc-review.cr .cr-head > .ca-grade small { font-size: 10px; }
+.mtc-review.cr .cr-head .co-box { align-items: center; padding: 6px 10px; }
+.mtc-review.cr .cr-head .co-box .co-av { width: 56px !important; height: 56px !important; flex: none; }
+.mtc-review.cr .cr-two { gap: 8px; margin-bottom: 6px; } .mtc-review.cr .cr-two .ca-list { padding: 6px 10px; } .mtc-review.cr .cr-two .ca-list h5 { margin: 0 0 2px; font-size: 12.5px; } .mtc-review.cr .cr-two .ca-list p { margin: 2px 0; font-size: 12px; }
+
 
 /* v5.19: 통합 스카우팅 풀 — shared 출처 bar, source badges, 🗂️ 후보 풀 tab, 스카우팅 일지 */
 .sq-scope:empty { display: none; }
