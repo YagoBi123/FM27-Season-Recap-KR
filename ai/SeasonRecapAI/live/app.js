@@ -12662,6 +12662,8 @@
     if (list.length) { var nowT = Date.now(), mNow = live ? mcMinute(m) : null, midNow = m ? mcId(m) : ''; for (var xi = list.length - 1; xi >= 0; xi--) { var X = list[xi], hm = ovHoldMs(X.ev); if ((X.mid && X.mid !== midNow) || (hm && X.at && nowT - X.at > hm + 500) || (!hm && X.min != null && mNow != null && mNow - X.min >= 15)) list.splice(xi, 1); } }
     // The half-time briefing does not stay on screen once the second half is being played; nothing stays during a shoot-out.
     if (live && list.length) { var sh2 = coachSecondHalfOn(m), ovr = !!(state.coPrev && state.coPrev.over); for (var li = list.length - 1; li >= 0; li--) if (ovr || (sh2 && list[li].ev && list[li].ev.k === 'half')) list.splice(li, 1); }
+    // v5.18.4 probe: which screen-state values the game gives on each FM screen (tactics vs match view), kept briefly for a fix
+    if (live) { try { var fk = [m.overview, m.highlight, m.replay, m.playing].join('/'); if (state.ovFk !== fk) { state.ovFk = fk; var FL = loadJson('yagobi.ovflags', []) || []; FL.push({ t: new Date().toTimeString().slice(0, 8), clk: m.time, f: fk }); saveJson('yagobi.ovflags', FL.slice(-60)); } } catch (e) { } }
     var on3d = live && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True')), now = Date.now(), mv = !!state.ovMove;
     // The game drops out of the 3D scene for a moment between highlights: wait a little before hiding.
     if (on3d) state.ov3dAt = now;
