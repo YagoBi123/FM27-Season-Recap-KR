@@ -64,10 +64,14 @@ namespace Yagobi
             // v5.18.5 (jacob: "뒤에 저 검정 박스 같은 건 안 없애?"): the 비서 caption window has no box behind it. The page
             // paints its background in a key colour (rgb 1,2,3) and the window lets the game show through that colour,
             // so only the photo and the speech bubbles float over the match.
-            if (url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; }
+            // v5.18.5b: a colour key alone did not clear the box (WebView2 draws through DirectComposition, so the key never
+            // reached its pixels). The web view is now see-through itself and the page paints nothing behind the bubbles;
+            // the window's own background stays keyed so whatever the web view leaves clear shows the game.
+            bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
+            if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; }
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
-            _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
+            _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
             Controls.Add(_web);
             _altTimer.Tick += (s, e) => { try { AltTick(); } catch (Exception) { } };
             _altTimer.Start();
@@ -156,6 +160,14 @@ namespace Yagobi
         {
             _userHidden = !_userHidden; ApplyOpacity();
             YLog.Write(_userHidden ? "경기 화면 패널 숨김 (Ctrl+Shift+H)" : "경기 화면 패널 다시 보임 (Ctrl+Shift+H)");
+        }
+
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            // Windows 11 rounds window corners; the caption has no box, so nothing should be rounded or shaded around it.
+            try { int none = 1; DwmSetWindowAttribute(Handle, 33, ref none, sizeof(int)); } catch (Exception) { }
         }
 
         protected override bool ShowWithoutActivation => true;

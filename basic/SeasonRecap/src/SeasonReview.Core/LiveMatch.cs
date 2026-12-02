@@ -186,6 +186,14 @@ namespace SeasonReview
             return d.Count > 0 ? d : null;
         }
 
+        private static Dictionary<string, double> MergeStats(Dictionary<string, double> old, Dictionary<string, double> now)
+        {
+            if (old == null || old.Count <= now.Count) return now;
+            var d = new Dictionary<string, double>(old, StringComparer.Ordinal);
+            foreach (var kv in now) d[kv.Key] = kv.Value;
+            return d;
+        }
+
         private static readonly string[][] Direct =
         {
             new[] { "Possession", "TotalPossession" }, new[] { "Shots", "TotalShots" }, new[] { "ShotsOnTarget", "ShotsOnTarget" },
@@ -575,8 +583,10 @@ namespace SeasonReview
                 d.overview = m.overview ?? d.overview; d.highlight = m.highlight ?? d.highlight;
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
                 d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
-                if (m.hStats != null && m.hStats.Count >= 6) d.hStats = m.hStats;
-                if (m.aStats != null && m.aStats.Count >= 6) d.aStats = m.aStats;
+                // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
+                // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
+                if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
+                if (m.aStats != null && m.aStats.Count >= 6) d.aStats = MergeStats(d.aStats, m.aStats);
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                 return JsonSerializer.Serialize(last, Options);
             }
