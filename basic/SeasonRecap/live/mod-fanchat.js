@@ -528,6 +528,7 @@
     // viewers wander, jump with the excitement
     var bo = shEq('boost'), bi = bo && bo !== 'base' ? shItem('boost', bo) : null, bm = bi ? bi[3] * (C.econ && C.econ.parts && C.econ.parts[1] && C.econ.parts[1][1] >= 1.3 ? 1.2 : 1) : 1;   // 📈 bought boost (more in a big match)
     var tgt = C.vBase * bm * (1 + C.hype * 0.8 + (C.mood - 50) / 400); C.viewers += (tgt - C.viewers) * 0.08 + (Math.random() - 0.5) * C.vBase * 0.01;
+    try { var aS = achSt(); if (aS && C.viewers > (aS.view || 0)) aS.view = Math.round(C.viewers); if (now - (C.achAt || 0) > 5000) { C.achAt = now; achCheck(); } } catch (e) { }
     var al = alertNow(), alk = al ? al.at : 0; if (alk !== C.alShown) { C.alShown = alk; out = 1; feed(); }
     if (out) { paint(); stSave(); } else if (Math.random() < 0.1) paintHead();
   }
@@ -539,6 +540,7 @@
       if (j.don) { var shp = shop(); if (shp) shp.earned += j.don; C.donSum = (C.donSum || 0) + j.don; } var fd = fanOf(j.who); if (fd && j.don) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; C.top = topDonor(); fcSave(true); } if (fd && j.subMsg) { fd.sub = Math.max(fd.sub || 0, j.subMsg); fcSave(true); }
       if (j.don) { C.dons.unshift({ who: j.who.nick, amt: j.don, html: al.html, m: C.snap ? C.snap.min : 0 }); if (C.dons.length > 40) C.dons.pop(); }
       al.at = Date.now(); C.alq = C.alq || []; C.alq.push(al); feed();
+      try { if (j.don) { var yt0 = yTier(j.don); achAdd('gift', 1); if (yt0 >= 3) achAdd('gold', 1); if (yt0 === 5) achAdd('leg', 1); } else achAdd('sub', 1); } catch (e) { }
       if (j.don) { try { yReact(j); } catch (e) { } }
       if (j.don && (j.don >= 10000 || chance(0.55))) staffSay('bj', 'thank', { n: j.who.nick, amt: wonT(j.don) }, 1500 + C.alq.length * AL_MS); else if (j.gift) staffSay('bj', 'gift', { n: j.who.nick }, 1500 + C.alq.length * AL_MS);
       return;
@@ -556,7 +558,7 @@
       if (j.who.per === 'troll' && C.ctx.momOf && j.x && j.x.p === last(C.ctx.momOf)) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 2500, who: mw, tpl: rnd(L.mom.loR), x: j.x }); }
     }
     var fo = msg.who && fanOf(msg.who); if (fo) { fo.xp += 1; fcSave(); }
-    msg.t = C.snap ? C.snap.min : 0; msg.at = Date.now(); msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); feed(); C.total++; if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120);
+    msg.t = C.snap ? C.snap.min : 0; msg.at = Date.now(); msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); feed(); C.total++; if (!j.staff) achAdd('chat', 1); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120);
     if (C.hl[0] && !C.hl[0].best && msg.who && msg.who.per === 'jjin' && msg.html) C.hl[0].best = msg.html;
   }
 
@@ -582,7 +584,7 @@
     if (!j.chain && t >= 4) { var nj = t === 5 ? rint(1, 3) : chance(0.5) ? 1 : 0; for (var q = 0; q < nj; q++) { var fw = pickChatter('jjin'); if (fw && fw !== j.who) C.q.push({ at: Date.now() + 2500 + q * rint(1800, 3200), don: Math.max(1000, Math.round(rnd([1000, 2000, 3000, 5000]) * econScale() / 1000) * 1000), who: fw, tpl: rnd(['나도 보탭니다 ㅋㅋ', '{n}님 따라 갑니다', '분위기 탔다', '이 흐름 못 참지']).replace(/\{n\}/g, esc(n)), x: {}, chain: 1 }); } }
     C.q.sort(function (a, b) { return a.at - b.at; });
   }
-  function alMs(a) { return a && a.don ? YT[yTier(a.don) - 1][1] : AL_MS; }
+  function alMs(a) { return a && a.ach ? 7000 : a && a.don ? YT[yTier(a.don) - 1][1] : AL_MS; }
   function alSound(a) { if (a && a.don && yTier(a.don) === 1) return; shSound(shEq('alert')); }
   function alertNow() {
     if (!C || !C.alq || !C.alq.length) return null; var now = Date.now(), a = C.alq[0];
@@ -591,6 +593,7 @@
   }
   function alertHtml(a) {
     if (!a) return '';
+    if (a.ach) { var aa = a.ach; return '<div class="fc-al ach ac' + aa.t + '" style="--ald:7000ms;animation-delay:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms"><u class="ysh"></u><i class="ach-md">' + aa.icon + '</i><div><small>🏅 업적 달성 · ' + ACH_T[aa.t][0] + '</small><b>' + esc(aa.name) + (aa.multi ? ' 달성!' : ' ' + ACH_T[aa.t][1]) + '</b><em>+' + won(aa.pay) + '</em><span>' + esc(aa.txt) + '</span></div></div>'; }
     var dl = ' style="animation-delay:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms"';
     if (a.don) { var t = yTier(a.don), ms = YT[t - 1][1], dl2 = ' style="--ald:' + ms + 'ms;animation-delay:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms"';
       var rain = t >= 3 ? '<u class="yrn">' + [8, 22, 40, 63, 80, 92, 52, 30].slice(0, t === 3 ? 6 : 8).map(function (x, k) { return '<i class="ycn" style="left:' + x + '%;animation-delay:' + (k * 0.23).toFixed(2) + 's"></i>'; }).join('') + '</u>' : '';
@@ -883,7 +886,9 @@
     var res = s.us > s.ts ? 1.3 : s.us < s.ts ? 0.7 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
     sh.earned += add; var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total;
     sh.log = sh.log || []; sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: add, total: Math.max(total, got) }); if (sh.log.length > 60) sh.log.length = 60;
-    C.lastSettle = { don: got, settle: add, res: res, gl: gl }; fcSave(true);
+    C.lastSettle = { don: got, settle: add, res: res, gl: gl };
+    try { var aT = achSt(), fr = C.econ.parts[1] && C.econ.parts[1][2] === '친선'; aT.match = (aT.match || 0) + 1; if (fr) { } else if (s.us > s.ts) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
+    fcSave(true); setTimeout(achCheck, 6000);
     sys('mod', '💰 오늘 받은 ' + CUR.name + ' 정산 +' + won(add) + ' (경기 중 ' + won(got) + ' · 오늘 합계 ' + won(Math.max(total, got)) + ')', {}, 9000);
   }
   var SH_OPEN = false, SH_PRE = null, SH_PEEK = false;   // the drawer, what is being tried on (not bought), drawer tucked away to look
@@ -1000,6 +1005,64 @@
   // money per match for the "N경기 뒤" estimate: the last ten paydays, or what this match is worth
   function shPerMatch() { var s = shop(), L = (s && s.log || []).slice(0, 10), t = 0; L.forEach(function (x) { t += x.total || 0; }); if (L.length >= 3) return t / L.length; var e = C && C.econ ? C.econ.T : 0; if (!e && Y.state && Y.state.data) { try { e = econCalc(Y.state.data, null).T; } catch (er) { } } return e || 200000; }
   function shWait(price) { var need = price - shWallet(); if (need <= 0) return ''; var n = Math.ceil(need / shPerMatch()); return n <= 1 ? '다음 경기면 살 수 있어요' : n < 50 ? '약 ' + n + '경기 뒤' : '약 ' + (Math.round(n / 50 * 10) / 10) + '시즌 뒤'; }
+  // 🏅 업적: a small surprise bonus on top of the match money (jacob: "보너스 느낌"). Five steps per line, paid once each.
+  var ACH_T = [null, ['브론즈', 'I', 300], ['실버', 'II', 800], ['골드', 'III', 2000], ['플래티넘', 'IV', 5000], ['레전드', 'V', 12000]];   // reward in Y코인 for a big club; smaller clubs get less, at least 40%
+  var ACH = [
+    ['sub', '📣', '구독 행진', '구독 알림', [10, 40, 120, 300, 800], '번'],
+    ['view', '👀', '시청자 신기록', '최고 동시 시청자', [15000, 22000, 32000, 45000, 70000], '명'],
+    ['coin', '🪙', 'Y코인 부자', '모은 ' + CUR.name, [50000, 200000, 600000, 1500000, 4000000], 'Y'],
+    ['gift', '🎁', '후원 러시', '받은 후원 알림', [20, 100, 300, 800, 2000], '번'],
+    ['gold', '✨', '큰손 등장', '골드 이상 후원', [3, 15, 40, 100, 250], '번'],
+    ['leg', '👑', '레전더리', '레전더리 후원', [1, 3, 8, 20, 50], '번'],
+    ['club', '💚', '팬클럽', '💚 이상 팬', [5, 15, 30, 60, 100], '명'],
+    ['match', '🤝', '동행', '함께한 경기', [10, 50, 100, 200, 400], '경기'],
+    ['win', '🏆', '승리 요정', '승리', [5, 25, 60, 120, 250], '승'],
+    ['streak', '🔥', '연승 행진', '최고 연승', [3, 5, 8, 12, 16], '연승'],
+    ['cs', '🧤', '클린시트', '무실점 경기', [3, 10, 25, 50, 100], '경기'],
+    ['goals', '⚽', '골 잔치', '4골 이상 넣은 경기', [1, 3, 8, 15, 30], '경기'],
+    ['final', '🏟️', '큰 무대', '결승 · 유럽 대회 승리', [1, 3, 6, 10, 20], '승'],
+    ['chat', '💬', '수다방', '팬 채팅', [1000, 4000, 12000, 30000, 80000], '줄'],
+    ['shop', '🛍', '수집가', '가진 꾸미기 아이템', [5, 15, 40, 80, 150], '개']
+  ];
+  function achSt() { var s = shop(); if (!s) return null; s.ach = s.ach || { st: {}, got: {}, paid: 0 }; return s.ach.st; }
+  function achAdd(k, n) { var st = achSt(); if (st) st[k] = (st[k] || 0) + (n || 1); }
+  function achVal(k) {
+    var s = shop(), st = achSt() || {};
+    if (k === 'coin') { var t = 0; Object.keys(s.sea || {}).forEach(function (x) { t += s.sea[x] || 0; }); return t; }
+    if (k === 'club') { var n = 0, FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (x) { if ((FF[x].don || 0) >= 10000) n++; }); return n; }
+    if (k === 'shop') return Object.keys(s.own || {}).length;
+    return st[k] || 0;
+  }
+  function achPay(t) { var k = Math.max(0.4, Math.min(1, shPerMatch() / 410000)); return Math.max(100, Math.round(ACH_T[t][2] * 100 * k / 100) * 100); }
+  function achLevel(a) { var v = achVal(a[0]), t = 0; a[4].forEach(function (x, i) { if (v >= (a[0] === 'coin' ? x * 100 : x)) t = i + 1; }); return t; }
+  function achFmt(a, x) { return a[0] === 'coin' ? won(x * 100) : (x >= 10000 ? (Math.round(x / 1000) / 10) + '만' : x.toLocaleString('ko-KR')) + a[5]; }
+  function achCheck() {
+    var s = shop(); if (!s) return; achSt(); var A = s.ach, n = 0, GOT = [];
+    ACH.forEach(function (a) { var lv = achLevel(a); for (var t = 1; t <= lv; t++) { var key = a[0] + '.' + t; if (A.got[key]) continue;
+      // first run on an old career: steps already passed are marked without paying (no flood), only the next step pays
+      if (!A.init) { A.got[key] = -1; continue; }
+      var pay = achPay(t); A.got[key] = Date.now(); A.paid += pay; s.earned += pay; A.fresh = (A.fresh || 0) + 1; n++;
+      GOT.push({ icon: a[1], name: a[2], t: t, pay: pay, txt: a[3] + ' ' + achFmt(a, a[4][t - 1]).replace(/<[^>]+>/g, '') + ' 달성' });
+      if (C && !C.over) {
+        var pool = t >= 4 ? ['ㄷㄷㄷ 업적 ' + ACH_T[t][0], '우리 채널 역사다', '{a} 실화냐', '이건 박제각', 'ㅊㅊㅊㅊㅊㅊ'] : ['ㅊㅋㅊㅋ', '오 업적 ㅋㅋ', '{a} 축하', 'ㄱㄱ 다음 단계', 'ㅊㅋ'];
+        for (var q = 0, cnt = t >= 4 ? rint(4, 7) : rint(1, 3); q < cnt; q++) { var w = pickChatter(chance(0.6) ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 1200 + q * rint(500, 1100), who: w, tpl: rnd(pool).replace(/\{a\}/g, esc(a[2])), x: {}, echo: 1 }); }
+        C.q.sort(function (x, y) { return x.at - y.at; }); } } });
+    // one card per step; several at once become one card (no 7-second queue)
+    if (GOT.length && C && !C.over) { C.alq = C.alq || []; if (GOT.length <= 2) GOT.forEach(function (g) { C.alq.push({ ach: g, at: Date.now() }); });
+      else { var mx = 1, sum = 0; GOT.forEach(function (g) { mx = Math.max(mx, g.t); sum += g.pay; }); C.alq.push({ ach: { icon: '🏅', name: '업적 ' + GOT.length + '개', multi: 1, t: mx, pay: sum, txt: GOT.slice(0, 4).map(function (g) { return g.name + ' ' + ACH_T[g.t][1]; }).join(' · ') + (GOT.length > 4 ? ' 외 ' + (GOT.length - 4) + '개' : '') }, at: Date.now() }); } }
+    if (!A.init) A.init = 1;
+    if (n || !A.saved) { A.saved = 1; fcSave(true); if (n && SH_OPEN) shDraw(); }
+  }
+  function achHtml() {
+    var s = shop(), A = s.ach || { got: {}, paid: 0 }, done = 0, all = ACH.length * 5;
+    var rows = ACH.map(function (a) { var lv = achLevel(a), v = achVal(a[0]), nx = lv < 5 ? a[4][lv] * (a[0] === 'coin' ? 100 : 1) : null, pv = lv ? a[4][lv - 1] * (a[0] === 'coin' ? 100 : 1) : 0; done += lv;
+      var pct = nx ? Math.max(0, Math.min(100, (v - pv) / (nx - pv) * 100)) : 100;
+      return '<div class="ach-r lv' + lv + '"><i class="ach-ic">' + a[1] + '</i><div class="ach-m"><b>' + esc(a[2]) + (lv ? ' <em class="ach-t at' + lv + '">' + ACH_T[lv][0] + '</em>' : '') + '</b><small>' + esc(a[3]) + ' ' + (a[0] === 'coin' ? won(v) : achFmt(a, v).replace(/[^\d.,만]+$/, '') ) + (nx ? ' / ' + achFmt(a, a[4][lv]) : ' · 모두 달성') + '</small><u><span style="width:' + pct.toFixed(1) + '%"></span></u></div>'
+        + '<div class="ach-st">' + [1, 2, 3, 4, 5].map(function (t) { return '<i class="at' + t + (t <= lv ? ' on' : '') + '" title="' + ACH_T[t][0] + ' · ' + esc(a[3]) + ' ' + esc(String(a[0] === 'coin' ? wonT(a[4][t - 1] * 100) : a[4][t - 1].toLocaleString('ko-KR') + a[5])) + ' · 보상 ' + wonT(achPay(t)) + '"></i>'; }).join('') + '</div>'
+        + '<div class="ach-pay">' + (nx ? '+' + won(achPay(lv + 1)) : '✓') + '</div></div>'; }).join('');
+    A.fresh = 0;
+    return '<section class="sh-g ach"><div class="ach-hd"><div><b>🏅 업적</b><small>경기 수입에 얹어 주는 깜짝 보너스예요. 단계마다 한 번씩 받아요.</small></div><div class="ach-sum"><span>' + done + ' / ' + all + '</span><small>받은 보너스 ' + won(A.paid || 0) + '</small></div></div>' + rows + '</section>';
+  }
   // small samples on each card
   function shSample(c, id, it) {
     if (c === 'title' || c === 'mascot') return '<span class="sh-big">' + (it[3] || '·') + '</span>';
@@ -1045,7 +1108,8 @@
   function shopHtml() {
     var s = shop(); if (!s) return '';
     var w = shWallet(), U = SH_UI, q = U.q.trim().toLowerCase();
-    var cats = '<div class="sh-cats"><button type="button" data-shcat="all" class="' + (U.cat === 'all' ? 'on' : '') + '">전체</button>' + SHOP.map(function (g) { var n = g.items.filter(function (it) { return it[2] && shOwn(g.cat, it[0]); }).length, tot = g.items.filter(function (it) { return it[2]; }).length;
+    if (U.cat === 'ach' && s.ach) s.ach.fresh = 0; var achN = (s.ach && s.ach.fresh) || 0;
+    var cats = '<div class="sh-cats"><button type="button" data-shcat="all" class="' + (U.cat === 'all' ? 'on' : '') + '">전체</button><button type="button" data-shcat="ach" class="ach-b' + (U.cat === 'ach' ? ' on' : '') + '">🏅 업적' + (achN ? '<small class="ach-new">' + achN + '</small>' : '<small>' + ACH.reduce(function (t, a) { return t + achLevel(a); }, 0) + '/' + ACH.length * 5 + '</small>') + '</button>' + SHOP.map(function (g) { var n = g.items.filter(function (it) { return it[2] && shOwn(g.cat, it[0]); }).length, tot = g.items.filter(function (it) { return it[2]; }).length;
       return '<button type="button" data-shcat="' + g.cat + '" class="' + (U.cat === g.cat ? 'on' : '') + '">' + g.name + '<small>' + n + '/' + tot + '</small></button>'; }).join('') + '</div>';
     var fil = '<div class="sh-tools"><div class="sh-seg">' + [['all', '전체'], ['can', '살 수 있음'], ['own', '가진 것'], ['wish', '♥ 찜']].map(function (f) { return '<button type="button" data-shfil="' + f[0] + '" class="' + (U.fil === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
       + '<div class="sh-seg">' + [['cat', '종류별'], ['price', '싼 순'], ['tier', '비싼 순']].map(function (f) { return '<button type="button" data-shsort="' + f[0] + '" class="' + (U.sort === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
@@ -1056,6 +1120,7 @@
       return '<section class="sh-g" data-shsec="' + g.cat + '"><h5>' + g.name + (g.note ? '<small>' + g.note + '</small>' : '') + '</h5><div class="sh-items">' + its.map(function (it) { return shCard(g, it); }).join('') + '</div></section>'; }).join('');
     else { var all = []; groups.forEach(function (g) { g.items.forEach(function (it) { if (it[2] && ok(g, it)) all.push([g, it]); }); }); all.sort(function (a, b) { return U.sort === 'price' ? a[1][2] - b[1][2] : b[1][2] - a[1][2]; });
       body = all.length ? '<section class="sh-g"><div class="sh-items">' + all.map(function (x) { return shCard(x[0], x[1]); }).join('') + '</div></section>' : ''; }
+    if (U.cat === 'ach') body = achHtml();
     if (!body) body = '<p class="sh-none">' + (U.fil === 'wish' ? '찜한 게 없어요. 카드 오른쪽 위 ♡를 눌러 보세요.' : U.fil === 'own' ? '아직 산 게 없어요.' : '조건에 맞는 게 없어요.') + '</p>';
     var sets = U.cat === 'all' && U.fil === 'all' && !q ? '<div class="sh-sets">' + SETS.map(function (st) { var p = shSetPrice(st), all = Object.keys(st[2]).every(function (c) { return (s.eq[c] || 'base') === st[2][c]; });
       return '<button type="button" class="sh-set st-' + st[0] + (all ? ' on' : '') + '" data-shset="' + st[0] + '"><b>' + st[1] + '</b><small>' + (all ? '✓ 장착 중' : p ? won(p) + ' · 20% 할인' + (p > w ? ' · ' + shWait(p) : '') : '모두 가짐 · 한 번에 장착') + '</small></button>'; }).join('') + '</div>' : '';
@@ -1086,7 +1151,7 @@
     el.innerHTML = shopHtml(); var sc2 = el.querySelector('.sh-body'); if (sc2) sc2.scrollTop = top;
     if (qf) { var qi = el.querySelector('[data-shq]'); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
   }
-  function shOpen(on) { if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; if (!on) SH_PRE = null; shApply(); shDraw(); }
+  function shOpen(on) { if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-fcshop],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo]') : null; if (!t) return;
     e.preventDefault();
@@ -1113,7 +1178,7 @@
     var k = (t.getAttribute('data-shit') || t.getAttribute('data-shbuy') || '').split('.'), c = k[0], id = k[1];
     if (t.hasAttribute('data-shbuy') && c === 'set') { var st2 = SETS.filter(function (x) { return x[0] === id; })[0], p2 = shSetPrice(st2); if (p2 > shWallet()) return; s.spent += p2; Object.keys(st2[2]).forEach(function (cc) { s.own[cc + '.' + st2[2][cc]] = 1; s.eq[cc] = st2[2][cc]; }); fcSave(true); SH_PRE = null; shApply(); shDraw(); shSound(s.eq.alert); return; }
     var g = shCat(c); if (!g) return;
-    if (t.hasAttribute('data-shbuy')) { if (shBuy(c, id)) { SH_PRE = null; if (c === 'alert') shSound(id); if (c === 'horn') shSound('h-' + id); } shApply(); shDraw(); return; }
+    if (t.hasAttribute('data-shbuy')) { if (shBuy(c, id)) { SH_PRE = null; try { achCheck(); } catch (e) { } if (c === 'alert') shSound(id); if (c === 'horn') shSound('h-' + id); } shApply(); shDraw(); return; }
     if (g.multi) { SH_PRE = shOwn(c, id) ? null : (function () { var o = {}; o[c] = id; return o; })(); shDraw(); return; }
     if (shOwn(c, id)) { s.eq[c] = id; fcSave(true); SH_PRE = null; if (c === 'alert') shSound(id); if (c === 'horn') shSound('h-' + id); }
     else { SH_PRE = {}; SH_PRE[c] = id; if (c === 'alert') shSound(id); if (c === 'horn') shSound('h-' + id); }
@@ -1234,6 +1299,15 @@
   (function () { if (document.getElementById('ysk-css')) return; var st = document.createElement('style'); st.id = 'ysk-css'; st.textContent = SH_CSS; document.head.appendChild(st); })();
   // v2: the bigger shop (wide drawer with a category rail, rarity colours, filters, wish list) and the new skins
   var SH_CSS2 = ''
+    + '.ach-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:8px 0 10px}.ach-hd b{font-size:14px}.ach-hd small{display:block;color:#9aa6ba;font-size:11.5px;margin-top:2px}.ach-sum{text-align:right}.ach-sum span{font-weight:900;font-size:16px;color:#ffd76a}.ach-sum small{display:block;font-size:11px;color:#9aa6ba}'
+    + '.ach-r{display:grid;grid-template-columns:34px minmax(0,1fr) auto 74px;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}.ach-r.lv5{border-color:rgba(255,215,106,.45);background:linear-gradient(90deg,rgba(255,215,106,.12),rgba(255,255,255,.03))}'
+    + '.ach-ic{font-style:normal;font-size:20px;text-align:center}.ach-m{min-width:0}.ach-m b{font-size:12.5px;display:flex;align-items:center;gap:6px}.ach-m small{display:block;font-size:11px;color:#9aa6ba;margin:1px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ach-m u{display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.ach-m u span{display:block;height:100%;background:linear-gradient(90deg,#f0b429,#ffe28a)}'
+    + '.ach-t{font-style:normal;font-size:10px;font-weight:800;padding:1px 6px;border-radius:9px}.ach-st{display:flex;gap:3px}.ach-st i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12)}'
+    + '.at1.on,.ach-t.at1{background:#9a6234;color:#ffe6cf}.at2.on,.ach-t.at2{background:#8a96aa;color:#10151f}.at3.on,.ach-t.at3{background:#e0a92a;color:#2a1a00}.at4.on,.ach-t.at4{background:#6fa8d8;color:#071624}.at5.on,.ach-t.at5{background:linear-gradient(135deg,#ffe28a,#f0b429 50%,#ff7a3d);color:#2a1000}.ach-st i.on{border-color:transparent;box-shadow:0 0 6px rgba(255,215,106,.35)}'
+    + '.ach-pay{text-align:right;font-weight:800;font-size:12px;color:#ffd76a;white-space:nowrap}.ach-b{color:#ffd76a!important}.ach-new{background:#ef4444;color:#fff!important;border-radius:9px;padding:0 6px;font-weight:800}'
+    + '.fc-al.ach{display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#1b2440,#0f1528);border:1px solid rgba(255,215,106,.55);box-shadow:0 8px 28px rgba(0,0,0,.45),0 0 0 1px rgba(255,215,106,.15) inset}.fc-al.ach .ach-md{font-style:normal;font-size:28px;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f0b429 55%,#9a6212);box-shadow:0 0 0 3px rgba(255,215,106,.25),0 4px 14px rgba(240,180,41,.45)}'
+    + '.fc-al.ach>div{min-width:0}.fc-al.ach small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#ffd76a}.fc-al.ach b{display:block;font-size:15px;color:#fff}.fc-al.ach em{font-style:normal;font-weight:900;color:#ffe28a;font-size:14px}.fc-al.ach span{display:block;font-size:11.5px;color:#c9d1e6;margin-top:1px}'
+    + '.fc-al.ach.ac1 .ach-md{background:radial-gradient(circle at 35% 30%,#ffe2c4,#b8773e 55%,#5e3415)}.fc-al.ach.ac2 .ach-md{background:radial-gradient(circle at 35% 30%,#fff,#aab4c4 55%,#4f5a6c)}.fc-al.ach.ac4 .ach-md{background:radial-gradient(circle at 35% 30%,#e8f6ff,#7fb6e0 55%,#244b6e)}.fc-al.ach.ac5{background:linear-gradient(135deg,#3a2606,#1a1204);border-color:#ffd76a}'
     + '#ysk-shop{width:min(760px,100vw);background:linear-gradient(180deg,#141b2b,#0e131f);color:#e8edf5}#ysk-shop .sh-hd{padding:14px 18px 10px;border-bottom:1px solid rgba(255,255,255,.06)}#ysk-shop .sh-hd>b{font-size:18px;letter-spacing:-.01em}'
     + '#ysk-shop .sh-w{font-size:15px;padding:5px 14px;box-shadow:0 0 18px rgba(251,191,36,.18)}#ysk-shop .sh-gift{margin:10px 18px 0;padding:8px 12px;border-radius:10px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.35);font-size:12.5px}#ysk-shop .sh-gift b{color:#86efac}'
     + '#ysk-shop .sh-inc{margin:10px 18px 8px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(96,165,250,.06));border:1px solid rgba(251,191,36,.25)}'
@@ -1323,5 +1397,5 @@
   (function () { if (document.getElementById('ysk-css2')) return; var st = document.createElement('style'); st.id = 'ysk-css2'; st.textContent = SH_CSS2; document.head.appendChild(st); })();
 
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
-    _debug: function () { return C; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
+    _debug: function () { return C; }, _ach: function () { achCheck(); return shop().ach; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();
