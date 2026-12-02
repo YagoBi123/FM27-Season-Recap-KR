@@ -431,7 +431,7 @@ namespace Yagobi
         internal static bool IsOverlayApp(IntPtr w)
         {
             string n = ProcName(w).ToLowerInvariant();
-            if (n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost" || n == "gameoverlayui" || n == "remoting_desktop") return true; // remoting_desktop: Chrome Remote Desktop (watching from a phone) took the front at half time
+            if (n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost" || n == "gameoverlayui" || n == "remoting_desktop" || n == "hncupdatetray") return true; // remoting_desktop: Chrome Remote Desktop (watching from a phone) took the front at half time; hncupdatetray: Hancom updater's invisible window took the input focus
             // v5.18.7: Steam's toasts and its in-game overlay run in steamwebhelper. Took the front at half time and stopped the swap
             // for the whole second half (jacob, 웨스트햄 match). A small Steam window counts as an overlay; the full Steam client does not.
             if (n == "steamwebhelper") { try { if (!IsWindowVisible(w) || !GetWindowRect(w, out RECT r)) return true; return (r.Right - r.Left) < GetSystemMetrics(0) * 0.6 || (r.Bottom - r.Top) < GetSystemMetrics(1) * 0.6; } catch (Exception) { return true; } }

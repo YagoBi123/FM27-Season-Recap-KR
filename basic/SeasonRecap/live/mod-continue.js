@@ -197,7 +197,7 @@
   }
   function say(st, quick) {
     var d = S.d || {}, items = st.items || [], stops = items.filter(function (i) { return i.stop; }), nx = next(d);
-    var reason = String(st.reason || ''), head = '', tip = '', isStop = st.state === 'stopped' || st.state === 'failed' || st.state === 'blocked';
+    var reason = String(st.reason || '').split(' · ')[0], head = '', tip = '', isStop = st.state === 'stopped' || st.state === 'failed' || st.state === 'blocked';
     var day = st.date ? md(st.date) : '';
     if (st.state === 'blocked') head = reason || '지금은 진행할 수 없어요.';
     else if (st.state === 'arrived') head = st.mode === 'eve' ? '내일이 ' + (nx ? nx.opp + '전' : '경기') + '이에요. 오늘 준비 마무리해요 🌙' : '경기 날이에요! ' + (nx ? '오늘 ' + nx.opp + '전' + '이에요 ⚽' : '');
@@ -271,7 +271,7 @@
     var target = st.target || (nx && nx.date) || cur;
     var span = Math.max(0, days(start, target) || 0), total = Math.max(1, span), done = span === 0 ? total : Math.max(0, Math.min(total, days(start, cur) || 0)), left = Math.max(0, days(cur, target) || 0);
     var items = st.items || [], hot = items.filter(function (i) { return i.stop; });
-    var reason = String(st.reason || ''), stopped = final && st.state !== 'arrived', ok = final && st.state === 'arrived';
+    var reason = String(st.reason || '').split(' · ')[0], stopped = final && st.state !== 'arrived', ok = final && st.state === 'arrived';
     var p = document.querySelector('.ycp');
     if (!p) { p = document.createElement('div'); p.className = 'ycp'; document.body.appendChild(p); p.addEventListener('click', onPanel); }
     p.className = 'ycp' + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() && !final ? ' yp-min' : '');
