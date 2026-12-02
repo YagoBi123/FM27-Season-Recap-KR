@@ -40,9 +40,8 @@
         var zero = 0, n = 0; f.p.forEach(function (p) { if (p[6] !== 1) { n++; if (!+p[3] && !+p[4]) zero++; } });
         if (n && zero * 2 >= n) return;
         if (f.b && !+f.b[0] && !+f.b[1]) { var lb = S.frames.length ? S.frames[S.frames.length - 1].b : null; if (lb) f.b = lb; else delete f.b; }
-        var o = now - f.t; S.off = S.off == null ? o : Math.min(o, S.off + 2); // the smallest delay seen, slowly forgiving
         learnRange(f);
-        S.frames.push(f);
+        ingest(f, now);
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
@@ -53,7 +52,7 @@
     var want = S.open || (S.live && (S.hl || inlineOn()));
     if (!want) return;
     poll();
-    S.pollT = setTimeout(pollLoop, S.open || S.hl || S.still < 12 && S.frames.length ? 140 : 500);
+    S.pollT = setTimeout(pollLoop, S.open || S.hl || S.still < 12 && S.frames.length ? 100 : 500);
   }
 
   // Coordinates: the game's 2D picture uses its own scale. Learnt from what comes: 0..1, -1..1 or metres.
@@ -106,17 +105,56 @@
     return { by: out, kit: kit, hn: hn, an: an };
   }
 
-  // The picture at render time: between the two frames around it.
+  // jacob: "실시간 2d 너무 끊기게" — why it stuttered: the game moves its 2D picture a few times a second, the mod reads it
+  // ~12 times a second, so most reads were the same picture twice: the dots slid, stopped, slid. Now:
+  //  1. a read with no change is dropped, so every kept frame is a real step of the game;
+  //  2. each step gets an even time (the game's own beat, learnt from the steps), not the jittery time it was read;
+  //  3. the picture plays a steady beat behind (like a video buffer), long enough that the next step is always there;
+  //  4. dots move on smooth curves through the steps (Catmull-Rom), not straight lines with corners;
+  //  5. a jump (kick-off, free kick set-up, a new clip) is drawn as a jump, never a slide across the pitch.
+  function sigOf(f) { var s = ''; f.p.forEach(function (p) { s += p[3] + ',' + p[4] + ';'; }); return s + (f.b ? f.b[0] + ',' + f.b[1] + ',' + f.b[2] : ''); }
+  function ingest(f, now) {
+    var F = S.frames, last = F[F.length - 1], sig = sigOf(f);
+    if (last && last._sig === sig) return;                          // the same picture read again
+    f._sig = sig; f._rt = f.t;
+    var P = S.beat || 200; // the beat is the mean gap: reads ~12 a second of steps ~5 a second give gaps of 167, 250, 167... ms
+    if (last) {
+      var gap = f.t - last._rt;
+      if (gap > 0 && gap < 3 * P + 100) { S.gaps = (S.gaps || []).concat([gap]).slice(-15); var g = S.gaps.reduce(function (x, y) { return x + y; }, 0) / S.gaps.length; P = S.beat = Math.max(40, Math.min(500, g)); }
+      var want = last.t + P;
+      // follow the game's beat; a late or early read only nudges it (it never drifts away from the real time)
+      f.t = gap > 3 * P || gap < 0 ? f.t : Math.max(last.t + P * 0.5, want + (f.t - want) * 0.1);
+      f._jump = jumpers(last, f, Math.max(gap, P));
+    }
+    var o = now - f.t; S.off = S.off == null ? o : Math.min(o, S.off + 2); // the smallest delay seen, slowly forgiving
+    F.push(f);
+  }
+  // Players who moved further than anyone can run in that time: drawn at their new place at once.
+  function jumpers(a, b, ms) {
+    var prev = {}, out = {}, n = 0, lim = Math.max(0.04, 0.0001 * ms * 1.6); // ~10 m/s on a 105 m pitch, with room to spare
+    a.p.forEach(function (p) { prev[p[0]] = p; });
+    b.p.forEach(function (p) { var q = prev[p[0]]; if (q && Math.hypot(p[3] - q[3], p[4] - q[4]) > lim) { out[p[0]] = 1; n++; } });
+    if (n >= 6) out.all = 1; // a new scene: everyone moved
+    return n ? out : null;
+  }
+  // The picture at render time: a steady beat behind the newest step, between the steps around it.
   function sample() {
     var F = S.frames; if (!F.length) return null;
-    var t = performance.now() - (S.off || 0) - 160; // a little behind, so there is always a next frame
+    var lag = Math.max(220, (S.beat || 200) * 1.25 + 150);        // one beat plus one page read, so there is always a next step
+    var t = performance.now() - (S.off || 0) - lag;
     var i = F.length - 1;
     while (i > 0 && F[i - 1].t > t) i--;
     var a = F[Math.max(0, i - 1)], b = F[i];
-    if (b.t <= t || a === b) return { f: b, k: 1, a: b };
+    if (b.t <= t || a === b) return { f: b, k: 1, a: b, a0: b, b1: b };
     var k = Math.max(0, Math.min(1, (t - a.t) / Math.max(1, b.t - a.t)));
-    return { f: b, a: a, k: k };
+    return { f: b, a: a, k: k, a0: F[Math.max(0, i - 2)], b1: F[Math.min(F.length - 1, i + 1)] };
   }
+  // Catmull-Rom through p0..p3 at k (0 = p1, 1 = p2): smooth turns and speed changes.
+  function cr(p0, p1, p2, p3, k) {
+    var k2 = k * k, k3 = k2 * k;
+    return 0.5 * (2 * p1 + (p2 - p0) * k + (2 * p0 - 5 * p1 + 4 * p2 - p3) * k2 + (3 * p1 - p0 - 3 * p2 + p3) * k3);
+  }
+  function byId(f) { if (!f._by) { f._by = {}; f.p.forEach(function (p) { f._by[p[0]] = p; }); } return f._by; }
 
   // ---------- screen ----------
   function makeField() {
@@ -280,13 +318,18 @@
       return;
     }
     msg.hidden = true;
-    var a = smp.a, b = smp.f, k = smp.k, prev = {}, seen = {}, C = cfg();
-    a.p.forEach(function (p) { prev[p[0]] = p; });
+    var a = smp.a, b = smp.f, k = smp.k, seen = {}, C = cfg();
+    var prev = byId(a), pp = byId(smp.a0 || a), nx = byId(smp.b1 || b), J = b._jump || {}, Jn = (smp.b1 && smp.b1._jump) || {}, Ja = a._jump || {};
     var tm = S.teams || { by: {} };
     var edge = 0; b.p.forEach(function (p) { var uv = norm(p[3], p[4]); if (uv[1] < 0.02 || uv[1] > 0.98) edge++; });
     b.p.forEach(function (p) {
       if ((p[6] === 1 || edge > 4) && !onPitch(p)) return; // the bench: a row of players on the touchline
-      var q = prev[p[0]] || p, x = q[3] + (p[3] - q[3]) * k, y = q[4] + (p[4] - q[4]) * k;
+      var id = p[0], q = prev[id] || p, x, y;
+      if (J.all || J[id]) { q = p; x = p[3]; y = p[4]; }               // a jump: no slide
+      else {
+        var q0 = Ja.all || Ja[id] || !pp[id] ? q : pp[id], q3 = Jn.all || Jn[id] || !nx[id] ? p : nx[id];
+        x = cr(q0[3], q[3], p[3], q3[3], k); y = cr(q0[4], q[4], p[4], q3[4], k);
+      }
       var uv = norm(x, y), px = uv[0] * W, py = uv[1] * H;
       var el = dotEl(v, p[0]); seen[p[0]] = 1;
       var side = tm.by[p[0]] || 'h';
@@ -302,7 +345,7 @@
     Object.keys(v.dots).forEach(function (key) { var d = v.dots[key], on = !!seen[key]; if (d._on !== on) { d._on = on; d.style.display = on ? '' : 'none'; } });
     var ball = v.ball, sh = v.sh;
     if (b.b) {
-      var ab = a.b || b.b, bx = ab[0] + (b.b[0] - ab[0]) * k, by = ab[1] + (b.b[1] - ab[1]) * k, bh = Math.max(0, ab[2] + (b.b[2] - ab[2]) * k);
+      var ab = J.all ? b.b : a.b || b.b, bx = ab[0] + (b.b[0] - ab[0]) * k, by = ab[1] + (b.b[1] - ab[1]) * k, bh = Math.max(0, ab[2] + (b.b[2] - ab[2]) * k); // the ball goes straight (passes are straight lines)
       var buv = norm(bx, by), lift = Math.min(1, bh / (S.range && S.range.mx > 2 ? 6 : 0.12)), up = big ? 26 : 12;
       ball.style.display = sh.style.display = '';
       ball.style.transform = 'translate(' + (buv[0] * W).toFixed(1) + 'px,' + (buv[1] * H - lift * up).toFixed(1) + 'px) scale(' + (1 + lift * 0.6).toFixed(2) + ')';
@@ -504,5 +547,5 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) closePitch(); });
   window.addEventListener('beforeunload', popOff);
 
-  Y.mods.pitch = { tick: tick, flags: onFlags, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg };
+  Y.mods.pitch = { tick: tick, flags: onFlags, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg, _t: { ingest: ingest, sample: sample, cr: cr, byId: byId } }; // _t: for the smoothness test
 })();
