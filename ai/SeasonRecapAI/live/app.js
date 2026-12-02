@@ -12840,6 +12840,24 @@
     o.h = h; o.a = a;
     return now < o.until ? o.side : '';
   }
+// Left panel of the live board: is FM showing a 3D highlight right now, how many we have had, and the latest event.
+  function sbxHl(m, ev) {
+    var on = m.highlight === 'True' && m.overview !== 'True', H = state.sbxHl || (state.sbxHl = {}), id = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''),
+        h = H[id] || (H[id] = { on: false, n: 0, last: null }), mm = String(m.time || '').match(/^(\d+)/), min = mm ? +mm[1] : null;
+    if (on && !h.on) h.n++;
+    if (on) h.last = min;
+    h.on = on;
+    var e = (ev || []).filter(function (x) { return x.k === 'goal' || x.k === 'red' || x.k === 'yellow' || x.k === 'sub'; }).slice(-1)[0], le = '';
+    if (e) {
+      var k = e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : e.k === 'sub' ? '🔁' : '🟨';
+      le = '<div class="hl-ev">' + mcLogo(e.home ? m.homeLogo : m.awayLogo, e.home ? m.home : m.away) + '<i>' + k + '</i><span>' + esc(e.who ? lastName(e.who) : (e.home ? m.home : m.away)) + '</span>' + (e.t != null ? '<em>' + e.t + "'</em>" : '') + '</div>';
+    }
+    var cnt = h.n ? '하이라이트 ' + h.n + '번' + (h.last != null && !on ? ' · 마지막 ' + h.last + "'" : '') : '아직 하이라이트 없음';
+    return '<div class="sbx-hl ' + (on ? 'on' : 'off') + '" title="FM이 지금 3D 하이라이트를 보여 주는지 알려 줘요">' +
+      '<div class="hl-top"><b>FM 중계</b><span class="hl-pill"><i></i>' + (on ? '3D 하이라이트' : '쉬는 중') + '</span></div>' +
+      '<div class="hl-main"><div class="hl-ic">' + (on ? '🎬' : '☕') + '</div><div class="hl-tx"><strong>' + (on ? '하이라이트 중' : '지금은 야고비 타임') + '</strong><small>' + (on ? 'FM 화면을 보세요' : '편하게 여기서 보세요') + '</small></div></div>' +
+      '<div class="hl-foot"><span class="hl-cnt">' + cnt + '</span>' + le + '</div></div>';
+  }
   function mcScore(m, live, extra, ev) {
     var gh = '', ga = ''; if (ev) { gh = mcScorers(m, ev, true); ga = mcScorers(m, ev, false); }
     var K = sbxKind(m.comp), hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0');
@@ -12850,7 +12868,7 @@
       + (gl ? (function () { var hm = gl === 'h', who = ''; (ev || []).slice().reverse().some(function (e) { if (e.k === 'goal' && !!e.home === hm) { who = e.who ? cleanName(e.who) : ''; return true; } return false; }); return '<span class="sbx-gl ' + gl + '" aria-hidden="true">' + mcLogo(hm ? m.homeLogo : m.awayLogo, hm ? m.home : m.away) + '<b>GOAL</b><small>' + esc(who || (hm ? m.home : m.away)) + '</small></span>'; })() : '') + (fin ? '<span class="sbx-fin" aria-hidden="true">🏆 결승</span>' : '')
       + '<button type="button" class="sbx-sty" data-sbsty title="스코어보드 스타일 바꾸기 (대회별 · 올드스쿨 2012)">🎨</button>'
       + '<div class="sbx-old" aria-hidden="true"><span class="ob"><i></i></span><span class="on h">' + esc(m.home) + '</span><b class="os">' + hs + '<i>-</i>' + as + '</b><span class="on a">' + esc(m.away) + '</span><span class="oc">' + esc(live ? (String(m.time || '').replace(/\+.*$/, '') || 'LIVE') : '종료') + (live && /\+\s*\d+/.test(String(m.time || '')) ? '<em>+' + String(m.time).match(/\+\s*(\d+)/)[1] + '</em>' : '') + '</span></div>'
-      + (live && m.highlight != null ? (function () { var on = m.highlight === 'True' && m.overview !== 'True'; return '<div class="sbx-hl ' + (on ? 'on' : 'off') + '" title="FM이 지금 3D 하이라이트를 보여 주는지 알려 줘요"><i>' + (on ? '🎬' : '☕') + '</i><span><b>' + (on ? '하이라이트 중' : '하이라이트 아님') + '</b><small>' + (on ? 'FM 화면을 보세요' : '야고비 편하게 보세요') + '</small></span></div>'; })() : '')
+      + (live && m.highlight != null ? sbxHl(m, ev) : '')
       + '<div class="tm"><span class="sbx-team">' + mcLogo(m.homeLogo, m.home) + '<span class="sbx-nm"><b>' + esc(m.home) + '</b>' + (gh ? '<div class="sb-g h">' + gh + '</div>' : '') + '</span></span></div>'
       + '<div class="sc">' + comp + '<strong class="sbx-score"><span class="d">' + hs + '</span><i class="x">:</i><span class="d">' + as + '</span></strong>' + sbxClock(m, live) + '</div>'
       + '<div class="tm r"><span class="sbx-team">' + mcLogo(m.awayLogo, m.away) + '<span class="sbx-nm"><b>' + esc(m.away) + '</b>' + (ga ? '<div class="sb-g a">' + ga + '</div>' : '') + '</span></span></div>' + (live ? sbxStat(m) + sbxLower(m, ev) : '') + (extra || '') + '</div>';
