@@ -13019,8 +13019,19 @@
     return ' class="sbx sbx-' + K.k + (K.v ? ' sbx-' + K.v : '') + (sbxStyle() === 'retro' ? ' sbx-retro' : '') + '" data-sbh="' + esc(hs || '') + '" data-sba="' + esc(as || '') + '" style="--hc:' + (hc || '#8a94a6') + ';--ac:' + (ac || '#8a94a6') + '"';
   }
   // The clock: minute, which half, a line for how far the match has gone.
+  // Penalty shootout: the game's own period text says so, and its score text may carry the shootout score ("1-1 (4-3)").
+  // Each new period value is written to the log once, so the real words can be matched exactly later.
+  function sbxPens(m) {
+    var per = String(m.period || ''), sc = String(m.mscore || ''), L = state.sbxPer || (state.sbxPer = {});
+    if (per && !L[per] && Object.keys(L).length < 20) { L[per] = 1; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[scoreboard] period="' + per.slice(0, 60) + '" score="' + sc.slice(0, 60) + '" time=' + String(m.time || '') }).catch(function () { }); } catch (e) { } }
+    var x = sc.match(/\(\s*(\d+)\s*[-:]\s*(\d+)\s*\)/) || sc.match(/(\d+)\s*[-:]\s*(\d+)\s*(?:p|pen|pens|pso|PK|승부)/i);
+    var on = /pen|shoot|승부|penalt/i.test(per) || !!x;
+    return on ? { h: x ? x[1] : null, a: x ? x[2] : null } : null;
+  }
   function sbxClock(m, live) {
     if (!live) return '<span class="sbx-clk end"><b>경기 종료</b><small>' + esc(m.date ? md(m.date) : '') + '</small></span>';
+    var P = sbxPens(m);
+    if (P) return '<span class="sbx-clk pso"><u></u><b>승부차기</b>' + (P.h != null ? '<small class="sbx-psc">' + esc(P.h) + ' : ' + esc(P.a) + '</small>' : '<small>PK</small>') + '</span>';
     var t = String(m.time || ''), min = mcMinute(m), half = /\+/.test(t) ? '추가 시간' : min == null ? '킥오프' : min <= 45 ? '전반' : min <= 90 ? '후반' : min <= 101 ? '추가 시간' : '연장';
     var pc = min == null ? 0 : Math.min(100, min / (min > 90 ? 120 : 90) * 100);
     return '<span class="sbx-clk"><u></u><b>' + esc(t || 'LIVE') + '</b><small>' + half + '</small><span class="sbx-pr"><i style="width:' + pc.toFixed(1) + '%"></i></span></span>';

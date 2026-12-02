@@ -39,6 +39,8 @@ namespace SeasonReview
             public string overview, highlight, replay, playing;
             /// <summary>v5.18.4: two more screen values, to tell the in-match tactics screen from the match view.</summary>
             public string commentary, banner;
+            /// <summary>Scoreboard: the game's match period and score text as it says them (to spot a penalty shootout and its score).</summary>
+            public string period, mscore;
             public long? homeLogo, awayLogo;
             public bool live, done, mineHome;
             public int? att;
@@ -367,7 +369,7 @@ namespace SeasonReview
                     homeLogo = TrophyPack.DatabaseId(f.Get("HomeTeam.Club.UniqueId")), awayLogo = TrophyPack.DatabaseId(f.Get("AwayTeam.Club.UniqueId")),
                     hs = SeasonDataBuilder.Text(f.Get("MatchHomeScore")) ?? SeasonDataBuilder.Text(f.Get("HomeScore")),
                     @as = SeasonDataBuilder.Text(f.Get("MatchAwayScore")) ?? SeasonDataBuilder.Text(f.Get("AwayScore")),
-                    overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"), commentary = f.Get("MatchIsCommentaryOnly"), banner = f.Get("MatchEventBannerVisibility"),
+                    overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"), commentary = f.Get("MatchIsCommentaryOnly"), banner = f.Get("MatchEventBannerVisibility"), period = SeasonDataBuilder.Text(f.Get("MatchStatePeriod")), mscore = SeasonDataBuilder.Text(f.Get("MatchScore")),
                     live = live, done = done,
                     time = (live ? clock : null) ?? SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     comp = SeasonDataBuilder.Text(f.Get("Competition.Name")), stage = SeasonDataBuilder.Text(f.Get("StageName")),
@@ -583,6 +585,7 @@ namespace SeasonReview
                 d.overview = m.overview ?? d.overview; d.highlight = m.highlight ?? d.highlight;
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
                 d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
+                d.period = m.period ?? d.period; d.mscore = m.mscore ?? d.mscore;
                 // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
                 if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
