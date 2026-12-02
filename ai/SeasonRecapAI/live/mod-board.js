@@ -486,6 +486,15 @@
     if (opts.plan) { B.ops = (opts.plan.subs || []).map(function (s) { return { t: 'sub', out: s.out, in: s.in }; }); B.tw = {}; (opts.plan.tw || []).forEach(function (id) { B.tw[id] = 1; }); }
     if (opts.paused) B.paused = true;
     draw();
+    // one log line per open: did the board draw, how big, and what sits on top of its middle (to catch "dim but no board")
+    setTimeout(function () {
+      try {
+        var ov = document.getElementById('bdOv'), pop = ov && ov.querySelector('.bd-pop'), r = pop ? pop.getBoundingClientRect() : null;
+        var top = r ? document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 200)) : null, tn = function (e) { return e ? (e.id ? '#' + e.id : '') + (e.className && e.className.baseVal == null ? '.' + String(e.className).split(' ').join('.') : '') : 'none'; };
+        var cover = top && ov && !ov.contains(top) ? top.closest('[id]') : null;
+        fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[board] open ' + (pop ? Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top) : 'NO .bd-pop') + ' win ' + innerWidth + 'x' + innerHeight + ' top=' + tn(top) + (cover ? ' COVERED BY ' + tn(cover) : '') + ' ov=' + (ov ? getComputedStyle(ov).zIndex + '/' + getComputedStyle(ov).display : 'none') + ' live=' + !!(m && m.live) + ' k=' + !!k }).catch(function () { });
+      } catch (e) { }
+    }, 400);
   }
   function close(resume) {
     B.open = false; var ov = document.getElementById('bdOv'); if (ov) ov.remove();
