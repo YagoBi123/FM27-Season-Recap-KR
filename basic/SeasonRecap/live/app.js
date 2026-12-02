@@ -12835,7 +12835,11 @@
     var on3d = live && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True')), now = Date.now(), mv = !!state.ovMove;
     // The game drops out of the 3D scene for a moment between highlights: wait a little before hiding.
     if (on3d) state.ov3dAt = now;
-    var near3d = on3d || (live && c.when === 'match') || (live && m.overview !== 'True' && now - (state.ov3dAt || 0) < 4000);
+    // v5.18.5 (jacob: the panel sat over FM's team talk list): '경기 중 계속' means while the match is played; when the clock
+    // stands still for 8 s (team talk, tactics, a pause, half-time) the panel steps aside for FM's own screens.
+    if (m && m.time !== state.ovClk) { state.ovClk = m.time; state.ovClkAt = now; }
+    var ovRun = live && now - (state.ovClkAt || 0) < 8000;
+    var near3d = on3d || (live && c.when === 'match' && ovRun) || (live && m.overview !== 'True' && now - (state.ov3dAt || 0) < 4000);
     // v5.18.0 (jacob): after the final whistle (FM's full-time screens) the bar would cover FM's own panels: it goes.
     if (live && state.coPrev && state.coPrev.over && !(m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) near3d = false;
     // …and it never sits over Yagobi's own window (the main window says when it is in front).
@@ -12880,7 +12884,7 @@
       if (el.className !== cls) el.className = cls;
     });
     // v5.18: 💬 the newest lines of the fan chat (written by the main window), under the coach.
-    var fanHtml = ''; try { fanHtml = mv ? '' : fanOvHtml(live && (near3d || c.when === 'match'), m); } catch (e) { fanHtml = ''; }
+    var fanHtml = ''; try { fanHtml = mv ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && ovRun)), m); } catch (e) { fanHtml = ''; }
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } set(fe, fanHtml);
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     if (mainFg && !mv) any = false;
