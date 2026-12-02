@@ -1763,7 +1763,7 @@ html.mc-noys .mtc-man, html.mc-noys .mtc-mh, html.mc-noys .mtc-live .mtc-man, ht
 .mtc-man .nm b em.ssn { font-style: normal; font-weight: 600; font-size: 10.5px; color: var(--faint, var(--muted)); margin-left: 6px; }
 .mtc-man .ss i.on { color: var(--ink) !important; font-weight: 900 !important; }
 /* v5.16.7: best XI, FM vs Yagobi */
-.bx { margin-top: 12px; } .bx-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .bx-h h4 { margin: 0; }
+.bxw { margin-top: 12px; } .bx-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .bx-h h4 { margin: 0; }
 .bx-pitch { position: relative; display: grid; gap: 8px; padding: 12px 8px; border-radius: 12px; background: linear-gradient(180deg, #14532d, #166534 50%, #14532d); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .bx-pitch::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.08); }
 .bx-row { display: flex; justify-content: space-evenly; gap: 6px; }
@@ -5291,7 +5291,7 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .mon-side .mon-sec { flex: none; }
 .mon-side .mon-sec:last-child { flex: 1; }
 .mon-xi { min-width: 0; display: flex; flex-direction: column; background: var(--card2, rgba(255,255,255,.04)); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.mon-xi .bx { margin: 0; flex: 1; display: flex; flex-direction: column; }
+.mon-xi .bxw { margin: 0; flex: 1; display: flex; flex-direction: column; }
 .mon-xi .bx-h { display: flex; margin-bottom: 8px; } .mon-xi .bx-h h4 { font-size: 13px; }
 .mon-xi .bx-body { flex: 1; display: flex; flex-direction: column; }
 .mon-xi .srv-pitch { flex: 1; }
