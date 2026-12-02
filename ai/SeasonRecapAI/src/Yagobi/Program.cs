@@ -404,6 +404,7 @@ namespace Yagobi
             FormClosed += (s, e) =>
             {
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
+                try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
             };
         }
@@ -488,6 +489,9 @@ namespace Yagobi
                 else if (message == "mini:off") SetMini(false, false);
                 else if (message != null && message.StartsWith("overlay:on", StringComparison.Ordinal)) SetOverlay(true, message.Length > 11 ? message.Substring(11) : "tr");
                 else if (message == "overlay:off") SetOverlay(false, null);
+                else if (message != null && message.StartsWith("caption:on", StringComparison.Ordinal)) SetCaption(true, message.Length > 11 ? message.Substring(11) : "tl");
+                else if (message == "caption:off") SetCaption(false, null);
+                else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (message == "pop:on" || message == "pop:keep") Pop(true);
@@ -550,6 +554,45 @@ namespace Yagobi
         private bool _tiny;
         private bool _ghost;
         private CoreWebView2Environment _environment;
+        // v5.18.2: the 비서's own caption over the match (top-left), apart from the panel with the numbers and the fan chat.
+        private OverlayForm _caption;
+        private bool _captionWanted, _captionStarting;
+        private string _captionPlace;
+
+        private bool _captionLive;
+        private async void SetCaption(bool on, string place) { _captionLive = on; try { await CaptionAsync(on, place); } catch (Exception) { } }
+
+        /// <summary>"비서 자막 옮기기": shows the caption (also when no match is on) and lets the user drag it on its own.</summary>
+        private async void MoveCaption(string place)
+        {
+            try { await CaptionAsync(true, place); if (_caption != null) _caption.BeginMove(); }
+            catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
+        }
+
+        private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
+        {
+            _captionWanted = on;
+            try
+            {
+                if (!on) { if (_caption != null && !_caption.Moving) { var old = _caption; _caption = null; old.Close(); old.Dispose(); YLog.Write("비서 자막 끔"); } return; }
+                if (_caption != null && _caption.IsDisposed) _caption = null;
+                if (_caption != null) { if (place != _captionPlace) { _captionPlace = place; _caption.SetPlace(place); } return; }
+                if (_environment == null || _captionStarting) return;
+                _captionStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&cap=1");
+                _captionPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_captionLive) SetCaption(false, null); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_captionWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _caption = form;
+                YLog.Write("비서 자막 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("비서 자막 실패: " + e.Message); }
+            finally { _captionStarting = false; }
+        }
+
         private OverlayForm _overlay;
         private bool _overlayStarting;
         private DateTime _overlayStartAt;
