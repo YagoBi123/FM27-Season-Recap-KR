@@ -74,11 +74,16 @@ namespace SeasonReview
             static string N(string v) => long.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null";
             string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
+            Slice = long.TryParse(cs, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? (int)sl : -1;
             Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
                 + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
         }
         /// <summary>v5.18.8: the next 3D clip's time slices from FM's match (HighlightLead), as a small JSON object, or null.</summary>
         public static volatile string Lead;
+        /// <summary>v5.19.0 (spoiler gate): FM's match screen time slice (MatchCurrentTimeSlice), -1 when unknown.</summary>
+        public static volatile int Slice = -1;
+        /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
+        public static volatile int LeadCur = -1;
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {

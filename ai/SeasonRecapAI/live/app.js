@@ -265,6 +265,7 @@
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { tidyData(d); } catch (e) { }
       tidy(d);
+      try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
       if (isOverlay) { state.data = d; state.version = d.version; state.ovSeen = Date.now(); try { overlayTick(d); } catch (e) { } try { if (!/[?&]cap=1/.test(location.search)) fanTick(d); } catch (e) { } return; }   // the game-screen panel can run the fan chat when the main window is held back
@@ -2662,13 +2663,16 @@
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
     if (celebrateQueue.length && matchOnNow()) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 5000); return; }
+    // v5.19.3 (QA: 경기 뒤 팝업이 겹침): the coin settlement card goes first; the queue waits until it is closed.
+    if (celebrateQueue.length && document.getElementById('ysk-settle')) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 3000); return; }
     var room = celebRoom();
     for (var k = 0; k < room; k++) {
       var nx = celebrateQueue[0]; if (!nx) break;
-      if (k > 0 && nx.onGo) break; // a notice with its own page keeps the screen to itself
+      if (k > 0 && (nx.onGo || nx.solo)) break; // a notice with its own page (or the big card pack) keeps the screen to itself
       var before = document.querySelectorAll('.celebrate').length;
       showCelebration(celebrateQueue.shift());
-      var all = document.querySelectorAll('.celebrate'); if (all.length > before) { all[all.length - 1].classList.add('pop-slot'); if (nx.onGo) all[all.length - 1].classList.add('pop-solo'); }
+      var all = document.querySelectorAll('.celebrate'); if (all.length > before) { all[all.length - 1].classList.add('pop-slot'); if (nx.onGo || nx.solo) all[all.length - 1].classList.add('pop-solo'); }
+      if (nx.solo) { celebOpen++; break; }
       celebOpen++;
       if (nx.onGo) break;
     }
@@ -2679,7 +2683,7 @@
   // A pop-up that arrives while others are open takes a free place beside them.
   function celebKick() {
     if (!celebrating) return nextCelebration();
-    while (celebOpen >= 1 && celebOpen < celebRoom() && celebrateQueue[0] && celebrateQueue[0].custom && !document.querySelector('.celebrate.pop-solo')) {
+    while (celebOpen >= 1 && celebOpen < celebRoom() && celebrateQueue[0] && celebrateQueue[0].custom && !celebrateQueue[0].solo && !document.querySelector('.celebrate.pop-solo')) {
       var before = document.querySelectorAll('.celebrate').length;
       showCelebration(celebrateQueue.shift());
       var all = document.querySelectorAll('.celebrate'); if (all.length > before) all[all.length - 1].classList.add('pop-slot');
@@ -7875,7 +7879,9 @@
       + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + '</div></div></div>'; }).join('') + '</div>'
       + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '')
       + '<div class="sum-acts"><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
-    var close = function () { if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
+    var close = function () { box._gone = true; if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
+    // v5.19.3 (jacob: "카드 너무 작다" · 12장 팩은 잘림): the cards are sized to fill the window for however many there are.
+    var fitT = setInterval(function () { if (box._gone) { clearInterval(fitT); return; } if (box.isConnected) packFit(box); }, 400);
     box.onclick = function (e) {
       var f = e.target.closest('.yflip');
       if (f && !f.classList.contains('open')) { f.classList.add('open'); if (/g[4-6]/.test(f.className)) playTone('ach'); return; }
@@ -7902,8 +7908,19 @@
       st.onclick = function (e) { e.stopPropagation(); finish(); };
     }
     playTone('ach');
-    celebrateQueue.push({ custom: box, close: close });
+    celebrateQueue.push({ custom: box, close: close, solo: true });
     celebKick();
+  }
+  function packFit(box) {
+    try {
+      var row = box.querySelector('.pack-row'), inner = box.firstChild; if (!row || !inner) return;
+      var n = row.children.length; if (!n) return;
+      var W = Math.min(1560, window.innerWidth * 0.96) - 60, H = window.innerHeight * 0.96 - (inner.offsetHeight - row.offsetHeight) - 8;
+      var cw = 164, ch = 284, g = 18, best = 0.55;
+      for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
+      best = Math.min(best, 2.2);
+      var v = best.toFixed(2); if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v);
+    } catch (e) { }
   }
   function openCard(d, k) {
     var S = cardsAll(d), c = S.list.filter(function (x) { return x.k === k; })[0]; if (!c) return;
@@ -11906,6 +11923,38 @@
   function mcIncRaw(t) { t = String(t || ''); return MC_INC_FIXED[t] || mcIncLearned()[t] || ''; }
   function mcGoalTag(e) { return e && e.og ? ' <small class="gt">(자책)</small>' : e && e.pen ? ' <small class="gt">(PK)</small>' : ''; }
   function mcIncKind(t) { t = String(t || ''); if (/^\d+$/.test(t)) { var k = MC_INC_FIXED[t] || mcIncLearned()[t] || ''; return k === 'pen' ? 'goal' : k === 'goal' || k === 'yellow' || k === 'red' || k === 'og' ? k : ''; } /* the game's own numbers: 1 = goal, 38 = yellow card, 6 = injury (seen in the real game); the others are left alone until they are known */ return /own|자책/i.test(t) ? 'og' : /pen.*miss|실축/i.test(t) ? '' : /goal|골|득점|pen/i.test(t) ? 'goal' : /second.*yellow|red|퇴장|레드/i.test(t) ? 'red' : /yellow|경고|옐로/i.test(t) ? 'yellow' : /sub|교체/i.test(t) ? 'sub' : ''; }
+  // v5.19.0 (spoiler gate): FM works a match out ahead of what its screen plays, and its incident list has a goal
+  // before the highlight shows it. While the match is on, a goal whose time slice is past FM's playback slice is held
+  // back (taken out of the incident list, the score lowered) until FM plays it, for 90 seconds at most. When the
+  // playback slice is unknown, a goal is held while its minute is past the clock's minute less one. Released at full time.
+  function spoilGate(d) {
+    var lm = d && d.liveMatch, m = lm && lm.match; if (!m) return;
+    var key = [m.home, m.away, m.date].join('|'), G = state.spoil;
+    if (!G || G.key !== key) G = state.spoil = { key: key, seen: {}, logged: {} };
+    if (!m.live || m.done) return;
+    var cur = [m.cs, m.lcs].filter(function (v) { return typeof v === 'number' && v >= 0; }), at = cur.length ? Math.min.apply(null, cur) : null;
+    var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false;
+    [['hInc', 0], ['aInc', 1]].forEach(function (x) {
+      var list = m[x[0]]; if (!list || !list.length) return;
+      m[x[0]] = list.filter(function (i) {
+        var k = i && mcIncKind(i.type); if (k !== 'goal' && k !== 'og') return true;
+        var id = x[1] + '|' + i.type + '|' + i.time + '|' + i.p + '|' + i.slice; if (!G.seen[id]) G.seen[id] = now;
+        var sl = parseInt(i.slice, 10), im = mcIncMin(i);
+        if (!G.logged[id]) { G.logged[id] = 1; diagNote('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
+        var hold = now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1);
+        if (!hold) return true;
+        held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
+        if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
+        return false;
+      });
+    });
+    if (!any) return;
+    if (held[0]) m.hs = String(Math.max(0, (+m.hs || 0) - held[0]));
+    if (held[1]) m['as'] = String(Math.max(0, (+m['as'] || 0) - held[1]));
+    if (m.mscore && /\d+\s*[-:]\s*\d+/.test(m.mscore)) m.mscore = m.hs + ' - ' + m['as'];
+    m.scorers = null;
+    if (G.last !== held.join()) { G.last = held.join(); diagNote('spoil hold ' + held.join(':') + ' at ' + at); }
+  }
   function mcIncMin(i) { var m = /(\d+)/.exec(String(i.time || '')); return m ? +m[1] : null; }
   function mcIncApply(lm, L) {
     var changed = false, sig = '';
@@ -13643,11 +13692,50 @@
     var lg = m.comp ? '/img/complogo/' + encodeURIComponent(m.comp) : '';
     return '<div class="sbx-bug"><span class="bt h">' + esc(sbxCode(m.home)) + '</span><b class="bs">' + esc(m.hs != null && m.hs !== '' ? m.hs : '0') + '</b><span class="bl">' + (lg ? '<img src="' + lg + '" alt="" onerror="this.parentNode.classList.add(\'no\');this.remove()">' : '') + '<em>' + K.g + '</em></span><b class="bs">' + esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0') + '</b><span class="bt a">' + esc(sbxCode(m.away)) + '</span></div>' + (under ? '<div class="sbx-bugt">' + under + '</div>' : '');
   }
+  // 🔊 each scoreboard skin has its own goal sound (jacob: "롤·발로란트 스킨처럼 … 소리"), made on the spot, no files. Rarer = bigger.
+  // Plays only for our goals, only when the shop's sound is on, and not when a 📯 골 사운드 item is worn (that one plays instead).
+  var SBX_ACX = null;
+  function sbxGoalSound(k) {
+    if (!k || k === 'base') return;
+    var Sh = window.YG && window.YG.shop; try { if (Sh && Sh.eq && Sh.eq('horn')) return; if (Sh && typeof Sh.sndOn === 'function' ? !Sh.sndOn() : !soundOn()) return; } catch (e) { return; }
+    try {
+      var A = SBX_ACX = SBX_ACX || new (window.AudioContext || window.webkitAudioContext)(); if (A.state === 'suspended') A.resume();
+      var t0 = A.currentTime + 0.03, out = A.createGain(); out.gain.value = 0.14; out.connect(A.destination);
+      var tone = function (f, at, dur, type, f2, vol) { var o = A.createOscillator(), g = A.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + dur); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol || 0.6, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.05); };
+      var noise = function (at, dur, vol, freq, type) { var n = A.createBufferSource(), b = A.createBuffer(1, Math.floor(A.sampleRate * dur), A.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; var f = A.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq || 1200; var g = A.createGain(); g.gain.setValueAtTime(vol || 0.6, at); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); n.connect(f); f.connect(g); g.connect(out); n.start(at); n.stop(at + dur); };
+      var chord = function (fs, at, dur, type, vol) { fs.forEach(function (f) { tone(f, at, dur, type || 'triangle', null, vol || 0.35); }); };
+      var boom = function (at) { tone(110, at, 0.9, 'sine', 38, 0.9); noise(at, 0.5, 0.7, 220); };
+      switch (k) {
+        case 'gloss': case 'slim': case 'split': case 'minimal': case 'flat': tone(880, t0, 0.18, 'triangle'); tone(1320, t0 + 0.1, 0.3, 'triangle'); break;
+        case 'bcast': case 'led': chord([523, 659, 784], t0, 0.25, 'square', 0.2); chord([659, 784, 1047], t0 + 0.22, 0.5, 'square', 0.22); break;
+        case 'arcade': [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, t0 + i * 0.07, 0.1, 'square', null, 0.4); }); break;
+        case 'neon': tone(60, t0, 0.5, 'sawtooth', null, 0.25); tone(1800, t0 + 0.05, 0.4, 'sawtooth', 300, 0.3); tone(880, t0 + 0.35, 0.5, 'square', 1760, 0.25); break;
+        case 'synth': chord([220, 277, 330, 440], t0, 1.1, 'sawtooth', 0.12); tone(110, t0, 1.1, 'square', null, 0.3); tone(880, t0 + 0.3, 0.6, 'triangle', 1760, 0.3); break;
+        case 'glitch': for (var g1 = 0; g1 < 8; g1++) tone(200 + Math.random() * 2000, t0 + g1 * 0.05, 0.05, 'square', null, 0.4); noise(t0 + 0.42, 0.2, 0.5, 4000, 'highpass'); tone(1318, t0 + 0.5, 0.4, 'square', null, 0.3); break;
+        case 'sakura': [1568, 1976, 2349, 2637, 3136].forEach(function (f, i) { tone(f, t0 + i * 0.09, 0.9, 'sine', null, 0.35); }); break;
+        case 'chrome': case 'holo': tone(1200, t0, 1.2, 'sine', null, 0.4); tone(1810, t0, 1.0, 'sine', null, 0.25); tone(2700, t0 + 0.02, 0.7, 'sine', null, 0.15); tone(300, t0, 0.6, 'sawtooth', 1200, 0.2); break;
+        case 'flame': noise(t0, 1.2, 0.8, 900); tone(80, t0, 1.0, 'sawtooth', 160, 0.3); noise(t0 + 0.15, 0.9, 0.5, 3000, 'bandpass'); break;
+        case 'storm': noise(t0, 0.12, 1, 6000, 'highpass'); noise(t0 + 0.05, 1.6, 0.9, 260); boom(t0 + 0.05); break;
+        case 'night': noise(t0, 2.0, 0.8, 900); noise(t0 + 0.1, 1.8, 0.5, 2000, 'bandpass'); for (var c1 = 0; c1 < 6; c1++) noise(t0 + 0.2 + c1 * 0.17, 0.03, 0.9, 5000, 'highpass'); break;
+        case 'ice': noise(t0, 0.25, 0.9, 5000, 'highpass'); [2637, 3520, 4186, 3136].forEach(function (f, i) { tone(f, t0 + 0.08 + i * 0.07, 0.6, 'sine', null, 0.3); }); break;
+        case 'scarf': noise(t0, 1.8, 0.7, 1000); [0, 0.45, 0.9].forEach(function (d0) { chord([196, 247, 294], t0 + d0, 0.35, 'sawtooth', 0.16); }); break;
+        case 'aurora': chord([392, 494, 587, 740], t0, 2.0, 'sine', 0.22); chord([523, 659, 784, 988], t0 + 0.6, 1.8, 'sine', 0.18); for (var a1 = 0; a1 < 6; a1++) tone(1568 + a1 * 220, t0 + 0.2 + a1 * 0.12, 0.5, 'sine', null, 0.12); break;
+        case 'gold': case 'champ': [[392, 0], [392, 0.14], [392, 0.28], [523, 0.42], [659, 0.7], [784, 0.86]].forEach(function (n) { chord([n[0], n[0] * 1.5], t0 + n[1], n[1] > 0.8 ? 1.1 : 0.16, 'sawtooth', 0.18); }); for (var g2 = 0; g2 < 10; g2++) tone(2200 + Math.random() * 1800, t0 + 1 + g2 * 0.06, 0.25, 'sine', null, 0.2); boom(t0 + 0.86); break;
+        case 'galaxy': tone(80, t0, 1.4, 'sawtooth', 1600, 0.25); noise(t0, 1.4, 0.4, 2000, 'bandpass'); chord([262, 330, 392, 523], t0 + 1.2, 1.6, 'sine', 0.25); boom(t0 + 1.2); break;
+        case 'cosmic': noise(t0, 1.0, 0.6, 400); tone(60, t0, 1.0, 'sawtooth', 1200, 0.25); boom(t0 + 0.95); for (var s1 = 0; s1 < 12; s1++) tone(2000 + Math.random() * 3000, t0 + 1 + s1 * 0.05, 0.3, 'sine', null, 0.15); chord([220, 330, 440, 554], t0 + 1, 1.8, 'triangle', 0.18); break;
+        case 'dragon': var o2 = A.createOscillator(), lf = A.createOscillator(), lg = A.createGain(), gg = A.createGain(); o2.type = 'sawtooth'; o2.frequency.value = 70; lf.frequency.value = 22; lg.gain.value = 25; lf.connect(lg); lg.connect(o2.frequency); gg.gain.setValueAtTime(0.0001, t0); gg.gain.exponentialRampToValueAtTime(0.5, t0 + 0.2); gg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.3); o2.connect(gg); gg.connect(out); o2.start(t0); lf.start(t0); o2.stop(t0 + 1.4); lf.stop(t0 + 1.4);
+          noise(t0 + 0.9, 1.4, 0.9, 1100); boom(t0 + 0.9); chord([147, 220, 294], t0 + 1.0, 1.6, 'sawtooth', 0.15); break;
+        case 'phoenix': tone(900, t0, 0.7, 'sawtooth', 2600, 0.3); tone(1300, t0 + 0.05, 0.7, 'square', 3200, 0.15); noise(t0 + 0.6, 1.0, 0.6, 1500); boom(t0 + 0.7); [1047, 1319, 1568, 2093, 2637].forEach(function (f, i) { tone(f, t0 + 0.8 + i * 0.1, 1.2, 'sine', null, 0.25); }); break;
+        case 'eclipse': tone(55, t0 + 0.7, 3.0, 'sine', null, 0.9); tone(110.5, t0 + 0.7, 2.6, 'sine', null, 0.4); tone(165.7, t0 + 0.7, 2.2, 'sine', null, 0.25); noise(t0 + 0.7, 1.5, 0.4, 300); chord([262, 311, 392, 523, 622], t0 + 1.2, 2.6, 'sine', 0.16); for (var e1 = 0; e1 < 8; e1++) tone(3136 + e1 * 180, t0 + 1.5 + e1 * 0.09, 0.5, 'sine', null, 0.1); break;
+        default: tone(880, t0, 0.2, 'triangle'); tone(1320, t0 + 0.12, 0.35, 'triangle');
+      }
+    } catch (e) { }
+  }
   // A goal lights the board for six seconds: which side scored ('h' or 'a'), or ''.
   function sbxGoal(m) {
     var G = state.sbxG || (state.sbxG = {}), id = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), h = +m.hs || 0, a = +m['as'] || 0, o = G[id], now = Date.now();
     if (!o) { G[id] = { h: h, a: a, side: '', until: 0 }; return ''; }
-    if (h > o.h || a > o.a) { o.side = h > o.h ? 'h' : 'a'; o.until = now + 6000; }
+    if (h > o.h || a > o.a) { o.side = h > o.h ? 'h' : 'a'; o.until = now + 6000; try { var cl = state.data && state.data.club, mh = m.mineHome != null ? !!m.mineHome : (m.home === cl || cleanName(m.home) === cleanName(cl)); if ((o.side === 'h') === mh) sbxGoalSound(sbxSkin()); } catch (e) { } }
     o.h = h; o.a = a;
     return now < o.until ? o.side : '';
   }
@@ -16265,7 +16353,7 @@
   var BUILD_TAG = String(Date.now());
   window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
-    cleanName: cleanName, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName,
+    cleanName: cleanName, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu
   window.YG.labOn = labOn;

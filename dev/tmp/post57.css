@@ -5988,7 +5988,58 @@ body.ysk-sbst-eclipse .ysk-fx i:nth-child(5) { left: 50%; top: 50%; width: 140px
 .pack-box { width: min(1560px, 96vw) !important; max-height: 96vh; padding: 26px 28px 22px; }
 .pack-box h2 { font-size: 30px; } .pack-box .pack-tip { font-size: 15px; }
 .pack-row { gap: 18px; }
-.pack-row .yflip { zoom: 1.25; }
-@media (min-height: 860px) and (min-width: 1400px) { .pack-row .yflip { zoom: 1.5; } }
-@media (min-height: 1100px) and (min-width: 1800px) { .pack-row .yflip { zoom: 1.8; } .pack-row { gap: 22px; } }
+.pack-row .yflip { zoom: var(--pz, 1.25); } /* v5.19.3: --pz is set by packFit() from the window size and the card count */
 .pack-box .sum-acts button { font-size: 15px; padding: 10px 18px; }
+
+/* ══ high-tier skins change SHAPE, not just colour (jacob 2026-12-03 "롤·발로란트 스킨처럼 모양·이펙트·애니메이션·소리") ══ */
+/* split-flap digits (전설 gold · champ): each digit is a flap card with a hinge; a new score flips down */
+@keyframes yskFlap { 0% { transform: perspective(300px) rotateX(0); } 45% { transform: perspective(300px) rotateX(-90deg); } 55% { transform: perspective(300px) rotateX(90deg); } 100% { transform: perspective(300px) rotateX(0); } }
+body:is(.ysk-sbst-gold, .ysk-sbst-champ) .bx-d { position: relative; border-radius: 8px !important; margin: 0 3px; min-width: 66px; }
+body:is(.ysk-sbst-gold, .ysk-sbst-champ) .bx-d::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(60,35,0,.65); box-shadow: 0 1px 0 rgba(255,250,220,.5); z-index: 1; }
+body:is(.ysk-sbst-gold, .ysk-sbst-champ) .bx-d::after { content: ""; position: absolute; top: 46%; width: 5px; height: 10px; left: -2px; border-radius: 2px; background: #5a3d05; box-shadow: 70px 0 0 #5a3d05; }
+body:is(.ysk-sbst-gold, .ysk-sbst-champ) .bx.pop-h .bx-d.h, body:is(.ysk-sbst-gold, .ysk-sbst-champ) .bx.pop-a .bx-d.a { animation: yskFlap .7s ease-in-out 2 !important; }
+/* gold: trophy-plinth bands (trapezoids) and a laurel around the competition badge */
+body.ysk-sbst-gold .bx-t.h { clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%) !important; border-radius: 0 !important; }
+body.ysk-sbst-gold .bx-t.a { clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 100%, 0 100%) !important; border-radius: 0 !important; }
+body:is(.ysk-sbst-gold, .ysk-sbst-champ) .bx-em { position: relative; background: transparent !important; box-shadow: none !important; }
+body:is(.ysk-sbst-gold, .ysk-sbst-champ) .bx-em::before { content: ""; position: absolute; inset: -6px -12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23f2c94c'%3E%3Cpath d='M50 94C24 88 8 66 10 38l5 2C14 64 28 82 50 88z'/%3E%3Cpath d='M50 94C76 88 92 66 90 38l-5 2C86 64 72 82 50 88z'/%3E%3Cellipse cx='14' cy='30' rx='4' ry='9' transform='rotate(-20 14 30)'/%3E%3Cellipse cx='12' cy='50' rx='4' ry='9' transform='rotate(-50 12 50)'/%3E%3Cellipse cx='20' cy='68' rx='4' ry='9' transform='rotate(-70 20 68)'/%3E%3Cellipse cx='33' cy='82' rx='4' ry='9' transform='rotate(-80 33 82)'/%3E%3Cellipse cx='86' cy='30' rx='4' ry='9' transform='rotate(20 86 30)'/%3E%3Cellipse cx='88' cy='50' rx='4' ry='9' transform='rotate(50 88 50)'/%3E%3Cellipse cx='80' cy='68' rx='4' ry='9' transform='rotate(70 80 68)'/%3E%3Cellipse cx='67' cy='82' rx='4' ry='9' transform='rotate(80 67 82)'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+/* champ: ribbon bands with swallow-tail ends */
+body.ysk-sbst-champ .bx-t.h { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 18px 50%) !important; border-radius: 0 !important; padding-left: 34px; }
+body.ysk-sbst-champ .bx-t.a { clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%) !important; border-radius: 0 !important; padding-right: 34px; }
+/* aurora: floating glass capsules that drift, round digit lenses */
+@keyframes yskFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+body.ysk-sbst-aurora .bx-t { clip-path: none !important; border-radius: 30px !important; margin: 0 6px; animation: yskFloat 4s ease-in-out infinite; }
+body.ysk-sbst-aurora .bx-t.a { animation-delay: -2s; }
+body.ysk-sbst-aurora .bx-d { width: 78px; min-width: 78px; border-radius: 50% !important; margin: 0 4px; }
+body.ysk-sbst-aurora .bx-em { border-radius: 50% !important; width: 64px; height: 64px; }
+/* galaxy: a constellation board — names on thin star lines, digits float free beside a planet badge with its own orbit */
+body.ysk-sbst-galaxy .bx-t { background: transparent !important; clip-path: none !important; box-shadow: inset 0 -2px 0 rgba(196,181,253,.6) !important; backdrop-filter: none; }
+body.ysk-sbst-galaxy .bx-t.h { box-shadow: inset 0 -2px 0 var(--hc) !important; } body.ysk-sbst-galaxy .bx-t.a { box-shadow: inset 0 -2px 0 var(--ac) !important; }
+body.ysk-sbst-galaxy .bx-t b::after { content: " ✦"; color: #fde68a; font-size: .6em; vertical-align: super; }
+body.ysk-sbst-galaxy .bx-d { background: transparent !important; box-shadow: none !important; font-size: 76px; }
+body.ysk-sbst-galaxy .bx-em { position: relative; width: 84px; height: 84px; border-radius: 50% !important; }
+body.ysk-sbst-galaxy .bx-em::after { content: ""; position: absolute; left: 50%; top: 50%; width: 140px; height: 34px; margin: -17px 0 0 -70px; border-radius: 50%; border: 2px solid rgba(253,230,138,.8); border-top-color: transparent; rotate: -16deg; pointer-events: none; }
+/* cosmic: each digit sits inside its own planet, with a ring */
+body.ysk-sbst-cosmic .bx-d { position: relative; width: 80px; min-width: 80px; border-radius: 50% !important; margin: 0 8px; }
+body.ysk-sbst-cosmic .bx-d::after { content: ""; position: absolute; left: -16px; right: -16px; top: 50%; height: 22px; margin-top: -11px; border-radius: 50%; border: 2px solid rgba(221,214,254,.8); border-top-color: transparent; rotate: -14deg; pointer-events: none; }
+body.ysk-sbst-cosmic .bx-em { border-radius: 50% !important; }
+/* dragon: bands with fangs on the outer edge and claw notches, the badge in a spiked frame, digits on cracked stone */
+body.ysk-sbst-dragon .bx-t.h { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 82%, 0 66%, 14px 50%, 0 34%, 14px 18%) !important; border-radius: 0 !important; padding-left: 30px; }
+body.ysk-sbst-dragon .bx-t.a { clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 18%, 100% 34%, calc(100% - 14px) 50%, 100% 66%, calc(100% - 14px) 82%, 100% 100%, 0 100%) !important; border-radius: 0 !important; padding-right: 30px; }
+body.ysk-sbst-dragon .bx-em { clip-path: polygon(50% 0, 62% 12%, 80% 6%, 82% 24%, 100% 30%, 90% 50%, 100% 70%, 82% 76%, 80% 94%, 62% 88%, 50% 100%, 38% 88%, 20% 94%, 18% 76%, 0 70%, 10% 50%, 0 30%, 18% 24%, 20% 6%, 38% 12%); width: 84px; }
+body.ysk-sbst-dragon .bx-d { position: relative; border-radius: 4px !important; }
+body.ysk-sbst-dragon .bx-d::before { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 70'%3E%3Cpath d='M8 0L16 18 10 30 20 44M52 70L44 52 50 40 40 26 46 14' stroke='%23ff7a1f' stroke-width='1.2' fill='none' opacity='.55'/%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; }
+/* phoenix: bands taper into feathered wings */
+body.ysk-sbst-phoenix .bx-t.h { clip-path: polygon(0 30%, 10% 0, 100% 0, 100% 100%, 22% 100%, 12% 86%, 6% 100%, 0 72%) !important; border-radius: 0 !important; padding-left: 36px; }
+body.ysk-sbst-phoenix .bx-t.a { clip-path: polygon(0 0, 90% 0, 100% 30%, 100% 72%, 94% 100%, 88% 86%, 78% 100%, 0 100%) !important; border-radius: 0 !important; padding-right: 36px; }
+body.ysk-sbst-phoenix .bx-d { clip-path: polygon(50% 0, 100% 14%, 100% 64%, 50% 100%, 0 64%, 0 14%); border-radius: 0 !important; }
+body.ysk-sbst-phoenix .bx-em { border-radius: 50% !important; }
+/* eclipse (???): the centre becomes one round eclipse disc — the badge is the moon, the digits sit on its corona */
+body.ysk-sbst-eclipse .bx-d { background: transparent !important; box-shadow: none !important; font-size: 72px; }
+body.ysk-sbst-eclipse .bx-em { width: 96px; height: 96px; border-radius: 50% !important; background: #020205 !important; box-shadow: 0 0 0 2px #fffbe8, 0 0 22px 6px rgba(255,248,220,.75) !important; }
+body.ysk-sbst-eclipse .bx-t { clip-path: none !important; border-radius: 0 !important; background: transparent !important; box-shadow: inset 0 -1px 0 rgba(255,248,220,.6) !important; }
+/* the board flips over when a goal lands (신화 · ???), after the GOAL takeover */
+@keyframes yskFlipBoard { 0% { transform: perspective(900px) rotateX(0); } 50% { transform: perspective(900px) rotateX(180deg) scale(.96); } 100% { transform: perspective(900px) rotateX(360deg); } }
+body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix, .ysk-sbst-eclipse) .bx.pop-h, body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix, .ysk-sbst-eclipse) .bx.pop-a { animation: yskFlipBoard 1s cubic-bezier(.5,0,.3,1) 1; transform-style: preserve-3d; }
+body.ysk-sbst-galaxy .bx-d { background-image: none !important; color: #fff6d0 !important; filter: none; text-shadow: 0 0 14px #c4b5fd, 0 0 34px #8b5cf6, 0 2px 0 #3b1d7a; }
+body.ysk-sbst-eclipse .bx-t.a, body.ysk-sbst-eclipse .bx-t.h { box-shadow: inset 0 -1px 0 rgba(255,248,220,.6) !important; }

@@ -31,10 +31,11 @@ namespace SeasonReview
                     if (now < _nextFind) return;
                     _nextFind = now.AddSeconds(2);
                     _match = UnityEngine.Object.FindObjectOfType<FM.Match.Match>();
-                    if (_match == null) { LiveHub.Lead = null; return; }
+                    if (_match == null) { LiveHub.Lead = null; LiveHub.LeadCur = -1; return; }
                     if (!_told) { _told = true; Plugin.L.LogInfo("Yagobi highlight lead: found the game's match (next clip times)"); }
                 }
                 int cur = _match.CurrentTimeSlice;
+                LiveHub.LeadCur = cur;
                 var ht = _match.m_highlightTimes;
                 int hs = ht.ChosenHighlightStartTimeSlice, he = ht.ChosenHighlightEndTimeSlice;
                 int nx = -1;
@@ -44,7 +45,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
-                _match = null; LiveHub.Lead = null;
+                _match = null; LiveHub.Lead = null; LiveHub.LeadCur = -1;
                 if (++_fails == 1) Plugin.L.LogWarning("Yagobi highlight lead read failed: " + e.GetType().Name + " " + e.Message);
                 if (_fails >= 5) { _quietUntil = DateTime.UtcNow.AddSeconds(20); _fails = 0; }
             }
