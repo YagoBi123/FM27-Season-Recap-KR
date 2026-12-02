@@ -239,6 +239,7 @@
       try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
+      try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
       try { announce(prev, d); } catch (e) { }
       try { labTick(prev, d); } catch (e) { }
       try { labSnapTick(d); } catch (e) { }
@@ -12468,6 +12469,13 @@
     var pl = 'overlay:place:' + ovPlaceMsg(c); if (pl !== ovPlaceSent) { ovPlaceSent = pl; hostMessage(pl); } // for Ctrl+Shift+Y
   }
   var ovPlaceSent = '';
+  function fanOvHtml(show, m) {
+    if (!show || !m) return '';
+    var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return '';
+    var F = loadJson('yagobi.fcfeed', null); if (!F || F.id !== mcId(m) || Date.now() - (F.at || 0) > 20000) return '';
+    var rows = (F.rows || []).filter(function (r) { return Date.now() - r.at < 45000; }).slice(-5); if (!rows.length) return '';
+    return '<div class="ov-fan"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 ' + esc(String(F.viewers || '')) + '</span><em>' + esc(F.mood || '') + '</em></div>' + rows.map(function (r) { return r.html; }).join('') + '</div>';
+  }
   var OV_TITLES = { chat: '잡담', goal: '골', lead2: '골', conceded: '실점', half: '하프타임', press: '흐름 주의', ontop: '흐름 좋음' };
   // The panel is drawn in two parts that change on their own: the coach's lines (a short chat: the newest at the
   // bottom, at most three, each leaving after its time) and the row of numbers. Nothing is redrawn unless its own
@@ -12561,7 +12569,10 @@
       var cls = 'ov-coach ' + (x.ev.cls || '') + (k < want.length - 1 ? ' old' : '');
       if (el.className !== cls) el.className = cls;
     });
-    var any = !!(headHtml || stripHtml || want.length);
+    // v5.18: 💬 the newest lines of the fan chat (written by the main window), under the coach.
+    var fanHtml = ''; try { fanHtml = mv ? '' : fanOvHtml(live && (near3d || c.when === 'match'), m); } catch (e) { fanHtml = ''; }
+    var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } set(fe, fanHtml);
+    var any = !!(headHtml || stripHtml || want.length || fanHtml);
     if (mainFg && !mv) any = false;
     if (!mv && Date.now() - (state.ovSeen || 0) > 8000) any = false; // the game stopped answering: stay hidden
     var msg = any ? 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) : 'ov:hide';
@@ -12788,7 +12799,7 @@
       + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two' : '') + (slot ? ' has-slot' : '') + '"><div><h4>📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var pc = ''; try { pc = mcPeriodChart(m, L.pts, mineHome); } catch (e) { } return pc ? '<div>' + pc + '</div>' : ''; })() + slot + '</div>'; })()
       + (function () { var cS = '<div class="mtc-col mtc-c-stats">' + (full && !isMini ? '<div class="ypt-slot" data-ypt-inline></div>' : '') + slotTop + '<h4>📊 경기 기록</h4>' + mcBars(m, mineHome) + mcWatch(m, mineHome, 'opp') + '<h4 class="mtc-subh"><span>⏱ 경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div></div>';
         var cM = '<div class="mtc-col mtc-c-men"><h4><span>⭐ 지금 평점' + (m.live ? '<i class="mtc-lv" title="경기 진행 중"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>' : '') + '</span><small>' + mcXgToggle() + '</small></h4>' + (menOld ? '<p class="mtc-old" title="FM 경기 화면에서 선수 기록 칸이 안 보일 때는 게임이 기록을 내주지 않아요. 다시 보이면 바로 갱신돼요.">⏸ ' + (m._menOld ? esc(m._menOld) + ' 기준 · ' : '') + '게임이 선수 기록을 잠깐 안 보여 줘서 마지막 기록을 보여 줘요</p>' : '') + '<div class="mtc-men">' + mcMenHead() + mcMen(mine, 16, d, +(mineHome ? m['as'] : m.hs) || 0, +(mineHome ? m.hs : m['as']) || 0) + '</div>' + mcBenchHtml(d, m, mineHome) + mcMenFoot() + '</div>';
-        var cD = '<div class="mtc-col mtc-c-side">' + (full ? '<div class="mtc-cocol">' + coH + coB + '</div>' : coH + coB) + mcWatch(m, mineHome, 'col') + (full ? gmRaceHtml(d) + gmScoresHtml(d) : '') + '</div>';
+        var cD = '<div class="mtc-col mtc-c-side">' + (full ? modPiece('fanchat', 'panel', [d]) + '<div class="mtc-cocol">' + coH + coB + '</div>' : coH + coB) + mcWatch(m, mineHome, 'col') + (full ? gmRaceHtml(d) + gmScoresHtml(d) : '') + '</div>';
         // v5.18.0 (jacob): left = the coach's side column, middle = match stats (the live 2D pitch on top), right = live ratings
         return '<div class="mtc-grid mtc-v518">' + cD + cS + cM + '</div>'; })() + '</div>';
   }
@@ -14937,6 +14948,13 @@
     return false;
   }
   // v5.18: a piece from the AI module (mod-ai.js), or '' when it has none (the built-in writing stays).
+  // v5.18: 💬 매치데이 팬 채팅 (mod-fanchat.js), loaded once our match is live (or the day before, for the AI's lines).
+  function fanOn() { try { var c = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}'); return c.on !== false; } catch (e) { return true; } }
+  function fanTick(d) {
+    var api = window.YG && window.YG.mods && window.YG.mods.fanchat; if (api) { api.tick(d); return; }
+    var lm = d.liveMatch && d.liveMatch.match, nx = (d.next || [])[0], soon = nx && nx.date && d.gameDate && aiOn(d) && Math.abs(Date.parse(nx.date) - Date.parse(d.gameDate)) <= 864e5;
+    if (fanOn() && ((lm && lm.live) || soon)) loadMod('fanchat', function () { var a2 = window.YG.mods.fanchat; if (a2) a2.tick(state.data || d); });
+  }
   function aiX(fn, d, extra) { var m = window.YG && window.YG.mods && window.YG.mods.ai; if (!m || !m[fn]) return ''; try { return m[fn](d, extra) || ''; } catch (e) { modDiag('ai.' + fn, e); return ''; } }
   function modDiag(where, e) { try { diagNote(where + ': ' + (e && e.message || e)); } catch (x) { } }
   // Draws a module's piece when it is ready; until then a quiet placeholder that is swapped in place.
@@ -14952,7 +14970,7 @@
   window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
     cleanName: cleanName, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf,
-    mcStore: mcStore, mcFlow: mcFlow, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
+    mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
   try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }
   poll();

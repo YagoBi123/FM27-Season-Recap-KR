@@ -6074,3 +6074,19 @@ body.ypt-open { overflow: hidden; }
 .cc-me-list .ccm-ach span.on { opacity: 1; color: var(--ink); border-style: solid; border-color: rgba(var(--acc-rgb), .55); background: rgba(var(--acc-rgb), .1); } .cc-me-list .ccm-ach span.on i { filter: none; }
 .cc-me-list .ccm-mo { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; } .cc-me-list .ccm-mo small { color: var(--mut); white-space: nowrap; }
 @media (max-width: 560px) { .cc-me-list .ccm-prof { grid-template-columns: repeat(2, 1fr); } .cc-me-list .ccm-ach { grid-template-columns: repeat(2, 1fr); } }
+
+/* v5.18: 💬 매치데이 팬 채팅 over the game (the main window writes the feed; the chat card's own look is in mod-fanchat.js) */
+#ovFan:empty { display: none; }
+.ov-fan { padding: 7px 12px 9px; border-top: 1px solid rgba(255, 255, 255, .08); color: #e8ecf2; font-size: 12.5px; line-height: 1.45; }
+#ovRoot.pop .ov-fan { order: 3; }
+.ovf-h { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 11px; color: #9aa8bc; }
+.ovf-h i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; animation: pulse 1.2s infinite; }
+.ovf-h b { color: #eef2f8; font-weight: 800; } .ovf-h em { margin-left: auto; font-style: normal; font-weight: 700; }
+.ov-fan .fc-m { animation: ovIn .3s ease-out; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-fan .fc-n { color: var(--nc); font-weight: 800; margin-right: 2px; }
+.ov-fan .fc-bd { font-style: normal; font-size: 10px; margin-right: 3px; } .ov-fan .fc-bd.rv { background: rgba(96, 165, 250, .2); color: #93c5fd; border-radius: 4px; padding: 0 4px; font-weight: 800; }
+.ov-fan .fc-m.sys { color: #c9d1dd; font-weight: 700; } .ov-fan .fc-m.sys.goal { color: #4ade80; } .ov-fan .fc-m.sys.conc { color: #ffb4a8; }
+.ov-fan .fc-m.don { color: #fbbf24; } .ov-fan .fc-m.don .fc-t { color: #e8ecf2; } .ov-fan .fc-dh, .ov-fan .fc-m.don .fc-t { display: inline; margin-right: 4px; } .ov-fan .fc-dh em { font-style: normal; font-weight: 900; }
+.ov-fan .fc-ch { display: inline-flex; gap: 2px; vertical-align: -2px; } .ov-fan .fc-ch i { font-style: normal; display: inline-grid; place-items: center; min-width: 17px; height: 17px; border-radius: 4px; font-weight: 900; font-size: 11px; border: 2px solid currentColor; }
+.ov-fan .fc-ch.gz { color: #ff5a6a; } .ov-fan .fc-ch.cl { color: var(--acc); } .ov-fan .fc-ch.op { color: #60a5fa; }
+.ov-fan .fc-m.muted .fc-t { text-decoration: line-through; opacity: .45; }
