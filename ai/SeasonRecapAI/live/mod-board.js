@@ -84,15 +84,40 @@
     return M;
   }
 
+  // ── FM's position grid: GK + 5 lanes in D/DM/M/AM + 3 striker lanes (the "+" boxes FM shows while dragging) ──
+  var BANDS = [['ST', 13, ['LC', 'C', 'RC']], ['AM', 30], ['M', 46], ['DM', 61], ['D', 77], ['GK', 92, ['C']]];
+  var LANES = ['L', 'LC', 'C', 'RC', 'R'], LANE_X = { L: 12, LC: 31, C: 50, RC: 69, R: 88 };
+  var BAND_POS = { ST: { LC: 'ST', C: 'ST', RC: 'ST' }, AM: { L: 'LW', LC: 'CAM', C: 'CAM', RC: 'CAM', R: 'RW' }, M: { L: 'LM', LC: 'CM', C: 'CM', RC: 'CM', R: 'RM' }, DM: { L: 'LWB', LC: 'CDM', C: 'CDM', RC: 'CDM', R: 'RWB' }, D: { L: 'LB', LC: 'CB', C: 'CB', RC: 'CB', R: 'RB' }, GK: { C: 'GK' } };
+  var BAND_KO = { ST: '공격수', AM: '공격형 미드', M: '미드필더', DM: '수비형 미드', D: '수비', GK: '골키퍼' };
+  var CELLS = {}; BANDS.forEach(function (b) { (b[2] || LANES).forEach(function (l) { var id = b[0] + '-' + l; CELLS[id] = { id: id, band: b[0], lane: l, pos: BAND_POS[b[0]][l], L: LANE_X[l], T: b[1] }; }); });
+  var POS_BAND = { GK: 'GK', SW: 'D', CB: 'D', LB: 'D', RB: 'D', LWB: 'DM', RWB: 'DM', CDM: 'DM', DM: 'DM', CM: 'M', LM: 'M', RM: 'M', CAM: 'AM', AM: 'AM', LW: 'AM', RW: 'AM', ST: 'ST', CF: 'ST' };
+  var POS_LANE = { LB: 'L', LWB: 'L', LM: 'L', LW: 'L', RB: 'R', RWB: 'R', RM: 'R', RW: 'R', GK: 'C' };
+  // Each starter's cell, from his position and where the layout puts him across the pitch; clashes slide to the nearest free lane.
+  function baseCells(M) {
+    if (M._cells) return M._cells;
+    var k = K(), rows = M.slots.map(function (sl) { return { p: { slot: sl.geo, name: sl.man && sl.man.name }, pos: sl.pos, i: sl.i, g: false }; }).concat(M.ghosts.map(function (g, j) { return { p: { slot: g.slot, name: g.name }, pos: g.pos, i: 'g' + j, g: true }; }));
+    if (k) k.layout(rows); else rows.forEach(function (r) { r.y = 50; });
+    var used = {}, out = {};
+    rows.sort(function (a, b) { return (POS_LANE[a.pos] ? 0 : 1) - (POS_LANE[b.pos] ? 0 : 1); }).forEach(function (r) {
+      var band = POS_BAND[r.pos] || 'M', lanes = band === 'ST' ? ['LC', 'C', 'RC'] : band === 'GK' ? ['C'] : LANES;
+      var want = POS_LANE[r.pos] || (r.y < 40 ? 'LC' : r.y > 60 ? 'RC' : 'C'); if (lanes.indexOf(want) < 0) want = r.y < 45 ? lanes[0] : r.y > 55 ? lanes[lanes.length - 1] : 'C';
+      var w = lanes.indexOf(want), order = lanes.map(function (l, j) { return [l, Math.abs(j - w) + (j > w ? (r.y > 50 ? -0.1 : 0.1) : 0)]; }).sort(function (a, b) { return a[1] - b[1]; });
+      var pick = null; order.some(function (o) { var id = band + '-' + o[0]; if (!used[id]) { pick = id; return true; } return false; });
+      if (!pick) pick = band + '-' + want; used[pick] = 1; out[r.i] = pick;
+    });
+    M._cells = out; return out;
+  }
+
   // ── the plan: ordered actions (swap two starters / a sub) + FM tweaks ──
   var B = { open: false, ops: [], tw: {}, sel: null, msg: '', busy: false, sort: 'slot', paused: false, key: null, note: '' };
   function apply(M) {
-    var s = M.slots.map(function (x) { return { i: x.i, pos: x.pos, geo: x.geo, man: x.man, orig: x.man, sub: false }; }), bench = M.bench.slice(), subs = 0;
+    var bc = baseCells(M), s = M.slots.map(function (x) { return { i: x.i, pos: x.pos, geo: x.geo, man: x.man, orig: x.man, sub: false, cell: bc[x.i], cell0: bc[x.i] }; }), bench = M.bench.slice(), subs = 0;
     B.ops.forEach(function (o) {
-      if (o.t === 'swap') { var a = at(s, o.a), b = at(s, o.b); if (a && b) { var t = a.man; a.man = b.man; b.man = t; } }
+      if (o.t === 'move') { var mv = at(s, o.n), c = CELLS[o.to]; if (mv && c) { mv.cell = o.to; mv.pos = c.pos; mv.moved = mv.cell !== mv.cell0; } }
+      else if (o.t === 'swap') { var a = at(s, o.a), b = at(s, o.b); if (a && b) { var t = a.man; a.man = b.man; b.man = t; } }
       else { var x = at(s, o.out), bi = idx(bench, o.in); if (x && bi >= 0) { x.man = bench[bi]; x.sub = true; x.off = o.out; bench.splice(bi, 1); subs++; } }
     });
-    return { slots: s, bench: bench, subs: subs };
+    return { slots: s, bench: bench, subs: subs, ghostCells: M.ghosts.map(function (g, j) { return bc['g' + j]; }) };
   }
   function at(s, n) { for (var i = 0; i < s.length; i++) if (s[i].man && s[i].man.name === n) return s[i]; return null; }
   function idx(a, n) { for (var i = 0; i < a.length; i++) if (a[i].name === n) return i; return -1; }
@@ -115,6 +140,14 @@
   function warns(M, A) {
     var w = [];
     if (M.ghosts.length) w.push(['d', '🟥 ' + M.ghosts.length + '명 퇴장 · 10명으로 뛰고 있어요']);
+    if (A.slots.some(function (x) { return x.moved; })) {
+      var nb = {}; A.slots.forEach(function (x) { var c = CELLS[x.cell]; if (c) nb[c.band] = (nb[c.band] || 0) + 1; });
+      var back = (nb.D || 0) + A.slots.filter(function (x) { return x.cell === 'DM-L' || x.cell === 'DM-R'; }).length;
+      var side = function (L) { return A.slots.some(function (x) { var c = CELLS[x.cell]; return c && c.lane === L && c.band !== 'GK'; }); };
+      if (back < 3) w.push(['d', '📐 수비 라인이 ' + back + '명뿐이에요']);
+      if (!side('L') || !side('R')) w.push(['w', '📐 ' + (!side('L') ? '왼쪽' : '오른쪽') + ' 측면에 아무도 없어요 · 비대칭이면 괜찮아요']);
+      if (!(nb.ST || 0) && !(nb.AM || 0)) w.push(['w', '📐 앞선에 아무도 없어요']);
+    }
     A.slots.forEach(function (sl) {
       var mn = sl.man; if (!mn) return; var f = fit(sl.pos, mn);
       if (f <= -9) w.push(['d', '🧤 ' + last(mn.name) + ' · ' + sl.pos + ' 자리는 안 돼요 (골키퍼/필드 바뀜)']);
@@ -194,10 +227,14 @@
     for (i = 0; i < Math.min(mn.goals || 0, 4); i++) g += ball; for (i = 0; i < Math.min(mn.assists || 0, 4); i++) a += boot;
     return g || a ? '<span class="bd-ga" title="오늘 ' + (mn.goals || 0) + '골 ' + (mn.assists || 0) + '도움">' + (g ? '<b>' + g + '</b>' : '') + (a ? '<b>' + a + '</b>' : '') + '</span>' : '';
   }
+  // "4-2-3-1" from the cells in use (DM and M merge into one number unless both are used)
+  function shapeOf(ids) {
+    var n = { D: 0, DM: 0, M: 0, AM: 0, ST: 0 }; ids.forEach(function (id) { var c = CELLS[id]; if (c && c.band !== 'GK') n[c.band]++; });
+    return ['D', 'DM', 'M', 'AM', 'ST'].map(function (b) { return n[b]; }).filter(function (x) { return x; }).join('-');
+  }
   function pitch(M, A) {
     var k = K(), rows = A.slots.map(function (sl) { return { p: { slot: sl.geo, name: sl.man && sl.man.name }, pos: sl.pos, sl: sl }; }).concat(M.ghosts.map(function (g) { return { p: { slot: g.slot, name: g.name }, pos: g.pos, ghost: g }; }));
-    if (k) k.layout(rows); else rows.forEach(function (r, i) { r.x = 10 + (i % 4) * 25; r.y = 15 + Math.floor(i / 4) * 30; });
-    rows.forEach(function (r) { r.L = r.y; r.T = 6 + (100 - r.x) * 0.86; });
+    var gi = 0; rows.forEach(function (r) { var c = CELLS[r.sl ? r.sl.cell : (A.ghostCells || [])[gi++]] || CELLS['M-C']; r.L = c.L; r.T = c.T; r.cell = c.id; });
     var where = {}; rows.forEach(function (r) { if (r.sl) where[r.sl.i] = r; });
     var html = '', arrows = '';
     rows.forEach(function (r) {
@@ -205,9 +242,10 @@
       if (r.ghost) { html += '<div class="bd-pk ghost" style="' + st + '"><span class="bd-gh">' + esc(r.pos) + '</span><span class="bd-nm">🟥 빈 자리</span><s>' + esc(last(r.ghost.name)) + '</s></div>'; return; }
       var sl = r.sl, mn = sl.man; if (!mn) return;
       var f = fit(sl.pos, mn), moved = sl.orig && mn.name !== sl.orig.name, sel = B.sel === mn.name;
+      if (sl.moved) { var c0 = CELLS[sl.cell0]; if (c0) arrows += '<path class="mvp" d="M' + c0.L + ' ' + c0.T + ' L' + r.L + ' ' + r.T + '"/>'; }
       if (moved && !sl.sub) { var from = null; A.slots.forEach(function (o) { if (o.orig && o.orig.name === mn.name) from = where[o.i]; }); if (from) { var mx = (from.L + r.L) / 2 - (r.T - from.T) * 0.12, my = (from.T + r.T) / 2 + (r.L - from.L) * 0.12; arrows += '<path d="M' + from.L.toFixed(1) + ' ' + from.T.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + r.L.toFixed(1) + ' ' + r.T.toFixed(1) + '"/>'; } }
       var pc = f < 1.2 ? ' bad' : f < 2 ? ' meh' : '', V = view(), rt = M.live ? mn.rating : mn.season;
-      html += '<div class="bd-pk' + (sl.sub ? ' sub' : moved ? ' mv' : '') + (sel ? ' sel' : '') + pc + '" style="' + st + '" data-bd="p" data-bd-n="' + esc(mn.name) + '" data-bd-pos="' + esc(sl.pos) + '">';
+      html += '<div class="bd-pk' + (sl.sub ? ' sub' : moved || sl.moved ? ' mv' : '') + (sel ? ' sel' : '') + pc + '" style="' + st + '" data-bd="p" data-bd-n="' + esc(mn.name) + '" data-bd-pos="' + esc(sl.pos) + '">';
       if (V === 'card') // FM-like card: photo, name, position, rating, condition bar, stars
         html += '<div class="bd-cd2"><i class="bd-cp ' + (LINE[sl.pos] || '') + pc + '">' + esc(sl.pos) + '</i>' + face(mn, 'sm') + '<span class="bd-ci"><b>' + esc(last(mn.name)) + '</b>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : gaIcons(mn) || stars(mn.card)) + '</span>'
           + (rt != null ? '<i class="bd-r ' + rc(rt) + '">' + rt.toFixed(1) + '</i>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + (mn.inj ? '<b class="bd-j">✚</b>' : '') + (sl.sub ? '<b class="bd-in">↑</b>' : '')
@@ -220,10 +258,11 @@
           + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : '');
       html += '</div>';
     });
-    var dep = {}; rows.forEach(function (r) { if (r.x > 10) dep[r.x] = (dep[r.x] || 0) + 1; });
-    var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return dep[x]; }).join('-');
+    var taken = {}; rows.forEach(function (r) { taken[r.cell] = 1; });
+    var cells = Object.keys(CELLS).filter(function (id) { return !taken[id]; }).map(function (id) { var c = CELLS[id]; return '<div class="bd-cell b-' + c.band + '" data-bd-cell="' + id + '" style="left:' + c.L + '%;top:' + c.T + '%"><b>+</b><small>' + c.pos + '</small></div>'; }).join('');
+    var shape = shapeOf(rows.map(function (r) { return r.cell; }));
     return '<div class="bd-pitch v-' + view() + '" data-bd-zone="pitch"><i class="bd-half"></i><i class="bd-circ"></i><i class="bd-box1"></i><i class="bd-box2"></i><i class="bd-six1"></i><i class="bd-six2"></i><span class="bd-dir">▲ 공격 방향</span>'
-      + '<svg class="bd-arr" viewBox="0 0 100 100" preserveAspectRatio="none">' + arrows + '</svg>' + html + '<span class="bd-shape">' + esc(shape) + (M.ghosts.length ? ' · 10명' : '') + '</span></div>';
+      + '<svg class="bd-arr" viewBox="0 0 100 100" preserveAspectRatio="none">' + arrows + '</svg>' + cells + html + '<span class="bd-shape">' + esc(shape) + (M.ghosts.length ? ' · 10명' : '') + '</span></div>';
   }
   function bench(M, A) {
     var room = M.left == null ? null : M.left - A.subs;
@@ -364,7 +403,7 @@
   function opsList(M) {
     if (!B.ops.length && !Object.keys(B.tw).length) return '<p class="bd-empty">선수를 끌어서 다른 선수 위에 놓으면 자리를 바꾸고, 후보를 경기장에 놓으면 교체예요. 눌러서 두 명을 골라도 돼요.</p>';
     var k = K(), TW = k ? k.TWEAKS : [];
-    return '<div class="bd-ops">' + B.ops.map(function (o, i) { return '<div class="bd-op ' + o.t + '"><span>' + (o.t === 'swap' ? '🔀 <b>' + esc(last(o.a)) + '</b> ↔ <b>' + esc(last(o.b)) + '</b> 자리 바꾸기' : '🔁 <b class="o">↓ ' + esc(last(o.out)) + '</b> → <b class="i">↑ ' + esc(last(o.in)) + '</b>') + '</span><button data-bd-x="' + i + '" title="빼기">✕</button></div>'; }).join('')
+    return '<div class="bd-ops">' + B.ops.map(function (o, i) { return '<div class="bd-op ' + o.t + '"><span>' + (o.t === 'move' ? '📐 <b>' + esc(last(o.n)) + '</b> → ' + esc(CELLS[o.to] ? CELLS[o.to].pos + ' (' + BAND_KO[CELLS[o.to].band] + ')' : o.to) + ' 자리로' : o.t === 'swap' ? '🔀 <b>' + esc(last(o.a)) + '</b> ↔ <b>' + esc(last(o.b)) + '</b> 자리 바꾸기' : '🔁 <b class="o">↓ ' + esc(last(o.out)) + '</b> → <b class="i">↑ ' + esc(last(o.in)) + '</b>') + '</span><button data-bd-x="' + i + '" title="빼기">✕</button></div>'; }).join('')
       + Object.keys(B.tw).map(function (id) { var t = TW.filter(function (x) { return x[0] === id; })[0]; return '<div class="bd-op tw"><span>🎛️ ' + esc(t ? t[1] : id) + '</span><button data-bd-tw="' + id + '">✕</button></div>'; }).join('') + '</div>';
   }
   function html() {
@@ -436,6 +475,14 @@
     if (M.live && !at(M.slots.map(function (s) { return { man: s.man }; }), out) && !at(A.slots, out)) return;
     push({ t: 'sub', out: out, in: inn });
   }
+  // a starter to an empty cell: the formation changes (a later move of the same man replaces the earlier one)
+  function move(n, to) {
+    B.ops = B.ops.filter(function (o) { return !(o.t === 'move' && o.n === n); });
+    var A = apply(B._M), sl = at(A.slots, n); if (!sl) return;
+    if (sl.cell0 === 'GK-C' || to === 'GK-C') { B.msg = '<p>골키퍼 자리는 옮길 수 없어요 · 키퍼 교체는 후보 키퍼를 끌어다 놓아 주세요</p>'; draw(); return; }
+    if (sl.cell0 === to) { B.sel = null; draw(); return; }
+    push({ t: 'move', n: n, to: to });
+  }
   function push(op) {
     // the same swap twice cancels out
     if (op.t === 'swap') { for (var i = B.ops.length - 1; i >= 0; i--) { var o = B.ops[i]; if (o.t === 'swap' && ((o.a === op.a && o.b === op.b) || (o.a === op.b && o.b === op.a))) { if (i === B.ops.length - 1) { B.ops.pop(); B.sel = null; B.msg = ''; draw(); return; } } } }
@@ -445,23 +492,25 @@
     var M = B._M, k = K(); if (!M || !k) return;
     if (!M.live) {
       var A = B._A;
-      B.msg = '<p><b>FM 팀 선발에서 이렇게 맞춰 주세요</b> (경기 전 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="bd-btn" data-bd-do="fm">🎮 FM으로</button>' : '') + '</p><ul>' + A.slots.filter(function (s) { return s.man && s.orig && s.man.name !== s.orig.name; }).map(function (s) { return '<li><b>' + esc(s.pos) + '</b> → ' + esc(s.man.name) + (s.sub ? ' <small>(선발로)</small>' : '') + '</li>'; }).join('') + '</ul>';
+      B.msg = '<p><b>FM 팀 선발에서 이렇게 맞춰 주세요</b> (경기 전 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="bd-btn" data-bd-do="fm">🎮 FM으로</button>' : '') + '</p><ul>' + A.slots.filter(function (s) { return s.man && s.orig && (s.man.name !== s.orig.name || s.moved); }).map(function (s) { return '<li><b>' + esc(s.pos) + '</b> → ' + esc(s.man.name) + (s.moved ? ' <small>(' + esc(CELLS[s.cell0] ? CELLS[s.cell0].pos : '') + '에서 옮김)</small>' : '') + (s.sub ? ' <small>(선발로)</small>' : '') + '</li>'; }).join('') + '</ul>';
       draw(); return;
     }
     var pairs = [], subs = [];
-    B.ops.forEach(function (o) { if (o.t === 'swap') pairs.push({ out: o.a, in: o.b, swap: true }); else { pairs.push({ out: o.out, in: o.in }); subs.push({ out: o.out, in: o.in }); } });
+    var moves = B.ops.filter(function (o) { return o.t === 'move'; });
+    B.ops.forEach(function (o) { if (o.t === 'move') return; if (o.t === 'swap') pairs.push({ out: o.a, in: o.b, swap: true }); else { pairs.push({ out: o.out, in: o.in }); subs.push({ out: o.out, in: o.in }); } });
     var tw = Object.keys(B.tw).map(function (id) { return { tweak: id }; });
     B.busy = true; B.msg = ''; draw();
     var fin = function (lines, ok) {
-      B.busy = false; B.msg = lines.join('');
-      if (ok) { try { var Q = Y.mods.subs._state; subs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { } B.ops = []; B.tw = {}; }
+      B.busy = false; if (moves.length) lines.push('<p>📐 포메이션 바꾸기 ' + moves.length + '개는 FM 신호를 확인하는 중이라 아직 계획으로만 남겨 뒀어요</p>'); B.msg = lines.join('');
+      if (ok) { try { var Q = Y.mods.subs._state; subs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { } B.ops = moves; B.tw = {}; }
       draw();
-      if (ok) setTimeout(function () { close(true); }, 1600);
+      if (ok && !moves.length) setTimeout(function () { close(true); }, 1600);
     };
     var doTw = function (lines, ok0) {
       if (!tw.length) { fin(lines, ok0); return; }
       k.tweakSend(tw, function (tok, tmsg) { lines.push('<p class="' + (tok ? 'ok' : 'bad') + '">' + esc(tmsg) + '</p>'); if (tok) try { Object.keys(B.tw).forEach(function (id) { k.TWS.on[id] = 1; }); } catch (e) { } fin(lines, ok0 && tok); });
     };
+    if (!pairs.length && !tw.length && moves.length) { B.busy = false; B.msg = '<p>📐 포메이션 바꾸기는 FM 신호를 확인하는 중이에요 · 지금은 FM 전술 화면에서 같은 자리로 옮겨 주세요</p>'; draw(); return; }
     if (!pairs.length) { doTw([], true); return; }
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs }) })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
@@ -490,27 +539,32 @@
     if (!DR) return;
     if (!DR.on) {
       if (Math.abs(e.clientX - DR.x) + Math.abs(e.clientY - DR.y) < 6) return;
-      DR.on = true; var src = DR.el.closest('.bd-t') ? document.querySelector('#bdOv .bd-pk[data-bd-n="' + CSS.escape(DR.n) + '"], #bdOv .bd-bc[data-bd-n="' + CSS.escape(DR.n) + '"]') || DR.el : DR.el;
+      DR.on = true; var pz = document.querySelector('#bdOv .bd-pitch'); if (pz && DR.k === 'p') pz.classList.add('grid'); var src = DR.el.closest('.bd-t') ? document.querySelector('#bdOv .bd-pk[data-bd-n="' + CSS.escape(DR.n) + '"], #bdOv .bd-bc[data-bd-n="' + CSS.escape(DR.n) + '"]') || DR.el : DR.el;
       var g = src.cloneNode(true); g.className += ' bd-drag'; g.removeAttribute('style'); document.body.appendChild(g); DR.ghost = g; DR.el.classList.add('lift');
       // where this man would fit
       var A = B._A, mn = null; if (A) { A.slots.forEach(function (s) { if (s.man && s.man.name === DR.n) mn = s.man; }); A.bench.forEach(function (b) { if (b.name === DR.n) mn = b; }); }
       if (mn) document.querySelectorAll('#bdOv .bd-pk[data-bd-pos]').forEach(function (p) { var f = fit(p.getAttribute('data-bd-pos'), mn); p.classList.add(f >= 2.6 ? 'fit3' : f >= 2 ? 'fit2' : 'fit0'); });
+      if (mn && DR.k === 'p') document.querySelectorAll('#bdOv .bd-cell').forEach(function (p) { var f = fit(CELLS[p.getAttribute('data-bd-cell')].pos, mn); p.classList.add(f >= 2.6 ? 'fit3' : f >= 2 ? 'fit2' : 'fit0'); });
     }
     DR.ghost.style.left = e.clientX + 'px'; DR.ghost.style.top = e.clientY + 'px';
-    var t = document.elementFromPoint(e.clientX, e.clientY), tg = t && t.closest && t.closest('#bdOv [data-bd-n]');
+    var t = document.elementFromPoint(e.clientX, e.clientY), tg = t && t.closest && (t.closest('#bdOv [data-bd-n]') || (DR.k === 'p' && t.closest('#bdOv [data-bd-cell]')));
     document.querySelectorAll('#bdOv .hov').forEach(function (x) { if (x !== tg) x.classList.remove('hov'); });
     if (tg && tg.getAttribute('data-bd-n') !== DR.n) tg.classList.add('hov');
+    if (tg && tg.hasAttribute('data-bd-cell')) DR.ghost.setAttribute('data-to', CELLS[tg.getAttribute('data-bd-cell')].pos); else DR.ghost.removeAttribute('data-to');
   });
   // a face picture must not start the browser's own image drag (it would swallow the pointer)
   document.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('#bdOv')) e.preventDefault(); });
-  document.addEventListener('pointercancel', function () { if (!DR) return; if (DR.ghost) DR.ghost.remove(); DR = null; document.querySelectorAll('#bdOv .lift,#bdOv .hov,#bdOv .fit3,#bdOv .fit2,#bdOv .fit0').forEach(function (x) { x.classList.remove('lift', 'hov', 'fit3', 'fit2', 'fit0'); }); });
+  document.addEventListener('pointercancel', function () { if (!DR) return; if (DR.ghost) DR.ghost.remove(); DR = null; document.querySelectorAll('#bdOv .lift,#bdOv .hov,#bdOv .fit3,#bdOv .fit2,#bdOv .fit0,#bdOv .grid').forEach(function (x) { x.classList.remove('lift', 'hov', 'fit3', 'fit2', 'fit0', 'grid'); }); });
   document.addEventListener('pointerup', function (e) {
     if (!DR) return; var d = DR; DR = null;
     if (d.ghost) d.ghost.remove();
-    document.querySelectorAll('#bdOv .lift,#bdOv .hov,#bdOv .fit3,#bdOv .fit2,#bdOv .fit0').forEach(function (x) { x.classList.remove('lift', 'hov', 'fit3', 'fit2', 'fit0'); });
+    var t = document.elementFromPoint(e.clientX, e.clientY); // before the grid hides again
+    document.querySelectorAll('#bdOv .lift,#bdOv .hov,#bdOv .fit3,#bdOv .fit2,#bdOv .fit0,#bdOv .grid').forEach(function (x) { x.classList.remove('lift', 'hov', 'fit3', 'fit2', 'fit0', 'grid'); });
     if (!d.on) return; // a click: handled below
-    var t = document.elementFromPoint(e.clientX, e.clientY), tg = t && t.closest && t.closest('#bdOv [data-bd-n]');
-    if (tg) drop(d.n, d.k, tg.getAttribute('data-bd-n'), tg.getAttribute('data-bd'));
+    var tg = t && t.closest && t.closest('#bdOv [data-bd-n]');
+    var cl = t && t.closest && t.closest('#bdOv [data-bd-cell]');
+    if (cl && !tg) { if (d.k === 'p') move(d.n, cl.getAttribute('data-bd-cell')); else { B.msg = '<p>후보는 선수 위에 놓아야 교체가 돼요 · 빈 자리는 선발 선수만 옮길 수 있어요</p>'; draw(); } }
+    else if (tg) drop(d.n, d.k, tg.getAttribute('data-bd-n'), tg.getAttribute('data-bd'));
     else if (t && t.closest && t.closest('[data-bd-zone="bench"]') && d.k === 'p') { B.msg = '<p>후보 선수 위에 놓아야 교체가 돼요</p>'; draw(); }
     d.dragged = true; B._justDragged = Date.now();
   });
@@ -522,7 +576,7 @@
       var k = b.getAttribute('data-bd-do');
       if (k === 'close') close(true); else if (k === 'undo') { B.ops.pop(); B.msg = ''; draw(); } else if (k === 'reset') { B.ops = []; B.tw = {}; B.msg = ''; draw(); }
       else if (k === 'go') sendAll(); else if (k === 'fm') { try { Y.fmFront(); } catch (er) { } }
-      else if (k === 'ten') { var M = B._M, kk = K(); if (M && M.X && kk) { var g = M.ghosts[0], P = kk.crPlan(M.X, { kind: 'red', name: g.name, pos: g.pos }); B.ops = B.ops.filter(function (o) { return o.t === 'swap'; }).concat(P.subs.map(function (s) { return { t: 'sub', out: s.out, in: s.in }; })); P.tw.forEach(function (id) { B.tw[id] = 1; }); B.msg = '<p>' + P.why.map(esc).join('<br>') + '</p>'; draw(); } }
+      else if (k === 'ten') { var M = B._M, kk = K(); if (M && M.X && kk) { var g = M.ghosts[0], P = kk.crPlan(M.X, { kind: 'red', name: g.name, pos: g.pos }); B.ops = B.ops.filter(function (o) { return o.t !== 'sub'; }).concat(P.subs.map(function (s) { return { t: 'sub', out: s.out, in: s.in }; })); P.tw.forEach(function (id) { B.tw[id] = 1; }); B.msg = '<p>' + P.why.map(esc).join('<br>') + '</p>'; draw(); } }
       return;
     }
     if ((b = t.closest('[data-bd-x]'))) { B.ops.splice(+b.getAttribute('data-bd-x'), 1); draw(); return; }
@@ -669,6 +723,11 @@
       '.bd-evl{min-height:0;overflow:auto}.bd-ev{font-size:12.5px;padding:5px 8px}.bd-ev.th{justify-content:flex-start}',
       '.bd-u-risk{grid-template-columns:1.2fr 1fr 1fr!important;gap:18px}.bd-u-risk>div{min-width:0}.bd-rk{font-size:12.5px;padding:5px 0}.bd-rk>b{min-width:78px}.bd-rk .bd-tag2{white-space:nowrap}',
       '.bd-side .bd-pd{flex:none}.bd-pds{grid-template-columns:repeat(3,1fr)}',
+      // position grid: "+" cells appear only while a starter is dragged
+      '.bd-cell{position:absolute;transform:translate(-50%,-50%);width:15%;height:7.5%;min-height:34px;border-radius:9px;border:2px dashed #ffffff40;background:#0c1a2c99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#ffffffaa;pointer-events:auto;z-index:1;transition:transform .12s,background .12s}.bd-pitch.grid .bd-cell{display:flex}.bd-cell b{font-size:18px;line-height:18px;font-weight:400}.bd-cell small{font-size:9.5px;font-weight:800;letter-spacing:.3px}',
+      '.bd-cell.b-ST,.bd-cell.b-AM{border-color:#ffd43b99}.bd-cell.b-M{border-color:#3ccf7a99}.bd-cell.b-DM,.bd-cell.b-D{border-color:#ff6b6b99}.bd-cell.fit3{background:#3ccf7a33;border-style:solid;border-color:#3ccf7a;color:#fff}.bd-cell.fit2{background:#f0b04a26}.bd-cell.hov{transform:translate(-50%,-50%) scale(1.12);background:#4ea1ff55;border-color:#fff;border-style:solid;color:#fff}',
+      '.bd-pitch.grid .bd-pk:not(.lift){opacity:.55}.bd-pitch.grid .bd-pk.hov{opacity:1}.bd-arr path.mvp{stroke:#ffd43b;stroke-dasharray:2 1.4}.bd-drag[data-to]::after{content:"→ " attr(data-to);position:absolute;left:50%;top:-22px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#071322;background:#ffd43b;border-radius:6px;padding:1px 7px;white-space:nowrap}',
+      '.bd-op.move{border-left-color:#ffd43b}',
       // footer
       '.bd-ft{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #233350;background:#0d1628}.bd-help{font-size:11.5px;color:var(--mu,#8a98ad)}.bd-help kbd,.bd-open kbd{font:inherit;font-size:10px;border:1px solid #3a4a66;border-radius:4px;padding:0 4px}',
       '.bd-lock{font-size:11px;color:#8a98ad;border:1px dashed #3a4a66;border-radius:8px;padding:2px 8px}',
