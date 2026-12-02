@@ -1013,6 +1013,9 @@
   function shEmoHtml(e) { var p = String(e).split(' '); return '<i class="fc-emo"><u>' + p[0] + '</u>' + esc((C && C.ctx ? C.ctx.cs : '') + ' ' + (p.slice(1).join(' '))) + '</i>'; }
   // the skins are classes on <body>; the rules only match inside the 경기 중 screen
   var VOICE_LAST = null;
+  // the app may rewrite body.className when it renders; put our skin classes back if they go missing
+  var SK_CLS = [], SK_OBS = null;
+  function skWatch() { if (SK_OBS || typeof MutationObserver !== 'function' || !document.body) return; SK_OBS = new MutationObserver(function () { var b = document.body, miss = SK_CLS.filter(function (k) { return !b.classList.contains(k); }); if (miss.length) miss.forEach(function (k) { b.classList.add(k); }); }); SK_OBS.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
   function shApply() {
     var b = document.body; if (!b || !FC) return;
     var keep = (b.className || '').split(/\s+/).filter(function (k) { return k && k.indexOf('ysk-') !== 0; });
@@ -1022,6 +1025,7 @@
     if (fit) keep.push('ysk-flag-' + (FS[fl] || 'cloth'));
     try { var cs0 = (C && C.ctx && C.ctx.cs) || (Y.myTeamName && Y.state && Y.state.data ? Y.myTeamName(Y.state.data) : '') || '우리 팀'; document.documentElement.style.setProperty('--ysk-flag', fit ? JSON.stringify(String(fit[3]).replace(/\{c\}/g, cs0)) : '""'); } catch (e) { }
     var nc = keep.join(' '); if (b.className !== nc) { b.className = nc; try { window.dispatchEvent(new CustomEvent('yagobi:skins')); } catch (e) { } } shCrown(); shMascot();
+    SK_CLS = keep.filter(function (k) { return k.indexOf('ysk-') === 0; }); skWatch();
     // 🗣️ 말투 팩: the 비서 settings unlock what was bought; wearing one sets the 비서's tone once
     if (!IS_OV) { try { var sv = shop() || {}, tones = Object.keys(sv.own || {}).filter(function (k) { return k.indexOf('voice.') === 0; }).map(function (k) { return k.slice(6); }), tj = JSON.stringify(tones); if (localStorage.getItem('yagobi.tones') !== tj) localStorage.setItem('yagobi.tones', tj);
       var ve = (sv.eq && sv.eq.voice) || 'base'; if (VOICE_LAST == null) VOICE_LAST = ve; else if (ve !== VOICE_LAST) { VOICE_LAST = ve; if (ve !== 'base') { var cc = JSON.parse(localStorage.getItem('yagobi.coach') || '{}'); cc.tone = ve; localStorage.setItem('yagobi.coach', JSON.stringify(cc)); } } } catch (e) { } }
@@ -1794,7 +1798,7 @@
   };
   Y.shop = {
     owns: function (key) { var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
-    open: function (key) { var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1])) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shDraw(); } },
+    open: function (key) { var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1])) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
     add: function (cat, list) { var g = shCat(cat); if (!g || !list) return; (list || []).forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1] || x[0]), priceCurve(Math.max(300000, Math.round((+x[2] || 5000) * 100))), x[3] || '📣']); }); if (SH_OPEN) shDraw(); },
     wallet: function () { return Math.round(shWallet() / CUR.per); },
     eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // worn or being tried on; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
