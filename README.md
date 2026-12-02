@@ -120,6 +120,12 @@ AI-가이드.md            AI판 연결·이용 안내
 
 게임 파일(BepInEx interop, 게임 DLL)은 저장소에도 배포 ZIP에도 넣지 않아요.
 
+## 🙏 원작 · Credits
+
+야고비는 **티아고.모타(MOTTA)** 님이 만든 FM27 시즌 결산 모드(Season Recap KR, [wakoop/fm27-season-recap-kr](https://github.com/wakoop/fm27-season-recap-kr))에서 시작했어요. 원작의 MIT 저작권 고지는 [LICENSE](LICENSE)에 그대로 남겨 두었어요. 좋은 출발점을 만들어 주신 모타 님께 감사드려요.
+
+Yagobi started from **MOTTA (티아고.모타)**'s FM27 season recap mod (Season Recap KR, [wakoop/fm27-season-recap-kr](https://github.com/wakoop/fm27-season-recap-kr)). The original MIT copyright notice is kept in [LICENSE](LICENSE).
+
 ## 라이선스
 
 MIT. Football Manager는 Sports Interactive의 상표이며, 이 모드는 공식 제품이 아니에요.
