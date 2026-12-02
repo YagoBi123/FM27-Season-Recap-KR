@@ -971,24 +971,35 @@
     return '<div class="td-top3 kpi kt3 t3v2' + (R.length ? ' t3x3' : '') + '" data-go="squad"><div class="t3-ttl">득점 · 도움' + (R.length ? ' · 평점' : '') + ' TOP 3</div><div class="t3-2">' + col('goals', '⚽', '득점', '골', G) + col('assists', '👟', '도움', '도움', A) + (R.length ? col('rating', '⭐', '평점', '', R) : '') + '</div>'
       + (ap ? '<div class="t3-ft">공격P 1위 <b>' + nm(ap) + ' ' + ((ap.goals || 0) + (ap.assists || 0)) + '</b>' + (sh ? ' · 팀 골의 <b>' + sh + '%</b>가 ' + nm(G[0]) : '') + '</div>' : '') + '</div>';
   }
-  // v5.18.6 (jacob: "승패를 깃발로"): home = flags on the castle's towers, away = flags planted on the hills.
-  // Win = green flag with a tick, draw = grey flag, loss = a fallen red flag. Oldest left, latest right (glows).
-  function tsFlagScene(sg, isHome) {
-    var col = { W: '#22c55e', D: '#94a3b8', L: '#ef4444' }, n = sg.length;
-    var xs = isHome ? [22, 52, 100, 148, 178] : [24, 62, 100, 138, 176];
-    if (n < 5) xs = xs.slice(5 - n);
-    var flag = function (m, i) {
-      var r = m.res, c = col[r], x = xs[i], y = isHome ? (x === 100 ? 2 : 8) : 16 + (i % 2) * 4, last = i === n - 1;
-      var tip = (m.date ? m.date.slice(5).replace('-', '.') + ' ' : '') + (m.opp || '') + (m.gf != null ? ' ' + m.gf + '-' + m.ga : '') + ' · ' + { W: '승', D: '무', L: '패' }[r] + (m.comp ? ' · ' + m.comp : '');
-      var body = r === 'L'
-        ? '<line x1="0" y1="38" x2="11" y2="20" stroke="#cbd5e1" stroke-width="1.6"/><path d="M0 28 L14 22 L16 25 L2 31 Z" fill="' + c + '"/>'
-        : '<line x1="0" y1="0" x2="0" y2="38" stroke="#cbd5e1" stroke-width="1.6"/><path d="M0 1 C6 -2 10 4 18 1 L18 11 C10 14 6 8 0 11 Z" fill="' + c + '"/>' + (r === 'W' ? '<path d="M6 4.5 l2 2 l4 -4" stroke="#fff" stroke-width="1.6" fill="none"/>' : '');
-      return '<g class="tsfl' + (last ? ' last' : '') + '" transform="translate(' + (x - 1) + ',' + y + ')"><title>' + esc(tip) + '</title><rect x="-4" y="-2" width="24" height="44" fill="transparent"/>' + body + '<ellipse cx="1" cy="38.5" rx="5" ry="1.5" fill="rgba(127,127,127,.3)"/></g>';
-    };
-    var ground = isHome
-      ? '<path class="tsg" d="M10 62 V30 h10 v-6 h8 v6 h10 v-6 h8 v6 h10 V62 Z M66 62 V36 h68 V62 Z M144 62 V30 h10 v-6 h8 v6 h10 v-6 h8 v6 h10 V62Z"/><path class="tsd" d="M86 62 v-14 a14 14 0 0 1 28 0 v14z"/>'
-      : '<path class="tsg" d="M0 58 Q40 44 80 54 T160 50 T200 56 V62 H0Z"/>';
-    return '<svg class="ts-scene" viewBox="0 -4 200 66" preserveAspectRatio="xMidYMax meet" role="img" aria-label="' + (isHome ? '홈' : '원정') + ' 최근 ' + n + '경기">' + ground + sg.map(flag).join('') + '</svg>';
+  // v5.18.6 (jacob: "승패를 깃발로" → B안 발전): the last five home (or away) games as flags in a row, oldest left.
+  // Win = green flag with a tick, draw = grey flag, loss = a fallen red flag; under each flag the opponent's crest
+  // and the score, the latest one lit. Hover shows date, opponent, score and competition.
+  function tsFlagSvg(r) {
+    var c = { W: '#22c55e', D: '#94a3b8', L: '#ef4444' }[r];
+    var body = r === 'L'
+      ? '<line x1="3" y1="29" x2="13" y2="14" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><path d="M3 21 L16 15 L18 18.5 L5 24.5 Z" fill="' + c + '"/>'
+      : '<line x1="3" y1="1" x2="3" y2="29" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><path d="M3 2 C9 -1 13 5 21 2 L21 12 C13 15 9 9 3 12 Z" fill="' + c + '"/>' + (r === 'W' ? '<path d="M9 5.6 l2.2 2.2 l4.2 -4.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>' : '<path d="M8 7 h8" stroke="rgba(255,255,255,.85)" stroke-width="1.7" stroke-linecap="round"/>');
+    return '<svg viewBox="0 0 24 31" width="24" height="31" aria-hidden="true">' + body + '<ellipse cx="4" cy="29.5" rx="5" ry="1.4" fill="rgba(127,127,127,.35)"/></svg>';
+  }
+  function tsFlagRow(d, all, isHome) {
+    var sg = all.slice(-5), n = sg.length, logos = {};
+    try { (d.table || []).forEach(function (r) { if (r.team && r.logo != null) logos[r.team] = r.logo; }); (d.recent || []).concat(d.next || []).forEach(function (g) { if (g.opp && g.logo != null) logos[g.opp] = g.logo; }); } catch (e) { }
+    var cells = sg.map(function (m, i) {
+      var ko = { W: '승', D: '무', L: '패' }[m.res], last = i === n - 1, lg = logos[m.opp], src = lg != null ? logoSrc(lg, m.opp) : null;
+      var tip = (m.date ? m.date.slice(5).replace('-', '.') + ' · ' : '') + (isHome ? 'vs ' : '@ ') + (m.opp || '') + (m.gf != null ? ' ' + m.gf + '-' + m.ga : '') + ' ' + ko + (m.comp ? ' · ' + m.comp : '');
+      var crest = src ? '<img src="' + src + '" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'i\'),{textContent:' + JSON.stringify(String(m.opp || '?').slice(0, 1)) + '}))">' : '<i>' + esc(String(m.opp || '?').slice(0, 1)) + '</i>';
+      return '<span class="tsb r' + m.res + (last ? ' last' : '') + '" title="' + esc(tip) + '">' + tsFlagSvg(m.res) + '<span class="tso">' + crest + '<u>' + (m.gf != null ? m.gf + '-' + m.ga : ko) + '</u></span></span>';
+    });
+    for (var k = n; k < 5; k++) cells.unshift('<span class="tsb none" title="아직 경기 전"><svg viewBox="0 0 24 31" width="24" height="31" aria-hidden="true"><line x1="3" y1="10" x2="3" y2="29" stroke="rgba(127,127,127,.35)" stroke-width="1.6" stroke-dasharray="2 2"/></svg><span class="tso"><u>–</u></span></span>');
+    return '<span class="ts-flags' + (isHome ? ' home' : ' away') + '" aria-label="' + (isHome ? '홈' : '원정') + ' 최근 ' + n + '경기, 오른쪽이 최근">' + cells.join('') + '</span>';
+  }
+  // The run that is going on now, home (or away): wins, unbeaten, winless or losses in a row.
+  function tsStreak(all, isHome) {
+    if (!all || all.length < 2) return '';
+    var run = function (ok) { var c = 0; for (var i = all.length - 1; i >= 0 && ok(all[i].res); i--) c++; return c; };
+    var w = run(function (r) { return r === 'W'; }), u = run(function (r) { return r !== 'L'; }), l = run(function (r) { return r === 'L'; }), nw = run(function (r) { return r !== 'W'; });
+    var where = isHome ? '홈' : '원정', t = w >= 2 ? ['hot', '🔥 ' + where + ' ' + w + '연승'] : u >= 3 ? ['ok', '🛡️ ' + u + '경기 무패'] : l >= 2 ? ['bad', '⚠️ ' + l + '연패'] : nw >= 3 ? ['bad', '🌫️ ' + nw + '경기 무승'] : null;
+    return t ? '<em class="ts-run ' + t[0] + '">' + t[1] + '</em>' : '';
   }
   function topKpi(d) {
     var sq = (d.squad || []).filter(function (p) { return p.name; }), best = function (k) { return sq.filter(function (p) { return (p[k] || 0) > 0; }).sort(function (a, b) { return (b[k] || 0) - (a[k] || 0) || (a.minutes || 0) - (b.minutes || 0); })[0]; };
@@ -9693,9 +9704,9 @@
       // v5.18.5: the five bars were the grade ladder (all lit at the top grade, so they read as empty placeholders):
       // now the last five home (or away) results, oldest left, latest right, like the league table.
       var det = String(x.detail || '').split(' · '), isHome = x.kind === 'home', sg = [];
-      try { sg = seasonGames(d).filter(function (m) { return (m.res === 'W' || m.res === 'D' || m.res === 'L') && !!m.home === isHome && !/친선|friendly/i.test(m.comp || ''); }).slice(-5); } catch (e) { sg = []; }
-      var lad = sg.length ? tsFlagScene(sg, isHome) : '';
-      return '<span class="ts-c" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><b>' + esc(x.icon || '') + ' ' + esc(x.locked ? '등급 준비 중' : x.grade) + '</b>' + lad + (function () { var rc = (d.records || {})[x.kind]; if (!rc || !rc.played) return '<em>' + esc(det.slice(0, 2).join(' · ').replace(/^리그 /, '')) + '</em>'; var pp = (rc.won * 3 + rc.drawn) / rc.played;
+      try { sg = seasonGames(d).filter(function (m) { return (m.res === 'W' || m.res === 'D' || m.res === 'L') && !!m.home === isHome && !/친선|friendly/i.test(m.comp || ''); }); } catch (e) { sg = []; }
+      var lad = sg.length ? tsFlagRow(d, sg, isHome) : '';
+      return '<span class="ts-c" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><b>' + esc(x.icon || '') + ' ' + esc(x.locked ? '등급 준비 중' : x.grade) + tsStreak(sg, isHome) + '</b>' + lad + (function () { var rc = (d.records || {})[x.kind]; if (!rc || !rc.played) return '<em>' + esc(det.slice(0, 2).join(' · ').replace(/^리그 /, '')) + '</em>'; var pp = (rc.won * 3 + rc.drawn) / rc.played;
         return '<span class="ts-wdl"><i class="w" style="flex:' + rc.won + '"></i><i class="d" style="flex:' + rc.drawn + '"></i><i class="l" style="flex:' + rc.lost + '"></i></span><em class="ts-l"><u class="w">' + rc.won + '승</u> <u>' + rc.drawn + '무</u> <u class="l">' + rc.lost + '패</u> · 경기당 ' + num(pp, 2) + '점</em>' + (rc.gf != null && rc.ga != null ? '<em class="ts-l">득점 ' + rc.gf + ' · 실점 ' + rc.ga + (rc.cleanSheets != null ? ' · 무실점 ' + rc.cleanSheets : '') + '</em>' : ''); })() + '</span>'; }).join('') + '</div></div>'; } catch (e) { sdHtml = ''; }
     var soonHtml = '';
     try {
