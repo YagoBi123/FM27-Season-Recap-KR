@@ -865,6 +865,7 @@ namespace SeasonReview
             catch (Exception) { /* optional: the older paths below */ }
             ReadScoutList(r, data.Shortlist, SeasonSpec.ShortlistMax, SeasonSpec.Shortlist, SeasonSpec.Shortlist2);
             // v5.19: the scouting pool (each list on its own: one that fails or is empty leaves the others as they are).
+            try { foreach (var root in r.Items(SeasonSpec.SearchRoot)) ReadScoutItems(root.Items(SeasonSpec.SearchCtx), data.SearchList, SeasonSpec.SearchMax); } catch (Exception) { /* optional */ }
             try { ReadScoutList(r, data.SearchList, SeasonSpec.SearchMax, SeasonSpec.SearchList); } catch (Exception) { /* optional */ }
             try { ReadScoutList(r, data.ScoutedList, SeasonSpec.ScoutedMax, SeasonSpec.ScoutedList); } catch (Exception) { /* optional */ }
             // v5.19.1: the scouts' recruitment focuses ("진행 중인 집중" in the inbox): each focus's recommended players.
