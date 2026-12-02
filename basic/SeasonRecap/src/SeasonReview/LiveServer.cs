@@ -307,6 +307,16 @@ namespace SeasonReview
                     Send(stream, 200, "text/html; charset=utf-8", LiveHub.Html ?? WaitingPage());
                     return;
             }
+            if (path.StartsWith("/img/complogo/", StringComparison.Ordinal))
+            {
+                // v5.18: a competition's logo from the logo packs, for the scoreboards.
+                string name = null;
+                try { name = Uri.UnescapeDataString(path.Substring("/img/complogo/".Length)); } catch (Exception) { name = null; }
+                var logo = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("complogo", null, name) : null;
+                if (logo == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", logo, cache: true);
+                return;
+            }
             if (path.StartsWith("/img/comp/", StringComparison.Ordinal))
             {
                 // A competition's logo or trophy by its name, as the graphics packs have it.
