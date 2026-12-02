@@ -237,7 +237,7 @@
     LatestScores: '다른 경기 결과', CompetitionHub: '대회', CompetitionOverview: '대회 개요', TransferHub: '이적 센터', ManagerVacancies: '감독 공석', AroundTheWorld: '세계 소식', DataHub: '데이터 허브',
     YouthSetup: '유소년 설정', Training: '훈련', SquadNumbers: '등번호 정하기', PenaltyTakers: '키커 지정', Tactics: '전술', TeamNews: '팀 소식', SubmitTeam: '선발 명단', NeedAction: '해야 할 일' };
   function screenOf(st) { var w = String(st.reason || '').split(' · ')[1] || ''; return SCREEN[w] || ''; }
-  function stuckLine(st) { var n = screenOf(st); return 'FM에 ' + (n ? '"' + n + '" 화면' : '확인할 화면') + '이 떠 있어서 멈췄어요. FM에서 확인하고 다시 ▶ 진행을 눌러 주세요.'; }
+  function stuckLine(st) { var n = screenOf(st) || (String(st.reason || '').split(' · ')[1] || '').replace(/[^A-Za-z]/g, ''); return 'FM에 ' + (n ? '"' + n + '" 화면' : '확인할 화면') + '이 떠 있어서 멈췄어요. FM에서 확인하고 다시 ▶ 진행을 눌러 주세요.'; }
   var WHY_TIP = { '선수 우려': '우려는 미루면 불만이 돼요', '선수 불만': '빨리 대화하는 게 좋아요', '선수 실망': '한마디 해 주는 게 좋아요', '대화 요청': '면담을 기다리고 있어요', '면담 요청': '면담을 기다리고 있어요', '약속': '약속은 기한을 꼭 지켜야 해요', '출전 시간': '출전 시간 얘기는 불만으로 번지기 쉬워요' };
   function done(st) {
     if (S.mode === 'press' && st.state !== 'pressed' && st.reason === '경기 중') { try { Y.toast('▶', '진행', '경기 중 진행은 다음 야고비 업데이트(FM 재시작)부터 돼요'); } catch (e) { } return; }
@@ -394,6 +394,7 @@
       else if (reason === '기자회견') line = '<em>기자회견</em> ' + (cfg().pc ? '수석코치에게 맡기지 못했어요. FM에서 직접 처리해 주세요.' : 'FM에서 마치면 이어서 갈게요. ⏩ 메뉴에서 "기자회견은 수석코치에게 맡기기"를 켤 수 있어요.');
       else if (reason === 'FM이 화면을 계속 보여 줘요') line = '<em>FM 화면 확인</em> ' + esc(stuckLine(st));
       else line = '<em>' + esc(reason || '멈춤') + '</em>' + (st.fmReason ? ' ' + esc(st.fmReason) : '');
+      if (!ok && left === 0 && st.state === 'stopped' && st.mode === 'matchday') line += ' <em>오늘이 경기 날</em>이라 진행은 여기까지예요.';
       var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중' && reason !== '선발 명단 확인' && reason !== '경기' && left > 0;
       var fmTask = /^(FM이 답을 기다려요|선발 명단 확인|기자회견|팀 토크|인터뷰|경기|FM이 화면을 계속 보여 줘요|FM이 진행하지 않아요)$/.test(reason);
       P.fmItem = f && f.id ? f : null; P.fmTask = fmTask;
@@ -564,10 +565,20 @@
     }).catch(function () { });
   }
   function fmOn() { return FMT.soft || FMT.forced; }
+  // A stop card / finished panel belongs to the day it stopped on: once FM has moved on (the manager carried on in
+  // FM) or a match is on, it is old news and closes by itself.
+  function stale(d) {
+    if (S.run || !S.last || !S.last.date || !d) return;
+    var moved = d.gameDate && (days(S.last.date, d.gameDate) || 0) > 0;
+    if (!moved && !liveNow(d)) return;
+    var p = document.querySelector('.ycp'); if (p) { p.remove(); setTitle(null, true); }
+    var b = document.querySelector('.ycb'); if (b) b.remove();
+  }
   Y.mods.cont = {
     tick: function (d) {
       S.d = d; css(); fmTimers(false);
-      if (!started) { started = true; peek(); settingsHook(); }
+      if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); }
+      stale(d);
       drawCtl();
     },
     go: go, _state: S, _say: say, _panel: panel, _P: P
