@@ -7474,3 +7474,10 @@ body.ysk-bmi-stadium .bgm-in::after { inset: auto auto -10px 50% !important; wid
 body.ysk-bmi-stadium .bgm-w b { background: linear-gradient(180deg, #fff 35%, #c7f9ff); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 12px rgba(160,240,255,.9)) drop-shadow(0 0 30px rgba(120,120,255,.6)); }
 body.ysk-bmi-stadium .bgm-in .mtc-crest { filter: drop-shadow(0 0 14px rgba(255,255,255,.55)); }
 @media (prefers-reduced-motion: reduce) { body[class*="ysk-bmi-"] .bgm-in::before, body[class*="ysk-bmi-"] .bgm-in::after { animation-duration: .01s !important; } }
+/* v5.18.7 (jacob: "이상해 카리나 쪽"): the name sits right on the bubble and the 최근 맞대결 chips live inside it, one unit. */
+html.overlay #ovRoot.cap .cap-nm { margin: 0 0 3px 0; }
+html.overlay #ovRoot.cap .cap-bd { margin-top: 4px; }
+html.overlay #ovRoot.cap p .cap-h2h { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 7px 0 1px; padding-top: 7px; border-top: 1px solid #e2e6ee; }
+html.overlay #ovRoot.cap p .cap-h2h span, html.overlay #ovRoot.cap p .cap-h2h b { font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 5px; line-height: 1.5; background: #e9edf3; color: #4a5468; }
+html.overlay #ovRoot.cap p .cap-h2h > span { background: transparent; padding-left: 0; color: #6b7487; }
+html.overlay #ovRoot.cap p .cap-h2h b.r-w { background: #16a34a; color: #fff; } html.overlay #ovRoot.cap p .cap-h2h b.r-l { background: #dc2626; color: #fff; } html.overlay #ovRoot.cap p .cap-h2h b.r-d { background: #64748b; color: #fff; }
