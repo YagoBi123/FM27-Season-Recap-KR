@@ -6,3 +6,7 @@ obj/
 setup/out/
 setup/Output/
 setup/Korean.isl
+setup/YagobiManager/bin/
+setup/YagobiManager/obj/
+setup/YagobiManager.Tests/bin/
+setup/YagobiManager.Tests/obj/
