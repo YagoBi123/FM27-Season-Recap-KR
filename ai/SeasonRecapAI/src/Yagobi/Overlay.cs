@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -69,6 +69,7 @@ namespace Yagobi
             // the window's own background stays keyed so whatever the web view leaves clear shows the game.
             bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
             if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
+            _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; // v5.19.2: the goal pop-up over the 3D match
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
@@ -158,7 +159,7 @@ namespace Yagobi
         }
 
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
-        private bool _capWin;
+        private bool _capWin, _goalWin;
         private void ApplyOpacity()
         {
             try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_capWin ? 1.0 : 0.95) : 0; } catch (Exception) { }
@@ -407,12 +408,13 @@ namespace Yagobi
             bool pin = _place == "pinb" || _place == "pint";
             if (_place == "free") { x = area.Left + (int)(_fx * area.Width); y = area.Top + (int)(_fy * area.Height); }
             if (pin) { x = area.Left + (int)(_fx * area.Width) - _size.Width; y = _place == "pinb" ? area.Top + (int)(_fy * area.Height) - _size.Height : area.Top + (int)(_fy * area.Height); }
-            if (!pin && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
+            if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
+            if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
             // v5.18.8 safe zone: never reach into the bottom quarter of the game screen (FM's commentary bar and our player strip).
             int safeBottom = area.Bottom - (int)(area.Height * 0.25);
-            if (y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            if (!_goalWin && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
         }

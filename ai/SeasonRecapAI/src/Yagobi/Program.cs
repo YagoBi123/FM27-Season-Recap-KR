@@ -889,6 +889,7 @@ namespace Yagobi
             {
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
                 try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
+                try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
             };
         }
@@ -975,6 +976,9 @@ namespace Yagobi
                 else if (message == "overlay:off") SetOverlay(false, null);
                 else if (message != null && message.StartsWith("caption:on", StringComparison.Ordinal)) SetCaption(true, message.Length > 11 ? message.Substring(11) : "tl");
                 else if (message == "caption:off") SetCaption(false, null);
+                else if (message != null && message.StartsWith("goalfx:on", StringComparison.Ordinal)) SetGoal(true, message.Length > 10 ? message.Substring(10) : "mid");
+                else if (message == "goalfx:off") SetGoal(false, null);
+                else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
@@ -1072,6 +1076,42 @@ namespace Yagobi
         {
             try { await CaptionAsync(true, place); if (_caption != null) _caption.BeginMove(); }
             catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
+        }
+
+        // v5.19.2: the goal pop-up over FM's 3D match (scoreboard thread's page: ?overlay=1&cap=1&goal=1). The page sends
+        // goalfx:on:<place> every 15 s while our match is live, goalfx:off otherwise, goalfx:move:<place> from settings.
+        // The window shows only while a banner plays (ov:show / ov:hide), keyed and click-through like the caption.
+        private OverlayForm _goal;
+        private bool _goalWanted, _goalStarting, _goalLive;
+        private string _goalPlace;
+        private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
+        private async void MoveGoal(string place)
+        {
+            try { await GoalAsync(true, place); if (_goal != null) _goal.BeginMove(); }
+            catch (Exception e) { YLog.Write("골 연출 옮기기 실패: " + e.Message); }
+        }
+        private async System.Threading.Tasks.Task GoalAsync(bool on, string place)
+        {
+            _goalWanted = on;
+            try
+            {
+                if (!on) { if (_goal != null && !_goal.Moving) { var old = _goal; _goal = null; old.Close(); old.Dispose(); YLog.Write("골 연출 창 끔"); } return; }
+                if (_goal != null && _goal.IsDisposed) _goal = null;
+                if (_goal != null) { if (place != _goalPlace) { _goalPlace = place; _goal.SetPlace(place); } return; }
+                if (_environment == null || _goalStarting) return;
+                _goalStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&cap=1&goal=1");
+                _goalPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_goalLive) SetGoal(false, null); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_goalWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _goal = form;
+                YLog.Write("골 연출 창 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("골 연출 창 실패: " + e.Message); }
+            finally { _goalStarting = false; }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
