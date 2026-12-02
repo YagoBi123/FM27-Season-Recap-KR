@@ -438,7 +438,9 @@ namespace Yagobi
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
             // v5.18.8 safe zone: never reach into the bottom quarter of the game screen (FM's commentary bar and our player strip).
             int safeBottom = area.Bottom - (int)(area.Height * 0.25);
-            if (!_goalWin && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            // v5.19.2 (jacob: "자리도 계속 특정 위치로 돌아갔다"): a place the user dragged to (free) is kept as it is; the safe
+            // zone pulled a panel dragged low back up on every resize, so it kept jumping.
+            if (!_goalWin && _place != "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
         }
