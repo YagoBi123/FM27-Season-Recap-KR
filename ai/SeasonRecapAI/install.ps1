@@ -409,6 +409,83 @@ function Restore-Original([string] $RequestedGame) {
     else { Write-Host 'AI 에디션을 지웠습니다. 일반 시즌 결산은 다시 설치해 주세요.' -ForegroundColor Green }
 }
 
+# v5.17.4 (GitHub #5): BepInEx builds before be.785 lose the value names this mod asks the game for, so nothing is
+# ever read ("감독 중인 구단과 시즌을 확인할 수 없습니다"). Other mods often bring such an old BepInEx. It is moved to a
+# backup folder and replaced by the verified be.793, after asking (other mods use the same loader).
+$MinLoaderBuild = 785
+function Get-LoaderBuild([string] $Folder) {
+    $core = Join-Path $Folder 'BepInEx/core/BepInEx.Core.dll'
+    if (-not (Test-Path -LiteralPath $core -PathType Leaf)) { return 0 }
+    try {
+        $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($core)
+        $text = "$($info.ProductVersion) $($info.FileVersion)"
+        if ($text -match 'be\.(\d+)') { return [int] $Matches[1] }
+    }
+    catch { }
+    return 0
+}
+
+function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
+    $build = Get-LoaderBuild $Folder
+    if ($build -le 0 -or $build -ge $MinLoaderBuild) { return }
+    Write-Host ''
+    Write-Host "이 게임 폴더의 BepInEx가 오래된 버전(be.$build)입니다. 이 버전으로는 시즌 결산·Yagobi가 게임 정보를 읽지 못합니다." -ForegroundColor Yellow
+    Write-Host "BepInEx를 be.793으로 바꾸면 해결됩니다. 지금 쓰는 BepInEx는 지우지 않고 BepInEx\backup-be$build 폴더에 옮겨 둡니다."
+    Write-Host '(다른 모드도 같은 BepInEx를 씁니다. 대부분 새 버전에서도 그대로 동작합니다.)'
+    $answer = ''
+    try { $answer = Read-Host 'BepInEx를 be.793으로 바꿀까요? [Y/n]' } catch { $answer = 'y' }
+    if ($answer -and $answer.Trim() -match '^(n|no|아니|ㄴ)') {
+        Write-Host 'BepInEx를 그대로 두었습니다. 이대로면 시즌 결산이 게임 정보를 읽지 못할 수 있습니다.' -ForegroundColor Yellow
+        return
+    }
+    $zip = Join-Path $WorkFolder 'bepinex-update.zip'
+    $staged = Join-Path $WorkFolder 'loader-update'
+    Receive-VerifiedZip $LoaderUri $zip 'SHA256' $LoaderHash
+    Expand-Archive -LiteralPath $zip -DestinationPath $staged
+    $backup = Join-Path $Folder ("BepInEx/backup-be$build")
+    if (Test-Path -LiteralPath $backup) { $backup = $backup + '-' + (Get-Date -Format 'yyyyMMddHHmmss') }
+    [void] [IO.Directory]::CreateDirectory($backup)
+    # The loader itself, and the game's interop files it made: the new loader makes those again on the first start.
+    foreach ($name in @('core', 'interop', 'cache')) {
+        $path = Join-Path $Folder "BepInEx/$name"
+        if (Test-Path -LiteralPath $path) { Move-Item -LiteralPath $path -Destination (Join-Path $backup $name) }
+    }
+    foreach ($name in @('winhttp.dll', 'doorstop_config.ini', '.doorstop_version')) {
+        $path = Join-Path $Folder $name
+        if (Test-Path -LiteralPath $path) { Copy-Item -LiteralPath $path -Destination (Join-Path $backup $name) -Force }
+    }
+    foreach ($file in (Get-ChildItem -LiteralPath $staged -File -Force -Recurse)) {
+        $relative = $file.FullName.Substring($staged.Length + 1)
+        if ($relative -eq 'changelog.txt') { continue }
+        $target = Join-Path $Folder $relative
+        [void] [IO.Directory]::CreateDirectory((Split-Path -Parent $target))
+        Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+    }
+    Write-Host "BepInEx를 be.793으로 바꿨습니다. (예전 파일: $backup)" -ForegroundColor Green
+    Write-Host 'FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸립니다. 멈춘 게 아니니 기다려 주세요.' -ForegroundColor Yellow
+}
+
+# v5.17.4 (GitHub #4): an older copy of this mod in another folder (an old ZIP extracted straight into plugins,
+# say) loads first with the same class names, and then this copy cannot start at all. Every Season Recap DLL
+# outside the folder just installed is switched off (renamed to .dll.off, nothing is deleted).
+function Disable-OtherCopies([string] $Folder, [string] $Keep) {
+    $plugins = Join-Path $Folder 'BepInEx/plugins'
+    if (-not (Test-Path -LiteralPath $plugins)) { return }
+    $keepPath = [IO.Path]::GetFullPath((Join-Path $plugins $Keep)).TrimEnd('\') + '\'
+    foreach ($dll in (Get-ChildItem -LiteralPath $plugins -Filter '*.dll' -File -Recurse -ErrorAction SilentlyContinue)) {
+        if ($dll.FullName.StartsWith($keepPath, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $product = ''
+        try { $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll.FullName); $product = "$($vi.ProductName) $($vi.FileDescription)" } catch { }
+        $ours = $dll.BaseName -like 'SeasonRecap*' -or $dll.BaseName -like 'SeasonReview*' -or
+            $product -like '*Season Recap*' -or $product -like '*SeasonReview*'
+        if (-not $ours) { continue }
+        $off = $dll.FullName + '.off'
+        if (Test-Path -LiteralPath $off) { Remove-Item -LiteralPath $off -Force }
+        Move-Item -LiteralPath $dll.FullName -Destination $off
+        Write-Host ("예전 시즌 결산 파일을 껐습니다: plugins\" + $dll.FullName.Substring($plugins.Length + 1)) -ForegroundColor Yellow
+    }
+}
+
 # Release ZIPs carry the plugin already built in bin/: no build tools are needed then.
 function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Prebuilt, [string] $Name) {
     $loader = @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/core/BepInEx.Unity.IL2CPP.dll', 'winhttp.dll', 'doorstop_config.ini')
@@ -466,6 +543,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
     try {
         [void] [IO.Directory]::CreateDirectory($work)
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Update-OldLoader $folder $work
         $prebuilt = Join-Path $PSScriptRoot 'bin'
         if (Test-Path -LiteralPath (Join-Path $prebuilt 'SeasonRecapAI.dll') -PathType Leaf) {
             Install-Prebuilt $folder $work $prebuilt 'SeasonRecapAI'
@@ -512,6 +590,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
         Disable-Original $folder
         Write-Host '일반 시즌 결산(SeasonRecapKR)은 잠시 꺼 두었습니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.'
+        Disable-OtherCopies $folder 'SeasonRecapAI'
         Save-GameFolder $cache $folder
         if (-not $FromSetup) {
             $sdk = $null

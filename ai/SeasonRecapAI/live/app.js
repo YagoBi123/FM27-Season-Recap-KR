@@ -135,6 +135,10 @@
   // Connected to the game, but it has no season to give yet (main menu, a save still loading, or a manager without a club).
   function overlayNoSave() {
     if (!state.noDataSince) state.noDataSince = Date.now();
+    // v5.17.4: the mod already knows why nothing can be read on this PC (GitHub #4, #5): say that instead of "waiting".
+    var pb = String(state.problem || ''), pk = pb.split('|')[0], pd = pb.slice(pk.length + 1);
+    if (pk === 'dup') return overlay(true, '시즌 결산 모드가 두 개 깔려 있어요', '예전에 설치한 시즌 결산(' + (pd && pd !== '?' ? pd : '다른 버전') + ')이 먼저 켜져서 새 버전이 시작하지 못했어요. FM27을 끄고 게임 폴더의 BepInEx\\plugins 안에서 그 파일(또는 그 폴더)을 지운 뒤 다시 켜 주세요. 설치 파일(Install_FM27)을 다시 실행해도 자동으로 꺼 줘요.', true);
+    if (pk === 'oldloader' || pk === 'paths') return overlay(true, 'BepInEx가 오래된 버전이에요', '이 PC의 BepInEx' + (pk === 'oldloader' && pd ? '(' + pd + ')' : '') + '로는 게임 정보를 읽지 못해요. 그래서 Ctrl+F6에서도 "구단과 시즌을 확인할 수 없습니다"가 떠요. FM27을 끄고 야고비 설치 파일(Install_FM27)을 다시 실행하면 BepInEx를 be.793으로 바꿔 줘요.', true);
     var sec = (Date.now() - state.noDataSince) / 1000;
     if (sec < 45) overlay(true, '세이브를 불러오면 자동으로 읽어요', 'FM27과 연결됐어요. 메인 메뉴에서는 읽을 시즌이 없어요. 커리어(세이브)를 불러오면 보통 1분 안에 화면이 채워져요.', false);
     else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true);
@@ -145,6 +149,7 @@
       state.fails = 0; state.lastOk = Date.now();
       setLive('on');
       if (v.html != null) state.htmlVersion = v.html;
+      state.problem = v.problem || '';
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load(); }
       if (!state.data) overlayNoSave();
