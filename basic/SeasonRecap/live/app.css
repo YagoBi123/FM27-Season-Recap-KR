@@ -7491,3 +7491,9 @@ html.overlay #ovRoot.cap p .cap-h2h b.r-w { background: #16a34a; color: #fff; } 
 .cc-pick { margin-top: 9px; }
 .cc-chips { flex-wrap: nowrap; overflow-x: auto; padding: 10px 18px 8px; scrollbar-width: thin; }
 .cc-chips button { flex: none; white-space: nowrap; }
+/* jacob: "카리나랑 비서 써 있는 곳" · "카리나 옆에 비서는 뭐야" — no black boxes and no "비서" word on the name row: the
+   name on a light chip that matches the bubble, then the minute small and light. Solid colours only, square-ish corners
+   (the caption window is colour-keyed and cut to these shapes, so no shadows, see-through colours or round pills). */
+html.overlay #ovRoot.cap .cap-nm, html.overlay.capwin #ovRoot.cap .cap-nm { text-shadow: none !important; margin: 0 0 4px 2px; }
+html.overlay #ovRoot.cap .cap-nm b { background: #f7f8fb !important; color: #1b2230 !important; -webkit-text-stroke: 0 !important; border-radius: 4px; padding: 1px 9px 2px; font-size: 14px; line-height: 1.35; }
+html.overlay #ovRoot.cap .cap-nm i { background: #e7ebf2 !important; color: #5b6578 !important; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 800; margin-left: 4px; line-height: 1.35; vertical-align: 1px; }
