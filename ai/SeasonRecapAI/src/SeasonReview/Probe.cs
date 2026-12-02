@@ -106,10 +106,10 @@ namespace SeasonReview
                     if (!shown) continue;
                     string t = null; try { var te = el.TryCast<UnityEngine.UIElements.TextElement>(); if (te != null) t = te.text; } catch (Exception) { }
                     string tn = Safe(() => el.GetIl2CppType().Name) ?? "?";
-                    int cc = 0; try { cc = el.childCount; } catch (Exception) { }
+                    int cc = 0; try { cc = el.hierarchy.childCount; } catch (Exception) { }
                     var cls = new StringBuilder(); try { var e2 = el.GetClasses().Cast<Il2CppSystem.Collections.IEnumerable>().GetEnumerator(); int k = 0; while (e2.MoveNext() && k++ < 6) cls.Append('.').Append(e2.Current.ToString()); } catch (Exception) { }
                     w.WriteLine(new string(' ', Math.Min(d, 60)) + tn + " #" + (Safe(() => el.name) ?? "") + cls + (string.IsNullOrEmpty(t) ? "" : " \"" + t.Replace("\n", " ") + "\""));
-                    for (int i = cc - 1; i >= 0; i--) { try { st.Push((el.ElementAt(i), d + 1)); } catch (Exception) { } }
+                    for (int i = cc - 1; i >= 0; i--) { try { st.Push((el.hierarchy.ElementAt(i), d + 1)); } catch (Exception) { } }
                 }
             }
             w.WriteLine("# elements " + n);

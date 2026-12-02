@@ -7635,3 +7635,9 @@ html.overlay #ovRoot.cap.st-c .cap-nm { margin: 0 0 3px 0 !important; }
 html.overlay #ovRoot.cap.st-c .cap-nm b { background: transparent !important; color: #ffffff !important; box-shadow: none !important; padding: 0 !important; font-size: 15px; font-weight: 900; }
 html.overlay #ovRoot.cap.st-c .cap-nm i { background: var(--capc,#e0453a) !important; color: #ffffff !important; box-shadow: none !important; border-radius: 4px; padding: 1px 6px; font-size: 11.5px; margin-left: 6px; }
 html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8 !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; font-size: 16px !important; line-height: 1.5 !important; -webkit-line-clamp: 2 !important; max-width: none !important; }
+
+
+/* ovalert-v1 */
+.ovf-row { position: relative; }
+.ovf-al { position: absolute; top: 0; right: 0; width: 190px; z-index: 3; flex: none; }
+.ovf-al .fc-al { box-shadow: 0 0 0 2px #0b101a, 0 0 18px rgba(251, 191, 36, .25); }
