@@ -133,9 +133,14 @@ namespace Yagobi
         }
 
         /// <summary>The window in front belongs to the game, to Yagobi itself, or the user wants the panel everywhere.</summary>
+        /// <summary>v5.18.5: the main Yagobi window is up over the game (between 3D clips).</summary>
+        public static volatile bool MainUp;
         private bool ForegroundOk()
         {
-            if (!_gameOnly || _moving) return true;
+            if (_moving) return true;
+            // The 비서 caption is for the game screen: Yagobi already shows the 비서, so it hides while Yagobi is in front.
+            if (_capWin && !_altOn && !_drag && (MainUp || SelfFront())) return false;
+            if (!_gameOnly) return true;
             try
             {
                 var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return true;
@@ -393,6 +398,12 @@ namespace Yagobi
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
+        }
+
+        private static bool SelfFront()
+        {
+            try { var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return false; GetWindowThreadProcessId(fg, out uint pid); return pid == SelfId; }
+            catch (Exception) { return false; }
         }
 
         private static Screen GameScreen()

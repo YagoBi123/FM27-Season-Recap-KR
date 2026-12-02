@@ -425,7 +425,16 @@
     var running = live && Date.now() - (S.clkAt || 0) < 4000;
     // v5.18.5: while switching is on, note each change of FM's screen flags in Yagobi.log (to tune it on real matches).
     if (cfg().pop && !isOverlayPage && m) { var fl = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].map(function (v) { return v === 'True' ? 1 : v === 'False' ? 0 : '-'; }).join('') + (S.hl ? ' hl' : '') + (running ? ' run' : ''); if (fl !== S.flLog) { S.flLog = fl; host('log:' + (m.time || '') + ' ovw/hl/rep/play/com/ban=' + fl); } }
-    if (cfg().pop && !isOverlayPage) { if (running && !S.hl) { if (!S.betweenAt) S.betweenAt = Date.now(); if (Date.now() - S.betweenAt > 1500) { if (!S.popped) popOn(); else host('pop:keep'); } } else { S.betweenAt = 0; popOff(); } }
+    // v5.18.5: FM's own screen flags decide it at once (no holds). overview=True with the clock running = between clips
+    // (Yagobi up, no focus taken); a 3D clip playing (highlight, not overview) = FM to the front, even when the user was in
+    // Yagobi (it hands focus back to FM, unless the user is typing in Yagobi). Paused / half time / team talk: left alone.
+    if (cfg().pop && !isOverlayPage) {
+      var ph = !live ? '' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
+      if (ph === 'between') { if (!S.popped) popOn(); else host('pop:keep'); }
+      else if (ph === 'clip') { if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
+      else popOff();
+      S.phase = ph;
+    }
     if (!S.hl && was) {
       S.dismissed = false;
       if (S.open && S.mode === 'auto') closePitch();

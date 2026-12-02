@@ -258,7 +258,7 @@ namespace Yagobi
                     _popBehind = fg;
                     if (_popWasHidden || _popWasMin) ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE
                     SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
-                    _popped = true;
+                    _popped = true; OverlayForm.MainUp = true;
                     if (_popTimer == null)
                     {
                         _popTimer = new System.Windows.Forms.Timer { Interval = 2000 };
@@ -269,7 +269,7 @@ namespace Yagobi
                     return;
                 }
                 if (!_popped) return;
-                _popped = false;
+                _popped = false; OverlayForm.MainUp = false;
                 try { _popTimer?.Stop(); } catch (Exception) { }
                 SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // not topmost any more
                 YLog.Write("하이라이트: FM을 다시 앞으로");
@@ -279,6 +279,29 @@ namespace Yagobi
                 else if (_popBehind != IntPtr.Zero) SetWindowPos(Handle, _popBehind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
             }
             catch (Exception e) { YLog.Write("[알림] 하이라이트 창 올리기 실패: " + e.Message); }
+        }
+
+        // v5.18.5: a 3D clip starts. Drop the pop, and when the user was in Yagobi between clips, hand the focus back to FM
+        // (allowed: Yagobi is the window in front then), so the clip and FM's keys (space) work without a click.
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        private void FmFront()
+        {
+            try
+            {
+                bool mine = GetForegroundWindow() == Handle;
+                if (_popped) { _popped = false; OverlayForm.MainUp = false; try { _popTimer?.Stop(); } catch (Exception) { } }
+                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                IntPtr fm = IntPtr.Zero;
+                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                {
+                    foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (fm == IntPtr.Zero && pr.MainWindowHandle != IntPtr.Zero) fm = pr.MainWindowHandle;
+                    if (fm != IntPtr.Zero) break;
+                }
+                if (fm == IntPtr.Zero) return;
+                if (mine) { bool ok = SetForegroundWindow(fm); YLog.Write("3D: FM을 앞으로 (야고비에서 넘김" + (ok ? ")" : ", 실패)")); }
+                else { SetWindowPos(Handle, fm, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); YLog.Write("3D: FM을 앞으로"); }
+            }
+            catch (Exception e) { YLog.Write("[알림] FM 앞으로 실패: " + e.Message); }
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -497,6 +520,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (message == "pop:on" || message == "pop:keep") Pop(true);
                 else if (message == "pop:off") Pop(false);
+                else if (message == "pop:fm") FmFront();
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
