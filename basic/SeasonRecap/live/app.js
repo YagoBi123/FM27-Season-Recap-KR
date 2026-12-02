@@ -7581,6 +7581,7 @@
     var sl = (d.seasonLines || []).filter(function (x) { return x && x.played > 0 && x.points != null; });
     if (sl.length >= 3) add({ id: 'seasons', kick: '이 세이브의 역대 시즌', title: '경기당 승점이 높았던 시즌', sub: '리그 기준', rows: sl.map(function (x) { return { x: x, v: x.points / x.played }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6).map(function (z) { return { pic: '<i class="lc-pos">' + (z.x.pos || '–') + '</i>', name: z.x.season + ' · ' + (z.x.club || ''), small: (z.x.division || '') + ' · ' + z.x.won + '승 ' + z.x.drawn + '무 ' + z.x.lost + '패', val: num(z.v, 2), mine: z.x.season === d.season }; }) });
     try { labMoreCards(d, add, logoOf); } catch (e) { }
+    try { labExtraCards(d, add, logoOf); } catch (e) { }
     return cards.filter(labMeaningful);
   }
   // v5.16.8: data-card helpers. Pins stay in front; the rest are shuffled once per game day.
@@ -7660,6 +7661,60 @@
       var st = Object.keys(by).filter(function (n) { return by[n].length >= 5; }).map(function (n) { var a = by[n], av = a.reduce(function (t, v) { return t + v; }, 0) / a.length, sd = Math.sqrt(a.reduce(function (t, v) { return t + (v - av) * (v - av); }, 0) / a.length); return { n: n, av: av, sd: sd, k: a.length }; });
       if (st.length >= 3) add({ id: 'steady', kick: '우리 팀 · 야고비가 본 경기', title: '기복 없는 선수', sub: '평점 흔들림이 작은 순 · 5경기 이상', rows: st.sort(function (a, b) { return a.sd - b.sd; }).slice(0, 10).map(function (z) { return { name: z.n, small: '평균 ' + num(z.av, 2) + ' · ' + z.k + '경기', val: '±' + num(z.sd, 2), pid: z.n }; }) });
     } catch (e) { }
+  }
+  // v5.17.1: more data cards, only the ones that tell a story. Player numbers come from the game's season
+  // stats (totals turned into per 90 where it matters); match cards from the games Yagobi saw.
+  function labExtraCards(d, add, logoOf) {
+    var st = {}; ((d.stats && d.stats.players) || []).forEach(function (x) { if (x && x.name) st[x.id != null ? 'i' + x.id : 'n' + x.name] = x.s || {}; });
+    var S = function (p) { return st[p.id != null ? 'i' + p.id : 'n' + p.name] || st['n' + p.name] || {}; };
+    var sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), out = sq.filter(function (p) { return !p.keeper && (p.minutes || 0) >= 270; });
+    var face = function (p) { return faceHtml(p.id, p.name, 'face xs', 'me'); }, p90 = function (v, p) { return v * 90 / p.minutes; };
+    var pl = function (id, kick, title, sub, list, val, small) { if (list.length >= 3) add({ id: id, kick: kick, title: title, sub: sub, rows: list.slice(0, 10).map(function (z) { var p = z.p || z; return { pic: face(p), name: cleanName(p.name), small: small ? small(z) : (posName(p.pos) || ''), val: val(z), pid: p.name }; }) }); };
+    var has = function (k) { return function (p) { var v = S(p)[k]; return v != null && !isNaN(v); }; };
+    // 1 The engine: distance per 90
+    pl('x-dist', '우리 팀 · 90분당', '지치지 않는 엔진', '90분당 뛴 거리', out.filter(has('dist')).map(function (p) { return { p: p, v: p90(+S(p).dist, p) }; }).filter(function (z) { return z.v > 3; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return num(z.v, 1) + 'km'; });
+    // 2 Sprinters
+    pl('x-spr', '우리 팀 · 90분당', '스프린트 머신', '90분당 전력 질주 횟수', out.filter(has('spr90')).map(function (p) { return { p: p, v: +S(p).spr90 }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return num(z.v, 1) + '회'; });
+    // 3 Progressive passing
+    pl('x-prog', '우리 팀 · 90분당', '앞으로 찌르는 패스', '90분당 전진 패스', out.filter(has('prog')).map(function (p) { return { p: p, v: p90(+S(p).prog, p) }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return num(z.v, 1); });
+    // 4 Air
+    pl('x-air', '우리 팀 · 헤더 5번 이상', '제공권의 주인', '공중볼 경합 승률', out.filter(function (p) { var s0 = S(p); return (+s0.hda || 0) >= 5 && s0.hdc != null; }).map(function (p) { var s0 = S(p); return { p: p, v: Math.min(100, s0.hdc / s0.hda * 100), n: +s0.hda }; }).sort(function (a, b) { return b.v - a.v || b.n - a.n; }), function (z) { return Math.round(z.v) + '%'; }, function (z) { return (posName(z.p.pos) || '') + ' · ' + z.n + '번 경합'; });
+    // 5 Ball winners vs ball losers
+    pl('x-pwon', '우리 팀 · 90분당', '볼 탈취 장인', '90분당 볼 소유 되찾기', out.filter(has('pwon')).map(function (p) { return { p: p, v: p90(+S(p).pwon, p) }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return num(z.v, 1); });
+    // 6 Unlucky passers: expected assists above real assists
+    pl('x-xa', '우리 팀 · 기대 도움 − 도움', '동료가 못 넣어 준 패스', '만든 기회에 비해 도움이 적은 선수', out.filter(has('xa')).map(function (p) { return { p: p, v: +S(p).xa - (p.assists || 0), xa: +S(p).xa }; }).filter(function (z) { return z.v >= 0.5; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return '+' + num(z.v, 1); }, function (z) { return 'xA ' + num(z.xa, 1) + ' · 도움 ' + (z.p.assists || 0); });
+    // 7 Sharpshooters
+    pl('x-acc', '우리 팀 · 슈팅 8번 이상', '정확한 슈터', '유효 슈팅 비율', out.filter(function (p) { var s0 = S(p); return (+s0.shots || 0) >= 8 && s0.sot != null; }).map(function (p) { var s0 = S(p); return { p: p, v: s0.sot / s0.shots * 100, n: +s0.shots }; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return Math.round(z.v) + '%'; }, function (z) { return z.n + '슈팅 · ' + (z.p.goals || 0) + '골'; });
+    // 8 Fouls drawn
+    pl('x-fld', '우리 팀', '파울 유도 장인', '상대가 끊을 수밖에 없던 선수', out.filter(has('fld')).map(function (p) { return { p: p, v: +S(p).fld }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return z.v + '번'; }, function (z) { return '90분당 ' + num(p90(z.v, z.p), 1); });
+    // 9 Card collectors
+    pl('x-cards', '우리 팀', '카드 수집가', '경고 + 퇴장(퇴장은 2장으로)', sq.filter(has('yc')).map(function (p) { var s0 = S(p); return { p: p, v: (+s0.yc || 0) + 2 * (+s0.rc || 0), y: +s0.yc || 0, r: +s0.rc || 0 }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return '🟨' + z.y + (z.r ? ' 🟥' + z.r : ''); });
+    // 10 Last line: blocks + clearances
+    pl('x-wall', '우리 팀 · 90분당', '몸을 던지는 수비', '90분당 슈팅 차단 + 걷어내기', out.filter(has('clr')).map(function (p) { var s0 = S(p); return { p: p, v: p90((+s0.blk || 0) + (+s0.clr || 0), p) }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return num(z.v, 1); });
+    // 11 Who the attack leans on: share of the team's goals each player had a hand in
+    var gf = (d.table || []).filter(function (r) { return r.mine; })[0]; gf = gf && gf.gf;
+    if (gf >= 5) pl('x-share', '우리 팀 · 팀 득점 ' + gf + '골 중', '공격 의존도', '골이나 도움으로 관여한 비율', sq.map(function (p) { return { p: p, v: ((p.goals || 0) + (p.assists || 0)) / gf * 100 }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return Math.round(z.v) + '%'; }, function (z) { return (z.p.goals || 0) + '골 ' + (z.p.assists || 0) + '도움'; });
+    // 12 Who plays: minutes by age
+    var tot = sq.reduce(function (t, p) { return t + (p.minutes || 0); }, 0);
+    if (tot > 0) { var bands = [['21세 이하', 0, 21], ['22~25세', 22, 25], ['26~29세', 26, 29], ['30세 이상', 30, 99]].map(function (b) { var L = sq.filter(function (p) { return p.age >= b[1] && p.age <= b[2]; }), m = L.reduce(function (t, p) { return t + (p.minutes || 0); }, 0); return { name: b[0], small: L.length + '명 · ' + (L.filter(function (p) { return p.minutes > 0; }).sort(function (a, c) { return c.minutes - a.minutes; }).slice(0, 2).map(function (p) { return lastName(p.name); }).join(', ') || '–'), val: Math.round(m / tot * 100) + '%' }; });
+      add({ id: 'x-age', kick: '우리 팀 · 출전 시간', title: '누가 뛰고 있나 · 나이대', sub: '나이대별 출전 시간 비율', rows: bands }); }
+    // 13–15 From the games Yagobi saw: home and away, favourite and hardest opponents
+    var G = []; try { G = (perfAll(d).games || []).filter(function (g) { return g && g.gf != null && g.ga != null && !g.multi; }); } catch (e) { G = []; }
+    if (G.length >= 6) {
+      var pts = function (g) { return g.gf > g.ga ? 3 : g.gf === g.ga ? 1 : 0; }, side = function (L, name) { var n = L.length || 1, p = L.reduce(function (t, g) { return t + pts(g); }, 0); return { name: name, small: L.length + '경기 · ' + L.filter(function (g) { return g.gf > g.ga; }).length + '승 ' + L.filter(function (g) { return g.gf === g.ga; }).length + '무 ' + L.filter(function (g) { return g.gf < g.ga; }).length + '패 · ' + L.reduce(function (t, g) { return t + g.gf; }, 0) + '득 ' + L.reduce(function (t, g) { return t + g.ga; }, 0) + '실', val: num(p / n, 2) }; };
+      var H = G.filter(function (g) { return g.home; }), A = G.filter(function (g) { return !g.home; });
+      if (H.length >= 2 && A.length >= 2) add({ id: 'x-home', kick: '경기 기록실 · 경기당 승점', title: '홈 vs 원정', sub: '야고비가 본 경기 기준', rows: [side(H, '🏟️ 홈'), side(A, '🚌 원정')] });
+      var opp = {}; G.forEach(function (g) { if (!g.opp) return; var o = opp[g.opp] = opp[g.opp] || { n: 0, p: 0, gf: 0, ga: 0 }; o.n++; o.p += pts(g); o.gf += g.gf; o.ga += g.ga; });
+      var O = Object.keys(opp).filter(function (k) { return opp[k].n >= 2; }).map(function (k) { var o = opp[k]; return { name: k, o: o, v: o.p / o.n }; });
+      var orow = function (z) { return { pic: logoOf(z.name), name: z.name, small: z.o.n + '경기 · ' + z.o.gf + '-' + z.o.ga, val: num(z.v, 2) }; };
+      if (O.length >= 3) { add({ id: 'x-prey', kick: '경기 기록실 · 2경기 이상', title: '승점 자판기', sub: '경기당 승점 많이 가져온 상대', rows: O.slice().sort(function (a, b) { return b.v - a.v || (b.o.gf - b.o.ga) - (a.o.gf - a.o.ga); }).slice(0, 10).map(orow) });
+        add({ id: 'x-nem', kick: '경기 기록실 · 2경기 이상', title: '우리의 천적', sub: '경기당 승점 적게 가져온 상대', rows: O.slice().sort(function (a, b) { return a.v - b.v || (a.o.gf - a.o.ga) - (b.o.gf - b.o.ga); }).slice(0, 10).map(orow) }); }
+      // 16 Who turns up on the big days: rating against the top half of the table
+      var topT = {}; (d.table || []).forEach(function (r) { if (r.pos && r.pos <= Math.ceil((d.table || []).length / 2) && !r.mine) topT[r.team] = 1; });
+      var big = {}; G.forEach(function (g) { if (!topT[g.opp]) return; (g.ps || []).forEach(function (x) { if (x.r == null || !x.m) return; var b = big[x.n] = big[x.n] || { s: 0, n: 0 }; b.s += +x.r; b.n++; }); });
+      var BG = Object.keys(big).filter(function (k) { return big[k].n >= 2; }).map(function (k) { return { name: k, v: big[k].s / big[k].n, n: big[k].n }; }).sort(function (a, b) { return b.v - a.v; });
+      if (BG.length >= 3) add({ id: 'x-bigday', kick: '경기 기록실 · 상위권 상대', title: '큰 경기에 강한 선수', sub: '순위표 위쪽 절반 상대 평균 평점 · 2경기 이상', rows: BG.slice(0, 10).map(function (z) { var p = sq.filter(function (q) { return cleanName(q.name) === z.name; })[0]; return { pic: p ? face(p) : '', name: z.name, small: z.n + '경기', val: num(z.v, 2), pid: p ? p.name : null }; }) });
+    }
   }
   function labCardHtml(c, big) {
     if (c.kind === 'mine') { var mh = ''; try { mh = labMineHtml(c, big); } catch (e) { mh = ''; } if (mh) return mh; }
