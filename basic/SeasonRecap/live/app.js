@@ -1039,7 +1039,7 @@
       var boxes = '';
       for (var i = 0; i < 5; i++) {
         var c = f[f.length - 5 + i];
-        boxes += c ? '<b class="fb ' + c + (i === 4 ? ' last' : '') + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>' : '<b class="fb none" title="아직 기록 전 — Yagobi를 켠 뒤 경기부터 모여요"></b>';
+        boxes += c ? '<b class="fb ' + c + (i === 4 ? ' last' : '') + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>' : '<b class="fb none" title="게임에서 경기 결과를 받는 중이에요"></b>';
       }
       var logo = r.logo != null ? '<img src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="nologo"></i>';
       return '<tr class="' + (r.mine ? 'mine' : '') + (r.team === nextOpp ? ' nxrow' : '') + '"><td class="zone ' + (r.zone ? 'z-' + r.zone : '') + '"></td><td class="num pos">' + (r.pos || '') + '</td>'
@@ -1050,9 +1050,9 @@
     }).join('');
     var legend = Object.keys(zones).map(function (z) { return '<span><i class="dot z-' + z + '"></i>' + zoneLabel(z) + '</span>'; }).join('');
     return '<div class="card ltable">' + leagueHead(d) + (d._tableOld ? '<p class="tbl-old" title="게임이 새 순위표를 주면 바로 바뀌어요">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표 · 새로 받는 중</p>' : '') + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>팀</th>'
-      + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">+/-</th><th class="r">득실</th><th class="r">승점</th><th class="formcol">최근 5경기' + (d.formAllComps ? ' <small>(전체 대회)</small>' : '') + '</th></tr></thead><tbody>'
+      + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">+/-</th><th class="r">득실</th><th class="r">승점</th><th class="formcol" title="' + (d.formAllComps ? '전체 대회' : '리그 경기만') + ' · 오른쪽이 가장 최근 경기">최근 5경기 <small>' + (d.formAllComps ? '전체 대회' : '리그') + ' · 오른쪽이 최근</small></th></tr></thead><tbody>'
       + body + '</tbody></table></div>' + '<div class="zlegend">' + legend + '</div>'
-      + (anyForm && rows.some(function (r) { return !r.mine && (r.form || '').length < Math.min(5, r.played || 0); }) ? '<p class="note">ℹ️ 게임 순위표는 다른 팀의 승·무·패 합계만 알려 줘서, 다른 팀 최근 경기는 Yagobi를 켠 뒤부터 라운드마다 모아 채워요. 몇 라운드 지나면 5칸이 다 차요. (우리 팀은 경기 기록에서 바로 가져와요)</p>' : '') + '</div>';
+      + '</div>';
   }
 
   // League name, logo and country above the table.
@@ -2531,7 +2531,7 @@
       + '<p class="ns-tip">아래 알림은 꺼도 기록·업적·카드가 계속 쌓여요. 해당 탭에 가면 언제든 볼 수 있어요.</p>'
       + '<h3>큰 팝업</h3>' + POP_KINDS.map(row).join('') + '<h3>작은 알림 <small class="ns-fh">오른쪽 아래에 뜨는 알림</small></h3><div class="ns-tsec"><span>자동으로 닫기</span><div class="seg">' + [[0, '안 닫음'], [3, '3초 뒤'], [5, '5초 뒤'], [7, '7초 뒤']].map(function (x) { return '<button type="button" data-nstsec="' + x[0] + '" class="' + (toastSec() === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' + TOAST_KINDS.map(row).join('')
       + '<h3>야고비 정보</h3>' + YG_DISCLAIMER
-      + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nscoach="1">🧢 비서 설정</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button></div></div></div>').firstChild;
+      + '<div class="sum-acts"><button type="button" class="ghost" data-nsall="on">모두 켜기</button><button type="button" class="ghost" data-nsall="off">모두 끄기</button><button type="button" class="ghost" data-nscoach="1">🧢 비서 설정</button><button type="button" class="ghost" data-nswn="1">🆕 패치 노트 다시 보기</button><button type="button" class="ghost" data-nsdiag="1">🩺 문제 진단</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     // v5.16.4: the in-game panel switch (an older mod has no /api/ingame: the row stays hidden).
     var capaShow = function (j) { var box = ov.querySelector('.ns-capa'); if (!box || !j || !j.mode) return; box.hidden = false; [].forEach.call(box.querySelectorAll('[data-nscapa]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nscapa') === j.mode); }); };
@@ -2573,6 +2573,7 @@
         return;
       }
       if (e.target.closest('[data-nswn]')) { close(); return openWhatsNew(); }
+      if (e.target.closest('[data-nsdiag]')) { close(); return openDiag(); }
       if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
       var on = a.getAttribute('data-nsall') === 'on';
@@ -5228,6 +5229,42 @@
   function hkNow() { var h = loadJson('yagobi.hotkeys', null) || {}; return { move: h.move || HK_DEF.move, hide: h.hide || HK_DEF.hide, taken: h.taken || '' }; }
   window.yHotkeys = function (move, hide, taken) { saveJson('yagobi.hotkeys', { move: move || HK_DEF.move, hide: hide || HK_DEF.hide, taken: taken || '' }); try { if (window.__hkDraw) window.__hkDraw(); } catch (e) { } };
   try { hostMessage('hotkeys:get'); } catch (e) { }
+  // ══ v5.19.1 (jacob: "다른사람들도 문제생기면 어케"): when another program keeps taking the focus, the FM/Yagobi switch tells
+  // the user which one and how to stop it (Yagobi.exe calls ySwitchFail after two failed switches in a row), and
+  // 설정 > 🩺 문제 진단 lists the overlay programs running now, the ones that took the focus, and the switch success rate.
+  var SW_KIND = { overlay: '게임 오버레이', invisible: '보이지 않는 창', tiny: '아주 작은 창', tool: '도구 창', clickthrough: '투명 창', noactivate: '알림 창', app: '다른 프로그램' };
+  var swFailAt = {};
+  window.ySwitchFail = function (name, kind) {
+    var now = Date.now(); if (swFailAt[name] && now - swFailAt[name] < 10 * 60000) return; swFailAt[name] = now;
+    toast('🔁', '창 전환이 막혔어요', (name || '다른 프로그램') + '(' + (SW_KIND[kind] || kind || '') + ')이 화면을 가져가고 있어요. FM을 한 번 클릭하면 바로 돌아와요 · 설정 > 🩺 문제 진단에서 끄는 법을 볼 수 있어요', false);
+  };
+  function openDiag() {
+    var old = document.querySelector('.dg-ov'); if (old) old.remove();
+    var ov = el('<div class="tw-ov ns-ov dg-ov"><div class="tw-box ns-box dg-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">🩺 문제 진단</span><h2>FM ↔ 야고비 창 전환</h2><div class="dg-body"><p class="ns-tip">확인하는 중…</p></div></div></div>').firstChild;
+    document.body.appendChild(ov);
+    var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); window.yDiag = null; };
+    var onKey = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.onclick = function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); };
+    var body = ov.querySelector('.dg-body'), got = false;
+    window.yDiag = function (j) {
+      got = true; if (!j) return;
+      var row = function (ic, t, sub) { return '<div class="ns-row dg-row"><span class="ns-ic">' + ic + '</span><span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></div>'; };
+      var tot = (j.ok || 0) + (j.fail || 0), h = '';
+      h += '<div class="dg-kpis"><div><b>' + (j.rate == null ? '–' : j.rate + '%') + '</b><small>전환 성공률</small></div><div><b>' + (j.ok || 0) + '</b><small>성공' + (j.retried ? ' (다시 시도 ' + j.retried + ')' : '') + '</small></div><div class="' + (j.fail ? 'bad' : '') + '"><b>' + (j.fail || 0) + '</b><small>실패</small></div><div class="' + (j.fm ? '' : 'bad') + '"><b>' + (j.fm ? '✓' : '✕') + '</b><small>FM 창 찾음</small></div></div>';
+      if (!tot) h += '<p class="ns-tip">이번에 야고비를 켠 뒤로 아직 경기 장면 전환이 없었어요. 경기를 한 번 본 뒤 다시 열면 성공률이 나와요.</p>';
+      var seen = j.seen || [];
+      h += '<h3>포커스를 가져간 프로그램 <small class="ns-fh">이번 실행 동안</small></h3>';
+      h += seen.length ? seen.map(function (x) { return row('⚠️', esc(x.label || x.name) + ' <small class="dg-n">' + esc(x.name) + ' · ' + esc(SW_KIND[x.kind] || x.kind || '') + ' · ' + x.n + '번</small>', esc(x.tip || '경기 중에는 이 프로그램을 끄거나 최소화해 두면 돼요. 야고비는 자동으로 FM을 다시 앞으로 가져와요.')); }).join('') : row('✅', '없어요', '전환을 막은 프로그램이 없었어요.');
+      var run = j.running || [];
+      h += '<h3>지금 켜져 있는 오버레이 프로그램 <small class="ns-fh">문제가 없으면 그대로 둬도 돼요</small></h3>';
+      h += run.length ? run.map(function (x) { return row('🧩', esc(x.label) + ' <small class="dg-n">' + esc(x.name) + '</small>', esc(x.tip)); }).join('') : row('✅', '없어요', '알려진 게임 오버레이 프로그램이 안 보여요.');
+      h += '<p class="ns-tip">문제를 알려 줄 때는 이 파일을 같이 보내 주세요: <code>' + esc(j.log || 'Yagobi.log') + '</code></p>';
+      body.innerHTML = h;
+    };
+    if (!hostMessage('diag:get')) { body.innerHTML = '<p class="ns-tip">야고비 프로그램(Yagobi.exe)에서 열었을 때만 진단할 수 있어요.</p>'; return; }
+    setTimeout(function () { if (!got && body.isConnected) body.innerHTML = '<p class="ns-tip">이 기능은 다음 야고비 업데이트부터 돼요.</p>'; }, 2000);
+  }
   // Ctrl/Alt (+Shift) and a letter, a digit or F1-F12, as "Ctrl+Shift+Y"; null when the press is not one of those.
   function hkFrom(e) {
     var k = e.key || '', main = /^F([1-9]|1[0-2])$/.test(k) ? k : k.length === 1 && /[a-z0-9]/i.test(k) ? k.toUpperCase() : (/^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3) : /^Digit[0-9]$/.test(e.code || '') ? e.code.slice(5) : null);
@@ -9633,9 +9670,13 @@
     else if (flowHtml) wxHtml = '<div class="td-wxf solo">' + flowHtml + '</div>';
     var goalHtml = ''; try { goalHtml = seasonGoalHtml(d, mood); } catch (e) { goalHtml = ''; }
     var sdHtml = '';
-    try { var sds = (d.sides || []).filter(function (x) { return x && x.title; }).slice(0, 2); if (sds.length) sdHtml = '<div class="td-sides" data-go="records"><small>홈 요새 · 원정 군단</small><div class="ts-r">' + sds.map(function (x) {
-      var lad = (x.levels || []).map(function (_, i) { return '<i class="' + (!x.locked && i <= x.level ? 'on' : '') + '"></i>'; }).join(''), det = String(x.detail || '').split(' · ');
-      return '<span class="ts-c" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><b>' + esc(x.icon || '') + ' ' + esc(x.locked ? '등급 준비 중' : x.grade) + '</b><span class="ladder">' + lad + '</span>' + (function () { var rc = (d.records || {})[x.kind]; if (!rc || !rc.played) return '<em>' + esc(det.slice(0, 2).join(' · ').replace(/^리그 /, '')) + '</em>'; var pp = (rc.won * 3 + rc.drawn) / rc.played;
+    try { var sds = (d.sides || []).filter(function (x) { return x && x.title; }).slice(0, 2); if (sds.length) sdHtml = '<div class="td-sides" data-go="records"><small>홈 요새 · 원정 군단 <u class="ts-all" title="리그·컵 등 이번 시즌 공식 경기 전체">전체 대회</u></small><div class="ts-r">' + sds.map(function (x) {
+      // v5.18.5: the five bars were the grade ladder (all lit at the top grade, so they read as empty placeholders):
+      // now the last five home (or away) results, oldest left, latest right, like the league table.
+      var det = String(x.detail || '').split(' · '), isHome = x.kind === 'home', sg = [];
+      try { sg = seasonGames(d).filter(function (m) { return (m.res === 'W' || m.res === 'D' || m.res === 'L') && !!m.home === isHome && !/친선|friendly/i.test(m.comp || ''); }).slice(-5); } catch (e) { sg = []; }
+      var lad = sg.length ? '<span class="ts-f" title="' + (isHome ? '홈' : '원정') + ' 최근 ' + sg.length + '경기 · 오른쪽이 가장 최근">' + sg.map(function (m, i) { return '<b class="fb ' + m.res + (i === sg.length - 1 ? ' last' : '') + '" title="' + esc((m.date || '') + ' ' + (m.opp || '') + ' ' + (m.gf != null ? m.gf + '-' + m.ga : '') + (m.comp ? ' · ' + m.comp : '')) + '">' + { W: '승', D: '무', L: '패' }[m.res] + '</b>'; }).join('') + '</span>' : '';
+      return '<span class="ts-c" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><b>' + esc(x.icon || '') + ' ' + esc(x.locked ? '등급 준비 중' : x.grade) + '</b>' + lad + (function () { var rc = (d.records || {})[x.kind]; if (!rc || !rc.played) return '<em>' + esc(det.slice(0, 2).join(' · ').replace(/^리그 /, '')) + '</em>'; var pp = (rc.won * 3 + rc.drawn) / rc.played;
         return '<span class="ts-wdl"><i class="w" style="flex:' + rc.won + '"></i><i class="d" style="flex:' + rc.drawn + '"></i><i class="l" style="flex:' + rc.lost + '"></i></span><em class="ts-l"><u class="w">' + rc.won + '승</u> <u>' + rc.drawn + '무</u> <u class="l">' + rc.lost + '패</u> · 경기당 ' + num(pp, 2) + '점</em>' + (rc.gf != null && rc.ga != null ? '<em class="ts-l">득점 ' + rc.gf + ' · 실점 ' + rc.ga + (rc.cleanSheets != null ? ' · 무실점 ' + rc.cleanSheets : '') + '</em>' : ''); })() + '</span>'; }).join('') + '</div></div>'; } catch (e) { sdHtml = ''; }
     var soonHtml = '';
     try {
@@ -12925,7 +12966,7 @@
       + '<div class="co-row"><label>얼마나 자주</label>' + seg('freq', [['off', '끄기'], ['goal', '골만'], ['normal', '보통'], ['often', '자주'], ['chatty', '🗣️ 수다쟁이']], c.freq) + '</div>'
       + '<div class="co-row"><label>말하는 곳</label><div class="seg">' + [['live', '경기 중'], ['half', '하프타임'], ['post', '경기 후'], ['app', '첫 화면']].map(function (o) { return '<button type="button" data-cowhere="' + o[0] + '" class="' + (c.where[o[0]] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>잡담</label><div class="seg">' + [['1', '켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-cosmall="' + o[0] + '" class="' + ((c.chat ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">조용한 시간에 가끔 하는 한마디 (골·조언 때는 안 끼어들어요)</small></div>'
-      + '<div class="co-row"><label>월간 보고</label><div class="seg">' + [['1', '팝업 켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-comonth="' + o[0] + '" class="' + ((monthPopOn() ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">달이 바뀌면 지난달 훈련 · 유소년 보고</small></div>'
+      + '<div class="co-row"><label>월간 보고</label><div class="seg">' + [['1', '팝업 켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-comonth="' + o[0] + '" class="' + ((monthPopOn() ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost small" data-moagain>📅 지난달 다시 보기</button><small class="co-hint">달이 바뀌면 지난달 훈련 · 유소년 보고</small></div>'
       + '</div>'
       + '<div class="co-sec"><h3>🎮 경기 중 FM 화면 위<small>야고비 프로그램에서만</small></h3>'
       + '<div class="co-row"><label>비서 자막</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovcap="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().cap === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-capmove="1">✥ 자막 따로 옮기기</button><small class="co-hint">비서 말은 왼쪽 위 자막으로 따로 · Alt를 누른 채 끌어도 옮겨져요</small></div>'
@@ -12987,6 +13028,7 @@
       var cp = e.target.closest('[data-copreset]');
       if (cp) { var P = CO_PRESETS[cp.getAttribute('data-copreset')]; if (P) { coachSet('freq', P.freq); coachSet('chat', P.chat); ovSet('hold', P.hold); var keep = ov.querySelector('.tw-box').scrollTop; close(); openCoachSettings(); try { document.querySelector('.co-ov .tw-box').scrollTop = keep; } catch (er) { } } return; }
       var o1 = e.target.closest('[data-ovon]'), o2 = e.target.closest('[data-ovstrip]'), o3 = e.target.closest('[data-ovplace]');
+      if (e.target.closest('[data-moagain]')) { var gd = String((state.data && state.data.gameDate) || ''), yy = +gd.slice(0, 4), mm = +gd.slice(5, 7); if (yy && mm) { mm--; if (!mm) { mm = 12; yy--; } close(); try { openMonthPopup(state.data, yy + '-' + (mm < 10 ? '0' : '') + mm); } catch (er) { diagNote('monthpop ' + er); } } return; }
       var cm = e.target.closest('[data-comonth]');
       if (cm) { coachSet('monthly', cm.getAttribute('data-comonth') === '1'); [].forEach.call(ov.querySelectorAll('[data-comonth]'), function (o) { o.classList.toggle('on', o === cm); }); return; }
       var cc = e.target.closest('[data-cosmall]');
@@ -14158,11 +14200,11 @@
     var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
     if (!B) return '';
     var id = 'bx' + Math.random().toString(36).slice(2, 7);
-    return '<div class="bxi" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(bxiHtml(B, 'ys')) + '" data-bxfm="' + esc(bxiHtml(B, 'fm')) + '">' + bxiHtml(B, 'ys') + '</div></div>';
+    return '<div class="bxw" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(bxiHtml(B, 'ys')) + '" data-bxfm="' + esc(bxiHtml(B, 'fm')) + '">' + bxiHtml(B, 'ys') + '</div></div>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-bxw]') : null; if (!b) return;
-    var box = b.closest('.bxi'), body = box && box.querySelector('.bx-body'); if (!body) return;
+    var box = b.closest('.bxw'), body = box && box.querySelector('.bx-body'); if (!body) return;
     e.stopPropagation(); var w = b.getAttribute('data-bxw');
     [].forEach.call(box.querySelectorAll('[data-bxw]'), function (x) { x.classList.toggle('on', x === b); });
     body.innerHTML = body.getAttribute(w === 'fm' ? 'data-bxfm' : 'data-bxys');
@@ -14176,37 +14218,46 @@
     // The month's results from Yagobi's match archive.
     var G = []; try { G = ((state.mcS || mcTick(d)).list || []).filter(function (r) { return String(r.date || '').slice(0, 7) === m; }); } catch (e) { }
     var w = 0, dr = 0, l = 0, gf = 0, ga = 0; G.forEach(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0; gf += us; ga += ts; if (us > ts) w++; else if (us < ts) l++; else dr++; });
+    // The assistant's summary: one short line per topic (icon + text), not one paragraph.
     var lines = [];
-    if (G.length) lines.push(G.length + '경기 ' + w + '승 ' + dr + '무 ' + l + '패' + (w > l + dr ? ', 좋은 한 달이었어요.' : l > w ? ', 쉽지 않은 한 달이었어요.' : '였어요.'));
-    if (M.avg != null) lines.push('팀 훈련 평균은 ' + num(M.avg, 2) + (M.avg >= 7.2 ? '로 훈련장 분위기가 좋았어요.' : M.avg < 6.8 ? '예요. 강도와 일정을 한번 점검해 봐요.' : '예요.'));
-    if (M.king) lines.push(esc(lastName(cleanName(M.king))) + ', 이달의 훈련왕이에요' + (M.kingN > 1 ? ' (주간 1위 ' + M.kingN + '번).' : '.'));
-    if (M.low.length) lines.push(esc(lastName(cleanName(M.low[0].n))) + '의 훈련 평점이 처졌어요. 면담을 고려해 봐요.');
-    try { var gl = gnMonthLine(d, m); if (gl) lines.push(gl); } catch (e) { }
-    if (!lines.length) lines.push('기록이 쌓이는 중이에요. 다음 달부터 훈련과 경기 기록이 더 채워져요.');
-    var tile = function (k, v, sub, extra) { return '<div class="mon-k"><span>' + k + '</span><b>' + v + '</b><small>' + (sub || '') + '</small>' + (extra || '') + '</div>'; };
+    if (G.length) lines.push(['⚽', G.length + '경기 ' + w + '승 ' + dr + '무 ' + l + '패' + (w > l + dr ? ', 좋은 한 달' : l > w ? ', 쉽지 않은 한 달' : '')]);
+    if (M.avg != null) lines.push(['🏋️', '훈련 평균 ' + num(M.avg, 2) + (M.avg >= 7.2 ? ', 분위기 좋음' : M.avg < 6.8 ? ', 강도·일정 점검 필요' : '')]);
+    if (M.king) lines.push(['👑', esc(lastName(cleanName(M.king))) + ' 이달의 훈련왕' + (M.kingN > 1 ? ' (주간 1위 ' + M.kingN + '번)' : '')]);
+    if (M.low.length) lines.push(['⚠️', esc(lastName(cleanName(M.low[0].n))) + ' 훈련 평점 하락, 면담 고려']);
+    try { var gl = gnMonthLine(d, m); if (gl) lines.push(['💼', gl]); } catch (e) { }
+    if (!lines.length) lines.push(['🗒️', '기록이 쌓이는 중이에요. 다음 달부터 훈련과 경기 기록이 채워져요.']);
+    var B = null; try { B = G.length ? bxiData(d, G, 0.4) : null; } catch (e) { B = null; }
+    // The month's best performer by Yagobi score (for a tile when no training change happened).
+    var star = null; if (B) B.ys.forEach(function (x) { if (x.b && x.b.ysA != null && (!star || x.b.ysA > star.ysA)) star = x.b; });
+    var tile = function (k, v, sub, extra, cls) { return '<div class="mon-k' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b><small>' + (sub || '') + '</small>' + (extra || '') + '</div>'; };
     var nAuto = M.log.filter(function (x) { return x.auto; }).length;
-    var kpis = tile('경기', G.length ? w + '승 ' + dr + '무 ' + l + '패' : '–', G.length ? gf + '득점 · ' + ga + '실점' : '기록된 경기 없음')
-      + tile('팀 훈련 평균', M.avg != null ? num(M.avg, 2) : '–', '하루 평점의 한 달 평균')
+    var res = G.length ? (w > l ? 'up' : l > w ? 'down' : '') : '';
+    var kpis = tile('경기', G.length ? w + '승 ' + dr + '무 ' + l + '패' : '–', G.length ? gf + '득점 · ' + ga + '실점' : '기록된 경기 없음', '', res)
+      + tile('팀 훈련 평균', M.avg != null ? num(M.avg, 2) : '–', M.avg != null ? '하루 평점의 한 달 평균' : '훈련 평점이 쌓이면 나와요')
       + tile('이달의 훈련왕', M.king ? esc(lastName(cleanName(M.king))) : '–', M.king ? '주간 1위 ' + M.kingN + '번' : '한 주가 끝나면 나와요', M.king ? '<i class="mon-kf">' + face(M.king) + '</i>' : '')
-      + tile('개인 훈련 변경', M.log.length + '번', nAuto ? '나이 규칙 자동 ' + nAuto + '번' : '⚡ 버튼 · 나이 규칙');
+      + (M.log.length || !star ? tile('개인 훈련 변경', M.log.length + '번', M.log.length ? (nAuto ? '나이 규칙 자동 ' + nAuto + '번' : '모두 ⚡ 버튼') : '이번 달은 그대로', '')
+        : tile('이달의 선수', esc(lastName(cleanName(star.p.name))), '야고비 점수 ' + num(star.ysA, 1) + ' · ' + star.n + '경기', '<i class="mon-kf">' + face(star.p.name) + '</i>'));
     var rows = function (arr, cls) { return arr.map(function (x, i) { var p = who(x.n); return '<div class="mon-r" data-pid="' + esc(x.n) + '"><em>' + (i + 1) + '</em>' + face(x.n) + '<span><b>' + esc(cleanName(x.n)) + '</b><small>' + esc([p.pos, p.age ? p.age + '세' : ''].filter(Boolean).join(' · ')) + '</small></span><i class="' + cls + '">' + num(x.v, 2) + '</i></div>'; }).join(''); };
-    var logRows = M.log.slice(-5).reverse().map(function (x) { return '<div class="mon-r" data-pid="' + esc(x.n) + '">' + face(x.n) + '<span><b>' + esc(x.n) + '</b><small>' + esc(md(x.d)) + (x.auto ? ' · 나이 규칙' : ' · 직접') + '</small></span><i class="mon-ch"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</i></div>'; }).join(''); if (M.log.length > 5) logRows += '<div class="mon-more">외 ' + (M.log.length - 5) + '번 더</div>';
-    var col = function (t, body, empty) { return '<div class="mon-sec"><h4>' + t + '</h4>' + (body || '<p class="mon-empty">' + empty + '</p>') + '</div>'; };
-    // The month's games, newest first: the third column when no training was changed (an empty card said the same as the tile above).
-    var gameRows = G.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }).slice(0, 6).map(function (r) {
-      var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D', opp = mh ? r.away : r.home;
-      return '<div class="mon-r mon-g"><em class="mon-res ' + res + '">' + { W: '승', D: '무', L: '패' }[res] + '</em><span><b>' + esc(opp || '') + '</b><small>' + esc(md(r.date)) + (mh ? ' · 홈' : ' · 원정') + (r.comp ? ' · ' + esc(r.comp) : '') + '</small></span><i class="mon-sc">' + us + ' - ' + ts + '</i></div>';
-    }).join('') + (G.length > 6 ? '<div class="mon-more">+ ' + (G.length - 6) + '경기 더</div>' : '');
-    var third = M.log.length || !G.length ? col('🎯 개인 훈련 변경', logRows, '이번 달은 바꾼 게 없어요') : col('📅 이달의 경기', gameRows, '');
+    var logRows = M.log.slice(-4).reverse().map(function (x) { return '<div class="mon-r" data-pid="' + esc(x.n) + '">' + face(x.n) + '<span><b>' + esc(x.n) + '</b><small>' + esc(md(x.d)) + (x.auto ? ' · 나이 규칙' : ' · 직접') + '</small></span><i class="mon-ch"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</i></div>'; }).join(''); if (M.log.length > 4) logRows += '<div class="mon-more">외 ' + (M.log.length - 4) + '번 더</div>';
+    // Only the lists that have something in them.
+    var secs = [];
+    if (M.top.length) secs.push('<div class="mon-sec"><h4>🏋️ 훈련 잘한 선수</h4>' + rows(M.top, 'ok') + '</div>');
+    if (M.low.length) secs.push('<div class="mon-sec"><h4>⚠️ 훈련이 처진 선수</h4>' + rows(M.low, 'warn') + '</div>');
+    if (M.log.length) secs.push('<div class="mon-sec"><h4>🎯 개인 훈련 변경</h4>' + logRows + '</div>');
+    // The month's results (newest first), so the page reads as the month's record and not only training.
+    var gRows = G.slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }).slice(0, 6).map(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0, k = us > ts ? 'W' : us < ts ? 'L' : 'D'; return '<div class="mon-r mon-g"><em class="r' + k + '">' + ({ W: '승', D: '무', L: '패' })[k] + '</em><span><b>' + esc(mh ? r.away : r.home) + '</b><small>' + esc(md(r.date)) + ' · ' + (mh ? '홈' : '원정') + (r.comp ? ' · ' + esc(r.comp) : '') + '</small></span><i>' + us + ' - ' + ts + '</i></div>'; }).join('');
+    var gSec = gRows ? '<div class="mon-sec"><h4>📋 이달 경기</h4>' + gRows + (G.length > 6 ? '<div class="mon-more">외 ' + (G.length - 6) + '경기</div>' : '') + '</div>' : '';
+    var xi = B ? bxiBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4) : '';
+    var body = xi
+      ? '<div class="mon-main"><div class="mon-side">' + (secs.join('') || '<p class="mon-empty">훈련 기록은 며칠 쌓이면 보여요</p>') + (secs.length < 3 ? gSec : '') + '</div><div class="mon-xi">' + xi + '</div></div>'
+      : secs.length ? '<div class="mon-grid n' + secs.length + '">' + secs.join('') + '</div>' : '';
     var yr = M.yr && M.yr.head && M.yr.head.length ? '<div class="mon-yr"><span class="initials">총괄</span><div><b>유소년 총괄 보고</b><p>' + esc(M.yr.head.slice(0, 2).join(' ')) + '</p></div><button type="button" class="ghost" data-mongo="youth">📬 전체 보고</button></div>' : '';
-    var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
+    var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box' + (xi ? ' wide' : '') + '"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
       + '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2>' + esc(yrLabel(m)) + ' 정리</h2></div>'
       + '<div class="mon-ks">' + kpis + '</div>'
-      + '<div class="mon-coach">' + (on ? coachAv() : '<span class="initials">비서</span>') + '<div><b>' + esc(on ? coachName() : '비서') + '</b><p>' + lines.join(' ') + '</p></div></div>'
-      + '<div class="mon-grid">' + col('🏋️ 훈련 잘한 선수', rows(M.top, 'ok'), '훈련 평점이 며칠 쌓이면 보여요') + col('⚠️ 훈련이 처진 선수', rows(M.low, 'warn'), '처진 선수가 없어요') + third + '</div>'
-      + bxiBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4)
-      + yr
-      + '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button><small>⚙ 비서 설정 → 월간 보고에서 끌 수 있어요</small></div></div></div>';
+      + '<div class="mon-coach">' + (on ? coachAv() : '<span class="initials">비서</span>') + '<div><b>' + esc(on ? coachName() : '비서') + '</b><ul>' + lines.map(function (x) { return '<li><i>' + x[0] + '</i><span>' + x[1] + '</span></li>'; }).join('') + '</ul></div></div>'
+      + body + yr
+      + '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button>' + (G.length ? '<button type="button" class="ghost" data-mongo="matches">🗂️ 경기 기록실</button>' : '') + '<small>⚙ 비서 설정 → 월간 보고에서 끌 수 있어요</small></div></div></div>';
     var ov = el(html).firstChild;
     ov.addEventListener('click', function (e) {
       var g = e.target.closest('[data-mongo]');

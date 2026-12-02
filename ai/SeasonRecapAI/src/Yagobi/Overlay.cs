@@ -147,7 +147,7 @@ namespace Yagobi
                 var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return true;
                 GetWindowThreadProcessId(fg, out uint pid);
                 if (pid == SelfId) return true;
-                if (MainForm.IsOverlayApp(fg)) return true; // v5.18.7: a Steam toast or game overlay in front of FM still counts as the game
+                if (MainForm.IsStealer(fg)) return true; // v5.18.7: a Steam toast or game overlay in front of FM still counts as the game
                 using (var pr = Process.GetProcessById((int)pid))
                 {
                     string n = pr.ProcessName ?? "";
