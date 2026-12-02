@@ -347,8 +347,24 @@
   }
   function popOn() { if (S.popped) return; if (host('pop:on')) { S.popped = true; S.popKeep = Date.now(); } }
   // Other screens (the half-time popup's FM checklist) can hand the front back to FM.
-  window.YG = window.YG || {}; window.YG.fmFront = function () { S.popped = false; return host('pop:fm'); };
+  window.YG = window.YG || {}; window.YG.fmFront = function () { S.popped = false; if (S.wasLive) S.hold = true; fmBtn(); return host('pop:fm'); };
+  // jacob: the user wants a look at FM between clips. Yagobi stays out of the way until the next 3D clip (or half/full time),
+  // then the switching goes on as usual. A small button on Yagobi does it (Yagobi over the match never has the keyboard).
+  function fmBtn() {
+    var show = !isOverlayPage && !isMini && S.popped && S.wasLive && cfg().pop && (S.phase === 'between' || S.phase === 'ht');
+    var b = document.getElementById('ypt-fmb');
+    if (!show) { if (b) b.hidden = true; return; }
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'ypt-fmb'; b.className = 'ypt-fmb';
+      b.innerHTML = '<i>🎮</i><span><b>FM 화면 보기</b><small>다음 장면부터 다시 자동 전환</small></span>';
+      b.addEventListener('click', function () { try { window.YG.fmFront(); } catch (e) { } });
+      document.body.appendChild(b);
+    }
+    b.hidden = false;
+  }
   function popOff() { if (!S.popped) return; S.popped = false; host('pop:off'); }
+  // 설정 (jacob: some users will not want it): turning the switching off puts FM back and Yagobi stays an ordinary window.
+  window.YG.winSwitch = function (on) { if (on == null) return cfg().pop; setCfg('pop2', !!on); if (!on) { S.hold = false; if (S.popped) popOff(); host('pop:off'); fmBtn(); } return !!on; };
   setInterval(function () { if (S.popped && S.open) host('pop:keep'); }, 5000);
 
   function onClick(e) {
@@ -416,19 +432,21 @@
     if (!m) return;
     var running = live && Date.now() - (S.clkAt || 0) < 4000;
     if (cfg().pop && !isOverlayPage) { var fl = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].map(function (v) { return v === 'True' ? 1 : v === 'False' ? 0 : '-'; }).join('') + (running ? ' run' : ''); if (fl !== S.flLog) { S.flLog = fl; var ms = new Date(); host('log:' + (m.time || '') + ' ovw/hl/rep/play/com/ban=' + fl + ' ' + src + ' .' + ('00' + ms.getMilliseconds()).slice(-3) + (m.cs != null ? ' slice ' + m.cs + '/' + m.ms : '')); } }
-    if (!(cfg().pop && !isOverlayPage)) return;
+    if (!(cfg().pop && !isOverlayPage)) { S.hold = false; fmBtn(); return; }
     if (live && Date.now() - (S.glueAt || 0) > 1000) { S.glueAt = Date.now(); host('glue:on'); } // FM and Yagobi keep together in the window order (Alt+Tab)
     // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
     var tm = String(m.time || ''), ht = live && !running && (/^45:00/.test(tm) || (/^(90|105|120):00/.test(tm) && m.highlight !== 'True')); // 90:00 stopped = full time (or the break before extra time): Yagobi comes up like at half time
     // Full time: Yagobi comes to the front for good with its post-match screens (jacob: FM's own full-time screen should not stay up).
-    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; host('pop:on'); S.popped = true; setTimeout(function () { host('kbd:on'); setTimeout(function () { host('kbd:off'); }, 1500); }, 400); return; }
+    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; S.hold = false; fmBtn(); host('pop:on'); S.popped = true; setTimeout(function () { host('kbd:on'); setTimeout(function () { host('kbd:off'); }, 1500); }, 400); return; }
     S.wasLive = live;
     // The whistle at 45:00 / 90:00: the clock has only just stopped, so 'running' is still true for a few seconds and no flag is up.
     // Hold Yagobi where it is instead of sending FM to the front for a moment (it came back 3 s later as the half-time screen).
     if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } return; }
     var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
+    if (ph === 'ht' && S.phase !== 'ht') S.hold = false; // half or full time: Yagobi comes up again
+    if ((ph === 'between' || ph === 'ht') && S.hold) { S.phase = ph; S.blankAt = 0; fmBtn(); return; } // the user is looking at FM
     if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { host('pop:on'); S.popped = true; if (ph === 'ht' && !/^45:/.test(tm)) setTimeout(function () { host('kbd:on'); setTimeout(function () { host('kbd:off'); }, 1500); }, 400); } else if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } }
-    else if (ph === 'clip') { if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
+    else if (ph === 'clip') { S.hold = false; if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
     else if ((S.phase === 'between' || S.phase === 'ht') && live) { // a blank moment (neither overview nor a clip): wait 1.2 s before Yagobi steps back
       if (!S.blankAt) S.blankAt = Date.now();
       if (Date.now() - S.blankAt < 1200) return;
@@ -437,6 +455,7 @@
     else popOff();
     if (ph) S.blankAt = 0;
     S.phase = ph;
+    fmBtn();
   }
   function onFlags(f) {
     if (isMini || isOverlayPage || !f || !S.live || !S.m) return;
