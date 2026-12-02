@@ -147,7 +147,7 @@ namespace SeasonReview
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
-                if (LiveMatch.LiveNow) { PitchFeed.Tick(); HighlightLead.Tick(); } // v5.18: live 2D pitch, only while a page watches (never throws)
+                if (LiveMatch.LiveNow) { PitchFeed.Tick(); HighlightLead.Tick(); } Probe.NowTick(); // v5.18: live 2D pitch, only while a page watches (never throws)
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
