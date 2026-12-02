@@ -249,6 +249,7 @@ namespace Yagobi
         }
         private System.Windows.Forms.Timer _popTimer;
 
+        private IntPtr _popNoteFg;
         private void Pop(bool on)
         {
             try
@@ -259,7 +260,8 @@ namespace Yagobi
                     if (_popped || _mini || !_ready) return;
                     var fg = GetForegroundWindow();
                     if (fg == Handle) return; // already in front
-                    if (!IsFm(fg) && !IsMine(fg)) return; // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
+                    if (!IsFm(fg) && !IsMine(fg)) { if (fg != _popNoteFg) { _popNoteFg = fg; YLog.Write("하이라이트: 앞 창이 " + ProcName(fg) + "라서 야고비는 그대로 둠"); } return; } // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
+                    _popNoteFg = IntPtr.Zero;
                     _popWasHidden = !Visible;
                     _popWasMin = WindowState == FormWindowState.Minimized;
                     _popBehind = fg;
