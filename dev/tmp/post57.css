@@ -4649,3 +4649,13 @@ html.overlay #ovRoot.cap .cap-nm i { margin-left: 4px; }
 @keyframes sbxStatBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .sbx-stat .br.h i { transform-origin: right; } .sbx-stat .br.a i { transform-origin: left; }
 .sbx-stat { padding-bottom: 8px; }
+/* mini window + dashboard banner: the small bug wears the same gloss as the big board (team bands, plate, round badge, tab) */
+.sbx-bug { height: 36px; filter: drop-shadow(0 5px 12px rgba(0,0,0,.4)); }
+.sbx-bug .bt { position: relative; overflow: hidden; color: #fff; color: oklch(from var(--hc) clamp(0, (0.68 - l) * 1000, 1) 0 0); text-shadow: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 82%, #fff) 0, var(--hc) 30%, color-mix(in srgb, var(--hc) 78%, #000) 100%); }
+.sbx-bug .bt.a { color: #fff; color: oklch(from var(--ac) clamp(0, (0.68 - l) * 1000, 1) 0 0); background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 82%, #fff) 0, var(--ac) 30%, color-mix(in srgb, var(--ac) 78%, #000) 100%); }
+.sbx-bug .bt::after { content: ""; position: absolute; inset: 0 0 50% 0; background: linear-gradient(180deg, rgba(255,255,255,.36), rgba(255,255,255,.05)); pointer-events: none; }
+.sbx-bug .bs, .sbx-bug .bl { background: linear-gradient(180deg, color-mix(in srgb, var(--bx-plate) 70%, #fff) 0, var(--bx-plate) 46%, color-mix(in srgb, var(--bx-plate) 80%, #000) 100%); color: var(--bx-dig, #fff); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.sbx-bug .bs { font-size: 24px; min-width: 34px; }
+.sbx-bug .bl img { width: 34px; height: 34px; margin: 0; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bx-tab), 0 2px 6px rgba(0,0,0,.45); }
+.sbx-bugt > * { background: linear-gradient(180deg, color-mix(in srgb, var(--bx-tab) 75%, #fff) 0, var(--bx-tab) 45%, color-mix(in srgb, var(--bx-tab) 82%, #000) 100%) !important; color: var(--bx-tabink, #fff) !important; font-weight: 900; padding: 2px 14px !important; }
