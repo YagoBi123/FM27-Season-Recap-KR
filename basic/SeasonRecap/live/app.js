@@ -12714,7 +12714,7 @@
     // The half-time briefing does not stay on screen once the second half is being played; nothing stays during a shoot-out.
     if (live && list.length) { var sh2 = coachSecondHalfOn(m), ovr = !!(state.coPrev && state.coPrev.over); for (var li = list.length - 1; li >= 0; li--) if (ovr || (sh2 && list[li].ev && list[li].ev.k === 'half')) list.splice(li, 1); }
     // v5.18.4 probe: which screen-state values the game gives on each FM screen (tactics vs match view), kept briefly for a fix
-    if (live) { try { var fk = [m.overview, m.highlight, m.replay, m.playing].join('/'); if (state.ovFk !== fk) { state.ovFk = fk; var FL = loadJson('yagobi.ovflags', []) || []; FL.push({ t: new Date().toTimeString().slice(0, 8), clk: m.time, f: fk }); saveJson('yagobi.ovflags', FL.slice(-60)); } } catch (e) { } }
+    if (live) { try { var fk = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].join('/'); if (state.ovFk !== fk) { state.ovFk = fk; var FL = loadJson('yagobi.ovflags', []) || []; FL.push({ t: new Date().toTimeString().slice(0, 8), clk: m.time, f: fk }); saveJson('yagobi.ovflags', FL.slice(-60)); } } catch (e) { } }
     var on3d = live && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True')), now = Date.now(), mv = !!state.ovMove;
     // The game drops out of the 3D scene for a moment between highlights: wait a little before hiding.
     if (on3d) state.ov3dAt = now;
@@ -12763,7 +12763,7 @@
       if (el.className !== cls) el.className = cls;
     });
     // v5.18: 💬 the newest lines of the fan chat (written by the main window), under the coach.
-    var fanHtml = ''; try { fanHtml = mv ? '' : fanOvHtml(live && (near3d || c.when === 'match'), m); } catch (e) { fanHtml = ''; }
+    var fanHtml = ''; try { fanHtml = mv ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && !(state.coPrev && state.coPrev.over))), m); } catch (e) { fanHtml = ''; }
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } set(fe, fanHtml);
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     if (mainFg && !mv) any = false;

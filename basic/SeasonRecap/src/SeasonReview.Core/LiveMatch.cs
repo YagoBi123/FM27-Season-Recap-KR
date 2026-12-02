@@ -37,6 +37,8 @@ namespace SeasonReview
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
+            /// <summary>v5.18.4: two more screen values, to tell the in-match tactics screen from the match view.</summary>
+            public string commentary, banner;
             public long? homeLogo, awayLogo;
             public bool live, done, mineHome;
             public int? att;
@@ -357,7 +359,7 @@ namespace SeasonReview
                     homeLogo = TrophyPack.DatabaseId(f.Get("HomeTeam.Club.UniqueId")), awayLogo = TrophyPack.DatabaseId(f.Get("AwayTeam.Club.UniqueId")),
                     hs = SeasonDataBuilder.Text(f.Get("MatchHomeScore")) ?? SeasonDataBuilder.Text(f.Get("HomeScore")),
                     @as = SeasonDataBuilder.Text(f.Get("MatchAwayScore")) ?? SeasonDataBuilder.Text(f.Get("AwayScore")),
-                    overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"),
+                    overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"), commentary = f.Get("MatchIsCommentaryOnly"), banner = f.Get("MatchEventBannerVisibility"),
                     live = live, done = done,
                     time = (live ? clock : null) ?? SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     comp = SeasonDataBuilder.Text(f.Get("Competition.Name")), stage = SeasonDataBuilder.Text(f.Get("StageName")),
@@ -572,6 +574,7 @@ namespace SeasonReview
                 HoldScore(d);
                 d.overview = m.overview ?? d.overview; d.highlight = m.highlight ?? d.highlight;
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
+                d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
                 if (m.hStats != null && m.hStats.Count >= 6) d.hStats = m.hStats;
                 if (m.aStats != null && m.aStats.Count >= 6) d.aStats = m.aStats;
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
