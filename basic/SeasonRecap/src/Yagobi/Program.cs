@@ -462,8 +462,45 @@ namespace Yagobi
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
             try { if (!RegisterHotKey(Handle, MoveHotKey, 0x0002 | 0x0004 | 0x4000, 0x59)) YLog.Write("[알림] 단축키 Ctrl+Shift+Y를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
+            try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => CoverTick(); _coverTimer.Start(); } catch (Exception) { }
             // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
             try { if (!RegisterHotKey(Handle, HideHotKey, 0x0002 | 0x0004 | 0x4000, 0x48)) YLog.Write("[알림] 단축키 Ctrl+Shift+H를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
+        }
+
+        // v5.18.7 (jacob: "전체화면인데 밑에 남는거"): maximised, Yagobi fills the work area, which leaves out the taskbar. With FM
+        // full screen behind it the taskbar is hidden, so a strip of FM showed under Yagobi. While FM covers the whole monitor,
+        // the maximised Yagobi is stretched over the whole monitor too (same frame overhang as Windows uses), and back after.
+        private System.Windows.Forms.Timer _coverTimer;
+        private bool _covered;
+        private RECT _coverPad;
+        private void CoverTick()
+        {
+            try
+            {
+                if (_mini || !Visible || WindowState != FormWindowState.Maximized) { _covered = false; return; }
+                var scr = Screen.FromHandle(Handle); var b = scr.Bounds; var wa = scr.WorkingArea;
+                if (b == wa) { _covered = false; return; } // no taskbar on this monitor
+                bool fmFull = false;
+                var fm = FmWindow();
+                if (fm != IntPtr.Zero && IsWindowVisible(fm) && !IsIconic(fm) && GetWindowRect(fm, out RECT fr))
+                    fmFull = fr.Left <= b.Left && fr.Top <= b.Top && fr.Right >= b.Right && fr.Bottom >= b.Bottom;
+                if (!GetWindowRect(Handle, out RECT r)) return;
+                if (_covered && r.Bottom < b.Bottom) _covered = false; // Windows put it back to the work area
+                if (fmFull && !_covered)
+                {
+                    _coverPad = new RECT { Left = wa.Left - r.Left, Top = wa.Top - r.Top, Right = r.Right - wa.Right, Bottom = r.Bottom - wa.Bottom };
+                    if (_coverPad.Left < 0 || _coverPad.Left > 40 || _coverPad.Bottom < 0 || _coverPad.Bottom > 40) return; // not the usual maximised frame
+                    _covered = true;
+                    SetWindowPos(Handle, IntPtr.Zero, b.Left - _coverPad.Left, b.Top - _coverPad.Top, b.Width + _coverPad.Left + _coverPad.Right, b.Height + _coverPad.Top + _coverPad.Bottom, 0x0004 | 0x0010);
+                    YLog.Write("전체화면: FM이 화면 전체라서 야고비도 작업 표시줄 자리까지 덮음");
+                }
+                else if (!fmFull && _covered)
+                {
+                    _covered = false;
+                    SetWindowPos(Handle, IntPtr.Zero, wa.Left - _coverPad.Left, wa.Top - _coverPad.Top, wa.Width + _coverPad.Left + _coverPad.Right, wa.Height + _coverPad.Top + _coverPad.Bottom, 0x0004 | 0x0010);
+                }
+            }
+            catch (Exception) { }
         }
 
         protected override void OnHandleDestroyed(EventArgs e)
