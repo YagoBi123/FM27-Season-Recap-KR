@@ -10152,6 +10152,8 @@
     var box = $('aiBox'); if (box && state.data) box.outerHTML = aiControlCard(state.data);
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sppop]'); if (!b) return; var k = b.getAttribute('data-sppop'), mk = e.target.closest('[data-spk]'), mo = mk ? mk.getAttribute('data-spk') : null; loadMod('season', function () { try { if (k === 'wx') YG.mods.season.openWx(state.data, mo); else YG.mods.season.openFlow(state.data); } catch (er) { modDiag('season', er); } }); });
+  // v5.19 ⚙️ AI 고르기: whichever AI the person uses (a signed-in tool, an API key, or one on their own PC).
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-aisetup]'); if (!b) return; loadMod('aisetup', function () { try { YG.mods.aisetup.open(b.getAttribute('data-aisetup') || ''); } catch (er) { modDiag('aisetup', er); } }); });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-aihelp]'); if (!b) return; var st = aiState.status || {}, err = st.error || st.askError || (st.ready === false ? 'not found' : ''); loadMod('aihelp', function () { try { YG.mods.aihelp.open(err); } catch (er) { modDiag('aihelp', er); } }); });
   function aiWrite(auto) { return aiFetch('POST', '/api/ai/write' + (auto ? '?auto=1' : '')); }
   function aiControlCard(d) {
@@ -10160,12 +10162,13 @@
     var line = busy ? '✍️ ' + esc(s.engine || 'AI') + '가 쓰는 중… ' + (s.seconds ? s.seconds + '초' : '') + ' <span class="ai-dots"><i></i><i></i><i></i></span>'
       : s.state === 'error' ? '⚠️ ' + esc(s.error || '실패했어요')
       : d.ai.writtenAt ? '마지막 글: ' + esc(d.ai.writtenAt) + (d.ai.engine ? ' · ' + esc(d.ai.engine) : '')
-      : s.ready === false ? 'AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 먼저 실행해 주세요.' : '아직 AI가 쓴 글이 없어요.';
-    return '<div class="card aibox slim" id="aiBox" title="신문 1면 · 팬 반응 · 기자회견 · 칼럼 · 상대 팬 반응 · 다큐 · 경기 기사 · 다음 경기 프리뷰 · 영입 한 줄 평 · 응원가를 내 AI가 써요. 내 PC의 AI 도구로만 써요."><div class="ai-head"><span class="ai-badge">AI</span><div><b>AI 기자실</b><span>' + line + '</span></div>'
+      : s.ready === false ? '연결된 AI가 없어요. ⚙️ AI 고르기에서 쓰는 AI를 골라 주세요.' : '아직 AI가 쓴 글이 없어요.';
+    return '<div class="card aibox slim" id="aiBox" title="신문 1면 · 팬 반응 · 기자회견 · 칼럼 · 상대 팬 반응 · 다큐 · 경기 기사 · 다음 경기 프리뷰 · 영입 한 줄 평 · 응원가를 내 AI가 써요. 내가 고른 AI(구독 로그인 · API 키 · 내 PC의 AI)로만 써요."><div class="ai-head"><span class="ai-badge">AI</span><div><b>AI 기자실</b><span>' + line + '</span></div>'
+      + '<button type="button" class="ghost ai-pick' + (s.ready === false ? ' warn' : '') + '" data-aisetup title="Claude · ChatGPT · Gemini · Grok · DeepSeek · OpenRouter · Ollama · LM Studio 중 내가 쓰는 AI 고르기">⚙️ AI 고르기' + (s.engine && s.ready !== false ? ' <small>' + esc(s.engine) + '</small>' : '') + '</button>'
       + '<button type="button" class="ghost ai-help' + (s.state === 'error' || s.ready === false || s.askError ? ' warn' : '') + '" data-aihelp title="로그인 실패 · 도구를 못 찾음 · 사용량 한도 같은 문제를 스스로 풀어 보는 방법">🛠️ 문제 해결</button>' + '<button type="button" class="primary" data-ai="write"' + (busy ? ' disabled' : '') + '>' + (busy ? '쓰는 중…' : '✍️ 지금 쓰기') + '</button></div>'
       + '<label class="ai-auto"><input type="checkbox" data-ai="auto"' + (aiAuto() ? ' checked' : '') + '> 경기가 끝나면 자동으로 쓰기 <em>(경기 기사 · 프리뷰 · 이번 호 신문 4개 면 · AI 사용량이 늘어요)</em></label>'
       + '<label class="ai-auto"><input type="checkbox" data-ai="toon"' + (toonAiOn() ? ' checked' : '') + '> 만평과 비서 대사도 AI가 새로 쓰기 <em>(경기마다 짧은 요청 2번 · 경기 중엔 안 써요)</em></label>'
-      + '<p class="ai-note">신문 1면 · 팬 반응 · 기자회견 · 칼럼 · 상대 팬 반응 · 다큐 · 경기 기사 · 다음 경기 프리뷰 · 영입 한 줄 평 · 응원가를 내 AI가 써요. 내 PC의 AI 도구로만 써요.'
+      + '<p class="ai-note">신문 1면 · 팬 반응 · 기자회견 · 칼럼 · 상대 팬 반응 · 다큐 · 경기 기사 · 다음 경기 프리뷰 · 영입 한 줄 평 · 응원가를 내 AI가 써요. 내가 고른 AI(구독 로그인 · API 키 · 내 PC의 AI)로만 써요.'
       + (s.pieces ? '<br>🆕 화면마다 있는 <b>🤖 AI 버튼</b>: 신문 4개 면 · 분석실 총평 · 커리어 북 · 이적 작전실 메모 · 라커룸 보고 · 레전드 이야기 · 말로 찾기' : '') + '</p></div>';
   }
   function aiPieceHtml(p, kicker) {

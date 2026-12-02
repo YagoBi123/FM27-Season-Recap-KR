@@ -235,6 +235,17 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Queue(body));
                         return;
                     }
+                    if (method == "POST" && path == "/api/match/tweak")
+                    {
+                        string body = ReadBody(stream, rest, length);
+                        Send(stream, 200, "application/json; charset=utf-8", TweakWrite.Queue(body));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/match/tweak")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", TweakWrite.Status);
+                        return;
+                    }
                     if (method == "POST" && path == "/api/match/pause")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Queue());
@@ -277,6 +288,16 @@ namespace SeasonReview
                         // AI edition: write now (the dashboard's button, or after a match when the person turned that on).
                         bool auto = target.Contains("auto=1");
                         Send(stream, 200, "application/json; charset=utf-8", AiStart?.Invoke(auto) ?? NoAi);
+                        return;
+                    }
+                    if (method == "POST" && (path == "/api/ai/setup" || path == "/api/ai/models" || path == "/api/ai/test"))
+                    {
+                        // v5.19 ⚙️ AI 고르기: save the choice, list a service's models, or try it once.
+                        string body = ReadBody(stream, rest, length);
+                        string json;
+                        try { json = path == "/api/ai/setup" ? AiApi.Save(body) : path == "/api/ai/models" ? AiApi.ModelsJson(body) : AiApi.TestJson(body); }
+                        catch (Exception e) { json = "{\"error\":" + System.Text.Json.JsonSerializer.Serialize(e.Message) + "}"; }
+                        Send(stream, 200, "application/json; charset=utf-8", json);
                         return;
                     }
                     if (method == "POST" && path == "/api/ai/ask")
@@ -366,6 +387,9 @@ namespace SeasonReview
                     return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
+                    return;
+                case "/api/ai/setup":
+                    Send(stream, 200, "application/json; charset=utf-8", AiApi.SetupJson());
                     return;
                 case "/api/ai":
                     Send(stream, 200, "application/json; charset=utf-8", AiStatus?.Invoke() ?? NoAi);

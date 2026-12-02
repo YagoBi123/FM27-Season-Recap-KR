@@ -39,6 +39,8 @@ namespace SeasonReview
         private string _club; private bool _homeSide;
 
         public bool Busy => _stage != Stage.Idle;
+        public static Il2CppSystem.Object LastTactic;
+        public static Dictionary<string, Il2CppSystem.Object> LastPeople;
 
         // v5.18.4: every few seconds while our match is live, a quiet dry look (no events sent) at the subs and
         // substitution windows left and at who sits in the bench slots, for the dashboard's 교체 bar and bench.
@@ -178,6 +180,9 @@ namespace SeasonReview
             string left = Text(_subsLeft), stops = Text(_stopsLeft);
             _lines.Add("남은 교체 " + (left ?? "?") + " · 남은 교체 기회 " + (stops ?? "?"));
             _lines.Add("명단 " + string.Join(", ", map.OrderBy(p => p.Value.Slot).Select(p => p.Value.Slot + ":" + p.Key)));
+            // Kept for the tactics tweaks (TweakWriter): our match tactic and the people in the slots.
+            LastTactic = _tacticRef;
+            LastPeople = map.ToDictionary(p => p.Key, p => p.Value.Person, StringComparer.Ordinal);
             if (_order.Watch)
             {
                 var seen = new SubWrite.Seen { Subs = int.TryParse(left, out int l) ? l : null, Stops = int.TryParse(stops, out int st) ? st : null };

@@ -5103,3 +5103,34 @@ body.celeb-held .celebrate,body.celeb-held #popAll{display:none!important}
 .kh-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 13px; min-width: 0; } .kh-k { flex: none; min-width: 34px; } .kh-w { min-width: 0; }
 .kh-row kbd, .kh-k kbd { font: 800 12px/1 ui-monospace, Consolas, monospace; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .06); }
 .kh-bad { display: block; font-style: normal; color: var(--bad); font-size: 12px; } .kh-acts { margin: 6px 0 0; } .kh-tip { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+/* v5.19 ⚙️ AI 고르기 */
+.aibox .ai-pick small { margin-left: 4px; color: var(--muted); font-weight: 700; font-size: 11px; }
+.aibox .ai-pick.warn { border-color: var(--acc); color: var(--acc); }
+.as-box { width: min(720px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.as-box h2 { margin: 0 0 4px; } .as-sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.as-box h4 { margin: 14px 0 8px; font-size: 12.5px; color: var(--muted); letter-spacing: .02em; }
+.as-now { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: rgba(var(--acc-rgb), .1); font-size: 13px; }
+.as-now b { font-size: 14px; } .as-warnb { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: #d64545; padding: 2px 7px; border-radius: 99px; }
+.as-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
+.as-tile { position: relative; display: flex; align-items: center; gap: 9px; text-align: left; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .03); color: var(--ink); cursor: pointer; min-height: 52px; }
+.as-tile:hover { border-color: rgba(var(--acc-rgb), .6); }
+.as-tile.sel-true { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); background: rgba(var(--acc-rgb), .08); }
+.as-tile.on::after { content: '사용 중'; position: absolute; top: -7px; right: 8px; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; background: var(--acc); color: var(--on-acc, #fff); }
+.as-tile i { font-style: normal; font-size: 20px; width: 26px; text-align: center; flex: none; }
+.as-tile span { display: flex; flex-direction: column; min-width: 0; flex: 1; } .as-tile b { font-size: 13.5px; } .as-tile small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-b { font-style: normal; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 99px; flex: none; }
+.as-b.y { background: rgba(46, 160, 90, .18); color: #3fb96f; } .as-b.n { background: rgba(var(--ov, 255, 255, 255), .08); color: var(--muted); }
+.as-detail { margin-top: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .035); }
+.as-detail h3 { margin: 0 0 4px; font-size: 16px; } .as-detail p { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.55; } .as-detail a { color: var(--acc); font-weight: 700; }
+.as-warn { color: #e0a43a !important; }
+.as-f { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; } .as-f > span { width: 54px; flex: none; font-size: 12px; font-weight: 800; color: var(--muted); }
+.as-f input { flex: 1; min-width: 0; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .05); color: var(--ink); font-size: 13px; font-family: inherit; }
+.as-f input:focus { outline: none; border-color: var(--acc); }
+.as-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.as-ok { color: #3fb96f !important; } .as-err { color: #e06060 !important; }
+.as-res { margin-top: 8px; padding: 9px 12px; border-radius: 10px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.as-res.ok { background: rgba(46, 160, 90, .12); } .as-res.bad { background: rgba(214, 69, 69, .12); }
+.as-res small { color: var(--muted); } .as-res q { flex-basis: 100%; color: var(--ink); } .as-res code { flex-basis: 100%; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+.as-foot { margin: 14px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.as-load { padding: 30px; text-align: center; color: var(--muted); }
+.ah-pick { float: right; margin-top: -34px; margin-right: 40px; }
