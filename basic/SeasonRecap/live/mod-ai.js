@@ -374,6 +374,130 @@
       } });
   }
 
+  // ══ 💬 비서와 대화 v2: free questions through the queue; the question picks the data drawers the coach reads ══
+  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 경기 기록실', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
+  function n1(v, k) { return v == null || v === '' || !isFinite(+v) ? '-' : (+v).toFixed(k == null ? 1 : k); }
+  var DRAWERS = [
+    ['squad', '선수단', /선수|누구|폼|평점|사기|컨디션|체력|계약|주전|후보|벤치|로테|포지션|공격수|수비수|미드|골키퍼|키퍼|에이스|부진|잘하|못하|기용|선발|교체|훈련|능력|성장|팔|방출/, function (d) {
+      var L = ['[선수단 전체] 이름 | 포지션 | 나이 | 출전(선발) | 골 | 도움 | 평점 | 사기 | 계약 끝 | 주급 | 부상'];
+      sq(d).forEach(function (p) { L.push('- ' + p.name + ' | ' + (Y.posName(p.pos) || p.pos || '') + ' | ' + (p.age || '') + ' | ' + (p.apps || 0) + '(' + (p.starts || 0) + ') | ' + (p.goals || 0) + ' | ' + (p.assists || 0) + ' | ' + n1(p.rating, 2) + ' | ' + (p.morale || '-') + ' | ' + (p.contract || '-') + ' | ' + (p.wageText || p.wage || '-') + (p.injured ? ' | 부상' : '')); });
+      return L;
+    }],
+    ['attrs', '선수 능력치', /능력치|스탯|속도|패스|슈팅|기술|피지컬|키|헤더|드리블|성장|잠재|어떤 선수|장단점|강점|약점/, function (d, q) {
+      var hit = sq(d).filter(function (p) { return q.indexOf(L(p.name)) >= 0 || q.indexOf(Y.cleanName(p.name)) >= 0; }).slice(0, 4);
+      if (!hit.length) return [];
+      return ['[보이는 능력치 (1~20)]'].concat(hit.map(function (p) { var a = p.attrs || {}; return '- ' + p.name + ': ' + Object.keys(a).slice(0, 40).map(function (k) { return k + ' ' + a[k]; }).join(', '); }));
+    }],
+    ['table', '순위표', /순위|우승|강등|승격|플레이오프|몇 위|승점|리그|경쟁|목표|가능|시즌/, function (d) {
+      var s = d.status || {}, L = ['[리그 순위표] ' + (d.division || '') + ' · 남은 경기 ' + (s.remaining != null ? s.remaining : '-') + (d.leagueObjective ? ' · 이사회 목표: ' + d.leagueObjective : '')];
+      (d.table || []).forEach(function (r) { L.push('- ' + r.pos + '위 ' + r.team + (r.mine ? ' (우리)' : '') + ' ' + r.played + '경기 ' + r.won + '승 ' + r.drawn + '무 ' + r.lost + '패 ' + r.gf + '득 ' + r.ga + '실 승점 ' + r.points + ' 최근 ' + (r.form || '') + (r.zone ? ' [' + r.zone + ']' : '')); });
+      return L;
+    }],
+    ['fixtures', '일정', /다음|일정|경기|상대|맞대결|언제|며칠|원정|홈|컵|대회/, function (d) {
+      var L = ['[다음 경기들]'];
+      (d.next || []).slice(0, 6).forEach(function (g) { var o = (d.table || []).filter(function (r) { return r.team === g.opp; })[0]; L.push('- ' + g.date + ' ' + (g.home ? '홈' : '원정') + ' vs ' + g.opp + ' (' + (g.comp || '') + ')' + (o ? ' 상대 ' + o.pos + '위 승점 ' + o.points + ' 최근 ' + (o.form || '') + ' ' + o.gf + '득 ' + o.ga + '실' : '') + ((g.meetings || []).length ? ' 이번 시즌 맞대결 ' + g.meetings.map(function (m) { return (m.home ? '홈 ' : '원정 ') + m.gf + '-' + m.ga; }).join(', ') : '')); });
+      try { var g0 = (d.next || [])[0], o0 = g0 && Y.matchOdds(Y.strengths(d), Y.myTeamName(d), g0.opp, g0.home); if (o0) L.push('- 다음 경기 야고비 확률: 승 ' + Math.round(o0.win * 100) + '% 무 ' + Math.round(o0.draw * 100) + '% 패 ' + Math.round(o0.loss * 100) + '%, 예상 스코어 ' + o0.score); } catch (e) { }
+      return L;
+    }],
+    ['matches', '지난 경기', /지난|어제|저번|경기력|xG|슈팅|점유|분석|왜 졌|왜 이겼|패배|승리|실점|득점|골/, function (d) {
+      var L = ['[최근 경기 기록 (야고비 기록실)]'], list = []; try { list = (Y.mcStore(d).list || []).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }).slice(0, 5); } catch (e) { }
+      list.forEach(function (r) {
+        var h = r.mineHome != null ? !!r.mineHome : r.home === d.club, S1 = (h ? r.hStats : r.aStats) || {}, S2 = (h ? r.aStats : r.hStats) || {}, men = ((h ? r.hMen : r.aMen) || []).slice().sort(function (a, b) { return (+b.rating || 0) - (+a.rating || 0); });
+        L.push('- ' + r.date + ' ' + (h ? '홈' : '원정') + ' vs ' + (h ? r.away : r.home) + ' ' + (h ? r.hs : r['as']) + '-' + (h ? r['as'] : r.hs) + (S1.ExpectedGoals != null ? ' xG ' + S1.ExpectedGoals + ':' + (S2.ExpectedGoals != null ? S2.ExpectedGoals : '-') : '') + (S1.TotalPossession != null ? ' 점유 ' + S1.TotalPossession + '%' : '') + (S1.TotalShots != null ? ' 슈팅 ' + S1.TotalShots + ':' + (S2.TotalShots || '-') : '') + (r.scorers ? ' 득점 ' + r.scorers : '') + (men.length ? ' · 평점 상위 ' + men.slice(0, 3).map(function (m) { return m.name + ' ' + m.rating; }).join(', ') + ' · 하위 ' + men.slice(-2).map(function (m) { return m.name + ' ' + m.rating; }).join(', ') : ''));
+      });
+      if (!list.length) (d.recent || []).slice(0, 6).forEach(function (m) { L.push('- ' + m.date + ' ' + (m.home ? '홈' : '원정') + ' vs ' + m.opp + ' ' + m.gf + '-' + m.ga); });
+      return L;
+    }],
+    ['live', '지금 경기', /지금|현재|교체|전술|하프|후반|전반|레드|퇴장|경고|어떻게 해|바꿔/, function (d) {
+      var m = d.liveMatch && d.liveMatch.match; if (!m || !m.live) return [];
+      var h = m.mineHome != null ? !!m.mineHome : m.home === d.club, S1 = (h ? m.hStats : m.aStats) || {}, S2 = (h ? m.aStats : m.hStats) || {};
+      var L = ['[지금 진행 중인 경기] ' + (m.time || '') + ' ' + (h ? '홈' : '원정') + ' vs ' + (h ? m.away : m.home) + ' ' + (h ? m.hs : m['as']) + '-' + (h ? m['as'] : m.hs) + ' · 팀 기록(우리/상대): ' + Object.keys(S1).map(function (k) { return k + ' ' + S1[k] + '/' + (S2[k] != null ? S2[k] : '-'); }).join(', ')];
+      ((h ? m.hMen : m.aMen) || []).forEach(function (x) { L.push('- 우리 ' + x.name + ' 평점 ' + (x.rating != null ? x.rating : '-') + (x.cond != null ? ' 체력 ' + x.cond + '%' : '') + (x.goals ? ' ' + x.goals + '골' : '') + (x.yellow ? ' 경고' : '') + (x.red ? ' 퇴장' : '')); });
+      return L;
+    }],
+    ['market', '이적·예산', /이적|영입|예산|돈|주급|재정|팔|매각|임대|스카우트|후보|보강|계약/, function (d) {
+      var m = d.market || {}, L = ['[이적·재정] 남은 이적 예산 ' + (m.transferBudget || '-') + ' · 주급 ' + (m.wages || '-') + ' / 예산 ' + (m.wageBudget || '-') + ' · 남은 주급 여유 ' + (m.wageLeft || '-') + ' · 이번 시즌 들어온 선수 ' + (m.arrivals || []).length + '명 나간 선수 ' + (m.departures || []).length + '명'];
+      var sc = Array.isArray(d.scouting) ? d.scouting : [];
+      sc.slice(0, 12).forEach(function (p) { L.push('- 영입 후보: ' + p.name + ' (' + (p.group || p.pos || '') + ', ' + (p.age || '') + '세, ' + (p.club || '') + ') ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 평점 ' + n1(p.rating, 2) + ' 몸값 ' + (p.valueMin || '?') + '~' + (p.valueMax || '?') + ' 주급 ' + (p.wageText || '-') + ' 계약 ' + (p.contract || '-')); });
+      return L;
+    }],
+    ['youth', '유소년', /유소년|유스|어린|신인|U21|U18|인테이크|유망주|데뷔/, function (d) {
+      var y = d.youth || {}, L = ['[유소년] ' + (y.previewTitle || '') + ' · 인테이크까지 ' + (y.intakeDays != null ? y.intakeDays + '일' : '-')];
+      (y.players || []).slice(0, 12).forEach(function (p) { L.push('- ' + p.name + ' (' + (p.group || p.pos || '') + ', ' + (p.age || '') + '세) ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 평점 ' + n1(p.rating, 2) + (p.team ? ' ' + p.team : '')); });
+      return L;
+    }],
+    ['people', '분위기·부상', /분위기|사기|불만|약속|라커|부상|다친|아픈|면담|칭찬/, function (d) {
+      var L = ['[라커룸·부상]'];
+      (d.injuries || []).forEach(function (i) { L.push('- 부상: ' + i.player + ' ' + (i.what || '') + ' ' + (i.duration || '')); });
+      (d.issues || []).forEach(function (i) { L.push('- 불만: ' + (i.player || '') + ' ' + (i.text || '')); });
+      (d.promises || []).forEach(function (p) { L.push('- 약속: ' + (p.player || '') + ' ' + (p.title || '') + (p.daysLeft != null ? ' ' + p.daysLeft + '일 남음' : '')); });
+      return L;
+    }]
+  ];
+  function chatPick(q) {
+    var on2 = DRAWERS.filter(function (x) { return x[2].test(q); }).map(function (x) { return x[0]; });
+    ['squad', 'fixtures'].forEach(function (k) { if (on2.indexOf(k) < 0) on2.push(k); }); // the coach always knows his players and the next games
+    return on2;
+  }
+  function chat(d, id, q, hist, who, extra) {
+    if (!on(d)) return false;
+    var keys = chatPick(q), parts = [], used = [];
+    DRAWERS.forEach(function (x) { if (keys.indexOf(x[0]) < 0) return; var L2 = []; try { L2 = x[3](d, q) || []; } catch (e) { L2 = []; } if (L2.length > 1 || (L2.length && x[0] === 'live')) { parts.push(L2.join('\n')); used.push(x[1]); } });
+    var text = '[비서] 이름: ' + who.name + ' · 말투: ' + who.tone + '\n[지난 대화]\n' + (hist || '(없음)') + '\n' + (extra ? '[더 아는 것]\n' + extra + '\n' : '') + parts.join('\n') + '\n[감독의 질문]\n' + q;
+    if (text.length > 11400) text = text.slice(0, 11000) + '\n…(자료가 길어 뒤는 줄였어요)\n[감독의 질문]\n' + q;
+    var task = '너는 감독의 전속 비서이자 오른팔이야(구단 스태프가 아니라 감독을 따라 클럽을 옮겨 다니는 개인 비서). 감독이 사무실에서 말을 걸었어. [지난 대화]를 이어서 마지막 질문에 비서로서 직접 대답해. 자료의 이름과 숫자를 근거로 구체적으로 짚고, 의견을 물으면 분명하게 네 의견을 말해. 자료에 없는 건 모른다고 하고 지어내지 마. [비서]의 말투를 끝까지 지켜. 감독 생각이 자료와 안 맞으면 근거를 들어 정중하게 반대해도 돼(무조건 맞장구치지 마). [비서가 기억하는 것]이 있으면 지켜. 감독이 앞으로 기억해 달라고 하거나 방침을 정하면 remember에 한 줄로 적어. 감독이 영입 보드 추가·선수 비교·화면 열기를 부탁하면 actions에 넣어(실제 실행은 감독이 버튼을 눌러야 돼). 대답은 2~6문장(필요하면 짧은 목록). 선수·팀 이름은 자료에 적힌 철자 그대로 써.'
+      + JSON_ONLY + '{ "text": "비서의 대답 (문단 사이는 빈 줄)", "points": ["바로 할 일이 있으면 1~3개, 없으면 빈 배열"], "players": ["대답에 나온 우리 선수 이름 (자료 철자 그대로)"], "teams": ["대답에 나온 팀 이름"], "follow": ["감독이 이어서 물어볼 만한 짧은 질문 2~3개"], "open": "관련 화면 하나: ' + Object.keys(VIEWS).join('|') + ' 또는 빈 문자열", "remember": "기억할 방침 한 줄 또는 빈 문자열", "actions": [{ "do": "shortlist|compare", "names": ["선수 이름"] }], "mood": "좋음|보통|걱정 (비서의 기분)" }';
+    ask(d, id, task, text, '비서 대답');
+    CHATSRC[id] = used;
+    return true;
+  }
+  function chatActs(o) { return arr(o && o.actions).filter(function (a) { return a && (a.do === 'shortlist' || a.do === 'compare') && arr(a.names).length; }).map(function (a) { return { do: a.do, names: arr(a.names).map(str).filter(Boolean).slice(0, 4) }; }).slice(0, 2); }
+  // Runs a request the coach wrote down, when the manager presses its button: Yagobi's own boards only, never the game.
+  function chatDo(d, o, k) {
+    var a = chatActs(o)[k]; if (!a) return;
+    var M = null; try { M = Y.scModel(d); } catch (e) { M = null; }
+    var all = M ? (M.all || M.pool || M.list || []) : [];
+    var find = function (n) { return all.filter(function (x) { var nm = x.name || (x.pl && x.pl.name) || ''; return nm === n || Y.cleanName(nm) === Y.cleanName(n) || L(nm) === L(n); })[0]; };
+    var hits = a.names.map(find).filter(Boolean), miss = a.names.filter(function (n) { return !find(n); });
+    if (a.do === 'shortlist') {
+      if (!hits.length) { Y.toast('📋', '영입 후보에서 못 찾았어요', miss.join(', ') + ' · 스카우팅 목록에 있는 선수만 넣을 수 있어요.'); return; }
+      var St = Y.scStore(d); hits.forEach(function (x) { if (!St.board[x.key]) St.board[x.key] = { st: 'scout', pr: 1, name: x.name || (x.pl && x.pl.name) || '', t: d.gameDate }; }); Y.scSave(d, St);
+      try { Y.state.scS = St; Y.state.scM = null; } catch (e) { }
+      Y.toast('📋', '영입 보드에 넣었어요', hits.map(function (x) { return L(x.name || x.pl.name); }).join(', ') + ' → 스카우팅 단계' + (miss.length ? ' · 못 찾음: ' + miss.join(', ') : ''));
+    } else {
+      if (hits.length < 1) { Y.toast('⚖️', '비교할 선수를 못 찾았어요', miss.join(', ')); return; }
+      Y.state.scCmp = hits.map(function (x) { return x.key; }).slice(0, 4); Y.state.scTab = 'cmp';
+      var ov = document.querySelector('.cc-ov'); if (ov) ov.remove();
+      Y.go('scout');
+    }
+  }
+  var CHATSRC = {};
+  ONDONE.chat = function () { try { Y.ccSync && Y.ccSync(); } catch (e) { } };
+  function chatState(id) { return writing(id) || BUSY === 'piece:' + id ? 'writing' : queuedAt(id) >= 0 ? 'queued' : ''; }
+  // The answer bubble: player/team names become links, faces for the players named, follow-up questions and the screen to open.
+  function chatHtml(d, o, id) {
+    if (!o) return '';
+    var S = sq(d), T = (d.table || []).map(function (r) { return r.team; }), nx = (d.next || [])[0];
+    var pl = arr(o.players).map(str).map(function (n) { return S.filter(function (p) { return p.name === n || Y.cleanName(p.name) === Y.cleanName(n) || L(p.name) === L(n); })[0]; }).filter(Boolean);
+    S.forEach(function (p) { if (pl.indexOf(p) < 0 && String(o.text || '').indexOf(p.name) >= 0) pl.push(p); });
+    var link = function (t) {
+      var h = esc(t), marks = [];
+      pl.forEach(function (p) { [p.name, L(p.name)].forEach(function (nm) { if (nm && nm.length > 2 && h.indexOf(esc(nm)) >= 0 && marks.indexOf(nm) < 0) { marks.push(nm); h = h.split(esc(nm)).join('\u0001' + marks.length + '\u0002'); } }); });
+      h = h.replace(/\u0001(\d+)\u0002/g, function (_, k) { var nm = marks[+k - 1], p = pl.filter(function (x) { return x.name === nm || L(x.name) === nm; })[0]; return '<a class="cc-ln" data-pid="' + esc(p ? p.name : nm) + '">' + esc(nm) + '</a>'; });
+      T.forEach(function (tm) { if (tm && tm.length > 1 && h.indexOf(esc(tm)) >= 0 && tm !== d.club) h = h.split(esc(tm)).join('<a class="cc-ln tm" data-ccteam="' + esc(tm) + '">' + esc(tm) + '</a>'); });
+      return h;
+    };
+    var ps = paras(o.text), pts = arr(o.points).map(str).filter(Boolean).slice(0, 3), fol = arr(o.follow).map(str).filter(Boolean).slice(0, 3), op = VIEWS[str(o.open)] ? str(o.open) : '';
+    var src = CHATSRC[id] || [], acts = chatActs(o);
+    return ps.map(function (t) { return '<p>' + link(t) + '</p>'; }).join('')
+      + (pts.length ? '<ul class="cc-pts">' + pts.map(function (t) { return '<li>' + link(t) + '</li>'; }).join('') + '</ul>' : '')
+      + (pl.length ? '<div class="cc-faces">' + pl.slice(0, 6).map(function (p) { return '<span data-pid="' + esc(p.name) + '" title="' + esc(Y.cleanName(p.name) + ' · ' + (p.pos || '') + ' · ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 · 평점 ' + n1(p.rating, 2)) + '">' + Y.faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(L(p.name)) + '</b><i>' + n1(p.rating, 1) + '</i></span>'; }).join('') + '</div>' : '')
+      + (fol.length || op ? '<div class="cc-next">' + (op ? '<button type="button" class="cc-go" data-ccgo="' + op + '">' + VIEWS[op] + ' 열기 →</button>' : '') + fol.map(function (t) { return '<button type="button" class="cc-fq" data-ccq="' + esc(clip(t, 80)) + '">' + esc(clip(t, 60)) + '</button>'; }).join('') + '</div>' : '')
+      + (acts.length ? '<div class="cc-acts">' + acts.map(function (a, k) { return '<button type="button" class="cc-act" data-ccact="' + esc(id) + '|' + k + '">' + (a.do === 'compare' ? '⚖️ 비교하기: ' : '📋 영입 보드에 넣기: ') + esc(a.names.map(function (n) { return L(n); }).join(', ')) + '</button>'; }).join('') + '</div>' : '')
+      + (str(o.remember) ? '<small class="cc-memo">📌 기억해 둘게요: ' + esc(clip(str(o.remember), 120)) + '</small>' : '')
+      + (src.length ? '<small class="cc-src">🔎 참고: ' + esc(src.join(' · ')) + '</small>' : '');
+  }
+
   // ══ 📚 a chapter of the career book (one per season) ══
   function bookChapter(d, r) {
     if (!on(d) || !r || !r.x) return '';
@@ -438,7 +562,7 @@
         });
         (S || []).forEach(function (s) { T.push('- 신호: ' + String(s[2]).replace(/<[^>]+>/g, '') + ' — ' + s[3]); });
         var nx = (d.next || [])[0]; if (nx) T.push('- 다음 경기: ' + nx.date + ' vs ' + nx.opp);
-        return { task: '너는 이 팀의 수석 코치 ' + Y.coachName() + '이야. 감독에게 라커룸 분위기를 보고해. 지금 공기가 어떤지, 먼저 챙길 선수와 이유, 감독이 할 일(면담·칭찬·출전 기회·재계약 이야기 같은 것)을 구체적으로. 사람 냄새 나게, 하지만 자료에 없는 사건은 지어내지 마.' + JSON_ONLY + '{ "title": "한 줄 보고", "text": "보고 2문단 (문단 사이는 빈 줄)", "points": ["선수 이름: 할 일" 3~5개] }', text: T.join('\n') };
+        return { task: '너는 이 팀의 비서 ' + Y.coachName() + '이야. 감독에게 라커룸 분위기를 보고해. 지금 공기가 어떤지, 먼저 챙길 선수와 이유, 감독이 할 일(면담·칭찬·출전 기회·재계약 이야기 같은 것)을 구체적으로. 사람 냄새 나게, 하지만 자료에 없는 사건은 지어내지 마.' + JSON_ONLY + '{ "title": "한 줄 보고", "text": "보고 2문단 (문단 사이는 빈 줄)", "points": ["선수 이름: 할 일" 3~5개] }', text: T.join('\n') };
       } });
   }
 
@@ -495,7 +619,7 @@
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq')) { e.preventDefault(); var d = Y.state.data; if (d) searchAsk(d, e.target.value); } }, true);
 
-  Y.mods.ai = { preview: preview,
+  Y.mods.ai = { preview: preview, chat: chat, chatDo: chatDo, chatHtml: chatHtml, chatState: chatState, VIEWS: VIEWS,
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,
     onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,
