@@ -13606,8 +13606,14 @@
   // v3 board centre (jacob's mockups, 2026-12-02): one broadcast bar — team-colour bands with the names, two big digits with
   // the competition's badge between them and the clock on a tab underneath; Europe gets the stadium-screen layout instead
   // (clock chip on top, big crests either side of big digits, scorers under each side). Same data as the old centre.
-  // default look: e · premium glass (jacob 2026-12-02 picked it); an older saved 'a' moves over once
-  function sbxBxStyle() { var v = 'e'; try { if (!localStorage.getItem('yagobi.sb.bx.r4')) { localStorage.setItem('yagobi.sb.bx.r4', '1'); if (localStorage.getItem('yagobi.sb.bx') === 'a') localStorage.removeItem('yagobi.sb.bx'); } v = localStorage.getItem('yagobi.sb.bx') || 'e'; } catch (e) { } return /^[a-g]$/.test(v) ? v : 'e'; }
+  // default look: e · premium glass (jacob 2026-12-02 picked it). The other looks and every animated skin are Y코인 shop items
+  // (body.ysk-sbst-<id>, jacob "나머지들도 바꿀수있게 기본 저렴한 코인으로"): the basic looks pick a layout, the richer skins draw on
+  // the band layout (a). Which skin is on is kept for the goal pop-up over the 3D match (its own window reads it).
+  var SBST_LOOK = { gloss: 'a', slim: 'd', split: 'f', minimal: 'g' };
+  function sbxSkin() { var m = /(?:^|\s)ysk-sbst-([a-z0-9]+)/.exec(document.body ? document.body.className : ''); return m ? m[1] : ''; }
+  // a skin bought or tried on in the shop shows at once (the board otherwise redraws only when the game's data changes)
+  try { window.addEventListener('yagobi:skins', function () { var v = sbxBxStyle(); [].forEach.call(document.querySelectorAll('.bx'), function (b) { var c = b.className.replace(/\bbxv-[a-z]\b/, 'bxv-' + v); if (c !== b.className) b.className = c; }); }); } catch (e) { }
+  function sbxBxStyle() { var k = sbxSkin(), v = !k || k === 'base' ? 'e' : SBST_LOOK[k] || 'a'; try { if (localStorage.getItem('yagobi.sb.skin') !== (k || 'base')) localStorage.setItem('yagobi.sb.skin', k || 'base'); } catch (e) { } return v; }
   function sbxBx(m, live, K, lg, gh, ga, ev, lt) {
     var rc = function (home) { var n = (ev || []).filter(function (e) { return e.k === 'red' && !!e.home === home; }).length; return n ? '<span class="bx-rc" title="퇴장 ' + n + '명">' + new Array(n + 1).join('<i></i>') + '</span>' : ''; };
     // a digit that just changed pops, a red card that just came flashes (for a few seconds, through the re-renders)
@@ -13725,7 +13731,7 @@
     var fin = /^(?:.*\s)?(?:결승|final)$|^결승|결승전/i.test(String(m.stage || '')) && !/준결승|semi|quarter/i.test(String(m.stage || '')), gl = live ? sbxGoal(m) : '';
     var LT = live ? sbxLower(m, ev) : '';   // event lower-third: drawn once, laid over the board (inside .bx) so the board never changes height
     var BM = bigmOf(null, m), bmi = bgmIntro(m, BM, live);
-    return '<div' + sbxAttrs(m, K).replace('class="', 'class="mtc-sb ' + (fin ? 'sbx-final ' : '') + (BM ? 'ybm ybm-' + BM.kind + ' ybm-h' + BM.heat + ' ' : '') + (bmi ? 'bgm-on ' : '') + (gl ? 'sbx-goal sbx-goal-' + gl + ' ' : '')) + '><span class="sbx-deco" aria-hidden="true"><i></i><i></i><i></i>' + (lg ? '<img class="sbx-wm" src="' + lg + '" alt="" onerror="this.remove()">' : '') + '</span><span class="sbx-tc h"></span><span class="sbx-tc a"></span>'
+    return '<div' + sbxAttrs(m, K).replace('class="', 'class="mtc-sb ' + (fin ? 'sbx-final ' : '') + (BM ? 'ybm ybm-' + BM.kind + ' ybm-h' + BM.heat + ' ' : '') + (bmi ? 'bgm-on ' : '') + (gl ? 'sbx-goal sbx-goal-' + gl + ' ' : '')) + '><span class="sbx-deco" aria-hidden="true"><i></i><i></i><i></i>' + (lg ? '<img class="sbx-wm" src="' + lg + '" alt="" onerror="this.remove()">' : '') + '</span><span class="ysk-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sbx-tc h"></span><span class="sbx-tc a"></span>'
       + (gl ? (function () { var hm = gl === 'h', who = ''; (ev || []).slice().reverse().some(function (e) { if (e.k === 'goal' && !!e.home === hm) { who = e.who ? cleanName(e.who) : ''; return true; } return false; }); return '<span class="sbx-gl ' + gl + '" aria-hidden="true">' + mcLogo(hm ? m.homeLogo : m.awayLogo, hm ? m.home : m.away) + '<b>GOAL</b><small>' + esc(who || (hm ? m.home : m.away)) + '</small></span>'; })() : '') + (BM ? '<span class="bgm-tag" title="' + esc(BM.label + (BM.sub !== BM.label ? ' · ' + BM.sub : '')) + '"><i>' + BM.icon + '</i><b>' + esc(BM.tag) + '</b>' + (BM.sub !== BM.label ? '<small>' + esc(BM.sub) + '</small>' : '') + '</span><span class="bgm-edge" aria-hidden="true"></span>' + bmi : fin ? '<span class="sbx-fin" aria-hidden="true">🏆 결승</span>' : '')
       + '<button type="button" class="sbx-sty" data-sbsty title="스코어보드 스타일 바꾸기 (대회별 · 올드스쿨 2012)">🎨</button>'
       + '<div class="sbx-old" aria-hidden="true"><span class="ob"><i></i></span><span class="on h">' + esc(m.home) + '</span><b class="os">' + hs + '<i>-</i>' + as + '</b><span class="on a">' + esc(m.away) + '</span><span class="oc">' + esc(live ? (String(m.time || '').replace(/\+.*$/, '') || 'LIVE') : '종료') + (live && /\+\s*\d+/.test(String(m.time || '')) ? '<em>+' + String(m.time).match(/\+\s*(\d+)/)[1] + '</em>' : '') + '</span></div>'
