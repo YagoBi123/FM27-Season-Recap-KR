@@ -5362,7 +5362,7 @@ html.co-tc-pink .ov-cb p, html.co-tc-pink .co-box .co-b p { color: #ffaad4; }
 /* v5.17.2 overlay popup style: the coach's line slides up, stays, slides back down */
 @keyframes ovPopLife { 0% { transform: translateY(110%); opacity: 0; } 5% { transform: translateY(0); opacity: 1; } 93% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(110%); opacity: 0; } }
 @keyframes ovPopIn { from { transform: translateY(110%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-#ovRoot.pop { overflow: hidden; } #ovRoot.pop #ovStrip { display: none; }
+#ovRoot.pop { overflow: hidden; display: inline-flex; flex-direction: column; } #ovRoot.pop #ovHead { order: 0; } #ovRoot.pop #ovChat { order: 1; } #ovRoot.pop #ovStrip { order: 2; }
 #ovRoot.pop .ov-coach { animation: ovPopIn .45s cubic-bezier(.2,.9,.25,1) both; }
 #ovRoot.pop .ov-coach[style*="--popd"] { animation: ovPopLife var(--popd, 10s) cubic-bezier(.2,.9,.25,1) both; }
 .tw-box.sp-box { display: block; } .sp-box .sp-body { display: block; }
@@ -5453,3 +5453,5 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 .lg-cnt { display: grid; grid-template-columns: 90px 1fr 36px; gap: 8px; align-items: center; margin: 6px 0; } .lg-cnt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lg-cnt em { font-style: normal; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
 .lg-cnt .bar { height: 8px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; } .lg-cnt .bar i { display: block; height: 100%; background: rgb(var(--acc-rgb)); border-radius: 6px; }
 .lg-p b, .lg-p em { display: block; width: 100%; } .lg-bd { flex-wrap: nowrap; white-space: nowrap; } .lg-team:not(.big) .lg-bd i { font-size: 10px; padding: 1px 3px; } .lg-team:not(.big) .lg-bd i.g { display: none; }
+/* v5.17.6: pop style keeps the numbers; the coach line rises from behind them */
+#ovRoot.pop #ovStrip { position: relative; z-index: 2; background: linear-gradient(180deg, #131a28, #0b101a); } #ovRoot.pop #ovChat { position: relative; z-index: 1; }
