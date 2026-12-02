@@ -6560,3 +6560,7 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .mtc-live .msr > b.u { text-align: right; } .mtc-live .msr > b.t { text-align: left; }
 .sbx-l1 .sbx-hl, .sbx-facup .sbx-hl, .sbx-friendly .sbx-hl { --hl: #9a6a00; } .sbx-l1 .sbx-hl.on, .sbx-facup .sbx-hl.on, .sbx-friendly .sbx-hl.on { --hl: #d01818; }
 @media (prefers-reduced-motion: reduce) { .sbx-hl * { animation: none !important; } }
+
+/* v5.18.5: caption kept on for the whole match ('경기 내내'): an old line or the quiet line sits dimmer. */
+html.overlay #ovRoot.cap.idle { opacity: .72; }
+html.overlay #ovRoot.cap.idle p { font-weight: 500; color: #c9d1de; }
