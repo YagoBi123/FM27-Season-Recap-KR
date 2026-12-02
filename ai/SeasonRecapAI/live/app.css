@@ -7217,3 +7217,6 @@ html.overlay.cofr-laurel #ovRoot.cap .cap-ph .co-av:after, html.overlay.cofr-tro
 @media (prefers-reduced-motion: reduce) { .bgm-edge, .bgm-tag::before, .bgm-in, .bgm-in *, .bgm-in::before, .mtc-sb.ybm-derby .sbx-deco::after { animation-duration: .01s !important; } }
 .mtc-sb.ybm-survival::after { top: auto !important; }
 .mtc-sb.ybm:has(> .bx.scr) { padding-top: 40px; }
+.bgm-w i u { text-decoration: none; margin-left: 8px; padding-left: 9px; border-left: 1px solid rgba(255,255,255,.35); font-size: 12px; font-weight: 800; font-style: italic; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.bgm-w b.lg { font-size: 40px; letter-spacing: .03em; }
+@media (max-width: 760px) { .bgm-w b.lg { font-size: 24px; } }
