@@ -14156,7 +14156,24 @@
     var L = Object.keys(by).map(function (k) { var b = by[k]; b.role = top(b.roles); b.pos = top(b.poss); if (b.pos && MR_ROLE[b.pos] !== b.role) b.pos = Object.keys(b.poss).filter(function (q) { return MR_ROLE[q] === b.role; }).sort(function (x, y) { return b.poss[y] - b.poss[x]; })[0] || null; b.ysA = b.ys / b.n; b.fmA = b.fmN ? b.fm / b.fmN : null; return b; }).filter(function (b) { return b.n >= need && sq[b.k]; });
     if (L.length < 11) return null;
     var M = mainSlots(d); if (!M) return null;
-    return { fm: xiFill(M.slots, L, 'fmA'), ys: xiFill(M.slots, L, 'ysA'), formation: M.name, games: recs.length };
+    return { fm: xiSideFix(d, xiFill(M.slots, L, 'fmA')), ys: xiSideFix(d, xiFill(M.slots, L, 'ysA')), formation: M.name, games: recs.length };
+  }
+  // Match records only say "CB", not which side, so two centre-backs land by rating. When the current tactic shows
+  // where a picked player actually lines up (DCL vs DCR), swap them inside slots of the same position to match.
+  function xiSideFix(d, out) {
+    var lu = d.lineup || [], ls = sidesOf(lu), known = {};
+    lu.forEach(function (s, i) { if (s && s.name) known[cleanName(s.name)] = ls[i]; });
+    var groups = {};
+    out.forEach(function (sl, i) { if (sl.b) { var g = posName(sl.pos) + '|' + sl.line; (groups[g] = groups[g] || []).push(i); } });
+    Object.keys(groups).forEach(function (g) {
+      var ix = groups[g]; if (ix.length < 2) return;
+      var bs = ix.map(function (i) { return out[i].b; });
+      if (!bs.every(function (b) { return known[b.k] != null; })) return;
+      var slotsBySide = ix.slice().sort(function (x, y) { return (out[x].side || 0) - (out[y].side || 0); });
+      bs.sort(function (x, y) { return known[x.k] - known[y.k]; });
+      slotsBySide.forEach(function (i, j) { out[i].b = bs[j]; });
+    });
+    return out;
   }
   // One light pitch for every best-XI view: rows from the tactic's own lines, players placed left to right by side.
   function xiPitchHtml(slots, cell, cls) {
