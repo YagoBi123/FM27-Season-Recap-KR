@@ -287,7 +287,7 @@ namespace Yagobi
                             if (f != _popFg && f != IntPtr.Zero && IsFm(f) && _popFg != IntPtr.Zero && !IsFm(_popFg)) { Pop(false); YLog.Write("하이라이트: 사용자가 FM을 고름"); return; }
                             if (f != IntPtr.Zero) _popFg = f;
                             if (IsFm(f) && IsIconic(f)) { Pop(false); return; }
-                            bool other = f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f);
+                            bool other = f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f) && !IsOverlayApp(f);
                             // A window that only flashes in front (taskbar, a toast, a tool's overlay) must not end it: wait ~1.2 s.
                             if (!other) _otherN = 0; else if (++_otherN < 3) return;
                             if (other)
@@ -372,6 +372,13 @@ namespace Yagobi
             foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
                 foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (pr.MainWindowHandle != IntPtr.Zero) return pr.MainWindowHandle;
             return IntPtr.Zero;
+        }
+        // Game overlays (Xbox Game Bar, NVIDIA, Razer, Logitech, FPS counters) take the front window without being an app the
+        // user went to: they never count as "another app in front".
+        private static bool IsOverlayApp(IntPtr w)
+        {
+            string n = ProcName(w).ToLowerInvariant();
+            return n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost";
         }
         private static bool IsMine(IntPtr w)
         {
