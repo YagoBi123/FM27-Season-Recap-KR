@@ -4551,3 +4551,6 @@ html.overlay #ovRoot.cap p, html.overlay #ovRoot.cap p.cap-o { display: block; -
 .sbx-clk.pso small { color: #fff !important; opacity: 1; font-weight: 900; }
 .sbx-clk.pso .sbx-psc { font-size: 15px; padding: 0 8px; border-radius: 6px; background: rgba(0,0,0,.28); }
 .sbx-clk.pso u { background: #fff !important; animation: sbxHlBlink 1s steps(2, start) infinite; }
+/* v5.18.5 (jacob: "동시에 끄는 버튼 사라짐"): with pop-ups side by side, 모두 닫기 sits centred right under them */
+body.pop-group .celebrate.pop-slot.pop-multi > * { max-height: 84vh; }
+body.pop-group #popAll { top: auto !important; bottom: 3vh !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; z-index: 9600; box-shadow: 0 8px 24px rgba(0,0,0,.45); }

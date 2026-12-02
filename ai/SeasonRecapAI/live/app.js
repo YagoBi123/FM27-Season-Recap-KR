@@ -2489,8 +2489,17 @@
   var celebOpen = 0;
   function celebSlots() {
     var boxes = [].filter.call(document.querySelectorAll('.celebrate.pop-slot'), function (b) { return !b.classList.contains('out'); });
-    boxes.forEach(function (b, i) { b.style.left = (i * 100 / boxes.length) + '%'; b.style.width = (100 / boxes.length) + '%'; b.classList.toggle('pop-multi', boxes.length > 1); });
+    // v5.18.5 (jacob: "둘 사이가 너무 멀고"): side-by-side pop-ups sit together in the middle as one group (at most
+    // ~700px each), not one per half of a wide screen; 모두 닫기 sits right under the group.
+    var n = boxes.length, W = n > 1 ? Math.min(Math.floor(window.innerWidth / n), 700) : 0;
+    boxes.forEach(function (b, i) {
+      if (n > 1) { b.style.left = 'calc(50% - ' + (n * W / 2) + 'px + ' + (i * W) + 'px)'; b.style.width = W + 'px'; }
+      else { b.style.left = '0%'; b.style.width = '100%'; }
+      b.classList.toggle('pop-multi', n > 1);
+    });
+    document.body.classList.toggle('pop-group', n > 1);
   }
+  window.addEventListener('resize', function () { try { celebSlots(); } catch (e) { } });
   function nextCelebration() {
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
