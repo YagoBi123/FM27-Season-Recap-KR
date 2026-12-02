@@ -159,7 +159,7 @@ namespace SeasonReview
         private static string GroupFromText(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
-            string t = text.Trim().ToUpperInvariant();
+            string t = KoreanToCodes(text).Trim().ToUpperInvariant();
             // The first position listed is the best one ("AM (RL), ST (C)").
             int comma = t.IndexOf(',');
             if (comma > 0) t = t.Substring(0, comma);
@@ -202,6 +202,26 @@ namespace SeasonReview
                 "M" => centre ? "CM" : "W",
                 _ => null,
             };
+        }
+
+        /// <summary>v5.18.5: the Korean game's position text ("공격형 미드필더 (좌우중)", "공미 (중)") as the English codes.</summary>
+        private static string KoreanToCodes(string text)
+        {
+            if (!text.Any(c => c >= '\uAC00' && c <= '\uD7A3')) return text;
+            string t = System.Text.RegularExpressions.Regex.Replace(text, @"\(([^)]*)\)", m =>
+            {
+                string sd = m.Groups[1].Value;
+                foreach (var (from, to) in new[] { ("중앙", "C"), ("가운데", "C"), ("중", "C"), ("왼쪽", "L"), ("왼", "L"), ("좌", "L"), ("오른쪽", "R"), ("오른", "R"), ("우", "R") })
+                    sd = sd.Replace(from, to);
+                return "(" + new string(sd.Where(c => c == 'C' || c == 'L' || c == 'R').ToArray()) + ")";
+            });
+            foreach (var (pattern, code) in new[]
+            {
+                ("골키퍼|골", "GK"), ("스위퍼", "SW"), ("윙백", "WB"), (@"수비형\s*미드필더|수비형\s*미드|수미", "DM"), (@"공격형\s*미드필더|공격형\s*미드|공미", "AM"),
+                (@"센터백|중앙\s*수비수", "D (C)"), (@"풀백|측면\s*수비수", "D (RL)"), ("수비수|수", "D"), ("윙어|윙", "AM (RL)"), ("미드필더|미드|미", "M"), ("스트라이커|공격수|스트|공", "ST"),
+            })
+                t = System.Text.RegularExpressions.Regex.Replace(t, pattern, code);
+            return t;
         }
 
         /// <summary>The card overall for the player's group, or null without attributes.</summary>
