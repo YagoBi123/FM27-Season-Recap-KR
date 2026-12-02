@@ -56,21 +56,23 @@
     if (!r) { Y.toast('🤖', 'AI에게 줄 자료가 아직 없어요', '경기를 조금 더 치른 뒤 다시 눌러 주세요.'); return; }
     ask(d, id, r.task, r.text, r.label || (c && c.what));
   }
+  var INFLIGHT = false;
   function pump() {
     if (RETRY) { clearTimeout(RETRY); RETRY = null; }
     if (!Q.length || BUSY) return;
     if (ST && ST.asking) return; // another request is running (a diary, the coach chat…): the status will call us again
-    var j = Q[0]; BUSY = 'piece:' + j.id;
+    var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; // v5.18.0: a status poll that lands before the server took the request must not count as done
     fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'piece', id: j.id, task: j.task, text: j.text }) })
       .then(function (r) { return r.json(); })
       .then(function (s) {
+        INFLIGHT = false;
         if (!s) throw new Error('no answer');
-        if (s.asking === 'piece:' + j.id) { Q.shift(); }
-        else if (!s.asking && s.askError) { Q.shift(); BUSY = null; Y.toast('⚠️', 'AI 요청 실패', s.askError); }
+        if (s.asking === 'piece:' + j.id) { if (Q[0] === j) Q.shift(); }
+        else if (!s.asking && s.askError) { if (Q[0] === j) Q.shift(); BUSY = null; Y.toast('⚠️', 'AI 요청 실패', s.askError); }
         else { BUSY = null; RETRY = setTimeout(pump, 6000); } // busy with something else: try again soon
         Y.aiFeed(s);
       })
-      .catch(function () { BUSY = null; RETRY = setTimeout(pump, 8000); });
+      .catch(function () { INFLIGHT = false; BUSY = null; RETRY = setTimeout(pump, 8000); });
   }
   function onStatus(d, s) {
     if (!s) return '';
@@ -78,7 +80,7 @@
     d = Y.state.data || d;
     // Copy every finished piece into the store (they also stay in the season's file on the PC).
     if (d && s.answers) Object.keys(s.answers).forEach(function (k) { if (/^piece:/.test(k)) { var a = s.answers[k]; if (a && a.data && (store(d)[k.slice(6)] || {}).raw !== a.data) keep(d, k.slice(6), a); } });
-    if (BUSY && s.asking !== BUSY) {
+    if (BUSY && !INFLIGHT && s.asking !== BUSY) {
       var id = BUSY.slice(6), a = s.answers && s.answers[BUSY]; BUSY = null;
       var kept = a && a.data && d ? keep(d, id, a) : null;
       if (kept && ONDONE[family(id)]) { try { ONDONE[family(id)](d, id, kept.o); } catch (e) { Y.diag('ai.done ' + id, e); } }

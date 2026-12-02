@@ -496,6 +496,7 @@ namespace Yagobi
         private bool _overlayStarting;
         private DateTime _overlayStartAt;
         private string _overlayAsked;
+        private bool _envWaitLogged;
         private OverlayForm _overlayStartForm;
 
         /// <summary>The panel over the 3D match (the page asks for it while our match is on and the user turned it on).</summary>
@@ -518,7 +519,7 @@ namespace Yagobi
         private async void SetOverlay(bool on, string place)
         {
             // v5.17.7: the page repeats "on" every 15 s; with the panel up and the same place nothing is done.
-            if (on && _overlay != null && _overlayWanted && place == _overlayAsked) return;
+            if (on && _overlay != null && !_overlay.IsDisposed && _overlayWanted && place == _overlayAsked) return;
             _overlayAsked = on ? place : null;
             _overlayWanted = on;
             if (on && place != null) _overlayPlace = place;
@@ -537,8 +538,9 @@ namespace Yagobi
                     if (_overlay != null) { var old = _overlay; _overlay = null; old.Close(); old.Dispose(); YLog.Write("경기 화면 오버레이 끔"); }
                     return;
                 }
+                if (_overlay != null && _overlay.IsDisposed) { _overlay = null; YLog.Write("경기 화면 오버레이: 창이 닫혀 있어서 다시 만듦"); }
                 if (_overlay != null) { _overlay.SetPlace(place); return; }
-                if (_environment == null) { YLog.Write("경기 화면 오버레이 대기: 화면 엔진이 아직 준비 안 됨"); return; }
+                if (_environment == null) { if (!_envWaitLogged) { _envWaitLogged = true; YLog.Write("경기 화면 오버레이 대기: 화면 엔진이 아직 준비 안 됨"); } return; }
                 // v5.17.7: a start that never finished (seen on a PC: no panel for a whole match) is dropped after
                 // 20 seconds and made again; the page asks again every 15 seconds while it wants the panel.
                 if (_overlayStarting)

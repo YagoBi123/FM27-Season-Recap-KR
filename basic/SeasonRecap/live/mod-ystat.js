@@ -32,7 +32,7 @@
   }
   function n(v) { v = +v; return isFinite(v) ? v : 0; }
   function posOf(p) { var v = Math.floor(n((p.x || {}).Position)) % 32768; for (var i = 0; i < BITS.length; i++) if (v & BITS[i][0]) return BITS[i][1]; return ''; }
-  function mins(p) { var x = p.x || {}, mt = x.MatchTime; if (mt == null) return 90; mt = n(mt); return x.Position ? Math.max(1, Math.min(90, mt)) : Math.max(1, 90 - mt); }
+  function mins(p) { var x = p.x || {}, mt = x.MatchTime; if (mt == null) return 90; if (x.Position && p.yellow && !p.red && p._mtOff !== true && p.off == null) return 90; /* a booking minute, not a substitution */ mt = n(mt); return x.Position ? Math.max(1, Math.min(90, mt)) : Math.max(1, 90 - mt); }
   function stats(p, sc, conc) {
     var x = p.x || {}, g = function (k) { return n(x[k]); }, s = {};
     s['90min Adjuster'] = mins(p) / 90;

@@ -52,27 +52,70 @@
   function setView(v, html) { if (v._yagobiHtml === html && v.firstChild && v.firstChild === v._yagobiFirst) return; v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } }
   // Side-by-side card columns: when one column ends far above the other, cards from the bottom of the long one
   // move under the short one, so no half of the screen stays empty. The first card of a column never moves.
+  // v5.18.0 (jacob: "네모들이 딱딱 맞아떨어졌으면"): the columns of a screen line up.
+  //  1. Balance once: a card may move from the tallest column to the shortest, but the move is remembered per
+  //     screen and window width and only re-applied after a redraw, never worked out again on every new data
+  //     (cards hopping between columns on each update looked like a card appearing and disappearing).
+  //  2. Line up: cards whose tops are close in neighbouring columns start on the same line, and the last card of
+  //     each column reaches the bottom of the tallest one. Only min-height grows: nothing is cut or hidden.
+  function balSig(card) { var h = card.querySelector('h3, h4, .kpi > span, small'); return (card.className || '').split(' ').slice(0, 3).join('.') + '|' + (h ? (h.textContent || '').trim().slice(0, 16) : ''); }
+  function colGroups(cols, stacks) {
+    var colsBy = {}, keys = [];
+    stacks.forEach(function (st) { var r = st.getBoundingClientRect(), k = Math.round(r.left / 8); if (!colsBy[k]) { colsBy[k] = { left: r.left, top: r.top, bottom: r.bottom, stacks: [] }; keys.push(k); } colsBy[k].stacks.push(st); colsBy[k].bottom = Math.max(colsBy[k].bottom, r.bottom); });
+    return keys.sort(function (x, y) { return colsBy[x].left - colsBy[y].left; }).map(function (k) { return colsBy[k]; });
+  }
   function balanceCols(v) {
     if (!v || !v.offsetParent) return;
     try { [].forEach.call(v.querySelectorAll('.bf-rows'), function (box) { var btn = box.parentNode.querySelector('.bf-moreb'); if (!btn) return; var open = box.classList.contains('open'), over = open || box.scrollHeight > box.clientHeight + 4 || !!box.querySelector('.bf-more.c1'); btn.hidden = !over; box.classList.toggle('clip', over && !open); }); } catch (e) { }
-    [].forEach.call(v.querySelectorAll('.cols'), function (cols) {
+    var W = Math.round(window.innerWidth / 40), memo = state.balMemo || (state.balMemo = {});
+    [].forEach.call(v.querySelectorAll('.cols'), function (cols, ci) {
       if (/\b(eq|diarycols|predtop)\b/.test(cols.className)) return;
       var stacks = [].filter.call(cols.querySelectorAll('.stack'), function (st) { return st.closest('.cols') === cols; });
       if (stacks.length < 2) return;
-      for (var guard = 0; guard < 40; guard++) {
-        var colsBy = {}, keys = [];
-        stacks.forEach(function (st) { var r = st.getBoundingClientRect(), k = Math.round(r.left / 8); if (!colsBy[k]) { colsBy[k] = { top: r.top, bottom: r.bottom, stacks: [] }; keys.push(k); } colsBy[k].stacks.push(st); colsBy[k].bottom = Math.max(colsBy[k].bottom, r.bottom); colsBy[k].top = Math.min(colsBy[k].top, r.top); });
-        if (keys.length < 2) return;
-        var list = keys.map(function (k) { return colsBy[k]; }), tall = list[0], short = list[0];
-        list.forEach(function (c) { if (c.bottom > tall.bottom) tall = c; if (c.bottom < short.bottom) short = c; });
-        if (tall === short) return;
-        var from = tall.stacks[tall.stacks.length - 1], card = from.lastElementChild;
-        if (!card || (from.children.length < 2 && tall.stacks.length < 2)) return;
-        var h = card.getBoundingClientRect().height + 14;
-        if (short.bottom + h >= tall.bottom - 30) return;
-        short.stacks[short.stacks.length - 1].appendChild(card);
+      // undo our own stretching first, so the heights below are the cards' own
+      [].forEach.call(cols.querySelectorAll('[data-alh]'), function (c) { c.style.minHeight = ''; c.removeAttribute('data-alh'); });
+      var key = (v.id || '') + ':' + ci + ':' + W, M = null;
+      if (cols.__balDone !== key) {
+        cols.__balDone = key;
+        // the same cards as last time (in the order the page drew them) → the same moves; other cards → work it out again
+        var sigs = stacks.map(function (st) { return [].map.call(st.children, balSig).join(','); }).join('/');
+        M = memo[key] && memo[key].sigs === sigs ? memo[key].M : null;
+        if (M) {   // the same moves as before, in order
+          M.forEach(function (mv) { var to = stacks[mv.to]; if (!to) return; var card = [].filter.call(cols.querySelectorAll('.stack > *'), function (c) { return balSig(c) === mv.sig && stacks.indexOf(c.parentNode) !== mv.to; })[0]; if (card) to.appendChild(card); });
+        } else {
+          M = [];
+          for (var guard = 0; guard < 40; guard++) {
+            var list = colGroups(cols, stacks); if (list.length < 2) break;
+            var tall = list[0], short = list[0];
+            list.forEach(function (c) { if (c.bottom > tall.bottom) tall = c; if (c.bottom < short.bottom) short = c; });
+            if (tall === short) break;
+            var from = tall.stacks[tall.stacks.length - 1], card = from.lastElementChild;
+            if (!card || (from.children.length < 2 && tall.stacks.length < 2)) break;
+            var h = card.getBoundingClientRect().height + 14;
+            if (short.bottom + h >= tall.bottom - 30) break;
+            var dst = short.stacks[short.stacks.length - 1]; dst.appendChild(card); M.push({ sig: balSig(card), to: stacks.indexOf(dst) });
+          }
+          memo[key] = { sigs: sigs, M: M };
+        }
       }
+      try { alignCols(cols, stacks); } catch (e) { }
     });
+  }
+  function alignCols(cols, stacks) {
+    var groups = colGroups(cols, stacks); if (groups.length < 2) return;
+    var cardsOf = function (g) { var L = []; g.stacks.forEach(function (st) { [].forEach.call(st.children, function (c) { if (c.offsetHeight > 0) L.push(c); }); }); return L; };
+    var grow = function (c, px) { if (!c || px <= 1) return; var h = c.getBoundingClientRect().height; c.style.minHeight = Math.round(h + px) + 'px'; c.setAttribute('data-alh', '1'); };
+    // start lines: a card that starts a little lower than one beside it pulls that column's card above it down
+    for (var pass = 0; pass < 4; pass++) {
+      var all = []; groups.forEach(function (g, gi) { cardsOf(g).forEach(function (c, i, arr) { all.push({ c: c, g: gi, prev: i ? arr[i - 1] : null, top: c.getBoundingClientRect().top }); }); });
+      var moved = false;
+      all.forEach(function (x) { all.forEach(function (y) { if (moved || x.g === y.g || !y.prev) return; var dt = x.top - y.top; if (dt > 2 && dt < 90 && y.prev.parentNode === y.c.parentNode) { grow(y.prev, dt); moved = true; } }); });
+      if (!moved) break;
+    }
+    // bottoms: every column ends on the same line (only when the gap is small enough to look intended)
+    var bottoms = groups.map(function (g) { var L = cardsOf(g); return L.length ? L[L.length - 1] : null; }), maxB = 0;
+    bottoms.forEach(function (c) { if (c) maxB = Math.max(maxB, c.getBoundingClientRect().bottom); });
+    bottoms.forEach(function (c) { if (!c) return; var gap = maxB - c.getBoundingClientRect().bottom; if (gap > 1 && gap < 360) grow(c, gap); });
   }
   var balanceTimer = null;
   function balanceSoon(ms) { clearTimeout(balanceTimer); balanceTimer = setTimeout(function () { try { var v = document.querySelector('.view.on'); if (v) balanceCols(v); } catch (e) { } }, ms || 60); }
@@ -161,7 +204,7 @@
       if (v.html != null) state.htmlVersion = v.html;
       state.problem = v.problem || '';
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
-      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load(); }
+      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().catch(function (e) { state.seenVersion = 0; throw e; }); } // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
     }).catch(function () {
       state.fails++;
@@ -391,7 +434,7 @@
     try {
       var st = e.state, cur = navLast.split('|');
       var stay = function () { try { history.pushState({ y: 1, mode: cur[0] || 'live', view: cur[1] || state.view }, ''); } catch (er) { } };
-      var pop = document.querySelector('.tw-ov, .pp-ov, .wn-ov, .bm-ov, .celebrate');
+      var pop = document.querySelector('.tw-ov:not(.mon-ov), .pp-ov, .wn-ov, .bm-ov, .celebrate');
       var x = pop ? pop.querySelector('.tw-x, .cb-x, .bmp-x, .wn-x') : null;
       if (x) { x.click(); stay(); return; }
       if (!st || !st.y || st.guard || !st.view) { stay(); return; }
@@ -569,10 +612,12 @@
     state.bfFull = bfParts.main || '';
     if (bfParts.main && bfParts.main.indexOf('bf-row') > 0) bfParts.main = bfParts.main.replace('card brief nb-info', 'card brief nb-info cmp').replace('class="bf-rows open"', 'class="bf-rows"').replace('<small>부상 · 약속 · 라커룸 · 계약 · 올려 두면 설명</small>', '<small class="nb-all" data-bfall="1">전체 보기 →</small>');
     var mdayHtml = safeCard(function () { return matchdayCard(d, matchToday); });
-    if (coStrip && mdayHtml && mdayHtml.indexOf('</h3>') > 0) { mdayHtml = mdayHtml.replace('</h3>', '</h3>' + coStrip); coStrip = ''; }
-    // jacob: the freed top-right slot holds "our numbers": scorers · assists TOP 3 with the budget chip beside it.
-    if (kL === 'merged') { kL = coStrip ? '<div class="kpi kpi-coach cs-solo">' + coStrip + '</div>' : ''; if (!kL && (kTop || moneyChip)) { kL = '<div class="kpi kpi-ours">' + (kTop ? kTop.replace(/^<div class="kpi /, '<div class="ko-top kpi ') : '') + moneyChip + '</div>'; oursUp = true; } }
-    if (oursUp) { k3 = [kPace].filter(Boolean); kStrip = k3.length ? '<div class="kpis kp3s c' + k3.length + '">' + k3.join('') + '</div>' : ''; }
+    // v5.18.0 (jacob: "다음경기에 포함해놓은 수석코치말을 빼는거"): the coach's word leaves the next-match card and takes the
+    // top-right slot with the budget chip beside it; the scorers · assists TOP 3 moved up into the season strip.
+    var top3Up = /td-top3/.test(tdHtml || '');
+    if (kL === 'merged') { kL = coStrip ? '<div class="kpi kpi-coach cs-solo' + (moneyChip ? ' kc-wm' : '') + '">' + coStrip + moneyChip + '</div>' : ''; if (kL && (moneyChip || top3Up)) oursUp = true; if (!kL && (kTop || moneyChip)) { kL = '<div class="kpi kpi-ours">' + (kTop ? kTop.replace(/^<div class="kpi /, '<div class="ko-top kpi ') : '') + moneyChip + '</div>'; oursUp = true; } }
+    if (top3Up && !oursUp) { k3 = k3.filter(function (x) { return x !== kTop; }); kStrip = k3.length ? '<div class="kpis kp3s c' + k3.length + '">' + k3.join('') + '</div>' : ''; }
+    if (oursUp) { k3 = [kPace, top3Up || /ko-top/.test(kL) ? '' : kTop, /kc-money/.test(kL) ? '' : moneyKpi].filter(Boolean); kStrip = k3.length ? '<div class="kpis kp3s c' + k3.length + '">' + k3.join('') + '</div>' : ''; }
     // The next match leads the side, with the fixture list beside it; the team news takes the place the match card had.
     var topLead = !matchToday && mdayHtml ? mdayHtml : bfParts.main, infoLow = topLead === bfParts.main ? '' : bfParts.main;
     var nextCard = bfParts.next ? '<div class="card nb-next">' + bfParts.next.replace('<h4>다음 일정</h4>', '<h3>다음 일정' + ((d.next || []).length ? '<small>앞으로 ' + Math.min(4, (d.next || []).length) + '경기</small>' : '') + paperBtn(d, (d.next || [])[0]) + '</h3>') + oppX(d) + '</div>' : '';
@@ -807,12 +852,12 @@
   function tableCache(d) {
     if (!d || !(d.career || d.club)) return;
     var k = careerKey(d, 'tablelast'), rows = d.table || [];
-    if (rows.length >= 4) { if (!d._tableOld) { var t = state.tblSaved; if (t !== d.version) { state.tblSaved = d.version; saveJson(k, { season: d.season || '', date: d.gameDate || '', club: d.club || '', table: rows }); } } return; }
+    if (rows.length >= 4) { { var t = state.tblSaved; if (t !== d.version) { state.tblSaved = d.version; saveJson(k, { season: d.season || '', date: d.gameDate || '', club: d.club || '', table: rows }); } } return; }
     var c = loadJson(k, null); if (!c || !Array.isArray(c.table) || c.table.length < 4 || (c.season || '') !== (d.season || '') || (c.club || '') !== (d.club || '')) return;
-    d.table = c.table; d._tableOld = c.date || '저장된 기록';
+    d._tableShow = c.table; d._tableOld = c.date || '저장된 기록';   // shown in the table card only: every other reader waits for the game's own table
   }
   function tableCard(d) {
-    var rows = d.table || [];
+    var rows = (d.table || []).length ? d.table : (d._tableShow || []);
     if (!rows.length) return '<div class="card"><h3>리그 순위표</h3><p class="empty">순위표를 아직 읽지 못했어요. 게임에서 받는 중이에요.</p></div>';
     var zones = {}, nextOpp = ((d.next || []).filter(function (g) { return g.league; })[0] || {}).opp, anyForm = false;
     var body = rows.map(function (r) {
@@ -8643,7 +8688,7 @@
   }
   // v5.17.5: the league's own picks as the game announces them (Team of the Week, Team of the Year and other award line-ups).
   // Our players are lit; each line-up is a pitch of faces when we know them, with the rating and goals as badges.
-  function lgSide(pos) { var s = String(pos || '').toUpperCase(); return /GK|골키퍼/.test(s) ? 0 : /^D|CB|LB|RB|WB|수비|풀백/.test(s) ? 1 : /DM|CM|MC|AM|^M|미드/.test(s) ? 2 : 3; }
+  function lgSide(pos) { var s = String(pos || '').toUpperCase(); return /GK|골키퍼/.test(s) ? 0 : /DM|수비형/.test(s) ? 2 : /^D|CB|LB|RB|WB|수비|풀백/.test(s) ? 1 : /DM|CM|MC|AM|^M|미드/.test(s) ? 2 : 3; }
   function lgTeamHtml(d, t, big) {
     if (!t || !(t.players || []).length) return '';
     var mine = 0, rows = [[], [], [], []], ours = function (x) { return x.team && d.club && sameTeam(x.team, d.club); };
@@ -9286,8 +9331,10 @@
     } catch (e) { soonHtml = ''; }
     // The to-do chips and the dated ones sit at the top of the manager checklist (no second list on the page).
     state.tdTodo = bits.length || soonHtml ? '<div class="nb-todo">' + bits.join('') + soonHtml + '</div>' : '';
-    var nBand = (goalHtml ? 1 : 0) + (sdHtml ? 1 : 0) + (wxHtml ? 1 : 0); if (!nBand) return '';
-    return '<div class="card today slim tb' + nBand + (wxHtml ? ' haswx' : '') + (goalHtml ? ' hasgoal' : '') + (sdHtml ? ' hassides' : '') + '">' + goalHtml + sdHtml + wxHtml + '</div>';
+    // v5.18.0 (jacob: "홈/원정 … 가로 조정해서 그옆에 득점도움 top3"): our scorers · assists TOP 3 beside home · away.
+    var t3Html = ''; try { var tk = topKpi(d) || '', ki = tk.indexOf('<div class="kt-2">'); if (ki > 0) t3Html = '<div class="td-top3 kpi kt3" data-go="squad"><small>득점 · 도움 TOP 3</small>' + tk.slice(ki, tk.lastIndexOf('</div>')) + '</div>'; } catch (e) { t3Html = ''; }
+    var nBand = (goalHtml ? 1 : 0) + (sdHtml ? 1 : 0) + (t3Html ? 1 : 0) + (wxHtml ? 1 : 0); if (!nBand) return '';
+    return '<div class="card today slim tb' + nBand + (wxHtml ? ' haswx' : '') + (goalHtml ? ' hasgoal' : '') + (sdHtml ? ' hassides' : '') + (t3Html ? ' hastop3' : '') + '">' + goalHtml + sdHtml + t3Html + wxHtml + '</div>';
   }
   function v52Tick(d) {
     try { pundGameTick(d); } catch (e) { }
@@ -9904,7 +9951,7 @@
     else if (wasAsking && !s.asking && /^coach:/.test(wasAsking)) {
       if (s.answers && s.answers[wasAsking] && !document.querySelector('.cc-ov')) { toast('💬', coachName() + '의 답이 왔어요', '🧢 코치 버튼을 눌러 대화를 이어 가세요.'); playTone('up'); }
     } else if (wasAsking && !s.asking) {
-      if (s.answers && s.answers[wasAsking]) { var wk = wasAsking.split(':')[0]; if (wk === 'piece') { } else if (wk === 'scout' && state.data) { try { setTimeout(function () { scoutBriefPopup(state.data); }, 50); } catch (e) { } } else toast('🤖', 'AI 답이 도착했어요', { diary: '다이어리 탭에서 감독의 일기를 읽어 보세요.', note: '감독 노트 아래에 조언이 달렸어요.' }[wk] || ''); playTone('up'); }
+      if (s.answers && s.answers[wasAsking]) { var wk = wasAsking.split(':')[0]; if (wk === 'piece') { } else if (wk === 'scout' && state.data) { try { setTimeout(function () { scoutBriefPopup(state.data); }, 50); } catch (e) { } } else toast('🤖', 'AI 답이 도착했어요', { diary: '다이어리 탭에서 감독의 일기를 읽어 보세요.', note: '감독 노트 아래에 조언이 달렸어요.' }[wk] || ''); if (wk !== 'piece') playTone('up'); }
       else if (s.askError) toast('⚠️', 'AI 요청 실패', s.askError + ' · AI 카드의 🛠️ 문제 해결을 눌러 보세요');
       rerenderAiViews();
     } else if (s.asking) { var btn = document.querySelector('.ai-ask.busy'); if (btn) btn.textContent = '✍️ 쓰는 중… ' + (s.askSeconds || 0) + '초'; }
@@ -12895,15 +12942,21 @@
     if (!d.gameDate || d.phase === 'review') return;
     var m = String(d.gameDate).slice(0, 7), k = careerKey(d, 'monthpop'), seen = loadJson(k, null);
     if (!seen) { saveJson(k, { m: m }); return; }
-    if (seen.m === m) return;
-    var last = seen.m; saveJson(k, { m: m });
-    if (!monthPopOn() || m < last) return;
+    // v5.18.0 (jacob: the month popup "잠시 나오는" — it came up and vanished): the report stays owed until the user
+    // closes it. A page reload (F5, Yagobi restart) or anything else that drops the popup brings it back on the next update.
+    var last;
+    if (seen.m === m) { if (!seen.pend || state.monWait || document.querySelector('.mon-ov')) return; last = seen.pend; }
+    else { last = seen.m; if (!monthPopOn() || m < last) { saveJson(k, { m: m }); return; } saveJson(k, { m: m, pend: last }); }
+    if (!monthPopOn()) return;
+    state.monWait = true;
     // Wait until other popups (match result, card pack, achievements, patch notes, live match) are gone, up to ~10 min.
     var tries = 0;
     (function wait() {
       var busy = document.querySelector('.celebrate:not(.out), .packpop, .tw-ov:not(.mon-ov), .wn-ov, #updateBox:not([hidden])') || (state.data && state.data.liveMatch && state.data.liveMatch.match && state.data.liveMatch.match.live);
       if (busy && tries++ < 300) return setTimeout(wait, 2000);
-      try { openMonthPopup(state.data || d, last); } catch (e) { diagNote('monthpop ' + e); }
+      state.monWait = false;
+      if (document.querySelector('.mon-ov')) return;
+      try { openMonthPopup(state.data || d, last, function () { saveJson(k, { m: m }); }); } catch (e) { diagNote('monthpop ' + e); }
     })();
   }
   function monthSummary(d, m) {
@@ -13010,7 +13063,7 @@
     body.innerHTML = body.getAttribute(w === 'fm' ? 'data-bxfm' : 'data-bxys');
   }, true);
   try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); } }; } catch (e) { }
-  function openMonthPopup(d, m) {
+  function openMonthPopup(d, m, onClose) {
     var old = document.querySelector('.mon-ov'); if (old) old.remove();
     var M = monthSummary(d, m), on = coachOn('app'), sq = d.squad || [];
     var who = function (n) { return sq.filter(function (x) { return cleanName(x.name) === cleanName(n); })[0] || {}; };
@@ -13046,9 +13099,10 @@
     var ov = el(html).firstChild;
     ov.addEventListener('click', function (e) {
       var g = e.target.closest('[data-mongo]');
-      if (g) { var to = g.getAttribute('data-mongo'); ov.remove(); if (to === 'youth') { state.youthTab = 'report'; state.yrMonth = m; } try { showView(to); } catch (er) { } return; }
-      if (e.target === ov || e.target.closest('.tw-x')) ov.remove();
-      else if (e.target.closest('[data-pid]')) setTimeout(function () { ov.remove(); }, 0);
+      var done = function () { ov.remove(); try { if (onClose) onClose(); } catch (er) { } };
+      if (g) { var to = g.getAttribute('data-mongo'); done(); if (to === 'youth') { state.youthTab = 'report'; state.yrMonth = m; } try { showView(to); } catch (er) { } return; }
+      if (e.target === ov || e.target.closest('.tw-x')) done();
+      else if (e.target.closest('[data-pid]')) setTimeout(done, 0);
     });
     document.body.appendChild(ov);
   }
