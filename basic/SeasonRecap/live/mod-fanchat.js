@@ -367,7 +367,8 @@
   function someone() { var r = C.roster.filter(function (x) { return !x.staff && x.per !== 'mom'; }); return r.length ? rnd(r) : null; }
   function sys(kind, tpl, x, delay) { C.q.push({ at: Date.now() + (delay || 0), sys: kind, tpl: tpl, x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; }); }
   function donate(sit, x, delay, big) {
-    if (!cfg().don) return; var pool = DON[sit] || DON.idle, who = pickChatter(chance(0.8) ? 'jjin' : rnd(['joke', 'old', 'stat', 'crowd'])); if (!who) return;
+    if (!cfg().don) return; if (/^idle/.test(sit) && C.snap && C.econ) { var sp = C.snap; if (sp.paused && !(sp.min >= 45 && sp.min <= 50)) return; if ((C.donSum || 0) > C.econ.T * 0.6 * Math.min(1, (sp.min || 0) / 90)) return; }
+    var pool = DON[sit] || DON.idle, who = pickChatter(chance(0.8) ? 'jjin' : rnd(['joke', 'old', 'stat', 'crowd'])); if (!who) return;
     if (FC && chance(0.5)) { var bigs = C.roster.filter(function (w) { return tierOf(w); }); if (bigs.length) who = rnd(bigs); }
     var tr = tierOf(who), amt = big || (tr && chance(0.35)) ? rnd([30000, 50000, 100000]) : rnd([1000, 1000, 2000, 3000, 5000, 5000, 10000, 10000, 20000]); amt = Math.max(1000, Math.round(amt * econScale() / 1000) * 1000);   // 🛍 bigger clubs, bigger nights
     C.q.push({ at: Date.now() + (delay || 0), don: amt, who: who, tpl: rnd(pool), x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; });
@@ -387,7 +388,7 @@
       xg: st(mh, 'ExpectedGoals'), oxg: st(!mh, 'ExpectedGoals'), poss: st(mh, 'TotalPossession'), sh: st(mh, 'TotalShots') || 0, osh: st(!mh, 'TotalShots') || 0,
       pos: (live && live.pos) || (me && me.pos) || (d.status && d.status.position), f: d.formation || '', form: String((d.status || {}).form || '').slice(-5),
       men: men, them: them, best: best, g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: ((gsq && gsq.goals) || 0) + ((gm && gm.goals) || 1),
-      p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done };
+      p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh };
   }
   function tick(d) {
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
@@ -408,7 +409,7 @@
       else { sys('mod', MODL.join[0], {}, 400); burst(s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : 'idleD', {}, 4, 5000); }
       ensureTimer(); return;
     }
-    var now = Date.now(), lead = s.us - s.ts; if (!C.over) C.low = Math.min(C.low || 0, lead);
+    var now = Date.now(), lead = s.us - s.ts; if (!C.over) { C.low = Math.min(C.low || 0, lead); C.high = Math.max(C.high || 0, lead); }
     // clock that stands still after 90' = the match is over (as the coach reads it)
     if (P.ck !== m.time) { P.ck = m.time; P.ckAt = now; }
     if (!C.over && (s.done || (s.min >= 90 && now - P.ckAt > 20000))) { end(s); }
@@ -565,6 +566,7 @@
     if (j.sys) msg = { sys: j.sys, html: j.x && j.x.raw ? j.tpl : fill(j.tpl, j.x) };   // raw = our own markup (coins, a button), nothing from outside
     else if (j.don || j.subMsg) {   // jacob: donations and subscriptions are not chat lines: a stream-style alert pops up instead
       var al = j.don ? { who: j.who, don: j.don, html: fill(j.tpl, j.x) } : { who: j.who, sub: j.subMsg, gift: j.gift || 0 };
+      if (j.don && !j.demo) { var rm = donRoom(); if (rm < 1000) { j.don = 0; if (!j.subMsg) { j.tpl = j.tpl || 'ㅋㅋ'; return emit(j); } } else { j.don = Math.min(j.don, Math.floor(rm / 1000) * 1000); al.don = j.don; } }
       if (j.don) { var shp = shop(); if (shp) shp.earned += j.don; C.donSum = (C.donSum || 0) + j.don; } var fd = fanOf(j.who); if (fd && j.don) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; C.top = topDonor(); fcSave(true); } if (fd && j.subMsg) { fd.sub = Math.max(fd.sub || 0, j.subMsg); fcSave(true); }
       if (j.don) { C.dons.unshift({ who: j.who.nick, amt: j.don, html: al.html, m: C.snap ? C.snap.min : 0 }); if (C.dons.length > 40) C.dons.pop(); }
       al.at = Date.now(); C.alq = C.alq || []; C.alq.push(al); feed();
@@ -912,26 +914,37 @@
     var crowd = att ? Math.max(0.45, Math.min(2, Math.sqrt(att / 15000))) : 1;
     var mood = d && d.fans && d.fans.mood != null ? +d.fans.mood : 55, pop = 0.75 + Math.max(0, Math.min(100, mood)) / 200;
     var place = !pos ? 1 : pos <= 3 ? 1.25 : pos <= size / 2 ? 1.1 : pos > size - 3 ? 0.85 : 1;
-    var club = Math.pow(L[0] * crowd * pop * place, 0.6), K = econComp(m && m.comp, m && m.stage);
+    var club = Math.pow(L[0] * crowd * pop * place, 0.2), K = econComp(m && m.comp, m && m.stage), kf = K.f < 1 ? K.f : Math.pow(K.f, 0.6), kr = Math.pow(K.r, 0.8);   // ⚖️ v3 economy: a small club is not 7× poorer
     var run = played >= (size * 2 - 2) * 0.75 && pos && (pos <= 3 || pos > size - 4) && K.f === 1 ? 1.3 : 1, gear = econGear();
     var fcN = 0; try { var FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (k) { if ((FF[k].don || 0) >= 10000) fcN++; }); } catch (e) { } var fcF = 1 + Math.min(0.2, fcN * 0.008);   // 💚 a bigger fan club gives a little more (up to +20%)
-    var T = 250000 * club * K.f * K.r * run * fcF * (1 + gear / 100);
-    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', K.f, K.lab], K.rlab ? ['라운드', K.r, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null].filter(Boolean) };
+    var T = 210000 * club * kf * kr * run * fcF * (1 + gear / 100);
+    return { T: Math.round(T / 1000) * 1000, parts: [['구단 크기', club, L[1] + (att ? ' · 관중 ' + att.toLocaleString('ko-KR') : '') + ' · 팬 분위기 ' + Math.round(mood) + (pos ? ' · ' + pos + '위' : '')], ['대회', kf, K.lab], K.rlab ? ['라운드', kr, K.rlab] : null, run > 1 ? ['시즌 막판', run, pos <= 3 ? '위쪽 싸움' : '강등 싸움'] : null, gear ? ['방송 장비', 1 + gear / 100, '+' + gear + '%'] : null].filter(Boolean) };
   }
   function econScale() { return C && C.econ ? Math.max(0.3, Math.min(8, C.econ.T / 80000)) : 1; }
   // the final whistle: whatever the chat did not give in alerts comes as the match-day settlement
+  // the chance we had to win (from the table, home or away), kept from the 승부 예측 maths
+  function econPW() { try { if (C && C.pW == null) predInfo(); } catch (e) { } return C && C.pW != null ? C.pW : 0.45; }
+  function econRB(s, pW) { return s.us > s.ts ? 0.3 * (1 - pW) : s.us < s.ts ? 0 : 0.05; }
+  // 🧮 gifts during the match are an advance on the match money: never more than the score right now would pay
+  function donRoom() {
+    if (!C || !C.econ || !C.snap) return 1e12; var s = C.snap, T = C.econ.T, w = s.us > s.ts, l = s.us < s.ts;
+    return T * (w ? 1.05 : l ? 0.85 : 1) * (1 + 0.05 * Math.min(6, s.us || 0)) * 1.05 + T * econRB(s, econPW()) - (C.donSum || 0);
+  }
   function econSettle(s) {
     var sh = shop(); if (!sh || !C || !C.econ || C.settled) return; C.settled = 1;
-    var res = s.us > s.ts ? 1.3 : s.us < s.ts ? 0.7 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
+    var res = s.us > s.ts ? 1.05 : s.us < s.ts ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
+    // 🏆 jacob: a result bonus on top (win 15%, draw 5%, loss nothing); the base above leans less on the result to keep the season total
+    var pW = econPW(), rb = Math.round(C.econ.T * econRB(s, pW) / 1000) * 1000; total += rb; add = Math.max(0, total - got);
     sh.earned += add; var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total;
     sh.log = sh.log || []; sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: add, total: Math.max(total, got) }); if (sh.log.length > 60) sh.log.length = 60;
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
     try { var aT = achSt(); aT.match = (aT.match || 0) + 1; if (fr) { } else if (s.us > s.ts) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
-    try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); } } catch (e) { }
+    try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); featCheck(s); } } catch (e) { }
     try { predSettle(s); } catch (e) { }
     fcSave(true); setTimeout(achCheck, 6000);
-    sys('mod', '💰 오늘 받은 ' + CUR.name + ' 정산 +' + won(add) + ' (경기 중 ' + won(got) + ' · 오늘 합계 ' + won(Math.max(total, got)) + ')', { raw: 1 }, 9000);
+    sys('mod', s.us > s.ts ? '🏆 승리 보너스 +' + won(rb) + (pW <= 0.3 ? ' · 🔥 이변 보너스!' : pW >= 0.65 ? ' · 이길 만한 경기라 조금' : '') : s.us < s.ts ? '😞 졌으니 결과 보너스는 없어요' : '🤝 무승부 보너스 +' + won(rb), { raw: 1 }, 8000);
+    sys('mod', '💰 오늘 받은 ' + CUR.name + ' 정산 +' + won(add) + ' (경기 중 ' + won(got) + ' · 결과 보너스 ' + won(rb) + ' · 오늘 합계 ' + won(Math.max(total, got)) + ')', { raw: 1 }, 9000);
   }
   var SH_OPEN = false, SH_PRE = null, SH_PEEK = false;   // the drawer, what is being tried on (not bought), drawer tucked away to look
   var SH_UI = { cat: 'all', fil: 'all', sort: 'cat', q: '' };
@@ -1065,28 +1078,28 @@
     var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0], oppN = String(C.ctx.os || ''), op = T.filter(function (r) { return !r.mine && (r.team === m.home || r.team === m.away || shortName(r.team) === oppN); })[0];
     var size = T.length || 20, diff = me && op ? op.pos - me.pos : 0, home = me ? (m.home === me.team || shortName(m.home) === C.ctx.cs) : true;
     var pW = Math.max(0.12, Math.min(0.78, 0.40 + (home ? 0.06 : -0.04) + diff / size * 0.4)), pD = Math.max(0.16, 0.28 - Math.abs(pW - 0.42) * 0.2), pL = Math.max(0.08, 1 - pW - pD);
-    var od = function (p) { return Math.max(1.15, Math.round(0.92 / p * 20) / 20); };
+    var od = function (p) { return Math.max(1.15, Math.round(0.97 / p * 20) / 20); }; C.pW = pW; C.home = home;
     var big = K.rlab ? K.rlab : K.f >= 1.4 ? K.lab : me && op && Math.abs(op.pos - me.pos) <= 3 && K.f === 1 ? '순위 라이벌 (' + op.pos + '위)' : C.econ && C.econ.parts && C.econ.parts.some(function (p) { return p && p[0] === '시즌 막판'; }) ? '시즌 막판' : '';
     var cap = Math.max(20000, Math.round(shPerMatch() * (big ? 1 : 0.5) / 1000) * 1000);
     if (!C.poll) { var a = pW * 100 + 14 + rint(-5, 5), b = pD * 100 + rint(-3, 3), c = Math.max(3, pL * 100 - 10 + rint(-4, 4)), t = a + b + c; C.poll = { w: Math.round(a / t * 100), d: Math.round(b / t * 100) }; C.poll.l = 100 - C.poll.w - C.poll.d; }
-    return { o: { w: od(pW), d: od(pD), l: od(pL) }, big: big, cap: cap, poll: C.poll };
+    return { o: { w: od(pW), d: od(pD), l: Math.min(1.6, od(pL)) }, big: big, cap: cap, capL: Math.max(10000, Math.round(cap * 0.25 / 1000) * 1000), poll: C.poll };
   }
-  function predOpen() { return !!(C && !C.over && C.snap && (C.snap.min || 0) <= 10); }
+  function predOpen() { return !!(C && !C.over && C.snap && (C.snap.min || 0) <= 10 && !C.snap.us && !C.snap.ts); }   // closes at the first goal too
   function predBet() { var s = shop(); return s && s.bet && C && s.bet.id === C.id ? s.bet : null; }
   function predHtml() {
     var P = predInfo(); if (!P) return ''; if (P.fr) return '<div class="fc-pred off">🎯 친선 경기는 승부 예측이 없어요</div>';
-    var b = predBet(), open = predOpen(), cap = Math.min(P.cap, shWallet()), U = C.pp || (C.pp = { pick: '', amt: 0 });
-    var hd = '<div class="fp-hd"><b>🎯 승부 예측</b>' + (P.big ? '<em class="fp-big">🔥 ' + esc(P.big) + ' · 한도 2배</em>' : '') + '<small>' + (open ? '10분까지' : '마감') + '</small></div>';
+    var b = predBet(), open = predOpen(), U = C.pp || (C.pp = { pick: '', amt: 0 }), cap = Math.min(U.pick === 'l' ? P.capL : P.cap, shWallet());
+    var hd = '<div class="fp-hd"><b>🎯 승부 예측</b>' + (P.big ? '<em class="fp-big">🔥 ' + esc(P.big) + ' · 한도 2배</em>' : '') + '<small>' + (open ? '10분까지 (골 나면 마감)' : '마감') + '</small></div>';
     var opts = '<div class="fp-opts">' + ['w', 'd', 'l'].map(function (k) { var on = b ? b.pick === k : U.pick === k; return '<button type="button" class="fp-o' + (on ? ' on' : '') + '" data-fcpred="' + k + '"' + (b || !open ? ' disabled' : '') + '><b>' + esc(k === 'w' ? C.ctx.cs + ' 승' : k === 'd' ? '무승부' : C.ctx.os + ' 승') + '</b><em>×' + P.o[k].toFixed(2) + '</em><small>팬 ' + P.poll[k] + '%</small><u style="width:' + P.poll[k] + '%"></u></button>'; }).join('') + '</div>';
     if (b) return '<div class="fc-pred">' + hd + opts + '<div class="fp-my">내 예측 <b>' + PRED_L[b.pick] + '</b> · ' + won(b.amt) + ' → 맞히면 <em>' + won(Math.round(b.amt * b.odds / 100) * 100) + '</em>' + (open ? '<button type="button" class="ghost" data-fcbetx="1">취소</button>' : '') + '</div></div>';
     if (!open) return '<div class="fc-pred">' + hd + opts + '</div>';
     var chips = [0.25, 0.5, 1].map(function (f) { var v = Math.max(100, Math.floor(cap * f / 100) * 100); return '<button type="button" class="fp-a' + (U.amt === v ? ' on' : '') + '" data-fcamt="' + v + '"' + (cap < 100 ? ' disabled' : '') + '>' + won(v) + '</button>'; }).join('');
     var ok = U.pick && U.amt > 0 && U.amt <= cap;
-    return '<div class="fc-pred">' + hd + opts + '<div class="fp-am"><span>걸 금액 <small>한도 ' + won(P.cap) + '</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? PRED_L[U.pick] + '에 ' + won(U.amt) + ' 걸기' : '결과와 금액을 골라 주세요') + '</button></div>';
+    return '<div class="fc-pred">' + hd + opts + '<div class="fp-am"><span>걸 금액 <small>한도 ' + won(U.pick === 'l' ? P.capL : P.cap) + (U.pick === 'l' ? ' · 상대 승은 1/4, 배당 최대 ×1.6' : '') + '</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? PRED_L[U.pick] + '에 ' + won(U.amt) + ' 걸기' : '결과와 금액을 골라 주세요') + '</button></div>';
   }
   function predPlace() {
     var s = shop(), P = predInfo(), U = C && C.pp; if (!s || !P || P.fr || !U || !U.pick || !predOpen() || predBet()) return;
-    var amt = Math.min(U.amt, P.cap, shWallet()); if (amt < 100) return;
+    var amt = Math.min(U.amt, U.pick === 'l' ? P.capL : P.cap, shWallet()); if (amt < 100) return;
     s.spent += amt; s.bet = { id: C.id, pick: U.pick, amt: amt, odds: P.o[U.pick], at: Date.now() }; s.rev = Date.now(); fcSave(true);
     var n = C.ctx.cs, big = amt >= P.cap * 0.9;
     var lines = U.pick === 'w' ? ['감독님 ' + n + ' 승에 걸었다 ㅋㅋ', '감독이 자기 팀에 거는 거 국룰', '믿습니다 감독님', big ? '한도 꽉 채웠네 ㄷㄷ' : '소신 배팅 ㅋㅋ'] : U.pick === 'd' ? ['무승부?? 감독님 현실주의자네', 'ㅋㅋㅋ 무에 거는 감독', '실리 축구 가나'] : ['감독님 상대 승에 걸었어 ㅋㅋㅋㅋ', '이거 승부조작 아님? ㅋㅋ', '보험 들었네 ㅋㅋㅋ', '감독이 지는 데 건다고??'];
@@ -1136,17 +1149,100 @@
     ['oracle', '🔮', '예언자', '승부 예측 3번 연속 맞히기', 2500],
     ['nil', '😴', '노잼 축구', '0-0으로 비기기', 300]
   ];
+  // 🏆 도전 업적 (jacob 2026-12-02): hard feats, funny/bittersweet ones, all read from the match's own record.
+  // Shown with their conditions so there is something to chase. Pay by rarity (× club size like the rest); again later 25%, 5 a season.
+  // [key, icon, name, how, pay (set below), grade 0 웃픈 · 1 희귀 · 2 영웅 · 3 전설 · 4 신화, 1 = once a season]
+  var XG = [['웃픈', 300], ['희귀', 1000], ['영웅', 2500], ['전설', 6000], ['신화', 15000]];
+  var ACH_X = [
+    ['hat', '⚽', '해트트릭', '한 선수가 한 경기 3골', 0, 1], ['ast3', '🅰️', '어시트릭', '한 선수가 한 경기 도움 3개', 0, 1],
+    ['two5', '💥', '5분 2골', '5분 안에 우리가 2골', 0, 1], ['eq90', '😮', '추가시간 동점골', '90분 이후 동점골', 0, 1],
+    ['comeht', '🌗', '후반 대반격', '전반에 지다가 이기기', 0, 1], ['top', '👑', '선두 격파', '리그 1위 팀 이기기', 0, 1],
+    ['bus', '🚌', '버스 세우기', '점유율 30% 이하로 이기기', 0, 1],
+    ['classic', '🎩', '클래식 해트트릭', '한 하프에 다른 골 없이 한 선수가 연속 3골', 0, 2], ['flash', '⚡', '번개 해트트릭', '한 선수가 15분 안에 3골', 0, 2],
+    ['poker', '🃏', '포트트릭', '한 선수가 한 경기 4골', 0, 2], ['duo', '🤝', '환상의 듀오', '같은 선수 도움으로 같은 선수가 3골', 0, 2],
+    ['cb2', '🧱', '센터백 멀티골', '센터백이 한 경기 2골', 0, 2], ['vet', '👴', '베테랑의 품격', '35살 이상이 한 경기 2골', 0, 2],
+    ['scorers5', '🎉', '골 나눠 먹기', '한 경기에 5명이 넘게 골', 0, 2], ['kick1', '⏱️', '킥오프 골', '1분 안에 골', 0, 2],
+    ['giant', '🗡️', '거인 사냥', '리그 아래쪽 반에서 1위 팀 이기기', 0, 2], ['away5', '✈️', '원정 대학살', '원정에서 5골 차 이상 이기기', 0, 2],
+    ['tiki', '🎼', '티키타카', '점유율 75% 이상에 4골 이상', 0, 2], ['snipe', '🎯', '저격수', '슈팅 3개 이하로 이기기', 0, 2],
+    ['xgthief', '🦹', 'xG 도둑', 'xG가 1.5 넘게 적은데 이기기', 0, 2], ['run8', '🔥', '8연승', '리그 8연승', 0, 2, 1],
+    ['five', '✋', '파이브 스타', '한 선수가 한 경기 5골', 0, 3], ['ast4', '🎁', '도움 장인', '한 선수가 한 경기 도움 4개', 0, 3],
+    ['hatast', '🌟', '혼자 다 했다', '한 선수가 3골 3도움', 0, 3], ['subhat', '🦸', '슈퍼 서브 해트트릭', '교체로 들어온 선수가 3골', 0, 3],
+    ['gk', '🧤', '골키퍼 골', '골키퍼가 골', 0, 3], ['teen', '👶', '10대 해트트릭', '19살 이하가 3골', 0, 3],
+    ['perf10', '💯', '평점 10', '평점 10.0 선수', 0, 3], ['pen3', '🥅', '페널티 해트트릭', '한 선수가 PK로만 3골', 0, 3],
+    ['both90', '🎢', '추가시간의 기적', '90분 이후 동점골에 역전골까지', 0, 3], ['come3', '🔄', '3골 차 역전승', '3골 차로 지다가 이기기', 0, 3],
+    ['nine', '🛡️', '9명의 벽', '2명 퇴장당하고 무실점', 0, 3], ['thr7', '🏹', '7골 차 대승', '7골 차 이상으로 이기기', 0, 3],
+    ['unb20', '🧱', '20경기 무패', '리그 20경기 연속 무패', 0, 3, 1], ['gf100', '💣', '리그 100골', '한 시즌 리그 100골', 0, 3, 1], ['boot30', '🥾', '30골 스트라이커', '한 선수가 시즌 30골', 0, 3, 1],
+    ['dhat', '👑', '더블 해트트릭', '한 선수가 한 경기 6골', 0, 4], ['ten10', '🔟', '두 자릿수', '한 경기 10골 이상', 0, 4],
+    ['run15', '☄️', '15연승', '리그 15연승', 0, 4, 1], ['pts100', '💯', '승점 100', '한 시즌 승점 100', 0, 4, 1], ['invin', '🏰', '무패 우승', '리그 한 시즌 무패', 0, 4, 1],
+    ['hammer', '😵', '참사', '5골 차 이상으로 지기', 0, 0], ['post', '🥅', '골대 저주', '슈팅 20개 넘게 쏘고 0골', 0, 0], ['xgcurse', '📉', 'xG의 배신', 'xG 3 넘는데 0골', 0, 0],
+    ['engine', '🤖', '매치 엔진의 장난', 'xG 2 넘게 앞서고 지기', 0, 0], ['oneshot', '🎯', '한 방에 훅', '상대 슈팅 1개에 지기', 0, 0],
+    ['red5', '🟥', '5분 퇴장', '5분 안에 우리 선수 퇴장', 0, 0], ['bottle', '🫠', '3골 리드 증발', '3골 앞서다가 못 이기기', 0, 0],
+    ['posstrap', '🌀', '점유율의 함정', '점유율 70% 넘는데 지기', 0, 0], ['og', '🙃', '자책골', '우리 선수 자책골', 0, 0],
+    ['ogboth', '🥁', '북 치고 장구 치고', '한 선수가 골도 넣고 자책골도', 0, 0], ['lategc', '⌛', '추가시간 단골손님', '한 시즌 90분 이후 실점 3번', 0, 0, 1],
+    ['nil3', '😪', '노잼 3연속', '0-0 세 경기 연속', 0, 0], ['lose5', '🌧️', '바닥은 어디', '5연패 (위로금)', 0, 0], ['winless10', '🕳️', '10경기 무승', '10경기 연속 못 이기기 (위로금)', 0, 0]
+  ];
+  ACH_X.forEach(function (h) { h[4] = XG[h[5]][1]; });
+  var FEAT_UP = { poker: 'hat', five: 'poker', dhat: 'five', ast4: 'ast3', hatast: 'hat', run15: 'run8', both90: 'eq90', come3: 'comeht', giant: 'top', ogboth: 'og' };   // a bigger feat replaces the smaller one in the same match
+  function featCheck(s) {
+    var d = Y.state && Y.state.data; if (!d || !s) return; var mh = !!s.mh, got = {}, hit = function (k) { got[k] = 1; };
+    var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = (S && S.live && S.live.ev || []).slice();
+    var G = ev.filter(function (e) { return e.k === 'goal' && e.t != null; }).sort(function (a, b) { return a.t - b.t; });
+    var men = s.men || [], sq = d.squad || [], sqOf = function (n) { return sq.filter(function (p) { return p.name === n; })[0] || {}; }, ourN = {}; men.forEach(function (p) { ourN[p.name] = 1; });
+    var ours = G.filter(function (e) { return !!e.home === mh; }), theirs = G.filter(function (e) { return !!e.home !== mh; });
+    var dU = s.us - s.ts, win = dU > 0, loss = dU < 0;
+    men.forEach(function (p) { var g = p.goals || 0, a = p.assists || 0, q = sqOf(p.name), pos = String(q.pos || p.pos || ''), age = +q.age || 0;
+      if (g >= 3) hit('hat'); if (g >= 4) hit('poker'); if (g >= 5) hit('five'); if (g >= 6) hit('dhat');
+      if (a >= 3) hit('ast3'); if (a >= 4) hit('ast4'); if (g >= 3 && a >= 3) hit('hatast');
+      if (g >= 3 && p.on != null && p.on > 0) hit('subhat'); if (g >= 1 && (/^GK/.test(pos) || q.keeper)) hit('gk');
+      if (g >= 2 && /^(CB|DC|D\(C\))/.test(pos)) hit('cb2'); if (g >= 3 && age && age <= 19) hit('teen'); if (g >= 2 && age >= 35) hit('vet');
+      if (p.rating != null && +p.rating >= 10) hit('perf10'); });
+    var by = {}; ours.forEach(function (e) { if (e.og || !e.who) return; (by[e.who] = by[e.who] || []).push(e); });
+    Object.keys(by).forEach(function (n) { var L = by[n]; for (var i = 0; i + 2 < L.length; i++) if (L[i + 2].t - L[i].t <= 15) hit('flash');
+      if (L.filter(function (e) { return e.pen; }).length >= 3) hit('pen3');
+      var pr = {}; L.forEach(function (e) { if (e.ast) { pr[e.ast] = (pr[e.ast] || 0) + 1; if (pr[e.ast] >= 3) hit('duo'); } }); });
+    if (Object.keys(by).length >= 5) hit('scorers5');
+    for (var i = 0; i + 2 < G.length; i++) { var a3 = G.slice(i, i + 3); if (a3.every(function (e) { return !!e.home === mh && !e.og && e.who && e.who === a3[0].who; }) && (a3[2].t <= 45 || a3[0].t > 45)) hit('classic'); }
+    for (var j = 0; j + 1 < ours.length; j++) if (ours[j + 1].t - ours[j].t <= 5) hit('two5');
+    if (ours.some(function (e) { return e.t <= 1; })) hit('kick1');
+    // the score as it went
+    var u = 0, t = 0, eq = 0, htU = 0, htT = 0; G.forEach(function (e) { var mine = !!e.home === mh; if (mine) u++; else t++; if (e.t <= 45) { if (mine) htU++; else htT++; }
+      if (mine && e.t >= 90 && u === t) { hit('eq90'); eq = 1; } if (mine && e.t >= 90 && u === t + 1 && eq) hit('both90'); });
+    if (win && htU < htT) hit('comeht'); if (win && (C.low || 0) <= -3) hit('come3');
+    var ogs = theirs.filter(function (e) { return e.og && ourN[e.who]; }); if (ogs.length) hit('og'); if (ogs.some(function (e) { return by[e.who]; })) hit('ogboth');
+    var reds = ev.filter(function (e) { return e.k === 'red' && !!e.home === mh; }); if ((reds.length || (C.redU ? 1 : 0)) >= 2 && !s.ts) hit('nine'); if (reds.some(function (e) { return e.t != null && e.t <= 5; })) hit('red5');
+    if (dU >= 7) hit('thr7'); if (s.us >= 10) hit('ten10'); if (dU >= 5 && C.home === false) hit('away5');
+    var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0], op = T.filter(function (r) { return !r.mine && (shortName(r.team) === C.ctx.os || r.team === C.ctx.os); })[0];
+    if (win && op && op.pos === 1) { hit('top'); if (me && me.pos > T.length / 2) hit('giant'); }
+    var poss = s.poss, sh = s.sh, xg = s.xg, ox = s.oxg;
+    if (win && poss != null && poss <= 30) hit('bus'); if (poss != null && poss >= 75 && s.us >= 4) hit('tiki'); if (win && sh && sh <= 3) hit('snipe');
+    if (win && xg != null && ox != null && ox - xg > 1.5) hit('xgthief');
+    if (dU <= -5) hit('hammer'); if (sh >= 20 && !s.us) hit('post'); if (xg != null && xg > 3 && !s.us) hit('xgcurse');
+    if (loss && xg != null && ox != null && xg - ox > 2) hit('engine'); if (loss && s.osh != null && s.osh <= 1) hit('oneshot');
+    if (!win && (C.high || 0) >= 3) hit('bottle'); if (loss && poss != null && poss > 70) hit('posstrap');
+    // runs and the season
+    var st = achSt(), sea = String(d.season || '').slice(0, 9) || '시즌'; if (st.xs !== sea) { st.xs = sea; st.lgc = 0; }
+    st.lgc = (st.lgc || 0) + theirs.filter(function (e) { return e.t >= 90; }).length; if (st.lgc >= 3) hit('lategc');
+    st.nilR = !s.us && !s.ts ? (st.nilR || 0) + 1 : 0; if (st.nilR >= 3) hit('nil3');
+    st.lR = loss ? (st.lR || 0) + 1 : 0; if (st.lR >= 5) hit('lose5'); st.wlR = win ? 0 : (st.wlR || 0) + 1; if (st.wlR >= 10) hit('winless10');
+    var ss = d.status || {}; if ((ss.winRun || 0) >= 8) hit('run8'); if ((ss.winRun || 0) >= 15) hit('run15'); if ((ss.unbeatenRun || 0) >= 20) hit('unb20');
+    if ((ss.points || 0) >= 100) hit('pts100'); if ((ss.goalsFor || 0) >= 100) hit('gf100'); if (sq.some(function (p) { return (p.goals || 0) >= 30; })) hit('boot30');
+    if ((ss.remaining === 0 || (ss.size && ss.played >= (ss.size - 1) * 2)) && ss.played >= 20 && !ss.lost) hit('invin');
+    Object.keys(FEAT_UP).forEach(function (k) { if (got[k]) delete got[FEAT_UP[k]]; }); if (got.dhat || got.five || got.poker) delete got.hat; if (got.hatast) delete got.ast3; if (got.both90) delete got.eq90;
+    var gr = function (k) { var h = ACH_X.filter(function (x) { return x[0] === k; })[0]; return h ? h[5] || 0.5 : 0; }, ks = Object.keys(got).sort(function (a, b) { return gr(b) - gr(a); }); ks.slice(0, 4).forEach(function (k, i) { setTimeout(function () { achHidden(k); }, 14000 + i * 7500); });
+    return ks;
+  }
   function achHidden(k) {
-    var s = shop(); if (!s) return; achSt(); var A = s.ach; A.hid = A.hid || {}; A.hcnt = A.hcnt || {}; A.hsea = A.hsea || {}; var h = ACH_H.filter(function (x) { return x[0] === k; })[0]; if (!h) return;
+    var s = shop(); if (!s) return; achSt(); var A = s.ach; A.hid = A.hid || {}; A.hcnt = A.hcnt || {}; A.hsea = A.hsea || {}; var h = ACH_H.concat(ACH_X).filter(function (x) { return x[0] === k; })[0], isX = ACH_X.indexOf(h) >= 0; if (!h) return;
     // jacob: the first time pays in full; again later pays 25%, at most 5 times a season each
     var again = !!A.hid[k], sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌', sk = sea + '|' + k;
+    if (h[6]) { if (A.hsea[sk + '!']) return; A.hsea[sk + '!'] = 1; }
     A.hcnt[k] = (A.hcnt[k] || (again ? 1 : 0)) + 1; if (!again) A.hid[k] = Date.now();
-    var base = Math.max(100, Math.round(h[4] * 100 * Math.max(0.4, Math.min(1, shPerMatch() / 410000)) / 100) * 100), pay = 0;
+    var base = Math.max(100, Math.round(h[4] * 100 * Math.max(0.4, Math.min(1, shPerMatch() / 300000)) / 100) * 100), pay = 0;
     if (!again) pay = base; else if ((A.hsea[sk] || 0) < 5) { A.hsea[sk] = (A.hsea[sk] || 0) + 1; pay = Math.max(100, Math.round(base * 0.25 / 100) * 100); }
     A.paid = (A.paid || 0) + pay; s.earned += pay; if (!again) A.fresh = (A.fresh || 0) + 1; fcSave(true);
     try { cardAdd('hid', h[1], h[2], h[3] + (again ? ' · ' + A.hcnt[k] + '회째' : '')); } catch (e) { }
-    if (C) { C.alq = C.alq || []; C.alq.push({ ach: { icon: h[1], name: h[2] + (again ? ' ×' + A.hcnt[k] : ''), t: 4, hid: 1, lab: again ? '🔁 ' + A.hcnt[k] + '회 달성' : '', pay: pay, txt: h[3] + (again && !pay ? ' · 이번 시즌 보상은 다 받았어요' : '') }, at: Date.now() });
-      ['숨겨진 업적 ㄷㄷ', '이런 것도 있었어?', h[2] + ' ㅋㅋㅋ', '박제 가자', 'ㅊㅊㅊ'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w && chance(0.8)) C.q.push({ at: Date.now() + 1500 + i * rint(600, 1200), who: w, tpl: tx, x: {}, echo: 1 }); }); C.q.sort(function (x, y) { return x.at - y.at; }); }
+    if (C) { C.alq = C.alq || []; C.alq.push({ ach: { icon: h[1], name: h[2] + (again ? ' ×' + A.hcnt[k] : ''), t: isX ? Math.max(2, Math.min(5, h[5] + 1)) : 4, hid: isX ? 0 : 1, lab: (isX ? (h[5] ? '🏆 ' + XG[h[5]][0] + ' 도전 업적' : '😂 웃픈 업적') : '') + (again ? (isX ? ' · ' : '🔁 ') + A.hcnt[k] + '회 달성' : ''), pay: pay, txt: h[3] + (again && !pay ? ' · 이번 시즌 보상은 다 받았어요' : '') }, at: Date.now() });
+      (isX && !h[5] ? ['ㅋㅋㅋㅋㅋ 이게 업적이냐', '웃프다 진짜', h[2] + ' ㅋㅋㅋㅋ', '코인이라도 받자 ㅠ', '눈물의 보상금 ㅋㅋ', '박제 ㅋㅋㅋ'] : isX ? ['ㄷㄷㄷ ' + h[2], '이걸 해내네', '도전 업적 깼다!!', '박제 가자', 'ㅊㅊㅊ', '레전드 경기'] : ['숨겨진 업적 ㄷㄷ', '이런 것도 있었어?', h[2] + ' ㅋㅋㅋ', '박제 가자', 'ㅊㅊㅊ']).forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w && chance(0.8)) C.q.push({ at: Date.now() + 1500 + i * rint(600, 1200), who: w, tpl: tx, x: {}, echo: 1 }); }); C.q.sort(function (x, y) { return x.at - y.at; }); }
   }
   // 🧠 감독 보너스 (jacob: "감독이 잘한 것들은 추가 코인"): a sub of ours scores or sets one up, a team talk lands well.
   // A small extra on top of the match money: 8% / 5% / 6% of a match, at most 3 a match.
@@ -1241,7 +1337,7 @@
     if (k === 'shop') return Object.keys(s.own || {}).length;
     return st[k] || 0;
   }
-  function achPay(t) { var k = Math.max(0.4, Math.min(1, shPerMatch() / 410000)); return Math.max(100, Math.round(ACH_T[t][2] * 100 * k / 100) * 100); }
+  function achPay(t) { var k = Math.max(0.4, Math.min(1, shPerMatch() / 300000)); return Math.max(100, Math.round(ACH_T[t][2] * 100 * k / 100) * 100); }
   function achLevel(a) { var v = achVal(a[0]), t = 0; a[4].forEach(function (x, i) { if (v >= (a[0] === 'coin' ? x * 100 : x)) t = i + 1; }); return t; }
   function achFmt(a, x) { return a[0] === 'coin' ? won(x * 100) : (x >= 10000 ? (Math.round(x / 1000) / 10) + '만' : x.toLocaleString('ko-KR')) + a[5]; }
   function achCheck() {
@@ -1270,7 +1366,11 @@
         + '<div class="ach-pay">' + (nx ? '+' + won(achPay(lv + 1)) : '✓') + '</div></div>'; }).join('');
     A.fresh = 0; var HD = A.hid || {}, hn = ACH_H.filter(function (h) { return HD[h[0]]; }).length;
     rows += '<div class="ach-hh">🔒 숨겨진 업적 <small>' + hn + ' / ' + ACH_H.length + ' · 조건은 이뤄야 보여요 · 처음엔 전액, 다시 하면 25% (시즌마다 5번까지)</small></div>' + ACH_H.map(function (h) { var got = HD[h[0]];
-      return '<div class="ach-r hid' + (got ? ' lv5' : '') + '"><i class="ach-ic">' + (got ? h[1] : '❔') + '</i><div class="ach-m"><b>' + (got ? esc(h[2]) + ' <em class="ach-t at4">' + ((A.hcnt || {})[h[0]] > 1 ? A.hcnt[h[0]] + '회 달성' : '발견') + '</em>' : '???') + '</b><small>' + (got ? esc(h[3]) : '아직 아무도 모르는 업적이에요') + '</small></div><div class="ach-st"></div><div class="ach-pay">' + (got ? '다시 +' + won(Math.max(100, Math.round(h[4] * 25 * Math.max(0.4, Math.min(1, shPerMatch() / 410000)) / 100) * 100)) : '+?') + '</div></div>'; }).join('');
+      return '<div class="ach-r hid' + (got ? ' lv5' : '') + '"><i class="ach-ic">' + (got ? h[1] : '❔') + '</i><div class="ach-m"><b>' + (got ? esc(h[2]) + ' <em class="ach-t at4">' + ((A.hcnt || {})[h[0]] > 1 ? A.hcnt[h[0]] + '회 달성' : '발견') + '</em>' : '???') + '</b><small>' + (got ? esc(h[3]) : '아직 아무도 모르는 업적이에요') + '</small></div><div class="ach-st"></div><div class="ach-pay">' + (got ? '다시 +' + won(Math.max(100, Math.round(h[4] * 25 * Math.max(0.4, Math.min(1, shPerMatch() / 300000)) / 100) * 100)) : '+?') + '</div></div>'; }).join('');
+    var xn = ACH_X.filter(function (h) { return HD[h[0]]; }).length, kk = Math.max(0.4, Math.min(1, shPerMatch() / 300000));
+    rows += '<div class="ach-hh">🏆 도전 업적 <small>' + xn + ' / ' + ACH_X.length + ' · 처음엔 전액, 다시 하면 25% (시즌마다 5번까지) · 시즌 기록은 시즌마다 한 번</small></div>' + [4, 3, 2, 1, 0].map(function (g) {
+      return '<div class="ach-xg xg' + g + '">' + (g ? '◆ ' + XG[g][0] : '😂 웃픈 업적') + '</div>' + ACH_X.filter(function (h) { return h[5] === g; }).map(function (h) { var got = HD[h[0]], n = (A.hcnt || {})[h[0]] || 0;
+        return '<div class="ach-r xg' + g + (got ? ' lv5' : '') + '"><i class="ach-ic">' + h[1] + '</i><div class="ach-m"><b>' + esc(h[2]) + (got ? ' <em class="ach-t at' + Math.max(2, Math.min(5, g + 1)) + '">' + (n > 1 ? n + '회' : '달성') + '</em>' : '') + '</b><small>' + esc(h[3]) + '</small></div><div class="ach-st"></div><div class="ach-pay">' + (got ? '다시 +' + won(Math.max(100, Math.round(h[4] * 25 * kk / 100) * 100)) : '+' + won(Math.max(100, Math.round(h[4] * 100 * kk / 100) * 100))) + '</div></div>'; }).join(''); }).join('');
     return '<section class="sh-g ach"><div class="ach-hd"><div><b>🏅 업적</b><small>경기 수입에 얹어 주는 깜짝 보너스예요. 단계마다 한 번씩 받아요.</small></div><div class="ach-sum"><span>' + done + ' / ' + all + '</span><small>받은 보너스 ' + won(A.paid || 0) + '</small></div></div>' + rows + '</section>';
   }
   // small samples on each card
@@ -1300,7 +1400,7 @@
     if (!E && d) { try { var nx = (d.next || [])[0]; E = econCalc(d, nx ? { comp: nx.comp, stage: nx.stage } : null); } catch (e) { } }
     var last = (s.log || [])[0], sea = String((d && d.season) || '').slice(0, 9), seaT = s.sea && s.sea[sea] || 0;
     var parts = E ? E.parts.map(function (p) { return '<span title="' + esc(p[2]) + '">' + esc(p[0]) + ' <b>×' + (Math.round(p[1] * 100) / 100) + '</b></span>'; }).join('') : '';
-    return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em>승리 ×1.3 · 무 ×1.0 · 패 ×0.7 · 골마다 +5%</em></div>'
+    return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em>승 ×1.05 + 승리 보너스 (어려운 경기일수록 많이, 최대 +27%) · 무 + 5% · 패 ×0.85 (보너스 없음) · 골마다 +5%</em></div>'
       + '<div class="sh-inc-b">' + parts + '</div>'
       + '<div class="sh-inc-c"><span>지난 경기 <b>' + (last ? won(last.total) : '–') + '</b>' + (last ? '<small>' + esc(last.opp || '') + ' ' + esc(last.sc || '') + '</small>' : '') + '</span><span>이번 시즌 <b>' + won(seaT) + '</b></span><span>경기당 평균 <b>' + won(Math.round(shPerMatch() / 1000) * 1000) + '</b></span></div></div>';
   }
@@ -1552,6 +1652,8 @@
     + '.sh-deal{position:absolute;top:24px;left:6px;font-style:normal;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:7px;background:#ef4444;color:#fff;z-index:1}.sh-was{display:block;font-size:10.5px;color:#8a94a8}'
     + '.sh-dealbox h5{color:#fca5a5}.sh-dealrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border-radius:12px;background:linear-gradient(135deg,rgba(239,68,68,.12),rgba(240,180,41,.08));border:1px solid rgba(239,68,68,.35)}.sh-dealtx b{display:block;font-size:13.5px}.sh-dealtx span{display:block;margin:4px 0;font-size:14px}.sh-dealtx s{color:#8a94a8}.sh-dealtx em{font-style:normal;font-weight:900;color:#ffd76a;font-size:17px}.sh-dealtx small{color:#fca5a5;font-size:11.5px}'
     + '.ach-hh{margin:14px 0 8px;font-weight:800;font-size:13px}.ach-hh small{font-weight:500;color:#9aa6ba;font-size:11px;margin-left:6px}.ach-r.hid:not(.lv5){opacity:.75;border-style:dashed}'
+    + '.ach-xg{margin:10px 0 5px;font-size:11px;font-weight:900;letter-spacing:.04em;color:#9aa6ba}.ach-xg.xg4{color:#f472b6}.ach-xg.xg3{color:#ffd76a}.ach-xg.xg2{color:#c4a1ff}.ach-xg.xg1{color:#7fb6e0}.ach-xg.xg0{color:#9be38a}'
+    + '.ach-r.xg4{border-left:3px solid #f472b6}.ach-r.xg3{border-left:3px solid #ffd76a}.ach-r.xg2{border-left:3px solid #c4a1ff}.ach-r.xg1{border-left:3px solid #7fb6e0}.ach-r.xg0{border-left:3px solid #9be38a}.ach-r[class*=xg]:not(.lv5) .ach-ic{filter:grayscale(.7);opacity:.7}'
     + '.ach-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:8px 0 10px}.ach-hd b{font-size:14px}.ach-hd small{display:block;color:#9aa6ba;font-size:11.5px;margin-top:2px}.ach-sum{text-align:right}.ach-sum span{font-weight:900;font-size:16px;color:#ffd76a}.ach-sum small{display:block;font-size:11px;color:#9aa6ba}'
     + '.ach-r{display:grid;grid-template-columns:34px minmax(0,1fr) auto 74px;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}.ach-r.lv5{border-color:rgba(255,215,106,.45);background:linear-gradient(90deg,rgba(255,215,106,.12),rgba(255,255,255,.03))}'
     + '.ach-ic{font-style:normal;font-size:20px;text-align:center}.ach-m{min-width:0}.ach-m b{font-size:12.5px;display:flex;align-items:center;gap:6px}.ach-m small{display:block;font-size:11px;color:#9aa6ba;margin:1px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ach-m u{display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.ach-m u span{display:block;height:100%;background:linear-gradient(90deg,#f0b429,#ffe28a)}'
@@ -1652,7 +1754,7 @@
   // 🛍 for other parts of 야고비 (the half-time pop-up's 연설 팩): owns('speech:thunder'), open('speech:thunder'), add('speech', [[id, name, priceY, icon]])
   // 📋 other parts of 야고비 pay small bonuses here (the 비서's advice that came true): add(y, why) in Y코인
   window.yagobiCoins = {
-    add: function (y, why) { var s = shop(); y = Math.max(0, Math.min(2000, Math.round(+y || 0))); if (!s || !y) return false; var amt = y * CUR.per; s.earned += amt; s.extra = s.extra || []; s.extra.unshift({ at: Date.now(), y: y, why: String(why || '보너스').slice(0, 40) }); if (s.extra.length > 60) s.extra.length = 60; fcSave(true);
+    add: function (y, why) { var s = shop(); y = Math.max(0, Math.min(2000, Math.round(shPerMatch() * 0.05 / 100), Math.round(+y || 0))); if (!s || !y) return false; if (C) { C.advN = (C.advN || 0) + 1; if (C.advN > 2) return false; } var amt = y * CUR.per; s.earned += amt; s.extra = s.extra || []; s.extra.unshift({ at: Date.now(), y: y, why: String(why || '보너스').slice(0, 40) }); if (s.extra.length > 60) s.extra.length = 60; fcSave(true);
       if (C) { C.alq = C.alq || []; C.alq.push({ ach: { icon: '📋', name: String(why || '비서 조언 적중'), t: 2, lab: '📋 비서 보너스', pay: amt, txt: '비서 말을 따라서 잘 풀렸어요' }, at: Date.now() }); feed(); } return true; },
     wallet: function () { return Math.round(shWallet() / CUR.per); }
   };
@@ -1663,5 +1765,5 @@
     wallet: function () { return Math.round(shWallet() / CUR.per); }
   };
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
-    _debug: function () { return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
+    _debug: function () { return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();
