@@ -423,7 +423,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"));
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding")); // v5.18.2: live polling and the fan chat keep going while the window is hidden
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
