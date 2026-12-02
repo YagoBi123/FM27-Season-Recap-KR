@@ -34,6 +34,13 @@ namespace YagobiManager
             bool first;
             using (var mutex = new Mutex(true, @"Local\Yagobi-Setup", out first))
             {
+                // A setup program that hands over (update, going back) starts the next one and then closes:
+                // the new one waits for it instead of saying "already open".
+                if (!first && (flag("--install") || flag("--uninstall")))
+                {
+                    try { first = mutex.WaitOne(TimeSpan.FromSeconds(30)); }
+                    catch (AbandonedMutexException) { first = true; }
+                }
                 if (!first)
                 {
                     MessageBox.Show("야고비 설치·관리가 이미 열려 있어요.", "야고비", MessageBoxButtons.OK, MessageBoxIcon.Information);

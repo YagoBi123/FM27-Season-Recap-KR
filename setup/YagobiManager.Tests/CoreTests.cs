@@ -273,3 +273,39 @@ namespace YagobiManager.Tests
         }
     }
 }
+
+namespace YagobiManager.Tests
+{
+    public class LineSplitterTests
+    {
+        private static List<string> Run(params string[] chunks)
+        {
+            var s = new LineSplitter();
+            var all = new List<string>();
+            foreach (var c in chunks) all.AddRange(s.Feed(c.ToCharArray(), c.Length));
+            var last = s.Flush();
+            if (last != null) all.Add(last);
+            return all;
+        }
+
+        [Fact]
+        public void SplitsOnCrLfAndLoneCr()
+        {
+            Assert.Equal(new[] { "a", "b", "###  10.0%", "#####  20.5%", "c" }, Run("a\r\nb\n###  10.0%\r#####  20.5%\rc"));
+        }
+
+        [Fact]
+        public void CrLfAcrossChunksIsOneBreak()
+        {
+            Assert.Equal(new[] { "one", "two" }, Run("one\r", "\ntwo"));
+        }
+
+        [Fact]
+        public void EmptyAndEndless()
+        {
+            Assert.Empty(Run(""));
+            Assert.Equal(new[] { "", "x" }, Run("\nx"));
+            Assert.Equal(4000, Run(new string('#', 9000))[0].Length);
+        }
+    }
+}

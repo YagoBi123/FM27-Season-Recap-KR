@@ -200,13 +200,28 @@ namespace YagobiManager.Engine
             using (var p = new Process { StartInfo = info })
             {
                 p.OutputDataReceived += (s, e) => { if (e.Data != null) failure = OnLine(e.Data) ?? failure; };
-                p.ErrorDataReceived += (s, e) => { if (e.Data != null) OnError(e.Data); };
                 p.Start();
                 _ps = p;
                 try { p.StandardInput.Close(); } catch (Exception) { }
                 p.BeginOutputReadLine();
-                p.BeginErrorReadLine();
+                // curl's progress bar redraws one line with \r; read the error stream ourselves so each redraw counts.
+                var errors = new Thread(() =>
+                {
+                    try
+                    {
+                        var split = new LineSplitter();
+                        var buffer = new char[512];
+                        int n;
+                        while ((n = p.StandardError.Read(buffer, 0, buffer.Length)) > 0)
+                            foreach (var piece in split.Feed(buffer, n)) OnError(piece);
+                        var last = split.Flush();
+                        if (last != null) OnError(last);
+                    }
+                    catch (Exception) { }
+                }) { IsBackground = true, Name = "install-stderr" };
+                errors.Start();
                 p.WaitForExit();
+                errors.Join(3000);
                 _ps = null;
                 if (Cancelled) throw new OperationCanceledException();
                 if (p.ExitCode != 0)
