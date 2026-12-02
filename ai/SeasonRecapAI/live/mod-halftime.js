@@ -446,10 +446,11 @@
     return rows;
   }
   function pitch(C, P) {
-    var rows = C.on.map(function (p) { var sub = P.subs.filter(function (x) { return x.out === p.name; })[0], b = sub ? C.bench.filter(function (x) { return x.name === sub.in; })[0] : null; return { p: p, sub: sub, inP: b, pos: p.pos || 'CM' }; });
+    var rows = C.on.concat(C.ghosts || []).map(function (p) { var sub = P.subs.filter(function (x) { return x.out === p.name; })[0], b = sub ? C.bench.filter(function (x) { return x.name === sub.in; })[0] : null; return { p: p, sub: sub, inP: b, pos: p.pos || 'CM' }; });
     var html = '';
     layout(rows).forEach(function (r) {
       var p = r.p, nm = r.sub ? r.sub.in : p.name, k = r.pos;
+      if (p.ghost) { html += '<div class="ht-pk ghost" style="left:' + r.x.toFixed(1) + '%;top:' + r.y.toFixed(1) + '%"><span class="d">' + esc(k) + '</span><span class="nm">' + (p.red ? '🟥 ' : '✚ ') + '빈 자리</span><s>' + esc(last(p.name)) + '</s></div>'; return; }
       // FotMob-style badges round the shirt: rating top-right, card top-left, goals bottom-left, assists bottom-right.
       var cnt2 = function (ic, n, cls) { var h = ''; for (var j = 0; j < Math.min(n || 0, 4); j++) h += ic; return h ? '<b class="' + cls + '">' + h + '</b>' : ''; };
       var rt = '', mark = '';
@@ -607,6 +608,7 @@
   function tick() {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
     var id = mid(m), pre = isPre(m);
+    try { crTick(d, m); } catch (e) { }
     if (pre && !H.autoPre[id] && autoOn() && !H.open) { H.autoPre[id] = 1; open('pre'); }
     if (H.pre && !preClock(m)) { if (H.open) close(); H.pre = false; H.plan = null; }
     if (H.pre) { packsToShop(); return; }
@@ -812,7 +814,7 @@
       '.ht-ov{position:fixed;inset:0;z-index:80;background:rgba(4,8,16,.72);display:flex;align-items:flex-start;justify-content:center;padding:2vh 1vw;overflow:auto}',
       '.ht-pop{--ln:var(--line,#223047);--cd:var(--card,#121c2c);--cd2:color-mix(in srgb,var(--card,#121c2c) 80%,#2d3c58);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);width:min(1440px,98vw);background:var(--bg,#0b1220);border:1px solid var(--ln);border-radius:18px;box-shadow:0 30px 80px #000a;overflow:hidden;color:var(--tx);font-size:13px}',
       '.ht-hd{display:flex;align-items:center;gap:16px;padding:14px 20px;background:linear-gradient(90deg,#3a0f18,var(--cd) 45%,#1b2033);border-bottom:1px solid var(--ln)}',
-      '.ht-tws{--ln:var(--line,#223047);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);color:var(--tx);padding:10px 12px;border:1px solid var(--line,#223047);border-radius:12px;background:var(--card,#121c2c)}.ht-tws .ht-tones{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ht-tws small{color:var(--muted,#8a98ad);font-weight:500}.ht-tag.pre{background:#4ea1ff}.ht-sc small{font-size:12px;color:var(--mu);font-weight:600;margin-left:4px}.ht-tr2{display:grid;grid-template-columns:22px minmax(0,1fr) auto 40px;white-space:nowrap;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:12.5px}.ht-tr2.me{background:#4ea1ff1f}.ht-tr2 b{font-size:15px}.ht-tr2 span{overflow:hidden;text-overflow:ellipsis;font-weight:700}.ht-tr2 em{font-style:normal;color:var(--mu)}.ht-tr2 strong{text-align:right}.ht-tag{background:#ff5d6c;color:#fff;font-weight:800;border-radius:7px;padding:3px 9px;font-size:12px}',
+      '.ht-tws{--ln:var(--line,#223047);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);color:var(--tx);padding:10px 12px;border:1px solid var(--line,#223047);border-radius:12px;background:var(--card,#121c2c)}.ht-tws .ht-tones{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ht-tws small{color:var(--muted,#8a98ad);font-weight:500}.ht-pk.ghost .d{background:transparent;border:2px dashed #ff6b6b;color:#ff9a9a}.ht-pk.ghost .nm{color:#ff9a9a}.cr-pop{width:min(1180px,96vw)}.cr-pop .ht-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cr-why{margin:3px 0;font-size:13.5px}.cr-h{margin:12px 0 6px;font-size:14px}.ht-tag.pre{background:#4ea1ff}.ht-sc small{font-size:12px;color:var(--mu);font-weight:600;margin-left:4px}.ht-tr2{display:grid;grid-template-columns:22px minmax(0,1fr) auto 40px;white-space:nowrap;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:12.5px}.ht-tr2.me{background:#4ea1ff1f}.ht-tr2 b{font-size:15px}.ht-tr2 span{overflow:hidden;text-overflow:ellipsis;font-weight:700}.ht-tr2 em{font-style:normal;color:var(--mu)}.ht-tr2 strong{text-align:right}.ht-tag{background:#ff5d6c;color:#fff;font-weight:800;border-radius:7px;padding:3px 9px;font-size:12px}',
       '.ht-sc{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}.ht-sc .logo{width:30px;height:30px;object-fit:contain}.ht-sc .n{font-size:28px;background:#0006;border-radius:8px;padding:1px 12px}',
       '.ht-st{margin-left:auto;display:flex;gap:16px;color:var(--mu);font-size:12px}.ht-st b{color:var(--tx);font-size:14px;display:block;text-align:center}',
       '.ht-x{background:none;border:0;color:var(--mu);font-size:18px;cursor:pointer;margin-left:6px}',
@@ -883,6 +885,125 @@
     document.head.appendChild(s);
   }
 
-  Y.mods.halftime = { tick: tick, open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H };
+  // ── 위기 대응: our red card or a new injury → pause FM, bring 야고비 forward, a 10-man / replacement plan to apply here ──
+  var CR = { id: null, seen: {}, open: false, ev: null, plan: null, msg: '', busy: false, oppSeen: {} };
+  function crOn() { try { return localStorage.getItem('yagobi.crisis') !== 'off'; } catch (e) { return true; } }
+  function hostMsg(t) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(t); return true; } } catch (e) { } return false; }
+  var LINE_K = { GK: 'gk', SW: 'def', CB: 'def', LB: 'def', RB: 'def', LWB: 'def', RWB: 'def', CDM: 'mid', DM: 'mid', CM: 'mid', LM: 'mid', RM: 'mid', CAM: 'att', LW: 'att', RW: 'att', ST: 'att', CF: 'att' };
+  function lineOf(pos) { return LINE_K[pos] || 'mid'; }
+  function crCtx(d, m) {
+    var C = ctx(d, m), mh = C.mh, men = (mh ? m.hMen : m.aMen) || [], lu = {};
+    ((d && d.lineup) || []).forEach(function (x) { if (x && x.name) lu[cleanName(x.name)] = x; });
+    var reds = men.filter(function (p) { return p && p.name && p.red; }).map(function (p) { var n = cleanName(p.name), bp = ''; try { bp = Y.mcBitPos(p) || ''; } catch (e) { } return { name: n, pos: bp || (lu[n] && lu[n].pos) || 'CM', ghost: true, red: true, slot: lu[n] ? { raw: lu[n].raw || lu[n].pos, line: lu[n].line, pos: lu[n].pos } : null }; });
+    var oppRed = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return p && p.red; }).length;
+    var c = C.c || {}, left = c.gSubs != null ? c.gSubs - (c.pend || 0) : null;
+    return { C: C, reds: reds, oppRed: oppRed, left: left };
+  }
+  // The plan: which sub(s) and which FM tweaks, by what was lost and the score.
+  function crPlan(X, ev) {
+    var C = X.C, s = C.us > C.ts ? 'lead' : C.us < C.ts ? 'behind' : 'draw', subs = [], tw = [], why = [], shape = '';
+    var bench = C.bench.slice(), on = C.on.filter(function (p) { return !p.inj || (ev.kind === 'inj' && p.name === ev.name); });
+    var pickBench = function (want) { var b = bench.filter(function (x) { return x.pos === want; })[0] || bench.filter(function (x) { return lineOf(x.pos) === lineOf(want) && x.pos !== 'GK'; })[0]; if (b) bench.splice(bench.indexOf(b), 1); return b; };
+    var weakest = function (line) { return on.filter(function (p) { return lineOf(p.pos) === line && !(ev.kind === 'inj' && p.name === ev.name); }).sort(function (a, b) { return (a.rating || 6.5) - (b.rating || 6.5) || (a.cond || 100) - (b.cond || 100); })[0]; };
+    var free = X.left == null ? 3 : X.left;
+    if (ev.kind === 'inj') {
+      var b0 = free > 0 ? pickBench(ev.pos) : null;
+      if (b0) { subs.push({ out: ev.name, in: b0.name }); why.push(last(ev.name) + ' 자리에 같은 포지션 ' + last(b0.name) + ' 투입'); }
+      else { why.push(free > 0 ? '같은 자리 후보가 없어요 · 가장 비슷한 선수로 바꾸거나 그대로 가야 해요' : '교체가 남지 않았어요 · ' + last(ev.name) + '는 무리 없이 뛰게 하고 팀 부담을 줄여요'); tw.push('TakeABreather'); if (free <= 0) tw.push('KeepItSimple'); }
+    } else {
+      var lost = lineOf(ev.pos);
+      if (lost === 'gk') {
+        var gk = free > 0 ? bench.filter(function (x) { return x.pos === 'GK'; })[0] : null, off = weakest('att') || weakest('mid');
+        if (gk && off) { subs.push({ out: off.name, in: gk.name }); why.push('골키퍼가 꼭 있어야 해요 · ' + last(off.name) + ' 빼고 ' + last(gk.name) + ' 투입'); }
+        else why.push('남은 교체나 후보 골키퍼가 없어요 · FM이 필드 선수를 골키퍼로 세워요');
+      } else if (lost === 'def') {
+        var off2 = weakest('att'), in2 = free > 0 ? pickBench(ev.pos) : null;
+        if (off2 && in2) { subs.push({ out: off2.name, in: in2.name }); why.push('수비 한 자리를 다시 채워요 · 공격 ' + last(off2.name) + ' → 수비 ' + last(in2.name)); shape = '4-4-1'; }
+        else { why.push('수비수 후보가 없거나 교체가 없어요 · 미드필더 한 명이 내려가서 메워야 해요'); shape = '4-4-1'; }
+      } else if (lost === 'mid') {
+        var off3 = s === 'behind' ? null : weakest('att'), in3 = off3 && free > 0 ? pickBench(ev.pos) : null;
+        if (off3 && in3) { subs.push({ out: off3.name, in: in3.name }); why.push('중원을 지켜요 · 공격 ' + last(off3.name) + ' → 미드 ' + last(in3.name)); shape = '4-4-1'; }
+        else { why.push(s === 'behind' ? '지고 있어서 공격 숫자는 유지해요 (4-3-2)' : '미드 후보가 없어요 · 윙어가 안쪽으로 좁혀요'); shape = s === 'behind' ? '4-3-2' : '4-4-1'; }
+      } else { why.push('공격수가 빠져도 수비 숫자는 그대로라 교체 없이 버틸 수 있어요'); shape = '4-4-1'; }
+      if (s === 'lead') { tw.push('LockItDown', 'KeepItSimple'); why.push('이기고 있으니 잠그고 단순하게'); }
+      else if (s === 'draw') { tw.push('PressLessAggressively', 'StickToThePlan'); why.push('비기고 있으니 체력 아끼며 계획대로'); }
+      else { tw.push('PressLessAggressively', 'PlayWithMoreUrgency'); why.push('지고 있으니 압박은 줄이되 공은 빨리'); }
+    }
+    return { subs: subs, tw: tw, why: why, shape: shape, free: free };
+  }
+  function crLine(ev, X) {
+    var C = X.C, nm = last(ev.name), s = C.us > C.ts ? 'lead' : C.us < C.ts ? 'behind' : 'draw';
+    if (ev.kind === 'inj') return X.left === 0 ? '앗, ' + nm + ' 다쳤어요 😢 교체가 없어서… 일단 무리하지 않게 해 볼게요.' : nm + ' 다쳤어요! 빨리 바꿔 줘야 해요. 같은 자리 선수 골라 뒀어요 🙏';
+    return s === 'lead' ? nm + ' 퇴장이라니… 😤 그래도 이기고 있어요. 문 잠그고 버텨 봐요!' : s === 'behind' ? nm + ' 퇴장… 한 명 적어도 아직 안 끝났어요. 버티면서 기회 봐요 💪' : nm + ' 퇴장이에요. 10명이어도 비길 수 있어요, 자리부터 채워요!';
+  }
+  function crHtml() {
+    var d = Y.state.data, m = d.liveMatch.match, X = crCtx(d, m), ev = CR.ev, P = CR.plan, C = X.C;
+    C.ghosts = ev.kind === 'red' ? X.reds : [];
+    var cn = (window.YG.coachName ? window.YG.coachName() : '비서');
+    var title = ev.kind === 'red' ? '🟥 퇴장 · ' + esc(ev.name) + ' <small>' + esc(ev.pos) + ' · ' + ev.min + '′</small>' : '✚ 부상 · ' + esc(ev.name) + ' <small>' + esc(ev.pos) + ' · ' + ev.min + '′</small>';
+    var twL = P.tw.map(function (id) { var t = TWEAKS.filter(function (x) { return x[0] === id; })[0]; return '<span class="ht-chip">' + esc(t ? t[1] : id) + '</span>'; }).join('');
+    var subL = P.subs.map(function (x) { return '<div class="ht-rec on"><span class="o">↓ ' + esc(last(x.out)) + '</span> → <span class="i">↑ ' + esc(last(x.in)) + '</span></div>'; }).join('');
+    return '<div class="ht-pop cr-pop"><div class="ht-hd"><span class="ht-tag">위기 대응</span><div class="ht-sc"><b>' + title + '</b></div><div class="ht-st"><span><b>' + C.us + ' : ' + C.ts + '</b>스코어</span><span><b>' + (X.left == null ? '?' : X.left) + '</b>남은 교체</span>' + (C.c && C.c.gStops != null ? '<span><b>' + C.c.gStops + '</b>교체 기회</span>' : '') + '</div><button class="ht-x" data-cr="close">✕</button></div>'
+      + '<div class="ht-body"><div class="ht-col"><div class="ht-coach"><span class="av"></span><div><p><b class="ht-who">' + esc(cn) + '</b> ' + esc(crLine(ev, X)) + '</p></div></div>'
+      + '<h3>🧩 추천 대응' + (P.shape ? ' <small>' + P.shape + '로 버티기</small>' : '') + '</h3>' + P.why.map(function (w) { return '<p class="cr-why">• ' + esc(w) + '</p>'; }).join('')
+      + (subL ? '<h4 class="cr-h">🔁 교체</h4>' + subL : '<p class="ht-mu">' + (P.free <= 0 ? '⛔ 교체를 다 썼어요' : '교체 없이 가요') + '</p>')
+      + (twL ? '<h4 class="cr-h">🎛️ 전술 조정</h4><div class="ht-tones">' + twL + '</div>' : '')
+      + '<p class="ht-hint">포지션 이동(누가 빈 자리로 내려갈지)은 FM이 자동으로 정리해요. 원하는 위치가 있으면 경기 화면에서 바꿀 수 있어요.</p>'
+      + (CR.msg ? '<div class="ht-sent">' + CR.msg + '</div>' : '') + '</div>'
+      + '<div class="ht-col ht-subs"><h3>📍 지금 경기장</h3>' + pitch(C, { subs: P.subs }) + '</div></div>'
+      + '<div class="ht-ft"><div class="ht-steps"><span>FM은 멈춰 있어요 · 적용하면 FM에 바로 들어가요</span></div><button class="ht-cb g" data-cr="close">닫기</button><button class="ht-go"' + (CR.busy ? ' disabled' : '') + ' data-cr="go">' + (CR.busy ? '⏳ 적용 중…' : '✓ 적용하고 경기 재개') + '</button></div></div>';
+  }
+  function crDraw() {
+    if (!CR.open) return; css();
+    var ov = document.getElementById('crOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'crOv'; ov.className = 'ht-ov'; document.body.appendChild(ov); }
+    ov.innerHTML = crHtml();
+  }
+  function crClose() { CR.open = false; var ov = document.getElementById('crOv'); if (ov) ov.remove(); hostMsg('pop:off'); }
+  function pauseFM(want) {
+    // FM's pause is a toggle: only press it when the last read says the match is in the state we want to leave.
+    try { var m = Y.state.data.liveMatch.match; if (want === 'pause' && String(m.playing) !== 'True') return; if (want === 'play' && String(m.playing) !== 'False') return; } catch (e) { return; }
+    fetch('/api/match/pause', { method: 'POST' }).catch(function () { });
+  }
+  function crOpen(ev) {
+    var d = Y.state.data, m = d.liveMatch.match, X = crCtx(d, m);
+    CR.ev = ev; CR.plan = crPlan(X, ev); CR.msg = ''; CR.busy = false; CR.open = true;
+    if (crOn()) { pauseFM('pause'); hostMsg('pop:on'); }
+    crDraw();
+    try { Y.toast(ev.kind === 'red' ? '🟥' : '✚', ev.kind === 'red' ? '퇴장 · 위기 대응' : '부상 · 위기 대응', last(ev.name) + ' · 야고비에서 바로 정리할 수 있어요'); } catch (e) { }
+  }
+  function crApply() {
+    var P = CR.plan; CR.busy = true; crDraw();
+    var subDone = function (ok, msg) {
+      tweakSend(P.tw.map(function (id) { return { tweak: id }; }), function (tok, tmsg) {
+        CR.busy = false;
+        CR.msg = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + (P.tw.length ? '<p class="' + (tok ? 'ok' : 'bad') + '">' + esc(tmsg) + '</p>' : '');
+        if (tok) P.tw.forEach(function (id) { TWS.on[id] = 1; });
+        crDraw();
+        if ((ok || !P.subs.length) && (tok || !P.tw.length)) setTimeout(function () { crClose(); pauseFM('play'); }, 1800);
+      });
+    };
+    if (!P.subs.length) { subDone(true, ''); return; }
+    fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: P.subs }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error(j && j.error || 'bad'); pollSub(P.subs.slice(), 0, function (ok, msg) { subDone(ok, msg); }); })
+      .catch(function (e) { subDone(false, '교체를 보내지 못했어요: ' + (e && e.message || e)); });
+  }
+  function crTick(d, m) {
+    if (!m || !m.live || m.done) return;
+    var id = mid(m); if (CR.id !== id) { CR = { id: id, seen: {}, open: false, ev: null, plan: null, msg: '', busy: false, oppSeen: {}, first: true }; }
+    var X = crCtx(d, m), mn = minute(m), evs = [];
+    X.reds.forEach(function (r) { if (!CR.seen['r:' + r.name]) { CR.seen['r:' + r.name] = 1; evs.push({ kind: 'red', name: r.name, pos: r.pos, min: mn }); } });
+    X.C.on.forEach(function (p) { if (p.inj && !CR.seen['i:' + p.name]) { CR.seen['i:' + p.name] = 1; evs.push({ kind: 'inj', name: p.name, pos: p.pos || 'CM', min: mn }); } });
+    if (X.oppRed && !CR.oppSeen[X.oppRed]) { CR.oppSeen[X.oppRed] = 1; if (!CR.first) try { Y.toast('🟥', '상대 퇴장 · 수적 우세', '전술 조정 카드에서 ↔️ 폭을 활용해 · ⚡ 더 급하게를 눌러 보세요'); } catch (e) { } }
+    // Whatever was already true when we first looked (reloading mid-match) is not news.
+    if (CR.first) { CR.first = false; return; }
+    if (evs.length && !CR.open && !H.open) crOpen(evs[0]);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cr]'); if (!b) return;
+    var k = b.getAttribute('data-cr');
+    if (k === 'close') crClose(); else if (k === 'go' && !CR.busy) crApply();
+  });
+
+  Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick, open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H };
   try { tick(); } catch (e) { }
 })();
