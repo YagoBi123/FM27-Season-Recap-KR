@@ -1,0 +1,30 @@
+  | ??? ?? ???? v5.18.1 · ?? · ??? · Microsoft Windows NT 10.0.26100.0
+  | ?? ??: D:\a\_temp\Football Manager 27
+prepare:Active app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Active loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Done loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Done loader:Active firstrun:Pending sdk:Pending mod:Pending finish:Pending
+  | PowerShell 5.1.26100.33822 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
+  | FM27 ?? ?? [??? · AI ?? ??] ??
+  | ?? ??  D:\a\_temp\Football Manager 27
+  | ???? ??? ?? ? ??? ??? ???? ????.
+  | ?? ? 0%
+  | ???? ??? ???? ????.
+  | ??? ???? ?????. The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+  | [?? ?? ??] The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+  | ??? ???? ? ??? ?? ???: C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\????.txt
+  | ??: At C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap\install.ps1:235 char:10
+  | +     if ((Get-FileHash -LiteralPath $SaveAs -Algorithm $Algorithm).Has ...
+  | +          ~~~~~~~~~~~~
+  | at Receive-VerifiedZip, C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap\install.ps1: line 235
+  | at Install-Loader, C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap\install.ps1: line 269
+  | at Install-Prebuilt, C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap\install.ps1: line 487
+  | at Install-SeasonRecap, C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap\install.ps1: line 545
+  | at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap\install.ps1: line 620
+  | [??] System.Exception: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+   at YagobiManager.Engine.InstallJob.RunScript(String editionFolder) in D:\a\FM27-Season-Recap-KR\FM27-Season-Recap-KR\setup\YagobiManager\Engine\Jobs.cs:line 208
+   at YagobiManager.Engine.InstallJob.Run() in D:\a\FM27-Season-Recap-KR\FM27-Season-Recap-KR\setup\YagobiManager\Engine\Jobs.cs:line 151
+prepare:Done app:Done loader:Failed firstrun:Pending sdk:Pending mod:Pending finish:Pending
+FAILED: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261202-083640.log
