@@ -10926,6 +10926,7 @@
   // ══ v5.12: scouting desk — the game's shortlist ranked for our formation, keyword search, comparison, a recruitment
   // board and the chief scout's notes. Everything is worked out from what the game shows (visible attributes, season
   // numbers, contract, the scouted value); hidden values are never read. Role and keyword weights are Yagobi's own.
+  var SC_NEAR = { CB: ['DM'], FB: ['W'], DM: ['CM', 'CB'], CM: ['DM', 'AM'], AM: ['CM', 'W', 'ST'], W: ['AM', 'FB'], ST: ['AM'] };
   var SC_DK2G = { GK: 'GK', CB: 'CB', RB: 'FB', LB: 'FB', CDM: 'DM', CM: 'CM', CAM: 'AM', RW: 'W', LW: 'W', ST: 'ST' };
   var SC_GKO = { GK: '골키퍼', CB: '센터백', FB: '풀백', DM: '수비형 미드', CM: '중앙 미드', AM: '공격형 미드', W: '윙어', ST: '스트라이커' };
   var SC_PURPOSE = [['now', '즉시 전력'], ['future', '미래 주전'], ['resale', '되팔기']];
@@ -10978,10 +10979,20 @@
   function scSave(d, s) { saveJson(scKey(d), s); }
   function scId(p) { return p.id != null ? 'i' + p.id : 'n' + cleanName(p.name || ''); }
   // Position groups a player can play, from the game's position text ("D/WB (R), DM") and the group the mod worked out.
+  // v5.18.5: the Korean game shows positions in Korean ("공격형 미드필더 (좌우중)", "공미 (중)"): turned into the
+  // English codes first, so a shortlisted player always finds his spot.
+  function scPosEn(pos) {
+    var t = String(pos || '');
+    if (!/[가-힣]/.test(t)) return t;
+    t = t.replace(/\(([^)]*)\)/g, function (m, sd) { return '(' + sd.replace(/중앙|가운데|중/g, 'C').replace(/왼쪽|왼|좌/g, 'L').replace(/오른쪽|오른|우/g, 'R').replace(/[^CLR]/g, '') + ')'; });
+    [[/골키퍼|골/g, 'GK'], [/스위퍼/g, 'SW'], [/윙백/g, 'WB'], [/수비형\s*미드필더|수비형\s*미드|수미/g, 'DM'], [/공격형\s*미드필더|공격형\s*미드|공미/g, 'AM'], [/센터백|중앙\s*수비수/g, 'D (C)'],
+      [/풀백|측면\s*수비수/g, 'D (RL)'], [/수비수|수/g, 'D'], [/윙어|윙/g, 'AM (RL)'], [/미드필더|미드|미/g, 'M'], [/스트라이커|공격수|스트|공/g, 'ST']].forEach(function (r) { t = t.replace(r[0], r[1]); });
+    return t.replace(/\s+\(/g, ' (');
+  }
   function scGroups(pos, group) {
     var out = [], add = function (g) { if (g && out.indexOf(g) < 0) out.push(g); };
     add(group);
-    String(pos || '').toUpperCase().split(',').forEach(function (seg) {
+    String(scPosEn(pos)).toUpperCase().split(',').forEach(function (seg) {
       var side = (seg.match(/\(([^)]*)\)/) || [])[1] || '', wide = /[RL]/.test(side), mid = /C/.test(side) || !side;
       seg.replace(/\(.*?\)/g, '').split('/').forEach(function (t) {
         t = t.trim();
@@ -11100,8 +11111,12 @@
     var M = scModel(d), S = state.scS || scStore(d), rk = S.roles[slot.k] || null, mineBy = {};
     M.mine.forEach(function (x) { mineBy[x.name] = x; });
     var starters = slot.st.map(function (p) { return mineBy[cleanName(p.name || '')]; }).filter(Boolean);
-    return M.list.filter(function (x) { return x.groups.indexOf(slot.group) >= 0; }).map(function (x) {
+    // v5.18.5: a player from the spot next door (a DM for a centre-midfield spot, an AM for a wing) also counts,
+    // 10 points down and marked, so a formation without his exact spot still shows him.
+    var near = SC_NEAR[slot.group] || [];
+    return M.list.filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || x.groups.some(function (g) { return near.indexOf(g) >= 0; }); }).map(function (x) {
       var ev = scEval(d, M, x, slot.group, rk, purpose), up = null, vs = null;
+      if (x.groups.indexOf(slot.group) < 0) { ev.total = Math.max(0, Math.round((ev.total - 10) * 10) / 10); ev.flags.unshift(['near', '원래 ' + (SC_GKO[x.groups[0]] || '다른 자리'), '이 자리 바로 옆 포지션 선수예요. 적응이 필요할 수 있어요.']); }
       if (ev.role && ev.fit != null) starters.forEach(function (s) { var f = scRoleFit(s, ev.role); if (f && (up == null || ev.fit - f.fit > up)) { up = ev.fit - f.fit; vs = s; } });
       return { pl: x, ev: ev, up: up == null ? null : Math.round(up), vs: vs };
     }).sort(function (a, b) { return b.ev.total - a.ev.total; });
@@ -11240,7 +11255,8 @@
   function renderScout(d) {
     var v = $('view-scout'); if (!v) return;
     var S = scTick(d), M = scModel(d), tab = state.scTab || 'rank', purpose = state.scPurpose || 'now', slots = scSlots(d);
-    var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || slots.slice().sort(function (a, b) { return a.score - b.score; })[0] || slots[0];
+    var bySc = slots.slice().sort(function (a, b) { return a.score - b.score; });
+    var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return scRank(d, s, purpose).length; })[0] || bySc[0] || slots[0];
     var allTop = []; slots.forEach(function (s) { var t = scRank(d, s, purpose)[0]; if (t) allTop.push({ s: s, r: t }); });
     allTop.sort(function (a, b) { return b.r.ev.total - a.r.ev.total; });
     var ages = M.list.map(function (x) { return x.age; }).filter(Boolean), inTalk = Object.keys(S.board).filter(function (k) { return S.board[k].st === 'talk'; }).length;
@@ -11276,9 +11292,17 @@
       + '<select data-scform>' + forms.map(function (f) { return '<option value="' + f + '"' + ((S.form || 'auto') === f ? ' selected' : '') + '>' + (f === 'auto' ? '포메이션: 실제로 쓰는 것' + (d.formation ? ' (' + esc(d.formation) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
       + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>급함 <i class="sc-dot warn"></i>주의 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 지금 주전</p></div>';
     var right = '<div class="card"><h3>🏅 ' + (sel ? DK_KO[sel.k] + ' 추천 순위' : '추천 순위') + '<small>' + rows.length + '명 · ' + SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1] + ' 기준</small></h3>' + (SQ ? SQ.rankBanner() : '') + '<div class="sc-ctl">' + roleSel + '<span class="sc-legend">막대: 적합도 · 성적 · 성장 · 가성비 · 안정성</span></div>'
-      + (rows.length ? shown.map(scRow).join('') + (rows.length > 6 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 6) + '명)') + '</button>' : '') : '<p class="empty">이 자리에 맞는 후보가 명단에 없어요. 게임에서 이 포지션 선수를 영입 명단에 넣어 보세요.</p>') + '</div>';
+      + (rows.length ? shown.map(scRow).join('') + (rows.length > 6 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 6) + '명)') + '</button>' : '') : scNoneHere(d, M, slots, sel, purpose)) + '</div>';
     var brief = '<div class="card"><h3>🧑‍💼 수석 스카우트 브리핑<small>' + ymd(d.gameDate) + '</small></h3>' + scBrief(d, M, slots, purpose) + '</div>';
     return '<div class="cols sc-cols"><div class="stack">' + left + brief + '</div><div class="stack">' + right + (rows[0] ? scSpot(d, M, rows[0]) : '') + '</div></div>';
+  }
+  // v5.18.5: an empty spot: which spots the candidates do fit (one click away), and who could not be placed.
+  function scNoneHere(d, M, slots, sel, purpose) {
+    var other = slots.filter(function (s) { return s !== sel; }).map(function (s) { return { s: s, n: scRank(d, s, purpose).length }; }).filter(function (x) { return x.n; });
+    var lost = M.list.filter(function (x) { return !x.groups.length; });
+    return '<p class="empty">이 자리에 맞는 후보가 아직 없어요. 게임에서 이 포지션 선수를 영입 명단에 넣으면 1분 안에 여기 떠요.</p>'
+      + (other.length ? '<p class="sc-here">후보가 있는 자리: ' + other.map(function (x) { return '<button type="button" class="ghost" data-scslot="' + x.s.k + '">' + esc(DK_KO[x.s.k]) + ' ' + x.n + '명</button>'; }).join(' ') + '</p>' : '')
+      + (lost.length ? '<p class="sc-here">포지션을 못 읽은 선수 ' + lost.length + '명: ' + lost.slice(0, 6).map(function (x) { return '<u data-scp="' + esc(x.key) + '">' + esc(x.name) + '</u>' + (x.pos ? ' (' + esc(x.pos) + ')' : ''); }).join(', ') + (lost.length > 6 ? ' 외' : '') + '. 스카우트 보고가 오면 능력치로 자리를 찾아요.</p>' : '');
   }
   // The top candidate of the slot, opened up: percentile bars against players of the same position.
   function scSpot(d, M, row) {
