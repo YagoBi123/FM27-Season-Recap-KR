@@ -8063,3 +8063,73 @@ body.ysk-sbst-dragon .sbx-gl b { color: #fff3d6; text-shadow: 0 0 18px #ff7a00, 
 body.ysk-sbst-dragon .ysk-fx i:nth-child(5) { left: 0; right: -10%; top: 60%; height: 42%; border-radius: 50%; transform-origin: 0 50%; background: radial-gradient(70% 60% at 30% 50%, #fff3d6 0, #ffb21e 25%, #ff4d1a 55%, transparent 75%); filter: blur(6px); mix-blend-mode: screen; animation: yskBreath 1.6s ease-out 2 both, yskGoalIn 6s both; }
 
 @media (prefers-reduced-motion: reduce) { body[class*="ysk-sbst-"] .ysk-fx i { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+
+/* ══ v5.20 goal pop-up over FM's 3D match (window "?overlay=1&cap=1&goal=1", 760×230). The window is colour-keyed, so
+   everything here is solid: no blur, no glow, no see-through colours, no fading (it slides in and out instead).
+   Its look follows the equipped scoreboard skin (.gw-<skin>, from yagobi.sb.skin). ══ */
+html.goalwin, html.goalwin body { background: transparent !important; overflow: hidden; }
+html.goalwin body > :not(#ovRoot) { display: none !important; }
+html.goalwin #ovRoot.gwin { all: unset; display: block; position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#ovRoot.gwin .gw-mv { pointer-events: auto; }
+.gw { --g1: #101a33; --g2: #1c2a4d; --gt: #ffffff; --gs: var(--tc); --p2: #f4f6fb; --pt: #0b1020; --b1: var(--tc); --b2: #ffffff; --b3: #f2c94c;
+  position: absolute; inset: 0; overflow: hidden; font-family: inherit; animation: gwOut .45s 4.1s both cubic-bezier(.6,0,.9,.4); }
+.gw-band { position: absolute; left: 34px; right: 34px; top: 16px; height: 138px; display: flex; align-items: center; gap: 22px; padding: 0 34px 0 30px; overflow: hidden;
+  background: linear-gradient(180deg, var(--g2), var(--g1)); border-left: 16px solid var(--tc); transform: skewX(-10deg); animation: gwIn .45s both cubic-bezier(.2,1.25,.4,1); }
+.gw-band > * { transform: skewX(10deg); }
+.gw-band::after { content: ""; position: absolute; top: -20px; bottom: -20px; left: -80px; width: 34px; background: #ffffff; transform: skewX(-10deg); animation: gwShine 1.1s .5s 2 linear; }
+.gw-cr .mtc-crest { width: 96px; height: 96px; }
+.gw-cr { animation: gwPop .55s .2s both cubic-bezier(.2,1.6,.4,1); }
+.gw-tx { min-width: 0; display: grid; gap: 4px; }
+.gw-goal { white-space: nowrap; font-size: 88px; line-height: .95; font-weight: 900; font-style: italic; letter-spacing: .03em; color: var(--gt); text-shadow: 5px 5px 0 var(--gs); animation: gwPunch .6s .18s both cubic-bezier(.2,1.5,.4,1); }
+.gw-who { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 900; color: var(--gt); white-space: nowrap; animation: gwRiseS .4s .55s both; }
+@keyframes gwRiseS { from { transform: skewX(10deg) translateY(60px); } to { transform: skewX(10deg) translateY(0); } }
+.gw-who em { font-style: normal; font-size: 18px; padding: 2px 10px; border-radius: 6px; background: var(--gt); color: var(--g1); }
+.gw-who span { overflow: hidden; text-overflow: ellipsis; }
+.gw-sc { position: absolute; left: 50%; top: 164px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 22px; border-radius: 12px; background: var(--p2); color: var(--pt); white-space: nowrap; animation: gwRise .45s .7s both; }
+.gw-sc span { font-size: 19px; font-weight: 800; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.gw-sc b { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.gw-sc i { width: 12px; height: 4px; border-radius: 2px; background: var(--pt); }
+.gw-bits i { position: absolute; top: -24px; left: var(--x); width: 10px; height: 15px; background: var(--b1); transform: rotate(var(--r)); animation: gwFall 2.2s var(--d) 2 linear both; }
+.gw-bits i:nth-child(3n+1) { background: var(--b2); } .gw-bits i:nth-child(3n+2) { background: var(--b3); }
+.gw-mv { position: absolute; right: 10px; bottom: 6px; display: flex; gap: 8px; align-items: center; padding: 4px 6px 4px 12px; border-radius: 8px; background: #111827; color: #fff; font-size: 13px; font-weight: 800; }
+.gw-mv button { border: 0; border-radius: 6px; padding: 4px 12px; background: #22c55e; color: #052e16; font-weight: 900; cursor: pointer; }
+.gw.gw-sample { outline: 3px dashed #f2c94c; outline-offset: -3px; animation: none; }
+.gw.gw-sample .gw-bits { display: none; }
+@keyframes gwIn { from { transform: translateX(-115%) skewX(-10deg); } to { transform: translateX(0) skewX(-10deg); } }
+@keyframes gwOut { to { transform: translateX(115%); } }
+@keyframes gwShine { to { left: 110%; } }
+@keyframes gwPop { from { transform: skewX(10deg) scale(0) rotate(-40deg); } to { transform: skewX(10deg) scale(1) rotate(0); } }
+@keyframes gwPunch { 0% { transform: skewX(10deg) scale(2.2); } 100% { transform: skewX(10deg) scale(1); } }
+@keyframes gwRise { from { transform: translate(var(--tx, 0), 60px); } to { transform: translate(var(--tx, 0), 0); } }
+.gw-sc { --tx: -50%; }
+@keyframes gwFall { from { transform: translateY(0) rotate(var(--r)); } to { transform: translateY(280px) rotate(calc(var(--r) + 360deg)); } }
+/* looks by skin */
+.gw-minimal { --g1: #ffffff; --g2: #ffffff; --gt: #0b1020; --gs: #d5dbe6; --p2: #0b1020; --pt: #fff; }
+.gw-slim, .gw-split, .gw-gloss, .gw-flat { --g1: color-mix(in srgb, var(--tc) 70%, #000); --g2: var(--tc); --gs: #0b1020; }
+.gw-bcast { --g1: #0b1020; --g2: #1b2438; --gs: var(--tc); }
+.gw-led { --g1: #050505; --g2: #111111; --gt: #ffb21e; --gs: #7a3d00; --p2: #050505; --pt: #ff4b3a; }
+.gw-chrome { --g1: #8b939e; --g2: #e7ebf0; --gt: #1b2230; --gs: #ffffff; --p2: #262b33; --pt: #eef2f7; }
+.gw-holo { --g1: #06182e; --g2: #0b2a44; --gt: #e8fdff; --gs: #ff3df2; --b1: #2bf0ff; --b2: #ff3df2; --b3: #fff200; }
+.gw-gold { --g1: #120c02; --g2: #2a1d06; --gt: #ffe7a3; --gs: #8a5d08; --p2: #f2c94c; --pt: #4a3104; }
+.gw-cosmic { --g1: #090418; --g2: #2e1065; --gt: #f5f3ff; --gs: #7c3aed; --b1: #c4b5fd; --b2: #ffffff; --b3: #fde68a; }
+.gw-arcade { --g1: #000000; --g2: #0d0b24; --gt: #ffe066; --gs: #e0306a; --p2: #000; --pt: #7dffb0; --b1: #ff6bd6; --b2: #81e6ff; --b3: #7dffb0; }
+.gw-arcade .gw-goal, .gw-arcade .gw-who { font-family: ui-monospace, "Consolas", monospace; font-style: normal; }
+.gw-arcade .gw-bits i { width: 12px; height: 12px; animation-timing-function: steps(10); }
+.gw-neon { --g1: #0a0414; --g2: #0a0414; --gt: #fff6ff; --gs: #ff3df2; --p2: #0a0414; --pt: #2bf0ff; --b1: #ff3df2; --b2: #2bf0ff; --b3: #fff200; }
+.gw-neon .gw-band { box-shadow: inset 0 0 0 4px #2bf0ff; } .gw-neon .gw-sc { box-shadow: inset 0 0 0 3px #ff3df2; }
+.gw-synth { --g1: #b8236b; --g2: #2a0845; --gt: #e9f6ff; --gs: #ff2e88; --p2: #ff8a3d; --pt: #1a0638; --b1: #2bf0ff; --b2: #ff9de2; --b3: #ffe45c; }
+.gw-flame { --g1: #8a1204; --g2: #ff6a1f; --gt: #fff3d6; --gs: #b31d04; --p2: #2a0703; --pt: #ffb21e; --b1: #ffb21e; --b2: #ff4d1a; --b3: #ffd23e; }
+.gw-flame .gw-bits i, .gw-dragon .gw-bits i { top: auto; bottom: -24px; width: 12px; height: 18px; clip-path: polygon(50% 0, 100% 100%, 0 100%); animation-name: gwUp; }
+@keyframes gwUp { from { transform: translateY(0); } to { transform: translateY(-280px); } }
+.gw-storm { --g1: #0a0d16; --g2: #2a3348; --gt: #ffffff; --gs: #5b8cff; --p2: #ffe066; --pt: #10131a; --b1: #f4f8ff; --b2: #ffe066; --b3: #9cc4ff; }
+.gw-storm .gw-bits i { width: 18px; height: 40px; clip-path: polygon(60% 0, 25% 45%, 50% 45%, 15% 100%, 85% 38%, 55% 38%, 85% 0); animation: gwBolt .3s var(--d) 6 steps(1) both; top: 10px; }
+@keyframes gwBolt { 0% { visibility: visible; } 50% { visibility: hidden; } }
+.gw-night { --g1: #060c18; --g2: #0f1b33; --gs: var(--tc); --b1: #ffffff; --b2: #fffbe6; --b3: #ffffff; }
+.gw-night .gw-bits i:nth-child(odd) { top: 190px; }
+.gw-night .gw-bits i { width: 6px; height: 6px; border-radius: 50%; top: 14px; animation: gwBolt .25s var(--d) 10 steps(1) both; }
+.gw-aurora { --g1: #0b2433; --g2: #1b4a5a; --gt: #eafffb; --gs: #34ffaa; --p2: #788cff; --pt: #031020; --b1: #34ffaa; --b2: #788cff; --b3: #ff5ac8; }
+.gw-champ { --g1: #0b1b4d; --g2: #1e3a8a; --gt: #ffe08a; --gs: #7a5308; --p2: #f2c94c; --pt: #1e2a5a; --b1: #f2c94c; --b2: #e11d48; --b3: #38bdf8; }
+.gw-champ .gw-bits i:nth-child(4n) { background: #ffffff; }
+.gw-dragon { --g1: #14080a; --g2: #3a0c04; --gt: #ffb21e; --gs: #8a1204; --p2: #ff7a1f; --pt: #14080a; --b1: #ff7a1f; --b2: #ffcf5a; --b3: #ff3d00; }
+html.goalwin body::before, html.goalwin body::after, html.goalwin::before, html.goalwin::after { display: none !important; }
+.gw-band > * { position: relative; z-index: 1; } .gw-band::after { z-index: 0; }
