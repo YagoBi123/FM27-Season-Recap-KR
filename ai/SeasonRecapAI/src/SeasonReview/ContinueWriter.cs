@@ -239,7 +239,9 @@ namespace SeasonReview
                 _msgChecked = true; _lines.Add("FM이 메시지에서 멈춤 → 먼저 확인");
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
             }
-            if (++_presses > 10) { End("stopped", "FM이 화면을 계속 보여 줘요", state); return; }
+            // Each press on a message screen opens the next unread one, so a full inbox needs more presses than a screen.
+            bool mail = state == "Messages" || state == "NextUnreadMessage" || state == "Portal";
+            if (++_presses > (mail ? 40 : 10)) { End("stopped", "FM이 화면을 계속 보여 줘요", state); return; }
             var nowP = DateTime.UtcNow;
             if (_doneAt != default) { _ySec += (nowP - _doneAt).TotalSeconds; _doneAt = default; }
             _pressAt = nowP;
