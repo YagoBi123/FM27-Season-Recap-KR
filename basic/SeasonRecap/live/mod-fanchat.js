@@ -249,6 +249,8 @@
   function fcLoad(d) { FC_KEY = Y.careerKey(d, 'fanclub'); FC = Y.loadJson(FC_KEY, null) || {}; FC.fans = FC.fans || {}; return FC; }
   function fcSave(force) { if (!FC || !FC_KEY) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
+    // the shop's own choices (bought, worn, wished) may have been saved by the other window: the newer ones win
+    try { var O = Y.loadJson(FC_KEY, null), os = O && O.shop, ms = FC.shop; if (os && ms && (os.rev || 0) > (ms.rev || 0)) ['spent', 'own', 'eq', 'wish', 'snd', 'rev'].forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; }); } catch (e) { }
     Y.saveJson(FC_KEY, FC); }
   function fanOf(w) { if (!FC || !w || w.staff || w.per === 'rival' || w.per === 'mom') return null; var f = FC.fans[w.nick]; if (!f) f = FC.fans[w.nick] = { per: w.per, don: 0, sub: w.sub || 0, n: 0, xp: 0 }; return f; }
   function lvOf(f) { return f ? Math.min(99, 1 + Math.floor(Math.sqrt((f.xp || 0) / 3))) : 1; }
@@ -491,14 +493,19 @@
     var steady = !IS_OV && BEATS.length >= 6 && BEATS.every(function (t, i) { return !i || t - BEATS[i - 1] < 1500; });
     if (!L || L.who === me || now - (L.at || 0) > 4000) ok = true; else ok = !IS_OV && steady;
     if (ok && now - LEAD_W > 900) { LEAD_W = now; try { localStorage.setItem(LEAD_K, JSON.stringify({ who: me, at: now })); } catch (e) { } }
-    if (ok && !LEAD && C) { var R = stLoad(C.id); if (R) { stApply(R); C.q = []; } try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; }
+    // taking over: give the window that ran the room a moment to save, then pick up its chat and fan club
+    if (ok && !LEAD && C) C.syncAt = now + 1200;
+    // handing over: save now, so the next window starts from everything said and donated here
+    if (!ok && LEAD && now - LEAD_W < 2500) { try { fcSave(true); stSave(true); } catch (e) { } }   // (a window that was held back has nothing newer)
     LEAD = ok; return ok;
   }
+  function leadNow() { var L = Y.loadJson(LEAD_K, null); return !L || L.who === (IS_OV ? 'ov' : 'main') || Date.now() - (L.at || 0) > 4000; }
   var FROZEN = 0;   // tests: a main window held back by the system
   function pump() {
     if (!C || FROZEN) return;
     var now = Date.now(), c = cfg(), out = 0;
     if (!leadOk()) { if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && R0.mid !== C.mid) { stApply(R0); paint(); } } return; }
+    if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1) { stApply(R1); C.q = []; } try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
     if (!c.on) { C.q = []; return; }
     while (C.q.length && C.q[0].at <= now && out < 4) { emit(C.q.shift()); out++; }
     // quiet spells: someone always has something to say
@@ -991,7 +998,11 @@
   function shOpen(on) { if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; if (!on) SH_PRE = null; shApply(); shDraw(); }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-fcshop],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback]') : null; if (!t) return;
-    e.preventDefault(); var s = shop(); if (!s) return;
+    e.preventDefault();
+    // another window may be running the room (and saving the fan club): start from what is stored
+    if (C && TIMER && (!leadNow() || C.syncAt)) { try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (er) { } }
+    var s = shop(); if (!s) return;
+    if (t.matches('[data-shwish],[data-shbuy],[data-shit]')) s.rev = Date.now();   // the shop's choices changed here
     if (t.hasAttribute('data-fcshop')) { shOpen(!SH_OPEN); return; }
     if (t.hasAttribute('data-shclose')) { shOpen(false); return; }
     if (t.hasAttribute('data-shside')) { shDraw.left = !shDraw.left; shDraw(); return; }
@@ -1017,7 +1028,7 @@
     shApply(); shDraw();
   });
   document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-shq')) return; SH_UI.q = t.value; clearTimeout(shDraw.qt); shDraw.qt = setTimeout(shDraw, 160); });
-  document.addEventListener('change', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-shsnd')) return; var s = shop(); if (s) { s.snd = !!t.checked; fcSave(true); if (s.snd) shSound(s.eq.alert || 'super'); } });
+  document.addEventListener('change', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-shsnd')) return; var s = shop(); if (s) { s.rev = Date.now(); s.snd = !!t.checked; fcSave(true); if (s.snd) shSound(s.eq.alert || 'super'); } });
   document.addEventListener('keydown', function (e) { if (SH_OPEN && e.key === 'Escape') { if (SH_PEEK) { SH_PEEK = false; shDraw(); } else shOpen(false); } });
   var SH_TL = ['{T}님 오늘도 믿습니다', '역시 {T} ㅋㅋ', '{T} 별명 찰떡이네 ㅋㅋㅋ', '{T} 감독님 교체 타이밍 미쳤다', '오늘 {T} 모드 들어갔다', '{T}님 사랑해요'];
 
