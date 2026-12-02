@@ -3979,3 +3979,9 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
   .sbx-cofull .sbx-hl i { font-size: 30px; } .sbx-cofull .sbx-hl span { flex-direction: column; align-items: center; gap: 2px; } .sbx-cofull .sbx-hl b { font-size: 16px; } .sbx-cofull .sbx-hl small { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .sbx-hl.on { animation: none; } }
+/* v5.18.4 (jacob "이 칸 가로 좀 줄여도될듯"): narrower month cards so the whole season fits without scrolling */
+.td-wx .td-wxr { gap: 4px !important; }
+.td-wx .td-wxr span { min-width: 34px !important; max-width: 56px !important; flex: 1 1 0 !important; padding: 5px 0 4px !important; border-radius: 8px; }
+.td-wx .td-wxr i { font-size: 16px !important; }
+.td-wx .td-wxr em { font-size: 11px !important; } .td-wx .td-wxr b { font-size: 11px !important; letter-spacing: -.02em; }
+.td-wx .td-wxr .wx-pp { margin: 3px 5px 0; }
