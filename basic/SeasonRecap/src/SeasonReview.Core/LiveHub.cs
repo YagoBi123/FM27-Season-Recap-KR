@@ -577,6 +577,12 @@ namespace SeasonReview
             public List<CupRun> cupRuns;
             public string leagueObjective;
             public List<Award> awards = new(), clubAwards = new();
+            /// <summary>v5.17.5: the game's own Team of the Week and award line-ups (Team of the Year...).</summary>
+            public GameTeam gameTotw;
+            /// <summary>v5.17.5: the CA/PA opt-in (0 off, 1 CA, 2 CA+PA) and the ability field names met (names only), for checking.</summary>
+            public int capaMode;
+            public List<string> capaNames;
+            public List<GameTeam> gameTeams;
             public LevelInfo level;
             public List<Mission> missions;
             public Paper paper;
@@ -650,6 +656,8 @@ namespace SeasonReview
         internal sealed class Slot { public string name, pos; public long? id; public int line, index; }
 
         internal sealed class Award { public string name, winner, detail, icon, category, date; }
+        internal sealed class GameTeam { public string name, period; public List<GameTeamPlayer> players = new(); }
+        internal sealed class GameTeamPlayer { public string n, pos, team; public double? r; public int? g, apps; }
         internal sealed class LevelInfo
         {
             public int level;
@@ -844,6 +852,11 @@ namespace SeasonReview
             public bool injured, joinedMid, keeper;
             /// <summary>v5.17.1: the day he joined the club (yyyy-MM-dd), when the game gives it.</summary>
             public string joined;
+            /// <summary>v5.17.5: here on loan (game flag, also loans from last season), and the parent club.</summary>
+            public bool? loanedIn;
+            /// <summary>v5.17.5: CA / PA, only with the person's opt-in.</summary>
+            public int? ca, pa;
+            public string loanFrom;
             public int line = -1;
             public int[] stats;
             public string wageText;
@@ -918,6 +931,18 @@ namespace SeasonReview
             catch (Exception) { }
 
             Try(() => snap.status = BuildStatus(d));
+            snap.capaMode = HiddenValues.AbilityMode;
+            if (HiddenValues.AbilityMode >= 1) snap.capaNames = HiddenValues.AbilityNamesSeen.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+            Try(() =>
+            {
+                static GameTeam Team(string name, string period, List<SeasonData.BestPick> picks) => new GameTeam
+                {
+                    name = name, period = period,
+                    players = picks.Take(11).Select(p => new GameTeamPlayer { n = p.Name, pos = p.Position, team = p.Team, r = p.Rating is double x ? Math.Round(x, 2) : null, g = p.Goals, apps = p.Apps }).ToList(),
+                };
+                if (d.GameTeamOfWeek.Count >= 5) snap.gameTotw = Team("이주의 팀", d.GameTeamOfWeekTitle, d.GameTeamOfWeek);
+                if (d.GameAwardTeams.Count > 0) snap.gameTeams = d.GameAwardTeams.Take(6).Select(t => Team(t.Name, t.Period, t.Players)).ToList();
+            });
             Try(() => BuildTable(d, snap));
             Try(() =>
             {
@@ -1174,7 +1199,7 @@ namespace SeasonReview
                     goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2), card = p.CardOverall,
                     contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
-                    joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined),
+                    joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined), ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null, loanedIn = p.LoanIn, loanFrom = p.LoanIn == true ? p.LoanFrom : null,
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,

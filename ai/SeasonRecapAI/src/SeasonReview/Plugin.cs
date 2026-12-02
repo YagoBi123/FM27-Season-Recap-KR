@@ -27,6 +27,7 @@ namespace SeasonReview
         internal static ConfigEntry<string> HotkeyText;
         internal static ConfigEntry<bool> ProbeHotkey;
         internal static ConfigEntry<bool> LiveMatchTable;
+        internal static ConfigEntry<string> CaPaMode;
         internal static ConfigEntry<bool> RawDump;
         internal static ConfigEntry<bool> PanelEnabled;
         internal static ConfigEntry<bool> AutoOpenPanel;
@@ -108,6 +109,9 @@ namespace SeasonReview
                 "Yagobi: a dashboard of the running season on this PC only (http://127.0.0.1:port/). Open it from the review window's Yagobi button.");
             LiveMatchTable = Config.Bind("Live", "MatchTable", true,
                 "During a match, read the live league table and the other scores for Yagobi every 20 seconds (only while Yagobi is open). false = never read during matches.");
+            CaPaMode = Config.Bind("Live", "CaPaMode", "off",
+                "CA/PA in Yagobi (the person's own choice in its settings): off = never read (default), ca = current ability only, both = current and potential ability.");
+            HiddenValues.AbilityMode = CaPaMode.Value == "both" ? 2 : CaPaMode.Value == "ca" ? 1 : 0;
             LivePort = Config.Bind("Live", "Port", 27027,
                 "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
