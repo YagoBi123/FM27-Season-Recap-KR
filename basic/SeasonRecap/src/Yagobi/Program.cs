@@ -57,9 +57,10 @@ namespace Yagobi
         private static void StartUiWatchdog(Form form)
         {
             long beat = DateTime.UtcNow.Ticks; int waiting = 0;
+            var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false;
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -73,8 +74,9 @@ namespace Yagobi
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         if (lag > 2.5)
                         {
-                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last; noted = 0; }
+                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last; noted = 0; stacked = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
+                            if (lag > 4 && !stacked) { stacked = true; YLog.Write("[멈춤] 멈춘 자리: " + UiStack(ui)); }
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
@@ -91,6 +93,31 @@ namespace Yagobi
                 }
             }) { IsBackground = true, Name = "Yagobi watchdog", Priority = ThreadPriority.BelowNormal };
             dog.Start();
+        }
+
+        // v5.19.2: Yagobi's window froze for 17-90 s while FM was busy (saving, a day of continue). The stack of the window's
+        // thread at that moment shows which call waits on FM, so the next stall names its cause in the log.
+        private static string UiStack(Thread ui)
+        {
+            try
+            {
+#pragma warning disable 618
+                StackTrace st;
+                ui.Suspend();
+                try { st = new StackTrace(ui, false); } finally { ui.Resume(); }
+#pragma warning restore 618
+                var sb = new System.Text.StringBuilder();
+                int n = 0;
+                foreach (var f in st.GetFrames() ?? new StackFrame[0])
+                {
+                    var m = f.GetMethod(); if (m == null) continue;
+                    if (sb.Length > 0) sb.Append(" < ");
+                    sb.Append(m.DeclaringType != null ? m.DeclaringType.Name + "." : "").Append(m.Name);
+                    if (++n >= 14) break;
+                }
+                return sb.ToString();
+            }
+            catch (Exception e) { return "?" + e.GetType().Name; }
         }
 
         private static bool StartedByGame() =>
@@ -550,7 +577,7 @@ namespace Yagobi
                     if (i >= 2 && fg != IntPtr.Zero)
                     {
                         uint ft = GetWindowThreadProcessId(fg, out _), me = GetCurrentThreadId();
-                        if (ft != 0 && ft != me && AttachThreadInput(me, ft, true)) { try { BringWindowToTop(target); SetForegroundWindow(target); } finally { AttachThreadInput(me, ft, false); } }
+                        if (ft != 0 && ft != me && !IsHungAppWindow(target) && AttachThreadInput(me, ft, true)) { try { SetWindowPos(target, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x4000); SetForegroundWindow(target); } finally { AttachThreadInput(me, ft, false); } }
                     }
                     SetForegroundWindow(target);
                 }
