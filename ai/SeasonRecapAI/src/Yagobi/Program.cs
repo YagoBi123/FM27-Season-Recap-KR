@@ -494,6 +494,9 @@ namespace Yagobi
         private CoreWebView2Environment _environment;
         private OverlayForm _overlay;
         private bool _overlayStarting;
+        private DateTime _overlayStartAt;
+        private string _overlayAsked;
+        private OverlayForm _overlayStartForm;
 
         /// <summary>The panel over the 3D match (the page asks for it while our match is on and the user turned it on).</summary>
         private bool _overlayWanted;
@@ -514,17 +517,18 @@ namespace Yagobi
 
         private async void SetOverlay(bool on, string place)
         {
+            // v5.17.7: the page repeats "on" every 15 s; with the panel up and the same place nothing is done.
+            if (on && _overlay != null && _overlayWanted && place == _overlayAsked) return;
+            _overlayAsked = on ? place : null;
             _overlayWanted = on;
             if (on && place != null) _overlayPlace = place;
             if (!on && _overlay != null && _overlay.Moving) return;
             await StartOverlay(on ? place : null);
         }
 
-        private int _overlayRetries;
-
         private async System.Threading.Tasks.Task StartOverlay(string place)
         {
-            bool on = place != null, retry = false;
+            bool on = place != null;
             OverlayForm form = null;
             try
             {
@@ -534,16 +538,25 @@ namespace Yagobi
                     return;
                 }
                 if (_overlay != null) { _overlay.SetPlace(place); return; }
-                if (_overlayStarting || _environment == null) return;
-                _overlayStarting = true;
+                if (_environment == null) { YLog.Write("경기 화면 오버레이 대기: 화면 엔진이 아직 준비 안 됨"); return; }
+                // v5.17.7: a start that never finished (seen on a PC: no panel for a whole match) is dropped after
+                // 20 seconds and made again; the page asks again every 15 seconds while it wants the panel.
+                if (_overlayStarting)
+                {
+                    if ((DateTime.UtcNow - _overlayStartAt).TotalSeconds < 20) return;
+                    YLog.Write("경기 화면 오버레이: 켜기가 20초 넘게 안 끝나서 다시 만듦");
+                    try { var stuck = _overlayStartForm; _overlayStartForm = null; if (stuck != null) { stuck.Close(); stuck.Dispose(); } } catch (Exception) { }
+                }
+                _overlayStarting = true; _overlayStartAt = DateTime.UtcNow;
                 form = new OverlayForm(_home + "?overlay=1");
+                _overlayStartForm = form;
                 form.SetPlace(place);
                 form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
                 form.MoveDone += () => { try { if (!_overlayWanted) BeginInvoke((Action)(() => { if (!_overlayWanted) SetOverlay(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
+                if (_overlayStartForm != form) { try { form.Close(); form.Dispose(); } catch (Exception) { } return; }   // replaced by a newer start
                 _overlay = form;
-                _overlayRetries = 0;
                 YLog.Write("경기 화면 오버레이 켬 (" + place + ")");
                 // v5.17.2: "off" (or a new place) that came while the window was starting is not lost.
                 if (!_overlayWanted && !_overlayForMove && !form.Moving) { _overlay = null; form.Close(); form.Dispose(); YLog.Write("경기 화면 오버레이 끔 (켜는 도중 끄기)"); return; }
@@ -553,18 +566,9 @@ namespace Yagobi
             {
                 YLog.Write("경기 화면 오버레이 실패: " + e.Message);
                 try { if (form != null && form != _overlay) { form.Close(); form.Dispose(); } } catch (Exception) { }
-                try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
-                retry = on && _overlayRetries < 3;
+                try { if (_overlay != null && (_overlayStartForm == form || _overlayStartForm == null)) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
             }
-            finally { _overlayStarting = false; }
-            // Self-recovery: the panel that failed to open (WebView2 busy, a graphics hiccup) is tried again a few
-            // times while it is still wanted, instead of staying away for the rest of the match.
-            if (retry)
-            {
-                _overlayRetries++;
-                await System.Threading.Tasks.Task.Delay(3000 * _overlayRetries);
-                if (_overlayWanted && _overlay == null && !_overlayStarting) { YLog.Write("경기 화면 오버레이 다시 시도 " + _overlayRetries); await StartOverlay(_overlayPlace ?? place); }
-            }
+            finally { if (_overlayStartForm == form || _overlayStartForm == null) { _overlayStarting = false; _overlayStartForm = null; } }
         }
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr window, int index, int value);
