@@ -81,6 +81,12 @@ namespace SeasonReview
                 }
                 try
                 {
+                    var m = typeof(FM.GamePlugin.GameInteropSubsystem).GetMethod("UpdateChannelData", new[] { typeof(SI.Bindable.Bindings.Key), typeof(SI.Core.TypedValue) });
+                    if (m != null) { _hx.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(UiSpy).GetMethod(nameof(PreChannel), BindingFlags.NonPublic | BindingFlags.Static))); n++; }
+                }
+                catch (Exception e) { Write("!! hook UpdateChannelData failed: " + e.GetType().Name + " " + e.Message); }
+                try
+                {
                     var m = typeof(SI.Core.EventSubsystem).GetMethod("SendEvent", new[] { typeof(SI.Core.EventBase) });
                     if (m != null) { _hx.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(UiSpy).GetMethod(nameof(PreUi), BindingFlags.NonPublic | BindingFlags.Static))); n++; }
                 }
@@ -142,6 +148,19 @@ namespace SeasonReview
             catch (Exception e) { return tn + "(!" + e.GetType().Name + ")"; }
             string txt = ""; try { txt = v.ToString(); } catch (Exception) { }
             return tn + (txt.Length > 0 && txt != tn ? "(" + (txt.Length > 200 ? txt.Substring(0, 200) : txt) + ")" : "");
+        }
+
+        // A user edit of a game value (mentality, a TI toggle, a role...) goes back to the game as channel data.
+        private static int _chN;
+        private static void PreChannel(SI.Bindable.Bindings.Key __0, SI.Core.TypedValue __1)
+        {
+            try
+            {
+                if (!_on || ++_chN > 3000) return;
+                string k = "?"; try { k = __0.ToString(); } catch (Exception) { }
+                Write(DateTime.Now.ToString("HH:mm:ss.fff") + " CHANNEL " + k + " = " + Tv(__1, 0));
+            }
+            catch (Exception) { }
         }
 
         private static int _uiN;
