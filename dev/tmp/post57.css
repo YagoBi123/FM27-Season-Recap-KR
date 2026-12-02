@@ -3967,16 +3967,42 @@ html.overlay #ovRoot.cap.fade { opacity: 0; }
 /* v5.18.2 fix (jacob: the caption came up tiny and cut): the caption sizes itself, not by the little window it starts in */
 html.overlay #ovRoot.cap { width: max-content; max-width: 660px; min-width: 260px; box-sizing: border-box; }
 html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; font-size: 16px; -webkit-line-clamp: 3; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
-/* (jacob) highlight status: is FM showing a 3D highlight right now? */
-.sbx-hl { position: absolute; top: 8px; left: 44px; z-index: 3; display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 8px; border-radius: 999px; font-size: 12px; }
-.sbx-hl i { font-style: normal; font-size: 15px; } .sbx-hl span { display: flex; align-items: baseline; gap: 6px; } .sbx-hl b { font-weight: 900; } .sbx-hl small { opacity: .8; font-size: 11px; }
-.sbx-hl.on { background: rgba(229,57,53,.92); color: #fff; box-shadow: 0 0 0 0 rgba(229,57,53,.6); animation: sbxHl 1.6s ease-out infinite; }
-.sbx-hl.off { background: rgba(46,204,113,.16); color: #bff5d4; box-shadow: inset 0 0 0 1px rgba(46,204,113,.45); }
-.sbx-l1 .sbx-hl.off, .sbx-facup .sbx-hl.off, .sbx-friendly .sbx-hl.off { color: #0f6b39; background: rgba(46,204,113,.18); }
-@keyframes sbxHl { 0% { box-shadow: 0 0 0 0 rgba(229,57,53,.55); } 70% { box-shadow: 0 0 0 10px rgba(229,57,53,0); } 100% { box-shadow: 0 0 0 0 rgba(229,57,53,0); } }
+/* (jacob) highlight status panel: left column of the live board, framed like the 비서 box on the right */
+.sbx-hl { --hl: #2ecc71; --hl-a: rgba(46,204,113,.18); position: absolute; top: 8px; left: 44px; z-index: 3; display: flex; align-items: center; gap: 8px; color: var(--sb-ink); font-size: 12px; }
+.sbx-hl.on { --hl: #ff4d4f; --hl-a: rgba(255,77,79,.2); }
+.sbx-hl .hl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sbx-hl .hl-top > b { display: none; font-size: 11px; font-weight: 900; letter-spacing: .12em; color: var(--sb-mut); }
+.sbx-hl .hl-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--hl-a); color: var(--hl); font-weight: 900; font-size: 11.5px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hl) 45%, transparent); white-space: nowrap; }
+.sbx-hl .hl-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--hl); box-shadow: 0 0 0 0 var(--hl); }
+.sbx-hl.on .hl-pill { background: #e53935; color: #fff; } .sbx-hl.on .hl-pill i { background: #fff; animation: sbxHlDot 1.2s ease-out infinite; }
+.sbx-hl .hl-main, .sbx-hl .hl-foot { display: none; }
+@keyframes sbxHlDot { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 80%, 100% { box-shadow: 0 0 0 7px rgba(255,255,255,0); } }
+@keyframes sbxHlRing { 0% { box-shadow: 0 0 0 0 rgba(255,77,79,.55); } 75%, 100% { box-shadow: 0 0 0 12px rgba(255,77,79,0); } }
 @media (min-width: 1541px) {
-  .sbx-cofull .sbx-hl { position: static; grid-column: 1; grid-row: 1 / span 2; align-self: center; justify-self: center; flex-direction: column; gap: 6px; padding: 14px 18px; border-radius: 16px; text-align: center; min-width: 170px; }
-  .sbx-cofull .sbx-hl i { font-size: 30px; } .sbx-cofull .sbx-hl span { flex-direction: column; align-items: center; gap: 2px; } .sbx-cofull .sbx-hl b { font-size: 16px; } .sbx-cofull .sbx-hl small { font-size: 12px; }
+  .sbx-cofull .sbx-hl { position: relative; top: auto; left: auto; grid-column: 1; grid-row: 1 / span 3; align-self: stretch; justify-self: stretch; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.32); box-shadow: inset 0 0 0 1px var(--sb-line); backdrop-filter: blur(4px); overflow: hidden; }
+  .sbx-cofull .sbx-hl::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--hl); }
+  .sbx-cofull .sbx-hl.on { background: linear-gradient(100deg, rgba(229,57,53,.32), rgba(0,0,0,.3) 70%); box-shadow: inset 0 0 0 1px rgba(255,77,79,.55); }
+  .sbx-cofull .sbx-hl .hl-top > b { display: block; }
+  .sbx-cofull .sbx-hl .hl-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .sbx-cofull .sbx-hl .hl-ic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 23px; background: var(--hl-a); box-shadow: inset 0 0 0 2px var(--hl); }
+  .sbx-cofull .sbx-hl.on .hl-ic { animation: sbxHlRing 1.6s ease-out infinite; }
+  .sbx-cofull .sbx-hl .hl-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .sbx-cofull .sbx-hl .hl-tx strong { font-size: 17px; font-weight: 900; line-height: 1.2; color: var(--sb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sbx-cofull .sbx-hl .hl-tx small { font-size: 12.5px; color: var(--sb-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sbx-cofull .sbx-hl .hl-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 7px; border-top: 1px solid var(--sb-line); font-size: 12px; color: var(--sb-mut); min-width: 0; }
+  .sbx-cofull .sbx-hl .hl-cnt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+  .sbx-cofull .sbx-hl .hl-ev { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 4px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--sb-ink); font-weight: 800; max-width: 60%; }
+  .sbx-cofull .sbx-hl .hl-ev .mtc-crest, .sbx-cofull .sbx-hl .hl-ev img { width: 16px !important; height: 16px !important; }
+  .sbx-cofull .sbx-hl .hl-ev i { font-style: normal; font-size: 11px; } .sbx-cofull .sbx-hl .hl-ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sbx-cofull .sbx-hl .hl-ev em { font-style: normal; color: var(--sb-acc); }
+}
+@media (min-width: 1541px) and (max-width: 1799px) { .sbx-cofull .sbx-hl .hl-ic { width: 38px; height: 38px; font-size: 19px; } .sbx-cofull .sbx-hl .hl-tx strong { font-size: 15px; } .sbx-cofull .sbx-hl .hl-ev { max-width: 55%; } }
+.sbx-l1 .sbx-cofull .sbx-hl, .sbx-l1.sbx-cofull .sbx-hl, .sbx-facup .sbx-hl, .sbx-friendly .sbx-hl { --hl: #128a47; }
+@media (min-width: 1541px) { .sbx-l1 .sbx-hl, .sbx-facup .sbx-hl, .sbx-friendly .sbx-hl { background: rgba(255,255,255,.72) !important; } .sbx-retro .sbx-hl { background: linear-gradient(180deg, #fff, #d6dbe4) !important; --sb-ink: #10234f; --sb-mut: #3a4a70; } }
+@media (prefers-reduced-motion: reduce) { .sbx-hl .hl-pill i, .sbx-hl .hl-ic { animation: none !important; } }
+@media (min-width: 1541px) {
+  .sbx-cofull .sbx-co { align-self: stretch !important; } .sbx-cofull .sbx-co .co-box { align-items: center; }
+  .sbx-cofull .sbx-sty { left: 10px; top: 50%; transform: translateY(-50%); }
+  .sbx-cofull .sbx-hl.on .hl-ic { background: #e53935; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sbx-hl.on { animation: none; } }
 /* v5.18.4 (jacob "시즌날씨는 4~5개정도만", "비율 잘 맞춰줘"): the weather shows the latest five months (scroll for older),
