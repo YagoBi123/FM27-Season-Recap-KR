@@ -278,7 +278,7 @@
   }
   function toastOpen(icon, title, text, fn) {
     var t = Y.el('<div class="np-toast" role="button" tabindex="0"><i>' + icon + '</i><div><b>' + esc(title) + '</b><span>' + esc(text) + '</span></div><button type="button" class="np-tx" aria-label="닫기">✕</button></div>').firstChild;
-    document.body.appendChild(t); try { Y.playTone('up'); } catch (e) { }
+    ((Y.toastStack && Y.toastStack()) || document.body).appendChild(t); try { Y.playTone('up'); } catch (e) { }
     var gone = function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 300); };
     t.addEventListener('click', function (e) { if (!e.target.closest('.np-tx')) fn(); gone(); });
     setTimeout(gone, 15000);

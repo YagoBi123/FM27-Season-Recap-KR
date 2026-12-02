@@ -1,4 +1,4 @@
-AI={'edition':True,'state':'idle','engine':'Claude','ready':True,'error':None,'seconds':0,'t0':None}
+AI={'edition':True,'pieces':True,'state':'idle','engine':'Claude','ready':True,'error':None,'seconds':0,'t0':None}
 import http.server,json,sys,os
 PHASE=sys.argv[2] if len(sys.argv)>2 else 'season'
 AVAIL=(sys.argv[3]=='new') if len(sys.argv)>3 else True
@@ -12,7 +12,15 @@ class H(http.server.SimpleHTTPRequestHandler):
                 el=time.time()-st['t0']; st['seconds']=int(el)
                 if el>5: st['state']='done'; AI.update(state='done',t0=None)
             if AI.get('asking') and time.time()-AI['ask_t0']>4:
-                b=AI['ask_body']; AI.setdefault('answers',{})[AI['asking']]={'kind':b['kind'],'id':b['id'],'title':{'diary':'첫 승리의 밤, 그리고 다음 계단','note':'센터백은 22~26세, 빠른 발이 우선','scout':'에버턴전 플랜: 측면 뒷공간을 노려라'}[b['kind']],'text':'첫 문단입니다. 요청 자료 '+str(len(b['text']))+'자를 받았어요.\n\n두 번째 문단입니다.','points':['포인트 하나','포인트 둘','포인트 셋'],'at':'2028-10-27','engine':'Claude'}
+                b=AI['ask_body']
+                if b['kind']=='piece':
+                    fam=b['id'].split('.')[0]; raw=open('ai_samples/'+fam+'.json',encoding='utf-8').read() if os.path.exists('ai_samples/'+fam+'.json') else '{}'
+                    AI.setdefault('answers',{})[AI['asking']]={'kind':'piece','id':b['id'],'title':None,'text':None,'points':[],'at':'2028-10-22','engine':'Claude','data':raw}
+                    open('/tmp/last_piece.txt','w').write(b.get('task','')+'\n=====\n'+b.get('text',''))
+                    AI['asking']=None
+                    st={k:v for k,v in AI.items() if not k.startswith('ask_') and k!='t0'}
+                    return self.j(st)
+                AI.setdefault('answers',{})[AI['asking']]={'kind':b['kind'],'id':b['id'],'title':{'diary':'첫 승리의 밤, 그리고 다음 계단','note':'센터백은 22~26세, 빠른 발이 우선','scout':'에버턴전 플랜: 측면 뒷공간을 노려라'}[b['kind']],'text':'첫 문단입니다. 요청 자료 '+str(len(b['text']))+'자를 받았어요.\n\n두 번째 문단입니다.','points':['포인트 하나','포인트 둘','포인트 셋'],'at':'2028-10-27','engine':'Claude'}
                 AI['asking']=None
             st={k:v for k,v in AI.items() if not k.startswith('ask_') and k!='t0'}
             if st.get('asking'): st['askSeconds']=int(time.time()-AI['ask_t0'])
