@@ -267,6 +267,15 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Status);
                         return;
                     }
+                    if (path == "/api/inbox" && (method == "GET" || method == "POST"))
+                    {
+                        // v5.19 받은 편지함: FM's inbox read into Yagobi (read only). GET returns the last read and asks for a
+                        // new one when it is a few seconds old; POST always asks.
+                        if (method == "POST") ReadBody(stream, rest, length);
+                        InboxRead.Ask(method == "POST");
+                        Send(stream, 200, "application/json; charset=utf-8", InboxRead.Status);
+                        return;
+                    }
                     if (method == "GET" && path == "/api/match/sub")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Status);

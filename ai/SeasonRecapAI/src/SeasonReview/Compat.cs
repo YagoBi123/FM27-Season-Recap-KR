@@ -52,6 +52,7 @@ namespace SeasonReview
             ("pause", "경기 일시정지", true),
             ("training", "훈련 집중 바꾸기", true),
             ("continue", "야고비에서 진행", true),
+            ("inbox", "받은 편지함", false),
             ("teamtalk", "팀 토크 보내기", true),
             ("tactics", "전술판 전술 바꾸기 (확인 중)", true),
             ("panel", "게임 안 결산 창", false),

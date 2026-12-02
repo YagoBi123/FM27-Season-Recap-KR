@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using SI.Bindable;
+using SI.Core;
+using DateTime = System.DateTime;
+using Il2CppCollections = Il2CppSystem.Collections;
+using Il2CppMemory = Il2CppSystem.MemoryExtensions;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// v5.19 받은 편지함 in Yagobi: reads FM's inbox (messages, sender, time, full text, whether FM wants an answer and
+    /// the answer buttons FM shows) through the game's UI bindings, the same values FM's own inbox screen shows.
+    /// Read only: nothing is sent to the game, and reading here does not mark anything read in FM.
+    /// </summary>
+    internal sealed class InboxReader
+    {
+        private const string Root = "YagobiInbox";
+        private const int ListMax = 80, ActItems = 10, ActMax = 8;
+
+        private enum Stage { Idle, Look, Lists, Items, Acts }
+
+        private Stage _stage;
+        private Bindings _bindings;
+        private Il2CppSystem.Object _owner, _manager, _team;
+        private Bindings.ValueChangedCallback _callback;
+        private readonly List<Bindings.Key> _keys = new();
+        private Bindings.Key _date, _managerKey, _teamKey;
+        private readonly List<(string Name, Bindings.Key Key)> _lists = new();
+        private sealed class Pending { public Dictionary<string, Bindings.Key> Keys = new(); public InboxRead.Item Item; public Bindings.Key ActList; public List<Dictionary<string, Bindings.Key>> Acts = new(); }
+        private readonly List<Pending> _items = new();
+        private readonly List<string> _lines = new();
+        private int _frames, _n;
+        private string _source;
+
+        public bool Busy => _stage != Stage.Idle;
+
+        private static readonly string[] Fields =
+        {
+            "UniqueId", "NewsItemId", "NewsTitleString", "NewsPersonSender.Name", "NewsPersonSenderTeam.Name", "NewsFirstBubbleSpeechString",
+            "NewsBodyString", "ManagerTaskDeadlineDateText", "ManagerTaskTitle", "NewsItemIsImportant", "NewsItemIsPriority", "CanRespond",
+            "NewsHasResponded", "NewsItemHasBeenRead", "NewsItemTimeSent", "NewsItemAgeRoundedString", "TagsList", "MediaNewsCategory", "LatestResponseString",
+        };
+        private static readonly string[] ActFields = { "ActionTitle", "ActionSubTitle", "Recommended", "IsDisabled" };
+
+        /// <summary>Once per frame, when nothing else writes. Never throws.</summary>
+        public void Tick()
+        {
+            try
+            {
+                if (_stage == Stage.Idle) { if (!InboxRead.Take()) return; Begin(); return; }
+                _frames++;
+                switch (_stage)
+                {
+                    case Stage.Look: Look(); break;
+                    case Stage.Lists: Lists(); break;
+                    case Stage.Items: Items(); break;
+                    case Stage.Acts: Acts(); break;
+                }
+            }
+            catch (Exception e) { End("failed: " + e.Message); }
+        }
+
+        private void Begin()
+        {
+            _lines.Clear(); _items.Clear(); _lists.Clear(); _n = 0; _source = null;
+            _bindings = GameReader.TryGetBindings();
+            var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
+            Il2CppSystem.Object payload = null;
+            try { payload = node?.Value?.Get(); } catch (Exception) { }
+            if (payload == null) { _bindings = null; InboxRead.Publish(InboxRead.Json("blocked", null, null, null, null)); return; }
+            _owner = new Il2CppSystem.Object();
+            _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+            string c = Container(Root + ".g", payload, null, null);
+            _date = Bind(c, "CurrentGameDate");
+            _managerKey = Bind(c, "GameCurrentManager"); _teamKey = Bind(c, SeasonSpec.Team);
+            _stage = Stage.Look; _frames = 0;
+        }
+
+        private void Look()
+        {
+            _manager = Get(_managerKey)?.Get(); _team = Get(_teamKey)?.Get();
+            if (_manager == null) { if (_frames > 150) End("no manager"); return; }
+            // FM's inbox lists, fullest first. Which one answers on this build is logged.
+            string m = Container(Root + ".m0", _manager, _team, _manager);
+            SetNode(m + ".Number", TypedValue.Create(ListMax));
+            _lists.Add(("more", Bind(m, "HumanPortalMoreMessages")));
+            string f = Container(Root + ".m1", _manager, _team, _manager);
+            SetNode(f + ".PortalMessagesTab", TypedValue.Create(0));
+            _lists.Add(("filtered", Bind(f, "HumanPortalFilteredMessages")));
+            string u = Container(Root + ".m2", _manager, _team, _manager);
+            _lists.Add(("new", Bind(u, "HumanPortalNewMessages")));
+            _lists.Add(("unread", Bind(u, "HumanPortalUnreadMessages")));
+            _stage = Stage.Lists; _frames = 0;
+        }
+
+        private void Lists()
+        {
+            if (_frames < 10) return;
+            var got = _lists.Select(l => (l.Name, Obj: Get(l.Key)?.Get())).ToList();
+            if (got.All(g => g.Obj == null) && _frames < 120) return;
+            var objs = new List<Il2CppSystem.Object>();
+            var ids = new HashSet<IntPtr>();
+            foreach (var (name, obj) in got)
+            {
+                var list = obj == null ? new List<Il2CppSystem.Object>() : Enumerate(obj, ListMax);
+                _lines.Add(name + " " + list.Count);
+                // The two full lists answer for the whole inbox; new + unread only when neither does.
+                if (list.Count == 0) continue;
+                if ((name == "new" || name == "unread") && _source != null && _source != "new+unread") continue;
+                if (name == "filtered" && _source == "more") continue;
+                _source = name == "new" || name == "unread" ? "new+unread" : _source ?? name;
+                foreach (var o in list)
+                {
+                    var p = o; var w = o?.TryCast<TypedValue>(); if (w != null) p = w.Get();
+                    if (p != null && ids.Add(p.Pointer)) objs.Add(p);
+                }
+            }
+            foreach (var p in objs.Take(ListMax))
+            {
+                string c = Container(Root + ".i" + (_n++).ToString("X"), p, null, _manager);
+                var pend = new Pending();
+                foreach (var fl in Fields) pend.Keys[fl] = Bind(c, fl);
+                _items.Add(pend);
+                pend.Item = new InboxRead.Item { Id = c };
+            }
+            _stage = Stage.Items; _frames = 0;
+            if (_items.Count == 0) Finish();
+        }
+
+        private void Items()
+        {
+            int answered = _items.Count(i => T(i, "NewsTitleString") != null || T(i, "UniqueId") != null);
+            if (answered < _items.Count && _frames < 120) return;
+            if (_frames < 12) return;
+            int acts = 0;
+            foreach (var pend in _items)
+            {
+                var c = pend.Item.Id;
+                var it = pend.Item;
+                it.Id = T(pend, "UniqueId") ?? T(pend, "NewsItemId") ?? c;
+                it.Title = Clean(T(pend, "NewsTitleString")); it.Sender = Clean(T(pend, "NewsPersonSender.Name"));
+                it.SenderTeam = Clean(T(pend, "NewsPersonSenderTeam.Name"));
+                it.Body = CleanBody(T(pend, "NewsBodyString")) ?? Clean(T(pend, "NewsFirstBubbleSpeechString"));
+                it.Deadline = Clean(T(pend, "ManagerTaskDeadlineDateText")); it.Task = Clean(T(pend, "ManagerTaskTitle"));
+                it.Time = Clean(T(pend, "NewsItemTimeSent")); it.Age = Clean(T(pend, "NewsItemAgeRoundedString"));
+                it.Tag = Clean(T(pend, "TagsList")) ?? Clean(T(pend, "MediaNewsCategory"));
+                it.Response = Clean(T(pend, "LatestResponseString"));
+                it.Read = T(pend, "NewsItemHasBeenRead") == "True";
+                it.Important = T(pend, "NewsItemIsImportant") == "True" || T(pend, "NewsItemIsPriority") == "True";
+                it.Respond = T(pend, "CanRespond") == "True"; it.Responded = T(pend, "NewsHasResponded") == "True";
+                if (it.Respond && !it.Responded && acts++ < ActItems) pend.ActList = Bind(c, "SpeakTo.Actions.ActionsForButtonsList");
+            }
+            if (_items.Count > 0) _lines.Add("tag " + (T(_items[0], "TagsList") ?? "-") + " / " + (T(_items[0], "MediaNewsCategory") ?? "-"));
+            _stage = Stage.Acts; _frames = 0;
+        }
+
+        private void Acts()
+        {
+            var want = _items.Where(p => p.ActList.IsValid()).ToList();
+            if (want.Count == 0) { Finish(); return; }
+            if (_frames < 10) return;
+            if (want.Any(p => p.Acts.Count == 0 && p.Item.Acts.Count == 0) && _frames == 10)
+            {
+                foreach (var p in want)
+                {
+                    var obj = Get(p.ActList)?.Get();
+                    var list = obj == null ? new List<Il2CppSystem.Object>() : Enumerate(obj, ActMax);
+                    int k = 0;
+                    foreach (var o in list)
+                    {
+                        var a = o; var w = o?.TryCast<TypedValue>(); if (w != null) a = w.Get();
+                        if (a == null) continue;
+                        string c = Container(Root + ".a" + (_n++).ToString("X"), a, null, _manager);
+                        var d = new Dictionary<string, Bindings.Key>();
+                        foreach (var f in ActFields) d[f] = Bind(c, f);
+                        p.Acts.Add(d); k++;
+                    }
+                }
+                _lines.Add("acts " + string.Join(",", want.Select(p => p.Acts.Count)));
+                return;
+            }
+            if (_frames < 24) return;
+            foreach (var p in want)
+                foreach (var d in p.Acts)
+                {
+                    string t = Clean(Text(d["ActionTitle"]));
+                    if (t == null) continue;
+                    p.Item.Acts.Add(new InboxRead.Act { Title = t, Sub = Clean(Text(d["ActionSubTitle"])), Recommended = Text(d["Recommended"]) == "True", Disabled = Text(d["IsDisabled"]) == "True" });
+                }
+            Finish();
+        }
+
+        private string T(Pending p, string f) => p.Keys.TryGetValue(f, out var k) && k.IsValid() ? Text(k) : null;
+
+        private void Finish()
+        {
+            string date = GameText.TryParseGameDate(Text(_date), out var d) ? d.ToString("yyyy-MM-dd") : null;
+            InboxRead.Publish(InboxRead.Json("ok", date, _source, _items.Select(i => i.Item).ToList(), _lines));
+            End(null);
+        }
+
+        private void End(string why)
+        {
+            if (why != null) { try { InboxRead.Publish(InboxRead.Json("failed", null, why, null, _lines)); } catch (Exception) { } }
+            try { Plugin.L.LogInfo("Yagobi inbox: " + (why ?? "ok") + " · " + _items.Count + " | " + string.Join("; ", _lines)); } catch (Exception) { }
+            try { foreach (var k in _keys) { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } } catch (Exception) { }
+            _keys.Clear(); _items.Clear(); _lists.Clear();
+            Remove(Root);
+            _bindings = null; _owner = null; _callback = null; _manager = _team = null;
+            _stage = Stage.Idle;
+        }
+
+        // ── Plumbing (same as ContinueWriter) ──────────────────────────────
+
+        private static readonly Regex Tags = new("<[^>]{0,200}>", RegexOptions.Compiled);
+        private static string Clean(string s)
+        {
+            if (s == null) return null;
+            s = Tags.Replace(s, " ");
+            s = SeasonDataBuilder.Text(s);
+            return string.IsNullOrWhiteSpace(s) ? null : s;
+        }
+
+        /// <summary>Keeps paragraph breaks of a message body.</summary>
+        private static string CleanBody(string s)
+        {
+            if (s == null) return null;
+            s = Regex.Replace(s, "<br\\s*/?>|</p>", "\n", RegexOptions.IgnoreCase);
+            var parts = s.Split('\n').Select(Clean).Where(x => x != null);
+            var r = string.Join("\n", parts);
+            return r.Length == 0 ? null : r;
+        }
+
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max)
+        {
+            var result = new List<Il2CppSystem.Object>();
+            try
+            {
+                var list = obj.TryCast<Il2CppCollections.IList>();
+                var collection = obj.TryCast<Il2CppCollections.ICollection>();
+                if (list != null && collection != null)
+                {
+                    int count = Math.Min(collection.Count, max);
+                    for (int i = 0; i < count; i++) result.Add(list[i]);
+                    return result;
+                }
+                var enumerable = obj.TryCast<Il2CppCollections.IEnumerable>();
+                if (enumerable == null || obj.TryCast<Il2CppSystem.String>() != null) { result.Add(obj); return result; }
+                var e = enumerable.GetEnumerator();
+                while (result.Count < max && e.MoveNext()) result.Add(e.Current);
+            }
+            catch (Exception) { }
+            return result;
+        }
+
+        private string Container(string c, Il2CppSystem.Object payload, Il2CppSystem.Object team, Il2CppSystem.Object human)
+        {
+            if (team != null) SetNode(c + ".team", Ref(team));
+            if (human != null) SetNode(c + ".human", Ref(human));
+            SetNode(c + ".src", Ref(payload));
+            return c;
+        }
+
+        private static TypedValue Ref(Il2CppSystem.Object o) { var v = TypedValue.GetReferenceTypedValue(); v.SetValue(o); return v; }
+
+        private void SetNode(string path, TypedValue value)
+        {
+            var span = Il2CppMemory.AsSpan(path);
+            _bindings.Set(ref span, value, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+        }
+
+        private void Remove(string path)
+        {
+            try { if (_bindings == null) return; var span = Il2CppMemory.AsSpan(path); var key = Bindings.MakeKey(ref span); _bindings.Remove(ref key); } catch (Exception) { }
+        }
+
+        private Bindings.Key Bind(string container, string path)
+        {
+            var src = Il2CppMemory.AsSpan(container + ".src");
+            var root = Bindings.MakeKey(ref src);
+            var rel = Il2CppMemory.AsSpan(path);
+            var k = _bindings.Bind(ref root, ref rel, _owner, _callback);
+            _keys.Add(k);
+            return k;
+        }
+
+        private TypedValue Get(Bindings.Key key)
+        {
+            try { return _bindings != null && key.IsValid() ? _bindings.Get(ref key) : null; } catch (Exception) { return null; }
+        }
+
+        private string Text(Bindings.Key key)
+        {
+            try { var s = Get(key)?.AsString(); return string.IsNullOrEmpty(s) ? null : s; } catch (Exception) { return null; }
+        }
+    }
+}
