@@ -6492,12 +6492,17 @@
     var left = Math.round((Date.parse(w.to) - Date.parse(g)) / 86400000);
     return left >= 0 && left <= 2 ? { w: w, left: left } : null;
   }
+  // v5.18.0: banners at the top (deadline day, big match) close with ✕; a closed one stays away for that event only.
+  function bnxKey(d) { return careerKey(d, 'bnx'); }
+  function bnxOff(d, id) { var m = loadJson(bnxKey(d), {}) || {}; return !!m[id]; }
+  function bnxBtn(id) { return '<button type="button" class="bnx" data-bnx="' + esc(id) + '" title="닫기 · 이번 일에는 다시 안 떠요" aria-label="닫기">✕</button>'; }
   function deadlineCard(d) {
     var dl = deadlineOf(d); if (!dl) return '';
+    var bid = 'dl:' + (dl.w.name || '') + ':' + (dl.w.to || ''); if (bnxOff(d, bid)) return '';
     var deals = dealsIn(d, dl.w), all = deals.buys.map(function (t) { return { t: t, inb: true }; }).concat(deals.sells.map(function (t) { return { t: t, inb: false }; }))
       .sort(function (a, b) { return (b.t.date || '').localeCompare(a.t.date || ''); });
     var label = dl.left === 0 ? 'D-DAY · 오늘 밤 문이 닫혀요' : 'D-' + dl.left + ' · ' + md(dl.w.to) + ' 마감';
-    return '<div class="card dlcard"><div class="dl-top"><span class="dl-live">⏰ 데드라인 데이</span><b>' + esc(dl.w.name) + ' 이적시장 ' + label + '</b><button type="button" class="ghost" data-twopen="live">지금까지 결산 미리 보기 →</button></div>'
+    return '<div class="card dlcard has-bnx">' + bnxBtn(bid) + '<div class="dl-top"><span class="dl-live">⏰ 데드라인 데이</span><b>' + esc(dl.w.name) + ' 이적시장 ' + label + '</b><button type="button" class="ghost" data-twopen="live">지금까지 결산 미리 보기 →</button></div>'
       + '<div class="dl-ticker">' + (all.length ? all.slice(0, 6).map(function (x) { return '<span class="' + (x.inb ? 'in' : 'out') + '">' + (x.inb ? '📥 ' : '📤 ') + esc(cleanName(x.t.player)) + ' · ' + esc(x.t.loan ? '임대' : x.t.free || !x.t.amount ? '자유 이적' : x.t.fee || '') + '</span>'; }).join('') : '<span>아직 이번 이적시장 거래가 없어요. 마지막 날 깜짝 영입이 나올까요?</span>') + '</div>'
       + '<p class="dl-note">마감 전까지 새 이적이 생기면 🚨 속보 알림이 와요.</p></div>';
   }
@@ -6608,12 +6613,13 @@
   }
   function bigMatchCard(d) {
     var bm = bigMatchOf(d); if (!bm) return '';
+    var bid = 'bm:' + (bm.g.date || '') + ':' + (bm.g.opp || ''); if (bnxOff(d, bid)) return '';
     var g = bm.g, log = []; try { log = recordMatches(d).filter(function (m) { return m.opp === g.opp; }); } catch (e) { }
     var w = log.filter(function (m) { return m.res === 'W'; }).length, l = log.filter(function (m) { return m.res === 'L'; }).length, dr = log.length - w - l;
     var last = log[log.length - 1] || ((g.meetings || [])[0] ? { date: g.meetings[0].date, gf: g.meetings[0].gf, ga: g.meetings[0].ga, res: g.meetings[0].res } : null);
     var st = strengths(d) || { map: {} }, o = null; try { o = matchOdds(st, myTeamName(d), g.opp, g.home); } catch (e) { }
     var calls = punditCalls(d, g);
-    return '<div class="card bmcard slim" data-bmopen="1" title="눌러서 빅매치 특집 보기"><div class="bm-l"><div class="bm-head"><span class="bm-kind">' + bm.kind[0] + ' ' + bm.kind[1] + ' 특집</span><span class="bm-d">' + (bm.days === 0 ? '오늘' : 'D-' + bm.days) + '</span></div>'
+    return '<div class="card bmcard slim has-bnx" data-bmopen="1" title="눌러서 빅매치 특집 보기">' + bnxBtn(bid) + '<div class="bm-l"><div class="bm-head"><span class="bm-kind">' + bm.kind[0] + ' ' + bm.kind[1] + ' 특집</span><span class="bm-d">' + (bm.days === 0 ? '오늘' : 'D-' + bm.days) + '</span></div>'
       + '<h2>' + esc(d.club || '') + ' vs ' + esc(g.opp) + '</h2><p class="bm-sub">' + esc(g.comp || '') + ' · ' + (g.home ? '홈' : '원정') + ' · ' + md(g.date) + (bm.row ? ' · 상대 ' + bm.row.pos + '위' : '') + '</p></div>'
       + '<div class="bm-grid"><div><span>역대 전적 (Yagobi 기록)</span><b>' + (log.length ? w + '승 ' + dr + '무 ' + l + '패' : '첫 만남') + '</b>' + (last ? '<small>지난 맞대결 ' + last.gf + '-' + last.ga + ' (' + ymd(last.date) + ')</small>' : '') + '</div>'
       + (o ? '<div><span>승리 확률</span><b>' + Math.round(o.win * 100) + '%</b><small>무 ' + Math.round(o.draw * 100) + '% · 패 ' + Math.round(o.loss * 100) + '% · 유력 ' + esc(o.score) + '</small></div>' : '')
@@ -10681,6 +10687,8 @@
     if (hit) { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView(hit.getAttribute('data-view')); }
   });
   document.addEventListener('click', function (e) {
+    var bnx = e.target.closest ? e.target.closest('[data-bnx]') : null;
+    if (bnx && state.data) { e.stopPropagation(); e.preventDefault(); var bk = bnxKey(state.data), bm0 = loadJson(bk, {}) || {}, ks = Object.keys(bm0); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(function (k) { delete bm0[k]; }); bm0[bnx.getAttribute('data-bnx')] = 1; saveJson(bk, bm0); var bc = bnx.closest('.card'); if (bc) bc.remove(); return; }
     var bmo = e.target.closest ? e.target.closest('[data-bmopen]') : null; if (bmo && state.data) { openBigMatch(state.data); return; }
     if (e.target.closest && e.target.closest('[data-cond]')) { openCondPopup(); return; }
     if (e.target.closest && (e.target.closest('[data-bfall]') || (e.target.closest('.nb-info.cmp .bf-row') && !e.target.closest('[data-pid], button, [data-go], [data-godesk]')))) { openBriefPopup(); return; }
