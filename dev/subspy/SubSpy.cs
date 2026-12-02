@@ -54,7 +54,7 @@ namespace YagobiSubSpy
                 Listen<FM.UI.RevertPlayerInstructionsEvent>(events, e => "UI RevertPlayerInstructions");
                 SetSpy.Install();
                 _registered = true;
-                Write("listening");
+                Write("listening (spy v4: talk/shout/tweak windows)");
                 DumpNames();
             }
             catch (Exception e) { _registered = true; Write("failed: " + e); }
@@ -140,7 +140,7 @@ namespace YagobiSubSpy
                 var set = SI.Bindable.Reference.Core.IdentifierSet<SI.Bindable.Reference.Core.PropertyIdentifierSet, SI.Bindable.Reference.Core.PropertyID, SI.Bindable.Reference.Core.PropertyIDInfo>.Instance;
                 var map = set?.m_idToInfo;
                 if (map == null) { Write("names: none"); return; }
-                var rx = new System.Text.RegularExpressions.Regex("tweak|instruction|tackl|shout|mentalit|pressing|touchline|dugout|advice|tactic", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var rx = new System.Text.RegularExpressions.Regex("talk|tone|statement|reaction|gesture|speak|shout|tweak|touchline", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 var list = new System.Collections.Generic.List<string>();
                 var e = map.GetEnumerator();
                 while (e.MoveNext())
@@ -203,6 +203,9 @@ namespace YagobiSubSpy
     {
         private static readonly System.Text.RegularExpressions.Regex Rx = new("tweak|instruction|tackl|shout|mentalit|pending|formation|role|talk|duty", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         private static readonly HashSet<string> Done = new();
+        private static readonly System.Text.RegularExpressions.Regex Hot = new("TeamTalk|Talk|Touchline|Shout|Tweak|Tone|Statement", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        private static readonly System.Text.RegularExpressions.Regex Noise = new("CanSelect(Previous|Next)|styling|show(ip|oop)player|\\.Competition$|TileInteraction|Hover|Focus|Animat|Scroll|Tooltip", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        private static System.DateTime _until = System.DateTime.MinValue;
         private static int _count;
         public static void Install()
         {
@@ -217,14 +220,19 @@ namespace YagobiSubSpy
         }
         public static void Prefix(SI.Bindable.Bindings __instance, ref SI.Bindable.Bindings.Key __0, TypedValue __1)
         {
-            if (_count > 3000) return;
+            if (_count > 12000) return;
             try
             {
                 string path = __instance.GetPathDebug(ref __0);
-                if (path == null || !Rx.IsMatch(path) || path.IndexOf("Yagobi", StringComparison.Ordinal) >= 0) return;
+                if (path == null || path.IndexOf("Yagobi", StringComparison.Ordinal) >= 0 || Noise.IsMatch(path)) return;
+                // v4: a team-talk / shout / tweak write opens a 5 s window in which every other write is logged too
+                // (the chosen tone and line live under names we do not know yet).
+                bool hot = Hot.IsMatch(path);
+                if (hot) _until = System.DateTime.UtcNow.AddSeconds(5);
+                if (!hot && !Rx.IsMatch(path) && System.DateTime.UtcNow > _until) return;
                 string val = __1 == null ? "null" : SpyBehaviour.Describe(__1);
                 string line = path + " = " + val;
-                if (line.Length > 600) line = line.Substring(0, 600);
+                if (line.Length > 1500) line = line.Substring(0, 1500);
                 if (!Done.Add(line)) return;
                 _count++;
                 SpyBehaviour.Write("SET " + line);
