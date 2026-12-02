@@ -703,7 +703,7 @@
       + '<div class="fc-tabs">' + tabs.map(function (t) { return '<button type="button" data-fctab="' + t[0] + '" class="' + (C.tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'don' && C.dons.length ? ' <small>' + C.dons.length + '</small>' : '') + '</button>'; }).join('') + '<button type="button" class="fc-shopb" data-fcshop="1" title="팬들이 보낸 ' + CUR.name + '(가상 화폐)으로 이 경기 화면 꾸미기">🛍 꾸미기 <b>' + won(shWallet()) + '</b></button></div>'
       + '<div class="fc-body">' + (function () { var lb = C.tab === 'chat' && document.querySelector('[data-fc] .fc-body .fc-rows') ? document.querySelector('[data-fc] .fc-body') : null; return lb ? lb.innerHTML : bodyHtml(); })() + '</div>' + setHtml()
       + (c.me ? '<form class="fc-in" data-fcform="1" autocomplete="off"><i class="fc-bd me">' + (shTitle() ? shTitle().icon + ' ' + esc(shTitle().name) : '감독') + '</i><input data-fcin="1" maxlength="80" placeholder="' + esc(c.nick) + '(으)로 채팅 · Enter"><button type="submit">전송</button></form>' : '')
-      + '<div class="fc-ft"><span>내 팀 <b>' + esc(C.ctx.cs) + '</b>' + (shTitle() ? ' <i class="fc-ttl2" title="꾸미기 상점에서 고른 감독 칭호">' + shTitle().icon + ' ' + esc(shTitle().name) + '</i>' : '') + '</span><span>💬 ' + C.total + '</span>' + (C.banned ? '<span>🔇 ' + C.banned + '</span>' : '') + (C.ai ? '<span class="fc-ai" data-mctip="' + (Y.scTip ? Y.scTip('🤖 AI 대사', '연결한 AI가 이번 경기용 대사를 더 써 줬어요') : '') + '">🤖 AI</span>' : '') + '</div></div>';
+      + '<div class="fc-ft"><span>내 팀 <b>' + esc(C.ctx.cs) + '</b>' + (shTitle() ? ' <i class="fc-ttl2" title="Y코인 상점에서 고른 감독 칭호">' + shTitle().icon + ' ' + esc(shTitle().name) + '</i>' : '') + '</span><span>💬 ' + C.total + '</span>' + (C.banned ? '<span>🔇 ' + C.banned + '</span>' : '') + (C.ai ? '<span class="fc-ai" data-mctip="' + (Y.scTip ? Y.scTip('🤖 AI 대사', '연결한 AI가 이번 경기용 대사를 더 써 줬어요') : '') + '">🤖 AI</span>' : '') + '</div></div>';
   }
   function setHtml() {
     if (!C.setOpen) return '';
@@ -940,7 +940,9 @@
   // the chance we had to win (from the table, home or away), kept from the 승부 예측 maths
   function econPW() { try { if (C && C.pW == null) predInfo(); } catch (e) { } return C && C.pW != null ? C.pW : 0.45; }
   // 🗡️ jacob: a win over a starting XI worth far more than ours pays extra (2× / 3× / 5×). Needs the reader's XI values.
-  function xiRatio(s) { try { var m = Y.state.data.liveMatch.match, h = +m.hXIVal || 0, a = +m.aXIVal || 0, us = s && s.mh ? h : a, th = s && s.mh ? a : h; return us > 0 && th > 0 ? th / us : 0; } catch (e) { return 0; } }
+  function xiRatio(s) { try { var m = Y.state.data.liveMatch.match, h = +m.hXIVal || 0, a = +m.aXIVal || 0, us = s && s.mh ? h : a, th = s && s.mh ? a : h; if (C) C.xrRep = 0; if (us > 0 && th > 0) return th / us;
+    // fallback when the XI values are unknown: club reputation (FM's 0–10,000 scale), a gap of 1,500 / 2,500 / 4,000 counts like 2× / 3× / 5×
+    var hr = +m.hClubRep || 0, ar = +m.aClubRep || 0, ur = s && s.mh ? hr : ar, tr = s && s.mh ? ar : hr; if (ur > 0 && tr > 0) { var g = tr - ur; if (C) C.xrRep = 1; return g >= 4000 ? 5 : g >= 2500 ? 3 : g >= 1500 ? 2 : 0; } return 0; } catch (e) { return 0; } }
   function gkBonus(r) { return r >= 5 ? 0.35 : r >= 3 ? 0.2 : r >= 2 ? 0.1 : 0; }
   // 👑 빅6 (jacob): the six best other clubs in our league. The live table counts once we have played 10 league games;
   // before that, last season's final six (kept from our own table, same league only). Works in any league.
@@ -975,7 +977,7 @@
     try { predSettle(s); } catch (e) { }
     fcSave(true); setTimeout(achCheck, 6000);
     if (b6b) { if (C.b6dbl) sys('mod', '🔁 빅6 더블! ' + esc(shortName(b6.team)) + '를 홈·원정 모두 이겼어요', { raw: 1 }, 6200); sys('mod', '👑 빅6 격파! ' + esc(shortName(b6.team)) + (b6.src === 'live' ? ' (지금 ' + b6.pos + '위)' : ' (지난 시즌 상위 6팀)') + ' · +' + won(b6b), { raw: 1 }, 6500); ['빅6 잡았다!!!', '강팀 상대로 이기는 맛 ㅋㅋ', esc(shortName(b6.team)) + ' 별거 없네', '이제 우리도 빅7 ㄱㄱ'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 6900 + i * rint(700, 1200), who: w, tpl: tx, x: {}, echo: 1 }); }); gkb -= b6b; }
-    if (gkb) { sys('mod', '🗡️ 자이언트 킬링! 상대 선발 몸값이 우리의 ' + (Math.round(xr * 10) / 10) + '배 · +' + won(gkb), { raw: 1 }, 7000); ['몸값 ' + (Math.round(xr * 10) / 10) + '배 차이를 이겼다고??', '돈으로 축구 하는 거 아니다 ㅋㅋㅋ', '이게 축구지', '저쪽 선수 한 명 값이 우리 팀 전체 ㅋㅋ', '감독님 전술로 이겼다'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 7600 + i * rint(700, 1300), who: w, tpl: tx, x: {}, echo: 1 }); }); }
+    if (gkb) { sys('mod', '🗡️ 자이언트 킬링! ' + (C.xrRep ? '상대가 훨씬 이름난 구단' : '상대 선발 몸값이 우리의 ' + (Math.round(xr * 10) / 10) + '배') + ' · +' + won(gkb), { raw: 1 }, 7000); ['몸값 ' + (Math.round(xr * 10) / 10) + '배 차이를 이겼다고??', '돈으로 축구 하는 거 아니다 ㅋㅋㅋ', '이게 축구지', '저쪽 선수 한 명 값이 우리 팀 전체 ㅋㅋ', '감독님 전술로 이겼다'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 7600 + i * rint(700, 1300), who: w, tpl: tx, x: {}, echo: 1 }); }); }
     sys('mod', s.us > s.ts ? '🏆 승리 보너스 +' + won(rb - gkb - b6b) + (pW <= 0.3 ? ' · 🔥 이변 보너스!' : pW >= 0.65 ? ' · 이길 만한 경기라 조금' : '') : s.us < s.ts ? '😞 졌으니 결과 보너스는 없어요' : '🤝 무승부 보너스 +' + won(rb), { raw: 1 }, 8000);
     sys('mod', '💰 오늘 받은 ' + CUR.name + ' 정산 +' + won(add) + ' (경기 중 ' + won(got) + ' · 결과 보너스 ' + won(rb) + ' · 오늘 합계 ' + won(Math.max(total, got)) + ')', { raw: 1 }, 9000);
   }
@@ -1024,7 +1026,7 @@
     return '<div class="yst-c"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + esc(L.cs || '') + ' ' + esc(L.sc) + ' ' + esc(L.opp || '') + '</b></div>'
       + row('💰 경기 수입 (후원 포함)', L.base) + row(L.res === 'l' ? '결과 보너스' : R[0] + ' ' + R[1] + ' 보너스', L.rb, '졌으니 없어요') + (L.gk ? row('🗡️ 자이언트 킬링 · 👑 빅6', L.gk) : '') + row('🏅 업적 · 감독 · 예측 · 비서', ex, '이번엔 없어요')
       + '<div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + '</div>'
-      + '<div class="yst-b"><button type="button" class="primary" data-ystshop="1">🛍 꾸미기 상점 열기</button><button type="button" class="ghost" data-ystx="1">닫기</button></div></div>'; }
+      + '<div class="yst-b"><button type="button" class="primary" data-ystshop="1"><i class="ycn"></i> Y코인 상점 열기</button><button type="button" class="ghost" data-ystx="1">닫기</button></div></div>'; }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L); L.seen = 1; fcSave(true); }
   if (!IS_OV) setInterval(function () { try { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (m && m.live) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (L && !L.seen && Date.now() - L.at > 45000 && !SH_OPEN && !document.hidden) setShow(true); } catch (e) { } }, 4000);
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
@@ -1503,7 +1505,7 @@
       var nm = one ? shCat(ks[0]).name.replace(/^\S+\s/, '') + ' · ' + one[1] : SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : '';
       var dm = one && SH_DEMO[ks[0]] ? '<button type="button" class="ghost" data-shdemo="' + ks[0] + '.' + SH_PRE[ks[0]] + '">' + SH_DEMO[ks[0]] + '</button>' : '', vs = one && ks[0] === 'voice' && VOICE_SAMPLE[SH_PRE.voice] ? '<em class="sh-vs">🗨️ ' + esc(VOICE_SAMPLE[SH_PRE.voice]) + (shop().tried && shop().tried[SH_PRE.voice] ? '' : '') + '<br>🎧 처음 입어 보면 3경기 동안 무료로 써 볼 수 있어요</em>' : '';
       return '<div class="sh-buy"><span>👀 미리 보는 중 <b>' + esc(nm) + '</b>' + vs + '</span><div><button type="button" class="primary" data-shbuy="' + (one ? ks[0] + '.' + SH_PRE[ks[0]] : 'set.' + SH_PRE.__set) + '"' + (ok2 && !(one && one[4] && !shReqOk(one[4])) ? '' : ' disabled') + '>' + (one && one[4] && !shReqOk(one[4]) ? '🔒 ' + shReqTxt(one[4]) + ' 살 수 있어요' : ok2 ? won(price) + ' 사기' : won(price - w) + ' 모자라요 · ' + shWait(price)) + '</button>' + dm + '<button type="button" class="ghost" data-shpeek="1">화면 크게 보기</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'; })() : '';
-    return '<div class="sh-hd"><b>🛍 꾸미기 상점</b><span class="sh-w" title="' + CUR.name + '은 팬 채팅에서만 쓰는 가상 화폐예요. 진짜 돈이 아니고, 사고팔 수도 없어요.">' + won(w) + '<small style="margin-left:6px">가상 화폐</small></span><button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
+    return '<div class="sh-hd"><b><i class="ycn"></i> Y코인 상점</b><span class="sh-w" title="' + CUR.name + '은 팬 채팅에서만 쓰는 가상 화폐예요. 진짜 돈이 아니고, 사고팔 수도 없어요.">' + won(w) + '<small style="margin-left:6px">가상 화폐</small></span><button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
       + (s.gift ? '<p class="sh-gift">🎉 상점이 커졌어요! 선물로 <b>' + won(s.gift) + '</b>을 넣어 뒀어요.</p>' : '')
       + shIncome() + '<div class="sh-main">' + cats + '<div class="sh-right">' + fil + '<div class="sh-body">' + sets + body + '</div></div></div>' + pre
       + '<div class="sh-ft"><label><input type="checkbox" data-shsnd="1"' + (s.snd ? ' checked' : '') + '> 효과음 (Y코인 알림 · 골)</label><label title="켜면 산 것과 Y코인이 모든 세이브(새 세이브 포함)에서 같이 쓰여요. 끄면 이 세이브만의 상점이 돼요."><input type="checkbox" data-shall="1"' + (shopShared() ? ' checked' : '') + '> 🔗 모든 세이브에서 같이 쓰기</label><span>모은 ' + CUR.name + ' ' + won(s.earned) + ' · 쓴 것 ' + won(s.spent) + ' · 가상 화폐, 진짜 돈 아님</span></div>';
@@ -1805,6 +1807,32 @@
     + '@keyframes yskAur{to{transform:translateX(12%) translateY(6%)}}@keyframes yskDia{to{background-position:0 0,300% 0}}@keyframes yskBob2{50%{transform:rotate(-4deg) translateY(-3px)}}@keyframes yskFlash{50%{opacity:.2}}@keyframes yskFall{from{background-position:0 -40px,20px -20px}to{background-position:0 40px,20px 60px}}'
     + '@keyframes yskStar{to{background-position:-30px 0,-57px 12px}}@keyframes yskDrag{to{transform:translateY(-58%) scaleX(-1) rotate(-6deg)}}@keyframes yskRise{0%{transform:translateX(-50%) translateY(10px);opacity:0}40%{opacity:1}100%{transform:translateX(-50%) translateY(-6px);opacity:0}}'
     + '@keyframes yskRain{to{background-position:-14px 28px}}@keyframes yskSnow{from{background-position:0 -48px,24px -24px,0 0}to{background-position:12px 48px,4px 60px,0 0}}@keyframes yskHue{to{filter:hue-rotate(360deg)}}@keyframes yskFly{0%{transform:translate(0,-50%);opacity:0}20%{opacity:1}100%{transform:translate(360px,-90%);opacity:0}}@keyframes yskCoin{from{background-position:0 -22px,8px -11px}to{background-position:0 22px,8px 33px}}';
+  // 🪙 sidebar Y코인 상점 banner (jacob 2026-12-02 "세로도 더 키워서 화려하게"): tall gold banner, our coin turning, wallet on it, a shine passing
+  if (!IS_OV) (function () {
+    var K = 'aside .side-tools #shopBtn.ysb';
+    var css = K + '{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;gap:11px;height:66px;padding:8px 14px;border-radius:12px;border:1px solid #ffd76a;color:#fff3c4;text-align:left;'
+      + 'background:radial-gradient(ellipse at 18% 50%,rgba(255,215,106,.35),transparent 55%),linear-gradient(135deg,#4a3508 0%,#1d1503 52%,#3d2c06 100%);box-shadow:inset 0 0 0 1px rgba(255,240,190,.18),inset 0 -10px 18px rgba(0,0,0,.35),0 4px 16px rgba(255,190,40,.22);transition:filter .15s,transform .15s}'
+      + K + ':hover{filter:brightness(1.15);transform:translateY(-1px)}'
+      + K + ' .ysb-c{flex:none;width:42px;height:42px;margin:0;filter:drop-shadow(0 0 8px rgba(255,200,60,.7)) drop-shadow(0 2px 2px rgba(0,0,0,.5));animation:ysbSpin 5s ease-in-out infinite}'
+      + K + ' .ysb-t{display:flex;flex-direction:column;gap:3px;min-width:0;position:relative;z-index:1}'
+      + K + ' .ysb-t b{font-size:15px;font-weight:900;letter-spacing:.02em;white-space:nowrap;background:linear-gradient(180deg,#fffbe6,#ffd76a 60%,#e0a52a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}'
+      + K + ' .ysb-t em{font-style:normal;font-size:12px;font-weight:700;color:#ffe9a8;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + K + ' .ysb-t em small{font-size:10px;color:#c9a54a;margin-left:4px;font-weight:600}'
+      + K + ' .ysb-sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,250,220,.38) 50%,transparent 60%);background-size:260% 100%;animation:ysbShine 3.6s ease-in-out infinite}'
+      + K + ' .ysb-sp{position:absolute;right:12px;top:50%;width:46px;height:46px;margin-top:-23px;pointer-events:none;opacity:.9;background:radial-gradient(circle,#fff 0 1.4px,transparent 2px) 6px 8px/22px 18px,radial-gradient(circle,#ffe9a8 0 1px,transparent 1.6px) 0 0/15px 13px;animation:ysbTw 2.4s ease-in-out infinite alternate}'
+      + '@keyframes ysbSpin{0%,70%,100%{transform:rotateY(0)}85%{transform:rotateY(180deg)}}@keyframes ysbShine{0%{background-position:130% 0}60%,100%{background-position:-30% 0}}@keyframes ysbTw{to{opacity:.25;transform:scale(1.15)}}'
+      + '@media (max-width:1150px){' + K + '{height:48px;width:44px;padding:0;justify-content:center}' + K + ' .ysb-t,' + K + ' .ysb-sp{display:none}' + K + ' .ysb-c{width:30px;height:30px}}'
+      + '@media (prefers-reduced-motion:reduce){' + K + ' .ysb-c,' + K + ' .ysb-sh,' + K + ' .ysb-sp{animation:none}}';
+    var st = document.createElement('style'); st.id = 'ysk-sbtn'; st.textContent = css; document.head.appendChild(st);
+    function draw() {
+      var b = document.getElementById('shopBtn'); if (!b) return;
+      if (!b.querySelector('.ysb-c')) { b.classList.add('ysb'); b.innerHTML = '<i class="ycn ysb-c"></i><span class="ysb-t"><b>Y코인 상점</b><em class="ysb-w"></em></span><u class="ysb-sp"></u><u class="ysb-sh"></u>'; }
+      var h = '스킨 · 자막 · 스코어보드';
+      try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); if (FC) h = wonN(shWallet()) + '<small>Y 보유</small>'; } catch (e) { }
+      var e = b.querySelector('.ysb-w'); if (e && e.innerHTML !== h) e.innerHTML = h;
+    }
+    draw(); setInterval(draw, 2500);
+  })();
   (function () { if (document.getElementById('ysk-css2')) return; var st = document.createElement('style'); st.id = 'ysk-css2'; st.textContent = SH_CSS2 + (IS_OV ? '' : AL_MAIN_CSS); document.head.appendChild(st); })();
 
   // 🛍 for other parts of 야고비 (the half-time pop-up's 연설 팩): owns('speech:thunder'), open('speech:thunder'), add('speech', [[id, name, priceY, icon]])

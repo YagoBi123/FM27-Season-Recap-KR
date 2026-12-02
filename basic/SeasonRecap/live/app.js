@@ -5052,7 +5052,7 @@
   function menuKeyFrom(e) { var k = e.key || ''; if (k.length !== 1 || /\s|\?/.test(k)) return null; return k.toUpperCase(); }
   function openMenuEdit() {
     var old = document.querySelector('.mn-ov'); if (old) old.remove();
-    var ov = el('<div class="tw-ov mn-ov"><div class="tw-box mn-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">🧩 메뉴 꾸미기</span><h2>왼쪽 메뉴를 원하는 대로</h2><p class="mn-tip">▲▼로 순서를 옮기고(다른 묶음으로도 넘어가요), 이름과 아이콘을 바꾸고, 안 쓰는 메뉴는 숨기세요. 바꾸는 즉시 왼쪽 메뉴에 반영돼요. <b>단축키</b> 칸을 누르고 원하는 키를 누르면 바뀌어요(다른 메뉴와 겹치면 서로 바꿔요 · Delete = 없음).</p><p class="mn-keymsg" hidden></p><div class="mn-list"></div><div class="sum-acts"><button type="button" class="ghost" data-keyshelp="1">⌨️ 전체 단축키</button><button type="button" class="ghost" data-mnreset="1">↺ 기본값으로 되돌리기</button><button type="button" class="primary" data-mnok="1">완료</button></div></div></div>').firstChild;
+    var ov = el('<div class="tw-ov mn-ov"><div class="tw-box mn-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">🧩 메뉴 커스텀</span><h2>왼쪽 메뉴를 원하는 대로</h2><p class="mn-tip">▲▼로 순서를 옮기고(다른 묶음으로도 넘어가요), 이름과 아이콘을 바꾸고, 안 쓰는 메뉴는 숨기세요. 바꾸는 즉시 왼쪽 메뉴에 반영돼요. <b>단축키</b> 칸을 누르고 원하는 키를 누르면 바뀌어요(다른 메뉴와 겹치면 서로 바꿔요 · Delete = 없음).</p><p class="mn-keymsg" hidden></p><div class="mn-list"></div><div class="sum-acts"><button type="button" class="ghost" data-keyshelp="1">⌨️ 전체 단축키</button><button type="button" class="ghost" data-mnreset="1">↺ 기본값으로 되돌리기</button><button type="button" class="primary" data-mnok="1">완료</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     var list = ov.querySelector('.mn-list');
     var draw = function (focusKey) {
