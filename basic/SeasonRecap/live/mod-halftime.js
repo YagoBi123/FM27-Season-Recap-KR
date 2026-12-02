@@ -20,10 +20,16 @@
   function mineHomeOf(d, m) { return m.mineHome != null ? !!m.mineHome : m.home === d.club; }
   function mid(m) { return [m.date || '', m.home || '', m.away || ''].join('|'); }
   function minute(m) { try { return Y.mcMinute(m) || 0; } catch (e) { var n = parseInt(String(m && m.time || ''), 10); return isNaN(n) ? 0 : n; } }
+  // Half-time = the clock has stopped at 45:00 (or stood still for over 4 s between 45 and 50), not the overview
+  // screen between highlights in added time.
+  var CK = { t: null, at: 0 };
   function isHT(m) {
     if (!m || !m.live || m.done) return false;
-    var mn = minute(m);
-    return mn >= 45 && mn <= 50 && (m.overview === 'True' || m.playing === 'False' || /HT|하프/i.test(String(m.time || '')));
+    var mn = minute(m), t = String(m.time || '');
+    if (CK.t !== t) { CK.t = t; CK.at = Date.now(); }
+    if (mn < 45 || mn > 50) return false;
+    var still = Date.now() - CK.at > 4000;
+    return /HT|하프/i.test(t) || (/^45(:00)?'?$/.test(t.trim()) && still) || (still && (m.overview === 'True' || m.playing === 'False'));
   }
 
   // ── reading the match ──
@@ -343,7 +349,7 @@
       + tw.map(function (x) { return '<li>🎛️ ' + esc(x[1]) + '</li>'; }).join('');
     var subsDone = function (ok, msg) {
       H.sending = false;
-      H.sent = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + '<p><b>FM에서 이것만 눌러 주세요</b> (팀 토크·전술 자동 적용은 준비 중이에요)</p><ul>' + todo + '</ul>';
+      H.sent = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + '<p><b>FM에서 이것만 눌러 주세요</b> (팀 토크·전술 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="ht-btn" data-ht="fm">🎮 FM으로 가기</button>' : '') + '</p><ul>' + todo + '</ul>';
       if (ok) P.subs = [];
       draw();
     };
@@ -376,7 +382,7 @@
     if (t === ov) { close(); return; }
     if ((b = t.closest('[data-ht]'))) {
       var k = b.getAttribute('data-ht');
-      if (k === 'close') close(); else if (k === 'fill') { fillRec(P); draw(); } else if (k === 'reset') { P.team = P.teamRec; P.per = {}; P.line = 0; draw(); } else if (k === 'go') send();
+      if (k === 'close') close(); else if (k === 'fill') { fillRec(P); draw(); } else if (k === 'reset') { P.team = P.teamRec; P.per = {}; P.line = 0; draw(); } else if (k === 'go') send(); else if (k === 'fm') { try { Y.fmFront(); } catch (er) { } }
       return;
     }
     if ((b = t.closest('[data-ht-team]'))) { P.team = b.getAttribute('data-ht-team'); P.line = 0; draw(); return; }
@@ -456,7 +462,7 @@
       '.ht-dots{display:inline-flex;gap:3px;vertical-align:1px}.ht-dots u{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ccf7a}.ht-dots u.u{background:#3a465a}.ht-dots u.q{background:#4ea1ff}',
       '.ht-opp{margin-top:10px}.ht-opp p{margin:2px 0;font-size:12px;color:#cfe4ff}.ht-opp b{color:#fff}',
       '.ht-subs .ht-box:last-child{margin-top:10px}.ht-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0;background:#22304a}.ht-bar u{display:block}.ht-leg{display:flex;gap:12px;font-size:11px;color:var(--mu)}',
-      '.ht-sent{margin:0 14px 10px;border:1px dashed #4ea1ff;border-radius:12px;padding:9px 12px;background:#4ea1ff12}.ht-sent p{margin:2px 0}.ht-sent .ok{color:#7fe0a6}.ht-sent .bad{color:#ff9a9a}.ht-sent ul{margin:4px 0 0;padding-left:18px;columns:2}.ht-sent li{margin:2px 0}',
+      '.ht-sent .ht-btn{margin-left:8px;vertical-align:middle}.ht-sent{margin:0 14px 10px;border:1px dashed #4ea1ff;border-radius:12px;padding:9px 12px;background:#4ea1ff12}.ht-sent p{margin:2px 0}.ht-sent .ok{color:#7fe0a6}.ht-sent .bad{color:#ff9a9a}.ht-sent ul{margin:4px 0 0;padding-left:18px;columns:2}.ht-sent li{margin:2px 0}',
       '.ht-ft{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--ln);background:color-mix(in srgb,var(--bg,#0b1220) 80%,#1b2a44);flex-wrap:wrap}',
       '.ht-steps{display:flex;gap:6px}.ht-steps span{font-size:12px;border-radius:20px;padding:4px 10px;background:#8a98ad22;color:var(--mu);font-weight:700}.ht-steps span.ok{background:#3ccf7a22;color:#7fe0a6}',
       '.ht-clk{font-size:12px;color:var(--mu)}',
