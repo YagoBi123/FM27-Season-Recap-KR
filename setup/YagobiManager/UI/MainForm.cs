@@ -312,12 +312,12 @@ namespace YagobiManager.UI
             int tw = (ContentW - 14) / 2;
             Btn basic = null, ai = null;
             Action pick = () => { basic.Selected = Chosen == Edition.Basic; ai.Selected = Chosen == Edition.Ai; basic.Invalidate(); ai.Invalidate(); };
-            basic = B(_main, "기본판  ·  추천", BtnKind.Tile, Pad, 100, tw, 170, () => { Chosen = Edition.Basic; pick(); });
+            basic = B(_main, "기본판  ·  추천", BtnKind.Tile, Pad, 100, tw, 196, () => { Chosen = Edition.Basic; pick(); });
             basic.Sub = "AI 없이 바로 써요.\n\n• 실시간 대시보드 · 경기 중 화면\n• 시즌 결산 17페이지 · 카드 · 업적\n• 스카우팅 · 유소년 · 기록실\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Basic));
-            ai = B(_main, "AI판", BtnKind.Tile, Pad + tw + 14, 100, tw, 170, () => { Chosen = Edition.Ai; pick(); });
+            ai = B(_main, "AI판", BtnKind.Tile, Pad + tw + 14, 100, tw, 196, () => { Chosen = Edition.Ai; pick(); });
             ai.Sub = "기본판 전부 + 내가 쓰는 AI를 연결해요.\n\n• 비서와 데이터 근거 대화\n• 팬 게시판 · 기자회견 · 칼럼 새로 쓰기\n• AI 키는 내 PC에만 저장\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Ai));
             pick();
-            int y = 290;
+            int y = 314;
             L(_main, "설치 옵션", Pad, y, 200, Theme.F(9f, true), Theme.Text2);
             y += 26;
             Check(_main, "바탕화면에 Yagobi 바로가기 만들기", DesktopShortcut, Pad, y, ContentW, v => DesktopShortcut = v);
@@ -329,7 +329,7 @@ namespace YagobiManager.UI
                 L(_main, "끄면 야고비가 게임 정보를 읽지 못할 수 있어요.", Pad + 20, y, ContentW, Theme.F(8.5f), Theme.Text3);
                 y += 26;
             }
-            var info = C(_main, Pad, H - 160, ContentW, 72, Theme.Soft(Theme.Info, 22), Theme.Soft(Theme.Info, 70));
+            var info = C(_main, Pad, Math.Max(y + 8, H - 170), ContentW, 72, Theme.Soft(Theme.Info, 22), Theme.Soft(Theme.Info, 70));
             L(info, "설치할 때 일어나는 일", 14, 10, 300, Theme.F(9f, true), Theme.Info);
             L(info, State.InteropReady
                     ? "FM27이 꺼져 있어야 게임 안 모드 파일을 바꿀 수 있어요. 켜져 있으면 끌 때까지 기다렸다가 이어서 설치해요."
@@ -465,7 +465,9 @@ namespace YagobiManager.UI
             L(where, "설치된 곳", 16, 12, 200, Theme.F(9f), Theme.Text3);
             L(where, "야고비  " + Shell.AppFolder, 16, 34, ContentW - 32, Theme.Mono(8.5f), Theme.Text2);
             L(where, "모드    " + Path.Combine(State.GameDir ?? "", "BepInEx", "plugins", Chosen == Edition.Ai ? "SeasonRecapAI" : "SeasonRecapKR"), 16, 54, ContentW - 32, Theme.Mono(8.5f), Theme.Text2);
-            L(_main, "업데이트·복구·판 바꾸기·제거는 시작 메뉴의 「야고비 설치·관리」에서 해요.", Pad, 378, ContentW, Theme.F(9f), Theme.Text3);
+            var more = C(_main, Pad, 376, ContentW, 92, Theme.Soft(Theme.Info, 22), Theme.Soft(Theme.Info, 70));
+            L(more, "업데이트 · 복구 · 판 바꾸기 · 제거", 16, 12, 400, Theme.F(9f, true), Theme.Info);
+            L(more, "시작 메뉴의 「야고비 설치·관리」를 열면 돼요. 새 버전이 나오면 버튼 하나로 업데이트하고, 문제가 생기면 예전 버전으로 되돌릴 수 있어요.", 16, 36, ContentW - 32, Theme.F(9f), Theme.Text2, true);
             if (Chosen == Edition.Ai)
                 B(_main, "AI 연결 도우미 열기", BtnKind.Secondary, Pad, H - 66, 170, 38, () =>
                 {
@@ -543,7 +545,7 @@ namespace YagobiManager.UI
             }
             if (targetText != null)
             {
-                L(_main, "→", Pad + 196, 50, 30, Theme.F(16f), Theme.Text3);
+                L(_main, "→", Pad + 190, 48, 40, Theme.F(16f), Theme.Text3, false, ContentAlignment.TopCenter);
                 L(_main, "새 버전", Pad + 236, 24, 160, Theme.F(9f), Theme.Text3);
                 L(_main, targetText, Pad + 236, 42, 200, Theme.F(22f, true), Theme.Accent);
             }
@@ -581,8 +583,8 @@ namespace YagobiManager.UI
             {
                 new[] { "복구", mine != null && installed != null && mine < installed ? "v" + Releases.Show(mine) + "로 다시 설치" : "같은 버전으로 다시 넣기" },
                 new[] { "판 바꾸기", ed == Edition.Ai ? "AI판 → 기본판" : "기본판 → AI판" },
-                new[] { "문제 보고", "기록 묶어 복사 · 이슈 열기" },
-                new[] { "제거", "기록 남기기 / 모두 지우기" },
+                new[] { "문제 보고", "기록 묶어 보내기" },
+                new[] { "제거", "기록 남길지 고르기" },
             };
             Action[] actions =
             {
@@ -766,6 +768,11 @@ namespace YagobiManager.UI
             L(keep, "%LOCALAPPDATA%의 Yagobi · SeasonRecapKR(빌드 도구 약 300MB 포함), 모드 설정 파일까지 지워요.", 40, 98, ContentW - 60, Theme.F(8.5f), Theme.Text3);
             Check(keep, "문서\\…\\SeasonReviews-KO의 시즌 결산 기록도 지우기", false, 16, 130, ContentW - 40, v => reports = v);
             int y = 284;
+            var stays = C(_main, Pad, y, ContentW, 96);
+            L(stays, "그대로 남는 것", 16, 12, 300, Theme.F(9f, true), Theme.Text2);
+            L(stays, "•  FM27 게임과 세이브        •  BepInEx와 다른 모드", 16, 38, ContentW - 32, Theme.F(9f), Theme.Text2);
+            L(stays, "•  로고 팩 · 페이스 팩            •  예전 버전 설치 파일 (모두 지우기를 고르면 함께 지워요)", 16, 62, ContentW - 32, Theme.F(9f), Theme.Text2);
+            y += 108;
             if (State.GameRunning)
             {
                 var warn = C(_main, Pad, y, ContentW, 44, Theme.Soft(Theme.Warn, 30), Theme.Soft(Theme.Warn, 100));

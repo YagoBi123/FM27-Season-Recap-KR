@@ -116,7 +116,7 @@ namespace YagobiManager.Core
                 if (result.Count < max) result.Add(line.Length > 70 ? line.Substring(0, 68) + "…" : line);
                 else more++;
             }
-            if (more > 0) result.Add("그 밖에 " + more + "가지");
+            if (more > 0) result.Add(more <= 30 ? "그 밖에 " + more + "가지" : "그 밖에도 많이 바뀌었어요");
             return result;
         }
     }

@@ -159,9 +159,9 @@ namespace YagobiManager
                     shot.Value(f);
                     f.Tick();
                     Application.DoEvents();
-                    using (var bmp = new Bitmap(f.ClientSize.Width, f.ClientSize.Height))
+                    using (var bmp = new Bitmap(f.Width, f.Height))
                     {
-                        f.DrawToBitmap(bmp, new Rectangle(Point.Empty, f.ClientSize));
+                        f.DrawToBitmap(bmp, new Rectangle(Point.Empty, f.Size));
                         bmp.Save(Path.Combine(folder, shot.Key + ".png"), ImageFormat.Png);
                     }
                     f.Job = null;
@@ -199,6 +199,7 @@ namespace YagobiManager
         /// </summary>
         private static int SelfTest(string gameDir, string edition)
         {
+            try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch (Exception) { }
             var job = new InstallJob(new InstallOptions
             {
                 GameDir = gameDir,

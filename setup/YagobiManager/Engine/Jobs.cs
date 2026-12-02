@@ -191,6 +191,9 @@ namespace YagobiManager.Engine
                 StandardErrorEncoding = Encoding.UTF8,
                 WorkingDirectory = Path.GetDirectoryName(script),
             };
+            // A PSModulePath inherited from PowerShell 7 (e.g. this program started from a pwsh window) makes
+            // Windows PowerShell 5.1 load 7's modules and lose Get-FileHash and friends; 5.1 rebuilds its own.
+            info.EnvironmentVariables.Remove("PSModulePath");
             info.EnvironmentVariables["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
             info.EnvironmentVariables["DOTNET_NOLOGO"] = "1";
             string failure = null;
