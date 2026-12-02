@@ -439,6 +439,14 @@ namespace SeasonReview
                 // Twice in a row "no match": it ended. Take the live block away at once (it used to linger for two minutes).
                 if (on) _matchOffs = 0;
                 else if (++_matchOffs == 2) { LiveMatch.Forget(); LiveHub.ClearMatch(); Plugin.L.LogInfo("Yagobi match ended: live block cleared (" + source + ")"); }
+                // v5.17.4 (GitHub #5): every value came back as the game object itself: the names asked for were lost on
+                // the way (an old BepInEx). Nothing can be read; say so once instead of "waiting for a save" forever.
+                if (during != null && during.StartsWith("FM.UI.", StringComparison.Ordinal) && LiveHub.Problem == null)
+                {
+                    LiveHub.Problem = "paths|" + during;
+                    Plugin.L.LogError("Yagobi: the game answers every value with '" + during + "': the value names are lost on the way, so nothing can be read. "
+                        + "This happens with old BepInEx builds; run Install_FM27 again (it updates BepInEx to be.793).");
+                }
                 string state = $"during={during ?? "-"} viewing={viewing ?? "-"} nextLive={next ?? "-"} lastLive={last ?? "-"}";
                 if (state != _matchStateLogged) Plugin.L.LogInfo($"Yagobi match state ({source}): {_matchStateLogged = state}");
             }

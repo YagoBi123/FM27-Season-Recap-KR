@@ -33,6 +33,27 @@ namespace SeasonReview
         /// <summary>The mod's version, shown in the dashboard (set by the plugin).</summary>
         internal static string ModVersion;
 
+        /// <summary>v5.17.4: why the dashboard may never get data on this PC, for the waiting screen:
+        /// "dup" (another copy of the mod took its place), "oldloader" (an old BepInEx), "paths" (the game ignored
+        /// the names asked for). Code, a '|' and a detail. Null when nothing is known to be wrong.</summary>
+        public static volatile string Problem;
+
+        /// <summary>Problem as a JSON field for /api/version (",\"problem\":\"…\"", or empty).</summary>
+        public static string ProblemField()
+        {
+            var p = Problem;
+            if (string.IsNullOrEmpty(p)) return "";
+            var sb = new System.Text.StringBuilder(",\"problem\":\"");
+            foreach (char c in p)
+            {
+                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+                else if (c < ' ') sb.Append(' ');
+                else if (c > 126) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                else sb.Append(c);
+            }
+            return sb.Append('"').ToString();
+        }
+
         /// <summary>Loads the picture decoder before pictures are made small (set by the plugin).</summary>
         internal static Action BeforePictures;
 
