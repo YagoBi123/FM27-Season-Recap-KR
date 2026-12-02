@@ -1763,7 +1763,7 @@ html.mc-noys .mtc-man, html.mc-noys .mtc-mh, html.mc-noys .mtc-live .mtc-man, ht
 .mtc-man .nm b em.ssn { font-style: normal; font-weight: 600; font-size: 10.5px; color: var(--faint, var(--muted)); margin-left: 6px; }
 .mtc-man .ss i.on { color: var(--ink) !important; font-weight: 900 !important; }
 /* v5.16.7: best XI, FM vs Yagobi */
-.bx { margin-top: 12px; } .bx-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .bx-h h4 { margin: 0; }
+.bxi { margin-top: 12px; } .bx-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .bx-h h4 { margin: 0; }
 .bx-pitch { position: relative; display: grid; gap: 8px; padding: 12px 8px; border-radius: 12px; background: linear-gradient(180deg, #14532d, #166534 50%, #14532d); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .bx-pitch::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.08); }
 .bx-row { display: flex; justify-content: space-evenly; gap: 6px; }
@@ -5257,3 +5257,7 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .bx.scr > .bx-g > .sbx-lt { inset: 0 auto auto auto; width: max-content; padding: 6px 14px; }
 .bx.scr > .bx-g.h > .sbx-lt { right: 0; } .bx.scr > .bx-g.a > .sbx-lt { left: 0; }
 .bx.scr > .bx-g > .sbx-lt { background: #0a1433 !important; box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 0 0 1px rgba(169,200,255,.35); z-index: 5; }
+/* monthly report: the month's games in the third column (W/D/L chip, opponent, score) */
+.mon-g .mon-res { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; font-style: normal; font-size: 12px; font-weight: 900; color: #fff; }
+.mon-g .mon-res.W { background: #16a34a; } .mon-g .mon-res.D { background: #64748b; } .mon-g .mon-res.L { background: #dc2626; }
+.mon-g .mon-sc { font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
