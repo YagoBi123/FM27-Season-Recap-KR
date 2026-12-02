@@ -12857,7 +12857,7 @@
       '<div class="hl-ttl"><strong>' + (on ? '3D 하이라이트' : '야고비 라이브') + '</strong><small>' + (on ? 'FM 화면을 보세요' : '여기서 편하게 보세요') + '</small></div>' +
       dots + '<div class="hl-meta">' + meta + '</div>' + tl + '</div></div>';
   }
-  function sbxHlStyle() { var v = 'b'; try { v = localStorage.getItem('yagobi.sb.hl') || 'b'; } catch (e) { } return /^[abc]$/.test(v) ? v : 'b'; }
+  function sbxHlStyle() { var v = 'a'; try { v = localStorage.getItem('yagobi.sb.hl') || 'a'; } catch (e) { } return /^[abc]$/.test(v) ? v : 'a'; }
   function mcScore(m, live, extra, ev) {
     var gh = '', ga = ''; if (ev) { gh = mcScorers(m, ev, true); ga = mcScorers(m, ev, false); }
     var K = sbxKind(m.comp), hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0');
