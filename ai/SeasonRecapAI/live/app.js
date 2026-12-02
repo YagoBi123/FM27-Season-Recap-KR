@@ -1050,7 +1050,7 @@
     }).join('');
     var legend = Object.keys(zones).map(function (z) { return '<span><i class="dot z-' + z + '"></i>' + zoneLabel(z) + '</span>'; }).join('');
     return '<div class="card ltable">' + leagueHead(d) + (d._tableOld ? '<p class="tbl-old" title="게임이 새 순위표를 주면 바로 바뀌어요">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표 · 새로 받는 중</p>' : '') + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>팀</th>'
-      + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">+/-</th><th class="r">득실</th><th class="r">승점</th><th class="formcol" title="리그 경기만 · 오른쪽이 가장 최근 경기">최근 5경기 <small>리그 · 오른쪽이 최근</small></th></tr></thead><tbody>'
+      + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">+/-</th><th class="r">득실</th><th class="r">승점</th><th class="formcol" title="' + (d.formAllComps ? '전체 대회' : '리그 경기만') + ' · 오른쪽이 가장 최근 경기">최근 5경기 <small>' + (d.formAllComps ? '전체 대회' : '리그') + ' · 오른쪽이 최근</small></th></tr></thead><tbody>'
       + body + '</tbody></table></div>' + '<div class="zlegend">' + legend + '</div>'
       + '</div>';
   }
