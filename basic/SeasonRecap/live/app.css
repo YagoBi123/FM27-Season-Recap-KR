@@ -6959,6 +6959,8 @@ html.overlay #ovRoot.cap.idle .cap-row { filter: brightness(.86); }
 html.overlay #ovRoot.cap .cap-nm { margin: 0 0 5px 2px; }
 html.overlay #ovRoot.cap .cap-nm b, html.overlay #ovRoot.cap .cap-nm i { display: inline-block; background: #0b101a; padding: 1px 7px 2px; border-radius: 4px; line-height: 1.35; }
 html.overlay #ovRoot.cap .cap-nm i { margin-left: 4px; }
+/* v5.18.5c (jacob: "이러면 …은 의미 없을 듯"): every line is shown whole; the bubble grows instead of cutting it with "…". */
+html.overlay #ovRoot.cap p, html.overlay #ovRoot.cap p.cap-o { display: block; -webkit-line-clamp: unset; overflow: visible; }
 /* scoreboard polish (jacob 2026-12-02 "스코어보드도 진행중인가"): retro keeps the 비서 and the tally; light boards get a readable lamp; finals chip and tally never overlap */
 @media (min-width: 1541px) {
   .sbx-cofull .mtc-sb.sbx-retro { min-height: 132px; }
@@ -6985,6 +6987,9 @@ html.overlay #ovRoot.cap .cap-nm i { margin-left: 4px; }
 .sbx-clk.pso small { color: #fff !important; opacity: 1; font-weight: 900; }
 .sbx-clk.pso .sbx-psc { font-size: 15px; padding: 0 8px; border-radius: 6px; background: rgba(0,0,0,.28); }
 .sbx-clk.pso u { background: #fff !important; animation: sbxHlBlink 1s steps(2, start) infinite; }
+/* v5.18.5 (jacob: "동시에 끄는 버튼 사라짐"): with pop-ups side by side, 모두 닫기 sits centred right under them */
+body.pop-group .celebrate.pop-slot.pop-multi > * { max-height: 84vh; }
+body.pop-group #popAll { top: auto !important; bottom: 3vh !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; z-index: 9600; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 /* ══ v3 board centre (jacob's mockups 2026-12-02): broadcast score bar — team-colour bands, big digits, badge between, clock tab ══ */
 .sbx { --bx-plate: #141b2b; --bx-tab: var(--sb-acc); --bx-tabink: #fff; --bx-dig: #fff; }
 .sbx-pl { --bx-plate: #2a0838; --bx-tab: #4a1270; }
@@ -7095,3 +7100,63 @@ html.overlay #ovRoot.cap .cap-nm i { margin-left: 4px; }
 .sbx-bug .bs { font-size: 24px; min-width: 34px; }
 .sbx-bug .bl img { width: 34px; height: 34px; margin: 0; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bx-tab), 0 2px 6px rgba(0,0,0,.45); }
 .sbx-bugt > * { background: linear-gradient(180deg, color-mix(in srgb, var(--bx-tab) 75%, #fff) 0, var(--bx-tab) 45%, color-mix(in srgb, var(--bx-tab) 82%, #000) 100%) !important; color: var(--bx-tabink, #fff) !important; font-weight: 900; padding: 2px 14px !important; }
+
+/* v5.18.6 지난 맞대결 chips under the 비서's line (solid tags, the caption window is cut to them) */
+html.overlay #ovRoot.cap .cap-h2h { display: flex; gap: 5px; align-items: center; margin: 6px 0 0 2px; }
+html.overlay #ovRoot.cap .cap-h2h span, html.overlay #ovRoot.cap .cap-h2h b { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 5px; background: #0b101a; color: #b9c2d2; line-height: 1.35; }
+html.overlay #ovRoot.cap .cap-h2h b.r-w { background: #16a34a; color: #fff; } html.overlay #ovRoot.cap .cap-h2h b.r-l { background: #dc2626; color: #fff; } html.overlay #ovRoot.cap .cap-h2h b.r-d { background: #64748b; color: #fff; }
+/* v5.18.6 자막 위치: little screens to pick a corner */
+.co-spots { display: flex; flex-wrap: wrap; gap: 10px; }
+.co-spot { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--muted, #b9c2d2); font-size: 12px; font-weight: 700; cursor: pointer; }
+.co-spot > span { position: relative; display: block; width: 92px; height: 52px; border-radius: 7px; background: linear-gradient(160deg, #2f6b3a, #1d4a27); box-shadow: 0 0 0 1px #2c3648; }
+.co-spot.on { color: var(--text, #fff); } .co-spot.on > span { box-shadow: 0 0 0 3px var(--acc, #ff5a4d); }
+.co-spot i, .co-spot u { position: absolute; display: block; }
+.co-spot i { width: 10px; height: 10px; border-radius: 50%; background: #ff5a4d; } .co-spot u { width: 28px; height: 8px; border-radius: 3px; background: #f7f8fb; }
+.co-spot.sp-tl i { left: 6px; top: 6px; } .co-spot.sp-tl u { left: 19px; top: 7px; }
+.co-spot.sp-bl i { left: 6px; bottom: 6px; } .co-spot.sp-bl u { left: 19px; bottom: 7px; }
+.co-spot.sp-bc i { left: 27px; bottom: 6px; } .co-spot.sp-bc u { left: 40px; bottom: 7px; }
+.co-spot.sp-tr i { right: 37px; top: 6px; } .co-spot.sp-tr u { right: 6px; top: 7px; }
+.co-spot.sp-br i { right: 37px; bottom: 6px; } .co-spot.sp-br u { right: 6px; bottom: 7px; }
+.co-spot.sp-free > span:after { content: "✥"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; }
+.co-spot.sp-free i, .co-spot.sp-free u { display: none; }
+
+/* v5.18.6 오늘의 한마디 카드 · 시즌 회고 (비서 대화 창) */
+.cc-card-list .coc-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.cc-card-list .coc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.coc { background: var(--card2, #141a26); border: 1px solid var(--line, #232c3d); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.coc-h { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted, #8b95a7); }
+.coc-r { font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 20px; background: #64748b33; color: #cbd5e1; }
+.coc-r.w { background: #16a34a26; color: #4ade80; } .coc-r.l { background: #dc262626; color: #f87171; }
+.coc-sc { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; font-size: 13px; } .coc-sc b { font-size: 26px; font-weight: 900; letter-spacing: 1px; }
+.coc-q { display: flex; gap: 10px; align-items: flex-start; } .coc-q .co-av { width: 40px !important; height: 40px !important; flex: none; }
+.coc-q p, .coc-pick p, .coc-end { margin: 0; background: #f7f8fb; color: #141a26; border-radius: 4px 14px 14px 14px; padding: 8px 12px; font-weight: 600; font-size: 13.5px; line-height: 1.5; }
+.coc-k { display: flex; flex-wrap: wrap; gap: 6px; } .coc-k span { flex: 1 1 auto; background: #0f1420; border: 1px solid var(--line, #232c3d); border-radius: 8px; padding: 5px 9px; font-size: 11px; color: var(--muted, #8b95a7); } .coc-k b { display: block; color: var(--ink, #fff); font-size: 14px; white-space: nowrap; }
+.coc-recap { background: linear-gradient(160deg, #1b2233, #141a26); margin: 0 0 10px; }
+.coc-rh { display: flex; gap: 10px; align-items: center; } .coc-rh .co-av { width: 48px !important; height: 48px !important; } .coc-rh b { font-size: 16px; display: block; } .coc-rh small { color: var(--muted, #8b95a7); font-size: 12px; }
+.coc-lab { color: var(--muted, #8b95a7); font-size: 11.5px; } .coc-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; } .coc-pick > div { display: flex; flex-direction: column; gap: 6px; } .coc-pick p { font-size: 12.5px; }
+/* v5.18.6 비서 사진 프레임 (꾸미기 상점 yagobi.coframe). Over the game (caption window) only solid rings, never glows. */
+html.cofr-laurel .co-av, html.cofr-trophy .co-av, html.cofr-neon .co-av, html.cofr-scarf .co-av { position: relative; overflow: visible; }
+html.cofr-laurel .co-av { box-shadow: 0 0 0 3px #3a2a06, 0 0 0 6px #e6b93c, 0 0 14px rgba(230,185,60,.6) !important; }
+html.cofr-neon .co-av { box-shadow: 0 0 0 2px #0b101a, 0 0 0 5px #22d3ee, 0 0 18px #22d3ee !important; }
+html.cofr-scarf .co-av { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--acc, #d4001f), 0 0 0 10px #fff !important; }
+html.cofr-trophy .co-av { box-shadow: 0 0 0 3px #0b101a, 0 0 0 6px #c0c7d4 !important; }
+html.cofr-laurel .co-av:after, html.cofr-trophy .co-av:after { position: absolute; left: 50%; transform: translateX(-50%); line-height: 1; pointer-events: none; font-size: 30%; font-size: max(14px, 30%); }
+html.cofr-laurel .co-av:after { content: "👑"; top: -0.55em; }
+html.cofr-trophy .co-av:after { content: "🏆"; bottom: -0.45em; }
+.cofr-laurel .co-cappv .co-av:after, .cofr-trophy .co-cappv .co-av:after { font-size: 26px; }
+/* v5.18.6 박싱데이 한정 자막 */
+html.overlay #ovRoot.cap.sk-boxing p { background: #0f3d24; border-color: #0f3d24; color: #fff; box-shadow: 0 0 0 2px #f5c542 !important; }
+html.overlay #ovRoot.cap.sk-boxing .cap-bd:before { border-top-color: #0f3d24; }
+html.overlay #ovRoot.cap.sk-boxing p .con { color: #fde68a; }
+html.overlay #ovRoot.cap.sk-boxing .cap-nm b:before { content: "🎁 "; }
+html.overlay #ovRoot.cap.sk-boxing .cap-ph .co-av { box-shadow: 0 0 0 4px #0b101a, 0 0 0 7px #f5c542, 0 0 0 10px #0f3d24 !important; }
+html.overlay #ovRoot.cap.sk-boxing p.cap-o { background: #e8f3ec; border-color: #e8f3ec; color: #0f3d24; }
+.cc-card-list { margin-top: 6px; max-height: 520px; overflow: auto; padding-right: 2px; }
+.cc-card-list > small { color: var(--muted); font-size: 12px; }
+html.overlay #ovRoot.cap.sk-boxing p.cap-o .con { color: #b45309; }
+/* the frame bought for the photo wins over a caption skin's own ring */
+html.overlay.cofr-laurel #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 4px #3a2a06, 0 0 0 8px #e6b93c, 0 0 0 10px #f8e3a2 !important; }
+html.overlay.cofr-neon #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 3px #0b101a, 0 0 0 6px #22d3ee, 0 0 0 8px #a5f3fc !important; }
+html.overlay.cofr-scarf #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 4px #fff, 0 0 0 9px var(--acc, #d4001f), 0 0 0 12px #fff !important; }
+html.overlay.cofr-trophy #ovRoot.cap .cap-ph .co-av { box-shadow: 0 0 0 4px #0b101a, 0 0 0 8px #c0c7d4 !important; }
+html.overlay.cofr-laurel #ovRoot.cap .cap-ph .co-av:after, html.overlay.cofr-trophy #ovRoot.cap .cap-ph .co-av:after { font-size: 26px; }

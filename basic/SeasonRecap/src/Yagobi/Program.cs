@@ -241,8 +241,15 @@ namespace Yagobi
         private bool _popped, _popWasHidden, _popWasMin;
         private IntPtr _popBehind;
         private DateTime _popKeep;
+        private IntPtr _popFg;
+        private int _otherN;
+        private static string ProcName(IntPtr w)
+        {
+            try { GetWindowThreadProcessId(w, out uint pid); using (var pr = System.Diagnostics.Process.GetProcessById((int)pid)) return pr.ProcessName; } catch (Exception) { return "?"; }
+        }
         private System.Windows.Forms.Timer _popTimer;
 
+        private IntPtr _popNoteFg;
         private void Pop(bool on)
         {
             try
@@ -253,32 +260,191 @@ namespace Yagobi
                     if (_popped || _mini || !_ready) return;
                     var fg = GetForegroundWindow();
                     if (fg == Handle) return; // already in front
+                    if (!IsFm(fg) && !IsMine(fg)) { if (fg != _popNoteFg) { _popNoteFg = fg; YLog.Write("하이라이트: 앞 창이 " + ProcName(fg) + "라서 야고비는 그대로 둠"); } return; } // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
+                    _popNoteFg = IntPtr.Zero;
                     _popWasHidden = !Visible;
                     _popWasMin = WindowState == FormWindowState.Minimized;
                     _popBehind = fg;
+                    FadeStart(); // v5.18.6 (jacob: "하나의 프로그램처럼"): Yagobi fades in over the game instead of popping
                     if (_popWasHidden || _popWasMin) ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE
                     SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
-                    _popped = true;
+                    Fade(1.0, 160, null);
+                    _popped = true; OverlayForm.MainUp = true; _popFg = fg;
                     if (_popTimer == null)
                     {
-                        _popTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-                        _popTimer.Tick += (s, e) => { if (_popped && (DateTime.UtcNow - _popKeep).TotalSeconds > 15) Pop(false); };
+                        _popTimer = new System.Windows.Forms.Timer { Interval = 400 };
+                        _popTimer.Tick += (s, e) =>
+                        {
+                            if (!_popped) return;
+                            if ((DateTime.UtcNow - _popKeep).TotalSeconds > 15) { Pop(false); return; }
+                            // jacob: FM and Yagobi are one set. The user went to another app (browser etc.): the set stays behind it.
+                            var f = GetForegroundWindow();
+                            if (f == Handle)
+                            {
+                                // The user clicked into Yagobi: it is simply the front window now (no topmost), so Alt+Tab and
+                                // the taskbar work as usual. The next 3D clip still hands the focus back to FM.
+                                _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
+                                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040);
+                                YLog.Write("하이라이트: 사용자가 야고비를 고름");
+                                return;
+                            }
+                            if (f != _popFg && f != IntPtr.Zero && IsFm(f) && _popFg != IntPtr.Zero && !IsFm(_popFg)) { Pop(false); YLog.Write("하이라이트: 사용자가 FM을 고름"); return; }
+                            if (f != IntPtr.Zero) _popFg = f;
+                            if (IsFm(f) && IsIconic(f)) { Pop(false); return; }
+                            bool other = f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f) && !IsOverlayApp(f);
+                            // A window that only flashes in front (taskbar, a toast, a tool's overlay) must not end it: wait ~1.2 s.
+                            if (!other) _otherN = 0; else if (++_otherN < 3) return;
+                            if (other)
+                            {
+                                _otherN = 0;
+                                _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
+                                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                                SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                                YLog.Write("하이라이트: 다른 프로그램이 앞이라 야고비를 뒤로 (" + ProcName(f) + ")");
+                            }
+                        };
                     }
                     _popTimer.Start();
                     YLog.Write("하이라이트: 야고비 창을 앞으로");
                     return;
                 }
                 if (!_popped) return;
-                _popped = false;
+                _popped = false; OverlayForm.MainUp = false;
                 try { _popTimer?.Stop(); } catch (Exception) { }
                 SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // not topmost any more
                 YLog.Write("하이라이트: FM을 다시 앞으로");
-                if (GetForegroundWindow() == Handle) return; // the user clicked into Yagobi: it stays
-                if (_popWasHidden) Hide();
-                else if (_popWasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
-                else if (_popBehind != IntPtr.Zero) SetWindowPos(Handle, _popBehind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
+                if (GetForegroundWindow() == Handle) { FadeStop(); return; } // the user clicked into Yagobi: it stays
+                bool wasHidden = _popWasHidden, wasMin = _popWasMin; IntPtr behind = _popBehind;
+                Fade(0.0, 130, () =>
+                {
+                    if (wasHidden) Hide();
+                    else if (wasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
+                    else if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
+                });
             }
             catch (Exception e) { YLog.Write("[알림] 하이라이트 창 올리기 실패: " + e.Message); }
+        }
+
+        // v5.18.5: a 3D clip starts. Drop the pop, and when the user was in Yagobi between clips, hand the focus back to FM
+        // (allowed: Yagobi is the window in front then), so the clip and FM's keys (space) work without a click.
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+        private static bool IsFm(IntPtr w)
+        {
+            try
+            {
+                if (w == IntPtr.Zero) return false;
+                GetWindowThreadProcessId(w, out uint pid);
+                using (var pr = System.Diagnostics.Process.GetProcessById((int)pid))
+                {
+                    string n = pr.ProcessName ?? "";
+                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (Exception) { return false; }
+        }
+        // v5.18.5 (jacob: "그둘은 셋트로", Alt+Tab can shuffle the order): while switching is on in a match, FM and Yagobi
+        // move as one set. When one of them comes to the front, the other is put right behind it, so no other window sits
+        // between them. Only on a change of the front window, never steals focus; another app in front is left alone.
+        private DateTime _glueAt;
+        private IntPtr _glueLast;
+        private System.Windows.Forms.Timer _glueTimer;
+        private void Glue()
+        {
+            _glueAt = DateTime.UtcNow;
+            if (_glueTimer != null) return;
+            _glueTimer = new System.Windows.Forms.Timer { Interval = 300 };
+            _glueTimer.Tick += (s, e) =>
+            {
+                try
+                {
+                    if ((DateTime.UtcNow - _glueAt).TotalSeconds > 10) return; // switching off or no match
+                    var f = GetForegroundWindow();
+                    if (f == _glueLast || f == IntPtr.Zero) return;
+                    _glueLast = f;
+                    if (_mini || !Visible || WindowState == FormWindowState.Minimized) return;
+                    if (IsFm(f)) { if (!_popped) SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+                    else if (f == Handle)
+                    {
+                        var fm = FmWindow();
+                        if (fm != IntPtr.Zero && !IsIconic(fm)) SetWindowPos(fm, Handle, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                    }
+                }
+                catch (Exception) { }
+            };
+            _glueTimer.Start();
+        }
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        private static IntPtr FmWindow()
+        {
+            foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (pr.MainWindowHandle != IntPtr.Zero) return pr.MainWindowHandle;
+            return IntPtr.Zero;
+        }
+        // Game overlays (Xbox Game Bar, NVIDIA, Razer, Logitech, FPS counters) take the front window without being an app the
+        // user went to: they never count as "another app in front".
+        private static bool IsOverlayApp(IntPtr w)
+        {
+            string n = ProcName(w).ToLowerInvariant();
+            return n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost";
+        }
+        private static bool IsMine(IntPtr w)
+        {
+            try { GetWindowThreadProcessId(w, out uint pid); return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { return false; }
+        }
+        // v5.18.6: a short fade for the FM/Yagobi swap. Fade(to, ms, done) runs on the UI thread; a newer fade cancels the
+        // older one (its done is skipped). After a fade out, done moves the window and the opacity goes back to full,
+        // so the window is never left see-through. Mini mode keeps its own opacity and never fades.
+        private System.Windows.Forms.Timer _fadeTimer;
+        private Action _fadeDone;
+        private double _fadeFrom, _fadeTo;
+        private DateTime _fadeAt;
+        private int _fadeMs;
+        private void FadeStart() { if (_mini) return; FadeStop(); try { Opacity = 0.0; } catch (Exception) { } }
+        private void FadeStop() { try { _fadeTimer?.Stop(); } catch (Exception) { } _fadeDone = null; if (!_mini) try { if (Opacity < 1.0) Opacity = 1.0; } catch (Exception) { } }
+        private void Fade(double to, int ms, Action done)
+        {
+            try { _fadeTimer?.Stop(); } catch (Exception) { }
+            if (_mini) { _fadeDone = null; done?.Invoke(); return; }
+            _fadeDone = done; _fadeFrom = Opacity; _fadeTo = to; _fadeAt = DateTime.UtcNow; _fadeMs = Math.Max(1, ms);
+            if (_fadeTimer == null)
+            {
+                _fadeTimer = new System.Windows.Forms.Timer { Interval = 15 };
+                _fadeTimer.Tick += (s, e) =>
+                {
+                    double k = Math.Min(1.0, (DateTime.UtcNow - _fadeAt).TotalMilliseconds / _fadeMs);
+                    k = 1 - (1 - k) * (1 - k); // ease out
+                    try { Opacity = _fadeFrom + (_fadeTo - _fadeFrom) * k; } catch (Exception) { k = 1; }
+                    if (k < 1) return;
+                    _fadeTimer.Stop();
+                    var d = _fadeDone; _fadeDone = null;
+                    try { d?.Invoke(); } catch (Exception ex) { YLog.Write("[알림] 창 전환 마무리 실패: " + ex.Message); }
+                    try { if (Opacity < 1.0) Opacity = 1.0; } catch (Exception) { }
+                };
+            }
+            _fadeTimer.Start();
+        }
+
+        private void FmFront()
+        {
+            try
+            {
+                bool mine = GetForegroundWindow() == Handle;
+                if (_popped) { _popped = false; OverlayForm.MainUp = false; try { _popTimer?.Stop(); } catch (Exception) { } }
+                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                IntPtr fm = IntPtr.Zero;
+                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                {
+                    foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (fm == IntPtr.Zero && pr.MainWindowHandle != IntPtr.Zero) fm = pr.MainWindowHandle;
+                    if (fm != IntPtr.Zero) break;
+                }
+                if (fm == IntPtr.Zero) return;
+                if (!mine && !IsFm(GetForegroundWindow()) && !IsMine(GetForegroundWindow())) return; // another app is in front: leave it alone
+                // v5.18.6: Yagobi fades out over FM first (130 ms), then steps behind it, so the swap looks like one program.
+                if (mine) Fade(0.0, 130, () => { if (GetForegroundWindow() != Handle) return; bool ok = SetForegroundWindow(fm); YLog.Write("3D: FM을 앞으로 (야고비에서 넘김" + (ok ? ")" : ", 실패)")); });
+                else Fade(0.0, 130, () => { SetWindowPos(Handle, fm, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); YLog.Write("3D: FM을 앞으로"); });
+            }
+            catch (Exception e) { YLog.Write("[알림] FM 앞으로 실패: " + e.Message); }
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -337,6 +503,7 @@ namespace Yagobi
 
         public MainForm(int port)
         {
+            OverlayForm.Main = this;
             _port = port;
             _home = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture) + "/";
             Text = "Yagobi";
@@ -495,8 +662,11 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
-                else if (message == "pop:on" || message == "pop:keep") Pop(true);
+                else if (message == "pop:on") Pop(true);
+                else if (message == "pop:keep") { if (_popped) _popKeep = DateTime.UtcNow; } // only keeps a pop alive; never brings Yagobi back after the user chose FM
                 else if (message == "pop:off") Pop(false);
+                else if (message == "pop:fm") FmFront();
+                else if (message == "glue:on") Glue();
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);

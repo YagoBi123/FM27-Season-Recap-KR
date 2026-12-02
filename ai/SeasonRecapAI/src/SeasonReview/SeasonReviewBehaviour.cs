@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch, LiveProbe, LiveTick }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch, LiveProbe, LiveTick, LiveFlags }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -136,7 +136,7 @@ namespace SeasonReview
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
-                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick) DeferActiveRead();
+                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags) DeferActiveRead();
                 _reader.Tick();
                 if (_reader.Busy)
                 {
@@ -173,6 +173,12 @@ namespace SeasonReview
                 {
                     _nextMatchRead = DateTime.UtcNow.AddSeconds(LiveMatchSeconds);
                     if (TryLiveMatch()) return;
+                }
+                // v5.18.6: five times a second, the match screen's flags alone (the FM/Yagobi window switch).
+                if (LiveServer.Running && DateTime.UtcNow >= _nextMatchFlags && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
+                {
+                    _nextMatchFlags = DateTime.UtcNow.AddMilliseconds(200);
+                    if (TryMatchFlags()) return;
                 }
                 // v5.13.1: between the full reads, a one-second look at the running match (clock, score, screen state).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchTick && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
@@ -812,6 +818,37 @@ namespace SeasonReview
         }
 
         private DateTime _nextMatchTick, _tickStart;
+        private DateTime _nextMatchFlags;
+        private int _flagReads;
+
+        private bool TryMatchFlags()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null) return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchFlags(), OnMatchFlags)) return false;
+                _bindings = bindings;
+                _job = Job.LiveFlags;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        private void OnMatchFlags(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                var v = raw.Items(SeasonSpec.MatchFlags).FirstOrDefault();
+                if (v == null) return;
+                LiveHub.PublishFlags(v.Get("MatchTime"), v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay"),
+                    v.Get("IsPlaying"), v.Get("MatchIsCommentaryOnly"), v.Get("MatchEventBannerVisibility"), v.Get("MatchCurrentTimeSlice"), v.Get("MatchMaximumTimeSlice"));
+                if (++_flagReads == 1 || _flagReads % 1500 == 0) Plugin.L.LogInfo("Yagobi match flags #" + _flagReads + ": " + LiveHub.Flags);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi match flags failed: " + e.Message); }
+        }
         private int _ticks;
         private double _tickMs;
 

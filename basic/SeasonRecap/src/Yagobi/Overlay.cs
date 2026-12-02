@@ -133,9 +133,15 @@ namespace Yagobi
         }
 
         /// <summary>The window in front belongs to the game, to Yagobi itself, or the user wants the panel everywhere.</summary>
+        /// <summary>v5.18.5: the main Yagobi window is up over the game (between 3D clips).</summary>
+        public static volatile bool MainUp;
         private bool ForegroundOk()
         {
-            if (!_gameOnly || _moving) return true;
+            if (_moving) return true;
+            // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
+            // it, so they hide while the Yagobi window is in front or popped up between clips (jacob: 야고비 위에 겹침).
+            if (!_altOn && !_drag && (MainUp || SelfFront()) && OverMain()) return false;
+            if (!_gameOnly) return true;
             try
             {
                 var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return true;
@@ -255,7 +261,7 @@ namespace Yagobi
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
             float scale = DeviceDpi / 96f;
-            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(400, h)) * scale));
+            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : 400, h)) * scale));
             bool first = !_shown;
             _shown = true;
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
@@ -393,6 +399,20 @@ namespace Yagobi
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
+        }
+
+        /// <summary>The main Yagobi window (set by MainForm); a panel hides only where it would sit on top of it.</summary>
+        public static Form Main;
+        private bool OverMain()
+        {
+            try { var m = Main; if (m == null || m.IsDisposed || !m.Visible || m.WindowState == FormWindowState.Minimized) return false; return m.Bounds.IntersectsWith(Bounds); }
+            catch (Exception) { return true; }
+        }
+
+        private static bool SelfFront()
+        {
+            try { var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return false; GetWindowThreadProcessId(fg, out uint pid); return pid == SelfId; }
+            catch (Exception) { return false; }
         }
 
         private static Screen GameScreen()

@@ -328,7 +328,8 @@ namespace SeasonReview
                     LiveHub.Touch();
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
-                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + "}");
+                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField()
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl : "") + "}");
                     return;
                 case "/api/live":
                     LiveHub.Touch();

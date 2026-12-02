@@ -346,6 +346,8 @@
     popOff(); launcher(); cfgPop(false); tip(null);
   }
   function popOn() { if (S.popped) return; if (host('pop:on')) { S.popped = true; S.popKeep = Date.now(); } }
+  // Other screens (the half-time popup's FM checklist) can hand the front back to FM.
+  window.YG = window.YG || {}; window.YG.fmFront = function () { S.popped = false; return host('pop:fm'); };
   function popOff() { if (!S.popped) return; S.popped = false; host('pop:off'); }
   setInterval(function () { if (S.popped && S.open) host('pop:keep'); }, 5000);
 
@@ -404,6 +406,42 @@
   // A small button while a match is on, to open the pitch by hand.
   function launcher() { } // the pitch has its own place on the 경기 중 screen (above 경기 기록)
 
+  // v5.18.2 (jacob: "하이라이트 때는 야고비가 위로, 3D로 들어가면 FM이 위로"): the normal Yagobi window comes up over the
+  // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.
+  // v5.18.5: FM's own screen flags decide it at once (no holds). overview=True with the clock running = between clips
+  // (Yagobi up, no focus taken); a 3D clip playing (highlight, not overview) = FM to the front, even when the user was in
+  // Yagobi (it hands focus back to FM, unless the user is typing in Yagobi). Half-time: Yagobi up. Paused / tactics: FM.
+  // v5.18.6: called from the fast flags (src 'q', five a second) or, when they are missing, from each full answer.
+  function swTick(m, live, src) {
+    if (!m) return;
+    var running = live && Date.now() - (S.clkAt || 0) < 4000;
+    if (cfg().pop && !isOverlayPage) { var fl = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].map(function (v) { return v === 'True' ? 1 : v === 'False' ? 0 : '-'; }).join('') + (running ? ' run' : ''); if (fl !== S.flLog) { S.flLog = fl; var ms = new Date(); host('log:' + (m.time || '') + ' ovw/hl/rep/play/com/ban=' + fl + ' ' + src + ' .' + ('00' + ms.getMilliseconds()).slice(-3) + (m.cs != null ? ' slice ' + m.cs + '/' + m.ms : '')); } }
+    if (!(cfg().pop && !isOverlayPage)) return;
+    if (live && Date.now() - (S.glueAt || 0) > 1000) { S.glueAt = Date.now(); host('glue:on'); } // FM and Yagobi keep together in the window order (Alt+Tab)
+    // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
+    var ht = live && !running && /^45:00/.test(String(m.time || ''));
+    var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
+    if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { host('pop:on'); S.popped = true; } else if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } }
+    else if (ph === 'clip') { if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
+    else if ((S.phase === 'between' || S.phase === 'ht') && live) { // a blank moment (neither overview nor a clip): wait 1.2 s before Yagobi steps back
+      if (!S.blankAt) S.blankAt = Date.now();
+      if (Date.now() - S.blankAt < 1200) return;
+      popOff();
+    }
+    else popOff();
+    if (ph) S.blankAt = 0;
+    S.phase = ph;
+  }
+  function onFlags(f) {
+    if (isMini || isOverlayPage || !f || !S.live || !S.m) return;
+    if (f.n != null && f.n === S.flN) return; S.flN = f.n;
+    S.flAt = Date.now();
+    function b(v) { return v === 1 ? 'True' : v === 0 ? 'False' : null; }
+    var m = { time: f.t, overview: b(f.o), highlight: b(f.h), replay: b(f.r), playing: b(f.p), commentary: b(f.c), banner: b(f.b), cs: f.cs, ms: f.ms };
+    if (m.time && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
+    swTick(m, S.live, 'q');
+  }
+
   // Called with each dashboard answer.
   function tick(d) {
     if (isMini) return;
@@ -422,10 +460,8 @@
     // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.
     // Only while the match clock runs: paused for tactics or a team talk, FM stays in front.
     if (m && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
-    var running = live && Date.now() - (S.clkAt || 0) < 4000;
-    // v5.18.5: while switching is on, note each change of FM's screen flags in Yagobi.log (to tune it on real matches).
-    if (cfg().pop && !isOverlayPage && m) { var fl = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].map(function (v) { return v === 'True' ? 1 : v === 'False' ? 0 : '-'; }).join('') + (S.hl ? ' hl' : '') + (running ? ' run' : ''); if (fl !== S.flLog) { S.flLog = fl; host('log:' + (m.time || '') + ' ovw/hl/rep/play/com/ban=' + fl); } }
-    if (cfg().pop && !isOverlayPage) { if (running && !S.hl) { if (!S.betweenAt) S.betweenAt = Date.now(); if (Date.now() - S.betweenAt > 1500) { if (!S.popped) popOn(); else host('pop:keep'); } } else { S.betweenAt = 0; popOff(); } }
+    // v5.18.6: while the fast flags come in (five a second, with /api/version), they alone drive the switch.
+    if (Date.now() - (S.flAt || 0) > 1500) swTick(m, live, 'f');
     if (!S.hl && was) {
       S.dismissed = false;
       if (S.open && S.mode === 'auto') closePitch();
@@ -443,5 +479,5 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) closePitch(); });
   window.addEventListener('beforeunload', popOff);
 
-  Y.mods.pitch = { tick: tick, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg };
+  Y.mods.pitch = { tick: tick, flags: onFlags, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg };
 })();
