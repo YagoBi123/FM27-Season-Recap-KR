@@ -165,7 +165,9 @@
     else if (reason === '선발 명단 확인') head = '선발 명단을 확인할 차례예요. FM에서 명단을 정해 주세요.';
     else if (reason === '멈춤 요청') head = '알겠어요, 여기서 멈출게요.' + (day ? ' 오늘은 ' + day + '이에요.' : '');
     else if (reason === 'FM이 진행하지 않아요') head = 'FM이 다음 날로 넘어가지 않아요' + (st.fmReason ? ' (' + st.fmReason + ')' : '') + '. FM 화면을 한 번 봐 주세요.';
-    else if (isStop) head = (reason || '멈췄어요') + '.';
+    else if (reason === '기자회견' || reason === '팀 토크' || reason === '인터뷰') head = jos(reason, '이', '가') + ' 기다리고 있어서 멈췄어요. FM에서 마치면 이어서 갈게요.';
+    else if (reason === '경기') head = '경기 차례라 멈췄어요. FM에서 경기를 시작해 주세요 ⚽';
+    else if (isStop) head = (reason || '멈췄어요') + (st.fmReason ? ' (' + st.fmReason + ')' : '') + '.';
     else head = items.length ? (day ? day + ' ' : '') + '새 소식 ' + items.length + '개예요.' : '새 소식은 없어요.' + (day ? ' ' + day + '로 넘어왔어요.' : '');
     if (!isStop && stops.length && st.state !== 'stopped') { var s0 = stops[0]; tip = '이건 꼭 보세요: ' + jos(s0.from || s0.title || '소식', '이', '가') + ' 보낸 ' + (s0.why || '소식') + (s0.deadline ? ' (기한 ' + s0.deadline + ')' : '') + '.'; }
     var show = items.slice().sort(function (a, b) { return (b.stop ? 1 : 0) - (a.stop ? 1 : 0); }), more = Math.max(0, show.length - 5);
