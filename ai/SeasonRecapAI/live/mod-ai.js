@@ -103,9 +103,9 @@
     var what = opt.what || LABEL[family(id)] || 'AI 글';
     var state = w ? '<span class="aip-st run">✍️ AI가 쓰는 중… ' + ((ST && ST.askSeconds) || 0) + '초 <span class="ai-dots"><i></i><i></i><i></i></span></span>'
       : qi >= 0 ? '<span class="aip-st wait">⏳ 순서 기다리는 중' + (qi > 0 ? ' (앞에 ' + qi + '개)' : '') + '</span>'
-      : p ? '<span class="aip-st ok">AI가 쓴 ' + esc(what) + (p.at ? ' · ' + esc(Y.ymd(p.at)) : '') + (p.en ? ' · ' + esc(p.en) : '') + '</span>'
+      : p ? '<span class="aip-st ok" title="' + esc('내 PC의 AI가 쓴 글' + (p.en ? ' · ' + p.en : '') + (p.at ? ' · 게임 날짜 ' + Y.ymd(p.at) : '')) + '">' + esc(what) + (p.at ? ' <small>' + esc(Y.ymd(p.at)) + '</small>' : '') + '</span>'
       : '<span class="aip-st none">' + esc(opt.empty || '지금은 기본 글이에요. AI가 새로 써 줄 수 있어요.') + '</span>';
-    var btn = w || qi >= 0 ? '' : '<button type="button" class="aip-go' + (p ? ' again' : '') + '" data-aipgo="' + esc(id) + '" title="' + esc(opt.tip || '내 PC에 연결된 AI가 지금 상황에 맞춰 새로 써요. 1~2분쯤 걸리고 AI 사용량이 조금 늘어요.') + '">' + (p ? '🔄 다시 쓰기' : '🤖 ' + esc(opt.go || 'AI로 쓰기')) + '</button>';
+    var btn = w || qi >= 0 ? '' : '<button type="button" class="aip-go' + (p ? ' again' : '') + '" data-aipgo="' + esc(id) + '" title="' + esc(opt.tip || '내 PC에 연결된 AI가 지금 상황에 맞춰 새로 써요. 1~2분쯤 걸리고 AI 사용량이 조금 늘어요.') + '">' + (p ? '↻ 다시' : '🤖 ' + esc(opt.go || 'AI로 쓰기')) + '</button>';
     return '<span class="ai-badge sm">AI</span>' + state + btn;
   }
   function paint() {
@@ -271,11 +271,26 @@
 
   // ── a generic block: the bar, and the AI's writing under it when there is some ──
   function paras(t) { return String(t || '').split(/\n\s*\n|\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  // The first paragraph shows; the rest opens on a click (no wall of text on the screen).
+  function body(ps, keep) {
+    ps = ps.filter(Boolean); keep = keep || 1;
+    var head = ps.slice(0, keep).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join(''), rest = ps.slice(keep);
+    return head + (rest.length ? '<details class="aip-more"><summary>더 읽기 · ' + rest.length + '문단</summary>' + rest.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>' : '');
+  }
+  // "Name: what to do" lines get the player's face when the name is one of ours.
+  function facePoints(d, pts) {
+    var S = sq(d);
+    return '<div class="aip-fp">' + arr(pts).map(str).filter(Boolean).slice(0, 6).map(function (t) {
+      var m = t.match(/^([^:：]{2,40})[:：]\s*(.+)$/), who = m ? m[1].trim() : '', pl = who ? S.filter(function (p) { return p.name === who || Y.cleanName(p.name) === Y.cleanName(who) || L(p.name) === L(who); })[0] : null;
+      return '<div class="aip-fpi"' + (pl ? ' data-pid="' + esc(pl.name) + '"' : '') + '>' + (pl ? Y.faceHtml(pl.id, pl.name, 'face xs', 'me') : '<i class="aip-dot"></i>') + '<span>' + (pl ? '<b>' + esc(L(pl.name)) + '</b>' + esc(clip(m[2], 120)) : esc(clip(t, 150))) + '</span></div>';
+    }).join('') + '</div>';
+  }
   function generic(o) {
     if (!o) return '';
     var ps = arr(o.paragraphs).length ? arr(o.paragraphs).map(str) : paras(o.text);
-    return (o.title ? '<h4>' + esc(clip(str(o.title), 80)) + '</h4>' : '') + ps.slice(0, 6).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('')
-      + (arr(o.points).length ? '<ul class="aip-pts">' + arr(o.points).slice(0, 6).map(function (t) { return '<li>' + esc(clip(str(t), 160)) + '</li>'; }).join('') + '</ul>' : '');
+    return (o.title ? '<h4>' + esc(clip(str(o.title), 80)) + '</h4>' : '')
+      + (arr(o.points).length ? facePoints(Y.state.data || {}, o.points) : '')
+      + body(ps.slice(0, 6), arr(o.points).length ? 1 : 2);
   }
   function block(d, id, opt) {
     if (!on(d)) return '';
@@ -324,8 +339,8 @@
       render: function (o) {
         var li = function (xs, cls, ic) { xs = arr(xs).map(str).filter(Boolean).slice(0, 4); return xs.length ? '<div class="aip-col ' + cls + '"><b>' + ic + '</b><ul>' + xs.map(function (t) { return '<li>' + esc(clip(t, 140)) + '</li>'; }).join('') + '</ul></div>' : ''; };
         return '<div class="aip-an-h">' + (o.grade ? '<span class="aip-grade g' + esc(String(o.grade).charAt(0)) + '">' + esc(clip(str(o.grade), 3)) + '</span>' : '') + '<h4>' + esc(clip(str(o.title) || '분석관 총평', 80)) + '</h4></div>'
-          + paras(o.text).slice(0, 4).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('')
-          + '<div class="aip-cols">' + li(o.good, 'good', '👍 잘된 점') + li(o.fix, 'fix', '🔧 고칠 점') + li(o.next, 'next', '📋 다음 경기 전에') + '</div>';
+          + '<div class="aip-cols">' + li(o.good, 'good', '👍 잘된 점') + li(o.fix, 'fix', '🔧 고칠 점') + li(o.next, 'next', '📋 다음 경기 전에') + '</div>'
+          + body(paras(o.text).slice(0, 4), 1);
       } });
   }
 
@@ -373,8 +388,9 @@
       },
       render: function (o) {
         var li = function (xs, cls, ic) { xs = arr(xs).map(str).filter(Boolean).slice(0, 4); return xs.length ? '<div class="aip-col ' + cls + '"><b>' + ic + '</b><ul>' + xs.map(function (t) { return '<li>' + esc(clip(t, 140)) + '</li>'; }).join('') + '</ul></div>' : ''; };
-        return '<h4>' + esc(clip(str(o.title) || '작전 메모', 80)) + '</h4>' + paras(o.text).slice(0, 3).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('')
-          + '<div class="aip-cols">' + li(o.buy, 'good', '🛒 살 것') + li(o.sell, 'fix', '📤 정리할 것') + li(o.watch, 'next', '👀 놓치지 말 것') + '</div>';
+        return '<h4>' + esc(clip(str(o.title) || '작전 메모', 80)) + '</h4>'
+          + '<div class="aip-cols">' + li(o.buy, 'good', '🛒 살 것') + li(o.sell, 'fix', '📤 정리할 것') + li(o.watch, 'next', '👀 놓치지 말 것') + '</div>'
+          + body(paras(o.text).slice(0, 3), 1);
       } });
   }
 

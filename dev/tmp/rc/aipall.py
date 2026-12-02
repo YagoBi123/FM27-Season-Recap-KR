@@ -6,14 +6,14 @@ out='/tmp/aip_%d_%s_'%(W,theme)
 def wait_done(pg, sel, t=20):
     for i in range(t*2):
         txt=pg.locator(sel).first.inner_text() if pg.locator(sel).count() else ''
-        if 'AI가 쓴' in txt: return True
+        if pg.locator(sel+' .aip-st.ok').count(): return True
         time.sleep(.5)
     return False
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':W,'height':1100})
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
     pg.add_init_script("try{localStorage.setItem('yagobi.theme','%s');}catch(e){}"%theme)
-    pg.goto('http://127.0.0.1:27027/'); time.sleep(3.5)
+    pg.goto('http://127.0.0.1:27027/'); time.sleep(3.5); pg.add_style_tag(content='#toasts{display:none!important}')
     def shot(name, sel):
         el=pg.locator(sel).first
         if not el.count(): print('MISSING', name, sel); return

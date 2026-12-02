@@ -5417,3 +5417,19 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 .aip-sq .ai-badge.sm { margin-right: 0; }
 .lgp-box .aip-blk { margin: 10px 0; }
 .aip-say { margin: -4px 0 10px; font-size: 12px; color: var(--muted); }
+/* v5.18 polish: compact got-bar, face points, collapsed body */
+.aip-st.ok{font-weight:700;color:var(--ok,#3fb37f)}
+.aip-st.ok small{font-weight:500;color:var(--muted);margin-left:4px;font-size:11px}
+.aip-blk .aip-out>p{margin:4px 0 0;line-height:1.55}
+.aip-fp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:6px 0}
+.aip-fpi{display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;line-height:1.4;min-width:0}
+.aip-fpi[data-pid]{cursor:pointer}
+.aip-fpi .face,.aip-fpi .initials{flex:0 0 26px;width:26px;height:26px}
+.aip-fpi span{min-width:0}
+.aip-fpi b{display:block;font-size:12px;margin-bottom:1px}
+.aip-dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--acc);margin:5px 4px 0}
+.aip-more{margin-top:4px}
+.aip-more summary{cursor:pointer;font-size:12px;color:var(--acc);list-style:none;display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid var(--line)}
+.aip-more summary::-webkit-details-marker{display:none}
+.aip-more[open] summary{margin-bottom:4px}
+.aip-more p{margin:4px 0 0;line-height:1.55}
