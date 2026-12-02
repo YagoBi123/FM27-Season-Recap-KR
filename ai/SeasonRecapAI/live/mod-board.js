@@ -460,7 +460,14 @@
     if (!B.open) return; css();
     var ov = document.getElementById('bdOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'bdOv'; document.body.appendChild(ov); }
     var before = rects(), sc = ov.querySelector('.bd-tw'), top = sc ? sc.scrollTop : 0;
-    ov.innerHTML = html();
+    var h;
+    try { h = html(); } catch (er) {
+      // never leave a dark screen with nothing on it: say what broke, keep the close button, and log it for us
+      var msg = (er && (er.stack || er.message)) || String(er);
+      try { console.error('[board] ' + msg); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[board] ' + String(msg).slice(0, 1500) }).catch(function () { }); } catch (e2) { }
+      h = '<div class="bd-pop bd-err"><div class="bd-hd"><span class="bd-tag">🧩 전술판</span><div class="bd-mt"><b>전술판을 그리다가 문제가 생겼어요</b><small>FM 경기에는 영향 없어요 · 오류는 기록해 뒀어요</small></div><button class="bd-x" data-bd-do="close">✕</button></div><pre>' + esc(String(msg).split('\n').slice(0, 4).join('\n')) + '</pre></div>';
+    }
+    ov.innerHTML = h;
     var s2 = ov.querySelector('.bd-tw'); if (s2) s2.scrollTop = top;
     ov.querySelectorAll('[data-bd-n]').forEach(function (e) {
       if (e.closest('.bd-t')) return; var b = before[e.getAttribute('data-bd-n')]; if (!b) return; var a = e.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
@@ -768,6 +775,7 @@
       '.bd-op.move{border-left-color:#ffd43b}',
       '.bd-slots{display:flex;align-items:center;gap:3px;padding:3px 4px 3px 9px;border-radius:10px;background:#0b1424;border:1px solid #233350}.bd-slots small{font-size:11px;color:#8a98ad;margin-right:3px}.bd-slots button{font:inherit;font-size:12.5px;font-weight:800;width:28px;height:26px;border-radius:7px;border:0;background:#16233b;color:#c8d4e6;cursor:pointer}.bd-slots button.on{background:#4ea1ff;color:#071322}.bd-slots button.pend{background:#ffd43b;color:#071322;box-shadow:0 0 0 2px #ffd43b55}.bd-slots button:disabled{opacity:.4;cursor:default}.bd-op.slot{border-left-color:#ffd43b}',
       '.bd-ment{display:flex;align-items:center;gap:2px;padding:3px 4px 3px 9px;border-radius:10px;background:#0b1424;border:1px solid #233350}.bd-ment small{font-size:11px;color:#8a98ad;margin-right:4px}.bd-ment button{font:inherit;font-size:11px;font-weight:800;height:26px;padding:0 6px;border-radius:7px;border:0;background:#16233b;color:#c8d4e6;cursor:pointer}.bd-ment .m1,.bd-ment .m2{color:#9cc9ff}.bd-ment .m6,.bd-ment .m7{color:#ffb0b0}.bd-ment button.on{background:#4ea1ff;color:#071322}.bd-ment button.pend{background:#ffd43b;color:#071322;box-shadow:0 0 0 2px #ffd43b55}.bd-ment button:disabled{opacity:.4;cursor:default}',
+      '.bd-err{height:auto!important;max-width:720px;margin:auto}.bd-err pre{margin:14px 16px;padding:10px;border-radius:10px;background:#0008;color:#ffb3b3;font-size:12px;white-space:pre-wrap}',
       // footer
       '.bd-ft{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #233350;background:#0d1628}.bd-help{font-size:11.5px;color:var(--mu,#8a98ad)}.bd-help kbd,.bd-open kbd{font:inherit;font-size:10px;border:1px solid #3a4a66;border-radius:4px;padding:0 4px}',
       '.bd-lock{font-size:11px;color:#8a98ad;border:1px dashed #3a4a66;border-radius:8px;padding:2px 8px}',
