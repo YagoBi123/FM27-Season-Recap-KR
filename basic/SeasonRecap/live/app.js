@@ -13105,6 +13105,24 @@
       dots + '<div class="hl-meta">' + meta + '</div>' + tl + '</div></div>';
   }
   function sbxHlStyle() { var v = 'a'; try { v = localStorage.getItem('yagobi.sb.hl') || 'a'; } catch (e) { } return /^[abc]$/.test(v) ? v : 'a'; }
+  // v3 board centre (jacob's mockups, 2026-12-02): one broadcast bar — team-colour bands with the names, two big digits with
+  // the competition's badge between them and the clock on a tab underneath; Europe gets the stadium-screen layout instead
+  // (clock chip on top, big crests either side of big digits, scorers under each side). Same data as the old centre.
+  function sbxBx(m, live, K, lg, gh, ga) {
+    var hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0'), P = live ? sbxPens(m) : null;
+    var t = String(m.time || ''), min = mcMinute(m), add = t.match(/\+\s*(\d+)/);
+    var half = !live ? '종료' : P ? '승부차기' : add ? '추가 시간' : min == null ? '킥오프' : min <= 45 ? '전반' : min <= 90 ? '후반' : min <= 101 ? '추가 시간' : '연장';
+    var clk = !live ? '<b>FT</b><small>' + esc(m.date ? md(m.date) : '경기 종료') + '</small>'
+      : P ? '<b>PK</b><small>' + (P.h != null ? esc(P.h) + ' : ' + esc(P.a) : '승부차기') + '</small>'
+      : '<b>' + esc(t.replace(/\+.*$/, '').replace(/'/g, '') || 'LIVE') + '<i>\'</i></b>' + (add ? '<em>+' + add[1] + '</em>' : '') + '<small>' + half + '</small>';
+    var em = lg ? '<img src="' + lg + '" alt="" onerror="this.parentNode.classList.add(\'nolg\');this.remove()">' : '';
+    return '<div class="bx' + (K.k === 'europe' ? ' scr' : '') + (live ? ' live' : '') + '">'
+      + '<span class="bx-t h">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home) + '</b></span>'
+      + '<b class="bx-d h">' + hs + '</b><span class="bx-em' + (lg ? '' : ' nolg') + '">' + em + '<i>' + esc(K.g) + '</i></span><b class="bx-d a">' + as + '</b>'
+      + '<span class="bx-t a">' + mcLogo(m.awayLogo, m.away) + '<b>' + esc(m.away) + '</b></span>'
+      + '<span class="bx-clk' + (P ? ' pso' : '') + '">' + (live && !P ? '<u></u>' : '') + clk + (m.stage ? '<s>' + esc(m.stage) + '</s>' : '') + '</span>'
+      + '<div class="bx-g sb-g h">' + (gh || '') + '</div><div class="bx-g sb-g a">' + (ga || '') + '</div></div>';
+  }
   function mcScore(m, live, extra, ev) {
     var gh = '', ga = ''; if (ev) { gh = mcScorers(m, ev, true); ga = mcScorers(m, ev, false); }
     var K = sbxKind(m.comp), hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0');
@@ -13116,6 +13134,7 @@
       + '<button type="button" class="sbx-sty" data-sbsty title="스코어보드 스타일 바꾸기 (대회별 · 올드스쿨 2012)">🎨</button>'
       + '<div class="sbx-old" aria-hidden="true"><span class="ob"><i></i></span><span class="on h">' + esc(m.home) + '</span><b class="os">' + hs + '<i>-</i>' + as + '</b><span class="on a">' + esc(m.away) + '</span><span class="oc">' + esc(live ? (String(m.time || '').replace(/\+.*$/, '') || 'LIVE') : '종료') + (live && /\+\s*\d+/.test(String(m.time || '')) ? '<em>+' + String(m.time).match(/\+\s*(\d+)/)[1] + '</em>' : '') + '</span></div>'
       + (live && m.highlight != null ? sbxHl(m, ev) : '')
+      + sbxBx(m, live, K, lg, gh, ga)
       + '<div class="tm"><span class="sbx-team">' + mcLogo(m.homeLogo, m.home) + '<span class="sbx-nm"><b>' + esc(m.home) + '</b>' + (gh ? '<div class="sb-g h">' + gh + '</div>' : '') + '</span></span></div>'
       + '<div class="sc">' + comp + '<strong class="sbx-score"><span class="d">' + hs + '</span><i class="x">:</i><span class="d">' + as + '</span></strong>' + sbxClock(m, live) + '</div>'
       + '<div class="tm r"><span class="sbx-team">' + mcLogo(m.awayLogo, m.away) + '<span class="sbx-nm"><b>' + esc(m.away) + '</b>' + (ga ? '<div class="sb-g a">' + ga + '</div>' : '') + '</span></span></div>' + (live ? sbxStat(m) + sbxLower(m, ev) : '') + (extra || '') + '</div>';
