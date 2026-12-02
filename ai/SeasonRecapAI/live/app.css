@@ -7788,3 +7788,12 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
 .mx-t > b { text-shadow: none; }
 .mx-p.empty .mx-t { background: none; box-shadow: none; }
 /* end: monthly best XI formation sheet */
+
+/* v5.18: dashboard next-match tabs on the title row; season best XI as the formation sheet */
+.mday > h3.md-h { flex-wrap: wrap; row-gap: 6px; }
+.mday > h3.md-h .md-tabs { display: inline-flex; flex-wrap: nowrap; flex: 0 1 auto; min-width: 0; margin: -3px 0 -3px 10px; font-size: 12px; font-weight: 700; letter-spacing: 0; }
+.mday > h3.md-h .md-tabs button { white-space: nowrap; padding: 4px 10px; }
+.nx-card .mx-pitch { margin-top: 2px; }
+.nx-card .bx-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.nx-card .bx-note + .nx-note { margin-top: 2px; }
+/* end: dashboard next-match tabs and best XI sheet */

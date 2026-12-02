@@ -9657,7 +9657,9 @@
     }
     if (today) return '<div class="card mday today-on">' + head + '<div class="md-all n' + Math.min(3, panes.length) + '">' + panes.filter(function (p) { return p[0] !== 'ai'; }).slice(0, 3).map(function (p) { return '<div class="md-pane">' + p[2] + '</div>'; }).join('') + '</div>' + (panes.filter(function (p) { return p[0] === 'ai'; })[0] ? '<div class="md-pane md-ai">' + panes.filter(function (p) { return p[0] === 'ai'; })[0][2] + '</div>' : '') + '</div>';
     var cur = panes.filter(function (p) { return p[0] === state.mdTab; })[0] || panes[0];
-    return '<div class="card mday">' + head + (panes.length > 1 ? '<div class="seg small md-tabs">' + panes.map(function (p) { return '<button type="button" data-mdtab="' + p[0] + '" class="' + (p === cur ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>' : '') + '<div class="md-pane">' + cur[2] + '</div></div>';
+    // The pane picker sits on the title row, between "다음 경기" and the date, so the card is one row shorter.
+    var tabsH = panes.length > 1 ? '<span class="seg small md-tabs">' + panes.map(function (p) { return '<button type="button" data-mdtab="' + p[0] + '" class="' + (p === cur ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</span>' : '';
+    return '<div class="card mday">' + head.replace('<h3>', '<h3 class="md-h">').replace('<small>', tabsH + '<small>') + '<div class="md-pane">' + cur[2] + '</div></div>';
   }
   function todayCard(d) {
     var s = d.status || {}, nx = (d.next || [])[0], bits = [], days = nx && nx.date && d.gameDate ? Math.round((Date.parse(nx.date) - Date.parse(d.gameDate)) / 864e5) : null;
@@ -9829,17 +9831,15 @@
     if (!B) {
       var xi = seasonXI(d); if (!xi || xi.xi.filter(function (s) { return s.p; }).length < 11) return '';
       var best0 = Math.max.apply(null, xi.xi.map(function (s) { return s.p ? +s.p.rating || 0 : 0; }));
-      var pitch0 = xiPitchHtml(xi.xi, function (s, dp, st) { var p = s.p; if (!p) return xiCell({ empty: 1, pos: s.pos, dp: dp, st: st }); var r = +p.rating || 0; return xiCell({ pid: p.name, id: p.id, name: p.name, val: num(r, 1), tier: xiTier(r), star: r === best0, no: p.number, g: p.goals, a: p.assists, ks: xiKS(p, MR_ROLE[posName(s.pos)]), pos: s.pos, dp: dp, st: st, title: cleanName(p.name) + ' · ' + (p.apps || 0) + '경기 · ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움' + xiKT(p, MR_ROLE[posName(s.pos)]) + ' · FM 평점 ' + num(r, 2) }); }, 'nx2');
-      return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>FM 평점 기준 · ' + esc(xi.formation || '') + '</small></h3>' + pitch0 + '<p class="nx-note">우리 팀 메인 전술 그대로 세웠어요 · 야고비가 본 경기가 6경기 쌓이면 야고비 점수와 비교해 보여 줘요.</p></div>';
+      // Same FM-grid formation sheet as the monthly report, fed with the FM-rating XI.
+      var X0 = xiSideFix(d, xi.xi.map(function (s) { var p = s.p, role = MR_ROLE[posName(s.pos)] || mrRoleOf(s.pos); return { pos: s.pos, line: s.line, side: s.side, role: role, b: p ? { k: cleanName(p.name), p: p, n: p.apps || 0, ysA: null, fmA: +p.rating || null } : null }; }));
+      var pitch0 = mxHtml({ fm: X0, ys: X0, formation: xi.formation, games: (d.status && d.status.played) || 0 }, 'fm').replace(/<p class="bx-note">[\s\S]*<\/p>$/, '');
+      return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>FM 평점 기준 · ' + esc(xi.formation || '') + '</small></h3>' + pitch0 + '<p class="nx-note">야고비가 본 경기가 6경기 쌓이면 야고비 점수와 비교해 보여 줘요 · 카드를 누르면 선수 정보</p></div>';
     }
     var X = B[w], O = B[w === 'fm' ? 'ys' : 'fm'], inO = {}, nDiff = 0; O.forEach(function (s) { if (s.b) inO[s.b.k] = 1; });
-    var pitch = xiPitchHtml(X, function (s, dp, st) {
-      if (!s.b) return xiCell({ empty: 1, pos: s.pos, dp: dp, st: st });
-      var b = s.b, v = w === 'fm' ? b.fmA : b.ysA, diff = !inO[b.k]; if (diff) nDiff++;
-      return xiCell({ pid: b.p.name, id: b.p.id, name: b.p.name, val: v != null ? num(v, 1) : '–', tier: xiTier(v), star: v != null && v === xiBest(X, w === 'fm' ? 'fmA' : 'ysA'), no: b.p.number, g: b.p.goals, a: b.p.assists, ks: xiKS(b.p, s.role), pos: s.pos, diff: diff, dp: dp, st: st, title: cleanName(b.p.name) + ' · ' + b.n + '경기 · ' + (b.p.goals || 0) + '골 ' + (b.p.assists || 0) + '도움' + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + num(b.ysA, 2) + (diff ? ' · ' + (w === 'fm' ? 'FM' : '야고비') + ' 쪽에만 뽑힘' : '') });
-    }, 'nx2');
+    var pitch = mxHtml(B, w); X.forEach(function (s) { if (s.b && !inO[s.b.k]) nDiff++; });
     return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + esc(B.formation || '') + ' · ' + B.games + '경기 기록</small><span class="seg small nx-seg"><button type="button" data-nxw="ys" class="' + (w === 'ys' ? 'on' : '') + '">야고비 점수</button><button type="button" data-nxw="fm" class="' + (w === 'fm' ? 'on' : '') + '">FM 평점</button></span></h3>'
-      + pitch + '<p class="nx-note">' + (nDiff ? '두 기준이 다르게 뽑은 선수 <b>' + nDiff + '명</b> · 금색 점선' : '두 기준이 <b>같은 11명</b>을 뽑았어요') + ' · 카드를 누르면 선수 정보</p></div>';
+      + pitch + '<p class="nx-note">카드를 누르면 선수 정보</p></div>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-nxw]') : null; if (!b) return;
@@ -14271,7 +14271,7 @@
       row.filter(function (c) { return c.w; }).forEach(function (c) { place.push({ c: c, x: MX_LANE[c.w < 0 ? 'L' : 'R'], y: y }); });
     });
     // Two players in one lane of one band (rare custom shapes): nudge them apart.
-    place.forEach(function (a, i) { place.slice(i + 1).forEach(function (b) { if (a.y === b.y && Math.abs(a.x - b.x) < 21) { var m = (a.x + b.x) / 2, l = a.x <= b.x ? a : b, r = l === a ? b : a; l.x = Math.max(9, m - 11); r.x = Math.min(91, m + 11); } }); });
+    place.forEach(function (a, i) { place.slice(i + 1).forEach(function (b) { if (a.y === b.y && Math.abs(a.x - b.x) < 25) { var m = (a.x + b.x) / 2, l = a.x <= b.x ? a : b, r = l === a ? b : a; l.x = Math.max(9, m - 13); r.x = Math.min(91, m + 13); } }); });
     var cells = [];
     place.forEach(function (q) {
         var s = q.c.s, st = ' style="left:' + q.x + '%;top:' + Math.round(q.y) + 'px"', pos = String(posName(s.pos) || '');
