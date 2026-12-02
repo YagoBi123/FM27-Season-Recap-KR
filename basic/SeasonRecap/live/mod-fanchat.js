@@ -927,6 +927,16 @@
   // 🗡️ jacob: a win over a starting XI worth far more than ours pays extra (2× / 3× / 5×). Needs the reader's XI values.
   function xiRatio(s) { try { var m = Y.state.data.liveMatch.match, h = +m.hXIVal || 0, a = +m.aXIVal || 0, us = s && s.mh ? h : a, th = s && s.mh ? a : h; return us > 0 && th > 0 ? th / us : 0; } catch (e) { return 0; } }
   function gkBonus(r) { return r >= 5 ? 0.35 : r >= 3 ? 0.2 : r >= 2 ? 0.1 : 0; }
+  // 👑 빅6 (jacob): the six best other clubs in our league. The live table counts once we have played 10 league games;
+  // before that, last season's final six (kept from our own table, same league only). Works in any league.
+  function big6() {
+    var d = Y.state && Y.state.data; if (!d) return null; var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0], div = String(d.division || ''), sea = String(d.season || '').slice(0, 9);
+    var live = T.filter(function (r) { return !r.mine; }).sort(function (a, b) { return a.pos - b.pos; }).slice(0, 6).map(function (r) { return r.team; });
+    if (me && (me.played || 0) >= 10 && live.length === 6) { try { localStorage.setItem('yagobi.big6', JSON.stringify({ div: div, sea: sea, teams: live })); } catch (e) { } return { teams: live, src: 'live' }; }
+    try { var P = JSON.parse(localStorage.getItem('yagobi.big6') || 'null'); if (P && P.div === div && P.sea !== sea) { var here = {}; T.forEach(function (r) { here[r.team] = 1; }); var L = P.teams.filter(function (t) { return here[t]; }); if (L.length >= 4) return { teams: L, src: 'last' }; } } catch (e) { }
+    return null;
+  }
+  function big6Opp() { var B = big6(), d = Y.state && Y.state.data; if (!B || !C || !d) return null; var op = (d.table || []).filter(function (r) { return !r.mine && (shortName(r.team) === C.ctx.os || r.team === C.ctx.os); })[0]; return op && B.teams.indexOf(op.team) >= 0 ? { team: op.team, pos: op.pos, src: B.src, all: B.teams } : null; }
   function econRB(s, pW) { return s.us > s.ts ? 0.3 * (1 - pW) : s.us < s.ts ? 0 : 0.15 * (1 - pW); }   // a draw an underdog fought for is worth more
   // 🧮 gifts during the match are an advance on the match money: never more than the score right now would pay
   function donRoom() {
@@ -937,7 +947,7 @@
     var sh = shop(); if (!sh || !C || !C.econ || C.settled) return; C.settled = 1;
     var res = s.us > s.ts ? 1.05 : s.us < s.ts ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
     // 🏆 jacob: a result bonus on top (win 15%, draw 5%, loss nothing); the base above leans less on the result to keep the season total
-    var pW = econPW(), xr = s.us > s.ts ? xiRatio(s) : 0, gkb = Math.round(C.econ.T * gkBonus(xr) / 1000) * 1000, rb = Math.round(C.econ.T * econRB(s, pW) / 1000) * 1000 + gkb; total += rb; add = Math.max(0, total - got);
+    var pW = econPW(), xr = s.us > s.ts ? xiRatio(s) : 0, b6 = s.us > s.ts && !/친선/.test(String(C.econ.parts[1] && C.econ.parts[1][2])) ? big6Opp() : null, b6b = b6 ? Math.round(C.econ.T * 0.1 / 1000) * 1000 : 0, gkb = Math.round(C.econ.T * gkBonus(xr) / 1000) * 1000 + b6b, rb = Math.round(C.econ.T * econRB(s, pW) / 1000) * 1000 + gkb; total += rb; add = Math.max(0, total - got);
     sh.earned += add; var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total;
     sh.log = sh.log || []; sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: add, total: Math.max(total, got) }); if (sh.log.length > 60) sh.log.length = 60;
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
@@ -946,8 +956,9 @@
     try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); featCheck(s); } } catch (e) { }
     try { predSettle(s); } catch (e) { }
     fcSave(true); setTimeout(achCheck, 6000);
+    if (b6b) { sys('mod', '👑 빅6 격파! ' + esc(shortName(b6.team)) + (b6.src === 'live' ? ' (지금 ' + b6.pos + '위)' : ' (지난 시즌 상위 6팀)') + ' · +' + won(b6b), { raw: 1 }, 6500); ['빅6 잡았다!!!', '강팀 상대로 이기는 맛 ㅋㅋ', esc(shortName(b6.team)) + ' 별거 없네', '이제 우리도 빅7 ㄱㄱ'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 6900 + i * rint(700, 1200), who: w, tpl: tx, x: {}, echo: 1 }); }); gkb -= b6b; }
     if (gkb) { sys('mod', '🗡️ 자이언트 킬링! 상대 선발 몸값이 우리의 ' + (Math.round(xr * 10) / 10) + '배 · +' + won(gkb), { raw: 1 }, 7000); ['몸값 ' + (Math.round(xr * 10) / 10) + '배 차이를 이겼다고??', '돈으로 축구 하는 거 아니다 ㅋㅋㅋ', '이게 축구지', '저쪽 선수 한 명 값이 우리 팀 전체 ㅋㅋ', '감독님 전술로 이겼다'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 7600 + i * rint(700, 1300), who: w, tpl: tx, x: {}, echo: 1 }); }); }
-    sys('mod', s.us > s.ts ? '🏆 승리 보너스 +' + won(rb - gkb) + (pW <= 0.3 ? ' · 🔥 이변 보너스!' : pW >= 0.65 ? ' · 이길 만한 경기라 조금' : '') : s.us < s.ts ? '😞 졌으니 결과 보너스는 없어요' : '🤝 무승부 보너스 +' + won(rb), { raw: 1 }, 8000);
+    sys('mod', s.us > s.ts ? '🏆 승리 보너스 +' + won(rb - gkb - b6b) + (pW <= 0.3 ? ' · 🔥 이변 보너스!' : pW >= 0.65 ? ' · 이길 만한 경기라 조금' : '') : s.us < s.ts ? '😞 졌으니 결과 보너스는 없어요' : '🤝 무승부 보너스 +' + won(rb), { raw: 1 }, 8000);
     sys('mod', '💰 오늘 받은 ' + CUR.name + ' 정산 +' + won(add) + ' (경기 중 ' + won(got) + ' · 결과 보너스 ' + won(rb) + ' · 오늘 합계 ' + won(Math.max(total, got)) + ')', { raw: 1 }, 9000);
   }
   var SH_OPEN = false, SH_PRE = null, SH_PEEK = false;   // the drawer, what is being tried on (not bought), drawer tucked away to look
@@ -1161,7 +1172,7 @@
     ['hat', '⚽', '해트트릭', '한 선수가 한 경기 3골', 0, 1], ['ast3', '🅰️', '어시트릭', '한 선수가 한 경기 도움 3개', 0, 1],
     ['two5', '💥', '5분 2골', '5분 안에 우리가 2골', 0, 1], ['eq90', '😮', '추가시간 동점골', '90분 이후 동점골', 0, 1],
     ['comeht', '🌗', '후반 대반격', '전반에 지다가 이기기', 0, 1], ['top', '👑', '선두 격파', '리그 1위 팀 이기기', 0, 1],
-    ['bus', '🚌', '버스 세우기', '점유율 30% 이하로 이기기', 0, 1], ['gk2', '🗡️', '자이언트 킬링', '선발 몸값이 2배 넘는 상대 이기기', 0, 2], ['gk3', '⚔️', '다윗과 골리앗', '선발 몸값이 3배 넘는 상대 이기기', 0, 3], ['gk5', '🪨', '기적의 돌팔매', '선발 몸값이 5배 넘는 상대 이기기', 0, 4],
+    ['bus', '🚌', '버스 세우기', '점유율 30% 이하로 이기기', 0, 1], ['gk2', '🗡️', '자이언트 킬링', '선발 몸값이 2배 넘는 상대 이기기', 0, 2], ['gk3', '⚔️', '다윗과 골리앗', '선발 몸값이 3배 넘는 상대 이기기', 0, 3], ['gk5', '🪨', '기적의 돌팔매', '선발 몸값이 5배 넘는 상대 이기기', 0, 4], ['b6half', '🦁', '빅6 사냥꾼', '한 시즌에 빅6 중 3팀 이기기', 0, 2, 1], ['b6all', '👑', '빅6 그랜드슬램', '한 시즌에 빅6 6팀 모두 이기기', 0, 4, 1],
     ['classic', '🎩', '클래식 해트트릭', '한 하프에 다른 골 없이 한 선수가 연속 3골', 0, 2], ['flash', '⚡', '번개 해트트릭', '한 선수가 15분 안에 3골', 0, 2],
     ['poker', '🃏', '포트트릭', '한 선수가 한 경기 4골', 0, 2], ['duo', '🤝', '환상의 듀오', '같은 선수 도움으로 같은 선수가 3골', 0, 2],
     ['cb2', '🧱', '센터백 멀티골', '센터백이 한 경기 2골', 0, 2], ['vet', '👴', '베테랑의 품격', '35살 이상이 한 경기 2골', 0, 2],
@@ -1186,7 +1197,7 @@
     ['nil3', '😪', '노잼 3연속', '0-0 세 경기 연속', 0, 0], ['lose5', '🌧️', '바닥은 어디', '5연패 (위로금)', 0, 0], ['winless10', '🕳️', '10경기 무승', '10경기 연속 못 이기기 (위로금)', 0, 0]
   ];
   ACH_X.forEach(function (h) { h[4] = XG[h[5]][1]; });
-  var FEAT_UP = { poker: 'hat', five: 'poker', dhat: 'five', ast4: 'ast3', hatast: 'hat', run15: 'run8', both90: 'eq90', come3: 'comeht', giant: 'top', ogboth: 'og', gk3: 'gk2', gk5: 'gk3' };   // a bigger feat replaces the smaller one in the same match
+  var FEAT_UP = { poker: 'hat', five: 'poker', dhat: 'five', ast4: 'ast3', hatast: 'hat', run15: 'run8', both90: 'eq90', come3: 'comeht', giant: 'top', ogboth: 'og', gk3: 'gk2', gk5: 'gk3', b6all: 'b6half' };   // a bigger feat replaces the smaller one in the same match
   function featCheck(s) {
     var d = Y.state && Y.state.data; if (!d || !s) return; var mh = !!s.mh, got = {}, hit = function (k) { got[k] = 1; };
     var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = (S && S.live && S.live.ev || []).slice();
@@ -1218,6 +1229,7 @@
     var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0], op = T.filter(function (r) { return !r.mine && (shortName(r.team) === C.ctx.os || r.team === C.ctx.os); })[0];
     if (win && op && op.pos === 1) { hit('top'); if (me && me.pos > T.length / 2) hit('giant'); }
     var poss = s.poss, sh = s.sh, xg = s.xg, ox = s.oxg;
+    var b6 = win ? big6Opp() : null; if (b6) { var st6 = achSt(), sea6 = String(d.season || '').slice(0, 9); if (st6.b6s !== sea6) { st6.b6s = sea6; st6.b6w = {}; } st6.b6w[b6.team] = 1; var n6 = b6.all.filter(function (t) { return st6.b6w[t]; }).length; if (n6 >= 3) hit('b6half'); if (n6 >= 6) hit('b6all'); }
     var xr = win ? xiRatio(s) : 0; if (xr >= 2) hit('gk2'); if (xr >= 3) hit('gk3'); if (xr >= 5) hit('gk5'); if (got.gk5) delete got.gk2;
     if (win && poss != null && poss <= 30) hit('bus'); if (poss != null && poss >= 75 && s.us >= 4) hit('tiki'); if (win && sh && sh <= 3) hit('snipe');
     if (win && xg != null && ox != null && ox - xg > 1.5) hit('xgthief');
@@ -1405,7 +1417,7 @@
     if (!E && d) { try { var nx = (d.next || [])[0]; E = econCalc(d, nx ? { comp: nx.comp, stage: nx.stage } : null); } catch (e) { } }
     var last = (s.log || [])[0], sea = String((d && d.season) || '').slice(0, 9), seaT = s.sea && s.sea[sea] || 0;
     var parts = E ? E.parts.map(function (p) { return '<span title="' + esc(p[2]) + '">' + esc(p[0]) + ' <b>×' + (Math.round(p[1] * 100) / 100) + '</b></span>'; }).join('') : '';
-    return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em>승 ×1.05 + 승리 보너스 (어려운 경기일수록 많이, 최대 +27%) + 자이언트 킬링 (선발 몸값 2·3·5배 차이: +10·20·35%) · 무 + 보너스 (약할수록 많이, 최대 +13%) · 패 ×0.85 (보너스 없음) · 골마다 +5%</em></div>'
+    return '<div class="sh-inc"><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em>승 ×1.05 + 승리 보너스 (어려운 경기일수록 많이, 최대 +27%) + 자이언트 킬링 (선발 몸값 2·3·5배 차이: +10·20·35%) + 빅6 격파 +10% · 무 + 보너스 (약할수록 많이, 최대 +13%) · 패 ×0.85 (보너스 없음) · 골마다 +5%</em></div>'
       + '<div class="sh-inc-b">' + parts + '</div>'
       + '<div class="sh-inc-c"><span>지난 경기 <b>' + (last ? won(last.total) : '–') + '</b>' + (last ? '<small>' + esc(last.opp || '') + ' ' + esc(last.sc || '') + '</small>' : '') + '</span><span>이번 시즌 <b>' + won(seaT) + '</b></span><span>경기당 평균 <b>' + won(Math.round(shPerMatch() / 1000) * 1000) + '</b></span></div></div>';
   }
