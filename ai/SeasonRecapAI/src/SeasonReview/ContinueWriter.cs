@@ -22,7 +22,7 @@ namespace SeasonReview
         private const string Root = "YagobiContinue";
         private const int MaxSteps = 45, ItemMax = 25;
 
-        private enum Stage { Idle, Look, Seed, Send, Wait, Inbox }
+        private enum Stage { Idle, Look, Seed, Send, Wait, Inbox, Playtime }
         private enum Sub { None, Lists, Items }
 
         private Stage _stage;
@@ -88,6 +88,7 @@ namespace SeasonReview
                     case Stage.Send: SendStep(); break;
                     case Stage.Wait: WaitStep(); if (_stage == Stage.Wait && _frames % 45 == 0) Publish("running", null, null); break;
                     case Stage.Inbox: if (InboxTick()) AfterStep(); break;
+                    case Stage.Playtime: PlaytimeTick(); break;
                 }
             }
             catch (Exception e) { End("failed", "오류 " + e.Message, null); }
@@ -95,7 +96,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow;
+            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow; _ptDone = false; _playtime.Clear();
             _seq = ContinueWrite.NextSeq();
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -369,6 +370,7 @@ namespace SeasonReview
         private bool _inboxLogged;
         private string _start;
         private DateTime _lastMove;
+        private readonly List<ContinueWrite.Play> _playtime = new();
         private int _tagLogged;
 
         private static string Count(Il2CppSystem.Object list)
@@ -432,11 +434,77 @@ namespace SeasonReview
                 phase = _stage == Stage.Inbox || _stage == Stage.Seed ? "inbox" : busy ? "processing" : _stage == Stage.Wait ? "waiting" : "pressing";
             }
             ContinueWrite.Publish(ContinueWrite.Json(state, mode, date, _start, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq,
-                phase, _lastMove == default ? 0 : new DateTimeOffset(_lastMove).ToUnixTimeMilliseconds()));
+                phase, _lastMove == default ? 0 : new DateTimeOffset(_lastMove).ToUnixTimeMilliseconds(), _playtime));
         }
+
+        // ── Playing time, the day before / of a match ───────────────────────
+        // Like a manager checking the squad before naming the team: who expects minutes and how FM says they feel about
+        // their playing time, so nobody's concern turns into a complaint because he was left out again.
+        private (string State, string Reason, string Why) _endAfter;
+        private bool _ptDone;
+        private readonly List<Dictionary<string, Bindings.Key>> _pt = new();
+        private Bindings.Key _ptList;
+        private int _ptFrames;
+        private static readonly string[] PtFields = { "Name", "UniqueId", "PlayingTimeHappinessLevel", "PlayingTimeHappinessLongText", "FullContract.AgreedPlayingTime", "FullContract.AgreedPlayingTime.Name", "ActivePromisesCount" };
+
+        private bool WantPlaytime(string state, string reason)
+            => !_ptDone && _order != null && (_order.Mode == ContinueWrite.Mode.MatchDay || _order.Mode == ContinueWrite.Mode.Eve)
+               && _bindings != null && _team != null && (state == "arrived" || reason == "선발 명단 확인");
+
+        private void PlaytimeBegin(string state, string reason, string why)
+        {
+            _endAfter = (state, reason, why); _ptDone = true; _pt.Clear(); _ptFrames = 0;
+            InboxClear();
+            _inboxRoot = Root + ".pt";
+            string c = Container(_inboxRoot + ".t", _team, _team, _manager);
+            _ptList = IBind(c, "Players");
+            _stage = Stage.Playtime;
+        }
+
+        private void PlaytimeTick()
+        {
+            _ptFrames++;
+            if (_pt.Count == 0)
+            {
+                var obj = Get(_ptList)?.Get();
+                if (obj == null && _ptFrames < 90) return;
+                if (_ptFrames < 6) return;
+                int n = 0;
+                foreach (var o in obj == null ? new List<Il2CppSystem.Object>() : Enumerate(obj, 60))
+                {
+                    var p = o; var w = o?.TryCast<TypedValue>(); if (w != null) p = w.Get();
+                    if (p == null) continue;
+                    string c = Container(_inboxRoot + ".p" + (n++).ToString("X"), p, _team, _manager);
+                    var d = new Dictionary<string, Bindings.Key>();
+                    foreach (var f in PtFields) d[f] = IBind(c, f);
+                    _pt.Add(d);
+                }
+                if (_pt.Count == 0) { PlaytimeEnd(); return; }
+                _ptFrames = 0; return;
+            }
+            int answered = _pt.Count(d => Text(d["Name"]) != null);
+            if (answered < _pt.Count && _ptFrames < 100) return;
+            if (_ptFrames < 12) return;
+            _playtime.Clear();
+            foreach (var d in _pt)
+            {
+                string name = Clean(Text(d["Name"])); if (name == null) continue;
+                _playtime.Add(new ContinueWrite.Play
+                {
+                    Name = name, Id = Text(d["UniqueId"]), Level = Text(d["PlayingTimeHappinessLevel"]), Text = Clean(Text(d["PlayingTimeHappinessLongText"])),
+                    Agreed = Clean(Text(d["FullContract.AgreedPlayingTime.Name"]) ?? Text(d["FullContract.AgreedPlayingTime"])), Promises = Text(d["ActivePromisesCount"]),
+                });
+            }
+            var lv = _playtime.Take(5).Select(x => x.Name + ":" + (x.Level ?? "-") + "/" + (x.Agreed ?? "-")).ToList();
+            _lines.Add("출전 시간 " + _playtime.Count + "명 · " + string.Join(", ", lv));
+            PlaytimeEnd();
+        }
+
+        private void PlaytimeEnd() { InboxClear(); var e = _endAfter; End(e.State, e.Reason, e.Why); }
 
         private void End(string state, string reason, string why)
         {
+            if (WantPlaytime(state, reason)) { try { PlaytimeBegin(state, reason, why); return; } catch (Exception) { } }
             try { Publish(state, reason, why); } catch (Exception) { }
             try { Plugin.L.LogInfo("Yagobi continue: " + state + " (" + (reason ?? "-") + (why != null ? " · " + why : "") + ") steps " + _steps + ", items " + _report.Count + " | " + string.Join("; ", _lines)); } catch (Exception) { }
             InboxClear();

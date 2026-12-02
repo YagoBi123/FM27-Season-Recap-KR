@@ -17,7 +17,8 @@
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
   var S = { run: false, mode: null, seqBefore: 0, poll: null, last: null, d: null, warned: 0, shownSeq: 0, menu: false };
 
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday' }; }
+  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: c.pc === true, pt: c.pt !== false }; }
+  function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
   function cname() { try { return Y.coachName(); } catch (e) { return '비서'; } }
@@ -105,6 +106,19 @@
       '.ycp.yp-bad{border-color:rgba(229,96,79,.8)}.ycp.yp-bad .yp-hl{background:rgba(229,96,79,.14);color:#e5604f}.ycp.yp-bad .yp-hb{animation:none}.ycp.yp-bad .yp-dot{background:#e5604f;animation:none}',
       '.ycp.yp-pill{width:auto;border-radius:999px;animation:none}',
       '.ycp .yp-fmw{margin:-2px 12px 8px;padding:5px 9px;border-radius:8px;background:rgba(240,178,60,.12);color:#f0b23c;font-size:11.5px;font-weight:800}',
+      '.yct-sep{height:1px;background:var(--line);margin:6px 4px}',
+      '.yct-opt{display:flex;gap:9px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;max-width:300px}.yct-opt:hover{background:var(--soft)}',
+      '.yct-opt .yct-oi{font-size:15px;flex:none}.yct-opt .yct-ot{flex:1;min-width:0}.yct-opt b{display:block;font-size:13px}.yct-opt small{display:block;color:var(--muted);font-size:11.5px;line-height:1.4;margin-top:2px}',
+      '.yct-opt input{position:absolute;opacity:0;pointer-events:none}.yct-opt .yct-sw{flex:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .15s}',
+      '.yct-opt .yct-sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}',
+      '.yct-opt input:checked+.yct-sw{background:rgb(var(--acc-rgb))}.yct-opt input:checked+.yct-sw::after{left:17px}',
+      '.ycp .yp-pt{border-top:1px solid var(--line);padding:8px 12px;display:grid;gap:5px;background:rgba(240,178,60,.06)}',
+      '.ycp .yp-pt0{display:flex;gap:6px;align-items:baseline;font-size:12px;background:none}.ycp .yp-pt0 span{font-weight:800}.ycp .yp-pt0 small{margin-left:auto;color:var(--muted);font-size:11px}',
+      '.ycp .yp-ph2{display:flex;align-items:baseline;gap:8px}.ycp .yp-ph2 span{font-weight:800;font-size:12.5px;color:#f0b23c}.ycp .yp-ph2 small{color:var(--muted);font-size:11px;margin-left:auto}',
+      '.ycp .yp-pr{display:grid;grid-template-columns:auto auto auto 1fr;gap:2px 6px;align-items:center;font-size:12px;padding:4px 7px;border-radius:7px;background:var(--soft);border-left:3px solid #f0b23c}',
+      '.ycp .yp-pr2{border-left-color:#e5534b}.ycp .yp-pr small{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.ycp .yp-pa{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(var(--acc-rgb),.16);color:var(--ink)}.ycp .yp-pp{background:rgba(229,83,75,.18)}',
+      '.ycp .yp-pm{font-size:11px;color:var(--muted)}.ycp .yp-ptip{font-size:11.5px;color:var(--ink);opacity:.85}',
       '.yct-menu .yct-warn{margin:4px 6px 4px;padding:8px 10px;border-radius:8px;background:rgba(240,178,60,.12);color:#f0b23c;font-size:12px;line-height:1.45;max-width:260px}',
       '.yct .yct-run.fmw:after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#f0b23c;box-shadow:0 0 0 2px var(--bg,#0b0f17)}',
       '.ycp .yp-ft .yp-bt .yp-fm{margin-right:auto;background:rgba(240,178,60,.16);border-color:rgba(240,178,60,.7)}',
@@ -166,9 +180,11 @@
     var m = document.createElement('div'); m.className = 'yct-menu';
     m.innerHTML = '<button type="button" data-t="matchday" class="' + (t === 'matchday' ? 'on' : '') + '">⏩<div>경기 날까지<small>' + esc(opp) + (nx ? ' · ' + esc(md(nx.date)) : '') + ' 아침에 멈춰요</small></div></button>'
       + '<button type="button" data-t="eve" class="' + (t === 'eve' ? 'on' : '') + '">🌙<div>경기 전날까지<small>하루 전에 멈춰서 준비할 시간을 둬요</small></div></button>'
-      + (fmOn() ? '<p class="yct-warn">⚠️ ' + esc(FM_TIP) + '</p>' : '');
+      + (fmOn() ? '<p class="yct-warn">⚠️ ' + esc(FM_TIP) + '</p>' : '')
+      + '<div class="yct-sep"></div>' + optRows('yct');
     var r = anchor.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.right - 260) + 'px';
     document.body.appendChild(m);
+    m.addEventListener('change', onOpt);
     m.addEventListener('click', function (ev) { var x = ev.target.closest('[data-t]'); if (!x) return; setTarget(x.getAttribute('data-t')); m.remove(); drawCtl(); go(x.getAttribute('data-t')); });
     setTimeout(function () { document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', off); } }); }, 0);
   }
@@ -192,7 +208,7 @@
     });
   }
   function post(mode) {
-    return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, pc: cfg().pc }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
   }
   function poll() {
     clearTimeout(S.poll);
@@ -365,6 +381,7 @@
       else if (reason === '멈춤 요청') line = '<em>일시정지</em> 여기서 멈췄어요. 이어서 갈 땐 계속을 눌러요.';
       else if (reason === '선발 명단 확인') line = '<em>선발 명단</em> FM에서 명단을 정하면 이어서 갈게요.';
       else if (reason === 'FM이 답을 기다려요') line = '<em>FM 응답 필요</em> ' + esc(st.fmTask || 'FM 화면을 한 번 봐 주세요.');
+      else if (reason === '기자회견') line = '<em>기자회견</em> ' + (cfg().pc ? '수석코치에게 맡기지 못했어요. FM에서 직접 처리해 주세요.' : 'FM에서 마치면 이어서 갈게요. ⏩ 메뉴에서 "기자회견은 수석코치에게 맡기기"를 켤 수 있어요.');
       else line = '<em>' + esc(reason || '멈춤') + '</em>' + (st.fmReason ? ' ' + esc(st.fmReason) : '');
       var canGo = !ok && st.state !== 'blocked' && reason !== '경기 중' && reason !== '선발 명단 확인' && reason !== '경기' && left > 0;
       var fmTask = /^(FM이 답을 기다려요|선발 명단 확인|기자회견|팀 토크|인터뷰|경기)$/.test(reason);
@@ -383,7 +400,7 @@
       + (hl ? '<div class="yp-hl" title="' + esc(hl.tip || '') + '"><span class="yp-hb"></span>' + esc(hl.t) + (hl.k === 'bad' ? '<small>' + esc(hl.tip) + '</small>' : '') + '</div>' : '')
       + (!final && fmOn() ? '<div class="yp-fmw">⚠️ FM 자동 진행이 켜져 있어요 · FM 환경 설정에서 꺼 주세요</div>' : '')
       + '<div class="yp-cnt"><span>진행 <b>' + (st.steps != null ? st.steps : 0) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
-      + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + foot;
+      + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + (final ? ptSection(st, nx) : '') + foot;
     if (pmin()) {
       // Folded: one small pill that still shows it is alive (heartbeat), the dates, and why it stopped.
       var short = final ? (ok ? '도착 ⚽' : (hot[0] && hot[0].why) || reason || '멈춤') : hl ? hl.t.replace(' 하루 넘김', '') : '진행 중';
@@ -458,6 +475,68 @@
     go('step');
   });
 
+  // ── options: 기자회견 맡기기 (off by default) · 출전 시간 확인 — in the ⏩ menu and in ⚙️ 설정 ──
+  var OPTS = [
+    ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
+    ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
+  ];
+  function optRows(kind) {
+    var c = cfg();
+    return OPTS.map(function (o) {
+      return kind === 'ns'
+        ? '<label class="ns-row"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+        : '<label class="yct-opt"><span class="yct-oi">' + o[1] + '</span><span class="yct-ot"><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>';
+    }).join('');
+  }
+  function onOpt(ev) {
+    var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-ycopt'); if (!k) return;
+    ev.stopPropagation(); setOpt(k, !!ev.target.checked);
+    try { Y.toast(k === 'pc' ? '🎤' : '⏱', k === 'pc' ? '기자회견 맡기기' : '출전 시간 확인', ev.target.checked ? (k === 'pc' ? '켰어요 · 자동 진행 중 기자회견은 수석코치가 가요' : '켰어요') : '껐어요'); } catch (e) { }
+  }
+  function syncOpts() {
+    var c = cfg();
+    [].forEach.call(document.querySelectorAll('[data-ycopt]'), function (i) { i.checked = !!c[i.getAttribute('data-ycopt')]; });
+    drawCtl();
+  }
+  // ⚙️ 설정: a "자동 진행" section is added to the settings window whenever it opens.
+  function settingsHook() {
+    var add = function (ov) {
+      if (!ov || ov.querySelector('.ycs-sec')) return;
+      var box = ov.querySelector('.ns-box'); if (!box) return;
+      var h = [].filter.call(box.querySelectorAll('h3'), function (x) { return /선수 정보/.test(x.textContent); })[0] || box.querySelector('.ns-tip');
+      var sec = document.createElement('div'); sec.className = 'ycs-sec';
+      sec.innerHTML = '<h3>자동 진행 <small class="ns-fh">⏩ 경기 날까지 · 🌙 경기 전날까지</small></h3>' + optRows('ns');
+      if (h) box.insertBefore(sec, h); else box.appendChild(sec);
+      sec.addEventListener('change', onOpt);
+    };
+    add(document.querySelector('.ns-ov'));
+    try { new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && n.classList.contains('ns-ov')) add(n); }); }); }).observe(document.body, { childList: true }); } catch (e) { }
+  }
+
+  // ── 출전 시간: who would turn a playing-time worry into a complaint if left out of this match ──
+  // FM's own words (PlayingTimeHappinessLongText) decide; the level number only orders them.
+  var PT_BAD = /불만|불행|화가|실망|분노|참지/, PT_WARN = /우려|걱정|더 (많|자주)|부족|원하|기대에|못 미|아쉬|줄어/;
+  var PT_ROLE = /핵심|주전|중요|정기|레귤러|로테이션|스타/;
+  function ptRisk(list) {
+    return (list || []).map(function (p) {
+      var t = p.text || '', l = parseInt(p.lvl, 10), k = PT_BAD.test(t) ? 2 : PT_WARN.test(t) ? 1 : !t && !isNaN(l) && l < 0 ? 1 : 0;
+      if (k && +p.promises > 0) k = 2;
+      return { p: p, k: k, l: isNaN(l) ? 0 : l, role: PT_ROLE.test(p.agreed || '') };
+    }).filter(function (x) { return x.k > 0 && (x.role || x.k === 2); }).sort(function (a, b) { return b.k - a.k || a.l - b.l; });
+  }
+  function ptSection(st, nx) {
+    if (!cfg().pt || !st.playtime || !st.playtime.length) return '';
+    if (nx && /친선/.test(nx.comp || nx.competition || '')) return '';
+    var r = ptRisk(st.playtime), rows = r.slice(0, 4).map(function (x) {
+      var p = x.p;
+      return '<div class="yp-pr' + (x.k === 2 ? ' yp-pr2' : '') + '"><b>' + esc(p.name) + '</b>' + (p.agreed ? '<span class="yp-pa">' + esc(p.agreed) + '</span>' : '') + (+p.promises > 0 ? '<span class="yp-pa yp-pp">약속 ' + esc(p.promises) + '</span>' : '')
+        + '<small>' + esc((p.text || '출전 시간에 아쉬움이 있어요').replace(/\s+/g, ' ')) + '</small></div>';
+    }).join('');
+    if (!r.length) return '<div class="yp-pt yp-pt0"><span>⏱ 출전 시간</span> 걱정할 선수는 없어요 <small>' + st.playtime.length + '명 확인</small></div>';
+    return '<div class="yp-pt"><div class="yp-ph2"><span>⏱ 출전 시간 주의 <b>' + r.length + '</b>명</span><small>이번에도 빠지면 불만이 될 수 있어요</small></div>' + rows
+      + (r.length > 4 ? '<div class="yp-pm">+ ' + (r.length - 4) + '명 더</div>' : '') + '<div class="yp-ptip">명단에 넣거나 교체로라도 뛰게 해 주세요.</div></div>';
+  }
+
   var started = false;
   // FM's own auto-continue timer: it presses continue by itself, which can tangle with a run and skip concerns.
   var FMT = { at: 0, soft: false, forced: false };
@@ -475,7 +554,7 @@
   Y.mods.cont = {
     tick: function (d) {
       S.d = d; css(); fmTimers(false);
-      if (!started) { started = true; peek(); }
+      if (!started) { started = true; peek(); settingsHook(); }
       drawCtl();
     },
     go: go, _state: S, _say: say, _panel: panel, _P: P
