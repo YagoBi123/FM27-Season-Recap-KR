@@ -48,6 +48,7 @@ namespace YagobiSubSpy
                 catch (Exception e) { Write("swap listener failed: " + e.Message); }
                 _registered = true;
                 Write("listening");
+                DumpNames();
             }
             catch (Exception e) { _registered = true; Write("failed: " + e); }
         }
@@ -114,6 +115,28 @@ namespace YagobiSubSpy
         {
             foreach (var f in Hidden) if (name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0) return true;
             return false;
+        }
+
+        // Every bindable property name the game knows that may belong to in-match instructions or tweaks (names only).
+        private static void DumpNames()
+        {
+            try
+            {
+                var set = SI.Bindable.Reference.Core.IdentifierSet<SI.Bindable.Reference.Core.PropertyIdentifierSet, SI.Bindable.Reference.Core.PropertyID, SI.Bindable.Reference.Core.PropertyIDInfo>.Instance;
+                var map = set?.m_idToInfo;
+                if (map == null) { Write("names: none"); return; }
+                var rx = new System.Text.RegularExpressions.Regex("tweak|instruction|tackl|shout|mentalit|pressing|touchline|dugout|advice|tactic", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var list = new System.Collections.Generic.List<string>();
+                var e = map.GetEnumerator();
+                while (e.MoveNext())
+                {
+                    var info = e.Current.Value; string n = info?.Name;
+                    if (n != null && rx.IsMatch(n) && !IsHidden(n)) list.Add(n + "=" + e.Current.Key);
+                }
+                list.Sort(StringComparer.Ordinal);
+                Write("names " + list.Count + " of " + map.Count + ": " + string.Join(", ", list));
+            }
+            catch (Exception x) { Write("names failed " + x.Message); }
         }
 
         private static string NameOf(uint id)
