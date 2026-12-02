@@ -57,6 +57,20 @@
   // Handles as people really pick them: romanised ids with numbers, Korean nicknames, gallery-style names.
   var ROM = ['minjun', 'jiho', 'seojun', 'dohyun', 'hyunwoo', 'junho', 'taeyang', 'sungmin', 'yuna', 'jiwoo', 'kim', 'park', 'lee', 'choi', 'jung', 'ppang', 'gomdori', 'soccer', 'footy', 'goal', 'kick', 'striker', 'keeper', 'ultra', 'blue', 'red', 'night', 'mango', 'potato', 'tiger', 'wolf', 'zzang', 'hoho', 'qwer', 'asdf', 'dragon', 'king', 'lucky', 'sky', 'moon'];
   var COMM = ['축잘알지망생', '새벽축구러', '퇴근후축구', '방구석감독', '에펨30년차', '축알못', '공차는직장인', '풋살왕', '익명의팬', '조기축구에이스', '중계찾아삼만리', '눈팅만함', '반차내고봄', '야간자율축구', '주말리그MVP', '침대축구반대', '낭만축구', '딸깍골러', '도파민중독', '책없쾌', '알람끄고봄', '자취3년차', '쉬었음청년', '고구마싫어', '사이다주세요', '1일1경기', '하이라이트만봄', '공은둥글다'];
+  // jacob 2026-12-02 "닉네임들도 더 손봐줘 너무 다 ai닉네임 같아": messier, like a real stream chat. Korean typed with the
+  // keyboard left in English (dkssud = 안녕), default ids nobody changed, initials, consonant mashes, one-letter names,
+  // memes, long whiny names; the tidy "adjective + animal" names only now and then.
+  var KEN = ['dkssud', 'cnrrn', 'gkgk', 'qkqh', 'rhdkddl', 'dmadkr', 'whgdk', 'dlrlwk', 'tkfkd', 'rmfjs', 'akwdk', 'ghkdlxld', 'wjdakf', 'dkdlrh', 'tjdrhd', 'zmfla'];
+  var MASH = ['ㅇㅇ', 'ㅁㄴㅇㄹ', 'ㄱㄱ', 'ㅎㅇ', 'ㅋㅋ', 'ㄴㄴ', 'ㅂㅂ', 'ㄹㅇ', 'ㅈㅂ', 'qwer', 'asdf', 'zxcv', 'ㅁㅁ', '...', '._.', '-_-', 'o_o', 'ㅇ_ㅇ', 'zZz', '?', '!!', 'ㅠㅠ'];
+  var SHORT = ['김', 'ㅁ', 'x', 'k', '닉넴', '1', 'zz', 'ㅎ', '나', '박', 'Q', '응', '곰', '콩', '밍', '뿡'];
+  var MEME = ['오늘만산다', '내일출근', '월요병말기', '퇴사각', '응애', '킹갓', '방장바보', '닉변함', '닉네임뭐하지', '아이디없음', '유령회원', '축구는과학이다', '공은둥글다', '엄마나축구봐',
+    '오늘이기면치킨시킨다진짜', '퇴근하자마자달려옴ㅠ', '과제는내일의나에게', '숙제다함', '시험기간인데', '군대에서봄', '말년병장', '전역D-30', '야식금지중', '다이어트3일차', '헬스끝',
+    '배달기다리는중', '라면불어터짐', '자다깸', '알람3개', '불금', '주말출근', '눈팅족', '채팅처음침', '고인물', '뉴비아님', '에펨중독', '세이브날림', '저장안함', '한경기만더', '세시간째한경기만더',
+    '감독님사랑해요', '버스기사', '역습충', '골키퍼출신', '벤치워머', '후보3번', '물주전자', '조기축구회장', '동네메시', '아파트리그득점왕', '조축레전드', '체육복', '반장', '총무', '막내'];
+  var CLUBN = function (c) { return rnd([c + '뽕', c + '시즌권', c + '유스출신', '나는' + c, c + '못잃어', c + '없인못살아', c + '놈', c + '팬' + rint(1, 9) + rint(0, 9), c + '직관러', c + '홈석', c + '응원단장', c.slice(0, 1) + '갤러', c + 'ㅅㄹㅎ', 'only' + c, c + '10년차', c + '가자', c + '최고다ㅠ']); };
+  function initials() { var L = 'abcdefghijklmnoprstuwyz'; var a = L[rint(0, L.length - 1)], b = L[rint(0, L.length - 1)]; return rnd([a + b + '_' + rnd(ROM), a + '.' + rnd(ROM), a + b + rint(0, 9) + rint(0, 9), rnd(ROM) + '.' + a, a + b + b, (a + b).toUpperCase() + rint(1, 99)]); }
+  function defId() { return rnd(['user', 'guest_', 'player', 'fan_', 'id', 'new_user', 'ㅇㅇ']) + rint(1000, 999999); }
+  function deco(n) { var r = Math.random(); return r < 0.5 ? n : r < 0.62 ? n + rint(1, 99) : r < 0.72 ? n + rnd(['_', '.', '__', '~']) : r < 0.8 ? n + rnd(['ㅋ', 'ㅋㅋ', 'ㅠ', '!']) : r < 0.9 ? n + rnd(['02', '97', '05', '88', '00', '12', '777', '0']) : rnd(['x', '_', 'the', 'real']) + n; }
   function romId() { var a = rnd(ROM), r = Math.random(); return r < 0.3 ? a + rint(10, 99) : r < 0.5 ? a + '_' + rnd(ROM) : r < 0.7 ? a + rint(1990, 2009) % 100 + rnd(['', 'kr', 'fc', '_']) : r < 0.85 ? rnd(ROM) + a + rint(1, 9) : a + '0' + rint(101, 1231); }
   function nickFor(per, ctx, used) {
     var n, tries = 0;
@@ -67,9 +81,16 @@
       else if (per === 'old' && r < 0.5) n = rnd([ctx.y0 + '부터' + c, c + '할배', '그시절' + c, c + '원년']) + (chance(0.3) ? rint(1, 9) : '');
       else if (per === 'jjin' && r < 0.3) n = rnd([c + '바라기', c + '평생', '오늘도' + c, c + '사랑', c + '의심장', c + '팬']) + rint(1, 99);
       else if (per === 'troll' && r < 0.4) n = rnd(['중립기어', '팩트폭격기', '감독나가', '아무말', 'ㅇㅇ', '노잼판독기', '경질요정']) + rint(1, 999);
-      else if (r < 0.42) n = romId();
-      else if (r < 0.72) n = rnd(ADJ) + rnd(NOUN) + (chance(0.45) ? rint(1, 99) : '');
-      else n = rnd(COMM) + (chance(0.5) ? rint(1, 99) : '');
+      else if (r < 0.24) n = romId().toLowerCase();
+      else if (r < 0.34) n = deco(rnd(KEN));
+      else if (r < 0.42) n = rnd(MASH) + (chance(0.5) ? rint(1, 999) : '');
+      else if (r < 0.47) n = rnd(SHORT) + (chance(0.3) ? rint(1, 9) : '');
+      else if (r < 0.63) n = deco(rnd(MEME));
+      else if (r < 0.73) n = CLUBN(c);
+      else if (r < 0.81) n = initials();
+      else if (r < 0.87) n = defId();
+      else if (r < 0.95) n = deco(rnd(COMM));
+      else n = rnd(ADJ) + rnd(NOUN) + (chance(0.45) ? rint(1, 99) : '');
       tries++;
     } while (used[n] && tries < 12);
     used[n] = 1; return n;
@@ -311,7 +332,7 @@
     roster.push({ per: 'bj', nick: F.bj, sub: 0, w: 0, staff: 'bj' });
     roster.push({ per: 'mgr', nick: F.mgr, sub: 0, w: 0, staff: 'mgr' });
     fcSave(true);
-    var vb = (d.crowd && d.crowd.average) ? Math.round(d.crowd.average / 12) : 900; vb = Math.max(180, Math.min(9000, vb));
+    var vb = (d.crowd && d.crowd.average) ? Math.round(d.crowd.average / 12) : 900; vb = Math.max(180, Math.min(9000, vb)); vb = chView(vb);
     return { id: Y.matchId ? Y.matchId(m) : [m.date, m.home, m.away].join('|'), ctx: ctx, roster: roster, msgs: [], q: [], dons: [], hl: [], banned: 0, total: 0,
       prev: null, seen: {}, top: topDonor(), mood: 55, hype: 0, vBase: vb, viewers: vb, nextIdle: Date.now() + 2500, tab: 'chat', aiId: null, recent: [] };
   }
@@ -691,7 +712,7 @@
   function rowHtml(x) { return msgHtml(x).replace('class="fc-m', 'data-mid="' + (x.id || 0) + '" class="fc-m fcs'); }
   function headHtml() {
     var ml = moodLabel(C.mood), v = Math.max(1, Math.round(C.viewers));
-    return '<span class="fc-live"><u></u>LIVE</span><b class="fc-ttl">매치데이 채팅</b><span class="fc-vw" data-mctip="' + (Y.scTip ? Y.scTip('👁 시청자', '골이나 큰 장면이 나오면 몰려와요') : '') + '">👁 ' + v.toLocaleString('ko-KR') + '</span>' + (function () { var bo = shEq('boost'), bi = bo && bo !== 'base' ? shItem('boost', bo) : null; return bi ? '<span class="fc-bo" title="' + esc(bi[1]) + '">' + esc(bi[1].split(' ')[0]) + '</span>' : ''; })()
+    return '<span class="fc-live"><u></u>LIVE</span><b class="fc-ttl">매치데이 채팅</b><span class="fc-vw" data-mctip="' + (Y.scTip ? Y.scTip('👁 시청자', '골이나 큰 장면이 나오면 몰려와요') : '') + '">👁 ' + v.toLocaleString('ko-KR') + '</span>' + (FC && FC.ch ? '<span class="fc-vw fc-sbc" title="채널 구독자 · 이기면 늘고, 자이언트 킬링·더비·우승이면 크게 늘어요">🔔 ' + chFmt(FC.ch.subs) + '</span>' : '') + (function () { var bo = shEq('boost'), bi = bo && bo !== 'base' ? shItem('boost', bo) : null; return bi ? '<span class="fc-bo" title="' + esc(bi[1]) + '">' + esc(bi[1].split(' ')[0]) + '</span>' : ''; })()
       + '<span class="fc-md" data-mctip="' + (Y.scTip ? Y.scTip(ml[0] + ' 팬 분위기 ' + Math.round(C.mood), '스코어 · 경기 흐름 · 큰 장면에 따라 움직여요') : '') + '"><i style="width:' + Math.round(C.mood) + '%"></i><em>' + ml[0] + ' ' + ml[1] + '</em></span>';
   }
   function panel(d) {
@@ -966,6 +987,34 @@
     if (!C || !C.econ || !C.snap) return 1e12; var s = C.snap, T = C.econ.T, w = s.us > s.ts, l = s.us < s.ts;
     return T * (w ? 1.05 : l ? 0.85 : 1) * (1 + 0.05 * Math.min(6, s.us || 0)) * 1.05 + T * econRB(s, econPW()) - (C.donSum || 0);
   }
+  // 🔔 채널 구독자 (jacob 2026-12-02 "구독자수 느는 시스템도 있지??"): one number per save that grows with results
+  // (win, giant killing, big-6, big match, streaks, finals, trophies) and slips a little on losing runs; the live viewers
+  // lean on it, and round numbers pay a Y코인 bonus with an alert.
+  var CH_MS = [[1000, 500], [2000, 800], [5000, 1500], [10000, 2500], [20000, 3500], [50000, 6000], [100000, 10000], [200000, 15000], [500000, 25000], [1000000, 40000]];
+  function chSt(vb) {
+    if (!FC) return null; var c = FC.ch;
+    if (!c) { var b = vb || 900; c = FC.ch = { subs: Math.round(b * 8), b0: b, lr: 0, ms: 0, hist: [] }; CH_MS.forEach(function (m, i) { if (c.subs >= m[0]) c.ms = i + 1; }); fcSave(true); }
+    return c;
+  }
+  function chView(vb) { var c = chSt(vb); if (!c) return vb; return Math.max(150, Math.round(vb * Math.max(0.7, Math.min(3, Math.sqrt(c.subs / Math.max(1, c.b0 * 8)))))); }
+  function chFmt(n) { n = Math.round(n || 0); return n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만' : n.toLocaleString('ko-KR'); }
+  function chBump(pct, why, flat) {
+    var c = chSt(); if (!c) return 0; var d = Math.round(c.subs * pct / 100) + (flat || 0); if (pct < 0) d = Math.max(d, -Math.round(c.subs * 0.03));
+    c.subs = Math.max(100, c.subs + d); c.hist = c.hist || []; c.hist.unshift({ day: String(((Y.state && Y.state.data) || {}).gameDate || '').slice(0, 10), d: d, why: why || '' }); if (c.hist.length > 40) c.hist.length = 40;
+    var s = shop(); while (c.ms < CH_MS.length && c.subs >= CH_MS[c.ms][0]) { var M = CH_MS[c.ms], pay = M[1] * 100; c.ms++;
+      if (s) s.earned += pay; var nm = '구독자 ' + chFmt(M[0]) + ' 돌파';
+      if (C) { C.alq = C.alq || []; C.alq.push({ ach: { icon: '🔔', name: nm, t: c.ms >= 7 ? 5 : c.ms >= 4 ? 4 : 3, lab: '🎉 채널 기념', pay: pay, txt: '팬들이 계속 늘고 있어요!' }, at: Date.now() }); sys('mod', '🎉 ' + nm + '! 기념 ' + CUR.name + ' +' + won(pay), { raw: 1 }, 2500); burst('ftW', {}, rint(2, 4), 6000); }
+    }
+    fcSave(true); return d;
+  }
+  window.yagobiChannel = { subs: function () { var c = chSt(); return c ? c.subs : 0; }, bump: function (pct, why) { return chBump(Math.max(-3, Math.min(20, +pct || 0)), why); } };
+  function chSettle(s, fr, xr, b6) {
+    if (fr) return 0; var c = chSt(); if (!c) return 0; var w = s.us > s.ts, l = s.us < s.ts, p = w ? 1.5 : l ? 0 : 0.3, why = w ? '승리' : l ? '패배' : '무승부';
+    if (w) { if (gkBonus(xr) > 0) { p += xr >= 5 ? 8 : xr >= 3 ? 6 : 4; why = '자이언트 킬링'; } if (b6) { p += 3; why = '빅6 격파'; } if (C.bm) { p += C.bm.real ? 3 : 1.5; if (C.bm.real) why = '더비 승리'; }
+      var A = achSt(); if (A && A.run >= 3) p += Math.min(3, (A.run - 2) * 0.5); if (C.econ && C.econ.parts.some(function (x) { return x && x[2] === '결승'; })) { p += 5; why = '결승 승리'; } }
+    c.lr = l ? (c.lr || 0) + 1 : 0; if (l && c.lr >= 3) { p = -Math.min(2, 0.5 + (c.lr - 2) * 0.5); why = c.lr + '연패'; }
+    return chBump(p, why, w ? rint(5, 30) : 0);
+  }
   function econSettle(s) {
     var sh = shop(); if (!sh || !C || !C.econ || C.settled) return; C.settled = 1;
     var res = s.us > s.ts ? 1.05 : s.us < s.ts ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
@@ -981,6 +1030,7 @@
     try { var aT = achSt(); aT.match = (aT.match || 0) + 1; if (fr) { } else if (s.us > s.ts) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
     try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); featCheck(s); } } catch (e) { }
     try { predSettle(s); } catch (e) { }
+    try { var chd = chSettle(s, fr, xr, b6); sh.last.chd = chd; sh.last.chn = FC.ch.subs; if (chd) sys('mod', (chd > 0 ? '📈 구독자 +' : '📉 구독자 ') + chd.toLocaleString('ko-KR') + ' · 지금 ' + FC.ch.subs.toLocaleString('ko-KR') + '명', {}, 9600); } catch (e) { }
     fcSave(true); setTimeout(achCheck, 6000);
     if (b6b) { if (C.b6dbl) sys('mod', '🔁 빅6 더블! ' + esc(shortName(b6.team)) + '를 홈·원정 모두 이겼어요', { raw: 1 }, 6200); sys('mod', '👑 빅6 격파! ' + esc(shortName(b6.team)) + (b6.src === 'live' ? ' (지금 ' + b6.pos + '위)' : ' (지난 시즌 상위 6팀)') + ' · +' + won(b6b), { raw: 1 }, 6500); ['빅6 잡았다!!!', '강팀 상대로 이기는 맛 ㅋㅋ', esc(shortName(b6.team)) + ' 별거 없네', '이제 우리도 빅7 ㄱㄱ'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 6900 + i * rint(700, 1200), who: w, tpl: tx, x: {}, echo: 1 }); }); gkb -= b6b; }
     if (gkb) { sys('mod', '🗡️ 자이언트 킬링! ' + (C.xrRep ? '상대가 훨씬 이름난 구단' : '상대 선발 몸값이 우리의 ' + (Math.round(xr * 10) / 10) + '배') + ' · +' + won(gkb), { raw: 1 }, 7000); ['몸값 ' + (Math.round(xr * 10) / 10) + '배 차이를 이겼다고??', '돈으로 축구 하는 거 아니다 ㅋㅋㅋ', '이게 축구지', '저쪽 선수 한 명 값이 우리 팀 전체 ㅋㅋ', '감독님 전술로 이겼다'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 7600 + i * rint(700, 1300), who: w, tpl: tx, x: {}, echo: 1 }); }); }
@@ -1032,7 +1082,7 @@
     return '<div class="yst-c"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + esc(L.cs || '') + ' ' + esc(L.sc) + ' ' + esc(L.opp || '') + '</b></div>'
       + row('💰 경기 수입 (후원 포함)', L.base) + row(L.res === 'l' ? '결과 보너스' : R[0] + ' ' + R[1] + ' 보너스', L.rb, '졌으니 없어요') + (L.gk ? row('🗡️ 자이언트 킬링 · 👑 빅6', L.gk) : '') + row('🏅 업적 · 감독 · 예측 · 비서', ex, '이번엔 없어요')
       + setColl(L)
-      + '<div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + '</div>'
+      + '<div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + (L.chn ? ' · 🔔 구독자 ' + L.chn.toLocaleString('ko-KR') + (L.chd ? ' <b class="' + (L.chd > 0 ? 'up' : 'dn') + '">(' + (L.chd > 0 ? '+' : '') + L.chd.toLocaleString('ko-KR') + ')</b>' : '') : '') + '</div>'
       + '<div class="yst-b"><button type="button" class="primary" data-ystshop="1"><i class="ycn"></i> Y코인 상점 열기</button><button type="button" class="ghost" data-ystx="1">닫기</button></div></div>'; }
   function setColl(L) {
     try {
@@ -1048,7 +1098,7 @@
     } catch (e) { return ''; }
   }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L); L.seen = 1; fcSave(true); }
-  if (!IS_OV) setInterval(function () { try { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (m && m.live) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (L && !L.seen && Date.now() - L.at > 45000 && !SH_OPEN && !document.hidden) setShow(true); } catch (e) { } }, 4000);
+  if (!IS_OV) setInterval(function () { try { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))); if (m && m.live && !ft) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (L && !L.seen && Date.now() - L.at > (ft ? 12000 : 45000) && !SH_OPEN && !document.hidden) setShow(true); /* jacob: on the full-time screen too, 12 s after the settle */ } catch (e) { } }, 4000);
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
   function shApply() {
     var b = document.body; if (!b || !FC) return;
@@ -1719,7 +1769,7 @@
     + '.yst-c{width:min(420px,92vw);background:linear-gradient(160deg,#1a2238,#0e1322);border:1px solid rgba(255,215,106,.45);border-radius:18px;padding:18px 20px;color:#e8ecf6;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:ovIn .35s ease-out}'
     + '.yst-h small{display:block;color:#ffd76a;font-weight:800;font-size:12px;letter-spacing:.04em}.yst-h b{display:block;font-size:19px;font-weight:900;margin:3px 0 12px}'
     + '.yst-r,.yst-t{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}.yst-r small{color:#8b96b3;font-weight:600}'
-    + '.yst-t{border:0;margin-top:4px;font-size:15px}.yst-t b{color:#ffd76a;font-size:20px}.yst-w{text-align:right;color:#9aa6c4;font-size:12px}'
+    + '.yst-t{border:0;margin-top:4px;font-size:15px}.yst-t b{color:#ffd76a;font-size:20px}.yst-w{text-align:right;color:#9aa6c4;font-size:12px}.yst-w b.up{color:#4ade80}.yst-w b.dn{color:#f87171}'
     + '.yst-b{display:flex;gap:8px;margin-top:14px}.yst-b button{flex:1;padding:10px;border-radius:10px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:#1f2a44;color:#e8ecf6}.yst-b .primary{background:linear-gradient(90deg,#f0b429,#d97706);color:#2a1a00;border:0}.yst-o{margin-left:6px;padding:1px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid rgba(255,215,106,.4);background:rgba(255,215,106,.08);color:#ffd76a}'
     + ''
     + '.fc-mem{font-style:normal;display:inline-block;margin-left:5px;font-size:10px;font-weight:800;color:#ffd76a;border:1px solid rgba(255,215,106,.5);border-radius:5px;padding:0 5px;vertical-align:1px}'
@@ -1899,7 +1949,7 @@
     return best; };
   Y.shop.cardsPage = function () { if (!fcEnsure()) return ''; var L = shop().cards || []; if (!L.length) return cardsStrip(); return '<div class="fcd-grid">' + L.map(function (c) { return cardHtml(c); }).join('') + '</div>'; };
   Y.shop.hidden = function (k) { if (fcEnsure()) achHidden(k); };
-  Y.shop.trophy = function (name, comp) { if (!fcEnsure()) return; var s = shop(); s.trc = s.trc || {}; var key = String(comp || '') + '|' + name; if (s.trc[key]) return; s.trc[key] = Date.now(); cardPut('leg', '🏆', String(name || '우승') + ' 우승', String(comp || '') + ' · 트로피룸에 진열'); achHidden('trophy'); fcSave(true); };
+  Y.shop.trophy = function (name, comp) { if (!fcEnsure()) return; var s = shop(); s.trc = s.trc || {}; var key = String(comp || '') + '|' + name; if (s.trc[key]) return; s.trc[key] = Date.now(); cardPut('leg', '🏆', String(name || '우승') + ' 우승', String(comp || '') + ' · 트로피룸에 진열'); achHidden('trophy'); try { if (typeof chBump === 'function') chBump(15, '우승'); } catch (e) { } fcSave(true); };
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
     _debug: function () { return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();

@@ -7814,3 +7814,10 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
 .mtc-live.full .mtc-cohead .co-box p, .mtc-live.full .mtc-cohead .co-b > span { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .sbx-co .sbx-cox { position: absolute; top: 8px; right: 10px; z-index: 3; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: rgba(255,255,255,.7); font-size: 12px; line-height: 24px; cursor: pointer; padding: 0; }
 .sbx-co .sbx-cox:hover { background: rgba(255,255,255,.18); color: #fff; }
+
+/* momentum-v2b */
+.mgm-who { margin-top: 12px !important; } .mgm-l { bottom: calc(1.3em + 15px) !important; }
+.mtc-flowrow.two:has(.msr-w) .mgm-b { display: grid !important; grid-template-columns: minmax(0,.85fr) minmax(0,1.25fr); align-items: center; column-gap: 14px; }
+.mtc-flowrow.two:has(.msr-w) .m2 { border-top: 0; padding-top: 0; border-left: 1px solid rgba(var(--ov,255,255,255),.1); padding-left: 12px; gap: 4px; }
+.mtc-flowrow.two:has(.msr-w) .m2-c { gap: 2px; } .mtc-flowrow.two:has(.msr-w) .m2-r > b { font-size: 12px; } .mtc-flowrow.two:has(.msr-w) .m2-r { grid-template-columns: 36px minmax(0,1fr) 36px; gap: 6px; }
+.mtc-flowrow.two:has(.msr-w) .mgm-g { max-width: 190px; }
