@@ -12533,6 +12533,8 @@
     // v5.16.10: the window can think it is being moved while this page never got the sample (stuck on screen, deaf to
     // "off"). When the page has nothing to show and is not moving, it tells the window the move is over.
     if (!any && !mv && Date.now() - (state.ovMoveAt || 0) > 10000 && Date.now() - (state.ovUnstick || 0) > 5000) { state.ovUnstick = Date.now(); hostMessage('ov:movedone'); }
+    // v5.18.0: the window keeps the stats bar where it is and grows upward by what sits above it (the coach's pop-up).
+    if (any) { var abv = 0; try { if (stripHtml && strip.offsetHeight) abv = Math.max(0, Math.round(strip.getBoundingClientRect().top - root.getBoundingClientRect().top - (mv ? 0 : 3))); } catch (e) { abv = 0; } if (mv) abv = 0; var am = 'ov:above:' + abv; if (am !== state.ovAboveSent) { state.ovAboveSent = am; hostMessage(am); if (msg === ovSent) ovSent = ''; } }
     if (msg !== ovSent) { ovSent = msg; hostMessage(msg); }
   }
   // Moving the panel: the window asks the page for the sample ("__ovMove"), the page sends how far the mouse dragged it,
