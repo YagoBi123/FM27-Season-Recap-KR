@@ -129,6 +129,7 @@
     var tr = traitsFor(q.pos), nats = {}; M.list.forEach(function (x) { if (x.raw.nation) nats[x.raw.nation] = 1; });
     var anyOn = Object.keys(q.t).length || Object.keys(q.c).length || q.vmax || q.wmax || q.nat, P = presets(d);
     var left = '<div class="card sq"><h3>🔑 어떤 선수를 찾으세요?<small>칩을 누를 때마다 끔 → 선호 → 필수</small></h3>'
+      + (function () { try { return Y.mods.ai && Y.mods.ai.searchBox ? Y.mods.ai.searchBox(d) : ''; } catch (e) { return ''; } })() // v5.18: search in words
       + '<div class="sq-scope">' + SCOPES.map(function (s) { var off = s[0] === 'search'; return '<button type="button" class="' + (q.scope === s[0] ? 'on' : '') + (off ? ' dis' : '') + '"' + (off ? ' disabled title="게임의 선수 검색 화면은 아직 못 읽어요 · PC에서 확인 중"' : ' data-sqscope="' + s[0] + '"') + '>' + s[1] + (off ? ' <small>준비 중</small>' : '') + '</button>'; }).join('') + '</div>'
       + (P.length ? '<div class="sq-presets"><small>저장한 검색</small>' + P.map(function (p, i) { return '<span><button type="button" data-sqload="' + i + '">' + esc(p.name) + '</button><button type="button" class="x" data-sqdel="' + i + '" title="지우기">×</button></span>'; }).join('') + '</div>' : '')
       + '<div class="seg small sc-pos">' + Y.SC_POSN.filter(function (p) { return p[0] !== 'ALL'; }).map(function (p) { return '<button type="button" data-sqpos="' + p[0] + '" class="' + (q.pos === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>'

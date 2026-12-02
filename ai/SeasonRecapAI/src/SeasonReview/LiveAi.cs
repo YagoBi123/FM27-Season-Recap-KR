@@ -74,6 +74,7 @@ namespace SeasonReview
                     seconds = _task != null ? (int)(DateTime.UtcNow - _started).TotalSeconds : 0,
                     auto = _auto,
                     asking = _askKey,
+                    pieces = true, // v5.18: the page may ask for any piece ("piece" kind, its own task and JSON)
                     askSeconds = _askTask != null ? (int)(DateTime.UtcNow - _askStarted).TotalSeconds : 0,
                     askError = _askError,
                     answers = Answers(),
@@ -166,6 +167,8 @@ namespace SeasonReview
             public List<string> points { get; set; } = new();
             public string at { get; set; }
             public string engine { get; set; }
+            /// <summary>v5.18 "piece": the AI's whole JSON answer, for the page to read.</summary>
+            public string data { get; set; }
         }
 
         private static Dictionary<string, Answer> _answers;
@@ -176,7 +179,7 @@ namespace SeasonReview
         /// <summary>From the dashboard (server thread): {"kind":"diary|note|scout","id":"…","text":"…"}. Runs in the background.</summary>
         private static string Ask(string body)
         {
-            string kind = null, id = null, text = null;
+            string kind = null, id = null, text = null, pieceTask = null;
             try
             {
                 using var json = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
@@ -186,16 +189,19 @@ namespace SeasonReview
                     if (root.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String) kind = k.GetString();
                     if (root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String) id = i.GetString();
                     if (root.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String) text = t.GetString();
+                    if (root.TryGetProperty("task", out var tk) && tk.ValueKind == JsonValueKind.String) pieceTask = tk.GetString();
                 }
             }
             catch (Exception) { }
-            if (kind is not ("diary" or "note" or "scout" or "training" or "coach") || string.IsNullOrWhiteSpace(text))
+            if (kind is not ("diary" or "note" or "scout" or "training" or "coach" or "piece") || string.IsNullOrWhiteSpace(text)
+                || (kind == "piece" && string.IsNullOrWhiteSpace(pieceTask)))
             {
                 lock (Gate) _askError = "요청을 읽지 못했어요.";
                 return Status();
             }
             id = string.IsNullOrWhiteSpace(id) ? "main" : id.Length > 60 ? id.Substring(0, 60) : id;
             if (text.Length > 12000) text = text.Substring(0, 12000);
+            if (pieceTask != null && pieceTask.Length > 4000) pieceTask = pieceTask.Substring(0, 4000);
             string engine = null;
             try { engine = AiEngines.Pick(Plugin.AiEngine?.Value); } catch (Exception) { }
             lock (Gate)
@@ -205,7 +211,7 @@ namespace SeasonReview
                 _askError = null;
                 _askKey = kind + ":" + id;
                 _askStarted = DateTime.UtcNow;
-                string prompt = AskPrompt(kind, text);
+                string prompt = kind == "piece" ? PiecePrompt(pieceTask, text) : AskPrompt(kind, text);
                 int timeout = Plugin.AiTimeoutSeconds?.Value ?? 300;
                 string key = _askKey, askKind = kind, askId = id;
                 _askTask = Task.Run(() => RunAsk(engine, prompt, timeout, askKind, askId));
@@ -227,6 +233,11 @@ namespace SeasonReview
                     var root = json.RootElement;
                     string Str(string name, int max) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
                         ? (v.GetString().Trim() is string x && x.Length > max ? x.Substring(0, max) + "…" : v.GetString().Trim()) : null;
+                    if (kind == "piece")
+                    {
+                        string raw = answer.Substring(start, end - start + 1);
+                        if (raw.Length <= 24000) result.data = raw;
+                    }
                     result.title = Str("title", 120);
                     result.text = Str("text", 6000);
                     if (root.TryGetProperty("points", out var points) && points.ValueKind == JsonValueKind.Array)
@@ -235,6 +246,7 @@ namespace SeasonReview
                 }
                 catch (JsonException) { }
             }
+            if (kind == "piece" && result.data == null) throw new InvalidOperationException("AI 답을 읽지 못했어요 (JSON이 아니에요)");
             if (result.text == null && result.points.Count == 0)
             {
                 // Not JSON: keep the plain answer as the text.
@@ -298,6 +310,12 @@ namespace SeasonReview
                         .Skip(kind == "note" || kind == "coach" ? 40 : 12).Select(a => a.Key).ToList();
                     foreach (var key in old) _answers.Remove(key);
                 }
+                // Pieces: the newest 16 of each family ("paper.…", "book.…"); the page keeps its own copy too.
+                foreach (var family in _answers.Where(a => a.Value.kind == "piece").GroupBy(a => (a.Value.id ?? "").Split('.')[0]).ToList())
+                {
+                    var old = family.OrderByDescending(a => a.Value.at ?? "").ThenByDescending(a => a.Key, StringComparer.Ordinal).Skip(16).Select(a => a.Key).ToList();
+                    foreach (var key in old) _answers.Remove(key);
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(_answersPath));
                 File.WriteAllText(_answersPath, JsonSerializer.Serialize(_answers), new UTF8Encoding(false));
             }
@@ -319,6 +337,16 @@ namespace SeasonReview
 - 게임 속 세계 안의 사람처럼 써. '화면', '데이터', '기록을 보면', '표' 같은 말은 쓰지 마.
 - 욕설·비하·혐오, 실존 인물·실존 매체 이름은 쓰지 마. 한국어로.
 - 출력은 JSON 하나만. 코드 블록, 설명, 인사말 없이.";
+
+        /// <summary>v5.18: a piece the page asks for. The page gives the task and the JSON shape; the rules and the team are always ours.</summary>
+        private static string PiecePrompt(string task, string text)
+        {
+            string team = TeamFacts() ?? "";
+            string extra = string.IsNullOrWhiteSpace(Plugin.AiExtraRequest?.Value) ? "" : "\n[말투 요청]\n" + Plugin.AiExtraRequest.Value.Trim() + "\n";
+            return "너는 축구 게임 Football Manager 27 속 세계에서 이 팀을 다루는 글쓴이야. 아래 [할 일]을 해.\n[할 일]\n" + task.Trim() + "\n[규칙]\n" + Rules
+                + "\n- 숨겨진 능력치(잠재력, 성격 수치 같은 게임이 보여 주지 않는 값)는 말하지 마. 승부 조작·치트 같은 얘기도 하지 마."
+                + "\n- 선수 이름은 자료에 적힌 그대로 써.\n" + extra + "\n[팀 상황]\n" + team + "\n[요청 자료]\n" + text.Trim() + "\n";
+        }
 
         private static string AskPrompt(string kind, string text)
         {
