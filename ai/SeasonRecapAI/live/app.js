@@ -17,7 +17,12 @@
     return s < 60 ? s + '초 전' : s < 3600 ? Math.round(s / 60) + '분 전' : Math.round(s / 3600) + '시간 전';
   }
   function api(path, opts) {
-    return fetch(path, Object.assign({ cache: 'no-store' }, opts || {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    // Self-recovery: the two polling reads give up after a while instead of waiting for ever on a game that
+    // stopped answering (the screen would freeze until Yagobi was restarted); the next poll simply asks again.
+    var ms = path === '/api/version' ? 10000 : path === '/api/live' ? 45000 : 0, ac = null, timer = 0;
+    if (ms && !opts && typeof AbortController === 'function') { ac = new AbortController(); timer = setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms); }
+    return fetch(path, Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {}, opts || {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
   }
   // Redraw a view only when its content changed: each refresh would otherwise restart the
   // animations and reload the pictures (the trophy cabinet flickered every few seconds).
@@ -144,7 +149,12 @@
     else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true);
   }
 
-  function poll() {
+  // Self-recovery: one polling chain at a time (pollGen); a watchdog starts a new one when the chain stopped,
+  // e.g. an error inside an error handler skipped the step that asks again.
+  var pollGen = 0, pollAt = 0;
+  function poll(gen) {
+    if (gen == null) gen = pollGen; else if (gen !== pollGen) return;
+    pollAt = Date.now();
     api('/api/version').then(function (v) {
       state.fails = 0; state.lastOk = Date.now();
       setLive('on');
@@ -159,8 +169,9 @@
       try { if (state.fails > 1 && !isOverlay && ovSent !== 'overlay:off' && window.chrome && window.chrome.webview) { ovSent = 'overlay:off'; hostMessage('overlay:off'); } } catch (e) { } // the game went away: no panel left behind
       if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)'); }
       else if (state.fails > 1) overlay(false);
-    }).then(function () { var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; setTimeout(poll, state.fails ? 3000 : lv && lv.live && !lv.done ? 1000 : 1500); }); // asks twice as often while connected; the answer is a few bytes
+    }).then(function () { var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; setTimeout(function () { poll(gen); }, state.fails ? 3000 : lv && lv.live && !lv.done ? 1000 : 1500); }); // asks twice as often while connected; the answer is a few bytes
   }
+  setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('연결 확인이 멈춰서 다시 시작'); poll(pollGen); } }, 10000);
 
   function load() {
     return api('/api/live').then(function (d) {
@@ -461,7 +472,9 @@
     // second during a match made clicks slow).
     state.dirty = state.dirty || {};
     viewRenderers().forEach(function (t) {
-      if (!first && t[0] !== state.view && !(t[0] === 'review' && state.mode === 'report')) { state.dirty[t[0]] = true; return; }
+      // v5.17.8: the first data draws only the screen on show too (setMode → showView draws it); the other screens
+      // wait until opened. Drawing all 25 at start put ~25,000 hidden elements on the page.
+      if (t[0] !== state.view && !(t[0] === 'review' && state.mode === 'report')) { state.dirty[t[0]] = true; return; }
       state.dirty[t[0]] = false;
       // A note being typed is not wiped by new data: that tab is drawn again next time.
       var typing = document.activeElement && /input|textarea/i.test(document.activeElement.tagName) && document.activeElement.value && $('view-' + t[0]).contains(document.activeElement);

@@ -520,9 +520,11 @@ namespace Yagobi
             await StartOverlay(on ? place : null);
         }
 
+        private int _overlayRetries;
+
         private async System.Threading.Tasks.Task StartOverlay(string place)
         {
-            bool on = place != null;
+            bool on = place != null, retry = false;
             OverlayForm form = null;
             try
             {
@@ -541,6 +543,7 @@ namespace Yagobi
                 form.Show();
                 await form.StartAsync(_environment);
                 _overlay = form;
+                _overlayRetries = 0;
                 YLog.Write("경기 화면 오버레이 켬 (" + place + ")");
                 // v5.17.2: "off" (or a new place) that came while the window was starting is not lost.
                 if (!_overlayWanted && !_overlayForMove && !form.Moving) { _overlay = null; form.Close(); form.Dispose(); YLog.Write("경기 화면 오버레이 끔 (켜는 도중 끄기)"); return; }
@@ -551,8 +554,17 @@ namespace Yagobi
                 YLog.Write("경기 화면 오버레이 실패: " + e.Message);
                 try { if (form != null && form != _overlay) { form.Close(); form.Dispose(); } } catch (Exception) { }
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
+                retry = on && _overlayRetries < 3;
             }
             finally { _overlayStarting = false; }
+            // Self-recovery: the panel that failed to open (WebView2 busy, a graphics hiccup) is tried again a few
+            // times while it is still wanted, instead of staying away for the rest of the match.
+            if (retry)
+            {
+                _overlayRetries++;
+                await System.Threading.Tasks.Task.Delay(3000 * _overlayRetries);
+                if (_overlayWanted && _overlay == null && !_overlayStarting) { YLog.Write("경기 화면 오버레이 다시 시도 " + _overlayRetries); await StartOverlay(_overlayPlace ?? place); }
+            }
         }
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr window, int index, int value);

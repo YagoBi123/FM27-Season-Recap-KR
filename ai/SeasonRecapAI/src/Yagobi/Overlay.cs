@@ -177,6 +177,21 @@ namespace Yagobi
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
                 try { OnPage(message); } catch (Exception error) { YLog.Write("오버레이 메시지 처리 실패: " + error.Message); }
             };
+            // Self-recovery: a renderer that stopped (low memory, a driver reset) comes back by itself, and a page that
+            // did not load (the game was still starting) is asked for again a few times.
+            core.ProcessFailed += (s, e) =>
+            {
+                YLog.Write("[오류] 오버레이 화면 프로세스 문제: " + e.ProcessFailedKind + " · " + e.Reason);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                    try { BeginInvoke((Action)(() => { try { _web.CoreWebView2.Reload(); } catch (Exception) { } })); } catch (Exception) { }
+            };
+            int misses = 0;
+            core.NavigationCompleted += async (s, e) =>
+            {
+                if (e.IsSuccess) { misses = 0; return; }
+                if (++misses > 5) { YLog.Write("오버레이 페이지를 열지 못했어요 (" + e.WebErrorStatus + ")"); return; }
+                try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
+            };
             core.Navigate(_url);
         }
 
