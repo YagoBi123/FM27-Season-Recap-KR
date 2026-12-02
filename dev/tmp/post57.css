@@ -5944,3 +5944,42 @@ body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix) .mtc-sb.sbx { ani
 body:is(.ysk-sbst-cosmic, .ysk-sbst-dragon, .ysk-sbst-phoenix) .mtc-sb.sbx-goal .ysk-tier { animation-duration: .6s; }
 @media (prefers-reduced-motion: reduce) { .ysk-tier, .ysk-tier::after { animation: none !important; } }
 body.ysk-sbst-cosmic .mtc-sb.sbx { animation: yskStars 40s linear infinite, yskAura 3s ease-in-out infinite; }
+
+/* ══ ??? secret tier (above 신화, shop SECRET map): 🌑 개기일식 · eclipse — board skin + goal pop-up ══ */
+body.ysk-sbst-eclipse .sbx-deco { display: none; }
+body.ysk-sbst-eclipse .bx::after, body.ysk-sbst-eclipse .bx-t::after { display: none !important; }
+@keyframes yskDia { 0%, 100% { transform: rotate(0deg) translateX(var(--rr)) scale(.6); } 50% { transform: rotate(180deg) translateX(var(--rr)) scale(1.2); } }
+body.ysk-sbst-eclipse .mtc-sb.sbx { background: radial-gradient(1px 1px at 8% 30%, #fff, transparent), radial-gradient(1px 1px at 27% 75%, #fff, transparent), radial-gradient(1.3px 1.3px at 74% 22%, #fff, transparent), radial-gradient(1px 1px at 91% 68%, #fff, transparent), radial-gradient(50% 120% at 50% 50%, #12101c 0, #020205 70%) !important; animation: yskEcl 5s ease-in-out infinite; }
+@keyframes yskEcl { 0%, 100% { box-shadow: 0 0 0 1px rgba(255,248,220,.5), 0 0 30px rgba(255,236,170,.25), 0 0 80px rgba(255,255,255,.12); } 50% { box-shadow: 0 0 0 1px rgba(255,248,220,.8), 0 0 50px rgba(255,236,170,.45), 0 0 120px rgba(255,255,255,.25); } }
+body.ysk-sbst-eclipse .ysk-fx i:nth-child(1) { left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,248,220,.75) 0 1.2deg, transparent 1.2deg 5deg), radial-gradient(circle, #fffbe8 0 30%, rgba(255,236,170,.6) 34%, transparent 60%); -webkit-mask: radial-gradient(circle, transparent 0 27%, #000 29%, transparent 70%); mask: radial-gradient(circle, transparent 0 27%, #000 29%, transparent 70%); animation: yskSwirl 40s linear infinite; }
+body.ysk-sbst-eclipse .ysk-fx i:nth-child(2) { left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: #020205; box-shadow: 0 0 0 2px #fffbe8, 0 0 24px 6px rgba(255,248,220,.8); }
+body.ysk-sbst-eclipse .ysk-fx i:nth-child(3) { left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 4px #fff, 0 0 30px 8px rgba(255,248,220,.8); --rr: 61px; animation: yskDia 9s ease-in-out infinite; }
+body.ysk-sbst-eclipse .ysk-fx i:nth-child(4) { inset: 0; background: radial-gradient(1.4px 1.4px at 18% 40%, #fff, transparent), radial-gradient(1.4px 1.4px at 42% 80%, #fff, transparent), radial-gradient(1.4px 1.4px at 63% 20%, #fff, transparent), radial-gradient(1.4px 1.4px at 86% 50%, #fff, transparent); animation: sbxTw 2.6s ease-in-out infinite; }
+body.ysk-sbst-eclipse .bx-t { background: linear-gradient(180deg, #14121e, #05050a) !important; color: #fffbe8 !important; letter-spacing: .03em; box-shadow: inset 0 0 0 1px rgba(255,248,220,.55), inset 0 -4px 0 var(--hc), 0 0 18px rgba(255,248,220,.18) !important; }
+body.ysk-sbst-eclipse .bx-t.a { box-shadow: inset 0 0 0 1px rgba(255,248,220,.55), inset 0 -4px 0 var(--ac), 0 0 18px rgba(255,248,220,.18) !important; }
+body.ysk-sbst-eclipse .bx-d, body.ysk-sbst-eclipse .bx-em { background: rgba(2,2,5,.72) !important; box-shadow: inset 0 0 0 1px rgba(255,248,220,.7) !important; }
+body.ysk-sbst-eclipse .bx-d { color: #fff; text-shadow: 0 0 10px #fffbe8, 0 0 30px rgba(255,236,170,.8); }
+body.ysk-sbst-eclipse .bx-em img { box-shadow: 0 0 0 2px #020205, 0 0 0 4px #fffbe8, 0 0 22px #fff !important; }
+body.ysk-sbst-eclipse .bx-clk { background: #fffbe8 !important; color: #020205; }
+body.ysk-sbst-eclipse .ysk-tier { display: block; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; padding: 3px; background: conic-gradient(from var(--bga), transparent 0 40%, #fffbe8 50%, #ffffff 52%, transparent 62%, transparent 0 90%, #fff 100%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: bgmSpin 2.2s linear infinite; }
+body.ysk-sbst-eclipse .sbx-gl { background: #020205 !important; animation: yskBlack .7s steps(1) both; }
+@keyframes yskBlack { 0% { background: #000; } }
+body.ysk-sbst-eclipse .sbx-gl::before { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,248,220,.5) 0 1.5deg, transparent 1.5deg 6deg) !important; -webkit-mask: radial-gradient(circle, transparent 0 16%, #000 18%, transparent 75%); mask: radial-gradient(circle, transparent 0 16%, #000 18%, transparent 75%); animation: yskSwirl 6s linear infinite !important; }
+body.ysk-sbst-eclipse .sbx-gl b { color: #fff; text-shadow: 0 0 20px #fffbe8, 0 0 60px #fff; }
+body.ysk-sbst-eclipse .ysk-fx i:nth-child(5) { left: 50%; top: 50%; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 40px 20px rgba(255,248,220,.9); animation: yskWarp 1s .6s ease-out 4, yskGoalIn 6s both; }
+
+/* goal pop-up · 개기일식 (???): stars, the moon slides over the sun, the corona blazes out, a diamond-ring flash, then GOAL */
+.gs-eclipse { --g1: #020205; --gt: #ffffff; --gs: #8a7a3a; --p2: #fffbe8; --pt: #020205; }
+.gs-eclipse .ge-sky i { position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; background: #fff; visibility: hidden; animation: gfFl 1.6s var(--d) steps(1) infinite; }
+.gs-eclipse .ge-sun, .gs-eclipse .ge-moon, .gs-eclipse .ge-cor, .gs-eclipse .ge-ring { position: absolute; left: 50%; top: 112px; border-radius: 50%; }
+.gs-eclipse .ge-sun { width: 150px; height: 150px; margin: -75px 0 0 -75px; background: #ffe58a; box-shadow: 0 0 0 8px #fff1b8; }
+.gs-eclipse .ge-moon { width: 156px; height: 156px; margin: -78px 0 0 -78px; background: #020205; animation: geMoon 1.3s .1s cubic-bezier(.3,.8,.3,1) both; }
+@keyframes geMoon { from { transform: translateX(-260px); } to { transform: translateX(0); } }
+.gs-eclipse .ge-cor { width: 560px; height: 560px; margin: -280px 0 0 -280px; background: repeating-conic-gradient(#fffbe8 0 1.6deg, transparent 1.6deg 6deg); -webkit-mask: radial-gradient(circle, transparent 0 80px, #000 81px 150px, transparent 151px); mask: radial-gradient(circle, transparent 0 80px, #000 81px 150px, transparent 151px); scale: 0; animation: geCor .6s 1.3s cubic-bezier(.2,1.4,.4,1) both, gtSpin 10s 1.3s linear infinite; }
+@keyframes geCor { to { scale: 1; } }
+.gs-eclipse .ge-ring { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: #ffffff; box-shadow: 0 0 0 6px #fffbe8, 0 0 0 12px #ffe58a; translate: 58px -58px; scale: 0; animation: geDia .7s 1.35s ease-out both; }
+@keyframes geDia { 0% { scale: 0; } 40% { scale: 2.4; } 100% { scale: .9; } }
+.gs-eclipse .gt-tx { top: 206px; } .gs-eclipse .gt-tx .gw-goal { animation-delay: 1.5s; text-shadow: 5px 5px 0 #8a7a3a; }
+.gs-eclipse .gt-tx .gw-who { animation-delay: 1.9s; border: 2px solid #fffbe8; }
+.gs-eclipse .gw-sc { top: 356px; z-index: 3; animation-delay: 2.1s; }
+.gs-eclipse .gw-cr { position: absolute; left: 30px; top: 24px; animation: gwPop .55s 1.5s both; transform: none; }
