@@ -7575,3 +7575,7 @@ html.overlay #ovRoot.cap p{border:2px solid var(--capc,#e0453a)}
 html.overlay #ovRoot.cap .cap-bd:before{left:-12px;top:26px;border-top:17px solid var(--capc,#e0453a);border-left:13px solid transparent}
 html.overlay #ovRoot.cap .cap-bd:after{content:"";position:absolute;left:-8px;top:28px;border-top:12px solid #f7f8fb;border-left:9px solid transparent}
 html.overlay #ovRoot.cap .cap-nm b,html.overlay #ovRoot.cap .cap-nm i{box-shadow:inset 0 -2px 0 var(--capc,#e0453a)}
+
+/* 지금 흐름: bars follow the gauge (상대 left, 우리 right) */
+.mgm-r > b.t { text-align: right !important; } .mgm-r > b.u { text-align: left !important; }
+.mgm-r > span > i { inset: 0 0 0 auto !important; background: linear-gradient(270deg, color-mix(in srgb, var(--acc) 70%, #000), var(--acc)) !important; }
