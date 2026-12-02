@@ -122,10 +122,25 @@ namespace SeasonReview
             finally { try { NoteFrame(System.Diagnostics.Stopwatch.GetTimestamp() - frameStart); } catch (Exception) { } }
         }
 
+        private int _compatFrames;
+
+        /// <summary>The patch check, once the game's binding names are available (about 10 s after they appear).</summary>
+        private void CompatCheckTick()
+        {
+            try
+            {
+                if (SI.Bindable.Bindings.Node.s_propertyIdentifierSet == null) return;
+                if (++_compatFrames < 600) return;
+                Compat.Check();
+            }
+            catch (Exception e) { Compat.Checked = true; Plugin.L.LogWarning("[호환] 검사 실패: " + e.Message); }
+        }
+
         private void UpdateCore()
         {
             try
             {
+                if (!Compat.Checked) CompatCheckTick(); // FM patch safety
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();

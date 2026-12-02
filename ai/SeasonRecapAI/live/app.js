@@ -144,12 +144,52 @@
     else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true);
   }
 
+  // FM patch safety (FM27 27.2.0, 2026-12): the mod checks every game part it uses when FM was updated and switches off
+  // only what broke. /api/version carries "compat" (a number that moves) while there is something to say; then the full
+  // state comes from /api/compat and a thin strip at the top says it.
+  var compatSeen = null, compatState = null;
+  function compatTick(stamp) {
+    if (stamp == null) { if (compatState) { compatState = null; compatSeen = null; compatDraw(); } return; }
+    if (stamp === compatSeen) return;
+    compatSeen = stamp;
+    api('/api/compat').then(function (c) { compatState = c; compatDraw(); diagNote('호환 ' + (c.changed ? 'FM 업데이트 ' : '') + (c.game || '') + ' · 꺼진 기능 ' + ((c.off || []).length)); }).catch(function () { compatSeen = null; });
+  }
+  function compatKey(c) { return 'yagobi.compat.ok.' + (c.build || '') + '.' + (c.mod || ''); }
+  function compatDraw() {
+    var bar = document.getElementById('compatBar');
+    var c = compatState, msg = '', tone = 'ok', more = '';
+    if (c) {
+      var off = c.off || [];
+      var dismissed = false; try { dismissed = localStorage.getItem(compatKey(c)) === '1'; } catch (e) { }
+      if (off.length) {
+        tone = 'warn';
+        msg = '🛠️ <b>FM이 업데이트돼서 호환 모드예요</b> · ' + off.length + '개 기능을 잠시 껐어요: ' + off.map(function (f) { return esc(f.ko); }).join(', ') + ' · 나머지는 그대로 써요. 고친 버전이 나오면 자동 업데이트로 돌아와요.';
+        more = off.map(function (f) { return esc(f.ko) + ': ' + esc(f.why || ''); }).join('\n');
+      } else if (c.changed && !dismissed) {
+        msg = c.checked ? '✅ <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 모두 확인했어요. 그대로 쓰시면 돼요.' : '🔎 <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 확인하고 있어요. 문제가 있는 기능만 잠시 꺼요.';
+      }
+    }
+    if (!msg) { if (bar) bar.remove(); return; }
+    if (!document.getElementById('compatCss')) {
+      var st = document.createElement('style'); st.id = 'compatCss';
+      st.textContent = '#compatBar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9000;max-width:min(920px,calc(100vw - 32px));display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;color:#eef2f7;background:rgba(17,24,36,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 24px rgba(0,0,0,.35)}#compatBar.warn{border-color:#d9a441;background:rgba(40,30,12,.96)}#compatBar.ok{border-color:#3fae6e}#compatBar b{font-weight:700}#compatBar button{flex:none;border:0;background:rgba(255,255,255,.1);color:inherit;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit}';
+      document.head.appendChild(st);
+    }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'compatBar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
+    bar.className = tone;
+    bar.title = more;
+    bar.innerHTML = '<span>' + msg + '</span>' + (tone === 'ok' ? '<button type="button" data-compatok="1" title="이 FM 버전에서는 다시 안 보여요">확인</button>' : '');
+    var b = bar.querySelector('[data-compatok]');
+    if (b) b.onclick = function () { try { localStorage.setItem(compatKey(compatState), '1'); } catch (e) { } bar.remove(); };
+  }
+
   function poll() {
     api('/api/version').then(function (v) {
       state.fails = 0; state.lastOk = Date.now();
       setLive('on');
       if (v.html != null) state.htmlVersion = v.html;
       state.problem = v.problem || '';
+      if (!isOverlay) try { compatTick(v.compat); } catch (e) { }
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load(); }
       if (!state.data) overlayNoSave();
