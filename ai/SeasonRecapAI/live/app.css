@@ -6243,7 +6243,7 @@ body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; positi
 .ypt-inl-stats { flex: 1 1 0; min-width: 0; }
 .ypt-inl-stats > h4:first-child { margin-top: 0; }
 .ypt-inl-h .ypt-inl-st { flex: 0 1 auto; }
-@container (max-width: 560px) { .ypt-inl-row { flex-direction: column; } .ypt-inl .ypt-field { flex: none; width: 100%; } }
+@container (max-width: 380px) { .ypt-inl-row { flex-direction: column; } .ypt-inl .ypt-field { flex: none; width: 100%; } }
 =======
 /* fan chat v2 (thread qfx1yn): overlay rows, alerts, BJ/manager/me badges */
 /* the chat keeps its height (jacob: taller), the newest line at the bottom; donations/subs pop up on the right */
@@ -6299,3 +6299,8 @@ html.overlay #ovRoot.cap p b { color: var(--acc, #ff5a4d); font-weight: 800; mar
 html.overlay #ovRoot.cap button { margin-left: 8px; font-size: 12.5px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; cursor: pointer; }
 html.overlay #ovRoot.cap.fade { opacity: 0; }
 >>>>>>> origin/claude/project-thread-e9b7e0
+
+.ypt-inl-stats .mtc-bh { padding: 4px 6px; margin: 0 0 4px; }
+.ypt-inl-stats .mtc-bh img, .ypt-inl-stats .mtc-bh .lg, .ypt-inl-stats .mtc-bh svg { display: none; }
+.ypt-inl-stats .mtc-bh span b { font-size: 11.5px; -webkit-line-clamp: 1; }
+.ypt-inl-stats .mtc-bar { padding-top: 1px; padding-bottom: 1px; min-height: 0; font-size: 12px; }
