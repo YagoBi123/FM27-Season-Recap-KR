@@ -296,7 +296,7 @@
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
       // v5.19: the 교체 bar and the 🏟️ half-time popup are ready during our match whatever screen is open (the popup opens itself at half-time).
-      try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
+      try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done && labOn()) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
       try { announce(prev, d); } catch (e) { }
       try { labTick(prev, d); } catch (e) { }
@@ -2531,6 +2531,10 @@
     });
   }
   // The FM <-> Yagobi window switching lives in mod-pitch (key yagobi.pitch, pop2); 설정 reads and sets it even before that module loads.
+  // v5.19 release: the in-match control set (window switch, 야고비 subs/tactics board/half-time popup that write to FM)
+  // is a beta for a later update. Off unless switched on in 설정 → 실험 기능; off means those mods never load.
+  function labOn() { try { return localStorage.getItem('yagobi.lab.inmatch') === '1'; } catch (e) { return false; } }
+  function labSet(on) { try { localStorage.setItem('yagobi.lab.inmatch', on ? '1' : '0'); } catch (e) { } if (!on && winSwOn()) winSwSet(false); }
   function winSwOn() { try { return (JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}).pop2 === true; } catch (e) { return false; } }
   function winSwSet(on) {
     try { if (window.YG && window.YG.winSwitch) { window.YG.winSwitch(on); } else { var c = JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}; c.pop2 = !!on; localStorage.setItem('yagobi.pitch', JSON.stringify(c)); if (!on && window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:off'); } } catch (e) { }
@@ -2554,8 +2558,9 @@
       + '<div class="ns-ingame" hidden><h3>게임 안 결산 창 <small class="ns-fh">FM 화면 위에 뜨는 야고비 창</small></h3><div class="seg">' + [['1', '켜기'], ['0', '끄기 (야고비에서만 보기)']].map(function (o) { return '<button type="button" data-nsingame="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'
       + '<p class="ns-tip ns-igtip">게임 안에서 <b class="ns-igkey">Ctrl+F6</b>을 누르면 FM 화면 위에 시즌 결산 창이 열려요. 시즌 중간(1월)·시즌 끝에는 저절로 뜨고, 업적을 따면 구석에 작은 알림도 떠요.<br><b>끄면</b> 이 단축키·자동 팝업·구석 알림이 모두 게임 안에 안 떠요. 같은 내용은 야고비의 <b>스토리 · 트로피룸 · 업적</b> 탭에서 그대로 볼 수 있고, 시즌 결산 파일도 계속 저장돼요. 바로 적용돼요.</p></div>'
       + '<h3>경기 화면</h3>' + '<label class="ns-row"><span class="ns-ic">⚽</span><span><b>경기가 시작되면 경기 화면으로 자동 전환</b><small>끝나면 보던 화면으로 돌아가요 · 왼쪽 메뉴 "경기 중"(G)으로 언제든 열 수 있어요</small></span><input type="checkbox" data-nskey="autogame"' + (gameAutoOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>'
-      + '<h3>FM과 같이</h3>' + '<label class="ns-row"><span class="ns-ic">🔁</span><span><b>경기 중 FM ↔ 야고비 창 자동 전환</b><small>3D 장면은 FM, 장면 사이와 하프타임은 야고비가 앞으로 와요 · 끄면 창은 직접 바꾸고 야고비는 보통 창으로 있어요 · 경기 중 "FM 화면 보기"를 누르면 다음 장면까지 FM 그대로</small></span><input type="checkbox" data-nssw="1"' + (winSwOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>' + '<label class="ns-row"><span class="ns-ic">🚀</span><span><b>FM 켜면 야고비도 같이 켜기</b><small>FM27을 켜면 몇 초 뒤 야고비 창이 열려요 · 이미 켜져 있으면 그대로</small></span><input type="checkbox" data-nsfm="fmstart"' + (fmPref('fmstart') ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + '<h3>FM과 같이</h3>' + (labOn() ? '' : '<!--') + '<label class="ns-row"><span class="ns-ic">🔁</span><span><b>경기 중 FM ↔ 야고비 창 자동 전환</b><small>3D 장면은 FM, 장면 사이와 하프타임은 야고비가 앞으로 와요 · 끄면 창은 직접 바꾸고 야고비는 보통 창으로 있어요 · 경기 중 "FM 화면 보기"를 누르면 다음 장면까지 FM 그대로</small></span><input type="checkbox" data-nssw="1"' + (winSwOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>' + (labOn() ? '' : '-->') + '<label class="ns-row"><span class="ns-ic">🚀</span><span><b>FM 켜면 야고비도 같이 켜기</b><small>FM27을 켜면 몇 초 뒤 야고비 창이 열려요 · 이미 켜져 있으면 그대로</small></span><input type="checkbox" data-nsfm="fmstart"' + (fmPref('fmstart') ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<label class="ns-row"><span class="ns-ic">🌙</span><span><b>FM 끄면 야고비도 같이 끄기</b><small>끄면 FM이 꺼졌을 때 "그냥 구경할까요?"를 물어봐요</small></span><input type="checkbox" data-nsfm="fmquit"' + (fmPref('fmquit') ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + '<h3>실험 기능 <small class="ns-fh">다음 업데이트에서 정식으로 나와요</small></h3>' + '<label class="ns-row"><span class="ns-ic">🧪</span><span><b>경기 중 야고비에서 FM 조작 (베타)</b><small>경기 중 교체 · 전술판 · 하프타임 팝업, 창 자동 전환을 켜요 · 아직 다듬는 중이라 기본은 꺼짐 · 바꾸면 다음 경기부터 적용돼요</small></span><input type="checkbox" data-nslab="1"' + (labOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<h3>선수 정보</h3>' + '<label class="ns-row"><span class="ns-ic">📈</span><span><b>시즌 성장 ▲▼ 보이기</b><small>스쿼드 표와 선수 정보에 이번 시즌 능력치 변화를 보여줘요 · 게임 화면에 보이는 능력치로 계산해요</small></span><input type="checkbox" data-nskey="sgrow"' + (sgOn() ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<div class="ns-capa" hidden><div class="ns-row ns-capah"><span class="ns-ic">🔍</span><span><b>CA/PA 보기</b><small>게임 속 숨겨진 현재 능력(CA)·잠재 능력(PA)이에요. 켜면 스쿼드 표에 숫자가 나와요 · 기본은 꺼짐</small></span></div><div class="seg ns-capas">' + [['off', '다 끄기'], ['ca', 'CA만 보기'], ['both', 'CA/PA 다 보기']].map(function (o) { return '<button type="button" data-nscapa="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + (ysDetected() ? '<div class="ns-row ns-capah"><span class="ns-ic">🧮</span><span><b>Yagobi Stat 모드</b><small>Yagobi Stat이 켜져 있어서 FM 평점이 곧 야고비 평점이에요. 켜면 평점을 하나만 보여줘요 · 끄면 FM·야고비 두 칸으로 따로 봐요</small></span></div><div class="seg ns-ysm">' + [['on', '켜기 (평점 하나)'], ['off', '끄기 (두 칸 따로)']].map(function (o) { return '<button type="button" data-nsysm="' + o[0] + '" class="' + ((ysMode() ? 'on' : 'off') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' : '')
@@ -2573,7 +2578,7 @@
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
     var onKey = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
-    ov.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-nssw')) { winSwSet(e.target.checked); return; } var fk = e.target.getAttribute && e.target.getAttribute('data-nsfm'); if (fk) { fmPrefSet(fk, e.target.checked); return; } var k = e.target.getAttribute && e.target.getAttribute('data-nskey'); if (k) set(k, e.target.checked); if (k === 'sgrow') { try { render(false, false); } catch (er) { } } });
+    ov.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-nslab')) { labSet(e.target.checked); toast('🧪', e.target.checked ? '경기 중 FM 조작(베타)을 켰어요' : '경기 중 FM 조작(베타)을 껐어요', '다음 경기부터 적용돼요'); return; } if (e.target.getAttribute && e.target.getAttribute('data-nssw')) { winSwSet(e.target.checked); return; } var fk = e.target.getAttribute && e.target.getAttribute('data-nsfm'); if (fk) { fmPrefSet(fk, e.target.checked); return; } var k = e.target.getAttribute && e.target.getAttribute('data-nskey'); if (k) set(k, e.target.checked); if (k === 'sgrow') { try { render(false, false); } catch (er) { } } });
     ov.onclick = function (e) {
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       var th = e.target.closest('[data-nstheme]'), zm = e.target.closest('[data-nszoom]');
@@ -5317,12 +5322,22 @@
         + gl.map(function (g) { var on = listen === g[0], tk = h.taken.split(',').indexOf(g[0]) >= 0; return row('<button type="button" class="mn-key' + (on ? ' on' : '') + '" data-khset="' + g[0] + '">' + (on ? '키 누르기…' : esc(h[g[0]])) + '</button>', esc(g[1]) + (tk ? ' <em class="kh-bad">다른 프로그램이 이미 쓰고 있어서 안 돼요. 다른 키로 바꿔 주세요.</em>' : '')); }).join('')
         + (note ? '<p class="kh-note">' + esc(note) + '</p>' : '')
         + '<div class="kh-acts"><button type="button" class="ghost" data-khreset>↺ 기본값 (' + HK_DEF.move + ' · ' + HK_DEF.hide + ')</button></div>'
-        + '<h4>🎮 게임 안 <small>FM 화면에서</small></h4>' + row('<kbd>' + esc(state.igKey || 'Ctrl+F6') + '</kbd>', '시즌 결산 창 열기 · 설정(⚙️) → 게임 안 결산 창에서 켜고 끄기')
+        + '<h4>🎮 게임 안 <small>FM 화면에서 · 눌러서 바꾸기</small></h4>' + row('<button type="button" class="mn-key' + (listen === 'ig' ? ' on' : '') + '" data-khset="ig">' + (listen === 'ig' ? '키 누르기…' : esc(state.igKey || 'Ctrl+F6')) + '</button>', '시즌 결산 창 열기 · 설정(⚙️) → 게임 안 결산 창에서 켜고 끄기')
+        + '<div class="kh-acts"><button type="button" class="ghost" data-khigreset>↺ 게임 안 기본값 (Ctrl+F6)</button></div>'
         + '<h4>🖱️ 그 밖에</h4>' + row('<kbd>?</kbd>', '이 단축키 창') + row('<kbd>Esc</kbd>', '열린 팝업 닫기') + row('<kbd>Alt</kbd> + 끌기', '경기 화면 패널 옮기기') + row('<kbd>Alt</kbd> + 오른쪽 클릭', '경기 화면 패널 설정')
         + '<p class="kh-tip">' + (window.chrome && window.chrome.webview ? '바꾼 키는 바로 적용되고 다음에 켜도 그대로예요.' : '어디서나 쓰는 키는 Yagobi 프로그램 안에서 열었을 때만 바꿀 수 있어요.') + '</p>';
     };
     draw();
     try { fetch('/api/ingame').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.key && !/^off$/i.test(j.key)) { state.igKey = j.key; draw(); } }).catch(function () { }); } catch (e) { }
+    // v5.19: the in-game key lives in the mod's config; /api/ingame?key= changes it and the game picks it up at once.
+    var hkSame = function (a, b) { var n = function (x) { return String(x || '').toUpperCase().split('+').map(function (p) { return p.trim(); }).sort().join('+'); }; return !!a && n(a) === n(b); };
+    var igSend = function (k) {
+      fetch('/api/ingame?key=' + encodeURIComponent(k), { method: 'POST' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (j && j.key) { state.igKey = j.key; note = hkSame(j.key, k) ? '게임 안 키를 ' + j.key + '로 바꿨어요. 바로 적용돼요.' : '그 키는 쓸 수 없어서 ' + j.key + '로 두었어요.'; }
+        else note = '게임이 꺼져 있어서 못 바꿨어요. FM을 켠 뒤에 다시 해 주세요.';
+        draw();
+      }).catch(function () { note = '게임이 꺼져 있어서 못 바꿨어요. FM을 켠 뒤에 다시 해 주세요.'; draw(); });
+    };
     var send = function (move, hide) { var h = hkNow(); saveJson('yagobi.hotkeys', { move: move, hide: hide, taken: h.taken }); if (!hostMessage('hotkeys:set:' + move + '|' + hide)) note = 'Yagobi 프로그램 밖이라 저장만 해 뒀어요.'; draw(); };
     var close = function () { window.__hkDraw = null; ov.remove(); document.removeEventListener('keydown', onKey, true); }, onKey = function (e) {
       if (listen) {
@@ -5331,7 +5346,12 @@
         if (/^(Control|Alt|Shift|Meta)$/.test(e.key)) return;
         var k = hkFrom(e); if (!k) { note = 'Ctrl이나 Alt를 누른 채로 글자 · 숫자 · F1~F12 중 하나를 눌러 주세요.'; return draw(); }
         var h = hkNow(), mine = listen, other = mine === 'move' ? 'hide' : 'move'; listen = null;
-        if (/^Ctrl\+F6$/i.test(k) || k === (state.igKey || '')) { note = k + '는 게임 안 결산 창 키라서 쓸 수 없어요.'; return draw(); }
+        if (mine === 'ig') {
+          if (hkSame(k, h.move) || hkSame(k, h.hide)) { note = k + '는 어디서나 쓰는 키라서 게임 안 키로 쓸 수 없어요.'; return draw(); }
+          if (hkSame(k, 'Ctrl+F11')) { note = 'Ctrl+F11은 결산 파일 만들기 키라서 쓸 수 없어요.'; return draw(); }
+          return igSend(k);
+        }
+        if (hkSame(k, state.igKey || 'Ctrl+F6')) { note = k + '는 게임 안 결산 창 키라서 쓸 수 없어요.'; return draw(); }
         var nv = { move: h.move, hide: h.hide }; note = '';
         if (h[other] === k) { nv[other] = h[mine]; note = k + '는 다른 단축키가 쓰던 키라서 서로 바꿨어요.'; }
         nv[mine] = k; return send(nv.move, nv.hide);
@@ -5343,6 +5363,7 @@
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       var b;
       if ((b = e.target.closest('[data-khset]'))) { listen = b.getAttribute('data-khset'); note = 'Ctrl이나 Alt를 누른 채로 키를 누르세요 · Esc = 취소'; return draw(); }
+      if (e.target.closest('[data-khigreset]')) { listen = null; return igSend('Ctrl+F6'); }
       if (e.target.closest('[data-khreset]')) { note = '기본값으로 되돌렸어요.'; return send(HK_DEF.move, HK_DEF.hide); }
       if (e.target.closest('[data-khmenu]')) { close(); openMenuEdit(); }
     };
@@ -16270,6 +16291,7 @@
     cleanName: cleanName, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName,
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu
+  window.YG.labOn = labOn;
   window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
   // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
   try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }
