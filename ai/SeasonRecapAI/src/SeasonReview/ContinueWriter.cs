@@ -67,6 +67,12 @@ namespace SeasonReview
                 if (_stage == Stage.Idle)
                 {
                     ContinueWrite.TakeStop(); // nothing to stop
+                    if (ContinueWrite.TakeFmAsk())
+                    {
+                        // FM's own auto-continue timers (FM's settings): a run and FM's timer pressing at once can tangle.
+                        var fm = Module();
+                        if (fm != null) { try { ContinueWrite.SetFmTimers(fm.SoftContinueTimerEnabled, fm.ForcedContinueTimerEnabled); } catch (Exception) { } }
+                    }
                     if (!ContinueWrite.HasPending) return;
                     _order = ContinueWrite.Take();
                     if (_order == null) return;

@@ -59,6 +59,13 @@ namespace SeasonReview
 
         public static string Status { get { lock (Gate) return _last; } }
 
+        // FM's own continue timers (auto-continue), read from FM's continue module when the page asks.
+        private static bool _fmAsk;
+        private static string _fm = "{\"known\":false}";
+        public static string FmTimers { get { lock (Gate) { _fmAsk = true; return _fm; } } }
+        public static bool TakeFmAsk() { lock (Gate) { var a = _fmAsk; _fmAsk = false; return a; } }
+        public static void SetFmTimers(bool soft, bool forced) { lock (Gate) _fm = "{\"known\":true,\"soft\":" + (soft ? "true" : "false") + ",\"forced\":" + (forced ? "true" : "false") + ",\"at\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "}"; }
+
         public static void Publish(string json) { lock (Gate) _last = json; }
 
         public static int NextSeq() { lock (Gate) return ++_seq; }
