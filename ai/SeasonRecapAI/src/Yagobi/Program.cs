@@ -109,7 +109,7 @@ namespace Yagobi
                         if (File.Exists(old)) File.Delete(old);
                         File.Move(file, old);
                     }
-                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " " + line + "\r\n", new System.Text.UTF8Encoding(false));
+                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + line + "\r\n", new System.Text.UTF8Encoding(false));
                 }
             }
             catch (Exception) { /* a diagnostic only */ }
