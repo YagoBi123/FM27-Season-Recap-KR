@@ -11870,12 +11870,20 @@
     var free = []; // minutes in which a man came on, each still free to pair with the starter he replaced
     L.forEach(function (p) { p._inj = false; p._cameOn = false; p._mtOff = false; p._for = null; });
     came.forEach(function (q) { var v = q.on != null && !isNaN(q.on) ? +q.on : mt(q); q._cameOn = true; if (v != null) free.push({ v: v, q: q }); });
+    // Two or more on in the same minute: each takes the starter whose position is nearest his own.
+    var sqp = {}; try { ((state.data && state.data.squad) || []).forEach(function (s) { sqp[cleanName(s.name)] = posName(s.pos) || ''; }); } catch (e) { }
+    var posOf = function (p) { var ps = ''; try { ps = mcBitPos(p) || ''; } catch (e) { } return ps || String(sqp[cleanName(p.name)] || '').split(/[ ,/]/)[0]; };
+    var best = function (p, v) {
+      var pp = MC_POS_ORDER[posOf(p)], k = -1, kd = 1e9;
+      free.forEach(function (f, i) { if (Math.abs(f.v - v) > 1) return; var fp = MC_POS_ORDER[posOf(f.q)], dd = pp == null || fp == null ? 50 : Math.abs(pp - fp) + (posOf(p) === posOf(f.q) ? -1 : 0); if (dd < kd) { kd = dd; k = i; } });
+      return k;
+    };
     // Starters with a minute: the ones without a card first (a booked man's minute is more often his card).
     starters.filter(function (p) { return mt(p) != null || p.off != null && !isNaN(p.off); })
       .sort(function (a, b) { return (a.yellow ? 1 : 0) - (b.yellow ? 1 : 0); })
       .forEach(function (p) {
-        if (p.off != null && !isNaN(p.off)) { p._mtOff = true; var k0 = free.findIndex(function (f) { return Math.abs(f.v - +p.off) <= 1; }); if (k0 >= 0) { free[k0].q._for = p; free.splice(k0, 1); } return; }
-        var v = mt(p), k = free.findIndex(function (f) { return Math.abs(f.v - v) <= 1; });
+        if (p.off != null && !isNaN(p.off)) { p._mtOff = true; var k0 = best(p, +p.off); if (k0 >= 0) { free[k0].q._for = p; free.splice(k0, 1); } return; }
+        var v = mt(p), k = best(p, v);
         if (k >= 0) { p._mtOff = true; free[k].q._for = p; free.splice(k, 1); }
       });
     // Second pass: a booked starter whose minute matched nobody may still be the one replaced later (the game moves
