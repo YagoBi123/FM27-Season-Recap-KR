@@ -15,6 +15,7 @@
     <GameReference Include="$(BepInExDir)/core/BepInEx.Unity.IL2CPP.dll" />
     <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Runtime.dll" />
     <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Common.dll" />
+    <GameReference Include="$(BepInExDir)/core/0Harmony.dll" />
     <GameReference Include="$(BepInExDir)/interop/Il2Cppmscorlib.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.CoreModule.dll" />
     <GameReference Include="$(BepInExDir)/interop/SI.UI.dll" />
