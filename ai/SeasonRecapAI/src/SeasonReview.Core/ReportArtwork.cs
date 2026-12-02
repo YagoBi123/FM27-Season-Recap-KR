@@ -167,7 +167,10 @@ namespace SeasonReview
                 // v5.0: the youth part shows every young player (faces from a regen face pack too, when installed).
                 .Concat(data.Players.Where(player => player.Age > 0 && player.Age <= 23).Select(player => player.PersonId))
                 .Concat(data.YouthPlayers.Select(player => player.PersonId))
-                .Concat(data.Shortlist.Select(player => player.PersonId));
+                .Concat(data.Shortlist.Select(player => player.PersonId))
+                // v5.19: the scouting pool's faces too (search list and scouting centre).
+                .Concat(data.SearchList.Select(player => player.PersonId))
+                .Concat(data.ScoutedList.Select(player => player.PersonId));
             var portraitIds = lineupIds.Append(mvpId)
                 .Concat(deals.Select(deal => deal.PersonId ?? data.PlayerId(deal.Player)))
                 .Concat(squadIds).OfType<uint>().Distinct().ToList();

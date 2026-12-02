@@ -41,7 +41,9 @@
   // Things a scout would ask for that the game does not show us yet. Kept visible so the user knows.
   var LATER = [['foot', '주발'], ['injury', '부상 없음'], ['lang', '언어'], ['permit', 'EU · 워크퍼밋'], ['loan', '임대 가능'], ['level', '리그 수준']];
   var VALUES = [0, 1e6, 3e6, 5e6, 10e6, 20e6, 40e6], WAGES = [0, 5e3, 10e3, 20e3, 40e3, 80e3];
-  var SCOPES = [['list', '영입 명단'], ['scouted', '스카우트한 선수'], ['search', 'FM 검색 결과']];
+  // v5.19: where the players come from is now the scouting screen's shared 출처 bar (📋 🔭 🔍 📼, app.js scSrcBar),
+  // so 추천 순위 · 후보 풀 · 키워드 · 말로 찾기 all search the same pool. The old scope row stays empty.
+  var SCOPES = [];
 
   function Q() {
     var q = S.scQ;
@@ -59,7 +61,6 @@
 
   function pool(d, M, q) {
     var L = M.list;
-    if (q.scope === 'scouted') L = L.filter(function (x) { return x.attrs && (x.raw.scoutBest || x.raw.scoutWorst); });
     return L.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; });
   }
 
@@ -146,7 +147,7 @@
     var right = '<div class="card"><h3>🎯 찾은 선수<small>' + rows.length + ' / ' + total + '명 · ' + (anyOn ? '조건에 맞춘 점수 순' : '종합 점수 순') + '</small></h3>'
       + (rows.length ? shown.map(function (r, i) {
         var pl = r.pl, b = board[pl.key], inCmp = cmp.indexOf(pl.key) >= 0, stg = b ? Y.SC_STAGES.filter(function (s) { return s[0] === b.st; })[0] : null;
-        return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 1) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + '</b><small>' + Y.scSub(pl) + (cm(pl) ? ' · ' + cm(pl) + 'cm' : '') + '</small>'
+        return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 1) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (Y.scSrcBadges && pl.src ? Y.scSrcBadges(pl) : '') + '</b><small>' + Y.scSub(pl) + (cm(pl) ? ' · ' + cm(pl) + 'cm' : '') + '</small>'
           + '<span class="sq-why">' + r.why.slice(0, 5).map(function (w) { return '<em class="' + w[0] + '">' + (w[0] === 'c' ? '✓ ' : '') + esc(w[1]) + '</em>'; }).join('') + r.miss.slice(0, 2).map(function (m) { return '<em class="x">✗ ' + esc(m) + '</em>'; }).join('') + '</span></div>'
           + '<div class="sc-num"><small>' + (pl.rating ? '평점 ' + Y.num(pl.rating, 2) : '기록 없음') + '</small><small>' + esc(Y.scMoneyText(pl)) + '</small></div>'
           + '<div class="sq-act"><button type="button" class="' + (inCmp ? 'on' : '') + '" data-sqcmp="' + esc(pl.key) + '" title="비교에 ' + (inCmp ? '들어 있어요' : '넣기') + '">⚖️</button><button type="button" class="' + (b && b.st !== 'watch' ? 'on' : '') + '" data-sqboard="' + esc(pl.key) + '" title="' + (stg ? '영입 보드: ' + stg[1] + (b.st === 'watch' ? ' · 누르면 스카우팅으로' : '') : '영입 보드에 넣기') + '">' + (stg && b.st !== 'watch' ? stg[2] : '📋') + '</button></div>'
