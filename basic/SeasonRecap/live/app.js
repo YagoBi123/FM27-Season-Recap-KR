@@ -13583,15 +13583,15 @@
     var X = B[which], other = B[which === 'fm' ? 'ys' : 'fm'], inOther = {}; other.forEach(function (s) { if (s.b) inOther[s.b.k] = 1; });
     var key = which === 'fm' ? 'fmA' : 'ysA', best = xiBest(X, key), lines = {}, nDiff = 0;
     X.forEach(function (s, i) { var t = MX_TIER[String(posName(s.pos) || '').toUpperCase()]; if (t == null) t = /GK/.test(s.role) ? 0 : /CB|FB/.test(s.role) ? 1 : /WB/.test(s.role) ? 2 : /DM/.test(s.role) ? 3 : /AM|W$/.test(s.role) ? 5 : /ST/.test(s.role) ? 6 : 4; (lines[t] = lines[t] || []).push({ s: s, i: i, side: mxSide(s, i) }); });
-    // A lone holding midfielder behind a lone central one reads as a pivot pair on one line (keeps the sheet symmetric).
-    if (lines[3] && lines[4] && lines[3].length === 1 && lines[4].length === 1) { lines[3] = lines[3].concat(lines[4]); lines[3].forEach(function (c, j) { c.side = j ? 1 : -1; }); delete lines[4]; }
+    // Every depth keeps its own line (a DM sits below a CM); a lone player stands where the game put him across the pitch.
     var tiers = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }), nT = tiers.length;
-    var TOP = 54, GAP = 98, BOT = 60, h = Math.max(440, TOP + (nT - 1) * GAP + BOT);
+    var TOP = 54, GAP = 102, BOT = 60, h = Math.max(440, TOP + (nT - 1) * GAP + BOT);
     var cells = [];
     tiers.forEach(function (t, r) {
       var row = lines[t].sort(function (a, b) { return a.side - b.side || a.i - b.i; }), xs = MX_X[row.length] || row.map(function (_, j) { return (j + 1) * 100 / (row.length + 1); });
       // Only wide players in a line of two (full-backs alone, wingers alone) sit out wide.
       if (row.length === 2 && row[0].side < 0 && row[1].side > 0 && /^(L|R)/.test(String(posName(row[0].s.pos)))) xs = [16, 84];
+      if (row.length === 1 && row[0].side) xs = [50 + Math.max(-1, Math.min(1, row[0].side)) * 16];
       var y = nT === 1 ? h / 2 : TOP + r * (h - TOP - BOT) / (nT - 1);
       row.forEach(function (c, j) {
         var s = c.s, st = ' style="left:' + xs[j] + '%;top:' + Math.round(y) + 'px"', pos = String(posName(s.pos) || '');
