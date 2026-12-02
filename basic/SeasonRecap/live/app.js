@@ -11859,20 +11859,35 @@
   // a starter look substituted). A starter only counts as taken off by it when a substitute came on in the same
   // minute, or he has no yellow card (a red card sends him off anyway).
   function mcMarkMt(list) {
+    // v5.18.4 (seen in the real game, 찰턴 v 울브스): the game lists the eleven starters first and then each man who
+    // came on. A "MatchTime" minute on a man past the first eleven is when he came on; on a starter it is when he went
+    // off, when he was booked, or when he got hurt. "Position" does not tell (live: a man taken off loses it; after
+    // the match: a starter keeps it), so a starter only counts as taken off when someone came on in that minute
+    // (one starter per man who came on), and a starter hurt with nobody on for him stays on, marked ✚ 부상.
     var mt = function (p) { var x = p && p.x || {}; return x.MatchTime != null && !isNaN(x.MatchTime) && +x.MatchTime > 0 ? +x.MatchTime : null; };
-    var subs = []; (list || []).forEach(function (q) { var x = q && q.x || {}; if (!q) return; if (q.on != null && !isNaN(q.on)) subs.push(+q.on); else if (!x.Position && mt(q) != null) subs.push(mt(q)); });
-    (list || []).forEach(function (p) { if (!p) return; var x = p.x || {}, v = mt(p); p._inj = false; if (!x.Position || v == null) { p._mtOff = false; return; } p._mtOff = !p.yellow || !!p.red || subs.some(function (s) { return Math.abs(s - v) <= 1; }); });
-    // v5.18.4 (seen in the real game): an injured starter also gets a minute in "MatchTime" while he is still on the
-    // pitch. With no substitute in that minute and no card he is hurt, not taken off: he stays in the eleven, marked
-    // ✚ 부상 so the manager can take him off. The game's injury incident (type 6) names him too when it is there.
+    var L = (list || []).filter(Boolean), starters = L.slice(0, 11), came = L.slice(11);
     var inj = state._mcInj || {};
-    var on = (list || []).filter(function (p) { return p && !(p.off != null && !isNaN(p.off)) && !p.red && p._mtOff !== true; }).length;
-    (list || []).forEach(function (p) {
-      if (!p || p.red || p.off != null && !isNaN(p.off)) return;
-      var x = p.x || {}, v = mt(p), named = inj[cleanName(p.name)] || inj[lastName(cleanName(p.name))];
-      if (!x.Position || v == null && !named) return;
-      if (v != null && subs.some(function (s) { return Math.abs(s - v) <= 1; })) return;
-      if (named || p._mtOff === true && !p.yellow && on < 11) { if (p._mtOff === true) on++; p._mtOff = false; p._inj = true; }
+    var free = []; // minutes in which a man came on, each still free to pair with the starter he replaced
+    L.forEach(function (p) { p._inj = false; p._cameOn = false; p._mtOff = false; p._for = null; });
+    came.forEach(function (q) { var v = q.on != null && !isNaN(q.on) ? +q.on : mt(q); q._cameOn = true; if (v != null) free.push({ v: v, q: q }); });
+    // Starters with a minute: the ones without a card first (a booked man's minute is more often his card).
+    starters.filter(function (p) { return mt(p) != null || p.off != null && !isNaN(p.off); })
+      .sort(function (a, b) { return (a.yellow ? 1 : 0) - (b.yellow ? 1 : 0); })
+      .forEach(function (p) {
+        if (p.off != null && !isNaN(p.off)) { p._mtOff = true; var k0 = free.findIndex(function (f) { return Math.abs(f.v - +p.off) <= 1; }); if (k0 >= 0) { free[k0].q._for = p; free.splice(k0, 1); } return; }
+        var v = mt(p), k = free.findIndex(function (f) { return Math.abs(f.v - v) <= 1; });
+        if (k >= 0) { p._mtOff = true; free[k].q._for = p; free.splice(k, 1); }
+      });
+    // Second pass: a booked starter whose minute matched nobody may still be the one replaced later (the game moves
+    // his minute to the substitution): pair the men left over with booked starters, latest first.
+    free.slice().sort(function (a, b) { return b.v - a.v; }).forEach(function (f) {
+      var p = starters.filter(function (s) { return !s._mtOff && mt(s) === f.v; })[0];
+      if (p) { p._mtOff = true; f.q._for = p; free.splice(free.indexOf(f), 1); }
+    });
+    starters.forEach(function (p) {
+      if (p._mtOff || p.red) return;
+      var named = inj[cleanName(p.name)] || inj[lastName(cleanName(p.name))];
+      if (named || mt(p) != null && !p.yellow) p._inj = true;
     });
   }
   function mcMen(list, n, d, conceded, scored, live) {
@@ -11882,9 +11897,12 @@
     // v5.17.1: a starter taken off goes to the bottom (dimmed) and the man who came on keeps the place in the shape,
     // so the eleven on the pitch are always shown first and nobody on the pitch is cut off.
     mcMarkMt(list);
-    var mcGone = function (p) { var x = p.x || {}; return p.off != null && !isNaN(p.off) || x.Position && p._mtOff === true; };
-    var mcCame = function (p) { var x = p.x || {}; return p.on != null && !isNaN(p.on) || !x.Position && x.MatchTime != null && !isNaN(x.MatchTime) && +x.MatchTime > 0; };
+    var mcGone = function (p) { return p.off != null && !isNaN(p.off) || p._mtOff === true; };
+    var mcCame = function (p) { return p.on != null && !isNaN(p.on) || p._cameOn === true; };
     var men = (list || []).map(function (p, i) { var ps = mcBitPos(p) || by[cleanName(p.name)] || '', o = MC_POS_ORDER[ps]; return { p: p, i: i, ps: ps, o: o != null ? o : null, gone: mcGone(p) }; });
+    // v5.18.4: a man who came on takes the place of the starter he replaced (FM's own line-up does the same).
+    var byName = {}; men.forEach(function (m) { byName[m.p.name] = m; });
+    men.forEach(function (m) { var f = m.p._for && byName[m.p._for.name]; if (f && !m.gone) { if (!m.ps) m.ps = f.ps; m.o = f.o != null ? f.o : m.o; m.i = f.i + 0.1; } });
     // A player we cannot place keeps the spot the game listed him in.
     men.forEach(function (m, k) { if (m.o == null) { var prev = men.slice(0, k).reverse().filter(function (x) { return x.o != null; })[0]; m.o = prev ? prev.o + 0.5 : 5.5; } });
     men = men.sort(function (a, b) { return (a.gone ? 1 : 0) - (b.gone ? 1 : 0) || a.o - b.o || a.i - b.i; }).slice(0, Math.max(n || 14, men.filter(function (m) { return !m.gone; }).length)).map(function (m) { m.p._gone = m.gone; m.p._came = !m.gone && mcCame(m.p); m.p._ps = m.ps; m.p._sq = sq[cleanName(m.p.name)] || null; m.p._fm = formOf[cleanName(m.p.name)] || null; return m.p; });
