@@ -19,6 +19,17 @@
     setTimeout(done, 2500);
   })();
   function preset() { var c = window.YG_YSTAT; return c && D.tabs[c.preset] ? c.preset : 'stock'; }
+  // Which formula was in the game when a match was played: a small history per career, one entry each time the
+  // formula is seen to change ({p, from: game date when first seen}). A match counts for the entry it comes after.
+  function histKey(d) { return 'yagobi.ystathist.' + (d.career || d.club || ''); }
+  function loadH(k) { try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function presetFor(d, r) {
+    var k = histKey(d), H = loadH(k), cur = preset(), gd = String(d.gameDate || '').slice(0, 10);
+    if ((!H.length || H[H.length - 1].p !== cur) && /^\d{4}-\d{2}-\d{2}$/.test(gd)) { H.push({ p: cur, from: gd }); try { localStorage.setItem(k, JSON.stringify(H.slice(-40))); } catch (e) { } }
+    var md = String(r.date || '').slice(0, 10), hit = null;
+    H.forEach(function (h) { if (md && md > h.from) hit = h.p; });
+    return hit ? { p: hit, known: true } : { p: cur, known: false };
+  }
   function n(v) { v = +v; return isFinite(v) ? v : 0; }
   function posOf(p) { var v = Math.floor(n((p.x || {}).Position)) % 32768; for (var i = 0; i < BITS.length; i++) if (v & BITS[i][0]) return BITS[i][1]; return ''; }
   function mins(p) { var x = p.x || {}, mt = x.MatchTime; if (mt == null) return 90; mt = n(mt); return x.Position ? Math.max(1, Math.min(90, mt)) : Math.max(1, 90 - mt); }
@@ -92,12 +103,12 @@
     }
     css();
     var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, men = (mh ? r.hMen : r.aMen) || [];
-    var sc = n(mh ? r.hs : r['as']), conc = n(mh ? r['as'] : r.hs), pre = preset();
+    var sc = n(mh ? r.hs : r['as']), conc = n(mh ? r['as'] : r.hs), PF = presetFor(d, r), pre = PF.p;
     var L = men.map(function (p) { return { p: p, e: explain(p, sc, conc, pre) }; }).filter(function (o) { return o.e; });
     if (!L.length) return '';
     L.sort(function (a, b) { return (b.e.actual || b.e.calc) - (a.e.actual || a.e.calc); });
     var skipped = men.length - L.length;
-    return '<div class="ys-wrap"><h4><span>🧮 평점 해설</span><small><span class="ys-tag ' + PRE[pre][1] + '">' + PRE[pre][0] + '</span></small></h4>'
+    return '<div class="ys-wrap"><h4><span>🧮 평점 해설</span><small><span class="ys-tag ' + PRE[pre][1] + '"' + (PF.known ? '' : ' title="이 경기 때 어떤 공식이었는지 기록이 없어서 지금 공식으로 계산했어요"') + '>' + PRE[pre][0] + (PF.known ? '' : ' · 지금 공식') + '</span></small></h4>'
       + L.map(function (o) { return rowHtml(o.p, o.e); }).join('')
       + '<p class="ys-note">막대: 초록 = 올린 기록 · 빨강 = 깎은 기록 · 회색 = 기록에 없는 게임 속 보너스. 모두 받는 출전 시간 보정은 막대에서 빼고, 줄을 누르면 전부 보여요.' + (skipped ? ' 교체 선수 ' + skipped + '명은 포지션 정보가 없어 빠졌어요.' : '') + '</p></div>';
   }
