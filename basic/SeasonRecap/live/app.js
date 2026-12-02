@@ -13561,10 +13561,11 @@
       + '<span class="bx-t a">' + mcLogo(m.awayLogo, m.away) + '<b>' + esc(m.away) + '</b><b class="cd">' + esc(sbxCode(m.away)) + '</b>' + rc(false) + '</span>'
       + '<span class="bx-clk' + (P ? ' pso' : '') + '">' + (live && !P ? '<u></u>' : '') + clk + (m.stage ? '<s>' + esc(m.stage) + '</s>' : '') + '</span>'
       + (pos != null ? '<span class="bx-pos" style="--p:' + pos + '%"><b>' + pos + '%</b><i><u></u></i><small>점유율</small><b>' + (100 - pos) + '%</b></span>' : '')
-      + '<div class="bx-g sb-g h">' + (gh || '') + '</div><div class="bx-g sb-g a">' + (ga || '') + '</div>' + (function () {
+      + (function () {
+        // the event lower-third (or a VAR chip) is laid over its own team's scorer plate for a few seconds; the plate keeps its size
         var vh = now < (bq.vh || 0), va = now < (bq.va || 0), chip = function (side) { return '<div class="sbx-lt ' + side + ' k-var"><i class="var-i">VAR</i><b>골 취소</b><span>비디오 판독</span></div>'; };
-        var keep = lt && !/sbx-lt add/.test(lt) && !(vh && /sbx-lt h/.test(lt)) && !(va && /sbx-lt a/.test(lt));
-        return (keep ? lt : '') + (vh ? chip('h') : '') + (va ? chip('a') : '');
+        var L = lt && !/sbx-lt add/.test(lt) ? lt : '', lh = vh ? chip('h') : /sbx-lt h/.test(L) ? L : '', la = va ? chip('a') : /sbx-lt a/.test(L) ? L : '';
+        return '<div class="bx-g sb-g h' + (lh ? ' has-lt' : '') + '">' + (gh || '') + lh + '</div><div class="bx-g sb-g a' + (la ? ' has-lt' : '') + '">' + (ga || '') + la + '</div>';
       })() + '</div>';
   }
   // ══ Big match mode (jacob 2026-12-02 "라이벌전 좋다 결승이나 그럴때도"): derbies, finals, title and survival deciders,

@@ -5232,3 +5232,28 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 /* 만든 기회: bigger, clearer dots */
 .ccd { height: 18px !important; gap: 4px !important; } .ccd > i { width: 11px !important; height: 11px !important; }
 .ccd > b { font-size: 11px; font-weight: 900; } .ccd .z { opacity: .35; }
+/* scorers sit in a plate right under their own team's band (jacob 2026-12-02 "골 넣은 거 팀 이름 밑으로, 지금은 튀어나온 느낌") */
+.bx:not(.scr) { grid-template-areas: "th dh em da ta" "gh ck ck ck ga" "ps ps ps ps ps"; }
+.bx:not(.scr) > .bx-g { align-self: start; justify-self: stretch; margin: 0; padding: 5px 16px 6px; display: flex !important; flex-wrap: wrap; align-content: flex-start; gap: 2px 14px; min-height: 30px; max-height: none !important; overflow: visible;
+  background: linear-gradient(180deg, rgba(0,0,0,.34), rgba(0,0,0,.18)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); font-size: 13px; line-height: 1.45; }
+.bx:not(.scr) > .bx-g.h { justify-content: flex-end; text-align: right; border-radius: 0 0 0 10px; margin-left: 16px; padding-right: 22px; }
+.bx:not(.scr) > .bx-g.a { justify-content: flex-start; text-align: left; border-radius: 0 0 10px 0; margin-right: 16px; padding-left: 22px; }
+.bx:not(.scr) > .bx-g:empty { display: flex !important; }
+.bx:not(.scr) > .bx-g:empty::after { content: ""; }
+.bx:not(.scr) > .bx-g > span { display: inline-flex !important; align-items: baseline; gap: 4px; white-space: nowrap; }
+.bx:not(.scr) > .bx-g > span > i { color: var(--sb-acc, #ffd23f); font-weight: 900; }
+.bx:not(.scr) > .bx-g b { color: #fff !important; }
+.bx:not(.scr) > .bx-g small { opacity: .7; }
+/* the event lower-third covers its own team's plate for a few seconds (plate keeps its size, board keeps its height) */
+.bx > .bx-g { position: relative; }
+.bx > .bx-g > span.as { flex-basis: auto !important; width: auto !important; }
+.bx > .bx-g > .sbx-lt { position: absolute; inset: 0; z-index: 3; max-width: none; margin: 0; display: flex !important; align-items: center; gap: 8px; padding: 0 16px; border-radius: inherit; font-size: 13px; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.bx > .bx-g.h > .sbx-lt { justify-content: flex-end; padding-right: 22px; } .bx > .bx-g.a > .sbx-lt { justify-content: flex-start; padding-left: 22px; }
+.bx > .bx-g > .sbx-lt .mtc-crest { width: 20px !important; height: 20px !important; flex: none; }
+.bx > .bx-g > .sbx-lt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bx.scr > .bx-g > .sbx-lt { border-radius: 8px; }
+.bx > .bx-g, .bx > .bx-g > .sbx-lt { direction: ltr !important; }
+.bx > .bx-g > .sbx-lt { width: auto; justify-self: auto; background: var(--sb-box, #0f1626); }
+.bx.scr > .bx-g > .sbx-lt { inset: 0 auto auto auto; width: max-content; padding: 6px 14px; }
+.bx.scr > .bx-g.h > .sbx-lt { right: 0; } .bx.scr > .bx-g.a > .sbx-lt { left: 0; }
+.bx.scr > .bx-g > .sbx-lt { background: #0a1433 !important; box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 0 0 1px rgba(169,200,255,.35); z-index: 5; }
