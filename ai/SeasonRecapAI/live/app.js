@@ -2612,6 +2612,13 @@
     }
   } catch (e) { }
   function hostMessage(text) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(text); return true; } } catch (e) { } return false; }
+  // v5.18.6: Yagobi over the match does not take the activation from FM (FM greys out when it gets it back); a text box
+  // asks for the keyboard when it gets the focus, and gives it back when it loses it.
+  (function () {
+    function isText(el) { return el && (el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|color|file)$/i.test(el.type || ''))); }
+    document.addEventListener('focusin', function (e) { if (isText(e.target)) hostMessage('kbd:on'); }, true);
+    document.addEventListener('focusout', function (e) { if (isText(e.target)) hostMessage('kbd:off'); }, true);
+  })();
   // Two small sizes: the very small strip ("tiny") and the mini card; the full window is the third.
   function miniSize() { try { return localStorage.getItem('yagobi.miniSize') === 'tiny' ? 'tiny' : 'card'; } catch (e) { return 'card'; } }
   function toggleMini(on) {
@@ -7561,6 +7568,8 @@
   // A pack after a match: cards face down, turned one by one.
   function packPopup(d) {
     if (state.packOpen || !popOn('pack')) return;
+    // v5.18.6: never over a live match (it covered the 경기 중 screen between clips); the pack waits for the final whistle.
+    try { var lmP = d && d.liveMatch && d.liveMatch.match; if (lmP && lmP.live && !lmP.done) return; } catch (e) { }
     var S = cardsAll(d), keys = (S.packs || []).slice(), all = {}; S.list.forEach(function (c) { all[c.k] = c; });
     var cards = keys.map(function (k) { return all[k]; }).filter(Boolean); if (!cards.length) return;
     S.packs = []; saveJson(cardsKey(d), S);
@@ -12451,6 +12460,19 @@
     if (coachCfg().tone === 'short') return pick.length > 40 ? sc + (k === 'conceded' ? ' 실점.' : ' 골.') : pick;
     return k === 'conceded' ? coachVoice(pick) : coachWrap({ text: pick, short: sc }, seed);   // no cheerful closer after a goal against
   }
+  // ── v5.18.7 big match mode (jacob approved for derbies, finals and other big games): the scoreboard thread's shared
+  // signal YG.bigMatch(d) → {kind, label, heat}. On those days the 비서 hypes the kick-off, reacts harder to goals and
+  // has a full-time line of its own. The short tone keeps its few words.
+  function coBigM(d) { try { var f = window.YG && window.YG.bigMatch, b = typeof f === 'function' ? f(d) : null; return b && b.kind && coachCfg().tone !== 'short' ? b : null; } catch (e) { return null; } }
+  var BIG_LINES = {
+    hype: { derby: '{lab}예요. 오늘은 승점 3점이 아니라 자존심이 걸렸어요. 첫 경합부터 밀리지 마요.', final: '결승전이에요. 여기까지 온 게 다 오늘을 위해서였어요. 90분만 더 같이 가요.', semi: '준결승이에요. 이기면 결승이에요. 실수 하나가 크니까 집중해요.', playoff: '플레이오프예요. 한 경기에 시즌이 걸렸어요. 침착하게 가요.', title: '우승 경쟁 맞대결이에요. 오늘 이기면 판이 바뀌어요.', survival: '잔류 싸움이에요. 오늘 승점이 시즌을 정해요. 끝까지 버티는 쪽이 이겨요.', euroko: '유럽 대회 토너먼트예요. 오늘 밤은 오래 기억될 거예요.', any: '{lab}이에요. 오늘은 평소보다 한 발 더 뛰어요.' },
+    goal: { derby: '{opp} 상대로 골이에요!! {us}-{ts}! 오늘 이 동네 주인은 우리예요.', final: '결승전 골이에요!! {us}-{ts}! 트로피가 보이기 시작했어요.', any: '{lab}에서 골이에요!! {us}-{ts}! 이 골은 오래오래 얘기될 거예요.' },
+    conceded: { derby: '{opp}한테 먹혔어요, {us}-{ts}. 이대로는 못 끝내요. 바로 다시 가요.', final: '결승에서 실점이에요, {us}-{ts}. 아직 시간 있어요. 고개 들어요.', any: '실점이에요, {us}-{ts}. 큰 경기는 원래 한 번씩 흔들려요. 다음 5분만 단단하게 버텨요.' },
+    W: { derby: '{lab} 승리예요! {sc}! 오늘 밤은 마음껏 자랑해도 돼요.', final: '우승이에요!! {sc}! 감독님, 우리가 해냈어요.', any: '{lab}에서 {sc} 승리예요! 이런 날을 위해 여기 있는 거죠.' },
+    L: { derby: '{sc}… {lab}에서 진 건 정말 아파요. 다음 맞대결 날짜부터 적어 둘게요.', final: '{sc}, 결승에서 졌어요. 여기까지 온 것도 대단해요. 다음엔 꼭 들어 올려요.', any: '{sc}. 큰 경기라 더 아프네요. 오늘은 푹 쉬고 다시 준비해요.' },
+    D: { final: '{sc}, 끝까지 갔네요. 결과가 어떻든 오늘은 정말 잘 싸웠어요.', any: '{sc}. {lab}에서 비긴 건 나쁘지 않아요. 다음엔 가져와요.' }
+  };
+  function bigLine(kind, B, x, seed) { var L = BIG_LINES[kind]; if (!L || !B) return ''; var t = L[B.kind] || L.any; if (!t) return ''; if (kind === 'hype' && B.heat >= 3) t = '감독님, 드디어 그날이에요! ' + t; x = x || {}; x.lab = B.label || '큰 경기'; var tx = coachVoice(coachFill(t, x)); return kind === 'conceded' || kind === 'L' ? emoTrim(coachFlavor(tx)) : coachEmo(tx, seed || 0); }
   function coachH2H(d, m, mh) {
     var opp = cleanName(mh ? m.away : m.home), key = function (n) { return String(cleanName(n) || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, ''); }, ok = key(opp); if (!ok) return null;
     var today = String(m.date || d.gameDate || '').slice(0, 10), L = (loadJson(matchLogKey(d), []) || []).filter(function (g) { return g && g.res && key(g.opp) === ok && String(g.date || '').slice(0, 10) !== today; });
@@ -12495,6 +12517,8 @@
       }
       // v5.18.6 (jacob picked "지난 맞대결 기억"): just after kick-off, once a match, the 비서 brings up the last meeting
       // with today's opponent from the matches Yagobi has kept (result, where, and a run against them when there is one).
+      var BM = coBigM(d);
+      if (!ev && BM && !cur.hype && min <= 4 && m.playing !== 'False') { cur.hype = 1; var hy = bigLine('hype', BM, { opp: cleanName(mh ? m.away : m.home) }, min); if (hy) ev = { k: 'bighype', cls: 'goal', title: BM.label || '빅매치', text: hy }; }
       if (!ev && !cur.h2h && min >= 1 && min <= 8 && c.freq !== 'goal' && m.playing !== 'False') { cur.h2h = 1; try { var hh = coachH2H(d, m, mh); if (hh) ev = { k: 'h2h', cls: 'chat', title: '지난 맞대결', text: hh.text, h2h: hh.form }; } catch (e) { diagNote('h2h ' + e); } }
       // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
       try { cur.tips = coachTips(d, m); } catch (e) { cur.tips = []; diagNote('tips ' + e); }
@@ -12527,6 +12551,7 @@
     } catch (e) { }
     if (!isOverlay) { try { advPay(d, m, mh); } catch (e) { diagNote('advpay ' + e); } }
     if (!ev) return null;
+    if (!ev.text && (ev.k === 'goal' || ev.k === 'conceded') && coBigM(d)) { var bx = { us: us, ts: ts, min: min, opp: cleanName(mh ? m.away : m.home) }; ev.text = bigLine(ev.k, coBigM(d), bx, min + us + ts); }
     if (!ev.text && (ev.k === 'goal' || ev.k === 'lead2') && gpackOn()) { var gp = GOAL_PACK[(min + us * 7 + ts) % GOAL_PACK.length]; x.us = us; x.ts = ts; ev.text = coachEmo(coachVoice(coachFill(gp, x)), min); ev.title = '골 세리머니'; }
     if (!ev.text) { try { ev.text = coachEventLine(d, m, mh, ev.k, x); } catch (e) { ev.text = ''; } if (!ev.text) ev.text = coachLine(ev.k, x, min + us * 3 + ts); }
     if (!ev.when) ev.when = min + "'";
@@ -15180,14 +15205,15 @@
   // ── v5.18.6 (jacob picked 2 and 3): 오늘의 한마디 카드 after every match, the season recap built from them, and
   // Y코인 for advice that was taken and worked (a little, with a day's limit; derbies, finals and play-offs pay double).
   function coCards(d) { var a = loadJson(careerKey(d, 'cocards'), null); return Array.isArray(a) ? a : []; }
-  function coBig(d, m) { var opp = cleanName(mnMineHome(d, m) ? m.away : m.home), rv = d && d.extras && d.extras.rival && d.extras.rival.team; return !!(rv && cleanName(rv) === opp) || /결승|final|플레이오프|play-?off/i.test(String(m.stage || '') + ' ' + String(m.comp || '')); }
+  function coBig(d, m) { if (coBigM(d)) return true; var opp = cleanName(mnMineHome(d, m) ? m.away : m.home), rv = d && d.extras && d.extras.rival && d.extras.rival.team; return !!(rv && cleanName(rv) === opp) || /결승|final|플레이오프|play-?off/i.test(String(m.stage || '') + ' ' + String(m.comp || '')); }
   function coCardMake(d, m, mh, us, ts, ux, tx) {
     if (!d || !m) return; var A = coCards(d), id = mcId(m); if (A.some(function (c) { return c.id === id; })) return;
     var res = us > ts ? 'W' : us < ts ? 'L' : 'D', men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.rating != null && !isNaN(p.rating); });
     var mvp = men.sort(function (a, b) { return b.rating - a.rating; })[0], r = advAll(d).filter(function (x) { return x.id === id; })[0], hit = 0, n = 0;
     if (r) r.it.forEach(function (x) { if (x.gf != null) { n++; if (x.ga === 0 || x.gf > x.ga) hit++; } });
     var q = coachLine(res === 'W' ? 'postW' : res === 'L' ? 'postL' : 'postD', { sc: us + '-' + ts }, A.length);
-    if (res === 'W' && ts === 0 && coBig(d, m)) q = coachEmo(coachVoice((coBig(d, m) ? '큰 경기에서 ' : '') + '클린시트 승리예요! 오늘은 오래 기억할게요.'), A.length);
+    var BMc = coBigM(d); if (BMc) { var bq = bigLine(res, BMc, { sc: us + '-' + ts, opp: cleanName(mh ? m.away : m.home) }, A.length); if (bq) q = bq; }
+    else if (res === 'W' && ts === 0 && coBig(d, m)) q = coachEmo(coachVoice((coBig(d, m) ? '큰 경기에서 ' : '') + '클린시트 승리예요! 오늘은 오래 기억할게요.'), A.length);
     var pay = loadJson(careerKey(d, 'coadvpay'), {}) || {};
     A.push({ id: id, date: String(m.date || d.gameDate || '').slice(0, 10), season: d.season || '', opp: cleanName(mh ? m.away : m.home), home: !!mh, comp: m.comp || '', big: coBig(d, m), us: us, ts: ts, res: res, xg: [ux == null ? null : +(+ux).toFixed(2), tx == null ? null : +(+tx).toFixed(2)], q: q, hit: hit, n: n, mvp: mvp ? { n: cleanName(mvp.name), r: +mvp.rating } : null, coin: (pay.byMatch || {})[id] || 0 });
     if (A.length > 400) A = A.slice(-400); saveJson(careerKey(d, 'cocards'), A);
