@@ -604,7 +604,8 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
-                else if (message == "pop:on" || message == "pop:keep") Pop(true);
+                else if (message == "pop:on") Pop(true);
+                else if (message == "pop:keep") { if (_popped) _popKeep = DateTime.UtcNow; } // only keeps a pop alive; never brings Yagobi back after the user chose FM
                 else if (message == "pop:off") Pop(false);
                 else if (message == "pop:fm") FmFront();
                 else if (message == "glue:on") Glue();

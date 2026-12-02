@@ -346,6 +346,8 @@
     popOff(); launcher(); cfgPop(false); tip(null);
   }
   function popOn() { if (S.popped) return; if (host('pop:on')) { S.popped = true; S.popKeep = Date.now(); } }
+  // Other screens (the half-time popup's FM checklist) can hand the front back to FM.
+  window.YG = window.YG || {}; window.YG.fmFront = function () { S.popped = false; return host('pop:fm'); };
   function popOff() { if (!S.popped) return; S.popped = false; host('pop:off'); }
   setInterval(function () { if (S.popped && S.open) host('pop:keep'); }, 5000);
 
@@ -427,11 +429,13 @@
     if (cfg().pop && !isOverlayPage && m) { var fl = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].map(function (v) { return v === 'True' ? 1 : v === 'False' ? 0 : '-'; }).join('') + (S.hl ? ' hl' : '') + (running ? ' run' : ''); if (fl !== S.flLog) { S.flLog = fl; host('log:' + (m.time || '') + ' ovw/hl/rep/play/com/ban=' + fl); } }
     // v5.18.5: FM's own screen flags decide it at once (no holds). overview=True with the clock running = between clips
     // (Yagobi up, no focus taken); a 3D clip playing (highlight, not overview) = FM to the front, even when the user was in
-    // Yagobi (it hands focus back to FM, unless the user is typing in Yagobi). Paused / half time / team talk: left alone.
+    // Yagobi (it hands focus back to FM, unless the user is typing in Yagobi). Half-time: Yagobi up. Paused / tactics: FM.
     if (cfg().pop && !isOverlayPage) {
       if (live) host('glue:on'); // FM and Yagobi keep together in the window order (Alt+Tab)
-      var ph = !live ? '' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
-      if (ph === 'between') { if (!S.popped) popOn(); else host('pop:keep'); }
+      // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
+      var ht = live && !running && /^45:00/.test(String(m.time || ''));
+      var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
+      if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { host('pop:on'); S.popped = true; } else if (S.popped) host('pop:keep'); }
       else if (ph === 'clip') { if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
       else popOff();
       S.phase = ph;
