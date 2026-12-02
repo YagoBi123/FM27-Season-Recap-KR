@@ -11952,8 +11952,8 @@
       + '<div class="mgm-b"><div class="mgm-g"><svg viewBox="0 0 200 104" aria-hidden="true"><defs><linearGradient id="mgmG" x1="0" x2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset=".5" stop-color="rgba(255,255,255,.25)"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs>'
       + '<path d="' + arc(-80, 80) + '" class="trk"/><path d="' + arc(-80, 80) + '" class="grd"/><path d="' + fill + '" class="fil"/>' + ticks
       + '<g class="ndl" style="--a0:' + a0 + 'deg;--a1:' + ang + 'deg"><line x1="100" y1="92" x2="100" y2="26"/><circle cx="100" cy="92" r="7"/><circle cx="100" cy="92" r="2.6" class="hub"/></g></svg>'
-      + '<span class="mgm-l t">상대</span><span class="mgm-l u">우리</span><div class="mgm-who"><b>' + who + '</b>' + (side !== 'e' ? '<i>' + pct + '%</i>' : '') + '</div></div>'
-      + '<div class="mgm-s">' + row('슈팅', sU, sT) + row('기회', cU, cT) + row('xG', xU, xT, function (x) { return num(x, 2); }) + row('점유', po, 100 - po, function (x) { return x + '%'; }) + '</div></div></div>';
+      + '<span class="mgm-l t">' + mcLogo(mineHome ? m.awayLogo : m.homeLogo, mineHome ? m.away : m.home) + '상대</span><span class="mgm-l u">우리' + mcLogo(mineHome ? m.homeLogo : m.awayLogo, mineHome ? m.home : m.away) + '</span><div class="mgm-who"><b>' + who + '</b>' + (side !== 'e' ? '<i>' + pct + '%</i>' : '') + '</div></div>'
+      + '<div class="mgm-s"><div class="mgm-th"><span class="t">' + mcLogo(mineHome ? m.awayLogo : m.homeLogo, mineHome ? m.away : m.home) + '<b>' + esc((mineHome ? m.away : m.home) || '상대') + '</b></span><span class="u"><b>' + esc((mineHome ? m.home : m.away) || '우리') + '</b>' + mcLogo(mineHome ? m.homeLogo : m.awayLogo, mineHome ? m.home : m.away) + '</span></div>' + row('슈팅', sU, sT) + row('기회', cU, cT) + row('xG', xU, xT, function (x) { return num(x, 2); }) + row('점유', po, 100 - po, function (x) { return x + '%'; }) + '</div></div></div>';
   }
   function mcPeriodChart(m, pts, mineHome, o) {
     pts = pts || []; if (pts.length < 3) return ''; o = o || {};
