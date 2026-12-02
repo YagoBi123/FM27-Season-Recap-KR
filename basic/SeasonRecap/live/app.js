@@ -577,7 +577,7 @@
       if (!B.overall && !S.overall) return '<div class="kpi kpi-pace"><span>시즌 페이스</span><strong class="num">' + (s.pace != null ? '약 ' + num(s.pace) + '점' : '–') + '</strong><em>' + (s.played ? '경기당 ' + num(s.ppg, 2) + '점' : '') + '</em></div>';
       return '<div class="kpi kpi-go kpi-board" data-go="fans" title="눌러서 팬 화면 보기"><span>이사회 · 팬</span>' + row('🏛', '이사회', B) + row('📣', '서포터', S) + (F && F.label ? '<em>팬 분위기 ' + esc(F.label) + (F.mood != null ? ' · ' + Math.round(F.mood) : '') + '</em>' : '<em>올리면 평가 전체</em>') + '</div>';
     })();
-    try { var rv = rivalKpi(d); if (rv) kPace = rv; } catch (e) { }
+    try { var rv = rivalKpi(d); if (rv) kPace = rivPos() === 'goal' ? '' : rv; } catch (e) { }
     // v5.17.1 (jacob's layout): the budget is a small chip on the right of the coach's word, not its own tile.
     var moneyChip = '';
     if (hasMoney) {
@@ -760,14 +760,24 @@
       + (rows || '<p class="rk-ok">✅ 지금은 다 쌩쌩해요. 그대로 가도 돼요.</p>') + '<em>' + (injN ? '🩹 부상 ' + injN + '명 · ' : '') + '눌러서 전체 보기 →</em></div>';
   }
   // v5.16.5: the rival radar: the teams just around us (2nd and 3rd when we lead), the gap and how they are going.
-  function rivalKpi(d) {
+  // v5.18.0 (jacob: "둘중 보고싶은거 정할수있게"): the rival radar sits on its own card or in the corner of the season goal.
+  function rivPos() { try { return localStorage.getItem('yagobi.rivpos') === 'goal' ? 'goal' : 'card'; } catch (e) { return 'card'; } }
+  function rivSwap(to) { return '<u class="rr-swap" data-rivpos="' + to + '" title="' + (to === 'goal' ? '시즌 목표 칸 안으로 옮기기' : '따로 카드로 보기') + '">⇄</u>'; }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-rivpos]') : null; if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    try { localStorage.setItem('yagobi.rivpos', b.getAttribute('data-rivpos')); } catch (er) { }
+    try { if (state.data) renderNow(state.data); } catch (er) { }
+  }, true);
+  function rivalKpi(d, mini) {
     var T = (d.table || []).filter(function (r) { return r.points != null; }), me = T.filter(function (r) { return r.mine; })[0]; if (!me || T.length < 4) return '';
     var i = T.indexOf(me), pick = me.pos === 1 ? T.slice(1, 3) : [T[i - 1], T[i + 1]].filter(Boolean);
     var f5 = function (f) { f = String(f || '').slice(-5); return f ? '<span class="rr-f">' + f.split('').map(function (c) { var k = /W|승/.test(c) ? 'w' : /D|무/.test(c) ? 'd' : /L|패/.test(c) ? 'l' : ''; return k ? '<i class="' + k + '"></i>' : ''; }).join('') + '</span>' : ''; };
     var rows = pick.map(function (r) { var g = me.points - r.points; return '<div class="rr-r">' + teamLogo(d, r.team, 'tlogo') + '<b title="' + esc(r.pos + '위 ' + r.team) + '"><u>' + r.pos + '</u>' + esc(r.team) + '</b>' + f5(r.form) + '<i class="' + (g > 0 ? 'up' : g < 0 ? 'dn' : '') + '">' + (g > 0 ? '+' + g : g) + '</i></div>'; }).join('');
     var lead = me.pos === 1 && pick[0] ? me.points - pick[0].points : null;
     var say = lead == null ? (pick[0] && pick[0].pos < me.pos ? '바로 위 ' + esc(pick[0].team) + jos(pick[0].team, '과', '와').slice(String(pick[0].team).length) + ' ' + (pick[0].points - me.points) + '점 차' : '') : lead >= 9 ? '여유 있는 선두예요' : lead >= 4 ? '한 경기 반 차이로 앞서요' : lead > 0 ? '바짝 쫓아와요. 방심 금지' : '승점이 같아요. 득실이 갈라요';
-    return '<div class="kpi kpi-go kpi-board kpi-riv" data-go="predict" title="눌러서 순위 예측 보기"><span>📡 라이벌 레이더<u>' + me.pos + '위 · 승점 ' + me.points + '</u></span>' + rows + '<em>' + say + '</em></div>';
+    if (mini) return '<div class="tg-riv kpi-riv"><span>📡 라이벌 레이더' + rivSwap('card') + '</span>' + rows + '</div>';
+    return '<div class="kpi kpi-go kpi-board kpi-riv" data-go="predict" title="눌러서 순위 예측 보기"><span>📡 라이벌 레이더<u>' + me.pos + '위 · 승점 ' + me.points + '</u>' + rivSwap('goal') + '</span>' + rows + '<em>' + say + '</em></div>';
   }
   function condKpi(d) {
     var R = condRows(d); if (!R.length) return '';
@@ -9214,6 +9224,7 @@
       ['up', 'europe', 'playoff', 'europe2', 'europe3'].some(function (z) { var p = (simMe.zones || {})[z] || 0; if (p >= 0.03 && zoneLabel(z)) { ch.push([zoneLabel(z), pct(p), 'up']); return true; } return false; });
       if (((simMe.zones || {}).down || 0) >= 0.03) ch.push(['강등', pct(simMe.zones.down), 'dn']);
       odds = '<div class="tg-odds">' + ch.map(function (c) { return '<span class="' + c[2] + '"><em>' + esc(c[0]) + '</em><b>' + esc(c[1]) + '</b></span>'; }).join('') + '</div>';
+      if (rivPos() === 'goal') { var rvm = ''; try { rvm = rivalKpi(d, true) || ''; } catch (e) { rvm = ''; } if (rvm) odds = '<div class="tg-ow">' + odds + rvm + '</div>'; }
     }
     var cells = rows.map(function (r) { return '<i class="' + (r.zone ? 'z-' + esc(r.zone) : '') + (r.mine ? ' me' : '') + (likely === r.pos && !r.mine ? ' lk' : '') + '" title="' + esc(r.pos + '위 ' + r.team + (r.points != null ? ' · 승점 ' + r.points : '')) + '"></i>'; }).join('');
     var up = null, dn = null;

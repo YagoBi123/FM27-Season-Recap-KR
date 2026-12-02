@@ -3268,3 +3268,16 @@ i.pl-sp.none { display: block; width: 54px; height: 18px; background: linear-gra
 .np-aibox .aip-st.none { color: var(--np-dim); }
 .np-r .np-g2b { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .np-onums b { font-size: 15px; white-space: nowrap; }
+/* v5.18.0: rival radar position switch (own card ⇄ corner of the season goal) */
+.rr-swap { text-decoration: none !important; margin-left: 6px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--hair); font-size: 11px; font-weight: 900; color: var(--muted); cursor: pointer; opacity: .75; }
+.rr-swap:hover { opacity: 1; color: var(--ink); border-color: var(--acc); }
+.kpi-riv > span { display: flex; align-items: center; } .kpi-riv > span > u:not(.rr-swap) { margin-left: auto; }
+.tg-ow { display: flex; align-items: flex-end; gap: 10px; margin-top: 7px; min-width: 0; } .tg-ow > .tg-odds { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+.today .tg-riv { flex: 0 0 158px; min-width: 0; padding: 5px 8px; border-radius: 9px; background: rgba(var(--ov, 255,255,255), .045); border: 1px solid var(--hair); }
+.today .tg-riv > span { display: flex !important; align-items: center; font-size: 10.5px; font-weight: 800; color: var(--muted); min-height: 0; white-space: nowrap; }
+.today .tg-riv > span .rr-swap { margin-left: auto; }
+.today .tg-riv .rr-r { margin-top: 2px; font-size: 12px; }
+.today .tg-riv .rr-r b { display: block; font-size: 12px; line-height: 1.35; font-weight: 800; }
+.today .tg-riv .rr-r > span.rr-f { display: none !important; }
+.today .tg-riv .rr-r > i { min-width: 24px; font-size: 12px; }
+@media (max-width: 1250px) { .tg-ow { flex-wrap: wrap; } .today .tg-riv { flex-basis: 100%; } }
