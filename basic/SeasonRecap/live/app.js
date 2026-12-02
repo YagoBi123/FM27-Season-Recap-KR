@@ -12840,24 +12840,24 @@
     o.h = h; o.a = a;
     return now < o.until ? o.side : '';
   }
-// Left panel of the live board: is FM showing a 3D highlight right now, how many we have had, and the latest event.
+// Left panel of the live board: is FM showing a 3D highlight right now, how many we have had (and when), and the latest event.
   function sbxHl(m, ev) {
     var on = m.highlight === 'True' && m.overview !== 'True', H = state.sbxHl || (state.sbxHl = {}), id = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''),
-        h = H[id] || (H[id] = { on: false, n: 0, last: null }), mm = String(m.time || '').match(/^(\d+)/), min = mm ? +mm[1] : null;
-    if (on && !h.on) h.n++;
-    if (on) h.last = min;
+        h = H[id] || (H[id] = { on: false, mins: [] }), mm = String(m.time || '').match(/^(\d+)/), min = mm ? +mm[1] : null;
+    if (on && !h.on && min != null) { h.mins.push(min); if (h.mins.length > 40) h.mins.shift(); }
     h.on = on;
-    var e = (ev || []).filter(function (x) { return x.k === 'goal' || x.k === 'red' || x.k === 'yellow' || x.k === 'sub'; }).slice(-1)[0], le = '';
-    if (e) {
-      var k = e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : e.k === 'sub' ? '🔁' : '🟨';
-      le = '<div class="hl-ev">' + mcLogo(e.home ? m.homeLogo : m.awayLogo, e.home ? m.home : m.away) + '<i>' + k + '</i><span>' + esc(e.who ? lastName(e.who) : (e.home ? m.home : m.away)) + '</span>' + (e.t != null ? '<em>' + e.t + "'</em>" : '') + '</div>';
-    }
-    var cnt = h.n ? '하이라이트 ' + h.n + '번' + (h.last != null && !on ? ' · 마지막 ' + h.last + "'" : '') : '아직 하이라이트 없음';
-    return '<div class="sbx-hl ' + (on ? 'on' : 'off') + '" title="FM이 지금 3D 하이라이트를 보여 주는지 알려 줘요">' +
-      '<div class="hl-top"><b>FM 중계</b><span class="hl-pill"><i></i>' + (on ? '3D 하이라이트' : '쉬는 중') + '</span></div>' +
-      '<div class="hl-main"><div class="hl-ic">' + (on ? '🎬' : '☕') + '</div><div class="hl-tx"><strong>' + (on ? '하이라이트 중' : '지금은 야고비 타임') + '</strong><small>' + (on ? 'FM 화면을 보세요' : '편하게 여기서 보세요') + '</small></div></div>' +
-      '<div class="hl-foot"><span class="hl-cnt">' + cnt + '</span>' + le + '</div></div>';
+    var n = h.mins.length, last = n ? h.mins[n - 1] : null, pct = function (x) { return Math.max(0, Math.min(100, x / 90 * 100)).toFixed(1); },
+        cam = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>';
+    var meta = n ? '하이라이트 <b>' + n + '</b>번' + (last != null ? ' · 마지막 <b>' + last + "'</b>" : '') : '아직 하이라이트 없음';
+    var tl = '<div class="hl-tl"><u></u>' + h.mins.map(function (x) { return '<span style="left:' + pct(x) + '%"></span>'; }).join('') + (min != null ? '<em style="left:' + pct(min) + '%"></em>' : '') + '<small><i>0\'</i><i>45\'</i><i>90\'</i></small></div>';
+    var dots = '<div class="hl-dots">' + (n ? h.mins.slice(-8).map(function (x) { return '<i title="' + x + "'\"></i>"; }).join('') : '') + '</div>';
+    return '<div class="sbx-hl ' + (on ? 'on' : 'off') + ' hlv-' + sbxHlStyle() + '" title="FM이 지금 3D 하이라이트를 보여 주는지 알려 줘요">' +
+      '<div class="hl-ring" style="--p:' + (min != null ? pct(min) : 0) + '">' + cam + '</div>' +
+      '<div class="hl-body"><div class="hl-lamp"><i></i><b>' + (on ? 'ON AIR' : 'STANDBY') + '</b><span class="hl-eq"><i></i><i></i><i></i><i></i><i></i></span></div>' +
+      '<div class="hl-ttl"><strong>' + (on ? '3D 하이라이트' : '야고비 라이브') + '</strong><small>' + (on ? 'FM 화면을 보세요' : '여기서 편하게 보세요') + '</small></div>' +
+      dots + '<div class="hl-meta">' + meta + '</div>' + tl + '</div></div>';
   }
+  function sbxHlStyle() { var v = 'b'; try { v = localStorage.getItem('yagobi.sb.hl') || 'b'; } catch (e) { } return /^[abc]$/.test(v) ? v : 'b'; }
   function mcScore(m, live, extra, ev) {
     var gh = '', ga = ''; if (ev) { gh = mcScorers(m, ev, true); ga = mcScorers(m, ev, false); }
     var K = sbxKind(m.comp), hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0');
