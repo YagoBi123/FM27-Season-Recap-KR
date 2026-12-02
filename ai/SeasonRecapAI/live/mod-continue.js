@@ -92,6 +92,12 @@
       '.ycp .yp-ft .yp-sy em{font-style:normal;font-weight:800;color:#f0b23c}.ycp.yp-ok .yp-ft .yp-sy em{color:#3dc47d}',
       '.ycp .yp-ft .yp-bt{display:flex;gap:6px;justify-content:flex-end}.ycp .yp-ft .yp-bt button{height:28px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:12px;padding:0 10px;cursor:pointer}',
       '.ycp .yp-ft .yp-bt .yp-pri{background:rgba(var(--acc-rgb),.2);border-color:rgba(var(--acc-rgb),.7)}',
+      '.ycp .yp-hl{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 12px 8px;padding:5px 9px;border-radius:8px;background:rgba(61,196,125,.1);color:#3dc47d;font-size:11.5px;font-weight:800}',
+      '.ycp .yp-hl small{flex-basis:100%;font-weight:600;color:var(--muted);font-size:11px;line-height:1.35}',
+      '.ycp .yp-hb{width:12px;height:10px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 20%27%3E%3Cpath d=%27M0 10h6l2-6 4 12 3-8 2 2h7%27 fill=%27none%27 stroke=%27black%27 stroke-width=%273%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 20%27%3E%3Cpath d=%27M0 10h6l2-6 4 12 3-8 2 2h7%27 fill=%27none%27 stroke=%27black%27 stroke-width=%273%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/contain no-repeat;animation:ycphb 1.1s ease-in-out infinite}',
+      '@keyframes ycphb{0%,100%{transform:scale(1);opacity:.75}15%{transform:scale(1.25);opacity:1}30%{transform:scale(1)}}',
+      '.ycp.yp-slow .yp-hl{background:rgba(240,178,60,.12);color:#f0b23c}.ycp.yp-slow .yp-hb{animation-duration:2s}',
+      '.ycp.yp-bad{border-color:rgba(229,96,79,.8)}.ycp.yp-bad .yp-hl{background:rgba(229,96,79,.14);color:#e5604f}.ycp.yp-bad .yp-hb{animation:none}.ycp.yp-bad .yp-dot{background:#e5604f;animation:none}',
       '.ycp.yp-min .yp-dt,.ycp.yp-min .yp-cnt,.ycp.yp-min .yp-fd{display:none}.ycp.yp-min .yp-bar{padding-bottom:9px}',
       '@media (max-width:1000px){.yct .yct-run small{display:none}}'
     ].join('\n');
@@ -125,8 +131,8 @@
     }
     var nx = next(d), dd = nx ? days(d.gameDate, nx.date) : null, t = cfg().target;
     var lbl = t === 'eve' ? '🌙 경기 전날' : '⏩ 경기 날', sub = nx && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';
-    setHtml(box, '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>')
-      + (nx ? '<button type="button" class="yct-run" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요') + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : '');
+    setHtml(box, '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>'
+      + (nx ? '<button type="button" class="yct-run" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요') + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
   }
   function onClick(e) {
     var b = e.target.closest('[data-yct]'); if (!b) return;
@@ -157,7 +163,7 @@
     S.run = true; S.mode = mode; S.seqBefore = S.last && S.last.seq || 0; drawCtl();
     var ob = document.querySelector('.ycb'); if (ob) ob.remove();
     var op = document.querySelector('.ycp'); if (op) op.remove();
-    P.start = d.gameDate; P.seq = -3;
+    P.start = d.gameDate; P.seq = -3; P.lastDate = null; P.moveAt = 0;
     if (mode === 'matchday' || mode === 'eve') { var nx0 = next(d); panel({ mode: mode, state: 'running', seq: -2, start: d.gameDate, date: d.gameDate, target: nx0 && (mode === 'eve' ? ymdAdd(nx0.date, -1) : nx0.date), items: [] }, false); }
     post(mode).then(function (j) {
       if (!j || !j.ok) throw 0;
@@ -265,7 +271,28 @@
   function mdShort(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[2]) + '/' + (+m[3]) : '–'; }
   function pmin() { try { return !!(Y.loadJson(CFG, null) || {}).pmin; } catch (e) { return false; } }
   function setPmin(v) { var c = Y.loadJson(CFG, null) || {}; c.pmin = !!v; Y.saveJson(CFG, c); }
-  var P = { seen: {}, start: null, seq: -1 };
+  var P = { seen: {}, start: null, seq: -1, lastDate: null, moveAt: 0, title: null };
+
+  // Health: is the run really moving? The page times the last day change itself (works with any mod version).
+  function health(st, final) {
+    if (final) return null;
+    var now = Date.now();
+    if (st.date && st.date !== P.lastDate) { P.lastDate = st.date; P.moveAt = now; }
+    if (!P.moveAt) P.moveAt = now;
+    var sec = Math.max(0, Math.round((now - P.moveAt) / 1000)), ph = st.phase;
+    if (sec >= 45) return { k: 'bad', t: sec + '초째 날짜 그대로예요', tip: 'FM 화면에 팝업이나 확인 창이 떠 있는지 봐 주세요. ⏸ 멈추기로 세울 수 있어요.' };
+    if (sec >= 18) return { k: 'slow', t: ph === 'processing' ? 'FM이 처리 중 · ' + sec + '초' : 'FM 응답 기다리는 중 · ' + sec + '초', tip: 'FM이 하루를 계산할 때 가끔 오래 걸려요.' };
+    var what = ph === 'processing' ? 'FM이 하루 계산 중' : ph === 'inbox' ? '새 소식 읽는 중' : ph === 'pressing' ? '계속 누르는 중' : '진행 중';
+    return { k: 'ok', t: what + ' · ' + (sec <= 1 ? '방금' : sec + '초 전') + ' 하루 넘김' };
+  }
+  function setTitle(st, final) {
+    try {
+      if (P.title == null) P.title = document.title;
+      if (final || !st) { if (P.title != null) document.title = P.title; P.title = null; return; }
+      document.title = '⏩ ' + mdShort(st.date) + ' → ' + mdShort(st.target) + ' · 진행 중 — 야고비';
+    } catch (e) { }
+  }
+
 
   function panel(st, final) {
     if (!st || (st.mode !== 'matchday' && st.mode !== 'eve')) return;
@@ -275,11 +302,15 @@
     var span = Math.max(0, days(start, target) || 0), total = Math.max(1, span), done = span === 0 ? total : Math.max(0, Math.min(total, days(start, cur) || 0)), left = Math.max(0, days(cur, target) || 0);
     var items = st.items || [], hot = items.filter(function (i) { return i.stop; });
     var reason = String(st.reason || '').split(' · ')[0], stopped = final && st.state !== 'arrived', ok = final && st.state === 'arrived';
+    var hl = health(st, final);
     var p = document.querySelector('.ycp');
     if (!p) { p = document.createElement('div'); p.className = 'ycp'; document.body.appendChild(p); p.addEventListener('click', onPanel); }
-    p.className = 'ycp' + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() && !final ? ' yp-min' : '');
+    p.className = 'ycp' + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() && !final ? ' yp-min' : '');
     var label = st.mode === 'eve' ? '🌙 경기 전날까지' : '⏩ 경기 날까지';
     var stateTxt = final ? (ok ? '도착' : st.state === 'failed' ? '오류' : '멈춤') : '진행 중';
+    if (hl && hl.k === 'bad') stateTxt = '응답 없음';
+    setTitle(st, final);
+    var fdOld = p.querySelector('.yp-fd'), keep = fdOld ? fdOld.scrollTop : 0;
     var bar = '';
     for (var k = 0; k < total; k++) bar += '<i class="' + (k < done || ok ? 'yp-on' : k === done ? 'yp-now' : '') + '"></i>';
     var opp = nx ? esc(nx.opp) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : '') : '';
@@ -314,15 +345,17 @@
       + '<div class="yp-dt"><div class="yp-a"><b>' + mdShort(cur) + '</b><small>' + (wd(cur) ? wd(cur) + '요일' : '') + ' · 오늘</small></div><div class="yp-m">' + (opp ? 'vs ' + opp : '') + '<br>' + (left > 0 ? 'D-' + left : st.mode === 'eve' ? '전날' : 'D-DAY') + '</div>'
       + '<div class="yp-c"><b>' + mdShort(target) + '</b><small>' + (st.mode === 'eve' ? '경기 전날' : '경기 날') + (wd(target) ? ' · ' + wd(target) : '') + '</small></div></div>'
       + '<div class="yp-bar">' + bar + '</div>'
+      + (hl ? '<div class="yp-hl" title="' + esc(hl.tip || '') + '"><span class="yp-hb"></span>' + esc(hl.t) + (hl.k === 'bad' ? '<small>' + esc(hl.tip) + '</small>' : '') + '</div>' : '')
       + '<div class="yp-cnt"><span>진행 <b>' + (st.steps != null ? st.steps : 0) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
       + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + foot;
+    var fdNew = p.querySelector('.yp-fd'); if (fdNew && keep) fdNew.scrollTop = keep;
   }
   function onPanel(e) {
     var b = e.target.closest('[data-ycp]'); if (!b) return;
     var k = b.getAttribute('data-ycp'), p = document.querySelector('.ycp');
     if (k === 'pause') { b.disabled = true; b.textContent = '멈추는 중…'; post('stop'); return; }
     if (k === 'min') { setPmin(!pmin()); if (S.last) panel(S.last, false); return; }
-    if (k === 'close') { if (p) p.remove(); return; }
+    if (k === 'close') { if (p) p.remove(); setTitle(null, true); return; }
     if (k === 'go') { var m = S.last && S.last.mode; if (p) p.remove(); if (m) go(m); }
   }
 
@@ -345,6 +378,6 @@
       if (!started) { started = true; peek(); }
       drawCtl();
     },
-    go: go, _state: S, _say: say, _panel: panel
+    go: go, _state: S, _say: say, _panel: panel, _P: P
   };
 })();

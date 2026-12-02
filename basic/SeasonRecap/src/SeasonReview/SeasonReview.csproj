@@ -55,7 +55,10 @@
     <GameReference Include="$(BepInExDir)/interop/SI.Bindable.Reference.Core.dll" />
     <GameReference Include="$(BepInExDir)/interop/SI.Interop.dll" />
     <GameReference Include="$(BepInExDir)/interop/FM.UI.dll" />
+    <!-- FM's own match play/pause event (PauseTick), same as the AI edition. -->
     <GameReference Include="$(BepInExDir)/interop/FM.Match.dll" />
+    <GameReference Include="$(BepInExDir)/interop/SI.Match.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Unity.Mathematics.dll" />
     <Reference Include="@(GameReference)" Private="false" />
   </ItemGroup>
 

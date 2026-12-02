@@ -80,7 +80,7 @@ namespace SeasonReview
                     case Stage.Look: LookStep(); break;
                     case Stage.Seed: if (InboxTick()) { _stage = Stage.Send; _frames = 0; } break;
                     case Stage.Send: SendStep(); break;
-                    case Stage.Wait: WaitStep(); break;
+                    case Stage.Wait: WaitStep(); if (_stage == Stage.Wait && _frames % 45 == 0) Publish("running", null, null); break;
                     case Stage.Inbox: if (InboxTick()) AfterStep(); break;
                 }
             }
@@ -89,7 +89,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0;
+            _lines.Clear(); _report.Clear(); _presses = 0; _directTries = 0; _dateBefore = null; _steps = 0; _noProgress = 0; _containers = 0; _target = null; _start = null; _tagLogged = 0; _lastMove = DateTime.UtcNow;
             _seq = ContinueWrite.NextSeq();
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -239,6 +239,7 @@ namespace SeasonReview
                 if (secs < 0.6) return; // let the day settle (the inbox fills right after)
                 _noProgress = moved ? 0 : _noProgress + 1;
                 // Steps are game days moved, not presses (FM's message screens take presses without moving a day).
+                if (moved) _lastMove = DateTime.UtcNow;
                 if (moved) _steps += GameText.TryParseGameDate(_dateBefore, out var d0) && GameText.TryParseGameDate(date, out var d1) && d1 > d0 ? Math.Max(1, (int)(d1 - d0).TotalDays) : 1;
                 _dateBefore = null; _presses = 0; _directTries = 0;
                 InboxBegin(); _stage = Stage.Inbox; _frames = 0; return;
@@ -357,6 +358,7 @@ namespace SeasonReview
 
         private bool _inboxLogged;
         private string _start;
+        private DateTime _lastMove;
         private int _tagLogged;
 
         private static string Count(Il2CppSystem.Object list)
@@ -412,7 +414,15 @@ namespace SeasonReview
             string date = GameText.TryParseGameDate(Text(_date), out var d) ? d.ToString("yyyy-MM-dd") : null;
             string mode = _order == null ? null : ContinueWrite.Name(_order.Mode);
             string r = reason == null ? null : why == null ? reason : reason + " · " + why;
-            ContinueWrite.Publish(ContinueWrite.Json(state, mode, date, _start, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq));
+            string phase = null;
+            if (state == "running")
+            {
+                bool busy = Text(_processing) == "True";
+                try { busy |= Module()?.IsProcessing == true; } catch (Exception) { }
+                phase = _stage == Stage.Inbox || _stage == Stage.Seed ? "inbox" : busy ? "processing" : _stage == Stage.Wait ? "waiting" : "pressing";
+            }
+            ContinueWrite.Publish(ContinueWrite.Json(state, mode, date, _start, _target, _steps, r, fmTask, Clean(Text(_stopReason)), _report, _lines, _seq,
+                phase, _lastMove == default ? 0 : new DateTimeOffset(_lastMove).ToUnixTimeMilliseconds()));
         }
 
         private void End(string state, string reason, string why)
