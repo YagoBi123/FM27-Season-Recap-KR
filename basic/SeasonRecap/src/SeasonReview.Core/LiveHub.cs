@@ -282,13 +282,14 @@ namespace SeasonReview
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(_division),
                     "comp" => art.Trophy(name),
+                    "complogo" => art.CompLogo(name),
                     _ => null,
                 };
                 var bytes = image?.Contents?.Value;
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "crest" ? 256 : 128); // trophies stand tall in the cabinet
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 160 : kind == "crest" ? 256 : 128); // trophies stand tall in the cabinet
                 }
             }
             catch (Exception) { png = null; }
