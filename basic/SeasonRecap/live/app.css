@@ -6577,6 +6577,6 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .kh-bad { display: block; font-style: normal; color: var(--bad); font-size: 12px; } .kh-acts { margin: 6px 0 0; } .kh-tip { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
 /* v5.18.5: 홈 요새 · 원정 군단 fills its cell to the bottom (lines up with the chase box beside it); last five home/away results instead of the grade ladder. */
 .today .td-sides { display: flex; flex-direction: column; } .today .td-sides > .ts-r { flex: 1 1 auto; align-items: stretch; }
-.today .ts-c { align-content: space-between; } .today .ts-c .ts-f { display: flex; gap: 3px; margin: 2px 0 4px; } .today .ts-c .ts-f .fb { width: auto; flex: 1 1 0; max-width: 30px; height: 19px; line-height: 19px; font-size: 10.5px; }
+.today .ts-c { display: flex; flex-direction: column; gap: 3px; } .today .ts-c > .ts-wdl { margin-top: auto; } .today .ts-c > .ts-f + em.ts-l { margin-top: auto; } .today .ts-c .ts-f { display: flex; gap: 3px; margin: 2px 0 4px; } .today .ts-c .ts-f .fb { width: auto; flex: 1 1 0; max-width: 30px; height: 19px; line-height: 19px; font-size: 10.5px; display: grid; place-items: center; text-align: center; padding: 0; }
 .today .td-sides small .ts-all { text-decoration: none; font-size: 10px; font-weight: 700; color: var(--muted); padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: rgba(var(--ov, 255,255,255), .06); }
 .ltable th.formcol small { font-size: 10px; font-weight: 600; color: var(--muted); }
