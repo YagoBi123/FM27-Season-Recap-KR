@@ -233,6 +233,52 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+
+        // v5.18: during a match highlight the page can raise this window over the game without taking the keyboard
+        // from it ("pop:on", kept alive by "pop:keep"), and put it back where it was afterwards ("pop:off").
+        private bool _popped, _popWasHidden, _popWasMin;
+        private IntPtr _popBehind;
+        private DateTime _popKeep;
+        private System.Windows.Forms.Timer _popTimer;
+
+        private void Pop(bool on)
+        {
+            try
+            {
+                if (on)
+                {
+                    _popKeep = DateTime.UtcNow;
+                    if (_popped || _mini || !_ready) return;
+                    var fg = GetForegroundWindow();
+                    if (fg == Handle) return; // already in front
+                    _popWasHidden = !Visible;
+                    _popWasMin = WindowState == FormWindowState.Minimized;
+                    _popBehind = fg;
+                    if (_popWasHidden || _popWasMin) ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE
+                    SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
+                    _popped = true;
+                    if (_popTimer == null)
+                    {
+                        _popTimer = new System.Windows.Forms.Timer { Interval = 2000 };
+                        _popTimer.Tick += (s, e) => { if (_popped && (DateTime.UtcNow - _popKeep).TotalSeconds > 15) Pop(false); };
+                    }
+                    _popTimer.Start();
+                    YLog.Write("하이라이트: 야고비 창을 앞으로");
+                    return;
+                }
+                if (!_popped) return;
+                _popped = false;
+                try { _popTimer?.Stop(); } catch (Exception) { }
+                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // not topmost any more
+                if (GetForegroundWindow() == Handle) return; // the user clicked into Yagobi: it stays
+                if (_popWasHidden) Hide();
+                else if (_popWasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
+                else if (_popBehind != IntPtr.Zero) SetWindowPos(Handle, _popBehind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
+            }
+            catch (Exception e) { YLog.Write("[알림] 하이라이트 창 올리기 실패: " + e.Message); }
+        }
 
         protected override void OnHandleCreated(EventArgs e)
         {
@@ -448,6 +494,8 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
+                else if (message == "pop:on" || message == "pop:keep") Pop(true);
+                else if (message == "pop:off") Pop(false);
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
