@@ -14196,6 +14196,50 @@
     }, 'bx2');
     return pitch + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준 · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선 테두리)' : '두 기준이 <b>같은 11명</b>을 뽑았어요. 평점만 달라요') + '</p>';
   }
+  // ── Monthly report best XI: a formation sheet with symmetric lines (each line centred, left to right by side),
+  // real pitch markings, one rating pill under the face and one short key stat, so no two labels can collide.
+  var MX_TIER = { GK: 0, SW: 1, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, WB: 2, DM: 3, CDM: 3, CM: 4, LM: 4, RM: 4, LCM: 4, RCM: 4, AM: 5, CAM: 5, LW: 5, RW: 5, LAM: 5, RAM: 5, ST: 6, CF: 6, LS: 6, RS: 6, F9: 6 };
+  var MX_X = { 1: [50], 2: [32, 68], 3: [18, 50, 82], 4: [12, 37, 63, 88], 5: [10, 30, 50, 70, 90], 6: [8, 25, 42, 58, 75, 92] };
+  var MX_SHORT = [[/찬스 메이킹/, '찬스'], [/크로스 성공/, '크로스'], [/유효 슈팅/, '유효슈팅'], [/공중볼 승/, '공중볼'], [/선방률/, '선방'], [/태클·차단/, '태클·차단']];
+  function mxSide(s, i) { var p = String(posName(s.pos) || ''), v = typeof s.side === 'number' ? s.side : null; return v != null ? v : /^L/.test(p) ? -1 : /^R/.test(p) ? 1 : 0; }
+  function mxHtml(B, which) {
+    if (!B) return '';
+    var X = B[which], other = B[which === 'fm' ? 'ys' : 'fm'], inOther = {}; other.forEach(function (s) { if (s.b) inOther[s.b.k] = 1; });
+    var key = which === 'fm' ? 'fmA' : 'ysA', best = xiBest(X, key), lines = {}, nDiff = 0;
+    X.forEach(function (s, i) { var t = MX_TIER[String(posName(s.pos) || '').toUpperCase()]; if (t == null) t = /GK/.test(s.role) ? 0 : /CB|FB/.test(s.role) ? 1 : /WB/.test(s.role) ? 2 : /DM/.test(s.role) ? 3 : /AM|W$/.test(s.role) ? 5 : /ST/.test(s.role) ? 6 : 4; (lines[t] = lines[t] || []).push({ s: s, i: i, side: mxSide(s, i) }); });
+    // A lone holding midfielder behind a lone central one reads as a pivot pair on one line (keeps the sheet symmetric).
+    if (lines[3] && lines[4] && lines[3].length === 1 && lines[4].length === 1) { lines[3] = lines[3].concat(lines[4]); lines[3].forEach(function (c, j) { c.side = j ? 1 : -1; }); delete lines[4]; }
+    var tiers = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }), nT = tiers.length;
+    var TOP = 54, GAP = 98, BOT = 60, h = Math.max(440, TOP + (nT - 1) * GAP + BOT);
+    var cells = [];
+    tiers.forEach(function (t, r) {
+      var row = lines[t].sort(function (a, b) { return a.side - b.side || a.i - b.i; }), xs = MX_X[row.length] || row.map(function (_, j) { return (j + 1) * 100 / (row.length + 1); });
+      // Only wide players in a line of two (full-backs alone, wingers alone) sit out wide.
+      if (row.length === 2 && row[0].side < 0 && row[1].side > 0 && /^(L|R)/.test(String(posName(row[0].s.pos)))) xs = [16, 84];
+      var y = nT === 1 ? h / 2 : TOP + r * (h - TOP - BOT) / (nT - 1);
+      row.forEach(function (c, j) {
+        var s = c.s, st = ' style="left:' + xs[j] + '%;top:' + Math.round(y) + 'px"', pos = String(posName(s.pos) || '');
+        if (!s.b) { cells.push('<div class="mx-p empty"' + st + '><span class="mx-f"><em>?</em></span><b>빈 자리</b><small><u>' + esc(pos) + '</u></small></div>'); return; }
+        var b = s.b, v = b[key], diff = !inOther[b.k], star = v != null && v === best; if (diff) nDiff++;
+        var ks = (xiKS(b.p, s.role)[0] || ''); MX_SHORT.forEach(function (m) { ks = ks.replace(m[0], m[1]); });
+        var g = +b.p.goals || 0, a = +b.p.assists || 0;
+        cells.push('<div class="mx-p' + (diff ? ' diff' : '') + (star ? ' star' : '') + '"' + st + ' data-pid="' + esc(b.p.name) + '" title="' + esc(cleanName(b.p.name) + ' · ' + b.n + '경기 · ' + g + '골 ' + a + '도움' + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + (b.ysA != null ? num(b.ysA, 2) : '–')) + '">'
+          + '<span class="mx-f">' + faceHtml(b.p.id, b.p.name, 'face', 'me') + (v != null ? '<i class="mx-r t-' + (star ? 'star' : xiTier(v)) + '">' + num(v, 1) + (star ? '★' : '') + '</i>' : '') + '</span>'
+          + '<b>' + (b.p.number != null ? '<u>' + b.p.number + '</u>' : '') + esc(lastName(cleanName(b.p.name))) + '</b>'
+          + '<small><u>' + esc(pos) + '</u>' + (ks ? '<span>' + esc(ks) + '</span>' : '') + '</small>'
+          + (g || a ? '<em class="mx-ga">' + (g ? '<span>' + g + '골</span>' : '') + (a ? '<span>' + a + '도움</span>' : '') + '</em>' : '')
+          + '</div>');
+      });
+    });
+    var lines0 = '<svg class="mx-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="1.5" width="96" height="97" /><line x1="2" y1="50" x2="98" y2="50" /><rect x="22" y="1.5" width="56" height="13" /><rect x="36" y="1.5" width="28" height="5" /><rect x="22" y="85.5" width="56" height="13" /><rect x="36" y="93.5" width="28" height="5" /></svg><i class="mx-cc"></i><i class="mx-spot"></i>';
+    return '<div class="mx-pitch" style="height:' + h + 'px">' + lines0 + cells.join('') + '</div>'
+      + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준 · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선)' : '두 기준이 <b>같은 11명</b>을 뽑았어요') + '</p>';
+  }
+  function mxBlock(d, recs, title, minShare) {
+    var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
+    if (!B) return '';
+    return '<div class="bxw mxw"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(mxHtml(B, 'ys')) + '" data-bxfm="' + esc(mxHtml(B, 'fm')) + '">' + mxHtml(B, 'ys') + '</div></div>';
+  }
   function bxiBlock(d, recs, title, minShare) {
     var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
     if (!B) return '';
@@ -14247,7 +14291,7 @@
     // The month's results (newest first), so the page reads as the month's record and not only training.
     var gRows = G.slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }).slice(0, 6).map(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0, k = us > ts ? 'W' : us < ts ? 'L' : 'D'; return '<div class="mon-r mon-g"><em class="r' + k + '">' + ({ W: '승', D: '무', L: '패' })[k] + '</em><span><b>' + esc(mh ? r.away : r.home) + '</b><small>' + esc(md(r.date)) + ' · ' + (mh ? '홈' : '원정') + (r.comp ? ' · ' + esc(r.comp) : '') + '</small></span><i>' + us + ' - ' + ts + '</i></div>'; }).join('');
     var gSec = gRows ? '<div class="mon-sec"><h4>📋 이달 경기</h4>' + gRows + (G.length > 6 ? '<div class="mon-more">외 ' + (G.length - 6) + '경기</div>' : '') + '</div>' : '';
-    var xi = B ? bxiBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4) : '';
+    var xi = B ? mxBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4) : '';
     var body = xi
       ? '<div class="mon-main"><div class="mon-side">' + (secs.join('') || '<p class="mon-empty">훈련 기록은 며칠 쌓이면 보여요</p>') + (secs.length < 3 ? gSec : '') + '</div><div class="mon-xi">' + xi + '</div></div>'
       : secs.length ? '<div class="mon-grid n' + secs.length + '">' + secs.join('') + '</div>' : '';
