@@ -260,38 +260,56 @@
   function oppMen(M) {
     var guess = false, them = (M.them || []).filter(function (p) { return p && p.name; });
     var on = them.filter(function (p) { return !(p.off != null && !isNaN(p.off)) && !p.red; }).slice(0, 11);
-    var men = on.map(function (p, i) { var ps = ''; try { ps = Y.mcBitPos(p) || ''; } catch (e) { } if (!ps) { ps = OPP_T[i] || 'CM'; guess = true; } return { name: clean(p.name), pos: ps, rating: p.rating != null ? +p.rating : null, cond: p.cond != null ? +p.cond : null, yellow: !!p.yellow, goals: p.goals | 0, assists: p.assists | 0, shots: p.shots | 0 }; });
-    return { men: men, guess: guess };
+    var men = on.map(function (p, i) { var ps = ''; try { ps = Y.mcBitPos(p) || ''; } catch (e) { } if (!ps) { ps = OPP_T[i] || 'CM'; guess = true; } return { name: clean(p.name), pos: ps, rating: p.rating != null ? +p.rating : null, cond: p.cond != null ? +p.cond : null, yellow: !!p.yellow, goals: p.goals | 0, assists: p.assists | 0, shots: p.shots | 0, km: p.km }; });
+    return { men: men, guess: guess, red: them.filter(function (p) { return p.red; }).length, used: Math.max(0, them.length - 11) };
+  }
+  // the little scoreboard that says which side is which (us blue on the left, them red on the right)
+  function vsHead(M, sub) {
+    return '<div class="bd-vs"><span class="us">' + lg(M.ourLogo) + '<b>' + esc(M.ourName || '우리') + '</b></span><strong>' + (M.live ? M.us + ' : ' + M.ts : 'vs') + '</strong><span class="th"><b>' + esc(M.oppName || '상대') + '</b>' + lg(M.oppLogo) + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
   }
   function oppPitch(O) {
     var k = K(), rows = O.men.map(function (p) { return { p: { slot: null, name: p.name }, pos: p.pos, o: p }; });
     if (k) k.layout(rows); else rows.forEach(function (r, i) { r.x = 10 + i * 8; r.y = 50; });
     var top = O.men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
+    var dep = {}; rows.forEach(function (r) { if (r.x > 10) dep[r.x] = (dep[r.x] || 0) + 1; });
+    var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return dep[x]; }).join('-');
     var h = rows.map(function (r) {
       var o = r.o, L = 100 - r.y, T = 6 + r.x * 0.86, hot = top && o.name === top.name && o.rating >= 7;
       return '<div class="bd-op2' + (hot ? ' hot' : '') + '" style="left:' + L.toFixed(1) + '%;top:' + T.toFixed(1) + '%"><i class="d">' + esc(o.pos) + (o.yellow ? '<em class="bd-cd y"></em>' : '') + (o.rating != null ? '<b class="bd-r ' + rc(o.rating) + '">' + o.rating.toFixed(1) + '</b>' : '') + '</i><span>' + esc(last(o.name)) + gaIcons(o) + '</span></div>';
     }).join('');
-    return '<div class="bd-opp"><i class="bd-half"></i><i class="bd-circ"></i><i class="bd-box1"></i><i class="bd-box2"></i><span class="bd-dir">▼ 상대 공격</span>' + h + '</div>';
+    return '<div class="bd-opp"><i class="bd-half"></i><i class="bd-circ"></i><i class="bd-box1"></i><i class="bd-box2"></i><span class="bd-dir">▼ 상대 공격</span><span class="bd-oshape">' + esc(shape) + (O.guess ? ' 추정' : '') + '</span>' + h + '</div>';
   }
   // Duels by area: our full-back vs their winger on that side, our centre-backs vs their striker, midfield, our attack vs their centre-backs.
   function duels(A, O) {
     var ours = function (re) { return A.slots.filter(function (s) { return s.man && re.test(s.pos); }).map(function (s) { return s.man; }); };
     var theirs = function (re) { return O.men.filter(function (p) { return re.test(p.pos); }); };
-    var D = [['왼쪽 측면', ours(/^(LB|LWB)$/), theirs(/^(RW|RM|RWB)$/)], ['중앙 수비', ours(/^(CB|SW)$/), theirs(/^(ST|CF)$/)], ['중원', ours(/^(CDM|DM|CM)$/), theirs(/^(CAM|CM|CDM|DM)$/)], ['오른쪽 측면', ours(/^(RB|RWB)$/), theirs(/^(LW|LM|LWB)$/)], ['우리 공격', ours(/^(ST|CF|CAM)$/), theirs(/^(CB|SW)$/)]];
+    var D = [['⬅ 왼쪽', ours(/^(LB|LWB)$/), theirs(/^(RW|RM|RWB)$/)], ['🛡 중앙', ours(/^(CB|SW)$/), theirs(/^(ST|CF)$/)], ['⚙ 중원', ours(/^(CDM|DM|CM)$/), theirs(/^(CAM|CM|CDM|DM)$/)], ['➡ 오른쪽', ours(/^(RB|RWB)$/), theirs(/^(LW|LM|LWB)$/)], ['⚔ 공격', ours(/^(ST|CF|CAM)$/), theirs(/^(CB|SW)$/)]];
     var av = function (a, f) { var v = a.map(f).filter(function (x) { return x != null; }); return v.length ? v.reduce(function (x, y) { return x + y; }, 0) / v.length : null; };
     return D.filter(function (d) { return d[1].length && d[2].length; }).map(function (d) {
       var ur = av(d[1], function (p) { return p.rating; }), tr = av(d[2], function (p) { return p.rating; }), uc = av(d[1], function (p) { return p.cond; }), tc = av(d[2], function (p) { return p.cond; });
-      var edge = (ur || 6.7) - (tr || 6.7) + ((uc || 85) - (tc || 85)) / 40, v = edge > 0.25 ? ['g', '우세'] : edge < -0.25 ? ['d', '열세'] : ['', '팽팽'];
-      var side = function (a, us) { return a.map(function (p) { return '<span class="bd-du">' + (us ? face(p, 'xs') : '') + '<b>' + esc(last(p.name)) + '</b>' + (p.rating != null ? '<i class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</i>' : '') + (p.cond != null ? '<small style="color:' + cc(p.cond) + '">' + p.cond + '%</small>' : '') + (p.yellow ? '<em class="bd-cdi y"></em>' : '') + '</span>'; }).join(''); };
-      return '<div class="bd-duel ' + v[0] + '"><em>' + d[0] + '</em><div class="l">' + side(d[1], true) + '</div><strong class="' + v[0] + '">' + v[1] + '</strong><div class="r">' + side(d[2], false) + '</div></div>';
+      var edge = (ur || 6.7) - (tr || 6.7) + ((uc || 85) - (tc || 85)) / 40, v = edge > 0.25 ? ['g', '우세'] : edge < -0.25 ? ['d', '열세'] : ['', '팽팽'], pct = Math.max(12, Math.min(88, 50 + edge * 40));
+      var side = function (a, us) { return a.map(function (p) { return '<span class="bd-du">' + (us ? face(p, 'xs') : '') + '<b>' + esc(last(p.name)) + '</b>' + (p.rating != null ? '<i class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</i>' : '') + (p.yellow ? '<em class="bd-cdi y"></em>' : '') + '</span>'; }).join(''); };
+      return '<div class="bd-duel ' + v[0] + '"><em>' + d[0] + '</em><div class="l">' + side(d[1], true) + '</div><div class="bd-dm"><span><i style="width:' + pct.toFixed(0) + '%"></i></span><strong class="' + v[0] + '">' + v[1] + '</strong></div><div class="r">' + side(d[2], false) + '</div></div>';
     }).join('');
   }
   function underOpp(M, A) {
     if (!M.live) return '<p class="bd-empty">경기가 시작되면 상대 라인업과 맞대결이 여기에 떠요.</p>';
     var O = oppMen(M), dz = duels(A, O), top = O.men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
-    return '<div class="bd-u-opp">' + oppPitch(O) + '<div class="bd-u-r"><h5>⚔️ 자리별 맞대결 <small>평점 + 체력 기준</small></h5><div class="bd-duels">' + (dz || '<p class="bd-empty">상대 위치를 아직 못 읽었어요</p>') + '</div>'
-      + '<h5>👀 상대 위협 TOP 3</h5><div class="bd-thr">' + top.map(function (p, i) { return '<span><i>' + (i + 1) + '</i><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><em class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</em>' + gaIcons(p) + (p.shots ? '<small>슈팅 ' + p.shots + '</small>' : '') + '</span>'; }).join('') + '</div>'
+    var ycards = O.men.filter(function (p) { return p.yellow; }).length, tired = O.men.filter(function (p) { return p.cond != null && p.cond < 75; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 3);
+    var facts = '<div class="bd-ofacts"><span><b>' + (O.used) + '</b>교체 사용</span><span><b>' + ycards + '</b>경고</span><span><b>' + (O.red || 0) + '</b>퇴장</span><span><b>' + (tired.length ? tired[0].cond + '%' : '—') + '</b>가장 지친 선수</span></div>';
+    return vsHead(M, '상대 라인업 · 맞대결') + '<div class="bd-u-opp">' + oppPitch(O) + '<div class="bd-u-r"><h5>⚔️ 자리별 맞대결 <small>평점 + 체력 · 막대가 길수록 우리가 유리</small></h5><div class="bd-duels">' + (dz || '<p class="bd-empty">상대 위치를 아직 못 읽었어요</p>') + '</div>'
+      + '<div class="bd-o2"><div><h5>👀 상대 위협 TOP 3</h5><div class="bd-thr">' + top.map(function (p, i) { return '<span><i>' + (i + 1) + '</i><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><em class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</em>' + gaIcons(p) + (p.shots ? '<small>슈팅 ' + p.shots + '</small>' : '') + '</span>'; }).join('') + '</div></div>'
+      + '<div><h5>🎯 공략 포인트</h5>' + facts + (tired.length ? '<p class="bd-tip">지친 ' + tired.map(function (p) { return '<b>' + esc(last(p.name)) + '</b> ' + p.pos + ' ' + p.cond + '%'; }).join(', ') + ' 쪽으로 빠른 선수를 붙여 보세요</p>' : '') + '</div></div>'
       + (O.guess ? '<p class="bd-note">상대 위치 일부는 FM 명단 순서로 추정했어요</p>' : '') + '</div></div>';
+  }
+  function statRows(M, keys) {
+    var m = M.m, mh = M.mh, st = function (home, k) { var x = home ? m.hStats : m.aStats; return x && x[k] != null && !isNaN(x[k]) ? +x[k] : null; };
+    return keys.map(function (r) {
+      var u = st(mh, r[0]), t = st(!mh, r[0]); if (u == null && t == null) return ''; u = u || 0; t = t || 0;
+      var mx = Math.max(u, t) || 1, f = function (v) { return r[2] === '%' ? Math.round(v) + '%' : r[2] === 2 ? v.toFixed(2) : Math.round(v); }, bad = r[3];
+      var uw = (u / mx * 100).toFixed(0), tw = (t / mx * 100).toFixed(0), ub = bad ? u < t : u > t, tb = bad ? t < u : t > u;
+      return '<div class="bd-sr3"><span class="bu"><i style="width:' + uw + '%"></i></span><b class="' + (ub ? 'w us' : '') + '">' + f(u) + '</b><em>' + r[1] + '</em><b class="' + (tb ? 'w th' : '') + '">' + f(t) + '</b><span class="bt"><i style="width:' + tw + '%"></i></span></div>';
+    }).join('');
   }
   function underFlow(M) {
     if (!M.live) return '<p class="bd-empty">경기 중에 흐름이 여기에 그려져요.</p>';
@@ -299,28 +317,42 @@
     for (i = 0; i < 18; i++) bins.push(0);
     for (i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], dh = (b.hx - a.hx) * 6 + (b.hh - a.hh) * 0.7 + (b.hs - a.hs) * 1.5, da = (b.ax - a.ax) * 6 + (b.ah - a.ah) * 0.7 + (b['as'] - a['as']) * 1.5, v = mh ? dh - da : da - dh, kk = Math.max(0, Math.min(17, Math.floor(((b.t || 0) - 0.01) / 5))); if (!isNaN(v)) bins[kk] += v; }
     var pk = Math.max(0.5, Math.max.apply(null, bins.map(Math.abs))), now = Math.min(17, Math.floor((M.min || 0) / 5));
-    var bars = bins.map(function (v, j) { var h = Math.round(Math.abs(v) / pk * 100); return '<div class="bd-fb' + (j > now ? ' fut' : '') + '"><div class="u">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="d">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
-    var m = M.m, st = function (home, k) { var x = home ? m.hStats : m.aStats; return x && x[k] != null && !isNaN(x[k]) ? +x[k] : null; };
-    var rowsS = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['ChancesCreated', '만든 기회'], ['PassCompletionPercentage', '패스 성공', '%'], ['Corners', '코너킥']].map(function (r) {
-      var u = st(mh, r[0]), t = st(!mh, r[0]); if (u == null && t == null) return ''; u = u || 0; t = t || 0; var pu = u + t > 0 ? u / (u + t) * 100 : 50, f = function (v) { return r[2] === '%' ? Math.round(v) + '%' : r[2] === 2 ? v.toFixed(2) : Math.round(v); };
-      return '<div class="bd-sr2"><b class="' + (u > t ? 'w' : '') + '">' + f(u) + '</b><span><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + r[1] + '</em><span class="t"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'w' : '') + '">' + f(t) + '</b></div>';
-    }).join('');
-    var ev = (L.ev || []).slice(-6).reverse().map(function (e) { var ours = e.home === mh; return '<span class="' + (ours ? 'us' : '') + '"><b>' + (e.t != null ? e.t + '′' : '') + '</b>' + (e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + ' ' + esc(last(e.who || '')) + '</span>'; }).join('');
-    return '<div class="bd-u-flow"><div><h5>📈 흐름 <small>5분 단위 · 위 우리 · 아래 상대</small></h5><div class="bd-fbs">' + bars + '</div><div class="bd-fx"><span>0′</span><span>45′</span><span>90′</span></div>' + (ev ? '<h5>⏱️ 최근 장면</h5><div class="bd-evs">' + ev + '</div>' : '') + '</div><div><h5>📊 경기 기록 <small>' + esc(M.ourName || '우리') + ' · ' + esc(M.oppName || '상대') + '</small></h5>' + (rowsS || '<p class="bd-empty">팀 기록을 기다리는 중이에요</p>') + '</div></div>';
+    var bars = bins.map(function (v, j) { var h = Math.round(Math.abs(v) / pk * 100); return '<div class="bd-fb' + (j > now ? ' fut' : '') + '" title="' + (j * 5) + '~' + (j * 5 + 5) + '′"><div class="u">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="d">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
+    var good = 0, badn = 0; bins.slice(0, now + 1).forEach(function (v) { if (v > 0.2) good++; else if (v < -0.2) badn++; });
+    var last3 = bins.slice(Math.max(0, now - 2), now + 1).reduce(function (x, y) { return x + y; }, 0), trend = last3 > 0.3 ? ['g', '최근 15분 우리 흐름 ▲'] : last3 < -0.3 ? ['d', '최근 15분 상대 흐름 ▼'] : ['', '최근 15분 팽팽'];
+    var ev = (L.ev || []).slice().sort(function (x, y) { return (y.t || 0) - (x.t || 0); }).slice(0, 7).map(function (e) { var ours = e.home === mh; return '<div class="bd-ev ' + (ours ? 'us' : 'th') + '"><b>' + (e.t != null ? e.t + '′' : '') + '</b><i>' + (e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + '</i><span>' + esc(last(e.who || '')) + '</span></div>'; }).join('');
+    return vsHead(M, (M.min || 0) + '′') + '<div class="bd-u-flow"><div class="bd-fl"><h5>📈 흐름 <small>5분 단위 · 파랑 우리 · 빨강 상대</small></h5><div class="bd-fbs">' + bars + '</div><div class="bd-fx"><span>0′</span><span>HT</span><span>90′</span></div>'
+      + '<div class="bd-trend"><span class="' + trend[0] + '">' + trend[1] + '</span><span>우리가 민 구간 <b>' + good + '</b></span><span>밀린 구간 <b>' + badn + '</b></span></div></div>'
+      + '<div class="bd-fs2"><h5>📊 경기 기록</h5>' + (statRows(M, [['TotalPossession', '점유율', '%'], ['ExpectedGoals', 'xG', 2], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ChancesCreated', '만든 기회'], ['PassCompletionPercentage', '패스 성공', '%'], ['Corners', '코너킥'], ['FoulsMade', '파울', 0, 1]]) || '<p class="bd-empty">팀 기록을 기다리는 중이에요</p>') + '</div>'
+      + '<div class="bd-evl"><h5>⏱️ 장면</h5>' + (ev || '<p class="bd-empty">아직 큰 장면이 없어요</p>') + '</div></div>';
   }
   function underRisk(M, A) {
     var left = Math.max(0, 90 - (M.min || 0));
     var all = A.slots.filter(function (s) { return s.man; }).map(function (s) { var p = s.man; return { p: p, pos: s.pos, proj: p.cond != null ? Math.max(0, Math.round(p.cond - left * 0.22)) : null }; });
-    var low = all.filter(function (x) { return x.p.cond != null; }).sort(function (a, b) { return a.p.cond - b.p.cond; }).slice(0, 6);
+    var low = all.filter(function (x) { return x.p.cond != null; }).sort(function (a, b) { return a.p.cond - b.p.cond; }).slice(0, 7);
+    var when = all.filter(function (x) { return x.p.cond != null && x.proj < 66; }).map(function (x) { var m0 = Math.max(M.min || 0, Math.round((M.min || 0) + (x.p.cond - 66) / 0.22)); return { x: x, at: Math.min(90, m0) }; }).sort(function (a, b) { return a.at - b.at; }).slice(0, 4);
     var cards = all.filter(function (x) { return x.p.yellow; }), oc = M.live ? oppMen(M).men.filter(function (p) { return p.yellow; }) : [];
     var bar = function (v, w) { return '<span class="bd-rb"><i style="width:' + v + '%;background:' + cc(v) + '"></i>' + (w != null ? '<u style="left:' + w + '%"></u>' : '') + '</span>'; };
-    return '<div class="bd-u-risk"><div><h5>🔋 체력 <small>지금 → 90′ 예상 (흰 선)</small></h5>' + (low.map(function (x) { return '<div class="bd-rk">' + face(x.p, 'xs') + '<b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small>' + bar(x.p.cond, x.proj) + '<em style="color:' + cc(x.p.cond) + '">' + x.p.cond + '%</em><small class="pj">→ ' + x.proj + '%</small></div>'; }).join('') || '<p class="bd-empty">체력 정보를 기다리는 중이에요</p>') + '</div>'
-      + '<div><h5>🟨 카드 위험 <small>우리</small></h5>' + (cards.length ? cards.map(function (x) { var df = LINE[x.pos] === 'def'; return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small><span class="bd-tag2 ' + (df ? 'd' : 'w') + '">' + (df ? '수비 · 위험 높음' : '조심') + '</span></div>'; }).join('') : '<p class="bd-empty">경고 받은 선수가 없어요 👍</p>')
-      + '<h5 style="margin-top:10px">🎯 상대 경고 <small>노려 볼 만한 선수</small></h5>' + (oc.length ? oc.map(function (p) { return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><span class="bd-tag2 g">돌파로 공략</span></div>'; }).join('') : '<p class="bd-empty">상대 경고 없음</p>') + '</div></div>';
+    return vsHead(M, '체력 · 카드') + '<div class="bd-u-risk"><div><h5>🔋 체력 <small>막대 = 지금 · 흰 선 = 90′ 예상</small></h5>' + (low.map(function (x) { return '<div class="bd-rk">' + face(x.p, 'xs') + '<b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small>' + bar(x.p.cond, x.proj) + '<em style="color:' + cc(x.p.cond) + '">' + x.p.cond + '%</em><small class="pj">→ ' + x.proj + '%</small></div>'; }).join('') || '<p class="bd-empty">체력 정보를 기다리는 중이에요</p>') + '</div>'
+      + '<div><h5>⏰ 교체 타이밍 <small>체력 66% 아래로 떨어질 때</small></h5>' + (when.length ? when.map(function (w) { var nowish = w.at <= (M.min || 0) + 3; return '<div class="bd-rk"><span class="bd-min' + (nowish ? ' hot' : '') + '">' + (nowish ? '지금' : w.at + '′') + '</span><b>' + esc(last(w.x.p.name)) + '</b><small>' + esc(w.x.pos) + '</small><span class="bd-tag2 ' + (nowish ? 'd' : 'w') + '">' + (nowish ? '바로 교체 추천' : '그 전에 교체') + '</span></div>'; }).join('') : '<p class="bd-empty">90′까지 버틸 수 있어요 👍</p>')
+      + '<h5 style="margin-top:10px">🟨 카드 위험</h5>' + (cards.length ? cards.map(function (x) { var df = LINE[x.pos] === 'def'; return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small><span class="bd-tag2 ' + (df ? 'd' : 'w') + '">' + (df ? '수비 · 위험 높음' : '조심') + '</span></div>'; }).join('') : '<p class="bd-empty">우리 팀 경고 없음 👍</p>')
+      + '<h5 style="margin-top:10px">🎯 상대 경고 <small>돌파로 공략</small></h5>' + (oc.length ? oc.map(function (p) { return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><span class="bd-tag2 g">한 번 더면 퇴장</span></div>'; }).join('') : '<p class="bd-empty">상대 경고 없음</p>') + '</div></div>';
   }
   function underHtml(M, A) {
     var u = under();
     return '<div class="bd-under"><div class="bd-uh">' + UNDERS.map(function (x) { return '<button data-bd-under="' + x[0] + '"' + (u === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><div class="bd-ub">' + (u === 'flow' ? underFlow(M) : u === 'risk' ? underRisk(M, A) : underOpp(M, A)) + '</div></div>';
+  }
+  // 🔎 the picked man (or the one who needs a look most), beside the squad table
+  function detail(M, A) {
+    var pool = A.slots.map(function (s) { return { mn: s.man, slot: s.pos }; }).concat(A.bench.map(function (b, i) { return { mn: b, slot: 'S' + (i + 1) }; })).filter(function (x) { return x.mn; });
+    var x = pool.filter(function (y) { return y.mn.name === B.sel; })[0] || pool.filter(function (y) { return y.slot.charAt(0) !== 'S' && y.mn.cond != null; }).sort(function (a, b) { return a.mn.cond - b.mn.cond; })[0] || pool[0];
+    if (!x) return '';
+    var p = x.mn, mo = MORALE[p.morale] || null, best = A.slots.map(function (s) { return s.pos; }).filter(function (q, j, a) { return a.indexOf(q) === j; }).map(function (q) { return [q, fit(q, p)]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+    var st = function (v, t, c) { return '<div><b' + (c ? ' style="color:' + c + '"' : '') + '>' + (v == null ? '—' : v) + '</b><small>' + t + '</small></div>'; };
+    return '<div class="bd-pd"><div class="bd-pdh">' + face(p) + '<div><b>' + esc(p.name) + '</b><small>' + esc(x.slot) + ' · ' + esc((p.nat || []).join(', ')) + '</small>' + stars(p.card) + '</div>' + (B.sel ? '' : '<i class="bd-pdt">비서 픽</i>') + '</div>'
+      + '<div class="bd-pds">' + st(p.cond != null ? p.cond + '%' : null, '컨디션', cc(p.cond)) + st(p.sharp != null ? p.sharp + '%' : null, '경기 감각') + st(M.live && p.rating != null ? p.rating.toFixed(1) : null, '지금 평점') + st(p.season != null ? p.season.toFixed(2) : null, '시즌 평점') + st(p.sgoals + '·' + p.sassists, '시즌 골·도움') + st(mo ? mo[0] + ' ' + mo[1] : (p.morale || null), '사기') + '</div>'
+      + '<h5>📍 어울리는 자리</h5><div class="bd-pfit">' + best.map(function (b) { return '<span class="' + (b[1] >= 2.6 ? 'g' : b[1] >= 2 ? 'o' : 'r') + '">' + b[0] + '</span>'; }).join('') + '</div>'
+      + '<p class="bd-note">선수를 누르면 여기에 떠요</p></div>';
   }
   function strength(d0, d1) {
     return '<div class="bd-str">' + ['def', 'mid', 'att'].map(function (l) {
@@ -350,7 +382,7 @@
       + '<h4>📝 변경 목록</h4>' + opsList(M)
       + '</div>';
     var applyTxt = M.live ? (B.busy ? '⏳ FM에 넣는 중…' : '✓ FM에 적용' + (B.paused ? '하고 경기 재개' : '')) : '📋 FM 팀 선발에 옮길 목록';
-    return '<div class="bd-pop">' + hd + '<div class="bd-body"><div class="bd-main">' + pitch(M, A) + bench(M, A) + '</div><div class="bd-tw"><div class="bd-twh"><b>📋 선수단</b><small>행을 끌어서 경기장에 놓아도 돼요 · 머리글을 누르면 정렬</small></div><div class="bd-tws">' + table(M, A) + '</div>' + underHtml(M, A) + '</div>' + right + '</div>'
+    return '<div class="bd-pop">' + hd + '<div class="bd-body"><div class="bd-main">' + pitch(M, A) + bench(M, A) + '</div><div class="bd-tw"><div class="bd-twh"><b>📋 선수단</b><small>행을 끌어서 경기장에 놓아도 돼요 · 머리글을 누르면 정렬</small></div><div class="bd-tws"><div class="bd-tsc">' + table(M, A) + '</div>' + detail(M, A) + '</div>' + underHtml(M, A) + '</div>' + right + '</div>'
       + '<div class="bd-ft"><span class="bd-help">끌어다 놓기 = 자리 바꾸기·교체 · 두 명 눌러도 돼요 · <kbd>T</kbd> 열기/닫기 · <kbd>Ctrl+Z</kbd> 되돌리기</span>' + (M.live ? '<span class="bd-lock" title="FM이 경기 중 포메이션·역할 변경 신호를 아직 열어 주지 않았어요">🔒 포메이션·역할 변경은 확인 중</span>' : '')
       + (B.msg ? '<div class="bd-msg">' + B.msg + '</div>' : '') + '<button class="bd-go" data-bd-do="go"' + (B.busy || (!B.ops.length && !Object.keys(B.tw).length) ? ' disabled' : '') + '>' + applyTxt + '</button></div></div>';
   }
@@ -614,6 +646,18 @@
       '.bd-u-risk{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}.bd-rk{display:flex;align-items:center;gap:7px;font-size:12px;padding:4px 0;border-bottom:1px solid #ffffff08}.bd-rk>small{color:#8a98ad;font-size:10.5px;min-width:30px}.bd-rk em{font-style:normal;font-weight:800;font-size:11.5px}.bd-rk .pj{color:#8a98ad}',
       '.bd-rb{position:relative;flex:1;height:7px;border-radius:4px;background:#1a2740}.bd-rb i{display:block;height:100%;border-radius:4px}.bd-rb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;border-radius:1px}',
       '.bd-tag2{margin-left:auto;font-size:10.5px;font-weight:700;border-radius:7px;padding:1px 7px}.bd-tag2.d{background:#ff5d6c26;color:#ffb3b3}.bd-tag2.w{background:#f0b04a26;color:#ffd59a}.bd-tag2.g{background:#3ccf7a26;color:#7fe0a6}',
+      // v3 under panels: scoreboard heads, mirrored stats, narrower blocks
+      '.bd-tws{display:flex;gap:10px;align-items:stretch;overflow:hidden!important}.bd-tsc{flex:0 1 auto;min-width:0;overflow:auto;scrollbar-width:thin}.bd-tsc .bd-t{width:auto}',
+      '.bd-pd{flex:0 0 250px;align-self:flex-start;margin:6px 8px 6px 0;padding:10px;border-radius:12px;background:linear-gradient(180deg,#14223d,#0f1a2e);border:1px solid #23365a}.bd-pdh{display:flex;align-items:center;gap:9px;position:relative}.bd-pdh .bd-f{width:42px;height:42px}.bd-pdh>div{display:flex;flex-direction:column;gap:1px;min-width:0}.bd-pdh b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bd-pdh small{font-size:10.5px;color:#8a98ad}.bd-pdt{position:absolute;top:-4px;right:0;font-style:normal;font-size:9.5px;font-weight:800;color:#071322;background:#ffd43b;border-radius:6px;padding:1px 6px}',
+      '.bd-pds{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:9px 0}.bd-pds>div{display:flex;flex-direction:column;align-items:center;padding:5px 2px;border-radius:8px;background:#ffffff08}.bd-pds b{font-size:13px}.bd-pds small{font-size:9.5px;color:#8a98ad}.bd-pd h5{margin:0 0 5px;font-size:11.5px}.bd-pfit{display:flex;gap:5px}.bd-pfit span{font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 8px}.bd-pfit .g{background:#3ccf7a2e;color:#7fe0a6}.bd-pfit .o{background:#f0b04a2e;color:#ffd59a}.bd-pfit .r{background:#ff5d6c2e;color:#ffb3b3}',
+      '.bd-vs{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 10px;max-width:520px;padding:6px 12px;border-radius:11px;background:linear-gradient(90deg,#2f7de033,#0c1526 42%,#0c1526 58%,#d0483f33);border:1px solid #ffffff12}.bd-vs span{flex:1;display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px}.bd-vs span.th{justify-content:flex-end}.bd-vs span b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bd-vs span.us b{color:#9cc9ff}.bd-vs span.th b{color:#ffb0b0}.bd-vs img{width:22px;height:22px;object-fit:contain}.bd-vs strong{font-size:16px;font-weight:900;padding:2px 10px;border-radius:8px;background:#000a;letter-spacing:1px}.bd-vs small{font-size:10px;color:#8a98ad;white-space:nowrap}',
+      '.bd-u-opp{grid-template-columns:minmax(200px,260px) minmax(0,640px)!important;height:auto!important;justify-content:center}.bd-opp{min-height:300px;height:300px}.bd-oshape{position:absolute;right:6px;bottom:6px;font-size:10.5px;font-weight:800;color:#fff;background:#0008;border-radius:6px;padding:1px 7px}',
+      '.bd-duel{grid-template-columns:64px minmax(0,1fr) 92px minmax(0,1fr)!important}.bd-dm{display:flex;flex-direction:column;gap:3px;align-items:stretch}.bd-dm span{height:5px;border-radius:3px;background:#ff6b6b;overflow:hidden}.bd-dm span i{display:block;height:100%;background:#4ea1ff}.bd-dm strong{padding:1px 0!important}',
+      '.bd-o2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}.bd-ofacts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.bd-ofacts span{display:flex;flex-direction:column;align-items:center;padding:4px 2px;border-radius:8px;background:#ffffff08;font-size:9.5px;color:#8a98ad}.bd-ofacts b{font-size:14px;color:#fff}.bd-tip{font-size:11px;color:#c8d4e6;margin:6px 0 0;padding:5px 8px;border-radius:8px;background:#3ccf7a14;border-left:3px solid #3ccf7a}.bd-thr{flex-direction:column}.bd-thr span{padding:3px 8px}',
+      '.bd-u-flow{grid-template-columns:minmax(0,330px) minmax(0,330px) minmax(0,170px)!important;justify-content:center;gap:14px!important}.bd-fbs{height:110px}.bd-trend{display:flex;flex-wrap:wrap;gap:5px;font-size:10.5px}.bd-trend span{padding:2px 7px;border-radius:7px;background:#ffffff0a;color:#c8d4e6}.bd-trend span.g{background:#4ea1ff26;color:#9cc9ff;font-weight:800}.bd-trend span.d{background:#ff5d6c26;color:#ffb3b3;font-weight:800}',
+      '.bd-sr3{display:grid;grid-template-columns:1fr 38px 64px 38px 1fr;align-items:center;gap:5px;font-size:11.5px;margin-bottom:5px}.bd-sr3 em{font-style:normal;text-align:center;color:#8a98ad;font-size:10.5px;white-space:nowrap}.bd-sr3 b{text-align:center;color:#8a98ad;font-weight:700}.bd-sr3 b.us{color:#9cc9ff;font-weight:900}.bd-sr3 b.th{color:#ffb0b0;font-weight:900}.bd-sr3 span{height:7px;border-radius:4px;background:#1a2740;display:flex;overflow:hidden}.bd-sr3 span.bu{justify-content:flex-end}.bd-sr3 span.bu i{background:#4ea1ff}.bd-sr3 span.bt i{background:#ff6b6b}.bd-sr3 i{display:block}',
+      '.bd-evl{display:flex;flex-direction:column;gap:3px}.bd-ev{display:flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 7px;border-radius:7px}.bd-ev b{font-size:10.5px;color:#8a98ad;min-width:26px}.bd-ev i{font-style:normal}.bd-ev.us{background:#4ea1ff1a;border-left:3px solid #4ea1ff}.bd-ev.th{background:#ff5d6c14;border-right:3px solid #ff6b6b;flex-direction:row-reverse}',
+      '.bd-u-risk{grid-template-columns:minmax(0,420px) minmax(0,360px)!important;justify-content:center}.bd-min{font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 7px;background:#f0b04a26;color:#ffd59a;min-width:34px;text-align:center}.bd-min.hot{background:#ff5d6c;color:#fff}',
       // footer
       '.bd-ft{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #233350;background:#0d1628}.bd-help{font-size:11.5px;color:var(--mu,#8a98ad)}.bd-help kbd,.bd-open kbd{font:inherit;font-size:10px;border:1px solid #3a4a66;border-radius:4px;padding:0 4px}',
       '.bd-lock{font-size:11px;color:#8a98ad;border:1px dashed #3a4a66;border-radius:8px;padding:2px 8px}',
