@@ -7728,3 +7728,13 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
   .card.fc .fc-tabs .fc-shopb b { font-size: 12px; }
 }
 @container (max-width: 250px) { .card.fc .fc-tabs button { padding: 5px 5px 6px; } .card.fc .fc-tabs { gap: 0; } }
+/* v5.23 page-tidy 4: shop — balance shown once (top right); the empty preview is a quiet hint */
+#ysk-shop .sd-home.sd-hint { background: rgba(255,255,255,.03); border: 1px dashed rgba(148,163,184,.35); padding: 12px 14px; }
+#ysk-shop .sd-home.sd-hint h6 { color: var(--ink, #eef2f8); margin: 0 0 4px; }
+#ysk-shop .sd-home.sd-hint p { margin: 0; color: var(--muted, #a9b6c9); font-size: 12.5px; }
+#ysk-shop .sd-home.sd-hint p b { color: #fde68a; white-space: nowrap; }
+#ysk-shop .sd-eq { margin-top: 0; padding: 12px 14px; border-radius: 14px; background: #0d1320; border: 1px solid rgba(148,163,184,.22); }
+#ysk-shop .sd-eq h6 { margin: 0 0 8px; color: var(--ink, #eef2f8); } #ysk-shop .sd-eq h6 small { color: var(--muted, #a9b6c9); font-weight: 700; margin-left: 4px; }
+#ysk-shop .sd-eq p { margin: 0; color: var(--muted, #a9b6c9); font-size: 12.5px; }
+#ysk-shop .sd-eqs { display: flex; flex-wrap: wrap; gap: 6px; }
+#ysk-shop .sd-eqc { padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.25); font-size: 12px; white-space: nowrap; }
