@@ -6156,3 +6156,28 @@ html[data-theme="light"] .sc-hm .a4 { color: #166534; } html[data-theme="light"]
 /* …and with all four cards the weather no longer takes a fixed 266px: weather and season flow share the cell, the months
    scroll (newest at the right edge, as before) so the flow chart keeps a readable width. */
 @media (min-width: 1200px) { .td-wxf:not(.solo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; } .td-wxf > .td-wx { max-width: none !important; } }
+/* season flow v2: big position, a W/D/L bar per round (taller = higher), promotion / relegation lines */
+.td-flow.tf2 { gap: 6px; min-width: 0; }
+.tf2 .tf-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; row-gap: 2px; }
+.tf2 .tf-top > b { font-size: 30px; line-height: 1; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tf2 .tf-top > b em { font-style: normal; font-size: 14px; font-weight: 800; margin-left: 2px; color: var(--muted); }
+.tf2 .tf-top > i { font-style: normal; font-weight: 900; font-size: 14px; } .tf2 .tf-top > i.up { color: var(--win); } .tf2 .tf-top > i.dn { color: var(--loss); } .tf2 .tf-top > i.eq { color: var(--muted); }
+.tf2 .tf-top > i small { font-size: 10.5px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.tf2 .tf-top > span { font-size: 12.5px; font-weight: 800; color: var(--ink); white-space: nowrap; } .tf2 .tf-top > span em { font-style: normal; font-weight: 600; font-size: 11px; color: var(--muted); margin-right: 3px; }
+.tf2 .tf-bars { position: relative; flex: 1 1 auto; min-height: 58px; height: 64px; display: flex; align-items: flex-end; gap: 2px; padding: 2px 0 0; border-bottom: 1px solid var(--hair); }
+.tf2 .tf-bars > i { flex: 1 1 0; min-width: 2px; max-width: 14px; border-radius: 2px 2px 0 0; background: var(--draw); opacity: .9; }
+.tf2 .tf-bars > i.w { background: var(--win); } .tf2 .tf-bars > i.l { background: var(--loss); } .tf2 .tf-bars > i.n { background: rgba(127,127,127,.45); }
+.tf2 .tf-bars > i.now { opacity: 1; box-shadow: 0 0 0 1.5px #fff; }
+.tf2 .tf-ln { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(59,130,246,.75); pointer-events: none; } .tf2 .tf-ln.dn { border-top-color: rgba(239,68,68,.75); }
+.tf2:hover .tf-bars { filter: brightness(1.12); }
+/* season flow = weather + position (one widget): each month tile leads with the league position at its end */
+.td-wxf.wxonly > .td-wx { max-width: none !important; }
+.td-wxf.wxonly .td-wx .td-wxr span { flex: 1 1 0 !important; min-width: 54px !important; max-width: 84px !important; }
+.td-wx small .wx-now { float: right; font-size: 11px; font-weight: 700; color: var(--muted); } .td-wx small .wx-now em { font-style: normal; font-size: 15px; font-weight: 900; color: var(--ink); margin-left: 3px; }
+.td-wx .td-wxr strong.wx-ps { display: block; text-decoration: none; font-size: 17px; font-weight: 900; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; margin-bottom: 2px; white-space: nowrap; }
+.td-wx .td-wxr strong.wx-ps small { font-size: 10px; font-weight: 700; color: var(--muted); margin-left: 1px; }
+.td-wx .td-wxr .wx-ps.top { color: #fbbf24; } .td-wx .td-wxr .wx-ps.none { color: var(--muted); font-weight: 600; }
+.td-wx .td-wxr strong.wx-ps sup { font-size: 9.5px; font-weight: 900; margin-left: 2px; vertical-align: 4px; } .td-wx .td-wxr .wx-ps sup.up { color: var(--win); } .td-wx .td-wxr .wx-ps sup.dn { color: var(--loss); }
+.td-wx .td-wxr i { font-size: 15px !important; }
+.td-wx .td-wxr strong.wx-ps { background: none !important; padding: 0 !important; border: 0 !important; }
+.td-wx .td-wxr strong.wx-ps small, .td-wx .td-wxr strong.wx-ps sup { display: inline !important; }
