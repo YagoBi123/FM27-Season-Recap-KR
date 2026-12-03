@@ -93,10 +93,13 @@ namespace SeasonReview
                 {
                     if (_json == null) return null;
                     bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
-                    if (_statsJson == null && !match) return _json;
+                    // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
+                    string past = null;
+                    try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
+                    if (_statsJson == null && !match && past == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
-                    return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "")
+                    return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
                         + (match ? ",\"liveMatch\":" + _matchJson : "") + "}";
                 }
             }
@@ -153,6 +156,9 @@ namespace SeasonReview
                 _version++;
             }
         }
+
+        /// <summary>v5.20: new past records were read: the dashboard should fetch again.</summary>
+        public static void PastChanged() { lock (Gate) _version++; }
 
         public static void PublishStats(string json, DateTime? gameDate)
         {
@@ -705,6 +711,16 @@ namespace SeasonReview
             /// <summary>v5.16: players who left the club (this season and the seasons before) and where they are now.</summary>
             public List<Gone> gone;
             public int? trophyTotal;
+            /// <summary>v5.20: an older save of this career (archive visit): record only, no achievements or Y코인.</summary>
+            public bool archive;
+            internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
+            /// <summary>v5.20 (#34): {save, linked, candidates} for the "same career under another save name" card.</summary>
+            public CareerLinkInfo careerLink;
+            /// <summary>v5.20: 설정 › 지난 기록 › "야고비 연결 이전 기록 불러오기" is off.</summary>
+            public bool pastOff;
+            /// <summary>v5.20: ask before reading the seasons before 야고비 (the dashboard's confirm card).</summary>
+            public bool pastAsk;
+            public string latestSeason;
             public Extras extras;
             /// <summary>AI edition only: what the person's AI wrote (see LiveHub.AiPart).</summary>
             public object ai;
@@ -1008,7 +1024,8 @@ namespace SeasonReview
                 season = d.Season,
                 division = d.Division,
                 nation = d.Nation,
-                career = string.IsNullOrWhiteSpace(d.Career) ? null : d.Career + "|" + (d.CareerStart ?? ""),
+                // v5.20 (#34): the save's own name, so a linked save keeps its own notes, fan club and Y코인 on the page.
+                career = string.IsNullOrWhiteSpace(d.SaveName ?? d.Career) ? null : (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? ""),
                 seasonComplete = d.SeasonComplete,
             };
             var competitive = d.Matches.Where(m => !m.Friendly).ToList();
@@ -1542,6 +1559,14 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
+            snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
+            snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk;
+            if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
+                snap.careerLink = new Snap.CareerLinkInfo
+                {
+                    save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates,
+                    mode = d.LinkMode, imported = d.ImportedSeasons?.Count ?? 0, members = d.LinkMembers,
+                };
             Try(() =>
             {
                 var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();

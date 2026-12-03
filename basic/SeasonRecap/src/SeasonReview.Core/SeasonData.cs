@@ -179,6 +179,24 @@ namespace SeasonReview
     {
         public DateTime? Date;
         public string Career, CareerStart, Club, ClubLongName, Division, Season;
+        /// <summary>v5.20: an older save of this career (its season is before the newest one seen): 야고비 only archives it
+        /// (no achievements, badges or Y코인). See <see cref="CareerArchive"/>.</summary>
+        public bool ArchiveMode;
+        /// <summary>v5.20: the newest season seen in this career.</summary>
+        public string LatestSeason;
+        /// <summary>v5.20 (#34): the game's own save name; <see cref="Career"/> is the linked group's name when the
+        /// person linked this save to another name of the same career (<see cref="CareerLinks"/>).</summary>
+        public string SaveName;
+        /// <summary>v5.20 (#34): archives under other save names that look like this career (same start and club).</summary>
+        public List<CareerLinks.Candidate> LinkCandidates;
+        /// <summary>v5.20 (#34): what the seasons copied in from linked save names count for (CareerLinks modes); null when none.</summary>
+        public string LinkMode;
+        /// <summary>v5.20 (#34): "club|season" of the seasons copied in from linked save names.</summary>
+        public HashSet<string> ImportedSeasons;
+        /// <summary>v5.20 (#34): the group's other save names (the page shows their Yagobi achievements in the achievements mode).</summary>
+        public List<string> LinkMembers;
+        /// <summary>v5.20: the save has seasons before this one and the person has not yet said whether to read them.</summary>
+        public bool PastAsk;
         /// <summary>Country of the league (or of the club), when the game gives it.</summary>
         public string Nation;
         public bool SeasonComplete;

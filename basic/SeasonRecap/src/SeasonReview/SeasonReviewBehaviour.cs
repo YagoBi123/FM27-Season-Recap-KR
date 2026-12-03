@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -332,6 +332,7 @@ namespace SeasonReview
             if (_job == Job.None) return;
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
+            if (_job == Job.LivePast) PastRecords.Cancelled();
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;
@@ -603,8 +604,8 @@ namespace SeasonReview
             try
             {
                 if (SeasonDataBuilder.Int(header.Get(SeasonSpec.Team + ".LeaguePosition")) is not int position || position <= 0) return;
-                string career = SeasonEnd.CareerName(SeasonDataBuilder.Text(header.Get("GameName")));
                 string start = SeasonDataBuilder.Text(header.Get("GameStartDate"));
+                string career = CareerLinks.GroupOf(Plugin.ReportFolder(), SeasonEnd.CareerName(SeasonDataBuilder.Text(header.Get("GameName"))), start);
                 string club = SeasonDataBuilder.Text(header.Get(SeasonSpec.Team + ".Name"));
                 string stamp = string.Join("|", career ?? "-", start ?? "-", club ?? "-", season ?? "-",
                     date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
@@ -684,7 +685,7 @@ namespace SeasonReview
         {
             try
             {
-                if (!Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value || key == null) return;
+                if (!Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value || key == null || data.ArchiveMode) return;
                 var shelf = document.Sections.SelectMany(s => s.Blocks).OfType<AchievementShelf>().FirstOrDefault();
                 if (shelf == null || shelf.Badges.Count == 0) return;
                 _notices ??= new AchievementNotices(Plugin.AchievementStatePath());
@@ -968,7 +969,17 @@ namespace SeasonReview
                 if (!LiveHub.WantsRefresh(day))
                 {
                     // Player stats and league leaders: their own lighter read, every week of game time.
-                    if (!LiveHub.WantsStats(day)) return false;
+                    if (!LiveHub.WantsStats(day))
+                    {
+                        // v5.20: otherwise one small read of the seasons before Yagobi, until every past year is in.
+                        if (!LiveHub.ClientActive || !PastRecords.Wants) return false;
+                        var past = PastRecords.NextSpec();
+                        if (past == null) return false;
+                        if (!_reader.Start(bindings, _owner, past, OnLivePast)) { PastRecords.Failed(); return false; }
+                        _bindings = bindings;
+                        _job = Job.LivePast;
+                        return true;
+                    }
                     bool leagueFixtures = LeagueForm.WantsFixtures;
                     if (!_reader.Start(bindings, _owner, SeasonSpec.BuildStats(leagueFixtures), OnLiveStats)) return false;
                     if (leagueFixtures) LeagueForm.FixturesStarted();
@@ -1033,6 +1044,22 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { /* only a hint for the next read */ }
+        }
+
+        private void OnLivePast(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                string line = PastRecords.Take(raw, message => Plugin.L.LogWarning(message));
+                if (line != null) Plugin.L.LogInfo("Yagobi " + line);
+                LiveHub.PastChanged();
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Yagobi past read failed: " + e.Message);
+            }
         }
 
         private DateTime _deepStart;
@@ -1216,6 +1243,8 @@ namespace SeasonReview
                 var strings = Plugin.LoadStrings();
                 var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
                 if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                // v5.20: the seasons before Yagobi belong to this career and club (their file is loaded once).
+                if (pending.Job != Job.PreparePopup) PastRecords.Note(Plugin.ReportFolder(), data, message => Plugin.L.LogWarning(message));
                 if (pending.Job is Job.AchievementCheck or Job.HotkeyReport or Job.SeasonReport or Job.LiveRefresh)
                     QueueAchievementToast(pending.Key, data, document, strings);
                 if (pending.Job is Job.AchievementCheck or Job.LiveRefresh) return;
@@ -1285,6 +1314,11 @@ namespace SeasonReview
         {
             cancellation.ThrowIfCancellationRequested();
             void Warn(string message) => Plugin.L.LogWarning(message);
+            // v5.20 (#34): a save linked to another save name of this career reads and writes that name's archive.
+            CareerLinks.Apply(folder, Plugin.StatePath(), data, Warn);
+            // v5.20: an older save of this career only fills the archive (no achievements or Y코인 from it).
+            data.ArchiveMode = CareerArchive.Check(folder, data, Warn);
+            if (data.ArchiveMode) Plugin.L.LogInfo($"Career archive visit: {data.Season} (newest seen {data.LatestSeason}); recording only.");
             SeasonDetailsFile.ReadInto(data, folder, Warn);
             data.Artwork = ReportArtwork.Load(data, folder, Warn, Plugin.ArtworkLocations(),
                 message => Plugin.L.LogInfo(message), cancellation);
@@ -1300,6 +1334,7 @@ namespace SeasonReview
             SeasonHistory.ReadPastSeasons(data, folder, Warn);
             SeasonHistory.ReadPlayerHistory(data, folder, Warn);
             SeasonHistory.ReadJournal(data, folder, Warn);
+            CareerLinks.Shape(data); // v5.20 (#34): what linked saves' seasons count for
         }
 
         /// <summary>Calendar year a season starts in: "2026/27" and "2026" both give 2026.</summary>
