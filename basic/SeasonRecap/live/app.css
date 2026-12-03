@@ -9424,3 +9424,49 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-grid.fw-few .fwcard { zoom: 1.38; }
 .fw-grid.fw-some { grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 20px 12px; }
 .fw-grid.fw-some .fwcard { zoom: 1.17; }
+
+/* v5.21.4 (jacob "오늘의한마디안보임"): a kicker outside a result card has no team colour (--tc), so its dark text sat on nothing. */
+.cb-kicker:where(:not(.cb-card .cb-kicker)) { background: rgba(var(--acc-rgb), .18); color: var(--acc-t, var(--acc)); }
+/* v5.21.4 contrast sweep (light theme): colours tuned for the dark theme were near-invisible on white. */
+html[data-theme="light"] .nx-meta i.nx-df.h { color: #b91c1c !important; }
+html[data-theme="light"] .nx-meta i.nx-df.m { color: #a16207 !important; }
+html[data-theme="light"] .nx-meta i.nx-df.e { color: #15803d !important; }
+html[data-theme="light"] .ten.loan { color: #0369a1; }
+html[data-theme="light"] .dk-tag.good { color: #15803d; } html[data-theme="light"] .dk-tag.warn { color: #a16207; } html[data-theme="light"] .dk-tag.bad { color: #b91c1c; }
+html[data-theme="light"] .card .co-box .co-b p { color: var(--ink, #111827); }
+html[data-theme="light"] :is(.tg-main b.up, .tg-odds .up b, .sg2-n b.r7, .cj-h u, .st-cnt b, .ts-l u.w, .tsb.rW .tso u) { color: #15803d; }
+html[data-theme="light"] :is(.ts-l u.l, .tsb.rL .tso u) { color: #b91c1c; }
+html[data-theme="light"] :is(.tg-odds .gold b, .hb-chip.coin > b) { color: #a16207; }
+html[data-theme="light"] .tn-c b, html[data-theme="light"] .t3v2 .t3-big { color: var(--acc-t, var(--acc)); }
+html[data-theme="light"] .t3v2 .t3-assists .t3-big { color: #1d4ed8; } html[data-theme="light"] .t3v2 .t3-rating .t3-big { color: #a16207; }
+html[data-theme="light"] .sg2-bar i.wait { color: #1f2937; }
+html[data-theme="light"] .wr-clock b { color: #4b5563; }
+html[data-theme="light"] .yg-lab { color: #7e22ce; }
+
+/* ── v5.22 (jacob "눈아퍼 · 스코어보드 고쳐줘"): the base skin (bxv-e, glass, white type) sat on the light League One /
+   FA Cup / friendly boards, so the score, clock and scorers vanished. With no Y코인 skin (bxv-e only) those three boards
+   turn dark; the competition colour stays as one 3px band on top (inset shadow: the board keeps its height).
+   Logo plates (#79, --crs) and Y코인 skins (body.ysk-sbst-*, bxv-a/d/f/g) are untouched. ── */
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) { --sb-ink: #eef2f8; --sb-mut: rgba(238,242,248,.62); --sb-dig: #fff; --sb-line: rgba(255,255,255,.1); --sb-box: rgba(0,0,0,.3); --sb-boxink: #fff; }
+.mtc-sb.sbx-l1:has(> .bx.bxv-e:not(.scr)) { --sb-bg: linear-gradient(180deg, #14203d, #0e1629); --sb-acc: #3b74f0; }
+.mtc-sb.sbx-facup:has(> .bx.bxv-e:not(.scr)) { --sb-bg: linear-gradient(180deg, #1c1a24, #121119); --sb-acc: #e0233f; }
+.mtc-sb.sbx-friendly:has(> .bx.bxv-e:not(.scr)) { --sb-bg: linear-gradient(180deg, #1d2333, #141927); --sb-acc: #ff8a3d; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) { background: var(--sb-bg) !important; box-shadow: inset 0 3px 0 var(--sb-acc), 0 8px 24px rgba(0,0,0,.3) !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-deco { display: none !important; }
+.mtc-sb:has(> .bx.bxv-e:not(.scr)) .sbx-tc { width: 4px !important; background: var(--hc) !important; opacity: .9; }
+.mtc-sb:has(> .bx.bxv-e:not(.scr)) .sbx-tc.a { background: var(--ac) !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-stat, .mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-stat > b { color: #eef2f8 !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-hl { --hl: #f2c94c; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-hl .hl-ttl strong { color: #fff !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-hl .hl-ttl :is(small, span) { color: rgba(238,242,248,.62) !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-co .co-box { background: rgba(255,255,255,.06) !important; }
+/* the centre plate: a calm dark plate instead of see-through glass, so the type reads on any board */
+.mtc-sb .bx.bxv-e:not(.scr) { background: rgba(8,12,22,.55) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 10px 26px rgba(0,0,0,.3) !important; backdrop-filter: none !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-d { font-weight: 800 !important; text-shadow: none !important; color: #fff !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-t { color: #fff !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-t.h { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hc) 22%, transparent)) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-t.a { background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--ac) 22%, transparent)) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-clk { background: rgba(255,255,255,.08) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-clk :is(b, span, small, i) { color: #fff !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-g, .mtc-sb .bx.bxv-e:not(.scr) .bx-g :is(span, i, small) { color: rgba(238,242,248,.78) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-g b { color: #fff !important; }
