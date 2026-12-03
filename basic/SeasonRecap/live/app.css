@@ -8959,3 +8959,10 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 @container (max-width:1150px){.gmd{columns:2}}
 @container (max-width:760px){.gmd{columns:1}.gmd .an-v{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gmd-none p{margin:4px 0 0}
+
+/* mancard-1pop: ⓘ opens the player card; the card never clips its name or info line */
+.mpc-i { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-right: 6px; border-radius: 50%; background: #fff; color: #0b1220; font: italic 800 10.5px/1 Georgia, serif; font-style: normal; cursor: help; vertical-align: 1px; opacity: .8; transition: opacity .12s, transform .12s; }
+.mpc-i:hover { opacity: 1; transform: scale(1.12); }
+.mtc-pc { width: 330px; } .mtc-pc.pin { pointer-events: auto; box-shadow: 0 0 0 2px var(--acc), 0 18px 44px rgba(0,0,0,.5); }
+.mpc-h b, .mpc-h small { white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; } .mpc-h b { line-height: 1.2; }
+.mpc-x { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
