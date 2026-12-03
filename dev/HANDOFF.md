@@ -18,6 +18,8 @@
 
 ## 올리는 방법
 1. `bash dev/sync-back.sh` (작업 트리 → 저장소)
+1-1. (2026-12-03부터, 출시 전 필수) **해상도 · 배율 점검**: `bash dev/setup.sh` → `python3 dev/checks/screens.py` (약 8분). 9개 조합(1366×768 · 1600×900 · 1920×1080 100/125/150% · 150% 기본 창 · 2560×1440 100/150% · 3840×2160)에서 모든 화면 · 안쪽 탭 · 시즌 결산 · 팝업을 열어 가로 스크롤 · 화면 밖 넘침 · 글자/내용 잘림 · 겹침 · 말줄임으로 거의 안 보이는 글자 · 화면 밖 팝업을 찾는다. `합계: 0`이어야 낸다. 결과 `/tmp/screens/report.md`, 화면별 프로필 비교 그림 `/tmp/screens/sheets/`. 밝은 테마는 `--theme light`, 글자 크기는 `--zoom 120`, 빠르게는 `--quick`. 일부러 잘라 둔 장식은 screens.py의 `IGNORE`에 이유와 함께 넣는다.
+1-2. (2026-12-04부터, 메이저마다 필수, jacob) **전체 화면 정리**: 모든 화면을 연습 데이터로 찍어(`/tmp/rc/views.py 1600`) ① 박스 크기 · 빈 공간 ② 중요한 박스를 위로 ③ 관련 있는 박스끼리 묶기 ④ 비슷한 것이 많으면 섹션/접는 폴더(업적 · 카드 도감의 `details.ya-sec` 방식) ⑤ 글씨 대비(`python3 dev/checks/contrast.py dark,light 4.0`, 반투명 대신 색으로) ⑥ 깨짐 · 뭉개짐(`screens.py` 전체 9종) ⑦ 가로 · 세로 비율과 가시성(`python3 dev/checks/ratio.py 1600`, 1366 · 1920도): 글씨 11px 미만, 한 줄 110자 넘는 긴 줄, 너무 긴 카드(세로 1600px 넘음), 너무 납작하거나 좁고 긴 박스는 고친다. 넓은 화면에서는 2~3단, 좁은 화면에서는 위아래로 바뀌는지(가로 ↔ 세로 배치) 1100 · 1366 · 1600 · 1920에서 직접 본다. 경기장 위 선수 라벨 · 미니 카드 · 히트맵 칸은 예외로 둔다. 를 본다. 전후 그림을 남기고, 화면 길이 · 화면 전환 시간을 이전 버전과 비교해 무거워지지 않았는지 확인한다. 1차 예: PR #130.
 2. (2026-12-03부터) 패치 노트는 손으로 쓰지 않는다: 고친 PR마다 `python3 tools/notes.py add ...` → 낼 때 `python3 tools/notes.py cut X` 가 `release-notes/vX.md` · title · 앱 데이터 · 버전 번호를 만든다 (`release-notes/README.md`). 예전 방식: `release-notes/vX.md`, `release-notes/vX.title.txt` 작성 (X = `ai/SeasonRecapAI/src/SeasonReview/SeasonReview.csproj`의 Version). 기본판은 4.x.y로 같이 올린다(csproj, 시작하기.txt, README.md 모두).
 3. 커밋 후 `git -c push.negotiate=true push origin main` → `.github/workflows/release.yml`이 zip 2개 + Setup exe를 만들어 Pre-release 생성(약 4~5분).
 4. `gh api repos/YagoBi123/FM27-Season-Recap-KR/releases?per_page=1`로 자산 3개 확인, `/releases/latest`가 그대로인지 확인.
@@ -32,6 +34,7 @@
 
 ## 검사
 - 연습용 서버: `/home/claude/work/livetest/server.py 27027`(자주 죽음 → curl로 확인 후 다시 띄움). 기준 데이터 `/tmp/live_keep.json`.
+- 해상도 · 배율: `python3 dev/checks/screens.py` (위 "올리는 방법 1-1"). 좁은 칸 대응은 미디어 쿼리보다 컨테이너 쿼리(`container-type: inline-size`)를 쓴다. 스카우팅 카드는 이미 `sccard` 컨테이너라 이름을 새로 붙이면 덮어써지니 그 이름을 쓴다.
 - `/tmp/runall.sh` → `/tmp/runall.txt` (`v52t`는 원래 시간 초과 — 무시. 나머지는 `ERR []` · `fails []` · `problems: 0`).
 - `python3 /home/claude/work/checks/deep_audit.py <폭> <dark|light>` (무시: `.rc-*`, `.col-art`, `.exmatch`, `.bf-v`, `.bf-rows`; 760에서 알려진 것: story `div > b x span`, trophy `.cabinet`).
 - `/tmp/rc/`: views.py(모든 화면 스크린샷), gaps.py(빈 공간 찾기), club2.py(경기 7번 치른 뒤 클럽하우스), prom.py, mk.py, six.py, tm.py, lab.py, lab2.py, now2.py, pop3.py, wnimg.py(패치 노트 그림 다시 찍기), rcsave.py. `k.py`는 낡았다(없어진 칸을 누름).

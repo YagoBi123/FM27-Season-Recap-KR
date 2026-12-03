@@ -19,6 +19,10 @@ namespace SeasonReview
         /// <summary>From the last check: the download of this edition, its size and the release notes (Yagobi's update dialog).</summary>
         public static volatile string AssetUrl, Notes;
         public static long AssetSize;
+        /// <summary>From the last check: the release is a bug-fix hotfix (its title or the top of its notes say so).</summary>
+        public static volatile bool Hotfix;
+        // The corner notice waits for this run's first check, so a hotfix is named as one (the saved state has no title).
+        private static volatile bool _fresh;
         private static volatile bool _toastDue;
         private static volatile bool _checking;
         private static DateTime _checkedAt = DateTime.MinValue, _askedAt = DateTime.MinValue;
@@ -97,6 +101,7 @@ namespace SeasonReview
                         if (Available != null && _notified != _latest) _toastDue = true;
                         _checkedAt = DateTime.UtcNow;
                         _error = null;
+                        _fresh = true;
                         Save();
                         Plugin.L.LogInfo(Available != null
                             ? $"Update check: version {_latest} is available ({_page})."
@@ -130,11 +135,15 @@ namespace SeasonReview
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(json);
                 var root = doc.RootElement;
+                string title = root.TryGetProperty("name", out var nm) && nm.ValueKind == System.Text.Json.JsonValueKind.String ? nm.GetString() ?? "" : "";
+                string head = "";
                 if (root.TryGetProperty("body", out var body) && body.ValueKind == System.Text.Json.JsonValueKind.String)
                 {
                     string text = body.GetString() ?? "";
                     Notes = text.Length > 4000 ? text.Substring(0, 4000) : text;
+                    head = text.Length > 1500 ? text.Substring(0, 1500) : text;
                 }
+                Hotfix = System.Text.RegularExpressions.Regex.IsMatch(title + " " + head, "hotfix|핫픽스", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != System.Text.Json.JsonValueKind.Array) return;
                 string wanted = AiEdition ? "-AI-v" : "-Basic-v";
                 foreach (var asset in assets.EnumerateArray())
@@ -155,7 +164,7 @@ namespace SeasonReview
         /// <summary>The version to announce in the corner once, or null.</summary>
         public static string TakeToast()
         {
-            if (!_toastDue || Available == null) return null;
+            if (!_toastDue || !_fresh || Available == null) return null;
             _toastDue = false;
             _notified = _latest;
             Save();

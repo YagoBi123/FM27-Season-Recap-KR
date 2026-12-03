@@ -48,7 +48,7 @@
       + '<div><small>이번 이적시장</small><b>' + (L && L.r ? '<span class="wr-g">' + esc(L.r.grade[0]) + '</span> ' : '') + M(L && L.r ? L.r.spent : 0) + '</b><span>' + (L && L.r ? '영입 ' + (L.r.buys || []).length + ' · 방출 ' + (L.r.sells || []).length + ' · 수입 ' + M(L.r.got) : '열려 있을 때 실시간으로 채워져요') + '</span></div></div>';
     return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small></h3>'
       + '<div class="wr-top">' + clock + money + '</div>'
-      + '<div class="wr-grid"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>'
+      + '<div class="wr-grid' + (cols.indexOf('wr-tl') < 0 ? ' bd-empty' : '') + '"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>'
       + '<div class="wr-bd"><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols">' + cols + '</div></div></div>'
       + (function () { try { if (!Y.mods.ai || !Y.mods.ai.warroom) return ''; // v5.18: the AI's war-room memo
           var NX = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) { var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2).map(function (r) { var v = midValue(r.pl); return r.pl.name + ' (' + (r.pl.raw.age || '?') + '세' + (v ? ', 몸값 약 ' + M(v) : '') + ', 점수 ' + Math.round(r.ev.total) + ')'; }); } catch (e) { top = []; } return { pos: Y.SC_GKO[sl.group] || sl.k, lv: sl.lv === 'bad' ? '가장 급함' : sl.lv === 'mid' ? '보강하면 좋음' : '괜찮음', top: top }; });
