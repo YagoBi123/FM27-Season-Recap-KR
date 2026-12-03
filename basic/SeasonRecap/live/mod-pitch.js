@@ -10,7 +10,7 @@
   var esc = Y.esc;
   var isMini = /[?&]mini=1/.test(location.search), isOverlayPage = /[?&]overlay=1/.test(location.search);
   var KEY = 'yagobi.pitch';
-  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop2 === true, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop2 === true && !(window.YG && window.YG.labOn && !window.YG.labOn()), names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
   function setCfg(k, v) { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
   function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
 
@@ -40,9 +40,8 @@
         var zero = 0, n = 0; f.p.forEach(function (p) { if (p[6] !== 1) { n++; if (!+p[3] && !+p[4]) zero++; } });
         if (n && zero * 2 >= n) return;
         if (f.b && !+f.b[0] && !+f.b[1]) { var lb = S.frames.length ? S.frames[S.frames.length - 1].b : null; if (lb) f.b = lb; else delete f.b; }
-        var o = now - f.t; S.off = S.off == null ? o : Math.min(o, S.off + 2); // the smallest delay seen, slowly forgiving
         learnRange(f);
-        S.frames.push(f);
+        ingest(f, now);
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
@@ -53,7 +52,7 @@
     var want = S.open || (S.live && (S.hl || inlineOn()));
     if (!want) return;
     poll();
-    S.pollT = setTimeout(pollLoop, S.open || S.hl || S.still < 12 && S.frames.length ? 140 : 500);
+    S.pollT = setTimeout(pollLoop, S.open || S.hl || S.still < 12 && S.frames.length ? 100 : 500);
   }
 
   // Coordinates: the game's 2D picture uses its own scale. Learnt from what comes: 0..1, -1..1 or metres.
@@ -106,17 +105,56 @@
     return { by: out, kit: kit, hn: hn, an: an };
   }
 
-  // The picture at render time: between the two frames around it.
+  // jacob: "실시간 2d 너무 끊기게" — why it stuttered: the game moves its 2D picture a few times a second, the mod reads it
+  // ~12 times a second, so most reads were the same picture twice: the dots slid, stopped, slid. Now:
+  //  1. a read with no change is dropped, so every kept frame is a real step of the game;
+  //  2. each step gets an even time (the game's own beat, learnt from the steps), not the jittery time it was read;
+  //  3. the picture plays a steady beat behind (like a video buffer), long enough that the next step is always there;
+  //  4. dots move on smooth curves through the steps (Catmull-Rom), not straight lines with corners;
+  //  5. a jump (kick-off, free kick set-up, a new clip) is drawn as a jump, never a slide across the pitch.
+  function sigOf(f) { var s = ''; f.p.forEach(function (p) { s += p[3] + ',' + p[4] + ';'; }); return s + (f.b ? f.b[0] + ',' + f.b[1] + ',' + f.b[2] : ''); }
+  function ingest(f, now) {
+    var F = S.frames, last = F[F.length - 1], sig = sigOf(f);
+    if (last && last._sig === sig) return;                          // the same picture read again
+    f._sig = sig; f._rt = f.t;
+    var P = S.beat || 200; // the beat is the mean gap: reads ~12 a second of steps ~5 a second give gaps of 167, 250, 167... ms
+    if (last) {
+      var gap = f.t - last._rt;
+      if (gap > 0 && gap < 3 * P + 100) { S.gaps = (S.gaps || []).concat([gap]).slice(-15); var g = S.gaps.reduce(function (x, y) { return x + y; }, 0) / S.gaps.length; P = S.beat = Math.max(40, Math.min(500, g)); }
+      var want = last.t + P;
+      // follow the game's beat; a late or early read only nudges it (it never drifts away from the real time)
+      f.t = gap > 3 * P || gap < 0 ? f.t : Math.max(last.t + P * 0.5, want + (f.t - want) * 0.1);
+      f._jump = jumpers(last, f, Math.max(gap, P));
+    }
+    var o = now - f.t; S.off = S.off == null ? o : Math.min(o, S.off + 2); // the smallest delay seen, slowly forgiving
+    F.push(f);
+  }
+  // Players who moved further than anyone can run in that time: drawn at their new place at once.
+  function jumpers(a, b, ms) {
+    var prev = {}, out = {}, n = 0, lim = Math.max(0.04, 0.0001 * ms * 1.6); // ~10 m/s on a 105 m pitch, with room to spare
+    a.p.forEach(function (p) { prev[p[0]] = p; });
+    b.p.forEach(function (p) { var q = prev[p[0]]; if (q && Math.hypot(p[3] - q[3], p[4] - q[4]) > lim) { out[p[0]] = 1; n++; } });
+    if (n >= 6) out.all = 1; // a new scene: everyone moved
+    return n ? out : null;
+  }
+  // The picture at render time: a steady beat behind the newest step, between the steps around it.
   function sample() {
     var F = S.frames; if (!F.length) return null;
-    var t = performance.now() - (S.off || 0) - 160; // a little behind, so there is always a next frame
+    var lag = Math.max(220, (S.beat || 200) * 1.25 + 150);        // one beat plus one page read, so there is always a next step
+    var t = performance.now() - (S.off || 0) - lag;
     var i = F.length - 1;
     while (i > 0 && F[i - 1].t > t) i--;
     var a = F[Math.max(0, i - 1)], b = F[i];
-    if (b.t <= t || a === b) return { f: b, k: 1, a: b };
+    if (b.t <= t || a === b) return { f: b, k: 1, a: b, a0: b, b1: b };
     var k = Math.max(0, Math.min(1, (t - a.t) / Math.max(1, b.t - a.t)));
-    return { f: b, a: a, k: k };
+    return { f: b, a: a, k: k, a0: F[Math.max(0, i - 2)], b1: F[Math.min(F.length - 1, i + 1)] };
   }
+  // Catmull-Rom through p0..p3 at k (0 = p1, 1 = p2): smooth turns and speed changes.
+  function cr(p0, p1, p2, p3, k) {
+    var k2 = k * k, k3 = k2 * k;
+    return 0.5 * (2 * p1 + (p2 - p0) * k + (2 * p0 - 5 * p1 + 4 * p2 - p3) * k2 + (3 * p1 - p0 - 3 * p2 + p3) * k3);
+  }
+  function byId(f) { if (!f._by) { f._by = {}; f.p.forEach(function (p) { f._by[p[0]] = p; }); } return f._by; }
 
   // ---------- screen ----------
   function makeField() {
@@ -280,13 +318,18 @@
       return;
     }
     msg.hidden = true;
-    var a = smp.a, b = smp.f, k = smp.k, prev = {}, seen = {}, C = cfg();
-    a.p.forEach(function (p) { prev[p[0]] = p; });
+    var a = smp.a, b = smp.f, k = smp.k, seen = {}, C = cfg();
+    var prev = byId(a), pp = byId(smp.a0 || a), nx = byId(smp.b1 || b), J = b._jump || {}, Jn = (smp.b1 && smp.b1._jump) || {}, Ja = a._jump || {};
     var tm = S.teams || { by: {} };
     var edge = 0; b.p.forEach(function (p) { var uv = norm(p[3], p[4]); if (uv[1] < 0.02 || uv[1] > 0.98) edge++; });
     b.p.forEach(function (p) {
       if ((p[6] === 1 || edge > 4) && !onPitch(p)) return; // the bench: a row of players on the touchline
-      var q = prev[p[0]] || p, x = q[3] + (p[3] - q[3]) * k, y = q[4] + (p[4] - q[4]) * k;
+      var id = p[0], q = prev[id] || p, x, y;
+      if (J.all || J[id]) { q = p; x = p[3]; y = p[4]; }               // a jump: no slide
+      else {
+        var q0 = Ja.all || Ja[id] || !pp[id] ? q : pp[id], q3 = Jn.all || Jn[id] || !nx[id] ? p : nx[id];
+        x = cr(q0[3], q[3], p[3], q3[3], k); y = cr(q0[4], q[4], p[4], q3[4], k);
+      }
       var uv = norm(x, y), px = uv[0] * W, py = uv[1] * H;
       var el = dotEl(v, p[0]); seen[p[0]] = 1;
       var side = tm.by[p[0]] || 'h';
@@ -302,7 +345,7 @@
     Object.keys(v.dots).forEach(function (key) { var d = v.dots[key], on = !!seen[key]; if (d._on !== on) { d._on = on; d.style.display = on ? '' : 'none'; } });
     var ball = v.ball, sh = v.sh;
     if (b.b) {
-      var ab = a.b || b.b, bx = ab[0] + (b.b[0] - ab[0]) * k, by = ab[1] + (b.b[1] - ab[1]) * k, bh = Math.max(0, ab[2] + (b.b[2] - ab[2]) * k);
+      var ab = J.all ? b.b : a.b || b.b, bx = ab[0] + (b.b[0] - ab[0]) * k, by = ab[1] + (b.b[1] - ab[1]) * k, bh = Math.max(0, ab[2] + (b.b[2] - ab[2]) * k); // the ball goes straight (passes are straight lines)
       var buv = norm(bx, by), lift = Math.min(1, bh / (S.range && S.range.mx > 2 ? 6 : 0.12)), up = big ? 26 : 12;
       ball.style.display = sh.style.display = '';
       ball.style.transform = 'translate(' + (buv[0] * W).toFixed(1) + 'px,' + (buv[1] * H - lift * up).toFixed(1) + 'px) scale(' + (1 + lift * 0.6).toFixed(2) + ')';
@@ -346,7 +389,33 @@
     popOff(); launcher(); cfgPop(false); tip(null);
   }
   function popOn() { if (S.popped) return; if (host('pop:on')) { S.popped = true; S.popKeep = Date.now(); } }
+  // Other screens (the half-time popup's FM checklist) can hand the front back to FM.
+  window.YG = window.YG || {}; window.YG.fmFront = function () { S.popped = false; if (S.wasLive) S.hold = true; if (S.post) postHold(false); fmBtn(); return host('pop:fm'); };
+  // jacob: the user wants a look at FM between clips. Yagobi stays out of the way until the next 3D clip (or half/full time),
+  // then the switching goes on as usual. A small button on Yagobi does it (Yagobi over the match never has the keyboard).
+  // After the final whistle Yagobi stays up over FM's post-match screens (up to 10 minutes) without taking the activation
+  // from FM: FM goes grey for ~15 s whenever it gets the activation back. "FM으로" (or a click on FM) ends it.
+  function postHold(on) {
+    clearInterval(S.postT); S.post = !!on;
+    if (on) { S.postAt = Date.now(); S.postT = setInterval(function () { if (!S.post || Date.now() - S.postAt > 600000) { postHold(false); return; } if (S.popped) host('pop:keep'); }, 1000); }
+    fmBtn();
+  }
+  function fmBtn() {
+    var show = !isOverlayPage && !isMini && S.popped && cfg().pop && (S.post || S.wasLive && (S.phase === 'between' || S.phase === 'ht'));
+    var b = document.getElementById('ypt-fmb');
+    if (!show) { if (b) b.hidden = true; return; }
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'ypt-fmb'; b.className = 'ypt-fmb';
+      b.innerHTML = '<i>🎮</i><span><b></b><small></small></span>';
+      b.addEventListener('click', function () { try { window.YG.fmFront(); } catch (e) { } });
+      document.body.appendChild(b);
+    }
+    b.querySelector('b').textContent = S.post ? 'FM으로 돌아가기' : 'FM 화면 보기'; b.querySelector('small').textContent = S.post ? '경기 후 화면은 FM에서 계속' : '다음 장면부터 다시 자동 전환';
+    b.hidden = false;
+  }
   function popOff() { if (!S.popped) return; S.popped = false; host('pop:off'); }
+  // 설정 (jacob: some users will not want it): turning the switching off puts FM back and Yagobi stays an ordinary window.
+  window.YG.winSwitch = function (on) { if (on == null) return cfg().pop; setCfg('pop2', !!on); if (!on) { S.hold = false; if (S.popped) popOff(); host('pop:off'); fmBtn(); } return !!on; };
   setInterval(function () { if (S.popped && S.open) host('pop:keep'); }, 5000);
 
   function onClick(e) {
@@ -367,7 +436,7 @@
     function row(key, title, sub) { return '<button class="ypt-row" data-ypt="set:' + key + '"><span><b>' + title + '</b><small>' + sub + '</small></span><i class="ypt-sw' + (c[key] ? ' on' : '') + '"></i></button>'; }
     p.innerHTML = '<div class="ypt-pop-h">2D 경기장 설정</div>'
       + row('auto2', '하이라이트 때 2D 크게 열기', '3D 장면이 나오면 이 큰 화면이 열려요 (기본 꺼짐)')
-      + row('pop', '하이라이트 사이엔 야고비를 앞으로', '기본은 꺼짐. 켜면 3D 장면이 끝날 때 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 꺼 두면 스코어보드의 하이라이트 표시만 바뀌어요')
+      + (window.YG.labOn && !window.YG.labOn() ? '' : row('pop', '하이라이트 사이엔 야고비를 앞으로', '기본은 꺼짐. 켜면 3D 장면이 끝날 때 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 꺼 두면 스코어보드의 하이라이트 표시만 바뀌어요'))
       + row('names', '선수 이름 보기', '등번호 아래에 성을 적어요');
     p.hidden = false;
   }
@@ -404,6 +473,86 @@
   // A small button while a match is on, to open the pitch by hand.
   function launcher() { } // the pitch has its own place on the 경기 중 screen (above 경기 기록)
 
+  // v5.18.2 (jacob: "하이라이트 때는 야고비가 위로, 3D로 들어가면 FM이 위로"): the normal Yagobi window comes up over the
+  // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.
+  // v5.18.5: FM's own screen flags decide it at once (no holds). overview=True with the clock running = between clips
+  // (Yagobi up, no focus taken); a 3D clip playing (highlight, not overview) = FM to the front, even when the user was in
+  // Yagobi (it hands focus back to FM, unless the user is typing in Yagobi). Half-time: Yagobi up. Paused / tactics: FM.
+  // v5.18.6: called from the fast flags (src 'q', five a second) or, when they are missing, from each full answer.
+  function swTick(m, live, src) {
+    if (!m) return;
+    var running = live && Date.now() - (S.clkAt || 0) < 4000;
+    if (cfg().pop && !isOverlayPage) { var fl = [m.overview, m.highlight, m.replay, m.playing, m.commentary, m.banner].map(function (v) { return v === 'True' ? 1 : v === 'False' ? 0 : '-'; }).join('') + (running ? ' run' : ''); if (fl !== S.flLog) { S.flLog = fl; var ms = new Date(); host('log:' + (m.time || '') + ' ovw/hl/rep/play/com/ban=' + fl + ' ' + src + ' .' + ('00' + ms.getMilliseconds()).slice(-3) + (m.cs != null ? ' slice ' + m.cs + '/' + m.ms : '')); } }
+    if (!(cfg().pop && !isOverlayPage)) { S.hold = false; fmBtn(); return; }
+    if (live && Date.now() - (S.glueAt || 0) > 1000) { S.glueAt = Date.now(); host('glue:on'); } // FM and Yagobi keep together in the window order (Alt+Tab)
+    // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
+    var tm = String(m.time || ''), ht = live && !running && (/^45:00/.test(tm) || (/^(90|105|120):00/.test(tm) && m.highlight !== 'True')); // 90:00 stopped = full time (or the break before extra time): Yagobi comes up like at half time
+    // Full time: Yagobi comes to the front for good with its post-match screens (jacob: FM's own full-time screen should not stay up).
+    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; S.hold = false; host('pop:on'); S.popped = true; postHold(true); return; }
+    S.wasLive = live; if (live && S.post) postHold(false);
+    if (!live && S.post) return; // the post-match hold keeps Yagobi up until FM으로 (or 10 minutes)
+    // The whistle at 45:00 / 90:00: the clock has only just stopped, so 'running' is still true for a few seconds and no flag is up.
+    // Hold Yagobi where it is instead of sending FM to the front for a moment (it came back 3 s later as the half-time screen).
+    if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } return; }
+    if (S.earlyAt) { // switched early: wait for FM's own clip flag (2.5 s at most), then on as usual
+      if (m.highlight === 'True' && m.overview !== 'True') { host('log:[미리 전환] 장면 플래그 +' + (Date.now() - S.earlyAt) + 'ms'); S.earlyAt = 0; S.phase = 'clip'; return; }
+      if (Date.now() - S.earlyAt < 3500 && live && !ht) return;
+      host('log:[미리 전환] 장면이 안 와서 되돌림'); S.earlyAt = 0;
+    }
+    var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
+    if ((ph === 'ht') !== (S.phase === 'ht') && ph !== '') S.hold = false; // half or full time, or the restart after it: Yagobi comes up again
+    if ((ph === 'between' || ph === 'ht') && S.hold) { S.phase = ph; S.blankAt = 0; fmBtn(); return; } // the user is looking at FM
+    if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { host('pop:on'); S.popped = true; } else if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } }
+    else if (ph === 'clip') { S.hold = false; if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
+    else if ((S.phase === 'between' || S.phase === 'ht') && live) { // a blank moment (neither overview nor a clip): wait 1.2 s before Yagobi steps back
+      if (!S.blankAt) S.blankAt = Date.now();
+      if (Date.now() - S.blankAt < 1200) return;
+      popOff();
+    }
+    else popOff();
+    if (ph) S.blankAt = 0;
+    S.phase = ph;
+    fmBtn();
+  }
+  function onFlags(f) {
+    if (isMini || isOverlayPage || !f || !S.live || !S.m) return;
+    if (f.n != null && f.n === S.flN) return; S.flN = f.n;
+    S.flAt = Date.now();
+    function b(v) { return v === 1 ? 'True' : v === 0 ? 'False' : null; }
+    var m = { time: f.t, overview: b(f.o), highlight: b(f.h), replay: b(f.r), playing: b(f.p), commentary: b(f.c), banner: b(f.b), cs: f.cs, ms: f.ms };
+    if (m.time && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
+    // v5.18.8: the DLL's look ahead at FM's next 3D clip (ld: current slice, chosen clip start/end, pacer target).
+    // Logged whenever the chosen clip changes, to measure how early a clip is known before FM shows it.
+    var ld = f.ld; S.ld = ld || null;
+    if (ld && cfg().pop && (ld.hs !== S.ldHs || ld.nx !== S.ldNx)) { S.ldHs = ld.hs; S.ldNx = ld.nx; host('log:[다음 장면] ' + (m.time || '') + ' cur ' + ld.cur + ' hs ' + ld.hs + ' he ' + ld.he + ' nx ' + ld.nx + ' (' + (ld.hs - ld.cur) + ' 남음)'); }
+    swTick(m, S.live, 'q');
+    earlyClip(ld);
+  }
+  // v5.18.8 (jacob: "동시에, 아니면 1초쯤 먼저"): FM's flag for a 3D clip comes only once the clip is on screen (and then
+  // ~0.2 s late). The DLL's look ahead (ld) knows the next clip's start slice 3–5 s before; from how fast the slices run
+  // between clips, FM comes to the front just as the clip begins (LEAD ms early, which covers the fade).
+  var LEAD = 250;
+  function earlyClip(ld) {
+    var now = Date.now();
+    if (!ld) return;
+    if (S.rcs != null && ld.cur > S.rcs && now > S.rAt) { var r = (ld.cur - S.rcs) / ((now - S.rAt) / 1000); if (r > 20 && r < 3000) S.rate = S.rate ? S.rate * 0.6 + r * 0.4 : r; }
+    S.rcs = ld.cur; S.rAt = now;
+    if (!cfg().pop || S.hold || S.phase !== 'between' || !S.popped || !S.rate) return;
+    // v5.18.9: the pacer's target (nx) is no longer required (it can be gone or not yet set while the chosen clip is
+    // already known), and every flag read re-plans one timer from the latest slice and speed, so a stalled flag stream
+    // (the 75' clip of the 버밍엄 match) still switches on time.
+    if (!(ld.hs > ld.cur && ld.hs < 2000000000 && ld.he >= ld.hs && (ld.nx === ld.hs || ld.nx <= 0)) || S.earlyHs === ld.hs) return;
+    var eta = (ld.hs - ld.cur) / S.rate * 1000;
+    if (eta > 3500) return;
+    var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return; // typing: the clip flag hands over as before
+    clearTimeout(S.earlyT); var hs = ld.hs, rate = S.rate;
+    S.earlyT = setTimeout(function () {
+      if (S.phase !== 'between' || S.hold || !S.popped || S.earlyHs === hs) return;
+      S.earlyHs = hs; host('pop:fm'); S.popped = false; S.phase = 'clip'; S.earlyAt = Date.now();
+      host('log:[미리 전환] hs ' + hs + ' 예상 ' + Math.round(eta) + 'ms 속도 ' + Math.round(rate) + '/s'); fmBtn();
+    }, Math.max(0, eta - LEAD));
+  }
+
   // Called with each dashboard answer.
   function tick(d) {
     if (isMini) return;
@@ -422,8 +571,8 @@
     // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.
     // Only while the match clock runs: paused for tactics or a team talk, FM stays in front.
     if (m && m.time !== S.clk) { S.clk = m.time; S.clkAt = Date.now(); }
-    var running = live && Date.now() - (S.clkAt || 0) < 4000;
-    if (cfg().pop && !isOverlayPage) { if (running && !S.hl) { if (!S.betweenAt) S.betweenAt = Date.now(); if (Date.now() - S.betweenAt > 1500) { if (!S.popped) popOn(); else host('pop:keep'); } } else { S.betweenAt = 0; popOff(); } }
+    // v5.18.6: while the fast flags come in (five a second, with /api/version), they alone drive the switch.
+    if (Date.now() - (S.flAt || 0) > 1500 || (!live && S.wasLive)) swTick(m || (S.wasLive ? { done: true } : null), live, 'f');
     if (!S.hl && was) {
       S.dismissed = false;
       if (S.open && S.mode === 'auto') closePitch();
@@ -441,5 +590,5 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) closePitch(); });
   window.addEventListener('beforeunload', popOff);
 
-  Y.mods.pitch = { tick: tick, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg };
+  Y.mods.pitch = { tick: tick, flags: onFlags, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg, _t: { ingest: ingest, sample: sample, cr: cr, byId: byId } }; // _t: for the smoothness test
 })();

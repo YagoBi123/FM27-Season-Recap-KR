@@ -1,3 +1,3 @@
-run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/46923054904
-commit: c93122c749428a5f16ef44ff5d536b89ba357c3e
-time: 2026-12-02T16:11:21.0112013+00:00
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/46933707506
+commit: e962059afa77285a697713f9467be263c18384cc
+time: 2026-12-02T17:34:13.2924513+00:00
