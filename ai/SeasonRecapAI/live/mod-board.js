@@ -433,7 +433,7 @@
     var d = Y.state.data, M = model(d), A = apply(M), base = apply2(M), W = warns(M, A), R = recs(M, A), d0 = lines(base.slots, M.live), d1 = lines(A.slots, M.live), k = K();
     B._M = M; B._A = A;
     var cn = (Y.coachName ? Y.coachName() : '비서');
-    var hd = '<div class="bd-hd"><span class="bd-tag">🧩 전술판</span><div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
+    var hd = '<div class="bd-hd"><span class="bd-tag">🧩 전술판</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
       + '<div class="bd-hb">' + (M.live ? '<span><b>' + (M.left == null ? '?' : Math.max(0, M.left - A.subs)) + '</b>남은 교체</span>' : '') + '<span><b>' + B.ops.length + '</b>변경</span></div>'
       + slotBar(M) + mentBar(M)
       + '<div class="bd-vw">' + VIEWS.map(function (v) { return '<button data-bd-view="' + v[0] + '"' + (view() === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>' + '<button class="bd-btn" data-bd-do="undo"' + (B.ops.length ? '' : ' disabled') + '>↶ 되돌리기</button><button class="bd-btn" data-bd-do="reset"' + (B.ops.length || Object.keys(B.tw).length ? '' : ' disabled') + '>처음으로</button><button class="bd-x" data-bd-do="close">✕</button></div>';
@@ -460,7 +460,14 @@
     if (!B.open) return; css();
     var ov = document.getElementById('bdOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'bdOv'; document.body.appendChild(ov); }
     var before = rects(), sc = ov.querySelector('.bd-tw'), top = sc ? sc.scrollTop : 0;
-    ov.innerHTML = html();
+    var h;
+    try { h = html(); } catch (er) {
+      // never leave a dark screen with nothing on it: say what broke, keep the close button, and log it for us
+      var msg = (er && (er.stack || er.message)) || String(er);
+      try { console.error('[board] ' + msg); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[board] ' + String(msg).slice(0, 1500) }).catch(function () { }); } catch (e2) { }
+      h = '<div class="bd-pop bd-err"><div class="bd-hd"><span class="bd-tag">🧩 전술판</span><div class="bd-mt"><b>전술판을 그리다가 문제가 생겼어요</b><small>FM 경기에는 영향 없어요 · 오류는 기록해 뒀어요</small></div><button class="bd-x" data-bd-do="close">✕</button></div><pre>' + esc(String(msg).split('\n').slice(0, 4).join('\n')) + '</pre></div>';
+    }
+    ov.innerHTML = h;
     var s2 = ov.querySelector('.bd-tw'); if (s2) s2.scrollTop = top;
     ov.querySelectorAll('[data-bd-n]').forEach(function (e) {
       if (e.closest('.bd-t')) return; var b = before[e.getAttribute('data-bd-n')]; if (!b) return; var a = e.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
@@ -479,6 +486,15 @@
     if (opts.plan) { B.ops = (opts.plan.subs || []).map(function (s) { return { t: 'sub', out: s.out, in: s.in }; }); B.tw = {}; (opts.plan.tw || []).forEach(function (id) { B.tw[id] = 1; }); }
     if (opts.paused) B.paused = true;
     draw();
+    // one log line per open: did the board draw, how big, and what sits on top of its middle (to catch "dim but no board")
+    setTimeout(function () {
+      try {
+        var ov = document.getElementById('bdOv'), pop = ov && ov.querySelector('.bd-pop'), r = pop ? pop.getBoundingClientRect() : null;
+        var top = r ? document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 200)) : null, tn = function (e) { return e ? (e.id ? '#' + e.id : '') + (e.className && e.className.baseVal == null ? '.' + String(e.className).split(' ').join('.') : '') : 'none'; };
+        var cover = top && ov && !ov.contains(top) ? top.closest('[id]') : null;
+        fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[board] open ' + (pop ? Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top) : 'NO .bd-pop') + ' win ' + innerWidth + 'x' + innerHeight + ' top=' + tn(top) + (cover ? ' COVERED BY ' + tn(cover) : '') + ' ov=' + (ov ? getComputedStyle(ov).zIndex + '/' + getComputedStyle(ov).display : 'none') + ' live=' + !!(m && m.live) + ' k=' + !!k }).catch(function () { });
+      } catch (e) { }
+    }, 400);
   }
   function close(resume) {
     B.open = false; var ov = document.getElementById('bdOv'); if (ov) ov.remove();
@@ -648,7 +664,7 @@
   function slot(d, m) {
     if (!m || !m.live || m.done) return '';
     css();
-    return '<div class="bd-open"><b>🧩 전술판</b><span>끌어서 자리 바꾸기 · 교체 · 10명 대형 · 비서 추천</span><button class="bd-btn pri" data-bd-open="1">열기 <kbd>T</kbd></button></div>';
+    return '<div class="bd-open"><b>🧩 전술판</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<span>끌어서 자리 바꾸기 · 교체 · 10명 대형 · 비서 추천</span><button class="bd-btn pri" data-bd-open="1">열기 <kbd>T</kbd></button></div>';
   }
   try { Y.liveSlot('bdo', slot, 'stats'); } catch (e) { }
 
@@ -656,6 +672,7 @@
     if (document.getElementById('bdCss')) return;
     var s = document.createElement('style'); s.id = 'bdCss';
     s.textContent = [
+      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:#d8b4fe;background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
       '#bdOv{position:fixed;inset:0;z-index:9500;background:radial-gradient(1200px 600px at 30% 0%,#0d2a4a99,transparent),rgba(3,6,12,.8);backdrop-filter:blur(4px);display:flex;padding:12px}',
       '.bd-pop{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#0c1424,#0a111e);border:1px solid #22324f;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px #000c,inset 0 1px 0 #ffffff0d}',
       '.bd-hd{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:linear-gradient(90deg,#0f2747 0%,#101b30 55%,#0c1424);border-bottom:1px solid #1d2c47}',
@@ -768,6 +785,7 @@
       '.bd-op.move{border-left-color:#ffd43b}',
       '.bd-slots{display:flex;align-items:center;gap:3px;padding:3px 4px 3px 9px;border-radius:10px;background:#0b1424;border:1px solid #233350}.bd-slots small{font-size:11px;color:#8a98ad;margin-right:3px}.bd-slots button{font:inherit;font-size:12.5px;font-weight:800;width:28px;height:26px;border-radius:7px;border:0;background:#16233b;color:#c8d4e6;cursor:pointer}.bd-slots button.on{background:#4ea1ff;color:#071322}.bd-slots button.pend{background:#ffd43b;color:#071322;box-shadow:0 0 0 2px #ffd43b55}.bd-slots button:disabled{opacity:.4;cursor:default}.bd-op.slot{border-left-color:#ffd43b}',
       '.bd-ment{display:flex;align-items:center;gap:2px;padding:3px 4px 3px 9px;border-radius:10px;background:#0b1424;border:1px solid #233350}.bd-ment small{font-size:11px;color:#8a98ad;margin-right:4px}.bd-ment button{font:inherit;font-size:11px;font-weight:800;height:26px;padding:0 6px;border-radius:7px;border:0;background:#16233b;color:#c8d4e6;cursor:pointer}.bd-ment .m1,.bd-ment .m2{color:#9cc9ff}.bd-ment .m6,.bd-ment .m7{color:#ffb0b0}.bd-ment button.on{background:#4ea1ff;color:#071322}.bd-ment button.pend{background:#ffd43b;color:#071322;box-shadow:0 0 0 2px #ffd43b55}.bd-ment button:disabled{opacity:.4;cursor:default}',
+      '.bd-err{height:auto!important;max-width:720px;margin:auto}.bd-err pre{margin:14px 16px;padding:10px;border-radius:10px;background:#0008;color:#ffb3b3;font-size:12px;white-space:pre-wrap}',
       // footer
       '.bd-ft{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #233350;background:#0d1628}.bd-help{font-size:11.5px;color:var(--mu,#8a98ad)}.bd-help kbd,.bd-open kbd{font:inherit;font-size:10px;border:1px solid #3a4a66;border-radius:4px;padding:0 4px}',
       '.bd-lock{font-size:11px;color:#8a98ad;border:1px dashed #3a4a66;border-radius:8px;padding:2px 8px}',
