@@ -7637,3 +7637,8 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 @media (min-width: 1500px) { #view-cards .card:has(> .cd-prow) .cd-pcards > .cd-plus4 { display: inline-block; } }
 #view-cards .cd-plus4 { white-space: nowrap; flex: none; padding: 0 2px; }
 @media (min-width: 1500px) { #view-cards .card:has(> .cd-prow) .cd-pcards { gap: 6px; } }
+/* 대비: 반투명 대신 색으로 (카드 도감 미획득 · 육성 보드 빈 칸 · 경기 리포트 패배 스코어) */
+.cd-dx:not(.got) { opacity: 1; background: transparent; border: 1px dashed var(--line); border-left-width: 4px; border-left-style: solid; }
+.cd-dx:not(.got) b { color: var(--muted); } .cd-dx:not(.got) small, .cd-dx:not(.got) em { color: var(--faint); } .cd-dx:not(.got) > i { filter: grayscale(1); opacity: .7; }
+.yd-card.ghost { opacity: .85; }
+.mx0-r.res-L .mx0-s { background: #b93a2c; }
