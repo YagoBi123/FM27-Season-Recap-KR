@@ -9745,3 +9745,33 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .ycard.fam-streak .yc-famx::before { left: 5px; } .ycard.fam-streak .yc-famx::after { right: 8px; }
 .ycard.fam-moment .yc-famx { border-top-color: rgba(243,232,255,.22) !important; }
 .ycard.fam-club .yc-famx { box-shadow: inset 0 0 0 1px rgba(245,236,214,.35) !important; }
+
+/* ══ v5.22 five stars → diamonds (jacob 12-03 21:26) + shine that grows with the level (21:27). Calm at rest: a single slow
+   glint every few seconds, never a constant flicker. */
+.ycard .yc-lv .yc-dia { display: none !important; }
+.yc-lv { gap: 2px; }
+.yc-lv .yc-s.dm { background: linear-gradient(135deg, #fff 0, #e0f2fe 30%, #7dd3fc 55%, #38bdf8 100%); clip-path: polygon(50% 0, 78% 0, 100% 32%, 75% 66%, 62% 83%, 50% 100%, 38% 83%, 25% 66%, 0 32%, 22% 0); filter: drop-shadow(0 0 3px rgba(125,211,252,.9)); }
+/* the moment it lands (pack / level-up popup): gold stars first, then each turns into a diamond */
+.yflip.open .yc-lv .yc-s.dm, .clvup .yc-lv .yc-s.dm { animation: ycStar2Dia .7s cubic-bezier(.2,1,.3,1) calc(.9s + var(--i) * .12s) both; }
+@keyframes ycStar2Dia {
+  0% { background: linear-gradient(180deg, #fff7d6, #fbbf24 60%, #d97706); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); transform: scale(1); filter: drop-shadow(0 0 3px rgba(253,230,138,.9)); }
+  45% { transform: scale(1.45); filter: drop-shadow(0 0 8px #fff); }
+  100% { transform: scale(1); }
+}
+/* shine per level: Lv2 nothing at rest · Lv3 a gold glint every 9s · Lv4 holo glint every 7s · Lv5 glint every 6s + diamonds twinkle in turn */
+.ycard.lv3 .yc-lvf::after, .ycard.lv4 .yc-lvf::after, .ycard.lv5 .yc-lvf::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 1 !important; background-size: 260% 100% !important; background-repeat: no-repeat !important; background-position: 160% 0; animation: ycGlint var(--gl, 9s) ease-in-out infinite; }
+.ycard.lv3 .yc-lvf::after { --gl: 9s; background-image: linear-gradient(110deg, transparent 42%, rgba(255,244,200,.28) 50%, transparent 58%) !important; }
+.ycard.lv4 .yc-lvf::after { --gl: 7s; background-image: linear-gradient(110deg, transparent 40%, rgba(244,114,182,.18) 46%, rgba(255,255,255,.35) 50%, rgba(56,189,248,.2) 54%, transparent 60%) !important; }
+.ycard.lv5 .yc-lvf::after { --gl: 6s; background-image: linear-gradient(110deg, transparent 40%, rgba(253,230,138,.35) 50%, transparent 60%) !important; }
+@keyframes ycGlint { 0%, 78% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+.ycard.lv5 .yc-lv .yc-s.dm { animation: ycTwinkle 6s ease-in-out calc(var(--i) * 1.2s) infinite; }
+.yflip.open .ycard.lv5 .yc-lv .yc-s.dm { animation: ycStar2Dia .7s cubic-bezier(.2,1,.3,1) calc(.9s + var(--i) * .12s) both, ycTwinkle 6s ease-in-out calc(2s + var(--i) * 1.2s) infinite; }
+@keyframes ycTwinkle { 0%, 88%, 100% { filter: drop-shadow(0 0 3px rgba(125,211,252,.9)); } 94% { filter: drop-shadow(0 0 7px #fff) brightness(1.35); } }
+.ycard.sm .yc-lvf::after { animation-duration: calc(var(--gl, 9s) * 1.4); }
+@media (prefers-reduced-motion: reduce) { .ycard .yc-lvf::after, .ycard .yc-lv .yc-s.dm { animation: none !important; } }
+/* v5.22 overlap audit (jacob 21:27 "가리는 거 없는지"): tags around the face no longer sit on the face badge */
+.yc-face .yc-ed1 { right: auto; left: -16px; bottom: 2px; }
+.yc-loan, .yc-loan.now { left: 2px; bottom: 2px; transform: rotate(-6deg); }
+.ycard.sm .yc-foot { font-size: 8.5px; gap: 3px; } .ycard.sm .yc-foot span:first-child { letter-spacing: 0; }
+/* notices wait behind an open card pack instead of covering the cards; they come back when it closes */
+body:has(.packpop) #toasts { visibility: hidden; }

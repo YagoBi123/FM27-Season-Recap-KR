@@ -8523,7 +8523,7 @@
   var CLV_COIN = [5, 12, 30, 100], CLV_RF = [0, 0.6, 0.8, 1, 1.2, 1.5, 2], CLV_DUP = 150;
   var CLV_NOLV = { shame: 1, butter: 1, freeride: 1, benchwarm: 1, benchboss: 1, bye: 1, lastdance: 1 };   // the funny ones and keepsakes stay as they are
   var CLV_WHOLE = { '시즌 세트': 1, '월간·시즌': 1 };        // season and monthly cards arrive with the whole season behind them
-  var CLV_NAME = ['', '★', '★★', '★★★', '★★★★', '💎 MAX'];
+  var CLV_NAME = ['', '★', '★★', '★★★', '★★★★', '💎💎💎💎💎'];
   var CLV_TIER = ['', '처음', '실버', '골드', '홀로', '다이아'];
   function clvNeed(rar) { var m = CLV_MAX[rar] || CLV_MAX[3]; return CLV_STEP.map(function (f) { return Math.round(m * f / 10) * 10; }); }
   function clvGrp(c) { return c.n + '|' + c.club + '|' + c.sea + '|' + c.t; }
@@ -8557,8 +8557,9 @@
   }
   function clvStars(info) {
     if (!info || !info.lv) return '';
-    if (info.lv >= 5) return '<div class="yc-lv max" title="최고 레벨 💎"><i class="yc-dia"></i></div>';
-    var s = ''; for (var i = 1; i <= 4; i++) s += '<i class="yc-s' + (i <= info.lv ? ' on' : '') + '"></i>';
+    // five slots (jacob 12-03 21:26): ★ fill one by one; the moment the fifth lands they all turn into diamonds.
+    if (info.lv >= 5) { var dm = ''; for (var j = 0; j < 5; j++) dm += '<i class="yc-s on dm" style="--i:' + j + '"></i>'; return '<div class="yc-lv max" title="최고 레벨 💎">' + dm + '</div>'; }
+    var s = ''; for (var i = 1; i <= 5; i++) s += '<i class="yc-s' + (i <= info.lv ? ' on' : '') + '"></i>';
     return '<div class="yc-lv" title="레벨 ' + CLV_NAME[info.lv] + (info.next ? ' · 다음까지 ' + num(info.next - info.xp) : '') + '">' + s + '</div>';
   }
   // Match experience: once per stored match, for every player of ours in it.
@@ -8987,7 +8988,7 @@
       // and shrink until the box no longer scrolls.
       var bx = row.closest('.tw-box') || box, limit = Math.min(window.innerHeight, (window.screen && screen.availHeight) || 1e5) - 16;
       for (var k = 0; k < 4; k++) {
-        var over = Math.max(bx.scrollHeight - bx.clientHeight, inner.getBoundingClientRect().bottom - limit, bx.getBoundingClientRect().bottom - limit);
+        var over = Math.max(bx.scrollHeight - bx.clientHeight, inner.scrollHeight - inner.clientHeight, inner.getBoundingClientRect().bottom - limit, bx.getBoundingClientRect().bottom - limit);   // v5.22: the pack box scrolls inside itself, measure that too
         if (over <= 2) break;
         var rh = row.offsetHeight || 1, z2 = Math.max(0.5, (+row.style.getPropertyValue('--pz') || best) * Math.max(0.5, (rh - over - 6) / rh));
         row.style.setProperty('--pz', z2.toFixed(2));
