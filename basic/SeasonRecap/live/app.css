@@ -9415,3 +9415,7 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .yc-dup { left: 8px !important; top: 34% !important; margin-left: 0 !important; }
 .ycard.sm .yc-dup { left: 6px !important; top: 31% !important; }
 .ycard.lv3 .yc-foot, .ycard.lv4 .yc-foot, .ycard.lv5 .yc-foot { padding-left: 14px; padding-right: 14px; }
+.fw-ls { list-style: none; margin: 8px 6px 0; padding: 6px 0 0; border-top: 1px dashed rgba(60,40,10,.3); text-align: left; display: grid; gap: 3px; }
+.fw-ls li { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-ls li i { font-style: normal; width: 16px; text-align: center; } .fw-ls li b { margin-left: auto; font-size: 10px; opacity: .7; }
+.fwcard.sm .fw-ls { display: none; }

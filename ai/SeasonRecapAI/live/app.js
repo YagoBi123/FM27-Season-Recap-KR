@@ -8522,6 +8522,7 @@
     var xp0 = S.xp && S.xp[clvPk(c)] ? S.xp[clvPk(c)].x || 0 : 0, x0 = S.x0 && S.x0[g] != null ? S.x0[g] : 0;
     var xp = Math.max(0, xp0 - x0) + (n - 1) * CLV_DUP, need = clvNeed(rar), lv = 1;
     need.forEach(function (q) { if (xp >= q) lv++; });
+    var paid = S.clv && S.clv[g]; if (paid > lv) { lv = Math.min(5, paid); xp = Math.max(xp, need[lv - 2]); }   // a level reached never goes away (old seasons keep only their level)
     return { lv: lv, xp: xp, n: n, rar: rar, need: need, next: lv < 5 ? need[lv - 1] : null, prev: lv > 1 ? need[lv - 2] : 0 };
   }
   // One card per card group (its latest copy): copies are experience now, not more cards on screen.
@@ -8568,6 +8569,9 @@
       });
     });
     var ks = Object.keys(S.xg); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(function (k) { delete S.xg[k]; });
+    // Keep the experience of this season and the one before; older cards keep the level they reached (S.clv).
+    if (S.xpSea !== sea) { S.xpPrev = S.xpSea || ''; S.xpSea = sea; var keep = function (k) { var p = k.split('|'); return p[2] === sea || p[2] === S.xpPrev; };
+      Object.keys(S.xp).forEach(function (k) { if (!keep(k)) delete S.xp[k]; }); Object.keys(S.x0).forEach(function (k) { if (!keep(k)) delete S.x0[k]; }); }
     // Levels reached: paid once each. The first run on an older save marks what is already there without paying (no flood).
     var first = !S.clvInit, ups = [], pay = 0, ix = clvIndex(S), seen = {};
     S.list.forEach(function (c) {
@@ -8713,7 +8717,7 @@
   }
   function byeHtml(c, S, opt) {
     var B = byeInfo(c, S), lab = { leg: '레전드', ret: '은퇴', loan: /임대 보냄/.test(c.note || '') ? '임대' : '임대 끝', move: '고마웠어요' }[B.kind];
-    var yr = function (s0) { return (String(s0).match(/\d{4}/) || [''])[0]; }, span = B.seas.length ? yr(B.seas[0]) + (B.seas.length > 1 ? ' – ' + yr(B.seas[B.seas.length - 1]) : '') : esc(c.sea || '');
+    var yr = function (s0) { return (String(s0).match(/\d{4}/) || [''])[0]; }, span = B.seas.length > 1 ? yr(B.seas[0]) + ' – ' + yr(B.seas[B.seas.length - 1]) : esc(B.seas[0] || c.sea || '');
     var sp = '';
     if (B.ovr.length >= 2) { var mn = Math.min.apply(null, B.ovr) - 2, mx = Math.max.apply(null, B.ovr) + 2, w = 120, h = 26; sp = '<svg class="fw-sp" viewBox="0 0 ' + w + ' ' + (h + 9) + '"><polyline points="' + B.ovr.map(function (v, i) { return (6 + i * (w - 12) / (B.ovr.length - 1)).toFixed(1) + ',' + (h - 3 - (v - mn) / Math.max(1, mx - mn) * (h - 8)).toFixed(1); }).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.8"/>' + B.ovr.map(function (v, i) { var cx = 6 + i * (w - 12) / (B.ovr.length - 1); return '<circle cx="' + cx.toFixed(1) + '" cy="' + (h - 3 - (v - mn) / Math.max(1, mx - mn) * (h - 8)).toFixed(1) + '" r="2.2" fill="currentColor"/><text x="' + cx.toFixed(1) + '" y="' + (h + 8) + '" font-size="7" text-anchor="middle" fill="currentColor">' + v + '</text>'; }).join('') + '</svg>'; }
     var bestL = B.best ? CARD_T[B.best.t].icon + ' ' + CARD_T[B.best.t].ko : '';
@@ -8721,7 +8725,9 @@
       + (B.lvmax ? '<i class="fw-lv">' + (B.lvmax >= 5 ? '💎' : '★★★★'.slice(0, B.lvmax)) + '</i>' : '')
       + '<div class="fw-ph">' + faceHtml(c.id, c.n, 'face') + '</div><div class="fw-nm">' + esc(lastName(c.n)) + '</div><div class="fw-ps">' + esc(c.pos || '') + '</div><div class="fw-yr">' + span + '</div>'
       + '<div class="fw-nb"><span><b>' + (B.seas.length || 1) + '</b>시즌</span><span><b>' + B.cards + '</b>카드</span><span><b>' + B.champ + '</b>트로피</span></div>' + sp
-      + (bestL ? '<div class="fw-q">“' + esc(bestL) + '”</div>' : '') + (B.kind === 'leg' ? '<i class="fw-seal">LEGEND</i>' : '') + '<div class="fw-to">' + esc(c.note || '팀을 떠남') + '</div></div>';
+      + (bestL ? '<div class="fw-q">“' + esc(bestL) + '”</div>' : '') + (function () {   // the cards that told his story, rarest first
+        var ty = {}, L = S.list.filter(function (x) { return x.n === c.n && x.club === c.club && x.t !== 'bye' && x.t !== 'base' && x.t !== 'lastdance' && CARD_T[x.t]; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; }).filter(function (x) { if (ty[x.t]) { ty[x.t]++; return false; } ty[x.t] = 1; return true; }).slice(1, 5);
+        return L.length ? '<ul class="fw-ls">' + L.map(function (x) { return '<li><i>' + CARD_T[x.t].icon + '</i>' + esc(CARD_T[x.t].ko) + (ty[x.t] > 1 ? ' <b>×' + ty[x.t] + '</b>' : '') + '</li>'; }).join('') + '</ul>' : ''; })() + (B.kind === 'leg' ? '<i class="fw-seal">LEGEND</i>' : '') + '<div class="fw-to">' + esc(c.note || '팀을 떠남') + '</div></div>';
   }
   function cardShow(c, S) {
     // Ones to Watch rise with every special card the player earns after joining.
