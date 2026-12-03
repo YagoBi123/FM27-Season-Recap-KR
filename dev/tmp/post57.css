@@ -7097,9 +7097,3 @@ html[data-theme="light"] .yg-lab { color: #7e22ce; }
 .card > h3:has(> small) > button, .card > h3:has(> small) > select, .card > h3:has(> small) > .seg { flex: none; }
 .card.pc-card { container-type: inline-size; container-name: pcc; }
 @container pcc (max-width: 520px) { .pc-card > h3 { flex-wrap: wrap; row-gap: 2px; } .pc-card > h3 > small { order: 3; flex-basis: 100%; margin-left: 0; } }
-
-/* 12-04 기자회견 카드: 클럽하우스 버튼은 카드 아래로, 제목 옆 설명은 줄이지 않고 다 보이게 */
-.card.pc-card > h3 { white-space: normal; flex-wrap: wrap; row-gap: 2px; }
-.card.pc-card > h3 > small { overflow: visible; text-overflow: clip; white-space: normal; flex: 1 1 220px; }
-.pc-card .pc-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
-.pc-card .pc-foot .srv-more { margin-left: 0; }
