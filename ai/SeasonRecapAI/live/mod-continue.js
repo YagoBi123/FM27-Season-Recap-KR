@@ -497,8 +497,8 @@
   function optRows(kind) {
     var c = cfg();
     return OPTS.map(function (o) {
-      return kind === 'ns'
-        ? '<label class="ns-row"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      return kind === 'ns' || kind === 'st'
+        ? '<label class="ns-row' + (kind === 'st' ? ' st-tog" title="' + esc(o[3]) + '" data-sttxt="' + esc((o[2] + ' ' + o[3]).toLowerCase()) : '') + '"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
         : '<label class="yct-opt"><span class="yct-oi">' + o[1] + '</span><span class="yct-ot"><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>';
     }).join('');
   }
@@ -515,7 +515,10 @@
   // ⚙️ 설정: a "자동 진행" section is added to the settings window whenever it opens.
   function settingsHook() {
     var add = function (ov) {
-      if (!ov || ov.querySelector('.ycs-sec')) return;
+      if (!ov || ov.querySelector('.ycs-sec') || ov.classList.contains('dg-ov')) return;
+      // v5.19 설정 hub: its own ▶ 진행 section has a slot; the switches go in as tiles and the hub recounts.
+      var slot = ov.querySelector('.st-cont-slot');
+      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st'); slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
       var box = ov.querySelector('.ns-box'); if (!box) return;
       var h = [].filter.call(box.querySelectorAll('h3'), function (x) { return /선수 정보/.test(x.textContent); })[0] || box.querySelector('.ns-tip');
       var sec = document.createElement('div'); sec.className = 'ycs-sec';
