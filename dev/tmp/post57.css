@@ -3626,7 +3626,7 @@ body.ypt-open { overflow: hidden; }
 
 /* v5.18: 비서 프로필 · 업적 · 추억 */
 .cc-trust[data-ccme] { cursor: pointer; } .cc-trust[data-ccme]:hover b { color: var(--acc); }
-.cc-me-list { max-height: 320px; overflow: auto; }
+.cc-me-list { max-height: 420px; overflow: auto; }
 .cc-me-list .ccm-prof { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cc-me-list .ccm-prof > div { display: grid; gap: 2px; padding: 6px 9px; border-radius: 10px; background: var(--panel2, rgba(255,255,255,.04)); border: 1px solid var(--line); }
 .cc-me-list .ccm-prof span { font-size: 11px; color: var(--mut); font-weight: 700; } .cc-me-list .ccm-prof b { font-size: 12.5px; line-height: 1.35; }
@@ -7893,3 +7893,71 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
 @media (max-width: 1640px) { .top .state { gap: 5px; } .top .fbbtn span { display: none; } .top .fbbtn { padding: 6px 10px; } .top .fbbtn i { font-size: 15px; } }
 /* tidy: white-on-accent at 4.5:1 in the dark themes (was 3.4) */
 html:not([data-theme="light"]) :is(.fb-send, .bka-acts .diag-go:not(.ghost), .bka-now) { background: color-mix(in srgb, rgb(var(--acc-rgb)) 78%, #000); }
+
+/* jacob 12-04: 선수단 시즌 베스트 11: twelve compact leader boards beside the pitch, smaller dots, smaller cards, less dead grass. */
+.pitch-side .leaders.lx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; align-items: start; }
+.lx-b { padding: 8px 10px 5px; }
+.lx-b h4 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 3px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.lx-b h4 .lead-all { margin: 0; padding: 0 2px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.lx-b .lrow { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 7px; padding: 3px 0; border-bottom: 0; border-top: 0; }
+.lx-b .lrow + .lrow { border-top: 1px solid var(--hair); }
+.lx-b .lrow .face, .lx-b .lrow .initials { width: 22px; height: 22px; font-size: 9px; border-width: 1px; }
+.lx-b .who { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.lx-b .who b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-b .who em { font-size: 10.5px; flex: none; }
+.lx-b .lrow > b { min-width: 0; font-size: 12.5px; text-align: right; }
+.lx-b .lp { height: 20px; min-width: 26px; padding: 0 7px; font-size: 12px; }
+.lx-b .rt { padding: 2px 7px; font-size: 12px; }
+.lx-b.warn h4 { color: #fbbf24; } .lx-b .dn { color: #f87171; }
+html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="light"] .lx-b .dn { color: #c0392b; }
+@media (max-width: 1100px) { .pitch-side .leaders.lx { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .pitch-side .leaders.lx { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* dots 20% smaller, pitch shorter */
+.pitch-cols .pitch:not(.cardsmode) { min-height: 600px; padding: 16px 8px; }
+.pitch-cols .pitch:not(.cardsmode) .pp .pf .face, .pitch-cols .pitch:not(.cardsmode) .pp .pf .initials { width: 43px; height: 43px; font-size: 13px; }
+.pitch-cols .pitch:not(.cardsmode) .prow.xy { height: 92px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy.stagger { height: 124px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy.stagger .pp.deep { top: 38px; }
+.pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp { width: 88px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp b { max-width: 88px; font-size: 12px; }
+/* cards: smaller */
+/* cards: the top of the card only (rating, face, name, stars); the stat block is in the tooltip and the player sheet */
+.pitch-cols .pitch.cardsmode { --pk: .58; --ph: 182px; gap: 8px; padding: 12px 8px; }
+.pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 4px); }
+.pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 4px); }
+.pitch-cols .pitch.cardsmode .prow.xy.stagger .pp.deep { top: calc(var(--ph) * var(--pk) * .5); }
+.pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { height: calc(var(--ph) * var(--pk)); overflow: hidden; border-radius: 0 0 8px 8px; }
+.pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom > .ycard { box-shadow: none; }
+.pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+@media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .5; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .4; } }
+/* jacob 12-04: the ten boards end where the pitch ends (side stretches to the pitch card's height, rows share it evenly) */
+@media (min-width: 1101px) {
+  .pitch-cols { align-items: stretch; }
+  .pitch-cols > .pitch-side { display: flex; flex-direction: column; }
+  .pitch-side > .leaders.lx { flex: 1; grid-auto-rows: 1fr; align-items: stretch; }
+  .lx-b { display: flex; flex-direction: column; justify-content: space-between; }
+  .lx-b .lrow { flex: 1; }
+}
+/* jacob 12-04: ⇄ on each small board: pick another record for that slot (or trade places with it) */
+.lx-b { position: relative; }
+.lx-b h4 .lx-t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lx-b h4 .lx-acts { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.lx-b .lx-sw { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; opacity: .55; transition: opacity .12s, color .12s, border-color .12s; }
+.lx-b:hover .lx-sw, .lx-b.picking .lx-sw { opacity: 1; } .lx-b .lx-sw:hover, .lx-b.picking .lx-sw { color: var(--ink); border-color: var(--acc); }
+.lx-b.picking { z-index: 6; overflow: visible; }
+.lx-menu { position: absolute; top: 34px; right: 8px; z-index: 7; display: grid; gap: 2px; min-width: 190px; max-height: 420px; overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.lx-menu small { padding: 2px 6px 4px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.lx-menu button { display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; white-space: nowrap; }
+.lx-menu button:hover { background: rgba(var(--ov, 255, 255, 255), .07); }
+.lx-menu button.on { color: var(--acc-t, var(--acc)); font-weight: 800; }
+.lx-menu button i { font-style: normal; font-size: 11px; color: var(--muted); font-weight: 600; }
+.lx-menu button.rs { margin-top: 4px; border-top: 1px solid var(--hair); border-radius: 0 0 6px 6px; color: var(--muted); font-size: 12px; }
+/* jacob 12-04: 골 · 도움 on the season XI as small badges: goals bottom-left of the face/card, assists bottom-right */
+.pitch .pp .pga { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); z-index: 3; display: inline-flex; gap: 3px; pointer-events: none; }
+.pitch .pp .pga i { display: inline-flex; align-items: center; gap: 2px; height: 16px; padding: 0 5px 0 2px; border-radius: 999px; font-style: normal; font-size: 10.5px; font-weight: 900; color: #fff; line-height: 1; background: #10151d; box-shadow: 0 1px 4px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.14); white-space: nowrap; }
+.pitch .pp .pga i u { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; text-decoration: none; font-size: 9px; line-height: 1; }
+.pitch .pp .pga i.g u { background: #fff; font-size: 10px; }
+.pitch .pp .pga i.a u { background: #6d5dfc; color: #fff; font-weight: 900; font-size: 8px; }
+.pitch .pp .pf + b { margin-top: 4px; }
+.pitch .pp.pcard > .pga { bottom: -14px; }
+.pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 16px); }
+.pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 12px); }
+.pitch .prow.xy > .pp em { white-space: nowrap; max-width: none; justify-self: center; } .pitch-cols .pitch.cardsmode { --pk: .55; } @media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .48; } }
+@container (max-width: 380px) { .pitch-side .leaders.lx { grid-template-columns: minmax(0, 1fr); } }
