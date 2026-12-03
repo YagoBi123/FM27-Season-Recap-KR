@@ -7501,3 +7501,15 @@ html[data-theme="light"] .cr-mid b small.io.in { color: #15803d; } html[data-the
 @container sccolw (max-width: 340px) { .sc-col.wide .sc-cards { grid-template-columns: minmax(0, 1fr); } }
 /* 대시보드 경기 미리보기 탭 줄: 아주 좁은 창에서 줄바꿈 */
 @media (max-width: 1000px) { .mday > h3.md-h { flex-wrap: wrap !important; } .mday > h3.md-h .md-tabs { flex-wrap: wrap; overflow: visible; row-gap: 4px; } .mday > h3.md-h > small { flex-basis: 100%; text-align: left; margin-left: 0; } }
+
+/* jacob 12-04: native dropdowns opened white (WebView2 default), so light optgroup labels were unreadable. Dark lists everywhere; the light theme gets light lists. */
+html:not([data-theme="light"]) select { color-scheme: dark; }
+select option, select optgroup { background-color: #161d2a; color: #e8edf5; }
+select optgroup { color: #9fb0c8; font-style: normal; font-weight: 700; }
+select option:checked { background-color: #2b3a55; color: #fff; }
+select option:disabled { color: #6b7a90; }
+html[data-theme="light"] select option, html[data-theme="light"] select optgroup { background-color: #fff; color: #111827; }
+html[data-theme="light"] select optgroup { color: #465163; }
+html[data-theme="light"] select option:checked { background-color: #dbe4f3; color: #111827; }
+.trn-band select option { color: #e8edf5; }
+html[data-theme="light"] .trn-band select option { color: #111827; }
