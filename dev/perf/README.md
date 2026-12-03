@@ -14,7 +14,7 @@
 
 ```bash
 bash dev/perf/gate.sh                  # 마지막 공개 버전(release-notes/latest.txt)과 지금 작업 트리를 비교. 2회 반복, 약 25분
-bash dev/perf/gate.sh --quick          # 1회, 화면당 15초. 약 8분 (작은 묶음, 중간 확인용)
+bash dev/perf/gate.sh --quick          # 2회, 화면당 12초. 약 14분 (작은 묶음, 중간 확인용)
 bash dev/perf/gate.sh v5.21.8 HEAD     # 아무 두 git ref
 ```
 
@@ -44,7 +44,7 @@ bash dev/perf/gate.sh v5.21.8 HEAD     # 아무 두 git ref
 ### 실패하면
 1. `report.md`의 "실패 이유"에서 항목을 본다. 원본 숫자는 `<버전>.r1.json`에 있다.
 2. 흔한 원인(지난 기록): `body:has()` · `html:has()` CSS(모든 DOM 변경마다 스타일 재계산), 화면마다 큰 저장소를 다시 JSON.parse하기, 멈추지 않는 애니메이션, 숨은 화면까지 그리기. `/mnt/project-files/yagobi/perf/v522-bench.md` 참고.
-3. 고친 뒤 `--quick`으로 확인하고, 내기 전에 기본(2회)으로 한 번 더 돌린다.
+3. 반복이 1회뿐이면 흔들림을 못 재서 헛실패가 난다(그래서 --quick도 2회). 고친 뒤 `--quick`으로 확인하고, 내기 전에 기본(2회)으로 한 번 더 돌린다.
 
 ## B. PC 점검 (FM fps)
 

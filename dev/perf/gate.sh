@@ -2,13 +2,13 @@
 # 야고비 무게 점검 (한 줄 명령). 메이저 패치나 큰 묶음을 내기 전에 돌린다. FM 없이 클라우드/CI에서 돈다.
 #   bash dev/perf/gate.sh                 # 마지막 공개 버전(release-notes/latest.txt) vs 지금 작업 트리
 #   bash dev/perf/gate.sh v5.21.8 HEAD    # 아무 두 git ref
-#   bash dev/perf/gate.sh --quick         # 빠르게(1회, 화면당 15초, 약 8분). 기본은 2회, 30초(약 25분)
+#   bash dev/perf/gate.sh --quick         # 빠르게(2회, 화면당 12초, 약 14분). 기본은 2회, 30초(약 25분)
 # 결과: <out>/report.md (통과/실패 표), result.json. 실패면 exit 1.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; P="$R/dev/perf"
 ROUNDS=2; SECS=30; OUTD=""; POS=()
 while [ $# -gt 0 ]; do case "$1" in
-  --quick) ROUNDS=1; SECS=15 ;;
+  --quick) ROUNDS=2; SECS=12 ;;
   --rounds) ROUNDS="$2"; shift ;;
   --secs) SECS="$2"; shift ;;
   --out) OUTD="$2"; shift ;;

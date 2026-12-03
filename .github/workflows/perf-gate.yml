@@ -7,7 +7,7 @@ on:
     inputs:
       base: { description: '기준 ref (비우면 release-notes/latest.txt)', required: false, default: '' }
       head: { description: '비교할 ref (비우면 이 실행의 커밋)', required: false, default: '' }
-      quick: { description: '빠르게 (1회, 15초)', type: boolean, default: false }
+      quick: { description: '빠르게 (2회, 12초)', type: boolean, default: false }
   pull_request:
     types: [opened, synchronize, reopened, labeled]
     paths:
