@@ -7583,4 +7583,8 @@ html[data-theme="light"] .trn-band select option { color: #111827; }
 @keyframes htlIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes htlNow { 50% { box-shadow: 0 0 0 6px transparent; } }
 @keyframes htlFlash { 0% { background: color-mix(in srgb, var(--us) 40%, transparent); } }
+/* tidy pass (jacob 12-04 rule): a wide panel shows the rows in two columns; a narrow one drops the assist so names are not cut */
+.sbx-hl.htl .htl-body { container: htl / inline-size; }
+@container htl (min-width: 480px) { .sbx-hl.htl .htl-rows { column-gap: 8px; } .sbx-hl.htl .htl-rows > * { width: calc(50% - 4px); } }
+@container htl (max-width: 300px) { .sbx-hl.htl .htl-r .nm small:not(.out):not(.gt) { display: none; } .sbx-hl.htl .htl-hd .sum { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .sbx-hl.htl * { animation: none !important; } }
