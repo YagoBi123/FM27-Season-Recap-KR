@@ -1,0 +1,29 @@
+# Compiles both editions' test projects on every pull request that touches them or the code they test, so a
+# broken test file (e.g. a duplicated test method) is caught before merge. Build only: the suites are run
+# locally/with the game data, and several tests need files that are not in CI.
+name: 테스트 프로젝트 빌드 확인
+
+on:
+  pull_request:
+    paths:
+      - 'ai/SeasonRecapAI/src/SeasonReview.Core/**'
+      - 'ai/SeasonRecapAI/tests/**'
+      - 'basic/SeasonRecap/src/SeasonReview.Core/**'
+      - 'basic/SeasonRecap/tests/**'
+      - '.github/workflows/tests-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: AI판 테스트 빌드
+        run: dotnet build ai/SeasonRecapAI/tests/SeasonReview.Tests -c Release --nologo
+      - name: 기본판 테스트 빌드
+        run: dotnet build basic/SeasonRecap/tests/SeasonReview.Tests -c Release --nologo
