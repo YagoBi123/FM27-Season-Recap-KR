@@ -396,6 +396,8 @@ namespace SeasonReview
         private static Spec ScoutRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "BestRole", "Club.Name", "Club.UniqueId", "Nation.Name")
             .Value("ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason", "ClubAverageRatingThisSeason", "Minutes",
                 "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
+            // next major ★ 팔로우: whether he is injured and for how long, as his profile shows it (3 values per row).
+            .Value("IsInjured", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays")
             .Value(YouthValues)
             .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
 
