@@ -283,13 +283,27 @@
     G.log.sort(function (a, b) { return String(b.day).localeCompare(String(a.day)); }); G.log = G.log.slice(0, 60); G.cards.forEach(function (c, i) { c.no = G.cards.length - i; }); G.cardN = G.cards.length;
     return G;
   }
+  // wallet-v2: FM's "save as" names the save "<name> (v03)", which used to start a brand-new fan club (1,050 Y) and hid the real one.
+  // The fan club now lives under the save's name without that suffix, so every file of the same career shares it; the old keys stay as backups.
+  function fcCanon(c) { var p = String(c).split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
+  function fcKeyOf(d) { return d && d.career ? 'yagobi.fanclub.' + fcCanon(d.career) : d && d.club ? Y.careerKey(d, 'fanclub') : null; }
+  function fcSync(d) { d = d || (Y.state && Y.state.data); var k = fcKeyOf(d); if (k && k !== FC_KEY) { if (FC && FC_KEY) { try { fcSave(true); } catch (e) { } } fcLoad(d); } return FC; }
+  function fcAdopt(k, d) {   // first load under the new key: the richest fan club of this career (any save-file version) moves in
+    var best = null, bv = -1, me = d && d.career ? fcCanon(d.career) : null; if (!me) return null;
+    try { for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (!x || x.indexOf('yagobi.fanclub.') || x === k) continue;
+      if (fcCanon(x.slice(15)) !== me) continue; var o = Y.loadJson(x, null); if (!o) continue;
+      var v = (o.shop ? (o.shop.earned || 0) + (o.shop.spent || 0) : 0) + Object.keys(o.fans || {}).length; if (v > bv) { bv = v; best = o; best.from = x; } } } catch (e) { }
+    if (best) { try { Y.saveJson(k, best); } catch (e) { } } return best;
+  }
   function fcLoad(d) {
-    FC_KEY = Y.careerKey(d, 'fanclub'); FC = Y.loadJson(FC_KEY, null) || {}; FC.fans = FC.fans || {};
+    var k0 = fcKeyOf(d); if (!k0) return FC;
+    FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || fcAdopt(k0, d) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
     return FC;
   }
   function shopAllLoad() { var G = Y.loadJson(SHOP_ALL, null);
-      if (!G) { var L = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && /fanclub/.test(k) && k !== FC_KEY) { var o = Y.loadJson(k, null); if (o && o.shop) L.push(o.shop); } } } catch (e) { } L.unshift(FC.shop);
+      if (!G) { var L = [], B = {}, me = FC_KEY ? fcCanon(FC_KEY.slice(15)) : ''; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && !k.indexOf('yagobi.fanclub.') && k !== FC_KEY) { var o = Y.loadJson(k, null), c = fcCanon(k.slice(15)); if (!o || !o.shop || c === me) continue;   // wallet-v2: one shop per career, not one per save-file copy
+          var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(FC.shop);
         var cur = FC.shop; G = L.filter(Boolean).length ? shopMerge(L) : null; if (G && cur) { G.eq = cur.eq || {}; G.snd = cur.snd !== false; } if (G) Y.saveJson(SHOP_ALL, G); }
       return G; }
   function fcSave(force) { if (!FC || !FC_KEY) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
@@ -1338,7 +1352,7 @@
   // team talk (it steps aside and comes back when the talk is over); after a match ended outside the app, when 야고비 is opened.
   if (!IS_OV) setInterval(function () { try {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
-    if (m && m.live && !ft) return; if (!FC && d) fcLoad(d); var L = lastSet(); if (!L) return;
+    if (m && m.live && !ft) return; fcSync(d); var L = lastSet(); if (!L) return;
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
     if (talk) { if (el) { el.remove(); L.wait = 1; } return; }
     if ((!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { L.wait = 0; setShow(true); }   // never on top of another pop-up (legends QA 12-03)
@@ -2367,7 +2381,7 @@
       var b = document.getElementById('shopBtn'); if (!b) return;
       if (!b.querySelector('.ysb-c')) { b.classList.add('ysb'); b.innerHTML = '<i class="ycn ysb-c"></i><span class="ysb-t"><b>Y코인 상점</b><em class="ysb-w"></em></span><u class="ysb-sp"></u><u class="ysb-sh"></u>'; }
       var h = '스킨 · 자막 · 스코어보드';
-      try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); if (FC) h = wonN(shWallet()) + '<small>Y 보유</small>'; } catch (e) { }
+      try { fcSync(); if (FC) h = wonN(shWallet()) + '<small>Y 보유</small>'; } catch (e) { }
       var e = b.querySelector('.ysb-w'); if (e && e.innerHTML !== h) e.innerHTML = h;
     }
     draw(); setInterval(draw, 2500);
@@ -2383,14 +2397,14 @@
   };
   Y.shop = {
     owns: function (key) { var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
-    open: function (key) { try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1]) && !(shSecret(p[0], p[1]) && !shSecOpen(p[0]))) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
+    open: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1]) && !(shSecret(p[0], p[1]) && !shSecOpen(p[0]))) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
     add: function (cat, list) { var g = shCat(cat); if (!g || !list) return; (list || []).forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1] || x[0]), priceCurve(Math.max(300000, Math.round((+x[2] || 5000) * 100))), x[3] || '📣']); }); if (SH_OPEN) shDraw(); },
     wallet: function () { return Math.round(shWallet() / CUR.per); },
-    settle: function () { try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } setShow(true); },
+    settle: function () { try { fcSync(); } catch (e) { } setShow(true); },
     eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // worn or being tried on; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
   };
   // v520menu: the coin achievements and 명장면 cards on 야고비's own screens (업적 · 카드 앨범 · 대시보드)
-  function fcEnsure() { try { if (!FC && Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } try { return !!shop(); } catch (e) { return false; } }
+  function fcEnsure() { try { fcSync(); } catch (e) { } try { return !!shop(); } catch (e) { return false; } }
   function fcV520() { var s = shop(); if (!s) return; achSt(); var A = s.ach; if (A.v520 || !A.init) return; A.v520 = 1;   // new steps already passed on an old career are marked, not paid (no flood)
     ACH.forEach(function (a) { if (a[0] !== 'dex' && a[0] !== 'deck') return; var lv = achLevel(a); for (var t = 1; t <= lv; t++) if (!A.got[a[0] + '.' + t]) A.got[a[0] + '.' + t] = -1; }); fcSave(true); }
   function cardPut(kind, icon, title, sub) { var s = shop(); if (!s) return; if (C) return cardAdd(kind, icon, title, sub); s.cards = s.cards || [];
