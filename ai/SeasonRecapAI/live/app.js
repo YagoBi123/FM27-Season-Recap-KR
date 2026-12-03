@@ -2678,8 +2678,8 @@
         + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기와 자리') + '</div>')
       // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): how much the game is read during a match. Shown only when the game side answers /api/perf.
       + sec('perf', '⚡', '경기 중 성능', '경기 중 끊기면 가볍게 · 게임에서 읽는 양',
-        '<div class="st-grid st-opts">' + opt('읽는 양', '가벼움: 프레임 우선 · 숫자가 조금 늦게 바뀌어요 · 풍부: 2D 피치가 가장 부드러워요', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
-        + '<div class="st-grid">' + tog('data-nsperft="pitch"', true, '🟩', '2D 피치', '선수 · 공 위치를 계속 읽어요 · 가장 무거운 항목 · 끄면 경기 중 화면의 2D 피치가 쉬어요')
+        '<div class="st-grid st-opts">' + opt('읽는 양', '가벼움: 프레임 우선 · 숫자가 조금 늦게 바뀌어요 · 풍부: 2D 피치도 켜고 가장 부드럽게', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
+        + '<div class="st-grid">' + tog('data-nsperft="pitch"', false, '🟩', '2D 피치', '선수 · 공 위치를 계속 읽어요 · 가장 무거운 항목이라 기본은 꺼짐 · 켜면 경기 중 화면에 2D 피치가 나와요')
         + tog('data-nsperft="stats"', true, '⭐', '실시간 평점 · 선수 기록', '양 팀 선수 평점 · 기록 · 벤치 · 끄면 점수 · 시간 · 팀 기록만 읽어요')
         + tog('data-nsperft="table"', true, '📋', '실시간 순위표 · 다른 경기', '경기 중 바뀌는 순위와 같은 날 다른 경기 점수') + '</div>'
         + '<p class="st-note">창 자동 전환(실험 기능)을 켜면 장면을 놓치지 않게 빠른 읽기는 그대로예요. <span class="ns-perfcost"></span></p>')

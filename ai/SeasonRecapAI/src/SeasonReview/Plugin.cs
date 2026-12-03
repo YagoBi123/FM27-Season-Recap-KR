@@ -113,7 +113,7 @@ namespace SeasonReview
                 "During a match, read the live league table and the other scores for Yagobi every 20 seconds (only while Yagobi is open). false = never read during matches.");
             MatchPerfPreset = Config.Bind("Live", "MatchPerf", "normal",
                 "How much Yagobi reads during a match (its settings → 경기 중 성능): light (least, for slower PCs), normal, rich (most often).");
-            MatchPerfPitch = Config.Bind("Live", "MatchPitch2D", true, "During a match, read the game's 2D match picture for Yagobi's live pitch (only while Yagobi shows it).");
+            MatchPerfPitch = Config.Bind("Live", "MatchPitch2D", false, "During a match, read the game's 2D match picture for Yagobi's live pitch (the heaviest read; off by default, on with the rich preset).");
             MatchPerfStats = Config.Bind("Live", "MatchStats", true, "During a match, read ratings, player stats and benches for Yagobi (the clock, score and team numbers are always read).");
             MatchPerfTable = Config.Bind("Live", "MatchLiveTable", true, "During a match, read the live league table and the other scores for Yagobi.");
             MatchPerf.Load();

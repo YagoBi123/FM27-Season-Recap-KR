@@ -30,6 +30,8 @@
       if (S.unavail) { S.unavail = false; if (S.inl) S.inl.wrap.hidden = false; }
       clearTimeout(tm); S.polling = false; S.lastAns = Date.now(); S.err = 0;
       S.note = j.note || ''; S.still = +j.still || 0;
+      // v5.19.7: the 2D pitch is off by default (설정 → 경기 중 성능): the inline pitch hides and this asks only every 3 s.
+      S.off = S.note.indexOf('꺼짐') === 0; if (S.inl && !S.unavail) S.inl.wrap.hidden = S.off;
       if (j.seq < S.seq) S.frames = []; // the game restarted
       S.seq = j.seq || S.seq;
       var now = performance.now();
@@ -52,7 +54,7 @@
     var want = S.open || (S.live && (S.hl || inlineOn()));
     if (!want) return;
     poll();
-    S.pollT = setTimeout(pollLoop, S.open || S.hl || S.still < 12 && S.frames.length ? 100 : 500);
+    S.pollT = setTimeout(pollLoop, S.off ? 3000 : S.open || S.hl || S.still < 12 && S.frames.length ? 100 : 500);
   }
 
   // Coordinates: the game's 2D picture uses its own scale. Learnt from what comes: 0..1, -1..1 or metres.
@@ -568,7 +570,7 @@
     if (hl) { S.hl = true; S.hlOffAt = 0; }
     else if (S.hl) { if (!S.hlOffAt) S.hlOffAt = Date.now(); if (Date.now() - S.hlOffAt > 2500 || !live) S.hl = false; } // FM leaves the 3D scene for a moment between clips
     if (S.hl && !was) {
-      if (cfg().auto && !S.open && !S.dismissed && !S.unavail) openPitch('auto');
+      if (cfg().auto && !S.open && !S.dismissed && !S.unavail && !S.off) openPitch('auto');
     }
     // v5.18.2 (jacob: "하이라이트 때는 야고비가 위로, 3D로 들어가면 FM이 위로"): the normal Yagobi window comes up over the
     // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.

@@ -15,8 +15,9 @@ namespace SeasonReview
     {
         /// <summary>light / normal / rich.</summary>
         public static string Preset = "normal";
-        /// <summary>The 2D pitch (the game's 2D match picture, many times a second).</summary>
-        public static bool Pitch = true;
+        /// <summary>The 2D pitch (the game's 2D match picture, many times a second). The heaviest read: off unless the
+        /// person switches it on (jacob: "아니면 2d도 없애던가"); picking 풍부 switches it on.</summary>
+        public static bool Pitch;
         /// <summary>The full match read: ratings, player stats, benches (every 10-30 s).</summary>
         public static bool Stats = true;
         /// <summary>The live league table and the other scores (part of the full read).</summary>
@@ -30,7 +31,7 @@ namespace SeasonReview
             try
             {
                 Preset = Norm(Plugin.MatchPerfPreset?.Value);
-                Pitch = Plugin.MatchPerfPitch?.Value != false;
+                Pitch = Plugin.MatchPerfPitch?.Value == true;
                 Stats = Plugin.MatchPerfStats?.Value != false;
                 Table = Plugin.MatchPerfTable?.Value != false;
             }
@@ -50,7 +51,10 @@ namespace SeasonReview
                 bool on = v == "1" || v == "true";
                 switch (k)
                 {
-                    case "preset": Preset = Norm(v); try { Plugin.MatchPerfPreset.Value = Preset; } catch (Exception) { } break;
+                    case "preset":
+                        Preset = Norm(v); try { Plugin.MatchPerfPreset.Value = Preset; } catch (Exception) { }
+                        if (Rich) { Pitch = true; try { Plugin.MatchPerfPitch.Value = true; } catch (Exception) { } }
+                        break;
                     case "pitch": Pitch = on; try { Plugin.MatchPerfPitch.Value = on; } catch (Exception) { } break;
                     case "stats": Stats = on; try { Plugin.MatchPerfStats.Value = on; } catch (Exception) { } break;
                     case "table": Table = on; try { Plugin.MatchPerfTable.Value = on; } catch (Exception) { } break;
