@@ -9470,36 +9470,3 @@ html[data-theme="light"] .yg-lab { color: #7e22ce; }
 .mtc-sb .bx.bxv-e:not(.scr) .bx-clk :is(b, span, small, i) { color: #fff !important; }
 .mtc-sb .bx.bxv-e:not(.scr) .bx-g, .mtc-sb .bx.bxv-e:not(.scr) .bx-g :is(span, i, small) { color: rgba(238,242,248,.78) !important; }
 .mtc-sb .bx.bxv-e:not(.scr) .bx-g b { color: #fff !important; }
-
-/* ── v5.22 (jacob "눈아퍼"): calmer 경기 중 screen. Three charts in the top row (경기 흐름 · one switchable chart · 지금 흐름),
-   one height for all of them, quieter chart colours, and a neutral outline on the 야고비 score badges. ── */
-.mtc-flowrow.calm { --rowh: 168px; display: grid !important; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.95fr) !important; gap: 16px !important; align-items: stretch; }
-.mtc-flowrow.calm.has-slot { grid-template-columns: minmax(0,1.4fr) minmax(0,.95fr) minmax(0,.9fr) minmax(0,1fr) !important; }
-.mtc-flowrow.calm:not(.has-mom) { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) !important; }
-.mtc-live:not(.full) .mtc-flowrow.calm { --rowh: 140px; }
-.mtc-flowrow.calm > div { display: flex; flex-direction: column; min-width: 0; }
-.mtc-flowrow.calm > div > h4, .mtc-flowrow.calm .mxg-h { height: 24px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; line-height: 24px; font-size: 13px; overflow: hidden; white-space: nowrap; }
-.mtc-flowrow.calm .mfl-cap { display: none; }
-.mtc-flowrow.calm :is(.mfl, .mfl-plot, .mpc-p, .msr-b, .mgm-b) { height: var(--rowh) !important; min-height: 0 !important; max-height: var(--rowh); box-sizing: border-box; }
-.mtc-flowrow.calm .mfl :is(.mfl-side, .mfl-plot) { height: 100% !important; }
-.mtc-flowrow.calm .msr-b { grid-template-rows: repeat(6, minmax(0,1fr)) auto; gap: 2px; padding-top: 7px; padding-bottom: 7px; }
-.mtc-flowrow.calm .mgm-b { padding: 6px 10px 7px; gap: 2px; justify-content: space-between; }
-/* the switchable chart: the tab row replaces the chart's own title; its 우리/상대 totals stay on the right */
-.mft-alt { position: relative; }
-.mft-tabs { position: absolute; left: 0; top: 0; height: 24px; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(var(--ov, 255,255,255), .05); z-index: 1; }
-.mft-tabs button { border: 0; background: none; color: var(--faint); font: inherit; font-size: 11.5px; font-weight: 700; padding: 0 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
-.mft-tabs button:hover { color: var(--ink); }
-.mft-tabs button.on { background: rgba(var(--ov, 255,255,255), .12); color: var(--ink); }
-.mft-alt .mxg-h > b, .mft-alt .mxg-h > .msr-lg { visibility: hidden; flex: 1 1 auto; }
-.mft-alt .mxg-h { justify-content: flex-end; }
-/* fewer loud colours: charts keep us (team colour) vs them (grey) only */
-.mtc-flowrow.calm .mfl-plot { background: rgba(var(--ov, 255,255,255), .025); }
-.mtc-flowrow.calm .mfl-plot .gl { background: rgba(var(--ov, 255,255,255), .035); }
-.mtc-flowrow.calm .mxg-h .us, .mtc-flowrow.calm .mxg-h .them { font-size: 12px; font-weight: 700; }
-.mtc-flowrow.calm .mxg-h .them { color: var(--muted) !important; }
-.mtc-flowrow.calm .mgm-b { display: grid !important; grid-template-columns: minmax(0,.85fr) minmax(0,1.25fr); align-items: center; column-gap: 14px; }
-.mtc-flowrow.calm .m2 { border-top: 0; padding-top: 0; border-left: 1px solid rgba(var(--ov,255,255,255),.1); padding-left: 12px; gap: 4px; }
-.mtc-flowrow.calm .mgm-g { max-width: 190px; }
-.mtc-live:not(.full) .mtc-flowrow.calm .mgm-b { grid-template-columns: minmax(0,1fr); } .mtc-live:not(.full) .mtc-flowrow.calm .m2 { display: none; }
-/* 야고비 score next to the FM rating: a quiet outline, the ▲▼ keeps its colour */
-.mtc-live .mtc-man .ys { border-color: rgba(var(--ov,255,255,255),.16) !important; background: rgba(var(--ov,255,255,255),.03); }
