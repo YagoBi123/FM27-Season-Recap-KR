@@ -6588,3 +6588,17 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .bx:not(.scr) .bx-t img.mtc-crest { width: 50px !important; height: 50px !important; }
 @media (max-width: 1799px) { .bx:not(.scr) .bx-t img.mtc-crest { width: 44px !important; height: 44px !important; } }
 @media (max-width: 760px) { .bx:not(.scr) .bx-t img.mtc-crest { width: 32px !important; height: 32px !important; } }
+/* scoreboards 12-03 (jacob: "로고들 크기도 좀더키워줘 대회로고도"): crests fill their band (band height minus a few px),
+   the competition badge fills the centre plate, and the white plate's padding is thinner. Board height is unchanged. */
+.bx:not(.scr) { --crs: 50px; }
+.bxv-e:not(.scr) { --crs: 58px; } .bxv-f:not(.scr) { --crs: 54px; } .bxv-d:not(.scr) { --crs: 42px; }
+.bx:not(.scr) .bx-t img.mtc-crest, .bx:not(.scr) .bx-t .mtc-crest { width: var(--crs) !important; height: var(--crs) !important; }
+@media (max-width: 760px) { .bx:not(.scr) .bx-t img.mtc-crest, .bx:not(.scr) .bx-t .mtc-crest { width: 34px !important; height: 34px !important; } }
+.bx:not(.scr) .bx-em img { padding: 3px !important; }
+.bxv-a:not(.scr) .bx-em img { width: 66px !important; height: 66px !important; }
+@media (max-width: 1799px) { .bxv-a:not(.scr) .bx-em img { width: 62px !important; height: 62px !important; } }
+.bxv-e:not(.scr) .bx-em { width: 64px !important; } .bxv-e:not(.scr) .bx-em img { width: 58px !important; height: 58px !important; opacity: 1 !important; }
+.bxv-d:not(.scr) .bx-em img { width: 44px !important; height: 44px !important; }
+.bxv-f:not(.scr) .bx-em img { width: 56px !important; height: 56px !important; }
+@media (max-width: 760px) { .bx:not(.scr) .bx-em img { width: 40px !important; height: 40px !important; } }
+@media (max-width: 1799px) { .bxv-e:not(.scr) .bx-em { width: 56px !important; } .bxv-e:not(.scr) .bx-em img { width: 52px !important; height: 52px !important; } .bxv-e:not(.scr) { --crs: 54px; } }
