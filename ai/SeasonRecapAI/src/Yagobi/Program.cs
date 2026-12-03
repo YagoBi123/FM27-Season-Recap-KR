@@ -1023,6 +1023,7 @@ namespace Yagobi
                 try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { }
                 return;
             }
+            if (m.Msg == 0x001A || m.Msg == 0x031A || m.Msg == 0x0015 || m.Msg == 0x0320 || m.Msg == 0x007E || m.Msg == 0x0219 || m.Msg == 0x0218 || m.Msg == 0x02B1) NoteBroadcast(ref m);
             const int WM_NCCALCSIZE = 0x0083;
             if (_frameless && m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
             {
@@ -1043,6 +1044,23 @@ namespace Yagobi
             base.WndProc(ref m);
         }
 
+        // legends 12-03: Windows-wide notices (settings, theme, colours, display, power, devices) reach every window; the 진행
+        // stalls showed both Yagobi and its WebView2 engine redrawing frames through the theme code at once. Logged (at most
+        // one line per kind every 5 s) to see whether FM's day processing sends such a notice.
+        private readonly System.Collections.Generic.Dictionary<int, DateTime> _bcAt = new System.Collections.Generic.Dictionary<int, DateTime>();
+        private void NoteBroadcast(ref Message m)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (_bcAt.TryGetValue(m.Msg, out var at) && (now - at).TotalSeconds < 5) return;
+                _bcAt[m.Msg] = now;
+                string what = null;
+                if (m.Msg == 0x001A && m.LParam != IntPtr.Zero) { try { what = Marshal.PtrToStringUni(m.LParam); } catch (Exception) { } }
+                YLog.Write("[알림] 윈도우 알림 0x" + m.Msg.ToString("X4") + " w=" + m.WParam.ToInt64() + (what != null ? " \"" + what + "\"" : ""));
+            }
+            catch (Exception) { }
+        }
         private readonly System.Windows.Forms.Timer _nudge;
         public MainForm(int port)
         {
@@ -1078,6 +1096,13 @@ namespace Yagobi
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
+            // legends 12-03 (진행 stall trace): every change of the web view's size, place or visibility, and of the window's
+            // activation, goes to the log, so a stall can be matched to the window change right before it.
+            _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
+            _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
+            LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
+            Activated += (s, e) => YLog.Write("[창] 활성");
+            Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
             try
@@ -1142,7 +1167,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding")); // v5.18.2: live polling and the fan chat keep going while the window is hidden
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
@@ -1213,6 +1238,7 @@ namespace Yagobi
             };
             void OnPageMessage(string message)
             {
+                if (message != null && message != "pop:keep" && !message.StartsWith("overlay:place", StringComparison.Ordinal)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
