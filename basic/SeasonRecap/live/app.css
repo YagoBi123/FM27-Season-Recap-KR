@@ -3883,7 +3883,7 @@ button.trn-ch.trn-staff:hover u { text-decoration: underline; }
 
 /* v5.15: the monthly report waits under match popups (result, card pack, achievements) */
 .tw-ov.mon-ov { z-index: 65; }
-body:has(.celebrate:not(.out)) .tw-ov.mon-ov, body:has(.wn-ov) .tw-ov.mon-ov { display: none !important; }
+/* has-free-v1 */ body.hs-celeb .tw-ov.mon-ov { display: none !important; }
 .sb-g small.gt, .mtc-live small.gt, .mct small.gt { font-size: .82em; font-weight: 700; opacity: .7; }
 /* v5.15 감독 생활: coach match analysis */
 .ca-wrap h4 { margin-top: 4px; }
@@ -8618,7 +8618,7 @@ html[data-theme="light"] .sc-hm .a4 { color: #166534; } html[data-theme="light"]
 .td-wx .td-wxr strong.wx-ps { background: none !important; padding: 0 !important; border: 0 !important; }
 .td-wx .td-wxr strong.wx-ps small, .td-wx .td-wxr strong.wx-ps sup { display: inline !important; }
 /* legends QA 12-03 (jacob: the 진행 panel and the 비서 toast sat on the card pack): while a pack is open they step aside */
-body:has(.celebrate.packpop) .ycp, body:has(.celebrate.packpop) .toast.cc-t { opacity: 0 !important; pointer-events: none !important; transition: opacity .2s; }
+body.hs-cpack .ycp, body.hs-cpack .toast.cc-t { opacity: 0 !important; pointer-events: none !important; transition: opacity .2s; }
 
 /* cap2-v1 (jacob 2026-12-03 "비서 한마디 ui 더 다듬어바"): one compact card. Name + minute sit as a tab joined to the
    bubble's top edge (not loose chips), a solid team-colour monogram replaces the grey silhouette, two lines at most. Solid colours only (capwin is colour-keyed). */
@@ -9825,7 +9825,7 @@ html[data-theme="light"] .cr-pl { background: rgba(15,23,42,.035); } html[data-t
 .yc-loan, .yc-loan.now { left: 2px; bottom: 2px; transform: rotate(-6deg); }
 .ycard.sm .yc-foot { font-size: 8.5px; gap: 3px; } .ycard.sm .yc-foot span:first-child { letter-spacing: 0; }
 /* notices wait behind an open card pack instead of covering the cards; they come back when it closes */
-body:has(.packpop) #toasts { visibility: hidden; }
+body.hs-pack #toasts { visibility: hidden; }
 /* v5.21.4 (jacob "오늘의한마디안보임"): a kicker outside a result card has no team colour (--tc), so its dark text sat on nothing. */
 .cb-kicker:where(:not(.cb-card .cb-kicker)) { background: rgba(var(--acc-rgb), .18); color: var(--acc-t, var(--acc)); }
 /* v5.21.4 contrast sweep (light theme): colours tuned for the dark theme were near-invisible on white. */
@@ -9938,11 +9938,14 @@ html[data-theme="light"] .cr-mid b small.io.in { color: #15803d; } html[data-the
 /* 대시보드 경기 미리보기 탭 줄: 아주 좁은 창에서 줄바꿈 */
 @media (max-width: 1000px) { .mday > h3.md-h { flex-wrap: wrap !important; } .mday > h3.md-h .md-tabs { flex-wrap: wrap; overflow: visible; row-gap: 4px; } .mday > h3.md-h > small { flex-basis: 100%; text-align: left; margin-left: 0; } }
 
-/* coach-kickoff-v1: the empty 비서 box */
-html.overlay #ovRoot.cap.empty .cap-row { filter: brightness(.8); }
-html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
-
-/* toast-fold-v1 */
-#toasts .tf-hide { display: none !important; }
-#toasts .tf-pill { justify-self: end; border: 1px solid var(--line, #2a3446); background: var(--card, #121a28); color: var(--muted, #9aa6b8); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; }
-#toasts .tf-pill:hover { color: var(--text, #e8eef7); }
+/* jacob 12-04: native dropdowns opened white (WebView2 default), so light optgroup labels were unreadable. Dark lists everywhere; the light theme gets light lists. */
+html:not([data-theme="light"]) select { color-scheme: dark; }
+select option, select optgroup { background-color: #161d2a; color: #e8edf5; }
+select optgroup { color: #9fb0c8; font-style: normal; font-weight: 700; }
+select option:checked { background-color: #2b3a55; color: #fff; }
+select option:disabled { color: #6b7a90; }
+html[data-theme="light"] select option, html[data-theme="light"] select optgroup { background-color: #fff; color: #111827; }
+html[data-theme="light"] select optgroup { color: #465163; }
+html[data-theme="light"] select option:checked { background-color: #dbe4f3; color: #111827; }
+.trn-band select option { color: #e8edf5; }
+html[data-theme="light"] .trn-band select option { color: #111827; }
