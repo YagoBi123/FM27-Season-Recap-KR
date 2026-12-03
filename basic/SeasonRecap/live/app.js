@@ -4067,7 +4067,9 @@
     var id = String(d.career || d.club), k = id + '\u0001' + d.season; if (BKT.k === k && Date.now() - BKT.at < 600000) return;
     BKT.k = k; BKT.at = Date.now();
     var seen = loadJson('yagobi.bk.sea', {}); if (seen && seen[id] === String(d.season)) return;
-    setTimeout(function () { if (matchOnNow()) { BKT.k = ''; return; } loadMod('backup', function () { var m = window.YG.mods.backup; if (m) m.tick(state.data || d); }); }, 20000);
+    // not in the first 3 minutes (start-up and the FM day are busy then, and a snapshot copies the whole store once)
+    var wait = Math.max(20000, 180000 - Math.round((window.performance && performance.now()) || 0));
+    setTimeout(function () { if (matchOnNow()) { BKT.k = ''; return; } var go = function () { loadMod('backup', function () { var m = window.YG.mods.backup; if (m) m.tick(state.data || d); }); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 10000 }); else go(); }, wait);
   }
   function yagobiKeys() { var out = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('yagobi.') === 0) out.push(k); } } catch (e) { } return out.sort(); }
   function openBackup() {
