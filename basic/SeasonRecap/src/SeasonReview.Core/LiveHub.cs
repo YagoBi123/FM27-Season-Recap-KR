@@ -93,10 +93,13 @@ namespace SeasonReview
                 {
                     if (_json == null) return null;
                     bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
-                    if (_statsJson == null && !match) return _json;
+                    // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
+                    string past = null;
+                    try { past = PastRecords.Json; } catch (Exception) { }
+                    if (_statsJson == null && !match && past == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
-                    return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "")
+                    return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
                         + (match ? ",\"liveMatch\":" + _matchJson : "") + "}";
                 }
             }
@@ -153,6 +156,9 @@ namespace SeasonReview
                 _version++;
             }
         }
+
+        /// <summary>v5.20: new past records were read: the dashboard should fetch again.</summary>
+        public static void PastChanged() { lock (Gate) _version++; }
 
         public static void PublishStats(string json, DateTime? gameDate)
         {

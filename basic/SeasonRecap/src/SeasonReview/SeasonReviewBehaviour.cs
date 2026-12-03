@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch, LiveProbe, LiveTick, LiveFlags }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -322,6 +322,7 @@ namespace SeasonReview
             }
             if (_job == Job.None) return;
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
+            if (_job == Job.LivePast) PastRecords.Cancelled();
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;
@@ -958,7 +959,17 @@ namespace SeasonReview
                 if (!LiveHub.WantsRefresh(day))
                 {
                     // Player stats and league leaders: their own lighter read, every week of game time.
-                    if (!LiveHub.WantsStats(day)) return false;
+                    if (!LiveHub.WantsStats(day))
+                    {
+                        // v5.20: otherwise one small read of the seasons before Yagobi, until every past year is in.
+                        if (!LiveHub.ClientActive || !PastRecords.Wants) return false;
+                        var past = PastRecords.NextSpec();
+                        if (past == null) return false;
+                        if (!_reader.Start(bindings, _owner, past, OnLivePast)) { PastRecords.Failed(); return false; }
+                        _bindings = bindings;
+                        _job = Job.LivePast;
+                        return true;
+                    }
                     bool leagueFixtures = LeagueForm.WantsFixtures;
                     if (!_reader.Start(bindings, _owner, SeasonSpec.BuildStats(leagueFixtures), OnLiveStats)) return false;
                     if (leagueFixtures) LeagueForm.FixturesStarted();
@@ -1023,6 +1034,22 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { /* only a hint for the next read */ }
+        }
+
+        private void OnLivePast(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                string line = PastRecords.Take(raw, message => Plugin.L.LogWarning(message));
+                if (line != null) Plugin.L.LogInfo("Yagobi " + line);
+                LiveHub.PastChanged();
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Yagobi past read failed: " + e.Message);
+            }
         }
 
         private void OnLiveStats(GameRecord raw)
@@ -1164,6 +1191,8 @@ namespace SeasonReview
                 var strings = Plugin.LoadStrings();
                 var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
                 if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                // v5.20: the seasons before Yagobi belong to this career and club (their file is loaded once).
+                if (pending.Job != Job.PreparePopup) PastRecords.Note(Plugin.ReportFolder(), data, message => Plugin.L.LogWarning(message));
                 if (pending.Job is Job.AchievementCheck or Job.HotkeyReport or Job.SeasonReport or Job.LiveRefresh)
                     QueueAchievementToast(pending.Key, data, document, strings);
                 if (pending.Job is Job.AchievementCheck or Job.LiveRefresh) return;

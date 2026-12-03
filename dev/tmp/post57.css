@@ -6336,3 +6336,25 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .st-g3 > :last-child:nth-child(3n+2) { grid-column: span 2; }
 .st-filtering .st-grid > * { grid-column: auto !important; }
 .st-tog.st-dim { opacity: .5; }
+/* v5.20: 📼 야고비 연결 이전 기록 (the game's own history, read once; never counted for achievements) */
+.pre-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--muted); font-style: normal; }
+.ch-yr .pre-tag { display: block; margin-top: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--ov, 255, 255, 255), .06); width: max-content; }
+.ch-s.pre { opacity: .88; }
+.ch-s.pre { border-style: dashed; }
+.pre-card { margin-top: 12px; }
+.pre-card h3 small { font-weight: 600; }
+.pre-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+@media (max-width: 900px) { .pre-list { grid-template-columns: minmax(0, 1fr); } }
+.pre-row { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px dashed var(--line); background: rgba(var(--ov, 255, 255, 255), .02); cursor: default; }
+.pre-row[data-lgp] { cursor: pointer; }
+.pre-row[data-lgp]:hover { border-color: var(--muted); }
+.pre-who, .pre-club { display: flex; flex-direction: column; min-width: 0; }
+.pre-club { flex-direction: row; align-items: center; gap: 5px; }
+.pre-club i { font-style: normal; color: var(--muted); }
+.pre-who b, .pre-club small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pre-who small, .pre-us small, .pre-now small { color: var(--muted); font-size: 11.5px; }
+.pre-us { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.pre-now { font-size: 12px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.pre-fms { display: flex; flex-wrap: wrap; gap: 6px; }
+.pre-fm { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; }
+.pre-fm.leg { border-color: rgba(240, 178, 60, .5); }
