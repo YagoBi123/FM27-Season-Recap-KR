@@ -2716,7 +2716,7 @@
     ['match', '⚽', '경기 결과 팝업', '경기가 끝나면 결과·순위 변화·팬 MOM 투표 카드'],
     ['ach', '🏅', '업적 팝업', '업적을 달성하면 뜨는 카드 (업적은 계속 기록돼요)'],
     ['pack', '🎴', '카드 팩 팝업', '새 카드가 나오면 뜨는 팩 (꺼도 카드 탭에서 열 수 있어요)'],
-    ['walk', '✨', '팩 개봉 연출', '경기 보상 카드를 받을 때 빛 → 포지션 → 구단 순서로 공개하는 약 4초 연출 (끄면 바로 카드가 보여요)'],
+    ['walk', '✨', '팩 개봉 연출', '팩에서 가장 좋은 카드를 전광판 · 터널 · 라커룸 장면으로 공개하는 약 5초 연출 (끄면 바로 카드가 보여요 · 눌러서 건너뛰기)'],
     ['window', '💼', '이적시장 결산 팝업', '이적시장이 닫히면 뜨는 성적표'],
     ['rewind', '⏪', '시즌 리와인드 팝업', '시즌이 끝나면 뜨는 스토리'],
     ['review', '📖', '시즌 결산 팝업', '시즌이 끝나면 뜨는 결산 안내'],
@@ -2869,7 +2869,7 @@
         + '<div class="st-grid st-opts">' + '<div class="ns-capa st-wide" hidden>' + opt('🔍 CA/PA 보기', '게임 속 숨겨진 현재 · 잠재 능력 · 켜면 스쿼드 표에 숫자가 나와요 · 기본은 꺼짐', seg('data-nscapa', [['off', '다 끄기'], ['ca', 'CA만'], ['both', 'CA/PA 다']], '')) + '</div>'
         + (ysDetected() ? opt('🧮 Yagobi Stat 모드', '켜면 평점을 하나만 · 끄면 FM · 야고비 두 칸으로', '<div class="seg ns-ysm">' + [['on', '평점 하나'], ['off', '두 칸 따로']].map(function (o) { return '<button type="button" data-nsysm="' + o[0] + '" class="' + ((ysMode() ? 'on' : 'off') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>') : '') + '</div>')
       + sec('noti', '🔔', '팝업 · 알림', '꺼도 기록 · 업적 · 카드는 계속 쌓여요',
-        '<h4 class="st-sub">큰 팝업</h4><div class="st-grid st-g3">' + POP_KINDS.map(row).join('') + '</div>'
+        '<h4 class="st-sub">큰 팝업</h4><div class="st-grid st-g3">' + POP_KINDS.map(row).join('') + '</div>' + '<div class="st-packfx"><span>🎴 카드팩 여는 장면 <small>팩 개봉 연출이 켜져 있을 때</small></span>' + seg('data-nspackfx', [['sb', '🏟️ 전광판'], ['tn', '🚇 터널'], ['lk', '🚪 라커룸']], packFx()) + '</div>'
         + '<h4 class="st-sub">작은 알림 <small>오른쪽 아래</small>' + '<span class="st-tsec"><span>자동으로 닫기</span>' + seg('data-nstsec', [[0, '안 닫음'], [3, '3초'], [5, '5초'], [7, '7초']], toastSec()) + '</span></h4><div class="st-grid st-g3">' + TOAST_KINDS.map(row).join('') + '</div>',
         '<span class="st-acts"><button type="button" class="ghost sm" data-nsall="on">모두 켜기</button><button type="button" class="ghost sm" data-nsall="off">모두 끄기</button></span>')
       + sec('arch', '📼', '지난 기록', '야고비를 깔기 전 시즌 · 다른 이름으로 저장한 세이브', archSettings(tog, opt, seg, link))
@@ -3033,6 +3033,8 @@
       if (cp) { var mo = cp.getAttribute('data-nscapa'); fetch('/api/capa?mode=' + mo, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { capaShow(j); toast('🔍', j.mode === 'off' ? 'CA/PA를 껐어요' : j.mode === 'ca' ? 'CA를 보여줘요' : 'CA·PA를 보여줘요', j.mode === 'off' ? '숨겨진 능력은 다시 읽지 않아요.' : '다음 갱신(몇 초)부터 스쿼드 표에 나와요.', false); }).catch(function () { }); return; }
       var ig = e.target.closest('[data-nsingame]');
       if (ig) { var v = ig.getAttribute('data-nsingame'); fetch('/api/ingame?on=' + v, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { igShow(j); toast('🎮', j.on ? '게임 안 결산 창을 켰어요' : '게임 안 결산 창을 껐어요', j.on ? (j.key || 'Ctrl+F6') + '로 게임 안에서 열 수 있어요.' : '이제 야고비에서만 보여요.', false); }).catch(function () { }); return; }
+      var pfx = e.target.closest('[data-nspackfx]');
+      if (pfx) { try { localStorage.setItem('yagobi.packfx', pfx.getAttribute('data-nspackfx')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-nspackfx]'), function (b0) { b0.classList.toggle('on', b0 === pfx); }); return; }
       var ts = e.target.closest('[data-nstsec]');
       if (ts) { try { localStorage.setItem('yagobi.toastsec', ts.getAttribute('data-nstsec')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-nstsec]'), function (b0) { b0.classList.toggle('on', b0 === ts); }); return; }
       var fb = e.target.closest('[data-nsfont]'), fs = e.target.closest('[data-nsfontset]');
@@ -8496,12 +8498,18 @@
     var lvr = null, momL = null; try { lvr = clvTick(d, S); } catch (e) { diagNote('clv ' + e); } try { momL = momTick(d, S, first); } catch (e) { diagNote('mom ' + e); }
     if (S.list.length > 1500) S.list = S.list.slice(-1500);
     var fresh = made.filter(function (c) { return CARD_T[c.t].rar >= 2 || c.shiny; });
-    if (!first) S.packs = (S.packs || []).concat(fresh.map(function (c) { return c.k; })).slice(-40);
+    // v5.22: the first run after an update is catch-up (new card kinds over the games already played): album only, no pack.
+    var catchup = !first && S.cv !== CARD_V; S.cv = CARD_V;
+    if (catchup) { if (fresh.length && !isMini) toast('🎴', '새 카드 종류 · ' + fresh.length + '장', '지난 경기 기록으로 앨범에 조용히 넣었어요 (팩 없이)', 'cards'); fresh = []; }
+    if (!first && fresh.length) { if (!(S.packs || []).length) S.packAt = d.gameDate || ''; S.packs = (S.packs || []).concat(fresh.map(function (c) { return c.k; })).slice(-40); }
+    // Cards that come between matches (the weekly team) wait for the next match's pack; a week without a match: album only.
+    var packNow = !first && (S.packs || []).length && lvr && lvr.fresh, packStale = !first && (S.packs || []).length && !packNow && S.packAt && d.gameDate && daysBetween(S.packAt, d.gameDate) >= 7;
+    if (packStale) { toast('🎴', '카드 ' + S.packs.length + '장이 앨범에 들어갔어요', '한 주 동안 경기가 없어서 팩 없이 넣었어요', 'cards'); S.packs = []; S.packAt = ''; }
     saveJson(cardsKey(d), S);
     if (first && made.length && !isMini) toast('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards');
     if (!first) grown.forEach(function (c) { toast(c.stage === 3 ? '🌳' : '🌿', '퓨처 스타 진화! · ' + lastName(c.n), (c.stage === 3 ? '최종 진화' : '2단계 진화') + ' · 카드 숫자 ' + c.ovr, 'cards'); });
-    if (!first && noPop && fresh.length) toast('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 카드 탭에서 팩을 열 수 있어요', 'cards');
-    else if (!first && fresh.length) packPopup(d);
+    if (!first && noPop && fresh.length && packNow) toast('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 카드 탭에서 팩을 열 수 있어요', 'cards');
+    else if (packNow) packQueue(d);
     else if (!first && lvr && lvr.ups.length && (S.lvq || []).length) { toast('⬆️', '카드 레벨업 ' + lvr.ups.length + '장' + (lvr.pay ? ' · +' + num(lvr.pay) + ' Y코인' : ''), lvr.ups.slice(0, 3).map(function (u) { return lastName(u.n) + ' ' + CARD_T[u.t].ko + ' ' + CLV_NAME[u.to]; }).join(', '), 'cards'); S.lvq = []; saveJson(cardsKey(d), S); }
     if (!first && S.momq && !noPop && !momReveal.wait) { momReveal.wait = 1; setTimeout(function () { momReveal.wait = 0; try { momReveal(state.data || d); } catch (e) { } }, 3200); }
   }
@@ -8512,7 +8520,7 @@
   // (never during a live match), so it costs nothing while a game is on.
   var CLV_MAX = [0, 3200, 3000, 2200, 1500, 1000, 600];      // 💎 total by rarity (아주 흔함 → 전설); numbers from the 6-season simulation
   var CLV_STEP = [0.12, 0.33, 0.62, 1];                       // ★★ ★★★ ★★★★ 💎 as a share of the total
-  var CLV_COIN = [3, 8, 20, 70], CLV_RF = [0, 0.6, 0.8, 1, 1.2, 1.5, 2], CLV_DUP = 150;
+  var CLV_COIN = [5, 12, 30, 100], CLV_RF = [0, 0.6, 0.8, 1, 1.2, 1.5, 2], CLV_DUP = 150;
   var CLV_NOLV = { shame: 1, butter: 1, freeride: 1, benchwarm: 1, benchboss: 1, bye: 1, lastdance: 1 };   // the funny ones and keepsakes stay as they are
   var CLV_WHOLE = { '시즌 세트': 1, '월간·시즌': 1 };        // season and monthly cards arrive with the whole season behind them
   var CLV_NAME = ['', '★', '★★', '★★★', '★★★★', '💎 MAX'];
@@ -8789,13 +8797,117 @@
     var starRow = clvStars(LV);   // v5.21: the row under the name is the card's level now
     var stats = (c.st || []).length === 6 ? '<div class="yc-st">' + c.st.map(function (v, i) { return '<span><b>' + v + '</b><i>' + lab[i] + '</i></span>'; }).join('') + '</div>' : '<div class="yc-st none">능력치 미확인</div>';
     var stage = c.t === 'future' ? '<i class="yc-stage">' + ['🌱', '🌿', '🌳'][(c.stage || 1) - 1] + '</i>' : '';
-    return '<div class="ycard r' + rar + ' t-' + c.t + (LV && LV.lv ? ' lv' + LV.lv : '') + (tier ? ' ' + tier : '') + (c.shiny ? ' shiny' : '') + (c.cp ? ' cp-' + esc(c.cp) : '') + stepCls + (opt && opt.small ? ' sm' : '') + '" data-ycard="' + esc(c.k) + '" title="' + esc(T.ko + ' · ' + c.n + '\n얻은 이유: ' + (c.note || T.how || '') + '\n조건: ' + (T.how || '') + '\n희귀도: ' + RAR[rar][0] + (pctR ? ' · 이 세이브 카드의 ' + pctR : '') + (LV && LV.lv ? '\n레벨: ' + CLV_NAME[LV.lv] + ' · 경험치 ' + num(LV.xp) + (LV.next ? ' / ' + num(LV.next) : '') + (LV.n > 1 ? '\n같은 카드 ' + LV.n + '번 받음' : '') : '') + (c.date ? '\n받은 날: ' + ymd(c.date) : '')) + '">'
+    var fam = cardFam(c.t), medH = fam === 'base' && S && !CARD_MEDAL[c.t] ? medalsHtml(S, c) : '';
+    return '<div class="ycard r' + rar + ' t-' + c.t + ' fam-' + fam + (medH ? ' has-med' : '') + (LV && LV.lv ? ' lv' + LV.lv : '') + (tier ? ' ' + tier : '') + (c.shiny ? ' shiny' : '') + (c.cp ? ' cp-' + esc(c.cp) : '') + stepCls + (opt && opt.small ? ' sm' : '') + '" data-ycard="' + esc(c.k) + '" title="' + esc(T.ko + ' · ' + c.n + '\n얻은 이유: ' + (c.note || T.how || '') + '\n조건: ' + (T.how || '') + '\n희귀도: ' + RAR[rar][0] + (pctR ? ' · 이 세이브 카드의 ' + pctR : '') + (LV && LV.lv ? '\n레벨: ' + CLV_NAME[LV.lv] + ' · 경험치 ' + num(LV.xp) + (LV.next ? ' / ' + num(LV.next) : '') + (LV.n > 1 ? '\n같은 카드 ' + LV.n + '번 받음' : '') : '') + (c.date ? '\n받은 날: ' + ymd(c.date) : '')) + '">'
       + '<svg class="yc-art" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (CARD_ART[ART_OF[c.t] || 'net'] || '') + '</svg>'
       + (LV && LV.lv >= 2 ? '<i class="yc-lvf"></i>' : '') + (LV && LV.lv >= 3 ? '<i class="yc-gem a"></i><i class="yc-gem b"></i><i class="yc-gem c"></i><i class="yc-gem d"></i>' : '') + (LV && LV.lv >= 5 ? '<i class="yc-crown"></i>' : '') + (LV && LV.n > 1 ? '<i class="yc-dup" title="같은 카드 ' + LV.n + '번 · 경험치로 들어갔어요">×' + LV.n + '</i>' : '')
       + '<div class="yc-top"><b class="yc-ovr">' + shownOvr + '</b>' + pips + '<span class="yc-pos">' + esc(c.pos || '') + '</span><i class="yc-ty" title="' + ty[1] + '">' + ty[0] + '</i>' + stage + '</div>'
       + '<div class="yc-face">' + faceHtml(c.id, c.n, 'face') + (c.ed1 ? '<i class="yc-ed1">1st</i>' : '') + (function () { var lt = loanTag(c.n); return lt ? '<i class="yc-loan ' + lt + '" title="' + (lt === 'now' ? '지금 우리 팀에 임대 와 있는 선수' : '임대로 함께했던 선수 · 임대 시절 카드') + '">' + (lt === 'now' ? '임대' : '임대 시절') + '</i>' : ''; })() + '</div>'
-      + '<i class="yc-medal">' + T.icon + '</i><div class="yc-plate"><div class="yc-name">' + esc(lastName(c.n)) + '</div><div class="yc-kind">' + esc(T.ko) + (c.shiny ? ' ✨' : '') + '</div>' + starRow + '</div>' + stats
-      + '<div class="yc-foot"><span class="yc-rar g' + rar + '">' + (c.cp && MR_PACK[c.cp] ? MR_PACK[c.cp][0] + ' ' : '') + RAR[rar][0] + (pctR ? '<i class="yc-pct"> · ' + pctR + '</i>' : '') + '</span><span class="yc-sea">' + esc(String(c.sea || '').replace(/^20(\d\d)\s*\/\s*(\d\d)$/, '$1/$2')) + '</span>' + (c.ser ? '<span>#' + c.ser + '</span>' : '') + '</div></div>';
+      + '<i class="yc-medal">' + T.icon + '</i><div class="yc-plate"><div class="yc-name">' + esc(lastName(c.n)) + '</div>' + (medH || '<div class="yc-kind">' + esc(T.ko) + (c.shiny ? ' ✨' : '') + '</div>') + starRow + '</div>' + stats
+      + '<i class="yc-famx"></i><i class="yc-fam" title="' + FAM_INFO[fam][1] + '">' + FAM_INFO[fam][0] + '</i><div class="yc-foot"><span class="yc-rar g' + rar + '">' + (c.cp && MR_PACK[c.cp] ? MR_PACK[c.cp][0] + ' ' : '') + RAR[rar][0] + (pctR ? '<i class="yc-pct"> · ' + pctR + '</i>' : '') + '</span><span class="yc-sea">' + esc(String(c.sea || '').replace(/^20(\d\d)\s*\/\s*(\d\d)$/, '$1/$2')) + '</span>' + (c.ser ? '<span>#' + c.ser + '</span>' : '') + '</div></div>';
+  }
+  // ══ v5.22 카드 정리 (jacob 2026-12-03 "끝나고 카드가 왜 이렇게 많이 나와"): one pack per match day, at most five cards,
+  // one card per player (his other cards that day feed his card as experience), record cards become 훈장 on the player
+  // card, the first run of a new card kind goes quietly into the album, and the weekly team waits for the next match's
+  // pack. Five card families get their own frame shape. The pack opens with a short scene: 전광판 (default), 터널, 라커룸.
+  var CARD_V = 522;
+  var CARD_MEDAL = { g5: ['⚽', '5골'], a5: ['🎯', '5도움'], min1000: ['🕐', '1000분'], min2500: ['⏱️', '2500분'], starter25: ['📌', '주전 25'], apps30: ['📅', '30경기'], iron90: ['💪', '풀타임'], caps50: ['🎖️', '50경기'], goals50: ['🥅', '50골'], year3: ['🗓️', '3년 차'], present: ['✅', '개근'], totw5: ['📚', '이주의 팀 5'] };
+  var FAM_STREAK = { dominator: 1, week3: 1, streak3: 1, astreak: 1, steady5: 1, machine5: 1, engine5: 1, fortress3: 1, backfour: 1, unbeatenm: 1, iron: 1, ironman: 1 };
+  var FAM_MOMENT = { derby: 1, derby2: 1, giant: 1, giantwall: 1, bigkiller: 1, revenge: 1, nemesis: 1, europe: 1, cup: 1, lastday: 1, summit: 1, thriller: 1, comeback: 1, boxing: 1, xmas: 1, halloween: 1, valentine: 1, kidsday: 1, newyear: 1, sixpointer: 1, bigmatch: 1, clutch: 1, closer: 1, solace: 1, shine: 1, opener: 1, cupspec: 1 };
+  var FAM_CLUB = { firstgoal: 1, debut: 1, debutgoal: 1, firstwin: 1, cleandebut: 1, heir: 1, numlegend: 1, newnum: 1, true9: 1 };
+  var FAM_INFO = { base: ['👤', '선수 카드'], match: ['⚡', '경기 활약'], streak: ['🔗', '연속 기록'], club: ['📜', '클럽 역사'], moment: ['🎟️', '특별한 순간'], legend: ['💎', '전설'] };
+  var CARD_WEEKLY = { totw: 1, potw: 1, ltotw: 1 };
+  function cardFam(t) {
+    var T = CARD_T[t]; if (!T) return 'base';
+    if (T.rar >= 6) return 'legend';
+    if (CARD_MEDAL[t] || T.g === '시즌 세트') return 'base';
+    if (FAM_STREAK[t]) return 'streak';
+    if (FAM_MOMENT[t] || T.g === '월간·시즌') return 'moment';
+    if (FAM_CLUB[t] || /클럽 역사|유스|이적/.test(T.g)) return 'club';
+    return 'match';
+  }
+  // 훈장 of a player this season: { t: count } (counted once per list, the album draws hundreds of cards)
+  var medIdx = { list: null, len: -1, m: {} };
+  function medalsOf(S, c) {
+    if (!S || !S.list) return [];
+    if (medIdx.list !== S.list || medIdx.len !== S.list.length) { var m = {}; S.list.forEach(function (x) { if (!CARD_MEDAL[x.t]) return; var k = x.n + '|' + x.club + '|' + x.sea; (m[k] = m[k] || {})[x.t] = ((m[k] || {})[x.t] || 0) + 1; }); medIdx = { list: S.list, len: S.list.length, m: m }; }
+    var h = medIdx.m[c.n + '|' + c.club + '|' + c.sea] || {};
+    return Object.keys(h).map(function (t) { var r = CARD_T[t].rar, n = h[t]; return { t: t, n: n, tier: n >= 5 || r >= 4 ? 'gd' : n >= 3 || r >= 3 ? 'sv' : 'br' }; }).sort(function (a, b) { return ({ gd: 0, sv: 1, br: 2 })[a.tier] - ({ gd: 0, sv: 1, br: 2 })[b.tier]; });
+  }
+  function medalsHtml(S, c) {
+    var M = medalsOf(S, c); if (!M.length) return '';
+    return '<div class="yc-med">' + M.slice(0, 5).map(function (x) { var I = CARD_MEDAL[x.t]; return '<i class="' + x.tier + '" title="훈장 · ' + esc(CARD_T[x.t].ko) + (x.n > 1 ? ' ×' + x.n : '') + '">' + I[0] + (x.n > 1 ? '<b>' + x.n + '</b>' : '') + '</i>'; }).join('') + (M.length > 5 ? '<em>+' + (M.length - 5) + '</em>' : '') + '</div>';
+  }
+  function packFx() { try { var v = localStorage.getItem('yagobi.packfx'); return v === 'tn' || v === 'lk' ? v : 'sb'; } catch (e) { return 'sb'; } }
+  // Everything given around a match (the match report's stars, the album's cards, last week's team) opens as one pack.
+  var packQT = null;
+  function packQueue(d) { clearTimeout(packQT); packQT = setTimeout(function () { packQT = null; try { packPopup(state.data || d); } catch (e) { diagNote('packq ' + e); } }, 3500); }
+  // A card that doesn't get its own place in the pack feeds the player's card (same player only).
+  // Extra cards of one player in one pack → experience on that player's card (capped so a big night can't skip levels).
+  var PACK_ABS_CAP = 200;
+  function packAbsorb(S, L, d) {
+    var c = L[0], v = Math.min(PACK_ABS_CAP, L.reduce(function (s, x) { return s + 60 + 30 * (CARD_T[x.t] || CARD_T.base).rar; }, 0)), pk = clvPk(c), e;
+    S.xp = S.xp || {}; e = S.xp[pk] = S.xp[pk] || { x: 0, l: [] };
+    var keep = S.list.filter(function (x) { return x.n === c.n && x.club === c.club && x.sea === c.sea && !CLV_NOLV[x.t]; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0] || c;
+    var kinds = L.map(function (x) { return (CARD_T[x.t] || CARD_T.base).ko; });
+    var before = clvInfo(keep, S); e.x += v; e.l.unshift({ d: c.date, o: '', s: '', v: v, w: '카드 흡수 ' + L.length + '장 · ' + kinds[0] + (L.length > 1 ? ' 외' : '') }); if (e.l.length > 6) e.l.length = 6;
+    clvIdx.len = -1; var after = clvInfo(keep, S);
+    return { n: c.n, t: c.t, cnt: L.length, kinds: kinds, v: v, k: keep.k, from: before, to: after };
+  }
+  // What the pack shows: 훈장 out, one card per player, the five best; the rest becomes experience.
+  function packPlan(S, cards, d) {
+    var medals = [], by = {}, abs = [], show = [];
+    cards.forEach(function (c) { if (CARD_MEDAL[c.t]) { medals.push(c); return; } (by[c.n] = by[c.n] || []).push(c); });
+    var rk = function (c) { return CARD_T[c.t].rar * 10 + (c.shiny ? 5 : 0) + (CARD_WEEKLY[c.t] ? 0 : 1); };
+    Object.keys(by).forEach(function (n) { var L = by[n].sort(function (a, b) { return rk(b) - rk(a); }); show.push(L[0]); L.slice(1).forEach(function (c) { abs.push(c); }); });
+    show.sort(function (a, b) { return rk(b) - rk(a); });
+    show.slice(5).forEach(function (c) { abs.push(c); }); show = show.slice(0, 5);
+    var g = {}, absL = [], mg = {}, medG = [];
+    abs.forEach(function (c) { (g[c.n] = g[c.n] || []).push(c); });
+    Object.keys(g).forEach(function (n) { absL.push(packAbsorb(S, g[n], d)); });
+    absL.sort(function (a, b) { return b.v - a.v; });
+    medals.forEach(function (c) { if (!mg[c.t]) medG.push(mg[c.t] = { t: c.t, names: [] }); mg[c.t].names.push(lastName(c.n)); });
+    return { show: show, medals: medals, medG: medG, abs: absL };
+  }
+  var packLast = null;
+  function packXpBar(f, t) {
+    if (!t || !t.lv || !t.next && t.lv < 5) return '';
+    var span = function (L) { return L.next ? Math.max(0, Math.min(100, (L.xp - L.prev) * 100 / Math.max(1, L.next - L.prev))) : 100; };
+    var up = t.lv > (f ? f.lv : t.lv), a = up ? 0 : span(f || t), b = span(t);
+    return '<div class="pk-xp' + (up ? ' up' : '') + '" style="--a:' + a.toFixed(0) + '%;--b:' + b.toFixed(0) + '%"><span><b>' + (up ? '⬆️ 레벨 ' + t.lv : '레벨 ' + t.lv) + '</b><em>' + (t.next ? num(t.xp) + ' / ' + num(t.next) + ' XP' : '💎 MAX') + '</em></span><i></i></div>';
+  }
+  // ── the opening scene (a 1280×720 stage scaled into the pack box) ──
+  function packScene(kind, c, d, done) {
+    var T = CARD_T[c.t] || CARD_T.base, club = d.club || '', crest = d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<b class="pkx-cr0">🛡️</b>';
+    var col = T.rar >= 6 ? '#67e8f9' : T.rar >= 5 ? '#fb923c' : T.rar >= 4 ? '#c084fc' : T.rar >= 3 ? '#60a5fa' : '#fde68a';
+    var st = document.createElement('div'); st.className = 'pkx pkx-' + kind; st.style.setProperty('--lc', col);
+    var name = esc(String(lastName(c.n) || '').toUpperCase()), fit = function () { var r = st.getBoundingClientRect(); st.firstChild.style.setProperty('--s', Math.min(r.width / 1280, r.height / 720).toFixed(3)); };
+    var h = '<div class="pkx-st">', tl = [];
+    if (kind === 'tn') {
+      h += '<div class="tn"><div class="wall l"></div><div class="wall r"></div><div class="wcrest l">' + crest + '</div><div class="wcrest r">' + crest + '</div><div class="floor"></div><div class="end"></div><div class="sign"><small>THIS IS</small>' + esc(club) + '</div><div class="lamp" style="left:22%;top:8%"></div><div class="lamp" style="left:72%;top:8%"></div>';
+      for (var i = 0; i < 9; i++) { var w = 180 + i * i * 22, hh = 230 + i * i * 22; h += '<div class="fr" style="width:' + w + 'px;height:' + hh + 'px;margin:' + (-hh / 2) + 'px 0 0 ' + (-w / 2) + 'px;opacity:' + (0.25 + i * .07) + '"></div>'; }
+      h += '<div class="sil">' + cardHtml(c, null) + '</div></div>';
+      tl = [[600, function (s) { s.querySelector('.end').classList.add('big'); s.querySelector('.sil').classList.add('walk'); playTone('up'); }], [3900, function (s) { var q = s.querySelector('.sil'); q.classList.remove('walk'); q.classList.add('lit'); }]];
+    } else if (kind === 'lk') {
+      h += '<div class="lkroom"><div class="spot"></div><div class="stripe">' + esc(club) + '</div><div class="wcrest l">' + crest + '</div><div class="wcrest r">' + crest + '</div><div class="bench"></div></div><div class="lk">'
+        + [['', ''], [c.num || '★', name], ['', '']].map(function (n, i) { return '<div class="bay' + (i === 1 ? ' mid' : '') + '"><div class="in"></div>' + (i === 1 ? '<div class="shirt" data-n="' + esc(String(n[0])) + '" data-nm="' + n[1] + '"></div>' : '') + '<div class="door"><u>' + crest + '</u><b>' + (i === 1 ? esc(String(n[0])) : '') + '</b>' + (i === 1 ? '<i>' + n[1] + '</i>' : '') + '</div></div>'; }).join('') + '<div class="smoke"></div></div>';
+      tl = [[800, function (s) { s.querySelector('.mid .door').classList.add('leak'); playTone('up'); }], [1500, function (s) { s.querySelector('.mid .door').classList.add('rattle'); }],
+        [2300, function (s) { var m = s.querySelector('.mid'); m.querySelector('.door').classList.remove('rattle'); m.querySelector('.door').classList.add('open'); m.querySelector('.in').classList.add('on'); m.querySelector('.shirt').classList.add('on'); s.querySelector('.smoke').classList.add('on'); }],
+        [3800, function (s) { s.querySelector('.shirt').classList.add('flip'); }]];
+    } else {
+      h += '<div class="bowl"><div class="sky"></div><div class="roof"></div><div class="tier t1"></div><div class="tier t2"></div><div class="crowdc"></div><div class="pitch"></div><div class="haze"></div></div>'
+        + [6, 30, 62, 86].map(function (x) { return '<div class="pylon" style="left:calc(' + x + '% - 55px)"><b></b></div>'; }).join('')
+        + '<div class="sbw"><div class="mount"></div><div class="sb"><div class="crest">' + crest + '</div><div class="ln l1">NEW CARD</div><div class="ln l2">' + esc(c.pos || '★') + '</div><div class="ln l3">★ ' + esc(String(cardShow(c, null) || c.ovr || '')) + ' ★</div><div class="ln l4">' + name + '</div><div class="face">' + faceHtml(c.id, c.n, 'face') + '</div><div class="tick"><span>' + esc(club) + ' · MATCH CARD · ' + esc(T.ko) + ' · </span></div></div><div class="plate">YAGOBI ARENA</div></div>';
+      tl = [[500, function (s) { s.querySelectorAll('.pylon')[0].classList.add('on'); playTone('up'); }], [780, function (s) { s.querySelectorAll('.pylon')[1].classList.add('on'); }], [1060, function (s) { s.querySelectorAll('.pylon')[2].classList.add('on'); }], [1340, function (s) { s.querySelectorAll('.pylon')[3].classList.add('on'); }],
+        [1700, function (s) { s.querySelector('.crest').classList.add('on'); s.querySelector('.l1').classList.add('on'); }], [2300, function (s) { s.querySelector('.l2').classList.add('on'); }], [2900, function (s) { s.querySelector('.l3').classList.add('on'); }], [3500, function (s) { s.querySelector('.face').classList.add('on'); }], [4100, function (s) { s.querySelector('.l4').classList.add('on'); }], [5000, function (s) { s.querySelector('.sb').classList.add('off'); }]];
+    }
+    st.innerHTML = h + '</div><div class="pkx-fl"></div><p class="pkx-skip">눌러서 건너뛰기</p>';
+    var timers = [], fin = false, end = function () { if (fin) return; fin = true; timers.forEach(clearTimeout); var fl = st.querySelector('.pkx-fl'); if (fl) fl.classList.add('go'); setTimeout(function () { st.remove(); done && done(); }, 260); };
+    setTimeout(fit, 0); timers.push(setTimeout(fit, 120));
+    tl.forEach(function (x) { timers.push(setTimeout(function () { try { x[1](st); } catch (e) { } }, x[0])); });
+    timers.push(setTimeout(end, kind === 'sb' ? 5500 : 4600));
+    st.onclick = function (e) { e.stopPropagation(); end(); };
+    return st;
   }
   // A pack after a match: cards face down, turned one by one.
   function packPopup(d) {
@@ -8804,18 +8916,25 @@
     try { var lmP = d && d.liveMatch && d.liveMatch.match; if (lmP && lmP.live && !lmP.done) return; } catch (e) { }
     var S = cardsAll(d), keys = (S.packs || []).slice(), all = {}; S.list.forEach(function (c) { all[c.k] = c; });
     var cards = keys.map(function (k) { return all[k]; }).filter(Boolean); if (!cards.length) return;
-    S.packs = []; saveJson(cardsKey(d), S);
+    S.packs = []; S.packAt = '';
+    var plan = packPlan(S, cards, d), xpOf = {}; plan.abs.forEach(function (a) { xpOf[a.k] = a; });
+    if (!plan.show.length) { saveJson(cardsKey(d), S); if (plan.medals.length || plan.abs.length) toast('🎖️', '훈장 · 경험치', (plan.medals.length ? '훈장 ' + plan.medals.length + '개' : '') + (plan.medals.length && plan.abs.length ? ' · ' : '') + (plan.abs.length ? '경험치 ' + plan.abs.length + '번' : '') + ' — 선수 카드에 들어갔어요', 'cards'); return; }
+    cards = plan.show; saveJson(cardsKey(d), S);
+    packLast = { at: d.gameDate || '', keys: cards.map(function (c) { return c.k; }), top: cards[0] ? cards[0].k : '', medals: plan.medals.map(function (c) { return c.k; }), abs: plan.abs.length };
     var shown = cards.slice(0, 10), top = Math.max.apply(null, cards.map(function (c) { return CARD_T[c.t].rar + (c.shiny ? 1 : 0); }));
     var lvHtml = ''; try { lvHtml = clvUpsHtml(S, S.lvq); if (lvHtml) { S.lvq = []; saveJson(cardsKey(d), S); } } catch (e) { }
-    var pkIx = clvIndex(S), dupTag = function (c) { return pkIx.cnt[clvGrp(c)] > 1 && !CLV_NOLV[c.t] ? '<i class="pk-dup">같은 카드 → 경험치 +' + CLV_DUP + '</i>' : ''; };
+    var pkIx = clvIndex(S), dupTag = function (c) { if (CLV_NOLV[c.t]) return ''; var t = clvInfo(c, S), a = xpOf[c.k], f = null; if (pkIx.cnt[clvGrp(c)] > 1) { f = JSON.parse(JSON.stringify(t)); f.xp = Math.max(0, t.xp - CLV_DUP); } else if (a) f = a.from; return f ? packXpBar(f, t) : ''; };
+    var absHtml = plan.abs.length || plan.medals.length ? '<div class="pk-abs">' + (plan.medals.length ? '<div class="pk-medrow"><b>🎖️ 훈장</b>' + plan.medG.slice(0, 5).map(function (m) { var I = CARD_MEDAL[m.t]; return '<span title="' + esc(m.names.join(', ')) + '">' + I[0] + ' ' + I[1] + ' <small>' + esc(m.names.length > 2 ? m.names.slice(0, 2).join(', ') + ' 외 ' + (m.names.length - 2) + '명' : m.names.join(', ')) + '</small></span>'; }).join('') + (plan.medG.length > 5 ? '<span>+' + (plan.medG.length - 5) + '</span>' : '') + '</div>' : '')
+      + (plan.abs.length ? '<div class="pk-absl"><b>✨ 경험치로 흡수 · 선수당 카드 1장</b>' + plan.abs.slice(0, 6).map(function (a) { return '<div class="pk-absi" title="' + esc(a.kinds.join(' · ')) + '"><span>' + esc(lastName(a.n)) + ' <small>카드 ' + a.cnt + '장' + (a.v >= PACK_ABS_CAP ? ' · 최대' : '') + '</small></span><em>+' + a.v + ' XP</em>' + packXpBar(a.from, a.to) + '</div>'; }).join('') + '</div>' : '') + '</div>' : '';
     state.packOpen = true;
     var rw = cards.filter(function (c) { return c.mr; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0], pk = rw && MR_PACK[rw.cp] ? rw.cp : '';
     if (rw) shown = [rw].concat(cards.filter(function (c) { return c !== rw; })).slice(0, 10);
+    if (popOn('walk')) { var best0 = cards.slice().sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0]; shown = [best0].concat(shown.filter(function (c) { return c !== best0; })); }
     var box = document.createElement('div'); box.className = 'celebrate packpop';
     box.innerHTML = '<div class="pack-box r' + Math.min(6, top) + (pk ? ' pk-' + pk : '') + '"><button type="button" class="cb-x" aria-label="닫기">✕</button><span class="cb-kicker">' + (pk ? MR_PACK[pk][0] + ' ' + MR_PACK[pk][1] + (rw.mvs ? ' · ' + esc(rw.mvs) : '') : '🎴 새 카드 팩') + '</span><h2>' + cards.length + '장의 카드가 나왔어요</h2><p class="pack-tip">카드를 눌러 한 장씩 뒤집어 보세요' + (top >= 4 ? ' · ✨ 빛나는 카드가 있어요!' : '') + '</p>'
-      + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
-      + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '')
-      + '<div class="sum-acts"><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
+      + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + (CARD_WEEKLY[c.t] ? ' wk' : '') + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
+      + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '') + absHtml
+      + '<div class="sum-acts"><button type="button" class="ghost pack-later">나중에 열기</button><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
     var close = function () { box._gone = true; if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     // v5.19.3 (jacob: "카드 너무 작다" · 12장 팩은 잘림): the cards are sized to fill the window for however many there are.
     var fitT = setInterval(function () { if (box._gone) { clearInterval(fitT); return; } if (box.isConnected) packFit(box); }, 400);
@@ -8825,10 +8944,15 @@
       if (f && f.classList.contains('open')) return;
       if (e.target.closest('.pack-all')) { [].forEach.call(box.querySelectorAll('.yflip'), function (x, i) { setTimeout(function () { x.classList.add('open'); }, i * 140); }); return; }
       if (e.target.closest('.pack-go')) { close(); if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('cards'); window.scrollTo(0, 0); return; }
-      if (e.target.closest('.cb-x')) close();
+      if (e.target.closest('.cb-x') || e.target.closest('.pack-later')) close();
     };
     // The reward card walks out first: the pack, a light in the colour of its grade, position and crest, then the card.
-    if (rw && popOn('walk')) {
+    if (popOn('walk') && cards.length) {
+      var best = cards.slice().sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0], inner0 = box.firstChild;
+      if (best !== shown[0]) { shown = [best].concat(shown.filter(function (c) { return c !== best; })); }
+      inner0.classList.add('scening');
+      inner0.appendChild(packScene(packFx(), best, d, function () { inner0.classList.remove('scening'); var f0 = box.querySelector('.yflip'); if (f0) f0.classList.add('open', 'walked'); if (CARD_T[best.t].rar >= 4) playTone('ach'); }));
+    } else if (rw && popOn('walk')) {
       var g = CARD_T[rw.t].rar >= 5 ? 'blue' : rw.t === 'shine' ? 'dusk' : 'gold', inner = box.firstChild, st = document.createElement('div');
       st.className = 'walk g-' + g + (pk ? ' pk-' + pk : '');
       st.innerHTML = '<div class="walk-pack"><span>' + (pk ? MR_PACK[pk][0] : '🎴') + '</span><b>YAGOBI</b><small>' + esc(pk ? MR_PACK[pk][1] : '') + '</small></div>'
@@ -8845,9 +8969,10 @@
       st.onclick = function (e) { e.stopPropagation(); finish(); };
     }
     playTone('ach');
-    celebrateQueue.push({ custom: box, close: close, solo: true });
+    celebrateQueue.push({ custom: box, close: close, solo: true, kind: 'pack', keys: packLast.keys.slice() });
     celebKick();
   }
+  setTimeout(function () { try { window.YG = window.YG || {}; window.YG.cards = window.YG.cards || {}; window.YG.cards.lastPack = function () { return packLast ? JSON.parse(JSON.stringify(packLast)) : null; }; window.YG.cards.openPack = function () { try { packPopup(state.data); } catch (e) { } }; } catch (e) { } }, 0);
   function packFit(box) {
     try {
       var row = box.querySelector('.pack-row'), inner = box.firstChild; if (!row || !inner) return;
@@ -13164,7 +13289,7 @@
         var rec = { id: fid, date: fm.date, home: fm.home, away: fm.away, hs: fm.hs, as: fm['as'], comp: fm.comp, stage: fm.stage, mineHome: fm.mineHome != null ? !!fm.mineHome : fm.home === d.club, homeLogo: fm.homeLogo, awayLogo: fm.awayLogo,
           att: fm.att, potm: fm.potm, potmRating: fm.potmRating, scorers: fm.scorers, hStats: fm.hStats || null, aStats: fm.aStats || null, hMen: (fm.hMen || []).slice(0, 20), aMen: (fm.aMen || []).slice(0, 20) };
         if (S.live && S.live.id === fid) { rec.pts = S.live.pts; rec.ev = S.live.ev; }
-        try { if (mrGive(d, rec)) setTimeout(function () { try { packPopup(state.data || d); } catch (e2) { } }, 2600); } catch (e1) { diagNote('mr ' + e1); }
+        try { if (mrGive(d, rec)) packQueue(state.data || d); } catch (e1) { diagNote('mr ' + e1); }
         S.list.unshift(rec); S.list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
         if (S.list.length > 70) S.list.length = 70; ch = true;
       } else {
