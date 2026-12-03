@@ -90,7 +90,7 @@
   }
 
   // ══ 📖 도감 ══════════════════════════════════════════════
-  function dexCount(g) { var tot = 0, own = 0; g.items.forEach(function (it) { if (!(it[2] > 0)) return; tot++; if (X.own(g.cat, it[0])) own++; }); return [own, tot]; }
+  function dexCount(g) { var tot = 0, own = 0; g.items.forEach(function (it) { if (!(it[2] > 0)) return; var mine = X.own(g.cat, it[0]); if (!mine && X.hideIt && X.hideIt[g.cat + '.' + it[0]]) return; tot++; if (X.own(g.cat, it[0])) own++; }); return [own, tot]; }
   function dexAll() { var o = 0, t = 0; dexCats().forEach(function (g) { var k = dexCount(g); o += k[0]; t += k[1]; }); return [o, t]; }
   function dexGive() {   // give the titles that were earned (tick); a toast for each new one
     var s = S(); if (!s) return; s.dex = s.dex || {}; var A = dexAll(), pc = A[1] ? A[0] / A[1] * 100 : 0, changed = false;
