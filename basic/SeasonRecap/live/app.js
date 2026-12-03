@@ -293,6 +293,7 @@
       // v5.22 ⚡ 즉결 정산: a new result while the coin module is not loaded (a match sent to 즉결) wakes it, so mod-shopx can pay its 30%
       try { var qr0 = (d.recent || [])[0], qrk = qr0 ? qr0.date + '|' + qr0.opp : ''; if (qrk && qrk !== qrWake.k) { if (qrWake.k != null && !(window.YG && window.YG.shop)) loadMod('fanchat'); qrWake.k = qrk; } } catch (e) { }
       try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
+      try { ctTick(d); } catch (e) { diagNote('ct ' + e); }
       if (!MODS.matchday && !isMini) { try { loadMod('matchday'); } catch (e) { } }   // v5.22 경기 몰입 (매치데이 프로그램 · 걸린 기록 · 클러치 · 관중)
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
@@ -2224,12 +2225,13 @@
   }
   // Career tab: cards, shirt numbers, how he arrived, the fans' votes.
   function careerBox(d, p) {
-    var n = cleanName(p.name), html = '';
+    var n = cleanName(p.name), html = modPiece('career', 'drawer', [d, p]);
     var S = cardsAll(d), mine = clvUniq(S, S.list.filter(function (c) { return c.n === n && c.club === d.club; })).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || b.ovr - a.ovr; });
     var C = (shirtsAll(d).clubs || {})[d.club] || {}, seas = {}, nums = [];
     Object.keys(C).forEach(function (k) { C[k].forEach(function (h) { if (h.n !== n) return; nums.push(k); Object.keys(h.seas || {}).forEach(function (s0) { seas[s0] = { num: k, a: h.seas[s0].a, g: h.seas[s0].g, s: h.seas[s0].s }; }); }); });
     var ks = Object.keys(seas).sort();
-    html += '<div class="pd-sec"><h3>시즌별 기록<small>Yagobi가 기록한 시즌</small></h3>' + (ks.length ? '<div class="ml">' + ks.reverse().map(function (k) { var e = seas[k]; return '<div class="ml-row"><span>' + esc(k) + '</span><b>등번호 ' + e.num + '번</b><em>' + e.a + '경기 · ' + e.g + '골 · ' + e.s + '도움</em><span></span></div>'; }).join('') + '</div>' : '<p class="empty">등번호를 읽으면 시즌마다 기록이 쌓여요.</p>') + '</div>';
+    // v5.23: the seasons are in the 📜 커리어 타임라인 above now (the numbers each season wore stay in 이 클럽에서).
+    if (false) html += '<div class="pd-sec"><h3>시즌별 기록<small>Yagobi가 기록한 시즌</small></h3>' + (ks.length ? '<div class="ml">' + ks.reverse().map(function (k) { var e = seas[k]; return '<div class="ml-row"><span>' + esc(k) + '</span><b>등번호 ' + e.num + '번</b><em>' + e.a + '경기 · ' + e.g + '골 · ' + e.s + '도움</em><span></span></div>'; }).join('') + '</div>' : '<p class="empty">등번호를 읽으면 시즌마다 기록이 쌓여요.</p>') + '</div>';
     var L = loadJson(dkLedgerKey(d), { list: [] }).list.filter(function (x) { return x.n === n && x.club === d.club; })[0], V = votesAll(d), mom = 0;
     Object.keys(V.mom).forEach(function (k) { if (V.mom[k].club === d.club && V.mom[k].win === n) mom++; });
     var cell = function (a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; };
@@ -18068,6 +18070,58 @@
     if (e.target.closest('[data-lgmore]')) { state.lgMore = !state.lgMore; renderTrophy(state.data); return; }
     if (e.target.closest('[data-gnmore]')) { state.gnMore = !state.gnMore; renderTrophy(state.data); return; }
   });
+  // ══ v5.23 선수 커리어 타임라인: the moments 야고비 sees itself, kept per player for good (the match archive and the per-game
+  // log only keep the last few dozen games). Only what a timeline needs: club debut, first goal, hat-tricks and braces, a 9+
+  // rating, the club's 50/100/… goals and appearances, and a new legend grade. One small write after a match, nothing else.
+  // The screens are in mod-career.js (loaded when a timeline is opened).
+  var CT_G = [25, 50, 75, 100, 150, 200, 250, 300, 400], CT_A = [50, 100, 150, 200, 250, 300, 400, 500, 600];
+  function ctKey(d) { return careerKey(d, 'ctl.' + (d.club || '')); }
+  function ctAll(d) { var C = loadJson(ctKey(d), null); if (!C || typeof C !== 'object') C = {}; C.p = C.p || {}; C.tier = C.tier || {}; return C; }
+  function ctSeaStart(d) { var y = tenYear(d.season); if (!y) return ''; return /^\d{4}$/.test(String(d.season)) ? y + '-01-01' : y + '-07-01'; }
+  function ctTick(d) {
+    if (!d || !d.club || !d.season || d.phase === 'review' || d.archive) return;
+    var P = perfAll(d), G = (P.games || []).filter(function (g) { return g && g.id && !g.multi; }); if (!G.length) return;
+    var C = ctAll(d); if (C.last === G[0].id) return;
+    var at = -1; G.some(function (g, i) { if (g.id === C.last) { at = i; return true; } return false; });
+    var batch = (at < 0 ? G : G.slice(0, at)).slice().reverse(); // oldest first
+    if (!C.since) C.since = batch[0].date || d.gameDate || '';
+    var base = {}, tierOf = {};
+    try { lgAll(d).forEach(function (p) { var a = 0, g = 0; p.seasons.forEach(function (s) { if (s !== d.season) { a += p.rows[s][0] || 0; g += p.rows[s][1] || 0; } }); base[p.k] = [a, g]; base['n' + cleanName(p.n)] = base[p.k]; var t = lgTier(p); tierOf[p.k] = t ? t[1] : ''; }); } catch (e) { }
+    var now = {}; (d.squad || []).forEach(function (p) { now[cleanName(p.name)] = p; });
+    var start = ctSeaStart(d), mc = (state.mcS && state.mcS.list) || [], run = {};
+    // Club totals before the first game of the batch this season: the season's numbers now minus what the batch adds.
+    batch.forEach(function (g) { if (start && String(g.date || '') < start) return; (g.ps || []).forEach(function (x) { var r = run[x.n] || (run[x.n] = [0, 0]); r[0]++; r[1] += x.g || 0; }); });
+    Object.keys(run).forEach(function (n) { var p = now[n], b = base['n' + n] || [0, 0]; run[n] = p ? [b[0] + Math.max(0, (p.apps || 0) - run[n][0]), b[1] + Math.max(0, (p.goals || 0) - run[n][1])] : null; });
+    var add = function (k, ev) { var L = C.p[k] || (C.p[k] = []); if (L.some(function (e) { return e[0] === ev[0] && e[1] === ev[1] && e[2] === ev[2]; })) return; L.push(ev); if (L.length > 90) L.splice(0, L.length - 90); };
+    batch.forEach(function (g) {
+      var rec = mc.filter(function (r) { return r && String(r.date || '').slice(0, 10) === String(g.date || '').slice(0, 10); })[0];
+      var sc = g.gf + '-' + g.ga, ctx = [g.opp || '', sc, g.home ? 1 : 0, g.res || '', g.comp || ''];
+      (g.ps || []).forEach(function (x) {
+        var k = lgId(x.id, x.n), mins = rec && rec.ev ? rec.ev.filter(function (e) { return e.k === 'goal' && e.who && cleanName(e.who) === x.n && e.t != null; }).map(function (e) { return e.t; }) : [];
+        var mk = function (kind, val) { add(k, [g.date || '', kind, val == null ? '' : val].concat(ctx, [mins.join(',')])); };
+        if (x.g >= 3) mk('hat', x.g); else if (x.g === 2) mk('brace', 2);
+        if (x.a >= 3) mk('ast3', x.a);
+        if (x.r >= 9 && x.g < 3) mk('r9', x.r);
+        var r = run[x.n]; if (!r || (start && String(g.date || '') < start)) return;
+        if (r[0] === 0) mk('debut', '');
+        if (r[1] === 0 && x.g > 0) mk('fgoal', '');
+        CT_A.forEach(function (m) { if (r[0] < m && r[0] + 1 >= m) mk('apps', m); });
+        CT_G.forEach(function (m) { if (r[1] < m && r[1] + (x.g || 0) >= m) mk('goals', m); });
+        r[0]++; r[1] += x.g || 0;
+      });
+    });
+    // A new legend grade (only upward, from the second look on: the first look just notes where everyone stands).
+    var order = { '': 0, loyal: 1, icon: 2, legend: 3, myth: 4 }, last = batch[batch.length - 1];
+    Object.keys(tierOf).forEach(function (k) { var t = tierOf[k], o = C.tier[k]; if (o != null && order[t] > order[o]) add(k, [last.date || d.gameDate || '', 'tier', t, last.opp || '', '', '', '', '', '']); if (o == null || order[t] > order[o]) C.tier[k] = t; });
+    C.last = G[0].id;
+    saveJson(ctKey(d), C);
+  }
+  window.YG_CT = function () { return { ctAll: ctAll, ctKey: ctKey, lgAll: lgAll, lgTier: lgTier, LG_TIERS: LG_TIERS, lgId: lgId, lgStore: lgStore, pastOf: pastOf, pastSea: pastSea, cardsAll: cardsAll, CARD_T: CARD_T, votesAll: votesAll, dkLedgerKey: dkLedgerKey, mcStore: mcStore, moneyRaw: moneyRaw, rtChip: rtChip, compPic: compPic, lgFace: lgFace, seasonSortKey: seasonSortKey, tenYear: tenYear, lfSeasonOf: lfSeasonOf, ymd: ymd, num: num, esc: esc, cleanName: cleanName, lastName: lastName, clubLogo: clubLogo, faceHtml: faceHtml, state: state, loadJson: loadJson }; };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-ctl]') : null; if (!b || !state.data) return;
+    e.preventDefault(); e.stopPropagation();
+    var k = b.getAttribute('data-ctl'); loadMod('career', function () { var m = window.YG.mods.career; if (m && m.open) m.open(state.data, k); });
+  }, true);
   // One player's whole story at the club: every season, the trophies, where he went and how he is doing, his games against us.
   function lgOpen(d, k) {
     var all = lgAll(d), p = all.filter(function (x) { return x.k === k; })[0], G = gnList(d), g = G.filter(function (x) { return x.k === k || (p && x.us === p); })[0];
@@ -18083,7 +18137,7 @@
     var n = e && e.now || {};
     var html = '<div class="tw-ov lgp-ov"><div class="tw-box lgp-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
       + '<div class="lgp-head ' + (t ? 't-' + t[1] : '') + '">' + lgFace(id, name, 'face lg', null) + '<div><span class="tr-kick">' + (p && p.cur ? 'CLUB LEGEND · 현역' : 'CLUB LEGEND') + '</span><h2>' + esc(cleanName(name)) + '</h2><p>' + (t ? '<span class="lg-tier t-' + t[1] + '">' + esc(t[2]) + '</span> ' : '') + esc([p && p.pos, p ? lgSpan(p) + ' · ' + p.seasons.length + '시즌' : ''].filter(Boolean).join(' · ')) + '</p></div>'
-      + (p && p.cur ? '<button type="button" class="ghost sm" data-pid="' + esc(name) + '">선수 정보 ▸</button>' : '') + '</div>'
+      + '<span class="lgp-btns" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button type="button" class="ghost sm" data-ctl="' + esc(p ? p.k : k) + '">📜 커리어 타임라인</button>' + (p && p.cur ? '<button type="button" class="ghost sm" data-pid="' + esc(name) + '">선수 정보 ▸</button>' : '') + '</span></div>'
       + (p ? '<div class="lg-nums lgp-nums"><span><b>' + p.apps + '</b><small>경기</small></span><span><b>' + p.goals + '</b><small>골</small></span><span><b>' + p.assists + '</b><small>도움</small></span><span><b>' + (p.rating ? num(p.rating, 2) : '–') + '</b><small>평점</small></span><span><b>' + p.trophies.length + '</b><small>트로피</small></span><span><b>' + Math.round(p.score) + '</b><small>레전드 점수</small></span></div>'
         + '<h4>🏠 우리 팀에서</h4><div class="tbl-wrap"><table class="lgp-tbl"><thead><tr><th>시즌</th><th>경기</th><th>골</th><th>도움</th><th>평점</th><th>트로피</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '')
       + (e ? '<h4>✈️ 떠난 뒤</h4><div class="lgp-out">' + clubLogo(n.ci != null ? n.ci : e.toId) + '<div><b>' + esc((e.date ? ymd(e.date) + ' · ' : '') + (e.loan ? '임대' : e.free ? '자유 이적' : e.fee || '이적') + ' → ' + (e.to || '')) + '</b><small>' + esc(n.c ? '지금 ' + n.c + (n.dv ? ' · ' + n.dv : '') : '지금 소속을 알 수 없어요 (무소속이거나 은퇴)') + '</small></div><span class="gn-mood">' + g.mood[1] + ' ' + esc(g.mood[2]) + '</span></div>'
