@@ -3269,7 +3269,28 @@
       var wb = document.getElementById('winBtns'); if (wb) { wb.hidden = false; wb.addEventListener('click', function (e) { var b = e.target.closest('[data-win]'); if (b) { try { window.chrome.webview.postMessage('win:' + b.getAttribute('data-win')); } catch (er) { } } }); }
     }
   } catch (e) { }
-  function hostMessage(text) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(text); return true; } } catch (e) { } return false; }
+  // ov-fit-v1 (issue #112): the overlay window can come out smaller than asked (the exe's scale is not the page's);
+  // learn the factor from what we really got and ask again, so nothing is cut at 125%/150% or on another monitor.
+  var OVK = null, OVW = null;
+  function ovFitMsg(text) {
+    var mm = /^ov:show:(\d+)x(\d+)$/.exec(String(text || '')); if (!mm || !/[?&]overlay=1/.test(location.search)) return text;
+    if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
+    OVW = { w: +mm[1], h: +mm[2], at: Date.now() };
+    if (!ovFitMsg.t) ovFitMsg.t = setInterval(ovFitLearn, 700);
+    return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
+  }
+  function ovFitLearn() {
+    try {
+      if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
+      var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < 555 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
+      if (cx && Math.abs(1 - ex) > 0.03) { OVK.x = Math.max(0.5, Math.min(3, OVK.x * ex)); ch = true; }
+      if (cy && Math.abs(1 - ey) > 0.03) { OVK.y = Math.max(0.5, Math.min(3, OVK.y * ey)); ch = true; }
+      if (!ch) return;
+      try { localStorage.setItem('yagobi.ovk', JSON.stringify(OVK)); } catch (e) { }
+      var w0 = OVW.w, h0 = OVW.h; hostMessage('ov:show:' + w0 + 'x' + h0);
+    } catch (e) { }
+  }
+  function hostMessage(text) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(ovFitMsg(text)); return true; } } catch (e) { } return false; }
   // v5.18.6: Yagobi over the match does not take the activation from FM (FM greys out when it gets it back); a text box
   // asks for the keyboard when it gets the focus, and gives it back when it loses it.
   (function () {
