@@ -424,11 +424,12 @@
   }
   function layout(rows) {
     var lines = {};
-    rows.forEach(function (r, i) { var sl = r.p.slot, raw = sl && !r.sub && (!r.pos || r.pos === sl.pos) ? sl.raw : ''; r.side = pSide(raw, r.pos); r.order = i; var ln = pLine(r); (lines[ln] = lines[ln] || []).push(r); });
+    rows.forEach(function (r, i) { var sl = r.p.slot, raw = sl && !r.sub && (!r.pos || r.pos === sl.pos) ? sl.raw : ''; r.side = pSide(raw, r.pos); r.rawSide = !!raw; r.order = i; var ln = pLine(r); (lines[ln] = lines[ln] || []).push(r); });
     var keys = Object.keys(lines).map(Number).sort(function (a, b) { return a - b; });
     keys.forEach(function (ln) { lines[ln].forEach(function (r) { r.x = DEPTH[ln] != null ? DEPTH[ln] : 54; }); });
     // A lone holding player + a lone central midfielder = a double pivot side by side (4-2-3-1).
-    if (lines[2] && lines[3] && lines[2].length === 1 && lines[3].length === 1 && Math.abs(lines[2][0].side) < 2 && Math.abs(lines[3][0].side) < 2) {
+    // v5.21: only when FM gave no slot codes; with them (DMCR + MCL, or a lone DMC behind an MC) each keeps FM's own place.
+    if (lines[2] && lines[3] && lines[2].length === 1 && lines[3].length === 1 && !lines[2][0].rawSide && !lines[3][0].rawSide && Math.abs(lines[2][0].side) < 2 && Math.abs(lines[3][0].side) < 2) {
       lines[2][0].x = lines[3][0].x = 44; lines[2][0].side = -1; lines[3][0].side = 1; lines[2][0].piv = lines[3][0].piv = 1;
     }
     keys.forEach(function (ln) {
@@ -437,7 +438,7 @@
       var g = {}; row.forEach(function (r) { (g[r.y] = g[r.y] || []).push(r); });
       Object.keys(g).forEach(function (k) { var L = g[k]; if (L.length < 2) return; L.sort(function (p, q) { return p.order - q.order; }); L.forEach(function (r, i) { r.y = +k + (i - (L.length - 1) / 2) * 24; }); });
       row.sort(function (p, q) { return p.y - q.y || p.order - q.order; });
-      for (var i = 1; i < row.length; i++) if (row[i].y - row[i - 1].y < 21) row[i].y = row[i - 1].y + 21;
+      for (var i = 1; i < row.length; i++) if (row[i].y - row[i - 1].y < 19) row[i].y = row[i - 1].y + 19;
       var lo = row[0].y, hi = row[row.length - 1].y;
       if (hi - lo > 80) row.forEach(function (r) { r.y = 10 + (r.y - lo) * 80 / (hi - lo); });
       else if (hi > 90) row.forEach(function (r) { r.y -= hi - 90; });
