@@ -6236,3 +6236,6 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .cappv.st-pin { width: 380px; background: #0f1522; border: 1px solid #273247; border-radius: 10px; padding: 7px 10px 8px; font-size: 12.5px; color: #e8ecf2; }
 .cappv.st-pin .pv-h { font-weight: 800; font-size: 12px; margin-bottom: 2px; }
 .cappv.st-pin .pv-r { line-height: 1.5; color: #c9d1dd; } .cappv.st-pin .pv-r b { color: #7dd3fc; margin-right: 5px; }
+
+/* capchat-v2: with the 📌 비서 card the chat keeps fewer empty line slots */
+.ov-fan:has(.ovf-pin) .ovf-row { min-height: calc((var(--ovn, 10) - 4) * 19px) !important; }
