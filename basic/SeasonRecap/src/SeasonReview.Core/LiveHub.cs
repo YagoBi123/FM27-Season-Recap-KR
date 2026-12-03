@@ -1661,7 +1661,7 @@ namespace SeasonReview
             if (d.ScoutedList.Count > 0) snap.scouted = d.ScoutedList.Select(p => ScoutOf(p, money)).ToList();
         }
 
-        private static ScoutFull ScoutOf(PlayerSeason p, Func<double, string> money)
+        internal static ScoutFull ScoutOf(PlayerSeason p, Func<double, string> money)
         {
             return new ScoutFull
             {

@@ -1,0 +1,832 @@
+/* Yagobi — 🧠 전술 연구실: the 비서 helps the manager build or fix a tactic and finds the players who fit it.
+   A tactic here is FM27's own shape: a formation, an in-possession and an out-of-possession role for every slot, and the
+   team instructions in three groups (공 있을 때 / 전환 / 공 없을 때). Six style presets fill it in; every role can be changed.
+   Players are matched with the visible attributes only (SC_ROLES weights, the same ones the scouting desk uses), from our
+   squad, the scouting pool (shortlist, scouting centre, FM search, memory) and the academy. Hidden values are never read.
+   Nothing is sent to FM: the tactic is a plan with a step-by-step guide to set it in FM's own tactics screen.
+   With an AI connected, the 비서 also answers free text ("역습 위주로 투톱 짜 줘") with a whole tactic (piece family 'tactic');
+   without one, the same box understands formations and style words on its own. Kept per career in careerKey 'tactic'. */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y) return;
+  var esc = Y.esc;
+  var S = { tab: 'xi', sel: null, pend: null, open: {} };
+
+  // ── FM's grid: rows from the goal up, lanes left to right ──
+  var ROW_Y = { GK: 87, D: 72, DM: 58, M: 45, AM: 29, ST: 11 }, LANE_X = { L: 11, LC: 30, C: 50, RC: 70, R: 89 };
+  // slot = row_lane; its kind decides the label, the role list and which players are natural there.
+  function kindOf(row, lane, form) {
+    var wide = lane === 'L' || lane === 'R';
+    if (row === 'GK') return 'GK';
+    if (row === 'D') return wide ? (/^5/.test(form) ? 'WB' : 'FB') : 'CB';
+    if (row === 'DM') return wide ? 'WB' : 'DM';
+    if (row === 'M') return wide ? 'WM' : 'CM';
+    if (row === 'AM') return wide ? 'W' : 'AM';
+    return 'ST';
+  }
+  var KIND = { // label, role group (SC_ROLES), natural player groups (first = best)
+    GK: ['GK', 'GK', ['GK']], FB: ['B', 'FB', ['FB']], WB: ['WB', 'FB', ['FB', 'W']], CB: ['CB', 'CB', ['CB']], DM: ['DM', 'DM', ['DM', 'CM']],
+    CM: ['CM', 'CM', ['CM', 'DM', 'AM']], WM: ['M', 'WM', ['W', 'FB']], W: ['W', 'W', ['W', 'AM']], AM: ['AM', 'AM', ['AM', 'CM']], ST: ['ST', 'ST', ['ST']]
+  };
+  var FORMS = {
+    '4-2-3-1': 'GK_C D_L D_LC D_RC D_R DM_LC DM_RC AM_L AM_C AM_R ST_C',
+    '4-3-3': 'GK_C D_L D_LC D_RC D_R DM_C M_LC M_RC AM_L AM_R ST_C',
+    '4-4-2': 'GK_C D_L D_LC D_RC D_R M_L M_LC M_RC M_R ST_LC ST_RC',
+    '4-1-4-1': 'GK_C D_L D_LC D_RC D_R DM_C M_L M_LC M_RC M_R ST_C',
+    '4-4-1-1': 'GK_C D_L D_LC D_RC D_R M_L M_LC M_RC M_R AM_C ST_C',
+    '4-2-2-2': 'GK_C D_L D_LC D_RC D_R DM_LC DM_RC AM_LC AM_RC ST_LC ST_RC',
+    '4-3-1-2': 'GK_C D_L D_LC D_RC D_R DM_C M_LC M_RC AM_C ST_LC ST_RC',
+    '3-4-3': 'GK_C D_LC D_C D_RC DM_L DM_R M_LC M_RC AM_L AM_R ST_C',
+    '3-5-2': 'GK_C D_LC D_C D_RC DM_L DM_C DM_R M_LC M_RC ST_LC ST_RC',
+    '5-3-2': 'GK_C D_L D_LC D_C D_RC D_R M_LC M_C M_RC ST_LC ST_RC',
+    '5-4-1': 'GK_C D_L D_LC D_C D_RC D_R M_L M_LC M_RC M_R ST_C'
+  };
+  function slotsOf(form) {
+    return (FORMS[form] || FORMS['4-2-3-1']).split(' ').map(function (s) {
+      var p = s.split('_'), k = kindOf(p[0], p[1], form), side = p[1].charAt(0) === 'L' ? 'L' : p[1].charAt(0) === 'R' ? 'R' : 'C';
+      var lab = KIND[k][0]; if (k === 'FB' || k === 'WB' || k === 'WM' || k === 'W') lab = side + lab; if (k === 'FB') lab = side + 'B';
+      return { id: s, row: p[0], lane: p[1], k: k, side: side, lab: lab, x: LANE_X[p[1]], y: ROW_Y[p[0]] };
+    });
+  }
+
+  // ── styles: roles by kind ([ip, oop]; a second pair for the right-hand / second man of a pair), instructions, what to check ──
+  var STYLES = {
+    press: { n: '압박 점유형', ic: '⚡', sum: '높게 서서 공을 뺏고, 짧게 풀어 크게 이겨요', mind: '긍정적', chips: ['중간 블록 + 압박', '역압박'],
+      roles: { GK: ['n_bpgk', 'n_skp'], FB: [['n_awb', 'n_pfb'], ['n_ifb', 'n_fb']], WB: ['n_awb', 'n_pwb'], CB: [['n_bpcb', 'n_ccb'], ['n_nncb', 'n_scb']], DM: [['n_dlp', 'n_sdm'], ['n_b2b', 'n_pdm']],
+        CM: [['n_chm', 'n_pcm'], ['n_b2b', 'n_wccm']], WM: ['n_wmip', 'n_twm'], W: [['n_if', 'n_twg'], ['n_wgip', 'n_wowg']], AM: ['n_amip', 'n_tam'], ST: [['n_cfip', 'n_tcf'], ['n_ss', 'n_cocf']] },
+      ti: { ip: [['빌드업', '압박 뚫고 나가기'], ['패스 방식', '발밑 위주 · 약간 짧게'], ['템포', '약간 빠르게'], ['공격 폭', '넓게'], ['최종 3분의1', '침착하게'], ['크로스', '낮은 크로스 · 컷백'], ['중거리 슛', '줄이기']],
+        tr: [['공 뺏겼을 때', '역압박 (즉시 압박)'], ['공 뺏었을 때', '역습'], ['골키퍼', '빠르게 · 수비수에게 짧게'], ['창의성', '보통']],
+        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '약간 높게'], ['수비 라인', '약간 높게'], ['압박 강도', '더 자주'], ['태클', '서서 막기'], ['상대 GK 짧은 패스', '막기']] },
+      need: { all: ['WorkRate', 'Stamina', 'Teamwork', 'Acceleration', 'Aggression'] }, high: true },
+    possess: { n: '점유 지배형', ic: '🎯', sum: '공을 오래 갖고 상대를 지치게 해요', mind: '균형', chips: ['중간→높은 압박', '발밑 패스'],
+      roles: { GK: ['n_bpgk', 'n_skp'], FB: [['n_invfb', 'n_fb'], ['n_awb', 'n_pfb']], WB: ['n_plwb', 'n_wb'], CB: [['n_bpcb', 'n_ccb'], ['n_bpcb', 'n_scb']], DM: [['n_dlp', 'n_sdm'], ['n_mpm', 'n_dm']],
+        CM: [['n_chm', 'n_pcm'], ['n_b2b', 'n_wccm']], WM: ['n_wcm', 'n_twm'], W: [['n_wgip', 'n_twg'], ['n_if', 'n_twg']], AM: ['n_ap', 'n_tam'], ST: [['n_f9', 'n_tcf'], ['n_cfip', 'n_cf']] },
+      ti: { ip: [['빌드업', '압박 뚫고 나가기'], ['패스 방식', '짧게 · 발밑'], ['템포', '보통'], ['공격 폭', '넓게'], ['최종 3분의1', '더 침착하게'], ['크로스', '낮은 크로스 · 컷백'], ['중거리 슛', '줄이기']],
+        tr: [['공 뺏겼을 때', '역압박'], ['공 뺏었을 때', '약팀전 정비 · 강팀전 역습'], ['골키퍼', '짧게 · 천천히'], ['창의성', '약간 자유롭게']],
+        oop: [['수비 형태', '중간 블록 (약팀전 높은 압박)'], ['압박 시작선', '약간 높게'], ['수비 라인', '약간 높게'], ['압박 강도', '더 자주'], ['태클', '서서 막기'], ['크로스 막기', '적극적으로']] },
+      need: { all: ['Passing', 'FirstTouch', 'Composure', 'Decisions', 'Technique'] }, high: true },
+    counter: { n: '빠른 역습형', ic: '🏹', sum: '내려앉아 공을 뺏고, 빠른 발로 한 번에 찔러요', mind: '균형', chips: ['중간 블록', '직선 전환'],
+      roles: { GK: ['n_lhk', 'n_gk'], FB: [['n_fbip', 'n_fb'], ['n_fbip', 'n_fb']], WB: ['n_wbip', 'n_wb'], CB: [['n_nncb', 'n_cb'], ['n_nncb', 'n_ccb']], DM: [['n_dmip', 'n_dm'], ['n_b2b', 'n_pdm']],
+        CM: [['n_b2b', 'n_cm'], ['n_cmip', 'n_scm']], WM: ['n_wmip', 'n_wowm'], W: [['n_wf', 'n_wowg'], ['n_if', 'n_wowg']], AM: ['n_ss', 'n_coam'], ST: [['n_chf', 'n_socf'], ['n_pch', 'n_cocf']] },
+      ti: { ip: [['빌드업', '직선적으로'], ['패스 방식', '더 직선적으로'], ['템포', '빠르게'], ['공격 폭', '약간 넓게'], ['최종 3분의1', '뒷공간 공략'], ['크로스', '섞어서'], ['중거리 슛', '보통']],
+        tr: [['공 뺏겼을 때', '복귀'], ['공 뺏었을 때', '역습'], ['골키퍼', '빠르게 · 측면 공격수에게'], ['창의성', '보통']],
+        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '보통'], ['수비 라인', '약간 낮게'], ['압박 강도', '보통'], ['태클', '보통'], ['상대 GK 짧은 패스', '허용']] },
+      need: { front: ['Pace', 'Acceleration', 'Dribbling', 'Finishing', 'Movement'], back: ['Positioning', 'Concentration', 'Marking'] } },
+    direct: { n: '직선 타깃형', ic: '🎳', sum: '큰 공격수를 향해 빠르게 보내고 두 번째 공을 잡아요', mind: '긍정적', chips: ['긴 패스', '세컨드 볼'],
+      roles: { GK: ['n_nngk', 'n_gk'], FB: [['n_fbip', 'n_hfb'], ['n_fbip', 'n_hfb']], WB: ['n_wbip', 'n_hwb'], CB: [['n_nncb', 'n_scb'], ['n_nncb', 'n_cb']], DM: [['n_dmip', 'n_dm'], ['n_b2b', 'n_pdm']],
+        CM: [['n_b2b', 'n_pcm'], ['n_cmip', 'n_cm']], WM: ['n_wmip', 'n_wm'], W: [['n_wgip', 'n_wg'], ['n_wgip', 'n_wg']], AM: ['n_amip', 'n_am'], ST: [['n_tgf', 'n_cf'], ['n_pch', 'n_cocf']] },
+      ti: { ip: [['빌드업', '길게 보내기'], ['패스 방식', '길게'], ['템포', '빠르게'], ['공격 폭', '보통'], ['최종 3분의1', '박스로 빨리'], ['크로스', '높은 크로스'], ['중거리 슛', '보통']],
+        tr: [['공 뺏겼을 때', '역압박'], ['공 뺏었을 때', '전방으로 바로'], ['골키퍼', '타깃맨에게 길게'], ['창의성', '단순하게']],
+        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '보통'], ['수비 라인', '보통'], ['압박 강도', '더 자주'], ['태클', '적극적으로'], ['세컨드 볼', '앞으로 모이기']] },
+      need: { st: ['Heading', 'JumpingReach', 'Strength', 'Bravery'], all: ['Strength', 'WorkRate', 'Aggression'] } },
+    wide: { n: '측면 크로스형', ic: '🎯', sum: '양 측면에서 크로스를 쏟아 박스 안 타깃이 마무리해요', mind: '긍정적', chips: ['측면 과부하', '크로스'],
+      roles: { GK: ['n_lhk', 'n_gk'], FB: [['n_awb', 'n_fb'], ['n_awb', 'n_fb']], WB: ['n_awb', 'n_wb'], CB: [['n_nncb', 'n_cb'], ['n_nncb', 'n_ccb']], DM: [['n_dlp', 'n_dm'], ['n_dmip', 'n_sdm']],
+        CM: [['n_b2b', 'n_cm'], ['n_cmip', 'n_scm']], WM: ['n_wmip', 'n_wm'], W: [['n_wgip', 'n_wg'], ['n_wgip', 'n_wg']], AM: ['n_amip', 'n_am'], ST: [['n_tgf', 'n_cf'], ['n_pch', 'n_cocf']] },
+      ti: { ip: [['빌드업', '보통'], ['패스 방식', '보통'], ['템포', '약간 빠르게'], ['공격 폭', '아주 넓게'], ['최종 3분의1', '측면 과부하'], ['크로스', '자주 · 높게'], ['중거리 슛', '보통']],
+        tr: [['공 뺏겼을 때', '복귀'], ['공 뺏었을 때', '측면으로 빨리'], ['골키퍼', '풀백에게'], ['창의성', '보통']],
+        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '보통'], ['수비 라인', '보통'], ['압박 강도', '보통'], ['태클', '보통'], ['크로스 막기', '적극적으로']] },
+      need: { wide: ['Crossing', 'Stamina', 'Pace'], st: ['Heading', 'JumpingReach', 'Finishing'] } },
+    block: { n: '낮은 블록 버티기', ic: '🧱', sum: '박스 앞을 잠그고 한두 번의 역습으로 끝내요', mind: '조심스럽게', chips: ['낮은 블록', '역습'],
+      roles: { GK: ['n_lhk', 'n_gk'], FB: [['n_fbip', 'n_hfb'], ['n_fbip', 'n_hfb']], WB: ['n_wbip', 'n_hwb'], CB: [['n_nncb', 'n_cb'], ['n_nncb', 'n_ccb']], DM: [['n_dmip', 'n_ddm'], ['n_dmip', 'n_sdm']],
+        CM: [['n_cmip', 'n_scm'], ['n_b2b', 'n_cm']], WM: ['n_wmip', 'n_twm'], W: [['n_wf', 'n_twg'], ['n_wgip', 'n_twg']], AM: ['n_amip', 'n_tam'], ST: [['n_chf', 'n_cocf'], ['n_tgf', 'n_cocf']] },
+      ti: { ip: [['빌드업', '직선적으로'], ['패스 방식', '약간 직선적으로'], ['템포', '보통'], ['공격 폭', '약간 좁게'], ['최종 3분의1', '박스로 빨리'], ['크로스', '섞어서'], ['중거리 슛', '보통']],
+        tr: [['공 뺏겼을 때', '복귀'], ['공 뺏었을 때', '역습'], ['골키퍼', '천천히 · 시간 쓰기'], ['창의성', '단순하게']],
+        oop: [['수비 형태', '낮은 블록'], ['압박 시작선', '낮게'], ['수비 라인', '낮게'], ['압박 강도', '덜 자주'], ['태클', '서서 막기'], ['수비 폭', '좁게']] },
+      need: { back: ['Positioning', 'Concentration', 'Marking', 'Strength', 'Bravery', 'Heading'], front: ['Pace', 'Acceleration'] } }
+  };
+  var STYLE_ORDER = ['press', 'possess', 'counter', 'direct', 'wide', 'block'];
+  var GROUPS_FRONT = ['W', 'AM', 'ST', 'WM'], GROUPS_BACK = ['CB', 'FB', 'WB', 'DM', 'GK'];
+
+  // The roles a style gives every slot of a formation: pairs take the first and the second set in order, left to right.
+  function styleRoles(form, st) {
+    var sl = slotsOf(form), R = STYLES[st].roles, seen = {}, out = {};
+    sl.forEach(function (s) {
+      var r = R[s.k] || R.CM; var n = seen[s.k] = (seen[s.k] || 0) + 1;
+      if (Array.isArray(r[0])) { var cnt = sl.filter(function (x) { return x.k === s.k; }).length; r = cnt === 1 ? r[0] : r[Math.min(n - 1, r.length - 1)]; }
+      if (s.k === 'CB' && n === 3) r = R.CB[0];
+      out[s.id] = { ip: r[0], oop: r[1] };
+    });
+    return out;
+  }
+  function newTactic(form, st, name) { return { form: form, st: st, name: name || (STYLES[st].n + ' ' + form), roles: styleRoles(form, st), t: Date.now() }; }
+  // The manager's own two tactics (from his pictures): offered as ready-made starting points.
+  function mineA() { var t = newTactic('4-2-3-1', 'press', '① 4-2-3-1 압박 점유형'); t.roles.D_L = { ip: 'n_awb', oop: 'n_pfb' }; t.roles.D_R = { ip: 'n_ifb', oop: 'n_fb' }; t.roles.D_LC = { ip: 'n_bpcb', oop: 'n_ccb' }; t.roles.D_RC = { ip: 'n_nncb', oop: 'n_scb' }; t.roles.DM_LC = { ip: 'n_dlp', oop: 'n_sdm' }; t.roles.DM_RC = { ip: 'n_b2b', oop: 'n_pdm' }; t.roles.AM_L = { ip: 'n_if', oop: 'n_twg' }; t.roles.AM_C = { ip: 'n_amip', oop: 'n_tam' }; t.roles.AM_R = { ip: 'n_wgip', oop: 'n_wowg' }; t.roles.ST_C = { ip: 'n_cfip', oop: 'n_tcf' }; t.roles.GK_C = { ip: 'n_bpgk', oop: 'n_skp' }; return t; }
+  function mineB() { var t = newTactic('4-3-3', 'possess', '② 4-3-3 점유 지배형'); t.roles.D_L = { ip: 'n_invfb', oop: 'n_fb' }; t.roles.D_R = { ip: 'n_awb', oop: 'n_pfb' }; t.roles.DM_C = { ip: 'n_dlp', oop: 'n_sdm' }; t.roles.M_LC = { ip: 'n_chm', oop: 'n_pcm' }; t.roles.M_RC = { ip: 'n_b2b', oop: 'n_wccm' }; t.roles.AM_L = { ip: 'n_wgip', oop: 'n_twg' }; t.roles.AM_R = { ip: 'n_if', oop: 'n_twg' }; t.roles.ST_C = { ip: 'n_cfip', oop: 'n_tcf' }; return t; }
+
+  // ── store ──
+  function key(d) { return Y.careerKey(d, 'tactic'); }
+  function load(d) {
+    var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {};
+    if (!s.cur || !FORMS[s.cur.form] || !STYLES[s.cur.st]) { var f = formOf(d); s.cur = f === '4-3-3' ? mineB() : f === '4-2-3-1' || !FORMS[f] ? mineA() : newTactic(f, 'press'); s.auto = 1; }
+    s.saved = Array.isArray(s.saved) ? s.saved.slice(0, 3) : []; s.chat = Array.isArray(s.chat) ? s.chat.slice(-30) : [];
+    return s;
+  }
+  function save(d, s) { s.chat = s.chat.slice(-30); Y.saveJson(key(d), s); }
+  function formOf(d) { var m = String(d.formation || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
+
+  // ── players: our squad, the scouting pool and the academy, one shape ──
+  function roleName(k, short) { var r = Y.SC_ROLES[k]; if (!r) return k || '–'; var n = r[0]; return short ? n.replace(/\s*\(공격 시\)/, '') : n; }
+  function fitRole(pl, rk) {
+    var r = Y.SC_ROLES[rk]; if (!r || !pl.attrs) return null;
+    var acc = 0, tw = 0, ex = 0;
+    [[r[3], 2], [r[4], 1]].forEach(function (x) { x[0].forEach(function (a) { ex += x[1]; var v = pl.attrs[a]; if (v == null) return; acc += v * x[1]; tw += x[1]; }); });
+    if (!tw || tw / ex < 0.4) return null;
+    return Math.max(0, Math.min(100, (acc / tw - 1) / 19 * 100));
+  }
+  function people(d) {
+    if (S.ppl && S.ppl.d === d) return S.ppl;
+    var M = Y.scModel(d), mine = (M.mine || []).filter(function (x) { return x.attrs; }), names = {};
+    mine.forEach(function (x) { names[Y.cleanName(x.name)] = 1; x.from = 'sq'; });
+    var pool = (M.list || []).filter(function (x) { return x.attrs; }).map(function (x) { x.from = 'pool'; return x; });
+    var youth = (((d.youth || {}).players) || []).filter(function (p) { return p && p.name && p.all && Object.keys(p.all).length >= 16 && !names[Y.cleanName(p.name)]; }).map(function (p) {
+      return { key: 'y' + (p.id != null ? p.id : Y.cleanName(p.name)), raw: p, mine: true, name: Y.cleanName(p.name), age: p.age, attrs: p.all, groups: [p.group || 'CM'], from: 'youth', minutes: p.mins || 0, rating: p.rating || null };
+    });
+    S.ppl = { d: d, mine: mine, pool: pool, youth: youth };
+    return S.ppl;
+  }
+  // ⚙️ 설정 → 🧠 전술 연구실 (app.js tacCfg, one set for every save). S.cfg is read once per draw.
+  var CFG_DEF = { roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
+  function C0() { if (S.cfg) return S.cfg; var c = {}; try { c = Y.tacCfg ? Y.tacCfg() : {}; } catch (e) { c = {}; } var o = {}; Object.keys(CFG_DEF).forEach(function (k) { o[k] = c[k] == null ? CFG_DEF[k] : c[k]; }); return (S.cfg = o); }
+  // How well a player fits a slot with its two roles: in possession weighs a little more (설정: 50/60/70%), out of position costs.
+  function fitSlot(pl, s, r) {
+    if ((s.k === 'GK') !== (pl.groups.indexOf('GK') >= 0)) return null;
+    var a = fitRole(pl, r.ip), b = fitRole(pl, r.oop); if (a == null && b == null) return null;
+    var w = (+C0().fit || 60) / 100, f = a != null && b != null ? a * w + b * (1 - w) : a != null ? a : b, nat = KIND[s.k][2], gi = -1;
+    pl.groups.forEach(function (g) { var i = nat.indexOf(g); if (i >= 0 && (gi < 0 || i < gi)) gi = i; });
+    var pen = gi === 0 ? 0 : gi > 0 ? 3 : 14;
+    return { f: Math.max(0, f - pen), ip: a, oop: b, off: gi < 0, pen: pen };
+  }
+  function grade(f) { return f >= 78 ? 'S' : f >= 68 ? 'A' : f >= 58 ? 'B' : f >= 48 ? 'C' : 'D'; }
+  function lv(f) { return f == null ? 'na' : f >= 70 ? 'hi' : f >= 58 ? 'ok' : f >= 48 ? 'mid' : 'lo'; }
+
+  // The best eleven for the tactic from the squad (injured men last), the alternatives and who would make each slot better.
+  function evaluate(d, t) {
+    var P = people(d), sl = slotsOf(t.form), pairs = [];
+    sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) pairs.push({ s: s, pl: pl, x: x, v: x.f - (pl.raw.injured ? 30 : 0) }); }); });
+    pairs.sort(function (a, b) { return b.v - a.v; });
+    var xi = {}, used = {};
+    pairs.forEach(function (p) { if (xi[p.s.id] || used[p.pl.key]) return; xi[p.s.id] = p; used[p.pl.key] = 1; });
+    var rows = sl.map(function (s) {
+      var r = t.roles[s.id], cur = xi[s.id] || null, fl = cur ? cur.x.f : 0;
+      var alt = pairs.filter(function (p) { return p.s === s && p !== cur; }).slice(0, 6).map(function (p) { return p; });
+      alt = alt.filter(function (p, i) { return i < 2; });
+      var ext = [];
+      (C0().pool ? P.pool : []).concat(C0().youth ? P.youth : []).forEach(function (pl) { var x = fitSlot(pl, s, r); if (x && !x.off && x.f >= fl + 4) ext.push({ pl: pl, x: x }); });
+      ext.sort(function (a, b) { return b.x.f - a.x.f; });
+      var ys = ext.filter(function (e) { return e.pl.from === 'youth'; }).slice(0, 1), ps = ext.filter(function (e) { return e.pl.from === 'pool'; }).slice(0, 2);
+      return { s: s, r: r, cur: cur, alt: alt, ext: ps.concat(ys) };
+    });
+    var fs = rows.filter(function (x) { return x.cur; }).map(function (x) { return x.cur.x.f; }), team = fs.length ? fs.reduce(function (a, b) { return a + b; }, 0) / 11 : 0;
+    var weak = rows.filter(function (x) { return !x.cur || x.cur.x.f < Math.max(50, team - 10); });
+    return { rows: rows, team: team, weak: weak, xiUsed: used, P: P };
+  }
+  // How the eleven suits a style, from the attributes the style leans on (front, back, wide men, strikers, everyone).
+  function styleFit(E, st) {
+    var need = STYLES[st].need, parts = [];
+    var avg = function (rows, attrs) { var s = 0, n = 0; rows.forEach(function (r) { if (!r.cur) return; attrs.forEach(function (a) { var v = r.cur.pl.attrs[a]; if (v != null) { s += v; n++; } }); }); return n ? s / n : null; };
+    var out = E.rows.filter(function (r) { return r.s.k !== 'GK'; });
+    var sets = { all: out, front: out.filter(function (r) { return GROUPS_FRONT.indexOf(r.s.k) >= 0; }), back: out.filter(function (r) { return GROUPS_BACK.indexOf(r.s.k) >= 0; }), st: out.filter(function (r) { return r.s.k === 'ST'; }), wide: out.filter(function (r) { return /FB|WB|WM|W/.test(r.s.k) && r.s.side !== 'C'; }) };
+    Object.keys(need).forEach(function (k) { var v = avg(sets[k] && sets[k].length ? sets[k] : out, need[k]); if (v != null) parts.push(v); });
+    if (!parts.length) return null;
+    var v = parts.reduce(function (a, b) { return a + b; }, 0) / parts.length;
+    return Math.max(0, Math.min(100, (v - 6) / 10 * 100));
+  }
+  // The 비서's checks: places where the plan and the players do not agree, with the number behind each.
+  function checks(d, t, E) {
+    var out = [], A = function (rows, attrs) { var s = 0, n = 0; rows.forEach(function (r) { if (!r.cur) return; attrs.forEach(function (a) { var v = r.cur.pl.attrs[a]; if (v != null) { s += v; n++; } }); }); return n ? s / n : null; };
+    var R = E.rows, cb = R.filter(function (r) { return r.s.k === 'CB'; }), st = R.filter(function (r) { return r.s.k === 'ST'; }), wide = R.filter(function (r) { return /FB|WB|WM|W/.test(r.s.k) && r.s.side !== 'C'; }), mid = R.filter(function (r) { return /DM|CM|AM/.test(r.s.k); });
+    var out11 = R.filter(function (r) { return r.s.k !== 'GK'; }), ST = STYLES[t.st];
+    var spd = A(cb, ['Pace', 'Acceleration']);
+    if (ST.high && spd != null) out.push(spd < 11.5 ? ['warn', '뒷공간 위험', '라인을 높게 서는데 센터백 평균 속도가 ' + spd.toFixed(1) + '예요. 수비 라인을 한 칸 내리거나, 한 명은 커버링 센터백으로 두는 게 안전해요.'] : ['good', '높은 라인 OK', '센터백 평균 속도 ' + spd.toFixed(1) + ' · 뒷공간을 맡겨도 돼요.']);
+    var eng = A(out11, ['WorkRate', 'Stamina']);
+    if ((t.st === 'press' || t.st === 'possess') && eng != null) out.push(eng < 12 ? ['warn', '압박 체력 부족', '활동량·체력 평균 ' + eng.toFixed(1) + '예요. 압박 강도를 "보통"으로 하거나 60분 전후 교체를 미리 정해 두세요.'] : ['good', '압박 엔진 충분', '활동량·체력 평균 ' + eng.toFixed(1) + '.']);
+    var pas = A(mid.concat(cb), ['Passing', 'FirstTouch', 'Composure']);
+    if ((t.st === 'possess' || t.st === 'press') && pas != null && pas < 12) out.push(['warn', '빌드업이 불안해요', '미드필더·센터백 패스·퍼스트 터치·침착성 평균 ' + pas.toFixed(1) + '. "압박 뚫고 나가기" 대신 "보통" 빌드업이 나아요.']);
+    var air = A(st, ['Heading', 'JumpingReach', 'Strength']);
+    if ((t.st === 'direct' || t.st === 'wide') && air != null) out.push(air < 12 ? ['warn', '박스 안 타깃이 약해요', '공격수 헤딩·점프·몸싸움 평균 ' + air.toFixed(1) + '. 높은 크로스보다 낮은 크로스·컷백이 나아요.'] : ['good', '공중볼 타깃 OK', '공격수 공중볼 평균 ' + air.toFixed(1) + '.']);
+    var crs = A(wide, ['Crossing']);
+    if (t.st === 'wide' && crs != null && crs < 12) out.push(['warn', '크로스가 약해요', '측면 선수 크로스 평균 ' + crs.toFixed(1) + '. 측면 보강 1순위예요.']);
+    var fp = A(R.filter(function (r) { return GROUPS_FRONT.indexOf(r.s.k) >= 0; }), ['Pace', 'Acceleration']);
+    if ((t.st === 'counter' || t.st === 'block') && fp != null) out.push(fp < 12.5 ? ['warn', '역습 속도가 느려요', '공격진 속도 평균 ' + fp.toFixed(1) + '. 공 뺏었을 때 "역습" 대신 "정비"가 나을 수 있어요.'] : ['good', '역습 속도 충분', '공격진 속도 평균 ' + fp.toFixed(1) + '.']);
+    // Shape: two attacking full-backs with no one screening behind them.
+    var att = R.filter(function (r) { return (r.s.k === 'FB' || r.s.k === 'WB') && /n_awb|n_wbip|n_plwb|n_ocb/.test(r.r.ip); }).length;
+    var scr = R.some(function (r) { return /n_sdm|n_scm|n_ddm|n_hb|n_dm$|n_ifb|n_invfb|n_iwb/.test(r.r.oop + ' ' + r.r.ip); });
+    if (att >= 2 && !scr) out.push(['warn', '양쪽 풀백이 다 올라가요', '뒤에 남는 사람이 센터백 둘뿐이에요. 한쪽을 인사이드 풀백으로 두거나 스크리닝 DM을 쓰세요.']);
+    var off = R.filter(function (r) { return r.cur && r.cur.x.off; });
+    if (off.length) out.push(['info', '원래 포지션이 아닌 선수', off.map(function (r) { return Y.lastName(r.cur.pl.name) + ' → ' + r.s.lab; }).join(', ') + ' · 개인 훈련에서 새 포지션 익히기를 걸어 두세요.']);
+    var inj = R.filter(function (r) { return r.cur && r.cur.pl.raw.injured; });
+    if (inj.length) out.push(['warn', '부상자가 들어가 있어요', inj.map(function (r) { return Y.lastName(r.cur.pl.name); }).join(', ') + ' · 이 자리에 맞는 다른 선수가 없어요.']);
+    var best = R.filter(function (r) { return r.cur; }).sort(function (a, b) { return b.cur.x.f - a.cur.x.f; })[0];
+    if (best) out.push(['good', '가장 잘 맞는 자리', Y.lastName(best.cur.pl.name) + ' · ' + best.s.lab + ' ' + roleName(best.r.ip, 1) + ' ' + Math.round(best.cur.x.f) + '점.']);
+    return out;
+  }
+  // The 비서's pick for the squad: every style × formation, the eleven's fit and the style's fit together.
+  function recommend(d) {
+    if (S.rec && S.rec.d === d) return S.rec.list;
+    var list = [];
+    STYLE_ORDER.forEach(function (st) {
+      Object.keys(FORMS).forEach(function (f) { var t = newTactic(f, st), E = evaluate(d, t), sf = styleFit(E, st); if (sf == null) return; list.push({ st: st, form: f, team: E.team, sf: sf, score: E.team * 0.6 + sf * 0.4, weak: E.weak.length }); });
+    });
+    list.sort(function (a, b) { return b.score - a.score; });
+    S.rec = { d: d, list: list };
+    return list;
+  }
+
+  // ── the 비서's words (no AI): what she says about the tactic in front of her ──
+  function say(d, t, E) {
+    var L = [], j = Y.jos || function (w, a, b) { return w + a; };
+    var g = grade(E.team);
+    L.push('감독님, ' + esc(t.name) + ' 기준으로 지금 스쿼드 적합도는 <b>' + Math.round(E.team) + '점 (' + g + ')</b>이에요.');
+    if (E.weak.length) {
+      var w = E.weak.slice(0, 2).map(function (r) { var e = r.ext[0]; return '<b>' + r.s.lab + '</b> ' + roleName(r.r.ip, 1) + ' — ' + (r.cur ? esc(Y.lastName(r.cur.pl.name)) + ' ' + Math.round(r.cur.x.f) + '점' : '맞는 선수 없음') + (e ? ', ' + (e.pl.from === 'youth' ? '🌱 ' : '🔭 ') + esc(Y.lastName(e.pl.name)) + '라면 <b>' + Math.round(e.x.f) + '점</b>' : ''); });
+      L.push('약한 자리부터 볼게요. ' + w.join(' · ') + '.');
+    } else L.push('약한 자리가 없어요. 이대로 써도 돼요. 👍');
+    var rec = recommend(d)[0];
+    if (rec && (rec.st !== t.st || rec.form !== t.form) && rec.score > E.team * 0.6 + (styleFit(E, t.st) || 0) * 0.4 + 3) L.push('우리 선수들 능력치로만 보면 <b>' + rec.form + ' ' + STYLES[rec.st].n + '</b>이 제일 잘 맞아요 (' + Math.round(rec.team) + '점). <button type="button" class="tl-link" data-tlrec="' + rec.form + '|' + rec.st + '">그걸로 바꿔 보기</button>');
+    return L;
+  }
+
+  // ── free text: formations and style words (AI answers whole tactics when connected) ──
+  var WORDS = [[/게겐|압박|프레싱|하이\s*프레스|전방\s*압박/, 'press'], [/점유|티키|빌드업|패스\s*축구|지배/, 'possess'], [/역습|카운터|빠른\s*전환|뒷공간/, 'counter'], [/롱볼|타깃|직선|다이렉트|킥\s*앤\s*러시|세컨드/, 'direct'], [/측면|크로스|윙\s*플레이|사이드/, 'wide'], [/수비적|잠그|버티|내려\s*앉|낮은\s*블록|버스|실점\s*줄/, 'block']];
+  function parseText(q) {
+    var o = {}, m = String(q).match(/[345]\s*-\s*\d(?:\s*-\s*\d){1,3}/);
+    if (m) { var f = m[0].replace(/\s/g, ''); o.form = FORMS[f] ? f : f === '4-1-2-3' ? '4-3-3' : f === '4-5-1' ? '4-1-4-1' : f === '3-4-2-1' ? '3-4-3' : f === '5-2-3' || f === '5-2-1-2' ? '5-3-2' : null; }
+    if (!o.form) { if (/쓰리백|3백|스리백/.test(q)) o.form = /투톱|2톱/.test(q) ? '3-5-2' : '3-4-3'; else if (/파이브백|5백/.test(q)) o.form = /원톱|1톱/.test(q) ? '5-4-1' : '5-3-2'; else if (/투톱|2톱/.test(q)) o.form = /다이아/.test(q) ? '4-3-1-2' : '4-4-2'; else if (/다이아/.test(q)) o.form = '4-3-1-2'; }
+    WORDS.forEach(function (w) { if (!o.st && w[0].test(q)) o.st = w[1]; });
+    if (/추천|맞는|알아서|어울리|골라|최고/.test(q)) o.rec = 1;
+    return o;
+  }
+  function aiOn(d) { var A = Y.mods.ai; return !!(C0().ai && A && A.on && A.on(d)); }
+  function aiAsk(d, s, q) {
+    var A = Y.mods.ai, t = s.cur, E = evaluate(d, t), id = 'tactic.' + Date.now().toString(36);
+    var rl = {}; Object.keys(Y.SC_ROLES).forEach(function (k) { var r = Y.SC_ROLES[k]; rl[k] = r[0] + '(' + r[2] + ':' + r[1].join('/') + ')'; });
+    var squad = E.P.mine.slice(0, 30).map(function (pl) { var best = null; ['ip'].forEach(function () { Object.keys(Y.SC_ROLES).forEach(function (k) { var r = Y.SC_ROLES[k]; if (r[2] !== 'ip' || !pl.groups.some(function (g) { return r[1].indexOf(g) >= 0; })) return; var f = fitRole(pl, k); if (f != null && (!best || f > best.f)) best = { k: k, f: f }; }); }); return '- ' + pl.name + ' (' + pl.groups.join('/') + ', ' + (pl.age || '?') + '세' + (pl.raw.injured ? ', 부상' : '') + ') 최고 역할 ' + (best ? roleName(best.k) + ' ' + Math.round(best.f) : '-'); });
+    var text = ['[지금 전술] ' + t.form + ' · ' + STYLES[t.st].n + ' · 적합도 ' + Math.round(E.team),
+      slotsOf(t.form).map(function (sl) { var r = E.rows.filter(function (x) { return x.s.id === sl.id; })[0]; return '- ' + sl.id + ' (' + sl.lab + ') 공 있을 때 ' + t.roles[sl.id].ip + ' / 공 없을 때 ' + t.roles[sl.id].oop + (r && r.cur ? ' · ' + r.cur.pl.name + ' ' + Math.round(r.cur.x.f) : ''); }).join('\n'),
+      '[포메이션과 자리 이름] ' + Object.keys(FORMS).map(function (f) { return f + ': ' + FORMS[f]; }).join(' | '),
+      '[스타일] ' + STYLE_ORDER.map(function (k) { return k + '=' + STYLES[k].n; }).join(', '),
+      '[역할 키 (이름(ip|oop:맞는 포지션))] ' + Object.keys(rl).map(function (k) { return k + '=' + rl[k]; }).join(', '),
+      '[우리 선수단 (보이는 능력치로 본 최고 역할)]', squad.join('\n'),
+      '[지난 대화]', s.chat.slice(-6).map(function (m) { return (m.w === 'me' ? '감독: ' : '비서: ') + String(m.t).replace(/<[^>]+>/g, ''); }).join('\n') || '(없음)',
+      '[감독의 말]', q].join('\n');
+    var task = '너는 감독의 전속 비서야. FM27 전술을 같이 짜고 있어. 감독의 말에 맞춰 전술을 새로 짜거나 [지금 전술]을 고쳐. 포메이션은 [포메이션과 자리 이름]에 있는 것만, 역할은 [역할 키]의 키만 써. 자리마다 공 있을 때(ip) 역할 하나와 공 없을 때(oop) 역할 하나를 줘(ip 칸엔 ip 역할, oop 칸엔 oop 역할). 선수단 능력치를 근거로 누가 어디 맞는지 짚고, 숨은 능력치나 지어낸 숫자는 쓰지 마. 짧고 다정한 존댓말.'
+      + '\n출력은 아래 모양의 JSON 하나만. 키 이름은 그대로, 값은 한국어로.\n{ "text": "비서의 대답 2~4문장", "form": "포메이션", "style": "스타일 키", "name": "전술 이름 (짧게)", "roles": { "자리 이름(예: D_L)": ["ip 역할 키", "oop 역할 키"] }, "ti": { "ip": [["항목","값"]], "tr": [["항목","값"]], "oop": [["항목","값"]] }, "follow": ["이어서 물어볼 짧은 말 2~3개"] }';
+    A.ask(d, id, task, text, '비서 전술');
+    S.pend = id; s.pend = id; save(d, s);
+  }
+  function aiTake(d, s) {
+    var A = Y.mods.ai, id = s.pend; if (!id || !A || !A.get) return false;
+    var p = A.get(d, id); if (!p || !p.o) { if (A.chatState && !A.chatState(id) && Date.now() - parseInt(id.split('.')[1], 36) > 180000) { delete s.pend; s.chat.push({ w: 'co', t: '(답을 받지 못했어요. 다시 말해 주세요.)' }); save(d, s); return true; } return false; }
+    var o = p.o, form = FORMS[o.form] ? o.form : s.cur.form, st = STYLES[o.style] ? o.style : s.cur.st, t = newTactic(form, st, String(o.name || '').slice(0, 30) || null);
+    if (o.roles && typeof o.roles === 'object') slotsOf(form).forEach(function (sl) { var r = o.roles[sl.id]; if (Array.isArray(r)) { var ip = Y.SC_ROLES[r[0]] && Y.SC_ROLES[r[0]][2] === 'ip' ? r[0] : null, op = Y.SC_ROLES[r[1]] && Y.SC_ROLES[r[1]][2] === 'oop' ? r[1] : null; if (ip) t.roles[sl.id].ip = ip; if (op) t.roles[sl.id].oop = op; } });
+    if (o.ti && typeof o.ti === 'object') { var ti = {}; ['ip', 'tr', 'oop'].forEach(function (k) { if (Array.isArray(o.ti[k])) ti[k] = o.ti[k].filter(function (x) { return Array.isArray(x) && x.length >= 2; }).slice(0, 8).map(function (x) { return [String(x[0]).slice(0, 20), String(x[1]).slice(0, 30)]; }); }); if (ti.ip || ti.tr || ti.oop) { var base = STYLES[st].ti; ['ip', 'tr', 'oop'].forEach(function (k) { var L2 = base[k].map(function (x) { return x.slice(); }); (ti[k] || []).forEach(function (x) { var hit = L2.filter(function (y) { return y[0] === x[0]; })[0]; if (hit) hit[1] = x[1]; else L2.push(x); }); ti[k] = L2.slice(0, 8); }); t.ti = ti; } }
+    push(s, t); s.chat.push({ w: 'co', t: esc(String(o.text || '전술을 짰어요.')), ai: 1, follow: Array.isArray(o.follow) ? o.follow.slice(0, 3).map(String) : [] });
+    delete s.pend; S.pend = null; save(d, s); return true;
+  }
+  function push(s, t) { s.prev = s.cur; s.cur = t; delete s.auto; }
+  function talk(d, q) {
+    q = String(q || '').trim(); if (!q) return;
+    var s = load(d); s.chat.push({ w: 'me', t: esc(q) });
+    if (aiOn(d) && C0().ai && !s.pend) { save(d, s); aiAsk(d, s, q); return; }
+    var o = parseText(q), t = s.cur;
+    if (o.rec && !o.form && !o.st) { var r = recommend(d)[0]; if (r) { push(s, newTactic(r.form, r.st)); s.chat.push({ w: 'co', t: '지금 스쿼드엔 <b>' + r.form + ' ' + STYLES[r.st].n + '</b>이 제일 잘 맞아요. 선수 적합도 ' + Math.round(r.team) + '점, 스타일 궁합 ' + Math.round(r.sf) + '점이에요.' }); } }
+    else if (o.form || o.st) {
+      var f = o.form || t.form, st = o.st || t.st;
+      if (o.rec && !o.form) { var r2 = recommend(d).filter(function (x) { return x.st === st; })[0]; if (r2) f = r2.form; }
+      if (o.rec && !o.st) { var r3 = recommend(d).filter(function (x) { return x.form === f; })[0]; if (r3) st = r3.st; }
+      push(s, newTactic(f, st));
+      var E = evaluate(d, s.cur);
+      s.chat.push({ w: 'co', t: '<b>' + f + ' ' + STYLES[st].n + '</b>으로 짜 봤어요. ' + STYLES[st].sum + '. 적합도는 ' + Math.round(E.team) + '점이고, ' + (E.weak.length ? '약한 자리는 ' + E.weak.slice(0, 3).map(function (r) { return r.s.lab; }).join(', ') + '예요.' : '약한 자리는 없어요.') });
+    } else s.chat.push({ w: 'co', t: '음… 포메이션(예: 4-4-2, 쓰리백)이나 스타일(압박, 점유, 역습, 롱볼, 측면, 수비적)로 말해 주시면 바로 짜 볼게요.' + (aiOn(d) ? '' : ' AI를 연결하면 아무 말로나 같이 짤 수 있어요.') });
+    save(d, s); redraw();
+  }
+
+  // ── 비서 추천 1: team instructions fitted to our players (the style's list, with the rows the squad argues against changed) ──
+  function avgOf(rows, attrs) { var s = 0, n = 0; rows.forEach(function (r) { if (!r.cur) return; attrs.forEach(function (a) { var v = r.cur.pl.attrs[a]; if (v != null) { s += v; n++; } }); }); return n ? s / n : null; }
+  function tiAdvice(t, E) {
+    var base = t.ti || STYLES[t.st].ti, out = {}, R = E.rows;
+    ['ip', 'tr', 'oop'].forEach(function (k) { out[k] = (base[k] || STYLES[t.st].ti[k]).map(function (x) { return [x[0], x[1]]; }); });
+    var set = function (g, name, val, why) { var row = out[g].filter(function (x) { return x[0] === name; })[0]; if (!row) { row = [name, val]; out[g].push(row); } else if (row[1] === val) return; else { row[2] = row[1]; row[1] = val; } row[3] = why; };
+    var get = function (g, name) { var row = out[g].filter(function (x) { return x[0] === name; })[0]; return row ? row[1] : ''; };
+    var cb = R.filter(function (r) { return r.s.k === 'CB'; }), out11 = R.filter(function (r) { return r.s.k !== 'GK'; }), st = R.filter(function (r) { return r.s.k === 'ST'; });
+    var front = R.filter(function (r) { return GROUPS_FRONT.indexOf(r.s.k) >= 0; }), wide = R.filter(function (r) { return /FB|WB|WM|W/.test(r.s.k) && r.s.side !== 'C'; }), gk = R.filter(function (r) { return r.s.k === 'GK'; });
+    var spd = avgOf(cb, ['Pace', 'Acceleration']), eng = avgOf(out11, ['WorkRate', 'Stamina']), pas = avgOf(R.filter(function (r) { return /CB|DM|CM/.test(r.s.k); }), ['Passing', 'FirstTouch', 'Composure']);
+    var air = avgOf(st, ['Heading', 'JumpingReach']), fp = avgOf(front, ['Pace', 'Acceleration']), crs = avgOf(wide, ['Crossing']), kick = avgOf(gk, ['Kicking', 'Passing']), cre = avgOf(R.filter(function (r) { return /CM|AM|W/.test(r.s.k); }), ['Vision', 'Flair']);
+    if (spd != null && spd < 11.5 && /높게/.test(get('oop', '수비 라인'))) set('oop', '수비 라인', '보통', '센터백 평균 속도 ' + spd.toFixed(1) + ' · 뒷공간을 줄여요');
+    if (spd != null && spd >= 14 && /낮게|보통/.test(get('oop', '수비 라인')) && t.st !== 'block') set('oop', '수비 라인', '약간 높게', '센터백 평균 속도 ' + spd.toFixed(1) + ' · 라인을 올려도 버텨요');
+    if (eng != null && eng < 12 && /더 자주/.test(get('oop', '압박 강도'))) set('oop', '압박 강도', '보통', '활동량·체력 평균 ' + eng.toFixed(1) + ' · 70분 넘기면 무너져요');
+    if (eng != null && eng >= 14.5 && /보통|덜/.test(get('oop', '압박 강도'))) set('oop', '압박 강도', '더 자주', '활동량·체력 평균 ' + eng.toFixed(1) + ' · 더 뛸 수 있어요');
+    if (pas != null && pas < 12 && /뚫고/.test(get('ip', '빌드업'))) set('ip', '빌드업', '보통', '센터백·미드 패스·터치·침착성 평균 ' + pas.toFixed(1));
+    if (pas != null && pas >= 14.5 && !/뚫고/.test(get('ip', '빌드업')) && t.st !== 'direct') set('ip', '빌드업', '압박 뚫고 나가기', '뒤쪽 패스 평균 ' + pas.toFixed(1) + ' · 짧게 풀 수 있어요');
+    if (air != null && air >= 14 && /낮은/.test(get('ip', '크로스'))) set('ip', '크로스', '섞어서 · 높은 크로스 포함', '공격수 헤딩·점프 평균 ' + air.toFixed(1));
+    if (air != null && air < 11 && /높/.test(get('ip', '크로스'))) set('ip', '크로스', '낮은 크로스 · 컷백', '공격수 헤딩·점프 평균 ' + air.toFixed(1) + ' · 높은 공은 손해예요');
+    if (crs != null && crs < 11 && /자주/.test(get('ip', '크로스'))) set('ip', '크로스', '덜 자주 · 안으로 들어오기', '측면 크로스 평균 ' + crs.toFixed(1));
+    if (fp != null && fp >= 14 && !/뒷공간/.test(get('ip', '최종 3분의1'))) set('ip', '최종 3분의1', '뒷공간 공략', '공격진 속도 평균 ' + fp.toFixed(1));
+    if (fp != null && fp >= 14 && !/역습/.test(get('tr', '공 뺏었을 때'))) set('tr', '공 뺏었을 때', '역습', '공격진 속도 평균 ' + fp.toFixed(1) + ' · 뺏자마자 달려요');
+    if (fp != null && fp < 11.5 && /역습/.test(get('tr', '공 뺏었을 때'))) set('tr', '공 뺏었을 때', '정비', '공격진 속도 평균 ' + fp.toFixed(1) + ' · 역습보다 다시 세팅');
+    if (kick != null && kick < 10.5 && /짧게/.test(get('tr', '골키퍼'))) set('tr', '골키퍼', '길게 · 측면으로', '골키퍼 킥·패스 평균 ' + kick.toFixed(1));
+    if (cre != null && cre >= 14.5 && !/자유/.test(get('tr', '창의성'))) set('tr', '창의성', '자유롭게', '미드·공격진 시야·창의성 평균 ' + cre.toFixed(1));
+    if (cre != null && cre < 11 && /자유/.test(get('tr', '창의성'))) set('tr', '창의성', '단순하게', '미드·공격진 시야·창의성 평균 ' + cre.toFixed(1));
+    return out;
+  }
+  // ── 비서 추천 2: player instructions for the man in each slot (at most two, from his strongest and weakest numbers) ──
+  function piFor(r) {
+    var c = r.cur; if (!c) return []; var a = c.pl.attrs, ip = r.r.ip, op = r.r.oop, k = r.s.k, L = [];
+    var v = function (n) { return a[n] == null ? 10 : a[n]; }, add = function (t, why) { if (L.length < 2 && !L.some(function (x) { return x[0] === t; })) L.push([t, why]); };
+    if (k === 'GK') { if (v('Kicking') >= 14 && v('Passing') < 13) add('길게 배급', '킥 ' + v('Kicking')); else if (v('Passing') >= 13) add('센터백에게 짧게', '패스 ' + v('Passing')); if (v('RushingOut') >= 14) add('더 자주 뛰쳐나오기', '튀어나오기 ' + v('RushingOut')); return L; }
+    if (/W|WM|AM|ST/.test(k) && v('Dribbling') >= 14) add('더 자주 드리블', '드리블 ' + v('Dribbling'));
+    if (/FB|WB|W|WM/.test(k) && v('Crossing') >= 14 && !/n_if|n_isw|n_invfb|n_ifb|n_iwb|n_invwb/.test(ip)) add('더 자주 크로스', '크로스 ' + v('Crossing'));
+    if (/AM|W|ST|CM/.test(k) && v('LongShots') >= 14) add('중거리 슛 더 자주', '중거리 슛 ' + v('LongShots'));
+    if (/AM|W|ST/.test(k) && v('LongShots') <= 9) add('중거리 슛 줄이기', '중거리 슛 ' + v('LongShots'));
+    if (/DM|CM|AM/.test(k) && v('Passing') >= 15 && v('Vision') >= 14) add('더 위험한 패스', '패스 ' + v('Passing') + ' · 시야 ' + v('Vision'));
+    if (k === 'ST' && v('Pace') >= 15) add('뒷공간 침투 더 자주', '속도 ' + v('Pace'));
+    if (k === 'ST' && v('Strength') >= 15 && v('Heading') >= 14) add('공중볼 받기', '몸싸움 ' + v('Strength') + ' · 헤딩 ' + v('Heading'));
+    if (/CB|DM|FB|WB/.test(k) && v('Tackling') >= 15 && v('Aggression') >= 13) add('더 세게 태클', '태클 ' + v('Tackling'));
+    if (/CB|DM|FB|WB|CM/.test(k) && v('Tackling') <= 9) add('태클 자제', '태클 ' + v('Tackling'));
+    if (/CB/.test(k) && v('Composure') <= 10 && /n_bpcb/.test(ip)) add('안전하게 패스', '침착성 ' + v('Composure') + ' · 볼 플레잉은 위험해요');
+    if (/n_p/.test(op) && v('Stamina') <= 10) add('압박 덜 하기', '체력 ' + v('Stamina'));
+    if (/FB|WB/.test(k) && /n_awb|n_wbip/.test(ip) && v('Pace') <= 10) add('전진 자제', '속도 ' + v('Pace'));
+    if (/CB|DM/.test(k) && v('Marking') >= 15) add('밀착 마크', '대인 마크 ' + v('Marking'));
+    return L;
+  }
+  // ── 비서 추천 3: the kind of player a weak slot needs (the role's key numbers, the target and how far our man is) ──
+  function typeFor(r, team) {
+    var R1 = Y.SC_ROLES[r.r.ip] || [], R2 = Y.SC_ROLES[r.r.oop] || [], keys = [];
+    (R1[3] || []).slice(0, 4).concat((R2[3] || []).slice(0, 2)).forEach(function (a) { if (keys.indexOf(a) < 0) keys.push(a); });
+    var tgt = Math.max(13, Math.min(16, Math.round(team / 100 * 19 + 1) + 3)), c = r.cur;
+    var rows = keys.slice(0, 6).map(function (a) { var now = c && c.pl.attrs[a] != null ? c.pl.attrs[a] : null; return { a: a, ko: Y.attrKo ? Y.attrKo(a) : a, now: now, tgt: tgt, gap: now == null ? null : tgt - now }; });
+    var age = c && c.pl.age >= 30 ? '25세 이하' : c && c.pl.age && c.pl.age <= 21 ? '경험 있는 24~28세' : '';
+    var hit = r.ext[0] || null;
+    return { r: r, name: roleName(r.r.ip, 1) + ' + ' + roleName(r.r.oop, 1), rows: rows, age: age, hit: hit, tgt: tgt };
+  }
+  // ── 움직임: where each role goes with the ball and without it (pitch %, from FM27's role descriptions; a sketch, not the match engine) ──
+  // [dx toward the touchline (+) / the middle (-), dy up the pitch (+)]
+  var MOVE_IP = { n_awb: [3, 30], n_wbip: [2, 18], n_fbip: [1, 14], n_plwb: [-6, 18], n_ifb: [-10, 1], n_invfb: [-22, 14], n_iwb: [-20, 20], n_invwb: [-22, 30], n_ocb: [6, 20], n_acb: [0, 14], n_wcb: [8, 8], n_bpcb: [3, 2], n_nncb: [2, 0],
+    n_bpgk: [0, 4], n_lhk: [0, 2], n_nngk: [0, 0], n_hb: [0, -12], n_dlp: [0, -2], n_dmip: [0, 2], n_mpm: [0, 10], n_b2b: [0, 22], n_b2bp: [0, 16], n_chm: [8, 18], n_cmip: [0, 8], n_wcm: [10, 4],
+    n_wmip: [2, 12], n_wgip: [3, 12], n_if: [-20, 12], n_isw: [-16, 8], n_hsw: [-12, 6], n_iow: [-14, 4], n_wf: [-8, 16], n_wpm: [-14, -4], n_amip: [0, 6], n_ap: [0, 2], n_fr: [10, 4],
+    n_cfip: [0, 2], n_f9: [0, -14], n_dlf: [0, -10], n_tgf: [0, 0], n_pch: [0, 3], n_chf: [12, 2], n_hsf: [10, 0], n_ss: [0, -6] };
+  var MOVE_OOP = { n_pfb: [0, 10], n_pwb: [0, 12], n_hfb: [-4, -2], n_hwb: [-4, -6], n_fb: [0, 0], n_wb: [0, -2], n_swcb: [4, 4], n_cwcb: [2, -4], n_scb: [0, 6], n_ccb: [0, -5], n_cb: [0, 0], n_skp: [0, 6], n_gk: [0, 0],
+    n_sdm: [0, -4], n_ddm: [0, -12], n_pdm: [0, 8], n_wcdm: [12, -4], n_dm: [0, 0], n_pcm: [0, 10], n_scm: [0, -6], n_wccm: [14, -6], n_cm: [0, 0],
+    n_twm: [0, -18], n_wowm: [2, 6], n_wm: [0, -10], n_twg: [0, -18], n_wowg: [2, 6], n_wg: [0, -10], n_tam: [0, -14], n_coam: [0, 4], n_soam: [12, 2], n_am: [0, -6], n_tcf: [0, -12], n_cocf: [0, 2], n_socf: [14, 0], n_cf: [0, -4] };
+  function posFor(s, mv, shift) {
+    if (!mv) mv = [0, 0]; var out = s.side === 'L' ? -1 : s.side === 'R' ? 1 : 0, dx = mv[0];
+    if (!out) { dx = mv[0] > 0 ? (s.lane === 'LC' ? -1 : s.lane === 'RC' ? 1 : 1) * mv[0] * 0.7 : mv[0] < 0 ? 0 : 0; out = 1; }
+    var x = s.x + (s.side === 'C' ? dx : out * dx), y = s.y - mv[1] - shift;
+    return [Math.max(5, Math.min(95, x)), Math.max(6, Math.min(90, y))];
+  }
+  function moves(t, ti) {
+    var line = (ti.oop.filter(function (x) { return x[0] === '수비 라인'; })[0] || [])[1] || '보통', block = (ti.oop.filter(function (x) { return x[0] === '수비 형태'; })[0] || [])[1] || '';
+    var oopShift = /낮은 블록|^낮게/.test(block + ' ' + line) ? -10 : /높게/.test(line) ? 4 : 0, ipShift = t.st === 'block' ? 2 : t.st === 'counter' ? 4 : 8;
+    var M = {};
+    slotsOf(t.form).forEach(function (s) { var r = t.roles[s.id]; M[s.id] = { b: [s.x, s.y], i: posFor(s, MOVE_IP[r.ip], s.k === 'GK' ? 0 : ipShift), o: posFor(s, MOVE_OOP[r.oop], s.k === 'GK' ? 0 : oopShift) }; });
+    // keep men from standing on each other: push close pairs apart (sideways when side by side, up/down when in one lane)
+    ['i', 'o'].forEach(function (k) {
+      var ids = Object.keys(M);
+      for (var it = 0; it < 12; it++) ids.forEach(function (a, i) { ids.slice(i + 1).forEach(function (b) {
+        var A = M[a][k], B = M[b][k], dx = B[0] - A[0], dy = B[1] - A[1];
+        if (Math.abs(dx) >= 16 || Math.abs(dy) >= 12.5) return;
+        if (Math.abs(dx) >= 6) { var px = (16 - Math.abs(dx)) / 2 * (dx < 0 ? -1 : 1); A[0] = Math.max(5, A[0] - px); B[0] = Math.min(95, B[0] + px); }
+        else { var py = (12.5 - Math.abs(dy)) / 2 * (dy < 0 ? -1 : 1); A[1] = Math.max(6, Math.min(90, A[1] - py)); B[1] = Math.max(6, Math.min(90, B[1] + py)); }
+      }); });
+      ids.forEach(function (id) { M[id][k] = [Math.round(M[id][k][0] * 10) / 10, Math.round(M[id][k][1] * 10) / 10]; });
+    });
+    return M;
+  }
+  // The shape the players make: outfield men grouped into lines by height (e.g. 3-2-5 with the ball).
+  function shapeOf(M, k) {
+    var ys = Object.keys(M).filter(function (id) { return id !== 'GK_C'; }).map(function (id) { return M[id][k][1]; }).sort(function (a, b) { return b - a; });
+    var L = [], cur = 0, last = null; ys.forEach(function (y) { if (last != null && last - y > 7) { L.push(cur); cur = 0; } cur++; last = y; }); L.push(cur);
+    return L.join('-');
+  }
+
+  // ── drawing ──
+  function face(pl, cls) { try { return Y.scFace(pl, cls || 'face'); } catch (e) { return ''; } }
+  function bar(f) { return '<i class="tl-bar ' + lv(f) + '"><u style="width:' + Math.round(Math.max(4, f || 0)) + '%"></u></i>'; }
+  function srcB(pl) { return pl.from === 'youth' ? '<em class="tl-src y" title="아카데미">🌱</em>' : pl.from === 'pool' ? '<em class="tl-src p" title="스카우팅 풀">🔭</em>' : ''; }
+  var META_TI = [[/역압박/, '역압박'], [/^빠르게|약간 빠르게/, '템포'], [/짧게/, '짧은 패스'], [/^막기/, 'GK 짧은 패스 막기'], [/뚫고/, '빌드업'], [/^역습$/, '역습'], [/넓게/, '넓게']];
+  var META_ROLES = { n_dlp: 1, n_if: 1, n_bpgk: 1, n_bpcb: 1, n_b2b: 1, n_awb: 1, n_chm: 1, n_ocb: 1, n_iwb: 1, n_invwb: 1, n_ddm: 1, n_pfb: 1, n_scb: 1, n_ccb: 1 };
+  function metaHot(v) { return !!C0().meta && META_TI.some(function (m) { return m[0].test(v); }); }
+  function moveWord(mv) { if (!mv) return ''; var dx = mv[0], dy = mv[1]; return dy >= 15 ? '높이 올라가요' : dx <= -14 ? '안쪽으로 좁혀요' : dy <= -10 ? '아래로 내려와요' : dx >= 10 ? '바깥으로 벌려요' : dy >= 8 ? '앞으로 나가요' : dx <= -8 ? '안으로 들어와요' : dy <= -6 ? '조금 내려와요' : ''; }
+  function pitch(t, E, ti) {
+    var M = moves(t, ti), mode = S.mode || 'base', key = mode === 'ip' ? 'i' : mode === 'oop' ? 'o' : 'b';
+    var ar = function (k, cls) { return Object.keys(M).map(function (id) { var a = M[id].b, b = M[id][k]; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 4) return ''; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="ar ' + cls + '"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="1.1" class="ad ' + cls + '"/>'; }).join(''); };
+    var nodes = E.rows.map(function (r) {
+      var c = r.cur, f = c ? c.x.f : null, s = r.s, on = S.sel === s.id, P = M[s.id], p = P[key];
+      return '<button type="button" class="tl-node ' + lv(f) + (on ? ' sel' : '') + (c && c.x.off ? ' off' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%" data-tlslot="' + s.id + '" data-b="' + P.b.join(',') + '" data-i="' + P.i.join(',') + '" data-o="' + P.o.join(',') + '">'
+        + '<span class="tl-dot">' + (c ? face(c.pl, 'face') : '') + '<b>' + esc(s.lab) + '</b></span>'
+        + '<span class="tl-nm">' + (c ? esc(Y.lastName(c.pl.name)) + ' <i>' + Math.round(f) + '</i>' : '<i class="no">비어 있음</i>') + '</span>'
+        + '<span class="tl-ip" title="공 있을 때 · ' + esc(roleName(r.r.ip)) + '">' + esc(roleName(r.r.ip, 1)) + '</span><span class="tl-oop" title="공 없을 때 · ' + esc(roleName(r.r.oop)) + '">' + esc(roleName(r.r.oop, 1)) + '</span></button>';
+    }).join('');
+    var notes = function (ph) { var T = ph === 'ip' ? MOVE_IP : MOVE_OOP; return E.rows.map(function (r) { var mv = T[r.r[ph]], w = moveWord(mv); return w ? { lab: r.s.lab, role: roleName(r.r[ph], 1), w: w, m: Math.abs(mv[0]) + Math.abs(mv[1]) } : null; }).filter(Boolean).sort(function (a, b) { return b.m - a.m; }).slice(0, 5); };
+    var cap = function (ph, ic) { return '<div class="tl-mv tl-mv-' + ph + '"><b>' + ic + '</b>' + notes(ph).map(function (x) { return '<span><em>' + esc(x.lab) + '</em> ' + esc(x.role) + ' · ' + esc(x.w) + '</span>'; }).join('') + '</div>'; };
+    return '<div class="tl-pwrap"><div class="tl-pbar"><button type="button" data-tlmode="base" class="' + (mode === 'base' ? 'on' : '') + '">📍 기본 위치 <small>' + t.form + '</small></button><button type="button" data-tlmode="ip" class="' + (mode === 'ip' ? 'on' : '') + '">⚽ 공 있을 때 <small>' + shapeOf(M, 'i') + '</small></button><button type="button" data-tlmode="oop" class="' + (mode === 'oop' ? 'on' : '') + '">🛡️ 공 없을 때 <small>' + shapeOf(M, 'o') + '</small></button><button type="button" data-tlplay="1" class="tl-play' + (S.play ? ' on' : '') + '">' + (S.play ? '⏸ 멈춤' : '▶ 움직임 재생') + '</button></div>'
+      + '<div class="tl-pitch m-' + mode + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="1.5" width="96" height="97" class="ln"/><line x1="2" y1="50" x2="98" y2="50" class="ln"/><circle cx="50" cy="50" r="9" class="ln"/><rect x="24" y="1.5" width="52" height="15" class="ln"/><rect x="38" y="1.5" width="24" height="5.5" class="ln"/><rect x="24" y="83.5" width="52" height="15" class="ln"/><rect x="38" y="93" width="24" height="5.5" class="ln"/>' + ar('i', 'a-ip') + ar('o', 'a-oop') + '</svg>' + nodes
+      + '<small class="tl-key">흰 글씨 = 공 있을 때 역할 · 회색 = 공 없을 때 · 숫자 = 적합도</small></div><div class="tl-mvs m-' + mode + '">' + cap('ip', '⚽ 공 있을 때') + cap('oop', '🛡️ 공 없을 때') + '</div><p class="tl-mvnote">움직임은 역할 설명으로 그린 그림이에요. 실제 경기 엔진과 조금 다를 수 있어요.</p></div>';
+  }
+  function tiCards(t, ti) {
+    var H = [['ip', '공 있을 때', 'g'], ['tr', '전환', 'o'], ['oop', '공 없을 때', 'b']], n = 0;
+    ['ip', 'tr', 'oop'].forEach(function (k) { ti[k].forEach(function (x) { if (x[2] != null || x[3]) n++; }); });
+    return '<div class="tl-ti">' + H.map(function (h) { return '<div class="tl-tic"><h4><i class="' + h[2] + '"></i>' + h[1] + (h[0] === 'ip' && n ? '<em class="tl-tin">💡 비서가 ' + n + '개 바꿨어요</em>' : '') + '</h4>' + ti[h[0]].map(function (x) { var ch = x[3]; return '<div class="' + (ch ? 'ch' : '') + '"' + (ch ? ' title="' + esc((x[2] ? '원래 ' + x[2] + ' → ' : '') + x[3]) + '"' : '') + '><span>' + esc(x[0]) + '</span><b>' + (ch ? '💡 ' : '') + esc(x[1]) + (metaHot(x[1]) ? ' <i class="tl-hot" title="사람들이 많이 쓰는 지침 (FM26·27 커뮤니티 저장 전술 기준)">🔥</i>' : '') + (ch && x[2] ? '<s>' + esc(x[2]) + '</s>' : '') + '</b>' + (ch ? '<small>' + esc(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
+  }
+  // 🎭 역할 추천: which FM27 role suits a player by his visible attributes — for his slot in this tactic, and across his positions.
+  function rolesFor(pl, grp, ph) {
+    return Object.keys(Y.SC_ROLES).filter(function (k) { var x = Y.SC_ROLES[k]; return x[2] === ph && x[1].indexOf(grp) >= 0; })
+      .map(function (k) { return { k: k, f: fitRole(pl, k) }; }).filter(function (x) { return x.f != null; }).sort(function (a, b) { return b.f - a.f; });
+  }
+  // the starter's better role for this slot: shown only when it is clearly better (+4), one tap puts it in the tactic
+  function roleTip(r) {
+    var c = r.cur; if (!c || !C0().roles) return null; var grp = KIND[r.s.k][1], out = [];
+    ['ip', 'oop'].forEach(function (ph) { var L = rolesFor(c.pl, grp, ph), now = fitRole(c.pl, r.r[ph]); if (L[0] && L[0].k !== r.r[ph] && L[0].f - (now || 0) >= 4) out.push({ ph: ph, k: L[0].k, up: Math.round(L[0].f - (now || 0)) }); });
+    return out.length ? out : null;
+  }
+  function roleTipHtml(r) {
+    var T = roleTip(r); if (!T) return '';
+    return '<span class="tl-rrs">' + T.map(function (x) { return '<button type="button" class="tl-rr" data-tlrr="' + r.s.id + '|' + x.ph + '|' + x.k + '" title="' + esc((x.ph === 'ip' ? '공 있을 때' : '공 없을 때') + ' 역할을 ' + roleName(x.k) + '로 바꾸기') + '">🎭 ' + (x.ph === 'ip' ? '공격 ' : '수비 ') + esc(roleName(x.k, 1)) + ' <b>+' + x.up + '</b></button>'; }).join('') + '</span>';
+  }
+  // the whole squad: each player's best roles over his positions, and where he is in this tactic
+  function rolesHtml(E) {
+    var on = {}; E.rows.forEach(function (r) { if (r.cur) on[r.cur.pl.key] = r; });
+    var top = function (pl, ph) { var all = []; (pl.groups || []).slice(0, 2).forEach(function (g) { rolesFor(pl, g, ph).slice(0, 3).forEach(function (x) { if (!all.some(function (y) { return y.k === x.k; })) all.push(x); }); }); return all.sort(function (a, b) { return b.f - a.f; }).slice(0, 3); };
+    var bst = {}; E.P.mine.forEach(function (pl) { var t0 = top(pl, 'ip')[0]; bst[pl.key] = t0 ? t0.f : 0; });
+    var P = E.P.mine.slice().sort(function (a, b) { return (on[b.key] ? 1 : 0) - (on[a.key] ? 1 : 0) || bst[b.key] - bst[a.key]; }).slice(0, 28);
+    var chip = function (x, cur) { return '<em class="' + lv(x.f) + (cur ? ' now' : '') + '">' + esc(roleName(x.k, 1)) + ' <b>' + Math.round(x.f) + '</b></em>'; };
+    return '<table class="tl-tab sm tl-roles"><thead><tr><th>선수</th><th>⚽ 공 있을 때 추천 역할</th><th>🛡️ 공 없을 때 추천 역할</th><th>이 전술에서</th></tr></thead><tbody>' + P.map(function (pl) {
+      var r = on[pl.key], ip = top(pl, 'ip'), oop = top(pl, 'oop'), T = r ? roleTip(r) : null;
+      return '<tr><td><div class="tl-p sm">' + face(pl, 'face') + '<span><b>' + esc(pl.name) + '</b><small>' + esc((pl.groups || []).map(function (g) { return Y.SC_GKO && Y.SC_GKO[g] || g; }).slice(0, 2).join(' · ')) + (pl.age ? ' · ' + pl.age + '세' : '') + '</small></span></div></td>'
+        + '<td class="tl-rc">' + (ip.map(function (x) { return chip(x, r && r.r.ip === x.k); }).join('') || '–') + '</td><td class="tl-rc">' + (oop.map(function (x) { return chip(x, r && r.r.oop === x.k); }).join('') || '–') + '</td>'
+        + '<td>' + (r ? '<b class="tl-lab">' + esc(r.s.lab) + '</b> ' + esc(roleName(r.r.ip, 1)) + (T ? roleTipHtml(r) : ' <small class="tl-ok">✓ 잘 맞아요</small>') : '<small class="tl-none">벤치</small>') + '</td></tr>';
+    }).join('') + '</tbody></table><p class="tl-foot">숫자 = 그 역할 적합도 (보이는 능력치의 주요 × 2 + 보조 × 1) · 테두리 = 지금 이 전술에서 맡은 역할 · 🎭 버튼을 누르면 그 역할로 바꿔요</p>';
+  }
+  function rowsTable(E) {
+    return '<table class="tl-tab"><thead><tr><th>자리 · 역할</th><th>주전 (스쿼드 최고) · 💬 비서 개인 지침</th><th>대안</th><th>더 잘 맞는 후보</th></tr></thead><tbody>' + E.rows.map(function (r) {
+      var c = r.cur, f = c ? c.x.f : null, pi = C0().pi ? piFor(r) : [];
+      var who = c ? '<div class="tl-p" data-pid="' + esc(c.pl.raw.id != null ? c.pl.raw.id : '') + '">' + face(c.pl, 'face') + '<span><b>' + esc(c.pl.name) + (c.pl.raw.injured ? ' 🩹' : '') + (c.x.off ? ' <em class="tl-off">포지션 변경</em>' : '') + '</b><small>공 있을 때 ' + (c.x.ip != null ? Math.round(c.x.ip) : '–') + ' · 없을 때 ' + (c.x.oop != null ? Math.round(c.x.oop) : '–') + '</small>' + (pi.length ? '<span class="tl-pis">' + pi.map(function (x) { return '<em title="' + esc(x[1]) + '">' + esc(x[0]) + ' <u>' + esc(x[1]) + '</u></em>'; }).join('') + '</span>' : '') + roleTipHtml(r) + '</span><strong class="' + lv(f) + '">' + Math.round(f) + '</strong>' + bar(f) + '</div>' : '<p class="empty">맞는 선수가 없어요</p>';
+      var alt = r.alt.map(function (p) { return '<span class="tl-mini" title="' + esc(p.pl.name) + '">' + face(p.pl, 'face') + esc(Y.lastName(p.pl.name)) + ' <b class="' + lv(p.x.f) + '">' + Math.round(p.x.f) + '</b></span>'; }).join('') || '<small class="tl-none">–</small>';
+      var ext = r.ext.map(function (e) { return '<span class="tl-mini up" data-tlext="' + esc(e.pl.key) + '" title="' + esc(e.pl.name + ' · ' + (e.pl.club || (e.pl.from === 'youth' ? '아카데미' : '')) + (e.pl.age ? ' · ' + e.pl.age + '세' : '')) + '">' + srcB(e.pl) + face(e.pl, 'face') + esc(Y.lastName(e.pl.name)) + ' <b class="' + lv(e.x.f) + '">' + Math.round(e.x.f) + '</b><i>+' + Math.round(e.x.f - (f || 0)) + '</i></span>'; }).join('') || '<small class="tl-none">' + (f != null && f >= 68 ? '지금이 최선' : '후보 풀에 없음') + '</small>';
+      return '<tr class="' + (S.sel === r.s.id ? 'sel' : '') + '" data-tlslot="' + r.s.id + '"><td><b class="tl-lab">' + esc(r.s.lab) + '</b><span class="tl-rl">' + esc(roleName(r.r.ip, 1)) + (C0().meta && META_ROLES[r.r.ip] ? ' <i class="tl-hot" title="많이 쓰거나 테스트에서 강한 역할">🔥</i>' : '') + '<small>' + esc(roleName(r.r.oop, 1)) + '</small></span></td><td>' + who + '</td><td><div class="tl-minis">' + alt + '</div></td><td><div class="tl-minis">' + ext + (C0().recruit && (f == null || f < Math.max(58, E.team)) ? '<button type="button" class="tl-rcm" data-tlrc="' + esc(r.s.id) + '" title="비서 추천(스카우팅)에서 이 자리 유형 찾기">🧑‍💼 영입 추천</button>' : '') + '</div></td></tr>';
+    }).join('') + '</tbody></table>';
+  }
+  // 🧩 the kinds of players the weak slots need
+  // 🧑‍💼 → the scouting screen's 비서 추천 tab (mod-recruit.js, AI 영입 추천): the slot's type said in the words that tab reads,
+  // so its chips, TOP 5 and FM 검색 guide come from the same engine. Only visible values; nothing is sent to FM.
+  var RC_POS = { GK: '골키퍼', FB: '풀백', WB: '윙백', CB: '센터백', DM: '수비형 미드', CM: '중앙 미드필더', WM: '윙어', W: '윙어', AM: '공격형 미드', ST: '스트라이커' };
+  var RC_ATTR = [[/^(Pace|Acceleration)$/, '빠른'], [/^(Dribbling|Flair)$/, '드리블'], [/^(Heading|JumpingReach|AerialReach)$/, '공중볼'], [/^Finishing$/, '결정력'], [/^(Passing|Vision)$/, '패스'], [/^Crossing$/, '크로스'],
+    [/^(Tackling|Marking)$/, '수비 잘'], [/^(WorkRate|Stamina)$/, '활동량'], [/^LongShots$/, '중거리'], [/^Composure$/, '침착'], [/^Strength$/, '몸싸움'], [/^(Decisions|Anticipation|Positioning)$/, '영리'], [/^Agility$/, '민첩']];
+  var RC_ROLE = [[/inv|iwb|ifb|^n_if$|isw|iow/, '인버티드'], [/^n_tgf$|tcf/, '타깃'], [/^n_ocb$|^n_awb$/, '오버래핑'], [/^n_f9$|^n_dlf$/, '연계'], [/^n_bpcb$|^n_bpgk$|^n_dlp$/, '빌드업'], [/^n_skp$|swcb/, '스위퍼']];
+  function rcText(r, team) {
+    var T = typeFor(r, team), w = [], add = function (x) { if (x && w.indexOf(x) < 0) w.push(x); };
+    RC_ROLE.forEach(function (x) { if (x[0].test(r.r.ip) || x[0].test(r.r.oop)) add(x[1]); });
+    T.rows.slice().sort(function (a, b) { return (b.gap == null ? 0 : b.gap) - (a.gap == null ? 0 : a.gap); }).forEach(function (x) { RC_ATTR.forEach(function (m) { if (m[0].test(x.a)) add(m[1]); }); });
+    var age = /25세/.test(T.age) ? '23세 이하' : /24~28/.test(T.age) ? '전성기' : '';
+    return (w.slice(0, 3).join(' ') + ' ' + (RC_POS[r.s.k] || '') + (age ? ' ' + age : '')).trim();
+  }
+  function toRecruit(d, text) {
+    var done = false, open = function () {
+      if (done) return; done = true; var R = Y.mods.recruit, S0 = Y.state;
+      if (R && R.parse) { try { R.parse(d, text); } catch (e) { } S0.scTab = 'rec'; S0.scMore = false; Y.go('scout'); window.scrollTo(0, 0); return; }
+      // a build without the 비서 추천 tab: the scouting screen, with the words to search
+      try { Y.toast('🧑‍💼', '비서 추천 탭이 아직 없어요', '스카우팅 화면에서 "' + text + '"로 찾아보세요', false); } catch (e) { } Y.go('scout');
+    };
+    if (Y.mods.recruit) open(); else { try { Y.loadMod('recruit', open); } catch (e) { } setTimeout(open, 1500); }
+  }
+  function rcBtn(r, team) { return C0().recruit ? '<button type="button" class="ghost sm tl-rcb" data-tlrc="' + esc(r.s.id) + '" title="' + esc('비서 추천에 "' + rcText(r, team) + '"로 물어봐요') + '">🧑‍💼 비서 추천에서 이 유형 찾기</button>' : ''; }
+  function typesHtml(E) {
+    var list = E.rows.filter(function (r) { return !r.cur || r.cur.x.f < Math.max(58, E.team); }).sort(function (a, b) { return (a.cur ? a.cur.x.f : 0) - (b.cur ? b.cur.x.f : 0); }).slice(0, 6);
+    if (!list.length) return '<p class="empty">모든 자리가 전술에 잘 맞아요. 지금은 보강이 급하지 않아요. 👍</p>';
+    return '<div class="tl-types" style="--tc:' + (list.length <= 4 ? list.length : list.length === 8 ? 4 : 3) + '">' + list.map(function (r) {
+      var T = typeFor(r, E.team), c = r.cur;
+      return '<div class="tl-type"><h4><b class="tl-lab">' + esc(r.s.lab) + '</b>' + esc(T.name) + (T.age ? '<em>' + esc(T.age) + ' 우선</em>' : '') + '</h4><div class="tl-trows">' + T.rows.map(function (x) {
+        var gap = x.gap; return '<div><span>' + esc(x.ko) + '</span><i class="tl-tgt"><u style="width:' + Math.round((x.now || 0) / 20 * 100) + '%"></u><s style="left:' + Math.round(x.tgt / 20 * 100) + '%"></s></i><b class="' + (gap == null ? '' : gap <= 0 ? 'hi' : gap <= 2 ? 'mid' : 'lo') + '">' + (x.now != null ? x.now : '–') + '<small>/' + x.tgt + '+</small></b></div>';
+      }).join('') + '</div><p class="tl-tnow">' + (c ? '지금 ' + esc(Y.lastName(c.pl.name)) + ' ' + Math.round(c.x.f) + '점' : '지금 맞는 선수 없음') + (T.hit ? ' · <span data-tlext="' + esc(T.hit.pl.key) + '">' + srcB(T.hit.pl) + ' ' + esc(T.hit.pl.name) + ' ' + Math.round(T.hit.x.f) + '점</span>이 이 유형이에요' : ' · 후보 풀에 이 유형이 없어요') + '</p>' + rcBtn(r, E.team) + '</div>';
+    }).join('') + '</div><p class="tl-foot">막대 = 지금 주전 능력치 · 세로선 = 목표치 · 목표는 우리 팀 수준에 맞춰 잡아요 (보이는 능력치만)</p>';
+  }
+  // 🅱️ plan B (protect a lead) and plan C (chase the game), for FM's tactic slots 2 and 3
+  function planOf(t, k) {
+    var c = JSON.parse(JSON.stringify(t)), base = STYLES[t.st].ti, ti = { ip: base.ip.map(function (x) { return x.slice(0, 2); }), tr: base.tr.map(function (x) { return x.slice(0, 2); }), oop: base.oop.map(function (x) { return x.slice(0, 2); }) };
+    var put = function (g, n, v) { var r = ti[g].filter(function (x) { return x[0] === n; })[0]; if (r) r[1] = v; else ti[g].push([n, v]); };
+    if (k === 'B') {
+      c.name = '플랜 B · 리드 지키기 (' + t.form + ')'; c.mind = '조심스럽게';
+      slotsOf(t.form).forEach(function (s) { var r = c.roles[s.id]; if (/FB|WB/.test(s.k)) { r.ip = 'n_fbip'; r.oop = 'n_hfb'; } if (/W|WM/.test(s.k)) r.oop = s.k === 'W' ? 'n_twg' : 'n_twm'; if (s.k === 'AM') r.oop = 'n_tam'; if (s.k === 'DM') r.oop = 'n_sdm'; if (s.k === 'CM' && r.ip === 'n_b2b') r.ip = 'n_cmip'; if (s.k === 'ST') r.oop = 'n_tcf'; });
+      put('ip', '템포', '낮게'); put('ip', '시간 끌기', '자주'); put('ip', '최종 3분의1', '공 지키기'); put('tr', '공 뺏겼을 때', '복귀'); put('tr', '공 뺏었을 때', '정비'); put('oop', '수비 형태', '낮은 블록'); put('oop', '수비 라인', '약간 낮게'); put('oop', '압박 강도', '보통');
+      c.when = '1골 차로 앞선 70분 이후 · 원정 강팀전'; c.sub = '지친 윙어 → 활동량 좋은 선수 · 공격수 1명 → 수비형 미드';
+    } else {
+      var one = slotsOf(t.form).filter(function (s) { return s.k === 'ST'; }).length < 2, back3 = /^3/.test(t.form);
+      var f = one ? (back3 ? '3-5-2' : '4-4-2') : t.form; c = newTactic(f, 'wide'); c.name = '플랜 C · 따라가기 (' + f + ')'; c.mind = '공격적';
+      slotsOf(f).forEach(function (s) { var r = c.roles[s.id]; if (/FB|WB/.test(s.k)) r.ip = 'n_awb'; if (s.k === 'CM' && r.ip === 'n_cmip') r.ip = 'n_b2b'; });
+      ti = { ip: STYLES.wide.ti.ip.map(function (x) { return x.slice(0, 2); }), tr: STYLES.wide.ti.tr.map(function (x) { return x.slice(0, 2); }), oop: STYLES.wide.ti.oop.map(function (x) { return x.slice(0, 2); }) };
+      put('ip', '템포', '빠르게'); put('ip', '최종 3분의1', '박스로 빨리'); put('tr', '공 뺏겼을 때', '역압박'); put('oop', '압박 시작선', '높게'); put('oop', '압박 강도', '더 자주');
+      c.when = '지고 있는 60분 이후 · 꼭 이겨야 하는 경기'; c.sub = one ? '수비형 미드 1명 → 공격수 (투톱)' : '풀백 → 윙어 · 지친 미드 → 박스 투 박스';
+    }
+    c.ti = ti; c.plan = k; return c;
+  }
+  function plansHtml(d, t) {
+    var A = evaluate(d, t);
+    return '<div class="tl-plans">' + [['A', '플랜 A · 기본', t, A]].concat(['B', 'C'].map(function (k) { var p = planOf(t, k); return [k, p.name, p, evaluate(d, p)]; })).map(function (x) {
+      var p = x[2], E = x[3], diff = E.rows.filter(function (r) { var o = t.roles[r.s.id]; return !o || o.ip !== r.r.ip || o.oop !== r.r.oop; });
+      return '<div class="tl-plan p' + x[0] + '"><h4><span>' + x[0] + '</span>' + esc(x[1]) + '</h4><div class="tl-pk"><div><small>적합도</small><b class="' + lv(E.team) + '">' + Math.round(E.team) + '</b></div><div><small>사고방식</small><b>' + esc(p.mind || STYLES[t.st].mind) + '</b></div><div><small>바뀐 역할</small><b>' + (x[0] === 'A' ? '–' : diff.length) + '</b></div></div>'
+        + (p.when ? '<p><b>언제</b> ' + esc(p.when) + '</p><p><b>교체</b> ' + esc(p.sub) + '</p>' : '<p>지금 짠 전술 그대로예요. FM 전술 1번 칸.</p>')
+        + (x[0] !== 'A' ? '<div class="tl-pdiff">' + diff.slice(0, 6).map(function (r) { return '<span><em>' + esc(r.s.lab) + '</em>' + esc(roleName(r.r.ip, 1)) + ' / ' + esc(roleName(r.r.oop, 1)) + '</span>'; }).join('') + '</div><button type="button" class="ghost sm" data-tlplan="' + x[0] + '">이 플랜 펼쳐 보기 · FM 전술 ' + (x[0] === 'B' ? 2 : 3) + '번 칸</button>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  // 🎯 set-piece takers from the visible numbers
+  function setHtml(E) {
+    var all = E.P.mine.filter(function (pl) { return !pl.raw.injured && pl.groups.indexOf('GK') < 0; }), xi = E.xiUsed;
+    var pick = function (fn, n) { return all.map(function (pl) { return { pl: pl, v: fn(pl.attrs) }; }).filter(function (x) { return x.v != null; }).sort(function (a, b) { return (b.v + (xi[b.pl.key] ? 0.6 : 0)) - (a.v + (xi[a.pl.key] ? 0.6 : 0)); }).slice(0, n); };
+    var g = function (a, k) { return a[k] == null ? 0 : a[k]; };
+    var B = [['🚩 코너킥', function (a) { return a.Corners == null ? null : g(a, 'Corners') * 0.7 + g(a, 'Technique') * 0.3; }, 2, '코너 · 테크닉', '오른발/왼발은 게임이 안 보여줘서 양쪽 다 이 둘로 맞춰 보세요'],
+      ['🎯 프리킥', function (a) { return a.FreeKicks == null ? null : g(a, 'FreeKicks') * 0.6 + g(a, 'Technique') * 0.2 + g(a, 'LongShots') * 0.2; }, 2, '프리킥 · 테크닉 · 중거리', ''],
+      ['⚪ 페널티킥', function (a) { return a.PenaltyTaking == null ? null : g(a, 'PenaltyTaking') * 0.6 + g(a, 'Composure') * 0.4; }, 3, '페널티 · 침착성', '1·2·3순위'],
+      ['🗼 공중볼 타깃', function (a) { return g(a, 'Heading') * 0.35 + g(a, 'JumpingReach') * 0.35 + g(a, 'Strength') * 0.15 + g(a, 'Bravery') * 0.15; }, 3, '헤딩 · 점프 · 몸싸움 · 용감성', '코너 때 니어·파·박스 중앙에 한 명씩'],
+      ['🤾 롱 스로인', function (a) { return a.LongThrows == null || a.LongThrows < 13 ? null : a.LongThrows; }, 2, '롱 스로인 13+', '']];
+    return '<div class="tl-sets">' + B.map(function (b) {
+      var L = pick(b[1], b[2]);
+      return '<div class="tl-set"><h4>' + b[0] + '<small>' + esc(b[3]) + '</small></h4>' + (L.length ? L.map(function (x, i) { return '<div class="tl-p sm">' + face(x.pl, 'face') + '<span><b>' + (b[2] === 3 && /페널티/.test(b[0]) ? (i + 1) + '. ' : '') + esc(x.pl.name) + (xi[x.pl.key] ? ' <em class="tl-xi">주전</em>' : '') + '</b></span><strong class="' + lv((x.v - 1) / 19 * 100) + '">' + x.v.toFixed(1) + '</strong></div>'; }).join('') : '<p class="empty">해당 선수 없음</p>') + (b[4] ? '<p class="tl-foot">' + esc(b[4]) + '</p>' : '') + '</div>';
+    }).join('') + '</div><p class="tl-foot">🔥 커뮤니티에서는 니어 포스트 코너가 엔진에서 골이 잘 난다는 이야기가 많아요 (검증된 수치는 아니에요).</p>';
+  }
+  // 📊 report card: the matches played while a tactic was marked "쓰는 중" (the manager marks it; FM's own tactic is not read)
+  function matchList(d) {
+    var R = (d.recent || []).filter(function (g) { return g && g.date && g.gf != null; }), X = {};
+    try { (Y.mcStore(d).list || []).forEach(function (r) { var h = r.mineHome != null ? !!r.mineHome : r.home === d.club, a = h ? r.hStats : r.aStats, b = h ? r.aStats : r.hStats; X[String(r.date).slice(0, 10)] = { xf: a && a.ExpectedGoals != null ? +a.ExpectedGoals : null, xa: b && b.ExpectedGoals != null ? +b.ExpectedGoals : null, inc: h ? r.aInc : r.hInc, mine: h ? r.hInc : r.aInc, hs: h ? +r.hs : +r['as'], as: h ? +r['as'] : +r.hs }; }); } catch (e) { }
+    return R.map(function (g) { var x = X[String(g.date).slice(0, 10)] || {}; return { id: g.date + '|' + g.opp, date: String(g.date).slice(0, 10), opp: g.opp, home: g.home, gf: +g.gf, ga: +g.ga, xf: x.xf, xa: x.xa, inc: x.inc, mine: x.mine }; });
+  }
+  function tally(d, s) {
+    var L = matchList(d), ch = false; s.games = s.games || {};
+    if (s.use) L.forEach(function (g) { if (!s.games[g.id] && g.date >= s.use.from) { s.games[g.id] = s.use.name; ch = true; } });
+    if (ch) save(d, s);
+    var by = {}; L.forEach(function (g) { var n = s.games[g.id]; if (!n) return; var o = by[n] = by[n] || { n: n, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, xf: 0, xa: 0, xn: 0, last: [] }; o.p++; o.gf += g.gf; o.ga += g.ga; if (g.gf > g.ga) o.w++; else if (g.gf < g.ga) o.l++; else o.d++; if (g.xf != null && g.xa != null) { o.xf += g.xf; o.xa += g.xa; o.xn++; } o.last.push(g.gf > g.ga ? 'W' : g.gf < g.ga ? 'L' : 'D'); });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.p - a.p; });
+  }
+  function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
+  function cardHtml(d, s, t, E) {
+    var T = tally(d, s), u = s.use, same = u && u.name === t.name;
+    var dd = u ? Math.max(0, days(u.from, d.gameDate) || 0) : 0, gp = u ? (T.filter(function (x) { return x.n === u.name; })[0] || { p: 0 }).p : 0;
+    var nat = E.rows.filter(function (r) { return r.cur && !r.cur.x.off; }).length, fam = u ? Math.min(100, Math.round(dd * 1.6 + gp * 7 + (u.base || 0))) : 0;
+    var famC = '<div class="tl-fam"><h4>🧪 전술 적응 (추정)</h4>' + (u ? '<div class="tl-fam-r"><span>' + esc(u.name) + '</span>' + bar(fam) + '<b class="' + lv(fam) + '">' + fam + '%</b></div><p>쓰기 시작한 지 ' + dd + '일 · ' + gp + '경기 · 원래 포지션 ' + nat + '/11명. FM 전술 화면의 숙련도 막대가 정확한 값이에요. 야고비는 그 값을 읽지 않고 날짜와 경기 수로만 짐작해요.</p>' + (same ? '' : '<p class="tl-warn">⚠️ 지금 연구실의 전술은 FM에서 쓰는 전술과 달라요. 바꾸면 적응이 다시 시작돼요. 역할만 몇 개 바꾸는 건 영향이 작아요.</p>') : '<p>FM에서 이 전술을 쓰기 시작하면 아래 버튼을 눌러 주세요. 그날부터 경기가 이 전술 성적표에 쌓여요.</p>') + '<button type="button" class="ghost sm" data-tluse="1">' + (same ? '✅ 지금 쓰는 전술' : '✅ "' + esc(t.name) + '" 쓰기 시작') + '</button></div>';
+    var rows = T.length ? '<table class="tl-tab sm"><thead><tr><th>전술</th><th>경기</th><th>승-무-패</th><th>승률</th><th>득-실</th><th>xG 득/실 (경기당)</th><th>최근</th></tr></thead><tbody>' + T.map(function (x) { var wr = x.p ? Math.round(x.w / x.p * 100) : 0; return '<tr><td><b>' + esc(x.n) + '</b>' + (u && u.name === x.n ? ' <em class="tl-xi">사용 중</em>' : '') + '</td><td>' + x.p + '</td><td>' + x.w + '-' + x.d + '-' + x.l + '</td><td><b class="' + lv(wr) + '">' + wr + '%</b></td><td>' + x.gf + '-' + x.ga + '</td><td>' + (x.xn ? (x.xf / x.xn).toFixed(2) + ' / ' + (x.xa / x.xn).toFixed(2) : '–') + '</td><td>' + x.last.slice(-5).map(function (r) { return '<i class="tl-f ' + r + '">' + ({ W: '승', D: '무', L: '패' })[r] + '</i>'; }).join('') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="empty">아직 기록된 경기가 없어요. "쓰기 시작"을 누른 뒤 치른 경기부터 쌓여요.</p>';
+    return '<div class="tl-card2">' + famC + '<div><h4>📊 전술별 성적표</h4>' + rows + '</div></div>';
+  }
+  // 🩹 where the goals against come from: minute bands, home/away, goals let in while ahead, xG against
+  function leakHtml(d, t) {
+    var L = matchList(d); if (L.length < 3) return '<p class="empty">경기가 3경기 이상 쌓이면 실점 패턴을 볼 수 있어요.</p>';
+    var band = [0, 0, 0, 0, 0, 0], tot = 0, ahead = 0, known = 0, h = { p: 0, ga: 0 }, a = { p: 0, ga: 0 }, xa = 0, xn = 0, ga = 0;
+    var bi = function (m) { return m <= 15 ? 0 : m <= 30 ? 1 : m <= 45 ? 2 : m <= 60 ? 3 : m <= 75 ? 4 : 5; };
+    L.forEach(function (g) {
+      var o = g.home ? h : a; o.p++; o.ga += g.ga; ga += g.ga; if (g.xa != null) { xa += g.xa; xn++; }
+      var them = (g.inc || []).filter(function (i) { return String(i.type) === '1' || /goal/i.test(String(i.type)); }).map(function (i) { return Y.mcMinute({ time: i.time }) || 0; }), us = (g.mine || []).filter(function (i) { return String(i.type) === '1' || /goal/i.test(String(i.type)); }).map(function (i) { return Y.mcMinute({ time: i.time }) || 0; });
+      if (!them.length) return; known++;
+      them.forEach(function (m) { band[bi(m)]++; tot++; var u = us.filter(function (x) { return x < m; }).length, th = them.filter(function (x) { return x < m; }).length; if (u > th) ahead++; });
+    });
+    var B = ['0-15', '16-30', '31-45', '46-60', '61-75', '76-90+'], mx = Math.max.apply(null, band) || 1, late = tot ? (band[4] + band[5]) / tot : 0;
+    var tips = [];
+    if (tot >= 4 && late >= 0.45) tips.push(['warn', '후반 막판 실점이 많아요', '61분 이후 실점이 ' + Math.round(late * 100) + '%예요. 체력이 떨어지는 시간이에요. 65분 전후 교체와 플랜 B를 미리 정해 두세요.']);
+    if (tot >= 3 && band[0] / tot >= 0.3) tips.push(['warn', '초반 실점이 잦아요', '경기 시작 15분 실점이 ' + Math.round(band[0] / tot * 100) + '%예요. 초반엔 압박 시작선을 한 칸 내려 보세요.']);
+    if (ahead >= 3) tips.push(['warn', '앞서다 실점 ' + ahead + '번', '리드를 잡은 뒤 실점이 많아요. 플랜 B(리드 지키기)를 FM 전술 2번 칸에 넣어 두세요.']);
+    if (h.p >= 2 && a.p >= 2 && a.ga / a.p - h.ga / h.p >= 0.7) tips.push(['info', '원정에서 많이 내줘요', '원정 경기당 ' + (a.ga / a.p).toFixed(1) + '실점 · 홈 ' + (h.ga / h.p).toFixed(1) + '. 원정에선 수비 라인을 한 칸 내리는 걸 추천해요.']);
+    if (xn >= 3) { var xpg = xa / xn, gpg = ga / L.length; tips.push(xpg >= 1.6 ? ['warn', '상대에게 좋은 기회를 많이 줘요', '경기당 상대 xG ' + xpg.toFixed(2) + '. 수비 라인과 압박 강도부터 조정하세요.'] : gpg - xpg >= 0.5 ? ['info', '운이 나쁜 편이에요', '상대 xG ' + xpg.toFixed(2) + '보다 실점 ' + gpg.toFixed(2) + '가 많아요. 골키퍼나 마무리 운 문제일 수 있어요. 전술은 그대로 둬도 돼요.'] : ['good', '수비 구조는 괜찮아요', '경기당 상대 xG ' + xpg.toFixed(2) + ' · 실점 ' + gpg.toFixed(2) + '.']); }
+    if (!tips.length) tips.push(['good', '뚜렷한 실점 패턴은 없어요', L.length + '경기 기준이에요.']);
+    return '<div class="tl-leak"><div><h4>⏱️ 시간대별 실점 <small>' + (known ? known + '경기의 골 기록 기준' : '골 시간 기록이 아직 없어요') + '</small></h4><div class="tl-bands">' + band.map(function (n, i) { return '<div><i style="height:' + Math.round(n / mx * 100) + '%" class="' + (i >= 4 && n === mx ? 'lo' : '') + '"></i><b>' + n + '</b><small>' + B[i] + '</small></div>'; }).join('') + '</div><div class="tl-hk"><span>홈 경기당 <b>' + (h.p ? (h.ga / h.p).toFixed(1) : '–') + '</b>실점</span><span>원정 경기당 <b>' + (a.p ? (a.ga / a.p).toFixed(1) : '–') + '</b>실점</span><span>앞서다 실점 <b>' + ahead + '</b>번</span><span>상대 xG <b>' + (xn ? (xa / xn).toFixed(2) : '–') + '</b>/경기</span></div></div><div class="tl-chk">' + tips.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div></div>';
+  }
+  // 🌱 the academy players' road into this tactic: best slot, the gap to the starter, what to train
+  function youthHtml(E) {
+    var Ls = E.P.youth.map(function (pl) {
+      var best = null; E.rows.forEach(function (r) { var x = fitSlot(pl, r.s, r.r); if (x && !x.off && (!best || x.f > best.x.f)) best = { r: r, x: x }; });
+      if (!best) return null; var st = best.r.cur, R1 = Y.SC_ROLES[best.r.r.ip] || [];
+      var gaps = (R1[3] || []).map(function (a) { var me = pl.attrs[a], th = st ? st.pl.attrs[a] : null; return me != null && th != null && th > me ? { a: a, me: me, th: th, g: th - me } : null; }).filter(Boolean).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
+      return { pl: pl, b: best, st: st, gaps: gaps, gap: st ? st.x.f - best.x.f : -99 };
+    }).filter(Boolean).sort(function (a, b) { return a.gap - b.gap; }).slice(0, 8);
+    if (!Ls.length) return '<p class="empty">능력치가 보이는 아카데미 선수가 아직 없어요. 유소년 화면을 한 번 열면 채워져요.</p>';
+    return '<table class="tl-tab sm"><thead><tr><th>유망주</th><th>이 전술에서 목표 자리</th><th>지금</th><th>주전과 차이</th><th>더 키울 능력치 (주전 기준)</th><th>개인 훈련</th></tr></thead><tbody>' + Ls.map(function (x) {
+      return '<tr><td><div class="tl-p sm">' + face(x.pl, 'face') + '<span><b>' + esc(x.pl.name) + '</b><small>' + (x.pl.age || '?') + '세 · ' + esc(x.pl.groups[0]) + '</small></span></div></td><td><b class="tl-lab">' + esc(x.b.r.s.lab) + '</b>' + esc(roleName(x.b.r.r.ip, 1)) + '</td><td><b class="' + lv(x.b.x.f) + '">' + Math.round(x.b.x.f) + '</b></td><td>' + (x.st ? (x.gap <= 0 ? '<b class="hi">이미 앞서요</b>' : '<b class="' + (x.gap <= 6 ? 'mid' : 'lo') + '">−' + Math.round(x.gap) + '</b> <small>' + esc(Y.lastName(x.st.pl.name)) + '</small>') : '–') + '</td><td>' + (x.gaps.map(function (g) { return '<em class="tl-gap">' + esc(Y.attrKo ? Y.attrKo(g.a) : g.a) + ' ' + g.me + '<u>→' + g.th + '</u></em>'; }).join('') || '<small class="tl-none">–</small>') + '</td><td><small>' + esc(roleName(x.b.r.r.ip, 1)) + ' 역할 훈련</small></td></tr>';
+    }).join('') + '</tbody></table><p class="tl-foot">성장 예측이 아니라 지금 보이는 능력치 차이예요. 숨은 잠재력은 읽지 않아요.</p>';
+  }
+  // 🔥 the meta: what testers and the community use (summarised from public pages; see the sources)
+  var META = {
+    forms: [['3-4-3 DM → 수비 시 5-2-3', '2.28', 'FM27 27.1.1 · metaFM 테스트 1위 전술'], ['2-5-3 DM', '2.20', 'FM27 27.1.1 · 모양별 2위'], ['2-4-1-3 DM', '2.19', 'FM27 27.1.1 · 모양별 3위'], ['3-3-3-1 DM → 5-2-3', '2.01', 'FM27 27.0.1 · 105개 전술 테스트 1위'], ['4-3-3 DM (4백 최고)', '1.84', 'FM27 27.0.1'], ['4-2-3-1 (4백)', '1.79', 'FM27 27.0.1']],
+    facts: ['상위 10개 전술이 모두 공 있을 때 3백 · 공 없을 때 5백이에요 (FM27 27.0.1 테스트).', '잘 나가는 전술은 공을 덜 갖고 (점유 ~42%), 실점은 적게, 좋은 기회는 많이 만들어요.', '프리미어리그 AI 감독 69%가 4-2-3-1 DM 와이드를 써요 (metaFM).', '27.1.1 패치로 엔진이 바뀌어 예전 결과는 낡았어요. 1~5위 차이는 아주 작아요.'],
+    ti: [['역압박 (공 뺏겼을 때)', 5909], ['템포 빠르게', 4870], ['역습 (공 뺏었을 때)', 4833], ['짧은 패스', 4808], ['상대 GK 짧은 패스 막기', 4328], ['박스까지 끌고 들어가기', 4325], ['수비에서부터 빌드업', 4254], ['약간 넓게', 3896], ['아주 강한 압박', 2592]],
+    roles: [['딥라잉 플레이메이커', 2519], ['인사이드 포워드', 2392], ['볼 플레잉 키퍼', 2126], ['볼 플레잉 센터백', 1688], ['센터백', 1569], ['박스 투 박스', 1525], ['풀백', 1474], ['윙어', 1063]],
+    strong: ['어드밴스드 윙백', '채널 미드필더', '오버래핑 센터백', '인사이드 포워드', '딥라잉 플레이메이커', '인버티드 윙백', '수비 시: 드로핑 DM + 프레싱 풀백 · 스토핑 + 커버링 CB'],
+    attrs: [['속도 · 가속', '엔진이 크게 쳐 주는 능력치 (커뮤니티 공통 의견)'], ['체력 · 활동량', '강한 압박은 팀 평균 13~15+'], ['수비수 속도', '높은 라인은 12+'], ['헤딩', '높은 크로스 위주면 타깃 16+'], ['패스 · 침착성', '압박 뚫고 빌드업은 13+']],
+    src: [['metaFM (FM27 27.1.1 실시간 순위)', 'https://metafm.net/'], ['Ingenuity: FM27 전술 테스트', 'https://ingenuityfantasy.com/feature-articles/fm27-best-tactics-tested/'], ['fm26tactics: FM-Arena 기반 메타', 'https://www.fm26tactics.com/meta'], ['FootballGPT: 저장 전술 8,363개 통계', 'https://footballgpt.co/fm/meta/FM26'], ['fmscout: FM26 팀 지침 정리', 'https://www.fmscout.com/a-fm26-team-instructions-guide.html']]
+  };
+  function metaHtml(t, E, ti) {
+    var back3 = slotsOf(t.form).filter(function (s) { return s.k === 'CB'; }).length >= 3 || E.rows.some(function (r) { return /n_ifb|n_invfb|n_iwb|n_invwb/.test(r.r.ip); });
+    var strongN = E.rows.filter(function (r) { return META_ROLES[r.r.ip] || META_ROLES[r.r.oop]; }).length, hotN = 0; ['ip', 'tr', 'oop'].forEach(function (k) { ti[k].forEach(function (x) { if (metaHot(x[1])) hotN++; }); });
+    var mx = META.ti[0][1], mr = META.roles[0][1];
+    return '<div class="tl-meta"><div class="tl-meta-me"><h4>우리 전술과 메타</h4><div class="tl-pk"><div><small>공 있을 때 3백</small><b class="' + (back3 ? 'hi' : 'mid') + '">' + (back3 ? '예' : '아니오') + '</b></div><div><small>메타 역할</small><b>' + strongN + '<small>/11</small></b></div><div><small>많이 쓰는 지침</small><b>' + hotN + '</b></div></div><p>' + (back3 ? '공 있을 때 3명이 뒤에 남는 구조라 요즘 상위 전술과 같은 뼈대예요.' : '요즘 상위 전술은 공 있을 때 3백이에요. 풀백 한 명을 인사이드 풀백으로 바꾸면 비슷해져요.') + '</p><h4 style="margin-top:10px">⚙️ 엔진이 중시하는 능력치</h4>' + META.attrs.map(function (x) { return '<div class="tl-mrow"><span>' + esc(x[0]) + '<small>' + esc(x[1]) + '</small></span></div>'; }).join('') + '</div>'
+      + '<div><h4>🏆 테스트 상위 모양 <small>경기당 승점</small></h4>' + META.forms.map(function (f) { return '<div class="tl-mrow"><span>' + esc(f[0]) + '<small>' + esc(f[2]) + '</small></span><b>' + f[1] + '</b></div>'; }).join('') + '<h4 style="margin-top:10px">💡 알아 둘 것</h4>' + META.facts.map(function (x) { return '<p class="tl-fact">· ' + esc(x) + '</p>'; }).join('') + '</div>'
+      + '<div><h4>🔥 많이 쓰는 팀 지침 <small>저장 전술 수</small></h4>' + META.ti.map(function (x) { return '<div class="tl-mbar"><span>' + esc(x[0]) + '</span><i><u style="width:' + Math.round(x[1] / mx * 100) + '%"></u></i><b>' + x[1].toLocaleString() + '</b></div>'; }).join('') + '</div>'
+      + '<div><h4>🔥 많이 쓰는 역할</h4>' + META.roles.map(function (x) { return '<div class="tl-mbar"><span>' + esc(x[0]) + '</span><i><u style="width:' + Math.round(x[1] / mr * 100) + '%"></u></i><b>' + x[1].toLocaleString() + '</b></div>'; }).join('') + '<h4 style="margin-top:8px">💪 테스트에서 강한 역할</h4><p class="tl-tags">' + META.strong.map(function (x) { return '<em>' + esc(x) + '</em>'; }).join('') + '</p></div>'
+      + '</div>'
+      + '<p class="tl-foot">출처 (2026년 11~12월에 읽고 요약): ' + META.src.map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + ' · 엔진 버전마다 결과가 달라요.</p>';
+  }
+  // 🆚 the next opponent: a plan from the table (their place, goals for and against, form) — FM shows no line-up before the day
+  function oppPlan(d) {
+    var g = (d.next || [])[0]; if (!g) return null;
+    var P = Y.mods.paper; if (!P) { Y.loadMod('paper', function () { S.oppTry = (S.oppTry || 0) + 1; if (S.oppTry < 3) redraw(); }); return null; }
+    var B = null; try { B = P.build(d); } catch (e) { B = null; } var oi = B && B.oppInfo, row = oi && oi.row; if (!row) return { g: g, none: 1 };
+    var me = (d.table || []).filter(function (x) { return x.mine; })[0] || {}, pl = Math.max(1, +row.played || 0), gf = (+row.gf || 0) / pl, ga = (+row.ga || 0) / pl;
+    var diff = (me.pos || 10) - (row.pos || 10), strong = diff >= 6 || (gf >= 1.9 && diff >= 2), weak = diff <= -6 || ga >= 1.8;
+    var st = strong ? (g.home ? 'counter' : 'block') : weak ? (g.home ? 'press' : 'possess') : null, why = [], tw = [];
+    if (strong) why.push('상대가 ' + row.pos + '위로 우리보다 ' + Math.abs(diff) + '계단 위' + (gf >= 1.9 ? ' · 경기당 ' + gf.toFixed(1) + '골' : ''));
+    if (weak) why.push('상대가 ' + row.pos + '위' + (ga >= 1.8 ? ' · 경기당 ' + ga.toFixed(1) + '실점' : ''));
+    if (gf >= 1.8) tw.push(['수비 라인', '약간 낮게', '득점력 높은 상대']);
+    if (ga >= 1.6) tw.push(['최종 3분의1', '박스로 빨리', '실점이 많은 상대']);
+    var lw = String(row.form || '').slice(-5), losing = (lw.match(/L|패/g) || []).length;
+    if (losing >= 3) tw.push(['압박 시작선', '높게', '최근 5경기 ' + losing + '패 · 자신감이 떨어진 상대']);
+    if (!g.home && strong) tw.push(['시간 끌기', '후반에 자주', '원정 강팀전']);
+    var m = g.meetings || [], mw = m.filter(function (x) { return x.res === 'W'; }).length;
+    var rec = st ? recommend(d).filter(function (x) { return x.st === st; })[0] : null;
+    return { g: g, row: row, gf: gf, ga: ga, st: st, form: rec ? rec.form : null, fit: rec ? rec.team : null, why: why, tw: tw, oi: oi, meet: m.length ? m.length + '번 만나 ' + mw + '승' : '' };
+  }
+  function oppHtml(d) {
+    var O = oppPlan(d); if (!O) return '';
+    if (O.none) return '<div class="card tl-opp"><h3>🆚 ' + esc(O.g.opp) + '전 맞춤<small>' + (O.g.home ? '홈' : '원정') + '</small></h3><p class="empty">상대 순위 정보가 아직 없어요.</p></div>';
+    return '<div class="card tl-opp"><h3>🆚 ' + esc(O.g.opp) + '전 맞춤<small>' + (O.g.home ? '홈' : '원정') + ' · ' + esc(String(O.g.date || '').slice(5).replace('-', '.')) + (O.meet ? ' · ' + esc(O.meet) : '') + '</small></h3>'
+      + '<div class="tl-pk"><div><small>상대 순위</small><b>' + O.row.pos + '위</b></div><div><small>경기당 득점</small><b class="' + (O.gf >= 1.8 ? 'lo' : '') + '">' + O.gf.toFixed(1) + '</b></div><div><small>경기당 실점</small><b class="' + (O.ga >= 1.6 ? 'hi' : '') + '">' + O.ga.toFixed(1) + '</b></div></div>'
+      + (O.st ? '<p class="tl-opp-r">비서 추천 <b>' + esc(O.form + ' ' + STYLES[O.st].n) + '</b> · 적합도 ' + Math.round(O.fit) + '<br><small>' + esc(O.why.join(' · ')) + '</small></p>' : '<p class="tl-opp-r">비슷한 수준이에요. 지금 전술 그대로 가도 돼요.</p>')
+      + (O.tw.length ? '<div class="tl-tw">' + O.tw.map(function (x) { return '<span><b>' + esc(x[0]) + '</b> ' + esc(x[1]) + '<small>' + esc(x[2]) + '</small></span>'; }).join('') + '</div>' : '')
+      + (O.oi && O.oi.weak && O.oi.weak.length ? '<p class="tl-foot">약점: ' + esc(O.oi.weak.slice(0, 2).join(' · ')) + '</p>' : '')
+      + (O.st ? '<button type="button" class="ghost sm" data-tlopp="' + O.form + '|' + O.st + '">' + esc(O.g.opp) + '전 플랜 펼쳐 보기</button>' : '') + '</div>';
+  }
+  // The role picker for the slot picked on the pitch: every role FM27 offers there, with our best man's fit for each.
+  function picker(d, t, E) {
+    var r = E.rows.filter(function (x) { return x.s.id === S.sel; })[0]; if (!r) return '';
+    var grp = KIND[r.s.k][1], P = E.P.mine;
+    var list = function (ph) {
+      return Object.keys(Y.SC_ROLES).filter(function (k) { var x = Y.SC_ROLES[k]; return x[2] === ph && x[1].indexOf(grp) >= 0; }).map(function (k) {
+        var best = null; P.forEach(function (pl) { var tr = {}; tr[ph] = k; tr[ph === 'ip' ? 'oop' : 'ip'] = r.r[ph === 'ip' ? 'oop' : 'ip']; var x = fitSlot(pl, r.s, tr); if (x && (!best || x.f > best.f)) best = { f: x.f, pl: pl }; });
+        var on = r.r[ph] === k;
+        return '<button type="button" class="tl-role' + (on ? ' on' : '') + '" data-tlrole="' + ph + '|' + k + '"><span>' + esc(roleName(k, 1)) + '</span>' + (best ? '<small>' + esc(Y.lastName(best.pl.name)) + '</small><b class="' + lv(best.f) + '">' + Math.round(best.f) + '</b>' : '<small>–</small>') + '</button>';
+      }).join('');
+    };
+    return '<div class="card tl-pick"><h3>✏️ ' + esc(r.s.lab) + ' 역할 고르기<small>숫자 = 그 역할에 가장 잘 맞는 우리 선수의 적합도</small><button type="button" class="tl-x" data-tlsel="">✕</button></h3><div class="tl-pick-g"><div><h4>공 있을 때</h4>' + list('ip') + '</div><div><h4>공 없을 때</h4>' + list('oop') + '</div></div></div>';
+  }
+  function styleBars(d, t) {
+    var rec = recommend(d), by = {};
+    rec.forEach(function (x) { if (!by[x.st] || x.score > by[x.st].score) by[x.st] = x; });
+    var top = rec[0];
+    return '<div class="card tl-sty"><h3>🧭 우리 스쿼드와 스타일 궁합<small>6개 스타일 × 11개 포메이션을 모두 맞춰 본 결과</small></h3>' + STYLE_ORDER.map(function (k) {
+      var x = by[k]; if (!x) return '';
+      return '<button type="button" class="tl-strow' + (t.st === k && t.form === x.form ? ' on' : '') + (top && top === x ? ' best' : '') + '" data-tlrec="' + x.form + '|' + k + '"><span>' + STYLES[k].ic + ' <b>' + STYLES[k].n + '</b><small>' + x.form + '</small></span>' + bar(x.score) + '<strong class="' + lv(x.score) + '">' + Math.round(x.score) + '</strong>' + (top === x ? '<em>추천</em>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function chatBox(d, s, E) {
+    var ai = aiOn(d), lines = say(d, s.cur, E), busy = !!s.pend;
+    var log = s.chat.slice(-8).map(function (m) { return '<div class="tl-msg ' + (m.w === 'me' ? 'me' : 'co') + '">' + (m.w === 'me' ? '' : (Y.coachAv ? Y.coachAv('sm') : '')) + '<p>' + m.t + (m.ai ? ' <span class="aip-tag">AI</span>' : '') + '</p></div>' + (m.follow && m.follow.length ? '<div class="tl-chips">' + m.follow.map(function (f) { return '<button type="button" data-tlsay="' + esc(f) + '">' + esc(f) + '</button>'; }).join('') + '</div>' : ''); }).join('');
+    var st = ai && s.pend && Y.mods.ai.chatState ? Y.mods.ai.chatState(s.pend) : '';
+    return '<div class="card tl-chat"><div class="tl-chat-h">' + (Y.coachAv ? Y.coachAv('') : '') + '<div><b>' + esc(Y.coachName ? Y.coachName() : '비서') + '</b><small>전술 같이 짜기' + (ai ? ' · AI 연결됨' : '') + '</small></div></div>'
+      + '<div class="tl-msgs"><div class="tl-msg co now">' + (Y.coachAv ? Y.coachAv('sm') : '') + '<p>' + lines.join(' ') + '</p></div>' + log + (busy ? '<div class="tl-msg co"><p class="tl-typing">' + (st === 'queued' ? '다른 글 다음 차례로 기다리는 중…' : '전술 짜는 중…') + '<i></i><i></i><i></i></p></div>' : '') + '</div>'
+      + '<div class="tl-chips">' + ['지금 스쿼드에 맞게 추천해 줘', '역습 위주로 투톱', '점유하면서 압박', '쓰리백으로 바꿔 줘', '수비적으로 잠그기'].map(function (q) { return '<button type="button" data-tlsay="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>'
+      + '<form class="tl-in"><input type="text" maxlength="200" data-tlin="1" placeholder="' + (ai ? '예: 왼쪽은 윙백이 올라가고 오른쪽은 안으로 좁히는 4-2-3-1' : '예: 4-4-2 역습, 쓰리백 점유, 롱볼 타깃형') + '"' + (busy ? ' disabled' : '') + '><button type="submit" class="primary"' + (busy ? ' disabled' : '') + '>보내기</button></form></div>';
+  }
+  var TABS = [['xi', '👥 자리별 선수 · 개인 지침'], ['type', '🧩 필요한 선수 유형'], ['plan', '🅱️ 플랜 B · C'], ['set', '🎯 세트피스'], ['card', '📊 성적표 · 적응'], ['leak', '🩹 실점 패턴'], ['youth', '🌱 유스 성장 경로'], ['roles', '🎭 선수별 역할 추천'], ['meta', '🔥 FM 메타']];
+  function guide(t, E, ti) {
+    var lines = ['FM 전술 화면에서 이렇게 맞추면 돼요 (' + t.name + ')', '1. 포메이션: ' + t.form, '2. 사고방식: ' + (t.mind || STYLES[t.st].mind)];
+    E.rows.forEach(function (r, i) { var pi = C0().pi ? piFor(r) : []; lines.push((i + 3) + '. ' + r.s.lab + ' · 공 있을 때 ' + roleName(r.r.ip, 1) + ' · 공 없을 때 ' + roleName(r.r.oop, 1) + (r.cur ? ' · ' + r.cur.pl.name : '') + (pi.length ? ' · 개인 지침: ' + pi.map(function (x) { return x[0]; }).join(', ') : '')); });
+    [['ip', '공 있을 때'], ['tr', '전환'], ['oop', '공 없을 때']].forEach(function (h) { lines.push('[' + h[1] + '] ' + ti[h[0]].map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ')); });
+    return lines;
+  }
+  function html(d) {
+    S.cfg = null; var CF = C0();
+    if (!CF.on) return '<div class="card tl-offc"><h3>🧠 전술 연구실이 꺼져 있어요</h3><p class="empty">설정에서 끄면 왼쪽 메뉴와 비서 채팅의 "전술 같이 짜기"가 숨어요.</p><button type="button" class="primary" data-tlon="1">다시 켜기</button> <button type="button" class="ghost" data-tlcfg="1">⚙️ 설정 열기</button></div>';
+    if (!d || !d.club) return '<div class="card"><p class="empty">세이브를 읽으면 전술 연구실이 열려요.</p></div>';
+    var s = load(d);
+    if (s.pend) { S.pend = s.pend; if (aiTake(d, s)) s = load(d); }
+    var t = s.cur, E = evaluate(d, t), C = checks(d, t, E), sf = styleFit(E, t.st), ST = STYLES[t.st], ti = t.plan ? { ip: t.ti.ip, tr: t.ti.tr, oop: t.ti.oop } : CF.ti ? tiAdvice(t, E) : { ip: t.ti.ip.map(function (x) { return x.slice(0, 2); }), tr: t.ti.tr.map(function (x) { return x.slice(0, 2); }), oop: t.ti.oop.map(function (x) { return x.slice(0, 2); }) };
+    var noAttr = !E.P.mine.length;
+    var head = '<div class="card tl-head"><div class="tl-ttl"><span class="tl-kick">🧠 전술 연구실 · 비서와 같이</span><h2>' + esc(t.name) + '</h2><p>' + esc(ST.sum) + '</p></div>'
+      + '<div class="tl-kpi"><div><span>팀 적합도</span><b class="' + lv(E.team) + '">' + Math.round(E.team) + '<em>' + grade(E.team) + '</em></b></div><div><span>스타일 궁합</span><b class="' + lv(sf) + '">' + (sf != null ? Math.round(sf) : '–') + '</b></div><div><span>약한 자리</span><b class="' + (E.weak.length ? 'lo' : 'hi') + '">' + E.weak.length + '</b></div><div><span>보강 후보</span><b>' + E.rows.reduce(function (n, r) { return n + r.ext.length; }, 0) + '</b></div></div>'
+      + '<div class="tl-ctl"><div class="tl-forms">' + Object.keys(FORMS).map(function (f) { return '<button type="button" data-tlform="' + f + '" class="' + (t.form === f ? 'on' : '') + '">' + f + '</button>'; }).join('') + '</div>'
+      + '<div class="tl-stys">' + STYLE_ORDER.map(function (k) { return '<button type="button" data-tlst="' + k + '" class="' + (t.st === k && !t.plan ? 'on' : '') + '">' + STYLES[k].ic + ' ' + STYLES[k].n + '</button>'; }).join('') + '<span class="tl-mind">사고방식 · ' + esc(t.mind || ST.mind) + '</span>' + ST.chips.map(function (c) { return '<span class="tl-chip">' + esc(c) + '</span>'; }).join('') + '</div>'
+      + '<div class="tl-slots"><small>내 전술</small><button type="button" data-tlpreset="a">① 4-2-3-1</button><button type="button" data-tlpreset="b">② 4-3-3</button>' + s.saved.map(function (x, i) { return '<button type="button" data-tlload="' + i + '" title="' + esc(x.name) + '">' + esc(x.name.length > 14 ? x.name.slice(0, 13) + '…' : x.name) + '</button>'; }).join('') + '<button type="button" class="ghost" data-tlsave="1">💾 저장</button>' + (s.prev ? '<button type="button" class="ghost" data-tlundo="1">↩ 되돌리기</button>' : '') + '<button type="button" class="ghost" data-tlguide="1">📋 FM에 옮기는 법</button><button type="button" class="ghost" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ FM에 옮겼어요') + '</button><button type="button" class="ghost tl-hcfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></div></div></div>';
+    if (noAttr) return head + '<div class="card"><p class="empty">선수 능력치를 아직 못 받았어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p></div>';
+    var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
+    var gd = S.guide ? '<div class="card tl-guide"><h3>📋 FM에 옮기는 법<small>야고비는 FM에 직접 보내지 않아요 · FM 전술 화면에서 순서대로 맞추세요</small><button type="button" class="ghost sm" data-tlcopy="1">복사</button><button type="button" class="tl-x" data-tlguide="0">✕</button></h3><ol>' + guide(t, E, ti).slice(1).map(function (l) { return '<li>' + esc(l.replace(/^\d+\.\s*/, '')) + '</li>'; }).join('') + '</ol></div>' : '';
+    var tab = S.tab || 'xi', body = '';
+    try { body = tab === 'type' ? typesHtml(E) : tab === 'plan' ? plansHtml(d, t) : tab === 'set' ? setHtml(E) : tab === 'card' ? cardHtml(d, s, t, E) : tab === 'leak' ? leakHtml(d, t) : tab === 'youth' ? youthHtml(E) : tab === 'roles' ? rolesHtml(E) : tab === 'meta' ? metaHtml(t, E, ti) : rowsTable(E); } catch (e) { Y.diag && Y.diag('tactic.' + tab, e); body = '<p class="empty">이 탭을 그리지 못했어요.</p>'; }
+    var opp = ''; if (CF.opp) { try { opp = oppHtml(d); } catch (e) { opp = ''; } } if (!CF.checks) chk = '';
+    var tabs = TABS.filter(function (x) { return (x[0] !== 'meta' || CF.meta) && (x[0] !== 'youth' || CF.youth) && (x[0] !== 'roles' || CF.roles); }); if (!tabs.some(function (x) { return x[0] === tab; })) { tab = 'xi'; body = rowsTable(E); }
+    if (CF.move && CF.autoplay && !S.autoDone) { S.autoDone = 1; setTimeout(function () { if (!S.play) play(true); }, 400); }
+    return '<div class="tl-wrap">' + head + gd
+      + '<div class="tl-main"><div class="tl-left">' + (CF.move ? pitch(t, E, ti) : pitch(t, E, ti).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + tiCards(t, ti) + '</div><div class="tl-right">' + chatBox(d, s, E) + (S.sel ? picker(d, t, E) : '') + opp + chk + styleBars(d, t) + '</div></div>'
+      + '<div class="card tl-rows"><div class="tl-tabs">' + tabs.map(function (x) { return '<button type="button" data-tltab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + (tab === 'xi' ? '<p class="tl-foot">🔭 스카우팅 풀 · 🌱 아카데미 · 숫자 = 역할 적합도 (공 있을 때 60% + 없을 때 40%) · 🔥 많이 쓰는 역할 · 보이는 능력치만</p>' : '') + body + '</div></div>';
+  }
+  // ▶ the movement: base → with the ball → base → without it, by moving the nodes (no redraw)
+  function applyMode(mode) {
+    S.mode = mode; var v = document.getElementById('view-tactic'); if (!v) return; var p = v.querySelector('.tl-pitch'); if (!p) return;
+    p.className = 'tl-pitch m-' + mode; var mv0 = v.querySelector('.tl-mvs'); if (mv0) mv0.className = 'tl-mvs m-' + mode; var k = mode === 'ip' ? 'data-i' : mode === 'oop' ? 'data-o' : 'data-b';
+    [].forEach.call(p.querySelectorAll('.tl-node'), function (n) { var xy = (n.getAttribute(k) || '').split(','); if (xy.length === 2) { n.style.left = xy[0] + '%'; n.style.top = xy[1] + '%'; } });
+    [].forEach.call(v.querySelectorAll('[data-tlmode]'), function (b) { b.classList.toggle('on', b.getAttribute('data-tlmode') === mode); });
+  }
+  function play(on) {
+    clearInterval(S.playT); S.play = !!on; var b = document.querySelector('[data-tlplay]'); if (b) { b.classList.toggle('on', S.play); b.textContent = S.play ? '⏸ 멈춤' : '▶ 움직임 재생'; }
+    if (!on) return; var seq = ['ip', 'base', 'oop', 'base'], i = 0; applyMode(seq[i]);
+    S.playT = setInterval(function () { if (!document.querySelector('#view-tactic.on .tl-pitch')) { play(false); return; } i = (i + 1) % seq.length; applyMode(seq[i]); }, 1900);
+  }
+  function redraw() { var v = document.getElementById('view-tactic'), d = Y.state.data; if (!v || !d) return; var f = document.activeElement, val = f && f.hasAttribute && f.hasAttribute('data-tlin') ? f.value : null; v.innerHTML = html(d); v._yagobiHtml = null; if (val != null) { var i = v.querySelector('[data-tlin]'); if (i) { i.value = val; i.focus(); } } var m = v.querySelector('.tl-msgs'); if (m) m.scrollTop = m.scrollHeight; }
+
+  // ── clicks ──
+  document.addEventListener('click', function (e) {
+    var v = document.getElementById('view-tactic'); if (!v || !v.contains(e.target)) return;
+    var d = Y.state.data; if (!d) return; var s = load(d), b;
+    if ((b = e.target.closest('[data-tlform]'))) { var f = b.getAttribute('data-tlform'); push(s, newTactic(f, s.cur.st)); S.sel = null; save(d, s); redraw(); return; }
+    if ((b = e.target.closest('[data-tlst]'))) { push(s, newTactic(s.cur.form, b.getAttribute('data-tlst'))); save(d, s); redraw(); return; }
+    if ((b = e.target.closest('[data-tlrec]'))) { var p = b.getAttribute('data-tlrec').split('|'); push(s, newTactic(p[0], p[1])); S.sel = null; s.chat.push({ w: 'co', t: '<b>' + p[0] + ' ' + STYLES[p[1]].n + '</b>으로 바꿨어요.' }); save(d, s); redraw(); return; }
+    if ((b = e.target.closest('[data-tlpreset]'))) { push(s, b.getAttribute('data-tlpreset') === 'a' ? mineA() : mineB()); S.sel = null; save(d, s); redraw(); return; }
+    if ((b = e.target.closest('[data-tlload]'))) { var x = s.saved[+b.getAttribute('data-tlload')]; if (x) { push(s, JSON.parse(JSON.stringify(x))); S.sel = null; save(d, s); redraw(); } return; }
+    if (e.target.closest('[data-tlsave]')) { var c = JSON.parse(JSON.stringify(s.cur)); s.saved = s.saved.filter(function (y) { return y.name !== c.name; }); s.saved.unshift(c); s.saved = s.saved.slice(0, 3); save(d, s); Y.toast('💾', '전술을 저장했어요', c.name + ' · 최근 3개까지 남아요'); redraw(); return; }
+    if (e.target.closest('[data-tlundo]')) { if (s.prev) { var t0 = s.cur; s.cur = s.prev; s.prev = t0; save(d, s); redraw(); } return; }
+    if ((b = e.target.closest('[data-tlguide]'))) { S.guide = b.getAttribute('data-tlguide') !== '0'; redraw(); return; }
+    if (e.target.closest('[data-tlcopy]')) { var E0 = evaluate(d, s.cur), txt = guide(s.cur, E0, s.cur.plan ? s.cur.ti : tiAdvice(s.cur, E0)).join('\n'); try { navigator.clipboard.writeText(txt); Y.toast('📋', '복사했어요', 'FM 옆에 메모로 띄워 두고 따라 하세요'); } catch (er) { } return; }
+    if ((b = e.target.closest('[data-tlrr]'))) { var q0 = b.getAttribute('data-tlrr').split('|'); if (s.cur.roles[q0[0]]) { s.prev = JSON.parse(JSON.stringify(s.cur)); s.cur.roles[q0[0]][q0[1]] = q0[2]; if (!/ · 수정$/.test(s.cur.name)) s.cur.name += ' · 수정'; if (s.use && s.use.name === s.cur.name.replace(/ · 수정$/, '')) s.use.name = s.cur.name; save(d, s); redraw(); } return; }
+    if ((b = e.target.closest('[data-tlrole]'))) { var q = b.getAttribute('data-tlrole').split('|'); if (S.sel && s.cur.roles[S.sel]) { s.prev = JSON.parse(JSON.stringify(s.cur)); s.cur.roles[S.sel][q[0]] = q[1]; if (!/ · 수정$/.test(s.cur.name)) s.cur.name += ' · 수정'; if (s.use && s.use.name === s.cur.name.replace(/ · 수정$/, '')) s.use.name = s.cur.name; save(d, s); redraw(); } return; }
+    if ((b = e.target.closest('[data-tlsel]'))) { S.sel = b.getAttribute('data-tlsel') || null; redraw(); return; }
+    if ((b = e.target.closest('[data-tlsay]'))) { if (!s.pend) talk(d, b.getAttribute('data-tlsay')); else redraw(); return; }
+    if ((b = e.target.closest('[data-tlrc]'))) { var E0 = evaluate(d, s.cur), r0 = E0.rows.filter(function (x) { return x.s.id === b.getAttribute('data-tlrc'); })[0]; if (r0) toRecruit(d, rcText(r0, E0.team)); return; }
+    if (e.target.closest('[data-tlcfg]')) { try { Y.openSettings('tactic'); } catch (er) { } return; }
+    if (e.target.closest('[data-tlon]')) { try { Y.tacSet('on', 1); } catch (er) { } redraw(); return; }
+    if ((b = e.target.closest('[data-tlext]'))) { var k = b.getAttribute('data-tlext'); try { if (k.charAt(0) === 'y') Y.go('youth'); else Y.scOpen(k); } catch (er) { } return; }
+    if ((b = e.target.closest('[data-tlmode]'))) { play(false); applyMode(b.getAttribute('data-tlmode')); return; }
+    if (e.target.closest('[data-tlplay]')) { play(!S.play); return; }
+    if ((b = e.target.closest('[data-tltab]'))) { S.tab = b.getAttribute('data-tltab'); redraw(); return; }
+    if ((b = e.target.closest('[data-tlplan]'))) { push(s, planOf(s.cur, b.getAttribute('data-tlplan'))); S.sel = null; save(d, s); redraw(); window.scrollTo(0, 0); return; }
+    if ((b = e.target.closest('[data-tlopp]'))) { var o = b.getAttribute('data-tlopp').split('|'), g = (d.next || [])[0]; push(s, newTactic(o[0], o[1], (g ? g.opp + '전 ' : '') + o[0] + ' ' + STYLES[o[1]].n)); S.sel = null; s.chat.push({ w: 'co', t: (g ? esc(g.opp) + '전에 맞춰 ' : '') + '<b>' + o[0] + ' ' + STYLES[o[1]].n + '</b>으로 짜 봤어요.' }); save(d, s); redraw(); return; }
+    if (e.target.closest('[data-tluse]')) { var n0 = s.cur.name, same = s.use && s.use.name === n0; if (!same) { s.use = { name: n0, from: String(d.gameDate || '').slice(0, 10), base: s.use && s.use.form === s.cur.form ? 40 : 0, form: s.cur.form }; save(d, s); Y.toast('✅', 'FM에서 쓰는 전술로 표시했어요', n0 + ' · 오늘부터 경기가 성적표에 쌓여요'); } S.tab = 'card'; redraw(); return; }
+    if ((b = e.target.closest('[data-tlslot]')) && !e.target.closest('[data-pid]')) { var id = b.getAttribute('data-tlslot'); S.sel = S.sel === id ? null : id; redraw(); return; }
+  });
+  document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('.tl-in'); if (!f) return; e.preventDefault(); var i = f.querySelector('input'), d = Y.state.data; if (d && i && i.value.trim()) { var q = i.value; i.value = ''; talk(d, q); } });
+
+  // ── styles (own sheet, so app.css stays untouched) ──
+  (function () {
+    if (document.getElementById('tl-css')) return; var c = document.createElement('style'); c.id = 'tl-css';
+    c.textContent = [
+      '.tl-wrap{display:grid;gap:14px}',
+      '.tl-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:center}',
+      '.tl-kick{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.02em}.tl-ttl h2{margin:2px 0 2px;font-size:22px;letter-spacing:-.01em}.tl-ttl p{margin:0;color:var(--muted);font-size:13px}',
+      '.tl-kpi{display:grid;grid-template-columns:repeat(4,minmax(82px,1fr));gap:8px}.tl-kpi div{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:7px 10px}.tl-kpi span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}.tl-kpi b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}.tl-kpi em{font-style:normal;font-size:12px;margin-left:4px;opacity:.8}',
+      '.tl-ctl{grid-column:1/-1;display:grid;gap:8px}.tl-forms,.tl-stys,.tl-slots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
+      '.tl-ctl button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;color:var(--muted)}.tl-ctl button.on{background:rgba(var(--acc-rgb),.16);border-color:rgba(var(--acc-rgb),.6);color:var(--ink)}.tl-ctl button:hover{color:var(--ink)}',
+      '.tl-slots small{color:var(--faint);font-weight:800;margin-right:2px}.tl-mind,.tl-chip{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid rgba(63,191,127,.45);color:#7fe0ad}.tl-chip{border-color:rgba(var(--acc-rgb),.45);color:var(--acc)}',
+      '.tl-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);gap:14px;align-items:start}.tl-left,.tl-right{display:grid;gap:14px;min-width:0}',
+      '.tl-pitch{position:relative;aspect-ratio:100/112;min-height:640px;border-radius:14px;background:repeating-linear-gradient(180deg,#17402c 0 9%,#1a4831 9% 18%);border:1px solid #24593f;overflow:hidden}',
+      '.tl-pitch svg{position:absolute;inset:0;width:100%;height:100%}.tl-pitch .ln{fill:none;stroke:rgba(255,255,255,.22);stroke-width:.35;vector-effect:non-scaling-stroke}',
+      '.tl-node{position:absolute;transform:translate(-50%,-34%);display:grid;justify-items:center;gap:1px;background:none;border:0;padding:0;width:19%;color:#fff;text-align:center}',
+      '.tl-dot{position:relative;width:46px;height:46px;border-radius:50%;background:#e9eef5;border:3px solid #3fbf7f;display:grid;place-items:center;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35)}',
+      '.tl-dot img.face,.tl-dot .initials{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;font-size:13px;display:grid;place-items:center;color:#24303f;font-weight:800}',
+      '.tl-dot b{white-space:nowrap;position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:900;background:rgba(10,16,24,.85);color:#fff;padding:0 5px;border-radius:6px;line-height:14px}',
+      '.tl-node.hi .tl-dot{border-color:#3fbf7f}.tl-node.ok .tl-dot{border-color:#9bd35a}.tl-node.mid .tl-dot{border-color:#f0b23c}.tl-node.lo .tl-dot,.tl-node.na .tl-dot{border-color:#e5604f}.tl-node.sel .tl-dot{box-shadow:0 0 0 3px rgba(var(--acc-rgb),.9),0 2px 8px rgba(0,0,0,.35)}.tl-node.off .tl-dot{border-style:dashed}',
+      '.tl-nm{font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.tl-nm i{font-style:normal;font-size:11px;padding:0 4px;border-radius:5px;background:rgba(0,0,0,.45);margin-left:2px}.tl-nm i.no{color:#ffb4a8}',
+      '.tl-ip,.tl-oop{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl-ip{font-size:11.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}.tl-oop{font-size:10.5px;color:#d8e1ec;background:rgba(10,16,24,.62);border-radius:6px;padding:0 6px}',
+      '.tl-key{position:absolute;left:8px;top:6px;font-size:10.5px;color:#d8e1ec;background:rgba(10,16,24,.6);border-radius:6px;padding:1px 7px}',
+      '.tl-ti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tl-tic{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-tic h4{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:6px}.tl-tic h4 i{width:8px;height:8px;border-radius:50%}.tl-tic h4 i.g{background:#3fbf7f}.tl-tic h4 i.o{background:#f0b23c}.tl-tic h4 i.b{background:#5b9cf0}',
+      '.tl-tic div{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-top:1px solid var(--hair)}.tl-tic div span{color:var(--muted)}.tl-tic div b{text-align:right}',
+      '.tl-chat{display:grid;gap:8px}.tl-chat-h{display:flex;align-items:center;gap:10px}.tl-chat-h b{display:block;font-size:15px}.tl-chat-h small{color:var(--muted);font-size:12px}',
+      '.tl-msgs{display:grid;gap:7px;max-height:300px;overflow:auto;padding-right:2px}.tl-msg{display:flex;gap:7px;align-items:flex-start}.tl-msg p{margin:0;padding:7px 11px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.55}.tl-msg.me{justify-content:flex-end}.tl-msg.me p{background:rgba(var(--acc-rgb),.18)}.tl-msg .co-av{flex:none;width:28px;height:28px}',
+      '.tl-link{border:0;background:none;color:var(--acc);font-weight:800;padding:0;text-decoration:underline}',
+      '.tl-chips{display:flex;flex-wrap:wrap;gap:5px}.tl-chips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}.tl-chips button:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.5)}',
+      '.tl-in{display:flex;gap:6px}.tl-in input{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;font:inherit;font-size:13px}',
+      '.tl-typing i{display:inline-block;width:5px;height:5px;margin-left:3px;border-radius:50%;background:var(--muted);animation:pulse 1.2s infinite}',
+      '.tl-chk{display:grid;gap:6px}.tl-c{display:grid;gap:1px;padding:6px 10px;border-radius:9px;border-left:3px solid var(--line);background:var(--soft)}.tl-c b{font-size:12.5px}.tl-c span{font-size:12px;color:var(--muted)}.tl-c.warn{border-color:var(--warn)}.tl-c.good{border-color:var(--ok)}.tl-c.info{border-color:#5b9cf0}',
+      '.tl-sty{display:grid;gap:5px}.tl-strow{display:grid;grid-template-columns:150px 1fr 34px auto;gap:8px;align-items:center;border:1px solid transparent;background:none;border-radius:9px;padding:4px 6px;text-align:left}.tl-strow:hover,.tl-strow.on{background:var(--soft);border-color:var(--line)}.tl-strow span b{font-size:12.5px}.tl-strow span small{margin-left:5px;color:var(--faint);font-size:11px}.tl-strow strong{text-align:right;font-variant-numeric:tabular-nums}.tl-strow em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--on-acc);background:var(--acc);border-radius:6px;padding:0 6px}',
+      '.tl-bar{display:block;height:6px;border-radius:4px;background:var(--hair);overflow:hidden}.tl-bar u{display:block;height:100%;border-radius:4px;background:var(--muted)}.tl-bar.hi u{background:#3fbf7f}.tl-bar.ok u{background:#9bd35a}.tl-bar.mid u{background:#f0b23c}.tl-bar.lo u{background:#e5604f}',
+      'b.hi,strong.hi{color:#3fbf7f}b.ok,strong.ok{color:#9bd35a}b.mid,strong.mid{color:#f0b23c}b.lo,strong.lo{color:#e5604f}',
+      '.tl-tab{width:100%;border-collapse:collapse;font-size:12.5px}.tl-tab th{text-align:left;color:var(--faint);font-size:11.5px;font-weight:800;padding:4px 8px;border-bottom:1px solid var(--line)}.tl-tab td{padding:5px 8px;border-bottom:1px solid var(--hair);vertical-align:middle}.tl-tab tr{cursor:pointer}.tl-tab tr:hover td,.tl-tab tr.sel td{background:var(--soft)}',
+      '.tl-lab{display:inline-block;min-width:34px;font-size:11px;font-weight:900;text-align:center;border-radius:6px;background:var(--soft);border:1px solid var(--line);padding:1px 4px;margin-right:6px}.tl-rl{display:inline-grid;vertical-align:middle;font-weight:700}.tl-rl small{color:var(--faint);font-weight:600;font-size:11px}',
+      '.tl-p{display:grid;grid-template-columns:30px minmax(0,1fr) 30px 60px;gap:8px;align-items:center}.tl-p img.face,.tl-p .initials,.tl-mini img.face,.tl-mini .initials{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--soft);font-size:10px;display:inline-grid;place-items:center}.tl-p b{font-size:12.5px}.tl-p small{display:block;color:var(--faint);font-size:11px}.tl-p strong{font-size:16px;text-align:right;font-variant-numeric:tabular-nums}',
+      '.tl-off{font-style:normal;font-size:10px;color:var(--warn);border:1px solid rgba(240,178,60,.5);border-radius:5px;padding:0 4px}',
+      '.tl-minis{display:flex;flex-wrap:wrap;gap:4px}.tl-mini{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 8px 1px 1px;font-size:12px;white-space:nowrap}.tl-mini img.face,.tl-mini .initials{width:22px;height:22px}.tl-mini i{font-style:normal;font-size:10.5px;font-weight:900;color:#3fbf7f}.tl-mini.up{color:var(--ink);border-color:rgba(63,191,127,.45);cursor:pointer}.tl-src{font-style:normal;margin-left:4px}.tl-none{color:var(--faint)}',
+      '.tl-pick h3,.tl-guide h3,.tl-chk h3,.tl-sty h3,.tl-rows h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.tl-x{margin-left:auto;border:0;background:none;color:var(--muted)}',
+      '.tl-pick-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tl-pick h4{margin:0 0 5px;font-size:12px;color:var(--muted)}.tl-role{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:6px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:3px 7px;font-size:12px}.tl-role small{color:var(--faint);font-size:11px}.tl-role b{text-align:right}.tl-role:hover{background:var(--soft)}.tl-role.on{background:rgba(var(--acc-rgb),.16);border-color:rgba(var(--acc-rgb),.5)}',
+      '.tl-guide ol{margin:0;padding-left:20px;columns:2;column-gap:28px;font-size:12.5px}.tl-guide li{break-inside:avoid;padding:1px 0}',
+      '.tl-pwrap{display:grid;gap:8px}.tl-pbar{display:flex;flex-wrap:wrap;gap:6px}.tl-pbar button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;color:var(--muted)}.tl-pbar button small{margin-left:4px;font-weight:900;color:var(--acc)}.tl-pbar button.on{background:rgba(var(--acc-rgb),.16);border-color:rgba(var(--acc-rgb),.6);color:var(--ink)}.tl-pbar .tl-play{margin-left:auto;background:var(--acc);color:var(--on-acc);border-color:var(--acc)}.tl-pbar .tl-play.on{background:var(--soft);color:var(--ink)}',
+      '.tl-node{transition:left .9s cubic-bezier(.45,.05,.3,1),top .9s cubic-bezier(.45,.05,.3,1)}',
+      '.tl-pitch .ar{stroke-width:.5;stroke-dasharray:1.4 1.1;vector-effect:non-scaling-stroke;opacity:0;transition:opacity .5s}.tl-pitch .ad{opacity:0;transition:opacity .5s}.tl-pitch .a-ip{stroke:#f2c14e;fill:#f2c14e}.tl-pitch .a-oop{stroke:#7fb4ff;fill:#7fb4ff}.tl-pitch.m-ip .a-ip,.tl-pitch.m-oop .a-oop{opacity:.95}.tl-pitch .ar{stroke-width:2}',
+      '.tl-mv{display:none;flex-wrap:wrap;gap:4px;align-items:center}.tl-mvs.m-ip .tl-mv-ip,.tl-mvs.m-oop .tl-mv-oop,.tl-mvs.m-base .tl-mv{display:flex}.tl-mvs.m-base .tl-mv-oop{margin-top:4px}.tl-mv b{font-size:12px;margin-right:2px}.tl-mv span{font-size:11.5px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px}.tl-mv em{font-style:normal;font-weight:900;color:#d9a520;margin-right:3px}.tl-mv-oop em{color:#5b9cf0}',
+      '.tl-mvnote{margin:0;font-size:11px;color:var(--faint)}',
+      '.tl-tin{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:800;color:var(--acc)}.tl-tic div.ch{flex-wrap:wrap;background:rgba(var(--acc-rgb),.07);border-radius:6px;padding:3px 5px}.tl-tic div.ch b{color:var(--acc)}.tl-tic div s{display:block;font-size:10.5px;color:var(--faint);font-weight:600}.tl-tic div small{flex-basis:100%;font-size:10.5px;color:var(--muted)}.tl-hot{font-style:normal;font-size:10.5px}',
+      '.tl-pis{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}.tl-pis em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink);background:rgba(91,156,240,.14);border:1px solid rgba(91,156,240,.35);border-radius:6px;padding:0 5px}.tl-pis u{text-decoration:none;color:var(--faint);font-weight:600;margin-left:2px}',
+      '.tl-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}.tl-tabs button{border:0;background:none;border-radius:8px;padding:5px 11px;font-size:13px;font-weight:800;color:var(--muted)}.tl-tabs button.on{background:rgba(var(--acc-rgb),.16);color:var(--ink)}.tl-tabs button:hover{color:var(--ink)}',
+      '.tl-foot{margin:6px 0 0;font-size:11.5px;color:var(--faint)}.tl-foot a{color:var(--muted)}',
+      '.tl-types{display:grid;grid-template-columns:repeat(var(--tc,3),minmax(0,1fr));gap:10px}@media(max-width:1100px){.tl-types{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.tl-types{grid-template-columns:1fr}}.tl-type{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-type h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tl-type h4 em{font-style:normal;margin-left:auto;font-size:11px;color:var(--warn);font-weight:800}',
+      '.tl-trows div{display:grid;grid-template-columns:72px 1fr 46px;gap:8px;align-items:center;font-size:12px;padding:2px 0}.tl-trows b{text-align:right;font-variant-numeric:tabular-nums}.tl-trows b small{color:var(--faint);font-weight:600}.tl-tgt{position:relative;height:7px;border-radius:4px;background:var(--hair)}.tl-tgt u{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--muted)}.tl-tgt s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}.tl-tnow{margin:6px 0 0;font-size:12px;color:var(--muted)}.tl-tnow span{color:var(--ink);font-weight:700;cursor:pointer}',
+      '.tl-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tl-plan{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;align-content:start}.tl-plan h4{margin:0;font-size:13.5px;display:flex;gap:7px;align-items:center}.tl-plan h4 span{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:900;background:var(--acc);color:var(--on-acc)}.tl-plan.pB h4 span{background:#5b9cf0;color:#fff}.tl-plan.pC h4 span{background:#e5604f;color:#fff}.tl-plan p{margin:0;font-size:12px;color:var(--muted)}.tl-plan p b{color:var(--ink);margin-right:4px}',
+      '.tl-pk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tl-pk div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}.tl-pk small{display:block;font-size:10.5px;color:var(--faint);font-weight:700}.tl-pk b{font-size:16px;font-weight:900}.tl-pk b small{display:inline;font-size:11px}',
+      '.tl-pdiff{display:flex;flex-wrap:wrap;gap:4px}.tl-pdiff span{font-size:11px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px}.tl-pdiff em{font-style:normal;font-weight:900;margin-right:4px}',
+      '.tl-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.tl-set{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:5px;align-content:start}.tl-set h4{margin:0;font-size:13px}.tl-set h4 small{display:block;font-size:11px;color:var(--faint);font-weight:600}.tl-p.sm{grid-template-columns:26px minmax(0,1fr) 42px}.tl-p.sm strong{white-space:nowrap;text-align:right}.tl-p.sm img.face,.tl-p.sm .initials{width:24px;height:24px}.tl-rrs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.tl-rr{font-size:10.5px;font-weight:700;border:1px solid rgba(255,190,60,.45);background:rgba(255,190,60,.08);color:var(--warn);border-radius:6px;padding:1px 6px;cursor:pointer}.tl-rr b{color:var(--ok)}.tl-rr:hover{background:rgba(255,190,60,.18)}.tl-roles td:first-child{width:190px;min-width:190px}.tl-roles .tl-p.sm{grid-template-columns:26px minmax(0,1fr)}.tl-roles .tl-p.sm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.tl-roles{table-layout:fixed;width:100%}.tl-roles td{white-space:normal}.tl-roles th:first-child{width:190px}.tl-roles th:last-child{width:240px}.tl-roles .tl-rc{line-height:1.2}.tl-roles .tl-rc em{display:inline-block;font-style:normal;font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin:2px 4px 2px 0}.tl-roles .tl-rc em.now{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.tl-roles .tl-rc em b{margin-left:2px}.tl-ok{color:var(--ok)}.tl-rcb{margin-top:6px;justify-self:start}.tl-rcm{font-size:11px;font-weight:700;border:1px dashed var(--line);background:transparent;color:var(--acc);border-radius:7px;padding:2px 7px;cursor:pointer;white-space:nowrap}.tl-rcm:hover{border-style:solid}.tl-pwrap.no-move .tl-pbar,.tl-pwrap.no-move .tl-mvs,.tl-pwrap.no-move .tl-mvnote,.tl-pwrap.no-move .ar,.tl-pwrap.no-move .ad{display:none}.tl-offc{display:grid;gap:10px;justify-items:start;padding:22px}.tl-hcfg{margin-left:6px}.tl-xi{font-style:normal;font-size:10px;color:var(--ok);border:1px solid rgba(63,191,127,.45);border-radius:5px;padding:0 4px}',
+      '.tl-card2{display:grid;grid-template-columns:minmax(260px,.8fr) 1.6fr;gap:14px}.tl-card2 h4,.tl-leak h4,.tl-meta h4{margin:0 0 6px;font-size:13px}.tl-card2 h4 small,.tl-leak h4 small,.tl-meta h4 small{font-weight:600;color:var(--faint);font-size:11px;margin-left:4px}.tl-fam{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;align-content:start}.tl-fam p{margin:0;font-size:12px;color:var(--muted)}.tl-fam-r{display:grid;grid-template-columns:minmax(0,1fr) 90px 40px;gap:8px;align-items:center;font-size:12.5px;font-weight:700}.tl-warn{color:var(--warn)!important}',
+      '.tl-tab.sm td,.tl-tab.sm th{padding:4px 7px}.tl-f{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;font-size:10px;font-weight:900;margin-right:2px;color:#fff;background:var(--draw)}.tl-f.W{background:var(--win)}.tl-f.L{background:var(--loss)}',
+      '.tl-leak{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}.tl-bands{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:130px;align-items:end}.tl-bands div{display:grid;grid-template-rows:1fr auto auto;height:100%;justify-items:center;gap:2px}.tl-bands i{align-self:end;width:70%;min-height:3px;border-radius:5px 5px 2px 2px;background:#5b9cf0}.tl-bands i.lo{background:var(--bad)}.tl-bands b{font-size:13px}.tl-bands small{font-size:10.5px;color:var(--faint)}.tl-hk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tl-hk span{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px 9px;color:var(--muted)}.tl-hk b{color:var(--ink)}',
+      '.tl-gap{font-style:normal;font-size:11px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:3px;white-space:nowrap}.tl-gap u{text-decoration:none;color:var(--ok);font-weight:800;margin-left:2px}',
+      '.tl-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:stretch}.tl-meta>div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-meta-me p{margin:6px 0 0;font-size:12px;color:var(--muted)}.tl-mrow{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--hair);font-size:12.5px}.tl-mrow span small{display:block;font-size:10.5px;color:var(--faint)}.tl-mrow b{font-size:15px;color:var(--acc)}',
+      '.tl-mbar{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 44px;gap:6px;align-items:center;font-size:12px;padding:2px 0}.tl-mbar i{height:6px;border-radius:4px;background:var(--hair);overflow:hidden}.tl-mbar u{display:block;height:100%;background:#f0b23c}.tl-mbar b{text-align:right;font-size:11px;color:var(--muted)}.tl-tags{display:flex;flex-wrap:wrap;gap:4px;margin:0}.tl-tags em{font-style:normal;font-size:11.5px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 7px}.tl-fact{margin:2px 0;font-size:12px;color:var(--muted)}',
+      '.tl-opp{display:grid;gap:8px}.tl-opp-r{margin:0;font-size:13px}.tl-opp-r small{color:var(--faint)}.tl-tw{display:grid;gap:4px}.tl-tw span{font-size:12px;background:var(--soft);border-radius:8px;padding:4px 9px}.tl-tw small{display:block;font-size:10.5px;color:var(--faint)}',
+      '@media (max-width:1100px){.tl-plans,.tl-card2,.tl-leak{grid-template-columns:1fr}}',
+      '@media (max-width:1380px){.tl-main{grid-template-columns:1fr}.tl-left{grid-template-columns:minmax(0,600px) minmax(0,1fr);align-items:start}.tl-left .tl-ti{grid-template-columns:1fr}}@media (max-width:900px){.tl-left{grid-template-columns:1fr}.tl-pitch{min-height:560px}}@media (max-width:1100px){.tl-head{grid-template-columns:1fr}.tl-guide ol{columns:1}}',
+      '@media (max-width:640px){.tl-ti{grid-template-columns:1fr}.tl-kpi{grid-template-columns:repeat(2,1fr)}.tl-tab th:nth-child(3),.tl-tab td:nth-child(3){display:none}}'
+    ].join('\n');
+    document.head.appendChild(c);
+  })();
+
+  Y.mods.tactic = { html: html, evaluate: evaluate, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
+})();

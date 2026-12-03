@@ -143,9 +143,9 @@
     if (A.slots.some(function (x) { return x.moved; })) {
       var nb = {}; A.slots.forEach(function (x) { var c = CELLS[x.cell]; if (c) nb[c.band] = (nb[c.band] || 0) + 1; });
       var back = (nb.D || 0) + A.slots.filter(function (x) { return x.cell === 'DM-L' || x.cell === 'DM-R'; }).length;
-      var side = function (L) { return A.slots.some(function (x) { var c = CELLS[x.cell]; return c && c.lane === L && c.band !== 'GK'; }); };
+      var laneHas = function (L) { return A.slots.some(function (x) { var c = CELLS[x.cell]; return c && c.lane === L && c.band !== 'GK'; }); };
       if (back < 3) w.push(['d', '📐 수비 라인이 ' + back + '명뿐이에요']);
-      if (!side('L') || !side('R')) w.push(['w', '📐 ' + (!side('L') ? '왼쪽' : '오른쪽') + ' 측면에 아무도 없어요 · 비대칭이면 괜찮아요']);
+      if (!laneHas('L') || !laneHas('R')) w.push(['w', '📐 ' + (!laneHas('L') ? '왼쪽' : '오른쪽') + ' 측면에 아무도 없어요 · 비대칭이면 괜찮아요']);
       if (!(nb.ST || 0) && !(nb.AM || 0)) w.push(['w', '📐 앞선에 아무도 없어요']);
     }
     A.slots.forEach(function (sl) {
