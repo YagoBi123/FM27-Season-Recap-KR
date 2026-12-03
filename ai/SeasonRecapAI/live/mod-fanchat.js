@@ -434,7 +434,7 @@
   }
   function tick(d) {
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
-    if (!m || !m.live) { aiPre(d); if (C && !C.over && C.prev) finish(); return; }
+    if (!m || !m.live) { aiPre(d); if (C && !C.over && C.prev) finish(); if (C && C.qf) qfTry(d); return; }
     if (!c.on) return;
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
     var rpMin = parseInt(String(m.time || ''), 10) || 0, rpPaid = function () { try { if (FC && FC.paid && FC.paid[id]) return true; var s0 = shop(); return !!(s0 && s0.last && s0.last.id === id); } catch (e) { return false; } };   /* replay-v1 */
@@ -543,7 +543,19 @@
     highlight('🏁', '경기 종료 ' + s.us + '-' + s.ts); setTimeout(function () { fcSave(true); }, 30000);
   }
   function fcPin(k) { if (!k || k === FC_KEY) return; try { fcSave(true); } catch (e) { } FC_KEY = k; FC = Y.loadJson(k, null) || {}; FC.fans = FC.fans || {}; if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; } }
-  function finish() { if (TIMER && !LEAD) { if (C) C.over = true; return; } if (C) { C.over = true; try { if (C.ctx && C.ctx.fk) fcPin(C.ctx.fk); } catch (e) { } if (C.snap && C.snap.min >= 85 && !C.lost) {   /* edge-v1: a match FM lost mid-way never settles */   /* wallet-v3: FM may already show another save; pay the match's own save */ try { if (C.pso && !C.snap.pso) C.snap.pso = C.pso; econSettle(C.snap); } catch (e) { } } } fcSave(true); stSave(true); }
+  // pr122-c: kicked off live, then 즉결 (instant result) before 85': FM's own result settles it at the 즉결 rate (30%).
+  function qfTry(d) {
+    if (!C || C.settled || !C.qf || C.lost) { if (C) C.qf = 0; return; } if (TIMER && !LEAD) return;
+    if (Date.now() - C.qf > 180000) { C.qf = 0; fcLog('quick: no result for ' + C.id); return; }
+    var day = String(C.id || '').split('|')[0].slice(0, 10), g = (d && d.recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day; })[0];
+    if (!g || g.gf == null || g.ga == null) return;
+    C.qf = 0; var s = {}; Object.keys(C.snap || {}).forEach(function (k) { s[k] = C.snap[k]; }); s.us = +g.gf || 0; s.ts = +g.ga || 0; s.pso = 0; s.min = 90; C.snap = s;
+    var E = C.econ; if (!E || !E.T) { fcLog('quick: no econ'); return; }
+    C.quick = 1; C.econ = { T: E.T * 0.3, parts: E.parts }; try { if (!noPay()) sys('mod', '⚡ 즉결로 끝난 경기 · ' + s.us + '-' + s.ts + ' · 즉결 정산(30%)', { raw: 1 }, 0); econSettle(s); } catch (e) { Y.diag('fanchat', e); } finally { C.econ = E; }
+    fcLog('quick: settled ' + C.id + ' ' + s.us + '-' + s.ts + ' donSum ' + (C.donSum || 0)); fcSave(true); stSave(true);
+  }
+  function fcLog(t) { try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[fanchat] ' + t }).catch(function () { }); } catch (e) { } }
+  function finish() { if (TIMER && !LEAD) { if (C) C.over = true; return; } if (C) { C.over = true; try { if (C.ctx && C.ctx.fk) fcPin(C.ctx.fk); } catch (e) { } if (C.snap && C.snap.min < 85 && !C.lost && !C.settled && C.prev) C.qf = Date.now();   /* pr122-c: maybe 즉결 */ if (C.snap && C.snap.min >= 85 && !C.lost) {   /* edge-v1: a match FM lost mid-way never settles */   /* wallet-v3: FM may already show another save; pay the match's own save */ try { if (C.pso && !C.snap.pso) C.snap.pso = C.pso; econSettle(C.snap); } catch (e) { } } } fcSave(true); stSave(true); }
   // jacob ("채팅이 리셋하는 경우들이 있다"): Yagobi reloads its page now and then (F5, an update). The match's chat is
   // kept in the browser and picked up again, so the same people carry on instead of a fresh room "joining at 70'".
   var ST_KEY = 'yagobi.fcstate', ST_AT = 0;
@@ -594,7 +606,7 @@
     if (!leadOk()) { if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && R0.mid !== C.mid) { stApply(R0); paint(); } } return; }
     if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1) { stApply(R1); C.q = []; } try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
     if (!c.on) { C.q = []; return; }
-    if (!C.over && Y.state && Y.state.fails >= 3) { C.lost = 1; return; }   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
+    if (!C.over && Y.state && Y.state.fails >= 1) { if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
     while (C.q.length && C.q[0].at <= now && out < 4) { emit(C.q.shift()); out++; }
     // quiet spells: someone always has something to say
     if (!C.over && now >= C.nextIdle && C.q.length < 3 && C.snap) {

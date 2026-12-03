@@ -3665,7 +3665,27 @@
   // Notes kept per save (career + club + season), so two saves never mix.
   function saveKey(d, what) { return 'yagobi.' + what + '.' + (d.career ? d.career + '|' : '') + (d.club || '') + '|' + (d.season || ''); }
   function loadJson(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; } }
-  function saveJson(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { } }
+  function saveJson(key, value) { var v; try { v = JSON.stringify(value); localStorage.setItem(key, v); } catch (e) { if (v != null) sjRetry(key, v, e); } }
+  // pr122-a: localStorage full. Free space step by step and try again; never wallets, fan clubs, achievements or scores.
+  var SJ = { log: {} };
+  function sjLog(t) { try { diagNote('[storage] ' + t); if (SJ.log[t]) return; SJ.log[t] = 1; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + t + (isOverlay ? ' (ov)' : '') }).catch(function () { }); } catch (e) { } }
+  function sjKeys() { var o = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k) o.push(k); } } catch (e) { } return o; }
+  function sjSize() { var t = 0, top = []; sjKeys().forEach(function (k) { var n = 0; try { n = k.length + (localStorage.getItem(k) || '').length; } catch (e) { } t += n; top.push([k, n]); }); top.sort(function (a, b) { return b[1] - a[1]; }); return { kb: Math.round(t * 2 / 1024), top: top.slice(0, 8).map(function (x) { return x[0].slice(0, 48) + ' ' + Math.round(x[1] * 2 / 1024) + 'KB'; }) }; }
+  function sjSlim(k, keepN) { try { var S = JSON.parse(localStorage.getItem(k) || 'null'); if (!S || !Array.isArray(S.list)) return 0; var n = 0; S.list.forEach(function (r, i) { if (!r || i < keepN) return; ['pts', 'ev', 'hMen', 'aMen', 'pg'].forEach(function (f) { if (r[f] != null) { delete r[f]; n++; } }); }); if (n) localStorage.setItem(k, JSON.stringify(S)); return n; } catch (e) { return 0; } }
+  function sjRetry(key, v, err) {
+    var cur = ''; try { cur = state.data ? careerKey(state.data, 'matches') : ''; } catch (e) { }
+    var steps = [
+      ['caches', function () { sjKeys().forEach(function (k) { if (k !== key && (k.indexOf('yagobi.yphoto.') === 0 || k === 'yagobi.fcfeed' || k === 'yagobi.cofeed')) try { localStorage.removeItem(k); } catch (e) { } }); }],
+      ['old careers', function () { sjKeys().forEach(function (k) { if (k !== key && k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 10); }); }],
+      ['this career', function () { if (cur && cur !== key) sjSlim(cur, 30); }],
+      ['old odds', function () { var sea = ''; try { sea = String(state.data.season || ''); } catch (e) { } sjKeys().forEach(function (k) { if (k !== key && k.indexOf('yagobi.odds.') === 0 && (!sea || k.slice(-sea.length) !== sea)) try { localStorage.removeItem(k); } catch (e) { } }); }]
+    ];
+    var before = sjSize();
+    for (var i = 0; i < steps.length; i++) { try { steps[i][1](); } catch (e) { } try { localStorage.setItem(key, v); sjLog('full (' + before.kb + 'KB) -> freed by ' + steps[i][0] + ', saved ' + key.slice(0, 40)); return true; } catch (e) { } }
+    sjLog('full (' + before.kb + 'KB), could not save ' + key.slice(0, 40) + ' (' + Math.round(v.length * 2 / 1024) + 'KB) · top: ' + before.top.join(', ') + ' · ' + String(err && err.name || err).slice(0, 40));
+    return false;
+  }
+  setTimeout(function () { try { if (isOverlay) return; var z = sjSize(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + z.kb + 'KB · ' + z.top.slice(0, 5).join(', ') }).catch(function () { }); } catch (e) { } }, 4000);
   function pctText(p) { return p == null ? '–' : p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '1% 미만' : Math.round(p * 100) + '%'; }
   function bar(p, cls) { return '<div class="bar ' + (cls || '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((p || 0) * 100))) + '%"></i></div>'; }
 
@@ -5293,6 +5313,7 @@
     saveJson(key, got);
     return got;
   }
+  var YCEL = {};
   function checkYagobiAch(d, quiet) {
     var got = yEarned(d), changed = false;
     yAch.forEach(function (a) {
@@ -5302,6 +5323,7 @@
       got[a.id] = d.gameDate || true; changed = true;
       if (!quiet) {
         var x = { name: a.name, tier: a.tier, detail: a.how, category: 'Yagobi 업적 · ' + a.cat, first: false, view: a.cat.indexOf('유소년') === 0 ? 'youth' : 'ach' };
+        var yk = yAchKey(d) + '|' + a.id; if (YCEL[yk]) return; YCEL[yk] = 1;   // pr122-b: once per session, even if the save fails
         rememberAch(d, x); if (achPopOn()) celebrate(x);
       }
     });
