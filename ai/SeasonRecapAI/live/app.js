@@ -15848,7 +15848,7 @@
       var sea = pastSea(d, j.y, j.s); if (!sea || order.some(function (k) { return seasons[k].season === sea; })) return;
       var pos = parseInt(String(j.pos || '').replace(/[^\d]/g, ''), 10) || null, l = j.club === d.club ? lg[j.y] : null;
       if (!pos && l && l.pos) pos = l.pos;
-      var tr = String(j.trophies || '').trim(), names = /^\d+$/.test(tr) ? Array.apply(null, Array(Math.min(20, +tr))).map(function () { return '트로피'; }) : tr.split(/,\s*|\n/).filter(function (t) { return t && !/^[-–0]$/.test(t); });
+      var names = pastJobTrophies(j);
       var x = put(sea, j.club || '');
       x.pre = 1;
       x.cs = { season: sea, club: j.club, division: j.div || (l && l.comp) || '', position: pos ? pos + '위' : '', trophies: names.join(', '), outcome: l && l.fate || '', pre: 1 };
@@ -15863,12 +15863,12 @@
     order.sort(function (a, b) { return seasonSortKey(seasons[b].season) - seasonSortKey(seasons[a].season); });
     if (!order.length) return '<div class="card"><p class="empty">첫 시즌을 치르면 감독 연대기가 쓰이기 시작해요.</p></div>';
     // Career totals.
-    var W = 0, D = 0, L = 0, GF = 0, GA = 0, clubs = [], trophies = 0, champs = 0, ups = 0, best = null;
+    var W = 0, D = 0, L = 0, GF = 0, GA = 0, clubs = [], trophies = 0, champs = 0, ups = 0, best = null, preTro = 0;
     order.forEach(function (k) { var x = seasons[k], ln = x.ln || {}, c = x.c || {}, w = ln.won != null ? ln.won : c.w, dr = ln.drawn != null ? ln.drawn : c.dr, l = ln.lost != null ? ln.lost : c.l; W += w || 0; D += dr || 0; L += l || 0; GF += (ln.gf != null ? ln.gf : c.gf) || 0; GA += (ln.ga != null ? ln.ga : c.ga) || 0;
-      if (x.club && clubs.indexOf(x.club) < 0) clubs.push(x.club); var t = x.cs && x.cs.trophies ? x.cs.trophies.split(/,\s*/).filter(Boolean).length : 0; trophies += t; var h = chHeadline({ pos: ln.pos || c.pos || (x.cs && x.cs.position ? parseInt(x.cs.position, 10) : null), teams: ln.teams || c.teams, done: !(x.season === d.season && x.club === d.club && !c.done) }, x.cs); if (h[2] === 'champ') champs++; if (h[2] === 'up') ups++; });
+      if (x.club && clubs.indexOf(x.club) < 0) clubs.push(x.club); var t = x.cs && x.cs.trophies ? x.cs.trophies.split(/,\s*/).filter(Boolean).length : 0; trophies += t; if (x.pre) preTro += t; var h = chHeadline({ pos: ln.pos || c.pos || (x.cs && x.cs.position ? parseInt(x.cs.position, 10) : null), teams: ln.teams || c.teams, done: !(x.season === d.season && x.club === d.club && !c.done) }, x.cs); if (h[2] === 'champ') champs++; if (h[2] === 'up') ups++; });
     var G = W + D + L, first = seasons[order[order.length - 1]].season;
     var html = '<div class="card ch-hero"><div class="ch-hl"><span class="tr-kick">MANAGER CHRONICLE</span><h2>감독 연대기</h2><p>' + esc(first) + '부터 ' + order.length + '시즌 · ' + clubs.length + '개 구단' + (d.level && d.level.title ? ' · 지금은 「' + esc(d.level.title) + '」' : '') + '</p></div>'
-      + '<div class="ch-tot"><div><b>' + G + '</b><small>리그 경기</small></div><div><b>' + (G ? Math.round(W * 100 / G) : 0) + '%</b><small>승률 · ' + W + '승 ' + D + '무 ' + L + '패</small></div><div><b>' + (GF - GA > 0 ? '+' : '') + (GF - GA) + '</b><small>득실 ' + GF + ':' + GA + '</small></div><div><b>' + (d.trophyTotal != null ? d.trophyTotal : trophies) + '</b><small>트로피</small></div><div><b>' + champs + '</b><small>우승 시즌</small></div><div><b>' + ups + '</b><small>승격</small></div></div>'
+      + '<div class="ch-tot"><div><b>' + G + '</b><small>리그 경기</small></div><div><b>' + (G ? Math.round(W * 100 / G) : 0) + '%</b><small>승률 · ' + W + '승 ' + D + '무 ' + L + '패</small></div><div><b>' + (GF - GA > 0 ? '+' : '') + (GF - GA) + '</b><small>득실 ' + GF + ':' + GA + '</small></div><div><b>' + (d.trophyTotal != null ? d.trophyTotal + preTro : trophies) + '</b><small>트로피' + (preTro ? ' · 📼 ' + preTro : '') + '</small></div><div><b>' + champs + '</b><small>우승 시즌</small></div><div><b>' + ups + '</b><small>승격</small></div></div>'
       + '<div class="ch-clubs">' + clubs.slice().reverse().map(function (cl) { var ss = order.filter(function (k) { return seasons[k].club === cl; }).map(function (k) { return seasons[k].season; }).sort(function (a, b) { return seasonSortKey(a) - seasonSortKey(b); }); return '<span><b>' + esc(cl) + '</b><small>' + esc(ss[0]) + (ss.length > 1 ? ' ~ ' + esc(ss[ss.length - 1]) : '') + ' · ' + ss.length + '시즌</small></span>'; }).join('<i>→</i>') + '</div></div>';
     html += '<div class="ch-line">' + order.slice(0, state.chMore ? 40 : 6).map(function (k, idx) {
       var x = seasons[k], c = x.c || {}, ln = x.ln || {}, cs0 = x.cs || {}, cur = x.season === d.season && x.club === d.club && !c.done;
@@ -16133,6 +16133,11 @@
     if (!e.target.closest || !state.data) return; var b = e.target.closest('[data-premore]'); if (!b) return;
     var k = b.getAttribute('data-premore'); state[k] = !state[k]; renderTrophy(state.data);
   });
+  // A past job season's trophies (the game gives names, or only a count).
+  function pastJobTrophies(j) {
+    var tr = String(j && j.trophies || '').trim();
+    return /^\d+$/.test(tr) ? Array.apply(null, Array(Math.min(20, +tr))).map(function () { return '트로피'; }) : tr.split(/,\s*|\n/).filter(function (t) { return t && !/^[-–0]$/.test(t); });
+  }
   function pastNote(d) { var P = pastOf(d); if (!P) return ''; return P.complete ? '' : '<p class="rt-key">📼 야고비 연결 이전 기록을 게임에서 조금씩 불러오는 중이에요' + (P.years ? ' (' + P.years + '시즌 확인)' : '') + '. 게임이 쉴 때만 읽어요.</p>'; }
   function lgKey(d) { return careerKey(d, 'legend.' + (d.club || '')); }
   function lgId(id, name) { return id != null ? 'i' + id : 'n' + cleanName(name || ''); }
@@ -16191,6 +16196,8 @@
     // Names the mod sent without an id fold into the same player with one.
     Object.keys(M).forEach(function (k) { if (k.charAt(0) !== 'n') return; var n = k.slice(1), twin = Object.keys(M).filter(function (q) { return q.charAt(0) === 'i' && cleanName(M[q].n) === n; })[0]; if (!twin) return; Object.keys(M[k].s).forEach(function (s) { if (!M[twin].s[s]) M[twin].s[s] = M[k].s[s]; }); delete M[k]; });
     var tro = {}; cs.forEach(function (c) { if (c.club === d.club && c.trophies) tro[c.season] = c.trophies.split(/,\s*/).filter(Boolean); });
+    // v5.20: trophies of the seasons before 야고비 (the game's job history) count for the players of that season too.
+    if (P) (P.jobs || []).forEach(function (j) { var sea = j.club === d.club && pastSea(d, j.y, j.s); if (!sea || tro[sea]) return; var nm = pastJobTrophies(j); if (nm.length) tro[sea] = nm; });
     var goneBy = {}; Object.keys(S.g).forEach(function (k) { goneBy[k] = S.g[k]; goneBy['n' + cleanName(S.g[k].n)] = S.g[k]; });
     return Object.keys(M).map(function (k) {
       var e = M[k], ss = Object.keys(e.s).sort(function (a, b) { return seasonSortKey(a) - seasonSortKey(b); }), A = 0, G = 0, X = 0, ra = 0, rs = 0, T = [];
