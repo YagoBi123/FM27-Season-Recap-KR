@@ -13503,7 +13503,8 @@
     var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return '';
     try { if (!localStorage.getItem('yagobi.fc.ovn14')) { localStorage.setItem('yagobi.fc.ovn14', '1'); if (!(+fc.ovn > 10)) { fc.ovn = 14; localStorage.setItem('yagobi.fanchat', JSON.stringify(fc)); } } } catch (e) { }
     var F = loadJson('yagobi.fcfeed', null); if (!F || F.id !== mcId(m) || Date.now() - (F.at || 0) > 20000) return '';
-    var n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 14, rows = (F.rows || []).filter(function (r) { return Date.now() - r.at < 240000; }).slice(-n); if (!rows.length && !F.al) return '';
+    try { if (!localStorage.getItem('yagobi.fc.ovn17')) { localStorage.setItem('yagobi.fc.ovn17', '1'); if (!(+fc.ovn > 14)) { fc.ovn = 17; localStorage.setItem('yagobi.fanchat', JSON.stringify(fc)); } } } catch (e) { }   // capchat-v3: 3 more lines
+    var n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17, rows = (F.rows || []).filter(function (r) { return Date.now() - r.at < 240000; }).slice(-n); if (!rows.length && !F.al) return '';
     return '<div class="ov-fan" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 ' + esc(String(F.viewers || '')) + '</span><em>' + esc(F.mood || '') + '</em></div>' + (function () { try { return capPinHtml(m); } catch (e) { return ''; } })() + '<div class="ovf-row"><div class="ovf-list">' + rows.map(function (r) { return r.html; }).join('') + '</div>' + (F.al && Date.now() < F.al.until ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '</div></div>';
   }
   var OV_TITLES = { chat: '잡담', goal: '골', lead2: '골', conceded: '실점', half: '하프타임', press: '흐름 주의', ontop: '흐름 좋음' };
@@ -13621,7 +13622,7 @@
     if (mainFg && !mv) any = false;
     if (!mv && Date.now() - (state.ovSeen || 0) > 8000) any = false; // the game stopped answering: stay hidden
     // capchat-v2: the window is at most 400 px tall (Yagobi.exe); drop the oldest chat lines rather than cut the newest
-    try { var OVMAX = 400, fl = fe.querySelector('.ovf-list'); while (fl && root.offsetHeight > OVMAX && fl.querySelectorAll('.fc-m').length > 3) fl.removeChild(fl.querySelector('.fc-m')); } catch (e) { }
+    try { var OVMAX = +window.__ovMax >= 300 ? +window.__ovMax : 400,   /* capchat-v3 */ fl = fe.querySelector('.ovf-list'); while (fl && root.offsetHeight > OVMAX && fl.querySelectorAll('.fc-m').length > 3) fl.removeChild(fl.querySelector('.fc-m')); } catch (e) { }
     var msg = any ? 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) : 'ov:hide';
     // v5.16.10: the window can think it is being moved while this page never got the sample (stuck on screen, deaf to
     // "off"). When the page has nothing to show and is not moving, it tells the window the move is over.
