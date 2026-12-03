@@ -27,10 +27,12 @@
     S.polling = true;
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) { } }, 1500);
     fetch('/api/pitch?since=' + S.seq, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { if (r.status === 404) { S.unavail = true; throw new Error('no pitch'); } return r.text(); }).then(function (tx) { var j = JSON.parse(String(tx).replace(/"ku":(?=[,}\]])/g, '"ku":null')); /* old DLL wrote "ku":, */
-      if (S.unavail) { S.unavail = false; if (S.inl) S.inl.wrap.hidden = false; }
+      if (S.unavail) { S.unavail = false; if (S.inl && S.inl.wrap.classList.contains('ypt-inl')) S.inl.wrap.hidden = false; }
       clearTimeout(tm); S.polling = false; S.lastAns = Date.now(); S.err = 0;
       S.note = j.note || ''; S.still = +j.still || 0;
       // v5.19.7: the 2D pitch is off by default (설정 → 경기 중 성능): the inline pitch hides and this asks only every 3 s.
+      // The page redraws its screens by patching the DOM in place: our wrap can end up reused as another element. Then it is let go.
+      if (S.inl && !S.inl.wrap.classList.contains('ypt-inl')) S.inl = null;
       S.off = S.note.indexOf('꺼짐') === 0; if (S.inl && !S.unavail) S.inl.wrap.hidden = S.off;
       window.__yptOff = S.off; // the 경기 중 screen puts 지금 흐름 where the pitch was (app.js matchCentreCard)
       if (j.seq < S.seq) S.frames = []; // the game restarted
@@ -48,7 +50,7 @@
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
-    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
+    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl && S.inl.wrap.classList.contains('ypt-inl')) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
   }
   try { document.addEventListener('visibilitychange', function () { if (!document.hidden) pollLoop(); }); } catch (e) { }
   function pollLoop() {
@@ -303,6 +305,7 @@
     var smp = sample();
     views.forEach(function (vw) { drawView(vw[0], vw[1], smp); });
     if (S.el) { S.el.classList.toggle('still', S.still > 12); S.el.classList.toggle('hl', !!S.hl); }
+    if (S.inl && !S.inl.wrap.classList.contains('ypt-inl')) S.inl = null;
     if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st && st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
   }
   function inlineTeams() {
