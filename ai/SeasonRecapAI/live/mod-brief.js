@@ -205,6 +205,7 @@
     var s = state.s || load(d); state.d = d; state.s = s;
     var k = lastKey(d), now = snap(d);
     if (!s.pre || !s.key) { s.pre = now; s.key = k; save(d, s); }
+    else if (k && ((s.cur && s.cur.day && d.gameDate && String(s.cur.day).slice(0, 10) > String(d.gameDate).slice(0, 10)) || (k !== s.key && now.played < s.pre.played))) { s.cur = null; s.pre = now; s.key = k; save(d, s); }   // pr122-h: an older save was loaded
     else if (k && k !== s.key && now.played >= s.pre.played) {
       var r = (d.recent || [])[0] || {}, P = pick(changes(d, s.pre, now));
       if (!P.top.length) P.top = [{ pr: 1, ic: '📅', h: '다음 경기 ' + esc(((d.next || [])[0] || {}).opp || ''), s: '바뀐 게 크게 없어요', go: 'predict' }];
