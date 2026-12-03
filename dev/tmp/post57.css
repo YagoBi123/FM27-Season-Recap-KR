@@ -7568,3 +7568,13 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 /* 업적: '조금만 더'가 빠지면 옆 칸이 비지 않게 */
 @media (min-width: 1900px) { #view-ach.view.on:not(:has(> .card > .near)) > .card:has(> .badges) { grid-column: 1 / -1; } }
 #view-training .trn-tips { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/* v5.23 page-tidy: 경기 리포트 — 상세 기록이 없을 때도 이번 시즌 결과를 한 줄씩 */
+.mx0-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 6px; }
+.mx0-r { display: grid; grid-template-columns: 48px 92px 34px minmax(0, 1fr) 54px; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--soft); border-left: 3px solid var(--line); font-size: 13px; }
+.mx0-r.res-W { border-left-color: var(--win); } .mx0-r.res-L { border-left-color: var(--loss); }
+.mx0-d, .mx0-h { color: var(--muted); font-size: 12px; } .mx0-c { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx0-o { display: flex; align-items: center; gap: 6px; min-width: 0; } .mx0-o .logo { width: 18px; height: 18px; flex: none; object-fit: contain; } .mx0-o b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx0-s { justify-self: end; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: var(--line); font-variant-numeric: tabular-nums; }
+.mx0-r.res-W .mx0-s { background: var(--win); color: #fff; } .mx0-r.res-L .mx0-s { background: var(--loss); color: #fff; }
+.mx0-note { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
