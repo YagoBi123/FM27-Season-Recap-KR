@@ -807,13 +807,13 @@ namespace YagobiManager.UI
             Radio(keep, "프로그램만 지우기 (추천)", !all, 16, 14, ContentW - 40, () => all = false);
             L(keep, "기록 · Y코인 · 카드 · 커리어 아카이브 · 설정은 남겨요. 다시 설치하면 그대로 이어져요.", 40, 40, ContentW - 60, Theme.F(8.5f), Theme.Text3);
             Radio(keep, "기록까지 모두 지우기", all, 16, 72, ContentW - 40, () => all = true);
-            L(keep, "시즌 결산 기록(문서\\…\\SeasonReviews-KO), Y코인 · 카드 · 아카이브, 설정 · 캐시(빌드 도구 약 300MB 포함)까지 지워요.", 40, 98, ContentW - 60, Theme.F(8.5f), Theme.Text3);
+            L(keep, "시즌 결산 기록 · Y코인 · 카드 · 아카이브 · 설정 · 캐시 · 로그까지, 야고비가 만든 걸 모두 지워요.", 40, 98, ContentW - 60, Theme.F(8.5f), Theme.Text3);
             L(keep, "되돌릴 수 없어요. 세이브 파일은 지우지 않아요.", 40, 122, ContentW - 60, Theme.F(8.5f, true), Theme.Warn);
             int y = 284;
             var stays = C(_main, Pad, y, ContentW, 96);
             L(stays, "그대로 남는 것", 16, 12, 300, Theme.F(9f, true), Theme.Text2);
             L(stays, "•  FM27 게임과 세이브        •  BepInEx와 다른 모드", 16, 38, ContentW - 32, Theme.F(9f), Theme.Text2);
-            L(stays, "•  로고 팩 · 페이스 팩            •  예전 버전 설치 파일", 16, 62, ContentW - 32, Theme.F(9f), Theme.Text2);
+            L(stays, "•  로고 팩 · 페이스 팩            •  예전 버전 설치 파일 (모두 지우기면 함께 지워요)", 16, 62, ContentW - 32, Theme.F(9f), Theme.Text2);
             y += 108;
             if (State.GameRunning)
             {
