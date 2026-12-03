@@ -69,7 +69,7 @@ namespace SeasonReview
         /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
         public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
         /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
-        public const int ShortlistMax = 40;
+        public const int ShortlistMax = 100; // v5.19.1: big shortlists (was 40)
         // v5.0: the youth teams' own matches (youth league, FA Youth Cup…).
         public const string YouthFixtures = "YouthFixtures", YouthFixtures2 = "YouthFixtures2";
         /// <summary>What Yagobi's youth part reads of every player (all visible in the game; hidden values are never read).</summary>
