@@ -9852,6 +9852,8 @@
   function shirtsAll(d) { return loadJson(shirtsKey(d), { clubs: {} }); }
   function shGoals(h) { return Object.keys(h.seas || {}).reduce(function (t, k) { return t + (h.seas[k].g || 0); }, 0); }
   function shApps(h) { return Object.keys(h.seas || {}).reduce(function (t, k) { return t + (h.seas[k].a || 0); }, 0); }
+  // v5.21.2: one player is one player: by the game's id when both sides have it, else by the cleaned name.
+  function shSame(h, p) { if (!h || !p) return false; if (h.id != null && p.id != null) return String(h.id) === String(p.id); return h.n === cleanName(p.name); }
   function shirtsTick(d) {
     var club = d.club, sea = d.season || ''; if (!club || !(d.squad || []).length) return;
     var S = loadJson(shirtsKey(d), null), first = !S; if (!S) S = { clubs: {} };
@@ -9865,16 +9867,17 @@
       var ps = claim[num], hs0 = C[num] || [], last0 = hs0[hs0.length - 1];
       // tidy what the old bug left behind: the same two names over and over within one season
       if (hs0.length > 2) { var seen0 = {}, out0 = []; hs0.forEach(function (h) { var k0 = h.n + '|' + (h.from || ''); if (seen0[k0]) { Object.keys(h.seas || {}).forEach(function (q) { seen0[k0].seas[q] = h.seas[q]; }); return; } seen0[k0] = h; out0.push(h); }); if (out0.length !== hs0.length) { C[num] = out0; last0 = out0[out0.length - 1]; if (last0) delete last0.left; } }
-      var keep = last0 && ps.filter(function (p) { return cleanName(p.name) === last0.n; })[0];
+      var keep = last0 && ps.filter(function (p) { return shSame(last0, p); })[0];
       held[num] = cleanName((keep || ps.slice().sort(function (x, y) { return (y.minutes || 0) - (x.minutes || 0) || (y.apps || 0) - (x.apps || 0); })[0]).name);
     });
     (d.squad || []).forEach(function (p) {
       var num = p.number; if (!(num >= 1 && num <= 99)) return;
       if (held[num] !== cleanName(p.name)) return;
       var n = cleanName(p.name), hs = C[num] = C[num] || [], cur = hs[hs.length - 1];
-      if (!cur || cur.n !== n) {
+      if (cur && shSame(cur, p)) cur.n = n;   // v5.21.2: the same player under another spelling of his name is not a new holder
+      else {
         var moved = null;
-        Object.keys(C).forEach(function (k) { if (+k === num) return; C[k].forEach(function (l) { if (l.n === n && !l.moved && !l.left) { l.moved = num; l.left = sea; moved = +k; } }); });
+        Object.keys(C).forEach(function (k) { if (+k === num) return; C[k].forEach(function (l) { if (shSame(l, p) && !l.moved && !l.left) { l.moved = num; l.left = sea; moved = +k; } }); });
         if (cur && !cur.left) cur.left = sea;
         cur = { n: n, id: p.id, pos: posName(p.pos), from: sea, seas: {} }; hs.push(cur);
         if (!first && hs.length > 1) news.push({ num: num, n: n, prev: hs[hs.length - 2].n, moved: moved });
@@ -9884,6 +9887,10 @@
       cur.seas[sea] = { a: p.apps || 0, g: p.goals || 0, s: p.assists || 0 };
     });
     saveJson(shirtsKey(d), S);
+    // v5.21.2 (등번호 알림이 계속 떠요): one notice per number and player per season in this run of Yagobi, even if the
+    // record above could not be kept (a full browser store) or the game handed the squad over in another shape.
+    var said = state.shirtSaid = state.shirtSaid || {};
+    news = news.filter(function (x) { var k = club + '|' + sea + '|' + x.num + '|' + x.n; if (said[k]) return false; said[k] = 1; return true; });
     news.slice(0, 3).forEach(function (x) { toast('👕', x.moved ? '등번호 변경 · ' + lastName(x.n) : '새로운 ' + x.num + '번의 탄생', x.moved ? x.moved + '번 → ' + x.num + '번' + (NUM_LORE[x.num] ? ' (' + NUM_LORE[x.num] + ')' : '') : lastName(x.n) + (x.prev ? ', ' + lastName(x.prev) + '의 뒤를 잇다' : '') + (NUM_LORE[x.num] ? ' · ' + NUM_LORE[x.num] : ''), 'club'); });
   }
 
