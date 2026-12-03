@@ -10128,3 +10128,20 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
 }
 /* v5.23 page-tidy 3: dashboard small labels → 11px */
 .td-sides > small > u.ts-all, .kc-money .kcm-b > span { font-size: 11px; }
+/* v5.23 page-tidy 4: squad leaders — narrower 2-col boards (jacob "가로가 좀 더 좁아야"), 6 boards fill the side */
+.pitch-side { container-type: inline-size; }
+.pitch-cols .leaders.l6 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; align-items: stretch; }
+.pitch-cols .leaders.l6 > .card.lead { margin: 0; padding: 12px 14px 8px; }
+.pitch-cols .leaders.l6 .lead h4 { margin: 0 0 6px; font-size: 13.5px; }
+.pitch-cols .leaders.l6 .lrow { padding: 4px 0; gap: 8px; }
+.pitch-cols .leaders.l6 .lrow .face, .pitch-cols .leaders.l6 .lrow img.face { width: 30px; height: 30px; }
+.pitch-cols .leaders.l6 .lrow .who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.pitch-cols .leaders.l6 .lead-all { height: 28px; font-size: 12.5px; }
+@container (max-width: 460px) {
+  .pitch-cols .leaders.l6 { grid-template-columns: minmax(0, 1fr); }
+  .pitch-cols .leaders.l6 > .card.lead:nth-child(n+4) { display: none; }
+}
+@media (min-width: 1101px) and (max-width: 1500px) {
+  .pitch-side .ps-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pitch-side .ps-cards > span:nth-child(n+4) { display: none; }
+}
