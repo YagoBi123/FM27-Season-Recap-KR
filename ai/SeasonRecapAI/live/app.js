@@ -14697,7 +14697,20 @@
     var opp = cleanName(mh ? m.away : m.home) || '', oE = esc(opp), T = d.table || [], me = T.filter(function (r) { return r && r.mine; })[0], op = T.filter(function (r) { return r && cleanName(r.team) === opp; })[0];
     var R = (d.recent || []).filter(function (r) { return r && r.res && !/친선|friendly/i.test(String(r.comp || '')); }).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 5);
     var w = R.filter(function (r) { return r.res === 'W'; }).length, l = R.filter(function (r) { return r.res === 'L'; }).length;
-    var t = '킥오프예요! ' + (mh ? '홈에서 ' : '원정에서 ') + oE + '전이에요.';
+    // coach-kickoff-v2: a feeling first, chosen from today's situation, then the facts
+    var sd = ccSeed(mcId(m)), pick = function (a) { return a[sd % a.length]; }, lr = 0, wr = 0, hr = new Date().getHours();
+    for (var i = 0; i < R.length && R[i].res === 'L'; i++) lr++; for (var j = 0; j < R.length && R[j].res === 'W'; j++) wr++;
+    var mp = me && me.pos, opP = op && op.pos, O = [];
+    if (!R.length) O = ['드디어 시즌 첫 경기예요! 떨려서 어젯밤 잠을 설쳤어요.', '첫 경기라 심장이 쿵쾅거려요. 우리가 준비한 거 다 보여 줘요!', '새 시즌 첫 휘슬이에요. 기대돼서 손이 다 떨려요.', '시작이 반이래요. 첫 경기, 기분 좋게 열어 봐요!'];
+    else if (lr >= 2) O = ['솔직히 좀 떨려요. 오늘은 꼭 분위기를 바꿔야 하니까요.', '요 며칠 마음이 무거웠어요. 그래서 오늘이 더 기다려졌어요.', '지는 건 이제 그만이에요. 오늘은 느낌이 달라요!', '긴장되지만, 이런 날 이기면 팀이 확 살아나요.', '연패는 오늘 여기서 끊어요. 저 오늘 진지해요.'];
+    else if (wr >= 3) O = ['요즘 경기 날이 제일 신나요! 오늘도 기대돼요.', '흐름 탔을 때 더 밀어붙여야죠. 설레요!', wr + '연승 중이라 그런지 발걸음이 가벼워요.', '이 기세 그대로 가면 돼요. 벌써 두근거려요!', '이기는 습관, 오늘도 이어 가요. 기대 만땅이에요.'];
+    else if (mp && opP && mp <= 4 && opP <= 4) O = ['상위권끼리 맞붙는 날이에요. 떨리면서도 너무 기대돼요!', '오늘 같은 경기가 시즌을 갈라요. 가슴이 뛰어요.', '순위표가 흔들리는 날이에요. 저 벌써 손에 땀 났어요.', '큰 승점 6점짜리 경기예요. 긴장되지만 자신 있어요!'];
+    else if (mp && opP && opP + 4 <= mp) O = ['상대가 강하긴 해요. 그래서 더 설레요, 이변 한번 만들어요!', '다들 우리가 질 거라고 하겠죠? 그게 더 재밌어요.', '쉽지 않은 상대예요. 떨리지만 한 방이면 충분해요.', '강팀 상대로는 버티고 찌르는 거예요. 기대돼요!'];
+    else if (mp && opP && mp + 4 <= opP) O = ['오늘은 꼭 잡아야 하는 경기예요. 방심만 안 하면 돼요!', '이길 거라고 다들 생각하죠. 그래서 오히려 조심스러워요.', '여기서 승점 놓치면 아까워요. 집중해서 가요!', '기대되는 경기예요. 골 많이 보고 싶어요!'];
+    if (!O.length && hr >= 0 && hr < 5) O = ['늦은 밤 경기네요. 졸리다가도 휘슬 소리에 잠이 확 깼어요!', '이 시간까지 같이 봐 주셔서 고마워요. 오늘 꼭 이겨요!'];
+    if (!O.length) O = mh ? ['홈 관중 소리 들려요? 벌써 설레요!', '우리 안방이에요. 오늘 기대돼요!', '경기 시작 전엔 늘 조금 떨려요. 그래도 홈이니까 든든해요.', '오늘도 같이 봐요. 좋은 예감이 들어요!', '킥오프만 기다렸어요. 재밌는 경기 해 봐요!']
+      : ['원정이라 조금 긴장돼요. 그래도 우리 할 것만 하면 돼요.', '상대 홈 분위기 장난 아니에요. 그래서 더 이기고 싶어요!', '원정 응원 와 준 팬들 보이죠? 힘내요!', '낯선 경기장이지만 공은 똑같이 둥글어요. 기대돼요!', '원정 승점은 두 배로 달콤해요. 가 봐요!'];
+    var t = pick(O) + ' ' + (mh ? '홈에서 ' : '원정에서 ') + oE + '전이에요.';
     if (me && op && me.pos && op.pos) t += ' 우리 ' + me.pos + '위, 상대 ' + op.pos + '위.';
     if (R.length >= 3) t += ' 최근 ' + R.length + '경기 ' + w + '승 ' + (R.length - w - l) + '무 ' + l + '패' + (w >= 4 ? ', 흐름 최고예요.' : l >= 3 ? ', 오늘 끊어야죠.' : '.');
     if (me && op && me.pos && op.pos) t += op.pos + 4 <= me.pos ? ' 초반엔 라인 지키고 역습 노려요.' : me.pos + 4 <= op.pos ? ' 초반부터 몰아붙여요.' : ' 초반 10분은 차분하게 가요.';
