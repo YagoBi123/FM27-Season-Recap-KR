@@ -8,6 +8,8 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
+  // v5.20 커리어 아카이브: an older save of the career is only recorded. Nothing is paid and no coin achievement counts.
+  function noPay() { try { var d = Y.state && Y.state.data; return !!(d && d.archive); } catch (e) { return false; } }
   var esc = Y.esc;
 
   // ── settings ──
@@ -608,6 +610,7 @@
   }
   function emit(j) {
     var msg;
+    if (j.don && !j.sys && noPay()) j.don = 0; // v5.20: an archive visit gets no donations (the line stays a chat line)
     if (j.sys) msg = { sys: j.sys, html: j.x && j.x.raw ? j.tpl : fill(j.tpl, j.x) };   // raw = our own markup (coins, a button), nothing from outside
     else if (j.don || j.subMsg) {   // jacob: donations and subscriptions are not chat lines: a stream-style alert pops up instead
       var al = j.don ? { who: j.who, don: j.don, html: fill(j.tpl, j.x) } : { who: j.who, sub: j.subMsg, gift: j.gift || 0 };
@@ -1254,6 +1257,7 @@
   function chView(vb) { var c = chSt(vb); if (!c) return vb; return Math.max(150, Math.round(vb * Math.max(0.7, Math.min(3, Math.sqrt(c.subs / Math.max(1, c.b0 * 8)))))); }
   function chFmt(n) { n = Math.round(n || 0); return n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만' : n.toLocaleString('ko-KR'); }
   function chBump(pct, why, flat) {
+    if (noPay()) return 0;
     var c = chSt(); if (!c) return 0; var d = Math.round(c.subs * pct / 100) + (flat || 0); if (pct < 0) d = Math.max(d, -Math.round(c.subs * 0.03));
     c.subs = Math.max(1000, c.subs + d); c.hist = c.hist || []; c.hist.unshift({ day: String(((Y.state && Y.state.data) || {}).gameDate || '').slice(0, 10), d: d, why: why || '' }); if (c.hist.length > 40) c.hist.length = 40;
     var s = shop(); while (c.ms < CH_MS.length && c.subs >= CH_MS[c.ms][0]) { var M = CH_MS[c.ms], pay = M[1] * 100; c.ms++;
@@ -1271,6 +1275,7 @@
     return chBump(p, why, w ? rint(5, 30) : 0);
   }
   function econSettle(s) {
+    if (noPay()) { if (C) C.settled = 1; return; }
     var sh = shop(); if (!sh || !C || !C.econ || C.settled) return; C.settled = 1;
     var res = RW(s) > 0 ? 1.05 : RW(s) < 0 ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
     // 🏆 jacob: a result bonus on top (win 15%, draw 5%, loss nothing); the base above leans less on the result to keep the season total
@@ -1510,6 +1515,7 @@
   // a bet left from a match that never got its settlement (Yagobi closed early) comes back
   function predRefund() { var s = shop(); if (s && s.bet && C && s.bet.id !== C.id) { s.spent = Math.max(0, s.spent - s.bet.amt); delete s.bet; s.rev = Date.now(); fcSave(true); } }
   function predSettle(sn) {
+    if (noPay()) return;
     var s = shop(), b = predBet(); if (!b) return; var res = sn.us > sn.ts ? 'w' : sn.us < sn.ts ? 'l' : 'd', st = achSt();
     s.betLog = s.betLog || []; s.betLog.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, pick: b.pick, amt: b.amt, odds: b.odds, res: res }); if (s.betLog.length > 20) s.betLog.length = 20; delete s.bet; s.rev = Date.now();
     if (res === b.pick) { var pay = Math.round(b.amt * b.odds / 1000) * 1000; s.earned += pay; st.predRun = (st.predRun || 0) + 1; achAdd('predw', 1); if (st.predRun >= 3) achHidden('oracle');
@@ -1638,6 +1644,7 @@
     return ks;
   }
   function achHidden(k) {
+    if (noPay()) return;
     var s = shop(); if (!s) return; achSt(); var A = s.ach; A.hid = A.hid || {}; A.hcnt = A.hcnt || {}; A.hsea = A.hsea || {}; var h = ACH_H.concat(ACH_X).filter(function (x) { return x[0] === k; })[0], isX = ACH_X.indexOf(h) >= 0; if (!h) return;
     // jacob: the first time pays in full; again later pays 25%, at most 5 times a season each
     var again = !!A.hid[k], sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌', sk = sea + '|' + k;
@@ -1653,6 +1660,7 @@
   // 🧠 감독 보너스 (jacob: "감독이 잘한 것들은 추가 코인"): a sub of ours scores or sets one up, a team talk lands well.
   // A small extra on top of the match money: 8% / 5% / 6% of a match, at most 3 a match.
   function mgrPay(f, icon, name, txt, lines) {
+    if (noPay()) return;
     if (!C) return; C.mgrN = C.mgrN || 0; if (C.mgrN >= 3) return; C.mgrN++;
     var s = shop(), pay = Math.max(1000, Math.round(shPerMatch() * f / 1000) * 1000); s.earned += pay; achAdd('mgr', 1); fcSave(true);
     C.alq = C.alq || []; C.alq.push({ ach: { icon: icon, name: name, t: 3, lab: '🧠 감독 보너스', pay: pay, txt: txt }, at: Date.now() });
@@ -1748,6 +1756,7 @@
   function achLevel(a) { var v = achVal(a[0]), t = 0; a[4].forEach(function (x, i) { if (v >= (a[0] === 'coin' ? x * 100 : x)) t = i + 1; }); return t; }
   function achFmt(a, x) { return a[0] === 'coin' ? won(x * 100) : (x >= 10000 ? (Math.round(x / 1000) / 10) + '만' : x.toLocaleString('ko-KR')) + a[5]; }
   function achCheck() {
+    if (noPay()) return;
     var s = shop(); if (!s) return; achSt(); var A = s.ach, n = 0, GOT = []; fcV520();
     ACH.forEach(function (a) { var lv = achLevel(a); for (var t = 1; t <= lv; t++) { var key = a[0] + '.' + t; if (A.got[key]) continue;
       // first run on an old career: steps already passed are marked without paying (no flood), only the next step pays
@@ -2401,7 +2410,7 @@
   // 🛍 for other parts of 야고비 (the half-time pop-up's 연설 팩): owns('speech:thunder'), open('speech:thunder'), add('speech', [[id, name, priceY, icon]])
   // 📋 other parts of 야고비 pay small bonuses here (the 비서's advice that came true): add(y, why) in Y코인
   window.yagobiCoins = {
-    add: function (y, why) { var s = shop(); var amt = Math.max(0, Math.min(200000, Math.round(shPerMatch() * 0.05), Math.round(+y || 0) * 100)); amt = Math.round(amt / CUR.per) * CUR.per; y = amt / CUR.per; if (!s || !y) return false; if (C) { C.advN = (C.advN || 0) + 1; if (C.advN > 2) return false; }   // y comes in the old 1/100 unit; answers in what the screen shows s.earned += amt; s.extra = s.extra || []; s.extra.unshift({ at: Date.now(), y: y, why: String(why || '보너스').slice(0, 40) }); if (s.extra.length > 60) s.extra.length = 60; fcSave(true);
+    add: function (y, why) { if (noPay()) return false; var s = shop(); var amt = Math.max(0, Math.min(200000, Math.round(shPerMatch() * 0.05), Math.round(+y || 0) * 100)); amt = Math.round(amt / CUR.per) * CUR.per; y = amt / CUR.per; if (!s || !y) return false; if (C) { C.advN = (C.advN || 0) + 1; if (C.advN > 2) return false; }   // y comes in the old 1/100 unit; answers in what the screen shows s.earned += amt; s.extra = s.extra || []; s.extra.unshift({ at: Date.now(), y: y, why: String(why || '보너스').slice(0, 40) }); if (s.extra.length > 60) s.extra.length = 60; fcSave(true);
       if (C) { C.alq = C.alq || []; C.alq.push({ ach: { icon: '📋', name: String(why || '비서 조언 적중'), t: 2, lab: '📋 비서 보너스', pay: amt, txt: '비서 말을 따라서 잘 풀렸어요' }, at: Date.now() }); feed(); } return y; },
     wallet: function () { return Math.round(shWallet() / CUR.per); }
   };
