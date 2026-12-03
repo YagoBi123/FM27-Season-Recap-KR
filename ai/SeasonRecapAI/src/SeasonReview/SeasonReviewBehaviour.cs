@@ -102,11 +102,19 @@ namespace SeasonReview
         private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum, _gameFrameSlow;
         private float _gameFrameMax;
         private DateTime _frameLogAt = DateTime.UtcNow;
+        private long _prevTicks;
         private void NoteFrame(long ticks)
         {
             _frameCount++;
             _frameTicksSum += ticks;
-            try { float gf = UnityEngine.Time.unscaledDeltaTime; if (gf > _gameFrameMax) _gameFrameMax = gf; if (gf > 0.034f) _gameFrameSlow++; } catch (Exception) { }
+            try
+            {
+                float gf = UnityEngine.Time.unscaledDeltaTime; if (gf > _gameFrameMax) _gameFrameMax = gf; if (gf > 0.034f) _gameFrameSlow++;
+                // v5.19.7: a long game frame during a match: ours if our own work (this frame or the last) was half of it.
+                if (gf > 0.1f && MatchByRead) MatchPerf.Spike(Math.Max(ticks, _prevTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency >= gf * 500);
+            }
+            catch (Exception) { }
+            _prevTicks = ticks;
             if (ticks > _frameTicksMax) _frameTicksMax = ticks;
             double ms = ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (ms > 8) _frameSlow++;
@@ -920,6 +928,7 @@ namespace SeasonReview
             {
                 var v = raw.Items(SeasonSpec.MatchFlags).FirstOrDefault();
                 if (v == null) return;
+                try { MatchPerf.Scene(v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay")); } catch (Exception) { }
                 LiveHub.PublishFlags(v.Get("MatchTime"), v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay"),
                     v.Get("IsPlaying"), v.Get("MatchIsCommentaryOnly"), v.Get("MatchEventBannerVisibility"), v.Get("MatchCurrentTimeSlice"), v.Get("MatchMaximumTimeSlice"));
                 if (++_flagReads == 1 || _flagReads % 1500 == 0) Plugin.L.LogInfo("Yagobi match flags #" + _flagReads + ": " + LiveHub.Flags);

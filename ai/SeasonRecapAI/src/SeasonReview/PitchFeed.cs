@@ -25,7 +25,11 @@ namespace SeasonReview
         private static FM.Match.MatchPlaybackController _ctl;
         private static string _note = "아직 안 읽음";
         private static int _fails, _samples, _misses;
-        private static string _lastSig;
+        private static double _lastSig = double.NaN;
+        // v5.19.7: fewer strings per sample (each 2D frame used to make ~250 small strings on the game's frame).
+        private static readonly StringBuilder Buf = new StringBuilder(1600);
+        private static readonly System.Collections.Generic.Dictionary<int, string> HexCache = new System.Collections.Generic.Dictionary<int, string>();
+        private static int _lastN = -1;
         private static int _still;
         private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
 
@@ -116,7 +120,7 @@ namespace SeasonReview
                 var d2 = v != null ? v.Value : null;
                 if (d2 != null) { players = d2.Players; ball = d2.Ball; src = "notify"; }
             }
-            var sb = new StringBuilder(1600);
+            var sb = Buf.Clear();
             sb.Append("{\"t\":").Append(Clock.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture));
             bool rev = false;
             try { rev = _sim.IsReverse(); } catch (Exception) { }
@@ -127,7 +131,7 @@ namespace SeasonReview
                 var bp = ball.Position;
                 sb.Append(",\"b\":[").Append(F(bp.x)).Append(',').Append(F(bp.y)).Append(',').Append(F(ball.Height)).Append(']');
             }
-            var sig = new StringBuilder(256);
+            double sig = 17;
             sb.Append(",\"p\":[");
             int n = 0;
             if (players != null)
@@ -146,7 +150,7 @@ namespace SeasonReview
                       .Append(',').Append(F(p.Rotation))
                       .Append(',').Append(p.IsSubstitute ? '1' : '0')
                       .Append(",\"").Append(Hex(p.PrimaryColour)).Append("\",\"").Append(Hex(p.TextColour)).Append("\"]");
-                    sig.Append(F(pos.x)).Append(F(pos.y));
+                    sig = sig * 31 + Math.Round(pos.x, 3); sig = sig * 31 + Math.Round(pos.y, 3);
                 }
             }
             sb.Append(']');
@@ -169,11 +173,10 @@ namespace SeasonReview
                 catch (Exception e) { sb.Append("],\"rawerr\":\"").Append(Esc(e.Message)).Append('"'); }
             }
             sb.Append(",\"src\":\"").Append(src).Append("\"}");
-            if (ball != null) sig.Append(F(ball.Position.x)).Append(F(ball.Position.y));
-            string s2 = sig.ToString();
-            _still = s2 == _lastSig ? _still + 1 : 0;
-            _lastSig = s2;
-            _note = n == 0 ? "선수 데이터 비어 있음" : "ok " + n + "명";
+            if (ball != null) { var bq = ball.Position; sig = sig * 31 + Math.Round(bq.x, 3); sig = sig * 31 + Math.Round(bq.y, 3); }
+            _still = sig.Equals(_lastSig) ? _still + 1 : 0;
+            _lastSig = sig;
+            if (n != _lastN || !_note.StartsWith(n == 0 ? "선수" : "ok", StringComparison.Ordinal)) { _lastN = n; _note = n == 0 ? "선수 데이터 비어 있음" : "ok " + n + "명"; }
             if (++_samples == 1 || _samples % 3000 == 0) Plugin.L.LogInfo("Yagobi pitch sample #" + _samples + ": " + sb.ToString().Substring(0, Math.Min(900, sb.Length)));
             lock (Gate)
             {
@@ -189,7 +192,10 @@ namespace SeasonReview
         private static string Hex(UnityEngine.Color c)
         {
             int r = (int)Math.Round(Math.Max(0, Math.Min(1, c.r)) * 255), g = (int)Math.Round(Math.Max(0, Math.Min(1, c.g)) * 255), b = (int)Math.Round(Math.Max(0, Math.Min(1, c.b)) * 255);
-            return "#" + r.ToString("x2", CultureInfo.InvariantCulture) + g.ToString("x2", CultureInfo.InvariantCulture) + b.ToString("x2", CultureInfo.InvariantCulture);
+            int key = (r << 16) | (g << 8) | b;
+            if (HexCache.TryGetValue(key, out var hit)) return hit;
+            if (HexCache.Count > 64) HexCache.Clear();
+            return HexCache[key] = "#" + r.ToString("x2", CultureInfo.InvariantCulture) + g.ToString("x2", CultureInfo.InvariantCulture) + b.ToString("x2", CultureInfo.InvariantCulture);
         }
 
         private static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", " ").Replace("\r", " ");

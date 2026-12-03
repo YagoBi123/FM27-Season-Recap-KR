@@ -14,7 +14,7 @@ namespace SeasonReview
     {
         private static FM.Match.Match _match;
         private static DateTime _next = DateTime.MinValue, _nextFind = DateTime.MinValue, _quietUntil = DateTime.MinValue;
-        private static int _fails, _misses;
+        private static int _fails, _misses, _lc, _lhs, _lhe, _lnx;
 
         /// <summary>v5.19.7: the window switch is off: nothing read, the lead cleared, the found match let go.</summary>
         public static void Off()
@@ -49,6 +49,9 @@ namespace SeasonReview
                 int hs = ht.ChosenHighlightStartTimeSlice, he = ht.ChosenHighlightEndTimeSlice;
                 int nx = -1;
                 try { var p = _match.m_betweenHighlightsGapPacer; if (p != null) nx = p.m_nextStartTimeSlice; } catch (Exception) { }
+                // v5.19.7: a new string only when one of the four numbers moved.
+                if (LiveHub.Lead != null && cur == _lc && hs == _lhs && he == _lhe && nx == _lnx) { _fails = 0; return; }
+                _lc = cur; _lhs = hs; _lhe = he; _lnx = nx;
                 LiveHub.Lead = "{\"cur\":" + I(cur) + ",\"hs\":" + I(hs) + ",\"he\":" + I(he) + ",\"nx\":" + I(nx) + "}";
                 _fails = 0;
             }

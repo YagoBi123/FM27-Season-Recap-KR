@@ -83,7 +83,7 @@ namespace SeasonReview
 
         public static string Json() =>
             "{\"preset\":\"" + Preset + "\",\"pitch\":" + B(Pitch) + ",\"stats\":" + B(Stats) + ",\"table\":" + B(Table) + ",\"sw\":" + B(SwitchOn)
-            + ",\"cost\":\"" + (LastCost ?? "").Replace("\"", "'") + "\"}";
+            + ",\"cost\":\"" + (LastCost ?? "").Replace("\"", "'") + "\",\"spk\":[" + (LastSpikes ?? "") + "]}";
         private static string B(bool b) => b ? "true" : "false";
 
         // ── what each read costs on the game's frame ──
@@ -92,6 +92,44 @@ namespace SeasonReview
         private static readonly long[] Sum = new long[Names.Length], Max = new long[Names.Length];
         private static readonly int[] Count = new int[Names.Length];
         public static string LastCost;
+
+        // ── v5.19.7 (FM코리아: FM's own error reporting stutters at in-play/out-play changes): each long game frame
+        // (over 100 ms) is put down as Yagobi's (our own work that frame or the one before took half of it or more), at an
+        // FM screen change (3D / overview / replay switched within 2 s), or other. Read only: nothing in FM is touched.
+        private static readonly long[] SceneAt = new long[16], SpikeAt = new long[64];
+        private static readonly bool[] SpikeOurs = new bool[64];
+        private static int _scenes, _spikes;
+        private static int _sceneKey = -1;
+        public static string LastSpikes;
+        /// <summary>The match screen's flags as read (overview, 3D highlight, replay); a change is noted with its time.</summary>
+        public static void Scene(string ovw, string hl, string rep)
+        {
+            int k = (ovw == "True" ? 1 : 0) | (hl == "True" ? 2 : 0) | (rep == "True" ? 4 : 0);
+            if (k == _sceneKey) return;
+            if (_sceneKey >= 0) SceneAt[_scenes++ % SceneAt.Length] = Stopwatch.GetTimestamp();
+            _sceneKey = k;
+        }
+        public static void Spike(bool ours)
+        {
+            int i = _spikes++ % SpikeAt.Length;
+            SpikeAt[i] = Stopwatch.GetTimestamp(); SpikeOurs[i] = ours;
+        }
+        private static string TakeSpikes()
+        {
+            int n = Math.Min(_spikes, SpikeAt.Length), ours = 0, fm = 0;
+            long win = Stopwatch.Frequency * 2;
+            for (int i = 0; i < n; i++)
+            {
+                if (SpikeOurs[i]) { ours++; continue; }
+                for (int j = 0; j < Math.Min(_scenes, SceneAt.Length); j++)
+                    if (Math.Abs(SpikeAt[i] - SceneAt[j]) <= win) { fm++; break; }
+            }
+            int total = _spikes;
+            _spikes = 0; _scenes = 0;
+            if (total == 0) { LastSpikes = "0,0,0"; return "no long frames"; }
+            LastSpikes = total + "," + fm + "," + ours;
+            return "long frames >100 ms: " + total + " (at FM screen change " + fm + ", Yagobi " + ours + ", other " + Math.Max(0, Math.Min(n, total) - fm - ours) + ")";
+        }
 
         public static long Start() => Stopwatch.GetTimestamp();
         public static void Stop(int k, long t0)
@@ -117,7 +155,7 @@ namespace SeasonReview
             }
             for (int i = 0; i < Names.Length; i++) { Sum[i] = 0; Max[i] = 0; Count[i] = 0; }
             LastCost = sb.ToString();
-            return LastCost;
+            return TakeSpikes() + "; " + LastCost;
         }
     }
 }

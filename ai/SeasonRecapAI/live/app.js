@@ -2682,7 +2682,7 @@
         + '<div class="st-grid">' + tog('data-nsperft="pitch"', false, '🟩', '2D 피치', '선수 · 공 위치를 계속 읽어요 · 가장 무거운 항목이라 기본은 꺼짐 · 켜면 경기 중 화면에 2D 피치가 나와요')
         + tog('data-nsperft="stats"', true, '⭐', '실시간 평점 · 선수 기록', '양 팀 선수 평점 · 기록 · 벤치 · 끄면 점수 · 시간 · 팀 기록만 읽어요')
         + tog('data-nsperft="table"', true, '📋', '실시간 순위표 · 다른 경기', '경기 중 바뀌는 순위와 같은 날 다른 경기 점수') + '</div>'
-        + '<p class="st-note">창 자동 전환(실험 기능)을 켜면 장면을 놓치지 않게 빠른 읽기는 그대로예요. <span class="ns-perfcost"></span></p>')
+        + '<p class="st-note">창 자동 전환(실험 기능)을 켜면 장면을 놓치지 않게 빠른 읽기는 그대로예요.<br>3D 장면이 시작되거나 끝나는 순간 잠깐 멈칫하는 건 FM 자체(게임의 오류 보고 기록) 때문일 수도 있어요. 야고비를 꺼도 똑같다면 FM 쪽이에요. <span class="ns-perfspk"></span> <span class="ns-perfcost"></span></p>')
       + sec('fm', '🔗', 'FM과 함께', '켜고 끌 때 · 게임 안 창',
         '<div class="st-grid">' + tog('data-nsfm="fmstart"', fmPref('fmstart'), '🚀', 'FM 켜면 야고비도 켜기', 'FM27을 켜면 몇 초 뒤 야고비 창이 열려요 · 이미 켜져 있으면 그대로')
         + tog('data-nsfm="fmquit"', fmPref('fmquit'), '🌙', 'FM 끄면 야고비도 끄기', '끄면 FM이 꺼졌을 때 "그냥 구경할까요?"를 물어봐요')
@@ -2771,6 +2771,8 @@
       var box = ov.querySelector('#st-perf'); if (!box || !j || !j.preset) return; box.hidden = false; var nb = ov.querySelector('[data-stgo="perf"]'); if (nb) nb.hidden = false;
       [].forEach.call(box.querySelectorAll('[data-nsperf]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nsperf') === j.preset); });
       [].forEach.call(box.querySelectorAll('[data-nsperft]'), function (c) { c.checked = j[c.getAttribute('data-nsperft')] !== false; });
+      var sk = box.querySelector('.ns-perfspk'), sp = j.spk || [];
+      if (sk) sk.textContent = sp.length === 3 ? (sp[0] ? '지난 1분 긴 끊김(0.1초 이상) ' + sp[0] + '번: FM 화면 전환 때 ' + sp[1] + ' · 야고비 ' + sp[2] + ' · 그 밖 ' + Math.max(0, sp[0] - sp[1] - sp[2]) + '.' : '지난 1분 긴 끊김 없음.') : '';
       var cs = box.querySelector('.ns-perfcost'); if (cs) { var NM = { pitch2d: '2D 피치', lead: '다음 장면', reader: '기타 읽기', flags: '장면 상태', tick: '시간·점수', full: '평점·기록', inbox: '받은 편지함', other: '기타' }; cs.textContent = j.cost ? '지난 1분 게임 프레임 부담: ' + String(j.cost).split('; ').slice(0, 4).map(function (x) { var m = /^(\w+) ([\d.]+) ms\/s x\d+, worst ([\d.]+) ms/.exec(x); return m ? (NM[m[1]] || m[1]) + ' ' + m[2] + 'ms/초 (최대 ' + m[3] + 'ms)' : x; }).join(' · ') : ''; }
       counts(); filter();
     };
