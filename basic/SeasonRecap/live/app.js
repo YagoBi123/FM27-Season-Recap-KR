@@ -7313,10 +7313,18 @@
   function renderStory(d) {
     var v = $('view-story');
     function sc(f) { return safeCard(f); }
-    var left = [sc(function () { return paperCard(d); }), sc(function () { return aiInterviewCard(d); }), sc(function () { return aiColumnCard(d); }), rivalCard(d)].filter(Boolean).join('');
-    var right = [sc(function () { return aiNewsCard(d); }), sc(function () { return seasonReviewCard(d); }), sc(function () { return albumCard(d); }), personaCard('팀 컬러', d.extras && d.extras.style), weatherCard(d), personaCard('감독 유형', d.extras && d.extras.manager), sc(function () { return aiDocuCard(d); }), sc(function () { return aiRivalCard(d); }), milestonesCard(d), mvpCard(d), stocksCard(d), trophyCard(d), jinxCard(d)].filter(Boolean).join('');
+    // page-tidy (jacob 12-04 "중요한 건 위로, 관련 있는 것끼리, 섹션으로"): 이번 호 (신문 + 기사 · 기자회견 · 칼럼 ·
+    // 상대 팬) on top, then 경기 이야기 · 시즌 · 팀 정체성 sections.
+    var J = function (a) { return a.filter(Boolean).join(''); };
+    var paper = sc(function () { return paperCard(d); });
+    var press = J([sc(function () { return aiNewsCard(d); }), sc(function () { return aiInterviewCard(d); }), sc(function () { return aiColumnCard(d); }), sc(function () { return aiRivalCard(d); })]);
+    var games = J([rivalCard(d), jinxCard(d), milestonesCard(d)]);
+    var season = J([sc(function () { return aiDocuCard(d); }), sc(function () { return seasonReviewCard(d); }), mvpCard(d), weatherCard(d), stocksCard(d)]);
+    var ident = J([personaCard('팀 컬러', d.extras && d.extras.style), personaCard('감독 유형', d.extras && d.extras.manager), trophyCard(d), sc(function () { return albumCard(d); })]);
+    var sec = function (t, body, cls) { return body ? '<div class="pg-sec"><h2 class="pg-sh">' + t + '</h2><div class="' + cls + '">' + body + '</div></div>' : ''; };
+    var top = paper || press ? '<div class="cols st-top">' + (paper ? '<div class="stack">' + paper + '</div>' : '') + (press ? '<div class="stack">' + press + '</div>' : '') + '</div>' : '<div class="card"><p class="empty">시즌이 조금 진행되면 기사와 팬 반응이 나와요.</p></div>';
     v.innerHTML = '<div class="story-bar"><div><b>스토리</b><span>시즌 결산의 이야기들을 지금 시점으로 · 날짜가 바뀌면 갱신돼요</span></div><button type="button" class="ghost" id="rewindBtn">📸 시즌 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 시즌 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드 저장</button></div>'
-      + safeCard(function () { return aiControlCard(d); }) + '<div class="cols even"><div class="stack">' + (left || '<div class="card"><p class="empty">시즌이 조금 진행되면 기사와 팬 반응이 나와요.</p></div>') + '</div><div class="stack">' + right + '</div></div>';
+      + safeCard(function () { return aiControlCard(d); }) + sec('📰 이번 호', top, 'st-wrap') + sec('⚔️ 경기 이야기', games, 'pg-grid') + sec('📅 시즌', season, 'pg-grid') + sec('🎨 팀 정체성 · 추억', ident, 'pg-grid');
     var b = $('shareCard'); if (b) b.onclick = function () { shareImage(d); };
   }
 
