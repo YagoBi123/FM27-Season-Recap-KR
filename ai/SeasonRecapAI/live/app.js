@@ -16384,9 +16384,10 @@
         + '<div class="cr-r"><span class="cr-rt ' + (m.rt != null ? rtClass(m.rt) : '') + '">' + (m.rt != null ? num(m.rt, 1) : '–') + '</span>'
         + (df != null ? '<small class="' + (df >= 0.3 ? 'up' : df <= -0.3 ? 'dn' : '') + '" title="평소 평점 ' + num(u, 1) + '">' + (df >= 0.3 ? '▲' : df <= -0.3 ? '▼' : '·') + ' 평소 ' + num(u, 1) + '</small>' : '') + '</div></div>';
     };
-    var st = rows.filter(function (x) { return !x.came; }), sb = rows.filter(function (x) { return x.came; });
+    // jacob: like FM's final lineup, a sub takes the starter's place in the XI, and the starter moves down to the bench group.
+    var st = rows.filter(function (x) { return x.came || !x.gone; }), sb = rows.filter(function (x) { return x.gone && !x.came; });
     return '<div class="cr-grp"><h6>선발 <i>' + st.length + '</i></h6><div class="cr-pls">' + st.map(one).join('') + '</div></div>'
-      + (sb.length ? '<div class="cr-grp cr-subs"><h6>교체 투입 <i>' + sb.length + '</i></h6><div class="cr-pls">' + sb.map(one).join('') + '</div></div>' : '');
+      + (sb.length ? '<div class="cr-grp cr-subs"><h6>교체로 나감 <i>' + sb.length + '</i></h6><div class="cr-pls">' + sb.map(one).join('') + '</div></div>' : '');
   }
   // "다음 경기를 위해" as tiles: the next match, the opponent, then what to decide (rotation, who to drop, who is hot).
   function caPlan(d, r, R) {
