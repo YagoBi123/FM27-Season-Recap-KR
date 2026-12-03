@@ -148,7 +148,7 @@ function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder
         if (Test-Path -LiteralPath $project -PathType Leaf) {
             Write-Host 'Yagobi 프로그램을 만들고 있습니다.'
             $out = Join-Path $WorkFolder 'yagobi'
-            & $Dotnet publish $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' -o $out | Out-Host
+            & $Dotnet publish $project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' -o $out | Out-Host
             Stop-BuildServers $Dotnet
             if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath (Join-Path $out 'Yagobi.exe') -PathType Leaf)) { $source = $out }
         }
@@ -555,38 +555,17 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
 }
 
 # v5.19.4: BepInEx opens a black log window next to FM unless its config says otherwise. Yagobi does
-# not need it, and players took it for an error, so the installer switches it off. To keep it, put an
-# empty file named yagobi-keep-console.txt in BepInEx\config.
+# not need it, and players took it for an error, so a fresh BepInEx starts with it off.
+# v5.21.5 (FM코리아 "업뎃 때마다 Enabled = false로 바뀐다"): only when there is no BepInEx.cfg yet. A config that
+# exists is the player's own (some keep the console on for other mods' logs) and is never changed again.
 function Set-QuietConsole([string] $Folder) {
     $dir = Join-Path $Folder 'BepInEx/config'
     if (Test-Path -LiteralPath (Join-Path $dir 'yagobi-keep-console.txt')) { return }
     $cfg = Join-Path $dir 'BepInEx.cfg'
-    $utf8 = New-Object Text.UTF8Encoding($false)
-    if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) {
-        [void] [IO.Directory]::CreateDirectory($dir)
-        [IO.File]::WriteAllText($cfg, "[Logging.Console]`r`n`r`nEnabled = false`r`n", $utf8)
-        return
-    }
-    $lines = [Collections.Generic.List[string]]::new()
-    $lines.AddRange([string[]] @(Get-Content -LiteralPath $cfg -Encoding UTF8))
-    $section = ''; $at = -1; $done = $false; $changed = $false
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i] -match '^\s*\[(.+)\]\s*$') {
-            if ($section -eq 'Logging.Console' -and -not $done) { $lines.Insert($i, 'Enabled = false'); $done = $true; $changed = $true; break }
-            $section = $Matches[1]; if ($section -eq 'Logging.Console') { $at = $i }
-            continue
-        }
-        if ($section -eq 'Logging.Console' -and $lines[$i] -match '^\s*Enabled\s*=\s*(\S+)\s*$') {
-            if ($Matches[1] -ne 'false') { $lines[$i] = 'Enabled = false'; $changed = $true }
-            $done = $true; break
-        }
-    }
-    if (-not $done -and $at -ge 0) { $lines.Add('Enabled = false'); $changed = $true }
-    elseif (-not $done) { $lines.Add(''); $lines.Add('[Logging.Console]'); $lines.Add(''); $lines.Add('Enabled = false'); $changed = $true }
-    if ($changed) {
-        [IO.File]::WriteAllText($cfg, ([string]::Join("`r`n", $lines) + "`r`n"), $utf8)
-        Write-Host 'BepInEx 검은 로그 창을 껐습니다. (켜 두려면 BepInEx\config 폴더에 yagobi-keep-console.txt 파일을 만들어 두세요.)'
-    }
+    if (Test-Path -LiteralPath $cfg -PathType Leaf) { return }
+    [void] [IO.Directory]::CreateDirectory($dir)
+    [IO.File]::WriteAllText($cfg, "[Logging.Console]`r`n`r`nEnabled = false`r`n", (New-Object Text.UTF8Encoding($false)))
+    Write-Host 'BepInEx 검은 로그 창은 꺼 둔 채로 시작해요. (BepInEx\config\BepInEx.cfg 의 [Logging.Console] Enabled 로 바꿀 수 있어요.)'
 }
 
 function Install-SeasonRecap([string] $RequestedGame) {
@@ -640,14 +619,14 @@ function Install-SeasonRecap([string] $RequestedGame) {
             }
             Mark 'step build'
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
-            & $dotnet build $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
+            & $dotnet build $project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
             Stop-BuildServers $dotnet
             # The build tool itself stopped (not an ordinary build error, which ends with 1): on some Windows
             # builds .NET SDK 9+ cannot run ("doesn't fully support CET"). One more try with SDK 8.
             if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1 -and -not (Test-OldWindows)) {
                 Write-Host '빌드 도구가 이 윈도우에서 실행되지 않았습니다. 다른 버전(.NET SDK 8)으로 다시 시도합니다.' -ForegroundColor Yellow
                 $dotnet = Get-Sdk $cache $work $true
-                & $dotnet build $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
+                & $dotnet build $project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
                 Stop-BuildServers $dotnet
             }
             if ($LASTEXITCODE -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요. (CET 관련 오류라면 윈도우 업데이트를 모두 설치한 뒤 다시 실행해 주세요.)' }

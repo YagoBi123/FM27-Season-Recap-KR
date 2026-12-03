@@ -9,7 +9,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   // v5.20 커리어 아카이브: an older save of the career is only recorded. Nothing is paid and no coin achievement counts.
-  function noPay() { try { var d = Y.state && Y.state.data; return !!(d && d.archive); } catch (e) { return false; } }
+  function noPay() { try { var d = Y.state && Y.state.data; return !!(d && d.archive) || !!(C && C.rep); } catch (e) { return false; } }   // replay-v1: a replayed (already settled) match pays nothing
   var esc = Y.esc;
 
   // ── settings ──
@@ -435,7 +435,8 @@
     if (!m || !m.live) { aiPre(d); if (C && !C.over && C.prev) finish(); return; }
     if (!c.on) return;
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
-    if (!C || C.id !== id) { var R = stLoad(id); C = newChat(d, m, mh, !!R); C.id = id; try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && (C.prev ? 0 : 1) && predOpen()) sys('mod', '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
+    var rpMin = parseInt(String(m.time || ''), 10) || 0, rpPaid = function () { try { if (FC && FC.paid && FC.paid[id]) return true; var s0 = shop(); return !!(s0 && s0.last && s0.last.id === id); } catch (e) { return false; } };   /* replay-v1 */
+    if (!C || C.id !== id || (C.over && !m.done && (rpPaid() || (C.snap && rpMin < (C.snap.min || 0) - 5)))) { var rep = !m.done && rpPaid(), R = stLoad(id); if (R && R.over && !m.done && (rep || rpMin < 85)) R = null; C = newChat(d, m, mh, !!R); C.id = id; if (rep) { C.rep = 1; try { sys('mod', '🔁 이미 정산한 경기예요 · 채팅은 평소처럼 나오고, ' + CUR.name + '·구독자·업적은 쌓이지 않아요', { raw: 1 }, 2500); } catch (e) { } }   /* replay-v1 */ try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && !C.rep && (C.prev ? 0 : 1) && predOpen()) sys('mod', '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
     aiLoad(d);
     if (TIMER && !LEAD) { C.snap = snapOf(d, m, mh); return; }   // another window runs the room right now
     var s = C.snap = snapOf(d, m, mh), P = C.prev;
@@ -443,7 +444,7 @@
       C.prev = { us: s.us, ts: s.ts, xg: s.xg || 0, oxg: s.oxg || 0, cards: cardSet(s), on: onSet(s), min: s.min, ck: m.time, ckAt: Date.now() };
       var pr = predict(d, s); C.pred = pr; C.predP = s.men.length ? last(rnd(s.men.slice(0, 11)).name) : C.ctx.cs;
       if (s.min > 5) s.men.forEach(function (p) { if (p.rating >= 8) C.seen['hi' + p.name] = 1; if (p.rating <= 6.0) C.seen['lo' + p.name] = 1; });
-      if (s.min >= 80) C.seen.late = 1; if (s.min >= 50) { C.seen.half = C.seen.half2 = 1; }
+      if (s.min >= 80) C.seen.late = 1; if (s.min >= 52) { C.seen.half = C.seen.half2 = 1; }
       staffSay('mgr', 'kick', {}, 300); if (s.min <= 5) staffSay('bj', 'kick', {}, 2500);
       if (s.min <= 5) { burst('kick', {}, rint(BURST.kick[0], BURST.kick[1]), 9000); donate('kick', {}, 4000);
         C.bm = bigM(d); if (C.bm) { var bl = C.bm.label; sys('mod', '🔥 오늘은 ' + bl + '! 채팅도 Y코인도 평소보다 뜨거워요', {}, 1500); C.hype = Math.min(1, (C.hype || 0) + 0.15 * C.bm.heat);
@@ -490,8 +491,9 @@
     if (dox >= 0.3 && s.ts === P.ts) { burst('bigT', {}, rint(3, 5), 5000); C.mood = Math.max(0, C.mood - 4); }
     P.xg = s.xg || 0; P.oxg = s.oxg || 0;
     // half-time, second half, the last ten minutes
-    if (!C.seen.half && s.min >= 45 && s.min <= 52 && s.paused) { C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); poll(4000); }
-    if (C.seen.half && !C.seen.half2 && s.min >= 46 && !s.paused) { C.seen.half2 = 1; C.q = C.q.filter(function (j) { return j.sit !== 'half'; }); sys('mod', MODL.half2[0], {}, 0); burst('half2', {}, rint(3, 5), 5000); }
+    var HV = Y.mcHalf ? Y.mcHalf(m) : (s.min >= 46 && !s.paused ? '2h' : s.min >= 45 && s.paused ? 'ht' : '1h');   // half-v1: FM's half-time, not any pause after 45'
+    if (!C.seen.half && s.min >= 45 && s.min <= 55 && HV === 'ht') { C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); poll(4000); }
+    if (C.seen.half && !C.seen.half2 && HV === '2h' && !s.paused) { C.seen.half2 = 1; C.q = C.q.filter(function (j) { return j.sit !== 'half'; }); sys('mod', MODL.half2[0], {}, 0); burst('half2', {}, rint(3, 5), 5000); }
     if (!C.seen.late && s.min >= 80 && Math.abs(lead) <= 1) { C.seen.late = 1; burst('late', {}, rint(4, 6), 8000); if (chance(0.6)) staffSay('bj', 'late', {}, 3000); }
     if (s.poss != null && s.min >= 20) {
       var half = s.min > 45 ? 2 : 1;
@@ -1286,6 +1288,7 @@
   function econSettle(s) {
     if (noPay()) { if (C) C.settled = 1; return; }
     var sh = shop(); if (!sh || !C || !C.econ || C.settled) return; C.settled = 1;
+    try { FC.paid = FC.paid || {}; FC.paid[C.id] = Date.now(); var pk = Object.keys(FC.paid); if (pk.length > 500) pk.sort(function (a, b) { return FC.paid[a] - FC.paid[b]; }).slice(0, pk.length - 500).forEach(function (k) { delete FC.paid[k]; }); } catch (e) { }   // replay-v1: remember settled matches per save
     var res = RW(s) > 0 ? 1.05 : RW(s) < 0 ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
     // 🏆 jacob: a result bonus on top (win 15%, draw 5%, loss nothing); the base above leans less on the result to keep the season total
     var pW = econPW(), xr = RW(s) > 0 ? xiRatio(s) : 0, b6 = RW(s) > 0 && !/친선/.test(String(C.econ.parts[1] && C.econ.parts[1][2])) ? big6Opp() : null, b6b = b6 ? Math.round(C.econ.T * 0.1 / 1000) * 1000 : 0, gkb = Math.round(C.econ.T * gkBonus(xr) / 1000) * 1000 + b6b, rb = Math.round(C.econ.T * econRB(s, pW) / 1000) * 1000 + gkb; total += rb; add = Math.max(0, total - got);

@@ -37,7 +37,7 @@ CSPROJ = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'src', 'SeasonReview', 'Seas
           os.path.join(ROOT, 'basic', 'SeasonRecap', 'src', 'SeasonReview', 'SeasonReview.csproj')]
 START_TXT = [os.path.join(ROOT, 'ai', '시작하기.txt'), os.path.join(ROOT, 'basic', '시작하기.txt')]
 
-TYPES = {'new': ('🆕', '새 기능'), 'better': ('✨', '개선'), 'fix': ('🛠️', '수정')}
+TYPES = {'new': ('🎁', '새 기능'), 'better': ('✨', '개선'), 'fix': ('🛠️', '수정')}
 ORDER = ['new', 'better', 'fix']
 KEYS = {'type', 'icon', 'title', 'text', 'pr', 'issue', 'only'}
 TITLE_MAX = 32   # one line on the in-app card
@@ -205,7 +205,7 @@ def release_md(doc, v):
             L += ['### %s %s' % TYPES[t], ''] + [item_md(x) for x in its] + ['']
     L += ['### 📦 설치 · 업데이트', '',
           '- 쓰던 분은 야고비 위쪽 **업데이트** 버튼으로, 처음이면 아래 `Yagobi-Setup-v%s.exe`로 설치하면 돼요.' % v,
-          '- 야고비 안 **🆕 패치 노트**에서 지난 버전 이후 바뀐 것만 모아 볼 수 있어요.', '']
+          '- 야고비 안 **📋 패치 노트**에서 지난 버전 이후 바뀐 것만 모아 볼 수 있어요.', '']
     # Earlier patches of this line, newest first, down to (and linking) the last major.
     older = []
     for x in vers[i + 1:]:
@@ -237,7 +237,7 @@ def community_txt(doc, v):
         if its:
             L.append('[%s %s]' % TYPES[t])
             L += ['• %s %s%s' % (x['icon'], x['title'], only_tag(x)) for x in its]
-    L += ['', '👉 쓰던 분: 야고비 위쪽 \'업데이트\' 버튼 (패치 노트는 🆕 버튼)']
+    L += ['', '👉 쓰던 분: 야고비 위쪽 \'업데이트\' 버튼 (패치 노트는 📋 버튼)']
     if repo:
         L.append('👉 처음이면: %s/releases/latest' % repo)
     return '\n'.join(L) + '\n'
