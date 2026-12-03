@@ -12336,16 +12336,17 @@
   // before the highlight shows it. While the match is on, a goal whose time slice is past FM's playback slice is held
   // back (taken out of the incident list, the score lowered) until FM plays it, for 90 seconds at most. When the
   // playback slice is unknown, a goal is held while its minute is past the clock's minute less one. Released at full time.
-  function spoilLog(t) { diagNote(t); try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[spoil] ' + t + ' @' + new Date().toTimeString().slice(0, 8) }).catch(function () { }); } catch (e) { } }
+  function spoilLog(t) { diagNote(t); if (isOverlay) return; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[spoil] ' + t + ' @' + new Date().toTimeString().slice(0, 8) }).catch(function () { }); } catch (e) { } }
   function spoilGate(d) {
     var lm = d && d.liveMatch, m = lm && lm.match; if (!m) return;
     var key = [m.home, m.away, m.date].join('|'), G = state.spoil;
     if (!G || G.key !== key) G = state.spoil = { key: key, seen: {}, logged: {} };
     if (!m.live || m.done) return;
     var cur = [m.cs, m.lcs].filter(function (v) { return typeof v === 'number' && v >= 0; }), at = cur.length ? Math.min.apply(null, cur) : null;
-    var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false;
+    var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false, inc = [0, 0];
     [['hInc', 0], ['aInc', 1]].forEach(function (x) {
       var list = m[x[0]]; if (!list || !list.length) return;
+      list.forEach(function (i) { var k = i && mcIncKind(i.type); if (k === 'goal') inc[x[1]]++; else if (k === 'og') inc[1 - x[1]]++; });
       m[x[0]] = list.filter(function (i) {
         var k = i && mcIncKind(i.type); if (k !== 'goal' && k !== 'og') return true;
         var id = x[1] + '|' + i.type + '|' + i.time + '|' + i.p + '|' + i.slice; if (!G.seen[id]) G.seen[id] = now;
@@ -12364,6 +12365,14 @@
     // score, and a read later its incident (slice still ahead) took it away again: '골 취소'. A score once shown is never
     // lowered by the gate; only the game's own score going down (a real VAR call) lowers it.
     var rawH = +m.hs || 0, rawA = +m['as'] || 0, sh = G.shown || (G.shown = { h: 0, a: 0 });
+    // legends QA r56 (score shown ~10 s before FM's 3D): the score comes with the fast reads, the incident list only with
+    // the full read (every 15 s in the lighter match settings). A goal in the score with no incident behind it yet is held
+    // until its incident comes (then the slice gate above decides), at most 20 s.
+    [[rawH, 0], [rawA, 1]].forEach(function (x) {
+      var ux = x[0] - inc[x[1]], uk = x[1] ? 'ua' : 'uh';
+      if (ux > 0 && (m.hInc || m.aInc) && x[0] > (x[1] ? sh.a : sh.h)) { if (!G[uk]) G[uk] = now; if (now - G[uk] < 20000) { held[x[1]] += Math.min(ux, x[0] - (x[1] ? sh.a : sh.h)); any = true; } }
+      else G[uk] = 0;
+    });
     var gh = Math.max(Math.max(0, rawH - held[0]), Math.min(rawH, sh.h)), ga = Math.max(Math.max(0, rawA - held[1]), Math.min(rawA, sh.a));
     sh.h = gh; sh.a = ga;
     if (!any) return;
