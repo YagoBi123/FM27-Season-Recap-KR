@@ -71,7 +71,7 @@ namespace SeasonReview
                     {
                         // FM's own auto-continue timers (FM's settings): a run and FM's timer pressing at once can tangle.
                         var fm = Module();
-                        if (fm != null) { try { ContinueWrite.SetFmTimers(fm.SoftContinueTimerEnabled, fm.ForcedContinueTimerEnabled); } catch (Exception) { } }
+                        if (fm != null) { try { bool busy = false; try { busy = fm.IsProcessing; } catch (Exception) { } ContinueWrite.SetFmTimers(fm.SoftContinueTimerEnabled, fm.ForcedContinueTimerEnabled, busy, FlowState(fm)); } catch (Exception) { } }
                     }
                     if (!ContinueWrite.HasPending) return;
                     _order = ContinueWrite.Take();

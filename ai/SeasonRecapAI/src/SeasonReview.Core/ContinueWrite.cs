@@ -66,7 +66,13 @@ namespace SeasonReview
         private static string _fm = "{\"known\":false}";
         public static string FmTimers { get { lock (Gate) { _fmAsk = true; return _fm; } } }
         public static bool TakeFmAsk() { lock (Gate) { var a = _fmAsk; _fmAsk = false; return a; } }
-        public static void SetFmTimers(bool soft, bool forced) { lock (Gate) _fm = "{\"known\":true,\"soft\":" + (soft ? "true" : "false") + ",\"forced\":" + (forced ? "true" : "false") + ",\"at\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "}"; }
+        /// <summary>FM's own continue, read only: its auto-continue timers, whether it is processing a day now and the
+        /// screen its continue button would open (for 야고비's "watching FM" view while FM's own auto-continue runs).</summary>
+        public static void SetFmTimers(bool soft, bool forced, bool processing = false, string state = null)
+        {
+            lock (Gate) _fm = "{\"known\":true,\"soft\":" + (soft ? "true" : "false") + ",\"forced\":" + (forced ? "true" : "false")
+                + ",\"processing\":" + (processing ? "true" : "false") + ",\"state\":" + Q(state) + ",\"at\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "}";
+        }
 
         public static void Publish(string json) { lock (Gate) _last = json; }
 

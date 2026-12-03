@@ -17,7 +17,7 @@
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
   var S = { run: false, mode: null, seqBefore: 0, poll: null, last: null, d: null, warned: 0, shownSeq: 0, menu: false };
 
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: c.pc === true, pt: c.pt !== false }; }
+  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: c.pc === true, pt: c.pt !== false, watch: c.watch !== false }; }
   function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
@@ -108,6 +108,9 @@
       '.ycp.yp-bad{border-color:rgba(229,96,79,.8)}.ycp.yp-bad .yp-hl{background:rgba(229,96,79,.14);color:#e5604f}.ycp.yp-bad .yp-hb{animation:none}.ycp.yp-bad .yp-dot{background:#e5604f;animation:none}',
       '.ycp.yp-pill{width:auto;border-radius:999px;animation:none}',
       '.ycp .yp-fmw{margin:-2px 12px 8px;padding:5px 9px;border-radius:8px;background:rgba(240,178,60,.12);color:#f0b23c;font-size:11.5px;font-weight:800}',
+      '.ycw .yw-al{margin:6px 12px;padding:8px 10px;border-radius:9px;background:rgba(229,83,75,.16);border:1px solid rgba(229,83,75,.6);display:grid;gap:2px}.ycw .yw-al b{color:#ff7b72;font-size:13px}.ycw .yw-al small{font-size:11.5px;color:var(--ink);opacity:.85;line-height:1.4}',
+      '.ycw .yp-c b{color:var(--muted)!important;font-size:18px}',
+      '.ycw .yw-hot{margin:0 12px 6px;padding:6px 10px;border-radius:9px;background:rgba(240,178,60,.14);color:#f0b23c;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.yct-sep{height:1px;background:var(--line);margin:6px 4px}',
       '.yct-opt{display:flex;gap:9px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;max-width:300px}.yct-opt:hover{background:var(--soft)}',
       '.yct-opt .yct-oi{font-size:15px;flex:none}.yct-opt .yct-ot{flex:1;min-width:0}.yct-opt b{display:block;font-size:13px}.yct-opt small{display:block;color:var(--muted);font-size:11.5px;line-height:1.4;margin-top:2px}',
@@ -150,9 +153,11 @@
   // v5.19.1: the bar is drawn on every data tick; replacing the buttons between a mouse press and release swallowed the
   // click (⏩ 경기 날 sometimes did nothing). Only touch the DOM when the markup really changed.
   function setHtml(box, h) { if (box._yh === h) return; box._yh = h; box.innerHTML = h; }
+  // Watch-only (a build where 진행 is still an experiment): 👀 watching FM's own continue, nothing that sends to FM.
+  function wonly() { try { return !!(Y.mods.cont && Y.mods.cont.watchOnly); } catch (e) { return false; } }
   function drawCtl() {
     var box = ctl(), d = S.d; if (!box) return;
-    if (!d || !d.club) { box.hidden = true; return; }
+    if (!d || !d.club || wonly()) { box.hidden = true; return; }
     box.hidden = false;
     // In a match: one press of FM's own continue (half-time, a stoppage, after a highlight). Space stays FM's play/pause.
     if (liveNow(d)) { setHtml(box, '<button type="button" class="yct-go" data-yct="press" title="FM의 계속 버튼을 한 번 눌러요 (하프타임 · 경기 중단 · 하이라이트 뒤)">' + (S.run ? '<span class="spin"></span>' : '') + '▶ 진행</button>'); return; }
@@ -197,15 +202,15 @@
     var d = S.d; if (!d || !d.club) return;
     if (liveNow(d) && mode !== 'press') { say({ state: 'stopped', reason: '경기 중' }, true); return; }
     S.run = true; S.mode = mode; S.seqBefore = S.last && S.last.seq || 0; drawCtl();
-    var ob = document.querySelector('.ycb'); if (ob) ob.remove();
-    var op = document.querySelector('.ycp'); if (op) op.remove();
+    var ob = document.querySelector('.ycb'); if (ob) ob.remove(); var ow = document.querySelector('.ycw'); if (ow) ow.remove(); WT.shown = false;
+    var op = document.querySelector('.ycp:not(.ycw)'); if (op) op.remove();
     P.start = d.gameDate; P.seq = -3; P.lastDate = null; P.moveAt = 0;
     if (mode === 'matchday' || mode === 'eve') { var nx0 = next(d); panel({ mode: mode, state: 'running', seq: -2, start: d.gameDate, date: d.gameDate, target: nx0 && (mode === 'eve' ? ymdAdd(nx0.date, -1) : nx0.date), items: [] }, false); }
     post(mode).then(function (j) {
       if (!j || !j.ok) throw 0;
       poll();
     }).catch(function () {
-      S.run = false; drawCtl(); var pp = document.querySelector('.ycp'); if (pp) pp.remove();
+      S.run = false; drawCtl(); var pp = document.querySelector('.ycp:not(.ycw)'); if (pp) pp.remove();
       if (Date.now() - S.warned > 8000) { S.warned = Date.now(); try { Y.toast('▶', '진행', '다음 야고비 업데이트(FM을 끈 뒤 설치)부터 돼요'); } catch (er) { } }
     });
   }
@@ -235,7 +240,7 @@
   // FM's flow states, in the words of its own screens.
   var SCREEN = { Messages: '받은 메시지', NextUnreadMessage: '안 읽은 메시지', Portal: '받은 메시지', NewsAggregator: '뉴스', NewsForYou: '뉴스', Fixtures: '경기 일정', Results: '경기 결과',
     LatestScores: '다른 경기 결과', CompetitionHub: '대회', CompetitionOverview: '대회 개요', TransferHub: '이적 센터', ManagerVacancies: '감독 공석', AroundTheWorld: '세계 소식', DataHub: '데이터 허브',
-    YouthSetup: '유소년 설정', Training: '훈련', SquadNumbers: '등번호 정하기', PenaltyTakers: '키커 지정', Tactics: '전술', TeamNews: '팀 소식', SubmitTeam: '선발 명단', NeedAction: '해야 할 일' };
+    YouthSetup: '유소년 설정', Training: '훈련', SquadNumbers: '등번호 정하기', PenaltyTakers: '키커 지정', Tactics: '전술', TeamNews: '팀 소식', SubmitTeam: '선발 명단', NeedAction: '확인 필요' };
   function screenOf(st) { var w = String(st.reason || '').split(' · ')[1] || ''; return SCREEN[w] || ''; }
   function stuckLine(st) { var n = screenOf(st) || (String(st.reason || '').split(' · ')[1] || '').replace(/[^A-Za-z]/g, ''); return 'FM에 ' + (n ? '"' + n + '" 화면' : '확인할 화면') + '이 떠 있어서 멈췄어요. FM에서 확인하고 다시 ▶ 진행을 눌러 주세요.'; }
   var WHY_TIP = { '선수 우려': '우려는 미루면 불만이 돼요', '선수 불만': '빨리 대화하는 게 좋아요', '선수 실망': '한마디 해 주는 게 좋아요', '대화 요청': '면담을 기다리고 있어요', '면담 요청': '면담을 기다리고 있어요', '약속': '약속은 기한을 꼭 지켜야 해요', '출전 시간': '출전 시간 얘기는 불만으로 번지기 쉬워요' };
@@ -361,7 +366,7 @@
     var items = st.items || [], hot = items.filter(function (i) { return i.stop; });
     var reason = String(st.reason || '').split(' · ')[0], stopped = final && st.state !== 'arrived', ok = final && st.state === 'arrived';
     var hl = health(st, final);
-    var p = document.querySelector('.ycp');
+    var p = document.querySelector('.ycp:not(.ycw)');
     if (!p) { p = document.createElement('div'); p.className = 'ycp'; document.body.appendChild(p); p.addEventListener('click', onPanel, true); drag(p); }
     p.className = 'ycp' + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (stopped ? ' yp-stop' : '') + (ok ? ' yp-ok' : '') + (final ? ' yp-fin' : '') + (pmin() ? ' yp-pill' : '') + (P.dragging ? ' yp-drag' : '');
     var label = st.mode === 'eve' ? '🌙 경기 전날까지' : '⏩ 경기 날까지';
@@ -467,7 +472,7 @@
   function onPanel(e) {
     if (P.justDragged && Date.now() - P.justDragged < 300) { e.stopPropagation(); e.preventDefault(); return; }
     var b = e.target.closest('[data-ycp]'); if (!b) return;
-    var k = b.getAttribute('data-ycp'), p = document.querySelector('.ycp');
+    var k = b.getAttribute('data-ycp'), p = document.querySelector('.ycp:not(.ycw)');
     if (k === 'pause') { b.disabled = true; b.textContent = '멈추는 중…'; post('stop'); return; }
     if (k === 'min') { setPmin(!pmin()); if (S.last) panel(S.last, false); return; }
     if (k === 'close') { if (p) p.remove(); setTitle(null, true); return; }
@@ -481,7 +486,7 @@
     if (e.code !== 'Space' && e.key !== ' ') return;
     var t = e.target, tag = t && t.tagName;
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || (t && t.isContentEditable)) return;
-    var d = S.d; if (!d || !d.club || liveNow(d)) return; // in a match Space is FM's play/pause (mod-subs)
+    var d = S.d; if (!d || !d.club || liveNow(d) || wonly()) return; // in a match Space is FM's play/pause (mod-subs)
     if (document.querySelector('.cc-ov, .modal, .ov-modal, dialog[open]')) return;
     e.preventDefault();
     if (S.run) { post('stop'); return; }
@@ -491,11 +496,12 @@
   // ── options: 기자회견 맡기기 (off by default) · 출전 시간 확인 — in the ⏩ menu and in ⚙️ 설정 ──
   var OPTS = [
     ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
+    ['watch', '👀', 'FM 자동 진행 지켜보기', 'FM에서 직접 진행할 때 날짜와 새 메시지를 야고비에 보여줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요'],
     ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
   ];
   function optRows(kind) {
     var c = cfg();
-    return OPTS.map(function (o) {
+    return OPTS.filter(function (o) { return !wonly() || o[0] === 'watch'; }).map(function (o) {
       return kind === 'ns'
         ? '<label class="ns-row"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
         : '<label class="yct-opt"><span class="yct-oi">' + o[1] + '</span><span class="yct-ot"><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>';
@@ -518,7 +524,7 @@
       var box = ov.querySelector('.ns-box'); if (!box) return;
       var h = [].filter.call(box.querySelectorAll('h3'), function (x) { return /선수 정보/.test(x.textContent); })[0] || box.querySelector('.ns-tip');
       var sec = document.createElement('div'); sec.className = 'ycs-sec';
-      sec.innerHTML = '<h3>자동 진행 <small class="ns-fh">⏩ 경기 날까지 · 🌙 경기 전날까지</small></h3>' + optRows('ns');
+      sec.innerHTML = (wonly() ? '<h3>FM 진행 <small class="ns-fh">FM에서 직접 진행할 때</small></h3>' : '<h3>자동 진행 <small class="ns-fh">⏩ 경기 날까지 · 🌙 경기 전날까지</small></h3>') + optRows('ns');
       if (h) box.insertBefore(sec, h); else box.appendChild(sec);
       sec.addEventListener('change', onOpt);
     };
@@ -550,6 +556,96 @@
       + (r.length > 4 ? '<div class="yp-pm">+ ' + (r.length - 4) + '명 더</div>' : '') + '<div class="yp-ptip">명단에 넣거나 교체로라도 뛰게 해 주세요.</div></div>';
   }
 
+  // ── 👀 watching FM's own continue (read only) ──
+  // When the manager runs FM's own continue (or its auto-continue) with 야고비 on top: today's date, whether FM is
+  // working or waiting, and the messages that come in. Nothing is sent to FM; the inbox is read only after a day has
+  // moved and FM is not busy, at most every 8 s, so the reading never competes with FM's own day.
+  var WT = { date: null, start: null, days: 0, moveAt: 0, seen: null, items: [], fm: null, fmAt: 0, ibAt: 0, ibWant: false, shown: false, closedAt: 0, idleAt: 0 };
+  function watchTick() {
+    var d = S.d, el = document.querySelector('.ycw');
+    if (!d || !d.club || S.run || !cfg().watch || liveNow(d)) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date; return; }
+    var now = Date.now(), g = d.gameDate;
+    if (!WT.seen && !WT.seeding) { WT.seeding = true; watchInbox(); } // what is already in the inbox is not news
+    if (g && WT.date && g !== WT.date && (days(WT.date, g) || 0) > 0) {
+      if (!WT.shown) { WT.start = WT.date; WT.days = 0; WT.items = []; }
+      WT.days += days(WT.date, g) || 1; WT.moveAt = now; WT.ibWant = true;
+      if (now - WT.closedAt > 15000) WT.shown = true;
+    }
+    if (g) WT.date = g;
+    // FM's own state, cheap: one read of its continue module per ask.
+    if (now - WT.fmAt > (WT.shown ? 2500 : 6000)) {
+      WT.fmAt = now;
+      fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.known) return; WT.fm = j; FMT.soft = !!j.soft; FMT.forced = !!j.forced;
+        if (j.processing && !WT.shown && now - WT.closedAt > 15000 && (FMT.soft || FMT.forced || WT.moveAt)) { WT.shown = true; WT.start = WT.start || WT.date; }
+      }).catch(function () { });
+    }
+    var busy = WT.fm && WT.fm.processing;
+    if (WT.shown && WT.ibWant && !busy && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
+    // Quiet for 3 minutes and FM not working: it goes away by itself.
+    var waits = WT.fm && WT.fm.state && !/^(CanContinue|Processing|Waiting|Saving)$/.test(WT.fm.state);
+    if (WT.shown && !busy && !waits && WT.moveAt && now - WT.moveAt > 180000) { WT.shown = false; }
+    if (!WT.shown) { if (el) el.remove(); return; }
+    watchDraw();
+  }
+  function watchInbox() {
+    var take = function (j) {
+      if (!j || !j.items) return;
+      var first = !WT.seen; if (first) WT.seen = {}; WT.seeding = false;
+      j.items.forEach(function (i) { var k = i.id || i.title; if (!k || WT.seen[k]) return; WT.seen[k] = 1; if (!first && !i.read) WT.items.push(i); });
+      watchDraw();
+    };
+    // The first answer is the last read; ask again a moment later for the one FM just finished.
+    fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      take(j); setTimeout(function () { fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(take).catch(function () { }); }, 3000);
+    }).catch(function () { });
+  }
+  function watchDraw() {
+    var p = document.querySelector('.ycw'), now = Date.now();
+    if (!p) { p = document.createElement('div'); p.className = 'ycp ycw'; document.body.appendChild(p); drag(p); p.addEventListener('click', onWatch, true); }
+    var fm = WT.fm || {}, busy = !!fm.processing, sec = WT.moveAt ? Math.round((now - WT.moveAt) / 1000) : null;
+    var scr = fm.state && SCREEN[fm.state], stopFor = !busy && fm.state && fm.state !== 'CanContinue' && fm.state !== 'Processing' && fm.state !== 'Waiting' && fm.state !== 'Saving';
+    var st = busy ? 'FM이 하루 계산 중' : stopFor ? 'FM이 멈춤' + (scr ? ' · ' + scr : '') : 'FM 대기 중';
+    var hk = busy || (sec != null && sec < 20) ? 'ok' : stopFor ? 'slow' : 'ok';
+    var hot = WT.items.filter(function (i) { return i.stop; });
+    var nx = next(S.d), cur = WT.date, opp = nx ? esc(nx.opp) : '', left = nx ? days(cur, nx.date) : null;
+    p.className = 'ycp ycw' + (hk !== 'ok' ? ' yp-' + hk : '') + (pmin() ? ' yp-pill' : '');
+    if (pmin()) {
+      p.innerHTML = '<div class="yp-pl"><button type="button" class="yp-pb" data-ycw="min" title="펼치기"><span class="yp-dot"></span>👀 <b>' + mdShort(cur) + '</b>' + (nx && left != null ? ' <i>' + (left > 0 ? 'D-' + left : 'D-DAY') + '</i>' : '')
+        + (busy ? '<span class="yp-hb"></span>' : '') + '<em>' + esc(hot.length ? '확인 필요 ' + hot.length : st) + '</em><u>▾</u></button><button type="button" class="yp-ib" data-ycw="close" title="닫기">✕</button></div>';
+      if (!P.dragging) place(p); return;
+    }
+    var fdOld = p.querySelector('.yp-fd'), keep = fdOld ? fdOld.scrollTop : 0;
+    var rows = '', lastDay = null;
+    var stopKey = stopFor ? fm.state + '|' + cur : null;
+    if (stopKey && WT.toldStop !== stopKey && WT.days > 0) { WT.toldStop = stopKey; try { Y.toast('⏸', 'FM 진행이 멈췄어요', (scr ? '"' + scr + '" 화면' : 'FM 화면') + '을 확인해 주세요'); } catch (er) { } }
+    var alertBox = stopFor ? '<div class="yw-al"><b>⏸ FM이 멈췄어요' + (scr ? ' · ' + esc(scr) : '') + '</b><small>' + esc(fm.state === 'NeedAction' ? 'FM이 답을 기다려요 (빨간 확인 필요). FM에서 처리하면 다시 진행돼요.' : 'FM에서 확인하고 계속을 누르면 다시 진행돼요.') + '</small></div>' : '';
+    var hotBox = hot.length ? '<div class="yw-hot">⚠️ 확인할 메시지 <b>' + hot.length + '</b> · ' + esc(hot.slice(-2).map(function (i) { return (i.why || '중요') + ' – ' + (i.title || ''); }).join(' / ')) + '</div>' : '';
+    WT.items.slice().reverse().forEach(function (i) {
+      var day = i.date || cur; if (day !== lastDay) { lastDay = day; rows += '<div class="yp-dh">' + esc(md(day)) + (wd(day) ? ' (' + wd(day) + ')' : '') + '</div>'; }
+      var c = cat(i);
+      rows += '<div class="yp-r' + (i.stop ? ' yp-hot' : '') + '" data-ycwi="' + esc(i.id || '') + '"><span class="yp-t">' + esc(i.time || '') + '</span><div class="yp-w"><small>' + esc(i.from || '') + (i.stop && i.why ? ' · ' + esc(i.why) : '') + '</small><b>' + esc(i.title || '소식') + '</b></div><span class="yp-chip" style="color:' + c.c + '">' + esc(c.l) + '</span></div>';
+    });
+    p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>👀 FM 진행 지켜보기 · ' + (busy ? '진행 중' : stopFor ? '멈춤' : '대기') + '</span><span class="yp-sp">'
+      + '<button type="button" class="yp-ib" data-ycw="min" title="작게 접어요">— 접기</button><button type="button" class="yp-ib" data-ycw="close" title="닫기">✕</button></span></div>'
+      + '<div class="yp-dt"><div class="yp-a"><b>' + mdShort(cur) + '</b><small>' + (wd(cur) ? wd(cur) + '요일' : '') + ' · 오늘</small></div><div class="yp-m">' + (opp ? 'vs ' + opp : '') + (nx && left != null ? '<br>' + (left > 0 ? 'D-' + left : 'D-DAY') : '') + '</div>'
+      + '<div class="yp-c"><b>' + (WT.start ? mdShort(WT.start) : '–') + '</b><small>지켜본 시작</small></div></div>'
+      + (stopFor ? '' : '<div class="yp-hl"><span class="yp-hb"></span>' + esc(st) + (sec != null ? ' · ' + (sec <= 1 ? '방금' : sec + '초 전') + ' 하루 넘김' : '') + '</div>')
+      + alertBox + hotBox
+      + '<div class="yp-cnt"><span>넘어간 날 <b>' + WT.days + '</b>일</span><span>새 메시지 <b>' + WT.items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
+      + '<div class="yp-fd">' + (rows || '<div class="yp-emp">새 메시지가 오면 여기에 떠요</div>') + '</div>'
+      + '<div class="yp-ft"><div class="yp-sy"><div><em>보기 전용</em> FM에는 아무것도 보내지 않아요.' + (wonly() ? '' : ' 메시지를 누르면 FM에서 열려요.') + '</div></div></div>';
+    var fdNew = p.querySelector('.yp-fd'); if (fdNew && keep) fdNew.scrollTop = keep;
+    if (!P.dragging) place(p);
+  }
+  function onWatch(e) {
+    if (P.justDragged && Date.now() - P.justDragged < 300) { e.stopPropagation(); e.preventDefault(); return; }
+    var b = e.target.closest('[data-ycw]');
+    if (b) { var k = b.getAttribute('data-ycw'); if (k === 'min') { setPmin(!pmin()); watchDraw(); } if (k === 'close') { WT.shown = false; WT.closedAt = Date.now(); var p = document.querySelector('.ycw'); if (p) p.remove(); } return; }
+    var r = e.target.closest('[data-ycwi]'); if (!r) return;
+    var id = r.getAttribute('data-ycwi'); if (id && !wonly()) fmOpen({ id: id }, false);
+  }
+
   var started = false;
   // FM's own auto-continue timer: it presses continue by itself, which can tangle with a run and skip concerns.
   var FMT = { at: 0, soft: false, forced: false };
@@ -570,13 +666,13 @@
     if (S.run || !S.last || !S.last.date || !d) return;
     var moved = d.gameDate && (days(S.last.date, d.gameDate) || 0) > 0;
     if (!moved && !liveNow(d)) return;
-    var p = document.querySelector('.ycp'); if (p) { p.remove(); setTitle(null, true); }
+    var p = document.querySelector('.ycp:not(.ycw)'); if (p) { p.remove(); setTitle(null, true); }
     var b = document.querySelector('.ycb'); if (b) b.remove();
   }
   Y.mods.cont = {
     tick: function (d) {
       S.d = d; css(); fmTimers(false);
-      if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); }
+      if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } }, 1000); }
       stale(d);
       drawCtl();
     },
