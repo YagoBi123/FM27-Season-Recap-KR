@@ -10083,3 +10083,4 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 @container (max-width: 760px) { .yach .ya-last u:nth-child(n+2) { display: none; } }
 .sg2-bar i.ok { background: #15803d; }
 html:not([data-theme="light"]) .stk em.up { color: #4ade80; }
+html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
