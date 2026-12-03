@@ -11985,8 +11985,10 @@
         var id = x[1] + '|' + i.type + '|' + i.time + '|' + i.p + '|' + i.slice; if (!G.seen[id]) G.seen[id] = now;
         var sl = parseInt(i.slice, 10), im = mcIncMin(i);
         if (!G.logged[id]) { G.logged[id] = 1; diagNote('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
-        var hold = now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1);
-        if (!hold) return true;
+        // legends QA 12-03: once let out, a goal stays out. FM's replay plays the slices again from before the goal, so the
+        // playback slice went back and the goal was taken away again (the 비서 called it '골 취소', the GOAL pop-up came twice).
+        var hold = !(G.out || (G.out = {}))[id] && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1);
+        if (!hold) { if (!G.out[id]) { G.out[id] = 1; diagNote('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's'); } return true; }
         held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
         if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
         return false;
@@ -13397,7 +13399,8 @@
     // no highlight, no play), the caption shrinks to the newest line's first sentence, without the older lines.
     var talk = !!(m && live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.capCkAt || now) > 3000) && !state.ovMove;
     root.classList.toggle('talk', talk);
-    if (talk && E && (E.k === 'idle' || now - (E.at || 0) > 8000)) show = false;
+    // legends QA 12-03 (jacob's rule: no 비서 on FM's team-talk screens): it sat over the reactions column, so it now steps away.
+    if (talk) show = false;
     var olds = '';
     // v5.18.8: one caption at a time (stacked bubbles covered the 3D view), so the older lines are no longer drawn.
     var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(cmn) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : state.ovMove ? E.text : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? '<button type="button" data-ovdone="1">완료</button>' : '') + '</div></div>' : '';
@@ -13889,7 +13892,9 @@
         var lg = (d.next || []).some(function (g) { return g.league && g.opp === opp; }) || (me && or);
         if (lg && me && rem >= 0 && rem <= 4) {
           var first = T[0], gap = first ? (+first.points || 0) - (+me.points || 0) : 99, drop = T.filter(function (r) { return /down|relegation/.test(r.zone || ''); })[0];
-          if (me.pos <= 2 && gap <= (rem + 1) * 3) k = 'title';
+          // legends QA 12-03: a title already won (or lost) is no decider: the race must still be open (rem includes this game)
+          var sec = T.filter(function (r) { return +r.pos === 2; })[0], lead = me.pos === 1 && sec ? (+me.points || 0) - (+sec.points || 0) : gap;
+          if (me.pos <= 2 && lead <= rem * 3) k = 'title';
           else if (drop && (/down|relegation/.test(me.zone || '') || (+me.points || 0) - (+drop.points || 0) <= 3)) k = 'survival';
         }
         if (!k && me && or && me.pos <= 6 && or.pos <= 4) k = 'top';
