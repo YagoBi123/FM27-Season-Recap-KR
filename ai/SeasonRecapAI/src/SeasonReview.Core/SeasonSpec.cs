@@ -391,6 +391,25 @@ namespace SeasonReview
         }
 
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
+        /// <summary>v5.2 / v5.12: one scouted player row (all visible in the game; hidden values never).</summary>
+        private static Spec ScoutRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "BestRole", "Club.Name", "Club.UniqueId", "Nation.Name")
+            .Value("ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason", "ClubAverageRatingThisSeason", "Minutes",
+                "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
+            .Value(YouthValues)
+            .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+
+        /// <summary>v5.19: a pool row: the scout row plus the scout's report line (the game's own text) and whether a scout is on him.</summary>
+        private static Spec PooledRow() => ScoutRow().Value("ShortScoutRecommendation", "IsBeingScouted");
+
+        public const string DeepRoot = "DeepRoot", DeepList = "DeepList";
+
+        /// <summary>v5.20 AI 영입 추천 (path ②): only on request, the first n rows of FM's own 선수 데이터베이스 search
+        /// (team + Type 1, as the screen asks), with the pool's visible values, and how many rows FM found in all.</summary>
+        public static Spec BuildScoutDeep(int n) => new Spec().Value("CurrentGameDate")
+            .Object(Team, new Spec().Context("team", Spec.Self).Context("Type", 1)
+                .Value("Manager.HumanPersonSearch.PersonListCount", "Manager.HumanPersonSearch.PersonCount")
+                .List("Manager.HumanPersonSearch.PersonList", PooledRow(), n, DeepList), DeepRoot);
+
         public static Spec Build(int seasonYear)
         {
             var spec = new Spec { CompetitionIdPath = Division, ClubArtworkId = true, SeasonYear = seasonYear }.Value(
@@ -456,11 +475,7 @@ namespace SeasonReview
                 spec.Object(path, FixtureContexts(new Spec()).Context("team", Spec.Self).Value("Name").List("FixtureList", youthFixture, 60, key), key);
             // v5.2: shortlisted players, to set beside our own prospects (attributes as far as they are scouted).
             // v5.12: also the season numbers, contract and scouted value, for the scouting desk (all visible in the game).
-            var scout = new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "BestRole", "Club.Name", "Club.UniqueId", "Nation.Name")
-                .Value("ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason", "ClubAverageRatingThisSeason", "Minutes",
-                    "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
-                .Value(YouthValues)
-                .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            var scout = ScoutRow();
             // v5.19.2: FM 27's 영입 명단 screen shows the manager's person search with team + Type = HumanShortlistSearchType
             // (0 on the probe; HumanSelectedShortlist is only the dropdown's choice). The 선수 데이터베이스 screen is Type 1.
             // The two older paths stay as fallbacks.
@@ -471,7 +486,7 @@ namespace SeasonReview
             spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
             // v5.19: the scouting pool. Same visible values as the shortlist, plus what the scout's report line says
             // (the game's own text; never used for Yagobi's scores) and whether a scout is on him now.
-            var pooled = new Spec { PlayerPath = "" }.Value(scout.Values.ToArray()).Value("ShortScoutRecommendation", "IsBeingScouted");
+            var pooled = PooledRow();
             // v5.19.2: FM 27's 선수 데이터베이스 screen asks for the manager's person search with team + Type = 1 (the 영입 명단
             // screen uses another Type); without them the list came back empty. Only the first SearchMax rows, in FM's order.
             spec.Object(Team, new Spec().Context("team", Spec.Self).Context("Type", 1)

@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch, LiveProbe, LiveTick, LiveFlags }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -174,6 +174,13 @@ namespace SeasonReview
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags) DeferActiveRead();
                 _reader.Tick();
+                // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
+                if (ScoutDeep.Overdue)
+                {
+                    if (_job == Job.ScoutDeep) { _job = Job.None; _bindings = null; _reader.Cancel(); }
+                    ScoutDeep.Fail("timeout");
+                    Plugin.L.LogInfo("Yagobi scout deep read: over " + ScoutDeep.TimeoutSeconds + " s, dropped.");
+                }
                 NoteWhyNoData();
                 if (_reader.Busy)
                 {
@@ -223,6 +230,8 @@ namespace SeasonReview
                     _nextMatchTick = DateTime.UtcNow.AddSeconds(1);
                     if (TryMatchTick()) return;
                 }
+                // v5.20 AI 영입 추천: one deeper read of FM's search result, only when the page asked and no match is on.
+                if (LiveServer.Running && !LiveMatch.LiveNow && ScoutDeep.Wanted > 0 && TryScoutDeep()) return;
                 // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextLiveCheck && LiveHub.ClientActive)
                 {
@@ -330,6 +339,7 @@ namespace SeasonReview
                 return;
             }
             if (_job == Job.None) return;
+            if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
@@ -1057,6 +1067,48 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { /* only a hint for the next read */ }
+        }
+
+        private DateTime _deepStart;
+        private bool TryScoutDeep()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || BusyInGame(bindings) || GameBusy()) return false;
+                int n = ScoutDeep.Wanted;
+                if (n <= 0) return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildScoutDeep(n), raw => OnScoutDeep(raw, n))) return false;
+                ScoutDeep.Started(n);
+                _deepStart = DateTime.UtcNow;
+                _bindings = bindings;
+                _job = Job.ScoutDeep;
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScoutDeep.Fail("error");
+                Plugin.L.LogWarning("Yagobi scout deep read failed to start: " + e.Message);
+                return false;
+            }
+        }
+
+        private void OnScoutDeep(GameRecord raw, int n)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                var players = SeasonDataBuilder.ReadDeep(raw, n, out int total);
+                string date = SeasonDataBuilder.Date(raw.Get("CurrentGameDate"))?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                ScoutDeep.Publish(players.Select(p => LiveSnapshot.ScoutOf(p, Money)).ToList(), total, date);
+                Plugin.L.LogInfo($"Yagobi scout deep read: {players.Count} of {n} asked (FM says {total}), {(DateTime.UtcNow - _deepStart).TotalMilliseconds:0} ms.");
+            }
+            catch (Exception e)
+            {
+                ScoutDeep.Fail("error");
+                Plugin.L.LogWarning("Yagobi scout deep read failed: " + e.Message);
+            }
         }
 
         private void OnLiveStats(GameRecord raw)

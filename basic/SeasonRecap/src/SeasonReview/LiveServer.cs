@@ -205,6 +205,27 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"on\":" + (Plugin.PanelEnabled.Value ? "true" : "false") + ",\"key\":\"" + (Plugin.PanelHotkeyText.Value ?? "").Replace("\"", "") + "\"}");
                         return;
                     }
+                    if (path == "/api/scout/deep")
+                    {
+                        // v5.20 AI 영입 추천 (②): POST ?n=250 asks for one deeper read of FM's own player-search result
+                        // (read only, never during a match, own time limit); GET returns the state and the last list.
+                        if (method == "POST")
+                        {
+                            int n = ScoutDeep.Default;
+                            int q = target.IndexOf("n=", StringComparison.Ordinal);
+                            if (q >= 0) int.TryParse(target.Substring(q + 2).Split('&')[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out n);
+                            ScoutDeep.Request(n);
+                        }
+                        Send(stream, 200, "application/json; charset=utf-8", ScoutDeep.Json);
+                        return;
+                    }
+                    if (path == "/api/scout/filter")
+                    {
+                        // v5.20 AI 영입 추천 (①, 실험 기능, 기본 꺼짐): put the conditions into FM's own search screen.
+                        // Only a status for now: the FM search-filter events are learned first (see ScoutFilter).
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? ScoutFilter.Queue(ReadBody(stream, rest, length)) : ScoutFilter.Status);
+                        return;
+                    }
                     if (path == "/api/capa")
                     {
                         // v5.17.5: CA/PA opt-in from Yagobi's settings (off / ca / both). Off by default; applies from the next read.

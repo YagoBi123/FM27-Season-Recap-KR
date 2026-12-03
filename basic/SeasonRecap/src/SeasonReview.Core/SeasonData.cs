@@ -721,6 +721,20 @@ namespace SeasonReview
                 ReadScoutItems(r.Items(key), into, max);
             }
         }
+        /// <summary>v5.20 AI 영입 추천: the deep read of FM's player search (see SeasonSpec.BuildScoutDeep).
+        /// total = how many rows FM says its search found (0 when the game does not say).</summary>
+        public static List<PlayerSeason> ReadDeep(GameRecord r, int max, out int total)
+        {
+            var into = new List<PlayerSeason>();
+            total = 0;
+            foreach (var root in r.Items(SeasonSpec.DeepRoot))
+            {
+                foreach (var key in new[] { "Manager.HumanPersonSearch.PersonListCount", "Manager.HumanPersonSearch.PersonCount" })
+                    if (total == 0 && int.TryParse(root.Get(key), out int t) && t > 0) total = t;
+                ReadScoutItems(root.Items(SeasonSpec.DeepList), into, max);
+            }
+            return into;
+        }
         /// <summary>v5.19.1: one list of player records into the pool (names unique, at most max).</summary>
         private static bool _shortlistWarned;
         private static void ReadScoutItems(IEnumerable<GameRecord> items, List<PlayerSeason> into, int max, bool focus = false)
