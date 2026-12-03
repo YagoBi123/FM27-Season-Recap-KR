@@ -9957,3 +9957,16 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 #toasts .tf-hide { display: none !important; }
 #toasts .tf-pill { justify-self: end; border: 1px solid var(--line, #2a3446); background: var(--card, #121a28); color: var(--muted, #9aa6b8); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; }
 #toasts .tf-pill:hover { color: var(--text, #e8eef7); }
+/* 카드 제목 줄(제목 + 작은 설명): 좁은 카드에서 제목이 두 줄로 꺾이고 설명이 옆에 붙던 문제 (기자회견 · 시즌 전망 · 결산)
+   → 제목은 한 줄, 설명은 남는 폭에서 말줄임 */
+.card > h3:has(> small) { white-space: nowrap; }
+.card > h3:has(> small) > small { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card > h3:has(> small) > button, .card > h3:has(> small) > select, .card > h3:has(> small) > .seg { flex: none; }
+.card.pc-card { container-type: inline-size; container-name: pcc; }
+@container pcc (max-width: 520px) { .pc-card > h3 { flex-wrap: wrap; row-gap: 2px; } .pc-card > h3 > small { order: 3; flex-basis: 100%; margin-left: 0; } }
+
+/* 12-04 기자회견 카드: 클럽하우스 버튼은 카드 아래로, 제목 옆 설명은 줄이지 않고 다 보이게 */
+.card.pc-card > h3 { white-space: normal; flex-wrap: wrap; row-gap: 2px; }
+.card.pc-card > h3 > small { overflow: visible; text-overflow: clip; white-space: normal; flex: 1 1 220px; }
+.pc-card .pc-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+.pc-card .pc-foot .srv-more { margin-left: 0; }
