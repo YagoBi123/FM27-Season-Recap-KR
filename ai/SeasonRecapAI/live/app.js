@@ -1472,7 +1472,10 @@
     if (cuts.down && cuts.down.from > 0) targets.push(['🛟 잔류 (' + cuts.down.from + '위)', cuts.down.from - 1]);
     if (!targets.length) return '';
     var have = me.points || 0, left = me.left || 0;
+    // QA 12-03: a place nobody below can take from us any more reads 확정, not "+2점 필요" against an average line.
+    var maxO = []; try { maxO = (getSim(d) || []).filter(function (x) { return !x.mine && x.points != null; }).map(function (x) { return x.points + 3 * (x.left || 0); }).sort(function (a, b) { return b - a; }); } catch (e) { maxO = []; }
     return '<div class="card"><h3>목표별 필요 승점<small>시뮬레이션 평균 커트라인 · 남은 ' + left + '경기</small></h3><div class="tg">' + targets.map(function (t) {
+      if (maxO.length > t[1] && have > maxO[t[1]]) return '<div class="tgr done"><span>' + esc(t[0]) + '</span><b>' + have + '점</b><em>확정</em><small>남은 경기와 상관없이 확보</small></div>';
       var line = Math.round(me.cutoffs[t[1]]), need = Math.max(0, line - have), per = left ? need / left : 0;
       var cls = need === 0 ? 'done' : per > 2.4 || need > left * 3 ? 'hard' : per > 1.8 ? 'mid' : 'ok';
       var say = need === 0 ? '지금 승점으로 충분' : need > left * 3 ? '남은 경기를 다 이겨도 어려워요' : '경기당 ' + num(per, 2) + '점 (' + Math.ceil(need / 3) + '승 정도)';
@@ -1577,7 +1580,7 @@
     var meCard = '<div class="card"><h3>우리 팀 시즌 전망<small>남은 시즌 ' + simLabel() + ' 시뮬레이션</small></h3>';
     if (me) {
       meCard += '<div class="outlook"><div class="big"><span>가장 유력한 순위</span><strong>' + me.likely + '위</strong><em>예상 승점 ' + num(me.exp, 0) + '점 · 지금 ' + (me.pos || '–') + '위</em></div><div class="zbars">'
-        + zoneKeys.map(function (z) { var p = me.zones[z] || 0; return '<div class="zb"><span><i class="z-' + z + '"></i>' + zoneHead(z, cuts[z]) + '</span><div class="bar"><i class="zf-' + z + '" style="width:' + Math.round(p * 100) + '%"></i></div><b>' + pct(p) + '</b></div>'; }).join('')
+        + zoneKeys.map(function (z) { var p = me.zones[z] || 0, won = z === 'champion' && titleWon(d); return '<div class="zb"><span><i class="z-' + z + '"></i>' + zoneHead(z, cuts[z]) + '</span><div class="bar"><i class="zf-' + z + '" style="width:' + (won ? 100 : Math.round(p * 100)) + '%"></i></div><b>' + (won ? '확정' : pct(p)) + '</b></div>'; }).join('')
         + (d.media ? '<div class="zb media"><span>📰 시즌 전 언론 예상</span><div></div><b>' + d.media + '위</b></div>' : '') + '</div></div>'
         + '<div class="dist">' + me.probs.map(function (p, i) { var h = Math.max(2, Math.round(p / Math.max.apply(null, me.probs.concat([0.0001])) * 64)); return '<div title="' + (i + 1) + '위 ' + pct(p) + '"><i class="' + ((d.table[i] || {}).zone ? 'zf-' + d.table[i].zone : 'zf-none') + '" style="height:' + h + 'px"></i><span>' + (i + 1) + '</span></div>'; }).join('') + '</div>'
         + '<p class="note">막대: 순위별 확률. 색은 그 순위의 진출·강등 구역이에요.</p>';
