@@ -44,10 +44,6 @@ namespace SeasonReview
             /// <summary>Team numbers by the game's own names (TotalShots, ExpectedGoals, ...), home and away.</summary>
             public Dictionary<string, double> hStats, aStats;
             public List<Man> hMen, aMen;
-            /// <summary>v5.18: unused substitutes still on the bench (name, shirt number, condition), for the bench row and Quick Sub.</summary>
-            public List<Bench> hBench, aBench;
-            /// <summary>v5.18.4: our subs and substitution windows left, as our match tactic says (null when not read yet).</summary>
-            public int? qsSubs, qsStops;
             /// <summary>v5.14.2: the game's own incident list per side, as the game words it (type, time, player, second player).</summary>
             public List<Inc> hInc, aInc;
         }
@@ -69,60 +65,6 @@ namespace SeasonReview
                         p = SeasonDataBuilder.Text(x.Get("Player.Name")), p2 = SeasonDataBuilder.Text(x.Get("Player2.Name")) };
                     if (i.type != null || i.p != null) list.Add(i);
                     if (list.Count >= 40) break;
-                }
-                return list.Count > 0 ? list : null;
-            }
-            catch (Exception) { return null; }
-        }
-
-        internal sealed class Bench { public string name; public int? no, cond, sharp; }
-
-        /// <summary>v5.18: players of the match list who are neither on the pitch nor have played (no rating, never came on). Never throws.</summary>
-        private static List<Bench> BenchOf(GameRecord f, string key)
-        {
-            try
-            {
-                if (f == null) return null;
-                var pitch = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var p in f.Items(key)) { var n = SeasonDataBuilder.Text(p.Get("Player.Name")); if (n != null) pitch.Add(n); }
-                if (pitch.Count == 0) return null;
-                var list = new List<Bench>();
-                foreach (var p in f.Items(key + SeasonSpec.MatchPlayersFull))
-                {
-                    string name = SeasonDataBuilder.Text(p.Get("Player.Name"));
-                    if (name == null || pitch.Contains(name) || list.Any(b => b.name == name)) continue;
-                    var rating = Num(p.Get("TotalRating"));
-                    if (rating is double r && r > 0) continue; // played and went off
-                    if (Minute(p, "Player.CameOnMinute", "CameOnMinute") != null) continue;
-                    list.Add(new Bench { name = name, no = Whole(p.Get("SquadNumber")), cond = CondOf(p) });
-                    if (list.Count >= 14) break;
-                }
-                return list.Count > 0 ? list : null;
-            }
-            catch (Exception) { return null; }
-        }
-
-        /// <summary>v5.18: the substitutes the game lists for the match (pre-match line-up, ShowingSubs), less anyone who has played. Never throws.</summary>
-        private static List<Bench> BenchFrom(GameRecord b, string key, List<Man> played)
-        {
-            try
-            {
-                if (b == null) return null;
-                var gone = new HashSet<string>(StringComparer.Ordinal);
-                if (played != null) foreach (var m in played) if (m.name != null) gone.Add(m.name);
-                var list = new List<Bench>();
-                foreach (var p in b.Items(key))
-                {
-                    string name = SeasonDataBuilder.Text(p.Get("Person.Name"));
-                    if (name == null || gone.Contains(name) || list.Any(x => x.name == name)) continue;
-                    if (SeasonDataBuilder.Bool(p.Get("Player.MatchWasSubbedOn"))) continue;
-                    var sharp = Num(p.Get("Player.Sharpness"));
-                    list.Add(new Bench
-                    {
-                        name = name, no = Whole(p.Get("Player.SquadNumber")),
-                        cond = CondOf(p, "Player.ConditionString", "Player.Condition"),
-                        sharp = sharp is double v && v > 0 ? (int?)Math.Round(v > 100 ? v / 100 : v) : null,
-                    });
                 }
                 return list.Count > 0 ? list : null;
             }
@@ -191,11 +133,9 @@ namespace SeasonReview
         };
 
         /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 1 and 100.</summary>
-        internal static int? CondOf(GameRecord p) => CondOf(p, "Player.ConditionString", "Player.Condition");
-
-        private static int? CondOf(GameRecord p, string text, string number)
+        internal static int? CondOf(GameRecord p)
         {
-            var n = Num(p.Get(text)) ?? Num(p.Get(number));
+            var n = Num(p.Get("Player.ConditionString")) ?? Num(p.Get("Player.Condition"));
             if (n == null) return null;
             double v = n.Value;
             if (v > 100 && v <= 10000) v /= 100;
@@ -366,7 +306,6 @@ namespace SeasonReview
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
                     hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
                     hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome), aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway),
-                    hBench = BenchOf(f, SeasonSpec.MatchPlayersHome), aBench = BenchOf(f, SeasonSpec.MatchPlayersAway),
                     hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
             }
@@ -462,41 +401,10 @@ namespace SeasonReview
                 var best = result.match;
                 if (m.home != best.home || m.away != best.away) continue; // only the same match may fill gaps
                 if (best.hMen == null && m.hMen != null) { best.hMen = m.hMen; best.aMen = m.aMen ?? best.aMen; }
-                if (best.hBench == null && m.hBench != null) { best.hBench = m.hBench; best.aBench = m.aBench ?? best.aBench; }
                 if (best.hStats == null && m.hStats != null) { best.hStats = m.hStats; best.aStats = m.aStats ?? best.aStats; }
                 best.hs = best.hs ?? m.hs; best.@as = best.@as ?? m.@as;
             }
             Note = notes;
-            try
-            {
-                // v5.18: the benches from the game's match line-up (the match lists only hold who has played).
-                var m = result.match;
-                var bench = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchBench).FirstOrDefault();
-                if (bench != null)
-                {
-                    m.hBench = BenchFrom(bench, SeasonSpec.MatchBenchHome, m.hMen) ?? m.hBench;
-                    m.aBench = BenchFrom(bench, SeasonSpec.MatchBenchAway, m.aMen) ?? m.aBench;
-                    Note += $" || bench {bench.Items(SeasonSpec.MatchBenchHome).Count}/{bench.Items(SeasonSpec.MatchBenchAway).Count} -> {m.hBench?.Count ?? 0}/{m.aBench?.Count ?? 0}";
-                    var first = bench.Items(SeasonSpec.MatchBenchHome).FirstOrDefault();
-                    if (first != null) Note += " first: " + string.Join(", ", first.Values.Select(kv => kv.Key + "=" + kv.Value));
-                }
-                // v5.18.4: our bench and what is left, from the quiet look at our match tactic (its bench slots), when the
-                // line-up list gave none (seen in the real game: 9 rows read, none with a usable name).
-                var seen = SubWrite.Last;
-                if (m != null && seen != null && (DateTime.UtcNow - seen.At).TotalSeconds < 45)
-                {
-                    m.qsSubs = seen.Subs; m.qsStops = seen.Stops;
-                    var men = m.mineHome ? m.hMen : m.aMen;
-                    if ((m.mineHome ? m.hBench : m.aBench) == null && seen.Bench.Count > 0)
-                    {
-                        var gone = new HashSet<string>(StringComparer.Ordinal);
-                        if (men != null) foreach (var x in men) if (x.name != null) gone.Add(x.name);
-                        var list = seen.Bench.Where(n => !gone.Contains(n)).Select(n => new Bench { name = n }).ToList();
-                        if (list.Count > 0) { if (m.mineHome) m.hBench = list; else m.aBench = list; }
-                    }
-                }
-            }
-            catch (Exception) { }
             HoldScore(result.match);
             _last = result.match != null ? result : null; _miss = 0;
             _lastAt = DateTime.UtcNow;
@@ -529,8 +437,6 @@ namespace SeasonReview
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
         public static void Forget() { _last = null; }
-        /// <summary>v5.18 Quick Sub: our club and whether it is the home side of the live match (null when no match is live).</summary>
-        public static (string Club, bool Home)? Ours { get { var l = _last; return l?.match == null || !l.match.live ? null : (l.club, l.match.mineHome); } }
         private static int _miss;
         /// <summary>Set when a tick saw the match end: the behaviour reads the whole match again right away.</summary>
         public static volatile bool ReadWanted;

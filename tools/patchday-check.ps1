@@ -7,6 +7,7 @@
 #  3. 모드가 FM을 켤 때 쓴 호환 검사 결과(BepInEx\SeasonReview\compat-report.txt)와 로그의 [호환] 줄, 오류 줄
 #  4. (선택 -Source) 모드 소스를 새 interop DLL로 컴파일해 보기: 게임에서 이름이 바뀐 부분이 전부 오류로 나와요
 #     (사용자 PC 설치·업데이트도 이 컴파일을 하므로, 여기서 오류가 나면 사용자 업데이트도 실패해요)
+#  5. simatch.fmf(Yagobi Stat)가 FM 원본으로 덮어써졌는지
 #
 # 쓰는 법:  powershell -NoProfile -ExecutionPolicy Bypass -File patchday-check.ps1 [-GameDir <FM27 폴더>] [-Source <ai\SeasonRecapAI 폴더>]
 param(
@@ -98,6 +99,19 @@ if ($Source) {
     else { Say ("컴파일 실패 {0}개 (게임에서 바뀐 이름):" -f $errs.Count) 'Red'; $errs | Select-Object -First 60 | ForEach-Object { Say ('  ' + $_) 'Red' } }
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
   }
+}
+
+# 5. Yagobi Stat
+$sim = Join-Path $GameDir 'shared\data\simatch.fmf'
+if (Test-Path -LiteralPath $sim) {
+  $h = (Get-FileHash -LiteralPath $sim -Algorithm SHA256).Hash
+  $known = @{ '6FC7B8A856B08D485D90A4287340A02324E39921415D38D3A1C38D80AE05C745' = 'FM 27.1 원본';
+              '7142794EE94749511AE09613896F0A267649DB1B8DEDB59916D129D8EB1CA337' = 'Yagobi Stat 기본';
+              '23568A86B157E9C5E122F845C2747B2E07D909EEAD98BFB17636233758432317' = 'Yagobi Stat 짠물';
+              '869174E4D1A1963784EDC14205765E891CED9F0A0B811FBA948DA1A9A4EAB654' = 'Yagobi Stat 후함' }
+  $k = $known[$h]; if (-not $k) { $k = '모르는 파일 = 새 FM 원본일 가능성 (Yagobi Stat 빌더로 새로 만들어야 해요)' }
+  Say ''
+  Say ("simatch.fmf  {0}…  {1}  ({2:N0} bytes, {3:u})" -f $h.Substring(0, 12), $k, (Get-Item $sim).Length, (Get-Item $sim).LastWriteTimeUtc)
 }
 
 $dir = Join-Path $env:LOCALAPPDATA 'Yagobi\patchday'

@@ -78,15 +78,6 @@ jobs:
           dotnet publish basic/SeasonRecap/src/Yagobi/Yagobi.csproj -c Release --nologo -o setup/out/yagobi
           if (-not (Test-Path setup/out/yagobi/Yagobi.exe)) { throw 'Yagobi.exe was not built' }
 
-      - name: 야고비 설치·관리 (Yagobi-Setup.exe) 만들기
-        if: steps.info.outputs.go == 'yes'
-        shell: pwsh
-        run: |
-          ./setup/YagobiManager/build-payload.ps1 -AppDir setup/out/yagobi
-          dotnet build setup/YagobiManager -c Release --nologo -o setup/out/manager "-p:Version=${{ steps.info.outputs.version }}"
-          if (-not (Test-Path setup/out/manager/Yagobi-Setup.exe)) { throw 'Yagobi-Setup.exe was not built' }
-          Copy-Item setup/out/manager/Yagobi-Setup.exe "release-out/Yagobi-Setup-v${{ steps.info.outputs.version }}.exe"
-
       - name: Inno Setup 준비
         if: steps.info.outputs.go == 'yes'
         shell: pwsh

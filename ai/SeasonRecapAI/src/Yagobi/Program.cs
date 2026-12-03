@@ -154,54 +154,6 @@ namespace Yagobi
         }
 
         private static string TrayFile => Path.Combine(Folder, "tray.txt");
-        private static string FmStartFile => Path.Combine(Folder, "fm-start.txt");
-
-        /// <summary>v5.18.1: the mod opens Yagobi when FM27 starts (off unless switched on in Yagobi's settings).</summary>
-        public static bool FmStart
-        {
-            get { try { return File.Exists(FmStartFile) && File.ReadAllText(FmStartFile).Trim() == "1"; } catch (Exception) { return false; } }
-            set { try { Directory.CreateDirectory(Folder); File.WriteAllText(FmStartFile, value ? "1" : "0"); } catch (Exception) { } }
-        }
-        private static string HotKeysFile => Path.Combine(Folder, "hotkeys.txt");
-
-        /// <summary>v5.19: the two keys that work everywhere (also inside the game), as "Ctrl+Shift+Y"; changed in Yagobi's shortcut window.</summary>
-        public static string HotKey(string name, string fallback)
-        {
-            try
-            {
-                if (File.Exists(HotKeysFile))
-                    foreach (var line in File.ReadAllLines(HotKeysFile))
-                    {
-                        int eq = line.IndexOf('=');
-                        if (eq > 0 && line.Substring(0, eq).Trim() == name) return line.Substring(eq + 1).Trim();
-                    }
-            }
-            catch (Exception) { }
-            return fallback;
-        }
-
-        public static void SetHotKeys(string move, string hide)
-        {
-            try { Directory.CreateDirectory(Folder); File.WriteAllLines(HotKeysFile, new[] { "move=" + move, "hide=" + hide }); } catch (Exception) { }
-        }
-
-        /// <summary>"Ctrl+Shift+Y" as RegisterHotKey's modifiers and key: at least Ctrl or Alt, and one letter, digit or F1-F12.</summary>
-        public static bool ParseHotKey(string text, out uint modifiers, out uint key)
-        {
-            modifiers = 0; key = 0;
-            if (string.IsNullOrWhiteSpace(text)) return false;
-            foreach (var raw in text.Split('+'))
-            {
-                string part = raw.Trim().ToUpperInvariant();
-                if (part == "CTRL") modifiers |= 0x0002;
-                else if (part == "ALT") modifiers |= 0x0001;
-                else if (part == "SHIFT") modifiers |= 0x0004;
-                else if (part.Length == 1 && ((part[0] >= 'A' && part[0] <= 'Z') || (part[0] >= '0' && part[0] <= '9'))) key = part[0];
-                else if (part.Length >= 2 && part[0] == 'F' && int.TryParse(part.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int f) && f >= 1 && f <= 12) key = (uint)(0x70 + f - 1);
-                else return false;
-            }
-            return key != 0 && (modifiers & 0x0003) != 0;
-        }
         private static string TrayTipFile => Path.Combine(Folder, "tray-tip.txt");
 
         /// <summary>Closing the window keeps Yagobi in the notification area (on unless switched off there).</summary>
@@ -273,52 +225,6 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
-        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
-        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-
-        // v5.18: during a match highlight the page can raise this window over the game without taking the keyboard
-        // from it ("pop:on", kept alive by "pop:keep"), and put it back where it was afterwards ("pop:off").
-        private bool _popped, _popWasHidden, _popWasMin;
-        private IntPtr _popBehind;
-        private DateTime _popKeep;
-        private System.Windows.Forms.Timer _popTimer;
-
-        private void Pop(bool on)
-        {
-            try
-            {
-                if (on)
-                {
-                    _popKeep = DateTime.UtcNow;
-                    if (_popped || _mini || !_ready) return;
-                    var fg = GetForegroundWindow();
-                    if (fg == Handle) return; // already in front
-                    _popWasHidden = !Visible;
-                    _popWasMin = WindowState == FormWindowState.Minimized;
-                    _popBehind = fg;
-                    if (_popWasHidden || _popWasMin) ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE
-                    SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
-                    _popped = true;
-                    if (_popTimer == null)
-                    {
-                        _popTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-                        _popTimer.Tick += (s, e) => { if (_popped && (DateTime.UtcNow - _popKeep).TotalSeconds > 15) Pop(false); };
-                    }
-                    _popTimer.Start();
-                    YLog.Write("하이라이트: 야고비 창을 앞으로");
-                    return;
-                }
-                if (!_popped) return;
-                _popped = false;
-                try { _popTimer?.Stop(); } catch (Exception) { }
-                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // not topmost any more
-                if (GetForegroundWindow() == Handle) return; // the user clicked into Yagobi: it stays
-                if (_popWasHidden) Hide();
-                else if (_popWasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
-                else if (_popBehind != IntPtr.Zero) SetWindowPos(Handle, _popBehind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
-            }
-            catch (Exception e) { YLog.Write("[알림] 하이라이트 창 올리기 실패: " + e.Message); }
-        }
 
         protected override void OnHandleCreated(EventArgs e)
         {
@@ -326,34 +232,9 @@ namespace Yagobi
             // Ask Windows to work the frame out again, now without the title bar.
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
+            try { if (!RegisterHotKey(Handle, MoveHotKey, 0x0002 | 0x0004 | 0x4000, 0x59)) YLog.Write("[알림] 단축키 Ctrl+Shift+Y를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
             // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
-            // v5.19: both can be changed in Yagobi's shortcut window (kept in hotkeys.txt).
-            RegisterHotKeys();
-        }
-
-        private string _moveKey = "Ctrl+Shift+Y", _hideKey = "Ctrl+Shift+H", _hotKeyTaken = "";
-
-        private void RegisterHotKeys()
-        {
-            try { UnregisterHotKey(Handle, MoveHotKey); UnregisterHotKey(Handle, HideHotKey); } catch (Exception) { }
-            _moveKey = Settings.HotKey("move", "Ctrl+Shift+Y");
-            _hideKey = Settings.HotKey("hide", "Ctrl+Shift+H");
-            var taken = new System.Collections.Generic.List<string>();
-            foreach (var (id, name, text, fallback) in new[] { (MoveHotKey, "move", _moveKey, "Ctrl+Shift+Y"), (HideHotKey, "hide", _hideKey, "Ctrl+Shift+H") })
-            {
-                try
-                {
-                    if (!Settings.ParseHotKey(text, out uint mods, out uint key)) Settings.ParseHotKey(fallback, out mods, out key);
-                    if (!RegisterHotKey(Handle, id, mods | 0x4000, key)) { taken.Add(name); YLog.Write("[알림] 단축키 " + text + "를 다른 프로그램이 쓰고 있어요"); }
-                }
-                catch (Exception) { }
-            }
-            _hotKeyTaken = string.Join(",", taken);
-        }
-
-        private void ReportHotKeys()
-        {
-            try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yHotkeys)yHotkeys('" + Js(_moveKey) + "','" + Js(_hideKey) + "','" + Js(_hotKeyTaken) + "');"); } catch (Exception) { }
+            try { if (!RegisterHotKey(Handle, HideHotKey, 0x0002 | 0x0004 | 0x4000, 0x48)) YLog.Write("[알림] 단축키 Ctrl+Shift+H를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
         }
 
         protected override void OnHandleDestroyed(EventArgs e)
@@ -469,7 +350,6 @@ namespace Yagobi
             FormClosed += (s, e) =>
             {
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
-                try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
             };
         }
@@ -488,7 +368,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding")); // v5.18.2: live polling and the fan chat keep going while the window is hidden
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"));
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
@@ -554,34 +434,13 @@ namespace Yagobi
                 else if (message == "mini:off") SetMini(false, false);
                 else if (message != null && message.StartsWith("overlay:on", StringComparison.Ordinal)) SetOverlay(true, message.Length > 11 ? message.Substring(11) : "tr");
                 else if (message == "overlay:off") SetOverlay(false, null);
-                else if (message != null && message.StartsWith("caption:on", StringComparison.Ordinal)) SetCaption(true, message.Length > 11 ? message.Substring(11) : "tl");
-                else if (message == "caption:off") SetCaption(false, null);
-                else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
-                else if (message == "pop:on" || message == "pop:keep") Pop(true);
-                else if (message == "pop:off") Pop(false);
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
                 else if (message == "win:max") { if (!_mini) WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
-                else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
-                else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
-                else if (message == "hotkeys:get") ReportHotKeys();
-                else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
-                {
-                    // "hotkeys:set:Ctrl+Shift+Y|Ctrl+Shift+H" (move | hide); a key that does not parse keeps the old one.
-                    var keys = message.Substring(12).Split('|');
-                    if (keys.Length == 2)
-                    {
-                        string move = Settings.ParseHotKey(keys[0], out _, out _) ? keys[0].Trim() : _moveKey, hide = Settings.ParseHotKey(keys[1], out _, out _) ? keys[1].Trim() : _hideKey;
-                        Settings.SetHotKeys(move, hide);
-                        RegisterHotKeys();
-                        YLog.Write("단축키 바꿈: 패널 옮기기 " + move + " · 숨기기 " + hide + (_hotKeyTaken.Length > 0 ? " (다른 프로그램이 쓰는 키: " + _hotKeyTaken + ")" : ""));
-                    }
-                    ReportHotKeys();
-                }
                 else if (message == "update:check") CheckUpdate(true);
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:reinstall") StartUpdate(true);
@@ -633,51 +492,8 @@ namespace Yagobi
         private bool _tiny;
         private bool _ghost;
         private CoreWebView2Environment _environment;
-        // v5.18.2: the 비서's own caption over the match (top-left), apart from the panel with the numbers and the fan chat.
-        private OverlayForm _caption;
-        private bool _captionWanted, _captionStarting;
-        private string _captionPlace;
-
-        private bool _captionLive;
-        private async void SetCaption(bool on, string place) { _captionLive = on; try { await CaptionAsync(on, place); } catch (Exception) { } }
-
-        /// <summary>"비서 자막 옮기기": shows the caption (also when no match is on) and lets the user drag it on its own.</summary>
-        private async void MoveCaption(string place)
-        {
-            try { await CaptionAsync(true, place); if (_caption != null) _caption.BeginMove(); }
-            catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
-        }
-
-        private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
-        {
-            _captionWanted = on;
-            try
-            {
-                if (!on) { if (_caption != null && !_caption.Moving) { var old = _caption; _caption = null; old.Close(); old.Dispose(); YLog.Write("비서 자막 끔"); } return; }
-                if (_caption != null && _caption.IsDisposed) _caption = null;
-                if (_caption != null) { if (place != _captionPlace) { _captionPlace = place; _caption.SetPlace(place); } return; }
-                if (_environment == null || _captionStarting) return;
-                _captionStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&cap=1");
-                _captionPlace = place;
-                form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_captionLive) SetCaption(false, null); })); } catch (Exception) { } };
-                form.Show();
-                await form.StartAsync(_environment);
-                if (!_captionWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
-                _caption = form;
-                YLog.Write("비서 자막 켬 (" + place + ")");
-            }
-            catch (Exception e) { YLog.Write("비서 자막 실패: " + e.Message); }
-            finally { _captionStarting = false; }
-        }
-
         private OverlayForm _overlay;
         private bool _overlayStarting;
-        private DateTime _overlayStartAt;
-        private string _overlayAsked;
-        private bool _envWaitLogged;
-        private OverlayForm _overlayStartForm;
 
         /// <summary>The panel over the 3D match (the page asks for it while our match is on and the user turned it on).</summary>
         private bool _overlayWanted;
@@ -698,9 +514,6 @@ namespace Yagobi
 
         private async void SetOverlay(bool on, string place)
         {
-            // v5.17.7: the page repeats "on" every 15 s; with the panel up and the same place nothing is done.
-            if (on && _overlay != null && !_overlay.IsDisposed && _overlayWanted && place == _overlayAsked) return;
-            _overlayAsked = on ? place : null;
             _overlayWanted = on;
             if (on && place != null) _overlayPlace = place;
             if (!on && _overlay != null && _overlay.Moving) return;
@@ -718,26 +531,15 @@ namespace Yagobi
                     if (_overlay != null) { var old = _overlay; _overlay = null; old.Close(); old.Dispose(); YLog.Write("경기 화면 오버레이 끔"); }
                     return;
                 }
-                if (_overlay != null && _overlay.IsDisposed) { _overlay = null; YLog.Write("경기 화면 오버레이: 창이 닫혀 있어서 다시 만듦"); }
                 if (_overlay != null) { _overlay.SetPlace(place); return; }
-                if (_environment == null) { if (!_envWaitLogged) { _envWaitLogged = true; YLog.Write("경기 화면 오버레이 대기: 화면 엔진이 아직 준비 안 됨"); } return; }
-                // v5.17.7: a start that never finished (seen on a PC: no panel for a whole match) is dropped after
-                // 20 seconds and made again; the page asks again every 15 seconds while it wants the panel.
-                if (_overlayStarting)
-                {
-                    if ((DateTime.UtcNow - _overlayStartAt).TotalSeconds < 20) return;
-                    YLog.Write("경기 화면 오버레이: 켜기가 20초 넘게 안 끝나서 다시 만듦");
-                    try { var stuck = _overlayStartForm; _overlayStartForm = null; if (stuck != null) { stuck.Close(); stuck.Dispose(); } } catch (Exception) { }
-                }
-                _overlayStarting = true; _overlayStartAt = DateTime.UtcNow;
+                if (_overlayStarting || _environment == null) return;
+                _overlayStarting = true;
                 form = new OverlayForm(_home + "?overlay=1");
-                _overlayStartForm = form;
                 form.SetPlace(place);
                 form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
                 form.MoveDone += () => { try { if (!_overlayWanted) BeginInvoke((Action)(() => { if (!_overlayWanted) SetOverlay(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
-                if (_overlayStartForm != form) { try { form.Close(); form.Dispose(); } catch (Exception) { } return; }   // replaced by a newer start
                 _overlay = form;
                 YLog.Write("경기 화면 오버레이 켬 (" + place + ")");
                 // v5.17.2: "off" (or a new place) that came while the window was starting is not lost.
@@ -748,9 +550,9 @@ namespace Yagobi
             {
                 YLog.Write("경기 화면 오버레이 실패: " + e.Message);
                 try { if (form != null && form != _overlay) { form.Close(); form.Dispose(); } } catch (Exception) { }
-                try { if (_overlay != null && (_overlayStartForm == form || _overlayStartForm == null)) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
+                try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
             }
-            finally { if (_overlayStartForm == form || _overlayStartForm == null) { _overlayStarting = false; _overlayStartForm = null; } }
+            finally { _overlayStarting = false; }
         }
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr window, int index, int value);

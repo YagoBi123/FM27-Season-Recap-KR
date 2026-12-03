@@ -1,29 +1,30 @@
-# 야고비 · FM27 한국어 동반 프로그램
+# FM27 시즌 결산 KR
 
-Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이에요. 순위 예측과 실시간 대시보드, 경기 중 화면, 감독을 따라다니는 비서, 잡지처럼 정리한 시즌 결산까지. 게임과 함께 켜져서 기록이 쌓일수록 더 깊어져요.
+Football Manager 27 시즌이 끝나면 **한 시즌을 잡지처럼 정리해 주는 한국어 모드**예요.
+시즌이 끝나면 게임 안에서 자동으로 열리고, 시즌 중에도 **Ctrl+F6**으로 언제든 볼 수 있어요.
 
-![야고비](docs/images/title.png)
+![FM27 시즌 결산 KR](docs/images/title.png)
 
 ## 📥 다운로드
 
-👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요. (v5.18.4 전 버전은 `FM27-SeasonRecap-Setup-vX.exe`)
+👉 **[최신 버전 받기 (Releases)](../../releases/latest)** — 아래 **Assets**에서 둘 중 하나만 받으세요.
 
-- Steam판 FM27 · Windows 10/11 64비트
-- 받은 파일을 실행하면 "Windows의 PC 보호" 창이 뜰 수 있어요. **추가 정보 → 실행**을 눌러 주세요. 개인이 만든 무료 프로그램이라 서명 인증서가 없어서 나오는 안내예요.
-- 같은 릴리스의 ZIP 파일(`FM27-SeasonRecap-KR-Basic/AI-vX.zip`)은 직접 설치하려는 분과 게임 안 자동 업데이트용이에요. 대부분은 받지 않아도 돼요.
+| 파일 | 이런 분께 |
+|---|---|
+| `FM27-SeasonRecap-KR-Basic-vX.zip` | **기본판.** 설치만 하면 바로 쓸 수 있어요. 대부분은 이걸 받으면 됩니다. |
+| `FM27-SeasonRecap-KR-AI-vX.zip` | **AI판.** 기본판 기능 전부 + 내가 쓰는 AI(ChatGPT·Gemini·Claude 등)가 팬 게시판·기자회견·칼럼·다큐를 우리 시즌에 맞춰 새로 써 줘요. 👉 [AI판 가이드](AI-가이드.md) |
+
+> **Source code (zip / tar.gz)** 는 개발용 원본이에요. 받지 않으셔도 됩니다.
 
 ## 🛠 설치
 
-`Yagobi-Setup`을 실행하면 「야고비 설치·관리」가 열려요. 검은 창이나 질문 입력 없이 버튼만 누르면 돼요.
+1. FM27을 끄고, 받은 ZIP을 오른쪽 클릭 → **모두 압축 풀기**
+2. 기본판은 `Install_FM27.cmd`, AI판은 `Install_FM27_AI.cmd` 더블클릭
+3. 처음이라면 모드 로더(BepInEx)와 빌드 도구를 자동으로 준비해요. 게임이 한 번 켜지면 **메인 메뉴가 나올 때까지 기다렸다가 FM27만 종료**하세요. 열어 둔 설치 창에서 이어서 진행돼요.
+4. '설치 완료'가 뜨면 게임에서 커리어를 불러온 뒤 구단 관리 화면에서 **Ctrl+F6** → 결산이 열리면 성공!
 
-1. **점검** — Steam에서 FM27 폴더를 찾고, 모드 로더(BepInEx) 버전, 다른 모드, 로고 팩, FM27 실행 여부를 보여 줘요.
-2. **판 고르기** — 기본판(추천) 또는 AI판. 나중에 언제든 바꿀 수 있어요.
-3. **설치** — 처음 설치할 때는 FM27이 한 번 저절로 켜져요(1~3분). **메인 메뉴가 나오면 게임을 꺼 주세요.** 끄면 이어서 설치해요. 모드를 이 PC의 게임 파일에 맞춰 만드는 도구(.NET SDK, 약 300MB)도 처음 한 번 받아요.
-4. **완료** — FM27을 켜고 커리어를 불러오면 바탕화면의 **Yagobi** 창이 자동으로 연결돼요. 게임 안에서는 **Ctrl+F6**으로 시즌 결산을 열어요.
-
-- 게임 폴더를 못 찾으면: Steam 라이브러리에서 FM27 오른쪽 클릭 → **관리 → 로컬 파일 보기**로 열리는 폴더(`fm.exe`가 있는 곳)를 고르세요.
-- BepInEx가 너무 오래된 버전(be.785 미만)이면 백업해 두고 be.793으로 바꿀지 고를 수 있어요. 다른 모드는 건드리지 않아요.
-- 로고는 들어 있지 않아요. 내 PC의 로고 팩(`문서\Sports Interactive\Football Manager 27\graphics\logos`)을 자동으로 읽고, 다른 곳에 있으면 설치 화면에서 폴더를 고를 수 있어요.
+- 게임 폴더를 묻는 경우: Steam 라이브러리에서 FM27 오른쪽 클릭 → **관리 → 로컬 파일 보기**에서 열리는 폴더(`fm.exe`가 있는 곳)를 고르세요.
+- Steam판 FM27 · Windows 64비트에서 동작해요.
 
 ### 단축키
 
@@ -35,29 +36,11 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 결산 파일은 `문서\Sports Interactive\Football Manager 27\SeasonReviews-KO`에 저장돼요.
 
-### 업데이트 · 복구 · 제거
+### 업데이트 · 제거
 
-시작 메뉴의 **「야고비 설치·관리」**(또는 Windows 설정 → 앱 → Yagobi → 수정)에서 모두 할 수 있어요.
-
-| 할 일 | 방법 |
-|---|---|
-| **업데이트** | 새 버전이 있으면 **업데이트** 버튼. FM27이 켜져 있으면 야고비 창은 바로, 게임 안 모드는 FM27을 끌 때 바뀌어요. 게임 안이나 야고비 창의 업데이트 알림도 그대로 쓸 수 있어요. |
-| **되돌리기** | 설치 기록에서 **이 버전으로 되돌리기**. 최근 3개 버전을 보관해요. |
-| **복구** | 빠지거나 망가진 파일을 같은 버전으로 다시 넣어요. |
-| **판 바꾸기** | 기본판 ↔ AI판. 세이브와 기록은 그대로예요. |
-| **문제 보고** | 설치·야고비 기록을 묶어 복사하고 GitHub 이슈 화면을 열어요. 내 PC 사용자 이름은 가려져요. |
-| **제거** | "프로그램과 모드만" 또는 "설정·캐시까지 모두". 게임, 세이브, BepInEx, 다른 모드는 남아요. |
-
-세이브와 지난 결산 기록, AI 연결 설정은 업데이트해도 그대로 남아요.
-
-<details><summary>ZIP으로 직접 설치하기 (고급)</summary>
-
-1. FM27을 끄고, 받은 ZIP을 오른쪽 클릭 → **모두 압축 풀기**
-2. 기본판은 `Install_FM27.cmd`, AI판은 `Install_FM27_AI.cmd` 더블클릭
-3. 처음이라면 게임이 한 번 켜져요. 메인 메뉴가 나오면 FM27만 종료하면 설치 창에서 이어서 진행돼요.
-4. 제거는 FM27을 끄고 게임 폴더의 `BepInEx\plugins\SeasonRecapKR`(AI판은 `SeasonRecapAI`) 폴더만 지우세요. 다른 모드도 쓰는 `BepInEx` 폴더는 지우지 마세요.
-
-</details>
+- **업데이트:** 새 ZIP을 받아서 설치 파일을 다시 실행하면 덮어써져요. 세이브와 지난 결산 기록, AI 연결 설정은 그대로 남아요.
+- **제거:** FM27을 끄고 게임 폴더의 `BepInEx\plugins\SeasonRecapKR` 폴더(AI판은 `SeasonRecapAI`)만 지우세요. 다른 모드도 쓰는 `BepInEx` 폴더는 지우지 마세요.
+- **AI판 → 기본판:** `원래버전으로_되돌리기.cmd`를 실행하세요.
 
 ## ✨ 주요 기능
 
@@ -109,8 +92,6 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ```
 basic/                 기본판 소스와 설치 파일
-setup/YagobiManager/   「야고비 설치·관리」(Yagobi-Setup.exe) 소스
-site/                  다운로드 페이지 (GitHub Pages)
 ai/                    AI판 소스와 설치 파일
 docs/images/           README 이미지
 tools/                 배포 파일 만들기 스크립트
@@ -123,15 +104,3 @@ AI-가이드.md            AI판 연결·이용 안내
 ## 라이선스
 
 MIT. Football Manager는 Sports Interactive의 상표이며, 이 모드는 공식 제품이 아니에요.
-
-## ⚖️ 안내 · Disclaimer
-
-- **야고비는 무료 · 비공식 팬 메이드 도구예요.** Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요.
-- 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 **사용자가 직접 받아 설치한 로고 팩**에서 오며, 권리는 각 권리자에게 있어요.
-- 스코어보드 디자인은 중계 스타일에서 영감을 받은 **자체 디자인**이에요.
-- **비상업적** 용도로 무료 배포돼요. **후원 · 기부 · 스폰서 · 유료 기능을 받지 않아요.** 팬으로서 만들고 있어요. 팬 채팅의 "후원"은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.
-
-- **Yagobi is a free, unofficial fan-made tool**, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster.
-- It ships no official logos or trademarks. Logos shown come from **logo packs users download and install themselves** and belong to their respective owners.
-- Scoreboard designs are **original works** inspired by broadcast styles.
-- Distributed free for **non-commercial** use. **Yagobi accepts no donations, sponsorships or payments of any kind**; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.

@@ -122,7 +122,6 @@ namespace SeasonReview
             finally { try { NoteFrame(System.Diagnostics.Stopwatch.GetTimestamp() - frameStart); } catch (Exception) { } }
         }
 
-        private readonly SubWriter _subWriter = new();
         private int _compatFrames;
 
         /// <summary>The patch check, once the game's binding names are available (about 10 s after they appear).</summary>
@@ -142,11 +141,7 @@ namespace SeasonReview
             try
             {
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
-                // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
-                Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
-                if (LiveMatch.LiveNow) Compat.Run("pitch2d", PitchFeed.Tick); // v5.18: live 2D pitch, only while a page watches
-                if (!Compat.Checked) CompatCheckTick();
-                GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
+                if (!Compat.Checked) CompatCheckTick(); // FM patch safety
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();

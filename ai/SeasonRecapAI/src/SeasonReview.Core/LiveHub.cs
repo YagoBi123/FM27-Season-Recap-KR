@@ -284,14 +284,13 @@ namespace SeasonReview
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(_division),
                     "comp" => art.Trophy(name),
-                    "complogo" => art.CompLogo(name),
                     _ => null,
                 };
                 var bytes = image?.Contents?.Value;
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 160 : kind == "crest" ? 256 : 128); // trophies stand tall in the cabinet
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "crest" ? 256 : 128); // trophies stand tall in the cabinet
                 }
             }
             catch (Exception) { png = null; }
@@ -580,12 +579,6 @@ namespace SeasonReview
             public List<CupRun> cupRuns;
             public string leagueObjective;
             public List<Award> awards = new(), clubAwards = new();
-            /// <summary>v5.17.5: the game's own Team of the Week and award line-ups (Team of the Year...).</summary>
-            public GameTeam gameTotw;
-            /// <summary>v5.17.5: the CA/PA opt-in (0 off, 1 CA, 2 CA+PA) and the ability field names met (names only), for checking.</summary>
-            public int capaMode;
-            public List<string> capaNames;
-            public List<GameTeam> gameTeams;
             public LevelInfo level;
             public List<Mission> missions;
             public Paper paper;
@@ -599,8 +592,6 @@ namespace SeasonReview
             public Youth youth;
             /// <summary>v5.12: the manager's shortlist with what the scouting desk ranks (visible values only).</summary>
             public List<ScoutFull> scouting;
-            /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list and the scouting centre's players.</summary>
-            public List<ScoutFull> scoutSearch, scouted;
             /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
             public LiveMatch.Detail lastMatch;
             /// <summary>v5.15: training ratings, schedule, sharpness, workload and home-grown progress (visible values only).</summary>
@@ -661,8 +652,6 @@ namespace SeasonReview
         internal sealed class Slot { public string name, pos; public long? id; public int line, index; }
 
         internal sealed class Award { public string name, winner, detail, icon, category, date; }
-        internal sealed class GameTeam { public string name, period; public List<GameTeamPlayer> players = new(); }
-        internal sealed class GameTeamPlayer { public string n, pos, team; public double? r; public int? g, apps; }
         internal sealed class LevelInfo
         {
             public int level;
@@ -717,9 +706,6 @@ namespace SeasonReview
         internal sealed class ScoutFull
         {
             public string name, club, nation, division, pos, role, height, contract, wageText, valueMin, valueMax, scoutBest, scoutWorst, homeGrown, group;
-            /// <summary>v5.19: the scout's one-line verdict as the game words it (shown only), and whether a scout is on him now.</summary>
-            public string rec;
-            public bool? onIt;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
@@ -860,11 +846,6 @@ namespace SeasonReview
             public bool injured, joinedMid, keeper;
             /// <summary>v5.17.1: the day he joined the club (yyyy-MM-dd), when the game gives it.</summary>
             public string joined;
-            /// <summary>v5.17.5: here on loan (game flag, also loans from last season), and the parent club.</summary>
-            public bool? loanedIn;
-            /// <summary>v5.17.5: CA / PA, only with the person's opt-in.</summary>
-            public int? ca, pa;
-            public string loanFrom;
             public int line = -1;
             public int[] stats;
             public string wageText;
@@ -939,18 +920,6 @@ namespace SeasonReview
             catch (Exception) { }
 
             Try(() => snap.status = BuildStatus(d));
-            snap.capaMode = HiddenValues.AbilityMode;
-            if (HiddenValues.AbilityMode >= 1) snap.capaNames = HiddenValues.AbilityNamesSeen.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
-            Try(() =>
-            {
-                static GameTeam Team(string name, string period, List<SeasonData.BestPick> picks) => new GameTeam
-                {
-                    name = name, period = period,
-                    players = picks.Take(11).Select(p => new GameTeamPlayer { n = p.Name, pos = p.Position, team = p.Team, r = p.Rating is double x ? Math.Round(x, 2) : null, g = p.Goals, apps = p.Apps }).ToList(),
-                };
-                if (d.GameTeamOfWeek.Count >= 5) snap.gameTotw = Team("이주의 팀", d.GameTeamOfWeekTitle, d.GameTeamOfWeek);
-                if (d.GameAwardTeams.Count > 0) snap.gameTeams = d.GameAwardTeams.Take(6).Select(t => Team(t.Name, t.Period, t.Players)).ToList();
-            });
             Try(() => BuildTable(d, snap));
             Try(() =>
             {
@@ -1207,7 +1176,7 @@ namespace SeasonReview
                     goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2), card = p.CardOverall,
                     contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
-                    joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined), ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null, loanedIn = p.LoanIn, loanFrom = p.LoanIn == true ? p.LoanFrom : null,
+                    joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined),
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
@@ -1545,14 +1514,8 @@ namespace SeasonReview
         /// <summary>v5.12: the shortlist for the scouting desk (ranked and judged in the dashboard).</summary>
         private static void BuildScouting(SeasonData d, Snap snap, Func<double, string> money)
         {
-            if (d.Shortlist.Count > 0) snap.scouting = d.Shortlist.Select(p => ScoutOf(p, money)).ToList();
-            if (d.SearchList.Count > 0) snap.scoutSearch = d.SearchList.Select(p => ScoutOf(p, money)).ToList();
-            if (d.ScoutedList.Count > 0) snap.scouted = d.ScoutedList.Select(p => ScoutOf(p, money)).ToList();
-        }
-
-        private static ScoutFull ScoutOf(PlayerSeason p, Func<double, string> money)
-        {
-            return new ScoutFull
+            if (d.Shortlist.Count == 0) return;
+            snap.scouting = d.Shortlist.Select(p => new ScoutFull
             {
                 name = p.Name, id = p.PersonId, club = p.ClubName, clubId = p.ClubId, nation = p.NationName, division = p.DivisionName,
                 pos = p.BestPosition, role = p.BestRole, height = p.Height, age = p.Age,
@@ -1561,8 +1524,7 @@ namespace SeasonReview
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-                rec = p.ScoutLine, onIt = p.BeingScouted,
-            };
+            }).ToList();
         }
 
         private static string GroupSafe(PlayerSeason p) { try { return YouthAdvisor.GroupOf(p); } catch (Exception) { return null; } }
