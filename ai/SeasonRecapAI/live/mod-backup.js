@@ -92,7 +92,7 @@
       if (!ok) { log('snapshot not saved (' + kind + ')'); return cb(null); }
       var list = idx(); list.push(m); var drop = prune(list); list = list.filter(function (x) { return drop.indexOf(x.id) < 0; });
       jput(IDX, list); idbDel(drop);
-      log(kind + ' ' + (w.club || '').slice(0, 20) + ' ' + m.season + ': ' + rec.n + ' keys ' + rec.kb + 'KB in ' + (Date.now() - t0) + 'ms' + (drop.length ? ', dropped ' + drop.length : ''));
+      log(kind + ' ' + (w.club || '').slice(0, 20) + ' ' + m.season + ': ' + m.n + ' keys ' + m.kb + 'KB in ' + (Date.now() - t0) + 'ms' + (drop.length ? ', dropped ' + drop.length : ''));
       if (kind !== 'undo') toDisk(m, r0);
       r0 = null; cb(m);
     });
