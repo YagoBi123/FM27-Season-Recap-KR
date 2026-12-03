@@ -200,13 +200,20 @@
   function progKey(e) { if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); progClose(); } }
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();
-    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el);
+    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10);
     el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-mpok]')) progClose(); });
     document.addEventListener('keydown', progKey, true); return true;
   };
   // once per match, on match day before kick-off, when nothing else is up. The big-match card already covers big matches.
   function tempoFast() { return lsGet('yagobi.tempo') === 'fast'; }
+  // md-prog-stale-v1: the programme is a pre-match screen. Close it once kick-off came, the day moved on, or another overlay (card pack etc.) is up.
+  function progStale(d) {
+    var el = document.getElementById('md-prog'); if (!el || !d) return;
+    var lm = d.liveMatch && d.liveMatch.match, day = String(d.gameDate || '').slice(0, 10);
+    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && el.dataset.day && day !== el.dataset.day) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop')) progClose();
+  }
   M.tick = function (d) {
+    try { progStale(d); } catch (e) { }
     if (OV || !d || !d.next || !d.next[0]) return; var g = d.next[0], day = String(d.gameDate || '').slice(0, 10);
     if (!day || String(g.date || '').slice(0, 10) !== day) return;
     var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return;

@@ -84,15 +84,17 @@
   function snap(d, kind, label, cb) {
     cb = cb || function () { };
     var w = who(d); if (!w.id) return cb(null);
+    if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb); });   // idb-lazy-v1: every chart into the snapshot
     var t0 = Date.now(), rec = collect(w); if (!rec.n) return cb(null);
     var m = { id: 'bk' + t0.toString(36) + Math.random().toString(36).slice(2, 5), career: w.c || w.club, club: w.club, season: String(d.season || ''), kind: kind, label: label || '', at: t0, n: rec.n, kb: rec.kb };
     idbPut(m.id, rec, function (ok) {
+      var r0 = rec; rec = null;   // the copy of the store is let go as soon as it is written
       if (!ok) { log('snapshot not saved (' + kind + ')'); return cb(null); }
       var list = idx(); list.push(m); var drop = prune(list); list = list.filter(function (x) { return drop.indexOf(x.id) < 0; });
       jput(IDX, list); idbDel(drop);
       log(kind + ' ' + (w.club || '').slice(0, 20) + ' ' + m.season + ': ' + rec.n + ' keys ' + rec.kb + 'KB in ' + (Date.now() - t0) + 'ms' + (drop.length ? ', dropped ' + drop.length : ''));
-      if (kind !== 'undo') toDisk(m, rec);
-      cb(m);
+      if (kind !== 'undo') toDisk(m, r0);
+      r0 = null; cb(m);
     });
   }
 
