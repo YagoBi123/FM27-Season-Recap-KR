@@ -367,14 +367,17 @@
   // items: anything; slotOf(item) gives {pos, line, index|side}. Returns rows front to back: [{x, deep, it, s}].
   function xiLayout(items, slotOf) {
     var slots = items.map(slotOf), sides = sidesOf(slots), lines = {};
+    var gameSides = slots.length && slots.every(function (s) { var v = s && (s.side != null ? s.side : s.index); return typeof v === 'number' && v >= -2 && v <= 2; }) && slots.some(function (s) { return (s.side != null ? s.side : s.index) !== 0; });
     items.forEach(function (it, i) { var ln = slotLine(slots[i]); (lines[ln] = lines[ln] || []).push({ it: it, s: slots[i], side: sides[i], order: i }); });
     var rows = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }).map(function (ln) { var r = lines[ln]; r.line = ln; return r; });
     // A lone holding player behind a lone central midfielder reads as a double pivot (4-2-3-1), not two thin lines.
     var mid = /^(CDM|DM|CM)$/;
     for (var r = 0; r + 1 < rows.length; r++) {
       var a = rows[r], b = rows[r + 1];
-      if (a.length === 1 && b.length === 1 && b.line !== 0 && mid.test(posName(a[0].s.pos) || '') && mid.test(posName(b[0].s.pos) || '')) {
-        b[0].deep = true; b[0].x = 36; a[0].x = 64;
+      if (!gameSides && a.length === 1 && b.length === 1 && b.line !== 0 && mid.test(posName(a[0].s.pos) || '') && mid.test(posName(b[0].s.pos) || '')) {
+        // v5.21: with the game's sides (DMCL + MCR …) each keeps its own side; without them, holder left, partner right.
+        var sa = a[0].side || 0, sb = b[0].side || 0;
+        b[0].deep = true; if (sa !== sb) { b[0].x = 50 + sb * 14; a[0].x = 50 + sa * 14; if (Math.abs(a[0].x - b[0].x) < 20) { b[0].x = sb < sa ? 38 : 62; a[0].x = sb < sa ? 62 : 38; } } else { b[0].x = 36; a[0].x = 64; }
         var m = [b[0], a[0]]; m.merged = true; rows.splice(r, 2, m);
       }
     }
@@ -1704,12 +1707,25 @@
   function titleWon(d) { try { var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; return !!(mm && mm.points != null && sm.length > 1 && sm.every(function (x) { return x.mine || x.points == null || x.points + 3 * (x.left || 0) < mm.points; })); } catch (e) { return false; } }
   // v5.20.1: the best zone we are already sure of, whatever the remaining games bring (e.g. 'up' once third can't
   // reach our points any more). '' when nothing is settled. 'champion' only with titleWon. Bottom zones never count.
-  var ZONE_RANK = ['champion', 'up', 'europe', 'europe2', 'europe3', 'playoff'];
+  // The lowest place we can still finish (0 = unknown): every team that can't reach our points any more stays below us.
+  function sureWorst(d) {
+    try {
+      var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; if (!mm || mm.points == null || sm.length < 4) return 0;
+      if (titleWon(d)) return 1;
+      return 1 + sm.filter(function (x) { return !x.mine && (x.points == null || x.points + 3 * (x.left || 0) >= mm.points); }).length;
+    } catch (e) { return 0; }
+  }
+  // Is finishing inside zone z (its '…위 이내' cutoff) already certain? Never for the bottom zone.
+  function zoneIsSure(d, z, cuts) {
+    if (!z || z === 'down') return false;
+    var w = sureWorst(d); if (!w) return false;
+    cuts = cuts || zoneCuts((d.table || []).map(function (r) { return r.zone || ''; }));
+    return !!(cuts[z] && w <= cuts[z].to + 1);
+  }
   function zoneSure(d) {
     try {
       if (titleWon(d)) return 'champion';
-      var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; if (!mm || mm.points == null || sm.length < 4) return '';
-      var worst = 1 + sm.filter(function (x) { return !x.mine && (x.points == null || x.points + 3 * (x.left || 0) >= mm.points); }).length;
+      var worst = sureWorst(d); if (!worst) return '';
       var row = (d.table || []).filter(function (r) { return r.pos === worst; })[0], z = row && row.zone;
       return z && z !== 'down' && z !== 'playoff' ? z : '';
     } catch (e) { return ''; }
@@ -1758,19 +1774,20 @@
 
   function simLabel() { var r = state.simRuns || 10000; return r >= 10000 ? '1만 번' : num(r) + '번'; }
 
-  function pct(p) { return p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '<1%' : Math.round(p * 100) + '%'; }
+  function pct(p) { return p >= 1 ? '100%' : p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '<1%' : Math.round(p * 100) + '%'; }
 
   // Every finishing position with its chance, and the chance of finishing at least that high.
   function probTableCard(d, me) {
     if (!me || !me.probs) return '';
     var cum = 0, mx = Math.max.apply(null, me.probs), n = me.probs.length;
     var q = function (lo, hi) { var t = 0; for (var i = lo - 1; i < hi && i < n; i++) t += me.probs[i]; return t; };
-    var chips = [['🏆 우승', q(1, 1)], ['4위 이내', q(1, 4)], ['상위 절반', q(1, Math.floor(n / 2))], ['하위 절반', q(Math.floor(n / 2) + 1, n)], ['최하위 3팀', q(n - 2, n)]];
+    var chips = [['🏆 우승', q(1, 1), 1], ['4위 이내', q(1, 4), 4], ['상위 절반', q(1, Math.floor(n / 2)), Math.floor(n / 2)], ['하위 절반', q(Math.floor(n / 2) + 1, n)], ['최하위 3팀', q(n - 2, n)]];
+    var worst = sureWorst(d); // v5.21 (QA 12-03): a place that is mathematically ours reads 확정, not 99%+
     var rows = me.probs.map(function (p, i) {
       cum += p; var z = (d.table[i] || {}).zone;
-      return p < 0.001 && cum > 0.999 ? '' : p < 0.001 && cum < 0.001 ? '' : '<tr class="' + (i + 1 === me.likely ? 'likely' : '') + (i + 1 === me.pos ? ' now' : '') + '"><td><b>' + (i + 1) + '위</b>' + (i + 1 === me.pos ? ' <i>지금</i>' : '') + (i + 1 === me.likely ? ' <i class="lk">유력</i>' : '') + '</td><td class="pt-bar"><div><i class="' + (z ? 'zf-' + z : '') + '" style="width:' + Math.max(1, Math.round(p * 100 / mx)) + '%"></i></div></td><td class="r"><b>' + pct(p) + '</b></td><td class="r">' + pct(Math.min(1, cum)) + '</td></tr>';
+      return p < 0.001 && cum > 0.999 ? '' : p < 0.001 && cum < 0.001 ? '' : '<tr class="' + (i + 1 === me.likely ? 'likely' : '') + (i + 1 === me.pos ? ' now' : '') + '"><td><b>' + (i + 1) + '위</b>' + (i + 1 === me.pos ? ' <i>지금</i>' : '') + (i + 1 === me.likely ? ' <i class="lk">유력</i>' : '') + '</td><td class="pt-bar"><div><i class="' + (z ? 'zf-' + z : '') + '" style="width:' + Math.max(1, Math.round(p * 100 / mx)) + '%"></i></div></td><td class="r"><b>' + (worst === 1 && i === 0 ? '확정' : pct(p)) + '</b></td><td class="r">' + (worst && i + 1 >= worst ? '확정' : pct(Math.min(1, cum))) + '</td></tr>';
     }).join('');
-    return '<div class="card"><h3>📊 순위별 확률표<small>' + simLabel() + ' 시뮬레이션 · "이내"는 그 순위 이상으로 마칠 확률</small></h3><div class="pt-chips">' + chips.map(function (c) { return '<div><span>' + c[0] + '</span><b>' + pct(c[1]) + '</b></div>'; }).join('') + '</div>'
+    return '<div class="card"><h3>📊 순위별 확률표<small>' + simLabel() + ' 시뮬레이션 · "이내"는 그 순위 이상으로 마칠 확률</small></h3><div class="pt-chips">' + chips.map(function (c) { return '<div><span>' + c[0] + '</span><b>' + (worst && c[2] && worst <= c[2] ? '확정' : pct(c[1])) + '</b></div>'; }).join('') + '</div>'
       + '<table class="ptable"><thead><tr><th>최종 순위</th><th></th><th class="r">확률</th><th class="r">이내</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function renderPredict(d) {
@@ -1792,7 +1809,7 @@
     var meCard = '<div class="card"><h3>우리 팀 시즌 전망<small>남은 시즌 ' + simLabel() + ' 시뮬레이션</small></h3>';
     if (me) {
       meCard += '<div class="outlook"><div class="big"><span>가장 유력한 순위</span><strong>' + me.likely + '위</strong><em>예상 승점 ' + num(me.exp, 0) + '점 · 지금 ' + (me.pos || '–') + '위</em></div><div class="zbars">'
-        + zoneKeys.map(function (z) { var p = me.zones[z] || 0, zs = zoneSure(d), won = (z === 'champion' && titleWon(d)) || (!!zs && z !== 'playoff' && ZONE_RANK.indexOf(z) >= 0 && ZONE_RANK.indexOf(zs) <= ZONE_RANK.indexOf(z)); return '<div class="zb"><span><i class="z-' + z + '"></i>' + zoneHead(z, cuts[z]) + '</span><div class="bar"><i class="zf-' + z + '" style="width:' + (won ? 100 : Math.round(p * 100)) + '%"></i></div><b>' + (won ? '확정' : pct(p)) + '</b></div>'; }).join('')
+        + zoneKeys.map(function (z) { var p = me.zones[z] || 0, won = zoneIsSure(d, z, cuts); return '<div class="zb"><span><i class="z-' + z + '"></i>' + zoneHead(z, cuts[z]) + '</span><div class="bar"><i class="zf-' + z + '" style="width:' + (won ? 100 : Math.round(p * 100)) + '%"></i></div><b>' + (won ? '확정' : pct(p)) + '</b></div>'; }).join('')
         + (d.media ? '<div class="zb media"><span>📰 시즌 전 언론 예상</span><div></div><b>' + d.media + '위</b></div>' : '') + '</div></div>'
         + '<div class="dist">' + me.probs.map(function (p, i) { var h = Math.max(2, Math.round(p / Math.max.apply(null, me.probs.concat([0.0001])) * 64)); return '<div title="' + (i + 1) + '위 ' + pct(p) + '"><i class="' + ((d.table[i] || {}).zone ? 'zf-' + d.table[i].zone : 'zf-none') + '" style="height:' + h + 'px"></i><span>' + (i + 1) + '</span></div>'; }).join('') + '</div>'
         + '<p class="note">막대: 순위별 확률. 색은 그 순위의 진출·강등 구역이에요.</p>';
@@ -1805,7 +1822,7 @@
       var grid = r.probs.map(function (p, i) { var a = Math.min(1, p * 2.2); return '<i title="' + (i + 1) + '위 ' + pct(p) + '" style="background:rgba(var(--acc-rgb),' + a.toFixed(3) + ')">' + (p >= 0.1 ? Math.round(p * 100) : '') + '</i>'; }).join('');
       return '<tr class="' + (r.mine ? 'mine' : '') + '"><td class="num">' + (r.pos || '') + '</td><td><span class="team">' + (r.logo != null ? '<img src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + esc(r.team) + '</span></td>'
         + '<td class="r num">' + (r.points == null ? '' : r.points) + '</td><td class="r num"><b>' + num(r.exp, 0) + '</b></td>'
-        + zoneKeys.map(function (z) { var p = r.zones[z] || 0; return '<td class="r num ' + (p >= 0.5 ? 'hi' : p < 0.01 ? 'lo' : '') + '">' + (p < 0.005 ? '–' : pct(p)) + '</td>'; }).join('')
+        + zoneKeys.map(function (z) { var p = r.zones[z] || 0; return '<td class="r num ' + (p >= 0.5 ? 'hi' : p < 0.01 ? 'lo' : '') + '">' + (r.mine && zoneIsSure(d, z, cuts) ? '확정' : p < 0.005 ? '–' : pct(p)) + '</td>'; }).join('')
         + '<td><div class="pgrid" style="grid-template-columns:repeat(' + n + ',1fr)">' + grid + '</div></td></tr>';
     }).join('');
     var finalCard = '<div class="card"><h3>최종 순위 예측<small>남은 경기를 ' + simLabel() + ' 시뮬레이션 · 칸 안 숫자는 10% 이상</small></h3><div style="overflow:auto"><table class="predict"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
@@ -2064,8 +2081,8 @@
   // ── Best XI pitch ──────────────────────────────────────────
   var defaultShape = [[0, 'GK'], [1, 'RB'], [1, 'CB'], [1, 'CB'], [1, 'LB'], [3, 'CM'], [3, 'CM'], [3, 'CM'], [5, 'RW'], [5, 'ST'], [5, 'LW']];
   function bestXi(d, noPick) {
-    var pickF = noPick ? '' : xiForm();
-    var slots = pickF ? xiFormSlots(pickF).map(function (x, i) { return { line: x.line, pos: x.pos, side: x.side, index: i }; }) : (d.lineup && d.lineup.length === 11 ? d.lineup.map(function (x) { return { line: x.line, pos: x.pos, index: x.index, name: x.name, id: x.id }; })
+    var pickF = noPick ? '' : xiForm(d), pickS = pickF ? xiFormSlots(d, pickF) : null;
+    var slots = pickS && pickS.length === 11 ? pickS.map(function (x, i) { return { line: x.line, pos: x.pos, side: x.side, index: i }; }) : (d.lineup && d.lineup.length === 11 ? d.lineup.map(function (x) { return { line: x.line, pos: x.pos, index: x.index, name: x.name, id: x.id }; })
       : defaultShape.map(function (x, i) { return { line: x[0], pos: x[1], index: i }; }));
     var pool = (d.squad || []).filter(function (p) { return p.apps >= xiMinApps(d) && p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; });
     var used = {};
@@ -2095,7 +2112,7 @@
     var shape = rows.slice(0, -1).map(function (x) { return x.length; }).reverse().join('-');
     var gameShape = d.formation || '4-3-3';
     // The game's own name for the shape first ("4-2-3-1 DM Wide"); counted rows only when it has none.
-    var shown = mode === 'best' && xiForm() ? xiForm() : d.formation ? gameShape : rows.length > 2 && rows[rows.length - 1].length === 1 && shape.split('-').reduce(function (t, n) { return t + +n; }, 0) === 10 ? shape : gameShape;
+    var shown = mode === 'best' && xiForm(d) ? xiFormName(xiForm(d)) : d.formation ? gameShape : rows.length > 2 && rows[rows.length - 1].length === 1 && shape.split('-').reduce(function (t, n) { return t + +n; }, 0) === 10 ? shape : gameShape;
     var rowsHtml = rows.map(function (row) {
       return '<div class="prow xy' + (row.merged ? ' stagger' : '') + '">' + row.map(function (x) {
         var p = x.p;
@@ -2107,7 +2124,7 @@
         return '<div class="pp' + (x.deep ? ' deep' : '') + '"' + xiStyle(x) + ' data-pid="' + esc(p.name) + '"><span class="pf">' + faceHtml(p.id, p.name) + (p.rating > 0 ? '<span class="prt ' + (star ? 'star' : rtClass(p.rating)) + '">' + num(p.rating, 1) + (star ? ' ★' : '') + '</span>' : '') + '</span><b>' + esc(last) + '</b><em>' + esc(x.slot.pos || p.pos || '') + '</em></div>';
       }).join('') + '</div>';
     }).join('');
-    var tabs = '<div class="seg small" id="pitchMode"><button type="button" data-m="best" class="' + (mode === 'best' ? 'on' : '') + '">시즌 베스트 11</button>' + (d.lineup ? '<button type="button" data-m="main" class="' + (mode === 'main' ? 'on' : '') + '">주 선발 라인업</button>' : '') + '</div>' + (mode === 'best' ? xiFormPick(d.lineup && d.lineup.length === 11 ? d.formation || '' : '4-3-3') : '') + '<button type="button" class="ghost pitch-cards' + (asCards ? ' on' : '') + '" id="pitchCards" title="선수 자리에 이번 시즌 가장 귀한 카드를 보여 줘요">🎴 카드로 보기 ' + (asCards ? '켜짐' : '꺼짐') + '</button>' + (noBest ? '<span class="pitch-note">시즌 베스트 11은 ' + xiMinApps(d) + '경기를 치른 선수가 생기면 뽑혀요. 지금은 주 선발 라인업이에요.</span>' : '');
+    var tabs = '<div class="seg small" id="pitchMode"><button type="button" data-m="best" class="' + (mode === 'best' ? 'on' : '') + '">시즌 베스트 11</button>' + (d.lineup ? '<button type="button" data-m="main" class="' + (mode === 'main' ? 'on' : '') + '">주 선발 라인업</button>' : '') + '</div>' + (mode === 'best' ? xiFormPick(d) : '') + '<button type="button" class="ghost pitch-cards' + (asCards ? ' on' : '') + '" id="pitchCards" title="선수 자리에 이번 시즌 가장 귀한 카드를 보여 줘요">🎴 카드로 보기 ' + (asCards ? '켜짐' : '꺼짐') + '</button>' + (noBest ? '<span class="pitch-note">시즌 베스트 11은 ' + xiMinApps(d) + '경기를 치른 선수가 생기면 뽑혀요. 지금은 주 선발 라인업이에요.</span>' : '');
     return '<div class="card pitch-card"><h3>' + (mode === 'best' ? '시즌 베스트 11' : '가장 많이 쓴 선발') + '<small>' + esc(shown) + (mode === 'best' ? ' · 시즌 평점 기준 (' + xiMinApps(d) + '경기 이상)' : '') + '</small></h3>' + tabs
       + '<div class="pitch' + (anyCard ? ' cardsmode' : '') + '"><i class="pl-half"></i><i class="pl-circle"></i><i class="pl-box pl-top"></i><i class="pl-box pl-bottom"></i>' + rowsHtml + '</div></div>';
   }
@@ -3890,7 +3907,9 @@
     function x(p) { return L + (p - p0) / span * (W - L - R); }
     function y(v) { return T + (1 - v) * (H - T - B); }
     var grid = [0, 0.25, 0.5, 0.75, 1].map(function (v) { return '<line class="grid-line" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + Math.round(v * 100) + '%</text>'; }).join('');
-    var axis = h.filter(function (_, i) { return i === 0 || i === h.length - 1 || i % Math.max(1, Math.round(h.length / 8)) === 0; }).map(function (pt) { return '<text x="' + x(pt.p) + '" y="' + (H - 8) + '" text-anchor="middle">' + pt.p + '경기</text>'; }).join('');
+    // v5.21 (QA 12-03): labels by distance on the axis, not by index, so the last few games don't print on top of each other.
+    var ticks = [], lastP = h[h.length - 1].p; h.forEach(function (pt) { var px = x(pt.p); if (pt.p === lastP) { while (ticks.length && px - x(ticks[ticks.length - 1].p) < 56) ticks.pop(); ticks.push(pt); } else if (!ticks.length || px - x(ticks[ticks.length - 1].p) >= 56 && x(lastP) - px >= 56) ticks.push(pt); });
+    var axis = ticks.map(function (pt) { return '<text x="' + x(pt.p) + '" y="' + (H - 8) + '" text-anchor="middle">' + pt.p + '경기</text>'; }).join('');
     var lines = keys.map(function (z) {
       var path = h.map(function (pt, i) { return (i ? 'L' : 'M') + x(pt.p).toFixed(1) + ' ' + y((pt.z && pt.z[z]) || 0).toFixed(1); }).join(' ');
       var last = h[h.length - 1];
@@ -10164,7 +10183,7 @@
       var ch = [['예상 최종', likely + '위', likely < s.position ? 'up' : likely > s.position ? 'dn' : '']]; if (simMe.exp != null) ch.push(['예상 승점', num(simMe.exp, 0) + '점', 'xp']);
       var tWon = titleWon(d); // QA 12-03: a clinched title says 확정, and a sure top spot drops the 플레이오프 line
       if (tWon) ch.push(['우승', '확정', 'gold']); else if ((simMe.probs[0] || 0) >= 0.01) ch.push(['우승', pct(simMe.probs[0]), 'gold']);
-      ['up', 'europe', 'playoff', 'europe2', 'europe3'].some(function (z) { var p = (simMe.zones || {})[z] || 0; if (z === 'playoff' && (tWon || (simMe.probs[0] || 0) >= 0.995 || ((simMe.zones || {}).up || 0) >= 0.995)) return false; if (p >= 0.03 && zoneLabel(z)) { ch.push([zoneLabel(z), zSure && ZONE_RANK.indexOf(zSure) <= ZONE_RANK.indexOf(z) ? '확정' : pct(p), 'up']); return true; } return false; });
+      ['up', 'europe', 'playoff', 'europe2', 'europe3'].some(function (z) { var p = (simMe.zones || {})[z] || 0; if (z === 'playoff' && (tWon || (simMe.probs[0] || 0) >= 0.995 || ((simMe.zones || {}).up || 0) >= 0.995)) return false; if (p >= 0.03 && zoneLabel(z)) { ch.push([zoneLabel(z), zoneIsSure(d, z) ? '확정' : pct(p), 'up']); return true; } return false; });
       if (((simMe.zones || {}).down || 0) >= 0.03) ch.push(['강등', pct(simMe.zones.down), 'dn']);
       odds = '<div class="tg-odds">' + ch.map(function (c) { return '<span class="' + c[2] + '"><em>' + esc(c[0]) + '</em><b>' + esc(c[1]) + '</b></span>'; }).join('') + '</div>';
       if (rivPos() === 'goal') { var rvm = ''; try { rvm = rivalKpi(d, true) || ''; } catch (e) { rvm = ''; } if (rvm) odds = '<div class="tg-ow">' + odds + rvm + '</div>'; }
@@ -10466,7 +10485,7 @@
   function nowXiData(d) {
     var days = {}; (perfAll(d).games || []).forEach(function (g) { if (g.date) days[g.date] = 1; });
     var recs = mcStore(d).list.filter(function (r) { return r && r.date && days[r.date]; });
-    var k = careerKey(d, 'xi') + '|' + xiForm() + '|' + recs.length + '|' + (recs.length ? recs[recs.length - 1].date + recs[0].date : '') + '|' + (d.squad || []).length;
+    var k = careerKey(d, 'xi') + '|' + xiForm(d) + '|' + recs.length + '|' + (recs.length ? recs[recs.length - 1].date + recs[0].date : '') + '|' + (d.squad || []).length;
     if (nowXiMemo.k !== k) { var B = null; try { B = recs.length >= 6 ? bxiData(d, recs, 0.3) : null; } catch (e) { B = null; } nowXiMemo = { k: k, B: B }; }
     return nowXiMemo.B;
   }
@@ -10479,11 +10498,11 @@
       // Same FM-grid formation sheet as the monthly report, fed with the FM-rating XI.
       var X0 = xiSideFix(d, xi.xi.map(function (s) { var p = s.p, role = MR_ROLE[posName(s.pos)] || mrRoleOf(s.pos); return { pos: s.pos, line: s.line, side: s.side, role: role, b: p ? { k: cleanName(p.name), p: p, n: p.apps || 0, ysA: null, fmA: +p.rating || null } : null }; }));
       var pitch0 = mxHtml({ fm: X0, ys: X0, formation: xi.formation, games: (d.status && d.status.played) || 0 }, 'fm').replace(/<p class="bx-note">[\s\S]*<\/p>$/, '');
-      return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>FM 평점 기준 · ' + esc(xi.formation || '') + '</small>' + xiFormPick('') + '</h3>' + pitch0 + '<p class="nx-note">야고비가 본 경기가 6경기 쌓이면 야고비 점수와 비교해 보여 줘요 · 카드를 누르면 선수 정보</p></div>';
+      return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>FM 평점 기준 · ' + esc(xi.formation || '') + '</small>' + xiFormPick(d) + '</h3>' + pitch0 + '<p class="nx-note">야고비가 본 경기가 6경기 쌓이면 야고비 점수와 비교해 보여 줘요 · 카드를 누르면 선수 정보</p></div>';
     }
     var X = B[w], O = B[w === 'fm' ? 'ys' : 'fm'], inO = {}, nDiff = 0; O.forEach(function (s) { if (s.b) inO[s.b.k] = 1; });
     var pitch = mxHtml(B, w); X.forEach(function (s) { if (s.b && !inO[s.b.k]) nDiff++; });
-    return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + esc(B.formation || '') + ' · ' + B.games + '경기 기록</small><span class="seg small nx-seg"><button type="button" data-nxw="ys" class="' + (w === 'ys' ? 'on' : '') + '">야고비 점수</button><button type="button" data-nxw="fm" class="' + (w === 'fm' ? 'on' : '') + '">FM 평점</button></span>' + xiFormPick('') + '</h3>'
+    return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + esc(B.formation || '') + ' · ' + B.games + '경기 기록</small><span class="seg small nx-seg"><button type="button" data-nxw="ys" class="' + (w === 'ys' ? 'on' : '') + '">야고비 점수</button><button type="button" data-nxw="fm" class="' + (w === 'fm' ? 'on' : '') + '">FM 평점</button></span>' + xiFormPick(d) + '</h3>'
       + pitch + '<p class="nx-note">카드를 누르면 선수 정보</p></div>';
   }
   document.addEventListener('click', function (e) {
@@ -15243,12 +15262,33 @@
     '4-3-1-2': B4.concat([['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['CAM', 4, 0], ['ST', 5, 1], ['ST', 5, -1]]),
     '3-5-2': B3.concat([['RWB', 2, 2], ['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['LWB', 2, -2], ['ST', 5, 1], ['ST', 5, -1]]),
     '3-4-3': B3.concat([['RWB', 2, 2], ['CM', 3, 1], ['CM', 3, -1], ['LWB', 2, -2], ['RW', 4, 2], ['ST', 5, 0], ['LW', 4, -2]]),
-    '5-3-2': [['RWB', 1, 2]].concat(B3, [['LWB', 1, -2], ['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['ST', 5, 1], ['ST', 5, -1]])
+    '5-3-2': [['RB', 1, 2]].concat(B3, [['LB', 1, -2], ['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['ST', 5, 1], ['ST', 5, -1]])
   };
-  function xiForm() { try { var f = localStorage.getItem('yagobi.xiform') || ''; return XI_FORMS[f] ? f : ''; } catch (e) { return ''; } }
-  function xiFormSlots(f) { return [{ pos: 'GK', line: 0, side: 0 }].concat(XI_FORMS[f].map(function (x) { return { pos: x[0], line: x[1], side: x[2] }; })); }
-  function xiFormPick(cur) {
-    return '<select class="xi-form" data-xiform="1" title="시즌 베스트 11을 그릴 포메이션 · 자동은 가장 많이 쓴 전술">' + [['', '포메이션: 자동' + (cur ? ' (' + cur + ')' : '')]].concat(Object.keys(XI_FORMS).map(function (k) { return [k, k]; })).map(function (o) { return '<option value="' + o[0] + '"' + (xiForm() === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+  // v5.21 (jacob): the formations this save really used come first, most-used on top, drawn from the slots FM gave
+  // (sides included, so a lopsided shape stays lopsided); the stock shapes follow. 'my:<name>' = one of ours.
+  function xiUsed(d) {
+    var f = loadJson(formKey(d), { counts: {}, slots: {} }), out = Object.keys(f.counts || {}).filter(function (k) { return f.slots && f.slots[k] && f.slots[k].length >= 10; }).map(function (k) { return { name: k, n: f.counts[k], slots: f.slots[k] }; });
+    if (d.formation && d.lineup && d.lineup.length === 11 && !out.some(function (u) { return u.name === d.formation; })) { var sd = sidesOf(d.lineup); out.push({ name: d.formation, n: 0, slots: d.lineup.map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }) }); }
+    return out.sort(function (a, b) { return b.n - a.n; });
+  }
+  function xiForm(d) {
+    var f = ''; try { f = localStorage.getItem('yagobi.xiform') || ''; } catch (e) { return ''; }
+    if (XI_FORMS[f]) return f;
+    if (f.indexOf('my:') === 0 && d && xiUsed(d).some(function (u) { return u.name === f.slice(3); })) return f;
+    return '';
+  }
+  function xiFormName(f) { return String(f || '').replace(/^my:/, ''); }
+  function xiFormSlots(d, f) {
+    if (f.indexOf('my:') === 0) { var u = xiUsed(d).filter(function (x) { return x.name === f.slice(3); })[0]; return u ? u.slots.map(function (s) { return { pos: s.pos, line: s.line, side: s.side }; }) : null; }
+    return [{ pos: 'GK', line: 0, side: 0 }].concat(XI_FORMS[f].map(function (x) { return { pos: x[0], line: x[1], side: x[2] }; }));
+  }
+  function xiFormPick(d) {
+    var used = xiUsed(d), cur = xiForm(d), top = used[0];
+    var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    var html = opt('', '자동' + (top ? ' · ' + top.name : ''));
+    if (used.length) html += '<optgroup label="내가 쓴 포메이션 (많이 쓴 순)">' + used.map(function (u) { return opt('my:' + u.name, u.name + (u.n ? ' · ' + u.n + '경기' : ' · 지금')); }).join('') + '</optgroup>';
+    html += '<optgroup label="다른 포메이션">' + Object.keys(XI_FORMS).map(function (k) { return opt(k, k); }).join('') + '</optgroup>';
+    return '<select class="xi-form" data-xiform="1" aria-label="시즌 베스트 11 포메이션">' + html + '</select>';
   }
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t || !t.getAttribute || !t.getAttribute('data-xiform')) return;
@@ -15258,7 +15298,7 @@
   function mainSlots(d) {
     var f = loadJson(formKey(d), { counts: {}, slots: {} }), name = d.formation, n = 0;
     Object.keys(f.counts || {}).forEach(function (k) { if (f.counts[k] > n) { n = f.counts[k]; name = k; } });
-    var pick = xiForm(); if (pick) return { name: pick, games: n, slots: xiFormSlots(pick), auto: name };
+    var pick = xiForm(d), ps = pick ? xiFormSlots(d, pick) : null; if (ps && ps.length >= 10) return { name: xiFormName(pick), games: n, slots: ps, auto: name };
     var sd0 = sidesOf(d.lineup || []), slots = (f.slots && f.slots[name]) || (d.lineup || []).map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd0[i] }; });
     return slots && slots.length >= 10 ? { name: name, games: n, slots: slots } : null;
   }
@@ -15351,7 +15391,9 @@
   var MX_BAND = { GK: 0, SW: 0.5, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, WB: 2, DM: 3, CDM: 3, CM: 4, LM: 4, RM: 4, LCM: 4, RCM: 4, AM: 5, CAM: 5, LW: 5, RW: 5, LAM: 5, RAM: 5, ST: 6, CF: 6, LS: 6, RS: 6, F9: 6 };
   var MX_LANE = { L: 10, LC: 30, C: 50, RC: 70, R: 90 };
   var MX_SHORT = [[/찬스 메이킹/, '찬스'], [/크로스 성공/, '크로스'], [/유효 슈팅/, '유효슈팅'], [/공중볼 승/, '공중볼'], [/선방률/, '선방'], [/태클·차단/, '태클·차단']];
-  function mxBandOf(s) { var p = String(posName(s.pos) || '').toUpperCase(), b = MX_BAND[p]; if (b != null) return b; var r = String(s.role || ''); return /GK/.test(r) ? 0 : /CB|FB/.test(r) ? 1 : /WB/.test(r) ? 2 : /DM/.test(r) ? 3 : /AM|^W$/.test(r) ? 5 : /ST/.test(r) ? 6 : 4; }
+  // v5.21: FM's own line decides the row when the slot has one (wing-backs and holding players share FM's DM line).
+  var MX_LINE_BAND = [0, 1, 3, 4, 5, 6];
+  function mxBandOf(s) { var p = String(posName(s.pos) || '').toUpperCase(), b = MX_BAND[p]; if (p !== 'SW' && typeof s.line === 'number' && s.line >= 0 && s.line <= 5) return MX_LINE_BAND[s.line]; if (b != null) return b; var r = String(s.role || ''); return /GK/.test(r) ? 0 : /CB|FB/.test(r) ? 1 : /WB/.test(r) ? 2 : /DM/.test(r) ? 3 : /AM|^W$/.test(r) ? 5 : /ST/.test(r) ? 6 : 4; }
   function mxWide(s) { var raw = String(s.raw || s.pos || '').toUpperCase().replace(/\s+/g, ''), p = String(posName(s.pos) || '').toUpperCase(); if (/(CL|LC|CR|RC)$/.test(raw)) return 0; return /^(LB|LWB|LM|LW|LAM|LS)$/.test(p) || /^(D|WB|DM|M|AM)L$/.test(raw) ? -1 : /^(RB|RWB|RM|RW|RAM|RS)$/.test(p) || /^(D|WB|DM|M|AM)R$/.test(raw) ? 1 : 0; }
   function mxHtml(B, which) {
     if (!B) return '';
