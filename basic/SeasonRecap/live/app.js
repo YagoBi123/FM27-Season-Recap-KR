@@ -115,7 +115,7 @@
     // bottoms: every column ends on the same line (only when the gap is small enough to look intended)
     var bottoms = groups.map(function (g) { var L = cardsOf(g); return L.length ? L[L.length - 1] : null; }), maxB = 0;
     bottoms.forEach(function (c) { if (c) maxB = Math.max(maxB, c.getBoundingClientRect().bottom); });
-    bottoms.forEach(function (c) { if (!c) return; var gap = maxB - c.getBoundingClientRect().bottom; if (gap > 1 && gap < 360) grow(c, gap); });
+    bottoms.forEach(function (c) { if (!c) return; var gap = maxB - c.getBoundingClientRect().bottom; if (gap > 1 && gap < 360 && gap <= Math.max(60, c.getBoundingClientRect().height * 0.35)) grow(c, gap); });
   }
   var balanceTimer = null;
   function balanceSoon(ms) { clearTimeout(balanceTimer); balanceTimer = setTimeout(function () { try { var v = document.querySelector('.view.on'); if (v) balanceCols(v); } catch (e) { } }, ms || 60); }
@@ -1080,7 +1080,7 @@
   }
   function topKpi(d) {
     var sq = (d.squad || []).filter(function (p) { return p.name; }), best = function (k) { return sq.filter(function (p) { return (p[k] || 0) > 0; }).sort(function (a, b) { return (b[k] || 0) - (a[k] || 0) || (a.minutes || 0) - (b.minutes || 0); })[0]; };
-    var g = best('goals'), a = best('assists'); if (!g && !a) return kpi('득점 · 도움 1위', '–', '첫 골이 나오면 보여요');
+    var g = best('goals'), a = best('assists'); if (!g && !a) return '';
     var row = function (ic, p, n, unit) { return p ? '<div class="kt-r" data-pid="' + esc(p.name) + '" title="' + esc(cleanName(p.name)) + ' · ' + n + unit + '">' + faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(lastName(cleanName(p.name))) + '</b><i>' + ic + ' ' + n + '</i></div>' : '<div class="kt-r none"><b>–</b><i>' + ic + '</i></div>'; };
     // v5.16.5: top three each side by side, and who leads goals + assists together.
     var top3 = function (k) { return sq.filter(function (p) { return (p[k] || 0) > 0; }).sort(function (a, b) { return (b[k] || 0) - (a[k] || 0) || (a.minutes || 0) - (b.minutes || 0); }).slice(0, 3); };
@@ -2525,7 +2525,7 @@
   var WN_TINT = ['#1f6feb', '#d4a017', '#c2410c', '#16a34a', '#7c3aed', '#0891b2'];
   function wnArt(x, i, big) { var e = (String(x[1]).match(/^\S+/) || [''])[0], t = WN_TINT[i % WN_TINT.length]; return '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,' + t + '55,transparent 60%),linear-gradient(135deg,' + t + '33,#0b1220);font-size:' + (big ? 120 : 84) + 'px;line-height:1">' + esc(e) + '</span>'; }
   // Shown once per public release: only what changed since the last version people were given (5.10.2); 5.16.0 adds its four on top.
-  var WHATSNEW = { id: '5.19.0', big: true, title: '🪙 꾸미기 상점 · 🎁 컬렉션 · 📺 경기 중계 · ⚡ 거인 사냥 · 더비 · 🤖 AI 고르기 · ⌨️ 단축키', fixes: "골 스포일러 막기(골은 FM이 보여 준 뒤에) · 경기 뒤 팝업 순서(정산 → 결과 → 카드 팩) · 월간 보고 한 장(이달의 베스트 11) · 경기 후 화면 한 페이지 · 순위표 최근 5경기 24팀 모두 · 홈 요새 · 원정 군단 깃발 줄 · 메뉴 새 구성과 메뉴 커스텀 · 비서 자막 검은 상자 없앰(말풍선/구석 카드) · ⏸ 경기 일시정지 · FM 패치 대비(바뀐 기능만 안전하게 끄기) · 처음 여는 속도와 CPU 사용 크게 줄임 · FM이 바쁠 때 야고비 창이 멈추던 문제.", items: [
+  var WHATSNEW = { id: '5.19.0', big: true, title: '🪙 꾸미기 상점 · 🎁 컬렉션 · 📺 경기 중계 · ⚡ 거인 사냥 · 더비 · 🤖 AI 고르기 · ⌨️ 단축키', fixes: "골 스포일러 막기(골은 FM이 보여 준 뒤에) · 경기 뒤 팝업 순서(정산 → 결과 → 카드 팩) · 월간 보고 한 장(이달의 베스트 11) · 경기 후 화면 한 페이지 · 순위표 최근 5경기 24팀 모두 · 홈 요새 · 원정 군단 깃발 줄 · 메뉴 새 구성과 메뉴 커스텀 · 비서 자막 검은 상자 없앰(말풍선/구석 카드) · ⏸ 경기 일시정지 · FM 패치 대비(바뀐 기능만 안전하게 끄기) · 처음 여는 속도와 CPU 사용 크게 줄임 · FM이 바쁠 때 야고비 창이 멈추던 문제 · 시즌 시작 전 대시보드 빈칸 정리 · 경기 없는 날 '경기 중' 화면을 한 페이지로.", items: [
     ["shop", "🪙 Y코인 · 꾸미기 상점", "15개 카테고리 · ??? 비밀 아이템 · 경기 화면에서 미리 입어 보기", "shop", "", ["경기 결과 · 업적 · 팬 채팅으로 Y코인이 모여요(게임 속 코인, 실제 돈과 상관없어요)", "스코어보드 · 골 연출 · 자막 · 채팅 · 비서 말투, 📊 리그 순위표 스킨까지 꾸며요", "카테고리 최고 아이템을 사면 ??? 비밀 아이템이 열려요"]],
     ["coll", "🎁 컬렉션", "업적 · 카드 앨범 · 시즌 덱 · 경기 뒤 정산 카드와 카드 팩", "cards", "", ["왼쪽 메뉴 🎁 컬렉션에 모았어요", "경기가 끝나면 번 코인을 정산 카드로 보여 주고 명장면 카드 팩을 열어요", "겹치던 업적 · 카드 시스템을 하나로 합쳤어요"]],
     ["big", "⚡ 거인 사냥 · 더비 · VAR", "선발 11명 몸값으로 거인 사냥 · 실제 더비 78개 · ON AIR · VAR 칩", "game", "", ["양 팀 선발 몸값 차이로 거인 사냥을 알아봐요", "노스 런던 더비 · 슈퍼매치처럼 진짜 더비 이름으로 빅매치 연출", "골이 취소되면 점수판 VAR 칩과 비서 · 팬 반응 · 🎉 FM 3D 위 골 팝업"]],
@@ -9835,6 +9835,8 @@
     };
     document.addEventListener('mouseover', function (e) {
       var el = e.target; if (!el || !el.closest) { hide(); return; }
+      if (el.closest('.mpc-i,.mtc-pc') || document.querySelector('.mtc-pc.pin')) { hide(); return; }
+      for (var up = el; up && up.hasAttribute; up = up.parentElement) if (up.hasAttribute('title')) { var vt = up.getAttribute('title'); up.removeAttribute('title'); if (vt) up.setAttribute('data-ytt', vt); }
       var t = el.closest('[data-ftip],[title],[data-ytt]'), html = '';
       // SVG charts carry their text in a <title> child.
       var svgT = null; for (var n = el; n && n !== document && n.tagName && !/^(svg|body)$/i.test(n.tagName); n = n.parentNode) { var c = n.querySelector && n.querySelector(':scope > title'); if (c) { svgT = n; break; } }
@@ -12353,6 +12355,7 @@
     var S = mcStore(d), ch = false, lm = d.liveMatch && d.liveMatch.match;
     if (lm && lm.live && lm.home && lm.away) {
       var id = mcId(lm); if (!S.live || S.live.id !== id) { S.live = { id: id, pts: [], ev: [], seen: {} }; ch = true; }
+      state.mcSeenLive = { id: id, m: lm, at: Date.now() }; // v5.18.5: the just-played card until FM hands over the report
       var L = S.live, last = L.pts[L.pts.length - 1], min = mcMinute(lm);
       // The clock went far back: what we had was left over from before kick-off, so start again.
       if (last && min != null && min < last.t - 20) { S.live = L = { id: id, pts: [], ev: [], seen: {} }; last = null; ch = true; }
@@ -12769,7 +12772,7 @@
       var r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 6.8 ? 'mid' : r >= 6.2 ? 'lo' : 'bad';
       var shp = p._sq && p._sq.sharp != null ? p._sq.sharp : null, cnd = p.cond != null ? p.cond : (p._sq && p._sq.cond != null ? p._sq.cond : null);
       var subT = function (p2) { var x = p2.x || {}, v = p2._gone ? (p2.off != null ? p2.off : x.MatchTime) : (p2.on != null ? p2.on : x.MatchTime); return v != null && !isNaN(v) ? Math.round(+v) + '분' : ''; };
-      return '<div class="mtc-man' + (hasSh ? ' sh' : '') + (p._gone ? ' gone' : p._came ? ' came' : '') + (p._inj && !p._gone ? ' inj' : '') + '"' + (live && !p._gone && !p.red ? ' data-man="' + esc(cleanName(p.name)) + '"' : '') + (p._gone ? ' data-sub="' + (p.red && p.off == null ? '🟥 ' + subT(p) + ' 퇴장' : '↓ ' + subT(p) + ' 교체 아웃') + '"' : p._came ? ' data-sub="↑ ' + subT(p) + ' 투입"' : '') + (p.km != null && p.km > 0 || p.body ? ' title="' + [p.km != null && p.km > 0 ? '뛴 거리 ' + num(p.km, 1) + 'km' : '', p.body ? '반응 ' + esc(p.body) : ''].filter(Boolean).join(' · ') + '"' : '') + ' data-mcman="' + esc(p.name) + '"><span class="no' + (p._ps ? ' ps' : '') + '">' + (p._ps ? esc(p._ps) : p.no != null ? p.no : '') + '</span><span class="nm" title="' + esc([kLine || bits.slice(0, 6).join(' · '), xn ? '💡 ' + xn[1] : ''].filter(Boolean).join(' · ')) + '"><b>' + (p._inj && !p._gone ? '<i class="mtc-inj" title="부상 · 교체해야 해요 (선수 줄을 누르면 바로 교체)">✚</i> ' : '') + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + mcIcons('⚽', p.goals, '골') + mcIcons('👟', p.assists, '도움') + (p.on ? ' <i class="sbm on" title="' + p.on + '분에 교체로 들어옴">▲' + p.on + "'</i>" : '') + (p.off ? ' <i class="sbm off" title="' + p.off + '분에 교체로 나감">▼' + p.off + "'</i>" : '') + (p._sq && d ? tenBadge(d, p._sq, 'sm') : '') + '</b>' + (function () { var ch = ''; try { ch = mcKeyChips(p, kRole); } catch (e) { } if (p._inj && !p._gone) ch = '<i class="mtc-injc" title="선수 줄을 누르면 바로 교체">✚ 교체해야 해요</i>' + ch; return '<span class="mkcs">' + ch + '</span>'; })() + '<small class="kl" hidden>' + esc(kLine || bits.slice(0, 4).join(' · ')) + '</small></span>'
+      return '<div class="mtc-man' + (hasSh ? ' sh' : '') + (p._gone ? ' gone' : p._came ? ' came' : '') + (p._inj && !p._gone ? ' inj' : '') + '"' + (live && !p._gone && !p.red ? ' data-man="' + esc(cleanName(p.name)) + '"' : '') + (p._gone ? ' data-sub="' + (p.red && p.off == null ? '🟥 ' + subT(p) + ' 퇴장' : '↓ ' + subT(p) + ' 교체 아웃') + '"' : p._came ? ' data-sub="↑ ' + subT(p) + ' 투입"' : '') + '' + ' data-mcman="' + esc(p.name) + '"><span class="no' + (p._ps ? ' ps' : '') + '">' + (p._ps ? esc(p._ps) : p.no != null ? p.no : '') + '</span><span class="nm"><b><i class="mpc-i" aria-label="선수 정보">i</i>' + (p._inj && !p._gone ? '<i class="mtc-inj" title="부상 · 교체해야 해요 (선수 줄을 누르면 바로 교체)">✚</i> ' : '') + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + mcIcons('⚽', p.goals, '골') + mcIcons('👟', p.assists, '도움') + (p.on ? ' <i class="sbm on" title="' + p.on + '분에 교체로 들어옴">▲' + p.on + "'</i>" : '') + (p.off ? ' <i class="sbm off" title="' + p.off + '분에 교체로 나감">▼' + p.off + "'</i>" : '') + (p._sq && d ? tenBadge(d, p._sq, 'sm') : '') + '</b>' + (function () { var ch = ''; try { ch = mcKeyChips(p, kRole); } catch (e) { } if (p._inj && !p._gone) ch = '<i class="mtc-injc" title="선수 줄을 누르면 바로 교체">✚ 교체해야 해요</i>' + ch; return '<span class="mkcs">' + ch + '</span>'; })() + '<small class="kl" hidden>' + esc(kLine || bits.slice(0, 4).join(' · ')) + '</small></span>'
         + (cnd != null || shp != null ? '<span class="cd ' + (cnd == null ? '' : cnd <= 65 ? 'bad' : cnd <= 72 ? 'low' : cnd <= 80 ? 'mid' : '') + '" title="' + (cnd != null ? '컨디션(지금 체력) ' + cnd + '%' + (cnd <= 72 ? ' · 교체를 권해요' : '') : '') + (shp != null ? (cnd != null ? ' · ' : '') + '경기력(경기 감각) ' + shp + '%' : '') + '">' + (cnd != null ? cnd + '%' : '–') + (hasSh ? '<i class="' + (shp == null ? '' : shp < 70 ? 'low' : '') + '">' + (shp != null ? shp + '%' : '–') + '</i>' : '') + '</span>' : '<span class="cd"></span>')
         + (function (q) { var st = q && q.starts != null ? q.starts : q ? q.apps : null, sub = q ? Math.max(0, (q.apps || 0) - (st || 0)) : 0; return '<span class="ss" title="오늘 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움' + (q && q.apps != null ? ' · 이번 시즌: 선발 ' + st + '경기, 교체 ' + sub + '경기 · ' + (q.goals || 0) + '골 ' + (q.assists || 0) + '도움' : '') + '"><i class="' + (p.goals ? 'on' : '') + '">' + (p.goals || 0) + '</i><i class="' + (p.assists ? 'on' : '') + '">' + (p.assists || 0) + '</i></span>'; })(p._sq) + '<span class="rt ' + cls + '" title="' + MC_FM_TIP + '">' + (r != null ? num(r, 1) : '–') + '</span>'
         + (function () { var role = MR_ROLE[mcBitPos(p)] || (p._sq ? mrRoleOf(p._sq.pos) : null), sc = role && conceded != null ? mrScore(p, role, conceded, scored) : null; if (!sc) return '<span class="ys na" title="포지션을 몰라 야고비 점수를 계산하지 못했어요">–</span>'; var df = r != null ? sc.s - r : 0; return '<span class="ys' + (df >= 0.5 ? ' up' : df <= -0.5 ? ' dn' : '') + '" title="야고비 점수 ' + num(sc.s, 1) + ' · ' + MR_ROLE_KO[role] + ' 기준' + (sc.why.length ? ' · 크게 본 기록: ' + esc(sc.why.join(', ')) : '') + (r != null ? ' · FM 평점보다 ' + (df >= 0 ? '+' : '') + num(df, 1) + (df >= 0.5 ? ' (기록에 비해 FM 평점이 짜요)' : df <= -0.5 ? ' (FM 평점만큼 기록이 따라오지 않았어요)' : '') : '') + '">' + num(sc.s, 1) + (df >= 0.5 ? '<i>▲</i>' : df <= -0.5 ? '<i>▼</i>' : '') + '</span>'; })()
@@ -13796,19 +13799,31 @@
   function mcManCard(p) {
     var q = p._sq, x = p.x || {}, cell = function (l, v) { return v == null || v === '' ? '' : '<div><small>' + l + '</small><b>' + v + '</b></div>'; };
     var cells = cell('골', p.goals || 0) + cell('도움', p.assists || 0) + cell('슈팅', (p.shots || 0) + (p.onTarget ? ' (' + p.onTarget + ')' : '')) + cell('xG', p.xg != null && !isNaN(p.xg) ? num(p.xg, 2) : null) + cell('패스', p.passes ? (p.passesOk || 0) + '/' + p.passes : null) + cell('키패스', p.keyPasses) + cell('돌파', p.dribbles) + cell('태클', p.tackles) + cell('가로채기', p.interceptions) + cell('공 뺏김', p.lost) + cell('파울', p.fouls) + cell('선방', p.saves) + cell('뛴 거리', p.km != null && p.km > 0 ? num(p.km, 1) + 'km' : null) + cell('컨디션', p.cond != null ? p.cond + '%' : q && q.cond != null ? q.cond + '%' : null) + cell('경기력', q && q.sharp != null ? q.sharp + '%' : null);
-    return '<div class="mpc-h">' + (q ? faceHtml(q.id, q.name, 'mpc-face', 'me') : '<span class="mpc-face none"></span>') + '<div><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><small>' + esc(p._ps || '') + (q && q.age ? ' · ' + q.age + '세' : '') + (q && q.apps != null ? ' · 시즌 ' + q.apps + '경기 ' + (q.goals || 0) + '골 ' + (q.assists || 0) + '도움' : '') + '</small></div>' + (p.rating != null ? '<em>' + num(p.rating, 1) + '</em>' : '') + '</div><div class="mpc-g">' + cells + '</div>';
-  }
+    return '<div class="mpc-h">' + (q ? faceHtml(q.id, q.name, 'mpc-face', 'me') : '<span class="mpc-face none"></span>') + '<div><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><small>' + esc(p._ps || '') + (q && q.age ? ' · ' + q.age + '세' : '') + (q && q.apps != null ? ' · 시즌 ' + q.apps + '경기 ' + (q.goals || 0) + '골 ' + (q.assists || 0) + '도움' : '') + '</small></div>' + (p.rating != null ? '<em>' + num(p.rating, 1) + '</em>' : '') + '</div><div class="mpc-g">' + cells + '</div>' + (function () { var xn = null; try { xn = mcXgOn() ? mcXgNote(p) : null; } catch (e) { } var t = [p.body ? '🗣️ ' + esc(p.body) : '', xn ? '💡 ' + esc(xn[1]) : ''].filter(Boolean); return t.length ? '<p class="mpc-x">' + t.join('<br>') + '</p>' : ''; })();
+  } // mancard-1pop
   document.addEventListener('mouseover', function (e) {
-    var nm = e.target.closest ? e.target.closest('.mtc-man .nm') : null, row = nm && nm.closest('[data-mcman]'), old = document.querySelector('.mtc-pc');
-    if (!row) { if (old && !(e.target.closest && e.target.closest('.mtc-pc'))) old.remove(); return; }
+    var nm = e.target.closest ? e.target.closest('.mtc-man .mpc-i') : null, row = nm && nm.closest('[data-mcman]'), old = document.querySelector('.mtc-pc');
+    if (!row) { if (old && !old.__pin && !(e.target.closest && e.target.closest('.mtc-pc'))) old.remove(); return; }
     if (document.getElementById('qsPick')) { if (old) old.remove(); return; } // v5.18.4: the sub picker is open: no player card over it
     var p = (state.mcMenBy || {})[row.getAttribute('data-mcman')]; if (!p) return;
     if (old && old.__for === p.name) return; if (old) old.remove();
     var c = document.createElement('div'); c.className = 'mtc-pc'; c.__for = p.name; try { c.innerHTML = mcManCard(p); } catch (er) { return; }
-    document.body.appendChild(c);
+    document.body.appendChild(c); var ftp = document.getElementById('ftip'); if (ftp) ftp.style.display = 'none';
     var r = nm.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight, x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left)), y = r.bottom + 6; if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
     c.style.left = x + 'px'; c.style.top = y + 'px';
   });
+  document.addEventListener('click', function (e) {
+    var ic = e.target.closest && e.target.closest('.mtc-man .mpc-i'), old = document.querySelector('.mtc-pc');
+    if (!ic) { if (old && old.__pin && !(e.target.closest && e.target.closest('.mtc-pc'))) old.remove(); return; }
+    e.preventDefault(); e.stopPropagation();
+    var row = ic.closest('[data-mcman]'), p = row && (state.mcMenBy || {})[row.getAttribute('data-mcman')]; if (!p) return;
+    if (old && old.__for === p.name && old.__pin) { old.remove(); return; }
+    if (old) old.remove();
+    var c = document.createElement('div'); c.className = 'mtc-pc pin'; c.__for = p.name; c.__pin = true; try { c.innerHTML = mcManCard(p); } catch (er) { return; }
+    document.body.appendChild(c); var ftp = document.getElementById('ftip'); if (ftp) ftp.style.display = 'none';
+    var r = ic.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight, x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left)), y = r.bottom + 6; if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
+    c.style.left = x + 'px'; c.style.top = y + 'px';
+  }, true);
   // v5.17.2: the season weather row starts at the newest month (right); the wheel or a drag goes back to older months.
   document.addEventListener('wheel', function (e) { var r = e.target.closest && e.target.closest('.td-wxr'); if (!r || r.scrollWidth <= r.clientWidth + 2) return; e.preventDefault(); r.scrollBy({ left: (e.deltaY || e.deltaX) > 0 ? -70 : 70, behavior: 'smooth' }); }, { passive: false });
   (function () { var dr = null; document.addEventListener('pointerdown', function (e) { var r = e.target.closest && e.target.closest('.td-wxr'); if (!r || e.button !== 0 || r.scrollWidth <= r.clientWidth + 2) return; dr = { r: r, x: e.clientX, s: r.scrollLeft, moved: false }; });
@@ -14381,18 +14396,62 @@
     return '<button type="button" class="card gm-ban gm-bug" data-go="game"><span' + sbxAttrs(m, K) + '>' + sbxBug(m, K, '<i class="mtc-lv"><u></u>' + esc(m.time || 'LIVE') + '</i>') + '</span><em>경기 화면 열기 (G) →</em></button>';
   }
 
+  // v5.18.5 (jacob "너무 보기안좋아 · 한 페이지 안에"): the idle 경기 중 screen as one dashboard. Next match on the left,
+  // the last match's scoreboard across the top and its report in three columns (비서 · 기록/분석 · 평점). Columns
+  // stack below 1700 / 1150 / 760px of width (container query in app.css, .gmd-*).
+  function gmJustPlayed(d, S) {
+    var J = state.mcSeenLive, L = S && S.live; if (!J || !L || L.id !== J.id || !(L.pts || []).length) return null;
+    if (Date.now() - J.at > 3 * 3600000 || S.list.some(function (r) { return r.id === J.id; })) return null;
+    var p = L.pts[L.pts.length - 1], m = J.m || {}, r = {}; for (var k in m) r[k] = m[k];
+    if (r.hs == null || r.hs === '') r.hs = p.hs; if (r['as'] == null || r['as'] === '') r['as'] = p['as']; r.live = false; r.done = true; r.time = null; r.highlight = null;
+    return { r: r, L: L, id: J.id };
+  }
+  function gmIdleDash(d, auto) {
+    var S = null, last = null; try { S = mcStore(d); last = S.list[0] || null; } catch (e) { S = null; }
+    var J = null; try { J = gmJustPlayed(d, S); } catch (e) { J = null; }
+    var nxs = (d.next || []).slice(), nx = nxs[0];
+    // FM keeps the played fixture as "next" until it finishes its own after-match work: skip it then.
+    if (J && nx && (J.id.indexOf('|' + nx.opp) >= 0 || J.id.indexOf(nx.opp + '|') >= 0)) nx = nxs[1] || null;
+    if (J && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
+    var dd = nx && nx.date && d.gameDate ? daysBetween(d.gameDate, nx.date) : null;
+    var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
+    var pv = ''; if (nx) { try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } }
+    var colA = '<div class="gmd-a">' + (pv || '<div class="card gmd-none"><h3>🏟️ 다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>');
+    if (J) {
+      var jm = J.r.mineHome != null ? !!J.r.mineHome : J.r.home === d.club, fl = '', tl = '';
+      try { fl = mcFlow(J.r, J.L.pts, jm, J.L.ev); } catch (e) { fl = ''; }
+      try { tl = mcTimeline(J.r, J.L.ev, jm); } catch (e) { tl = ''; }
+      var hx = J.L.pts[J.L.pts.length - 1];
+      return top + '<div class="gmd gmd-just">' + colA + '</div>'
+        + '<div class="gmd-sb"><h3 class="gm-lasth">방금 끝난 경기</h3>' + mcScore(J.r, false, '', J.L.ev)
+        + '<p class="mtc-meta gmd-wait">⏳ FM이 경기 결과를 정리하는 중이에요. 정리되면 비서 리포트 · 평점 · 분석이 여기에 저절로 떠요. · xG ' + num(hx.hx || 0, 2) + ' : ' + num(hx.ax || 0, 2) + ' · 슈팅 ' + (hx.hh || 0) + ' : ' + (hx.ah || 0) + '</p></div>'
+        + '<div class="gmd-b"><div class="card gmd-c"><h4>📈 경기 흐름</h4>' + fl + '</div><div class="card gmd-c"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + tl + '</div></div></div>'
+        + '<div class="gmd-c3">' + (J.r.hStats || J.r.aStats ? '<div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(J.r, jm) + '</div>' : '') + '</div>'
+        + '<div class="gmd-d">' + (function () { var men = (jm ? J.r.hMen : J.r.aMen) || [], us = +(jm ? J.r.hs : J.r['as']) || 0, ts = +(jm ? J.r['as'] : J.r.hs) || 0; if (!men.length) return ''; try { return '<div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>경기 끝 무렵 기록</small></h4><div class="mtc-men">' + mcMenHead() + mcMen(men, 14, d, ts, us) + '</div></div>'; } catch (e) { return ''; } })() + '</div></div>';
+    }
+    if (!last) return top + '<div class="gmd gmd-nolast">' + colA + '</div></div>';
+    var r = last, mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
+    var pitch = ''; try { pitch = mcPitch(d, r); } catch (e) { pitch = ''; }
+    colA += (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div>';
+    var meta = [r.att ? '관중 ' + num(r.att, 0) + '명' : null, r.potm ? '⭐ 경기 최우수 ' + esc(r.potm) + (r.potmRating ? ' ' + num(r.potmRating, 1) : '') : null, r.scorers ? '⚽ ' + esc(r.scorers) : null].filter(Boolean).join(' · ');
+    var sb = '<div class="gmd-sb"><h3 class="gm-lasth">지난 경기</h3>' + mcScore(r, false) + (meta ? '<p class="mtc-meta">' + meta + '</p>' : '') + '</div>';
+    var co = ''; try { co = coachReport(d, r); } catch (e) { diagNote('coachReport ' + e); co = ''; }
+    var fl2 = ''; try { fl2 = mcFlow(r, r.pts, mh, r.ev, (r.ev || []).length > 0); } catch (e) { fl2 = ''; }
+    var colB = '<div class="gmd-b">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '<div class="card gmd-c gmd-fl"><h4>📈 경기 흐름</h4>' + fl2 + '</div>'
+      + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + '</div>';
+    var colC = '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r]) + '</div>';
+    var top5 = (function () { var T = []; try { T = mrTable(d, r); } catch (e) { } if (!T.length) return ''; return '<div class="card gmd-c gmd-y5"><h4><span>🎴 야고비 점수 TOP 5</span><small>포지션별 계산 · 카드 추첨</small></h4><div class="mtc-ys">' + T.slice(0, 5).map(function (e, i) { return '<div class="mtc-y"><i>' + (i + 1) + '</i><span class="nm"><b>' + esc(e.m.name) + '</b><small>' + MR_ROLE_KO[e.role] + (e.why.length ? ' · ' + esc(e.why.join(' · ')) : '') + '</small></span><em>' + (e.m.rating != null ? '평점 ' + num(e.m.rating, 1) : '') + '</em><strong>' + num(e.s, 1) + '</strong></div>'; }).join('') + '</div></div>'; })();
+    var colD = '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead() + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us) + '</div>' + mcMenFoot() + '</div>'
+      + top5 + (window.YG_YSTAT ? modPiece('ystat', 'card', [d, r]) : '') + '</div>';
+    return top + '<div class="gmd">' + sb + colA + colB + colC + colD + '</div>';
+  }
   function renderGame(d) {
     var v = $('view-game'); if (!v) return;
     var auto = '<button type="button" class="ghost gm-auto" data-gmauto="1" title="경기가 시작되면 이 화면으로 저절로 넘어오고, 끝나면 보던 화면으로 돌아가요">' + (gameAutoOn() ? '🔁 자동 전환 켜짐' : '⏸ 자동 전환 꺼짐') + '</button>';
     var html;
     if (gameLive(d)) html = '<div class="gm-top"><b>⚽ 경기 중</b><span>경기가 끝나면 보던 화면으로 돌아가요</span>' + gmPauseBtn(d) + auto + '</div>' + matchCentreCard(d, true);
     else {
-      var last = null; try { last = mcStore(d).list[0] || null; } catch (e) { last = null; }
-      var nx = (d.next || [])[0], dd = nx && nx.date && d.gameDate ? daysBetween(d.gameDate, nx.date) : null;
-      html = '<div class="gm-top"><b>⚽ 경기 중</b><span>지금은 진행 중인 경기가 없어요</span>' + auto + '</div>'
-        + '<div class="card gm-idle"><div class="gmi-ico">🏟️</div><h2>' + (nx ? esc(nx.opp) + '전' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') : '다음 경기를 기다리는 중') + '</h2><p>경기가 시작되면 이 화면으로 바로 넘어와요. 스코어 · 경기 흐름 · 지금 평점 · 비서 조언 · 실시간 순위를 한 화면에서 봐요.</p></div>'
-        + (nx ? (function () { try { var pv = previewCard(d, nx, strengths(d)); return pv ? '<h3 class="gm-lasth">다음 경기 미리 보기</h3>' + pv : ''; } catch (e) { return ''; } })() : '')
-        + (last ? (function () { try { return '<h3 class="gm-lasth">지난 경기</h3>' + mcReport(d, last); } catch (e) { return ''; } })() : '');
+      html = gmIdleDash(d, auto);
     }
     if (gameLive(d)) { morphView(v, html); try { balanceCols(v); } catch (e) { } } else setView(v, html);
     if (v.gmBound) return; v.gmBound = true;
