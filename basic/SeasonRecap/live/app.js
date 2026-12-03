@@ -104,7 +104,7 @@
   function alignCols(cols, stacks) {
     var groups = colGroups(cols, stacks); if (groups.length < 2) return;
     var cardsOf = function (g) { var L = []; g.stacks.forEach(function (st) { [].forEach.call(st.children, function (c) { if (c.offsetHeight > 0) L.push(c); }); }); return L; };
-    var grow = function (c, px) { if (!c || px <= 1) return; var h = c.getBoundingClientRect().height; c.style.minHeight = Math.round(h + px) + 'px'; c.setAttribute('data-alh', '1'); };
+    var grow = function (c, px) { if (!c || px <= 1 || /\bnb-info\b/.test(c.className)) return; var h = c.getBoundingClientRect().height; c.style.minHeight = Math.round(h + px) + 'px'; c.setAttribute('data-alh', '1'); };
     // start lines: a card that starts a little lower than one beside it pulls that column's card above it down
     for (var pass = 0; pass < 4; pass++) {
       var all = []; groups.forEach(function (g, gi) { cardsOf(g).forEach(function (c, i, arr) { all.push({ c: c, g: gi, prev: i ? arr[i - 1] : null, top: c.getBoundingClientRect().top }); }); });
@@ -679,6 +679,36 @@
   function zoneConts() { var n = ''; try { n = state.data ? leagueNation(state.data) || '' : ''; } catch (e) { n = ''; } for (var i = 0; i < ZONE_CONT.length; i++) if (n && ZONE_CONT[i][0].test(n)) return ZONE_CONT[i][1]; return ['대륙 대회', '대륙 대회 2', '대륙 대회 3']; }
   function zoneLabel(z) { var c = zoneConts(); return { champion: '우승', europe: c[0], europe2: c[1], europe3: c[2], up: '승격', playoff: '플레이오프', down: '강등' }[z] || ''; }
 
+
+  function fitMidCol() {
+    try {
+      var v = $('view-now'); if (!v) return;
+      var lt = v.querySelector('.now3 > .stack > .ltable'), xi = v.querySelector('.now3 .now-side .nx-card'), nx = xi && xi.nextElementSibling;
+      if (!lt || !nx || !/\bnb-next\b/.test(nx.className)) return;
+      var pitch = xi.querySelector('.mx-pitch'), ps = pitch ? pitch.querySelectorAll('.mx-p') : [];
+      // back to the drawn sizes first
+      if (pitch) { if (!pitch.getAttribute('data-h0')) pitch.setAttribute('data-h0', parseFloat(pitch.style.height) || pitch.getBoundingClientRect().height); pitch.style.height = pitch.getAttribute('data-h0') + 'px';
+        [].forEach.call(ps, function (c) { if (!c.getAttribute('data-t0')) c.setAttribute('data-t0', parseFloat(c.style.top) || 0); c.style.top = c.getAttribute('data-t0') + 'px'; }); }
+      nx.style.minHeight = ''; var rows = nx.querySelectorAll('.nx-g'); [].forEach.call(rows, function (r) { r.style.display = ''; });
+      var room = function () { return lt.getBoundingClientRect().bottom - nx.getBoundingClientRect().top; };
+      // fixtures drop from the bottom, down to two
+      for (var i = rows.length - 1; i >= 2 && nx.getBoundingClientRect().height > room() + 1; i--) rows[i].style.display = 'none';
+      // still too tall: the pitch gets shorter (at most a fifth, so the players keep their spacing)
+      // still too tall: the note under the pitch goes, then the pitch gets a little shorter; past 6% the goals · assists
+      // line under each name goes too, so the players never overlap (at most 16%)
+      var note = xi.querySelector('.nx-note'); if (note) note.style.display = '';
+      if (pitch) pitch.classList.remove('fit-tight');
+      var over = function () { return nx.getBoundingClientRect().height - room(); };
+      if (note && over() > 1) note.style.display = 'none';
+      if (pitch && over() > 1) {
+        var h0 = +pitch.getAttribute('data-h0'), need = over(), nh = h0 - need;
+        if (nh < h0 * 0.94) { pitch.classList.add('fit-tight'); nh = Math.max(h0 * 0.84, nh); }
+        var k = nh / h0; pitch.style.height = Math.round(nh) + 'px'; [].forEach.call(ps, function (c) { c.style.top = Math.round(+c.getAttribute('data-t0') * k) + 'px'; });
+      }
+      if (nx.getBoundingClientRect().height < room() - 1) nx.style.minHeight = Math.floor(room()) + 'px';
+    } catch (e) { }
+  }
+  window.addEventListener('resize', function () { clearTimeout(window.__fitMid); window.__fitMid = setTimeout(fitMidCol, 200); });
   function renderNow(d) {
     var s = d.status || {}, v = $('view-now');
     var mineRow = (d.table || []).filter(function (r) { return r.mine; })[0];
@@ -766,7 +796,7 @@
       + colA + safeCard(function () { return nowXiCard(d); }) + xiNext + monthHtml + safeCard(function () { return formCard(d); }) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); })) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + safeCard(function () { return moneyCard(d); }) + safeCard(function () { return roomBrief(d); }) + safeCard(function () { return notesCard(d); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div></div>'
       + safeCard(function () { return cupRunsHtml(d); });
-    setView(v, html);
+    setView(v, html); fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
     [].forEach.call(v.querySelectorAll('[data-mdtab]'), function (b) { b.onclick = function () { state.mdTab = b.getAttribute('data-mdtab'); renderNow(state.data); }; });

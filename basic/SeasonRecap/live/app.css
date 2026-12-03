@@ -8889,3 +8889,6 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .td-top3 .t3-ar { font-size: 12px; font-weight: 800; padding: 4px 7px; border-radius: 7px; background: rgba(var(--ov, 255,255,255), .045); } .td-top3 .t3-ar.h1 { box-shadow: inset 0 0 0 1.5px #fbbf24; } .td-top3 .t3-ar.h1 .t3-n { color: #fbbf24; }
 .td-top3 .t3-aw2 { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; } .td-top3 .t3-aw2 b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .td-top3 .t3-pc { display: flex; align-items: center; gap: 4px; } .td-top3 .t3-pc i { flex: 1; height: 5px; border-radius: 3px; background: rgba(var(--ov, 255,255,255), .08); overflow: hidden; } .td-top3 .t3-pc i u { display: block; height: 100%; background: #fbbf24; } .td-top3 .t3-pc em { font-weight: 900; width: 30px; text-align: right; }
+/* 12-03 the fixture list under the best XI: stretched to the table's bottom, the opponent link sits at the bottom */
+.now-side .nb-next { display: flex; flex-direction: column; } .now-side .nb-next > :last-child { margin-top: auto; }
+.mx-pitch.fit-tight .mx-ga { display: none !important; }
