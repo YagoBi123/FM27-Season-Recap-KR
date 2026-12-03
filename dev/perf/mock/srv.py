@@ -1,0 +1,78 @@
+# 야고비 perf gate mock server (FM 없이). Based on the fan-chat harness srv3.py.
+# usage: python3 srv.py <port> <live folder> <run dir>
+#   run dir/ctl.json  {"mode":"live"|"idle"|"done", "t0":epoch, "speed":sec per game minute, "start":minute}
+#   run dir/applog.txt  POST /api/log lines (the gate reads errors from here)
+import http.server, json, sys, os, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+PORT = int(sys.argv[1]); LIVE = os.path.abspath(sys.argv[2]); RUN = os.path.abspath(sys.argv[3])
+BASE = json.load(open(os.path.join(HERE, '..', '..', 'livetest', 'live_v52.json'), encoding='utf-8'))
+IMG = {k: open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read() for k in ('logo', 'face', 'cup')}
+CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
+def ctl():
+    try: return json.load(open(CTL))
+    except Exception: return {}
+sq = [p['name'] for p in BASE['squad']][:16]
+opp = ['아론 밀러', '제이크 포터', '루카 벨', '샘 오코너', '토비 리드', '니코 반스', '에단 콜', '올리 그랜트', '맥스 하틀리', '칼럼 브룩스', '딜런 스톤']
+def clock(c):
+    t = (time.time() - c.get('t0', T0)) / c.get('speed', 1.0) + c.get('start', 0)
+    if t < 45: return t, False
+    if t < 57: return 45, True          # half-time: 12 "minutes" of wall time
+    return min(t - 12, 93), False
+def match(c):
+    t, ht = clock(c); mn = int(t)
+    ev = [(12, 'h', 'goal', sq[9], sq[7]), (31, 'a', 'goal', opp[9], None), (71, 'h', 'goal', sq[10], sq[9])]
+    hs = sum(1 for e in ev if e[0] <= mn and e[1] == 'h'); as_ = sum(1 for e in ev if e[0] <= mn and e[1] == 'a')
+    men = []
+    for i, n in enumerate(sq):
+        r = 6.6 + ((i * 7) % 10) / 10
+        if i == 9 and mn >= 12: r = 8.1
+        if i == 4 and mn >= 50: r = 5.8
+        p = {'name': n, 'rating': round(r, 1) if mn >= 3 else None, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] == 'h'),
+             'assists': sum(1 for e in ev if e[0] <= mn and e[4] == n), 'cond': 90 - mn // 3}
+        if i == 6 and mn >= 38: p['yellow'] = True
+        if i >= 11 and not (i == 11 and mn >= 62): continue
+        if i == 11: p['on'] = 62
+        men.append(p)
+    them = [{'name': n, 'rating': 6.8, 'goals': 1 if (n == opp[9] and mn >= 31) else 0, 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]
+    xg = 0.08 * mn / 10 + (0.45 if mn >= 12 else 0) + (0.35 if mn >= 40 else 0) + (0.5 if mn >= 71 else 0)
+    oxg = 0.05 * mn / 10 + (0.38 if mn >= 31 else 0) + (0.4 if mn >= 66 else 0)
+    return {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
+            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93, 'mineHome': True,
+            'overview': 'True' if ht else 'False', 'playing': 'False' if ht else 'True', 'highlight': 'True',
+            'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': mn // 6, 'TotalPossession': 57}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': mn // 9, 'TotalPossession': 43},
+            'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
+            'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
+class H(http.server.SimpleHTTPRequestHandler):
+    def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
+    def log_message(self, *a): pass
+    def ver(self, c): return IDLE_VER if c.get('mode', 'live') != 'live' else int(time.time() * 2)
+    def do_GET(self):
+        p = self.path.split('?')[0]; c = ctl()
+        if p == '/api/version': return self.j({'version': self.ver(c), 'report': True})
+        if p == '/api/live':
+            d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = '4-2-3-1'
+            m = c.get('mode', 'live')
+            d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
+            if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
+                gf, ga = c['res']
+                d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': '프리미어 리그', 'opp': c.get('opp', '밀월'), 'home': True, 'league': True,
+                                'res': 'W' if gf > ga else 'L' if gf < ga else 'D', 'gf': gf, 'ga': ga, 'logo': 5}] + d['recent']
+                lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(gf), **{'as': str(ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
+                d['lastMatch'] = lm
+            return self.j(d)
+        if p.startswith('/api/'): return self.j({})
+        if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
+        if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
+        if p.startswith('/img/comp'): return self.raw(IMG['cup'], 'image/png')
+        if p.startswith('/img/'): return self.send_error(404)
+        if p == '/': self.path = '/index.html'
+        return super().do_GET()
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length') or 0); b = self.rfile.read(n).decode('utf-8', 'replace')
+        if self.path.startswith('/api/log'):
+            with open(os.path.join(RUN, 'applog.txt'), 'a', encoding='utf-8') as f: f.write(b + '\n')
+        return self.j({'ok': True})
+    def j(self, o): self.raw(json.dumps(o, ensure_ascii=False).encode(), 'application/json')
+    def raw(self, b, t):
+        self.send_response(200); self.send_header('Content-Type', t); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
