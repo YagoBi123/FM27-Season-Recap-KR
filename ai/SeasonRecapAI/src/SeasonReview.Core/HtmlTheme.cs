@@ -586,15 +586,15 @@ svg.glance-face { padding:8px; box-sizing:border-box; fill:var(--muted); }
 .grade-name { margin:0; font-size:22px; font-weight:900; } .grade-detail { margin:2px 0 8px; color:var(--muted); font-size:13.5px; }
 .grade-ladder { list-style:none; display:flex; flex-wrap:wrap; gap:4px; margin:0; padding:0; } .grade-ladder li { padding:3px 10px; border-radius:8px; font-size:12px; color:var(--faint); border:1px dashed var(--line); }
 .grade-ladder li.passed { color:var(--muted); border-style:solid; } .grade-ladder li.here { color:#1a1407; background:var(--gold); border:1px solid var(--gold); font-weight:800; }
-.fut-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(138px,1fr)); gap:12px; margin:12px 0 6px; }
-.fut { --c1:#a5703f; --c2:#5b3a1f; --ink-f:#fff3e3; position:relative; padding:12px 12px 10px; border-radius:16px 16px 22px 22px; background:linear-gradient(160deg,var(--c1),var(--c2)); color:var(--ink-f); text-align:center; box-shadow:0 14px 26px -16px #000, inset 0 0 0 2px rgba(255,255,255,.18); }
-.fut.silver { --c1:#d9dee6; --c2:#7d8796; --ink-f:#151a22; } .fut.gold { --c1:#ffe08a; --c2:#c48a1b; --ink-f:#2a1a02; } .fut.icon { --c1:#f4e7c3; --c2:#7a5cd6; --ink-f:#1a0f33; }
-.fut-top { display:flex; align-items:baseline; gap:6px; text-align:left; white-space:nowrap; overflow-wrap:normal; } .fut-top strong { font-size:26px; font-weight:900; line-height:1; } .fut-top span { font-size:12px; font-weight:800; } .fut-top em { margin-left:auto; font-style:normal; font-size:12px; font-weight:800; opacity:.8; }
-.fut .fut-face { display:block; width:74px; height:74px; margin:6px auto 4px; border-radius:50%; background:var(--picture) center/cover no-repeat rgba(0,0,0,.18); }
-.fut svg.fut-face { padding:10px; box-sizing:border-box; fill:rgba(0,0,0,.35); }
-.fut-name { margin:0; font-size:14px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.fut dl { display:grid; grid-template-columns:repeat(3,1fr); margin:6px 0 4px; } .fut dl div { display:flex; flex-direction:column; } .fut dt { font-size:10.5px; opacity:.75; } .fut dd { margin:0; font-size:13px; font-weight:900; }
-.fut-tier { margin:0; font-size:11px; font-weight:800; letter-spacing:.06em; opacity:.85; }
+.pcd-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(138px,1fr)); gap:12px; margin:12px 0 6px; }
+.pcd { --c1:#a5703f; --c2:#5b3a1f; --ink-f:#fff3e3; position:relative; padding:12px 12px 10px; border-radius:16px 16px 22px 22px; background:linear-gradient(160deg,var(--c1),var(--c2)); color:var(--ink-f); text-align:center; box-shadow:0 14px 26px -16px #000, inset 0 0 0 2px rgba(255,255,255,.18); }
+.pcd.silver { --c1:#d9dee6; --c2:#7d8796; --ink-f:#151a22; } .pcd.gold { --c1:#ffe08a; --c2:#c48a1b; --ink-f:#2a1a02; } .pcd.icon { --c1:#f4e7c3; --c2:#7a5cd6; --ink-f:#1a0f33; }
+.pcd-top { display:flex; align-items:baseline; gap:6px; text-align:left; white-space:nowrap; overflow-wrap:normal; } .pcd-top strong { font-size:26px; font-weight:900; line-height:1; } .pcd-top span { font-size:12px; font-weight:800; } .pcd-top em { margin-left:auto; font-style:normal; font-size:12px; font-weight:800; opacity:.8; }
+.pcd .pcd-face { display:block; width:74px; height:74px; margin:6px auto 4px; border-radius:50%; background:var(--picture) center/cover no-repeat rgba(0,0,0,.18); }
+.pcd svg.pcd-face { padding:10px; box-sizing:border-box; fill:rgba(0,0,0,.35); }
+.pcd-name { margin:0; font-size:14px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pcd dl { display:grid; grid-template-columns:repeat(3,1fr); margin:6px 0 4px; } .pcd dl div { display:flex; flex-direction:column; } .pcd dt { font-size:10.5px; opacity:.75; } .pcd dd { margin:0; font-size:13px; font-weight:900; }
+.pcd-tier { margin:0; font-size:11px; font-weight:800; letter-spacing:.06em; opacity:.85; }
 .growth-lines { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin:12px 0 6px; }
 .gl { padding:12px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
 .gl-head { display:flex; align-items:center; gap:10px; } .gl-head .gl-face { width:34px; height:34px; flex:none; border-radius:50%; background:var(--picture) center/cover no-repeat var(--soft); }
