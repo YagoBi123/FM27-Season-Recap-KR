@@ -185,7 +185,7 @@ def download_md(v):
     return ['> ### 👉 받을 파일: **`Yagobi-Setup-v%s.exe`** 하나만' % v,
             '> 아래 **Assets**에서 `Yagobi-Setup-v%s.exe`를 받아 실행하면 끝이에요. 이미 쓰고 있다면 받을 필요 없이 야고비 위쪽 **업데이트** 버튼을 누르세요.' % v,
             '>',
-            '> 다른 파일은 받지 않아도 돼요: `FM27-SeasonRecap-KR-AI/Basic-v%s.zip`은 직접 설치하는 사람용, `FM27-SeasonRecap-Setup-v%s.exe`는 예전 버전의 자동 업데이트용, Source code는 개발용이에요.' % (v, v),
+            '> 나머지는 받지 않아도 돼요: zip 2개(`…-AI-v%s.zip` · `…-Basic-v%s.zip`)는 야고비 안 업데이트가 쓰는 파일이고, Source code는 개발용이에요.' % (v, v),
             '']
 
 
