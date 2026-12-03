@@ -6530,3 +6530,31 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .mtc-pc { width: 330px; } .mtc-pc.pin { pointer-events: auto; box-shadow: 0 0 0 2px var(--acc), 0 18px 44px rgba(0,0,0,.5); }
 .mpc-h b, .mpc-h small { white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; } .mpc-h b { line-height: 1.2; }
 .mpc-x { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+
+/* v5.19.2: 경기 리포트 uses the same dashboard (.gmd-rep inside .gmd-wrap) */
+.gmd-wrap{container-type:inline-size}
+.gmd.gmd-rep{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"sb sb sb" "b c d"}
+.gmd-rep .gmd-sb .mtc-meta::before{content:none}
+.gmd .gmd-pitch .mtc-pitch{max-width:520px;margin:0 auto}
+@container (max-width:1150px){.gmd.gmd-rep{display:block;columns:2;column-gap:12px}.gmd-rep>.gmd-b,.gmd-rep>.gmd-c3,.gmd-rep>.gmd-d{display:contents}.gmd-rep>div>*{break-inside:avoid;margin:0 0 12px!important;display:block}.gmd-rep>.gmd-sb{column-span:all;margin-bottom:12px}}
+@container (max-width:900px){.gmd.gmd-rep{columns:1}}
+.gmd-men{container-type:inline-size}
+@container (max-width:600px){.gmd .mtc-man .mkcs,.gmd .mtc-man .ten{display:none}}
+/* v5.19.2 (jacob "가로가 너무 길면 눈에 안 들어와"): very wide windows keep every screen at a readable width, and the
+   screens that stacked full-width cards put them side by side instead. */
+.content main > .view { max-width: 2560px; margin-left: auto; margin-right: auto; }
+@media (min-width: 1900px) {
+  #view-training.view.on, #view-squad.view.on, #view-ach.view.on { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
+  #view-training.view.on > *, #view-squad.view.on > *, #view-ach.view.on > * { grid-column: 1 / -1; min-width: 0; }
+  /* 훈련: hero and the week on top; tips · 평점 · 유망주 · AI on the left, the age plan on the right */
+  #view-training.view.on > .card:nth-child(3), #view-training.view.on > .card:nth-child(4), #view-training.view.on > .card:nth-child(5), #view-training.view.on > .trn-ai { grid-column: 1; }
+  #view-training.view.on > .trn-plan { grid-column: 2; grid-row: 3 / span 4; }
+  /* 스쿼드: 라커룸 and 라커룸 분위기 지도 side by side */
+  #view-squad.view.on > .card.room { grid-column: 1; }
+  #view-squad.view.on > .card.rmood { grid-column: 2; }
+  #view-squad.view.on > .card.rmood .rm-map { min-height: 520px; }
+  /* 업적: 분류별 달성 and 조금만 더 side by side */
+  #view-ach.view.on > .card:has(> .badges) { grid-column: 1; }
+  #view-ach.view.on > .card:has(> .near) { grid-column: 2; }
+  #view-ach.view.on > .card:has(> .badges), #view-ach.view.on > .card:has(> .near) { align-self: stretch; }
+}
