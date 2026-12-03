@@ -15980,9 +15980,9 @@
       : '<b>' + esc(t.replace(/\+.*$/, '').replace(/'/g, '') || 'LIVE') + '<i>\'</i></b>' + (add ? '<em>+' + add[1] + '</em>' : '') + '<small>' + half + '</small>';
     var em = lg ? '<img src="' + lg + '" alt="" onerror="this.parentNode.classList.add(\'nolg\');this.remove()">' : '';
     return '<div class="bx bxv-' + sbxBxStyle() + (K.k === 'europe' ? ' scr' : '') + (live ? ' live' : '') + fx + '">'
-      + '<span class="bx-t h">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home) + '</b><b class="cd">' + esc(sbxCode(m.home)) + '</b>' + rc(true) + '</span>'
+      + '<span class="bx-t h">' + mcLogo(m.homeLogo, m.home) + '<b' + (String(m.home || '').length > 9 ? ' class="nl2"' : String(m.home || '').length > 5 ? ' class="nl"' : '') + '>' + esc(m.home) + '</b><b class="cd">' + esc(sbxCode(m.home)) + '</b>' + rc(true) + '</span>'
       + '<b class="bx-d h">' + hs + '</b><span class="bx-em' + (lg ? '' : ' nolg') + '">' + em + '<i>' + esc(K.g) + '</i></span><b class="bx-d a">' + as + '</b>'
-      + '<span class="bx-t a">' + mcLogo(m.awayLogo, m.away) + '<b>' + esc(m.away) + '</b><b class="cd">' + esc(sbxCode(m.away)) + '</b>' + rc(false) + '</span>'
+      + '<span class="bx-t a">' + mcLogo(m.awayLogo, m.away) + '<b' + (String(m.away || '').length > 9 ? ' class="nl2"' : String(m.away || '').length > 5 ? ' class="nl"' : '') + '>' + esc(m.away) + '</b><b class="cd">' + esc(sbxCode(m.away)) + '</b>' + rc(false) + '</span>'
       + '<span class="bx-clk' + (P ? ' pso' : '') + '">' + (live && !P ? '<u></u>' : '') + clk + (m.stage ? '<s>' + esc(m.stage) + '</s>' : '') + '</span>'
       + (pos != null ? '<span class="bx-pos" style="--p:' + pos + '%"><b>' + pos + '%</b><i><u></u></i><small>점유율</small><b>' + (100 - pos) + '%</b></span>' : '')
       + (function () {

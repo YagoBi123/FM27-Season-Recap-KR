@@ -10397,3 +10397,36 @@ html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="ligh
 .pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 12px); }
 .pitch .prow.xy > .pp em { white-space: nowrap; max-width: none; justify-self: center; } .pitch-cols .pitch.cardsmode { --pk: .55; } @media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .48; } }
 @container (max-width: 380px) { .pitch-side .leaders.lx { grid-template-columns: minmax(0, 1fr); } }
+/* v5.23 page-tidy 4: shop — balance shown once (top right); the empty preview is a quiet hint */
+#ysk-shop .sd-home.sd-hint { background: rgba(255,255,255,.03); border: 1px dashed rgba(148,163,184,.35); padding: 12px 14px; }
+#ysk-shop .sd-home.sd-hint h6 { color: var(--ink, #eef2f8); margin: 0 0 4px; }
+#ysk-shop .sd-home.sd-hint p { margin: 0; color: var(--muted, #a9b6c9); font-size: 12.5px; }
+#ysk-shop .sd-home.sd-hint p b { color: #fde68a; white-space: nowrap; }
+#ysk-shop .sd-eq { margin-top: 0; padding: 12px 14px; border-radius: 14px; background: #0d1320; border: 1px solid rgba(148,163,184,.22); }
+#ysk-shop .sd-eq h6 { margin: 0 0 8px; color: var(--ink, #eef2f8); } #ysk-shop .sd-eq h6 small { color: var(--muted, #a9b6c9); font-weight: 700; margin-left: 4px; }
+#ysk-shop .sd-eq p { margin: 0; color: var(--muted, #a9b6c9); font-size: 12.5px; }
+#ysk-shop .sd-eqs { display: flex; flex-wrap: wrap; gap: 6px; }
+#ysk-shop .sd-eqc { padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.25); font-size: 12px; white-space: nowrap; }
+/* v5.23 page-tidy 4: settings header — one title (no duplicate "설정" kicker) */
+.st-hd > .cb-kicker { display: none; }
+.st-hd > h2::before { content: '⚙️'; margin-right: 8px; }
+/* v5.23 page-tidy 4: player drawer contract — 3 short facts on row 1, the 2 long ones share row 2 (no empty third cell, no 6-line wraps) */
+.pd-sec > .pd-grid:has(> div:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pd-sec > .pd-grid:has(> div:nth-child(5):last-child) > div { grid-column: span 2; }
+.pd-sec > .pd-grid:has(> div:nth-child(5):last-child) > div:nth-child(n+4) { grid-column: span 3; }
+/* v5.23 page-tidy 4: one shape language — tab switches are rounded rectangles (8px) everywhere; pills stay for filter chips/tags only */
+.pill-seg, .pill-seg button { border-radius: 8px; }
+.segs button, .rvx-seasons button { border-radius: 8px; }
+/* v5.23 page-tidy 4: trophy image never taller than its box (가장 많이 든 트로피 tile overlapped "×2") */
+.tr-pic img { max-height: 100%; min-height: 0; }
+.tr-pic.xs img { height: 26px; }
+/* v5.23 page-tidy 4: long club names on the in-match scoreboard shrink instead of "레이턴 오…" */
+.bx-t > b.nl { font-size: .78em; } .bx-t > b.nl2 { font-size: .64em; }
+/* v5.23 page-tidy 4: 비서 caption inside the scoreboard — name beside the face, the line uses the full box width (was a 130px column) */
+.sbx-co { container-type: inline-size; }
+@container (max-width: 380px) {
+  .sbx-co .co-box { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center; padding-right: 12px; }
+  .sbx-co .co-box > .co-b { display: contents; }
+  .sbx-co .co-box > .co-b > b { padding-right: 26px; min-width: 0; }
+  .sbx-co .co-box > .co-b > p { grid-column: 1 / -1; margin: 0; }
+}
