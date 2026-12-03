@@ -524,7 +524,7 @@
       if (!ov || ov.querySelector('.ycs-sec') || ov.classList.contains('dg-ov')) return;
       // v5.19 설정 hub: its own ▶ 진행 section has a slot; the switches go in as tiles and the hub recounts.
       var slot = ov.querySelector('.st-cont-slot');
-      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st'); slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
+      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st'); if (wonly()) { var sh = ov.querySelector('#st-cont .st-sh'); if (sh) { var h3 = sh.querySelector('h3'), sm = sh.querySelector('small'); if (h3) h3.textContent = '👀 FM 진행'; if (sm) sm.textContent = 'FM에서 직접 진행할 때 날짜 · 멈춤 · 새 메시지를 보여줘요'; } } slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
       var box = ov.querySelector('.ns-box'); if (!box) return;
       var h = [].filter.call(box.querySelectorAll('h3'), function (x) { return /선수 정보/.test(x.textContent); })[0] || box.querySelector('.ns-tip');
       var sec = document.createElement('div'); sec.className = 'ycs-sec';
@@ -568,7 +568,9 @@
   function watchTick() {
     var d = S.d, el = document.querySelector('.ycw');
     if (!d || !d.club || S.run || !cfg().watch || liveNow(d)) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date; return; }
-    var now = Date.now(), g = d.gameDate;
+    // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
+    var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
+    if (WT.fm && WT.fm.date && !WT.fmSeen) { WT.fmSeen = true; if (!WT.shown) WT.date = WT.fm.date; } // switching source is not a day moved
     if (!WT.seen && !WT.seeding) { WT.seeding = true; watchInbox(); } // what is already in the inbox is not news
     if (g && WT.date && g !== WT.date && (days(WT.date, g) || 0) > 0) {
       if (!WT.shown) { WT.start = WT.date; WT.days = 0; WT.items = []; }

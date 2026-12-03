@@ -69,13 +69,21 @@ namespace YagobiManager.Engine
             }
         }
 
-        /// <summary>The mod version of an edition (the basic edition is numbered one lower: 4.18.1 beside 5.18.1).</summary>
+        /// <summary>From v5.19.4 both editions share one number. Before that the basic edition was numbered one lower
+        /// (4.19.3 beside 5.19.3), so an older release's number maps down by one for the basic edition.</summary>
+        public static Version BasicOf(Version release)
+        {
+            if (release == null) return null;
+            return release >= new Version(5, 19, 4) ? release : new Version(Math.Max(0, release.Major - 1), release.Minor, Math.Max(0, release.Build));
+        }
+
+        /// <summary>The mod version of an edition (one number for both editions from v5.19.4).</summary>
         public static Version EditionVersion(Edition e)
         {
             var v = Releases.ParseVersion(Get(e == Edition.Ai ? "ai" : "basic"));
             if (v != null) return v;
             var main = Version;
-            return e == Edition.Basic && main != null && main.Major > 0 ? new Version(main.Major - 1, main.Minor, Math.Max(0, main.Build)) : main;
+            return e == Edition.Basic ? BasicOf(main) : main;
         }
 
         public static string Notes

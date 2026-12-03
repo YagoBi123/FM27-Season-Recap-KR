@@ -525,6 +525,18 @@ namespace Yagobi
         private IntPtr _popNoteFg;
         private DateTime _popRefusedAt = DateTime.MinValue; // a pop that another app's window blocked: the page's keep-alive tries it again
         private volatile bool _kbdWant;
+        // v5.19 📌 (jacob: "야고비 맨 위로 고정할 수 있는 버튼"): the page sends pin:1 / pin:0 once when the button is pressed
+        // (and once when the page loads with it on). Windows keeps a topmost window on top by itself, so nothing re-applies it
+        // on a timer. While pinned, the window switching (pop / FM front / glue) leaves the z-order alone.
+        private bool _pin;
+        private void SetPin(bool on)
+        {
+            if (_pin == on) return;
+            _pin = on;
+            if (on && _popped) { _popped = false; OverlayForm.MainUp = false; try { _popTimer?.Stop(); } catch (Exception) { } }
+            if (!_mini) TopMost = on;
+            YLog.Write(on ? "📌 야고비 창을 맨 위에 고정" : "📌 맨 위 고정 풀기");
+        }
         private void Pop(bool on)
         {
             try
@@ -532,7 +544,7 @@ namespace Yagobi
                 if (on)
                 {
                     _popKeep = DateTime.UtcNow;
-                    if (_popped || _mini || !_ready) return;
+                    if (_popped || _mini || !_ready || _pin) return;
                     var fg = GetForegroundWindow();
                     if (fg == Handle) return; // already in front
                     if (IsStealer(fg)) { SwitchStats.Stolen(fg); var fmw = FmWindow(); if (fmw != IntPtr.Zero) fg = fmw; } // a Steam toast, an overlay or an invisible focus stealer in front: FM is the window behind it
@@ -638,7 +650,7 @@ namespace Yagobi
                     var f = GetForegroundWindow();
                     if (f == _glueLast || f == IntPtr.Zero) return;
                     _glueLast = f;
-                    if (_mini || !Visible || WindowState == FormWindowState.Minimized) return;
+                    if (_mini || _pin || !Visible || WindowState == FormWindowState.Minimized) return;
                     if (IsFm(f)) { if (!_popped) SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
                     else if (f == Handle)
                     {
@@ -826,6 +838,7 @@ namespace Yagobi
 
         private void FmFront()
         {
+            if (_pin) { YLog.Write("3D: 야고비가 맨 위 고정이라 창은 그대로"); return; }
             try
             {
                 bool mine = GetForegroundWindow() == Handle; _popRefusedAt = DateTime.MinValue;
@@ -1089,7 +1102,7 @@ namespace Yagobi
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             TopMost = true;
-            TopMost = false;
+            TopMost = _pin;
         }
 
         private async Task StartAsync()
@@ -1184,6 +1197,7 @@ namespace Yagobi
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
+                else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
                 else if (message == "hotkeys:get") ReportHotKeys();
@@ -1468,7 +1482,7 @@ namespace Yagobi
             }
             else
             {
-                TopMost = false;
+                TopMost = _pin;
                 try { Opacity = 1.0; } catch (Exception) { }
                 MinimumSize = new Size(900, 600);
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
