@@ -1,0 +1,30 @@
+{
+ "label": "v5.21.8",
+ "minutes": 19,
+ "match": {
+  "minutes": 12,
+  "fps_avg": 114,
+  "fps_min": 106,
+  "yagobi_ms_per_frame": 0.073,
+  "yagobi_worst_ms": 25.9,
+  "yagobi_over8_total": 10,
+  "game_over33_per_min": 15,
+  "game_worst_median_ms": 75
+ },
+ "idle": {
+  "minutes": 7,
+  "fps_avg": 115.9,
+  "fps_min": 113,
+  "yagobi_ms_per_frame": 0.155,
+  "yagobi_worst_ms": 723.0,
+  "yagobi_over8_total": 21,
+  "game_over33_per_min": 18.3,
+  "game_worst_median_ms": 325
+ },
+ "yagobi_exe": {
+  "mem_mb_max": 35,
+  "hangs": 0,
+  "hang_worst_s": 0
+ },
+ "note": "jacob PC, 찰턴 save (v03) 2027-04-27 → 링컨 원정 5/1, FM 27.1.1, 3D, 2026-12-04 03:24-03:36 KST (v522-pc.md). No samples.csv for this run: WebView2 CPU/memory rows start with the first run that uses sample.ps1."
+}
