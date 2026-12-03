@@ -3,6 +3,21 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "5.19.11",
+   "date": "2026-12-03",
+   "kind": "patch",
+   "title": "경기 중 프레임 드랍",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "⚡",
+     "title": "경기 중 프레임 드랍",
+     "text": "경기 중에 야고비가 게임을 덜 자주 읽어서 FM이 끊기던 문제를 줄였어요. 설정 → ⚡ 경기 중 성능에서 가벼움 · 보통 · 풍부를 고를 수 있어요.",
+     "pr": 57
+    }
+   ]
+  },
+  {
    "v": "5.19.10",
    "date": "2026-12-03",
    "kind": "patch",
