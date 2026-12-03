@@ -10613,6 +10613,7 @@
   }
   // The next match in one card: the opponent, the AI's preview, the pundits' guesses and the full preview,
   // one at a time on ordinary days; all side by side across the page on a match day.
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-mdfold]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.mday.fold', localStorage.getItem('yagobi.mday.fold') === '1' ? '0' : '1'); } catch (er) { } try { render(false, false); } catch (er) { } });
   function matchdayCard(d, today) {
     var nx = (d.next || [])[0]; if (!nx) return '';
     var panes = [];
@@ -10637,9 +10638,25 @@
           extra.pundit = '<div class="md-x"><h4>이 경기가 끝나면<small>다른 팀 결과가 지금 그대로일 때</small></h4><div class="md-if">' + [['승', 3, 'W'], ['무', 1, 'D'], ['패', 0, 'L']].map(function (o) { var pp = posIf(o[1]); var np = me.points + o[1], best = others.reduce(function (m, r) { return Math.max(m, r.points); }, -1), gapTxt = best < 0 ? '' : pp === 1 ? '2위와 ' + (np - best) + '점 차' : '1위와 ' + (best - np) + '점 차'; return '<div class="' + o[2] + '"><small>' + o[0] + '</small><b>' + pp + '<i>위</i></b><em class="mv ' + (pp < me.pos ? 'up' : pp > me.pos ? 'dn' : '') + '">' + (pp < me.pos ? '▲ ' + (me.pos - pp) + '계단' : pp > me.pos ? '▼ ' + (pp - me.pos) + '계단' : '– 유지') + '</em><span>승점 ' + np + '</span>' + (gapTxt ? '<span class="md-gap">' + gapTxt + '</span>' : '') + '</div>'; }).join('') + '</div></div>';
         }
       } catch (e) { extra = {}; }
+      // v5.22 (jacob "왼쪽 아래 빈 공간"): with two columns, the shorter one takes the extras so both end near the same height
+      var vis0 = panes.filter(function (p) { return p[0] !== 'ai'; }).slice(0, 3);
+      if (extra.pundit && vis0.length === 2 && vis0[1][0] === 'pundit') { vis0[0][2] += extra.pundit; delete extra.pundit; }
+      if (extra.scout && vis0[0] && !vis0.some(function (p) { return p[0] === 'scout'; })) { vis0[vis0.length > 1 && vis0[1][0] !== 'pundit' ? 1 : 0][2] += extra.scout; delete extra.scout; }
       panes.forEach(function (p) { if (extra[p[0]]) p[2] += extra[p[0]]; });
     }
-    if (today) return '<div class="card mday today-on">' + head + '<div class="md-all n' + Math.min(3, panes.length) + '">' + panes.filter(function (p) { return p[0] !== 'ai'; }).slice(0, 3).map(function (p) { return '<div class="md-pane">' + p[2] + '</div>'; }).join('') + '</div>' + (panes.filter(function (p) { return p[0] === 'ai'; })[0] ? '<div class="md-pane md-ai">' + panes.filter(function (p) { return p[0] === 'ai'; })[0][2] + '</div>' : '') + '</div>';
+    // v5.22 (jacob "이거 접을수있게해줘"): the match-day card folds to one line, remembered
+    var mdFold = false; try { mdFold = today && localStorage.getItem('yagobi.mday.fold') === '1'; } catch (e) { }
+    if (today) head = head.replace('</h3>', '<button type="button" class="md-foldb" data-mdfold="1" title="' + (mdFold ? '펼치기' : '접어 두기 · 한 줄 요약만') + '">' + (mdFold ? '펼치기 ▾' : '접기 ▴') + '</button></h3>');
+    if (today && mdFold) {
+      var fl = []; try { var me2 = (d.table || []).filter(function (r) { return r.mine; })[0], op2 = (d.table || []).filter(function (r) { return r.team === nx.opp; })[0];
+        if (me2 && op2) fl.push('<span>' + me2.pos + '위 vs ' + op2.pos + '위</span>');
+        if (me2 && nx.league !== false && me2.points != null) { var oth = (d.table || []).filter(function (r) { return !r.mine && r.points != null; }), pI = function (a) { var np = me2.points + a; return 1 + oth.filter(function (r) { return r.points > np || (r.points === np && (r.gd || 0) > (me2.gd || 0)); }).length; };
+          fl.push('<span class="md-fif"><b class="w">승 ' + pI(3) + '위</b><b class="d">무 ' + pI(1) + '위</b><b class="l">패 ' + pI(0) + '위</b></span>'); }
+        var odd = matchOdds(strengths(d), myTeamName(d), nx.opp, nx.home); if (odd) fl.push('<span>승리 확률 <b>' + Math.round(odd.win * 100) + '%</b></span>');
+      } catch (e) { }
+      return '<div class="card mday today-on md-folded">' + head + (fl.length ? '<div class="md-fl">' + fl.join('') + '</div>' : '') + '</div>';
+    }
+    if (today) return '<div class="card mday today-on">' + head + '<div class="md-all n' + Math.min(3, panes.filter(function (p) { return p[0] !== 'ai'; }).length) + '">' + panes.filter(function (p) { return p[0] !== 'ai'; }).slice(0, 3).map(function (p) { return '<div class="md-pane">' + p[2] + '</div>'; }).join('') + '</div>' + (panes.filter(function (p) { return p[0] === 'ai'; })[0] ? '<div class="md-pane md-ai">' + panes.filter(function (p) { return p[0] === 'ai'; })[0][2] + '</div>' : '') + '</div>';
     var cur = panes.filter(function (p) { return p[0] === state.mdTab; })[0] || panes[0];
     // The pane picker sits on the title row, between "다음 경기" and the date, so the card is one row shorter.
     var tabsH = panes.length > 1 ? '<span class="seg small md-tabs">' + panes.map(function (p) { return '<button type="button" data-mdtab="' + p[0] + '" title="' + p[1].replace(/^\S+\s/, '') + '" class="' + (p === cur ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</span>' : '';

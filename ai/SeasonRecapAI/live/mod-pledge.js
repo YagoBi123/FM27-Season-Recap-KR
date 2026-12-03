@@ -110,6 +110,7 @@
     // state changes worth a line in the after-match brief
     if (s.cur.locked) s.cur.list.forEach(function (p) { var g = prog(d, p); if (g && g.state !== p.st) { p.prev = p.st; p.st = g.state; } });
     ensureView(); if (Y.state && Y.state.view === 'pledge') paint(); briefReg();
+    try { popTick(d); } catch (e) { }
     if (!s._t || Date.now() - s._t > 60000) { s._t = Date.now(); save(d, s); }
   }
 
@@ -184,12 +185,13 @@
       if (had && had.diff === p[1]) c.list = c.list.filter(function (x) { return x !== had; });
       else if (had) { had.diff = p[1]; had.n = target(d, P, p[1]); }
       else { if (c.list.length >= MAXP) { if (Y.toast) Y.toast('🤝', '공약은 ' + MAXP + '개까지', '다른 공약을 하나 빼고 골라 주세요', false); return; } c.list.push({ id: p[0], diff: p[1], n: target(d, P, p[1]) }); }
-      save(d, s); paint(); return;
+      save(d, s); paint(); popPaint(); return;
     }
+    if (t.closest('[data-plpopx]')) { popClose(); return; }
     if (t.closest('[data-plgo]')) {
       var c2 = s.cur; if (!c2.list.length || c2.locked) return;
       c2.list.forEach(function (x) { var P2 = def(x.id); x.y = pay(x.diff); x.t = title(d, P2, x.n); if (P2.delta) x.b = P2.val(d); if (P2.b2) x.b2 = P2.b2(d); });
-      c2.locked = 1; c2.at = d.gameDate; save(d, s); paint();
+      c2.locked = 1; c2.at = d.gameDate; save(d, s); paint(); popPaint();
       if (Y.toast) Y.toast('📣', '공약 발표', c2.list.map(function (x) { return x.t; }).join(' · '), 'pledge');
     }
   });
@@ -213,7 +215,12 @@
   function css() {
     if (document.getElementById('pl-css')) return;
     var c = document.createElement('style'); c.id = 'pl-css';
-    c.textContent = '.pl-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:16px;align-items:start}.pl-side{display:flex;flex-direction:column;gap:16px}'
+    c.textContent = '.pl-ov{position:fixed;inset:0;z-index:9001;background:rgba(5,7,11,.74);display:flex;align-items:center;justify-content:center;padding:16px}'
+      + '.pl-pop{width:min(1080px,100%);max-height:calc(100vh - 32px);overflow:hidden;background:#0f131a;border:1px solid rgba(255,255,255,.08);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:16px;display:flex;flex-direction:column;gap:12px;animation:plIn .25s ease-out}@keyframes plIn{from{opacity:0;transform:translateY(8px)}}'
+      + '.pl-ph{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:12px;background:radial-gradient(120% 160% at 0 0,rgba(242,193,78,.2),transparent 55%),linear-gradient(90deg,#1a2030,#121722)}.pl-mic{font-size:34px}.pl-ph>div{display:flex;flex-direction:column;gap:2px;min-width:0}'
+      + '.pl-ph small{color:#f2c14e;font-weight:700;font-size:11.5px;letter-spacing:.5px}.pl-ph b{font-size:22px;font-weight:900}.pl-ph em{font-style:normal;color:#9aa5b4;font-size:12.5px}.pl-pt{margin-left:auto;text-align:right;display:flex;flex-direction:column;font-size:14px;white-space:nowrap}.pl-pt b{color:#f2c14e}.pl-pt small{color:#f2c14e;font-weight:700}'
+      + '.pl-pb{flex:1;min-height:0;overflow:auto}.pl-pb .pl-card{margin:0;box-shadow:none}.pl-pb .pl-card>h3{display:none}.pl-pf{display:flex;justify-content:space-between;align-items:center;gap:10px}.pl-pf small{color:#6d7684;font-size:11.5px}.pl-pf .ghost{padding:7px 14px;border-radius:9px}'
+      + '.pl-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:16px;align-items:start}.pl-side{display:flex;flex-direction:column;gap:16px}'
       + '.pl-card h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pl-card h3 small{font-weight:500}.pl-sum{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600}.pl-sum b{color:var(--ink)}'
       + '.pl-c{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:10px;background:var(--soft);border:1px solid var(--line);margin-top:10px;border-left:4px solid var(--line)}'
       + '.pl-c.ok{border-left-color:#f2c14e}.pl-c.on{border-left-color:var(--ok)}.pl-c.risk{border-left-color:var(--warn)}.pl-c.fail{border-left-color:var(--bad);opacity:.8}'
@@ -246,6 +253,46 @@
     document.head.appendChild(c);
   }
 
-  Y.pledge = { state: function () { return S.s; }, prog: function (p) { return S.d ? prog(S.d, p) : null; }, def: def };
+  // ══ v5.22 📣 개막전 공약 발표 (jacob 2026-12-03 "리그 첫경기 시작전에 팝업"): once a season, on the day of the first league
+  // match before kick-off, a press-conference card to pick (or check) this season's pledges. It shows whatever the 진행 템포,
+  // and the 매치데이 프로그램 follows once it is closed. "나중에" keeps the normal window (리그 1/4까지) to pick in the menu.
+  function opener(d) {
+    var g = (d.next || [])[0]; if (!g || g.league === false || played(d) !== 0 || !openFor(d)) return null;
+    if (String(g.date || '').slice(0, 10) !== String(d.gameDate || '').slice(0, 10)) return null;
+    var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return null; return g;
+  }
+  function popKey(d) { return key(d) + '.pop.' + String(d.season || '').slice(0, 9); }
+  function pending(d) { try { return !!(d && opener(d) && !Y.loadJson(popKey(d), null)); } catch (e) { return false; } }
+  function popHtml(d, s) {
+    var g = opener(d) || (d.next || [])[0] || {}, c = s.cur || { list: [] }, lk = !!c.locked;
+    var tot = c.list.reduce(function (a, x) { return a + (x.y || pay(x.diff)); }, 0);
+    return '<div class="pl-pop"><div class="pl-ph"><span class="pl-mic">🎙️</span><div><small>' + esc(String(d.season || '')) + ' 개막 기자회견 · ' + esc(d.division || '') + '</small><b>' + (lk ? '이번 시즌 공약을 발표했어요' : '이번 시즌, 무엇을 약속할까요?') + '</b>'
+      + '<em>개막전 ' + (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') + ' 킥오프 전 · 기자들이 공약을 묻고 있어요</em></div>'
+      + '<span class="pl-pt"><span>' + (lk ? '📣 발표 완료 · <b>' + c.list.length + '개</b>' : '<b>' + c.list.length + '</b> / ' + MAXP + '개 골랐어요') + '</span>' + (c.list.length ? '<small>다 지키면 +' + num(tot) + ' Y</small>' : '') + '</span></div>'
+      + '<div class="pl-pb">' + (lk ? c.list.map(function (p) { return card(d, p, true); }).join('') + '<p class="pl-foot">시즌 결산 때 판정해요. 무모함 공약을 2개 이상 지키고 전부 지키면 S등급. 못 지켜도 코인은 안 빠져요.</p>' : picker(d, s)) + '</div>'
+      + '<div class="pl-pf"><small>' + (lk ? '시즌 중엔 🎁 컬렉션 › 🤝 감독 공약에서 진행을 볼 수 있어요' : '나중에 골라도 돼요 · 리그 ' + Math.ceil(games(d) / 4) + '경기째까지 메뉴에서 발표할 수 있어요') + '</small>'
+      + '<button type="button" class="' + (lk ? 'pl-btn' : 'ghost') + '" data-plpopx="1">' + (lk ? '확인하고 경기로 ▸' : '나중에 고를게요') + '</button></div></div>';
+  }
+  function popPaint() { var el = document.getElementById('pl-ov'); if (!el || !S.d || !S.s) return; var h = popHtml(S.d, S.s); if (el._h !== h) { el.innerHTML = h; el._h = h; } }
+  function popKeyEv(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); popClose(); } }
+  function popClose() {
+    var el = document.getElementById('pl-ov'); if (el) el.remove(); document.removeEventListener('keydown', popKeyEv, true);
+    // the 매치데이 프로그램 comes next (mod-matchday waits while this card is pending)
+    setTimeout(function () { try { if (Y.mday && Y.mday.tick) Y.mday.tick(Y.state && Y.state.data); } catch (e) { } }, 400);
+  }
+  function popOpen(d) {
+    d = d || S.d; if (!d || !S.s) return false; css();
+    try { Y.saveJson(popKey(d), { at: Date.now() }); } catch (e) { }
+    var el = document.getElementById('pl-ov'); if (!el) { el = document.createElement('div'); el.id = 'pl-ov'; el.className = 'pl-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '개막 공약 발표'); document.body.appendChild(el); el.addEventListener('click', function (e) { if (e.target === el) popClose(); }); }
+    el._h = ''; popPaint(); document.addEventListener('keydown', popKeyEv, true); return true;
+  }
+  function popTick(d) {
+    if (!pending(d) || document.getElementById('pl-ov')) return;
+    if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;
+    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog')) return;   // next tick
+    popOpen(d);
+  }
+
+  Y.pledge = { pending: pending, open: popOpen, state: function () { return S.s; }, prog: function (p) { return S.d ? prog(S.d, p) : null; }, def: def };
   Y.mods.pledge = { tick: tick, paint: paint };
 })();

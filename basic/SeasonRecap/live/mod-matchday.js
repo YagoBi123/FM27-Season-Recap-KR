@@ -175,6 +175,8 @@
       ['오늘 걸린 것', sk ? sk.txt : (odds ? '승리 확률 ' + Math.round(odds.win * 100) + '%' : esc(g.comp || '')), sk ? sk.sub : '', 'gold'],
       ['상대 전적', mt.length ? w + '승 ' + dr + '무 ' + l + '패' : '첫 만남', mt.length ? '지난번 ' + (mt[0].home ? '홈 ' : '원정 ') + mt[0].gf + '-' + mt[0].ga : '야고비 기록 기준', ''],
       ['승리 확률', odds ? Math.round(odds.win * 100) + '%' : '–', odds ? '무 ' + Math.round(odds.draw * 100) + '% · 패 ' + Math.round(odds.loss * 100) + '% · 유력 ' + esc(odds.score) : '', ''],
+      (function () { var P = null; try { P = Y.pledge && Y.pledge.state && Y.pledge.state(); } catch (e) { } var c = P && P.cur; if (!c || !c.locked || !c.list || !c.list.length) return null;
+        var ok = c.list.filter(function (p) { var g = Y.pledge.prog(p); return g && (g.state === 'ok' || g.state === 'on'); }).length; return ['🤝 감독 공약', '순항 · 달성 ' + ok + ' / ' + c.list.length, c.list.map(function (p) { return p.t; }).join(' · '), '']; })() ||
       [(H ? '홈' : '원정') + ' 성적', hm != null ? num(hm, 2) + '점/경기' : '–', (function () { var x = H ? R.home : R.away; return x && x.played ? x.won + '승 ' + x.drawn + '무 ' + x.lost + '패 · 무실점 ' + (x.cleanSheets || 0) : ''; })(), '']
     ];
     var f1 = function (v) { return num(v, 2); }, fp = function (v) { return num(v, 1); };
@@ -212,7 +214,8 @@
     if (navigator.webdriver && !/[?&]md=1/.test(location.search)) return;
     var big = null; try { big = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { }
     if (big && Y.popOn && Y.popOn('bigmatch')) { lsSet(key, 'big'); return; }
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog')) return;   // try again next tick
+    if (Y.pledge && Y.pledge.pending && Y.pledge.pending(d)) return;   // 개막전: the pledge press conference comes first (mod-pledge)
+    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov')) return;   // try again next tick
     lsSet(key, '1');
     var on = Y.popOn ? Y.popOn('program') : true;
     if (!on || tempoFast()) { var sk = stake(d, g), n = records(d, g).length; try { Y.toast('📜', '오늘 경기 · vs ' + g.opp + (sk ? ' · ' + sk.txt : ''), n ? '🎯 걸린 기록 ' + n + '개' : '', false); } catch (e) { } return; }
@@ -250,6 +253,10 @@
     + '.mp-h2h,.mp-calls{display:flex;gap:5px;flex-wrap:wrap}.mp-who{display:grid;grid-template-columns:62px 1fr auto auto;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.03);font-size:13px}.mp-who em{font-style:normal;color:#9aa5b4;font-size:11.5px}.mp-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp-who span{font-weight:800;color:#f5d36a}.mp-who small{color:#6d7684;font-size:11px}'
     + '.mp-rec{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}.mp-rec.top{border-color:rgba(245,185,58,.5);background:linear-gradient(90deg,rgba(245,185,58,.1),transparent)}.mp-rec em{font-style:normal;font-size:18px}.mp-rec span{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:1;min-width:0}.mp-rec b{font-size:13.5px}.mp-rec small{color:#8b95a3;font-size:11.5px}'
     + '.mp-no{color:#6d7684;font-size:12px;margin:4px 0}.mp-ft{display:flex;justify-content:space-between;align-items:center;gap:10px}.mp-ft small{color:#6d7684;font-size:11.5px}.mp-ft kbd{margin-left:6px;font:700 10.5px inherit;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.3)}'
+    // the dashboard's match-day card: fold button + the folded line (app.js matchdayCard)
+    + '.mday .md-foldb{margin-left:auto;flex:none;font-size:11.5px;padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c9d1db;cursor:pointer}.mday .md-foldb:hover{background:rgba(255,255,255,.09)}'
+    + '.mday.md-folded{padding-bottom:10px}.md-fl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:#c9d1db;margin-top:4px}.md-fl b{font-weight:800}'
+    + '.md-fif{display:inline-flex;gap:6px}.md-fif b{padding:2px 8px;border-radius:6px;font-size:12px}.md-fif .w{background:rgba(34,165,90,.18);color:#5ee08a}.md-fif .d{background:rgba(255,255,255,.07);color:#c9d1db}.md-fif .l{background:rgba(217,68,58,.18);color:#ff8a7a}'
     + '@media (max-width:900px){.mp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-body{grid-template-columns:1fr}.mp-hd{grid-template-columns:1fr;text-align:center}.mp-t,.mp-t.op{flex-direction:row;text-align:left}}';
   if (!document.getElementById('md-css')) { var st = document.createElement('style'); st.id = 'md-css'; st.textContent = CSS; document.head.appendChild(st); }
 })();
