@@ -1518,7 +1518,7 @@
         + (capaMode(d) ? capaCell(p.ca) + (capaMode(d) >= 2 ? capaCell(p.pa) : '') : '')
         + '<td class="' + contractClass(p.contract, d.gameDate) + '">' + (p.contract ? ymd(p.contract) : '–') + '</td></tr>';
     }).join('');
-    v.innerHTML = head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists'])) + '</div></div>' + safeCard(function () { return roomCard(d); }) + modPiece('mood', 'card', [d]) + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
+    v.innerHTML = head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + leadersHtml(players, ['rating', 'goals', 'assists']) + (function () { var on = true; try { on = localStorage.getItem('yagobi.pitchcards') !== 'off'; } catch (e) { } if (!on) return ''; var more = ''; try { more = rareCardsBox(d); } catch (e) { more = ''; } return more; })() + '</div></div>' + safeCard(function () { return roomCard(d); }) + modPiece('mood', 'card', [d]) + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
       + (d.injuries && d.injuries.length ? '<div class="card" style="margin-top:14px"><h3>부상자 명단</h3><div class="games">' + d.injuries.map(function (i) {
         return '<div class="game"><span class="when">부상</span><div class="vs"><b>' + esc(i.player) + '</b><span>' + esc(i.what || '') + '</span></div><span class="pill bad">' + esc(i.duration || (i.days ? i.days + '일' : '')) + '</span></div>'; }).join('') + '</div></div>' : '');
     [].forEach.call(v.querySelectorAll('#pitchMode button'), function (b) { b.onclick = function () { state.pitchMode = b.getAttribute('data-m'); renderSquad(state.data); }; });
@@ -2108,59 +2108,6 @@
         return '<div class="lrow" data-pid="' + esc(p.name) + '">' + faceHtml(p.id, p.name) + '<span class="who"><b>' + esc(p.name) + '</b><em>' + esc([p.pos, p.age ? p.age + '세' : ''].filter(Boolean).join(' · ')) + '</em></span>' + b.f(b.v(p), i) + '</div>';
       }).join('') : '<p class="empty">기록 없음</p>') + (all.length > 3 ? '<button type="button" class="lead-all" data-lead="' + b.k + '">' + (open ? '접기' : '모두') + '</button>' : '') + '</div>';
     }).join('') + '</div>';
-  }
-
-  // jacob 12-04: beside the season XI, twelve compact boards a manager actually uses (form, who is dipping, finishing
-  // against xG, clean sheets) instead of three tall ones. Season totals come from FM; the rest from this season's
-  // match records (perf diffs, and the match archive for key passes / tackles / passes / xG). Boards with nothing are skipped.
-  function sideBoards(d, players) {
-    var sq = {}; players.forEach(function (p) { sq[cleanName(p.name)] = p; });
-    var G = []; try { G = (perfAll(d).games || []).filter(function (g) { return !g.multi; }); } catch (e) { G = []; }
-    var form = {}, mom = {}, cs = {};
-    G.forEach(function (g) {
-      var best = null; (g.ps || []).forEach(function (x) {
-        if (x.r > 0) { (form[x.n] = form[x.n] || []).push(x.r); if (!best || x.r > best.r) best = x; }
-        var q = sq[x.n]; if (+g.ga === 0 && x.m >= 60 && q && (q.keeper || q.line === 1)) cs[x.n] = (cs[x.n] || 0) + 1;
-      });
-      if (best) mom[best.n] = (mom[best.n] || 0) + 1;
-    });
-    var days = {}; G.forEach(function (g) { if (g.date) days[g.date] = 1; });
-    var A = {}, recs = []; try { recs = mcStore(d).list.filter(function (r) { return r && r.date && days[r.date]; }); } catch (e) { recs = []; }
-    recs.forEach(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club; ((mh ? r.hMen : r.aMen) || []).forEach(function (m) {
-      if (!m || !m.name) return; var k = cleanName(m.name), a = A[k] = A[k] || { kp: 0, tk: 0, ps: 0, ok: 0, xg: 0, g: 0, xn: 0 };
-      a.kp += +m.keyPasses || 0; a.tk += (+m.tackles || 0) + (+m.interceptions || 0); a.ps += +m.passes || 0; a.ok += +m.passesOk || 0;
-      if (m.xg != null) { a.xg += +m.xg || 0; a.g += +m.goals || 0; a.xn++; } }); });
-    var avg = function (l, n) { l = (l || []).slice(0, n); return l.length ? l.reduce(function (t, v) { return t + v; }, 0) / l.length : 0; };
-    var fm = function (p) { var l = form[cleanName(p.name)]; return l && l.length >= 3 ? avg(l, 5) : -1; };
-    var dip = function (p) { var f = fm(p); return f > 0 && p.rating > 0 && p.apps >= 5 ? p.rating - f : -1; };
-    var ax = function (p) { return A[cleanName(p.name)] || null; };
-    var rt = function (v, i) { return i === 0 ? rtChip(v) : '<b>' + num(v, 2) + '</b>'; }, nb = function (suf, dp) { return function (v, i) { var t = num(v, dp || 0) + (suf || ''); return i === 0 ? '<span class="lp g">' + t + '</span>' : '<b>' + t + '</b>'; }; };
-    var B = [
-      { k: 'x-rating', t: '⭐ 시즌 평점', v: function (p) { return p.apps >= 3 ? p.rating : -1; }, f: rt },
-      { k: 'x-form', t: '🔥 최근 5경기 폼', v: fm, f: rt, tip: '최근 5경기 평균 평점 (3경기 이상)' },
-      { k: 'x-goals', t: '⚽ 득점', v: function (p) { return p.goals; }, f: nb() },
-      { k: 'x-assists', t: '🅰️ 도움', v: function (p) { return p.assists; }, f: nb() },
-      { k: 'x-p90', t: '⏱️ 90분당 공격P', v: function (p) { return p.minutes >= 270 ? (p.goals + p.assists) * 90 / p.minutes : -1; }, f: nb('', 2) },
-      { k: 'x-mom', t: '🏅 경기 최고 평점', v: function (p) { return mom[cleanName(p.name)] || 0; }, f: nb('회'), tip: '그 경기 팀 최고 평점을 받은 횟수' },
-      { k: 'x-kp', t: '🎯 키패스', v: function (p) { var a = ax(p); return a ? a.kp : 0; }, f: nb(), tip: '야고비가 기록한 경기 합계' },
-      { k: 'x-fin', t: '🥅 결정력 (골 − xG)', v: function (p) { var a = ax(p); return a && a.xn >= 3 && a.g - a.xg > 0.05 ? a.g - a.xg : -1; }, f: function (v, i) { var t = '+' + num(v, 1); return i === 0 ? '<span class="lp g">' + t + '</span>' : '<b>' + t + '</b>'; }, tip: '기대 득점보다 더 넣은 골' },
-      { k: 'x-tk', t: '🛡️ 태클·차단', v: function (p) { var a = ax(p); return a ? a.tk : 0; }, f: nb(), tip: '야고비가 기록한 경기 합계' },
-      { k: 'x-pass', t: '📐 패스 성공률', v: function (p) { var a = ax(p); return a && a.ps >= 150 ? a.ok * 100 / a.ps : -1; }, f: nb('%'), tip: '패스 150개 이상' },
-      { k: 'x-cs', t: '🧤 클린시트', v: function (p) { return cs[cleanName(p.name)] || 0; }, f: nb(), tip: '무실점 경기에 60분 이상 뛴 골키퍼·수비수' },
-      { k: 'x-dip', t: '⚠️ 폼이 떨어진 선수', v: dip, f: function (v, i) { var t = '▼' + num(v, 2); return '<b class="dn">' + t + '</b>'; }, tip: '시즌 평점보다 최근 5경기 평균이 낮은 순', min: 0.15 },
-      { k: 'x-mins', t: '🕒 출전 시간', v: function (p) { return p.minutes; }, f: nb("'") },
-      { k: 'x-ga', t: '📊 공격포인트', v: function (p) { return p.goals + p.assists; }, f: nb() },
-      { k: 'x-starts', t: '🧩 선발 출전', v: function (p) { return p.starts || 0; }, f: nb('경기') }];
-    var out = [];
-    B.forEach(function (b) {
-      if (out.length >= 12) return;
-      var all = players.filter(function (p) { return b.v(p) > (b.min || 0); }).sort(function (x, y) { return b.v(y) - b.v(x); });
-      if (!all.length) return;
-      var open = state.leadOpen === b.k, list = all.slice(0, open ? 10 : 3);
-      out.push('<div class="card lead lx-b' + (b.k === 'x-dip' ? ' warn' : '') + '"' + (b.tip ? ' title="' + esc(b.tip) + '"' : '') + '><h4>' + b.t + (all.length > 3 ? '<button type="button" class="lead-all" data-lead="' + b.k + '">' + (open ? '접기' : '모두') + '</button>' : '') + '</h4>'
-        + list.map(function (p, i) { return '<div class="lrow" data-pid="' + esc(p.name) + '">' + faceHtml(p.id, p.name) + '<span class="who"><b>' + esc(lastName(p.name)) + '</b><em>' + esc(posName(p.pos) || '') + '</em></span>' + b.f(b.v(p), i) + '</div>'; }).join('') + '</div>');
-    });
-    return '<div class="leaders lx">' + out.join('') + '</div>';
   }
 
   // ── Best XI pitch ──────────────────────────────────────────
