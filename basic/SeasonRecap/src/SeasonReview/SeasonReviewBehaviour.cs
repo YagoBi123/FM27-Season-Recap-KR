@@ -150,6 +150,7 @@ namespace SeasonReview
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick) DeferActiveRead();
                 _reader.Tick();
+                NoteWhyNoData();
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
@@ -257,6 +258,30 @@ namespace SeasonReview
             _panelRead = null;
         }
 
+        // v5.19 (GitHub #25): while Yagobi is open and still has no data, say once a minute what holds the first read
+        // back, so a "세이브를 기다리고 있어요" report's log shows the cause (every way here returned silently before).
+        private DateTime _whyNoDataAt = DateTime.UtcNow.AddSeconds(45);
+        private int _liveCancels;
+        private void NoteWhyNoData()
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (now < _whyNoDataAt || !LiveServer.Running || !LiveHub.ClientActive || !LiveHub.NoDataYet) return;
+                _whyNoDataAt = now.AddSeconds(60);
+                var bindings = GameReader.TryGetBindings();
+                string why = bindings == null ? "no game data (no career loaded yet?)"
+                    : InMatch(bindings) ? "match on"
+                    : GameReader.Peek(bindings, "GameProcessing") == "True" ? "game processing"
+                    : _reader.Busy ? "reader busy (" + _job + (_panelRead?.InFlight == true ? ", panel read" : "") + ")"
+                    : _preparingReport != null ? "building the data"
+                    : "idle, next try in a few seconds";
+                Plugin.L.LogInfo("Yagobi has no data yet: " + why + (_liveCancels > 0 ? "; reads cut short by the game: " + _liveCancels : "")
+                    + "; club '" + (bindings == null ? "-" : GameReader.Peek(bindings, SeasonSpec.Team + ".Name") ?? "-") + "'");
+            }
+            catch (Exception e) { Plugin.L.LogInfo("Yagobi has no data yet (check failed: " + e.Message + ")"); }
+        }
+
         internal bool GameBusy()
         {
             var now = DateTime.UtcNow;
@@ -275,6 +300,7 @@ namespace SeasonReview
                 return;
             }
             if (_job == Job.None) return;
+            if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;

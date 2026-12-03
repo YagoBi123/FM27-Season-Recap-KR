@@ -148,6 +148,8 @@ namespace SeasonReview
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
 
         public static void Touch() { lock (Gate) _clientSeen = DateTime.UtcNow; }
+        /// <summary>v5.19 (GitHub #25): the dashboard has had no data yet (it shows "세이브를 기다리고 있어요").</summary>
+        public static bool NoDataYet { get { lock (Gate) return _json == null; } }
 
         /// <summary>The dashboard's "refresh now" button.</summary>
         public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
