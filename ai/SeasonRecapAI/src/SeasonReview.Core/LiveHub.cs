@@ -713,6 +713,9 @@ namespace SeasonReview
             public int? trophyTotal;
             /// <summary>v5.20: an older save of this career (archive visit): record only, no achievements or Y코인.</summary>
             public bool archive;
+            internal sealed class CareerLinkInfo { public string save, linked; public List<CareerLinks.Candidate> candidates; }
+            /// <summary>v5.20 (#34): {save, linked, candidates} for the "same career under another save name" card.</summary>
+            public CareerLinkInfo careerLink;
             public string latestSeason;
             public Extras extras;
             /// <summary>AI edition only: what the person's AI wrote (see LiveHub.AiPart).</summary>
@@ -1017,7 +1020,8 @@ namespace SeasonReview
                 season = d.Season,
                 division = d.Division,
                 nation = d.Nation,
-                career = string.IsNullOrWhiteSpace(d.Career) ? null : d.Career + "|" + (d.CareerStart ?? ""),
+                // v5.20 (#34): the save's own name, so a linked save keeps its own notes, fan club and Y코인 on the page.
+                career = string.IsNullOrWhiteSpace(d.SaveName ?? d.Career) ? null : (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? ""),
                 seasonComplete = d.SeasonComplete,
             };
             var competitive = d.Matches.Where(m => !m.Friendly).ToList();
@@ -1552,6 +1556,8 @@ namespace SeasonReview
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
+            if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName))
+                snap.careerLink = new Snap.CareerLinkInfo { save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates };
             Try(() =>
             {
                 var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();

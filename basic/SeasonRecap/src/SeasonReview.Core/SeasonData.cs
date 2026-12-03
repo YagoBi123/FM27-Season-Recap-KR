@@ -184,6 +184,11 @@ namespace SeasonReview
         public bool ArchiveMode;
         /// <summary>v5.20: the newest season seen in this career.</summary>
         public string LatestSeason;
+        /// <summary>v5.20 (#34): the game's own save name; <see cref="Career"/> is the linked group's name when the
+        /// person linked this save to another name of the same career (<see cref="CareerLinks"/>).</summary>
+        public string SaveName;
+        /// <summary>v5.20 (#34): archives under other save names that look like this career (same start and club).</summary>
+        public List<CareerLinks.Candidate> LinkCandidates;
         /// <summary>Country of the league (or of the club), when the game gives it.</summary>
         public string Nation;
         public bool SeasonComplete;

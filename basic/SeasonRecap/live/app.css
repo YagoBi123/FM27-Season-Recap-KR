@@ -8864,3 +8864,14 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .banner .arch-bn { border: 1px dashed var(--line); background: rgba(var(--ov, 255, 255, 255), .03); }
 .banner .arch-bn span { color: var(--muted); font-size: 13px; }
 .banner .arch-bn b { white-space: nowrap; }
+
+/* v5.20 (#34) 같은 커리어의 다른 세이브 연결 */
+.banner .lk-card { display: block; margin-top: 8px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .03); }
+.banner .lk-card > span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.banner .lk-list { display: grid; gap: 6px; margin-top: 8px; }
+.banner .lk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.banner .lk-nm { font-weight: 800; }
+.banner .lk-meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.banner .lk-row button { padding: 5px 12px; font-size: 13px; }
+.banner .lk-row button:first-of-type { margin-left: auto; }
+.banner .lk-row .lk-2 { margin-left: 0; background: transparent; color: var(--text, inherit); border: 1px solid var(--line); font-weight: 600; }

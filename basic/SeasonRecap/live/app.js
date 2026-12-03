@@ -622,6 +622,58 @@
     try { t[1](state.data); balanceCols($('view-' + view)); }
     catch (e) { $('view-' + view).innerHTML = '<div class="card"><p class="empty">' + t[2] + ' 그리지 못했어요. 잠시 뒤 자동으로 다시 시도해요.</p></div>'; diagError('화면 ' + view, e); }
   }
+  // v5.20 (#34): the same career saved under another name (an older save loaded for past reviews, a "Save As").
+  // 야고비 offers to link them; once linked, every name of the career reads and writes one archive (seasons, reports,
+  // chronicle). Y코인 · 팬클럽 · 메모 stay with each save. Nothing is linked without the person's yes.
+  var linkLater = {};
+  function linkPost(action, names, done) {
+    fetch('/api/career-link', { method: 'POST', cache: 'no-store', body: JSON.stringify({ action: action, names: names || [] }) })
+      .then(function (r) { return r.json(); }).then(function (j) { done(j || {}); }).catch(function () { done({ ok: false }); });
+  }
+  function linkNm(n) { return String(n || '').replace(/^"\s*|\s*"$/g, ''); }
+  function linkCard(d, banner) {
+    var L = d.careerLink, el = $('linkCard');
+    if (el) el.remove();
+    if (!L) return;
+    var seenKey = 'yagobi.linkseen.' + (L.save || '') + '>' + (L.linked || '');
+    var seen = false; try { seen = localStorage.getItem(seenKey) === '1'; } catch (e) { }
+    var cands = (L.candidates || []).filter(function (c) { return !linkLater[c.name]; });
+    var html = '';
+    if (cands.length) {
+      html = '<b>🔗 같은 커리어의 다른 세이브가 있어요</b><span>시작일과 클럽이 같은 결산 기록이에요. 연결하면 시즌 결산 · 연대기 · 레전드가 한 커리어로 합쳐져요. '
+        + '업적 · Y코인 · 팬클럽은 지금 세이브 그대로예요.</span><div class="lk-list">'
+        + cands.map(function (c) {
+          return '<div class="lk-row"><span class="lk-nm">' + esc(linkNm(c.name)) + '</span><span class="lk-meta">' + esc(c.clubs || '') + ' · '
+            + esc(c.first === c.last ? c.first || '' : (c.first || '') + ' ~ ' + (c.last || '')) + ' · 시즌 ' + (c.n || 0) + '개</span>'
+            + '<button type="button" data-lk="link" data-nm="' + esc(c.name) + '">연결</button>'
+            + '<button type="button" class="lk-2" data-lk="decline" data-nm="' + esc(c.name) + '">다른 커리어</button>'
+            + '<button type="button" class="lk-2" data-lk="later" data-nm="' + esc(c.name) + '">나중에</button></div>';
+        }).join('') + '</div>';
+    } else if (L.linked && !seen) {
+      html = '<b>🔗 연결된 커리어</b><span>이 세이브(' + esc(L.save) + ')의 기록은 「' + esc(L.linked) + '」 아카이브에 함께 저장돼요.</span>'
+        + '<div class="lk-list"><div class="lk-row"><button type="button" class="lk-2" data-lk="unlink">연결 해제</button>'
+        + '<button type="button" data-lk="ok">확인</button></div></div>';
+    }
+    if (!html) return;
+    el = document.createElement('div'); el.id = 'linkCard'; el.className = 'lk-card'; el.innerHTML = html;
+    banner.hidden = false; banner.appendChild(el);
+    el.onclick = function (ev) {
+      var b = ev.target.closest && ev.target.closest('[data-lk]'); if (!b) return;
+      var act = b.getAttribute('data-lk'), nm = b.getAttribute('data-nm');
+      if (act === 'later') { linkLater[nm] = 1; linkCard(d, banner); return; }
+      if (act === 'ok') { try { localStorage.setItem(seenKey, '1'); } catch (e) { } el.remove(); return; }
+      b.disabled = true;
+      linkPost(act, nm ? [nm] : [], function (j) {
+        if (!j.ok) { b.disabled = false; toast('🔗', '연결하지 못했어요', j.error || '잠시 뒤 다시 눌러 주세요.', false); return; }
+        if (act === 'link') toast('🔗', '커리어를 연결했어요', '「' + linkNm(j.primary) + '」 아카이브로 합쳤어요' + (j.copied ? ' (기록 ' + j.copied + '개 세이브분 복사)' : '') + '. 몇 초 뒤 반영돼요.', false);
+        else if (act === 'unlink') toast('🔗', '연결을 해제했어요', '이 세이브는 다음 갱신부터 자기 이름의 아카이브를 써요. 이미 합쳐진 기록은 그대로 남아요.', false);
+        else toast('🔗', '따로 둘게요', '이 세이브와는 다시 묻지 않아요.', false);
+        L.candidates = (L.candidates || []).filter(function (c) { return c.name !== nm; });
+        if (act === 'unlink') L.linked = null;
+        linkCard(d, banner);
+      });
+    };
+  }
   function render(first, phaseChanged) {
     var d = state.data;
     setAccent(d.color);
@@ -646,7 +698,8 @@
       banner.hidden = false;
       banner.innerHTML = '<div><b>🏁 시즌 종료</b><span>' + esc(d.season || '') + ' 시즌 결산이 준비됐어요.</span><button type="button" id="toReport">결산 보기</button></div>';
       $('toReport').onclick = function () { setMode('report', true); };
-    } else banner.hidden = true;
+    } else { banner.hidden = true; banner.innerHTML = ''; }
+    try { linkCard(d, banner); } catch (e) { diagError('세이브 연결', e); }
 
     // One tab failing on unusual data never blanks the others.
     // v5.16.5: only the screen on show is drawn on new data; the others are drawn when opened (all of them every

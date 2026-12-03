@@ -237,6 +237,15 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", answer);
                         return;
                     }
+                    if (method == "POST" && path == "/api/career-link")
+                    {
+                        // v5.20 (#34): link this save's archive with another save name of the same career (or decline/unlink).
+                        string body = ReadBody(stream, rest, length);
+                        string answer = CareerLinks.Act(body, message => Plugin.L.LogInfo(message));
+                        LiveHub.RequestRefresh();
+                        Send(stream, 200, "application/json; charset=utf-8", answer);
+                        return;
+                    }
                     if (method == "POST" && path == "/api/match/sub")
                     {
                         // v5.18 Quick Sub: substitutions for the running match; sent on the game's main thread.

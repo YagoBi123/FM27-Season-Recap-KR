@@ -156,7 +156,8 @@ namespace SeasonReview
             var matches = SeasonDetails.Rows(entries).Where(entry =>
                 Same(entry.Season, data.Season)
                 && (Same(entry.Club, data.Club) || Same(entry.Club, data.ClubLongName))).ToArray();
-            var forCareer = matches.Where(entry => Same(SeasonEnd.CareerName(entry.Career), data.Career)).ToArray();
+            var forCareer = matches.Where(entry => Same(SeasonEnd.CareerName(entry.Career), data.Career)
+                || (data.SaveName != null && Same(SeasonEnd.CareerName(entry.Career), data.SaveName))).ToArray();
             var eligible = forCareer.Length > 0 ? forCareer : matches.Where(entry => string.IsNullOrWhiteSpace(entry.Career)).ToArray();
             if (eligible.Length > 1) throw new InvalidDataException("multiple entries match the current career, club and season");
             return eligible.SingleOrDefault();

@@ -441,6 +441,22 @@ namespace SeasonReview
             }
         }
 
+        /// <summary>v5.20 (#34): a journal's lines, for copying them into a linked career.</summary>
+        internal static List<JournalEntry> ReadJournalLines(string path, Action<string> warn) => ReadJournalFile(path, warn);
+
+        /// <summary>v5.20 (#34): adds the lines whose season and club the journal does not have yet (never over a line).</summary>
+        internal static void MergeJournalLines(string path, List<JournalEntry> lines, Action<string> warn)
+        {
+            if (path == null || lines == null || lines.Count == 0) return;
+            var seasons = ReadJournalFile(path, warn);
+            int before = seasons.Count;
+            foreach (var line in lines)
+                if (line?.Season != null && line.Club != null && !seasons.Any(s => s.Season == line.Season && s.Club == line.Club)) seasons.Add(line);
+            if (seasons.Count == before) return;
+            seasons.Sort((a, b) => string.CompareOrdinal(a.Season, b.Season));
+            WriteJson(path, new JournalFile { Seasons = seasons }, "career journal", warn);
+        }
+
         /// <summary>Adds or replaces this season's line in the career journal.</summary>
         private static void SaveJournal(SeasonData data, string directory, Action<string> warn)
         {

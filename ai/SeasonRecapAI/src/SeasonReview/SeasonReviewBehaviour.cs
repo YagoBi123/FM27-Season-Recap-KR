@@ -603,8 +603,8 @@ namespace SeasonReview
             try
             {
                 if (SeasonDataBuilder.Int(header.Get(SeasonSpec.Team + ".LeaguePosition")) is not int position || position <= 0) return;
-                string career = SeasonEnd.CareerName(SeasonDataBuilder.Text(header.Get("GameName")));
                 string start = SeasonDataBuilder.Text(header.Get("GameStartDate"));
+                string career = CareerLinks.GroupOf(Plugin.ReportFolder(), SeasonEnd.CareerName(SeasonDataBuilder.Text(header.Get("GameName"))), start);
                 string club = SeasonDataBuilder.Text(header.Get(SeasonSpec.Team + ".Name"));
                 string stamp = string.Join("|", career ?? "-", start ?? "-", club ?? "-", season ?? "-",
                     date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
@@ -1305,6 +1305,8 @@ namespace SeasonReview
         {
             cancellation.ThrowIfCancellationRequested();
             void Warn(string message) => Plugin.L.LogWarning(message);
+            // v5.20 (#34): a save linked to another save name of this career reads and writes that name's archive.
+            CareerLinks.Apply(folder, Plugin.StatePath(), data, Warn);
             // v5.20: an older save of this career only fills the archive (no achievements or Y코인 from it).
             data.ArchiveMode = CareerArchive.Check(folder, data, Warn);
             if (data.ArchiveMode) Plugin.L.LogInfo($"Career archive visit: {data.Season} (newest seen {data.LatestSeason}); recording only.");
