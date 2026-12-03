@@ -1410,11 +1410,16 @@
   Y.pmSettleGo = function () { try { if (Y.pmSettleWaiting()) setShow(true); } catch (e) { } };
   function settleBar(el) { el = el || document.getElementById('ysk-settle'); if (!el) return; var q = Y.pmWaiting ? Y.pmWaiting() : 0, b = el.querySelector('.pm-bar'); if (!q && !b) return;   // pm-count-v1: live count
     if (!b) { var c0 = el.querySelector('.yst-c') || el.firstElementChild || el; b = document.createElement('div'); b.className = 'pm-bar'; c0.insertBefore(b, c0.firstChild);
-      b.onclick = function (e) { var a = e.target.closest('.pm-all'), n = e.target.closest('.pm-next'); if (!a && !n) return; e.stopPropagation(); if (a && Y.pmClear) Y.pmClear(); Y.pmBase = a ? 0 : 1; setShow(false); }; }
-    var h = '<span>경기 뒤 소식 <b>1</b> / ' + (q + 1) + '</span>' + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
+      b.onclick = function (e) { var a = e.target.closest('.pm-all'), n = e.target.closest('.pm-next'); if (!a && !n) return; e.stopPropagation(); if (a && Y.pmClear) Y.pmClear(); Y.pmBase = a ? 0 : (Y.pmN ? Y.pmN() : 0) + 1; setShow(false); }; }
+    var n0 = (Y.pmN ? Y.pmN() : 0) + 1, h = '<span>경기 뒤 소식 <b>' + n0 + '</b> / ' + (q + n0) + '</span>'   /* pm-sum-v1: after the card pack */ + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
     if (b.__h !== h) { b.innerHTML = h; b.__h = h; } }
+  // pm-sum-v1: with 한눈 요약 the settlement is one tile of the post-match summary instead of its own card
+  function setPush(L) { var s = shop(), ex = L.extra != null ? L.extra : Math.max(0, s.earned - L.e0 - L.base - L.rb - L.gk), tot = L.base + L.rb + L.gk + ex, R = { w: '🏆 승리', d: '🤝 무승부', l: '😞 패배' }[L.res] || '';
+    var ch = []; if (L.base) ch.push('💰 수입 <b>+' + won(L.base) + '</b>'); if (L.rb) ch.push(R.split(' ')[0] + ' 보너스 <b>+' + won(L.rb) + '</b>'); if (L.gk) ch.push('🗡️ <b>+' + won(L.gk) + '</b>'); if (ex) ch.push('🏅 업적·예측 <b>+' + won(ex) + '</b>');
+    stMark(L, false); L.seen = 1; fcSave(true);
+    Y.pmPush({ kind: 'settle', tot: won(tot), chips: ch, line: R + ' ' + esc(L.cs || '') + ' ' + esc(L.sc || '') + ' ' + esc(L.opp || '') + ' · 지갑 ' + won(shWallet()), html: settleHtml(L), done: function () { stMark(L, true); } }); }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (on && L && repOn() && FC && FC.rep && L.id === FC.rep.id) on = false;   /* replay-v2: not the first play's card again */
-    if (!on || !L) { if (el) { el.remove(); if (L) stMark(L, true); if (Y.pmWaiting && Y.pmWaiting() && !Y.pmBase) Y.pmBase = 1; } return; } stMark(L, false); /* pm-flow-v2 */ if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
+    if (!on || !L) { if (el) { el.remove(); if (L) stMark(L, true); if (Y.pmWaiting && Y.pmWaiting() && !Y.pmBase) Y.pmBase = (Y.pmN ? Y.pmN() : 0) + 1; } return; } stMark(L, false); /* pm-flow-v2 */ if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
     settleBar(el); L.seen = 1; fcSave(true); }
   // settle-fast-v1: a settlement written by the other window (the game-screen one leads while FM is in front) is read in
   var FRESH_AT = 0; function fcFresh() { var now = Date.now(); if (now - FRESH_AT < 3000 || !FC || !FC_KEY) return; FRESH_AT = now;
@@ -1427,7 +1432,7 @@
     if (m && m.live && !ft) return; fcSync(d); if (Date.now() - RS_AT > 30000) { RS_AT = Date.now(); resSync(d); }   /* fc-runs-v1 */ fcFresh(); try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (L.club && d && d.club && L.club !== d.club) { if (el) el.remove(); return; }   // wallet-v3: never another club's result
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
     if (talk) { if (el) { el.remove(); ST_WAIT = 1; } return; }
-    if ((!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } ST_WAIT = 0; L.wait = 0; L.pend = 0; setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)
+    if ((!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } ST_WAIT = 0; L.wait = 0; L.pend = 0; if (Y.pmStyle && Y.pmPush && Y.pmStyle() === 'sum') setPush(L); else setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)
   } catch (e) { } }, 1500);
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
   function shApply() {
