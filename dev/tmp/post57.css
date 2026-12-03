@@ -6146,3 +6146,13 @@ html[data-theme="light"] .sc-hm .a4 { color: #166534; } html[data-theme="light"]
 @media (max-width: 760px) { .bx:not(.scr) .bx-t img.mtc-crest { width: 30px !important; height: 30px !important; padding: 2px; } }
 .bx:not(.scr) .bx-em img { object-fit: contain; padding: 5px; box-sizing: border-box; background: #fff;
   box-shadow: 0 0 0 2px rgba(10,16,28,.6), 0 4px 10px rgba(0,0,0,.45); }
+
+/* legends QA 12-03 (jacob: the dashboard band had a blank quarter on the right, the season-flow chart squeezed to a stub):
+   the 4-column band assumed the season-goal card; once the goal card goes (title won), three cards sat in four columns.
+   Without it the band is three columns, the weather + season flow taking what the goal card used to have. */
+@media (min-width: 1700px) { body:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx:not(.hasgoal) { grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr) minmax(0, 1.85fr) !important; } }
+@media (min-width: 1200px) and (max-width: 1699px) { body:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx:not(.hasgoal) { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+  body:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx:not(.hasgoal) > .td-wxf { grid-column: 1 / -1 !important; border-left: 0 !important; border-top: 1px solid var(--hair) !important; } }
+/* …and with all four cards the weather no longer takes a fixed 266px: weather and season flow share the cell, the months
+   scroll (newest at the right edge, as before) so the flow chart keeps a readable width. */
+@media (min-width: 1200px) { .td-wxf:not(.solo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; } .td-wxf > .td-wx { max-width: none !important; } }

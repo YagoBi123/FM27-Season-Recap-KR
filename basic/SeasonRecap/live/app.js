@@ -9724,6 +9724,9 @@
     if (wxHtml && flowHtml) wxHtml = '<div class="td-wxf">' + wxHtml + flowHtml + '</div>';
     else if (flowHtml) wxHtml = '<div class="td-wxf solo">' + flowHtml + '</div>';
     var goalHtml = ''; try { goalHtml = seasonGoalHtml(d, mood); } catch (e) { goalHtml = ''; }
+    // legends QA 12-03 (jacob: "그 화면 날라감"): while FM works through days the table or position can come in empty for a
+    // read or two, and the goal card vanished (the band then left a blank column). The last good card stays meanwhile.
+    try { var gk = (d.club || '') + '|' + (d.season || ''); if (goalHtml) state.tdGoal = { k: gk, h: goalHtml, at: Date.now() }; else if (state.tdGoal && state.tdGoal.k === gk && Date.now() - state.tdGoal.at < 30 * 60000) goalHtml = state.tdGoal.h; } catch (e) { }
     var sdHtml = '';
     try { var sds = (d.sides || []).filter(function (x) { return x && x.title; }).slice(0, 2); if (sds.length) sdHtml = '<div class="td-sides" data-go="records"><small>홈 요새 · 원정 군단 <u class="ts-all" title="리그·컵 등 이번 시즌 공식 경기 전체">전체 대회</u></small><div class="ts-r">' + sds.map(function (x) {
       // v5.18.5: the five bars were the grade ladder (all lit at the top grade, so they read as empty placeholders):
