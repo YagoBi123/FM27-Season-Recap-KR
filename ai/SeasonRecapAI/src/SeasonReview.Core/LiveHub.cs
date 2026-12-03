@@ -290,9 +290,19 @@ namespace SeasonReview
                     }
                     catch (Exception) { /* the dashboard keeps the last page */ }
                 });
+                if (Problem != null && Problem.StartsWith("snap|", StringComparison.Ordinal)) Problem = null;
             }
-            catch (Exception) { /* the dashboard keeps the last snapshot */ }
+            catch (Exception e)
+            {
+                // v5.21.1 (무한로딩): this used to be silent, so a save whose data could not be written kept the dashboard
+                // on "세이브를 기다리고 있어요" for ever. Now the log says why, and so does the dashboard while it has nothing.
+                string why = e.GetType().Name + ": " + e.Message;
+                if (why != _buildError) { _buildError = why; Trace?.Invoke("Yagobi: could not build the dashboard data: " + e); }
+                bool none; lock (Gate) none = _json == null;
+                if (none && (Problem == null || Problem.StartsWith("snap|", StringComparison.Ordinal))) Problem = "snap|" + (why.Length > 300 ? why.Substring(0, 300) : why);
+            }
         }
+        private static string _buildError;
 
         /// <summary>The club crest, a face (or the kit) or another club's crest as a small PNG; null when there is none.</summary>
         public static byte[] Picture(string kind, uint? id, string name = null)
@@ -643,7 +653,21 @@ namespace SeasonReview
             IncludeFields = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+            Converters = { new FiniteDouble(), new FiniteFloat() },
         };
+
+        /// <summary>v5.21.1 (무한로딩): one NaN or ∞ (an average over zero matches) made System.Text.Json throw, and the whole
+        /// dashboard data was lost. Such a number is written as null (the page already treats null as "no value").</summary>
+        internal sealed class FiniteDouble : JsonConverter<double>
+        {
+            public override double Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.TokenType == JsonTokenType.Null ? double.NaN : reader.GetDouble();
+            public override void Write(Utf8JsonWriter writer, double value, JsonSerializerOptions options) { if (double.IsNaN(value) || double.IsInfinity(value)) writer.WriteNullValue(); else writer.WriteNumberValue(value); }
+        }
+        internal sealed class FiniteFloat : JsonConverter<float>
+        {
+            public override float Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.TokenType == JsonTokenType.Null ? float.NaN : reader.GetSingle();
+            public override void Write(Utf8JsonWriter writer, float value, JsonSerializerOptions options) { if (float.IsNaN(value) || float.IsInfinity(value)) writer.WriteNullValue(); else writer.WriteNumberValue(value); }
+        }
 
         internal sealed class Snap
         {
@@ -1560,13 +1584,16 @@ namespace SeasonReview
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
-            snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk;
-            if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
-                snap.careerLink = new Snap.CareerLinkInfo
-                {
-                    save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates,
-                    mode = d.LinkMode, imported = d.ImportedSeasons?.Count ?? 0, members = d.LinkMembers,
-                };
+            Try(() => { snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk; });
+            Try(() =>
+            {
+                if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
+                    snap.careerLink = new Snap.CareerLinkInfo
+                    {
+                        save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates,
+                        mode = d.LinkMode, imported = d.ImportedSeasons?.Count ?? 0, members = d.LinkMembers,
+                    };
+            });
             Try(() =>
             {
                 var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();

@@ -7039,3 +7039,21 @@ html[data-theme="light"] .cr-pl .cps i.g { color: #15803d; } html[data-theme="li
 html[data-theme="light"] .cr-pl { background: rgba(15,23,42,.035); } html[data-theme="light"] .cr-pl:hover { background: rgba(15,23,42,.07); }
 .cr-tile { grid-template-columns: 26px minmax(0, 1fr); gap: 7px; padding: 7px 8px; align-items: start; } .cr-tile .ic { width: 26px; height: 26px; font-size: 13px; }
 .cr-tile b, .cr-tile span { white-space: normal; overflow: visible; line-height: 1.3; word-break: keep-all; }
+
+/* v5.21.4 (jacob "오늘의한마디안보임"): a kicker outside a result card has no team colour (--tc), so its dark text sat on nothing. */
+.cb-kicker:where(:not(.cb-card .cb-kicker)) { background: rgba(var(--acc-rgb), .18); color: var(--acc-t, var(--acc)); }
+/* v5.21.4 contrast sweep (light theme): colours tuned for the dark theme were near-invisible on white. */
+html[data-theme="light"] .nx-meta i.nx-df.h { color: #b91c1c !important; }
+html[data-theme="light"] .nx-meta i.nx-df.m { color: #a16207 !important; }
+html[data-theme="light"] .nx-meta i.nx-df.e { color: #15803d !important; }
+html[data-theme="light"] .ten.loan { color: #0369a1; }
+html[data-theme="light"] .dk-tag.good { color: #15803d; } html[data-theme="light"] .dk-tag.warn { color: #a16207; } html[data-theme="light"] .dk-tag.bad { color: #b91c1c; }
+html[data-theme="light"] .card .co-box .co-b p { color: var(--ink, #111827); }
+html[data-theme="light"] :is(.tg-main b.up, .tg-odds .up b, .sg2-n b.r7, .cj-h u, .st-cnt b, .ts-l u.w, .tsb.rW .tso u) { color: #15803d; }
+html[data-theme="light"] :is(.ts-l u.l, .tsb.rL .tso u) { color: #b91c1c; }
+html[data-theme="light"] :is(.tg-odds .gold b, .hb-chip.coin > b) { color: #a16207; }
+html[data-theme="light"] .tn-c b, html[data-theme="light"] .t3v2 .t3-big { color: var(--acc-t, var(--acc)); }
+html[data-theme="light"] .t3v2 .t3-assists .t3-big { color: #1d4ed8; } html[data-theme="light"] .t3v2 .t3-rating .t3-big { color: #a16207; }
+html[data-theme="light"] .sg2-bar i.wait { color: #1f2937; }
+html[data-theme="light"] .wr-clock b { color: #4b5563; }
+html[data-theme="light"] .yg-lab { color: #7e22ce; }
