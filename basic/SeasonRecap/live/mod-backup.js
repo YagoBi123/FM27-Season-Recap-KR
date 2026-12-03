@@ -84,6 +84,7 @@
   function snap(d, kind, label, cb) {
     cb = cb || function () { };
     var w = who(d); if (!w.id) return cb(null);
+    if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb); });   // idb-lazy-v1: every chart into the snapshot
     var t0 = Date.now(), rec = collect(w); if (!rec.n) return cb(null);
     var m = { id: 'bk' + t0.toString(36) + Math.random().toString(36).slice(2, 5), career: w.c || w.club, club: w.club, season: String(d.season || ''), kind: kind, label: label || '', at: t0, n: rec.n, kb: rec.kb };
     idbPut(m.id, rec, function (ok) {

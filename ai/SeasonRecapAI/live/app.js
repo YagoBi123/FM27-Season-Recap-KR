@@ -4010,15 +4010,31 @@
   function mdSplit(key, S) {
     if (!S || !Array.isArray(S.list)) return JSON.stringify(S);
     var C = MD.c[key] = MD.c[key] || {}, K = MD.ok[key] = MD.ok[key] || {}, gone = [];
-    mdRecs(S).forEach(function (r) { if (!r || r.id == null) return;
-      if (r.pts === null && C[r.id]) { gone.push(r.id); return; }
+    mdRecs(S).forEach(function (r) { if (!r || r.id == null) return; var pd = Object.getOwnPropertyDescriptor(r, 'pts'); if (pd && pd.get) return;   // idb-lazy-v1: not loaded = unchanged, stays in the db
+      if (r.pts === null && (C[r.id] || K[r.id])) { gone.push(r.id); return; }
       if (!Array.isArray(r.pts) || !r.pts.length) return; var sg = mdSig(r.pts);
       if (C[r.id] !== r.pts || K[r.id] !== sg) { C[r.id] = r.pts; if (K[r.id] !== sg) mdPut(key, r.id, r.pts); } });
     if (gone.length) mdDel(key, gone);
     var live = S.live;
     return JSON.stringify(S, function (k, v) { if (k === 'pts' && this !== live && this && this.id != null && Array.isArray(v) && K[this.id] === mdSig(v)) return undefined; return v; });
   }
-  function mdFill(key, S) { if (!MD.ready || !S) return S; var C = MD.c[key]; if (!C) return S; mdRecs(S).forEach(function (r) { if (r && r.id != null && r.pts === undefined && C[r.id]) r.pts = C[r.id]; }); return S; }
+  // idb-lazy-v1: a chart that is not in memory yet is fetched on its first read (r.pts), then the screen is drawn again
+  function mdFill(key, S) { if (!MD.ready || !S) return S; var C = MD.c[key] || {}, K = MD.ok[key]; if (!K) return S;
+    mdRecs(S).forEach(function (r) { if (!r || r.id == null || r.pts !== undefined || !Object.prototype.hasOwnProperty.call(K, r.id)) return; if (C[r.id]) { r.pts = C[r.id]; return; } var id = r.id;
+      try { Object.defineProperty(r, 'pts', { configurable: true, enumerable: false, get: function () { var v = MD.c[key] && MD.c[key][id]; if (v) { Object.defineProperty(this, 'pts', { value: v, writable: true, enumerable: true, configurable: true }); return v; } mdWant(key, id); return undefined; },
+        set: function (v) { Object.defineProperty(this, 'pts', { value: v, writable: true, enumerable: true, configurable: true }); } }); } catch (e) { } });
+    return S; }
+  function mdWant(key, id) { MD.want = MD.want || {}; (MD.want[key] = MD.want[key] || {})[id] = 1; if (!MD.wt) MD.wt = setTimeout(mdLoad, 0); }
+  function mdLoad() { MD.wt = 0; var W = MD.want || {}; MD.want = {}; if (!MD.db) return; var got = 0;
+    try { var tx = MD.db.transaction('mdet', 'readonly'), st = tx.objectStore('mdet');
+      Object.keys(W).forEach(function (key) { Object.keys(W[key]).forEach(function (id) { if (MD.c[key] && MD.c[key][id]) return; var rq = st.get(key + '\u0001' + id);
+        rq.onsuccess = function () { var v = rq.result; if (v && Array.isArray(v.pts)) { (MD.c[key] = MD.c[key] || {})[id] = v.pts; (MD.ok[key] = MD.ok[key] || {})[id] = v.sig || mdSig(v.pts); got++; } else if (MD.ok[key]) delete MD.ok[key][id]; }; }); });
+      tx.oncomplete = function () { if (!got || isOverlay) return; try { if (typeof MCC !== 'undefined' && MCC) MCC.s = null; } catch (e) { } try { render(false); } catch (e) { } };
+    } catch (e) { } }
+  // every chart in memory (backups): one cursor over the db, then cb
+  function mdAll(cb) { if (!MD.ready || !MD.db || MD.all) return cb(); try { var cu = MD.db.transaction('mdet', 'readonly').objectStore('mdet').openCursor();
+      cu.onsuccess = function () { var c = cu.result; if (c) { var k = String(c.key), i = k.indexOf('\u0001'), key = k.slice(0, i), id = k.slice(i + 1), v = c.value || {}; if (Array.isArray(v.pts)) { (MD.c[key] = MD.c[key] || {})[id] = v.pts; (MD.ok[key] = MD.ok[key] || {})[id] = v.sig || mdSig(v.pts); } c['continue'](); return; } MD.all = true; cb(); };
+      cu.onerror = function () { cb(); }; } catch (e) { cb(); } }
   function mdOpen() {
     var to = setTimeout(function () { if (!MD.ready) { MD.fail = true; sjLog('idb: no answer in 4s, reports stay in localStorage'); } }, 4000);
     try {
@@ -4029,8 +4045,8 @@
       rq.onsuccess = function () {
         if (MD.fail) { try { rq.result.close(); } catch (e) { } return; }
         MD.db = rq.result; var n = 0;
-        try { var cu = MD.db.transaction('mdet', 'readonly').objectStore('mdet').openCursor();
-          cu.onsuccess = function () { var c = cu.result; if (c) { var k = String(c.key), i = k.indexOf('\u0001'), key = k.slice(0, i), id = k.slice(i + 1), v = c.value || {}; if (Array.isArray(v.pts)) { (MD.c[key] = MD.c[key] || {})[id] = v.pts; (MD.ok[key] = MD.ok[key] || {})[id] = v.sig || mdSig(v.pts); n++; } c['continue'](); return; }
+        try { var os0 = MD.db.transaction('mdet', 'readonly').objectStore('mdet'), cu = os0.openKeyCursor ? os0.openKeyCursor() : os0.openCursor();   // idb-lazy-v1: keys only
+          cu.onsuccess = function () { var c = cu.result; if (c) { var k = String(c.key), i = k.indexOf('\u0001'), key = k.slice(0, i), id = k.slice(i + 1), v = c.value || {}; (MD.ok[key] = MD.ok[key] || {})[id] = v.sig || (Array.isArray(v.pts) ? mdSig(v.pts) : '?'); n++; c['continue'](); return; }
             clearTimeout(to); if (MD.fail) return; MD.ready = true; if (!isOverlay) { sjLog('idb: ready, ' + n + ' report charts in ' + (Date.now() - MD.t0) + 'ms'); mdMigrate(); } };
           cu.onerror = function () { clearTimeout(to); MD.fail = true; sjLog('idb: read failed, reports stay in localStorage'); };
         } catch (e) { clearTimeout(to); MD.fail = true; }
@@ -4043,7 +4059,7 @@
     sjKeys().filter(mdIsKey).forEach(function (key) {
       var raw = localStorage.getItem(key) || '', S = null; try { S = JSON.parse(raw); } catch (e) { return; } if (!S || !Array.isArray(S.list)) return;
       var ids = {}; mdRecs(S).forEach(function (r) { if (r && r.id != null) ids[r.id] = 1; });
-      var stale = Object.keys(MD.c[key] || {}).filter(function (id) { return !ids[id]; }); if (stale.length) { mdDel(key, stale); sjLog('idb: pruned ' + stale.length + ' charts of gone reports'); }
+      var stale = Object.keys(MD.ok[key] || {}).filter(function (id) { return !ids[id]; }); if (stale.length) { mdDel(key, stale); sjLog('idb: pruned ' + stale.length + ' charts of gone reports'); }
       var todo = mdRecs(S).filter(function (r) { return r && r.id != null && Array.isArray(r.pts) && r.pts.length; }); if (!todo.length) return;
       try { var tx = MD.db.transaction('mdet', 'readwrite'), st = tx.objectStore('mdet');
         todo.forEach(function (r) { st.put({ pts: r.pts, sig: mdSig(r.pts), at: Date.now() }, key + '\u0001' + r.id); });
@@ -4090,6 +4106,7 @@
     ov.onclick = function (e) { if (e.target === ov) close(); };
     loadMod('backup', function () { var m = window.YG.mods.backup; if (m && $('bkAuto')) m.section($('bkAuto')); });   // bk-auto-v1
     $('bkSave').onclick = function () {
+      if (MD.ready && !MD.all) { var me = this; $('bkOut').className = 'diag-out'; $('bkOut').textContent = '경기 그래프 모으는 중…'; return mdAll(function () { $('bkSave').onclick.call(me); }); }   // idb-lazy-v1: every chart into the file
       var data = { app: 'Yagobi', version: 1, saved: new Date().toISOString(), club: (state.data && state.data.club) || '', items: {} };
       var withPhoto = $('bkPhoto') && $('bkPhoto').checked;
       yagobiKeys().forEach(function (k) { if ((k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0) && !withPhoto) return; if (k === 'yagobi.cofeed') return; data.items[k] = localStorage.getItem(k); });
@@ -19041,7 +19058,7 @@
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacMatches = function (d) { try { return mcStore(d).list.filter(function (r) { return r && r.date && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); }).slice(-60).map(function (r) { var mh = mnMineHome(d, r); return { date: r.date, gf: +(mh ? r.hs : r['as']) || 0, ga: +(mh ? r['as'] : r.hs) || 0, xi: ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return cleanName(m && m.name || ''); }).filter(Boolean) }; }).filter(function (x) { return x.xi.length >= 9; }); } catch (e) { return []; } }; // 🤝 호흡 짝꿍 (mod-tactic.js)
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
-  window.YG.store = { MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
+  window.YG.store = { MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.data = function () { return state.data; }; // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
