@@ -3,6 +3,22 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "5.19.9",
+   "date": "2026-12-03",
+   "kind": "patch",
+   "title": "내 PC AI 연결 핫픽스",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "🤖",
+     "title": "꺼진 내 PC AI 연결 실패 반복",
+     "text": "LM Studio · Ollama를 꺼 두면 '자동'에서도 network error가 계속 뜨던 문제. 이제 켜져 있는 내 PC AI만 쓰고, 꺼졌으면 알려 줘요.",
+     "pr": 64,
+     "only": "ai"
+    }
+   ]
+  },
+  {
    "v": "5.19.8",
    "date": "2026-12-03",
    "kind": "patch",
