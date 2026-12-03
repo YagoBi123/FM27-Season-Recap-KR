@@ -83,8 +83,13 @@
   }
 
   // Everything one timeline shows, worked out once.
+  // One read of the club's players per data version, shared by everyone who asks (the timeline, and the 레전드관 클럽 역대
+  // 순위 planned on top of it: call YG.mods.career.players(d) for the list, and put data-ctl="<player key>" on a row to open
+  // that player's timeline).
+  var memo = { v: null, all: null };
+  function players(d) { var v = (d && d.version) + '|' + (d && d.gameDate); if (memo.v !== v || !memo.all) { memo.all = H.lgAll(d); memo.v = v; } return memo.all; }
   function model(d, k) {
-    var all = H.lgAll(d), p = all.filter(function (x) { return x.k === k; })[0];
+    var all = players(d), p = all.filter(function (x) { return x.k === k; })[0];
     if (!p) return null;
     var n = cn(p.n), id = p.id, PP = pastPlayer(d, id, n), club = d.club;
     var ys = p.seasons.filter(function (s) { return !(p.pre && p.pre[s]); });
@@ -264,5 +269,5 @@
     var w = document.createElement('div'); w.innerHTML = html; var ov = w.firstChild; document.body.appendChild(ov);
     ov.addEventListener('click', function (ev) { if (ev.target === ov || ev.target.closest('.tw-x')) setTimeout(function () { ov.remove(); }, 0); });
   }
-  Y.mods.career = { drawer: drawer, open: open, model: model };
+  Y.mods.career = { drawer: drawer, open: open, model: model, players: players, past: pastPlayer };
 })();
