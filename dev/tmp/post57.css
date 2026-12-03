@@ -7513,3 +7513,6 @@ html[data-theme="light"] select optgroup { color: #465163; }
 html[data-theme="light"] select option:checked { background-color: #dbe4f3; color: #111827; }
 .trn-band select option { color: #e8edf5; }
 html[data-theme="light"] .trn-band select option { color: #111827; }
+/* coach-kickoff-v1: the empty 비서 box */
+html.overlay #ovRoot.cap.empty .cap-row { filter: brightness(.8); }
+html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
