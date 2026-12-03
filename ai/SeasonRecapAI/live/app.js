@@ -974,7 +974,7 @@
     html = tdHtml + (gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); })) + safeCard(function () { return deadlineCard(d); }) + html + (matchToday ? mdayHtml : '') + safeCard(function () { return bigMatchCard(d); });
 
     html += '<div class="cols now3"><div class="stack">' + safeCard(function () { return tableCard(d); }) + (safeCard(function () { return predWidget(d); }) || (skel0 ? skelCard('predw', '시즌 예측', 'table', '몇 경기 치르면 순위 확률이 나와요') : '')) + safeCard(function () { return milestonesCard(d); }) + '</div><div class="now-side">' + (kpRow && !colA && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
-      + colA + (safeCard(function () { return nowXiCard(d); }) || (skel0 ? skelCard('nx-card', '⭐ 시즌 베스트 11', 'pitch', '경기를 치르면 자리마다 최고 평점 선수가 서요') : '')) + xiNext + monthHtml + safeCard(function () { return formCard(d); }) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + safeCard(function () { return moneyCard(d); }) + safeCard(function () { return roomBrief(d); }) + safeCard(function () { return notesCard(d); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
+      + colA + (safeCard(function () { return nowXiCard(d); }) || skelCard('nx-card', '⭐ 시즌 베스트 11', 'pitch', skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : '시즌 초반이에요 · ' + xiMinApps(d) + '경기 이상 뛴 선수가 자리마다 모이면 나와요')   /* pr122-i */) + xiNext + monthHtml + safeCard(function () { return formCard(d); }) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + safeCard(function () { return moneyCard(d); }) + safeCard(function () { return roomBrief(d); }) + safeCard(function () { return notesCard(d); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div></div>'
       + safeCard(function () { return cupRunsHtml(d); });
     setView(v, html); fitMidCol(); setTimeout(fitMidCol, 450);
@@ -2719,7 +2719,7 @@
     try {
       var list = achFeed(d).filter(function (f) { return !(f.name === x.name && f.tier === x.tier); });
       list.unshift({ name: x.name, tier: x.tier, detail: x.detail, category: x.category, date: d.gameDate, first: x.first });
-      localStorage.setItem(feedKey(d), JSON.stringify(list.slice(0, 30)));
+      saveJson(feedKey(d), list.slice(0, 30));   // pr122-k: through the storage recovery; the diary line below no longer depends on it
       diaryAdd(d, { id: 'a:' + x.name + ':' + (x.tier || ''), kind: 'ach', icon: '🏅', title: '업적 달성 · ' + x.name, text: [x.category, x.detail].filter(Boolean).join(' · ') });
     } catch (e) { }
   }
@@ -3671,15 +3671,18 @@
   function sjLog(t) { try { diagNote('[storage] ' + t); var lk = t.replace(/\d+KB/g, '').slice(0, 90); if (Date.now() - (SJ.log[lk] || 0) < 60000) return; SJ.log[lk] = Date.now();   /* pr122-b2: once a minute per message */ fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + t + (isOverlay ? ' (ov)' : '') }).catch(function () { }); } catch (e) { } }
   function sjKeys() { var o = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k) o.push(k); } } catch (e) { } return o; }
   function sjSize() { var t = 0, top = []; sjKeys().forEach(function (k) { var n = 0; try { n = k.length + (localStorage.getItem(k) || '').length; } catch (e) { } t += n; top.push([k, n]); }); top.sort(function (a, b) { return b[1] - a[1]; }); return { kb: Math.round(t * 2 / 1024), top: top.slice(0, 8).map(function (x) { return x[0].slice(0, 48) + ' ' + Math.round(x[1] * 2 / 1024) + 'KB'; }) }; }
-  function sjSlim(k, keepN) { try { var S = JSON.parse(localStorage.getItem(k) || 'null'); if (!S || !Array.isArray(S.list)) return 0; var n = 0; S.list.forEach(function (r, i) { if (!r || i < keepN) return; ['pts', 'ev', 'hMen', 'aMen', 'pg'].forEach(function (f) { if (r[f] != null) { delete r[f]; n++; } }); }); if (n) localStorage.setItem(k, JSON.stringify(S)); return n; } catch (e) { return 0; } }
+  function sjSlim(k, keepN, keepMen) { try { var S = JSON.parse(localStorage.getItem(k) || 'null'); if (!S || !Array.isArray(S.list)) return 0; var n = 0; S.list.forEach(function (r, i) { if (!r || i < keepN) return; (keepMen ? ['pts', 'ev', 'pg'] : ['pts', 'ev', 'hMen', 'aMen', 'pg']).forEach(function (f) { if (r[f] != null) { delete r[f]; n++; } }); }); if (n) localStorage.setItem(k, JSON.stringify(S)); return n; } catch (e) { return 0; } }
+  // pr122-k: slim the match archive that is being saved: records past the newest keepN lose pts/ev/pg (never hMen/aMen or scores)
+  function sjSlimV(v, keepN) { try { var S = JSON.parse(v); if (!S || !Array.isArray(S.list)) return v; var n = 0; S.list.forEach(function (r, i) { if (!r || i < keepN) return; ['pts', 'ev', 'pg'].forEach(function (f) { if (r[f] != null) { delete r[f]; n++; } }); }); return n ? JSON.stringify(S) : v; } catch (e) { return v; } }
   function sjRetry(key, v, err) {
     var cur = ''; try { cur = state.data ? careerKey(state.data, 'matches') : ''; } catch (e) { }
     var steps = [
       ['caches', function () { sjKeys().forEach(function (k) { if (k !== key && (k.indexOf('yagobi.yphoto.') === 0 || k === 'yagobi.fcfeed' || k === 'yagobi.cofeed')) try { localStorage.removeItem(k); } catch (e) { } }); }],
       ['old careers', function () { sjKeys().forEach(function (k) { if (k !== key && k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 10); }); }],
       ['old scouting pools', function () { sjOldPools(key); }],
-      ['this career', function () { if (cur && cur !== key) sjSlim(cur, 30); }],
+      ['this career', function () { if (cur && cur !== key) sjSlim(cur, 30, true); else if (cur && cur === key) v = sjSlimV(v, 30); }],   /* pr122-i: keep the players · pr122-k: the archive itself */
       ['this scouting pool', function () { sjPoolSlim(key); }],
+      ['this career deeper', function () { if (cur && cur === key) v = sjSlimV(v, 10); else if (cur) sjSlim(cur, 10, true); }],   /* pr122-k */
       ['old odds', function () { var sea = ''; try { sea = String(state.data.season || ''); } catch (e) { } sjKeys().forEach(function (k) { if (k !== key && k.indexOf('yagobi.odds.') === 0 && (!sea || k.slice(-sea.length) !== sea)) try { localStorage.removeItem(k); } catch (e) { } }); }]
     ];
     var before = sjSize();
@@ -3747,8 +3750,8 @@
         try {
           var data = JSON.parse(rd.result);
           if (!data || data.app !== 'Yagobi' || !data.items) throw new Error('not a Yagobi backup');
-          var n = 0; Object.keys(data.items).forEach(function (k) { if (k.indexOf('yagobi.') === 0 && typeof data.items[k] === 'string') { localStorage.setItem(k, data.items[k]); n++; } });
-          out.className = 'diag-out ok'; out.textContent = '✅ 기록 ' + n + '개를 되살렸어요. 잠시 뒤 화면을 새로 불러와요.';
+          var n = 0, nf = 0; Object.keys(data.items).forEach(function (k) { if (k.indexOf('yagobi.') === 0 && typeof data.items[k] === 'string') { try { localStorage.setItem(k, data.items[k]); n++; } catch (e1) { if (sjRetry(k, data.items[k], e1)) n++; else nf++; } } });   // pr122-k
+          out.className = 'diag-out ok'; out.textContent = '✅ 기록 ' + n + '개를 되살렸어요.' + (nf ? ' ' + nf + '개는 저장 공간이 꽉 차서 못 넣었어요.' : '') + ' 잠시 뒤 화면을 새로 불러와요.';
           setTimeout(function () { location.reload(); }, 1500);
         } catch (e) { out.className = 'diag-out bad'; out.textContent = 'Yagobi 백업 파일이 아니거나 손상됐어요.'; }
       };
@@ -7899,6 +7902,10 @@
     }
     squad.forEach(function (p) { now[cleanName(p.name)] = { a: p.apps || 0, g: p.goals || 0, s: p.assists || 0, m: p.minutes || 0, r: p.rating || 0, id: p.id, pos: posName(p.pos), age: p.age, k: !!p.keeper }; });
     if (!P.last || !P.snap) { P.last = id; P.snap = now; saveJson(perfKey(d), P); return; }
+    try { var gx = (P.games || []).filter(function (x) { return x && x.id === id; })[0], fx = false;   // pr122-j: a replayed fixture takes its new score
+      if (gx && g.gf != null && g.ga != null && (String(gx.gf) !== String(g.gf) || String(gx.ga) !== String(g.ga) || gx.res !== g.res)) { gx.gf = g.gf; gx.ga = g.ga; gx.res = g.res; gx.replay = 1; fx = true; }
+      var gd = String(d.gameDate || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var lt = (P.games || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) > gd; }); if (lt.length) { P.games = P.games.filter(function (x) { return lt.indexOf(x) < 0; }); P.later = lt.concat(P.later || []).slice(0, 20); fx = true; } }
+      if (fx) saveJson(perfKey(d), P); } catch (e) { }
     if (P.last === id) { P.snap = now; saveJson(perfKey(d), P); return; }
     if (g.date && String(P.last).split('|')[0] > g.date) return; // an older read: nothing new
     var ps = [], multi = false;
@@ -10767,7 +10774,7 @@
       var tot = wxOrder.reduce(function (t, k) { var q = wxM[k]; t.w += q.w; t.d += q.d; t.l += q.l; return t; }, { w: 0, d: 0, l: 0 });
       wxDef = (wxBest ? '최고의 달 ' + (+wxBest.k.slice(5)) + '월 (' + wxBest.q.w + '승 ' + wxBest.q.d + '무 ' + wxBest.q.l + '패) · ' : '') + '시즌 전체 ' + tot.w + '승 ' + tot.d + '무 ' + tot.l + '패 · 달에 마우스를 올리면 자세히';
     } catch (e) { }
-    var sfV = sfView(), wxHtml = wxOrder.length >= 2 ? '<div class="td-wx sfx" data-sfv="' + sfV + '" data-sppop="wx" title="누르면 달마다 자세히"><small>시즌 흐름 <u>' + SF_SUB.map(function (x) { return '<i data-sfs="' + x[0] + '">' + x[2] + '</i>'; }).join('') + '</u>' + (wxNow != null ? '<b class="wx-now">지금 <em>' + wxNow + '위</em></b>' : '') + '<span class="sf-sw" role="group" aria-label="시즌 흐름 보기">' + SF_SUB.map(function (x) { return '<button type="button" data-sfset="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></small>' + sfViews(d, wxOrder, wxM, wxPos, wxNow) + '<div class="td-wxr sf-v sf-wx">' + wxOrder.slice(-14).reverse().map(function (k) {
+    var sfV = sfView(), wxHtml = wxOrder.length >= 1 ?   /* pr122-i: from the first month */ '<div class="td-wx sfx" data-sfv="' + sfV + '" data-sppop="wx" title="누르면 달마다 자세히"><small>시즌 흐름 <u>' + SF_SUB.map(function (x) { return '<i data-sfs="' + x[0] + '">' + x[2] + '</i>'; }).join('') + '</u>' + (wxNow != null ? '<b class="wx-now">지금 <em>' + wxNow + '위</em></b>' : '') + '<span class="sf-sw" role="group" aria-label="시즌 흐름 보기">' + SF_SUB.map(function (x) { return '<button type="button" data-sfset="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></small>' + sfViews(d, wxOrder, wxM, wxPos, wxNow) + '<div class="td-wxr sf-v sf-wx">' + wxOrder.slice(-14).reverse().map(function (k) {
       var q = wxM[k], n = q.w + q.d + q.l, kd = wxKind(q.w, q.d, q.l), mo = (+k.slice(5)) + '월';
       return '<span class="k' + kd[2] + (d.gameDate && d.gameDate.slice(0, 7) === k ? ' cur' : '') + '" data-spk="' + k + '" data-wxtip="' + esc(mo + ' · ' + kd[0] + ' ' + kd[1] + (wxPos[k] != null ? ' · 월말 ' + wxPos[k] + '위' : '') + ' · ' + q.w + '승 ' + q.d + '무 ' + q.l + '패 · 경기당 ' + num((q.w * 3 + q.d) / n, 2) + '점') + '">' + (function () { var ps = wxPos[k]; if (ps == null) return '<strong class="wx-ps none">–</strong>'; var ks = wxOrder.slice(0, wxOrder.indexOf(k)).filter(function (x) { return wxPos[x] != null; }), pv = ks.length ? wxPos[ks[ks.length - 1]] : null, dv = pv == null ? 0 : pv - ps; return '<strong class="wx-ps' + (ps === 1 ? ' top' : '') + '">' + ps + '<small>위</small>' + (dv ? '<sup class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</sup>' : '') + '</strong>'; })() + '<i>' + kd[0] + '</i><em>' + mo + '</em><b>' + q.w + '-' + q.d + '-' + q.l + '</b><u class="wx-pp"><u style="width:' + Math.round((q.w * 3 + q.d) / n / 3 * 100) + '%"></u></u></span>'; }).join('') + '</div><p class="td-wxk" data-wxdef="' + esc(wxDef) + '">' + esc(wxDef) + '</p></div>' : '';
     // v5.16.9: the weather takes half of its cell; the season flow (moved up from the middle column) takes the other half.
