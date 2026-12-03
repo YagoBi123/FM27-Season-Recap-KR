@@ -9082,6 +9082,29 @@ html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animat
 .st-box .ns-row.st-tog.st-labw small { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .st-labw small::after { content: "⚠ 아직 버그가 많아요. 켜면 경기나 진행이 멈추거나 제대로 안 될 수 있어요"; display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #f0b23c; }
 .yg-lab { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 16px; color: #d8b4fe; background: #a855f722; border: 1px solid #a855f766; white-space: nowrap; vertical-align: 1px; }
+
+/* scoreboards 12-03 (jacob: "스코어보드 로고 안좋은건 어케못하나"): the white coin made every crest a small badge inside a second
+   ring (doubled with round logo packs) and shrank it by its padding. The crest now fills its spot, bare, and a thin light
+   outline plus a soft shadow keeps it readable on its own club colour (the reason for the coin, "로고너무안보여"). */
+.bx:not(.scr) .bx-t img.mtc-crest { padding: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important;
+  filter: drop-shadow(1px 0 0 rgba(255,255,255,.85)) drop-shadow(-1px 0 0 rgba(255,255,255,.85)) drop-shadow(0 1px 0 rgba(255,255,255,.85)) drop-shadow(0 -1px 0 rgba(255,255,255,.85)) drop-shadow(0 3px 5px rgba(0,0,0,.55)) !important; }
+.bx:not(.scr) .bx-t img.mtc-crest { width: 50px !important; height: 50px !important; }
+@media (max-width: 1799px) { .bx:not(.scr) .bx-t img.mtc-crest { width: 44px !important; height: 44px !important; } }
+@media (max-width: 760px) { .bx:not(.scr) .bx-t img.mtc-crest { width: 32px !important; height: 32px !important; } }
+/* scoreboards 12-03 (jacob: "로고들 크기도 좀더키워줘 대회로고도"): crests fill their band (band height minus a few px),
+   the competition badge fills the centre plate, and the white plate's padding is thinner. Board height is unchanged. */
+.bx:not(.scr) { --crs: 50px; }
+.bxv-e:not(.scr) { --crs: 58px; } .bxv-f:not(.scr) { --crs: 54px; } .bxv-d:not(.scr) { --crs: 42px; }
+.bx:not(.scr) .bx-t img.mtc-crest, .bx:not(.scr) .bx-t .mtc-crest { width: var(--crs) !important; height: var(--crs) !important; }
+@media (max-width: 760px) { .bx:not(.scr) .bx-t img.mtc-crest, .bx:not(.scr) .bx-t .mtc-crest { width: 34px !important; height: 34px !important; } }
+.bx:not(.scr) .bx-em img { padding: 3px !important; }
+.bxv-a:not(.scr) .bx-em img { width: 66px !important; height: 66px !important; }
+@media (max-width: 1799px) { .bxv-a:not(.scr) .bx-em img { width: 62px !important; height: 62px !important; } }
+.bxv-e:not(.scr) .bx-em { width: 64px !important; } .bxv-e:not(.scr) .bx-em img { width: 58px !important; height: 58px !important; opacity: 1 !important; }
+.bxv-d:not(.scr) .bx-em img { width: 44px !important; height: 44px !important; }
+.bxv-f:not(.scr) .bx-em img { width: 56px !important; height: 56px !important; }
+@media (max-width: 760px) { .bx:not(.scr) .bx-em img { width: 40px !important; height: 40px !important; } }
+@media (max-width: 1799px) { .bxv-e:not(.scr) .bx-em { width: 56px !important; } .bxv-e:not(.scr) .bx-em img { width: 52px !important; height: 52px !important; } .bxv-e:not(.scr) { --crs: 54px; } }
 /* v5.20: 📼 야고비 연결 이전 기록 (the game's own history, read once; never counted for achievements) */
 .pre-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--muted); font-style: normal; }
 .ch-yr .pre-tag { display: block; margin-top: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--ov, 255, 255, 255), .06); width: max-content; }
