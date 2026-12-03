@@ -9424,3 +9424,64 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-grid.fw-few .fwcard { zoom: 1.38; }
 .fw-grid.fw-some { grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 20px 12px; }
 .fw-grid.fw-some .fwcard { zoom: 1.17; }
+
+/* ── v5.22 (jacob "눈아퍼 · 스코어보드 고쳐줘"): the base skin (bxv-e, glass, white type) sat on the light League One /
+   FA Cup / friendly boards, so the score, clock and scorers vanished. With no Y코인 skin (bxv-e only) those three boards
+   turn dark; the competition colour stays as one 3px band on top (inset shadow: the board keeps its height).
+   Logo plates (#79, --crs) and Y코인 skins (body.ysk-sbst-*, bxv-a/d/f/g) are untouched. ── */
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) { --sb-ink: #eef2f8; --sb-mut: rgba(238,242,248,.62); --sb-dig: #fff; --sb-line: rgba(255,255,255,.1); --sb-box: rgba(0,0,0,.3); --sb-boxink: #fff; }
+.mtc-sb.sbx-l1:has(> .bx.bxv-e:not(.scr)) { --sb-bg: linear-gradient(180deg, #14203d, #0e1629); --sb-acc: #3b74f0; }
+.mtc-sb.sbx-facup:has(> .bx.bxv-e:not(.scr)) { --sb-bg: linear-gradient(180deg, #1c1a24, #121119); --sb-acc: #e0233f; }
+.mtc-sb.sbx-friendly:has(> .bx.bxv-e:not(.scr)) { --sb-bg: linear-gradient(180deg, #1d2333, #141927); --sb-acc: #ff8a3d; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) { background: var(--sb-bg) !important; box-shadow: inset 0 3px 0 var(--sb-acc), 0 8px 24px rgba(0,0,0,.3) !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-deco { display: none !important; }
+.mtc-sb:has(> .bx.bxv-e:not(.scr)) .sbx-tc { width: 4px !important; background: var(--hc) !important; opacity: .9; }
+.mtc-sb:has(> .bx.bxv-e:not(.scr)) .sbx-tc.a { background: var(--ac) !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-stat, .mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-stat > b { color: #eef2f8 !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-hl { --hl: #f2c94c; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-hl .hl-ttl strong { color: #fff !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-hl .hl-ttl :is(small, span) { color: rgba(238,242,248,.62) !important; }
+.mtc-sb:is(.sbx-l1, .sbx-facup, .sbx-friendly):has(> .bx.bxv-e:not(.scr)) .sbx-co .co-box { background: rgba(255,255,255,.06) !important; }
+/* the centre plate: a calm dark plate instead of see-through glass, so the type reads on any board */
+.mtc-sb .bx.bxv-e:not(.scr) { background: rgba(8,12,22,.55) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 10px 26px rgba(0,0,0,.3) !important; backdrop-filter: none !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-d { font-weight: 800 !important; text-shadow: none !important; color: #fff !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-t { color: #fff !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-t.h { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hc) 22%, transparent)) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-t.a { background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--ac) 22%, transparent)) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-clk { background: rgba(255,255,255,.08) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-clk :is(b, span, small, i) { color: #fff !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-g, .mtc-sb .bx.bxv-e:not(.scr) .bx-g :is(span, i, small) { color: rgba(238,242,248,.78) !important; }
+.mtc-sb .bx.bxv-e:not(.scr) .bx-g b { color: #fff !important; }
+
+/* ── v5.22 (jacob "눈아퍼"): calmer 경기 중 screen. Three charts in the top row (경기 흐름 · one switchable chart · 지금 흐름),
+   one height for all of them, quieter chart colours, and a neutral outline on the 야고비 score badges. ── */
+.mtc-flowrow.calm { --rowh: 168px; display: grid !important; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.95fr) !important; gap: 16px !important; align-items: stretch; }
+.mtc-flowrow.calm.has-slot { grid-template-columns: minmax(0,1.4fr) minmax(0,.95fr) minmax(0,.9fr) minmax(0,1fr) !important; }
+.mtc-flowrow.calm:not(.has-mom) { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) !important; }
+.mtc-live:not(.full) .mtc-flowrow.calm { --rowh: 140px; }
+.mtc-flowrow.calm > div { display: flex; flex-direction: column; min-width: 0; }
+.mtc-flowrow.calm > div > h4, .mtc-flowrow.calm .mxg-h { height: 24px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; line-height: 24px; font-size: 13px; overflow: hidden; white-space: nowrap; }
+.mtc-flowrow.calm .mfl-cap { display: none; }
+.mtc-flowrow.calm :is(.mfl, .mfl-plot, .mpc-p, .msr-b, .mgm-b) { height: var(--rowh) !important; min-height: 0 !important; max-height: var(--rowh); box-sizing: border-box; }
+.mtc-flowrow.calm .mfl :is(.mfl-side, .mfl-plot) { height: 100% !important; }
+.mtc-flowrow.calm .msr-b { grid-template-rows: repeat(6, minmax(0,1fr)) auto; gap: 2px; padding-top: 7px; padding-bottom: 7px; }
+.mtc-flowrow.calm .mgm-b { padding: 6px 10px 7px; gap: 2px; justify-content: space-between; }
+/* the switchable chart: the tab row replaces the chart's own title; its 우리/상대 totals stay on the right */
+.mft-alt { position: relative; }
+.mft-tabs { position: absolute; left: 0; top: 0; height: 24px; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(var(--ov, 255,255,255), .05); z-index: 1; }
+.mft-tabs button { border: 0; background: none; color: var(--faint); font: inherit; font-size: 11.5px; font-weight: 700; padding: 0 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.mft-tabs button:hover { color: var(--ink); }
+.mft-tabs button.on { background: rgba(var(--ov, 255,255,255), .12); color: var(--ink); }
+.mft-alt .mxg-h > b, .mft-alt .mxg-h > .msr-lg { visibility: hidden; flex: 1 1 auto; }
+.mft-alt .mxg-h { justify-content: flex-end; }
+/* fewer loud colours: charts keep us (team colour) vs them (grey) only */
+.mtc-flowrow.calm .mfl-plot { background: rgba(var(--ov, 255,255,255), .025); }
+.mtc-flowrow.calm .mfl-plot .gl { background: rgba(var(--ov, 255,255,255), .035); }
+.mtc-flowrow.calm .mxg-h .us, .mtc-flowrow.calm .mxg-h .them { font-size: 12px; font-weight: 700; }
+.mtc-flowrow.calm .mxg-h .them { color: var(--muted) !important; }
+.mtc-flowrow.calm .mgm-b { display: grid !important; grid-template-columns: minmax(0,.85fr) minmax(0,1.25fr); align-items: center; column-gap: 14px; }
+.mtc-flowrow.calm .m2 { border-top: 0; padding-top: 0; border-left: 1px solid rgba(var(--ov,255,255,255),.1); padding-left: 12px; gap: 4px; }
+.mtc-flowrow.calm .mgm-g { max-width: 190px; }
+.mtc-live:not(.full) .mtc-flowrow.calm .mgm-b { grid-template-columns: minmax(0,1fr); } .mtc-live:not(.full) .mtc-flowrow.calm .m2 { display: none; }
+/* 야고비 score next to the FM rating: a quiet outline, the ▲▼ keeps its colour */
+.mtc-live .mtc-man .ys { border-color: rgba(var(--ov,255,255,255),.16) !important; background: rgba(var(--ov,255,255,255),.03); }
