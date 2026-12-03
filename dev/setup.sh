@@ -10,7 +10,7 @@ cp "$R"/dev/tmp/rc/* /tmp/rc/
 cp "$R"/dev/livetest/*.* /home/claude/work/livetest/
 cp "$R"/dev/checks/*.py /home/claude/work/checks/
 A=/home/claude/src_ai/SeasonRecapAI/live
-cp $A/app.css $A/app.js $A/index.html /home/claude/work/livetest/
+cp $A/app.css $A/app.js $A/index.html $A/mod-*.js /home/claude/work/livetest/
 cp /tmp/live_keep.json /home/claude/work/livetest/live.json
 python3 /tmp/theme.py >/dev/null && cmp -s $A/app.css "$R/ai/SeasonRecapAI/live/app.css" && echo "theme pipeline reproduces app.css: OK" || echo "WARNING: generated app.css differs from the repository copy"
 (cd /home/claude/work/livetest && (setsid nohup python3 server.py 27027 season x >/tmp/srv.log 2>&1 &)); sleep 2

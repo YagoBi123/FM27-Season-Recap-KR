@@ -107,6 +107,49 @@ namespace SeasonReview
             return null;
         }
 
+        // ── v5.22 (GitHub #2): a model for the signed-in tools too (Claude Code, Codex, Gemini CLI) ──
+        private static readonly System.Text.RegularExpressions.Regex ModelName = new("^[A-Za-z0-9][A-Za-z0-9._:/\\-\\[\\]]{0,79}$");
+
+        /// <summary>The model picked for a tool in ⚙️ AI 고르기, or null (the tool's own default). Only plain model names pass.</summary>
+        public static string CliModel(string engine)
+        {
+            string m = Get(Load().Models, "cli-" + engine);
+            return m != null && ModelName.IsMatch(m) ? m : null;
+        }
+
+        /// <summary>" · gpt-5-codex" when a model is picked for the tool, else "".</summary>
+        internal static string CliModelTag(string engine) { try { var m = CliModel(engine); return m != null ? " · " + m : ""; } catch (Exception) { return ""; } }
+
+        /// <summary>The model the tool itself is set to (its own settings file), shown as "도구 설정: …"; null when unknown.</summary>
+        internal static string CliToolModel(string engine)
+        {
+            try
+            {
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (engine == "codex")
+                {
+                    string f = Path.Combine(home, ".codex", "config.toml");
+                    if (!File.Exists(f)) return null;
+                    foreach (var line in File.ReadLines(f))
+                    {
+                        var t = line.Trim();
+                        if (t.StartsWith("[")) break; // only the top-level model, not a profile's
+                        var m = Regex.Match(t, "^model\\s*=\\s*\"([^\"]+)\"");
+                        if (m.Success) return m.Groups[1].Value;
+                    }
+                    return null;
+                }
+                string json = engine == "claude" ? Path.Combine(home, ".claude", "settings.json") : engine == "gemini" ? Path.Combine(home, ".gemini", "settings.json") : null;
+                if (json == null || !File.Exists(json)) return null;
+                var j = JsonNode.Parse(File.ReadAllText(json, Encoding.UTF8));
+                var node = j?["model"];
+                if (node is JsonValue v) return (string)v;
+                if (node is JsonObject o && o["name"] is JsonValue n) return (string)n;
+            }
+            catch (Exception) { }
+            return null;
+        }
+
         internal static string UrlFor(Settings s, Provider p) => (Get(s?.Urls, p?.Id) ?? p?.BaseUrl ?? "").TrimEnd('/');
 
         /// <summary>True when the picked provider can be asked (a key where one is needed, an address).</summary>
@@ -301,7 +344,26 @@ namespace SeasonReview
             string text = Text(p, body, out string stop);
             if (string.IsNullOrWhiteSpace(text))
                 throw new InvalidOperationException(p.Label + " gave an empty answer (비어 있음)" + (stop != null ? " · " + stop : ""));
+            if (!Testing) { Tokens(p, body, out long inTok, out long outTok); AiUsage.Record(Label() + (Label().Contains(" · ") ? "" : " · " + ShortModel(model)), inTok, outTok, prompt, text); }
             return text;
+        }
+
+        /// <summary>True while ⚙️ AI 고르기 runs its one-line test (not counted as use).</summary>
+        [ThreadStatic] internal static bool Testing;
+
+        /// <summary>v5.22: the token counts the provider reported (-1 when it did not).</summary>
+        internal static void Tokens(Provider p, string body, out long inTok, out long outTok)
+        {
+            inTok = -1; outTok = -1;
+            try
+            {
+                var j = JsonNode.Parse(body);
+                long N(JsonNode n) => n is JsonValue v ? (long)(double)v : -1;
+                if (p.Kind == "anthropic") { var u = j?["usage"]; inTok = N(u?["input_tokens"]); outTok = N(u?["output_tokens"]); }
+                else if (p.Kind == "gemini") { var u = j?["usageMetadata"]; inTok = N(u?["promptTokenCount"]); outTok = N(u?["candidatesTokenCount"]); long th = N(u?["thoughtsTokenCount"]); if (outTok >= 0 && th > 0) outTok += th; }
+                else { var u = j?["usage"]; inTok = N(u?["prompt_tokens"]); outTok = N(u?["completion_tokens"]); }
+            }
+            catch (Exception) { inTok = -1; outTok = -1; }
         }
 
         /// <summary>The answer's text from each kind of reply.</summary>
@@ -424,8 +486,21 @@ namespace SeasonReview
                 ["provider"] = s.Provider ?? "",
                 ["ready"] = Ready(),
                 ["label"] = Label(),
-                ["cli"] = new JsonArray(AiEngines.All.Select(n => (JsonNode)new JsonObject { ["id"] = n, ["found"] = AiEngines.Find(n) != null }).ToArray()),
+                ["cli"] = new JsonArray(AiEngines.All.Select(n => (JsonNode)new JsonObject { ["id"] = n, ["found"] = AiEngines.Find(n) != null, ["model"] = Get(s.Models, "cli-" + n) ?? "", ["toolModel"] = CliToolModel(n) ?? "" }).ToArray()),
             };
+            // v5.22 (GitHub #2): which AI and model actually write now (자동 included), for "지금 쓰는 AI".
+            try
+            {
+                string picked = AiEngines.Pick(GetEngine());
+                if (picked != null)
+                {
+                    var pp = Find(s.Provider);
+                    o["using"] = picked;
+                    o["usingModel"] = picked == "api" ? (pp != null ? Get(s.Models, pp.Id) : null) ?? "자동"
+                        : CliModel(picked) ?? (CliToolModel(picked) is string tm ? tm + " (도구 설정)" : "도구 기본값");
+                }
+            }
+            catch (Exception) { }
             var arr = new JsonArray();
             foreach (var p in Providers)
             {
@@ -457,7 +532,20 @@ namespace SeasonReview
                 var s = Load();
                 string prov = Str(j, "provider");
                 if (prov != null) { var p = Find(prov); s.Provider = p != null ? p.Id : ""; }
-                var cur = Find(Str(j, "for") ?? s.Provider);
+                // v5.22 (GitHub #2): {for: "cli-codex", model} picks the model of a signed-in tool ("" = the tool's default).
+                string forId = Str(j, "for");
+                if (forId != null && forId.StartsWith("cli-", StringComparison.Ordinal) && AiEngines.All.Contains(forId.Substring(4)))
+                {
+                    string cm = Str(j, "model");
+                    if (cm != null)
+                    {
+                        cm = cm.Trim();
+                        if (cm.Length == 0) s.Models.Remove(forId);
+                        else if (ModelName.IsMatch(cm)) s.Models[forId] = cm;
+                        else return new JsonObject { ["error"] = "모델 이름에는 영문 · 숫자 · . - _ : / 만 쓸 수 있어요." }.ToJsonString();
+                    }
+                }
+                var cur = Find(forId ?? s.Provider);
                 if (cur != null)
                 {
                     string model = Str(j, "model"); if (model != null) { if (model.Trim().Length == 0) s.Models.Remove(cur.Id); else s.Models[cur.Id] = model.Trim(); }
@@ -506,7 +594,10 @@ namespace SeasonReview
                 string model = Str(j, "model"); if (string.IsNullOrWhiteSpace(model)) model = Get(s.Models, p.Id);
                 if (string.IsNullOrWhiteSpace(model)) model = PickModel(p, ListModels(p, url, key, 20));
                 if (model == null) return "{\"ok\":false,\"error\":\"쓸 수 있는 모델을 찾지 못했어요\"}";
-                string said = Call(p, url, key, model, "연결 시험이에요. 한국어로 아주 짧게, 축구 감독에게 응원 한마디만 해 주세요.", 60, default);
+                string said;
+                Testing = true;
+                try { said = Call(p, url, key, model, "연결 시험이에요. 한국어로 아주 짧게, 축구 감독에게 응원 한마디만 해 주세요.", 60, default); }
+                finally { Testing = false; }
                 return new JsonObject { ["ok"] = true, ["model"] = model, ["said"] = said.Length > 160 ? said.Substring(0, 160) + "…" : said, ["ms"] = (int)(DateTime.UtcNow - t0).TotalMilliseconds }.ToJsonString();
             }
             catch (Exception e) { return new JsonObject { ["ok"] = false, ["error"] = e.Message }.ToJsonString(); }

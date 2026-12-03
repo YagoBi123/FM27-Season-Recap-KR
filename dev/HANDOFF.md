@@ -18,6 +18,7 @@
 
 ## 올리는 방법
 1. `bash dev/sync-back.sh` (작업 트리 → 저장소)
+1-1. (2026-12-03부터, 출시 전 필수) **해상도 · 배율 점검**: `bash dev/setup.sh` → `python3 dev/checks/screens.py` (약 8분). 9개 조합(1366×768 · 1600×900 · 1920×1080 100/125/150% · 150% 기본 창 · 2560×1440 100/150% · 3840×2160)에서 모든 화면 · 안쪽 탭 · 시즌 결산 · 팝업을 열어 가로 스크롤 · 화면 밖 넘침 · 글자/내용 잘림 · 겹침 · 말줄임으로 거의 안 보이는 글자 · 화면 밖 팝업을 찾는다. `합계: 0`이어야 낸다. 결과 `/tmp/screens/report.md`, 화면별 프로필 비교 그림 `/tmp/screens/sheets/`. 밝은 테마는 `--theme light`, 글자 크기는 `--zoom 120`, 빠르게는 `--quick`. 일부러 잘라 둔 장식은 screens.py의 `IGNORE`에 이유와 함께 넣는다.
 2. (2026-12-03부터) 패치 노트는 손으로 쓰지 않는다: 고친 PR마다 `python3 tools/notes.py add ...` → 낼 때 `python3 tools/notes.py cut X` 가 `release-notes/vX.md` · title · 앱 데이터 · 버전 번호를 만든다 (`release-notes/README.md`). 예전 방식: `release-notes/vX.md`, `release-notes/vX.title.txt` 작성 (X = `ai/SeasonRecapAI/src/SeasonReview/SeasonReview.csproj`의 Version). 기본판은 4.x.y로 같이 올린다(csproj, 시작하기.txt, README.md 모두).
 3. 커밋 후 `git -c push.negotiate=true push origin main` → `.github/workflows/release.yml`이 zip 2개 + Setup exe를 만들어 Pre-release 생성(약 4~5분).
 4. `gh api repos/YagoBi123/FM27-Season-Recap-KR/releases?per_page=1`로 자산 3개 확인, `/releases/latest`가 그대로인지 확인.
@@ -32,6 +33,7 @@
 
 ## 검사
 - 연습용 서버: `/home/claude/work/livetest/server.py 27027`(자주 죽음 → curl로 확인 후 다시 띄움). 기준 데이터 `/tmp/live_keep.json`.
+- 해상도 · 배율: `python3 dev/checks/screens.py` (위 "올리는 방법 1-1"). 좁은 칸 대응은 미디어 쿼리보다 컨테이너 쿼리(`container-type: inline-size`)를 쓴다. 스카우팅 카드는 이미 `sccard` 컨테이너라 이름을 새로 붙이면 덮어써지니 그 이름을 쓴다.
 - `/tmp/runall.sh` → `/tmp/runall.txt` (`v52t`는 원래 시간 초과 — 무시. 나머지는 `ERR []` · `fails []` · `problems: 0`).
 - `python3 /home/claude/work/checks/deep_audit.py <폭> <dark|light>` (무시: `.rc-*`, `.col-art`, `.exmatch`, `.bf-v`, `.bf-rows`; 760에서 알려진 것: story `div > b x span`, trophy `.cabinet`).
 - `/tmp/rc/`: views.py(모든 화면 스크린샷), gaps.py(빈 공간 찾기), club2.py(경기 7번 치른 뒤 클럽하우스), prom.py, mk.py, six.py, tm.py, lab.py, lab2.py, now2.py, pop3.py, wnimg.py(패치 노트 그림 다시 찍기), rcsave.py. `k.py`는 낡았다(없어진 칸을 누름).
