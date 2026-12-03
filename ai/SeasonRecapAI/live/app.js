@@ -3671,15 +3671,17 @@
     + '<li><b>FM27을 먼저 꺼 주세요</b><span>게임이 켜져 있으면 모드 파일을 지울 수 없어요.</span></li>'
     + '<li><b>Windows 설정 → 앱 → 설치된 앱</b><span><b>Yagobi · 야고비 (FM27)</b> 옆 ⋯ → <b>제거</b>. 시작 메뉴의 <b>야고비 설치·관리</b> → <b>제거</b>로도 돼요.</span></li>'
     + '<li><b>목록에 없으면 (zip으로 설치한 경우)</b><span>FM27 폴더의 <code>BepInEx\\plugins\\SeasonRecapKR</code> · <code>SeasonRecapAI</code> 폴더와 <code>%LOCALAPPDATA%\\Programs\\Yagobi</code> 폴더를 지우면 끝이에요.</span></li>'
+    + '<li><b>기록까지 모두 지우려면</b><span>위에 더해 <code>%LOCALAPPDATA%\\Yagobi</code> · <code>SeasonRecapKR</code> 폴더, 문서의 <code>Sports Interactive\\Football Manager 27\\SeasonReviews-KO</code> 폴더, FM27 폴더의 <code>BepInEx\\SeasonRecap-logs</code> 폴더와 <code>BepInEx\\config\\fm27.seasonrecap.ko*.cfg</code> 파일을 지우세요.</span></li>'
     + '</ol><p class="diag-note">💾 FM27 게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로 남아요.</p>';
   function openUninstall() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
     var host = !!(window.chrome && window.chrome.webview);
     var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="야고비 삭제"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
       + '<h2>🗑️ 야고비 삭제</h2><p class="diag-lead">야고비 프로그램과 FM27 안의 야고비 모드를 지워요. <b>게임과 세이브는 건드리지 않아요.</b></p>'
-      + '<div id="unBody">' + (host ? '<p class="diag-lead">아래 버튼을 누르면 <b>야고비 설치·관리</b>의 제거 화면이 열리고 야고비 창은 닫혀요. 설정까지 지울지는 그 화면에서 고를 수 있어요.</p>'
-        + '<p class="diag-lead">⚠️ FM27이 켜져 있으면 먼저 꺼 주세요.</p>'
-        + '<div class="diag-steps"><button type="button" class="diag-go" id="unGo">🗑️ 삭제 화면 열기</button> <button type="button" class="diag-go ghost" id="unNo">취소</button></div>' : UNINSTALL_STEPS) + '</div>'
+      + '<div id="unBody">' + (host ? '<ol class="diag-steps">'
+        + '<li><b>🗑️ 프로그램만 지우기 (추천)</b><span>기록 · Y코인 · 카드 · 커리어 아카이브 · 설정은 남겨요. 다시 설치하면 그대로 이어져요.</span><button type="button" class="diag-go" id="unGo">🗑️ 프로그램만 지우기</button></li>'
+        + '<li><b>🧹 기록까지 모두 지우기</b><span>야고비가 만든 모든 것(시즌 결산 기록, Y코인 · 카드 · 아카이브, 설정, 캐시, 로그)을 지워요. <b>되돌릴 수 없어요.</b></span><button type="button" class="diag-go ghost" id="unAll">🧹 기록까지 모두 지우기</button></li>'
+        + '</ol><p class="diag-note">버튼을 누르면 <b>야고비 설치·관리</b>의 제거 화면이 고른 대로 열리고 야고비 창은 닫혀요. 거기서 한 번 더 확인해요.<br>⚠️ FM27이 켜져 있으면 먼저 꺼 주세요. <button type="button" class="diag-go ghost" id="unNo">취소</button></p>' : UNINSTALL_STEPS) + '</div>'
       + '</div></div>').firstChild;
     document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); window.yUninstall = null; };
@@ -3690,13 +3692,15 @@
     var manual = function (why) { var b = $('unBody'); if (b) b.innerHTML = '<p class="diag-lead">' + why + '</p>' + UNINSTALL_STEPS; };
     if (!host) return;
     $('unNo').onclick = close;
-    $('unGo').onclick = function () {
-      var b = $('unGo'); b.disabled = true; b.textContent = '⏳ 여는 중…';
+    var go = function (all) {
+      var b = $(all ? 'unAll' : 'unGo'); b.disabled = true; b.textContent = '⏳ 여는 중…'; var o = $(all ? 'unGo' : 'unAll'); if (o) o.disabled = true;
       var done = false;
       window.yUninstall = function (r) { done = true; if (r === 'ok') { var x = $('unBody'); if (x) x.innerHTML = '<p class="diag-lead">✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.</p>'; } else manual('이 PC에는 설치·관리 프로그램이 없어요 (zip으로 설치). 아래처럼 지우면 돼요.'); };
-      hostMessage('app:uninstall');
+      hostMessage(all ? 'app:uninstall:all' : 'app:uninstall');
       setTimeout(function () { if (!done) manual('삭제 화면을 열지 못했어요 (예전 야고비 프로그램). 아래처럼 지우면 돼요.'); }, 4000);
     };
+    $('unGo').onclick = function () { go(false); };
+    $('unAll').onclick = function () { go(true); };
   }
   function openDiag() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();

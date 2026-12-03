@@ -66,7 +66,7 @@ namespace YagobiManager
                 bool installed = Shell.AppInstalled || form.State.Edition != Edition.None;
                 form.Shown += (s, e) =>
                 {
-                    if (flag("--uninstall")) form.ShowUninstall();
+                    if (flag("--uninstall")) { form.PreferAll = flag("--all"); form.ShowUninstall(); }
                     else if (flag("--install") && form.State.GameProblem == null) form.StartInstall(value("--action") ?? "업데이트");
                     else if (installed && form.State.GameProblem == null) { form.ShowManage(); form.CheckOnline(); }
                     else form.ShowCheck();

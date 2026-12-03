@@ -54,11 +54,16 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ### 🗑️ 야고비 삭제 방법
 
-게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로 남아요. **FM27을 먼저 꺼 주세요.**
+두 가지 중에 고를 수 있어요. 어느 쪽이든 **FM27 게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로** 남아요. **FM27을 먼저 꺼 주세요.**
 
-1. **야고비 안에서**: ⚙ 설정 → ℹ️ 정보 · 도구 → **🗑️ 야고비 삭제** → **삭제 화면 열기** (v5.21.0부터)
-2. **Windows에서**: 설정 → 앱 → 설치된 앱 → **Yagobi · 야고비 (FM27)** 옆 ⋯ → **제거** (또는 시작 메뉴 **야고비 설치·관리** → **제거**)
-3. **목록에 없으면** (ZIP으로 설치한 경우): FM27 폴더의 `BepInEx\plugins\SeasonRecapKR` · `BepInEx\plugins\SeasonRecapAI` 폴더와 `%LOCALAPPDATA%\Programs\Yagobi` 폴더를 지우면 끝이에요. 바탕화면의 Yagobi 아이콘도 지워 주세요.
+| | 지우는 것 | 남는 것 |
+|---|---|---|
+| **🗑️ 프로그램만 지우기** (추천) | 야고비 프로그램 · FM27 안의 야고비 모드 · 바로가기 | 기록 · Y코인 · 카드 · 커리어 아카이브 · 설정 (다시 설치하면 그대로 이어져요) |
+| **🧹 기록까지 모두 지우기** | 위에 더해 야고비가 만든 모든 것: 시즌 결산 기록, Y코인 · 카드 · 아카이브, 설정, 캐시, 로그 | 없음 (되돌릴 수 없어요) |
+
+1. **야고비 안에서**: ⚙ 설정 → ℹ️ 정보 · 도구 → **🗑️ 야고비 삭제** → 둘 중 하나 고르기 (v5.21.0부터)
+2. **Windows에서**: 설정 → 앱 → 설치된 앱 → **Yagobi · 야고비 (FM27)** 옆 ⋯ → **제거** (또는 시작 메뉴 **야고비 설치·관리** → **제거**). 열리는 화면에서 둘 중 하나를 골라요.
+3. **목록에 없으면** (ZIP으로 설치한 경우): FM27 폴더의 `BepInEx\plugins\SeasonRecapKR` · `BepInEx\plugins\SeasonRecapAI` 폴더와 `%LOCALAPPDATA%\Programs\Yagobi` 폴더, 바탕화면의 Yagobi 아이콘을 지우면 끝이에요. 기록까지 지우려면 `%LOCALAPPDATA%\Yagobi` · `%LOCALAPPDATA%\SeasonRecapKR` 폴더, 문서의 `Sports Interactive\Football Manager 27\SeasonReviews-KO` 폴더, FM27 폴더의 `BepInEx\SeasonRecap-logs` 폴더와 `BepInEx\config\fm27.seasonrecap.ko*.cfg` 파일도 지우세요.
 
 <details><summary>ZIP으로 직접 설치하기 (고급)</summary>
 

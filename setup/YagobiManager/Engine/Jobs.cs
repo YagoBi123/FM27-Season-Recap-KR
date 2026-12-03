@@ -360,7 +360,7 @@ namespace YagobiManager.Engine
         public bool ReopenApp { get; private set; }
     }
 
-    /// <summary>Takes 야고비 off this PC. BepInEx stays (other mods use it); records stay unless asked.</summary>
+    /// <summary>Takes 야고비 off this PC. BepInEx, FM27 and its saves always stay; records (Y코인, cards, archive, reports) stay unless removeData/removeReports.</summary>
     internal static class Uninstaller
     {
         public static List<string> Run(string gameDir, bool removeData, bool removeReports)
@@ -385,6 +385,12 @@ namespace YagobiManager.Engine
                             Shell.TryDelete(f);
                         }
                     notes.Add("지움: 모드 설정");
+                    // jacob 12-03 "모두 삭제 = 야고비의 모든 것": the mod's logs and update staging in BepInEx too (never FM's own files)
+                    foreach (var name in new[] { "SeasonRecap-logs", "Yagobi-update" })
+                    {
+                        string f = Path.Combine(gameDir, "BepInEx", name);
+                        if (Directory.Exists(f)) { Shell.TryDeleteFolder(f); notes.Add("지움: BepInEx\\" + name); }
+                    }
                 }
             }
             foreach (var lnk in new[] { Path.Combine(Shell.Desktop, "Yagobi.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Yagobi.lnk") })
@@ -405,7 +411,7 @@ namespace YagobiManager.Engine
                 Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "Yagobi"));
                 Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "SeasonRecapKR"));
                 Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "FM27-SeasonRecap"));
-                notes.Add("지움: 야고비 설정 · 화면 캐시 · 빌드 도구");
+                notes.Add("지움: 야고비 설정 · Y코인 · 카드 · 화면 캐시 · 빌드 도구");
             }
             if (removeReports)
             {
