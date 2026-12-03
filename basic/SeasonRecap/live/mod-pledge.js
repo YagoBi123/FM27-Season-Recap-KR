@@ -91,6 +91,8 @@
     var c = s.cur; if (!c || c.done) return;
     var res = c.list.map(function (p) { var g = prog(final || d, p, true) || { state: 'fail' }; return { id: p.id, n: p.n, diff: p.diff, t: p.t, ok: g.state === 'ok', y: g.state === 'ok' ? p.y : 0 }; });
     var got = res.filter(function (x) { return x.ok; }).length, coins = res.reduce(function (a, x) { return a + x.y; }, 0);
+    // replay-v1 (v5.22): a season judged once already (the save was loaded back and played again) keeps its grade but pays nothing twice
+    var again = s.hist.some(function (h) { return h && h.season === c.season && h.club === d.club; }); if (again) { coins = 0; res.forEach(function (x) { x.y = 0; }); }
     var bold = res.filter(function (x) { return x.ok && x.diff === 'bold'; }).length;
     var grade = got === res.length ? (bold >= 2 ? 'S' : 'A') : got >= res.length - 1 && res.length > 1 ? 'B' : got ? 'C' : 'D';
     if (coins > 0 && Y.shop && Y.shop.grant) Y.shop.grant(coins, '감독 공약');

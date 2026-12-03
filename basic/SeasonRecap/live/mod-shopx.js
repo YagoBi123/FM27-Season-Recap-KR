@@ -164,6 +164,7 @@
 
   // ── wiring ────────────────────────────────────────────────
   Y.shop.__ext = {
+    qrPaid: function (id) { try { var s = X.shop(), Q = s && s.qr, day = String(id || '').split('|')[0].slice(0, 10); if (!Q || !day) return false; for (var k in Q.done) if (k.slice(0, 10) === day && Q.done[k] > 0) return true; } catch (e) { } return false; },
     looks: looksBar, piggy: piggy, dex: dexHtml, refund: refundHtml, sample: engrSample,
     reqOk: function (r) { var s = S(); if (!s) return false; if (/^engr:/.test(r)) { var E = engr(); return !!(E && E.got[r.slice(5)]); } if (/^dex:/.test(r)) return !!(s.dex && s.dex[r.slice(4).replace(/^(?!dx)/, 'dx_')]); return false; },
     reqTxt: function (r) { if (/^engr:lg/.test(r)) return '리그 우승을 한 뒤'; if (/^engr:cup/.test(r)) return '컵 대회 우승을 한 뒤'; if (/^engr:unb/.test(r)) return '리그를 무패로 우승한 뒤'; if (/^dex:dx\d/.test(r)) return '꾸미기 도감 ' + r.replace(/\D/g, '') + '%를 모은 뒤'; return '도감에서 이 종류를 다 모은 뒤'; }
@@ -238,6 +239,7 @@
     var s = X.shop(); if (!d || !s || !X.econ || (X.noPay && X.noPay())) return; var R = d.recent || [], today = String(d.gameDate || '').slice(0, 10); if (!R.length || !today) return;
     var Q = s.qr; if (!Q) { Q = s.qr = { from: today, done: {} }; save(s); return; }
     var seen = {}, sea = String(d.season || '').slice(0, 9) || '시즌', ch = 0; (s.log || []).forEach(function (l) { if (l && l.day) seen[String(l.day).slice(0, 10)] = 1; });
+    try { var FP = X.paid ? X.paid() : {}; Object.keys(FP).forEach(function (k) { seen[String(k).split('|')[0].slice(0, 10)] = 1; }); } catch (e) { }   // replay-v1: matches the chat settled on this save
     R.slice(0, 8).forEach(function (g) {
       var day = String(g && g.date || '').slice(0, 10), k = day + '|' + (g && g.opp); if (!day || day <= Q.from || day >= today || Q.done[k] != null) return;
       if (/친선|friendly/i.test(String(g.comp || '')) || seen[day]) { Q.done[k] = 0; ch = 1; return; }
@@ -248,7 +250,7 @@
       var y = Math.round(pay / X.CUR.per).toLocaleString('ko-KR');
       toast('⚡', '즉결 경기 정산 +' + y + ' Y코인', 'vs ' + g.opp + ' ' + (+g.gf || 0) + '-' + (+g.ga || 0) + ' · 즉결이라 경기 코인의 30%만 받아요. 직접 보면 후원과 결과 보너스까지 다 받아요.');
     });
-    var ks = Object.keys(Q.done); if (ks.length > 120) ks.sort().slice(0, ks.length - 120).forEach(function (x) { delete Q.done[x]; });
+    var ks = Object.keys(Q.done); if (ks.length > 400) ks.sort().slice(0, ks.length - 120).forEach(function (x) { delete Q.done[x]; });
     if (ch) save(s);
   }
   M.qrTick = qrTick;
