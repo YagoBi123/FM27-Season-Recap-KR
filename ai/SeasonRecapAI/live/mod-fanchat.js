@@ -1678,7 +1678,7 @@
     ['oracle', '🔮', '예언자', '승부 예측 3번 연속 맞히기', 2500],
     ['nil', '😴', '노잼 축구', '0-0으로 비기기', 300],
     ['trophy', '🏆', '트로피를 들다', '대회에서 우승하기', 3000],
-    ['hall', '🏛️', '명예의 전당', '시즌 덱이 명예의 전당에 오르기', 1500]
+    ['hall', '🏛️', '덱 기록실 입성', '시즌 덱이 덱 기록실에 오르기', 1500]
   ];
   // 🏆 도전 업적 (jacob 2026-12-02): hard feats, funny/bittersweet ones, all read from the match's own record.
   // Shown with their conditions so there is something to chase. Pay by rarity (× club size like the rest); again later 25%, 5 a season.

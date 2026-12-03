@@ -7994,3 +7994,55 @@ html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="ligh
   .sbx-co .co-box > .co-b > b { padding-right: 26px; min-width: 0; }
   .sbx-co .co-box > .co-b > p { grid-column: 1 / -1; margin: 0; }
 }
+/* merge K (next major): 업적 › 🎯 목표 — one list for 공약 · 트랙 · 챌린지 · 미션 · 업적 · 이정표 · 체크 */
+#view-ach .cols.gl-row { grid-template-columns: minmax(250px, .75fr) minmax(0, 2.25fr); align-items: start; }
+#view-ach .cols.gl-row.solo { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1279.98px) { #view-ach .cols.gl-row { grid-template-columns: minmax(0, 1fr); } }
+.glcard { container-type: inline-size; }
+.glcard > h3 small { white-space: normal; }
+.gl-sc { margin: 0 0 8px; }
+.gl-sc button b { font-weight: 900; margin-left: 2px; opacity: .85; }
+.gl-list { display: grid; }
+.gl-r { display: grid; grid-template-columns: 82px minmax(0, 1fr) minmax(150px, 210px) 118px 64px; gap: 12px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--line); min-height: 42px; }
+.gl-r:first-child { border-top: 0; }
+.gl-r[data-pid] { cursor: pointer; }
+.gl-b { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px; font-size: 12px; font-weight: 800; white-space: nowrap; background: rgba(148,163,184,.14); color: var(--ink); }
+.gs-pledge .gl-b { background: rgba(240,178,60,.16); color: #f6c66a; } .gs-track .gl-b { background: rgba(79,141,255,.16); color: #8db7ff; }
+.gs-chal .gl-b { background: rgba(181,140,255,.18); color: #cdb2ff; } .gs-mis .gl-b { background: rgba(63,191,127,.16); color: #7fe0ae; }
+.gs-mile .gl-b { background: rgba(148,163,184,.16); color: #cbd5e1; } .gs-ach .gl-b { background: rgba(232,197,71,.14); color: #f0d77a; } .gs-chk .gl-b { background: rgba(45,212,191,.14); color: #6ee7d8; }
+.gl-n { min-width: 0; display: grid; gap: 1px; }
+.gl-n b { font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-n b em { font-style: normal; color: var(--acc); }
+.gl-n small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-p { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-width: 0; }
+.gl-p .bar { margin: 0; height: 7px; }
+.gl-p em { font-style: normal; font-size: 12.5px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.gl-p em.gl-tx { grid-column: 1 / -1; color: var(--muted); font-weight: 700; }
+.gs-pledge .gl-p .bar i { background: #f0b23c; } .gs-track .gl-p .bar i { background: #4f8dff; } .gs-chal .gl-p .bar i { background: #b58cff; } .gs-mis .gl-p .bar i { background: #3fbf7f; } .gs-mile .gl-p .bar i { background: #94a3b8; }
+.gl-w { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 4px; }
+.gl-a { justify-self: end; } .gl-a .ghost { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+.gl-ok { font-style: normal; font-weight: 900; color: #3fbf7f; }
+.gl-r.st-ok { opacity: .72; } .gl-r.st-fail { opacity: .55; } .gl-r.st-fail .gl-p em { color: #ff7a6b; }
+.gl-r.st-risk .gl-p em { color: #f6c66a; }
+.gl-r.idle .gl-n b { color: var(--muted); }
+.gl-chf { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.gl-chf > summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--muted); list-style: none; }
+.gl-chf > summary::-webkit-details-marker { display: none; }
+.gl-chf > summary::before { content: '▸ '; } .gl-chf[open] > summary::before { content: '▾ '; }
+.gl-chf > .card { margin: 8px 0 0; border: 0; padding: 0; background: none; box-shadow: none; }
+.gl-chf > .card > h3 { display: none; }
+@container (max-width: 640px) {
+  .gl-r { grid-template-columns: 74px minmax(0, 1fr) 64px; row-gap: 4px; }
+  .gl-r > .gl-p { grid-column: 2 / 3; grid-row: 2; } .gl-r > .gl-w { grid-column: 3 / 4; grid-row: 2; justify-self: end; } .gl-r > .gl-a { grid-column: 3 / 4; grid-row: 1; }
+}
+/* dashboard: the three closest goals on top of the checklist */
+.gl-top3 { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid var(--line); display: grid; gap: 4px; }
+.gl-top3 h4 { margin: 0 0 2px; font-size: 12.5px; font-weight: 800; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.gl-t { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.gl-t i { font-style: normal; } .gl-t span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gl-t span em { font-style: normal; color: var(--acc); } .gl-t b { font-weight: 900; white-space: nowrap; }
+:root[data-theme="light"] .gs-pledge .gl-b { color: #8a5a00; } :root[data-theme="light"] .gs-track .gl-b { color: #1f4fb8; } :root[data-theme="light"] .gs-chal .gl-b { color: #5b34b8; }
+:root[data-theme="light"] .gs-mis .gl-b { color: #15703f; } :root[data-theme="light"] .gs-mile .gl-b { color: #334155; } :root[data-theme="light"] .gs-ach .gl-b { color: #7a5f00; } :root[data-theme="light"] .gs-chk .gl-b { color: #0f6b60; }
+#view-ach .gl-left { display: grid; gap: 14px; align-content: start; min-width: 0; } #view-ach .gl-left > .card { margin: 0; }
+.gs-ach .gl-p .bar i { background: #e8c547; } .gs-chk .gl-p .bar i { background: #2dd4bf; }
+.gl-r.st-ok, .gl-r.st-fail { opacity: 1; } .gl-r.st-fail .gl-n b, .gl-r.st-ok .gl-n b { color: var(--muted); } .gl-r.st-fail .gl-p em { color: #ff8a7a; } :root[data-theme="light"] .gl-r.st-fail .gl-p em { color: #b42318; }
+.gl-r.st-fail .gl-p .bar i, .gl-r.st-ok .gl-p .bar i { filter: saturate(.6); }
