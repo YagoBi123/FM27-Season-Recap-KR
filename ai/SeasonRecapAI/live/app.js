@@ -10021,7 +10021,9 @@
     Object.keys(claim).forEach(function (num) {
       var ps = claim[num], hs0 = C[num] || [], last0 = hs0[hs0.length - 1];
       // tidy what the old bug left behind: the same two names over and over within one season
-      if (hs0.length > 2) { var seen0 = {}, out0 = []; hs0.forEach(function (h) { var k0 = h.n + '|' + (h.from || ''); if (seen0[k0]) { Object.keys(h.seas || {}).forEach(function (q) { seen0[k0].seas[q] = h.seas[q]; }); return; } seen0[k0] = h; out0.push(h); }); if (out0.length !== hs0.length) { C[num] = out0; last0 = out0[out0.length - 1]; if (last0) delete last0.left; } }
+      // v5.21.2 (임대 · 군 복무에서 시즌 중 복귀): A → B → A in one season is real, so the LATEST stint of each player is kept
+      // (it kept the first, the returning player then looked new on every refresh and the notice came back each time).
+      if (hs0.length > 2) { var seen0 = {}, out0 = []; hs0.slice().reverse().forEach(function (h) { var k0 = (h.id != null ? 'id' + h.id : h.n) + '|' + (h.from || ''); if (seen0[k0]) { Object.keys(h.seas || {}).forEach(function (q) { if (!seen0[k0].seas[q]) seen0[k0].seas[q] = h.seas[q]; }); return; } seen0[k0] = h; out0.unshift(h); }); if (out0.length !== hs0.length) { C[num] = out0; last0 = out0[out0.length - 1]; } }
       var keep = last0 && ps.filter(function (p) { return shSame(last0, p); })[0];
       held[num] = cleanName((keep || ps.slice().sort(function (x, y) { return (y.minutes || 0) - (x.minutes || 0) || (y.apps || 0) - (x.apps || 0); })[0]).name);
     });
