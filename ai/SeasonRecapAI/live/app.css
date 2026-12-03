@@ -9709,3 +9709,39 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .ycard.sm .yc-med i { width: 13px; height: 13px; font-size: 7px; } .ycard.sm .yc-med { min-height: 13px; gap: 2px; } .ycard.sm .yc-med i b { display: none; }
 
 .pk-medrow span small { opacity: .7; margin-left: 3px; font-weight: 600; }
+/* v5.22 level-up strip: fewer, roomier tiles (jacob 12-03 20:32 "너무 어지럽다") */
+.lvup-strip { padding: 10px 14px; } .lvup-strip > b { margin-bottom: 8px; }
+.lvup-strip > div { gap: 12px 16px; }
+.lvup-it { gap: 9px; padding: 6px 14px 6px 6px; border-radius: 12px; min-width: 190px; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.08); }
+.lvup-it .face, .lvup-it .initials { width: 30px; height: 30px; }
+.lvup-it i { flex: 1; font-size: 12.5px; } .lvup-it i small { font-size: 10.5px; margin-top: 1px; }
+.lvup-it u { display: flex; gap: 5px; align-items: baseline; font-size: 12px; white-space: nowrap; } .lvup-it u s { text-decoration: none; color: var(--muted); font-weight: 700; } .lvup-it u b { color: #fde68a; font-weight: 900; }
+/* XP bar under a pack card sits in the flow, not over the next row */
+.pack-box .yflip { margin-bottom: 34px; }
+.pk-xp { bottom: -30px; font-size: 10px; } .pk-xp > i { height: 5px; }
+.pk-abs { margin-top: 10px; }
+
+/* ══ v5.22 CALM PASS (jacob 12-03 20:33 "너무 정신없어 · 화려한 건 좋은데 촌스러운 건 별로"): one idea per level, no stacked
+   ornaments. Out: laurels, wings, corner gems, ruby/sapphire studs, the diamond under the name, emoji family blobs, chain rails,
+   busy background patterns. In: clean metal frames (thin double line), a refined ring around the face, finish (brushed → gold
+   → holo foil → black-gold) carries the level. */
+.ycard .yc-face::before, .ycard .yc-face::after { content: none !important; }
+.ycard .yc-gem, .ycard .yc-dia, .ycard .yc-crown { display: none !important; }
+.ycard .yc-lvf::before { background: none !important; }
+.ycard .yc-fam { display: none !important; }
+.ycard.lv2 .yc-lvf { background: linear-gradient(160deg, rgba(255,255,255,.07), transparent 40%) !important; box-shadow: inset 0 0 0 2px rgba(226,232,240,.85), inset 0 0 0 4px rgba(15,23,42,.55), inset 0 0 0 5px rgba(203,213,225,.35) !important; }
+.ycard.lv2 .yc-face .face, .ycard.lv2 .yc-face .initials { border-color: #e2e8f0; box-shadow: 0 0 0 1.5px #94a3b8, 0 4px 10px rgba(0,0,0,.35) !important; }
+.ycard.lv3 .yc-lvf { background: linear-gradient(165deg, rgba(253,230,138,.12), transparent 45%) !important; box-shadow: inset 0 0 0 2px #f5c542, inset 0 0 0 4px rgba(40,24,0,.6), inset 0 0 0 5px rgba(253,230,138,.55) !important; }
+.ycard.lv3 .yc-face .face, .ycard.lv3 .yc-face .initials { border-color: #fde68a; box-shadow: 0 0 0 2px #b7791f, 0 4px 12px rgba(0,0,0,.4) !important; }
+.ycard.lv4 .yc-lvf { mix-blend-mode: normal !important; background: linear-gradient(125deg, rgba(244,114,182,.10), rgba(56,189,248,.10) 35%, rgba(163,230,53,.07) 60%, rgba(196,181,253,.12)) !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.9), inset 0 0 0 4px rgba(30,27,75,.55), inset 0 0 0 5px rgba(196,181,253,.6) !important; }
+.ycard.lv4 .yc-face .face, .ycard.lv4 .yc-face .initials { border-color: #fff; box-shadow: 0 0 0 2px #a78bfa, 0 0 10px rgba(196,181,253,.45) !important; }
+.ycard.lv5 .yc-lvf { background: radial-gradient(ellipse 80% 40% at 50% 0, rgba(253,230,138,.22), transparent 70%) !important; box-shadow: inset 0 0 0 2px #e9c46a, inset 0 0 0 4px #000, inset 0 0 0 5px rgba(233,196,106,.5) !important; }
+.ycard.lv5 .yc-face .face, .ycard.lv5 .yc-face .initials { border-color: #fde68a; box-shadow: 0 0 0 2px #8a6a1f, 0 0 14px rgba(251,191,36,.35) !important; }
+.ycard.lv5 .yc-art { color: rgba(253,230,138,.06) !important; }
+.ycard .yc-art { opacity: .35; }
+/* families: shape only, quiet details */
+.ycard.fam-match .yc-famx { background: linear-gradient(115deg, transparent 0 62%, rgba(255,237,213,.06) 62% 64%, transparent 64%) !important; }
+.ycard.fam-streak .yc-famx::before, .ycard.fam-streak .yc-famx::after { width: 0; background: none !important; border-left: 1px solid rgba(254,202,202,.45); box-shadow: 3px 0 0 rgba(254,202,202,.18); }
+.ycard.fam-streak .yc-famx::before { left: 5px; } .ycard.fam-streak .yc-famx::after { right: 8px; }
+.ycard.fam-moment .yc-famx { border-top-color: rgba(243,232,255,.22) !important; }
+.ycard.fam-club .yc-famx { box-shadow: inset 0 0 0 1px rgba(245,236,214,.35) !important; }
