@@ -14,8 +14,11 @@
 
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: +c.ovn >= 3 && +c.ovn <= 28 ? Math.round(+c.ovn) : 14, speed: c.speed || 'mid', troll: c.troll !== false, rival: c.rival !== false, don: c.don !== false }; }
-  function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c); }
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: +c.ovn >= 3 && +c.ovn <= 28 ? Math.round(+c.ovn) : 14, speed: c.speed || 'mid', troll: c.troll !== false, rival: c.rival !== false, don: c.don !== false }; }
+  function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c);
+    // v5.21.1: the chat's own "경기 화면 위 보기 / 안 보기" is the same switch as 설정 › 경기 중 화면 › 숫자 줄 · 팬 채팅 (it only fed the panel, so 보기 showed nothing while that one was off).
+    if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
+  }
 
   // ── helpers ──
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -880,6 +883,7 @@
     + '.fc-empty{color:var(--muted);font-size:12.5px;text-align:center;margin:30px 10px}'
     + '.fc-set{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:10px 12px;border-top:1px solid var(--hair);background:var(--soft);font-size:12px}.fc-set label{color:var(--muted);font-weight:700}.fc-seg{display:flex;gap:4px}.fc-seg button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 6px;font-size:12px}.fc-seg button.on{background:rgba(var(--acc-rgb),.22);border-color:var(--acc);font-weight:800}.fc-offb{grid-column:1/-1}'
     + '.fc.off .fc-hd{border:0}.fc-onb{margin-left:auto}'
+    + '.fc-body:has(>.fc-alw){display:flex;flex-direction:column}.fc-body>.fc-alw{flex:none;position:relative;z-index:2}.fc-body>.fc-alw:empty{display:none}.fc-body>.fc-alw>.fc-al{position:relative!important;top:auto!important;left:auto!important;right:auto!important;margin:6px 10px 2px}.fc-body:has(>.fc-alw)>.fc-list{flex:1 1 0;min-height:0;height:auto}'   /* al-flow-v1 */
     + '.fc-body{position:relative}.fc-al{position:absolute;z-index:2;top:8px;left:10px;right:10px;display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:11px;background:linear-gradient(135deg,#2a1f08,#1b1406);border:1px solid rgba(251,191,36,.6);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 18px rgba(251,191,36,.18);animation:fcAl 7s ease both}.fc-al>i{font-style:normal;font-size:26px}.fc-al b{display:block;font-size:13px;color:#fde68a}.fc-al em{display:block;font-style:normal;font-weight:900;font-size:16px;color:#fbbf24}.fc-al span{display:block;font-size:12.5px;color:#f3f4f6}'
     + '.fc-al.big{border-color:#c084fc;background:linear-gradient(135deg,#2b1640,#1a1206);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 24px rgba(192,132,252,.35)}.fc-al.sub{border-color:rgba(96,165,250,.6);background:linear-gradient(135deg,#0f1d33,#0b1220)}.fc-al.sub em{color:#93c5fd}.fc-al.sub b{color:#dbeafe}'
     + '@keyframes fcAl{0%{opacity:0;transform:translateX(40px)}6%{opacity:1;transform:none}90%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}'
@@ -1363,14 +1367,25 @@
         + '<button type="button" class="yst-go" data-ystx="1" data-hub="' + (cards.length ? 'cards' : 'yach') + '">🎁 컬렉션에서 보기 ›</button></div>';
     } catch (e) { return ''; }
   }
-  Y.pmSettleWaiting = function () { try { var L = lastSet(); return !!(L && (!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
+  // pm-flow-v2: shown/closed per settlement in its own key (the fan club copy can be written back by the other window)
+  var SEEN_K = 'yagobi.settleseen'; function stKey(L) { return L ? String(L.id || '') + '@' + (L.at || 0) : ''; }
+  function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L)); } catch (e) { return false; } }
+  function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}; if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; Y.saveJson(SEEN_K, o); } catch (e) { } }
+  function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L) && o.closed); } catch (e) { return false; } }
+  var ST_WAIT = 0, HOLD0 = 0, HOLD_ID = '';
+  Y.pmSettleWaiting = function () { try { var L = lastSet(); return !!(L && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
+  Y.pmSettleHold = function () { try {   // true while this match's settlement is on its way or waiting to be shown
+    if (!cfg().on) return false; if (document.getElementById('ysk-settle') || Y.pmSettleWaiting()) return true;
+    var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !(m.done || (m.live && (Y.mcMinute ? Y.mcMinute(m) || 0 : 0) >= 90))) { HOLD0 = 0; return false; }
+    var id = [m.date, m.home, m.away].join('|'); fcFresh(); var L = lastSet(); if (L && L.id === id) return false;
+    if (HOLD_ID !== id) { HOLD_ID = id; HOLD0 = Date.now(); } return Date.now() - HOLD0 < 40000; } catch (e) { return false; } };
   Y.pmSettleGo = function () { try { if (Y.pmSettleWaiting()) setShow(true); } catch (e) { } };
   function settleBar(el) { el = el || document.getElementById('ysk-settle'); if (!el) return; var q = Y.pmWaiting ? Y.pmWaiting() : 0, b = el.querySelector('.pm-bar'); if (!q && !b) return;   // pm-count-v1: live count
     if (!b) { var c0 = el.querySelector('.yst-c') || el.firstElementChild || el; b = document.createElement('div'); b.className = 'pm-bar'; c0.insertBefore(b, c0.firstChild);
       b.onclick = function (e) { var a = e.target.closest('.pm-all'), n = e.target.closest('.pm-next'); if (!a && !n) return; e.stopPropagation(); if (a && Y.pmClear) Y.pmClear(); Y.pmBase = a ? 0 : 1; setShow(false); }; }
     var h = '<span>경기 뒤 소식 <b>1</b> / ' + (q + 1) + '</span>' + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
     if (b.__h !== h) { b.innerHTML = h; b.__h = h; } }
-  function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
+  function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) { el.remove(); if (L) stMark(L, true); if (Y.pmWaiting && Y.pmWaiting() && !Y.pmBase) Y.pmBase = 1; } return; } stMark(L, false); /* pm-flow-v2 */ if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
     settleBar(el); L.seen = 1; fcSave(true); }
   // settle-fast-v1: a settlement written by the other window (the game-screen one leads while FM is in front) is read in
   var FRESH_AT = 0; function fcFresh() { var now = Date.now(); if (now - FRESH_AT < 3000 || !FC || !FC_KEY) return; FRESH_AT = now;
@@ -1382,8 +1397,8 @@
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
     if (m && m.live && !ft) return; fcSync(d); fcFresh(); try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (L.club && d && d.club && L.club !== d.club) { if (el) el.remove(); return; }   // wallet-v3: never another club's result
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
-    if (talk) { if (el) { el.remove(); L.wait = 1; } return; }
-    if ((!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } L.wait = 0; L.pend = 0; setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)
+    if (talk) { if (el) { el.remove(); ST_WAIT = 1; } return; }
+    if ((!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } ST_WAIT = 0; L.wait = 0; L.pend = 0; setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)
   } catch (e) { } }, 1500);
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
   function shApply() {
