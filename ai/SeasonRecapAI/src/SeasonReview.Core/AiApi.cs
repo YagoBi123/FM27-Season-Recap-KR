@@ -117,6 +117,38 @@ namespace SeasonReview
             return !p.NeedsKey || KeyFor(s, p, out _) != null;
         }
 
+        /// <summary>
+        /// v5.19.5: for 자동 only. A picked AI on the person's own PC (Ollama, LM Studio) counts only while its
+        /// server answers; otherwise 자동 kept sending every request to a closed localhost:1234 and failed each time.
+        /// </summary>
+        public static bool ReadyForAuto()
+        {
+            if (!Ready()) return false;
+            var s = Load(); var p = Find(s.Provider);
+            return p == null || !p.Local || LocalUp(UrlFor(s, p));
+        }
+
+        private static readonly Dictionary<string, (DateTime At, bool Up)> UpCache = new();
+
+        /// <summary>True when something listens at the address (a quick connect, remembered for 20 seconds).</summary>
+        internal static bool LocalUp(string url)
+        {
+            if (Fake != null) return true;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+            string k = uri.Host + ":" + uri.Port;
+            lock (UpCache) if (UpCache.TryGetValue(k, out var c) && (DateTime.UtcNow - c.At).TotalSeconds < 20) return c.Up;
+            bool up = false;
+            try
+            {
+                using var tcp = new System.Net.Sockets.TcpClient();
+                var t = tcp.ConnectAsync(uri.Host, uri.Port);
+                up = t.Wait(700) && tcp.Connected;
+            }
+            catch (Exception) { up = false; }
+            lock (UpCache) UpCache[k] = (DateTime.UtcNow, up);
+            return up;
+        }
+
         /// <summary>"Gemini API", "Ollama", … for the page and the report's bylines.</summary>
         public static string Label()
         {
@@ -190,13 +222,23 @@ namespace SeasonReview
             string key = KeyFor(s, p, out _);
             if (p.NeedsKey && key == null) throw new InvalidOperationException("401 unauthorized: " + p.Label + " API 키가 없어요 (⚙️ AI 고르기에서 넣어 주세요)");
             string model = Get(s.Models, p.Id);
-            if (model == null)
+            try
             {
-                model = PickModel(p, ListModels(p, url, key, 30, cancel));
-                if (model == null) throw new InvalidOperationException("404: " + p.Label + "에서 쓸 수 있는 모델을 찾지 못했어요 (⚙️ AI 고르기에서 모델을 골라 주세요)");
-                try { var s2 = Load(); s2.Models[p.Id] = model; Store(s2); } catch (Exception) { }
+                if (model == null)
+                {
+                    model = PickModel(p, ListModels(p, url, key, 30, cancel));
+                    if (model == null) throw new InvalidOperationException("404: " + p.Label + "에서 쓸 수 있는 모델을 찾지 못했어요 (⚙️ AI 고르기에서 모델을 골라 주세요)");
+                    try { var s2 = Load(); s2.Models[p.Id] = model; Store(s2); } catch (Exception) { }
+                }
+                return Call(p, url, key, model, prompt, timeoutSeconds, cancel);
             }
-            return Call(p, url, key, model, prompt, timeoutSeconds, cancel);
+            catch (InvalidOperationException e) when (p.Local && e.Message.StartsWith("network error", StringComparison.Ordinal))
+            {
+                // The AI on this PC is not running: say which one and what to do, not only "connection refused".
+                string name = p.Label.Replace(" (내 PC)", ""), at = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host + ":" + u.Port : url;
+                throw new InvalidOperationException("network error (연결 실패): 내 PC의 " + name + "(" + at + ")가 꺼져 있어요. "
+                    + name + "을(를) 켜고 서버를 시작하거나, ⚙️ AI 고르기에서 다른 AI를 골라 💾 저장해 주세요.", e);
+            }
         }
 
         internal static string Call(Provider p, string url, string key, string model, string prompt, int timeoutSeconds, CancellationToken cancel)

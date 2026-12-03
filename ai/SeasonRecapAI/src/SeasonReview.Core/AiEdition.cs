@@ -562,7 +562,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             if (All.Contains(wanted)) return Find(wanted) != null ? wanted : null;
             // v5.19: an AI the person reaches with an API key (or one on their own PC), picked in ⚙️ AI 고르기.
             if (wanted == "api") return AiApi.Ready() ? "api" : null;
-            return All.FirstOrDefault(name => Find(name) != null) ?? (AiApi.Ready() ? "api" : null);
+            return All.FirstOrDefault(name => Find(name) != null) ?? (AiApi.ReadyForAuto() ? "api" : null);
         }
 
         /// <summary>Full path of the tool's program or script, or null when it is not installed.</summary>
