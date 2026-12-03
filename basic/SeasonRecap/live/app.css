@@ -10145,3 +10145,22 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
   .pitch-side .ps-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pitch-side .ps-cards > span:nth-child(n+4) { display: none; }
 }
+/* v5.23 page-tidy 4: in-match flow row 1251–1700 — no empty slot: 3 small charts on row 2, the last 2 share row 3 */
+@media (min-width: 1251px) and (max-width: 1700px) {
+  .mtc-flowrow.two:has(.msr-w):not(.has-slot) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .mtc-flowrow.two:has(.msr-w):not(.has-slot) > div:nth-child(n+2) { grid-column: span 2; }
+  .mtc-flowrow.two:has(.msr-w):not(.has-slot) > div:nth-child(5):nth-last-child(2), .mtc-flowrow.two:has(.msr-w):not(.has-slot) > div:nth-child(6):last-child { grid-column: span 3; }
+  .mtc-flowrow.two:has(.msr-w):not(.has-slot) > div:nth-child(5):last-child { grid-column: span 6; }
+}
+/* v5.23 page-tidy 4: fan chat tabs never wrap letter by letter on a narrow chat column (1366) */
+.card.fc { container-type: inline-size; }
+.card.fc .fc-tabs { flex-wrap: nowrap; align-items: center; min-width: 0; }
+.card.fc .fc-tabs button { white-space: nowrap; flex: none; }
+.card.fc .fc-tabs .fc-shopb { margin-left: auto; }
+@container (max-width: 300px) {
+  .card.fc .fc-tabs { padding-left: 6px; padding-right: 6px; } .card.fc .fc-tabs button { padding: 5px 7px 6px; }
+  .card.fc .fc-tabs .fc-shopb { font-size: 0; padding: 4px 6px; }
+  .card.fc .fc-tabs .fc-shopb::before { content: '🛍'; font-size: 13px; margin-right: 3px; }
+  .card.fc .fc-tabs .fc-shopb b { font-size: 12px; }
+}
+@container (max-width: 250px) { .card.fc .fc-tabs button { padding: 5px 5px 6px; } .card.fc .fc-tabs { gap: 0; } }
