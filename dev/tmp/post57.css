@@ -7510,3 +7510,69 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 #toasts .tf-hide { display: none !important; }
 #toasts .tf-pill { justify-self: end; border: 1px solid var(--line, #2a3446); background: var(--card, #121a28); color: var(--muted, #9aa6b8); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; }
 #toasts .tf-pill:hover { color: var(--text, #e8eef7); }
+/* ── v5.23 🐞 피드백 (fb-v1) · 💾 세이브별 자동 백업 (bk-auto-v1) ── */
+.top .fbbtn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px 6px 10px; border-radius: 999px; border: 1px solid rgba(var(--acc-rgb), .75); background: rgba(var(--acc-rgb), .16); color: var(--ink); font-size: 13px; font-weight: 900; cursor: pointer; line-height: 1; white-space: nowrap; }
+.top .fbbtn i { font-style: normal; font-size: 14px; }
+.top .fbbtn:hover, .top .fbbtn.on { background: rgba(var(--acc-rgb), .3); border-color: rgba(var(--acc-rgb), 1); }
+.fb-pop { position: fixed; z-index: 9100; width: 340px; max-width: calc(100vw - 16px); padding: 12px 14px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 18px 48px rgba(0, 0, 0, .45); display: grid; gap: 9px; }
+.fb-pop::before { content: ''; position: absolute; top: -6px; left: calc(50% - 6px); width: 10px; height: 10px; background: var(--panel); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+.fb-hd { display: flex; align-items: center; justify-content: space-between; }
+.fb-hd b { font-size: 15px; }
+.fb-x { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: 12px; }
+.fb-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.fb-kinds button { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 4px; border-radius: 9px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .03); color: var(--muted); font-weight: 800; font-size: 12.5px; cursor: pointer; }
+.fb-kinds button i { font-style: normal; }
+.fb-kinds button.on { border-color: rgba(var(--acc-rgb), .9); background: rgba(var(--acc-rgb), .18); color: var(--ink); }
+.fb-pop textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; max-height: 200px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; }
+.fb-pop textarea:focus { outline: 2px solid rgba(var(--acc-rgb), .6); outline-offset: 0; }
+.fb-opt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); }
+.fb-opt em { font-style: normal; color: var(--faint); }
+.fb-send { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; border-radius: 10px; border: 0; background: rgba(var(--acc-rgb), .95); color: var(--cffffff, #fff); font-weight: 900; font-size: 14px; cursor: pointer; }
+.fb-send kbd { font: inherit; font-size: 10.5px; font-weight: 700; opacity: .75; padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(var(--ov, 255, 255, 255), .35); }
+.fb-send:disabled { opacity: .65; cursor: default; }
+.fb-ghost { padding: 10px; border-radius: 10px; border: 1px solid rgba(var(--acc-rgb), .7); background: transparent; color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.fb-acts { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.fb-note { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.fb-lead { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.fb-lead code { font-size: 11.5px; padding: 1px 4px; border-radius: 4px; background: rgba(var(--ov, 255, 255, 255), .07); }
+.fb-done { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; background: rgba(var(--acc-rgb), .1); border: 1px solid rgba(var(--acc-rgb), .35); }
+.fb-done > i { font-style: normal; font-size: 22px; }
+.fb-done span { display: grid; gap: 2px; min-width: 0; }
+.fb-done b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-done em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+.bk-auto { margin: 0 0 14px; padding: 12px 12px 10px; border-radius: 12px; border: 1px solid rgba(var(--acc-rgb), .4); background: rgba(var(--acc-rgb), .06); }
+.bk-auto:empty { display: none; }
+.bka-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; margin-bottom: 8px; }
+.bka-head > b { font-size: 15px; }
+.bka-head > span { grid-column: 1; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.bka-head code { font-size: 11.5px; padding: 0 4px; border-radius: 4px; background: rgba(var(--ov, 255, 255, 255), .07); }
+.bka-acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+.bka-acts .diag-go { padding: 7px 11px; font-size: 13px; }
+.bka-empty { margin: 4px 0 2px; font-size: 12.5px; color: var(--muted); }
+.bka-save { margin-top: 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.bka-save.cur { border-color: rgba(var(--acc-rgb), .55); }
+.bka-save > summary { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; cursor: pointer; list-style: none; }
+.bka-save > summary::-webkit-details-marker { display: none; }
+.bka-save > summary::before { content: '▸'; color: var(--faint); font-size: 11px; }
+.bka-save[open] > summary::before { content: '▾'; }
+.bka-save > summary b { font-size: 13.5px; }
+.bka-save > summary em { margin-left: auto; font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.bka-now { font-style: normal; font-size: 10.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px; background: rgba(var(--acc-rgb), .9); color: var(--cffffff, #fff); }
+.bka-list { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 4px; }
+.bka-row { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(var(--ov, 255, 255, 255), .03); }
+.bka-k { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: rgba(var(--ov, 255, 255, 255), .06); font-size: 14px; }
+.bka-k.k-season { background: rgba(var(--acc-rgb), .2); }
+.bka-t { display: grid; min-width: 0; }
+.bka-t b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bka-t em { font-style: normal; font-size: 11px; color: var(--muted); }
+.bka-b { padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.bka-b.go { border-color: rgba(var(--acc-rgb), .7); }
+.bka-b.go.arm { background: rgba(var(--warn-rgb, 240, 178, 60), .22); border-color: var(--warn); }
+.bka-b:disabled { opacity: .5; cursor: default; }
+.bka-forget { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 10px 10px; font-size: 11.5px; color: var(--muted); }
+.bka-forget .diag-go { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+/* tidy: the 🐞 button keeps its label down to 1640 px; the 효과음 label (a toggle) goes first, from 1760 px */
+@media (max-width: 1760px) { .top #soundBtn span { display: none; } .top #soundBtn i { margin-right: 0; } }
+@media (max-width: 1640px) { .top .state { gap: 5px; } .top .fbbtn span { display: none; } .top .fbbtn { padding: 6px 10px; } .top .fbbtn i { font-size: 15px; } }
+/* tidy: white-on-accent at 4.5:1 in the dark themes (was 3.4) */
+html:not([data-theme="light"]) :is(.fb-send, .bka-acts .diag-go:not(.ghost), .bka-now) { background: color-mix(in srgb, rgb(var(--acc-rgb)) 78%, #000); }
