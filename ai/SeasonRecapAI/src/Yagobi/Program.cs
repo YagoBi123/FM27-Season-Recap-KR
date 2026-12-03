@@ -1096,6 +1096,13 @@ namespace Yagobi
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
+            // legends 12-03 (진행 stall trace): every change of the web view's size, place or visibility, and of the window's
+            // activation, goes to the log, so a stall can be matched to the window change right before it.
+            _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
+            _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
+            LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
+            Activated += (s, e) => YLog.Write("[창] 활성");
+            Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
             try
@@ -1160,7 +1167,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding")); // v5.18.2: live polling and the fan chat keep going while the window is hidden
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
@@ -1231,6 +1238,7 @@ namespace Yagobi
             };
             void OnPageMessage(string message)
             {
+                if (message != null && message != "pop:keep" && !message.StartsWith("overlay:place", StringComparison.Ordinal)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
