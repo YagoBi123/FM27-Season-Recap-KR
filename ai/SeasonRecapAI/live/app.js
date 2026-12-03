@@ -17743,6 +17743,8 @@
     var past = state.data && state.data.gameDate && daysBetween(bt.date, state.data.gameDate) > 0;
     if (past) return '<div class="cc-bet"><div class="cb-tot">이번 내기는 마감됐어요.</div></div>';
     return '<div class="cc-bet open" data-ccbet="' + i + '"><div class="cb-l">스코어 <small>(우리 먼저)</small></div><div class="cb-opts">' + bt.sc.map(function (s) { return '<button type="button" data-cbs="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>'
+      // v5.22 (jacob "점수 내가 적을수있게"): any score with − / + for each side; the presets stay as quick picks
+      + '<div class="cb-own"><small>직접</small><span class="cb-step" data-cbs="1-0" title="우리 먼저 · 0~9골"><button type="button" data-cbst="h,-1" aria-label="우리 골 빼기">−</button><b class="h">1</b><button type="button" data-cbst="h,1" aria-label="우리 골 더하기">+</button><i>:</i><button type="button" data-cbst="a,-1" aria-label="상대 골 빼기">−</button><b class="a">0</b><button type="button" data-cbst="a,1" aria-label="상대 골 더하기">+</button></span></div>'
       + '<div class="cb-l">득점자</div><div class="cb-opts who">' + bt.pool.map(function (n) { var p = (state.data.squad || []).filter(function (y) { return cleanName(y.name) === n; })[0]; return '<button type="button" data-cbw="' + esc(n) + '">' + (p ? faceHtml(p.id, p.name, 'face xs') : '') + esc(lastName(n)) + '</button>'; }).join('') + '<button type="button" data-cbw="">🚫 무득점</button></div>'
       + '<button type="button" class="primary cb-go" data-cbgo="1" disabled>🤝 내기 걸기</button></div>';
   }
@@ -17826,7 +17828,11 @@
       if (e.target.closest('[data-ccset]')) { ov.remove(); openCoachSettings(); return; }
       if (e.target.closest('[data-ccclear]')) { saveJson(ccKey(state.data || d), []); ccRender(); return; }
       if (e.target.closest('.cc-rich [data-pid]')) { setTimeout(function () { ov.remove(); }, 0); return; }
-      if ((b = e.target.closest('[data-cbs],[data-cbw]'))) { var bx = b.closest('.cc-bet'); [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); var go9 = bx.querySelector('[data-cbgo]'); if (go9) go9.disabled = !(bx.querySelector('[data-cbs].on') && bx.querySelector('[data-cbw].on')); return; }
+      if ((b = e.target.closest('[data-cbst]'))) { var sp = b.closest('.cb-step'), bxs = b.closest('.cc-bet'), pr = b.getAttribute('data-cbst').split(','), el2 = sp.querySelector('b.' + pr[0]); el2.textContent = Math.max(0, Math.min(9, (+el2.textContent || 0) + (+pr[1] || 0)));
+        sp.setAttribute('data-cbs', sp.querySelector('b.h').textContent + '-' + sp.querySelector('b.a').textContent); [].forEach.call(bxs.querySelectorAll('.cb-opts:not(.who) [data-cbs]'), function (x) { x.classList.remove('on'); }); sp.classList.add('on');
+        var goS = bxs.querySelector('[data-cbgo]'); if (goS) goS.disabled = !bxs.querySelector('[data-cbw].on'); return; }
+      if ((b = e.target.closest('[data-cbs],[data-cbw]'))) { var bx = b.closest('.cc-bet');
+        if (b.hasAttribute('data-cbs')) { var spx = bx.querySelector('.cb-step'); if (spx && b !== spx) { spx.classList.remove('on'); var pp = String(b.getAttribute('data-cbs')).split('-'); spx.querySelector('b.h').textContent = pp[0]; spx.querySelector('b.a').textContent = pp[1]; spx.setAttribute('data-cbs', b.getAttribute('data-cbs')); } } [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); var go9 = bx.querySelector('[data-cbgo]'); if (go9) go9.disabled = !(bx.querySelector('[data-cbs].on') && bx.querySelector('[data-cbw].on')); return; }
       if ((b = e.target.closest('[data-cbgo]'))) { var bx2 = b.closest('.cc-bet'), s9 = bx2.querySelector('[data-cbs].on'), w9 = bx2.querySelector('[data-cbw].on'); if (s9 && w9) ccBetPlace(state.data || d, +bx2.getAttribute('data-ccbet'), s9.getAttribute('data-cbs'), w9.getAttribute('data-cbw')); return; }
       if (e.target.closest('[data-ccme]')) { var me9 = ov.querySelector('.cc-me-list'); if (me9) { var hid9 = !me9.hidden; me9.outerHTML = ccMeHtml(state.data || d); me9 = ov.querySelector('.cc-me-list'); me9.hidden = hid9; } return; }
       if (e.target.closest('[data-cccard]')) { var cl9 = ov.querySelector('.cc-card-list'); if (cl9) cl9.hidden = !cl9.hidden; return; }
