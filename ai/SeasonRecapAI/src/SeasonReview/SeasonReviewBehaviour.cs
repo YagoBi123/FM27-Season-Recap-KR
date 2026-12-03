@@ -519,6 +519,10 @@ namespace SeasonReview
         {
             _job = Job.None;
             _bindings = null;
+            // v5.19 (GitHub #25): the next probe counts from the end of this one. On a PC where a probe takes longer than the
+            // 6 s gap (a low frame rate: the reader's waits are counted in frames), probes ran back to back and the season
+            // read never got its turn, so Yagobi stayed on "세이브를 기다리고 있어요". Before the first data, probe less often.
+            _nextMatchProbe = DateTime.UtcNow.AddSeconds(LiveHub.NoDataYet ? 15 : 6);
             NoteMatchState(raw, "probe");
             if (MatchByRead) _nextMatchRead = DateTime.MinValue; // a match just started: read it now
         }
