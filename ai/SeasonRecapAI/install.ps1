@@ -1,10 +1,17 @@
-﻿param([string] $GameDir, [switch] $Restore, [switch] $FromSetup)
+﻿param([string] $GameDir, [switch] $Restore, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes')
 
 $ErrorActionPreference = 'Stop'
 # Build tools write their messages as UTF-8: without this their Korean text is garbled in Windows PowerShell 5.1.
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 try { $OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 $SteamAppId = '4530370'
+
+# -Quiet: started by the Yagobi setup program (Yagobi-Setup.exe), which shows its own window. Nothing is asked
+# here then, and '@@' lines tell that window which step is running (an ordinary console run shows none of them).
+function Mark([string] $Text) {
+    if (-not $Quiet) { return }
+    try { [Console]::Out.WriteLine('@@' + $Text); [Console]::Out.Flush() } catch { }
+}
 $LoaderUri = 'https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip'
 $LoaderHash = '5b63d7d0e92a2448ccd13b738ff95ff1cc1026c6d718555d4df8e6c824953ac4'
 $SdkVersion = '10.0.404'
@@ -89,6 +96,46 @@ function New-YagobiShortcuts([string] $Exe) {
     }
 }
 
+# Closes every Yagobi and waits until each has really exited: a process that is still closing keeps
+# its files (WebView2Loader.dll, Yagobi.exe) locked, and the copy then fails.
+function Stop-Yagobi {
+    $list = @(Get-Process -Name 'Yagobi' -ErrorAction SilentlyContinue)
+    foreach ($process in $list) { try { $process.CloseMainWindow() | Out-Null } catch { } }
+    foreach ($process in $list) { try { if (-not $process.WaitForExit(3000)) { $process.Kill() } } catch { } }
+    foreach ($process in $list) { try { [void] $process.WaitForExit(5000) } catch { } }
+    return $list.Count
+}
+
+# Copies Yagobi file by file. A file that stays in use is renamed aside (Windows allows renaming a
+# loaded file) and copied again; old copies are removed on the next install. Throws when a file
+# could not be replaced, so the installer never reports success with the old Yagobi left in place.
+function Copy-YagobiFiles([string] $Source, [string] $Target) {
+    Get-ChildItem -LiteralPath $Target -Recurse -File -Filter '*.old-yagobi' -ErrorAction SilentlyContinue |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+    $root = (Get-Item -LiteralPath $Source).FullName.TrimEnd('\', '/')
+    $failed = @()
+    foreach ($file in (Get-ChildItem -LiteralPath $root -Recurse -File)) {
+        $relative = $file.FullName.Substring($root.Length).TrimStart('\', '/')
+        $destination = Join-Path $Target $relative
+        [void] [IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
+        $copied = $false
+        for ($attempt = 0; $attempt -lt 6 -and -not $copied; $attempt++) {
+            try { Copy-Item -LiteralPath $file.FullName -Destination $destination -Force -ErrorAction Stop; $copied = $true }
+            catch {
+                if (Test-Path -LiteralPath $destination) {
+                    $aside = $destination + '.' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.old-yagobi'
+                    try { Move-Item -LiteralPath $destination -Destination $aside -Force -ErrorAction Stop } catch { }
+                }
+                Start-Sleep -Milliseconds 500
+            }
+        }
+        if (-not $copied) { $failed += $relative }
+    }
+    if ($failed.Count -gt 0) {
+        throw ('Yagobi 파일을 바꾸지 못했습니다(다른 프로그램이 사용 중): ' + ($failed -join ', ') + '. 트레이 아이콘을 오른쪽 클릭 → Yagobi 끝내기로 완전히 끈 뒤 다시 설치해 주세요.')
+    }
+}
+
 function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder) {
     # Yagobi.exe: the dashboard's own window. Built here (or shipped prebuilt) and kept in
     # %LOCALAPPDATA%\Programs\Yagobi; when that is not possible, an Edge app-window icon instead.
@@ -107,19 +154,16 @@ function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder
         }
     }
     if (-not $source) { return $false }
-    $running = @(Get-Process -Name 'Yagobi' -ErrorAction SilentlyContinue)
-    foreach ($process in $running) { try { $process.CloseMainWindow() | Out-Null } catch { } }
-    Start-Sleep -Milliseconds 800
-    Get-Process -Name 'Yagobi' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    $running = Stop-Yagobi
     [void] [IO.Directory]::CreateDirectory($target)
-    Copy-Item -Path (Join-Path $source '*') -Destination $target -Recurse -Force
+    Copy-YagobiFiles $source $target
     # Files from a downloaded zip can carry the 'from the internet' mark; Yagobi is opened through Explorer,
     # which would then show a SmartScreen warning.
     try { Get-ChildItem -LiteralPath $target -Recurse -File | Unblock-File -ErrorAction SilentlyContinue } catch { }
     $exe = Join-Path $target 'Yagobi.exe'
     Set-Content -LiteralPath (Join-Path $target 'Yagobi.ini') -Value ("Port=" + (Get-LivePort $Folder)) -Encoding ASCII
     New-YagobiShortcuts $exe
-    if ($running.Count -gt 0) { Start-Outside $exe $target }
+    if ($running -gt 0) { Start-Outside $exe $target }
     return $true
 }
 
@@ -255,6 +299,7 @@ function Copy-LoaderFiles([string] $Source, [string] $Destination) {
 }
 
 function Install-Loader([string] $Folder, [string] $WorkFolder) {
+    Mark 'step loader'
     Write-Host '게임에서 모드를 읽는 데 필요한 파일을 준비하고 있습니다.'
     $zip = Join-Path $WorkFolder 'bepinex.zip'
     $staged = Join-Path $WorkFolder 'loader'
@@ -270,12 +315,16 @@ function Get-GameProcess([string] $Folder) {
     }
 }
 
-function Wait-ForGameExit([string] $Folder) {
+function Wait-ForGameExit([string] $Folder, [string] $Why = 'game') {
+    if (-not (Get-GameProcess $Folder)) { return }
+    Mark "wait $Why"
     while (Get-GameProcess $Folder) { Start-Sleep -Seconds 1 }
+    Mark 'wait-end'
 }
 
 function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $InteropPaths) {
     if (-not (Get-MissingFiles $Folder $InteropPaths)) { return }
+    Mark 'step firstrun'
     Write-Host 'FM27이 열리면 메인 메뉴까지 기다린 뒤 게임을 종료해 주세요. 종료하면 설치를 이어갑니다.'
     $detected = $false
     try {
@@ -284,7 +333,7 @@ function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $Inte
         for ($seconds = 0; $seconds -lt 45; $seconds++) {
             if (Get-GameProcess $Folder) {
                 $detected = $true
-                Wait-ForGameExit $Folder
+                Wait-ForGameExit $Folder 'firstrun'
                 break
             }
             if (-not (Get-MissingFiles $Folder $InteropPaths)) {
@@ -295,7 +344,14 @@ function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $Inte
         }
     }
     catch { Write-Host 'FM27 자동 실행을 확인하지 못했습니다.' }
-    if (-not $detected) {
+    if (-not $detected -and $Quiet) {
+        # The setup window asks the person to start FM27 from Steam; the files appear on that start.
+        Mark 'wait firstrun-manual'
+        for ($seconds = 0; $seconds -lt 3600 -and -not (Get-GameProcess $Folder) -and (Get-MissingFiles $Folder $InteropPaths); $seconds++) { Start-Sleep -Seconds 1 }
+        Mark 'wait-end'
+        Wait-ForGameExit $Folder 'firstrun'
+    }
+    elseif (-not $detected) {
         [void] (Read-Host 'Steam에서 FM27을 열고 메인 메뉴에 도착하면 종료한 뒤 Enter를 눌러 주세요')
         Wait-ForGameExit $Folder
     }
@@ -360,6 +416,7 @@ function Get-Sdk([string] $CacheFolder, [string] $WorkFolder, [bool] $Old = $fal
     if (Test-Sdk $dotnet) { return $dotnet }
 
     if ($Old) { Write-Host '이 PC의 윈도우에 맞는 빌드 도구(.NET SDK 8)를 사용합니다.' }
+    Mark 'step sdk'
     Write-Host '모드를 만들 때 필요한 도구(.NET SDK, 약 300MB)를 자동으로 내려받습니다. 처음 한 번만 시간이 걸립니다(인터넷 속도에 따라 수 분~20분).'
     $zip = Join-Path $WorkFolder ("sdk-$version.zip")
     $staged = Join-Path $WorkFolder ("sdk-$version")
@@ -433,11 +490,13 @@ function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
     Write-Host "BepInEx를 be.793으로 바꾸면 해결됩니다. 지금 쓰는 BepInEx는 지우지 않고 BepInEx\backup-be$build 폴더에 옮겨 둡니다."
     Write-Host '(다른 모드도 같은 BepInEx를 씁니다. 대부분 새 버전에서도 그대로 동작합니다.)'
     $answer = ''
-    try { $answer = Read-Host 'BepInEx를 be.793으로 바꿀까요? [Y/n]' } catch { $answer = 'y' }
+    if ($Quiet) { $answer = $ReplaceLoader }
+    else { try { $answer = Read-Host 'BepInEx를 be.793으로 바꿀까요? [Y/n]' } catch { $answer = 'y' } }
     if ($answer -and $answer.Trim() -match '^(n|no|아니|ㄴ)') {
         Write-Host 'BepInEx를 그대로 두었습니다. 이대로면 시즌 결산이 게임 정보를 읽지 못할 수 있습니다.' -ForegroundColor Yellow
         return
     }
+    Mark 'step loader-update'
     $zip = Join-Path $WorkFolder 'bepinex-update.zip'
     $staged = Join-Path $WorkFolder 'loader-update'
     Receive-VerifiedZip $LoaderUri $zip 'SHA256' $LoaderHash
@@ -495,6 +554,7 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
         Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
         Wait-ForGameExit $Folder
     }
+    Mark 'step copy'
     Write-Host '시즌 결산 모드 파일을 복사하고 있습니다.'
     $target = Join-Path $Folder "BepInEx/plugins/$Name"
     [void] [IO.Directory]::CreateDirectory($target)
@@ -522,6 +582,41 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
     }
 }
 
+# v5.19.4: BepInEx opens a black log window next to FM unless its config says otherwise. Yagobi does
+# not need it, and players took it for an error, so the installer switches it off. To keep it, put an
+# empty file named yagobi-keep-console.txt in BepInEx\config.
+function Set-QuietConsole([string] $Folder) {
+    $dir = Join-Path $Folder 'BepInEx/config'
+    if (Test-Path -LiteralPath (Join-Path $dir 'yagobi-keep-console.txt')) { return }
+    $cfg = Join-Path $dir 'BepInEx.cfg'
+    $utf8 = New-Object Text.UTF8Encoding($false)
+    if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) {
+        [void] [IO.Directory]::CreateDirectory($dir)
+        [IO.File]::WriteAllText($cfg, "[Logging.Console]`r`n`r`nEnabled = false`r`n", $utf8)
+        return
+    }
+    $lines = [Collections.Generic.List[string]]::new()
+    $lines.AddRange([string[]] @(Get-Content -LiteralPath $cfg -Encoding UTF8))
+    $section = ''; $at = -1; $done = $false; $changed = $false
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^\s*\[(.+)\]\s*$') {
+            if ($section -eq 'Logging.Console' -and -not $done) { $lines.Insert($i, 'Enabled = false'); $done = $true; $changed = $true; break }
+            $section = $Matches[1]; if ($section -eq 'Logging.Console') { $at = $i }
+            continue
+        }
+        if ($section -eq 'Logging.Console' -and $lines[$i] -match '^\s*Enabled\s*=\s*(\S+)\s*$') {
+            if ($Matches[1] -ne 'false') { $lines[$i] = 'Enabled = false'; $changed = $true }
+            $done = $true; break
+        }
+    }
+    if (-not $done -and $at -ge 0) { $lines.Add('Enabled = false'); $changed = $true }
+    elseif (-not $done) { $lines.Add(''); $lines.Add('[Logging.Console]'); $lines.Add(''); $lines.Add('Enabled = false'); $changed = $true }
+    if ($changed) {
+        [IO.File]::WriteAllText($cfg, ([string]::Join("`r`n", $lines) + "`r`n"), $utf8)
+        Write-Host 'BepInEx 검은 로그 창을 껐습니다. (켜 두려면 BepInEx\config 폴더에 yagobi-keep-console.txt 파일을 만들어 두세요.)'
+    }
+}
+
 function Install-SeasonRecap([string] $RequestedGame) {
     if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
         throw '이 설치 파일은 Windows 64비트 FM27 PC판에서 실행하세요.'
@@ -531,6 +626,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
     $steamGame = Find-SteamGame @(Get-SteamRoots)
     $folder = Resolve-GameFolder $RequestedGame $steamGame
     Write-Host "게임 폴더  $folder"
+    Mark 'step start'
     if (Get-GameProcess $folder) {
         Write-Host 'FM27을 종료하면 설치를 시작합니다.'
         Wait-ForGameExit $folder
@@ -570,6 +666,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
                 Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
                 Wait-ForGameExit $folder
             }
+            Mark 'step build'
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
             & $dotnet build $project -c Release --nologo -v quiet -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
             Stop-BuildServers $dotnet
@@ -591,18 +688,23 @@ function Install-SeasonRecap([string] $RequestedGame) {
         Disable-Original $folder
         Write-Host '일반 시즌 결산(SeasonRecapKR)은 잠시 꺼 두었습니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.'
         Disable-OtherCopies $folder 'SeasonRecapAI'
+        try { Set-QuietConsole $folder } catch { Write-Host 'BepInEx 로그 창 설정은 건너뛰었습니다.' }
         Save-GameFolder $cache $folder
         if (-not $FromSetup) {
             $sdk = $null
             if (Get-Variable -Name dotnet -Scope Local -ErrorAction SilentlyContinue) { $sdk = $dotnet }
             $made = $false
-            try { $made = [bool] (@(Install-Yagobi $folder $sdk $work) | Select-Object -Last 1) } catch { $made = $false }
+            $yagobiError = $null
+            try { $made = [bool] (@(Install-Yagobi $folder $sdk $work) | Select-Object -Last 1) } catch { $made = $false; $yagobiError = $_.Exception.Message }
+            # The mod is in place, but Yagobi itself was not replaced: say so instead of '설치 완료'.
+            if ($yagobiError) { throw $yagobiError }
             if ($made) { Write-Host '바탕화면과 시작 메뉴에 Yagobi 프로그램을 설치했습니다. FM27을 켜면 자동으로 연결됩니다.' }
             else {
                 try { New-LiveShortcut; Write-Host '바탕화면에 Yagobi 아이콘을 만들었습니다. FM27을 켠 뒤 열면 실시간 대시보드가 나옵니다.' }
                 catch { Write-Host 'Yagobi 아이콘을 만들지 못했습니다. 게임 안 결산 창의 Yagobi 버튼으로 여세요.' }
             }
         }
+        Mark 'step done'
         Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green
     }
     finally {
@@ -624,6 +726,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     try { if ($Restore) { Restore-Original $GameDir } else { Install-SeasonRecap $GameDir } }
     catch {
         Write-Host "설치를 완료하지 못했습니다. $($_.Exception.Message)" -ForegroundColor Red
+        Mark ('fail ' + ($_.Exception.Message -replace '[\r\n]+', ' '))
         if ($installLog) { Write-Host "문제가 계속되면 이 파일을 보내 주세요: $installLog" -ForegroundColor Yellow }
         # Where it failed, for the report (the window shows it too, in grey).
         try { Write-Host ("위치: " + $_.InvocationInfo.PositionMessage + "`n" + $_.ScriptStackTrace) -ForegroundColor DarkGray } catch { }

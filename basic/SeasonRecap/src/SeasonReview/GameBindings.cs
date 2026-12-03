@@ -128,6 +128,15 @@ namespace SeasonReview
         private static bool Has(Property[] properties, string name) =>
             properties.Any(property => property.Name == name);
 
+        /// <summary>Names the game's binding system declares on a type (and its bases); null while that list is not
+        /// available yet (before the first read) or the type is unknown. For the patch check (Compat).</summary>
+        public static HashSet<string> PropertyNames(string typeName)
+        {
+            if (Bindings.Node.s_propertyIdentifierSet == null) return null;
+            var found = GetProperties(typeName);
+            return found.Length == 0 ? null : new HashSet<string>(found.Select(p => p.Name), StringComparer.Ordinal);
+        }
+
         private static Property[] GetProperties(string typeName)
         {
             if (Properties.TryGetValue(typeName, out var cached)) return cached;

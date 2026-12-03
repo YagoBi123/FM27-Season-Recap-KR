@@ -46,8 +46,116 @@ namespace Yagobi
                     }
                 }) { IsBackground = true, Name = "Yagobi show" };
                 listener.Start();
+                Application.AddMessageFilter(new LastMessage());
+                StartUiWatchdog(form);
                 Application.Run(form);
             }
+        }
+
+        /// <summary>v5.18.8: notes in Yagobi.log when the window's thread stops answering for more than 2 seconds (with the
+        /// last thing it logged before, so the cause can be found), and a short "alive" line every 10 minutes, so a quiet log
+        /// can be told apart from a stuck program.</summary>
+        private static void StartUiWatchdog(Form form)
+        {
+            long beat = DateTime.UtcNow.Ticks; int waiting = 0;
+            var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
+            var dog = new Thread(() =>
+            {
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false;
+                while (true)
+                {
+                    Thread.Sleep(500);
+                    try
+                    {
+                        if (form.IsDisposed) return;
+                        if (!form.IsHandleCreated) continue;
+                        if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
+                            form.BeginInvoke((Action)(() => { Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks); Interlocked.Exchange(ref waiting, 0); }));
+                        else { try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
+                        var now = DateTime.UtcNow;
+                        double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
+                        if (lag > 2.5)
+                        {
+                            if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
+                            if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); SysProbe.Start(); }
+                            if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
+                        }
+                        else if (stallFrom != DateTime.MinValue)
+                        {
+                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")" + (cpu0 != null ? " · CPU " + CpuDelta(cpu0, CpuNow()) : ""));
+                            try
+                            {
+                                double secs = (now - stallFrom).TotalSeconds; var kn = Intruders.KnownNow();
+                                if (!intrLogged) { intrLogged = true; YLog.Write("[멈춤] 야고비 안에 들어온 다른 프로그램: " + (Intruders.Scan().Length > 0 ? string.Join(", ", Intruders.Scan()) : "없음")); }
+                                if (secs >= 5 && kn.Length > 0 && form is MainForm mf) form.BeginInvoke((Action)(() => mf.StallHint(secs, kn)));
+                            }
+                            catch (Exception) { }
+                            cpu0 = null;
+                            stallFrom = DateTime.MinValue;
+                        }
+                        if ((now - lastAlive).TotalMinutes >= 10)
+                        {
+                            lastAlive = now;
+                            using (var me = Process.GetCurrentProcess()) YLog.Write("[상태] 정상 · 메모리 " + (me.PrivateMemorySize64 >> 20) + "MB · 핸들 " + me.HandleCount);
+                        }
+                    }
+                    catch (Exception) { /* closing */ }
+                }
+            }) { IsBackground = true, Name = "Yagobi watchdog", Priority = ThreadPriority.BelowNormal };
+            dog.Start();
+        }
+
+        // v5.19.2: Yagobi's window froze for 17-90 s while FM was busy (saving, a day of continue). The stack of the window's
+        // thread at that moment shows which call waits on FM, so the next stall names its cause in the log.
+        private static string UiStack(Thread ui)
+        {
+            try
+            {
+#pragma warning disable 618
+                StackTrace st;
+                ui.Suspend();
+                try { st = new StackTrace(ui, false); } finally { ui.Resume(); }
+#pragma warning restore 618
+                var sb = new System.Text.StringBuilder();
+                int n = 0;
+                foreach (var f in st.GetFrames() ?? new StackFrame[0])
+                {
+                    var m = f.GetMethod(); if (m == null) continue;
+                    if (sb.Length > 0) sb.Append(" < ");
+                    sb.Append(m.DeclaringType != null ? m.DeclaringType.Name + "." : "").Append(m.Name);
+                    if (++n >= 14) break;
+                }
+                return sb.ToString();
+            }
+            catch (Exception e) { return "?" + e.GetType().Name; }
+        }
+
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+
+        // v5.19.2: CPU seconds of Yagobi, its WebView2 processes and FM, so a stall line says who was busy meanwhile.
+        private static System.Collections.Generic.Dictionary<string, double> CpuNow()
+        {
+            var d = new System.Collections.Generic.Dictionary<string, double>();
+            foreach (var name in new[] { "Yagobi", "msedgewebview2", "fm", "FM27" })
+            {
+                try
+                {
+                    foreach (var p in Process.GetProcessesByName(name))
+                        using (p) { try { string k = name + "#" + p.Id; d[k] = p.TotalProcessorTime.TotalSeconds; } catch (Exception) { } }
+                }
+                catch (Exception) { }
+            }
+            return d;
+        }
+        private static string CpuDelta(System.Collections.Generic.Dictionary<string, double> a, System.Collections.Generic.Dictionary<string, double> b)
+        {
+            var list = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, double>>();
+            foreach (var kv in b) { a.TryGetValue(kv.Key, out double was); double dlt = kv.Value - was; if (dlt > 0.05) list.Add(new System.Collections.Generic.KeyValuePair<string, double>(kv.Key, dlt)); }
+            list.Sort((x, y) => y.Value.CompareTo(x.Value));
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < list.Count && i < 5; i++) sb.Append(i > 0 ? ", " : "").Append(list[i].Key).Append(' ').Append(list[i].Value.ToString("0.0", CultureInfo.InvariantCulture)).Append('s');
+            return sb.Length > 0 ? sb.ToString() : "거의 없음";
         }
 
         private static bool StartedByGame() =>
@@ -91,9 +199,170 @@ namespace Yagobi
     /// Yagobi's own log (%LOCALAPPDATA%\Yagobi\Yagobi.log): start, connection, screen engine problems.
     /// The mod puts it in the "문제 보고" zip. Kept small: over 256 KB it becomes Yagobi.1.log.
     /// </summary>
+    /// <summary>v5.19.3 test: when the window has been stuck for 7 s, small minidumps (thread stacks only, no page memory)
+    /// of Yagobi and its WebView2 processes go to %LOCALAPPDATA%\Yagobi\dumps, so the native call it waits in can be
+    /// read. At most 3 per run, and the folder keeps only the newest 12 files.</summary>
+    /// <summary>legends QA 12-03 (jacob: "다른 사람들도 어떤 어플이랑 문제 생길 수 있잖아"): programs that put their own DLLs into
+    /// Yagobi (document DRM, bank keyboard security, screen recorders, game overlays). The stall of 12-03 was Fasoo DRM's
+    /// f_sps.dll holding the WebView2 browser's drawing; Yagobi now names such a program when the window stalls.</summary>
+    internal static class Intruders
+    {
+        private static readonly string[][] Known =
+        {
+            new[] { "\\fasoo", "Fasoo DRM (문서 보안)" }, new[] { "f_sps.dll", "Fasoo DRM (문서 보안)" }, new[] { "\\markany", "MarkAny DRM (문서 보안)" },
+            new[] { "\\softcamp", "SoftCamp DRM (문서 보안)" }, new[] { "\\documentsafer", "Document SAFER (문서 보안)" }, new[] { "\\somansa", "Somansa (정보 유출 방지)" },
+            new[] { "\\ahnlab\\safe transaction", "AhnLab Safe Transaction (금융 보안)" }, new[] { "\\nprotect", "nProtect (금융 보안)" }, new[] { "\\touchen", "TouchEn nxKey (키보드 보안)" },
+            new[] { "\\raonsecure", "RaonSecure (키보드 보안)" }, new[] { "\\ipinside", "IPinside (금융 보안)" }, new[] { "\\wizvera", "Wizvera (금융 보안)" },
+            new[] { "rtsshooks", "RivaTuner / MSI Afterburner (FPS 표시)" }, new[] { "graphics-hook", "OBS 게임 캡처" }, new[] { "\\overwolf", "Overwolf" },
+            new[] { "discordhook", "Discord 오버레이" }, new[] { "\\razer", "Razer 오버레이" }, new[] { "fpsrunner", "FPS 측정 프로그램" }, new[] { "bandicam", "Bandicam 녹화" },
+        };
+        private static string[] _cache;
+        /// <summary>Third-party DLLs inside this process (not Windows, .NET, WebView2 or Yagobi), known ones by name.</summary>
+        public static string[] Scan()
+        {
+            if (_cache != null) return _cache;
+            var found = new System.Collections.Generic.List<string>();
+            try
+            {
+                string win = (Environment.GetFolderPath(Environment.SpecialFolder.Windows) ?? "C:\\Windows").ToLowerInvariant(), mine = AppDomain.CurrentDomain.BaseDirectory.ToLowerInvariant();
+                using (var me = Process.GetCurrentProcess())
+                    foreach (ProcessModule m in me.Modules)
+                    {
+                        string p = (m.FileName ?? "").ToLowerInvariant();
+                        if (p.Length == 0 || p.StartsWith(win, StringComparison.Ordinal) || p.StartsWith(mine, StringComparison.Ordinal) || p.Contains("\\microsoft") || p.Contains("\\dotnet\\") || p.Contains("webview2")) continue;
+                        string name = null;
+                        foreach (var k in Known) if (p.Contains(k[0])) { name = k[1]; break; }
+                        if (name == null) { try { var v = m.FileVersionInfo; name = !string.IsNullOrWhiteSpace(v.ProductName) ? v.ProductName.Trim() : !string.IsNullOrWhiteSpace(v.CompanyName) ? v.CompanyName.Trim() : null; } catch (Exception) { } name = (name ?? Path.GetFileNameWithoutExtension(p)) + " ?"; }
+                        string item = name + " · " + Path.GetFileName(p);
+                        if (!found.Contains(item)) found.Add(item);
+                    }
+            }
+            catch (Exception) { }
+            _cache = found.ToArray();
+            return _cache;
+        }
+        /// <summary>Only the known troublemakers (the "?" ones are just listed in the log).</summary>
+        public static string[] KnownNow() { var r = new System.Collections.Generic.List<string>(); foreach (var x in Scan()) { string n = x.Substring(0, x.IndexOf(" · ", StringComparison.Ordinal)); if (!n.EndsWith(" ?", StringComparison.Ordinal) && !r.Contains(n)) r.Add(n); } return r.ToArray(); }
+    }
+    /// <summary>legends QA 12-03 (after Fasoo was removed the window still stopped for 8-11 s while FM advanced, and screen
+    /// captures of the whole PC came back black meanwhile): while Yagobi's window is stuck, checks whether the rest of the PC
+    /// is stuck too. The taskbar (Explorer), FM's window and Windows' screen composition (DwmFlush) are each timed on their
+    /// own thread, so the log says whether Yagobi alone waits or the whole screen of the PC stood still.</summary>
+    internal static class SysProbe
+    {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string title);
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
+        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr w);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr w);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr w, IntPtr dc);
+        [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
+        [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+        private static int _busy;
+        private static string Timed(Func<string> f, int limitMs)
+        {
+            string r = null; var sw = Stopwatch.StartNew();
+            var t = new Thread(() => { try { r = f(); } catch (Exception e) { r = "오류 " + e.GetType().Name; } }) { IsBackground = true };
+            t.Start();
+            if (!t.Join(limitMs)) return limitMs / 1000 + "초 넘게 멈춤";
+            return (r ?? "") + " " + sw.ElapsedMilliseconds + "ms";
+        }
+        public static void Start()
+        {
+            if (Interlocked.Exchange(ref _busy, 1) == 1) return;
+            new Thread(() =>
+            {
+                try
+                {
+                    var parts = new System.Collections.Generic.List<string>();
+                    IntPtr tray = FindWindow("Shell_TrayWnd", null);
+                    parts.Add("작업표시줄 " + Timed(() => tray == IntPtr.Zero ? "없음" : SendMessageTimeout(tray, 0, IntPtr.Zero, IntPtr.Zero, 0, 6000, out _) != IntPtr.Zero ? "응답" : "응답 없음", 6500));
+                    IntPtr fm = IntPtr.Zero;
+                    try { foreach (var n in new[] { "fm", "FM27" }) foreach (var p in Process.GetProcessesByName(n)) using (p) if (fm == IntPtr.Zero) fm = p.MainWindowHandle; } catch (Exception) { }
+                    parts.Add("FM 창 " + (fm == IntPtr.Zero ? "없음" : Timed(() => (IsHungAppWindow(fm) ? "멈춤표시 " : "") + (SendMessageTimeout(fm, 0, IntPtr.Zero, IntPtr.Zero, 0, 6000, out _) != IntPtr.Zero ? "응답" : "응답 없음"), 6500)));
+                    parts.Add("화면 합성 " + Timed(() => DwmFlush() == 0 ? "정상" : "오류", 6500));
+                    parts.Add("화면 읽기 " + Timed(() => { IntPtr dc = GetDC(IntPtr.Zero); try { GetPixel(dc, 1, 1); } finally { ReleaseDC(IntPtr.Zero, dc); } return "정상"; }, 6500));
+                    YLog.Write("[멈춤] PC 전체 확인: " + string.Join(" · ", parts));
+                }
+                catch (Exception e) { YLog.Write("[멈춤] PC 전체 확인 실패: " + e.Message); }
+                finally { Interlocked.Exchange(ref _busy, 0); }
+            }) { IsBackground = true, Name = "Yagobi sysprobe" }.Start();
+        }
+    }
+    internal static class StallDump
+    {
+        [DllImport("dbghelp.dll", SetLastError = true)] private static extern bool MiniDumpWriteDump(IntPtr process, uint pid, Microsoft.Win32.SafeHandles.SafeFileHandle file, uint type, IntPtr exc, IntPtr user, IntPtr cb);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32FirstW(IntPtr snap, ref PE32 e);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32NextW(IntPtr snap, ref PE32 e);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct PE32 { public uint dwSize, cntUsage, th32ProcessID; public IntPtr th32DefaultHeapID; public uint th32ModuleID, cntThreads, th32ParentProcessID; public int pcPriClassBase; public uint dwFlags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExeFile; }
+
+        public static void Write()
+        {
+            try
+            {
+                string dir = Path.Combine(Settings.Folder, "dumps");
+                Directory.CreateDirectory(dir);
+                string stamp = DateTime.Now.ToString("HHmmss");
+                var me = Process.GetCurrentProcess();
+                var pids = new System.Collections.Generic.List<int> { me.Id };
+                // WebView2 processes are children (browser) and grandchildren (renderer, gpu...) of Yagobi.
+                var parent = new System.Collections.Generic.Dictionary<int, int>(); var exe = new System.Collections.Generic.Dictionary<int, string>();
+                IntPtr snap = CreateToolhelp32Snapshot(2, 0);
+                if (snap != IntPtr.Zero && snap != (IntPtr)(-1))
+                {
+                    try
+                    {
+                        var e = new PE32 { dwSize = (uint)Marshal.SizeOf(typeof(PE32)) };
+                        if (Process32FirstW(snap, ref e)) do { parent[(int)e.th32ProcessID] = (int)e.th32ParentProcessID; exe[(int)e.th32ProcessID] = e.szExeFile; } while (Process32NextW(snap, ref e));
+                    }
+                    finally { CloseHandle(snap); }
+                }
+                foreach (var kv in parent)
+                {
+                    if (!exe.TryGetValue(kv.Key, out string n) || !n.StartsWith("msedgewebview2", StringComparison.OrdinalIgnoreCase)) continue;
+                    int up = kv.Value, hops = 0;
+                    while (up != 0 && up != me.Id && hops++ < 3 && parent.TryGetValue(up, out int next)) up = next;
+                    if (up == me.Id) pids.Add(kv.Key);
+                }
+                try { foreach (var n in new[] { "fm", "FM27" }) foreach (var p in Process.GetProcessesByName(n)) using (p) pids.Add(p.Id); } catch (Exception) { } // legends 12-03: FM's threads too, to see whether the game waits on the same thing
+                var sb = new System.Text.StringBuilder();
+                foreach (int pid in pids)
+                {
+                    try
+                    {
+                        using (var p = Process.GetProcessById(pid))
+                        {
+                            string file = Path.Combine(dir, stamp + "-" + p.ProcessName + "-" + pid + ".dmp");
+                            using (var fs = new FileStream(file, FileMode.Create, FileAccess.Write))
+                            {
+                                // Normal | HandleData | UnloadedModules | ThreadInfo
+                                bool ok = MiniDumpWriteDump(p.Handle, (uint)pid, fs.SafeFileHandle, 0x0 | 0x4 | 0x20 | 0x1000, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                                sb.Append(ok ? "" : "!").Append(p.ProcessName).Append('#').Append(pid).Append(' ');
+                            }
+                        }
+                    }
+                    catch (Exception e) { sb.Append("!" + pid + ":" + e.GetType().Name + " "); }
+                }
+                try
+                {
+                    var files = new DirectoryInfo(dir).GetFiles("*.dmp");
+                    Array.Sort(files, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                    for (int i = 12; i < files.Length; i++) try { files[i].Delete(); } catch (Exception) { }
+                }
+                catch (Exception) { }
+                YLog.Write("[멈춤] 덤프 저장 " + stamp + ": " + sb.ToString().Trim());
+            }
+            catch (Exception e) { YLog.Write("[멈춤] 덤프 실패: " + e.Message); }
+        }
+    }
+
     internal static class YLog
     {
         private static readonly object Gate = new object();
+        /// <summary>The last line written: the UI watchdog names it when the window stalls.</summary>
+        public static volatile string Last = "";
 
         public static void Write(string line)
         {
@@ -103,13 +372,20 @@ namespace Yagobi
                 {
                     Directory.CreateDirectory(Settings.Folder);
                     string file = Path.Combine(Settings.Folder, "Yagobi.log");
-                    if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024)
+                    // v5.18.8: a failed roll-over (another program has the old log open) no longer stops all logging.
+                    try
                     {
-                        string old = Path.Combine(Settings.Folder, "Yagobi.1.log");
-                        if (File.Exists(old)) File.Delete(old);
-                        File.Move(file, old);
+                        if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024)
+                        {
+                            string old = Path.Combine(Settings.Folder, "Yagobi.1.log");
+                            if (File.Exists(old)) File.Delete(old);
+                            File.Move(file, old);
+                        }
                     }
-                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " " + line + "\r\n", new System.Text.UTF8Encoding(false));
+                    catch (Exception) { }
+                    var bytes = new System.Text.UTF8Encoding(false).GetBytes(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + line + "\r\n");
+                    using (var fs = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) fs.Write(bytes, 0, bytes.Length);
+                    Last = line;
                 }
             }
             catch (Exception) { /* a diagnostic only */ }
@@ -161,6 +437,46 @@ namespace Yagobi
         {
             get { try { return File.Exists(FmStartFile) && File.ReadAllText(FmStartFile).Trim() == "1"; } catch (Exception) { return false; } }
             set { try { Directory.CreateDirectory(Folder); File.WriteAllText(FmStartFile, value ? "1" : "0"); } catch (Exception) { } }
+        }
+        private static string HotKeysFile => Path.Combine(Folder, "hotkeys.txt");
+
+        /// <summary>v5.19: the two keys that work everywhere (also inside the game), as "Ctrl+Shift+Y"; changed in Yagobi's shortcut window.</summary>
+        public static string HotKey(string name, string fallback)
+        {
+            try
+            {
+                if (File.Exists(HotKeysFile))
+                    foreach (var line in File.ReadAllLines(HotKeysFile))
+                    {
+                        int eq = line.IndexOf('=');
+                        if (eq > 0 && line.Substring(0, eq).Trim() == name) return line.Substring(eq + 1).Trim();
+                    }
+            }
+            catch (Exception) { }
+            return fallback;
+        }
+
+        public static void SetHotKeys(string move, string hide)
+        {
+            try { Directory.CreateDirectory(Folder); File.WriteAllLines(HotKeysFile, new[] { "move=" + move, "hide=" + hide }); } catch (Exception) { }
+        }
+
+        /// <summary>"Ctrl+Shift+Y" as RegisterHotKey's modifiers and key: at least Ctrl or Alt, and one letter, digit or F1-F12.</summary>
+        public static bool ParseHotKey(string text, out uint modifiers, out uint key)
+        {
+            modifiers = 0; key = 0;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            foreach (var raw in text.Split('+'))
+            {
+                string part = raw.Trim().ToUpperInvariant();
+                if (part == "CTRL") modifiers |= 0x0002;
+                else if (part == "ALT") modifiers |= 0x0001;
+                else if (part == "SHIFT") modifiers |= 0x0004;
+                else if (part.Length == 1 && ((part[0] >= 'A' && part[0] <= 'Z') || (part[0] >= '0' && part[0] <= '9'))) key = part[0];
+                else if (part.Length >= 2 && part[0] == 'F' && int.TryParse(part.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int f) && f >= 1 && f <= 12) key = (uint)(0x70 + f - 1);
+                else return false;
+            }
+            return key != 0 && (modifiers & 0x0003) != 0;
         }
         private static string TrayTipFile => Path.Combine(Folder, "tray-tip.txt");
 
@@ -235,14 +551,37 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
 
         // v5.18: during a match highlight the page can raise this window over the game without taking the keyboard
         // from it ("pop:on", kept alive by "pop:keep"), and put it back where it was afterwards ("pop:off").
         private bool _popped, _popWasHidden, _popWasMin;
         private IntPtr _popBehind;
         private DateTime _popKeep;
+        private IntPtr _popFg;
+        private int _otherN;
+        private static string ProcName(IntPtr w)
+        {
+            try { GetWindowThreadProcessId(w, out uint pid); using (var pr = System.Diagnostics.Process.GetProcessById((int)pid)) return pr.ProcessName; } catch (Exception) { return "?"; }
+        }
         private System.Windows.Forms.Timer _popTimer;
 
+        private IntPtr _popNoteFg;
+        private DateTime _popRefusedAt = DateTime.MinValue; // a pop that another app's window blocked: the page's keep-alive tries it again
+        private volatile bool _kbdWant;
+        // v5.19 📌 (jacob: "야고비 맨 위로 고정할 수 있는 버튼"): the page sends pin:1 / pin:0 once when the button is pressed
+        // (and once when the page loads with it on). Windows keeps a topmost window on top by itself, so nothing re-applies it
+        // on a timer. While pinned, the window switching (pop / FM front / glue) leaves the z-order alone.
+        private bool _pin;
+        private void SetPin(bool on)
+        {
+            if (_pin == on) return;
+            _pin = on;
+            if (on && _popped) { _popped = false; OverlayForm.MainUp = false; try { _popTimer?.Stop(); } catch (Exception) { } }
+            if (!_mini) TopMost = on;
+            YLog.Write(on ? "📌 야고비 창을 맨 위에 고정" : "📌 맨 위 고정 풀기");
+        }
         private void Pop(bool on)
         {
             try
@@ -250,34 +589,338 @@ namespace Yagobi
                 if (on)
                 {
                     _popKeep = DateTime.UtcNow;
-                    if (_popped || _mini || !_ready) return;
+                    if (_popped || _mini || !_ready || _pin) return;
                     var fg = GetForegroundWindow();
                     if (fg == Handle) return; // already in front
+                    if (IsStealer(fg)) { SwitchStats.Stolen(fg); var fmw = FmWindow(); if (fmw != IntPtr.Zero) fg = fmw; } // a Steam toast, an overlay or an invisible focus stealer in front: FM is the window behind it
+                    if (!IsFm(fg) && !IsMine(fg)) { _popRefusedAt = DateTime.UtcNow; if (fg != _popNoteFg) { _popNoteFg = fg; YLog.Write("하이라이트: 앞 창이 " + ProcName(fg) + "라서 야고비는 그대로 둠"); } return; } // jacob: only FM and Yagobi swap; a browser or any other app in front stays on top
+                    _popNoteFg = IntPtr.Zero; _popRefusedAt = DateTime.MinValue;
                     _popWasHidden = !Visible;
                     _popWasMin = WindowState == FormWindowState.Minimized;
                     _popBehind = fg;
+                    FadeStart(); // v5.18.6 (jacob: "하나의 프로그램처럼"): Yagobi fades in over the game instead of popping
                     if (_popWasHidden || _popWasMin) ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE
                     SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
-                    _popped = true;
+                    Fade(1.0, 160, null);
+                    _popped = true; OverlayForm.MainUp = true; _popFg = fg;
                     if (_popTimer == null)
                     {
-                        _popTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-                        _popTimer.Tick += (s, e) => { if (_popped && (DateTime.UtcNow - _popKeep).TotalSeconds > 15) Pop(false); };
+                        _popTimer = new System.Windows.Forms.Timer { Interval = 400 };
+                        _popTimer.Tick += (s, e) =>
+                        {
+                            if (!_popped) return;
+                            if ((DateTime.UtcNow - _popKeep).TotalSeconds > 15) { Pop(false); return; }
+                            // jacob: FM and Yagobi are one set. The user went to another app (browser etc.): the set stays behind it.
+                            var f = GetForegroundWindow();
+                            if (f == Handle)
+                            {
+                                // The user clicked into Yagobi: it is simply the front window now (no topmost), so Alt+Tab and
+                                // the taskbar work as usual. The next 3D clip still hands the focus back to FM.
+                                _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
+                                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040);
+                                YLog.Write("하이라이트: 사용자가 야고비를 고름");
+                                return;
+                            }
+                            if (f != _popFg && f != IntPtr.Zero && IsFm(f) && _popFg != IntPtr.Zero && !IsFm(_popFg)) { Pop(false); YLog.Write("하이라이트: 사용자가 FM을 고름"); return; }
+                            if (f != IntPtr.Zero) _popFg = f;
+                            if (IsFm(f) && IsIconic(f)) { Pop(false); return; }
+                            bool other = f != IntPtr.Zero && f != Handle && !IsFm(f) && !IsMine(f) && !IsStealer(f);
+                            // A window that only flashes in front (taskbar, a toast, a tool's overlay) must not end it: wait ~1.2 s.
+                            if (!other) _otherN = 0; else if (++_otherN < 3) return;
+                            if (other)
+                            {
+                                _otherN = 0;
+                                _popped = false; OverlayForm.MainUp = false; _popTimer.Stop();
+                                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                                SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                                YLog.Write("하이라이트: 다른 프로그램이 앞이라 야고비를 뒤로 (" + ProcName(f) + ")");
+                            }
+                        };
                     }
                     _popTimer.Start();
                     YLog.Write("하이라이트: 야고비 창을 앞으로");
                     return;
                 }
                 if (!_popped) return;
-                _popped = false;
+                _popped = false; OverlayForm.MainUp = false;
                 try { _popTimer?.Stop(); } catch (Exception) { }
                 SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // not topmost any more
-                if (GetForegroundWindow() == Handle) return; // the user clicked into Yagobi: it stays
-                if (_popWasHidden) Hide();
-                else if (_popWasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
-                else if (_popBehind != IntPtr.Zero) SetWindowPos(Handle, _popBehind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
+                YLog.Write("하이라이트: FM을 다시 앞으로");
+                if (GetForegroundWindow() == Handle) { FadeStop(); return; } // the user clicked into Yagobi: it stays
+                bool wasHidden = _popWasHidden, wasMin = _popWasMin; IntPtr behind = _popBehind;
+                Fade(0.0, 130, () =>
+                {
+                    if (wasHidden) Hide();
+                    else if (wasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
+                    else if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
+                });
             }
             catch (Exception e) { YLog.Write("[알림] 하이라이트 창 올리기 실패: " + e.Message); }
+        }
+
+        // v5.18.5: a 3D clip starts. Drop the pop, and when the user was in Yagobi between clips, hand the focus back to FM
+        // (allowed: Yagobi is the window in front then), so the clip and FM's keys (space) work without a click.
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+        private static bool IsFm(IntPtr w)
+        {
+            try
+            {
+                if (w == IntPtr.Zero) return false;
+                GetWindowThreadProcessId(w, out uint pid);
+                using (var pr = System.Diagnostics.Process.GetProcessById((int)pid))
+                {
+                    string n = pr.ProcessName ?? "";
+                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (Exception) { return false; }
+        }
+        // v5.18.5 (jacob: "그둘은 셋트로", Alt+Tab can shuffle the order): while switching is on in a match, FM and Yagobi
+        // move as one set. When one of them comes to the front, the other is put right behind it, so no other window sits
+        // between them. Only on a change of the front window, never steals focus; another app in front is left alone.
+        private DateTime _glueAt;
+        private IntPtr _glueLast;
+        private System.Windows.Forms.Timer _glueTimer;
+        private void Glue()
+        {
+            _glueAt = DateTime.UtcNow;
+            if (_glueTimer != null) return;
+            _glueTimer = new System.Windows.Forms.Timer { Interval = 300 };
+            _glueTimer.Tick += (s, e) =>
+            {
+                try
+                {
+                    if ((DateTime.UtcNow - _glueAt).TotalSeconds > 10) return; // switching off or no match
+                    var f = GetForegroundWindow();
+                    if (f == _glueLast || f == IntPtr.Zero) return;
+                    _glueLast = f;
+                    if (_mini || _pin || !Visible || WindowState == FormWindowState.Minimized) return;
+                    if (IsFm(f)) { if (!_popped) SetWindowPos(Handle, f, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+                    else if (f == Handle)
+                    {
+                        var fm = FmWindow();
+                        // v5.18.8: FM's window belongs to another program. A plain SetWindowPos on it waits for FM to answer, and FM
+                        // does not answer while it processes (after a match, continue): Yagobi froze for a minute on jacob's PC.
+                        // ASYNCWINDOWPOS hands the move to FM's own queue, and a hung FM is left alone.
+                        if (fm != IntPtr.Zero && !IsIconic(fm) && !IsHungAppWindow(fm)) SetWindowPos(fm, Handle, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x4000);
+                    }
+                }
+                catch (Exception) { }
+            };
+            _glueTimer.Start();
+        }
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
+        // v5.18.8: the game's window, remembered for 5 seconds. Looking it up lists every process on the PC, and the
+        // 1-second timers did that on the window's own thread all the time.
+        private static IntPtr _fmWin; private static DateTime _fmWinAt;
+        private static IntPtr FmWindow()
+        {
+            if (_fmWin != IntPtr.Zero && (DateTime.UtcNow - _fmWinAt).TotalSeconds < 5 && IsWindow(_fmWin)) return _fmWin;
+            _fmWin = IntPtr.Zero; _fmWinAt = DateTime.UtcNow;
+            foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (_fmWin == IntPtr.Zero && pr.MainWindowHandle != IntPtr.Zero) _fmWin = pr.MainWindowHandle;
+            return _fmWin;
+        }
+        // Game overlays (Xbox Game Bar, NVIDIA, Razer, Logitech, FPS counters) take the front window without being an app the
+        // user went to: they never count as "another app in front".
+        internal static bool IsOverlayApp(IntPtr w)
+        {
+            string n = ProcName(w).ToLowerInvariant();
+            if (n.StartsWith("gamebar") || n == "nvidia overlay" || n.Contains("ingameoverlay") || n == "logioverlay" || n == "fpsrunner" || n == "shellexperiencehost" || n == "startmenuexperiencehost" || n == "searchhost" || n == "gameoverlayui" || n == "remoting_desktop" || n == "hncupdatetray"
+                || n == "screenclippinghost" || n == "snippingtool" || n == "sharex" || n == "lightshot" || n == "greenshot" || n == "screensketch" || n == "picpick" || n == "alcapture") return true; // v5.19.2: a screen-capture tool's full-screen layer hid the panels in jacob's captures // remoting_desktop: Chrome Remote Desktop (watching from a phone) took the front at half time; hncupdatetray: Hancom updater's invisible window took the input focus
+            // v5.18.7: Steam's toasts and its in-game overlay run in steamwebhelper. Took the front at half time and stopped the swap
+            // for the whole second half (jacob, 웨스트햄 match). A small Steam window counts as an overlay; the full Steam client does not.
+            if (n == "steamwebhelper") { try { if (!IsWindowVisible(w) || !GetWindowRect(w, out RECT r)) return true; return (r.Right - r.Left) < GetSystemMetrics(0) * 0.6 || (r.Bottom - r.Top) < GetSystemMetrics(1) * 0.6; } catch (Exception) { return true; } }
+            return false;
+        }
+        private static bool IsMine(IntPtr w)
+        {
+            try { GetWindowThreadProcessId(w, out uint pid); return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { return false; }
+        }
+        // v5.19.1 (jacob: "다른 프로그램들이랑 문제가 … 다른사람들도 문제생기면 어케"): on other people's PCs any program can
+        // take the front window without being an app the user went to. Besides the known names (IsOverlayApp), a front window
+        // that is invisible, tiny, a tool window, click-through or never-activate is a focus stealer: FM still counts as the
+        // window in front, and the switch takes the focus back. A normal window of another app is still the user's choice.
+        internal static string StealerKind(IntPtr w)
+        {
+            if (w == IntPtr.Zero) return null;
+            // v5.19.2 (jacob: "어느 순간 두 개 말고 다른 걸 못 켜"): Alt+Tab's switcher, Task View and the taskbar belong to
+            // explorer and are the user choosing a window; counting them as a focus stealer made the 3D switch force FM back
+            // (with an Alt tap that ended Alt+Tab), so only FM and Yagobi could be picked.
+            if (ProcName(w).Equals("explorer", StringComparison.OrdinalIgnoreCase)) return null;
+            if (IsOverlayApp(w)) return "overlay";
+            try
+            {
+                if (!IsWindowVisible(w)) return "invisible";
+                if (GetWindowRect(w, out RECT r) && ((r.Right - r.Left) <= 40 || (r.Bottom - r.Top) <= 40)) return "tiny";
+                int ex = GetWindowLong(w, -20); // GWL_EXSTYLE
+                if ((ex & 0x80) != 0) return "tool";                                   // WS_EX_TOOLWINDOW
+                if ((ex & 0x80000) != 0 && (ex & 0x20) != 0) return "clickthrough";    // WS_EX_LAYERED + WS_EX_TRANSPARENT
+                if ((ex & 0x08000000) != 0) return "noactivate";                       // WS_EX_NOACTIVATE
+            }
+            catch (Exception) { }
+            return null;
+        }
+        internal static bool IsStealer(IntPtr w) => w != IntPtr.Zero && !IsFm(w) && !IsMine(w) && StealerKind(w) != null;
+        internal static string ProcOf(IntPtr w) => ProcName(w);
+
+        [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+        [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint from, uint to, bool attach);
+        [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr window);
+        [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+        // Brings target to the front and checks it got there. Windows only lets the front app hand the focus over, so when
+        // another window holds it the tries step up: plain, then an Alt tap (Windows then allows the next call), then joining
+        // the input of the window in front. Tries at 0, 150, 400 and 900 ms; the result goes to SwitchStats and the log.
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+        private static bool UserSwitching() => GetAsyncKeyState(0x12) < 0 || GetAsyncKeyState(0x5B) < 0 || GetAsyncKeyState(0x5C) < 0 || GetAsyncKeyState(0x09) < 0;
+        private System.Windows.Forms.Timer _ffTimer;
+        private void ForceFront(IntPtr target, string what)
+        {
+            try { _ffTimer?.Stop(); } catch (Exception) { }
+            if (target == IntPtr.Zero) return;
+            int[] at = { 0, 150, 400, 900 }; int i = 0; var t0 = DateTime.UtcNow; IntPtr blocker = IntPtr.Zero;
+            Func<bool> attempt = () =>
+            {
+                var fg = GetForegroundWindow();
+                if (fg == target) return true;
+                if (UserSwitching()) return false; // Alt/Win held (Alt+Tab, Win+Tab): never tap Alt or pull focus under the user's hands
+                if (fg != IntPtr.Zero && fg != Handle && !IsFm(fg)) blocker = fg;
+                try
+                {
+                    if (i >= 1) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up
+                    if (i >= 2 && fg != IntPtr.Zero)
+                    {
+                        uint ft = GetWindowThreadProcessId(fg, out _), me = GetCurrentThreadId();
+                        if (ft != 0 && ft != me && !IsHungAppWindow(target) && AttachThreadInput(me, ft, true)) { try { SetWindowPos(target, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x4000); SetForegroundWindow(target); } finally { AttachThreadInput(me, ft, false); } }
+                    }
+                    SetForegroundWindow(target);
+                }
+                catch (Exception) { }
+                return GetForegroundWindow() == target;
+            };
+            if (attempt()) { SwitchStats.Ok(what, 0, IntPtr.Zero); return; }
+            _ffTimer = new System.Windows.Forms.Timer { Interval = at[1] };
+            _ffTimer.Tick += (s, e) =>
+            {
+                i++;
+                bool ok = attempt();
+                if (ok) { _ffTimer.Stop(); SwitchStats.Ok(what, i, blocker); return; }
+                if (i >= at.Length - 1)
+                {
+                    _ffTimer.Stop();
+                    int streak = SwitchStats.Fail(what, blocker != IntPtr.Zero ? blocker : GetForegroundWindow());
+                    if (streak >= 2) SwitchNotice(blocker != IntPtr.Zero ? blocker : GetForegroundWindow());
+                    return;
+                }
+                _ffTimer.Interval = Math.Max(50, at[i + 1] - at[i]);
+            };
+            _ffTimer.Start();
+        }
+        // Two switches in a row failed: a small notice in Yagobi names the program that took the focus, with a tip.
+        private void SwitchNotice(IntPtr w)
+        {
+            try
+            {
+                string n = ProcName(w), k = StealerKind(w) ?? "app";
+                if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.ySwitchFail)ySwitchFail('" + Js(n) + "','" + Js(k) + "');");
+            }
+            catch (Exception) { }
+        }
+        /// <summary>After a stall of 5 s or more: tells the page which known program sits inside Yagobi, so it can say so.</summary>
+        internal void StallHint(double secs, string[] names)
+        {
+            try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yStallHint)yStallHint(" + ((int)secs).ToString(CultureInfo.InvariantCulture) + ",['" + string.Join("','", Array.ConvertAll(names, Js)) + "']);"); } catch (Exception) { }
+        }
+        // 설정 > 문제 진단: overlay and focus-stealing programs running now, the ones seen taking the focus, and how the switch went.
+        private void ReportDiag()
+        {
+            try
+            {
+                var run = new System.Collections.Generic.SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var pr in System.Diagnostics.Process.GetProcesses())
+                    using (pr) { try { string n = pr.ProcessName ?? ""; if (SwitchStats.Known(n) != null) run.Add(n); } catch (Exception) { } }
+                var fm = FmWindow();
+                string json = SwitchStats.Json(run, fm != IntPtr.Zero, Settings.Folder);
+                if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yDiag)yDiag(" + json + ");");
+            }
+            catch (Exception e) { YLog.Write("[알림] 문제 진단 실패: " + e.Message); }
+        }
+        // v5.18.6: a short fade for the FM/Yagobi swap. Fade(to, ms, done) runs on the UI thread; a newer fade cancels the
+        // older one (its done is skipped). After a fade out, done moves the window and the opacity goes back to full,
+        // so the window is never left see-through. Mini mode keeps its own opacity and never fades.
+        private System.Windows.Forms.Timer _fadeTimer;
+        private Action _fadeDone;
+        private double _fadeFrom, _fadeTo;
+        private DateTime _fadeAt;
+        private int _fadeMs;
+        private void FadeStart() { if (_mini) return; FadeStop(); try { Opacity = 0.0; } catch (Exception) { } }
+        private void FadeStop() { try { _fadeTimer?.Stop(); } catch (Exception) { } _fadeDone = null; if (!_mini) try { if (Opacity < 1.0) Opacity = 1.0; } catch (Exception) { } }
+        private void Fade(double to, int ms, Action done)
+        {
+            try { _fadeTimer?.Stop(); } catch (Exception) { }
+            if (_mini) { _fadeDone = null; done?.Invoke(); return; }
+            _fadeDone = done; _fadeFrom = Opacity; _fadeTo = to; _fadeAt = DateTime.UtcNow; _fadeMs = Math.Max(1, ms);
+            if (_fadeTimer == null)
+            {
+                _fadeTimer = new System.Windows.Forms.Timer { Interval = 15 };
+                _fadeTimer.Tick += (s, e) =>
+                {
+                    double k = Math.Min(1.0, (DateTime.UtcNow - _fadeAt).TotalMilliseconds / _fadeMs);
+                    k = 1 - (1 - k) * (1 - k); // ease out
+                    try { Opacity = _fadeFrom + (_fadeTo - _fadeFrom) * k; } catch (Exception) { k = 1; }
+                    if (k < 1) return;
+                    _fadeTimer.Stop();
+                    var d = _fadeDone; _fadeDone = null;
+                    try { d?.Invoke(); } catch (Exception ex) { YLog.Write("[알림] 창 전환 마무리 실패: " + ex.Message); }
+                    try { if (Opacity < 1.0) Opacity = 1.0; } catch (Exception) { }
+                };
+            }
+            _fadeTimer.Start();
+        }
+
+        private void FmFront()
+        {
+            if (_pin) { YLog.Write("3D: 야고비가 맨 위 고정이라 창은 그대로"); return; }
+            try
+            {
+                bool mine = GetForegroundWindow() == Handle; _popRefusedAt = DateTime.MinValue;
+                if (_popped) { _popped = false; OverlayForm.MainUp = false; try { _popTimer?.Stop(); } catch (Exception) { } }
+                SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                IntPtr fm = IntPtr.Zero;
+                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                {
+                    foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (fm == IntPtr.Zero && pr.MainWindowHandle != IntPtr.Zero) fm = pr.MainWindowHandle;
+                    if (fm != IntPtr.Zero) break;
+                }
+                if (fm == IntPtr.Zero) return;
+                var fg0 = GetForegroundWindow(); bool stolen = !mine && IsStealer(fg0);
+                if (stolen) SwitchStats.Stolen(fg0);
+                if (!mine && !IsFm(fg0) && !IsMine(fg0) && !stolen) return; // another app is in front: leave it alone
+                // v5.18.6: Yagobi fades out over FM first (130 ms), then steps behind it, so the swap looks like one program.
+                if (mine) Fade(0.0, 130, () => { var f1 = GetForegroundWindow(); if (f1 != Handle && !IsStealer(f1)) return; YLog.Write("3D: FM을 앞으로 (야고비에서 넘김)"); ForceFront(fm, "3D"); });
+                else if (stolen) Fade(0.0, 130, () => { SetWindowPos(Handle, fm, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); YLog.Write("3D: FM을 앞으로 (" + ProcName(fg0) + "가 포커스를 가져가 있어서 되찾음)"); ForceFront(fm, "3D"); });
+                else Fade(0.0, 130, () => { SetWindowPos(Handle, fm, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); YLog.Write("3D: FM을 앞으로"); });
+            }
+            catch (Exception e) { YLog.Write("[알림] FM 앞으로 실패: " + e.Message); }
+        }
+
+        // v5.19.2 (jacob: "최대화도 이상하다 · 누르면 렉"): a maximise was first drawn at the work-area size and only a second
+        // later stretched over the taskbar by CoverTick, so the page laid out twice and the window visibly jumped. Cover
+        // right away instead, before the first paint at the maximised size.
+        private bool _coverQueued;
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            try
+            {
+                if (_covered || _mini || _coverQueued || WindowState != FormWindowState.Maximized || !IsHandleCreated) return;
+                _coverQueued = true;
+                BeginInvoke((Action)(() => { _coverQueued = false; if (_coverTries >= 99 && !_wasNormal) { _wasNormal = true; } CoverTick(); }));
+            }
+            catch (Exception) { _coverQueued = false; }
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -286,9 +929,84 @@ namespace Yagobi
             // Ask Windows to work the frame out again, now without the title bar.
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
-            try { if (!RegisterHotKey(Handle, MoveHotKey, 0x0002 | 0x0004 | 0x4000, 0x59)) YLog.Write("[알림] 단축키 Ctrl+Shift+Y를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
+            try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => CoverTick(); _coverTimer.Start(); } catch (Exception) { }
             // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
-            try { if (!RegisterHotKey(Handle, HideHotKey, 0x0002 | 0x0004 | 0x4000, 0x48)) YLog.Write("[알림] 단축키 Ctrl+Shift+H를 다른 프로그램이 쓰고 있어요"); } catch (Exception) { }
+            // v5.19: both can be changed in Yagobi's shortcut window (kept in hotkeys.txt).
+            RegisterHotKeys();
+        }
+
+        private string _moveKey = "Ctrl+Shift+Y", _hideKey = "Ctrl+Shift+H", _hotKeyTaken = "";
+
+        private void RegisterHotKeys()
+        {
+            try { UnregisterHotKey(Handle, MoveHotKey); UnregisterHotKey(Handle, HideHotKey); } catch (Exception) { }
+            _moveKey = Settings.HotKey("move", "Ctrl+Shift+Y");
+            _hideKey = Settings.HotKey("hide", "Ctrl+Shift+H");
+            var taken = new System.Collections.Generic.List<string>();
+            foreach (var (id, name, text, fallback) in new[] { (MoveHotKey, "move", _moveKey, "Ctrl+Shift+Y"), (HideHotKey, "hide", _hideKey, "Ctrl+Shift+H") })
+            {
+                try
+                {
+                    if (!Settings.ParseHotKey(text, out uint mods, out uint key)) Settings.ParseHotKey(fallback, out mods, out key);
+                    if (!RegisterHotKey(Handle, id, mods | 0x4000, key)) { taken.Add(name); YLog.Write("[알림] 단축키 " + text + "를 다른 프로그램이 쓰고 있어요"); }
+                }
+                catch (Exception) { }
+            }
+            _hotKeyTaken = string.Join(",", taken);
+        }
+
+        private void ReportHotKeys()
+        {
+            try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yHotkeys)yHotkeys('" + Js(_moveKey) + "','" + Js(_hideKey) + "','" + Js(_hotKeyTaken) + "');"); } catch (Exception) { }
+        }
+
+        // v5.18.7 (jacob: "전체화면인데 밑에 남는거"): maximised, Yagobi fills the work area, which leaves out the taskbar. With FM
+        // full screen behind it the taskbar is hidden, so a strip of FM showed under Yagobi. v5.18.8: maximised Yagobi always
+        // covers the whole monitor like FM's borderless full screen (same frame overhang as Windows uses). Restore down or a
+        // move makes it an ordinary window; maximising again covers again.
+        private System.Windows.Forms.Timer _coverTimer;
+        private bool _covered, _wasNormal;
+        private int _coverTries;
+        private Rectangle _preCover;
+        private RECT _coverRect;
+        private void CoverTick()
+        {
+            // A maximised window is kept inside the work area by Windows (SetWindowPos on it is undone), so the maximised
+            // Yagobi becomes a normal window the size of the whole monitor.
+            try
+            {
+                if (_mini || !Visible) return;
+                var scr = Screen.FromHandle(Handle); var b = scr.Bounds; var wa = scr.WorkingArea;
+                bool fmFull = false;
+                var fm = FmWindow();
+                if (fm != IntPtr.Zero && IsWindowVisible(fm) && !IsIconic(fm) && GetWindowRect(fm, out RECT fr))
+                    fmFull = fr.Left <= b.Left && fr.Top <= b.Top && fr.Right >= b.Right && fr.Bottom >= b.Bottom;
+                if (!_covered)
+                {
+                    if (WindowState != FormWindowState.Maximized) { if (_coverTries >= 99 && WindowState == FormWindowState.Normal) _wasNormal = true; return; }
+                    if (_wasNormal) { _wasNormal = false; _coverTries = 0; } // maximised again by the user: cover again
+                    if (b == wa) { _coverTries = 0; return; } // the taskbar is hidden anyway: maximised already fills the monitor
+                    if (++_coverTries > 3) return; // tried and Windows would not have it: leave it
+                    _covered = true; _preCover = RestoreBounds;
+                    WindowState = FormWindowState.Normal;
+                    int fx = _frameless ? GetSystemMetrics(32) + GetSystemMetrics(92) : 0; // the invisible resize border (left, right, bottom)
+                    _coverRect = new RECT { Left = b.Left - fx, Top = b.Top, Right = b.Right + fx, Bottom = b.Bottom + fx };
+                    SetWindowPos(Handle, IntPtr.Zero, _coverRect.Left, _coverRect.Top, _coverRect.Right - _coverRect.Left, _coverRect.Bottom - _coverRect.Top, 0x0004 | 0x0010);
+                    GetWindowRect(Handle, out RECT nr);
+                    YLog.Write("전체화면: 야고비를 모니터 전체로 (작업 표시줄 자리까지). 모니터 " + b + ", 작업 영역 " + wa + ", 창 " + nr.Left + "," + nr.Top + "," + nr.Right + "," + nr.Bottom + ", FM 전체화면 " + fmFull + ", 배율 " + DeviceDpi);
+                }
+                else if (WindowState == FormWindowState.Minimized) { } // restored, it comes back at the cover rect
+                else if (WindowState != FormWindowState.Normal)
+                {
+                    _covered = false; _coverTries = 0; // maximised or minimised from the cover: the next tick covers again
+                }
+                else if (GetWindowRect(Handle, out RECT r) && (r.Left != _coverRect.Left || r.Top != _coverRect.Top || r.Right != _coverRect.Right || r.Bottom != _coverRect.Bottom))
+                {
+                    // the user moved or resized it: it is an ordinary window now
+                    _covered = false; _coverTries = 99;
+                }
+            }
+            catch (Exception) { }
         }
 
         protected override void OnHandleDestroyed(EventArgs e)
@@ -304,6 +1022,10 @@ namespace Yagobi
 
         protected override void WndProc(ref Message m)
         {
+            // v5.18.6 (the grey FM screen): while Yagobi is up over the match between clips, a click in it does not take
+            // the activation away from FM. FM goes grey for several seconds whenever it gets the activation back, so it keeps
+            // it; Yagobi still gets the click. Typing in a text box asks for the activation first ("kbd:on").
+            if (m.Msg == 0x0021 && _popped && !_kbdWant) { m.Result = (IntPtr)3; return; } // WM_MOUSEACTIVATE -> MA_NOACTIVATE
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
                 try { if (_overlay != null && _overlay.Moving) _overlay.FinishMove(); else if (_onDashboard) MoveOverlay(_overlayPlace); } catch (Exception) { }
@@ -314,6 +1036,7 @@ namespace Yagobi
                 try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { }
                 return;
             }
+            if (m.Msg == 0x001A || m.Msg == 0x031A || m.Msg == 0x0015 || m.Msg == 0x0320 || m.Msg == 0x007E || m.Msg == 0x0219 || m.Msg == 0x0218 || m.Msg == 0x02B1) NoteBroadcast(ref m);
             const int WM_NCCALCSIZE = 0x0083;
             if (_frameless && m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
             {
@@ -334,8 +1057,34 @@ namespace Yagobi
             base.WndProc(ref m);
         }
 
+        // legends 12-03: Windows-wide notices (settings, theme, colours, display, power, devices) reach every window; the 진행
+        // stalls showed both Yagobi and its WebView2 engine redrawing frames through the theme code at once. Logged (at most
+        // one line per kind every 5 s) to see whether FM's day processing sends such a notice.
+        private readonly System.Collections.Generic.Dictionary<int, DateTime> _bcAt = new System.Collections.Generic.Dictionary<int, DateTime>();
+        private void NoteBroadcast(ref Message m)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (_bcAt.TryGetValue(m.Msg, out var at) && (now - at).TotalSeconds < 5) return;
+                _bcAt[m.Msg] = now;
+                string what = null;
+                if (m.Msg == 0x001A && m.LParam != IntPtr.Zero) { try { what = Marshal.PtrToStringUni(m.LParam); } catch (Exception) { } }
+                YLog.Write("[알림] 윈도우 알림 0x" + m.Msg.ToString("X4") + " w=" + m.WParam.ToInt64() + (what != null ? " \"" + what + "\"" : ""));
+            }
+            catch (Exception) { }
+        }
+        private readonly System.Windows.Forms.Timer _nudge;
         public MainForm(int port)
         {
+            OverlayForm.Main = this;
+            // v5.19.3 (jacob: 야고비 창 멈춤, 진행도 멈춤): the stall dumps showed the window's thread idle in WaitMessage while
+            // WebView2's own "have work" message (0x0401 to Chrome_MessageWindow) sat in the queue already peeked, so nothing
+            // woke the thread until the mouse moved over a Yagobi-owned window (5-48 s, no CPU anywhere). A tiny timer makes a
+            // fresh message every 200 ms, so the loop always wakes and runs whatever is waiting.
+            _nudge = new System.Windows.Forms.Timer { Interval = 200 };
+            _nudge.Tick += (s, e) => { };
+            _nudge.Start();
             _port = port;
             _home = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture) + "/";
             Text = "Yagobi";
@@ -360,6 +1109,13 @@ namespace Yagobi
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
+            // legends 12-03 (진행 stall trace): every change of the web view's size, place or visibility, and of the window's
+            // activation, goes to the log, so a stall can be matched to the window change right before it.
+            _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
+            _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
+            LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
+            Activated += (s, e) => YLog.Write("[창] 활성");
+            Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
             try
@@ -384,8 +1140,8 @@ namespace Yagobi
                 if (_mini) Settings.SavePlace(_normalPlace, _normalState == FormWindowState.Maximized);
                 else
                 {
-                    var place = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-                    Settings.SavePlace(place, WindowState == FormWindowState.Maximized);
+                    var place = _covered ? _preCover : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                    Settings.SavePlace(place, _covered || WindowState == FormWindowState.Maximized);
                 }
                 // The X button: stay in the notification area and keep collecting the season's records.
                 // Shutting down Windows, an update, or "끝내기" in the icon's menu really closes.
@@ -405,6 +1161,7 @@ namespace Yagobi
             {
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
                 try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
+                try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
             };
         }
@@ -415,7 +1172,7 @@ namespace Yagobi
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             TopMost = true;
-            TopMost = false;
+            TopMost = _pin;
         }
 
         private async Task StartAsync()
@@ -423,7 +1180,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"));
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
@@ -478,12 +1235,23 @@ namespace Yagobi
                 }
                 catch (Exception error) { YLog.Write("[알림] 리캡 저장 폴더 만들기 실패: " + error.Message); }
             };
-            core.DocumentTitleChanged += (s, e) => Text = TitleOf(core.DocumentTitle);
+            // legends QA 12-03 (jacob: Yagobi froze for 7-17 s whenever 진행 ran): the title changed every day of 진행, and setting
+            // the window's title inside this WebView2 event redrew Yagobi's frame while the WebView2 engine waited for the event
+            // to return; both sides waited on each other until Windows gave up. The title is now set later, outside the event,
+            // at most once every 3 seconds and only when it really changed.
+            core.DocumentTitleChanged += (s, e) => { try { _titleWant = TitleOf(core.DocumentTitle); TitleSoon(); } catch (Exception) { } };
             // The page asks for the small always-on-top window (and back).
             core.WebMessageReceived += (s, e) =>
             {
                 string message = null;
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
+                // legends 12-03: handled after the WebView2 event returns, so a window change (mini, max, overlays) never runs
+                // while the engine waits on this event (that wait froze Yagobi for seconds).
+                try { BeginInvoke((Action)(() => { try { OnPageMessage(message); } catch (Exception error) { YLog.Write("[오류] 화면 메시지 처리 실패: " + error.Message); } })); } catch (Exception) { }
+            };
+            void OnPageMessage(string message)
+            {
+                if (message != null && message != "pop:keep" && !message.StartsWith("overlay:place", StringComparison.Ordinal)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
@@ -491,18 +1259,43 @@ namespace Yagobi
                 else if (message == "overlay:off") SetOverlay(false, null);
                 else if (message != null && message.StartsWith("caption:on", StringComparison.Ordinal)) SetCaption(true, message.Length > 11 ? message.Substring(11) : "tl");
                 else if (message == "caption:off") SetCaption(false, null);
+                else if (message != null && message.StartsWith("goalfx:on", StringComparison.Ordinal)) SetGoal(true, message.Length > 10 ? message.Substring(10) : "mid");
+                else if (message == "goalfx:off") SetGoal(false, null);
+                else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
-                else if (message == "pop:on" || message == "pop:keep") Pop(true);
-                else if (message == "pop:off") Pop(false);
+                else if (message == "pop:on") Pop(true);
+                else if (message == "pop:keep") { if (_popped) _popKeep = DateTime.UtcNow; else if ((DateTime.UtcNow - _popRefusedAt).TotalSeconds < 30) Pop(true); } // a blocked pop (a toast in front at half time) comes up once that window is gone // only keeps a pop alive; never brings Yagobi back after the user chose FM
+                else if (message == "pop:off") { _popRefusedAt = DateTime.MinValue; Pop(false); }
+                else if (message == "pop:fm") FmFront();
+                else if (message == "glue:on") Glue();
+                else if (message == "kbd:on") { _kbdWant = true; if (_popped && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("하이라이트: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
+                else if (message == "kbd:off") _kbdWant = false;
+                else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
-                else if (message == "win:max") { if (!_mini) WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
+                else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
+                else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
+                else if (message == "hotkeys:get") ReportHotKeys();
+                else if (message == "diag:get") ReportDiag();
+                else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
+                {
+                    // "hotkeys:set:Ctrl+Shift+Y|Ctrl+Shift+H" (move | hide); a key that does not parse keeps the old one.
+                    var keys = message.Substring(12).Split('|');
+                    if (keys.Length == 2)
+                    {
+                        string move = Settings.ParseHotKey(keys[0], out _, out _) ? keys[0].Trim() : _moveKey, hide = Settings.ParseHotKey(keys[1], out _, out _) ? keys[1].Trim() : _hideKey;
+                        Settings.SetHotKeys(move, hide);
+                        RegisterHotKeys();
+                        YLog.Write("단축키 바꿈: 패널 옮기기 " + move + " · 숨기기 " + hide + (_hotKeyTaken.Length > 0 ? " (다른 프로그램이 쓰는 키: " + _hotKeyTaken + ")" : ""));
+                    }
+                    ReportHotKeys();
+                }
                 else if (message == "update:check") CheckUpdate(true);
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:reinstall") StartUpdate(true);
@@ -567,6 +1360,42 @@ namespace Yagobi
         {
             try { await CaptionAsync(true, place); if (_caption != null) _caption.BeginMove(); }
             catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
+        }
+
+        // v5.19.2: the goal pop-up over FM's 3D match (scoreboard thread's page: ?overlay=1&cap=1&goal=1). The page sends
+        // goalfx:on:<place> every 15 s while our match is live, goalfx:off otherwise, goalfx:move:<place> from settings.
+        // The window shows only while a banner plays (ov:show / ov:hide), keyed and click-through like the caption.
+        private OverlayForm _goal;
+        private bool _goalWanted, _goalStarting, _goalLive;
+        private string _goalPlace;
+        private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
+        private async void MoveGoal(string place)
+        {
+            try { await GoalAsync(true, place); if (_goal != null) _goal.BeginMove(); }
+            catch (Exception e) { YLog.Write("골 연출 옮기기 실패: " + e.Message); }
+        }
+        private async System.Threading.Tasks.Task GoalAsync(bool on, string place)
+        {
+            _goalWanted = on;
+            try
+            {
+                if (!on) { if (_goal != null && !_goal.Moving) { var old = _goal; _goal = null; old.Close(); old.Dispose(); YLog.Write("골 연출 창 끔"); } return; }
+                if (_goal != null && _goal.IsDisposed) _goal = null;
+                if (_goal != null) { if (place != _goalPlace) { _goalPlace = place; _goal.SetPlace(place); } return; }
+                if (_environment == null || _goalStarting) return;
+                _goalStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&cap=1&goal=1");
+                _goalPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_goalLive) SetGoal(false, null); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_goalWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _goal = form;
+                YLog.Write("골 연출 창 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("골 연출 창 실패: " + e.Message); }
+            finally { _goalStarting = false; }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
@@ -720,8 +1549,9 @@ namespace Yagobi
             _tiny = on && tiny;
             if (on)
             {
-                _normalState = WindowState;
-                _normalPlace = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                _normalState = _covered ? FormWindowState.Maximized : WindowState;
+                _normalPlace = _covered ? _preCover : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                _covered = false; _coverTries = 0;
                 WindowState = FormWindowState.Normal;
                 MinimumSize = tiny ? new Size(240, 120) : new Size(300, 360);
                 var area = Screen.FromControl(this).WorkingArea;
@@ -733,7 +1563,7 @@ namespace Yagobi
             }
             else
             {
-                TopMost = false;
+                TopMost = _pin;
                 try { Opacity = 1.0; } catch (Exception) { }
                 MinimumSize = new Size(900, 600);
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
@@ -742,6 +1572,19 @@ namespace Yagobi
             }
         }
 
+        private string _titleWant; private DateTime _titleAt = DateTime.MinValue; private System.Windows.Forms.Timer _titleTimer;
+        private void TitleSoon()
+        {
+            if (_titleTimer == null) { _titleTimer = new System.Windows.Forms.Timer(); _titleTimer.Tick += (s, e) => { _titleTimer.Stop(); TitleNow(); }; }
+            if (_titleTimer.Enabled) return;
+            double wait = 3000 - (DateTime.UtcNow - _titleAt).TotalMilliseconds;
+            _titleTimer.Interval = (int)Math.Max(50, Math.Min(3000, wait));
+            _titleTimer.Start();
+        }
+        private void TitleNow()
+        {
+            try { string t = _titleWant; if (t != null && Text != t) { Text = t; _titleAt = DateTime.UtcNow; } } catch (Exception) { }
+        }
         private static string TitleOf(string page) =>
             string.IsNullOrWhiteSpace(page) || page == "Yagobi" || page.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? "Yagobi" : page + " · Yagobi";
 
@@ -930,5 +1773,119 @@ document.getElementById('ubtn').onclick=function(){yPost('update:install')};
 document.getElementById('uchk').onclick=function(){yPost('update:check')};
 document.getElementById('ure').onclick=function(){yPost('update:reinstall')};
 </script></html>";
+    }
+    // v5.19.1: how the FM <-> Yagobi switch went in this run of Yagobi, and which programs took the focus. Read by
+    // 설정 > 문제 진단; every failure is also in Yagobi.log with the program in front, so bug reports carry it.
+    internal static class SwitchStats
+    {
+        private static readonly object Gate = new object();
+        private static int _ok, _retried, _fail, _streak;
+        private static readonly System.Collections.Generic.Dictionary<string, int> _seen = new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private static readonly System.Collections.Generic.Dictionary<string, string> _kind = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly System.Collections.Generic.Dictionary<string, DateTime> _logged = new System.Collections.Generic.Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
+        // Programs known to put overlays, toasts or hidden windows in front of games: name prefix -> (label, tip).
+        private static readonly (string pre, string label, string tip)[] KnownList =
+        {
+            ("gamebar", "Xbox Game Bar", "Windows 설정 > 게임 > Xbox Game Bar를 끄면 돼요"),
+            ("steamwebhelper", "Steam 오버레이·알림", "Steam 설정 > 게임 중 > 'Steam 오버레이 사용'과 게임 중 알림을 끄면 돼요"),
+            ("gameoverlayui", "Steam 오버레이", "Steam 설정 > 게임 중 > 'Steam 오버레이 사용'을 끄면 돼요"),
+            ("discord", "디스코드 오버레이", "디스코드 설정 > 게임 오버레이 > 끄기 (또는 FM만 끄기)"),
+            ("nvidia overlay", "NVIDIA 오버레이", "NVIDIA 앱에서 Alt+Z > 설정 > 게임 내 오버레이 끄기"),
+            ("nvcontainer", "NVIDIA 오버레이", "NVIDIA 앱에서 Alt+Z > 설정 > 게임 내 오버레이 끄기"),
+            ("razer", "Razer 오버레이", "Razer Cortex/Synapse에서 게임 오버레이·FPS 표시를 끄면 돼요"),
+            ("logioverlay", "Logitech 오버레이", "Logitech G HUB 설정에서 게임 내 알림을 끄면 돼요"),
+            ("rtss", "RivaTuner 화면 표시", "RivaTuner(RTSS)에서 FM을 제외하거나 OSD를 끄면 돼요"),
+            ("msiafterburner", "MSI Afterburner", "Afterburner의 화면 표시(OSD)를 끄면 돼요"),
+            ("fpsrunner", "FPS 표시 프로그램", "FPS 표시를 끄면 돼요"),
+            ("hncupdatetray", "한컴 자동 업데이트", "작업 표시줄 트레이의 한컴 업데이트를 종료하거나 자동 업데이트를 끄면 돼요"),
+            ("fmax", "fmax", "FM과 같이 쓰는 도구라면 경기 중에는 창을 최소화해 두면 돼요"),
+            ("obs", "OBS", "방송 중이면 OBS 미리보기 창을 FM 뒤로 두면 돼요"),
+            ("medal", "Medal 녹화 오버레이", "Medal 설정에서 게임 내 오버레이를 끄면 돼요"),
+            ("overwolf", "Overwolf", "Overwolf 설정에서 게임 내 오버레이를 끄면 돼요"),
+            ("remoting_desktop", "Chrome 원격 데스크톱", "원격으로 볼 때만 생겨요. 그대로 둬도 돼요"),
+        };
+        internal static string Known(string proc)
+        {
+            if (string.IsNullOrEmpty(proc)) return null;
+            foreach (var k in KnownList) if (proc.StartsWith(k.pre, StringComparison.OrdinalIgnoreCase)) return k.label + "|" + k.tip;
+            return null;
+        }
+        // A focus stealer was in front when a switch started (the switch goes on and takes the focus back).
+        internal static void Stolen(IntPtr w)
+        {
+            string n = MainForm.ProcOf(w), k = MainForm.StealerKind(w) ?? "?";
+            lock (Gate)
+            {
+                _seen[n] = (_seen.TryGetValue(n, out int c) ? c : 0) + 1; _kind[n] = k;
+                if (_logged.TryGetValue(n, out var at) && (DateTime.UtcNow - at).TotalMinutes < 10) return;
+                _logged[n] = DateTime.UtcNow;
+            }
+            YLog.Write("[전환] 앞 창이 " + n + " (" + k + ") · 포커스 뺏는 창으로 보고 FM 기준으로 전환");
+        }
+        internal static void Ok(string what, int tries, IntPtr blocker)
+        {
+            lock (Gate) { _ok++; _streak = 0; if (tries > 0) _retried++; }
+            if (tries > 0) YLog.Write("[전환] " + what + ": " + tries + "번 다시 시도해서 성공" + (blocker != IntPtr.Zero ? " · 막던 창 " + MainForm.ProcOf(blocker) + " (" + (MainForm.StealerKind(blocker) ?? "app") + ")" : ""));
+        }
+        internal static int Fail(string what, IntPtr front)
+        {
+            string n = MainForm.ProcOf(front), k = MainForm.StealerKind(front) ?? "app";
+            int st;
+            lock (Gate) { _fail++; st = ++_streak; _seen[n] = (_seen.TryGetValue(n, out int c) ? c : 0) + 1; _kind[n] = k; }
+            YLog.Write("[전환 실패] " + what + ": FM을 앞으로 못 가져옴 · 앞 창 " + n + " (" + k + ") · 연속 " + st + "번");
+            return st;
+        }
+        private static string J(string v) => "\"" + (v ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", " ").Replace("\r", " ") + "\"";
+        internal static string Json(System.Collections.Generic.IEnumerable<string> running, bool fmFound, string folder)
+        {
+            var sb = new System.Text.StringBuilder();
+            lock (Gate)
+            {
+                int total = _ok + _fail;
+                sb.Append("{\"ok\":").Append(_ok).Append(",\"retried\":").Append(_retried).Append(",\"fail\":").Append(_fail)
+                  .Append(",\"rate\":").Append(total == 0 ? "null" : ((int)Math.Round(100.0 * _ok / total)).ToString(CultureInfo.InvariantCulture))
+                  .Append(",\"fm\":").Append(fmFound ? "true" : "false").Append(",\"log\":").Append(J(Path.Combine(folder, "Yagobi.log")));
+                sb.Append(",\"seen\":[");
+                bool first = true;
+                foreach (var kv in _seen)
+                {
+                    var kn = Known(kv.Key); if (!first) sb.Append(','); first = false;
+                    sb.Append("{\"name\":").Append(J(kv.Key)).Append(",\"n\":").Append(kv.Value).Append(",\"kind\":").Append(J(_kind.TryGetValue(kv.Key, out var kd) ? kd : ""))
+                      .Append(",\"label\":").Append(J(kn == null ? "" : kn.Split('|')[0])).Append(",\"tip\":").Append(J(kn == null ? "" : kn.Split('|')[1])).Append('}');
+                }
+                sb.Append("],\"running\":[");
+                first = true;
+                foreach (var r in running)
+                {
+                    var kn = Known(r); if (kn == null) continue; if (!first) sb.Append(','); first = false;
+                    sb.Append("{\"name\":").Append(J(r)).Append(",\"label\":").Append(J(kn.Split('|')[0])).Append(",\"tip\":").Append(J(kn.Split('|')[1])).Append('}');
+                }
+                sb.Append("]}");
+            }
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>v5.19.2: the message the window's thread is dispatching now. A stall's stack ends in DispatchMessageW
+    /// (a native window procedure, e.g. WebView2's), so the window class and message say which one waits.</summary>
+    internal sealed class LastMessage : IMessageFilter
+    {
+        private static IntPtr _hwnd; private static int _msg; private static long _at;
+        public bool PreFilterMessage(ref Message m) { _hwnd = m.HWnd; _msg = m.Msg; _at = DateTime.UtcNow.Ticks; return false; }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr w, System.Text.StringBuilder s, int n);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
+        public static string Describe()
+        {
+            try
+            {
+                var h = _hwnd; var sb = new System.Text.StringBuilder(128);
+                if (h != IntPtr.Zero) GetClassName(h, sb, 128);
+                uint pid = 0; if (h != IntPtr.Zero) GetWindowThreadProcessId(h, out pid);
+                double ago = (DateTime.UtcNow - new DateTime(System.Threading.Interlocked.Read(ref _at), DateTimeKind.Utc)).TotalSeconds;
+                return "메시지 0x" + _msg.ToString("X4") + " → " + (sb.Length > 0 ? sb.ToString() : "창 없음") + (pid != 0 && pid != (uint)Process.GetCurrentProcess().Id ? " (다른 프로세스 " + pid + ")" : "") + ", " + ago.ToString("0.0", CultureInfo.InvariantCulture) + "초 전";
+            }
+            catch (Exception e) { return "?" + e.GetType().Name; }
+        }
     }
 }

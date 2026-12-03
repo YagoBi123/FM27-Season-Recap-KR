@@ -1,0 +1,324 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Xunit;
+using YagobiManager.Core;
+
+namespace YagobiManager.Tests
+{
+    public class JsonTests
+    {
+        [Fact]
+        public void ReadsNestedValues()
+        {
+            var node = Json.Parse("{\"a\":[1,2.5,{\"b\":\"x\\\"y\\u00e9\\n\"}],\"t\":true,\"n\":null}");
+            var arr = Json.Arr(node, "a");
+            Assert.Equal(3, arr.Count);
+            Assert.Equal(2.5, (double)arr[1]);
+            Assert.Equal("x\"yé\n", Json.Str(arr[2], "b"));
+            Assert.True(Json.Bool(node, "t"));
+            Assert.Null(Json.Str(node, "n"));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("{")]
+        [InlineData("{\"a\":}")]
+        [InlineData("[1,2")]
+        [InlineData("\"open")]
+        [InlineData("{} x")]
+        public void RejectsBrokenInput(string text)
+        {
+            Assert.Throws<FormatException>(() => Json.Parse(text));
+        }
+    }
+
+    public class ReleaseTests
+    {
+        private const string Sample = @"[
+ {""tag_name"":""v5.18.1"",""name"":""v5.18.1 경기 중 화면"",""prerelease"":true,""draft"":false,""html_url"":""https://x/5181"",""published_at"":""2026-12-02T06:00:00Z"",
+  ""body"":""## 새로 생긴 것\n- **경기 중 화면**: 팬 채팅\n- [링크](https://a) 비서\n![img](x.png)\n* 버그 수정"",
+  ""assets"":[{""name"":""Yagobi-Setup-v5.18.1.exe"",""size"":14200000,""browser_download_url"":""https://x/setup.exe""},
+              {""name"":""FM27-SeasonRecap-KR-AI-v5.18.1.zip"",""size"":6300000,""browser_download_url"":""https://x/ai.zip""}]},
+ {""tag_name"":""v5.17.4"",""name"":""v5.17.4"",""prerelease"":false,""draft"":false,""body"":"""",""assets"":[{""name"":""FM27-SeasonRecap-Setup-v5.17.4.exe"",""size"":13771931,""browser_download_url"":""https://x/old.exe""}]},
+ {""tag_name"":""v5.19.0"",""draft"":true,""assets"":[]},
+ {""tag_name"":""nightly"",""assets"":[]}
+]";
+
+        [Fact]
+        public void ParsesReleasesAndSkipsDraftsAndOddTags()
+        {
+            var list = Releases.Parse(Sample);
+            Assert.Equal(new[] { "v5.18.1", "v5.17.4" }, list.Select(r => r.Tag));
+            Assert.Equal(new Version(5, 18, 1), list[0].Version);
+            Assert.Equal("Yagobi-Setup-v5.18.1.exe", list[0].SetupAsset.Name);
+            Assert.Equal(14200000, list[0].SetupAsset.Size);
+            Assert.Null(list[1].SetupAsset); // the old Inno setup is not the new program
+            Assert.Equal(new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc), list[0].Published.ToUniversalTime());
+        }
+
+        [Fact]
+        public void PicksLatestOrNewestPreview()
+        {
+            var list = Releases.Parse(Sample);
+            Assert.Equal("v5.17.4", Releases.Pick(list, false, "v5.17.4").Tag);
+            Assert.Equal("v5.17.4", Releases.Pick(list, false, null).Tag);
+            Assert.Equal("v5.18.1", Releases.Pick(list, true, "v5.17.4").Tag);
+            Assert.Equal("v5.18.1", Releases.Pick(list, false, "v5.18.1").Tag); // project marked it latest
+            Assert.Null(Releases.Pick(new List<Release>(), false, null));
+        }
+
+        [Fact]
+        public void HighlightsAreCleanBullets()
+        {
+            var h = Releases.Highlights("## 제목\n- **경기 중 화면**: 팬 채팅\n- [링크](https://a) 비서\n![img](x.png)\n* `버그` 수정\n- a\n- b", 3);
+            Assert.Equal(new[] { "경기 중 화면: 팬 채팅", "링크 비서", "버그 수정", "그 밖에 2가지" }, h);
+            Assert.Empty(Releases.Highlights(null, 3));
+        }
+
+        [Theory]
+        [InlineData("v5.18.1", 5, 18, 1)]
+        [InlineData("5.18", 5, 18, 0)]
+        [InlineData("4.18.1.0", 4, 18, 1)]
+        [InlineData("FM27-SeasonRecap-KR-AI-v5.17.4.zip", 5, 17, 4)]
+        public void ParsesVersions(string text, int a, int b, int c)
+        {
+            Assert.Equal(new Version(a, b, c), Releases.ParseVersion(text));
+        }
+
+        [Fact]
+        public void NoVersionInText() { Assert.Null(Releases.ParseVersion("latest")); }
+    }
+
+    public class MarkerTests
+    {
+        [Theory]
+        [InlineData("@@step build", "step", "build")]
+        [InlineData("  @@wait firstrun-manual", "wait", "firstrun-manual")]
+        [InlineData("@@wait-end", "wait", "end")]
+        [InlineData("@@fail 빌드에 실패했습니다.", "fail", "빌드에 실패했습니다.")]
+        [InlineData("게임 폴더  C:\\Games\\FM27", "text", null)]
+        [InlineData("@@unknown x", "text", null)]
+        public void ReadsMarkers(string line, string kind, string name)
+        {
+            var m = Markers.Read(line);
+            Assert.Equal(kind, m.Kind);
+            Assert.Equal(name, m.Name);
+        }
+
+        [Fact]
+        public void ReadsCurlProgress()
+        {
+            var m = Markers.Read("##########################                       45.2%");
+            Assert.Equal("percent", m.Kind);
+            Assert.Equal(45.2, m.Percent, 1);
+            Assert.Equal("percent", Markers.Read("######################################################################## 100.0%").Kind);
+            Assert.Equal("text", Markers.Read("100% 끝났어요 그리고 이건 아주 긴 줄이라서 퍼센트로 읽으면 안 되는 문장입니다. 길이를 늘리기 위해 계속 씁니다. 계속 계속 계속 계속.").Kind);
+            Assert.Equal("text", Markers.Read(null).Kind);
+        }
+    }
+
+    public class CfgTests
+    {
+        [Fact]
+        public void SetsExistingValueKeepingTheRest()
+        {
+            var lines = new List<string> { "[General]", "A = 1", "", "[Artwork]", "## comment", "LogoPackFolder = ", "Other = x", "", "[Live]", "Port = 27027" };
+            var result = Cfg.Set(lines, "Artwork", "LogoPackFolder", @"D:\logos");
+            Assert.Equal(@"LogoPackFolder = D:\logos", result[5]);
+            Assert.Equal(lines.Count, result.Count);
+            Assert.Equal(@"D:\logos", Cfg.Get(result, "Artwork", "LogoPackFolder"));
+            Assert.Equal("27027", Cfg.Get(result, "Live", "Port"));
+        }
+
+        [Fact]
+        public void AddsMissingKeyAtEndOfSection()
+        {
+            var lines = new List<string> { "[Artwork]", "Other = x", "", "[Live]", "Port = 1" };
+            var result = Cfg.Set(lines, "Artwork", "LogoPackFolder", "L");
+            Assert.Equal(new[] { "[Artwork]", "Other = x", "LogoPackFolder = L", "", "[Live]", "Port = 1" }, result);
+        }
+
+        [Fact]
+        public void AddsMissingSection()
+        {
+            var result = Cfg.Set(new List<string>(), "Artwork", "LogoPackFolder", "L");
+            Assert.Equal("L", Cfg.Get(result, "Artwork", "LogoPackFolder"));
+            Assert.Null(Cfg.Get(result, "Live", "Port"));
+        }
+    }
+
+    public class GameFolderTests : IDisposable
+    {
+        private readonly string _root = Path.Combine(Path.GetTempPath(), "ym-test-" + Guid.NewGuid().ToString("N"));
+
+        public void Dispose() { try { Directory.Delete(_root, true); } catch (Exception) { } }
+
+        private string MakeGame(string library, string dirName, string product = "Football Manager 27")
+        {
+            string apps = Path.Combine(library, "steamapps");
+            string folder = Path.Combine(apps, "common", dirName);
+            Directory.CreateDirectory(Path.Combine(folder, "fm_Data", "il2cpp_data", "Metadata"));
+            File.WriteAllText(Path.Combine(folder, "fm.exe"), "x");
+            File.WriteAllText(Path.Combine(folder, "GameAssembly.dll"), "x");
+            File.WriteAllText(Path.Combine(folder, "fm_Data", "il2cpp_data", "Metadata", "global-metadata.dat"), "x");
+            File.WriteAllText(Path.Combine(folder, "fm_Data", "app.info"), "Sports Interactive\n" + product + "\n");
+            File.WriteAllText(Path.Combine(apps, "appmanifest_4530370.acf"), "\"AppState\"\n{\n\t\"installdir\"\t\t\"" + dirName + "\"\n}\n");
+            return folder;
+        }
+
+        [Fact]
+        public void FindsTheGameInASecondLibrary()
+        {
+            string steam = Path.Combine(_root, "Steam");
+            string lib2 = Path.Combine(_root, "Games", "SteamLibrary");
+            Directory.CreateDirectory(Path.Combine(steam, "steamapps"));
+            File.WriteAllText(Path.Combine(steam, "steamapps", "libraryfolders.vdf"),
+                "\"libraryfolders\"\n{\n \"0\" { \"path\" \"" + steam.Replace("\\", "\\\\") + "\" }\n \"1\" { \"path\" \"" + lib2.Replace("\\", "\\\\") + "\" }\n}\n");
+            string game = MakeGame(lib2, "Football Manager 27");
+            Assert.Equal(Path.GetFullPath(game), Game.FindSteamGame(new[] { steam }));
+            Assert.Null(Game.CheckFolder(game));
+        }
+
+        [Fact]
+        public void RejectsAnotherFootballManager()
+        {
+            string game = MakeGame(Path.Combine(_root, "lib"), "Football Manager 26", "Football Manager 26");
+            Assert.Contains("Football Manager 26", Game.CheckFolder(game));
+            Assert.Null(Game.FindSteamGame(new[] { Path.Combine(_root, "lib") }));
+        }
+
+        [Fact]
+        public void RejectsFolderWithoutGameFiles()
+        {
+            Directory.CreateDirectory(_root);
+            Assert.NotNull(Game.CheckFolder(_root));
+            Assert.NotNull(Game.CheckFolder(Path.Combine(_root, "nope")));
+            Assert.NotNull(Game.CheckFolder(null));
+        }
+
+        [Fact]
+        public void FolderNameOrAppInfoMustSayFm27()
+        {
+            string named = MakeGame(Path.Combine(_root, "a"), "FM27", "");
+            Assert.NotNull(Game.CheckFolder(named));
+            Assert.Null(Game.CheckFolder(named, true));
+            string byInfo = MakeGame(Path.Combine(_root, "b"), "Games FM");
+            Assert.Null(Game.CheckFolder(byInfo));
+            string byName = MakeGame(Path.Combine(_root, "c"), "Football Manager 27", "");
+            Assert.Null(Game.CheckFolder(byName));
+            Assert.True(Game.HasGameFiles(named));
+        }
+
+        [Fact]
+        public void ListsOtherModsButNotOurs()
+        {
+            string game = MakeGame(Path.Combine(_root, "lib"), "FM27");
+            string plugins = Path.Combine(game, "BepInEx", "plugins");
+            foreach (var d in new[] { "SeasonRecapKR", "SeasonRecapAI", "UnityExplorer", "EmptyFolder" }) Directory.CreateDirectory(Path.Combine(plugins, d));
+            File.WriteAllText(Path.Combine(plugins, "SeasonRecapKR", "SeasonRecapKR.dll"), "x");
+            File.WriteAllText(Path.Combine(plugins, "UnityExplorer", "UnityExplorer.BIE.dll"), "x");
+            File.WriteAllText(Path.Combine(plugins, "FMRealNames.dll"), "x");
+            File.WriteAllText(Path.Combine(plugins, "SeasonReview.dll.off"), "x");
+            Assert.Equal(new[] { "FMRealNames", "UnityExplorer" }, Game.OtherMods(game));
+        }
+
+        [Fact]
+        public void ReadsLivePort()
+        {
+            string game = MakeGame(Path.Combine(_root, "lib"), "FM27");
+            Assert.Equal(27027, Game.LivePort(game));
+            Directory.CreateDirectory(Path.Combine(game, "BepInEx", "config"));
+            File.WriteAllLines(Path.Combine(game, "BepInEx", "config", "fm27.seasonrecap.ko.ai.cfg"), new[] { "[Live]", "Port = 28100" });
+            Assert.Equal(28100, Game.LivePort(game));
+            File.WriteAllLines(Path.Combine(game, "BepInEx", "config", "fm27.seasonrecap.ko.ai.cfg"), new[] { "[Live]", "Port = 80" });
+            Assert.Equal(27027, Game.LivePort(game));
+        }
+
+        [Fact]
+        public void CountsLogoPictures()
+        {
+            string docs = Path.Combine(_root, "docs");
+            string logos = Path.Combine(docs, "graphics", "logos", "clubs", "normal");
+            Directory.CreateDirectory(logos);
+            for (int i = 0; i < 5; i++) File.WriteAllText(Path.Combine(logos, i + ".png"), "x");
+            File.WriteAllText(Path.Combine(logos, "config.xml"), "x");
+            int n;
+            Assert.Equal(Path.Combine(docs, "graphics", "logos"), Game.FindLogoPack(new[] { docs, Path.Combine(_root, "none") }, out n));
+            Assert.Equal(5, n);
+            Assert.Null(Game.FindLogoPack(new[] { Path.Combine(_root, "none") }, out n));
+        }
+    }
+
+    public class HistoryTests : IDisposable
+    {
+        private readonly string _file = Path.Combine(Path.GetTempPath(), "ym-hist-" + Guid.NewGuid().ToString("N"), "history.txt");
+
+        public void Dispose() { try { Directory.Delete(Path.GetDirectoryName(_file), true); } catch (Exception) { } }
+
+        [Fact]
+        public void KeepsNewestFirstAndDropsMissingCopies()
+        {
+            string copy = Path.Combine(Path.GetTempPath(), "ym-copy-" + Guid.NewGuid().ToString("N") + ".exe");
+            File.WriteAllText(copy, "x");
+            try
+            {
+                History.Add(_file, new HistoryEntry { When = new DateTime(2026, 12, 1, 10, 0, 0), Version = "5.17.4", Edition = Edition.Ai, Action = "설치", SetupCopy = copy });
+                History.Add(_file, new HistoryEntry { When = new DateTime(2026, 12, 2, 10, 0, 0), Version = "5.18.1", Edition = Edition.Basic, Action = "업데이트", SetupCopy = "C:\\gone.exe" });
+                var list = History.Load(_file);
+                Assert.Equal(new[] { "5.18.1", "5.17.4" }, list.Select(e => e.Version));
+                Assert.Null(list[0].SetupCopy);
+                Assert.Equal(copy, list[1].SetupCopy);
+                Assert.Equal(Edition.Ai, list[1].Edition);
+                Assert.Empty(History.Load(_file + ".missing"));
+            }
+            finally { File.Delete(copy); }
+        }
+
+        [Fact]
+        public void KeepsAtMostFortyLines()
+        {
+            for (int i = 0; i < 45; i++)
+                History.Add(_file, new HistoryEntry { When = new DateTime(2026, 1, 1).AddHours(i), Version = "1.0." + i, Action = "설치" });
+            Assert.Equal(40, History.Load(_file).Count);
+            Assert.Equal("1.0.44", History.Load(_file)[0].Version);
+        }
+    }
+}
+
+namespace YagobiManager.Tests
+{
+    public class LineSplitterTests
+    {
+        private static List<string> Run(params string[] chunks)
+        {
+            var s = new LineSplitter();
+            var all = new List<string>();
+            foreach (var c in chunks) all.AddRange(s.Feed(c.ToCharArray(), c.Length));
+            var last = s.Flush();
+            if (last != null) all.Add(last);
+            return all;
+        }
+
+        [Fact]
+        public void SplitsOnCrLfAndLoneCr()
+        {
+            Assert.Equal(new[] { "a", "b", "###  10.0%", "#####  20.5%", "c" }, Run("a\r\nb\n###  10.0%\r#####  20.5%\rc"));
+        }
+
+        [Fact]
+        public void CrLfAcrossChunksIsOneBreak()
+        {
+            Assert.Equal(new[] { "one", "two" }, Run("one\r", "\ntwo"));
+        }
+
+        [Fact]
+        public void EmptyAndEndless()
+        {
+            Assert.Empty(Run(""));
+            Assert.Equal(new[] { "", "x" }, Run("\nx"));
+            Assert.Equal(4000, Run(new string('#', 9000))[0].Length);
+        }
+    }
+}

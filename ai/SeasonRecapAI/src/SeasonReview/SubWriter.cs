@@ -202,7 +202,7 @@ namespace SeasonReview
             if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { Fail("게임 이벤트를 못 찾았어요"); return; }
             var target = _tacticRef.TryCast<SI.Interop.InteropReference>();
             if (target == null) { Fail("전술 대상이 아니에요"); return; }
-            Send(events, target, FM.GamePlugin.InteropEventIDs.EventFmxMakingTacticalChanges, null);
+            Send(events, target, Compat.Event("EventFmxMakingTacticalChanges"), null);
             foreach (var pair in _order.Pairs)
             {
                 if (!_before.TryGetValue(pair.Out, out var off)) { _lines.Add(pair.Out + ": 명단에 없음"); continue; }
@@ -218,13 +218,13 @@ namespace SeasonReview
                 var data = new Record();
                 data.InsertOrAssign(First, Wrap(Entry(First, off.Person, off.Slot)));
                 data.InsertOrAssign(Second, Wrap(Entry(Second, on.Person, on.Slot)));
-                Send(events, target, FM.GamePlugin.InteropEventIDs.EventFmxSwapPlayers, Wrap(data));
+                Send(events, target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
                 _sent++;
                 _lines.Add(pair.Out + " ↔ " + pair.In + (pair.Swap ? " 자리 바꿈 보냄" : " 보냄") + " (" + off.Slot + "↔" + on.Slot + ")");
                 // Afterwards the two have each other's slot (later pairs in the same order use the new slots).
                 _before[pair.Out] = (on.Slot, off.Person); _before[pair.In] = (off.Slot, on.Person);
             }
-            Send(events, target, FM.GamePlugin.InteropEventIDs.EventFmxConfirmTacticalChanges, TypedValue.Create(true));
+            Send(events, target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
             BindSlots(); // fresh bindings to read back what the game kept
             _stage = Stage.Verify; _frames = 0;
         }

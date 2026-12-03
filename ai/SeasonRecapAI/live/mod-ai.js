@@ -57,6 +57,16 @@
     ask(d, id, r.task, r.text, r.label || (c && c.what));
   }
   var INFLIGHT = false;
+  // v5.19.5: one failure stops the waiting pieces too. With a missing or wrong AI key every queued piece
+  // (the auto-written paper is several) failed in turn and each showed its own "AI 요청 실패"; the same
+  // message also stays quiet for a while.
+  var LASTFAIL = { t: 0, m: '' };
+  function failed(title, msg) {
+    var left = Q.length; Q.length = 0; paint();
+    var now = Date.now(); if (msg === LASTFAIL.m && now - LASTFAIL.t < 120000) return;
+    LASTFAIL = { t: now, m: msg };
+    Y.toast('⚠️', title, msg + (left > 0 ? ' · 기다리던 AI 글 ' + left + '개도 멈췄어요' : '') + ' · AI 카드의 🛠️ 문제 해결을 눌러 보세요');
+  }
   function pump() {
     if (RETRY) { clearTimeout(RETRY); RETRY = null; }
     if (!Q.length || BUSY) return;
@@ -68,7 +78,7 @@
         INFLIGHT = false;
         if (!s) throw new Error('no answer');
         if (s.asking === 'piece:' + j.id) { if (Q[0] === j) Q.shift(); }
-        else if (!s.asking && s.askError) { if (Q[0] === j) Q.shift(); BUSY = null; Y.toast('⚠️', 'AI 요청 실패', s.askError); }
+        else if (!s.asking && s.askError) { if (Q[0] === j) Q.shift(); BUSY = null; failed('AI 요청 실패', s.askError); }
         else { BUSY = null; RETRY = setTimeout(pump, 6000); } // busy with something else: try again soon
         Y.aiFeed(s);
       })
@@ -87,7 +97,7 @@
       if (kept) refreshBlocks(d, id);
       if (kept && ONDONE[family(id)]) { }
       else if (kept) { Y.toast('🤖', ((CTX[id] && CTX[id].what) || LABEL[family(id)] || 'AI 글') + ' 도착', DONE[family(id)] || '화면에서 확인해 보세요.'); try { Y.playTone('up'); } catch (e) { } try { Y.rerender(); } catch (e) { } }
-      else if (s.askError) Y.toast('⚠️', 'AI가 쓰지 못했어요', s.askError);
+      else if (s.askError) failed('AI가 쓰지 못했어요', s.askError);
     } else if (was && !s.asking && /^piece:/.test(was)) { try { Y.rerender(); } catch (e) { } }
     paint();
     if (!s.asking) pump();
@@ -617,7 +627,10 @@
     var inp = document.querySelector('[data-aisq]'), d = Y.state.data; if (!inp || !d) return;
     searchAsk(d, inp.value);
   }, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq')) { e.preventDefault(); var d = Y.state.data; if (d) searchAsk(d, e.target.value); } }, true);
+  // Korean input: the Enter that ends a syllable comes as a composing keydown (key "Process"), so it is caught on keyup.
+  var sqIme = false;
+  document.addEventListener('keydown', function (e) { if (!(e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq'))) return; if (e.isComposing || e.keyCode === 229) { sqIme = true; return; } sqIme = false; if (e.key === 'Enter') { e.preventDefault(); var d = Y.state.data; if (d) searchAsk(d, e.target.value); } }, true);
+  document.addEventListener('keyup', function (e) { if (!sqIme || e.key !== 'Enter' || !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq'))) return; sqIme = false; var d = Y.state.data; if (d) searchAsk(d, e.target.value); }, true);
 
   Y.mods.ai = { preview: preview, chat: chat, chatDo: chatDo, chatHtml: chatHtml, chatState: chatState, VIEWS: VIEWS,
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,

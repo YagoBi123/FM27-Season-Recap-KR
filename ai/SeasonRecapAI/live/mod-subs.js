@@ -301,6 +301,7 @@
     var t = e.target, tag = t && t.tagName;
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     if (!pzLive()) return;
+    if (Y.pauseToggle) return; // v5.20: app.js owns Space/P in a match (button + real state)
     e.preventDefault();
     fetch('/api/match/pause', { method: 'POST' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       if (j && j.state === 'queued') { PZ.on = !PZ.on; PZ.at = Date.now(); pzBadge(); try { Y.toast(PZ.on ? '⏸' : '▶', PZ.on ? '일시정지' : '다시 시작', PZ.on ? 'FM 경기를 멈췄어요' : 'FM 경기를 다시 시작했어요'); } catch (er) { } }

@@ -58,10 +58,18 @@ namespace SeasonReview
         /// the game's own order) and the scouting centre's players (scout reports). Both optional: an empty list hides its part.</summary>
         public const string SearchList = "SearchList", ScoutedList = "ScoutedList";
         public const int SearchMax = 60, ScoutedMax = 40;
+        /// <summary>v5.19.1: the scouts' recruitment focuses (the inbox's "진행 중인 집중 업데이트"): their recommended players.
+        /// Read under our team (the manager's ScoutingInfo wants the "team" context).</summary>
+        public const string ScoutFocusRoot = "ScoutFocusRoot", ScoutFocus = "ScoutFocus", ScoutFocusPool = "ScoutFocusPool";
+        /// <summary>v5.19.2: the shortlist read the way FM 27's 영입 명단 screen reads it (contexts team + IsPlayerRecruitment).</summary>
+        public const string ShortlistRoot = "ShortlistRoot", ShortlistCtx = "ShortlistCtx";
+        /// <summary>v5.19.2: the 선수 데이터베이스 search list, read with that screen's contexts (team + Type = 1).</summary>
+        public const string SearchRoot = "SearchRoot", SearchCtx = "SearchCtx";
+        public const int FocusMax = 60;
         /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
         public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
         /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
-        public const int ShortlistMax = 40;
+        public const int ShortlistMax = 100; // v5.19.1: big shortlists (was 40)
         // v5.0: the youth teams' own matches (youth league, FA Youth Cup…).
         public const string YouthFixtures = "YouthFixtures", YouthFixtures2 = "YouthFixtures2";
         /// <summary>What Yagobi's youth part reads of every player (all visible in the game; hidden values are never read).</summary>
@@ -130,9 +138,21 @@ namespace SeasonReview
         public const string TeamStatPrefix = "TeamStat:";
         public const string TeamStatTeams = "TeamStatTeams";
 
-        public static Spec BuildStats()
+        // v5.18.5: every league team's own fixture list (as the team's Fixtures screen shows it), read only when the
+        // table moved on since the last such read, so the table's last-5 column is exact for every team from the start.
+        public const string LeagueFixStages = "LeagueFixStages", LeagueFixRows = "LeagueFixRows", LeagueFixTeam = "LeagueFixTeam", LeagueFixList = "LeagueFixList";
+
+        public static Spec BuildStats(bool leagueFixtures = false)
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
+            if (leagueFixtures)
+            {
+                var fx = new Spec().Value("FixtureDate", "Competition.Name", "Competition.IsFriendly", "HomeTeam.Name", "AwayTeam.Name",
+                    "HomeScore", "AwayScore", "HasResult", "IsPlayOffs", "IsLiveMatch");
+                var teamFx = FixtureContexts(new Spec()).Context("team", Spec.Self).List("FixtureList", fx, 80, LeagueFixList);
+                spec.List(Division + ".CurrentStages", new Spec().Context("LeagueTableType", 0)
+                    .List("LeagueTable", new Spec().Value("Team.Name", "LeagueGamesPlayed").Object("Team", teamFx, LeagueFixTeam), 30, LeagueFixRows), 3, LeagueFixStages);
+            }
             spec.List(Team + ".Players", new Spec { PlayerPath = "" }.Value("Name", "ClubAppearancesThisSeason")
                 .Value(PlayerStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, StatsPlayers);
             var row = new Spec { PlayerPath = "Player" }.Value("Player.Name", "Team.Name", "Team.Club.UniqueId", "StatValue", "StatValueFloat", "Position");
@@ -211,8 +231,14 @@ namespace SeasonReview
         public static Spec BuildMatchTick() => new Spec { RequestFrames = 40 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
                 "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
-                "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "Stats"), MatchView)
+                "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
+
+        /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
+        public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
+            .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
+                "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice"), MatchFlags);
+        public const string MatchFlags = "MatchFlags";
 
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
         /// <summary>v5.18: the match's substitutes (see BuildLiveMatch). Each item is the game's line-up row: Person and Player (the match player).</summary>
@@ -323,6 +349,8 @@ namespace SeasonReview
             "MatchTime", "Position", "Clearances", "AerialDuelsAttempted", "AerialDuelsCompleted", "ShotsBlockedDefending", "PossessionWon",
             "ProgressivePasses", "CrossAttempts", "CrossesCompleted", "ChancesCreated", "ClearCutChances", "Conceded", "GoalMistakes",
             "KeyTackles", "KeyHeaders", "Sprints", "OpenPlayFinalThirdPasses", "ShotHitWoodwork", "SavesHeld", "ShotsFaced", "FoulsAgainst",
+            // v5.18.6: the value the player profile shows (the scouted range; our own players' value), for the XI values.
+            "Player.ScoutedMinValue", "Player.ScoutedMaxValue", "Player.Value",
         };
         private static string[] MatchPlayerAll() { var all = new System.Collections.Generic.List<string>(MatchPlayerStats); all.AddRange(MatchPlayerExtras); return all.ToArray(); }
 
@@ -433,13 +461,25 @@ namespace SeasonReview
                     "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
                 .Value(YouthValues)
                 .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            // v5.19.2: FM 27's 영입 명단 screen shows the manager's person search with team + Type = HumanShortlistSearchType
+            // (0 on the probe; HumanSelectedShortlist is only the dropdown's choice). The 선수 데이터베이스 screen is Type 1.
+            // The two older paths stay as fallbacks.
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("IsPlayerRecruitment", true).Context("Type", 0)
+                .Value("Manager.HumanShortlistSearchType", "Manager.HumanShortlistPersonCount")
+                .List("Manager.HumanPersonSearch.PersonList", scout, ShortlistMax, ShortlistCtx), ShortlistRoot);
             spec.List("GameCurrentManager.HumanSelectedShortlist", scout, ShortlistMax, Shortlist);
             spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
             // v5.19: the scouting pool. Same visible values as the shortlist, plus what the scout's report line says
             // (the game's own text; never used for Yagobi's scores) and whether a scout is on him now.
             var pooled = new Spec { PlayerPath = "" }.Value(scout.Values.ToArray()).Value("ShortScoutRecommendation", "IsBeingScouted");
+            // v5.19.2: FM 27's 선수 데이터베이스 screen asks for the manager's person search with team + Type = 1 (the 영입 명단
+            // screen uses another Type); without them the list came back empty. Only the first SearchMax rows, in FM's order.
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("Type", 1)
+                .List("Manager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchCtx), SearchRoot);
             spec.List("GameCurrentManager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchList);
             spec.List("GameCurrentManager.ScoutingCentreActions.Players", pooled, ScoutedMax, ScoutedList);
+            spec.Object(Team, new Spec().Context("team", Spec.Self)
+                .List("Manager.ScoutingInfo.RecruitmentFocusesList", new Spec().Value("UniqueId").List("RecommendedPlayerPool", pooled, 15, ScoutFocusPool), 8, ScoutFocus), ScoutFocusRoot);
             // The manager's promises to players, and the dressing room's open issues.
             // v5.14.2: the club's rivals as the club screen lists them (for the coach's derby talk).
             spec.List(Club + ".FierceRivals", new Spec().Value(RivalNames), 12, RivalsFierce);

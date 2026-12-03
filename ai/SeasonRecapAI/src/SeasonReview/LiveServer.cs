@@ -200,6 +200,15 @@ namespace SeasonReview
                             string q = target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "";
                             if (q.Contains("on=0")) Plugin.PanelEnabled.Value = false;
                             else if (q.Contains("on=1")) Plugin.PanelEnabled.Value = true;
+                            // v5.19: the in-game key is changed from Yagobi's shortcut window ("key=Ctrl+F6", or "key=Off").
+                            // It must not be the report key; ReportPanel re-reads it on the next frame.
+                            foreach (var part in q.Split('&'))
+                            {
+                                if (!part.StartsWith("key=", StringComparison.Ordinal)) continue;
+                                string want = Uri.UnescapeDataString(part.Substring(4).Replace("+", "%2B")).Trim();
+                                if (Hotkey.TryParse(want, out var hk) && (hk.Disabled || !Hotkey.TryParse(Plugin.HotkeyText.Value, out var rep) || rep.ToString() != hk.ToString()))
+                                    Plugin.PanelHotkeyText.Value = hk.ToString();
+                            }
                         }
                         Send(stream, 200, "application/json", "{\"on\":" + (Plugin.PanelEnabled.Value ? "true" : "false") + ",\"key\":\"" + (Plugin.PanelHotkeyText.Value ?? "").Replace("\"", "") + "\"}");
                         return;
@@ -256,6 +265,37 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Status);
                         return;
                     }
+                    if (method == "POST" && path == "/api/continue")
+                    {
+                        // v5.19 진행: FM's own continue (one step, or to match day / the day before), sent on the game's main thread.
+                        Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Queue(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/continue/fm")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.FmTimers);
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/continue")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", ContinueWrite.Status);
+                        return;
+                    }
+                    if (path == "/api/inbox/open")
+                    {
+                        // "FM에서 처리하기": open this message in FM's own inbox (same as clicking it there). GET = result.
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? InboxRead.AskOpen(ReadBody(stream, rest, length)) : InboxRead.OpenStatus);
+                        return;
+                    }
+                    if (path == "/api/inbox" && (method == "GET" || method == "POST"))
+                    {
+                        // v5.19 받은 편지함: FM's inbox read into Yagobi (read only). GET returns the last read and asks for a
+                        // new one when it is a few seconds old; POST always asks.
+                        if (method == "POST") ReadBody(stream, rest, length);
+                        InboxRead.Ask(method == "POST");
+                        Send(stream, 200, "application/json; charset=utf-8", InboxRead.Status);
+                        return;
+                    }
                     if (method == "GET" && path == "/api/match/sub")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Status);
@@ -277,6 +317,16 @@ namespace SeasonReview
                         // AI edition: write now (the dashboard's button, or after a match when the person turned that on).
                         bool auto = target.Contains("auto=1");
                         Send(stream, 200, "application/json; charset=utf-8", AiStart?.Invoke(auto) ?? NoAi);
+                        return;
+                    }
+                    if (method == "POST" && (path == "/api/ai/setup" || path == "/api/ai/models" || path == "/api/ai/test"))
+                    {
+                        // v5.19 ⚙️ AI 고르기: save the choice, list a service's models, or try it once.
+                        string body = ReadBody(stream, rest, length);
+                        string json;
+                        try { json = path == "/api/ai/setup" ? AiApi.Save(body) : path == "/api/ai/models" ? AiApi.ModelsJson(body) : AiApi.TestJson(body); }
+                        catch (Exception e) { json = "{\"error\":" + System.Text.Json.JsonSerializer.Serialize(e.Message) + "}"; }
+                        Send(stream, 200, "application/json; charset=utf-8", json);
                         return;
                     }
                     if (method == "POST" && path == "/api/ai/ask")
@@ -357,7 +407,11 @@ namespace SeasonReview
                     LiveHub.Touch();
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
-                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + "}");
+                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl : "") + "}");
+                    return;
+                case "/api/compat":
+                    Send(stream, 200, "application/json; charset=utf-8", Compat.Json());
                     return;
                 case "/api/live":
                     LiveHub.Touch();
@@ -365,6 +419,9 @@ namespace SeasonReview
                     return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
+                    return;
+                case "/api/ai/setup":
+                    Send(stream, 200, "application/json; charset=utf-8", AiApi.SetupJson());
                     return;
                 case "/api/ai":
                     Send(stream, 200, "application/json; charset=utf-8", AiStatus?.Invoke() ?? NoAi);

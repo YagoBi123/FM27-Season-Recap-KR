@@ -192,6 +192,15 @@ namespace SeasonReview
                             string q = target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "";
                             if (q.Contains("on=0")) Plugin.PanelEnabled.Value = false;
                             else if (q.Contains("on=1")) Plugin.PanelEnabled.Value = true;
+                            // v5.19: the in-game key is changed from Yagobi's shortcut window ("key=Ctrl+F6", or "key=Off").
+                            // It must not be the report key; ReportPanel re-reads it on the next frame.
+                            foreach (var part in q.Split('&'))
+                            {
+                                if (!part.StartsWith("key=", StringComparison.Ordinal)) continue;
+                                string want = Uri.UnescapeDataString(part.Substring(4).Replace("+", "%2B")).Trim();
+                                if (Hotkey.TryParse(want, out var hk) && (hk.Disabled || !Hotkey.TryParse(Plugin.HotkeyText.Value, out var rep) || rep.ToString() != hk.ToString()))
+                                    Plugin.PanelHotkeyText.Value = hk.ToString();
+                            }
                         }
                         Send(stream, 200, "application/json", "{\"on\":" + (Plugin.PanelEnabled.Value ? "true" : "false") + ",\"key\":\"" + (Plugin.PanelHotkeyText.Value ?? "").Replace("\"", "") + "\"}");
                         return;
@@ -225,6 +234,16 @@ namespace SeasonReview
                         // v5.18 Quick Sub: substitutions for the running match; sent on the game's main thread.
                         string body = ReadBody(stream, rest, length);
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Queue(body));
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/match/pause")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Queue());
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/match/pause")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Status);
                         return;
                     }
                     if (method == "GET" && path == "/api/match/sub")
@@ -328,7 +347,11 @@ namespace SeasonReview
                     LiveHub.Touch();
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
-                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + "}");
+                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl : "") + "}");
+                    return;
+                case "/api/compat":
+                    Send(stream, 200, "application/json; charset=utf-8", Compat.Json());
                     return;
                 case "/api/live":
                     LiveHub.Touch();

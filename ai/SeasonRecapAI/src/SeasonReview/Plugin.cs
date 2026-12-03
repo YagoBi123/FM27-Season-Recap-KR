@@ -146,7 +146,9 @@ namespace SeasonReview
                 "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;
 
             AiEngine = Config.Bind("AI", "Engine", "auto",
-                "Which AI tool writes the fan posts, front page and interview, signed in with your own account: auto (the first one installed), claude (Claude Code), codex (Codex CLI / ChatGPT), gemini (Gemini CLI), manual (copy and paste the request yourself) or off.");
+                "Which AI tool writes the fan posts, front page and interview, signed in with your own account: auto (the first one installed), claude (Claude Code), codex (Codex CLI / ChatGPT), gemini (Gemini CLI), api (an AI picked in Yagobi's ⚙️ AI 고르기 with your own API key, or one on your own PC: Claude, ChatGPT, Gemini, Grok, DeepSeek, OpenRouter, Ollama, LM Studio, any OpenAI-compatible address), manual (copy and paste the request yourself) or off.");
+            AiApi.GetEngine = () => AiEngine.Value;
+            AiApi.SetEngine = v => { try { AiEngine.Value = v; Config.Save(); } catch (Exception) { } };
             AiAtSeasonEnd = Config.Bind("AI", "WriteAtSeasonEnd", true,
                 "When the final season review is written, ask the AI tool once (in the background) and keep its answer. Uses your AI plan's allowance once per season.");
             AiTimeoutSeconds = Config.Bind("AI", "TimeoutSeconds", 300,
@@ -163,6 +165,7 @@ namespace SeasonReview
             }
 
             CheckLoader();
+            Compat.Start();   // FM build now vs last start (patch safety)
             try { AddComponent<SeasonReviewBehaviour>(); }
             catch (Exception e)
             {

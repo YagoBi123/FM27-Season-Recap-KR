@@ -148,6 +148,7 @@ namespace SeasonReview
             }
 
             CheckLoader();
+            Compat.Start();   // FM build now vs last start (patch safety)
             try { AddComponent<SeasonReviewBehaviour>(); }
             catch (Exception e)
             {

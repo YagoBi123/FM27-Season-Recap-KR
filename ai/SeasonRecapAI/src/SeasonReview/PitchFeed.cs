@@ -13,7 +13,7 @@ namespace SeasonReview
     /// </summary>
     internal static class PitchFeed
     {
-        private const double SampleSeconds = 0.08; // ~12 frames a second; the page draws the steps in between
+        private const double SampleSeconds = 0.03; // ~12 frames a second; the page draws the steps in between
         private const int Keep = 40;
 
         private static readonly object Gate = new object();
