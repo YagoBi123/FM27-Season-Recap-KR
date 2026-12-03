@@ -108,10 +108,32 @@
     });
     return out;
   }
-  function newTactic(form, st, name) { return { form: form, st: st, name: name || (STYLES[st].n + ' ' + form), roles: styleRoles(form, st), t: Date.now() }; }
+  // FM27 roles each tactic slot really offers ([in possession], [out of possession]) — FM27's tactics screen, cross-checked with
+  // FootballGPT / FM Sidekick role lists (2026-12). e.g. 어드밴스드 윙백 only at WB (not a back-four full-back), 박스 투 박스 only at DM.
+  var SLOT_ROLES = {
+    GK: [['n_bpgk', 'n_nngk', 'n_gk'], ['n_gk', 'n_lhk', 'n_skp']],
+    CB: [['n_cb', 'n_bpcb', 'n_nncb', 'n_acb', 'n_ocb', 'n_wcb'], ['n_cb', 'n_ccb', 'n_scb', 'n_cwcb', 'n_swcb', 'n_wcb']],
+    FB: [['n_fbip', 'n_ifb', 'n_iwb', 'n_plwb', 'n_wbip'], ['n_fb', 'n_hfb', 'n_pfb']],
+    WB: [['n_wbip', 'n_awb', 'n_iwb', 'n_plwb'], ['n_wb', 'n_hwb', 'n_pwb']],
+    DM: [['n_dmip', 'n_dlp', 'n_hb', 'n_b2b', 'n_b2bp'], ['n_dm', 'n_ddm', 'n_sdm', 'n_pdm', 'n_wcdm']],
+    CM: [['n_cmip', 'n_chm', 'n_mpm', 'n_ap', 'n_amip', 'n_wcm'], ['n_cm', 'n_pcm', 'n_scm', 'n_wccm']],
+    WM: [['n_wmip', 'n_wgip', 'n_isw', 'n_wpm'], ['n_wm', 'n_twm', 'n_wowm']],
+    AM: [['n_amip', 'n_ap', 'n_chm', 'n_fr', 'n_ss'], ['n_am', 'n_tam', 'n_coam', 'n_soam']],
+    W: [['n_wgip', 'n_if', 'n_wf', 'n_isw', 'n_wpm'], ['n_wg', 'n_twg', 'n_wowg', 'n_iow']],
+    ST: [['n_cfip', 'n_chf', 'n_dlf', 'n_f9', 'n_pch', 'n_tgf'], ['n_cf', 'n_tcf', 'n_cocf', 'n_socf']]
+  };
+  // a role this slot doesn't offer → the closest one it does (else the slot's first)
+  var ROLE_SWAP = { n_awb: 'n_wbip', n_b2b: 'n_cmip', n_b2bp: 'n_mpm', n_invfb: 'n_ifb', n_invwb: 'n_iwb', n_hsw: 'n_isw', n_hsf: 'n_chf', n_ss: 'n_dlf', n_hb: 'n_dmip', n_dlp: 'n_mpm', n_pdm: 'n_pcm', n_sdm: 'n_scm', n_wcdm: 'n_wccm', n_fbip: 'n_wbip', n_fb: 'n_wb', n_hfb: 'n_hwb', n_pfb: 'n_pwb', n_wb: 'n_fb', n_hwb: 'n_hfb', n_pwb: 'n_pfb' };
+  function slotRoles(kind, ph) { var L = SLOT_ROLES[kind]; return L ? L[ph === 'oop' ? 1 : 0].filter(function (k) { return !!Y.SC_ROLES[k]; }) : []; }
+  function fixRoles(t) {
+    if (!t || !t.roles) return t;
+    slotsOf(t.form).forEach(function (s) { var r = t.roles[s.id] || (t.roles[s.id] = {}); ['ip', 'oop'].forEach(function (ph) { var L = slotRoles(s.k, ph); if (!L.length || L.indexOf(r[ph]) >= 0) return; var w = ROLE_SWAP[r[ph]]; r[ph] = w && L.indexOf(w) >= 0 ? w : L[0]; }); });
+    return t;
+  }
+  function newTactic(form, st, name) { return fixRoles({ form: form, st: st, name: name || (STYLES[st].n + ' ' + form), roles: styleRoles(form, st), t: Date.now() }); }
   // The manager's own two tactics (from his pictures): offered as ready-made starting points.
-  function mineA() { var t = newTactic('4-2-3-1', 'press', '① 4-2-3-1 압박 점유형'); t.roles.D_L = { ip: 'n_awb', oop: 'n_pfb' }; t.roles.D_R = { ip: 'n_ifb', oop: 'n_fb' }; t.roles.D_LC = { ip: 'n_bpcb', oop: 'n_ccb' }; t.roles.D_RC = { ip: 'n_nncb', oop: 'n_scb' }; t.roles.DM_LC = { ip: 'n_dlp', oop: 'n_sdm' }; t.roles.DM_RC = { ip: 'n_b2b', oop: 'n_pdm' }; t.roles.AM_L = { ip: 'n_if', oop: 'n_twg' }; t.roles.AM_C = { ip: 'n_amip', oop: 'n_tam' }; t.roles.AM_R = { ip: 'n_wgip', oop: 'n_wowg' }; t.roles.ST_C = { ip: 'n_cfip', oop: 'n_tcf' }; t.roles.GK_C = { ip: 'n_bpgk', oop: 'n_skp' }; return t; }
-  function mineB() { var t = newTactic('4-3-3', 'possess', '② 4-3-3 점유 지배형'); t.roles.D_L = { ip: 'n_invfb', oop: 'n_fb' }; t.roles.D_R = { ip: 'n_awb', oop: 'n_pfb' }; t.roles.DM_C = { ip: 'n_dlp', oop: 'n_sdm' }; t.roles.M_LC = { ip: 'n_chm', oop: 'n_pcm' }; t.roles.M_RC = { ip: 'n_b2b', oop: 'n_wccm' }; t.roles.AM_L = { ip: 'n_wgip', oop: 'n_twg' }; t.roles.AM_R = { ip: 'n_if', oop: 'n_twg' }; t.roles.ST_C = { ip: 'n_cfip', oop: 'n_tcf' }; return t; }
+  function mineA() { var t = newTactic('4-2-3-1', 'press', '① 4-2-3-1 압박 점유형'); t.roles.D_L = { ip: 'n_awb', oop: 'n_pfb' }; t.roles.D_R = { ip: 'n_ifb', oop: 'n_fb' }; t.roles.D_LC = { ip: 'n_bpcb', oop: 'n_ccb' }; t.roles.D_RC = { ip: 'n_nncb', oop: 'n_scb' }; t.roles.DM_LC = { ip: 'n_dlp', oop: 'n_sdm' }; t.roles.DM_RC = { ip: 'n_b2b', oop: 'n_pdm' }; t.roles.AM_L = { ip: 'n_if', oop: 'n_twg' }; t.roles.AM_C = { ip: 'n_amip', oop: 'n_tam' }; t.roles.AM_R = { ip: 'n_wgip', oop: 'n_wowg' }; t.roles.ST_C = { ip: 'n_cfip', oop: 'n_tcf' }; t.roles.GK_C = { ip: 'n_bpgk', oop: 'n_skp' }; return fixRoles(t); }
+  function mineB() { var t = newTactic('4-3-3', 'possess', '② 4-3-3 점유 지배형'); t.roles.D_L = { ip: 'n_invfb', oop: 'n_fb' }; t.roles.D_R = { ip: 'n_awb', oop: 'n_pfb' }; t.roles.DM_C = { ip: 'n_dlp', oop: 'n_sdm' }; t.roles.M_LC = { ip: 'n_chm', oop: 'n_pcm' }; t.roles.M_RC = { ip: 'n_b2b', oop: 'n_wccm' }; t.roles.AM_L = { ip: 'n_wgip', oop: 'n_twg' }; t.roles.AM_R = { ip: 'n_if', oop: 'n_twg' }; t.roles.ST_C = { ip: 'n_cfip', oop: 'n_tcf' }; return fixRoles(t); }
 
   // ── store ──
   function key(d) { return Y.careerKey(d, 'tactic'); }
@@ -163,7 +185,7 @@
 
   // The best eleven for the tactic from the squad (injured men last), the alternatives and who would make each slot better.
   function evaluate(d, t) {
-    var P = people(d), sl = slotsOf(t.form), pairs = [];
+    fixRoles(t); var P = people(d), sl = slotsOf(t.form), pairs = [];
     sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) pairs.push({ s: s, pl: pl, x: x, v: x.f - (pl.raw.injured ? 30 : 0) }); }); });
     pairs.sort(function (a, b) { return b.v - a.v; });
     var xi = {}, used = {};
@@ -267,7 +289,8 @@
       slotsOf(t.form).map(function (sl) { var r = E.rows.filter(function (x) { return x.s.id === sl.id; })[0]; return '- ' + sl.id + ' (' + sl.lab + ') 공 있을 때 ' + t.roles[sl.id].ip + ' / 공 없을 때 ' + t.roles[sl.id].oop + (r && r.cur ? ' · ' + r.cur.pl.name + ' ' + Math.round(r.cur.x.f) : ''); }).join('\n'),
       '[포메이션과 자리 이름] ' + Object.keys(FORMS).map(function (f) { return f + ': ' + FORMS[f]; }).join(' | '),
       '[스타일] ' + STYLE_ORDER.map(function (k) { return k + '=' + STYLES[k].n; }).join(', '),
-      '[역할 키 (이름(ip|oop:맞는 포지션))] ' + Object.keys(rl).map(function (k) { return k + '=' + rl[k]; }).join(', '),
+      '[역할 키 (이름)] ' + Object.keys(rl).map(function (k) { return k + '=' + Y.SC_ROLES[k][0]; }).join(', '),
+      '[FM27 자리별로 고를 수 있는 역할 (이것만 쓰기)] ' + Object.keys(SLOT_ROLES).map(function (kd) { return kd + ' ip:' + slotRoles(kd, 'ip').join('/') + ' oop:' + slotRoles(kd, 'oop').join('/'); }).join(' | '),
       '[우리 선수단 (보이는 능력치로 본 최고 역할)]', squad.join('\n'),
       '[지난 대화]', s.chat.slice(-6).map(function (m) { return (m.w === 'me' ? '감독: ' : '비서: ') + String(m.t).replace(/<[^>]+>/g, ''); }).join('\n') || '(없음)',
       '[감독의 말]', q].join('\n');
@@ -280,7 +303,7 @@
     var A = Y.mods.ai, id = s.pend; if (!id || !A || !A.get) return false;
     var p = A.get(d, id); if (!p || !p.o) { if (A.chatState && !A.chatState(id) && Date.now() - parseInt(id.split('.')[1], 36) > 180000) { delete s.pend; s.chat.push({ w: 'co', t: '(답을 받지 못했어요. 다시 말해 주세요.)' }); save(d, s); return true; } return false; }
     var o = p.o, form = FORMS[o.form] ? o.form : s.cur.form, st = STYLES[o.style] ? o.style : s.cur.st, t = newTactic(form, st, String(o.name || '').slice(0, 30) || null);
-    if (o.roles && typeof o.roles === 'object') slotsOf(form).forEach(function (sl) { var r = o.roles[sl.id]; if (Array.isArray(r)) { var ip = Y.SC_ROLES[r[0]] && Y.SC_ROLES[r[0]][2] === 'ip' ? r[0] : null, op = Y.SC_ROLES[r[1]] && Y.SC_ROLES[r[1]][2] === 'oop' ? r[1] : null; if (ip) t.roles[sl.id].ip = ip; if (op) t.roles[sl.id].oop = op; } });
+    if (o.roles && typeof o.roles === 'object') slotsOf(form).forEach(function (sl) { var r = o.roles[sl.id]; if (Array.isArray(r)) { var ip = slotRoles(sl.k, 'ip').indexOf(r[0]) >= 0 ? r[0] : null, op = slotRoles(sl.k, 'oop').indexOf(r[1]) >= 0 ? r[1] : null; if (ip) t.roles[sl.id].ip = ip; if (op) t.roles[sl.id].oop = op; } });
     if (o.ti && typeof o.ti === 'object') { var ti = {}; ['ip', 'tr', 'oop'].forEach(function (k) { if (Array.isArray(o.ti[k])) ti[k] = o.ti[k].filter(function (x) { return Array.isArray(x) && x.length >= 2; }).slice(0, 8).map(function (x) { return [String(x[0]).slice(0, 20), String(x[1]).slice(0, 30)]; }); }); if (ti.ip || ti.tr || ti.oop) { var base = STYLES[st].ti; ['ip', 'tr', 'oop'].forEach(function (k) { var L2 = base[k].map(function (x) { return x.slice(); }); (ti[k] || []).forEach(function (x) { var hit = L2.filter(function (y) { return y[0] === x[0]; })[0]; if (hit) hit[1] = x[1]; else L2.push(x); }); ti[k] = L2.slice(0, 8); }); t.ti = ti; } }
     push(s, t); s.chat.push({ w: 'co', t: esc(String(o.text || '전술을 짰어요.')), ai: 1, follow: Array.isArray(o.follow) ? o.follow.slice(0, 3).map(String) : [] });
     delete s.pend; S.pend = null; save(d, s); return true;
@@ -437,14 +460,14 @@
     return '<div class="tl-ti">' + H.map(function (h) { return '<div class="tl-tic"><h4><i class="' + h[2] + '"></i>' + h[1] + (h[0] === 'ip' && n ? '<em class="tl-tin">💡 비서가 ' + n + '개 바꿨어요</em>' : '') + '</h4>' + ti[h[0]].map(function (x) { var ch = x[3]; return '<div class="' + (ch ? 'ch' : '') + '"' + (ch ? ' title="' + esc((x[2] ? '원래 ' + x[2] + ' → ' : '') + x[3]) + '"' : '') + '><span>' + esc(x[0]) + '</span><b>' + (ch ? '💡 ' : '') + esc(x[1]) + (metaHot(x[1]) ? ' <i class="tl-hot" title="사람들이 많이 쓰는 지침 (FM26·27 커뮤니티 저장 전술 기준)">🔥</i>' : '') + (ch && x[2] ? '<s>' + esc(x[2]) + '</s>' : '') + '</b>' + (ch ? '<small>' + esc(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
   }
   // 🎭 역할 추천: which FM27 role suits a player by his visible attributes — for his slot in this tactic, and across his positions.
-  function rolesFor(pl, grp, ph) {
-    return Object.keys(Y.SC_ROLES).filter(function (k) { var x = Y.SC_ROLES[k]; return x[2] === ph && x[1].indexOf(grp) >= 0; })
+  function rolesFor(pl, kind, ph) {
+    return slotRoles(kind, ph)
       .map(function (k) { return { k: k, f: fitRole(pl, k) }; }).filter(function (x) { return x.f != null; }).sort(function (a, b) { return b.f - a.f; });
   }
   // the starter's better role for this slot: shown only when it is clearly better (+4), one tap puts it in the tactic
   function roleTip(r) {
     var c = r.cur; if (!c || !C0().roles) return null; var grp = KIND[r.s.k][1], out = [];
-    ['ip', 'oop'].forEach(function (ph) { var L = rolesFor(c.pl, grp, ph), now = fitRole(c.pl, r.r[ph]); if (L[0] && L[0].k !== r.r[ph] && L[0].f - (now || 0) >= 4) out.push({ ph: ph, k: L[0].k, up: Math.round(L[0].f - (now || 0)) }); });
+    ['ip', 'oop'].forEach(function (ph) { var L = rolesFor(c.pl, r.s.k, ph), now = fitRole(c.pl, r.r[ph]); if (L[0] && L[0].k !== r.r[ph] && L[0].f - (now || 0) >= 4) out.push({ ph: ph, k: L[0].k, up: Math.round(L[0].f - (now || 0)) }); });
     return out.length ? out : null;
   }
   function roleTipHtml(r) {
@@ -662,7 +685,7 @@
     var r = E.rows.filter(function (x) { return x.s.id === S.sel; })[0]; if (!r) return '';
     var grp = KIND[r.s.k][1], P = E.P.mine;
     var list = function (ph) {
-      return Object.keys(Y.SC_ROLES).filter(function (k) { var x = Y.SC_ROLES[k]; return x[2] === ph && x[1].indexOf(grp) >= 0; }).map(function (k) {
+      return slotRoles(r.s.k, ph).map(function (k) {
         var best = null; P.forEach(function (pl) { var tr = {}; tr[ph] = k; tr[ph === 'ip' ? 'oop' : 'ip'] = r.r[ph === 'ip' ? 'oop' : 'ip']; var x = fitSlot(pl, r.s, tr); if (x && (!best || x.f > best.f)) best = { f: x.f, pl: pl }; });
         var on = r.r[ph] === k;
         return '<button type="button" class="tl-role' + (on ? ' on' : '') + '" data-tlrole="' + ph + '|' + k + '"><span>' + (C0().ab ? '<em class="tl-rab">' + esc(roleAb(k)) + '</em>' : '') + esc(roleName(k, 1)) + '</span>' + (best ? '<small>' + esc(Y.lastName(best.pl.name)) + '</small><b class="' + lv(best.f) + '">' + Math.round(best.f) + '</b>' : '<small>–</small>') + '</button>';
