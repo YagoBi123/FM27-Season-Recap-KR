@@ -33,3 +33,16 @@ for live in sys.argv[1:]:
         if MARK not in s:
             s = once(s, 'Y.shop.sndOn = function', CAT, 'before'); open(f, 'w', encoding='utf-8').write(s); print(f, 'catalog added')
         else: print(f, 'already has catalog')
+    # 🎟 시즌 트랙: limited reward items (bought only after their season, at 1.5×) + giving an item for free
+    TRK = ("  Y.shop.addReq = function (cat, list) { var g = shCat(cat); if (!g || !list) return; list.forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1]), Math.round((+x[2] || 0) * CUR.per), x[3], x[4]]); if (cat === 'flag' && x[5]) FLAG_ST[x[0]] = x[5]; }); if (SH_OPEN) shDraw(); }; // ideasTrack: price in Y코인 as shown, no curve\n"
+           "  Y.shop.give = function (cat, id) { var s = fcEnsure() && shop(); if (!s || !shItem(cat, id) || shOwn(cat, id)) return false; s.own[cat + '.' + id] = 1; fcSave(true); try { shApply(); } catch (e) { } if (SH_OPEN) shDraw(); return true; }; // ideasTrack\n"
+           "  Y.shop.owns = function (cat, id) { try { fcEnsure(); return shOwn(cat, id); } catch (e) { return false; } }; // ideasTrack\n")
+    if os.path.exists(f):
+        s = open(f, encoding='utf-8').read()
+        if 'ideasTrack' not in s:
+            s = once(s, 'Y.shop.sndOn = function', TRK, 'before')
+            s = once(s, "    if (r === 'final') return !!(m && m.live", "    if (/^trk:/.test(r)) { try { return !!(Y.track && Y.track.sellable(r)); } catch (e) { return false; } } // ideasTrack\n", 'before')
+            a = "function shReqTxt(r) { return r === 'bigday'"; assert s.count(a) == 1
+            s = s.replace(a, "function shReqTxt(r) { if (/^trk:/.test(r)) { try { return Y.track.reqTxt(r); } catch (e) { return '시즌 트랙 보상 · 그 시즌이 끝난 뒤'; } } /* ideasTrack */ return r === 'bigday'")
+            open(f, 'w', encoding='utf-8').write(s); print(f, 'track hooks added')
+        else: print(f, 'already has track hooks')

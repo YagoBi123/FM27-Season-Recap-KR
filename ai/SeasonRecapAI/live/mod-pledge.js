@@ -200,6 +200,7 @@
     if (bDone || !Y.brief) return; bDone = true;
     Y.brief.add(function (d) {
       var s = S.s, c = s && s.cur; if (!c || !c.locked) return [];
+      c.list.forEach(function (p) { var g = prog(d, p); if (g && g.state !== p.st) { p.prev = p.st; p.st = g.state; } });   // the brief runs before our tick on a match day
       return c.list.filter(function (p) { return p.prev && p.prev !== p.st; }).map(function (p) {
         var g = prog(d, p) || {}, L = SLAB[p.st] || SLAB.on; p.prev = p.st;
         return { pr: p.st === 'ok' ? 83 : p.st === 'fail' ? 81 : 66, ic: '🤝', h: '공약 ' + esc(p.t || '') + ' <em class="' + (p.st === 'ok' ? 'gold' : p.st === 'fail' ? 'bad' : 'ok') + '">' + L[0] + '</em>', s: g.txt || '', go: 'pledge' };
