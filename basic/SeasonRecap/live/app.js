@@ -1442,6 +1442,8 @@
     return zoneLabel(z) + '<small>' + (c.to + 1) + '위 이내</small>';
   }
   // One simulation per data version, shared by the 현황 card and the 예측 tab.
+  // The title is mathematically ours: nobody else can reach our points even winning every game left.
+  function titleWon(d) { try { var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; return !!(mm && mm.points != null && sm.length > 1 && sm.every(function (x) { return x.mine || x.points == null || x.points + 3 * (x.left || 0) < mm.points; })); } catch (e) { return false; } }
   function getSim(d) {
     // Only a changed table changes the forecast (a stats read alone does not).
     var key = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga; }).join('|') + '#' + ((d.chart && d.chart.length) || '');
@@ -2624,7 +2626,9 @@
       ov.querySelector('.st-none').hidden = any;
       ov.classList.toggle('st-filtering', !!v || flt !== 'all');
     };
+    var spyLock = 0; // QA 12-03: a clicked section stays lit while the smooth scroll runs (the last section otherwise wins at the bottom)
     var spy = function () {
+      if (Date.now() < spyLock) return;
       var top = main.getBoundingClientRect().top + 40, cur = null;
       [].forEach.call(ov.querySelectorAll('.st-sec:not(.st-hide)'), function (s) { if (s.getBoundingClientRect().top <= top || !cur) cur = s; });
       if (main.scrollTop + main.clientHeight >= main.scrollHeight - 4) { var vis = ov.querySelectorAll('.st-sec:not(.st-hide)'); if (vis.length) cur = vis[vis.length - 1]; }
@@ -2660,7 +2664,7 @@
     ov.onclick = function (e) {
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       var go = e.target.closest('[data-stgo]');
-      if (go) { var s0 = ov.querySelector('#st-' + go.getAttribute('data-stgo')); if (s0 && !s0.classList.contains('st-hide')) main.scrollTo({ top: s0.offsetTop - main.offsetTop - 4, behavior: 'smooth' }); [].forEach.call(ov.querySelectorAll('[data-stgo]'), function (b) { b.classList.toggle('on', b === go); }); return; }
+      if (go) { var s0 = ov.querySelector('#st-' + go.getAttribute('data-stgo')); if (s0 && !s0.classList.contains('st-hide')) { spyLock = Date.now() + 900; main.scrollTo({ top: s0.offsetTop - main.offsetTop - 4, behavior: 'smooth' }); } [].forEach.call(ov.querySelectorAll('[data-stgo]'), function (b) { b.classList.toggle('on', b === go); }); return; }
       var fl = e.target.closest('[data-stflt]');
       if (fl) { flt = fl.getAttribute('data-stflt'); [].forEach.call(ov.querySelectorAll('[data-stflt]'), function (b) { b.classList.toggle('on', b === fl); }); filter(); main.scrollTop = 0; spy(); return; }
       var so = e.target.closest('[data-stov]');
@@ -3524,7 +3528,7 @@
     var odds = '';
     if (a && b && b.p === (d.status && d.status.played)) {
       // QA 12-03: a clinched title reads '우승 확정' (not 99%+ → 99%+), and 플레이오프 is left out once a top-two finish is all but sure.
-      var won = false; try { var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; if (mm && mm.points != null && sm.length > 1) won = sm.every(function (x) { return x.mine || x.points == null || x.points + 3 * (x.left || 0) < mm.points; }); } catch (er) { won = false; }
+      var won = titleWon(d);
       var sure = (b.z.champion || 0) >= 0.995 || (b.z.up || 0) >= 0.995;
       odds = won ? '<div class="mr-odd"><span>🏆 우승</span><b>확정</b><em class="up">남은 경기와 상관없이 1위</em></div>' : ['champion', 'up', 'europe', 'playoff', 'down'].filter(function (z) { return ((a.z[z] || 0) > 0.004 || (b.z[z] || 0) > 0.004) && !(sure && z === 'playoff'); }).slice(0, 3).map(function (z) {
         var diff = Math.round(((b.z[z] || 0) - (a.z[z] || 0)) * 100), good = (diff > 0) !== (z === 'down');
@@ -9754,8 +9758,9 @@
     if (simMe && simMe.probs && simMe.probs.length) {
       var mxp = Math.max.apply(null, simMe.probs); likely = simMe.probs.indexOf(mxp) + 1;
       var ch = [['예상 최종', likely + '위', likely < s.position ? 'up' : likely > s.position ? 'dn' : '']]; if (simMe.exp != null) ch.push(['예상 승점', num(simMe.exp, 0) + '점', 'xp']);
-      if ((simMe.probs[0] || 0) >= 0.01) ch.push(['우승', pct(simMe.probs[0]), 'gold']);
-      ['up', 'europe', 'playoff', 'europe2', 'europe3'].some(function (z) { var p = (simMe.zones || {})[z] || 0; if (p >= 0.03 && zoneLabel(z)) { ch.push([zoneLabel(z), pct(p), 'up']); return true; } return false; });
+      var tWon = titleWon(d); // QA 12-03: a clinched title says 확정, and a sure top spot drops the 플레이오프 line
+      if (tWon) ch.push(['우승', '확정', 'gold']); else if ((simMe.probs[0] || 0) >= 0.01) ch.push(['우승', pct(simMe.probs[0]), 'gold']);
+      ['up', 'europe', 'playoff', 'europe2', 'europe3'].some(function (z) { var p = (simMe.zones || {})[z] || 0; if (z === 'playoff' && (tWon || (simMe.probs[0] || 0) >= 0.995 || ((simMe.zones || {}).up || 0) >= 0.995)) return false; if (p >= 0.03 && zoneLabel(z)) { ch.push([zoneLabel(z), pct(p), 'up']); return true; } return false; });
       if (((simMe.zones || {}).down || 0) >= 0.03) ch.push(['강등', pct(simMe.zones.down), 'dn']);
       odds = '<div class="tg-odds">' + ch.map(function (c) { return '<span class="' + c[2] + '"><em>' + esc(c[0]) + '</em><b>' + esc(c[1]) + '</b></span>'; }).join('') + '</div>';
       if (rivPos() === 'goal') { var rvm = ''; try { rvm = rivalKpi(d, true) || ''; } catch (e) { rvm = ''; } if (rvm) odds = '<div class="tg-ow">' + odds + rvm + '</div>'; }
