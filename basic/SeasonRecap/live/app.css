@@ -8754,9 +8754,6 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .st-link .st-warn { color: #f59e0b !important; }
 .st-link em { font-style: normal; font-size: 20px; color: var(--muted); }
 .st-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
-.st-box .ns-row.st-tog.st-labw small { display: block; -webkit-line-clamp: unset; overflow: visible; }
-.st-labw small::after { content: "⚠ 아직 버그가 많아요. 켜면 경기나 진행이 멈추거나 제대로 안 될 수 있어요"; display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #f0b23c; }
-.yg-lab { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 16px; color: #d8b4fe; background: #a855f722; border: 1px solid #a855f766; white-space: nowrap; vertical-align: 1px; }
 .st-box .ns-legal { margin-top: 10px; }
 .st-box .ns-legal p { font-size: 11.5px; line-height: 1.55; color: var(--muted); margin: 0 0 6px; }
 .st-hide { display: none !important; }
@@ -9018,3 +9015,7 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .td-top3.skel { align-self: stretch; min-height: 180px; } .td-top3.skel .sk-grid { flex: 1; }
 .today .td-top3.skel, .today .td-sides.skel { display: flex !important; flex-direction: column; } .today .td-top3.skel .sk-grid .sk-box { flex: 1; justify-content: center; }
 .sc-src .sc-cap { margin-left: auto; font-size: 11.5px; color: var(--muted); cursor: help; white-space: nowrap; padding: 0 4px; }
+/* 🧪 실험 (PR #70): badge on experimental features + bug warning under each experimental switch in 설정 */
+.st-box .ns-row.st-tog.st-labw small { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.st-labw small::after { content: "⚠ 아직 버그가 많아요. 켜면 경기나 진행이 멈추거나 제대로 안 될 수 있어요"; display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #f0b23c; }
+.yg-lab { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 16px; color: #d8b4fe; background: #a855f722; border: 1px solid #a855f766; white-space: nowrap; vertical-align: 1px; }
