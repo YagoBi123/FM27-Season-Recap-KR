@@ -6989,6 +6989,24 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-grid.fw-some { grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 20px 12px; }
 .fw-grid.fw-some .fwcard { zoom: 1.17; }
 
+/* v5.21.4 (jacob "오늘의한마디안보임"): a kicker outside a result card has no team colour (--tc), so its dark text sat on nothing. */
+.cb-kicker:where(:not(.cb-card .cb-kicker)) { background: rgba(var(--acc-rgb), .18); color: var(--acc-t, var(--acc)); }
+/* v5.21.4 contrast sweep (light theme): colours tuned for the dark theme were near-invisible on white. */
+html[data-theme="light"] .nx-meta i.nx-df.h { color: #b91c1c !important; }
+html[data-theme="light"] .nx-meta i.nx-df.m { color: #a16207 !important; }
+html[data-theme="light"] .nx-meta i.nx-df.e { color: #15803d !important; }
+html[data-theme="light"] .ten.loan { color: #0369a1; }
+html[data-theme="light"] .dk-tag.good { color: #15803d; } html[data-theme="light"] .dk-tag.warn { color: #a16207; } html[data-theme="light"] .dk-tag.bad { color: #b91c1c; }
+html[data-theme="light"] .card .co-box .co-b p { color: var(--ink, #111827); }
+html[data-theme="light"] :is(.tg-main b.up, .tg-odds .up b, .sg2-n b.r7, .cj-h u, .st-cnt b, .ts-l u.w, .tsb.rW .tso u) { color: #15803d; }
+html[data-theme="light"] :is(.ts-l u.l, .tsb.rL .tso u) { color: #b91c1c; }
+html[data-theme="light"] :is(.tg-odds .gold b, .hb-chip.coin > b) { color: #a16207; }
+html[data-theme="light"] .tn-c b, html[data-theme="light"] .t3v2 .t3-big { color: var(--acc-t, var(--acc)); }
+html[data-theme="light"] .t3v2 .t3-assists .t3-big { color: #1d4ed8; } html[data-theme="light"] .t3v2 .t3-rating .t3-big { color: #a16207; }
+html[data-theme="light"] .sg2-bar i.wait { color: #1f2937; }
+html[data-theme="light"] .wr-clock b { color: #4b5563; }
+html[data-theme="light"] .yg-lab { color: #7e22ce; }
+
 /* ── v5.22 (jacob "눈아퍼 · 스코어보드 고쳐줘"): the base skin (bxv-e, glass, white type) sat on the light League One /
    FA Cup / friendly boards, so the score, clock and scorers vanished. With no Y코인 skin (bxv-e only) those three boards
    turn dark; the competition colour stays as one 3px band on top (inset shadow: the board keeps its height).
