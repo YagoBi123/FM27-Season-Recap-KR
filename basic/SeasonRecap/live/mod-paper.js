@@ -168,7 +168,7 @@
     // short items: the game's own news lines and the transfer window
     var briefs = (d.news || []).slice(0, 3).map(function (n) { return { k: n.kicker || '단신', t: n.title || '', x: n.text || '' }; });
     var crowd = g.home && d.crowd && d.crowd.average ? '예상 관중 약 ' + Math.round(d.crowd.average / 1000) + '천 명' : (g.home ? '홈 경기' : '원정 · 원정석 매진 예상');
-    return { g: g, ed: ed, E: E, headline: headline, sub: sub, lead: lead, star: star, oppStar: oppStar, inForm: inForm, hurt: d.injuries || [], miles: miles, xi: xi, formation: d.formation || '',
+    return { g: g, ed: ed, E: E, headline: headline, sub: sub, lead: lead, star: star, oppStar: oppStar, inForm: inForm, hurt: d.injuries || [], miles: miles, xi: xi, formation: (Y.formLabel ? Y.formLabel(d.formation, d.lineup) : d.formation) || '',
       odds: odds, winP: winP, oppInfo: oppInfo, around: around, me: me, op: op, takes: takes, board: board, fans: fans, briefs: briefs, crowd: crowd, rival: ed === 'derby' ? rivalOf(d) : null, meetings: g.meetings || [] };
   }
   // A guest in the studio for the big nights (invented people).

@@ -406,6 +406,29 @@
     });
     return rows;
   }
+  // v5.22 (jacob "포지션나오는건 다 확인해서 고쳐야"): one way to name a shape on every screen. The mod counts FM's lines
+  // (DMC + MC + AML/AMC/AMR + ST = "4-1-1-3-1") when the game gives no name with words; people call that a 4-2-3-1.
+  // So a bare count becomes the name FM players use: holders join the midfield (4-2-3-1, 4-3-3) unless one holder sits
+  // in front of a four or behind a diamond (4-1-4-1, 4-1-2-1-2); wing-backs count in midfield (3-5-2); wingers with no
+  // No. 10 make a front three with the striker (4-3-3). A name with words from the game ("4-2-3-1 DM Wide") stays.
+  function formCommon(slots) {
+    var c = { D: 0, WB: 0, DM: 0, M: 0, AMc: 0, AMw: 0, ST: 0 }, n = 0;
+    (slots || []).forEach(function (s) {
+      if (!s) return; var p = String(posName(s.pos) || '').toUpperCase(), ln = slotLine(s); if (ln === 0 || p === 'GK') return; n++;
+      if (p === 'LWB' || p === 'RWB') c.WB++; else if (ln <= 1) c.D++; else if (ln === 2) c.DM++; else if (ln === 3) c.M++; else if (ln === 4) { if (p === 'LW' || p === 'RW') c.AMw++; else c.AMc++; } else c.ST++;
+    });
+    if (n !== 10 || !c.D) return '';
+    var mid = c.WB + c.M, parts = [c.D];
+    if (c.DM === 1 && c.WB === 0 && (mid >= 3 || mid === 2 && c.AMc === 1 && c.AMw === 0)) parts.push(1, mid); else parts.push(c.DM + mid);
+    if (c.AMc === 0 && c.AMw > 0) parts.push(c.AMw + c.ST); else parts.push(c.AMc + c.AMw, c.ST);
+    return parts.filter(function (x) { return x > 0; }).join('-');
+  }
+  function formLabel(name, slots) {
+    var nm = String(name || '').trim();
+    if (nm && !/^[\d\s-]+$/.test(nm)) return nm;
+    var c = ''; try { c = slots && slots.length >= 10 ? formCommon(slots) : ''; } catch (e) { c = ''; }
+    return c || nm;
+  }
   function xiStyle(p) { return ' style="left:' + p.x.toFixed(1) + '%"'; }
   function tidy(d) {
     if (d.stats && d.stats.club && d.club && d.stats.club !== d.club) delete d.stats; // left over from another save
@@ -2113,6 +2136,7 @@
     var gameShape = d.formation || '4-3-3';
     // The game's own name for the shape first ("4-2-3-1 DM Wide"); counted rows only when it has none.
     var shown = mode === 'best' && xiForm(d) ? xiFormName(xiForm(d)) : d.formation ? gameShape : rows.length > 2 && rows[rows.length - 1].length === 1 && shape.split('-').reduce(function (t, n) { return t + +n; }, 0) === 10 ? shape : gameShape;
+    shown = formLabel(shown, slots);
     var rowsHtml = rows.map(function (row) {
       return '<div class="prow xy' + (row.merged ? ' stagger' : '') + '">' + row.map(function (x) {
         var p = x.p;
@@ -3299,9 +3323,9 @@
   function mnMen(d, m) {
     var mh = mnMineHome(d, m), conceded = +(mh ? m['as'] : m.hs) || 0, scored = +(mh ? m.hs : m['as']) || 0, sq = {}; (d.squad || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     return ((mh ? m.hMen : m.aMen) || []).slice(0, 11).map(function (p, i) {
-      var q = sq[cleanName(p.name)] || null, ps = mcBitPos(p) || (q ? posName(q.pos) || '' : ''), o = MC_POS_ORDER[ps], role = MR_ROLE[mcBitPos(p)] || (q ? mrRoleOf(q.pos) : null), sc = null;
+      var q = sq[cleanName(p.name)] || null, ps = mcBitPos(p) || (q ? posName(q.pos) || '' : ''), o = mcListKey(p, ps), role = MR_ROLE[mcBitPos(p)] || (q ? mrRoleOf(q.pos) : null), sc = null;
       try { sc = role ? mrScore(p, role, conceded, scored) : null; } catch (e) { }
-      return { p: p, i: i, ps: ps, o: o != null ? o : (i === 0 ? 0 : 5.5), ys: sc ? sc.s : null };
+      return { p: p, i: i, ps: ps, o: o != null ? o : (i === 0 ? 0 : 30.5), ys: sc ? sc.s : null };
     }).sort(function (a, b) { return a.o - b.o || a.i - b.i; });
   }
   function mnRow(x) {
@@ -4717,7 +4741,7 @@
         + '<div class="succ-more"><button type="button" class="link" data-ynote="' + esc(yKey(cand)) + '">' + esc(cand.name) + ' 성장 노트 열기 ›</button></div>';
     } else right += '<div class="card"><p class="empty">이 자리에 키우고 있는 유망주가 없어요. 🔍 스카우트 비교에서 영입 후보를 보거나, 다음 인테이크를 기다려 보세요.</p></div>';
     right += '</div>';
-    return '<div class="card"><h3>🧩 전술별 후계자<small>' + esc(d.formation || '') + ' · 자리를 누르면 주전과 후계자를 비교해요 · 색: 후계자 준비도 · 숫자: 후보 수</small></h3><div class="succ-wrap"><div><div class="spitch"><i class="pl-half"></i><i class="pl-circle"></i>' + rows + '</div>' + legend + '</div>' + right + '</div></div>';
+    return '<div class="card"><h3>🧩 전술별 후계자<small>' + esc(formLabel(d.formation, d.lineup) || '') + ' · 자리를 누르면 주전과 후계자를 비교해요 · 색: 후계자 준비도 · 숫자: 후보 수</small></h3><div class="succ-wrap"><div><div class="spitch"><i class="pl-half"></i><i class="pl-circle"></i>' + rows + '</div>' + legend + '</div>' + right + '</div></div>';
   }
   function succNext(p) {
     if (p.onLoan) return p.reason === 'loangood' ? '임대 복귀 후 1군 경쟁 투입 검토' : '임대지에서 꾸준히 출전시키기';
@@ -6319,7 +6343,7 @@
     var xr = []; try { xr = xiLayout(d.lineup || [], function (x) { return x; }); } catch (e) { xr = []; }
     var rows = xr.map(function (row) { return '<div class="rc-row' + (row.merged ? ' mg' : '') + '">' + row.map(function (q) { var x = q.it, p = byN[cleanName(x.name)] || {}; return '<div class="rc-pl' + (row.merged ? (q.deep ? ' dp' : ' up') : '') + '" data-pid="' + esc(cleanName(x.name)) + '" style="left:' + (q.x != null ? q.x : 50).toFixed(1) + '%">' + rcFace(x.id != null ? x.id : p.id, x.name) + '<b>' + esc(lastName(x.name)) + '</b><small>' + esc(posName(x.pos) || '') + (p.rating ? ' · ' + num(p.rating, 2) : '') + '</small></div>'; }).join('') + '</div>'; }).join('');
     var shape = xr.slice(0, -1).map(function (r0) { return r0.length; }).reverse().join('-'), shapeOk = xr.length > 2 && shape.split('-').reduce(function (t, v) { return t + (+v); }, 0) === 10;
-    var fmName = d.formation && !/^[\d\s-]+$/.test(d.formation) ? d.formation : shapeOk ? shape : d.formation || '주 선발';
+    var fmName = d.formation && !/^[\d\s-]+$/.test(d.formation) ? d.formation : formLabel(d.formation || (shapeOk ? shape : ''), d.lineup) || '주 선발';
     var awc = function (t, p, big, sub) { return p ? '<div class="rc-awc" data-pid="' + esc(cleanName(p.name)) + '">' + rcFace(p.id, p.name) + '<div><small>' + t + '</small><b>' + esc(cleanName(p.name)) + '</b><span>' + esc(sub) + '</span></div><strong>' + big + '</strong></div>' : ''; };
     var line = function (p) { return (posName(p.pos) || '') + ' · ' + (p.age || '?') + '세 · ' + (p.apps || 0) + '경기'; };
     var xi = '<div class="rc-body rc-xi"><div class="rc-pitch"><span class="rc-fm">' + esc(fmName) + ' · 가장 많이 쓴 선발</span>' + (rows || '<p class="rc-none" style="text-align:center;color:#fff">선발 명단 기록이 쌓이면 나와요.</p>') + '</div><div class="rc-aw">'
@@ -9019,7 +9043,7 @@
         + (synOn.length ? '<details class="ds-on"><summary>✅ 발동 중 ' + synOn.length + '개 ' + synOn.map(function (y) { return '<span>' + y.icon + ' ' + esc(y.name) + ' +' + y.pts + '</span>'; }).join('') + '</summary>' + synOn.map(function (y) { return '<p>' + y.icon + ' <b>' + esc(y.name) + ' +' + y.pts + '</b> — ' + esc(y.how) + '</p>'; }).join('') + '</details>' : '')
         + (B.empty ? '<p class="rvx-note">빈 자리 ' + B.empty + '곳을 채우면 팀 OVR이 올라요.</p>' : '') + '</div>';
       if (B.tips.length) side += '<div class="card"><h3>바꿀 만한 카드<small>넣으면 그 자리 숫자가 올라요</small></h3><div class="dk-tips">' + B.tips.map(function (t) { var x = ''; try { x = cardHtml(t.c, CS, { small: true }).replace(/ data-ycard="[^"]*"/, ''); } catch (er) { x = ''; } return '<button type="button" class="dk-opt" data-dkset="' + t.sl.id + '" data-k="' + esc(t.c.k) + '">' + x + '<em>' + esc(posName(t.sl.pos) || '') + ' 자리 +' + t.gain + '</em></button>'; }).join('') + '</div></div>';
-      html += '<div class="rvx-grid g2 dk-grid"><div class="rvx-col"><div class="card"><h3>내 덱' + (d.formation ? ' · ' + esc(d.formation) : '') + '<small>자리를 누르면 카드를 바꿀 수 있어요' + (B.manual ? ' · <button type="button" class="linkbtn" data-dkreset="1">전부 자동으로</button>' : '') + '</small></h3>' + deckPitchHtml(B, CS, pick) + '</div></div><div class="rvx-col">' + side + '</div></div>';
+      html += '<div class="rvx-grid g2 dk-grid"><div class="rvx-col"><div class="card"><h3>내 덱' + (d.formation ? ' · ' + esc(formLabel(d.formation, d.lineup)) : '') + '<small>자리를 누르면 카드를 바꿀 수 있어요' + (B.manual ? ' · <button type="button" class="linkbtn" data-dkreset="1">전부 자동으로</button>' : '') + '</small></h3>' + deckPitchHtml(B, CS, pick) + '</div></div><div class="rvx-col">' + side + '</div></div>';
     }
     v.innerHTML = html;
     if (v.dkBound) return; v.dkBound = true;
@@ -9808,7 +9832,7 @@
     var f = loadJson(formKey(d), { counts: {}, slots: {} }), name = d.formation, n = 0;
     Object.keys(f.counts || {}).forEach(function (k) { if (f.counts[k] > n) { n = f.counts[k]; name = k; } });
     var sd0 = sidesOf(d.lineup || []), slots = (f.slots && f.slots[name]) || (d.lineup || []).map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd0[i] }; });
-    if (!slots || slots.length < 10) return { formation: name, xi: [] };
+    if (!slots || slots.length < 10) return { formation: formLabel(name, slots), xi: [] };
     var group = function (pos) { pos = pos || ''; return /GK/.test(pos) ? 'G' : /CB|LB|RB|WB|SW/.test(pos) ? 'D' : /DM|CM|LM|RM|CDM|CAM/.test(pos) ? 'M' : 'A'; };
     var used = {}, by = function (a, b) { return b.r - a.r; };
     var xi = slots.map(function (s) {
@@ -9818,7 +9842,7 @@
       if (best) used[best.n] = 1;
       return { pos: s.pos, line: s.line, side: s.side, p: best || null };
     });
-    return { formation: name, xi: xi };
+    return { formation: formLabel(name, slots), xi: xi };
   }
   function weeksAll(d) {
     var games = perfAll(d).games.filter(function (g) { return !g.multi && g.date; }), weeks = {}, cur = weekOf(d.gameDate), sq = {};
@@ -10911,7 +10935,7 @@
       if (best) used[best.name] = 1;
       return { pos: s.pos, line: s.line, side: s.side, p: best || null };
     });
-    return { formation: name, games: n, xi: out };
+    return { formation: formLabel(name, slots), games: n, xi: out };
   }
   function seasonSubtitle(d) {
     var s = d.status || {}, size = s.size || 20, media = d.media, pos = s.position, club = d.club || '우리 팀', r = d.records || {};
@@ -12708,7 +12732,7 @@
     var more = state.scMore, shown = more ? rows : rows.slice(0, 6), forms = ['auto'].concat(SC_FORM_LIST);
     var roleSel = sel ? '<select data-scrole="' + sel.k + '"><option value="">역할: 자동(가장 잘 맞는 역할)</option>' + scRolesFor(sel.group).map(function (k) { return '<option value="' + k + '"' + (S.roles[sel.k] === k ? ' selected' : '') + '>' + esc(SC_ROLES[k][0]) + (SC_ROLES[k][2] === 'oop' ? ' (수비 시)' : '') + '</option>'; }).join('') + '</select>' : '';
     var left = '<div class="card sc-pcard"><h3>🧭 포메이션별 1순위 후보<small>자리를 누르면 그 자리 순위가 나와요</small></h3><div class="sc-ctl"><div class="seg small">' + SC_PURPOSE.map(function (p) { return '<button type="button" data-scpur="' + p[0] + '" class="' + (purpose === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>'
-      + '<select data-scform>' + forms.map(function (f) { return '<option value="' + f + '"' + ((S.form || 'auto') === f ? ' selected' : '') + '>' + (f === 'auto' ? '포메이션: 실제로 쓰는 것' + (d.formation ? ' (' + esc(d.formation) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
+      + '<select data-scform>' + forms.map(function (f) { return '<option value="' + f + '"' + ((S.form || 'auto') === f ? ' selected' : '') + '>' + (f === 'auto' ? '포메이션: 실제로 쓰는 것' + (d.formation ? ' (' + esc(formLabel(d.formation, d.lineup)) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
       + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>급함 <i class="sc-dot warn"></i>주의 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 지금 주전</p></div>';
     var right = '<div class="card"><h3>🏅 ' + (sel ? DK_KO[sel.k] + ' 추천 순위' : '추천 순위') + '<small>' + rows.length + '명 · ' + SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1] + ' 기준</small></h3>' + (SQ ? SQ.rankBanner() : '') + '<div class="sc-ctl">' + roleSel + '<span class="sc-legend">막대: 적합도 · 성적 · 성장 · 가성비 · 안정성</span></div>'
       + (rows.length ? shown.map(scRow).join('') + (rows.length > 6 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 6) + '명)') + '</button>' : '') : scNoneHere(d, M, slots, sel, purpose)) + '</div>';
@@ -13311,7 +13335,10 @@
     var on = {}; men.forEach(function (p) { on[cleanName(p.name)] = p; });
     var used = {}, items = [];
     var lu = (d.lineup || []).filter(function (s) { return s && s.pos; });
-    if (lu.length >= 10) {
+    // v5.22: when the game hands over every man's slot in this match (with left/right), those places are used as they are.
+    var PS = null; try { PS = mcPitchSlots(d, men); } catch (e) { PS = null; }
+    if (PS && PS.exact) men.forEach(function (p, i) { items.push({ p: p, s: PS.slots[i] }); });
+    else if (lu.length >= 10) {
       lu.forEach(function (s) { var n = cleanName(s.name || ''); if (on[n] && !used[n]) { used[n] = 1; items.push({ p: on[n], s: s }); } else items.push({ p: null, s: s }); });
       var spare = men.filter(function (p) { return !used[cleanName(p.name)]; });
       items.forEach(function (x) { if (!x.p && spare.length) { x.p = spare.shift(); used[cleanName(x.p.name)] = 1; } });
@@ -13442,6 +13469,28 @@
     return '';
   }
   var MC_POS_ORDER = { GK: 0, SW: 1, CB: 1, LB: 2, RB: 2, LWB: 3, RWB: 3, CDM: 4, CM: 5, LM: 6, RM: 6, CAM: 7, LW: 8, RW: 8, ST: 9 };
+  // v5.22 (jacob "포지션나오는건 다 확인해서 고쳐야"): the mask also says which man of a pair he was (0x100000 = the left
+  // one, 0x200000 = the right one: DCL 0x100010, DMCL 0x100080, MCR 0x200400 …, the same masks the mod reads for the
+  // season line-up). n % 32768 threw that away, so a DMCL + MCR pivot was drawn as two men stacked in the middle.
+  var MC_RAW_OF = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DMC', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'STC' };
+  function mcBitSlot(p) {
+    var n = p && p.x ? +p.x.Position : 0; if (!(n > 0)) return null;
+    var ps = mcBitPos(p); if (!ps) return null;
+    var pair = Math.floor(n / 1048576) % 4, side = /^L/.test(ps) ? -2 : /^R/.test(ps) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0;
+    var raw = MC_RAW_OF[ps] + (side === -1 && /C$/.test(MC_RAW_OF[ps]) ? 'L' : side === 1 && /C$/.test(MC_RAW_OF[ps]) ? 'R' : '');
+    return { pos: ps, raw: raw, line: slotLine({ pos: ps }), side: side };
+  }
+  // Two central men of one line both without a left/right bit (two plain DC): this game build does not hand over the
+  // pair bits, so the masks give the position but not the side.
+  function mcPairsKnown(bits) {
+    var seen = {}; return (bits || []).every(function (b) { if (!b || b.side !== 0 || b.pos === 'GK') return true; if (seen[b.pos]) return false; seen[b.pos] = 1; return true; });
+  }
+  // The order FM lists a line-up in: back to front, and inside a line right to left (DR, DCR, DCL, DL …).
+  function mcListKey(p, ps) {
+    var b = mcBitSlot(p); if (b) return b.line * 10 + (2 - b.side);
+    if (!ps || MC_POS_ORDER[ps] == null) return null;
+    return slotLine({ pos: ps }) * 10 + (2 - posSide(ps));
+  }
   var MC_FM_TIP = 'FM 평점: 게임이 직접 매긴 이 경기 평점이에요.', MC_YS_TIP = '야고비 점수: 포지션마다 중요한 기록으로 야고비가 따로 계산해요. 수비수는 태클 · 가로채기 · 슈팅 차단 · 무실점, 미드필더는 패스 · 키패스 · 볼 획득, 공격수는 골 · 도움 · 기회 창출을 더 크게 보고, 교체로 뛴 선수는 뛴 시간만큼만 경기 결과를 반영해요. 경기 기록실에 경기가 쌓일수록 포지션마다 평균이 같아지도록 스스로 맞춰져요. FM 평점과 0.5 이상 다르면 ▲▼가 붙고, 점수에 마우스를 올리면 이유가 나와요.';
   function mcHasSharp() { return ((state.data || {}).squad || []).some(function (p) { return p && p.sharp != null; }); }
   function mcIcons(ic, n, word) { n = n | 0; return n > 0 ? ' <i class="mg" title="이 경기 ' + n + word + '">' + (n <= 4 ? new Array(n + 1).join(ic) : ic + '×' + n) + '</i>' : ''; }
@@ -13554,12 +13603,12 @@
     mcMarkMt(list);
     var mcGone = function (p) { return p.off != null && !isNaN(p.off) || p._mtOff === true; };
     var mcCame = function (p) { return p.on != null && !isNaN(p.on) || p._cameOn === true; };
-    var men = (list || []).map(function (p, i) { var ps = mcBitPos(p) || by[cleanName(p.name)] || '', o = MC_POS_ORDER[ps]; return { p: p, i: i, ps: ps, o: o != null ? o : null, gone: mcGone(p) }; });
+    var men = (list || []).map(function (p, i) { var ps = mcBitPos(p) || by[cleanName(p.name)] || '', o = mcListKey(p, ps); return { p: p, i: i, ps: ps, o: o, gone: mcGone(p) }; });
     // v5.18.4: a man who came on takes the place of the starter he replaced (FM's own line-up does the same).
     var byName = {}; men.forEach(function (m) { byName[m.p.name] = m; });
     men.forEach(function (m) { var f = m.p._for && byName[m.p._for.name]; if (f && !m.gone) { if (!m.ps) m.ps = f.ps; m.o = f.o != null ? f.o : m.o; m.i = f.i + 0.1; } });
     // A player we cannot place keeps the spot the game listed him in.
-    men.forEach(function (m, k) { if (m.o == null) { var prev = men.slice(0, k).reverse().filter(function (x) { return x.o != null; })[0]; m.o = prev ? prev.o + 0.5 : 5.5; } });
+    men.forEach(function (m, k) { if (m.o == null) { var prev = men.slice(0, k).reverse().filter(function (x) { return x.o != null; })[0]; m.o = prev ? prev.o + 0.5 : 30.5; } });
     men = men.sort(function (a, b) { return (a.gone ? 1 : 0) - (b.gone ? 1 : 0) || a.o - b.o || a.i - b.i; }).slice(0, Math.max(n || 14, men.filter(function (m) { return !m.gone; }).length)).map(function (m) { m.p._gone = m.gone; m.p._came = !m.gone && mcCame(m.p); m.p._ps = m.ps; m.p._sq = sq[cleanName(m.p.name)] || null; m.p._fm = formOf[cleanName(m.p.name)] || null; return m.p; });
     if (!men.length) return '<p class="mtc-hint">선수 기록이 아직 없어요.</p>';
     var xgOn = mcXgOn(), hasSh = mcHasSharp();
@@ -15328,42 +15377,53 @@
   }
   // Our eleven on a pitch for the chosen match: where each man played, how much he passed (circle size) and how
   // accurately (ring colour). Lines between players are not drawn: who passed to whom is not read from the game yet.
-  // v5.19.2 (jacob "포메이션 정확하게"): the lines on the pitch follow the game's own formation (d.formation, e.g.
-  // "4-2-3-1 DM Wide") when the positions played fit it: outfield men sorted back to front, cut into the formation's
-  // line sizes; a cut that mixes far-apart positions (the match was played in another shape) falls back to counted
-  // lines, where a lone DM next to a lone CM share one line (the 2 in 4-2-3-1).
-  function mcPitchRows(d, rows) {
-    var out = rows.slice(1).reduce(function (t, r) { return t.concat(r); }, []); if (out.length !== 10) return null;
-    var ord = function (m) { var o = MC_POS_ORDER[m.ps]; return o == null ? 5 : o; };
-    var nm = String(d && d.formation || ''), mm = nm.match(/^\s*(\d(?:\s*-\s*\d){2,4})/), cnt = mm ? mm[1].split('-').map(function (x) { return +x; }) : null;
-    if (cnt && cnt.reduce(function (t, n) { return t + n; }, 0) === 10) {
-      var S = out.slice().sort(function (a, b) { return ord(a) - ord(b) || a.i - b.i; }), R = [], k = 0, ok = true;
-      cnt.forEach(function (n) { var sl = S.slice(k, k + n); k += n; R.push(sl); var os = sl.map(ord); if (Math.max.apply(null, os) - Math.min.apply(null, os) > 2) ok = false; });
-      for (var j = 1; ok && j < R.length; j++) { var lo = Math.max.apply(null, R[j - 1].map(ord)), hi = Math.min.apply(null, R[j].map(ord)); if (hi <= lo) ok = false; }
-      if (ok) return { rows: [rows[0]].concat(R), name: nm.trim() };
+  // v5.22 (jacob "요기도 포지션이상해"): the places come from the same layout as every other 야고비 pitch (xiLayout):
+  // each man's slot in this match from FM's own position mask (DMCL, MCR, AML … with its side), or, for an older
+  // record without it, his slot in the game's line-up (d.lineup) when he played the same position there. The old cut
+  // of "4-1-1-3-1" into rows kept the lines but dropped the sides, so a DMCL + MCR pair stood in one central column.
+  function mcPitchSlots(d, men) {
+    var by = {}; ((d && d.squad) || []).forEach(function (p) { by[cleanName(p.name)] = posName(p.pos) || ''; });
+    var lu = (d && d.lineup) || [], ls = sidesOf(lu), luBy = {}; lu.forEach(function (x, i) { if (x && x.name) luBy[cleanName(x.name)] = { x: x, side: ls[i] }; });
+    var fromLu = 0, exact = 0, bits = men.map(mcBitSlot);
+    var pairs = mcPairsKnown(bits);
+    var slots = men.map(function (p, i) {
+      var b = bits[i], nm = cleanName(p.name), ps = (b && b.pos) || String(by[nm] || '').split(/[ ,/]/)[0], L = luBy[nm];
+      if (b && pairs) { exact++; return b; }
+      if (L && (!ps || posName(L.x.pos) === ps)) { fromLu++; return { pos: posName(L.x.pos), raw: L.x.raw || L.x.pos, line: L.x.line, side: L.side, lu: true }; }
+      if (b) return { pos: b.pos, raw: b.side ? b.raw : '', line: b.line, side: b.side ? b.side : null };
+      if (!ps || LINE_OF[ps] == null) ps = i === 0 ? 'GK' : 'CM';
+      return { pos: ps, raw: '', line: null, side: null };
+    });
+    // FM's sides only when every man has one; otherwise each place comes from its position code (DCL, MCR …) and the
+    // lone-holder + lone-midfielder pair is read as a double pivot, as on every other pitch without the game's sides.
+    var allSides = slots.every(function (s) { return s.side != null; });
+    slots.forEach(function (s) { if (!allSides) { delete s.side; } s.index = s.side; });
+    // Without sides, two or more men of one central position (CB, CM …) where one has no left/right code are spread
+    // evenly together, not one pinned to the middle beside a team-mate who kept his DCL.
+    if (!allSides) {
+      var grp = {}; slots.forEach(function (s) { if (posSide(s.pos) === 0 && s.pos !== 'GK') (grp[s.pos] = grp[s.pos] || []).push(s); });
+      Object.keys(grp).forEach(function (k) { var g = grp[k]; if (g.length > 1 && g.some(function (s) { return posSide(s.raw || s.pos) === 0; })) g.forEach(function (s) { s.raw = ''; }); });
     }
-    var dm = rows[2], cm = rows[3];
-    if (dm.length === 1 && cm.length === 1 && /^(CM|CDM)$/.test(cm[0].ps || 'CM')) { var R2 = rows.slice(); R2[2] = []; R2[3] = dm.concat(cm); return { rows: R2, name: '' }; }
-    return null;
+    return { slots: slots, exact: exact === men.length, allLu: fromLu === men.length };
   }
   function mcPitch(d, r) {
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, men = ((mh ? r.hMen : r.aMen) || []).slice(0, 11); if (men.length < 7) return '';
-    var by = {}; ((d && d.squad) || []).forEach(function (p) { by[cleanName(p.name)] = posName(p.pos) || ''; });
-    var rows = [[], [], [], [], [], []], rowOf = function (o) { return o === 0 ? 0 : o <= 3 ? 1 : o === 4 ? 2 : o <= 6 ? 3 : o <= 8 ? 4 : 5; };
-    men.forEach(function (p, i) { var ps = mcBitPos(p) || by[cleanName(p.name)] || '', o = MC_POS_ORDER[ps]; rows[o != null ? rowOf(o) : (i === 0 ? 0 : 3)].push({ p: p, ps: ps, side: /^L/.test(ps) ? 0 : /^R/.test(ps) ? 2 : 1, i: i }); });
-    if (rows[0].length > 1) { rows[3] = rows[3].concat(rows[0].splice(1)); }
-    var fm = ''; try { var rg = mcPitchRows(d, rows); if (rg) { rows = rg.rows; fm = rg.name; } } catch (e) { }
+    var S = mcPitchSlots(d, men), rows = xiLayout(men.map(function (p, i) { return { p: p, s: S.slots[i], i: i }; }), function (x) { return x.s; });
+    // The name over the pitch: FM's own (d.formation) when this was the game's line-up man for man; otherwise the lines
+    // as drawn, counted the way FM names a shape (defence first, one number per line: DMC + MC + AML/AMC/AMR = 4-1-1-3-1).
+    var out = rows.filter(function (row) { return !row.every(function (q) { return slotLine(q.s) === 0; }); });
+    var shape = out.slice().reverse().map(function (row) { return row.length; }).join('-');
+    var fm = S.allLu && d.formation && men.length === 11 && /^\s*\d(?:\s*-\s*\d){2,4}/.test(d.formation) && d.formation.match(/^\s*(\d(?:\s*-\s*\d){2,4})/)[1].replace(/\s+/g, '') === shape ? String(d.formation).trim() : '';
+    var label = formLabel(fm || shape, S.slots);
     var maxP = 1; men.forEach(function (p) { if (+p.passes > maxP) maxP = +p.passes; });
-    var used = rows.filter(function (x) { return x.length; }), shape = rows.slice(1).filter(function (x) { return x.length; }).map(function (x) { return x.length; }).join('-');
-    var html = used.slice().reverse().map(function (row) {
-      row.sort(function (a, b) { return a.side - b.side || a.i - b.i; });
-      return '<div class="mtc-prow">' + row.map(function (m) {
-        var p = m.p, n = +p.passes || 0, ok = +p.passesOk || 0, acc = n ? Math.round(ok / n * 100) : null, sz = Math.round(30 + 18 * Math.sqrt(n / maxP)), r8 = p.rating;
+    var html = rows.map(function (row) {
+      return '<div class="mtc-prow xy' + (row.merged ? ' piv' : '') + '">' + row.map(function (q) {
+        var p = q.it.p, ps = q.s.pos, n = +p.passes || 0, ok = +p.passesOk || 0, acc = n ? Math.round(ok / n * 100) : null, sz = Math.round(30 + 18 * Math.sqrt(n / maxP)), r8 = p.rating;
         var parts = String(p.name || '').split(' '), shortN = parts.length > 1 ? parts[parts.length - 1] : p.name;
-        return '<div class="mtc-pn" title="' + esc(p.name) + (m.ps ? ' (' + esc(m.ps) + ')' : '') + (n ? ' · 패스 ' + ok + '/' + n + (acc != null ? ' (' + acc + '%)' : '') : '') + (p.keyPasses ? ' · 키패스 ' + p.keyPasses : '') + '"><i class="' + (acc == null ? 'na' : acc >= 88 ? 'a' : acc >= 80 ? 'b' : acc >= 72 ? 'c' : 'd') + '" style="width:' + sz + 'px;height:' + sz + 'px">' + (r8 != null ? num(r8, 1) : '–') + '</i><b>' + esc(shortN) + '</b><small>' + (n ? ok + '/' + n : (m.ps ? esc(m.ps) : '')) + '</small></div>';
+        return '<div class="mtc-pn' + (q.deep ? ' deep' : '') + '" style="left:' + q.x.toFixed(1) + '%" title="' + esc(p.name) + (ps ? ' (' + esc(ps) + ')' : '') + (n ? ' · 패스 ' + ok + '/' + n + (acc != null ? ' (' + acc + '%)' : '') : '') + (p.keyPasses ? ' · 키패스 ' + p.keyPasses : '') + '"><i class="' + (acc == null ? 'na' : acc >= 88 ? 'a' : acc >= 80 ? 'b' : acc >= 72 ? 'c' : 'd') + '" style="width:' + sz + 'px;height:' + sz + 'px">' + (r8 != null ? num(r8, 1) : '–') + '</i><b>' + esc(shortN) + '</b><small>' + (n ? ok + '/' + n : (ps ? esc(ps) : '')) + '</small></div>';
       }).join('') + '</div>';
     }).join('');
-    return '<div class="mtc-pitchc"><h4><span>🧩 우리 포메이션 · 패스</span><small title="' + (fm ? 'FM 전술 화면의 포메이션' : '선수 위치로 센 줄 수') + '">' + esc(fm || shape) + '</small></h4><div class="mtc-pitch">' + html + '</div>'
+    return '<div class="mtc-pitchc"><h4><span>🧩 우리 포메이션 · 패스</span><small title="' + (S.exact ? '이 경기에서 FM이 준 자리 그대로' : fm ? 'FM 전술 화면의 자리' : '선수 포지션으로 놓은 자리') + (label !== shape ? ' · FM 줄마다 센 수 ' + shape : '') + '">' + esc(label) + '</small></h4><div class="mtc-pitch">' + html + '</div>'
       + '<p class="mtc-pleg"><span><u class="s"></u><u class="l"></u> 원 크기 = 패스 수</span><span><u class="a"></u>88%+ <u class="b"></u>80%+ <u class="c"></u>72%+ <u class="d"></u>그 아래 = 패스 성공률</span><span>숫자 = FM 평점 · 아래 = 성공/시도</span></p></div>';
   }
   // The recorded matches added up: by competition, then home and away.
@@ -15669,8 +15729,9 @@
   function xiFormPick(d, autoNow) {
     var used = xiUsed(d), cur = xiForm(d), top = used[0];
     var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
-    var html = opt('', autoNow ? '자동 · 지금 전술' + (d.formation ? ' ' + d.formation : '') : '자동' + (top ? ' · ' + top.name : ''));
-    if (used.length) html += '<optgroup label="내가 쓴 포메이션 (많이 쓴 순)">' + used.map(function (u) { return opt('my:' + u.name, u.name + (u.n ? ' · ' + u.n + '경기' : ' · 지금')); }).join('') + '</optgroup>';
+    var uName = function (u) { var l = formLabel(u.name, u.slots); return l !== u.name ? l + ' (' + u.name + ')' : l; };
+    var html = opt('', autoNow ? '자동 · 지금 전술' + (d.formation ? ' ' + formLabel(d.formation, d.lineup) : '') : '자동' + (top ? ' · ' + formLabel(top.name, top.slots) : ''));
+    if (used.length) html += '<optgroup label="내가 쓴 포메이션 (많이 쓴 순)">' + used.map(function (u) { return opt('my:' + u.name, uName(u) + (u.n ? ' · ' + u.n + '경기' : ' · 지금')); }).join('') + '</optgroup>';
     html += '<optgroup label="다른 포메이션">' + Object.keys(XI_FORMS).map(function (k) { return opt(k, k); }).join('') + '</optgroup>';
     return '<select class="xi-form" data-xiform="1" aria-label="시즌 베스트 11 포메이션">' + html + '</select>';
   }
@@ -15711,7 +15772,7 @@
     var L = Object.keys(by).map(function (k) { var b = by[k]; b.role = top(b.roles); b.pos = top(b.poss); if (b.pos && MR_ROLE[b.pos] !== b.role) b.pos = Object.keys(b.poss).filter(function (q) { return MR_ROLE[q] === b.role; }).sort(function (x, y) { return b.poss[y] - b.poss[x]; })[0] || null; b.ysA = b.ys / b.n; b.fmA = b.fmN ? b.fm / b.fmN : null; return b; }).filter(function (b) { return b.n >= need && sq[b.k]; });
     if (L.length < 11) return null;
     var M = mainSlots(d, usePick); if (!M) return null;
-    return { fm: xiSideFix(d, xiFill(M.slots, L, 'fmA')), ys: xiSideFix(d, xiFill(M.slots, L, 'ysA')), formation: M.name, games: recs.length };
+    return { fm: xiSideFix(d, xiFill(M.slots, L, 'fmA')), ys: xiSideFix(d, xiFill(M.slots, L, 'ysA')), formation: formLabel(M.name, M.slots), games: recs.length };
   }
   // Match records only say "CB", not which side, so two centre-backs land by rating. When the current tactic shows
   // where a picked player actually lines up (DCL vs DCR), swap them inside slots of the same position to match.
@@ -17803,7 +17864,7 @@
   window.YG.hubs = HUBS; window.YG.showView = showView; window.YG.hubSync = hubSync; window.YG.navMark = navMark; window.YG.openPlayer = function (n) { state.player = n; openPlayer(n); }; // ideasPack: 찾기 · 브리핑 · 공약 · 영입 센터 · 시즌 트랙
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
-  window.YG.xiLayout = xiLayout; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
+  window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
   // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
   try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }

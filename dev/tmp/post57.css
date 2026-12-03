@@ -6988,3 +6988,9 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-grid.fw-few .fwcard { zoom: 1.38; }
 .fw-grid.fw-some { grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 20px 12px; }
 .fw-grid.fw-some .fwcard { zoom: 1.17; }
+/* v5.22: match report pitch — each man at his own place across the pitch (xiLayout), a double pivot staggered */
+.mtc-prow.xy { display: block; min-height: 78px; }
+.mtc-prow.xy .mtc-pn { position: absolute; bottom: 0; width: 84px; max-width: 24%; transform: translateX(-50%); }
+.mtc-prow.xy.piv { min-height: 100px; }
+.mtc-prow.xy.piv .mtc-pn { bottom: 22px; } .mtc-prow.xy.piv .mtc-pn.deep { bottom: 0; }
+.mtc-pitchc h4 small { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: rgba(127,140,160,.16); font-weight: 800; }
