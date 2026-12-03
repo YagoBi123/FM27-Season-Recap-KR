@@ -7516,3 +7516,8 @@ html[data-theme="light"] .trn-band select option { color: #111827; }
 /* coach-kickoff-v1: the empty 비서 box */
 html.overlay #ovRoot.cap.empty .cap-row { filter: brightness(.8); }
 html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
+
+/* toast-fold-v1 */
+#toasts .tf-hide { display: none !important; }
+#toasts .tf-pill { justify-self: end; border: 1px solid var(--line, #2a3446); background: var(--card, #121a28); color: var(--muted, #9aa6b8); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; }
+#toasts .tf-pill:hover { color: var(--text, #e8eef7); }
