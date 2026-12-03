@@ -9021,3 +9021,6 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .ypt-altrow > .ypt-alt > .mgm { flex: 1; margin: 0; }
 .ypt-altrow > .ypt-alt-st { flex: 1 1 220px; min-width: 0; }
 .ypt-altrow > .ypt-alt-st > h4:first-child { margin-top: 0; }
+/* v5.19.7 (frame drops): the panel over FM never animates forever: a blinking dot made Windows redraw the see-through
+   window over the game every frame. The dots stay red, without the blink. */
+html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animation: none !important; }
