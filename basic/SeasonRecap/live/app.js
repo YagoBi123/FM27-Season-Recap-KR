@@ -4329,9 +4329,12 @@
   function matchLogKey(d) { return 'yagobi.matchlog.' + (d.career || d.club || ''); }
   function recordMatches(d) {
     var key = matchLogKey(d), log = loadJson(key, []), have = {}, changed = false;
-    log.forEach(function (m) { have[m.date + '|' + m.opp] = 1; });
+    log.forEach(function (m) { have[m.date + '|' + m.opp] = m; });
     (d.recent || []).forEach(function (g) {
-      if (!g.date || !g.opp || have[g.date + '|' + g.opp]) return;
+      if (!g.date || !g.opp) return;
+      // A save loaded again and the same match replayed: the record follows the new result (jacob 12-03 22:12).
+      var o = have[g.date + '|' + g.opp]; if (o && o !== 1) { if (o.gf !== g.gf || o.ga !== g.ga || o.res !== g.res) { o.gf = g.gf; o.ga = g.ga; o.res = g.res; changed = true; } return; }
+      if (o) return;
       log.push({ date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, res: g.res, home: !!g.home, comp: g.comp || '', club: d.club || '', season: d.season || '' }); have[g.date + '|' + g.opp] = 1; changed = true;
     });
     if (changed) { log.sort(function (a, b) { return a.date.localeCompare(b.date); }); if (log.length > 900) log = log.slice(-900); saveJson(key, log); }
