@@ -2063,7 +2063,7 @@
   // Leader cards: top three, and the full top ten behind "모두".
   // Beside the card pitch: the season's rarest cards, so the tall pitch has company.
   function rareCardsBox(d) {
-    var S = cardsAll(d), list = (S.list || []).filter(function (c) { return c.club === d.club && c.sea === d.season && CARD_T[c.t] && c.t !== 'base'; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || (b.ovr || 0) - (a.ovr || 0); }).slice(0, 6);
+    var S = cardsAll(d), list = clvUniq(S, (S.list || []).filter(function (c) { return c.club === d.club && c.sea === d.season && CARD_T[c.t] && c.t !== 'base'; })).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || (b.ovr || 0) - (a.ovr || 0); }).slice(0, 6);
     if (!list.length) return '';
     return '<div class="card ps-rare"><h3>🎴 이번 시즌 귀한 카드<small>귀한 순서 · <button type="button" class="linkbtn" data-go="cards">카드 앨범 →</button></small></h3><div class="ps-cards">' + list.map(function (c) { return '<span data-pid="' + esc(c.n) + '">' + cardHtml(c, S, { small: true }).replace(/ data-ycard="[^"]*"/, '') + '</span>'; }).join('') + '</div></div>';
   }
@@ -2178,7 +2178,7 @@
   // Career tab: cards, shirt numbers, how he arrived, the fans' votes.
   function careerBox(d, p) {
     var n = cleanName(p.name), html = '';
-    var S = cardsAll(d), mine = S.list.filter(function (c) { return c.n === n && c.club === d.club; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || b.ovr - a.ovr; });
+    var S = cardsAll(d), mine = clvUniq(S, S.list.filter(function (c) { return c.n === n && c.club === d.club; })).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || b.ovr - a.ovr; });
     var C = (shirtsAll(d).clubs || {})[d.club] || {}, seas = {}, nums = [];
     Object.keys(C).forEach(function (k) { C[k].forEach(function (h) { if (h.n !== n) return; nums.push(k); Object.keys(h.seas || {}).forEach(function (s0) { seas[s0] = { num: k, a: h.seas[s0].a, g: h.seas[s0].g, s: h.seas[s0].s }; }); }); });
     var ks = Object.keys(seas).sort();
@@ -6122,7 +6122,7 @@
       html += '<div class="rvx-grid g2"><div class="rvx-col">' + sg + '</div><div class="rvx-col">' + card('들어온 선수', go('market', 'LIVE 이적시장'), rc(B.dealsIn, 'bare nohead')) + card('떠난 선수', '', rc(B.dealsOut, 'bare nohead')) + '</div></div>';
     } else if (page === 'honours') {
       var earned = (S.achievements && S.achievements.earned) || [], cs = { list: [] }; try { cs = cardsAll(S); } catch (e) { cs = { list: [] }; }
-      var seaCards = (cs.list || []).filter(function (c) { return c.club === S.club && c.sea === S.season && CARD_T[c.t]; }), special = seaCards.filter(function (c) { return c.t !== 'base'; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || (b.ovr || 0) - (a.ovr || 0); });
+      var seaCards = (cs.list || []).filter(function (c) { return c.club === S.club && c.sea === S.season && CARD_T[c.t]; }), special = clvUniq(cs, seaCards.filter(function (c) { return c.t !== 'base'; })).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || (b.ovr || 0) - (a.ovr || 0); });
       var cardsHtml = ''; try { cardsHtml = special.slice(0, 8).map(function (c) { return cardHtml(c, cs, {}); }).join(''); } catch (e) { cardsHtml = ''; }
       html += k6([['트로피', wonT.length + '개', wonT.join(', ') || (done ? '이번 시즌은 없어요' : '아직 없어요')], ['공식 수상', (S.awards || []).length + '개', '게임 속 수상'], ['업적', earned.length + '개', '이번 시즌 달성'], ['카드', seaCards.length + '장', '스페셜 ' + special.length + '장']]);
       html += '<div class="rvx-grid g2"><div class="rvx-col">' + card('이번 시즌 트로피', go('trophy', '트로피룸'), rc(B.trophies, 'bare trophy')) + card('대회별 성적', '', rc(B.runs, 'bare nohead'))
@@ -8524,6 +8524,8 @@
     need.forEach(function (q) { if (xp >= q) lv++; });
     return { lv: lv, xp: xp, n: n, rar: rar, need: need, next: lv < 5 ? need[lv - 1] : null, prev: lv > 1 ? need[lv - 2] : 0 };
   }
+  // One card per card group (its latest copy): copies are experience now, not more cards on screen.
+  function clvUniq(S, list) { var ix = clvIndex(S), seen = {}, out = []; for (var i = list.length - 1; i >= 0; i--) { var g = clvGrp(list[i]); if (seen[g]) continue; seen[g] = 1; out.push(ix.last[g] || list[i]); } return out.reverse(); }
   function clvCoins(rar, from, to) { var t = 0; for (var l = from; l < to; l++) t += CLV_COIN[l - 1] || 0; return Math.max(to > from ? 1 : 0, Math.round(t * (CLV_RF[rar] || 1))); }
   // What share of this club's cards come at each rarity ("귀함 · 6%"): from the save itself once there are enough cards.
   var CLV_PCT0 = [0, 18, 46, 26, 7, 2.6, 0.4];
@@ -9492,7 +9494,7 @@
     var spec = players.filter(function (p) { return seaCards.some(function (c) { return c.n === cleanName(p.name) && CARD_T[c.t].rar >= 2 && c.t !== 'shame'; }); }).length;
     var types = {}; mine.forEach(function (c) { types[c.t] = 1; });
     // v5.21: one card per player · kind · season (copies became experience); the latest copy stands for it
-    var uniq = function (list) { var ix = clvIndex(S), seen = {}, out = []; for (var i = list.length - 1; i >= 0; i--) { var g = clvGrp(list[i]); if (seen[g]) continue; seen[g] = 1; out.push(ix.last[g] || list[i]); } return out.reverse(); };
+    var uniq = function (list) { return clvUniq(S, list); };
     var mineU = uniq(mine), maxN = mineU.filter(function (c) { return (clvInfo(c, S).lv || 0) >= 5; }).length;
     var html = '<div class="kpis cd-kpis">' + kpi('모은 카드', num(mineU.length) + '<small style="font-size:14px;color:var(--muted)">장</small>', '이번 시즌 ' + uniq(seaCards).length + '장 · 받은 횟수 ' + num(mine.length))
       + kpi('스페셜 세트', spec + ' / ' + players.length, '이번 시즌 스페셜 카드를 받은 선수') + kpi('💎 MAX 카드', num(maxN), '최고 레벨 · 오를 때마다 Y코인')
@@ -9513,7 +9515,7 @@
         + (d.squad || []).filter(function (p) { return !(p.apps >= 1); }).slice(0, 8).map(function (p) { return '<div class="cd-slot"><i>–</i><div class="ycard empty sm"><span>?</span><b>' + esc(lastName(p.name)) + '</b><small>출전 전</small></div></div>'; }).join('') + '</div></div>';
       // v5.20.1: a small set left the bottom half of the page empty; the newest special cards fill it (one or two rows).
       var slots0 = players.length + Math.min(8, (d.squad || []).filter(function (p) { return !(p.apps >= 1); }).length);
-      if (slots0 <= 32) { var fresh = seaCards.filter(function (c) { return CARD_T[c.t].rar >= 2 && c.t !== 'shame'; }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || CARD_T[b.t].rar - CARD_T[a.t].rar; }).slice(0, slots0 <= 20 ? 16 : 8);
+      if (slots0 <= 32) { var fresh = uniq(seaCards).filter(function (c) { return CARD_T[c.t].rar >= 2 && c.t !== 'shame'; }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || CARD_T[b.t].rar - CARD_T[a.t].rar; }).slice(0, slots0 <= 20 ? 16 : 8);
         if (fresh.length) html += '<div class="card"><h3>✨ 최근 받은 스페셜 카드<small>' + fresh.length + '장 · 최근 받은 순 · <button type="button" class="linkbtn" data-cdtab="special">스페셜 카드 전체 →</button></small></h3><div class="cd-album">' + fresh.map(function (c) { return '<div class="cd-slot"><i>' + esc(md(c.date) || '') + '</i>' + cardHtml(c, S, { small: true }) + '</div>'; }).join('') + '</div></div>'; }
     } else if (tab === 'special') {
       var rf = state.cardRar || 2, more = state.cardMore || 48;
