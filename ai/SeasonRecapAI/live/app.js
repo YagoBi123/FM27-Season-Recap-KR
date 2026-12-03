@@ -92,7 +92,15 @@
             var from = tall.stacks[tall.stacks.length - 1], card = from.lastElementChild;
             if (!card || (from.children.length < 2 && tall.stacks.length < 2)) break;
             var h = card.getBoundingClientRect().height + 14;
-            if (short.bottom + h >= tall.bottom - 30) break;
+            if (short.bottom + h >= tall.bottom - 30) {
+              // page-tidy: the last card is too big to move; try a smaller one from the bottom three of that stack
+              card = null;
+              for (var ci2 = from.children.length - 2, tries = 0; ci2 >= 1 && tries < 2; ci2--, tries++) {
+                var c2 = from.children[ci2], h2 = c2.getBoundingClientRect().height + 14;
+                if (c2.offsetHeight > 0 && short.bottom + h2 < tall.bottom - 30) { card = c2; h = h2; break; }
+              }
+              if (!card) break;
+            }
             var dst = short.stacks[short.stacks.length - 1]; dst.appendChild(card); M.push({ sig: balSig(card), to: stacks.indexOf(dst) });
           }
           memo[key] = { sigs: sigs, M: M };
