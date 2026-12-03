@@ -399,6 +399,7 @@
     return out.replace(/\u0001(GZ|CH|OCH)\u0001/g, function (_, k) { return k === 'GZ' ? chips('가즈아', 'gz') : k === 'CH' ? chips(cx.cs, 'cl') : chips(cx.os, 'op'); });
   }
   // Put lines in the queue: n chatters for one moment, spread over a few seconds.
+  function syncF() { var g = C && C.gps; return g && g > 4 ? Math.max(0.25, Math.min(1, 4 / g)) : 1; }   // chat-sync-v1: 1 = real time, smaller = the match runs faster
   function burst(sit, x, n, spread) {
     var momOnce = 0, t = Date.now(), c = cfg(), sp = c.speed === 'slow' ? 1.6 : c.speed === 'fast' ? 0.6 : 1.0; if (c.speed === 'slow') n = Math.max(1, Math.round(n * 0.7)); if (n > 1) n = Math.max(1, Math.round(n * Math.max(0.85, Math.min(1.3, Math.pow(Math.max(40, C.viewers || 1000) / 5000, 0.1))))); if (C.bm && /^(goal|conc|redU|redT|bigU|bigT|late|ftW|ftD|ftL)$/.test(sit)) { n = Math.round(n * (1 + 0.5 * (C.bm.heat || 0.5))); sp *= 0.8; }   // chat-pace-v1: full bursts again (slow keeps fewer); a swing in a big match floods the chat
     for (var i = 0; i < n; i++) {
@@ -408,7 +409,7 @@
       // the family only cheers or worries about their own boy
       if (per === 'mom' && /^(goal|hiR|loR|yelU|sub)$/.test(sit) && C.ctx.momOf) { var mine = last(C.ctx.momOf); if ((sit === 'goal' ? (x && x.g) || (C.snap && C.snap.g) : x && x.p) !== mine) continue; }
       var R = C.recent, fresh = pool.filter(function (l) { return R.indexOf(l) < 0; }), tpl = rnd(fresh.length ? fresh : pool); R.push(tpl); if (R.length > 14) R.shift();
-      C.q.push({ at: t + (/^(goal|conc)$/.test(sit) ? 2300 : 0) + (spread ? Math.round((i / n) * spread * sp + Math.random() * 900) : i * 700), who: who, tpl: tpl, x: x || {}, sit: sit });   // fc-polish-v1: after the ⚽ line
+      var sf = syncF(); C.q.push({ at: t + (/^(goal|conc)$/.test(sit) ? Math.round(2300 * Math.max(0.5, sf)) : 0) + Math.round((spread ? (i / n) * spread * sp + Math.random() * 900 : i * 700) * sf), who: who, tpl: tpl, x: x || {}, sit: sit, gm: C.snap ? C.snap.min : null });   // chat-sync-v1   // fc-polish-v1: after the ⚽ line
     }
     C.q.sort(function (a, b) { return a.at - b.at; });
   }
@@ -424,6 +425,20 @@
     // fans answer the BJ: always after a joke or a plug, now and then after anything else
     if (who === 'bj') { var RE = STAFF.bjre, k = key === 'joke' || key === 'promo' ? key : null, n = k ? rint(2, 4) : chance(0.18) ? 1 : 0;
       for (var i = 0; i < n; i++) { var f = someone(); if (f) C.q.push({ at: at + rint(1100, 2200) + i * rint(500, 1200), who: f, tpl: rnd(k && chance(0.85) ? RE[k] : RE.any), x: {} }); } }
+    C.q.sort(function (a, b) { return a.at - b.at; }); }
+
+  // fan-var-v1: VAR (a goal taken back), offside and woodwork reactions
+  var VARL = {
+    varU: ['아 VAR 뭐냐고', '취소?? 장난하나', '세리머니 다 했는데 ㅠㅠ', '심판 눈 어디 둠', '발끝 하나로 취소라고?', 'VAR 판독 왜 이렇게 길어', '이게 노골이면 축구 접는다', '느린 화면 보니까… 살짝 나간 듯 ㅠ', 'ㅂㄷㅂㄷ', '야유 소리 여기까지 들림', '괜찮아 다시 넣으면 돼', '하 진짜 심장 떨어졌다 올라갔다'],
+    varT: ['VAR 살렸다!!!', '노골 ㅋㅋㅋㅋㅋ', '오프사이드 감사합니다', '심판님 사랑해요', '휴 살았다', '역시 VAR은 우리 편', '깃발 올라갔다!!', '세리머니 한 거 민망하겠다 ㅋㅋ', '심장 멎는 줄', '그래 그거 오프사이드 맞지', '살았다 진짜'],
+    offU: ['아 또 오프사이드', '반 박자만 늦게 뛰자', '라인 좀 보고 뛰어', '깃발 또 올라감 ㅋㅋ', '오프사이드 트랩에 걸렸네', '아깝다 들어갔으면 골인데', '부심 오늘 바쁘네'],
+    offT: ['오프사이드 트랩 성공!', '라인 컨트롤 좋다', '수비 라인 칼같이 올라가네', '깃발 땡큐', '상대 공격수 또 갇혔다 ㅋㅋ', '우리 수비 라인 오늘 똑똑함'],
+    wood: ['골대!!!!', '아 골대 맞았어', '골대 저주냐고', '한 뼘만 안쪽이었으면…', '땡~ 소리 여기까지 들림', '골대 오늘 상대 편임?'],
+    woodT: ['골대 고맙다', '살았다 골대 형님', '골대가 오늘 MOM', '휴 골대 맞고 나감', '골대 형님 감사합니다']
+  };
+  function vBurst(sit, n, spread, delay) { var t = Date.now() + (delay || 0), f = typeof syncF === 'function' ? syncF() : 1, P0 = VARL[sit], R = C.recent || [];
+    for (var i = 0; i < n; i++) { var w = someone(); if (!w) continue; var fr = P0.filter(function (l) { return R.indexOf(l) < 0; }), tpl = rnd(fr.length ? fr : P0); R.push(tpl); if (R.length > 14) R.shift();
+      C.q.push({ at: t + Math.round(((i / n) * spread + Math.random() * 700) * f), who: w, tpl: tpl, x: {}, sit: sit, gm: C.snap ? C.snap.min : null }); }
     C.q.sort(function (a, b) { return a.at - b.at; }); }
   function someone() { var r = C.roster.filter(function (x) { return !x.staff && x.per !== 'mom'; }); return r.length ? rnd(r) : null; }
   function sys(kind, tpl, x, delay) { C.q.push({ at: Date.now() + (delay || 0), sys: kind, tpl: tpl, x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; }); }
@@ -448,6 +463,7 @@
     return { min: Y.mcMinute ? (Y.mcMinute(m) || 0) : 0, us: +(mh ? m.hs : m['as']) || 0, ts: +(mh ? m['as'] : m.hs) || 0,
       xg: st(mh, 'ExpectedGoals'), oxg: st(!mh, 'ExpectedGoals'), poss: st(mh, 'TotalPossession'), sh: st(mh, 'TotalShots') || 0, osh: st(!mh, 'TotalShots') || 0,
       pos: (live && live.pos) || (me && me.pos) || (d.status && d.status.position), f: d.formation || '', form: String((d.status || {}).form || '').slice(-5),
+      off: st(mh, 'Offsides'), ooff: st(!mh, 'Offsides'), wd: st(mh, 'ShotHitWoodwork'), owd: st(!mh, 'ShotHitWoodwork'),   // fan-var-v1
       men: men, them: them, best: best, g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: ((gsq && gsq.goals) || 0) + ((gm && gm.goals) || 1),
       p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh, pso: psoOf(m, mh), per: String(m.period || '') };
   }
@@ -461,6 +477,7 @@
     aiLoad(d); C.tickAt = Date.now(); C.lost = 0;   /* edge-v1: FM answers with a live match */
     if (TIMER && !LEAD) { C.snap = snapOf(d, m, mh); return; }   // another window runs the room right now
     var s = C.snap = snapOf(d, m, mh), P = C.prev;
+    try { var ck = String(m.time || '').split(':'), gs = (+ck[0] || 0) * 60 + (+ck[1] || 0), nw = Date.now(); if (C.rt && gs > C.rt.g && !s.paused) { var r = (gs - C.rt.g) / Math.max(0.2, (nw - C.rt.at) / 1000); if (r < 400) C.gps = C.gps ? C.gps * 0.6 + r * 0.4 : r; } if (!C.rt || gs !== C.rt.g) C.rt = { g: gs, at: nw }; } catch (e) { }   // chat-sync-v1: how fast the match clock runs
     if (!P) {
       C.prev = { us: s.us, ts: s.ts, xg: s.xg || 0, oxg: s.oxg || 0, cards: cardSet(s), on: onSet(s), min: s.min, ck: m.time, ckAt: Date.now() };
       var pr = predict(d, s); C.pred = pr; C.predP = s.men.length ? last(rnd(s.men.slice(0, 11)).name) : C.ctx.cs;
@@ -496,6 +513,14 @@
       if (chance(0.6)) staffSay('bj', 'conc', cx2, 3500);
       highlight('😣', '실점 ' + s.us + '-' + s.ts);
     }
+    // fan-var-v1: the score went down = FM gave a goal and VAR took it back
+    if (s.us < P.us && s.ts <= P.ts) { C.q = C.q.filter(function (j) { return j.sit !== 'goal'; }); C.mood = Math.max(0, C.mood - 15); C.hype = Math.min(1, C.hype + 0.4); sys('mod', '📺 VAR 판독 · 우리 골 취소 (' + s.us + '-' + s.ts + ')', { raw: 1 }, 400); vBurst('varU', rint(7, 11), 7000, 900); highlight('📺', 'VAR · 골 취소'); }
+    if (s.ts < P.ts && s.us <= P.us) { C.q = C.q.filter(function (j) { return j.sit !== 'conc'; }); C.mood = Math.min(100, C.mood + 18); C.hype = Math.min(1, C.hype + 0.4); sys('mod', '📺 VAR 판독 · 상대 골 취소! (' + s.us + '-' + s.ts + ')', { raw: 1 }, 400); vBurst('varT', rint(8, 12), 7000, 900); highlight('📺', 'VAR · 상대 골 취소'); }
+    if (P.off != null && s.off != null && s.off > P.off && s.min - (C.offAt == null ? -99 : C.offAt) >= 6) { C.offAt = s.min; vBurst('offU', rint(1, 3), 3000, 300); }
+    if (P.ooff != null && s.ooff != null && s.ooff > P.ooff && s.min - (C.offAt == null ? -99 : C.offAt) >= 6) { C.offAt = s.min; vBurst('offT', rint(1, 3), 3000, 300); }
+    if (P.wd != null && s.wd != null && s.wd > P.wd) vBurst('wood', rint(3, 5), 3500, 200);
+    if (P.owd != null && s.owd != null && s.owd > P.owd) vBurst('woodT', rint(2, 4), 3500, 200);
+    P.off = s.off; P.ooff = s.ooff; P.wd = s.wd; P.owd = s.owd;
     // cards and subs
     var cs = cardSet(s);
     Object.keys(cs).forEach(function (k) {
@@ -627,7 +652,8 @@
     if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1 && !(R1.over && !C.over)) { stApply(R1); C.q = []; }   /* pr122-f */ try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
     if (!c.on) { C.q = []; return; }
     if (!C.over && Y.state && Y.state.fails >= 1) { if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
-    while (C.q.length && C.q[0].at <= now && out < 4) { emit(C.q.shift()); out++; }
+    var mx = syncF() < 1 ? 6 : 4;
+    while (C.q.length && C.q[0].at <= now && out < mx) { var jq = C.q.shift(); if (jq.gm != null && C.snap && !C.over && (C.snap.min || 0) - jq.gm >= 3 && !/^(ft|half)/.test(jq.sit || '')) continue; emit(jq); out++; }   // chat-sync-v1: a reaction the match has left behind is dropped
     // quiet spells: someone always has something to say
     if (!C.over && now >= C.nextIdle && C.q.length < 3 && C.snap) {
       var s = C.snap, sit = s.min < 12 && s.us === 0 && s.ts === 0 ? 'idle0' : RW(s) > 0 ? 'idleW' : RW(s) < 0 ? 'idleL' : 'idleD';
@@ -638,7 +664,7 @@
       else if (shTitle() && chance(0.07)) { var tw = someone(); if (tw) C.q.push({ at: now, who: tw, tpl: rnd(SH_TL), x: {} }); }
       else burst(sit, {}, 1, 0);
       var base = c.speed === 'slow' ? [5500, 9500] : c.speed === 'fast' ? [900, 2000] : [2200, 4600];   // chat-pace-v1
-      C.nextIdle = now + rint(base[0], base[1]) * paceMul(s) / crowdF();
+      C.nextIdle = now + rint(base[0], base[1]) * paceMul(s) / crowdF() * Math.max(0.5, syncF());   // chat-sync-v1
     }
     if (C.over && !C.q.length && now - (C.overAt || (C.overAt = now)) > 60000) { stopTimer(); }
     // viewers wander, jump with the excitement
