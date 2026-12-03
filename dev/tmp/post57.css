@@ -6579,3 +6579,9 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .td-top3.skel { align-self: stretch; min-height: 180px; } .td-top3.skel .sk-grid { flex: 1; }
 .today .td-top3.skel, .today .td-sides.skel { display: flex !important; flex-direction: column; } .today .td-top3.skel .sk-grid .sk-box { flex: 1; justify-content: center; }
 .sc-src .sc-cap { margin-left: auto; font-size: 11.5px; color: var(--muted); cursor: help; white-space: nowrap; padding: 0 4px; }
+/* v5.19.7: 2D pitch off → 지금 흐름 beside 경기 기록, in the pitch's place (wraps under it when the column is narrow) */
+.ypt-altrow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin-bottom: 6px; }
+.ypt-altrow > .ypt-alt { flex: 1.15 1 260px; min-width: 0; display: flex; }
+.ypt-altrow > .ypt-alt > .mgm { flex: 1; margin: 0; }
+.ypt-altrow > .ypt-alt-st { flex: 1 1 220px; min-width: 0; }
+.ypt-altrow > .ypt-alt-st > h4:first-child { margin-top: 0; }

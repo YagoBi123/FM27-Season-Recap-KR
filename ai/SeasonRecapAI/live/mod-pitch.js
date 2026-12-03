@@ -32,6 +32,7 @@
       S.note = j.note || ''; S.still = +j.still || 0;
       // v5.19.7: the 2D pitch is off by default (설정 → 경기 중 성능): the inline pitch hides and this asks only every 3 s.
       S.off = S.note.indexOf('꺼짐') === 0; if (S.inl && !S.unavail) S.inl.wrap.hidden = S.off;
+      window.__yptOff = S.off; // the 경기 중 screen puts 지금 흐름 where the pitch was (app.js matchCentreCard)
       if (j.seq < S.seq) S.frames = []; // the game restarted
       S.seq = j.seq || S.seq;
       var now = performance.now();
@@ -49,10 +50,12 @@
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
     }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
   }
+  try { document.addEventListener('visibilitychange', function () { if (!document.hidden) pollLoop(); }); } catch (e) { }
   function pollLoop() {
     clearTimeout(S.pollT);
-    var want = S.open || (S.live && (S.hl || inlineOn()));
-    if (!want) return;
+    var want = S.open || (S.live && (S.hl || inlineOn() || S.off)); // off: a look every 3 s, to notice it being switched on
+    // v5.19.7 (frame drops): Yagobi minimised or hidden: no 2D asks, so the game stops reading its 2D picture (it reads only while asked).
+    if (!want || document.hidden) return;
     poll();
     S.pollT = setTimeout(pollLoop, S.off ? 3000 : S.open || S.hl || S.still < 12 && S.frames.length ? 100 : 500);
   }
@@ -189,6 +192,7 @@
   function fitInline() {
     var v = S.inl; if (!v) return;
     var row = v.wrap.querySelector('.ypt-inl-row'), box = v.wrap.querySelector('.ypt-inl-stats'), f = v.field;
+    if (!row || !box) return;
     if (!row.clientWidth || getComputedStyle(row).flexDirection === 'column') { if (f._w) { f._w = 0; f.style.width = f.style.flex = box.style.height = ''; box.classList.remove('fit'); } return; }
     // How tall 경기 기록 wants to be (rows at their tight size), then a pitch that tall if the row has room for it.
     var cuts = box.querySelectorAll('.ypt-cut');
@@ -299,7 +303,7 @@
     var smp = sample();
     views.forEach(function (vw) { drawView(vw[0], vw[1], smp); });
     if (S.el) { S.el.classList.toggle('still', S.still > 12); S.el.classList.toggle('hl', !!S.hl); }
-    if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
+    if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st && st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
   }
   function inlineTeams() {
     var m = S.m || {}, kit = S.teams && S.teams.kit || {}, key = (m.home || '') + '|' + (m.away || '') + '|' + JSON.stringify(kit);
