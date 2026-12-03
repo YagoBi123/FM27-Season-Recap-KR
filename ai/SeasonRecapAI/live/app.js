@@ -2482,7 +2482,7 @@
   // Waits until no other popup is on screen. Automated browser tests skip it so it cannot cover what they click.
   function whatsNewTick(tries) {
     if (whatsNewSeen() || !popOn('whatsnew') || (navigator.webdriver && !/[?&]wn=1/.test(location.search))) return;
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov')) { if ((tries || 0) < 40) setTimeout(function () { whatsNewTick((tries || 0) + 1); }, 3000); return; }
+    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle') || celebrating || celebrateQueue.length || matchOnNow()) { if ((tries || 0) < 40) setTimeout(function () { whatsNewTick((tries || 0) + 1); }, 3000); return; }
     openWhatsNew();
   }
   // v5.18.1 (jacob): what happens around FM. fmstart = the mod opens Yagobi with the game; fmquit = close with the game.
@@ -3523,7 +3523,10 @@
     var h = oddsHistory(d), a = h.length > 1 ? h[h.length - 2] : null, b = h.length ? h[h.length - 1] : null;
     var odds = '';
     if (a && b && b.p === (d.status && d.status.played)) {
-      odds = ['champion', 'up', 'europe', 'playoff', 'down'].filter(function (z) { return (a.z[z] || 0) > 0.004 || (b.z[z] || 0) > 0.004; }).slice(0, 3).map(function (z) {
+      // QA 12-03: a clinched title reads '우승 확정' (not 99%+ → 99%+), and 플레이오프 is left out once a top-two finish is all but sure.
+      var won = false; try { var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; if (mm && mm.points != null && sm.length > 1) won = sm.every(function (x) { return x.mine || x.points == null || x.points + 3 * (x.left || 0) < mm.points; }); } catch (er) { won = false; }
+      var sure = (b.z.champion || 0) >= 0.995 || (b.z.up || 0) >= 0.995;
+      odds = won ? '<div class="mr-odd"><span>🏆 우승</span><b>확정</b><em class="up">남은 경기와 상관없이 1위</em></div>' : ['champion', 'up', 'europe', 'playoff', 'down'].filter(function (z) { return ((a.z[z] || 0) > 0.004 || (b.z[z] || 0) > 0.004) && !(sure && z === 'playoff'); }).slice(0, 3).map(function (z) {
         var diff = Math.round(((b.z[z] || 0) - (a.z[z] || 0)) * 100), good = (diff > 0) !== (z === 'down');
         return '<div class="mr-odd"><span>' + zoneLabel(z) + ' 확률</span><b>' + pctText(a.z[z]) + ' → ' + pctText(b.z[z]) + '</b>' + (diff ? '<em class="' + (good ? 'up' : 'dn') + '">' + (diff > 0 ? '▲' : '▼') + Math.abs(diff) + '%p</em>' : '<em>변화 없음</em>') + '</div>';
       }).join('');
@@ -7180,7 +7183,7 @@
       var bm = bigMatchOf(d); if (!bm || !popOn('bigmatch') || (navigator.webdriver && !/[?&]bm=1/.test(location.search))) return;
       var key = 'yagobi.bm.' + (d.club || '') + '|' + bm.g.date + '|' + bm.g.opp;
       if (localStorage.getItem(key)) return;
-      if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov')) { if ((tries || 0) < 40) setTimeout(function () { bigMatchTick(state.data || d, (tries || 0) + 1); }, 3000); return; }
+      if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle') || celebrating || celebrateQueue.length || matchOnNow()) { if ((tries || 0) < 40) setTimeout(function () { bigMatchTick(state.data || d, (tries || 0) + 1); }, 3000); return; }
       localStorage.setItem(key, '1'); openBigMatch(d);
     } catch (e) { }
   }
