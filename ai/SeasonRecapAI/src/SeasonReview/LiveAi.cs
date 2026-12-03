@@ -360,7 +360,7 @@ namespace SeasonReview
         private static string PiecePrompt(string task, string text)
         {
             string team = TeamFacts() ?? "";
-            string extra = string.IsNullOrWhiteSpace(Plugin.AiExtraRequest?.Value) ? "" : "\n[말투 요청]\n" + Plugin.AiExtraRequest.Value.Trim() + "\n";
+            string extra = AiNotes.Block(Plugin.AiExtraRequest?.Value, "말투 요청"); // v5.22 (#2): + the story notes written in 야고비
             return "너는 축구 게임 Football Manager 27 속 세계에서 이 팀을 다루는 글쓴이야. 아래 [할 일]을 해.\n[할 일]\n" + task.Trim() + "\n[규칙]\n" + Rules
                 + "\n- 숨겨진 능력치(잠재력, 성격 수치 같은 게임이 보여 주지 않는 값)는 말하지 마. 승부 조작·치트 같은 얘기도 하지 마."
                 + "\n- 선수 이름은 자료에 적힌 그대로 써.\n" + extra + "\n[팀 상황]\n" + team + "\n[요청 자료]\n" + text.Trim() + "\n";
@@ -369,7 +369,7 @@ namespace SeasonReview
         private static string AskPrompt(string kind, string text)
         {
             string team = TeamFacts() ?? "";
-            string extra = string.IsNullOrWhiteSpace(Plugin.AiExtraRequest?.Value) ? "" : "\n[말투 요청]\n" + Plugin.AiExtraRequest.Value.Trim() + "\n";
+            string extra = AiNotes.Block(Plugin.AiExtraRequest?.Value, "말투 요청"); // v5.22 (#2): + the story notes written in 야고비
             string task = kind switch
             {
                 "diary" =>
