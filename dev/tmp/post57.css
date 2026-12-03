@@ -7642,3 +7642,6 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 .cd-dx:not(.got) b { color: var(--muted); } .cd-dx:not(.got) small, .cd-dx:not(.got) em { color: var(--faint); } .cd-dx:not(.got) > i { filter: grayscale(1); opacity: .7; }
 .yd-card.ghost { opacity: .85; }
 .mx0-r.res-L .mx0-s { background: #b93a2c; }
+.yach .ya-sec > summary { container-type: inline-size; }
+@container (max-width: 1000px) { .yach .ya-last u:nth-child(n+3) { display: none; } }
+@container (max-width: 760px) { .yach .ya-last u:nth-child(n+2) { display: none; } }
