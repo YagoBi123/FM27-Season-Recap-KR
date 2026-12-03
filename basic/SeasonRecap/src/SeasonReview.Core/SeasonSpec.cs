@@ -138,9 +138,21 @@ namespace SeasonReview
         public const string TeamStatPrefix = "TeamStat:";
         public const string TeamStatTeams = "TeamStatTeams";
 
-        public static Spec BuildStats()
+        // v5.18.5: every league team's own fixture list (as the team's Fixtures screen shows it), read only when the
+        // table moved on since the last such read, so the table's last-5 column is exact for every team from the start.
+        public const string LeagueFixStages = "LeagueFixStages", LeagueFixRows = "LeagueFixRows", LeagueFixTeam = "LeagueFixTeam", LeagueFixList = "LeagueFixList";
+
+        public static Spec BuildStats(bool leagueFixtures = false)
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
+            if (leagueFixtures)
+            {
+                var fx = new Spec().Value("FixtureDate", "Competition.Name", "Competition.IsFriendly", "HomeTeam.Name", "AwayTeam.Name",
+                    "HomeScore", "AwayScore", "HasResult", "IsPlayOffs", "IsLiveMatch");
+                var teamFx = FixtureContexts(new Spec()).Context("team", Spec.Self).List("FixtureList", fx, 80, LeagueFixList);
+                spec.List(Division + ".CurrentStages", new Spec().Context("LeagueTableType", 0)
+                    .List("LeagueTable", new Spec().Value("Team.Name", "LeagueGamesPlayed").Object("Team", teamFx, LeagueFixTeam), 30, LeagueFixRows), 3, LeagueFixStages);
+            }
             spec.List(Team + ".Players", new Spec { PlayerPath = "" }.Value("Name", "ClubAppearancesThisSeason")
                 .Value(PlayerStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, StatsPlayers);
             var row = new Spec { PlayerPath = "Player" }.Value("Player.Name", "Team.Name", "Team.Club.UniqueId", "StatValue", "StatValueFloat", "Position");
@@ -219,8 +231,14 @@ namespace SeasonReview
         public static Spec BuildMatchTick() => new Spec { RequestFrames = 40 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
                 "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
-                "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "Stats"), MatchView)
+                "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
+
+        /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
+        public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
+            .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
+                "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice"), MatchFlags);
+        public const string MatchFlags = "MatchFlags";
 
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
         /// <summary>v5.18: the match's substitutes (see BuildLiveMatch). Each item is the game's line-up row: Person and Player (the match player).</summary>
@@ -331,6 +349,8 @@ namespace SeasonReview
             "MatchTime", "Position", "Clearances", "AerialDuelsAttempted", "AerialDuelsCompleted", "ShotsBlockedDefending", "PossessionWon",
             "ProgressivePasses", "CrossAttempts", "CrossesCompleted", "ChancesCreated", "ClearCutChances", "Conceded", "GoalMistakes",
             "KeyTackles", "KeyHeaders", "Sprints", "OpenPlayFinalThirdPasses", "ShotHitWoodwork", "SavesHeld", "ShotsFaced", "FoulsAgainst",
+            // v5.18.6: the value the player profile shows (the scouted range; our own players' value), for the XI values.
+            "Player.ScoutedMinValue", "Player.ScoutedMaxValue", "Player.Value",
         };
         private static string[] MatchPlayerAll() { var all = new System.Collections.Generic.List<string>(MatchPlayerStats); all.AddRange(MatchPlayerExtras); return all.ToArray(); }
 

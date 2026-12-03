@@ -58,7 +58,7 @@ namespace SeasonReview
             {
                 uint id = (uint)evt.ID;
                 string name = evt.ID.ToString();
-                bool hit = id == 44 || name.IndexOf("Action", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Lang", StringComparison.OrdinalIgnoreCase) >= 0
+                bool hit = id == 44 || name.IndexOf("Press", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Action", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Lang", StringComparison.OrdinalIgnoreCase) >= 0
                     || name.IndexOf("Course", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Confirm", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Dialog", StringComparison.OrdinalIgnoreCase) >= 0;
                 var target = evt.Target;
                 string t = target == null ? "null" : target.GetIl2CppType().FullName + " " + TrainingSpy.SafeIdentity(target);

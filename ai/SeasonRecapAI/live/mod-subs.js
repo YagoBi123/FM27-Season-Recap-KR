@@ -44,8 +44,10 @@
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     var men = (mineHome ? m.hMen : m.aMen) || [];
     var played = {}; men.forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
-    var on = men.filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && !p.red && !p._gone; }).map(function (p) {
-      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0 };
+    // v5.18.4: the same "who is still on the pitch" as the 지금 평점 rows (an injured man stays on until he is replaced).
+    try { if (Y.mcMarkMt) Y.mcMarkMt(men); } catch (e) { }
+    var on = men.filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && !p.red && p._mtOff !== true; }).map(function (p) {
+      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0, inj: !!p._inj };
     }).slice(0, 11);
     var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) {
       var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0 };
@@ -63,6 +65,7 @@
   // How much a player on the pitch needs taking off (0 = none), with the reasons shown as chips.
   function need(p, c, mode) {
     var s = 0, why = [], mn = c.min || 0;
+    if (p.inj) return { s: 20, why: [['d', '✚ 부상 · 교체해야 해요']] }; // v5.18.4: an injured man goes first, whatever the mode
     if (p.cond != null) { if (p.cond <= 65) { s += 3; why.push(['d', '체력 ' + p.cond + '%']); } else if (p.cond <= 72) { s += 2; why.push(['w', '체력 ' + p.cond + '%']); } else if (p.cond <= 80) { s += mode === 'rest' ? 1.5 : 0.8; why.push(['w', '체력 ' + p.cond + '%']); } }
     if (p.rating != null && mn >= 50) { if (p.rating < 6.2) { s += 2; why.push(['d', '평점 ' + p.rating.toFixed(1)]); } else if (p.rating < 6.6) { s += 1; why.push(['w', '평점 ' + p.rating.toFixed(1)]); } }
     if (p.yellow) { var risky = /^(CB|LB|RB|CDM|SW)$/.test(p.pos); s += risky ? 2 : 1.3; why.push(['d', '🟨 경고 · 퇴장 위험']); }
@@ -152,6 +155,7 @@
   function closePick() { var p = document.getElementById('qsPick'); if (p) p.remove(); }
   function openPick(anchor, html) {
     closePick();
+    document.querySelectorAll('.mtc-pc').forEach(function (x) { x.remove(); }); // the hover card must not cover the list
     var box = document.createElement('div'); box.id = 'qsPick'; box.className = 'qs-pick'; box.innerHTML = html;
     document.body.appendChild(box);
     var r = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
@@ -270,5 +274,70 @@
     document.head.appendChild(s);
   }
 
-  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); } };
+  // v5.19: 🏟️ 하프타임 팝업 (mod-halftime.js), loaded once our match is live; a button on this bar reopens it at half-time.
+  var htLoad = 0;
+  function htHook(d, m, mineHome) {
+    try {
+      if (!Y.mods.halftime && !htLoad && !document.querySelector('script[src*="mod-halftime"]')) { htLoad = 1; var sc = document.createElement('script'); sc.src = '/mod-halftime.js?b=' + Date.now(); document.head.appendChild(sc); }
+      var H = Y.mods.halftime; if (!H) return '';
+      H.tick();
+      return H.isHT(m) ? '<button class="qs-htb" data-ht-open="1">🏟️ 하프타임 열기</button>' : '';
+    } catch (e) { return ''; }
+  }
+  var barCore = bar;
+  bar = function (d, m, mineHome) { var h = barCore(d, m, mineHome), b = htHook(d, m, mineHome); return b ? h.replace('<span class="qs-modes">', b + '<span class="qs-modes">') : h; };
+
+  // Space = FM's own play/pause, from Yagobi's live screen (not while typing). Needs the DLL's /api/match/pause.
+  var PZ = { on: false, at: 0, warned: 0 };
+  function pzLive() { try { var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done) && Y.state.view === 'game'; } catch (e) { return false; } }
+  function pzBadge() {
+    var b = document.getElementById('ygPause');
+    if (!PZ.on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'ygPause'; b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;background:#0b1220ee;border:1px solid #ffd166;color:#ffd166;font-weight:800;font-size:14px;padding:6px 16px;border-radius:999px;box-shadow:0 6px 20px #0008;pointer-events:none;letter-spacing:.3px'; document.body.appendChild(b); }
+    b.textContent = '⏸ 일시정지 · 스페이스로 다시 시작';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    var t = e.target, tag = t && t.tagName;
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (!pzLive()) return;
+    if (Y.pauseToggle) return; // v5.20: app.js owns Space/P in a match (button + real state)
+    e.preventDefault();
+    fetch('/api/match/pause', { method: 'POST' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      if (j && j.state === 'queued') { PZ.on = !PZ.on; PZ.at = Date.now(); pzBadge(); try { Y.toast(PZ.on ? '⏸' : '▶', PZ.on ? '일시정지' : '다시 시작', PZ.on ? 'FM 경기를 멈췄어요' : 'FM 경기를 다시 시작했어요'); } catch (er) { } }
+    }).catch(function () { if (Date.now() - PZ.warned > 10000) { PZ.warned = Date.now(); try { Y.toast('⏸', '스페이스 일시정지', '다음 야고비 업데이트(FM을 끈 뒤 설치)부터 돼요'); } catch (er) { } } });
+  });
+  // The game's own state wins once the next read arrives (e.g. paused or resumed in FM itself).
+  setInterval(function () {
+    try {
+      var m = Y.state.data.liveMatch.match; if (!m || !m.live || m.done) { if (PZ.on) { PZ.on = false; pzBadge(); } return; }
+      if (Date.now() - PZ.at < 4000 || m.playing == null) return;
+      if (PZ.on && String(m.playing) === 'True') { PZ.on = false; pzBadge(); }
+    } catch (e) { }
+  }, 2000);
+
+  // v5.19 (jacob): a clear swap sign beside the man who came on (green ↑ minute) and the man who went off (red ↓ minute)
+  // in every player list (지금 평점, the match report), like FM and FotMob. The rows already know it (data-sub); this draws it.
+  function subMarks() {
+    var by = (Y.state && Y.state.mcMenBy) || {};
+    document.querySelectorAll('.mtc-man[data-sub]').forEach(function (row) {
+      var b = row.querySelector('.nm b'); if (!b || b.querySelector('.sbm, .ygsb')) return;
+      var t = row.getAttribute('data-sub') || '', on = /^↑/.test(t), red = /퇴장/.test(t), mn = (/(\d+)\s*분/.exec(t) || [])[1];
+      if (red) return;
+      var p = by[row.getAttribute('data-mcman')] || {}, f = p._for && p._for.name ? p._for.name : '';
+      if (!on) { Object.keys(by).forEach(function (k) { var q = by[k]; if (q && q._for && q._for.name === row.getAttribute('data-mcman') && !q._gone) f = q.name; }); }
+      var i = document.createElement('i'); i.className = 'ygsb ' + (on ? 'on' : 'off');
+      i.title = on ? (mn ? mn + '분에 ' : '') + '교체로 들어옴' + (f ? ' · ' + f + ' 대신' : '') : (mn ? mn + '분에 ' : '') + '교체로 나감' + (f ? ' · ' + f + ' 투입' : '');
+      i.innerHTML = '<svg viewBox="0 0 12 12"><path d="' + (on ? 'M6 1.5l4 4.5H7.5V10.5h-3V6H2z' : 'M6 10.5L2 6h2.5V1.5h3V6H10z') + '"/></svg>' + (mn ? mn + "'" : '');
+      b.appendChild(i);
+    });
+  }
+  (function () {
+    var st = document.createElement('style'); st.textContent = '.ygsb{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:10.5px;font-weight:800;margin-left:6px;padding:1px 6px 1px 3px;border-radius:9px;vertical-align:middle;line-height:15px}.ygsb svg{width:11px;height:11px;fill:currentColor}.ygsb.on{color:#22c55e;background:#22c55e1f;border:1px solid #22c55e55}.ygsb.off{color:#ff6b6b;background:#ff6b6b1a;border:1px solid #ff6b6b55}.mtc-man.gone .ygsb{opacity:1}';
+    document.head.appendChild(st);
+    var q = false; new MutationObserver(function () { if (q) return; q = true; requestAnimationFrame(function () { q = false; try { subMarks(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true });
+    try { subMarks(); } catch (e) { }
+  })();
+
+  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
 })();

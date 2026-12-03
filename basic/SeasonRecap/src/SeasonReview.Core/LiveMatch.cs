@@ -37,6 +37,10 @@ namespace SeasonReview
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
+            /// <summary>v5.18.4: two more screen values, to tell the in-match tactics screen from the match view.</summary>
+            public string commentary, banner;
+            /// <summary>Scoreboard: the game's match period and score text as it says them (to spot a penalty shootout and its score).</summary>
+            public string period, mscore;
             public long? homeLogo, awayLogo;
             public bool live, done, mineHome;
             public int? att;
@@ -50,6 +54,46 @@ namespace SeasonReview
             public int? qsSubs, qsStops;
             /// <summary>v5.14.2: the game's own incident list per side, as the game words it (type, time, player, second player).</summary>
             public List<Inc> hInc, aInc;
+            /// <summary>v5.18.6 (fan chat 자이언트 킬링): the sum of each starting XI's player values in game money, as the
+            /// player profiles show them (the scouted range's middle, our own players' value). Kept from the first read with
+            /// eleven players; null when unknown.</summary>
+            public long? hXIVal, aXIVal;
+            /// <summary>v5.19.0 (spoiler gate): where FM's match playback is, in the incidents' time slices: the screen's
+            /// slice (cs) and the engine's (lcs). Null when unknown. Goals past it are held back until FM shows them.</summary>
+            public int? cs, lcs;
+        }
+
+        private static readonly Dictionary<string, long?[]> XiValues = new Dictionary<string, long?[]>();
+        private static long? XiValue(GameRecord f, string key, bool ours)
+        {
+            var men = f?.Items(key);
+            if (men == null || men.Count < 11) return null;
+            double sum = 0; int known = 0;
+            foreach (var p in men.Take(11))
+            {
+                double? lo = Num(p.Get("Player.ScoutedMinValue")), hi = Num(p.Get("Player.ScoutedMaxValue")), v = null;
+                if (lo is double a && hi is double b && b > 0) v = (a + b) / 2;
+                else if (ours) v = Num(p.Get("Player.Value"));
+                if (v is double x && x >= 0) { sum += x; known++; }
+            }
+            return known >= 9 ? (long?)Math.Round(sum * 11.0 / known) : null; // a player or two unknown: scaled up to eleven
+        }
+        private static void XiOf(Detail d, GameRecord f)
+        {
+            try
+            {
+                if (d == null || f == null || d.home == null || d.away == null) return;
+                string k = d.date + "|" + d.home + "|" + d.away;
+                lock (XiValues)
+                {
+                    XiValues.TryGetValue(k, out var have);
+                    if (have == null) { if (XiValues.Count > 20) XiValues.Clear(); have = new long?[2]; XiValues[k] = have; }
+                    if (have[0] == null) have[0] = XiValue(f, SeasonSpec.MatchPlayersHome, d.mineHome);
+                    if (have[1] == null) have[1] = XiValue(f, SeasonSpec.MatchPlayersAway, !d.mineHome);
+                    d.hXIVal = have[0]; d.aXIVal = have[1];
+                }
+            }
+            catch (Exception) { }
         }
 
         internal sealed class Inc { public string type, time, slice, p, p2; }
@@ -182,6 +226,14 @@ namespace SeasonReview
                 }
             }
             return d.Count > 0 ? d : null;
+        }
+
+        private static Dictionary<string, double> MergeStats(Dictionary<string, double> old, Dictionary<string, double> now)
+        {
+            if (old == null || old.Count <= now.Count) return now;
+            var d = new Dictionary<string, double>(old, StringComparer.Ordinal);
+            foreach (var kv in now) d[kv.Key] = kv.Value;
+            return d;
         }
 
         private static readonly string[][] Direct =
@@ -351,13 +403,13 @@ namespace SeasonReview
                 bool live = SeasonDataBuilder.Bool(f.Get("IsLiveMatch")) || SeasonDataBuilder.Bool(f.Get("MatchIsLive"))
                     || during && !done && day != null && day == today;
                 string clock = SeasonDataBuilder.Text(f.Get("MatchTime")) ?? rootClock;
-                return new Detail
+                var det = new Detail
                 {
                     home = home, away = away, mineHome = home == club,
                     homeLogo = TrophyPack.DatabaseId(f.Get("HomeTeam.Club.UniqueId")), awayLogo = TrophyPack.DatabaseId(f.Get("AwayTeam.Club.UniqueId")),
                     hs = SeasonDataBuilder.Text(f.Get("MatchHomeScore")) ?? SeasonDataBuilder.Text(f.Get("HomeScore")),
                     @as = SeasonDataBuilder.Text(f.Get("MatchAwayScore")) ?? SeasonDataBuilder.Text(f.Get("AwayScore")),
-                    overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"),
+                    overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"), commentary = f.Get("MatchIsCommentaryOnly"), banner = f.Get("MatchEventBannerVisibility"), period = SeasonDataBuilder.Text(f.Get("MatchStatePeriod")), mscore = SeasonDataBuilder.Text(f.Get("MatchScore")),
                     live = live, done = done,
                     time = (live ? clock : null) ?? SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     comp = SeasonDataBuilder.Text(f.Get("Competition.Name")), stage = SeasonDataBuilder.Text(f.Get("StageName")),
@@ -369,6 +421,9 @@ namespace SeasonReview
                     hBench = BenchOf(f, SeasonSpec.MatchPlayersHome), aBench = BenchOf(f, SeasonSpec.MatchPlayersAway),
                     hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
+                if (live && !done) { int sl = LiveHub.Slice, lc = LiveHub.LeadCur; if (sl >= 0) det.cs = sl; if (lc >= 0) det.lcs = lc; }
+                XiOf(det, f);
+                return det;
             }
             catch (Exception) { return null; }
         }
@@ -572,8 +627,12 @@ namespace SeasonReview
                 HoldScore(d);
                 d.overview = m.overview ?? d.overview; d.highlight = m.highlight ?? d.highlight;
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
-                if (m.hStats != null && m.hStats.Count >= 6) d.hStats = m.hStats;
-                if (m.aStats != null && m.aStats.Count >= 6) d.aStats = m.aStats;
+                d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
+                d.period = m.period ?? d.period; d.mscore = m.mscore ?? d.mscore;
+                // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
+                // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
+                if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
+                if (m.aStats != null && m.aStats.Count >= 6) d.aStats = MergeStats(d.aStats, m.aStats);
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                 return JsonSerializer.Serialize(last, Options);
             }
