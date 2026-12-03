@@ -555,7 +555,7 @@ namespace YagobiManager.UI
             Chosen = ed;
             Version mine = Payload.EditionVersion(ed);
             Release online = Online?.Offered;
-            Version onlineEd = online == null ? null : ed == Edition.Ai ? online.Version : new Version(Math.Max(0, online.Version.Major - 1), online.Version.Minor, Math.Max(0, online.Version.Build));
+            Version onlineEd = online == null ? null : ed == Edition.Ai ? online.Version : Payload.BasicOf(online.Version);
 
             L(_main, "지금 설치된 버전", Pad, 24, 200, Theme.F(9f), Theme.Text3);
             L(_main, installed == null ? (st.Edition == Edition.None ? "모드 없음" : "확인 못 함") : "v" + Releases.Show(installed), Pad, 42, 200, Theme.F(22f, true), Theme.Text);
