@@ -1,0 +1,273 @@
+/* Yagobi — 💾 세이브별 자동 백업 (mod-backup.js), loaded by app.js when a save starts a new season or the 💾 백업 window opens.
+   - Each FM save (career) gets a snapshot of all its Yagobi records the first time it is seen and at every new season.
+     The snapshot lives in IndexedDB ('yagobi-bk'), so it does not use the ~10 MB localStorage space. A list of the
+     snapshots (no data) sits in localStorage 'yagobi.bk.idx' so the 💾 window can draw it at once.
+   - Inside Yagobi.exe each snapshot is also written as a .json.gz file next to the FM saves
+     (문서\Sports Interactive\Football Manager 27\야고비 백업\<세이브>\). That copy survives a wiped Yagobi folder and can be
+     opened with "📂 백업 파일 열기" on any PC.
+   - Restoring is all or nothing: the space is checked first, the report charts go to IndexedDB first, and when a write
+     still fails every key goes back to what it was. Before any restore the save's current records are kept as
+     "되살리기 직전", so a restore can be undone.
+   Cost: nothing while playing. One snapshot per save per season (a few hundred ms, never during a match). */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y || !Y.store) return;
+  var ST = Y.store, esc = Y.esc;
+  var IDX = 'yagobi.bk.idx', SEA = 'yagobi.bk.sea';
+  // localStorage counts characters; Chromium allows 5 Mi of them (10 MB of UTF-16) per origin. Keep a little air.
+  var QUOTA = 5242880 - 24000;
+  var KEEP = { season: 3, first: 1, manual: 3, undo: 2 };
+  var TOTAL_KB = 120 * 1024;   // all snapshots together (IndexedDB); the oldest of other saves go first
+  var B = { db: null, wait: [], fail: false, busy: false };
+
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function jget(k, f) { try { var v = JSON.parse(get(k) || 'null'); return v == null ? f : v; } catch (e) { return f; } }
+  function jput(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function log(t) { try { ST.sjLog('backup: ' + t); } catch (e) { } }
+
+  // ── IndexedDB ──
+  function db(cb) {
+    if (B.db) return cb(B.db); if (B.fail) return cb(null);
+    B.wait.push(cb); if (B.wait.length > 1) return;
+    var done = function (d) { var w = B.wait; B.wait = []; w.forEach(function (f) { try { f(d); } catch (e) { } }); };
+    try {
+      var rq = indexedDB.open('yagobi-bk', 1);
+      rq.onupgradeneeded = function () { try { if (!rq.result.objectStoreNames.contains('snap')) rq.result.createObjectStore('snap'); } catch (e) { } };
+      rq.onsuccess = function () { B.db = rq.result; try { B.db.onversionchange = function () { try { B.db.close(); } catch (e) { } B.db = null; }; } catch (e) { } done(B.db); };
+      rq.onerror = rq.onblocked = function () { B.fail = true; log('idb open failed ' + String(rq.error && rq.error.name || 'blocked')); done(null); };
+    } catch (e) { B.fail = true; log('idb unavailable'); done(null); }
+  }
+  function idbPut(id, rec, cb) { db(function (d) { if (!d) return cb(false); try { var tx = d.transaction('snap', 'readwrite'); tx.objectStore('snap').put(rec, id); tx.oncomplete = function () { cb(true); }; tx.onerror = tx.onabort = function () { log('put failed ' + String(tx.error && tx.error.name || '')); cb(false); }; } catch (e) { cb(false); } }); }
+  function idbGet(id, cb) { db(function (d) { if (!d) return cb(null); try { var rq = d.transaction('snap', 'readonly').objectStore('snap').get(id); rq.onsuccess = function () { cb(rq.result || null); }; rq.onerror = function () { cb(null); }; } catch (e) { cb(null); } }); }
+  function idbDel(ids) { if (!ids.length) return; db(function (d) { if (!d) return; try { var st = d.transaction('snap', 'readwrite').objectStore('snap'); ids.forEach(function (id) { st['delete'](id); }); } catch (e) { } }); }
+
+  // ── which keys belong to a save ──
+  function canon(c) { var p = String(c || '').split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
+  function who(d) { return { c: String(d && d.career || ''), club: String(d && d.club || ''), id: String(d && (d.career || d.club) || '') }; }
+  var SKIP = /^yagobi\.(bk\.|coach\.photo|yphoto\.|cofeed$|fcfeed$|mig)/;
+  function mine(k, w) {
+    if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
+    if (w.c && w.c.length >= 6) return k.indexOf(w.c) >= 0 || k === 'yagobi.fanclub.' + canon(w.c);
+    if (!w.club) return false;   // no career id: the club name, only as a whole key part
+    var i = k.indexOf(w.club); if (i < 1) return false; var a = k.charAt(i - 1), z = k.charAt(i + w.club.length);
+    return (a === '.' || a === '|') && (z === '' || z === '|' || z === '.' || z === '#');
+  }
+  function mineKeys(w) { return ST.sjKeys().filter(function (k) { return mine(k, w); }); }
+
+  // ── snapshot ──
+  function collect(w) {
+    var items = {}, n = 0, ch = 0;
+    mineKeys(w).forEach(function (k) { var v = get(k); if (v == null) return; items[k] = v; n++; ch += k.length + v.length; });
+    var mdet = {}, MD = ST.MD; try { if (MD && MD.ready) Object.keys(items).forEach(function (k) { var C = MD.c[k]; if (!C) return; var o = {}, m = 0; Object.keys(C).forEach(function (id) { if (MD.ok[k] && MD.ok[k][id] === ST.mdSig(C[id])) { o[id] = C[id]; m++; } }); if (m) { mdet[k] = o; ch += JSON.stringify(o).length; } }); } catch (e) { }
+    return { items: items, mdet: mdet, n: n, kb: Math.max(1, Math.round(ch * 2 / 1024)) };
+  }
+  function idx() { var a = jget(IDX, []); return Array.isArray(a) ? a : []; }
+  function fileName(m) { var t = new Date(m.at); return (m.season ? String(m.season).replace(/[\/\\]/g, '-') + '_' : '') + ({ season: '시즌시작', first: '처음', manual: '직접', undo: '되살리기직전' }[m.kind] || m.kind) + '_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '-' + ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2); }
+  function fileData(m, rec) { return { app: 'Yagobi', version: 1, kind: 'save', career: m.career, club: m.club, season: m.season, label: m.label, saved: new Date(m.at).toISOString(), items: rec.items, mdet: rec.mdet }; }
+  function hostOk() { return !!(window.chrome && window.chrome.webview && window.__yagobiShell); }
+  function toDisk(m, rec) {
+    // Yagobi.exe gzips it next to the FM saves; the page itself cannot write there.
+    if (!hostOk()) return;
+    try { var folder = (m.club || canon(m.career).split('|')[0] || 'save') + (m.career ? ' ' + (canon(m.career).split('|')[1] || '').replace(/[^0-9]/g, '').slice(0, 8) : ''); window.chrome.webview.postMessage('bk:file:' + folder + '\n' + fileName(m) + '\n' + JSON.stringify(fileData(m, rec))); } catch (e) { log('disk copy not sent'); }
+  }
+  function prune(list) {
+    var drop = [], byC = {};
+    list.slice().sort(function (a, b) { return b.at - a.at; }).forEach(function (m) { var g = m.career + '\u0001' + m.kind; byC[g] = (byC[g] || 0) + 1; if (byC[g] > (KEEP[m.kind] || 2)) drop.push(m.id); });
+    var keep = list.filter(function (m) { return drop.indexOf(m.id) < 0; }), tot = 0;
+    keep.slice().sort(function (a, b) { return b.at - a.at; }).forEach(function (m) { tot += m.kb; if (tot > TOTAL_KB && m.kind !== 'undo') drop.push(m.id); });
+    return drop;
+  }
+  // kind: first | season | manual | undo
+  function snap(d, kind, label, cb) {
+    cb = cb || function () { };
+    var w = who(d); if (!w.id) return cb(null);
+    var t0 = Date.now(), rec = collect(w); if (!rec.n) return cb(null);
+    var m = { id: 'bk' + t0.toString(36) + Math.random().toString(36).slice(2, 5), career: w.c || w.club, club: w.club, season: String(d.season || ''), kind: kind, label: label || '', at: t0, n: rec.n, kb: rec.kb };
+    idbPut(m.id, rec, function (ok) {
+      if (!ok) { log('snapshot not saved (' + kind + ')'); return cb(null); }
+      var list = idx(); list.push(m); var drop = prune(list); list = list.filter(function (x) { return drop.indexOf(x.id) < 0; });
+      jput(IDX, list); idbDel(drop);
+      log(kind + ' ' + (w.club || '').slice(0, 20) + ' ' + m.season + ': ' + rec.n + ' keys ' + rec.kb + 'KB in ' + (Date.now() - t0) + 'ms' + (drop.length ? ', dropped ' + drop.length : ''));
+      if (kind !== 'undo') toDisk(m, rec);
+      cb(m);
+    });
+  }
+
+  // ── automatic: first sight of a save, then every new season ──
+  function tick(d) {
+    var w = who(d), sea = String(d && d.season || ''); if (!w.id || !sea || B.busy) return;
+    var seen = jget(SEA, {}); if (seen[w.id] === sea) return;
+    if (Y.matchOn && Y.matchOn()) return;   // never during a match; the next tick after it tries again
+    if (!mineKeys(w).length) return;        // nothing recorded yet for this save
+    var prev = seen[w.id], kind = prev ? 'season' : 'first';
+    B.busy = true;
+    snap(d, kind, prev ? sea + ' 시즌 시작 (' + prev + ' 끝)' : sea + ' 처음 백업', function (m) {
+      B.busy = false; if (!m) return;
+      seen = jget(SEA, {}); seen[w.id] = sea; jput(SEA, seen);
+      if (kind === 'season') try { Y.toast && Y.toast('💾', '새 시즌 자동 백업', (w.club || '이 세이브') + ' · ' + prev + ' 시즌 기록을 저장했어요. 💾 백업에서 언제든 되살릴 수 있어요.', false); } catch (e) { }
+    });
+  }
+
+  // ── restore (all or nothing) ──
+  // items: {key: string}. mdet: {matchesKey: {id: pts}}. opt.replace: a save whose other keys are removed (a snapshot restore).
+  function apply(items, mdet, opt, cb) {
+    opt = opt || {}; mdet = mdet || {};
+    var W = {}, keys = Object.keys(items || {}).filter(function (k) { return typeof items[k] === 'string' && k.indexOf('yagobi.') === 0 && (!SKIP.test(k) || k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0); });
+    if (!keys.length) return cb({ ok: false, why: 'empty' });
+    keys.forEach(function (k) { W[k] = items[k]; });
+    // report charts: into IndexedDB first, so the localStorage copy is the slim one
+    var MD = ST.MD, mk = keys.filter(ST.mdIsKey), parsed = {};
+    mk.forEach(function (k) { try { var S = JSON.parse(W[k]), P = mdet[k] || {}; ST.mdRecs(S).forEach(function (r) { if (r && r.id != null && r.pts === undefined && Array.isArray(P[r.id])) r.pts = P[r.id]; }); parsed[k] = S; } catch (e) { } });
+    var next = function () {
+      Object.keys(parsed).forEach(function (k) { try { W[k] = MD && MD.ready ? ST.mdSplit(k, parsed[k]) : JSON.stringify(parsed[k]); } catch (e) { } });
+      cb(write(W, opt));
+    };
+    var todo = []; Object.keys(parsed).forEach(function (k) { ST.mdRecs(parsed[k]).forEach(function (r) { if (r && r.id != null && Array.isArray(r.pts) && r.pts.length) todo.push([k, r]); }); });
+    if (!(MD && MD.ready && MD.db) || !todo.length) return next();
+    try {
+      var tx = MD.db.transaction('mdet', 'readwrite'), st = tx.objectStore('mdet');
+      todo.forEach(function (x) { st.put({ pts: x[1].pts, sig: ST.mdSig(x[1].pts), at: Date.now() }, x[0] + '\u0001' + x[1].id); });
+      tx.oncomplete = function () { todo.forEach(function (x) { (MD.c[x[0]] = MD.c[x[0]] || {})[x[1].id] = x[1].pts; (MD.ok[x[0]] = MD.ok[x[0]] || {})[x[1].id] = ST.mdSig(x[1].pts); }); next(); };
+      tx.onerror = tx.onabort = function () { log('restore: charts not moved, kept in localStorage'); next(); };
+    } catch (e) { next(); }
+  }
+  function used() { var t = 0; ST.sjKeys().forEach(function (k) { t += k.length + (get(k) || '').length; }); return t; }
+  function write(W, opt) {
+    var rm = opt.replace ? mineKeys(opt.replace).filter(function (k) { return !(k in W); }) : [];
+    var touched = Object.keys(W).concat(rm), old = {};
+    touched.forEach(function (k) { old[k] = get(k); });
+    var need = function () { var t = used(); touched.forEach(function (k) { if (old[k] != null) t -= k.length + old[k].length; }); Object.keys(W).forEach(function (k) { t += k.length + W[k].length; }); return t; };
+    var after = need();
+    if (after > QUOTA) {
+      // only what can be made again (face snapshots and the live feeds), and only when that is enough
+      var cache = ST.sjKeys().filter(function (k) { return !(k in W) && (k.indexOf('yagobi.yphoto.') === 0 || k === 'yagobi.fcfeed' || k === 'yagobi.cofeed'); }), cn = 0;
+      cache.forEach(function (k) { cn += k.length + (get(k) || '').length; });
+      if (after - cn <= QUOTA) { cache.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } }); after = need(); }
+      if (after > QUOTA) { log('restore refused: ' + Math.round(after * 2 / 1024) + 'KB > ' + Math.round(QUOTA * 2 / 1024) + 'KB'); return { ok: false, why: 'full', shortKb: Math.ceil((after - QUOTA) * 2 / 1024) }; }
+    }
+    var done = [];
+    try {
+      rm.forEach(function (k) { localStorage.removeItem(k); done.push(k); });
+      // smaller values first: a failure (if any) comes as late as possible, after the space was freed
+      Object.keys(W).sort(function (a, b) { return (W[a].length - (old[a] || '').length) - (W[b].length - (old[b] || '').length); })
+        .forEach(function (k) { localStorage.setItem(k, W[k]); done.push(k); });
+    } catch (e) {
+      // put everything back: first remove what is new, then the old values
+      done.forEach(function (k) { if (old[k] == null) try { localStorage.removeItem(k); } catch (x) { } });
+      done.forEach(function (k) { if (old[k] != null) try { localStorage.setItem(k, old[k]); } catch (x) { } });
+      log('restore failed at write, rolled back ' + done.length + ' keys: ' + String(e && e.name || e).slice(0, 40));
+      return { ok: false, why: 'full', shortKb: 0 };
+    }
+    log('restored ' + Object.keys(W).length + ' keys' + (rm.length ? ', removed ' + rm.length : '') + ' (' + Math.round(after * 2 / 1024) + 'KB)');
+    return { ok: true, n: Object.keys(W).length, rm: rm.length };
+  }
+  function failText(r) { return r.why === 'full' ? '저장 공간이 모자라 되살리지 않았어요' + (r.shortKb ? ' (' + r.shortKb + ' KB 부족)' : '') + '. 지금 기록은 하나도 바뀌지 않았어요. 💾 백업 창의 "다른 세이브 정리"로 공간을 만든 뒤 다시 해 보세요.' : r.why === 'empty' ? '파일에 되살릴 야고비 기록이 없어요.' : '되살리지 못했어요.'; }
+
+  // a backup file (.json, or .json.gz from the 야고비 백업 folder) → restore, after keeping the current save as "되살리기 직전"
+  function readFile(f, cb) {
+    var gz = /\.gz$/i.test(f.name || '');
+    if (gz && typeof DecompressionStream === 'function') {
+      try { new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function (t) { cb(null, t); }, function () { cb('bad'); }); } catch (e) { cb('bad'); }
+      return;
+    }
+    if (gz) return cb('bad');
+    var rd = new FileReader(); rd.onload = function () { cb(null, rd.result); }; rd.onerror = function () { cb('bad'); }; rd.readAsText(f, 'utf-8');
+  }
+  function fromFile(f, out) {
+    var say = function (cls, t) { if (out) { out.className = 'diag-out ' + cls; out.textContent = t; } };
+    say('', '⏳ 읽는 중…');
+    readFile(f, function (err, text) {
+      var data = null; if (!err) try { data = JSON.parse(text); } catch (e) { err = 'bad'; }
+      if (err) return say('bad', '파일을 읽지 못했어요. 끝까지 받지 못했거나 손상된 파일이에요.');
+      if (!data || data.app !== 'Yagobi' || !data.items) return say('bad', '야고비 백업 파일이 아니에요.');
+      var d = Y.data && Y.data();
+      var go = function () { apply(data.items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      if (d && (d.career || d.club)) snap(d, 'undo', '파일 되살리기 직전', function () { go(); }); else go();
+    });
+  }
+  function fromSnap(id, out, cb) {
+    var m = idx().filter(function (x) { return x.id === id; })[0];
+    var say = function (cls, t) { if (out) { out.className = 'diag-out ' + cls; out.textContent = t; } };
+    if (!m) return say('bad', '이 백업을 찾지 못했어요.');
+    say('', '⏳ 되살리는 중…');
+    idbGet(id, function (rec) {
+      if (!rec || !rec.items) return say('bad', '백업 내용이 이 PC에 없어요 (브라우저 저장소가 비워졌어요). 야고비 백업 폴더의 파일로 되살려 주세요.');
+      var w = { c: m.career === m.club ? '' : m.career, club: m.club, id: m.career };
+      snap({ career: w.c, club: w.club, season: (Y.data && Y.data() || {}).season || m.season }, 'undo', m.label + ' 되살리기 직전', function () {
+        apply(rec.items, rec.mdet, { replace: w }, function (r) {
+          if (!r.ok) return say('bad', failText(r));
+          var seen = jget(SEA, {}); seen[m.career] = m.season; jput(SEA, seen);
+          say('ok', '✅ ' + m.label + ' 상태로 되살렸어요 (기록 ' + r.n + '개). 잠시 뒤 화면을 새로 불러와요.'); if (cb) cb();
+          setTimeout(function () { location.reload(); }, 1500);
+        });
+      });
+    });
+  }
+  function saveFile(id, out) {
+    var m = idx().filter(function (x) { return x.id === id; })[0]; if (!m) return;
+    idbGet(id, function (rec) {
+      if (!rec) { if (out) { out.className = 'diag-out bad'; out.textContent = '백업 내용이 이 PC에 없어요.'; } return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(fileData(m, rec))], { type: 'application/json' }));
+      a.download = 'Yagobi_백업_' + (m.club || 'save').replace(/[\\\/:*?"<>|]/g, ' ') + '_' + fileName(m) + '.json';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      if (out) { out.className = 'diag-out ok'; out.textContent = '✅ 다운로드 폴더에 ' + a.download + ' 파일을 저장했어요.'; }
+    });
+  }
+  // another save's records out of localStorage (its snapshot stays in IndexedDB and on disk)
+  function forget(career, out) {
+    var m = idx().filter(function (x) { return x.career === career; }).sort(function (a, b) { return b.at - a.at; })[0];
+    var w = { c: m && m.club !== career ? career : '', club: m ? m.club : career, id: career };
+    var d = Y.data && Y.data(); if (d && (d.career || d.club) === career) return;
+    snap({ career: w.c, club: w.club, season: m ? m.season : '' }, 'manual', '정리 직전 전체', function (s) {
+      if (!s) { if (out) { out.className = 'diag-out bad'; out.textContent = '먼저 백업하지 못해서 정리하지 않았어요.'; } return; }
+      var ks = mineKeys(w), kb = 0; ks.forEach(function (k) { kb += k.length + (get(k) || '').length; try { localStorage.removeItem(k); } catch (e) { } });
+      log('forgot ' + ks.length + ' keys of ' + String(career).slice(0, 30));
+      if (out) { out.className = 'diag-out ok'; out.textContent = '✅ ' + (w.club || '세이브') + ' 기록 ' + ks.length + '개 (' + Math.round(kb * 2 / 1024) + ' KB)를 백업해 두고 비웠어요. 위 목록에서 언제든 되살릴 수 있어요.'; }
+    });
+  }
+
+  // ── the 💾 window's section ──
+  var KIND = { season: ['🗓️', '새 시즌'], first: ['🌱', '처음'], manual: ['✋', '직접'], undo: ['↩️', '되살리기 직전'] };
+  function when(at) { var t = new Date(at); return t.getFullYear() + '.' + ('0' + (t.getMonth() + 1)).slice(-2) + '.' + ('0' + t.getDate()).slice(-2) + ' ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
+  function kbText(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'; }
+  function row(m) {
+    var k = KIND[m.kind] || ['💾', m.kind];
+    return '<li class="bka-row" data-id="' + esc(m.id) + '"><span class="bka-k k-' + esc(m.kind) + '" title="' + esc(k[1]) + '">' + k[0] + '</span>'
+      + '<span class="bka-t"><b>' + esc(m.label || k[1]) + '</b><em>' + when(m.at) + ' · 기록 ' + m.n + '개 · ' + kbText(m.kb) + '</em></span>'
+      + '<button type="button" class="bka-b" data-bk="file" title="이 백업을 .json 파일로 내려받아요">⬇︎</button>'
+      + '<button type="button" class="bka-b go" data-bk="restore">되살리기</button></li>';
+  }
+  function section(box) {
+    if (!box) return;
+    var d = Y.data && Y.data(), cur = d ? String(d.career || d.club || '') : '', list = idx().sort(function (a, b) { return b.at - a.at; });
+    var groups = {}, order = []; list.forEach(function (m) { if (!groups[m.career]) { groups[m.career] = []; order.push(m.career); } groups[m.career].push(m); });
+    order.sort(function (a, b) { return (b === cur) - (a === cur); });
+    var seen = jget(SEA, {}), size = {}; ST.sjKeys().forEach(function (k) { order.forEach(function (c) { var g = groups[c][0]; if (mine(k, { c: g.club !== c ? c : '', club: g.club })) size[c] = (size[c] || 0) + k.length + (get(k) || '').length; }); });
+    var h = '<div class="bka-head"><b>⏱ 세이브별 자동 백업</b><span>새 시즌이 시작될 때마다 저절로 저장돼요' + (hostOk() ? ' · FM 세이브 폴더 옆 <code>야고비 백업</code>에도 파일로 남아요' : '') + '.</span>'
+      + '<div class="bka-acts"><button type="button" class="diag-go" data-bk="now"' + (cur ? '' : ' disabled') + '>💾 지금 백업</button>' + (hostOk() ? '<button type="button" class="diag-go ghost" data-bk="folder">📂 백업 폴더</button>' : '') + '</div></div>';
+    if (!order.length) h += '<p class="bka-empty">' + (B.fail ? '이 PC에서는 자동 백업을 쓸 수 없어요 (브라우저 저장소가 막혀 있어요). 아래 백업 파일 저장을 써 주세요.' : '아직 자동 백업이 없어요. 세이브를 불러오면 첫 백업이 만들어져요.') + '</p>';
+    order.forEach(function (c) {
+      var g = groups[c], isCur = c === cur, nm = g[0].club || canon(c).split('|')[0], kb = Math.round((size[c] || 0) * 2 / 1024);
+      h += '<details class="bka-save' + (isCur ? ' cur' : '') + '"' + (isCur || order.length === 1 ? ' open' : '') + '><summary><b>' + esc(nm) + '</b>' + (isCur ? '<i class="bka-now">지금 세이브</i>' : '') + '<em>' + esc(seen[c] || g[0].season || '') + ' · 백업 ' + g.length + '개' + (kb ? ' · 저장 공간 ' + kbText(kb) : '') + '</em></summary>'
+        + '<ol class="bka-list">' + g.map(row).join('') + '</ol>'
+        + (!isCur && kb > 200 ? '<p class="bka-forget"><button type="button" class="diag-go ghost" data-bk="forget" data-c="' + esc(c) + '">🧹 다른 세이브 정리</button><span>이 세이브 기록(' + kbText(kb) + ')을 백업해 두고 저장 공간에서 비워요.</span></p>' : '') + '</details>';
+    });
+    h += '<em class="diag-out" id="bkaOut"></em>';
+    box.innerHTML = h;
+    var out = box.querySelector('#bkaOut'), arm = null;
+    box.onclick = function (e) {
+      var b = e.target.closest('[data-bk]'); if (!b || b.disabled) return;
+      var act = b.getAttribute('data-bk'), r = b.closest('.bka-row'), id = r && r.getAttribute('data-id');
+      if (act === 'file') return saveFile(id, out);
+      if (act === 'folder') { try { window.chrome.webview.postMessage('bk:open'); } catch (x) { } return; }
+      if (act === 'now') { b.disabled = true; snap(Y.data(), 'manual', '직접 백업 · ' + (Y.data().season || ''), function (m) { b.disabled = false; out.className = 'diag-out ' + (m ? 'ok' : 'bad'); out.textContent = m ? '✅ 지금 기록 ' + m.n + '개를 백업했어요.' : '백업하지 못했어요.'; section(box); var o2 = box.querySelector('#bkaOut'); if (o2) { o2.className = out.className; o2.textContent = out.textContent; } }); return; }
+      if (act === 'forget') { if (arm !== b) { arm = b; b.textContent = '한 번 더 누르면 정리'; setTimeout(function () { if (arm === b) { arm = null; b.textContent = '🧹 다른 세이브 정리'; } }, 4000); return; } arm = null; b.disabled = true; forget(b.getAttribute('data-c'), out); setTimeout(function () { section(box); }, 400); return; }
+      if (act === 'restore') {
+        if (arm !== b) { arm = b; b.textContent = '한 번 더 누르기'; b.classList.add('arm'); out.className = 'diag-out'; out.textContent = '↩️ 지금 기록은 "되살리기 직전"으로 따로 남아요. 한 번 더 누르면 되살려요.'; setTimeout(function () { if (arm === b) { arm = null; b.textContent = '되살리기'; b.classList.remove('arm'); } }, 4000); return; }
+        arm = null; [].forEach.call(box.querySelectorAll('[data-bk]'), function (x) { x.disabled = true; }); fromSnap(id, out);
+      }
+    };
+  }
+
+  window.YG.mods.backup = { tick: tick, snap: snap, apply: apply, fromFile: fromFile, section: section, _write: write, _mine: mine };
+})();

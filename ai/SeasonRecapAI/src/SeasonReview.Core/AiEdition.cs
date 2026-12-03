@@ -208,7 +208,7 @@ namespace SeasonReview
                     }
                 }
             }
-            string extra = string.IsNullOrWhiteSpace(ExtraRequest) ? "" : "\n[추가 요청]\n" + ExtraRequest.Trim() + "\n";
+            string extra = AiNotes.Block(ExtraRequest, "추가 요청"); // v5.22 (#2): + the story notes written in 야고비
             string live = string.IsNullOrWhiteSpace(LiveFacts) ? "" :
 @"
 [최근 소식] 아래 항목도 JSON에 함께 넣어. 기록에 있는 사실만으로.
@@ -482,9 +482,9 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
 
         public static string EngineLabel(string engine) => (engine ?? "").ToLowerInvariant() switch
         {
-            "claude" => "Claude",
-            "codex" => "ChatGPT (Codex)",
-            "gemini" => "Gemini",
+            "claude" => "Claude" + AiApi.CliModelTag("claude"),
+            "codex" => "ChatGPT (Codex)" + AiApi.CliModelTag("codex"),
+            "gemini" => "Gemini" + AiApi.CliModelTag("gemini"),
             "manual" or "paste" => "AI",
             "api" => AiApi.Label(),
             _ => string.IsNullOrWhiteSpace(engine) ? "AI" : engine,
@@ -610,7 +610,15 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
         /// </summary>
         public static string Run(string engine, string prompt, int timeoutSeconds, CancellationToken cancel = default)
         {
+            AiUsage.Check(); // v5.22: a reached day / month limit stops here (nothing is sent)
             if (engine == "api") return AiApi.Ask(prompt, timeoutSeconds, cancel);
+            string said = RunTool(engine, prompt, timeoutSeconds, cancel);
+            AiUsage.Record(AiEdition.EngineLabel(engine), -1, -1, prompt, said); // the tools give no token counts: estimated
+            return said;
+        }
+
+        private static string RunTool(string engine, string prompt, int timeoutSeconds, CancellationToken cancel)
+        {
             var exe = Find(engine) ?? throw new InvalidOperationException(engine + " is not installed");
             var work = Path.Combine(Path.GetTempPath(), "SeasonRecapAI", "work");
             Directory.CreateDirectory(work);
@@ -622,6 +630,9 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
                 "gemini" => "-p \"Follow the instructions given on standard input and output only the JSON.\"",
                 _ => throw new InvalidOperationException("unknown AI tool " + engine),
             };
+            // v5.22 (GitHub #2): the model picked for this tool in ⚙️ AI 고르기 (empty = the tool's own default).
+            string model = AiApi.CliModel(engine);
+            if (model != null) args = (engine == "claude" ? "--model " : engine == "codex" ? "exec -m " : "-m ") + model + " " + (engine == "codex" ? args.Substring(5) : args);
             var start = new ProcessStartInfo
             {
                 WorkingDirectory = work,

@@ -39,6 +39,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p=='/': self.path='/index.html'
         return super().do_GET()
     def do_POST(self):
+        if self.path in ('/api/diag/feedback','/api/diag/feedback/open'):   # fb-v1
+            n=int(self.headers.get('Content-Length') or 0); body=self.rfile.read(n).decode('utf-8')
+            open('/tmp/diag_feedback.txt','a').write(body+'\n---\n')
+            import json as _j
+            try: shot=bool(_j.loads(body).get('shot'))
+            except Exception: shot=False
+            return self.j({'ok':True,'name':'야고비_피드백_1204_0412_버그.zip','shot':shot,'folder':'C:\\...\\BepInEx\\SeasonRecap-logs\\feedback'} if self.path.endswith('feedback') else {'ok':True})
         if self.path in ('/api/log','/api/diag/bundle'):
             n=int(self.headers.get('Content-Length') or 0); body=self.rfile.read(n).decode('utf-8')
             open('/tmp/diag_'+self.path.split('/')[-1]+'.txt','a').write(body+'\n---\n')
