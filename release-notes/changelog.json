@@ -3,6 +3,22 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "5.19.8",
+   "date": "2026-12-03",
+   "kind": "patch",
+   "title": "Y코인 지갑 핫픽스",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "🪙",
+     "title": "다른 이름으로 저장 뒤 Y코인 지갑",
+     "text": "FM에서 '다른 이름으로 저장'을 하면 지갑이 1,050으로 초기화된 것처럼 보이던 문제. 코인 · 아이템 · 카드가 그대로 돌아와요.",
+     "issue": 60,
+     "pr": 60
+    }
+   ]
+  },
+  {
    "v": "5.19.7",
    "date": "2026-12-03",
    "kind": "patch",
