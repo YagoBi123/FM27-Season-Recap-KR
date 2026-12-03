@@ -9073,3 +9073,38 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .ra-cols .sc-h4 small { margin-left: 8px; font-weight: 500; font-size: 11px; color: var(--muted); }
 .ra-top:not(:first-child) .ra-sts { grid-template-columns: repeat(2, 1fr); }
 .ra-top:first-child .ra-sts b { font-size: 12.5px; }
+.ra-wrap { display: flex; flex-direction: column; gap: 12px; }
+.ra-scope { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); }
+.ra-sc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ra-sc-h > b { font-size: 13px; } .ra-sc-h span { font-size: 13px; } .ra-sc-h strong { font-size: 18px; font-weight: 900; }
+.ra-sc-h em { font-style: normal; font-size: 11.5px; color: #f59e0b; font-weight: 700; flex: 1 1 220px; }
+.ra-sc-h button { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; margin-left: auto; }
+.ra-sc-bar { display: flex; gap: 2px; height: 8px; margin: 8px 0 6px; border-radius: 9px; overflow: hidden; background: var(--line); }
+.ra-sc-bar i { display: block; min-width: 4px; } .ra-sc-bar i.none { flex: 1; background: var(--line); }
+.ra-sc-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; }
+.ra-sc-leg span { display: inline-flex; align-items: center; gap: 4px; } .ra-sc-leg span.z { opacity: .45; }
+.ra-sc-leg span > i { width: 8px; height: 8px; border-radius: 2px; } .ra-sc-leg small { color: var(--muted); }
+.ra-narrow { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--line)); background: color-mix(in srgb, #f59e0b 10%, var(--soft)); }
+.ra-narrow > b { color: #f59e0b; font-size: 13.5px; } .ra-narrow p { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.5; }
+.ra-narrow > div { display: flex; gap: 6px; flex-wrap: wrap; } .ra-pull.sm { width: auto; padding: 6px 12px; font-size: 12.5px; } .ra-narrow .ghost { font-size: 12.5px; padding: 5px 11px; border-radius: 10px; }
+.ra-help { position: relative; margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line)); background: color-mix(in srgb, var(--acc) 8%, var(--soft)); }
+.ra-help h4 { margin: 0 0 6px; font-size: 13.5px; } .ra-help ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 12.5px; line-height: 1.5; } .ra-help em { font-style: normal; font-weight: 800; color: var(--acc); }
+.ra-hx { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+.ra-steps { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 6px; counter-reset: rs; }
+.ra-steps > li { position: relative; padding: 7px 10px 7px 36px; border-radius: 10px; background: var(--soft); counter-increment: rs; }
+.ra-steps > li::before { content: counter(rs); position: absolute; left: 9px; top: 8px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #2563eb, #7c5cff); }
+.ra-steps > li > b { display: block; font-size: 13px; } .ra-steps > li > small { display: block; font-size: 11.5px; color: var(--muted); }
+.ra-steps .ra-guide { margin-top: 6px; } .ra-steps .ra-guide li { background: var(--card, var(--bg)); }
+.ra-read.ra-flash { outline: 2px solid var(--acc); outline-offset: 2px; transition: outline-color .4s; }
+.ra-tut { padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, #7c5cff 50%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, #7c5cff 14%, var(--card, var(--bg))), var(--card, var(--bg))); }
+.ra-tut-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } .ra-tut-h b { font-size: 15px; } .ra-tut-h small { font-size: 12px; color: #f59e0b; font-weight: 700; }
+.ra-tut-s { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.ra-tut-s > div { position: relative; padding: 9px 10px 9px 38px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); }
+.ra-tut-s i { position: absolute; left: 10px; top: 10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 900; color: #fff; background: #7c5cff; }
+.ra-tut-s b { display: block; font-size: 13px; } .ra-tut-s small { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.ra-tut-f { display: flex; justify-content: flex-end; gap: 6px; } .ra-tut-f .ghost { font-size: 12.5px; padding: 5px 11px; border-radius: 8px; }
+@media (max-width: 760px) { .ra-tut-s { grid-template-columns: 1fr; } }
+.ra-tut-s small b { display: inline; font-size: inherit; color: var(--text); }
+.ra-tut-s { grid-template-columns: repeat(4, 1fr); }
+.ra-copy { float: right; margin-top: -30px; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; }
+@media (max-width: 1100px) { .ra-tut-s { grid-template-columns: repeat(2, 1fr); } } @media (max-width: 760px) { .ra-tut-s { grid-template-columns: 1fr; } .ra-copy { float: none; margin: 6px 0 0; } }

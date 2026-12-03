@@ -95,7 +95,7 @@
   }
   function take(j) {
     if (!j) return;
-    var keep = S.rcDeep || {}; S.rcDeep = { state: j.state, why: j.why, at: j.at, size: j.size, read: j.read, total: j.total, secs: j.secs, limit: j.limit, date: j.date };
+    var keep = S.rcDeep || {}; S.rcDeep = { auto: keep.auto, state: j.state, why: j.why, at: j.at, size: j.size, read: j.read, total: j.total, secs: j.secs, limit: j.limit, date: j.date };
     if (j.state === 'done' && j.at && (!S.scDeep || S.scDeep.at !== j.at)) {
       S.scDeep = { at: j.at, date: j.date, players: j.players || [], total: j.total, read: j.read, took: askedAt ? Math.max(0, (Date.now() - askedAt) / 1000) : null };
       S.scM = null;
@@ -110,7 +110,21 @@
       api('GET').then(function (j) { take(j); redraw(); if (!j || (j.state !== 'wait' && j.state !== 'reading') || ++n > 160) { clearInterval(poll); poll = null; redraw(); } });
     }, 1500);
   }
-  function ask() { askedAt = Date.now(); S.rcDeep = { state: 'wait' }; redraw(); api('POST').then(function (j) { take(j); redraw(); watch(); }); }
+  function ask(auto) { askedAt = Date.now(); S.rcAutoAt = Date.now(); S.rcDeepFp = S.rcFpNow || S.rcDeepFp; S.rcDeep = { state: 'wait', auto: !!auto }; redraw(); api('POST').then(function (j) { take(j); if (S.rcDeep) S.rcDeep.auto = !!auto; redraw(); watch(); }); }
+  // v5.20: what FM's search shows now (the light read's first rows). When it changed since the last deep read and the
+  // 비서 추천 tab is open, the deep read starts by itself: search in FM, come back, the TOP 5 is already there.
+  function fpOf(d) { var L = d.scoutSearch || []; return L.length ? L.length + ':' + L.slice(0, 6).map(function (p) { return p.id || p.name; }).join(',') : ''; }
+  function autoRead(d) {
+    var fp = fpOf(d), R = S.rcDeep || {}, live = d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done;
+    S.rcFpNow = fp;
+    if (!fp || fp === S.rcDeepFp || live || R.state === 'wait' || R.state === 'reading' || Date.now() - (S.rcAutoAt || 0) < 30000) return;
+    try { if (localStorage.getItem('yagobi.rc.auto') === '0') return; } catch (e) { }
+    setTimeout(function () { ask(true); }, 0);
+  }
+  function copyGuide(d) {
+    var t = fmGuide(d, Q()).map(function (g) { return g[0] + ': ' + g[1]; }).join('\n');
+    try { navigator.clipboard.writeText(t).then(function () { Y.toast('📋', 'FM 검색 조건을 복사했어요', 'FM 선수 검색 화면에서 보면서 넣으세요', 'info'); }, function () { }); } catch (e) { }
+  }
   function why(w) { return w === 'timeout' ? 'FM이 시간 안에 답하지 않아 멈췄어요 · FM 검색 조건을 좁혀 다시 해 보세요' : w === 'busy' ? 'FM이 바빠서(경기·진행 중) 멈췄어요 · 잠시 뒤 다시 눌러 주세요' : w === 'empty' ? 'FM 선수 검색 화면이 비어 있어요 · FM에서 선수 검색을 한 번 열어 주세요' : w === 'stale' ? '10분 동안 FM이 한가해지지 않아 요청을 접었어요' : '읽는 중 문제가 생겼어요 · 다시 눌러 주세요'; }
 
   // ── ① 실험: put the conditions into FM's search (status only until the FM events are learned) ──
@@ -158,15 +172,18 @@
   function readCard(d, M, q) {
     var R = S.rcDeep || {}, D = S.scDeep, st = R.state || 'idle', live = d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done;
     var nSearch = (d.scoutSearch || []).length, busy = st === 'wait' || st === 'reading';
-    var line = busy ? (st === 'wait' ? '⏳ FM이 한가해지면 바로 읽어요' + (live ? ' · 경기가 끝난 뒤에' : '') : '📥 읽는 중… ' + Math.round(R.secs || 0) + '초 / 최대 ' + (R.limit || 45) + '초')
+    var line = busy ? (st === 'wait' ? (R.auto ? '🔄 FM 검색이 바뀌어서 자동으로 읽어요 · ' : '⏳ ') + 'FM이 한가해지면 바로 읽어요' + (live ? ' · 경기가 끝난 뒤에' : '') : (R.auto ? '🔄 FM 검색이 바뀌어서 자동으로 ' : '📥 ') + '읽는 중… ' + Math.round(R.secs || 0) + '초 / 최대 ' + (R.limit || 45) + '초')
       : st === 'fail' ? '⚠ ' + why(R.why) : D ? '✅ ' + Y.ymd(D.date) + ' 기준 · ' + D.read + '명 읽음' + (D.took ? ' · ' + Math.max(1, Math.round(D.took)) + '초 걸림' : '') : '아직 깊게 읽지 않았어요 · 지금은 FM 검색 앞 ' + nSearch + '명만 봐요';
     var guide = fmGuide(d, q), lab = Y.labOn && Y.labOn('scf'), F = S.rcFilter;
     var kp = function (v, l) { return '<div><b>' + v + '</b><small>' + l + '</small></div>'; };
-    return '<div class="card ra-read"><h3>📡 FM 선수 검색 결과 읽기<small>FM이 전체 DB에서 찾고, 야고비는 결과만 읽어요</small></h3>'
+    return '<div class="card ra-read"><h3>🧭 찾는 범위 넓히기<small>FM이 전체 선수 중에서 찾고, 야고비는 그 결과를 읽어요</small></h3>'
       + '<div class="ra-kp">' + kp(M.list.length, '후보 풀') + kp(nSearch, '🔍 평소 읽기') + kp(D ? D.read : '–', '깊게 읽음') + kp(D && D.total ? D.total : '–', 'FM 검색 결과') + '</div>'
       + '<p class="ra-st ' + (st === 'fail' ? 'bad' : busy ? 'busy' : D ? 'ok' : '') + '">' + line + (busy && st === 'reading' ? '<u class="ra-bar"><u style="width:' + Math.min(100, Math.round((R.secs || 0) / (R.limit || 45) * 100)) + '%"></u></u>' : '') + '</p>'
+      + '<ol class="ra-steps"><li><b>FM에서 선수 검색 화면 열기</b><small>FM 메뉴 › 영입 › 선수 검색 (선수 데이터베이스)</small></li>'
+      + '<li><b>아래 조건을 넣고 검색</b><small>FM이 전체 선수 중에서 걸러 줘요 · 정렬은 이적 가치나 평점 순 추천</small><button type="button" class="ghost ra-copy" data-rccopy>📋 조건 복사</button><ol class="ra-guide">' + guide.map(function (g) { return '<li><span>' + esc(g[0]) + '</span><b>' + esc(g[1]) + '</b></li>'; }).join('') + '</ol></li>'
+      + '<li><b>야고비로 돌아오면 끝</b><small>FM 검색이 바뀐 걸 알아채고 앞에서부터 250명을 자동으로 읽어 다시 골라요 · 아래 버튼은 다시 읽을 때만</small></li></ol>'
       + '<button type="button" class="ra-pull" data-rcpull' + (busy ? ' disabled' : '') + '>' + (busy ? '읽는 중…' : D ? '🔄 다시 읽기 (최대 250명)' : '📥 FM 검색 결과 깊게 읽기 (최대 250명)') + '</button>'
-      + '<h4 class="sc-h4">FM 선수 검색에 넣을 조건<small>이렇게 걸러 두고 위 버튼을 누르세요</small></h4><ol class="ra-guide">' + guide.map(function (g) { return '<li><span>' + esc(g[0]) + '</span><b>' + esc(g[1]) + '</b></li>'; }).join('') + '</ol>'
+
       + (lab ? '<div class="ra-lab"><button type="button" class="ghost" data-rcfill' + (F && F.state === 'sending' ? ' disabled' : '') + '>🧪 이 조건을 FM 검색에 넣기</button><small>' + (!F ? '실험 기능 · 응답이 없으면 8초 뒤 멈춰요' : F.state === 'sending' ? 'FM에 보내는 중…' : F.state === 'notready' ? '아직 이 FM 버전의 검색 화면 조작을 배우는 중이에요 · 위 조건을 FM에 직접 넣어 주세요' : F.state === 'timeout' ? 'FM이 8초 안에 답하지 않아 멈췄어요 · 직접 넣어 주세요' : F.state === 'queued' ? 'FM에 넣었어요 · 결과를 읽으려면 위 버튼' : '보내지 못했어요 · 직접 넣어 주세요') + '</small></div>'
         : '<p class="ra-labn">⚙ 설정 › 🧪 실험 기능에서 <b>조건을 FM 검색에 자동으로 넣기</b>를 켤 수 있어요 (기본 꺼짐)</p>')
       + '<p class="ra-safe">읽기만 해요 · FM의 검색·명단은 바꾸지 않아요 · 숨은 능력치는 읽지 않아요 · 경기 중에는 기다렸다 읽어요</p></div>';
@@ -176,8 +193,8 @@
     if (!n) return p + ' 후보가 아직 없어요. FM에서 ' + p + ' 포지션으로 선수 검색을 한 뒤 <b>FM 검색 결과 깊게 읽기</b>를 눌러 주세요.';
     if (!top) return p + ' 후보 ' + n + '명을 다 봤는데 조건에 딱 맞는 선수가 없어요. <b>필수</b> 조건을 하나 빼 볼까요?';
     var w = top.why.filter(function (x) { return x[0] === 't'; }).slice(0, 2).map(function (x) { return x[1].replace(/ \d+$/, ''); });
-    return p + ' 후보 <b>' + n + '명</b>을 살펴봤고 조건에 맞는 선수는 <b>' + rows.length + '명</b>이에요. 1순위는 <b>' + esc(top.pl.name) + '</b>' + (top.pl.age ? ' (' + top.pl.age + '세' + (top.pl.club ? ', ' + esc(top.pl.club) : '') + ')' : '') + (w.length ? ' · 돋보이는 점: ' + esc(w.join(', ')) : '') + '.'
-      + (!S.scDeep ? ' FM 검색 결과를 깊게 읽으면 더 넓게 볼 수 있어요.' : '');
+    return 'FM 화면에 나온 ' + p + ' 후보 <b>' + n + '명</b>을 살펴봤고 조건에 맞는 선수는 <b>' + rows.length + '명</b>이에요. 1순위는 <b>' + esc(top.pl.name) + '</b>' + (top.pl.age ? ' (' + top.pl.age + '세' + (top.pl.club ? ', ' + esc(top.pl.club) : '') + ')' : '') + (w.length ? ' · 돋보이는 점: ' + esc(w.join(', ')) : '') + '.'
+      + '';
   }
   function stats(pl) {
     var r = pl.raw, m = pl.months;
@@ -192,33 +209,67 @@
       + (rec ? '<p class="ra-scout">🔭 FM 스카우트: ' + esc(rec) + '</p>' : '')
       + '<div class="sq-act"><button type="button" class="' + (inCmp ? 'on' : '') + '" data-sqcmp="' + esc(pl.key) + '" title="비교">⚖️</button><button type="button" class="' + (b && b.st !== 'watch' ? 'on' : '') + '" data-sqboard="' + esc(pl.key) + '" title="영입 보드">📋</button></div></div>';
   }
+  var SRCN = [['list', '📋', '영입 명단', '#f59e0b'], ['scouted', '🔭', '스카우트 보고', '#22c55e'], ['focus', '🎯', '스카우트 집중', '#e879f9'], ['search', '🔍', 'FM 검색 결과', '#38bdf8']];
+  function scope(d, M2, q, n) {
+    var c = {}, pos = Y.SC_GKO[q.pos] || q.pos, D = S.scDeep;
+    M2.list.forEach(function (x) { if (x.groups.indexOf(q.pos) < 0) return; Object.keys(x.src || {}).forEach(function (k) { c[k] = (c[k] || 0) + 1; }); });
+    var sum = SRCN.reduce(function (t, s) { return t + (c[s[0]] || 0); }, 0) || 1;
+    return '<div class="ra-scope"><div class="ra-sc-h"><b>🔎 지금 찾은 범위</b><span>' + esc(pos) + ' <strong>' + n + '</strong>명</span><em>FM의 모든 선수가 아니라, FM 화면에 나온 선수 중에서 골라요</em><button type="button" class="ghost" data-rchelp>ⓘ 어디서 찾나요?</button></div>'
+      + '<div class="ra-sc-bar">' + SRCN.map(function (s) { var v = c[s[0]] || 0; return v ? '<i style="flex:' + v + ';background:' + s[3] + '" title="' + esc(s[2] + ' ' + v + '명') + '"></i>' : ''; }).join('') + (n ? '' : '<i class="none"></i>') + '</div>'
+      + '<div class="ra-sc-leg">' + SRCN.map(function (s) { var v = c[s[0]] || 0; return '<span class="' + (v ? '' : 'z') + '"><i style="background:' + s[3] + '"></i>' + s[1] + ' ' + s[2] + ' <b>' + v + '</b>' + (s[0] === 'search' && D ? ' <small>(FM 검색 ' + (D.total || '?') + '명 중 ' + D.read + '명 읽음)</small>' : '') + '</span>'; }).join('') + '</div></div>';
+  }
+  function narrow(d, q, rows, n) {
+    if (n >= 25 && rows.length >= 5) return '';
+    var pos = Y.SC_GKO[q.pos] || q.pos, D = S.scDeep;
+    return '<div class="ra-narrow"><b>⚠ 범위가 좁아요</b><p>' + esc(pos) + ' 후보를 <b>' + n + '명</b>만 보고 있어서 좋은 선수를 놓칠 수 있어요. ' + (D ? 'FM 검색 조건을 ' + esc(pos) + '에 맞게 바꾸고 다시 읽어 보세요.' : 'FM에서 ' + esc(pos) + ' 포지션으로 선수 검색을 하고 결과를 읽으면 수백 명 중에서 골라요.') + '</p>'
+      + '<div><button type="button" class="ra-pull sm" data-rcpull>📥 FM 검색 결과 읽기</button><button type="button" class="ghost" data-rcsteps>🧭 방법 보기</button></div></div>';
+  }
+  function help() {
+    return '<div class="ra-help"><button type="button" class="ra-hx" data-rchelp aria-label="닫기">✕</button><h4>ⓘ 비서는 어디서 선수를 찾나요?</h4>'
+      + '<ul><li><b>FM 화면에 이미 나온 선수만 봐요.</b> 📋 영입 명단 (최대 100명) · 🔭 스카우트 보고 (40명) · 🎯 스카우트 집중 추천 (60명) · 🔍 FM 선수 검색 결과 (평소 앞 60명, <em>깊게 읽기</em>로 250명)</li>'
+      + '<li><b>왜 FM 전체를 다 보지 않나요?</b> FM 선수는 수만 명이라 한꺼번에 읽으면 게임이 멈출 수 있어요. 그래서 넓게 찾는 건 FM 선수 검색에 맡기고, 야고비는 그 결과를 읽어서 골라요.</li>'
+      + '<li><b>잘 쓰는 법:</b> FM 선수 검색에 포지션·나이·이적 가치를 먼저 걸고, 정렬을 이적 가치나 평점 순으로 두면 앞쪽 250명 안에 좋은 후보가 거의 다 들어와요. 조건을 바꿨으면 <em>다시 읽기</em>를 눌러 주세요.</li>'
+      + '<li><b>점수는 보이는 정보로만:</b> FM에 보이는 능력치·기록·몸값만 써요. 스카우트가 아직 모르는 선수는 정보가 적어 점수가 낮게 나올 수 있어요. 숨은 능력치는 쓰지 않아요.</li></ul></div>';
+  }
+  function tutOn() { try { return localStorage.getItem('yagobi.rc.tut') !== '1'; } catch (e) { return false; } }
+  function tut() {
+    return '<div class="ra-tut"><div class="ra-tut-h"><b>👋 비서 추천은 이렇게 써요</b><small>FM 전체가 아니라 FM이 찾아 준 선수 중에서 골라요</small></div><div class="ra-tut-s">'
+      + [['1', '💬 말로 물어보기', '"빠른 윙어, 23세 이하, 예산 안" 처럼 적으면 조건 칩이 돼요'], ['2', '🔍 FM에서 검색', '비서가 알려 준 조건을 FM 선수 검색에 넣고 검색해요 · 그래야 수백 명 중에서 골라요'], ['3', '↩ 야고비로 돌아오기', 'FM 검색이 바뀐 걸 알아채고 <b>자동으로 읽어서</b> TOP 5를 다시 골라요 · 누를 버튼 없어요'], ['4', '🏅 TOP 5 확인', '이유와 몸값·계약을 보고 ⚖️ 비교나 📋 영입 보드로 보내요']].map(function (x) { return '<div><i>' + x[0] + '</i><b>' + x[1] + '</b><small>' + x[2] + '</small></div>'; }).join('')
+      + '</div><div class="ra-tut-f"><button type="button" class="ghost" data-rchelp>ⓘ 자세히</button><button type="button" class="aip-go" data-rctut>알겠어요</button></div></div>';
+  }
   function tab(d, M) {
     var SQ = Y.mods.search;
     if (!SQ) { Y.loadMod('search', function () { redraw(); }); return '<div class="card"><p class="empty">비서가 검색 엔진을 준비하는 중이에요…</p></div>'; }
     if (!S.rcSeen) { S.rcSeen = 1; api('GET').then(function (j) { if (j && j.state && j.state !== 'idle') { take(j); if (j.state === 'wait' || j.state === 'reading') watch(); redraw(); } }); }
     var q = Q();
+    autoRead(d);
     // every source except the 📼 old records (their values can be weeks old), whatever the 출처 bar says
     var M2 = {}; for (var k in M) M2[k] = M[k];
     M2.list = (M.pool || []).filter(function (x) { return !(x.src && x.src.mem && Object.keys(x.src).length === 1); });
     var rows = SQ.run(d, M2, q), n = M2.list.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; }).length;
     var st = S.scS || Y.scStore(d), board = st.board || {}, cmp = S.scCmp || [], more = S.scMore, rest = rows.slice(5, more ? 40 : 15);
     var right = '<div class="card ra-res"><h3>🏅 비서 추천 TOP 5<small>' + rows.length + ' / ' + n + '명 · 보이는 능력치와 기록으로만</small></h3>'
+      + scope(d, M2, q, n) + (S.rcHelp ? help() : '') + narrow(d, q, rows, n)
       + '<p class="ra-say">' + say(d, q, rows, n) + '</p>'
       + (rows.length ? '<div class="ra-tops">' + rows.slice(0, 5).map(function (r, i) { return topCard(d, r, i, board, cmp); }).join('') + '</div>' : '')
       + (rest.length ? '<h4 class="sc-h4">그다음 후보<small>' + (rows.length - 5) + '명</small></h4><div class="ra-rest">' + rest.map(function (r, i) { var pl = r.pl; return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 6) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><span class="sq-why">' + r.why.slice(0, 2).map(function (w) { return '<em class="' + w[0] + '">' + esc(w[1]) + '</em>'; }).join('') + '</span><div class="sc-num"><small>' + esc(Y.scMoneyText(pl)) + '</small></div><div class="sc-tot"><b class="' + Y.scVerdict(r.score)[1] + '">' + Math.round(r.score) + '</b></div></div>'; }).join('')
         + (rows.length > 15 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + Math.min(25, rows.length - 15) + '명)') + '</button>' : '') + '</div>' : '')
       + '</div>';
-    return '<div class="cols sc-cols ra-cols"><div class="stack">' + askCard(d, q) + readCard(d, M2, q) + '</div><div class="stack">' + right + '</div></div>';
+    return '<div class="ra-wrap">' + (tutOn() ? tut() : '') + '<div class="cols sc-cols ra-cols"><div class="stack">' + askCard(d, q) + readCard(d, M2, q) + '</div><div class="stack">' + right + '</div></div></div>';
   }
 
-  function inRec(e) { var v = document.getElementById('view-scout'); return v && e.target.closest && v.contains(e.target) && e.target.closest('.ra-cols'); }
-  function go(text) { var d = S.data; if (!d) return; if (parse(d, text)) redraw(); }
+  function inRec(e) { var v = document.getElementById('view-scout'); return v && e.target.closest && v.contains(e.target) && e.target.closest('.ra-wrap'); }
+  function go(text) { var d = S.data; if (!d) return; if (parse(d, text)) { S.rcAsked = 1; redraw(); } }
   document.addEventListener('click', function (e) {
     if (!inRec(e) || !S.data) return;
     var b, q = Q();
     if (e.target.closest('[data-rcgo]')) { var inp = document.querySelector('[data-rcq]'); go(inp && inp.value); return; }
     if ((b = e.target.closest('[data-rcex]'))) { go(b.getAttribute('data-rcex')); return; }
     if (e.target.closest('[data-rcpull]')) { ask(); return; }
+    if (e.target.closest('[data-rccopy]')) { copyGuide(S.data); return; }
+    if (e.target.closest('[data-rchelp]')) { S.rcHelp = !S.rcHelp; redraw(); return; }
+    if (e.target.closest('[data-rctut]')) { try { localStorage.setItem('yagobi.rc.tut', '1'); } catch (x) { } redraw(); return; }
+    if (e.target.closest('[data-rcsteps]')) { var rd = document.querySelector('.ra-read'); if (rd) { rd.scrollIntoView({ behavior: 'smooth', block: 'start' }); rd.classList.add('ra-flash'); setTimeout(function () { rd.classList.remove('ra-flash'); }, 1600); } return; }
     if (e.target.closest('[data-rcfill]')) { filterSend(S.data); return; }
     if ((b = e.target.closest('[data-rcx]'))) {
       var k = b.getAttribute('data-rcx');
