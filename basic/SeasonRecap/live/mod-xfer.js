@@ -113,7 +113,7 @@
   }
   function aiSlot(d, h) {
     if (Y.xferAI && Y.xferAI.button) { try { return Y.xferAI.button(d, h); } catch (e) { } }
-    return '<span>🤖 <b>비서에게 물어보기</b> · “' + esc(h.k) + ', 23세 이하, £10M 이하” 처럼 말로 물으면 FM 전체에서 골라 와요</span><em>다음 업데이트</em>';
+    return '<span>🤖 <b>비서에게 물어보기</b> · “' + esc(h.k) + ', 23세 이하, £10M 이하” 처럼 말로 물으면 FM 검색 결과에서 골라 와요</span><em>다음 업데이트</em>';
   }
   function pipe(d) {
     var S = store(d), M = model(d), by = {}; (M && M.pool || M && M.list || []).forEach(function (x) { by[x.key] = x; });
@@ -153,7 +153,7 @@
     if ((b = t.closest('[data-xfgo]'))) { goScout(b.getAttribute('data-xfgo')); return; }
     if ((b = t.closest('[data-xfhub]'))) { Y.navGo(b.getAttribute('data-xfhub')); return; }
   });
-  function tick(d) { if (!d || !d.club) return; S0.d = d; ensureView(); if (Y.state && Y.state.view === 'xfer') paint(); findReg(); }
+  function tick(d) { if (!d || !d.club) return; S0.d = d; ensureView(); if (!S0.rl) { S0.rl = 1; try { Y.loadMod && Y.loadMod('recruit', function () { if (Y.state && Y.state.view === 'xfer') paint(); }); } catch (e) { } } if (Y.state && Y.state.view === 'xfer') paint(); findReg(); }
   var fr = false;
   function findReg() { if (fr || !Y.find) return; fr = true; Y.find.add(function (d) { return holes(d).slice(0, 4).map(function (h) { return { g: '바로 하기', icon: '🎯', t: h.k + ' 추천 후보 보기', s: '영입 센터 · ' + h.why.join(' · '), k: '영입 추천 후보 ' + h.k, go: function () { UI.need = h.k; Y.navGo('xfer'); paint(); } }; }); }); }
 
