@@ -3238,6 +3238,18 @@
   // Space = 다음/확인, Esc = 모두 닫기.
   function pmStyle() { try { var v = localStorage.getItem('yagobi.pmstyle'); return v === 'box' || v === 'each' ? v : 'sum'; } catch (e) { return 'sum'; } }
   function pmQuiet() { try { return localStorage.getItem('yagobi.pmquiet') === 'quiet'; } catch (e) { return false; } }
+  // has-free-v1: body classes instead of body:has() (that re-checked all styles on every DOM change)
+  (function () {
+    var on = 0, seen = typeof WeakSet === 'function' ? new WeakSet() : null, poll = 0;
+    function sync() { try { var b = document.body; if (!b) return; var c = !!document.querySelector('.celebrate:not(.out), .wn-ov'), p = !!document.querySelector('.packpop'), cp = p && !!document.querySelector('.celebrate.packpop');
+      if (b.classList.contains('hs-celeb') !== c) b.classList.toggle('hs-celeb', c); if (b.classList.contains('hs-pack') !== p) b.classList.toggle('hs-pack', p); if (b.classList.contains('hs-cpack') !== cp) b.classList.toggle('hs-cpack', cp);
+      on = c || p; if (on && !poll) poll = setInterval(sync, 400); else if (!on && poll) { clearInterval(poll); poll = 0; } } catch (e) { } }
+    var boxMo = new MutationObserver(sync);   // a box's own class (.out) and what moves inside it (a pack into the summary)
+    function watch(n) { if (!n || n.nodeType !== 1 || !n.classList) return; if (!(n.classList.contains('celebrate') || n.classList.contains('wn-ov') || n.classList.contains('packpop'))) return; if (seen) { if (seen.has(n)) return; seen.add(n); } boxMo.observe(n, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }); }
+    function start() { if (!document.body) return; new MutationObserver(function (rs) { var hit = 0; rs.forEach(function (r) { [].forEach.call(r.addedNodes, function (n) { if (n.nodeType === 1 && n.classList && (n.classList.contains('celebrate') || n.classList.contains('wn-ov') || n.classList.contains('packpop'))) { watch(n); hit = 1; } }); [].forEach.call(r.removedNodes, function (n) { if (n.nodeType === 1) hit = 1; }); }); if (hit) sync(); }).observe(document.body, { childList: true });
+      [].forEach.call(document.querySelectorAll('.celebrate, .wn-ov, .packpop'), watch); sync(); }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  })();
   function pmIsPack(x) { return !!(x && (x.kind === 'pack' || (x.custom && x.custom.classList && x.custom.classList.contains('packpop')))); }
   function pmPackFirst() { if (pmIsPack(celebrateQueue[0])) return; for (var i = 1; i < celebrateQueue.length; i++) if (pmIsPack(celebrateQueue[i])) { celebrateQueue.unshift(celebrateQueue.splice(i, 1)[0]); return; } }
   // the card pack is built ~3.5 s after the final whistle (packQueue, card thread PR #90): other notices wait up to 6 s for it
