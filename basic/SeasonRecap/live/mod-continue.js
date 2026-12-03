@@ -524,7 +524,7 @@
       if (!ov || ov.querySelector('.ycs-sec') || ov.classList.contains('dg-ov')) return;
       // v5.19 설정 hub: its own ▶ 진행 section has a slot; the switches go in as tiles and the hub recounts.
       var slot = ov.querySelector('.st-cont-slot');
-      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st'); slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
+      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st'); if (wonly()) { var sh = ov.querySelector('#st-cont .st-sh'); if (sh) { var h3 = sh.querySelector('h3'), sm = sh.querySelector('small'); if (h3) h3.textContent = '👀 FM 진행'; if (sm) sm.textContent = 'FM에서 직접 진행할 때 날짜 · 멈춤 · 새 메시지를 보여줘요'; } } slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
       var box = ov.querySelector('.ns-box'); if (!box) return;
       var h = [].filter.call(box.querySelectorAll('h3'), function (x) { return /선수 정보/.test(x.textContent); })[0] || box.querySelector('.ns-tip');
       var sec = document.createElement('div'); sec.className = 'ycs-sec';
