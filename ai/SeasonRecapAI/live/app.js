@@ -5632,8 +5632,10 @@
     return '<div class="card yach"><h3>Yagobi 업적<small>' + n + ' / ' + yAch.length + ' · 분류를 누르면 펼쳐져요 · 숨겨진 업적은 달성하면 공개</small></h3>' + body + '</div>';
   }
   document.addEventListener('toggle', function (e) {
-    var t = e.target; if (!t || !t.getAttribute || !t.getAttribute('data-yasec')) return;
-    var o = loadJson('yagobi.yachOpen', null) || {}; o[t.getAttribute('data-yasec')] = t.open ? 1 : 0; saveJson('yagobi.yachOpen', o);
+    var t = e.target; if (!t || !t.getAttribute) return;
+    var f = t.getAttribute('data-fold'), k = f ? 'yagobi.' + f.slice(0, f.indexOf(':')) : t.getAttribute('data-yasec') ? 'yagobi.yachOpen' : '', id = f ? f.slice(f.indexOf(':') + 1) : t.getAttribute('data-yasec');
+    if (!k) return;
+    var o = loadJson(k, null) || {}; o[id] = t.open ? 1 : 0; saveJson(k, o);
   }, true);
 
 
@@ -10091,16 +10093,21 @@
       var rows = Object.keys(byP).map(function (n) { var l = byP[n]; return { n: n, l: l, sc: l.reduce(function (t, c) { return t + Math.pow(2, CARD_T[c.t].rar); }, 0) }; }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 20);
       html += '<div class="card"><h3>👥 선수별 컬렉션<small>귀한 카드가 많을수록 위로 · 상위 20명</small></h3>' + (rows.length ? rows.map(function (r) {
         var sorted = r.l.slice().sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || b.ovr - a.ovr; });
-        return '<div class="cd-prow"><div class="cd-pwho">' + faceHtml(sorted[0].id, r.n, 'face') + '<b>' + esc(r.n) + '</b><small>' + r.l.length + '장 · 최고 ' + RAR[CARD_T[sorted[0].t].rar][0] + '</small></div><div class="cd-pcards">' + sorted.slice(0, 8).map(function (c) { return cardHtml(c, S, { small: true }); }).join('') + (sorted.length > 8 ? '<span class="cd-plus">+' + (sorted.length - 8) + '</span>' : '') + '</div></div>';
+        return '<div class="cd-prow"><div class="cd-pwho">' + faceHtml(sorted[0].id, r.n, 'face') + '<b>' + esc(r.n) + '</b><small>' + r.l.length + '장 · 최고 ' + RAR[CARD_T[sorted[0].t].rar][0] + '</small></div><div class="cd-pcards">' + (sorted.length > 4 ? '<span class="cd-plus cd-plus4">+' + (sorted.length - 4) + '</span>' : '') + sorted.slice(0, 8).map(function (c) { return cardHtml(c, S, { small: true }); }).join('') + (sorted.length > 8 ? '<span class="cd-plus">+' + (sorted.length - 8) + '</span>' : '') + '</div></div>';
       }).join('') : '<p class="empty">아직 카드가 없어요.</p>') + '</div>';
     } else {
       var groups = {}; CARD_ORDER.forEach(function (t) { (groups[CARD_T[t].g] = groups[CARD_T[t].g] || []).push(t); });
-      html += Object.keys(groups).map(function (g) {
-        return '<div class="card"><h3>📖 ' + esc(g) + '<small>' + groups[g].filter(function (t) { return types[t]; }).length + ' / ' + groups[g].length + '종</small></h3><div class="cd-dex">' + groups[g].map(function (t) {
+      // page-tidy (jacob 12-04 "카테고리 폴더로"): one folder per group, collected first, open state remembered.
+      var dxOpen = loadJson('yagobi.dexOpen', null) || {};
+      html += '<div class="card yach cdfold"><h3>📖 카드 도감<small>분류를 누르면 펼쳐져요</small></h3>' + Object.keys(groups).map(function (g, gi) {
+        var L = groups[g].map(function (t, i) { var n = cnt(function (c) { return c.t === t; }); return { t: t, i: i, k: n ? 0 : CARD_T[t].hidden ? 2 : 1 }; }).sort(function (a, b) { return a.k - b.k || a.i - b.i; }).map(function (o) { return o.t; });
+        var gotL = L.filter(function (t) { return types[t]; }), pc = Math.round(gotL.length * 100 / L.length);
+        return '<details class="ya-sec" data-fold="dexOpen:' + esc(g) + '"' + (dxOpen[g] || (gi === 0 && dxOpen[g] == null) ? ' open' : '') + '><summary><span class="ya-ic">📖</span><b>' + esc(g) + '</b><span class="ya-n"><em>' + gotL.length + '</em> / ' + L.length + '</span><span class="ya-bar"><i style="width:' + pc + '%"></i></span>'
+          + '<span class="ya-last">' + gotL.slice(0, 3).map(function (t) { return '<u>' + esc(CARD_T[t].icon + ' ' + CARD_T[t].ko) + '</u>'; }).join('') + '</span><span class="ya-chev">›</span></summary><div class="cd-dex">' + L.map(function (t) {
           var T = CARD_T[t], n = cnt(function (c) { return c.t === t; }), lock = !n && T.hidden;
-          return '<div class="cd-dx r' + T.rar + (n ? ' got' : '') + '"><i>' + (lock ? '❔' : T.icon) + '</i><div><b>' + (lock ? '???' : esc(T.ko)) + '</b><small>' + (lock ? '숨겨진 카드 · 조건 비밀' : esc(T.how)) + '</small></div><em><i class="rg g' + T.rar + '">◆</i> ' + RAR[T.rar][0] + '<br>' + (n ? n + '번 받음' : '미획득') + '</em></div>';
-        }).join('') + '</div></div>';
-      }).join('');
+          return '<div class="cd-dx r' + T.rar + (n ? ' got' : '') + (lock ? ' secret' : '') + '"><i>' + (lock ? '❔' : T.icon) + '</i><div><b>' + (lock ? '???' : esc(T.ko)) + '</b>' + (lock ? '' : '<small>' + esc(T.how) + '</small>') + '</div><em><i class="rg g' + T.rar + '">◆</i> ' + RAR[T.rar][0] + '<br>' + (n ? n + '번 받음' : '미획득') + '</em></div>';
+        }).join('') + '</div></details>';
+      }).join('') + '</div>';
     }
     setView(v, html);
   }
