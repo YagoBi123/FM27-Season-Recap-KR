@@ -46,29 +46,13 @@ namespace YagobiSubSpy
                 events.Register<EventToPlugin>(_owner, DelegateSupport.ConvertDelegate<Il2CppSystem.Action<EventToPlugin>>(new Action<EventToPlugin>(OnToPlugin)));
                 try { events.Register<FM.UI.SwapPlayersEvent>(_owner, DelegateSupport.ConvertDelegate<Il2CppSystem.Action<FM.UI.SwapPlayersEvent>>(new Action<FM.UI.SwapPlayersEvent>(OnSwap))); Write("swap listener on"); }
                 catch (Exception e) { Write("swap listener failed: " + e.Message); }
-                Listen<FM.UI.ToggleTacticalTweakEvent>(events, e => "UI ToggleTacticalTweak tweak=" + SafeTweak(e.Tweak) + " target=" + Ref(e.Target));
-                Listen<FM.UI.QuickChangeTacticInstructionEvent>(events, e => "UI QuickChangeTacticInstruction dir=" + e.Direction + " handler=" + Ref(e.TargetHandler) + " data=" + Describe(e.Data));
-                Listen<FM.UI.TouchlineShoutEvent>(events, e => "UI TouchlineShout target=" + Ref(e.Target) + " data=" + Describe(e.Data));
-                Listen<FM.UI.TouchlineShoutMenuEvent>(events, e => "UI TouchlineShoutMenu");
-                Listen<FM.UI.ModifyTacticEvent>(events, e => "UI ModifyTactic");
-                Listen<FM.UI.RevertPlayerInstructionsEvent>(events, e => "UI RevertPlayerInstructions");
-                SetSpy.Install();
                 _registered = true;
-                Write("listening (spy v4: talk/shout/tweak windows)");
-                DumpNames();
+                Write("listening");
             }
             catch (Exception e) { _registered = true; Write("failed: " + e); }
         }
 
-        private static void Listen<T>(EventSubsystem events, Func<T, string> text) where T : Il2CppSystem.Object
-        {
-            try { events.Register<T>(_owner, DelegateSupport.ConvertDelegate<Il2CppSystem.Action<T>>(new Action<T>(e => { try { Write(text(e)); } catch (Exception x) { Write(typeof(T).Name + " read failed " + x.Message); } }))); Write(typeof(T).Name + " listener on"); }
-            catch (Exception e) { Write(typeof(T).Name + " listener failed: " + e.Message); }
-        }
-        private static string Ref(Il2CppSystem.Object o) { try { var r = o?.TryCast<SI.Interop.InteropReference>(); return r == null ? (o == null ? "null" : o.GetIl2CppType().Name) : r.GetIl2CppType().Name + "[" + r.GetPersistentIdentity() + "]"; } catch (Exception) { return "?"; } }
-        private static string SafeTweak(FM.UI.TacticalTweakEntry t) { try { return t == null ? "null" : t.TweakID + "/" + t.Axis + "/" + t.Category; } catch (Exception) { return "?"; } }
-
-        internal static void Write(string line)
+        private static void Write(string line)
         {
             try
             {
@@ -102,7 +86,7 @@ namespace YagobiSubSpy
             {
                 uint id = (uint)evt.ID;
                 string name = evt.ID.ToString();
-                if (Seen.TryGetValue(name, out int n) && n > 200) return;
+                if (Seen.TryGetValue(name, out int n) && n > 40) return;
                 Seen[name] = n + 1;
                 var target = evt.Target;
                 string t = "null";
@@ -113,7 +97,7 @@ namespace YagobiSubSpy
             catch (Exception e) { Write("event read failed " + e.Message); }
         }
 
-        internal static string Describe(TypedValue v)
+        private static string Describe(TypedValue v)
         {
             string type = "?";
             try { var o = v.Get(); type = o == null ? "null" : o.GetIl2CppType().FullName; } catch (Exception) { }
@@ -132,28 +116,6 @@ namespace YagobiSubSpy
             return false;
         }
 
-        // Every bindable property name the game knows that may belong to in-match instructions or tweaks (names only).
-        private static void DumpNames()
-        {
-            try
-            {
-                var set = SI.Bindable.Reference.Core.IdentifierSet<SI.Bindable.Reference.Core.PropertyIdentifierSet, SI.Bindable.Reference.Core.PropertyID, SI.Bindable.Reference.Core.PropertyIDInfo>.Instance;
-                var map = set?.m_idToInfo;
-                if (map == null) { Write("names: none"); return; }
-                var rx = new System.Text.RegularExpressions.Regex("talk|tone|statement|reaction|gesture|speak|shout|tweak|touchline", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                var list = new System.Collections.Generic.List<string>();
-                var e = map.GetEnumerator();
-                while (e.MoveNext())
-                {
-                    var info = e.Current.Value; string n = info?.Name;
-                    if (n != null && rx.IsMatch(n) && !IsHidden(n)) list.Add(n + "=" + e.Current.Key);
-                }
-                list.Sort(StringComparer.Ordinal);
-                Write("names " + list.Count + " of " + map.Count + ": " + string.Join(", ", list));
-            }
-            catch (Exception x) { Write("names failed " + x.Message); }
-        }
-
         private static string NameOf(uint id)
         {
             try { return SI.Bindable.Bindings.Node.s_propertyIdentifierSet?.GetInfo(id)?.Name ?? ("#" + id); } catch (Exception) { return "#" + id; }
@@ -163,12 +125,9 @@ namespace YagobiSubSpy
         {
             try
             {
-                var obj = value?.Get();
-                Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue> dictionary = null;
-                var dynamic = obj?.TryCast<SI.Bindable.DynamicReference>();
-                if (dynamic != null) dictionary = dynamic.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>();
-                else { var rec = obj?.TryCast<SI.Core.Record>(); if (rec != null) dictionary = rec.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>(); }
-                if (dictionary == null) return "";
+                var dynamic = value?.Get()?.TryCast<SI.Bindable.DynamicReference>();
+                if (dynamic == null) return "";
+                var dictionary = dynamic.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>();
                 int count = dictionary.Count;
                 if (count == 0 || count > 80) return "{" + count + "}";
                 var keys = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<uint>(count);
@@ -185,7 +144,7 @@ namespace YagobiSubSpy
                     try { text = field.AsString(); } catch (Exception) { }
                     if (text != null && text.Length > 60) text = text.Substring(0, 60);
                     sb.Append(name).Append('=').Append(type).Append(':').Append(text);
-                    if (depth < 3 && (type == "DynamicReference" || type == "Record")) sb.Append(Dump(field, depth + 1));
+                    if (depth < 2 && type == "DynamicReference") sb.Append(Dump(field, depth + 1));
                     else if (type != null && type.EndsWith("Reference"))
                     {
                         try { var r = field.Get().TryCast<SI.Interop.InteropReference>(); if (r != null) sb.Append('[').Append(r.GetPersistentIdentity()).Append(']'); } catch (Exception) { }
@@ -195,49 +154,6 @@ namespace YagobiSubSpy
                 return sb.Append('}').ToString();
             }
             catch (Exception e) { return "{dump failed " + e.Message + "}"; }
-        }
-    }
-
-    /// <summary>TEST ONLY: logs the game's own binding writes whose path looks like tactics (instructions, tweaks, shouts, talks).</summary>
-    internal static class SetSpy
-    {
-        private static readonly System.Text.RegularExpressions.Regex Rx = new("tweak|instruction|tackl|shout|mentalit|pending|formation|role|talk|duty", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        private static readonly HashSet<string> Done = new();
-        private static readonly System.Text.RegularExpressions.Regex Hot = new("TeamTalk|Talk|Touchline|Shout|Tweak|Tone|Statement", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        private static readonly System.Text.RegularExpressions.Regex Noise = new("CanSelect(Previous|Next)|styling|show(ip|oop)player|\\.Competition$|TileInteraction|Hover|Focus|Animat|Scroll|Tooltip", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        private static System.DateTime _until = System.DateTime.MinValue;
-        private static int _count;
-        public static void Install()
-        {
-            try
-            {
-                var h = new HarmonyLib.Harmony("fm27.yagobi.subspy.set");
-                var m = HarmonyLib.AccessTools.Method(typeof(SI.Bindable.Bindings), "Set", new[] { typeof(SI.Bindable.Bindings.Key).MakeByRefType(), typeof(TypedValue), typeof(SI.Bindable.Bindings.SetFlags) });
-                h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(SetSpy).GetMethod(nameof(Prefix))));
-                SpyBehaviour.Write("set spy on");
-            }
-            catch (Exception e) { SpyBehaviour.Write("set spy failed: " + e.Message); }
-        }
-        public static void Prefix(SI.Bindable.Bindings __instance, ref SI.Bindable.Bindings.Key __0, TypedValue __1)
-        {
-            if (_count > 12000) return;
-            try
-            {
-                string path = __instance.GetPathDebug(ref __0);
-                if (path == null || path.IndexOf("Yagobi", StringComparison.Ordinal) >= 0 || Noise.IsMatch(path)) return;
-                // v4: a team-talk / shout / tweak write opens a 5 s window in which every other write is logged too
-                // (the chosen tone and line live under names we do not know yet).
-                bool hot = Hot.IsMatch(path);
-                if (hot) _until = System.DateTime.UtcNow.AddSeconds(5);
-                if (!hot && !Rx.IsMatch(path) && System.DateTime.UtcNow > _until) return;
-                string val = __1 == null ? "null" : SpyBehaviour.Describe(__1);
-                string line = path + " = " + val;
-                if (line.Length > 1500) line = line.Substring(0, 1500);
-                if (!Done.Add(line)) return;
-                _count++;
-                SpyBehaviour.Write("SET " + line);
-            }
-            catch (Exception) { }
         }
     }
 }
