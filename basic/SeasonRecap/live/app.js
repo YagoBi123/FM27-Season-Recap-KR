@@ -16596,7 +16596,7 @@
   function mcPreviewCard(d) {
     try {
       var m0 = d && d.liveMatch && d.liveMatch.match; if (m0 && m0.live) return matchCentreCard(d, true);
-      var S = state.mcS || mcStore(d), r = ((S && S.list) || []).filter(function (x) { return x && x.home && x.away && ((x.hMen || []).length || (x.aMen || []).length); })[0]; if (!r) return '';
+      var S = state.mcS || mcStore(d), r = ((S && S.list) || []).concat((S && S.later) || []).filter(function (x) { return x && x.home && x.away && ((x.hMen || []).length || (x.aMen || []).length); }).sort(function (a, b) { return String(b.date || '') < String(a.date || '') ? -1 : String(b.date || '') > String(a.date || '') ? 1 : 0; })[0]; if (!r) return '';  // the newest match, also from the 'later' list (cards hidden until shown)
       var m = {}; Object.keys(r).forEach(function (k) { if (k !== 'pts' && k !== 'ev' && k !== 'id') m[k] = r[k]; });
       var pts = (r.pts || []).slice(), last = pts[pts.length - 1], t = last && last.t ? Math.min(90, last.t) : 90;
       m.live = true; m.done = false; m.time = t + "'";
