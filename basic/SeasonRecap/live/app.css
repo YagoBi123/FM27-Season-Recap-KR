@@ -9543,3 +9543,37 @@ html[data-theme="light"] select optgroup { color: #465163; }
 html[data-theme="light"] select option:checked { background-color: #dbe4f3; color: #111827; }
 .trn-band select option { color: #e8edf5; }
 html[data-theme="light"] .trn-band select option { color: #111827; }
+
+/* jacob 12-04: 선수단 시즌 베스트 11: twelve compact leader boards beside the pitch, smaller dots, smaller cards, less dead grass. */
+.pitch-side .leaders.lx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; align-items: start; }
+.lx-b { padding: 8px 10px 5px; }
+.lx-b h4 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 3px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.lx-b h4 .lead-all { margin: 0; padding: 0 2px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.lx-b .lrow { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 7px; padding: 3px 0; border-bottom: 0; border-top: 0; }
+.lx-b .lrow + .lrow { border-top: 1px solid var(--hair); }
+.lx-b .lrow .face, .lx-b .lrow .initials { width: 22px; height: 22px; font-size: 9px; border-width: 1px; }
+.lx-b .who { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.lx-b .who b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-b .who em { font-size: 10.5px; flex: none; }
+.lx-b .lrow > b { min-width: 0; font-size: 12.5px; text-align: right; }
+.lx-b .lp { height: 20px; min-width: 26px; padding: 0 7px; font-size: 12px; }
+.lx-b .rt { padding: 2px 7px; font-size: 12px; }
+.lx-b.warn h4 { color: #fbbf24; } .lx-b .dn { color: #f87171; }
+html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="light"] .lx-b .dn { color: #c0392b; }
+@media (max-width: 1100px) { .pitch-side .leaders.lx { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .pitch-side .leaders.lx { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* dots 20% smaller, pitch shorter */
+.pitch-cols .pitch:not(.cardsmode) { min-height: 600px; padding: 16px 8px; }
+.pitch-cols .pitch:not(.cardsmode) .pp .pf .face, .pitch-cols .pitch:not(.cardsmode) .pp .pf .initials { width: 43px; height: 43px; font-size: 13px; }
+.pitch-cols .pitch:not(.cardsmode) .prow.xy { height: 92px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy.stagger { height: 124px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy.stagger .pp.deep { top: 38px; }
+.pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp { width: 88px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp b { max-width: 88px; font-size: 12px; }
+/* cards: smaller */
+/* cards: the top of the card only (rating, face, name, stars); the stat block is in the tooltip and the player sheet */
+.pitch-cols .pitch.cardsmode { --pk: .58; --ph: 172px; gap: 8px; padding: 12px 8px; }
+.pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 4px); }
+.pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 4px); }
+.pitch-cols .pitch.cardsmode .prow.xy.stagger .pp.deep { top: calc(var(--ph) * var(--pk) * .5); }
+.pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { height: calc(var(--ph) * var(--pk)); overflow: hidden; border-radius: 0 0 8px 8px; }
+.pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom > .ycard { box-shadow: none; }
+.pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+@media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .5; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .4; } }
