@@ -8750,7 +8750,7 @@
     return { seas: ss, ovr: ss.map(function (s0) { return seas[s0]; }), cards: had.length, best: best, lvmax: lvmax, kind: kind, champ: champ };
   }
   function byeHtml(c, S, opt) {
-    var B = byeInfo(c, S), lab = { leg: '레전드', ret: '은퇴', loan: /임대 보냄/.test(c.note || '') ? '임대' : '임대 끝', move: '고마웠어요' }[B.kind];
+    var B = byeInfo(c, S), lab = { leg: 'LEGEND', ret: 'RETIRED', loan: /임대 보냄/.test(c.note || '') ? 'ON LOAN' : 'LOAN END', move: 'THANK YOU' }[B.kind];
     var yr = function (s0) { return (String(s0).match(/\d{4}/) || [''])[0]; }, span = B.seas.length > 1 ? yr(B.seas[0]) + ' – ' + yr(B.seas[B.seas.length - 1]) : esc(B.seas[0] || c.sea || '');
     var sp = '';
     if (B.ovr.length >= 2) { var mn = Math.min.apply(null, B.ovr) - 2, mx = Math.max.apply(null, B.ovr) + 2, w = 120, h = 26; sp = '<svg class="fw-sp" viewBox="0 0 ' + w + ' ' + (h + 9) + '"><polyline points="' + B.ovr.map(function (v, i) { return (6 + i * (w - 12) / (B.ovr.length - 1)).toFixed(1) + ',' + (h - 3 - (v - mn) / Math.max(1, mx - mn) * (h - 8)).toFixed(1); }).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.8"/>' + B.ovr.map(function (v, i) { var cx = 6 + i * (w - 12) / (B.ovr.length - 1); return '<circle cx="' + cx.toFixed(1) + '" cy="' + (h - 3 - (v - mn) / Math.max(1, mx - mn) * (h - 8)).toFixed(1) + '" r="2.2" fill="currentColor"/><text x="' + cx.toFixed(1) + '" y="' + (h + 8) + '" font-size="7" text-anchor="middle" fill="currentColor">' + v + '</text>'; }).join('') + '</svg>'; }
