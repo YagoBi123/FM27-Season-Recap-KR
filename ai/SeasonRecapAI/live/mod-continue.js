@@ -34,6 +34,8 @@
     if (document.getElementById('ycont-css')) return;
     var st = document.createElement('style'); st.id = 'ycont-css';
     st.textContent = [
+      '.yct-lab{margin:2px 6px 6px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px}.yct-lab .yg-lab{margin-left:0}',
+      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:#d8b4fe;background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
       '.yct{display:inline-flex;align-items:center;gap:6px;margin-right:4px}',
       '.yct button{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:13.5px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
       '.yct button:hover{border-color:rgba(var(--acc-rgb),.7)}',
@@ -185,7 +187,7 @@
     var old = document.querySelector('.yct-menu'); if (old) { old.remove(); return; }
     var d = S.d, nx = next(d), t = cfg().target, opp = nx ? nx.opp + '전' : '다음 경기';
     var m = document.createElement('div'); m.className = 'yct-menu';
-    m.innerHTML = '<button type="button" data-t="matchday" class="' + (t === 'matchday' ? 'on' : '') + '">⏩<div>경기 날까지<small>' + esc(opp) + (nx ? ' · ' + esc(md(nx.date)) : '') + ' 아침에 멈춰요</small></div></button>'
+    m.innerHTML = '<p class="yct-lab">' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + ' FM 날짜 진행은 실험 기능이에요</p><button type="button" data-t="matchday" class="' + (t === 'matchday' ? 'on' : '') + '">⏩<div>경기 날까지<small>' + esc(opp) + (nx ? ' · ' + esc(md(nx.date)) : '') + ' 아침에 멈춰요</small></div></button>'
       + '<button type="button" data-t="eve" class="' + (t === 'eve' ? 'on' : '') + '">🌙<div>경기 전날까지<small>하루 전에 멈춰서 준비할 시간을 둬요</small></div></button>'
       + (fmOn() ? '<p class="yct-warn">⚠️ ' + esc(FM_TIP) + '</p>' : '')
       + '<div class="yct-sep"></div>' + optRows('yct');
@@ -406,7 +408,7 @@
       foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt">' + (!ok && (P.fmItem || fmTask) ? '<button type="button" class="yp-fm" data-ycp="fm" title="FM에서 바로 그 메시지(화면)를 열어요">' + YFMB + 'FM에서 처리하기</button>' : '') + (reason === '선발 명단 확인' ? '<button type="button" data-ycp="squad" title="컨디션·폼·출전 시간을 야고비 스쿼드에서 봐요">👥 스쿼드 보기</button>' : '') + '<button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
         + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
     }
-    p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
+    p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '</span><span class="yp-sp">'
       + '<button type="button" class="yp-ib" data-ycp="min" title="작게 접어요 (상태는 계속 보여요)">— 접기</button>'
       + (final ? '<button type="button" class="yp-ib" data-ycp="close" title="닫기">✕</button>'
         : '<button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸ 멈추기</button>')

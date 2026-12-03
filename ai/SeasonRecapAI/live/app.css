@@ -9078,6 +9078,10 @@ html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animat
   .msr2 .mrx-f, .msr2 .mrx-d .initials { width: 20px; height: 20px; }
   .msr2 .mrx-d b { font-size: 10px; }
 }
+/* 🧪 실험 (PR #70): badge on experimental features + bug warning under each experimental switch in 설정 */
+.st-box .ns-row.st-tog.st-labw small { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.st-labw small::after { content: "⚠ 아직 버그가 많아요. 켜면 경기나 진행이 멈추거나 제대로 안 될 수 있어요"; display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #f0b23c; }
+.yg-lab { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 16px; color: #d8b4fe; background: #a855f722; border: 1px solid #a855f766; white-space: nowrap; vertical-align: 1px; }
 /* v5.20 🧑‍💼 비서 추천 (AI 영입 추천) */
 .ra-cols { grid-template-columns: minmax(340px, 5fr) 7fr; align-items: start; }
 .ra-in { display: flex; gap: 6px; margin: 4px 0 8px; }
