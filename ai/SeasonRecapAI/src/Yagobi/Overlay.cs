@@ -157,7 +157,7 @@ namespace Yagobi
             if (_moving) return true;
             // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
             // it, so they hide while the Yagobi window is in front or popped up between clips (jacob: 야고비 위에 겹침).
-            if (!_altOn && !_drag && (MainUp || SelfFront()) && OverMain()) return false;
+            if (!_altOn && !_drag && (MainUp || SelfFront() || MainPinned()) && OverMain()) return false;   // ov-pin-v1: a pinned Yagobi window sits above FM without the focus
             if (!_gameOnly) return true;
             try
             {
@@ -456,6 +456,12 @@ namespace Yagobi
         {
             try { var m = Main; if (m == null || m.IsDisposed || !m.Visible || m.WindowState == FormWindowState.Minimized) return false; return m.Bounds.IntersectsWith(Bounds); }
             catch (Exception) { return true; }
+        }
+
+        private static bool MainPinned()
+        {
+            try { var m = Main; return m != null && !m.IsDisposed && m.Visible && m.TopMost && m.WindowState != FormWindowState.Minimized; }
+            catch (Exception) { return false; }
         }
 
         private static bool SelfFront()
