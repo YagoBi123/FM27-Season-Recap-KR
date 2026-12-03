@@ -7095,3 +7095,15 @@ html[data-theme="light"] .cr-mid b small.io.in { color: #15803d; } html[data-the
 .mtc-sb .bx.bxv-e:not(.scr) .bx-clk :is(b, span, small, i) { color: #fff !important; }
 .mtc-sb .bx.bxv-e:not(.scr) .bx-g, .mtc-sb .bx.bxv-e:not(.scr) .bx-g :is(span, i, small) { color: rgba(238,242,248,.78) !important; }
 .mtc-sb .bx.bxv-e:not(.scr) .bx-g b { color: #fff !important; }
+
+/* jacob 12-04: native dropdowns opened white (WebView2 default), so light optgroup labels were unreadable. Dark lists everywhere; the light theme gets light lists. */
+html:not([data-theme="light"]) select { color-scheme: dark; }
+select option, select optgroup { background-color: #161d2a; color: #e8edf5; }
+select optgroup { color: #9fb0c8; font-style: normal; font-weight: 700; }
+select option:checked { background-color: #2b3a55; color: #fff; }
+select option:disabled { color: #6b7a90; }
+html[data-theme="light"] select option, html[data-theme="light"] select optgroup { background-color: #fff; color: #111827; }
+html[data-theme="light"] select optgroup { color: #465163; }
+html[data-theme="light"] select option:checked { background-color: #dbe4f3; color: #111827; }
+.trn-band select option { color: #e8edf5; }
+html[data-theme="light"] .trn-band select option { color: #111827; }
