@@ -14,10 +14,11 @@ prepare:Done app:Done loader:Active firstrun:Pending sdk:Pending mod:Pending fin
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Active finish:Pending
   | 시즌 결산 모드 파일을 복사하고 있습니다.
   | BepInEx를 처음 설치했습니다. FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸릴 수 있습니다. 멈춘 게 아니니 기다려 주세요.
+  | BepInEx 검은 로그 창은 꺼 둔 채로 시작해요. (BepInEx\config\BepInEx.cfg 의 [Logging.Console] Enabled 로 바꿀 수 있어요.)
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Pending
   | 설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Active
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
   | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261203-134014.log
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261203-140940.log
