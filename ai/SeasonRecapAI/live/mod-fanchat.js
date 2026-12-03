@@ -601,7 +601,7 @@
       else if (shTitle() && chance(0.07)) { var tw = someone(); if (tw) C.q.push({ at: now, who: tw, tpl: rnd(SH_TL), x: {} }); }
       else burst(sit, {}, 1, 0);
       var base = c.speed === 'slow' ? [7000, 12000] : c.speed === 'fast' ? [900, 2200] : [3400, 7000];
-      C.nextIdle = now + rint(base[0], base[1]) * (s.paused && !C.seen.half ? 1.8 : 1) * (1 - C.hype * 0.45) * (C.bm ? 1 - 0.13 * C.bm.heat : 1);
+      C.nextIdle = now + rint(base[0], base[1]) * (s.paused && !C.seen.half ? 1.8 : 1) * (1 - C.hype * 0.45) * (C.bm ? 1 - 0.13 * C.bm.heat : 1) / crowdF();
     }
     if (C.over && !C.q.length && now - (C.overAt || (C.overAt = now)) > 60000) { stopTimer(); }
     // viewers wander, jump with the excitement
@@ -1209,6 +1209,8 @@
     return { f: f, lab: lab, r: r[0], rlab: r[1] };
   }
   function econGear() { var s = shop(), g = 0; if (s) shCat('gear').items.forEach(function (it) { if (s.own['gear.' + it[0]]) g += it[3]; }); return g; }
+  // v5.22 📢 관중 분위기 (mod-matchday): 조용 ×0.6 … 폭발 ×1.8 chat speed
+  function crowdF() { try { var c = Y.mday && Y.mday.crowd ? Y.mday.crowd() : null; return c && c.f > 0 ? c.f : 1; } catch (e) { return 1; } }
   function bigM(d) { try { var b = typeof Y.bigMatch === 'function' ? Y.bigMatch(d || (Y.state && Y.state.data)) : null; return b && b.heat ? b : null; } catch (e) { return null; } }
   // derby / title race / survival get a pay boost; finals, semis, play-offs and Europe already pay more through the cup factors, so only a little on top
   function bigPay(b) { if (!b) return 1; var own = /derby|title|survival/.test(b.kind); return own ? (b.heat >= 3 ? 1.5 : b.heat >= 2 ? 1.25 : 1.1) : (b.heat >= 3 ? 1.15 : 1.05); }

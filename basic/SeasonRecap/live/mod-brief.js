@@ -89,11 +89,11 @@
 
   // ── 진행 템포 ────────────────────────────────────────────
   var TEMPO = {
-    fast: { name: '빠른', icon: '⏩', note: '경기 뒤엔 3줄 띠만. 나머지는 메뉴 점으로', off: ['match', 'ach', 'walk', 'lab', 'paper', 'bigmatch', 'challenge'] },
+    fast: { name: '빠른', icon: '⏩', note: '경기 뒤엔 3줄 띠만. 나머지는 메뉴 점으로', off: ['match', 'ach', 'walk', 'lab', 'paper', 'bigmatch', 'challenge', 'program'] },
     normal: { name: '보통', icon: '▶️', note: '결과 팝업 · 카드 팩 · 업적 카드까지', off: ['walk', 'lab'] },
     deep: { name: '몰입', icon: '🎬', note: '팝업 · 연출 · 신문 · 데이터 카드 전부', off: [] }
   };
-  var POPK = ['match', 'ach', 'pack', 'walk', 'window', 'rewind', 'review', 'trophy', 'challenge', 'bigmatch', 'lab', 'paper'];
+  var POPK = ['match', 'ach', 'pack', 'walk', 'window', 'rewind', 'review', 'trophy', 'challenge', 'bigmatch', 'lab', 'paper', 'program'];
   function tempo() { try { return localStorage.getItem('yagobi.tempo') || ''; } catch (e) { return ''; } }
   function setPop(k, on) { try { if (k === 'ach') localStorage.setItem('yagobi.achpop', on ? 'on' : 'off'); else localStorage.setItem('yagobi.pop.' + k, on ? 'on' : 'off'); } catch (e) { } }
   function setTempo(t, quiet) {

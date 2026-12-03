@@ -224,7 +224,7 @@
   var ECSS = 'body[class*="ysk-engr-"] .bx{position:relative;overflow:visible}'
     + 'body[class*="ysk-engr-"] .bx::after{content:var(--ysk-engr,"");position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:pre;text-align:center;font:700 10.5px/1.55 inherit;letter-spacing:1.2px;color:#d8bf7d;padding:3px 12px;border:1px solid #6d5626;border-radius:4px;background:linear-gradient(90deg,rgba(20,16,8,.85),rgba(40,30,12,.92),rgba(20,16,8,.85));pointer-events:none;z-index:3}'
     + 'body.ysk-engr-cup .bx::after{border-color:#8a6d2a;color:#f0d68a}body.ysk-engr-unb .bx::after{border-color:#8fa6b6;color:#e4f0f8;background:linear-gradient(90deg,rgba(14,18,24,.85),rgba(30,40,50,.92),rgba(14,18,24,.85))}'
-    + 'body[class*="ysk-engr-"] .bx .bx-d{position:relative;overflow:hidden}body[class*="ysk-engr-"] .bx.md-sw .bx-d::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:50%;background:linear-gradient(100deg,transparent,rgba(255,248,214,.85),transparent);animation:mdSweep .8s ease-out 1 both;animation-delay:var(--mdsw,0ms);pointer-events:none}'
+    + 'body[class*="ysk-engr-"] .bx .bx-d{position:relative;overflow:hidden}body[class*="ysk-engr-"] .md-sw .bx .bx-d::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:50%;background:linear-gradient(100deg,transparent,rgba(255,248,214,.85),transparent);animation:mdSweep .8s ease-out 1 both;animation-delay:var(--mdsw,0ms);pointer-events:none}'
     + '@keyframes mdSweep{to{left:120%}}';
   if (!document.getElementById('shx-css')) { var st = document.createElement('style'); st.id = 'shx-css'; st.textContent = (OV ? '' : CSS) + ECSS; document.head.appendChild(st); }
   engrVar();
