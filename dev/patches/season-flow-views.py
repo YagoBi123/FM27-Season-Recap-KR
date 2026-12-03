@@ -1,6 +1,6 @@
 # Season-flow views (jacob 12-03: "A가좋은데 … 다넣고 알아서 바꾸라할까"): the dashboard's 시즌 흐름 card gets five views
-# switched from its top-right corner (흐름 = rank line + month W-D-L bars, default · 표 · 경기 · 막대 · 날씨 = the old weather
-# cards); the choice is remembered. The card also moves left of the 득점·도움·평점 TOP 3, and the next-match card's
+# switched from its top-right corner (흐름 = rank line + month W-D-L bars · 표 · 경기 · 막대 · 날씨 = the old weather cards, default since 12-03 03:51
+# ); the choice is remembered. The card also moves left of the 득점·도움·평점 TOP 3, and the next-match card's
 # "D-7 · 원정 …" line moves up beside its tabs.  Usage: python3 season-flow-views.py <path to app.js> (idempotent).
 import sys, re
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
@@ -24,7 +24,7 @@ rep(old_head, new_head)
 helpers = r'''
   // ---- Season-flow views (12-03). Same data as the weather row: month W-D-L, month-end league position, the league rounds.
   var SF_SUB = [['line', '흐름', '라운드별 순위 · 달마다 승-무-패'], ['tbl', '표', '달마다 순위 · 승-무-패 · 경기당 승점'], ['tile', '경기', '달마다 경기 하나하나'], ['bar', '막대', '달마다 경기당 승점 · 위 숫자 = 월말 순위'], ['wx', '날씨', '달마다 순위 · 날씨 · 승-무-패']];
-  function sfView() { var v = ''; try { v = localStorage.getItem('yagobi.sfView') || ''; } catch (e) { } return /^(line|tbl|tile|bar|wx)$/.test(v) ? v : 'line'; }
+  function sfView() { var v = ''; try { v = localStorage.getItem('yagobi.sfView') || ''; } catch (e) { } return /^(line|tbl|tile|bar|wx)$/.test(v) ? v : 'wx'; }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-sfset]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
