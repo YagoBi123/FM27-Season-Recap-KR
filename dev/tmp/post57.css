@@ -7738,3 +7738,10 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
 #ysk-shop .sd-eq p { margin: 0; color: var(--muted, #a9b6c9); font-size: 12.5px; }
 #ysk-shop .sd-eqs { display: flex; flex-wrap: wrap; gap: 6px; }
 #ysk-shop .sd-eqc { padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.25); font-size: 12px; white-space: nowrap; }
+/* v5.23 page-tidy 4: settings header — one title (no duplicate "설정" kicker) */
+.st-hd > .cb-kicker { display: none; }
+.st-hd > h2::before { content: '⚙️'; margin-right: 8px; }
+/* v5.23 page-tidy 4: player drawer contract — 3 short facts on row 1, the 2 long ones share row 2 (no empty third cell, no 6-line wraps) */
+.pd-sec > .pd-grid:has(> div:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pd-sec > .pd-grid:has(> div:nth-child(5):last-child) > div { grid-column: span 2; }
+.pd-sec > .pd-grid:has(> div:nth-child(5):last-child) > div:nth-child(n+4) { grid-column: span 3; }
