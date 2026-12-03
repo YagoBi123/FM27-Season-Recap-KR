@@ -287,6 +287,8 @@
       diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
       try { recordOdds(d); } catch (e) { }
       try { perfTick(d); } catch (e) { diagNote('perf ' + e); }
+      // v5.22 ⚡ 즉결 정산: a new result while the coin module is not loaded (a match sent to 즉결) wakes it, so mod-shopx can pay its 30%
+      try { var qr0 = (d.recent || [])[0], qrk = qr0 ? qr0.date + '|' + qr0.opp : ''; if (qrk && qrk !== qrWake.k) { if (qrWake.k != null && !(window.YG && window.YG.shop)) loadMod('fanchat'); qrWake.k = qrk; } } catch (e) { }
       try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
@@ -7817,6 +7819,7 @@
     return best;
   }
   function perfAll(d) { return loadJson(perfKey(d), { snap: null, last: null, games: [] }); }
+  function qrWake() { }
   function perfTick(d) {
     var g = (d.recent || [])[0], squad = d.squad || []; if (!g || !squad.length) return;
     var id = g.date + '|' + g.opp, P = perfAll(d), now = {};
