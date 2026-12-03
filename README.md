@@ -52,6 +52,14 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 세이브와 지난 결산 기록, AI 연결 설정은 업데이트해도 그대로 남아요.
 
+### 🗑️ 야고비 삭제 방법
+
+게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로 남아요. **FM27을 먼저 꺼 주세요.**
+
+1. **야고비 안에서**: ⚙ 설정 → ℹ️ 정보 · 도구 → **🗑️ 야고비 삭제** → **삭제 화면 열기** (v5.21.0부터)
+2. **Windows에서**: 설정 → 앱 → 설치된 앱 → **Yagobi · 야고비 (FM27)** 옆 ⋯ → **제거** (또는 시작 메뉴 **야고비 설치·관리** → **제거**)
+3. **목록에 없으면** (ZIP으로 설치한 경우): FM27 폴더의 `BepInEx\plugins\SeasonRecapKR` · `BepInEx\plugins\SeasonRecapAI` 폴더와 `%LOCALAPPDATA%\Programs\Yagobi` 폴더를 지우면 끝이에요. 바탕화면의 Yagobi 아이콘도 지워 주세요.
+
 <details><summary>ZIP으로 직접 설치하기 (고급)</summary>
 
 1. FM27을 끄고, 받은 ZIP을 오른쪽 클릭 → **모두 압축 풀기**

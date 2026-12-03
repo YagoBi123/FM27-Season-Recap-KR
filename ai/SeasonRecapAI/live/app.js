@@ -2873,7 +2873,7 @@
         + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw') + '</div>'
         + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>')
       + sec('about', 'ℹ️', '정보 · 도구', '패치 노트 · 문제 진단 · 안내',
-        '<div class="st-grid">' + link('data-nswn="1"', '🆕', '패치 노트', '지난번 본 뒤 바뀐 것 · 전체 기록') + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · 오버레이 · 연결 상태 점검') + '</div>' + YG_DISCLAIMER);
+        '<div class="st-grid">' + link('data-nswn="1"', '🆕', '패치 노트', '지난번 본 뒤 바뀐 것 · 전체 기록') + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · 오버레이 · 연결 상태 점검') + link('data-nsdel="1"', '🗑️', '야고비 삭제', '프로그램 · 모드 지우기 (세이브는 그대로)') + '</div>' + YG_DISCLAIMER);
     var ov = el('<div class="tw-ov ns-ov st-ov"><div class="tw-box ns-box st-box" role="dialog" aria-label="설정"><div class="st-hd"><span class="cb-kicker">⚙️ 설정</span><h2>설정</h2>'
       + '<label class="st-q"><i>🔎</i><input type="search" placeholder="설정 찾기 · 자막, 알림, 테마, AI…" autocomplete="off"></label>'
       + '<div class="seg st-flt">' + [['all', '전체'], ['on', '켜짐'], ['off', '꺼짐']].map(function (o, i) { return '<button type="button" data-stflt="' + o[0] + '" class="' + (i ? '' : 'on') + '">' + o[1] + ' <b></b></button>'; }).join('') + '</div>'
@@ -3017,6 +3017,7 @@
       }
       if (e.target.closest('[data-nswn]')) { close(); return openWhatsNew(); }
       if (e.target.closest('[data-nsdiag]')) { close(); return openDiag(); }
+      if (e.target.closest('[data-nsdel]')) { close(); return openUninstall(); }
       if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
       var on = a.getAttribute('data-nsall') === 'on';
@@ -3660,6 +3661,40 @@
       '팀: ' + ((d.club && (d.club.name || d.club)) || d.team || '-'),
       '저장된 Yagobi 기록: ' + keys + '개 · ' + Math.round(size / 1024) + ' KB',
       '', '[최근 오류]'].concat(diagErrors.length ? diagErrors : ['(없음)']).concat(['', '[최근 동작]']).concat(diagTrail).join('\n');
+  }
+  // 🗑️ 야고비 삭제 (jacob 2026-12-03 "프로그램으로도 쉽게 삭제하게"): confirm here, then Yagobi.exe opens the 설치·관리
+  // program's 제거 screen (it removes the program, the mod and the shortcuts; saves and BepInEx stay) and closes itself.
+  // Without that program (zip install, browser, old Yagobi.exe) the same steps are shown by hand.
+  var UNINSTALL_STEPS = '<ol class="diag-steps">'
+    + '<li><b>FM27을 먼저 꺼 주세요</b><span>게임이 켜져 있으면 모드 파일을 지울 수 없어요.</span></li>'
+    + '<li><b>Windows 설정 → 앱 → 설치된 앱</b><span><b>Yagobi · 야고비 (FM27)</b> 옆 ⋯ → <b>제거</b>. 시작 메뉴의 <b>야고비 설치·관리</b> → <b>제거</b>로도 돼요.</span></li>'
+    + '<li><b>목록에 없으면 (zip으로 설치한 경우)</b><span>FM27 폴더의 <code>BepInEx\\plugins\\SeasonRecapKR</code> · <code>SeasonRecapAI</code> 폴더와 <code>%LOCALAPPDATA%\\Programs\\Yagobi</code> 폴더를 지우면 끝이에요.</span></li>'
+    + '</ol><p class="diag-note">💾 FM27 게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로 남아요.</p>';
+  function openUninstall() {
+    var old = document.querySelector('.diag-ov'); if (old) old.remove();
+    var host = !!(window.chrome && window.chrome.webview);
+    var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="야고비 삭제"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
+      + '<h2>🗑️ 야고비 삭제</h2><p class="diag-lead">야고비 프로그램과 FM27 안의 야고비 모드를 지워요. <b>게임과 세이브는 건드리지 않아요.</b></p>'
+      + '<div id="unBody">' + (host ? '<p class="diag-lead">아래 버튼을 누르면 <b>야고비 설치·관리</b>의 제거 화면이 열리고 야고비 창은 닫혀요. 설정까지 지울지는 그 화면에서 고를 수 있어요.</p>'
+        + '<p class="diag-lead">⚠️ FM27이 켜져 있으면 먼저 꺼 주세요.</p>'
+        + '<div class="diag-steps"><button type="button" class="diag-go" id="unGo">🗑️ 삭제 화면 열기</button> <button type="button" class="diag-go ghost" id="unNo">취소</button></div>' : UNINSTALL_STEPS) + '</div>'
+      + '</div></div>').firstChild;
+    document.body.appendChild(ov);
+    var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); window.yUninstall = null; };
+    var onKey = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.querySelector('.diag-x').onclick = close;
+    ov.onclick = function (e) { if (e.target === ov) close(); };
+    var manual = function (why) { var b = $('unBody'); if (b) b.innerHTML = '<p class="diag-lead">' + why + '</p>' + UNINSTALL_STEPS; };
+    if (!host) return;
+    $('unNo').onclick = close;
+    $('unGo').onclick = function () {
+      var b = $('unGo'); b.disabled = true; b.textContent = '⏳ 여는 중…';
+      var done = false;
+      window.yUninstall = function (r) { done = true; if (r === 'ok') { var x = $('unBody'); if (x) x.innerHTML = '<p class="diag-lead">✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.</p>'; } else manual('이 PC에는 설치·관리 프로그램이 없어요 (zip으로 설치). 아래처럼 지우면 돼요.'); };
+      hostMessage('app:uninstall');
+      setTimeout(function () { if (!done) manual('삭제 화면을 열지 못했어요 (예전 야고비 프로그램). 아래처럼 지우면 돼요.'); }, 4000);
+    };
   }
   function openDiag() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
