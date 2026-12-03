@@ -607,6 +607,7 @@
     return PK.n >= 2;
   }
   function tick() {
+    if (Y.labOn && !Y.labOn()) { if (H.open) close(); return; } // 실험 기능 off: no half-time / pre-match pop-up
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
     var id = mid(m), pre = isPre(m);
     try { crTick(d, m); } catch (e) { }
