@@ -144,11 +144,14 @@
     S.ppl = { d: d, mine: mine, pool: pool, youth: youth };
     return S.ppl;
   }
-  // How well a player fits a slot with its two roles: in possession weighs a little more, out of position costs.
+  // ⚙️ 설정 → 🧠 전술 연구실 (app.js tacCfg, one set for every save). S.cfg is read once per draw.
+  var CFG_DEF = { on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
+  function C0() { if (S.cfg) return S.cfg; var c = {}; try { c = Y.tacCfg ? Y.tacCfg() : {}; } catch (e) { c = {}; } var o = {}; Object.keys(CFG_DEF).forEach(function (k) { o[k] = c[k] == null ? CFG_DEF[k] : c[k]; }); return (S.cfg = o); }
+  // How well a player fits a slot with its two roles: in possession weighs a little more (설정: 50/60/70%), out of position costs.
   function fitSlot(pl, s, r) {
     if ((s.k === 'GK') !== (pl.groups.indexOf('GK') >= 0)) return null;
     var a = fitRole(pl, r.ip), b = fitRole(pl, r.oop); if (a == null && b == null) return null;
-    var f = a != null && b != null ? a * 0.6 + b * 0.4 : a != null ? a : b, nat = KIND[s.k][2], gi = -1;
+    var w = (+C0().fit || 60) / 100, f = a != null && b != null ? a * w + b * (1 - w) : a != null ? a : b, nat = KIND[s.k][2], gi = -1;
     pl.groups.forEach(function (g) { var i = nat.indexOf(g); if (i >= 0 && (gi < 0 || i < gi)) gi = i; });
     var pen = gi === 0 ? 0 : gi > 0 ? 3 : 14;
     return { f: Math.max(0, f - pen), ip: a, oop: b, off: gi < 0, pen: pen };
@@ -168,7 +171,7 @@
       var alt = pairs.filter(function (p) { return p.s === s && p !== cur; }).slice(0, 6).map(function (p) { return p; });
       alt = alt.filter(function (p, i) { return i < 2; });
       var ext = [];
-      P.pool.concat(P.youth).forEach(function (pl) { var x = fitSlot(pl, s, r); if (x && !x.off && x.f >= fl + 4) ext.push({ pl: pl, x: x }); });
+      (C0().pool ? P.pool : []).concat(C0().youth ? P.youth : []).forEach(function (pl) { var x = fitSlot(pl, s, r); if (x && !x.off && x.f >= fl + 4) ext.push({ pl: pl, x: x }); });
       ext.sort(function (a, b) { return b.x.f - a.x.f; });
       var ys = ext.filter(function (e) { return e.pl.from === 'youth'; }).slice(0, 1), ps = ext.filter(function (e) { return e.pl.from === 'pool'; }).slice(0, 2);
       return { s: s, r: r, cur: cur, alt: alt, ext: ps.concat(ys) };
@@ -253,7 +256,7 @@
     if (/추천|맞는|알아서|어울리|골라|최고/.test(q)) o.rec = 1;
     return o;
   }
-  function aiOn(d) { var A = Y.mods.ai; return !!(A && A.on && A.on(d)); }
+  function aiOn(d) { var A = Y.mods.ai; return !!(C0().ai && A && A.on && A.on(d)); }
   function aiAsk(d, s, q) {
     var A = Y.mods.ai, t = s.cur, E = evaluate(d, t), id = 'tactic.' + Date.now().toString(36);
     var rl = {}; Object.keys(Y.SC_ROLES).forEach(function (k) { var r = Y.SC_ROLES[k]; rl[k] = r[0] + '(' + r[2] + ':' + r[1].join('/') + ')'; });
@@ -284,7 +287,7 @@
   function talk(d, q) {
     q = String(q || '').trim(); if (!q) return;
     var s = load(d); s.chat.push({ w: 'me', t: esc(q) });
-    if (aiOn(d) && !s.pend) { save(d, s); aiAsk(d, s, q); return; }
+    if (aiOn(d) && C0().ai && !s.pend) { save(d, s); aiAsk(d, s, q); return; }
     var o = parseText(q), t = s.cur;
     if (o.rec && !o.form && !o.st) { var r = recommend(d)[0]; if (r) { push(s, newTactic(r.form, r.st)); s.chat.push({ w: 'co', t: '지금 스쿼드엔 <b>' + r.form + ' ' + STYLES[r.st].n + '</b>이 제일 잘 맞아요. 선수 적합도 ' + Math.round(r.team) + '점, 스타일 궁합 ' + Math.round(r.sf) + '점이에요.' }); } }
     else if (o.form || o.st) {
@@ -402,7 +405,7 @@
   function srcB(pl) { return pl.from === 'youth' ? '<em class="tl-src y" title="아카데미">🌱</em>' : pl.from === 'pool' ? '<em class="tl-src p" title="스카우팅 풀">🔭</em>' : ''; }
   var META_TI = [[/역압박/, '역압박'], [/^빠르게|약간 빠르게/, '템포'], [/짧게/, '짧은 패스'], [/^막기/, 'GK 짧은 패스 막기'], [/뚫고/, '빌드업'], [/^역습$/, '역습'], [/넓게/, '넓게']];
   var META_ROLES = { n_dlp: 1, n_if: 1, n_bpgk: 1, n_bpcb: 1, n_b2b: 1, n_awb: 1, n_chm: 1, n_ocb: 1, n_iwb: 1, n_invwb: 1, n_ddm: 1, n_pfb: 1, n_scb: 1, n_ccb: 1 };
-  function metaHot(v) { return META_TI.some(function (m) { return m[0].test(v); }); }
+  function metaHot(v) { return !!C0().meta && META_TI.some(function (m) { return m[0].test(v); }); }
   function moveWord(mv) { if (!mv) return ''; var dx = mv[0], dy = mv[1]; return dy >= 15 ? '높이 올라가요' : dx <= -14 ? '안쪽으로 좁혀요' : dy <= -10 ? '아래로 내려와요' : dx >= 10 ? '바깥으로 벌려요' : dy >= 8 ? '앞으로 나가요' : dx <= -8 ? '안으로 들어와요' : dy <= -6 ? '조금 내려와요' : ''; }
   function pitch(t, E, ti) {
     var M = moves(t, ti), mode = S.mode || 'base', key = mode === 'ip' ? 'i' : mode === 'oop' ? 'o' : 'b';
@@ -427,22 +430,45 @@
   }
   function rowsTable(E) {
     return '<table class="tl-tab"><thead><tr><th>자리 · 역할</th><th>주전 (스쿼드 최고) · 💬 비서 개인 지침</th><th>대안</th><th>더 잘 맞는 후보</th></tr></thead><tbody>' + E.rows.map(function (r) {
-      var c = r.cur, f = c ? c.x.f : null, pi = piFor(r);
+      var c = r.cur, f = c ? c.x.f : null, pi = C0().pi ? piFor(r) : [];
       var who = c ? '<div class="tl-p" data-pid="' + esc(c.pl.raw.id != null ? c.pl.raw.id : '') + '">' + face(c.pl, 'face') + '<span><b>' + esc(c.pl.name) + (c.pl.raw.injured ? ' 🩹' : '') + (c.x.off ? ' <em class="tl-off">포지션 변경</em>' : '') + '</b><small>공 있을 때 ' + (c.x.ip != null ? Math.round(c.x.ip) : '–') + ' · 없을 때 ' + (c.x.oop != null ? Math.round(c.x.oop) : '–') + '</small>' + (pi.length ? '<span class="tl-pis">' + pi.map(function (x) { return '<em title="' + esc(x[1]) + '">' + esc(x[0]) + ' <u>' + esc(x[1]) + '</u></em>'; }).join('') + '</span>' : '') + '</span><strong class="' + lv(f) + '">' + Math.round(f) + '</strong>' + bar(f) + '</div>' : '<p class="empty">맞는 선수가 없어요</p>';
       var alt = r.alt.map(function (p) { return '<span class="tl-mini" title="' + esc(p.pl.name) + '">' + face(p.pl, 'face') + esc(Y.lastName(p.pl.name)) + ' <b class="' + lv(p.x.f) + '">' + Math.round(p.x.f) + '</b></span>'; }).join('') || '<small class="tl-none">–</small>';
       var ext = r.ext.map(function (e) { return '<span class="tl-mini up" data-tlext="' + esc(e.pl.key) + '" title="' + esc(e.pl.name + ' · ' + (e.pl.club || (e.pl.from === 'youth' ? '아카데미' : '')) + (e.pl.age ? ' · ' + e.pl.age + '세' : '')) + '">' + srcB(e.pl) + face(e.pl, 'face') + esc(Y.lastName(e.pl.name)) + ' <b class="' + lv(e.x.f) + '">' + Math.round(e.x.f) + '</b><i>+' + Math.round(e.x.f - (f || 0)) + '</i></span>'; }).join('') || '<small class="tl-none">' + (f != null && f >= 68 ? '지금이 최선' : '후보 풀에 없음') + '</small>';
-      return '<tr class="' + (S.sel === r.s.id ? 'sel' : '') + '" data-tlslot="' + r.s.id + '"><td><b class="tl-lab">' + esc(r.s.lab) + '</b><span class="tl-rl">' + esc(roleName(r.r.ip, 1)) + (META_ROLES[r.r.ip] ? ' <i class="tl-hot" title="많이 쓰거나 테스트에서 강한 역할">🔥</i>' : '') + '<small>' + esc(roleName(r.r.oop, 1)) + '</small></span></td><td>' + who + '</td><td><div class="tl-minis">' + alt + '</div></td><td><div class="tl-minis">' + ext + '</div></td></tr>';
+      return '<tr class="' + (S.sel === r.s.id ? 'sel' : '') + '" data-tlslot="' + r.s.id + '"><td><b class="tl-lab">' + esc(r.s.lab) + '</b><span class="tl-rl">' + esc(roleName(r.r.ip, 1)) + (C0().meta && META_ROLES[r.r.ip] ? ' <i class="tl-hot" title="많이 쓰거나 테스트에서 강한 역할">🔥</i>' : '') + '<small>' + esc(roleName(r.r.oop, 1)) + '</small></span></td><td>' + who + '</td><td><div class="tl-minis">' + alt + '</div></td><td><div class="tl-minis">' + ext + (C0().recruit && (f == null || f < Math.max(58, E.team)) ? '<button type="button" class="tl-rcm" data-tlrc="' + esc(r.s.id) + '" title="비서 추천(스카우팅)에서 이 자리 유형 찾기">🧑‍💼 영입 추천</button>' : '') + '</div></td></tr>';
     }).join('') + '</tbody></table>';
   }
   // 🧩 the kinds of players the weak slots need
+  // 🧑‍💼 → the scouting screen's 비서 추천 tab (mod-recruit.js, AI 영입 추천): the slot's type said in the words that tab reads,
+  // so its chips, TOP 5 and FM 검색 guide come from the same engine. Only visible values; nothing is sent to FM.
+  var RC_POS = { GK: '골키퍼', FB: '풀백', WB: '윙백', CB: '센터백', DM: '수비형 미드', CM: '중앙 미드필더', WM: '윙어', W: '윙어', AM: '공격형 미드', ST: '스트라이커' };
+  var RC_ATTR = [[/^(Pace|Acceleration)$/, '빠른'], [/^(Dribbling|Flair)$/, '드리블'], [/^(Heading|JumpingReach|AerialReach)$/, '공중볼'], [/^Finishing$/, '결정력'], [/^(Passing|Vision)$/, '패스'], [/^Crossing$/, '크로스'],
+    [/^(Tackling|Marking)$/, '수비 잘'], [/^(WorkRate|Stamina)$/, '활동량'], [/^LongShots$/, '중거리'], [/^Composure$/, '침착'], [/^Strength$/, '몸싸움'], [/^(Decisions|Anticipation|Positioning)$/, '영리'], [/^Agility$/, '민첩']];
+  var RC_ROLE = [[/inv|iwb|ifb|^n_if$|isw|iow/, '인버티드'], [/^n_tgf$|tcf/, '타깃'], [/^n_ocb$|^n_awb$/, '오버래핑'], [/^n_f9$|^n_dlf$/, '연계'], [/^n_bpcb$|^n_bpgk$|^n_dlp$/, '빌드업'], [/^n_skp$|swcb/, '스위퍼']];
+  function rcText(r, team) {
+    var T = typeFor(r, team), w = [], add = function (x) { if (x && w.indexOf(x) < 0) w.push(x); };
+    RC_ROLE.forEach(function (x) { if (x[0].test(r.r.ip) || x[0].test(r.r.oop)) add(x[1]); });
+    T.rows.slice().sort(function (a, b) { return (b.gap == null ? 0 : b.gap) - (a.gap == null ? 0 : a.gap); }).forEach(function (x) { RC_ATTR.forEach(function (m) { if (m[0].test(x.a)) add(m[1]); }); });
+    var age = /25세/.test(T.age) ? '23세 이하' : /24~28/.test(T.age) ? '전성기' : '';
+    return (w.slice(0, 3).join(' ') + ' ' + (RC_POS[r.s.k] || '') + (age ? ' ' + age : '')).trim();
+  }
+  function toRecruit(d, text) {
+    var done = false, open = function () {
+      if (done) return; done = true; var R = Y.mods.recruit, S0 = Y.state;
+      if (R && R.parse) { try { R.parse(d, text); } catch (e) { } S0.scTab = 'rec'; S0.scMore = false; Y.go('scout'); window.scrollTo(0, 0); return; }
+      // a build without the 비서 추천 tab: the scouting screen, with the words to search
+      try { Y.toast('🧑‍💼', '비서 추천 탭이 아직 없어요', '스카우팅 화면에서 "' + text + '"로 찾아보세요', false); } catch (e) { } Y.go('scout');
+    };
+    if (Y.mods.recruit) open(); else { try { Y.loadMod('recruit', open); } catch (e) { } setTimeout(open, 1500); }
+  }
+  function rcBtn(r, team) { return C0().recruit ? '<button type="button" class="ghost sm tl-rcb" data-tlrc="' + esc(r.s.id) + '" title="' + esc('비서 추천에 "' + rcText(r, team) + '"로 물어봐요') + '">🧑‍💼 비서 추천에서 이 유형 찾기</button>' : ''; }
   function typesHtml(E) {
     var list = E.rows.filter(function (r) { return !r.cur || r.cur.x.f < Math.max(58, E.team); }).sort(function (a, b) { return (a.cur ? a.cur.x.f : 0) - (b.cur ? b.cur.x.f : 0); }).slice(0, 6);
     if (!list.length) return '<p class="empty">모든 자리가 전술에 잘 맞아요. 지금은 보강이 급하지 않아요. 👍</p>';
-    return '<div class="tl-types">' + list.map(function (r) {
+    return '<div class="tl-types" style="--tc:' + (list.length <= 4 ? list.length : list.length === 8 ? 4 : 3) + '">' + list.map(function (r) {
       var T = typeFor(r, E.team), c = r.cur;
       return '<div class="tl-type"><h4><b class="tl-lab">' + esc(r.s.lab) + '</b>' + esc(T.name) + (T.age ? '<em>' + esc(T.age) + ' 우선</em>' : '') + '</h4><div class="tl-trows">' + T.rows.map(function (x) {
         var gap = x.gap; return '<div><span>' + esc(x.ko) + '</span><i class="tl-tgt"><u style="width:' + Math.round((x.now || 0) / 20 * 100) + '%"></u><s style="left:' + Math.round(x.tgt / 20 * 100) + '%"></s></i><b class="' + (gap == null ? '' : gap <= 0 ? 'hi' : gap <= 2 ? 'mid' : 'lo') + '">' + (x.now != null ? x.now : '–') + '<small>/' + x.tgt + '+</small></b></div>';
-      }).join('') + '</div><p class="tl-tnow">' + (c ? '지금 ' + esc(Y.lastName(c.pl.name)) + ' ' + Math.round(c.x.f) + '점' : '지금 맞는 선수 없음') + (T.hit ? ' · <span data-tlext="' + esc(T.hit.pl.key) + '">' + srcB(T.hit.pl) + ' ' + esc(T.hit.pl.name) + ' ' + Math.round(T.hit.x.f) + '점</span>이 이 유형이에요' : ' · 후보 풀에 이 유형이 없어요 → 스카우트 집중 업무로 찾아보세요') + '</p></div>';
+      }).join('') + '</div><p class="tl-tnow">' + (c ? '지금 ' + esc(Y.lastName(c.pl.name)) + ' ' + Math.round(c.x.f) + '점' : '지금 맞는 선수 없음') + (T.hit ? ' · <span data-tlext="' + esc(T.hit.pl.key) + '">' + srcB(T.hit.pl) + ' ' + esc(T.hit.pl.name) + ' ' + Math.round(T.hit.x.f) + '점</span>이 이 유형이에요' : ' · 후보 풀에 이 유형이 없어요') + '</p>' + rcBtn(r, E.team) + '</div>';
     }).join('') + '</div><p class="tl-foot">막대 = 지금 주전 능력치 · 세로선 = 목표치 · 목표는 우리 팀 수준에 맞춰 잡아요 (보이는 능력치만)</p>';
   }
   // 🅱️ plan B (protect a lead) and plan C (chase the game), for FM's tactic slots 2 and 3
@@ -628,30 +654,34 @@
   var TABS = [['xi', '👥 자리별 선수 · 개인 지침'], ['type', '🧩 필요한 선수 유형'], ['plan', '🅱️ 플랜 B · C'], ['set', '🎯 세트피스'], ['card', '📊 성적표 · 적응'], ['leak', '🩹 실점 패턴'], ['youth', '🌱 유스 성장 경로'], ['meta', '🔥 FM 메타']];
   function guide(t, E, ti) {
     var lines = ['FM 전술 화면에서 이렇게 맞추면 돼요 (' + t.name + ')', '1. 포메이션: ' + t.form, '2. 사고방식: ' + (t.mind || STYLES[t.st].mind)];
-    E.rows.forEach(function (r, i) { var pi = piFor(r); lines.push((i + 3) + '. ' + r.s.lab + ' · 공 있을 때 ' + roleName(r.r.ip, 1) + ' · 공 없을 때 ' + roleName(r.r.oop, 1) + (r.cur ? ' · ' + r.cur.pl.name : '') + (pi.length ? ' · 개인 지침: ' + pi.map(function (x) { return x[0]; }).join(', ') : '')); });
+    E.rows.forEach(function (r, i) { var pi = C0().pi ? piFor(r) : []; lines.push((i + 3) + '. ' + r.s.lab + ' · 공 있을 때 ' + roleName(r.r.ip, 1) + ' · 공 없을 때 ' + roleName(r.r.oop, 1) + (r.cur ? ' · ' + r.cur.pl.name : '') + (pi.length ? ' · 개인 지침: ' + pi.map(function (x) { return x[0]; }).join(', ') : '')); });
     [['ip', '공 있을 때'], ['tr', '전환'], ['oop', '공 없을 때']].forEach(function (h) { lines.push('[' + h[1] + '] ' + ti[h[0]].map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ')); });
     return lines;
   }
   function html(d) {
+    S.cfg = null; var CF = C0();
+    if (!CF.on) return '<div class="card tl-offc"><h3>🧠 전술 연구실이 꺼져 있어요</h3><p class="empty">설정에서 끄면 왼쪽 메뉴와 비서 채팅의 "전술 같이 짜기"가 숨어요.</p><button type="button" class="primary" data-tlon="1">다시 켜기</button> <button type="button" class="ghost" data-tlcfg="1">⚙️ 설정 열기</button></div>';
     if (!d || !d.club) return '<div class="card"><p class="empty">세이브를 읽으면 전술 연구실이 열려요.</p></div>';
     var s = load(d);
     if (s.pend) { S.pend = s.pend; if (aiTake(d, s)) s = load(d); }
-    var t = s.cur, E = evaluate(d, t), C = checks(d, t, E), sf = styleFit(E, t.st), ST = STYLES[t.st], ti = t.plan ? { ip: t.ti.ip, tr: t.ti.tr, oop: t.ti.oop } : tiAdvice(t, E);
+    var t = s.cur, E = evaluate(d, t), C = checks(d, t, E), sf = styleFit(E, t.st), ST = STYLES[t.st], ti = t.plan ? { ip: t.ti.ip, tr: t.ti.tr, oop: t.ti.oop } : CF.ti ? tiAdvice(t, E) : { ip: t.ti.ip.map(function (x) { return x.slice(0, 2); }), tr: t.ti.tr.map(function (x) { return x.slice(0, 2); }), oop: t.ti.oop.map(function (x) { return x.slice(0, 2); }) };
     var noAttr = !E.P.mine.length;
     var head = '<div class="card tl-head"><div class="tl-ttl"><span class="tl-kick">🧠 전술 연구실 · 비서와 같이</span><h2>' + esc(t.name) + '</h2><p>' + esc(ST.sum) + '</p></div>'
       + '<div class="tl-kpi"><div><span>팀 적합도</span><b class="' + lv(E.team) + '">' + Math.round(E.team) + '<em>' + grade(E.team) + '</em></b></div><div><span>스타일 궁합</span><b class="' + lv(sf) + '">' + (sf != null ? Math.round(sf) : '–') + '</b></div><div><span>약한 자리</span><b class="' + (E.weak.length ? 'lo' : 'hi') + '">' + E.weak.length + '</b></div><div><span>보강 후보</span><b>' + E.rows.reduce(function (n, r) { return n + r.ext.length; }, 0) + '</b></div></div>'
       + '<div class="tl-ctl"><div class="tl-forms">' + Object.keys(FORMS).map(function (f) { return '<button type="button" data-tlform="' + f + '" class="' + (t.form === f ? 'on' : '') + '">' + f + '</button>'; }).join('') + '</div>'
       + '<div class="tl-stys">' + STYLE_ORDER.map(function (k) { return '<button type="button" data-tlst="' + k + '" class="' + (t.st === k && !t.plan ? 'on' : '') + '">' + STYLES[k].ic + ' ' + STYLES[k].n + '</button>'; }).join('') + '<span class="tl-mind">사고방식 · ' + esc(t.mind || ST.mind) + '</span>' + ST.chips.map(function (c) { return '<span class="tl-chip">' + esc(c) + '</span>'; }).join('') + '</div>'
-      + '<div class="tl-slots"><small>내 전술</small><button type="button" data-tlpreset="a">① 4-2-3-1</button><button type="button" data-tlpreset="b">② 4-3-3</button>' + s.saved.map(function (x, i) { return '<button type="button" data-tlload="' + i + '" title="' + esc(x.name) + '">' + esc(x.name.length > 14 ? x.name.slice(0, 13) + '…' : x.name) + '</button>'; }).join('') + '<button type="button" class="ghost" data-tlsave="1">💾 저장</button>' + (s.prev ? '<button type="button" class="ghost" data-tlundo="1">↩ 되돌리기</button>' : '') + '<button type="button" class="ghost" data-tlguide="1">📋 FM에 옮기는 법</button><button type="button" class="ghost" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ FM에 옮겼어요') + '</button></div></div></div>';
+      + '<div class="tl-slots"><small>내 전술</small><button type="button" data-tlpreset="a">① 4-2-3-1</button><button type="button" data-tlpreset="b">② 4-3-3</button>' + s.saved.map(function (x, i) { return '<button type="button" data-tlload="' + i + '" title="' + esc(x.name) + '">' + esc(x.name.length > 14 ? x.name.slice(0, 13) + '…' : x.name) + '</button>'; }).join('') + '<button type="button" class="ghost" data-tlsave="1">💾 저장</button>' + (s.prev ? '<button type="button" class="ghost" data-tlundo="1">↩ 되돌리기</button>' : '') + '<button type="button" class="ghost" data-tlguide="1">📋 FM에 옮기는 법</button><button type="button" class="ghost" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ FM에 옮겼어요') + '</button><button type="button" class="ghost tl-hcfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></div></div></div>';
     if (noAttr) return head + '<div class="card"><p class="empty">선수 능력치를 아직 못 받았어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? '<div class="card tl-guide"><h3>📋 FM에 옮기는 법<small>야고비는 FM에 직접 보내지 않아요 · FM 전술 화면에서 순서대로 맞추세요</small><button type="button" class="ghost sm" data-tlcopy="1">복사</button><button type="button" class="tl-x" data-tlguide="0">✕</button></h3><ol>' + guide(t, E, ti).slice(1).map(function (l) { return '<li>' + esc(l.replace(/^\d+\.\s*/, '')) + '</li>'; }).join('') + '</ol></div>' : '';
     var tab = S.tab || 'xi', body = '';
     try { body = tab === 'type' ? typesHtml(E) : tab === 'plan' ? plansHtml(d, t) : tab === 'set' ? setHtml(E) : tab === 'card' ? cardHtml(d, s, t, E) : tab === 'leak' ? leakHtml(d, t) : tab === 'youth' ? youthHtml(E) : tab === 'meta' ? metaHtml(t, E, ti) : rowsTable(E); } catch (e) { Y.diag && Y.diag('tactic.' + tab, e); body = '<p class="empty">이 탭을 그리지 못했어요.</p>'; }
-    var opp = ''; try { opp = oppHtml(d); } catch (e) { opp = ''; }
+    var opp = ''; if (CF.opp) { try { opp = oppHtml(d); } catch (e) { opp = ''; } } if (!CF.checks) chk = '';
+    var tabs = TABS.filter(function (x) { return (x[0] !== 'meta' || CF.meta) && (x[0] !== 'youth' || CF.youth); }); if (!tabs.some(function (x) { return x[0] === tab; })) { tab = 'xi'; body = rowsTable(E); }
+    if (CF.move && CF.autoplay && !S.autoDone) { S.autoDone = 1; setTimeout(function () { if (!S.play) play(true); }, 400); }
     return '<div class="tl-wrap">' + head + gd
-      + '<div class="tl-main"><div class="tl-left">' + pitch(t, E, ti) + tiCards(t, ti) + '</div><div class="tl-right">' + chatBox(d, s, E) + (S.sel ? picker(d, t, E) : '') + opp + chk + styleBars(d, t) + '</div></div>'
-      + '<div class="card tl-rows"><div class="tl-tabs">' + TABS.map(function (x) { return '<button type="button" data-tltab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + (tab === 'xi' ? '<p class="tl-foot">🔭 스카우팅 풀 · 🌱 아카데미 · 숫자 = 역할 적합도 (공 있을 때 60% + 없을 때 40%) · 🔥 많이 쓰는 역할 · 보이는 능력치만</p>' : '') + body + '</div></div>';
+      + '<div class="tl-main"><div class="tl-left">' + (CF.move ? pitch(t, E, ti) : pitch(t, E, ti).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + tiCards(t, ti) + '</div><div class="tl-right">' + chatBox(d, s, E) + (S.sel ? picker(d, t, E) : '') + opp + chk + styleBars(d, t) + '</div></div>'
+      + '<div class="card tl-rows"><div class="tl-tabs">' + tabs.map(function (x) { return '<button type="button" data-tltab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + (tab === 'xi' ? '<p class="tl-foot">🔭 스카우팅 풀 · 🌱 아카데미 · 숫자 = 역할 적합도 (공 있을 때 60% + 없을 때 40%) · 🔥 많이 쓰는 역할 · 보이는 능력치만</p>' : '') + body + '</div></div>';
   }
   // ▶ the movement: base → with the ball → base → without it, by moving the nodes (no redraw)
   function applyMode(mode) {
@@ -683,6 +713,9 @@
     if ((b = e.target.closest('[data-tlrole]'))) { var q = b.getAttribute('data-tlrole').split('|'); if (S.sel && s.cur.roles[S.sel]) { s.prev = JSON.parse(JSON.stringify(s.cur)); s.cur.roles[S.sel][q[0]] = q[1]; if (!/ · 수정$/.test(s.cur.name)) s.cur.name += ' · 수정'; if (s.use && s.use.name === s.cur.name.replace(/ · 수정$/, '')) s.use.name = s.cur.name; save(d, s); redraw(); } return; }
     if ((b = e.target.closest('[data-tlsel]'))) { S.sel = b.getAttribute('data-tlsel') || null; redraw(); return; }
     if ((b = e.target.closest('[data-tlsay]'))) { if (!s.pend) talk(d, b.getAttribute('data-tlsay')); else redraw(); return; }
+    if ((b = e.target.closest('[data-tlrc]'))) { var E0 = evaluate(d, s.cur), r0 = E0.rows.filter(function (x) { return x.s.id === b.getAttribute('data-tlrc'); })[0]; if (r0) toRecruit(d, rcText(r0, E0.team)); return; }
+    if (e.target.closest('[data-tlcfg]')) { try { Y.openSettings('tactic'); } catch (er) { } return; }
+    if (e.target.closest('[data-tlon]')) { try { Y.tacSet('on', 1); } catch (er) { } redraw(); return; }
     if ((b = e.target.closest('[data-tlext]'))) { var k = b.getAttribute('data-tlext'); try { if (k.charAt(0) === 'y') Y.go('youth'); else Y.scOpen(k); } catch (er) { } return; }
     if ((b = e.target.closest('[data-tlmode]'))) { play(false); applyMode(b.getAttribute('data-tlmode')); return; }
     if (e.target.closest('[data-tlplay]')) { play(!S.play); return; }
@@ -745,12 +778,12 @@
       '.tl-pis{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}.tl-pis em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink);background:rgba(91,156,240,.14);border:1px solid rgba(91,156,240,.35);border-radius:6px;padding:0 5px}.tl-pis u{text-decoration:none;color:var(--faint);font-weight:600;margin-left:2px}',
       '.tl-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}.tl-tabs button{border:0;background:none;border-radius:8px;padding:5px 11px;font-size:13px;font-weight:800;color:var(--muted)}.tl-tabs button.on{background:rgba(var(--acc-rgb),.16);color:var(--ink)}.tl-tabs button:hover{color:var(--ink)}',
       '.tl-foot{margin:6px 0 0;font-size:11.5px;color:var(--faint)}.tl-foot a{color:var(--muted)}',
-      '.tl-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.tl-type{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-type h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tl-type h4 em{font-style:normal;margin-left:auto;font-size:11px;color:var(--warn);font-weight:800}',
+      '.tl-types{display:grid;grid-template-columns:repeat(var(--tc,3),minmax(0,1fr));gap:10px}@media(max-width:1100px){.tl-types{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.tl-types{grid-template-columns:1fr}}.tl-type{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-type h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tl-type h4 em{font-style:normal;margin-left:auto;font-size:11px;color:var(--warn);font-weight:800}',
       '.tl-trows div{display:grid;grid-template-columns:72px 1fr 46px;gap:8px;align-items:center;font-size:12px;padding:2px 0}.tl-trows b{text-align:right;font-variant-numeric:tabular-nums}.tl-trows b small{color:var(--faint);font-weight:600}.tl-tgt{position:relative;height:7px;border-radius:4px;background:var(--hair)}.tl-tgt u{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--muted)}.tl-tgt s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}.tl-tnow{margin:6px 0 0;font-size:12px;color:var(--muted)}.tl-tnow span{color:var(--ink);font-weight:700;cursor:pointer}',
       '.tl-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tl-plan{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;align-content:start}.tl-plan h4{margin:0;font-size:13.5px;display:flex;gap:7px;align-items:center}.tl-plan h4 span{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:900;background:var(--acc);color:var(--on-acc)}.tl-plan.pB h4 span{background:#5b9cf0;color:#fff}.tl-plan.pC h4 span{background:#e5604f;color:#fff}.tl-plan p{margin:0;font-size:12px;color:var(--muted)}.tl-plan p b{color:var(--ink);margin-right:4px}',
       '.tl-pk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tl-pk div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}.tl-pk small{display:block;font-size:10.5px;color:var(--faint);font-weight:700}.tl-pk b{font-size:16px;font-weight:900}.tl-pk b small{display:inline;font-size:11px}',
       '.tl-pdiff{display:flex;flex-wrap:wrap;gap:4px}.tl-pdiff span{font-size:11px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px}.tl-pdiff em{font-style:normal;font-weight:900;margin-right:4px}',
-      '.tl-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.tl-set{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:5px;align-content:start}.tl-set h4{margin:0;font-size:13px}.tl-set h4 small{display:block;font-size:11px;color:var(--faint);font-weight:600}.tl-p.sm{grid-template-columns:26px minmax(0,1fr) 42px}.tl-p.sm strong{white-space:nowrap;text-align:right}.tl-p.sm img.face,.tl-p.sm .initials{width:24px;height:24px}.tl-xi{font-style:normal;font-size:10px;color:var(--ok);border:1px solid rgba(63,191,127,.45);border-radius:5px;padding:0 4px}',
+      '.tl-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.tl-set{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:5px;align-content:start}.tl-set h4{margin:0;font-size:13px}.tl-set h4 small{display:block;font-size:11px;color:var(--faint);font-weight:600}.tl-p.sm{grid-template-columns:26px minmax(0,1fr) 42px}.tl-p.sm strong{white-space:nowrap;text-align:right}.tl-p.sm img.face,.tl-p.sm .initials{width:24px;height:24px}.tl-rcb{margin-top:6px;justify-self:start}.tl-rcm{font-size:11px;font-weight:700;border:1px dashed var(--line);background:transparent;color:var(--acc);border-radius:7px;padding:2px 7px;cursor:pointer;white-space:nowrap}.tl-rcm:hover{border-style:solid}.tl-pwrap.no-move .tl-pbar,.tl-pwrap.no-move .tl-mvs,.tl-pwrap.no-move .tl-mvnote,.tl-pwrap.no-move .ar,.tl-pwrap.no-move .ad{display:none}.tl-offc{display:grid;gap:10px;justify-items:start;padding:22px}.tl-hcfg{margin-left:6px}.tl-xi{font-style:normal;font-size:10px;color:var(--ok);border:1px solid rgba(63,191,127,.45);border-radius:5px;padding:0 4px}',
       '.tl-card2{display:grid;grid-template-columns:minmax(260px,.8fr) 1.6fr;gap:14px}.tl-card2 h4,.tl-leak h4,.tl-meta h4{margin:0 0 6px;font-size:13px}.tl-card2 h4 small,.tl-leak h4 small,.tl-meta h4 small{font-weight:600;color:var(--faint);font-size:11px;margin-left:4px}.tl-fam{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;align-content:start}.tl-fam p{margin:0;font-size:12px;color:var(--muted)}.tl-fam-r{display:grid;grid-template-columns:minmax(0,1fr) 90px 40px;gap:8px;align-items:center;font-size:12.5px;font-weight:700}.tl-warn{color:var(--warn)!important}',
       '.tl-tab.sm td,.tl-tab.sm th{padding:4px 7px}.tl-f{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;font-size:10px;font-weight:900;margin-right:2px;color:#fff;background:var(--draw)}.tl-f.W{background:var(--win)}.tl-f.L{background:var(--loss)}',
       '.tl-leak{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}.tl-bands{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:130px;align-items:end}.tl-bands div{display:grid;grid-template-rows:1fr auto auto;height:100%;justify-items:center;gap:2px}.tl-bands i{align-self:end;width:70%;min-height:3px;border-radius:5px 5px 2px 2px;background:#5b9cf0}.tl-bands i.lo{background:var(--bad)}.tl-bands b{font-size:13px}.tl-bands small{font-size:10.5px;color:var(--faint)}.tl-hk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tl-hk span{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px 9px;color:var(--muted)}.tl-hk b{color:var(--ink)}',
