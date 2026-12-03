@@ -1,4 +1,4 @@
-  | 야고비 설치 프로그램 v5.21.6 · 설치 · AI판 · Microsoft Windows NT 10.0.26100.0
+  | 야고비 설치 프로그램 v5.21.5 · 설치 · AI판 · Microsoft Windows NT 10.0.26100.0
   | 게임 폴더: D:\a\_temp\Football Manager 27
 prepare:Active app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
 prepare:Done app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
@@ -17,4 +17,8 @@ prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:A
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
   | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261203-154747.log
+<<<<<<< HEAD
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261203-151708.log
+=======
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261203-143737.log
+>>>>>>> origin/claude/project-thread-vex6kh

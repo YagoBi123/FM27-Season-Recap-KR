@@ -1009,7 +1009,7 @@ namespace Yagobi
             if (m.Msg == 0x0021 && _popped && !_kbdWant) { m.Result = (IntPtr)3; return; } // WM_MOUSEACTIVATE -> MA_NOACTIVATE
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
-                try { if (_overlay != null && _overlay.Moving) _overlay.FinishMove(); else if (_onDashboard) MoveOverlay(_overlayPlace); } catch (Exception) { }
+                try { if (_onDashboard || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
                 return;
             }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
@@ -1173,6 +1173,7 @@ namespace Yagobi
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }   // layout-v1: this exe knows overlay:moveall
             // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
             core.DownloadStarting += (s, e) =>
             {
@@ -1210,6 +1211,7 @@ namespace Yagobi
                 else if (message == "caption:off") SetCaption(false, null);
                 else if (message != null && message.StartsWith("goalfx:on", StringComparison.Ordinal)) SetGoal(true, message.Length > 10 ? message.Substring(10) : "mid");
                 else if (message == "goalfx:off") SetGoal(false, null);
+                else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
@@ -1323,6 +1325,60 @@ namespace Yagobi
         private bool _movedAside; private FormWindowState _asideState;
         private void MoveAside() { try { if (_mini || _movedAside || !Visible || WindowState == FormWindowState.Minimized) return; _asideState = WindowState; _movedAside = true; WindowState = FormWindowState.Minimized; } catch (Exception) { } }
         private void MoveBack() { try { if (!_movedAside) return; _movedAside = false; WindowState = _asideState; Activate(); } catch (Exception) { } }
+        // layout-v1 (jacob: "경기화면에서 멈춰놓고 특정 단축기 누르면 모든 팝업이 떠서 이동가능하게"): the panel, the caption and the
+        // goal pop-up go into their move samples together; 모두 완료 / the hotkey again saves all, 되돌리기 puts all back.
+        private bool _allMoving, _allHooked; private string[] _allPrev;
+        private bool AnyMoving() { return (_overlay != null && _overlay.Moving) || (_caption != null && _caption.Moving) || (_goal != null && _goal.Moving); }
+        private async void MoveAllAsk()
+        {
+            try
+            {
+                if (!_allHooked)
+                {
+                    _allHooked = true;
+                    OverlayForm.AllDoneAsked += () => { try { BeginInvoke((Action)FinishAll); } catch (Exception) { } };
+                    OverlayForm.UndoAsked += () => { try { BeginInvoke((Action)UndoAll); } catch (Exception) { } };
+                }
+                if (_allMoving || AnyMoving()) { FinishAll(); return; }
+                _allMoving = true;
+                string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace;
+                try
+                {
+                    if (_web != null && _web.CoreWebView2 != null)
+                    {
+                        var js = await _web.CoreWebView2.ExecuteScriptAsync("window.__ovPlaces?window.__ovPlaces():''");
+                        var p = (js ?? "").Trim('"').Split('|');
+                        if (p.Length == 3) { if (p[0].Length > 0) ov = p[0]; if (p[1].Length > 0) cap = p[1]; if (p[2].Length > 0) goal = p[2]; }
+                    }
+                }
+                catch (Exception) { }
+                _overlayForMove = true;
+                try { if (_overlay == null) await StartOverlay(ov ?? "tr"); } finally { _overlayForMove = false; }
+                await CaptionAsync(true, cap ?? "tl");
+                await GoalAsync(true, goal ?? "mid");
+                if (!_allMoving) return;
+                _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null };
+                MoveAside();
+                if (_overlay != null) _overlay.BeginMove();
+                if (_caption != null) _caption.BeginMove();
+                if (_goal != null) _goal.BeginMove();
+                YLog.Write("위치 조정: 팝업 전부 옮기기 시작");
+            }
+            catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }
+        }
+        private void FinishAll()
+        {
+            _allMoving = false;
+            foreach (var f in new[] { _overlay, _caption, _goal }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
+            MoveBack();
+        }
+        private void UndoAll()
+        {
+            var p = _allPrev; _allMoving = false;
+            var fs = new[] { _overlay, _caption, _goal };
+            for (int i = 0; i < fs.Length; i++) { try { if (fs[i] != null && !fs[i].IsDisposed && fs[i].Moving) fs[i].CancelMove(p != null ? p[i] : null); } catch (Exception) { } }
+            MoveBack(); YLog.Write("위치 조정: 되돌림");
+        }
         private string _goalPlace;
         private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
         private async void MoveGoal(string place)

@@ -356,6 +356,19 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", AiStart?.Invoke(auto) ?? NoAi);
                         return;
                     }
+                    if (method == "POST" && path == "/api/ai/usage")
+                    {
+                        string body = ReadBody(stream, rest, length); // v5.22: 절약/보통/풍부 · 한도 · 가격
+                        Send(stream, 200, "application/json; charset=utf-8", AiUsage.Save(body));
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/ai/notes")
+                    {
+                        // v5.22 (GitHub #2): the person's story notes for the AI (📝 내 설정).
+                        string body = ReadBody(stream, rest, length);
+                        Send(stream, 200, "application/json; charset=utf-8", AiNotes.Save(body));
+                        return;
+                    }
                     if (method == "POST" && (path == "/api/ai/setup" || path == "/api/ai/models" || path == "/api/ai/test"))
                     {
                         // v5.19 ⚙️ AI 고르기: save the choice, list a service's models, or try it once.
@@ -459,6 +472,12 @@ namespace SeasonReview
                     return;
                 case "/api/ai/setup":
                     Send(stream, 200, "application/json; charset=utf-8", AiApi.SetupJson());
+                    return;
+                case "/api/ai/usage":
+                    Send(stream, 200, "application/json; charset=utf-8", AiUsage.Json());
+                    return;
+                case "/api/ai/notes":
+                    Send(stream, 200, "application/json; charset=utf-8", AiNotes.Json());
                     return;
                 case "/api/ai":
                     Send(stream, 200, "application/json; charset=utf-8", AiStatus?.Invoke() ?? NoAi);
