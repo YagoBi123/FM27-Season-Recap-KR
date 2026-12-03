@@ -15456,22 +15456,45 @@
     o.h = h; o.a = a;
     return now < o.until ? o.side : '';
   }
-// Left panel of the live board: is FM showing a 3D highlight right now, how many we have had (and when), and the latest event.
+// Left panel of the live board (jacob 2026-12-04 "타임라인을 3D하이라이트 써있는곳에 넣을까", "야고비 라이브는 필요없을듯"): the match
+  // timeline fills it: a 0–90' track (our events above the line, theirs below, highlight ticks on it, a marker for now) and
+  // the newest events as rows. jacob 2026-12-04 "하이라이트 자체가 기능이 없어도될거가타": no highlight indicator any more.
   function sbxHl(m, ev) {
-    var on = m.highlight === 'True' && m.overview !== 'True', H = state.sbxHl || (state.sbxHl = {}), id = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''),
-        h = H[id] || (H[id] = { on: false, mins: [] }), mm = String(m.time || '').match(/^(\d+)/), min = mm ? +mm[1] : null;
-    if (on && !h.on && min != null) { h.mins.push(min); if (h.mins.length > 40) h.mins.shift(); }
-    h.on = on;
-    var n = h.mins.length, last = n ? h.mins[n - 1] : null, pct = function (x) { return Math.max(0, Math.min(100, x / 90 * 100)).toFixed(1); },
-        cam = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>';
-    var meta = n ? '하이라이트 <b>' + n + '</b>번' + (last != null ? ' · 마지막 <b>' + last + "'</b>" : '') : '아직 하이라이트 없음';
-    var tl = '<div class="hl-tl"><u></u>' + h.mins.map(function (x) { return '<span style="left:' + pct(x) + '%"></span>'; }).join('') + (min != null ? '<em style="left:' + pct(min) + '%"></em>' : '') + '<small><i>0\'</i><i>45\'</i><i>90\'</i></small></div>';
-    var dots = '<div class="hl-dots">' + (n ? h.mins.slice(-8).map(function (x) { return '<i title="' + x + "'\"></i>"; }).join('') : '') + '</div>';
-    return '<div class="sbx-hl ' + (on ? 'on' : 'off') + ' hlv-' + sbxHlStyle() + '" title="FM이 지금 3D 하이라이트를 보여 주는지 알려 줘요">' +
-      '<div class="hl-ring" style="--p:' + (min != null ? pct(min) : 0) + '">' + cam + '</div>' +
-      '<div class="hl-body"><div class="hl-lamp"><i></i><b>' + (on ? 'ON AIR' : 'STANDBY') + '</b><span class="hl-eq"><i></i><i></i><i></i><i></i><i></i></span></div>' +
-      '<div class="hl-ttl"><strong>' + (on ? '3D 하이라이트' : '야고비 라이브') + '</strong><small>' + (on ? 'FM 화면을 보세요' : '여기서 편하게 보세요') + '</small></div>' +
-      dots + '<div class="hl-meta">' + meta + '</div>' + tl + '</div></div>';
+    var H = state.sbxHl || (state.sbxHl = {}), id = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), h = H[id] || (H[id] = {}), min = mcMinute(m);
+    var cl = state.data && state.data.club, mh = m.mineHome != null ? !!m.mineHome : (m.home === cl || cleanName(m.home) === cleanName(cl));
+    try { mcFillWho(m, ev); } catch (e) { }
+    var E = (ev || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'yellow' || e.k === 'red'); });
+    // substitutions from the line-ups: who came on at which minute (paired with who went off at the same minute)
+    try { [[m.hMen, true], [m.aMen, false]].forEach(function (x) {
+      var offs = {}; (x[0] || []).forEach(function (p) { if (p && p.name && p.off != null && !isNaN(p.off)) (offs[+p.off] = offs[+p.off] || []).push(p.name); });
+      (x[0] || []).forEach(function (p) { if (!p || !p.name || p.on == null || isNaN(p.on)) return; var t = Math.round(+p.on), o = offs[t] && offs[t].shift(); E.push({ t: t, k: 'sub', home: x[1], who: p.name, out: o }); });
+    }); } catch (e) { }
+    E.sort(function (a, b) { return (b.t == null ? -1 : b.t) - (a.t == null ? -1 : a.t); });
+    var span = Math.max(90, min || 0, E.reduce(function (a, e) { return Math.max(a, e.t || 0); }, 0)), pct = function (x) { return Math.max(0, Math.min(100, x / span * 100)).toFixed(2); };
+    var kName = { goal: '골', yellow: '경고', red: '퇴장', sub: '교체' };
+    var ic = function (e) { return e.k === 'goal' ? '<i class="ic g">⚽</i>' : e.k === 'sub' ? '<i class="ic s"><u></u><u></u></i>' : '<i class="ic c ' + (e.k === 'red' ? 'r' : 'y') + '"></i>'; };
+    var tip = function (e) { return (e.t != null ? e.t + "' " : '') + kName[e.k] + ' · ' + cleanName(e.who || (e.home ? m.home : m.away)) + (e.k === 'sub' && e.out ? ' ↔ ' + cleanName(e.out) : '') + (e.sc ? ' (' + e.sc + ')' : ''); };
+    var marks = E.filter(function (e) { return e.t != null; }).slice().reverse().map(function (e) {
+      return '<span class="mk k-' + e.k + ((!!e.home === mh) ? ' us' : ' th') + '" style="left:' + pct(e.t) + '%" title="' + esc(tip(e)) + '">' + (e.k === 'goal' ? '<b>' + e.t + "'</b>" : '') + '</span>';
+    }).join('');
+    var track = '<div class="htl-trk" style="--now:' + (min != null ? pct(min) : 0) + '%"><u></u><i class="fill"></i><em class="ht" style="left:' + pct(45) + '%"></em>' + marks + (min != null ? '<i class="now"></i>' : '')
+      + '<small><span>0\'</span><span style="left:' + pct(45) + '%">HT</span><span>' + span + '\'</span></small></div>';
+    // the newest event flashes once when it arrives (the board redraws every second, so only for the first moments)
+    var top = E[0], tk = top ? top.k + (top.t == null ? '' : top.t) + (top.who || '') + (top.sc || '') : '';
+    if (tk !== h.tk) { if (h.tk != null && tk) h.nw = Date.now(); h.tk = tk; }
+    var fresh = h.nw && Date.now() - h.nw < 1500;
+    var rows = E.slice(0, 6).map(function (e, i) {
+      var us = !!e.home === mh, team = e.home ? m.home : m.away, nm;
+      if (e.k === 'goal') nm = e.who ? '<b>' + esc(lastName(e.who)) + '</b>' + mcGoalTag(e) + (e.ast ? '<small>👟 ' + esc(lastName(e.ast)) + '</small>' : '') : '<b>' + esc(team) + '</b>';
+      else if (e.k === 'sub') nm = '<b class="in">' + esc(lastName(e.who)) + '</b>' + (e.out ? '<small class="out">' + esc(lastName(e.out)) + '</small>' : '');
+      else nm = '<b>' + esc(lastName(e.who || team)) + '</b><small>' + kName[e.k] + '</small>';
+      return '<div class="htl-r k-' + e.k + (us ? ' us' : ' th') + (i === 0 && fresh ? ' nw' : '') + '" title="' + esc(tip(e)) + '"><b class="mn">' + (e.t != null ? e.t + "'" : '–') + '</b>' + ic(e) + '<span class="nm">' + nm + '</span>'
+        + (e.k === 'goal' && e.sc ? '<em class="tsc">' + esc(e.sc) + '</em>' : '') + mcLogo(e.home ? m.homeLogo : m.awayLogo, team) + '</div>';
+    }).join('');
+    var cnt = { goal: 0, yellow: 0, red: 0, sub: 0 }; E.forEach(function (e) { cnt[e.k]++; });
+    var hd = '<div class="htl-hd"><b>경기 타임라인</b><span class="sum">' + (cnt.goal ? '<i>⚽ ' + cnt.goal + '</i>' : '') + (cnt.yellow ? '<i><i class="ic c y"></i>' + cnt.yellow + '</i>' : '') + (cnt.red ? '<i><i class="ic c r"></i>' + cnt.red + '</i>' : '') + (cnt.sub ? '<i><i class="ic s"><u></u><u></u></i>' + cnt.sub + '</i>' : '') + '</span></div>';
+    return '<div class="sbx-hl htl off">'
+      + '<div class="htl-body">' + hd + '<div class="htl-rows">' + (rows || '<p class="htl-none">아직 큰 장면이 없어요</p>') + '</div>' + track + '</div></div>';
   }
   function sbxHlStyle() { var v = 'a'; try { v = localStorage.getItem('yagobi.sb.hl') || 'a'; } catch (e) { } return /^[abc]$/.test(v) ? v : 'a'; }
   // v3 board centre (jacob's mockups, 2026-12-02): one broadcast bar — team-colour bands with the names, two big digits with
@@ -15610,7 +15633,7 @@
       + (gl ? (function () { var hm = gl === 'h', who = ''; (ev || []).slice().reverse().some(function (e) { if (e.k === 'goal' && !!e.home === hm) { who = e.who ? cleanName(e.who) : ''; return true; } return false; }); return '<span class="sbx-gl ' + gl + '" aria-hidden="true">' + mcLogo(hm ? m.homeLogo : m.awayLogo, hm ? m.home : m.away) + '<b>GOAL</b><small>' + esc(who || (hm ? m.home : m.away)) + '</small></span>'; })() : '') + (BM ? '<span class="bgm-tag" title="' + esc(BM.label + (BM.sub !== BM.label ? ' · ' + BM.sub : '')) + '"><i>' + BM.icon + '</i><b>' + esc(BM.tag) + '</b>' + (BM.sub !== BM.label ? '<small>' + esc(BM.sub) + '</small>' : '') + '</span><span class="bgm-edge" aria-hidden="true"></span>' + bmi : fin ? '<span class="sbx-fin" aria-hidden="true">🏆 결승</span>' : '')
       + '<button type="button" class="sbx-sty" data-sbsty title="스코어보드 스타일 바꾸기 (대회별 · 올드스쿨 2012)">🎨</button>'
       + '<div class="sbx-old" aria-hidden="true"><span class="ob"><i></i></span><span class="on h">' + esc(m.home) + '</span><b class="os">' + hs + '<i>-</i>' + as + '</b><span class="on a">' + esc(m.away) + '</span><span class="oc">' + esc(live ? (String(m.time || '').replace(/\+.*$/, '') || 'LIVE') : '종료') + (live && /\+\s*\d+/.test(String(m.time || '')) ? '<em>+' + String(m.time).match(/\+\s*(\d+)/)[1] + '</em>' : '') + '</span></div>'
-      + (live && m.highlight != null ? sbxHl(m, ev) : '')
+      + (live ? sbxHl(m, ev) : '')
       + sbxBx(m, live, K, lg, gh, ga, ev, LT)
       + '<div class="tm"><span class="sbx-team">' + mcLogo(m.homeLogo, m.home) + '<span class="sbx-nm"><b>' + esc(m.home) + '</b>' + (gh ? '<div class="sb-g h">' + gh + '</div>' : '') + '</span></span></div>'
       + '<div class="sc">' + comp + '<strong class="sbx-score"><span class="d">' + hs + '</span><i class="x">:</i><span class="d">' + as + '</span></strong>' + sbxClock(m, live) + '</div>'
