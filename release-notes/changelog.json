@@ -3,6 +3,22 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "5.19.7",
+   "date": "2026-12-03",
+   "kind": "patch",
+   "title": "'AI 요청 실패' 알림 반복",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "🤖",
+     "title": "'AI 요청 실패' 알림 반복",
+     "text": "AI 키가 없거나 틀렸을 때 AI 글마다 'AI 요청 실패'가 계속 뜨던 문제. 이제 한 번만 알리고 기다리던 글도 함께 멈춰요.",
+     "pr": 58,
+     "only": "ai"
+    }
+   ]
+  },
+  {
    "v": "5.19.6",
    "date": "2026-12-03",
    "kind": "patch",
