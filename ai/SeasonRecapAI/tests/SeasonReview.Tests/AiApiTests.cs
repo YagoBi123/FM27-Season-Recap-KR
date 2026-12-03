@@ -16,8 +16,9 @@ namespace SeasonReview.Tests
         private readonly string _dir = Path.Combine(Path.GetTempPath(), "yagobi-aiapi-" + Guid.NewGuid().ToString("N"));
         private readonly List<(string Url, string Body, Dictionary<string, string> Headers)> _sent = new();
 
-        public AiApiTests() { AiApi.SettingsPath = Path.Combine(_dir, "ai-api.json"); }
-        public void Dispose() { AiApi.Fake = null; try { Directory.Delete(_dir, true); } catch (Exception) { } }
+        private readonly List<double> _waits = new();
+        public AiApiTests() { AiApi.SettingsPath = Path.Combine(_dir, "ai-api.json"); AiApi.Sleep = (t, c) => _waits.Add(t.TotalSeconds); }
+        public void Dispose() { AiApi.Fake = null; AiApi.Sleep = (t, c) => { if (c.WaitHandle.WaitOne(t)) c.ThrowIfCancellationRequested(); }; try { Directory.Delete(_dir, true); } catch (Exception) { } }
 
         private void Answer(Func<string, (int, string)> reply)
         {
@@ -53,6 +54,40 @@ namespace SeasonReview.Tests
             Assert.Equal("답", AiApi.Ask("hi", 30));
             Assert.Equal("https://generativelanguage.googleapis.com/v1beta/models/gemini-9-flash:generateContent", _sent[0].Url);
             Assert.Equal("AIzaTEST0000", _sent[0].Headers["x-goog-api-key"]);
+        }
+
+        [Fact]
+        public void Gemini_Busy503_IsSentAgain_AndThenAnswers()
+        {
+            AiApi.Save("{\"provider\":\"gemini\",\"key\":\"AIzaTEST0000\",\"model\":\"gemini-9-flash\"}");
+            int n = 0;
+            Answer(_ => ++n < 3 ? (503, "{\"error\":{\"code\":503,\"message\":\"The model is overloaded. Please try again later.\",\"status\":\"UNAVAILABLE\"}}")
+                                : (200, "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"답\"}]},\"finishReason\":\"STOP\"}]}"));
+            Assert.Equal("답", AiApi.Ask("hi", 120));
+            Assert.Equal(3, _sent.Count);
+            Assert.Equal(2, _waits.Count);
+        }
+
+        [Fact]
+        public void Gemini_MinuteLimit_UsesRetryHint_ThenSaysWhatItIs()
+        {
+            AiApi.Save("{\"provider\":\"gemini\",\"key\":\"AIzaTEST0000\",\"model\":\"gemini-9-flash\"}");
+            Answer(_ => (429, "{\"error\":{\"code\":429,\"message\":\"You exceeded your current quota\",\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.QuotaFailure\",\"violations\":[{\"quotaId\":\"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\"}]},{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"12s\"}]}}"));
+            var e = Assert.ThrowsAny<Exception>(() => AiApi.Ask("hi", 120));
+            Assert.Contains("분당", e.Message);
+            Assert.Equal(3, _sent.Count);
+            Assert.Equal(13, _waits[0]);
+        }
+
+        [Fact]
+        public void Gemini_DailyLimit_IsNotRetried()
+        {
+            AiApi.Save("{\"provider\":\"gemini\",\"key\":\"AIzaTEST0000\",\"model\":\"gemini-9-flash\"}");
+            Answer(_ => (429, "{\"error\":{\"code\":429,\"message\":\"Quota exceeded\",\"details\":[{\"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-FreeTier\"}]}]}}"));
+            var e = Assert.ThrowsAny<Exception>(() => AiApi.Ask("hi", 120));
+            Assert.Contains("하루", e.Message);
+            Assert.Single(_sent);
+            Assert.Empty(_waits);
         }
 
         [Fact]

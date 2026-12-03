@@ -189,6 +189,27 @@ namespace SeasonReview
             return r;
         }
 
+        /// <summary>Test hook: how a retry waits (tests make it instant).</summary>
+        internal static Action<TimeSpan, CancellationToken> Sleep = (t, c) => { if (c.WaitHandle.WaitOne(t)) c.ThrowIfCancellationRequested(); };
+
+        /// <summary>Seconds to wait before sending again, or -1 for "do not". Only 429 (a per-minute limit, not a daily
+        /// one) and 500/502/503/504 (a busy server) are retried, at most twice.</summary>
+        internal static double RetryWait(int status, string body, int attempt)
+        {
+            if (attempt >= 2) return -1;
+            bool busy = status == 500 || status == 502 || status == 503 || status == 504;
+            if (status != 429 && !busy) return -1;
+            if (status == 429 && DailyQuota(body)) return -1;   // waiting seconds will not bring back a daily allowance
+            double hint = 0;
+            var m = Regex.Match(body ?? "", "\"retryDelay\"\\s*:\\s*\"(\\d+(?:\\.\\d+)?)s\"");
+            if (m.Success) double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out hint);
+            double fallback = status == 429 ? (attempt == 0 ? 8 : 20) : (attempt == 0 ? 3 : 8);
+            return Math.Min(30, hint > 0 ? hint + 1 : fallback);
+        }
+
+        /// <summary>The 429 says a per-day allowance is used up (Gemini names the quota "…PerDay…").</summary>
+        internal static bool DailyQuota(string body) => Regex.IsMatch(body ?? "", "PerDay|per day|daily", RegexOptions.IgnoreCase);
+
         /// <summary>Turns an HTTP failure into a short reason the 문제 해결 window recognises (401, 429, …).</summary>
         internal static Exception Fail(Provider p, int status, string body)
         {
@@ -207,7 +228,10 @@ namespace SeasonReview
                 401 or 403 => "401 unauthorized: API 키가 맞지 않거나 권한이 없어요",
                 402 => "402 결제 필요: 크레딧이나 결제 수단을 확인해 주세요 (quota)",
                 404 => "404: 모델 이름이나 주소를 찾지 못했어요",
+                429 when p.Kind == "gemini" && DailyQuota(body) => "429 rate limit · quota: Gemini 하루 사용량을 다 썼어요. 무료 키는 하루 요청 수가 정해져 있어서 한국 시간 오후 4~5시(미국 서부 자정)에 다시 채워져요. ⚙️ AI 고르기에서 flash-lite처럼 가벼운 모델을 고르면 한도가 더 넉넉해요",
+                429 when p.Kind == "gemini" => "429 rate limit · quota: Gemini 분당 사용량 한도에 걸렸어요 (무료 키는 1분에 보낼 수 있는 요청 수가 적어요). 두 번 다시 보내 봤는데도 안 됐어요. 1분쯤 뒤 다시 해 주세요. ⚙️ AI 고르기에서 flash-lite처럼 가벼운 모델을 고르면 한도가 더 넉넉해요",
                 429 => "429 rate limit · quota: 사용량 한도에 걸렸어요",
+                503 when p.Kind == "gemini" => "503 서버 오류: 지금 Google Gemini 서버가 붐벼요 (내 키나 설정 문제가 아니에요). 두 번 다시 보내 봤는데도 안 됐어요. 잠시 뒤 다시 하거나, ⚙️ AI 고르기에서 다른 Gemini 모델(예: flash-lite)을 골라 보세요",
                 >= 500 => status + " 서버 오류: AI 서버가 바빠요. 잠시 뒤 다시 해 주세요",
                 _ => status + " 오류",
             };
@@ -260,8 +284,20 @@ namespace SeasonReview
                 endpoint = url + "/chat/completions";
                 json = new JsonObject { ["model"] = model, ["stream"] = false, ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = prompt }) }.ToJsonString();
             }
-            var (status, body) = Send(Req(HttpMethod.Post, endpoint, p, key, json), timeoutSeconds, cancel);
-            if (status < 200 || status >= 300) throw Fail(p, status, body);
+            // v5.21.7 (FM코리아 "제미나이 API로 쓰는데 맨날 AI가 바빠서 오류"): Gemini answers 503 "overloaded" often and 429 the
+            // moment a free-tier minute is used up. A short wait usually clears both, so the request is sent again up to
+            // twice (the service's own retry hint when it gives one, never past the time left for this answer).
+            var started = DateTime.UtcNow;
+            int status; string body; int attempt = 0;
+            while (true)
+            {
+                (status, body) = Send(Req(HttpMethod.Post, endpoint, p, key, json), timeoutSeconds, cancel);
+                if (status >= 200 && status < 300) break;
+                double wait = RetryWait(status, body, attempt);
+                if (wait < 0 || (DateTime.UtcNow - started).TotalSeconds + wait > timeoutSeconds * 0.6) throw Fail(p, status, body);
+                attempt++;
+                Sleep(TimeSpan.FromSeconds(wait), cancel);
+            }
             string text = Text(p, body, out string stop);
             if (string.IsNullOrWhiteSpace(text))
                 throw new InvalidOperationException(p.Label + " gave an empty answer (비어 있음)" + (stop != null ? " · " + stop : ""));
