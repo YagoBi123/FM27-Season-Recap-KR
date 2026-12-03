@@ -2292,11 +2292,14 @@
     var strip = [];
     if (m && m.transferBudget != null) strip.push(mkT('남은 이적 예산', esc(m.transferBudget), tbUsed != null ? '시작 ' + esc(m.transferBudgetStart || '–') + ' · ' + Math.round(tbUsed * 100) + '% 사용' : (m.transferBudgetStart ? '시작 ' + esc(m.transferBudgetStart) : ''), tbUsed != null ? mkBar(1 - tbUsed) : ''));
     strip.push(mkT('주급 사용', (m && m.wages ? esc(m.wages) : '–'), m && m.wageLeft ? (m.wageLeftRaw < 0 ? '예산 ' + esc(m.wageLeft.replace(/^-/, '')) + ' 초과' : '여유 ' + esc(m.wageLeft)) : (m && m.wageBudget ? '예산 ' + esc(m.wageBudget) : ''), wagePct != null ? mkBar(wagePct, wagePct > 1) : '', wagePct != null && wagePct > 1 ? 'bad' : ''));
+    var nMoney = strip.length;   // page-tidy: 남은 예산 · 주급 also sit on top of 이적 작전실; dropped here when it shows
     if (m && m.transferBudgetNext) strip.push(mkT('다음 시즌 예산', esc(m.transferBudgetNext), m.wageBudgetNext ? '주급 예산 ' + esc(m.wageBudgetNext) : ''));
     // v5.16.9: spent / received / net now live on top of 이적 목록.
     strip.push(mkT('평균 나이', avgAge ? num(avgAge, 1) + '세' : '–', '스쿼드 ' + players.length + '명'));
     strip.push(mkT('계약 1년 이내', expiring + '명', expiring ? '재계약 · 매각 검토' : '급한 계약 없음', '', expiring ? 'warn' : ''));
     if (m && m.policy) strip.push(mkT('이적 정책', esc(m.policy), m.loansOut ? '임대 보낸 선수 ' + m.loansOut + '명' : '', '', 'txt'));
+    var wrH = modPiece('warroom', 'html', [d]) || '';
+    if (wrH) strip = strip.slice(nMoney);
     html += '<div class="mk-strip n' + strip.length + '">' + strip.join('') + '</div>';
     // v5.16.9: one 이적 목록 card. Totals on top (spent / received / net), type filter, sort by date or fee,
     // compact rows with a clear date and an amount bar.
@@ -2324,9 +2327,6 @@
       return '<div class="card dl-card"><h3>💼 이적 목록<small>이번 시즌 · 막대는 이적료 크기</small></h3>' + tiles + ctl + '<div class="dl-cols">' + col('영입', ins, true, m.arrivalsTotal) + col('방출', outs, false, m.departuresTotal) + '</div></div>';
     }
     var wrOpen = false; try { wrOpen = !!windowLive(d); } catch (e) { wrOpen = false; }
-    html = safeCard(function () { return windowHero(d); }) + (wrOpen ? modPiece('warroom', 'html', [d]) : '') + '<div style="margin-bottom:14px">' + safeCard(function () { return signingReportCard(d); }) + '</div>' + html;
-    if (!wrOpen) html += modPiece('warroom', 'html', [d]);
-    html += safeCard(dealsCard);
 
     // Age profile
     var buckets = [['U21', 0, 21], ['22–24', 22, 24], ['25–29', 25, 29], ['30+', 30, 99]];
@@ -2352,10 +2352,17 @@
     }
     // v5.16.9: a 2×2 grid so the cards beside each other share one height.
     var loanH = safeCard(function () { return loanOutCard(d); });
-    html += '<div class="mk-g2" style="margin-top:14px"><div class="card"><h3>나이 구성<small>평균 ' + (avgAge ? num(avgAge, 1) + '세' : '–') + ' · 얼굴에 마우스를 올리면 이름</small></h3>' + agesHtml + '</div>'
-      + '<div class="card"><h3>계약 만료 타임라인<small>주황 1년 이내 · 빨강 6개월 이내</small></h3>' + (timeline || '<p class="empty">계약 정보를 읽지 못했어요.</p>') + '</div>'
-      + (wagesHtml || '') + (loanH || '') + '</div>';
-    html += '<div style="margin-top:14px">' + safeCard(function () { return decisionsCard(d); }) + '</div><div style="margin-top:14px">' + safeCard(function () { return leagueWindowCard(d); }) + '</div>';
+    // page-tidy (jacob 12-04 "중요한 건 위로, 관련 있는 것끼리"): money strip on top, then by topic —
+    // 작전실 (window open: first) · our deals (성적표 + 이적 목록) · contracts (결정 + 만료 타임라인) · squad make-up
+    // (주급 · 나이 · 임대) · the league. Window closed: contracts come before the war room.
+    var sec = function (t, body) { return body ? '<div class="mk-sec"><h2 class="mk-sh">' + t + '</h2>' + body + '</div>' : ''; };
+    var dealsH = sec('💼 우리 거래', '<div style="margin-bottom:14px">' + safeCard(function () { return signingReportCard(d); }) + '</div>' + safeCard(dealsCard));
+    var contractH = sec('📝 계약', '<div class="mk-g2">' + safeCard(function () { return decisionsCard(d); })
+      + '<div class="card"><h3>계약 만료 타임라인<small>주황 1년 이내 · 빨강 6개월 이내</small></h3>' + (timeline || '<p class="empty">계약 정보를 읽지 못했어요.</p>') + '</div></div>');
+    var squadH = sec('👥 선수단 구성', '<div class="mk-g3">' + (wagesHtml || '') + '<div class="card"><h3>나이 구성<small>평균 ' + (avgAge ? num(avgAge, 1) + '세' : '–') + ' · 얼굴에 마우스를 올리면 이름</small></h3>' + agesHtml + '</div>' + (loanH || '') + '</div>');
+    var leagueH = sec('🌍 리그 이적시장', safeCard(function () { return leagueWindowCard(d); }));
+    html = safeCard(function () { return windowHero(d); }) + html
+      + (wrOpen ? wrH + dealsH + contractH : contractH + wrH + dealsH) + squadH + leagueH;
     setView(v, html);
   }
 
