@@ -10,7 +10,7 @@ namespace SeasonReview
     /// </summary>
     internal static class SubWrite
     {
-        public sealed class Pair { public string Out, In; }
+        public sealed class Pair { public string Out, In; public bool Swap; }
         public sealed class Order { public List<Pair> Pairs = new(); public bool DryRun, Watch; public DateTime At = DateTime.UtcNow; }
 
         /// <summary>v5.18.4: what the quiet look at our match tactic saw last: subs and substitution windows left, and the
@@ -25,7 +25,7 @@ namespace SeasonReview
 
         public static bool HasPending { get { lock (Gate) return _pending != null; } }
 
-        /// <summary>Body: {"subs":[{"out":"Miles Leaburn","in":"Jay Stansfield"}], "dry":false} (at most 5 pairs).</summary>
+        /// <summary>Body: {"subs":[{"out":"Miles Leaburn","in":"Jay Stansfield"}], "dry":false} (at most 10 pairs). v5.19 전술판: {"out":"A","in":"B","swap":true} swaps two men on the pitch (their places).</summary>
         public static string Queue(string body)
         {
             var order = new Order();
@@ -39,8 +39,9 @@ namespace SeasonReview
                     {
                         string o = e.TryGetProperty("out", out var a) ? a.GetString() : null;
                         string i = e.TryGetProperty("in", out var b) ? b.GetString() : null;
-                        if (!string.IsNullOrWhiteSpace(o) && !string.IsNullOrWhiteSpace(i) && order.Pairs.Count < 5)
-                            order.Pairs.Add(new Pair { Out = o.Trim(), In = i.Trim() });
+                        bool sw = e.TryGetProperty("swap", out var w) && w.ValueKind == JsonValueKind.True;
+                        if (!string.IsNullOrWhiteSpace(o) && !string.IsNullOrWhiteSpace(i) && order.Pairs.Count < 10)
+                            order.Pairs.Add(new Pair { Out = o.Trim(), In = i.Trim(), Swap = sw });
                     }
             }
             catch (Exception) { return "{\"ok\":false,\"error\":\"bad body\"}"; }

@@ -112,7 +112,7 @@ namespace SeasonReview
                     _state = "error";
                     _error = string.Equals(configured.Trim(), "off", StringComparison.OrdinalIgnoreCase)
                         ? "설정에서 AI가 꺼져 있어요 (AI 연결 도우미에서 켤 수 있어요)."
-                        : "이 PC에서 AI 도구(Claude · Codex · Gemini)를 찾지 못했어요. AI_연결_도우미.cmd를 먼저 실행해 주세요.";
+                        : "이 PC에서 AI 도구(Claude · Codex · Gemini)를 찾지 못했어요. AI_연결_도우미.cmd를 실행하거나, 야고비의 ⚙️ AI 고르기에서 API 키(Claude · ChatGPT · Gemini · Grok 등)나 내 PC의 AI(Ollama · LM Studio)를 연결해 주세요.";
                 }
                 return;
             }
@@ -209,7 +209,7 @@ namespace SeasonReview
             lock (Gate)
             {
                 if (_askTask != null) return Status(); // one at a time
-                if (engine == null) { _askError = "이 PC에서 AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 먼저 실행해 주세요."; return Status(); }
+                if (engine == null) { _askError = "이 PC에서 AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 실행하거나, 야고비의 ⚙️ AI 고르기에서 API 키(Claude · ChatGPT · Gemini · Grok 등)나 내 PC의 AI(Ollama · LM Studio)를 연결해 주세요."; return Status(); }
                 _askError = null;
                 _askKey = kind + ":" + id;
                 _askStarted = DateTime.UtcNow;

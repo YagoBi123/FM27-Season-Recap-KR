@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json.Nodes;
+using SeasonReview;
+using Xunit;
+
+namespace SeasonReview.Tests
+{
+    // v5.19 ⚙️ AI 고르기: each kind of service gets the request it expects, and its answer is read back.
+    [Collection("AiApi")]
+    public class AiApiTests : IDisposable
+    {
+        private readonly string _dir = Path.Combine(Path.GetTempPath(), "yagobi-aiapi-" + Guid.NewGuid().ToString("N"));
+        private readonly List<(string Url, string Body, Dictionary<string, string> Headers)> _sent = new();
+
+        public AiApiTests() { AiApi.SettingsPath = Path.Combine(_dir, "ai-api.json"); }
+        public void Dispose() { AiApi.Fake = null; try { Directory.Delete(_dir, true); } catch (Exception) { } }
+
+        private void Answer(Func<string, (int, string)> reply)
+        {
+            AiApi.Fake = req =>
+            {
+                var h = req.Headers.ToDictionary(x => x.Key.ToLowerInvariant(), x => string.Join(",", x.Value));
+                string body = req.Content?.ReadAsStringAsync().Result;
+                _sent.Add((req.RequestUri.ToString(), body, h));
+                return reply(req.RequestUri.ToString());
+            };
+        }
+
+        [Fact]
+        public void Anthropic_SendsMessagesRequest_AndReadsText()
+        {
+            AiApi.Save("{\"provider\":\"anthropic\",\"key\":\"sk-ant-test-1234567890\",\"model\":\"claude-x\"}");
+            Answer(_ => (200, "{\"content\":[{\"type\":\"text\",\"text\":\"안녕\"}],\"stop_reason\":\"end_turn\"}"));
+            Assert.Equal("안녕", AiApi.Ask("hi", 30));
+            var s = _sent.Single();
+            Assert.Equal("https://api.anthropic.com/v1/messages", s.Url);
+            Assert.Equal("sk-ant-test-1234567890", s.Headers["x-api-key"]);
+            Assert.Equal("2023-06-01", s.Headers["anthropic-version"]);
+            var j = JsonNode.Parse(s.Body);
+            Assert.Equal("claude-x", (string)j["model"]);
+            Assert.Equal("hi", (string)j["messages"][0]["content"]);
+        }
+
+        [Fact]
+        public void Gemini_UsesGenerateContent_AndSkipsThoughts()
+        {
+            AiApi.Save("{\"provider\":\"gemini\",\"key\":\"AIzaTEST0000\",\"model\":\"gemini-9-flash\"}");
+            Answer(_ => (200, "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"생각\",\"thought\":true},{\"text\":\"답\"}]},\"finishReason\":\"STOP\"}]}"));
+            Assert.Equal("답", AiApi.Ask("hi", 30));
+            Assert.Equal("https://generativelanguage.googleapis.com/v1beta/models/gemini-9-flash:generateContent", _sent[0].Url);
+            Assert.Equal("AIzaTEST0000", _sent[0].Headers["x-goog-api-key"]);
+        }
+
+        [Fact]
+        public void Ollama_NeedsNoKey_AndPicksFirstModel_ThenRemembersIt()
+        {
+            AiApi.Save("{\"provider\":\"ollama\",\"engine\":\"api\"}");
+            Assert.True(AiApi.Ready());
+            Answer(u => u.EndsWith("/models") ? (200, "{\"data\":[{\"id\":\"qwen3:8b\"},{\"id\":\"nomic-embed-text\"}]}")
+                : (200, "{\"choices\":[{\"message\":{\"content\":\"<think>음</think>좋아요\"},\"finish_reason\":\"stop\"}]}"));
+            Assert.Equal("좋아요", AiApi.Ask("hi", 30));
+            Assert.Equal("http://localhost:11434/v1/chat/completions", _sent[1].Url);
+            Assert.False(_sent[1].Headers.ContainsKey("authorization"));
+            Assert.Equal("qwen3:8b", (string)JsonNode.Parse(_sent[1].Body)["model"]);
+            Assert.Contains("qwen3:8b", AiApi.SetupJson());
+        }
+
+        [Fact]
+        public void Errors_ComeBackWithTheCodeTheHelpWindowKnows()
+        {
+            AiApi.Save("{\"provider\":\"openai\",\"key\":\"sk-proj-abcdefgh1234\",\"model\":\"gpt-x\"}");
+            Answer(_ => (429, "{\"error\":{\"message\":\"You exceeded your current quota\"}}"));
+            var e = Assert.ThrowsAny<Exception>(() => AiApi.Ask("hi", 30));
+            Assert.Contains("429", e.Message);
+            Assert.Contains("quota", e.Message);
+            Assert.Equal("Bearer sk-proj-abcdefgh1234", _sent[0].Headers["authorization"]);
+        }
+
+        [Fact]
+        public void Setup_NeverShowsTheWholeKey()
+        {
+            AiApi.Save("{\"provider\":\"xai\",\"key\":\"xai-SECRETSECRET9876\"}");
+            string json = AiApi.SetupJson();
+            Assert.DoesNotContain("SECRETSECRET", json);
+            Assert.Contains("9876", json);
+            AiApi.Save("{\"for\":\"xai\",\"clearKey\":true}");
+            Assert.DoesNotContain("9876", AiApi.SetupJson());
+        }
+
+        [Fact]
+        public void PickModel_PrefersSonnetFlashAndCurrentGpt()
+        {
+            var a = AiApi.Find("anthropic"); var g = AiApi.Find("gemini"); var o = AiApi.Find("openai");
+            Assert.Equal("claude-sonnet-9", AiApi.PickModel(a, new() { new() { Id = "claude-top-9" }, new() { Id = "claude-sonnet-9" }, new() { Id = "claude-sonnet-8" } }));
+            Assert.Equal("gemini-3.5-flash", AiApi.PickModel(g, new() { new() { Id = "gemini-2.5-flash" }, new() { Id = "gemini-3.5-flash" }, new() { Id = "gemini-3.5-pro" }, new() { Id = "text-embedding-004" } }));
+            Assert.Equal("gpt-9", AiApi.PickModel(o, new() { new() { Id = "gpt-8", Created = 1 }, new() { Id = "gpt-9", Created = 3 }, new() { Id = "gpt-9-audio-preview", Created = 4 }, new() { Id = "text-embedding-3", Created = 5 } }));
+        }
+
+        [Fact]
+        public void Test_ReportsWhatTheAiSaid()
+        {
+            AiApi.Save("{\"provider\":\"deepseek\",\"model\":\"deepseek-chat\"}");
+            Answer(_ => (200, "{\"choices\":[{\"message\":{\"content\":\"감독님 화이팅!\"}}]}"));
+            var j = JsonNode.Parse(AiApi.TestJson("{\"provider\":\"deepseek\",\"key\":\"sk-typed-not-saved\"}"));
+            Assert.True((bool)j["ok"]);
+            Assert.Equal("감독님 화이팅!", (string)j["said"]);
+            Assert.Equal("Bearer sk-typed-not-saved", _sent[0].Headers["authorization"]);
+        }
+    }
+}

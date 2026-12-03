@@ -23,6 +23,7 @@
     <span class="live-dot" id="liveDot"><i></i><b id="liveText">연결 중</b></span>
     <button class="ghost" id="soundBtn" type="button">🔕 효과음 꺼짐</button>
     <button class="ghost" id="coachOn" type="button" data-cochat="1" title="비서와 대화 (안의 ⚙에서 사진 · 말투 · 경기 화면 위 패널 설정)">🧢 비서</button>
+    <button class="ghost pinbtn" id="pinBtn" type="button" hidden aria-pressed="false" title="야고비 창을 다른 창 위에 항상 보이게 고정해요 · 다시 누르면 풀려요"><i>📍</i><span>맨 위 고정</span></button>
     <button class="ghost" id="miniOn" type="button" title="작은 창으로 게임 위에 띄우기">📌 미니</button>
     <button class="ghost" id="refresh" type="button" title="지금 다시 읽기">↻ 지금 갱신</button>
     <span class="winbtns" id="winBtns" hidden><button type="button" data-win="min" title="최소화" aria-label="최소화">─</button><button type="button" data-win="max" title="최대화" aria-label="최대화">☐</button><button type="button" data-win="close" class="x" title="닫기" aria-label="닫기">✕</button></span>
@@ -35,34 +36,33 @@
     <button type="button" class="mode" data-mode="live"><i class="dot"></i><span>LIVE</span><small>실시간 현황</small></button>
     <button type="button" class="mode" data-mode="report"><i class="book">▤</i><span>시즌 결산</span><small>결산 리포트 전체</small></button>
   </nav>
-  <nav class="subs" id="subs" aria-label="LIVE 화면">
-    <p class="sub-group">오늘</p>
-    <button type="button" class="sub" data-view="now"><i>📊</i><span>현황</span><kbd>1</kbd></button>
+  <nav class="subs" id="subs" aria-label="LIVE 화면" data-v520menu="1">
+    <p class="sub-group">매치데이</p>
+    <button type="button" class="sub" data-view="now"><i>📊</i><span>대시보드</span><kbd>1</kbd></button>
     <button type="button" class="sub sub-game" data-view="game"><i>⚽</i><span>경기 중</span><kbd>G</kbd></button>
-    <button type="button" class="sub" data-view="predict"><i>🔮</i><span>예측</span><kbd>2</kbd></button>
-    <button type="button" class="sub" data-view="story"><i>📰</i><span>스토리</span><kbd>8</kbd></button>
+    <button type="button" class="sub" data-view="matches"><i>🗂️</i><span>경기 리포트</span><kbd>M</kbd></button>
+    <button type="button" class="sub" data-view="predict"><i>🔮</i><span>시즌 전망</span><kbd>2</kbd></button>
     <p class="sub-group">선수단</p>
     <button type="button" class="sub" data-view="squad"><i>👥</i><span>스쿼드</span><kbd>3</kbd></button>
-    <button type="button" class="sub" data-view="youth"><i>🌱</i><span>유소년</span><kbd>Y</kbd></button>
+    <button type="button" class="sub" data-view="desk"><i>🩺</i><span>스쿼드 플랜</span><kbd>D</kbd></button>
     <button type="button" class="sub" data-view="training"><i>🏋️</i><span>훈련</span><kbd>T</kbd></button>
-    <button type="button" class="sub" data-view="lab"><i>📊</i><span>Data Lab</span><kbd>L</kbd></button>
+    <button type="button" class="sub" data-view="youth"><i>🌱</i><span>아카데미</span><kbd>Y</kbd></button>
     <p class="sub-group">영입</p>
     <button type="button" class="sub" data-view="scout"><i>🔭</i><span>스카우팅</span><kbd>S</kbd></button>
-    <button type="button" class="sub" data-view="desk"><i>🧑‍💼</i><span>영입 데스크</span><kbd>D</kbd></button>
     <button type="button" class="sub" data-view="market"><i>💼</i><span>이적시장</span><kbd>6</kbd></button>
-    <p class="sub-group">기록</p>
-    <button type="button" class="sub" data-view="stats"><i>📈</i><span>기록실</span><kbd>4</kbd></button>
-    <button type="button" class="sub" data-view="matches"><i>🗂️</i><span>경기 기록실</span><kbd>M</kbd></button>
-    <button type="button" class="sub" data-view="records"><i>🏆</i><span>기록·수상</span><kbd>5</kbd></button>
-    <button type="button" class="sub" data-view="ach"><i>🏅</i><span>업적</span><kbd>7</kbd></button>
-    <button type="button" class="sub" data-view="trophy"><i>🏆</i><span>트로피룸</span><kbd>0</kbd></button>
-    <p class="sub-group">즐길 거리</p>
-    <button type="button" class="sub" data-view="diary"><i>📔</i><span>다이어리</span><kbd>9</kbd></button>
-    <button type="button" class="sub" data-view="recap"><i>🖼️</i><span>시즌 리캡</span><kbd>R</kbd></button>
-    <button type="button" class="sub" data-view="cards"><i>🎴</i><span>카드</span><kbd>C</kbd></button>
-    <button type="button" class="sub" data-view="deck"><i>🃏</i><span>시즌 덱</span><kbd>K</kbd></button>
+    <p class="sub-group">미디어</p>
+    <button type="button" class="sub" data-view="story"><i>📰</i><span>뉴스룸</span><kbd>N</kbd></button>
     <button type="button" class="sub" data-view="fans"><i>📣</i><span>팬 광장</span><kbd>V</kbd></button>
-    <button type="button" class="sub" data-view="club"><i>🏟️</i><span>클럽하우스</span><kbd>H</kbd></button>
+    <button type="button" class="sub" data-view="diary"><i>📔</i><span>다이어리</span><kbd>9</kbd></button>
+    <p class="sub-group">기록</p>
+    <button type="button" class="sub" data-view="stats"><i>📈</i><span>기록</span><kbd>4</kbd></button>
+    <button type="button" class="sub" data-view="trophy"><i>🏆</i><span>트로피룸</span><kbd>0</kbd></button>
+    <button type="button" class="sub" data-view="recap"><i>🖼️</i><span>시즌 리캡</span><kbd>R</kbd></button>
+    <p class="sub-group">컬렉션</p>
+    <button type="button" class="sub" data-view="ach"><i>🏅</i><span>업적</span><kbd>7</kbd></button>
+    <button type="button" class="sub" data-view="cards"><i>🎴</i><span>카드 앨범</span><kbd>C</kbd></button>
+    <button type="button" class="sub" data-view="deck"><i>🃏</i><span>시즌 덱</span><kbd>K</kbd></button>
+    <button type="button" class="sub sub-shop" data-view="shop"><i>🪙</i><span>Y코인 상점</span><kbd>8</kbd></button>
   </nav>
   <nav class="pins" id="pins" aria-label="자주 쓰는 화면"></nav>
   <nav class="subs" id="rsubs" aria-label="시즌 결산 화면" hidden>
@@ -80,14 +80,18 @@
     <button type="button" class="sub" data-rv="recap"><i>🖼️</i><span>리캡 이미지</span><kbd>R</kbd></button>
     <button type="button" class="sub" data-rv="old"><i>📄</i><span>예전 결산 리포트</span><kbd>0</kbd></button>
   </nav>
-  <p class="side-tip">숫자키 1~9·0, S·Y·D·L·R·C·K·V·H로 바로 이동 · ☆로 자주 쓰는 화면 고정</p>
-  <div class="side-tools">
+  <p class="side-tip">숫자 0~9와 글자 키로 바로 이동 · <b>?</b> 단축키 보기 · ☆로 자주 쓰는 화면 고정</p>
+  <div class="side-tools" data-v520menu="1">
+  <button type="button" class="soundbtn" id="menuBtn" title="왼쪽 메뉴의 순서, 이름, 아이콘을 바꾸고 안 쓰는 메뉴를 숨겨요"><i>🧩</i><span>메뉴 커스텀</span></button>
   <button type="button" class="soundbtn" id="achPopBtn">🏅 업적 알림 켜짐</button>
-  <button type="button" class="soundbtn" id="menuBtn" title="왼쪽 메뉴의 순서, 이름, 아이콘을 바꾸고 안 쓰는 메뉴를 숨겨요"><i>🧩</i><span>메뉴 꾸미기</span></button>
   <button type="button" class="soundbtn" id="notiBtn" title="테마, 글자 크기, 팝업과 알림을 골라요"><i>⚙️</i><span>설정 · 테마</span></button>
-  <button type="button" class="soundbtn" id="backupBtn" title="Yagobi 기록을 파일로 백업하고 되살려요"><i>💾</i><span>기록 백업</span></button>
-  <button type="button" class="soundbtn" id="plugBtn" title="BepInEx 플러그인이 잘 켜졌는지, 충돌이나 오류가 없는지 봐요"><i>🔌</i><span>플러그인 점검</span><b class="plug-dot" hidden></b></button>
-  <button type="button" class="soundbtn" id="diagBtn" title="오류가 났을 때 기록 묶음을 만들어 제보해요"><i>🐞</i><span>버그·제안 보내기</span></button>
+  <button type="button" class="soundbtn tools-tg" id="toolsBtn" aria-expanded="false" title="기록 백업 · 플러그인 점검 · 버그·제안 보내기"><i>🔧</i><span>도구</span><b class="tools-dot" hidden></b></button>
+  <div class="side-more" id="sideMore" hidden>
+    <button type="button" class="soundbtn" id="backupBtn" title="Yagobi 기록을 파일로 백업하고 되살려요"><i>💾</i><span>기록 백업</span></button>
+    <button type="button" class="soundbtn" id="plugBtn" title="BepInEx 플러그인이 잘 켜졌는지, 충돌이나 오류가 없는지 봐요"><i>🔌</i><span>플러그인 점검</span><b class="plug-dot" hidden></b></button>
+    <button type="button" class="soundbtn" id="diagBtn" title="오류가 났을 때 기록 묶음을 만들어 제보해요"><i>🐞</i><span>버그·제안 보내기</span></button>
+    <button type="button" class="soundbtn" id="shopBtn" hidden></button>
+  </div>
   </div>
 </aside>
 <div class="content">
@@ -102,6 +106,7 @@
   <section class="view" id="view-records"></section>
   <section class="view" id="view-market"></section>
   <section class="view" id="view-ach"></section>
+  <section class="view" id="view-yach"></section>
   <section class="view" id="view-story"></section>
   <section class="view" id="view-diary"></section>
   <section class="view" id="view-trophy"></section>

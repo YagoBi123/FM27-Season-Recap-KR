@@ -7,7 +7,7 @@ cp -a "$R/ai/." /home/claude/src_ai/
 cp -a "$R/basic/." /home/claude/src/
 cp "$R"/dev/tmp/*.py "$R"/dev/tmp/*.sh "$R"/dev/tmp/app.css.pre57 "$R"/dev/tmp/post57.css "$R"/dev/tmp/live_keep.json /tmp/
 cp "$R"/dev/tmp/rc/* /tmp/rc/
-cp "$R"/dev/livetest/* /home/claude/work/livetest/
+cp "$R"/dev/livetest/*.* /home/claude/work/livetest/
 cp "$R"/dev/checks/*.py /home/claude/work/checks/
 A=/home/claude/src_ai/SeasonRecapAI/live
 cp $A/app.css $A/app.js $A/index.html /home/claude/work/livetest/
