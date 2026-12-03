@@ -568,7 +568,9 @@
   function watchTick() {
     var d = S.d, el = document.querySelector('.ycw');
     if (!d || !d.club || S.run || !cfg().watch || liveNow(d)) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date; return; }
-    var now = Date.now(), g = d.gameDate;
+    // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
+    var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
+    if (WT.fm && WT.fm.date && !WT.fmSeen) { WT.fmSeen = true; if (!WT.shown) WT.date = WT.fm.date; } // switching source is not a day moved
     if (!WT.seen && !WT.seeding) { WT.seeding = true; watchInbox(); } // what is already in the inbox is not news
     if (g && WT.date && g !== WT.date && (days(WT.date, g) || 0) > 0) {
       if (!WT.shown) { WT.start = WT.date; WT.days = 0; WT.items = []; }
