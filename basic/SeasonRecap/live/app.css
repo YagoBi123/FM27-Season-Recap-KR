@@ -3883,7 +3883,7 @@ button.trn-ch.trn-staff:hover u { text-decoration: underline; }
 
 /* v5.15: the monthly report waits under match popups (result, card pack, achievements) */
 .tw-ov.mon-ov { z-index: 65; }
-body:has(.celebrate:not(.out)) .tw-ov.mon-ov, body:has(.wn-ov) .tw-ov.mon-ov { display: none !important; }
+/* has-free-v1 */ body.hs-celeb .tw-ov.mon-ov { display: none !important; }
 .sb-g small.gt, .mtc-live small.gt, .mct small.gt { font-size: .82em; font-weight: 700; opacity: .7; }
 /* v5.15 감독 생활: coach match analysis */
 .ca-wrap h4 { margin-top: 4px; }
@@ -8618,7 +8618,7 @@ html[data-theme="light"] .sc-hm .a4 { color: #166534; } html[data-theme="light"]
 .td-wx .td-wxr strong.wx-ps { background: none !important; padding: 0 !important; border: 0 !important; }
 .td-wx .td-wxr strong.wx-ps small, .td-wx .td-wxr strong.wx-ps sup { display: inline !important; }
 /* legends QA 12-03 (jacob: the 진행 panel and the 비서 toast sat on the card pack): while a pack is open they step aside */
-body:has(.celebrate.packpop) .ycp, body:has(.celebrate.packpop) .toast.cc-t { opacity: 0 !important; pointer-events: none !important; transition: opacity .2s; }
+body.hs-cpack .ycp, body.hs-cpack .toast.cc-t { opacity: 0 !important; pointer-events: none !important; transition: opacity .2s; }
 
 /* cap2-v1 (jacob 2026-12-03 "비서 한마디 ui 더 다듬어바"): one compact card. Name + minute sit as a tab joined to the
    bubble's top edge (not loose chips), a solid team-colour monogram replaces the grey silhouette, two lines at most. Solid colours only (capwin is colour-keyed). */
@@ -9825,7 +9825,7 @@ html[data-theme="light"] .cr-pl { background: rgba(15,23,42,.035); } html[data-t
 .yc-loan, .yc-loan.now { left: 2px; bottom: 2px; transform: rotate(-6deg); }
 .ycard.sm .yc-foot { font-size: 8.5px; gap: 3px; } .ycard.sm .yc-foot span:first-child { letter-spacing: 0; }
 /* notices wait behind an open card pack instead of covering the cards; they come back when it closes */
-body:has(.packpop) #toasts { visibility: hidden; }
+body.hs-pack #toasts { visibility: hidden; }
 /* v5.21.4 (jacob "오늘의한마디안보임"): a kicker outside a result card has no team colour (--tc), so its dark text sat on nothing. */
 .cb-kicker:where(:not(.cb-card .cb-kicker)) { background: rgba(var(--acc-rgb), .18); color: var(--acc-t, var(--acc)); }
 /* v5.21.4 contrast sweep (light theme): colours tuned for the dark theme were near-invisible on white. */
