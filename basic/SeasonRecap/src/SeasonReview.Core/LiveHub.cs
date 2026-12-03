@@ -64,6 +64,26 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
+        /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
+        public static volatile string Flags;
+        private static long _flagsSeq;
+        public static void PublishFlags(string time, string ovw, string hl, string rep, string play, string com, string ban, string cs, string ms)
+        {
+            static string B(string v) => v == "True" ? "1" : v == "False" ? "0" : "null";
+            static string N(string v) => long.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null";
+            string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
+            long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
+            Slice = long.TryParse(cs, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? (int)sl : -1;
+            Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
+                + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
+        }
+        /// <summary>v5.18.8: the next 3D clip's time slices from FM's match (HighlightLead), as a small JSON object, or null.</summary>
+        public static volatile string Lead;
+        /// <summary>v5.19.0 (spoiler gate): FM's match screen time slice (MatchCurrentTimeSlice), -1 when unknown.</summary>
+        public static volatile int Slice = -1;
+        /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
+        public static volatile int LeadCur = -1;
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
@@ -148,6 +168,8 @@ namespace SeasonReview
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
 
         public static void Touch() { lock (Gate) _clientSeen = DateTime.UtcNow; }
+        /// <summary>v5.19 (GitHub #25): the dashboard has had no data yet (it shows "세이브를 기다리고 있어요").</summary>
+        public static bool NoDataYet { get { lock (Gate) return _json == null; } }
 
         /// <summary>The dashboard's "refresh now" button.</summary>
         /// <summary>v5.18.5: the league's fixture lists were read: build the table again (not the stats read again).</summary>
@@ -784,6 +806,8 @@ namespace SeasonReview
             /// <summary>v5.19: the scout's one-line verdict as the game words it (shown only), and whether a scout is on him now.</summary>
             public string rec;
             public bool? onIt;
+            /// <summary>v5.19.2: one of the scouts' recruitment-focus recommendations.</summary>
+            public bool? focus;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
@@ -1623,7 +1647,7 @@ namespace SeasonReview
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-                rec = p.ScoutLine, onIt = p.BeingScouted,
+                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
             };
         }
 

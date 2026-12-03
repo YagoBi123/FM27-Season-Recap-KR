@@ -1,12 +1,12 @@
-﻿14:02:14  야고비 설치 프로그램 v5.18.4 · 설치 · 기본판 · Microsoft Windows NT 10.0.26100.0
-14:02:14  게임 폴더: D:\a\_temp\Football Manager 27
-14:02:18  PowerShell 5.1.26100.33822 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
-14:02:18  FM27 시즌 결산 [기본판 · AI 기능 없음] 설치
-14:02:18  게임 폴더  D:\a\_temp\Football Manager 27
-14:02:18  게임에서 모드를 읽는 데 필요한 파일을 준비하고 있습니다.
-14:02:19  받는 중 0%
-14:02:19  내려받은 파일을 확인하고 있습니다.
-14:02:26  시즌 결산 모드 파일을 복사하고 있습니다.
-14:02:26  BepInEx를 처음 설치했습니다. FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸릴 수 있습니다. 멈춘 게 아니니 기다려 주세요.
-14:02:26  설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.
-14:02:27  완료
+﻿17:33:46  야고비 설치 프로그램 v5.18.4 · 설치 · 기본판 · Microsoft Windows NT 10.0.26100.0
+17:33:46  게임 폴더: D:\a\_temp\Football Manager 27
+17:33:50  PowerShell 5.1.26100.33822 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
+17:33:50  FM27 시즌 결산 [기본판 · AI 기능 없음] 설치
+17:33:50  게임 폴더  D:\a\_temp\Football Manager 27
+17:33:50  게임에서 모드를 읽는 데 필요한 파일을 준비하고 있습니다.
+17:33:51  받는 중 0%
+17:33:51  내려받은 파일을 확인하고 있습니다.
+17:33:59  시즌 결산 모드 파일을 복사하고 있습니다.
+17:33:59  BepInEx를 처음 설치했습니다. FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸릴 수 있습니다. 멈춘 게 아니니 기다려 주세요.
+17:33:59  설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.
+17:33:59  완료
