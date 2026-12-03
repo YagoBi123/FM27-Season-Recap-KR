@@ -189,8 +189,11 @@ namespace SeasonReview
             _stage = Stage.Send; _frames = 0;
         }
 
+        private readonly Dictionary<string, int> _expect = new(StringComparer.Ordinal);
+
         private void SendStep()
         {
+            _expect.Clear();
             if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { Fail("게임 이벤트를 못 찾았어요"); return; }
             var target = _tacticRef.TryCast<SI.Interop.InteropReference>();
             if (target == null) { Fail("전술 대상이 아니에요"); return; }
@@ -200,13 +203,19 @@ namespace SeasonReview
                 if (!_before.TryGetValue(pair.Out, out var off)) { _lines.Add(pair.Out + ": 명단에 없음"); continue; }
                 if (!_before.TryGetValue(pair.In, out var on)) { _lines.Add(pair.In + ": 명단에 없음"); continue; }
                 if (off.Slot > 10) { _lines.Add(pair.Out + ": 지금 뛰는 선수가 아님"); continue; }
-                if (on.Slot <= 10) { _lines.Add(pair.In + ": 이미 뛰는 중"); continue; }
+                if (pair.Swap)
+                {
+                    // v5.19 전술판: two men on the pitch trade places (FM's own drag on the match tactics screen).
+                    if (on.Slot > 10) { _lines.Add(pair.In + ": 지금 뛰는 선수가 아님"); continue; }
+                    _expect[pair.In] = off.Slot; _expect[pair.Out] = on.Slot;
+                }
+                else if (on.Slot <= 10) { _lines.Add(pair.In + ": 이미 뛰는 중"); continue; }
                 var data = new Record();
                 data.InsertOrAssign(First, Wrap(Entry(First, off.Person, off.Slot)));
                 data.InsertOrAssign(Second, Wrap(Entry(Second, on.Person, on.Slot)));
                 Send(events, target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
                 _sent++;
-                _lines.Add(pair.Out + " ↔ " + pair.In + " 보냄 (" + off.Slot + "↔" + on.Slot + ")");
+                _lines.Add(pair.Out + " ↔ " + pair.In + (pair.Swap ? " 자리 바꿈 보냄" : " 보냄") + " (" + off.Slot + "↔" + on.Slot + ")");
                 // Afterwards the two have each other's slot (later pairs in the same order use the new slots).
                 _before[pair.Out] = (on.Slot, off.Person); _before[pair.In] = (off.Slot, on.Person);
             }
@@ -220,9 +229,14 @@ namespace SeasonReview
             if (_frames < 45) return;
             var map = ReadSlots(out int answered);
             if (answered < 12 && _frames < WaitFrames) return;
-            int ok = 0;
+            int ok = 0, swaps = 0;
             foreach (var pair in _order.Pairs)
-                if (map.TryGetValue(pair.In, out var now) && now.Slot <= 10) { ok++; _lines.Add(pair.In + ": 들어갈 자리 " + now.Slot + " ✓"); }
+                if (pair.Swap)
+                {
+                    if (_expect.TryGetValue(pair.In, out int want) && map.TryGetValue(pair.In, out var sn) && sn.Slot == want) { ok++; swaps++; _lines.Add(pair.In + ": 자리 " + want + " ✓"); }
+                    else _lines.Add(pair.In + ": 자리 바꿈 확인 안 됨");
+                }
+                else if (map.TryGetValue(pair.In, out var now) && now.Slot <= 10) { ok++; _lines.Add(pair.In + ": 들어갈 자리 " + now.Slot + " ✓"); }
                 else _lines.Add(pair.In + ": 확인 안 됨");
             // v5.18.4 (seen in the real game): FM keeps a sent sub as "교체 대기 중 · 다음 경기 중단 시 실행" and swaps the
             // slots only at the stoppage, so a sub the game took without complaint reads back unchanged until then.

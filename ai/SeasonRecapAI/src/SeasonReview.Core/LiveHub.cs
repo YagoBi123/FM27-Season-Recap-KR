@@ -64,6 +64,26 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
+        /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
+        public static volatile string Flags;
+        private static long _flagsSeq;
+        public static void PublishFlags(string time, string ovw, string hl, string rep, string play, string com, string ban, string cs, string ms)
+        {
+            static string B(string v) => v == "True" ? "1" : v == "False" ? "0" : "null";
+            static string N(string v) => long.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null";
+            string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
+            long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
+            Slice = long.TryParse(cs, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? (int)sl : -1;
+            Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
+                + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
+        }
+        /// <summary>v5.18.8: the next 3D clip's time slices from FM's match (HighlightLead), as a small JSON object, or null.</summary>
+        public static volatile string Lead;
+        /// <summary>v5.19.0 (spoiler gate): FM's match screen time slice (MatchCurrentTimeSlice), -1 when unknown.</summary>
+        public static volatile int Slice = -1;
+        /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
+        public static volatile int LeadCur = -1;
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
@@ -97,7 +117,7 @@ namespace SeasonReview
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90) || _json == null) return false;
                 if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
                 if (DateTime.UtcNow - _statsStarted < TimeSpan.FromSeconds(60)) return false;
-                if (_statsRequested || _statsJson == null) return true;
+                if (_statsRequested || _statsJson == null || LeagueForm.WantsFixtures) return true;
                 return gameDate is DateTime day && (_statsDate == null || (day.Date - _statsDate.Value.Date).TotalDays >= 7 || day.Date < _statsDate.Value.Date);
             }
         }
@@ -152,6 +172,8 @@ namespace SeasonReview
         public static bool NoDataYet { get { lock (Gate) return _json == null; } }
 
         /// <summary>The dashboard's "refresh now" button.</summary>
+        /// <summary>v5.18.5: the league's fixture lists were read: build the table again (not the stats read again).</summary>
+        public static void RequestTableRefresh() { _refreshRequested = true; }
         public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
 
         /// <summary>
@@ -326,6 +348,63 @@ namespace SeasonReview
 
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
 
+        // v5.18.5: exact league results of every team, from each team's own fixture list (oldest first), with the
+        // played count they were read at. "Sig" = division + the table's total of games played: when the table
+        // moves on (a round was played) the fixture lists are read again, once per change.
+        private static Dictionary<string, (int Played, string Results)> _exact = new(StringComparer.Ordinal);
+        private static string _exactSig, _tableSig, _triedSig;
+
+        private static string Sig(string division, int playedSum) => (division ?? "") + "|" + playedSum.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>True when the table moved on since the teams' fixture lists were last read (and not tried yet for it).</summary>
+        public static bool WantsFixtures { get { lock (Gate) return _tableSig != null && _exactSig != _tableSig && _triedSig != _tableSig; } }
+
+        public static void FixturesStarted() { lock (Gate) _triedSig = _tableSig; }
+
+        /// <summary>Reads every league team's results from the stats read's fixture lists. Returns how many teams got results.</summary>
+        public static int ReadFixtures(GameRecord raw)
+        {
+            try
+            {
+                string division = SeasonDataBuilder.Text(raw.Get(SeasonSpec.Division + ".Name"));
+                var rows = raw.Items(SeasonSpec.LeagueFixStages).Select(st => st.Items(SeasonSpec.LeagueFixRows))
+                    .OrderByDescending(l => l.Count).FirstOrDefault();
+                if (division == null || rows == null || rows.Count < 4) return 0;
+                var found = new Dictionary<string, (int, string)>(StringComparer.Ordinal);
+                int sum = 0;
+                foreach (var row in rows)
+                {
+                    string team = SeasonDataBuilder.Text(row.Get("Team.Name"));
+                    int played = SeasonDataBuilder.Int(row.Get("LeagueGamesPlayed")) ?? -1;
+                    if (played >= 0) sum += played;
+                    if (team == null || played < 0) continue;
+                    var games = new List<(DateTime When, char Outcome)>();
+                    foreach (var f in row.Items(SeasonSpec.LeagueFixTeam).SelectMany(t => t.Items(SeasonSpec.LeagueFixList)))
+                    {
+                        if (!SeasonDataBuilder.Bool(f.Get("HasResult")) || SeasonDataBuilder.Bool(f.Get("IsLiveMatch"))) continue;
+                        if (SeasonDataBuilder.Bool(f.Get("Competition.IsFriendly")) || SeasonDataBuilder.Bool(f.Get("IsPlayOffs"))) continue;
+                        if (SeasonDataBuilder.Text(f.Get("Competition.Name")) != division) continue;
+                        string home = SeasonDataBuilder.Text(f.Get("HomeTeam.Name")), away = SeasonDataBuilder.Text(f.Get("AwayTeam.Name"));
+                        int? hs = SeasonDataBuilder.Int(f.Get("HomeScore")), aw = SeasonDataBuilder.Int(f.Get("AwayScore"));
+                        if (hs == null || aw == null || (home != team && away != team)) continue;
+                        int us = home == team ? hs.Value : aw.Value, them = home == team ? aw.Value : hs.Value;
+                        games.Add((SeasonDataBuilder.Date(f.Get("FixtureDate")) ?? DateTime.MaxValue, us > them ? 'W' : us < them ? 'L' : 'D'));
+                    }
+                    if (games.Count == 0) continue;
+                    found[team] = (played, new string(games.OrderBy(g => g.When).Select(g => g.Outcome).ToArray()));
+                }
+                lock (Gate)
+                {
+                    if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
+                    _exact = found;
+                    _exactSig = Sig(division, sum);
+                }
+                LiveHub.Trace?.Invoke($"Yagobi table form: read {found.Count} of {rows.Count} teams' fixture lists");
+                return found.Count;
+            }
+            catch (Exception) { return 0; }
+        }
+
         /// <summary>Updates the book from this read and returns each team's last results (oldest first).</summary>
         public static Dictionary<string, string> Update(SeasonData d)
         {
@@ -337,6 +416,7 @@ namespace SeasonReview
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "") + "|" + (d.Division ?? "");
                     if (_book == null || _book.Key != key) _book = Load(key);
                     bool changed = false;
+                    _tableSig = d.Standings.Count >= 4 ? Sig(d.Division, d.Standings.Sum(x => x.Record?.Played ?? 0)) : null;
                     foreach (var row in d.Standings)
                     {
                         if (row.Team == null || row.Record == null) continue;
@@ -361,6 +441,12 @@ namespace SeasonReview
                             if (team.Results.Length > 10) team.Results = team.Results.Substring(team.Results.Length - 10);
                             team.Played = r.Played; team.Won = r.Won; team.Drawn = r.Drawn; team.Lost = r.Lost;
                             changed = true;
+                        }
+                        // The teams' own fixture lists, when read at this very played count, are exact: they win, and seed the book.
+                        if (_exact.TryGetValue(row.Team, out var exact) && exact.Played == r.Played && exact.Results.Length >= Math.Min(5, r.Played))
+                        {
+                            string last = exact.Results.Length > 10 ? exact.Results.Substring(exact.Results.Length - 10) : exact.Results;
+                            if (team.Results != last) { team.Results = last; changed = true; }
                         }
                         result[row.Team] = team.Results;
                     }
@@ -720,6 +806,8 @@ namespace SeasonReview
             /// <summary>v5.19: the scout's one-line verdict as the game words it (shown only), and whether a scout is on him now.</summary>
             public string rec;
             public bool? onIt;
+            /// <summary>v5.19.2: one of the scouts' recruitment-focus recommendations.</summary>
+            public bool? focus;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
@@ -1099,16 +1187,14 @@ namespace SeasonReview
             // Our own results come from our fixtures: exact and in order.
             string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
                 .Select(m => m.Outcome).ToArray());
-            // Every team's form from the game itself, past matches included, when it reads right for our own team:
-            // the league form first, else the all-competitions form (checked against all our competitive results).
-            string oursAll = new string(d.Matches.Where(m => !m.Friendly).OrderBy(m => m.Date ?? DateTime.MaxValue).Select(m => m.Outcome).ToArray());
+            // v5.18.5: the table is the league's, so its last-5 is league results only, for every team. Each team's own
+            // fixture list (read when the table moves on) seeds the book exactly; the game's league form value fills a
+            // team the book does not know well enough yet. The all-competitions form is no longer mixed in: it was
+            // only answered for a few teams, and it counted cup games beside league ones.
             var gameForms = GameForms(d, d.TeamFormRaw, ours, "league");
-            if (gameForms == null)
-            {
-                gameForms = GameForms(d, d.TeamFormAllRaw, oursAll, "all");
-                if (gameForms != null) { snap.formAllComps = true; ours = oursAll; }
-            }
-            if (gameForms != null) forms = gameForms;
+            if (gameForms != null)
+                foreach (var g in gameForms)
+                    if (!forms.TryGetValue(g.Key, out var have) || (have ?? "").Length < Math.Min(5, g.Value.Length)) forms[g.Key] = g.Value;
             foreach (var row in d.Standings.OrderBy(r => r.Position ?? int.MaxValue))
             {
                 string zone = null;
@@ -1561,7 +1647,7 @@ namespace SeasonReview
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-                rec = p.ScoutLine, onIt = p.BeingScouted,
+                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
             };
         }
 

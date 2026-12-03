@@ -617,7 +617,10 @@
     var inp = document.querySelector('[data-aisq]'), d = Y.state.data; if (!inp || !d) return;
     searchAsk(d, inp.value);
   }, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq')) { e.preventDefault(); var d = Y.state.data; if (d) searchAsk(d, e.target.value); } }, true);
+  // Korean input: the Enter that ends a syllable comes as a composing keydown (key "Process"), so it is caught on keyup.
+  var sqIme = false;
+  document.addEventListener('keydown', function (e) { if (!(e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq'))) return; if (e.isComposing || e.keyCode === 229) { sqIme = true; return; } sqIme = false; if (e.key === 'Enter') { e.preventDefault(); var d = Y.state.data; if (d) searchAsk(d, e.target.value); } }, true);
+  document.addEventListener('keyup', function (e) { if (!sqIme || e.key !== 'Enter' || !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq'))) return; sqIme = false; var d = Y.state.data; if (d) searchAsk(d, e.target.value); }, true);
 
   Y.mods.ai = { preview: preview, chat: chat, chatDo: chatDo, chatHtml: chatHtml, chatState: chatState, VIEWS: VIEWS,
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,

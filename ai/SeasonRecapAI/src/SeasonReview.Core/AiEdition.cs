@@ -486,6 +486,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             "codex" => "ChatGPT (Codex)",
             "gemini" => "Gemini",
             "manual" or "paste" => "AI",
+            "api" => AiApi.Label(),
             _ => string.IsNullOrWhiteSpace(engine) ? "AI" : engine,
         };
 
@@ -559,7 +560,9 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             string wanted = (configured ?? "auto").Trim().ToLowerInvariant();
             if (wanted is "off" or "manual" or "paste") return null;
             if (All.Contains(wanted)) return Find(wanted) != null ? wanted : null;
-            return All.FirstOrDefault(name => Find(name) != null);
+            // v5.19: an AI the person reaches with an API key (or one on their own PC), picked in ⚙️ AI 고르기.
+            if (wanted == "api") return AiApi.Ready() ? "api" : null;
+            return All.FirstOrDefault(name => Find(name) != null) ?? (AiApi.Ready() ? "api" : null);
         }
 
         /// <summary>Full path of the tool's program or script, or null when it is not installed.</summary>
@@ -607,6 +610,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
         /// </summary>
         public static string Run(string engine, string prompt, int timeoutSeconds, CancellationToken cancel = default)
         {
+            if (engine == "api") return AiApi.Ask(prompt, timeoutSeconds, cancel);
             var exe = Find(engine) ?? throw new InvalidOperationException(engine + " is not installed");
             var work = Path.Combine(Path.GetTempPath(), "SeasonRecapAI", "work");
             Directory.CreateDirectory(work);

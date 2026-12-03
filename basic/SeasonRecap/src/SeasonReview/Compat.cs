@@ -53,6 +53,7 @@ namespace SeasonReview
             ("training", "훈련 집중 바꾸기", true),
             ("continue", "야고비에서 진행", true),
             ("teamtalk", "팀 토크 보내기", true),
+            ("tactics", "전술판 전술 바꾸기 (확인 중)", true),
             ("panel", "게임 안 결산 창", false),
         };
 
@@ -185,6 +186,27 @@ namespace SeasonReview
             ("pause", "T", "FM.Match.MatchTogglePlayPauseEvent"),
             ("training", "T", "FM.GamePlugin.EventToPlugin"),
             ("training", "E", "EventFmxPlayerTrainingFocusChanged"),
+            // v5.19 전술판 (probe only, nothing sends these yet): FM's own events for the match tactics screen —
+            // tactic slot switch, formation, role/duty, team and player instructions, captain. The payloads come
+            // from a spy capture before any write is wired; this list says which of them the running build has.
+            ("tactics", "E", "EventFmxApplyTactic"),
+            ("tactics", "E", "EventFmxConfirmedTactic"),
+            ("tactics", "E", "EventFmxSetPresetTactic"),
+            ("tactics", "E", "EventFmxChangeFormation"),
+            ("tactics", "E", "EventFmxSelectRole"),
+            ("tactics", "E", "EventFmxQuickPickRolesIP"),
+            ("tactics", "E", "EventFmxQuickPickRolesOOP"),
+            ("tactics", "E", "EventFmxQuickChangeTacticInstructionIncrement"),
+            ("tactics", "E", "EventFmxQuickChangeTacticInstructionDecrement"),
+            ("tactics", "E", "EventFmxQuickChangePlayerInstructionIncrement"),
+            ("tactics", "E", "EventFmxQuickChangePlayerInstructionDecrement"),
+            ("tactics", "E", "EventFmxRevertPlayerInstructions"),
+            ("tactics", "E", "EventFmxCaptainQuickPick"),
+            ("tactics", "E", "EventFmxModifyPendingTacticalChanges"),
+            ("tactics", "T", "FM.UI.QuickChangeTacticInstructionEvent"),
+            ("tactics", "T", "FM.UI.TacticTeamSelectionDropdownEvent"),
+            ("tactics", "T", "FM.UI.TacticsPitchPositionEvent"),
+            ("tactics", "T", "FM.UI.TacticRoleMenuShowEvent"),
             ("continue", "T", "FM.UI.ContinueManagerModule"),
             ("continue", "M", "FM.UI.ContinueManagerModule::ProcessCurrentContinueFlowState"),
             ("continue", "M", "FM.UI.ContinueManagerModule::ContinueGame"),

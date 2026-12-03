@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -48,6 +48,22 @@ namespace Yagobi
         private bool _altOn, _drag, _leftBefore, _rightBefore;
         private Point _dragOffset;
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        private static IntPtr _fmMain; private static DateTime _fmMainAt;
+        private static IntPtr FmMain()
+        {
+            if (_fmMain != IntPtr.Zero && (DateTime.UtcNow - _fmMainAt).TotalSeconds < 5) return _fmMain;
+            _fmMain = IntPtr.Zero; _fmMainAt = DateTime.UtcNow;
+            try
+            {
+                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                    foreach (var p in Process.GetProcessesByName(name)) using (p) if (_fmMain == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero) _fmMain = p.MainWindowHandle;
+            }
+            catch (Exception) { }
+            return _fmMain;
+        }
         public bool Moving => _moving;
 
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
@@ -61,9 +77,18 @@ namespace Yagobi
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
             BackColor = Color.FromArgb(13, 18, 28);
+            // v5.18.5 (jacob: "뒤에 저 검정 박스 같은 건 안 없애?"): the 비서 caption window has no box behind it. The page
+            // paints its background in a key colour (rgb 1,2,3) and the window lets the game show through that colour,
+            // so only the photo and the speech bubbles float over the match.
+            // v5.18.5b: a colour key alone did not clear the box (WebView2 draws through DirectComposition, so the key never
+            // reached its pixels). The web view is now see-through itself and the page paints nothing behind the bubbles;
+            // the window's own background stays keyed so whatever the web view leaves clear shows the game.
+            bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
+            if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
+            _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; // v5.19.2: the goal pop-up over the 3D match
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
-            _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
+            _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
             Controls.Add(_web);
             _altTimer.Tick += (s, e) => { try { AltTick(); } catch (Exception) { } };
             _altTimer.Start();
@@ -125,26 +150,43 @@ namespace Yagobi
         }
 
         /// <summary>The window in front belongs to the game, to Yagobi itself, or the user wants the panel everywhere.</summary>
+        /// <summary>v5.18.5: the main Yagobi window is up over the game (between 3D clips).</summary>
+        public static volatile bool MainUp;
         private bool ForegroundOk()
         {
-            if (!_gameOnly || _moving) return true;
+            if (_moving) return true;
+            // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
+            // it, so they hide while the Yagobi window is in front or popped up between clips (jacob: 야고비 위에 겹침).
+            if (!_altOn && !_drag && (MainUp || SelfFront()) && OverMain()) return false;
+            if (!_gameOnly) return true;
             try
             {
                 var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return true;
                 GetWindowThreadProcessId(fg, out uint pid);
                 if (pid == SelfId) return true;
+                if (MainForm.IsStealer(fg)) return true; // v5.18.7: a Steam toast or game overlay in front of FM still counts as the game
                 using (var pr = Process.GetProcessById((int)pid))
                 {
                     string n = pr.ProcessName ?? "";
-                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
+                    if (n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase)) return true;
                 }
+                // v5.19.2 (jacob: "fm 누르고 있을 때는 채팅이랑 비서 뜨는데 다른 거 누르면 안 떠"): another app in front no longer
+                // hides the panels by itself. They stay while FM is on screen (not minimised) and that app's window does not
+                // reach over the panel; a window over it (a maximised browser, say) still hides it.
+                var fm = FmMain();
+                if (fm == IntPtr.Zero || IsIconic(fm)) return false;
+                if (!GetWindowRect(fg, out RECT r)) return false;
+                var fr = new Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+                return !fr.IntersectsWith(Bounds);
             }
             catch (Exception) { return true; }
         }
 
+        // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
+        private bool _capWin, _goalWin;
         private void ApplyOpacity()
         {
-            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? 0.95 : 0; } catch (Exception) { }
+            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_capWin ? 1.0 : 0.95) : 0; } catch (Exception) { }
         }
 
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
@@ -152,6 +194,14 @@ namespace Yagobi
         {
             _userHidden = !_userHidden; ApplyOpacity();
             YLog.Write(_userHidden ? "경기 화면 패널 숨김 (Ctrl+Shift+H)" : "경기 화면 패널 다시 보임 (Ctrl+Shift+H)");
+        }
+
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            // Windows 11 rounds window corners; the caption has no box, so nothing should be rounded or shaded around it.
+            try { int none = 1; DwmSetWindowAttribute(Handle, 33, ref none, sizeof(int)); } catch (Exception) { }
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -195,6 +245,8 @@ namespace Yagobi
                 if (++misses > 5) { YLog.Write("오버레이 페이지를 열지 못했어요 (" + e.WebErrorStatus + ")"); return; }
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
+            // fan chat 12-03 (jacob: 3-4 more chat lines): the panel may be up to 560 px tall; the page reads this limit.
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=560;"); } catch (Exception) { }
             core.Navigate(_url);
         }
 
@@ -224,18 +276,50 @@ namespace Yagobi
                 if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int ab)) _above = Math.Max(0, Math.Min(400, ab));
                 return;
             }
+            if (message.StartsWith("ov:shape:", StringComparison.Ordinal))
+            {
+                // v5.18.5b: the 비서 caption's own outline (photo circle, name, bubbles), so only those show over the game.
+                string sh = message.Substring(9); if (sh.Length > 4000) sh = sh.Substring(0, 4000);
+                if (sh != _shape) { _shape = sh.Length == 0 ? null : sh; Round(); }
+                return;
+            }
             if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             var parts = message.Substring(8).Split('x');
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
             float scale = DeviceDpi / 96f;
-            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(400, h)) * scale));
+            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : 560, h)) * scale));
             bool first = !_shown;
             _shown = true;
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
             else Place();
             ApplyOpacity();
+        }
+
+        private string _shape;
+        /// <summary>"c,x,y,w,h" ellipses and "r,x,y,w,h,radius" rounded boxes in CSS pixels, separated by ';'.</summary>
+        private bool ShapePath(out GraphicsPath path)
+        {
+            path = new GraphicsPath { FillMode = FillMode.Winding };
+            float s = DeviceDpi / 96f; int n = 0;
+            foreach (var item in _shape.Split(';'))
+            {
+                var f = item.Split(','); if (f.Length < 5) continue;
+                if (!float.TryParse(f[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) || !float.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+                    || !float.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float w) || !float.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float h) || w < 1 || h < 1) continue;
+                x *= s; y *= s; w *= s; h *= s;
+                if (f[0] == "c") { path.AddEllipse(x, y, w, h); n++; continue; }
+                float rad = 0; if (f.Length > 5) float.TryParse(f[5], NumberStyles.Float, CultureInfo.InvariantCulture, out rad);
+                float d = Math.Min(Math.Min(w, h), Math.Max(0, rad * s) * 2);
+                if (d < 2) { path.AddRectangle(new RectangleF(x, y, w, h)); n++; continue; }
+                path.StartFigure();
+                path.AddArc(x, y, d, d, 180, 90); path.AddArc(x + w - d, y, d, d, 270, 90);
+                path.AddArc(x + w - d, y + h - d, d, d, 0, 90); path.AddArc(x, y + h - d, d, d, 90, 90);
+                path.CloseFigure(); n++;
+            }
+            if (n == 0) { path.Dispose(); path = null; return false; }
+            return true;
         }
 
         /// <summary>Rounded corners (the window itself is a plain rectangle).</summary>
@@ -244,6 +328,7 @@ namespace Yagobi
             try
             {
                 int r = (int)(12 * DeviceDpi / 96f) * 2;
+                if (_shape != null && !_moving && ShapePath(out var shaped)) { using (shaped) { var o = Region; Region = new Region(shaped); if (o != null) o.Dispose(); } return; }
                 using (var path = new GraphicsPath())
                 {
                     path.AddArc(0, 0, r, r, 180, 90); path.AddArc(Width - r, 0, r, r, 270, 90);
@@ -314,7 +399,17 @@ namespace Yagobi
         {
             if (_moving) return;
             place = place ?? "tr";
-            if (place.StartsWith("free:", StringComparison.Ordinal))
+            if (place.StartsWith("pinb:", StringComparison.Ordinal) || place.StartsWith("pint:", StringComparison.Ordinal))
+            {
+                // v5.18.8: a fixed corner (right edge at fx; bottom (pinb) or top (pint) at fy). The window grows away from it,
+                // so a longer or shorter caption never moves the corner.
+                var p = place.Split(':');
+                if (p.Length == 3 && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double px)
+                    && double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double py) && px >= 0 && px <= 1 && py >= 0 && py <= 1)
+                { _fx = px; _fy = py; _place = p[0]; }
+                else _place = "tr";
+            }
+            else if (place.StartsWith("free:", StringComparison.Ordinal))
             {
                 var p = place.Split(':');
                 if (p.Length == 3 && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double fx)
@@ -336,12 +431,37 @@ namespace Yagobi
                 : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - _size.Width - marginX
                 : area.Left + (area.Width - _size.Width) / 2;
             int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
+            bool pin = _place == "pinb" || _place == "pint";
             if (_place == "free") { x = area.Left + (int)(_fx * area.Width); y = area.Top + (int)(_fy * area.Height); }
-            if (!_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
+            if (pin) { x = area.Left + (int)(_fx * area.Width) - _size.Width; y = _place == "pinb" ? area.Top + (int)(_fy * area.Height) - _size.Height : area.Top + (int)(_fy * area.Height); }
+            if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
+            if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
+            // v5.18.8 safe zone: never reach into the bottom quarter of the game screen (FM's commentary bar and our player strip).
+            int safeBottom = area.Bottom - (int)(area.Height * 0.25);
+            // v5.19.2 (jacob: "자리도 계속 특정 위치로 돌아갔다"): a place the user dragged to (free) is kept as it is; the safe
+            // zone pulled a panel dragged low back up on every resize, so it kept jumping.
+            if (!_goalWin && _place != "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            // legends QA 12-03 (fan chat thread, jacob's photo: the 비서 bubble dragged low covered FM's red commentary bar):
+            // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
+            else if (_capWin && _place == "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
+        }
+
+        /// <summary>The main Yagobi window (set by MainForm); a panel hides only where it would sit on top of it.</summary>
+        public static Form Main;
+        private bool OverMain()
+        {
+            try { var m = Main; if (m == null || m.IsDisposed || !m.Visible || m.WindowState == FormWindowState.Minimized) return false; return m.Bounds.IntersectsWith(Bounds); }
+            catch (Exception) { return true; }
+        }
+
+        private static bool SelfFront()
+        {
+            try { var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return false; GetWindowThreadProcessId(fg, out uint pid); return pid == SelfId; }
+            catch (Exception) { return false; }
         }
 
         private static Screen GameScreen()
