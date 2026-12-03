@@ -591,6 +591,7 @@
     if (!IS_OV) { BEATS.push(now); if (BEATS.length > 6) BEATS.shift(); }
     var steady = !IS_OV && BEATS.length >= 6 && BEATS.every(function (t, i) { return !i || t - BEATS[i - 1] < 1500; });
     if (!L || L.who === me || now - (L.at || 0) > 4000) ok = true; else ok = !IS_OV && steady;
+    if (!ok && !IS_OV && C && !C.over && C.prev && C.snap && !C.snap.paused) { var Rs = Y.loadJson(ST_KEY, null); if (!Rs || Rs.id !== C.id || Rs.over || now - (Rs.at || 0) > 25000) { if (!C.stTk) { C.stTk = 1; try { fcLog('main takes the room: leader state ' + (Rs ? Math.round((now - (Rs.at || 0)) / 1000) + 's old' : 'missing')); } catch (e) { } } ok = true; } }   // pr122-f
     if (ok && now - LEAD_W > 900) { LEAD_W = now; try { localStorage.setItem(LEAD_K, JSON.stringify({ who: me, at: now })); } catch (e) { } }
     // taking over: give the window that ran the room a moment to save, then pick up its chat and fan club
     if (ok && !LEAD && C) C.syncAt = now + 1200;
@@ -603,8 +604,8 @@
   function pump() {
     if (!C || FROZEN) return;
     var now = Date.now(), c = cfg(), out = 0;
-    if (!leadOk()) { if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && R0.mid !== C.mid) { stApply(R0); paint(); } } return; }
-    if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1) { stApply(R1); C.q = []; } try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
+    if (!leadOk()) { if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && R0.mid !== C.mid && !(R0.over && !C.over)) { stApply(R0); paint(); }   /* pr122-f: never an earlier play's finished room */ } return; }
+    if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1 && !(R1.over && !C.over)) { stApply(R1); C.q = []; }   /* pr122-f */ try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
     if (!c.on) { C.q = []; return; }
     if (!C.over && Y.state && Y.state.fails >= 1) { if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
     while (C.q.length && C.q[0].at <= now && out < 4) { emit(C.q.shift()); out++; }

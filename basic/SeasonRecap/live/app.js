@@ -3665,10 +3665,10 @@
   // Notes kept per save (career + club + season), so two saves never mix.
   function saveKey(d, what) { return 'yagobi.' + what + '.' + (d.career ? d.career + '|' : '') + (d.club || '') + '|' + (d.season || ''); }
   function loadJson(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; } }
-  function saveJson(key, value) { var v; try { v = JSON.stringify(value); localStorage.setItem(key, v); } catch (e) { if (v != null) sjRetry(key, v, e); } }
+  function saveJson(key, value) { var v; try { v = JSON.stringify(value); localStorage.setItem(key, v); return true; } catch (e) { return v != null ? sjRetry(key, v, e) : false; } }
   // pr122-a: localStorage full. Free space step by step and try again; never wallets, fan clubs, achievements or scores.
   var SJ = { log: {} };
-  function sjLog(t) { try { diagNote('[storage] ' + t); if (SJ.log[t]) return; SJ.log[t] = 1; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + t + (isOverlay ? ' (ov)' : '') }).catch(function () { }); } catch (e) { } }
+  function sjLog(t) { try { diagNote('[storage] ' + t); var lk = t.replace(/\d+KB/g, '').slice(0, 90); if (Date.now() - (SJ.log[lk] || 0) < 60000) return; SJ.log[lk] = Date.now();   /* pr122-b2: once a minute per message */ fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + t + (isOverlay ? ' (ov)' : '') }).catch(function () { }); } catch (e) { } }
   function sjKeys() { var o = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k) o.push(k); } } catch (e) { } return o; }
   function sjSize() { var t = 0, top = []; sjKeys().forEach(function (k) { var n = 0; try { n = k.length + (localStorage.getItem(k) || '').length; } catch (e) { } t += n; top.push([k, n]); }); top.sort(function (a, b) { return b[1] - a[1]; }); return { kb: Math.round(t * 2 / 1024), top: top.slice(0, 8).map(function (x) { return x[0].slice(0, 48) + ' ' + Math.round(x[1] * 2 / 1024) + 'KB'; }) }; }
   function sjSlim(k, keepN) { try { var S = JSON.parse(localStorage.getItem(k) || 'null'); if (!S || !Array.isArray(S.list)) return 0; var n = 0; S.list.forEach(function (r, i) { if (!r || i < keepN) return; ['pts', 'ev', 'hMen', 'aMen', 'pg'].forEach(function (f) { if (r[f] != null) { delete r[f]; n++; } }); }); if (n) localStorage.setItem(k, JSON.stringify(S)); return n; } catch (e) { return 0; } }
@@ -3677,7 +3677,9 @@
     var steps = [
       ['caches', function () { sjKeys().forEach(function (k) { if (k !== key && (k.indexOf('yagobi.yphoto.') === 0 || k === 'yagobi.fcfeed' || k === 'yagobi.cofeed')) try { localStorage.removeItem(k); } catch (e) { } }); }],
       ['old careers', function () { sjKeys().forEach(function (k) { if (k !== key && k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 10); }); }],
+      ['old scouting pools', function () { sjOldPools(key); }],
       ['this career', function () { if (cur && cur !== key) sjSlim(cur, 30); }],
+      ['this scouting pool', function () { sjPoolSlim(key); }],
       ['old odds', function () { var sea = ''; try { sea = String(state.data.season || ''); } catch (e) { } sjKeys().forEach(function (k) { if (k !== key && k.indexOf('yagobi.odds.') === 0 && (!sea || k.slice(-sea.length) !== sea)) try { localStorage.removeItem(k); } catch (e) { } }); }]
     ];
     var before = sjSize();
@@ -3685,6 +3687,11 @@
     sjLog('full (' + before.kb + 'KB), could not save ' + key.slice(0, 40) + ' (' + Math.round(v.length * 2 / 1024) + 'KB) · top: ' + before.top.join(', ') + ' · ' + String(err && err.name || err).slice(0, 40));
     return false;
   }
+  // pr122-b2
+  function sjOldPools(key) { var cur = ''; try { cur = careerKey(state.data, 'scpool'); } catch (e) { } if (!cur) return; sjKeys().forEach(function (k) { if (k !== key && k !== cur && k.indexOf('yagobi.scpool.') === 0) try { localStorage.removeItem(k); } catch (e) { } }); }
+  function sjPoolSlim(key) { try { var k = careerKey(state.data, 'scpool'); if (k === key) return; var A = JSON.parse(localStorage.getItem(k) || 'null'); if (!A || !A.p) return; var ks = Object.keys(A.p).sort(function (a, b) { return String(A.p[b].l || '').localeCompare(String(A.p[a].l || '')); }); ks.slice(150).forEach(function (x) { delete A.p[x]; }); if (A.log && A.log.length > 60) A.log = A.log.slice(-60); delete A.sig; localStorage.setItem(k, JSON.stringify(A)); } catch (e) { } }
+  function sjPhoto() { try { var p = localStorage.getItem('yagobi.coach.photo') || ''; if (p.length < 400000 || !/^data:image\//.test(p)) return; var im = new Image(); im.onload = function () { try { var k = Math.min(1, 1000 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); var g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height); var n = cv.toDataURL('image/jpeg', 0.85); if (n.length < p.length) { localStorage.setItem('yagobi.coach.photo', n); sjLog('coach photo ' + Math.round(p.length * 2 / 1024) + 'KB -> ' + Math.round(n.length * 2 / 1024) + 'KB'); } } catch (e) { } }; im.src = p; } catch (e) { } }
+  setTimeout(function () { try { if (isOverlay) return; sjPhoto(); var z = sjSize(); if (z.kb > 7000) { try { localStorage.removeItem('yagobi.cofeed'); sjKeys().forEach(function (k) { if (k.indexOf('yagobi.yphoto.') === 0) localStorage.removeItem(k); }); var cur = careerKey(state.data, 'matches'); sjKeys().forEach(function (k) { if (k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 10); }); sjOldPools(''); } catch (e) { } sjLog('start ' + z.kb + 'KB -> ' + sjSize().kb + 'KB (kept free)'); } } catch (e) { } }, 6000);
   setTimeout(function () { try { if (isOverlay) return; var z = sjSize(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + z.kb + 'KB · ' + z.top.slice(0, 5).join(', ') }).catch(function () { }); } catch (e) { } }, 4000);
   function pctText(p) { return p == null ? '–' : p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '1% 미만' : Math.round(p * 100) + '%'; }
   function bar(p, cls) { return '<div class="bar ' + (cls || '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((p || 0) * 100))) + '%"></i></div>'; }
@@ -8689,8 +8696,10 @@
   function clvPayS(S) {
     var Ys = window.YG && window.YG.shop; if (!Ys || !Ys.grant) return false;
     try {
-      if (S.clvOwe > 0 && Ys.grant(S.clvOwe, '카드 레벨업') > 0) { S.clvPaid = (S.clvPaid || 0) + S.clvOwe; S.clvOwe = 0; }
-      if (S.momOwe > 0 && Ys.grant(S.momOwe, '올해의 순간') > 0) { S.clvPaid = (S.clvPaid || 0) + S.momOwe; S.momOwe = 0; }
+      var dK = state.data ? cardsKey(state.data) : null;   // pr122-g: the record first, then the coins
+      [['clvOwe', '카드 레벨업'], ['momOwe', '올해의 순간']].forEach(function (x) { var n = S[x[0]]; if (!(n > 0)) return; S[x[0]] = 0; S.clvPaid = (S.clvPaid || 0) + n;
+        if (dK && !saveJson(dK, S)) { S[x[0]] = n; S.clvPaid -= n; diagNote('[storage] ' + x[1] + ' held: record not saved'); return; }
+        if (!(Ys.grant(n, x[1]) > 0)) { S[x[0]] = n; S.clvPaid -= n; if (dK) saveJson(dK, S); } });
     } catch (e) { }
     return true;
   }
@@ -14358,7 +14367,7 @@
             // Kept sharp: up to 1600px on the long side (big sizes and 4× zoom still look clean). If the browser
             // storage is full, a smaller copy is tried before giving up.
             var keep = function (side, q) { var k = Math.min(1, side / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); var g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height); localStorage.setItem('yagobi.coach.photo', cv.toDataURL('image/jpeg', q)); };
-            try { keep(1600, 0.92); } catch (q1) { try { localStorage.removeItem('yagobi.coach.photo'); keep(1100, 0.88); } catch (q2) { keep(720, 0.86); } } coachSet('pa', +(im.width / im.height).toFixed(3)); coachSet('pz', 1); coachSet('px', 50); coachSet('py', im.height > im.width ? 20 : 50); redraw(); syncFit(); }
+            try { keep(1000, 0.85); } catch (q1) { try { localStorage.removeItem('yagobi.coach.photo'); keep(1100, 0.88); } catch (q2) { keep(720, 0.86); } } coachSet('pa', +(im.width / im.height).toFixed(3)); coachSet('pz', 1); coachSet('px', 50); coachSet('py', im.height > im.width ? 20 : 50); redraw(); syncFit(); }
           catch (e) { toast('🧢', '사진을 저장하지 못했어요', '다른 사진으로 다시 해 보세요.', false); }
         }; im.src = rd.result;
       }; rd.readAsDataURL(f);
