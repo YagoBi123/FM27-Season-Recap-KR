@@ -7665,3 +7665,7 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
   #view-squad.view.on { display: grid; }
   #view-squad .card.room { column-count: 1; }
 }
+/* 스쿼드 플랜 · 출전 시간: '1,020분'이 두 줄로 꺾이던 것 */
+.mn-row em { white-space: nowrap; }
+#view-desk .mn-row { grid-template-columns: 70px 52px minmax(0, 1fr) max-content minmax(0, 84px); }
+#view-desk .mn-row > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
