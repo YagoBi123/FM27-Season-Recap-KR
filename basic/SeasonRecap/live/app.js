@@ -563,9 +563,10 @@
     if (v === 'desk') { var dk = t || (state.dkTab === 'ledger' || state.dkTab === 'loan' ? 'room' : state.dkTab); if (dk !== state.dkTab) { state.dkTab = dk; redraw = true; } }
     if (v === 'trophy') { var tr = t || (state.trTab === 'wall' ? 'room' : state.trTab); if (tr !== state.trTab) { state.trTab = tr; redraw = true; } }
     if (v === 'cards' && t) { state.cardTab = t; redraw = true; }
+    if (v === 'scout' && t) { state.scTab = t; redraw = true; } // next major: 'scout@follow' (★ 팔로우, from the 3줄 브리핑)
     if (state.mode !== 'live') setMode('live', true);
     state.userChose = true; showView(v);
-    if (redraw && state.data) { try { ({ desk: renderDesk, trophy: renderTrophy, cards: renderCards })[v](state.data); balanceCols($('view-' + v)); } catch (e) { } navMark(v); try { hubSync(); } catch (e) { } }
+    if (redraw && state.data) { try { ({ desk: renderDesk, trophy: renderTrophy, cards: renderCards, scout: renderScout })[v](state.data); balanceCols($('view-' + v)); } catch (e) { } navMark(v); try { hubSync(); } catch (e) { } }
     window.scrollTo(0, 0);
   }
   function hubSync() {
@@ -4276,8 +4277,15 @@
     if (/억/.test(s)) v *= 1e8; else if (/만/.test(s)) v *= 1e4; else if (/b|bn|십억/i.test(s)) v *= 1e9; else if (/m/i.test(s)) v *= 1e6; else if (/k|천/i.test(s)) v *= 1e3;
     return v;
   }
+  // next major ★ 팔로우: who this career follows (names), for the ★ marks in 리그 이적시장 — read from the store, the module need not be loaded.
+  function fwMarks(d) {
+    var k = careerKey(d, 'follow'), F = state.fwF && state.fwD === k ? state.fwF : loadJson(k, null), o = { p: {}, c: {} };
+    if (F && F.p) { Object.keys(F.p).forEach(function (x) { o.p[cleanName(F.p[x].n)] = 1; }); Object.keys(F.c || {}).forEach(function (x) { o.c[F.c[x].n] = 1; }); }
+    return o;
+  }
+  function fwStar(on) { return on ? '<i class="fw-mk" title="팔로우 중" style="font-style:normal;color:#d9a521;margin-left:4px">★</i>' : ''; }
   function leagueWindowCard(d) {
-    var list = (d.stats && d.stats.transfers) || [];
+    var list = (d.stats && d.stats.transfers) || [], FW = fwMarks(d);
     if (!list.length) return '<div class="card"><h3>리그 이적시장</h3><p class="empty">리그 전체 이적 정보는 주 1회 기록 읽기 때 함께 모아요. 잠시 뒤 다시 확인해 주세요.</p></div>';
     var rows = list.map(function (c) { var o = Object.assign({}, c); o.sp = c.spentRaw != null ? c.spentRaw : moneyNum(c.spent) || 0; o.rc = c.receivedRaw != null ? c.receivedRaw : moneyNum(c.received) || 0; return o; });
     var key = state.ltSort || 'sp';
@@ -4285,11 +4293,11 @@
     var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.sp, r.rc, 1); }));
     var head = [['sp', '지출 순'], ['rc', '수입 순'], ['net', '순지출 순'], ['in', '영입 수 순']].map(function (s) { return '<button type="button" class="' + (key === s[0] ? 'on' : '') + '" data-ltsort="' + s[0] + '">' + s[1] + '</button>'; }).join('');
     var body = rows.map(function (r, i) {
-      return '<tr class="' + (r.mine ? 'mine' : '') + '"><td class="num pos">' + (i + 1) + '</td><td><span class="team">' + (r.logo != null ? '<img src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="nologo"></i>') + '<span class="tn">' + esc(r.team) + '</span></span></td>'
+      return '<tr class="' + (r.mine ? 'mine' : '') + '"><td class="num pos">' + (i + 1) + '</td><td><span class="team">' + (r.logo != null ? '<img src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="nologo"></i>') + '<span class="tn">' + esc(r.team) + fwStar(FW.c[r.team]) + '</span></span></td>'
         + '<td class="r num">' + (r.inCount != null ? r.inCount : '–') + '</td><td class="moneycol"><div class="mbar in"><i style="width:' + Math.round(r.sp * 100 / max) + '%"></i></div><b>' + esc(r.spent || '–') + '</b></td>'
         + '<td class="r num">' + (r.outCount != null ? r.outCount : '–') + '</td><td class="moneycol"><div class="mbar out"><i style="width:' + Math.round(r.rc * 100 / max) + '%"></i></div><b>' + esc(r.received || '–') + '</b></td>'
         + '<td class="r num ' + (r.sp - r.rc > 0 ? 'neg' : 'posv') + '">' + esc(r.net || '–') + '</td>'
-        + '<td class="topdeal">' + (r.topSigning ? '<b>' + esc(cleanName(r.topSigning)) + '</b><em>' + esc(r.topSigningFee || '') + '</em>' : '<em>–</em>') + '</td></tr>';
+        + '<td class="topdeal">' + (r.topSigning ? '<b>' + esc(cleanName(r.topSigning)) + fwStar(FW.p[cleanName(r.topSigning)]) + '</b><em>' + esc(r.topSigningFee || '') + '</em>' : '<em>–</em>') + '</td></tr>';
     }).join('');
     var tops = list.filter(function (c) { return c.topSigning; }).map(function (c) { return { who: cleanName(c.topSigning), team: c.team, logo: c.logo, fee: c.topSigningFee, v: c.topSigningRaw != null ? c.topSigningRaw : moneyNum(c.topSigningFee) || 0, mine: c.mine }; })
       .sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
@@ -4298,7 +4306,7 @@
     function topList(title, xs, verb) {
       if (!xs.length) return '';
       return '<div class="card"><h3>' + title + '</h3><div class="toplist">' + xs.map(function (x, i) {
-        return '<div class="tl-row' + (x.mine ? ' mine' : '') + '"><span class="lr">' + (i + 1) + '</span><span class="player"><b>' + esc(x.who) + '</b><em>' + clubLogo(x.logo) + esc(x.team) + ' ' + verb + '</em></span><span class="pill gold">' + esc(x.fee || '') + '</span></div>';
+        return '<div class="tl-row' + (x.mine ? ' mine' : '') + '"><span class="lr">' + (i + 1) + '</span><span class="player"><b>' + esc(x.who) + fwStar(FW.p[x.who]) + '</b><em>' + clubLogo(x.logo) + esc(x.team) + fwStar(FW.c[x.team]) + ' ' + verb + '</em></span><span class="pill gold">' + esc(x.fee || '') + '</span></div>';
       }).join('') + '</div></div>';
     }
     return '<div class="card ltable lwindow"><h3>리그 이적시장<small>이번 이적 기간 · 클럽별</small></h3><div class="segs">' + head + '</div><div style="overflow:auto"><table><thead><tr><th>#</th><th>팀</th><th class="r">영입</th><th>지출</th><th class="r">방출</th><th>수입</th><th class="r">순지출</th><th>최고 영입</th></tr></thead><tbody>'

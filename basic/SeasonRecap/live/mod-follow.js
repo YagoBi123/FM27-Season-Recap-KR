@@ -5,15 +5,17 @@
    - What changed becomes a feed item: a game (apps / goals / rating moved), a move (another club), an injury and the return,
      a value jump, a contract running down, a season milestone; for clubs a result, a climb or a drop, a streak; FM inbox news
      that names them (when 받은 편지함 is on).
-   - Alerts like FM24's amount setting, per followed one: 최소 (only the big things), 보통 (big things now + a monthly summary,
-     the default), 많이 (every item). Never during our live match. Several at once become one grouped notice.
+   - Alerts go through ONE channel, the 3줄 브리핑 after our match (no follow toasts of its own): the big things (a move, a long
+     injury, a hat-trick, a contract at 6 months or less, a streak) become briefing lines, and the month's summary is the
+     briefing's monthly edition. Per followed one, like FM24's amount setting: 최소 / 보통 (default) / 많이 (every item).
+   - 이적 장부 can auto-follow the candidates we did not buy for a year (YG.follow.auto: at most 10, inside the 30-player cap).
    - Visible values only (what FM shows on the player's profile). Hidden attributes never. Store: careerKey 'follow'. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, S = Y.state;
-  var MAXP = 30, MAXC = 10, MAXLOG = 300, MAXDG = 12, LOST_DAYS = 30;
-  var LV = [['min', '최소', '큰일만 알림'], ['norm', '보통', '큰일은 바로 · 나머지는 월간 요약'], ['max', '많이', '모든 소식을 바로 알림']];
+  var MAXP = 30, MAXC = 10, MAXAUTO = 10, MAXLOG = 300, MAXDG = 12, MAXPEND = 12, LOST_DAYS = 30;
+  var LV = [['min', '최소', '피드에도 큰일만'], ['norm', '보통', '큰일은 브리핑 · 나머지는 월간 요약'], ['max', '많이', '모든 소식을 브리핑에']];
   // kind → icon, filter group, Korean label
   var K = {
     match: ['⚽', 'match', '경기'], mile: ['🎯', 'match', '기록'], res: ['🏟️', 'match', '경기 결과'], rank: ['📈', 'match', '순위'], streak: ['🔥', 'match', '흐름'],
@@ -26,7 +28,7 @@
   function load(d) {
     var F = Y.loadJson(key(d), null);
     if (!F || typeof F !== 'object' || !F.p) F = { v: 1, p: {}, c: {}, last: { p: {}, c: {} }, log: [], dg: [], nw: {}, mb: null, mon: null, day: null };
-    F.c = F.c || {}; F.last = F.last || { p: {}, c: {} }; F.last.p = F.last.p || {}; F.last.c = F.last.c || {}; F.log = F.log || []; F.dg = F.dg || []; F.nw = F.nw || {};
+    F.c = F.c || {}; F.last = F.last || { p: {}, c: {} }; F.last.p = F.last.p || {}; F.last.c = F.last.c || {}; F.log = F.log || []; F.dg = F.dg || []; F.nw = F.nw || {}; F.pend = F.pend || [];
     return F;
   }
   function save(d, F) { Y.saveJson(key(d), F); S.fwF = F; }
@@ -57,15 +59,20 @@
   function tableRow(d, name) { return (d.table || []).filter(function (r) { return r.team === name; })[0] || null; }
 
   // ── follow / unfollow ──
-  function follow(d, kind, k, info) {
+  function follow(d, kind, k, info, auto) {
     var F = get(d), box = kind === 'c' ? F.c : F.p;
-    if (box[k]) return F;
-    if (Object.keys(box).length >= (kind === 'c' ? MAXC : MAXP)) { Y.toast('★', '팔로우가 꽉 찼어요', kind === 'c' ? '구단은 ' + MAXC + '개까지 팔로우해요' : '선수는 ' + MAXP + '명까지 팔로우해요', false); return F; }
+    if (box[k]) { if (!auto && box[k].auto) { delete box[k].auto; save(d, F); } return F; }
+    if (Object.keys(box).length >= (kind === 'c' ? MAXC : MAXP)) { if (!auto) Y.toast('★', '팔로우가 꽉 찼어요', kind === 'c' ? '구단은 ' + MAXC + '개까지 팔로우해요' : '선수는 ' + MAXP + '명까지 팔로우해요', false); return null; }
+    if (auto && Object.keys(F.p).filter(function (x) { return F.p[x].auto; }).length >= MAXAUTO) return null;
     box[k] = { n: info.name, lvl: 'norm', t0: d.gameDate };
+    if (auto) { box[k].auto = auto.until || plusDays(d.gameDate, 365); box[k].why = auto.why || '안 산 후보'; }
     if (kind === 'p') { box[k].id = info.id != null ? info.id : null; box[k].c = info.club || ''; box[k].cid = info.clubId != null ? info.clubId : null; if (info.pos) box[k].pos = info.pos; }
-    F.log.push({ t: d.gameDate, k: 'start', w: kind, key: k, n: info.name, x: '팔로우를 시작했어요', big: 0 });
+    F.log.push({ t: d.gameDate, k: 'start', w: kind, key: k, n: info.name, x: auto ? '이적 장부가 자동으로 팔로우해요 (' + box[k].why + ' · ' + Y.ymd(box[k].auto) + '까지)' : '팔로우를 시작했어요', big: 0 });
     save(d, F); tick(d, true); return F;
   }
+  function plusDays(t, n) { var x = Date.parse(t); return isNaN(x) ? t : new Date(x + n * 864e5).toISOString().slice(0, 10); }
+  // 이적 장부: the candidates we did not buy, followed for a year (or until the person follows them by hand).
+  function auto(d, k, info, opt) { opt = opt || {}; return !!follow(d, 'p', k, info, { until: opt.until, why: opt.why }); }
   function unfollow(d, kind, k) { var F = get(d); delete (kind === 'c' ? F.c : F.p)[k]; delete (kind === 'c' ? F.last.c : F.last.p)[k]; save(d, F); }
   function isOn(d, kind, k) { var F = get(d); return !!(kind === 'c' ? F.c : F.p)[k]; }
 
@@ -162,6 +169,7 @@
 
   function tick(d, force) {
     if (!d || !d.gameDate || !d.club) return;
+    briefHook();
     var F = get(d), np = Object.keys(F.p).length, nc = Object.keys(F.c).length;
     if (!np && !nc) return;
     if (!force && F.day === d.gameDate) return;
@@ -170,6 +178,7 @@
     // A new month: sum up the one that ended (from its first snapshot), then start a new one.
     var mon = month(d.gameDate), dgNew = null;
     if (F.mon && F.mon !== mon && !force) dgNew = digest(F, d, F.mon);
+    Object.keys(F.p).forEach(function (k) { var f = F.p[k]; if (f.auto && String(f.auto) <= String(d.gameDate)) { delete F.p[k]; delete F.last.p[k]; } });
     Object.keys(F.p).forEach(function (k) {
       var f = F.p[k], now = rows[k];
       if (!now && f.id != null) now = rows['i' + f.id];
@@ -209,12 +218,31 @@
     if (where === 'feed') return e.big || (e.low ? lv === 'max' : lv !== 'min');
     return e.big || lv === 'max';
   }
+  // No toasts of its own: what should reach the person waits for the next 3줄 브리핑 (after our match).
   function alert(d, F, out, dg) {
-    var now = out.filter(function (e) { return want(F, e, 'now'); });
-    if (now.length === 1) { var e = now[0]; Y.toast(K[e.k] ? K[e.k][0] : '★', e.n + ' · ' + (K[e.k] ? K[e.k][2] : '소식'), e.x, 'scout'); }
-    else if (now.length > 1) Y.toast('★', '팔로우 소식 ' + now.length + '개', now.slice(0, 3).map(function (e) { return e.n + ' ' + (K[e.k] ? K[e.k][2] : ''); }).join(' · ') + (now.length > 3 ? ' 외' : ''), 'scout');
-    if (dg) Y.toast('📬', Number(dg.m.slice(5)) + '월 팔로우 요약', dg.lines.length + '명·팀의 한 달을 모았어요 · 스카우팅 › ★ 팔로우', 'scout');
+    out.filter(function (e) { return want(F, e, 'now'); }).forEach(function (e) { F.pend.push({ t: e.t, k: e.k, n: e.n, x: e.x, big: e.big, w: e.w, key: e.key }); });
+    if (dg) F.pend = F.pend.filter(function (e) { return e.k !== 'digest'; }); // only the newest month waits
+    if (dg) F.pend.push({ t: d.gameDate, k: 'digest', n: Number(dg.m.slice(5)) + '월 팔로우 요약', x: dg.lines.length + '명·팀의 한 달', big: 1 });
+    if (F.pend.length > MAXPEND) { var bigs = F.pend.filter(function (e) { return e.big; }); F.pend = (bigs.length ? bigs : F.pend).slice(-MAXPEND); }
+    save(d, F); briefHook();
   }
+  // The briefing asks every provider once per match; the follow items it gets are then taken off the queue.
+  var hooked = false;
+  function briefLines(d) {
+    var F = get(d); if (!F.pend || !F.pend.length) return [];
+    var items = F.pend.splice(0); save(d, F);
+    var dgs = items.filter(function (e) { return e.k === 'digest'; }), rest = items.filter(function (e) { return e.k !== 'digest'; });
+    var list = rest.map(function (e) {
+      var f = (e.w === 'c' ? F.c : F.p)[e.key] || {}, ic = (K[e.k] || ['★'])[0];
+      return { pr: e.big ? (e.k === 'move' || e.k === 'inj' ? 66 : 62) : 30, ic: '★', h: '<b>' + esc(e.n) + '</b> ' + esc((K[e.k] || ['', '', '소식'])[2]) + (ic !== '★' ? ' ' + ic : ''), s: esc(e.x), go: 'scout@follow',
+        face: e.w === 'p' && f.id != null ? { id: f.id, name: e.n } : null };
+    });
+    // the briefing shows one line per icon: the most important follow line, with how many more wait under "더 보기"
+    if (list.length > 1) { list.sort(function (a, b) { return b.pr - a.pr; }); list[0].h += ' <em>외 ' + (list.length - 1) + '개</em>'; }
+    dgs.forEach(function (e) { list.push({ pr: 54, ic: '📬', h: esc(e.n), s: esc(e.x) + ' · 스카우팅 › ★ 팔로우', go: 'scout@follow' }); });
+    return list;
+  }
+  function briefHook() { if (hooked || !Y.brief || !Y.brief.add) return; hooked = true; Y.brief.add(briefLines); }
 
   // ── the screen: scouting › ★ 팔로우 ──
   function css() {
@@ -250,7 +278,7 @@
       '.fw-empty{text-align:center;padding:22px 12px}.fw-empty .ico{font-size:30px}.fw-empty h2{font-size:17px;margin:6px 0}.fw-empty p{color:var(--muted);font-size:13px;margin:0 auto 12px;max-width:520px}',
       '.fw-hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}',
       '.sc-dt-id .fw-star{margin-left:8px;vertical-align:1px}',
-      '.cd-tabs .fw-n{font-style:normal;font-size:10px;font-weight:900;background:var(--acc);color:#fff;border-radius:9px;padding:1px 6px;margin-left:4px}'
+      '.fw-mk{font-style:normal;color:#d9a521;margin-left:4px;font-size:.9em}.cd-tabs .fw-n{font-style:normal;font-size:10px;font-weight:900;background:var(--acc);color:#fff;border-radius:9px;padding:1px 6px;margin-left:4px}'
     ].join('\n');
     document.head.appendChild(c);
   }
@@ -302,7 +330,7 @@
     var rows = rowsByKey(d), more = S.fwMore, shown = more ? ks : ks.slice(0, 6);
     return '<div class="card"><h3>★ 팔로우 선수<small>' + ks.length + '/' + MAXP + ' · 최근 경기 평점</small></h3>' + shown.map(function (k) {
       var f = F.p[k], now = rows[k] || (f.id != null ? rows['i' + f.id] : null), L = F.last.p[k] || {};
-      var tags = (L.inj != null && L.inj >= 0 ? '<i class="fw-tag r">부상</i>' : '') + (L.months != null && L.months <= 6 && L.months >= 0 ? '<i class="fw-tag y">' + L.months + '개월</i>' : '') + (f.lost ? '<i class="fw-tag b">안 보임</i>' : '');
+      var tags = (L.inj != null && L.inj >= 0 ? '<i class="fw-tag r">부상</i>' : '') + (L.months != null && L.months <= 6 && L.months >= 0 ? '<i class="fw-tag y">' + L.months + '개월</i>' : '') + (f.lost ? '<i class="fw-tag b">안 보임</i>' : '') + (f.auto ? '<i class="fw-tag b" title="' + esc((f.why || '안 산 후보') + ' · ' + Y.ymd(f.auto) + '까지 자동 팔로우') + '">자동</i>' : '');
       var line = [f.c || L.club, (L.apps || 0) + '경기 ' + (L.goals || 0) + '골', L.rating ? '평균 ' + Number(L.rating).toFixed(2) : ''].filter(Boolean).join(' · ');
       return '<div class="fw-pr"' + (now && !now.gone ? ' data-scp="' + esc(k) + '"' : '') + '>' + face(d, f, k) + '<div style="min-width:0"><b>' + esc(f.n) + tags + '</b><small>' + esc(line) + '</small></div>' + spark(F, k) + '<span class="fw-v">' + (L.value ? M$(L.value) : '–') + '</span><button type="button" class="fw-x" data-fwoff="p" data-fwk="' + esc(k) + '" title="팔로우 끊기">✕</button></div>';
     }).join('') + (ks.length > 6 ? '<button type="button" class="ghost sc-moreb" data-fwmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (ks.length - 6) + '명)') + '</button>' : '') + '</div>';
@@ -318,10 +346,10 @@
     var all = Object.keys(F.p).map(function (k) { return ['p', k, F.p[k]]; }).concat(Object.keys(F.c).map(function (k) { return ['c', k, F.c[k]]; }));
     if (!all.length) return '';
     var open = S.fwSet;
-    return '<div class="card"><h3>🔔 알림 양<small>FM처럼 대상마다</small></h3><p class="fw-hint" style="margin:-6px 0 6px">' + LV.map(function (l) { return '<b>' + l[1] + '</b> ' + l[2]; }).join(' · ') + '</p>'
+    return '<div class="card"><h3>🔔 소식 양<small>FM처럼 대상마다</small></h3><p class="fw-hint" style="margin:-6px 0 6px">' + LV.map(function (l) { return '<b>' + l[1] + '</b> ' + l[2]; }).join(' · ') + '</p>'
       + (open ? all.map(function (x) { var lv = x[2].lvl || 'norm'; return '<div class="fw-set"><b>' + (x[0] === 'c' ? '🏟️ ' : '') + esc(x[2].n) + '</b><span class="fw-lv">' + LV.map(function (l) { return '<button type="button" data-fwlv="' + l[0] + '" data-fww="' + x[0] + '" data-fwk="' + esc(x[1]) + '" class="' + (lv === l[0] ? 'on' : '') + '">' + l[1] + '</button>'; }).join('') + '</span><span></span></div>'; }).join('') : '')
       + '<button type="button" class="ghost sc-moreb" data-fwset>' + (open ? '접기 ▴' : '대상별로 바꾸기 ▾') + '</button>'
-      + '<p class="fw-hint">경기 중에는 알림을 보내지 않아요. 한 번에 여러 개면 하나로 묶어요.</p></div>';
+      + '<p class="fw-hint">따로 뜨는 알림은 없어요. 경기 뒤 <b>3줄 브리핑</b>에 한 줄로 들어가고, 달이 바뀌면 브리핑에 월간 요약이 와요. 브리핑 팝업은 진행 템포 설정을 따라요.</p></div>';
   }
   function addCard(d, F) {
     return '<div class="card fw-add"><h3>＋ 팔로우 추가<small>선수 ' + Object.keys(F.p).length + '/' + MAXP + ' · 구단 ' + Object.keys(F.c).length + '/' + MAXC + '</small></h3><input type="search" placeholder="선수나 구단 이름" data-fwq value="' + esc(S.fwQ || '') + '"><div data-fwlist>' + candHtml(d, F) + '</div>'
@@ -340,12 +368,12 @@
   function tab(d, M) {
     css();
     var F = get(d), np = Object.keys(F.p).length, nc = Object.keys(F.c).length; S.fwNew = 0;
-    if (!np && !nc) return '<div class="fw-cols"><div class="card fw-empty"><div class="ico">★</div><h2>선수와 구단을 팔로우해 보세요</h2><p>FM24의 팔로우처럼, 관심 있는 선수·구단의 경기 · 이적 · 부상 · 몸값 변화를 모아 드려요. 평소엔 <b>한 달에 한 번 요약</b>, 이적이나 큰 부상 같은 <b>특별한 일만 바로</b> 알려요.</p></div><div class="stack">' + addCard(d, F) + '</div></div>';
+    if (!np && !nc) return '<div class="fw-cols"><div class="card fw-empty"><div class="ico">★</div><h2>선수와 구단을 팔로우해 보세요</h2><p>FM24의 팔로우처럼, 관심 있는 선수·구단의 경기 · 이적 · 부상 · 몸값 변화를 모아 드려요. 평소엔 <b>한 달에 한 번 요약</b>, 이적이나 큰 부상 같은 <b>특별한 일만</b> 경기 뒤 3줄 브리핑에 넣어 드려요.</p></div><div class="stack">' + addCard(d, F) + '</div></div>';
     var mon = month(d.gameDate), thisM = F.log.filter(function (e) { return month(e.t) === mon && e.k !== 'start' && want(F, e, 'feed'); });
     var kp = '<div class="fw-kp"><div><b>' + np + '</b><small>선수</small></div><div><b>' + nc + '</b><small>구단</small></div><div><b>' + thisM.length + '</b><small>이번 달 소식</small></div><div><b>' + thisM.filter(function (e) { return e.big; }).length + '</b><small>큰 소식</small></div></div>';
     var cnt = {}; F.log.forEach(function (e) { if (want(F, e, 'feed') && K[e.k]) cnt[K[e.k][1]] = (cnt[K[e.k][1]] || 0) + 1; }); cnt.all = F.log.filter(function (e) { return want(F, e, 'feed'); }).length; cnt.big = F.log.filter(function (e) { return e.big && want(F, e, 'feed'); }).length; cnt.digest = F.dg.length;
     var flt = S.fwFlt || 'all';
-    var left = '<div class="card"><h3>★ 팔로우 소식<small>하루 한 번 확인 · 경기 중엔 쉼</small></h3>' + kp
+    var left = '<div class="card"><h3>★ 팔로우 소식<small>하루 한 번 확인 · 알림은 3줄 브리핑으로</small></h3>' + kp
       + '<div class="fw-f">' + FILTERS.map(function (x) { return '<button type="button" data-fwflt="' + x[0] + '" class="' + (flt === x[0] ? 'on' : '') + '">' + x[1] + (cnt[x[0]] ? '<em>' + cnt[x[0]] + '</em>' : '') + '</button>'; }).join('') + '</div>' + feedHtml(d, F) + '</div>';
     var right = playersCard(d, F) + clubsCard(d, F) + (F.dg.length && flt !== 'digest' ? '<div class="card"><h3>📬 지난달 요약<small>' + F.dg.length + '개</small></h3>' + digestList(d, F, 1) + '</div>' : '') + levelsCard(d, F) + addCard(d, F);
     return '<div class="fw-cols"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>';
@@ -378,5 +406,6 @@
   });
 
   css();
-  Y.mods.follow = { tick: tick, tab: tab, star: star, follow: follow, unfollow: unfollow, isOn: isOn, load: load, _get: get, _want: want };
+  Y.mods.follow = { tick: tick, tab: tab, star: star, follow: follow, unfollow: unfollow, isOn: isOn, auto: auto, load: load, _get: get, _want: want, _brief: briefLines };
+  Y.follow = { auto: auto, isOn: isOn, MAXAUTO: MAXAUTO };
 })();
