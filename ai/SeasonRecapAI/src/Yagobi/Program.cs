@@ -1390,7 +1390,7 @@ namespace Yagobi
         /// <summary>"비서 자막 옮기기": shows the caption (also when no match is on) and lets the user drag it on its own.</summary>
         private async void MoveCaption(string place)
         {
-            try { await CaptionAsync(true, place); if (_caption != null) _caption.BeginMove(); }
+            try { await CaptionAsync(true, place); if (_caption != null) { MoveAside(); _caption.BeginMove(); } }   // goal-move-v1
             catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
         }
 
@@ -1399,11 +1399,16 @@ namespace Yagobi
         // The window shows only while a banner plays (ov:show / ov:hide), keyed and click-through like the caption.
         private OverlayForm _goal;
         private bool _goalWanted, _goalStarting, _goalLive;
+        // goal-move-v1 (jacob: the sample sat over Yagobi's settings): while the goal pop-up or the caption is being moved, the
+        // main window steps aside so the sample sits on the real FM screen; it comes back as it was when the move ends.
+        private bool _movedAside; private FormWindowState _asideState;
+        private void MoveAside() { try { if (_mini || _movedAside || !Visible || WindowState == FormWindowState.Minimized) return; _asideState = WindowState; _movedAside = true; WindowState = FormWindowState.Minimized; } catch (Exception) { } }
+        private void MoveBack() { try { if (!_movedAside) return; _movedAside = false; WindowState = _asideState; Activate(); } catch (Exception) { } }
         private string _goalPlace;
         private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
         private async void MoveGoal(string place)
         {
-            try { await GoalAsync(true, place); if (_goal != null) _goal.BeginMove(); }
+            try { await GoalAsync(true, place); if (_goal != null) { MoveAside(); _goal.BeginMove(); } }   // goal-move-v1
             catch (Exception e) { YLog.Write("골 연출 옮기기 실패: " + e.Message); }
         }
         private async System.Threading.Tasks.Task GoalAsync(bool on, string place)
@@ -1419,7 +1424,7 @@ namespace Yagobi
                 var form = new OverlayForm(_home + "?overlay=1&cap=1&goal=1");
                 _goalPlace = place;
                 form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_goalLive) SetGoal(false, null); })); } catch (Exception) { } };
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_goalLive) SetGoal(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
                 if (!_goalWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
@@ -1443,7 +1448,7 @@ namespace Yagobi
                 var form = new OverlayForm(_home + "?overlay=1&cap=1");
                 _captionPlace = place;
                 form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_captionLive) SetCaption(false, null); })); } catch (Exception) { } };
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_captionLive) SetCaption(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
                 if (!_captionWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
