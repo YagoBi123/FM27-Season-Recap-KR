@@ -6336,3 +6336,8 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .st-g3 > :last-child:nth-child(3n+2) { grid-column: span 2; }
 .st-filtering .st-grid > * { grid-column: auto !important; }
 .st-tog.st-dim { opacity: .5; }
+/* v5.19 📍 맨 위 고정 (top bar) */
+.top .pinbtn { white-space: nowrap; } .top .pinbtn i { font-style: normal; margin-right: 5px; }
+.top .pinbtn.on { background: rgba(var(--acc-rgb), .2); border-color: rgba(var(--acc-rgb), .85); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .35); }
+.top .pinbtn.on i { display: inline-block; transform: rotate(-20deg); }
+@media (max-width: 1400px) { .top .pinbtn span { display: none; } .top .pinbtn i { margin-right: 0; } }
