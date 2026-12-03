@@ -1023,6 +1023,7 @@ namespace Yagobi
                 try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { }
                 return;
             }
+            if (m.Msg == 0x001A || m.Msg == 0x031A || m.Msg == 0x0015 || m.Msg == 0x0320 || m.Msg == 0x007E || m.Msg == 0x0219 || m.Msg == 0x0218 || m.Msg == 0x02B1) NoteBroadcast(ref m);
             const int WM_NCCALCSIZE = 0x0083;
             if (_frameless && m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
             {
@@ -1043,6 +1044,23 @@ namespace Yagobi
             base.WndProc(ref m);
         }
 
+        // legends 12-03: Windows-wide notices (settings, theme, colours, display, power, devices) reach every window; the 진행
+        // stalls showed both Yagobi and its WebView2 engine redrawing frames through the theme code at once. Logged (at most
+        // one line per kind every 5 s) to see whether FM's day processing sends such a notice.
+        private readonly System.Collections.Generic.Dictionary<int, DateTime> _bcAt = new System.Collections.Generic.Dictionary<int, DateTime>();
+        private void NoteBroadcast(ref Message m)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (_bcAt.TryGetValue(m.Msg, out var at) && (now - at).TotalSeconds < 5) return;
+                _bcAt[m.Msg] = now;
+                string what = null;
+                if (m.Msg == 0x001A && m.LParam != IntPtr.Zero) { try { what = Marshal.PtrToStringUni(m.LParam); } catch (Exception) { } }
+                YLog.Write("[알림] 윈도우 알림 0x" + m.Msg.ToString("X4") + " w=" + m.WParam.ToInt64() + (what != null ? " \"" + what + "\"" : ""));
+            }
+            catch (Exception) { }
+        }
         private readonly System.Windows.Forms.Timer _nudge;
         public MainForm(int port)
         {
