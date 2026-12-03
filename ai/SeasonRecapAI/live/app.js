@@ -3047,7 +3047,7 @@
         return;
       }
       if (e.target.closest('[data-nswn]')) { close(); return openWhatsNew(); }
-      if (e.target.closest('[data-nsdiag]')) { close(); return openDiag(); }
+      if (e.target.closest('[data-nsdiag]')) { close(); return openSwitchDiag(); }
       if (e.target.closest('[data-nsdel]')) { close(); return openUninstall(); }
       if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
@@ -5805,7 +5805,7 @@
     var now = Date.now(); if (swFailAt[name] && now - swFailAt[name] < 10 * 60000) return; swFailAt[name] = now;
     toast('🔁', '창 전환이 막혔어요', (name || '다른 프로그램') + '(' + (SW_KIND[kind] || kind || '') + ')이 화면을 가져가고 있어요. FM을 한 번 클릭하면 바로 돌아와요 · 설정 > 🩺 문제 진단에서 끄는 법을 볼 수 있어요', false);
   };
-  function openDiag() {
+  function openSwitchDiag() { // v5.21: was a second openDiag(), which replaced the 🐞 버그·제안 보내기 window (GitHub #94)
     var old = document.querySelector('.dg-ov'); if (old) old.remove();
     var ov = el('<div class="tw-ov ns-ov dg-ov"><div class="tw-box ns-box dg-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">🩺 문제 진단</span><h2>FM ↔ 야고비 창 전환</h2><div class="dg-body"><p class="ns-tip">확인하는 중…</p></div></div></div>').firstChild;
     document.body.appendChild(ov);
