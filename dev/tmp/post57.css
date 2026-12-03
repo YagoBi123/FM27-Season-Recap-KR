@@ -6983,3 +6983,8 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-ls li { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fw-ls li i { font-style: normal; width: 16px; text-align: center; } .fw-ls li b { margin-left: auto; font-size: 10px; opacity: .7; }
 .fwcard.sm .fw-ls { display: none; }
+/* v5.21.0 fix: few farewell cards fill the space instead of leaving a big empty area */
+.fw-grid.fw-few { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 26px 16px; padding: 6px 0 10px; }
+.fw-grid.fw-few .fwcard { zoom: 1.38; }
+.fw-grid.fw-some { grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 20px 12px; }
+.fw-grid.fw-some .fwcard { zoom: 1.17; }
