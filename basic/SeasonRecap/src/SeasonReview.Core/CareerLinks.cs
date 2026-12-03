@@ -28,6 +28,9 @@ namespace SeasonReview
             public Dictionary<string, string> modes { get; set; } = new(StringComparer.Ordinal);
             /// <summary>group + "\n" + start → "club|season" of the seasons copied in from the group's other names.</summary>
             public Dictionary<string, List<string>> imported { get; set; } = new(StringComparer.Ordinal);
+            /// <summary>설정 › 지난 기록: "야고비 연결 이전 기록 불러오기". Null until the person answered the dashboard's question:
+            /// nothing of the past is read before a yes (jacob 12-03 "불러오기전에 확실히").</summary>
+            public bool? pastOn { get; set; }
         }
         /// <summary>Records + trophy room join; achievements, level and Y코인 start fresh (the default).</summary>
         public const string Trophies = "trophies";
@@ -43,6 +46,14 @@ namespace SeasonReview
         private static string _dir, _statePath, _save, _start, _club, _season;
 
         private static string Key(string name, string start) => name + "\n" + start;
+        /// <summary>The year in the game's start date ("잉글랜드 - 2026년/7월/13일", "2026-07-01").</summary>
+        internal static int? StartYear(string start)
+        {
+            var m = start == null ? null : System.Text.RegularExpressions.Regex.Match(start, @"(19|20)\d\d");
+            return m != null && m.Success ? int.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture) : (int?)null;
+        }
+        private static int SeasonYearOf(string season) =>
+            season != null && season.Length >= 4 && int.TryParse(season.Substring(0, 4), out var y) ? y : 0;
 
         /// <summary>Before anything reads or writes the archive: the save's own name goes to <see cref="SeasonData.SaveName"/>
         /// and <see cref="SeasonData.Career"/> becomes the group's name when the save was linked. Also lists the archives
@@ -57,6 +68,8 @@ namespace SeasonReview
                 {
                     _dir = directory; _statePath = statePath; _save = d.SaveName; _start = d.CareerStart; _club = d.Club; _season = d.Season;
                     var links = Load(directory);
+                    PastRecords.Enabled = links.pastOn == true;
+                    d.PastAsk = links.pastOn == null && StartYear(d.CareerStart) is int sy && SeasonYearOf(d.Season) > sy;
                     if (links.map.TryGetValue(Key(d.SaveName, d.CareerStart), out var primary) && !string.IsNullOrEmpty(primary)) d.Career = primary;
                     var group = Key(d.Career, d.CareerStart);
                     if (links.imported.TryGetValue(group, out var seasons) && seasons.Count > 0)
@@ -155,6 +168,13 @@ namespace SeasonReview
                 {
                     if (_dir == null || _save == null || _start == null) return "{\"ok\":false,\"error\":\"no save yet\"}";
                     var links = Load(_dir);
+                    if (action == "past")
+                    {
+                        bool on = !doc.RootElement.TryGetProperty("on", out var po) || po.ValueKind != JsonValueKind.False;
+                        links.pastOn = on; PastRecords.Enabled = on;
+                        Save(_dir, links);
+                        return "{\"ok\":true,\"past\":" + (on ? "true" : "false") + "}";
+                    }
                     if (action == "unlink")
                     {
                         links.map.Remove(Key(_save, _start));

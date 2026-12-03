@@ -62,6 +62,8 @@ namespace SeasonReview
         /// <summary>Hang rule: a past read that took longer than this turns past reads off until the game restarts.</summary>
         internal static readonly TimeSpan SlowLimit = TimeSpan.FromSeconds(8);
         private static bool _slowOff;
+        /// <summary>설정 › 지난 기록: the person can turn backfilling off (kept in career-links.json; on by default).</summary>
+        public static volatile bool Enabled;
         internal static bool SlowOff { get { lock (Gate) return _slowOff; } }
         /// <summary>What the read in flight is for: "squad" or a year.</summary>
         private static string _inFlight;
@@ -99,7 +101,7 @@ namespace SeasonReview
             {
                 lock (Gate)
                 {
-                    if (_slowOff || _file == null || _seasonYear < 1900 || _inFlight != null && DateTime.UtcNow - _started < TimeSpan.FromMinutes(3)) return false;
+                    if (!Enabled || _slowOff || _file == null || _seasonYear < 1900 || _inFlight != null && DateTime.UtcNow - _started < TimeSpan.FromMinutes(3)) return false;
                     if (DateTime.UtcNow - _started < TimeSpan.FromSeconds(_failures >= 3 ? 1800 : 45)) return false;
                     return NextPart() != null;
                 }

@@ -118,5 +118,36 @@ namespace SeasonReview.Tests
             }
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
         }
+
+        [Fact]
+        public void ThePastIsReadOnlyAfterThePersonSaysYes()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-pastask-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(dir);
+                var state = Path.Combine(dir, "reported.txt");
+                File.WriteAllText(state, "");
+                SeasonData Save(string season) => new SeasonData { Career = "\"Kim\"", CareerStart = "잉글랜드 - 2026년/7월/13일", Club = "Hull", Season = season };
+                var first = Save("2026/27");
+                CareerLinks.Apply(dir, state, first, _ => { });
+                Assert.False(first.PastAsk); // a new save has no past
+                var later = Save("2031/32");
+                CareerLinks.Apply(dir, state, later, _ => { });
+                Assert.True(later.PastAsk);
+                Assert.False(PastRecords.Enabled); // nothing is read before a yes
+
+                CareerLinks.Act("{\"action\":\"past\",\"on\":true}", _ => { });
+                Assert.True(PastRecords.Enabled);
+                var again = Save("2031/32");
+                CareerLinks.Apply(dir, state, again, _ => { });
+                Assert.False(again.PastAsk);
+
+                CareerLinks.Act("{\"action\":\"past\",\"on\":false}", _ => { });
+                CareerLinks.Apply(dir, state, Save("2031/32"), _ => { });
+                Assert.False(PastRecords.Enabled);
+            }
+            finally { PastRecords.Enabled = false; try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
     }
 }

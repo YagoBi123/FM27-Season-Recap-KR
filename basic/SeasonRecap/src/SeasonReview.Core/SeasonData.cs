@@ -195,6 +195,8 @@ namespace SeasonReview
         public HashSet<string> ImportedSeasons;
         /// <summary>v5.20 (#34): the group's other save names (the page shows their Yagobi achievements in the achievements mode).</summary>
         public List<string> LinkMembers;
+        /// <summary>v5.20: the save has seasons before this one and the person has not yet said whether to read them.</summary>
+        public bool PastAsk;
         /// <summary>Country of the league (or of the club), when the game gives it.</summary>
         public string Nation;
         public bool SeasonComplete;

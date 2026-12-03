@@ -95,7 +95,7 @@ namespace SeasonReview
                     bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
                     // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
                     string past = null;
-                    try { past = PastRecords.Json; } catch (Exception) { }
+                    try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
                     if (_statsJson == null && !match && past == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
@@ -716,6 +716,10 @@ namespace SeasonReview
             internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
             /// <summary>v5.20 (#34): {save, linked, candidates} for the "same career under another save name" card.</summary>
             public CareerLinkInfo careerLink;
+            /// <summary>v5.20: 설정 › 지난 기록 › "야고비 연결 이전 기록 불러오기" is off.</summary>
+            public bool pastOff;
+            /// <summary>v5.20: ask before reading the seasons before 야고비 (the dashboard's confirm card).</summary>
+            public bool pastAsk;
             public string latestSeason;
             public Extras extras;
             /// <summary>AI edition only: what the person's AI wrote (see LiveHub.AiPart).</summary>
@@ -1556,6 +1560,7 @@ namespace SeasonReview
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
+            snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk;
             if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
                 snap.careerLink = new Snap.CareerLinkInfo
                 {
