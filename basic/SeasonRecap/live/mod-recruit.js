@@ -283,4 +283,31 @@
   document.addEventListener('keyup', function (e) { if (!ime || e.key !== 'Enter' || !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-rcq'))) return; ime = false; go(e.target.value); }, true);
 
   Y.mods.recruit = { tab: tab, parse: parse, fmGuide: fmGuide, ask: ask };
+  // v5.20: 🎯 영입 센터 (mod-xfer.js, 이적시장 hub) hooks: its "비서에게 물어보기" slot opens this tab for that hole, and the
+  // deep read's best fits for a hole come in as extra rows (🤖 tag there). It loads this module when it opens.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-rcopen]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var q = Q(); q.pos = b.getAttribute('data-rcopen') || q.pos; q.t = {}; q.c = {}; q.vmax = 0; q.wmax = 0; q.nat = ''; S.rcText = ''; S.rcNotes = [];
+    S.scTab = 'rec'; S.scMore = false; try { Y.go('scout'); } catch (x) { }
+  }, true);
+  Y.xferAI = { button: function (d, h) {
+    var nm = (Y.SC_GKO && Y.SC_GKO[h.group]) || h.k;
+    return '<span>🧑‍💼 <b>비서에게 물어보기</b> · ' + esc(nm) + ' 조건을 말로 적으면 FM 검색 결과(최대 250명)에서 골라요 <small>FM 화면에 나온 선수 중에서</small></span><button type="button" class="ghost" data-rcopen="' + esc(h.group || '') + '">비서 추천 열기 ›</button>';
+  } };
+  var xferHooked = false;
+  function hookXfer() {
+    if (xferHooked || !Y.xfer || !Y.xfer.addSource) return;
+    xferHooked = true;
+    Y.xfer.addSource(function (d, h) {
+      var SQ = Y.mods.search; if (!S.scDeep || !SQ || !h || !h.group) return [];
+      var M = Y.scModel(d), M2 = {}; for (var k in M) M2[k] = M[k];
+      M2.list = (M.pool || []).filter(function (x) { return x.src && x.src.search; });
+      return SQ.run(d, M2, { pos: h.group, t: {}, c: {}, vmax: 0, wmax: 0, nat: '' }).slice(0, 2).map(function (r) {
+        return { pl: r.pl, ev: { total: r.score }, ai: '비서가 FM 검색 결과에서 고름' + (r.why.length ? ' · ' + r.why.slice(0, 2).map(function (w) { return w[1]; }).join(', ') : '') };
+      });
+    });
+  }
+  hookXfer(); if (!xferHooked) { var tries = 0, iv = setInterval(function () { hookXfer(); if (xferHooked || ++tries > 30) clearInterval(iv); }, 2000); }
+  if (!Y.mods.search) Y.loadMod('search');
 })();
