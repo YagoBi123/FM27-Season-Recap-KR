@@ -13957,6 +13957,8 @@
     var cell = function (label, a, b, dec) { if (a == null || b == null) return ''; var t = (+a) + (+b), w = t > 0 ? Math.max(6, Math.min(94, a / t * 100)) : 50; return '<div class="ov-st"><small>' + label + '</small><div><b>' + num(a, dec || 0) + '</b><em><u style="width:' + w.toFixed(0) + '%"></u></em><span>' + num(b, dec || 0) + '</span></div></div>'; };
     var coachHtml = function (e) { return coachAv() + '<div class="ov-cb"><div class="ov-ch"><b>' + esc(coachName()) + '</b>' + ((e.title || OV_TITLES[e.k]) ? '<i>' + (e.title || OV_TITLES[e.k]) + '</i>' : '') + (e.when ? '<small>' + esc(e.when) + '</small>' : '') + '</div><p>' + coNums(e.text) + '</p>' + ((e.chips || []).length ? '<div class="ov-chips">' + e.chips.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div>' + (e.hold ? '<u class="ov-life" style="animation-duration:' + (e.hold / 1000) + 's"></u>' : ''); };
     var set = function (el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } };
+    // legends QA r56: the number strip sat over FM's team-talk screen; it now steps away like the fan chat and the 비서.
+    var talkNow = !!(m && live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.ovClkAt || now) > 2000);
     var want = [], stripHtml = '', headHtml = '';
     if (mv) {
       headHtml = '<div class="ov-move"><span>✥ 여기를 잡고 끌어서 옮기세요</span><button type="button" data-ovdone="1">완료</button></div>';
@@ -13968,7 +13970,7 @@
       else want = list.filter(function (x) { return x.ev.k === 'half'; });
       if (c.cap && (capAlive() || capPinHost())) want = [];   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
       if (c.style === 'pop') want = want.slice(-1);
-      if (near3d && c.strip && po != null) stripHtml = '<span class="ov-tag"><i></i><b>' + (minute != null ? minute + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
+      if (near3d && !talkNow && c.strip && po != null) stripHtml = '<span class="ov-tag"><i></i><b>' + (minute != null ? minute + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
     }
     set(head, headHtml);
     root.classList.toggle('pop', c.style === 'pop' && !mv);
@@ -13996,7 +13998,6 @@
     // v5.18: 💬 the newest lines of the fan chat (written by the main window), under the coach.
     // legends QA 12-03 (fan chat thread + legends: the chat sat over FM's team-talk lines for the 8-second grace): on FM's
     // talk screen (no overview, no highlight, no play, the clock standing 2 s) the chat steps aside at once.
-    var talkNow = !!(m && live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.ovClkAt || now) > 2000);
     var fanHtml = ''; try { fanHtml = mv || talkNow ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && ovRun)), m); } catch (e) { fanHtml = ''; }
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } set(fe, fanHtml);
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
