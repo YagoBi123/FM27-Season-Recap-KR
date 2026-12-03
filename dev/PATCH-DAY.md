@@ -5,7 +5,7 @@ FM27 업데이트(첫 대상: 27.2.0, 2026-12 둘째 주 예정)가 나오면 �
 ## 0. 감지 (자동)
 - `.github/workflows/fm-watch.yml`: 30분마다 Steam 공개 빌드 번호(appid **4530370**) · Steam 뉴스 · SI 사이트 → `fm-watch` 브랜치 `fm-watch/state.json`, `changes.log`.
 - 읽기: `gh api "repos/YagoBi123/FM27-Season-Recap-KR/contents/fm-watch/changes.log?ref=fm-watch" --jq .content | base64 -d`
-- 기준(2026-12-02): FM 27.1.1, Steam 빌드 26797085, GameAssembly.dll 59,904,472 bytes (2026-11-25), Unity 6000.3.18f1, BepInEx be.785(사용자 PC)/be.793(설치 파일).
+- 기준(2026-12-02): FM 27.1.1, Steam 빌드 26797085, GameAssembly.dll 59,904,472 bytes (2026-11-25), Unity 6000.3.18f1, BepInEx be.785(사용자 PC)/be.793(설치 파일), simatch.fmf `6FC7B8A8…C745`.
 - 패치 노트(Steam 뉴스 `text`)에서 볼 것: 경기 엔진, 팀 토크, 교체/전술 화면, 진행(Continue) 흐름, 받은편지함, 하이라이트/2D, Unity 버전, "modding"/"BepInEx".
 
 ## 1. 사용자 PC (한 번에 한 스레드만 FM을 몬다 — 지금은 "레전드관·코치 대화·떠난 선수 근황 만들기")
@@ -32,11 +32,17 @@ FM27 업데이트(첫 대상: 27.2.0, 2026-12 둘째 주 예정)가 나오면 �
 | training | 훈련 집중 | 1명 바꾸고 FM 화면 확인 |
 | continue | 진행/경기 날까지 | ContinueManagerModule · ContinueFlowState 이름 · 받은편지함 정지 규칙 |
 | teamtalk | 팀 토크 보내기 | (개발 중) TeamTalkEvent/OnTeamTalkCommentSelected 이름 |
+| ystat | Yagobi Stat | 아래 4 |
 
 - 모드는 FM 빌드가 바뀐 첫 실행에서 목록을 검사하고, **쓰기 기능은 하나라도 실패하면 끈다.** 읽기 기능은 타입이 사라졌을 때만 끈다. 같은 빌드에서는 끄지 않고 기록만 한다(목록이 맞는지 확인용).
 - 게임 이벤트 번호는 `Compat.Event("이름")` 으로 실행 중인 게임에서 이름으로 찾는다. 새 쓰기 기능도 반드시 이걸 쓰고 `Compat.Need(기능, "T"/"M"/"E"/"B", 이름)` 으로 필요한 이름을 등록한다.
 
-## 4. 고치고 내보내기
+## 4. Yagobi Stat (비공개, jacob만 사용)
+- Steam이 `shared\data\simatch.fmf` 를 새 원본으로 덮는다 → 야고비 상단 알림 "Yagobi Stat이 꺼졌어요", 해설은 FM 기본 공식으로 자동 전환.
+- 새 원본 해시가 `6FC7B8A8…` 그대로면: jacob이 FM 끄고 "Yagobi Stat 켜기 - 후함.bat" 다시 실행.
+- 다르면(엔진 조정으로 평점 파일이 바뀜): 새 simatch.fmf 를 stage → `/mnt/project-files/yagobi/yagobi-stat/builder/build_ystat.py <새 원본> <출력> --ps1 <yagobistat.ps1>` → 계수 이름이 바뀌었으면 빌더가 멈춘다(사람이 볼 것). 새 pkg + Compat.cs 의 `YStat.Known` 과 `patchday-check.ps1` 해시 표 갱신.
+
+## 5. 고치고 내보내기
 - 고칠 것: 컴파일 오류 → 이름 바뀐 곳(리플렉션 이름은 Compat 목록·SeasonSpec 바인딩 이름), FAIL 줄.
 - 공개 정책: 버그 수정은 바로 공개(Latest). 공개 라인 v5.17.x 와 main(v5.18.x 프리릴리스) 둘 다 확인.
 - 설치: "검은 박스 없는 야고비 PC에 설치" 스레드. 설치 후 야고비 상단 띠가 "✅ 모두 확인"인지.

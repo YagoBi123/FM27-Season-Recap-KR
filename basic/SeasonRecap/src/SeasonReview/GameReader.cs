@@ -138,8 +138,6 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogDebug($"Skipped the top-level '{global.Path}': {e.Message}"); }
         }
 
-        internal static Bindings.Node FindTop(Bindings bindings, string name) => FindTopNode(bindings, name);
-
         private static Bindings.Node FindTopNode(Bindings bindings, string name)
         {
             var root = bindings.m_root;

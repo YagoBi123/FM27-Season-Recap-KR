@@ -122,7 +122,6 @@ namespace SeasonReview
             finally { try { NoteFrame(System.Diagnostics.Stopwatch.GetTimestamp() - frameStart); } catch (Exception) { } }
         }
 
-        private readonly SubWriter _subWriter = new();
         private int _compatFrames;
 
         /// <summary>The patch check, once the game's binding names are available (about 10 s after they appear).</summary>
@@ -141,9 +140,7 @@ namespace SeasonReview
         {
             try
             {
-                // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
-                Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
-                if (!Compat.Checked) CompatCheckTick();
+                if (!Compat.Checked) CompatCheckTick(); // FM patch safety
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
