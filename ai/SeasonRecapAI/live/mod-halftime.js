@@ -56,9 +56,13 @@
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
     var byName = {}; men.forEach(function (p) { byName[cleanName(p.name)] = p; });
     var lu = {}; ((d && d.lineup) || []).forEach(function (x) { if (x && x.name) lu[cleanName(x.name)] = x; });
+    var pk = false; try { pk = Y.mcPairsKnown ? Y.mcPairsKnown(men.slice(0, 11).map(function (p) { return Y.mcBitSlot(p); })) : false; } catch (e) { pk = false; }
     var on = (c ? c.on : men.slice(0, 11).map(function (p) { return { name: cleanName(p.name), pos: '', cond: p.cond, rating: p.rating, yellow: !!p.yellow }; })).map(function (p) {
-      var raw = byName[p.name] || {}, q = sq[p.name] || {}, x = lu[p.name] || null, bp = ''; try { bp = Y.mcBitPos(raw) || ''; } catch (e) { }
-      return { name: p.name, pos: p.pos || bp || (x && x.pos) || '', slot: x ? { raw: x.raw || x.pos, line: x.line, pos: x.pos } : null, cond: p.cond, rating: p.rating, yellow: p.yellow || !!raw.yellow, red: !!raw.red, goals: raw.goals || 0, assists: raw.assists || 0, id: p.id || q.id, inj: !!p.inj,
+      var raw = byName[p.name] || {}, q = sq[p.name] || {}, x = lu[p.name] || null, bp = '', bs = null; try { bp = Y.mcBitPos(raw) || ''; bs = Y.mcBitSlot ? Y.mcBitSlot(raw) : null; } catch (e) { }
+      // v5.22: the slot he holds in this match (FM's mask, DMCL/MCR …) before his slot in the season's usual eleven
+      // (that one still wins for a plain central mask when this game build hands over no left/right bit at all).
+      var sl = bs && (!p.pos || p.pos === bs.pos) && (pk || !x || x.pos !== bs.pos || bs.side !== 0) ? { raw: bs.raw, line: bs.line, pos: bs.pos } : x ? { raw: x.raw || x.pos, line: x.line, pos: x.pos } : null;
+      return { name: p.name, pos: p.pos || bp || (x && x.pos) || '', slot: sl, cond: p.cond, rating: p.rating, yellow: p.yellow || !!raw.yellow, red: !!raw.red, goals: raw.goals || 0, assists: raw.assists || 0, id: p.id || q.id, inj: !!p.inj,
         body: raw.body || '', morale: q.morale || '', km: raw.km, shots: raw.shots || 0, passes: raw.passes, passesOk: raw.passesOk, tackles: raw.tackles || 0 };
     });
     var them = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return p && p.name; });

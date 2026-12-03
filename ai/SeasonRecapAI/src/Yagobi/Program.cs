@@ -1054,7 +1054,7 @@ namespace Yagobi
             if (m.Msg == 0x0021 && _popped && !_kbdWant) { m.Result = (IntPtr)3; return; } // WM_MOUSEACTIVATE -> MA_NOACTIVATE
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
-                try { if (_overlay != null && _overlay.Moving) _overlay.FinishMove(); else if (_onDashboard) MoveOverlay(_overlayPlace); } catch (Exception) { }
+                try { if (_onDashboard || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
                 return;
             }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
@@ -1115,7 +1115,7 @@ namespace Yagobi
             _home = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture) + "/";
             Text = "Yagobi";
             BackColor = Color.FromArgb(11, 16, 24);
-            MinimumSize = new Size(900, 600);
+            MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
             try
             {
                 using (var stream = typeof(MainForm).Assembly.GetManifestResourceStream("Yagobi.ico"))
@@ -1232,6 +1232,10 @@ namespace Yagobi
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsZoomControlEnabled = true;
+            // 12-03 해상도 · 배율: 야고비 설정의 글자 크기(90~130%)를 CSS zoom 대신 WebView2 자체 배율로 적용한다. CSS zoom 은 화면 폭 기준
+            // 레이아웃(미디어 쿼리)과 100vh 팝업 높이를 그대로 둔 채 키워서, 120% 에서 맨 위 줄과 팝업이 화면 밖으로 나갔다.
+            // 이 표시가 있으면 페이지는 "zoom:N" 을 보내고, 없으면(예전 Yagobi.exe) 예전처럼 CSS zoom 을 쓴다.
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiZoom = true;"); } catch (Exception) { }
             if (_frameless)
             {
                 // Lets the page's top bar move the window; the page learns that it has to draw the window buttons.
@@ -1239,6 +1243,7 @@ namespace Yagobi
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }   // layout-v1: this exe knows overlay:moveall
             // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
             core.DownloadStarting += (s, e) =>
             {
@@ -1287,6 +1292,7 @@ namespace Yagobi
                 else if (message == "caption:off") SetCaption(false, null);
                 else if (message != null && message.StartsWith("goalfx:on", StringComparison.Ordinal)) SetGoal(true, message.Length > 10 ? message.Substring(10) : "mid");
                 else if (message == "goalfx:off") SetGoal(false, null);
+                else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
@@ -1301,6 +1307,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
+                else if (message != null && message.StartsWith("zoom:", StringComparison.Ordinal)) { int zoom; if (int.TryParse(message.Substring(5), NumberStyles.Integer, CultureInfo.InvariantCulture, out zoom) && zoom >= 90 && zoom <= 130 && _web != null && Math.Abs(_web.ZoomFactor - zoom / 100.0) > 0.001) _web.ZoomFactor = zoom / 100.0; }
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
@@ -1399,6 +1406,60 @@ namespace Yagobi
         private bool _movedAside; private FormWindowState _asideState;
         private void MoveAside() { try { if (_mini || _movedAside || !Visible || WindowState == FormWindowState.Minimized) return; _asideState = WindowState; _movedAside = true; WindowState = FormWindowState.Minimized; } catch (Exception) { } }
         private void MoveBack() { try { if (!_movedAside) return; _movedAside = false; WindowState = _asideState; Activate(); } catch (Exception) { } }
+        // layout-v1 (jacob: "경기화면에서 멈춰놓고 특정 단축기 누르면 모든 팝업이 떠서 이동가능하게"): the panel, the caption and the
+        // goal pop-up go into their move samples together; 모두 완료 / the hotkey again saves all, 되돌리기 puts all back.
+        private bool _allMoving, _allHooked; private string[] _allPrev;
+        private bool AnyMoving() { return (_overlay != null && _overlay.Moving) || (_caption != null && _caption.Moving) || (_goal != null && _goal.Moving); }
+        private async void MoveAllAsk()
+        {
+            try
+            {
+                if (!_allHooked)
+                {
+                    _allHooked = true;
+                    OverlayForm.AllDoneAsked += () => { try { BeginInvoke((Action)FinishAll); } catch (Exception) { } };
+                    OverlayForm.UndoAsked += () => { try { BeginInvoke((Action)UndoAll); } catch (Exception) { } };
+                }
+                if (_allMoving || AnyMoving()) { FinishAll(); return; }
+                _allMoving = true;
+                string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace;
+                try
+                {
+                    if (_web != null && _web.CoreWebView2 != null)
+                    {
+                        var js = await _web.CoreWebView2.ExecuteScriptAsync("window.__ovPlaces?window.__ovPlaces():''");
+                        var p = (js ?? "").Trim('"').Split('|');
+                        if (p.Length == 3) { if (p[0].Length > 0) ov = p[0]; if (p[1].Length > 0) cap = p[1]; if (p[2].Length > 0) goal = p[2]; }
+                    }
+                }
+                catch (Exception) { }
+                _overlayForMove = true;
+                try { if (_overlay == null) await StartOverlay(ov ?? "tr"); } finally { _overlayForMove = false; }
+                await CaptionAsync(true, cap ?? "tl");
+                await GoalAsync(true, goal ?? "mid");
+                if (!_allMoving) return;
+                _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null };
+                MoveAside();
+                if (_overlay != null) _overlay.BeginMove();
+                if (_caption != null) _caption.BeginMove();
+                if (_goal != null) _goal.BeginMove();
+                YLog.Write("위치 조정: 팝업 전부 옮기기 시작");
+            }
+            catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }
+        }
+        private void FinishAll()
+        {
+            _allMoving = false;
+            foreach (var f in new[] { _overlay, _caption, _goal }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
+            MoveBack();
+        }
+        private void UndoAll()
+        {
+            var p = _allPrev; _allMoving = false;
+            var fs = new[] { _overlay, _caption, _goal };
+            for (int i = 0; i < fs.Length; i++) { try { if (fs[i] != null && !fs[i].IsDisposed && fs[i].Moving) fs[i].CancelMove(p != null ? p[i] : null); } catch (Exception) { } }
+            MoveBack(); YLog.Write("위치 조정: 되돌림");
+        }
         private string _goalPlace;
         private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
         private async void MoveGoal(string place)
@@ -1597,7 +1658,7 @@ namespace Yagobi
             {
                 TopMost = _pin;
                 try { Opacity = 1.0; } catch (Exception) { }
-                MinimumSize = new Size(900, 600);
+                MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
                 if (_onDashboard) _web.CoreWebView2.Navigate(_home);
