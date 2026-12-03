@@ -118,7 +118,7 @@
     });
     miles = miles.slice(0, 4);
     // the predicted XI: the game's current line-up, without the injured
-    var xi = (d.lineup || []).filter(function (x) { return x && x.name; }).slice(0, 11).map(function (x) { return { name: x.name, id: x.id, pos: x.pos, line: x.line, out: hurt.indexOf(x.name) >= 0 }; });
+    var xi = (d.lineup || []).filter(function (x) { return x && x.name; }).slice(0, 11).map(function (x) { return { name: x.name, id: x.id, pos: x.pos, raw: x.raw, line: x.line, index: x.index, out: hurt.indexOf(x.name) >= 0 }; });
     // opponent read: numbers they show in the table and in our last meeting
     var oppInfo = null;
     if (op || rec) {
@@ -210,7 +210,20 @@
     var lines = {}; P.xi.forEach(function (x, i) { x.i = i; (lines[x.line] = lines[x.line] || []).push(x); });
     var keys = Object.keys(lines).map(Number).sort(function (a, b) { return a - b; }), n = keys.length;
     var out = '';
+    function emit(x, left, top) {
+        var p = sq[x.name] || {}, gA = (+p.goals || 0), aA = (+p.assists || 0), r = +p.rating || 0;
+        out += '<div class="np-pp' + (x.out ? ' out' : '') + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%" data-pid="' + esc(x.name) + '" title="' + esc(Y.cleanName(x.name) + ' · ' + (x.pos || '') + (r ? ' · 평점 ' + r.toFixed(2) : '') + (gA || aA ? ' · ' + gA + '골 ' + aA + '도움' : '') + (x.out ? ' · 부상' : '')) + '">'
+          + Y.faceHtml(x.id != null ? x.id : p.id, x.name, 'np-pf', 'me') + (r ? '<i class="np-pr">' + r.toFixed(1) + '</i>' : '') + (gA ? '<i class="np-pg">⚽' + gA + '</i>' : '')
+          + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(x.pos || '') + '</small></div>';
+    }
+    // v5.21: the same placement as every other 야고비 pitch (FM's own sides, lopsided shapes kept). Old layout below as fallback.
+    var XR = null; try { XR = Y.xiLayout ? Y.xiLayout(P.xi, function (x) { return x; }) : null; } catch (e) { XR = null; }
+    if (XR && XR.length) {
+      var nR = XR.length; keys = [];
+      XR.forEach(function (row, ri) { var top0 = nR > 1 ? 9 + ri * (82 / (nR - 1)) : 50; lines['r' + ri] = row.map(function (q) { return [q.it, q.x, top0 + (q.deep ? 6 : 0)]; }); keys.push('r' + ri); });
+    }
     keys.forEach(function (k, li) {
+      if (XR && XR.length) { lines[k].forEach(function (q) { emit(q[0], q[1], q[2]); }); return; }
       var row = lines[k], top = n > 1 ? 91 - li * (82 / (n - 1)) : 50;
       var L = row.filter(function (x) { return posSide(x.pos) === 'L'; }), R = row.filter(function (x) { return posSide(x.pos) === 'R'; }), C = row.filter(function (x) { return posSide(x.pos) === 'C'; });
       C.sort(function (a, b) { return b.i - a.i; });
@@ -218,12 +231,7 @@
       L.forEach(function (x, j) { place.push([x, 12 + j * 8]); }); R.forEach(function (x, j) { place.push([x, 88 - j * 8]); });
       var lo = L.length ? 32 : 22, hi = R.length ? 68 : 78;
       C.forEach(function (x, j) { place.push([x, C.length === 1 ? 50 : lo + (hi - lo) * j / (C.length - 1)]); });
-      place.forEach(function (q) {
-        var x = q[0], p = sq[x.name] || {}, gA = (+p.goals || 0), aA = (+p.assists || 0), r = +p.rating || 0;
-        out += '<div class="np-pp' + (x.out ? ' out' : '') + '" style="left:' + q[1].toFixed(1) + '%;top:' + top.toFixed(1) + '%" data-pid="' + esc(x.name) + '" title="' + esc(Y.cleanName(x.name) + ' · ' + (x.pos || '') + (r ? ' · 평점 ' + r.toFixed(2) : '') + (gA || aA ? ' · ' + gA + '골 ' + aA + '도움' : '') + (x.out ? ' · 부상' : '')) + '">'
-          + Y.faceHtml(x.id != null ? x.id : p.id, x.name, 'np-pf', 'me') + (r ? '<i class="np-pr">' + r.toFixed(1) + '</i>' : '') + (gA ? '<i class="np-pg">⚽' + gA + '</i>' : '')
-          + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(x.pos || '') + '</small></div>';
-      });
+      place.forEach(function (q) { emit(q[0], q[1], top); });
     });
     return '<div class="np-pitch"><i class="np-pbox t"></i><i class="np-pbox b"></i><i class="np-pmid"></i>' + out + '</div>';
   }
