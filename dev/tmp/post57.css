@@ -7058,3 +7058,8 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-seas { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 10px; }
 .fw-sea + .fw-sea { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .fw-sea h4 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--mut, #94a3b8); } .fw-sea h4 b { color: var(--ink); font-size: 14px; } .fw-sea h4 small { font-weight: 600; margin-left: 4px; }
+/* v5.21.0 fix: few farewell cards fill the space instead of leaving a big empty area */
+.fw-grid.fw-few { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 26px 16px; padding: 6px 0 10px; }
+.fw-grid.fw-few .fwcard { zoom: 1.38; }
+.fw-grid.fw-some { grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 20px 12px; }
+.fw-grid.fw-some .fwcard { zoom: 1.17; }

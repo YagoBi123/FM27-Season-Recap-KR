@@ -3085,6 +3085,7 @@
       return ['monospace', 'serif', 'sans-serif'].some(function (b) { return Math.abs(w('"' + name + '", ' + b) - w(b)) > 0.01; });
     } catch (e) { return true; }
   }
+  try { window.addEventListener('storage', function (e) { if (/^yagobi\.(zoom|theme|font)/.test(e.key || '')) { try { applyLook(); } catch (er) { } } }); } catch (e) { }   // ov-zoom-v1: every window follows 글자 크기 at once
   function applyLook() {
     var ff = fontFamilyNow(); try { document.body.style.fontFamily = ff && fontHas(ff) ? '"' + ff + '", ' + FONT_BASE : ''; document.body.classList.toggle('font-custom', !!(ff && fontHas(ff))); } catch (e) { }
     var t = themeNow(), root = document.documentElement;
@@ -8068,9 +8069,19 @@
   function cardGroupOf(pos) { pos = posName(pos) || ''; return /GK/.test(pos) ? 'G' : /CB|LB|RB|WB|SW/.test(pos) ? 'D' : /CDM|DM|CM|LM|RM|CAM/.test(pos) ? 'M' : 'A'; }
   var CARD_TYPE_KO = { G: ['🧤', '수문장'], D: ['🛡️', '수비'], M: ['⚡', '중원'], A: ['🔥', '공격'] };
   var CARD_MOVES = { field: ['번개 질주', '캐논 슛', '킬 패스', '마법 드리블', '철벽 태클', '탱크 돌파'], keeper: ['슈퍼 세이브', '안전한 손', '롱 킥', '동물적 반사', '스위핑', '완벽한 자리'] };
+  // v5.21: has this player left us? (a 작별 card, and no game for us since)
+  var goneMemo = { d: null, P: null, fresh: {} };
+  function goneFor(d) { if (goneMemo.d !== d) { goneMemo.d = d; goneMemo.P = perfAll(d); goneMemo.fresh = {}; } return goneMemo; }
+  function cardGone(d, S, n) {
+    var G = goneFor(d), by = G.fresh[n] != null ? G.fresh[n] : null;
+    S.list.forEach(function (c) { if (c.t === 'bye' && c.n === n && c.club === d.club) { var t0 = Date.parse(c.date || '') || 0; if (by == null || t0 > by) by = t0; } });
+    if (by == null) return false;
+    return !((G.P.games || []).some(function (gm) { var t1 = Date.parse(gm.date || ''); return t1 > by && (gm.ps || []).some(function (x) { return x.n === n && (x.m > 0 || x.r > 0); }); }));
+  }
   function cardGive(d, S, p, t, key, note, extra) {
     if (S.seen[key]) return null;
     var T = CARD_T[t]; if (!T || !p) return null;
+    if (t !== 'bye' && t !== 'lastdance' && cardGone(d, S, cleanName(p.name || p.n))) return null;   // v5.21: a player who has left gets no new cards (until he plays for us again)
     var name = cleanName(p.name || p.n), base = cardBase(p), boost = T.boost;
     if (extra && extra.boost != null) boost = extra.boost;
     var mine = S.list.filter(function (c) { return c.n === name && c.club === d.club; });
@@ -8084,6 +8095,7 @@
     S.x0 = S.x0 || {}; var gk0 = clvGrp(c);
     if (S.x0[gk0] == null && !mine.some(function (x) { return x.t === t && x.sea === c.sea; })) { var e0 = S.xp && S.xp[clvPk(c)]; S.x0[gk0] = CLV_WHOLE[T.g] ? 0 : (e0 ? e0.x || 0 : 0); }
     S.seen[key] = 1; S.list.push(c);
+    if (t === 'bye') goneFor(d).fresh[name] = Date.parse(c.date || '') || 0;
     return c;
   }
   function cardsTick(d, noPop) {
@@ -9542,7 +9554,7 @@
       var bs = state.byeSea && bySea[state.byeSea] ? state.byeSea : '';
       html += '<div class="card"><h3>👋 작별<small>팀을 떠난 선수들 · ' + byes.length + '명 · 떠난 방식마다 카드 모양이 달라요</small></h3>'
         + (seaL.length > 1 ? '<div class="seg small fw-seas"><button type="button" data-byesea="" class="' + (bs ? '' : 'on') + '">전체 ' + byes.length + '</button>' + seaL.map(function (k) { return '<button type="button" data-byesea="' + esc(k) + '" class="' + (bs === k ? 'on' : '') + '">' + esc(k) + ' · ' + bySea[k].length + '</button>'; }).join('') + '</div>' : '')
-        + (byes.length ? seaL.filter(function (k) { return !bs || k === bs; }).map(function (k) { return '<div class="fw-sea"><h4><b>' + esc(k) + '</b> 시즌에 떠난 선수 <small>' + bySea[k].length + '명</small></h4><div class="cd-grid fw-grid">' + bySea[k].map(function (c) { return cardHtml(c, S); }).join('') + '</div></div>'; }).join('') : '<p class="empty">카드를 가진 선수가 팀을 떠나면 함께한 시간을 담은 작별 카드가 남아요.</p>') + '</div>';
+        + (byes.length ? seaL.filter(function (k) { return !bs || k === bs; }).map(function (k) { return '<div class="fw-sea"><h4><b>' + esc(k) + '</b> 시즌에 떠난 선수 <small>' + bySea[k].length + '명</small></h4><div class="cd-grid fw-grid' + (bySea[k].length <= 6 ? ' fw-few' : bySea[k].length <= 12 ? ' fw-some' : '') + '">' + bySea[k].map(function (c) { return cardHtml(c, S); }).join('') + '</div></div>'; }).join('') : '<p class="empty">카드를 가진 선수가 팀을 떠나면 함께한 시간을 담은 작별 카드가 남아요.</p>') + '</div>';
     } else if (tab === 'hl') { html += hlCardsHtml(); } else if (tab === 'album') {
       html += '<div class="card"><h3>📒 ' + esc(sea || '') + ' ' + esc(club || '') + ' 세트<small>선수마다 이번 시즌 가장 귀한 카드가 꽂혀요 · 빈칸은 아직 출전 전</small></h3><div class="cd-album">'
         + players.map(function (p, i) { var c = best(cleanName(p.name)); return '<div class="cd-slot"><i>' + ('00' + (i + 1)).slice(-3) + '</i>' + (c ? cardHtml(c, S, { small: true }) : '<div class="ycard empty sm"><span>?</span><b>' + esc(lastName(p.name)) + '</b></div>') + '</div>'; }).join('')
