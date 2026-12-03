@@ -12618,16 +12618,32 @@
   // today's goals and assists added live (from the player rows already read: no extra reads from the game).
   // jacob: "원하면 평점 포메로 바꿀 수 있게": the same box can show our eleven on a small pitch with live ratings.
   function mcRateXI(d, m, mineHome) {
+    // jacob (PC, 12-03: "또 한줄로 선다"): the squad's general positions put half the team in one line. The places now
+    // come from the game's own line-up slots (d.lineup, the same source as the dashboard formation); a sub takes the
+    // slot of the player who went off. Rows run GK (left) → attack (right), the team's left side on top.
     var by = {}; (d.squad || []).forEach(function (p) { by[cleanName(p.name)] = p; });
     var men = ((mineHome ? m.hMen : m.aMen) || []).filter(function (p) { return p && !(p.off != null && !isNaN(p.off)); }).slice(0, 11);
     if (men.length < 7) return '';
-    var L = {}; men.forEach(function (p) { var sq = by[cleanName(p.name)] || {}, ps = posName(sq.pos) || 'CM', ln = LINE_OF[String(ps).toUpperCase()]; if (ln == null) ln = 3; (L[ln] = L[ln] || []).push({ p: p, sd: posSide(sq.pos || ps), id: sq.id }); });
-    var dots = '';
-    // spread the lines we actually have across the whole pitch (GK left → attack right), so no side is empty
-    var keys = Object.keys(L).sort(function (x, y) { return x - y; }), kn = keys.length;
-    keys.forEach(function (ln, li) { var row = L[ln].sort(function (x, y) { return x.sd - y.sd; }), n = row.length;
-      row.forEach(function (x, i) { var p = x.p, r = +p.rating || 0, X = kn === 1 ? 50 : 9 + li * 80 / (kn - 1), Y = n === 1 ? 50 : 17 + i * 66 / (n - 1);
-        dots += '<div class="mrx-d" style="left:' + X + '%;top:' + Y + '%">' + faceHtml(x.id, p.name, 'mrx-f') + '<span class="rt ' + rtClass(r) + '">' + (r ? num(r, 1) : '–') + '</span><b>' + esc(lastName(p.name)) + '</b><i>' + (p.goals ? '⚽'.repeat(Math.min(3, p.goals)) : '') + (p.assists ? '🅰️' : '') + (p.red ? '🟥' : p.yellow ? '🟨' : '') + (p.cond != null && p.cond <= 70 ? '🔋' : '') + '</i></div>'; }); });
+    var on = {}; men.forEach(function (p) { on[cleanName(p.name)] = p; });
+    var used = {}, items = [];
+    var lu = (d.lineup || []).filter(function (s) { return s && s.pos; });
+    if (lu.length >= 10) {
+      lu.forEach(function (s) { var n = cleanName(s.name || ''); if (on[n] && !used[n]) { used[n] = 1; items.push({ p: on[n], s: s }); } else items.push({ p: null, s: s }); });
+      var spare = men.filter(function (p) { return !used[cleanName(p.name)]; });
+      items.forEach(function (x) { if (!x.p && spare.length) { x.p = spare.shift(); used[cleanName(x.p.name)] = 1; } });
+      items = items.filter(function (x) { return x.p; });
+      spare.forEach(function (p) { var sq = by[cleanName(p.name)] || {}; items.push({ p: p, s: { pos: posName(sq.pos) || 'CM' } }); });
+    } else men.forEach(function (p) { var sq = by[cleanName(p.name)] || {}; items.push({ p: p, s: { pos: posName(sq.pos) || 'CM' } }); });
+    var rows = xiLayout(items, function (x) { return x.s; }).reverse(), kn = rows.length, dots = '';
+    rows.forEach(function (row, li) {
+      // the pitch is only ~200px tall: keep at least 23% between two players of one line, then pull the line back inside
+      var ys = row.map(function (x) { return 13 + Math.max(0, Math.min(100, (x.x - 9) / 82 * 100)) * 0.74; });
+      for (var k = 1; k < ys.length; k++) if (ys[k] - ys[k - 1] < 23) ys[k] = ys[k - 1] + 23;
+      var over = ys.length ? ys[ys.length - 1] - 87 : 0; if (over > 0) ys = ys.map(function (y) { return y - over; });
+      if (ys.length && ys[0] < 13) { var span = ys[ys.length - 1] - ys[0] || 1; ys = ys.map(function (y) { return 13 + (y - ys[0]) * 74 / Math.max(74, span); }); }
+      row.forEach(function (x, ri) { var p = x.it.p, sq = by[cleanName(p.name)] || {}, r = +p.rating || 0, X = kn === 1 ? 50 : 9 + li * 80 / (kn - 1), Y = ys[ri];
+        dots += '<div class="mrx-d" style="left:' + X.toFixed(1) + '%;top:' + Y.toFixed(1) + '%">' + faceHtml(sq.id, p.name, 'mrx-f') + '<span class="rt ' + rtClass(r) + '">' + (r ? num(r, 1) : '–') + '</span><b>' + esc(lastName(p.name)) + '</b><i>' + (p.goals ? '⚽'.repeat(Math.min(3, p.goals)) : '') + (p.assists ? '🅰️' : '') + (p.red ? '🟥' : p.yellow ? '🟨' : '') + (p.cond != null && p.cond <= 70 ? '🔋' : '') + '</i></div>'; });
+    });
     return '<div class="mrx-p">' + dots + '</div>';
   }
   function mcSquadRace(d, m, mineHome) {

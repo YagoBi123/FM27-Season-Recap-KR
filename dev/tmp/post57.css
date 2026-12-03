@@ -6611,11 +6611,11 @@ html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animat
 .msr2 .mrx-p { position: relative; height: 201px; border-radius: 10px; background: repeating-linear-gradient(90deg, #1f5f3a 0 10%, #1b5634 10% 20%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.16); overflow: hidden; }
 .msr2 .mrx-p::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid rgba(255,255,255,.16); }
 .msr2 .mrx-p::after { content: ''; position: absolute; left: 0; top: 30%; width: 9%; height: 40%; border: 2px solid rgba(255,255,255,.16); border-left: 0; }
-.mrx-d { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 0; width: 66px; }
+.mrx-d { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px; width: 70px; }
 .mrx-f, .mrx-d .initials { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #0d121c; border: 2px solid rgba(255,255,255,.75); font-size: 9.5px; display: grid; place-items: center; }
-.mrx-d .rt { position: absolute; top: -5px; right: 6px; font-size: 9.5px; padding: 0 4px; line-height: 14px; }
-.mrx-d b { font-size: 10.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; white-space: nowrap; max-width: 66px; overflow: hidden; text-overflow: ellipsis; }
-.mrx-d i { position: absolute; left: calc(50% + 12px); top: 10px; font-style: normal; font-size: 9px; line-height: 10px; }
+.msr2 .mrx-d .rt { position: absolute; top: -3px; left: calc(50% + 9px); right: auto; width: auto; min-width: 0; height: auto; margin: 0; font-size: 9.5px; font-weight: 900; padding: 0 3px; line-height: 13px; border-radius: 4px; box-shadow: 0 0 0 1.5px rgba(0,0,0,.45); }
+.mrx-d b { font-size: 10.5px; line-height: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; white-space: nowrap; max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+.mrx-d i { position: absolute; right: calc(50% + 13px); top: 2px; font-style: normal; font-size: 9px; line-height: 10px; }
 /* narrow window (≈1440 and below): the two TOP3 lists share ~300px, so shrink face/number so last names fit */
 .msr2 { container-type: inline-size; }
 @container (max-width: 400px) {
@@ -6631,3 +6631,14 @@ html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animat
 .st-tip { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.22); }
 .st-tip b { font-size: 13px; } .st-tip small { margin-left: 8px; color: var(--faint); font-size: 11.5px; }
 .st-tip ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--muted, #cbd5e1); }
+.msr2-h { min-width: 0; } .msr2-h small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 340px) {
+  .msr2-h small { display: none; }
+  .msr2-r { grid-template-columns: 22px minmax(0, 1fr) auto; padding: 0 6px 0 5px; }
+  .msr2-f, .msr2-r .initials { width: 22px; height: 22px; }
+  .msr2-r > i { display: none; }
+  .msr2-r > em { left: 18px; }
+  .msr2-r > span { font-size: 12px; }
+  .msr2 .mrx-f, .msr2 .mrx-d .initials { width: 20px; height: 20px; }
+  .msr2 .mrx-d b { font-size: 10px; }
+}
