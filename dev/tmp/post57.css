@@ -6181,3 +6181,26 @@ html[data-theme="light"] .sc-hm .a4 { color: #166534; } html[data-theme="light"]
 .td-wx .td-wxr i { font-size: 15px !important; }
 .td-wx .td-wxr strong.wx-ps { background: none !important; padding: 0 !important; border: 0 !important; }
 .td-wx .td-wxr strong.wx-ps small, .td-wx .td-wxr strong.wx-ps sup { display: inline !important; }
+/* legends QA 12-03 (jacob: the 진행 panel and the 비서 toast sat on the card pack): while a pack is open they step aside */
+body:has(.celebrate.packpop) .ycp, body:has(.celebrate.packpop) .toast.cc-t { opacity: 0 !important; pointer-events: none !important; transition: opacity .2s; }
+
+/* cap2-v1 (jacob 2026-12-03 "비서 한마디 ui 더 다듬어바"): one compact card. Name + minute sit as a tab joined to the
+   bubble's top edge (not loose chips), a solid team-colour monogram replaces the grey silhouette, two lines at most. Solid colours only (capwin is colour-keyed). */
+html.overlay #ovRoot.cap.st-a .cap-row { align-items: flex-end !important; gap: 10px !important; }
+html.overlay #ovRoot.cap.st-a .cap-ph { padding: 4px !important; }
+html.overlay #ovRoot.cap .cap-ph .co-av.co-def { background: var(--capc, #e0453a) !important; display: grid !important; place-items: center; }
+html.overlay #ovRoot.cap .cap-ph .co-av.co-def:before { content: attr(data-i); color: #ffffff; font-weight: 900; font-size: 40px; line-height: 1; letter-spacing: -.02em; }
+html.overlay #ovRoot.cap.st-a .cap-ph .co-av { width: 78px !important; height: 78px !important; box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px var(--capc, #e0453a) !important; }
+html.overlay #ovRoot.cap.st-a .cap-bd { margin: 0 !important; }
+html.overlay #ovRoot.cap.st-a .cap-nm { margin: 0 !important; display: flex; line-height: 1; }
+html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b, html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i { background: var(--capc, #e0453a) !important; color: #ffffff !important; box-shadow: none !important; margin: 0 !important; padding: 5px 10px 4px !important; font-size: 13px !important; font-weight: 800 !important; line-height: 1.2 !important; vertical-align: 0 !important; }
+html.overlay #ovRoot.cap.st-a .cap-nm b { border-radius: 8px 0 0 0 !important; padding-right: 5px !important; min-width: 0 !important; width: auto !important; }
+html.overlay #ovRoot.cap.st-a .cap-nm i { border-radius: 0 8px 0 0 !important; padding-left: 2px !important; font-weight: 700 !important; }
+html.overlay #ovRoot.cap.st-a .cap-nm i:before { content: "· "; }
+html.overlay #ovRoot.cap.st-a .cap-nm b:only-child { border-radius: 8px 8px 0 0 !important; }
+html.overlay #ovRoot.cap.st-a p { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; max-width: 560px !important; border-top-left-radius: 0 !important; }
+html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) p { padding: 9px 16px 10px !important; border: 2px solid var(--capc, #e0453a) !important; border-radius: 0 12px 12px 12px !important; font-size: 19px !important; line-height: 1.45 !important; font-weight: 600 !important; background: #ffffff !important; color: #141a26 !important; box-shadow: none !important; }
+html.overlay #ovRoot.cap.st-c .cap-ph .co-av.co-def:before { font-size: 44px; }
+html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b { padding: 5px 3px 4px 10px !important; }
+html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i { padding: 5px 10px 4px 0 !important; }
+html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child { padding-right: 10px !important; }

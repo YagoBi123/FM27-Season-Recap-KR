@@ -441,6 +441,9 @@ namespace Yagobi
             // v5.19.2 (jacob: "자리도 계속 특정 위치로 돌아갔다"): a place the user dragged to (free) is kept as it is; the safe
             // zone pulled a panel dragged low back up on every resize, so it kept jumping.
             if (!_goalWin && _place != "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            // legends QA 12-03 (fan chat thread, jacob's photo: the 비서 bubble dragged low covered FM's red commentary bar):
+            // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
+            else if (_capWin && _place == "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
         }

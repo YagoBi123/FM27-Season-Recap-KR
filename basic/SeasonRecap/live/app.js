@@ -5251,6 +5251,17 @@
   // 설정 > 🩺 문제 진단 lists the overlay programs running now, the ones that took the focus, and the switch success rate.
   var SW_KIND = { overlay: '게임 오버레이', invisible: '보이지 않는 창', tiny: '아주 작은 창', tool: '도구 창', clickthrough: '투명 창', noactivate: '알림 창', app: '다른 프로그램' };
   var swFailAt = {};
+  // legends QA 12-03: Yagobi.exe says which known program sits inside it after the window stalled (Fasoo DRM held the
+  // drawing of the whole window for up to 34 s). Once a session, never during a match.
+  var stallHintAt = 0;
+  window.yStallHint = function (secs, names) {
+    try {
+      var m = state.data && state.data.liveMatch && state.data.liveMatch.match; if (m && m.live && !m.done) return;
+      if (!names || !names.length || Date.now() - stallHintAt < 3 * 3600000) return; stallHintAt = Date.now();
+      diagNote('stall ' + secs + 's · ' + names.join(', '));
+      toast('🧊', '야고비가 ' + secs + '초 멈췄어요', names.join(', ') + '이(가) 야고비 안에 들어와 화면 그리기를 붙잡는 경우가 많아요. 쓰지 않는 프로그램이면 지우거나 끄면 멈춤이 사라져요. 멈춰도 FM 진행은 그대로예요', false);
+    } catch (e) { }
+  };
   window.ySwitchFail = function (name, kind) {
     var now = Date.now(); if (swFailAt[name] && now - swFailAt[name] < 10 * 60000) return; swFailAt[name] = now;
     toast('🔁', '창 전환이 막혔어요', (name || '다른 프로그램') + '(' + (SW_KIND[kind] || kind || '') + ')이 화면을 가져가고 있어요. FM을 한 번 클릭하면 바로 돌아와요 · 설정 > 🩺 문제 진단에서 끄는 법을 볼 수 있어요', false);
@@ -7927,6 +7938,16 @@
       for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
       best = Math.min(best, 2.2);
       var v = best.toFixed(2); if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v);
+      // legends QA 12-03 (jacob: a 6-card pack's second row ran off the screen): the sum above trusts the window height,
+      // but the pop-up box is shorter (its own max-height, the window taller than the screen). Measure what really fits
+      // and shrink until the box no longer scrolls.
+      var bx = row.closest('.tw-box') || box, limit = Math.min(window.innerHeight, (window.screen && screen.availHeight) || 1e5) - 16;
+      for (var k = 0; k < 4; k++) {
+        var over = Math.max(bx.scrollHeight - bx.clientHeight, inner.getBoundingClientRect().bottom - limit, bx.getBoundingClientRect().bottom - limit);
+        if (over <= 2) break;
+        var rh = row.offsetHeight || 1, z2 = Math.max(0.5, (+row.style.getPropertyValue('--pz') || best) * Math.max(0.5, (rh - over - 6) / rh));
+        row.style.setProperty('--pz', z2.toFixed(2));
+      }
     } catch (e) { }
   }
   function openCard(d, k) {
@@ -12511,7 +12532,7 @@
   function coachPhoto() { try { var p = localStorage.getItem('yagobi.coach.photo') || ''; return /^data:image\/(jpeg|png);base64,/.test(p) ? p : ''; } catch (e) { return ''; } }
   function coachName() { return coachCfg().name || '비서'; }
   // The user's own picture can be zoomed and moved up or down, so a face stays visible in a small circle.
-  function coachAv(cls) { var p = coachPhoto(), c = p ? coachCfg() : null; return p ? '<span class="co-av co-ph ' + (cls || '') + '" data-noshare="1" style="background-image:url(' + p + ');' + coachPhStyle(c) + '"></span>' : '<span class="co-av co-def ' + (cls || '') + '"></span>'; }
+  function coachAv(cls) { var p = coachPhoto(), c = p ? coachCfg() : null; return p ? '<span class="co-av co-ph ' + (cls || '') + '" data-noshare="1" style="background-image:url(' + p + ');' + coachPhStyle(c) + '"></span>' : '<span class="co-av co-def ' + (cls || '') + '" data-i="' + esc(String(coachName() || '비').charAt(0)) + '"></span>'; }
   function coachOn(where) { var c = coachCfg(); return where === 'live' ? c.freq !== 'off' && c.where.live : !!c.where[where]; }
   // One line per moment and tone. {a} {b} … are filled with numbers and names from the game.
   var COACH_LINES = {
@@ -13317,10 +13338,15 @@
       if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:\s*/, ''); o.push(capCut('후반 계획: ' + pp.split(/[,.](\s|$)/)[0], 40)); }
       if (o.length) return o.map(esc).join('<br>');
     }
-    var pt = capPlain(raw).replace(/\s+/g, ' ').trim(); if (pt.length <= 78) return raw;
-    var ss = pt.match(/[^.!?…~]+[.!?…~]*\s*/g) || [pt], out = '';
-    for (var i = 0; i < ss.length && i < 2; i++) { if (out && (out + ss[i]).length > 78) break; out += ss[i]; }
-    return esc(capCut(out || pt, 78));
+    // cap2-v1 (jacob: "비서 한마디 ui 더 다듬어바"): two lines at most. Keep the first fact and the first piece of advice,
+    // drop cheers (할 수 있어!, 화이팅) when it is too long.
+    var pt = capPlain(raw).replace(/\s+/g, ' ').trim(), CAPN = 56; if (pt.length <= CAPN) return raw;
+    var ss = (pt.match(/[^.!?…~]+[.!?…~]*\s*/g) || [pt]).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(할수있|화이팅|파이팅|믿어|가자|힘내)/.test(x.replace(/[^가-힣]/g, '').slice(0, 5)) && !/^[^가-힣A-Za-z0-9]*$/.test(x); });
+    if (!ss.length) return esc(capCut(pt, CAPN));
+    var adv = ss.filter(function (x, k) { return k > 0 && /(해 ?봐|해 ?줘|하자|줘\b|바꿔|넣어|빼|올려|내려|주문|지시)/.test(x); })[0], out = ss[0];
+    if (adv && (out + ' ' + adv).length <= CAPN) out += ' ' + adv; else if (adv && out.length > 30 && adv.length <= CAPN) out = adv;
+    else if (!adv && ss[1] && (out + ' ' + ss[1]).length <= CAPN) out += ' ' + ss[1];
+    return esc(capCut(out, CAPN));
   }
   // The pop-up's structure follows the shop's ⚽ GOAL 연출 item (yagobi.sb.goalfx); its colours follow the scoreboard skin unless
   // the item has its own. Higher tiers get a bigger window and much more going on (jacob: "레전더리는 얼마나 화려할지").

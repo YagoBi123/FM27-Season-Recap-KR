@@ -61,7 +61,7 @@ namespace Yagobi
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false;
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -84,6 +84,13 @@ namespace Yagobi
                         else if (stallFrom != DateTime.MinValue)
                         {
                             YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")" + (cpu0 != null ? " · CPU " + CpuDelta(cpu0, CpuNow()) : ""));
+                            try
+                            {
+                                double secs = (now - stallFrom).TotalSeconds; var kn = Intruders.KnownNow();
+                                if (!intrLogged) { intrLogged = true; YLog.Write("[멈춤] 야고비 안에 들어온 다른 프로그램: " + (Intruders.Scan().Length > 0 ? string.Join(", ", Intruders.Scan()) : "없음")); }
+                                if (secs >= 5 && kn.Length > 0 && form is MainForm mf) form.BeginInvoke((Action)(() => mf.StallHint(secs, kn)));
+                            }
+                            catch (Exception) { }
                             cpu0 = null;
                             stallFrom = DateTime.MinValue;
                         }
@@ -195,6 +202,48 @@ namespace Yagobi
     /// <summary>v5.19.3 test: when the window has been stuck for 7 s, small minidumps (thread stacks only, no page memory)
     /// of Yagobi and its WebView2 processes go to %LOCALAPPDATA%\Yagobi\dumps, so the native call it waits in can be
     /// read. At most 3 per run, and the folder keeps only the newest 12 files.</summary>
+    /// <summary>legends QA 12-03 (jacob: "다른 사람들도 어떤 어플이랑 문제 생길 수 있잖아"): programs that put their own DLLs into
+    /// Yagobi (document DRM, bank keyboard security, screen recorders, game overlays). The stall of 12-03 was Fasoo DRM's
+    /// f_sps.dll holding the WebView2 browser's drawing; Yagobi now names such a program when the window stalls.</summary>
+    internal static class Intruders
+    {
+        private static readonly string[][] Known =
+        {
+            new[] { "\\fasoo", "Fasoo DRM (문서 보안)" }, new[] { "f_sps.dll", "Fasoo DRM (문서 보안)" }, new[] { "\\markany", "MarkAny DRM (문서 보안)" },
+            new[] { "\\softcamp", "SoftCamp DRM (문서 보안)" }, new[] { "\\documentsafer", "Document SAFER (문서 보안)" }, new[] { "\\somansa", "Somansa (정보 유출 방지)" },
+            new[] { "\\ahnlab\\safe transaction", "AhnLab Safe Transaction (금융 보안)" }, new[] { "\\nprotect", "nProtect (금융 보안)" }, new[] { "\\touchen", "TouchEn nxKey (키보드 보안)" },
+            new[] { "\\raonsecure", "RaonSecure (키보드 보안)" }, new[] { "\\ipinside", "IPinside (금융 보안)" }, new[] { "\\wizvera", "Wizvera (금융 보안)" },
+            new[] { "rtsshooks", "RivaTuner / MSI Afterburner (FPS 표시)" }, new[] { "graphics-hook", "OBS 게임 캡처" }, new[] { "\\overwolf", "Overwolf" },
+            new[] { "discordhook", "Discord 오버레이" }, new[] { "\\razer", "Razer 오버레이" }, new[] { "fpsrunner", "FPS 측정 프로그램" }, new[] { "bandicam", "Bandicam 녹화" },
+        };
+        private static string[] _cache;
+        /// <summary>Third-party DLLs inside this process (not Windows, .NET, WebView2 or Yagobi), known ones by name.</summary>
+        public static string[] Scan()
+        {
+            if (_cache != null) return _cache;
+            var found = new System.Collections.Generic.List<string>();
+            try
+            {
+                string win = (Environment.GetFolderPath(Environment.SpecialFolder.Windows) ?? "C:\\Windows").ToLowerInvariant(), mine = AppDomain.CurrentDomain.BaseDirectory.ToLowerInvariant();
+                using (var me = Process.GetCurrentProcess())
+                    foreach (ProcessModule m in me.Modules)
+                    {
+                        string p = (m.FileName ?? "").ToLowerInvariant();
+                        if (p.Length == 0 || p.StartsWith(win, StringComparison.Ordinal) || p.StartsWith(mine, StringComparison.Ordinal) || p.Contains("\\microsoft") || p.Contains("\\dotnet\\") || p.Contains("webview2")) continue;
+                        string name = null;
+                        foreach (var k in Known) if (p.Contains(k[0])) { name = k[1]; break; }
+                        if (name == null) { try { var v = m.FileVersionInfo; name = !string.IsNullOrWhiteSpace(v.ProductName) ? v.ProductName.Trim() : !string.IsNullOrWhiteSpace(v.CompanyName) ? v.CompanyName.Trim() : null; } catch (Exception) { } name = (name ?? Path.GetFileNameWithoutExtension(p)) + " ?"; }
+                        string item = name + " · " + Path.GetFileName(p);
+                        if (!found.Contains(item)) found.Add(item);
+                    }
+            }
+            catch (Exception) { }
+            _cache = found.ToArray();
+            return _cache;
+        }
+        /// <summary>Only the known troublemakers (the "?" ones are just listed in the log).</summary>
+        public static string[] KnownNow() { var r = new System.Collections.Generic.List<string>(); foreach (var x in Scan()) { string n = x.Substring(0, x.IndexOf(" · ", StringComparison.Ordinal)); if (!n.EndsWith(" ?", StringComparison.Ordinal) && !r.Contains(n)) r.Add(n); } return r.ToArray(); }
+    }
     internal static class StallDump
     {
         [DllImport("dbghelp.dll", SetLastError = true)] private static extern bool MiniDumpWriteDump(IntPtr process, uint pid, Microsoft.Win32.SafeHandles.SafeFileHandle file, uint type, IntPtr exc, IntPtr user, IntPtr cb);
@@ -722,6 +771,11 @@ namespace Yagobi
                 if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.ySwitchFail)ySwitchFail('" + Js(n) + "','" + Js(k) + "');");
             }
             catch (Exception) { }
+        }
+        /// <summary>After a stall of 5 s or more: tells the page which known program sits inside Yagobi, so it can say so.</summary>
+        internal void StallHint(double secs, string[] names)
+        {
+            try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yStallHint)yStallHint(" + ((int)secs).ToString(CultureInfo.InvariantCulture) + ",['" + string.Join("','", Array.ConvertAll(names, Js)) + "']);"); } catch (Exception) { }
         }
         // 설정 > 문제 진단: overlay and focus-stealing programs running now, the ones seen taking the focus, and how the switch went.
         private void ReportDiag()
