@@ -306,6 +306,7 @@
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
+      try { bkTick(d); } catch (e) { }   // bk-auto-v1
       // v5.19: the 교체 bar and the 🏟️ half-time popup are ready during our match whatever screen is open (the popup opens itself at half-time).
       try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done && labOn()) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
@@ -4004,6 +4005,17 @@
     });
   }
   try { mdOpen(); } catch (e) { }
+  // bk-auto-v1 (jacob 2026-12-04): a snapshot of each save when it is first seen and at every new season (mod-backup.js).
+  // Here only the cheap check: the module loads when this save's season is not the one last backed up.
+  var BKT = { k: '', at: 0 };
+  try { window.addEventListener('storage', function (e) { if (e && e.key === 'yagobi.bk.reload' && e.newValue) { try { var o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && String(k).indexOf('yagobi.') === 0) return; return o.call(this, k, v); }; } catch (x) { } setTimeout(function () { location.reload(); }, 300 + Math.random() * 700); } }); } catch (e) { }   // a backup was restored in another Yagobi window
+  function bkTick(d) {
+    if (isOverlay || isMini || !d || !d.season || !(d.career || d.club) || matchOnNow()) return;
+    var id = String(d.career || d.club), k = id + '\u0001' + d.season; if (BKT.k === k && Date.now() - BKT.at < 600000) return;
+    BKT.k = k; BKT.at = Date.now();
+    var seen = loadJson('yagobi.bk.sea', {}); if (seen && seen[id] === String(d.season)) return;
+    setTimeout(function () { if (matchOnNow()) { BKT.k = ''; return; } loadMod('backup', function () { var m = window.YG.mods.backup; if (m) m.tick(state.data || d); }); }, 20000);
+  }
   function yagobiKeys() { var out = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('yagobi.') === 0) out.push(k); } } catch (e) { } return out.sort(); }
   function openBackup() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
@@ -4011,8 +4023,9 @@
     var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="기록 백업"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
       + '<h2>💾 기록 백업 · 다른 PC로 옮기기</h2><p class="diag-lead">카드, 경기 기록실, 유스 메모, 업적, 다이어리, 설정(비서 · 메뉴 · 창)은 이 PC의 야고비 안에만 저장돼요. 파일 하나로 내려받아 새 PC에서 열면 그대로 이어져요.</p>'
       + '<p class="diag-note">🚚 <b>다른 PC로 옮기는 순서</b>: ① 여기서 백업 파일 저장 → ② 새 PC에 야고비 설치 → ③ FM 세이브 파일을 새 PC로 복사 → ④ 새 PC 야고비에서 이 창을 열어 백업 파일 열기. AI 연결(키)은 파일에 넣지 않으니 새 PC에서 한 번 다시 연결해 주세요.</p>'
+      + '<div class="bk-auto" id="bkAuto"></div>'   // bk-auto-v1
       + '<ol class="diag-steps"><li><b>백업 파일 만들기</b><span>지금 기록 ' + keys.length + '개 (' + Math.max(1, Math.round(size / 1024)) + ' KB)를 파일 하나로 내려받아요.</span><label class="bk-opt"><input type="checkbox" id="bkPhoto"> 직접 넣은 사진(코치 · 유소년)도 파일에 넣기</label><button type="button" class="diag-go" id="bkSave">💾 백업 파일 저장</button><em class="diag-out" id="bkOut"></em></li>'
-      + '<li><b>백업에서 되살리기</b><span>저장해 둔 .json 파일을 고르면 기록을 합쳐서 되살려요. 같은 기록은 파일 쪽으로 바뀌어요.</span><label class="diag-go ghost bk-file">📂 백업 파일 열기<input type="file" id="bkLoad" accept=".json,application/json" hidden></label><em class="diag-out" id="bkIn"></em></li></ol>'
+      + '<li><b>백업에서 되살리기</b><span>저장해 둔 .json (또는 야고비 백업 폴더의 .json.gz) 파일을 고르면 기록을 합쳐서 되살려요. 같은 기록은 파일 쪽으로 바뀌어요. 공간이 모자라면 아무것도 바꾸지 않아요.</span><label class="diag-go ghost bk-file">📂 백업 파일 열기<input type="file" id="bkLoad" accept=".json,.gz,application/json" hidden></label><em class="diag-out" id="bkIn"></em></li></ol>'
       + '<p class="diag-note">🔒 파일에는 Yagobi 기록만 들어가요(세이브 파일·계정 정보 없음).</p></div></div>').firstChild;
     document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
@@ -4020,6 +4033,7 @@
     document.addEventListener('keydown', onKey);
     ov.querySelector('.diag-x').onclick = close;
     ov.onclick = function (e) { if (e.target === ov) close(); };
+    loadMod('backup', function () { var m = window.YG.mods.backup; if (m && $('bkAuto')) m.section($('bkAuto')); });   // bk-auto-v1
     $('bkSave').onclick = function () {
       var data = { app: 'Yagobi', version: 1, saved: new Date().toISOString(), club: (state.data && state.data.club) || '', items: {} };
       var withPhoto = $('bkPhoto') && $('bkPhoto').checked;
@@ -4031,19 +4045,12 @@
       $('bkOut').className = 'diag-out ok'; $('bkOut').textContent = '✅ 다운로드 폴더에 ' + a.download + ' 파일을 저장했어요.';
     };
     $('bkLoad').onchange = function () {
-      var f = this.files && this.files[0], out = $('bkIn'); if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () {
-        try {
-          var data = JSON.parse(rd.result);
-          if (!data || data.app !== 'Yagobi' || !data.items) throw new Error('not a Yagobi backup');
-          if (data.mdet) Object.keys(data.mdet).forEach(function (k) { try { if (typeof data.items[k] !== 'string') return; var S = JSON.parse(data.items[k]), P = data.mdet[k]; mdRecs(S).forEach(function (r) { if (r && r.id != null && r.pts === undefined && Array.isArray(P[r.id])) r.pts = P[r.id]; }); data.items[k] = JSON.stringify(S); } catch (e) { } });   // idb-move-v1: points back in; moved again on next start
-          var n = 0, nf = 0; Object.keys(data.items).forEach(function (k) { if (k.indexOf('yagobi.') === 0 && typeof data.items[k] === 'string') { try { localStorage.setItem(k, data.items[k]); n++; } catch (e1) { if (sjRetry(k, data.items[k], e1)) n++; else nf++; } } });   // pr122-k
-          out.className = 'diag-out ok'; out.textContent = '✅ 기록 ' + n + '개를 되살렸어요.' + (nf ? ' ' + nf + '개는 저장 공간이 꽉 차서 못 넣었어요.' : '') + ' 잠시 뒤 화면을 새로 불러와요.';
-          setTimeout(function () { location.reload(); }, 1500);
-        } catch (e) { out.className = 'diag-out bad'; out.textContent = 'Yagobi 백업 파일이 아니거나 손상됐어요.'; }
-      };
-      rd.readAsText(f, 'utf-8');
+      // bk-auto-v1: all or nothing (space checked first, charts to IndexedDB first, rolled back on a failed write); the save's
+      // current records are kept as "되살리기 직전" first. Replaces the pr122-k loop, which on a full store restored part of
+      // the file and then reported it as damaged.
+      var f = this.files && this.files[0], out = $('bkIn'); if (!f) return; this.value = '';
+      out.className = 'diag-out'; out.textContent = '⏳ 여는 중…';
+      loadMod('backup', function () { var m = window.YG.mods.backup; if (m) m.fromFile(f, out); else { out.className = 'diag-out bad'; out.textContent = '백업 기능을 불러오지 못했어요. 야고비를 다시 켜 주세요.'; } });
     };
   }
 
@@ -12813,6 +12820,7 @@
   $('miniOn').onclick = function () { toggleMini(true); };
   if ($('achPopBtn')) { achPopButton(); $('achPopBtn').onclick = function () { try { localStorage.setItem('yagobi.achpop', achPopOn() ? 'off' : 'on'); } catch (e) { } achPopButton(); toast(achPopOn() ? '🏅' : '🚫', achPopOn() ? 'Yagobi 업적 알림 켜짐' : 'Yagobi 업적 알림 꺼짐', '게임 안 결산 창의 업적 알림과는 따로 설정돼요. 업적은 꺼져 있어도 계속 기록돼요.', false); }; }
   if ($('diagBtn')) $('diagBtn').onclick = openDiag;
+  if ($('fbBtn')) { if (isOverlay || isMini) $('fbBtn').hidden = true; else $('fbBtn').onclick = function () { var b = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(b); }); }; }   // fb-v1 (jacob 2026-12-04 "위쪽 보기쉽게")
   if ($('delBtn')) $('delBtn').onclick = openUninstall;   // jacob 12-03: 삭제 from the main screen too (도구 menu + footer)
   if ($('footDel')) $('footDel').onclick = openUninstall;
   setTimeout(function () { loadMod('plugins'); }, 20000); // the 🔌 dot shows a broken plugin without opening anything
@@ -18862,6 +18870,8 @@
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacMatches = function (d) { try { return mcStore(d).list.filter(function (r) { return r && r.date && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); }).slice(-60).map(function (r) { var mh = mnMineHome(d, r); return { date: r.date, gf: +(mh ? r.hs : r['as']) || 0, ga: +(mh ? r['as'] : r.hs) || 0, xi: ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return cleanName(m && m.name || ''); }).filter(Boolean) }; }).filter(function (x) { return x.xi.length >= 9; }); } catch (e) { return []; } }; // 🤝 호흡 짝꿍 (mod-tactic.js)
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
+  window.YG.store = { MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
+  window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.data = function () { return state.data; }; // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
