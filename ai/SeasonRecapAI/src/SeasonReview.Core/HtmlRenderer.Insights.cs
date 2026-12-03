@@ -670,20 +670,20 @@ namespace SeasonReview
         private void WritePlayerCards(StringBuilder h, PlayerCards cards)
         {
             if (cards.Cards.Count == 0) return;
-            h.AppendLine("<div class=\"fut-cards\">");
+            h.AppendLine("<div class=\"pcd-cards\">");
             foreach (var card in cards.Cards)
             {
                 string tier = card.Tier switch { 3 => "icon", 2 => "gold", 1 => "silver", _ => "bronze" };
-                h.Append("<div class=\"fut ").Append(tier).AppendLine("\">");
-                h.Append("<div class=\"fut-top\"><strong>").Append(E(card.Rating)).Append("</strong><span>").Append(E(card.Position ?? "")).Append("</span>");
+                h.Append("<div class=\"pcd ").Append(tier).AppendLine("\">");
+                h.Append("<div class=\"pcd-top\"><strong>").Append(E(card.Rating)).Append("</strong><span>").Append(E(card.Position ?? "")).Append("</span>");
                 if (card.Number is int number) h.Append("<em>#").Append(number).Append("</em>");
                 h.AppendLine("</div>");
-                PlayerArt(h, card.Portrait, "fut-face");
-                h.Append("<p class=\"fut-name\">").Append(E(card.Name)).AppendLine("</p>");
+                PlayerArt(h, card.Portrait, "pcd-face");
+                h.Append("<p class=\"pcd-name\">").Append(E(card.Name)).AppendLine("</p>");
                 h.Append("<dl><div><dt>").Append(E(cards.AppsLabel)).Append("</dt><dd>").Append(E(card.Apps)).Append("</dd></div>")
                     .Append("<div><dt>").Append(E(cards.GoalsLabel)).Append("</dt><dd>").Append(card.Goals).Append("</dd></div>")
                     .Append("<div><dt>").Append(E(cards.AssistsLabel)).Append("</dt><dd>").Append(card.Assists).AppendLine("</dd></div></dl>");
-                h.Append("<p class=\"fut-tier\">").Append(E(card.Tier >= 0 && card.Tier < cards.TierNames.Count ? cards.TierNames[card.Tier] : ""));
+                h.Append("<p class=\"pcd-tier\">").Append(E(card.Tier >= 0 && card.Tier < cards.TierNames.Count ? cards.TierNames[card.Tier] : ""));
                 if (!string.IsNullOrEmpty(card.Note)) h.Append(" · ").Append(E(card.Note));
                 h.AppendLine("</p></div>");
             }
