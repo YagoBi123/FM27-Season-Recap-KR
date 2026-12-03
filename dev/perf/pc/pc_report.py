@@ -54,7 +54,9 @@ RULES = [('match.yagobi_ms_per_frame', '경기 중 야고비 ms/frame', 'ms', 1,
          ('yagobi_exe.mem_mb_max', 'Yagobi.exe 메모리', 'MB', 1, .15, 8), ('yagobi_exe.hangs', '야고비 창 멈춤 횟수', '번', 1, 0, 0),
          ('procs.match.webview.mem_mb_max', '경기 중 WebView2 메모리', 'MB', 1, .15, 40), ('procs.match.webview.cpu_avg', '경기 중 WebView2 CPU', '%', 1, .20, 1.5),
          ('procs.match.yagobi.cpu_avg', '경기 중 Yagobi.exe CPU', '%', 1, .20, 1.0), ('procs.idle.webview.cpu_avg', '대기 중 WebView2 CPU', '%', 1, .20, 1.0),
-         ('procs.idle.webview.mem_mb_max', '대기 중 WebView2 메모리', 'MB', 1, .15, 40)]
+         ('procs.idle.webview.mem_mb_max', '대기 중 WebView2 메모리', 'MB', 1, .15, 40),
+         ('match.yagobi_worst_ms', '경기 중 야고비가 FM 한 프레임을 잡은 최대 시간', 'ms', 1, 1.0, 25), ('match.fps_min', '경기 중 FM fps 최저(분 평균)', 'fps', -1, .08, 8),
+         ('procs.match.fm.cpu_avg', '경기 중 FM CPU', '%', 1, .10, 3.0), ('procs.match.fm.mem_mb_max', '경기 중 FM 메모리', 'MB', 1, .10, 300)]
 def get(d, p):
     for k in p.split('.') if not p.startswith('procs.') else ['procs', p[6:]]:
         if not isinstance(d, dict) or k not in d: return None
@@ -76,6 +78,8 @@ def compare(a):
     # hard limits whatever the base did
     y = get(h, 'match.yagobi_ms_per_frame')
     if y is not None and y > 0.25: fails.append('경기 중 야고비 ms/frame %.3f (한도 0.25 ms)' % y)
+    y = get(h, 'match.yagobi_worst_ms')
+    if y is not None and y > 100: fails.append('경기 중 야고비 때문에 FM 프레임이 %.0f ms 멈춤 (한도 100 ms)' % y)
     y = get(h, 'yagobi_exe.hang_worst_s')
     if y: fails.append('야고비 창이 %.1f초 멈춤' % y)
     L = ['# 야고비 PC 점검 (FM): %s' % ('❌ 실패' if fails else '✅ 통과'), '', '- 이전: **%s** · 새 버전: **%s**' % (b['label'], h['label']),
