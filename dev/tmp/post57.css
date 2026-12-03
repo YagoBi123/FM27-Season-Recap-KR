@@ -7751,3 +7751,13 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
 /* v5.23 page-tidy 4: trophy image never taller than its box (가장 많이 든 트로피 tile overlapped "×2") */
 .tr-pic img { max-height: 100%; min-height: 0; }
 .tr-pic.xs img { height: 26px; }
+/* v5.23 page-tidy 4: long club names on the in-match scoreboard shrink instead of "레이턴 오…" */
+.bx-t > b.nl { font-size: .78em; } .bx-t > b.nl2 { font-size: .64em; }
+/* v5.23 page-tidy 4: 비서 caption inside the scoreboard — name beside the face, the line uses the full box width (was a 130px column) */
+.sbx-co { container-type: inline-size; }
+@container (max-width: 380px) {
+  .sbx-co .co-box { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center; padding-right: 12px; }
+  .sbx-co .co-box > .co-b { display: contents; }
+  .sbx-co .co-box > .co-b > b { padding-right: 26px; min-width: 0; }
+  .sbx-co .co-box > .co-b > p { grid-column: 1 / -1; margin: 0; }
+}
