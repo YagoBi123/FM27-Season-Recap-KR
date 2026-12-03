@@ -2624,7 +2624,7 @@
   // v5.19.0: ▶ 진행 / 경기 날까지 is a beta too in this release (off by default) while the Yagobi stall with it is open.
   function labOn(k) { try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
   // 🧠 전술 연구실 settings (one set for every save). The lab only reads and suggests: none of these sends anything to FM.
-  var TAC_DEF = { on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
+  var TAC_DEF = { roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
   function tacCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.tac.cfg') || '{}') || {}; } catch (e) { c = {}; } var o = {}; for (var k in TAC_DEF) o[k] = c[k] == null ? TAC_DEF[k] : c[k]; return o; }
   function tacSet(k, v) { var c = tacCfg(); c[k] = v; try { localStorage.setItem('yagobi.tac.cfg', JSON.stringify(c)); } catch (e) { } tacApply(); try { if (state.view === 'tactic' && state.data) renderTactic(state.data); } catch (e) { } }
   function tacApply() {
@@ -2710,6 +2710,7 @@
           return '<div class="st-grid">' + tt('on', '🧠', '전술 연구실 쓰기', '왼쪽 메뉴 (J) · 비서 채팅의 "전술 같이 짜기" · 끄면 둘 다 숨어요')
             + tt('ai', '🤖', 'AI로 전술 대화', 'AI를 연결했을 때 자유로운 문장을 알아들어요 · 끄면 AI를 쓰지 않고 포메이션 · 스타일 말만 알아들어요')
             + tt('ti', '💡', '비서의 팀 지침 추천', '우리 선수 능력치에 맞춰 바꾼 줄에 💡와 이유 · 끄면 스타일 기본값만')
+            + tt('roles', '🎭', '선수별 역할 추천', '선수 능력치로 더 맞는 역할을 🎭로 알려 줘요 · 한 번 누르면 그 역할로 바꿔요')
             + tt('pi', '👤', '개인 지침 추천', '선수마다 최대 2개 (드리블 · 크로스 · 태클 자제 …) · FM에 옮기는 법에도 들어가요')
             + tt('move', '⚽', '움직임 화살표 · 재생', '공 있을 때 / 없을 때 모양과 화살표, ▶ 움직임 재생')
             + tt('autoplay', '▶', '열 때 움직임 자동 재생', '전술 연구실을 열면 한 번 저절로 재생해요 · 기본 꺼짐')
