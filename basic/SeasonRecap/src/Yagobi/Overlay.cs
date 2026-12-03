@@ -245,6 +245,7 @@ namespace Yagobi
                 if (++misses > 5) { YLog.Write("오버레이 페이지를 열지 못했어요 (" + e.WebErrorStatus + ")"); return; }
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }   // layout-v1: this exe knows ov:alldone / ov:undo
             core.Navigate(_url);
         }
 
@@ -252,7 +253,9 @@ namespace Yagobi
         private void OnPage(string message)
         {
             if (message == null) return;
-            if (message == "ov:movedone") { EndMove(); return; }
+            if (message == "ov:alldone") { if (AllDoneAsked != null) AllDoneAsked(); else EndMove(); return; }   // layout-v1
+            if (message == "ov:undo") { if (UndoAsked != null) UndoAsked(); else EndMove(); return; }
+            if (message == "ov:movedone") { if (_moving && !_moveAck) return; /* goal-move-v2 */ EndMove(); return; }
             if (message == "ov:moving") { _moveAck = true; return; }
             if (message == "ov:fg:any" || message == "ov:fg:game") { _gameOnly = message == "ov:fg:game"; _fgOk = ForegroundOk(); ApplyOpacity(); return; }
             if (message.StartsWith("ov:pos:", StringComparison.Ordinal))
@@ -356,7 +359,7 @@ namespace Yagobi
             try
             {
                 _moving = true; _moveAck = false;
-                ClickThrough(false); ApplyOpacity();
+                KeyOff(true); ClickThrough(false); ApplyOpacity();   // goal-move-v2: a keyed window takes no mouse
                 // The page may still be loading: ask a few times (asking twice does no harm).
                 foreach (int wait in new[] { 0, 1200, 2500, 4000 })
                 {
@@ -373,6 +376,26 @@ namespace Yagobi
         }
 
         public void FinishMove() { EndMove(); }
+        // layout-v1: one 위치 조정 for all pop-ups (Program listens); where this window sits now, and a move that puts it back.
+        public static event Action AllDoneAsked, UndoAsked;
+        public string PlaceNow { get { var ci = CultureInfo.InvariantCulture; return _place == "free" || _place == "pinb" || _place == "pint" ? _place + ":" + _fx.ToString("0.0000", ci) + ":" + _fy.ToString("0.0000", ci) : _place; } }
+        public async void CancelMove(string prev)
+        {
+            if (!_moving) return;
+            _moving = false;
+            try
+            {
+                KeyOff(false); ClickThrough(true); _fgOk = ForegroundOk();
+                if (prev != null) SetPlace(prev); else if (_shown) Place();
+                Round(); ApplyOpacity();
+                if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoveCancel&&window.__ovMoveCancel()");
+            }
+            catch (Exception e) { YLog.Write("오버레이 되돌리기 실패: " + e.Message); }
+            try { MoveDone?.Invoke(); } catch (Exception) { }
+        }
+        // goal-move-v2: the caption / goal windows let the game show through a key colour, and Windows then passes every
+        // click through as well; while moving they get a plain dark back so the sample can be grabbed.
+        private void KeyOff(bool off) { if (!_capWin) return; try { if (off) { TransparencyKey = Color.Empty; BackColor = Color.FromArgb(13, 18, 28); } else { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; } } catch (Exception) { } }
 
         private async void EndMove()
         {
@@ -380,8 +403,9 @@ namespace Yagobi
             _moving = false;
             try
             {
-                ClickThrough(true); _fgOk = ForegroundOk(); ApplyOpacity();
+                KeyOff(false); ClickThrough(true); _fgOk = ForegroundOk(); ApplyOpacity();
                 var area = GameScreen().Bounds;
+                if (!_moveAck || Left <= -30000) { YLog.Write("오버레이 옮기기: 견본이 뜨기 전에 끝나 자리는 그대로"); try { MoveDone?.Invoke(); } catch (Exception) { } return; }   // goal-move-v2: never save 0,0
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * DeviceDpi / 96f) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";

@@ -224,6 +224,10 @@ namespace SeasonReview
                     else StartHotkeyReport();
                     return;
                 }
+                // v5.21.5 (FM코리아 "시즌 결산 로딩만 무한, 열리긴 하는데 전보다 너무 오래"): a waiting Ctrl+F6 panel goes before
+                // Yagobi's background reads. Since v5.20 the dashboard reads the seasons before Yagobi one after another
+                // (LivePast), and the panel, served last, waited until that and every live refresh had finished.
+                if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(false)) { StartPanelRead(); return; }
                 // v5.13.1: is a match on? Asked (not peeked) every 6 seconds while a dashboard is open and no match is known.
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchProbe && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && !MatchByRead)
                 {

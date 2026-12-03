@@ -89,11 +89,11 @@
 
   // ── 진행 템포 ────────────────────────────────────────────
   var TEMPO = {
-    fast: { name: '빠른', icon: '⏩', note: '경기 뒤엔 3줄 띠만. 나머지는 메뉴 점으로', off: ['match', 'ach', 'walk', 'lab', 'paper', 'bigmatch', 'challenge'] },
+    fast: { name: '빠른', icon: '⏩', note: '경기 뒤엔 3줄 띠만. 나머지는 메뉴 점으로', off: ['match', 'ach', 'walk', 'lab', 'paper', 'bigmatch', 'challenge', 'program'] },
     normal: { name: '보통', icon: '▶️', note: '결과 팝업 · 카드 팩 · 업적 카드까지', off: ['walk', 'lab'] },
     deep: { name: '몰입', icon: '🎬', note: '팝업 · 연출 · 신문 · 데이터 카드 전부', off: [] }
   };
-  var POPK = ['match', 'ach', 'pack', 'walk', 'window', 'rewind', 'review', 'trophy', 'challenge', 'bigmatch', 'lab', 'paper'];
+  var POPK = ['match', 'ach', 'pack', 'walk', 'window', 'rewind', 'review', 'trophy', 'challenge', 'bigmatch', 'lab', 'paper', 'program'];
   function tempo() { try { return localStorage.getItem('yagobi.tempo') || ''; } catch (e) { return ''; } }
   function setPop(k, on) { try { if (k === 'ach') localStorage.setItem('yagobi.achpop', on ? 'on' : 'off'); else localStorage.setItem('yagobi.pop.' + k, on ? 'on' : 'off'); } catch (e) { } }
   function setTempo(t, quiet) {
@@ -166,13 +166,16 @@
       var f = ''; if (x.face && x.face.id != null) { try { f = Y.faceHtml(x.face.id, x.face.name, 'yb-face'); } catch (e) { } }
       return '<button type="button" class="yb-c" data-ybgo="' + esc(x.go || '') + '">' + (f || '<i class="yb-ic">' + x.ic + '</i>') + '<span><b>' + x.h + '</b>' + (x.s ? '<small>' + x.s + '</small>' : '') + '</span></button>';
     }).join('');
-    var more = (B.more || []).length + un.length;
-    return '<div class="yb-band"><div class="yb-hd"><span>⚡ <b>지난 경기 뒤 바뀐 것</b>' + (resTxt ? ' · ' + resTxt : '') + '</span><small>' + esc(String(B.day || '').replace(/-/g, '.')) + ' · 이것만 보고 넘어가도 돼요</small>' + tempoSeg
-      + (more ? '<button type="button" class="yb-more" data-ybmore>못 본 것 <b>' + more + '</b> ▾</button>' : '') + '<button type="button" class="yb-x" data-ybclose title="다음 경기까지 접기">✕</button></div>'
-      + '<div class="yb-cs">' + cards + '</div>'
+    var more = (B.more || []).length + un.length, fold = foldOn();
+    // v5.22 (jacob "이것도 접을수있게"): folds to its title line with the three headlines as small chips, remembered
+    var fl = fold ? '<span class="yb-fl">' + B.top.map(function (x) { return '<button type="button" data-ybgo="' + esc(x.go || '') + '">' + (x.ic || '') + ' ' + String(x.h || '').replace(/<em[^>]*>.*?<\/em>/g, '').replace(/<[^>]+>/g, '').trim() + '</button>'; }).join('') + '</span>' : '';
+    return '<div class="yb-band' + (fold ? ' yb-folded' : '') + '"><div class="yb-hd"><span>⚡ <b>지난 경기 뒤 바뀐 것</b>' + (resTxt ? ' · ' + resTxt : '') + '</span><small>' + esc(String(B.day || '').replace(/-/g, '.')) + ' · 이것만 보고 넘어가도 돼요</small>' + tempoSeg
+      + (more ? '<button type="button" class="yb-more" data-ybmore>못 본 것 <b>' + more + '</b> ▾</button>' : '') + '<button type="button" class="yb-fold" data-ybfold title="' + (fold ? '펼치기' : '한 줄로 접기 · 기억해요') + '">' + (fold ? '펼치기 ▾' : '접기 ▴') + '</button><button type="button" class="yb-x" data-ybclose title="다음 경기까지 닫기">✕</button></div>'
+      + (fold ? fl : '<div class="yb-cs">' + cards + '</div>')
       + '<div class="yb-list" hidden>' + (B.more || []).map(function (x) { return '<button type="button" data-ybgo="' + esc(x.go || '') + '"><i>' + x.ic + '</i><b>' + x.h + '</b><small>' + (x.s || '') + '</small></button>'; }).join('')
       + un.map(function (u) { return '<button type="button" data-ybgo="' + u[0] + '"><i>' + u[1] + '</i><b>' + u[2] + '</b><small>' + u[3] + ' · 아직 안 봤어요</small></button>'; }).join('') + '</div></div>';
   }
+  function foldOn() { try { return localStorage.getItem('yagobi.brief.fold') === '1'; } catch (e) { return false; } }
   function paint() {
     var d = state.d, s = state.s; if (!d || !s) return;
     var v = document.getElementById('view-now'); if (!v) return;
@@ -195,6 +198,7 @@
     if ((b = t.closest('[data-ybtempo]'))) { setTempo(b.getAttribute('data-ybtempo')); state.s.introDone = 1; save(state.d, state.s); paint(); return; }
     if (t.closest('[data-ybintro]')) { state.s.introDone = 1; save(state.d, state.s); paint(); return; }
     if (t.closest('[data-ybclose]')) { if (state.s.cur) state.s.cur.closed = 1; save(state.d, state.s); paint(); return; }
+    if (t.closest('[data-ybfold]')) { try { localStorage.setItem('yagobi.brief.fold', foldOn() ? '0' : '1'); } catch (er) { } paint(); return; }
     if (t.closest('[data-ybmore]')) { var l = document.querySelector('#yb-wrap .yb-list'); if (l) l.hidden = !l.hidden; return; }
     if ((b = t.closest('[data-ybgo]'))) { var g = b.getAttribute('data-ybgo'); if (g === 'shop') { if (Y.shop) Y.shop.open(''); } else if (g && g !== 'now') Y.navGo(g); return; }
   });
@@ -205,6 +209,7 @@
     var s = state.s || load(d); state.d = d; state.s = s;
     var k = lastKey(d), now = snap(d);
     if (!s.pre || !s.key) { s.pre = now; s.key = k; save(d, s); }
+    else if (k && ((s.cur && s.cur.day && d.gameDate && String(s.cur.day).slice(0, 10) > String(d.gameDate).slice(0, 10)) || (k !== s.key && now.played < s.pre.played))) { s.cur = null; s.pre = now; s.key = k; save(d, s); }   // pr122-h: an older save was loaded
     else if (k && k !== s.key && now.played >= s.pre.played) {
       var r = (d.recent || [])[0] || {}, P = pick(changes(d, s.pre, now));
       if (!P.top.length) P.top = [{ pr: 1, ic: '📅', h: '다음 경기 ' + esc(((d.next || [])[0] || {}).opp || ''), s: '바뀐 게 크게 없어요', go: 'predict' }];
@@ -238,6 +243,8 @@
       + '.yb-tempo button{border:0;background:none;color:var(--muted);font-size:12px;font-weight:700;padding:4px 9px;border-radius:7px}.yb-tempo button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.3)}'
       + '.yb-own{font-size:11px;color:var(--warn);padding:0 6px;font-weight:700}'
       + '.yb-more{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}.yb-more b{color:var(--acc)}'
+      + '.yb-fold{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer}.yb-fold:hover{color:var(--ink,#fff)}'
+      + '.yb-folded{padding-bottom:8px}.yb-fl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.yb-fl button{border:1px solid var(--line);background:var(--soft);color:var(--ink,#e6ebf2);font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}.yb-fl button:hover{border-color:var(--accent,#f2c14e)}'
       + '.yb-x{flex:none;border:0;background:none;color:var(--faint);font-size:14px;padding:2px 6px;border-radius:6px}.yb-x:hover{color:var(--ink);background:var(--soft)}'
       + '.yb-cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
       + '.yb-c{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-width:0;min-height:62px}'
