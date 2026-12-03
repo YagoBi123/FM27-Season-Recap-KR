@@ -3083,7 +3083,7 @@
   // Unlocks that arrive together (after a match, several at once) wait a moment and come as one card.
   var celebrateTimer = null;
   function celebrate(x) {
-    celebrateQueue.push(x);
+    celebrateQueue.push(x); try { pmPaint(); } catch (e) { }   // pm-count-v1
     if (celebrating) return;
     clearTimeout(celebrateTimer); celebrateTimer = setTimeout(function () { if (!celebrating) nextCelebration(); }, 400);
   }
@@ -3115,21 +3115,23 @@
     if (!show) { if (p) p.remove(); return; } if (!p) { p = document.createElement('button'); p.type = 'button'; p.id = 'pm-pill'; document.body.appendChild(p);
       p.onclick = function () { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('now'); window.scrollTo(0, 0); p.remove(); setTimeout(function () { if (window.YG && YG.pmSettleGo) YG.pmSettleGo(); if (!celebrating) nextCelebration(); }, 200); }; }
     var h = '🔔 경기 뒤 소식 <b>' + n + '</b>개 · 보기'; if (p.innerHTML !== h) p.innerHTML = h; }
-  function pmBar(box, item) { if (!box || box.querySelector('.pm-bar')) return; PM.n++; PM.tot = Math.max(PM.tot, PM.n + celebrateQueue.length);
-    if (PM.tot < 2) return; var b = document.createElement('div'); b.className = 'pm-bar';
-    b.innerHTML = '<span>경기 뒤 소식 <b>' + PM.n + '</b> / ' + PM.tot + '</span>' + (celebrateQueue.length ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
-    b.onclick = function (e) { var all = e.target.closest('.pm-all'), nx = e.target.closest('.pm-next'); if (!all && !nx) return; e.stopPropagation(); if (all) celebrateQueue.length = 0;
-      if (item && item.close) { try { item.close(); return; } catch (er) { } } var x = box.querySelector('.cb-x,.tw-x'); if (x) x.click(); else { box.remove(); nextCelebration(); } };
-    var host = box.querySelector('.cb-card,.lab-popc,.sum-card') || box.firstElementChild || box; host.insertBefore(b, host.firstChild); }
+  // pm-count-v1: the bar is drawn from what is open and what still waits, every time either changes
+  function pmBar(box, item) { if (!box) return; if (!PM.n && window.YG && YG.pmBase) { PM.n = YG.pmBase; YG.pmBase = 0; } PM.n++; PM.box = box; PM.item = item; pmPaint(); }
+  function pmPaint() { var box = PM.box; if (!box || !box.parentNode) return; var q = celebrateQueue.length, tot = PM.n + q, b = box.querySelector('.pm-bar'); if (tot < 2 && !b) return;
+    if (!b) { b = document.createElement('div'); b.className = 'pm-bar'; var host = box.querySelector('.cb-card,.lab-popc,.sum-card') || box.firstElementChild || box; host.insertBefore(b, host.firstChild);
+      b.onclick = function (e) { var all = e.target.closest('.pm-all'), nx = e.target.closest('.pm-next'); if (!all && !nx) return; e.stopPropagation(); if (all) celebrateQueue.length = 0; var it = PM.item;
+        if (it && it.close) { try { it.close(); return; } catch (er) { } } var x = box.querySelector('.cb-x,.tw-x'); if (x) x.click(); else { box.remove(); nextCelebration(); } }; }
+    var h = '<span>경기 뒤 소식 <b>' + PM.n + '</b> / ' + tot + '</span>' + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
+    if (b.__h !== h) { b.innerHTML = h; b.__h = h; } }
   window.addEventListener('yagobi:view', function () { try { pmPill(); if (pmHome() && celebrateQueue.length && !celebrating) nextCelebration(); } catch (e) { } });
-  setInterval(function () { try { pmPill(); if (pmHome() && celebrateQueue.length && !celebrating && !document.querySelector('.celebrate')) nextCelebration(); } catch (e) { } }, 2000);
+  setInterval(function () { try { pmPill(); pmPaint(); if (pmHome() && celebrateQueue.length && !celebrating && !document.querySelector('.celebrate')) nextCelebration(); } catch (e) { } }, 2000);
   function nextCelebration() {
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
     if (celebrateQueue.length && matchOnNow()) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 5000); return; }
     // v5.19.3 (QA: 경기 뒤 팝업이 겹침): the coin settlement card goes first; the queue waits until it is closed.
     if (!celebrateQueue.length || celebOpen) { } else if (!pmHome()) { celebrating = false; pmPill(); return; }   // pm-flow-v1: not over another screen
-    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; }
+    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; PM.box = null; }
     if (celebrateQueue.length && document.getElementById('ysk-settle')) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 3000); return; }
     var room = celebRoom();
     for (var k = 0; k < room; k++) {
@@ -3683,15 +3685,17 @@
     + '<li><b>FM27을 먼저 꺼 주세요</b><span>게임이 켜져 있으면 모드 파일을 지울 수 없어요.</span></li>'
     + '<li><b>Windows 설정 → 앱 → 설치된 앱</b><span><b>Yagobi · 야고비 (FM27)</b> 옆 ⋯ → <b>제거</b>. 시작 메뉴의 <b>야고비 설치·관리</b> → <b>제거</b>로도 돼요.</span></li>'
     + '<li><b>목록에 없으면 (zip으로 설치한 경우)</b><span>FM27 폴더의 <code>BepInEx\\plugins\\SeasonRecapKR</code> · <code>SeasonRecapAI</code> 폴더와 <code>%LOCALAPPDATA%\\Programs\\Yagobi</code> 폴더를 지우면 끝이에요.</span></li>'
+    + '<li><b>기록까지 모두 지우려면</b><span>위에 더해 <code>%LOCALAPPDATA%\\Yagobi</code> · <code>SeasonRecapKR</code> 폴더, 문서의 <code>Sports Interactive\\Football Manager 27\\SeasonReviews-KO</code> 폴더, FM27 폴더의 <code>BepInEx\\SeasonRecap-logs</code> 폴더와 <code>BepInEx\\config\\fm27.seasonrecap.ko*.cfg</code> 파일을 지우세요.</span></li>'
     + '</ol><p class="diag-note">💾 FM27 게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로 남아요.</p>';
   function openUninstall() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
     var host = !!(window.chrome && window.chrome.webview);
     var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="야고비 삭제"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
       + '<h2>🗑️ 야고비 삭제</h2><p class="diag-lead">야고비 프로그램과 FM27 안의 야고비 모드를 지워요. <b>게임과 세이브는 건드리지 않아요.</b></p>'
-      + '<div id="unBody">' + (host ? '<p class="diag-lead">아래 버튼을 누르면 <b>야고비 설치·관리</b>의 제거 화면이 열리고 야고비 창은 닫혀요. 설정까지 지울지는 그 화면에서 고를 수 있어요.</p>'
-        + '<p class="diag-lead">⚠️ FM27이 켜져 있으면 먼저 꺼 주세요.</p>'
-        + '<div class="diag-steps"><button type="button" class="diag-go" id="unGo">🗑️ 삭제 화면 열기</button> <button type="button" class="diag-go ghost" id="unNo">취소</button></div>' : UNINSTALL_STEPS) + '</div>'
+      + '<div id="unBody">' + (host ? '<ol class="diag-steps">'
+        + '<li><b>🗑️ 프로그램만 지우기 (추천)</b><span>기록 · Y코인 · 카드 · 커리어 아카이브 · 설정은 남겨요. 다시 설치하면 그대로 이어져요.</span><button type="button" class="diag-go" id="unGo">🗑️ 프로그램만 지우기</button></li>'
+        + '<li><b>🧹 기록까지 모두 지우기</b><span>야고비가 만든 모든 것(시즌 결산 기록, Y코인 · 카드 · 아카이브, 설정, 캐시, 로그)을 지워요. <b>되돌릴 수 없어요.</b></span><button type="button" class="diag-go ghost" id="unAll">🧹 기록까지 모두 지우기</button></li>'
+        + '</ol><p class="diag-note">버튼을 누르면 <b>야고비 설치·관리</b>의 제거 화면이 고른 대로 열리고 야고비 창은 닫혀요. 거기서 한 번 더 확인해요.<br>⚠️ FM27이 켜져 있으면 먼저 꺼 주세요. <button type="button" class="diag-go ghost" id="unNo">취소</button></p>' : UNINSTALL_STEPS) + '</div>'
       + '</div></div>').firstChild;
     document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); window.yUninstall = null; };
@@ -3702,13 +3706,15 @@
     var manual = function (why) { var b = $('unBody'); if (b) b.innerHTML = '<p class="diag-lead">' + why + '</p>' + UNINSTALL_STEPS; };
     if (!host) return;
     $('unNo').onclick = close;
-    $('unGo').onclick = function () {
-      var b = $('unGo'); b.disabled = true; b.textContent = '⏳ 여는 중…';
+    var go = function (all) {
+      var b = $(all ? 'unAll' : 'unGo'); b.disabled = true; b.textContent = '⏳ 여는 중…'; var o = $(all ? 'unGo' : 'unAll'); if (o) o.disabled = true;
       var done = false;
       window.yUninstall = function (r) { done = true; if (r === 'ok') { var x = $('unBody'); if (x) x.innerHTML = '<p class="diag-lead">✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.</p>'; } else manual('이 PC에는 설치·관리 프로그램이 없어요 (zip으로 설치). 아래처럼 지우면 돼요.'); };
-      hostMessage('app:uninstall');
+      hostMessage(all ? 'app:uninstall:all' : 'app:uninstall');
       setTimeout(function () { if (!done) manual('삭제 화면을 열지 못했어요 (예전 야고비 프로그램). 아래처럼 지우면 돼요.'); }, 4000);
     };
+    $('unGo').onclick = function () { go(false); };
+    $('unAll').onclick = function () { go(true); };
   }
   function openDiag() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();

@@ -837,7 +837,7 @@ namespace Yagobi
         // 설정 > 문제 진단: overlay and focus-stealing programs running now, the ones seen taking the focus, and how the switch went.
         /// <summary>v5.20.1 (jacob "프로그램으로도 쉽게 삭제"): 설정 → 🗑️ 야고비 삭제 opens the 설치·관리 program's 제거 screen
         /// (it removes Yagobi, the mod and the shortcuts; saves and BepInEx stay), then Yagobi closes so its files are free.</summary>
-        private void StartUninstall()
+        private void StartUninstall(bool all)
         {
             string reply = "nomanager";
             try
@@ -845,9 +845,9 @@ namespace Yagobi
                 string manager = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Yagobi", "Yagobi-Setup.exe");
                 if (System.IO.File.Exists(manager))
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(manager, "--uninstall") { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetTempPath() });
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(manager, all ? "--uninstall --all" : "--uninstall") { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetTempPath() });
                     reply = "ok";
-                    YLog.Write("야고비 삭제: 설치·관리 제거 화면을 열고 야고비를 닫음");
+                    YLog.Write("야고비 삭제: 설치·관리 제거 화면을 열고 야고비를 닫음" + (all ? " (기록까지 모두)" : " (프로그램만)"));
                 }
                 else YLog.Write("야고비 삭제: 설치·관리 프로그램이 없어 직접 지우는 방법을 안내");
             }
@@ -1305,7 +1305,7 @@ namespace Yagobi
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
                 else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
-                else if (message == "app:uninstall") StartUninstall();
+                else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 기록까지 모두 지우기 (picked on the 제거 screen, which asks again)
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
                 else if (message == "hotkeys:get") ReportHotKeys();
