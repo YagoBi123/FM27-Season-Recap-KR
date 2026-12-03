@@ -1197,12 +1197,22 @@ namespace Yagobi
                 }
                 catch (Exception error) { YLog.Write("[알림] 리캡 저장 폴더 만들기 실패: " + error.Message); }
             };
-            core.DocumentTitleChanged += (s, e) => Text = TitleOf(core.DocumentTitle);
+            // legends QA 12-03 (jacob: Yagobi froze for 7-17 s whenever 진행 ran): the title changed every day of 진행, and setting
+            // the window's title inside this WebView2 event redrew Yagobi's frame while the WebView2 engine waited for the event
+            // to return; both sides waited on each other until Windows gave up. The title is now set later, outside the event,
+            // at most once every 3 seconds and only when it really changed.
+            core.DocumentTitleChanged += (s, e) => { try { _titleWant = TitleOf(core.DocumentTitle); TitleSoon(); } catch (Exception) { } };
             // The page asks for the small always-on-top window (and back).
             core.WebMessageReceived += (s, e) =>
             {
                 string message = null;
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
+                // legends 12-03: handled after the WebView2 event returns, so a window change (mini, max, overlays) never runs
+                // while the engine waits on this event (that wait froze Yagobi for seconds).
+                try { BeginInvoke((Action)(() => { try { OnPageMessage(message); } catch (Exception error) { YLog.Write("[오류] 화면 메시지 처리 실패: " + error.Message); } })); } catch (Exception) { }
+            };
+            void OnPageMessage(string message)
+            {
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
@@ -1522,6 +1532,19 @@ namespace Yagobi
             }
         }
 
+        private string _titleWant; private DateTime _titleAt = DateTime.MinValue; private System.Windows.Forms.Timer _titleTimer;
+        private void TitleSoon()
+        {
+            if (_titleTimer == null) { _titleTimer = new System.Windows.Forms.Timer(); _titleTimer.Tick += (s, e) => { _titleTimer.Stop(); TitleNow(); }; }
+            if (_titleTimer.Enabled) return;
+            double wait = 3000 - (DateTime.UtcNow - _titleAt).TotalMilliseconds;
+            _titleTimer.Interval = (int)Math.Max(50, Math.Min(3000, wait));
+            _titleTimer.Start();
+        }
+        private void TitleNow()
+        {
+            try { string t = _titleWant; if (t != null && Text != t) { Text = t; _titleAt = DateTime.UtcNow; } } catch (Exception) { }
+        }
         private static string TitleOf(string page) =>
             string.IsNullOrWhiteSpace(page) || page == "Yagobi" || page.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? "Yagobi" : page + " · Yagobi";
 
