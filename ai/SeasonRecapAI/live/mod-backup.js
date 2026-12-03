@@ -45,12 +45,15 @@
   function canon(c) { var p = String(c || '').split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
   function who(d) { return { c: String(d && d.career || ''), club: String(d && d.club || ''), id: String(d && (d.career || d.club) || '') }; }
   var SKIP = /^yagobi\.(bk\.|coach\.photo|yphoto\.|cofeed$|fcfeed$|mig)/;
+  // the id only as a whole key part ('.id', '.id|…', '.club.id', '.id#n'), so 'Test|…' never takes 'MyTest|…'
+  function part(k, id) {
+    for (var i = k.indexOf(id); i > 0; i = k.indexOf(id, i + 1)) { var a = k.charAt(i - 1), z = k.charAt(i + id.length); if ((a === '.' || a === '|') && (z === '' || z === '|' || z === '.' || z === '#')) return true; }
+    return false;
+  }
   function mine(k, w) {
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
-    if (w.c && w.c.length >= 6) return k.indexOf(w.c) >= 0 || k === 'yagobi.fanclub.' + canon(w.c);
-    if (!w.club) return false;   // no career id: the club name, only as a whole key part
-    var i = k.indexOf(w.club); if (i < 1) return false; var a = k.charAt(i - 1), z = k.charAt(i + w.club.length);
-    return (a === '.' || a === '|') && (z === '' || z === '|' || z === '.' || z === '#');
+    if (w.c) return part(k, w.c) || k === 'yagobi.fanclub.' + canon(w.c);
+    return !!w.club && part(k, w.club);   // no career id: the club name
   }
   function mineKeys(w) { return ST.sjKeys().filter(function (k) { return mine(k, w); }); }
 
@@ -99,12 +102,12 @@
     var seen = jget(SEA, {}); if (seen[w.id] === sea) return;
     if (Y.matchOn && Y.matchOn()) return;   // never during a match; the next tick after it tries again
     if (!mineKeys(w).length) return;        // nothing recorded yet for this save
-    var prev = seen[w.id], kind = prev ? 'season' : 'first';
+    var prev = seen[w.id], kind = prev ? 'season' : 'first', back = prev && String(prev) > sea;   // an older save of the same career was loaded
     B.busy = true;
-    snap(d, kind, prev ? sea + ' 시즌 시작 (' + prev + ' 끝)' : sea + ' 처음 백업', function (m) {
+    snap(d, kind, !prev ? sea + ' 처음 백업' : back ? '세이브 바뀜 (' + prev + ' → ' + sea + ')' : sea + ' 시즌 시작 (' + prev + ' 끝)', function (m) {
       B.busy = false; if (!m) return;
       seen = jget(SEA, {}); seen[w.id] = sea; jput(SEA, seen);
-      if (kind === 'season') try { Y.toast && Y.toast('💾', '새 시즌 자동 백업', (w.club || '이 세이브') + ' · ' + prev + ' 시즌 기록을 저장했어요. 💾 백업에서 언제든 되살릴 수 있어요.', false); } catch (e) { }
+      if (kind === 'season' && !back) try { Y.toast && Y.toast('💾', '새 시즌 자동 백업', (w.club || '이 세이브') + ' · ' + prev + ' 시즌 기록을 저장했어요. 💾 백업에서 언제든 되살릴 수 있어요.', false); } catch (e) { }
     });
   }
 
@@ -131,6 +134,9 @@
       tx.onerror = tx.onabort = function () { log('restore: charts not moved, kept in localStorage'); next(); };
     } catch (e) { next(); }
   }
+  // other Yagobi windows (game-screen panels) reload too, so none writes its old copy (a fan club wallet) back over the restore
+  // then this window stops writing Yagobi keys until it reloads: nothing kept in memory (a wallet) can undo the restore
+  function bcast() { try { localStorage.setItem('yagobi.bk.reload', String(Date.now())); } catch (e) { } try { var o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && String(k).indexOf('yagobi.') === 0) return; return o.call(this, k, v); }; } catch (e) { } }
   function used() { var t = 0; ST.sjKeys().forEach(function (k) { t += k.length + (get(k) || '').length; }); return t; }
   function write(W, opt) {
     var rm = opt.replace ? mineKeys(opt.replace).filter(function (k) { return !(k in W); }) : [];
@@ -181,7 +187,7 @@
       if (err) return say('bad', '파일을 읽지 못했어요. 끝까지 받지 못했거나 손상된 파일이에요.');
       if (!data || data.app !== 'Yagobi' || !data.items) return say('bad', '야고비 백업 파일이 아니에요.');
       var d = Y.data && Y.data();
-      var go = function () { apply(data.items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      var go = function () { apply(data.items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
       if (d && (d.career || d.club)) snap(d, 'undo', '파일 되살리기 직전', function () { go(); }); else go();
     });
   }
@@ -196,7 +202,8 @@
       snap({ career: w.c, club: w.club, season: (Y.data && Y.data() || {}).season || m.season }, 'undo', m.label + ' 되살리기 직전', function () {
         apply(rec.items, rec.mdet, { replace: w }, function (r) {
           if (!r.ok) return say('bad', failText(r));
-          var seen = jget(SEA, {}); seen[m.career] = m.season; jput(SEA, seen);
+          var seen = jget(SEA, {}), dn = Y.data && Y.data(); seen[m.career] = String(dn && (dn.career || dn.club) === m.career && dn.season || m.season); jput(SEA, seen);   // FM's season, so the restored records are not backed up again as a "new season"
+          bcast();
           say('ok', '✅ ' + m.label + ' 상태로 되살렸어요 (기록 ' + r.n + '개). 잠시 뒤 화면을 새로 불러와요.'); if (cb) cb();
           setTimeout(function () { location.reload(); }, 1500);
         });

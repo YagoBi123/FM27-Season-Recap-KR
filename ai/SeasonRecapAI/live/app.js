@@ -3962,6 +3962,7 @@
   // bk-auto-v1 (jacob 2026-12-04): a snapshot of each save when it is first seen and at every new season (mod-backup.js).
   // Here only the cheap check: the module loads when this save's season is not the one last backed up.
   var BKT = { k: '', at: 0 };
+  try { window.addEventListener('storage', function (e) { if (e && e.key === 'yagobi.bk.reload' && e.newValue) { try { var o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && String(k).indexOf('yagobi.') === 0) return; return o.call(this, k, v); }; } catch (x) { } setTimeout(function () { location.reload(); }, 300 + Math.random() * 700); } }); } catch (e) { }   // a backup was restored in another Yagobi window
   function bkTick(d) {
     if (isOverlay || isMini || !d || !d.season || !(d.career || d.club) || matchOnNow()) return;
     var id = String(d.career || d.club), k = id + '\u0001' + d.season; if (BKT.k === k && Date.now() - BKT.at < 600000) return;

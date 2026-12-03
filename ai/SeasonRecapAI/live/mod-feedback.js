@@ -42,6 +42,7 @@
     p.querySelector('.fb-kinds').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; F.kind = b.getAttribute('data-k'); [].forEach.call(this.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); };
     p.querySelector('#fbSend').onclick = send;
     document.addEventListener('keydown', onKey, true); document.addEventListener('mousedown', onOut, true);
+    if (!F.rs) { F.rs = 1; window.addEventListener('resize', place); }
     setTimeout(function () { var t = p.querySelector('#fbNote'); if (t) t.focus(); }, 30);
   }
 
