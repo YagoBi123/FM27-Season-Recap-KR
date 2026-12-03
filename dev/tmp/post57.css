@@ -6403,3 +6403,53 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .top .pinbtn.on { background: rgba(var(--acc-rgb), .2); border-color: rgba(var(--acc-rgb), .85); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .35); }
 .top .pinbtn.on i { display: inline-block; transform: rotate(-20deg); }
 @media (max-width: 1400px) { .top .pinbtn span { display: none; } .top .pinbtn i { margin-right: 0; } }
+/* 12-03 TOP 3 card views (TOP 3 · 공격P · xG · 포지션 · 스탯 · 시상식) — switch at top right, choice remembered */
+.td-top3.t3sx { display: flex; flex-direction: column; min-width: 0; }
+.td-top3.t3sx .t3-ttl { display: flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0; }
+.td-top3 .t3-tt { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .td-top3 .t3-tt i { font-style: normal; display: none; }
+.td-top3[data-t3v=top] [data-t3s=top], .td-top3[data-t3v=ga] [data-t3s=ga], .td-top3[data-t3v=xg] [data-t3s=xg], .td-top3[data-t3v=pos] [data-t3s=pos], .td-top3[data-t3v=st] [data-t3s=st], .td-top3[data-t3v=aw] [data-t3s=aw] { display: inline; }
+.td-top3[data-t3v=top] [data-t3set=top], .td-top3[data-t3v=ga] [data-t3set=ga], .td-top3[data-t3v=xg] [data-t3set=xg], .td-top3[data-t3v=pos] [data-t3set=pos], .td-top3[data-t3v=st] [data-t3set=st], .td-top3[data-t3v=aw] [data-t3set=aw] { background: rgba(var(--ov, 255,255,255), .14); color: var(--ink); }
+.td-top3.t3sx > .t3-top, .td-top3.t3sx > .t3x { display: none !important; }
+.td-top3[data-t3v=top] > .t3-top { display: block !important; }
+.td-top3[data-t3v=ga] > .t3x-ga, .td-top3[data-t3v=xg] > .t3x-xg, .td-top3[data-t3v=pos] > .t3x-pos, .td-top3[data-t3v=st] > .t3x-st, .td-top3[data-t3v=aw] > .t3x-aw { display: grid !important; }
+.td-top3 .t3x { margin-top: 7px; flex: 1 1 auto; align-content: start; min-height: 0; font-variant-numeric: tabular-nums; }
+.td-top3 .t3x :where(span) { display: revert; font-size: inherit; color: inherit; min-height: 0; overflow: visible; white-space: normal; } .td-top3 .t3x b, .td-top3 .t3x small, .td-top3 .t3x em, .td-top3 .t3x strong { display: inline; font-size: inherit; line-height: inherit; overflow: visible; font-style: normal; color: inherit; }
+.td-top3 .t3x .t3-none { margin: 6px 0; font-size: 11.5px; color: var(--muted); }
+.td-top3 .t3x .t3-ft { grid-column: 1 / -1; margin: 4px 0 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .td-top3 .t3x .t3-ft b { color: var(--ink); font-weight: 800; } .td-top3 .t3x .up { color: var(--win); } .td-top3 .t3x .dn { color: var(--loss); }
+.td-top3 .t3x .lg { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 3px 0 2px; vertical-align: 0; } .td-top3 .t3x .lg.g { background: #f87171; } .td-top3 .t3x .lg.a { background: #60a5fa; }
+.td-top3 .t3x [data-pid] { cursor: pointer; } .td-top3 .t3x .t3-n { color: var(--muted); font-weight: 800; text-align: center; font-size: 11px; }
+/* 공격P */
+.td-top3 .t3x-ga { gap: 4px; }
+.td-top3 .t3-gr { display: grid; grid-template-columns: 14px 22px minmax(54px, 92px) minmax(0, 1fr) 58px; gap: 7px; align-items: center; font-size: 12px; }
+.td-top3 .t3-gr > b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-top3 .t3-gb { position: relative; height: 12px; display: flex; border-radius: 4px; background: rgba(var(--ov, 255,255,255), .06); overflow: hidden; } .td-top3 .t3-gb i { display: block; height: 100%; } .td-top3 .t3-gb i.g { background: #f87171; } .td-top3 .t3-gb i.a { background: #60a5fa; }
+.td-top3 .t3-gb u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed rgba(255,255,255,.8); text-decoration: none; }
+.td-top3 .t3-gr > em { text-align: right; font-weight: 900; font-size: 13px; white-space: nowrap; } .td-top3 .t3-gr > em small { font-size: 10px; color: var(--muted); font-weight: 700; margin-left: 2px; }
+/* xG */
+.td-top3 .t3x-xg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
+.td-top3 .t3-xc h5 { margin: 0 0 3px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.td-top3 .t3-xr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--hair); }
+.td-top3 .t3-xr b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .td-top3 .t3-xr > span { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.td-top3 .t3-xr > em { font-weight: 900; font-size: 11.5px; padding: 1px 6px; border-radius: 5px; } .td-top3 .t3-xr > em.up { background: rgba(34,197,94,.16); } .td-top3 .t3-xr > em.dn { background: rgba(239,68,68,.16); }
+/* 포지션 */
+.td-top3 .t3x-pos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.td-top3 .t3-mc { --k: #94a3b8; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 9px; background: rgba(var(--ov, 255,255,255), .045); border-top: 3px solid var(--k); min-width: 0; }
+.td-top3 .t3-mc.k-atk { --k: #f87171; } .td-top3 .t3-mc.k-mid { --k: #60a5fa; } .td-top3 .t3-mc.k-def { --k: #4ade80; } .td-top3 .t3-mc.k-gk { --k: #facc15; }
+.td-top3 .t3-mp { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 800; color: var(--k); } .td-top3 .t3-mp em { font-size: 12px; font-weight: 900; color: var(--ink); background: rgba(var(--ov, 255,255,255), .1); padding: 0 5px; border-radius: 5px; }
+.td-top3 .t3-mw { display: flex; align-items: center; gap: 5px; min-width: 0; } .td-top3 .t3-mw b { font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-top3 .t3-mb { height: 4px; border-radius: 2px; background: rgba(var(--ov, 255,255,255), .08); overflow: hidden; } .td-top3 .t3-mb i { display: block; height: 100%; background: var(--k); }
+.td-top3 .t3-kv { display: flex; justify-content: space-between; gap: 4px; font-size: 10.5px; color: var(--muted); white-space: nowrap; } .td-top3 .t3-kv b { color: var(--ink); font-weight: 800; font-size: 12px; }
+/* 스탯 */
+.td-top3 .t3x-st { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.td-top3 .t3-st { display: flex; flex-direction: column; gap: 2px; padding: 5px 7px; border-radius: 8px; background: rgba(var(--ov, 255,255,255), .045); min-width: 0; }
+.td-top3 .t3-st > small { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; color: var(--muted); } .td-top3 .t3-st > small u { text-decoration: none; opacity: .7; font-weight: 500; }
+.td-top3 .t3-sw2 { display: flex; align-items: center; gap: 5px; min-width: 0; } .td-top3 .t3-sw2 b { font-size: 12px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .td-top3 .t3-sw2 em { margin-left: auto; font-size: 16px; font-weight: 900; }
+.td-top3 .t3-sb2 { height: 3px; border-radius: 2px; background: var(--acc); opacity: .9; overflow: hidden; } .td-top3 .t3-sb2 i { display: block; height: 100%; background: rgba(0,0,0,.45); margin-left: auto; }
+.td-top3 .t3-st > span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 시상식 */
+.td-top3 .t3x-aw { gap: 3px; }
+.td-top3 .t3-ah, .td-top3 .t3-ar { display: grid; grid-template-columns: 16px minmax(70px, 1.6fr) repeat(4, minmax(0, .6fr)) minmax(70px, 1.3fr); gap: 5px; align-items: center; text-align: center; }
+.td-top3 .t3-ah { font-size: 9.5px; color: var(--muted); padding: 0 7px; } .td-top3 .t3-ah span:nth-child(2) { text-align: left; }
+.td-top3 .t3-ar { font-size: 12px; font-weight: 800; padding: 4px 7px; border-radius: 7px; background: rgba(var(--ov, 255,255,255), .045); } .td-top3 .t3-ar.h1 { box-shadow: inset 0 0 0 1.5px #fbbf24; } .td-top3 .t3-ar.h1 .t3-n { color: #fbbf24; }
+.td-top3 .t3-aw2 { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; } .td-top3 .t3-aw2 b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-top3 .t3-pc { display: flex; align-items: center; gap: 4px; } .td-top3 .t3-pc i { flex: 1; height: 5px; border-radius: 3px; background: rgba(var(--ov, 255,255,255), .08); overflow: hidden; } .td-top3 .t3-pc i u { display: block; height: 100%; background: #fbbf24; } .td-top3 .t3-pc em { font-weight: 900; width: 30px; text-align: right; }
