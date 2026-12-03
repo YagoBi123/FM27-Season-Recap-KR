@@ -3090,12 +3090,12 @@
     var ff = fontFamilyNow(); try { document.body.style.fontFamily = ff && fontHas(ff) ? '"' + ff + '", ' + FONT_BASE : ''; document.body.classList.toggle('font-custom', !!(ff && fontHas(ff))); } catch (e) { }
     var t = themeNow(), root = document.documentElement;
     if (t === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
-    var z = zoomNow(); document.body.style.zoom = z === 100 ? '' : (z / 100);
+    var z = /[?&]overlay=1/.test(location.search) ? 100 : zoomNow(); document.body.style.zoom = z === 100 ? '' : (z / 100);   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
     zoomNarrow();
     themeAccent();
   }
   // Larger text leaves less room than the window width suggests: below about 1250 real pixels the columns stack.
-  function zoomNarrow() { try { var z = zoomNow(); document.body.classList.toggle('zoom-narrow', z > 100 && window.innerWidth / (z / 100) < 1250); } catch (e) { } }
+  function zoomNarrow() { try { var z = /[?&]overlay=1/.test(location.search) ? 100 : zoomNow(); document.body.classList.toggle('zoom-narrow', z > 100 && window.innerWidth / (z / 100) < 1250); } catch (e) { } }
   try { applyLook(); } catch (e) { }
   var celebrateQueue = [], celebrating = false;
   // Unlocks that arrive together (after a match, several at once) wait a moment and come as one card.
