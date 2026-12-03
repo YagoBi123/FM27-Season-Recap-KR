@@ -23,7 +23,19 @@ namespace SeasonReview
             public Dictionary<string, string> map { get; set; } = new(StringComparer.Ordinal);
             /// <summary>"save\nstart\nother": pairs the person said are different careers.</summary>
             public List<string> declined { get; set; } = new();
+            /// <summary>group + "\n" + start → what a link brings: <see cref="Trophies"/> (default), <see cref="Achievements"/>
+            /// or <see cref="Records"/>.</summary>
+            public Dictionary<string, string> modes { get; set; } = new(StringComparer.Ordinal);
+            /// <summary>group + "\n" + start → "club|season" of the seasons copied in from the group's other names.</summary>
+            public Dictionary<string, List<string>> imported { get; set; } = new(StringComparer.Ordinal);
         }
+        /// <summary>Records + trophy room join; achievements, level and Y코인 start fresh (the default).</summary>
+        public const string Trophies = "trophies";
+        /// <summary>Achievements and level join too (shown as earned in the other save; never Y코인).</summary>
+        public const string Achievements = "achievements";
+        /// <summary>Only the records (season reviews, chronicle, legends, transfers); trophies and achievements start fresh.</summary>
+        public const string Records = "records";
+        private static string Mode(string m) => m == Achievements || m == Records ? m : Trophies;
         internal sealed class Member { public string name, start; public HashSet<string> clubs = new(StringComparer.Ordinal); public List<(string Club, string Season)> seasons = new(); }
         internal sealed class Candidate { public string name, clubs, first, last; public int n; }
 
@@ -46,10 +58,41 @@ namespace SeasonReview
                     _dir = directory; _statePath = statePath; _save = d.SaveName; _start = d.CareerStart; _club = d.Club; _season = d.Season;
                     var links = Load(directory);
                     if (links.map.TryGetValue(Key(d.SaveName, d.CareerStart), out var primary) && !string.IsNullOrEmpty(primary)) d.Career = primary;
+                    var group = Key(d.Career, d.CareerStart);
+                    if (links.imported.TryGetValue(group, out var seasons) && seasons.Count > 0)
+                    {
+                        d.LinkMode = Mode(links.modes.TryGetValue(group, out var m) ? m : null);
+                        d.ImportedSeasons = new HashSet<string>(seasons, StringComparer.Ordinal);
+                        d.LinkMembers = links.map.Where(x => x.Value == d.Career && x.Key.EndsWith("\n" + d.CareerStart, StringComparison.Ordinal))
+                            .Select(x => x.Key.Substring(0, x.Key.Length - d.CareerStart.Length - 1)).Append(d.Career)
+                            .Where(n => n != d.SaveName).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+                    }
                     d.LinkCandidates = Candidates(links, d.SaveName, d.Career, d.CareerStart, d.Club);
                 }
             }
             catch (Exception e) { warn?.Invoke("Career links: " + e.Message); }
+        }
+
+        /// <summary>After the journal and the past seasons are read: what the seasons copied in from linked save names may
+        /// count for. Records always; the trophy room unless <see cref="Records"/>; badges, level and achievements only with
+        /// <see cref="Achievements"/>. Only in memory: the files keep everything, so the choice can change later.</summary>
+        public static void Shape(SeasonData d)
+        {
+            if (d?.ImportedSeasons == null || d.ImportedSeasons.Count == 0) return;
+            bool keepBadges = d.LinkMode == Achievements, keepTrophies = d.LinkMode != Records;
+            foreach (var j in d.CareerJournal)
+            {
+                if (j == null || !d.ImportedSeasons.Contains(j.Club + "|" + j.Season)) continue;
+                j.Imported = true;
+                if (!keepBadges) { j.BadgeScore = null; j.BestBadge = null; j.Legends = null; j.Golds = null; }
+                if (!keepTrophies) { j.Titles = new List<string>(); j.TitleIds = null; j.Champion = false; }
+            }
+            foreach (var p in d.PastSeasons)
+            {
+                if (p == null || !d.ImportedSeasons.Contains(d.Club + "|" + p.Season)) continue;
+                if (!keepBadges) { p.Badges = null; p.BadgeTiers = null; }
+                if (!keepTrophies) p.Titles = null;
+            }
         }
 
         /// <summary>The archive name a save writes to (its group's when linked). Never throws.</summary>
@@ -118,6 +161,13 @@ namespace SeasonReview
                         Save(_dir, links);
                         return "{\"ok\":true}";
                     }
+                    if (action == "mode")
+                    {
+                        string mode = doc.RootElement.TryGetProperty("mode", out var mm) ? Mode(mm.GetString()) : Trophies;
+                        links.modes[Key(links.map.TryGetValue(Key(_save, _start), out var g) ? g : _save, _start)] = mode;
+                        Save(_dir, links);
+                        return "{\"ok\":true,\"mode\":" + JsonSerializer.Serialize(mode) + "}";
+                    }
                     if (action == "decline")
                     {
                         foreach (var name in names) { var k = _save + "\n" + _start + "\n" + name; if (!links.declined.Contains(k)) links.declined.Add(k); }
@@ -138,16 +188,31 @@ namespace SeasonReview
                         string theirs = Group(name), top = Newest(name);
                         if (string.CompareOrdinal(top, best) >= 0 && theirs != mine) { primary = theirs; best = top; }
                     }
+                    string linkMode = Mode(doc.RootElement.TryGetProperty("mode", out var lm) ? lm.GetString() : null);
                     var moved = new List<string>();
+                    var importedNow = new HashSet<string>(StringComparer.Ordinal);
                     foreach (var name in names.Append(_save).Distinct())
                     {
                         string from = Group(name);
                         // Everyone who pointed at the old group name follows it.
                         foreach (var k in links.map.Where(x => x.Value == from).Select(x => x.Key).ToList()) links.map[k] = primary;
                         if (name != primary) links.map[Key(name, _start)] = primary; else links.map.Remove(Key(name, _start));
-                        if (from != primary && !moved.Contains(from)) { moved.Add(from); Migrate(from, primary, members, warn); }
-                        if (name != from && name != primary && !moved.Contains(name)) { moved.Add(name); Migrate(name, primary, members, warn); }
+                        if (from != primary && !moved.Contains(from))
+                        {
+                            moved.Add(from);
+                            importedNow.UnionWith(Migrate(from, primary, members, warn));
+                            // What the old group had imported, and its choice, follow it.
+                            if (links.imported.TryGetValue(Key(from, _start), out var had)) { importedNow.UnionWith(had); links.imported.Remove(Key(from, _start)); }
+                            links.modes.Remove(Key(from, _start));
+                        }
+                        if (name != from && name != primary && !moved.Contains(name)) { moved.Add(name); importedNow.UnionWith(Migrate(name, primary, members, warn)); }
                     }
+                    var pk = Key(primary, _start);
+                    if (!links.imported.TryGetValue(pk, out var list)) links.imported[pk] = list = new List<string>();
+                    // A season the primary name played itself is its own, not imported.
+                    var own = members.TryGetValue(primary, out var pm) ? new HashSet<string>(pm.seasons.Select(x => x.Club + "|" + x.Season), StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var k in importedNow.Where(k => !own.Contains(k) && !list.Contains(k)).OrderBy(k => k, StringComparer.Ordinal)) list.Add(k);
+                    links.modes[pk] = linkMode;
                     Save(_dir, links);
                     return "{\"ok\":true,\"primary\":" + JsonSerializer.Serialize(primary) + ",\"copied\":" + moved.Count + "}";
                 }
@@ -161,7 +226,7 @@ namespace SeasonReview
 
         /// <summary>Copies one name's archive into the group's (season files, players, positions, finances, past records,
         /// journal lines, report pages). Never over a file the group already has.</summary>
-        private static void Migrate(string from, string to, Dictionary<string, Member> members, Action<string> warn)
+        private static HashSet<string> Migrate(string from, string to, Dictionary<string, Member> members, Action<string> warn)
         {
             var seasons = new HashSet<(string, string)>();
             if (members.TryGetValue(from, out var m)) foreach (var s in m.seasons) seasons.Add(s);
@@ -195,6 +260,7 @@ namespace SeasonReview
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { warn?.Invoke("Career link: report pages not copied: " + e.Message); }
             warn?.Invoke($"Career link: {seasons.Count} seasons of \"{from}\" joined \"{to}\" ({copied} files copied).");
+            return new HashSet<string>(seasons.Select(x => x.Item1 + "|" + x.Item2), StringComparer.Ordinal);
         }
 
         private static LinkFile Load(string directory)

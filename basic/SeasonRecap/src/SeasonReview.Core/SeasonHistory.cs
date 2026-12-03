@@ -73,6 +73,8 @@ namespace SeasonReview
         public string BestBadge { get; set; }
         public int? Legends { get; set; }
         public int? Golds { get; set; }
+        /// <summary>v5.20 (#34): copied in from a linked save name (in memory only).</summary>
+        [System.Text.Json.Serialization.JsonIgnore] public bool Imported { get; set; }
     }
 
     /// <summary>An achievement set as a goal for the next season, with the tier to reach (0 bronze … 3 legend).</summary>

@@ -626,11 +626,28 @@
   // 야고비 offers to link them; once linked, every name of the career reads and writes one archive (seasons, reports,
   // chronicle). Y코인 · 팬클럽 · 메모 stay with each save. Nothing is linked without the person's yes.
   var linkLater = {};
-  function linkPost(action, names, done) {
-    fetch('/api/career-link', { method: 'POST', cache: 'no-store', body: JSON.stringify({ action: action, names: names || [] }) })
+  function linkPost(action, names, done, mode) {
+    fetch('/api/career-link', { method: 'POST', cache: 'no-store', body: JSON.stringify({ action: action, names: names || [], mode: mode || undefined }) })
       .then(function (r) { return r.json(); }).then(function (j) { done(j || {}); }).catch(function () { done({ ok: false }); });
   }
+  // jacob (12-03): the person picks what a link brings. ① 기록 + 트로피 (기본) ② 업적까지 (달성 표시만, Y코인 없음) ③ 기록만.
+  var LINK_MODES = [['trophies', '🏆 기록 + 트로피', '시즌 결산 · 연대기 · 레전드 + 트로피 룸. 업적 · 감독 레벨 · Y코인은 처음부터', '추천'],
+    ['achievements', '🏅 업적까지', '트로피 룸 + 업적 · 감독 레벨도 이어서. 달성 표시만, Y코인은 안 줘요', ''],
+    ['records', '📚 기록만', '시즌 결산 · 연대기 · 레전드 · 이적만. 트로피 · 업적은 처음부터', '']];
+  function linkModeName(m) { var x = LINK_MODES.filter(function (k) { return k[0] === m; })[0] || LINK_MODES[0]; return x[1]; }
+  function linkModes(attr, cur) {
+    return '<div class="lk-modes">' + LINK_MODES.map(function (m) {
+      return '<button type="button" ' + attr + '="' + m[0] + '" class="lk-mode' + (cur === m[0] ? ' on' : '') + '"><b>' + m[1] + (m[3] ? ' <em>' + m[3] + '</em>' : '') + '</b><small>' + m[2] + '</small></button>';
+    }).join('') + '</div>';
+  }
   function linkNm(n) { return String(n || '').replace(/^"\s*|\s*"$/g, ''); }
+  function linkSetMode(mode, done) {
+    linkPost('mode', [], function (j) {
+      if (j.ok) toast('🔗', '연동 방식: ' + linkModeName(j.mode || mode), '다음 갱신(몇 초)부터 트로피 룸 · 업적에 반영돼요. Y코인은 바뀌지 않아요.', false);
+      else toast('🔗', '바꾸지 못했어요', j.error || '잠시 뒤 다시 눌러 주세요.', false);
+      done && done(!!j.ok);
+    }, mode);
+  }
   function linkCard(d, banner) {
     var L = d.careerLink, el = $('linkCard');
     if (el) el.remove();
@@ -638,28 +655,48 @@
     var seenKey = 'yagobi.linkseen.' + (L.save || '') + '>' + (L.linked || '');
     var seen = false; try { seen = localStorage.getItem(seenKey) === '1'; } catch (e) { }
     var cands = (L.candidates || []).filter(function (c) { return !linkLater[c.name]; });
-    var html = '';
-    if (cands.length) {
+    var html = '', picking = linkCard.picking;
+    if (picking && cands.length) {
+      var who = picking === '*' ? cands.map(function (c) { return linkNm(c.name); }).join(', ') : linkNm(picking);
+      html = '<b>🔗 어떻게 연결할까요?</b><span>' + esc(who) + ' → 지금 세이브. 나중에 설정 › AI · 단축키 · 상점 › 연결된 커리어에서 바꿀 수 있어요. Y코인은 어느 쪽이든 안 생겨요.</span>'
+        + linkModes('data-lkmode', '') + '<div class="lk-row"><button type="button" class="lk-2" data-lk="back">취소</button></div>';
+    } else if (cands.length) {
       html = '<b>🔗 같은 커리어의 다른 세이브가 있어요</b><span>시작일과 클럽이 같은 결산 기록이에요. 연결하면 시즌 결산 · 연대기 · 레전드가 한 커리어로 합쳐져요. '
-        + '업적 · Y코인 · 팬클럽은 지금 세이브 그대로예요.</span><div class="lk-list">'
+        + '트로피 · 업적을 어디까지 이어갈지는 다음 단계에서 골라요. Y코인 · 팬클럽은 지금 세이브 그대로예요.</span><div class="lk-list">'
         + cands.map(function (c) {
           return '<div class="lk-row"><span class="lk-nm">' + esc(linkNm(c.name)) + '</span><span class="lk-meta">' + esc(c.clubs || '') + ' · '
             + esc(c.first === c.last ? c.first || '' : (c.first || '') + ' ~ ' + (c.last || '')) + ' · 시즌 ' + (c.n || 0) + '개</span>'
-            + '<button type="button" data-lk="link" data-nm="' + esc(c.name) + '">연결</button>'
+            + '<button type="button" data-lk="pick" data-nm="' + esc(c.name) + '">연결</button>'
             + '<button type="button" class="lk-2" data-lk="decline" data-nm="' + esc(c.name) + '">다른 커리어</button>'
             + '<button type="button" class="lk-2" data-lk="later" data-nm="' + esc(c.name) + '">나중에</button></div>';
-        }).join('') + '</div>';
-    } else if (L.linked && !seen) {
-      html = '<b>🔗 연결된 커리어</b><span>이 세이브(' + esc(L.save) + ')의 기록은 「' + esc(L.linked) + '」 아카이브에 함께 저장돼요.</span>'
-        + '<div class="lk-list"><div class="lk-row"><button type="button" class="lk-2" data-lk="unlink">연결 해제</button>'
-        + '<button type="button" data-lk="ok">확인</button></div></div>';
+        }).join('') + (cands.length >= 2 ? '<div class="lk-row"><button type="button" data-lk="pick" data-nm="*">' + cands.length + '개 모두 연결</button></div>' : '') + '</div>';
+    } else if ((L.linked || L.mode) && !seen) {
+      html = '<b>🔗 연결된 커리어 · ' + esc(linkModeName(L.mode)) + '</b><span>' + (L.linked ? '이 세이브(' + esc(linkNm(L.save)) + ')의 기록은 「' + esc(linkNm(L.linked)) + '」 아카이브에 함께 저장돼요.' : '다른 세이브 ' + (L.imported || 0) + '시즌의 기록을 이어받았어요.')
+        + ' 연동 방식은 설정에서도 바꿀 수 있어요.</span>' + linkModes('data-lkset', L.mode || 'trophies')
+        + '<div class="lk-row">' + (L.linked ? '<button type="button" class="lk-2" data-lk="unlink">연결 해제</button>' : '') + '<button type="button" data-lk="ok">확인</button></div>';
     }
     if (!html) return;
     el = document.createElement('div'); el.id = 'linkCard'; el.className = 'lk-card'; el.innerHTML = html;
     banner.hidden = false; banner.appendChild(el);
     el.onclick = function (ev) {
+      var ms = ev.target.closest && ev.target.closest('[data-lkmode],[data-lkset]');
+      if (ms) {
+        var mode = ms.getAttribute('data-lkmode') || ms.getAttribute('data-lkset');
+        if (ms.hasAttribute('data-lkset')) { linkSetMode(mode, function (ok) { if (ok) { L.mode = mode; linkCard(d, banner); } }); return; }
+        var names = linkCard.picking === '*' ? cands.map(function (c) { return c.name; }) : [linkCard.picking];
+        ms.disabled = true; linkCard.picking = null;
+        linkPost('link', names, function (j) {
+          if (!j.ok) { toast('🔗', '연결하지 못했어요', j.error || '잠시 뒤 다시 눌러 주세요.', false); linkCard(d, banner); return; }
+          toast('🔗', '커리어를 연결했어요 · ' + linkModeName(mode), '「' + linkNm(j.primary) + '」 아카이브로 합쳤어요. 몇 초 뒤 반영돼요.', false);
+          L.candidates = (L.candidates || []).filter(function (c) { return names.indexOf(c.name) < 0; }); L.mode = mode;
+          linkCard(d, banner);
+        }, mode);
+        return;
+      }
       var b = ev.target.closest && ev.target.closest('[data-lk]'); if (!b) return;
       var act = b.getAttribute('data-lk'), nm = b.getAttribute('data-nm');
+      if (act === 'pick') { linkCard.picking = nm; linkCard(d, banner); return; }
+      if (act === 'back') { linkCard.picking = null; linkCard(d, banner); return; }
       if (act === 'later') { linkLater[nm] = 1; linkCard(d, banner); return; }
       if (act === 'ok') { try { localStorage.setItem(seenKey, '1'); } catch (e) { } el.remove(); return; }
       b.disabled = true;
@@ -2754,7 +2791,10 @@
         '<div class="st-grid">' + link('data-aisetup=""', '🤖', 'AI 고르기', '<span class="st-ai">Claude · ChatGPT · Gemini · 로컬 AI 중 내가 쓰는 AI</span>')
         + link('data-stkeys="1"', '⌨️', '단축키 바꾸기', '위치 조정 ' + esc(hk.move) + ' · 잠깐 숨기기 ' + esc(hk.hide) + ' · 메뉴 키 · 게임 안 키')
         + (shopOk ? tog('data-shall="1"', shopAll, '🪙', 'Y코인 · 상점을 모든 세이브에서 같이', '켜면 산 것과 Y코인이 새 세이브까지 같이 쓰여요 · 끄면 세이브마다 따로 (기본)') : '')
-        + link('data-stbackup="1"', '💾', '기록 백업 · 다른 PC로', '카드 · 기록실 · 업적 · 설정을 파일 하나로') + '</div>')
+        + link('data-stbackup="1"', '💾', '기록 백업 · 다른 PC로', '카드 · 기록실 · 업적 · 설정을 파일 하나로') + '</div>'
+        + (function () { var L = state.data && state.data.careerLink; if (!L || !(L.linked || L.mode)) return '';
+          return '<div class="st-grid st-opts">' + opt('🔗 연결된 커리어', (L.linked ? '「' + esc(linkNm(L.linked)) + '」와 한 커리어 · ' : '') + '이어받은 시즌 ' + (L.imported || 0) + '개 · Y코인은 세이브마다 따로', seg('data-stlk', LINK_MODES.map(function (m) { return [m[0], m[1]]; }), L.mode || 'trophies'), 'st-wide')
+            + (L.linked ? link('data-stlkun="1"', '✂️', '커리어 연결 해제', '이 세이브는 다음 갱신부터 자기 이름의 기록을 써요 · 합쳐진 기록은 그대로 남아요') : '') + '</div>'; })())
       + sec('lab', '🧪', '실험 기능', '아직 다듬는 중 · 다음 업데이트에서 정식으로',
         '<div class="st-grid">' + tog('data-nslab="1"', labOn(), '🧪', '경기 중 야고비에서 FM 조작', '교체 · 전술판 · 하프타임 팝업, 창 자동 전환 · 기본 꺼짐 · 다음 경기부터 적용돼요')
         + tog('data-nssw="1"', labOn() && winSwOn(), '🔁', '경기 중 FM ↔ 야고비 창 자동 전환', '3D 장면은 FM, 장면 사이와 하프타임은 야고비가 앞으로 · "FM 화면 보기"를 누르면 다음 장면까지 FM 그대로', ' st-dep' + (labOn() ? '' : ' st-off'))
@@ -2861,6 +2901,9 @@
       }
       var ym = e.target.closest('[data-nsysm]');
       if (ym) { try { localStorage.setItem('yagobi.ysmode', ym.getAttribute('data-nsysm')); } catch (er) { } ysModeApply(); [].forEach.call(ov.querySelectorAll('[data-nsysm]'), function (b0) { b0.classList.toggle('on', b0 === ym); }); toast('🧮', ysMode() ? '평점을 하나로 보여줘요 (Yagobi Stat 모드)' : 'FM 평점과 야고비 점수를 따로 보여줘요'); try { render(false, false); } catch (er) { } return; }
+      var lk = e.target.closest('[data-stlk]');
+      if (lk) { var lm = lk.getAttribute('data-stlk'); linkSetMode(lm, function (ok) { if (!ok) return; [].forEach.call(ov.querySelectorAll('[data-stlk]'), function (b0) { b0.classList.toggle('on', b0 === lk); }); if (state.data.careerLink) state.data.careerLink.mode = lm; }); return; }
+      if (e.target.closest('[data-stlkun]')) { linkPost('unlink', [], function (j) { toast('🔗', j.ok ? '연결을 해제했어요' : '해제하지 못했어요', j.ok ? '이 세이브는 다음 갱신부터 자기 이름의 기록을 써요.' : '잠시 뒤 다시 눌러 주세요.', false); }); return; }
       var cp = e.target.closest('[data-nscapa]');
       if (cp) { var mo = cp.getAttribute('data-nscapa'); fetch('/api/capa?mode=' + mo, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { capaShow(j); toast('🔍', j.mode === 'off' ? 'CA/PA를 껐어요' : j.mode === 'ca' ? 'CA를 보여줘요' : 'CA·PA를 보여줘요', j.mode === 'off' ? '숨겨진 능력은 다시 읽지 않아요.' : '다음 갱신(몇 초)부터 스쿼드 표에 나와요.', false); }).catch(function () { }); return; }
       var ig = e.target.closest('[data-nsingame]');
@@ -5025,11 +5068,19 @@
     });
     if (changed) saveJson(yAchKey(d), got);
   }
+  // ② 업적까지: Yagobi achievements earned in the linked save names count as earned here (shown 🔗, no pop-up, no Y코인).
+  function yLinked(d) {
+    var L = d.careerLink, out = {}; if (!L || L.mode !== 'achievements' || !d.career) return out;
+    var start = d.career.slice(d.career.lastIndexOf('|') + 1);
+    (L.members || []).forEach(function (nm) { var g = loadJson('yagobi.yachc.' + nm + '|' + start, null) || {}; Object.keys(g).forEach(function (id) { if (!out[id]) out[id] = g[id]; }); });
+    return out;
+  }
   function yAchCard(d) {
-    var got = yEarned(d), n = Object.keys(got).length;
+    var own = yEarned(d), lk = yLinked(d), got = {}; Object.keys(lk).forEach(function (k) { got[k] = lk[k]; }); Object.keys(own).forEach(function (k) { got[k] = own[k]; });
+    var n = Object.keys(got).length;
     return '<div class="card yach"><h3>Yagobi 업적<small>' + n + ' / ' + yAch.length + ' · 숨겨진 업적은 달성하면 공개</small></h3><div class="badges">' + yAch.map(function (a) {
       var on = !!got[a.id], hide = a.hidden && !on;
-      return '<div class="badge ' + (on ? a.tier : 'locked') + '"><span class="c">' + esc(a.cat) + (on && typeof got[a.id] === 'string' ? ' · ' + ymd(got[a.id]) : '') + '</span><b>' + (hide ? '???' : esc(a.name)) + '</b><p>' + (hide ? '숨겨진 업적이에요. 조건은 달성하면 공개돼요.' : esc(a.how)) + '</p></div>';
+      return '<div class="badge ' + (on ? a.tier : 'locked') + '"><span class="c">' + esc(a.cat) + (on && typeof got[a.id] === 'string' ? ' · ' + ymd(got[a.id]) : '') + (on && !own[a.id] ? ' · 🔗 연결된 세이브' : '') + '</span><b>' + (hide ? '???' : esc(a.name)) + '</b><p>' + (hide ? '숨겨진 업적이에요. 조건은 달성하면 공개돼요.' : esc(a.how)) + '</p></div>';
     }).join('') + '</div></div>';
   }
 

@@ -1282,6 +1282,7 @@ namespace SeasonReview
             SeasonHistory.ReadPastSeasons(data, folder, Warn);
             SeasonHistory.ReadPlayerHistory(data, folder, Warn);
             SeasonHistory.ReadJournal(data, folder, Warn);
+            CareerLinks.Shape(data); // v5.20 (#34): what linked saves' seasons count for
         }
 
         /// <summary>Calendar year a season starts in: "2026/27" and "2026" both give 2026.</summary>

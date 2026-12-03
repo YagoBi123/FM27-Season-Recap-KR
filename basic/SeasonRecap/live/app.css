@@ -9051,3 +9051,12 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .banner .lk-row button { padding: 5px 12px; font-size: 13px; }
 .banner .lk-row button:first-of-type { margin-left: auto; }
 .banner .lk-row .lk-2 { margin-left: 0; background: transparent; color: var(--text, inherit); border: 1px solid var(--line); font-weight: 600; }
+/* v5.20 (#34) 연결 연동 방식 고르기 */
+.banner .lk-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.banner .lk-modes .lk-mode { margin: 0; display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .03); color: inherit; font-weight: 600; }
+.banner .lk-modes .lk-mode b { font-size: 14px; }
+.banner .lk-modes .lk-mode b em { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 99px; background: var(--acc); color: var(--on-acc); margin-left: 4px; }
+.banner .lk-modes .lk-mode small { color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.35; }
+.banner .lk-modes .lk-mode:hover, .banner .lk-modes .lk-mode.on { border-color: var(--acc); background: rgba(var(--ov, 255, 255, 255), .07); }
+.banner .lk-card > .lk-row { margin-top: 8px; }
+@media (max-width: 900px) { .banner .lk-modes { grid-template-columns: 1fr; } }

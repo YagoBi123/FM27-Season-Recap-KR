@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -68,6 +69,52 @@ namespace SeasonReview.Tests
                 var declined = new SeasonData { Career = "\"Kim - Bradford (old)\"", CareerStart = start, Club = "Bradford", Season = "2026/27" };
                 CareerLinks.Apply(dir, state, declined, _ => { });
                 Assert.Empty(declined.LinkCandidates);
+            }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
+        [Theory]
+        [InlineData("trophies", true, false)]
+        [InlineData("achievements", true, true)]
+        [InlineData("records", false, false)]
+        public void TheLinkModeDecidesWhatImportedSeasonsCountFor(string mode, bool trophies, bool badges)
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-linkmode-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(dir);
+                const string start = "2026-07-01";
+                var state = Path.Combine(dir, "reported.txt");
+                File.WriteAllLines(state, new[] { "\"New\"|" + start + "|Hull|Championship|2028/29", "\"Old\"|" + start + "|Hull|League One|2026/27" });
+                var d = new SeasonData { Career = "\"New\"", CareerStart = start, Club = "Hull", Season = "2029/30" };
+                CareerLinks.Apply(dir, state, d, _ => { });
+                using (var reply = JsonDocument.Parse(CareerLinks.Act("{\"action\":\"link\",\"mode\":\"" + mode + "\",\"names\":[\"\\\"Old\\\"\"]}", _ => { })))
+                    Assert.True(reply.RootElement.GetProperty("ok").GetBoolean());
+
+                var again = new SeasonData { Career = "\"New\"", CareerStart = start, Club = "Hull", Season = "2029/30" };
+                CareerLinks.Apply(dir, state, again, _ => { });
+                Assert.Equal(mode, again.LinkMode);
+                Assert.Contains("Hull|2026/27", again.ImportedSeasons);
+                Assert.DoesNotContain("Hull|2028/29", again.ImportedSeasons); // the primary's own season
+                Assert.Equal(new[] { "\"Old\"" }, again.LinkMembers);
+                again.CareerJournal = new List<JournalEntry>
+                {
+                    new JournalEntry { Season = "2026/27", Club = "Hull", Titles = new List<string> { "League One" }, Champion = true, BadgeScore = 40, BestBadge = "x" },
+                    new JournalEntry { Season = "2028/29", Club = "Hull", Titles = new List<string> { "Cup" }, BadgeScore = 30 },
+                };
+                CareerLinks.Shape(again);
+                var old = again.CareerJournal[0];
+                Assert.True(old.Imported);
+                Assert.Equal(trophies, old.Titles.Count == 1 && old.Champion);
+                Assert.Equal(badges, old.BadgeScore == 40);
+                Assert.Equal(30, again.CareerJournal[1].BadgeScore); // own seasons are never touched
+                Assert.Single(again.CareerJournal[1].Titles);
+
+                // Changed later: the next read follows it.
+                CareerLinks.Act("{\"action\":\"mode\",\"mode\":\"records\"}", _ => { });
+                var later = new SeasonData { Career = "\"New\"", CareerStart = start, Club = "Hull", Season = "2029/30" };
+                CareerLinks.Apply(dir, state, later, _ => { });
+                Assert.Equal("records", later.LinkMode);
             }
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
         }

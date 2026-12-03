@@ -713,7 +713,7 @@ namespace SeasonReview
             public int? trophyTotal;
             /// <summary>v5.20: an older save of this career (archive visit): record only, no achievements or Y코인.</summary>
             public bool archive;
-            internal sealed class CareerLinkInfo { public string save, linked; public List<CareerLinks.Candidate> candidates; }
+            internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
             /// <summary>v5.20 (#34): {save, linked, candidates} for the "same career under another save name" card.</summary>
             public CareerLinkInfo careerLink;
             public string latestSeason;
@@ -1556,8 +1556,12 @@ namespace SeasonReview
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
-            if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName))
-                snap.careerLink = new Snap.CareerLinkInfo { save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates };
+            if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
+                snap.careerLink = new Snap.CareerLinkInfo
+                {
+                    save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates,
+                    mode = d.LinkMode, imported = d.ImportedSeasons?.Count ?? 0, members = d.LinkMembers,
+                };
             Try(() =>
             {
                 var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();

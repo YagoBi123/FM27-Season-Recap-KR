@@ -189,6 +189,12 @@ namespace SeasonReview
         public string SaveName;
         /// <summary>v5.20 (#34): archives under other save names that look like this career (same start and club).</summary>
         public List<CareerLinks.Candidate> LinkCandidates;
+        /// <summary>v5.20 (#34): what the seasons copied in from linked save names count for (CareerLinks modes); null when none.</summary>
+        public string LinkMode;
+        /// <summary>v5.20 (#34): "club|season" of the seasons copied in from linked save names.</summary>
+        public HashSet<string> ImportedSeasons;
+        /// <summary>v5.20 (#34): the group's other save names (the page shows their Yagobi achievements in the achievements mode).</summary>
+        public List<string> LinkMembers;
         /// <summary>Country of the league (or of the club), when the game gives it.</summary>
         public string Nation;
         public bool SeasonComplete;
