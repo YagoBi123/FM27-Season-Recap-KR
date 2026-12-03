@@ -9105,3 +9105,76 @@ html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animat
 .bxv-f:not(.scr) .bx-em img { width: 56px !important; height: 56px !important; }
 @media (max-width: 760px) { .bx:not(.scr) .bx-em img { width: 40px !important; height: 40px !important; } }
 @media (max-width: 1799px) { .bxv-e:not(.scr) .bx-em { width: 56px !important; } .bxv-e:not(.scr) .bx-em img { width: 52px !important; height: 52px !important; } .bxv-e:not(.scr) { --crs: 54px; } }
+/* v5.20: 📼 야고비 연결 이전 기록 (the game's own history, read once; never counted for achievements) */
+.pre-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--muted); font-style: normal; }
+.ch-yr .pre-tag { display: block; margin-top: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--ov, 255, 255, 255), .06); width: max-content; }
+.ch-s.pre { opacity: .88; }
+.ch-s.pre { border-style: dashed; }
+.pre-card { margin-top: 12px; }
+.pre-card h3 small { font-weight: 600; }
+.pre-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+@media (max-width: 900px) { .pre-list { grid-template-columns: minmax(0, 1fr); } }
+.pre-row { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px dashed var(--line); background: rgba(var(--ov, 255, 255, 255), .02); cursor: default; }
+.pre-row[data-lgp] { cursor: pointer; }
+.pre-row[data-lgp]:hover { border-color: var(--muted); }
+.pre-who, .pre-club { display: flex; flex-direction: column; min-width: 0; }
+.pre-club { flex-direction: row; align-items: center; gap: 5px; }
+.pre-club i { font-style: normal; color: var(--muted); }
+.pre-who b, .pre-club small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pre-who small, .pre-us small, .pre-now small { color: var(--muted); font-size: 11.5px; }
+.pre-us { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.pre-now { font-size: 12px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.pre-fms { display: flex; flex-wrap: wrap; gap: 6px; }
+.pre-fm { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; }
+.pre-fm.leg { border-color: rgba(240, 178, 60, .5); }
+.banner .arch-bn { border: 1px dashed var(--line); background: rgba(var(--ov, 255, 255, 255), .03); }
+.banner .arch-bn span { color: var(--muted); font-size: 13px; }
+.banner .arch-bn b { white-space: nowrap; }
+
+/* v5.20 (#34) 같은 커리어의 다른 세이브 연결 */
+.banner .lk-card { display: block; margin-top: 8px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .03); }
+.banner .lk-card > span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.banner .lk-list { display: grid; gap: 6px; margin-top: 8px; }
+.banner .lk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.banner .lk-nm { font-weight: 800; }
+.banner .lk-meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.banner .lk-row button { padding: 5px 12px; font-size: 13px; }
+.banner .lk-row button:first-of-type { margin-left: auto; }
+.banner .lk-row .lk-2 { margin-left: 0; background: transparent; color: var(--text, inherit); border: 1px solid var(--line); font-weight: 600; }
+/* v5.20 (#34) 연결 연동 방식 고르기 */
+.banner .lk-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.banner .lk-modes .lk-mode { margin: 0; display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .03); color: inherit; font-weight: 600; }
+.banner .lk-modes .lk-mode b { font-size: 14px; }
+.banner .lk-modes .lk-mode b em { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 99px; background: var(--acc); color: var(--on-acc); margin-left: 4px; }
+.banner .lk-modes .lk-mode small { color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.35; }
+.banner .lk-modes .lk-mode:hover, .banner .lk-modes .lk-mode.on { border-color: var(--acc); background: rgba(var(--ov, 255, 255, 255), .07); }
+.banner .lk-card > .lk-row { margin-top: 8px; }
+@media (max-width: 900px) { .banner .lk-modes { grid-template-columns: 1fr; } }
+/* v5.20 지난 기록: 확인 요약 · 설명 */
+.banner .lk-info { margin-left: 8px !important; padding: 2px 9px !important; font-size: 12px !important; font-weight: 600 !important; background: transparent !important; color: var(--muted) !important; border: 1px solid var(--line) !important; border-radius: 99px !important; vertical-align: middle; }
+.banner .lk-info:hover { color: inherit !important; border-color: var(--acc) !important; }
+.banner .lk-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.banner .lk-sum > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: rgba(var(--ov, 255, 255, 255), .03); }
+.banner .lk-sum h5 { margin: 0 0 6px; font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+.banner .lk-sum ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
+.banner .lk-sum li.ok { color: #4ade80; } .banner .lk-sum li.no { color: var(--muted); } .banner .lk-sum li.to { margin-top: 2px; }
+.banner .lk-sum li b { color: var(--text, #fff); }
+@media (max-width: 900px) { .banner .lk-sum { grid-template-columns: 1fr; } }
+.arch-help { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.arch-help .ah-case { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: rgba(var(--ov, 255, 255, 255), .03); font-size: 13px; line-height: 1.5; }
+.arch-help .ah-case > b { display: block; margin-bottom: 4px; font-size: 14px; }
+.arch-help .ah-case p { margin: 4px 0 0; color: var(--muted); } .arch-help .ah-case p b { color: var(--text, inherit); }
+.arch-help .ah-foot { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 900px) { .arch-help { grid-template-columns: 1fr; } }
+.st-opt.st-dim { opacity: .7; }
+.banner .lk-card > .lk-row { justify-content: flex-end; }
+.banner .lk-card > .lk-row button { margin-left: 0 !important; }
+.banner .lk-sum b { font-size: inherit; }
+/* v5.20 레전드관 최고 등급 = 신화 (상점 신화와 같은 프리즘 톤) */
+.lg-card.t-myth { background: linear-gradient(160deg, rgba(167, 139, 250, .22), rgba(56, 189, 248, .08) 45%, transparent 70%), var(--panel); border-color: rgba(196, 181, 253, .7); box-shadow: 0 0 0 1px rgba(244, 114, 182, .25), 0 0 18px rgba(167, 139, 250, .25); }
+.lg-card.t-myth::before { background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #34d399, #fbbf24); }
+.t-myth .lg-tier, .lg-tier.t-myth { background: linear-gradient(90deg, #f9a8d4, #c4b5fd, #7dd3fc, #86efac, #fde68a); color: #1e1033; }
+.t-legend .lg-tier, .lg-tier.t-legend { background: #f3d77a; color: #3a2a00; }
+.lg-card.t-legend { border-color: rgba(243, 215, 122, .5); }
+.lg-card.t-legend::before { background: linear-gradient(90deg, #f3d77a, #c99a2e); }
+.lg-card.t-legend { background: linear-gradient(160deg, rgba(243, 215, 122, .18), transparent 60%), var(--panel); }
