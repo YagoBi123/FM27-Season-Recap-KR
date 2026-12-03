@@ -54,7 +54,25 @@ namespace SeasonReview.Tests
                 };
                 Assert.StartsWith("past squad read: 1 players (1 with history), 1 job seasons, 1 league seasons", PastRecords.Take(squad, _ => { }));
 
-                // 2) One past year of transfers.
+                // 2) v5.23 career timeline: the game's career milestones of the first team (answered here by the form with contexts).
+                Assert.NotNull(PastRecords.NextSpec());
+                var miles = new GameRecord();
+                var mp = Record(("Name", "Kim Jae"), (MatchLineups.PersonId, "1234"));
+                var withCtx = new GameRecord();
+                var yearRow = new GameRecord();
+                yearRow.Lists[PastRecords.MileRowsKey] = new List<GameRecord>
+                {
+                    Record(("MilestoneDate", "2029-08-12"), ("MilestoneString", "Bradford 데뷔"), ("MilestoneClub.Team.Name", "Bradford"), ("MilestoneCategory", "Landmark")),
+                    Record(("MilestoneDate", "2029-07-01"), ("MilestoneString", "Bradford로 이적"), ("MilestoneSubstring", "£2.5M"), ("MilestoneIsTransfer", "True"), ("MilestoneSecondClub.Team.Name", "Leeds")),
+                    Record(("MilestoneDate", "2029-08-12"), ("MilestoneString", "Bradford 데뷔"), ("MilestoneClub.Team.Name", "Bradford")), // twice: kept once
+                };
+                withCtx.Lists[PastRecords.MileYearsKey] = new List<GameRecord> { yearRow };
+                mp.Lists[PastRecords.MilesCtxKey] = new List<GameRecord> { withCtx };
+                mp.Lists[PastRecords.MileSumKey] = new List<GameRecord> { Record(("MilestoneHonoursCount", "3"), ("MilestoneAwardCount", "1"), ("MilestoneTransfersCount", "2"), ("MilestoneTotalCount", "9")) };
+                miles.Lists[PastRecords.MilesSquadKey] = new List<GameRecord> { mp };
+                Assert.StartsWith("past milestones read: 1 players, 1 with milestones (2 rows), 1 with a summary", PastRecords.Take(miles, _ => { }));
+
+                // 3) One past year of transfers.
                 Assert.NotNull(PastRecords.NextSpec());
                 var year = new GameRecord();
                 var team = new GameRecord();
@@ -74,6 +92,15 @@ namespace SeasonReview.Tests
                 var seasons = kim.GetProperty("s").EnumerateArray().ToList();
                 Assert.Equal(2, seasons.Count); // Leeds and this season left out
                 Assert.Equal(34, seasons[0][2].GetInt32()); // "30 (4)" = 34 appearances
+                // Every club for the timeline (Leeds too, and this season), oldest first; the milestones by date; the summary.
+                var all = kim.GetProperty("c").EnumerateArray().ToList();
+                Assert.Equal(4, all.Count);
+                Assert.Equal("Leeds", all[0][2].GetString());
+                var ms = kim.GetProperty("m").EnumerateArray().ToList();
+                Assert.Equal(2, ms.Count);
+                Assert.Equal("2029-07-01", ms[0][0].GetString());
+                Assert.Equal(1, ms[0][6].GetInt32()); // a transfer
+                Assert.Equal(3, kim.GetProperty("h")[0].GetInt32());
                 var star = root.GetProperty("players").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "Old Star");
                 Assert.Single(star.GetProperty("s").EnumerateArray());
                 Assert.Equal(2, root.GetProperty("deals").GetArrayLength());
@@ -104,6 +131,32 @@ namespace SeasonReview.Tests
             }
             finally { PastRecords.ResetSlow(); try { Directory.Delete(dir, true); } catch (Exception) { } }
         }
+
+        [Fact]
+        public void ASlowMilestonesReadTurnsOnlyMilestonesOff()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-slowm-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                PastRecords.Note(dir, new SeasonData { Club = "Hull", Season = "2030/31", Career = "SlowM", CareerStart = "2026-07-01" }, _ => { });
+                Assert.NotNull(PastRecords.NextSpec());
+                PastRecords.Take(new GameRecord(), _ => { }); // the squad
+                Assert.NotNull(PastRecords.NextSpec());        // the milestones
+                PastRecords.StartedAgo(PastRecords.SlowLimit + TimeSpan.FromSeconds(1));
+                string warned = null;
+                PastRecords.Take(new GameRecord(), m => warned = m);
+                Assert.False(PastRecords.SlowOff);
+                Assert.Contains("milestone reads are off", warned);
+            }
+            finally { PastRecords.ResetSlow(); try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
+        [Theory]
+        [InlineData("Loan", true)]
+        [InlineData("임대", true)]
+        [InlineData("£2.5M", false)]
+        [InlineData(null, false)]
+        public void LoansAreSeenInTheFeeColumn(string raw, bool loan) => Assert.Equal(loan, PastRecords.IsLoan(raw));
 
         [Theory]
         [InlineData("34", 34)]
