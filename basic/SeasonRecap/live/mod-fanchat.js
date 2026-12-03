@@ -30,7 +30,7 @@
   function chips(word, cls) { return '<span class="fc-ch ' + (cls || '') + '">' + Array.prototype.map.call(String(word), function (c) { return c === ' ' ? '' : '<i>' + esc(c) + '</i>'; }).join('') + '</span>'; }
   function hasB(w) { w = String(w || ''); var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 !== 0 : /([lmn]|ng|[013678])$/i.test(w); }
   // {o|가} → 밀월이 / 찰턴이…: the particle that fits the word's last sound
-  var JOS = { '가': ['이', '가'], '이': ['이', '가'], '를': ['을', '를'], '을': ['을', '를'], '는': ['은', '는'], '은': ['은', '는'], '와': ['과', '와'], '과': ['과', '와'], '아': ['아', '야'], '이도': ['이도', '도'], '이랑': ['이랑', '랑'] };
+  var JOS = { '가': ['이', '가'], '이': ['이', '가'], '를': ['을', '를'], '을': ['을', '를'], '는': ['은', '는'], '은': ['은', '는'], '와': ['과', '와'], '과': ['과', '와'], '아': ['아', '야'], '이도': ['이도', '도'], '이랑': ['이랑', '랑'], '이었으면': ['이었으면', '였으면'] };
   // 🪙 the made-up currency of the fan chat (not real money). One place to rename it: name, icon, and how many 원 one unit was.
   var CUR = { name: 'Y코인', mark: 'Y', per: 1000 };   // jacob 2026-12-03 "0 하나씩 빼자": shown ÷1000 (was ÷100); stored amounts unchanged, so wallets and balance stay
   function wonN(n) { return Math.round((+n || 0) / CUR.per).toLocaleString('ko-KR'); }
@@ -86,7 +86,7 @@
       else if (r < 0.42) n = rnd(MASH) + (chance(0.5) ? rint(1, 999) : '');
       else if (r < 0.47) n = rnd(SHORT) + (chance(0.3) ? rint(1, 9) : '');
       else if (r < 0.63) n = deco(rnd(MEME));
-      else if (r < 0.73) n = CLUBN(c);
+      else if (r < 0.73) n = per === 'troll' ? defId() : CLUBN(per === 'rival' ? o : c);
       else if (r < 0.81) n = initials();
       else if (r < 0.87) n = defId();
       else if (r < 0.95) n = deco(rnd(COMM));
@@ -164,7 +164,7 @@
       idle: ['오프사이드가 뭐에요?', '저 노란 옷은 심판이에요?', '우리 팀 몇 등이에요?', '{p} 이 선수 이름 멋있다', '점유율은 높으면 좋은 거죠?', 'xG가 뭐에요?', '축구 한 경기 몇 분이에요?']
     },
     old: {
-      kick: ['{y0}년부터 봤는데 오늘 같은 날은 이겨야 한다', '옛날 {c}였으면 벌써 2골 넣었다', '이 경기장 공기 냄새가 그립다'], goal: ['이런 골 보려고 {y0}년부터 응원했다', '옛날 우리 에이스 생각나네', '{g}, 저 친구 물건이다', '그 시절 감성 돌아왔다'],
+      kick: ['{y0}년부터 봤는데 오늘 같은 날은 이겨야 한다', '옛날 {c|이었으면} 벌써 2골 넣었다', '이 경기장 공기 냄새가 그립다'], goal: ['이런 골 보려고 {y0}년부터 응원했다', '옛날 우리 에이스 생각나네', '{g}, 저 친구 물건이다', '그 시절 감성 돌아왔다'],
       conc: ['옛날엔 이렇게 안 먹혔는데', '요즘 애들은 수비를 안 해'], half: ['예전엔 하프타임에 고기 굽고 그랬다'], ftW: ['오늘 술 한 잔 한다', '그 시절이 돌아오는구나'], ftL: ['오래 보다 보면 이런 날도 있다', '내가 {c|를} {yy}년째 보지만 오늘은 아프다'],
       idle: ['{y0}년에 처음 경기장 갔을 때가 생각난다', '{c|는} 원래 후반에 강했지', '요즘 축구는 너무 빠르다', '옛날 등번호 유니폼 아직 있다', '{yy}년째 이 팀 본다']
     },
@@ -243,7 +243,7 @@
     }
   };
   var MODL = {
-    goal: ['⚽ {m}\' {g} 골! {s}', '⚽ 골!! {s} ({m}\')'], conc: ['😣 {m}\' 실점… {s}', '{o} 득점 · {s}'], redU: ['🟥 {p} 퇴장'], redT: ['🟥 상대 {p} 퇴장!'],
+    goal: ['⚽ {m}\' {g} 골! {s}'], conc: ['😣 {m}\' 실점… {s}', '{o} 득점 · {s}'], redU: ['🟥 {p} 퇴장'], redT: ['🟥 상대 {p} 퇴장!'],
     half: ['⏸ 전반 종료 · {s}'], half2: ['▶ 후반 시작!'], ftW: ['🏁 경기 종료 · {s} 승리!'], ftD: ['🏁 경기 종료 · {s} 무승부'], ftL: ['🏁 경기 종료 · {s} 패배'],
     slow: ['🐢 채팅 폭주! 슬로우 모드 10초', '🐢 채팅이 너무 빨라요. 잠깐 천천히!'], ban: ['🔇 {n}님 30초 채팅 금지 (분탕)', '🔇 {n}님 퇴장 조치 (도배)', '🔇 {n}님 경고 1회 (선 넘음)'],
     rule: ['📌 상대 팬도 환영해요. 욕설·도배는 채팅 금지!', '📌 오늘의 매치데이 채팅에 오신 걸 환영합니다'], join: ['📺 {m}분부터 채팅에 들어왔어요']
@@ -376,7 +376,7 @@
       // the family only cheers or worries about their own boy
       if (per === 'mom' && /^(goal|hiR|loR|yelU|sub)$/.test(sit) && C.ctx.momOf) { var mine = last(C.ctx.momOf); if ((sit === 'goal' ? (x && x.g) || (C.snap && C.snap.g) : x && x.p) !== mine) continue; }
       var R = C.recent, fresh = pool.filter(function (l) { return R.indexOf(l) < 0; }), tpl = rnd(fresh.length ? fresh : pool); R.push(tpl); if (R.length > 14) R.shift();
-      C.q.push({ at: t + (spread ? Math.round((i / n) * spread * sp + Math.random() * 900) : i * 700), who: who, tpl: tpl, x: x || {}, sit: sit });
+      C.q.push({ at: t + (/^(goal|conc)$/.test(sit) ? 2300 : 0) + (spread ? Math.round((i / n) * spread * sp + Math.random() * 900) : i * 700), who: who, tpl: tpl, x: x || {}, sit: sit });   // fc-polish-v1: after the ⚽ line
     }
     C.q.sort(function (a, b) { return a.at - b.at; });
   }
@@ -496,6 +496,7 @@
   function predict(d, s) { var a = rint(1, 3), b = rint(0, 2); if (b >= a && chance(0.6)) b = a - 1; return [a, Math.max(0, b)]; }
   // a manager's poll, and the chat votes
   function poll(delay) {
+    var pm0 = (C.snap || {}).min || 0; if (C.pollM != null && pm0 - C.pollM < 15) return; C.pollM = pm0;   // fc-polish-v1: one poll at a time
     var s = C.snap || {}, R = (s.men || []).filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; });
     var w = C.roster.filter(function (r) { return r.staff === 'mgr'; })[0], P0 = STAFF.mgr.poll.filter(function (t) { return R.length >= 2 || t.indexOf('MOM') < 0; });
     if (w) C.q.push({ at: Date.now() + delay, who: w, tpl: rnd(P0), x: { p: R[0] ? last(R[0].name) : '', a: R[1] ? last(R[1].name) : '' }, staff: 1 });
@@ -601,7 +602,10 @@
     }
     else {
       if (j.who.mutedTill && j.who.mutedTill > Date.now()) return;
-      if (!j.staff && !j.echo) { var pm = C.msgs.slice(-3); for (var pi = 0; pi < pm.length; pi++) if (pm[pi].who === j.who) return; }   // never the same nick twice in a few lines
+      if (!j.staff) { var pm = C.msgs.slice(j.echo ? -2 : -3); for (var pi = 0; pi < pm.length; pi++) if (pm[pi].who === j.who) return; }   // never the same nick twice in a few lines
+      // fc-polish-v1 (jacob: "채팅 시스템 더 다듬어"): the same words twice in one match read like a bot. A line already said in the
+      // last 8 minutes is dropped (short agreements like 22, ㅇㅈ are fine).
+      if (!j.staff) { var tx0 = fill(j.tpl, j.x).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), SN = C.said || (C.said = {}), nw0 = Date.now(); if (tx0.length > 4) { if (SN[tx0] && nw0 - SN[tx0] < 480000) return; SN[tx0] = nw0; } }
       j.who.busy = Date.now();
       if (!j.staff) shEntry(j.who);
       msg = { who: j.who, html: j.staff ? fill(j.tpl, j.x) : j.mem ? fill(j.tpl, j.x) + '<i class="fc-mem">기억</i>' : typed(fill(j.tpl, j.x), j.who) };
@@ -633,7 +637,7 @@
     t5: ['{n}!!! {n}!!!', 'ㄷㄷㄷㄷㄷㄷㄷ', '역대급이다', '레전드 떴다', '형님 건물주세요??', '{n} {n} {n}', '이 채팅방 오늘 역사 쓴다', '와 손 떨려', '스크린샷 찍었다', '{n} 님 평생 따라갑니다', '이게 진짜 팬이지', '미쳤다 진짜 ㅋㅋㅋㅋㅋ']
   };
   function yReact(j) {
-    var t = yTier(j.don), n = j.who.nick, cnt = [rint(0, 1), rint(2, 3), rint(4, 6), rint(8, 12), rint(14, 20)][t - 1], span = [3000, 4000, 6000, 8000, 10000][t - 1], pool = YR['t' + t];
+    var t = yTier(j.don), n = j.who.nick, cnt = [rint(0, 1), rint(1, 2), rint(2, 4), rint(4, 6), rint(7, 10)][t - 1], span = [3000, 4000, 6000, 8000, 10000][t - 1], pool = YR['t' + t];
     for (var k = 0; k < cnt; k++) { var w = pickChatter(chance(0.7) ? 'crowd' : 'jjin'); if (w && w !== j.who) C.q.push({ at: Date.now() + 600 + Math.round(span * k / Math.max(1, cnt)) + rint(0, 400), who: w, tpl: rnd(pool).replace(/\{n\}/g, esc(n)), x: {}, echo: 1 }); }
     if (t >= 4) { C.mood = Math.min(100, C.mood + (t === 5 ? 10 : 5)); C.hype = Math.min(1, C.hype + (t === 5 ? 0.5 : 0.3)); C.viewers *= t === 5 ? 1.15 : 1.06; }
     // others join in (not from a gift that was itself a follow-up)
@@ -671,9 +675,9 @@
     if (!h || h.indexOf('fc-ch') >= 0) return h;
     var r = Math.random(), plain = !/[ㅋㅠ?!]$/.test(h);
     if (plain && r < 0.14) h += ' ' + rnd(['ㅋㅋ', 'ㅋㅋㅋ', 'ㅋㅋㅋㅋㅋ', 'ㅎㅎ']);
-    else if (plain && r < 0.2) h += rnd(['!!', '!!!', '??', ' ㅠ', ' ㅠㅠ']);
-    else if (r < 0.26) h += ' ' + rnd(['🔥', '😭', '🤣', '👍', '⚽', '😱', '🙏', '👀']);
-    else if (r < 0.29 && /[가-힣]$/.test(h)) { var lc = h.slice(-1), vow = (lc.charCodeAt(0) - 0xAC00) % 588 / 28 | 0, V = '아애야얘어에여예오와왜외요우워웨위유으의이'.charAt(vow) || '아'; h += V + V; }
+    else if (plain && r < 0.2) h += rnd(['!!', '!!!', ' ㅠ', ' ㅠㅠ']);
+    else if (r < 0.26 && h.replace(/<[^>]*>/g, '').length > 4 && !/\?$/.test(h) && !(who && /^(rival|troll)$/.test(who.per))) { var md = C ? C.mood : 50; h += ' ' + rnd(md >= 62 ? ['🔥', '⚽', '👏', '😆'] : md < 42 ? ['😭', '🙏', '😩'] : ['👀', '😬']); }
+    else if (r < 0.29 && /[가-힣]$/.test(h) && (h.slice(-1).charCodeAt(0) - 0xAC00) % 28 === 0) { var lc = h.slice(-1), vow = (lc.charCodeAt(0) - 0xAC00) % 588 / 28 | 0, V = '아애야얘어에여예오와왜외요우워웨위유으의이'.charAt(vow) || '아'; h += V + V; }
     return h;
   }
   // ── drawing ──
