@@ -2655,8 +2655,8 @@
     var opt = function (t, s, seg, cls) { return '<div class="st-opt' + (cls ? ' ' + cls : '') + '" data-sttxt="' + esc((t + ' ' + (s || '')).toLowerCase()) + '"><span class="st-ol"><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</span>' + seg + '</div>'; };
     var seg = function (attr, opts, cur) { return '<div class="seg">' + opts.map(function (o) { return '<button type="button" ' + attr + '="' + o[0] + '" class="' + (String(cur) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var link = function (attr, ic, t, s) { return '<button type="button" class="st-link" ' + attr + ' data-sttxt="' + esc((t + ' ' + s).toLowerCase()) + '"><span class="ns-ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small></span><em>›</em></button>'; };
-    var sec = function (k, ic, t, sub, body, acts) { return '<section class="st-sec" id="st-' + k + '" data-stsec="' + k + '"' + (k === 'cont' ? ' hidden' : '') + '><div class="st-sh"><h3>' + ic + ' ' + t + '</h3><small>' + sub + '</small><span class="st-cnt"></span>' + (acts || '') + '</div>' + body + '</section>'; };
-    var SECS = [['look', '🎨', '화면'], ['match', '⚽', '경기 중 화면'], ['fm', '🔗', 'FM과 함께'], ['cont', '▶️', '진행'], ['player', '👤', '선수 정보'], ['noti', '🔔', '팝업 · 알림'], ['tools', '🤖', 'AI · 단축키'], ['lab', '🧪', '실험 기능'], ['about', 'ℹ️', '정보 · 도구']];
+    var sec = function (k, ic, t, sub, body, acts) { return '<section class="st-sec" id="st-' + k + '" data-stsec="' + k + '"' + (k === 'cont' || k === 'perf' ? ' hidden' : '') + '><div class="st-sh"><h3>' + ic + ' ' + t + '</h3><small>' + sub + '</small><span class="st-cnt"></span>' + (acts || '') + '</div>' + body + '</section>'; };
+    var SECS = [['look', '🎨', '화면'], ['match', '⚽', '경기 중 화면'], ['perf', '⚡', '경기 중 성능'], ['fm', '🔗', 'FM과 함께'], ['cont', '▶️', '진행'], ['player', '👤', '선수 정보'], ['noti', '🔔', '팝업 · 알림'], ['tools', '🤖', 'AI · 단축키'], ['lab', '🧪', '실험 기능'], ['about', 'ℹ️', '정보 · 도구']];
     var shopOk = !!(window.YG && window.YG.shop);
     var shopAll = false; try { shopAll = localStorage.getItem('yagobi.shopmode') === 'all'; } catch (e) { }
     var html = ''
@@ -2676,6 +2676,13 @@
         + opt('보이는 때', '경기 중 계속: 하이라이트 사이에도 보여요', seg('data-stov="when" data-v', [['3d', '3D 장면에서만'], ['match', '경기 중 계속']], oc.when)) + '</div>'
         + '<div class="st-grid">' + link('data-stmove="1"', '✥', '위치 조정', '팬 채팅 · 비서 자막 · 골 연출을 한 번에 옮겨요 · 단축키 ' + esc(hk.move))
         + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기와 자리') + '</div>')
+      // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): how much the game is read during a match. Shown only when the game side answers /api/perf.
+      + sec('perf', '⚡', '경기 중 성능', '경기 중 끊기면 가볍게 · 게임에서 읽는 양',
+        '<div class="st-grid st-opts">' + opt('읽는 양', '가벼움: 프레임 우선 · 숫자가 조금 늦게 바뀌어요 · 풍부: 2D 피치가 가장 부드러워요', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
+        + '<div class="st-grid">' + tog('data-nsperft="pitch"', true, '🟩', '2D 피치', '선수 · 공 위치를 계속 읽어요 · 가장 무거운 항목 · 끄면 경기 중 화면의 2D 피치가 쉬어요')
+        + tog('data-nsperft="stats"', true, '⭐', '실시간 평점 · 선수 기록', '양 팀 선수 평점 · 기록 · 벤치 · 끄면 점수 · 시간 · 팀 기록만 읽어요')
+        + tog('data-nsperft="table"', true, '📋', '실시간 순위표 · 다른 경기', '경기 중 바뀌는 순위와 같은 날 다른 경기 점수') + '</div>'
+        + '<p class="st-note">창 자동 전환(실험 기능)을 켜면 장면을 놓치지 않게 빠른 읽기는 그대로예요. <span class="ns-perfcost"></span></p>')
       + sec('fm', '🔗', 'FM과 함께', '켜고 끌 때 · 게임 안 창',
         '<div class="st-grid">' + tog('data-nsfm="fmstart"', fmPref('fmstart'), '🚀', 'FM 켜면 야고비도 켜기', 'FM27을 켜면 몇 초 뒤 야고비 창이 열려요 · 이미 켜져 있으면 그대로')
         + tog('data-nsfm="fmquit"', fmPref('fmquit'), '🌙', 'FM 끄면 야고비도 끄기', '끄면 FM이 꺼졌을 때 "그냥 구경할까요?"를 물어봐요')
@@ -2706,7 +2713,7 @@
       + '<label class="st-q"><i>🔎</i><input type="search" placeholder="설정 찾기 · 자막, 알림, 테마, AI…" autocomplete="off"></label>'
       + '<div class="seg st-flt">' + [['all', '전체'], ['on', '켜짐'], ['off', '꺼짐']].map(function (o, i) { return '<button type="button" data-stflt="' + o[0] + '" class="' + (i ? '' : 'on') + '">' + o[1] + ' <b></b></button>'; }).join('') + '</div>'
       + '<button type="button" class="tw-x" aria-label="닫기">✕</button></div>'
-      + '<div class="st-body"><nav class="st-nav">' + SECS.map(function (s, i) { return '<button type="button" data-stgo="' + s[0] + '" class="' + (i ? '' : 'on') + '"' + (s[0] === 'cont' ? ' hidden' : '') + '><i>' + s[1] + '</i><span>' + s[2] + '</span><em></em></button>'; }).join('') + '</nav>'
+      + '<div class="st-body"><nav class="st-nav">' + SECS.map(function (s, i) { return '<button type="button" data-stgo="' + s[0] + '" class="' + (i ? '' : 'on') + '"' + (s[0] === 'cont' || s[0] === 'perf' ? ' hidden' : '') + '><i>' + s[1] + '</i><span>' + s[2] + '</span><em></em></button>'; }).join('') + '</nav>'
       + '<div class="st-main">' + html + '<p class="st-none" hidden>찾는 설정이 없어요. 다른 말로 찾아보세요.</p></div></div></div></div>').firstChild;
     document.body.appendChild(ov);
     var main = ov.querySelector('.st-main'), q = ov.querySelector('.st-q input'), flt = 'all';
@@ -2760,6 +2767,15 @@
     var capaShow = function (j) { var box = ov.querySelector('.ns-capa'); if (!box || !j || !j.mode) return; box.hidden = false; [].forEach.call(box.querySelectorAll('[data-nscapa]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nscapa') === j.mode); }); filter(); };
     fetch('/api/capa', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(capaShow).catch(function () { });
     var igShow = function (j) { var box = ov.querySelector('.ns-ingame'); if (!box || !j || typeof j.on !== 'boolean') return; box.hidden = false; [].forEach.call(box.querySelectorAll('[data-nsingame]'), function (b0) { b0.classList.toggle('on', (b0.getAttribute('data-nsingame') === '1') === j.on); }); var k = box.querySelector('.ns-igkey'); if (j.key && !/^off$/i.test(j.key)) state.igKey = j.key; if (k && j.key && !/^off$/i.test(j.key)) k.textContent = j.key; filter(); };
+    var perfShow = function (j) {
+      var box = ov.querySelector('#st-perf'); if (!box || !j || !j.preset) return; box.hidden = false; var nb = ov.querySelector('[data-stgo="perf"]'); if (nb) nb.hidden = false;
+      [].forEach.call(box.querySelectorAll('[data-nsperf]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nsperf') === j.preset); });
+      [].forEach.call(box.querySelectorAll('[data-nsperft]'), function (c) { c.checked = j[c.getAttribute('data-nsperft')] !== false; });
+      var cs = box.querySelector('.ns-perfcost'); if (cs) { var NM = { pitch2d: '2D 피치', lead: '다음 장면', reader: '기타 읽기', flags: '장면 상태', tick: '시간·점수', full: '평점·기록', inbox: '받은 편지함', other: '기타' }; cs.textContent = j.cost ? '지난 1분 게임 프레임 부담: ' + String(j.cost).split('; ').slice(0, 4).map(function (x) { var m = /^(\w+) ([\d.]+) ms\/s x\d+, worst ([\d.]+) ms/.exec(x); return m ? (NM[m[1]] || m[1]) + ' ' + m[2] + 'ms/초 (최대 ' + m[3] + 'ms)' : x; }).join(' · ') : ''; }
+      counts(); filter();
+    };
+    var perfSet = function (qs, msg) { fetch('/api/perf?' + qs, { method: 'POST' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { perfShow(j); if (j) toast('⚡', msg, '바로 적용돼요 · 경기 중이면 다음 읽기부터', false); }).catch(function () { }); };
+    try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(perfShow).catch(function () { }); } catch (e) { }
     try { fetch('/api/ingame').then(function (r) { return r.ok ? r.json() : null; }).then(igShow).catch(function () { }); } catch (e) { }
     // Which AI writes now (shown on the AI 고르기 tile); an edition without AI keeps the plain line.
     try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { var s0 = ov.querySelector('.st-ai'); if (!s0 || !a) return; s0.innerHTML = a.ready === false ? '<b class="st-warn">연결된 AI 없음</b> · 눌러서 골라요' : '지금: <b>' + esc(a.engine || 'AI') + '</b> · Claude · ChatGPT · Gemini · 로컬 AI'; }).catch(function () { }); } catch (e) { }
@@ -2774,6 +2790,7 @@
       else if (t.getAttribute('data-nssw')) { if (!labOn()) { t.checked = false; } else winSwSet(t.checked); }
       else if (t.getAttribute('data-stovt')) { var ok0 = t.getAttribute('data-stovt'); ovSet(ok0, t.checked); try { overlayHostTick(state.data); } catch (er) { } }
       else if (t.getAttribute('data-stpin')) pinSet(t.checked);
+      else if (t.getAttribute('data-nsperft')) { var pk = t.getAttribute('data-nsperft'); perfSet(pk + '=' + (t.checked ? 1 : 0), ({ pitch: '2D 피치', stats: '실시간 평점 · 선수 기록', table: '실시간 순위표 · 다른 경기' })[pk] + (t.checked ? '를 켰어요' : '를 껐어요')); }
       else if (t.getAttribute('data-nsfm')) fmPrefSet(t.getAttribute('data-nsfm'), t.checked);
       else if (t.getAttribute('data-nskey')) { var k = t.getAttribute('data-nskey'); set(k, t.checked); if (k === 'sgrow') { try { render(false, false); } catch (er) { } } }
       // data-shall (Y코인 shop for every save) is handled by the shop module's own listener on the page.
@@ -2801,6 +2818,8 @@
       }
       var ym = e.target.closest('[data-nsysm]');
       if (ym) { try { localStorage.setItem('yagobi.ysmode', ym.getAttribute('data-nsysm')); } catch (er) { } ysModeApply(); [].forEach.call(ov.querySelectorAll('[data-nsysm]'), function (b0) { b0.classList.toggle('on', b0 === ym); }); toast('🧮', ysMode() ? '평점을 하나로 보여줘요 (Yagobi Stat 모드)' : 'FM 평점과 야고비 점수를 따로 보여줘요'); try { render(false, false); } catch (er) { } return; }
+      var pf = e.target.closest('[data-nsperf]');
+      if (pf) { var pv = pf.getAttribute('data-nsperf'); perfSet('preset=' + pv, '경기 중 읽는 양: ' + ({ light: '가벼움', normal: '보통', rich: '풍부' })[pv]); return; }
       var cp = e.target.closest('[data-nscapa]');
       if (cp) { var mo = cp.getAttribute('data-nscapa'); fetch('/api/capa?mode=' + mo, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { capaShow(j); toast('🔍', j.mode === 'off' ? 'CA/PA를 껐어요' : j.mode === 'ca' ? 'CA를 보여줘요' : 'CA·PA를 보여줘요', j.mode === 'off' ? '숨겨진 능력은 다시 읽지 않아요.' : '다음 갱신(몇 초)부터 스쿼드 표에 나와요.', false); }).catch(function () { }); return; }
       var ig = e.target.closest('[data-nsingame]');

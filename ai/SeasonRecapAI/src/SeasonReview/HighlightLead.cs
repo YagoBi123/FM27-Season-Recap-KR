@@ -14,7 +14,14 @@ namespace SeasonReview
     {
         private static FM.Match.Match _match;
         private static DateTime _next = DateTime.MinValue, _nextFind = DateTime.MinValue, _quietUntil = DateTime.MinValue;
-        private static int _fails;
+        private static int _fails, _misses;
+
+        /// <summary>v5.19.7: the window switch is off: nothing read, the lead cleared, the found match let go.</summary>
+        public static void Off()
+        {
+            if (_match == null && LiveHub.Lead == null) return;
+            _match = null; LiveHub.Lead = null; LiveHub.LeadCur = -1;
+        }
         private static bool _told;
 
         /// <summary>Called every frame while a match is live. Never throws.</summary>
@@ -24,14 +31,16 @@ namespace SeasonReview
             {
                 var now = DateTime.UtcNow;
                 if (now < _next || now < _quietUntil) return;
-                _next = now.AddMilliseconds(100);
+                _next = now.AddMilliseconds(MatchPerf.LeadMs);
                 if (_match == null || _match.WasCollected)
                 {
                     _match = null;
                     if (now < _nextFind) return;
-                    _nextFind = now.AddSeconds(2);
+                    // v5.19.7: the scene search is expensive: after misses, wait longer (2 → 15 s).
+                    _nextFind = now.AddSeconds(Math.Min(15, 2 << Math.Min(3, _misses)));
                     _match = UnityEngine.Object.FindObjectOfType<FM.Match.Match>();
-                    if (_match == null) { LiveHub.Lead = null; LiveHub.LeadCur = -1; return; }
+                    if (_match == null) { _misses++; LiveHub.Lead = null; LiveHub.LeadCur = -1; return; }
+                    _misses = 0;
                     if (!_told) { _told = true; Plugin.L.LogInfo("Yagobi highlight lead: found the game's match (next clip times)"); }
                 }
                 int cur = _match.CurrentTimeSlice;

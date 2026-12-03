@@ -13,7 +13,7 @@ namespace SeasonReview
     /// </summary>
     internal static class PitchFeed
     {
-        private const double SampleSeconds = 0.03; // ~12 frames a second; the page draws the steps in between
+        // v5.19.7: 5 / 12 / 30 frames a second by Yagobi's 경기 중 성능 setting (was always ~30); the page draws the steps in between.
         private const int Keep = 40;
 
         private static readonly object Gate = new object();
@@ -24,7 +24,7 @@ namespace SeasonReview
         private static FM.Match.Simulation.Match2DSimulation _sim;
         private static FM.Match.MatchPlaybackController _ctl;
         private static string _note = "아직 안 읽음";
-        private static int _fails, _samples;
+        private static int _fails, _samples, _misses;
         private static string _lastSig;
         private static int _still;
         private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
@@ -64,14 +64,17 @@ namespace SeasonReview
             try
             {
                 var now = DateTime.UtcNow;
+                if (!MatchPerf.Pitch) { _note = "꺼짐 (설정 → 경기 중 성능)"; _sim = null; _ctl = null; return; }
                 if (now > _wantedUntil || now < _nextSample || now < _quietUntil) return;
-                _nextSample = now.AddSeconds(SampleSeconds);
+                _nextSample = now.AddSeconds(MatchPerf.PitchSeconds);
                 if (_sim == null || _sim.WasCollected || now >= _nextFind && !Alive())
                 {
                     if (now < _nextFind) return;
-                    _nextFind = now.AddSeconds(2);
+                    // v5.19.7: searching every object of the scene is the most expensive step: after misses, wait longer (2 → 15 s).
+                    _nextFind = now.AddSeconds(Math.Min(15, 2 << Math.Min(3, _misses)));
                     Find();
-                    if (_sim == null) { _note = "경기 2D 데이터 없음 (경기 화면 아님)"; return; }
+                    if (_sim == null) { _misses++; _note = "경기 2D 데이터 없음 (경기 화면 아님)"; return; }
+                    _misses = 0;
                 }
                 Sample();
                 _fails = 0;

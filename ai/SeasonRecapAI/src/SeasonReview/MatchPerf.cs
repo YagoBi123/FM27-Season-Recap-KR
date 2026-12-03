@@ -1,0 +1,119 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// v5.19.7 (FM코리아 report: "경기 중 프레임 드랍"): how much Yagobi reads from the game during a match.
+    /// The person picks 가벼움 / 보통 / 풍부 in Yagobi's settings and can switch single reads off; every read the
+    /// behaviour starts during a match asks here how often it may run. Also measures what each read costs on the
+    /// game's own frame (logged once a minute while a match is on), so the worst one can be found on a real PC.
+    /// </summary>
+    internal static class MatchPerf
+    {
+        /// <summary>light / normal / rich.</summary>
+        public static string Preset = "normal";
+        /// <summary>The 2D pitch (the game's 2D match picture, many times a second).</summary>
+        public static bool Pitch = true;
+        /// <summary>The full match read: ratings, player stats, benches (every 10-30 s).</summary>
+        public static bool Stats = true;
+        /// <summary>The live league table and the other scores (part of the full read).</summary>
+        public static bool Table = true;
+        /// <summary>The page's FM ↔ Yagobi window switch is on (needs the fast scene flags and the next-clip times).</summary>
+        public static bool Switch;
+        private static DateTime _switchSeen = DateTime.MinValue;
+
+        public static void Load()
+        {
+            try
+            {
+                Preset = Norm(Plugin.MatchPerfPreset?.Value);
+                Pitch = Plugin.MatchPerfPitch?.Value != false;
+                Stats = Plugin.MatchPerfStats?.Value != false;
+                Table = Plugin.MatchPerfTable?.Value != false;
+            }
+            catch (Exception) { }
+        }
+
+        private static string Norm(string p) => p == "light" || p == "rich" ? p : "normal";
+
+        /// <summary>/api/perf?preset=…&amp;pitch=0|1&amp;stats=0|1&amp;table=0|1&amp;sw=0|1 (any part may be left out).</summary>
+        public static void Apply(string query)
+        {
+            if (string.IsNullOrEmpty(query)) return;
+            foreach (var part in query.Split('&'))
+            {
+                int eq = part.IndexOf('='); if (eq <= 0) continue;
+                string k = part.Substring(0, eq), v = part.Substring(eq + 1);
+                bool on = v == "1" || v == "true";
+                switch (k)
+                {
+                    case "preset": Preset = Norm(v); try { Plugin.MatchPerfPreset.Value = Preset; } catch (Exception) { } break;
+                    case "pitch": Pitch = on; try { Plugin.MatchPerfPitch.Value = on; } catch (Exception) { } break;
+                    case "stats": Stats = on; try { Plugin.MatchPerfStats.Value = on; } catch (Exception) { } break;
+                    case "table": Table = on; try { Plugin.MatchPerfTable.Value = on; } catch (Exception) { } break;
+                    case "sw": Switch = on; _switchSeen = DateTime.UtcNow; break;
+                }
+            }
+        }
+
+        /// <summary>The window switch only counts while a page has said so in the last 2 minutes.</summary>
+        public static bool SwitchOn => Switch && DateTime.UtcNow - _switchSeen < TimeSpan.FromMinutes(2);
+
+        public static bool Light => Preset == "light";
+        public static bool Rich => Preset == "rich";
+
+        /// <summary>2D pitch frames: 5 / 12 / 30 a second.</summary>
+        public static double PitchSeconds => Light ? 0.2 : Rich ? 0.033 : 0.083;
+        /// <summary>Scene flags (3D on screen, replay, overview): fast only when the window switch needs them.</summary>
+        public static int FlagsMs => SwitchOn ? (Light ? 300 : 200) : (Light ? 1000 : Rich ? 300 : 500);
+        /// <summary>Next-clip times: only for the window switch.</summary>
+        public static bool LeadOn => SwitchOn;
+        public static int LeadMs => Light ? 200 : 100;
+        /// <summary>Clock, score and team stats.</summary>
+        public static int TickSeconds => Light ? 2 : 1;
+        /// <summary>The full read (ratings, players, benches, table).</summary>
+        public static int FullSeconds => Light ? 30 : Rich ? 10 : 15;
+
+        public static string Json() =>
+            "{\"preset\":\"" + Preset + "\",\"pitch\":" + B(Pitch) + ",\"stats\":" + B(Stats) + ",\"table\":" + B(Table) + ",\"sw\":" + B(SwitchOn)
+            + ",\"cost\":\"" + (LastCost ?? "").Replace("\"", "'") + "\"}";
+        private static string B(bool b) => b ? "true" : "false";
+
+        // ── what each read costs on the game's frame ──
+        private static readonly string[] Names = { "pitch2d", "lead", "reader", "flags", "tick", "full", "inbox", "other" };
+        public const int PitchK = 0, LeadK = 1, ReaderK = 2, FlagsK = 3, TickK = 4, FullK = 5, InboxK = 6, OtherK = 7;
+        private static readonly long[] Sum = new long[Names.Length], Max = new long[Names.Length];
+        private static readonly int[] Count = new int[Names.Length];
+        public static string LastCost;
+
+        public static long Start() => Stopwatch.GetTimestamp();
+        public static void Stop(int k, long t0)
+        {
+            long d = Stopwatch.GetTimestamp() - t0;
+            Sum[k] += d; Count[k]++; if (d > Max[k]) Max[k] = d;
+        }
+
+        /// <summary>One line for the log ("pitch2d 0.41 ms/s, worst 3.2 ms; …"), biggest first; the counters start again.</summary>
+        public static string TakeLine(double seconds)
+        {
+            var idx = new int[Names.Length];
+            for (int i = 0; i < idx.Length; i++) idx[i] = i;
+            Array.Sort(idx, (a, b) => Sum[b].CompareTo(Sum[a]));
+            var sb = new StringBuilder();
+            double f = 1000.0 / Stopwatch.Frequency;
+            foreach (int i in idx)
+            {
+                if (Count[i] == 0) continue;
+                if (sb.Length > 0) sb.Append("; ");
+                sb.Append(Names[i]).Append(' ').Append((Sum[i] * f / Math.Max(1, seconds)).ToString("0.00", CultureInfo.InvariantCulture)).Append(" ms/s x")
+                  .Append(Count[i]).Append(", worst ").Append((Max[i] * f).ToString("0.0", CultureInfo.InvariantCulture)).Append(" ms");
+            }
+            for (int i = 0; i < Names.Length; i++) { Sum[i] = 0; Max[i] = 0; Count[i] = 0; }
+            LastCost = sb.ToString();
+            return LastCost;
+        }
+    }
+}

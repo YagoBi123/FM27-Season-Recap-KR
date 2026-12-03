@@ -560,6 +560,9 @@
     var live = !!(m && m.live && !m.done);
     var hl = live && m.highlight === 'True' && m.overview !== 'True';
     S.d = d; S.m = m || S.m;
+    // v5.19.7: tell the DLL whether the window switch is on (only then does it read FM's scene flags 5 times a second
+    // and the next-clip times); said again every 20 s, and at once when the setting changes.
+    if (live && !isOverlayPage) { var swOn = !!cfg().pop; if (swOn !== S.swLast || Date.now() - (S.swSent || 0) > 20000) { S.swLast = swOn; S.swSent = Date.now(); try { fetch('/api/perf?sw=' + (swOn ? 1 : 0), { method: 'POST', cache: 'no-store' }).catch(function () { }); } catch (e) { } } }
     var was = S.hl;
     S.live = live;
     if (hl) { S.hl = true; S.hlOffAt = 0; }
