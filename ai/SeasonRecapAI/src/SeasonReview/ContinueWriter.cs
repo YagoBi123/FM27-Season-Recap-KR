@@ -74,7 +74,7 @@ namespace SeasonReview
                     {
                         // FM's own auto-continue timers (FM's settings): a run and FM's timer pressing at once can tangle.
                         var fm = Module();
-                        if (fm != null) { try { bool busy = false; try { busy = fm.IsProcessing; } catch (Exception) { } ContinueWrite.SetFmTimers(fm.SoftContinueTimerEnabled, fm.ForcedContinueTimerEnabled, busy, FlowState(fm)); } catch (Exception) { } }
+                        if (fm != null) { try { bool busy = false; try { busy = fm.IsProcessing; } catch (Exception) { } ContinueWrite.SetFmTimers(fm.SoftContinueTimerEnabled, fm.ForcedContinueTimerEnabled, busy, FlowState(fm), WatchDate()); } catch (Exception) { } }
                     }
                     if (!ContinueWrite.HasPending) return;
                     _order = ContinueWrite.Take();
@@ -95,6 +95,34 @@ namespace SeasonReview
                 }
             }
             catch (Exception e) { End("failed", "오류 " + e.Message, null); }
+        }
+
+        // ── 👀 watching FM's own continue: today's date straight from the game (the dashboard's data lags a day or
+        // two while FM runs on its own). One binding of its own, kept between asks, rebound when a save is loaded.
+        private Bindings _wB; private Il2CppSystem.Object _wOwner, _wGame; private Bindings.ValueChangedCallback _wCb; private Bindings.Key _wKey;
+        private string WatchDate()
+        {
+            try
+            {
+                var b = GameReader.TryGetBindings(); if (b == null) return null;
+                Il2CppSystem.Object g = null;
+                try { g = GameReader.FindTop(b, "game")?.Value?.Get(); } catch (Exception) { }
+                if (g == null) return null;
+                if (_wB == null || _wB.Pointer != b.Pointer || _wGame == null || _wGame.Pointer != g.Pointer)
+                {
+                    try { if (_wB != null && _wKey.IsValid()) { var k = _wKey; _wB.Unbind(ref k, _wCb); } } catch (Exception) { }
+                    _wB = b; _wGame = g; _wOwner = new Il2CppSystem.Object(); _wCb = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+                    var tv = TypedValue.GetReferenceTypedValue(); tv.SetValue(g);
+                    var node = Il2CppMemory.AsSpan(Root + "W.src"); b.Set(ref node, tv, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+                    var src = Il2CppMemory.AsSpan(Root + "W.src"); var root = Bindings.MakeKey(ref src); var rel = Il2CppMemory.AsSpan("CurrentGameDate");
+                    _wKey = b.Bind(ref root, ref rel, _wOwner, _wCb);
+                    return null; // fills on a later frame
+                }
+                var key = _wKey; if (!key.IsValid()) return null;
+                var txt = _wB.Get(ref key)?.AsString();
+                return GameText.TryParseGameDate(txt, out var d) ? d.ToString("yyyy-MM-dd") : null;
+            }
+            catch (Exception) { return null; }
         }
 
         private void Begin()
