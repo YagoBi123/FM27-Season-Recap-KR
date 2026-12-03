@@ -35,7 +35,7 @@ namespace SeasonReview
         internal sealed class League { public int y; public string s, comp, fate; public int? pos, teams, level; }
         internal sealed class FileData
         {
-            public int v = 1;
+            public int v = FileVersion;
             public string club;
             public uint? clubId;
             /// <summary>Season year of the last squad/manager/league read (read again once a season).</summary>
@@ -141,13 +141,12 @@ namespace SeasonReview
             var spec = new Spec().Value("CurrentGameDate", SeasonSpec.Team + ".Name");
             spec.List(SeasonSpec.Team + ".Players", new Spec { PlayerPath = "" }.Value("Name")
                 .List("CareerStatsPerSeason", CareerRow(), CareerMax, CareerKey), SquadMax, SquadKey);
-            // The manager's own history screen (job by job, season by season). Two names seen in the game's property list;
-            // the one the game does not fill simply stays empty.
+            // The manager's job history (FM.UI.JobHistoryReference: one row per season with the league and the finish).
+            // PC check 12-03: "ManagerHistory" is the history timeline (events such as "채용", "대형 이적"), not seasons.
             var job = new Spec().Value("ManagerHistoryYear", "ManagerHistoryTeam.Name", "ManagerHistoryTeam.Club.UniqueId", "ManagerHistoryLeague.Name",
-                "ManagerHistoryPosition", "ManagerHistoryTrophies", "ManagerHistoryAwards",
-                "SeasonYear", "Team.Name", "Team.Club.UniqueId", "HistoryTimelineTitle", "HistoryTimelineSubtitle");
+                "ManagerHistoryPosition", "ManagerHistoryTrophies", "ManagerHistoryAwards");
             spec.Object("GameCurrentManager", new Spec().Value("Name")
-                .List("ManagerHistory", job, 80, JobKey), ManagerKey);
+                .List("JobHistory", job, 80, JobKey), ManagerKey);
             // The club's league finish of every season (club history screen).
             spec.List(SeasonSpec.Club + ".LeagueHistory", new Spec().Value("Year", "YearSeasonString", "CompetitionLongName",
                 "CompetitionShortName", "Competition.Name", "LeaguePosition", "NumberOfTeams", "LeagueFate", "Level"), 80, LeagueKey);
@@ -227,17 +226,16 @@ namespace SeasonReview
             var jobs = new List<Job>();
             foreach (var j in raw.Items(ManagerKey).SelectMany(m => m.Items(JobKey)))
             {
-                string season = T(j.Get("ManagerHistoryYear")) ?? T(j.Get("SeasonYear"));
+                string season = T(j.Get("ManagerHistoryYear"));
                 int y = YearOf(season);
-                string club = T(j.Get("ManagerHistoryTeam.Name")) ?? T(j.Get("Team.Name"));
+                string club = T(j.Get("ManagerHistoryTeam.Name"));
                 if (y < 1900 || club == null) continue;
                 jobs.Add(new Job
                 {
                     y = y, s = season, club = club,
-                    clubId = TrophyPack.DatabaseId(j.Get("ManagerHistoryTeam.Club.UniqueId") ?? j.Get("Team.Club.UniqueId")),
+                    clubId = TrophyPack.DatabaseId(j.Get("ManagerHistoryTeam.Club.UniqueId")),
                     div = T(j.Get("ManagerHistoryLeague.Name")), pos = T(j.Get("ManagerHistoryPosition")),
                     trophies = T(j.Get("ManagerHistoryTrophies")), awards = T(j.Get("ManagerHistoryAwards")),
-                    title = T(j.Get("HistoryTimelineTitle")),
                 });
             }
             if (jobs.Count > 0) _file.jobs = jobs.GroupBy(j => j.y + "|" + j.club).Select(g => g.First()).OrderBy(j => j.y).ToList();
@@ -406,10 +404,18 @@ namespace SeasonReview
             // A season from July: deals of January–June belong to the season that started the year before.
             ? (int.TryParse(date.Substring(5, 2), out var mo) && mo < 7 ? y - 1 : y) : null;
 
+        /// <summary>2: the jobs come from the manager's JobHistory (season rows with the league position); v1 read the
+        /// history timeline (events, no position), so a v1 file reads its squad part again.</summary>
+        internal const int FileVersion = 2;
         private static FileData Load(string path, Action<string> warn)
         {
             if (!File.Exists(path)) return null;
-            try { return JsonSerializer.Deserialize<FileData>(File.ReadAllText(path), Options); }
+            try
+            {
+                var f = JsonSerializer.Deserialize<FileData>(File.ReadAllText(path), Options);
+                if (f != null && f.v < FileVersion) { f.v = FileVersion; f.squadYear = 0; f.jobs = new List<Job>(); }
+                return f;
+            }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
             {
                 warn?.Invoke("Past records could not be read: " + e.Message);

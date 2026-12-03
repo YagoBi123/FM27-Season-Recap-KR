@@ -16200,7 +16200,8 @@
       return { k: k, n: e.n, id: e.id, pos: (now && now.pos) || e.pos || (gn && gn.now && gn.now.ps) || '', seasons: ss, rows: e.s, pre: e.pre || null, first: ss[0], last: ss[ss.length - 1], apps: A, goals: G, assists: X, rating: ra ? rs / ra : null, trophies: T, cur: !!now && !(gn && gn.loan && !now), gone: now ? null : gn, score: score, age: now ? now.age : gn && gn.now ? gn.now.ag : null };
     }).sort(function (a, b) { return b.score - a.score; });
   }
-  var LG_TIERS = [[450, 'myth', '전설'], [300, 'legend', '레전드'], [190, 'icon', '클럽 아이콘'], [110, 'loyal', '헌신']];
+  // jacob (12-03): '전설' and '레전드' read as the same thing, so the top grade is 신화 (key 'myth' kept for saved data).
+  var LG_TIERS = [[450, 'myth', '신화'], [300, 'legend', '레전드'], [190, 'icon', '클럽 아이콘'], [110, 'loyal', '헌신']];
   function lgTier(p) { for (var i = 0; i < LG_TIERS.length; i++) if (p.score >= LG_TIERS[i][0]) return LG_TIERS[i]; return null; }
   function lgSpan(p) { return p.first === p.last ? p.first : String(p.first).slice(0, 4) + ' ~ ' + p.last; }
   function lgStatus(p) {
@@ -16302,7 +16303,7 @@
     var table = '<div class="card lg-tbl"><h3>📜 클럽 통산 기록<small>레전드 점수 순 · 경기 + 골×1.5 + 도움 + 트로피×8 + 시즌×4 + 평점</small></h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>선수</th><th>시기</th><th>경기</th><th>골</th><th>도움</th><th>평점</th><th>트로피</th><th>지금</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       + (all.length > 12 ? '<button type="button" class="ghost sc-moreb" data-lgmore>' + (state.lgMore ? '접기 ▴' : '전체 ' + Math.min(60, all.length) + '명 보기 ▾') + '</button>' : '') + '</div>';
     return html + '<div class="lg-wall">' + wall + '</div>' + boards + table
-      + '<p class="rt-key">야고비가 시즌을 마칠 때마다 저장한 기록과 지금 시즌을 합쳐요. 📼 표시는 야고비 연결 이전 시즌으로, 게임의 선수 경력 기록(경기 · 골, 도움 · 평점은 리그 기준)에서 불러왔어요. 연결 이전 기록은 업적 · Y코인에는 들어가지 않아요. 트로피는 그 시즌에 5경기 이상 뛴 선수에게 붙어요. 등급: 헌신 110 · 클럽 아이콘 190 · 레전드 300 · 전설 450점.</p>' + pastNote(d) + pastFmLegends(d);
+      + '<p class="rt-key">야고비가 시즌을 마칠 때마다 저장한 기록과 지금 시즌을 합쳐요. 📼 표시는 야고비 연결 이전 시즌으로, 게임의 선수 경력 기록(경기 · 골, 도움 · 평점은 리그 기준)에서 불러왔어요. 연결 이전 기록은 업적 · Y코인에는 들어가지 않아요. 트로피는 그 시즌에 5경기 이상 뛴 선수에게 붙어요. 등급: 헌신 110 · 클럽 아이콘 190 · 레전드 300 · 신화 450점.</p>' + pastNote(d) + pastFmLegends(d);
   }
   function goneHtml(d, G) {
     if (!G.length) return '<div class="card"><p class="empty">이번 시즌과 지난 시즌에 떠난 선수가 없어요. 누군가 이적하거나 임대를 떠나면 여기서 근황을 챙겨 볼게요.</p></div>' + pastDealsHtml(d, false, G.map(function (x) { return x.e; })) + pastNote(d);
