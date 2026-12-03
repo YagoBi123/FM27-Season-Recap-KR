@@ -2536,65 +2536,27 @@
     ['t-club', '🎙️', '클럽하우스 알림', '기자회견 결과·등번호 소식'],
     ['t-fans', '🗳️', '팬 투표 알림', '스코어 적중 같은 투표 소식']
   ];
-  // Patch notes: one short card, shown once after an update. Rewrite WHATSNEW for each release (new id).
-  // Patch notes with pictures: one card per change (a cropped screen with the changed part outlined), shown once
-  // after an update. Rewrite WHATSNEW and WN_IMG for each release (new id).
-  var WN_IMG = {}; // v5.19.0: no screenshots (public build ships no crests or faces); wnArt() draws an emoji tile instead
-  var WN_TINT = ['#1f6feb', '#d4a017', '#c2410c', '#16a34a', '#7c3aed', '#0891b2'];
-  function wnArt(x, i, big) { var e = (String(x[1]).match(/^\S+/) || [''])[0], t = WN_TINT[i % WN_TINT.length]; return '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,' + t + '55,transparent 60%),linear-gradient(135deg,' + t + '33,#0b1220);font-size:' + (big ? 120 : 84) + 'px;line-height:1">' + esc(e) + '</span>'; }
-  // Shown once per public release: only what changed since the last version people were given (5.10.2); 5.16.0 adds its four on top.
-  var WHATSNEW = { id: '5.19.0', big: true, title: '🪙 꾸미기 상점 · 🎁 컬렉션 · 📺 경기 중계 · ⚡ 거인 사냥 · 더비 · 🤖 AI 고르기 · ⌨️ 단축키', fixes: "골 스포일러 막기(골은 FM이 보여 준 뒤에) · 경기 뒤 팝업 순서(정산 → 결과 → 카드 팩) · 월간 보고 한 장(이달의 베스트 11) · 경기 후 화면 한 페이지 · 순위표 최근 5경기 24팀 모두 · 홈 요새 · 원정 군단 깃발 줄 · 메뉴 새 구성과 메뉴 커스텀 · 비서 자막 검은 상자 없앰(말풍선/구석 카드) · ⏸ 경기 일시정지 · FM 패치 대비(바뀐 기능만 안전하게 끄기) · 처음 여는 속도와 CPU 사용 크게 줄임 · FM이 바쁠 때 야고비 창이 멈추던 문제 · 시즌 시작 전 대시보드 빈칸 정리 · 경기 없는 날 '경기 중' 화면을 한 페이지로 · 결산 리포트 선수 카드 겹침 · 화면 가로폭 정리(경기 리포트 3열 · 포메이션) · 시즌 첫 경기 전 대시보드 '데이터 없음' 표시 · FM 켤 때 뜨던 검은 로그 창 끄기 · 기본판도 같은 버전 번호 · 영입 명단 100명까지 읽기 · 야고비 켠 채로 업데이트해도 새 버전으로 바뀌게 · 'AI 요청 실패' 알림이 계속 뜨던 문제 · 다른 이름으로 저장하면 Y코인 지갑이 1,050으로 보이던 문제.", items: [
-    ["shop", "🪙 Y코인 · 꾸미기 상점", "15개 카테고리 · ??? 비밀 아이템 · 경기 화면에서 미리 입어 보기", "shop", "", ["경기 결과 · 업적 · 팬 채팅으로 Y코인이 모여요(게임 속 코인, 실제 돈과 상관없어요)", "스코어보드 · 골 연출 · 자막 · 채팅 · 비서 말투, 📊 리그 순위표 스킨까지 꾸며요", "카테고리 최고 아이템을 사면 ??? 비밀 아이템이 열려요"]],
-    ["coll", "🎁 컬렉션", "업적 · 카드 앨범 · 시즌 덱 · 경기 뒤 정산 카드와 카드 팩", "cards", "", ["왼쪽 메뉴 🎁 컬렉션에 모았어요", "경기가 끝나면 번 코인을 정산 카드로 보여 주고 명장면 카드 팩을 열어요", "겹치던 업적 · 카드 시스템을 하나로 합쳤어요"]],
-    ["big", "⚡ 거인 사냥 · 더비 · VAR", "선발 11명 몸값으로 거인 사냥 · 실제 더비 78개 · ON AIR · VAR 칩", "game", "", ["양 팀 선발 몸값 차이로 거인 사냥을 알아봐요", "노스 런던 더비 · 슈퍼매치처럼 진짜 더비 이름으로 빅매치 연출", "골이 취소되면 점수판 VAR 칩과 비서 · 팬 반응 · 🎉 FM 3D 위 골 팝업"]],
-    ["keys", "🤖 AI 고르기 · ⌨️ 단축키 바꾸기", "Claude · ChatGPT · Gemini · 로컬 AI · 모든 단축키를 원하는 키로", "now", "", ["설정의 AI 고르기: API 키 · PC에 깔린 CLI · Ollama · LM Studio · OpenAI 호환 주소", "? 키로 단축키 창: 메뉴 키 · 어디서나 쓰는 키 · 게임 안 결산 창 키(Ctrl+F6)까지 바꿔요"]],
-    ["watch", "👀 FM 진행 지켜보기", "FM에서 계속 · 자동 진행을 누르면 야고비가 따라 보여 줘요", "now", "", ["오늘 날짜, FM이 진행 중인지 멈췄는지(어느 화면인지)를 야고비에서 봐요", "새 메시지가 들어오면 우려 · 계약 · 부상을 표시해 줘요 · FM이 확인을 기다리면 빨간 알림", "보기만 해요 · FM에는 아무것도 보내지 않아요 · 설정 → 진행에서 끌 수 있어요"]],
-    ["cont", "▶ 진행: FM 날짜를 야고비에서 (베타)", "설정 → 실험 기능에서 켜요 · 다음 업데이트에서 정식으로", "now", "", ["설정 → 실험 기능 → \"야고비에서 FM 날짜 진행 (베타)\"를 켜면 ▶ 진행 버튼 · Space · 경기 날까지가 생겨요", "선수 우려 · 계약 답변 · 선발 명단 · 기자회견 · 제안 · 부상에서 멈추고, \"FM에서 확인하기\"로 그 화면을 열어요 · 📬 받은 편지함도 함께", "일부 PC에서 진행 중 야고비 창이 잠깐 멈추는 문제가 있어 기본은 꺼 뒀어요"]],
-    ["lab", "🧪 실험 기능: 경기 중 FM 조작 (베타)", "교체 · 전술판 · 하프타임 팝업 · 창 자동 전환 · 기본 꺼짐", "now", "", ["설정 → 실험 기능에서 켜요. 다음 업데이트에서 정식으로 나와요", "꺼 두면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요"]]
-  ]};
-  function whatsNewSeen() { try { return localStorage.getItem('yagobi.whatsnew') === WHATSNEW.id; } catch (e) { return true; } }
-  function openWhatsNew() {
-    var old = document.querySelector('.wn-ov'); if (old) old.remove();
-    var ver = state.data && state.data.mod ? 'v' + state.data.mod : '', items = WHATSNEW.items.filter(function (x) { return x[0] !== 'ai' || aiOn(state.data); }); // the AI pieces only in the AI edition
-    var ov = el('<div class="tw-ov wn-ov"><div class="tw-box wn-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
-      + '<div class="wn-head"><span>PATCH NOTES' + (ver ? ' · ' + esc(ver) : '') + '</span>' + (WHATSNEW.big ? '<em class="wn-big">🚀 대규모 업데이트</em>' : '') + '<b>' + esc(WHATSNEW.title) + '</b></div>'
-      + '<div class="wn-grid">' + items.map(function (x, i) { return '<button type="button" class="wn-card" data-wnopen="' + i + '"><span class="wn-pic">' + (WN_IMG[x[0]] ? '<img alt="" src="' + WN_IMG[x[0]] + '">' : wnArt(x, i)) + '<i>' + (i + 1) + '</i></span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>'; }).join('') + '</div>'
-      + '<div class="wn-detail" hidden></div>'
-      + (WHATSNEW.fixes ? '<p class="wn-fix"><b>🛠️ 고친 점</b> ' + esc(WHATSNEW.fixes) + '</p>' : '')
-      + '<div class="wn-nav"><small>빨간 테두리가 바뀐 곳이에요 · 그림을 누르면 자세한 설명이 나와요</small><button type="button" class="primary" data-wnok="1">확인</button></div></div></div>').firstChild;
-    document.body.appendChild(ov);
-    var grid = ov.querySelector('.wn-grid'), det = ov.querySelector('.wn-detail'), fix = ov.querySelector('.wn-fix'), hint = ov.querySelector('.wn-nav small');
-    // One change at a time: the picture large, what changed in a few lines, and a way on to that screen.
-    var show = function (i) {
-      if (i == null) { det.hidden = true; det.innerHTML = ''; grid.hidden = false; if (fix) fix.hidden = false; hint.textContent = '빨간 테두리가 바뀐 곳이에요 · 그림을 누르면 자세한 설명이 나와요'; return; }
-      var x = items[i], more = x[5] || [];
-      det.innerHTML = '<div class="wn-dpic" style="position:relative">' + (WN_IMG[x[0]] ? '<img alt="" src="' + WN_IMG[x[0]] + '">' : wnArt(x, +i, true)) + '</div>'
-        + '<div class="wn-dtxt"><span class="wn-dno">' + (i + 1) + ' / ' + items.length + '</span><h3>' + esc(x[1]) + '</h3><p>' + esc(x[2]) + '</p>'
-        + (more.length ? '<ul>' + more.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
-        + '<div class="wn-dacts"><button type="button" class="ghost" data-wnback="1">← 패치 노트 목록</button><button type="button" class="ghost" data-wnstep="' + ((i + items.length - 1) % items.length) + '">‹ 이전</button><button type="button" class="ghost" data-wnstep="' + ((i + 1) % items.length) + '">다음 ›</button><button type="button" class="primary" data-wngo="' + x[3] + '" data-wntab="' + (x[4] || '') + '">이 화면 열어 보기 →</button></div></div>';
-      grid.hidden = true; det.hidden = false; if (fix) fix.hidden = true; hint.textContent = '← 목록으로 돌아가면 다른 변경도 볼 수 있어요';
-      try { ov.querySelector('.wn-box').scrollTop = 0; } catch (e) { }
-    };
-    var close = function () { try { localStorage.setItem('yagobi.whatsnew', WHATSNEW.id); } catch (e) { } ov.remove(); document.removeEventListener('keydown', onKey); };
-    var onKey = function (e) { if (e.key === 'Escape' && !det.hidden) { show(null); return; } if (e.key === 'Escape' || e.key === 'Enter') close(); };
-    document.addEventListener('keydown', onKey);
-    ov.onclick = function (e) {
-      if (e.target === ov || e.target.closest('.tw-x') || e.target.closest('[data-wnok]')) return close();
-      var o = e.target.closest('[data-wnopen]'); if (o) return show(+o.getAttribute('data-wnopen'));
-      var st = e.target.closest('[data-wnstep]'); if (st) return show(+st.getAttribute('data-wnstep'));
-      if (e.target.closest('[data-wnback]')) return show(null);
-      var b = e.target.closest('[data-wngo]'); if (!b) return;
-      var go = b.getAttribute('data-wngo'), tab = b.getAttribute('data-wntab'); close();
-      if (go === 'review') { try { rvGo('home'); } catch (er) { } return; }
-      try { if (go === 'desk' && tab) state.dkTab = tab; if (go === 'trophy' && tab) state.trTab = tab; state.userChose = true; showView(go); if (go === 'desk' && state.data) renderDesk(state.data); if (go === 'trophy' && tab && state.data) renderTrophy(state.data); window.scrollTo(0, 0); } catch (er) { }
-    };
+  // 🆕 패치 노트 (mod-notes.js): everything since the version this PC last saw, grouped 새 기능 / 개선 / 수정, plus the full
+  // history. Its data is made by tools/notes.py from release-notes/changelog.json: a fix adds a file to release-notes/next/,
+  // nothing in app.js changes per release.
+  function openWhatsNew(tab) { loadMod('notes', function () { try { window.YG.mods.notes.open(state.data, { tab: typeof tab === 'string' ? tab : '' }); } catch (e) { modDiag('notes open', e); } }); }
+  // "이 화면 열어 보기" on a major update's card.
+  function wnGo(go, tab) {
+    if (go === 'review') { try { rvGo('home'); } catch (er) { } return; }
+    try { if (go === 'desk' && tab) state.dkTab = tab; if (go === 'trophy' && tab) state.trTab = tab; state.userChose = true; showView(go); if (go === 'desk' && state.data) renderDesk(state.data); if (go === 'trophy' && tab && state.data) renderTrophy(state.data); window.scrollTo(0, 0); } catch (e) { }
   }
   // Waits until no other popup is on screen. Automated browser tests skip it so it cannot cover what they click.
   function whatsNewTick(tries) {
-    if (whatsNewSeen() || !popOn('whatsnew') || (navigator.webdriver && !/[?&]wn=1/.test(location.search))) return;
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle') || celebrating || celebrateQueue.length || matchOnNow()) { if ((tries || 0) < 40) setTimeout(function () { whatsNewTick((tries || 0) + 1); }, 3000); return; }
-    openWhatsNew();
+    if (!popOn('whatsnew') && !(tries > 0)) { loadMod('notes', function () { try { window.YG.mods.notes.badge(state.data); } catch (e) { } }); return; }
+    loadMod('notes', function () {
+      var m = window.YG.mods.notes; if (!m) return;
+      try { m.badge(state.data); } catch (e) { }
+      if (!m.pending(state.data) || !popOn('whatsnew') || (navigator.webdriver && !/[?&]wn=1/.test(location.search))) return;
+      if (document.querySelector('.tw-ov, .pn-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle') || celebrating || celebrateQueue.length || matchOnNow()) { if ((tries || 0) < 40) setTimeout(function () { whatsNewTick((tries || 0) + 1); }, 3000); return; }
+      m.open(state.data);
+    });
   }
+
   // v5.18.1 (jacob): what happens around FM. fmstart = the mod opens Yagobi with the game; fmquit = close with the game.
   function fmPref(k) { try { return localStorage.getItem('yagobi.fm.' + k) === 'on'; } catch (e) { return false; } }
   function fmPrefSet(k, on) { try { localStorage.setItem('yagobi.fm.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'fmstart') hostMessage('set:fmstart:' + (on ? 1 : 0)); }
@@ -2701,7 +2663,7 @@
         + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요') + '</div>'
         + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>')
       + sec('about', 'ℹ️', '정보 · 도구', '패치 노트 · 문제 진단 · 안내',
-        '<div class="st-grid">' + link('data-nswn="1"', '🆕', '패치 노트 다시 보기', '이번 버전에서 바뀐 것') + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · 오버레이 · 연결 상태 점검') + '</div>' + YG_DISCLAIMER);
+        '<div class="st-grid">' + link('data-nswn="1"', '🆕', '패치 노트', '지난번 본 뒤 바뀐 것 · 전체 기록') + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · 오버레이 · 연결 상태 점검') + '</div>' + YG_DISCLAIMER);
     var ov = el('<div class="tw-ov ns-ov st-ov"><div class="tw-box ns-box st-box" role="dialog" aria-label="설정"><div class="st-hd"><span class="cb-kicker">⚙️ 설정</span><h2>설정</h2>'
       + '<label class="st-q"><i>🔎</i><input type="search" placeholder="설정 찾기 · 자막, 알림, 테마, AI…" autocomplete="off"></label>'
       + '<div class="seg st-flt">' + [['all', '전체'], ['on', '켜짐'], ['off', '꺼짐']].map(function (o, i) { return '<button type="button" data-stflt="' + o[0] + '" class="' + (i ? '' : 'on') + '">' + o[1] + ' <b></b></button>'; }).join('') + '</div>'
@@ -11492,7 +11454,7 @@
   if ($('menuBtn')) $('menuBtn').onclick = openMenuEdit;
   if ($('shopBtn')) $('shopBtn').onclick = function () { loadMod('fanchat', function () { try { window.YG.shop.open(''); } catch (e) { toast('🛍', '상점을 열지 못했어요', '야고비를 다시 켜 보세요'); } }); };
   if ($('overlayRetry')) $('overlayRetry').onclick = function () { var b = this; try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } b.disabled = true; b.textContent = '다시 읽는 중… (최대 1분)'; setTimeout(function () { b.disabled = false; b.textContent = '↻ 지금 다시 읽기'; }, 20000); };
-  if ($('wnBtn')) $('wnBtn').onclick = openWhatsNew;
+  if ($('wnBtn')) $('wnBtn').onclick = function () { openWhatsNew(); };
   // v5.19 📍 맨 위 고정 (jacob): keeps the Yagobi window above every other window. Remembered in 'yagobi.pin'. The window is
   // told once (pin:1 / pin:0) when the button is pressed and once when the page opens with it on; never on a timer.
   if ($('pinBtn') && !isMini && !/[?&]overlay=1/.test(location.search) && window.chrome && window.chrome.webview) { $('pinBtn').hidden = false; pinButton(); if (pinOn()) hostMessage('pin:1'); $('pinBtn').onclick = function () { pinSet(!pinOn()); }; }
@@ -16893,7 +16855,7 @@
     cleanName: cleanName, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, toastStack: function () { return toastStack(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu
-  window.YG.labOn = labOn;
+  window.YG.labOn = labOn; window.YG.wnGo = wnGo; // 🆕 패치 노트 (mod-notes.js)
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
   // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).

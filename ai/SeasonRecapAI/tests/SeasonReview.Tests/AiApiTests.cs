@@ -56,6 +56,26 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void LocalAiNotRunning_SaysWhichOneAndWhatToDo()
+        {
+            AiApi.Save("{\"provider\":\"lmstudio\",\"engine\":\"api\",\"model\":\"m1\"}");
+            Answer(_ => throw new InvalidOperationException("network error (연결 실패): refused (localhost:1234)"));
+            var e = Assert.Throws<InvalidOperationException>(() => AiApi.Ask("hi", 30));
+            Assert.Contains("LM Studio(localhost:1234)가 꺼져 있어요", e.Message);
+            Assert.StartsWith("network error", e.Message);
+        }
+
+        [Fact]
+        public void LocalAiNotRunning_SaysWhichOneAndWhatToDo()
+        {
+            AiApi.Save("{\"provider\":\"lmstudio\",\"engine\":\"api\",\"model\":\"m1\"}");
+            Answer(_ => throw new InvalidOperationException("network error (연결 실패): refused (localhost:1234)"));
+            var e = Assert.Throws<InvalidOperationException>(() => AiApi.Ask("hi", 30));
+            Assert.Contains("LM Studio(localhost:1234)가 꺼져 있어요", e.Message);
+            Assert.StartsWith("network error", e.Message);
+        }
+
+        [Fact]
         public void Ollama_NeedsNoKey_AndPicksFirstModel_ThenRemembersIt()
         {
             AiApi.Save("{\"provider\":\"ollama\",\"engine\":\"api\"}");

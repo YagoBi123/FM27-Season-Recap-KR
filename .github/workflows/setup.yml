@@ -1,11 +1,9 @@
-# Builds the Windows installer (FM27-SeasonRecap-Setup-vX.exe) and attaches it to the release.
-# It runs by itself when a release is published; it can also be started by hand from the
-# Actions tab (then the installer is only kept as a download on the run's page).
-name: Setup.exe 만들기
+# Builds the OLD Inno Setup installer (FM27-SeasonRecap-Setup-vX.exe). Retired 2026-12-03: no updater ever
+# downloaded it (the mod and Yagobi.exe take the edition zips, Yagobi-Setup takes Yagobi-Setup-vX.exe), and a
+# second .exe on the release page confused people. It no longer runs on releases; start it by hand if needed.
+name: Setup.exe 만들기 (예전 설치 파일, 수동)
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
