@@ -631,19 +631,20 @@
       .then(function (r) { return r.json(); }).then(function (j) { done(j || {}); }).catch(function () { done({ ok: false }); });
   }
   // jacob (12-03): the person picks what a link brings. ① 기록 + 트로피 (기본) ② 업적까지 (달성 표시만, Y코인 없음) ③ 기록만.
-  var LINK_MODES = [['trophies', '🏆 기록 + 트로피', '시즌 결산 · 연대기 · 레전드 + 트로피 룸. 업적 · 감독 레벨 · Y코인은 처음부터', '추천'],
-    ['achievements', '🏅 업적까지', '트로피 룸 + 업적 · 감독 레벨도 이어서. 달성 표시만, Y코인은 안 줘요', ''],
-    ['records', '📚 기록만', '시즌 결산 · 연대기 · 레전드 · 이적만. 트로피 · 업적은 처음부터', '']];
+  // [key, short name (settings), card title, card text, tag]
+  var LINK_MODES = [['trophies', '🏆 기록 + 트로피', '🏆 시즌 기록 + 트로피 이어 보기', '예전 세이브의 시즌 결산과 우승 트로피를 같이 봐요. 업적과 Y코인은 이 세이브에서 새로 시작해요.', '추천'],
+    ['achievements', '🏅 업적까지', '🏅 업적까지 이어 보기', '트로피에 더해 예전 세이브에서 딴 업적도 달성으로 보여요. Y코인은 받지 않아요.', ''],
+    ['records', '📚 기록만', '📚 시즌 기록만 이어 보기', '시즌 결산 · 연대기 · 선수 기록만 같이 봐요. 트로피와 업적은 이 세이브에서 새로 시작해요.', '']];
   function linkModeName(m) { var x = LINK_MODES.filter(function (k) { return k[0] === m; })[0] || LINK_MODES[0]; return x[1]; }
   function linkModes(attr, cur) {
     return '<div class="lk-modes">' + LINK_MODES.map(function (m) {
-      return '<button type="button" ' + attr + '="' + m[0] + '" class="lk-mode' + (cur === m[0] ? ' on' : '') + '"><b>' + m[1] + (m[3] ? ' <em>' + m[3] + '</em>' : '') + '</b><small>' + m[2] + '</small></button>';
+      return '<button type="button" ' + attr + '="' + m[0] + '" class="lk-mode' + (cur === m[0] ? ' on' : '') + '"><b>' + m[2] + (m[4] ? ' <em>' + m[4] + '</em>' : '') + '</b><small>' + m[3] + '</small></button>';
     }).join('') + '</div>';
   }
   function linkNm(n) { return String(n || '').replace(/^"\s*|\s*"$/g, ''); }
   function linkSetMode(mode, done) {
     linkPost('mode', [], function (j) {
-      if (j.ok) toast('🔗', '연동 방식: ' + linkModeName(j.mode || mode), '다음 갱신(몇 초)부터 트로피 룸 · 업적에 반영돼요. Y코인은 바뀌지 않아요.', false);
+      if (j.ok) toast('🔗', '이어 보기: ' + linkModeName(j.mode || mode), '몇 초 뒤 트로피 룸과 업적에 반영돼요. Y코인은 그대로예요.', false);
       else toast('🔗', '바꾸지 못했어요', j.error || '잠시 뒤 다시 눌러 주세요.', false);
       done && done(!!j.ok);
     }, mode);
@@ -658,11 +659,11 @@
     var html = '', picking = linkCard.picking;
     if (picking && cands.length) {
       var who = picking === '*' ? cands.map(function (c) { return linkNm(c.name); }).join(', ') : linkNm(picking);
-      html = '<b>🔗 어떻게 연결할까요?</b><span>' + esc(who) + ' → 지금 세이브. 나중에 설정 › AI · 단축키 · 상점 › 연결된 커리어에서 바꿀 수 있어요. Y코인은 어느 쪽이든 안 생겨요.</span>'
+      html = '<b>🔗 예전 세이브를 어디까지 이어 볼까요?</b><span>' + esc(who) + '의 기록을 지금 세이브와 함께 봐요. 나중에 설정에서 바꿀 수 있고, 어느 쪽이든 Y코인은 생기지 않아요.</span>'
         + linkModes('data-lkmode', '') + '<div class="lk-row"><button type="button" class="lk-2" data-lk="back">취소</button></div>';
     } else if (cands.length) {
       html = '<b>🔗 같은 커리어의 다른 세이브가 있어요</b><span>시작일과 클럽이 같은 결산 기록이에요. 연결하면 시즌 결산 · 연대기 · 레전드가 한 커리어로 합쳐져요. '
-        + '트로피 · 업적을 어디까지 이어갈지는 다음 단계에서 골라요. Y코인 · 팬클럽은 지금 세이브 그대로예요.</span><div class="lk-list">'
+        + '어디까지 이어 볼지는 다음에 골라요. Y코인 · 팬클럽은 지금 세이브 그대로예요.</span><div class="lk-list">'
         + cands.map(function (c) {
           return '<div class="lk-row"><span class="lk-nm">' + esc(linkNm(c.name)) + '</span><span class="lk-meta">' + esc(c.clubs || '') + ' · '
             + esc(c.first === c.last ? c.first || '' : (c.first || '') + ' ~ ' + (c.last || '')) + ' · 시즌 ' + (c.n || 0) + '개</span>'
@@ -671,8 +672,8 @@
             + '<button type="button" class="lk-2" data-lk="later" data-nm="' + esc(c.name) + '">나중에</button></div>';
         }).join('') + (cands.length >= 2 ? '<div class="lk-row"><button type="button" data-lk="pick" data-nm="*">' + cands.length + '개 모두 연결</button></div>' : '') + '</div>';
     } else if ((L.linked || L.mode) && !seen) {
-      html = '<b>🔗 연결된 커리어 · ' + esc(linkModeName(L.mode)) + '</b><span>' + (L.linked ? '이 세이브(' + esc(linkNm(L.save)) + ')의 기록은 「' + esc(linkNm(L.linked)) + '」 아카이브에 함께 저장돼요.' : '다른 세이브 ' + (L.imported || 0) + '시즌의 기록을 이어받았어요.')
-        + ' 연동 방식은 설정에서도 바꿀 수 있어요.</span>' + linkModes('data-lkset', L.mode || 'trophies')
+      html = '<b>🔗 예전 세이브를 같이 보고 있어요 · ' + esc(linkModeName(L.mode)) + '</b><span>' + (L.linked ? '이 세이브(' + esc(linkNm(L.save)) + ')의 기록은 「' + esc(linkNm(L.linked)) + '」 아카이브에 함께 저장돼요.' : '예전 세이브 ' + (L.imported || 0) + '시즌의 기록을 같이 보고 있어요.')
+        + ' 어디까지 이어 볼지는 설정에서도 바꿀 수 있어요.</span>' + linkModes('data-lkset', L.mode || 'trophies')
         + '<div class="lk-row">' + (L.linked ? '<button type="button" class="lk-2" data-lk="unlink">연결 해제</button>' : '') + '<button type="button" data-lk="ok">확인</button></div>';
     }
     if (!html) return;
@@ -2793,7 +2794,7 @@
         + (shopOk ? tog('data-shall="1"', shopAll, '🪙', 'Y코인 · 상점을 모든 세이브에서 같이', '켜면 산 것과 Y코인이 새 세이브까지 같이 쓰여요 · 끄면 세이브마다 따로 (기본)') : '')
         + link('data-stbackup="1"', '💾', '기록 백업 · 다른 PC로', '카드 · 기록실 · 업적 · 설정을 파일 하나로') + '</div>'
         + (function () { var L = state.data && state.data.careerLink; if (!L || !(L.linked || L.mode)) return '';
-          return '<div class="st-grid st-opts">' + opt('🔗 연결된 커리어', (L.linked ? '「' + esc(linkNm(L.linked)) + '」와 한 커리어 · ' : '') + '이어받은 시즌 ' + (L.imported || 0) + '개 · Y코인은 세이브마다 따로', seg('data-stlk', LINK_MODES.map(function (m) { return [m[0], m[1]]; }), L.mode || 'trophies'), 'st-wide')
+          return '<div class="st-grid st-opts">' + opt('🔗 예전 세이브 이어 보기', (L.linked ? '「' + esc(linkNm(L.linked)) + '」와 같은 커리어 · ' : '') + '예전 세이브 ' + (L.imported || 0) + '시즌을 같이 보고 있어요 · 어디까지 볼지 골라요', seg('data-stlk', LINK_MODES.map(function (m) { return [m[0], m[1]]; }), L.mode || 'trophies'), 'st-wide')
             + (L.linked ? link('data-stlkun="1"', '✂️', '커리어 연결 해제', '이 세이브는 다음 갱신부터 자기 이름의 기록을 써요 · 합쳐진 기록은 그대로 남아요') : '') + '</div>'; })())
       + sec('lab', '🧪', '실험 기능', '아직 다듬는 중 · 다음 업데이트에서 정식으로',
         '<div class="st-grid">' + tog('data-nslab="1"', labOn(), '🧪', '경기 중 야고비에서 FM 조작', '교체 · 전술판 · 하프타임 팝업, 창 자동 전환 · 기본 꺼짐 · 다음 경기부터 적용돼요')
