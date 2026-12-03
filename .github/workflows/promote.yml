@@ -26,6 +26,10 @@ jobs:
           gh release edit "$tag" --prerelease=false --latest --repo "${{ github.repository }}"
           # The page people land on gets the newest notes (e.g. the 'which file to download' box added later).
           if [ -f "release-notes/$tag.md" ]; then gh release edit "$tag" --notes-file "release-notes/$tag.md" --repo "${{ github.repository }}"; fi
+          # One .exe on the page: the retired Inno installer (FM27-SeasonRecap-Setup-vX.exe) is taken off if present.
+          for a in $(gh api "repos/${{ github.repository }}/releases/tags/$tag" --jq '.assets[].name' | grep '^FM27-SeasonRecap-Setup-' || true); do
+            gh release delete-asset "$tag" "$a" --yes --repo "${{ github.repository }}"
+          done
           got=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)
           echo "latest is now $got"
           [ "$got" = "$tag" ]
