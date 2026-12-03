@@ -6988,6 +6988,57 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-grid.fw-few .fwcard { zoom: 1.38; }
 .fw-grid.fw-some { grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 20px 12px; }
 .fw-grid.fw-some .fwcard { zoom: 1.17; }
+/* v5.22: match report pitch — each man at his own place across the pitch (xiLayout), a double pivot staggered */
+.mtc-prow.xy { display: block; min-height: 78px; }
+.mtc-prow.xy .mtc-pn { position: absolute; bottom: 0; width: 84px; max-width: 24%; transform: translateX(-50%); }
+.mtc-prow.xy.piv { min-height: 100px; }
+.mtc-prow.xy.piv .mtc-pn { bottom: 22px; } .mtc-prow.xy.piv .mtc-pn.deep { bottom: 0; }
+.mtc-pitchc h4 small { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: rgba(127,140,160,.16); font-weight: 800; }
+/* v5.22: match report / after-match ratings table — no column overlap, headers not cut */
+.gmd .mtc-men .mtc-man,.gmd .mtc-men .mtc-mh,.gmd .mtc-men:has(.xgn) .mtc-man,.gmd .mtc-mh:not(.nox){grid-template-columns:34px minmax(0,1fr) 46px 40px 44px 52px!important;column-gap:8px!important}
+.gmd .mtc-men .mtc-man.sh,.gmd .mtc-men .mtc-mh.sh{grid-template-columns:34px minmax(0,1fr) 88px 40px 44px 52px!important}
+.gmd .mtc-man .cd{text-align:center;overflow:hidden}
+.gmd .mtc-mh span{overflow:visible!important;text-overflow:clip!important}
+/* v5.22: 선수별 한 줄 — FotMob-style player sheet + 다음 경기 tiles */
+.mtc-review.cr { container: crp / inline-size; }
+.cr-pls { display: grid; grid-template-columns: 1fr; gap: 3px; }
+.cr-pl { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; grid-template-areas: "f mid cps r"; column-gap: 9px; align-items: center; padding: 5px 8px 5px 10px; border-radius: 9px; background: rgba(var(--ov, 255,255,255), .035); cursor: pointer; min-width: 0; }
+.cr-pl > .cr-f, .cr-pl > .initials { grid-area: f; } .cr-pl .cr-mid { grid-area: mid; } .cr-pl .cps { grid-area: cps; } .cr-pl .cr-r { grid-area: r; }
+@container crp (min-width: 720px) {
+  .cr-pls { grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  .cr-pl { grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-areas: "f mid r" "f cps r"; row-gap: 2px; padding: 6px 8px 6px 10px; }
+}
+@container crp (max-width: 560px) { .cr-pl .cps i:nth-child(n+3) { display: none; } }
+.cr-pl:hover { background: rgba(var(--ov, 255,255,255), .08); }
+.cr-pl::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 3px; background: #64748b; }
+.cr-pl.star::before { background: #facc15; } .cr-pl.good::before { background: #22c55e; } .cr-pl.warn::before { background: #f59e0b; } .cr-pl.bad::before { background: #ef4444; }
+.cr-pl.came { background: rgba(34,197,94,.06); } .cr-pl.gone { opacity: .72; }
+.cr-pl .cr-f, .cr-pl .initials.cr-f { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: rgba(127,140,160,.25); display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+.cr-mid { display: grid; gap: 0; min-width: 0; }
+.cr-mid b { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-mid b em.ps { font-style: normal; display: inline-block; min-width: 30px; text-align: center; font-size: 10px; font-weight: 800; padding: 1px 4px; margin-right: 6px; border-radius: 4px; background: rgba(127,140,160,.22); color: var(--muted); vertical-align: 1px; }
+.cr-mid b small { margin-left: 6px; font-size: 10.5px; font-weight: 800; } .cr-mid b small.in { color: #22c55e; } .cr-mid b small.out { color: #f59e0b; }
+.cr-mid .say { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-pl .cps { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; justify-content: flex-end; min-width: 0; }
+@container crp (min-width: 720px) { .cr-pl .cps { justify-content: flex-start; } }
+.cr-pl .cps i { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(127,140,160,.16); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cr-pl .cps i.g { background: rgba(34,197,94,.18); color: #4ade80; } .cr-pl .cps i.b { background: rgba(239,68,68,.16); color: #f87171; }
+.cr-r { display: grid; justify-items: end; gap: 2px; }
+.cr-r .cr-rt { min-width: 40px; font-size: 14px; padding: 3px 6px; border-radius: 7px; text-align: center; }
+.cr-r small { font-size: 10px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; } .cr-r small.up { color: #22c55e; } .cr-r small.dn { color: #ef4444; }
+.cr-plan { margin-top: 10px; }
+.cr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 6px; }
+.cr-tile { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(var(--acc-rgb), .08); border: 1px solid rgba(var(--acc-rgb), .16); min-width: 0; }
+.cr-tile.warn { background: rgba(245,158,11,.08); border-color: rgba(245,158,11,.25); } .cr-tile.bad { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.25); } .cr-tile.ok { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.22); }
+.cr-tile .ic { font-style: normal; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: rgba(127,140,160,.16); }
+.cr-tile div { display: grid; min-width: 0; } .cr-tile small { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+.cr-tile b { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cr-tile span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-form { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: 1px; } .cr-form u { text-decoration: none; font-size: 9.5px; font-weight: 800; width: 16px; height: 16px; border-radius: 4px; display: inline-grid; place-items: center; color: #fff; }
+.cr-form u.w { background: #16a34a; } .cr-form u.d { background: #64748b; } .cr-form u.l { background: #dc2626; }
+html[data-theme="light"] .cr-pl .cps i.g { color: #15803d; } html[data-theme="light"] .cr-pl .cps i.b { color: #b91c1c; }
+html[data-theme="light"] .cr-pl { background: rgba(15,23,42,.035); } html[data-theme="light"] .cr-pl:hover { background: rgba(15,23,42,.07); }
+.cr-tile { grid-template-columns: 26px minmax(0, 1fr); gap: 7px; padding: 7px 8px; align-items: start; } .cr-tile .ic { width: 26px; height: 26px; font-size: 13px; }
+.cr-tile b, .cr-tile span { white-space: normal; overflow: visible; line-height: 1.3; word-break: keep-all; }
 
 /* v5.21.4 (jacob "오늘의한마디안보임"): a kicker outside a result card has no team colour (--tc), so its dark text sat on nothing. */
 .cb-kicker:where(:not(.cb-card .cb-kicker)) { background: rgba(var(--acc-rgb), .18); color: var(--acc-t, var(--acc)); }
@@ -7006,6 +7057,16 @@ html[data-theme="light"] .t3v2 .t3-assists .t3-big { color: #1d4ed8; } html[data
 html[data-theme="light"] .sg2-bar i.wait { color: #1f2937; }
 html[data-theme="light"] .wr-clock b { color: #4b5563; }
 html[data-theme="light"] .yg-lab { color: #7e22ce; }
+/* v5.22 (jacob): starters and subs apart, IN / OUT pill beside the name */
+.cr-grp + .cr-grp { margin-top: 8px; }
+.cr-grp h6 { margin: 0 0 4px; font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .02em; display: flex; align-items: center; gap: 6px; }
+.cr-grp h6 i { font-style: normal; font-size: 10px; padding: 0 6px; border-radius: 999px; background: rgba(127,140,160,.2); color: var(--ink); }
+.cr-grp h6::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.cr-mid b small.io { display: inline-block; margin-left: 7px; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: .01em; vertical-align: 1px; }
+.cr-mid b small.io.in { background: rgba(34,197,94,.18); color: #4ade80; } .cr-mid b small.io.out { background: rgba(239,68,68,.18); color: #f87171; }
+html[data-theme="light"] .cr-mid b small.io.in { color: #15803d; } html[data-theme="light"] .cr-mid b small.io.out { color: #b91c1c; }
+.cr-pl.gone { opacity: .85; }
+.cr-mid .say em.sw { font-style: normal; font-weight: 700; color: var(--ink); opacity: .8; margin-right: 6px; }
 
 /* ── v5.22 (jacob "눈아퍼 · 스코어보드 고쳐줘"): the base skin (bxv-e, glass, white type) sat on the light League One /
    FA Cup / friendly boards, so the score, clock and scorers vanished. With no Y코인 skin (bxv-e only) those three boards
