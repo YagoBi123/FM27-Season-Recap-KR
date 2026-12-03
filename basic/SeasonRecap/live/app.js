@@ -10112,7 +10112,7 @@
   }
   function pressNowCard(d) {
     var e = pressAll(d).list.filter(function (x) { return x.club === d.club && ((!x.done && !x.closed) || (state.pcJust && state.pcJust[x.id])); }).slice(-1)[0]; if (!e) return '';
-    return '<div class="card pc-card"><h3>🎙️ 기자회견이 열렸어요<small>답에 따라 팬 민심과 다음 날 기사가 달라져요</small><button type="button" class="srv-more" data-go="club">클럽하우스 →</button></h3><div class="pc-block" data-prid="' + esc(e.id) + '">' + pressBlock(e) + '</div></div>';
+    return '<div class="card pc-card"><h3>🎙️ 기자회견이 열렸어요<small>답에 따라 팬 민심과 다음 날 기사가 달라져요</small></h3><div class="pc-block" data-prid="' + esc(e.id) + '">' + pressBlock(e) + '</div><div class="pc-foot"><button type="button" class="srv-more" data-go="club">클럽하우스 →</button></div></div>';
   }
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('[data-prpick]') : null; if (!b || !state.data) return;
