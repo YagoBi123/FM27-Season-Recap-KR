@@ -36,9 +36,9 @@
     var out = [], sq = d.squad || [], r = (d.recent || [])[0] || {};
     // position
     if (a.pos && b.pos && a.pos !== b.pos && a.played < b.played) {
-      var up = b.pos < a.pos, zb = zoneOf(d, b.pos), za = zoneOf(d, a.pos), ztxt = zb !== za ? (zb ? (ZONE[zb] || '') + (up ? ' 진입' : ' 진입') : (ZONE[za] || '') + ' 밖으로') : '';
+      var up = b.pos < a.pos, zb = zoneOf(d, b.pos), za = zoneOf(d, a.pos), ztxt = zb !== za ? (zb ? (ZONE[zb] || '') + ' 진입' : (ZONE[za] || '') + ' 밖으로') : '';
       out.push({ pr: up ? 88 : 86, ic: up ? '📈' : '📉', h: a.pos + '위 → <b class="' + (up ? 'up' : 'dn') + '">' + b.pos + '위</b> ' + (up ? '▲' : '▼') + Math.abs(a.pos - b.pos),
-        s: [ztxt, b.gap != null && b.pos > 1 ? '1위 ' + esc(b.leader) + '와 ' + Math.abs(b.gap) + '점 차' : b.pos === 1 ? '선두!' : ''].filter(Boolean).join(' · '), go: 'now' });
+        s: [ztxt, b.gap != null && b.pos > 1 ? '1위 ' + esc(Y.jos ? Y.jos(b.leader, '과', '와') : b.leader + '와') + ' ' + Math.abs(b.gap) + '점 차' : b.pos === 1 ? '선두!' : ''].filter(Boolean).join(' · '), go: 'now' });
     }
     // new injuries
     (d.injuries || []).forEach(function (x) {
