@@ -6,7 +6,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ## 📥 다운로드
 
-👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요. (v5.18.4 전 버전은 `FM27-SeasonRecap-Setup-vX.exe`)
+👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요.
 
 - Steam판 FM27 · Windows 10/11 64비트
 - 받은 파일을 실행하면 "Windows의 PC 보호" 창이 뜰 수 있어요. **추가 정보 → 실행**을 눌러 주세요. 개인이 만든 무료 프로그램이라 서명 인증서가 없어서 나오는 안내예요.
@@ -121,6 +121,12 @@ AI-가이드.md            AI판 연결·이용 안내
 ```
 
 게임 파일(BepInEx interop, 게임 DLL)은 저장소에도 배포 ZIP에도 넣지 않아요.
+
+## 🙏 원작 · Credits
+
+야고비는 **티아고.모타(MOTTA)** 님이 만든 FM27 시즌 결산 모드(Season Recap KR, [wakoop/fm27-season-recap-kr](https://github.com/wakoop/fm27-season-recap-kr))에서 시작했어요. 원작의 MIT 저작권 고지는 [LICENSE](LICENSE)에 그대로 남겨 두었어요. 좋은 출발점을 만들어 주신 모타 님께 감사드려요.
+
+Yagobi started from **MOTTA (티아고.모타)**'s FM27 season recap mod (Season Recap KR, [wakoop/fm27-season-recap-kr](https://github.com/wakoop/fm27-season-recap-kr)). The original MIT copyright notice is kept in [LICENSE](LICENSE).
 
 ## 라이선스
 

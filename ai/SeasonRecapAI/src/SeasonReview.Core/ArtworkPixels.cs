@@ -33,38 +33,44 @@ namespace SeasonReview
                 double scale = (double)maximumSize / Math.Max(result.Width, result.Height);
                 int width = Math.Max(1, (int)Math.Round(result.Width * scale));
                 int height = Math.Max(1, (int)Math.Round(result.Height * scale));
-                // Each small pixel is the average of the block of pixels it replaces (colours weighted by
-                // how solid they are). Taking a single pixel from the block colFrom club logos jagged.
+                // Each small pixel is the average of the exact area of the big picture it covers, partly
+                // covered edge pixels counted by how much of them it covers (colours weighted by how solid
+                // they are). Whole-pixel blocks alternated between 1 and 2 pixels wide for a 250 px logo
+                // shrunk to 128, which left club crests ragged and soft (jacob 12-03: 스코어보드 로고).
                 var resized = new byte[width * height * 4];
+                double stepX = (double)result.Width / width, stepY = (double)result.Height / height;
                 for (int y = 0; y < height; y++)
                 {
-                    int rowFrom = (height - 1 - y) * result.Height / height;
-                    int rowTo = Math.Max(rowFrom + 1, (height - y) * result.Height / height);
+                    double top = (height - 1 - y) * stepY, bottom = top + stepY; // rows go bottom-up for Unity
                     for (int x = 0; x < width; x++)
                     {
-                        int colFrom = x * result.Width / width;
-                        int colTo = Math.Max(colFrom + 1, (x + 1) * result.Width / width);
-                        long red = 0, green = 0, blue = 0, solid = 0;
-                        int count = 0;
-                        for (int sy = rowFrom; sy < rowTo && sy < result.Height; sy++)
-                            for (int sx = colFrom; sx < colTo && sx < result.Width; sx++)
+                        double left = x * stepX, right = left + stepX;
+                        double red = 0, green = 0, blue = 0, solid = 0, area = 0;
+                        for (int sy = (int)top; sy < result.Height && sy < bottom; sy++)
+                        {
+                            double wy = Math.Min(bottom, sy + 1) - Math.Max(top, sy);
+                            if (wy <= 0) continue;
+                            for (int sx = (int)left; sx < result.Width && sx < right; sx++)
                             {
+                                double w = (Math.Min(right, sx + 1) - Math.Max(left, sx)) * wy;
+                                if (w <= 0) continue;
                                 int from = (sy * result.Width + sx) * 4;
-                                int alpha = result.Data[from + 3];
+                                double alpha = result.Data[from + 3] * w;
                                 red += result.Data[from] * alpha;
                                 green += result.Data[from + 1] * alpha;
                                 blue += result.Data[from + 2] * alpha;
                                 solid += alpha;
-                                count++;
+                                area += w;
                             }
+                        }
                         int to = (y * width + x) * 4;
                         if (solid > 0)
                         {
-                            resized[to] = (byte)(red / solid);
-                            resized[to + 1] = (byte)(green / solid);
-                            resized[to + 2] = (byte)(blue / solid);
+                            resized[to] = (byte)Math.Min(255, Math.Round(red / solid));
+                            resized[to + 1] = (byte)Math.Min(255, Math.Round(green / solid));
+                            resized[to + 2] = (byte)Math.Min(255, Math.Round(blue / solid));
                         }
-                        resized[to + 3] = (byte)(count > 0 ? solid / count : 0);
+                        resized[to + 3] = (byte)(area > 0 ? Math.Min(255, Math.Round(solid / area)) : 0);
                     }
                 }
                 return DisplayPixels(image, width, height, resized);
@@ -90,6 +96,14 @@ namespace SeasonReview
         {
             try
             {
+                // A PNG that is already small enough goes out as it is: no second resample, no re-encode
+                // (a 250 px logo-pack crest stays sharp and keeps the pack's own compression).
+                if (bytes.Length is > 8 and < 600_000 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71)
+                {
+                    using var probe = new MemoryStream(bytes, writable: false);
+                    var info = ImageInfo.FromStream(probe);
+                    if (info is { Width: > 0, Height: > 0 } size && Math.Max(size.Width, size.Height) <= maximumSize) return bytes;
+                }
                 var image = new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes));
                 var pixels = Decode(image, maximumSize); // rows bottom-up, as Unity wants them
                 int stride = pixels.Width * 4;

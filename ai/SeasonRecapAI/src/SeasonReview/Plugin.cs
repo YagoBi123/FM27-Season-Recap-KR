@@ -28,6 +28,8 @@ namespace SeasonReview
         internal static ConfigEntry<bool> ProbeHotkey;
         internal static ConfigEntry<bool> LiveMatchTable;
         internal static ConfigEntry<string> CaPaMode;
+        internal static ConfigEntry<string> MatchPerfPreset;
+        internal static ConfigEntry<bool> MatchPerfPitch, MatchPerfStats, MatchPerfTable;
         internal static ConfigEntry<bool> RawDump;
         internal static ConfigEntry<bool> PanelEnabled;
         internal static ConfigEntry<bool> AutoOpenPanel;
@@ -109,6 +111,12 @@ namespace SeasonReview
                 "Yagobi: a dashboard of the running season on this PC only (http://127.0.0.1:port/). Open it from the review window's Yagobi button.");
             LiveMatchTable = Config.Bind("Live", "MatchTable", true,
                 "During a match, read the live league table and the other scores for Yagobi every 20 seconds (only while Yagobi is open). false = never read during matches.");
+            MatchPerfPreset = Config.Bind("Live", "MatchPerf", "normal",
+                "How much Yagobi reads during a match (its settings → 경기 중 성능): light (least, for slower PCs), normal, rich (most often).");
+            MatchPerfPitch = Config.Bind("Live", "MatchPitch2D", false, "During a match, read the game's 2D match picture for Yagobi's live pitch (the heaviest read; off by default, on with the rich preset).");
+            MatchPerfStats = Config.Bind("Live", "MatchStats", true, "During a match, read ratings, player stats and benches for Yagobi (the clock, score and team numbers are always read).");
+            MatchPerfTable = Config.Bind("Live", "MatchLiveTable", true, "During a match, read the live league table and the other scores for Yagobi.");
+            MatchPerf.Load();
             CaPaMode = Config.Bind("Live", "CaPaMode", "off",
                 "CA/PA in Yagobi (the person's own choice in its settings): off = never read (default), ca = current ability only, both = current and potential ability.");
             HiddenValues.AbilityMode = CaPaMode.Value == "both" ? 2 : CaPaMode.Value == "ca" ? 1 : 0;
