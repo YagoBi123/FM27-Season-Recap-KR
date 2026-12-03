@@ -1,3 +1,9 @@
+<<<<<<< HEAD
 run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/47040584334
 commit: d10a023ec1b6aa1f31e03253fb14d337d0b9b595
 time: 2026-12-03T05:11:29.6965526+00:00
+=======
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/47040233794
+commit: 9c75460cfdf0342e624afb7ca1b947ff76ca6f01
+time: 2026-12-03T05:08:27.8666534+00:00
+>>>>>>> af7c311218640f7c8f84cce124e46163a7d7b4c8
