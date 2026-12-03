@@ -164,15 +164,17 @@ namespace SeasonReview
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
                 if (!_continueWriter.Busy && !_subWriter.Busy) Compat.Run("inbox", _inboxReader.Tick); // v5.19 받은 편지함 (read only)
-                if (LiveMatch.LiveNow) { Compat.Run("pitch2d", PitchFeed.Tick); HighlightLead.Tick(); } Probe.NowTick(); // v5.18: live 2D pitch, only while a page watches
+                if (LiveMatch.LiveNow) { Compat.Run("pitch2d", PitchFeed.Tick); HighlightLead.Tick(); } Probe.NowTick(); UiSpy.Tick(); // v5.18: live 2D pitch, only while a page watches
                 if (!Compat.Checked) CompatCheckTick();
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
+                if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags) DeferActiveRead();
                 _reader.Tick();
+                NoteWhyNoData();
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
@@ -286,6 +288,30 @@ namespace SeasonReview
             _panelRead = null;
         }
 
+        // v5.19 (GitHub #25): while Yagobi is open and still has no data, say once a minute what holds the first read
+        // back, so a "세이브를 기다리고 있어요" report's log shows the cause (every way here returned silently before).
+        private DateTime _whyNoDataAt = DateTime.UtcNow.AddSeconds(45);
+        private int _liveCancels;
+        private void NoteWhyNoData()
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (now < _whyNoDataAt || !LiveServer.Running || !LiveHub.ClientActive || !LiveHub.NoDataYet) return;
+                _whyNoDataAt = now.AddSeconds(60);
+                var bindings = GameReader.TryGetBindings();
+                string why = bindings == null ? "no game data (no career loaded yet?)"
+                    : InMatch(bindings) ? "match on"
+                    : GameReader.Peek(bindings, "GameProcessing") == "True" ? "game processing"
+                    : _reader.Busy ? "reader busy (" + _job + (_panelRead?.InFlight == true ? ", panel read" : "") + ")"
+                    : _preparingReport != null ? "building the data"
+                    : "idle, next try in a few seconds";
+                Plugin.L.LogInfo("Yagobi has no data yet: " + why + (_liveCancels > 0 ? "; reads cut short by the game: " + _liveCancels : "")
+                    + "; club '" + (bindings == null ? "-" : GameReader.Peek(bindings, SeasonSpec.Team + ".Name") ?? "-") + "'");
+            }
+            catch (Exception e) { Plugin.L.LogInfo("Yagobi has no data yet (check failed: " + e.Message + ")"); }
+        }
+
         internal bool GameBusy()
         {
             var now = DateTime.UtcNow;
@@ -304,6 +330,7 @@ namespace SeasonReview
                 return;
             }
             if (_job == Job.None) return;
+            if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;
@@ -519,6 +546,10 @@ namespace SeasonReview
         {
             _job = Job.None;
             _bindings = null;
+            // v5.19 (GitHub #25): the next probe counts from the end of this one. On a PC where a probe takes longer than the
+            // 6 s gap (a low frame rate: the reader's waits are counted in frames), probes ran back to back and the season
+            // read never got its turn, so Yagobi stayed on "세이브를 기다리고 있어요". Before the first data, probe less often.
+            _nextMatchProbe = DateTime.UtcNow.AddSeconds(LiveHub.NoDataYet ? 15 : 6);
             NoteMatchState(raw, "probe");
             if (MatchByRead) _nextMatchRead = DateTime.MinValue; // a match just started: read it now
         }

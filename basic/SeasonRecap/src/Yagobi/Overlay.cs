@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -48,6 +48,22 @@ namespace Yagobi
         private bool _altOn, _drag, _leftBefore, _rightBefore;
         private Point _dragOffset;
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        private static IntPtr _fmMain; private static DateTime _fmMainAt;
+        private static IntPtr FmMain()
+        {
+            if (_fmMain != IntPtr.Zero && (DateTime.UtcNow - _fmMainAt).TotalSeconds < 5) return _fmMain;
+            _fmMain = IntPtr.Zero; _fmMainAt = DateTime.UtcNow;
+            try
+            {
+                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
+                    foreach (var p in Process.GetProcessesByName(name)) using (p) if (_fmMain == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero) _fmMain = p.MainWindowHandle;
+            }
+            catch (Exception) { }
+            return _fmMain;
+        }
         public bool Moving => _moving;
 
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
@@ -69,6 +85,7 @@ namespace Yagobi
             // the window's own background stays keyed so whatever the web view leaves clear shows the game.
             bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
             if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
+            _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; // v5.19.2: the goal pop-up over the 3D match
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
@@ -151,14 +168,22 @@ namespace Yagobi
                 using (var pr = Process.GetProcessById((int)pid))
                 {
                     string n = pr.ProcessName ?? "";
-                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
+                    if (n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase)) return true;
                 }
+                // v5.19.2 (jacob: "fm 누르고 있을 때는 채팅이랑 비서 뜨는데 다른 거 누르면 안 떠"): another app in front no longer
+                // hides the panels by itself. They stay while FM is on screen (not minimised) and that app's window does not
+                // reach over the panel; a window over it (a maximised browser, say) still hides it.
+                var fm = FmMain();
+                if (fm == IntPtr.Zero || IsIconic(fm)) return false;
+                if (!GetWindowRect(fg, out RECT r)) return false;
+                var fr = new Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+                return !fr.IntersectsWith(Bounds);
             }
             catch (Exception) { return true; }
         }
 
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
-        private bool _capWin;
+        private bool _capWin, _goalWin;
         private void ApplyOpacity()
         {
             try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_capWin ? 1.0 : 0.95) : 0; } catch (Exception) { }
@@ -407,12 +432,18 @@ namespace Yagobi
             bool pin = _place == "pinb" || _place == "pint";
             if (_place == "free") { x = area.Left + (int)(_fx * area.Width); y = area.Top + (int)(_fy * area.Height); }
             if (pin) { x = area.Left + (int)(_fx * area.Width) - _size.Width; y = _place == "pinb" ? area.Top + (int)(_fy * area.Height) - _size.Height : area.Top + (int)(_fy * area.Height); }
-            if (!pin && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
+            if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
+            if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
             // v5.18.8 safe zone: never reach into the bottom quarter of the game screen (FM's commentary bar and our player strip).
             int safeBottom = area.Bottom - (int)(area.Height * 0.25);
-            if (y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            // v5.19.2 (jacob: "자리도 계속 특정 위치로 돌아갔다"): a place the user dragged to (free) is kept as it is; the safe
+            // zone pulled a panel dragged low back up on every resize, so it kept jumping.
+            if (!_goalWin && _place != "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            // legends QA 12-03 (fan chat thread, jacob's photo: the 비서 bubble dragged low covered FM's red commentary bar):
+            // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
+            else if (_capWin && _place == "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
         }

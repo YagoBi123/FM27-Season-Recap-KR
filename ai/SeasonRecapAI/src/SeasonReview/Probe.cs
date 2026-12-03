@@ -115,6 +115,81 @@ namespace SeasonReview
             w.WriteLine("# elements " + n);
         }
 
+        // v5.19.2: the shortlist and the player-search list came back empty on a real save, and FM 27 takes Ctrl+Shift+F11
+        // for its own memory HUD. So: (1) a one-time list of the property names about shortlists, searches, scouting and
+        // recruitment (names and kinds only, never values) goes to scoutspy.txt; (2) the full probe also runs when the file
+        // BepInEx\SeasonReview\probe-full.flag exists (the flag is deleted, so it runs once per flag).
+        private static bool _scoutSpyDone;
+        private static readonly string[] ScoutWords = { "shortlist", "search", "scout", "recruit", "focus", "watchlist", "playerlist" };
+
+        /// <summary>Once per session, after the game's property names are loaded. Never throws.</summary>
+        public static void ScoutSpy()
+        {
+            if (_scoutSpyDone) return;
+            try
+            {
+                if (Bindings.Node.s_propertyIdentifierSet == null) return;
+                _scoutSpyDone = true;
+                var dir = Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview");
+                Directory.CreateDirectory(dir);
+                var identifiers = Bindings.Node.s_propertyIdentifierSet;
+                Type[] types;
+                try { types = typeof(FM.UI.GameReference).Assembly.GetTypes(); }
+                catch (ReflectionTypeLoadException e) { types = e.Types.Where(x => x != null).ToArray(); }
+                int hits = 0;
+                using var writer = new StreamWriter(Path.Combine(dir, "scoutspy.txt"), false, new UTF8Encoding(false));
+                writer.WriteLine("# Yagobi scout spy: property names about shortlists / searches / scouting (names and kinds only)");
+                foreach (var type in types.Where(x => x.Name.EndsWith("Reference", StringComparison.Ordinal)).OrderBy(x => x.FullName))
+                {
+                    var method = type.GetMethod("GetPropertiesInternal", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+                    if (method == null) continue;
+                    var kindMethod = type.GetMethod("GetPropertyTypeInternal", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+                    var contextMethod = type.GetMethod("GetContextsInternal", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+                    bool wholeType = ScoutWords.Any(w => type.Name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0) || type.Name == "GameCurrentManagerReference";
+                    var lines = new List<string>();
+                    try
+                    {
+                        var list = new Il2CppList.List<PropertyID>();
+                        method.Invoke(null, new object[] { list });
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            uint id = list[i].id;
+                            string name = Safe(() => identifiers.GetInfo(id)?.Name) ?? ("#" + id);
+                            if (HiddenValues.IsHidden(name)) continue;
+                            if (!wholeType && !ScoutWords.Any(w => name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                            lines.Add(name + Describe(kindMethod, contextMethod, id));
+                        }
+                    }
+                    catch (Exception) { continue; }
+                    if (lines.Count == 0) continue;
+                    hits += lines.Count;
+                    writer.WriteLine();
+                    writer.WriteLine($"## {type.FullName} ({lines.Count}{(wholeType ? ", all" : "")})");
+                    foreach (var l in lines.OrderBy(x => x, StringComparer.Ordinal)) writer.WriteLine(l);
+                }
+                Plugin.L.LogInfo($"Yagobi scout spy: {hits} names -> scoutspy.txt");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi scout spy failed: " + e.Message); }
+        }
+
+        private static int _flagFrames;
+        /// <summary>Runs the full probe once when probe-full.flag exists (checked every ~5 s). Never throws.</summary>
+        public static void FlagTick()
+        {
+            if (++_flagFrames % 300 != 0) return;
+            try
+            {
+                var flag = Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "probe-full.flag");
+                if (!File.Exists(flag)) return;
+                File.Delete(flag);
+                Plugin.L.LogInfo("Yagobi probe: probe-full.flag found");
+                _scoutSpyDone = false;
+                ScoutSpy();
+                Run(true);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi probe flag failed: " + e.Message); }
+        }
+
         /// <summary>Returns the binding tree, or null (with a warning) when no game is loaded.</summary>
         public static Bindings Run(bool dump)
         {

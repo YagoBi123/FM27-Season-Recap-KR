@@ -58,6 +58,9 @@ namespace SeasonReview
             /// player profiles show them (the scouted range's middle, our own players' value). Kept from the first read with
             /// eleven players; null when unknown.</summary>
             public long? hXIVal, aXIVal;
+            /// <summary>v5.19.0 (spoiler gate): where FM's match playback is, in the incidents' time slices: the screen's
+            /// slice (cs) and the engine's (lcs). Null when unknown. Goals past it are held back until FM shows them.</summary>
+            public int? cs, lcs;
         }
 
         private static readonly Dictionary<string, long?[]> XiValues = new Dictionary<string, long?[]>();
@@ -418,6 +421,7 @@ namespace SeasonReview
                     hBench = BenchOf(f, SeasonSpec.MatchPlayersHome), aBench = BenchOf(f, SeasonSpec.MatchPlayersAway),
                     hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
+                if (live && !done) { int sl = LiveHub.Slice, lc = LiveHub.LeadCur; if (sl >= 0) det.cs = sl; if (lc >= 0) det.lcs = lc; }
                 XiOf(det, f);
                 return det;
             }

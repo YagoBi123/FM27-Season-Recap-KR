@@ -17,7 +17,7 @@
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
   var S = { run: false, mode: null, seqBefore: 0, poll: null, last: null, d: null, warned: 0, shownSeq: 0, menu: false };
 
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: c.pc === true, pt: c.pt !== false, watch: c.watch !== false }; }
+  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false }; }
   function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
@@ -352,7 +352,7 @@
     try {
       if (P.title == null) P.title = document.title;
       if (final || !st) { if (P.title != null) document.title = P.title; P.title = null; return; }
-      document.title = '⏩ ' + mdShort(st.date) + ' → ' + mdShort(st.target) + ' · 진행 중 — 야고비';
+      // legends QA 12-03: no title change per day any more (it froze Yagobi's window during 진행); the panel shows the date.
     } catch (e) { }
   }
 
@@ -494,16 +494,17 @@
   });
 
   // ── options: 기자회견 맡기기 (off by default) · 출전 시간 확인 — in the ⏩ menu and in ⚙️ 설정 ──
+  // v5.19.0: 기자회견 맡기기 is not built yet (waits for a recording of FM's own event), so it is hidden and always off.
   var OPTS = [
-    ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
+    // ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
     ['watch', '👀', 'FM 자동 진행 지켜보기', 'FM에서 직접 진행할 때 날짜와 새 메시지를 야고비에 보여줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요'],
     ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
   ];
   function optRows(kind) {
     var c = cfg();
     return OPTS.filter(function (o) { return !wonly() || o[0] === 'watch'; }).map(function (o) {
-      return kind === 'ns'
-        ? '<label class="ns-row"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      return kind === 'ns' || kind === 'st'
+        ? '<label class="ns-row' + (kind === 'st' ? ' st-tog" title="' + esc(o[3]) + '" data-sttxt="' + esc((o[2] + ' ' + o[3]).toLowerCase()) : '') + '"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
         : '<label class="yct-opt"><span class="yct-oi">' + o[1] + '</span><span class="yct-ot"><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>';
     }).join('');
   }
@@ -520,7 +521,10 @@
   // ⚙️ 설정: a "자동 진행" section is added to the settings window whenever it opens.
   function settingsHook() {
     var add = function (ov) {
-      if (!ov || ov.querySelector('.ycs-sec')) return;
+      if (!ov || ov.querySelector('.ycs-sec') || ov.classList.contains('dg-ov')) return;
+      // v5.19 설정 hub: its own ▶ 진행 section has a slot; the switches go in as tiles and the hub recounts.
+      var slot = ov.querySelector('.st-cont-slot');
+      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st'); if (wonly()) { var sh = ov.querySelector('#st-cont .st-sh'); if (sh) { var h3 = sh.querySelector('h3'), sm = sh.querySelector('small'); if (h3) h3.textContent = '👀 FM 진행'; if (sm) sm.textContent = 'FM에서 직접 진행할 때 날짜 · 멈춤 · 새 메시지를 보여줘요'; } } slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
       var box = ov.querySelector('.ns-box'); if (!box) return;
       var h = [].filter.call(box.querySelectorAll('h3'), function (x) { return /선수 정보/.test(x.textContent); })[0] || box.querySelector('.ns-tip');
       var sec = document.createElement('div'); sec.className = 'ycs-sec';
