@@ -545,6 +545,41 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
     }
 }
 
+# v5.19.4: BepInEx opens a black log window next to FM unless its config says otherwise. Yagobi does
+# not need it, and players took it for an error, so the installer switches it off. To keep it, put an
+# empty file named yagobi-keep-console.txt in BepInEx\config.
+function Set-QuietConsole([string] $Folder) {
+    $dir = Join-Path $Folder 'BepInEx/config'
+    if (Test-Path -LiteralPath (Join-Path $dir 'yagobi-keep-console.txt')) { return }
+    $cfg = Join-Path $dir 'BepInEx.cfg'
+    $utf8 = New-Object Text.UTF8Encoding($false)
+    if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) {
+        [void] [IO.Directory]::CreateDirectory($dir)
+        [IO.File]::WriteAllText($cfg, "[Logging.Console]`r`n`r`nEnabled = false`r`n", $utf8)
+        return
+    }
+    $lines = [Collections.Generic.List[string]]::new()
+    $lines.AddRange([string[]] @(Get-Content -LiteralPath $cfg -Encoding UTF8))
+    $section = ''; $at = -1; $done = $false; $changed = $false
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^\s*\[(.+)\]\s*$') {
+            if ($section -eq 'Logging.Console' -and -not $done) { $lines.Insert($i, 'Enabled = false'); $done = $true; $changed = $true; break }
+            $section = $Matches[1]; if ($section -eq 'Logging.Console') { $at = $i }
+            continue
+        }
+        if ($section -eq 'Logging.Console' -and $lines[$i] -match '^\s*Enabled\s*=\s*(\S+)\s*$') {
+            if ($Matches[1] -ne 'false') { $lines[$i] = 'Enabled = false'; $changed = $true }
+            $done = $true; break
+        }
+    }
+    if (-not $done -and $at -ge 0) { $lines.Add('Enabled = false'); $changed = $true }
+    elseif (-not $done) { $lines.Add(''); $lines.Add('[Logging.Console]'); $lines.Add(''); $lines.Add('Enabled = false'); $changed = $true }
+    if ($changed) {
+        [IO.File]::WriteAllText($cfg, ([string]::Join("`r`n", $lines) + "`r`n"), $utf8)
+        Write-Host 'BepInEx 검은 로그 창을 껐습니다. (켜 두려면 BepInEx\config 폴더에 yagobi-keep-console.txt 파일을 만들어 두세요.)'
+    }
+}
+
 function Install-SeasonRecap([string] $RequestedGame) {
     if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
         throw '이 설치 파일은 Windows 64비트 FM27 PC판에서 실행하세요.'
@@ -616,6 +651,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
         Disable-Original $folder
         Write-Host '일반 시즌 결산(SeasonRecapKR)은 잠시 꺼 두었습니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.'
         Disable-OtherCopies $folder 'SeasonRecapAI'
+        try { Set-QuietConsole $folder } catch { Write-Host 'BepInEx 로그 창 설정은 건너뛰었습니다.' }
         Save-GameFolder $cache $folder
         if (-not $FromSetup) {
             $sdk = $null
