@@ -6,7 +6,7 @@ name: 최신 버전으로 배포 (latest.txt)
 on:
   push:
     branches: [main]
-    paths: ['release-notes/latest.txt']
+    paths: ['release-notes/latest.txt', '.github/workflows/promote.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,8 @@ jobs:
           tag=$(head -n1 release-notes/latest.txt | tr -d '[:space:]')
           case "$tag" in v[0-9]*) ;; *) echo "bad tag '$tag'"; exit 1;; esac
           gh release edit "$tag" --prerelease=false --latest --repo "${{ github.repository }}"
+          # The page people land on gets the newest notes (e.g. the 'which file to download' box added later).
+          if [ -f "release-notes/$tag.md" ]; then gh release edit "$tag" --notes-file "release-notes/$tag.md" --repo "${{ github.repository }}"; fi
           got=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)
           echo "latest is now $got"
           [ "$got" = "$tag" ]
