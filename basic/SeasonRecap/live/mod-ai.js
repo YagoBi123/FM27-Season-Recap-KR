@@ -375,7 +375,7 @@
   }
 
   // ══ 💬 비서와 대화 v2: free questions through the queue; the question picks the data drawers the coach reads ══
-  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 경기 기록실', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
+  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', tactic: '🧠 전술 연구실', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 경기 기록실', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
   function n1(v, k) { return v == null || v === '' || !isFinite(+v) ? '-' : (+v).toFixed(k == null ? 1 : k); }
   var DRAWERS = [
     ['squad', '선수단', /선수|누구|폼|평점|사기|컨디션|체력|계약|주전|후보|벤치|로테|포지션|공격수|수비수|미드|골키퍼|키퍼|에이스|부진|잘하|못하|기용|선발|교체|훈련|능력|성장|팔|방출/, function (d) {
