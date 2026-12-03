@@ -12603,39 +12603,41 @@
   // ours against theirs, as a broadcast-style gauge; the needle swings from where it last stood and pulses on a swing.
   // v5.19.7 (jacob "차라리 우리팀 득점 어시 순위"): with the 2D pitch off, our season scorers and assisters take its place,
   // today's goals and assists added live (from the player rows already read: no extra reads from the game).
-  function mcSquadRace(d, m, mineHome) {
-    var today = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (x) { if (x && x.name) today[cleanName(x.name)] = { g: +x.goals || 0, a: +x.assists || 0 }; });
-    var rows = (d.squad || []).map(function (p) { var n = cleanName(p.name), t = today[n] || { g: 0, a: 0 }; return { id: p.id, n: n, g: (+p.goals || 0) + t.g, a: (+p.assists || 0) + t.a, tg: t.g, ta: t.a }; });
-    var list = function (k, tk, ic, lab) {
-      var L = rows.filter(function (r) { return r[k] > 0; }).sort(function (x, y) { return y[k] - x[k] || y[tk] - x[tk] || (k === 'g' ? y.a - x.a : y.g - x.g); }).slice(0, 5);
-      var mx = L.length ? L[0][k] : 1, rk = 0, prev = null;
-      return '<div class="msr2-l"><h5>' + ic + ' ' + lab + '</h5>' + (L.length ? L.map(function (r, i) { if (r[k] !== prev) { rk = i + 1; prev = r[k]; }
-        return '<div class="msr2-r' + (r[tk] ? ' live' : '') + (rk === 1 ? ' top' : '') + '"><i>' + rk + '</i>' + faceHtml(r.id, r.n, 'msr2-f') + '<span>' + esc(lastName(r.n)) + '</span>'
-          + (r[tk] ? '<em>+' + r[tk] + ' 오늘</em>' : '') + '<u><s style="width:' + Math.round(r[k] / mx * 100) + '%"></s></u><b>' + r[k] + '</b></div>'; }).join('') : '<p class="msr2-0">아직 없어요</p>') + '</div>';
-    };
-    if (!rows.some(function (r) { return r.g || r.a; })) return '';
-    return '<div class="msr2"><div class="mxg-h"><b>🥇 우리 팀 득점 · 도움</b><span class="mgm-win">이번 시즌 · 오늘 경기 포함</span></div><div class="msr2-c">' + list('g', 'tg', '⚽', '득점') + list('a', 'ta', '🅰️', '도움') + '</div></div>';
-  }
-  // Mock-up candidates for the same place (jacob "다른 시안들보자"): 평점 포메이션 and 주의 선수. window.__yptAlt picks one.
+  // jacob: "원하면 평점 포메로 바꿀 수 있게": the same box can show our eleven on a small pitch with live ratings.
   function mcRateXI(d, m, mineHome) {
     var by = {}; (d.squad || []).forEach(function (p) { by[cleanName(p.name)] = p; });
     var men = ((mineHome ? m.hMen : m.aMen) || []).filter(function (p) { return p && !(p.off != null && !isNaN(p.off)); }).slice(0, 11);
     if (men.length < 7) return '';
     var L = {}; men.forEach(function (p) { var sq = by[cleanName(p.name)] || {}, ps = posName(sq.pos) || 'CM', ln = LINE_OF[String(ps).toUpperCase()]; if (ln == null) ln = 3; (L[ln] = L[ln] || []).push({ p: p, sd: posSide(sq.pos || ps), id: sq.id }); });
     var dots = '';
-    Object.keys(L).forEach(function (ln) { var row = L[ln].sort(function (x, y) { return x.sd - y.sd; }), n = row.length;
-      row.forEach(function (x, i) { var p = x.p, r = +p.rating || 0, X = 7 + (+ln) * 17.2, Y = n === 1 ? 50 : 17 + i * 66 / (n - 1);
+    // spread the lines we actually have across the whole pitch (GK left → attack right), so no side is empty
+    var keys = Object.keys(L).sort(function (x, y) { return x - y; }), kn = keys.length;
+    keys.forEach(function (ln, li) { var row = L[ln].sort(function (x, y) { return x.sd - y.sd; }), n = row.length;
+      row.forEach(function (x, i) { var p = x.p, r = +p.rating || 0, X = kn === 1 ? 50 : 9 + li * 80 / (kn - 1), Y = n === 1 ? 50 : 17 + i * 66 / (n - 1);
         dots += '<div class="mrx-d" style="left:' + X + '%;top:' + Y + '%">' + faceHtml(x.id, p.name, 'mrx-f') + '<span class="rt ' + rtClass(r) + '">' + (r ? num(r, 1) : '–') + '</span><b>' + esc(lastName(p.name)) + '</b><i>' + (p.goals ? '⚽'.repeat(Math.min(3, p.goals)) : '') + (p.assists ? '🅰️' : '') + (p.red ? '🟥' : p.yellow ? '🟨' : '') + (p.cond != null && p.cond <= 70 ? '🔋' : '') + '</i></div>'; }); });
-    return '<div class="mrx"><div class="mxg-h"><b>⭐ 평점 포메이션</b><span class="mgm-win">우리 11명 · 15초마다</span></div><div class="mrx-p">' + dots + '</div></div>';
+    return '<div class="mrx-p">' + dots + '</div>';
   }
-  function mcWatchCard(d, m, mineHome) {
-    var men = ((mineHome ? m.hMen : m.aMen) || []).filter(function (p) { return p && !(p.off != null && !isNaN(p.off)); });
-    if (!men.length) return '';
-    var top = men.filter(function (p) { return +p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
-    var warn = [];
-    men.forEach(function (p) { if (p.red) return; if (p.yellow) warn.push([p, '🟨', '경고 1장 · 퇴장 위험']); else if (p.cond != null && p.cond <= 70) warn.push([p, '🔋', '체력 ' + p.cond + '%']); else if (+p.rating && p.rating < 6.3) warn.push([p, '🔻', '평점 ' + num(p.rating, 1) + ' · 부진']); });
-    var row = function (p, ic, t, k) { return '<div class="mwc-r ' + k + '">' + faceHtml(null, p.name, 'mwc-f') + '<b>' + esc(lastName(p.name)) + '</b><small>' + t + '</small><em>' + ic + '</em></div>'; };
-    return '<div class="mwc"><div class="mxg-h"><b>👀 지금 볼 선수</b><span class="mgm-win">교체 판단용</span></div><div class="mwc-c"><div><h5>⭐ 오늘 TOP 3</h5>' + top.map(function (p, i) { return row(p, '<span class="rt ' + rtClass(p.rating) + '">' + num(p.rating, 1) + '</span>', (p.goals ? p.goals + '골 ' : '') + (p.assists ? p.assists + '도움' : '') || '활약 중', 'g'); }).join('') + '</div><div><h5>⚠ 주의</h5>' + (warn.length ? warn.slice(0, 4).map(function (w) { return row(w[0], w[1], w[2], 'w'); }).join('') : '<p class="msr2-0">지금은 괜찮아요</p>') + '</div></div></div>';
+  function mcSquadRace(d, m, mineHome) {
+    // jacob: TOP 3 each, and nothing below may move: always three rows per list (empty ones keep their place).
+    var today = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (x) { if (x && x.name) today[cleanName(x.name)] = { g: +x.goals || 0, a: +x.assists || 0 }; });
+    var rows = (d.squad || []).map(function (p) { var n = cleanName(p.name), t = today[n] || { g: 0, a: 0 }; return { id: p.id, n: n, g: (+p.goals || 0) + t.g, a: (+p.assists || 0) + t.a, tg: t.g, ta: t.a }; });
+    var list = function (k, tk, ic, lab) {
+      var L = rows.filter(function (r) { return r[k] > 0; }).sort(function (x, y) { return y[k] - x[k] || y[tk] - x[tk] || (k === 'g' ? y.a - x.a : y.g - x.g); }).slice(0, 3);
+      var rk = 0, prev = null, h = '';
+      for (var i = 0; i < 3; i++) {
+        var r = L[i];
+        if (!r) { h += '<div class="msr2-r none"><i>' + (i + 1) + '</i><span>–</span></div>'; continue; }
+        if (r[k] !== prev) { rk = i + 1; prev = r[k]; }
+        h += '<div class="msr2-r' + (r[tk] ? ' live' : '') + (rk === 1 ? ' top' : '') + '"><i>' + rk + '</i>' + faceHtml(r.id, r.n, 'msr2-f') + '<span>' + esc(lastName(r.n)) + '</span>'
+          + '<em' + (r[tk] ? '' : ' class="off"') + '>' + (r[tk] ? '+' + r[tk] : '') + '</em><b>' + r[k] + '</b></div>';
+      }
+      return '<div class="msr2-l"><h5>' + ic + ' ' + lab + '</h5>' + h + '</div>';
+    };
+    var xiOn = false; try { xiOn = localStorage.getItem('yagobi.mc.alt') === 'xi'; } catch (e) { }
+    var xi = xiOn ? mcRateXI(d, m, mineHome) : ''; if (!xi) xiOn = false;
+    var tabs = '<span class="seg msr2-t"><button type="button" data-mcalt="ga" class="' + (xiOn ? '' : 'on') + '">🥇 득점 · 도움</button><button type="button" data-mcalt="xi" class="' + (xiOn ? 'on' : '') + '">⭐ 평점 포메</button></span>';
+    return '<div class="msr2' + (xiOn ? ' xi' : '') + '"><div class="msr2-h">' + tabs + '<small>' + (xiOn ? '우리 11명 · 평점' : '이번 시즌 · <em>+오늘</em>') + '</small></div>'
+      + (xiOn ? xi : '<div class="msr2-c">' + list('g', 'tg', '⚽', '득점') + list('a', 'ta', '🅰️', '도움') + '</div>') + '</div>';
   }
   function mcMomentum(m, pts, mineHome) {
     pts = (pts || []).filter(function (p) { return p && p.t != null; }); if (pts.length < 3) return '';
@@ -14541,6 +14543,7 @@
     if (v.gmBound) return; v.gmBound = true;
     v.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gmauto]'); if (!b) return; try { localStorage.setItem('yagobi.pop.autogame', gameAutoOn() ? 'off' : 'on'); } catch (er) { } try { renderGame(state.data || {}); } catch (er) { } });
   }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-mcalt]'); if (!b) return; try { localStorage.setItem('yagobi.mc.alt', b.getAttribute('data-mcalt')); } catch (er) { } try { render(false, false); } catch (er) { } });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cox]'); if (!b) return; e.preventDefault(); state.coHideTxt = state.coLiveTxt; var w = b.closest('.sbx-co'); if (w) w.remove(); });
   function matchCentreCard(d, full) {
     var m = d.liveMatch && d.liveMatch.match; if (!m || !m.live) return '';
@@ -14554,7 +14557,7 @@
     // numbers already read: no extra reads from the game) takes the pitch's place beside 경기 기록. jacob then picked our
     // season scorers and assisters (mcSquadRace) over 지금 흐름, which stays in the flow row below.
     var pOff = full && !isMini && window.__yptOff === true, pMom = '';
-    if (pOff) { try { var alt = window.__yptAlt; pMom = alt === 'xi' ? mcRateXI(d, m, mineHome) : alt === 'watch' ? mcWatchCard(d, m, mineHome) : alt === 'mom' ? mcMomentum(m, L.pts, mineHome) : mcSquadRace(d, m, mineHome); } catch (e) { pMom = ''; } }
+    if (pOff) { try { pMom = mcSquadRace(d, m, mineHome); } catch (e) { pMom = ''; } }
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
     return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB && state.coHideTxt !== coTxt ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev)
       + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two' : '') + (slot ? ' has-slot' : '') + '"><div><h4 title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)">📈 경기 흐름</h4>' + mcFlow(m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var pc = ''; try { pc = mcPeriodChart(m, L.pts, mineHome); } catch (e) { } return pc ? '<div>' + pc + '</div>' : ''; })() + (function () { var o = '', c = ''; try { o = mcSegRows(m, L.pts, mineHome, 'poss'); } catch (e) { o = ''; } try { c = mcSegRows(m, L.pts, mineHome, 'cc'); } catch (e) { c = ''; } var g = ''; try { g = mcMomentum(m, L.pts, mineHome); } catch (e) { g = ''; } return (o ? '<div>' + o + '</div>' : '') + (c ? '<div>' + c + '</div>' : '') + (g ? '<div>' + g + '</div>' : ''); })() + slot + '</div>'; })()
