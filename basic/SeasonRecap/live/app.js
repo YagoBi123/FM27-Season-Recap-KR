@@ -8681,12 +8681,34 @@
     }
     return g ? '<svg class="mo-ill" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + g + '</svg>' : '';
   }
-  function momHtml(m, sea) {
-    var K = MOM_K[m.k] || MOM_K.thrash, sc = m.us != null && m.th != null ? '<div class="mo-sc"><i class="us"></i>' + m.us + ':' + m.th + '<i></i></div>' : '';
-    var st = [m.poss != null ? '점유율 ' + Math.round(m.poss) + '%' : '', m.sh && m.sh[0] != null && m.sh[1] != null ? '슈팅 ' + m.sh[0] + ' vs ' + m.sh[1] : '', m.ast ? '도움 ' + lastName(m.ast) : ''].filter(Boolean).slice(0, 2).join('<br>');
-    return '<div class="mo-card ' + K[2] + '" title="' + esc(K[1] + ' · ' + (m.title || '').replace('\n', ' ') + ' · ' + (m.sub || '')) + '"><span class="mo-tag">' + K[0] + ' ' + K[1] + '</span><span class="mo-yr">' + esc(sea || '') + '</span>'
-      + '<div class="mo-ttl">' + esc(m.title || '').replace('\n', '<br>') + '</div><div class="mo-who">' + esc(m.sub || '') + '</div>' + momIll(m) + sc + (st ? '<div class="mo-st">' + st + '</div>' : '')
-      + '<div class="mo-ft"><span>' + esc(ymd(m.date) || '') + (m.comp ? ' · ' + esc(m.comp) : '') + '</span><span class="mo-rar">전설</span></div></div>';
+  // v5.21.1 (jacob "너무 밋밋해"): a scene, not a chart. Stadium at night behind, the hero's face (or the trophy),
+  // the score big, a 0'–90' strip with every goal, and a ticket stub with the season and its number.
+  var MOM_SCENE = '<svg class="mo-scene" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+    + '<defs><radialGradient id="moL" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+    + '<path d="M0 118 Q180 70 360 118 V220 H0Z" fill="rgba(0,0,0,.28)"/>'
+    + '<g fill="rgba(255,255,255,.16)">' + (function () { var o = ''; for (var r = 0; r < 4; r++) for (var c = 0; c < 46; c++) { var x = 4 + c * 7.8 + (r % 2) * 3.9, y = 104 - Math.sin(c / 45 * Math.PI) * 26 + r * 6; o += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="1.3"/>'; } return o; })() + '</g>'
+    + '<g><rect x="28" y="16" width="3" height="70" fill="rgba(0,0,0,.35)"/><rect x="18" y="10" width="23" height="9" rx="2" fill="#fff" opacity=".85"/><path d="M18 19 L-20 120 H80 L41 19Z" fill="url(#moL)" opacity=".5"/>'
+    + '<rect x="329" y="16" width="3" height="70" fill="rgba(0,0,0,.35)"/><rect x="319" y="10" width="23" height="9" rx="2" fill="#fff" opacity=".85"/><path d="M319 19 L280 120 H380 L342 19Z" fill="url(#moL)" opacity=".5"/></g>'
+    + '<path d="M-10 220 L70 140 H290 L370 220" fill="rgba(34,197,94,.22)"/><path d="M70 140 H290 M180 140 V220 M120 220 Q180 176 240 220" stroke="rgba(255,255,255,.35)" stroke-width="1.2" fill="none"/></svg>';
+  function momFace(name) {
+    if (!name) return ''; var n = cleanName(name), d = state.data || {}, p = (d.squad || []).filter(function (x) { return cleanName(x.name) === n || lastName(x.name) === lastName(n); })[0];
+    var id = p ? p.id : null; if (id == null) { try { var c0 = cardsAll(d).list.filter(function (c) { return c.n === n || lastName(c.n) === lastName(n); })[0]; if (c0) id = c0.id; } catch (e) { } }
+    return '<div class="mo-hero">' + faceHtml(id, name, 'face') + '<b>' + esc(lastName(name)) + '</b></div>';
+  }
+  function momStrip(m) {
+    if (!m.gl || !m.gl.length) return '';
+    var pos = function (t) { return Math.max(2, Math.min(98, Math.min(95, t) / 95 * 100)); };
+    return '<div class="mo-strip"><i class="ln"></i><i class="ht"></i>' + m.gl.map(function (e) { return '<span class="' + (e.us ? 'us' : 'th') + (e.t === m.min ? ' key' : '') + '" style="left:' + pos(e.t).toFixed(1) + '%" title="' + e.t + '\' ' + esc(e.who ? lastName(e.who) : '') + '"><em>' + e.t + '\'</em></span>'; }).join('') + '<small class="a">0\'</small><small class="b">90\'</small></div>';
+  }
+  function momHtml(m, sea, idx, tot) {
+    var K = MOM_K[m.k] || MOM_K.thrash, d = state.data || {};
+    var hero = m.who ? momFace(m.who) : m.k === 'trophy' ? '<div class="mo-hero tro">' + momIll(m) + '</div>' : (m.k === 'giant' || m.k === 'survive') ? '<div class="mo-hero tab">' + momIll(m) + '</div>' : '<div class="mo-hero crest">' + faceHtml(null, d.club || '', 'face', 'me') + '</div>';
+    var sc = m.us != null && m.th != null ? '<div class="mo-sc"><span class="t">' + esc(m.mh ? lastName(d.club || '우리') : (m.opp || '')) + '</span><b>' + (m.mh ? m.us : m.th) + '</b><i>:</i><b>' + (m.mh ? m.th : m.us) + '</b><span class="t">' + esc(m.mh ? (m.opp || '') : lastName(d.club || '우리')) + '</span></div>' : '';
+    var st = [m.poss != null ? '점유율 ' + Math.round(m.poss) + '%' : '', m.sh && m.sh[0] != null && m.sh[1] != null ? '슈팅 ' + m.sh[0] + '–' + m.sh[1] : '', m.xg && m.xg[0] != null ? 'xG ' + num(m.xg[0], 1) : '', m.ast ? '도움 ' + lastName(m.ast) : ''].filter(Boolean).slice(0, 3);
+    return '<div class="mo-card ' + K[2] + ' mk-' + m.k + '" title="' + esc(K[1] + ' · ' + (m.title || '').replace('\n', ' ') + ' · ' + (m.sub || '')) + '">' + MOM_SCENE + '<i class="mo-emb">' + K[0] + '</i>'
+      + '<div class="mo-main"><span class="mo-tag">' + K[0] + ' ' + K[1] + '</span><div class="mo-ttl">' + esc(m.title || '').replace('\n', '<br>') + '</div><div class="mo-who">' + esc(m.sub || '') + (m.date ? ' · ' + esc(ymd(m.date)) : '') + '</div>' + sc
+      + (st.length ? '<div class="mo-st">' + st.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') + '</div>' + hero + momStrip(m)
+      + '<div class="mo-stub"><b>' + esc(sea || '') + '</b><span>' + (idx != null ? 'No.' + (idx + 1) + (tot ? '/' + tot : '') : '') + '</span><u>전설</u></div></div>';
   }
   // Shown once, when nothing else is on screen; until then it stays queued in the save (S.momq), even over a restart.
   function momReveal(d) {
@@ -8697,7 +8719,7 @@
     S.momq = null; saveJson(cardsKey(d), S);
     var box = document.createElement('div'); box.className = 'celebrate packpop mompop';
     box.innerHTML = '<div class="pack-box r6"><button type="button" class="cb-x" aria-label="닫기">✕</button><span class="cb-kicker">🌟 ' + esc(M.sea) + ' 올해의 순간</span><h2>이번 시즌을 만든 장면 ' + M.list.length + '장</h2><p class="pack-tip">카드를 눌러 한 장씩 뒤집어 보세요 · 한 장마다 +' + MOM_Y + ' Y코인</p>'
-      + '<div class="mom-row">' + M.list.map(function (m) { return '<div class="yflip mflip g6"><div class="yflip-in"><div class="yflip-back"><span>🌟</span><b>' + esc(M.sea) + '</b><small>올해의 순간</small></div><div class="yflip-face">' + momHtml(m, M.sea) + '</div></div></div>'; }).join('') + '</div>'
+      + '<div class="mom-row">' + M.list.map(function (m, i) { return '<div class="yflip mflip g6"><div class="yflip-in"><div class="yflip-back"><span>🌟</span><b>' + esc(M.sea) + '</b><small>올해의 순간</small></div><div class="yflip-face">' + momHtml(m, M.sea, i, M.list.length) + '</div></div></div>'; }).join('') + '</div>'
       + '<div class="sum-acts"><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범에서 보기 →</button></div></div>';
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     box.onclick = function (e) {
@@ -9510,11 +9532,17 @@
     html = html.replace(/<div class="seg cd-tabs">([\s\S]*)$/, '<div class="cd-top"><div class="seg cd-tabs">$1') + '<div class="cd-legend"><div><b>레벨</b><span><i class="st">★</i>처음</span><span><i class="st">★★</i>실버</span><span><i class="st">★★★</i>골드</span><span><i class="st">★★★★</i>홀로</span><span><i class="dia">💎</i>MAX</span><span class="cd-lvtip">같은 카드를 또 받거나 그 선수가 뛸 때마다 경험치 · 귀한 카드일수록 빨리 커요</span></div><div><b>희귀도</b><span><i class="rg g1">◆</i>아주 흔함</span><span><i class="rg g2">◆</i>흔함</span><span><i class="rg g3">◆</i>보통</span><span><i class="rg g4">◆</i>귀함</span><span><i class="rg g5">◆</i>아주 귀함</span><span><i class="rg g6">◆</i>전설</span></div><div><b>능력치</b><span><i>PAC</i>속도</span><span><i>SHO</i>슈팅</span><span><i>PAS</i>패스</span><span><i>DRI</i>드리블</span><span><i>DEF</i>수비</span><span><i>PHY</i>피지컬</span></div><div><b>골키퍼</b><span><i>DIV</i>다이빙</span><span><i>HAN</i>핸들링</span><span><i>KIC</i>킥</span><span><i>REF</i>반사신경</span><span><i>SPD</i>스피드</span><span><i>POS</i>위치 선정</span></div></div></div>';
     if (tab === 'mom') {
       var MM = Object.keys(S.mom || {}).map(function (k) { return S.mom[k]; }).filter(function (M) { return M.club === club && M.list && M.list.length; }).sort(function (a, b) { return String(b.sea).localeCompare(String(a.sea)); });
-      html += MM.length ? MM.map(function (M) { return '<div class="card"><h3>🌟 ' + esc(M.sea) + ' 올해의 순간<small>그 시즌을 만든 장면 ' + M.list.length + '장 · 경기 기록으로 골랐어요</small></h3><div class="mom-grid">' + M.list.map(function (m) { return momHtml(m, M.sea); }).join('') + '</div></div>'; }).join('')
+      html += MM.length ? MM.map(function (M) { return '<div class="card"><h3>🌟 ' + esc(M.sea) + ' 올해의 순간<small>그 시즌을 만든 장면 ' + M.list.length + '장 · 경기 기록으로 골랐어요</small></h3><div class="mom-grid">' + M.list.map(function (m, i) { return momHtml(m, M.sea, i, M.list.length); }).join('') + '</div></div>'; }).join('')
         : '<div class="card"><h3>🌟 올해의 순간</h3><p class="empty">시즌이 끝나면 그 시즌을 만든 장면 3~5장이 카드로 생겨요. 늦은 결승골, 대역전, 강팀을 잡은 날, 트로피… 한 장마다 ' + MOM_Y + ' Y코인.</p></div>';
     } else if (tab === 'bye') {
-      var byes = mine.filter(function (c) { return c.t === 'bye'; }).slice().reverse();
-      html += '<div class="card"><h3>👋 작별<small>팀을 떠난 선수들 · ' + byes.length + '명 · 떠난 방식마다 카드 모양이 달라요</small></h3>' + (byes.length ? '<div class="cd-grid fw-grid">' + byes.map(function (c) { return cardHtml(c, S); }).join('') + '</div>' : '<p class="empty">카드를 가진 선수가 팀을 떠나면 함께한 시간을 담은 작별 카드가 남아요.</p>') + '</div>';
+      // v5.21.1 (jacob): by season, newest first, with a season picker
+      var byes = mine.filter(function (c) { return c.t === 'bye'; }).slice().reverse(), bySea = {}, seaL = [];
+      byes.forEach(function (c) { var k = c.sea || '?'; if (!bySea[k]) { bySea[k] = []; seaL.push(k); } bySea[k].push(c); });
+      seaL.sort(function (a, b) { return String(b).localeCompare(String(a)); });
+      var bs = state.byeSea && bySea[state.byeSea] ? state.byeSea : '';
+      html += '<div class="card"><h3>👋 작별<small>팀을 떠난 선수들 · ' + byes.length + '명 · 떠난 방식마다 카드 모양이 달라요</small></h3>'
+        + (seaL.length > 1 ? '<div class="seg small fw-seas"><button type="button" data-byesea="" class="' + (bs ? '' : 'on') + '">전체 ' + byes.length + '</button>' + seaL.map(function (k) { return '<button type="button" data-byesea="' + esc(k) + '" class="' + (bs === k ? 'on' : '') + '">' + esc(k) + ' · ' + bySea[k].length + '</button>'; }).join('') + '</div>' : '')
+        + (byes.length ? seaL.filter(function (k) { return !bs || k === bs; }).map(function (k) { return '<div class="fw-sea"><h4><b>' + esc(k) + '</b> 시즌에 떠난 선수 <small>' + bySea[k].length + '명</small></h4><div class="cd-grid fw-grid">' + bySea[k].map(function (c) { return cardHtml(c, S); }).join('') + '</div></div>'; }).join('') : '<p class="empty">카드를 가진 선수가 팀을 떠나면 함께한 시간을 담은 작별 카드가 남아요.</p>') + '</div>';
     } else if (tab === 'hl') { html += hlCardsHtml(); } else if (tab === 'album') {
       html += '<div class="card"><h3>📒 ' + esc(sea || '') + ' ' + esc(club || '') + ' 세트<small>선수마다 이번 시즌 가장 귀한 카드가 꽂혀요 · 빈칸은 아직 출전 전</small></h3><div class="cd-album">'
         + players.map(function (p, i) { var c = best(cleanName(p.name)); return '<div class="cd-slot"><i>' + ('00' + (i + 1)).slice(-3) + '</i>' + (c ? cardHtml(c, S, { small: true }) : '<div class="ycard empty sm"><span>?</span><b>' + esc(lastName(p.name)) + '</b></div>') + '</div>'; }).join('')
@@ -9550,6 +9578,7 @@
     var t = e.target; if (!t.closest || !state.data) return;
     var b;
     if ((b = t.closest('[data-cdtab]'))) { state.cardTab = b.getAttribute('data-cdtab'); state.cardMore = 48; renderCards(state.data); return; }
+    if ((b = t.closest('[data-byesea]'))) { state.byeSea = b.getAttribute('data-byesea'); renderCards(state.data); return; }
     if ((b = t.closest('[data-cdloan]'))) { state.cardLoan = !state.cardLoan; state.cardMore = 48; renderCards(state.data); return; }
     if ((b = t.closest('[data-cdrar]'))) { state.cardRar = +b.getAttribute('data-cdrar'); state.cardMore = 48; renderCards(state.data); return; }
     if (t.closest('[data-cdpack]')) { packPopup(state.data); setTimeout(function () { renderCards(state.data); }, 50); return; }
