@@ -3801,8 +3801,8 @@
 
   // Notes kept per save (career + club + season), so two saves never mix.
   function saveKey(d, what) { return 'yagobi.' + what + '.' + (d.career ? d.career + '|' : '') + (d.club || '') + '|' + (d.season || ''); }
-  function loadJson(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; } }
-  function saveJson(key, value) { var v; try { v = JSON.stringify(value); localStorage.setItem(key, v); return true; } catch (e) { return v != null ? sjRetry(key, v, e) : false; } }
+  function loadJson(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); if (v != null && MD && MD.ready && mdIsKey(key)) mdFill(key, v); return v == null ? fallback : v; } catch (e) { return fallback; } }   // idb-move-v1: report charts come back from IndexedDB
+  function saveJson(key, value) { var v; try { v = MD && MD.ready && mdIsKey(key) ? mdSplit(key, value) : JSON.stringify(value); localStorage.setItem(key, v); return true; } catch (e) { return v != null ? sjRetry(key, v, e) : false; } }   // idb-move-v1
   // pr122-a: localStorage full. Free space step by step and try again; never wallets, fan clubs, achievements or scores.
   var SJ = { log: {} };
   function sjLog(t) { try { diagNote('[storage] ' + t); var lk = t.replace(/\d+KB/g, '').slice(0, 90); if (Date.now() - (SJ.log[lk] || 0) < 60000) return; SJ.log[lk] = Date.now();   /* pr122-b2: once a minute per message */ fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + t + (isOverlay ? ' (ov)' : '') }).catch(function () { }); } catch (e) { } }
@@ -3855,6 +3855,70 @@
   // "💾 백업": every Yagobi record of this PC (notes, achievements, challenges, window reports, diaries)
   // to one file, and back. The records live only in Yagobi's browser storage, so a new PC or a wiped
   // Yagobi folder would lose them without this.
+
+  // ── idb-move-v1: match-report points (pts) live in IndexedDB ──
+  var MD = { db: null, ready: false, fail: false, c: {}, ok: {}, t0: Date.now() };   // c[key][id] = pts · ok[key][id] = sig confirmed in the db
+  function mdIsKey(k) { return typeof k === 'string' && k.indexOf('yagobi.matches.') === 0; }
+  function mdSig(p) { return Array.isArray(p) && p.length ? p.length + '|' + ((p[p.length - 1] || {}).t) : ''; }
+  function mdRecs(S) { return (S && Array.isArray(S.list) ? S.list : []).concat(S && Array.isArray(S.later) ? S.later : []); }
+  function mdPut(key, id, pts, done) {
+    if (!MD.db) return; var sg = mdSig(pts);
+    try { var tx = MD.db.transaction('mdet', 'readwrite'); tx.objectStore('mdet').put({ pts: pts, sig: sg, at: Date.now() }, key + '\u0001' + id);
+      tx.oncomplete = function () { (MD.ok[key] = MD.ok[key] || {})[id] = sg; if (done) done(true); }; tx.onerror = tx.onabort = function () { sjLog('idb put failed ' + String(tx.error && tx.error.name || '')); if (done) done(false); }; } catch (e) { if (done) done(false); }
+  }
+  function mdDel(key, ids) { if (!MD.db || !ids.length) return; try { var tx = MD.db.transaction('mdet', 'readwrite'), st = tx.objectStore('mdet'); ids.forEach(function (id) { st['delete'](key + '\u0001' + id); if (MD.ok[key]) delete MD.ok[key][id]; if (MD.c[key]) delete MD.c[key][id]; }); } catch (e) { } }
+  // the localStorage text of a report store: pts the db holds (confirmed) are left out; new ones are sent to the db
+  function mdSplit(key, S) {
+    if (!S || !Array.isArray(S.list)) return JSON.stringify(S);
+    var C = MD.c[key] = MD.c[key] || {}, K = MD.ok[key] = MD.ok[key] || {}, gone = [];
+    mdRecs(S).forEach(function (r) { if (!r || r.id == null) return;
+      if (r.pts === null && C[r.id]) { gone.push(r.id); return; }
+      if (!Array.isArray(r.pts) || !r.pts.length) return; var sg = mdSig(r.pts);
+      if (C[r.id] !== r.pts || K[r.id] !== sg) { C[r.id] = r.pts; if (K[r.id] !== sg) mdPut(key, r.id, r.pts); } });
+    if (gone.length) mdDel(key, gone);
+    var live = S.live;
+    return JSON.stringify(S, function (k, v) { if (k === 'pts' && this !== live && this && this.id != null && Array.isArray(v) && K[this.id] === mdSig(v)) return undefined; return v; });
+  }
+  function mdFill(key, S) { if (!MD.ready || !S) return S; var C = MD.c[key]; if (!C) return S; mdRecs(S).forEach(function (r) { if (r && r.id != null && r.pts === undefined && C[r.id]) r.pts = C[r.id]; }); return S; }
+  function mdOpen() {
+    var to = setTimeout(function () { if (!MD.ready) { MD.fail = true; sjLog('idb: no answer in 4s, reports stay in localStorage'); } }, 4000);
+    try {
+      if (!window.indexedDB) throw new Error('no indexedDB');
+      var rq = indexedDB.open('yagobi', 1);
+      rq.onupgradeneeded = function () { try { if (!rq.result.objectStoreNames.contains('mdet')) rq.result.createObjectStore('mdet'); } catch (e) { } };
+      rq.onerror = rq.onblocked = function () { clearTimeout(to); MD.fail = true; sjLog('idb: open failed ' + String(rq.error && rq.error.name || 'blocked') + ', reports stay in localStorage'); };
+      rq.onsuccess = function () {
+        if (MD.fail) { try { rq.result.close(); } catch (e) { } return; }
+        MD.db = rq.result; var n = 0;
+        try { var cu = MD.db.transaction('mdet', 'readonly').objectStore('mdet').openCursor();
+          cu.onsuccess = function () { var c = cu.result; if (c) { var k = String(c.key), i = k.indexOf('\u0001'), key = k.slice(0, i), id = k.slice(i + 1), v = c.value || {}; if (Array.isArray(v.pts)) { (MD.c[key] = MD.c[key] || {})[id] = v.pts; (MD.ok[key] = MD.ok[key] || {})[id] = v.sig || mdSig(v.pts); n++; } c['continue'](); return; }
+            clearTimeout(to); if (MD.fail) return; MD.ready = true; if (!isOverlay) { sjLog('idb: ready, ' + n + ' report charts in ' + (Date.now() - MD.t0) + 'ms'); mdMigrate(); } };
+          cu.onerror = function () { clearTimeout(to); MD.fail = true; sjLog('idb: read failed, reports stay in localStorage'); };
+        } catch (e) { clearTimeout(to); MD.fail = true; }
+      };
+    } catch (e) { clearTimeout(to); MD.fail = true; sjLog('idb: unavailable (' + String(e && e.message || e).slice(0, 40) + '), reports stay in localStorage'); }
+  }
+  // first start (and every start, for whatever is left): copy, confirm, then rewrite the report key without the points
+  function mdMigrate() {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e) { }
+    sjKeys().filter(mdIsKey).forEach(function (key) {
+      var raw = localStorage.getItem(key) || '', S = null; try { S = JSON.parse(raw); } catch (e) { return; } if (!S || !Array.isArray(S.list)) return;
+      var ids = {}; mdRecs(S).forEach(function (r) { if (r && r.id != null) ids[r.id] = 1; });
+      var stale = Object.keys(MD.c[key] || {}).filter(function (id) { return !ids[id]; }); if (stale.length) { mdDel(key, stale); sjLog('idb: pruned ' + stale.length + ' charts of gone reports'); }
+      var todo = mdRecs(S).filter(function (r) { return r && r.id != null && Array.isArray(r.pts) && r.pts.length; }); if (!todo.length) return;
+      try { var tx = MD.db.transaction('mdet', 'readwrite'), st = tx.objectStore('mdet');
+        todo.forEach(function (r) { st.put({ pts: r.pts, sig: mdSig(r.pts), at: Date.now() }, key + '\u0001' + r.id); });
+        tx.oncomplete = function () {
+          var C = MD.c[key] = MD.c[key] || {}, K = MD.ok[key] = MD.ok[key] || {}; todo.forEach(function (r) { C[r.id] = r.pts; K[r.id] = mdSig(r.pts); });
+          // read the key again: a window may have written it meanwhile; its pts are confirmed only when they match
+          var S2 = null; try { S2 = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { } if (!S2) return;
+          var b = (localStorage.getItem(key) || '').length; if (saveJson(key, S2)) sjLog('idb: moved ' + todo.length + ' report charts of ' + key.slice(15, 45) + ' (' + Math.round(b * 2 / 1024) + 'KB -> ' + Math.round((localStorage.getItem(key) || '').length * 2 / 1024) + 'KB)');
+        };
+        tx.onerror = tx.onabort = function () { sjLog('idb: move failed for ' + key.slice(15, 45) + ' ' + String(tx.error && tx.error.name || '') + ', kept in localStorage'); };
+      } catch (e) { sjLog('idb: move error ' + String(e && e.message || e).slice(0, 60)); }
+    });
+  }
+  try { mdOpen(); } catch (e) { }
   function yagobiKeys() { var out = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('yagobi.') === 0) out.push(k); } } catch (e) { } return out.sort(); }
   function openBackup() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
@@ -3875,6 +3939,7 @@
       var data = { app: 'Yagobi', version: 1, saved: new Date().toISOString(), club: (state.data && state.data.club) || '', items: {} };
       var withPhoto = $('bkPhoto') && $('bkPhoto').checked;
       yagobiKeys().forEach(function (k) { if ((k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0) && !withPhoto) return; if (k === 'yagobi.cofeed') return; data.items[k] = localStorage.getItem(k); });
+      try { if (MD.ready) { data.mdet = {}; Object.keys(MD.c).forEach(function (k) { var o = {}, n = 0; Object.keys(MD.c[k]).forEach(function (id) { if (MD.ok[k] && MD.ok[k][id] === mdSig(MD.c[k][id])) { o[id] = MD.c[k][id]; n++; } }); if (n) data.mdet[k] = o; }); } } catch (e) { }   // idb-move-v1
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
       var t = new Date(); a.download = 'Yagobi_백업_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '.json';
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -3887,6 +3952,7 @@
         try {
           var data = JSON.parse(rd.result);
           if (!data || data.app !== 'Yagobi' || !data.items) throw new Error('not a Yagobi backup');
+          if (data.mdet) Object.keys(data.mdet).forEach(function (k) { try { if (typeof data.items[k] !== 'string') return; var S = JSON.parse(data.items[k]), P = data.mdet[k]; mdRecs(S).forEach(function (r) { if (r && r.id != null && r.pts === undefined && Array.isArray(P[r.id])) r.pts = P[r.id]; }); data.items[k] = JSON.stringify(S); } catch (e) { } });   // idb-move-v1: points back in; moved again on next start
           var n = 0, nf = 0; Object.keys(data.items).forEach(function (k) { if (k.indexOf('yagobi.') === 0 && typeof data.items[k] === 'string') { try { localStorage.setItem(k, data.items[k]); n++; } catch (e1) { if (sjRetry(k, data.items[k], e1)) n++; else nf++; } } });   // pr122-k
           out.className = 'diag-out ok'; out.textContent = '✅ 기록 ' + n + '개를 되살렸어요.' + (nf ? ' ' + nf + '개는 저장 공간이 꽉 차서 못 넣었어요.' : '') + ' 잠시 뒤 화면을 새로 불러와요.';
           setTimeout(function () { location.reload(); }, 1500);
