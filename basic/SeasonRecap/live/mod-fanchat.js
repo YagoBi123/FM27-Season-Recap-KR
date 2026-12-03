@@ -1363,14 +1363,25 @@
         + '<button type="button" class="yst-go" data-ystx="1" data-hub="' + (cards.length ? 'cards' : 'yach') + '">🎁 컬렉션에서 보기 ›</button></div>';
     } catch (e) { return ''; }
   }
-  Y.pmSettleWaiting = function () { try { var L = lastSet(); return !!(L && (!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
+  // pm-flow-v2: shown/closed per settlement in its own key (the fan club copy can be written back by the other window)
+  var SEEN_K = 'yagobi.settleseen'; function stKey(L) { return L ? String(L.id || '') + '@' + (L.at || 0) : ''; }
+  function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L)); } catch (e) { return false; } }
+  function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}; if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; Y.saveJson(SEEN_K, o); } catch (e) { } }
+  function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L) && o.closed); } catch (e) { return false; } }
+  var ST_WAIT = 0, HOLD0 = 0, HOLD_ID = '';
+  Y.pmSettleWaiting = function () { try { var L = lastSet(); return !!(L && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
+  Y.pmSettleHold = function () { try {   // true while this match's settlement is on its way or waiting to be shown
+    if (!cfg().on) return false; if (document.getElementById('ysk-settle') || Y.pmSettleWaiting()) return true;
+    var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !(m.done || (m.live && (Y.mcMinute ? Y.mcMinute(m) || 0 : 0) >= 90))) { HOLD0 = 0; return false; }
+    var id = [m.date, m.home, m.away].join('|'); fcFresh(); var L = lastSet(); if (L && L.id === id) return false;
+    if (HOLD_ID !== id) { HOLD_ID = id; HOLD0 = Date.now(); } return Date.now() - HOLD0 < 40000; } catch (e) { return false; } };
   Y.pmSettleGo = function () { try { if (Y.pmSettleWaiting()) setShow(true); } catch (e) { } };
   function settleBar(el) { el = el || document.getElementById('ysk-settle'); if (!el) return; var q = Y.pmWaiting ? Y.pmWaiting() : 0, b = el.querySelector('.pm-bar'); if (!q && !b) return;   // pm-count-v1: live count
     if (!b) { var c0 = el.querySelector('.yst-c') || el.firstElementChild || el; b = document.createElement('div'); b.className = 'pm-bar'; c0.insertBefore(b, c0.firstChild);
       b.onclick = function (e) { var a = e.target.closest('.pm-all'), n = e.target.closest('.pm-next'); if (!a && !n) return; e.stopPropagation(); if (a && Y.pmClear) Y.pmClear(); Y.pmBase = a ? 0 : 1; setShow(false); }; }
     var h = '<span>경기 뒤 소식 <b>1</b> / ' + (q + 1) + '</span>' + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
     if (b.__h !== h) { b.innerHTML = h; b.__h = h; } }
-  function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
+  function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) { el.remove(); if (L) stMark(L, true); if (Y.pmWaiting && Y.pmWaiting() && !Y.pmBase) Y.pmBase = 1; } return; } stMark(L, false); /* pm-flow-v2 */ if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
     settleBar(el); L.seen = 1; fcSave(true); }
   // settle-fast-v1: a settlement written by the other window (the game-screen one leads while FM is in front) is read in
   var FRESH_AT = 0; function fcFresh() { var now = Date.now(); if (now - FRESH_AT < 3000 || !FC || !FC_KEY) return; FRESH_AT = now;
@@ -1382,8 +1393,8 @@
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
     if (m && m.live && !ft) return; fcSync(d); fcFresh(); try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (L.club && d && d.club && L.club !== d.club) { if (el) el.remove(); return; }   // wallet-v3: never another club's result
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
-    if (talk) { if (el) { el.remove(); L.wait = 1; } return; }
-    if ((!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } L.wait = 0; L.pend = 0; setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)
+    if (talk) { if (el) { el.remove(); ST_WAIT = 1; } return; }
+    if ((!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } ST_WAIT = 0; L.wait = 0; L.pend = 0; setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)
   } catch (e) { } }, 1500);
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
   function shApply() {
