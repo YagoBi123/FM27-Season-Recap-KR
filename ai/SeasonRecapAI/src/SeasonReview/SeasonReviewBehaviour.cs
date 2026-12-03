@@ -99,20 +99,33 @@ namespace SeasonReview
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
         // while a match is on, and whenever a single frame cost more than 25 ms.
-        private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum;
+        private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum, _gameFrameSlow;
+        private float _gameFrameMax;
         private DateTime _frameLogAt = DateTime.UtcNow;
+        private long _prevTicks;
         private void NoteFrame(long ticks)
         {
             _frameCount++;
             _frameTicksSum += ticks;
+            try
+            {
+                float gf = UnityEngine.Time.unscaledDeltaTime; if (gf > _gameFrameMax) _gameFrameMax = gf; if (gf > 0.034f) _gameFrameSlow++;
+                // v5.19.7: a long game frame during a match: ours if our own work (this frame or the last) was half of it.
+                if (gf > 0.1f && MatchByRead) MatchPerf.Spike(Math.Max(ticks, _prevTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency >= gf * 500);
+            }
+            catch (Exception) { }
+            _prevTicks = ticks;
             if (ticks > _frameTicksMax) _frameTicksMax = ticks;
             double ms = ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (ms > 8) _frameSlow++;
             var now = DateTime.UtcNow;
             if (now - _frameLogAt < TimeSpan.FromSeconds(60)) return;
+            double secs = Math.Max(1, (now - _frameLogAt).TotalSeconds);
             if (MatchByRead || _frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 25)
-                Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames, average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}");
-            _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0;
+                Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames ({_frameCount / secs:0} fps, game frame worst {_gameFrameMax * 1000:0} ms, over 33 ms: {_gameFrameSlow}), Yagobi average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}"
+                    + (MatchByRead ? $"; perf {MatchPerf.Preset}{(MatchPerf.SwitchOn ? " +switch" : "")}{(MatchPerf.Pitch ? "" : " -pitch")}{(MatchPerf.Stats ? "" : " -stats")}{(MatchPerf.Table ? "" : " -table")}: {MatchPerf.TakeLine(secs)}" : ""));
+            else MatchPerf.TakeLine(secs);
+            _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0; _gameFrameMax = 0; _gameFrameSlow = 0;
         }
 
         public void Update()
@@ -163,8 +176,12 @@ namespace SeasonReview
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
-                if (!_continueWriter.Busy && !_subWriter.Busy) Compat.Run("inbox", _inboxReader.Tick); // v5.19 받은 편지함 (read only)
-                if (LiveMatch.LiveNow) { Compat.Run("pitch2d", PitchFeed.Tick); HighlightLead.Tick(); } Probe.NowTick(); UiSpy.Tick(); // v5.18: live 2D pitch, only while a page watches
+                if (!_continueWriter.Busy && !_subWriter.Busy) { long i0 = MatchPerf.Start(); Compat.Run("inbox", _inboxReader.Tick); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.InboxK, i0); } // v5.19 받은 편지함 (read only)
+                if (LiveMatch.LiveNow)
+                {
+                    long p0 = MatchPerf.Start(); Compat.Run("pitch2d", PitchFeed.Tick); MatchPerf.Stop(MatchPerf.PitchK, p0);
+                    if (MatchPerf.LeadOn) { long l0 = MatchPerf.Start(); HighlightLead.Tick(); MatchPerf.Stop(MatchPerf.LeadK, l0); } else HighlightLead.Off();
+                } Probe.NowTick(); UiSpy.Tick(); // v5.18: live 2D pitch, only while a page watches
                 if (!Compat.Checked) CompatCheckTick();
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
@@ -173,7 +190,9 @@ namespace SeasonReview
                 FinishBackgroundReport();
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags) DeferActiveRead();
+                long r0 = MatchPerf.Start(); var rjob = _job;
                 _reader.Tick();
+                if (LiveMatch.LiveNow) MatchPerf.Stop(rjob == Job.LiveFlags ? MatchPerf.FlagsK : rjob == Job.LiveTick ? MatchPerf.TickK : rjob == Job.LiveMatch ? MatchPerf.FullK : MatchPerf.ReaderK, r0);
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
                 if (ScoutDeep.Overdue)
                 {
@@ -215,19 +234,19 @@ namespace SeasonReview
                 // Yagobi during a match: the live table and the other scores, every 20 seconds.
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchRead && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
                 {
-                    _nextMatchRead = DateTime.UtcNow.AddSeconds(LiveMatchSeconds);
-                    if (TryLiveMatch()) return;
+                    _nextMatchRead = DateTime.UtcNow.AddSeconds(MatchPerf.FullSeconds);
+                    if ((MatchPerf.Stats || !LiveMatch.LiveNow) && TryLiveMatch()) return;
                 }
                 // v5.18.6: five times a second, the match screen's flags alone (the FM/Yagobi window switch).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchFlags && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
                 {
-                    _nextMatchFlags = DateTime.UtcNow.AddMilliseconds(200);
+                    _nextMatchFlags = DateTime.UtcNow.AddMilliseconds(MatchPerf.FlagsMs);
                     if (TryMatchFlags()) return;
                 }
                 // v5.13.1: between the full reads, a one-second look at the running match (clock, score, screen state).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchTick && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
                 {
-                    _nextMatchTick = DateTime.UtcNow.AddSeconds(1);
+                    _nextMatchTick = DateTime.UtcNow.AddSeconds(MatchPerf.TickSeconds);
                     if (TryMatchTick()) return;
                 }
                 // v5.20 AI 영입 추천: one deeper read of FM's search result, only when the page asked and no match is on.
@@ -880,7 +899,7 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || !InMatch(bindings)) return false;
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(), OnLiveMatch)) return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(MatchPerf.Table || !LiveMatch.LiveNow), OnLiveMatch)) return false;
                 _matchReadStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveMatch;
@@ -919,6 +938,7 @@ namespace SeasonReview
             {
                 var v = raw.Items(SeasonSpec.MatchFlags).FirstOrDefault();
                 if (v == null) return;
+                try { MatchPerf.Scene(v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay")); } catch (Exception) { }
                 LiveHub.PublishFlags(v.Get("MatchTime"), v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay"),
                     v.Get("IsPlaying"), v.Get("MatchIsCommentaryOnly"), v.Get("MatchEventBannerVisibility"), v.Get("MatchCurrentTimeSlice"), v.Get("MatchMaximumTimeSlice"));
                 if (++_flagReads == 1 || _flagReads % 1500 == 0) Plugin.L.LogInfo("Yagobi match flags #" + _flagReads + ": " + LiveHub.Flags);

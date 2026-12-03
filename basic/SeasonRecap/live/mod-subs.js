@@ -301,6 +301,7 @@
     var t = e.target, tag = t && t.tagName;
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     if (!pzLive()) return;
+    if (Y.labOn && !Y.labOn()) return; // 실험 기능 off: Space is not FM's play/pause here
     if (Y.pauseToggle) return; // v5.20: app.js owns Space/P in a match (button + real state)
     e.preventDefault();
     fetch('/api/match/pause', { method: 'POST' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {

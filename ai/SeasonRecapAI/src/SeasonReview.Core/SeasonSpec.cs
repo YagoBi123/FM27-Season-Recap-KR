@@ -183,14 +183,15 @@ namespace SeasonReview
         public static Spec BuildMatchProbe() =>
             new Spec().Value("IsDuringMatch", "IsViewingMatch", Team + ".NextFixture.IsLiveMatch", Team + ".LastFixture.IsLiveMatch");
 
-        public static Spec BuildLiveMatch()
+        /// <param name="table">v5.19.7: false = leave out the live league table and the other scores (Yagobi's 경기 중 성능 setting).</param>
+        public static Spec BuildLiveMatch(bool table = true)
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
                 "LeagueGamesLost", "LeagueGoalsFor", "LeagueGoalsAgainst", "LeaguePoints", "LeagueTableArrowState", "IsRisingUpTable", "IsFallingDownTable");
-            spec.List(Division + ".CurrentLiveTableStages", new Spec().Context("LeagueTableType", 0).Value("IsLeagueStage")
+            if (table) spec.List(Division + ".CurrentLiveTableStages", new Spec().Context("LeagueTableType", 0).Value("IsLeagueStage")
                 .List("LeagueTable", row, 40, LeagueTable), 4, LiveStages);
-            spec.List(Division + ".LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
+            if (table) spec.List(Division + ".LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
                 "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScores);
             // v5.13: our own match as the game's match-stats screens show it (the live one is whichever of the two is live).
             // v5.13.1 (seen in the real game): while our match is played, the next fixture has no stats yet; the match on

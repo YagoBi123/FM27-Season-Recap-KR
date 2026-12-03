@@ -209,10 +209,10 @@ namespace SeasonReview
                     _nextMatchRead = DateTime.UtcNow.AddSeconds(LiveMatchSeconds);
                     if (TryLiveMatch()) return;
                 }
-                // v5.18.6: five times a second, the match screen's flags alone (the FM/Yagobi window switch).
+                // v5.18.6: the match screen's flags alone. v5.19.7 (FM코리아 "경기 중 프레임 드랍"): twice a second; the basic edition has no window switch that needs them faster.
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchFlags && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
                 {
-                    _nextMatchFlags = DateTime.UtcNow.AddMilliseconds(200);
+                    _nextMatchFlags = DateTime.UtcNow.AddMilliseconds(500);
                     if (TryMatchFlags()) return;
                 }
                 // v5.13.1: between the full reads, a one-second look at the running match (clock, score, screen state).
@@ -834,7 +834,7 @@ namespace SeasonReview
         private DateTime _nextLiveCheck = DateTime.MinValue;
 
         /// <summary>Starts a live read when the dashboard wants one and the game is idle. Never throws.</summary>
-        private const int LiveMatchSeconds = 10;
+        private const int LiveMatchSeconds = 15; // v5.19.7: was 10 (frame drops during matches)
         private DateTime _nextMatchRead;
 
         /// <summary>Starts the small live-match read when a match is on (never between matches).</summary>
