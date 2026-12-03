@@ -2796,7 +2796,7 @@
   // v5.19.0: ▶ 진행 / 경기 날까지 is a beta too in this release (off by default) while the Yagobi stall with it is open.
   function labOn(k) { try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
   // 🧠 전술 연구실 settings (one set for every save). The lab only reads and suggests: none of these sends anything to FM.
-  var TAC_DEF = { roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
+  var TAC_DEF = { ab: 1, roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
   function tacCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.tac.cfg') || '{}') || {}; } catch (e) { c = {}; } var o = {}; for (var k in TAC_DEF) o[k] = c[k] == null ? TAC_DEF[k] : c[k]; return o; }
   function tacSet(k, v) { var c = tacCfg(); c[k] = v; try { localStorage.setItem('yagobi.tac.cfg', JSON.stringify(c)); } catch (e) { } tacApply(); try { if (state.view === 'tactic' && state.data) renderTactic(state.data); } catch (e) { } }
   function tacApply() {
@@ -2898,6 +2898,7 @@
             + tt('ti', '💡', '비서의 팀 지침 추천', '우리 선수 능력치에 맞춰 바꾼 줄에 💡와 이유 · 끄면 스타일 기본값만')
             + tt('roles', '🎭', '선수별 역할 추천', '선수 능력치로 더 맞는 역할을 🎭로 알려 줘요 · 한 번 누르면 그 역할로 바꿔요')
             + tt('pi', '👤', '개인 지침 추천', '선수마다 최대 2개 (드리블 · 크로스 · 태클 자제 …) · FM에 옮기는 법에도 들어가요')
+            + tt('ab', '🔤', '피치 역할을 FM 줄임말로', 'CHF · TAM처럼 FM 전술 화면식 줄임말 · 끄면 한글 이름 (피치 아래 버튼으로도 바꿔요)')
             + tt('move', '⚽', '움직임 화살표 · 재생', '공 있을 때 / 없을 때 모양과 화살표, ▶ 움직임 재생')
             + tt('autoplay', '▶', '열 때 움직임 자동 재생', '전술 연구실을 열면 한 번 저절로 재생해요 · 기본 꺼짐')
             + tt('opp', '🆚', '다음 상대 맞춤 카드', '상대 순위 · 득실로 스타일과 지침을 제안해요')
