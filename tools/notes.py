@@ -174,7 +174,19 @@ def item_md(x, short=False):
 
 
 def title_of(ver):
-    return ('🚀' if ver['kind'] == 'major' else '🛠️') + ' v%s · %s' % (ver['v'], ver['title'])
+    # jacob 2026-12-03: bug-fix patches are called Hotfix
+    if ver['kind'] == 'major':
+        return '🚀 v%s · %s' % (ver['v'], ver['title'])
+    return '🩹 v%s Hotfix · %s' % (ver['v'], ver['title'])
+
+
+def download_md(v):
+    # jacob 2026-12-03: people landing on the release page did not know which of the 6 files to take.
+    return ['> ### 👉 받을 파일: **`Yagobi-Setup-v%s.exe`** 하나만' % v,
+            '> 아래 **Assets**에서 `Yagobi-Setup-v%s.exe`를 받아 실행하면 끝이에요. 이미 쓰고 있다면 받을 필요 없이 야고비 위쪽 **업데이트** 버튼을 누르세요.' % v,
+            '>',
+            '> 다른 파일은 받지 않아도 돼요: `FM27-SeasonRecap-KR-AI/Basic-v%s.zip`은 직접 설치하는 사람용, `FM27-SeasonRecap-Setup-v%s.exe`는 예전 버전의 자동 업데이트용, Source code는 개발용이에요.' % (v, v),
+            '']
 
 
 def release_md(doc, v):
@@ -183,7 +195,7 @@ def release_md(doc, v):
     if i is None:
         die('changelog.json 에 v%s 가 없어요' % v)
     ver, repo = vers[i], doc.get('repo', '').rstrip('/')
-    L = ['## %s' % title_of(ver), '']
+    L = download_md(v) + ['## %s' % title_of(ver), '']
     if ver.get('intro'):
         L += [ver['intro'], '']
     L += [badges_md(ver['items']), '']
