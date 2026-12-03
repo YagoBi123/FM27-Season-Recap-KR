@@ -18,7 +18,7 @@
 
 ## 올리는 방법
 1. `bash dev/sync-back.sh` (작업 트리 → 저장소)
-2. `release-notes/vX.md`, `release-notes/vX.title.txt` 작성 (X = `ai/SeasonRecapAI/src/SeasonReview/SeasonReview.csproj`의 Version). 기본판은 4.x.y로 같이 올린다(csproj, 시작하기.txt, README.md 모두).
+2. (2026-12-03부터) 패치 노트는 손으로 쓰지 않는다: 고친 PR마다 `python3 tools/notes.py add ...` → 낼 때 `python3 tools/notes.py cut X` 가 `release-notes/vX.md` · title · 앱 데이터 · 버전 번호를 만든다 (`release-notes/README.md`). 예전 방식: `release-notes/vX.md`, `release-notes/vX.title.txt` 작성 (X = `ai/SeasonRecapAI/src/SeasonReview/SeasonReview.csproj`의 Version). 기본판은 4.x.y로 같이 올린다(csproj, 시작하기.txt, README.md 모두).
 3. 커밋 후 `git -c push.negotiate=true push origin main` → `.github/workflows/release.yml`이 zip 2개 + Setup exe를 만들어 Pre-release 생성(약 4~5분).
 4. `gh api repos/YagoBi123/FM27-Season-Recap-KR/releases?per_page=1`로 자산 3개 확인, `/releases/latest`가 그대로인지 확인.
 - API로 릴리스 직접 만들기·태그 푸시는 이 세션 종류에서 막혀 있었다.

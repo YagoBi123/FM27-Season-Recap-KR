@@ -1,0 +1,17 @@
+# Patch notes: fragments in release-notes/next/ are well formed and the in-app data matches release-notes/changelog.json.
+name: 패치 노트 검사
+
+on:
+  pull_request:
+    paths: ['release-notes/**', 'tools/notes.py', '**/live/mod-notes.js']
+  push:
+    branches: [main]
+    paths: ['release-notes/**', 'tools/notes.py', '**/live/mod-notes.js']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools/notes.py check
+        run: python3 tools/notes.py check

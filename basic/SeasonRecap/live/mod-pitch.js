@@ -27,9 +27,14 @@
     S.polling = true;
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) { } }, 1500);
     fetch('/api/pitch?since=' + S.seq, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { if (r.status === 404) { S.unavail = true; throw new Error('no pitch'); } return r.text(); }).then(function (tx) { var j = JSON.parse(String(tx).replace(/"ku":(?=[,}\]])/g, '"ku":null')); /* old DLL wrote "ku":, */
-      if (S.unavail) { S.unavail = false; if (S.inl) S.inl.wrap.hidden = false; }
+      if (S.unavail) { S.unavail = false; if (S.inl && S.inl.wrap.classList.contains('ypt-inl')) S.inl.wrap.hidden = false; }
       clearTimeout(tm); S.polling = false; S.lastAns = Date.now(); S.err = 0;
       S.note = j.note || ''; S.still = +j.still || 0;
+      // v5.19.7: the 2D pitch is off by default (설정 → 경기 중 성능): the inline pitch hides and this asks only every 3 s.
+      // The page redraws its screens by patching the DOM in place: our wrap can end up reused as another element. Then it is let go.
+      if (S.inl && !S.inl.wrap.classList.contains('ypt-inl')) S.inl = null;
+      S.off = S.note.indexOf('꺼짐') === 0; if (S.inl && !S.unavail) S.inl.wrap.hidden = S.off;
+      window.__yptOff = S.off; // the 경기 중 screen puts 지금 흐름 where the pitch was (app.js matchCentreCard)
       if (j.seq < S.seq) S.frames = []; // the game restarted
       S.seq = j.seq || S.seq;
       var now = performance.now();
@@ -45,14 +50,16 @@
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
-    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
+    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl && S.inl.wrap.classList.contains('ypt-inl')) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
   }
+  try { document.addEventListener('visibilitychange', function () { if (!document.hidden) pollLoop(); }); } catch (e) { }
   function pollLoop() {
     clearTimeout(S.pollT);
-    var want = S.open || (S.live && (S.hl || inlineOn()));
-    if (!want) return;
+    var want = S.open || (S.live && (S.hl || inlineOn() || S.off)); // off: a look every 3 s, to notice it being switched on
+    // v5.19.7 (frame drops): Yagobi minimised or hidden: no 2D asks, so the game stops reading its 2D picture (it reads only while asked).
+    if (!want || document.hidden) return;
     poll();
-    S.pollT = setTimeout(pollLoop, S.open || S.hl || S.still < 12 && S.frames.length ? 100 : 500);
+    S.pollT = setTimeout(pollLoop, S.off ? 3000 : S.open || S.hl || S.still < 12 && S.frames.length ? 100 : 500);
   }
 
   // Coordinates: the game's 2D picture uses its own scale. Learnt from what comes: 0..1, -1..1 or metres.
@@ -187,6 +194,7 @@
   function fitInline() {
     var v = S.inl; if (!v) return;
     var row = v.wrap.querySelector('.ypt-inl-row'), box = v.wrap.querySelector('.ypt-inl-stats'), f = v.field;
+    if (!row || !box) return;
     if (!row.clientWidth || getComputedStyle(row).flexDirection === 'column') { if (f._w) { f._w = 0; f.style.width = f.style.flex = box.style.height = ''; box.classList.remove('fit'); } return; }
     // How tall 경기 기록 wants to be (rows at their tight size), then a pitch that tall if the row has room for it.
     var cuts = box.querySelectorAll('.ypt-cut');
@@ -297,7 +305,8 @@
     var smp = sample();
     views.forEach(function (vw) { drawView(vw[0], vw[1], smp); });
     if (S.el) { S.el.classList.toggle('still', S.still > 12); S.el.classList.toggle('hl', !!S.hl); }
-    if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
+    if (S.inl && !S.inl.wrap.classList.contains('ypt-inl')) S.inl = null;
+    if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st && st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
   }
   function inlineTeams() {
     var m = S.m || {}, kit = S.teams && S.teams.kit || {}, key = (m.home || '') + '|' + (m.away || '') + '|' + JSON.stringify(kit);
@@ -560,12 +569,15 @@
     var live = !!(m && m.live && !m.done);
     var hl = live && m.highlight === 'True' && m.overview !== 'True';
     S.d = d; S.m = m || S.m;
+    // v5.19.7: tell the DLL whether the window switch is on (only then does it read FM's scene flags 5 times a second
+    // and the next-clip times); said again every 20 s, and at once when the setting changes.
+    if (live && !isOverlayPage) { var swOn = !!cfg().pop; if (swOn !== S.swLast || Date.now() - (S.swSent || 0) > 20000) { S.swLast = swOn; S.swSent = Date.now(); try { fetch('/api/perf?sw=' + (swOn ? 1 : 0), { method: 'POST', cache: 'no-store' }).catch(function () { }); } catch (e) { } } }
     var was = S.hl;
     S.live = live;
     if (hl) { S.hl = true; S.hlOffAt = 0; }
     else if (S.hl) { if (!S.hlOffAt) S.hlOffAt = Date.now(); if (Date.now() - S.hlOffAt > 2500 || !live) S.hl = false; } // FM leaves the 3D scene for a moment between clips
     if (S.hl && !was) {
-      if (cfg().auto && !S.open && !S.dismissed && !S.unavail) openPitch('auto');
+      if (cfg().auto && !S.open && !S.dismissed && !S.unavail && !S.off) openPitch('auto');
     }
     // v5.18.2 (jacob: "하이라이트 때는 야고비가 위로, 3D로 들어가면 FM이 위로"): the normal Yagobi window comes up over the
     // game while FM waits between clips, and goes back behind it as soon as a 3D clip plays. Keyboard focus stays in FM.

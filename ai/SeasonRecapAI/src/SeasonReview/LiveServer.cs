@@ -213,6 +213,13 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"on\":" + (Plugin.PanelEnabled.Value ? "true" : "false") + ",\"key\":\"" + (Plugin.PanelHotkeyText.Value ?? "").Replace("\"", "") + "\"}");
                         return;
                     }
+                    if (path == "/api/perf")
+                    {
+                        // v5.19.7: 경기 중 성능 (preset and single reads) from Yagobi's settings; the window switch state from the page.
+                        if (method == "POST") MatchPerf.Apply(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "");
+                        Send(stream, 200, "application/json; charset=utf-8", MatchPerf.Json());
+                        return;
+                    }
                     if (path == "/api/capa")
                     {
                         // v5.17.5: CA/PA opt-in from Yagobi's settings (off / ca / both). Off by default; applies from the next read.

@@ -10,3 +10,4 @@ setup/YagobiManager/bin/
 setup/YagobiManager/obj/
 setup/YagobiManager.Tests/bin/
 setup/YagobiManager.Tests/obj/
+__pycache__/
