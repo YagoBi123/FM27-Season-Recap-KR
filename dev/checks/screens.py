@@ -8,6 +8,7 @@
 #   python3 dev/checks/screens.py --quick   # 안쪽 탭 빼고 화면 + 팝업만 (약 3분)
 #   python3 dev/checks/screens.py --only fhd125,hd --theme light
 #   python3 dev/checks/screens.py --zoom 120   # 야고비 설정의 글자 크기 120% (90 · 110 · 130 도 가능)
+#   python3 dev/checks/screens.py --sweep      # 창 크기 16가지(900~2560 폭, 낮은 높이 포함): 모서리로 끌어 쓰는 경우
 # 결과: /tmp/screens/report.md · report.json · shots/<프로필>/<화면>.png · sheets/<화면>.png(프로필 나란히)
 # 문제가 하나라도 있으면 종료 코드 1 (출시 전 점검에서 그대로 쓸 수 있다).
 #
@@ -31,6 +32,11 @@ PROFILES = [
     ('uhd',     '3840×2160 · 100% · 최대화',           3840, 2089, 1.0),
 ]
 # 같은 CSS 크기는 배율만 달라도 따로 본다(반올림 차이로 1px 잘림이 생기는 일이 있다). uhd150은 --all 에서만.
+# 창 모서리를 끌어 아무 크기로 쓰는 사람용: --sweep 은 폭 900~2560 을 촘촘히, 높이도 낮은 것부터 섞어서 본다.
+for _w, _h in [(900, 560), (960, 600), (1024, 640), (1100, 700), (1180, 600), (1250, 760), (1320, 640), (1400, 820), (1460, 700), (1540, 900),
+               (1640, 760), (1760, 980), (1850, 700), (2000, 1100), (2300, 900), (2560, 1080)]:
+    PROFILES.append(('w%d' % _w, '창 %d×%d (모서리로 조절)' % (_w, _h), _w, _h, 1.0))
+SWEEP = [p[0] for p in PROFILES if p[0].startswith('w')]
 DEFAULT = ['hd', 'hdplus', 'fhd', 'fhd125', 'fhd150', 'fhd150w', 'qhd150', 'qhd', 'uhd']
 
 # 일부러 잘라 두는 장식 · 가로로 넘겨 보는 띠. 여기 넣을 때는 이유를 같이 적는다.
@@ -274,13 +280,14 @@ def main():
     ap.add_argument('--css-zoom', action='store_true', help='예전 Yagobi.exe 처럼 글자 크기를 CSS zoom 으로 (v5.21 이하)')
     ap.add_argument('--only', default='')
     ap.add_argument('--all', action='store_true')
+    ap.add_argument('--sweep', action='store_true', help='창 크기를 촘촘히 바꿔 가며 (모서리로 끌어 쓰는 사람)')
     ap.add_argument('--views', default='')
     ap.add_argument('--quick', action='store_true')
     ap.add_argument('--no-shots', action='store_true')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--settle', type=int, default=220)
     a = ap.parse_args()
-    names = a.only.split(',') if a.only else ([p[0] for p in PROFILES] if a.all else DEFAULT)
+    names = a.only.split(',') if a.only else ([p[0] for p in PROFILES] if a.all else SWEEP if a.sweep else DEFAULT)
     opts = {'url': a.url, 'out': a.out, 'theme': a.theme, 'zoom': a.zoom, 'quick': a.quick, 'shots': not a.no_shots,
             'views': [x for x in a.views.split(',') if x], 'settle': a.settle, 'csszoom': a.css_zoom}
     import urllib.request

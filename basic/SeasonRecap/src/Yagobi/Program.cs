@@ -1052,7 +1052,7 @@ namespace Yagobi
             _home = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture) + "/";
             Text = "Yagobi";
             BackColor = Color.FromArgb(11, 16, 24);
-            MinimumSize = new Size(900, 600);
+            MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
             try
             {
                 using (var stream = typeof(MainForm).Assembly.GetManifestResourceStream("Yagobi.ico"))
@@ -1521,7 +1521,7 @@ namespace Yagobi
             {
                 TopMost = _pin;
                 try { Opacity = 1.0; } catch (Exception) { }
-                MinimumSize = new Size(900, 600);
+                MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
                 if (_onDashboard) _web.CoreWebView2.Navigate(_home);
