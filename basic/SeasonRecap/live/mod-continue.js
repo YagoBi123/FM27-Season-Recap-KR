@@ -206,13 +206,21 @@
     var op = document.querySelector('.ycp:not(.ycw)'); if (op) op.remove();
     P.start = d.gameDate; P.seq = -3; P.lastDate = null; P.moveAt = 0;
     if (mode === 'matchday' || mode === 'eve') { var nx0 = next(d); panel({ mode: mode, state: 'running', seq: -2, start: d.gameDate, date: d.gameDate, target: nx0 && (mode === 'eve' ? ymdAdd(nx0.date, -1) : nx0.date), items: [] }, false); }
+    if (mode === 'matchday' || mode === 'eve') quiet(true);
     post(mode).then(function (j) {
       if (!j || !j.ok) throw 0;
       poll();
     }).catch(function () {
-      S.run = false; drawCtl(); var pp = document.querySelector('.ycp:not(.ycw)'); if (pp) pp.remove();
+      S.run = false; quiet(false); drawCtl(); var pp = document.querySelector('.ycp:not(.ycw)'); if (pp) pp.remove();
       if (Date.now() - S.warned > 8000) { S.warned = Date.now(); try { Y.toast('▶', '진행', '다음 야고비 업데이트(FM을 끈 뒤 설치)부터 돼요'); } catch (er) { } }
     });
+  }
+  // Next patch: while a run goes on, Yagobi's window does nothing to any window by itself (see Program.cs Quiet). Said
+  // again every 5 s; Yagobi forgets it 20 s after the last word, so a closed page never leaves it quiet.
+  function quiet(on) {
+    clearInterval(S.qt); S.qt = 0;
+    host(on ? 'quiet:on' : 'quiet:off');
+    if (on) S.qt = setInterval(function () { if (S.run) host('quiet:on'); else quiet(false); }, 5000);
   }
   function post(mode) {
     return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, pc: cfg().pc }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
@@ -223,16 +231,16 @@
       if (!st) throw 0;
       var mine = (st.seq || 0) > S.seqBefore;
       if (mine) { S.last = st; }
-      if (mine && st.state !== 'running') { S.run = false; drawCtl(); done(st); return; }
+      if (mine && st.state !== 'running') { S.run = false; if (S.qt) quiet(false); drawCtl(); done(st); return; }
       if (mine) { drawCtl(); panel(st, false); }
-      S.poll = setTimeout(poll, 450);
+      S.poll = setTimeout(poll, S.qt ? 700 : 450); // a run: a little calmer (the date moves about once a second at most)
     }).catch(function () { S.poll = setTimeout(poll, 1200); });
   }
   // A page opened while a run goes on (or after F5) picks it up.
   function peek() {
     fetch('/api/continue', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
       if (!st) return; S.last = st; S.shownSeq = st.seq || 0;
-      if (st.state === 'running') { S.run = true; S.mode = st.mode; S.seqBefore = (st.seq || 1) - 1; drawCtl(); panel(st, false); poll(); }
+      if (st.state === 'running') { S.run = true; S.mode = st.mode; S.seqBefore = (st.seq || 1) - 1; if (st.mode === 'matchday' || st.mode === 'eve') quiet(true); drawCtl(); panel(st, false); poll(); }
     }).catch(function () { });
   }
 
@@ -406,7 +414,7 @@
       foot = '<div class="yp-ft"><div class="yp-sy">' + av() + '<div>' + line + '</div></div><div class="yp-bt">' + (!ok && (P.fmItem || fmTask) ? '<button type="button" class="yp-fm" data-ycp="fm" title="FM에서 바로 그 메시지(화면)를 열어요">' + YFMB + 'FM에서 처리하기</button>' : '') + (reason === '선발 명단 확인' ? '<button type="button" data-ycp="squad" title="컨디션·폼·출전 시간을 야고비 스쿼드에서 봐요">👥 스쿼드 보기</button>' : '') + '<button type="button" data-ycp="close">' + (ok ? '좋아요' : '확인했어요') + '</button>'
         + (canGo ? '<button type="button" class="yp-pri" data-ycp="go">계속 ' + (st.mode === 'eve' ? '🌙' : '⏩') + '</button>' : '') + '</div></div>';
     }
-    p.innerHTML = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
+    var html = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>' + label + ' · ' + stateTxt + '</span><span class="yp-sp">'
       + '<button type="button" class="yp-ib" data-ycp="min" title="작게 접어요 (상태는 계속 보여요)">— 접기</button>'
       + (final ? '<button type="button" class="yp-ib" data-ycp="close" title="닫기">✕</button>'
         : '<button type="button" class="yp-ib yp-pz" data-ycp="pause" title="여기서 멈춰요 (스페이스바)">⏸ 멈추기</button>')
@@ -418,6 +426,9 @@
       + (!final && fmOn() ? '<div class="yp-fmw">⚠️ FM 자동 진행이 켜져 있어요 · FM 환경 설정에서 꺼 주세요</div>' : '')
       + '<div class="yp-cnt"><span>진행 <b>' + (st.steps != null ? st.steps : 0) + '</b>일</span><span>소식 <b>' + items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
       + '<div class="yp-fd">' + (rows || '<div class="yp-emp">' + (final ? '새 소식이 없었어요' : 'FM이 다음 날로 넘어가는 중…') + '</div>') + '</div>' + (final ? ptSection(st, nx) : '') + foot;
+    // Next patch: the panel was rebuilt on every poll during a run; now only when what it shows changed.
+    if (!pmin() && p.__h === html) { if (!P.dragging) place(p); return; }
+    if (!pmin()) { p.innerHTML = html; p.__h = html; } else p.__h = null;
     if (pmin()) {
       // Folded: one small pill that still shows it is alive (heartbeat), the dates, and why it stopped.
       var short = final ? (ok ? '도착 ⚽' : (hot[0] && hot[0].why) || reason || '멈춤') : hl ? hl.t.replace(' 하루 넘김', '') : '진행 중';

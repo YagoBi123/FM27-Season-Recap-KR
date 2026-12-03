@@ -79,7 +79,7 @@ namespace Yagobi
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
                             if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); SysProbe.Start(); }
-                            if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
+                            if (lag > 4.5 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
@@ -395,6 +395,26 @@ namespace Yagobi
     /// <summary>Window place and the dashboard port, kept in %LOCALAPPDATA%\Yagobi.</summary>
     internal static class Settings
     {
+        /// <summary>Next patch (진행 stalls): extra WebView2 switches for testing, one line in engine-args.txt in Yagobi's folder
+        /// (e.g. "--disable-gpu"). Only switches starting with "--" and made of safe characters are taken. No file = nothing.</summary>
+        public static string EngineArgs()
+        {
+            try
+            {
+                string f = Path.Combine(Folder, "engine-args.txt");
+                if (!File.Exists(f)) return "";
+                var sb = new System.Text.StringBuilder();
+                foreach (var part in File.ReadAllText(f).Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (!part.StartsWith("--", StringComparison.Ordinal) || part.Length > 120) continue;
+                    bool ok = true; foreach (char c in part) if (!(char.IsLetterOrDigit(c) || c == '-' || c == '=' || c == ',' || c == '_')) ok = false;
+                    if (ok) sb.Append(' ').Append(part);
+                }
+                if (sb.Length > 0) YLog.Write("화면 엔진 추가 설정 (engine-args.txt):" + sb);
+                return sb.ToString();
+            }
+            catch (Exception) { return ""; }
+        }
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi");
 
         /// <summary>--port N, else Yagobi.ini beside the program (the installer writes it), else 27027.</summary>
@@ -692,6 +712,7 @@ namespace Yagobi
                 try
                 {
                     if ((DateTime.UtcNow - _glueAt).TotalSeconds > 10) return; // switching off or no match
+                    if (Quiet) return; // 진행 runs: no window moves at all
                     var f = GetForegroundWindow();
                     if (f == _glueLast || f == IntPtr.Zero) return;
                     _glueLast = f;
@@ -976,6 +997,7 @@ namespace Yagobi
             try
             {
                 if (_mini || !Visible) return;
+                if (Quiet) return; // 진행 runs: the window keeps its size until the run ends
                 var scr = Screen.FromHandle(Handle); var b = scr.Bounds; var wa = scr.WorkingArea;
                 bool fmFull = false;
                 var fm = FmWindow();
@@ -1180,7 +1202,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion" + Settings.EngineArgs())); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
@@ -1270,6 +1292,8 @@ namespace Yagobi
                 else if (message == "pop:off") { _popRefusedAt = DateTime.MinValue; Pop(false); }
                 else if (message == "pop:fm") FmFront();
                 else if (message == "glue:on") Glue();
+                else if (message == "quiet:on") { if (!Quiet) YLog.Write("진행: 조용한 모드 켬 (창 위치·제목·앞으로 가져오기 멈춤)"); _quietUntil = DateTime.UtcNow.AddSeconds(20); }
+                else if (message == "quiet:off") { if (Quiet) YLog.Write("진행: 조용한 모드 끔"); _quietUntil = DateTime.MinValue; TitleSoon(); }
                 else if (message == "kbd:on") { _kbdWant = true; if (_popped && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("하이라이트: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
                 else if (message == "kbd:off") _kbdWant = false;
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
@@ -1572,6 +1596,13 @@ namespace Yagobi
             }
         }
 
+        // Next patch (진행 again): Yagobi's window stood still for 4-48 s, again and again, only while 진행 ran (the window's
+        // thread waited inside a WebView2 task with almost no CPU, FM busy with its day). While a run goes on the page says
+        // "quiet:on" every few seconds: Yagobi then does nothing to any window by itself (no glue, no full-screen cover, no
+        // title, no focus moves). A button the user presses (FM에서 확인하기) still works. Ends with "quiet:off" or 20 s after
+        // the page's last word, so a closed page never leaves Yagobi quiet.
+        private DateTime _quietUntil = DateTime.MinValue;
+        private bool Quiet => DateTime.UtcNow < _quietUntil;
         private string _titleWant; private DateTime _titleAt = DateTime.MinValue; private System.Windows.Forms.Timer _titleTimer;
         private void TitleSoon()
         {
@@ -1583,6 +1614,7 @@ namespace Yagobi
         }
         private void TitleNow()
         {
+            if (Quiet) return; // set once the run ends (quiet:off)
             try { string t = _titleWant; if (t != null && Text != t) { Text = t; _titleAt = DateTime.UtcNow; } } catch (Exception) { }
         }
         private static string TitleOf(string page) =>
