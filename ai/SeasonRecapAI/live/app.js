@@ -3085,6 +3085,7 @@
       return ['monospace', 'serif', 'sans-serif'].some(function (b) { return Math.abs(w('"' + name + '", ' + b) - w(b)) > 0.01; });
     } catch (e) { return true; }
   }
+  try { window.addEventListener('storage', function (e) { if (/^yagobi\.(zoom|theme|font)/.test(e.key || '')) { try { applyLook(); } catch (er) { } } }); } catch (e) { }   // ov-zoom-v1: every window follows 글자 크기 at once
   function applyLook() {
     var ff = fontFamilyNow(); try { document.body.style.fontFamily = ff && fontHas(ff) ? '"' + ff + '", ' + FONT_BASE : ''; document.body.classList.toggle('font-custom', !!(ff && fontHas(ff))); } catch (e) { }
     var t = themeNow(), root = document.documentElement;
