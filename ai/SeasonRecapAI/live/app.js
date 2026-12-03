@@ -8655,7 +8655,7 @@
     var club = d.club, sea = d.season || '', start = clvSeaStart(sea), out = [];
     var tb = d.table || [], pos = {}, me = null; tb.forEach(function (t) { pos[t.team] = t.pos; if (t.mine) me = t; });
     var size = (d.status && d.status.size) || tb.length || 20, rival = d.extras && d.extras.rival && d.extras.rival.team;
-    var recs = mcStore(d).list.filter(function (r) { return r && r.date && (!start || String(r.date) >= start) && r.hs != null && r['as'] != null; });
+    var recs = mcStore(d).list.filter(function (r) { return r && r.date && (!start || String(r.date) >= start) && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); });
     var perf = {}; (perfAll(d).games || []).forEach(function (g) { perf[g.date + '|' + g.opp] = g; });
     recs.forEach(function (r) {
       var mh = r.mineHome != null ? !!r.mineHome : r.home === club, us = +(mh ? r.hs : r['as']), th = +(mh ? r['as'] : r.hs), opp = mh ? r.away : r.home, res = us > th ? 'W' : us < th ? 'L' : 'D';
@@ -16126,7 +16126,10 @@
       var sc = mrScore(m, role, conceded, scored); return sc ? { m: m, q: q, role: role, line: MR_LINE[role], s: sc.s, why: sc.why } : null;
     }).filter(Boolean).sort(function (a, b) { return b.s - a.s; });
   }
+  // Friendlies (pre-season, tours, testimonials) give no cards or season moments (jacob 12-03 21:35).
+  function isFriendlyComp(c) { return /친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(String(c || '')); }
   function mrGive(d, r) {
+    if (isFriendlyComp(r && r.comp)) return null;
     var S = loadJson(cardsKey(d), null); if (!S || !Array.isArray(S.list) || !S.seen) return null; // the album opens first (cardsTick)
     var key = 'mrw|' + (d.club || '') + '|' + r.id; if (S.seen[key]) return null;
     var mineHome = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mineHome ? r.hs : r['as']) || 0, ts = +(mineHome ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D';
