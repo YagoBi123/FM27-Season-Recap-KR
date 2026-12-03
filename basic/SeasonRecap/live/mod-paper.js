@@ -386,6 +386,7 @@
     if (!d || !d.club) return;
     var g = nextGame(d), K = Y.saveKey(d, 'npalert'), A = Y.loadJson(K, {}) || {}, ch = false;
     document.body.classList.toggle('derby-week', !!(g && isDerby(d, g) && daysTo(d, g) != null && daysTo(d, g) >= 0 && daysTo(d, g) <= 7));
+    if (g) { try { archive(d, g); } catch (e) { } }   // next major: 🗞 지난 호
     if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)]) { A['p' + gid(g)] = 1; ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(d); }); } }
     var last = (d.recent || [])[0];
     if (last && last.date && !A['c' + last.date + '|' + last.opp]) {
@@ -397,6 +398,16 @@
     }
     if (!A.init) { A.init = 1; ch = true; }
     if (ch) Y.saveJson(K, A);
+  }
+  // next major 🗞 지난 호: the front page of each edition, kept once per game (from 2 days before kick-off), last 150.
+  function archive(d, g) {
+    var dt = daysTo(d, g); if (dt == null || dt < 0 || dt > 2 || !Y.careerKey) return;
+    var K = Y.careerKey(d, 'paperarc'), A = Y.loadJson(K, null) || {}, id = gid(g); A.list = A.list || [];
+    if (A.list.some(function (x) { return x.id === id; })) return;
+    var P = build(d); if (!P) return; var E = EDITIONS[P.ed] || EDITIONS.regular;
+    A.list.push({ id: id, date: g.date, opp: g.opp, ed: P.ed, tag: E.tag, name: E.name, hl: String(P.headline || '').slice(0, 80), sub: String(P.sub || '').slice(0, 120), season: d.season || '' });
+    if (A.list.length > 150) A.list = A.list.slice(-150);
+    Y.saveJson(K, A);
   }
   function toastOpen(icon, title, text, fn) {
     var t = Y.el('<div class="np-toast" role="button" tabindex="0"><i>' + icon + '</i><div><b>' + esc(title) + '</b><span>' + esc(text) + '</span></div><button type="button" class="np-tx" aria-label="닫기">✕</button></div>').firstChild;

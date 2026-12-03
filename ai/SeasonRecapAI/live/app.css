@@ -10430,3 +10430,7 @@ html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="ligh
   .sbx-co .co-box > .co-b > b { padding-right: 26px; min-width: 0; }
   .sbx-co .co-box > .co-b > p { grid-column: 1 / -1; margin: 0; }
 }
+
+/* next major: 상대 전적 table — .h2h (the flex row of the next-match card) was also turning the table into a flex box */
+table.h2h { display: table; width: 100%; margin-top: 4px; }
+table.h2h tr.in-opp { cursor: pointer; } table.h2h tr.in-opp:hover td:first-child b { text-decoration: underline; }
