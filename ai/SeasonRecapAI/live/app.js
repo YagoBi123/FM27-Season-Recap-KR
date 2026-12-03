@@ -771,7 +771,8 @@
     // The card shows one line a row; a click opens the whole checklist.
     state.bfFull = bfParts.main || '';
     if (bfParts.main && bfParts.main.indexOf('bf-row') > 0) bfParts.main = bfParts.main.replace('card brief nb-info', 'card brief nb-info cmp').replace('class="bf-rows open"', 'class="bf-rows"').replace('<small>부상 · 약속 · 라커룸 · 계약 · 올려 두면 설명</small>', '<small class="nb-all" data-bfall="1">전체 보기 →</small>');
-    var mdayHtml = safeCard(function () { return matchdayCard(d, matchToday); });
+    var mdayHtml = safeCard(function () { return matchdayCard(d, matchToday); }), skel0 = noGamesYet(d);
+    if (!mdayHtml && skel0) mdayHtml = skelCard('mday', '다음 경기', 'stats', '경기 일정이 나오면 상대 분석 · 프리뷰가 여기에 보여요');
     // v5.18.0 (jacob: "다음경기에 포함해놓은 비서말을 빼는거"): the coach's word leaves the next-match card and takes the
     // top-right slot with the budget chip beside it; the scorers · assists TOP 3 moved up into the season strip.
     var top3Up = /td-top3/.test(tdHtml || '');
@@ -792,8 +793,8 @@
     var xiNext = ''; if (colA && colA === mdayHtml && infoLow && infoLow === nextCard) { colB = (kpRow ? kL : '') + mdayHtml + topB; xiNext = nextCard; infoLow = ''; colA = ''; }
     html = tdHtml + (gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); })) + safeCard(function () { return deadlineCard(d); }) + html + (matchToday ? mdayHtml : '') + safeCard(function () { return bigMatchCard(d); });
 
-    html += '<div class="cols now3"><div class="stack">' + safeCard(function () { return tableCard(d); }) + safeCard(function () { return predWidget(d); }) + safeCard(function () { return milestonesCard(d); }) + '</div><div class="now-side">' + (kpRow && !colA && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
-      + colA + safeCard(function () { return nowXiCard(d); }) + xiNext + monthHtml + safeCard(function () { return formCard(d); }) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); })) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + safeCard(function () { return moneyCard(d); }) + safeCard(function () { return roomBrief(d); }) + safeCard(function () { return notesCard(d); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
+    html += '<div class="cols now3"><div class="stack">' + safeCard(function () { return tableCard(d); }) + (safeCard(function () { return predWidget(d); }) || (skel0 ? skelCard('predw', '시즌 예측', 'table', '몇 경기 치르면 순위 확률이 나와요') : '')) + safeCard(function () { return milestonesCard(d); }) + '</div><div class="now-side">' + (kpRow && !colA && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
+      + colA + (safeCard(function () { return nowXiCard(d); }) || (skel0 ? skelCard('nx-card', '⭐ 시즌 베스트 11', 'pitch', '경기를 치르면 자리마다 최고 평점 선수가 서요') : '')) + xiNext + monthHtml + safeCard(function () { return formCard(d); }) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + safeCard(function () { return moneyCard(d); }) + safeCard(function () { return roomBrief(d); }) + safeCard(function () { return notesCard(d); }) + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div></div>'
       + safeCard(function () { return cupRunsHtml(d); });
     setView(v, html); fitMidCol(); setTimeout(fitMidCol, 450);
@@ -1746,6 +1747,23 @@
     }).join('') + '</div><p class="note">막대: 우리 승(클럽 색) · 무승부 · 패</p></div>';
   }
   // A card that fails is left out instead of taking the page with it.
+
+  // ---- "데이터 없음" placeholders (12-03): the card's own frame and rough shape, dimmed, with a note on top.
+  function noGamesYet(d) { try { return !seasonGames(d).length && !(((d.chart || {}).rounds) || []).some(function (r) { return r && r.res; }); } catch (e) { return false; } }
+  function skelBars(kind) {
+    var b = function (w, h) { return '<i style="width:' + w + '%;height:' + (h || 10) + 'px"></i>'; }, rows = function (n, f) { var o = ''; for (var i = 0; i < n; i++) o += f(i); return o; };
+    if (kind === 'pitch') { var pos = [[50, 8], [20, 26], [50, 26], [80, 26], [50, 44], [35, 60], [65, 60], [12, 76], [37, 78], [63, 78], [88, 76], [50, 93]]; return '<div class="mx-pitch sk-pitch" style="height:560px">' + pos.slice(0, 11).concat([pos[11]]).slice(0, 11).map(function (q) { return '<u class="sk-dot" style="left:' + q[0] + '%;top:' + q[1] + '%"></u>'; }).join('') + '</div>'; }
+    if (kind === 'rows') return '<div class="sk-rows">' + rows(4, function (i) { return '<div class="sk-row">' + b(18, 26) + b(40 - i * 4, 12) + b(14, 12) + '</div>'; }) + '</div>';
+    if (kind === 'table') return '<div class="sk-rows">' + rows(8, function (i) { return '<div class="sk-row t">' + b(6) + b(30 - (i % 3) * 4) + b(10) + b(10) + b(10) + b(10) + '</div>'; }) + '</div>';
+    if (kind === 'stats') return '<div class="sk-grid">' + rows(3, function () { return '<div class="sk-box">' + b(50, 9) + b(35, 18) + b(60, 8) + '</div>'; }) + '</div>' + '<div class="sk-rows">' + rows(3, function (i) { return '<div class="sk-row">' + b(4, 12) + b(55 - i * 8, 10) + '</div>'; }) + '</div>';
+    if (kind === 'months') return '<div class="sk-months">' + rows(9, function (i) { return '<div class="sk-m">' + b(70, 14) + b(50, 14) + b(80, 6) + '</div>'; }) + '</div>';
+    if (kind === 'top3') return '<div class="sk-grid">' + rows(3, function () { return '<div class="sk-col"><div class="sk-box">' + b(70, 22) + '</div>' + b(85, 9) + b(75, 9) + '</div>'; }) + '</div>';
+    if (kind === 'sides') return '<div class="sk-grid two">' + rows(2, function () { return '<div class="sk-box">' + b(60, 12) + '<span class="sk-flags">' + rows(5, function () { return '<u></u>'; }) + '</span>' + b(70, 8) + b(55, 8) + '</div>'; }) + '</div>';
+    if (kind === 'motm') return '<div class="sk-box sk-motm"><u class="sk-face"></u><span>' + b(45, 14) + b(30, 9) + '</span>' + b(12, 30) + '</div>' + '<div class="sk-rows">' + rows(2, function () { return '<div class="sk-row">' + b(60, 10) + '</div>'; }) + '</div>';
+    return '<div class="sk-rows">' + rows(4, function (i) { return '<div class="sk-row">' + b(80 - i * 10) + '</div>'; }) + '</div>';
+  }
+  function skelNote(msg) { return '<div class="sk-note"><b>데이터 없음</b><span>' + esc(msg || '첫 경기가 끝나면 채워져요') + '</span></div>'; }
+  function skelCard(cls, title, kind, msg) { return '<div class="card ' + cls + ' skel"><h3>' + title + '</h3><div class="sk-body">' + skelBars(kind) + skelNote(msg) + '</div></div>'; }
   function safeCard(make) {
     try { return make() || ''; } catch (e) { if (window.console) console.error('Yagobi card', e); return ''; }
   }
@@ -10006,6 +10024,11 @@
     state.tdTodo = bits.length || soonHtml ? '<div class="nb-todo">' + bits.join('') + soonHtml + '</div>' : '';
     // v5.18.0 (jacob: "홈/원정 … 가로 조정해서 그옆에 득점도움 top3"): our scorers · assists TOP 3 beside home · away.
     var t3Html = ''; try { t3Html = top3Card(d); } catch (e) { t3Html = ''; }
+    if (noGamesYet(d)) {
+      if (!sdHtml) sdHtml = '<div class="td-sides skel"><small>홈 요새 · 원정 군단</small><div class="sk-body">' + skelBars('sides') + skelNote() + '</div></div>';
+      if (!wxHtml) wxHtml = '<div class="td-wxf solo wxonly"><div class="td-wx skel"><small>시즌 흐름</small><div class="sk-body">' + skelBars('months') + skelNote() + '</div></div></div>';
+      if (!t3Html) t3Html = '<div class="td-top3 kpi kt3 t3v2 skel"><div class="t3-ttl">득점 · 도움 · 평점 TOP 3</div><div class="sk-body">' + skelBars('top3') + skelNote('첫 골이 나오면 채워져요') + '</div></div>';
+    }
     var nBand = (goalHtml ? 1 : 0) + (sdHtml ? 1 : 0) + (t3Html ? 1 : 0) + (wxHtml ? 1 : 0); if (!nBand) return '';
     return '<div class="card today slim tb' + nBand + (wxHtml ? ' haswx' : '') + (goalHtml ? ' hasgoal' : '') + (sdHtml ? ' hassides' : '') + (t3Html ? ' hastop3' : '') + '">' + goalHtml + sdHtml + wxHtml + t3Html + '</div>';
   }
@@ -11160,6 +11183,7 @@
     var games = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 4), past = (d.recent || []).filter(function (g) { return g && g.opp; }).slice(0, 4);
     var week = ['일', '월', '화', '수', '목', '금', '토'], prev = d.gameDate;
     var fmt = function (iso) { var dt = iso ? new Date(iso + 'T00:00:00') : null; return dt && !isNaN(dt.getTime()) ? (dt.getMonth() + 1) + '.' + ('0' + dt.getDate()).slice(-2) + ' (' + week[dt.getDay()] + ')' : ''; };
+    if (!games.length && noGamesYet(d) && !d.seasonComplete) return '<div class="bf-next"><div class="bf-col"><h4>다음 일정</h4><div class="sk-body">' + skelBars('rows') + skelNote('경기 일정이 나오면 채워져요') + '</div></div></div>';
     if (!games.length) return '<div class="bf-next"><div class="bf-col"><h4>다음 일정</h4><div class="nx-none"><b>일정 없음</b><span>' + (d.seasonComplete ? '시즌이 끝났어요. 새 시즌 일정이 나오면 여기에 보여요.' : '잡힌 경기가 없어요.') + '</span></div></div></div>';
     return '<div class="bf-next"><div class="bf-col"><h4>다음 일정</h4>' + games.map(function (g, i) {
       var dt = g.date ? new Date(g.date + 'T00:00:00') : null, ok = dt && !isNaN(dt.getTime());
