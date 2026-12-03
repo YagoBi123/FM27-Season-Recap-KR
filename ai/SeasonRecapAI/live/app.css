@@ -9015,3 +9015,12 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .td-top3.skel { align-self: stretch; min-height: 180px; } .td-top3.skel .sk-grid { flex: 1; }
 .today .td-top3.skel, .today .td-sides.skel { display: flex !important; flex-direction: column; } .today .td-top3.skel .sk-grid .sk-box { flex: 1; justify-content: center; }
 .sc-src .sc-cap { margin-left: auto; font-size: 11.5px; color: var(--muted); cursor: help; white-space: nowrap; padding: 0 4px; }
+
+/* scoreboards 12-03 (jacob: "스코어보드 로고 안좋은건 어케못하나"): the white coin made every crest a small badge inside a second
+   ring (doubled with round logo packs) and shrank it by its padding. The crest now fills its spot, bare, and a thin light
+   outline plus a soft shadow keeps it readable on its own club colour (the reason for the coin, "로고너무안보여"). */
+.bx:not(.scr) .bx-t img.mtc-crest { padding: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important;
+  filter: drop-shadow(1px 0 0 rgba(255,255,255,.85)) drop-shadow(-1px 0 0 rgba(255,255,255,.85)) drop-shadow(0 1px 0 rgba(255,255,255,.85)) drop-shadow(0 -1px 0 rgba(255,255,255,.85)) drop-shadow(0 3px 5px rgba(0,0,0,.55)) !important; }
+.bx:not(.scr) .bx-t img.mtc-crest { width: 50px !important; height: 50px !important; }
+@media (max-width: 1799px) { .bx:not(.scr) .bx-t img.mtc-crest { width: 44px !important; height: 44px !important; } }
+@media (max-width: 760px) { .bx:not(.scr) .bx-t img.mtc-crest { width: 32px !important; height: 32px !important; } }
