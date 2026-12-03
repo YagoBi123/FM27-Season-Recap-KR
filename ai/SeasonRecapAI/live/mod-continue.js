@@ -347,7 +347,7 @@
     try {
       if (P.title == null) P.title = document.title;
       if (final || !st) { if (P.title != null) document.title = P.title; P.title = null; return; }
-      document.title = '⏩ ' + mdShort(st.date) + ' → ' + mdShort(st.target) + ' · 진행 중 — 야고비';
+      // legends QA 12-03: no title change per day any more (it froze Yagobi's window during 진행); the panel shows the date.
     } catch (e) { }
   }
 
