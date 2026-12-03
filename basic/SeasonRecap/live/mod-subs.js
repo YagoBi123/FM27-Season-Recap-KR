@@ -124,7 +124,7 @@
     var stops = c.gStops != null ? c.gStops : S.stops;
     var dots = ''; for (var i = 0; i < max; i++) dots += '<i class="' + (i < max - free ? 'u' : i < max - free + S.queue.length ? 'q' : '') + '"></i>';
     var recs = c.bench.length ? suggestions(c, conf.mode) : [];
-    var head = '<div class="qs-head"><b>🔁 교체</b><span class="qs-left" title="이 경기에서 쓴 교체 · 대기 중 · 남은 교체">' + dots + ' <em>' + left + '명 남음</em></span>'
+    var head = '<div class="qs-head"><b>🔁 교체</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<span class="qs-left" title="이 경기에서 쓴 교체 · 대기 중 · 남은 교체">' + dots + ' <em>' + left + '명 남음</em></span>'
       + (stops != null ? '<span class="qs-chip' + (stops <= 1 ? ' warn' : '') + '" title="경기 중 교체할 수 있는 남은 기회 (하프타임 교체는 세지 않아요). 한 번에 여러 명 바꾸면 기회는 1번만 써요">교체 기회 <b>' + stops + '</b>번 남음</span>' : '')
       + (c.pend ? '<span class="qs-chip" title="FM이 다음 경기 중단 때 넣어요">⏳ ' + c.pend + '명 대기</span>' : '')
       + '<span class="qs-modes">' + MODES.map(function (x) { return '<button class="qs-mode' + (conf.mode === x[0] ? ' on' : '') + '" data-qs-mode="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
@@ -245,6 +245,7 @@
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style'); s.id = 'qsCss';
     s.textContent = [
+      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:#d8b4fe;background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
       '.qs-bar{border:1px solid var(--line,#223047);border-radius:12px;padding:9px 10px;margin:0 0 10px;background:color-mix(in srgb,var(--card,#141e2c) 88%,var(--accent,#4ea1ff) 12%)}',
       '.qs-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}',
       '.qs-left{display:inline-flex;align-items:center;gap:3px;color:var(--muted,#8a98ad)}.qs-left i{width:8px;height:8px;border-radius:50%;background:#3ccf7a;display:inline-block}.qs-left i.u{background:#3a465a}.qs-left i.q{background:#4ea1ff}.qs-left em{font-style:normal;margin-left:4px;color:var(--text,#e8eef7);font-weight:700}',

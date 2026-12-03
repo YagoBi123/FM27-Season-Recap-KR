@@ -433,7 +433,7 @@
     var d = Y.state.data, M = model(d), A = apply(M), base = apply2(M), W = warns(M, A), R = recs(M, A), d0 = lines(base.slots, M.live), d1 = lines(A.slots, M.live), k = K();
     B._M = M; B._A = A;
     var cn = (Y.coachName ? Y.coachName() : '비서');
-    var hd = '<div class="bd-hd"><span class="bd-tag">🧩 전술판</span><div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
+    var hd = '<div class="bd-hd"><span class="bd-tag">🧩 전술판</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
       + '<div class="bd-hb">' + (M.live ? '<span><b>' + (M.left == null ? '?' : Math.max(0, M.left - A.subs)) + '</b>남은 교체</span>' : '') + '<span><b>' + B.ops.length + '</b>변경</span></div>'
       + slotBar(M) + mentBar(M)
       + '<div class="bd-vw">' + VIEWS.map(function (v) { return '<button data-bd-view="' + v[0] + '"' + (view() === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>' + '<button class="bd-btn" data-bd-do="undo"' + (B.ops.length ? '' : ' disabled') + '>↶ 되돌리기</button><button class="bd-btn" data-bd-do="reset"' + (B.ops.length || Object.keys(B.tw).length ? '' : ' disabled') + '>처음으로</button><button class="bd-x" data-bd-do="close">✕</button></div>';
@@ -664,7 +664,7 @@
   function slot(d, m) {
     if (!m || !m.live || m.done) return '';
     css();
-    return '<div class="bd-open"><b>🧩 전술판</b><span>끌어서 자리 바꾸기 · 교체 · 10명 대형 · 비서 추천</span><button class="bd-btn pri" data-bd-open="1">열기 <kbd>T</kbd></button></div>';
+    return '<div class="bd-open"><b>🧩 전술판</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<span>끌어서 자리 바꾸기 · 교체 · 10명 대형 · 비서 추천</span><button class="bd-btn pri" data-bd-open="1">열기 <kbd>T</kbd></button></div>';
   }
   try { Y.liveSlot('bdo', slot, 'stats'); } catch (e) { }
 
@@ -672,6 +672,7 @@
     if (document.getElementById('bdCss')) return;
     var s = document.createElement('style'); s.id = 'bdCss';
     s.textContent = [
+      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:#d8b4fe;background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
       '#bdOv{position:fixed;inset:0;z-index:9500;background:radial-gradient(1200px 600px at 30% 0%,#0d2a4a99,transparent),rgba(3,6,12,.8);backdrop-filter:blur(4px);display:flex;padding:12px}',
       '.bd-pop{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#0c1424,#0a111e);border:1px solid #22324f;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px #000c,inset 0 1px 0 #ffffff0d}',
       '.bd-hd{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:linear-gradient(90deg,#0f2747 0%,#101b30 55%,#0c1424);border-bottom:1px solid #1d2c47}',
