@@ -3069,7 +3069,7 @@
   // Unlocks that arrive together (after a match, several at once) wait a moment and come as one card.
   var celebrateTimer = null;
   function celebrate(x) {
-    celebrateQueue.push(x);
+    celebrateQueue.push(x); try { pmPaint(); } catch (e) { }   // pm-count-v1
     if (celebrating) return;
     clearTimeout(celebrateTimer); celebrateTimer = setTimeout(function () { if (!celebrating) nextCelebration(); }, 400);
   }
@@ -3101,21 +3101,23 @@
     if (!show) { if (p) p.remove(); return; } if (!p) { p = document.createElement('button'); p.type = 'button'; p.id = 'pm-pill'; document.body.appendChild(p);
       p.onclick = function () { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('now'); window.scrollTo(0, 0); p.remove(); setTimeout(function () { if (window.YG && YG.pmSettleGo) YG.pmSettleGo(); if (!celebrating) nextCelebration(); }, 200); }; }
     var h = '🔔 경기 뒤 소식 <b>' + n + '</b>개 · 보기'; if (p.innerHTML !== h) p.innerHTML = h; }
-  function pmBar(box, item) { if (!box || box.querySelector('.pm-bar')) return; PM.n++; PM.tot = Math.max(PM.tot, PM.n + celebrateQueue.length);
-    if (PM.tot < 2) return; var b = document.createElement('div'); b.className = 'pm-bar';
-    b.innerHTML = '<span>경기 뒤 소식 <b>' + PM.n + '</b> / ' + PM.tot + '</span>' + (celebrateQueue.length ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
-    b.onclick = function (e) { var all = e.target.closest('.pm-all'), nx = e.target.closest('.pm-next'); if (!all && !nx) return; e.stopPropagation(); if (all) celebrateQueue.length = 0;
-      if (item && item.close) { try { item.close(); return; } catch (er) { } } var x = box.querySelector('.cb-x,.tw-x'); if (x) x.click(); else { box.remove(); nextCelebration(); } };
-    var host = box.querySelector('.cb-card,.lab-popc,.sum-card') || box.firstElementChild || box; host.insertBefore(b, host.firstChild); }
+  // pm-count-v1: the bar is drawn from what is open and what still waits, every time either changes
+  function pmBar(box, item) { if (!box) return; if (!PM.n && window.YG && YG.pmBase) { PM.n = YG.pmBase; YG.pmBase = 0; } PM.n++; PM.box = box; PM.item = item; pmPaint(); }
+  function pmPaint() { var box = PM.box; if (!box || !box.parentNode) return; var q = celebrateQueue.length, tot = PM.n + q, b = box.querySelector('.pm-bar'); if (tot < 2 && !b) return;
+    if (!b) { b = document.createElement('div'); b.className = 'pm-bar'; var host = box.querySelector('.cb-card,.lab-popc,.sum-card') || box.firstElementChild || box; host.insertBefore(b, host.firstChild);
+      b.onclick = function (e) { var all = e.target.closest('.pm-all'), nx = e.target.closest('.pm-next'); if (!all && !nx) return; e.stopPropagation(); if (all) celebrateQueue.length = 0; var it = PM.item;
+        if (it && it.close) { try { it.close(); return; } catch (er) { } } var x = box.querySelector('.cb-x,.tw-x'); if (x) x.click(); else { box.remove(); nextCelebration(); } }; }
+    var h = '<span>경기 뒤 소식 <b>' + PM.n + '</b> / ' + tot + '</span>' + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
+    if (b.__h !== h) { b.innerHTML = h; b.__h = h; } }
   window.addEventListener('yagobi:view', function () { try { pmPill(); if (pmHome() && celebrateQueue.length && !celebrating) nextCelebration(); } catch (e) { } });
-  setInterval(function () { try { pmPill(); if (pmHome() && celebrateQueue.length && !celebrating && !document.querySelector('.celebrate')) nextCelebration(); } catch (e) { } }, 2000);
+  setInterval(function () { try { pmPill(); pmPaint(); if (pmHome() && celebrateQueue.length && !celebrating && !document.querySelector('.celebrate')) nextCelebration(); } catch (e) { } }, 2000);
   function nextCelebration() {
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
     if (celebrateQueue.length && matchOnNow()) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 5000); return; }
     // v5.19.3 (QA: 경기 뒤 팝업이 겹침): the coin settlement card goes first; the queue waits until it is closed.
     if (!celebrateQueue.length || celebOpen) { } else if (!pmHome()) { celebrating = false; pmPill(); return; }   // pm-flow-v1: not over another screen
-    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; }
+    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; PM.box = null; }
     if (celebrateQueue.length && document.getElementById('ysk-settle')) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 3000); return; }
     var room = celebRoom();
     for (var k = 0; k < room; k++) {

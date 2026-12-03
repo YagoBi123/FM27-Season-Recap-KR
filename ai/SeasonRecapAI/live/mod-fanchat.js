@@ -1365,9 +1365,11 @@
   }
   Y.pmSettleWaiting = function () { try { var L = lastSet(); return !!(L && (!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
   Y.pmSettleGo = function () { try { if (Y.pmSettleWaiting()) setShow(true); } catch (e) { } };
-  function settleBar(el) { el = el || document.getElementById('ysk-settle'); if (!el || el.querySelector('.pm-bar')) return; var q = Y.pmWaiting ? Y.pmWaiting() : 0; if (!q) return;
-    var c0 = el.querySelector('.yst-c') || el.firstElementChild || el, b = document.createElement('div'); b.className = 'pm-bar'; b.innerHTML = '<span>경기 뒤 소식 <b>1</b> / ' + (q + 1) + '</span><button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>';
-    b.onclick = function (e) { var a = e.target.closest('.pm-all'), n = e.target.closest('.pm-next'); if (!a && !n) return; e.stopPropagation(); if (a && Y.pmClear) Y.pmClear(); setShow(false); }; c0.insertBefore(b, c0.firstChild); }
+  function settleBar(el) { el = el || document.getElementById('ysk-settle'); if (!el) return; var q = Y.pmWaiting ? Y.pmWaiting() : 0, b = el.querySelector('.pm-bar'); if (!q && !b) return;   // pm-count-v1: live count
+    if (!b) { var c0 = el.querySelector('.yst-c') || el.firstElementChild || el; b = document.createElement('div'); b.className = 'pm-bar'; c0.insertBefore(b, c0.firstChild);
+      b.onclick = function (e) { var a = e.target.closest('.pm-all'), n = e.target.closest('.pm-next'); if (!a && !n) return; e.stopPropagation(); if (a && Y.pmClear) Y.pmClear(); Y.pmBase = a ? 0 : 1; setShow(false); }; }
+    var h = '<span>경기 뒤 소식 <b>1</b> / ' + (q + 1) + '</span>' + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
+    if (b.__h !== h) { b.innerHTML = h; b.__h = h; } }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
     settleBar(el); L.seen = 1; fcSave(true); }
   // settle-fast-v1: a settlement written by the other window (the game-screen one leads while FM is in front) is read in
