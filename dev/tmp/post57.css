@@ -7745,3 +7745,9 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
 .pd-sec > .pd-grid:has(> div:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .pd-sec > .pd-grid:has(> div:nth-child(5):last-child) > div { grid-column: span 2; }
 .pd-sec > .pd-grid:has(> div:nth-child(5):last-child) > div:nth-child(n+4) { grid-column: span 3; }
+/* v5.23 page-tidy 4: one shape language — tab switches are rounded rectangles (8px) everywhere; pills stay for filter chips/tags only */
+.pill-seg, .pill-seg button { border-radius: 8px; }
+.segs button, .rvx-seasons button { border-radius: 8px; }
+/* v5.23 page-tidy 4: trophy image never taller than its box (가장 많이 든 트로피 tile overlapped "×2") */
+.tr-pic img { max-height: 100%; min-height: 0; }
+.tr-pic.xs img { height: 26px; }
