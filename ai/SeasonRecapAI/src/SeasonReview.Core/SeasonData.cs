@@ -803,6 +803,12 @@ namespace SeasonReview
                 player.IntApps = Int(p.Get("InternationalAppearancesThisSeason"));
                 player.ValueMin = Text(p.Get("ScoutedMinValue"));
                 player.ValueMax = Text(p.Get("ScoutedMaxValue"));
+                if (player.ValueMin == null && player.ValueMax == null && Text(p.Get("TransferValueRange.TransferValueRangeString")) is string range)
+                {
+                    // v5.20: "£1.2M - £3.5M" (or one amount) as FM's player search shows it.
+                    var parts = range.Split(new[] { " - ", " – ", "~", " to " }, StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length > 0) { player.ValueMin = parts[0].Trim(); player.ValueMax = parts[parts.Length - 1].Trim(); }
+                }
                 player.NationName ??= Text(p.Get("Nation.Name"));
                 player.LoanClubName = Text(p.Get("LoanClub.Name"));
                 player.LoanApps = Int(p.Get("LoanAppearances"));

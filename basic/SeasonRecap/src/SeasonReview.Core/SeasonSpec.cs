@@ -400,7 +400,8 @@ namespace SeasonReview
             .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
 
         /// <summary>v5.19: a pool row: the scout row plus the scout's report line (the game's own text) and whether a scout is on him.</summary>
-        private static Spec PooledRow() => ScoutRow().Value("ShortScoutRecommendation", "IsBeingScouted");
+        private static Spec PooledRow() => ScoutRow().Value("ShortScoutRecommendation", "IsBeingScouted", "TransferValueRange.TransferValueRangeString");
+        // v5.20: the value range as FM's search list shows it, for players without a scouted value (PC r58: 몸값 "–").
 
         public const string DeepRoot = "DeepRoot", DeepList = "DeepList";
 

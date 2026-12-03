@@ -198,7 +198,7 @@
   }
   function stats(pl) {
     var r = pl.raw, m = pl.months;
-    return [['몸값', Y.scMoneyText(pl)], ['주급', r.wageText || (pl.wage ? M$(pl.wage) + '/주' : '–')], ['계약', m == null ? '–' : m <= 0 ? '만료' : m + '개월'], ['평점', pl.rating ? Y.num(pl.rating, 2) + (pl.minutes ? ' · ' + pl.minutes + '분' : '') : '기록 없음']];
+    return [['몸값', Y.scMoneyText(pl)], ['주급', r.wageText || (pl.wage ? M$(pl.wage) + '/주' : '–')], ['계약', m == null ? '–' : m <= 0 ? '만료' : m + '개월'], ['평점', pl.rating ? Y.num(pl.rating, 2) + (pl.minutes ? ' · ' + pl.minutes + '분' : '') : '기록 없음']].filter(function (x) { return x[1] && x[1] !== '–'; }); // v5.20: FM does not show every value for every player: no dashes, the box goes
   }
   function topCard(d, r, i, board, cmp) {
     var pl = r.pl, b = board[pl.key], inCmp = cmp.indexOf(pl.key) >= 0, rec = pl.raw.rec || pl.raw.scoutBest;
@@ -252,7 +252,7 @@
       + scope(d, M2, q, n) + (S.rcHelp ? help() : '') + narrow(d, q, rows, n)
       + '<p class="ra-say">' + say(d, q, rows, n) + '</p>'
       + (rows.length ? '<div class="ra-tops">' + rows.slice(0, 5).map(function (r, i) { return topCard(d, r, i, board, cmp); }).join('') + '</div>' : '')
-      + (rest.length ? '<h4 class="sc-h4">그다음 후보<small>' + (rows.length - 5) + '명</small></h4><div class="ra-rest">' + rest.map(function (r, i) { var pl = r.pl; return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 6) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><span class="sq-why">' + r.why.slice(0, 2).map(function (w) { return '<em class="' + w[0] + '">' + esc(w[1]) + '</em>'; }).join('') + '</span><div class="sc-num"><small>' + esc(Y.scMoneyText(pl)) + '</small></div><div class="sc-tot"><b class="' + Y.scVerdict(r.score)[1] + '">' + Math.round(r.score) + '</b></div></div>'; }).join('')
+      + (rest.length ? '<h4 class="sc-h4">그다음 후보<small>' + (rows.length - 5) + '명</small></h4><div class="ra-rest">' + rest.map(function (r, i) { var pl = r.pl; return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 6) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><span class="sq-why">' + r.why.slice(0, 2).map(function (w) { return '<em class="' + w[0] + '">' + esc(w[1]) + '</em>'; }).join('') + '</span><div class="sc-num"><small>' + (Y.scMoneyText(pl) === '–' ? '' : esc(Y.scMoneyText(pl))) + '</small></div><div class="sc-tot"><b class="' + Y.scVerdict(r.score)[1] + '">' + Math.round(r.score) + '</b></div></div>'; }).join('')
         + (rows.length > 15 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + Math.min(25, rows.length - 15) + '명)') + '</button>' : '') + '</div>' : '')
       + '</div>';
     return '<div class="ra-wrap">' + (tutOn() ? tut() : '') + '<div class="cols sc-cols ra-cols"><div class="stack">' + askCard(d, q) + readCard(d, M2, q) + '</div><div class="stack">' + right + '</div></div></div>';
