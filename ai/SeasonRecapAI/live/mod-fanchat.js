@@ -450,7 +450,7 @@
     var now = Date.now(), lead = s.us - s.ts; if (!C.over) { C.low = Math.min(C.low || 0, lead); C.high = Math.max(C.high || 0, lead); }
     // clock that stands still after 90' = the match is over (as the coach reads it)
     if (P.ck !== m.time) { P.ck = m.time; P.ckAt = now; }
-    if (!C.over && (s.done || (s.min >= 90 && now - P.ckAt > 20000))) { end(s); }
+    if (!C.over && (s.done || (s.min >= 90 && now - P.ckAt > 12000))) { end(s); }   // settle-fast-v1: 12 s of a stopped clock after 90' (a manager pausing for a sub must not end it)
     if (C.over) { P.us = s.us; P.ts = s.ts; return; }
     if (s.us > P.us) {
       for (var g = 0; g < s.us - P.us; g++) {
@@ -521,9 +521,9 @@
     C.over = true; var k = s.us > s.ts ? 'ftW' : s.us < s.ts ? 'ftL' : 'ftD';
     C.mood = k === 'ftW' ? 96 : k === 'ftL' ? 12 : 50;
     sys('mod', rnd(MODL[k]), {}, 0); burst(k, { p: s.best ? last(s.best.name) : '' }, rint(BURST[k][0], BURST[k][1]), 16000);
-    donate(k, { p: s.best ? last(s.best.name) : '' }, 5000, k === 'ftW' && chance(0.4)); if (k === 'ftW') donate(k, { p: s.best ? last(s.best.name) : '' }, 10000);
+    donate(k, { p: s.best ? last(s.best.name) : '' }, 5000, k === 'ftW' && chance(0.4)); if (k === 'ftW') donate(k, { p: s.best ? last(s.best.name) : '' }, 4500);
     staffSay('bj', k, {}, 2000);
-    setTimeout(function () { try { econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, 11000);   // jacob "정산 카드 바로": right after the final-whistle gifts (5 s, 10 s)
+    setTimeout(function () { try { econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, 5000);   // settle-fast-v1   // jacob "정산 카드 바로": right after the final-whistle gifts (5 s, 10 s)
     setTimeout(function () { try { momStart(C.snap || s); } catch (e) { } }, 9000);
     try { (s.men || []).forEach(function (p) { if ((p.goals || 0) >= 3 && p.name) cardAdd('hat', '🎩', last(p.name), '해트트릭 · ' + p.goals + '골'); }); if (k === 'ftW' && C.econ && C.econ.parts.some(function (p) { return p && p[2] === '결승'; })) cardAdd('fin', '🏆', C.ctx.cs + ' 우승', '결승 ' + s.us + '-' + s.ts + ' 승리'); } catch (e) { }
     highlight('🏁', '경기 종료 ' + s.us + '-' + s.ts); setTimeout(function () { fcSave(true); }, 30000);
@@ -1348,11 +1348,15 @@
     } catch (e) { return ''; }
   }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (!on || !L) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L); L.seen = 1; fcSave(true); }
+  // settle-fast-v1: a settlement written by the other window (the game-screen one leads while FM is in front) is read in
+  var FRESH_AT = 0; function fcFresh() { var now = Date.now(); if (now - FRESH_AT < 3000 || !FC || !FC_KEY) return; FRESH_AT = now;
+    try { var sh = shopShared(), o = Y.loadJson(sh ? SHOP_ALL : FC_KEY, null), sl = o && (sh ? o : o.shop) && (sh ? o : o.shop).last, cl = FC.shop && FC.shop.last;
+      if (sl && sl.at && (!cl || sl.at > (cl.at || 0))) fcLoad(Y.state && Y.state.data); } catch (e) { } }
   // the settlement card (jacob "정산카드 바로 나오게 / 끝나고 라커룸 대화하고"): right after the settle at full time; never over FM's
   // team talk (it steps aside and comes back when the talk is over); after a match ended outside the app, when 야고비 is opened.
   if (!IS_OV) setInterval(function () { try {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
-    if (m && m.live && !ft) return; fcSync(d); var L = lastSet(); if (!L) return; if (L.club && d && d.club && L.club !== d.club) { if (el) el.remove(); return; }   // wallet-v3: never another club's result
+    if (m && m.live && !ft) return; fcSync(d); fcFresh(); var L = lastSet(); if (!L) return; if (L.club && d && d.club && L.club !== d.club) { if (el) el.remove(); return; }   // wallet-v3: never another club's result
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
     if (talk) { if (el) { el.remove(); L.wait = 1; } return; }
     if ((!L.seen || L.wait) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { L.wait = 0; setShow(true); }   // never on top of another pop-up (legends QA 12-03)
