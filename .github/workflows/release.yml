@@ -87,30 +87,8 @@ jobs:
           if (-not (Test-Path setup/out/manager/Yagobi-Setup.exe)) { throw 'Yagobi-Setup.exe was not built' }
           Copy-Item setup/out/manager/Yagobi-Setup.exe "release-out/Yagobi-Setup-v${{ steps.info.outputs.version }}.exe"
 
-      - name: Inno Setup 준비
-        if: steps.info.outputs.go == 'yes'
-        shell: pwsh
-        run: |
-          choco install innosetup -y --no-progress
-          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) { throw 'Inno Setup was not installed' }
-          $korean = 'C:\Program Files (x86)\Inno Setup 6\Languages\Korean.isl'
-          if (Test-Path $korean) { Copy-Item $korean setup/Korean.isl }
-          else {
-            foreach ($url in @('https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Korean.isl',
-                               'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Korean.isl')) {
-              try { Invoke-WebRequest $url -OutFile setup/Korean.isl; break } catch { }
-            }
-          }
-          if (-not (Test-Path setup/Korean.isl)) { throw 'Korean.isl not found' }
-
-      - name: Setup.exe 만들기
-        if: steps.info.outputs.go == 'yes'
-        shell: pwsh
-        run: |
-          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=${{ steps.info.outputs.version }}" setup/Yagobi-Setup.iss
-          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
-          Get-ChildItem setup/Output/*.exe | Copy-Item -Destination release-out
+      # (2026-12-03) The old Inno Setup installer (FM27-SeasonRecap-Setup-vX.exe) is no longer built: no updater
+      # used it and a second .exe on the page confused people. Yagobi-Setup-vX.exe is the one installer.
 
       - name: Pre-release 만들기
         if: steps.info.outputs.go == 'yes'
