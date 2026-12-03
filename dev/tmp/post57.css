@@ -6456,3 +6456,5 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 /* 12-03 the fixture list under the best XI: stretched to the table's bottom, the opponent link sits at the bottom */
 .now-side .nb-next { display: flex; flex-direction: column; } .now-side .nb-next > :last-child { margin-top: auto; }
 .mx-pitch.fit-tight .mx-ga { display: none !important; }
+/* 12-03 preseason: an empty fixture list is a slim card */
+.bf-next .bf-col:has(.nx-none) { grid-template-rows: auto auto !important; } .bf-next .nx-none { min-height: 0 !important; padding: 14px 10px !important; }
