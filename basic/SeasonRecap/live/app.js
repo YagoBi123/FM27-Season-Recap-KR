@@ -17883,6 +17883,38 @@
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
   // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
   try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }
+  // v5.21.7 (FM코리아 "노트북인데 야고비가 webview2로 내장 그래픽을 90% 넘게 써요"): never-ending decorations (card shine,
+  // pulses, the shop skins' particles) were drawn 60 times a second even while nobody looked: FM in front covers this
+  // window, but the page still counts as shown. Now they stop while Yagobi is minimised or another program (FM) has
+  // the keyboard, and start again the moment Yagobi is used. The panel over FM (overlay) has no focus by nature: there
+  // they move at 24 frames a second, and stop altogether when the PC runs on battery.
+  (function animSaver() {
+    var blurAt = document.hasFocus() ? 0 : Date.now(), onBattery = false, stepping = [], stepTimer = 0, lastStep = 0, state = '';
+    try { if (navigator.getBattery) navigator.getBattery().then(function (b) { var f = function () { onBattery = !b.charging; tick(); }; f(); b.addEventListener('chargingchange', f); }).catch(function () { }); } catch (e) { }
+    function loops() { try { return document.getAnimations().filter(function (a) { var t = a.effect && a.effect.getTiming && a.effect.getTiming(); return t && t.iterations === Infinity; }); } catch (e) { return []; } }
+    function want() {
+      if (document.hidden) return 'stop';
+      if (isOverlay) return onBattery ? 'stop' : 'step';
+      return !document.hasFocus() && blurAt && Date.now() - blurAt > 3000 ? 'stop' : 'run';
+    }
+    function step() {
+      var now = performance.now(), dt = lastStep ? Math.min(200, now - lastStep) : 0; lastStep = now;
+      stepping.forEach(function (a) { try { if (a.playState === 'paused') a.currentTime = (a.currentTime || 0) + dt; } catch (e) { } });
+    }
+    function tick() {
+      var w = want(), list = loops();
+      if (w === 'run') { list.forEach(function (a) { try { if (a.playState === 'paused' && a.__ySaver) { a.__ySaver = 0; a.play(); } } catch (e) { } }); stepping = []; }
+      else list.forEach(function (a) { try { if (a.playState === 'running') { a.pause(); a.__ySaver = 1; } } catch (e) { } });
+      if (w === 'step') { stepping = list.filter(function (a) { return a.__ySaver; }); if (!stepTimer) { lastStep = 0; stepTimer = setInterval(step, 42); } }
+      else if (stepTimer) { clearInterval(stepTimer); stepTimer = 0; }
+      if (w !== state) { state = w; try { diagNote('꾸밈 움직임: ' + (w === 'run' ? '켜짐' : w === 'step' ? '24fps' : '멈춤') + (onBattery ? ' (배터리)' : '')); } catch (e) { } }
+    }
+    window.addEventListener('blur', function () { blurAt = Date.now(); setTimeout(tick, 3100); });
+    window.addEventListener('focus', function () { blurAt = 0; tick(); });
+    document.addEventListener('visibilitychange', tick);
+    setInterval(tick, 2000);   // new decorations appear as the screen changes
+    tick();
+  })();
   window.__yReady = true;   // v5.21.1: index.html's start check (무한로딩) knows the screen code got this far
   poll();
   setTimeout(checkUpdate, 1500);
