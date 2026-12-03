@@ -67,7 +67,7 @@ namespace SeasonReview
         {
             try
             {
-                if (d == null || d.Club == null || d.Season == null) return;
+                if (d == null || d.Club == null || d.Season == null || d.ArchiveMode) return;
                 int year = d.Season.Length >= 4 && int.TryParse(d.Season.Substring(0, 4), out var y) ? y : 0;
                 if (year < 1900) return;
                 var path = SeasonHistory.FilePath(directory, Folder, d.Career, d.CareerStart, d.Club, "*");
@@ -412,6 +412,71 @@ namespace SeasonReview
                 File.Move(temp, _path, overwrite: true);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { warn?.Invoke("Past records could not be saved: " + e.Message); }
+            finally { try { File.Delete(temp); } catch (Exception) { } }
+        }
+    }
+}
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// v5.20: 커리어 아카이브. A community idea: load the career's older saves one by one, let 야고비 write each season's
+    /// review, and the newest save then shows the whole past. The season files are already keyed by career name, career
+    /// start, club and season (never by the save file), so an older save of the same career writes into the same archive.
+    /// This keeps track of the newest season 야고비 has seen in a career: a save of an older season is an archive visit.
+    /// Then 야고비 only records: no achievement toasts, no badges in the archived season, no Y코인 (the dashboard stops
+    /// paying), no past-record reads, and a season 야고비 already archived live is never overwritten by it.
+    /// </summary>
+    internal static class CareerArchive
+    {
+        public const string Folder = "career-latest";
+        internal sealed class Latest { public int year { get; set; } public string season { get; set; } }
+        private static readonly object Gate = new();
+        private static readonly Dictionary<string, Latest> Cache = new(StringComparer.Ordinal);
+
+        /// <summary>True when the season read is older than the newest season of this career seen so far.
+        /// Notes a newer season as the newest. Never throws.</summary>
+        public static bool Check(string directory, SeasonData d, Action<string> warn)
+        {
+            try
+            {
+                if (d?.Season == null) return false;
+                int year = PastRecords.YearOf(d.Season);
+                if (year < 1900) return false;
+                var path = SeasonHistory.FilePath(directory, Folder, d.Career, d.CareerStart, "*", "*");
+                if (path == null) return false;
+                lock (Gate)
+                {
+                    if (!Cache.TryGetValue(path, out var latest))
+                    {
+                        latest = null;
+                        try { if (File.Exists(path)) latest = JsonSerializer.Deserialize<Latest>(File.ReadAllText(path)); }
+                        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException) { }
+                        Cache[path] = latest;
+                    }
+                    if (latest == null || year > latest.year)
+                    {
+                        Cache[path] = latest = new Latest { year = year, season = d.Season };
+                        Write(path, latest, warn);
+                    }
+                    d.LatestSeason = latest.season;
+                    return year < latest.year;
+                }
+            }
+            catch (Exception e) { warn?.Invoke("Career archive check: " + e.Message); return false; }
+        }
+
+        private static void Write(string path, Latest latest, Action<string> warn)
+        {
+            DiskWrites.Demand("career archive");
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(temp, JsonSerializer.Serialize(latest));
+                File.Move(temp, path, overwrite: true);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { warn?.Invoke("Career archive could not be saved: " + e.Message); }
             finally { try { File.Delete(temp); } catch (Exception) { } }
         }
     }

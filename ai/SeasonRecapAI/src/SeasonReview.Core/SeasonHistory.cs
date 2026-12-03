@@ -247,6 +247,7 @@ namespace SeasonReview
             if (!data.SeasonComplete || data.Unavailable.Contains("players")) return;
             var path = FilePath(directory, PlayerFolder, data.Career, data.CareerStart, data.Club, data.Season);
             if (path == null) return;
+            if (data.ArchiveMode && File.Exists(path)) return; // v5.20: never over what 야고비 saved live
             var players = data.Squad.Where(p => p.Appearances > 0).Select(p => new PlayerSnapshot
             {
                 PersonId = p.PersonId,
@@ -403,7 +404,11 @@ namespace SeasonReview
             if (!data.SeasonComplete || data.Total == null) return;
             var path = FilePath(directory, SeasonFolder, data.Career, data.CareerStart, data.Club, data.Season);
             if (path == null) return;
-            WriteJson(path, Snapshot(data), "season summary history", warn);
+            // v5.20: an older save only fills a gap in the archive, and its badges are not kept (no achievements from it).
+            if (data.ArchiveMode && File.Exists(path)) return;
+            var snapshot = Snapshot(data);
+            if (data.ArchiveMode) { snapshot.Badges = null; snapshot.BadgeTiers = null; }
+            WriteJson(path, snapshot, "season summary history", warn);
             SaveJournal(data, directory, warn);
         }
 
@@ -442,6 +447,7 @@ namespace SeasonReview
             var path = JournalPath(directory, data);
             if (path == null) return;
             var seasons = ReadJournalFile(path, warn);
+            if (data.ArchiveMode && seasons.Any(s => s.Season == data.Season && s.Club == data.Club)) return;
             seasons.RemoveAll(s => s.Season == data.Season && s.Club == data.Club);
             seasons.Add(new JournalEntry
             {
@@ -471,6 +477,11 @@ namespace SeasonReview
                 Legends = data.EarnedBadges.Values.Count(tier => tier >= 3),
                 Golds = data.EarnedBadges.Values.Count(tier => tier == 2),
             });
+            if (data.ArchiveMode)
+            {
+                var added = seasons[seasons.Count - 1];
+                added.BadgeScore = null; added.BestBadge = null; added.Legends = null; added.Golds = null;
+            }
             seasons.Sort((a, b) => string.CompareOrdinal(a.Season, b.Season));
             WriteJson(path, new JournalFile { Seasons = seasons }, "career journal", warn);
         }

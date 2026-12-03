@@ -179,6 +179,11 @@ namespace SeasonReview
     {
         public DateTime? Date;
         public string Career, CareerStart, Club, ClubLongName, Division, Season;
+        /// <summary>v5.20: an older save of this career (its season is before the newest one seen): 야고비 only archives it
+        /// (no achievements, badges or Y코인). See <see cref="CareerArchive"/>.</summary>
+        public bool ArchiveMode;
+        /// <summary>v5.20: the newest season seen in this career.</summary>
+        public string LatestSeason;
         /// <summary>Country of the league (or of the club), when the game gives it.</summary>
         public string Nation;
         public bool SeasonComplete;

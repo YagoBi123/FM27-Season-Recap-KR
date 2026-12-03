@@ -94,3 +94,29 @@ namespace SeasonReview.Tests
         public void AppearancesCountStartsAndSubstitutes(string raw, int expected) => Assert.Equal(expected, PastRecords.Apps(raw));
     }
 }
+
+namespace SeasonReview.Tests
+{
+    public class CareerArchiveTests
+    {
+        [Fact]
+        public void AnOlderSaveOfTheSameCareerIsAnArchiveVisit()
+        {
+            var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yagobi-arch-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                SeasonData Season(string s) => new SeasonData { Club = "Bradford", Season = s, Career = "\"Kim - Bradford\"", CareerStart = "2026-07-01" };
+                Assert.False(CareerArchive.Check(dir, Season("2031/32"), _ => { }));
+                Assert.False(CareerArchive.Check(dir, Season("2031/32"), _ => { })); // the same season again: normal
+                var old = Season("2028/29");
+                Assert.True(CareerArchive.Check(dir, old, _ => { }));
+                Assert.Equal("2031/32", old.LatestSeason);
+                Assert.False(CareerArchive.Check(dir, Season("2032/33"), _ => { })); // moving on is normal
+                Assert.True(CareerArchive.Check(dir, Season("2031/32"), _ => { }));
+                var other = new SeasonData { Club = "Bradford", Season = "2028/29", Career = "\"Kim - Leeds\"", CareerStart = "2026-07-01" };
+                Assert.False(CareerArchive.Check(dir, other, _ => { })); // another career keeps its own newest season
+            }
+            finally { try { System.IO.Directory.Delete(dir, true); } catch (System.Exception) { } }
+        }
+    }
+}

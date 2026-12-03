@@ -8861,3 +8861,6 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .pre-fms { display: flex; flex-wrap: wrap; gap: 6px; }
 .pre-fm { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; }
 .pre-fm.leg { border-color: rgba(240, 178, 60, .5); }
+.banner .arch-bn { border: 1px dashed var(--line); background: rgba(var(--ov, 255, 255, 255), .03); }
+.banner .arch-bn span { color: var(--muted); font-size: 13px; }
+.banner .arch-bn b { white-space: nowrap; }

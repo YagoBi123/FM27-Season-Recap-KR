@@ -675,7 +675,7 @@ namespace SeasonReview
         {
             try
             {
-                if (!Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value || key == null) return;
+                if (!Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value || key == null || data.ArchiveMode) return;
                 var shelf = document.Sections.SelectMany(s => s.Blocks).OfType<AchievementShelf>().FirstOrDefault();
                 if (shelf == null || shelf.Badges.Count == 0) return;
                 _notices ??= new AchievementNotices(Plugin.AchievementStatePath());
@@ -1262,6 +1262,9 @@ namespace SeasonReview
         {
             cancellation.ThrowIfCancellationRequested();
             void Warn(string message) => Plugin.L.LogWarning(message);
+            // v5.20: an older save of this career only fills the archive (no achievements or Y코인 from it).
+            data.ArchiveMode = CareerArchive.Check(folder, data, Warn);
+            if (data.ArchiveMode) Plugin.L.LogInfo($"Career archive visit: {data.Season} (newest seen {data.LatestSeason}); recording only.");
             SeasonDetailsFile.ReadInto(data, folder, Warn);
             data.Artwork = ReportArtwork.Load(data, folder, Warn, Plugin.ArtworkLocations(),
                 message => Plugin.L.LogInfo(message), cancellation);

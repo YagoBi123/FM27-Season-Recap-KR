@@ -711,6 +711,9 @@ namespace SeasonReview
             /// <summary>v5.16: players who left the club (this season and the seasons before) and where they are now.</summary>
             public List<Gone> gone;
             public int? trophyTotal;
+            /// <summary>v5.20: an older save of this career (archive visit): record only, no achievements or Y코인.</summary>
+            public bool archive;
+            public string latestSeason;
             public Extras extras;
             /// <summary>AI edition only: what the person's AI wrote (see LiveHub.AiPart).</summary>
             public object ai;
@@ -1548,6 +1551,7 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
+            snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
             Try(() =>
             {
                 var timeline = blocks.OfType<CareerTimeline>().FirstOrDefault();

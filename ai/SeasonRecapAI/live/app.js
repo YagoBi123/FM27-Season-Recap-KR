@@ -635,7 +635,14 @@
     if (d.hasCrest) { var src = '/img/crest?v=' + encodeURIComponent(d.club || ''); if (crest.getAttribute('src') !== src) { crest.hidden = false; crest.src = src; } } else crest.hidden = true;
 
     var banner = $('banner');
-    if (d.phase === 'review') {
+    if (d.archive) {
+      // v5.20 커리어 아카이브: an older save of this career. 야고비 records its season for the archive and pays nothing.
+      banner.hidden = false;
+      banner.innerHTML = '<div class="arch-bn"><b>📼 과거 세이브 · ' + esc(d.season || '') + '</b><span>이 커리어의 최신 시즌(' + esc(d.latestSeason || '') + ')보다 이전 세이브예요. '
+        + (d.phase === 'review' ? '이 시즌 결산을 커리어 아카이브에 저장했어요.' : '시즌이 끝난 뒤(리그 마지막 경기 이후) 세이브면 결산이 아카이브에 저장돼요.') + ' 업적 · Y코인은 쌓이지 않아요.</span>'
+        + (d.phase === 'review' ? '<button type="button" id="toReport">결산 보기</button>' : '') + '</div>';
+      if ($('toReport')) $('toReport').onclick = function () { setMode('report', true); };
+    } else if (d.phase === 'review') {
       banner.hidden = false;
       banner.innerHTML = '<div><b>🏁 시즌 종료</b><span>' + esc(d.season || '') + ' 시즌 결산이 준비됐어요.</span><button type="button" id="toReport">결산 보기</button></div>';
       $('toReport').onclick = function () { setMode('report', true); };
@@ -2365,7 +2372,7 @@
     var burst = fresh.length > 2 && !Object.keys(had).length;
     fresh.forEach(function (x) {
       shown[x.name + '|' + x.tier] = 1;
-      if (burst || had[x.name + '|' + x.tier]) return;
+      if (burst || had[x.name + '|' + x.tier] || d.archive) return; // v5.20: an archive visit celebrates nothing
       rememberAch(d, x);
       if (achPopOn()) celebrate(x);
     });
@@ -7323,7 +7330,7 @@
     (d.cupRuns || []).forEach(function (c) { if (c.status === 'winner') albumAdd(d, { id: 'cup:' + d.season + ':' + c.name, icon: '🏆', tone: 'gold', title: c.name + ' 우승!', text: '트로피를 들어 올린 날' }); });
     if (d.seasonComplete && s.position === 1) albumAdd(d, { id: 'lg:' + d.season, icon: '👑', tone: 'gold', title: (d.division || '리그') + ' 우승', text: d.season + ' 시즌 챔피언' });
     if (d.seasonComplete && s.position) albumAdd(d, { id: 'end:' + d.season, icon: '🏁', tone: 'blue', title: d.season + ' 시즌 ' + s.position + '위', text: '승점 ' + (s.points || 0) + ' · ' + (s.won || 0) + '승 ' + (s.drawn || 0) + '무 ' + (s.lost || 0) + '패' });
-    ((d.achievements && d.achievements.earned) || []).forEach(function (x) { if (x.tier === 'legend' || x.tier === 'gold') albumAdd(d, { id: 'ach:' + d.season + ':' + x.name, icon: x.tier === 'legend' ? '💜' : '🥇', tone: x.tier === 'legend' ? 'purple' : 'gold', title: x.name, text: x.detail || '업적 달성' }); });
+    if (!d.archive) ((d.achievements && d.achievements.earned) || []).forEach(function (x) { if (x.tier === 'legend' || x.tier === 'gold') albumAdd(d, { id: 'ach:' + d.season + ':' + x.name, icon: x.tier === 'legend' ? '💜' : '🥇', tone: x.tier === 'legend' ? 'purple' : 'gold', title: x.name, text: x.detail || '업적 달성' }); });
     try { yTracks(d).forEach(function (x) { if (x.t.debut && x.p && x.p.firstTeam) albumAdd(d, { id: 'deb:' + x.t.name, icon: '🌱', tone: 'green', title: cleanName(x.t.name) + ' 1군 데뷔', text: '우리가 키운 선수가 첫발을 뗐다', date: x.t.debut }); }); } catch (e) { }
   }
   function albumCard(d) {
