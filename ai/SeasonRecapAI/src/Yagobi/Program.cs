@@ -78,7 +78,7 @@ namespace Yagobi
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); SysProbe.Start(); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                         }
                         else if (stallFrom != DateTime.MinValue)
@@ -244,6 +244,50 @@ namespace Yagobi
         /// <summary>Only the known troublemakers (the "?" ones are just listed in the log).</summary>
         public static string[] KnownNow() { var r = new System.Collections.Generic.List<string>(); foreach (var x in Scan()) { string n = x.Substring(0, x.IndexOf(" · ", StringComparison.Ordinal)); if (!n.EndsWith(" ?", StringComparison.Ordinal) && !r.Contains(n)) r.Add(n); } return r.ToArray(); }
     }
+    /// <summary>legends QA 12-03 (after Fasoo was removed the window still stopped for 8-11 s while FM advanced, and screen
+    /// captures of the whole PC came back black meanwhile): while Yagobi's window is stuck, checks whether the rest of the PC
+    /// is stuck too. The taskbar (Explorer), FM's window and Windows' screen composition (DwmFlush) are each timed on their
+    /// own thread, so the log says whether Yagobi alone waits or the whole screen of the PC stood still.</summary>
+    internal static class SysProbe
+    {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string title);
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
+        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr w);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr w);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr w, IntPtr dc);
+        [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
+        [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+        private static int _busy;
+        private static string Timed(Func<string> f, int limitMs)
+        {
+            string r = null; var sw = Stopwatch.StartNew();
+            var t = new Thread(() => { try { r = f(); } catch (Exception e) { r = "오류 " + e.GetType().Name; } }) { IsBackground = true };
+            t.Start();
+            if (!t.Join(limitMs)) return limitMs / 1000 + "초 넘게 멈춤";
+            return (r ?? "") + " " + sw.ElapsedMilliseconds + "ms";
+        }
+        public static void Start()
+        {
+            if (Interlocked.Exchange(ref _busy, 1) == 1) return;
+            new Thread(() =>
+            {
+                try
+                {
+                    var parts = new System.Collections.Generic.List<string>();
+                    IntPtr tray = FindWindow("Shell_TrayWnd", null);
+                    parts.Add("작업표시줄 " + Timed(() => tray == IntPtr.Zero ? "없음" : SendMessageTimeout(tray, 0, IntPtr.Zero, IntPtr.Zero, 0, 6000, out _) != IntPtr.Zero ? "응답" : "응답 없음", 6500));
+                    IntPtr fm = IntPtr.Zero;
+                    try { foreach (var n in new[] { "fm", "FM27" }) foreach (var p in Process.GetProcessesByName(n)) using (p) if (fm == IntPtr.Zero) fm = p.MainWindowHandle; } catch (Exception) { }
+                    parts.Add("FM 창 " + (fm == IntPtr.Zero ? "없음" : Timed(() => (IsHungAppWindow(fm) ? "멈춤표시 " : "") + (SendMessageTimeout(fm, 0, IntPtr.Zero, IntPtr.Zero, 0, 6000, out _) != IntPtr.Zero ? "응답" : "응답 없음"), 6500)));
+                    parts.Add("화면 합성 " + Timed(() => DwmFlush() == 0 ? "정상" : "오류", 6500));
+                    parts.Add("화면 읽기 " + Timed(() => { IntPtr dc = GetDC(IntPtr.Zero); try { GetPixel(dc, 1, 1); } finally { ReleaseDC(IntPtr.Zero, dc); } return "정상"; }, 6500));
+                    YLog.Write("[멈춤] PC 전체 확인: " + string.Join(" · ", parts));
+                }
+                catch (Exception e) { YLog.Write("[멈춤] PC 전체 확인 실패: " + e.Message); }
+                finally { Interlocked.Exchange(ref _busy, 0); }
+            }) { IsBackground = true, Name = "Yagobi sysprobe" }.Start();
+        }
+    }
     internal static class StallDump
     {
         [DllImport("dbghelp.dll", SetLastError = true)] private static extern bool MiniDumpWriteDump(IntPtr process, uint pid, Microsoft.Win32.SafeHandles.SafeFileHandle file, uint type, IntPtr exc, IntPtr user, IntPtr cb);
@@ -282,6 +326,7 @@ namespace Yagobi
                     while (up != 0 && up != me.Id && hops++ < 3 && parent.TryGetValue(up, out int next)) up = next;
                     if (up == me.Id) pids.Add(kv.Key);
                 }
+                try { foreach (var n in new[] { "fm", "FM27" }) foreach (var p in Process.GetProcessesByName(n)) using (p) pids.Add(p.Id); } catch (Exception) { } // legends 12-03: FM's threads too, to see whether the game waits on the same thing
                 var sb = new System.Text.StringBuilder();
                 foreach (int pid in pids)
                 {
