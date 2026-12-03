@@ -3067,6 +3067,9 @@
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   function themeNow() { try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
   function zoomNow() { try { var z = +localStorage.getItem('yagobi.zoom'); return z >= 90 && z <= 130 ? z : 100; } catch (e) { return 100; } }
+  // 12-03 해상도 · 배율: Yagobi.exe 가 WebView2 자체 배율을 맡으면(window.__yagobiZoom) 페이지는 CSS zoom 을 쓰지 않는다.
+  // 그러면 창 폭 · 미디어 쿼리 · 100vh 가 글자 크기를 반영해서, 120% 에서도 레이아웃과 팝업이 화면 안에 맞는다.
+  function zoomCss() { if (/[?&]overlay=1/.test(location.search)) return 100; return window.__yagobiZoom ? 100 : zoomNow(); }
   function themeAccent() {
     var root = document.documentElement, st = root.style;
     if (themeNow() !== 'light') { st.removeProperty('--acc-t'); return; }
@@ -3096,12 +3099,13 @@
     var ff = fontFamilyNow(); try { document.body.style.fontFamily = ff && fontHas(ff) ? '"' + ff + '", ' + FONT_BASE : ''; document.body.classList.toggle('font-custom', !!(ff && fontHas(ff))); } catch (e) { }
     var t = themeNow(), root = document.documentElement;
     if (t === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
-    var z = /[?&]overlay=1/.test(location.search) ? 100 : zoomNow(); document.body.style.zoom = z === 100 ? '' : (z / 100);   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
+    if (window.__yagobiZoom && !/[?&]overlay=1/.test(location.search)) hostMessage('zoom:' + zoomNow());
+    var z = zoomCss(); document.body.style.zoom = z === 100 ? '' : (z / 100);   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
     zoomNarrow();
     themeAccent();
   }
   // Larger text leaves less room than the window width suggests: below about 1250 real pixels the columns stack.
-  function zoomNarrow() { try { var z = /[?&]overlay=1/.test(location.search) ? 100 : zoomNow(); document.body.classList.toggle('zoom-narrow', z > 100 && window.innerWidth / (z / 100) < 1250); } catch (e) { } }
+  function zoomNarrow() { try { var z = zoomCss(); document.body.classList.toggle('zoom-narrow', z > 100 && window.innerWidth / (z / 100) < 1250); } catch (e) { } }
   try { applyLook(); } catch (e) { }
   var celebrateQueue = [], celebrating = false;
   // Unlocks that arrive together (after a match, several at once) wait a moment and come as one card.
@@ -3172,7 +3176,7 @@
     if (!celebOpen) { celebrating = false; return; }
     celebrating = true; celebSlots();
   }
-  function celebRoom() { return 1; /* pm-flow-v1: one at a time (the bar says how many follow) */ try { var w = window.innerWidth / (zoomNow() / 100); return document.body.classList.contains('mini') ? 1 : w >= 1700 ? 3 : w >= 1150 ? 2 : 1; } catch (e) { return 1; } }
+  function celebRoom() { return 1; /* pm-flow-v1: one at a time (the bar says how many follow) */ try { var w = window.innerWidth / (zoomCss() / 100); return document.body.classList.contains('mini') ? 1 : w >= 1700 ? 3 : w >= 1150 ? 2 : 1; } catch (e) { return 1; } }
   // A pop-up that arrives while others are open takes a free place beside them.
   function celebKick() {
     if (!celebrating) return nextCelebration();

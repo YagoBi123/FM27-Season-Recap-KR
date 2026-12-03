@@ -1232,6 +1232,10 @@ namespace Yagobi
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsZoomControlEnabled = true;
+            // 12-03 해상도 · 배율: 야고비 설정의 글자 크기(90~130%)를 CSS zoom 대신 WebView2 자체 배율로 적용한다. CSS zoom 은 화면 폭 기준
+            // 레이아웃(미디어 쿼리)과 100vh 팝업 높이를 그대로 둔 채 키워서, 120% 에서 맨 위 줄과 팝업이 화면 밖으로 나갔다.
+            // 이 표시가 있으면 페이지는 "zoom:N" 을 보내고, 없으면(예전 Yagobi.exe) 예전처럼 CSS zoom 을 쓴다.
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiZoom = true;"); } catch (Exception) { }
             if (_frameless)
             {
                 // Lets the page's top bar move the window; the page learns that it has to draw the window buttons.
@@ -1301,6 +1305,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
+                else if (message != null && message.StartsWith("zoom:", StringComparison.Ordinal)) { int zoom; if (int.TryParse(message.Substring(5), NumberStyles.Integer, CultureInfo.InvariantCulture, out zoom) && zoom >= 90 && zoom <= 130 && _web != null && Math.Abs(_web.ZoomFactor - zoom / 100.0) > 0.001) _web.ZoomFactor = zoom / 100.0; }
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();

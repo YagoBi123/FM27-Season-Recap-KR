@@ -7006,3 +7006,59 @@ html[data-theme="light"] .t3v2 .t3-assists .t3-big { color: #1d4ed8; } html[data
 html[data-theme="light"] .sg2-bar i.wait { color: #1f2937; }
 html[data-theme="light"] .wr-clock b { color: #4b5563; }
 html[data-theme="light"] .yg-lab { color: #7e22ce; }
+/* 12-03 해상도 · 배율 점검 (dev/checks/screens.py): 1203~1707px 폭(150% 배율 노트북, 기본 창)에서 잘리던 곳 */
+/* 맨 위 줄: 좁은 화면에서는 덜 중요한 글자를 접어 구단 이름이 보이게 */
+.top .brand { min-width: 150px; }
+@media (max-width: 1500px) { .top #yfBtn kbd, .top #liveText small { display: none; } }
+@media (max-width: 1366px) { .top #verPill.ok, .top .verpill.wnbtn { display: none; } }
+/* 대시보드 다음 일정: 카드가 좁으면 두 줄 배치를 한 줄로 (상대 팀 이름이 "에." 처럼 잘리던 문제) */
+.card.nb-next { container-type: inline-size; container-name: nbnext; }
+@container nbnext (max-width: 700px) { .card.nb-next .bf-col { grid-template-columns: minmax(0, 1fr); } }
+/* 스카우팅 비서 추천: 작은 후보 카드에서 이름이 "Ellis Si" 처럼 잘리던 문제 → 이름을 얼굴 아래 한 줄로 */
+.ra-tops > .ra-top:not(:first-child) { container-type: inline-size; container-name: ratop; }
+@container ratop (max-width: 340px) {
+  .ra-top .ra-hd { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "no face tot" "who who who"; gap: 6px 8px; }
+  .ra-top .ra-hd > .ra-no { grid-area: no; }
+  .ra-top .ra-hd > .initials, .ra-top .ra-hd > .face, .ra-top .ra-hd > img { grid-area: face; }
+  .ra-top .ra-hd > .sc-who { grid-area: who; }
+  .ra-top .ra-hd > .sc-tot { grid-area: tot; justify-self: end; }
+}
+/* 다이어리 월별 줄: 좁은 칸에서 오른쪽 열이 화면 밖으로 나가던 문제 */
+.ds-list { container-type: inline-size; container-name: dslist; }
+@container dslist (max-width: 400px) {
+  .ds-row { grid-template-columns: 28px minmax(24px, 1fr) 72px 78px 34px 30px; gap: 6px; font-size: 12px; }
+  .ds-row em, .ds-row u { font-size: 11px; }
+}
+/* 스카우팅 한눈에 비교: 좁은 카드에서 표가 화면 밖으로 나가던 문제 */
+@container sccard (max-width: 560px) {
+  .sc-tbl { font-size: 11.5px; }
+  .sc-tbl td, .sc-tbl th { padding: 5px 3px; overflow-wrap: anywhere; }
+}
+/* 시즌 리캡 위 막대: 저장 버튼 글자가 두 줄로 꺾이지 않게 */
+.story-bar > button { flex: none; white-space: nowrap; }
+/* 아카데미 최고 재능 카드: 아래 후보 줄에서 이름이 "H…" 로 사라지던 문제 → 나이 · 포지션은 이름 아래로 */
+.yt-more .yl { container-type: inline-size; container-name: ytl; }
+@container ytl (max-width: 300px) {
+  .yt-more .player { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 0; }
+  .yt-more .player > .face, .yt-more .player > .initials, .yt-more .player > img { grid-row: span 2; }
+  .yt-more .player small { line-height: 1.1; }
+}
+/* 경기 신문 예상 선발: 좁은 신문에서 이름 · 평점이 겹치던 문제 */
+.np-xibox { container-type: inline-size; container-name: npxi; }
+@container npxi (max-width: 320px) {
+  .np-pp { width: 62px; }
+  .np-pp .np-pf { width: 32px; height: 32px; }
+  .np-pp b { font-size: 11px; padding: 0 3px; }
+  .np-pp .np-pr { right: 6px; }
+  .np-pp .np-pg { left: 4px; }
+  .np-pp b { max-width: 66px; }
+}
+/* 좁은 창(아이콘 메뉴, 1150px 이하): 메뉴 아래 도구 버튼이 두 칸으로 놓여 메뉴 밖으로 삐져나가던 문제 */
+@media (max-width: 1150px) { aside.side .side-tools { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; } }
+/* 설정 팝업: 좁은 창에서 고르는 버튼 줄(예: 코너 카드)이 잘리지 않게 줄바꿈 */
+@media (max-width: 1150px) { .st-opt .seg { flex-wrap: wrap; row-gap: 4px; max-width: 100%; } }
+/* 스카우팅 영입 보드: 관찰 중 칸이 좁으면 후보 카드를 한 줄에 하나씩 (이름이 "Jorrel …" 처럼 잘리던 문제) */
+.sc-col.wide { container-type: inline-size; container-name: sccolw; }
+@container sccolw (max-width: 340px) { .sc-col.wide .sc-cards { grid-template-columns: minmax(0, 1fr); } }
+/* 대시보드 경기 미리보기 탭 줄: 아주 좁은 창에서 줄바꿈 */
+@media (max-width: 1000px) { .mday > h3.md-h { flex-wrap: wrap !important; } .mday > h3.md-h .md-tabs { flex-wrap: wrap; overflow: visible; row-gap: 4px; } .mday > h3.md-h > small { flex-basis: 100%; text-align: left; margin-left: 0; } }
