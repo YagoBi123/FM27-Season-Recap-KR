@@ -16339,7 +16339,7 @@
       : g === 'FW' && xg != null && xg >= 0.7 ? 'xG ' + num(xg, 2) + ', 골로 잇지 못했어요' : g === 'FW' && sh >= 4 ? '슈팅 ' + sh + '개, 골문이 안 열렸어요' : '';
     if (fact && !used[fact]) { used[fact] = 1; return fact; }
     var bank = ((CA_SAY[m.tag[0]] || CA_SAY.mid)[g]) || CA_SAY.mid.MF, k = caHash(p.name + '|' + ctx.id) % bank.length;
-    for (var i = 0; i < bank.length; i++) { var t = bank[(k + i) % bank.length]; if (!used[t]) { used[t] = 1; return m.came && i === 0 && m.tag[0] === 'mid' ? '교체로 들어와 ' + t.replace(/^조용히 /, '') : t; } }
+    for (var i = 0; i < bank.length; i++) { var t = bank[(k + i) % bank.length]; if (!used[t]) { used[t] = 1; return t; } }
     return bank[k];
   }
   function caChips(m, ctx) {
@@ -16368,21 +16368,25 @@
     var sq = {}; (d.squad || []).forEach(function (q) { sq[cleanName(q.name)] = q; });
     var rows = list.map(function (p, i) { var m = byM[p.name]; if (!m) return null; var ps = m.ps, key = mcListKey(p, ps); return { m: m, i: i, key: key, came: !!p._cameOn, gone: !!p._mtOff || p.off != null && !isNaN(p.off), _for: p._for }; }).filter(Boolean);
     var byN = {}; rows.forEach(function (x) { byN[x.m.p.name] = x; });
-    rows.forEach(function (x) { var f = x._for && byN[x._for.name]; if (x.came && f) { if (!x.m.ps) { x.m.ps = f.m.ps; x.m.g = lfGrp(f.m.ps); } x.key = (f.key != null ? f.key : 30) + 0.5; x.i = f.i + 0.1; } if (x.key == null) x.key = x.came ? 60 : 30.5; });
+    // jacob: starters and subs apart, with IN / OUT (and who for whom) beside the name.
+    rows.forEach(function (x) { var f = x._for && byN[x._for.name]; if (x.came && f) { if (!x.m.ps) { x.m.ps = f.m.ps; x.m.g = lfGrp(f.m.ps); } x.key = (f.key != null ? f.key : 30) + 0.5; x.i = f.i + 0.1; x.forW = f; f.byW = x; } if (x.key == null) x.key = x.came ? 60 : 30.5; });
     rows.sort(function (a, b) { return a.key - b.key || a.i - b.i; });
     var used = {}, U = {}; try { U = caUsual(d, r); } catch (e) { U = {}; }
     var ctx = { ts: R.ts, id: r.id || r.date || '' };
-    return rows.map(function (x) {
+    var one = function (x) {
       var m = x.m, p = m.p, q = sq[cleanName(p.name)] || {}; m.came = x.came;
       var u = U[cleanName(p.name)], df = m.rt != null && u != null ? m.rt - u : null, mins = x.came ? (p.on != null ? p.on : null) : x.gone ? (p.off != null ? p.off : null) : null;
       var say = caVerdict(m, ctx, used), chips = caChips(m, ctx);
       return '<div class="cr-pl ' + m.tag[0] + (x.came ? ' came' : '') + (x.gone ? ' gone' : '') + '" data-pid="' + esc(p.name) + '" title="' + esc(m.tag[1] + ' · ' + (m.txt || '')) + '">'
         + faceHtml(p.id != null ? p.id : q.id, p.name, 'cr-f', 'me')
-        + '<div class="cr-mid"><b><em class="ps">' + esc(m.ps || '–') + '</em>' + esc(lastName(p.name)) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + (mins != null ? '<small class="' + (x.came ? 'in' : 'out') + '">' + (x.came ? '▲' : '▼') + mins + "'</small>" : '') + '</b>'
-        + '<span class="say">' + esc(say) + '</span></div>' + '<span class="cps">' + chips + '</span>'
+        + '<div class="cr-mid"><b><em class="ps">' + esc(m.ps || '–') + '</em>' + esc(lastName(p.name)) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + (x.came || x.gone ? '<small class="io ' + (x.came ? 'in' : 'out') + '" title="' + (x.came ? (mins != null ? mins + '분에 ' : '') + '교체로 들어옴' + (x.forW ? ' (' + esc(x.forW.m.p.name) + ' 대신)' : '') : p.red && p.off == null ? '퇴장' : (mins != null ? mins + '분에 ' : '') + '교체로 나감' + (x.byW ? ' (' + esc(x.byW.m.p.name) + ' 투입)' : '')) + '">' + (x.came ? 'IN' : 'OUT') + (mins != null ? ' ' + mins + "'" : '') + '</small>' : '') + '</b>'
+        + '<span class="say">' + (x.came && x.forW ? '<em class="sw">↔ ' + esc(lastName(x.forW.m.p.name)) + '</em>' : x.gone && x.byW ? '<em class="sw">↔ ' + esc(lastName(x.byW.m.p.name)) + '</em>' : '') + esc(say) + '</span></div>' + '<span class="cps">' + chips + '</span>'
         + '<div class="cr-r"><span class="cr-rt ' + (m.rt != null ? rtClass(m.rt) : '') + '">' + (m.rt != null ? num(m.rt, 1) : '–') + '</span>'
         + (df != null ? '<small class="' + (df >= 0.3 ? 'up' : df <= -0.3 ? 'dn' : '') + '" title="평소 평점 ' + num(u, 1) + '">' + (df >= 0.3 ? '▲' : df <= -0.3 ? '▼' : '·') + ' 평소 ' + num(u, 1) + '</small>' : '') + '</div></div>';
-    }).join('');
+    };
+    var st = rows.filter(function (x) { return !x.came; }), sb = rows.filter(function (x) { return x.came; });
+    return '<div class="cr-grp"><h6>선발 <i>' + st.length + '</i></h6><div class="cr-pls">' + st.map(one).join('') + '</div></div>'
+      + (sb.length ? '<div class="cr-grp cr-subs"><h6>교체 투입 <i>' + sb.length + '</i></h6><div class="cr-pls">' + sb.map(one).join('') + '</div></div>' : '');
   }
   // "다음 경기를 위해" as tiles: the next match, the opponent, then what to decide (rotation, who to drop, who is hot).
   function caPlan(d, r, R) {
@@ -16475,7 +16479,7 @@
     var gf = '<div class="cr-two"><div class="ca-list good"><h5>✅ 잘된 것</h5>' + (R.good.length ? R.good.slice(0, 3).map(function (x) { return '<p>' + lfSay(x.t) + '</p>'; }).join('') : '<p class="mute">눈에 띄게 좋았던 부분은 없어요.</p>') + '</div>'
       + '<div class="ca-list fix"><h5>🛠️ 고칠 것</h5>' + (R.fix.length ? R.fix.slice(0, 3).map(function (x) { return '<p>' + lfSay(x.t) + '</p>'; }).join('') : '<p class="mute">크게 고칠 건 없어요.</p>') + '</div></div>';
     var sheet = ''; try { sheet = caSheet(d, r, R); } catch (e) { diagNote('caSheet ' + e); sheet = ''; }
-    var grid = sheet ? '<h5 class="ca-h">🧑‍🏫 선수별 한 줄<small>FM 순서 · 교체 선수는 바꾼 선수 아래 · ▲▼ 평소 평점과 비교</small></h5><div class="cr-pls">' + sheet + '</div>' : '';
+    var grid = sheet ? '<h5 class="ca-h">🧑‍🏫 선수별 한 줄<small>FM 순서 · IN/OUT 교체 · ▲▼ 평소 평점과 비교</small></h5>' + sheet : '';
     var todo = ''; try { todo = caPlan(d, r, R); } catch (e) { diagNote('caPlan ' + e); todo = ''; }
     var full = P.length ? '<details class="cr-more"><summary>📝 경기 리뷰 전문 펼치기</summary>' + P.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</details>' : '';
     return '<div class="mtc-review cr"><h4>🧢 비서 리포트<small>코치 평가 = 결과 · xG · 유효슈팅 · 평균 평점 (' + R.sc + '점)</small></h4>' + top + gf + grid + todo + full + '</div>';
