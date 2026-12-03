@@ -931,6 +931,13 @@
     var moneyKpi = hasMoney ? '<div class="kpi kpi-money" data-go="market" title="눌러서 이적시장 보기"><span>이적 · 주급 예산</span><strong class="num">' + esc(mk.transferBudget != null ? mk.transferBudget : '–') + '</strong><em>주급 ' + (mk.wageLeft ? (mk.wageLeftRaw < 0 ? '<b class="dn">초과 ' + esc(mk.wageLeft.replace(/^-/, '')) + '</b>' : '여유 ' + esc(mk.wageLeft)) : esc(mk.wages || '–') + (mk.wageBudget ? ' / ' + esc(mk.wageBudget) : '')) + '</em></div>' : '';
     // A match today: the match card goes across the top, so the small preview tile gives way to the league tiles.
     var nx0 = (d.next || [])[0], matchToday = !!(nx0 && nx0.date && d.gameDate && daysBetween(d.gameDate, nx0.date) === 0 && !d.liveMatch);
+    // md-done-v1 (jacob 12-04 "경기하고 나오면 없어야하는데 한동안있어"): once our match has been live today, the match-day card goes at
+    // full time instead of coming back until FM's next fixture list is read again (that read waits until FM leaves the match screens).
+    var mdK = 'yagobi.mddone.' + (d.career || d.club || ''), mdLm = d.liveMatch && d.liveMatch.match;
+    if (mdLm && (mdLm.live || mdLm.done) && d.gameDate && (!d.club || mdLm.home === d.club || mdLm.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; try { localStorage.setItem(mdK, d.gameDate); } catch (e) { } }
+    try { if (!isOverlay) { if (mdLm && mdLm.done && !state.ftAt) { state.ftAt = Date.now(); state.ftGone = 0; ftLog('final whistle ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
+    if (matchToday) { var mdSeen = state.mdDone; if (mdSeen == null) { try { mdSeen = state.mdDone = localStorage.getItem(mdK) || ''; } catch (e) { mdSeen = ''; } }
+      if (mdSeen === d.gameDate || (d.recent || []).some(function (g) { return g && g.date === d.gameDate && cleanName(g.opp) === cleanName(nx0.opp); })) { matchToday = false; state.mdPlayed = d.gameDate; } else state.mdPlayed = null; } else state.mdPlayed = null;
     // Two groups that follow the columns below: the left one over the league table, the right one over the side panels.
     var kPace = (function () {
       var B = d.board || {}, S = d.supporters || {}, F = d.fans || null;
@@ -978,7 +985,7 @@
     // The card shows one line a row; a click opens the whole checklist.
     state.bfFull = bfParts.main || '';
     if (bfParts.main && bfParts.main.indexOf('bf-row') > 0) bfParts.main = bfParts.main.replace('card brief nb-info', 'card brief nb-info cmp').replace('class="bf-rows open"', 'class="bf-rows"').replace('<small>부상 · 약속 · 라커룸 · 계약 · 올려 두면 설명</small>', '<small class="nb-all" data-bfall="1">전체 보기 →</small>');
-    var mdayHtml = safeCard(function () { return matchdayCard(d, matchToday); }), skel0 = noGamesYet(d);
+    var mdayHtml = state.mdPlayed ? '' : safeCard(function () { return matchdayCard(d, matchToday); }), skel0 = noGamesYet(d);   // md-done-v1
     if (!mdayHtml && skel0) mdayHtml = skelCard('mday', '다음 경기', 'stats', '경기 일정이 나오면 상대 분석 · 프리뷰가 여기에 보여요');
     // v5.18.0 (jacob: "다음경기에 포함해놓은 비서말을 빼는거"): the coach's word leaves the next-match card and takes the
     // top-right slot with the budget chip beside it; the scorers · assists TOP 3 moved up into the season strip.
@@ -2678,6 +2685,7 @@
     }
     while (box.children.length > 6) box.removeChild(box.firstChild);
   }
+  function ftLog(t) { try { var x = '[ft] ' + t + (state.ftAt ? ' +' + Math.round((Date.now() - state.ftAt) / 1000) + 's' : ''); diagNote(x); fetch('/api/log', { method: 'POST', cache: 'no-store', body: x }).catch(function () { }); } catch (e) { } }
   function announce(prev, d) {
     if (!prev) return;
     var a = (prev.recent || [])[0], b = (d.recent || [])[0];
@@ -2693,6 +2701,7 @@
     if (b && !playing && !lastShown) saveJson(lastKey, bKey);
     if (freshMatch) {
       saveJson(lastKey, bKey); shownL.push(bKey); saveJson(shownK, shownL.slice(-40));
+      if (!isOverlay) { ftLog('result read ' + b.gf + '-' + b.ga); state.ftAt = 0; }   // md-done-v1
       try { if (aiOn(d) && aiAuto()) { aiWrite(true); toast('✍️', 'AI가 경기 기사를 쓰는 중', '다 쓰면 알려 드릴게요.', 'story'); } } catch (e) { }
       try { matchCard(prev, d, b); }
       catch (e) {
