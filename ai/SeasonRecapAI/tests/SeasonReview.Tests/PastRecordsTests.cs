@@ -86,6 +86,25 @@ namespace SeasonReview.Tests
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
         }
 
+        [Fact]
+        public void ASlowPastReadTurnsPastReadsOff()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-slow-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                PastRecords.Note(dir, new SeasonData { Club = "Hull", Season = "2030/31", Career = "Slow", CareerStart = "2026-07-01" }, _ => { });
+                Assert.NotNull(PastRecords.NextSpec());
+                PastRecords.StartedAgo(PastRecords.SlowLimit + TimeSpan.FromSeconds(1));
+                string warned = null;
+                PastRecords.Take(new GameRecord(), m => warned = m);
+                Assert.True(PastRecords.SlowOff);
+                Assert.Contains("past reads are off", warned);
+                PastRecords.StartedAgo(TimeSpan.FromHours(1));
+                Assert.False(PastRecords.Wants);
+            }
+            finally { PastRecords.ResetSlow(); try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
         [Theory]
         [InlineData("34", 34)]
         [InlineData("30 (4)", 34)]
