@@ -6579,3 +6579,70 @@ html[data-theme="light"] .sk-note { background: rgba(255,255,255,.42); } html[da
 .td-top3.skel { align-self: stretch; min-height: 180px; } .td-top3.skel .sk-grid { flex: 1; }
 .today .td-top3.skel, .today .td-sides.skel { display: flex !important; flex-direction: column; } .today .td-top3.skel .sk-grid .sk-box { flex: 1; justify-content: center; }
 .sc-src .sc-cap { margin-left: auto; font-size: 11.5px; color: var(--muted); cursor: help; white-space: nowrap; padding: 0 4px; }
+/* v5.19.7: 2D pitch off → 지금 흐름 beside 경기 기록, in the pitch's place (wraps under it when the column is narrow) */
+.ypt-altrow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin-bottom: 6px; }
+.ypt-altrow > .ypt-alt { flex: 1.15 1 260px; min-width: 0; display: flex; }
+.ypt-altrow > .ypt-alt > .mgm { flex: 1; margin: 0; }
+.ypt-altrow > .ypt-alt-st { flex: 1 1 220px; min-width: 0; }
+.ypt-altrow > .ypt-alt-st > h4:first-child { margin-top: 0; }
+/* v5.19.7 (frame drops): the panel over FM never animates forever: a blinking dot made Windows redraw the see-through
+   window over the game every frame. The dots stay red, without the blink. */
+html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animation: none !important; }
+/* v5.19.7: 우리 팀 득점 · 도움 (2D pitch off): TOP 3 each, fixed height so nothing below moves */
+.ypt-altrow > .ypt-alt > .msr2 { flex: 1; margin: 0; }
+.msr2 { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-radius: 12px; background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.08); }
+.msr2-h { display: flex; align-items: baseline; gap: 8px; } .msr2-h b { font-size: 13.5px; font-weight: 800; } .msr2-h small { margin-left: auto; font-size: 11px; color: var(--faint); white-space: nowrap; } .msr2-h small em { font-style: normal; color: #4ade80; font-weight: 800; }
+.msr2-c { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.msr2-l { display: grid; grid-template-rows: 18px repeat(3, 56px); gap: 5px; min-width: 0; }
+.msr2-l h5 { margin: 0; font-size: 11.5px; font-weight: 800; color: var(--muted); line-height: 18px; }
+.msr2-r { position: relative; display: grid; grid-template-columns: 12px 32px minmax(0, 1fr) auto; align-items: center; gap: 7px; height: 56px; padding: 0 10px 0 6px; border-radius: 8px; background: rgba(255,255,255,.035); min-width: 0; box-sizing: border-box; }
+.msr2-r > i { font-style: normal; font-size: 11px; font-weight: 900; color: var(--faint); text-align: center; }
+.msr2-r.top > i { color: #fbbf24; } .msr2-r.top { background: linear-gradient(90deg, rgba(251,191,36,.12), rgba(255,255,255,.03)); }
+.msr2-f, .msr2-r .initials { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,.08); font-size: 9.5px; display: grid; place-items: center; }
+.msr2-r > span { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.msr2-r > em { position: absolute; left: 36px; top: 5px; font-style: normal; font-size: 9.5px; font-weight: 900; padding: 0 4px; border-radius: 999px; background: #166534; color: #bbf7d0; line-height: 14px; box-shadow: 0 0 0 2px rgba(15,23,42,.9); } .msr2-r > em.off { display: none; }
+.msr2-r > b { font-size: 21px; min-width: 22px; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
+.msr2-r > [hidden] { display: none !important; }
+.msr2-r.live { box-shadow: inset 0 0 0 1px rgba(74,222,128,.35); }
+.msr2-r.none { grid-template-columns: 14px 1fr; color: var(--faint); background: rgba(255,255,255,.015); } .msr2-r.none > span { font-weight: 500; color: var(--faint); }
+/* side by side with 경기 기록 when there is room; the pair keeps one height */
+.ypt-altrow { align-items: flex-start; }
+.msr2-h .msr2-t { flex: none; } .msr2-h .msr2-t button { font-size: 11.5px; padding: 3px 9px; }
+.msr2 .mrx-p { position: relative; height: 201px; border-radius: 10px; background: repeating-linear-gradient(90deg, #1f5f3a 0 10%, #1b5634 10% 20%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.16); overflow: hidden; }
+.msr2 .mrx-p::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid rgba(255,255,255,.16); }
+.msr2 .mrx-p::after { content: ''; position: absolute; left: 0; top: 30%; width: 9%; height: 40%; border: 2px solid rgba(255,255,255,.16); border-left: 0; }
+.mrx-d { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px; width: 70px; }
+.mrx-f, .mrx-d .initials { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #0d121c; border: 2px solid rgba(255,255,255,.75); font-size: 9.5px; display: grid; place-items: center; }
+.msr2 .mrx-d .rt { position: absolute; top: -3px; left: calc(50% + 9px); right: auto; width: auto; min-width: 0; height: auto; margin: 0; font-size: 9.5px; font-weight: 900; padding: 0 3px; line-height: 13px; border-radius: 4px; box-shadow: 0 0 0 1.5px rgba(0,0,0,.45); }
+.mrx-d b { font-size: 10.5px; line-height: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; white-space: nowrap; max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+.mrx-d i { position: absolute; right: calc(50% + 13px); top: 2px; font-style: normal; font-size: 9px; line-height: 10px; }
+/* narrow window (≈1440 and below): the two TOP3 lists share ~300px, so shrink face/number so last names fit */
+.msr2 { container-type: inline-size; }
+@container (max-width: 400px) {
+  .msr2-c { gap: 6px; }
+  .msr2-r { grid-template-columns: 9px 24px minmax(0, 1fr) auto; gap: 5px; padding: 0 7px 0 5px; }
+  .msr2-f, .msr2-r .initials { width: 24px; height: 24px; }
+  .msr2-r > span { font-size: 13px; }
+  .msr2-r > b { font-size: 18px; min-width: 14px; }
+  .msr2-r > i { font-size: 10px; }
+  .msr2-r > em { left: 24px; top: 6px; font-size: 9px; line-height: 13px; padding: 0 3px; }
+}
+/* ⚡ 경기 중 성능: FM 끊김 줄이는 팁 (text only) */
+.st-tip { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.22); }
+.st-tip b { font-size: 13px; } .st-tip small { margin-left: 8px; color: var(--faint); font-size: 11.5px; }
+.st-tip ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--muted, #cbd5e1); }
+.msr2-h { min-width: 0; } .msr2-h small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 340px) {
+  .msr2-h small { display: none; }
+  .msr2-r { grid-template-columns: 22px minmax(0, 1fr) auto; padding: 0 6px 0 5px; }
+  .msr2-f, .msr2-r .initials { width: 22px; height: 22px; }
+  .msr2-r > i { display: none; }
+  .msr2-r > em { left: 18px; }
+  .msr2-r > span { font-size: 12px; }
+  .msr2 .mrx-f, .msr2 .mrx-d .initials { width: 20px; height: 20px; }
+  .msr2 .mrx-d b { font-size: 10px; }
+}
+/* 🧪 실험 (PR #70): badge on experimental features + bug warning under each experimental switch in 설정 */
+.st-box .ns-row.st-tog.st-labw small { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.st-labw small::after { content: "⚠ 아직 버그가 많아요. 켜면 경기나 진행이 멈추거나 제대로 안 될 수 있어요"; display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #f0b23c; }
+.yg-lab { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 16px; color: #d8b4fe; background: #a855f722; border: 1px solid #a855f766; white-space: nowrap; vertical-align: 1px; }
