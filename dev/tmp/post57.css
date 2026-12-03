@@ -7586,3 +7586,19 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 @media (max-width: 1500px) { .mk-g3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1100px) { .mk-g3 { grid-template-columns: 1fr; } }
 #view-market .mk-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+
+/* v5.23 page-tidy: Yagobi 업적 — 분류별 폴더 (접으면 달성 수 · 막대 · 최근 달성 3개) */
+.yach .ya-sec { border-radius: 10px; background: var(--soft); margin-top: 8px; }
+.yach .ya-sec > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 28px 150px 70px minmax(80px, 180px) minmax(0, 1fr) 18px; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; }
+.yach .ya-sec > summary::-webkit-details-marker { display: none; }
+.yach .ya-sec > summary:hover { background: rgba(127,127,127,.08); }
+.yach .ya-ic { font-size: 18px; text-align: center; } .yach .ya-sec summary > b { font-size: 14.5px; white-space: nowrap; }
+.yach .ya-n { font-size: 12.5px; color: var(--muted); white-space: nowrap; } .yach .ya-n em { font-style: normal; font-weight: 800; color: var(--ink); font-size: 14px; }
+.yach .ya-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .yach .ya-bar i { display: block; height: 100%; background: var(--acc); border-radius: 3px; }
+.yach .ya-last { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+.yach .ya-last u { text-decoration: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; color: var(--ink); }
+.yach .ya-last u.t-gold { border-color: #c9a227; } .yach .ya-last u.t-silver { border-color: #9aa6b8; } .yach .ya-last u.t-legend { border-color: #a78bfa; }
+.yach .ya-chev { color: var(--faint); font-size: 18px; transition: transform .15s; text-align: center; } .yach .ya-sec[open] .ya-chev { transform: rotate(90deg); }
+.yach .ya-sec > .badges { padding: 0 10px 10px; }
+.yach .ya-sec .badge { background: var(--panel); } .yach .ya-sec .badge.locked { background: transparent; }
+@media (max-width: 900px) { .yach .ya-sec > summary { grid-template-columns: 24px minmax(0, 1fr) 64px 80px 18px; } .yach .ya-last { display: none; } }

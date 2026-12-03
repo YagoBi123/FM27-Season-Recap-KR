@@ -5604,16 +5604,38 @@
     (L.members || []).forEach(function (nm) { var g = loadJson('yagobi.yachc.' + nm + '|' + start, null) || {}; Object.keys(g).forEach(function (id) { if (!out[id]) out[id] = g[id]; }); });
     return out;
   }
+  // page-tidy (jacob 12-04 "카테고리 나눠서 폴더/섹션에"): Yagobi achievements in folders by theme. Each folder shows
+  // n / total, a bar and its latest earned names while closed; open state is remembered (yagobi.yachOpen).
+  var YACH_SEC = [['play', '🏆', '성적 · 경기', ['순위', '트로피', '이변', '연속', '라이벌', '홈·원정', '공격', '수비', '이주의 팀', 'att']],
+    ['youth', '🌱', '유소년', ['유소년']], ['club', '💼', '이적 · 구단 운영', ['이적시장', '경영', '스쿼드', '커리어']],
+    ['media', '🎤', '팬 · 미디어', ['팬 투표', '기자회견', '스토리', '등번호']], ['card', '🃏', '카드 · 챌린지', ['카드', '챌린지']], ['fun', '😅', '웃픈 업적', ['웃픈']]];
+  function yAchSecOf(a) { var base = String(a.cat || '').split(' · ')[0]; for (var i = 0; i < YACH_SEC.length; i++) if (YACH_SEC[i][3].indexOf(base) >= 0) return YACH_SEC[i][0]; return 'etc'; }
   function yAchCard(d) {
     var own = yEarned(d), lk = yLinked(d), got = {}; Object.keys(lk).forEach(function (k) { got[k] = lk[k]; }); Object.keys(own).forEach(function (k) { got[k] = own[k]; });
-    var n = Object.keys(got).length;
-    return '<div class="card yach"><h3>Yagobi 업적<small>' + n + ' / ' + yAch.length + ' · 숨겨진 업적은 달성하면 공개</small></h3><div class="badges">' + yAch.map(function (a, i) { return { a: a, i: i, k: got[a.id] ? 0 : a.hidden ? 2 : 1 }; })
-      .sort(function (x, y) { return x.k - y.k || x.i - y.i; }).map(function (o) {
-      // page-tidy: earned first, then open goals, then secrets (short tile, no repeated sentence).
+    var n = Object.keys(got).length, open = loadJson('yagobi.yachOpen', null) || {};
+    var secs = YACH_SEC.concat([['etc', '✨', '그 밖의 업적', []]]);
+    var tileOf = function (o) {
       var a = o.a, on = !!got[a.id], hide = a.hidden && !on;
       return '<div class="badge ' + (on ? a.tier : 'locked') + (hide ? ' secret' : '') + '"' + (hide ? '' : ' title="' + esc(a.how) + '"') + '><span class="c">' + esc(a.cat) + (on && typeof got[a.id] === 'string' ? ' · ' + ymd(got[a.id]) : '') + (on && !own[a.id] ? ' · 🔗 연결된 세이브' : '') + '</span><b>' + (hide ? '???' : esc(a.name)) + '</b>' + (hide ? '' : '<p>' + esc(a.how) + '</p>') + '</div>';
-    }).join('') + '</div></div>';
+    };
+    var body = secs.map(function (sc) {
+      var L = yAch.map(function (a, i) { return { a: a, i: i, k: got[a.id] ? 0 : a.hidden ? 2 : 1 }; }).filter(function (o) { return yAchSecOf(o.a) === sc[0]; });
+      if (!L.length) return '';
+      L.sort(function (x, y) { return x.k - y.k || x.i - y.i; });
+      var g = L.filter(function (o) { return o.k === 0; }), pc = Math.round(g.length * 100 / L.length);
+      var last = g.slice().sort(function (x, y) { return String(got[y.a.id]).localeCompare(String(got[x.a.id])); }).slice(0, 3);
+      return '<details class="ya-sec" data-yasec="' + sc[0] + '"' + (open[sc[0]] ? ' open' : '') + '><summary><span class="ya-ic">' + sc[1] + '</span><b>' + sc[2] + '</b>'
+        + '<span class="ya-n"><em>' + g.length + '</em> / ' + L.length + '</span><span class="ya-bar"><i style="width:' + pc + '%"></i></span>'
+        + '<span class="ya-last">' + last.map(function (o) { return '<u class="t-' + esc(o.a.tier || '') + '">' + esc(o.a.name) + '</u>'; }).join('') + '</span><span class="ya-chev">›</span></summary>'
+        + '<div class="badges">' + L.map(tileOf).join('') + '</div></details>';
+    }).join('');
+    return '<div class="card yach"><h3>Yagobi 업적<small>' + n + ' / ' + yAch.length + ' · 분류를 누르면 펼쳐져요 · 숨겨진 업적은 달성하면 공개</small></h3>' + body + '</div>';
   }
+  document.addEventListener('toggle', function (e) {
+    var t = e.target; if (!t || !t.getAttribute || !t.getAttribute('data-yasec')) return;
+    var o = loadJson('yagobi.yachOpen', null) || {}; o[t.getAttribute('data-yasec')] = t.open ? 1 : 0; saveJson('yagobi.yachOpen', o);
+  }, true);
+
 
   // ── Manager level and season missions (from the season report) ──
   function levelCard(d, compact) {
