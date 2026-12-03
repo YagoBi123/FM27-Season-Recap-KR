@@ -854,6 +854,7 @@ namespace Yagobi
                     using (var gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionLevel.Optimal))
                     using (var w = new StreamWriter(gz, new System.Text.UTF8Encoding(false)))
                         w.Write(json);
+                    json = null;   // bk-mem-v1: let the store copy go now, not whenever the next big GC comes
                     if (File.Exists(file)) File.Delete(file);
                     File.Move(tmp, file);
                     var all = new DirectoryInfo(dir).GetFiles("*.json.gz");
@@ -862,6 +863,13 @@ namespace Yagobi
                     YLog.Write("자동 백업 파일: " + folder + "\\" + name + " (" + (new FileInfo(file).Length / 1024) + " KB)");
                 }
                 catch (Exception e) { YLog.Write("[알림] 백업 파일 저장 실패: " + e.Message); }
+                finally
+                {
+                    // bk-mem-v1 (PC check 12-04: Yagobi.exe 36 -> 40 MB after the first backup): the JSON (several MB, large-object heap)
+                    // and the GZip buffers stay in the working set until a full GC. A backup is rare (start + season), so compact once here.
+                    json = null;
+                    try { System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(2, GCCollectionMode.Forced, true, true); } catch (Exception) { }
+                }
             });
         }
         private static string SafeName(string s)
