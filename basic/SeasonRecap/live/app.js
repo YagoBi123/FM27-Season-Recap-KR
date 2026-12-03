@@ -12006,6 +12006,7 @@
   // before the highlight shows it. While the match is on, a goal whose time slice is past FM's playback slice is held
   // back (taken out of the incident list, the score lowered) until FM plays it, for 90 seconds at most. When the
   // playback slice is unknown, a goal is held while its minute is past the clock's minute less one. Released at full time.
+  function spoilLog(t) { diagNote(t); try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[spoil] ' + t + ' @' + new Date().toTimeString().slice(0, 8) }).catch(function () { }); } catch (e) { } }
   function spoilGate(d) {
     var lm = d && d.liveMatch, m = lm && lm.match; if (!m) return;
     var key = [m.home, m.away, m.date].join('|'), G = state.spoil;
@@ -12019,22 +12020,29 @@
         var k = i && mcIncKind(i.type); if (k !== 'goal' && k !== 'og') return true;
         var id = x[1] + '|' + i.type + '|' + i.time + '|' + i.p + '|' + i.slice; if (!G.seen[id]) G.seen[id] = now;
         var sl = parseInt(i.slice, 10), im = mcIncMin(i);
-        if (!G.logged[id]) { G.logged[id] = 1; diagNote('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
+        if (!G.logged[id]) { G.logged[id] = 1; spoilLog('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
         // legends QA 12-03: once let out, a goal stays out. FM's replay plays the slices again from before the goal, so the
         // playback slice went back and the goal was taken away again (the 비서 called it '골 취소', the GOAL pop-up came twice).
         var hold = !(G.out || (G.out = {}))[id] && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1);
-        if (!hold) { if (!G.out[id]) { G.out[id] = 1; diagNote('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's'); } return true; }
+        if (!hold) { if (!G.out[id]) { G.out[id] = 1; spoilLog('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's'); } return true; }
         held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
         if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
         return false;
       });
     });
+    // legends QA 12-03 (2nd case): FM's score field can move before its incident list. The goal then showed through the
+    // score, and a read later its incident (slice still ahead) took it away again: '골 취소'. A score once shown is never
+    // lowered by the gate; only the game's own score going down (a real VAR call) lowers it.
+    var rawH = +m.hs || 0, rawA = +m['as'] || 0, sh = G.shown || (G.shown = { h: 0, a: 0 });
+    var gh = Math.max(Math.max(0, rawH - held[0]), Math.min(rawH, sh.h)), ga = Math.max(Math.max(0, rawA - held[1]), Math.min(rawA, sh.a));
+    sh.h = gh; sh.a = ga;
     if (!any) return;
-    if (held[0]) m.hs = String(Math.max(0, (+m.hs || 0) - held[0]));
-    if (held[1]) m['as'] = String(Math.max(0, (+m['as'] || 0) - held[1]));
+    if (gh !== rawH || ga !== rawA) spoilLog('spoil score ' + rawH + ':' + rawA + ' -> ' + gh + ':' + ga);
+    if (held[0] && gh < rawH) m.hs = String(gh);
+    if (held[1] && ga < rawA) m['as'] = String(ga);
     if (m.mscore && /\d+\s*[-:]\s*\d+/.test(m.mscore)) m.mscore = m.hs + ' - ' + m['as'];
     m.scorers = null;
-    if (G.last !== held.join()) { G.last = held.join(); diagNote('spoil hold ' + held.join(':') + ' at ' + at); }
+    if (G.last !== held.join()) { G.last = held.join(); spoilLog('spoil hold ' + held.join(':') + ' at ' + at); }
   }
   function mcIncMin(i) { var m = /(\d+)/.exec(String(i.time || '')); return m ? +m[1] : null; }
   function mcIncApply(lm, L) {
@@ -13591,7 +13599,10 @@
       if (el.className !== cls) el.className = cls;
     });
     // v5.18: 💬 the newest lines of the fan chat (written by the main window), under the coach.
-    var fanHtml = ''; try { fanHtml = mv ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && ovRun)), m); } catch (e) { fanHtml = ''; }
+    // legends QA 12-03 (fan chat thread + legends: the chat sat over FM's team-talk lines for the 8-second grace): on FM's
+    // talk screen (no overview, no highlight, no play, the clock standing 2 s) the chat steps aside at once.
+    var talkNow = !!(m && live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.ovClkAt || now) > 2000);
+    var fanHtml = ''; try { fanHtml = mv || talkNow ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && ovRun)), m); } catch (e) { fanHtml = ''; }
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } set(fe, fanHtml);
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     if (mainFg && !mv) any = false;
