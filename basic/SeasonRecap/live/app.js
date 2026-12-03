@@ -3731,7 +3731,7 @@
       var chip = $('updateChip');
       if (u.available && !chip) {
         chip = document.createElement('button'); chip.id = 'updateChip'; chip.type = 'button'; chip.className = 'ghost';
-        chip.style.borderColor = 'rgba(var(--acc-rgb),.8)'; chip.textContent = '⬆ 새 버전 ' + u.latest;
+        chip.style.borderColor = 'rgba(var(--acc-rgb),.8)'; chip.textContent = (updHot(u) ? '🩹 핫픽스 ' : '⬆ 새 버전 ') + u.latest;
         chip.onclick = function () { showUpdate(u); };
         $('refresh').parentNode.insertBefore(chip, $('refresh'));
       }
@@ -3759,13 +3759,16 @@
     return out;
   }
 
+  // Hotfix label (jacob 12-03): a bug-fix release says 핫픽스, a feature version says 새 버전.
+  function updHot(u) { try { return /hotfix|핫픽스/i.test(String(u.name || u.title || '') + ' ' + String(u.notes || '').slice(0, 1500)); } catch (e) { return false; } }
+
   function showUpdate(u) {
     var box = $('updateBox');
     if (!box) { box = document.createElement('div'); box.id = 'updateBox'; box.className = 'overlay'; document.body.appendChild(box); }
     var notes = updateNotesOf(u.notes).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
     var mb = u.size ? ' · ' + (u.size / 1048576).toFixed(1) + ' MB' : '';
     box.hidden = false;
-    box.innerHTML = '<div class="overlay-card" style="text-align:left;width:min(520px,92vw)"><h2 style="margin-top:0">새 버전 ' + esc(u.latest) + '</h2>'
+    box.innerHTML = '<div class="overlay-card" style="text-align:left;width:min(520px,92vw)"><h2 style="margin-top:0">' + (updHot(u) ? '🩹 핫픽스 ' : '새 버전 ') + esc(u.latest) + '</h2>'
       + '<p style="color:var(--ink);font-weight:700">지금 버전 ' + esc(u.current) + ' → ' + esc(u.latest) + mb + '</p>'
       + (notes ? '<ul style="margin:10px 0;padding-left:18px;line-height:1.6">' + notes + '</ul>' : '')
       + '<p style="font-size:13px">설치를 누르면 내려받아 준비해요. Yagobi 화면은 바로 바뀌고, 모드 본체는 FM27을 끄면 자동으로 설치돼요.</p>'
