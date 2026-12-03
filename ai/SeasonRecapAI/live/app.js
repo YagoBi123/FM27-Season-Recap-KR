@@ -3356,6 +3356,18 @@
   // Space = 다음/확인, Esc = 모두 닫기.
   function pmStyle() { try { var v = localStorage.getItem('yagobi.pmstyle'); return v === 'box' || v === 'each' ? v : 'sum'; } catch (e) { return 'sum'; } }
   function pmQuiet() { try { return localStorage.getItem('yagobi.pmquiet') === 'quiet'; } catch (e) { return false; } }
+  // has-free-v2: view classes instead of #view-*:has() (those re-checked styles on every DOM change, +15-24 ms/s style calc in a match)
+  (function () {
+    function mark() { try {
+      var f = document.getElementById('view-fans'), a = document.getElementById('view-ach'), c = document.getElementById('view-cards');
+      if (f) { var fs = !!f.querySelector(':scope > .fv-card + .fv-top2'); if (f.classList.contains('fv-split') !== fs) f.classList.toggle('fv-split', fs); }
+      if (a) { var nn = !a.querySelector(':scope > .card > .near'); if (a.classList.contains('ach-nonear') !== nn) a.classList.toggle('ach-nonear', nn); [].forEach.call(a.children, function (k) { if (k.classList && k.classList.contains('card')) { var hb = !!k.querySelector(':scope > .badges'); if (k.classList.contains('has-badges') !== hb) k.classList.toggle('has-badges', hb); } }); }
+      if (c) [].forEach.call(c.querySelectorAll('.card'), function (k) { var hp = !!k.querySelector(':scope > .cd-prow'); if (k.classList.contains('has-cdprow') !== hp) k.classList.toggle('has-cdprow', hp); });
+    } catch (e) { } }
+    var q = 0; function soon() { if (!q) { q = 1; setTimeout(function () { q = 0; mark(); }, 0); } }
+    function start() { ['view-fans', 'view-ach', 'view-cards'].forEach(function (id) { var v = document.getElementById(id); if (v) new MutationObserver(soon).observe(v, { childList: true, subtree: id === 'view-cards' }); }); mark(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
   // has-free-v1: body classes instead of body:has() (that re-checked all styles on every DOM change)
   (function () {
     var on = 0, seen = typeof WeakSet === 'function' ? new WeakSet() : null, poll = 0;

@@ -10084,11 +10084,11 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 
 /* v5.23 page-tidy: 팬 광장 — 투표(넓게) 옆에 팬 MOM · 민심 그래프를 세로로 (투표 박스 오른쪽 2/3가 비던 것) */
 @media (min-width: 1280px) {
-  #view-fans.view.on:has(> .fv-card + .fv-top2) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 14px; align-items: stretch; }
-  #view-fans.view.on:has(> .fv-card + .fv-top2) > * { grid-column: 1 / -1; }
-  #view-fans.view.on:has(> .fv-card + .fv-top2) > .fv-card { grid-column: 1; margin-bottom: 14px; }
-  #view-fans.view.on:has(> .fv-card + .fv-top2) > .fv-top2 { grid-column: 2; grid-template-columns: 1fr; display: grid; gap: 14px; margin-bottom: 14px; }
-  #view-fans.view.on:has(> .fv-card + .fv-top2) > .fv-top2 > .card { margin: 0; }
+  #view-fans.view.on.fv-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 14px; align-items: stretch; }
+  #view-fans.view.on.fv-split > * { grid-column: 1 / -1; }
+  #view-fans.view.on.fv-split > .fv-card { grid-column: 1; margin-bottom: 14px; }
+  #view-fans.view.on.fv-split > .fv-top2 { grid-column: 2; grid-template-columns: 1fr; display: grid; gap: 14px; margin-bottom: 14px; }
+  #view-fans.view.on.fv-split > .fv-top2 > .card { margin: 0; }
 }
 .fv-list:has(> .fv-block:only-child) { grid-template-columns: 1fr; }
 @media (min-width: 1280px) { #view-fans .fv-card { display: flex; flex-direction: column; } #view-fans .fv-card > .fv-list { flex: 1; } #view-fans .fv-card .fv-block { display: flex; flex-direction: column; } #view-fans .fv-card .fv-opts { flex: 1; } }
@@ -10101,7 +10101,7 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
   #view-training.view.on > .trn-plan { grid-column: 2; grid-row: 3 / span 4; }
 }
 /* 업적: '조금만 더'가 빠지면 옆 칸이 비지 않게 */
-@media (min-width: 1900px) { #view-ach.view.on:not(:has(> .card > .near)) > .card:has(> .badges) { grid-column: 1 / -1; } }
+@media (min-width: 1900px) { #view-ach.view.on.ach-nonear > .card.has-badges { grid-column: 1 / -1; } }
 #view-training .trn-tips { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 
 /* v5.23 page-tidy: 경기 리포트 — 상세 기록이 없을 때도 이번 시즌 결과를 한 줄씩 */
@@ -10159,19 +10159,19 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 .cdfold .cd-dex { padding: 0 10px 10px; }
 .cdfold .cd-dx.secret { opacity: 1; } .cdfold .cd-dx.secret b { color: var(--faint); }
 @media (min-width: 1500px) {
-  #view-cards .card:has(> .cd-prow) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
-  #view-cards .card:has(> .cd-prow) > h3 { grid-column: 1 / -1; }
+  #view-cards .card.has-cdprow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+  #view-cards .card.has-cdprow > h3 { grid-column: 1 / -1; }
 }
 @media (min-width: 1500px) {
-  #view-cards .card:has(> .cd-prow) .cd-prow { grid-template-columns: 112px minmax(0, 1fr); }
-  #view-cards .card:has(> .cd-prow) .cd-pcards { overflow: visible; }
-  #view-cards .card:has(> .cd-prow) .cd-pcards > :nth-child(n+6), #view-cards .card:has(> .cd-prow) .cd-pcards > .cd-plus:not(.cd-plus4) { display: none; }
-  #view-cards .card:has(> .cd-prow) .cd-pcards > .cd-plus4 { order: 99; }
+  #view-cards .card.has-cdprow .cd-prow { grid-template-columns: 112px minmax(0, 1fr); }
+  #view-cards .card.has-cdprow .cd-pcards { overflow: visible; }
+  #view-cards .card.has-cdprow .cd-pcards > :nth-child(n+6), #view-cards .card.has-cdprow .cd-pcards > .cd-plus:not(.cd-plus4) { display: none; }
+  #view-cards .card.has-cdprow .cd-pcards > .cd-plus4 { order: 99; }
 }
 #view-cards .cd-plus4 { display: none; }
-@media (min-width: 1500px) { #view-cards .card:has(> .cd-prow) .cd-pcards > .cd-plus4 { display: inline-block; } }
+@media (min-width: 1500px) { #view-cards .card.has-cdprow .cd-pcards > .cd-plus4 { display: inline-block; } }
 #view-cards .cd-plus4 { white-space: nowrap; flex: none; padding: 0 2px; }
-@media (min-width: 1500px) { #view-cards .card:has(> .cd-prow) .cd-pcards { gap: 6px; } }
+@media (min-width: 1500px) { #view-cards .card.has-cdprow .cd-pcards { gap: 6px; } }
 /* 대비: 반투명 대신 색으로 (카드 도감 미획득 · 육성 보드 빈 칸 · 경기 리포트 패배 스코어) */
 .cd-dx:not(.got) { opacity: 1; background: transparent; border: 1px dashed var(--line); border-left-width: 4px; border-left-style: solid; }
 .cd-dx:not(.got) b { color: var(--muted); } .cd-dx:not(.got) small, .cd-dx:not(.got) em { color: var(--faint); } .cd-dx:not(.got) > i { filter: grayscale(1); opacity: .7; }
