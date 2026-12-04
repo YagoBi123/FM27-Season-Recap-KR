@@ -4892,7 +4892,13 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 #e0312b; }
 .wr-g { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--acc); color: var(--on-acc); font-size: 15px; vertical-align: 2px; }
 .wr-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .wr-bar em { display: block; height: 100%; background: var(--acc); } .wr-bar.over em { background: var(--bad); }
 .wr-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 14px; }
-.wr-h { margin: 0 0 8px; font-size: 13.5px; } .wr-h small { font-weight: 500; color: var(--faint); font-size: 11.5px; }
+.wr-h { margin: 0 0 8px; font-size: 13.5px; }
+/* offers-v1: 들어온 제안 (bids for our players that FM waits on) */
+.wr-of { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); border-left: 4px solid #ff8a3d; }
+.wr-ofl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 4px 22px; }
+.wr-ofr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; }
+.wr-ofr strong { color: var(--ink); } .wr-ofr i { font-style: normal; color: var(--muted); font-size: 12px; } .wr-ofr small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; } .wr-ofr small:empty { display: none; }
+.wr-ofr button { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; } .wr-ofr button:hover { border-color: #ff8a3d; } .wr-h small { font-weight: 500; color: var(--faint); font-size: 11.5px; }
 .wr-needs { display: grid; gap: 8px; }
 .wr-need { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 8px 10px; border-radius: 10px; background: var(--soft); border-left: 4px solid var(--faint); }
 .wr-need.bad { border-left-color: var(--bad); } .wr-need.mid { border-left-color: var(--warn); } .wr-need.good { border-left-color: var(--ok); }
@@ -10565,6 +10571,12 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(51,65,85,.94) 14%, rgba(100,116,139,.94) 50%, rgba(51,65,85,.94) 86%, transparent); }
 .ycard.lv3 .yc-plate { background: linear-gradient(90deg, transparent, rgba(120,53,15,.92) 14%, rgba(180,83,9,.92) 50%, rgba(120,53,15,.92) 86%, transparent); }
 .ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv2 .yc-plate .yc-kind, .ycard.lv3 .yc-plate .yc-kind { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* qa522w-v1: '바로 적용' on 비서 advice (FM touchline tweak) */
+.co-twr { margin-top: 6px; }
+.co-twk { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid #ff5d6c; background: transparent; color: #ff8a95; cursor: pointer; white-space: nowrap; }
+.co-twk:hover { background: rgba(255, 93, 108, .14); }
+.co-twk.on { background: #ff5d6c; color: #fff; }
+.co-twk.sm { margin-left: auto; padding: 1px 8px; font-size: 11px; flex: none; }
 /* look-v1: 화면 스타일 '옵타' (설정 › 화면 › 화면 스타일). 기본은 꺼져 있고, 고르면 html[data-look="opta"] 일 때만 적용.
    두 색(우리 파랑 · 상대 빨강) · 가는 선 · 숫자 위주 · 그라데이션 · 그림자 · 색 테두리 없음. 그림 · 글꼴 · JS 추가 없음. */
 html[data-look="opta"] {
