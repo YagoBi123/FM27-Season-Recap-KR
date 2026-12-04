@@ -198,7 +198,8 @@
     var m = d.market || {}; if (m.transferBudget) text.push('- 남은 이적 예산: ' + m.transferBudget);
     (m.arrivals || []).slice(0, 3).forEach(function (a) { text.push('- 최근 영입: ' + a.player + ' (' + (a.club || '') + '에서, ' + (a.loan ? '임대' : a.free ? '자유 이적' : a.fee || '') + ')'); });
     (m.departures || []).slice(0, 2).forEach(function (a) { text.push('- 최근 이적: ' + a.player + ' → ' + (a.club || '')); });
-    (d.injuries || []).slice(0, 3).forEach(function (x) { if (x && x.player) text.push('- 부상: ' + x.player + (x.what ? ' (' + x.what + (x.duration ? ', ' + x.duration : '') + ')' : '')); });
+    /* qa522-v1: all injured, not 3 */
+    (d.injuries || []).slice(0, 10).forEach(function (x) { if (x && x.player) text.push('- 부상: ' + x.player + (x.what ? ' (' + x.what + (x.duration ? ', ' + x.duration : '') + ')' : '')); });
     text.push('[스튜디오 출연진] ' + P.map(function (p, i) { return i + '=' + p.name + '(' + p.role + ')'; }).join(', '));
     var task = '스포츠 신문 "FM 스포츠 데일리"의 이번 호(직전 경기 다음 날)를 만들어. 네 면이 있어.\n'
       + '1면 칼럼: 칼럼니스트가 이 팀을 두고 쓰는 칼럼. 직전 경기 얘기로 시작해서 시즌 흐름, 눈에 띄는 선수(이름·숫자), 짚고 넘어갈 문제, 다음 경기로 끝맺어. 진짜 신문처럼 생생하고 개성 있게, 같은 말 반복 없이. 4~5문단.\n'
