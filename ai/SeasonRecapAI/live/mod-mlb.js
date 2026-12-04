@@ -96,15 +96,16 @@
   var WPC = { k: '', h: '' };
   // The 경기 흐름 box's 승리 확률 view. args from app.js: (d, m, pts, mineHome, ev)
   function wp(d, m, pts, mineHome, ev) {
-    var last = pts && pts.length ? pts[pts.length - 1] : null, key = (m.home || '') + '|' + (m.away || '') + '|' + (pts ? pts.length : 0) + '|' + (last ? last.t + ':' + last.hs + ':' + last['as'] : '') + '|' + (ev || []).length + '|' + !!m.live + '|' + (m.live ? String(m.time || '') + ':' + ((m.hStats || {}).ExpectedGoals || '') + ':' + ((m.aStats || {}).ExpectedGoals || '') : '');
+    var last = pts && pts.length ? pts[pts.length - 1] : null, key = (m.home || '') + '|' + (m.away || '') + '|' + (pts ? pts.length : 0) + '|' + (last ? last.t + ':' + last.hs + ':' + last['as'] : '') + '|' + (ev || []).length + '|' + !!m.live + '|' + (m.live ? String(m.time || '') + ':' + String(m.period || '') + ':' + !!m.done + ':' + ((m.hStats || {}).ExpectedGoals || '') + ':' + ((m.aStats || {}).ExpectedGoals || '') : '');
     if (WPC.k === key) return WPC.h;
     var Sx = series(d, m, pts, mineHome, ev, false), S = Sx.s;
     // live: the last point uses exactly what '이대로' uses (FM clock, scoreline, match-stat xG) so both read the same %
-    if (m.live && S.length) { try { var tc = String(m.time || ''), c1 = tc.match(/^\s*(\d+):(\d+)/), x1 = tc.match(/(\d+)(?:\s*\+\s*(\d+))?/), mn = c1 ? Math.min(130, +c1[1] + 1) : x1 ? Math.min(130, +x1[1] + (x1[2] ? +x1[2] : 0)) : null;
+    var ft = !!m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || ''));   // full time: lock to the result (same test as app mcIsFT)
+    if (m.live && !ft && S.length) { try { var tc = String(m.time || ''), c1 = tc.match(/^\s*(\d+):(\d+)/), x1 = tc.match(/(\d+)(?:\s*\+\s*(\d+))?/), mn = c1 ? Math.min(130, +c1[1] + 1) : x1 ? Math.min(130, +x1[1] + (x1[2] ? +x1[2] : 0)) : null;
       if (mn != null && mn >= S[S.length - 1].t) { var hs0 = m.hStats || {}, as0 = m.aStats || {}, u0 = +(mineHome ? m.hs : m['as']) || 0, t0 = +(mineHome ? m['as'] : m.hs) || 0, xu0 = +((mineHome ? hs0 : as0).ExpectedGoals) || 0, xt0 = +((mineHome ? as0 : hs0).ExpectedGoals) || 0, ru0 = 0, rt0 = 0;
         (ev || []).forEach(function (e) { if (e.k === 'red' && (e.t == null || e.t <= mn)) { if (e.home === mineHome) ru0++; else rt0++; } });
         S.push({ t: mn, w: wpAt(Sx.R, mn, u0, t0, ru0, rt0, xu0, xt0) }); } } catch (e) { } }
-    if (!m.live && S.length) { var lp = S[S.length - 1], us = +(mineHome ? m.hs : m['as']) || 0, th = +(mineHome ? m['as'] : m.hs) || 0; S.push({ t: Math.max(90, lp.t), w: us > th ? [1, 0, 0] : us < th ? [0, 0, 1] : [0, 1, 0] }); }
+    if ((!m.live || ft) && S.length) { var lp = S[S.length - 1], us = +(mineHome ? m.hs : m['as']) || 0, th = +(mineHome ? m['as'] : m.hs) || 0; S.push({ t: Math.max(90, lp.t), w: us > th ? [1, 0, 0] : us < th ? [0, 0, 1] : [0, 1, 0] }); }
     var now = S[S.length - 1].w, pre = S[0].w, lo = 1, hi = 0; S.forEach(function (p) { lo = Math.min(lo, p.w[0]); hi = Math.max(hi, p.w[0]); });
     var marks = (ev || []).filter(function (e) { return e.k === 'goal' && e.t != null; }).map(function (e) { return { t: e.t, ours: e.home === mineHome }; });
     var pc = function (v) { var r = Math.round(v * 100); return r <= 0 && v > 0 ? '<1%' : r >= 100 && v < 1 ? '>99%' : r + '%'; };   // PC 12-04: no hard 0% while the ball is still live
