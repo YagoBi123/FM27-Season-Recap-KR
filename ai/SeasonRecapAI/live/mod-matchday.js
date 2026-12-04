@@ -201,7 +201,7 @@
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();
     var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10);
-    el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-mpok]')) progClose(); });
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-mpok]')) { progClose(); try { Y.go('game'); } catch (er) { } } else if (e.target === el) progClose(); });   // mp-go-v1: '경기로' goes to 경기 중
     document.addEventListener('keydown', progKey, true); return true;
   };
   // once per match, on match day before kick-off, when nothing else is up. The big-match card already covers big matches.
