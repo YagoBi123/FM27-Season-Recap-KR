@@ -63,7 +63,7 @@
       '.v6news button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px}',
       '.v6news button:hover{background:var(--line)}',
       '.v6news i{font-style:normal;color:var(--acc);font-weight:800;margin-left:3px}',
-      '#v6tour{position:fixed;left:244px;top:96px;z-index:60;width:340px;padding:14px 16px;border-radius:10px;background:var(--card,#1b2130);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.55}',
+      '#v6tour{position:fixed;left:244px;top:150px;z-index:60;width:340px;padding:14px 16px;border-radius:10px;background:var(--card,#1b2130);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.55}',
       '#v6tour h4{margin:0 0 6px;font-size:14px;font-weight:800}',
       '#v6tour ul{margin:0 0 10px;padding-left:16px}',
       '#v6tour kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:11.5px;font-weight:800;text-align:center}',
@@ -121,14 +121,18 @@
   }
   // 놀이터 소식: one quiet line on 오늘 > 홈, only when something is waiting (never a toast, never during our match)
   function news(live) {
-    var v = $('view-now'), old = $('v6news'); if (!v) return;
-    var items = [], d = S.data || {};
+    var v = $('view-' + S.view), old = $('v6news'); if (!v) { if (old) old.remove(); return; }
+    var items = [], d = S.data || {}, lab = '놀이터 소식';
+    if (!live && S.view === 'matches') {
+      // after the whistle: 경기 > 리포트 hands over to 놀이터 (fun things about the match just played)
+      try { var p = (d.recent || [])[0], tp = p && Date.parse(p.date), tn = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate); if (p) { lab = (tn - tp <= 864e5 ? '방금 경기' : '지난 경기 ' + esc(p.opp || '')) + ' · 놀이터'; items.push('<button type="button" data-v6tab="story">📰 신문</button>', '<button type="button" data-v6tab="cards">🎴 카드</button>', '<button type="button" data-v6tab="fans">📣 팬 반응</button>'); } } catch (e) { }
+    }
     if (!live && S.view === 'now') {
       try { var g = (d.next || [])[0], t0 = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate), t1 = g && Date.parse(g.date); if (g && t1 - t0 >= 0 && t1 - t0 <= 864e5) items.push('<button type="button" data-npopen="1">📰 내일 경기 신문 도착</button>'); } catch (e) { }
       try { var a = window.YG.shop && window.YG.shop.achFresh ? window.YG.shop.achFresh() : 0; if (a) items.push('<button type="button" data-v6tab="yach">🪙 Y코인 업적<i>' + a + '</i></button>'); } catch (e) { }
       try { var c = document.querySelector('#subs .sub[data-view="cards"] .nv-new'); if (c) items.push('<button type="button" data-v6tab="cards">🎴 새 카드<i>' + esc(c.textContent) + '</i></button>'); } catch (e) { }
     }
-    var html = items.length ? '<b>놀이터 소식</b>' + items.join('') : '';
+    var html = items.length ? '<b>' + lab + '</b>' + items.join('') : '';
     if (!html) { if (old) old.remove(); return; }
     if (!old) { old = document.createElement('div'); old.id = 'v6news'; old.className = 'v6news'; }
     if (old.parentNode !== v || v.firstChild !== old) v.insertBefore(old, v.firstChild);
@@ -168,6 +172,7 @@
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); try { Y.navGo(S.view || 'now'); } catch (er) { } } return; }
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
     if (!on()) return;
+    if ($('v6tour') && t.closest('[data-v6room],[data-v6tab]')) $('v6tour').remove();
     var r = t.closest('[data-v6room]'); if (r) { openRoom(r.getAttribute('data-v6room')); return; }
     var x = t.closest('[data-v6tab]'); if (x) { go(x.getAttribute('data-v6tab')); return; }
     if (t.closest('[data-dktab],[data-trtab],[data-cdtab],.mode')) setTimeout(draw, 0);
@@ -179,13 +184,14 @@
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
     if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden])')) return;
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
+    if ((r || e.key === '[' || e.key === ']') && $('v6tour')) $('v6tour').remove();
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }
     if (e.key === '[' || e.key === ']') { e.preventDefault(); e.stopImmediatePropagation(); step(e.key === ']' ? 1 : -1); }
   }, true);
   window.addEventListener('yagobi:view', function () { setTimeout(draw, 0); });
   setInterval(function () { if (on()) draw(); }, 4000);
   // 오늘 > 홈 is redrawn by the app; put the 놀이터 line back right after (only while 6 is on)
-  (function () { var v = $('view-now'); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || $('v6news')) return; q = 1; setTimeout(function () { q = 0; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; news(!!(lm && lm.live && !lm.done)); } catch (e) { } }, 0); }).observe(v, { childList: true }); })();
+  ['view-now', 'view-matches'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || v.contains($('v6news'))) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; news(!!(lm && lm.live && !lm.done)); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
   Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, draw: draw, open: openRoom, on: on };
   draw();
 })();
