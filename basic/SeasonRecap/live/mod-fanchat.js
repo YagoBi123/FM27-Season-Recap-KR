@@ -2338,7 +2338,7 @@
     el.innerHTML = shopHtml(); var sc2 = el.querySelector('.sh-body'); if (sc2) sc2.scrollTop = top;
     if (qf) { var qi = el.querySelector('[data-shq]'); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
   }
-  function shOpen(on) { if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; STG_KEEP = null; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
+  function shOpen(on) { if (on && !IS_OV) try { if (window.YG && YG.loadMod) YG.loadMod('shoplv'); } catch (e) { } if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; STG_KEEP = null; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-fcshop],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba]') : null; if (!t) return;
     e.preventDefault();
@@ -2687,7 +2687,10 @@
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
   Y.shop.hist = function () { var s = fcEnsure() && shop(); if (!s) return null; var P = s.paid || {}, buys = Object.keys(P).filter(function (k) { return P[k] && P[k][0] > 0 && P[k][1]; }).sort(function (a, b) { return P[b][1] - P[a][1]; }).slice(0, 10).map(function (k) { var q = k.split('.'), it = shItem(q[0], q.slice(1).join('.')), g = shCat(q[0]); return { at: P[k][1], pr: P[k][0], nm: (g ? String(g.name || '').replace(/^\S+\s+/, '') + ' · ' : '') + (it ? it[1] : q.slice(1).join('.')) }; });   // ycl-v1
     return { log: (s.log || []).slice(0, 10), bets: (s.betLog || []).slice(0, 20), buys: buys, earned: s.earned || 0, spent: s.spent || 0, wallet: shWallet(), per: CUR.per }; };
-  try { if (window.YG && YG.loadMod) YG.loadMod('shoplv'); } catch (e) { }   // ⚡ 무게 · 🎚 스킨 레벨 (mod-shoplv.js)
+  // ⚡ 무게 · 🎚 스킨 레벨 (mod-shoplv.js): not needed at kick-off, so it loads when the shop opens or on the first idle moment after 20 s
+  // (well before full time, where it counts skin missions); keeps the match start as light as before
+  function lvLoad() { try { if (window.YG && YG.loadMod) YG.loadMod('shoplv'); } catch (e) { } }
+  if (!IS_OV) setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(lvLoad, { timeout: 10000 }); else lvLoad(); }, 20000);
   Y.shop.catalog = function () { return SHOP.map(function (g) { var m = String(g.name || '').match(/^(\S+)\s+(.*)$/); return { cat: g.cat, icon: m ? m[1] : '🛍', name: m ? m[2] : g.name, items: (g.items || []).map(function (i) { return { id: i[0], name: i[1], price: Math.round((+i[2] || 0) / CUR.per), own: shOwn(g.cat, i[0]) }; }) }; }); }; // ideasPack
   Y.shop.grant = function (n, why) { var s = fcEnsure() && shop(); if (!s || !(n > 0) || noPay()) return 0;   /* replay-v2 */ var raw = Math.round(n * CUR.per); s.earned = (s.earned || 0) + raw; s.xtra = s.xtra || {}; s.xtra[why || '보너스'] = (s.xtra[why || '보너스'] || 0) + raw; fcSave(true); return n; }; // ideasPack: 공약 · 시즌 트랙 보상 (not in s.log, so the per-match average stays)
   Y.shop.perMatch = function () { try { fcEnsure(); return Math.round(shPerMatch() / CUR.per); } catch (e) { return 0; } }; // ideasPack
