@@ -1660,6 +1660,9 @@
     var rows = st.rows, n = rows.length, mine = rows.filter(function (r) { return r.mine; })[0];
     var total = (d.chart && d.chart.length) || (mine ? mine.played + ((d.status && d.status.remaining) || 0) : (n - 1) * 2);
     var counts = rows.map(function () { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; });
+    // v5.23 (화면 점검): the same table always gives the same forecast. Math.random() made the cards flip 63% ↔ 64% from one start to the next.
+    var rs = 2166136261; rows.forEach(function (r) { var t = r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga + '|'; for (var q = 0; q < t.length; q++) { rs ^= t.charCodeAt(q); rs = Math.imul(rs, 16777619); } }); rs = (rs ^ runs) >>> 0;
+    function rnd() { rs = (rs + 0x6D2B79F5) | 0; var x = Math.imul(rs ^ (rs >>> 15), 1 | rs); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }
     var ptsSum = rows.map(function () { return 0; }), placePts = rows.map(function () { return 0; });
     var left = rows.map(function (r) { return Math.max(0, total - r.played); });
     if (left.every(function (x) { return x === 0; })) return null;
@@ -1693,8 +1696,8 @@
       for (var t = 0; t < n; t++) {
         var p0 = base[t], g0 = baseGd[t], row0 = t * n * 2;
         for (var g = 0; g < left[t]; g++) {
-          var r2 = Math.floor(Math.random() * span), o = r2 >> 1; if (o >= t) o++;
-          var k = row0 + o * 2 + (r2 & 1), u = Math.random();
+          var r2 = Math.floor(rnd() * span), o = r2 >> 1; if (o >= t) o++;
+          var k = row0 + o * 2 + (r2 & 1), u = rnd();
           // Only this team's side of the game counts: the opponent plays its own games in its own loop.
           p0 += u < W[k] ? 3 : u < D[k] ? 1 : 0;
           g0 += G[k];
