@@ -59,6 +59,8 @@ namespace SeasonReview
                     case "stats": Stats = on; try { Plugin.MatchPerfStats.Value = on; } catch (Exception) { } break;
                     case "table": Table = on; try { Plugin.MatchPerfTable.Value = on; } catch (Exception) { } break;
                     case "sw": Switch = on; _switchSeen = DateTime.UtcNow; break;
+                    // live-off-v1 (GitHub #145): one switch for every read during a match (the same as Live.MatchTable=false).
+                    case "live": try { Plugin.LiveMatchTable.Value = on; } catch (Exception) { } break;
                 }
             }
         }
@@ -82,7 +84,7 @@ namespace SeasonReview
         public static int FullSeconds => Light ? 30 : Rich ? 10 : 15;
 
         public static string Json() =>
-            "{\"preset\":\"" + Preset + "\",\"pitch\":" + B(Pitch) + ",\"stats\":" + B(Stats) + ",\"table\":" + B(Table) + ",\"sw\":" + B(SwitchOn)
+            "{\"preset\":\"" + Preset + "\",\"live\":" + B(Plugin.LiveMatchTable?.Value != false) + ",\"pitch\":" + B(Pitch) + ",\"stats\":" + B(Stats) + ",\"table\":" + B(Table) + ",\"sw\":" + B(SwitchOn)
             + ",\"cost\":\"" + (LastCost ?? "").Replace("\"", "'") + "\",\"spk\":[" + (LastSpikes ?? "") + "]}";
         private static string B(bool b) => b ? "true" : "false";
 
