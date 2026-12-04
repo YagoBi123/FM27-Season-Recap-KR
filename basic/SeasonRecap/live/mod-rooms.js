@@ -17,6 +17,16 @@
     { k: 'rec', n: '기록', key: '5', tabs: [['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['lab', '데이터 랩'], ['trophy', '트로피룸'], ['trophy@legend', '레전드'], ['recap', '시즌 리캡']] },
     { k: 'play', n: '놀이터', key: '6', low: 1, tabs: [['story', '신문'], ['club', '기자회견'], ['fans', '팬 광장'], ['cards', '카드'], ['deck', '시즌 덱'], ['ach', '목표 · 업적'], ['yach', 'Y코인 업적'], ['shop', '상점'], ['diary', '다이어리']] }
   ];
+  // 방마다 "여기서 할 수 있는 것" 3가지 (처음 들어갈 때 펼쳐 있고, 접으면 탭 줄 끝 ? 로 다시 열기)
+  var HOW = {
+    today: ['오늘 할 일과 다음 경기를 한눈에', 'FM 받은 편지함을 여기서 읽고 답하기', '놀이터 소식은 맨 위 한 줄로만'],
+    match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '경기 뒤: 리포트에서 신문 · 카드 · 팬 반응으로'],
+    squad: ['스쿼드: 평점 · 득점 · 베스트 11', '전술 · 훈련 · 아카데미: 팀 만들기', '스쿼드 플랜 · 계약: 재계약과 방출 정리'],
+    buy: ['스카우팅: 후보 찾기 · 비교', '이적시장: 지금 나온 선수와 제의', '이적 장부 · 일기: 사고판 기록과 성적'],
+    rec: ['시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록과 데이터 랩 카드', '트로피룸 · 레전드 · 시즌 리캡: 남는 기록'],
+    play: ['신문 · 기자회견 · 팬 광장: 경기 뒤 이야기', '카드 · 시즌 덱 · 업적으로 Y코인 모으기', '상점에서 꾸미기 · 다이어리에 남기기']
+  };
+  var HOWF = {}; try { HOWF = JSON.parse(localStorage.getItem('yagobi.v6.how') || '{}') || {}; } catch (e) { HOWF = {}; }
   var LAST = {}; try { LAST = JSON.parse(localStorage.getItem('yagobi.v6.last') || '{}') || {}; } catch (e) { LAST = {}; }
   function on() { try { return localStorage.getItem('yagobi.v6') === '1'; } catch (e) { return false; } }
   function $(id) { return document.getElementById(id); }
@@ -82,6 +92,14 @@
       '#v6tour ul{margin:0 0 10px;padding-left:16px}',
       '#v6tour kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:11.5px;font-weight:800;text-align:center}',
       '#v6tour button{padding:6px 14px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:800;cursor:pointer}',
+      '#v6bar .v6q{margin-left:auto;padding:9px 12px;opacity:.55}',
+      '#v6bar .v6q.on{opacity:1;color:var(--acc)}',
+      '#v6how{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-6px 0 12px;padding:8px 12px;border-radius:8px;background:var(--line);font-size:12.5px}',
+      'body:not(.v6) #v6how{display:none!important}',
+      '#v6how b{font-size:12px;font-weight:800}',
+      '#v6how span{display:inline-flex;align-items:center;gap:6px}',
+      '#v6how span i{font-style:normal;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center}',
+      '#v6how button{margin-left:auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
       '#v6tg{font-weight:800}', '#v6tg.on{background:var(--acc);color:var(--on-acc);border-color:transparent}'
     ].join('\n');
     document.head.appendChild(st);
@@ -116,13 +134,17 @@
     news(live);
     var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
-    if (!r || S.mode !== 'live') { bar.style.display = 'none'; return; }
+    if (!r || S.mode !== 'live') { bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; return; }
     bar.style.display = '';
     if (r) { LAST[r.k] = key; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } }
     var html = '<span class="v6room">' + esc(r.n) + '</span>' + r.tabs.filter(function (t) { return has(t[0]) && (!hidden(t[0]) || t[0] === key); }).map(function (t) {
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
+    html += HOW[r.k] ? '<button type="button" class="v6q' + (HOWF[r.k] ? '' : ' on') + '" data-v6how="' + r.k + '" title="이 방에서 할 수 있는 것">?</button>' : '';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
+    var hw = $('v6how'), hh = HOW[r.k] && !HOWF[r.k] ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
+    if (!hw) { hw = document.createElement('div'); hw.id = 'v6how'; bar.parentNode.insertBefore(hw, bar.nextSibling); }
+    if (hw._h !== hh) { hw.innerHTML = hh; hw._h = hh; hw.style.display = hh ? '' : 'none'; }
   }
   // room badge = the old menu's badges (hidden in 6) added up for that room's tabs
   function count(k) {
@@ -189,6 +211,7 @@
     if (!on()) return;
     if ($('v6tour') && t.closest('[data-v6room],[data-v6tab]')) $('v6tour').remove();
     var r = t.closest('[data-v6room]'); if (r) { openRoom(r.getAttribute('data-v6room')); return; }
+    var hq = t.closest('[data-v6how]'); if (hq) { var hk = hq.getAttribute('data-v6how'); HOWF[hk] = HOWF[hk] ? 0 : 1; try { localStorage.setItem('yagobi.v6.how', JSON.stringify(HOWF)); } catch (er) { } draw(); return; }
     var x = t.closest('[data-v6tab]'); if (x) { go(x.getAttribute('data-v6tab')); return; }
     if (t.closest('[data-dktab],[data-trtab],[data-cdtab],.mode')) setTimeout(draw, 0);
   });
