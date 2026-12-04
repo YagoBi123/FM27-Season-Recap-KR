@@ -14108,6 +14108,8 @@
     var n0 = S.list.length; S.list = S.list.filter(function (r) { var mh = r && (r.mineHome != null ? r.mineHome : r.home === d.club); return !(r && isBad(r.date, mh ? r.away : r.home)); });
     if (S.live && bad.some(function (b) { return b.id && S.live.id === b.id; })) S.live = null;
     saveJson(careerKey(d, 'matches'), S);
+    // rb-v2 (5.23.2): the season's result log too (시즌 날씨 · 시즌 흐름 · 비서's '지난번 ○○전'), which kept the dropped result
+    try { var mlK = matchLogKey(d), ml = loadJson(mlK, null); if (Array.isArray(ml)) { var ml2 = ml.filter(function (m) { return !(m && isBad(m.date, m.opp)); }); if (ml2.length !== ml.length) saveJson(mlK, ml2); } } catch (e) { }
     // per-match ratings: the snapshot after that match is dropped too (the next real match is counted from FM's numbers again)
     var gids = (P.games || []).filter(function (g) { return g && g.id && isBad(g.date, g.opp); }).map(function (g) { return '|' + d.club + '|' + (d.season || '') + '|' + g.id; });
     P.games = (P.games || []).filter(function (g) { return !(g && isBad(g.date, g.opp)); });
