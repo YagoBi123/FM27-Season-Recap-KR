@@ -379,7 +379,7 @@ namespace SeasonReview
         /// v5.23.1 (idle QA 12-04): the last fixture's away half also names its fixture, so a half read alone can be matched
         /// with the home half of the SAME fixture (see LiveMatch.LastPair).
         /// </summary>
-        public static Spec MatchLastAwaySide() => MatchSide(new Spec().Value("HasResult", "FixtureDate", "HomeTeam.Name", "AwayTeam.Name"), false, MatchStatsAway, MatchPlayersAway);
+        public static Spec MatchLastAwaySide() => MatchSide(new Spec().Value("HasResult", "FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HomeScore", "AwayScore"), false, MatchStatsAway, MatchPlayersAway);
         /// <summary>v5.23.1: the last fixture alone, both halves (asked again a few seconds later when a read brought only one half).</summary>
         public static Spec BuildLastFixture() => new Spec()
             .Object(Team + ".LastFixture", MatchDetail(), MatchLast)

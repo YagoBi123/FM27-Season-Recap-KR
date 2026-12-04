@@ -379,6 +379,15 @@ namespace SeasonReview
             return date == null || home == null || away == null ? null : date + "|" + home + "|" + away;
         }
 
+        // 5.23.2: the score a half carries. The same fixture played again after loading an earlier save (another result) never
+        // pairs with, or falls back to, a half kept from the dropped play (QA: a 1-2 match's paper written from the dropped 2-0).
+        private static string ScoreOf(GameRecord x)
+        {
+            string hs = x?.Get("HomeScore"), aws = x?.Get("AwayScore");
+            return hs == null || aws == null ? null : hs + "-" + aws;
+        }
+        private static bool SameScore(string a, string b) => a == null || b == null || a == b;
+
         private static bool HasSide(GameRecord x) =>
             x != null && (x.Values.Any(v => v.Key.StartsWith("Stats.", StringComparison.Ordinal) && v.Value != null) || x.Lists.Values.Any(l => l != null && l.Count > 0));
 
@@ -394,10 +403,11 @@ namespace SeasonReview
                     string want = FixtureId(f) ?? FixtureId(b);
                     if (want == null) return null;
                     string fid = HasSide(f) ? FixtureId(f) : null, bid = HasSide(b) ? FixtureId(b) : null;
+                    string sc = ScoreOf(f) ?? ScoreOf(b);
                     if (fid != null) { _lastHome = f; _lastHomeId = fid; }
                     if (bid != null) { _lastAway = b; _lastAwayId = bid; }
-                    if (want == _lastPairId && (fid != want || bid != want)) { LastWanted = false; LastWaiting = null; return _lastPair; }
-                    if (_lastHomeId == want && _lastAwayId == want)
+                    if (want == _lastPairId && SameScore(sc, ScoreOf(_lastPair)) && (fid != want || bid != want)) { LastWanted = false; LastWaiting = null; return _lastPair; }
+                    if (_lastHomeId == want && _lastAwayId == want && SameScore(ScoreOf(_lastHome), ScoreOf(_lastAway)) && SameScore(sc, ScoreOf(_lastHome)) && SameScore(sc, ScoreOf(_lastAway)))
                     {
                         var m = new GameRecord();
                         foreach (var v in _lastHome.Values) m.Values[v.Key] = v.Value;

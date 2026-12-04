@@ -222,11 +222,12 @@
   Y.mods.inbox = {
     tick: function (d) {
       S.d = d; css(); mount();
-      if (!S.st && !S.missing && !S.busy && Date.now() - S.lastAsk > 20000) load(false);
+      var lv = !!(d && d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done); // ib-live-v2: no automatic read during our match
+      if (!lv && !S.st && !S.missing && !S.busy && Date.now() - S.lastAsk > 20000) load(false);
       var vis = visible();
       if (vis && !wasVisible) { load(true); draw(); }
-      else if (vis && Date.now() - S.lastAsk > 12000) load(false);
-      else if (!vis && Date.now() - S.lastAsk > 60000) load(false); // keeps the sidebar badge fresh
+      else if (vis && !lv && Date.now() - S.lastAsk > 12000) load(false);
+      else if (!vis && Date.now() - S.lastAsk > 60000 && !(d && d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done)) load(false); // keeps the sidebar badge fresh (ib-live-v1: not during our match)
       wasVisible = vis;
     },
     _state: S, _draw: draw, _cat: cat

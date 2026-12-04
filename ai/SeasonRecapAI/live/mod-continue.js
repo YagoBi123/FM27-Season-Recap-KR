@@ -169,7 +169,8 @@
       setHtml(box, '<button type="button" class="yct-stop" data-yct="stop" title="진행을 멈춰요"><span class="spin"></span>' + (S.mode === 'step' ? '진행 중…' : '⏹ 멈추기 <small>· ' + (n ? n + '일째' : '시작') + '</small>') + '</button>');
       return;
     }
-    var nx = next(d), dd = nx ? days(d.gameDate, nx.date) : null, t = cfg().target;
+    var gd0 = d.gameDate; try { var Ys = Y.state; if (Ys && Ys.fmDate && Date.now() - (Ys.fmDateAt || 0) < 120000 && Ys.fmDate > String(gd0 || '').slice(0, 10)) gd0 = Ys.fmDate; } catch (e) { }
+    var nx = next(d), dd = nx ? days(gd0, nx.date) : null, t = cfg().target;
     var lbl = t === 'eve' ? '🌙 경기 전날' : '⏩ 경기 날', sub = nx && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';
     setHtml(box, '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>'
       + (nx ? '<button type="button" class="yct-run' + (fmOn() ? ' fmw' : '') + '" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요' + (fmOn() ? '\n⚠️ ' + FM_TIP : '')) + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
@@ -590,7 +591,11 @@
       }).catch(function () { });
     }
     var busy = WT.fm && WT.fm.processing;
-    if (WT.shown && WT.ibWant && !busy && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
+    // date-sync-v1 (idle QA 12-04: top bar 10.20 while FM and this panel said 10/23): FM moved on but the dashboard's own read did not.
+    // Once FM is not busy, ask for one read (at most every 60 s), so the dates, the 이적 장부 and the D-DAY lines catch up.
+    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (fd && dd0 && /^\d{4}-\d\d-\d\d$/.test(fd)) { try { var Ys = Y.state; if (Ys && (Ys.fmDate !== fd || now - (Ys.fmDateAt || 0) > 30000)) { Ys.fmDate = fd; Ys.fmDateAt = now; var ge = document.getElementById('gameDate'), p3 = fd.split('-'), tx = p3[0] + '.' + (+p3[1]) + '.' + (+p3[2]); if (ge && fd > dd0 && ge.textContent !== tx) { ge.textContent = tx; ge.hidden = false; drawCtl(); try { if (Y.rerender) Y.rerender(); } catch (e4) { } } } } catch (e3) { } } /* date-sync-v2: top bar + D-chip follow FM at once */
+      if (!busy && !liveNow(d) && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 20000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); try { if (Y.state) Y.state.seenVersion = 0; } catch (e2) { } }   /* PC p154: a read FM had already published sat unseen until F5: take the newest on the next poll too */ } catch (e) { }
+    if (WT.shown && WT.ibWant && !busy && !liveNow(d) && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
     // Quiet for 3 minutes and FM not working: it goes away by itself.
     var waits = WT.fm && WT.fm.state && !/^(CanContinue|Processing|Waiting|Saving)$/.test(WT.fm.state);
     if (WT.shown && !busy && !waits && WT.moveAt && now - WT.moveAt > 180000) { WT.shown = false; }
@@ -618,7 +623,7 @@
     var bad = xi.length === 11 ? xi.filter(hurt) : sq.filter(function (p) { return hurt(p) && (+p.starts || 0) >= 3; }); if (!bad.length) return '';
     var inXi = {}; xi.forEach(function (p) { inXi[p.name] = 1; });
     return '부상 선수: ' + bad.slice(0, 3).map(function (p) { var i = inj[p.name], alt = sq.filter(function (q) { return q !== p && q.pos === p.pos && !hurt(q) && !inXi[q.name]; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 2).map(function (q) { return ln(q.name); });
-      return ln(p.name) + (i && i.days != null ? '(' + i.days + '일)' : '') + (alt.length ? ' → ' + alt.join('/') : ''); }).join(', ') + '. 명단에서 빼고 계속을 눌러 주세요.';
+      return ln(p.name) + (i && i.days != null ? (i.days > 0 ? '(' + i.days + '일)' : '(복귀 임박)') : '') + (alt.length ? ' → ' + alt.join('/') : ''); }).join(', ') + '. 명단에서 빼고 계속을 눌러 주세요.';
   }
   // qa522-v1: the panel folds itself to the pill after a while (or on scroll), so it doesn't sit over the right column.
   function wtFold(stopFor, hot) {
@@ -699,6 +704,7 @@
     var b = document.querySelector('.ycb'); if (b) b.remove();
   }
   Y.mods.cont = {
+    press: function () { go('press'); }, // ht-go-v1: the 경기 중 재개 button at half-time
     tick: function (d) {
       S.d = d; css(); fmTimers(false);
       if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } }, 1000); }

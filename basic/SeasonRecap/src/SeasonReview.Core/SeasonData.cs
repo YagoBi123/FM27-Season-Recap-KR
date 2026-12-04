@@ -404,6 +404,7 @@ namespace SeasonReview
             Section("transfers", () => BuildTransfers(r, data));
             Section("players", () => BuildPlayers(r, data, warn));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
+            Section("starts-check", () => StartsCheck(r, data, warn));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
             Section("game-teams", () => ReadGameTeams(r, data));
             Section("lastmatch", () => data.LastMatchRaw = LiveMatch.Fixture(r, SeasonSpec.MatchLast));
@@ -559,8 +560,25 @@ namespace SeasonReview
             var n = Positive(Number(raw) ?? LooseNumber(raw));
             if (n != null) return n;
             var value = p.Get("FullContract.Wage.PropertyValue");
-            return Positive(Number(value) ?? LooseNumber(value));
+            n = Positive(Number(value) ?? LooseNumber(value));
+            if (n != null) return n;
+            // 5.24.1 (#147, Birmingham on FM 27.1.1): the wage came as a small record (SI.Bindable.DynamicReference) whose
+            // fields the reader copies in as "FullContract.Wage.<Field>"; take the one that names an amount.
+            foreach (var kv in p.Values)
+            {
+                if (!kv.Key.StartsWith(WagePrefix, StringComparison.Ordinal)) continue;
+                var field = kv.Key.Substring(WagePrefix.Length);
+                if (field.IndexOf('.') >= 0 || !WageField(field)) continue;
+                n = Positive(Number(kv.Value) ?? LooseNumber(kv.Value));
+                if (n != null) return n;
+            }
+            return null;
         }
+
+        private const string WagePrefix = "FullContract.Wage.";
+        private static bool WageField(string f) =>
+            f.IndexOf("Value", StringComparison.OrdinalIgnoreCase) >= 0 || f.IndexOf("Amount", StringComparison.OrdinalIgnoreCase) >= 0
+            || f.IndexOf("Wage", StringComparison.OrdinalIgnoreCase) >= 0 || f.IndexOf("Weekly", StringComparison.OrdinalIgnoreCase) >= 0;
 
         internal static double? LooseNumber(string raw)
         {
@@ -574,6 +592,23 @@ namespace SeasonReview
         }
 
         private static bool _wageWarned;
+        private static bool _startsWarned;
+
+        // GitHub #144: say once when FM's own starts count is missing for most players, so a report shows whether the
+        // squad's 선발 comes from FM or from the match lineups Yagobi could read (which can miss matches).
+        private static void StartsCheck(GameRecord r, SeasonData data, Action<string> warn)
+        {
+            if (_startsWarned || warn == null) return;
+            var played = data.Players.Where(p => p.Appearances > 0).ToList();
+            if (played.Count < 5) return;
+            int missing = played.Count(p => p.Starts == null);
+            int short_ = played.Count(p => p.Starts == null && p.LineupStarts < p.Appearances);
+            if (missing * 2 < played.Count) return;
+            _startsWarned = true;
+            var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("ClubStartsThisSeason.PropertyValue") ?? x.Get("ClubStartsThisSeason")).FirstOrDefault(x => x != null);
+            warn("Starts: FM count missing for " + missing + "/" + played.Count + " players (raw " + (sample == null ? "(none)" : "'" + (sample.Length > 40 ? sample.Substring(0, 40) : sample) + "'")
+                + "); using match lineups (" + (data.MatchLineup?.MatchesWithLineup ?? 0) + " matches read, " + short_ + " players below their appearances)");
+        }
 
         private static void BuildMatches(GameRecord r, SeasonData data)
         {
@@ -1054,7 +1089,10 @@ namespace SeasonReview
             {
                 _wageWarned = true; // 5.23.x (#147): say once what the game handed over, so a report shows why wages are "-"
                 var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("FullContract.Wage") ?? x.Get("FullContract.Wage.PropertyValue")).FirstOrDefault(x => x != null);
-                warn?.Invoke("Wages unreadable for all " + data.Players.Count + " players; FullContract.Wage = " + (sample == null ? "(none)" : "'" + (sample.Length > 60 ? sample.Substring(0, 60) : sample) + "'"));
+                var fields = r.Items(SeasonSpec.Players).Select(x => string.Join(", ", x.Values.Where(v => v.Key.StartsWith(WagePrefix, StringComparison.Ordinal)).Take(8)
+                    .Select(v => v.Key.Substring(WagePrefix.Length) + "=" + (v.Value == null ? "" : v.Value.Length > 24 ? v.Value.Substring(0, 24) : v.Value)))).FirstOrDefault(x => x.Length > 0);
+                warn?.Invoke("Wages unreadable for all " + data.Players.Count + " players; FullContract.Wage = " + (sample == null ? "(none)" : "'" + (sample.Length > 60 ? sample.Substring(0, 60) : sample) + "'")
+                    + "; fields: " + (fields ?? "(none)"));
             }
             MarkLoansAndLateArrivals(data);
             data.CompetitiveMatches = data.Matches.Count(m => !m.Friendly);
