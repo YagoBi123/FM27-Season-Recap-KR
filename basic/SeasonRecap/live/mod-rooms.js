@@ -142,8 +142,10 @@
     }
   }
   function draw() {
-    if (!on()) { document.body.classList.remove('v6'); tg(); return; }
+    if (!on()) { document.body.classList.remove('v6', 'yl'); tg(); return; }
     build(); document.body.classList.add('v6'); tg();
+    // 레이아웃 (6 only): yagobi.layout 'yg' (default) | 'lite' → body.v6.yl; 색·모양 (yagobi.look) is a separate setting
+    var lay = 'yg'; try { lay = localStorage.getItem('yagobi.layout') || 'yg'; } catch (e) { } document.body.classList.toggle('yl', lay === 'lite');
     var key = curKey(), r = roomOf(key), live = false;
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done); } catch (e) { }
     [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {
