@@ -986,6 +986,8 @@ namespace Yagobi
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
             try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => CoverTick(); _coverTimer.Start(); } catch (Exception) { }
+            // 🧪 Yagobi Stat: a pick made while FM runs goes in once FM is closed (checked every 5 s, off the window's thread).
+            try { _ysTimer = new System.Windows.Forms.Timer { Interval = 5000 }; _ysTimer.Tick += (s2, e2) => { if (YStat.Want != null) YStatSoon(true); }; _ysTimer.Start(); } catch (Exception) { }
             // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
             // v5.19: both can be changed in Yagobi's shortcut window (kept in hotkeys.txt).
             RegisterHotKeys();
@@ -1009,6 +1011,24 @@ namespace Yagobi
                 catch (Exception) { }
             }
             _hotKeyTaken = string.Join(",", taken);
+        }
+
+        private System.Windows.Forms.Timer _ysTimer;
+        private int _ysBusy;
+        private string _ysLast;
+        /// <summary>Applies a waiting Yagobi Stat pick (when FM is closed) on a worker thread, then tells the page.</summary>
+        private void YStatSoon(bool tick)
+        {
+            if (Interlocked.CompareExchange(ref _ysBusy, 1, 0) != 0) return;
+            Task.Run(() =>
+            {
+                string json = null;
+                try { if (tick) { if (!YStat.Pending) return; YStat.Tick(); } json = YStat.Json(); } catch (Exception error) { YLog.Write("[Yagobi Stat] 확인 실패: " + error.Message); }   // nothing waiting = no process list, no report
+                finally { Interlocked.Exchange(ref _ysBusy, 0); }
+                if (json == null || (tick && json == _ysLast)) return;
+                _ysLast = json;
+                try { BeginInvoke((Action)(() => { try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yYStat)yYStat(" + json + ");"); } catch (Exception) { } })); } catch (Exception) { }
+            });
         }
 
         private void ReportHotKeys()
@@ -1310,6 +1330,8 @@ namespace Yagobi
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
                 else if (message == "hotkeys:get") ReportHotKeys();
+                else if (message == "ystat:get") YStatSoon(false);   // 🧪 Yagobi Stat (실험 기능)
+                else if (message != null && message.StartsWith("ystat:set:", StringComparison.Ordinal)) { YStat.SetWant(message.Substring(10)); YStatSoon(true); }
                 else if (message == "diag:get") ReportDiag();
                 else if (message != null && message.StartsWith("fb:shot:", StringComparison.Ordinal)) FeedbackShot(message.Substring(8));   // fb-v1
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
