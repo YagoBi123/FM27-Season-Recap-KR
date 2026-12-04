@@ -16403,7 +16403,7 @@
     // v5.19.7 (jacob "2d끄면 그자리 머가대체해?"): with the 2D pitch off (설정 → 경기 중 성능), 지금 흐름 (last 5 minutes, from the
     // numbers already read: no extra reads from the game) takes the pitch's place beside 경기 기록. jacob then picked our
     // season scorers and assisters (mcSquadRace) over 지금 흐름, which stays in the flow row below.
-    var pOff = full && !isMini && window.__yptOff === true, pMom = '';
+    var pOff = full && !isMini && window.__yptOff !== false, pMom = '';   // 2D is off by default: TOP 3 + 경기 기록 unless 2D is known to be on
     if (pOff) { try { pMom = mcSquadRace(d, m, mineHome); } catch (e) { pMom = ''; } }
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
     return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB && state.coHideTxt !== coTxt ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev)
