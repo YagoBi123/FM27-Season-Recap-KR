@@ -135,6 +135,9 @@
         + '<div class="qs-why">' + r.why.map(function (w) { return '<span class="' + w[0] + '">' + esc(w[1]) + '</span>'; }).join('') + '</div></div>'
         + '<div class="qs-act"><button class="qs-go1" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '">교체</button><button class="qs-add" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '" title="대기열에 넣고 여러 명을 한 번에 교체">＋</button><button class="qs-no" data-qs-no="' + esc(r.out.name) + '" title="이 추천 숨기기">✕</button></div></div>';
     }).join('') + '</div>' : (c.bench.length ? '<p class="qs-calm">🗂️ 비서: 지금은 바꿀 선수가 안 보여요. 선수 줄을 누르면 직접 고를 수 있어요.</p>' : '<p class="qs-calm">후보 명단을 기다리는 중이에요.</p>');
+    // sub-pin-v1 (PC 12-05 허더즈필드: the card showed Stansfield → Priske, the press sent Iwata → Solis): while the pointer is on the
+    // bar the 추천 rows don't change under it (up to 6 s), so the button pressed is the pair on screen.
+    if (S.hov && S.recH0 != null && Date.now() - S.hov < 6000 && !S.sending) recH = S.recH0; else S.recH0 = recH;
     var qH = S.queue.length ? '<div class="qs-q"><b>⏳ 대기 ' + S.queue.length + '명</b>' + S.queue.map(function (x, k) { return '<span class="qs-qi">↓ ' + esc(Y.lastName(x.out)) + ' → ↑ ' + esc(Y.lastName(x.in)) + '<button data-qs-x="' + k + '">✕</button></span>'; }).join('')
       + '<button class="qs-goall"' + (S.sending ? ' disabled' : '') + '>⚡ ' + S.queue.length + '명 한 번에 교체</button></div>' : '';
     var st = S.sending ? '<p class="qs-st run">⏳ 게임에 보내는 중…</p>' : S.last ? '<p class="qs-st ' + (S.last.ok ? 'ok' : 'bad') + '">' + esc(S.last.text) + '</p>' : '';
@@ -206,7 +209,7 @@
           S.queue = S.queue.filter(function (x) { return !pairs.some(function (p) { return p.out === x.out && p.in === x.in; }); });
           S.left = null;
           if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
-          var t = pairs.map(function (p) { return Y.lastName(p.in); }).join(', ') + ' 투입 준비 ✓ 다음 볼 데드 때 들어가요';
+          var t = pairs.map(function (p) { return Y.lastName(p.out) + ' → ' + Y.lastName(p.in); }).join(', ') + ' 교체 준비 ✓ 다음 볼 데드 때 들어가요';   // sub-pin-v1: says who goes off too
           S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
           // qs-done-v1 (PC 12-04 스완지: a half-time sub went into FM but the match list kept the man taken off as if on): what we sent is known,
           // so the 지금 평점 rows, the 교체 체크, the half-time 비서 and the timeline take it as done (FM's own minutes win once it gives them).
@@ -223,6 +226,8 @@
 
   // ── events (once) ──
   var dragName = null;
+  document.addEventListener('pointerover', function (e) { var inBar = !!(e.target.closest && e.target.closest('.qs-bar')); if (inBar && !S.hov) S.hov = Date.now(); else if (!inBar && S.hov) { S.hov = 0; } }, true);
+  var PD = null; document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('.qs-go1,.qs-add'); PD = b ? { el: b, out: b.getAttribute('data-qs-out'), in: b.getAttribute('data-qs-in') } : null; }, true);
   document.addEventListener('click', function (e) {
     var t = e.target;
     var po = t.closest && t.closest('.qs-po');
@@ -231,7 +236,7 @@
     closePick();
     var b;
     if ((b = t.closest && t.closest('[data-qs-mode]'))) { setCfg('mode', b.getAttribute('data-qs-mode')); S.dismiss = {}; redraw(); return; }
-    if ((b = t.closest && t.closest('.qs-go1'))) { send([{ out: b.getAttribute('data-qs-out'), in: b.getAttribute('data-qs-in') }]); return; }
+    if ((b = t.closest && t.closest('.qs-go1'))) { if (!PD || PD.el !== b || PD.out !== b.getAttribute('data-qs-out') || PD.in !== b.getAttribute('data-qs-in')) return; send([{ out: PD.out, in: PD.in }]); PD = null; return; }   // sub-pin-v1: only the pair pressed down on
     if ((b = t.closest && t.closest('.qs-add'))) { addPair(b.getAttribute('data-qs-out'), b.getAttribute('data-qs-in')); redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-no]'))) { S.dismiss[b.getAttribute('data-qs-no')] = 1; redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-x]'))) { S.queue.splice(+b.getAttribute('data-qs-x'), 1); redraw(); return; }
