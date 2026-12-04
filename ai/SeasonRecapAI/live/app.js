@@ -14828,6 +14828,9 @@
       : diff === 0 ? (ux != null && tx != null && ux > tx + 0.3 ? '후반 계획: 내용은 우리가 좋아요. 바꾸지 말고 마무리에만 집중해요.' : '후반 계획: 지금 흐름으로는 골이 안 나와요. 60분 전에 공격 쪽 교체로 변화를 줘 봐요.')
       : (ux != null && tx != null && ux >= tx ? '후반 계획: 지고 있지만 기회는 우리가 더 많았어요. 그대로 밀어붙이면 돼요.' : '후반 계획: 멘탈리티를 한 단계 올리고, 60분 전에 공격 카드를 써야 해요.');
     out.push(plan);
+    try { if (out.length > 4) { var hd = out[0], pl = out[out.length - 1], st0 = /^xG /.test(out[1] || '') ? out[1] : null, mid = out.slice(st0 ? 2 : 1, -1), PRI = [/경고|파울/, /체력|교체 카드/, /가장 낮아요/, /위협적/], rk = function (x) { for (var i = 0; i < PRI.length; i++) if (PRI[i].test(x)) return i; return PRI.length; };   // qa522e-v1: short enough for the panel, the toast and the overlay
+      mid = mid.map(function (x, i) { return { x: x, r: rk(x), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).slice(0, isOverlay ? 1 : 2).sort(function (a, b) { return a.i - b.i; }).map(function (o) { return o.x; });
+      out = [hd].concat(st0 && !isOverlay ? [st0] : [], mid, [pl]); } } catch (e) { }
     return { text: out.map(function (x, k) { return k ? coachVoice(x) : x; }).join('<br>'), chips: chips };
   }
   // v5.14: match advice. Every line is built from numbers the game itself shows during a match (score, clock, team stats,
