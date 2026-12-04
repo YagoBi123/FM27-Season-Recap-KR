@@ -15538,7 +15538,7 @@
       + '<div class="co-row"><label>월간 보고</label><div class="seg">' + [['1', '팝업 켜기'], ['0', '끄기']].map(function (o) { return '<button type="button" data-comonth="' + o[0] + '" class="' + ((monthPopOn() ? '1' : '0') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost small" data-moagain>📅 지난달 다시 보기</button><small class="co-hint">달이 바뀌면 지난달 훈련 · 유소년 보고</small></div>'
       + '</div>'
       + '<div class="co-sec"><h3>🎮 경기 중 FM 화면 위<small>야고비 프로그램에서만</small></h3>'
-      + '<div class="co-row"><label>비서 자막</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovcap="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().cap === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-capmove="1">✥ 자막 따로 옮기기</button><small class="co-hint">비서 말은 왼쪽 위 자막으로 따로 · Alt를 누른 채 끌어도 옮겨져요</small></div>'
+      + '<div class="co-row"><label>비서 자막</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovcapon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().cap === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-capmove="1">✥ 자막 따로 옮기기</button><small class="co-hint">비서 말은 왼쪽 위 자막으로 따로 · Alt를 누른 채 끌어도 옮겨져요</small></div>'
       + '<div class="co-row"><label>골 연출</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovgoal="' + (o[0] ? 1 : 0) + '" class="' + (gwOn() === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-goalmove="1">✥ 골 연출 옮기기</button><small class="co-hint">우리 골이 들어가면 3D 경기 화면 가운데에 4초 동안 · 장착한 스코어보드 스킨 모양 · 옮길 때는 FM 3D 경기 화면을 띄워 두면 실제와 같아요</small></div>'
       + '<div class="co-row"><label>자막 스타일</label><div class="seg">' + [['a', 'A 말풍선'], ['c', 'C 코너 카드'], ['line', '채팅 한 줄'], ['pin', '채팅창 고정']].map(function (o) { return '<button type="button" data-ovcap="' + o[0] + '" class="' + (ovCfg().capStyle === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">A는 FM 자막 바로 위 오른쪽, C는 오른쪽 위 카드, 채팅 한 줄은 채팅 모양 한 줄, 채팅창 고정은 팬 채팅 맨 위에 📌로 붙어 마지막 한마디가 계속 남아요</small></div>'
       + '<div class="co-row"><label>자막 사진 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcph="' + o[0] + '" class="' + (ovCfg().capPh === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
@@ -15618,7 +15618,7 @@
         close(); /* goal-move-v1 */ toast('✥', '견본을 띄웠어요', '게임 화면 위의 견본을 끌어서 옮기고 완료를 누르세요.', false); return;
       }
       var os = e.target.closest('[data-ovstack]');
-      var ocp = e.target.closest('[data-ovcap]'); if (ocp) { var ost = ocp; ovSet('capStyle', ost.getAttribute('data-ovcap')); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === ost); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
+      var ocp = e.target.closest('[data-ovcap]'); if (ocp) { var ost = ocp; ovSet('capStyle', ost.getAttribute('data-ovcap')); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === ost); }); capPvDraw(ov.querySelector('.co-cappv')); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (os) { ovSet('capStack', os.getAttribute('data-ovstack') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovstack]'), function (o) { o.classList.toggle('on', o === os); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
       var ozp = e.target.closest('[data-ovcph]'), ozf = e.target.closest('[data-ovcfs]');
       if (ozp) { ovSet('capPh', ozp.getAttribute('data-ovcph')); [].forEach.call(ov.querySelectorAll('[data-ovcph]'), function (o) { o.classList.toggle('on', o === ozp); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
@@ -15626,8 +15626,8 @@
       var og = e.target.closest('[data-ovgoal]');
       if (og) { ovSet('goal', og.getAttribute('data-ovgoal') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovgoal]'), function (o) { o.classList.toggle('on', o === og); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (e.target.closest('[data-goalmove]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 점선 상자를 하나씩 끌어서 옮기고 모두 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } var gk0 = loadJson('yagobi.ovgoal', {}) || {}; if (!hostMessage('goalfx:move:' + (gk0.fx >= 0 && gk0.fy >= 0 ? 'free:' + (+gk0.fx).toFixed(4) + ':' + (+gk0.fy).toFixed(4) : 'mid'))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 골 연출을 쓸 수 없어요.', false); return; } close(); /* goal-move-v1 */ toast('✥', '골 연출 견본을 띄웠어요', 'FM 3D 경기 화면을 띄워 두고 맞추면 실제 골 장면과 같은 자리예요 · 견본을 끌어서 옮기고 완료', false); return; }
-      var oc = e.target.closest('[data-ovcap]');
-      if (oc) { ovSet('cap', oc.getAttribute('data-ovcap') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === oc); }); try { overlayHostTick(state.data); } catch (er) { } return; }
+      var oc = e.target.closest('[data-ovcapon]');
+      if (oc) { ovSet('cap', oc.getAttribute('data-ovcapon') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovcapon]'), function (o) { o.classList.toggle('on', o === oc); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       var cat = e.target.closest('[data-capat]');
       if (cat) { saveJson('yagobi.ovcap', { at: cat.getAttribute('data-capat') }); [].forEach.call(ov.querySelectorAll('.co-spot'), function (o) { o.classList.toggle('on', o === cat); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (e.target.closest('[data-capmove]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 점선 상자를 하나씩 끌어서 옮기고 모두 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } if (!hostMessage('caption:move:' + capPlaceMsg())) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 자막을 쓸 수 없어요.', false); return; } close(); /* goal-move-v1 */ toast('✥', '자막 견본을 띄웠어요', '게임 화면 왼쪽 위의 견본을 끌어서 옮기고 완료를 누르세요.', false); return; }
@@ -15703,7 +15703,9 @@
     // v5.20: the goal pop-up's window (centre of the game screen by default; its spot is kept as yagobi.ovgoal / the layout editor's)
     var gk = loadJson('yagobi.ovgoal', {}) || {}, gwp = gk.fx >= 0 && gk.fx <= 1 && gk.fy >= 0 && gk.fy <= 1 ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid', gwant = gwOn() && m && m.live && !m.done ? 'goalfx:on:' + gwp : 'goalfx:off';
     if (gwant !== state.gwHost || (gwant !== 'goalfx:off' && Date.now() - (state.gwHostAt || 0) > 15000)) { state.gwHost = gwant; state.gwHostAt = Date.now(); hostMessage(gwant); }
-    var cw = c.cap && m && m.live && !m.done ? 'caption:on:' + capPlaceMsg() : 'caption:off';
+    // #166 (5.24.4): with "채팅창 고정" the line is drawn inside the fan chat, so the caption window is not opened at all
+    // (it used to stay up as an empty box on some PCs).
+    var cw = c.cap && m && m.live && !m.done && (state.ovMove || !capPinHost()) ? 'caption:on:' + capPlaceMsg() : 'caption:off';
     if (cw !== capSent || (cw !== 'caption:off' && Date.now() - (state.capOnAt || 0) > 15000)) { capSent = cw; state.capOnAt = Date.now(); hostMessage(cw); }
   }
   var capSent = '';
@@ -15714,7 +15716,9 @@
   // v5.18.8 (jacob: "위치가 조금씩 계속 움직이는거같아", picked A or C): the caption window hangs from a fixed corner, so a
   // longer or shorter line never moves it. A: its bottom-right corner just above FM's commentary bar; C: its top-right
   // corner under FM's top bar. Yagobi.exe grows the window away from that corner.
-  function capPlaceMsg() { if (!state.ovMove) return ovCfg().capStyle === 'c' ? 'pint:0.9860:0.0800' : 'pinb:0.9600:0.7350'; var at = capSpot(); if (at !== 'free' && at !== 'tl0') return at; var k = capCfg(); return k.fx != null ? 'free:' + k.fx.toFixed(4) + ':' + k.fy.toFixed(4) : 'free:0.0120:0.1300'; }
+  // #166 (5.24.4): a corner picked under 자막 위치, or a spot the caption was dragged to, is kept; the A/C anchors are
+  // only the default when nothing was picked.
+  function capPlaceMsg() { if (!state.ovMove && capSpot() === 'tl0') return ovCfg().capStyle === 'c' ? 'pint:0.9860:0.0800' : 'pinb:0.9600:0.7350'; var at = capSpot(); if (at !== 'free' && at !== 'tl0') return at; var k = capCfg(); return k.fx != null ? 'free:' + k.fx.toFixed(4) + ':' + k.fy.toFixed(4) : 'free:0.0120:0.1300'; }
   // v5.20 goal pop-up over the 3D match (jacob 2026-12-02 "골넣으면 3d경기화면 위로", "가운데에 나오게하고 움직일수있게"): a window of its
   // own ("?overlay=1&cap=1&goal=1"), colour-keyed like the caption, so it is drawn only in solid colours (no glow, no see-through).
   var isGoalW = isOverlay && /[?&]goal=1/.test(location.search);
