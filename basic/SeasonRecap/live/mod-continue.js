@@ -618,7 +618,7 @@
     var bad = xi.length === 11 ? xi.filter(hurt) : sq.filter(function (p) { return hurt(p) && (+p.starts || 0) >= 3; }); if (!bad.length) return '';
     var inXi = {}; xi.forEach(function (p) { inXi[p.name] = 1; });
     return '부상 선수: ' + bad.slice(0, 3).map(function (p) { var i = inj[p.name], alt = sq.filter(function (q) { return q !== p && q.pos === p.pos && !hurt(q) && !inXi[q.name]; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 2).map(function (q) { return ln(q.name); });
-      return ln(p.name) + (i && i.days != null ? '(' + i.days + '일)' : '') + (alt.length ? ' → ' + alt.join('/') : ''); }).join(', ') + '. 명단에서 빼고 계속을 눌러 주세요.';
+      return ln(p.name) + (i && i.days != null ? (i.days > 0 ? '(' + i.days + '일)' : '(복귀 임박)') : '') + (alt.length ? ' → ' + alt.join('/') : ''); }).join(', ') + '. 명단에서 빼고 계속을 눌러 주세요.';
   }
   // qa522-v1: the panel folds itself to the pill after a while (or on scroll), so it doesn't sit over the right column.
   function wtFold(stopFor, hot) {
