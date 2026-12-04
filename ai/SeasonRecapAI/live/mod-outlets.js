@@ -183,7 +183,11 @@
       'D|본지 기자 3명 중 2명 졸았다', 'D|무승부 소식에 동네 치킨집 매출 반토막', 'D|골대만 열심히 일했다',
       'L|{club} 팬들 단체로 한숨… 경기장 기온 2도 올라(목격담)', 'L|본지 긴급 진단: 이대로 괜찮나', 'L+big|감독실 불 꺼지지 않았다(목격자: 없음)', 'L|라커룸 2시간 침묵 (취재원: 청소 아저씨)']
   };
+  // other features can hand a paper its lead: localStorage 'yagobi.outlets.leads' = {list:[{date:'YYYY-MM-DD', outlet:'daily'|…|'any', head, src}]}
+  // (date = the match date; plain text; the newest one for that match and paper wins). Never needs this module to be loaded.
+  function leadFor(f, k) { try { var L = (JSON.parse(localStorage.getItem('yagobi.outlets.leads') || '{}') || {}).list || []; for (var i = L.length - 1; i >= 0; i--) { var x = L[i]; if (x && x.date === f.date && (x.outlet === k || x.outlet === 'any') && x.head) return String(x.head).slice(0, 60); } } catch (e) { } return null; }
   function hl(f, k) {
+    var own = leadFor(f, k); if (own) return esc(own);
     var P = picker(f, 'h' + k), list = H[k] || H.daily;
     if (k === 'pitch' && !tags(f).st) list = ['{sc}, 숫자로 다시 본 90분', '기록지로 읽는 {club}의 {sc}', '결과 뒤에 숨은 숫자들'];
     return fill(P(list), f);
@@ -394,7 +398,7 @@
 
   // ── the screen ──
   var CACHE = {}; // match id + paper → page html (pages are put together once per match)
-  function page(f, k) { var id = f.date + '|' + f.opp + '|' + f.gf + '-' + f.ga + '|' + k + '|' + (f.latest ? 1 : 0); if (CACHE[id]) return CACHE[id]; var h = ''; try { h = P[k](f); } catch (e) { try { Y.diag('outlets ' + k, e); } catch (e2) { } try { console.error('outlets ' + k + ': ' + (e && e.stack || e)); } catch (e3) { } h = '<p class="ol-note">이 지면을 만들지 못했어요.</p>'; } CACHE[id] = h; return h; }
+  function page(f, k) { var id = f.date + '|' + f.opp + '|' + f.gf + '-' + f.ga + '|' + k + '|' + (f.latest ? 1 : 0) + '|' + (leadFor(f, k) || ''); if (CACHE[id]) return CACHE[id]; var h = ''; try { h = P[k](f); } catch (e) { try { Y.diag('outlets ' + k, e); } catch (e2) { } try { console.error('outlets ' + k + ': ' + (e && e.stack || e)); } catch (e3) { } h = '<p class="ol-note">이 지면을 만들지 못했어요.</p>'; } CACHE[id] = h; return h; }
   function sheet(f, k, d) { var o = BY[k]; return '<div class="ol-sheet ol-s-' + k + '"><div class="ol-folio"><span>' + dateKo(f.date) + '</span><span>' + esc(outName(o, d)) + '</span><span>' + (k === 'offside' ? '▶ 영상' : '1면') + '</span></div>' + page(f, k) + '</div>'; }
   var ST = { idx: 0, pull: null };
   function render(d, v) {
@@ -547,5 +551,5 @@
     '@media (max-width:760px){.ol-offside header,.ol-ometa{flex-wrap:wrap}.ol-och{min-width:0;flex:1 1 200px}.ol-och span{white-space:normal}.ol-ocm .g{grid-template-columns:1fr}.ol-offside .tt{font-size:40px}.ol-ologo{font-size:22px}.ol-row{grid-template-columns:repeat(2,minmax(0,1fr))}.ol-sheet{padding:16px 14px}.ol-body,.ol-hbody{column-count:1}.ol-mast{grid-template-columns:1fr}.ol-ear{display:none}.ol-wrow{grid-template-columns:1fr}.ol-whistle h2{font-size:52px}.ol-kgs,.ol-ocm .g{grid-template-columns:1fr}}'
   ].join('\n');
 
-  Y.mods.outlets = { render: function (d, v) { render(d, v); }, outlets: OUT, facts: facts, headline: function (d, k, idx) { var f = facts(d, idx || 0); return f ? headline(f, k) : ''; } };
+  Y.mods.outlets = { render: function (d, v) { render(d, v); }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); return f ? headline(f, k) : ''; } };
 })();
