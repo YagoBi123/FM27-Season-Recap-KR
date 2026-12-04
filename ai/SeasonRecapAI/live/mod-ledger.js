@@ -32,6 +32,8 @@
   var PTS = { S: 4.5, A: 2.5, B: 0.5, C: -1.5, D: -3 }, DKG = { jackpot: 'S', hit: 'A', ok: 'B', miss: 'C', flop: 'D', wait: 'W' };
   function letter(p) { return p >= 4 ? 'S' : p >= 1.8 ? 'A' : p >= -0.8 ? 'B' : p >= -2.5 ? 'C' : 'D'; }
   function M(d, v) { return v > 0 ? H.moneyRaw(d, v) : '0'; }
+  // lg-unit-v1 (PC 12-04 '순지출 353274억 원'): a fee FM wrote in 원 ("12억 5,000만") is read back to the game's base unit, like the DLL's raw amounts M() expects
+  function FEE(d, t) { var v = H.gnMoney(t) || 0; if (!v || !/[원억만조]/.test(String(t))) return v; var mk = (d && d.market) || {}, raw = +mk.transferBudgetRaw || 0, sh = /원/.test(String(mk.transferBudget || '')) ? H.gnMoney(mk.transferBudget) : 0; return sh && raw ? v * raw / sh : 0; }
   function face(id, n) { try { return H.faceHtml(id, n, 'face', null); } catch (e) { return '<span class="initials">' + esc(String(n || '?').slice(0, 2)) + '</span>'; } }
   function win(t, sea) { var m = +String(t || '').slice(5, 7), y = +String(t || '').slice(0, 4); return !m ? (sea || '') : m >= 5 && m <= 9 ? y + ' 여름' : (m >= 10 ? y + 1 : y) + ' 겨울'; }
   function shortSea(s) { var m = String(s || '').match(/(\d{2})(\d{2})\D+(\d{2,4})/); return m ? m[2] + '/' + String(m[3]).slice(-2) : String(s || ''); }
@@ -45,7 +47,7 @@
     var B = []; try { B = H.byList(d); } catch (e) { }
     B.forEach(function (x) {
       var b = x.b, n = b.now || {}, k = cn(b.n), l = dk[k] || null; seen[k] = 1;
-      out.push({ t: 'in', k: 'in|' + k, n: cn(b.n), id: b.id, pos: n.ps ? H.posName(n.ps) : l && l.pos || '', ag: n.ag || l && l.age, fee: b.loan ? '임대' : b.free ? '자유 이적' : b.fee || '이적', amt: b.loan || b.free ? 0 : H.gnMoney(b.fee) || 0, date: b.date || l && l.date, sea: b.s, from: b.from, loan: !!b.loan, free: !!b.free, here: n.here !== false,
+      out.push({ t: 'in', k: 'in|' + k, n: cn(b.n), id: b.id, pos: n.ps ? H.posName(n.ps) : l && l.pos || '', ag: n.ag || l && l.age, fee: b.loan ? '임대' : b.free ? '자유 이적' : b.fee || '이적', amt: b.loan || b.free ? 0 : FEE(d, b.fee), date: b.date || l && l.date, sea: b.s, from: b.from, loan: !!b.loan, free: !!b.free, here: n.here !== false,
         gr: x.j.gr, pts: x.j.pts, badges: x.j.badges || [], share: x.j.share, ratio: x.j.r, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, tp: n.tp || 0, v1: n.v1, v2: n.v2 }, cp: b.cp || {}, snap: l && l.snap, seas: l && l.seas || {} });
     });
     Object.keys(dk).forEach(function (k) {
@@ -57,7 +59,7 @@
     var G = []; try { G = H.gnList(d); } catch (e) { }
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
-      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : H.gnMoney(e.fee) || 0, date: e.date, sea: e.s || '', to: n.c || e.to || '',
+      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
         tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.t || '지켜보는 중', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
