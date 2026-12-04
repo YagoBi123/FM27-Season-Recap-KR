@@ -382,13 +382,9 @@
   }
 
   // ── Arrival alerts: the paper the day before, the column after the match ──
-  // np-once-v1 (QA 4/17 렉섬: '칼럼 도착' and '전날판 도착' came ~19 times in turn): what was told is also kept in memory, so a
-  // save that does not stick (full storage) cannot bring the same notice back on every read.
-  var NPMEM = {};
   function tick(d) {
     if (!d || !d.club) return;
     var g = nextGame(d), K = Y.saveKey(d, 'npalert'), A = Y.loadJson(K, {}) || {}, ch = false;
-    if (NPMEM[K]) Object.keys(NPMEM[K]).forEach(function (k) { A[k] = 1; }); NPMEM[K] = A;
     document.body.classList.toggle('derby-week', !!(g && isDerby(d, g) && daysTo(d, g) != null && daysTo(d, g) >= 0 && daysTo(d, g) <= 7));
     if (g) { try { archive(d, g); } catch (e) { } }   // next major: 🗞 지난 호
     if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)]) { A['p' + gid(g)] = 1; ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(d); }); } }

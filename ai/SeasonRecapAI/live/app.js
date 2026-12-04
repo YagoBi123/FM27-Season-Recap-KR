@@ -2754,24 +2754,13 @@
   // v5.17.2: every kind of toast (the ordinary ones, the coach's, the newspaper's) goes in one stack, so none sit on top of another.
   function toastStack() { var t = $('toasts'); if (!t) { t = document.createElement('div'); t.id = 'toasts'; document.body.appendChild(t); } return t; }
   // toast-fold-v1 (jacob 12-04, 경기 뒤 알림 6개가 한꺼번에): the newest two notices stay open; older ones fold under one '+N개 더' pill.
-  // tf-dedup-v1 (QA 4/17 렉섬: the opened list held ~19 copies of two notices over half the screen and nothing folded it): the same
-  // notice is kept once (the newest), the stack holds 6, and the opened list folds on Esc, a click outside, 접기 or 모두 지우기.
-  function toastKey(c) { var b = c.querySelector('b'), p = c.querySelector('p, span'); return (b ? b.textContent : '') + '|' + (p ? p.textContent : ''); }
-  function toastFold() { try { var box = $('toasts'); if (!box) return; var all = [].filter.call(box.children, function (c) { return !c.classList.contains('tf-pill') && !c.classList.contains('tf-clr') && !c.classList.contains('out'); }), pill = box.querySelector('.tf-pill'), open = box.classList.contains('tf-open');
-    var seen = {}; for (var j = all.length - 1; j >= 0; j--) { var kk = toastKey(all[j]); if (kk !== '|' && seen[kk]) { all[j].remove(); all.splice(j, 1); } else seen[kk] = 1; }
-    while (all.length > 6) all.shift().remove();
-    var n = all.length - 1, clr = box.querySelector('.tf-clr'); // toast-one-v1: only the newest stays open
+  function toastFold() { try { var box = $('toasts'); if (!box) return; var all = [].filter.call(box.children, function (c) { return !c.classList.contains('tf-pill') && !c.classList.contains('out'); }), pill = box.querySelector('.tf-pill'), open = box.classList.contains('tf-open'), n = all.length - 1; // toast-one-v1: only the newest stays open
     all.forEach(function (c, i) { c.classList.toggle('tf-hide', !open && i < n); });
-    if (n < 1) { if (pill) pill.remove(); if (clr) clr.remove(); box.classList.remove('tf-open'); return; }
-    if (open && !clr) { clr = document.createElement('button'); clr.type = 'button'; clr.className = 'tf-clr'; clr.textContent = '모두 지우기'; clr.onclick = function (e) { e.stopPropagation(); [].slice.call(box.children).forEach(function (c) { if (!c.classList.contains('tf-pill') && !c.classList.contains('tf-clr')) c.remove(); }); box.classList.remove('tf-open'); toastFold(); }; }
-    if (open && clr && clr.previousSibling !== pill) box.insertBefore(clr, pill.nextSibling || null); if (!open && clr) clr.remove();
+    if (n < 1) { if (pill) pill.remove(); box.classList.remove('tf-open'); return; }
     if (!pill) { pill = document.createElement('button'); pill.type = 'button'; pill.className = 'tf-pill'; pill.onclick = function (e) { e.stopPropagation(); box.classList.toggle('tf-open'); toastFold(); }; }
     if (box.firstChild !== pill) box.insertBefore(pill, box.firstChild);
     var h = open ? '접기 ▾' : '🔔 알림 ' + n + '개 더'; if (pill.textContent !== h) pill.textContent = h; } catch (e) { } }
   try { new MutationObserver(function () { toastFold(); }).observe(toastStack(), { childList: true }); } catch (e) { }
-  function toastShut() { var box = $('toasts'); if (!box || !box.classList.contains('tf-open')) return false; box.classList.remove('tf-open'); toastFold(); return true; }
-  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !e.shiftKey && toastShut()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  document.addEventListener('pointerdown', function (e) { var box = $('toasts'); if (box && box.classList.contains('tf-open') && !box.contains(e.target)) toastShut(); }, true);
   function toast(icon, title, text, view) {
     try { if (window.YG && window.YG.onNote) window.YG.onNote(icon, title, text, view === false ? '' : (view || toastView(title, text))); } catch (e) { }   // qol-v1: 🔔 알림함 keeps every notice
     if (!toastOn(view)) return;
@@ -16611,20 +16600,10 @@
   function gmStallTick() {
     var d = state.data, m = d && d.liveMatch && d.liveMatch.match, now = Date.now(), G = state.gmStall || (state.gmStall = {});
     var p = !!(m && m.live && !m.done && gmPaused(d)); if (!p) state.gmMine = false;
-    if (!p || gmBreak(d) || state.gmMine) { G.at = 0; G.told = 0; G.hid = 0; gmWaitBar(false); return; }
+    if (!p || gmBreak(d) || state.gmMine) { G.at = 0; G.told = 0; return; }
     if (!G.at) { G.at = now; return; }
-    if (now - G.at < 12000) return; if (!G.hid) gmWaitBar(true);
-    if (G.told) return; G.told = 1;
+    if (G.told || now - G.at < 12000) return; G.told = 1;
     try { toast('⏸', 'FM이 멈춰 있어요', 'FM 화면에 확인 창(예/아니요)이나 고를 것이 떠 있을 수 있어요 · FM에서 답하면 경기가 이어져요'); } catch (e) { }
-  }
-  // fm-wait-v2 (QA 4/17 렉섬 78': after a shout and a goal FM asked '조정 확정 · 이번 득점 이후에도 조정을 적용?' and sat 2+ min; the one
-  // toast was buried under other notices): while FM stays stopped a bar sits at the top until play goes on. It only shows; FM is not touched.
-  function gmWaitBar(on) {
-    var b = $('gm-wait'); if (!on) { if (b) b.remove(); return; } if (b || isOverlay) return;
-    b = document.createElement('div'); b.id = 'gm-wait'; b.setAttribute('role', 'status');
-    b.innerHTML = '<b>⏸ FM이 대답을 기다려요</b><span>FM 화면의 확인 창(예: \'조정 확정\' 예/아니요)에 답하면 경기가 이어져요</span><button type="button" data-gmwfm="1">FM 열기</button><button type="button" class="x" aria-label="닫기">✕</button>';
-    b.addEventListener('click', function (e) { if (e.target.closest('.x')) { (state.gmStall || {}).hid = 1; b.remove(); return; } if (e.target.closest('[data-gmwfm]')) { try { if (window.YG && YG.fmFront) YG.fmFront(); else window.chrome.webview.postMessage('pop:fm'); } catch (er) { } } });
-    document.body.appendChild(b);
   }
   function gmPauseSync() {
     if (state.view !== 'game' || (state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500)) return;
