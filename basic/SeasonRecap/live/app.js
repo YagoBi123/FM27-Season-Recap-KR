@@ -15535,6 +15535,9 @@
     if (min - at >= 12) return true;
     return k === 'press' && sw != null && sw >= (cur.pressV || 0) + 0.5 && min - at >= 6;
   }
+  // qa522x-v1: a still clock is not full time while extra time can still come (ET breaks, end of 90' in a level cup tie)
+  function coEtAhead(m, min, us, ts) { var per = String(m.period || ''), cup = /컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''));
+    return (/extra|연장/i.test(per) && min < 120) || (cup && us === ts && min < 121); }
   function coachMatchTick(d) {
     var m = d && d.liveMatch && d.liveMatch.match, P = state.coPrev, c = coachCfg();
     if (!m || !m.live || m.done) { state.coPrev = null; return null; }
@@ -15545,7 +15548,7 @@
     // Penalty shoot-out (or the wait after the final whistle): nothing left to advise on. Known from the game's own
     // shoot-out kicks (types 7 and 8), or from a clock that has stood still past the 90th minute.
     var ck = String(m.time || '') + '|' + us + '-' + ts + (m.replay === 'True' ? '|r' + Date.now() : ''); if (cur.ckT !== ck) { cur.ckT = ck; cur.ckAt = Date.now(); }   // qa522b-v1: a goal or a replay holds the clock, that is not full time
-    var over = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || (min >= 90 && Date.now() - (cur.ckAt || 0) > 20000) || /^FullTime$/i.test(String(m.period || ''));   // qa522i-v1: FM says full time
+    var over = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || (min >= 90 && Date.now() - (cur.ckAt || 0) > 20000 && !coEtAhead(m, min, us, ts)) || /^FullTime$/i.test(String(m.period || ''));   // qa522i-v1: FM says full time
     if (over) { if (!cur.over) { try { advTrack(d, m, mh, min, us, ts, true); } catch (e) { } try { coCardMake(d, m, mh, us, ts, ux, tx); } catch (e) { diagNote('card ' + e); } } cur.tips = []; cur.over = true; cur.min = Math.max(cur.min, min); cur.us = us; cur.ts = ts; return null; }
     cur.over = false;
     try { advTrack(d, m, mh, min, us, ts, false); } catch (e) { }
