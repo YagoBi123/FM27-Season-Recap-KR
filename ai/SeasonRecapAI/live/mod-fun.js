@@ -19,7 +19,12 @@
   function key(d) { return Y.careerKey(d, 'fun'); }
   var STC = { k: '', s: null };
   function store(d) { var k = key(d); if (STC.k === k && STC.s) return STC.s; var s = Y.loadJson(k, null); if (!s || typeof s !== 'object') s = {}; s.bingo = s.bingo || {}; s.derby = s.derby || {}; s.mcard = s.mcard || { seasons: {} }; s.today = s.today || {}; STC.k = k; STC.s = s; return s; }
-  function save(d) { try { Y.saveJson(key(d), store(d)); } catch (e) { } }
+  var REV = 0;
+  function save(d) { REV++; try { Y.saveJson(key(d), store(d)); } catch (e) { } }
+  // idle cost (perf gate 12-04): a dashboard piece is drawn again only when the day, the last result or our own store changed
+  var MEMO = {};
+  function dkey(d) { var r = (d.recent || [])[0]; return [d.club, d.gameDate, r ? r.date + r.res : '', (d.status || {}).played, REV, W ? 1 : 0].join('|'); }
+  function mm(name, fn, ex) { return function () { var a = arguments, d = a[0]; if (!d) return fn.apply(null, a); var k = dkey(d) + '|' + (ex ? ex(a) : ''), M = MEMO[name]; if (M && M.k === k) return M.h; var h = fn.apply(null, a); MEMO[name] = { k: k, h: h }; return h; }; }
   function dt(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : NaN; }
   function days(a, b) { return Math.round((dt(b) - dt(a)) / 864e5); }
   function ymdKo(s) { var p = String(s || '').split('-'); return p.length === 3 ? p[0] + '년 ' + (+p[1]) + '월 ' + (+p[2]) + '일' : esc(s || ''); }
@@ -755,10 +760,11 @@
   }, true);
   function tick(d) {
     if (!d || !d.club) return; if (Y.matchOn && Y.matchOn()) return;   // never during a match
+    var tk = dkey(d); if (ST.tk === tk && Date.now() - (ST.tt || 0) < 120000) return; ST.tk = tk; ST.tt = Date.now();
     STC.k = ''; // re-read the store (another window may have written)
     var go = function () { try { tdPick(d); } catch (e) { Y.diag('fun.today', e); } try { bgPay(d); } catch (e) { Y.diag('fun.bingo', e); } try { dwTick(d); } catch (e) { Y.diag('fun.derby', e); } try { mcSnap(d); } catch (e) { Y.diag('fun.mcard', e); } try { setsTick(d); } catch (e) { Y.diag('fun.sets', e); } try { retTick(d); } catch (e) { Y.diag('fun.ret', e); } try { paradeTick(d); } catch (e) { Y.diag('fun.parade', e); } };
     if (W) go(); else words(go);
   }
   function top(d) { var h = ''; try { h += dwAfter(d); } catch (e) { Y.diag('fun.after', e); } try { h += retStrip(d); } catch (e) { Y.diag('fun.ret', e); } try { h += tdStrip(d); } catch (e) { Y.diag('fun.strip', e); } return h; }
-  Y.mods.fun = { tick: tick, top: pw(top), bingoCard: pw(bgCard), bingo: pw(bgView), derby: pw(dwBoard), mcard: pw(mcView), today: tdPop, sets: setsView, parade: parade, wall: paradeWall, retired: function (d) { var S = store(d); return (S.ret && S.ret.done) || {}; } };
+  Y.mods.fun = { tick: tick, top: pw(mm('top', top)), bingoCard: pw(mm('bgc', bgCard)), bingo: pw(bgView), derby: pw(mm('dw', dwBoard, function (a) { var g = a[1] && a[1].g; return g ? g.date + g.opp : ''; })), mcard: pw(mcView), today: tdPop, sets: setsView, parade: parade, wall: paradeWall, retired: function (d) { var S = store(d); return (S.ret && S.ret.done) || {}; } };
 })();
