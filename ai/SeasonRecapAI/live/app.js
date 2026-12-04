@@ -3919,7 +3919,9 @@
         $('refresh').parentNode.insertBefore(chip, $('refresh'));
       }
       var dismissed = null; try { dismissed = localStorage.getItem('motta.update.later'); } catch (e) { }
-      if (u.available && !state.updateShown && dismissed !== u.latest) { state.updateShown = true; showUpdate(u); }
+      // upd-live-v1: never pop the install window over a match in play (QA 12-05 링컨전); the chip stays, the window opens after full time
+      var inPlay = false; try { var lm = state.data && state.data.liveMatch && state.data.liveMatch.match; inPlay = !!(lm && lm.live && !lm.done); } catch (e) { }
+      if (u.available && !state.updateShown && dismissed !== u.latest && !inPlay) { state.updateShown = true; showUpdate(u); }
     }).catch(function () { });
   }
 
