@@ -19,6 +19,7 @@ namespace Yagobi
         public string ZipUrl;
         public string Error;
         public bool Newer;
+        public bool TestBuild;   // test-build-v1: a PC test kit carries test-build.txt next to the mod DLL → no update notices
 
         public string EditionKo { get { return Edition == "AI" ? "AI판" : "기본판"; } }
     }
@@ -53,6 +54,8 @@ namespace Yagobi
         }
 
         /// <summary>Which edition is installed in the game folder, and its version ("5.8.10").</summary>
+        internal static bool TestBuildDll;
+
         public static bool Installed(string gameDir, out bool ai, out string version)
         {
             ai = false;
@@ -65,6 +68,7 @@ namespace Yagobi
                 if (File.Exists(aiDll)) { dll = aiDll; ai = true; }
                 else if (File.Exists(basicDll)) dll = basicDll;
                 if (dll == null) return false;
+                TestBuildDll = File.Exists(Path.Combine(Path.GetDirectoryName(dll), "test-build.txt"));
                 try
                 {
                     string text = FileVersionInfo.GetVersionInfo(dll).FileVersion;
@@ -124,6 +128,8 @@ namespace Yagobi
                 info.ZipUrl = url;
                 Version current;
                 info.Newer = installed == null || !Version.TryParse(installed, out current) || best > Three(current);
+                info.TestBuild = TestBuildDll;
+                if (info.TestBuild) info.Newer = false;
             }
             catch (Exception e)
             {
