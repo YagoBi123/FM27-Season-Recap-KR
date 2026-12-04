@@ -209,7 +209,7 @@
           S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
           // qs-done-v1 (PC 12-04 스완지: a half-time sub went into FM but the match list kept the man taken off as if on): what we sent is known,
           // so the 지금 평점 rows, the 교체 체크, the half-time 비서 and the timeline take it as done (FM's own minutes win once it gives them).
-          try { var cm = S.ctx && S.ctx.m, mn = S.ctx && S.ctx.min, tm0 = String(cm && cm.time || ''), tt = mn == null ? null : /^(45|90|105):00/.test(tm0) ? mn + 1 : mn, mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
+          try { var cm = S.ctx && S.ctx.m, Ys = Y.state || {}, ff = Ys.fmFl && Date.now() - (Ys.fmFlAt || 0) < 4000 && Ys.fmFl.t ? String(Ys.fmFl.t) : '', tm0 = ff || String(cm && cm.time || ''), mn = parseInt(tm0, 10); if (isNaN(mn)) mn = S.ctx && S.ctx.min; /* qs-done-v2: the clock from the fast flags (the 20 s read said 34' for a sub at 36:24) */ var tt = mn == null ? null : /^(45|90|105):00/.test(tm0) ? mn + 1 : mn, mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
             var QD = Y.state._qsDone && Y.state._qsDone.k === mk ? Y.state._qsDone : (Y.state._qsDone = { k: mk, l: [] }); pairs.forEach(function (p) { QD.l.push({ out: p.out, in: p.in, t: tt }); }); } catch (e) { }
           try { Y.toast('🔁', '교체 준비 완료', t); } catch (e) { }
         } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 /.test(l); }).join(' · ') || st || '응답 없음') };
