@@ -592,7 +592,7 @@
     var busy = WT.fm && WT.fm.processing;
     // date-sync-v1 (idle QA 12-04: top bar 10.20 while FM and this panel said 10/23): FM moved on but the dashboard's own read did not.
     // Once FM is not busy, ask for one read (at most every 60 s), so the dates, the 이적 장부 and the D-DAY lines catch up.
-    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (!busy && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 60000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); } } catch (e) { }
+    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (!busy && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 60000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); try { if (Y.state) Y.state.seenVersion = 0; } catch (e2) { } }   /* PC p154: a read FM had already published sat unseen until F5: take the newest on the next poll too */ } catch (e) { }
     if (WT.shown && WT.ibWant && !busy && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
     // Quiet for 3 minutes and FM not working: it goes away by itself.
     var waits = WT.fm && WT.fm.state && !/^(CanContinue|Processing|Waiting|Saving)$/.test(WT.fm.state);

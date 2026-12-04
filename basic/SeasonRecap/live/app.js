@@ -16101,8 +16101,8 @@
   }
   // Scorers under each team's name, as on a broadcast scoreboard: "⚽ James 24' 54'" (assists in the tooltip).
   function mcScorers(m, ev, home) {
-    var goals = (ev || []).filter(function (e) { return e.k === 'goal' && !!e.home === !!home; }).sort(function (a, b) { return (a.t || 0) - (b.t || 0); }), cnt = {}, anon = [], L = [];
-    goals.forEach(function (e) { if (e.who && !e.og) cnt[e.who] = (cnt[e.who] || 0) + 1; else if (!e.who) anon.push(e); L.push({ t: e.t, who: e.who, ast: e.ast, og: e.og, pen: e.pen }); });
+    var goals = (ev || []).filter(function (e) { return e.k === 'goal' && !!e.home === !!home; }).sort(function (a, b) { return (a.t == null ? 0 : mcEvOrd(a)) - (b.t == null ? 0 : mcEvOrd(b)); }), cnt = {}, anon = [], L = [];
+    goals.forEach(function (e) { if (e.who && !e.og) cnt[e.who] = (cnt[e.who] || 0) + 1; else if (!e.who) anon.push(e); L.push({ t: e.t, tx: e.tx, who: e.who, ast: e.ast, og: e.og, pen: e.pen }); });
     // Goals from before we started watching have no event: the players' own goal counts still name the scorers.
     var cand = []; ((home ? m.hMen : m.aMen) || []).forEach(function (p) { var g = p && p.goals | 0; for (var k = cnt[p.name] || 0; k < g; k++) cand.push(p.name); });
     var anonL = L.filter(function (x) { return !x.who; });
@@ -16216,7 +16216,7 @@
     if (!e) return '<div class="sbx-lt add"><i>⏱</i><b>추가 시간</b><span>+' + esc(it.add) + '분</span></div>';
     var side = e.home ? 'h' : 'a', team = e.home ? m.home : m.away, logo = mcLogo(e.home ? m.homeLogo : m.awayLogo, team);
     var k = e.k === 'goal' ? ['⚽', '골'] : e.k === 'red' ? ['🟥', '퇴장'] : e.k === 'sub' ? ['🔁', '교체'] : ['🟨', '경고'];
-    return '<div class="sbx-lt ' + side + ' k-' + esc(e.k || '') + '">' + logo + '<i>' + k[0] + '</i><b>' + k[1] + '</b><span>' + esc(e.who ? cleanName(e.who) : team) + (e.ast ? ' <small>👟 ' + esc(lastName(e.ast)) + '</small>' : '') + '</span>' + (e.t != null ? '<em>' + e.t + "'</em>" : '') + '</div>';
+    return '<div class="sbx-lt ' + side + ' k-' + esc(e.k || '') + '">' + logo + '<i>' + k[0] + '</i><b>' + k[1] + '</b><span>' + esc(e.who ? cleanName(e.who) : team) + (e.ast ? ' <small>👟 ' + esc(lastName(e.ast)) + '</small>' : '') + '</span>' + (e.t != null ? '<em>' + mcEvH(e) + "'</em>" : '') + '</div>';
   }
   // One stat line under the board that changes every five seconds (possession, on target, corners, xG, shots).
   function sbxStat(m) {
@@ -16298,10 +16298,10 @@
     var ic = function (e) { return e.k === 'goal' ? '<i class="ic g">⚽</i>' : e.k === 'sub' ? '<i class="ic s"><u></u><u></u></i>' : '<i class="ic c ' + (e.k === 'red' ? 'r' : 'y') + '"></i>'; };
     var tip = function (e) { return (e.t != null ? mcEvT(e) + "' " : '') + kName[e.k] + ' · ' + cleanName(e.who || (e.home ? m.home : m.away)) + (e.k === 'sub' && e.out ? ' ↔ ' + cleanName(e.out) : '') + (e.sc ? ' (' + e.sc + ')' : ''); };
     var marks = E.filter(function (e) { return e.t != null; }).slice().reverse().map(function (e) {
-      return '<span class="mk k-' + e.k + ((!!e.home === mh) ? ' us' : ' th') + '" style="left:' + pct(e.t) + '%" title="' + esc(tip(e)) + '">' + (e.k === 'goal' ? '<b>' + e.t + "'</b>" : '') + '</span>';
+      return '<span class="mk k-' + e.k + ((!!e.home === mh) ? ' us' : ' th') + '" style="left:' + pct(e.t) + '%" title="' + esc(tip(e)) + '">' + (e.k === 'goal' ? '<b>' + mcEvH(e) + "'</b>" : '') + '</span>';
     }).join('');
     var track = '<div class="htl-trk" style="--now:' + (min != null ? pct(min) : 0) + '%"><u></u><i class="fill"></i><em class="ht" style="left:' + pct(45) + '%"></em>' + marks + (min != null ? '<i class="now"></i>' : '')
-      + '<small><span>0\'</span><span style="left:' + pct(45) + '%">HT</span><span>' + span + '\'</span></small></div>';
+      + '<small><span>0\'</span><span style="left:' + pct(45) + '%">HT</span><span>' + (span > 90 ? '90+' + (span - 90) : span) + '\'</span></small></div>';
     // the newest event flashes once when it arrives (the board redraws every second, so only for the first moments)
     var top = E[0], tk = top ? top.k + (top.t == null ? '' : top.t) + (top.who || '') + (top.sc || '') : '';
     if (tk !== h.tk) { if (h.tk != null && tk) h.nw = Date.now(); h.tk = tk; }
