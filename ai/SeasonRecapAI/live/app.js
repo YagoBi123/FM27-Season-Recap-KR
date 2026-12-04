@@ -14794,7 +14794,7 @@
   COACH_LINES.varthem = { calm: ['VAR로 상대 골이 취소됐어요. {us}-{ts}. 다시 집중해요.', '살았어요, 상대 골 취소예요. {us}-{ts}. 같은 장면 다시 안 나오게 해요.'], cheer: ['휴, 상대 골 취소됐어! 😮‍💨 {us}-{ts}. 이번엔 진짜 집중하자!', '살았다! VAR로 상대 골 취소야. {us}-{ts}. 방금 그 자리 꼭 막자!'], busan: ['휴, 살았다. VAR가 살맀네. {us}-{ts}. 정신 차리라!'], vet: ['운이 따랐어. {us}-{ts}. 같은 실수는 두 번 하지 말게.'], fire: ['살았어요! {us}-{ts}. 이번엔 진짜 막아야 해요!'], cold: ['VAR 판독으로 상대 득점 취소. 현재 {us}-{ts}.'], short: ['상대 골 VAR 취소. {us}-{ts}.'], caster: ['VAR! 상대의 골이 취소됩니다! {us}-{ts}!'] };
   function coachLine(kind, x, seed) { var L = COACH_LINES[kind], t = L && (L[coachCfg().tone] || L.calm); if (!t) return ''; if (Array.isArray(t)) t = t[Math.abs(seed != null ? seed : Math.floor(Date.now() / 36e5)) % t.length]; return emoTrim(coachFill(t, x)); }
   function coachBox(text, when, chips, cls) {
-    return '<div class="co-box ' + (cls || '') + '">' + coachAv() + '<div class="co-b"><b>' + esc(coachName()) + (when ? '<small>' + esc(when) + '</small>' : '') + '</b><p>' + text + '</p>'
+    return '<div class="co-box ' + (cls || '') + '">' + coachAv() + '<div class="co-b"><b>' + esc(coachName()) + (when ? '<small>' + esc(when) + '</small>' : '') + '</b><p' + (/^<span class="ht-hd"/.test(String(text)) ? ' class="co-htp"' : '') + '>' + text + '</p>'
       + ((chips || []).length ? '<div class="co-chips">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '') + '</div></div>';
   }
   // Half-time: the first half in a few sentences, from the game's numbers.
@@ -14831,6 +14831,14 @@
     try { if (out.length > 4) { var hd = out[0], pl = out[out.length - 1], st0 = /^xG /.test(out[1] || '') ? out[1] : null, mid = out.slice(st0 ? 2 : 1, -1), PRI = [/경고|파울/, /체력|교체 카드/, /가장 낮아요/, /위협적/], rk = function (x) { for (var i = 0; i < PRI.length; i++) if (PRI[i].test(x)) return i; return PRI.length; };   // qa522e-v1: short enough for the panel, the toast and the overlay
       mid = mid.map(function (x, i) { return { x: x, r: rk(x), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).slice(0, isOverlay ? 1 : 2).sort(function (a, b) { return a.i - b.i; }).map(function (o) { return o.x; });
       out = [hd].concat(st0 && !isOverlay ? [st0] : [], mid, [pl]); } } catch (e) { }
+    try { var hH = out[0], hS = null, hP = null, hM = [];   // qa522f-v1: headline, stat chips, icon rows, plan box
+      out.slice(1).forEach(function (x) { if (!hS && /^xG /.test(x)) hS = x; else if (/^후반 계획: /.test(x)) hP = x.replace(/^후반 계획: /, ''); else hM.push(x); });
+      var hK = function (lab, a, b) { return '<span class="ht-k"><i>' + lab + '</i><b>' + a + '</b>' + (b != null ? '<u>:</u><b>' + b + '</b>' : '') + '</span>'; }, hst = '';
+      if (hS) { var mx = hS.match(/xG ([\d.]+) 대 ([\d.]+)/), ms = hS.match(/슈팅 (\d+) 대 (\d+)/), mp = hS.match(/점유율 (\d+)%/); hst = (mx ? hK('xG', mx[1], mx[2]) : '') + (ms ? hK('슈팅', ms[1], ms[2]) : '') + (mp ? hK('점유', mp[1] + '%') : ''); }
+      var hIc = function (x) { return /경고|파울/.test(x) ? '🟨' : /체력|교체 카드/.test(x) ? '🔋' : /가장 낮아요/.test(x) ? '📉' : /위협적/.test(x) ? '⚠️' : /제일 좋아요/.test(x) ? '⭐' : /일 뒤에|남았어요/.test(x) ? '📅' : /선수단 반응/.test(x) ? '🗣️' : '•'; };
+      return { text: '<span class="ht-hd">' + hH + ' </span>' + (hst ? '<span class="ht-st">' + hst + ' </span>' : '')
+        + hM.map(function (x) { return '<span class="ht-pt"><em class="ht-ic">' + hIc(x) + '</em><span>' + coachVoice(x) + ' </span></span>'; }).join('')
+        + (hP ? '<span class="ht-pl"><i>후반 계획</i>' + coachVoice(hP) + '</span>' : ''), chips: [] }; } catch (e) { }   // the rows already say what the chips said
     return { text: out.map(function (x, k) { return k ? coachVoice(x) : x; }).join('<br>'), chips: chips };
   }
   // v5.14: match advice. Every line is built from numbers the game itself shows during a match (score, clock, team stats,
