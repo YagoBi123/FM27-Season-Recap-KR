@@ -547,7 +547,7 @@
     P.xg = s.xg || 0; P.oxg = s.oxg || 0;
     // half-time, second half, the last ten minutes
     var HV = Y.mcHalf ? Y.mcHalf(m) : (s.min >= 46 && !s.paused ? '2h' : s.min >= 45 && s.paused ? 'ht' : '1h');   // half-v1: FM's half-time, not any pause after 45'
-    if (!C.seen.half && s.min >= 45 && s.min <= 55 && HV === 'ht') { C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); poll(4000); }
+    if (!C.seen.half && s.min >= 45 && s.min <= 55 && HV === 'ht') { try { aiHt(d, m, mh, s); } catch (eH) { } C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); poll(4000); }
     if (C.seen.half && !C.seen.half2 && HV === '2h' && !s.paused) { C.seen.half2 = 1; C.q = C.q.filter(function (j) { return j.sit !== 'half'; }); sys('mod', MODL.half2[0], {}, 0); burst('half2', {}, rint(3, 5), 5000); }
     if (!C.seen.late && s.min >= 80 && Math.abs(lead) <= 1) { C.seen.late = 1; burst('late', {}, rint(4, 6), 8000); if (chance(0.6)) staffSay('bj', 'late', {}, 3000); }
     if (s.poss != null && s.min >= 20) {
@@ -931,7 +931,30 @@
     var id = aiKey(nx.date, nx.opp); if (A.get(d, id)) return;
     A.ask(d, id, aiTask(nx.opp, !!nx.home, shortName(Y.myTeamName ? Y.myTeamName(d) : d.club)), '[다음 경기] ' + nx.date + ' vs ' + nx.opp + ' · ' + (nx.comp || ''), '💬 팬 채팅 대사');
   }
+  // ht-ai-v1 (패치 ③ C5): AI 강도 '풍부' only. At half-time ask the person's AI once more, with the first half in it
+  // (score, scorers, xG, shots, cards), for the second half's lines. One request a match; the answer replaces those
+  // moments' lines when it arrives (before it, the pre-match lines or the built-in ones keep running). No frame work.
+  var SITS_HT = ['half2', 'goal', 'conc', 'late', 'ftW', 'ftL', 'idle'];
+  function aiHt(d, m, mh, s) {
+    var A = aiApi(d); if (!A || !C || C.aiHtId || !d.gameDate) return; if (Y.aiFeat && !Y.aiFeat('chat', d)) return;
+    var L = Y.aiLevel ? Y.aiLevel(d) : null; if (!L || L.lv !== 'rich') return;
+    var id = aiKey(m.date || d.gameDate, mh ? m.away : m.home) + '.ht'; C.aiHtId = id; if (A.get(d, id)) return;
+    var opp = mh ? m.away : m.home, inc = function (L0) { return (L0 || []).filter(function (x) { return String(x.type) === '1' && x.p; }).map(function (x) { return last(x.p) + ' ' + x.time + "'"; }).join(', '); };
+    var ours = inc(mh ? m.hInc : m.aInc), theirs = inc(mh ? m.aInc : m.hInc), cards = (s.men || []).filter(function (p) { return p.yellow || p.red; }).map(function (p) { return last(p.name) + (p.red ? '(퇴장)' : '(경고)'); }).join(', ');
+    var task = aiTask(opp, mh, C.ctx.cs).replace('상황: kick(경기 시작), goal(우리 골), conc(우리 실점), half(하프타임), late(막판 접전), ftW(승리 종료), ftL(패배 종료), idle(평소 잡담).',
+      '지금은 하프타임이고, 아래 전반 내용을 보고 후반에 쓸 대사를 써. 전반 득점자·점수·흐름을 대사에 자연스럽게 녹여.\n상황: half2(후반 시작), goal(우리 골), conc(우리 실점), late(막판 접전), ftW(승리 종료), ftL(패배 종료), idle(평소 잡담).')
+      .replace(/"kick":\[\.\.\],"goal":\[\.\.\],"conc":\[\.\.\],"half":\[\.\.\],/, '"half2":[..],"goal":[..],"conc":[..],');
+    A.ask(d, id, task, '[전반 종료] ' + (m.home || '') + ' ' + (m.hs || 0) + ' - ' + (m['as'] || 0) + ' ' + (m.away || '') + ' · ' + (m.comp || '')
+      + '\n[우리 골] ' + (ours || '없음') + '\n[상대 골] ' + (theirs || '없음') + '\n[xG] 우리 ' + (s.xg != null ? s.xg.toFixed(2) : '?') + ' · 상대 ' + (s.oxg != null ? s.oxg.toFixed(2) : '?') + ' · 슈팅 ' + (s.sh || 0) + ' : ' + (s.osh || 0) + (cards ? '\n[카드] ' + cards : ''), '💬 하프타임 팬 채팅');
+  }
+  function aiHtLoad(d) {
+    if (!C.aiHtId || C.aiHtOk || Date.now() - (C.aiHtAt || 0) < 8000) return; C.aiHtAt = Date.now(); var A = aiApi(d); if (!A) return; var g = A.get(d, C.aiHtId); if (!g || !g.o || !g.o.lines) return;
+    var n = 0, out = C.ai ? C.ai : {}; Object.keys(g.o.lines).forEach(function (per) { if (!PER[per]) return; var P = g.o.lines[per] || {}; out[per] = out[per] || {};
+      SITS_HT.forEach(function (sit) { var a = (Array.isArray(P[sit]) ? P[sit] : []).map(function (t) { return String(t || '').trim(); }).filter(function (t) { return t.length >= 2 && t.length <= 60; }).slice(0, 8); if (a.length) { out[per][sit] = a; n += a.length; } }); });
+    C.aiHtOk = 1; if (n >= 10) C.ai = out;
+  }
   function aiLoad(d) {
+    try { aiHtLoad(d); } catch (e) { }
     if (C.ai || !C.aiId) return; var A = aiApi(d); if (!A) return; var g = A.get(d, C.aiId); if (!g || !g.o || !g.o.lines) return;
     var out = {}, n = 0; Object.keys(g.o.lines).forEach(function (per) { if (!PER[per]) return; var P = g.o.lines[per] || {}; out[per] = {};
       SITS_AI.forEach(function (sit) { var a = (Array.isArray(P[sit]) ? P[sit] : []).map(function (t) { return String(t || '').trim(); }).filter(function (t) { return t.length >= 2 && t.length <= 60; }).slice(0, 8); if (a.length) { out[per][sit] = a; n += a.length; } }); });
