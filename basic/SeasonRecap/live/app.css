@@ -10486,5 +10486,57 @@ html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="ligh
 /* next major: 상대 전적 table — .h2h (the flex row of the next-match card) was also turning the table into a flex box */
 table.h2h { display: table; width: 100%; margin-top: 4px; }
 table.h2h tr.in-opp { cursor: pointer; } table.h2h tr.in-opp:hover td:first-child b { text-decoration: underline; }
+
+/* next major Data Lab: 3 tabs + 📷 image save on every card */
+.lab-tabs { display: flex; width: max-content; margin: 0 0 12px; }
+.lab-tabs button { padding: 8px 16px; font-size: 13.5px; cursor: pointer; }
+.lab-tabs button.on { background: var(--acc); color: #fff; }
+.lab-snap { margin-left: auto; float: right; width: 26px; height: 24px; border-radius: 7px; border: 1px solid var(--line); background: var(--soft, rgba(255,255,255,.04)); font-size: 12px; line-height: 1; cursor: pointer; opacity: .55; }
+.lab-snap:hover, .lc-snap:hover { opacity: 1; }
+.lc-snap { position: absolute; top: 10px; right: 44px; z-index: 2; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.25); font-size: 13px; cursor: pointer; opacity: .55; }
+.lab-quad .lab-snap { display: none; }
+#view-lab .lab-wheel { max-width: 560px; }
+#view-lab .ld-row { padding: 3px 0; }
+#view-lab .ld-row > b { padding: 3px 8px; font-size: 13.5px; }
+/* v5.23 화면 점검 M1: 교체 체크 한 목록 */
+.mtc-subl{display:flex;flex-direction:column;gap:5px;margin:2px 0 8px}
+.mtc-subl .msl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n w t" "a a a";gap:2px 8px;align-items:center;background:var(--soft);border:1px solid var(--line);border-left:3px solid #8b95a5;border-radius:8px;padding:6px 9px;font-size:12.5px;cursor:pointer}
+.mtc-subl .msl.bad{border-left-color:#e5604f}.mtc-subl .msl.warn{border-left-color:#f0b23c}
+.mtc-subl .msl>b{grid-area:n;font-size:13px}.mtc-subl .why{grid-area:w;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtc-subl .msl.bad .why{color:#e5604f;font-weight:700}.mtc-subl .msl.warn .why{color:#d99a1e;font-weight:700}
+.mtc-subl .tg{grid-area:t;font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--line);color:var(--muted)}.mtc-subl .tg.on{background:#e0312b;color:#fff}
+.mtc-subl .alt{grid-area:a;font-size:12px;color:var(--muted)}.mtc-subl .alt b{color:var(--ink)}.mtc-subl .alt i{font-style:normal;color:var(--faint)}
+/* v5.23 화면 점검 M3: 흐름 그래프만 있을 때(경기 중간부터 읽은 경기) 그래프가 화면 끝까지 늘어나지 않게 — 옆에 이대로/기록 칸 */
+@media (min-width:1251px){.mtc-flowrow.one{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}.mtc-flowrow.one>div:only-child{grid-column:1/-1;max-width:980px}}@media (min-width:1251px){.mtc-flowrow.one.has-slot>.mtc-slot{grid-column:1/-1}}
+/* screen audit C2: 이적시장 folders */
+details.mk-fold>summary.mk-sh{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);margin:0}
+details.mk-fold>summary.mk-sh::-webkit-details-marker{display:none}
+details.mk-fold>summary.mk-sh span{color:var(--ink)}
+details.mk-fold>summary.mk-sh em{font-style:normal;font-weight:600;font-size:12.5px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.mk-fold>summary .mk-fi::after{content:'펼치기 ▾';font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+details.mk-fold[open]>summary .mk-fi::after{content:'접기 ▴'}
+details.mk-fold[open]>summary.mk-sh{margin-bottom:10px}
+details.mk-fold+details.mk-fold{margin-top:10px}
+/* screen audit C1: 이적시장 계약 줄 → 계약 센터 */
+.card.mk-ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px}
+.card.mk-ctl>span:first-child{font-size:13px;color:var(--muted);white-space:nowrap}.card.mk-ctl b{color:var(--ink)}.card.mk-ctl b.bad{color:#e5533d}
+.mk-ctf{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.card.mk-ctl .linkbtn{margin-left:auto;white-space:nowrap}
+.mtc-ftpos{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 9px;font:600 11.5px/1.4 inherit;margin-right:6px;cursor:pointer}
+/* screen audit C3: slim KPI rows (스카우팅 · 스쿼드 플랜): label on top, value and note on one line */
+#view-scout .kpis .kpi,#view-desk .kpis .kpi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:baseline;padding-top:9px;padding-bottom:9px}
+#view-scout .kpis .kpi>span,#view-desk .kpis .kpi>span{grid-column:1/-1;margin-bottom:2px}
+#view-scout .kpis .kpi>strong,#view-desk .kpis .kpi>strong{font-size:22px;line-height:1.15;margin:0}
+#view-scout .kpis .kpi>em,#view-desk .kpis .kpi>em{margin:0;min-width:0;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 /* qa522c-v1: 비서 strip lines no longer cross-fade on top of each other: the old one leaves first */
 .cs-line { transition: opacity .2s, transform .2s; } .cs-line.on { transition: opacity .35s .22s, transform .35s .22s; }
+/* qa522f-v1: half-time 비서 card layout */
+.ht-hd { display: block; font-weight: 800; font-size: 1.03em; line-height: 1.4; margin: 0 0 6px; }
+.ht-st { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
+.ht-k { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(var(--acc-rgb), .13); border: 1px solid rgba(var(--acc-rgb), .22); font-size: .84em; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ht-k i { font-style: normal; font-weight: 700; color: var(--muted); font-size: .92em; } .ht-k b { font-weight: 800; } .ht-k u { text-decoration: none; color: var(--muted); }
+.ht-pt { display: flex; gap: 7px; align-items: flex-start; margin: 0 0 4px; line-height: 1.45; font-size: .95em; }
+.ht-ic { flex: none; width: 1.25em; text-align: center; font-style: normal; }
+.ht-pl { display: block; margin: 7px 0 0; padding: 6px 10px; border-radius: 8px; border-left: 3px solid rgb(var(--acc-rgb)); background: rgba(var(--acc-rgb), .09); line-height: 1.45; font-size: .95em; }
+.ht-pl i { display: block; font-style: normal; font-size: .76em; font-weight: 800; letter-spacing: .04em; color: rgb(var(--acc-rgb)); margin: 0 0 1px; }
+.co-box p.co-htp, .mtc-live.full .mtc-cohead .co-box p.co-htp { display: block; -webkit-line-clamp: unset; overflow: visible; }

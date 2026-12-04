@@ -681,6 +681,7 @@ namespace SeasonReview
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
             public bool formAllComps;
             public List<Game> recent = new(), next = new();
+            public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
             public List<Player> squad = new();
@@ -972,6 +973,9 @@ namespace SeasonReview
             public long? logo;
         }
 
+        // qol-cal-v1: d = day, c = competition, s = stage, o = opponent, h = home, l = league, r = W/D/L (played only)
+        internal sealed class Fx { public string d, c, s, o, r; public bool h, l; public int? gf, ga; }
+
         internal sealed class Cup { public string name, outcome; public bool winner; }
 
         internal sealed class Side
@@ -1002,6 +1006,8 @@ namespace SeasonReview
             public string wageText;
             /// <summary>v5.0: morale as the game words it, and the best position text.</summary>
             public string morale, bestPos;
+            /// <summary>v5.23: natural / secondary positions and feet as FM words them (라인업 북 profile).</summary>
+            public string poss, poss2, foot, footL, footR;
             /// <summary>v5.14: condition and match sharpness in percent (the squad screen's two columns).</summary>
             public int? cond, sharp;
             /// <summary>v5.1: the value range the game shows for the player (its own formatted text), for the transfer report.</summary>
@@ -1097,6 +1103,14 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
+            });
+            Try(() =>
+            {
+                // qol-cal-v1: every competitive match of the season, played and still to come (one small row each)
+                var fx = competitive.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League, r = Res(m), gf = m.GoalsFor, ga = m.GoalsAgainst })
+                    .Concat(d.Upcoming.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League }))
+                    .OrderBy(x => x.d, StringComparer.Ordinal).Take(90).ToList();
+                if (fx.Count > 0) snap.fixtures = fx;
             });
             Try(() =>
             {
@@ -1341,6 +1355,7 @@ namespace SeasonReview
                     joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined), ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null, loanedIn = p.LoanIn, loanFrom = p.LoanIn == true ? p.LoanFrom : null,
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
+                    poss = p.Positions, poss2 = p.Positions2, foot = p.Foot, footL = p.FootL, footR = p.FootR,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
                     attrs = AttrsOf(p.Attributes), group = GroupSafe(p),
                 });

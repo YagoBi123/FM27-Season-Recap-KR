@@ -73,7 +73,7 @@
   }
 
   // ── v5.22: 📝 내 설정 (GitHub #2) and 📊 사용량 · 한도 (jacob) ──
-  function tabs() { return '<div class="as-tabs">' + [['ai', '🤖 AI · 모델'], ['notes', '📝 내 설정'], ['usage', '📊 사용량 · 한도']].map(function (t) { return '<button type="button" data-as-tab="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
+  function tabs() { return '<div class="as-tabs">' + [['ai', '🤖 AI · 모델'], ['notes', '📝 내 설정'], ['usage', '🎚️ 강도 · 사용량']].map(function (t) { return '<button type="button" data-as-tab="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
   function squadNames() { try { var d = Y.data && Y.data(); return ((d && d.squad) || []).map(function (p) { return p.name; }).filter(Boolean); } catch (e) { return []; } }
   function notesHtml() {
     var n = st.notes; if (!n) return '<div class="as-load">불러오는 중…</div>'; if (n.error) return '<p class="as-err">' + esc(n.error) + '</p>';
@@ -92,9 +92,8 @@
     var k = function (t, x) { return '<div class="as-k"><small>' + t + '</small><b>' + (x.est ? '약 ' : '') + num(x.tok) + '</b><span>' + x.req + '번' + (x.cost != null ? ' · ' + money(x.cost, u.currency) : '') + '</span></div>'; };
     var max = Math.max.apply(null, (u.days || []).map(function (d) { return d.tok; }).concat([1]));
     var lim = function (key, label) { return '<label class="as-f"><span>' + label + '</span><input type="number" min="0" step="1000" data-as-lim="' + key + '" value="' + (u[key] || '') + '" placeholder="없음 (토큰 수)"></label>'; };
-    return '<div class="as-ks">' + k('오늘', u.today) + k('이번 달', u.month) + k('누적', u.all) + '</div>'
+    return levelHtml(u) + '<h4>사용량</h4><div class="as-ks">' + k('오늘', u.today) + k('이번 달', u.month) + k('누적', u.all) + '</div>'
       + '<div class="as-bars" title="최근 14일 토큰">' + (u.days || []).map(function (d) { return '<i style="height:' + Math.max(2, Math.round(d.tok / max * 100)) + '%" title="' + esc(d.day + ' · ' + num(d.tok)) + '"></i>'; }).join('') + '</div>'
-      + '<h4>글 분량</h4><div class="as-seg">' + [['save', '🌱 절약', '짧게 · 요청 절반 분량'], ['normal', '⚖️ 보통', '지금처럼'], ['rich', '📚 풍부', '넉넉하게']].map(function (m) { return '<button type="button" data-as-mode="' + m[0] + '" class="' + (u.mode === m[0] ? 'on' : '') + '"><b>' + m[1] + '</b><small>' + m[2] + '</small></button>'; }).join('') + '</div>'
       + '<h4>한도 <small>닿으면 그날(그달)은 새 글을 쓰지 않아요</small></h4><div class="as-lims">' + lim('dayLimit', '하루') + lim('monthLimit', '한 달') + '</div>'
       + '<h4>대략 비용 <small>내 요금제 가격을 넣으면 계산해요 (100만 토큰당)</small></h4><div class="as-lims"><label class="as-f"><span>입력</span><input type="number" min="0" step="0.01" data-as-price="priceIn" value="' + (u.priceIn || '') + '" placeholder="예: 3"></label><label class="as-f"><span>출력</span><input type="number" min="0" step="0.01" data-as-price="priceOut" value="' + (u.priceOut || '') + '" placeholder="예: 15"></label><label class="as-f"><span>단위</span><select data-as-cur><option' + (u.currency !== '₩' ? ' selected' : '') + '>$</option><option' + (u.currency === '₩' ? ' selected' : '') + '>₩</option></select></label></div>'
       + '<div class="as-acts"><button type="button" class="primary" data-as-usesave' + (st.busy ? ' disabled' : '') + '>💾 한도 · 가격 저장</button><button type="button" class="ghost" data-as-reset>🧹 기록 지우기</button></div>'
@@ -102,12 +101,53 @@
       + ((u.last || []).length ? '<h4>최근 요청</h4><div class="as-list">' + u.last.slice(0, 8).map(function (x) { return '<div><span>' + esc(x.at) + '</span><b>' + esc(x.ai || '') + '</b><span>' + (x.est ? '약 ' : '') + num(x.tok) + '</span></div>'; }).join('') + '</div>' : '')
       + '<p class="as-foot">API는 회사가 알려 준 실제 토큰 수예요. 구독 로그인 도구(Claude Code · Codex · Gemini CLI)는 숫자를 알려 주지 않아서 글자 수로 어림한 값(약)이에요. 정확한 요금은 각 회사 사이트 기준이에요.</p>';
   }
+
+  // ── v5.24 AI 강도 (시안 B): four cards, my plan picks the recommended one, per-feature switches, this career only ──
+  var LVS = [
+    ['off', '끄기', 0, ['AI 안 써요', '모든 화면이 미리 만든 기본 글']],
+    ['lite', '가볍게', 50, ['신문 1면 칼럼', '선수 평점 한 줄 평', '나머지는 기본 글']],
+    ['normal', '보통', 230, ['신문 4면 전부', '경기 기사 · 다음 경기 예고', '팬 채팅 · 비서 대사 · 만평']],
+    ['rich', '풍부하게', 430, ['보통 전부 + 더 생생하게', '지난 호와 이어지는 신문', '신문사 여러 곳 (준비 중)']]];
+  var PLANS = [['plus', 'ChatGPT Plus', 'normal', ['g', 'g', 'y'], ['편하게', '편하게', '조금 신경']], ['cpro', 'Claude Pro', 'normal', ['g', 'y', 'r'], ['편하게', '조금 신경', '자주 멈춤']],
+    ['max', 'Claude Max · ChatGPT Pro', 'rich', ['g', 'g', 'g'], ['편하게', '편하게', '편하게']], ['api', 'API 키', 'lite', ['y', 'y', 'r'], ['시즌 ~2천원', '시즌 ~1만원', '시즌 ~2.5만원']], ['local', '내 PC의 AI', 'lite', ['y', 'r', 'r'], ['PC 잠깐 바쁨', 'FM 느려질 수', '추천 안 함']]];
+  var FEATS = [['paper', '📰', '신문', '경기 뒤 · 가볍게부터'], ['art', '✍️', '경기 기사 · 예고', '경기 뒤 · 보통부터'], ['chat', '💬', '팬 채팅 대사', '경기 전 미리 · 보통부터'], ['co', '👩‍💼', '비서 경기 대사', '경기 전 미리 · 보통부터'], ['toon', '🎨', '만평 말풍선', '경기 뒤 · 보통부터'], ['news', '🗞️', '신문사 여러 곳', '풍부하게 · 준비 중']];
+  var LV_KO = { off: '끄기', lite: '가볍게', normal: '보통', rich: '풍부하게' }, SRV = { off: 'save', lite: 'save', normal: 'normal', rich: 'rich' };
+  function levelHtml(u) {
+    if (!Y.aiLevel) return '';
+    var d = Y.state && Y.state.data, L = Y.aiLevel(d), c = Y.aiLvLoad(), pl = PLANS.filter(function (p) { return p[0] === c.plan; })[0], cur = L.career || L.set;
+    var cards = LVS.map(function (v, i) {
+      var rate = v[0] === 'off' ? '<div><span>어떤 AI든</span><b class="g">상관없음</b></div>'
+        : (pl ? [pl] : PLANS.slice(0, 2).concat([PLANS[3]])).map(function (p) { return '<div><span>' + esc(p[1]) + '</span><b class="' + p[3][i - 1] + '">' + p[4][i - 1] + '</b></div>'; }).join('');
+      return '<button type="button" class="lv-c' + (cur === v[0] ? ' on' : '') + (pl && pl[2] === v[0] ? ' rec' : '') + '" data-as-lv="' + v[0] + '"><b class="lv-n">' + v[1] + (pl && pl[2] === v[0] ? ' <em>추천</em>' : '') + '</b>'
+        + '<span class="lv-big">' + v[2] + '<small>번 / 시즌</small></span><i class="lv-m"><u style="width:' + Math.round(v[2] / 4.3) + '%"></u></i>'
+        + '<ul>' + v[3].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul><div class="lv-pl">' + rate + '</div></button>';
+    }).join('');
+    var lvOk = function (f) { var lv = L.lv; return lv === 'rich' || (lv === 'normal' && f !== 'news') || (lv === 'lite' && f === 'paper'); };
+    return '<h4>🎚️ AI 강도 <small>한 시즌(약 50경기) 동안 AI에게 글을 부탁하는 횟수 · 구독은 추가 요금 0원</small></h4>'
+      + '<div class="lv-plan"><span>내 AI 요금제</span>' + PLANS.map(function (p) { return '<button type="button" data-as-plan="' + p[0] + '" class="' + (c.plan === p[0] ? 'on' : '') + '">' + esc(p[1]) + '</button>'; }).join('') + '</div>'
+      + (L.why ? '<p class="lv-why">⬇️ 지금은 ' + esc(L.why) + ' 잠깐 <b>가볍게</b>로 쓰고 있어요. 지나면 ' + LV_KO[cur] + '(으)로 돌아가요.</p>' : '')
+      + '<div class="lv-cards">' + cards + '</div>'
+      + '<details class="lv-more"' + (st.lvOpen ? ' open' : '') + '><summary data-as-lvmore>기능별로 고르기 · 이 커리어만 다르게</summary><div class="lv-feats">' + FEATS.map(function (f) {
+        return '<label class="' + (lvOk(f[0]) ? '' : 'dim') + '"><input type="checkbox" data-as-feat="' + f[0] + '"' + (c.feats[f[0]] ? ' checked' : '') + '><span>' + f[1] + ' ' + f[2] + '<small>' + f[3] + '</small></span></label>';
+      }).join('') + '</div>'
+      + (d ? '<label class="as-f lv-car"><span>이 커리어(' + esc(d.club || '') + ')만</span><select data-as-carlv><option value="">전체 강도 따라가기</option>' + LVS.map(function (v) { return '<option value="' + v[0] + '"' + (L.career === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' : '')
+      + '<p class="as-foot">버튼을 눌러서 부탁하는 글(비서 채팅 · 전술 연구소 · 브리핑 등)은 강도와 상관없이 누를 때만 써요. 강도는 그 글의 분량만 바꿔요. 경기 중에는 어느 강도든 AI에게 부탁하지 않아요. 오늘 한도의 80%를 넘거나 AI가 한도에 닿았다고 하면 잠깐 가볍게로 내려가요.</p></details>';
+  }
+  function lvSet(c) { Y.aiLvSave(c); post('/api/ai/usage', { mode: SRV[c.lv] || 'normal' }).then(function (u) { st.usage = u; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }); render(); }
   function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '읽지 못했어요: ' + e }; render(); }); }
   function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '읽지 못했어요: ' + e }; render(); }); }
   function notesForm() { var box = document.querySelector('.as-ov .as-body'), out = { world: (box.querySelector('[data-as-world]') || {}).value || '', players: [] }; [].forEach.call(box.querySelectorAll('.as-prow'), function (r) { var n = r.querySelector('[data-as-pname]').value.trim(), t = r.querySelector('[data-as-pnote]').value.trim(); if (n && t) out.players.push({ name: n, note: t }); }); return out; }
   function css() {
     if (document.getElementById('asCss522')) return; var e = document.createElement('style'); e.id = 'asCss522';
-    e.textContent = '.as-tabs{display:flex;gap:6px;margin:4px 0 12px}.as-tabs button{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line,#2a3446);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}.as-tabs button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}'
+    e.textContent = '.as-box:has(.lv-cards){width:min(900px,100%)}.lv-plan{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 8px;font-size:12.5px}.lv-plan>span{color:var(--muted);font-weight:700;margin-right:4px}.lv-plan button{border:1px solid var(--line,#2a3446);background:transparent;color:inherit;font:inherit;border-radius:7px;padding:3px 9px;cursor:pointer}.lv-plan button.on{border-color:var(--acc);background:rgba(var(--acc-rgb),.16);font-weight:800}'
+      + '.lv-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}@media(max-width:700px){.lv-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+      + '.lv-c{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line,#2a3446);background:var(--soft,rgba(255,255,255,.03));color:inherit;font:inherit;border-radius:11px;padding:10px;cursor:pointer}.lv-c:hover{border-color:var(--muted)}.lv-c.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:rgba(var(--acc-rgb),.08)}'
+      + '.lv-n{font-size:15px;font-weight:900}.lv-n em{font-style:normal;font-size:10.5px;font-weight:800;background:var(--acc);color:#0c0e11;border-radius:4px;padding:0 5px;margin-left:3px;vertical-align:2px}.lv-big{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}.lv-big small{font-size:11.5px;color:var(--muted);font-weight:600;margin-left:3px}'
+      + '.lv-m{display:block;height:5px;border-radius:3px;background:rgba(127,127,127,.2);overflow:hidden}.lv-m u{display:block;height:100%;background:var(--acc)}.lv-c ul{margin:0;padding-left:15px;font-size:12px;line-height:1.45;color:var(--muted);flex:1}'
+      + '.lv-pl{border-top:1px solid var(--line,#2a3446);padding-top:6px;display:grid;gap:2px;font-size:11.5px}.lv-pl div{display:flex;justify-content:space-between;gap:4px}.lv-pl span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-pl b{white-space:nowrap}.lv-pl .g{color:#34c38f}.lv-pl .y{color:#e8a33d}.lv-pl .r{color:#e5534b}'
+      + '.lv-why{margin:0 0 8px;font-size:12.5px;padding:6px 9px;border-radius:8px;background:rgba(232,163,61,.13);color:#f2c27a}.lv-more{margin-top:8px;font-size:13px}.lv-more summary{cursor:pointer;color:var(--muted);font-weight:700}'
+      + '.lv-feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}@media(max-width:700px){.lv-feats{grid-template-columns:repeat(2,minmax(0,1fr))}}.lv-feats label{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border-radius:8px;background:var(--soft,rgba(255,255,255,.03));cursor:pointer}.lv-feats label.dim{opacity:.5}.lv-feats small{display:block;font-size:11px;color:var(--muted)}.lv-car{display:flex!important;align-items:center;gap:8px;max-width:none}.lv-car span{white-space:nowrap}.lv-car select{width:auto}'
+      + '.as-tabs{display:flex;gap:6px;margin:4px 0 12px}.as-tabs button{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line,#2a3446);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}.as-tabs button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}'
       + '.as-model{margin-left:auto;font-size:12px;opacity:.9}.as-hint{font-size:12.5px;opacity:.8;margin:6px 0}.as-f.col{flex-direction:column;align-items:stretch}.as-f.col>span{width:auto;max-width:none}.as-f textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line,#2a3446);background:rgba(0,0,0,.15);color:inherit}'
       + '.as-prows{display:flex;flex-direction:column;gap:6px}.as-prow{display:grid;grid-template-columns:minmax(110px,.35fr) 1fr;gap:6px}.as-prow input{min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,#2a3446);background:rgba(0,0,0,.15);color:inherit;font:inherit}'
       + '.as-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.as-k{padding:10px 12px;border-radius:10px;background:rgba(var(--acc-rgb),.08)}.as-k small,.as-k span{display:block;font-size:11.5px;opacity:.75}.as-k b{font-size:20px}'
@@ -144,6 +184,11 @@
     document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', key);
+    ov.addEventListener('change', function (e) {   // v5.24 AI 강도
+      var t = e.target, c2;
+      if (t.matches && t.matches('[data-as-feat]')) { c2 = Y.aiLvLoad(); c2.feats[t.getAttribute('data-as-feat')] = t.checked; Y.aiLvSave(c2); st.redraw = true; render(); return; }
+      if (t.matches && t.matches('[data-as-carlv]')) { Y.aiLvCareerSet(Y.state.data, t.value); st.redraw = true; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }
+    });
     ov.addEventListener('click', function (e) {
       var b;
       if (e.target === ov || e.target.closest('.tw-x')) return close();
@@ -151,6 +196,9 @@
       if ((b = e.target.closest('[data-as-clisave]'))) { var cm = document.querySelector('.as-ov [data-as-climodel]'); post('/api/ai/setup', { for: 'cli-' + b.getAttribute('data-as-clisave'), model: cm ? cm.value.trim() : '' }).then(function (s) { if (s.error) { try { Y.toast && Y.toast('⚠️', s.error, ''); } catch (x) { } return; } done(s, '모델을 저장했어요'); }); return; }
       if (e.target.closest('[data-as-prow]')) { var nf = notesForm(); nf.players.push({ name: '', note: '' }); st.notes.world = nf.world; st.notes.players = nf.players.filter(function (p) { return p.name; }).concat([{ name: '', note: '' }]); st.redraw = true; render(); return; }
       if (e.target.closest('[data-as-notesave]')) { st.busy = 'notes'; post('/api/ai/notes', notesForm()).then(function (n) { st.busy = ''; st.notes = n; st.redraw = true; render(); try { Y.toast && Y.toast('📝', n.error || '내 설정을 저장했어요', n.error ? '' : '다음 AI 글부터 반영돼요'); } catch (x) { } }); return; }
+      if (e.target.closest('[data-as-lvmore]')) { st.lvOpen = !st.lvOpen; return; }
+      if ((b = e.target.closest('[data-as-lv]'))) { var c0 = Y.aiLvLoad(), v0 = b.getAttribute('data-as-lv'), d0 = Y.state && Y.state.data; if (Y.aiLevel(d0).career) Y.aiLvCareerSet(d0, v0); else { c0.lv = v0; c0.feats = Y.aiLvPreset(v0); } lvSet(c0); try { Y.toast && Y.toast('🎚️', 'AI 강도: ' + LV_KO[v0], v0 === 'off' ? '모든 화면이 기본 글로 나와요.' : ''); } catch (x) { } return; }
+      if ((b = e.target.closest('[data-as-plan]'))) { var c1 = Y.aiLvLoad(), p1 = PLANS.filter(function (p) { return p[0] === b.getAttribute('data-as-plan'); })[0]; c1.plan = p1[0]; c1.lv = p1[2]; c1.feats = Y.aiLvPreset(p1[2]); lvSet(c1); try { Y.toast && Y.toast('🎚️', p1[1] + '에 맞춰 ' + LV_KO[p1[2]] + '(으)로 바꿨어요', '카드를 눌러 직접 바꿔도 돼요.'); } catch (x) { } return; }
       if ((b = e.target.closest('[data-as-mode]'))) { post('/api/ai/usage', { mode: b.getAttribute('data-as-mode') }).then(function (u) { st.usage = u; render(); try { window.dispatchEvent(new Event('yagobi-ai-usage')); } catch (x) { } }); return; }
       if (e.target.closest('[data-as-usesave]')) { var q = function (sel) { var el = document.querySelector('.as-ov ' + sel); return el && el.value !== '' ? +el.value : 0; }, cur = document.querySelector('.as-ov [data-as-cur]');
         post('/api/ai/usage', { dayLimit: q('[data-as-lim="dayLimit"]'), monthLimit: q('[data-as-lim="monthLimit"]'), priceIn: q('[data-as-price="priceIn"]'), priceOut: q('[data-as-price="priceOut"]'), currency: cur ? cur.value : '$' }).then(function (u) { st.usage = u; render(); try { Y.toast && Y.toast('📊', '한도 · 가격을 저장했어요', ''); window.dispatchEvent(new Event('yagobi-ai-usage')); } catch (x) { } }); return; }
