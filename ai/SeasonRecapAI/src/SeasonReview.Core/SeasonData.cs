@@ -92,6 +92,8 @@ namespace SeasonReview
 
         // v5.0, for the youth part (all as the game shows them; any may be missing).
         public string BestPosition, BestRole, Height, ScoutBest, ScoutWorst, HomeGrown, Morale;
+        /// <summary>v5.23: natural and secondary positions, preferred foot and each foot as FM words them (라인업 북 profile).</summary>
+        public string Positions, Positions2, Foot, FootL, FootR;
         /// <summary>v5.14: condition and match sharpness in percent, as the squad screen shows them (null when the game gave none).</summary>
         public int? Condition, Sharpness;
         public string LoanClubName;
@@ -824,6 +826,15 @@ namespace SeasonReview
                 player.ScoutWorst = Text(p.Get("ScoutedWeakestArea"));
                 player.HomeGrown = Text(p.Get("HomeGrownStatusText"));
                 player.Morale = Text(p.Get("Morale"));
+                try
+                {
+                    player.Positions = Text(p.Get("NaturalPositionShortString"));
+                    player.Positions2 = Text(p.Get("SecondaryPositionString"));
+                    player.Foot = Text(p.Get("Footedness.PreferredFootString"));
+                    player.FootL = Text(p.Get("Footedness.LeftFootednessString"));
+                    player.FootR = Text(p.Get("Footedness.RightFootednessString"));
+                }
+                catch (Exception) { /* optional */ }
                 player.Condition = Percent(p.Get("ConditionString")) ?? Percent(p.Get("Condition"));
                 player.Sharpness = Percent(p.Get("MatchSharpnessString")) ?? Percent(p.Get("MatchSharpness")) ?? Percent(p.Get("Sharpness")) ?? Percent(p.Get("MatchFitness"));
                 player.IntDebut = Date(p.Get("InternationalDebutDate"));
