@@ -71,6 +71,8 @@
     return out;
   }
 
+  // date-sync-v3: FM's own date when the 진행 watcher has it ahead of the dashboard's last read (app topDate).
+  function gd(d) { try { return Y.topDate ? Y.topDate(d) : d.gameDate; } catch (e) { return d && d.gameDate; } }
   // ══ 🧾 경기 전 점검표 ══════════════════════════════════════
   function lastXI(d) {
     try {
@@ -125,7 +127,7 @@
   function face(p) { try { return Y.faceHtml(p.id, p.name, 'ys-face'); } catch (e) { return '<i class="ys-face"></i>'; } }
   function row(x) { return '<div class="ys-row">' + face(x.p) + '<i class="ys-pos">' + esc(GN[grpOf(x.p)] || '') + '</i><span><b>' + esc(ln(x.p.name)) + '</b><small>' + esc(x.t) + '</small></span><em>' + x.v + '</em></div>'; }
   function checkHtml(d) {
-    var F = fixtures(d), today = day(d.gameDate), up = F.filter(function (f) { return f.d >= today; }), nx = up[0]; if (!nx) return '';
+    var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today; }), nx = up[0]; if (!nx) return '';
     var C = cfg(); if (!C.friendly && compKind(nx.c) === 'fr') return '';
     var chk = check(d), sw = swaps(d, chk, up), pw = power(d), dd = dnum(nx.d) - dnum(today);
     var open = S.open != null ? S.open : (C.auto && dd === 0);
@@ -153,7 +155,7 @@
   var bandObs = null;
   function bandPaint() {
     var d = S.d, v = document.getElementById('view-now'); if (!d || !v || live()) return;
-    var nx = (d.next || [])[0], dd = nx && d.gameDate ? dnum(nx.date) - dnum(d.gameDate) : 9, el = document.getElementById('ys-check');
+    var nx = (d.next || [])[0], dd = nx && gd(d) ? dnum(nx.date) - dnum(gd(d)) : 9, el = document.getElementById('ys-check');
     if (!(dd === 0 || dd === 1)) { if (el) el.remove(); return; }
     var h = checkHtml(d); if (!h) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'ys-check'; }
@@ -166,7 +168,7 @@
   // ══ 🗓 시즌 달력 ═══════════════════════════════════════════
   function monthKey(s) { return String(s).slice(0, 7); }
   function calHtml(d) {
-    var F = fixtures(d), today = day(d.gameDate); if (!F.length) return '';
+    var F = fixtures(d), today = day(gd(d)); if (!F.length) return '';
     var fil = S.fil, FF = F.filter(function (f) { return fil === 'all' || compKind(f.c) === fil; });
     var months = []; F.forEach(function (f) { var m = monthKey(f.d); if (months.indexOf(m) < 0) months.push(m); });
     var mon = S.mon && months.indexOf(S.mon) >= 0 ? S.mon : (months.indexOf(monthKey(today)) >= 0 ? monthKey(today) : months[months.length - 1]);
