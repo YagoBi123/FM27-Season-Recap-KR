@@ -8557,6 +8557,15 @@
     academy: { ko: '아카데미 졸업', g: '유스', rar: 3, icon: '🎓', boost: 2, how: '21세 이하 유스 출신이 시즌 10경기 이상 출전' },
     wonderkid: { ko: '원더키드', g: '유스', rar: 5, icon: '💫', boost: 6, how: '19세 이하 선수가 평점 7.2 이상 · 10경기 이상' },
     anthem: { ko: '응원가의 주인공', g: '팬', rar: 5, icon: '🎶', boost: 5, how: '한 시즌 팬 MOM 투표 5번 1위' },
+    // card-st-v1 (패치 ③ C6): cards from the per-player numbers of our own match records (FM's match stats, Yagobi's record)
+    xgbeat: { ko: '기대를 넘은 골', g: '기록', rar: 4, icon: '🎯', boost: 3, how: '한 경기 xG 0.8 이하로 2골 이상' },
+    chances: { ko: '찬스 메이커', g: '기록', rar: 3, icon: '🔑', boost: 2, how: '한 경기 키패스 5개 이상' },
+    metronome: { ko: '메트로놈', g: '기록', rar: 3, icon: '🎼', boost: 2, how: '한 경기 패스 70개 이상 · 성공률 92% 이상' },
+    sweeper: { ko: '중원 청소부', g: '기록', rar: 3, icon: '🧹', boost: 2, how: '한 경기 태클 + 가로채기 9개 이상' },
+    slalom: { ko: '드리블 마술사', g: '기록', rar: 3, icon: '💨', boost: 2, how: '한 경기 돌파 6개 이상' },
+    shotstop: { ko: '선방 퍼레이드', g: '기록', rar: 3, icon: '🧤', boost: 2, how: '한 경기 선방 7개 이상' },
+    finisher: { ko: '결정력 괴물', g: '기록', rar: 5, icon: '🩸', boost: 5, how: '한 시즌 골이 xG보다 4골 이상 많음 (기록 있는 10경기 이상)' },
+    creator40: { ko: '시즌 찬스 메이커', g: '기록', rar: 4, icon: '🗝️', boost: 3, how: '한 시즌 키패스 40개 이상 (야고비 경기 기록 기준)' },
     prophecy: { ko: '감독의 예언', g: '팬', rar: 4, icon: '🔮', boost: 3, how: '기자회견에서 칭찬한 선수가 다음 경기 MOM', hidden: true },
     defgoal: { ko: '골 넣는 수비수', g: '경기', rar: 3, icon: '🗼', boost: 2, how: '수비수의 골' },
     gkassist: { ko: '골키퍼의 어시스트', g: '경기', rar: 5, icon: '🦶', boost: 5, how: '골키퍼가 도움 기록', hidden: true },
@@ -8674,6 +8683,7 @@
   ART_OF.youngest = 'sprout'; ART_OF.g5 = 'ball'; ART_OF.a5 = 'target'; ART_OF.tenten = 'stars'; ART_OF.min1000 = 'hourglass'; ART_OF.min2500 = 'hourglass'; ART_OF.starter25 = 'calendar'; ART_OF.true9 = 'shirt'; ART_OF.monthgoal = 'calendar';
   ART_OF.assassin = 'skull'; ART_OF.everywhere = 'globe'; ART_OF.poacher = 'ball'; ART_OF.alien = 'stars'; ART_OF.fantasista = 'shirt'; ART_OF.seven = 'shirt'; ART_OF.lionking = 'crown'; ART_OF.wailwall = 'shield'; ART_OF.spider = 'glove'; ART_OF.midstriker = 'target'; ART_OF.twohearts = 'heart';
   ART_OF.mstar = 'stars'; ART_OF.mtots = 'rays'; ART_OF.shine = 'rain';
+  ART_OF.xgbeat = 'target'; ART_OF.chances = 'target'; ART_OF.metronome = 'net'; ART_OF.sweeper = 'shield'; ART_OF.slalom = 'bolt'; ART_OF.shotstop = 'glove'; ART_OF.finisher = 'skull'; ART_OF.creator40 = 'stars';
   ART_OF.halfmvp = 'laurel'; ART_OF.renew = 'paper'; ART_OF.topwage = 'gem'; ART_OF.benchwarm = 'rain';
   var CARD_ORDER = Object.keys(CARD_T);
   function cardsKey(d) { return careerKey(d, 'cards'); }
@@ -8803,6 +8813,33 @@
       var hall9 = deckAll(d).hall, cur9 = hall9.filter(function (h) { return h.id === club + '|' + sea; })[0];
       if (cur9 && hall9.length >= 2 && hall9.every(function (h) { return (h.score || 0) <= (cur9.score || 0); })) (cur9.cards || []).forEach(function (c) { if (by[c.n]) add(cardGive(d, S, by[c.n], 'bestdeck', 'zbd|' + pre + c.n, '덱 점수 ' + cur9.score + '점 · 역대 최고')); });
     } catch (e9) { diagNote('season cards ' + e9); }
+    // card-st-v1 (패치 ③ C6): 기록 cards from our match records (the per-player numbers FM shows after a match).
+    // The first run after the update only marks the matches already played, so no old games flood a pack.
+    try {
+      var stL = (mcStore(d).list || []).filter(function (r) { return r && r.id && r.hs != null && (r.hMen || r.aMen); }).slice(0, 60), stNew = !S.st1;
+      var since = (function () { var m = String(sea).match(/(\d{4})(\s*[\/-]\s*\d{2,4})?/); return m ? m[1] + (m[2] ? '-07-01' : '-01-01') : ''; })(), sAgg = {};
+      stL.forEach(function (r) {
+        var mh = r.mineHome != null ? !!r.mineHome : r.home === club, men = (mh ? r.hMen : r.aMen) || [], gk0 = 'st|' + club + '|' + r.id;
+        var inSea = !since || String(r.date || '') >= since;
+        if (inSea && !/친선|friendly/i.test(r.comp || '')) men.forEach(function (x) { var n = cleanName(x.name || ''); if (!n || !(x.rating > 0)) return; var a = sAgg[n] = sAgg[n] || { g: 0, xg: 0, kp: 0, n: 0, nx: 0 }; a.n++; a.g += x.goals || 0; a.kp += x.keyPasses || 0; if (x.xg != null) { a.xg += +x.xg || 0; a.nx++; } });
+        if (S.seen[gk0]) return; S.seen[gk0] = 1; if (stNew || first || !inSea) return;
+        var us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0, vs = (mh ? '홈 ' : '원정 ') + (mh ? r.away : r.home) + ' ' + us + '-' + th;
+        men.forEach(function (x) {
+          var n = cleanName(x.name || ''), p = by[n]; if (!p || !(x.rating > 0)) return; var k = '|' + club + '|' + r.id + '|' + n;
+          if ((x.goals || 0) >= 2 && x.xg != null && +x.xg <= 0.8) add(cardGive(d, S, p, 'xgbeat', 'xgb' + k, vs + ' · xG ' + num(x.xg, 2) + '로 ' + x.goals + '골'));
+          if ((x.keyPasses || 0) >= 5) add(cardGive(d, S, p, 'chances', 'kp5' + k, vs + ' · 키패스 ' + x.keyPasses));
+          if ((x.passes || 0) >= 70 && x.passesOk != null && x.passesOk / x.passes >= 0.92) add(cardGive(d, S, p, 'metronome', 'mtr' + k, vs + ' · 패스 ' + x.passesOk + '/' + x.passes));
+          if ((x.tackles || 0) + (x.interceptions || 0) >= 9) add(cardGive(d, S, p, 'sweeper', 'swp' + k, vs + ' · 태클 ' + (x.tackles || 0) + ' · 가로채기 ' + (x.interceptions || 0)));
+          if ((x.dribbles || 0) >= 6) add(cardGive(d, S, p, 'slalom', 'drb' + k, vs + ' · 돌파 ' + x.dribbles));
+          if ((x.saves || 0) >= 7) add(cardGive(d, S, p, 'shotstop', 'svp' + k, vs + ' · 선방 ' + x.saves));
+        });
+      });
+      if (!stNew && !first) Object.keys(sAgg).forEach(function (n) { var a = sAgg[n], p = by[n]; if (!p) return;
+        if (a.nx >= 10 && a.g - a.xg >= 4) add(cardGive(d, S, p, 'finisher', 'fin|' + pre + n, sea + ' ' + a.g + '골 · xG ' + num(a.xg, 1)));
+        if (a.kp >= 40) add(cardGive(d, S, p, 'creator40', 'kp40|' + pre + n, sea + ' 키패스 ' + a.kp + '개'));
+      });
+      S.st1 = 1;
+    } catch (eSt) { diagNote('stat cards ' + eSt); }
     // Match by match
     var games = perfAll(d).games.slice().reverse();
     var arrived = {}; ((d.market && d.market.arrivals) || []).forEach(function (t) { arrived[cleanName(t.player)] = 1; });
@@ -9135,7 +9172,8 @@
   // (never during a live match), so it costs nothing while a game is on.
   var CLV_MAX = [0, 3200, 3000, 2200, 1500, 1000, 600];      // 💎 total by rarity (아주 흔함 → 전설); numbers from the 6-season simulation
   var CLV_STEP = [0.12, 0.33, 0.62, 1];                       // ★★ ★★★ ★★★★ 💎 as a share of the total
-  var CLV_COIN = [5, 12, 30, 100], CLV_RF = [0, 0.6, 0.8, 1, 1.2, 1.5, 2], CLV_DUP = 150;
+  var CLV_COIN = [6, 15, 36, 120],   // card-st-v1 (패치 ③ C6): level-up coins about +20% (was 5 · 12 · 30 · 100)
+      CLV_RF = [0, 0.6, 0.8, 1, 1.2, 1.5, 2], CLV_DUP = 150;
   var CLV_NOLV = { shame: 1, butter: 1, freeride: 1, benchwarm: 1, benchboss: 1, bye: 1, lastdance: 1 };   // the funny ones and keepsakes stay as they are
   var CLV_WHOLE = { '시즌 세트': 1, '월간·시즌': 1 };        // season and monthly cards arrive with the whole season behind them
   var CLV_NAME = ['', '★', '★★', '★★★', '★★★★', '💎💎💎💎💎'];
