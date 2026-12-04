@@ -22,6 +22,15 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function has(key) { var v = String(key).split('@')[0]; return v === 'shop' || !!$('view-' + v); }
+  // 메뉴 커스텀 carries over: a screen hidden there stays out of the tab row, a renamed one keeps its name
+  function old(v) { return document.querySelector('#subs .sub[data-view="' + v + '"]'); }
+  function hidden(key) { if (String(key).indexOf('@') > 0) return false; var b = old(key); return !!(b && b.classList.contains('mn-hide')); }
+  function label(t) { if (t[0].indexOf('@') > 0) return t[1]; var b = old(t[0]), sp = b && b.querySelector('span'), on0 = b && b.getAttribute('data-oname'); return sp && on0 && sp.textContent.trim() && sp.textContent.trim() !== on0 ? sp.textContent.trim() : t[1]; }
+  function pinsHtml() {
+    var p = []; try { p = JSON.parse(localStorage.getItem('yagobi.pins') || '[]') || []; } catch (e) { }
+    var h = p.filter(function (v) { return has(v) && !hidden(v); }).map(function (v) { var r = roomOf(v), t = r && r.tabs.filter(function (x) { return x[0] === v; })[0]; return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + '</button>'; }).join('');
+    return h ? '<p class="v6pins-h">★ 고정</p>' + h : '';
+  }
   // the tab on show now, in navGo form
   function curKey() {
     var v = S.view;
@@ -58,6 +67,11 @@
       '#v6rooms .sub .v6n{min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center;font-style:normal}',
       '#v6rooms .sub .v6n.w{background:#f0b23c;color:#1a1a1a}',
       '#v6rooms .sub.dim{opacity:.45}',
+      '#v6pins{display:flex;flex-direction:column;gap:1px;margin-top:10px}',
+      '#v6pins:empty{display:none}',
+      '#v6pins .v6pins-h{margin:0 0 2px;padding:0 12px;font-size:11px;font-weight:800;opacity:.5}',
+      '#v6pins .v6pin{text-align:left;padding:6px 12px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;opacity:.85}',
+      '#v6pins .v6pin:hover{background:var(--line);opacity:1}',
       '.v6news{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px}',
       '.v6news b{font-size:11.5px;font-weight:800;opacity:.6;margin-right:4px}',
       '.v6news button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px}',
@@ -78,7 +92,7 @@
     if (side && !$('v6rooms')) {
       var nav = document.createElement('nav'); nav.id = 'v6rooms'; nav.setAttribute('aria-label', '야고비 6 방');
       nav.innerHTML = ROOMS.map(function (r) {
-        return (r.low ? '<div class="v6sp"></div>' : '') + '<button type="button" class="sub" data-v6room="' + r.k + '"><span>' + r.n + '</span><i class="v6dot"></i><small>' + r.key + '</small></button>';
+        return (r.low ? '<div id="v6pins"></div><div class="v6sp"></div>' : '') + '<button type="button" class="sub" data-v6room="' + r.k + '"><span>' + r.n + '</span><i class="v6dot"></i><small>' + r.key + '</small></button>';
       }).join('');
       if (modes && modes.nextSibling) side.insertBefore(nav, modes.nextSibling); else if (side) side.appendChild(nav);
     }
@@ -100,12 +114,13 @@
       else if (n) n.remove();
     });
     news(live);
+    var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
     if (!r || S.mode !== 'live') { bar.style.display = 'none'; return; }
     bar.style.display = '';
     if (r) { LAST[r.k] = key; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } }
-    var html = '<span class="v6room">' + esc(r.n) + '</span>' + r.tabs.filter(function (t) { return has(t[0]); }).map(function (t) {
-      return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live ? '다음 경기' : t[1]) + '</button>';
+    var html = '<span class="v6room">' + esc(r.n) + '</span>' + r.tabs.filter(function (t) { return has(t[0]) && (!hidden(t[0]) || t[0] === key); }).map(function (t) {
+      return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
   }
@@ -148,12 +163,12 @@
   function go(key) { if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
   function openRoom(k) {
     var r = ROOMS.filter(function (x) { return x.k === k; })[0]; if (!r) return;
-    var last = LAST[k], first = r.tabs.filter(function (t) { return has(t[0]) && t[0] !== 'shop'; })[0];
+    var last = LAST[k], first = r.tabs.filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); })[0];
     go(last && has(last) && last !== 'shop' ? last : first ? first[0] : 'now');
   }
   function step(dir) {
     var r = roomOf(curKey()); if (!r) return;
-    var T = r.tabs.filter(function (t) { return has(t[0]) && t[0] !== 'shop'; }).map(function (t) { return t[0]; }), i = T.indexOf(curKey());
+    var T = r.tabs.filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); }).map(function (t) { return t[0]; }), i = T.indexOf(curKey());
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
   }
   // the switch in the top bar (always there, so 6 can be turned off again)
