@@ -337,7 +337,7 @@
     ov.innerHTML = '<div class="yq-mbox yq-ss">'
       // hero
       + '<div class="yq-hero"><svg class="yq-moon" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="yqMn" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#f2c14e"/></radialGradient></defs><path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill="url(#yqMn)"/></svg>'
-      + crest + '<div class="yq-hw"><small>🌙 오늘 한 판 · ' + h + (why ? ' · ' + esc(why) : '') + '</small><b>' + esc(d.club || '') + '</b><span>' + md(S.from) + ' → ' + md(S.to) + (days ? ' <em>+' + days + '일</em>' : '') + '</span></div>'
+      + crest + '<div class="yq-hw"><small>🌙 ' + (sOver ? '지난 한 판' : '오늘 한 판') + ' · ' + h + (why ? ' · ' + esc(why) : '') + '</small><b>' + esc(d.club || '') + '</b><span>' + md(S.from) + ' → ' + md(S.to) + (days ? ' <em>+' + days + '일</em>' : '') + '</span></div>'
       + '<div class="yq-hh"><strong>' + head + '</strong><span class="yq-dots">' + dots + '</span><small>' + (S.pos1 ? '리그 ' + (S.pos0 || '–') + '위 → <b>' + S.pos1 + '위</b>' + (dpos ? ' <em class="' + (dpos > 0 ? 'up' : 'dn') + '">' + (dpos > 0 ? '▲' : '▼') + Math.abs(dpos) + '</em>' : ' <em>그대로</em>') : '') + '</small></div>'
       + '<div class="yq-grade ' + G.k + '"><b>' + G.l + '</b><span><strong>' + G.t + '</strong><small>' + G.s + '</small></span></div>'
       + '<button type="button" class="yq-x yq-hx" data-yqsx aria-label="닫기">✕</button></div>'
