@@ -50,7 +50,7 @@
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
-    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail && S.inl && S.inl.wrap.classList.contains('ypt-inl')) S.inl.wrap.hidden = true; }); // an older mod without the 2D read: no pitch at all
+    }).catch(function () { clearTimeout(tm); S.polling = false; S.err++; if (S.unavail) { window.__yptOff = true; if (S.inl && S.inl.wrap.classList.contains('ypt-inl')) S.inl.wrap.hidden = true; } });   // no 2D read at all: the page shows 득점·도움 TOP 3 + 경기 기록 in its place (they used to vanish inside the hidden pitch box) // an older mod without the 2D read: no pitch at all
   }
   try { document.addEventListener('visibilitychange', function () { if (!document.hidden) pollLoop(); }); } catch (e) { }
   function pollLoop() {
