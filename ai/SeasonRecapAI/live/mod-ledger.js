@@ -67,6 +67,14 @@
       var a = p.loanApps || 0, r = p.loanRating || 0, g = a < 5 ? 'W' : r >= 7.2 ? 'A' : r >= 6.9 ? 'B' : r >= 6.6 ? 'C' : 'D';
       out.push({ t: 'loan', k: 'loan|' + cn(p.name), n: cn(p.name), id: p.id, p: p, pos: H.posName(p.pos), ag: p.age, fee: '임대 보냄', amt: 0, date: '', sea: d.season, to: p.loanClub || '', gr: g, now: { a: a, g: p.loanGoals || 0, x: p.loanAssists || 0, r: r || null } });
     });
+    // lg-loan-v1 (idle QA 12-04, Mayo → 이스틀레이): only the youth list's loanees were here, so a first-team player sent on loan was
+    // missing ('임대 0'). FM's own transfer list has every loan out: one not listed above is added from it.
+    G.forEach(function (x) {
+      var e = x.e; if (!e || !e.loan || !e.n || out.some(function (r) { return r.t === 'loan' && r.n === cn(e.n); })) return;
+      var n = e.now || {}, ago = e.date && d.gameDate ? (Date.parse(String(d.gameDate).slice(0, 10)) - Date.parse(String(e.date).slice(0, 10))) / 864e5 : null; if (ago == null || ago < 0 || ago > 330 || (n.c && n.c === d.club)) return;   /* only a loan still running: this season, not back home */
+      var a = n.a || 0, r = n.r || 0, g = a < 5 ? 'W' : r >= 7.2 ? 'A' : r >= 6.9 ? 'B' : r >= 6.6 ? 'C' : 'D';
+      out.push({ t: 'loan', k: 'loan|' + cn(e.n), n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: '임대 보냄', amt: 0, date: e.date || '', sea: e.s || d.season, to: n.c || e.to || '', gr: g, now: { a: a, g: n.g || 0, x: n.x || 0, r: r || null } });
+    });
     // 놓친 후보: the shortlist of the day we signed someone
     var all = {}; try { (H.scModel(d).all || []).forEach(function (x) { all[x.key] = x; }); } catch (e) { }
     out.filter(function (r) { return r.t === 'in' && r.snap && r.snap.alt; }).forEach(function (r) {
