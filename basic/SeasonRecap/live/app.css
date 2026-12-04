@@ -10544,3 +10544,14 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 /* 5.23.2: the match just played, on its way into 경기 기록실 */
 .mtc-row.mtc-pend { cursor: default; opacity: .8; border: 1px dashed var(--line); }
 .mtc-row.mtc-pend small { display: block; font-size: 11px; color: var(--muted); }
+/* GitHub #159: the top bar folds step by step so the window buttons (─ ☐ ✕) always stay on screen (classes from topFit in app.js) */
+.top.tf1 .state { gap: 5px; } .top.tf1 #soundBtn i, .top.tf1 #fbBtn i { margin-right: 0; }
+.top.tf1 :is(#yfBtn kbd, #liveText small, #aiChip small, #soundBtn span, #fbBtn span, #yqBell span) { display: none; }
+.top.tf2 :is(#lvBtn span, #pinBtn span, #yfBtn em) { display: none; } .top.tf2 #pinBtn i { margin-right: 0; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn) { font-size: 0 !important; padding-left: 9px; padding-right: 9px; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn)::before { font-size: 14px; } .top.tf2 #wnBtn .pn-badge { font-size: 9px; }
+.top.tf2 #coachOn::before { content: '🧢'; } .top.tf2 #miniOn::before { content: '📌'; } .top.tf2 #refresh::before { content: '↻'; } .top.tf2 #wnBtn::before { content: '📋'; }
+.top.tf3 :is(#gameDate, #wnBtn, #yct, #liveText) { display: none; } .top.tf3 .brand .who { max-width: 150px; }
+.top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
+.top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
