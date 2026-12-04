@@ -3926,7 +3926,9 @@
         $('refresh').parentNode.insertBefore(chip, $('refresh'));
       }
       var dismissed = null; try { dismissed = localStorage.getItem('motta.update.later'); } catch (e) { }
-      if (u.available && !state.updateShown && dismissed !== u.latest) { state.updateShown = true; showUpdate(u); }
+      // upd-live-v1: never pop the install window over a match in play (QA 12-05 링컨전); the chip stays, the window opens after full time
+      var inPlay = false; try { var lm = state.data && state.data.liveMatch && state.data.liveMatch.match; inPlay = !!(lm && lm.live && !lm.done); } catch (e) { }
+      if (u.available && !state.updateShown && dismissed !== u.latest && !inPlay) { state.updateShown = true; showUpdate(u); }
     }).catch(function () { });
   }
 
@@ -8711,7 +8713,12 @@
   ART_OF.halfmvp = 'laurel'; ART_OF.renew = 'paper'; ART_OF.topwage = 'gem'; ART_OF.benchwarm = 'rain';
   var CARD_ORDER = Object.keys(CARD_T);
   function cardsKey(d) { return careerKey(d, 'cards'); }
-  function cardsAll(d) { return loadJson(cardsKey(d), { list: [], seen: {}, packs: [], rt: {} }); }
+  // 5.24.6: a card kind this version doesn't know (made by a newer or test build, then the PC went back to an older one)
+  // gets a stand-in entry, so no screen breaks on it; the card itself is kept as it is and shows again in that build.
+  var CARD_UNK = { ko: '새 버전 카드', g: '경기', rar: 2, icon: '🎴', boost: 0, how: '더 새로운 버전에서 받은 카드예요', hidden: true, unk: true };
+  function cardsKnow(S) { if (S && Array.isArray(S.list)) S.list.forEach(function (c) { if (c && c.t && !Object.prototype.hasOwnProperty.call(CARD_T, c.t)) CARD_T[c.t] = CARD_UNK; }); return S; }
+  function cardsLoad(d, fb) { return cardsKnow(loadJson(cardsKey(d), fb)); }
+  function cardsAll(d) { return cardsLoad(d, { list: [], seen: {}, packs: [], rt: {} }); }
   function cardBase(p) {
     if (p.card) return Math.max(40, Math.min(95, p.card));
     if (p.stats && p.stats.length) return Math.round(p.stats.reduce(function (t, v) { return t + v; }, 0) / p.stats.length);
@@ -8751,7 +8758,7 @@
   }
   function cardsTick(d, noPop) {
     var squad = d.squad || []; if (!squad.length || !d.club) return;
-    var S = loadJson(cardsKey(d), null), first = !S; if (!S) S = { list: [], seen: {}, packs: [], rt: {} };
+    var S = cardsLoad(d, null), first = !S; if (!S) S = { list: [], seen: {}, packs: [], rt: {} };
     S.rt = S.rt || {};
     if (!S.fix592) { // cards handed out for a wrongly worked-out "rating 10.0" before 5.9.2
       var badT = { perfect: 1, motm: 1, wall: 1, saves: 1, veteran: 1 };
@@ -8872,7 +8879,7 @@
         if (x.g >= 1 && x.age && x.age <= 19) add(cardGive(d, S, p, 'teen', 'tn' + k, x.age + '세 · ' + vs));
         if (x.age >= 33 && x.r >= 7.5) add(cardGive(d, S, p, 'veteran', 'vt' + k, x.age + '세 · ' + vs + ' · 평점 ' + num(x.r, 1)));
         if (x.g >= 1 && gm.res === 'W' && tbl[gm.opp] && mePos && mePos - tbl[gm.opp] >= 8) add(cardGive(d, S, p, 'giant', 'gi' + k, vs + ' (' + tbl[gm.opp] + '위 격파)'));
-        if (x.g >= 1 && gm.res === 'W' && rival && gm.opp === rival) add(cardGive(d, S, p, 'derby', 'db' + k, vs + ' 더비 승리'));
+        if (x.g >= 1 && gm.res === 'W' && isRivalOpp(d, gm.opp)) add(cardGive(d, S, p, 'derby', 'db' + k, vs + ' 더비 승리'));
         var euro = /챔피언스|유로파|컨퍼런스|Champions|Europa|Conference/i.test(gm.comp || ''), prev1 = games[gi - 1], prev2 = games[gi - 2];
         var inG = function (g0) { return g0 && !g0.multi ? g0.ps.filter(function (y) { return y.n === x.n; })[0] : null; };
         var isNew = p.joinedMid || arrived[x.n] || (p.age && p.age <= 19 && !S.list.some(function (c) { return c.n === x.n && c.club === club && c.sea !== sea; }));
@@ -8885,7 +8892,7 @@
         if (x.r >= 9.5) add(cardGive(d, S, p, 'perfect', 'pf' + k, vs + ' · 평점 ' + num(x.r, 1)));
         var y1 = inG(prev1), y2 = inG(prev2);
         var back = function (k) { return inG(games[gi - k]); }, chain = function (n, f) { for (var k = 1; k < n; k++) { var y = back(k); if (!y || !f(y)) return false; } return true; };
-        var derbyWin = gm.res === 'W' && rival && gm.opp === rival, md = (gm.date || '').slice(5);
+        var derbyWin = gm.res === 'W' && isRivalOpp(d, gm.opp), md = (gm.date || '').slice(5);
         if (x.g >= 1 && grp === 'D') add(cardGive(d, S, p, 'defgoal', 'dg' + k, vs + ' · 수비수의 골'));
         if (grp === 'G' && x.a >= 1) add(cardGive(d, S, p, 'gkassist', 'ga' + k, vs + ' · 골키퍼 도움'));
         if (grp === 'G' && x.g >= 1) add(cardGive(d, S, p, 'gkgoal', 'gg' + k, vs + ' · 골키퍼의 골!'));
@@ -9231,7 +9238,7 @@
       if (!gm || !gm.id || S.xg[gm.id]) return;
       if (start && String(gm.date || '') < start) { S.xg[gm.id] = 1; return; }   // an older season's game: not this season's cards
       S.xg[gm.id] = 1; gotNew = true; if (gm.multi || !gm.ps) return;
-      var big = gm.res === 'W' && ((rival && sameTeam(gm.opp, rival)) || (tbl[gm.opp] && tbl[gm.opp] <= 4) || /챔피언스|유로파|컨퍼런스|Champions|Europa|Conference|결승|Final/i.test(gm.comp || ''));
+      var big = gm.res === 'W' && (isRivalOpp(d, gm.opp) || (tbl[gm.opp] && tbl[gm.opp] <= 4) || /챔피언스|유로파|컨퍼런스|Champions|Europa|Conference|결승|Final/i.test(gm.comp || ''));
       var top = gm.ps.filter(function (x) { return x.r && x.m >= 45; }).sort(function (a, b) { return b.r - a.r; })[0];
       gm.ps.forEach(function (x) {
         if (!x || !x.n) return; var grp = cardGroupOf(x.pos), why = [];
@@ -9275,7 +9282,7 @@
     return true;
   }
   function clvPayLater(d) {
-    try { var S = loadJson(cardsKey(d), null); if (!S || !(S.clvOwe > 0 || S.momOwe > 0)) return; clvPayS(S); saveJson(cardsKey(d), S); } catch (e) { }
+    try { var S = cardsLoad(d, null); if (!S || !(S.clvOwe > 0 || S.momOwe > 0)) return; clvPayS(S); saveJson(cardsKey(d), S); } catch (e) { }
   }
   // The card's own page: level, experience to the next one, and what the player did lately.
   function clvBox(c, S) {
@@ -9313,7 +9320,7 @@
       if (full && late) mk('goal', 70 + late.t / 3 + (pos[opp] && pos[opp] <= 4 ? 20 : 0), (late.who ? lastName(late.who) + '\n' : '') + late.t + '분 ' + (res === 'W' ? '결승골' : '동점골'), (mh ? '홈' : '원정') + ' · vs ' + opp, { who: late.who, ast: late.ast, min: late.t });
       if (full && res === 'W' && low <= -2) mk('comeback', 95 + (-low - 2) * 15, '0-' + (-low) + '에서\n' + us + '-' + th + '로 뒤집기', (mh ? '홈' : '원정') + ' · vs ' + opp);
       if (res === 'W' && me && pos[opp] && pos[opp] <= me.pos - 8) mk('giant', 70 + (me.pos - pos[opp]) * 2, (pos[opp] === 1 ? '리그 1위를' : pos[opp] + '위 팀을') + '\n잡아내다', (mh ? '홈' : '원정') + ' · vs ' + opp + ' · 순위 차 ' + (me.pos - pos[opp]), { pa: me.pos, pb: pos[opp] });
-      if (res === 'W' && rival && sameTeam(opp, rival)) mk('derby', 55 + (us - th) * 6, '라이벌을\n' + us + '-' + th + '로', (mh ? '홈' : '원정') + ' · vs ' + opp);
+      if (res === 'W' && isRivalOpp(d, opp)) mk('derby', 55 + (us - th) * 6, '라이벌을\n' + us + '-' + th + '로', (mh ? '홈' : '원정') + ' · vs ' + opp);
       if (res === 'W' && /챔피언스|유로파|컨퍼런스|Champions|Europa|Conference/i.test(r.comp || '')) mk('europe', 50 + (pos[opp] ? 0 : 5), '유럽의 밤\n' + us + '-' + th + ' 승리', r.comp + ' · vs ' + opp);
       if (res === 'W' && us - th >= 4) mk('thrash', 40 + (us - th) * 5, us + '-' + th + '\n대승', (mh ? '홈' : '원정') + ' · vs ' + opp);
       var pg = perf[r.date + '|' + opp], hat = pg && pg.ps && pg.ps.filter(function (x) { return x.g >= 3; })[0];
@@ -10353,9 +10360,16 @@
       try { renderLab(state.data); } catch (er) { }
     });
   }
+  // 5.24.6: the album never goes blank over one card it can't read (a kind this version doesn't know, a card without a
+  // name) or one tab: the bad cards are left out of the drawing, and a tab that fails falls back to 이번 시즌 앨범.
   function renderCards(d) {
+    try { renderCards0(d); }
+    catch (e) { diagError('카드 앨범 ' + (state.cardTab || 'album'), e); if ((state.cardTab || 'album') === 'album' && !state.cardLoan) throw e; state.cardTab = 'album'; state.cardLoan = false; renderCards0(d); }
+  }
+  function renderCards0(d) {
     var v = $('view-cards'); if (!v) return;
-    var S = cardsAll(d), club = d.club, sea = d.season, tab = state.cardTab || 'album'; loanMem(d);
+    var S = cardsAll(d); S.list = (S.list || []).filter(function (c) { return c && CARD_T[c.t] && !CARD_T[c.t].unk && c.n; });
+    var club = d.club, sea = d.season, tab = state.cardTab || 'album'; loanMem(d);
     var mine = S.list.filter(function (c) { return c.club === club; }), loanCnt = mine.filter(function (c) { return loanTag(c.n); }).length;
     if (state.cardLoan && loanCnt) mine = mine.filter(function (c) { return loanTag(c.n); });
     var seaCards = mine.filter(function (c) { return c.sea === sea; });
@@ -16447,6 +16461,12 @@
   // Korean spellings. Two different clubs of one row meeting = that derby; specific rows come before the regional groups. Names only, no logos.
   var DERBIES = [["노스 런던 더비","North London Derby","Arsenal|아스날|아스널","Tottenham|Tottenham Hotspur|Spurs|토트넘|토트넘 홋스퍼"],["머지사이드 더비","Merseyside Derby","Liverpool|리버풀","Everton|에버턴|에버튼"],["맨체스터 더비","Manchester Derby","Man City|Manchester City|맨체스터 시티|맨시티|맨체스터시티","Man Utd|Man United|Manchester United|맨체스터 유나이티드|맨유|맨체스터 Utd"],["노스웨스트 더비","North West Derby","Liverpool|리버풀","Man Utd|Man United|Manchester United|맨체스터 유나이티드|맨유|맨체스터 Utd"],["로즈 더비","Roses Derby","Man Utd|Man United|Manchester United|맨체스터 유나이티드|맨유|맨체스터 Utd","Leeds|Leeds United|Leeds Utd|리즈|리즈 유나이티드"],["타인-위어 더비","Tyne-Wear Derby","Newcastle|Newcastle United|Newcastle Utd|뉴캐슬|뉴캐슬 유나이티드","Sunderland|선덜랜드"],["세컨드 시티 더비","Second City Derby","Aston Villa|Villa|아스톤 빌라|애스턴 빌라","Birmingham|Birmingham City|버밍엄|버밍엄 시티|버밍햄"],["블랙 컨트리 더비","Black Country Derby","Wolves|Wolverhampton|Wolverhampton Wanderers|울버햄튼|울버햄프턴|울브스","West Brom|West Bromwich Albion|WBA|웨스트 브롬|웨스트 브로미치|웨스트 브로미치 알비온"],["스틸 시티 더비","Steel City Derby","Sheffield United|Sheff Utd|Sheffield Utd|셰필드 유나이티드|셰필드 Utd","Sheffield Wednesday|Sheff Wed|Sheffield Wed|셰필드 웬즈데이|셰필드 웬스데이|셰필드 웬즈데이"],["사우스 코스트 더비","South Coast Derby","Southampton|사우샘프턴|사우스햄튼|사우샘턴","Portsmouth|포츠머스"],["M23 더비","M23 Derby","Brighton|Brighton & Hove Albion|브라이턴|브라이튼","Crystal Palace|크리스탈 팰리스|크리스털 팰리스"],["이스트 앵글리아 더비","East Anglian Derby","Norwich|Norwich City|노리치|노리치 시티|노리치시티","Ipswich|Ipswich Town|입스위치|입스위치 타운"],["사우스 웨일스 더비","South Wales Derby","Cardiff|Cardiff City|카디프|카디프 시티","Swansea|Swansea City|스완지|스완지 시티"],["브리스톨 더비","Bristol Derby","Bristol City|브리스톨 시티","Bristol Rovers|브리스톨 로버스"],["웨스트 랭커셔 더비","West Lancashire Derby","Blackpool|블랙풀","Preston|Preston North End|프레스턴|프레스턴 노스 엔드"],["이스트 랭커셔 더비","East Lancashire Derby","Blackburn|Blackburn Rovers|블랙번|블랙번 로버스","Burnley|번리"],["웨스트 요크셔 더비","West Yorkshire Derby","Leeds|Leeds United|Leeds Utd|리즈|리즈 유나이티드","Bradford|Bradford City|브래드퍼드|브래드퍼드 시티|브래드포드","Huddersfield|Huddersfield Town|허더즈필드|허더스필드"],["포터리스 더비","Potteries Derby","Stoke|Stoke City|스토크|스토크 시티","Port Vale|포트 베일|포트베일"],["M69 더비","M69 Derby","Coventry|Coventry City|코번트리|코번트리 시티|코벤트리","Leicester|Leicester City|레스터|레스터 시티"],["이스트 미들랜즈 더비","East Midlands Derby","Derby|Derby County|더비|더비 카운티","Nottingham Forest|Nott'm Forest|Forest|노팅엄 포레스트|노팅엄","Leicester|Leicester City|레스터|레스터 시티"],["노팅엄 더비","Nottingham Derby","Nottingham Forest|Nott'm Forest|노팅엄 포레스트","Notts County|노츠 카운티"],["허츠-베즈 더비","Herts-Beds Derby","Luton|Luton Town|루턴|루턴 타운|루톤","Watford|왓퍼드|왓포드"],["험버 더비","Humber Derby","Hull|Hull City|헐|헐 시티","Grimsby|Grimsby Town|그림즈비|그림스비","Scunthorpe|스컨소프"],["티스-타인 더비","Tees-Tyne Derby","Middlesbrough|Boro|미들즈브러|미들스브러","Newcastle|Newcastle United|뉴캐슬|뉴캐슬 유나이티드","Sunderland|선덜랜드"],["그레이터 맨체스터 더비","Greater Manchester Derby","Bolton|Bolton Wanderers|볼턴|볼튼","Wigan|Wigan Athletic|위건","Oldham|Oldham Athletic|올덤","Stockport|Stockport County|스톡포트","Bury|버리","Rochdale|로치데일","Salford|Salford City|샐퍼드|샐포드"],["돈스 더비","Dons Derby","MK Dons|Milton Keynes Dons|MK 돈스|밀턴 케인스 돈스","AFC Wimbledon|Wimbledon|AFC 윔블던|윔블던"],["A420 더비","A420 Derby","Oxford|Oxford United|옥스퍼드|옥스퍼드 유나이티드|옥스포드","Swindon|Swindon Town|스윈던"],["템스 밸리 더비","Thames Valley Derby","Reading|레딩","Oxford|Oxford United|옥스퍼드|옥스퍼드 유나이티드","Swindon|Swindon Town|스윈던"],["데번 더비","Devon Derby","Plymouth|Plymouth Argyle|플리머스|플리머스 아가일","Exeter|Exeter City|엑서터|엑서터 시티","Torquay|Torquay United|토키"],["에식스 더비","Essex Derby","Southend|Southend United|사우스엔드","Colchester|Colchester United|콜체스터"],["케임브리지셔 더비","Cambridgeshire Derby","Cambridge|Cambridge United|케임브리지|케임브리지 유나이티드","Peterborough|Peterborough United|피터버러|피터보로"],["크로스보더 더비","Cross-border Derby","Wrexham|렉섬","Chester|체스터|체스터 FC","Shrewsbury|Shrewsbury Town|슈루즈버리"],["독커스 더비","Dockers Derby","West Ham|West Ham United|웨스트햄|웨스트햄 유나이티드","Millwall|밀월"],["이스트 런던 더비","East London Derby","West Ham|West Ham United|웨스트햄|웨스트햄 유나이티드","Leyton Orient|Orient|레이턴 오리엔트"],["사우스 런던 더비","South London Derby","Crystal Palace|크리스탈 팰리스|크리스털 팰리스","Millwall|밀월","Charlton|Charlton Athletic|찰턴|찰턴 애슬레틱|찰튼"],["웨스트 런던 더비","West London Derby","Chelsea|첼시","Fulham|풀럼","Brentford|브렌트퍼드|브렌트포드","QPR|Queens Park Rangers|퀸스 파크 레인저스|QPR"],["올드 펌","Old Firm","Celtic|셀틱","Rangers|레인저스"],["에든버러 더비","Edinburgh Derby","Hearts|Heart of Midlothian|하츠|하트 오브 미들로시언","Hibernian|Hibs|히버니언|하이버니언"],["던디 더비","Dundee Derby","Dundee|던디","Dundee United|Dundee Utd|던디 유나이티드"],["뉴 펌","New Firm","Aberdeen|애버딘","Dundee United|Dundee Utd|던디 유나이티드"],["엘 클라시코","El Clásico","Real Madrid|레알 마드리드","Barcelona|FC Barcelona|Barça|바르셀로나|FC 바르셀로나|바르사"],["마드리드 더비","Madrid Derby","Real Madrid|레알 마드리드","Atlético Madrid|Atlético de Madrid|Atlético|아틀레티코 마드리드|아틀레티코|AT 마드리드"],["바르셀로나 더비","Barcelona Derby","Barcelona|FC Barcelona|바르셀로나|FC 바르셀로나|바르사","Espanyol|RCD Espanyol|에스파뇰|에스파뇰"],["세비야 더비","Seville Derby","Sevilla|세비야","Real Betis|Betis|레알 베티스|베티스"],["바스크 더비","Basque Derby","Athletic Club|Athletic Bilbao|아틀레틱 빌바오|아틀레틱 클루브|아틀레틱","Real Sociedad|레알 소시에다드"],["발렌시아 더비","Valencia Derby","Valencia|발렌시아","Levante|레반테"],["갈리시아 더비","Galician Derby","Celta Vigo|Celta|셀타 비고|셀타","Deportivo|Deportivo La Coruña|데포르티보|데포르티보 라 코루냐"],["밀라노 더비","Derby della Madonnina","Inter|Inter Milan|Internazionale|인테르|인터 밀란|인테르나치오날레","AC Milan|Milan|AC 밀란|밀란"],["로마 더비","Derby della Capitale","Roma|AS Roma|AS 로마|로마","Lazio|라치오"],["토리노 더비","Derby della Mole","Juventus|유벤투스","Torino|토리노"],["데르비 디탈리아","Derby d'Italia","Inter|Inter Milan|Internazionale|인테르|인터 밀란","Juventus|유벤투스"],["제노바 더비","Derby della Lanterna","Genoa|제노아","Sampdoria|삼프도리아"],["태양의 더비","Derby del Sole","Napoli|나폴리","Roma|AS Roma|AS 로마|로마"],["레비어 더비","Revierderby","Borussia Dortmund|Dortmund|도르트문트|보루시아 도르트문트","Schalke|Schalke 04|샬케|샬케 04"],["데어 클라시커","Der Klassiker","Bayern|Bayern Munich|FC Bayern|바이에른|바이에른 뮌헨","Borussia Dortmund|Dortmund|도르트문트|보루시아 도르트문트"],["노르트 더비","Nordderby","Hamburg|Hamburger SV|함부르크|함부르크 SV","Werder Bremen|Werder|베르더 브레멘|브레멘"],["라인 더비","Rheinderby","Köln|1. FC Köln|쾰른|FC 쾰른","Mönchengladbach|Gladbach|Borussia Mönchengladbach|묀헨글라트바흐|보루시아 묀헨글라트바흐|글라트바흐"],["뮌헨 더비","Munich Derby","Bayern|Bayern Munich|바이에른|바이에른 뮌헨","1860 Munich|TSV 1860|1860 뮌헨"],["베를린 더비","Berlin Derby","Hertha|Hertha BSC|Hertha Berlin|헤르타|헤르타 BSC|헤르타 베를린","Union Berlin|1. FC Union Berlin|우니온 베를린|우니온"],["르 클라시크","Le Classique","Paris Saint-Germain|PSG|Paris SG|파리 생제르맹|파리 SG|PSG","Marseille|Olympique de Marseille|마르세유|올랭피크 마르세유"],["론 더비","Derby du Rhône","Lyon|Olympique Lyonnais|리옹|올랭피크 리옹","Saint-Étienne|생테티엔"],["노르 더비","Derby du Nord","Lille|릴|LOSC 릴","Lens|RC Lens|랑스"],["코트다쥐르 더비","Côte d'Azur Derby","Nice|OGC Nice|니스","Monaco|AS Monaco|모나코|AS 모나코"],["브르타뉴 더비","Breton Derby","Rennes|렌|스타드 렌","Nantes|낭트"],["오 클라시쿠","O Clássico","Porto|FC Porto|포르투|FC 포르투","Benfica|SL Benfica|벤피카"],["리스본 더비","Lisbon Derby","Benfica|SL Benfica|벤피카","Sporting|Sporting CP|Sporting Lisbon|스포르팅|스포르팅 CP|스포르팅 리스본"],["더 클라시커","De Klassieker","Ajax|아약스","Feyenoord|페예노르트"],["인터콘티넨털 더비","Intercontinental Derby","Fenerbahçe|페네르바흐체","Galatasaray|갈라타사라이"],["영원한 적 더비","Derby of the Eternal Enemies","Olympiacos|올림피아코스","Panathinaikos|파나티나이코스"],["수페르클라시코","Superclásico","Boca Juniors|보카 주니어스|보카","River Plate|리버 플레이트|리버플레이트"],["슈퍼매치","Super Match","FC Seoul|FC 서울|서울","Suwon Samsung|Suwon Samsung Bluewings|수원 삼성|수원 삼성 블루윙즈|수원삼성"],["동해안 더비","Donghaean Derby","Pohang|Pohang Steelers|포항|포항 스틸러스","Ulsan|Ulsan HD|Ulsan Hyundai|울산|울산 HD|울산 현대"],["현대가 더비","Hyundai Derby","Jeonbuk|Jeonbuk Hyundai Motors|전북|전북 현대|전북 현대 모터스","Ulsan|Ulsan HD|Ulsan Hyundai|울산|울산 HD|울산 현대"],["경인 더비","Gyeongin Derby","FC Seoul|FC 서울|서울","Incheon|Incheon United|인천|인천 유나이티드"],["수원 더비","Suwon Derby","Suwon Samsung|Suwon Samsung Bluewings|수원 삼성|수원 삼성 블루윙즈","Suwon FC|수원 FC|수원FC"],["호남 더비","Honam Derby","Jeonbuk|Jeonbuk Hyundai Motors|전북|전북 현대|전북 현대 모터스","Jeonnam|Jeonnam Dragons|전남|전남 드래곤즈","Gwangju|Gwangju FC|광주|광주 FC"],["낙동강 더비","Nakdong River Derby","Busan|Busan IPark|부산|부산 아이파크","Gyeongnam|Gyeongnam FC|경남|경남 FC"],["서울 더비","Seoul Derby","FC Seoul|FC 서울|서울","Seoul E-Land|서울 이랜드|서울 E"]];
   function dbyNorm(n) { n = String(n || ''); try { n = n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { } return n.toLowerCase().replace(/^(?:a?fc|cf|sc)\s+|\s+(?:a?fc|cf|sc)$/g, '').replace(/[\s.'’&-]/g, ''); }
+  // 5.24.6: a derby is a rival the game lists, or a known derby by name. The report's "most met" team (extras.rival)
+  // is not one: Birmingham–Lincoln was called a 더비 팩 only because they had met most often.
+  function isRivalOpp(d, opp) {
+    if (!d || !opp) return false; var same = function (n) { return !!n && (n === opp || sameTeam(n, opp)); };
+    return (d.rivalsFierce || []).some(same) || (d.rivals || []).some(same) || !!derbyName(d.club || '', opp);
+  }
   function derbyName(a, b) {
     var C = state.dbyC || (state.dbyC = {}), key = a + '|' + b; if (key in C) return C[key];
     var x = dbyNorm(a), y = dbyNorm(b), hit = null;
@@ -16472,7 +16492,7 @@
       var riv = d.extras && d.extras.rival, k = null;
       if (/결승|final/i.test(stage) && !/준결승|semi|quarter|8강|16강|4강/i.test(stage) || /결승전$/.test(comp)) k = 'final';
       else if (/플레이오프|play-?off/i.test(cs)) k = 'playoff';
-      else if (riv && riv.team && (riv.team === opp || cleanName(riv.team) === cleanName(opp)) || derbyName(mineH ? m.home : m.away, opp)) k = 'derby';
+      else if (isRivalOpp(d, opp) || derbyName(mineH ? m.home : m.away, opp)) k = 'derby';
       else if (/준결승|semi|4강/i.test(stage)) k = 'semi';
       else if (compTier(comp) === 'cont' && stage && !/조|그룹|group|리그 ?페이즈|league ?phase|예선|qualif/i.test(stage)) k = 'euroko';
       else {
@@ -17622,7 +17642,7 @@
   function mrKind(d, r, opp) {
     var comp = String(r.comp || ''), stage = String(r.stage || ''), rival = d.extras && d.extras.rival && d.extras.rival.team;
     if (/결승|final/i.test(stage) && !/준결승|준준|semi|quarter|8강|4강|16강/i.test(stage)) return 'final';
-    if (rival && opp === rival) return 'derby';
+    if (isRivalOpp(d, opp)) return 'derby';
     if (/챔피언스|champions|유로파|europa|컨퍼런스|conference|리베르타도레스|libertadores|수다메리카나|sudamericana|클럽 월드컵|club world|AFC|CAF|CONCACAF|대륙/i.test(comp)) return 'cont';
     if (comp && d.division && comp === d.division) return 'league';
     return /리그|league|liga|ligue|serie|bundesliga|eredivisie|디비전|division|championship|챔피언십|프리메라|premier/i.test(comp) && !/컵|cup|트로피|trophy|실드|shield/i.test(comp) ? 'league' : comp ? 'cup' : 'league';
@@ -17643,7 +17663,7 @@
   function isFriendlyComp(c) { return /친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(String(c || '')); }
   function mrGive(d, r) {
     if (isFriendlyComp(r && r.comp)) return null;
-    var S = loadJson(cardsKey(d), null); if (!S || !Array.isArray(S.list) || !S.seen) return null; // the album opens first (cardsTick)
+    var S = cardsLoad(d, null); if (!S || !Array.isArray(S.list) || !S.seen) return null; // the album opens first (cardsTick)
     var key = 'mrw|' + (d.club || '') + '|' + r.id; if (S.seen[key]) return null;
     var mineHome = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mineHome ? r.hs : r['as']) || 0, ts = +(mineHome ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D';
     var opp = mineHome ? r.away : r.home, T = mrTable(d, r), kind = mrKind(d, r, opp), vs = (mineHome ? '홈 ' : '원정 ') + opp + ' ' + us + '-' + ts;
