@@ -10583,3 +10583,5 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .co-twk.on { background: #ff5d6c; color: #fff; }
 .co-twk.sm { margin-left: auto; padding: 1px 8px; font-size: 11px; flex: none; }
 .lvup-strip > b .lvup-why { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
+/* qa523d-v1: the 비서's half-time text stops at 5 lines in the scoreboard (no empty hero under the score) */
+.mtc-live .sbx-co .co-b > p.co-htp, .mtc-live.sbx-cofull .sbx-co .co-b > p.co-htp { box-sizing: border-box; height: auto; max-height: calc(7.5em + 16px); overflow-y: auto; scrollbar-width: thin; }

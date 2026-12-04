@@ -34,7 +34,8 @@
     if (CK.t !== t) { if (CK.ht) SECOND[id] = 1; CK.t = t; CK.at = Date.now(); CK.n = 0; CK.ht = false; }
     else if (upd !== CK.upd) CK.n++;
     CK.upd = upd;
-    if (SECOND[id] || mn > 55) { if (mn > 55) SECOND[id] = 1; return false; }   // qa522k-v1: first-half added time ("46:15") is not the second half
+    if (SECOND[id] || mn > 55) { if (mn > 55) SECOND[id] = 1; return false; }
+    if (/Half.?Time/i.test(String(m.period || ''))) { CK.ht = true; return true; }   // qa523d-v1: FM's own half-time (added time, or no re-reads at the break)   // qa522k-v1: first-half added time ("46:15") is not the second half
     if (mn >= 46 && !/^45/.test(t.trim()) && !/HT|하프/i.test(t)) return false;
     if (mn < 45 || mn > 50) return false;
     var still = CK.n >= 2 && Date.now() - CK.at > 4000;
