@@ -662,7 +662,7 @@
 
   // the live screen's card that opens it
   function slot(d, m) {
-    if (!m || !m.live || m.done) return '';
+    if (!m || !m.live || m.done || /^FullTime$/i.test(String(m.period || ''))) return ''; // ft-hide-v1b
     css();
     return '<div class="bd-open"><b>🧩 전술판</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<span>끌어서 자리 바꾸기 · 교체 · 10명 대형 · 비서 추천</span><button class="bd-btn pri" data-bd-open="1">열기 <kbd>T</kbd></button></div>';
   }
