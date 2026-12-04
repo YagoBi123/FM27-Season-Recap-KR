@@ -10,6 +10,8 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   function md(s) { if (!s) return ''; var p = s.split('-'); return p.length === 3 ? (+p[1]) + '.' + (+p[2]) : s; }
+  // date-sync-v2: FM's own date from the 진행 watcher (mod-continue) when it is ahead of the dashboard's last read (fresh, < 2 min).
+  function topDate(d) { var g = d && d.gameDate, f = state.fmDate; return f && g && Date.now() - (state.fmDateAt || 0) < 120000 && f > String(g).slice(0, 10) ? f : g; }
   function ymd(s) { if (!s) return ''; var p = s.split('-'); return p.length === 3 ? p[0] + '.' + (+p[1]) + '.' + (+p[2]) : s; }
   function ago(iso) {
     var t = Date.parse(iso); if (!t) return '';
@@ -260,6 +262,7 @@
       if (v.html != null) state.htmlVersion = v.html;
       // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
+      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); } } catch (e) { } // gm-pause-v1: FM's real play/pause
       state.problem = v.problem || '';
       if (!isOverlay) try { compatTick(v.compat); } catch (e) { }
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
@@ -847,7 +850,7 @@
     setAccent(d.color);
     $('club').textContent = d.club || 'Yagobi';
     $('sub').textContent = [d.season, d.division, leagueNation(d)].filter(Boolean).join(' · ');
-    $('gameDate').hidden = !d.gameDate; $('gameDate').textContent = ymd(d.gameDate);
+    $('gameDate').hidden = !d.gameDate; $('gameDate').textContent = ymd(topDate(d));
     try { levelPill(d); } catch (e) { }
     if (!state.upd) $('modVersion').textContent = d.mod ? '시즌 결산 모드 v' + d.mod : '';
     var crest = $('crest');
@@ -16467,10 +16470,17 @@
   // ══ v5.16.7: 경기 중 screen. Opens by itself at kick-off (setting), goes back where you were at full time. ══
   function gameAutoOn() { try { return localStorage.getItem('yagobi.pop.autogame') !== 'off'; } catch (e) { return true; } }
   // v5.20 (jacob "야고비에서 경기 멈출수"): FM's match pause from 야고비, same as FM's own pause button. P toggles it.
-  function gmPaused(d) { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
+  // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
+  // fast flags (every 0.2-1 s) decides; the 20 s match read only when they are missing. The button follows them, not our guess.
+  function gmPaused(d) { var f = state.fmFl; if (f && f.p != null && Date.now() - (state.fmFlAt || 0) < 4000) return f.p === 0 && f.o !== 1; var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
+  function gmPauseSync() {
+    if (state.view !== 'game' || (state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500)) return;
+    var b = document.querySelector('[data-gmpause]'); if (!b) return; var p = gmPaused(state.data || {}); if (b.classList.contains('on') === p) return;
+    state.gmPauseWant = null; b.classList.toggle('on', p); b.title = 'FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)'; b.innerHTML = (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>';
+  }
   function gmPauseBtn(d) {
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !labOn()) return '';
-    var p = state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 2500 ? state.gmPauseWant : gmPaused(d);
+    var p = state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500 ? state.gmPauseWant : gmPaused(d);
     return '<button type="button" class="gm-pause' + (p ? ' on' : '') + '" data-gmpause="1" title="FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)">' + (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd></button>';
   }
   function gmPauseToggle() {
@@ -16478,7 +16488,7 @@
     state.gmPauseWant = !gmPaused(d); state.gmPauseAt = Date.now();
     fetch('/api/match/pause', { method: 'POST' }).catch(function () { });
     try { toast(state.gmPauseWant ? '⏸' : '▶', state.gmPauseWant ? '경기 일시정지' : '경기 재개', 'FM 경기를 ' + (state.gmPauseWant ? '멈췄어요' : '다시 돌려요')); } catch (e) { }
-    var b = document.querySelector('[data-gmpause]'); if (b) { b.classList.toggle('on', state.gmPauseWant); b.innerHTML = (state.gmPauseWant ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>'; }
+    var b = document.querySelector('[data-gmpause]'); if (b) { b.classList.toggle('on', state.gmPauseWant); b.title = 'FM 경기 ' + (state.gmPauseWant ? '재개' : '일시정지') + ' (스페이스바)'; b.innerHTML = (state.gmPauseWant ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>'; }
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gmpause]'); if (!b) return; e.preventDefault(); gmPauseToggle(); });
   document.addEventListener('keydown', function (e) {
