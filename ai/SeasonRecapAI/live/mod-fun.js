@@ -10,7 +10,10 @@
   var Y = window.YG; if (!Y || Y.mods.fun) return;
   var esc = Y.esc, num = Y.num || function (n) { return String(n); };
   var W = null; function words(cb) { if (Y.words) { W = Y.words; if (cb) cb(); return; } Y.loadMod('words', function () { W = Y.words; if (cb) cb(); }); }
-  words(function () { setTimeout(function () { try { Y.rerender(); } catch (e) { } }, 0); });   // the first screens were drawn before the words arrived
+  // pieces drawn before the words arrived are redrawn in place (no whole-screen rerender: perf gate 12-04)
+  var PEND = [], pendN = 0;
+  function pw(fn) { return function () { var a = arguments; if (W) return fn.apply(null, a); var h = ''; try { h = fn.apply(null, a); } catch (e) { } var id = 'yzw' + (++pendN); PEND.push({ id: id, fn: fn, a: a }); return '<div id="' + id + '" style="display:contents">' + h + '</div>'; }; }
+  words(function () { setTimeout(function () { var L = PEND; PEND = []; L.forEach(function (p) { var el = document.getElementById(p.id); if (!el) return; var h = ''; try { h = p.fn.apply(null, p.a); } catch (e) { } el.outerHTML = h; }); }, 0); });
 
   // ── helpers ──────────────────────────────────────────────
   function key(d) { return Y.careerKey(d, 'fun'); }
@@ -468,7 +471,7 @@
     var dd = Math.max(0, bm.days), V = { opp: opp, club: shortClub(d.club), last: last ? last.gf + '-' + last.ga : '', run: s9.winRun || '', quote: quote, dd: dd };
     // the taunts of the week: one more each day (seeded per day so the list grows, never reshuffles)
     var shown = Math.min(4, 8 - dd), feed = [];
-    for (var i = 0; i < shown; i++) { var day = 7 - i; if (day < dd) break; var pk = W.picker({ chan: 'derby.fan', id: dwKey(g) + '|' + day, tags: tags }); feed.push({ day: day, who: fanNick(opp, day + i), t: W.fill(pk(TAUNT), V) }); }
+    for (var i = 0; i < shown; i++) { var day = 7 - i; if (day < dd) break; var pk = W.picker({ chan: 'derby.fan', id: dwKey(g) + '|' + day, tags: tags }); feed.push({ day: day, who: fanNick(opp, day), t: W.fill(pk(TAUNT), V) }); }
     feed.reverse();
     var paperL = W.fill(W.picker({ chan: 'derby.paper', id: dwKey(g), tags: tags })(RPAPER), V);
     var foe = dwFoe(d, opp);
@@ -757,5 +760,5 @@
     if (W) go(); else words(go);
   }
   function top(d) { var h = ''; try { h += dwAfter(d); } catch (e) { Y.diag('fun.after', e); } try { h += retStrip(d); } catch (e) { Y.diag('fun.ret', e); } try { h += tdStrip(d); } catch (e) { Y.diag('fun.strip', e); } return h; }
-  Y.mods.fun = { tick: tick, top: top, bingoCard: bgCard, bingo: bgView, derby: dwBoard, mcard: mcView, today: tdPop, sets: setsView, parade: parade, wall: paradeWall, retired: function (d) { var S = store(d); return (S.ret && S.ret.done) || {}; } };
+  Y.mods.fun = { tick: tick, top: pw(top), bingoCard: pw(bgCard), bingo: pw(bgView), derby: pw(dwBoard), mcard: pw(mcView), today: tdPop, sets: setsView, parade: parade, wall: paradeWall, retired: function (d) { var S = store(d); return (S.ret && S.ret.done) || {}; } };
 })();
