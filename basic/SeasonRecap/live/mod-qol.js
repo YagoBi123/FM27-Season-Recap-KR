@@ -247,7 +247,12 @@
     (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga }); if (st.position && r.league) SS.ranks.push(+st.position); });
     SS.games.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     // keep where this sitting ended, for "지난번 여기까지" next time
-    if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) lset(ck(d, 'lastrun'), { gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length });
+    // the summary goes along, so a sitting that ended with Yagobi closed first still gets its 오늘 한 판 on the next launch
+    if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) {
+      var sm = sessSummary(d), lr = { gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length, shown: !!SS.closeShown };
+      if (sm) { sm.hi = sm.hi.filter(function (x) { return x.k !== 'co'; }).slice(0, 4).map(function (x) { return { ic: x.ic, h: x.h, s: x.s, k: x.k }; }); lr.sum = sm; }
+      var js = JSON.stringify(lr.sum || null) + lr.shown + lr.pos + lr.inj; if (js !== SS.lrJs) { SS.lrJs = js; lset(ck(d, 'lastrun'), lr); }
+    }
   }
   function sessSummary(d) {
     var s = SS.start, st = d.status || {}; if (!s) return null;
@@ -317,8 +322,8 @@
     out = out.filter(function (x) { return have.indexOf(x[1]) < 0; }).slice(0, 3);
     return out.length ? '<div class="yq-sug"><small>추천 · 누르면 할 일에 들어가요</small>' + out.map(function (x) { return '<button type="button" data-yqsug="' + esc(x[1]) + '"><i>' + x[0] + '</i>' + esc(x[1]) + '<em>' + esc(x[2]) + '</em></button>'; }).join('') + '</div>' : '';
   }
-  function sessOpen(d, why) {
-    var S = sessSummary(d); if (!S) return;
+  function sessOpen(d, why, sOver) {
+    var S = sOver || sessSummary(d); if (!S) return;
     var old = document.getElementById('yqSess'); if (old) old.remove();
     var todo = []; try { todo = (Y.notes ? Y.notes.list(d) : []).filter(function (n) { return n && !n.done; }).slice(0, 4); } catch (e) { }
     var hi = S.hi.filter(function (x) { return x.k !== 'co'; }).slice(0, 4), h = S.mins >= 60 ? Math.floor(S.mins / 60) + '시간 ' + (S.mins % 60) + '분' : S.mins + '분';
@@ -361,7 +366,7 @@
     var s = Y.state || {}, d = Q.d;
     if (!d || !SS.start || SS.closeShown || !sessOn()) return;
     if ((s.fails || 0) >= 3) { SS.fails++; } else SS.fails = 0;
-    if (SS.fails >= 3 && SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) { SS.closeShown = true; sessOpen(d, 'FM이 꺼져서 정리했어요'); }
+    if (SS.fails >= 3 && SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) { SS.closeShown = true; SS.lrJs = ''; sessTick(d); sessOpen(d, 'FM이 꺼져서 정리했어요'); }
   }
   function resumeHtml(d) {
     if (Q.resumeGone) return '';
@@ -524,10 +529,12 @@
       setInterval(sessWatch, 5000);
       setTimeout(glossLoad, 6000);
     }
+    if (Q.missed === undefined) { var L0 = Q.resume; Q.missed = L0 && L0.sum && !L0.shown && sessOn() ? L0 : null; }
     sessTick(d);
     if (live()) return;   // during our match: collect notices only, draw nothing
     bellPaint(); nvBtns(); nvPaint(); if (NV.i < 0) nvPush(); findReg();
     if (Y.state && Y.state.view === 'now') topPaint(false);
+    if (Q.missed) { var M0 = Q.missed; Q.missed = null; M0.shown = true; lset(ck(d, 'lastrun'), M0); setTimeout(function () { if (!live() && Q.d) sessOpen(Q.d, '지난번에 못 보여드린 요약', M0.sum); }, 2500); }
     if (schedNeed(d) || SCH.want) schedLoad();
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }
