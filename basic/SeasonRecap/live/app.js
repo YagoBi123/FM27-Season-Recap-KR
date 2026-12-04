@@ -13937,7 +13937,7 @@
     // Yagobi's own achievements earned after that date (FM's own achievements stay: FM keeps them across a reload too)
     try { var yk = yAchKey(d), yg = loadJson(yk, null), yc = false, gone = {}; if (yg) Object.keys(yg).forEach(function (id) { if (typeof yg[id] === 'string' && yg[id].slice(0, 10) > gd) { var a = yAch.filter(function (x) { return x.id === id; })[0], still = true; try { still = !a || !!a.test(d); } catch (e) { } if (still) return; gone[a.name] = 1; delete yg[id]; yc = true; } /* only one the older save no longer earns */ }); if (yc) saveJson(yk, yg);
       // FM's own: kept while FM still lists it as earned after the reload; one FM no longer lists (from that dropped play) goes
-      var fe = d.achievements && d.achievements.earned, fmHas = {}; if (fe && !fe.length) fe = null;   // a read without them says nothing if (fe) fe.forEach(function (x) { if (x) fmHas[x.name + '|' + x.tier] = 1; });
+      var fe = d.achievements && d.achievements.earned, fmHas = {}; if (fe && !fe.length) fe = null;   /* a read without them says nothing */ if (fe) fe.forEach(function (x) { if (x) fmHas[x.name + '|' + x.tier] = 1; });
       var shK = saveKey(d, 'achshown'), shM = loadJson(shK, null), shC = false;
       var F = achFeed(d), F2 = F.filter(function (f) { if (!f) return false; var late = String(f.date || '').slice(0, 10) >= gd; if (/^Yagobi 업적/.test(f.category || '')) return !gone[f.name];
         if (!late || !fe || fmHas[f.name + '|' + f.tier]) return true; if (shM && shM[f.name + '|' + f.tier]) { delete shM[f.name + '|' + f.tier]; shC = true; } return false; });
