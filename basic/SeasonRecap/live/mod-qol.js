@@ -244,7 +244,12 @@
   function sessTick(d) {
     var st = d.status || {};
     if (!SS.start || SS.start.club !== (d.career || d.club)) { SS.start = { club: d.career || d.club, at: Date.now(), gd: d.gameDate || '', pos: +st.position || 0, played: +st.played || 0, coin: wallet() }; SS.ranks = st.position ? [+st.position] : []; SS.games = []; }
-    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga }); if (st.position && r.league) SS.ranks.push(+st.position); });
+    // rb-sess-v1: a match-day save reloaded without saving takes its match back out, and a replay brings the new score
+    var gd0 = String(d.gameDate || '').slice(0, 10), rk = {};
+    (d.recent || []).forEach(function (r) { if (r && r.date) rk[r.date + '|' + r.opp] = r; });
+    if (gd0) SS.games = SS.games.filter(function (g) { if (g.date < gd0 || rk[g.k]) return true; if (g.league && SS.ranks.length > 1) SS.ranks.pop(); return false; });
+    SS.games.forEach(function (g) { var r = rk[g.k]; if (r && (r.gf !== g.gf || r.ga !== g.ga)) { g.gf = r.gf; g.ga = r.ga; g.res = r.res; } });
+    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga, league: !!(st.position && r.league) }); if (st.position && r.league) SS.ranks.push(+st.position); });
     SS.games.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     // keep where this sitting ended, for "지난번 여기까지" next time
     if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) lset(ck(d, 'lastrun'), { gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length });
