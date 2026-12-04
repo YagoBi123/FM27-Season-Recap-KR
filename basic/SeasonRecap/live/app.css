@@ -10541,6 +10541,9 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ht-pl i { display: block; font-style: normal; font-size: .76em; font-weight: 800; letter-spacing: .04em; color: rgb(var(--acc-rgb)); margin: 0 0 1px; }
 .co-box p.co-htp, .mtc-live.full .mtc-cohead .co-box p.co-htp { display: block; -webkit-line-clamp: unset; overflow: visible; }
 
+/* 5.23.2: the match just played, on its way into 경기 기록실 */
+.mtc-row.mtc-pend { cursor: default; opacity: .8; border: 1px dashed var(--line); }
+.mtc-row.mtc-pend small { display: block; font-size: 11px; color: var(--muted); }
 /* look-v1: 화면 스타일 '옵타' (설정 › 화면 › 화면 스타일). 기본은 꺼져 있고, 고르면 html[data-look="opta"] 일 때만 적용.
    두 색(우리 파랑 · 상대 빨강) · 가는 선 · 숫자 위주 · 그라데이션 · 그림자 · 색 테두리 없음. 그림 · 글꼴 · JS 추가 없음. */
 html[data-look="opta"] {
