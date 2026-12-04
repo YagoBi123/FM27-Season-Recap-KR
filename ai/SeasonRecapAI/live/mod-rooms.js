@@ -1,4 +1,4 @@
-/* 야고비 6 미리보기 · 방 6개 메뉴 (v6-rooms-v1)
+/* 야고비 6 미리보기 · 방 6개 메뉴 (v6-rooms-v2)
  * 켜기/끄기: 위쪽 "6 미리보기" 버튼 (localStorage yagobi.v6 = '1'). 끄면 지금 메뉴 그대로.
  * 화면은 하나도 새로 만들지 않는다: 지금 있는 화면(view)과 그 안의 탭을 방 6개 + 방 안 탭으로 다시 묶을 뿐이다.
  * 사이드바: 오늘 · 경기 · 선수단 · 영입 · 기록 (위) / 놀이터 (아래). 키 1~6 = 방, 방 안에서는 [ ] 로 이전·다음 탭.
@@ -55,6 +55,19 @@
       '#v6bar button:hover{color:var(--ink)}',
       '#v6bar button.on{color:var(--ink);border-bottom-color:var(--acc)}',
       '#v6bar .v6room{padding:9px 14px 9px 2px;font-size:13px;font-weight:800;color:var(--ink);opacity:.55;flex:none}',
+      '#v6rooms .sub .v6n{min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center;font-style:normal}',
+      '#v6rooms .sub .v6n.w{background:#f0b23c;color:#1a1a1a}',
+      '#v6rooms .sub.dim{opacity:.45}',
+      '.v6news{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px}',
+      '.v6news b{font-size:11.5px;font-weight:800;opacity:.6;margin-right:4px}',
+      '.v6news button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px}',
+      '.v6news button:hover{background:var(--line)}',
+      '.v6news i{font-style:normal;color:var(--acc);font-weight:800;margin-left:3px}',
+      '#v6tour{position:fixed;left:244px;top:96px;z-index:60;width:340px;padding:14px 16px;border-radius:10px;background:var(--card,#1b2130);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.55}',
+      '#v6tour h4{margin:0 0 6px;font-size:14px;font-weight:800}',
+      '#v6tour ul{margin:0 0 10px;padding-left:16px}',
+      '#v6tour kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:11.5px;font-weight:800;text-align:center}',
+      '#v6tour button{padding:6px 14px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:800;cursor:pointer}',
       '#v6tg{font-weight:800}', '#v6tg.on{background:var(--acc);color:var(--on-acc);border-color:transparent}'
     ].join('\n');
     document.head.appendChild(st);
@@ -81,7 +94,12 @@
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done); } catch (e) { }
     [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {
       var k = b.getAttribute('data-v6room'); b.classList.toggle('on', !!r && r.k === k && S.mode === 'live'); if (k === 'match') b.classList.toggle('live', live && !(r && r.k === 'match'));
+      if (k === 'play') b.classList.toggle('dim', live);
+      var c = count(k), n = b.querySelector('.v6n');
+      if (c.n || c.w) { if (!n) { n = document.createElement('i'); n.className = 'v6n'; b.insertBefore(n, b.querySelector('small')); } n.textContent = c.w || (c.n > 99 ? '99+' : c.n); n.classList.toggle('w', !!c.w); n.title = c.t; }
+      else if (n) n.remove();
     });
+    news(live);
     var bar = $('v6bar'); if (!bar) return;
     if (!r || S.mode !== 'live') { bar.style.display = 'none'; return; }
     bar.style.display = '';
@@ -90,6 +108,38 @@
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live ? '다음 경기' : t[1]) + '</button>';
     }).join('');
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
+  }
+  // room badge = the old menu's badges (hidden in 6) added up for that room's tabs
+  function count(k) {
+    var R = ROOMS.filter(function (x) { return x.k === k; })[0], o = { n: 0, w: 0, t: '' }; if (!R) return o;
+    R.tabs.forEach(function (t) {
+      var v = t[0].split('@')[0], d = document.querySelector('#subs .sub[data-view="' + v + '"] .nv-new'); if (!d || t[0].indexOf('@') > 0) return;
+      var x = parseInt(d.textContent, 10) || 1, w = /f0b23c/i.test(d.getAttribute('style') || '') || /rgb\(240, 178, 60\)/.test(d.style.background || '');
+      if (w) o.w += x; else o.n += x; o.t += (o.t ? ' · ' : '') + t[1] + ' ' + x;
+    });
+    return o;
+  }
+  // 놀이터 소식: one quiet line on 오늘 > 홈, only when something is waiting (never a toast, never during our match)
+  function news(live) {
+    var v = $('view-now'), old = $('v6news'); if (!v) return;
+    var items = [], d = S.data || {};
+    if (!live && S.view === 'now') {
+      try { var g = (d.next || [])[0], t0 = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate), t1 = g && Date.parse(g.date); if (g && t1 - t0 >= 0 && t1 - t0 <= 864e5) items.push('<button type="button" data-npopen="1">📰 내일 경기 신문 도착</button>'); } catch (e) { }
+      try { var a = window.YG.shop && window.YG.shop.achFresh ? window.YG.shop.achFresh() : 0; if (a) items.push('<button type="button" data-v6tab="yach">🪙 Y코인 업적<i>' + a + '</i></button>'); } catch (e) { }
+      try { var c = document.querySelector('#subs .sub[data-view="cards"] .nv-new'); if (c) items.push('<button type="button" data-v6tab="cards">🎴 새 카드<i>' + esc(c.textContent) + '</i></button>'); } catch (e) { }
+    }
+    var html = items.length ? '<b>놀이터 소식</b>' + items.join('') : '';
+    if (!html) { if (old) old.remove(); return; }
+    if (!old) { old = document.createElement('div'); old.id = 'v6news'; old.className = 'v6news'; }
+    if (old.parentNode !== v || v.firstChild !== old) v.insertBefore(old, v.firstChild);
+    if (old._h !== html) { old.innerHTML = html; old._h = html; }
+  }
+  // first time on: a 30-second note, once
+  function tour() {
+    try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); } catch (e) { return; }
+    var t = document.createElement('div'); t.id = 'v6tour'; t.setAttribute('role', 'dialog');
+    t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>오늘 · 경기 · 선수단 · 영입 · 기록</b>, 맨 아래 <b>놀이터</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>6 미리보기 켜짐</b>을 누르면 언제든 지금 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
+    document.body.appendChild(t);
   }
   function go(key) { if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
   function openRoom(k) {
@@ -115,7 +165,8 @@
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t) return;
-    var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (!on()) { try { Y.navGo(S.view || 'now'); } catch (er) { } } return; }
+    var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); try { Y.navGo(S.view || 'now'); } catch (er) { } } return; }
+    if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
     if (!on()) return;
     var r = t.closest('[data-v6room]'); if (r) { openRoom(r.getAttribute('data-v6room')); return; }
     var x = t.closest('[data-v6tab]'); if (x) { go(x.getAttribute('data-v6tab')); return; }
@@ -125,6 +176,7 @@
   document.addEventListener('keydown', function (e) {
     if (!on() || e.ctrlKey || e.altKey || e.metaKey) return;
     var a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
+    if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
     if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden])')) return;
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }
@@ -132,6 +184,8 @@
   }, true);
   window.addEventListener('yagobi:view', function () { setTimeout(draw, 0); });
   setInterval(function () { if (on()) draw(); }, 4000);
+  // 오늘 > 홈 is redrawn by the app; put the 놀이터 line back right after (only while 6 is on)
+  (function () { var v = $('view-now'); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || $('v6news')) return; q = 1; setTimeout(function () { q = 0; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; news(!!(lm && lm.live && !lm.done)); } catch (e) { } }, 0); }).observe(v, { childList: true }); })();
   Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, draw: draw, open: openRoom, on: on };
   draw();
 })();
