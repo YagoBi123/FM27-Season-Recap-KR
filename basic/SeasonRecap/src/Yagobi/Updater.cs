@@ -68,7 +68,7 @@ namespace Yagobi
                 if (File.Exists(aiDll)) { dll = aiDll; ai = true; }
                 else if (File.Exists(basicDll)) dll = basicDll;
                 if (dll == null) return false;
-                TestBuildDll = File.Exists(Path.Combine(Path.GetDirectoryName(dll), "test-build.txt"));
+                var marker = new FileInfo(Path.Combine(Path.GetDirectoryName(dll), "test-build.txt")); TestBuildDll = marker.Exists && marker.Length > 0;   // an emptied file counts as removed (remote tools cannot delete)
                 try
                 {
                     string text = FileVersionInfo.GetVersionInfo(dll).FileVersion;
