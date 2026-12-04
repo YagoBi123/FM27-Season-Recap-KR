@@ -998,7 +998,7 @@
         CR.msg = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + (P.tw.length ? '<p class="' + (tok ? 'ok' : 'bad') + '">' + esc(tmsg) + '</p>' : '');
         if (tok) P.tw.forEach(function (id) { TWS.on[id] = 1; });
         crDraw();
-        if ((ok || !P.subs.length) && (tok || !P.tw.length)) setTimeout(function () { crClose(); pauseFM('play'); if (P.subs.length) { try { Y.fmFront(); } catch (e) { } try { Y.toast('👉', 'FM에서 「변경사항 적용」을 눌러 주세요', '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있어요. 누르면 경기가 이어져요'); } catch (e) { } } }, 1800); // cr-hint-v1 (PC 12-04 더비: FM waited ~1 min on its team screen; pressing FM's button from here hangs, so we say it)
+        if ((ok || !P.subs.length) && (tok || !P.tw.length)) setTimeout(function () { crClose(); pauseFM('play'); if (P.subs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('👉', 'FM에서 「변경사항 적용」을 눌러 주세요', '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있어요. 누르면 경기가 이어져요'); } catch (e) { } } }, 1800); // cr-hint-v1 (PC 12-04 더비: FM waited ~1 min on its team screen; pressing FM's button from here hangs, so we say it)
       });
     };
     if (!P.subs.length) { subDone(true, ''); return; }
