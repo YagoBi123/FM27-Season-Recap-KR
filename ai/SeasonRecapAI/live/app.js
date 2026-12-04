@@ -14546,6 +14546,8 @@
     if (!mcLeagueMatch(d, m)) return '';
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, min = mcMinute(m) || 0, hs = m.hStats || {}, as = m.aStats || {};
     var xu = +((mh ? hs : as).ExpectedGoals) || 0, xt = +((mh ? as : hs).ExpectedGoals) || 0, O = flOdds(us, ts, min, xu, xt, mh);
+    try { var soF = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || /pen|shoot/i.test(String(m.period || '')), fin = !soF && (m.done || /^FullTime$/i.test(String(m.period || '')) || (state.coPrev && state.coPrev.id === mcId(m) && state.coPrev.over));
+      if (fin) O = { w: us > ts ? 1 : 0, d: us === ts ? 1 : 0, l: us < ts ? 1 : 0 }; } catch (e) { }   // qa522j-v1: full time = the result
     var cur = us > ts ? 'w' : us < ts ? 'l' : 'd', pct = function (v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? '99%' : p < 1 && v > 0 ? '1%' : p + '%'; };
     var P = { w: flPlace(d, m, mh, Math.max(us, ts + 1), ts), d: flPlace(d, m, mh, Math.max(us, ts), Math.max(us, ts)), l: flPlace(d, m, mh, us, Math.max(ts, us + 1)) };
     var box = function (k, lab) { var p = P[k], v = O[k]; return '<div class="fl-o ' + k + (cur === k ? ' now' : '') + '"><em>' + lab + (cur === k ? ' · 지금' : '') + '</em><b>' + pct(v) + '</b>'
@@ -15195,7 +15197,7 @@
       var op = oppRow.pos, of = String(oppRow.form || '');
       if (op <= 3 && meRow.pos > op + 3) add('opp', 74, ['상대는 ' + op + '위 팀이에요. 잃을 게 없는 건 우리예요. 겁내지 말고 부딪쳐 봐요.', op + '위 ' + oppE + ' 상대로 ' + (diff >= 0 ? '잘 버티고 있어요.' : '쉽지 않네요. 그래도 한 번은 기회가 와요.')], '상대 ' + op + '위 강팀.', '상대 전력');
       else if (op >= size - 2 && meRow.pos < op - 3) add('opp', 74, ['상대는 ' + op + '위예요. 이런 경기가 오히려 어려워요. 방심하면 안 돼요.', '순위만 보면 우리가 위지만(' + meRow.pos + '위 대 ' + op + '위), 하위권 팀은 한 방을 노려요.'], '상대 ' + op + '위. 방심 금물.', '상대 전력');
-      else if (Math.abs(op - meRow.pos) <= 2) add('opp', 60, ['순위표에서 바로 옆 팀(' + op + '위)이에요. 오늘 결과가 승점 6점짜리나 다름없어요.'], '순위 경쟁 상대.', '상대 전력');
+      else if (Math.abs(op - meRow.pos) <= 2) add('opp', 60, ['순위표에서 바로 옆 팀이에요(우리 ' + meRow.pos + '위, 상대 ' + op + '위). 오늘 결과가 승점 6점짜리나 다름없어요.'], '순위 경쟁 상대.', '상대 전력');   // qa522h-v1: both places
       if (/W{3}$/.test(of) || /^W{3}/.test(of)) add('oppf', 52, [oppE + ' 요즘 기세가 좋아요. 초반 기 싸움에서 밀리면 안 돼요.'], '상대 상승세.', '상대 전력');
       else if (/L{3}$/.test(of) || /^L{3}/.test(of)) add('oppf', 52, [oppE + ' 요즘 계속 졌어요. 먼저 한 골 넣으면 스스로 무너질 수 있어요.'], '상대 하락세.', '상대 전력');
     }
@@ -15386,7 +15388,7 @@
     // Penalty shoot-out (or the wait after the final whistle): nothing left to advise on. Known from the game's own
     // shoot-out kicks (types 7 and 8), or from a clock that has stood still past the 90th minute.
     var ck = String(m.time || '') + '|' + us + '-' + ts + (m.replay === 'True' ? '|r' + Date.now() : ''); if (cur.ckT !== ck) { cur.ckT = ck; cur.ckAt = Date.now(); }   // qa522b-v1: a goal or a replay holds the clock, that is not full time
-    var over = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || (min >= 90 && Date.now() - (cur.ckAt || 0) > 20000);
+    var over = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || (min >= 90 && Date.now() - (cur.ckAt || 0) > 20000) || /^FullTime$/i.test(String(m.period || ''));   // qa522i-v1: FM says full time
     if (over) { if (!cur.over) { try { advTrack(d, m, mh, min, us, ts, true); } catch (e) { } try { coCardMake(d, m, mh, us, ts, ux, tx); } catch (e) { diagNote('card ' + e); } } cur.tips = []; cur.over = true; cur.min = Math.max(cur.min, min); cur.us = us; cur.ts = ts; return null; }
     cur.over = false;
     try { advTrack(d, m, mh, min, us, ts, false); } catch (e) { }
