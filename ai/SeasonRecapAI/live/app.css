@@ -10557,3 +10557,6 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
 
 .gmd-share { margin-left: 8px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; } .gmd-share:hover { border-color: rgba(var(--acc-rgb),.7); }
+/* qa522o-v1: other 비서 news as one line under the talk notice */
+.cc-t .cc-x { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line, #2a3446); font-size: 12px; color: var(--muted, #9aa6b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cc-t .cc-x:hover { color: var(--text, #e8eef7); }
