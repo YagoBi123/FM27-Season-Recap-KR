@@ -383,12 +383,16 @@
     if (!topObs) { topObs = new MutationObserver(function () { if (live()) return; var e2 = document.getElementById('yq-top'); if (!e2 || e2.parentNode !== v) { topObs.disconnect(); topPaint(true); topObs.observe(v, { childList: true }); } }); topObs.observe(v, { childList: true }); }
   }
 
+  function pickClose() { var p = document.getElementById('yqPick'); if (p) p.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('yqPick')) { pickClose(); e.stopPropagation(); } }, true);
+  window.addEventListener('yagobi:view', pickClose);
   // ══ clicks · keys ══════════════════════════════════════════
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     var b, d = Q.d;
     if (AL.open && !t.closest('#yqAl') && !t.closest('#yqBell')) alToggle(false);
     if (!t.closest('#yqNavM') && !t.closest('#yqNav')) nvMenu(false);
+    if (!t.closest('#yqPick') && !t.closest('[data-yqpick]')) pickClose();   // QA s10: the pin picker stayed open over other screens
     if (!d) return;
     if ((b = t.closest('[data-yqfil]'))) { alFil = b.getAttribute('data-yqfil'); alToggle(true); return; }
     if (t.closest('[data-yqread]')) { (AL.list || []).forEach(function (x) { x.rd = 1; }); alSave(); alToggle(true); return; }
@@ -399,7 +403,7 @@
     if ((b = t.closest('[data-yqunpin]'))) { e.stopPropagation(); pinToggle(d, b.getAttribute('data-yqunpin')); return; }
     if ((b = t.closest('[data-yqpin]'))) { pinToggle(d, b.getAttribute('data-yqpin')); var pk = document.getElementById('yqPick'); if (pk) pk.innerHTML = pickHtml(d); return; }
     if (t.closest('[data-yqpickx]')) { var p0 = document.getElementById('yqPick'); if (p0) p0.remove(); return; }
-    if (t.closest('[data-yqpick]')) { var p = document.getElementById('yqPick'); if (!p) { p = document.createElement('div'); p.id = 'yqPick'; p.className = 'yq-pop yq-pick'; document.body.appendChild(p); } p.innerHTML = pickHtml(d); var r = t.closest('[data-yqpick]').getBoundingClientRect(); p.style.top = Math.min(window.innerHeight - 420, r.bottom + 8) + 'px'; p.style.left = Math.max(10, Math.min(window.innerWidth - 560, r.left)) + 'px'; return; }
+    if (t.closest('[data-yqpick]')) { var p = document.getElementById('yqPick'); if (!p) { p = document.createElement('div'); p.id = 'yqPick'; p.className = 'yq-pop yq-pick'; document.body.appendChild(p); } p.innerHTML = pickHtml(d); var r = t.closest('[data-yqpick]').getBoundingClientRect(); p.style.top = Math.max(10, Math.min(window.innerHeight - p.offsetHeight - 10, r.bottom + 8)) + 'px'; p.style.left = Math.max(10, Math.min(window.innerWidth - 560, r.left)) + 'px'; return; }
     if ((b = t.closest('[data-yqpgo]'))) { var pg = b.getAttribute('data-yqpgo'); if (pg === 'shop') { if (Y.shop) Y.shop.open(''); } else if (pg && pg !== 'now') Y.navGo(pg); return; }
     if (t.closest('[data-yqresx]')) { Q.resumeGone = true; topPaint(true); return; }
     if ((b = t.closest('[data-yqsug]'))) { var tx = b.getAttribute('data-yqsug'), sg = b.closest('.yq-sug'); try { if (Y.notes) Y.notes.add(d, tx); } catch (er) { } var row = document.createElement('div'); row.className = 'yq-li'; row.innerHTML = '<i class="yq-lic">☐</i><span><b>' + esc(tx) + '</b></span>'; sg.parentNode.insertBefore(row, sg); b.remove(); if (!sg.querySelector('button')) sg.remove(); return; }
@@ -471,7 +475,7 @@
       + '.yq-pl{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.yq-pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-pl em{font-style:normal;color:var(--faint);margin-right:6px;font-size:11.5px}'
       + '.yq-pe{color:var(--faint);font-size:12px}.yq-pnew{border-style:dashed;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px;background:none}.yq-pnew small{display:block;font-size:11px;color:var(--faint)}'
       + '.yq-pins0 .yq-add{width:100%;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12.5px;text-align:left;cursor:pointer}.yq-pins0 .yq-add small{color:var(--faint);margin-left:6px;font-size:11.5px}.yq-pins0 .yq-add:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.6)}'
-      + '.yq-pick{width:min(560px,calc(100vw - 20px))}.yq-pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.yq-pko{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:9px;padding:7px 9px;text-align:left;cursor:pointer;min-width:0}.yq-pko.on{border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.1)}'
+      + '.yq-pick{width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto}.yq-pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.yq-pko{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:9px;padding:7px 9px;text-align:left;cursor:pointer;min-width:0}.yq-pko.on{border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.1)}'
       + '.yq-pko i{font-style:normal;font-size:16px}.yq-pko span{display:flex;flex-direction:column;min-width:0;flex:1}.yq-pko b{font-size:12.5px}.yq-pko small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-pko em{font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}'
       + '.yq-modal{position:fixed;inset:0;z-index:9100;background:rgba(3,5,9,.72);display:flex;align-items:center;justify-content:center;padding:16px}'
       + '.yq-mbox{width:min(980px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--bg2,var(--panel));border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6);padding:16px 18px;display:flex;flex-direction:column;gap:12px}'
