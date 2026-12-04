@@ -169,6 +169,7 @@
     f.className = 'ypt-field';
     f.innerHTML = '<svg class="ypt-lines" viewBox="0 0 1050 680" preserveAspectRatio="none" aria-hidden="true">' + linesSvg() + '</svg>'
       + '<div class="ypt-dots"></div><div class="ypt-ballsh"></div><div class="ypt-ball"></div><div class="ypt-msg"></div>';
+    f.querySelector('.ypt-ball').style.display = f.querySelector('.ypt-ballsh').style.display = 'none';   // big-fit-v1: no ball in the corner before the first position
     return { field: f, dots: {}, box: f.querySelector('.ypt-dots'), ball: f.querySelector('.ypt-ball'), sh: f.querySelector('.ypt-ballsh'), msg: f.querySelector('.ypt-msg') };
   }
   // v5.18 (jacob: "실시간 2D는 경기 기록 위로"): the small pitch on the 경기 중 screen, above 경기 기록.
