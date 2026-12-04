@@ -56,7 +56,6 @@ namespace SeasonReview
             ("teamtalk", "팀 토크 보내기", true),
             ("tactics", "전술판 전술 바꾸기 (확인 중)", true),
             ("panel", "게임 안 결산 창", false),
-            ("lineup", "저장한 라인업 자동 불러오기 (실험)", true),
         };
 
         private static Feature F(string key)
@@ -187,8 +186,6 @@ namespace SeasonReview
             ("tweaks", "E", "EventFmxSetTacticSlot"),
             ("tweaks", "T", "FM.UI.TacticalTweakAxis"),
             ("pause", "T", "FM.Match.MatchTogglePlayPauseEvent"),
-            ("lineup", "E", "EventFmxSelectTeamSelection"),   // 패치 ③ C1 lu-auto-v1
-            ("lineup", "M", "FM.GamePlugin.GameInteropSubsystem::SendEvent"),
             ("training", "T", "FM.GamePlugin.EventToPlugin"),
             ("training", "E", "EventFmxPlayerTrainingFocusChanged"),
             // v5.19 전술판 (probe only, nothing sends these yet): FM's own events for the match tactics screen —
