@@ -556,7 +556,7 @@
       B.busy = false; if (B.slotMsg) { lines.unshift(B.slotMsg); B.slotMsg = ''; } if (moves.length) lines.push('<p>📐 포메이션 바꾸기 ' + moves.length + '개는 FM 신호를 확인하는 중이라 아직 계획으로만 남겨 뒀어요</p>'); B.msg = lines.join('');
       if (ok) { try { var Q = Y.mods.subs._state; subs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { } B.ops = moves; B.tw = {}; }
       draw();
-      if (ok && !moves.length) setTimeout(function () { close(true); if (subs.length || pairs.length) { try { Y.fmFront(); } catch (e) { } try { Y.toast('👉', 'FM에서 「변경사항 적용」을 눌러 주세요', '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있으면 누르면 경기가 이어져요'); } catch (e) { } } }, 1600); // cr-hint-v1
+      if (ok && !moves.length) setTimeout(function () { close(true); if (subs.length || pairs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('👉', 'FM에서 「변경사항 적용」을 눌러 주세요', '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있으면 누르면 경기가 이어져요'); } catch (e) { } } }, 1600); // cr-hint-v1
     };
     var doTw = function (lines, ok0) {
       if (!tw.length) { fin(lines, ok0); return; }
