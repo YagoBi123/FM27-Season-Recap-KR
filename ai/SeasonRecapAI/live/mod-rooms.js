@@ -41,7 +41,7 @@
     if ($('v6-css')) return;
     var st = document.createElement('style'); st.id = 'v6-css';
     st.textContent = [
-      'body.v6 #subs,body.v6 #pins,body.v6 .side-tip,body.v6 #hubbar{display:none!important}',
+      'body.v6 #subs,body.v6 #pins,body.v6 .side-tip,body.v6 #hubbar,body.v6 #menuBtn{display:none!important}',
       '#v6rooms{display:none;flex-direction:column;gap:2px;padding:6px 8px;flex:1;min-height:0}',
       'body.v6 #v6rooms{display:flex}',
       '#v6rooms .v6sp{flex:1;min-height:12px}',
