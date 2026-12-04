@@ -297,6 +297,7 @@
       try { overlayHostTick(d); } catch (e) { }
       diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
       try { recordOdds(d); } catch (e) { }
+      try { rbBack(d); } catch (e) { diagNote('rbq ' + e); }   // rb-q-v1
       try { rbTick(d); } catch (e) { diagNote('rb ' + e); }   // rb-v1
       try { perfTick(d); } catch (e) { diagNote('perf ' + e); }
       // v5.22 ⚡ 즉결 정산: a new result while the coin module is not loaded (a match sent to 즉결) wakes it, so mod-shopx can pay its 30%
@@ -13904,6 +13905,23 @@
   // "지난 경기 노리치 1-0" for that day's match still to come, and the real match's result card and pack showed the other timeline's
   // players. Now a kept match dated after FM's own newest played match, which FM lists as still to come (or dated after today), is
   // dropped from every store, so the real match starts clean. Never while our match is live.
+  // rb-q-v1 (5.23.2): FM's date went back (an older save was loaded, the play after it was not saved). Post-match news
+  // that was still waiting from that dropped play (result card, card pack, Y코인 정산, 비서 toast) is cleared, not shown.
+  function rbBack(d) {
+    var gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(gd)) return;
+    var hi = state.rbHi; state.rbHi = gd;
+    if (!hi) { try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd); } catch (e) { } return; }   // first read: only the stored 정산 (a page opened after the reload)
+    if (gd >= hi) return;
+    var n = celebrateQueue.length; celebrateQueue.length = 0; PM.n = 0; clearTimeout(celebrateTimer);
+    if (PMS) { n += PMS.items.length; PMS.items = []; try { pmsClose(); } catch (e) { } }
+    [].forEach.call(document.querySelectorAll('.celebrate:not(.out) .cb-x'), function (b) { try { b.click(); } catch (e) { } });
+    try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd); } catch (e) { }
+    try { [].forEach.call(document.querySelectorAll('.toast.cc-t'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new');
+      var L = ccLog(d), L2 = L.filter(function (m) { return !(m && m.at && String(m.at).slice(0, 10) > gd); }); if (L2.length !== L.length) ccSave(d, L2);
+      var sk = careerKey(d, 'ccev'), sn = loadJson(sk, null); if (sn) { var c = false; Object.keys(sn).forEach(function (k) { var v = k === '_day' ? String(sn[k]).slice(0, 10) : /^m\d{4}-/.test(k) ? k.slice(1, 11) : ''; if (v && v > gd) { delete sn[k]; c = true; } }); if (c) saveJson(sk, sn); } } catch (e) { }
+    try { pmPill(); } catch (e) { }
+    diagNote('rb: older save (' + hi + ' → ' + gd + ') · ' + n + ' waiting post-match pop-ups cleared');
+  }
   function rbTick(d) {
     var gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(gd) || !d.club) return;
     var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return;
