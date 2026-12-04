@@ -23,7 +23,7 @@
   var BY = {}; OUT.forEach(function (o) { BY[o.k] = o; });
   var REP = { daily: ['박정석', '수석 축구기자'], whistle: ['한방울', '휘슬 축구팀'], locker: ['문채린', '라커룸 담당'], offside: ['덕배', '채널 운영자'], pitch: ['정수현', '데이터 분석관'], chron: ['최동구', '편집장 · 시즌권 12년차'], terrace: ['테라스 편집부', '자원봉사'] };
 
-  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { p = {}; } if (!p.sub) p.sub = {}; OUT.forEach(function (o) { if (p.sub[o.k] == null) p.sub[o.k] = true; }); if (!BY[p.star]) p.star = 'daily'; if (!BY[p.cur]) p.cur = p.star; if (p.mode !== 'rack') p.mode = 'one'; var o = (Array.isArray(p.order) ? p.order : []).filter(function (k, i, a) { return BY[k] && a.indexOf(k) === i; }); OUT.forEach(function (x) { if (o.indexOf(x.k) < 0) o.push(x.k); }); p.order = o; return p; }
+  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { p = {}; } if (!p.sub) p.sub = {}; OUT.forEach(function (o) { if (p.sub[o.k] == null) p.sub[o.k] = true; }); if (!BY[p.star]) p.star = 'daily'; if (!BY[p.cur]) p.cur = p.star; if (p.mode !== 'rack') p.mode = 'one'; if (p.en == null) p.en = true; var o = (Array.isArray(p.order) ? p.order : []).filter(function (k, i, a) { return BY[k] && a.indexOf(k) === i; }); OUT.forEach(function (x) { if (o.indexOf(x.k) < 0) o.push(x.k); }); p.order = o; return p; }
   function ordered(p) { return p.order.map(function (k) { return BY[k]; }); }
   function savePrefs(p) { try { localStorage.setItem(LS, JSON.stringify(p)); } catch (e) { } }
   function clubName(d) { return (d && d.club) || '우리 팀'; }
