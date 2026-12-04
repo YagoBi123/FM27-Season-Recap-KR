@@ -317,6 +317,7 @@
       try { labSnapTick(d); } catch (e) { }
       try { lrTick(d); } catch (e) { }
       try { yGrowTick(d); } catch (e) { }
+      try { yFocusTick(d); } catch (e) { }
       try { trTick(d); } catch (e) { }
       try { trAutoTick(d); } catch (e) { diagNote('trauto ' + e); }
       try { monthTick(d); } catch (e) { diagNote('month ' + e); }
@@ -4486,7 +4487,7 @@
       + '<div class="yc2-foot">' + stats + (p.cohort ? '<span class="yc2-co">' + esc(p.cohort) + ' 입단</span>' : '') + '</div></div>';
   }
   // ── Youth room (v5.0.1): overview, cards, successors, intakes, loans, academy review, growth notes ──
-  var YTABS = [['room', '🏫 육성실'], ['dev', '🌱 육성 보드'], ['cards', '🃏 선수 카드'], ['succ', '🧩 전술별 후계자'], ['report', '📬 월간 보고'], ['scout', '🔍 스카우트 비교'], ['class', '🎓 입단 동기'], ['loan', '✈️ 임대 성적표'], ['games', '🏟️ 유스 경기'], ['review', '🏁 아카데미 결산'], ['hall', '🏛️ 명예의 전당']];
+  var YTABS = [['room', '🏫 육성실'], ['dev', '🌱 육성 보드'], ['grow', '📈 성장 그래프'], ['cards', '🃏 선수 카드'], ['succ', '🧭 성장 경로 · 후계자'], ['report', '📬 월간 보고'], ['scout', '🔍 스카우트 비교'], ['class', '🎓 입단 동기'], ['loan', '✈️ 임대 성적표'], ['games', '🏟️ 유스 경기'], ['review', '🏁 아카데미 결산'], ['hall', '🏛️ 명예의 전당']];
   var SLOT_GROUP = { GK: 'GK', CB: 'CB', LCB: 'CB', RCB: 'CB', SW: 'CB', LB: 'FB', RB: 'FB', LWB: 'FB', RWB: 'FB', CDM: 'DM', DM: 'DM', LDM: 'DM', RDM: 'DM',
     CM: 'CM', LCM: 'CM', RCM: 'CM', CAM: 'AM', AM: 'AM', LAM: 'W', RAM: 'W', LM: 'W', RM: 'W', LW: 'W', RW: 'W', ST: 'ST', CF: 'ST', LS: 'ST', RS: 'ST' };
   var SLOT_KO = { GK: '골키퍼', CB: '센터백', LB: '왼쪽 풀백', RB: '오른쪽 풀백', LWB: '왼쪽 윙백', RWB: '오른쪽 윙백', CDM: '수비형 미드', DM: '수비형 미드', CM: '중앙 미드',
@@ -4860,7 +4861,7 @@
     var head = '<div class="ytabs">' + YTABS.map(function (t) { return '<button type="button" data-ytab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var body = '';
     try {
-      body = tab === 'report' ? youthReportTab(d) : tab === 'dev' ? youthDevTab(d) : tab === 'cards' ? youthCardsTab(d) : tab === 'succ' ? youthSuccTab(d) : tab === 'class' ? youthClassTab(d) : tab === 'loan' ? youthLoanTab(d) : tab === 'review' ? youthReviewTab(d) : tab === 'scout' ? youthScoutTab(d) : tab === 'hall' ? youthHallTab(d) : tab === 'games' ? youthMatchesTab(d) : youthRoomTab(d);
+      body = tab === 'grow' ? modPiece('ygrow', 'tab', [d]) : tab === 'report' ? youthReportTab(d) : tab === 'dev' ? youthDevTab(d) : tab === 'cards' ? youthCardsTab(d) : tab === 'succ' ? youthSuccTab(d) : tab === 'class' ? youthClassTab(d) : tab === 'loan' ? youthLoanTab(d) : tab === 'review' ? youthReviewTab(d) : tab === 'scout' ? youthScoutTab(d) : tab === 'hall' ? youthHallTab(d) : tab === 'games' ? youthMatchesTab(d) : youthRoomTab(d);
     } catch (e) { body = '<div class="card"><p class="empty">이 화면을 그리지 못했어요. 잠시 뒤 다시 시도해요.</p></div>'; if (window.console) console.error('Yagobi youth', e); diagError('유소년 ' + (state.youthTab || ''), e); }
     var typing = document.activeElement && /input|textarea/i.test(document.activeElement.tagName) && v.contains(document.activeElement);
     if (typing) return;
@@ -4887,6 +4888,15 @@
     var snap = {}; ps.forEach(function (p) { if (p && p.name && p.ovr) snap[yKey(p)] = [p.ovr, p.attrs && typeof p.attrs === 'object' ? p.attrs : null, p.mins || 0]; });
     G.m[mon] = snap; var ks = Object.keys(G.m).sort(); while (ks.length > 30) delete G.m[ks.shift()];
     saveJson(yGrowKey(d), G);
+  }
+  // 📈 성장 그래프: the day a youth player's training focus (the game's individual focus, visible on his profile) changed,
+  // so the graph can mark it and say how much he grew in the 3 months after. careerKey 'yfocus' = { key: [[date, 'A,B'], …] }.
+  function yFocusTick(d) {
+    var ps = (d.youth && d.youth.players) || []; if (!ps.length || !d.gameDate) return;
+    var K = careerKey(d, 'yfocus'), F = loadJson(K, null), ch = false; if (!F || typeof F !== 'object') F = {};
+    ps.forEach(function (p) { if (!p || !p.name) return; var k = yKey(p), sig = (p.focus || []).slice().sort().join(','), a = F[k] || (F[k] = []), last = a[a.length - 1];
+      if (!last || last[1] !== sig) { a.push([String(d.gameDate).slice(0, 10), sig]); if (a.length > 24) a.splice(0, a.length - 24); ch = true; } });
+    if (ch) saveJson(K, F);
   }
   function yGrowLine(d, p) { // [[month, ovr, attrs, mins] …] oldest first, ending with today
     var G = loadJson(yGrowKey(d), null), out = [], k = yKey(p);
@@ -16690,6 +16700,7 @@
         + grp('done', '✓ 이미 규칙대로인 선수', '할 일 없음', gDone, false) : '<p class="empty">규칙에 맞는 선수가 없어요.</p>') + '</div></div>'
       + '<div class="trn-step"><span class="trn-sn">3</span><div><h4>게임에 적용</h4><p class="trn-rule">' + (todo.length ? '바꿀 선수 <b class="warn">' + todo.length + '명</b>을 한 번에 보내요.' : '<b class="ok">보낼 게 없어요.</b> 모두 규칙대로예요.') + applyBtn + '</p>' + autoHtml + '</div></div>'
       + '</div>';
+    if (((d.youth && d.youth.players) || []).length) html += modPiece('ygrow', 'box', [d]); // 🏋️ 훈련 효과 (mod-ygrow.js, same box as 유소년 › 성장 그래프)
     try { html += trAiHtml(d); } catch (e) { }
     v.innerHTML = html;
   }
@@ -18377,6 +18388,7 @@
     saveJson(ctKey(d), C);
   }
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-hubgo]') : null; if (!b || !state.data) return; var t = String(b.getAttribute('data-hubgo')).split('@'); if (t[0] === 'desk' && t[1]) state.dkTab = t[1]; state.userChose = true; showView(t[0]); window.scrollTo(0, 0); });
+  window.YG_YG = function () { return { yGrowLine: yGrowLine, yKey: yKey, attrKo: attrKo, youthFace: youthFace, faceHtml: faceHtml, SLOT_GROUP: SLOT_GROUP, succReady: succReady, READY_KO: READY_KO, bestXi: bestXi, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, lastName: lastName, cleanName: cleanName, posName: posName, state: state }; };
   window.YG_FM = function () { return { momPick: momPick, MOM_K: MOM_K, mcStore: mcStore, isFriendlyComp: isFriendlyComp, matchLogKey: matchLogKey, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, md: md, lastName: lastName, cleanName: cleanName, state: state, toast: toast, loadMod: loadMod }; };
   window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRaw: moneyRaw, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
   window.YG_LB = function () { return { labPlayers: labPlayers, LAB_M: LAB_M, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, md: md, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, faceHtml: faceHtml, state: state, toast: toast }; };
