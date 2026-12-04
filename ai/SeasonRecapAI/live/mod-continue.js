@@ -27,7 +27,7 @@
   function md(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[2]) + '월 ' + (+m[3]) + '일' : ''; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 86400000); }
   function ymdAdd(iso, n) { var t = Date.parse(iso); if (isNaN(t)) return iso; var x = new Date(t + n * 86400000); return x.toISOString().slice(0, 10); }
-  function next(d) { var n = (d && d.next || []).filter(function (g) { return g && g.date && g.opp; })[0]; return n || null; }
+  function next(d, cur) { cur = cur || (d && d.gameDate); var n = (d && d.next || []).filter(function (g) { if (!g || !g.date || !g.opp) return false; var k = cur ? days(String(cur).slice(0, 10), String(g.date).slice(0, 10)) : null; return k == null || k >= 0; })[0]; return n || null; }   // dday-v1 (5.23.2): a fixture already behind the date (FM's list not yet moved on) is skipped
 
   // ── CSS (own block; the theme tokens follow dark / light) ──
   function css() {
@@ -363,7 +363,7 @@
   function panel(st, final) {
     if (!st || (st.mode !== 'matchday' && st.mode !== 'eve')) return;
     if (P.seq !== st.seq) { P.seq = st.seq; P.seen = {}; if (st.start) P.start = st.start; else if (!P.start) P.start = (S.d && S.d.gameDate) || st.date; }
-    var start = st.start || P.start, cur = st.date || start, d = S.d || {}, nx = next(d);
+    var start = st.start || P.start, cur = st.date || start, d = S.d || {}, nx = next(d, cur);
     var target = st.target || (nx && nx.date) || cur;
     var span = Math.max(0, days(start, target) || 0), total = Math.max(1, span), done = span === 0 ? total : Math.max(0, Math.min(total, days(start, cur) || 0)), left = Math.max(0, days(cur, target) || 0);
     var items = st.items || [], hot = items.filter(function (i) { return i.stop; });
@@ -636,7 +636,7 @@
     var st = busy ? 'FM이 하루 계산 중' : stopFor ? 'FM이 멈춤' + (scr ? ' · ' + scr : '') : 'FM 대기 중';
     var hk = busy || (sec != null && sec < 20) ? 'ok' : stopFor ? 'slow' : 'ok';
     var hot = WT.items.filter(function (i) { return i.stop; });
-    var nx = next(S.d), cur = WT.date, opp = nx ? esc(nx.opp) : '', left = nx ? days(cur, nx.date) : null;
+    var cur = WT.date, nx = next(S.d, cur), opp = nx ? esc(nx.opp) : '', left = nx ? days(cur, nx.date) : null;
     var fold = pmin() || wtFold(stopFor, hot);   // qa522-v1
     p.className = 'ycp ycw' + (hk !== 'ok' ? ' yp-' + hk : '') + (fold ? ' yp-pill' : '');
     if (fold) {

@@ -10528,6 +10528,8 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 #view-scout .kpis .kpi>span,#view-desk .kpis .kpi>span{grid-column:1/-1;margin-bottom:2px}
 #view-scout .kpis .kpi>strong,#view-desk .kpis .kpi>strong{font-size:22px;line-height:1.15;margin:0}
 #view-scout .kpis .kpi>em,#view-desk .kpis .kpi>em{margin:0;min-width:0;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+/* qa522c-v1: 비서 strip lines no longer cross-fade on top of each other: the old one leaves first */
+.cs-line { transition: opacity .2s, transform .2s; } .cs-line.on { transition: opacity .35s .22s, transform .35s .22s; }
 /* qa522f-v1: half-time 비서 card layout */
 .ht-hd { display: block; font-weight: 800; font-size: 1.03em; line-height: 1.4; margin: 0 0 6px; }
 .ht-st { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
