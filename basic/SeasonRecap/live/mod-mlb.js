@@ -271,7 +271,7 @@
     var out = [], jobs = []; fx.forEach(function (g, i) { ['W', 'D', 'L'].forEach(function (res) { jobs.push([i, g, res]); }); });
     var step = function () {
       var j = jobs.shift(); if (!j) { done({ z: z, base: me.zones[z], fx: out }); return; }
-      var r = null; try { var s = I.simulate(withResult(d, j[1].opp, j[1].home, j[2]), 2000); r = s && s.filter(function (x) { return x.mine; })[0]; } catch (e) { r = null; }
+      var r = null; try { var s = I.simulate(withResult(d, j[1].opp, j[1].home, j[2]), 1000); r = s && s.filter(function (x) { return x.mine; })[0]; } catch (e) { r = null; }
       var o = out[j[0]] = out[j[0]] || { g: j[1] }; o[j[2]] = r && r.zones ? r.zones[z] || 0 : null;
       setTimeout(step, 30);
     };
@@ -285,7 +285,7 @@
     var mx = Math.max(0.05, R.fx.reduce(function (s, o) { return Math.max(s, (o.W || 0) - (o.L || 0)); }, 0));
     return '<table class="mlb-tb"><tr><th>상대</th><th></th><th style="text-align:left">중요도 <span class="dim">(승−패 폭)</span></th><th>승</th><th>무</th><th>패</th></tr>' + R.fx.map(function (o, i) { var sw = (o.W || 0) - (o.L || 0);
       return '<tr class="' + (i === 0 ? 'me' : '') + '"><td>' + esc(o.g.opp) + '</td><td class="dim">' + (o.g.home ? 'H' : 'A') + '</td><td style="text-align:left;min-width:90px"><div style="display:flex;gap:6px;align-items:center"><div class="mlb-hb" style="flex:1"><i style="left:0;width:' + Math.max(3, sw / mx * 100).toFixed(0) + '%;background:var(--acc);opacity:' + (0.35 + 0.65 * sw / mx).toFixed(2) + '"></i></div><b>' + Math.round(sw * 100) + '</b></div></td><td class="up">' + dp(o.W) + '</td><td>' + dp(o.D) + '</td><td class="dn">' + dp(o.L) + '</td></tr>'; }).join('') + '</table>'
-      + '<p class="mlb-note">' + esc(String(zl).replace(/<[^>]+>/g, '')) + ' 확률 지금 ' + pc(R.base) + ' 기준, 그 경기 결과만 더해 ' + '2,000번 다시 시뮬레이션한 %p 변화예요.</p>';
+      + '<p class="mlb-note">' + esc(String(zl).replace(/<[^>]+>/g, '')) + ' 확률 지금 ' + pc(R.base) + ' 기준, 그 경기 결과만 더해 ' + '1,000번 다시 시뮬레이션한 %p 변화예요.</p>';
   }
   function band(d) {
     var st = Y.strengths(d), T = d.table || [], me = T.filter(function (r) { return r.mine; })[0]; if (!st || !me) return '';
