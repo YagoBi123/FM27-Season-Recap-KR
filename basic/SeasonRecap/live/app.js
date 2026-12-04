@@ -14111,13 +14111,20 @@
     diagNote('rb: ' + why + ' · ' + n + ' waiting post-match pop-ups cleared');
   }
   function rbTick(d) {
+    // late-rec-v1: FM started again (the data's version counts from 0 again): what this window followed live belongs to the old run
+    var dv = +d.version || 0; if (state.rbVer && dv && dv < state.rbVer) { state.mcProt = state.mcSeenLive = state.mcFinal = state.mcLiveMem = null; } if (dv) state.rbVer = dv;
     var gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(gd) || !d.club) return;
     var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return;
     var day = function (x) { return String(x || '').slice(0, 10); }, rc = (d.recent || [])[0], fl = d.lastMatch && d.lastMatch.done ? day(d.lastMatch.date) : '', last = day(rc && rc.date);
     if (!fl) return;   // only when FM names its last played match (a read that missed it says nothing)
     if (fl > last) last = fl;   // FM's own newest played match
     var todo = {}; (d.next || []).forEach(function (g) { if (g && g.date && g.opp) todo[day(g.date) + '|' + cleanName(g.opp)] = 1; });
-    var stale = function (date, opp) { date = day(date); return !!date && date > last && (date > gd || !!todo[date + '|' + cleanName(opp || '')]); };
+    // late-rec-v1 (idle QA 3/17 Charlton gone from 기록실): FM can name the match before as its last one for minutes (until the next
+    // match) while the one just played is still its 'next'. A match Yagobi itself followed live is not an unsaved play-through then,
+    // unless FM was started again since (the data's version counts from 0 again after a restart).
+    var P0 = state.mcProt;
+    var prot = function (date, opp) { if (!P0) return false; var q = String(P0.id).split('|'); return q[0].slice(0, 10) === date && (cleanName(q[1]) === cleanName(opp || '') || cleanName(q[2]) === cleanName(opp || '')); };
+    var stale = function (date, opp) { date = day(date); return !!date && date > last && (date > gd || !!todo[date + '|' + cleanName(opp || '')]) && !prot(date, opp); };
     var S = mcStoreFresh(d), P = perfAll(d), bad = [];
     S.list.forEach(function (r) { if (!r || !r.date) return; var mh = r.mineHome != null ? r.mineHome : r.home === d.club, opp = mh ? r.away : r.home; if (stale(r.date, opp)) bad.push({ date: day(r.date), opp: cleanName(opp), id: r.id }); });
     (P.games || []).forEach(function (g) { if (g && g.date && stale(g.date, g.opp) && !bad.some(function (b) { return b.date === day(g.date) && b.opp === cleanName(g.opp); })) bad.push({ date: day(g.date), opp: cleanName(g.opp), id: null }); });
@@ -14152,12 +14159,18 @@
     try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && lm0.live && d.club && lm0.home && lm0.away && lm0.home !== d.club && lm0.away !== d.club && Date.now() - (state.staleAsk || 0) > 30000) { state.staleAsk = Date.now(); api('/api/refresh', { method: 'POST' }).catch(function () { }); } } catch (e) { }
     var S = mcStoreFresh(d), ch = false, lm = d.liveMatch && d.liveMatch.match;   // mc-cache-v1: the writer gets its own copy
     try { var gd = mcGd(d); if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var n0 = S.list.length, later = S.list.filter(function (r) { return r && r.date && String(r.date).slice(0, 10) > gd; }); S.list = S.list.filter(function (r) { return later.indexOf(r) < 0; }); if (later.length) S.later = later.concat(S.later || []).slice(0, 20); if (S.list.length !== n0) { ch = true; diagNote('older save: ' + (n0 - S.list.length) + ' later match reports set aside'); } } } catch (e) { }   // pr122-h
+    // flow-keep-v1 (idle QA 3/20: '29'부터 읽기 시작' became '66'부터' — the graph never filled): the live points are kept in memory
+    // too, so a save that did not land (a full store, another Yagobi window writing the same archive) never starts them again.
+    var mk0 = careerKey(d, 'matches'), ML = state.mcLiveMem && state.mcLiveMem.k === mk0 ? state.mcLiveMem.L : null;
+    if (ML && (!S.live || S.live.id === ML.id && (S.live.pts || []).length < (ML.pts || []).length)) { S.live = ML; ch = true; }
     if (lm && lm.live && lm.home && lm.away) {
       var id = mcId(lm); if (!S.live || S.live.id !== id) { S.live = { id: id, pts: [], ev: [], seen: {} }; ch = true; }
       state.mcSeenLive = { id: id, m: lm, at: Date.now() }; // v5.18.5: the just-played card until FM hands over the report
+      if (!state.mcProt || state.mcProt.id !== id) state.mcProt = { id: id, ver: +d.version || 0 };   // late-rec-v1 (rbTick)
       var L = S.live, last = L.pts[L.pts.length - 1], min = mcMinute(lm);
       // The clock went far back: what we had was left over from before kick-off, so start again.
-      if (last && min != null && min < last.t - 20) { S.live = L = { id: id, pts: [], ev: [], seen: {} }; last = null; ch = true; }
+      // flow-keep-v1: only a real restart (the clock back near kick-off at 0-0); any other clock that reads far back is a misread minute.
+      if (last && min != null && min < last.t - 20) { if (min <= 5 && !(+lm.hs) && !(+lm['as'])) { S.live = L = { id: id, pts: [], ev: [], seen: {} }; last = null; ch = true; } else min = null; }
       var pt = { t: min != null ? min : last ? last.t : 0, hs: +lm.hs || 0, as: +lm.as || 0, hx: mcSt(lm, true, 'ExpectedGoals') || 0, ax: mcSt(lm, false, 'ExpectedGoals') || 0, hh: mcSt(lm, true, 'TotalShots') || 0, ah: mcSt(lm, false, 'TotalShots') || 0, hp: mcSt(lm, true, 'TotalPossession'), hc: mcSt(lm, true, 'ChancesCreated'), ac: mcSt(lm, false, 'ChancesCreated') };
       // v5.18.5: the 1 s reader sends only 6 running totals (no ChancesCreated); between full reads keep the last known count.
       ['hc', 'ac'].forEach(function (k) { if (pt[k] == null) pt[k] = last && last[k] != null ? last[k] : 0; });
@@ -14190,10 +14203,36 @@
       if (L.ev.length > 60) L.ev = L.ev.slice(-60);
     }
     var fm = d.lastMatch;
+    // late-rec-v1 (idle QA 12-04/05: records, card packs, level-ups and the diary a match late): FM often hands over only one
+    // half of the last fixture until the NEXT match. When the match Yagobi followed live ended 90 s ago and FM's report has
+    // not come, it is filed from the final live view (both teams' numbers and players), with its flow; FM's own report
+    // replaces it when it comes (no second pack).
+    try {
+      var J0 = state.mcSeenLive, fin = lm && !lm.live && lm.home && lm.away && J0 && mcId(lm) === J0.id ? lm : null;
+      if (fin && (fin.done || (fin.hMen || []).length)) state.mcFinal = { id: J0.id, m: fin };
+      var fmOk = fm && fm.done && J0 && mcId(fm) === J0.id;
+      if (J0 && !fmOk && !(lm && lm.live) && !state.mcLateT && Date.now() - J0.at <= 90000) state.mcLateT = setTimeout(function () { state.mcLateT = 0; try { if (state.data) state.mcS = mcTick(state.data); } catch (e) { } }, 91000 - (Date.now() - J0.at));   // no new data needed
+      if (J0 && !fmOk && !(lm && lm.live) && Date.now() - J0.at > 90000 && Date.now() - J0.at < 6 * 3600000 && S.live && S.live.id === J0.id && !S.list.some(function (r) { return r.id === J0.id; })) {
+        var lm9 = state.mcFinal && state.mcFinal.id === J0.id ? state.mcFinal.m : J0.m, lp9 = S.live.pts[S.live.pts.length - 1];
+        if (lm9 && lp9 && lp9.t >= 85 && (lm9.hMen || []).length && (lm9.aMen || []).length) {
+          var rl = { id: J0.id, date: lm9.date, home: lm9.home, away: lm9.away, hs: lp9.hs, as: lp9['as'], comp: lm9.comp, stage: lm9.stage, mineHome: lm9.mineHome != null ? !!lm9.mineHome : lm9.home === d.club, homeLogo: lm9.homeLogo, awayLogo: lm9.awayLogo,
+            att: lm9.att, potm: lm9.potm, potmRating: lm9.potmRating, scorers: lm9.scorers, hStats: lm9.hStats || null, aStats: lm9.aStats || null, hMen: (lm9.hMen || []).slice(0, 20), aMen: (lm9.aMen || []).slice(0, 20), form: d.formation || undefined, pts: S.live.pts, ev: S.live.ev, fromLive: 1 };
+          if (rl.date && String(rl.date).slice(0, 10) <= mcGd(d)) {
+            try { if (mrGive(d, rl)) packQueue(state.data || d); } catch (e1) { diagNote('mr ' + e1); }
+            S.list.unshift(rl); S.list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+            if (S.list.length > 70) S.list.length = 70; ch = true; diagNote('late-rec: filed ' + J0.id + ' ' + rl.hs + '-' + rl['as'] + ' from the live view (FM report not in after 90 s)');
+          }
+        }
+      }
+    } catch (e9) { diagNote('late-rec ' + e9); }
     if (fm && fm.done && fm.home && fm.away && ((fm.hStats && fm.aStats) || ((fm.hMen || []).length && (fm.aMen || []).length))) {   // rb-v1: both sides, never a half read
       var fid = mcId(fm); try { if (state.mcMenKeep && state.mcMenKeep.id === fid) mcMenKeep(fm); } catch (e0) { }
       // The same fixture played again (an earlier save was loaded): the report follows the game, no second reward card.
       var rp = S.list.filter(function (r) { return r.id === fid; })[0];
+      if (rp && rp.fromLive && (fm.hMen || []).length && (fm.aMen || []).length) {   // late-rec-v1: FM's report came after all
+        rp.att = fm.att; rp.potm = fm.potm; rp.potmRating = fm.potmRating; if (fm.scorers) rp.scorers = fm.scorers; if (fm.hStats) rp.hStats = fm.hStats; if (fm.aStats) rp.aStats = fm.aStats;
+        rp.hMen = fm.hMen.slice(0, 20); rp.aMen = fm.aMen.slice(0, 20); if (fm.stage) rp.stage = fm.stage; delete rp.fromLive; ch = true;
+      }
       if (rp && (String(rp.hs) !== String(fm.hs) || String(rp['as']) !== String(fm['as']) || (fm.scorers && rp.scorers !== fm.scorers))) {
         rp.hs = fm.hs; rp['as'] = fm['as']; rp.scorers = fm.scorers; rp.potm = fm.potm; rp.potmRating = fm.potmRating; rp.att = fm.att; rp.hStats = fm.hStats || null; rp.aStats = fm.aStats || null; rp.hMen = (fm.hMen || []).slice(0, 20); rp.aMen = (fm.aMen || []).slice(0, 20);
         if (S.live && S.live.id === fid) { rp.pts = S.live.pts; rp.ev = S.live.ev; } else { rp.pts = null; rp.ev = null; }
@@ -14221,7 +14260,8 @@
       }
       if (S.live && S.live.id === fid && !(lm && lm.live)) { try { var lp = S.live.pts[S.live.pts.length - 1], r0 = S.list.filter(function (r) { return r.id === fid; })[0]; if (lp && lp.t >= 85 && r0 && (String(r0.hs) !== String(lp.hs) || String(r0['as']) !== String(lp['as']))) { r0.hs = lp.hs; r0['as'] = lp['as']; r0.pts = S.live.pts; r0.ev = S.live.ev; r0.scorers = null; r0.liveOnly = 1; } } catch (e2) { } S.live = null; ch = true; }   // pr119-b: the game's report was the earlier play
     }
-    if (ch) saveJson(careerKey(d, 'matches'), S);
+    state.mcLiveMem = { k: mk0, L: S.live || null };   // flow-keep-v1
+    if (ch) saveJson(mk0, S);
     return S;
   }
   function mcLogo(id, name) { var src = logoSrc(id, name); return src ? '<img class="mtc-crest" src="' + src + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span class="mtc-crest none">' + esc(String(name || '?').slice(0, 1)) + '</span>'; }
