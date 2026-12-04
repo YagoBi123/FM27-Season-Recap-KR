@@ -9884,7 +9884,7 @@ html[data-theme="light"] .cr-mid b small.io.in { color: #15803d; } html[data-the
 /* 12-03 해상도 · 배율 점검 (dev/checks/screens.py): 1203~1707px 폭(150% 배율 노트북, 기본 창)에서 잘리던 곳 */
 /* 맨 위 줄: 좁은 화면에서는 덜 중요한 글자를 접어 구단 이름이 보이게 */
 .top .brand { min-width: 150px; }
-@media (max-width: 1500px) { .top #yfBtn kbd, .top #liveText small { display: none; } }
+@media (max-width: 1600px) { .top #yfBtn kbd, .top #liveText small { display: none; } } /* tidy ②: 1536 (1080p 125%) top bar overflowed 25px */
 @media (max-width: 1366px) { .top #verPill.ok, .top .verpill.wnbtn { display: none; } }
 /* 대시보드 다음 일정: 카드가 좁으면 두 줄 배치를 한 줄로 (상대 팀 이름이 "에." 처럼 잘리던 문제) */
 .card.nb-next { container-type: inline-size; container-name: nbnext; }
@@ -10555,6 +10555,11 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 .top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
 .top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
+
+.gmd-share { margin-left: 8px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; } .gmd-share:hover { border-color: rgba(var(--acc-rgb),.7); }
+/* qa522o-v1: other 비서 news as one line under the talk notice */
+.cc-t .cc-x { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line, #2a3446); font-size: 12px; color: var(--muted, #9aa6b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cc-t .cc-x:hover { color: var(--text, #e8eef7); }
 /* look-v1: 화면 스타일 '옵타' (설정 › 화면 › 화면 스타일). 기본은 꺼져 있고, 고르면 html[data-look="opta"] 일 때만 적용.
    두 색(우리 파랑 · 상대 빨강) · 가는 선 · 숫자 위주 · 그라데이션 · 그림자 · 색 테두리 없음. 그림 · 글꼴 · JS 추가 없음. */
 html[data-look="opta"] {

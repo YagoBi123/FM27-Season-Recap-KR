@@ -34,7 +34,8 @@
     if (CK.t !== t) { if (CK.ht) SECOND[id] = 1; CK.t = t; CK.at = Date.now(); CK.n = 0; CK.ht = false; }
     else if (upd !== CK.upd) CK.n++;
     CK.upd = upd;
-    if (SECOND[id] || mn >= 46 && !/^45/.test(t.trim())) { if (mn >= 46) SECOND[id] = 1; return false; }
+    if (SECOND[id] || mn > 55) { if (mn > 55) SECOND[id] = 1; return false; }   // qa522k-v1: first-half added time ("46:15") is not the second half
+    if (mn >= 46 && !/^45/.test(t.trim()) && !/HT|하프/i.test(t)) return false;
     if (mn < 45 || mn > 50) return false;
     var still = CK.n >= 2 && Date.now() - CK.at > 4000;
     var ht = /HT|하프/i.test(t) || (still && /^45(:00)?'?$/.test(t.trim())) || (still && m.overview === 'True');
@@ -500,7 +501,9 @@
     var mvp = C.on.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
     var tpH = H.pre ? tablePos(C) : null;
     var tl = ev.map(function (e) { return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + Math.max(2, Math.min(98, e.t / 47 * 100)).toFixed(0) + '%"><b>' + e.ic + '</b>' + e.t + '′ ' + esc(e.who || '') + '</span>'; }).join('');
-    var hd = '<div class="ht-hd"><span class="ht-tag' + (H.pre ? ' pre' : '') + '">' + (H.pre ? '경기 전' : '하프타임') + '</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<div class="ht-sc">' + logo(C.ourLogo) + '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b><span class="n">' + (H.pre ? 'VS' : C.us + ' : ' + C.ts) + '</span><b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>' + logo(C.oppLogo) + '</div>'
+    var hd = '<div class="ht-hd"><span class="ht-tag' + (H.pre ? ' pre' : '') + '">' + (H.pre ? '경기 전' : '하프타임') + '</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + (function () { var U = logo(C.ourLogo) + '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b>', T = '<b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>' + logo(C.oppLogo), aw = C.mh === false;   /* qa522l-v1: home on the left, like the scoreboard */
+      if (aw) { U = logo(C.oppLogo) + '<b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>'; T = '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b>' + logo(C.ourLogo); }
+      return '<div class="ht-sc">' + U + '<span class="n">' + (H.pre ? 'VS' : aw ? C.ts + ' : ' + C.us : C.us + ' : ' + C.ts) + '</span>' + T + '</div>'; })()
       + (H.pre ? '' : '<div class="ht-box ht-km ht-kmh"><div class="t"><span>🎬 핵심 장면</span></div><div class="ht-tl">' + (tl || '<span class="ht-none">아직 큰 장면이 없었어요</span>') + '</div><div class="ht-kc">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div></div>')
       + '<div class="ht-st">' + (C.po != null ? '<span><b>' + Math.round(C.po) + '%</b>점유율</span>' : '') + (C.ush != null ? '<span><b>' + C.ush + ' : ' + (C.tsh != null ? C.tsh : '-') + '</b>슈팅</span>' : '')
       + (C.ux != null ? '<span><b>' + C.ux.toFixed(2) + ' : ' + (C.tx != null ? C.tx.toFixed(2) : '-') + '</b>xG</span>' : '') + (mvp ? '<span><b>' + esc(last(mvp.name)) + ' ' + mvp.rating.toFixed(1) + '</b>전반 MVP</span>' : '') + '</div>'
@@ -564,7 +567,7 @@
       + '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') + '</div>'
       + '<div class="ht-mh"><div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:#3ccf7a"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:#3a465a"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:#ff9a3c"></u></div>'
       + '<div class="ht-leg"><span>👍 좋음 ' + mood.good + '</span><span>🤷 무반응 ' + mood.mid + '</span><span>⚠ 위험 ' + mood.risk + '</span></div></div>'
-      + '<div class="ht-box ht-hist"><h4>🧠 지난 하프타임 기록 <small>이 세이브 · ' + hist.n + '경기</small></h4>' + (hist.lines.length ? '<div class="ht-kc">' + hist.lines.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' : '<p class="ht-mu">이번이 첫 기록이에요. 오늘 고른 말과 후반 결과를 기억해 둘게요.</p>') + '</div></div>'
+      + '<div class="ht-box ht-hist"><h4>🧠 지난 하프타임 기록 <small>이 세이브 · ' + hist.n + '경기</small></h4>' + (hist.lines.length ? '<div class="ht-kc">' + hist.lines.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' : '<p class="ht-mu">' + (hist.n ? '지금과 같은 상황(앞설 때·비길 때·뒤질 때) 기록은 아직 없어요.' : '아직 기록이 없어요.') + ' 「보내기」로 FM에 보낸 하프타임부터, 고른 말과 후반 결과를 기억해 둘게요.</p>') + '</div></div>'
       + '</div>';
     if (H.pre) right = '<div class="ht-col ht-subs"><h3>📋 선발 라인업 <small>FM 전술 그대로</small></h3>' + pitch(C, P)
       + '<div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:#3ccf7a"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:#3a465a"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:#ff9a3c"></u></div>'
@@ -588,7 +591,8 @@
     var ov = document.getElementById('htOv');
     if (!ov) { ov = document.createElement('div'); ov.id = 'htOv'; ov.className = 'ht-ov'; document.body.appendChild(ov); }
     var sc = ov.querySelector('.ht-pop'), top = sc ? sc.scrollTop : 0;
-    ov.innerHTML = html(C);
+    var hh = html(C), hk = hh + '|' + benchPick; if (ov.__h === hk) return; ov.__h = hk;   // qa522l-v1: same content = keep the DOM, so a click is never lost to a rebuild
+    ov.innerHTML = hh;
     if (top) { var s2 = ov.querySelector('.ht-pop'); if (s2) s2.scrollTop = top; }
     if (benchPick) { var b = ov.querySelector('[data-ht-bench="' + cssEsc(benchPick) + '"]'); if (b) b.classList.add('pick'); ov.classList.add('picking'); }
   }
@@ -714,7 +718,7 @@
   // In-match card on the live screen: every FM team tweak, one tap = on/off in FM.
   var TWS = { id: null, on: {}, msg: '', busy: false };
   function twSlot(d, m) {
-    if (!m || !m.live || m.done || H.open) return '';
+    if (!m || !m.live || m.done || H.open || /^FullTime$/i.test(String(m.period || ''))) return ''; // ft-hide-v1
     if (TWS.id !== mid(m)) TWS = { id: mid(m), on: {}, msg: '', busy: false };
     css();
     return '<div class="ht-tws"><div class="ht-kh">🎛️ <b>전술 조정</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + ' <small>누르면 FM에 바로 켜고 꺼요</small>' + (TWS.busy ? ' <small>⏳</small>' : '') + '</div><div class="ht-tones">'
@@ -820,7 +824,8 @@
     s.textContent = [
       '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:#d8b4fe;background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
       '.ht-ov{position:fixed;inset:0;z-index:80;background:rgba(4,8,16,.72);display:flex;align-items:flex-start;justify-content:center;padding:2vh 1vw;overflow:auto}',
-      '.ht-pop{--ln:var(--line,#223047);--cd:var(--card,#121c2c);--cd2:color-mix(in srgb,var(--card,#121c2c) 80%,#2d3c58);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);width:min(1440px,98vw);background:var(--bg,#0b1220);border:1px solid var(--ln);border-radius:18px;box-shadow:0 30px 80px #000a;overflow:hidden;color:var(--tx);font-size:13px}',
+      '.ht-pop{--ln:var(--line,#223047);--cd:var(--card,#121c2c);--cd2:color-mix(in srgb,var(--card,#121c2c) 80%,#2d3c58);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);width:min(1440px,98vw);background:var(--bg,#0b1220);border:1px solid var(--ln);border-radius:18px;box-shadow:0 30px 80px #000a;overflow:hidden;overflow:clip;color:var(--tx);font-size:13px}',
+      '.ht-pop>.ht-ft{position:sticky;bottom:-2vh;z-index:3;box-shadow:0 -8px 18px rgba(0,0,0,.35)}',   /* qa522q-v1: the button row never below the screen */
       '.ht-hd{display:flex;align-items:center;gap:16px;padding:14px 20px;background:linear-gradient(90deg,#3a0f18,var(--cd) 45%,#1b2033);border-bottom:1px solid var(--ln)}',
       '.ht-tws{--ln:var(--line,#223047);--mu:var(--muted,#8a98ad);--tx:var(--text,#e8eef7);color:var(--tx);padding:10px 12px;border:1px solid var(--line,#223047);border-radius:12px;background:var(--card,#121c2c)}.ht-tws .ht-tones{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ht-tws small{color:var(--muted,#8a98ad);font-weight:500}.ht-pk.ghost .d{background:transparent;border:2px dashed #ff6b6b;color:#ff9a9a}.ht-pk.ghost .nm{color:#ff9a9a}.cr-pop{width:min(1180px,96vw)}.cr-pop .ht-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cr-why{margin:3px 0;font-size:13.5px}.cr-h{margin:12px 0 6px;font-size:14px}.ht-tag.pre{background:#4ea1ff}.ht-sc small{font-size:12px;color:var(--mu);font-weight:600;margin-left:4px}.ht-tr2{display:grid;grid-template-columns:22px minmax(0,1fr) auto 40px;white-space:nowrap;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:12.5px}.ht-tr2.me{background:#4ea1ff1f}.ht-tr2 b{font-size:15px}.ht-tr2 span{overflow:hidden;text-overflow:ellipsis;font-weight:700}.ht-tr2 em{font-style:normal;color:var(--mu)}.ht-tr2 strong{text-align:right}.ht-tag{background:#ff5d6c;color:#fff;font-weight:800;border-radius:7px;padding:3px 9px;font-size:12px}',
       '.ht-sc{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}.ht-sc .logo{width:30px;height:30px;object-fit:contain}.ht-sc .n{font-size:28px;background:#0006;border-radius:8px;padding:1px 12px}',

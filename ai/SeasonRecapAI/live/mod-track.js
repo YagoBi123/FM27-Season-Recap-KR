@@ -122,6 +122,10 @@
     // new matches since we last looked
     var fresh = (d.recent || []).filter(function (r) { return r && r.date && s.seen.indexOf(mKey(r)) < 0; }).reverse();
     fresh.forEach(function (r) {
+      // rb-trk-v1 (idle QA 12-04, QPR 2-2 then 1-0 after a reload): the same fixture with a new score is a replay of a match that
+      // was not saved. It takes the place of the first play's result and earns no second set of stars.
+      var base = r.date + '|' + r.opp, ix = -1; s.seen.forEach(function (k, i) { if (ix < 0 && String(k).split('|').slice(0, 2).join('|') === base) ix = i; });
+      if (ix >= 0) { s.seen[ix] = mKey(r); (s.wm || []).forEach(function (w) { if (w && w.date === r.date && w.opp === r.opp) { w.res = r.res; w.gf = r.gf; w.ga = r.ga; } }); return; }
       s.seen.unshift(mKey(r)); s.wm.unshift({ date: r.date, res: r.res, gf: r.gf, ga: r.ga, home: r.home, opp: r.opp });
       var n = STAR.match + (r.res === 'W' ? STAR.win : r.res === 'D' ? STAR.draw : 0);
       earn(d, s, n, (r.res === 'W' ? '승리' : r.res === 'D' ? '무승부' : '패배') + ' · ' + (r.home ? '' : '@') + (r.opp || '') + ' ' + r.gf + '-' + r.ga, r.res === 'W' ? '✅' : r.res === 'D' ? '➖' : '⚽');

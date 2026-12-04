@@ -367,19 +367,16 @@ namespace YagobiManager.Engine
         {
             var notes = new List<string>();
             Shell.CloseApp(Shell.AppFolder);
-            if (!string.IsNullOrEmpty(gameDir) && Game.HasGameFiles(gameDir))
+            // FM코리아 12-04 ("지웠는데 업데이트 팝업이 계속 떠요"): the mod has to go from every FM27 folder this PC knows
+            // (the one picked, the remembered one, Steam's), including old copies under other names in plugins and a
+            // pending in-game update, or FM keeps loading it and it keeps offering updates.
+            foreach (var dir in GameDirs(gameDir))
             {
-                foreach (var name in Game.OurPluginFolders)
-                {
-                    string folder = Path.Combine(gameDir, "BepInEx", "plugins", name);
-                    if (!Directory.Exists(folder)) continue;
-                    Shell.TryDeleteFolder(folder);
-                    notes.Add(Directory.Exists(folder) ? "남음: plugins\\" + name + " (FM27을 끈 뒤 다시 시도)" : "지움: plugins\\" + name);
-                }
+                RemoveMod(dir, notes);
                 if (removeData)
                 {
                     foreach (var cfg in new[] { "fm27.seasonrecap.ko", "fm27.seasonrecap.ko.ai" })
-                        foreach (var f in Directory.Exists(Path.Combine(gameDir, "BepInEx", "config")) ? Directory.GetFiles(Path.Combine(gameDir, "BepInEx", "config"), cfg + ".*") : new string[0])
+                        foreach (var f in Directory.Exists(Path.Combine(dir, "BepInEx", "config")) ? Directory.GetFiles(Path.Combine(dir, "BepInEx", "config"), cfg + ".*") : new string[0])
                         {
                             // fm27.seasonrecap.ko.* also matches the AI edition's files, which is intended here.
                             Shell.TryDelete(f);
@@ -388,7 +385,7 @@ namespace YagobiManager.Engine
                     // jacob 12-03 "모두 삭제 = 야고비의 모든 것": the mod's logs and update staging in BepInEx too (never FM's own files)
                     foreach (var name in new[] { "SeasonRecap-logs", "Yagobi-update" })
                     {
-                        string f = Path.Combine(gameDir, "BepInEx", name);
+                        string f = Path.Combine(dir, "BepInEx", name);
                         if (Directory.Exists(f)) { Shell.TryDeleteFolder(f); notes.Add("지움: BepInEx\\" + name); }
                     }
                 }
@@ -422,6 +419,50 @@ namespace YagobiManager.Engine
                 }
             }
             return notes;
+        }
+
+        /// <summary>Every FM27 folder to clean: the one given, the remembered one and the one Steam has (each once).</summary>
+        internal static List<string> GameDirs(string gameDir)
+        {
+            var dirs = new List<string>();
+            var found = new List<string> { gameDir };
+            try { found.Add(Game.Remembered()); } catch (Exception) { }
+            try { found.Add(Game.FindSteamGame(Game.SteamRoots())); } catch (Exception) { }
+            foreach (var d in found)
+            {
+                if (string.IsNullOrWhiteSpace(d) || !Game.HasGameFiles(d)) continue;
+                string full = Path.GetFullPath(d).TrimEnd('\\');
+                if (!dirs.Any(x => string.Equals(x, full, StringComparison.OrdinalIgnoreCase))) dirs.Add(full);
+            }
+            return dirs;
+        }
+
+        /// <summary>Our mod files in one FM27 folder: the plugin folders, stray copies of our DLLs anywhere under plugins
+        /// (old ZIPs, .off / .bak copies), and the in-game update waiting in BepInEx\Yagobi-update. Other mods are not touched.</summary>
+        internal static void RemoveMod(string gameDir, List<string> notes)
+        {
+            string plugins = Path.Combine(gameDir, "BepInEx", "plugins");
+            foreach (var name in Game.OurPluginFolders)
+            {
+                string folder = Path.Combine(plugins, name);
+                if (!Directory.Exists(folder)) continue;
+                Shell.TryDeleteFolder(folder);
+                notes.Add(Directory.Exists(folder) ? "남음: plugins\\" + name + " (FM27을 끈 뒤 다시 지워 주세요)" : "지움: plugins\\" + name);
+            }
+            try
+            {
+                if (Directory.Exists(plugins))
+                    foreach (var dll in Directory.GetFiles(plugins, "*", SearchOption.AllDirectories))
+                    {
+                        if (!Game.IsOurModFile(Path.GetFileName(dll))) continue;
+                        Shell.TryDelete(dll);
+                        string rel = dll.Substring(plugins.Length).TrimStart('\\');
+                        notes.Add(File.Exists(dll) ? "남음: plugins\\" + rel + " (FM27을 끈 뒤 다시 지워 주세요)" : "지움: plugins\\" + rel);
+                    }
+            }
+            catch (Exception) { }
+            string update = Path.Combine(gameDir, "BepInEx", "Yagobi-update");
+            if (Directory.Exists(update)) { Shell.TryDeleteFolder(update); notes.Add("지움: 기다리던 게임 안 업데이트"); }
         }
 
         /// <summary>Removes the leftover program folder once this program has closed.</summary>
