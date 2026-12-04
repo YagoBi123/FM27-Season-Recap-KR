@@ -13032,7 +13032,8 @@
   }
 
   // ── wiring ─────────────────────────────────────────────────
-  [].forEach.call(document.querySelectorAll('.mode'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-mode'), true); }; });
+  // idle-QA 12-04: ● LIVE during a match jumps to 경기 중 (it used to stay on the screen you were on).
+  [].forEach.call(document.querySelectorAll('.mode'), function (b) { b.onclick = function () { var md = b.getAttribute('data-mode'), lmx = null; try { lmx = state.data && state.data.liveMatch && state.data.liveMatch.match; } catch (e) { } if (md === 'live' && lmx && lmx.live && !lmx.done) { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('game'); window.scrollTo(0, 0); return; } setMode(md, true); }; });
   [].forEach.call(document.querySelectorAll('#subs .sub'), function (b) { b.onclick = function () { var v = b.getAttribute('data-view'); if (v === 'shop') return navShop(); navGo(v); }; });
   [].forEach.call(document.querySelectorAll('#rsubs .sub'), function (b) { b.onclick = function () { rvGo(b.getAttribute('data-rv')); }; });
   // "Refresh now": the button says it is reading until new data arrives (a full read takes a few seconds,
@@ -14393,7 +14394,17 @@
     T.sort(function (a, b) { return (b.points - a.points) || (((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))) || ((b.gf || 0) - (a.gf || 0)) || ((a.pos || 99) - (b.pos || 99)); });
     var i = T.indexOf(me), base = B[me.team].pos; return { pos: i + 1, mv: base ? base - (i + 1) : 0, gap: i === 0 ? (T[1] ? me.points - T[1].points : 0) : T[i - 1].points - me.points, lead: i === 0 };
   }
+  // idle-QA 12-04 (EFL컵 경기에 리그 '이대로 끝나면'): only a league match moves the league table. A cup tie (or any match whose
+  // competition is not our division) shows no league stakes.
+  function mcLeagueMatch(d, m) {
+    var c = String((m && m.comp) || '').trim(); if (!c) return true;
+    var div = String(((d && d.liveMatch) || {}).division || (d && d.division) || '').trim(), n = function (x) { return x.replace(/\s+/g, '').toLowerCase(); };
+    if (div && (n(c) === n(div) || n(c).indexOf(n(div)) >= 0 || n(div).indexOf(n(c)) >= 0)) return true;
+    if (/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이오프|play-?off|shield|실드|친선|friendl/i.test(c)) return false;
+    return !div;
+  }
   function flEnd(d, m, pts, mh) {
+    if (!mcLeagueMatch(d, m)) return '';
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, min = mcMinute(m) || 0, hs = m.hStats || {}, as = m.aStats || {};
     var xu = +((mh ? hs : as).ExpectedGoals) || 0, xt = +((mh ? as : hs).ExpectedGoals) || 0, O = flOdds(us, ts, min, xu, xt, mh);
     var cur = us > ts ? 'w' : us < ts ? 'l' : 'd', pct = function (v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? '99%' : p < 1 && v > 0 ? '1%' : p + '%'; };
@@ -16326,9 +16337,10 @@
     (lm.scores || []).forEach(function (s) { if (s && !s.mine && s.home && s.away && s.hs != null && s.hs !== '' && (s.live || s.done)) M.push(s); });
     var res = {}; M.forEach(function (x) { var h = +x.hs || 0, a = +x['as'] || 0; res[x.home] = [h, a]; res[x.away] = [a, h]; });
     var T = L.map(function (r) {
-      var g = res[r.team], b = B[r.team]; if (!g || !b || b.played == null || r.played == null || +b.played !== +r.played - 1) return r;
+      // FM's own table either already counts the match as played (+1) or not yet (same): both start from the table before kickoff.
+      var g = res[r.team], b = B[r.team]; if (!g || !b || b.played == null || r.played == null || (+b.played !== +r.played - 1 && +b.played !== +r.played)) return r;
       var w = g[0] > g[1], dr = g[0] === g[1], o = {}; for (var k in r) o[k] = r[k];
-      o.points = (+b.points || 0) + (w ? 3 : dr ? 1 : 0); o.won = (+b.won || 0) + (w ? 1 : 0); o.drawn = (+b.drawn || 0) + (dr ? 1 : 0); o.lost = (+b.lost || 0) + (!w && !dr ? 1 : 0);
+      o.played = +b.played + 1; o.points = (+b.points || 0) + (w ? 3 : dr ? 1 : 0); o.won = (+b.won || 0) + (w ? 1 : 0); o.drawn = (+b.drawn || 0) + (dr ? 1 : 0); o.lost = (+b.lost || 0) + (!w && !dr ? 1 : 0);
       o.gf = (+b.gf || 0) + g[0]; o.ga = (+b.ga || 0) + g[1]; o._fix = 1; return o;
     });
     if (!T.some(function (r) { return r._fix; })) return L;
@@ -16336,6 +16348,7 @@
     return T.map(function (r, i) { var o = {}; for (var k in r) o[k] = r[k]; var b = B[r.team]; o.pos = i + 1; if (r._fix && b && b.pos != null) o.arrow = o.pos < b.pos ? 'up' : o.pos > b.pos ? 'down' : null; return o; });
   }
   function gmRaceHtml(d) {
+    if (!mcLeagueMatch(d, (d.liveMatch || {}).match)) return '';
     var lm = d.liveMatch || {}, T = gmLiveTable(d); T = T.filter(function (r) { return r && r.pos != null; }).slice().sort(function (a, b) { return a.pos - b.pos; });
     var me = T.filter(function (r) { return r.mine; })[0]; if (!me || T.length < 4) return '';
     var i = T.indexOf(me), from = Math.max(0, Math.min(i - 2, T.length - 5)), rows = T.slice(from, from + 5);
