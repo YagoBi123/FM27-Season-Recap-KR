@@ -226,7 +226,7 @@
       var vis = visible();
       if (vis && !wasVisible) { load(true); draw(); }
       else if (vis && Date.now() - S.lastAsk > 12000) load(false);
-      else if (!vis && Date.now() - S.lastAsk > 60000) load(false); // keeps the sidebar badge fresh
+      else if (!vis && Date.now() - S.lastAsk > 60000 && !(d && d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done)) load(false); // keeps the sidebar badge fresh (ib-live-v1: not during our match)
       wasVisible = vis;
     },
     _state: S, _draw: draw, _cat: cat
