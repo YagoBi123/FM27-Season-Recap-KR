@@ -120,8 +120,9 @@
     var f = [], on = C.on.slice();
     var sc = on.filter(function (p) { return p.goals > 0; });
     sc.forEach(function (p) { f.push('⚽ <b>' + esc(last(p.name)) + '</b> ' + (p.goals > 1 ? p.goals + '골' : '골')); });
-    if (C.ux != null && C.tx != null) f.push('🎯 xG <b>' + C.ux.toFixed(2) + ' : ' + C.tx.toFixed(2) + '</b>');
-    if (C.uso != null && C.tso != null) f.push('🥅 유효 슈팅 <b>' + C.uso + ' : ' + C.tso + '</b>');
+    var aw9 = C.mh === false;   // qa522w-v1: chips home : away too
+    if (C.ux != null && C.tx != null) f.push('🎯 xG <b>' + (aw9 ? C.tx.toFixed(2) + ' : ' + C.ux.toFixed(2) : C.ux.toFixed(2) + ' : ' + C.tx.toFixed(2)) + '</b>');
+    if (C.uso != null && C.tso != null) f.push('🥅 유효 슈팅 <b>' + (aw9 ? C.tso + ' : ' + C.uso : C.uso + ' : ' + C.tso) + '</b>');
     var km = on.filter(function (p) { return p.km; }).sort(function (a, b) { return b.km - a.km; })[0];
     if (km) f.push('🏃 ' + esc(last(km.name)) + ' 뛴 거리 <b>' + (+km.km).toFixed(1) + 'km</b> 팀 1위');
     var lo = on.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return a.rating - b.rating; })[0];
@@ -509,8 +510,10 @@
       if (aw) { U = logo(C.oppLogo) + '<b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>'; T = '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b>' + logo(C.ourLogo); }
       return '<div class="ht-sc">' + U + '<span class="n">' + (H.pre ? 'VS' : aw ? C.ts + ' : ' + C.us : C.us + ' : ' + C.ts) + '</span>' + T + '</div>'; })()
       + (H.pre ? '' : '<div class="ht-box ht-km ht-kmh"><div class="t"><span>🎬 핵심 장면</span></div><div class="ht-tl">' + (tl || '<span class="ht-none">아직 큰 장면이 없었어요</span>') + '</div><div class="ht-kc">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div></div>')
-      + '<div class="ht-st">' + (C.po != null ? '<span><b>' + Math.round(C.po) + '%</b>점유율</span>' : '') + (C.ush != null ? '<span><b>' + C.ush + ' : ' + (C.tsh != null ? C.tsh : '-') + '</b>슈팅</span>' : '')
-      + (C.ux != null ? '<span><b>' + C.ux.toFixed(2) + ' : ' + (C.tx != null ? C.tx.toFixed(2) : '-') + '</b>xG</span>' : '') + (mvp ? '<span><b>' + esc(last(mvp.name)) + ' ' + mvp.rating.toFixed(1) + '</b>전반 MVP</span>' : '') + '</div>'
+      + '<div class="ht-st">' + (function () { var aw = C.mh === false, pr = function (a, b) { return aw ? b + ' : ' + a : a + ' : ' + b; };   /* qa522w-v1: home : away, like the title */
+        return (C.po != null ? '<span><b>' + pr(Math.round(C.po), 100 - Math.round(C.po)) + '</b>점유율 %</span>' : '') + (C.ush != null ? '<span><b>' + pr(C.ush, C.tsh != null ? C.tsh : '-') + '</b>슈팅</span>' : '')
+        + (C.ux != null ? '<span><b>' + pr(C.ux.toFixed(2), C.tx != null ? C.tx.toFixed(2) : '-') + '</b>xG</span>' : ''); })()
+      + (mvp ? '<span><b>' + esc(last(mvp.name)) + ' ' + mvp.rating.toFixed(1) + '</b>전반 MVP</span>' : '') + '</div>'
       + (Y.mods.board ? '<button class="ht-cb" data-ht="board" style="margin-left:8px">🧩 전술판</button>' : '') + '<button class="ht-x" data-ht="close" title="닫기 (교체 바의 🏟️ 로 다시 열기)">✕</button></div>';
     var mb = bins.map(function (v) { var h = Math.round(Math.abs(v) / peak * 100); return '<div class="ht-mb"><div class="ht-up">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="ht-dn">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
     var flowStats = '<div class="ht-fs"><div class="ht-box ht-mom"><div class="t"><span>📈 전반 흐름</span><span>위 우리 · 아래 상대</span></div><div class="ht-mbars">' + mb + '</div><div class="t"><span>' + (spells.length ? '밀린 때' : '크게 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div></div>'

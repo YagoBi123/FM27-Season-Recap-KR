@@ -10571,3 +10571,9 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(51,65,85,.94) 14%, rgba(100,116,139,.94) 50%, rgba(51,65,85,.94) 86%, transparent); }
 .ycard.lv3 .yc-plate { background: linear-gradient(90deg, transparent, rgba(120,53,15,.92) 14%, rgba(180,83,9,.92) 50%, rgba(120,53,15,.92) 86%, transparent); }
 .ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv2 .yc-plate .yc-kind, .ycard.lv3 .yc-plate .yc-kind { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* qa522w-v1: '바로 적용' on 비서 advice (FM touchline tweak) */
+.co-twr { margin-top: 6px; }
+.co-twk { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid #ff5d6c; background: transparent; color: #ff8a95; cursor: pointer; white-space: nowrap; }
+.co-twk:hover { background: rgba(255, 93, 108, .14); }
+.co-twk.on { background: #ff5d6c; color: #fff; }
+.co-twk.sm { margin-left: auto; padding: 1px 8px; font-size: 11px; flex: none; }
