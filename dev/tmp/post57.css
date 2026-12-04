@@ -8140,3 +8140,40 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .top .state.tb-2 #liveDot b { overflow: hidden; text-overflow: ellipsis; }
 .top .state.tb-3 { gap: 3px; } .top .state.tb-3 #wnBtn, .top .state.tb-3 #verPill { display: none !important; } .top .state.tb-3 #aiChip, .top .state.tb-3 #liveDot, .top .state.tb-3 #yct { max-width: 84px; }
 .sc-tags em.f-old { background: rgba(148, 163, 184, .2); color: var(--ink); } html[data-theme="light"] .sc-tags em.f-old { color: #334155; }
+/* 12-04 구조 점검: 영입 보드에 관찰 중만 있을 때 빈 세 칸을 오른쪽 좁은 줄로 접는다 */
+.wr-bd .wr-cols.lone{grid-template-columns:minmax(0,1fr) 138px;grid-auto-rows:min-content;align-items:start;flex:none}
+.wr-bd .wr-cols.lone .st-watch{grid-row:span 3}
+.wr-bd .wr-cols.lone .st-watch .wr-tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px}
+.wr-grid.bd-lone{grid-template-columns:1fr}
+.wr-grid.bd-lone .wr-needs{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.wr-bd .wr-cols.lone .wr-col.emp{padding:6px 8px}
+.wr-bd .wr-cols.lone .wr-col.emp h4{margin:0}
+.wr-bd .wr-cols.lone .wr-col.emp .wr-empty{display:none}
+/* 12-04 구조 점검: 부상자 명단은 표 위로, 넓은 화면에서 숫자 3칸은 짧게, 부상 줄은 두 줄씩 */
+.in-c .in-kpis{grid-template-columns:repeat(3,minmax(92px,160px))}
+.in-c .in-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));column-gap:22px}
+.in-c .in-rows .in-inj:nth-child(2){border-top:0}
+#view-squad.view.on > .card.in-c.in-c.in-c{order:1}
+@media (min-width:1280px){
+#view-squad .card.in-c{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;align-items:start}
+#view-squad .card.in-c > h3,#view-squad .card.in-c > .in-fold,#view-squad .card.in-c > .in-note{grid-column:1/-1}
+#view-squad .card.in-c > .in-kpis{margin:0;grid-template-columns:repeat(3,minmax(92px,130px))}
+#view-squad .card.in-c .in-rows .in-inj{border-top:0;padding-top:2px}
+}
+/* 12-04 구조 점검: 컵 대회 3개는 1100px 넘으면 한 줄에 셋 (둘+하나로 떨어지면 반쪽이 비었다) */
+@media (min-width:1101px) and (max-width:1300px){.cupgrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cg-rows > div > span:first-child{white-space:nowrap}
+@media (max-width:1500px){.cg-g{grid-template-columns:minmax(0,max-content) minmax(0,1fr) auto;gap:6px}.cg-stage{max-width:84px}}
+/* 12-04 구조 점검: 이번 시즌 업적 분류 10칸이 좁은 왼쪽 단에서 너무 길었다 → 줄 목록으로 */
+.ach-sum .cats{gap:0}
+.ach-sum .cat{background:none;border-radius:0;padding:6px 2px;border-bottom:1px solid var(--hair)}
+.ach-sum .cat:last-child{border-bottom:0}
+.ach-sum .cat div{margin-bottom:4px}
+.ach-sum .cat span,.ach-sum .cat b{font-size:12.5px}
+/* 12-04 구조 점검: 훈련 — 훈련 효과 · AI 코치를 왼쪽 빈자리(나이별 규칙 옆)로, 유망주 표는 그 아래 */
+@media (min-width:1500px){
+#view-training.view.on > .trn-plan{grid-row:3 / span 5}
+#view-training.view.on > .yg-box{grid-column:1;grid-row:6}
+#view-training.view.on > .trn-ai{grid-column:1;grid-row:7}
+#view-training.view.on > .card:nth-child(6){grid-row:8}
+}

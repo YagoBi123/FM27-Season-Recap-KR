@@ -90,7 +90,8 @@
             list.forEach(function (c) { if (c.bottom > tall.bottom) tall = c; if (c.bottom < short.bottom) short = c; });
             if (tall === short) break;
             var from = tall.stacks[tall.stacks.length - 1], card = from.lastElementChild;
-            if (!card || (from.children.length < 2 && tall.stacks.length < 2)) break;
+            while (card && !card.offsetHeight && card.previousElementSibling) card = card.previousElementSibling;   // an empty slot (a module still loading) never moves: it fills in later where the page put it
+            if (!card || !card.offsetHeight || (from.children.length < 2 && tall.stacks.length < 2)) break;
             var h = card.getBoundingClientRect().height + 14;
             if (short.bottom + h >= tall.bottom - 30) {
               // page-tidy: the last card is too big to move; try a smaller one from the bottom three of that stack
@@ -1546,8 +1547,7 @@
         + (capaMode(d) ? capaCell(p.ca) + (capaMode(d) >= 2 ? capaCell(p.pa) : '') : '')
         + '<td class="' + contractClass(p.contract, d.gameDate) + '">' + (p.contract ? ymd(p.contract) : '–') + '</td></tr>';
     }).join('');
-    v.innerHTML = head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>' + safeCard(function () { return roomCard(d); }) + modPiece('mood', 'card', [d]) + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
-      + modPiece('insight', 'injuries', [d]);
+    v.innerHTML = head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>' + safeCard(function () { return roomCard(d); }) + modPiece('mood', 'card', [d]) + modPiece('insight', 'injuries', [d]) + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>';
     [].forEach.call(v.querySelectorAll('#pitchMode button'), function (b) { b.onclick = function () { state.pitchMode = b.getAttribute('data-m'); renderSquad(state.data); }; });
     var pcb = v.querySelector('#pitchCards'); if (pcb) pcb.onclick = function () { var on = true; try { on = localStorage.getItem('yagobi.pitchcards') !== 'off'; localStorage.setItem('yagobi.pitchcards', on ? 'off' : 'on'); } catch (e) { } renderSquad(state.data); };
     [].forEach.call(v.querySelectorAll('#squadFilter button'), function (b) { b.onclick = function () { q.filter = b.getAttribute('data-f'); renderSquad(state.data); }; });
@@ -19306,7 +19306,7 @@
     var api = window.YG && window.YG.mods && window.YG.mods[name];
     if (api && api[fn]) { try { return api[fn].apply(null, args || []); } catch (e) { modDiag(name + '.' + fn, e); return ''; } }
     var id = 'mp' + (++modPieceSeq);
-    loadMod(name, function () { var el0 = document.getElementById(id); if (!el0) return; var api2 = window.YG.mods[name]; var h = ''; try { h = api2 && api2[fn] ? api2[fn].apply(null, args || []) : ''; } catch (e) { modDiag(name + '.' + fn, e); } var t = document.createElement('div'); t.innerHTML = h; el0.replaceWith.apply(el0, Array.prototype.slice.call(t.childNodes)); });
+    loadMod(name, function () { var el0 = document.getElementById(id); if (!el0) return; var api2 = window.YG.mods[name]; var h = ''; try { h = api2 && api2[fn] ? api2[fn].apply(null, args || []) : ''; } catch (e) { modDiag(name + '.' + fn, e); } var t = document.createElement('div'); t.innerHTML = h; var cl = el0.closest && el0.closest('.cols'); el0.replaceWith.apply(el0, Array.prototype.slice.call(t.childNodes)); if (cl) { cl.__balDone = null; balanceSoon(40); } });
     return '<div id="' + id + '" class="mod-wait ' + (cls || '') + '"></div>';
   }
   var modPieceSeq = 0;
