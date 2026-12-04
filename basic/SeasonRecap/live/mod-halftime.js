@@ -718,7 +718,7 @@
   // In-match card on the live screen: every FM team tweak, one tap = on/off in FM.
   var TWS = { id: null, on: {}, msg: '', busy: false };
   function twSlot(d, m) {
-    if (!m || !m.live || m.done || H.open) return '';
+    if (!m || !m.live || m.done || H.open || /^FullTime$/i.test(String(m.period || ''))) return ''; // ft-hide-v1
     if (TWS.id !== mid(m)) TWS = { id: mid(m), on: {}, msg: '', busy: false };
     css();
     return '<div class="ht-tws"><div class="ht-kh">🎛️ <b>전술 조정</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + ' <small>누르면 FM에 바로 켜고 꺼요</small>' + (TWS.busy ? ' <small>⏳</small>' : '') + '</div><div class="ht-tones">'

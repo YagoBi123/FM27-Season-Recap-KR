@@ -116,6 +116,7 @@
   function face(id, name) { try { return Y.faceHtml(id, name, 'face xs', 'me'); } catch (e) { return ''; } }
   function condCls(v) { return v == null ? '' : v >= 88 ? 'ok' : v >= 75 ? 'mid' : 'low'; }
   function bar(d, m, mineHome) {
+    try { if (Y.mcOver && Y.mcOver(m)) return ''; } catch (e) { } // ft-hide-v1
     css();
     var c = context(d, m, mineHome), conf = cfg(); S.ctx = c;
     // The game's own numbers win (they count subs FM is holding for the next stoppage only once they are made).
