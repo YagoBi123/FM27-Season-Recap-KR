@@ -400,7 +400,7 @@ namespace SeasonReview
             Section("trophies", () => ReadTitles(r, data, finalReview));
             Section("objectives", () => BuildObjectives(r, data));
             Section("transfers", () => BuildTransfers(r, data));
-            Section("players", () => BuildPlayers(r, data));
+            Section("players", () => BuildPlayers(r, data, warn));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
             Section("game-teams", () => ReadGameTeams(r, data));
@@ -548,6 +548,30 @@ namespace SeasonReview
 
         private static int? Positive(int? n) => n is > 0 ? n : null;
         private static double? Positive(double? n) => n is > 0 ? n : null;
+
+        // 5.23.x hotfix (GitHub #147): a player's weekly wage. Some PCs hand it over as text with group separators
+        // ("12,500") or a decimal comma ("1234,5"), which the plain number read turned into "-" for every player.
+        internal static double? Wage(GameRecord p)
+        {
+            var raw = p.Get("FullContract.Wage");
+            var n = Positive(Number(raw) ?? LooseNumber(raw));
+            if (n != null) return n;
+            var value = p.Get("FullContract.Wage.PropertyValue");
+            return Positive(Number(value) ?? LooseNumber(value));
+        }
+
+        internal static double? LooseNumber(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var s = new string(raw.Where(c => char.IsDigit(c) || c == '.' || c == ',').ToArray());
+            if (s.Length == 0 || !char.IsDigit(s[0])) return null;
+            if (System.Text.RegularExpressions.Regex.IsMatch(s, @"^\d{1,3}(,\d{3})+(\.\d+)?$")) s = s.Replace(",", "");
+            else if (System.Text.RegularExpressions.Regex.IsMatch(s, @"^\d{1,3}(\.\d{3})+(,\d+)?$")) s = s.Replace(".", "").Replace(',', '.');
+            else if (System.Text.RegularExpressions.Regex.IsMatch(s, @"^\d+,\d{1,2}$")) s = s.Replace(',', '.');
+            return Number(s);
+        }
+
+        private static bool _wageWarned;
 
         private static void BuildMatches(GameRecord r, SeasonData data)
         {
@@ -791,7 +815,7 @@ namespace SeasonReview
                         player.AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2);
                         player.Minutes = Int(p.Get("Minutes.PropertyValue")) ?? Int(p.Get("Minutes")) ?? 0;
                         player.ContractEnd = Date(p.Get("FullContract.EndDate"));
-                        player.WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue")));
+                        player.WeeklyWage = Wage(p);
                         player.DivisionName = Text(p.Get("Club.Division.Name"));
                     }
                     catch (Exception) { /* optional */ }
@@ -985,7 +1009,7 @@ namespace SeasonReview
             }
         }
 
-        private static void BuildPlayers(GameRecord r, SeasonData data)
+        private static void BuildPlayers(GameRecord r, SeasonData data, Action<string> warn = null)
         {
             foreach (var p in r.Items(SeasonSpec.Players))
             {
@@ -1008,13 +1032,19 @@ namespace SeasonReview
                     LoanFrom = Text(p.Get("OnLoanFrom.Name")),
                     Ca = HiddenValues.AbilityMode >= 1 ? Positive(Int(p.Get("CurrentAbility")) ?? Int(p.Get("CurrentAbility.PropertyValue"))) : null,
                     Pa = HiddenValues.AbilityMode >= 2 ? Positive(Int(p.Get("PotentialAbility")) ?? Int(p.Get("PotentialAbility.PropertyValue"))) : null,
-                    WeeklyWage = Positive(Number(p.Get("FullContract.Wage")) ?? Number(p.Get("FullContract.Wage.PropertyValue"))),
+                    WeeklyWage = Wage(p),
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
                     Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
                 });
                 ReadYouthFields(p, data.Players[data.Players.Count - 1]);
             }
             if (data.Players.Count == 0) throw new InvalidOperationException("no players");
+            if (!_wageWarned && data.Players.Count >= 5 && data.Players.All(x => x.WeeklyWage == null))
+            {
+                _wageWarned = true; // 5.23.x (#147): say once what the game handed over, so a report shows why wages are "-"
+                var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("FullContract.Wage") ?? x.Get("FullContract.Wage.PropertyValue")).FirstOrDefault(x => x != null);
+                warn?.Invoke("Wages unreadable for all " + data.Players.Count + " players; FullContract.Wage = " + (sample == null ? "(none)" : "'" + (sample.Length > 60 ? sample.Substring(0, 60) : sample) + "'"));
+            }
             MarkLoansAndLateArrivals(data);
             data.CompetitiveMatches = data.Matches.Count(m => !m.Friendly);
             data.PlayerOfTheSeason = PickPlayerOfTheSeason(data.Squad.ToList(), data.CompetitiveMatches, out data.PlayerOfTheSeasonMinimum);

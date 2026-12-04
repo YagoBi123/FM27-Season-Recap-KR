@@ -298,7 +298,7 @@
   var OPP_T = ['GK', 'RB', 'CB', 'CB', 'LB', 'CDM', 'CM', 'RW', 'CAM', 'LW', 'ST'];
   function oppMen(M) {
     var guess = false, them = (M.them || []).filter(function (p) { return p && p.name; });
-    var on = them.filter(function (p) { return !(p.off != null && !isNaN(p.off)) && !p.red; }).slice(0, 11);
+    var on = them.filter(function (p) { return !(p.off != null && !isNaN(p.off)) && !p.red && !p.gone; }).slice(0, 11);   // rb-v1: gone = off FM's on-pitch list
     var men = on.map(function (p, i) { var ps = ''; try { ps = Y.mcBitPos(p) || ''; } catch (e) { } if (!ps) { ps = OPP_T[i] || 'CM'; guess = true; } return { name: clean(p.name), pos: ps, rating: p.rating != null ? +p.rating : null, cond: p.cond != null ? +p.cond : null, yellow: !!p.yellow, goals: p.goals | 0, assists: p.assists | 0, shots: p.shots | 0, km: p.km }; });
     return { men: men, guess: guess, red: them.filter(function (p) { return p.red; }).length, used: Math.max(0, them.length - 11) };
   }
