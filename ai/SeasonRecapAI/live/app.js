@@ -10744,7 +10744,7 @@
       qs.push(extra2[sd2 % extra2.length]);
       if (qs.length > 3) qs.splice(1, qs.length - 3);
     }
-    return qs.slice(0, 3);
+    return pressPlus(d, kind, ctx, qs.slice(0, 3));
   }
   var PRESS_FX = { pre: { humble: 1, bold: 2, provoke: 2, dodge: -1, joke: 1 }, W: { humble: 1, bold: 2, provoke: 0, dodge: -1, joke: 2 }, L: { humble: 2, bold: -1, provoke: -2, dodge: -2, joke: -3 }, D: { humble: 1, bold: 0, provoke: -1, dodge: -1, joke: 0 } };
   function pressHead(e, tone) {
@@ -10800,9 +10800,58 @@
     if (list.length > 120) P.list = list.slice(-120);
     if (changed) saveJson(pressKey(d), P);
   }
+  // v5.25 기자회견 2.0: reporters with a paper and a style (the papers of 가판대), a question that quotes what the
+  // manager said 2–10 weeks ago when things have turned since, a follow-up when a pushy reporter gets "no comment",
+  // and the headline handed to that paper's next front page (localStorage 'yagobi.outlets.leads', read by mod-outlets).
+  var PRESS_REP = [{ k: 'daily', o: 'FM 스포츠 데일리', n: '박정석', sty: '정석' }, { k: 'whistle', o: '데일리 휘슬', n: '한방울', sty: '도발형', push: 1 }, { k: 'locker', o: '선데이 라커룸', n: '문채린', sty: '가십' },
+    { k: 'offside', o: '오프사이드 TV', n: '덕배', sty: '도발형', push: 1 }, { k: 'pitch', o: '인사이드 피치', n: '정수현', sty: '데이터형' }, { k: 'terrace', o: '더 테라스', n: '테라스 편집부', sty: '팬진' }];
+  function pressRepFor(q, i, seed) {
+    var t = q.q || '';
+    if (q.mem) return 1;
+    if (/평점|\d+위|\d+골|\d+-\d+|경기당|부상자가/.test(t)) return 4;
+    if (/라이벌|경질|부진|판정|약점|지적|도발|걱정|우승 후보|우승 경쟁/.test(t)) return (seed + i) % 2 ? 1 : 3;
+    if (/팬/.test(t)) return 5;
+    if (/라커룸|분위기|적응|식당|점심/.test(t)) return 2;
+    return 0;
+  }
+  function pressPlus(d, kind, ctx, qs) {
+    try {
+      var now = ctx.date || d.gameDate, st = d.status || {}, form = String(st.form || ''), P = pressAll(d), mem = null;
+      P.list.slice().reverse().some(function (e) {
+        if (e.club !== d.club || !e.done || !e.date || !e.qs) return false;
+        var gap = daysBetween(e.date, now); if (!(gap >= 14 && gap <= 70)) return false;
+        var q = e.qs.filter(function (x) { return x.pick >= 0 && x.o && x.o[x.pick] && /bold|provoke|humble/.test(x.o[x.pick].tone); })[0]; if (!q) return false;
+        var tone = q.o[q.pick].tone, wr = +st.winRun || 0, lN = (form.slice(-4).match(/L/g) || []).length, cond = '';
+        if (tone !== 'humble' && lN >= 2) cond = '최근 4경기 ' + lN + '패';
+        else if (tone === 'humble' && wr >= 3) cond = '지금 ' + wr + '연승 중';
+        else if (tone !== 'humble' && st.position && st.size && st.position > st.size - 4) cond = '지금 ' + st.position + '위';
+        if (!cond) return false;
+        mem = { date: e.date, opp: e.opp, quote: q.o[q.pick].t, tone: tone, cond: cond, wk: Math.max(2, Math.round(gap / 7)) }; return true;
+      });
+      if (mem) {
+        var mq = { q: '"' + mem.quote + '" ' + mem.wk + '주 전 ' + mem.opp + '전 회견에서 하신 말입니다. ' + mem.cond + '인데, 그 말 아직 유효합니까?', o: [{ t: '그때와 지금은 다릅니다. 더 겸손해지겠습니다', tone: 'humble' }, { t: '네. 한 글자도 바꿀 생각 없습니다', tone: 'bold' }, { t: '지난 얘기는 지난 얘기죠', tone: 'dodge' }, { t: '기자님 기억력이 저보다 좋으시네요', tone: 'joke' }], pick: -1, mem: { date: mem.date, opp: mem.opp } };
+        qs = [mq].concat(qs).slice(0, 3);
+      }
+      var sd = seedOf(String(now) + (ctx.opp || ''));
+      qs.forEach(function (q, i) { q.rep = pressRepFor(q, i, sd); });
+    } catch (e) { }
+    return qs;
+  }
+  function pressRepTag(q) { var r = PRESS_REP[q.rep]; return r ? '<i class="pc-rep" title="' + esc(r.o + ' · ' + r.sty) + '">' + esc(r.o) + ' · ' + esc(r.n) + (r.push || r.sty === '데이터형' ? ' <u>' + esc(r.sty) + '</u>' : '') + '</i>' : '<i>기자</i>'; }
+  function pressQHtml(q) { return '<p>' + pressRepTag(q) + (q.mem ? '<em class="pc-mem">지난 답변 기억 · ' + esc(md(q.mem.date)) + ' ' + esc(q.mem.opp || '') + '전</em>' : '') + (q.fu ? '<em class="pc-mem">꼬리 질문</em>' : '') + esc(q.q) + '</p>'; }
+  function pressLead(e) {
+    try {
+      var q = e.qs.filter(function (x) { return x.pick >= 0 && x.o[x.pick].tone === e.tone; })[0] || e.qs[0], r = PRESS_REP[q && q.rep] || PRESS_REP[0];
+      var L = JSON.parse(localStorage.getItem('yagobi.outlets.leads') || '{}') || {}; L.list = (L.list || []).filter(function (x) { return !(x.date === String(e.date || '').slice(0, 10) && x.outlet === r.k && x.src === 'press'); });
+      L.list.push({ date: String(e.date || '').slice(0, 10), outlet: r.k, head: String(e.head || '').slice(0, 60), src: 'press' }); if (L.list.length > 30) L.list = L.list.slice(-30);
+      localStorage.setItem('yagobi.outlets.leads', JSON.stringify(L)); e.lead = r.k;
+    } catch (x) { }
+  }
   function pressAnswer(d, id, qi, oi) {
     var P = pressAll(d), e = P.list.filter(function (x) { return x.id === id; })[0]; if (!e || e.done || e.closed) return null;
     var q = e.qs[qi]; if (!q || q.pick >= 0) return e; q.pick = oi;
+    // a pushy reporter asks once more after a dodge (v5.25)
+    try { var rp = PRESS_REP[q.rep]; if (rp && rp.push && q.o[oi] && q.o[oi].tone === 'dodge' && !e.fu) { e.fu = 1; e.qs.splice(qi + 1, 0, { q: '다시 묻겠습니다. 피하지 마시고요. ' + (String(q.q).replace(/^[\s\S]*[.!"]\s+/, '') || q.q), o: [{ t: '좋습니다. 솔직히 말씀드리죠', tone: 'humble' }, { t: '그렇다면 분명히 말하겠습니다. 우리가 이깁니다', tone: 'bold' }, { t: '두 번 물으셔도 답은 같습니다', tone: 'dodge' }, { t: '기자님 끈기는 인정합니다', tone: 'joke' }], pick: -1, rep: q.rep, fu: 1 }); } } catch (x) { }
     if (e.qs.every(function (x) { return x.pick >= 0; })) {
       var tones = e.qs.map(function (x) { return x.o[x.pick].tone; }), fxT = PRESS_FX[e.kind === 'pre' ? 'pre' : e.res] || PRESS_FX.D;
       var pri = ['provoke', 'bold', 'joke', 'dodge', 'humble'], main = pri.filter(function (t) { return tones.indexOf(t) >= 0; })[0];
@@ -10810,6 +10859,7 @@
       var rx = PRESS_REACT[main], sd = seedOf(e.id); e.react = [rx[sd % 3], rx[(sd + 1) % 3]];
       if (main === 'provoke') e.react.push(e.opp + ' 주장: "말은 쉽다. 경기장에서 보자"');
       e.done = 1; P.st.n++; tones.forEach(function (t) { P.st.t[t] = (P.st.t[t] || 0) + 1; });
+      pressLead(e);
     }
     saveJson(pressKey(d), P);
     return e;
@@ -10822,12 +10872,13 @@
       var openAt = -1; e.qs.some(function (q, qi) { if (!(q.pick >= 0)) { openAt = qi; return true; } return false; });
       return head + '<p class="pc-step">질문 ' + (openAt < 0 ? e.qs.length : openAt + 1) + ' / ' + e.qs.length + '</p>' + e.qs.map(function (q, qi) {
         if (openAt >= 0 && qi > openAt) return '';
-        if (q.pick >= 0 && qi !== openAt) return '<div class="pc-q pc-done"><p><i>기자</i>' + esc(q.q) + '</p><div class="pc-ans">' + TONES[q.o[q.pick].tone][0] + ' "' + esc(q.o[q.pick].t) + '"</div></div>';
-        return '<div class="pc-q"><p><i>기자</i>' + esc(q.q) + '</p>' + (q.pick >= 0 ? '<div class="pc-ans">' + TONES[q.o[q.pick].tone][0] + ' "' + esc(q.o[q.pick].t) + '"</div>' : '<div class="pc-opts">' + q.o.map(function (o, oi) { return '<button type="button" data-prpick="' + esc(e.id) + '|' + qi + '|' + oi + '"><span>' + TONES[o.tone][0] + ' ' + TONES[o.tone][1] + '</span>' + esc(o.t) + '</button>'; }).join('') + '</div>') + '</div>';
+        if (q.pick >= 0 && qi !== openAt) return '<div class="pc-q pc-done">' + pressQHtml(q) + '<div class="pc-ans">' + TONES[q.o[q.pick].tone][0] + ' "' + esc(q.o[q.pick].t) + '"</div></div>';
+        var fxT = PRESS_FX[e.kind === 'pre' ? 'pre' : e.res] || PRESS_FX.D;
+        return '<div class="pc-q">' + pressQHtml(q) + (q.pick >= 0 ? '<div class="pc-ans">' + TONES[q.o[q.pick].tone][0] + ' "' + esc(q.o[q.pick].t) + '"</div>' : '<div class="pc-opts">' + q.o.map(function (o, oi) { return '<button type="button" data-prpick="' + esc(e.id) + '|' + qi + '|' + oi + '"><span>' + TONES[o.tone][0] + ' ' + TONES[o.tone][1] + '</span>' + esc(o.t) + '<em class="pc-fx2"><b class="' + ((fxT[o.tone] || 0) > 0 ? 'up' : (fxT[o.tone] || 0) < 0 ? 'down' : '') + '">민심 ' + ((fxT[o.tone] || 0) > 0 ? '+' : '') + (fxT[o.tone] || 0) + '</b>' + (o.tone === 'provoke' ? '<i>상대 자극 ●●●</i>' : o.tone === 'bold' ? '<i>상대 자극 ●●○</i>' : '') + (o.tone === 'dodge' && PRESS_REP[q.rep] && PRESS_REP[q.rep].push && !e.fu ? '<i>꼬리 질문 올 수 있음</i>' : '') + '</em></button>'; }).join('') + '</div>') + '</div>';
       }).join('');
     }
     if (!e.done) return head + '<p class="pc-miss">기자회견을 건너뛰었어요.</p>';
-    return head + '<div class="pc-news"><small>📰 다음 날 헤드라인</small><b>' + esc(e.head) + '</b></div><div class="pc-react">' + (e.react || []).map(function (r) { return '<span>💬 ' + esc(r) + '</span>'; }).join('') + '</div>'
+    return head + '<div class="pc-news"><small>📰 다음 날 1면' + (e.lead ? ' · ' + esc((PRESS_REP.filter(function (r) { return r.k === e.lead; })[0] || {}).o || '') : '') + '</small><b>' + esc(e.head) + '</b></div><div class="pc-react">' + (e.react || []).map(function (r) { return '<span>💬 ' + esc(r) + '</span>'; }).join('') + '</div>'
       + '<p class="pc-fx">팬 민심 <b class="' + ((e.mood || 0) >= 0 ? 'up' : 'down') + '">' + ((e.mood || 0) >= 0 ? '+' : '') + (e.mood || 0) + '</b>' + (e.verdict ? ' · ' + esc(e.verdict) + ' (' + e.vres + ', ' + (e.vmood >= 0 ? '+' : '') + e.vmood + ')' : e.kind === 'pre' && /bold|provoke/.test(e.tone) ? ' · 경기 결과에 따라 평가가 달라져요' : '') + '</p>';
   }
   function pressNowCard(d) {
