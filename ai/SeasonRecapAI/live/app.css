@@ -10540,3 +10540,61 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ht-pl { display: block; margin: 7px 0 0; padding: 6px 10px; border-radius: 8px; border-left: 3px solid rgb(var(--acc-rgb)); background: rgba(var(--acc-rgb), .09); line-height: 1.45; font-size: .95em; }
 .ht-pl i { display: block; font-style: normal; font-size: .76em; font-weight: 800; letter-spacing: .04em; color: rgb(var(--acc-rgb)); margin: 0 0 1px; }
 .co-box p.co-htp, .mtc-live.full .mtc-cohead .co-box p.co-htp { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* look-v1: 화면 스타일 '옵타' (설정 › 화면 › 화면 스타일). 기본은 꺼져 있고, 고르면 html[data-look="opta"] 일 때만 적용.
+   두 색(우리 파랑 · 상대 빨강) · 가는 선 · 숫자 위주 · 그라데이션 · 그림자 · 색 테두리 없음. 그림 · 글꼴 · JS 추가 없음. */
+html[data-look="opta"] {
+  --bg: #0a0d12 !important; --bg2: #0c1016 !important; --panel: #10141b !important; --soft: #151a22 !important;
+  --line: #1e2530 !important; --hair: rgba(255,255,255,.055) !important;
+  --ink: #eef1f5 !important; --muted: #8d97a6 !important; --faint: #6b7483 !important;
+  --acc: #4a8dff !important; --acc-rgb: 74,141,255 !important; --acc-t: #4a8dff !important; --on-acc: #fff !important;
+  --opp: #f0604d; --win: #2f9e63 !important; --loss: #f0604d !important; --bad: #f0604d !important;
+  --ok: #3fbf7f !important; --warn: #e8b23a !important; --draw: #5f6877 !important; --r: 6px !important;
+}
+html[data-look="opta"] body { background: var(--bg) !important; font-variant-emoji: text; }
+html[data-look="opta"] .ycard, html[data-look="opta"] .sh-prev { font-variant-emoji: normal; }
+html[data-look="opta"] .top { background: var(--bg) !important; backdrop-filter: none !important; border-bottom: 1px solid var(--line) !important; }
+html[data-look="opta"] .top button, html[data-look="opta"] .top .verpill, html[data-look="opta"] .top .soundbtn { background: transparent !important; color: var(--muted) !important; box-shadow: none !important; filter: grayscale(1); }
+html[data-look="opta"] .top .verpill b, html[data-look="opta"] .top .verpill strong { color: var(--ink) !important; }
+html[data-look="opta"] aside.side { background: var(--bg) !important; border-right: 1px solid var(--line) !important; }
+html[data-look="opta"] aside.side .sub { font-size: 13.5px !important; padding: 7px 12px !important; border-radius: 4px !important; color: var(--muted) !important; }
+html[data-look="opta"] aside.side .sub i { opacity: .55; filter: grayscale(1); font-size: 13px !important; }
+html[data-look="opta"] aside.side .sub.on { background: transparent !important; color: #fff !important; box-shadow: inset 2px 0 0 var(--acc) !important; font-weight: 800; }
+html[data-look="opta"] aside.side .sub.on i { opacity: 1; filter: none; }
+html[data-look="opta"] .sub-group { font-size: 11px !important; letter-spacing: .08em !important; color: var(--faint) !important; background: transparent !important; }
+html[data-look="opta"] .mode { background: var(--panel) !important; background-image: none !important; border: 1px solid var(--line) !important; }
+html[data-look="opta"] .card, html[data-look="opta"] .kpi { background: var(--panel) !important; background-image: none !important; box-shadow: none !important; border: 1px solid var(--line) !important; border-radius: 6px !important; }
+html[data-look="opta"] .card { padding: 14px 16px !important; }
+html[data-look="opta"] .card::before, html[data-look="opta"] .kpi::before, html[data-look="opta"] .kpi::after { display: none !important; }
+html[data-look="opta"] .card h3, html[data-look="opta"] .view h2 { font-size: 12.5px !important; font-weight: 800 !important; letter-spacing: .06em !important; color: #c9d0da !important; margin-bottom: 10px !important; }
+html[data-look="opta"] .card h3 small, html[data-look="opta"] .card h3 em { font-size: 11px !important; letter-spacing: 0 !important; color: var(--faint) !important; font-weight: 600 !important; }
+html[data-look="opta"] .kpi { padding: 10px 14px !important; }
+html[data-look="opta"] .kpi span { font-size: 11px !important; letter-spacing: .05em; color: var(--muted) !important; }
+html[data-look="opta"] .kpi strong { font-size: 28px !important; font-weight: 800 !important; letter-spacing: -.03em !important; }
+html[data-look="opta"] .kpi em { font-size: 11px !important; color: var(--faint) !important; }
+html[data-look="opta"] .seg { background: transparent !important; border: 1px solid var(--line) !important; border-radius: 6px !important; box-shadow: none !important; }
+html[data-look="opta"] .seg button { background: transparent !important; color: var(--muted) !important; }
+html[data-look="opta"] .seg button.on { background: rgba(74,141,255,.14) !important; color: #fff !important; box-shadow: inset 0 -2px 0 var(--acc) !important; }
+html[data-look="opta"] .ghost { background: transparent !important; border-color: var(--line) !important; box-shadow: none !important; background-image: none !important; }
+html[data-look="opta"] button.primary { background: var(--acc) !important; box-shadow: none !important; border-radius: 6px !important; }
+html[data-look="opta"] .pill, html[data-look="opta"] .chip, html[data-look="opta"] .tag { background: transparent !important; border: 1px solid var(--line) !important; color: var(--muted) !important; box-shadow: none !important; }
+html[data-look="opta"] table th { font-size: 11px !important; letter-spacing: .04em; color: var(--faint) !important; background: transparent !important; }
+html[data-look="opta"] table td { border-color: var(--hair) !important; }
+html[data-look="opta"] tr.me td, html[data-look="opta"] tr.mine td { background: rgba(74,141,255,.10) !important; }
+/* 그라데이션 · 색 테두리가 있던 칸 (화면 스캔 목록) */
+html[data-look="opta"] .view :is(.ys-d,.mem-p,.msr2-r,.t3-lead,.cg-head,.aip-go,.np-open,.bx-t,.yb-band,.ys-band,.co-strip,.kc-money,.motm-main,.big,.sg-gm,.ai-chant,.lv-badge,.htl-body,.fc-hd,.fc-m,.mtc-bh,.msr2,.co-av):not(.on) { background-image: none !important; background-color: var(--panel) !important; }
+html[data-look="opta"] :is(.verpill,.soundbtn,.fbbtn,.badge,.tl-rr,.tl-mini,.sc-slot,.mem-p,.ys,.lr-r,.wr-t,.wr-need,.cj-s,.tgr,.ykpi,.ai-ask,.osc,.tl-c,.ys-d,.mk-t,.ss-c,.msl,.t3-lead,.mx0-r,.aip-bar,.tl-ip,.wr-col,.sg2,.dl-t,.dy-e,.cj-run,.tr-stat,.km,.np-open,.td-chip,.bf-row,.cg-g,.trn-d,.sg2-pick,.ai-piece,.mtc-tg,.yb-band,.ys-band,.kg,.kc-money,.exmatch):not(.on) { border-color: var(--line) !important; }
+html[data-look="opta"] .view .badge { border-radius: 3px !important; }
+html[data-look="opta"] .np-open { color: var(--ink) !important; }
+/* 피치: 진한 녹회색 + 가는 선 */
+html[data-look="opta"] :is(.pitch,.tl-pitch,.sc-pitch) { background: #0f1915 !important; background-image: none !important; border-color: #1d2a24 !important; }
+html[data-look="opta"] .pitch > i { border-color: rgba(255,255,255,.10) !important; background: none !important; }
+/* 경기 중: 평평한 스코어보드, 두 팀 막대 = 파랑 vs 빨강 */
+html[data-look="opta"] .mtc-sb { background: var(--panel) !important; background-image: none !important; box-shadow: none !important; border: 1px solid var(--line) !important; }
+html[data-look="opta"] .mtc-sb::after, html[data-look="opta"] .mtc-sb::before, html[data-look="opta"] .mtc-live::before, html[data-look="opta"] .mtc-live::after { display: none !important; }
+html[data-look="opta"] .mtc-bar .tr { height: 4px !important; border-radius: 0 !important; background: var(--hair) !important; }
+html[data-look="opta"] .mtc-bar .tr i { border-radius: 0 !important; background: var(--acc) !important; }
+html[data-look="opta"] .mtc-bar .tr.r i { background: var(--opp) !important; }
+html[data-look="opta"] .mtc-bars .mtc-bh { background: none !important; }
+html[data-look="opta"] .bx-pos i { background: var(--opp) !important; }
+html[data-look="opta"] .bx-pos i u { background: var(--acc) !important; }
