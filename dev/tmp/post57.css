@@ -8132,3 +8132,9 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ac-l { display: grid; gap: 5px; margin-bottom: 6px; } .ac-r { display: grid; grid-template-columns: minmax(0,1fr) 36px minmax(0,1fr) 124px; gap: 8px; align-items: center; font-size: 12px; }
 .ac-r b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ac-r em { font-style: normal; color: var(--muted); font-size: 11px; } .ac-b { height: 6px; border-radius: 3px; background: rgba(148,163,184,.2); overflow: hidden; } .ac-b i { display: block; height: 100%; background: #3bb273; }
 .ac-r.warn .ac-b i { background: #e0a422; } .ac-r.bad .ac-b i { background: #e5533d; } .ac-v { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; } .ac-r.warn .ac-v { color: #f0c050; } .ac-r.bad .ac-v { color: #ff8a70; } .ac-r.ok .ac-v { color: var(--muted); }
+/* opta-v1 (jacob 12-04): 15분 구간표 + 필드 틸트 칸 · 압박 PPDA* 한 줄 */
+.zt.t6 th:nth-child(2) { width: 34%; } .zt.t6 th:nth-child(3) { width: 34px; } .zt.t6 th:nth-child(5) { width: auto; } .zt.t6 th:nth-child(6) { width: 30px; }
+.zt td.tl { font-weight: 700; color: var(--muted); font-size: 11.5px; } .zt td.tl.u { color: #ff7a5c; } .zt td.tl.t { color: var(--ink); } .zt td.tl.na { font-weight: 400; opacity: .6; }
+.zt-pr { display: flex; align-items: baseline; gap: 5px; margin: 5px 0 0; padding-top: 4px; border-top: 1px dashed var(--line); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.zt-pr span { color: var(--muted); font-weight: 600; } .zt-pr b { font-weight: 800; color: var(--ink); } .zt-pr b.u { color: #ff7a5c; } .zt-pr i { font-style: normal; color: var(--muted); } .zt-pr em { margin-left: auto; font-style: normal; font-size: 10.5px; color: var(--muted); } .zt-pr.u em { color: #ff8a70; font-weight: 700; }
+html[data-theme="light"] .zt td.tl.u, html[data-theme="light"] .zt-pr b.u, html[data-theme="light"] .zt-pr.u em { color: #c2410c; }
