@@ -10555,3 +10555,5 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 .top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
 .top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
+
+.gmd-share { margin-left: 8px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; } .gmd-share:hover { border-color: rgba(var(--acc-rgb),.7); }
