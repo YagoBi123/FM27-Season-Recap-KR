@@ -100,6 +100,15 @@
       '#v6how span{display:inline-flex;align-items:center;gap:6px}',
       '#v6how span i{font-style:normal;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center}',
       '#v6how button{margin-left:auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
+      '#v6more{position:relative;display:inline-flex}',
+      '#v6moreb{min-width:36px;font-size:18px;font-weight:900;line-height:1}',
+      '#v6morep{position:absolute;right:0;top:calc(100% + 6px);z-index:80;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:220px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.35)}',
+      '#v6morep[hidden]{display:none}',
+      '#v6morep>*{justify-content:flex-start!important;width:100%;margin:0!important}',
+      '#v6morep>* span,#v6morep>* b{display:inline!important}',
+      '#v6morep>button,#v6morep>.verpill{text-align:left;padding:7px 10px!important;min-height:32px}',
+      '#v6morep kbd{display:none!important}',
+      '#v6morep>#verPill,#v6morep>#fbBtn,#v6morep>#soundBtn,#v6morep>#refresh{display:inline-flex!important;align-items:center;gap:6px}',
       '#v6tg{font-weight:800}',
       /* 6 가시성 (v6-look-v1): 밝은 테마에서 흐린 색 글자, 어두운 테마의 AI 배지 · 버튼. 합칠 때 테마 원본으로 옮긴다. */
       'html[data-theme="light"] body.v6 :is(i.up,b.up,em.up,.yd-pace.p-fast,.yd-act.good,.yc2-chip.good,.yc2-chip.good b,.yc2-path.p-top b,.yr2-b.up,.cc2-loc.l-first,.cc2-ovr i.up,.sx-mr b.up,.sr-txt b,.ds-r strong){color:#11652f!important}',
@@ -206,6 +215,22 @@
     var T = r.tabs.filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); }).map(function (t) { return t[0]; }), i = T.indexOf(curKey());
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
   }
+  // top bar in 6: date · FM state · 알림 · 6 switch stay; the rest moves (the real buttons, so their popups still work) under ⋯
+  var MORE = ['yqNav', 'yfBtn', 'lvBtn', 'verPill', 'aiChip', 'fbBtn', 'soundBtn', 'coachOn', 'miniOn', 'refresh'], PH = {};
+  function more() {
+    var o = on(), m = $('v6more'), bar = $('v6tg') && $('v6tg').parentNode; if (!bar) return;
+    if (o && !m) {
+      m = document.createElement('span'); m.id = 'v6more'; m.innerHTML = '<button type="button" class="ghost" id="v6moreb" aria-haspopup="true" title="나머지 버튼">⋯</button><div id="v6morep" role="menu" hidden></div>';
+      bar.appendChild(m);
+    }
+    var pan = $('v6morep');
+    MORE.forEach(function (id) {
+      var e = $(id); if (!e) return;
+      if (o && pan && e.parentNode !== pan) { if (!PH[id]) { PH[id] = document.createComment('v6:' + id); e.parentNode.insertBefore(PH[id], e); } pan.appendChild(e); }
+      else if (!o && PH[id] && PH[id].parentNode && e.parentNode !== PH[id].parentNode) PH[id].parentNode.insertBefore(e, PH[id]);
+    });
+    if (!o && m) m.remove();
+  }
   // the switch in the top bar (always there, so 6 can be turned off again)
   function tg() {
     var b = $('v6tg');
@@ -216,9 +241,13 @@
       anchor.parentNode.insertBefore(b, anchor.nextSibling);
     }
     var o = on(); b.classList.toggle('on', o); b.textContent = o ? '6 미리보기 켜짐' : '6 미리보기';
+    more();
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t) return;
+    var mb = t.closest('#v6moreb'), mp = $('v6morep');
+    if (mb && mp) { mp.hidden = !mp.hidden; return; }
+    if (mp && !mp.hidden && !t.closest('#v6morep')) mp.hidden = true;
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); try { Y.navGo(S.view || 'now'); } catch (er) { } } return; }
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
     if (!on()) return;
