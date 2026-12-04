@@ -73,8 +73,8 @@
   }
 
   // ── What the paper says ──
-  function build(d) {
-    var g = nextGame(d); if (!g) return null;
+  function build(d, g0) {
+    var g = g0 || nextGame(d); if (!g) return null;   // rb-v1: the card's own game when given
     var ed = editionOf(d, g), E = EDITIONS[ed], rnd = seeded(gid(g) + ed), me = meRow(d), op = oppRow(d, g), s = d.status || {};
     var odds = null; try { odds = Y.matchOdds(Y.strengths(d), Y.myTeamName(d), g.opp, g.home); } catch (e) { odds = null; }
     var squad = (d.squad || []).filter(function (p) { return p && p.name; });
@@ -425,8 +425,8 @@
     return '<div class="np-colhit"><b>🎙️ 해설진 채점 · ' + esc(L.opp) + '전 ' + L.gf + '-' + L.ga + '</b><span>' + (hit.length ? '🎯 정확히 맞힘: ' + esc(nm(hit)) + ' (+3)' : '정확히 맞힌 사람 없음') + (near.length ? ' · 승무패 적중: ' + esc(nm(near)) + ' (+1)' : '') + '</span></div>';
   }
   // ⑧ The opponent card under the next-match card: the same reading as the paper's 2nd page, in the app's look.
-  function oppCard(d) {
-    var P = build(d); if (!P) return '';
+  function oppCard(d, g) {
+    var P = build(d, g); if (!P) return '';
     var oi = P.oppInfo, g = P.g;
     if (!oi) return '<p class="oc-empty">상대 정보가 아직 없어요. 순위표나 맞대결 기록이 생기면 채워져요.</p>';
     var row = oi.row;
