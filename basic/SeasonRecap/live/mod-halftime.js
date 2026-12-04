@@ -920,7 +920,9 @@
   }
   // The plan: which sub(s) and which FM tweaks, by what was lost and the score.
   function crPlan(X, ev) {
-    var C = X.C, s = C.us > C.ts ? 'lead' : C.us < C.ts ? 'behind' : 'draw', subs = [], tw = [], why = [], shape = '';
+    // cr-move-v1 (PC 12-05 찰턴: Buchanan (LB) went into Priske's ST slot, LB stayed empty): FM puts the man coming on in the slot of
+    // the man going off, and a slot change can't be sent yet, so the plan says which man to drag where in FM.
+    var C = X.C, s = C.us > C.ts ? 'lead' : C.us < C.ts ? 'behind' : 'draw', subs = [], tw = [], why = [], shape = '', move = null;
     var bench = C.bench.slice(), on = C.on.filter(function (p) { return !p.inj || (ev.kind === 'inj' && p.name === ev.name); });
     var pickBench = function (want) { var b = bench.filter(function (x) { return x.pos === want; })[0] || bench.filter(function (x) { return lineOf(x.pos) === lineOf(want) && x.pos !== 'GK'; })[0]; if (b) bench.splice(bench.indexOf(b), 1); return b; };
     var weakest = function (line) { return on.filter(function (p) { return lineOf(p.pos) === line && !(ev.kind === 'inj' && p.name === ev.name); }).sort(function (a, b) { return (a.rating || 6.5) - (b.rating || 6.5) || (a.cond || 100) - (b.cond || 100); })[0]; };
@@ -937,18 +939,18 @@
         else why.push('남은 교체나 후보 골키퍼가 없어요 · FM이 필드 선수를 골키퍼로 세워요');
       } else if (lost === 'def') {
         var off2 = weakest('att'), in2 = free > 0 ? pickBench(ev.pos) : null;
-        if (off2 && in2) { subs.push({ out: off2.name, in: in2.name }); why.push('수비 한 자리를 다시 채워요 · 공격 ' + last(off2.name) + ' → 수비 ' + last(in2.name)); shape = '4-4-1'; }
+        if (off2 && in2) { subs.push({ out: off2.name, in: in2.name }); why.push('수비 한 자리를 다시 채워요 · 공격 ' + last(off2.name) + ' → 수비 ' + last(in2.name) + ' (FM에서 ' + last(in2.name) + '를 ' + ev.pos + ' 자리로 옮겨 주세요)'); move = { who: in2.name, to: ev.pos }; shape = '4-4-1'; }
         else { why.push('수비수 후보가 없거나 교체가 없어요 · 미드필더 한 명이 내려가서 메워야 해요'); shape = '4-4-1'; }
       } else if (lost === 'mid') {
         var off3 = s === 'behind' ? null : weakest('att'), in3 = off3 && free > 0 ? pickBench(ev.pos) : null;
-        if (off3 && in3) { subs.push({ out: off3.name, in: in3.name }); why.push('중원을 지켜요 · 공격 ' + last(off3.name) + ' → 미드 ' + last(in3.name)); shape = '4-4-1'; }
+        if (off3 && in3) { subs.push({ out: off3.name, in: in3.name }); why.push('중원을 지켜요 · 공격 ' + last(off3.name) + ' → 미드 ' + last(in3.name) + ' (FM에서 ' + last(in3.name) + '를 ' + ev.pos + ' 자리로 옮겨 주세요)'); move = { who: in3.name, to: ev.pos }; shape = '4-4-1'; }
         else { why.push(s === 'behind' ? '지고 있어서 공격 숫자는 유지해요 (4-3-2)' : '미드 후보가 없어요 · 윙어가 안쪽으로 좁혀요'); shape = s === 'behind' ? '4-3-2' : '4-4-1'; }
       } else { why.push('공격수가 빠져도 수비 숫자는 그대로라 교체 없이 버틸 수 있어요'); shape = '4-4-1'; }
       if (s === 'lead') { tw.push('LockItDown', 'KeepItSimple'); why.push('이기고 있으니 잠그고 단순하게'); }
       else if (s === 'draw') { tw.push('PressLessAggressively', 'StickToThePlan'); why.push('비기고 있으니 체력 아끼며 계획대로'); }
       else { tw.push('PressLessAggressively', 'PlayWithMoreUrgency'); why.push('지고 있으니 압박은 줄이되 공은 빨리'); }
     }
-    return { subs: subs, tw: tw, why: why, shape: shape, free: free };
+    return { subs: subs, tw: tw, why: why, shape: shape, free: free, move: move };
   }
   function crLine(ev, X) {
     var C = X.C, nm = last(ev.name), s = C.us > C.ts ? 'lead' : C.us < C.ts ? 'behind' : 'draw';
@@ -998,7 +1000,7 @@
         CR.msg = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + (P.tw.length ? '<p class="' + (tok ? 'ok' : 'bad') + '">' + esc(tmsg) + '</p>' : '');
         if (tok) P.tw.forEach(function (id) { TWS.on[id] = 1; });
         crDraw();
-        if ((ok || !P.subs.length) && (tok || !P.tw.length)) setTimeout(function () { crClose(); pauseFM('play'); if (P.subs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('👉', 'FM에서 「변경사항 적용」을 눌러 주세요', '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있어요. 누르면 경기가 이어져요'); } catch (e) { } } }, 1800); // cr-hint-v1 (PC 12-04 더비: FM waited ~1 min on its team screen; pressing FM's button from here hangs, so we say it)
+        if ((ok || !P.subs.length) && (tok || !P.tw.length)) setTimeout(function () { crClose(); pauseFM('play'); if (P.subs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('👉', P.move ? 'FM에서 ' + last(P.move.who) + '를 ' + P.move.to + ' 자리로' : 'FM에서 「변경사항 적용」을 눌러 주세요', (P.move ? last(P.move.who) + '는 나간 선수 자리에 들어가요 · FM 팀 화면에서 ' + P.move.to + ' 자리로 끌어 놓고 「변경사항 적용」을 누르면 경기가 이어져요' : '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있어요. 누르면 경기가 이어져요')); } catch (e) { } } }, 1800); // cr-hint-v1 (PC 12-04 더비: FM waited ~1 min on its team screen; pressing FM's button from here hangs, so we say it)
       });
     };
     if (!P.subs.length) { subDone(true, ''); return; }

@@ -12555,11 +12555,12 @@
     return list;
   }
   function gameEntry(g) {
-    var res = { W: '승', D: '무', L: '패' }[g.res] || '';
+    var r0 = g.penWin ? 'W' : g.penLoss ? 'L' : g.res;   // pso-res-v1: a shootout counts as its result in the diary
+    var res = g.penWin ? '승부차기 승' : g.penLoss ? '승부차기 패' : { W: '승', D: '무', L: '패' }[g.res] || '';
     var big = g.gf != null && g.ga != null && Math.abs(g.gf - g.ga) >= 3;
-    var icon = g.res === 'W' ? (big ? '🔥' : '⚽') : g.res === 'L' ? (big ? '💥' : '😞') : '🤝';
-    return { id: 'm:' + g.date + ':' + g.opp, kind: 'match', date: g.date, icon: icon, res: g.res, big: big, opp: g.opp, logo: g.logo,
-      title: (g.home ? '홈' : '원정') + ' ' + g.opp + ' ' + (g.gf != null ? g.gf : '–') + '-' + (g.ga != null ? g.ga : '–') + ' ' + res + (g.penWin || g.penLoss ? ' (승부차기)' : ''),
+    var icon = r0 === 'W' ? (big ? '🔥' : '⚽') : r0 === 'L' ? (big ? '💥' : '😞') : '🤝';
+    return { id: 'm:' + g.date + ':' + g.opp, kind: 'match', date: g.date, icon: icon, res: r0, big: big, opp: g.opp, logo: g.logo,
+      title: (g.home ? '홈' : '원정') + ' ' + g.opp + ' ' + (g.gf != null ? g.gf : '–') + '-' + (g.ga != null ? g.ga : '–') + ' ' + res,
       text: [g.comp, g.stage].filter(Boolean).join(' · ') };
   }
   function recordDiary(prev, d) {
