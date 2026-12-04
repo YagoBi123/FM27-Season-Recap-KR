@@ -100,7 +100,19 @@
       '#v6how span{display:inline-flex;align-items:center;gap:6px}',
       '#v6how span i{font-style:normal;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center}',
       '#v6how button{margin-left:auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
-      '#v6tg{font-weight:800}', '#v6tg.on{background:var(--acc);color:var(--on-acc);border-color:transparent}'
+      '#v6tg{font-weight:800}',
+      /* 6 가시성 (v6-look-v1): 밝은 테마에서 흐린 색 글자, 어두운 테마의 AI 배지 · 버튼. 합칠 때 테마 원본으로 옮긴다. */
+      'html[data-theme="light"] body.v6 :is(i.up,b.up,em.up,.yd-pace.p-fast,.yd-act.good,.yc2-chip.good,.yc2-chip.good b,.yc2-path.p-top b,.yr2-b.up,.cc2-loc.l-first,.cc2-ovr i.up,.sx-mr b.up,.sr-txt b,.ds-r strong){color:#11652f!important}',
+      'html[data-theme="light"] body.v6 :is(.yd-act.warn,.yd-pace.p-slow,.yc2-path.p-loan b,.yr2-flag.warn,.yr2-k.warn b,.yr2-b.warn,.cc2-loc.l-loan,.rtc.mid,.gl-tx,.ds-r.near em,.trn-tip i,.verpill.aichip.warn){color:#8a4b00!important}',
+      'html[data-theme="light"] body.v6 :is(.yc2-chip.bad,.yc2-chip.bad b){color:#a3261b!important}',
+      'html[data-theme="light"] body.v6 :is(.yc2-path.p-youth b,.cc2-loc.l-u21,.yg-p em,.dk-opt em){color:#1d4ed8!important}',
+      'html[data-theme="light"] body.v6 :is(.hx-pt .z b,.sx-top .vs span,.sx-spot div>b){color:#8a4b00!important}',
+      'html[data-theme="light"] body.v6 :is(.hx-stk .w b){color:#11652f!important}',
+      'html[data-theme="light"] body.v6 :is(.as-t>span,.cd-legend i.st){color:#8a5a00!important}',
+      'body.v6 .prom.done{opacity:.8!important}',
+      'body.v6 .ai-badge{background:#2b3a55!important;color:#eef3fb!important;border-color:transparent!important}',
+      'body.v6 .ai-head .ghost small{color:rgba(255,255,255,.85)!important}',
+      'body.v6 .cab-plate>*{opacity:1!important}', '#v6tg.on{background:var(--acc);color:var(--on-acc);border-color:transparent}'
     ].join('\n');
     document.head.appendChild(st);
   }
