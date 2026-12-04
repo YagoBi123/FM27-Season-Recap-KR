@@ -681,6 +681,7 @@ namespace SeasonReview
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
             public bool formAllComps;
             public List<Game> recent = new(), next = new();
+            public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
             public List<Player> squad = new();
@@ -972,6 +973,9 @@ namespace SeasonReview
             public long? logo;
         }
 
+        // qol-cal-v1: d = day, c = competition, s = stage, o = opponent, h = home, l = league, r = W/D/L (played only)
+        internal sealed class Fx { public string d, c, s, o, r; public bool h, l; public int? gf, ga; }
+
         internal sealed class Cup { public string name, outcome; public bool winner; }
 
         internal sealed class Side
@@ -1097,6 +1101,14 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
+            });
+            Try(() =>
+            {
+                // qol-cal-v1: every competitive match of the season, played and still to come (one small row each)
+                var fx = competitive.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League, r = Res(m), gf = m.GoalsFor, ga = m.GoalsAgainst })
+                    .Concat(d.Upcoming.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League }))
+                    .OrderBy(x => x.d, StringComparer.Ordinal).Take(90).ToList();
+                if (fx.Count > 0) snap.fixtures = fx;
             });
             Try(() =>
             {
