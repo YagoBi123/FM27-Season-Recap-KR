@@ -83,6 +83,8 @@ namespace SeasonReview
             "ScoutedMinValue", "ScoutedMaxValue",
             // v5.1: nationality (Yagobi's local-players challenge and the paper).
             "Nation.Name",
+            // v5.23 📒 라인업 북 profile: every position the player can play and his feet (FM's own words; empty when the game does not give them).
+            "NaturalPositionShortString", "SecondaryPositionString", "Footedness.PreferredFootString", "Footedness.LeftFootednessString", "Footedness.RightFootednessString",
         };
 
         private static Spec InjuryRow() => new Spec()
@@ -207,7 +209,7 @@ namespace SeasonReview
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
-            spec.Object(Team + ".LastFixture", MatchAwaySide(), MatchLast + MatchAwayKey);
+            spec.Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
             return spec;
         }
 
@@ -373,6 +375,15 @@ namespace SeasonReview
 
         /// <summary>The away half of a fixture read with <see cref="MatchDetail"/> (same fixture, the other "isHomeTeam").</summary>
         public static Spec MatchAwaySide() => MatchSide(new Spec().Value("HasResult"), false, MatchStatsAway, MatchPlayersAway);
+        /// <summary>
+        /// v5.23.1 (idle QA 12-04): the last fixture's away half also names its fixture, so a half read alone can be matched
+        /// with the home half of the SAME fixture (see LiveMatch.LastPair).
+        /// </summary>
+        public static Spec MatchLastAwaySide() => MatchSide(new Spec().Value("HasResult", "FixtureDate", "HomeTeam.Name", "AwayTeam.Name"), false, MatchStatsAway, MatchPlayersAway);
+        /// <summary>v5.23.1: the last fixture alone, both halves (asked again a few seconds later when a read brought only one half).</summary>
+        public static Spec BuildLastFixture() => new Spec()
+            .Object(Team + ".LastFixture", MatchDetail(), MatchLast)
+            .Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
 
         /// <summary>Suffix of the list key that holds every player of the match (not only those on the pitch at the end).</summary>
         public const string MatchPlayersFull = ".All", MatchAwayKey = ".Away";
@@ -396,6 +407,8 @@ namespace SeasonReview
         private static Spec ScoutRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "BestRole", "Club.Name", "Club.UniqueId", "Nation.Name")
             .Value("ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason", "ClubAverageRatingThisSeason", "Minutes",
                 "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
+            // next major ★ 팔로우: whether he is injured and for how long, as his profile shows it (3 values per row).
+            .Value("IsInjured", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays")
             .Value(YouthValues)
             .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
 
@@ -517,7 +530,7 @@ namespace SeasonReview
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
             // v5.13: the numbers of the match we played last, for the match report.
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
-            spec.Object(Team + ".LastFixture", MatchAwaySide(), MatchLast + MatchAwayKey);
+            spec.Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
             // v5.15: training, sharpness, workload, home-grown progress (the training read; empty values are fine).
             AddTraining(spec);
 

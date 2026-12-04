@@ -50,7 +50,7 @@ IGNORE = [
 ]
 
 JS = r"""(ign) => {
-  const out = {hscroll:[], wide:[], hclip:[], vclip:[], over:[], offscreen:[], squeeze:[], bad:[]};
+  const out = {hscroll:[], wide:[], hclip:[], vclip:[], over:[], offscreen:[], squeeze:[], hwrap:[], bad:[]};
   const W = window.innerWidth, H = window.innerHeight;
   const vis = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
   const cls = x => (typeof x.className === 'string' && x.className.trim() ? '.' + x.className.trim().split(/\s+/).slice(0,2).join('.') : x.tagName.toLowerCase() + (x.id ? '#' + x.id : ''));
@@ -101,6 +101,8 @@ JS = r"""(ign) => {
       const hy = s.overflowY === 'hidden' || s.overflowY === 'clip', hx = s.overflowX === 'hidden' || s.overflowX === 'clip';
       if (hy && e.scrollHeight > e.clientHeight + 3 && e.clientHeight > 0 && !/-webkit-box/.test(s.display) && s.webkitLineClamp === 'none' && s.whiteSpace !== 'nowrap' && e.textContent.trim()) { const c = cutText(e, 'y'); if (c) out.vclip.push(tag(e) + ' ' + e.clientHeight + '<' + e.scrollHeight + ' "' + c + '"'); }
       if (hx && s.textOverflow !== 'ellipsis' && e.scrollWidth > e.clientWidth + 3 && e.clientWidth > 0 && e.textContent.trim()) { const c = cutText(e, 'x'); if (c) out.hclip.push(tag(e) + ' ' + e.clientWidth + '<' + e.scrollWidth + ' "' + c + '"'); }
+      // 카드 제목 줄이 두 줄로 꺾임 (제목 옆 설명 · 버튼에 밀려서)
+      if (/^H[23]$/.test(e.tagName) && e.closest('.card') && e.querySelector('small') && s.display === 'flex') { const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.3; const tn = [...e.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (tn) { const rg = document.createRange(); rg.selectNodeContents(tn); const rs = [...rg.getClientRects()].filter(q => q.width > 1); if (new Set(rs.map(q => Math.round(q.top))).size > 1) out.hwrap.push(tag(e) + ' "' + tn.textContent.trim().slice(0, 16) + '"'); } }
       // 말줄임(…)으로 글자가 거의 다 사라짐: 보이는 폭이 원래 글자 폭의 40% 미만
       if (s.textOverflow === 'ellipsis' && e.children.length === 0 && e.textContent.trim().length > 3 && e.scrollWidth > e.clientWidth + 3 && e.clientWidth < 0.4 * e.scrollWidth) out.squeeze.push(tag(e) + ' ' + e.clientWidth + '/' + e.scrollWidth + ' "' + e.textContent.trim().slice(0, 16) + '"');
       // 글자가 있는 형제끼리 겹침
@@ -298,7 +300,7 @@ def main():
     results.sort(key=lambda r: names.index(r['profile']))
     json.dump(results, open(os.path.join(a.out, 'report.json'), 'w'), ensure_ascii=False, indent=1)
     if opts['shots']: sheets(results, a.out)
-    KIND = {'hscroll': '가로 스크롤', 'wide': '화면 밖으로 넘침', 'hclip': '글자 잘림(가로)', 'vclip': '내용 잘림(세로)', 'over': '겹침', 'offscreen': '팝업이 화면 밖', 'squeeze': '말줄임으로 거의 안 보임', 'bad': '깨진 글자'}
+    KIND = {'hscroll': '가로 스크롤', 'wide': '화면 밖으로 넘침', 'hclip': '글자 잘림(가로)', 'vclip': '내용 잘림(세로)', 'over': '겹침', 'offscreen': '팝업이 화면 밖', 'squeeze': '말줄임으로 거의 안 보임', 'hwrap': '카드 제목이 두 줄로 꺾임', 'bad': '깨진 글자'}
     lines = ['# 해상도 · 배율 점검', '', '테마 %s%s · %d초' % (a.theme, ' · 글자 크기 %s%%' % a.zoom if a.zoom else '', time.time() - t0), '']
     total = 0
     by = collections.OrderedDict()

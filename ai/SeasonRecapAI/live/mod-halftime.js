@@ -653,7 +653,7 @@
   function oppOn(d, m) {
     var mh = mineHomeOf(d, m), men = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return p && p.name; }).map(function (p) { var q = {}; for (var k in p) q[k] = p[k]; return q; });
     try { if (Y.mcMarkMt) Y.mcMarkMt(men); } catch (e) { }
-    return men.filter(function (p) { return !(p.off != null && !isNaN(p.off)) && !p.red && p._mtOff !== true; }).slice(0, 11).map(function (p) { var pos = ''; try { pos = Y.mcBitPos(p) || ''; } catch (e) { } return { name: cleanName(p.name), pos: pos }; });
+    return men.filter(function (p) { return !(p.off != null && !isNaN(p.off)) && !p.red && p._mtOff !== true && !p.gone; }).slice(0, 11).map(function (p) { var pos = ''; try { pos = Y.mcBitPos(p) || ''; } catch (e) { } return { name: cleanName(p.name), pos: pos }; });
   }
   function shape(on) {
     var n = [0, 0, 0, 0, 0, 0], known = 0; on.forEach(function (p) { var g = LINE[p.pos]; if (g != null) { n[g]++; known++; } });

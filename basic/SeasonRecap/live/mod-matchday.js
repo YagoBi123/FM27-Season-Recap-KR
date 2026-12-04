@@ -200,13 +200,20 @@
   function progKey(e) { if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); progClose(); } }
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();
-    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el);
+    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10);
     el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-mpok]')) progClose(); });
     document.addEventListener('keydown', progKey, true); return true;
   };
   // once per match, on match day before kick-off, when nothing else is up. The big-match card already covers big matches.
   function tempoFast() { return lsGet('yagobi.tempo') === 'fast'; }
+  // md-prog-stale-v1: the programme is a pre-match screen. Close it once kick-off came, the day moved on, or another overlay (card pack etc.) is up.
+  function progStale(d) {
+    var el = document.getElementById('md-prog'); if (!el || !d) return;
+    var lm = d.liveMatch && d.liveMatch.match, day = String(d.gameDate || '').slice(0, 10);
+    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && el.dataset.day && day !== el.dataset.day) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop')) progClose();
+  }
   M.tick = function (d) {
+    try { progStale(d); } catch (e) { }
     if (OV || !d || !d.next || !d.next[0]) return; var g = d.next[0], day = String(d.gameDate || '').slice(0, 10);
     if (!day || String(g.date || '').slice(0, 10) !== day) return;
     var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return;
@@ -253,6 +260,11 @@
     + '.mp-h2h,.mp-calls{display:flex;gap:5px;flex-wrap:wrap}.mp-who{display:grid;grid-template-columns:62px 1fr auto auto;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.03);font-size:13px}.mp-who em{font-style:normal;color:#9aa5b4;font-size:11.5px}.mp-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp-who span{font-weight:800;color:#f5d36a}.mp-who small{color:#6d7684;font-size:11px}'
     + '.mp-rec{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}.mp-rec.top{border-color:rgba(245,185,58,.5);background:linear-gradient(90deg,rgba(245,185,58,.1),transparent)}.mp-rec em{font-style:normal;font-size:18px}.mp-rec span{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:1;min-width:0}.mp-rec b{font-size:13.5px}.mp-rec small{color:#8b95a3;font-size:11.5px}'
     + '.mp-no{color:#6d7684;font-size:12px;margin:4px 0}.mp-ft{display:flex;justify-content:space-between;align-items:center;gap:10px}.mp-ft small{color:#6d7684;font-size:11.5px}.mp-ft kbd{margin-left:6px;font:700 10.5px inherit;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.3)}'
+    // the 비서 score bet: own score with − / + (app.js ccBetHtml)
+    + '.cc-bet .cb-own{display:flex;align-items:center;gap:8px;margin-top:6px}.cc-bet .cb-own small{color:var(--muted,#8b95a3);font-size:11.5px}'
+    + '.cc-bet .cb-step{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.12));cursor:pointer}.cc-bet .cb-step.on{border-color:var(--acc,#f2c14e);box-shadow:0 0 0 1px var(--acc,#f2c14e) inset}'
+    + '.cc-bet .cb-step button{font:inherit;font-size:14px;font-weight:800;width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.06);color:var(--ink,#e6ebf2);cursor:pointer;line-height:1}.cc-bet .cb-step button:hover{background:rgba(255,255,255,.14)}'
+    + '.cc-bet .cb-step b{min-width:18px;text-align:center;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}.cc-bet .cb-step i{font-style:normal;color:var(--muted,#8b95a3);font-weight:800}'
     // the dashboard's match-day card: fold button + the folded line (app.js matchdayCard)
     + '.mday .md-foldb{margin-left:auto;flex:none;font-size:11.5px;padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c9d1db;cursor:pointer}.mday .md-foldb:hover{background:rgba(255,255,255,.09)}'
     + '.mday.md-folded{padding-bottom:10px}.md-fl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:#c9d1db;margin-top:4px}.md-fl b{font-weight:800}'

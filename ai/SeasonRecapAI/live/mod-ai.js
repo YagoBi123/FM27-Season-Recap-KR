@@ -47,6 +47,8 @@
   function ask(d, id, task, text, label) {
     if (!d || !id || !task || !text) return;
     if (writing(id) || queuedAt(id) >= 0) return;
+    var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';   // v5.24 AI 강도
+    if (LV === 'rich') task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
     Q.push({ id: id, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글' });
     paint(); pump();
   }
@@ -198,14 +200,25 @@
     var m = d.market || {}; if (m.transferBudget) text.push('- 남은 이적 예산: ' + m.transferBudget);
     (m.arrivals || []).slice(0, 3).forEach(function (a) { text.push('- 최근 영입: ' + a.player + ' (' + (a.club || '') + '에서, ' + (a.loan ? '임대' : a.free ? '자유 이적' : a.fee || '') + ')'); });
     (m.departures || []).slice(0, 2).forEach(function (a) { text.push('- 최근 이적: ' + a.player + ' → ' + (a.club || '')); });
-    (d.injuries || []).slice(0, 3).forEach(function (x) { if (x && x.player) text.push('- 부상: ' + x.player + (x.what ? ' (' + x.what + (x.duration ? ', ' + x.duration : '') + ')' : '')); });
+    /* qa522-v1: all injured, not 3 */
+    (d.injuries || []).slice(0, 10).forEach(function (x) { if (x && x.player) text.push('- 부상: ' + x.player + (x.what ? ' (' + x.what + (x.duration ? ', ' + x.duration : '') + ')' : '')); });
     text.push('[스튜디오 출연진] ' + P.map(function (p, i) { return i + '=' + p.name + '(' + p.role + ')'; }).join(', '));
+    var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';
+    if (LV === 'lite') return { task: '스포츠 신문 "FM 스포츠 데일리"의 이번 호 1면 칼럼과 4면 평점 한 줄 평만 짧게 써.\n'
+      + '1면 칼럼: 직전 경기로 시작해서 시즌 흐름과 다음 경기로 끝맺는 2~3문단. 이름·숫자를 살려서.\n'
+      + '4면 평점 한 줄 평: [직전 경기 우리 선수 평점]의 선수마다 한 줄(20~40자). name은 자료의 이름 그대로.' + JSON_ONLY
+      + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "lead": "첫 문단", "paragraphs": ["둘째 문단"], "quote": "", "closing": "마지막 한 줄" },\n  "ratings": [ { "name": "선수 이름", "line": "한 줄 평" } ] }', text: text.join('\n'), label: '이번 호 신문 (가볍게)' };
+    if (LV === 'rich') { // the last edition, so this one can follow it up like a running story
+      var me = paperId(d), st0 = store(d), prev = Object.keys(st0).filter(function (k) { return /^paper\./.test(k) && k !== me; }).sort(function (a, b) { return (st0[b].t || 0) - (st0[a].t || 0); })[0], po = prev ? withObj(st0[prev]) : null;
+      if (po && po.o) { var pc = po.o.column || {}; text.push('[지난 호] 1면 제목: ' + clip(str(pc.title), 60) + (arr(po.o.rumors).length ? ' · 루머: ' + arr(po.o.rumors).slice(0, 3).map(function (r) { return clip(str(r && r.head), 40); }).join(' / ') : '')); }
+    }
     var task = '스포츠 신문 "FM 스포츠 데일리"의 이번 호(직전 경기 다음 날)를 만들어. 네 면이 있어.\n'
       + '1면 칼럼: 칼럼니스트가 이 팀을 두고 쓰는 칼럼. 직전 경기 얘기로 시작해서 시즌 흐름, 눈에 띄는 선수(이름·숫자), 짚고 넘어갈 문제, 다음 경기로 끝맺어. 진짜 신문처럼 생생하고 개성 있게, 같은 말 반복 없이. 4~5문단.\n'
       + '2면 스튜디오: [스튜디오 출연진] 중 4명이 이 팀 얘기를 한 마디씩(각 1~2문장). 사람마다 성격이 뚜렷하게(독설, 전술 분석, 공격수 편, 유튜버, 유쾌한 진행). who는 출연진 번호.\n'
       + '3면 루머: 자료에 근거한 그럴듯한 가상 소문 3~4개(재계약·관심·영입·불만·예산 같은 것). 확정된 이적처럼 쓰지 말고 "~라는 얘기가 돈다" 식으로. rel은 신뢰도 1~3.\n'
       + '4면 평점 한 줄 평: [직전 경기 우리 선수 평점]의 선수마다 기자의 한 줄 평(20~45자, 재치 있게, 평점과 맞게). name은 자료의 이름 그대로.\n'
       + '4면 독자 편지: 가상 팬 3명의 짧은 투고(1~3문장, 웃기거나 뭉클하게)와 편집자 한마디(없으면 빈 문자열).'
+      + (LV === 'rich' ? '\n[지난 호]가 있으면 이어지는 후속 보도처럼: 지난 루머가 어떻게 됐는지 한 줄, 칼럼은 지난 호와 다른 각도로.' : '')
       + JSON_ONLY
       + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "lead": "첫 문단", "paragraphs": ["둘째 문단", "…"], "quote": "감독이 했을 법한 한마디(가상)", "closing": "마지막 한 줄" },\n'
       + '  "studio": [ { "who": 0, "text": "…" } ],\n'
@@ -269,7 +282,7 @@
 
   // ── after a match: the edition writes itself when the person turned "자동으로 쓰기" on ──
   function tick(d) {
-    if (!on(d) || !Y.aiAuto()) return '';
+    if (!on(d) || !(Y.aiFeat ? Y.aiFeat('paper', d) : Y.aiAuto())) return '';
     var g = lastGame(d); if (!g || !(d.status || {}).played) return '';
     var ak = Y.careerKey(d, 'aipc.auto'), last = ''; try { last = localStorage.getItem(ak) || ''; } catch (e) { }
     var id = paperId(d); if (last === id) return '';
