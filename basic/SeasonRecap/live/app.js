@@ -2762,6 +2762,15 @@
     if (box.firstChild !== pill) box.insertBefore(pill, box.firstChild);
     var h = open ? '접기 ▾' : '🔔 알림 ' + n + '개 더'; if (pill.textContent !== h) pill.textContent = h; } catch (e) { } }
   try { new MutationObserver(function () { toastFold(); }).observe(toastStack(), { childList: true }); } catch (e) { }
+  // qa523c-v1: an unfolded list closes with Esc or a click outside, and gets '모두 지우기'
+  function tfShut() { var b = $('toasts'); if (!b || !b.classList.contains('tf-open')) return false; b.classList.remove('tf-open'); toastFold(); tfClr(); return true; }
+  function tfClr() { var b = $('toasts'); if (!b) return; var c = b.querySelector('.tf-clr'), open = b.classList.contains('tf-open') && b.querySelector('.tf-pill:not(.tf-clr)');
+    if (!open) { if (c) c.remove(); return; } if (c) return; c = document.createElement('button'); c.type = 'button'; c.className = 'tf-pill tf-clr'; c.textContent = '모두 지우기 ✕';
+    c.onclick = function (e) { e.stopPropagation(); [].slice.call(b.children).forEach(function (o) { if (!o.classList.contains('tf-pill')) o.remove(); }); b.classList.remove('tf-open'); toastFold(); tfClr(); };
+    var p = b.querySelector('.tf-pill:not(.tf-clr)'); if (p && p.nextSibling) b.insertBefore(c, p.nextSibling); else b.appendChild(c); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tfShut()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('click', function (e) { var b = $('toasts'); if (!b) return; if (e.target.closest && e.target.closest('.tf-pill:not(.tf-clr)')) { setTimeout(tfClr, 0); return; } if (b.classList.contains('tf-open') && !b.contains(e.target)) tfShut(); }, true);
+  try { new MutationObserver(function () { var b = $('toasts'); if (b && b.querySelector('.tf-clr') && ![].some.call(b.children, function (o) { return !o.classList.contains('tf-pill'); })) b.classList.remove('tf-open'); tfClr(); }).observe(toastStack(), { childList: true }); } catch (e) { }
   function toast(icon, title, text, view) {
     try { if (window.YG && window.YG.onNote) window.YG.onNote(icon, title, text, view === false ? '' : (view || toastView(title, text))); } catch (e) { }   // qol-v1: 🔔 알림함 keeps every notice
     if (!toastOn(view)) return;
