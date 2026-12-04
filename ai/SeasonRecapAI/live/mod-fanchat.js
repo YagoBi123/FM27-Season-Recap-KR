@@ -469,7 +469,7 @@
       off: st(mh, 'Offsides'), ooff: st(!mh, 'Offsides'), wd: st(mh, 'ShotHitWoodwork'), owd: st(!mh, 'ShotHitWoodwork'),   // fan-var-v1
       men: men, them: them, best: best, g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: ((gsq && gsq.goals) || 0) + ((gm && gm.goals) || 1),
       pl: (function () { var lo = rated.filter(function (p) { return !(+p.goals) && !(+p.assists) && p.rating < 6.8 && last(p.name) !== (lg && lg.who ? last(lg.who) : ''); }); return lo.length ? last(rnd(lo).name) : ''; })(), ph: best ? last(best.name) : '',   // qa522b-v1
-      p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh, pso: psoOf(m, mh), per: String(m.period || '') };
+      p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh, pso: psoOf(m, mh), so: (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || /pen|shoot|승부|penalt/i.test(String(m.period || '')), per: String(m.period || '') };
   }
   function tick(d) {
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
@@ -501,7 +501,7 @@
     var now = Date.now(), lead = s.us - s.ts; if (!C.over) { C.low = Math.min(C.low || 0, lead); C.high = Math.max(C.high || 0, lead); }
     // clock that stands still after 90' = the match is over (as the coach reads it)
     var ckK = m.time + '|' + s.us + '-' + s.ts + (m.replay === 'True' ? '|r' + now : ''); if (P.ck !== ckK) { P.ck = ckK; P.ckAt = now; }   // qa522b-v1: a goal or a replay holds the clock, that is not full time
-    if (s.pso) C.pso = s.pso; if (!C.over && (s.done || (s.min >= 90 && s.min < 100 && (s.us !== s.ts || !/컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''))) && !/extra|penalt|shoot/i.test(s.per) && now - P.ckAt > 12000))) { end(s); }   // cup-result-v1: a level cup tie waits for ET/penalties   // settle-fast-v1: 12 s of a stopped clock after 90' (a manager pausing for a sub must not end it)
+    if (s.pso) C.pso = s.pso; if (s.so) C.so = 1; if (!C.over && (s.done || (s.min >= 90 && s.min < 100 && (s.us !== s.ts || !/컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''))) && !/extra|penalt|shoot/i.test(s.per) && now - P.ckAt > 12000))) { end(s); }   // cup-result-v1: a level cup tie waits for ET/penalties   // settle-fast-v1: 12 s of a stopped clock after 90' (a manager pausing for a sub must not end it)
     if (C.over) { P.us = s.us; P.ts = s.ts; return; }
     if (s.us > P.us) {
       for (var g = 0; g < s.us - P.us; g++) {
@@ -588,7 +588,12 @@
     sys('mod', rnd(MODL[k]), {}, 0); burst(k, { p: s.best ? last(s.best.name) : '' }, rint(BURST[k][0], BURST[k][1]), 16000);
     donate(k, { p: s.best ? last(s.best.name) : '' }, 5000, k === 'ftW' && chance(0.4)); if (k === 'ftW') donate(k, { p: s.best ? last(s.best.name) : '' }, 4500);
     staffSay('bj', k, {}, 2000);
-    setTimeout(function () { try { econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, 5000);   // settle-fast-v1   // jacob "정산 카드 바로": right after the final-whistle gifts (5 s, 10 s)
+    // pso-res-v1 (PC 12-05 허더즈필드 0-0, 승부차기 7-6 승 → 정산은 '무승부'): FM 27's score text has no shootout score, so a level
+    // match that went to penalties waits (up to 60 s) for FM's own result (recent: penWin / penLoss) before it is settled.
+    (function settleWhenKnown(n) { setTimeout(function () { try {
+      if (s.us === s.ts && !s.pso && (C.so || s.so)) { var day = String(C.id || '').split('|')[0].slice(0, 10), g = ((Y.state.data || {}).recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day; })[0];
+        if (g && (g.penWin || g.penLoss)) { s.pso = g.penWin ? 1 : -1; C.pso = s.pso; } else if (n < 11) return settleWhenKnown(n + 1); }
+      econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, n ? 5000 : 5000); })(0);   // settle-fast-v1   // jacob "정산 카드 바로": right after the final-whistle gifts (5 s, 10 s)
     setTimeout(function () { try { momStart(C.snap || s); } catch (e) { } }, 9000);
     try { (s.men || []).forEach(function (p) { if ((p.goals || 0) >= 3 && p.name) cardAdd('hat', '🎩', last(p.name), '해트트릭 · ' + p.goals + '골'); }); if (k === 'ftW' && C.econ && C.econ.parts.some(function (p) { return p && p[2] === '결승'; })) cardAdd('fin', '🏆', C.ctx.cs + ' 우승', '결승 ' + s.us + '-' + s.ts + ' 승리'); } catch (e) { }
     highlight('🏁', '경기 종료 ' + s.us + '-' + s.ts); setTimeout(function () { fcSave(true); }, 30000);
