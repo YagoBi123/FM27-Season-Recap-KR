@@ -156,9 +156,9 @@
   function cells(a) { return '<div class="lgx-cells">' + a.map(function (c) { return '<div class="lgx-c"><small>' + esc(c[0]) + '</small><b' + (c[2] ? ' style="color:' + c[2] + '"' : '') + '>' + c[1] + '</b></div>'; }).join('') + '</div>'; }
   function chk(t, ok, v) { return '<div class="lgx-chk"><span>' + t + '</span><em class="' + (ok == null ? 'w' : ok ? 'y' : 'n') + '">' + (ok == null ? '… ' : ok ? '✓ ' : '✗ ') + esc(v) + '</em></div>'; }
   function bar(t, v, blue) { v = Math.max(0, Math.min(100, Math.round(v))); return '<div class="lgx-bar"><span>' + esc(t) + '</span><i><u class="' + (blue ? 'b' : '') + '" style="width:' + v + '%"></u></i><b>' + v + '</b></div>'; }
-  function val(n) { var a = H.gnMoney(n && n.v1), b = H.gnMoney(n && n.v2); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
+  function val(n, d) { var f = function (t) { return H.gnMoney(t) == null ? null : FEE(d, t) || null; }, a = f(n && n.v1), b = f(n && n.v2); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
   function detailIn(d, r, R) {
-    var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = val(n), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
+    var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = val(n, d), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
     var big = r.amt >= 1e7 || s && s.bud >= 30, h = '';
     h += '<div class="lgx-hd">' + face(r.id, r.n) + '<h4 data-pid="' + esc(r.n) + '">' + esc(r.n) + '</h4><span class="lgx-tg good">' + (r.loan ? '임대 영입' : '영입') + '</span><small>' + esc([r.pos, (r.from ? r.from + ' → ' : '') + (d.club || ''), H.ymd(r.date || ''), r.fee].filter(Boolean).join(' · ')) + '</small><span class="lgx-g big ' + r.gr + '">' + (wait ? '…' : r.gr) + '</span></div>';
     var left = '<div class="lgx-lab"><b>그때</b>영입한 날 자동 저장</div>';
