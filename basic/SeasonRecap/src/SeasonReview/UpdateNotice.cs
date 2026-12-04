@@ -40,7 +40,7 @@ namespace SeasonReview
 
         /// <summary>test-build-v1: a PC test kit puts test-build.txt next to the DLL, so a candidate build never announces the release it is being tested for.</summary>
         private static bool? _test;
-        public static bool TestBuild { get { if (_test == null) { try { _test = System.IO.File.Exists(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", "test-build.txt")); } catch (Exception) { _test = false; } } return _test.Value; } }
+        public static bool TestBuild { get { if (_test == null) { try { var f = new System.IO.FileInfo(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", "test-build.txt")); _test = f.Exists && f.Length > 0; } catch (Exception) { _test = false; } } return _test.Value; } }
         public static string Page => _page ?? "https://github.com/" + Repository + "/releases/latest";
 
         private static string Repository => string.IsNullOrWhiteSpace(Plugin.UpdateRepository?.Value)
