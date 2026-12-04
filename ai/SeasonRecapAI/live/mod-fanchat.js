@@ -907,12 +907,12 @@
   }
   function aiAsk(d, m, mh) {
     var A = aiApi(d); if (!A || !d.gameDate) return; var id = aiKey(d.gameDate); C.aiId = id;
-    if (A.get(d, id)) return;
+    if (A.get(d, id)) return; if (Y.aiFeat && !Y.aiFeat('chat', d)) return;   // v5.24 AI 강도
     var opp = mh ? m.away : m.home; A.ask(d, id, aiTask(opp, mh, C.ctx.cs), '[오늘 경기] ' + (m.home || '') + ' vs ' + (m.away || '') + ' · ' + (m.comp || '') + '\n[우리 순위] ' + ((d.status || {}).position || '?') + '위 · 최근 ' + ((d.status || {}).form || ''), '💬 팬 채팅 대사');
   }
   // The day before (or the day of) a match, ask early so the lines are ready at kick-off.
   function aiPre(d) {
-    var A = aiApi(d), nx = d && (d.next || [])[0]; if (!A || !nx || !nx.date || !d.gameDate || !cfg().on) return;
+    var A = aiApi(d), nx = d && (d.next || [])[0]; if (!A || !nx || !nx.date || !d.gameDate || !cfg().on) return; if (Y.aiFeat && !Y.aiFeat('chat', d)) return;
     var dd = Math.round((Date.parse(nx.date) - Date.parse(d.gameDate)) / 864e5); if (!(dd >= 0 && dd <= 1)) return;
     var id = aiKey(nx.date); if (A.get(d, id)) return;
     A.ask(d, id, aiTask(nx.opp, !!nx.home, shortName(Y.myTeamName ? Y.myTeamName(d) : d.club)), '[다음 경기] ' + nx.date + ' vs ' + nx.opp + ' · ' + (nx.comp || ''), '💬 팬 채팅 대사');

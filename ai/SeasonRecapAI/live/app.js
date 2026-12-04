@@ -2814,7 +2814,7 @@
     if (freshMatch) {
       saveJson(lastKey, bKey); shownL.push(bKey); saveJson(shownK, shownL.slice(-40));
       if (!isOverlay) { ftLog('result read ' + b.gf + '-' + b.ga); state.ftAt = 0; }   // md-done-v1
-      try { if (aiOn(d) && aiAuto()) { aiWrite(true); toast('✍️', 'AI가 경기 기사를 쓰는 중', '다 쓰면 알려 드릴게요.', 'story'); } } catch (e) { }
+      try { if (aiOn(d) && aiFeat('art', d)) { aiWrite(true); toast('✍️', 'AI가 경기 기사를 쓰는 중', '다 쓰면 알려 드릴게요.', 'story'); } } catch (e) { }
       var ftQ = state.ftFast && state.ftFast.k === b.date + '|' + cleanName(b.opp) + '|' + b.gf + '-' + b.ga ? state.ftFast : null; state.ftFast = null;   // ft-fast-v1
       if (ftQ && !ftBoxLive(ftQ.box)) ftQ = 'seen';   // ft-watch-v1: still open = queued, in the open 경기 뒤 소식, or on screen
       if (ftQ === 'seen') { }
@@ -7308,10 +7308,10 @@
   // lines for the next match. A failed or skipped ask is tried again after five minutes.
   function aiBgAsked(k) { var t = (state.aiBg = state.aiBg || {})[k]; if (t && Date.now() - t < 300000) return true; state.aiBg[k] = Date.now(); return false; }
   function aiBgTick(d) {
-    var lm = d.liveMatch && d.liveMatch.match; if (!aiOn(d) || !aiState.status || aiAsking() || (lm && lm.live && !lm.done) || !toonAiOn()) return;
+    var lm = d.liveMatch && d.liveMatch.match; if (!aiOn(d) || !aiState.status || aiAsking() || (lm && lm.live && !lm.done)) return;
     var s = aiState.status; if (s.state === 'running' || s.state === 'queued') return;
-    var g = (d.recent || [])[0]; if (g && g.date) { var F = toonFacts(d); if (toonAiMaybe(d, g.date, null, F)) return; }
-    var nx = (d.next || [])[0]; if (nx && nx.date) coAiAsk(d, nx);
+    var g = (d.recent || [])[0]; if (g && g.date && aiFeat('toon', d)) { var F = toonFacts(d); if (toonAiMaybe(d, g.date, null, F)) return; }
+    var nx = (d.next || [])[0]; if (nx && nx.date && aiFeat('co', d)) coAiAsk(d, nx);
   }
   function coAiKey(date) { return 'colines:' + String(date || '').replace(/[^0-9a-z-]/gi, ''); }
   function coAiAsk(d, nx) {
@@ -12217,13 +12217,13 @@
   }, true);
 
   // ── AI edition: the person's own AI writes for the dashboard ──
-  function aiOn(d) { return !!(d && d.ai && d.ai.edition); }
+  function aiOn(d) { return !!(d && d.ai && d.ai.edition) && aiLevel(d).lv !== 'off'; }
   // v5.22 (jacob "토큰 사용량 · 모델 위에 나오게"): a small pill in the top bar: which AI and model write now and today's
   // tokens. A click opens ⚙️ AI 고르기 at 📊 사용량 · 한도 (models and 📝 내 설정 are the other tabs there).
   var aiChipAt = 0;
   function aiChipTick(force) {
     var chip = $('aiChip'), d = state.data;
-    if (isOverlay || isMini || !aiOn(d)) { if (chip) chip.hidden = true; return; }
+    if (isOverlay || isMini || !(d && d.ai && d.ai.edition)) { if (chip) chip.hidden = true; return; }   // v5.24: shown at 끄기 too, so it can be turned back on
     if (!force && Date.now() - aiChipAt < 60000) return;
     aiChipAt = Date.now();
     if (!chip) {
@@ -12241,12 +12241,43 @@
       var tok = k >= 1e6 ? (k / 1e6).toFixed(1) + 'M' : k >= 1000 ? (k / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(k);
       var lim = u.dayLimit > 0 ? ' / ' + (u.dayLimit >= 1000 ? Math.round(u.dayLimit / 1000) + 'k' : u.dayLimit) : '';
       var over = u.dayLimit > 0 && k >= u.dayLimit;
+      aiLvUse.tok = k; aiLvUse.lim = u.dayLimit || 0; var L = aiLevel(), LV_KO = { off: '끄기', lite: '가볍게', normal: '보통', rich: '풍부하게' };
       chip.hidden = false; chip.classList.toggle('warn', !!over || !s.using);
-      chip.innerHTML = '🤖 ' + (name ? esc(name) + (s.usingModel ? ' · <b>' + esc(String(s.usingModel).replace(/ \(도구 설정\)$/, '')) + '</b>' : '') : 'AI 없음') + ' <small>오늘 ' + (t.est ? '약 ' : '') + tok + lim + (u.mode === 'save' ? ' · 🌱' : u.mode === 'rich' ? ' · 📚' : '') + '</small>';
+      chip.innerHTML = '🤖 ' + (name ? esc(name) + (s.usingModel ? ' · <b>' + esc(String(s.usingModel).replace(/ \(도구 설정\)$/, '')) + '</b>' : '') : 'AI 없음') + ' <small>오늘 ' + (t.est ? '약 ' : '') + tok + lim + ' · 강도 ' + LV_KO[L.lv] + (L.why ? '↓' : '') + '</small>'; if (L.why) chip.title = '지금은 ' + L.why + ' 잠깐 가볍게로 쓰고 있어요 · 누르면 AI 강도 · 사용량';
     }).catch(function () { if (chip) chip.hidden = true; });
   }
   try { window.addEventListener('yagobi-ai-usage', function () { try { aiChipTick(true); } catch (e) { } }); } catch (e) { }
-  function aiAuto() { try { return localStorage.getItem('yagobi.aiauto') === 'on'; } catch (e) { return false; } }
+  // v5.24 AI 강도 (jacob 12-04): 끄기 · 가볍게 · 보통 · 풍부하게 + 내 AI 요금제 + 기능별 스위치 + 커리어별 강도.
+  // Saved on this PC only ('yagobi.ailv'). Only the writing that runs by itself follows the level; buttons stay (끄기 hides all AI).
+  // The effective level drops to 가볍게 when today's use nears the day limit (80%) or the AI said its own limit was reached (1 hour).
+  var AI_LV = ['off', 'lite', 'normal', 'rich'], AI_FEATS = ['paper', 'art', 'chat', 'co', 'toon', 'news'];
+  function aiLvPreset(lv) { var o = {}; AI_FEATS.forEach(function (f) { o[f] = lv === 'rich' ? true : lv === 'normal' ? f !== 'news' : lv === 'lite' ? f === 'paper' : false; }); return o; }
+  var aiLvMemo = null;
+  function aiLvLoad() {
+    if (aiLvMemo) return aiLvMemo;
+    var c = null; try { c = JSON.parse(localStorage.getItem('yagobi.ailv') || 'null'); } catch (e) { c = null; }
+    if (!c || AI_LV.indexOf(c.lv) < 0) { // first run: keep what the old two checkboxes did
+      var au = false, tn = true; try { au = localStorage.getItem('yagobi.aiauto') === 'on'; tn = localStorage.getItem('yagobi.aitoon') !== 'off'; } catch (e) { }
+      c = { lv: 'normal', plan: '', feats: aiLvPreset('normal') }; c.feats.paper = c.feats.art = au; c.feats.toon = c.feats.co = tn;
+    }
+    c.feats = c.feats || aiLvPreset(c.lv); AI_FEATS.forEach(function (f) { if (typeof c.feats[f] !== 'boolean') c.feats[f] = aiLvPreset(c.lv)[f]; });
+    return (aiLvMemo = c);
+  }
+  function aiLvSave(c) { aiLvMemo = null; try { localStorage.setItem('yagobi.ailv', JSON.stringify(c)); } catch (e) { } try { window.dispatchEvent(new Event('yagobi-ai-usage')); } catch (e) { } }
+  var aiLvCarMemo = { k: null, v: '' };
+  function aiLvCareer(d) { d = d || state.data; if (!d) return ''; var k = careerKey(d, 'ailv'); if (aiLvCarMemo.k === k) return aiLvCarMemo.v; var v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) { } aiLvCarMemo = { k: k, v: AI_LV.indexOf(v) >= 0 ? v : '' }; return aiLvCarMemo.v; }
+  function aiLvCareerSet(d, v) { try { if (AI_LV.indexOf(v) >= 0) localStorage.setItem(careerKey(d, 'ailv'), v); else localStorage.removeItem(careerKey(d, 'ailv')); } catch (e) { } aiLvMemo = null; aiLvCarMemo = { k: null, v: '' }; try { window.dispatchEvent(new Event('yagobi-ai-usage')); } catch (e) { } }
+  var aiLvUse = { tok: 0, lim: 0, hit: 0 };
+  function aiLevel(d) {
+    var c = aiLvLoad(), lv = aiLvCareer(d) || c.lv, why = '';
+    if (lv === 'normal' || lv === 'rich') {
+      if (aiLvUse.lim > 0 && aiLvUse.tok >= aiLvUse.lim * 0.8) { lv = 'lite'; why = '오늘 한도의 80%를 넘어서'; }
+      else if (aiLvUse.hit && Date.now() - aiLvUse.hit < 3600000) { lv = 'lite'; why = 'AI 사용 한도에 닿아서 (1시간)'; }
+    }
+    return { lv: lv, set: c.lv, career: aiLvCareer(d), plan: c.plan || '', feats: c.feats, why: why };
+  }
+  function aiFeat(f, d) { var L = aiLevel(d); if (L.lv === 'off' || !L.feats[f]) return false; if (L.lv === 'lite') return f === 'paper'; if (L.lv === 'normal') return f !== 'news'; return true; }
+  function aiAuto() { return aiFeat('paper') || aiFeat('art'); }
   var aiState = { status: null, polling: null, lastState: null };
   function aiFetch(method, url) {
     return fetch(url, { method: method, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) { aiState.status = s; aiStatusChanged(s); return s; }).catch(function () { return null; });
@@ -12255,6 +12286,7 @@
     if (!s) return;
     // v5.18: the AI pieces (mod-ai.js) follow the same status: their queue, their own toasts.
     if (s.pieces) { if (MODS.ai === true) aiX('onStatus', s); else if (!MODS.ai) loadMod('ai', function () { aiX('onStatus', aiState.status || s); try { render(false); } catch (e) { } }); }
+    if (s.askError && s.askError !== aiState.lastErr && /usage limit|rate limit|quota|429|한도|limit:/i.test(s.askError)) aiLvUse.hit = Date.now(); aiState.lastErr = s.askError || null;   // v5.24 AI 강도
     var was = aiState.lastState; aiState.lastState = s.state;
     var wasAsking = aiState.lastAsk; aiState.lastAsk = s.asking || null;
     try { ccSync(); } catch (e) { }
@@ -12278,6 +12310,7 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-aihelp]'); if (!b) return; var st = aiState.status || {}, err = st.error || st.askError || (st.ready === false ? 'not found' : ''); loadMod('aihelp', function () { try { YG.mods.aihelp.open(err); } catch (er) { modDiag('aihelp', er); } }); });
   function aiWrite(auto) { return aiFetch('POST', '/api/ai/write' + (auto ? '?auto=1' : '')); }
   function aiControlCard(d) {
+    if (d && d.ai && d.ai.edition && !aiOn(d)) return '<div class="card aibox slim" id="aiBox"><div class="ai-auto ai-lvrow">🎚️ AI 강도 <b>끄기</b> <em>· 모든 화면이 기본 글이에요</em> <button type="button" class="ghost" data-ailv>바꾸기</button></div></div>';
     if (!aiOn(d)) return '';
     var s = aiState.status || {}, busy = s.state === 'running' || s.state === 'queued';
     var line = busy ? '✍️ ' + esc(s.engine || 'AI') + '가 쓰는 중… ' + (s.seconds ? s.seconds + '초' : '') + ' <span class="ai-dots"><i></i><i></i><i></i></span>'
@@ -12287,8 +12320,7 @@
     return '<div class="card aibox slim" id="aiBox" title="신문 1면 · 팬 반응 · 기자회견 · 칼럼 · 상대 팬 반응 · 다큐 · 경기 기사 · 다음 경기 프리뷰 · 영입 한 줄 평 · 응원가를 내 AI가 써요. 내가 고른 AI(구독 로그인 · API 키 · 내 PC의 AI)로만 써요."><div class="ai-head"><span class="ai-badge">AI</span><div><b>AI 기자실</b><span>' + line + '</span></div>'
       + '<button type="button" class="ghost ai-pick' + (s.ready === false ? ' warn' : '') + '" data-aisetup title="Claude · ChatGPT · Gemini · Grok · DeepSeek · OpenRouter · Ollama · LM Studio 중 내가 쓰는 AI 고르기">⚙️ AI 고르기' + (s.engine && s.ready !== false ? ' <small>' + esc(s.engine) + '</small>' : '') + '</button>'
       + '<button type="button" class="ghost ai-help' + (s.state === 'error' || s.ready === false || s.askError ? ' warn' : '') + '" data-aihelp title="로그인 실패 · 도구를 못 찾음 · 사용량 한도 같은 문제를 스스로 풀어 보는 방법">🛠️ 문제 해결</button>' + '<button type="button" class="primary" data-ai="write"' + (busy ? ' disabled' : '') + '>' + (busy ? '쓰는 중…' : '✍️ 지금 쓰기') + '</button></div>'
-      + '<label class="ai-auto"><input type="checkbox" data-ai="auto"' + (aiAuto() ? ' checked' : '') + '> 경기가 끝나면 자동으로 쓰기 <em>(경기 기사 · 프리뷰 · 이번 호 신문 4개 면 · AI 사용량이 늘어요)</em></label>'
-      + '<label class="ai-auto"><input type="checkbox" data-ai="toon"' + (toonAiOn() ? ' checked' : '') + '> 만평과 비서 대사도 AI가 새로 쓰기 <em>(경기마다 짧은 요청 2번 · 경기 중엔 안 써요)</em></label>'
+      + (function () { var L = aiLevel(d), K = { off: '끄기', lite: '가볍게', normal: '보통', rich: '풍부하게' }; return '<div class="ai-auto ai-lvrow">🎚️ AI 강도 <b>' + K[L.lv] + '</b>' + (L.career ? ' <em>(이 커리어만)</em>' : '') + (L.why ? ' <em>(' + esc(L.why) + ' 잠깐 낮췄어요)</em>' : '') + ' <button type="button" class="ghost" data-ailv>바꾸기</button></div>'; })()
       + '<p class="ai-note">신문 1면 · 팬 반응 · 기자회견 · 칼럼 · 상대 팬 반응 · 다큐 · 경기 기사 · 다음 경기 프리뷰 · 영입 한 줄 평 · 응원가를 내 AI가 써요. 내가 고른 AI(구독 로그인 · API 키 · 내 PC의 AI)로만 써요.'
       + (s.pieces ? '<br>🆕 화면마다 있는 <b>🤖 AI 버튼</b>: 신문 4개 면 · 분석실 총평 · 커리어 북 · 이적 작전실 메모 · 라커룸 보고 · 레전드 이야기 · 말로 찾기' : '') + '</p></div>';
   }
@@ -13140,6 +13172,7 @@
     if (dai && state.data) { state.diaryAi = dai.getAttribute('data-diaryai'); renderDiary(state.data); return; }
     var aiBtn = e.target.closest ? e.target.closest('[data-ai="write"]') : null;
     if (aiBtn) { aiBtn.disabled = true; aiWrite(false); return; }
+    if (e.target.closest && e.target.closest('[data-ailv]')) { loadMod('aisetup', function () { try { YG.mods.aisetup.open(null, 'usage'); } catch (er) { } }); return; }
     var aiTn = e.target.closest ? e.target.closest('[data-ai="toon"]') : null;
     if (aiTn) { try { localStorage.setItem('yagobi.aitoon', aiTn.checked ? 'on' : 'off'); } catch (er) { } toast(aiTn.checked ? '✅' : '⏸', aiTn.checked ? 'AI 만평·비서 대사 켜짐' : 'AI 만평·비서 대사 꺼짐', '', false); return; }
     var aiChk = e.target.closest ? e.target.closest('[data-ai="auto"]') : null;
@@ -19153,7 +19186,7 @@
   }
   var modPieceSeq = 0;
   var BUILD_TAG = String(Date.now());
-  window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
+  window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
     cleanName: cleanName, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
