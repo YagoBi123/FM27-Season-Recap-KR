@@ -9362,10 +9362,15 @@
   function clvUpsHtml(S, ups) {
     if (!ups || !ups.length) return '';
     var all = {}; S.list.forEach(function (c) { all[c.k] = c; });
-    var L = ups.slice().sort(function (a, b) { return b.to - a.to || CARD_T[b.t].rar - CARD_T[a.t].rar; }).slice(0, 4), y = ups.reduce(function (t, u) { return t + (u.y || 0); }, 0), lv = function (n) { return n >= 5 ? '💎 MAX' : 'Lv.' + n; };
-    return '<div class="lvup-strip"><b>⬆️ 카드 레벨업 ' + ups.length + '장' + (y ? ' · <em>+' + num(y) + ' Y코인</em>' : '') + '</b><div>' + L.map(function (u) {
-      var c = all[u.k]; return '<span class="lvup-it' + (u.to >= 5 ? ' max' : '') + '">' + (c ? faceHtml(c.id, c.n, 'face') : '') + '<i>' + esc(lastName(u.n)) + '<small>' + esc(CARD_T[u.t].ko) + '</small></i><u><s>' + lv(u.from) + '</s> → <b>' + lv(u.to) + '</b></u></span>';
-    }).join('') + (ups.length > L.length ? '<span class="lvup-more">외 ' + (ups.length - L.length) + '장</span>' : '') + '</div></div>';
+    // 5.25.0 (PC test: "30장이 한꺼번에", "MOM이 아닌데 경기 MOM MAX"): a player's match experience grows all of his cards
+    // at once, so the strip is per player ("카드 4장 → MAX"), and says where the experience comes from.
+    var y = ups.reduce(function (t, u) { return t + (u.y || 0); }, 0), lv = function (n) { return n >= 5 ? '💎 MAX' : 'Lv.' + n; }, by = {}, P = [];
+    ups.forEach(function (u) { var g = by[u.n]; if (!g) { g = by[u.n] = { n: u.n, k: u.k, l: [], to: 0, from: 9, rar: 0 }; P.push(g); } g.l.push(u); g.to = Math.max(g.to, u.to); g.from = Math.min(g.from, u.from); var r = (CARD_T[u.t] || CARD_T.base).rar; if (r > g.rar) { g.rar = r; g.k = u.k; } });
+    P.sort(function (a, b) { return b.l.length - a.l.length || b.to - a.to || b.rar - a.rar; });
+    var L = P.slice(0, 4);
+    return '<div class="lvup-strip"><b>⬆️ 카드 레벨업 ' + ups.length + '장' + (P.length > 1 ? ' · 선수 ' + P.length + '명' : '') + (y ? ' · <em>+' + num(y) + ' Y코인</em>' : '') + '<small class="lvup-why">경기에 뛴 경험치가 쌓이면 그 선수의 카드가 함께 올라요</small></b><div>' + L.map(function (g) {
+      var c = all[g.k], one = g.l.length === 1; return '<span class="lvup-it' + (g.to >= 5 ? ' max' : '') + '">' + (c ? faceHtml(c.id, c.n, 'face') : '') + '<i>' + esc(lastName(g.n)) + '<small>' + (one ? esc((CARD_T[g.l[0].t] || CARD_T.base).ko) : '카드 ' + g.l.length + '장') + '</small></i><u>' + (one ? '<s>' + lv(g.from) + '</s> → ' : '') + '<b>' + (one ? lv(g.to) : '최고 ' + lv(g.to)) + '</b></u></span>';
+    }).join('') + (P.length > L.length ? '<span class="lvup-more">외 ' + (P.length - L.length) + '명</span>' : '') + '</div></div>';
   }
   // ══ v5.21 🌟 올해의 순간: when a season ends, its 3~5 defining matches become scene cards (from the match records:
   // goals with their minutes, the final table, the trophies). Kept per season, never bought, a little Y코인 each.
@@ -9661,7 +9666,7 @@
     var absHtml = plan.abs.length || plan.medals.length ? '<div class="pk-abs">' + (plan.medals.length ? '<div class="pk-medrow"><b>🎖️ 훈장</b>' + plan.medG.slice(0, 5).map(function (m) { var I = CARD_MEDAL[m.t]; return '<span title="' + esc(m.names.join(', ')) + '">' + I[0] + ' ' + I[1] + ' <small>' + esc(m.names.length > 2 ? m.names.slice(0, 2).join(', ') + ' 외 ' + (m.names.length - 2) + '명' : m.names.join(', ')) + '</small></span>'; }).join('') + (plan.medG.length > 5 ? '<span>+' + (plan.medG.length - 5) + '</span>' : '') + '</div>' : '')
       + (plan.abs.length ? '<div class="pk-absl"><b>✨ 경험치로 흡수 · 선수당 카드 1장</b>' + plan.abs.slice(0, 6).map(function (a) { return '<div class="pk-absi" title="' + esc(a.kinds.join(' · ')) + '"><span>' + esc(lastName(a.n)) + ' <small>카드 ' + a.cnt + '장' + (a.v >= PACK_ABS_CAP ? ' · 최대' : '') + '</small></span><em>+' + a.v + ' XP</em>' + packXpBar(a.from, a.to) + '</div>'; }).join('') + '</div>' : '') + '</div>' : '';
     state.packOpen = true;
-    var rw = cards.filter(function (c) { return c.mr; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0], rwL = rw && MR_PACK[rw.cp] ? rw : mrAll[0], pk = rwL ? rwL.cp : '';
+    var rw = cards.filter(function (c) { return c.mr; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0], rwL = rw && MR_PACK[rw.cp] ? rw : mrAll[0] || (S.packTag && MR_PACK[S.packTag.cp] && Math.abs((Date.parse(S.packTag.at) || 0) - (Date.parse(d.gameDate || '') || 0)) <= 2 * 864e5 ? S.packTag : null), pk = rwL ? rwL.cp : '';
     if (rw) shown = [rw].concat(cards.filter(function (c) { return c !== rw; })).slice(0, 10);
     if (popOn('walk')) { var best0 = cards.slice().sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0]; shown = [best0].concat(shown.filter(function (c) { return c !== best0; })); }
     var box = document.createElement('div'); box.className = 'celebrate packpop';
@@ -17751,7 +17756,7 @@
     var key = 'mrw|' + (d.club || '') + '|' + r.id; if (S.seen[key]) return null;
     var mineHome = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mineHome ? r.hs : r['as']) || 0, ts = +(mineHome ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D';
     var opp = mineHome ? r.away : r.home, T = mrTable(d, r), kind = mrKind(d, r, opp), vs = (mineHome ? '홈 ' : '원정 ') + opp + ' ' + us + '-' + ts;
-    S.seen[key] = 1; S.mr = S.mr || { A: 0, M: 0, D: 0, n: 0, dry: 0 };
+    S.seen[key] = 1; S.mr = S.mr || { A: 0, M: 0, D: 0, n: 0, dry: 0 }; S.packTag = { cp: kind, mvs: vs, at: d.gameDate || '' };
     var made = [], B = S.mr, give = function (e, t, tag) {
       var c = cardGive(d, S, e.q, t, key + '|' + cleanName(e.m.name), vs + ' · ' + MR_ROLE_KO[e.role] + ' 야고비 점수 ' + num(e.s, 1) + (e.why.length ? ' · ' + e.why.join(' · ') : ''), { mr: 1, cp: kind, ms: e.s, mwhy: e.why.join(' · '), mvs: vs });
       if (c) { made.push(c); B[e.line] = (B[e.line] || 0) + 1; B.n = (B.n || 0) + 1; } return c;
