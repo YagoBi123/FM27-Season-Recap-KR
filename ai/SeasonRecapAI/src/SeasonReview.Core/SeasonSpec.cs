@@ -83,8 +83,6 @@ namespace SeasonReview
             "ScoutedMinValue", "ScoutedMaxValue",
             // v5.1: nationality (Yagobi's local-players challenge and the paper).
             "Nation.Name",
-            // v5.23 📒 라인업 북 profile: every position the player can play and his feet (FM's own words; empty when the game does not give them).
-            "NaturalPositionShortString", "SecondaryPositionString", "Footedness.PreferredFootString", "Footedness.LeftFootednessString", "Footedness.RightFootednessString",
         };
 
         private static Spec InjuryRow() => new Spec()

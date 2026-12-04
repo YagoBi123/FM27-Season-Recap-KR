@@ -1002,8 +1002,6 @@ namespace SeasonReview
             public string wageText;
             /// <summary>v5.0: morale as the game words it, and the best position text.</summary>
             public string morale, bestPos;
-            /// <summary>v5.23: natural / secondary positions and feet as FM words them (라인업 북 profile).</summary>
-            public string poss, poss2, foot, footL, footR;
             /// <summary>v5.14: condition and match sharpness in percent (the squad screen's two columns).</summary>
             public int? cond, sharp;
             /// <summary>v5.1: the value range the game shows for the player (its own formatted text), for the transfer report.</summary>
@@ -1343,7 +1341,6 @@ namespace SeasonReview
                     joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined), ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null, loanedIn = p.LoanIn, loanFrom = p.LoanIn == true ? p.LoanFrom : null,
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
-                    poss = p.Positions, poss2 = p.Positions2, foot = p.Foot, footL = p.FootL, footR = p.FootR,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
                     attrs = AttrsOf(p.Attributes), group = GroupSafe(p),
                 });
