@@ -263,6 +263,26 @@ namespace Yagobi
             }
         }
 
+        /// <summary>야고비 삭제: puts FM's own formula back (when Yagobi changed it and FM is closed) and forgets the pick,
+        /// so removing Yagobi never leaves a changed game file behind.</summary>
+        public static void RestoreForUninstall()
+        {
+            try
+            {
+                if (Want == null) return;
+                string game = Updater.GameDir();
+                string cur = game == null ? "none" : Kind(FileSha(Simatch(game)));
+                if (cur != "stock" && cur != "other" && cur != "none")
+                {
+                    if (FmRunning()) { YLog.Write("[Yagobi Stat] 삭제: FM이 켜져 있어 원본으로 못 되돌림 (FM을 끈 뒤 Steam 무결성 확인)"); return; }
+                    SetWant("stock"); _nextTry = DateTime.MinValue; Tick();
+                }
+                TryDelete(WantFile);
+                YLog.Write("[Yagobi Stat] 삭제: 원본으로 되돌리고 고른 값 지움");
+            }
+            catch (Exception e) { YLog.Write("[Yagobi Stat] 삭제 중 되돌리기 실패: " + e.Message); }
+        }
+
         /// <summary>State for the 실험 기능 card: {"cur":..,"want":..,"pending":..,"fm":..,"err":..,"done":..,"ver":..}.</summary>
         public static string Json()
         {

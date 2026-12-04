@@ -840,6 +840,7 @@ namespace Yagobi
         private void StartUninstall(bool all)
         {
             string reply = "nomanager";
+            YStat.RestoreForUninstall();   // 🧪 Yagobi Stat: never leave a changed simatch.fmf behind
             try
             {
                 string manager = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Yagobi", "Yagobi-Setup.exe");
