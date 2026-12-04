@@ -404,6 +404,7 @@ namespace SeasonReview
             Section("transfers", () => BuildTransfers(r, data));
             Section("players", () => BuildPlayers(r, data, warn));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
+            Section("starts-check", () => StartsCheck(r, data, warn));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
             Section("game-teams", () => ReadGameTeams(r, data));
             Section("lastmatch", () => data.LastMatchRaw = LiveMatch.Fixture(r, SeasonSpec.MatchLast));
@@ -591,6 +592,23 @@ namespace SeasonReview
         }
 
         private static bool _wageWarned;
+        private static bool _startsWarned;
+
+        // GitHub #144: say once when FM's own starts count is missing for most players, so a report shows whether the
+        // squad's 선발 comes from FM or from the match lineups Yagobi could read (which can miss matches).
+        private static void StartsCheck(GameRecord r, SeasonData data, Action<string> warn)
+        {
+            if (_startsWarned || warn == null) return;
+            var played = data.Players.Where(p => p.Appearances > 0).ToList();
+            if (played.Count < 5) return;
+            int missing = played.Count(p => p.Starts == null);
+            int short_ = played.Count(p => p.Starts == null && p.LineupStarts < p.Appearances);
+            if (missing * 2 < played.Count) return;
+            _startsWarned = true;
+            var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("ClubStartsThisSeason.PropertyValue") ?? x.Get("ClubStartsThisSeason")).FirstOrDefault(x => x != null);
+            warn("Starts: FM count missing for " + missing + "/" + played.Count + " players (raw " + (sample == null ? "(none)" : "'" + (sample.Length > 40 ? sample.Substring(0, 40) : sample) + "'")
+                + "); using match lineups (" + (data.MatchLineup?.MatchesWithLineup ?? 0) + " matches read, " + short_ + " players below their appearances)");
+        }
 
         private static void BuildMatches(GameRecord r, SeasonData data)
         {
