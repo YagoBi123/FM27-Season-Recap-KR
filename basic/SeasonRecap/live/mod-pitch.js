@@ -261,6 +261,10 @@
       + '<div class="ypt-pop" hidden></div>';
     document.body.appendChild(el);
     S.big = makeField(); el.querySelector('.ypt-stage').appendChild(S.big.field);
+    // big-fit-v1 (PC 12-05 셰필드: the big pitch ran off the bottom of the window): the size is worked out from the stage's own
+    // box (the page zoom can throw the container units off), on open and when the window changes.
+    var fit = function () { try { var st = el.querySelector('.ypt-stage'); if (!st || !el.classList.contains('on')) return; var w = Math.max(200, Math.min(st.clientWidth - 36, (st.clientHeight - 12) * 105 / 68)); if (S._fitW !== w) { S._fitW = w; S.big.field.style.width = Math.floor(w) + 'px'; } } catch (e) { } };
+    window.addEventListener('resize', function () { S._fitW = 0; fit(); }); S.fitBig = fit;
     el.addEventListener('click', onClick);
     el.addEventListener('mousemove', onHover);
     el.addEventListener('mouseleave', function () { tip(null); });
@@ -384,7 +388,7 @@
     if (isMini) return;
     ensureEl();
     S.mode = mode; S.open = true;
-    S.el.classList.add('on');
+    S.el.classList.add('on'); S._fitW = 0; try { S.fitBig && S.fitBig(); requestAnimationFrame(function () { S.fitBig && S.fitBig(); }); } catch (e) { }
     document.body.classList.add('ypt-open');
     header(); launcher();
     pollLoop();
