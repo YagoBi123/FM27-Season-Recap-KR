@@ -10568,3 +10568,11 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ac-l { display: grid; gap: 5px; margin-bottom: 6px; } .ac-r { display: grid; grid-template-columns: minmax(0,1fr) 36px minmax(0,1fr) 124px; gap: 8px; align-items: center; font-size: 12px; }
 .ac-r b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ac-r em { font-style: normal; color: var(--muted); font-size: 11px; } .ac-b { height: 6px; border-radius: 3px; background: rgba(148,163,184,.2); overflow: hidden; } .ac-b i { display: block; height: 100%; background: #3bb273; }
 .ac-r.warn .ac-b i { background: #e0a422; } .ac-r.bad .ac-b i { background: #e5533d; } .ac-v { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; } .ac-r.warn .ac-v { color: #f0c050; } .ac-r.bad .ac-v { color: #ff8a70; } .ac-r.ok .ac-v { color: var(--muted); }
+/* 12-04 상단 바 넘침: tb-1 = 버튼은 아이콘만 · tb-2 = 칩을 짧게 · tb-3 = 패치 노트 · 버전 칸 숨김 (설정 · 바닥줄에 그대로) */
+.top .state .tbi { font-style: normal; }
+.top .state.tb-1 { gap: 5px; } .top .state.tb-1 .tbl, .top .state.tb-1 #pinBtn span, .top .state.tb-1 .fbbtn span, .top .state.tb-1 #yfBtn em, .top .state.tb-1 #yfBtn kbd { display: none; }
+.top .state.tb-1 #soundBtn, .top .state.tb-1 #coachOn, .top .state.tb-1 #miniOn, .top .state.tb-1 #refresh, .top .state.tb-1 #wnBtn { padding-left: 9px; padding-right: 9px; }
+.top .state.tb-2 #aiChip, .top .state.tb-2 #liveDot, .top .state.tb-2 #lvBtn, .top .state.tb-2 #yct { max-width: 112px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.top .state.tb-2 #liveDot b { overflow: hidden; text-overflow: ellipsis; }
+.top .state.tb-3 { gap: 3px; } .top .state.tb-3 #wnBtn, .top .state.tb-3 #verPill { display: none !important; } .top .state.tb-3 #aiChip, .top .state.tb-3 #liveDot, .top .state.tb-3 #yct { max-width: 84px; }
+.sc-tags em.f-old { background: rgba(148, 163, 184, .2); color: var(--ink); } html[data-theme="light"] .sc-tags em.f-old { color: #334155; }
