@@ -71,7 +71,7 @@
     // coins
     if (a.coin != null && b.coin != null && b.coin > a.coin) out.push({ pr: 42, ic: '🪙', h: '<em class="gold">+' + num(b.coin - a.coin) + ' Y</em>', s: '지갑 ' + num(b.coin) + ' Y코인', go: 'shop' });
     // board · fans
-    if (a.board && b.board && a.board !== b.board) out.push({ pr: 82, ic: '🏛️', h: '보드 평가 <b>' + esc(b.board) + '</b>', s: esc(a.board) + '에서 바뀜', go: 'now' });
+    if (a.board && b.board && a.board !== b.board) { var bdT = function (x) { x = String(x || '').trim().replace(/[.。]+$/, ''); return x.length > 26 ? x.slice(0, 25) + '…' : x; }; out.push({ pr: 82, ic: '🏛️', h: '보드 평가 바뀜', s: '‘' + esc(bdT(a.board)) + '’ → <b>‘' + esc(bdT(b.board)) + '’</b>', go: 'now' }); }   // idle-QA 12-04: a full sentence ended in '…있습니다.에서 바뀜'
     if (a.mood && b.mood && Math.abs(b.mood - a.mood) >= 8) out.push({ pr: 50, ic: b.mood > a.mood ? '📣' : '😤', h: '팬 분위기 ' + (b.mood > a.mood ? '<b class="up">▲' : '<b class="dn">▼') + Math.abs(b.mood - a.mood) + '</b>', s: esc((d.fans || {}).label || ''), go: 'fans' });
     // contracts
     var newExp = b.exp.filter(function (n) { return a.exp.indexOf(n) < 0; });

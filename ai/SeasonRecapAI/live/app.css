@@ -10528,3 +10528,15 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 #view-scout .kpis .kpi>span,#view-desk .kpis .kpi>span{grid-column:1/-1;margin-bottom:2px}
 #view-scout .kpis .kpi>strong,#view-desk .kpis .kpi>strong{font-size:22px;line-height:1.15;margin:0}
 #view-scout .kpis .kpi>em,#view-desk .kpis .kpi>em{margin:0;min-width:0;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+/* idle-QA 12-04: '시즌 평균과 비교' labels wrapped one syllable per line (the rank chip took the column) */
+.an-v > div { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n e" "b b" "s s" "i i"; }
+.an-v span, .an-v small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.an-v i { justify-self: start; white-space: nowrap; }
+/* idle-QA 12-04: 4 fixed columns squeezed the tiles to one letter per line in a narrow column — tiles now keep a readable width. */
+.an-v, .gmd .an-v { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.an-v b { white-space: nowrap; }
+.msr2 .mrx-d .rt { white-space: nowrap; }
+.msr2 .mrx-d b { max-width: 100%; }
+/* idle-QA 12-04 (시즌 베스트 11 GK 카드 이름이 안 보임): the level-2 silver plate was light grey under white text — darker, same silver look. */
+.ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(30,41,59,.92) 14%, rgba(71,85,105,.92) 50%, rgba(30,41,59,.92) 86%, transparent); }
+.ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv4 .yc-plate .yc-name { text-shadow: 0 1px 2px rgba(0,0,0,.6); }

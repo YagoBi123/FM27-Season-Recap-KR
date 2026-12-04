@@ -2165,7 +2165,7 @@
       { k: 'x-assists', t: '🅰️ 도움', v: function (p) { return p.assists; }, f: nb() },
       { k: 'x-mom', t: '🏅 경기 최고 평점', v: function (p) { return mom[cleanName(p.name)] || 0; }, f: nb('회'), tip: '그 경기 팀 최고 평점을 받은 횟수' },
       { k: 'x-kp', t: '🎯 키패스', v: function (p) { var a = ax(p); return a ? a.kp : 0; }, f: nb(), tip: '야고비가 기록한 경기 합계' },
-      { k: 'x-fin', t: '🥅 결정력 (골 − xG)', v: function (p) { var a = ax(p); return a && a.xn >= 3 && a.g - a.xg > 0.05 ? a.g - a.xg : -1; }, f: function (v, i) { var t = '+' + num(v, 1); return i === 0 ? '<span class="lp g">' + t + '</span>' : '<b>' + t + '</b>'; }, tip: '기대 득점보다 더 넣은 골' },
+      { k: 'x-fin', t: '🥅 결정력 (골 − xG)', v: function (p) { var a = ax(p); return a && a.xn >= 3 && (a.g > 0 || a.xg >= 0.5) ? 100 + (a.g - a.xg) : -1; }, f: function (v, i) { var x = v - 100, t = (x >= 0 ? '+' : '−') + num(Math.abs(x), 1); return i === 0 ? '<span class="lp ' + (x >= 0 ? 'g' : 'a') + '">' + t + '</span>' : '<b class="' + (x < 0 ? 'dn' : '') + '">' + t + '</b>'; }, tip: '골 − 기대 득점(xG) · 위일수록 기대보다 많이 넣었어요 (idle-QA: 한 줄만 나와 칸이 비던 것 → 골 또는 xG 0.5 이상인 선수 모두)' },
       { k: 'x-tk', t: '🛡️ 태클·차단', v: function (p) { var a = ax(p); return a ? a.tk : 0; }, f: nb(), tip: '야고비가 기록한 경기 합계' },
       { k: 'x-cs', t: '🧤 클린시트', v: function (p) { return cs[cleanName(p.name)] || 0; }, f: nb(), tip: '무실점 경기에 60분 이상 뛴 골키퍼·수비수' },
       { k: 'x-dip', t: '⚠️ 폼이 떨어진 선수', v: dip, f: function (v, i) { var t = '▼' + num(v, 2); return '<b class="dn">' + t + '</b>'; }, tip: '시즌 평점보다 최근 5경기 평균이 낮은 순', min: 0.15 },
@@ -2286,7 +2286,9 @@
         + '<p class="rt-key">최근 ' + rated.length + '경기 평균 ' + num(avg, 2) + ' · 점선 7.0 · 큰 점은 골 넣은 경기</p>';
     }
     var rows = games.slice().reverse().slice(0, 10).map(function (r) { return '<div class="ml-row ' + r.g.res + '"><span>' + esc((r.g.date || '').slice(5).replace('-', '.')) + '</span><b>' + (r.g.home ? '🏠' : '✈️') + ' ' + esc(r.g.opp) + ' <i>' + r.g.gf + '-' + r.g.ga + '</i></b><em>' + r.x.m + '분' + (r.x.g ? ' · ⚽' + r.x.g : '') + (r.x.a ? ' · 🎯' + r.x.a : '') + '</em>' + (r.x.r ? rtChip(r.x.r) : '<span class="rt">–</span>') + '</div>'; }).join('');
-    return '<div class="pd-sec"><h3>경기별 기록 · 평점 추이<small>최근 ' + games.length + '경기</small></h3>' + svg + '<div class="ml">' + rows + '</div></div>';
+    // idle-QA 12-04 (Iwata 경기 탭 1 vs 스탯 탭 2): this list is only the games Yagobi saw; say so when FM counts more.
+    var seen = games.length, apps = +p.apps || 0, gap = apps > seen ? '<p class="rt-key">시즌 출전 ' + apps + '경기 중 ' + seen + '경기를 야고비가 기록했어요 · 나머지 ' + (apps - seen) + '경기는 야고비가 꺼져 있었어요</p>' : '';
+    return '<div class="pd-sec"><h3>경기별 기록 · 평점 추이<small>' + (apps > seen ? '야고비 기록 ' + seen + ' / 출전 ' + apps + '경기' : '최근 ' + seen + '경기') + '</small></h3>' + svg + '<div class="ml">' + rows + '</div>' + gap + '</div>';
   }
   // Career tab: cards, shirt numbers, how he arrived, the fans' votes.
   function careerBox(d, p) {
@@ -10686,7 +10688,7 @@
       if (tbl[o] && me && tbl[o] < me - 3) qs.push(Q('상대는 ' + tbl[o] + '위입니다. 부담되지 않나요?', [['humble', '강팀입니다. 배운다는 자세로 하겠습니다'], ['bold', '순위는 숫자일 뿐입니다'], ['provoke', '그쪽이 더 부담스러울걸요'], ['dodge', '순위 얘기는 시즌 끝나고 하죠']]));
       else if (tbl[o] && me && tbl[o] > me + 3) qs.push(Q(o + '는 ' + tbl[o] + '위입니다. 방심은 없나요?', [['humble', '어느 팀도 쉽지 않습니다'], ['bold', '승점 3점, 가져오겠습니다'], ['provoke', '솔직히 이겨야 하는 경기죠'], ['joke', '방심하면 제가 직접 뛰겠습니다']]));
       if (star && star.goals >= 3) qs.push(Q(lastName(star.name) + '(' + star.goals + '골)의 컨디션이 최고라던데요?', [['humble', '팀이 함께 만든 결과입니다'], ['bold', '지금 리그 최고의 선수입니다'], ['provoke', '상대 수비수들은 오늘 밤잠 설칠 겁니다'], ['joke', '칭찬은 그만요. 연봉 올려 달라고 할까 봐요']]));
-      var sd = seedOf((ctx.date || '') + o), st9 = d.status || {}, yk = (d.squad || []).filter(function (p) { return p.age && p.age <= 19 && p.apps >= 1; })[0], inj = (d.squad || []).filter(function (p) { return p.injured; }), newb = ((d.market && d.market.arrivals) || []).slice(-1)[0];
+      var sd = seedOf((ctx.date || '') + o), st9 = d.status || {}, yk = (d.squad || []).filter(function (p) { return p.age && p.age <= 19 && p.apps >= 1; })[0], inj = (function () { var o = {}; (d.injuries || []).forEach(function (i) { if (i && i.player) o[cleanName(i.player)] = 1; }); (d.squad || []).forEach(function (p) { if (p.injured) o[cleanName(p.name)] = 1; }); return Object.keys(o); })(), newb = ((d.market && d.market.arrivals) || []).slice(-1)[0];
       var extra = [
         Q('팬들에게 한마디 해 주신다면?', [['humble', '늘 감사합니다. 경기장에서 보답하겠습니다'], ['bold', '이번 주말, 목이 쉴 준비 하고 오세요'], ['joke', '티켓값 아깝지 않게 해 드릴게요. 아마도요'], ['dodge', '경기 끝나고 말씀드리겠습니다']]),
         Q('이번 경기 선발 명단에 변화가 있나요?', [['dodge', '명단은 경기 한 시간 전에 보시죠'], ['bold', '가장 강한 11명이 나갑니다'], ['humble', '훈련에서 잘한 선수에게 기회가 갑니다'], ['joke', '제가 뛸 수도 있습니다. 농담입니다']]),
@@ -13088,7 +13090,18 @@
     if (key === '?') { e.preventDefault(); openKeysHelp(); return; }
     var rep = state.mode === 'report' && $('rsubs');
     [].forEach.call(document.querySelectorAll(rep ? '#rsubs .sub' : '#subs .sub'), function (b) { var k = b.querySelector('kbd'); if (k && k.textContent.trim().toUpperCase() === key) hit = b; });
-    if (hit && rep) { rvGo(hit.getAttribute('data-rv')); return; }
+    if (hit && rep && !/^[A-Z]$/.test(key)) { rvGo(hit.getAttribute('data-rv')); return; }
+    // idle-QA 12-04 (검색창 밖에서 친 글자가 단축키로 먹어 화면이 마구 바뀜): a letter key waits a moment; a second letter right after
+    // means the user is typing a name, so 찾기 opens with what was typed instead of jumping screens. Digits stay instant.
+    var typed = /^[A-Z]$/.test(key) || e.isComposing || e.key === 'Process' || /^[\uAC00-\uD7A3\u3131-\u318E]$/.test(e.key || '');
+    if (typed) {
+      var TQ = state._kq || (state._kq = { s: '', t: 0, tm: null, hit: null });
+      if (TQ.tm && Date.now() - TQ.t < 450) { clearTimeout(TQ.tm); TQ.tm = null; TQ.s += (e.key && e.key.length === 1 ? e.key : ''); e.preventDefault(); var q0 = TQ.s; TQ.s = ''; loadMod('find', function () { try { YG.mods.find.open(q0); } catch (er) { } }); return; }
+      TQ.s = e.key && e.key.length === 1 ? e.key : ''; TQ.t = Date.now(); if (!hit) { TQ.tm = setTimeout(function () { TQ.tm = null; TQ.s = ''; }, 450); return; }
+      e.preventDefault(); var hv0 = hit.getAttribute('data-view'), rp0 = rep;
+      TQ.tm = setTimeout(function () { TQ.tm = null; TQ.s = ''; if (rp0) rvGo(hit.getAttribute('data-rv')); else if (hv0 === 'shop') navShop(); else navGo(hv0); }, 260);
+      return;
+    }
     if (hit) { e.preventDefault(); var hv = hit.getAttribute('data-view'); if (hv === 'shop') return navShop(); navGo(hv); }
   });
   document.addEventListener('click', function (e) {
@@ -14226,7 +14239,7 @@
       items = items.filter(function (x) { return x.p; });
       spare.forEach(function (p) { var sq = by[cleanName(p.name)] || {}; items.push({ p: p, s: { pos: posName(sq.pos) || 'CM' } }); });
     } else men.forEach(function (p) { var sq = by[cleanName(p.name)] || {}; items.push({ p: p, s: { pos: posName(sq.pos) || 'CM' } }); });
-    var rows = xiLayout(items, function (x) { return x.s; }).reverse(), kn = rows.length, dots = '';
+    var rows = xiLayout(items, function (x) { return x.s; }).reverse(), kn = rows.length, dots = '', D = [], lw = kn > 1 ? 80 / (kn - 1) - 1 : 40;
     rows.forEach(function (row, li) {
       // the pitch is only ~200px tall: keep at least 23% between two players of one line, then pull the line back inside
       var ys = row.map(function (x) { return 13 + Math.max(0, Math.min(100, (x.x - 9) / 82 * 100)) * 0.74; });
@@ -14234,8 +14247,10 @@
       var over = ys.length ? ys[ys.length - 1] - 87 : 0; if (over > 0) ys = ys.map(function (y) { return y - over; });
       if (ys.length && ys[0] < 13) { var span = ys[ys.length - 1] - ys[0] || 1; ys = ys.map(function (y) { return 13 + (y - ys[0]) * 74 / Math.max(74, span); }); }
       row.forEach(function (x, ri) { var p = x.it.p, sq = by[cleanName(p.name)] || {}, r = +p.rating || 0, X = kn === 1 ? 50 : 9 + li * 80 / (kn - 1), Y = ys[ri];
-        dots += '<div class="mrx-d" style="left:' + X.toFixed(1) + '%;top:' + Y.toFixed(1) + '%">' + faceHtml(sq.id, p.name, 'mrx-f') + '<span class="rt ' + rtClass(r) + '">' + (r ? num(r, 1) : '–') + '</span><b>' + esc(lastName(p.name)) + '</b><i>' + (p.goals ? '⚽'.repeat(Math.min(3, p.goals)) : '') + (p.assists ? '🅰️' : '') + (p.red ? '🟥' : p.yellow ? '🟨' : '') + (p.cond != null && p.cond <= 70 ? '🔋' : '') + '</i></div>'; });
+        D.push({ li: li, Y: Y, h: '<div class="mrx-d" style="left:' + X.toFixed(1) + '%;top:' + Y.toFixed(1) + '%@W" title="' + esc(cleanName(p.name)) + '">' + faceHtml(sq.id, p.name, 'mrx-f') + '<span class="rt ' + rtClass(r) + '">' + (r ? num(r, 1) : '–') + '</span><b>' + esc(lastName(p.name)) + '</b><i>' + (p.goals ? '⚽'.repeat(Math.min(3, p.goals)) : '') + (p.assists ? '🅰️' : '') + (p.red ? '🟥' : p.yellow ? '🟨' : '') + (p.cond != null && p.cond <= 70 ? '🔋' : '') + '</i></div>' }); });
     });
+    // idle-QA 12-04 (이름이 가운데서 겹침): only a name level with a man in the next or last line is cut to the gap between lines (full name on hover).
+    D.forEach(function (a) { var near = D.some(function (b) { return Math.abs(b.li - a.li) === 1 && Math.abs(b.Y - a.Y) < 13; }); dots += a.h.replace('@W', near ? ';width:min(70px,' + lw.toFixed(1) + '%)' : ''); });
     return '<div class="mrx-p">' + dots + '</div>';
   }
   function mcSquadRace(d, m, mineHome) {
