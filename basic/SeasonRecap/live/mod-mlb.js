@@ -96,13 +96,18 @@
   var WPC = { k: '', h: '' };
   // The 경기 흐름 box's 승리 확률 view. args from app.js: (d, m, pts, mineHome, ev)
   function wp(d, m, pts, mineHome, ev) {
-    var last = pts && pts.length ? pts[pts.length - 1] : null, key = (m.home || '') + '|' + (m.away || '') + '|' + (pts ? pts.length : 0) + '|' + (last ? last.t + ':' + last.hs + ':' + last['as'] : '') + '|' + (ev || []).length + '|' + !!m.live;
+    var last = pts && pts.length ? pts[pts.length - 1] : null, key = (m.home || '') + '|' + (m.away || '') + '|' + (pts ? pts.length : 0) + '|' + (last ? last.t + ':' + last.hs + ':' + last['as'] : '') + '|' + (ev || []).length + '|' + !!m.live + '|' + (m.live ? String(m.time || '') + ':' + ((m.hStats || {}).ExpectedGoals || '') + ':' + ((m.aStats || {}).ExpectedGoals || '') : '');
     if (WPC.k === key) return WPC.h;
     var Sx = series(d, m, pts, mineHome, ev, false), S = Sx.s;
+    // live: the last point uses exactly what '이대로' uses (FM clock, scoreline, match-stat xG) so both read the same %
+    if (m.live && S.length) { try { var tc = String(m.time || ''), c1 = tc.match(/^\s*(\d+):(\d+)/), x1 = tc.match(/(\d+)(?:\s*\+\s*(\d+))?/), mn = c1 ? Math.min(130, +c1[1] + 1) : x1 ? Math.min(130, +x1[1] + (x1[2] ? +x1[2] : 0)) : null;
+      if (mn != null && mn >= S[S.length - 1].t) { var hs0 = m.hStats || {}, as0 = m.aStats || {}, u0 = +(mineHome ? m.hs : m['as']) || 0, t0 = +(mineHome ? m['as'] : m.hs) || 0, xu0 = +((mineHome ? hs0 : as0).ExpectedGoals) || 0, xt0 = +((mineHome ? as0 : hs0).ExpectedGoals) || 0, ru0 = 0, rt0 = 0;
+        (ev || []).forEach(function (e) { if (e.k === 'red' && (e.t == null || e.t <= mn)) { if (e.home === mineHome) ru0++; else rt0++; } });
+        S.push({ t: mn, w: wpAt(Sx.R, mn, u0, t0, ru0, rt0, xu0, xt0) }); } } catch (e) { } }
     if (!m.live && S.length) { var lp = S[S.length - 1], us = +(mineHome ? m.hs : m['as']) || 0, th = +(mineHome ? m['as'] : m.hs) || 0; S.push({ t: Math.max(90, lp.t), w: us > th ? [1, 0, 0] : us < th ? [0, 0, 1] : [0, 1, 0] }); }
     var now = S[S.length - 1].w, pre = S[0].w, lo = 1, hi = 0; S.forEach(function (p) { lo = Math.min(lo, p.w[0]); hi = Math.max(hi, p.w[0]); });
     var marks = (ev || []).filter(function (e) { return e.k === 'goal' && e.t != null; }).map(function (e) { return { t: e.t, ours: e.home === mineHome }; });
-    var pc = function (v) { return Math.round(v * 100) + '%'; };
+    var pc = function (v) { var r = Math.round(v * 100); return r <= 0 && v > 0 ? '<1%' : r >= 100 && v < 1 ? '>99%' : r + '%'; };   // PC 12-04: no hard 0% while the ball is still live
     var h = '<div class="mlb mlb-wp">' + wpSvg(S, m.live, last ? last.t : 0, marks)
       + '<div class="key"><span><i style="background:rgba(var(--acc-rgb),.7)"></i>우리 승 <b>' + pc(now[0]) + '</b></span><span><i style="background:rgba(140,150,165,.4)"></i>무 <b>' + pc(now[1]) + '</b></span><span><i style="background:rgba(' + THEM + ',.6)"></i>상대 승 <b>' + pc(now[2]) + '</b></span><span style="margin-left:auto">킥오프 ' + pc(pre[0]) + ' · 최저 ' + pc(lo) + ' · 최고 ' + pc(hi) + '</span></div>'
       + '<p class="mlb-note">점수 · 시간 · 퇴장 · 지금까지 xG와 경기 전 전력으로 야고비가 계산한 값이에요 (FM 내부 값 아님).</p></div>';
@@ -171,7 +176,7 @@
   }
 
   // ── 📊 player profile ──
-  var PM = [['xg', 'xG/90', 'a'], ['goals', '골/90', 'a'], ['sot', '유효 슈팅', 'a'], ['kp', '키패스', 'c'], ['prog', '전진 패스', 'c'], ['xa', 'xA/90', 'c'], ['cc', '기회 창출', 'c'], ['drb', '드리블', 'c'], ['tkc', '태클 성공', 'd'], ['int', '인터셉트', 'd'], ['hdc', '공중볼', 'd'], ['pcp', '패스 성공률', 'd']];
+  var PM = [['xg', 'xG/90', 'a'], ['goals', '골/90', 'a'], ['shots', '슈팅', 'a'], ['sot', '유효 슈팅', 'a'], ['kp', '키패스', 'c'], ['prog', '전진 패스', 'c'], ['xa', 'xA/90', 'c'], ['cc', '기회 창출', 'c'], ['drb', '드리블', 'c'], ['tkc', '태클 성공', 'd'], ['int', '인터셉트', 'd'], ['hdc', '공중볼', 'd'], ['pcp', '패스 성공률', 'd']];
   var LINE = function (pos) { var p = String(pos || '').toUpperCase(); if (/GK/.test(p)) return 'G'; if (/^(D|CB|LB|RB|SW|WB|LWB|RWB)/.test(p)) return 'D'; if (/^(ST|CF|F)/.test(p)) return 'A'; return 'M'; };
   function pctOf(list, v) { var vals = list.filter(function (x) { return x != null && !isNaN(x); }); if (vals.length < 3 || v == null) return null; var below = vals.filter(function (x) { return x < v; }).length, same = vals.filter(function (x) { return x === v; }).length; return Math.max(1, Math.min(99, Math.round((below + (same - 1) / 2) * 100 / Math.max(1, vals.length - 1)))); }
   function leagueRanks(d, name) {
@@ -199,7 +204,7 @@
       .concat(rows.filter(function (r) { return r.p <= 20; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 1).map(function (r) { return ['dn', r.m[1] + ' 하위 ' + Math.max(1, r.p) + '%']; }));
     var right = ''; try { right = rolling(d, p) + splits(d, p); } catch (e) { right = ''; }
     return '<div class="' + (lab ? 'card' : 'pd-sec') + ' mlb mlb-wrap"><h3>퍼센타일 카드' + (lab ? ' · ' + esc(cleanName(p.name)) : '') + '<small>' + esc(poolTxt) + ' 중 · 90분당' + (lab ? '' : ' · 막대가 길수록 상위') + '</small></h3>' + bigH
-      + '<div class="mlb-two"><div><div class="mlb-lb">백분위 <i>' + (lab ? '항목별은 위 휠' : '99 = 팀 최고') + '</i></div>' + gs + (lab ? '' : bars)
+      + '<div class="mlb-two"><div><div class="mlb-lb">백분위 <i>' + esc(poolTxt) + ' 중 · ' + (lab ? '항목별은 위 휠' : '99 = 최고') + '</i></div>' + gs + (lab ? '' : bars)
       + (sw.length ? '<div class="mlb-lb">강점 · 약점</div>' + sw.map(function (x) { return '<div class="mlb-sw"><i style="background:' + (x[0] === 'up' ? 'var(--acc)' : 'rgb(' + THEM + ')') + '"></i>' + esc(x[1]) + '</div>'; }).join('') : '') + '</div>'
       + '<div>' + right + '</div></div>' + (LR.length ? '<p class="mlb-note">리그 순위는 FM 리그 통계 화면의 상위권에 이름이 있을 때만 보여요.</p>' : '') + '</div>';
   }
