@@ -297,6 +297,7 @@
       try { overlayHostTick(d); } catch (e) { }
       diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
       try { recordOdds(d); } catch (e) { }
+      try { rbTick(d); } catch (e) { diagNote('rb ' + e); }   // rb-v1
       try { perfTick(d); } catch (e) { diagNote('perf ' + e); }
       // v5.22 ⚡ 즉결 정산: a new result while the coin module is not loaded (a match sent to 즉결) wakes it, so mod-shopx can pay its 30%
       try { var qr0 = (d.recent || [])[0], qrk = qr0 ? qr0.date + '|' + qr0.opp : ''; if (qrk && qrk !== qrWake.k) { if (qrWake.k != null && !(window.YG && window.YG.shop)) loadMod('fanchat'); qrWake.k = qrk; } } catch (e) { }
@@ -1919,7 +1920,8 @@
     document.addEventListener('keydown', onKey);
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); });
   }
-  function oppX(d) { return (d.next || []).length ? '<details class="opp-x"' + (state.oppOpen ? ' open' : '') + '><summary>🔍 상대 분석 · ' + esc(d.next[0].opp) + ' <small>강점 · 약점 · 주의할 선수</small></summary>' + modPiece('paper', 'oppCard', [d]) + '</details>' : ''; }
+  // rb-v1 (idle QA 12-04): the opponent of the card it sits in (after the whistle FM still lists the match just played first)
+  function oppX(d, g) { g = g || (d.next || [])[0]; return g && g.opp ? '<details class="opp-x"' + (state.oppOpen ? ' open' : '') + '><summary>🔍 상대 분석 · ' + esc(g.opp) + ' <small>강점 · 약점 · 주의할 선수</small></summary>' + modPiece('paper', 'oppCard', [d, g]) + '</details>' : ''; }
   function paperBtn(d, g) {
     if (!g || !g.date) return '';
     var dt = lfDays(d.gameDate, g.date); if (dt == null || dt < 0) return '';
@@ -1971,7 +1973,7 @@
     return '<div class="card preview' + (wide === 'compact' ? ' compact' : wide === 'mid' ? ' mid' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small>' + paperBtn(d, g) + '</h3>'
       + '<div class="pv"><span class="pv-when">' + ymd(g.date) + '<em>' + (home ? '홈 경기' : '원정 경기') + '</em></span>' + left + '<span class="pv-vs">VS</span>' + right + '</div>' + oddsHtml
       + cmp + '<div class="h2h"><span>이번 시즌 맞대결</span>' + (meet || '<em>아직 없음</em>') + '</div>'
-      + oppX(d)
+      + oppX(d, g)
       + (function () { var ex = exAtClub(d, g.opp); return ex.length ? '<div class="exmatch">🔁 <b>친정 매치</b> — 상대 팀에 우리 유스 출신 ' + ex.map(function (t) { return '<b>' + esc(t.name) + '</b>'; }).join(', ') + ' 선수가 있어요. 제자에게 한 수 가르쳐 줄 시간!</div>' : ''; })() + '</div>';
   }
   // Where the chances come from: likely scores, goal markets and the strength behind them.
@@ -4380,7 +4382,7 @@
   // ── After a match: a result card with the table move and the change in the odds ──
   // The fans' man-of-the-match vote right on the result card.
   function fvMatchHtml(d, g) {
-    try { votesTick(d); var e = votesAll(d).mom[(d.club || '') + '|' + g.date + '|' + g.opp]; return e && !e.pick && !e.closed ? '<div class="fv-block fv-pop">' + fvBlock(e, 'mom') + '</div>' : ''; } catch (er) { return ''; }
+    try { votesTick(d); var e = votesAll(d).mom[(d.club || '') + '|' + g.date + '|' + g.opp], sc9 = ' ' + g.gf + '-' + g.ga; if (e && g.gf != null && String(e.title || '').slice(-sc9.length) !== sc9) e = null;   /* rb-v1: the vote of this result only */ return e && !e.pick && !e.closed ? '<div class="fv-block fv-pop">' + fvBlock(e, 'mom') + '</div>' : ''; } catch (er) { return ''; }
   }
   function matchCard(prev, d, g) {
     if (!popOn('match')) return;
@@ -7079,8 +7081,10 @@
   function paperSeed(d) { return seedOf((d.gameDate || '') + (d.club || '')); }
   function rateGrade(r) { r = Math.round(r * 10) / 10; return r >= 9 ? 'S' : r >= 8.5 ? 'A+' : r >= 7.8 ? 'A' : r >= 7.3 ? 'B+' : r >= 7 ? 'B' : r >= 6.7 ? 'C+' : r >= 6.4 ? 'C' : r >= 6 ? 'D' : 'F'; }
   // Every rated player of one match with a letter grade and a one-line verdict (same words on every refresh).
-  function matchReview(d, date) {
+  function matchReview(d, date, want) {
     var gm = null; try { gm = perfAll(d).games.filter(function (g) { return !g.multi && g.date && (!date || g.date === date); })[0]; } catch (e) { gm = null; }
+    // rb-v1: the result card names only the players of THIS match: same opponent and same score, else nothing
+    if (gm && want && ((want.opp && cleanName(gm.opp) !== cleanName(want.opp)) || (want.gf != null && String(gm.gf) !== String(want.gf)) || (want.ga != null && String(gm.ga) !== String(want.ga)))) return null;
     if (!gm || !gm.ps || gm.ps.length < 5) return null;
     var sd = seedOf(gm.date + gm.opp), used = {}, pk = function (list, salt) { for (var i = 0; i < list.length; i++) { var t = list[(sd + salt * 7 + i) % list.length]; if (!used[t]) { used[t] = 1; return t; } } return null; };
     var clean = gm.ga === 0, rows = gm.ps.filter(function (x) { return x.r; }).sort(function (a, b) { return b.r - a.r; });
@@ -7136,7 +7140,7 @@
   }
   // The short version for the result card: the best three and the worst one.
   function matchReviewMini(d, g) {
-    var mr = null; try { mr = matchReview(d, g.date); } catch (e) { mr = null; }
+    var mr = null; try { mr = matchReview(d, g.date, g); } catch (e) { mr = null; }
     if (!mr || mr.rows.length < 5) return '';
     var n3 = Math.min(3, Math.floor(mr.rows.length / 2)), good = mr.rows.slice(0, n3), bad = mr.rows.slice(-n3).reverse();
     var row = function (q) { return '<div><b class="g g' + q.grade.charAt(0) + '">' + q.grade + '</b><span><b>' + esc(lastName(q.x.n)) + ' <em>' + num(q.x.r, 1) + '</em></b><p>' + esc(q.line) + '</p></span></div>'; };
@@ -8374,8 +8378,8 @@
     squad.forEach(function (p) { now[cleanName(p.name)] = { a: p.apps || 0, g: p.goals || 0, s: p.assists || 0, m: p.minutes || 0, r: p.rating || 0, id: p.id, pos: posName(p.pos), age: p.age, k: !!p.keeper }; });
     if (!P.last || !P.snap) { P.last = id; P.snap = now; saveJson(perfKey(d), P); return; }
     try { var gx = (P.games || []).filter(function (x) { return x && x.id === id; })[0], fx = false;   // pr122-j: a replayed fixture takes its new score
-      if (gx && g.gf != null && g.ga != null && (String(gx.gf) !== String(g.gf) || String(gx.ga) !== String(g.ga) || gx.res !== g.res)) { gx.gf = g.gf; gx.ga = g.ga; gx.res = g.res; gx.replay = 1; fx = true; }
-      var gd = String(d.gameDate || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var lt = (P.games || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) > gd; }); if (lt.length) { P.games = P.games.filter(function (x) { return lt.indexOf(x) < 0; }); P.later = lt.concat(P.later || []).slice(0, 20); fx = true; } }
+      if (gx && g.gf != null && g.ga != null && (String(gx.gf) !== String(g.gf) || String(gx.ga) !== String(g.ga) || gx.res !== g.res)) { gx.gf = g.gf; gx.ga = g.ga; gx.res = g.res; gx.replay = 1; gx.ps = []; fx = true; }   // rb-v1: the old lines were the other play's
+      var gd = String(d.gameDate || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var lt = (P.games || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) > gd; }); if (lt.length) { P.games = P.games.filter(function (x) { return lt.indexOf(x) < 0; }); P.later = lt.concat(P.later || []).slice(0, 20); fx = true; } if (P.last && String(P.last).split('|')[0] > gd) { P.last = null; P.snap = null; fx = true; } }   // rb-v1: counted again from FM's numbers
       if (fx) saveJson(perfKey(d), P); } catch (e) { }
     if (P.last === id) { P.snap = now; saveJson(perfKey(d), P); return; }
     if (g.date && String(P.last).split('|')[0] > g.date) return; // an older read: nothing new
@@ -13894,6 +13898,46 @@
     }
     return changed;
   }
+  // rb-v1 (idle QA 12-04, 버밍엄): a match played in a play-through that was quit without saving lived on in this browser (the match
+  // record, the per-match ratings, the fan votes, the reward pack, "already shown"). After loading the save, the header said
+  // "지난 경기 노리치 1-0" for that day's match still to come, and the real match's result card and pack showed the other timeline's
+  // players. Now a kept match dated after FM's own newest played match, which FM lists as still to come (or dated after today), is
+  // dropped from every store, so the real match starts clean. Never while our match is live.
+  function rbTick(d) {
+    var gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(gd) || !d.club) return;
+    var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return;
+    var day = function (x) { return String(x || '').slice(0, 10); }, rc = (d.recent || [])[0], fl = d.lastMatch && d.lastMatch.done ? day(d.lastMatch.date) : '', last = day(rc && rc.date);
+    if (!fl) return;   // only when FM names its last played match (a read that missed it says nothing)
+    if (fl > last) last = fl;   // FM's own newest played match
+    var todo = {}; (d.next || []).forEach(function (g) { if (g && g.date && g.opp) todo[day(g.date) + '|' + cleanName(g.opp)] = 1; });
+    var stale = function (date, opp) { date = day(date); return !!date && date > last && (date > gd || !!todo[date + '|' + cleanName(opp || '')]); };
+    var S = mcStoreFresh(d), P = perfAll(d), bad = [];
+    S.list.forEach(function (r) { if (!r || !r.date) return; var mh = r.mineHome != null ? r.mineHome : r.home === d.club, opp = mh ? r.away : r.home; if (stale(r.date, opp)) bad.push({ date: day(r.date), opp: cleanName(opp), id: r.id }); });
+    (P.games || []).forEach(function (g) { if (g && g.date && stale(g.date, g.opp) && !bad.some(function (b) { return b.date === day(g.date) && b.opp === cleanName(g.opp); })) bad.push({ date: day(g.date), opp: cleanName(g.opp), id: null }); });
+    var pl = String(P.last || ''), plBad = !!pl && stale(pl.split('|')[0], pl.split('|').slice(1).join('|'));
+    if (!bad.length && !plBad) return;
+    var isBad = function (date, opp) { date = day(date); opp = cleanName(opp || ''); return bad.some(function (b) { return b.date === date && b.opp === opp; }); };
+    // match records
+    var n0 = S.list.length; S.list = S.list.filter(function (r) { var mh = r && (r.mineHome != null ? r.mineHome : r.home === d.club); return !(r && isBad(r.date, mh ? r.away : r.home)); });
+    if (S.live && bad.some(function (b) { return b.id && S.live.id === b.id; })) S.live = null;
+    saveJson(careerKey(d, 'matches'), S);
+    // per-match ratings: the snapshot after that match is dropped too (the next real match is counted from FM's numbers again)
+    var gids = (P.games || []).filter(function (g) { return g && g.id && isBad(g.date, g.opp); }).map(function (g) { return '|' + d.club + '|' + (d.season || '') + '|' + g.id; });
+    P.games = (P.games || []).filter(function (g) { return !(g && isBad(g.date, g.opp)); });
+    if (plBad || isBad(pl.split('|')[0], pl.split('|').slice(1).join('|'))) { P.last = null; P.snap = null; }
+    saveJson(perfKey(d), P);
+    // fan votes of that match
+    try { var V = votesAll(d), vc = false; Object.keys(V.mom).concat(Object.keys(V.poll)).forEach(function (k) { var q = k.split('|'); if (q[0] === d.club && isBad(q[1], q.slice(2).join('|'))) { if (V.mom[k]) delete V.mom[k]; if (V.poll[k]) delete V.poll[k]; vc = true; } }); if (vc) saveJson(votesKey(d), V); } catch (e) { }
+    // the reward pack of that match (cards keyed 'mrw|club|date|home|away|player'): gone, so the real match gets its own
+    // and the match cards of its per-match ratings (MOM, 5연승, 대승, 인폼...: keys '<kind>|club|season|date|opp[|player]')
+    try { var C = loadJson(cardsKey(d), null), ids = bad.filter(function (b) { return b.id; }).map(function (b) { return 'mrw|' + d.club + '|' + b.id; });
+      if (C && C.seen && (ids.length || gids.length)) { var hit = function (k) { k = String(k); return ids.some(function (p) { return k === p || k.indexOf(p + '|') === 0; }) || gids.some(function (p) { var i = k.indexOf(p); return i > 0 && k.indexOf('|', 0) < i + 1 && (i + p.length === k.length || k.charAt(i + p.length) === '|'); }); }, gone = {}; (C.list || []).forEach(function (c) { if (c && hit(c.k)) gone[c.k] = 1; });
+        C.list = (C.list || []).filter(function (c) { return !(c && gone[c.k]); }); C.packs = (C.packs || []).filter(function (k) { return !gone[k] && !hit(k); }); Object.keys(C.seen).forEach(function (k) { if (hit(k)) delete C.seen[k]; }); saveJson(cardsKey(d), C); } } catch (e) { }
+    // "already shown" marks of its result card
+    try { var shK = saveKey(d, 'mshown'), shL = loadJson(shK, []) || [], sh2 = shL.filter(function (x) { var q = String(x).split('|'); return !isBad(q[0], q[1]); }); if (sh2.length !== shL.length) saveJson(shK, sh2);
+      var lk = saveKey(d, 'lastmatch'), ls = loadJson(lk, null); if (ls) { var q2 = String(ls).split('|'); if (isBad(q2[0], q2[1])) saveJson(lk, rc ? rc.date + '|' + rc.opp + '|' + rc.gf + '-' + rc.ga : null); } } catch (e) { }
+    diagNote('rb: unsaved play-through matches dropped: ' + bad.map(function (b) { return b.date + ' ' + b.opp; }).join(', '));
+  }
   function mcTick(d) {
     try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && lm0.live && d.club && lm0.home && lm0.away && lm0.home !== d.club && lm0.away !== d.club && Date.now() - (state.staleAsk || 0) > 30000) { state.staleAsk = Date.now(); api('/api/refresh', { method: 'POST' }).catch(function () { }); } } catch (e) { }
     var S = mcStoreFresh(d), ch = false, lm = d.liveMatch && d.liveMatch.match;   // mc-cache-v1: the writer gets its own copy
@@ -13936,7 +13980,7 @@
       if (L.ev.length > 60) L.ev = L.ev.slice(-60);
     }
     var fm = d.lastMatch;
-    if (fm && fm.done && fm.home && fm.away && (fm.hStats || fm.aStats || fm.hMen || fm.aMen)) {
+    if (fm && fm.done && fm.home && fm.away && ((fm.hStats && fm.aStats) || ((fm.hMen || []).length && (fm.aMen || []).length))) {   // rb-v1: both sides, never a half read
       var fid = mcId(fm); try { if (state.mcMenKeep && state.mcMenKeep.id === fid) mcMenKeep(fm); } catch (e0) { }
       // The same fixture played again (an earlier save was loaded): the report follows the game, no second reward card.
       var rp = S.list.filter(function (r) { return r.id === fid; })[0];
@@ -13959,7 +14003,9 @@
           if (!old.hStats && fm.hStats) { old.hStats = fm.hStats; ch = true; }
           if (!old.aStats && fm.aStats) { old.aStats = fm.aStats; ch = true; }
           if ((fm.hMen || []).length > (old.hMen || []).length) { old.hMen = fm.hMen.slice(0, 20); ch = true; }
+          var ourN = ((old.mineHome ? old.hMen : old.aMen) || []).length;   // rb-v1
           if ((fm.aMen || []).length > (old.aMen || []).length) { old.aMen = fm.aMen.slice(0, 20); ch = true; }
+          if (!ourN && ((old.mineHome ? old.hMen : old.aMen) || []).length) { try { if (mrGive(d, old)) packQueue(state.data || d); } catch (e1) { diagNote('mr ' + e1); } }   // rb-v1: the pack waits for our players
         }
       }
       if (S.live && S.live.id === fid && !(lm && lm.live)) { try { var lp = S.live.pts[S.live.pts.length - 1], r0 = S.list.filter(function (r) { return r.id === fid; })[0]; if (lp && lp.t >= 85 && r0 && (String(r0.hs) !== String(lp.hs) || String(r0['as']) !== String(lp['as']))) { r0.hs = lp.hs; r0['as'] = lp['as']; r0.pts = S.live.pts; r0.ev = S.live.ev; r0.scorers = null; r0.liveOnly = 1; } } catch (e2) { } S.live = null; ch = true; }   // pr119-b: the game's report was the earlier play
@@ -14106,7 +14152,8 @@
     // come from the game's own line-up slots (d.lineup, the same source as the dashboard formation); a sub takes the
     // slot of the player who went off. Rows run GK (left) → attack (right), the team's left side on top.
     var by = {}; (d.squad || []).forEach(function (p) { by[cleanName(p.name)] = p; });
-    var men = ((mineHome ? m.hMen : m.aMen) || []).filter(function (p) { return p && !(p.off != null && !isNaN(p.off)); }).slice(0, 11);
+    var all9 = (mineHome ? m.hMen : m.aMen) || []; try { mcMarkMt(all9); } catch (e) { }   // rb-v1: the subs the match list shows (FM's on-pitch list, or a man on in the same minute)
+    var men = all9.filter(function (p) { return p && !p.gone && p._mtOff !== true && !(p.off != null && !isNaN(p.off)); }).slice(0, 11);
     if (men.length < 7) return '';
     var on = {}; men.forEach(function (p) { on[cleanName(p.name)] = p; });
     var used = {}, items = [];
@@ -14518,6 +14565,8 @@
       var p = starters.filter(function (s) { return !s._mtOff && mt(s) === f.v; })[0];
       if (p) { p._mtOff = true; f.q._for = p; free.splice(free.indexOf(f), 1); }
     });
+    // rb-v1: FM's on-pitch list says he is no longer on (C# 'gone'): off, whatever the minutes say.
+    starters.forEach(function (p) { if (p.gone !== true || p._mtOff) return; p._mtOff = true; var v = mt(p), k = v != null ? best(p, v) : -1; if (k >= 0) { free[k].q._for = p; free.splice(k, 1); } });
     starters.forEach(function (p) {
       if (p._mtOff || p.red) return;
       var named = inj[cleanName(p.name)] || inj[lastName(cleanName(p.name))];
@@ -17233,7 +17282,7 @@
       var c = cardGive(d, S, e.q, t, key + '|' + cleanName(e.m.name), vs + ' · ' + MR_ROLE_KO[e.role] + ' 야고비 점수 ' + num(e.s, 1) + (e.why.length ? ' · ' + e.why.join(' · ') : ''), { mr: 1, cp: kind, ms: e.s, mwhy: e.why.join(' · '), mvs: vs });
       if (c) { made.push(c); B[e.line] = (B[e.line] || 0) + 1; B.n = (B.n || 0) + 1; } return c;
     };
-    if (!T.length) { saveJson(cardsKey(d), S); return null; }
+    if (!T.length) { delete S.seen[key]; return null; }   // rb-v1: no players of ours yet (a half read): the pack waits for them
     if (res === 'L') { if (T[0].s >= 8.5) give(T[0], 'shine'); }
     else {
       // 1) which line: the season's 40/30/30, pulled toward the line that is behind and the one that played best.
