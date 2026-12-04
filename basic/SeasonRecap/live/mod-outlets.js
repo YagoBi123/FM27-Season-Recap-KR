@@ -54,8 +54,11 @@
       f.att = rec.att || null; f.potm = rec.potm || null;
       // "김민수 23, 박지훈 58; Son 40" → our scorers with minutes
       try { var sc = String(rec.scorers || '').split(';'), side = (mh ? sc[0] : sc[1]) || '', oside = (mh ? sc[1] : sc[0]) || '';
-        var parse = function (s) { return s.split(',').map(function (x) { var m = String(x).trim().match(/^(.*?)\s+(\d+)(?:\+\d+)?'?\s*(\(.*\))?$/); return m ? { n: m[1].trim(), m: +m[2] } : null; }).filter(function (x) { return x && x.n; }); };
+        var parse = function (s) { var out = [], last = null; s.split(',').forEach(function (x) { x = String(x).trim(); if (!x) return; var m = x.match(/^(.*?)\s*(\d+)\s*['′]?\s*(?:\+\s*(\d+)\s*['′]?)?\s*(\(.*\))?$/), nm = m ? m[1].trim() : ''; if (m && nm) { last = nm; out.push({ n: nm, m: +m[2], x: m[3] ? +m[3] : 0 }); } else if (m && last) out.push({ n: last, m: +m[2], x: m[3] ? +m[3] : 0 }); else if (!m && !/\d/.test(x)) { last = x; out.push({ n: x, m: null, x: 0 }); } }); return out; }; // "Wood 17', 48'" · "Kim 90+4'" · "Lee 23 (pen)"
         f.sc = parse(side); f.osc = parse(oside); } catch (e) { f.sc = []; f.osc = []; }
+      try { // a replayed match can leave scorers on the wrong side: put each one with the team he played for
+        var ours = {}; ((mh ? rec.hMen : rec.aMen) || []).concat(d.squad || []).forEach(function (p) { if (p && p.name) ours[sur(Y.cleanName(p.name))] = 1; });
+        if (Object.keys(ours).length > 5) { var mv = f.osc.filter(function (x) { return ours[sur(x.n)]; }); if (mv.length) { f.osc = f.osc.filter(function (x) { return !ours[sur(x.n)]; }); f.sc = f.sc.concat(mv); } var bk = f.sc.filter(function (x) { return !ours[sur(x.n)]; }); if (bk.length && ((mh ? rec.hMen : rec.aMen) || []).length) { f.sc = f.sc.filter(function (x) { return ours[sur(x.n)]; }); f.osc = f.osc.concat(bk); } } } catch (e) { }
     } else { f.st = {}; f.men = []; f.omen = []; f.sc = []; f.osc = []; }
     // ratings with a line each (the paper's back page uses the same)
     var mr = null; try { mr = Y.matchReview(d, f.date, { opp: f.opp, gf: f.gf, ga: f.ga }); } catch (e) { mr = null; }
@@ -395,10 +398,10 @@
     if (f._gl) return f._gl;
     var pick = function (l, n) { l = l.slice(); if (l.length <= n) return l; var w = l.filter(function (x) { return x.m != null; }); return (w.length >= n ? w : w.concat(l.filter(function (x) { return x.m == null; }))).slice(0, n); };
     var sc = pick(f.sc, f.gf), osc = pick(f.osc, f.ga), ok = sc.length === f.gf && osc.length === f.ga && sc.concat(osc).every(function (x) { return x.m != null; });
-    var ev = sc.map(function (s) { return { us: 1, n: s.n, m: s.m }; }).concat(osc.map(function (s) { return { us: 0, n: s.n, m: s.m }; }));
+    var ev = sc.map(function (s) { return { us: 1, n: s.n, m: s.m, x: s.x || 0 }; }).concat(osc.map(function (s) { return { us: 0, n: s.n, m: s.m, x: s.x || 0 }; }));
     if (!ok) ev = ev.filter(function (e) { return e.m != null || e.us; }); // a mixed-up record (replayed match…): keep what we can trust, no running score
-    ev.sort(function (a, b) { return (a.m == null ? 999 : a.m) - (b.m == null ? 999 : b.m); });
-    var u = 0, t = 0; ev.forEach(function (e) { if (e.us) u++; else t++; e.s = ok ? u + '-' + t : ''; }); ev.ok = ok; return (f._gl = ev);
+    ev.sort(function (a, b) { return (a.m == null ? 999 : a.m + a.x / 100) - (b.m == null ? 999 : b.m + b.x / 100); });
+    var u = 0, t = 0; ev.forEach(function (e) { if (e.us) u++; else t++; e.s = ok ? u + '-' + t : ''; if (e.m != null && e.x) e.m = e.m + '+' + e.x; }); ev.ok = ok; return (f._gl = ev);
   }
   function menOf(f) { return (f.men || []).filter(function (m) { return m && m.name; }); }
   function sq(f) { return (f.d.squad || []).filter(function (p) { return p && p.name; }); }
@@ -681,7 +684,7 @@
     var pk = picker(f, 'terrace2'), ev = goalsLine(f), cl = shortClub(f.club), crowd = f.d.crowd || {}, fan = f.d.fans || {};
     var log = [[f.home ? '오후 1:00' : '오전 9:30', f.home ? '경기장 앞 펍에 모였다. ' + pk(['오늘은 이긴다는 사람이 셋, 모르겠다는 사람이 둘.', '누군가 행운의 목도리를 두고 와서 분위기가 잠깐 싸해졌다.', '킥오프 두 시간 전인데 이미 노래가 시작됐다.']) : '원정 버스 출발. ' + pk(['뒷자리에서 벌써 응원가가 나온다.', '간식 봉지가 다섯 개째 열렸다.', '기사님이 우리 노래를 따라 부르기 시작했다.'])],
       ['킥오프', pk(['스탠드가 꽉 찼다.', '목이 벌써 아프다.', '오늘따라 잔디가 초록색이다(원래 초록색이다).'])]];
-    ev.forEach(function (e) { log.push([(e.m != null ? e.m + '분' : '그리고'), e.us ? sur(e.n) + '! ' + pk(['옆 사람이랑 안았다. 모르는 사람이다.', '맥주가 하늘로 날아갔다(내 거였다).', '목소리가 사라졌다.', '스탠드 전체가 흔들렸다.']) + (e.s ? ' (' + e.s + ')' : '') : f.opp + ' 골. ' + pk(['잠깐 조용해졌다.', '누군가 한숨을 크게 쉬었다.', '괜찮다, 아직 시간 있다.']) + ' (' + e.s + ')']); });
+    ev.forEach(function (e) { log.push([(e.m != null ? e.m + '분' : '그리고'), e.us ? sur(e.n) + '! ' + pk(['옆 사람이랑 안았다. 모르는 사람이다.', '맥주가 하늘로 날아갔다(내 거였다).', '목소리가 사라졌다.', '스탠드 전체가 흔들렸다.']) + (e.s ? ' (' + e.s + ')' : '') : f.opp + ' 골. ' + pk(['잠깐 조용해졌다.', '누군가 한숨을 크게 쉬었다.', '괜찮다, 아직 시간 있다.']) + (e.s ? ' (' + e.s + ')' : '')]); });
     log.push(['종료 휘슬', f.res === 'W' ? pk(['다 같이 끝까지 남아서 박수.', '오늘 집에 가는 길은 짧을 것 같다.']) : f.res === 'L' ? pk(['그래도 박수는 쳤다.', '조용히 목도리를 풀었다.']) : pk(['애매한 박수.', '반쯤 웃으면서 나왔다.'])]);
     return wrapIn('terrace', f, '<div class="ol-tpt"><b>' + (f.home ? '홈경기 일기' : '원정 일기') + '</b><span>' + scoreLine(f) + '</span></div>'
       + '<div class="ol-tlog">' + log.map(function (x) { return '<div><em>' + esc(x[0]) + '</em><p>' + esc(x[1]) + '</p></div>'; }).join('') + '</div>'
