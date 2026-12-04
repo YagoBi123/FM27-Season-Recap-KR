@@ -307,7 +307,7 @@
     var after = document.getElementById('yb-wrap'), anchor = after && after.parentNode === v ? after.nextSibling : v.firstChild;
     if (el.parentNode !== v || (after && after.parentNode === v && after.nextSibling !== el && !(el.previousSibling && el.previousSibling.id === 'yb-wrap'))) v.insertBefore(el, anchor);
     if (force || el._h !== h) { el.innerHTML = h; el._h = h; }
-    if (!topObs) { topObs = new MutationObserver(function () { var e2 = document.getElementById('yq-top'); if (!e2 || e2.parentNode !== v) { topObs.disconnect(); topPaint(true); topObs.observe(v, { childList: true }); } }); topObs.observe(v, { childList: true }); }
+    if (!topObs) { topObs = new MutationObserver(function () { if (live()) return; var e2 = document.getElementById('yq-top'); if (!e2 || e2.parentNode !== v) { topObs.disconnect(); topPaint(true); topObs.observe(v, { childList: true }); } }); topObs.observe(v, { childList: true }); }
   }
 
   // ══ clicks · keys ══════════════════════════════════════════
@@ -362,6 +362,7 @@
     return [{ g: '바로 하기', icon: '🔔', t: '알림함 열기', s: '지나간 알림 · 비서 말 · 지난 경기 브리핑', k: '알림 알림함 토스트 지난 소식', go: function () { setTimeout(function () { alToggle(true); }, 30); } },
       { g: '바로 하기', icon: '📌', t: '대시보드 고정 카드 고르기', s: '자주 보는 숫자 4개를 맨 위에', k: '고정 핀 내 카드 대시보드', go: function () { Y.navGo('now'); setTimeout(function () { var b = document.querySelector('[data-yqpick]'); if (b) b.click(); }, 120); } },
       { g: '바로 하기', icon: '🌙', t: '오늘 한 판 요약 보기', s: '이번에 켠 뒤로 바뀐 것', k: '오늘 요약 세션 한판 정리', go: function () { if (Q.d) sessOpen(Q.d, ''); } },
+      { g: '바로 하기', icon: '📋', t: '패치 노트 보기', s: '이번 버전에서 바뀐 것', k: '패치 노트 업데이트 바뀐 것 새 기능', go: function () { var b = document.getElementById('wnBtn'); if (b) b.click(); } },
       { g: '바로 하기', icon: '◀', t: '뒤로 가기 (Alt+←)', s: '방금 본 화면으로', k: '뒤로 이전 화면 back', go: function () { nvGo(NV.i - 1); } }];
   }); }
 
@@ -395,7 +396,7 @@
       + '.yq-fs{display:flex;gap:3px}.yq-f{font-style:normal;font-size:10.5px;font-weight:800;width:20px;height:18px;border-radius:4px;display:grid;place-items:center;color:#06110b;background:#8a93a0}.yq-f.W{background:var(--ok)}.yq-f.L{background:var(--bad);color:#fff}'
       + '.yq-pl{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.yq-pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-pl em{font-style:normal;color:var(--faint);margin-right:6px;font-size:11.5px}'
       + '.yq-pe{color:var(--faint);font-size:12px}.yq-pnew{border-style:dashed;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px;background:none}.yq-pnew small{display:block;font-size:11px;color:var(--faint)}'
-      + '.yq-pins0 .yq-add{width:100%;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12.5px;text-align:left;cursor:pointer}.yq-pins0 .yq-add small{color:var(--faint);margin-left:6px}.yq-pins0 .yq-add:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.6)}'
+      + '.yq-pins0 .yq-add{width:100%;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12.5px;text-align:left;cursor:pointer}.yq-pins0 .yq-add small{color:var(--faint);margin-left:6px;font-size:11.5px}.yq-pins0 .yq-add:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.6)}'
       + '.yq-pick{width:min(560px,calc(100vw - 20px))}.yq-pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.yq-pko{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:9px;padding:7px 9px;text-align:left;cursor:pointer;min-width:0}.yq-pko.on{border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.1)}'
       + '.yq-pko i{font-style:normal;font-size:16px}.yq-pko span{display:flex;flex-direction:column;min-width:0;flex:1}.yq-pko b{font-size:12.5px}.yq-pko small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-pko em{font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}'
       + '.yq-modal{position:fixed;inset:0;z-index:9100;background:rgba(3,5,9,.72);display:flex;align-items:center;justify-content:center;padding:16px}'
@@ -408,6 +409,7 @@
       + '.yq-add2{display:flex;gap:6px;margin-top:8px}.yq-add2 input{flex:1;min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:6px 9px;font-size:12.5px}.yq-add2 button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:0 12px;font-size:12.5px;cursor:pointer}'
       + '.yq-say{border:1px solid rgba(var(--acc-rgb),.35);background:rgba(var(--acc-rgb),.07);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5}.yq-say b{color:var(--acc);margin-right:4px}.yq-ck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:9px}'
       + '@media (max-width:1760px){.yq-bell span{display:none}.yq-nav button{width:26px}}'
+      + '@media (max-width:1880px){.top .verpill.wnbtn{display:none}}'
       + '@media (max-width:1180px){.yq-pg{grid-template-columns:repeat(2,minmax(0,1fr))}.yq-g2,.yq-kp{grid-template-columns:1fr 1fr}}'
       + '@media (max-width:760px){.yq-g2{grid-template-columns:1fr}}';
     document.head.appendChild(c);
