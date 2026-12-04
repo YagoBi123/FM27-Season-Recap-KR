@@ -69,7 +69,8 @@
     var them = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return p && p.name; });
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0;
     var S = (Y.state && Y.state.mcS) || null, L = S && S.live && S.live.id === mid(m) ? S.live : { pts: [], ev: [] };
-    return { d: d, m: m, mh: mh, on: on, bench: c ? c.bench : [], c: c, them: them, us: us, ts: ts, L: L,
+    var ourRed = men.filter(function (p) { return p.red; }).length, oppRed = them.filter(function (p) { return p.red; }).length;   // qa522v-v1
+    return { d: d, m: m, mh: mh, on: on, bench: c ? c.bench : [], c: c, them: them, us: us, ts: ts, L: L, ourRed: ourRed, oppRed: oppRed, man: oppRed - ourRed,
       ux: st(m, mh, 'ExpectedGoals'), tx: st(m, !mh, 'ExpectedGoals'), ush: st(m, mh, 'TotalShots'), tsh: st(m, !mh, 'TotalShots'),
       uso: st(m, mh, 'ShotsOnTarget'), tso: st(m, !mh, 'ShotsOnTarget'), po: st(m, mh, 'TotalPossession'), pass: st(m, mh, 'PassCompletionPercentage'),
       ourName: mh ? m.home : m.away, oppName: mh ? m.away : m.home, ourLogo: mh ? m.homeLogo : m.awayLogo, oppLogo: mh ? m.awayLogo : m.homeLogo };
@@ -360,20 +361,23 @@
   // ── tactics (shown as chips; applied by hand in FM until the signal is confirmed) ──
   function tweaks(C) {
     var s = sit(C), out = [];
-    if (s === 'lead') out.push(['lock', '🔒 잠그기', 1], ['breath', '😮‍💨 숨 고르기'], ['patience', '🐢 인내심 있게']);
+    // qa522v-v1: a man up / a man down changes the picks
+    if (!H.pre && C.man > 0) out.push.apply(out, s === 'lead' ? [['patience', '🐢 인내심 있게', 1], ['width', '↔️ 폭 넓히기'], ['lock', '🔒 잠그기']] : s === 'behind' ? [['width', '↔️ 폭 넓히기', 1], ['urgency', '⚡ 더 급하게'], ['sink', '🚀 총공세']] : [['width', '↔️ 폭 넓히기', 1], ['something', '✨ 뭔가 만들어 봐'], ['patience', '🐢 인내심 있게']]);
+    else if (!H.pre && C.man < 0) out.push.apply(out, s === 'lead' ? [['lock', '🔒 잠그기', 1], ['breath', '😮‍💨 숨 고르기'], ['patience', '🐢 인내심 있게']] : s === 'behind' ? [['urgency', '⚡ 더 급하게', 1], ['patience', '🐢 인내심 있게'], ['width', '↔️ 폭 넓히기']] : [['breath', '😮‍💨 숨 고르기', 1], ['patience', '🐢 인내심 있게'], ['lock', '🔒 잠그기']]);
+    else if (s === 'lead') out.push(['lock', '🔒 잠그기', 1], ['breath', '😮‍💨 숨 고르기'], ['patience', '🐢 인내심 있게']);
     else if (s === 'behind') out.push(['urgency', '⚡ 더 급하게', 1], ['width', '↔️ 폭 넓히기'], ['press', '🔥 강하게 압박'], ['sink', '🚀 총공세']);
     else out.push(['something', '✨ 뭔가 만들어 봐', 1], ['width', '↔️ 폭 넓히기'], ['patience', '🐢 인내심 있게'], ['press', '🔥 강하게 압박']);
     C.on.filter(function (p) { return p.yellow; }).slice(0, 2).forEach(function (p) { out.push(['ease:' + p.name, '🧯 ' + last(p.name) + ' 태클 자제', /^(CB|LB|RB|CDM)$/.test(p.pos) ? 1 : 0]); });
     return out;
   }
   function oppOutlook(C) {
-    var t = C.them.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
-    var sh = C.them.filter(function (p) { return p.shots; }).sort(function (a, b) { return b.shots - a.shots; })[0];
+    var t = C.them.filter(function (p) { return p.rating != null && !p.red; }).sort(function (a, b) { return b.rating - a.rating; })[0];
+    var sh = C.them.filter(function (p) { return p.shots && !p.red; }).sort(function (a, b) { return b.shots - a.shots; })[0];
     var bits = [];
     if (C.tx != null && C.ux != null) bits.push(C.tx > C.ux ? '찬스 질은 상대가 더 좋았어요 (xG ' + C.tx.toFixed(2) + ')' : '상대 찬스는 많지 않았어요 (xG ' + C.tx.toFixed(2) + ')');
     if (t) bits.push('가장 위협적인 선수는 <b>' + esc(last(cleanName(t.name))) + '</b> (평점 ' + (+t.rating).toFixed(1) + (sh && sh.name === t.name ? ', 슈팅 ' + sh.shots : '') + ')');
     else if (sh) bits.push('슈팅이 가장 많은 선수는 <b>' + esc(last(cleanName(sh.name))) + '</b> (' + sh.shots + '번)');
-    var s = sit(C); bits.push(s === 'lead' ? '뒤지고 있는 상대는 후반에 라인을 올릴 가능성이 높아요' : s === 'behind' ? '앞선 상대는 내려앉을 가능성이 높아요. 측면과 세트피스가 열쇠' : '후반 15분이 승부처예요');
+    var s = sit(C); if (C.man > 0) bits.push('상대는 ' + (11 - C.oppRed) + '명이라 ' + (s === 'behind' ? '앞선 점수를 지키려 깊이 내려앉을 거예요. 폭을 넓혀 공간을 만들고 체력을 빼요' : '무리하게 나오기 어려워요. 공을 오래 돌려 체력을 빼면 후반 막판에 공간이 열려요')); else if (C.man < 0) bits.push('한 명 많은 상대는 점유를 늘리며 밀고 올 거예요. 간격을 좁히고 역습 한 번을 노려요'); else bits.push(s === 'lead' ? '뒤지고 있는 상대는 후반에 라인을 올릴 가능성이 높아요' : s === 'behind' ? '앞선 상대는 내려앉을 가능성이 높아요. 측면과 세트피스가 열쇠' : '후반 15분이 승부처예요');   // qa522v-v1
     return bits;
   }
 
@@ -531,6 +535,7 @@
     var why = [], nPer = Object.keys(P.rec).length;
     if (H.pre) { var tp0 = tablePos(C); why.push(tp0.us != null && tp0.them != null ? '우리 ' + tp0.us + '위, ' + (C.oppName || '상대') + ' ' + tp0.them + '위예요' : '경기 전이에요'); why.push(sit(C) === 'lead' ? '우리가 유리한 경기라 방심이 제일 위험해요' : sit(C) === 'behind' ? '어려운 상대라 부담을 덜어 주는 게 좋아요' : '팽팽한 경기예요'); }
     else why.push(sit(C) === 'lead' ? '이기고 있어요' : sit(C) === 'behind' ? '지고 있어요' : '비기고 있어요');
+    if (!H.pre && C.man > 0) why.push('상대가 ' + (11 - C.oppRed) + '명이에요 · 수적 우세'); else if (!H.pre && C.man < 0) why.push('우리가 ' + (11 - C.ourRed) + '명으로 싸워요 · 수적 열세');   // qa522v-v1
     if (spells.length) why.push(spells.slice(0, 2).join(', ') + '에 밀렸어요');
     if (C.ux != null && C.tx != null) why.push(C.ux >= C.tx ? '찬스는 우리가 더 좋았어요' : '찬스는 상대가 더 좋았어요');
     var perTxt = Object.keys(P.rec).slice(0, 3).map(function (n) { return '<b>' + esc(last(n)) + '</b>은 ' + tone(P.rec[n])[2] + ' (' + esc(P.why[n]) + ')'; }).join(', ');
