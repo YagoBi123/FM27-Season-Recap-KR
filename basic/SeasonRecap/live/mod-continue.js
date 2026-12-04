@@ -173,7 +173,7 @@
     var nx = next(d), dd = nx ? days(gd0, nx.date) : null, t = cfg().target;
     var lbl = t === 'eve' ? '🌙 경기 전날' : '⏩ 경기 날', sub = nx && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';
     setHtml(box, '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>'
-      + (nx ? '<button type="button" class="yct-run' + (fmOn() ? ' fmw' : '') + '" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요' + (fmOn() ? '\n⚠️ ' + FM_TIP : '')) + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
+      + (nx ? '<button type="button" class="yct-run' + (fmOn() ? ' fmw' : '') + '" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. ' + (cfg().quiet ? '소식은 모아 두고 FM이 답을 기다릴 때만 멈춰요' : '우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요') + (fmOn() ? '\n⚠️ ' + FM_TIP : '')) + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
   }
   function onClick(e) {
     var b = e.target.closest('[data-yct]'); if (!b) return;
