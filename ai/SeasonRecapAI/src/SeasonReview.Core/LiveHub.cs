@@ -846,6 +846,10 @@ namespace SeasonReview
             /// <summary>v5.19: the scout's one-line verdict as the game words it (shown only), and whether a scout is on him now.</summary>
             public string rec;
             public bool? onIt;
+            /// <summary>next major ★ 팔로우: injured now, the injury in the game's words, and the days until he is back (visible values).</summary>
+            public bool? inj;
+            public string injText;
+            public int? injDays;
             /// <summary>v5.19.2: one of the scouts' recruitment-focus recommendations.</summary>
             public bool? focus;
             public int? ovr;
@@ -1700,6 +1704,7 @@ namespace SeasonReview
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
+                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays,
             };
         }
 

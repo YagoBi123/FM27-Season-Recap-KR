@@ -20,7 +20,7 @@
   var DEX_SKIP = { title: 1, engr: 1, gear: 1, boost: 1 };
   var DEX_NAME = { sbst: '방송국 사장', sb: '스코어보드 장인', goal: '세리머니 장인', chat: '채팅방 방장', nick: '닉네임 디자이너', alert: '후원 알림 장인', emote: '이모티콘 부자', mascot: '마스코트 부자', entry: '입장 연출가', flag: '깃발 수집가', horn: '응원단장', pitch: '그라운드 키퍼', bg: '배경 수집가', rt: '평점표 장인', crown: '왕관 수집가', flow: '흐름 그래프 장인', mom: 'MOM 연출가', q15: '15분 장인', bmi: '더비 연출가', cap: '자막 장인', frame: '액자 수집가', voice: '말투 수집가', speech: '연설가', gpack: '골 대사 장인', dth: '인테리어 감독', ltb: '순위표 장인', cframe: '카드 액자 장인', dbg: '덱 장인' };
   var DEX_STEP = [[25, 'dx25', '수집가 · 동', '🥉'], [50, 'dx50', '수집가 · 은', '🥈'], [75, 'dx75', '수집가 · 금', '🥇'], [100, 'dx100', '야고비 큐레이터', '👑']];
-  function dexCats() { return X.SHOP.filter(function (g) { return !DEX_SKIP[g.cat] && g.items.some(function (it) { return it[2] > 0; }); }); }
+  function dexCats() { return X.SHOP.filter(function (g) { return !DEX_SKIP[g.cat] && !(X.hide && X.hide[g.cat]) && g.items.some(function (it) { return it[2] > 0; }); }); }
   function dexTier(g) { var mx = 0; g.items.forEach(function (it) { mx = Math.max(mx, it[2] || 0); }); var t = X.tier(mx)[1]; return t === 'm' ? 'lg' : t === 'l' ? 'gd' : t === 'e' || t === 'r' ? 'sv' : 'br'; }
   (function () { var tg = X.cat('title'); if (!tg) return; var add = function (id, nm, ic, req) { if (!X.item('title', id)) tg.items.push([id, nm, 0, ic, req]); };
     dexCats().forEach(function (g) { add('dx_' + g.cat, DEX_NAME[g.cat] || g.name.replace(/^\S+\s/, '') + ' 컬렉터', { br: '🟫', sv: '⬜', gd: '🟨', lg: '🎀' }[dexTier(g)], 'dex:' + g.cat); });
@@ -90,7 +90,7 @@
   }
 
   // ══ 📖 도감 ══════════════════════════════════════════════
-  function dexCount(g) { var tot = 0, own = 0; g.items.forEach(function (it) { if (!(it[2] > 0)) return; tot++; if (X.own(g.cat, it[0])) own++; }); return [own, tot]; }
+  function dexCount(g) { var tot = 0, own = 0; g.items.forEach(function (it) { if (!(it[2] > 0)) return; var mine = X.own(g.cat, it[0]); if (!mine && X.hideIt && X.hideIt[g.cat + '.' + it[0]]) return; tot++; if (X.own(g.cat, it[0])) own++; }); return [own, tot]; }
   function dexAll() { var o = 0, t = 0; dexCats().forEach(function (g) { var k = dexCount(g); o += k[0]; t += k[1]; }); return [o, t]; }
   function dexGive() {   // give the titles that were earned (tick); a toast for each new one
     var s = S(); if (!s) return; s.dex = s.dex || {}; var A = dexAll(), pc = A[1] ? A[0] / A[1] * 100 : 0, changed = false;

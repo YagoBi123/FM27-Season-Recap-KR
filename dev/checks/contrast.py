@@ -24,22 +24,23 @@ JS = r"""
   while ((n = walker.nextNode())) {
     const t = n.textContent.trim(); if (t.length < 2) continue;
     const el = n.parentElement; if (!el || el.closest('svg, script, style, [hidden], option, .ycard, .pitch, .sr-pitch, .mu-pitch, .spitch')) continue;
-    const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue; if (el.closest('.initials,.rc-face')) continue;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.5) continue;
-    let fg = parse(cs.color); if (!fg) continue;
+    let fg = parse(cs.color); if (!fg) continue; let op=1; for(let e=el;e&&e!==document.body;e=e.parentElement){op*=+getComputedStyle(e).opacity;} fg[3]*=op; if (op<0.2) continue;
     const bg = bgOf(el); fg = over(fg, bg);
     const L1 = lum(fg), L2 = lum(bg), c = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
-    if (c < minC) { let sel = el.tagName.toLowerCase() + (el.className && el.className.baseVal === undefined ? '.' + String(el.className).trim().split(/\s+/).join('.') : ''); const pa = el.parentElement; sel = (pa ? pa.tagName.toLowerCase() + (pa.className && typeof pa.className === 'string' ? '.' + pa.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' > ' : '') + sel; out.push([sel, c.toFixed(2), t.slice(0, 18)]); }
+    if (c < minC) { let sel = el.tagName.toLowerCase() + (el.className && el.className.baseVal === undefined ? '.' + String(el.className).trim().split(/\s+/).join('.') : ''); const pa = el.parentElement; sel = (pa ? pa.tagName.toLowerCase() + (pa.className && typeof pa.className === 'string' ? '.' + pa.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' > ' : '') + sel; out.push([sel+' '+cs.fontSize+(op<1?' op'+op.toFixed(2):''), c.toFixed(2), t.slice(0, 18)]); }
   }
   return out;
 }
 """
 themes = sys.argv[1].split(',') if len(sys.argv) > 1 else ['dark', 'black', 'light']
 minC = float(sys.argv[2]) if len(sys.argv) > 2 else 3.0
-views = ['now','predict','squad','stats','records','market','ach','story','diary','trophy','youth','cards','fans','club','desk']
+views = ['now','game','matches','predict','squad','desk','training','youth','scout','market','story','fans','diary','stats','trophy','recap','ach','cards','deck']
 openers = [('[data-sropen=live]','story'), ('#notiBtn',None), ('#backupBtn',None), ('#diagBtn',None)]
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    import os
+    b = p.chromium.launch(executable_path=os.environ.get('YAGOBI_CHROME', '/opt/pw-browsers/chromium'), args=['--headless=new', '--no-sandbox'])
     for th in themes:
         pg = b.new_page(viewport={'width':1440,'height':950}); errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -52,15 +53,15 @@ with sync_playwright() as p:
             for sel, c, t in pg.evaluate(JS, minC):
                 found.setdefault(sel, [where, c, t, 0]); found[sel][3] += 1
         for v in views:
-            pg.evaluate("v=>document.querySelector('.sub[data-view='+v+']').click()", v); pg.wait_for_timeout(350); scan(v)
+            pg.evaluate("v=>{var b=document.querySelector('[data-view='+v+']');b&&b.click()}", v); pg.wait_for_timeout(450); scan(v)
             if v == 'cards':
-                for t in ['special','players','dex']: pg.evaluate("t=>document.querySelector('[data-cdtab='+t+']').click()", t); pg.wait_for_timeout(250); scan('cards-'+t)
+                for t in ['special','players','dex']: pg.evaluate("t=>{var q=document.querySelector('[data-cdtab='+t+']');q&&q.click()}", t); pg.wait_for_timeout(250); scan('cards-'+t)
             if v == 'desk':
-                for t in ['alert','value','mins','ledger','loan']: pg.evaluate("t=>document.querySelector('[data-dktab='+t+']').click()", t); pg.wait_for_timeout(250); scan('desk-'+t)
+                for t in ['alert','value','mins','ledger','loan']: pg.evaluate("t=>{var q=document.querySelector('[data-dktab='+t+']');q&&q.click()}", t); pg.wait_for_timeout(250); scan('desk-'+t)
             if v == 'club':
-                for t in ['press','shirts']: pg.evaluate("t=>document.querySelector('[data-chtab='+t+']').click()", t); pg.wait_for_timeout(250); scan('club-'+t)
+                for t in ['press','shirts']: pg.evaluate("t=>{var q=document.querySelector('[data-chtab='+t+']');q&&q.click()}", t); pg.wait_for_timeout(250); scan('club-'+t)
             if v == 'youth':
-                for t in pg.evaluate("[...document.querySelectorAll('[data-ytab]')].map(x=>x.getAttribute('data-ytab'))"): pg.evaluate("t=>document.querySelector('[data-ytab='+t+']').click()", t); pg.wait_for_timeout(250); scan('youth-'+t)
+                for t in pg.evaluate("[...document.querySelectorAll('[data-ytab]')].map(x=>x.getAttribute('data-ytab'))"): pg.evaluate("t=>{var q=document.querySelector('[data-ytab='+t+']');q&&q.click()}", t); pg.wait_for_timeout(250); scan('youth-'+t)
         for op, v in openers:
             if v: pg.evaluate("v=>document.querySelector('.sub[data-view='+v+']').click()", v); pg.wait_for_timeout(300)
             if not pg.locator(op).count(): continue
