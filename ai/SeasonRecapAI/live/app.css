@@ -10486,3 +10486,5 @@ html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="ligh
 /* next major: 상대 전적 table — .h2h (the flex row of the next-match card) was also turning the table into a flex box */
 table.h2h { display: table; width: 100%; margin-top: 4px; }
 table.h2h tr.in-opp { cursor: pointer; } table.h2h tr.in-opp:hover td:first-child b { text-decoration: underline; }
+/* qa522c-v1: 비서 strip lines no longer cross-fade on top of each other: the old one leaves first */
+.cs-line { transition: opacity .2s, transform .2s; } .cs-line.on { transition: opacity .35s .22s, transform .35s .22s; }
