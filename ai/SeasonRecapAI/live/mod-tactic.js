@@ -148,9 +148,12 @@
     var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {};
     if (!s.cur || !FORMS[s.cur.form] || !STYLES[s.cur.st]) { var f = formOf(d); s.cur = f === '4-3-3' ? mineB() : f === '4-2-3-1' || !FORMS[f] ? mineA() : newTactic(f, 'press'); s.auto = 1; }
     s.saved = Array.isArray(s.saved) ? s.saved.slice(0, 3) : []; s.chat = Array.isArray(s.chat) ? s.chat.slice(-30) : [];
+    if (s.chatV !== 1) { s.chatV = 1; s.chat.forEach(function (m) { if (!m.at) m.at = 'old'; }); }
     return s;
   }
-  function save(d, s) { s.chat = s.chat.slice(-30); Y.saveJson(key(d), s); }
+  function save(d, s) { var gd = String(d && d.gameDate || '').slice(0, 10) || 'old'; s.chatV = 1; s.chat = s.chat.slice(-30); s.chat.forEach(function (m) { if (!m.at) m.at = gd; }); Y.saveJson(key(d), s); }
+  // tl-chat-v1 (QA 3/20 블랙번): a message counts as this week's talk when it was said within 7 days of FM's date
+  function chatFresh(d, m) { var gd = String(d && d.gameDate || '').slice(0, 10), a = m && m.at; if (!a || a === 'old' || !gd) return false; var t = (Date.parse(gd) - Date.parse(a)) / 864e5; return t >= 0 && t <= 7; }
   function formOf(d) { var m = String(d.formation || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
 
   // ── players: our squad, the scouting pool and the academy, one shape ──
@@ -301,21 +304,29 @@
       '[역할 키 (이름)] ' + Object.keys(rl).map(function (k) { return k + '=' + Y.SC_ROLES[k][0]; }).join(', '),
       '[FM27 자리별로 고를 수 있는 역할 (이것만 쓰기)] ' + Object.keys(SLOT_ROLES).map(function (kd) { return kd + ' ip:' + slotRoles(kd, 'ip').join('/') + ' oop:' + slotRoles(kd, 'oop').join('/'); }).join(' | '),
       '[우리 선수단 (보이는 능력치로 본 최고 역할)]', squad.join('\n'),
-      '[지난 대화]', s.chat.slice(-6).map(function (m) { return (m.w === 'me' ? '감독: ' : '비서: ') + String(m.t).replace(/<[^>]+>/g, ''); }).join('\n') || '(없음)',
+      '[오늘 FM 날짜] ' + String(d.gameDate || '').slice(0, 10), '[지금 부상자] ' + (E.P.mine.filter(function (pl) { return pl.from === 'sq' && pl.raw && pl.raw.injured; }).map(function (pl) { return pl.name; }).join(', ') || '없음'),
+      '[지난 대화 (이번 주)]', s.chat.filter(function (m) { return chatFresh(d, m); }).slice(-6).map(function (m) { return (m.w === 'me' ? '감독: ' : '비서: ') + String(m.t).replace(/<[^>]+>/g, ''); }).join('\n') || '(없음)',
       '[감독의 말]', q].join('\n');
-    var task = '너는 감독의 전속 비서야. FM27 전술을 같이 짜고 있어. 감독의 말에 맞춰 전술을 새로 짜거나 [지금 전술]을 고쳐. 포메이션은 [포메이션과 자리 이름]에 있는 것만, 역할은 [역할 키]의 키만 써. 자리마다 공 있을 때(ip) 역할 하나와 공 없을 때(oop) 역할 하나를 줘(ip 칸엔 ip 역할, oop 칸엔 oop 역할). 선수단 능력치를 근거로 누가 어디 맞는지 짚고, 숨은 능력치나 지어낸 숫자는 쓰지 마. 짧고 다정한 존댓말.'
+    var task = '너는 감독의 전속 비서야. FM27 전술을 같이 짜고 있어. 감독의 말에 맞춰 전술을 새로 짜거나 [지금 전술]을 고쳐. 포메이션은 [포메이션과 자리 이름]에 있는 것만, 역할은 [역할 키]의 키만 써. 자리마다 공 있을 때(ip) 역할 하나와 공 없을 때(oop) 역할 하나를 줘(ip 칸엔 ip 역할, oop 칸엔 oop 역할). 선수단 능력치를 근거로 누가 어디 맞는지 짚고, 숨은 능력치나 지어낸 숫자는 쓰지 마. 부상은 [지금 부상자]만 믿어 (예전 대화에 나온 부상은 이미 나았을 수 있어). 짧고 다정한 존댓말.'
       + '\n출력은 아래 모양의 JSON 하나만. 키 이름은 그대로, 값은 한국어로.\n{ "text": "비서의 대답 2~4문장", "form": "포메이션", "style": "스타일 키", "name": "전술 이름 (짧게)", "roles": { "자리 이름(예: D_L)": ["ip 역할 키", "oop 역할 키"] }, "ti": { "ip": [["항목","값"]], "tr": [["항목","값"]], "oop": [["항목","값"]] }, "follow": ["이어서 물어볼 짧은 말 2~3개"] }';
     A.ask(d, id, task, text, '비서 전술');
-    S.pend = id; s.pend = id; save(d, s);
+    S.pend = id; s.pend = id; delete s.late; save(d, s);
   }
   function aiTake(d, s) {
     var A = Y.mods.ai, id = s.pend; if (!id || !A || !A.get) return false;
-    var p = A.get(d, id); if (!p || !p.o) { if (A.chatState && !A.chatState(id) && Date.now() - parseInt(id.split('.')[1], 36) > 180000) { delete s.pend; s.chat.push({ w: 'co', t: '(답을 받지 못했어요. 다시 말해 주세요.)' }); save(d, s); return true; } return false; }
+    var p = A.get(d, id); if (!p || !p.o) { var age = Date.now() - parseInt(id.split('.')[1], 36); if ((A.chatState && !A.chatState(id) && age > 15000) || age > 240000) { s.late = id; delete s.pend; S.pend = null; s.chat.push({ w: 'co', t: '(답이 너무 늦어서 기다리기를 멈췄어요. 다시 말해 주시거나, 아래 빠른 버튼을 써 보세요.)' }); save(d, s); return true; } return false; }
     var o = p.o, form = FORMS[o.form] ? o.form : s.cur.form, st = STYLES[o.style] ? o.style : s.cur.st, t = newTactic(form, st, String(o.name || '').slice(0, 30) || null);
     if (o.roles && typeof o.roles === 'object') slotsOf(form).forEach(function (sl) { var r = o.roles[sl.id]; if (Array.isArray(r)) { var ip = slotRoles(sl.k, 'ip').indexOf(r[0]) >= 0 ? r[0] : null, op = slotRoles(sl.k, 'oop').indexOf(r[1]) >= 0 ? r[1] : null; if (ip) t.roles[sl.id].ip = ip; if (op) t.roles[sl.id].oop = op; } });
     if (o.ti && typeof o.ti === 'object') { var ti = {}; ['ip', 'tr', 'oop'].forEach(function (k) { if (Array.isArray(o.ti[k])) ti[k] = o.ti[k].filter(function (x) { return Array.isArray(x) && x.length >= 2; }).slice(0, 8).map(function (x) { return [String(x[0]).slice(0, 20), String(x[1]).slice(0, 30)]; }); }); if (ti.ip || ti.tr || ti.oop) { var base = STYLES[st].ti; ['ip', 'tr', 'oop'].forEach(function (k) { var L2 = base[k].map(function (x) { return x.slice(); }); (ti[k] || []).forEach(function (x) { var hit = L2.filter(function (y) { return y[0] === x[0]; })[0]; if (hit) hit[1] = x[1]; else L2.push(x); }); ti[k] = L2.slice(0, 8); }); t.ti = ti; } }
     push(s, t); s.chat.push({ w: 'co', t: esc(String(o.text || '전술을 짰어요.')), ai: 1, follow: Array.isArray(o.follow) ? o.follow.slice(0, 3).map(String) : [] });
     delete s.pend; S.pend = null; save(d, s); return true;
+  }
+  function pendTick() {
+    clearTimeout(S.pendT); S.pendT = setTimeout(function () {
+      var v = document.getElementById('view-tactic'), d = Y.state.data; if (!v || !v.classList.contains('on') || !d) return;
+      var s = load(d); if (!s.pend) return; if (aiTake(d, s)) { redraw(); return; }
+      var b = v.querySelector('.tl-el'), t = Math.round((Date.now() - parseInt(String(s.pend).split('.')[1], 36)) / 1000); if (b) b.textContent = t + '초' + (t >= 60 ? ' · 오래 걸리네요' : ''); pendTick();
+    }, 3000);
   }
   function push(s, t) { s.prev = s.cur; s.cur = t; delete s.auto; }
   function talk(d, q) {
@@ -1098,10 +1109,13 @@
   }
   function chatBox(d, s, E) {
     var ai = aiOn(d), lines = say(d, s.cur, E), busy = !!s.pend;
-    var log = s.chat.slice(-8).map(function (m) { return '<div class="tl-msg ' + (m.w === 'me' ? 'me' : 'co') + '">' + (m.w === 'me' ? '' : (Y.coachAv ? Y.coachAv('sm') : '')) + '<p>' + m.t + (m.ai ? ' <span class="aip-tag">AI</span>' : '') + '</p></div>' + (m.follow && m.follow.length ? '<div class="tl-chips">' + m.follow.map(function (f) { return '<button type="button" data-tlsay="' + esc(f) + '">' + esc(f) + '</button>'; }).join('') + '</div>' : ''); }).join('');
+    var all = s.chat.slice(-20), nOld = all.filter(function (m) { return !chatFresh(d, m); }).length, oldAt = '';
+    if (nOld && !S.chatOld) all = all.filter(function (m) { return chatFresh(d, m); });
+    var el = busy ? Math.max(0, Math.round((Date.now() - parseInt(String(s.pend).split('.')[1], 36)) / 1000)) : 0;
+    var log = (nOld ? '<button type="button" class="tl-old" data-tlold="1">' + (S.chatOld ? '▴ 예전 대화 접기' : '▾ 예전 대화 ' + nOld + '개 · 그때 상황이라 지금과 다를 수 있어요') + '</button>' : '') + all.map(function (m) { var o = !chatFresh(d, m); return '<div class="tl-msg ' + (m.w === 'me' ? 'me' : 'co') + (o ? ' old' : '') + '">' + (m.w === 'me' ? '' : (Y.coachAv ? Y.coachAv('sm') : '')) + '<p>' + m.t + (m.ai ? ' <span class="aip-tag">AI</span>' : '') + '</p></div>' + (m.follow && m.follow.length ? '<div class="tl-chips">' + m.follow.map(function (f) { return '<button type="button" data-tlsay="' + esc(f) + '">' + esc(f) + '</button>'; }).join('') + '</div>' : ''); }).join('');
     var st = ai && s.pend && Y.mods.ai.chatState ? Y.mods.ai.chatState(s.pend) : '';
     return '<div class="card tl-chat"><div class="tl-chat-h">' + (Y.coachAv ? Y.coachAv('') : '') + '<div><b>' + esc(Y.coachName ? Y.coachName() : '비서') + '</b><small>전술 같이 짜기' + (ai ? ' · AI 연결됨' : '') + '</small></div></div>'
-      + '<div class="tl-msgs"><div class="tl-msg co now">' + (Y.coachAv ? Y.coachAv('sm') : '') + '<p>' + lines.join(' ') + '</p></div>' + log + (busy ? '<div class="tl-msg co"><p class="tl-typing">' + (st === 'queued' ? '다른 글 다음 차례로 기다리는 중…' : '전술 짜는 중…') + '<i></i><i></i><i></i></p></div>' : '') + '</div>'
+      + '<div class="tl-msgs"><div class="tl-msg co now">' + (Y.coachAv ? Y.coachAv('sm') : '') + '<p>' + lines.join(' ') + '</p></div>' + log + (busy ? '<div class="tl-msg co"><p class="tl-typing">' + (st === 'queued' ? '다른 글 다음 차례로 기다리는 중…' : '전술 짜는 중…') + '<i></i><i></i><i></i> <b class="tl-el">' + (el ? el + '초' : '') + '</b> <button type="button" class="tl-cancel" data-tlcancel="1">그만 기다리기</button></p></div>' : '') + '</div>'
       + '<div class="tl-chips">' + ['지금 스쿼드에 맞게 추천해 줘', '역습 위주로 투톱', '점유하면서 압박', '쓰리백으로 바꿔 줘', '수비적으로 잠그기'].map(function (q) { return '<button type="button" data-tlsay="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>'
       + '<form class="tl-in"><input type="text" maxlength="200" data-tlin="1" placeholder="' + (ai ? '예: 왼쪽은 윙백이 올라가고 오른쪽은 안으로 좁히는 4-2-3-1' : '예: 4-4-2 역습, 쓰리백 점유, 롱볼 타깃형') + '"' + (busy ? ' disabled' : '') + '><button type="submit" class="primary"' + (busy ? ' disabled' : '') + '>보내기</button></form></div>';
   }
@@ -1118,7 +1132,8 @@
     if (!CF.on) return '<div class="card tl-offc"><h3>🧠 전술 연구실이 꺼져 있어요</h3><p class="empty">설정에서 끄면 왼쪽 메뉴와 비서 채팅의 "전술 같이 짜기"가 숨어요.</p><button type="button" class="primary" data-tlon="1">다시 켜기</button> <button type="button" class="ghost" data-tlcfg="1">⚙️ 설정 열기</button></div>';
     if (!d || !d.club) return '<div class="card"><p class="empty">세이브를 읽으면 전술 연구실이 열려요.</p></div>';
     var s = load(d);
-    if (s.pend) { S.pend = s.pend; if (aiTake(d, s)) s = load(d); }
+    if (!s.pend && s.late && Y.mods.ai && Y.mods.ai.get) { var lt = Y.mods.ai.get(d, s.late); if (lt && lt.o) { s.pend = s.late; delete s.late; } else if (Date.now() - parseInt(String(s.late).split('.')[1], 36) > 900000) { delete s.late; save(d, s); } }
+    if (s.pend) { S.pend = s.pend; if (aiTake(d, s)) s = load(d); else pendTick(); }
     var t = s.cur, E = evaluate(d, t), C = checks(d, t, E), sf = styleFit(E, t.st), ST = STYLES[t.st], ti = t.plan ? { ip: t.ti.ip, tr: t.ti.tr, oop: t.ti.oop } : CF.ti ? tiAdvice(t, E) : { ip: t.ti.ip.map(function (x) { return x.slice(0, 2); }), tr: t.ti.tr.map(function (x) { return x.slice(0, 2); }), oop: t.ti.oop.map(function (x) { return x.slice(0, 2); }) };
     var noAttr = !E.P.mine.length, REC0 = noAttr ? null : (recommend(d)[0] || null);
     var head = '<div class="card tl-head"><div class="tl-ttl"><span class="tl-kick">🧠 전술 연구실 · 비서와 같이</span><h2>' + esc(t.name) + '</h2><p>' + esc(ST.sum) + '</p></div>'
@@ -1198,6 +1213,8 @@
     if ((b = e.target.closest('[data-tlrr]'))) { var q0 = b.getAttribute('data-tlrr').split('|'); if (s.cur.roles[q0[0]]) { s.prev = JSON.parse(JSON.stringify(s.cur)); s.cur.roles[q0[0]][q0[1]] = q0[2]; if (!/ · 수정$/.test(s.cur.name)) s.cur.name += ' · 수정'; if (s.use && s.use.name === s.cur.name.replace(/ · 수정$/, '')) s.use.name = s.cur.name; save(d, s); redraw(); } return; }
     if ((b = e.target.closest('[data-tlrole]'))) { var q = b.getAttribute('data-tlrole').split('|'); if (S.sel && s.cur.roles[S.sel]) { s.prev = JSON.parse(JSON.stringify(s.cur)); s.cur.roles[S.sel][q[0]] = q[1]; if (!/ · 수정$/.test(s.cur.name)) s.cur.name += ' · 수정'; if (s.use && s.use.name === s.cur.name.replace(/ · 수정$/, '')) s.use.name = s.cur.name; save(d, s); redraw(); } return; }
     if ((b = e.target.closest('[data-tlsel]'))) { S.sel = b.getAttribute('data-tlsel') || null; redraw(); return; }
+    if (e.target.closest('[data-tlold]')) { S.chatOld = !S.chatOld; redraw(); return; }
+    if (e.target.closest('[data-tlcancel]')) { if (s.pend) { s.late = s.pend; delete s.pend; S.pend = null; s.chat.push({ w: 'co', t: '(기다리기를 멈췄어요. 다시 물어봐 주세요.)' }); save(d, s); } redraw(); return; }
     if ((b = e.target.closest('[data-tlsay]'))) { if (!s.pend) talk(d, b.getAttribute('data-tlsay')); else redraw(); return; }
     if ((b = e.target.closest('[data-tlrc]'))) { var E0 = evaluate(d, s.cur), r0 = E0.rows.filter(function (x) { return x.s.id === b.getAttribute('data-tlrc'); })[0]; if (r0) toRecruit(d, rcText(r0, E0.team)); return; }
     if (e.target.closest('[data-tlcfg]')) { try { Y.openSettings('tactic'); } catch (er) { } return; }
@@ -1272,7 +1289,7 @@
       '.tl-ti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tl-tic{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-tic h4{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:6px}.tl-tic h4 i{width:8px;height:8px;border-radius:50%}.tl-tic h4 i.g{background:#3fbf7f}.tl-tic h4 i.o{background:#f0b23c}.tl-tic h4 i.b{background:#5b9cf0}',
       '.tl-tic div{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-top:1px solid var(--hair)}.tl-tic div span{color:var(--muted)}.tl-tic div b{text-align:right}',
       '.tl-chat{display:grid;gap:8px}.tl-chat-h{display:flex;align-items:center;gap:10px}.tl-chat-h b{display:block;font-size:15px}.tl-chat-h small{color:var(--muted);font-size:12px}',
-      '.tl-msgs{display:grid;gap:7px;max-height:300px;overflow:auto;padding-right:2px}.tl-msg{display:flex;gap:7px;align-items:flex-start}.tl-msg p{margin:0;padding:7px 11px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.55}.tl-msg.me{justify-content:flex-end}.tl-msg.me p{background:rgba(var(--acc-rgb),.18)}.tl-msg .co-av{flex:none;width:28px;height:28px}',
+      '.tl-msgs{display:grid;gap:7px;max-height:340px;overflow:auto;overscroll-behavior:contain;padding-right:2px}.tl-msg.old{opacity:.62}.tl-old{justify-self:center;border:1px dashed var(--line);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:3px 12px;cursor:pointer}.tl-el{font-weight:600;color:var(--muted);font-size:12px}.tl-cancel{margin-left:6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12px;padding:1px 8px;cursor:pointer}.tl-msg{display:flex;gap:7px;align-items:flex-start}.tl-msg p{margin:0;padding:7px 11px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.55}.tl-msg.me{justify-content:flex-end}.tl-msg.me p{background:rgba(var(--acc-rgb),.18)}.tl-msg .co-av{flex:none;width:28px;height:28px}',
       '.tl-link{border:0;background:none;color:var(--acc);font-weight:800;padding:0;text-decoration:underline}',
       '.tl-chips{display:flex;flex-wrap:wrap;gap:5px}.tl-chips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}.tl-chips button:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.5)}',
       '.tl-in{display:flex;gap:6px}.tl-in input{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;font:inherit;font-size:13px}',
