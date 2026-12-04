@@ -10536,47 +10536,6 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 #view-scout .kpis .kpi>em,#view-desk .kpis .kpi>em{margin:0;min-width:0;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 /* qa522c-v1: 비서 strip lines no longer cross-fade on top of each other: the old one leaves first */
 .cs-line { transition: opacity .2s, transform .2s; } .cs-line.on { transition: opacity .35s .22s, transform .35s .22s; }
-/* qa522f-v1: half-time 비서 card layout */
-.ht-hd { display: block; font-weight: 800; font-size: 1.03em; line-height: 1.4; margin: 0 0 6px; }
-.ht-st { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
-.ht-k { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(var(--acc-rgb), .13); border: 1px solid rgba(var(--acc-rgb), .22); font-size: .84em; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ht-k i { font-style: normal; font-weight: 700; color: var(--muted); font-size: .92em; } .ht-k b { font-weight: 800; } .ht-k u { text-decoration: none; color: var(--muted); }
-.ht-pt { display: flex; gap: 7px; align-items: flex-start; margin: 0 0 4px; line-height: 1.45; font-size: .95em; }
-.ht-ic { flex: none; width: 1.25em; text-align: center; font-style: normal; }
-.ht-pl { display: block; margin: 7px 0 0; padding: 6px 10px; border-radius: 8px; border-left: 3px solid rgb(var(--acc-rgb)); background: rgba(var(--acc-rgb), .09); line-height: 1.45; font-size: .95em; }
-.ht-pl i { display: block; font-style: normal; font-size: .76em; font-weight: 800; letter-spacing: .04em; color: rgb(var(--acc-rgb)); margin: 0 0 1px; }
-.co-box p.co-htp, .mtc-live.full .mtc-cohead .co-box p.co-htp { display: block; -webkit-line-clamp: unset; overflow: visible; }
-
-/* 5.23.2: the match just played, on its way into 경기 기록실 */
-.mtc-row.mtc-pend { cursor: default; opacity: .8; border: 1px dashed var(--line); }
-.mtc-row.mtc-pend small { display: block; font-size: 11px; color: var(--muted); }
-/* GitHub #159: the top bar folds step by step so the window buttons (─ ☐ ✕) always stay on screen (classes from topFit in app.js) */
-.top.tf1 .state { gap: 5px; } .top.tf1 #soundBtn i, .top.tf1 #fbBtn i { margin-right: 0; }
-.top.tf1 :is(#yfBtn kbd, #liveText small, #aiChip small, #soundBtn span, #fbBtn span, #yqBell span) { display: none; }
-.top.tf2 :is(#lvBtn span, #pinBtn span, #yfBtn em) { display: none; } .top.tf2 #pinBtn i { margin-right: 0; }
-.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn) { font-size: 0 !important; padding-left: 9px; padding-right: 9px; }
-.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn)::before { font-size: 14px; } .top.tf2 #wnBtn .pn-badge { font-size: 9px; }
-.top.tf2 #coachOn::before { content: '🧢'; } .top.tf2 #miniOn::before { content: '📌'; } .top.tf2 #refresh::before { content: '↻'; } .top.tf2 #wnBtn::before { content: '📋'; }
-.top.tf3 :is(#gameDate, #wnBtn, #yct, #liveText) { display: none; } .top.tf3 .brand .who { max-width: 150px; }
-.top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
-.top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
-.top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
-
-.gmd-share { margin-left: 8px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; } .gmd-share:hover { border-color: rgba(var(--acc-rgb),.7); }
-/* qa522o-v1: other 비서 news as one line under the talk notice */
-.cc-t .cc-x { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line, #2a3446); font-size: 12px; color: var(--muted, #9aa6b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.cc-t .cc-x:hover { color: var(--text, #e8eef7); }
-/* 5.24.6 (PC test 12-05: 은색 띠 위 이름이 잘 안 보임): the silver (Lv2) and gold (Lv3) name bands are darker in the
-   middle, so the white name reads (contrast 4.5+), with a soft shadow under the letters. */
-.ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(51,65,85,.94) 14%, rgba(100,116,139,.94) 50%, rgba(51,65,85,.94) 86%, transparent); }
-.ycard.lv3 .yc-plate { background: linear-gradient(90deg, transparent, rgba(120,53,15,.92) 14%, rgba(180,83,9,.92) 50%, rgba(120,53,15,.92) 86%, transparent); }
-.ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv2 .yc-plate .yc-kind, .ycard.lv3 .yc-plate .yc-kind { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-/* qa522w-v1: '바로 적용' on 비서 advice (FM touchline tweak) */
-.co-twr { margin-top: 6px; }
-.co-twk { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid #ff5d6c; background: transparent; color: #ff8a95; cursor: pointer; white-space: nowrap; }
-.co-twk:hover { background: rgba(255, 93, 108, .14); }
-.co-twk.on { background: #ff5d6c; color: #fff; }
-.co-twk.sm { margin-left: auto; padding: 1px 8px; font-size: 11px; flex: none; }
 /* look-v1: 화면 스타일 '옵타' (설정 › 화면 › 화면 스타일). 기본은 꺼져 있고, 고르면 html[data-look="opta"] 일 때만 적용.
    두 색(우리 파랑 · 상대 빨강) · 가는 선 · 숫자 위주 · 그라데이션 · 그림자 · 색 테두리 없음. 그림 · 글꼴 · JS 추가 없음. */
 html[data-look="opta"] {
@@ -10699,3 +10658,44 @@ html[data-look="app"] .mtc-sb { background: var(--panel) !important; background-
 html[data-look="app"] .mtc-sb::after, html[data-look="app"] .mtc-sb::before { display: none !important; }
 html[data-look="app"] :is(.pitch,.tl-pitch,.sc-pitch) { background: #1d2a21 !important; background-image: none !important; border-radius: 20px !important; }
 html[data-look="app"] .pgrid > * { text-shadow: 0 0 3px rgba(0,0,0,.7); }
+/* qa522f-v1: half-time 비서 card layout */
+.ht-hd { display: block; font-weight: 800; font-size: 1.03em; line-height: 1.4; margin: 0 0 6px; }
+.ht-st { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
+.ht-k { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(var(--acc-rgb), .13); border: 1px solid rgba(var(--acc-rgb), .22); font-size: .84em; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ht-k i { font-style: normal; font-weight: 700; color: var(--muted); font-size: .92em; } .ht-k b { font-weight: 800; } .ht-k u { text-decoration: none; color: var(--muted); }
+.ht-pt { display: flex; gap: 7px; align-items: flex-start; margin: 0 0 4px; line-height: 1.45; font-size: .95em; }
+.ht-ic { flex: none; width: 1.25em; text-align: center; font-style: normal; }
+.ht-pl { display: block; margin: 7px 0 0; padding: 6px 10px; border-radius: 8px; border-left: 3px solid rgb(var(--acc-rgb)); background: rgba(var(--acc-rgb), .09); line-height: 1.45; font-size: .95em; }
+.ht-pl i { display: block; font-style: normal; font-size: .76em; font-weight: 800; letter-spacing: .04em; color: rgb(var(--acc-rgb)); margin: 0 0 1px; }
+.co-box p.co-htp, .mtc-live.full .mtc-cohead .co-box p.co-htp { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* 5.23.2: the match just played, on its way into 경기 기록실 */
+.mtc-row.mtc-pend { cursor: default; opacity: .8; border: 1px dashed var(--line); }
+.mtc-row.mtc-pend small { display: block; font-size: 11px; color: var(--muted); }
+/* GitHub #159: the top bar folds step by step so the window buttons (─ ☐ ✕) always stay on screen (classes from topFit in app.js) */
+.top.tf1 .state { gap: 5px; } .top.tf1 #soundBtn i, .top.tf1 #fbBtn i { margin-right: 0; }
+.top.tf1 :is(#yfBtn kbd, #liveText small, #aiChip small, #soundBtn span, #fbBtn span, #yqBell span) { display: none; }
+.top.tf2 :is(#lvBtn span, #pinBtn span, #yfBtn em) { display: none; } .top.tf2 #pinBtn i { margin-right: 0; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn) { font-size: 0 !important; padding-left: 9px; padding-right: 9px; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn)::before { font-size: 14px; } .top.tf2 #wnBtn .pn-badge { font-size: 9px; }
+.top.tf2 #coachOn::before { content: '🧢'; } .top.tf2 #miniOn::before { content: '📌'; } .top.tf2 #refresh::before { content: '↻'; } .top.tf2 #wnBtn::before { content: '📋'; }
+.top.tf3 :is(#gameDate, #wnBtn, #yct, #liveText) { display: none; } .top.tf3 .brand .who { max-width: 150px; }
+.top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
+.top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
+
+.gmd-share { margin-left: 8px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; } .gmd-share:hover { border-color: rgba(var(--acc-rgb),.7); }
+/* qa522o-v1: other 비서 news as one line under the talk notice */
+.cc-t .cc-x { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line, #2a3446); font-size: 12px; color: var(--muted, #9aa6b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cc-t .cc-x:hover { color: var(--text, #e8eef7); }
+/* 5.24.6 (PC test 12-05: 은색 띠 위 이름이 잘 안 보임): the silver (Lv2) and gold (Lv3) name bands are darker in the
+   middle, so the white name reads (contrast 4.5+), with a soft shadow under the letters. */
+.ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(51,65,85,.94) 14%, rgba(100,116,139,.94) 50%, rgba(51,65,85,.94) 86%, transparent); }
+.ycard.lv3 .yc-plate { background: linear-gradient(90deg, transparent, rgba(120,53,15,.92) 14%, rgba(180,83,9,.92) 50%, rgba(120,53,15,.92) 86%, transparent); }
+.ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv2 .yc-plate .yc-kind, .ycard.lv3 .yc-plate .yc-kind { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* qa522w-v1: '바로 적용' on 비서 advice (FM touchline tweak) */
+.co-twr { margin-top: 6px; }
+.co-twk { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid #ff5d6c; background: transparent; color: #ff8a95; cursor: pointer; white-space: nowrap; }
+.co-twk:hover { background: rgba(255, 93, 108, .14); }
+.co-twk.on { background: #ff5d6c; color: #fff; }
+.co-twk.sm { margin-left: auto; padding: 1px 8px; font-size: 11px; flex: none; }
