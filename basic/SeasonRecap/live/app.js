@@ -7635,12 +7635,34 @@
 
   // Transfer windows by date: summer to 2 September, winter to 3 February (most European leagues;
   // a league that closes on another day is reported a little early or late).
+  // xfer-dl-v1 (PC 12-04 버밍엄 2027-02-01: FM said 'deadline today 23:00', 야고비 said 'D-2 · 2월 3일 마감'): the window dates were
+  // fixed for every league. Now England uses FM27's own calendar (opens 6/15, closes 9/1 and 2/1) and FM's own inbox notice
+  // ('이적 마감 시한 - 오늘까지' · '이적 시장은 6월 15일에 다시 열립니다') wins whenever 야고비 has read it.
+  function xferDlKey(d) { return 'yagobi.xferdl.' + (d.career || d.club || ''); }
+  function xferLearn(j) {
+    try {
+      var d = state.data; if (!d || !j || !j.items || !j.items.length) return;
+      var g = String(j.date || d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(g)) return;
+      var M = loadJson(xferDlKey(d), {}), ch = false, add = function (iso, n) { var t = new Date(Date.parse(iso) + n * 864e5); return t.toISOString().slice(0, 10); };
+      j.items.forEach(function (it) {
+        var t = String(it && it.title || ''), b = String(it && it.body || ''); if (!/이적\s*마감|transfer deadline/i.test(t + ' ' + b.slice(0, 120))) return;
+        var to = /오늘/.test(t) ? g : /내일/.test(t) ? add(g, 1) : null, m = !to && /(\d{1,2})월\s*(\d{1,2})일[^.]{0,12}(마감|까지)/.exec(b);
+        if (!to && m) to = g.slice(0, 4) + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
+        var r = /(\d{1,2})월\s*(\d{1,2})일에?\s*다시\s*열/.exec(b), nx = null;
+        if (r) { nx = g.slice(0, 4) + '-' + ('0' + r[1]).slice(-2) + '-' + ('0' + r[2]).slice(-2); if (nx < g) nx = (+g.slice(0, 4) + 1) + nx.slice(4); }
+        if (to && M['to' + to.slice(0, 7)] !== to) { M['to' + to.slice(0, 7)] = to; ch = true; }
+        if (nx && M['from' + nx.slice(0, 4)] !== nx) { M['from' + nx.slice(0, 4)] = nx; ch = true; }
+      });
+      if (ch) { saveJson(xferDlKey(d), M); try { render(false); } catch (e) { } }
+    } catch (e) { }
+  }
   function windowsAround(d) {
     var y = parseInt((d.gameDate || '').slice(0, 4), 10); if (!y) return [];
-    var list = [];
+    var list = [], en = leagueNation(d) === '잉글랜드', M = {}; try { M = loadJson(xferDlKey(d), {}) || {}; } catch (e) { }
+    var near = function (def, pre) { var k = Object.keys(M).filter(function (x) { return x.indexOf(pre) === 0; }).map(function (x) { return M[x]; }).filter(function (v) { return Math.abs(Date.parse(v) - Date.parse(def)) < 25 * 864e5; })[0]; return k || def; };
     [y - 1, y].forEach(function (yr) {
-      list.push({ id: yr + '-W', name: yr + ' 겨울', from: yr + '-01-01', to: yr + '-02-03' });
-      list.push({ id: yr + '-S', name: yr + ' 여름', from: yr + '-06-01', to: yr + '-09-02' });
+      list.push({ id: yr + '-W', name: yr + ' 겨울', from: yr + '-01-01', to: near(yr + '-02-01', 'to') });
+      list.push({ id: yr + '-S', name: yr + ' 여름', from: near(yr + (en ? '-06-15' : '-06-01'), 'from'), to: near(yr + '-09-01', 'to') });
     });
     return list;
   }
@@ -11139,7 +11161,8 @@
   var DK_V = { jackpot: ['대박', 'good'], hit: ['성공', 'good'], ok: ['무난', 'warn'], miss: ['아쉬움', 'bad'], flop: ['실패', 'bad'], wait: ['지켜보는 중', 'wait'] };
   function dkWindow(d) {
     var g = d.gameDate || '', y = +g.slice(0, 4); if (!y) return null;
-    var wins = []; [y, y + 1].forEach(function (yr) { wins.push({ n: yr + ' 겨울 이적시장', from: yr + '-01-01', to: yr + '-02-03' }, { n: yr + ' 여름 이적시장', from: yr + '-06-01', to: yr + '-09-02' }); });
+    // xfer-dl-v1: same window dates as windowsAround (FM's own deadline notice when seen), plus next year's winter.
+    var wins = windowsAround(d).map(function (w) { return { n: w.name + ' 이적시장', from: w.from, to: w.to }; }).concat([{ n: (y + 1) + ' 겨울 이적시장', from: (y + 1) + '-01-01', to: (y + 1) + '-02-01' }]);
     var days = function (iso) { return Math.round((Date.parse(iso) - Date.parse(g)) / 864e5); };
     var open = wins.filter(function (w) { return g >= w.from && g <= w.to; })[0], next = wins.filter(function (w) { return w.from > g; })[0];
     return open ? { open: true, n: open.n, days: days(open.to) } : next ? { open: false, n: next.n, days: days(next.from) } : null;
@@ -19394,7 +19417,7 @@
   var BUILD_TAG = String(Date.now());
   window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
-    cleanName: cleanName, mcQsKey: mcQsKey, mcOver: mcOver, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
+    cleanName: cleanName, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu
   window.YG.labOn = labOn; window.YG.wnGo = wnGo; // 📋 패치 노트 (mod-notes.js)

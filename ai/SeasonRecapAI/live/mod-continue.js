@@ -605,7 +605,7 @@
   }
   function watchInbox() {
     var take = function (j) {
-      if (!j || !j.items) return;
+      if (!j || !j.items) return; try { if (Y.xferLearn) Y.xferLearn(j); } catch (e) { } // xfer-dl-v1
       var first = !WT.seen; if (first) WT.seen = {}; WT.seeding = false;
       j.items.forEach(function (i) { var k = i.id || i.title; if (!k || WT.seen[k]) return; WT.seen[k] = 1; if (!first && !i.read) WT.items.push(i); });
       watchDraw();
