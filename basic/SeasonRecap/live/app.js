@@ -11071,6 +11071,7 @@
     return { d: d.gameDate || '', ag: p ? p.age : null, pos: p ? posName(p.pos) : '', grp: grp, bud: bud > 0 && t.amount > 0 ? Math.round(t.amount / bud * 100) : null, inc: inc ? { n: cleanName(inc.name), inj: !!inc.injured } : null, alt: alt };
   }
   function lgFollowAlts(d, x) {
+    if (isMini || /[?&]overlay=1/.test(location.search)) return; // the main window does it
     try { loadMod('follow', function () { var F = window.YG.follow; if (!F || !state.data) return; var until = (function () { var t = Date.parse(x.date || d.gameDate); return isNaN(t) ? undefined : new Date(t + 365 * 864e5).toISOString().slice(0, 10); })();
       x.snap.alt.slice(0, 2).forEach(function (a) { if (!F.isOn(state.data, 'p', a.k)) F.auto(state.data, a.k, { name: a.n, id: a.id, club: a.c, clubId: a.cid, pos: a.pos }, { why: '안 산 후보', until: until }); }); }); } catch (e) { }
   }
