@@ -704,6 +704,7 @@
     var b = document.querySelector('.ycb'); if (b) b.remove();
   }
   Y.mods.cont = {
+    press: function () { go('press'); }, // ht-go-v1: the 경기 중 재개 button at half-time
     tick: function (d) {
       S.d = d; css(); fmTimers(false);
       if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } }, 1000); }

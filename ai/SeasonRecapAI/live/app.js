@@ -14752,6 +14752,12 @@
   // v5.17.7: the game also puts a minute in a starter's "MatchTime" when he is booked (seen: a yellow at 25' made
   // a starter look substituted). A starter only counts as taken off by it when a substitute came on in the same
   // minute, or he has no yellow card (a red card sends him off anyway).
+  // qs-done-v1: subs sent from 야고비 that FM took (mod-subs). FM's own minutes win; ours fill in when its list has none (a half-time
+  // sub put the man who came on into the eleven's place and left the man taken off at the end, with no minutes).
+  function mcQsKey(m) { return m ? [m.home, m.away, m.date || ''].join('|') : ''; }
+  function mcQsDone() { var Q = state._qsDone, m = state.data && state.data.liveMatch && state.data.liveMatch.match; return Q && m && Q.k === mcQsKey(m) && Q.l.length ? Q.l : null; }
+  function mcQsFill(list) { var Q = mcQsDone(); if (!Q) return null; var by = {}; (list || []).forEach(function (p) { if (p && p.name) by[cleanName(p.name)] = p; }); var hit = [];
+    Q.forEach(function (x) { var p = by[cleanName(x.out)], q = by[cleanName(x.in)]; if (!p || !q) return; if ((p.off == null || isNaN(p.off)) && x.t != null) p.off = x.t; if ((q.on == null || isNaN(q.on)) && x.t != null) q.on = x.t; hit.push([p, q]); }); return hit; }
   function mcMarkMt(list) {
     // v5.18.4 (seen in the real game, 찰턴 v 울브스): the game lists the eleven starters first and then each man who
     // came on. A "MatchTime" minute on a man past the first eleven is when he came on; on a starter it is when he went
@@ -14787,6 +14793,7 @@
       if (p) { p._mtOff = true; f.q._for = p; free.splice(free.indexOf(f), 1); }
     });
     // rb-v1: FM's on-pitch list says he is no longer on (C# 'gone'): off, whatever the minutes say.
+    try { var qh = mcQsFill(L); (qh || []).forEach(function (x) { var p = x[0], q = x[1]; p._mtOff = true; p._cameOn = false; q._cameOn = true; q._mtOff = false; q._for = p; }); } catch (e) { } // qs-done-v1
     starters.forEach(function (p) { if (p.gone !== true || p._mtOff) return; p._mtOff = true; var v = mt(p), k = v != null ? best(p, v) : -1; if (k >= 0) { free[k].q._for = p; free.splice(k, 1); } });
     starters.forEach(function (p) {
       if (p._mtOff || p.red) return;
@@ -16292,6 +16299,7 @@
     var E = (ev || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'yellow' || e.k === 'red'); });
     // substitutions from the line-ups: who came on at which minute (paired with who went off at the same minute)
     try { [[m.hMen, true], [m.aMen, false]].forEach(function (x) {
+      try { mcQsFill(x[0]); } catch (e) { } // qs-done-v1
       var offs = {}; (x[0] || []).forEach(function (p) { if (p && p.name && p.off != null && !isNaN(p.off)) (offs[+p.off] = offs[+p.off] || []).push(p.name); });
       (x[0] || []).forEach(function (p) { if (!p || !p.name || p.on == null || isNaN(p.on)) return; var t = Math.round(+p.on), o = offs[t] && offs[t].shift(); E.push({ t: t, k: 'sub', home: x[1], who: p.name, out: o }); });
     }); } catch (e) { }
@@ -16473,6 +16481,7 @@
   // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
   // fast flags (every 0.2-1 s) decides; the 20 s match read only when they are missing. The button follows them, not our guess.
   function gmPaused(d) { var f = state.fmFl; if (f && f.p != null && Date.now() - (state.fmFlAt || 0) < 4000) return f.p === 0 && f.o !== 1; var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
+  function Y0cont() { try { var c = window.YG && window.YG.mods && window.YG.mods.cont; return c && c.press ? c : null; } catch (e) { return null; } }
   function gmPauseSync() {
     if (state.view !== 'game' || (state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500)) return;
     var b = document.querySelector('[data-gmpause]'); if (!b) return; var p = gmPaused(state.data || {}); if (b.classList.contains('on') === p) return;
@@ -16485,6 +16494,9 @@
   }
   function gmPauseToggle() {
     var d = state.data || {}; if (!gameLive(d) || !labOn()) return;
+    // ht-go-v1 (PC 12-04 스완지: 재개 at half-time only showed the toast): on FM's half-time screen the play/pause event does nothing;
+    // FM's own continue (진행 › press) starts the second half.
+    var mh = d.liveMatch.match, f0 = state.fmFl, tmh = String((f0 && f0.t) || mh.time || ''); if ((/^HalfTime$/i.test(String(mh.period || '')) || /^45:00/.test(tmh)) && gmPaused(d) && Y0cont()) { Y0cont().press(); try { toast('▶', '후반전 시작', 'FM의 계속 버튼을 눌렀어요'); } catch (e) { } return; }
     state.gmPauseWant = !gmPaused(d); state.gmPauseAt = Date.now();
     fetch('/api/match/pause', { method: 'POST' }).catch(function () { });
     try { toast(state.gmPauseWant ? '⏸' : '▶', state.gmPauseWant ? '경기 일시정지' : '경기 재개', 'FM 경기를 ' + (state.gmPauseWant ? '멈췄어요' : '다시 돌려요')); } catch (e) { }
@@ -19355,7 +19367,7 @@
   var BUILD_TAG = String(Date.now());
   window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
-    cleanName: cleanName, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
+    cleanName: cleanName, mcQsKey: mcQsKey, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu
   window.YG.labOn = labOn; window.YG.wnGo = wnGo; // 📋 패치 노트 (mod-notes.js)

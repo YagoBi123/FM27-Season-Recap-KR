@@ -54,6 +54,7 @@
     }).filter(function (b) { return !S.queue.some(function (x) { return x.in === b.name; }); });
     // v5.18.4: subs FM holds until the next stoppage ("교체 대기 중") stay off the bench and off the pitch list here.
     S.pend = S.pend.filter(function (x) { return !played[cleanName(x.in)] && Date.now() - x.at < 10 * 60 * 1000; });
+    if (S.last && S.last.ok && S.lastAt && Date.now() - S.lastAt > 8000 && ((S.lastIns || []).every(function (n) { return played[cleanName(n)]; }) || Date.now() - S.lastAt > 180000)) { S.last = null; S.lastIns = null; } // qs-done-v1: '투입 준비 ✓' goes once he is on
     var pendIn = {}, pendOut = {}; S.pend.forEach(function (x) { pendIn[cleanName(x.in)] = 1; pendOut[cleanName(x.out)] = 1; });
     bench = bench.filter(function (b) { return !pendIn[b.name]; });
     var used = Math.max(0, men.filter(function (p) { return p && p.name; }).length - 11);
@@ -205,7 +206,11 @@
           S.left = null;
           if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
           var t = pairs.map(function (p) { return Y.lastName(p.in); }).join(', ') + ' 투입 준비 ✓ 다음 볼 데드 때 들어가요';
-          S.last = { ok: true, text: t };
+          S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
+          // qs-done-v1 (PC 12-04 스완지: a half-time sub went into FM but the match list kept the man taken off as if on): what we sent is known,
+          // so the 지금 평점 rows, the 교체 체크, the half-time 비서 and the timeline take it as done (FM's own minutes win once it gives them).
+          try { var cm = S.ctx && S.ctx.m, mn = S.ctx && S.ctx.min, tm0 = String(cm && cm.time || ''), tt = mn == null ? null : /^(45|90|105):00/.test(tm0) ? mn + 1 : mn, mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
+            var QD = Y.state._qsDone && Y.state._qsDone.k === mk ? Y.state._qsDone : (Y.state._qsDone = { k: mk, l: [] }); pairs.forEach(function (p) { QD.l.push({ out: p.out, in: p.in, t: tt }); }); } catch (e) { }
           try { Y.toast('🔁', '교체 준비 완료', t); } catch (e) { }
         } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 /.test(l); }).join(' · ') || st || '응답 없음') };
         var lm = lines.filter(function (l) { return /^남은 교체/.test(l); })[0];
