@@ -111,6 +111,22 @@
     '.yz-near{display:grid;grid-template-columns:minmax(0,1.2fr) 70px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--hair);font-size:12px}.yz-near span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yz-near i{height:4px;border-radius:2px;background:var(--soft);overflow:hidden}.yz-near i b{display:block;height:100%;background:#4c8dff}.yz-near small{color:var(--faint);font-size:11px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.pc-q p .pc-rep{font-style:normal}.pc-rep u{text-decoration:none;color:#ff9d90;margin-left:3px;font-weight:800}.pc-mem{display:inline-block;font-style:normal;font-size:11px;font-weight:800;color:#9cc0ff;border:1px solid rgba(76,141,255,.35);background:rgba(76,141,255,.1);border-radius:5px;padding:0 6px;margin:0 6px 0 0;vertical-align:1px}',
     '.pc-fx2{display:flex;gap:10px;font-style:normal;font-size:11px;margin-top:3px;color:var(--faint);font-weight:700}.pc-fx2 b{font-weight:800;color:var(--muted)}.pc-fx2 b.up{color:var(--ok)}.pc-fx2 b.down{color:var(--bad)}.pc-fx2 i{font-style:normal}',
+    // card sets · awakened
+    '.yz-setg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media (max-width:1250px){.yz-setg{grid-template-columns:minmax(0,1fr)}}',
+    '.yz-set{border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:rgba(255,255,255,.015)}.yz-set.done{border-color:rgba(233,196,106,.55)}',
+    '.yz-set-h{display:flex;align-items:baseline;gap:8px}.yz-set-h b{font-size:13.5px}.yz-set-n{margin-left:auto;font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}.yz-set-n small{font-size:11px;color:var(--faint);font-weight:700}.yz-set-h em{font-style:normal;font-size:11px;font-weight:800;color:#e9c46a}',
+    '.yz-set-bar{height:3px;border-radius:2px;background:var(--hair);margin:6px 0 8px;overflow:hidden}.yz-set-bar i{display:block;height:100%;background:var(--acc)}.yz-set.done .yz-set-bar i{background:#e9c46a}',
+    '.yz-sls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}@media (max-width:1400px){.yz-sls{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+    '.yz-sl{border:1px dashed var(--line);border-radius:7px;padding:5px 6px;min-height:58px;display:flex;flex-direction:column;gap:1px;min-width:0;color:var(--faint)}.yz-sl i{font-style:normal;font-size:14px;opacity:.45}.yz-sl b{font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yz-sl small{font-size:10.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+    '.yz-sl.on{border-style:solid;border-color:rgba(var(--acc-rgb),.45);background:rgba(var(--acc-rgb),.06);color:var(--text)}.yz-sl.on i{opacity:1}.yz-sl.on small{color:var(--muted)}',
+    '.yz-set-tot{font-size:12px;font-weight:800;color:var(--muted);margin-left:6px}',
+    '.yz-aws{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}',
+    '.yz-aw{position:relative;border-radius:11px;padding:11px 12px;background:linear-gradient(160deg,#1a1f2e,#11151f);border:1px solid transparent;background-clip:padding-box;box-shadow:0 0 0 1px rgba(233,196,106,.5),inset 0 1px 0 rgba(255,255,255,.05)}',
+    '.yz-aw::before{content:"";position:absolute;inset:0;border-radius:11px;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(201,182,255,.10) 45%,rgba(233,196,106,.12) 55%,transparent 70%)}',
+    '.yz-aw-h{display:flex;justify-content:space-between;align-items:baseline}.yz-aw-h span{font-size:10px;font-weight:900;letter-spacing:.18em;color:#e9c46a}.yz-aw-h small{font-size:10.5px;color:var(--faint)}',
+    '.yz-aw>b{display:block;font-size:16px;font-weight:900;margin-top:4px}.yz-aw-s{display:block;font-size:11px;color:var(--faint);margin-bottom:6px}',
+    '.yz-aw-m{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}.yz-aw-m i{font-style:normal}.yz-aw-m span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yz-aw-m small{color:var(--faint);font-size:10.5px}',
+    '.yz-aw-near{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-top:10px;padding-top:8px;border-top:1px solid var(--hair);font-size:12px}.yz-aw-near>b{font-size:11.5px;color:var(--muted)}.yz-aw-near small{color:var(--faint)}',
     '.yz-hint{color:var(--faint);font-size:11.5px;margin:6px 0 0}'
   ].join('\n');
   function css() { if (document.getElementById('yz-css')) return; var s = document.createElement('style'); s.id = 'yz-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -547,6 +563,50 @@
   }
 
   // ── wiring ────────────────────────────────────────────────
+
+  // ── B 카드 세트 · 각성: themed sets over the card album's kinds (any player of this club, whole career) and the
+  //    awakened player (three different big moments, 희귀도 4+). Nothing is spent or removed; a set pays once.
+  var SETS = [
+    ['drama', '극장의 순간', ['winner', 'closer', 'sixpointer', 'thriller', 'clutch', 'lastday']],
+    ['derby', '더비 영웅', ['derby', 'derby2', 'revenge', 'nemesis', 'bigkiller', 'giant']],
+    ['academy', '아카데미 출신', ['academy', 'youthgoal', 'teen', 'youngstar', 'wonderkid', 'youngest']],
+    ['glory', '영광의 시즌', ['summit', 'champ', 'champion', 'survivor', 'perfectsea', 'invincible']],
+    ['gloves', '골문의 주인', ['keeper0', 'wall', 'saves', 'cleandebut', 'glove', 'spider']],
+    ['market', '이적 시장의 승자', ['loanstar', 'bigsign', 'freebie', 'loanperm', 'provedfee', 'homecoming']],
+    ['days', '달력 속 경기', ['newyear', 'valentine', 'kidsday', 'halloween', 'xmas', 'boxing']],
+    ['history', '클럽의 역사', ['caps50', 'year3', 'goals50', 'team100', 'hero', 'icon']]
+  ];
+  function setsData(d) {
+    var A = Y.cardsAll ? Y.cardsAll(d) : { list: [] }, T = Y.CARD_T || {}, mine = (A.list || []).filter(function (c) { return c && c.club === d.club && T[c.t]; });
+    var by = {}; mine.forEach(function (c) { (by[c.t] = by[c.t] || []).push(c); });
+    var sets = SETS.map(function (S) { var slots = S[2].filter(function (t) { return T[t]; }).map(function (t) { var L = by[t] || []; return { t: t, T: T[t], c: L[L.length - 1] || null, n: L.length }; });
+      return { id: S[0], name: S[1], slots: slots, got: slots.filter(function (x) { return x.c; }).length }; });
+    var pl = {}; mine.forEach(function (c) { if (!c.n || T[c.t].rar < 4 || c.t === 'shame') return; var P = pl[c.n] = pl[c.n] || { n: c.n, ts: {}, all: 0 }; if (!P.ts[c.t] || String(c.sea) > String(P.ts[c.t].sea)) P.ts[c.t] = c; });
+    mine.forEach(function (c) { if (pl[c.n]) pl[c.n].all++; });
+    var aw = Object.keys(pl).map(function (k) { var P = pl[k], L = Object.keys(P.ts).map(function (t) { return P.ts[t]; }).sort(function (a, b) { return T[b.t].rar - T[a.t].rar || String(b.sea).localeCompare(String(a.sea)); }); return { n: P.n, m: L, all: P.all }; })
+      .sort(function (a, b) { return b.m.length - a.m.length || b.all - a.all; });
+    return { sets: sets, aw: aw.filter(function (x) { return x.m.length >= 3; }), near: aw.filter(function (x) { return x.m.length === 2; }).slice(0, 4), total: mine.length };
+  }
+  function setsPay(d, D) {
+    var S = store(d); S.sets = S.sets || {}; var club = String(d.club || ''), done = S.sets[club] = S.sets[club] || {}, aw = S.awk = S.awk || {}, ch = 0;
+    D.sets.forEach(function (x) { if (x.got >= x.slots.length && x.slots.length && !done[x.id]) { done[x.id] = String(d.gameDate || '').slice(0, 10); ch = 1; var n = perMatch() * 3; grant(n, '세트 완성 · ' + x.name); toast('🧩', '세트 완성 · ' + x.name, '카드 ' + x.slots.length + '장 · ' + n.toLocaleString('ko-KR') + ' Y코인'); } });
+    D.aw.forEach(function (p) { var k = club + '|' + p.n; if (!aw[k]) { aw[k] = String(d.gameDate || '').slice(0, 10); ch = 1; toast('✦', p.n + ' 각성', '서로 다른 큰 순간 ' + p.m.length + '장 · 카드 앨범 › 세트·각성'); } });
+    if (ch) save(d); return done;
+  }
+  function setsTick(d) { var S = store(d), day = String(d.gameDate || '').slice(0, 10); if (S.setsDay === day) return; S.setsDay = day; setsPay(d, setsData(d)); save(d); }
+  function setsView(d) {
+    css(); var D = setsData(d), done = setsPay(d, D), full = D.sets.filter(function (x) { return done[x.id]; }).length, S = store(d), aw = S.awk || {};
+    var slot = function (x) { return x.c ? '<div class="yz-sl on" title="' + esc(x.T.ko + ' · ' + (x.T.how || '')) + '"><i>' + esc(x.T.icon || '') + '</i><b>' + esc(x.T.ko) + '</b><small>' + esc(ln(x.c.n)) + ' · ' + esc(String(x.c.sea || '')) + (x.n > 1 ? ' · ' + x.n + '장' : '') + '</small></div>'
+      : '<div class="yz-sl" title="' + esc(x.T.how || '') + '"><i>' + esc(x.T.icon || '') + '</i><b>' + esc(x.T.ko) + '</b><small>' + esc(x.T.how || '') + '</small></div>'; };
+    var setH = D.sets.map(function (x) { var dn = done[x.id], n = x.slots.length; return '<div class="yz-set' + (dn ? ' done' : '') + '"><div class="yz-set-h"><b>' + esc(x.name) + '</b><span class="yz-set-n">' + x.got + '<small>/' + n + '</small></span>' + (dn ? '<em>완성 · ' + esc(mdKo(dn)) + '</em>' : '') + '</div>'
+      + '<div class="yz-set-bar"><i style="width:' + Math.round(x.got / n * 100) + '%"></i></div><div class="yz-sls">' + x.slots.map(slot).join('') + '</div></div>'; }).join('');
+    var awH = D.aw.map(function (p) { var k = String(d.club || '') + '|' + p.n; return '<div class="yz-aw"><div class="yz-aw-h"><span>AWAKENED</span><small>' + (aw[k] ? esc(mdKo(aw[k])) : '') + '</small></div><b>' + esc(p.n) + '</b><small class="yz-aw-s">카드 ' + p.all + '장 · 큰 순간 ' + p.m.length + '가지</small>'
+      + p.m.slice(0, 3).map(function (c) { var T = Y.CARD_T[c.t]; return '<div class="yz-aw-m"><i>' + esc(T.icon || '') + '</i><span>' + esc(T.ko) + '</span><small>' + esc(String(c.sea || '')) + '</small></div>'; }).join('') + '</div>'; }).join('');
+    var nearH = D.near.length ? '<div class="yz-aw-near"><b>각성까지 1장</b>' + D.near.map(function (p) { return '<span>' + esc(ln(p.n)) + ' <small>' + p.m.map(function (c) { return esc(Y.CARD_T[c.t].ko); }).join(' · ') + '</small></span>'; }).join('') + '</div>' : '';
+    return '<div class="card yz-sets-c"><h3>✦ 각성 선수<small>한 선수가 서로 다른 큰 순간(희귀도 4 이상) 카드를 3가지 모으면 · 원래 카드는 그대로 남아요</small></h3>'
+      + (awH ? '<div class="yz-aws">' + awH + '</div>' : '<p class="empty">아직 각성한 선수가 없어요.</p>') + nearH + '</div>'
+      + '<div class="card yz-sets-c"><h3>🧩 세트 컬렉션 <span class="yz-set-tot">' + full + ' / ' + D.sets.length + ' 완성</span><small>주제가 같은 카드 6장 · 선수는 누구든 · 완성하면 ' + (perMatch() * 3).toLocaleString('ko-KR') + ' Y코인 한 번</small></h3><div class="yz-setg">' + setH + '</div></div>';
+  }
   var ST = { rr: 0 };
   function rer() { try { Y.rerender(); } catch (e) { } }
   document.addEventListener('click', function (e) {
@@ -562,9 +622,9 @@
   function tick(d) {
     if (!d || !d.club) return; if (Y.matchOn && Y.matchOn()) return;   // never during a match
     STC.k = ''; // re-read the store (another window may have written)
-    var go = function () { try { tdPick(d); } catch (e) { Y.diag('fun.today', e); } try { bgPay(d); } catch (e) { Y.diag('fun.bingo', e); } try { dwTick(d); } catch (e) { Y.diag('fun.derby', e); } try { mcSnap(d); } catch (e) { Y.diag('fun.mcard', e); } };
+    var go = function () { try { tdPick(d); } catch (e) { Y.diag('fun.today', e); } try { bgPay(d); } catch (e) { Y.diag('fun.bingo', e); } try { dwTick(d); } catch (e) { Y.diag('fun.derby', e); } try { mcSnap(d); } catch (e) { Y.diag('fun.mcard', e); } try { setsTick(d); } catch (e) { Y.diag('fun.sets', e); } };
     if (W) go(); else words(go);
   }
   function top(d) { var h = ''; try { h += dwAfter(d); } catch (e) { Y.diag('fun.after', e); } try { h += tdStrip(d); } catch (e) { Y.diag('fun.strip', e); } return h; }
-  Y.mods.fun = { tick: tick, top: top, bingoCard: bgCard, bingo: bgView, derby: dwBoard, mcard: mcView, today: tdPop };
+  Y.mods.fun = { tick: tick, top: top, bingoCard: bgCard, bingo: bgView, derby: dwBoard, mcard: mcView, today: tdPop, sets: setsView };
 })();
