@@ -10540,3 +10540,7 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ht-pl { display: block; margin: 7px 0 0; padding: 6px 10px; border-radius: 8px; border-left: 3px solid rgb(var(--acc-rgb)); background: rgba(var(--acc-rgb), .09); line-height: 1.45; font-size: .95em; }
 .ht-pl i { display: block; font-style: normal; font-size: .76em; font-weight: 800; letter-spacing: .04em; color: rgb(var(--acc-rgb)); margin: 0 0 1px; }
 .co-box p.co-htp, .mtc-live.full .mtc-cohead .co-box p.co-htp { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* 5.23.2: the match just played, on its way into 경기 기록실 */
+.mtc-row.mtc-pend { cursor: default; opacity: .8; border: 1px dashed var(--line); }
+.mtc-row.mtc-pend small { display: block; font-size: 11px; color: var(--muted); }
