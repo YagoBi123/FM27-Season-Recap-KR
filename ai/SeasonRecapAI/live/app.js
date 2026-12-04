@@ -323,7 +323,7 @@
       try { ftLateTick(d); } catch (e) { }   // ft-late-v1
       try { labTick(prev, d); } catch (e) { }
       try { labSnapTick(d); } catch (e) { }
-      try { lrTick(d); } catch (e) { }
+      try { lgRankTick(d); } catch (e) { }
       try { yGrowTick(d); } catch (e) { }
       try { yFocusTick(d); } catch (e) { }
       try { trTick(d); } catch (e) { }
@@ -2777,6 +2777,7 @@
       if (state.mode !== 'live') setMode('live', true);
       state.userChose = true; showView(go); window.scrollTo(0, 0);
     };
+    var tk = String(title) + '|' + String(text); t.setAttribute('data-tk', tk); [].slice.call(box.children).forEach(function (o) { if (o.getAttribute('data-tk') === tk) o.remove(); });   // qa523b-v1: the same notice twice = one
     box.appendChild(t);
     // Notices stay until ✕ is pressed, unless the settings give them 3, 5 or 7 seconds (never while the mouse
     // is on one); only the oldest goes when too many pile up.
@@ -9998,7 +9999,7 @@
     var pkk = top(pk); if (pkk.length + (pkA ? 1 : 0) >= 2) add({ id: 'ev-pk', kick: '11m', title: '페널티 장부', sub: '넣은 PK · 내준 PK 골 · 야고비가 본 경기', rows: pkk.map(function (n) { return { pic: face(n), name: cleanName(n), small: 'PK 골', val: pk[n].v, pid: n }; }).concat(pkA ? [{ name: '내준 PK 골', small: '상대가 넣은 PK', val: pkA, mine: true }] : []) });
   }
   // next major 🏅 리그 속 우리 선수: our players' places in the game's league stat lists, remembered once a month (for ▲▼).
-  function lrTick(d) {
+  function lgRankTick(d) {   // qa523b-v1: was a second lrTick (hidden by the 라커룸 one)
     var L = (d.stats && d.stats.league) || [], mon = String(d.gameDate || '').slice(0, 7); if (!L.length || !mon || state.lrMon === mon + d.season) return; state.lrMon = mon + d.season;
     var k = careerKey(d, 'lgrank'), S = loadJson(k, null); if (!S || S.season !== d.season) S = { season: d.season, m: {} }; if (S.m[mon]) return;
     var snap = {}; L.forEach(function (b) { if (!b || !b.title) return; (b.rows || []).forEach(function (r, i) { if (r && r.mine) snap[b.title + '|' + r.name] = i + 1; }); });
@@ -16737,6 +16738,7 @@
   function gmPauseBtn(d) {
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !labOn()) return '';
     var bk = gmBreak(d); if (bk === 'ft') return '<button type="button" class="gm-pause" data-gmpause="1" data-st="ft" hidden></button>';
+    if (bk === 'ht' && gmBreakName(d) === '하프타임' && window.YG && YG.mods && YG.mods.halftime) return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" title="라커룸(하프타임) 창을 다시 열어요 · 후반 시작은 FM에서 계속">🗣️ 하프타임 · 라커룸 열기</button>';   // qa523b-v1b
     if (bk) { var bkL = gmBreakName(d); return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" style="opacity:.6" title="' + bkL + '에는 FM에서 계속을 눌러 주세요">⏸ ' + bkL + ' · FM에서 진행</button>'; }
     var p = state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500 ? state.gmPauseWant : gmPaused(d);
     return '<button type="button" class="gm-pause' + (p ? ' on' : '') + '" data-gmpause="1" title="FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)">' + (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd></button>';
@@ -16745,6 +16747,7 @@
     var d = state.data || {}; if (!gameLive(d) || !labOn()) return;
     // ht-go-v2 (PC 12-04 스토크: FM's continue at half-time stopped on 변경사항 적용 / 팀 대화, 3 presses did nothing): at a break the
     // button only says so; FM's own screens go on in FM.
+    if (gmBreak(d) === 'ht' && gmBreakName(d) === '하프타임') { try { var HT9 = window.YG && YG.mods && YG.mods.halftime, m9 = d.liveMatch && d.liveMatch.match; if (HT9 && HT9.open && m9 && m9.live && !m9.done) { HT9.open(); return; } } catch (e) { } }   // qa523b-v1b: reopen the 라커룸 pop-up
     if (gmBreak(d)) { try { toast('⏸', gmBreakName(d) + ' · FM에서 진행', '하프타임·경기 종료 화면은 FM에서 계속을 눌러 주세요'); } catch (e) { } return; }
     state.gmPauseWant = !gmPaused(d); state.gmPauseAt = Date.now();
     fetch('/api/match/pause', { method: 'POST' }).catch(function () { });
@@ -18145,6 +18148,7 @@
     var issueSet = {}; (d.issues || []).forEach(function (i) { issueSet[cleanName(i.player || '')] = i; });
     return { lead: lead, contr: contr, risk: risk.filter(function (p) { return !issueSet[cleanName(p.name)]; }), share: share };
   }
+  var LR_TOASTED = {};   // qa523b-v1
   // Remembers each player's morale and the open issues; changes go to the dressing-room log (and one notice each).
   function lrTick(d) {
     if (!d || !(d.squad || []).length || !d.gameDate) return;
@@ -18164,7 +18168,7 @@
     var sk = Object.keys(S.seen); if (sk.length > 300) sk.slice(0, sk.length - 300).forEach(function (k) { delete S.seen[k]; });
     S.at = d.gameDate;
     if (ch || first) saveJson(K, S);
-    if (news.length && !first) { var n0 = news[0]; try { coNote(n0[0], '라커룸 소식', n0[1] + (n0[2] ? ' · ' + n0[2] : '') + (news.length > 1 ? ' 외 ' + (news.length - 1) + '건' : ''), 'squad'); } catch (e) { } }
+    if (news.length && !first && !LR_TOASTED[news[0][1] + '|' + d.gameDate]) { var n0 = news[0]; LR_TOASTED[n0[1] + '|' + d.gameDate] = 1; /* qa523b-v1: once per session (toast or coNote) */ try { coNote(n0[0], '라커룸 소식', n0[1] + (n0[2] ? ' · ' + n0[2] : '') + (news.length > 1 ? ' 외 ' + (news.length - 1) + '건' : ''), 'squad'); } catch (e) { } }
   }
   function lrExtra(d) {
     var M = lrModel(d), S = loadJson(lfLog(d, 'room'), null) || { log: [] }, g = d.gameDate || '', out = '';

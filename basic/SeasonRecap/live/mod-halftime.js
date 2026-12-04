@@ -563,7 +563,7 @@
     // subs + tactics
     var c = C.c || {}, used = c.used || 0, gSubs = c.gSubs, max = gSubs != null ? gSubs + used : 5, free = (gSubs != null ? gSubs - (c.pend || 0) : max - used) - P.subs.length;
     var dots = ''; for (var i = 0; i < max; i++) dots += '<u class="' + (i < used ? 'u' : i < used + P.subs.length ? 'q' : '') + '"></u>';
-    var recs = []; try { recs = (Y.mods.subs._suggest(C.d, C.m, C.mh) || []).filter(function (r) { return !P.subs.some(function (x) { return x.out === r.out.name || x.in === r.in.name; }); }).slice(0, 2); } catch (e) { }
+    var recs = []; try { recs = (Y.mods.subs._suggest(C.d, C.m, C.mh, { ht: 1, mode: C.ts - C.us >= 2 ? 'goal' : '' }) /* qa523b-v1 */ || []).filter(function (r) { return !P.subs.some(function (x) { return x.out === r.out.name || x.in === r.in.name; }); }).slice(0, 2); } catch (e) { }
     var subH = P.subs.map(function (x, k) { return '<div class="ht-rec on"><span class="o">↓ ' + esc(last(x.out)) + '</span> → <span class="i">↑ ' + esc(last(x.in)) + '</span><span class="ht-chip b">후반 시작 때 투입</span><button class="ht-btn g" data-ht-unsub="' + k + '">취소</button></div>'; }).join('')
       + recs.map(function (r) { return '<div class="ht-rec"><span class="o">↓ ' + esc(last(r.out.name)) + ' <small>' + esc(r.out.pos || '') + '</small></span> → <span class="i">↑ ' + esc(last(r.in.name)) + ' <small>' + esc(r.in.pos || '') + '</small></span>' + r.why.slice(0, 2).map(function (w) { return '<span class="ht-chip ' + (w[0] === 'd' ? 'r' : w[0] === 'w' ? 'y' : '') + '">' + esc(w[1]) + '</span>'; }).join('') + '<button class="ht-btn" data-ht-sub="' + esc(r.out.name) + '|' + esc(r.in.name) + '">＋ 추가</button></div>'; }).join('');
     var bench = C.bench.filter(function (b) { return !P.subs.some(function (x) { return x.in === b.name; }); }).map(function (b) { return '<button class="ht-bn" data-ht-bench="' + esc(b.name) + '"><span class="ht-ps">' + esc(b.pos || '?') + '</span>' + esc(last(b.name)) + '<em style="color:' + condCol(b.cond) + '">' + (b.cond != null ? b.cond + '%' : '') + '</em></button>'; }).join('');
@@ -593,6 +593,7 @@
   // ── open / close / redraw ──
   var benchPick = null;
   function draw() {
+    try { Y.toastStack().classList.toggle('ht-hide', !!H.open); } catch (e) { }   // qa523b-v1: no notice over 보내기
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !H.open) return;
     css();
     var C = ctx(d, m), key = mid(m) + (H.pre ? '|pre' : ''); if (!H.plan || H.id !== key) { H.id = key; H.plan = freshPlan(C); H.sent = null; }
@@ -606,7 +607,7 @@
   }
   function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
   function open(mode) { var pre = mode === 'pre'; if (pre !== H.pre) { H.pre = pre; H.plan = null; } H.open = true; draw(); }
-  function close() { H.open = false; benchPick = null; var ov = document.getElementById('htOv'); if (ov) ov.remove(); }
+  function close() { H.open = false; benchPick = null; try { Y.toastStack().classList.remove('ht-hide'); } catch (e) { } /* qa523b-v1 */ var ov = document.getElementById('htOv'); if (ov) ov.remove(); }
 
   // Called on every data tick (from the 교체 bar and our own timer).
   // Before kickoff: the match is loaded (lineups there) but the clock has not started, across two fresh reads.
@@ -860,6 +861,7 @@
       '.ht-cbtns{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}.ht-cb{font:inherit;font-size:11.5px;border-radius:8px;padding:4px 10px;background:#ff5d6c26;border:1px solid #ff5d6c;color:#fff;font-weight:700;cursor:pointer}.ht-cb.g{background:transparent;border-color:var(--ln);color:var(--mu);font-weight:600}',
       '.ht-row{display:flex;align-items:center;gap:8px}.ht-row .lab{color:var(--mu);font-size:12px;white-space:nowrap}',
       '.ht-tones{display:flex;flex-wrap:wrap;gap:6px}.ht-tone{font:inherit;border:1px solid var(--ln);background:transparent;border-radius:20px;padding:5px 11px;color:var(--mu);font-weight:600;cursor:pointer;position:relative}.ht-tone.on{border-color:#ff5d6c;color:#fff;background:#ff5d6c26}.ht-tones .ht-tone.on{background:#ff5d6c;border-color:#ff5d6c;color:#fff;font-weight:800}.ht-tones .ht-tone.on:before{content:"✓ "}.ht-tones .ht-tone.on small{color:#fff}.ht-tone small{color:#7fe0a6;font-weight:700}',
+      '#toasts.ht-hide{display:none!important}',   /* qa523b-v1 */
       '.ht-tone.rec:after{content:"추천";position:absolute;top:-8px;right:-4px;font-size:9px;background:#3ccf7a;color:#06210f;border-radius:6px;padding:0 4px;font-weight:800}',
       '.ht-half{position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #ffffff26}.ht-circ{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border:1px solid #ffffff26;border-radius:50%}.ht-box1,.ht-box2{position:absolute;top:26%;height:48%;width:8%;border:1px solid #ffffff26}.ht-box1{left:-1px;border-left:0}.ht-box2{right:-1px;border-right:0}.ht-shape{position:absolute;right:8px;bottom:6px;font-size:11px;font-weight:800;color:#ffffffb0;background:#0007;border-radius:6px;padding:2px 7px}',
       '.ht-col>h3{font-size:18px;font-weight:800;letter-spacing:-.2px}.ht-col>h3 small{font-size:12px}.ht-talkh{font-size:13px;font-weight:800;color:var(--tx);margin:4px 0 2px}.ht-talkh small{color:var(--mu);font-weight:500;margin-left:6px}',
