@@ -10560,3 +10560,8 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 /* qa522o-v1: other 비서 news as one line under the talk notice */
 .cc-t .cc-x { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line, #2a3446); font-size: 12px; color: var(--muted, #9aa6b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .cc-t .cc-x:hover { color: var(--text, #e8eef7); }
+/* 5.24.6 (PC test 12-05: 은색 띠 위 이름이 잘 안 보임): the silver (Lv2) and gold (Lv3) name bands are darker in the
+   middle, so the white name reads (contrast 4.5+), with a soft shadow under the letters. */
+.ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(51,65,85,.94) 14%, rgba(100,116,139,.94) 50%, rgba(51,65,85,.94) 86%, transparent); }
+.ycard.lv3 .yc-plate { background: linear-gradient(90deg, transparent, rgba(120,53,15,.92) 14%, rgba(180,83,9,.92) 50%, rgba(120,53,15,.92) 86%, transparent); }
+.ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv2 .yc-plate .yc-kind, .ycard.lv3 .yc-plate .yc-kind { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
