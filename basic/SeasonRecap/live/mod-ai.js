@@ -200,7 +200,8 @@
     var m = d.market || {}; if (m.transferBudget) text.push('- 남은 이적 예산: ' + m.transferBudget);
     (m.arrivals || []).slice(0, 3).forEach(function (a) { text.push('- 최근 영입: ' + a.player + ' (' + (a.club || '') + '에서, ' + (a.loan ? '임대' : a.free ? '자유 이적' : a.fee || '') + ')'); });
     (m.departures || []).slice(0, 2).forEach(function (a) { text.push('- 최근 이적: ' + a.player + ' → ' + (a.club || '')); });
-    (d.injuries || []).slice(0, 3).forEach(function (x) { if (x && x.player) text.push('- 부상: ' + x.player + (x.what ? ' (' + x.what + (x.duration ? ', ' + x.duration : '') + ')' : '')); });
+    /* qa522-v1: all injured, not 3 */
+    (d.injuries || []).slice(0, 10).forEach(function (x) { if (x && x.player) text.push('- 부상: ' + x.player + (x.what ? ' (' + x.what + (x.duration ? ', ' + x.duration : '') + ')' : '')); });
     text.push('[스튜디오 출연진] ' + P.map(function (p, i) { return i + '=' + p.name + '(' + p.role + ')'; }).join(', '));
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';
     if (LV === 'lite') return { task: '스포츠 신문 "FM 스포츠 데일리"의 이번 호 1면 칼럼과 4면 평점 한 줄 평만 짧게 써.\n'

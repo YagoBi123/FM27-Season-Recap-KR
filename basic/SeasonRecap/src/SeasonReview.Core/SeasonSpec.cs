@@ -209,7 +209,7 @@ namespace SeasonReview
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
-            spec.Object(Team + ".LastFixture", MatchAwaySide(), MatchLast + MatchAwayKey);
+            spec.Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
             return spec;
         }
 
@@ -375,6 +375,15 @@ namespace SeasonReview
 
         /// <summary>The away half of a fixture read with <see cref="MatchDetail"/> (same fixture, the other "isHomeTeam").</summary>
         public static Spec MatchAwaySide() => MatchSide(new Spec().Value("HasResult"), false, MatchStatsAway, MatchPlayersAway);
+        /// <summary>
+        /// v5.23.1 (idle QA 12-04): the last fixture's away half also names its fixture, so a half read alone can be matched
+        /// with the home half of the SAME fixture (see LiveMatch.LastPair).
+        /// </summary>
+        public static Spec MatchLastAwaySide() => MatchSide(new Spec().Value("HasResult", "FixtureDate", "HomeTeam.Name", "AwayTeam.Name"), false, MatchStatsAway, MatchPlayersAway);
+        /// <summary>v5.23.1: the last fixture alone, both halves (asked again a few seconds later when a read brought only one half).</summary>
+        public static Spec BuildLastFixture() => new Spec()
+            .Object(Team + ".LastFixture", MatchDetail(), MatchLast)
+            .Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
 
         /// <summary>Suffix of the list key that holds every player of the match (not only those on the pitch at the end).</summary>
         public const string MatchPlayersFull = ".All", MatchAwayKey = ".Away";
@@ -521,7 +530,7 @@ namespace SeasonReview
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
             // v5.13: the numbers of the match we played last, for the match report.
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
-            spec.Object(Team + ".LastFixture", MatchAwaySide(), MatchLast + MatchAwayKey);
+            spec.Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
             // v5.15: training, sharpness, workload, home-grown progress (the training read; empty values are fine).
             AddTraining(spec);
 
