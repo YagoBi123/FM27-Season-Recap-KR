@@ -1519,12 +1519,16 @@
     var v = $('view-squad'), q = state.squad;
     var players = (d.squad || []).map(function (p) { var o = Object.assign({}, p); o.gpa = p.apps ? (p.goals + p.assists) / p.apps : 0; return o; });
     var hurt = players.filter(function (p) { return p.injured; }).length;
+    // sq-issue-v1 (idle QA: 불만 4건이 줄줄이, FM에서만 보임): FM's locker-room list (d.issues) as a tag and a filter in the squad table.
+    var issOf = {}; (d.issues || []).forEach(function (i) { var n = cleanName(i && i.player || ''); if (n && !issOf[n]) issOf[n] = String(i.text || '불만'); });
+    var nIss = players.filter(function (p) { return issOf[cleanName(p.name)]; }).length;
     var expiring = players.filter(function (p) { return !p.loanedIn && contractClass(p.contract, d.gameDate); }).length;
     var u21 = players.filter(function (p) { return p.age && p.age <= 21; }).length;
     var ages = players.filter(function (p) { return p.age; });
     var avgAge = ages.length ? ages.reduce(function (a, p) { return a + p.age; }, 0) / ages.length : 0;
     var list = players.filter(function (p) {
       if (q.filter === 'injured' && !p.injured) return false;
+      if (q.filter === 'issue' && !issOf[cleanName(p.name)]) return false;
       if (q.filter === 'contract' && !contractClass(p.contract, d.gameDate)) return false;
       if (q.filter === 'u21' && !(p.age && p.age <= 21)) return false;
       if (q.filter === 'regular' && !(p.starts >= 1)) return false;
@@ -1539,7 +1543,7 @@
       + kpi('부상', hurt + '명', hurt ? '스쿼드 화면에서 확인' : '모두 출전 가능') + kpi('계약 1년 이내', expiring + '명', expiring ? '재계약 검토' : '')
       + kpi('팀 평균 평점', (function () { var m = 0, w = 0; players.forEach(function (p) { if (p.rating > 0 && p.minutes) { m += p.rating * p.minutes; w += p.minutes; } }); return w ? rtChip(m / w) : '–'; })(), '출전 시간 가중 평균')
       + kpi('선발 기용', players.filter(function (p) { return p.starts >= 1; }).length + '명', '한 번이라도 선발 출전') + '</div>';
-    var tools = '<div class="toolbar"><div class="seg" id="squadFilter">' + [['all', '전체'], ['regular', '선발 출전'], ['injured', '부상'], ['contract', '계약 1년 이내'], ['u21', 'U21']].map(function (f) {
+    var tools = '<div class="toolbar"><div class="seg" id="squadFilter">' + [['all', '전체'], ['regular', '선발 출전'], ['injured', '부상']].concat(nIss || q.filter === 'issue' ? [['issue', '불만 ' + nIss]] : []).concat([['contract', '계약 1년 이내'], ['u21', 'U21']]).map(function (f) {
       return '<button type="button" data-f="' + f[0] + '" class="' + (q.filter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
       + '<span class="hint">선수를 누르면 상세 정보</span><button type="button" class="ghost" data-export="squad">⬇ CSV</button><input class="search" id="squadSearch" type="search" placeholder="선수 이름 검색" value="' + esc(q.q) + '"></div>';
     var thead = '<tr>' + squadCols(d).map(function (c) { return '<th data-k="' + c.k + '" class="' + (c.r ? 'r ' : '') + (q.sort === c.k ? 'sorted' + (q.asc ? ' asc' : '') : '') + '">' + c.t + '</th>'; }).join('') + '</tr>';
@@ -1547,7 +1551,7 @@
       var initials = (p.name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
       var face = p.id != null ? '<img class="face" loading="lazy" src="/img/face/' + p.id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="initials" hidden>' + esc(initials) + '</span>' : '<span class="initials">' + esc(initials) + '</span>';
       var rt = rtChip(p.rating);
-      return '<tr class="click" data-pid="' + esc(p.name) + '"><td><span class="player">' + face + '<span>' + esc(p.name) + '<button type="button" class="sx-repb" data-sxrep="' + esc(p.name) + '" title="대체 후보 보기" style="margin-left:6px;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;line-height:17px;cursor:pointer">🔁</button>' + (p.injured ? '<span class="tag inj">부상</span>' : '') + (!p.loanedIn && p.joinedMid ? '<span class="tag new">시즌 중 합류</span>' : '') + tenBadge(d, p) + growTag(d, p) + '</span></span></td>'
+      return '<tr class="click" data-pid="' + esc(p.name) + '"><td><span class="player">' + face + '<span>' + esc(p.name) + '<button type="button" class="sx-repb" data-sxrep="' + esc(p.name) + '" title="대체 후보 보기" style="margin-left:6px;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;line-height:17px;cursor:pointer">🔁</button>' + (p.injured ? '<span class="tag inj">부상</span>' : '') + (issOf[cleanName(p.name)] ? '<span class="tag inj" style="background:rgba(240,178,60,.16);color:#f0b23c" title="' + esc(issOf[cleanName(p.name)]) + ' · FM에서 대화해 주세요">불만</span>' : '') + (!p.loanedIn && p.joinedMid ? '<span class="tag new">시즌 중 합류</span>' : '') + tenBadge(d, p) + growTag(d, p) + '</span></span></td>'
         + '<td>' + esc(p.pos || '–') + '</td><td class="r num">' + (p.age || '–') + '</td><td class="r num">' + (p.apps || 0) + '</td><td class="r num">' + (p.starts || 0) + '</td>'
         + '<td class="r num">' + (p.goals || 0) + '</td><td class="r num">' + (p.assists || 0) + '</td><td class="r num">' + (p.apps ? num(p.gpa, 2) : '–') + '</td><td class="r">' + rt + '</td>'
         + '<td class="r num">' + num(p.minutes) + '</td><td class="r">' + (p.card ? '<span class="ovr">' + p.card + '</span>' : '–') + '</td>'
