@@ -13985,8 +13985,12 @@
   // favourite screens are pinned under the menu. Kept in this browser. Shortcut keys work for folded items too.
   var NAV_IC = { '오늘': '📊', '선수단': '👥', '영입': '🔭', '기록': '🏆', '즐길 거리': '🎴', '매치데이': '🏟️', '미디어': '📰', '컬렉션': '🎁', '팀': '📊', '이야기': '📰' };
   function navPinsGet() { var p = loadJson('yagobi.pins', null); return Array.isArray(p) ? p : ['now', 'youth', 'scout']; }
+  // nav-keep-v1 (QA 3/20: opening one group folded another above it, so the list jumped and a quick second click hit the
+  // wrong menu): a group the user just opened from another one leaves the old one open until the pointer leaves the menu.
+  var NAVKEEP = {};
   function navFold(follow) {
     var nav = $('subs'); if (!nav) return;
+    if (!nav.__nk) { nav.__nk = 1; nav.addEventListener('pointerleave', function () { var had = false; for (var q in NAVKEEP) { had = true; break; } if (had) { NAVKEEP = {}; navFold(false); } }); }
     var all = !!navigator.webdriver && !window.__fold; // the automated screen checks press every menu item: nothing folds for them
     var kids = [].filter.call(nav.children, function (e) { return e.classList.contains('sub') || e.classList.contains('sub-group'); }), open = null, head = null, mine = null;
     try { open = localStorage.getItem('yagobi.navopen'); } catch (e) { open = null; }
@@ -13994,8 +13998,8 @@
     if ((follow || open == null) && mine && open !== mine) { open = mine; try { localStorage.setItem('yagobi.navopen', open); } catch (e) { } }
     head = null; var n = 0, done = function () { if (head) head.setAttribute('data-n', n); };
     kids.forEach(function (e) {
-      if (e.classList.contains('sub-group')) { done(); head = e; n = 0; var k = e.getAttribute('data-mk') || e.textContent.trim(); e.classList.toggle('open', all || k === open); e.setAttribute('data-ic', NAV_IC[e.getAttribute('data-oname') || e.textContent.trim()] || '📁'); }
-      else { var folded = !all && !!head && (head.getAttribute('data-mk') || head.textContent.trim()) !== open; e.classList.toggle('nv-fold', folded); if (!e.classList.contains('mn-hide')) n++; }
+      if (e.classList.contains('sub-group')) { done(); head = e; n = 0; var k = e.getAttribute('data-mk') || e.textContent.trim(); e.classList.toggle('open', all || k === open || !!NAVKEEP[k]); e.setAttribute('data-ic', NAV_IC[e.getAttribute('data-oname') || e.textContent.trim()] || '📁'); }
+      else { var hk = head && (head.getAttribute('data-mk') || head.textContent.trim()), folded = !all && !!head && hk !== open && !NAVKEEP[hk]; e.classList.toggle('nv-fold', folded); if (!e.classList.contains('mn-hide')) n++; }
     });
     done(); navPins();
   }
@@ -14018,7 +14022,8 @@
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
     var g = e.target.closest('#subs .sub-group'), p;
-    if (g) { var k = g.getAttribute('data-mk') || g.textContent.trim(), cur = null; try { cur = localStorage.getItem('yagobi.navopen'); localStorage.setItem('yagobi.navopen', cur === k ? '' : k); } catch (er) { } navFold(false); return; }
+    if (g) { var k = g.getAttribute('data-mk') || g.textContent.trim(), cur = null; try { cur = localStorage.getItem('yagobi.navopen'); } catch (er) { }
+      if (NAVKEEP[k] && cur !== k) delete NAVKEEP[k]; else { if (cur && cur !== k) NAVKEEP[cur] = 1; try { localStorage.setItem('yagobi.navopen', cur === k ? '' : k); } catch (er) { } } navFold(false); return; }
     if (e.target.closest('.co-box .co-av, .co-box .co-b > b, [data-cosettings]') && !e.target.closest('.co-ov') && !isMini) { openCoachSettings(); return; }
     if ((p = e.target.closest('[data-pinview]'))) { state.userChose = true; showView(p.getAttribute('data-pinview')); window.scrollTo(0, 0); }
   });
