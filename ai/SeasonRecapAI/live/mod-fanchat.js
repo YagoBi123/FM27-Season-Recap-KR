@@ -1491,6 +1491,7 @@
   // pm-sum-v1: with 한눈 요약 the settlement is one tile of the post-match summary instead of its own card
   function setPush(L) { var s = shop(), ex = L.extra != null ? L.extra : Math.max(0, s.earned - L.e0 - L.base - L.rb - L.gk), tot = L.base + L.rb + L.gk + ex, R = { w: '🏆 승리', d: '🤝 무승부', l: '😞 패배' }[L.res] || '';
     var ch = []; if (L.base) ch.push('💰 수입 <b>+' + won(L.base) + '</b>'); if (L.rb) ch.push(R.split(' ')[0] + ' 보너스 <b>+' + won(L.rb) + '</b>'); if (L.gk) ch.push('🗡️ <b>+' + won(L.gk) + '</b>'); if (ex) ch.push('🏅 업적·예측 <b>+' + won(ex) + '</b>');
+    var sk = stKey(L); if (setPush.k === sk) return; setPush.k = sk;   // settle-one-v1: the same 정산 never queued twice (FM's talk screen after FT)
     stMark(L, false); L.seen = 1; fcSave(true);
     Y.pmPush({ kind: 'settle', tot: won(tot), chips: ch, line: R + ' ' + esc(L.cs || '') + ' ' + esc(L.sc || '') + ' ' + esc(L.opp || '') + ' · 지갑 ' + won(shWallet()), html: settleHtml(L), done: function () { stMark(L, true); } }); }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (on && L && repOn() && FC && FC.rep && L.id === FC.rep.id) on = false;   /* replay-v2: not the first play's card again */

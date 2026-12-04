@@ -3296,6 +3296,8 @@
   // Unlocks that arrive together (after a match, several at once) wait a moment and come as one card.
   var celebrateTimer = null;
   function celebrate(x) {
+    // settle-one-v1 (idle QA 4/14: West Ham's 정산 twice, Wolves' a match late): one 정산 card waits at a time, the newest
+    if (x && x.kind === 'settle') { var nots = function (y) { return !(y && y.kind === 'settle' && !y._seen); }; celebrateQueue = celebrateQueue.filter(nots); if (PMS && PMS.items) PMS.items = PMS.items.filter(function (y) { return nots(y) || y === PMS.cur; }); }
     if (PMS && pmStyle() === 'sum' && !pmIsPack(x)) { PMS.items.push(x); pmsPaint(); return; }   // pm-sum-v1: joins the open summary
     celebrateQueue.push(x); try { pmPaint(); } catch (e) { }   // pm-count-v1
     if (celebrating) return;
