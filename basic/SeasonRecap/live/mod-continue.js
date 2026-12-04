@@ -17,7 +17,7 @@
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
   var S = { run: false, mode: null, seqBefore: 0, poll: null, last: null, d: null, warned: 0, shownSeq: 0, menu: false };
 
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false }; }
+  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false, quiet: c.quiet === true }; }
   function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
@@ -219,7 +219,7 @@
     });
   }
   function post(mode) {
-    return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, pc: cfg().pc }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, pc: cfg().pc, quiet: cfg().quiet }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
   }
   function poll() {
     clearTimeout(S.poll);
@@ -501,6 +501,7 @@
   // v5.19.0: 기자회견 맡기기 is not built yet (waits for a recording of FM's own event), so it is hidden and always off.
   var OPTS = [
     // ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
+    ['quiet', '📥', '소식에는 멈추지 않기', '우려 · 부상 · 보고 같은 소식은 모아 두었다가 도착하면 한 번에 보여 줘요 · FM이 직접 답을 기다릴 때만 멈춰요 · 기본은 꺼짐'], // run-quiet-v1 (idle QA U16: A매치 휴식기)
     ['watch', '👀', 'FM 자동 진행 지켜보기', 'FM에서 직접 진행할 때 날짜와 새 메시지를 야고비에 보여줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요'],
     ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
   ];
@@ -515,7 +516,7 @@
   function onOpt(ev) {
     var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-ycopt'); if (!k) return;
     ev.stopPropagation(); setOpt(k, !!ev.target.checked);
-    try { Y.toast(k === 'pc' ? '🎤' : '⏱', k === 'pc' ? '기자회견 맡기기' : '출전 시간 확인', ev.target.checked ? (k === 'pc' ? '켰어요 · 자동 진행 중 기자회견은 수석코치가 가요' : '켰어요') : '껐어요'); } catch (e) { }
+    try { var o9 = OPTS.filter(function (o) { return o[0] === k; })[0]; Y.toast(o9 ? o9[1] : '⏱', o9 ? o9[2] : '진행', ev.target.checked ? (k === 'pc' ? '켰어요 · 자동 진행 중 기자회견은 수석코치가 가요' : '켰어요') : '껐어요'); } catch (e) { }
   }
   function syncOpts() {
     var c = cfg();

@@ -15,7 +15,9 @@ namespace SeasonReview
     {
         public enum Mode { Step, MatchDay, Eve, Press, Open }
 
-        public sealed class Order { public Mode Mode; public DateTime At = DateTime.UtcNow; }
+        /// <summary>Quiet (run-quiet-v1, idle QA U16): a run to match day does not stop for Yagobi's own news (우려, 부상, 보고);
+        /// it still stops wherever FM itself waits for an answer.</summary>
+        public sealed class Order { public Mode Mode; public bool Quiet; public DateTime At = DateTime.UtcNow; }
 
         public sealed class Play { public string Name, Id, Level, Text, Agreed, Promises; }
 
@@ -36,18 +38,19 @@ namespace SeasonReview
         /// <summary>Body: {"mode":"step"|"matchday"|"eve"|"stop"}.</summary>
         public static string Queue(string body)
         {
-            string mode = "step";
+            string mode = "step"; bool quiet = false;
             try
             {
                 using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
                 if (doc.RootElement.TryGetProperty("mode", out var m) && m.ValueKind == JsonValueKind.String) mode = m.GetString();
+                if (doc.RootElement.TryGetProperty("quiet", out var q) && q.ValueKind == JsonValueKind.True) quiet = true;
             }
             catch (Exception) { return "{\"ok\":false,\"error\":\"bad body\"}"; }
             lock (Gate)
             {
                 if (mode == "stop") { _stopAsked = true; _pending = null; return "{\"ok\":true,\"state\":\"stopping\"}"; }
                 _stopAsked = false;
-                _pending = new Order { Mode = mode == "matchday" ? Mode.MatchDay : mode == "eve" ? Mode.Eve : mode == "press" ? Mode.Press : mode == "open" ? Mode.Open : Mode.Step };
+                _pending = new Order { Mode = mode == "matchday" ? Mode.MatchDay : mode == "eve" ? Mode.Eve : mode == "press" ? Mode.Press : mode == "open" ? Mode.Open : Mode.Step, Quiet = quiet };
                 return "{\"ok\":true,\"state\":\"queued\",\"mode\":\"" + Name(_pending.Mode) + "\"}";
             }
         }
