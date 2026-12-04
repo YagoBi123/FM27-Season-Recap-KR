@@ -4844,7 +4844,7 @@
     return '<div class="card rdiary"><h3>📓 라이벌 일지<small>커리어 전체 · Yagobi가 본 경기부터 쌓여요</small></h3>'
       + '<div class="seg small" id="rivalPick">' + picks.map(function (p) { return '<button type="button" data-rival="' + esc(p[1].t) + '" class="' + (p === sel ? 'on' : '') + '">' + p[0] + '</button>'; }).join('') + '</div>'
       + '<div class="rd-head">' + teamLogo(d, x.t, 'tlogo big') + '<div><b>vs ' + esc(x.t) + '</b><span>' + x.g.length + '경기 ' + x.w + '승 ' + x.d + '무 ' + x.l + '패 · ' + x.gf + '득 ' + x.ga + '실</span></div>'
-      + (next ? '<em class="rd-next">다음 맞대결 ' + md(next.date) + (d.gameDate ? ' · D-' + Math.max(0, Math.round((Date.parse(next.date) - Date.parse(d.gameDate)) / 86400000)) : '') + '</em>' : '') + '</div>'
+      + (next ? '<em class="rd-next">다음 맞대결 ' + md(next.date) + (topDate(d) ? ' · D-' + Math.max(0, Math.round((Date.parse(next.date) - Date.parse(topDate(d))) / 86400000)) : '') + '</em>' : '') + '</div>'
       + '<div class="rv-bar"><i class="w" style="width:' + (x.w * 100 / tot) + '%"></i><i class="d" style="width:' + (x.d * 100 / tot) + '%"></i><i class="l" style="width:' + (x.l * 100 / tot) + '%"></i></div>'
       + '<div class="rd-facts">' + (best && best.gf > best.ga ? '<span>🏆 최고의 날: ' + md(best.date) + ' ' + best.gf + '-' + best.ga + '</span>' : '') + (worst && worst.gf < worst.ga ? '<span>💀 악몽: ' + md(worst.date) + ' ' + worst.gf + '-' + worst.ga + '</span>' : '') + (streak >= 2 && sres ? '<span>' + (sres === 'W' ? '🔥 ' + streak + '연승 중' : sres === 'L' ? '🥶 ' + streak + '연패 중' : '🤝 ' + streak + '연속 무') + '</span>' : '') + '</div>'
       + '<div class="rd-games">' + x.g.slice().reverse().slice(0, 8).map(function (m) { return '<div class="mrow"><i class="rb ' + m.res + '">' + { W: '승', D: '무', L: '패' }[m.res] + '</i><span>' + ymd(m.date) + '</span><b>' + (m.home ? '홈' : '원정') + ' ' + m.gf + '-' + m.ga + '</b><small>' + esc(m.comp || '') + (m.club && m.club !== d.club ? ' · ' + esc(m.club) + ' 시절' : '') + '</small></div>'; }).join('') + '</div></div>';
@@ -11436,7 +11436,7 @@
     add('ai', '🤖 AI 프리뷰', function () { return aiPreviewNote(d); });
     add('pundit', '🎙️ 해설진 예측', function () { return punditGameCard(d); });
     if (!panes.length) return '';
-    var dd = d.gameDate && nx.date ? daysBetween(d.gameDate, nx.date) : null;
+    var dd = topDate(d) && nx.date ? daysBetween(topDate(d), nx.date) : null;
     var head = '<h3>' + (today ? '🏟️ 오늘은 경기 날' : '다음 경기') + '<small title="' + esc((nx.home ? '홈 ' : '원정 ') + nx.opp + (nx.comp ? ' · ' + nx.comp : '')) + '">' + (dd === 0 ? '<b class="md-dd">오늘</b> · ' : dd != null && dd > 0 ? '<b class="md-dd">D-' + dd + '</b> · ' : '') + '<span class="md-op">' + (nx.home ? '홈 ' : '원정 ') + esc(nx.opp) + '</span>' + (nx.comp ? '<span class="md-cp"> · ' + esc(nx.comp) + '</span>' : '') + '</small></h3>';
     if (today) {
       // The shorter panes are filled out: who to watch on our side, and what each result would do to the table.
@@ -11478,7 +11478,7 @@
     return '<div class="card mday md-hub">' + head.replace('<h3>', '<h3 class="md-h">').replace('<small', tabsH + '<small') + '<div class="md-pane">' + cur[2] + '</div>' + hubS + '</div>';
   }
   function todayCard(d) {
-    var s = d.status || {}, nx = (d.next || [])[0], bits = [], days = nx && nx.date && d.gameDate ? Math.round((Date.parse(nx.date) - Date.parse(d.gameDate)) / 864e5) : null;
+    var s = d.status || {}, nx = (d.next || [])[0], bits = [], days = nx && nx.date && topDate(d) ? Math.round((Date.parse(nx.date) - Date.parse(topDate(d))) / 864e5) : null;
     var add = function (ic, t, go, hot) { bits.push('<button type="button" class="td-chip' + (hot ? ' hot' : '') + '" data-go="' + go + '">' + ic + ' ' + t + '</button>'); };
     try { var pv = fvPending(d).length; if (pv) add('🗳️', '열린 투표 ' + pv + '개', 'fans', true); } catch (e) { }
     try { var pc = pressAll(d).list.filter(function (x) { return x.club === d.club && !x.done && !x.closed; }).length; if (pc) add('🎙️', '기자회견 ' + pc + '건', 'club', true); } catch (e) { }
@@ -12807,7 +12807,7 @@
     return '<div class="bf-next"><div class="bf-col"><h4>다음 일정</h4>' + games.map(function (g, i) {
       var dt = g.date ? new Date(g.date + 'T00:00:00') : null, ok = dt && !isNaN(dt.getTime());
       var when = ok ? (dt.getMonth() + 1) + '.' + ('0' + dt.getDate()).slice(-2) + ' (' + week[dt.getDay()] + ')' : '';
-      var toGo = d.gameDate && g.date ? daysBetween(d.gameDate, g.date) : null;
+      var toGo = topDate(d) && g.date ? daysBetween(topDate(d), g.date) : null;
       var gap = prev && g.date ? daysBetween(prev, g.date) : null;
       prev = g.date || prev;
       var gapText = i === 0 ? (toGo === 0 ? '오늘' : toGo != null && toGo > 0 ? 'D-' + toGo : '') : gap != null && gap >= 0 ? '+' + gap + '일' : '';
@@ -16599,7 +16599,7 @@
     // FM keeps the played fixture as "next" until it finishes its own after-match work: skip it then.
     if (J && nx && (J.id.indexOf('|' + nx.opp) >= 0 || J.id.indexOf(nx.opp + '|') >= 0)) nx = nxs[1] || null;
     if (J && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
-    var dd = nx && nx.date && d.gameDate ? daysBetween(d.gameDate, nx.date) : null;
+    var dd = nx && nx.date && topDate(d) ? daysBetween(topDate(d), nx.date) : null;
     var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
     var pv = ''; if (nx) { try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } }
     var colA = '<div class="gmd-a">' + (pv || '<div class="card gmd-none"><h3>🏟️ 다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>');
@@ -18728,7 +18728,7 @@
   // A line now and then for the coach's daily word and the monthly report.
   function gnCoachTips(d, add) {
     var G = gnList(d); if (!G.length) return;
-    var nx = (d.next || [])[0], dd = nx && nx.date && d.gameDate ? daysBetween(d.gameDate, nx.date) : null;
+    var nx = (d.next || [])[0], dd = nx && nx.date && topDate(d) ? daysBetween(topDate(d), nx.date) : null;
     if (nx && dd != null && dd >= 0 && dd <= 4) G.filter(function (x) { return x.e.now && x.e.now.c && cleanName(x.e.now.c) === cleanName(nx.opp); }).slice(0, 1).forEach(function (x) {
       add(54, esc(nx.opp) + '에는 우리 출신 ' + jos(esc(lastName(x.e.n)), '이', '가') + ' 있어요(이번 시즌 ' + (x.e.now.a || 0) + '경기 ' + (x.e.now.g || 0) + '골). 우리를 잘 아는 선수니 조심하죠.', '상대에 ' + esc(lastName(x.e.n)) + '(우리 출신).', null); });
     var seed = Math.floor((Date.parse(d.gameDate || '') || 0) / 864e5);
@@ -18949,7 +18949,7 @@
     if (ev && /^inj/.test(ev.k)) { try { var mo9 = String(d.gameDate || '').slice(0, 7), more = (d.injuries || []).filter(function (x) { return x && x.player && 'inj' + x.player + mo9 !== ev.k && !seen['inj' + x.player + mo9] && sq.some(function (y) { return y.name === x.player; }); }).slice(0, 2);   // qa522-v1: others hurt the same day go in the same talk
       if (more.length) { more.forEach(function (x) { seen['inj' + x.player + mo9] = 1; }); ev.t = ev.t.replace(/ 빈자리 누구로 채울까요\?$/, '') + ' ' + more.map(function (x) { var du = String(x.duration || '').replace(/(\d)\s+(?=[일주개월])/g, '$1'); return jos(ln(x.player), '도', '도') + ' ' + (du ? du + ' ' : '') + '빠져요.'; }).join(' ') + ' 빈자리 누구로 채울까요?'; } } catch (e) { } }
     // A bet before the match comes ahead of the slower talks (contracts, morale): it can't wait.
-    if (!ev) { var g9 = (d.next || [])[0], dn = g9 && d.gameDate ? daysBetween(d.gameDate, g9.date) : null, bc = ccBet(d); var lm9 = d.liveMatch && d.liveMatch.match, gone9 = dn === 0 && ((lm9 && (lm9.live || lm9.done)) || (state.mdPlayed && state.mdPlayed === d.gameDate) || (d.recent || []).some(function (r) { return r && String(r.date || '').slice(0, 10) === String(g9.date || '').slice(0, 10); }));   // bet-late-v1: no bet offer once today's match has kicked off or been played
+    if (!ev) { var g9 = (d.next || [])[0], dn = g9 && topDate(d) ? daysBetween(topDate(d), g9.date) : null, bc = ccBet(d); var lm9 = d.liveMatch && d.liveMatch.match, gone9 = dn === 0 && ((lm9 && (lm9.live || lm9.done)) || (state.mdPlayed && state.mdPlayed === topDate(d)) || (d.recent || []).some(function (r) { return r && String(r.date || '').slice(0, 10) === String(g9.date || '').slice(0, 10); }));   // bet-late-v1: no bet offer once today's match has kicked off or been played
     if (g9 && dn != null && dn >= 0 && dn <= 3 && !gone9 && !seen['bet' + g9.date] && !(bc.cur && bc.cur.date === g9.date)) { try { ev = ccBetOffer(d, g9, seen); } catch (e) { ev = null; } } }
     if (!ev) sq.some(function (p) { var m = p.contract ? dkMonths(d, p.contract) : null, k = 'ct' + p.name + d.season; if (seen[k] || m == null || m < 0 || m > 6 || (+p.apps || 0) < 5) return false; ev = { k: k, t: '감독님, ' + ln(p.name) + ' 계약이 ' + Math.max(1, Math.round(m)) + '개월밖에 안 남았어요. 이번 시즌 ' + (p.apps || 0) + '경기에 ' + (p.goals || 0) + '골인데, 붙잡을까요?', ch: [['✍️ 재계약하자', 2, '좋아요. 팀에 꼭 필요한 선수예요. 협상은 서두르시죠.'], ['💸 팔 때가 됐어', 1, '냉정한 판단이네요. 공짜로 보내는 것보다는 나아요.'], ['🤔 좀 더 지켜보자', 0, '알겠어요. 다만 시간이 갈수록 협상은 불리해져요.']] }; return true; });
     if (!ev) sq.some(function (p) { var k = 'mo' + p.name + String(d.gameDate || '').slice(0, 7); if (seen[k] || moraleKind(p.morale) !== 'low' || (+p.apps || 0) < 5) return false; ev = { k: k, t: '감독님, 요즘 ' + ln(p.name) + ' 표정이 안 좋아요. 사기가 많이 떨어져 있는데 한번 챙겨 볼까요?', ch: [['💬 내가 직접 얘기할게', 2, '감독님이 직접 나서면 확실히 다르죠. 자리 마련할게요.'], ['🧢 비서가 먼저 들어 봐', 1, '맡겨 주세요. 무슨 일인지 듣고 보고드릴게요.'], ['⏳ 프로니까 알아서 하겠지', -1, '음… 알겠어요. 다만 오래가면 다른 선수들한테도 번질 수 있어요.']] }; return true; });
