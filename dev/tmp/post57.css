@@ -8050,3 +8050,15 @@ html[data-theme="light"] .lx-b.warn h4 { color: #a16207; } html[data-theme="ligh
 /* next major: 상대 전적 table — .h2h (the flex row of the next-match card) was also turning the table into a flex box */
 table.h2h { display: table; width: 100%; margin-top: 4px; }
 table.h2h tr.in-opp { cursor: pointer; } table.h2h tr.in-opp:hover td:first-child b { text-decoration: underline; }
+
+/* next major Data Lab: 3 tabs + 📷 image save on every card */
+.lab-tabs { display: flex; width: max-content; margin: 0 0 12px; }
+.lab-tabs button { padding: 8px 16px; font-size: 13.5px; cursor: pointer; }
+.lab-tabs button.on { background: var(--acc); color: #fff; }
+.lab-snap { margin-left: auto; float: right; width: 26px; height: 24px; border-radius: 7px; border: 1px solid var(--line); background: var(--soft, rgba(255,255,255,.04)); font-size: 12px; line-height: 1; cursor: pointer; opacity: .55; }
+.lab-snap:hover, .lc-snap:hover { opacity: 1; }
+.lc-snap { position: absolute; top: 10px; right: 44px; z-index: 2; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.25); font-size: 13px; cursor: pointer; opacity: .55; }
+.lab-quad .lab-snap { display: none; }
+#view-lab .lab-wheel { max-width: 560px; }
+#view-lab .ld-row { padding: 3px 0; }
+#view-lab .ld-row > b { padding: 3px 8px; font-size: 13.5px; }
