@@ -19392,6 +19392,27 @@
     setInterval(tick, 2000);   // new decorations appear as the screen changes
     tick();
   })();
+  // GitHub #159: the top bar folds step by step (short labels → icons → less used buttons) so the window buttons
+  // (─ ☐ ✕) stay on screen. A change in the pills can only fold more (one layout read); a resize works it out again.
+  (function topFit() {
+    var top = document.querySelector('header.top'), st = top && top.querySelector('.state'); if (!st) return;
+    var N = 5, n = 0, t = 0, full = false;
+    function over() {
+      var pad = parseFloat(getComputedStyle(top).paddingRight) || 0;
+      return st.getBoundingClientRect().right > top.getBoundingClientRect().right - pad + 1 || top.scrollWidth > top.clientWidth + 1;
+    }
+    function fit() {
+      t = 0; var was = n;
+      if (full) { full = false; for (var i = 1; i <= N; i++) top.classList.remove('tf' + i); n = 0; }
+      while (n < N && over()) { n++; top.classList.add('tf' + n); }
+      if (n !== was) diagNote('위쪽 바 접기: ' + n + '단계 (창 ' + innerWidth + 'px)');
+    }
+    function later(again) { if (again) full = true; if (!t) t = setTimeout(fit, 250); }
+    addEventListener('resize', function () { later(true); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) later(true); });
+    try { var mo = new MutationObserver(function () { later(false); }); mo.observe(st, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); var br = top.querySelector('.brand'); if (br) mo.observe(br, { childList: true, subtree: true, characterData: true }); } catch (e) { }
+    fit(); setTimeout(function () { later(true); }, 1500);
+  })();
   window.__yReady = true;   // v5.21.1: index.html's start check (무한로딩) knows the screen code got this far
   poll();
   setTimeout(checkUpdate, 1500);
