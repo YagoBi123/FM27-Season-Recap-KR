@@ -105,7 +105,7 @@ namespace SeasonReview
                     f.Add(new KeyValuePair<uint, Il2CppSystem.Object>(key, v));
                 }
                 _target = __1; _fields.Clear(); _fields.AddRange(f); _nulls.Clear(); _nulls.AddRange(nulls);
-                LineupWrite.Learned = true; LineupWrite.LearnedIndex = idx; LineupWrite.LearnedAt = System.DateTime.UtcNow;
+                LineupWrite.Learned = true; LineupWrite.LearnedIndex = idx; LineupWrite.LearnedAt = DateTime.UtcNow;
             }
             catch (Exception) { }
         }
