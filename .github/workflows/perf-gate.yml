@@ -1,0 +1,51 @@
+# 야고비 무게 점검 (헤드리스 부분): 마지막 공개 버전과 비교해 CPU · 메모리 · 렉 · 화면 이동 멈춤 · JS 에러를 잰다.
+# 메이저/큰 묶음 PR(제목에 '메이저' 또는 '🚀', 또는 라벨 perf-gate)과 수동 실행에서 돈다. FM fps는 PC 점검(dev/perf/pc).
+name: 무게 점검
+
+on:
+  workflow_dispatch:
+    inputs:
+      base: { description: '기준 ref (비우면 release-notes/latest.txt)', required: false, default: '' }
+      head: { description: '비교할 ref (비우면 이 실행의 커밋)', required: false, default: '' }
+      quick: { description: '빠르게 (2회, 12초)', type: boolean, default: false }
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'ai/SeasonRecapAI/live/**'
+      - 'dev/perf/**'
+      - '.github/workflows/perf-gate.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.title, '메이저') ||
+      contains(github.event.pull_request.title, '🚀') ||
+      contains(github.event.pull_request.labels.*.name, 'perf-gate')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Playwright + Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i -s playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - name: 무게 점검
+        run: |
+          ARGS=()
+          [ -n "${{ inputs.base }}" ] && ARGS+=("${{ inputs.base }}") || ARGS+=("$(tr -d '[:space:]' < release-notes/latest.txt)")
+          [ -n "${{ inputs.head }}" ] && ARGS+=("${{ inputs.head }}")
+          [ "${{ inputs.quick }}" = "true" ] && ARGS+=(--quick)
+          set +e; bash dev/perf/gate.sh "${ARGS[@]}" --out "$RUNNER_TEMP/gate"; RC=$?; set -e
+          cat "$RUNNER_TEMP/gate/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit $RC
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: perf-gate, path: '${{ runner.temp }}/gate' }

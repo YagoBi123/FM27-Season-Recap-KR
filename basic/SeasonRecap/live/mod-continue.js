@@ -27,7 +27,7 @@
   function md(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[2]) + '월 ' + (+m[3]) + '일' : ''; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 86400000); }
   function ymdAdd(iso, n) { var t = Date.parse(iso); if (isNaN(t)) return iso; var x = new Date(t + n * 86400000); return x.toISOString().slice(0, 10); }
-  function next(d) { var n = (d && d.next || []).filter(function (g) { return g && g.date && g.opp; })[0]; return n || null; }
+  function next(d, cur) { cur = cur || (d && d.gameDate); var n = (d && d.next || []).filter(function (g) { if (!g || !g.date || !g.opp) return false; var k = cur ? days(String(cur).slice(0, 10), String(g.date).slice(0, 10)) : null; return k == null || k >= 0; })[0]; return n || null; }   // dday-v1 (5.23.2): a fixture already behind the date (FM's list not yet moved on) is skipped
 
   // ── CSS (own block; the theme tokens follow dark / light) ──
   function css() {
@@ -76,6 +76,7 @@
       '@keyframes ycppulse{70%{box-shadow:0 0 0 7px rgba(var(--acc-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--acc-rgb),0)}}',
       '.ycp .yp-ph .yp-sp{margin-left:auto;display:flex;gap:4px}',
       '.ycp .yp-ib{height:26px;min-width:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}',
+      '.ycw .yp-ib{height:32px;min-width:34px;font-size:13px}.ycw .yp-pl .yp-ib{height:32px}',   /* qa522-v1: bigger 접기 / ✕ */
       '.ycp .yp-ib:hover{border-color:rgba(var(--acc-rgb),.7)}.ycp .yp-ib.yp-pz{background:rgba(229,96,79,.14);border-color:rgba(229,96,79,.7)}',
       '.ycp .yp-dt{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:8px;padding:6px 12px 0}',
       '.ycp .yp-dt .yp-a b,.ycp .yp-dt .yp-c b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}',
@@ -362,7 +363,7 @@
   function panel(st, final) {
     if (!st || (st.mode !== 'matchday' && st.mode !== 'eve')) return;
     if (P.seq !== st.seq) { P.seq = st.seq; P.seen = {}; if (st.start) P.start = st.start; else if (!P.start) P.start = (S.d && S.d.gameDate) || st.date; }
-    var start = st.start || P.start, cur = st.date || start, d = S.d || {}, nx = next(d);
+    var start = st.start || P.start, cur = st.date || start, d = S.d || {}, nx = next(d, cur);
     var target = st.target || (nx && nx.date) || cur;
     var span = Math.max(0, days(start, target) || 0), total = Math.max(1, span), done = span === 0 ? total : Math.max(0, Math.min(total, days(start, cur) || 0)), left = Math.max(0, days(cur, target) || 0);
     var items = st.items || [], hot = items.filter(function (i) { return i.stop; });
@@ -593,7 +594,7 @@
     // Quiet for 3 minutes and FM not working: it goes away by itself.
     var waits = WT.fm && WT.fm.state && !/^(CanContinue|Processing|Waiting|Saving)$/.test(WT.fm.state);
     if (WT.shown && !busy && !waits && WT.moveAt && now - WT.moveAt > 180000) { WT.shown = false; }
-    if (!WT.shown) { if (el) el.remove(); return; }
+    if (!WT.shown) { if (el) el.remove(); WT.autoMin = WT.keepOpen = false; WT.foldKey = null; return; }   // qa522-v1
     watchDraw();
   }
   function watchInbox() {
@@ -608,6 +609,25 @@
       take(j); setTimeout(function () { fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(take).catch(function () { }); }, 3000);
     }).catch(function () { });
   }
+  // qa522-v1: why FM stopped on 선발 명단: injured men in the XI (or injured regulars when no XI is known) + 1-2 fit replacements.
+  function lineupWhy(d) {
+    if (!d || !d.squad) return '';
+    var inj = {}, by = {}, sq = d.squad, ln = Y.lastName || function (n) { return String(n || '').split(' ').slice(-1)[0]; };
+    (d.injuries || []).forEach(function (i) { if (i && i.player) inj[i.player] = i; }); sq.forEach(function (p) { by[p.name] = p; });
+    var hurt = function (p) { return p && (p.injured || inj[p.name]); }, xi = (d.lineup || []).map(function (x) { return by[x.name] || { name: x.name, pos: x.pos }; });
+    var bad = xi.length === 11 ? xi.filter(hurt) : sq.filter(function (p) { return hurt(p) && (+p.starts || 0) >= 3; }); if (!bad.length) return '';
+    var inXi = {}; xi.forEach(function (p) { inXi[p.name] = 1; });
+    return '부상 선수: ' + bad.slice(0, 3).map(function (p) { var i = inj[p.name], alt = sq.filter(function (q) { return q !== p && q.pos === p.pos && !hurt(q) && !inXi[q.name]; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 2).map(function (q) { return ln(q.name); });
+      return ln(p.name) + (i && i.days != null ? '(' + i.days + '일)' : '') + (alt.length ? ' → ' + alt.join('/') : ''); }).join(', ') + '. 명단에서 빼고 계속을 눌러 주세요.';
+  }
+  // qa522-v1: the panel folds itself to the pill after a while (or on scroll), so it doesn't sit over the right column.
+  function wtFold(stopFor, hot) {
+    var now = Date.now(), k = (stopFor ? 's' : '') + hot.length;
+    if (WT.foldKey !== k) { WT.foldKey = k; WT.openAt = now; if (stopFor || hot.length) WT.autoMin = false; }
+    if (!WT.autoMin && !WT.keepOpen && now - (WT.openAt || now) > (stopFor || hot.length ? 20000 : 10000)) WT.autoMin = true;
+    return !!WT.autoMin;
+  }
+  try { window.addEventListener('wheel', function (e) { if (WT.shown && !WT.keepOpen && !WT.autoMin && !(e.target && e.target.closest && e.target.closest('.ycw'))) WT.autoMin = true; }, { passive: true }); } catch (e) { }
   function watchDraw() {
     var p = document.querySelector('.ycw'), now = Date.now();
     if (!p) { p = document.createElement('div'); p.className = 'ycp ycw'; document.body.appendChild(p); drag(p); p.addEventListener('click', onWatch, true); }
@@ -616,9 +636,10 @@
     var st = busy ? 'FM이 하루 계산 중' : stopFor ? 'FM이 멈춤' + (scr ? ' · ' + scr : '') : 'FM 대기 중';
     var hk = busy || (sec != null && sec < 20) ? 'ok' : stopFor ? 'slow' : 'ok';
     var hot = WT.items.filter(function (i) { return i.stop; });
-    var nx = next(S.d), cur = WT.date, opp = nx ? esc(nx.opp) : '', left = nx ? days(cur, nx.date) : null;
-    p.className = 'ycp ycw' + (hk !== 'ok' ? ' yp-' + hk : '') + (pmin() ? ' yp-pill' : '');
-    if (pmin()) {
+    var cur = WT.date, nx = next(S.d, cur), opp = nx ? esc(nx.opp) : '', left = nx ? days(cur, nx.date) : null;
+    var fold = pmin() || wtFold(stopFor, hot);   // qa522-v1
+    p.className = 'ycp ycw' + (hk !== 'ok' ? ' yp-' + hk : '') + (fold ? ' yp-pill' : '');
+    if (fold) {
       p.innerHTML = '<div class="yp-pl"><button type="button" class="yp-pb" data-ycw="min" title="펼치기"><span class="yp-dot"></span>👀 <b>' + mdShort(cur) + '</b>' + (nx && left != null ? ' <i>' + (left > 0 ? 'D-' + left : 'D-DAY') + '</i>' : '')
         + (busy ? '<span class="yp-hb"></span>' : '') + '<em>' + esc(hot.length ? '확인 필요 ' + hot.length : st) + '</em><u>▾</u></button><button type="button" class="yp-ib" data-ycw="close" title="닫기">✕</button></div>';
       if (!P.dragging) place(p); return;
@@ -627,7 +648,7 @@
     var rows = '', lastDay = null;
     var stopKey = stopFor ? fm.state + '|' + cur : null;
     if (stopKey && WT.toldStop !== stopKey && WT.days > 0) { WT.toldStop = stopKey; try { Y.toast('⏸', 'FM 진행이 멈췄어요', (scr ? '"' + scr + '" 화면' : 'FM 화면') + '을 확인해 주세요'); } catch (er) { } }
-    var alertBox = stopFor ? '<div class="yw-al"><b>⏸ FM이 멈췄어요' + (scr ? ' · ' + esc(scr) : '') + '</b><small>' + esc(fm.state === 'NeedAction' ? 'FM이 답을 기다려요 (빨간 확인 필요). FM에서 처리하면 다시 진행돼요.' : 'FM에서 확인하고 계속을 누르면 다시 진행돼요.') + '</small></div>' : '';
+    var alertBox = stopFor ? '<div class="yw-al"><b>⏸ FM이 멈췄어요' + (scr ? ' · ' + esc(scr) : '') + '</b><small>' + esc(fm.state === 'NeedAction' ? 'FM이 답을 기다려요 (빨간 확인 필요). FM에서 처리하면 다시 진행돼요.' : (fm.state === 'SubmitTeam' && lineupWhy(S.d)) || 'FM에서 확인하고 계속을 누르면 다시 진행돼요.') + '</small></div>' : '';
     var hotBox = hot.length ? '<div class="yw-hot">⚠️ 확인할 메시지 <b>' + hot.length + '</b> · ' + esc(hot.slice(-2).map(function (i) { return (i.why || '중요') + ' – ' + (i.title || ''); }).join(' / ')) + '</div>' : '';
     WT.items.slice().reverse().forEach(function (i) {
       var day = i.date || cur; if (day !== lastDay) { lastDay = day; rows += '<div class="yp-dh">' + esc(md(day)) + (wd(day) ? ' (' + wd(day) + ')' : '') + '</div>'; }
@@ -649,7 +670,7 @@
   function onWatch(e) {
     if (P.justDragged && Date.now() - P.justDragged < 300) { e.stopPropagation(); e.preventDefault(); return; }
     var b = e.target.closest('[data-ycw]');
-    if (b) { var k = b.getAttribute('data-ycw'); if (k === 'min') { setPmin(!pmin()); watchDraw(); } if (k === 'close') { WT.shown = false; WT.closedAt = Date.now(); var p = document.querySelector('.ycw'); if (p) p.remove(); } return; }
+    if (b) { var k = b.getAttribute('data-ycw'); if (k === 'min') { if (WT.autoMin && !pmin()) { WT.autoMin = false; WT.keepOpen = true; } else { setPmin(!pmin()); if (!pmin()) WT.keepOpen = true; } watchDraw(); } if (k === 'close') { WT.shown = false; WT.closedAt = Date.now(); var p = document.querySelector('.ycw'); if (p) p.remove(); } return; }
     var r = e.target.closest('[data-ycwi]'); if (!r) return;
     var id = r.getAttribute('data-ycwi'); if (id && !wonly()) fmOpen({ id: id }, false);
   }
