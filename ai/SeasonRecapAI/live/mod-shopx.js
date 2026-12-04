@@ -163,12 +163,13 @@
   }
 
   // ── wiring ────────────────────────────────────────────────
-  Y.shop.__ext = {
+  Y.shop.__ext = Object.assign(Y.shop.__ext || {}, {
     qrPaid: function (id) { try { var s = X.shop(), Q = s && s.qr, day = String(id || '').split('|')[0].slice(0, 10); if (!Q || !day) return false; for (var k in Q.done) if (k.slice(0, 10) === day && Q.done[k] > 0) return true; } catch (e) { } return false; },
     looks: looksBar, piggy: piggy, dex: dexHtml, refund: refundHtml, sample: engrSample,
     reqOk: function (r) { var s = S(); if (!s) return false; if (/^engr:/.test(r)) { var E = engr(); return !!(E && E.got[r.slice(5)]); } if (/^dex:/.test(r)) return !!(s.dex && s.dex[r.slice(4).replace(/^(?!dx)/, 'dx_')]); return false; },
     reqTxt: function (r) { if (/^engr:lg/.test(r)) return '리그 우승을 한 뒤'; if (/^engr:cup/.test(r)) return '컵 대회 우승을 한 뒤'; if (/^engr:unb/.test(r)) return '리그를 무패로 우승한 뒤'; if (/^dex:dx\d/.test(r)) return '꾸미기 도감 ' + r.replace(/\D/g, '') + '%를 모은 뒤'; return '도감에서 이 종류를 다 모은 뒤'; }
-  };
+  });
+
   if (!OV) document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-shxlook],[data-shxsave],[data-shxauto],[data-shxrf],[data-shxrfok],[data-shxrfno],[data-shxopen]') : null; if (!t) return;
     e.preventDefault(); e.stopPropagation(); var L = looks(), s = S(); if (!s) return;
