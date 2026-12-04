@@ -8387,7 +8387,7 @@
       return '<div class="mu-xi"><b>' + esc(s.season) + ' 베스트 11' + (s.pos ? ' · ' + s.pos + '위' : '') + (s.form ? '<em>' + esc(s.form) + '</em>' : '') + '</b>' + pitch + (s.top ? '<small>⚽ 득점왕 ' + esc(s.top) + '</small>' : '') + '</div>';
     }).join('') + '</div>'
       + '<h4 class="mu-h">🌟 레전드관 <small>클럽 100경기 이상 (Yagobi가 기록한 시즌 기준)</small></h4>'
-      + (legends.length ? '<div class="mu-leg">' + legends.slice(0, 10).map(function (c) { var rn = retNums(d)['n' + cleanName(c.n)]; return '<div class="' + (c.apps >= 200 ? 'retire' : '') + '"' + (rn ? ' style="border-color:#e9c46a" title="' + esc(rn) + '번 영구결번"' : '') + '>' + (c.num ? '<i>' + c.num + '</i>' : '') + '<b>' + esc(c.n) + '</b><small>' + c.apps + '경기 · ' + c.goals + '골' + (rn ? ' · 🔒 영구결번' : c.apps >= 200 && c.num ? ' · 영구결번 후보' : '') + '</small></div>'; }).join('') + '</div>' : '<p class="empty">아직 100경기를 넘긴 선수가 없어요.</p>') + '</div>';
+      + (legends.length ? '<div class="mu-leg">' + legends.slice(0, 10).map(function (c) { var rn = retNums(d)['n' + cleanName(c.n)]; return '<div class="' + (c.apps >= 200 ? 'retire' : '') + '"' + (rn ? ' style="border-color:#e9c46a" title="' + esc(rn) + '번 영구결번 · 야고비 기록 (FM 등번호는 그대로)"' : '') + '>' + (c.num ? '<i>' + c.num + '</i>' : '') + '<b>' + esc(c.n) + '</b><small>' + c.apps + '경기 · ' + c.goals + '골' + (rn ? ' · 🔒 영구결번' : c.apps >= 200 && c.num ? ' · 영구결번 후보' : '') + '</small></div>'; }).join('') + '</div>' : '<p class="empty">아직 100경기를 넘긴 선수가 없어요.</p>') + '</div>';
   }
 
   // One call per read.
@@ -11035,7 +11035,7 @@
     var tiles = nums.map(function (n) {
       var hs = C[n], cur = hs[hs.length - 1], legend = hs.length > 1 ? hs.slice().sort(function (a, b) { return shGoals(b) - shGoals(a) || shApps(b) - shApps(a); })[0] : null;
       var worn = wears[cur.n] === n;
-      return '<button type="button" class="sh-tile' + (n === selN ? ' on' : '') + (worn ? '' : ' vacant') + (n === cursed && C[n].length >= 3 ? ' cursed' : '') + '" data-chnum="' + n + '"' + (RN[String(n)] ? ' style="border-color:#e9c46a" title="' + esc(RN[String(n)]) + '의 영구결번"' : '') + '><b>' + n + (RN[String(n)] ? ' 🔒' : '') + '</b>' + faceHtml(cur.id, cur.n, 'face') + '<span>' + (worn ? esc(lastName(cur.n)) : '주인 없음') + '</span><small>' + (worn ? (hs.length > 1 ? '주인 ' + hs.length + '명' : '첫 주인') : '마지막 ' + esc(lastName(cur.n))) + (legend && (legend !== cur || !worn) && worn ? ' · 전설 ' + esc(lastName(legend.n)) : '') + '</small></button>';
+      return '<button type="button" class="sh-tile' + (n === selN ? ' on' : '') + (worn ? '' : ' vacant') + (n === cursed && C[n].length >= 3 ? ' cursed' : '') + '" data-chnum="' + n + '"' + (RN[String(n)] ? ' style="border-color:#e9c46a" title="' + esc(RN[String(n)]) + '의 영구결번 · 야고비 기록 (FM에서 이 번호를 비워 두면 지켜져요)"' : '') + '><b>' + n + (RN[String(n)] ? ' 🔒' : '') + '</b>' + faceHtml(cur.id, cur.n, 'face') + '<span>' + (worn ? esc(lastName(cur.n)) : '주인 없음') + '</span><small>' + (worn ? (hs.length > 1 ? '주인 ' + hs.length + '명' : '첫 주인') : '마지막 ' + esc(lastName(cur.n))) + (legend && (legend !== cur || !worn) && worn ? ' · 전설 ' + esc(lastName(legend.n)) : '') + '</small></button>';
     }).join('');
     var hs = C[selN], top = hs.slice().sort(function (a, b) { return shGoals(b) - shGoals(a) || shApps(b) - shApps(a); })[0];
     var tl = hs.slice().reverse().map(function (h, i) {
