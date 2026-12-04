@@ -3414,6 +3414,7 @@
     P.items.forEach(function (x, i) {
       if (!x.custom) return; var b = x.custom, mr = b.classList.contains('matchres'), lab = b.classList.contains('labpop'), sum = !!b.querySelector('.sum-card');
       var ic = mr ? '📋' : lab ? '🧪' : sum ? '📝' : '🔔', k = pmsTxt(b, '.cb-kicker') || (mr ? '경기 결과' : '소식'), t = pmsTxt(b, 'h2') || pmsTxt(b, 'h3'), p = pmsTxt(b, 'p');
+      if (mr) { try { var tm = b.querySelectorAll('.mr-team b'), nm = b.querySelector('.mr-num'), sc = nm && nm.firstChild ? String(nm.firstChild.textContent || '').trim() : ''; if (tm.length === 2) t = tm[0].textContent + ' ' + sc + ' ' + tm[1].textContent; p = [pmsTxt(b, '.mr-num small'), pmsTxt(b, '.mr-pos')].filter(Boolean).join(' · '); } catch (e) { } }   // 5.23.2: the score and teams, not a player's rating line
       h += '<button type="button" class="pms-t' + (x._seen ? ' seen' : '') + '" data-pmi="' + i + '"><h4>' + ic + ' ' + esc(k.slice(0, 28)) + '<em>열기 ›</em></h4><b class="pms-tt">' + esc(t.slice(0, 60)) + '</b>' + (p ? '<small>' + esc(p.slice(0, 90)) + '</small>' : '') + '</button>';
     });
     try { var lp = window.YG && YG.cards && YG.cards.lastPack && YG.cards.lastPack(); if (lp && lp.keys && lp.keys.length && Date.now() - (lp.at || 0) < 30 * 60000) h += '<button type="button" class="pms-t pms-cards" data-pmi="cards"><h4>🎴 방금 뽑은 카드 <b>' + lp.keys.length + '</b><em>앨범 ›</em></h4>' + (lp.html || '<small>카드 앨범에 들어갔어요' + (lp.top >= 4 ? ' · ✨ 빛나는 카드' : '') + '</small>') + '</button>'; } catch (e) { }
@@ -4421,7 +4422,7 @@
       var won = titleWon(d);
       var sure = (b.z.champion || 0) >= 0.995 || (b.z.up || 0) >= 0.995;
       odds = won ? '<div class="mr-odd"><span>🏆 우승</span><b>확정</b><em class="up">남은 경기와 상관없이 1위</em></div>' : ['champion', 'up', 'europe', 'playoff', 'down'].filter(function (z) { return ((a.z[z] || 0) > 0.004 || (b.z[z] || 0) > 0.004) && !(sure && z === 'playoff'); }).slice(0, 3).map(function (z) {
-        var diff = Math.round(((b.z[z] || 0) - (a.z[z] || 0)) * 100), good = (diff > 0) !== (z === 'down');
+        var diff = Math.round((b.z[z] || 0) * 100) - Math.round((a.z[z] || 0) * 100), good = (diff > 0) !== (z === 'down');
         return '<div class="mr-odd"><span>' + zoneLabel(z) + ' 확률</span><b>' + pctText(a.z[z]) + ' → ' + pctText(b.z[z]) + '</b>' + (diff ? '<em class="' + (good ? 'up' : 'dn') + '">' + (diff > 0 ? '▲' : '▼') + Math.abs(diff) + '%p</em>' : '<em>변화 없음</em>') + '</div>';
       }).join('');
     }
@@ -16335,7 +16336,7 @@
     var ph = mcSt(m, true, 'TotalPossession'), pa = mcSt(m, false, 'TotalPossession'), pos = ph != null && pa != null && ph + pa > 0 ? Math.round(ph / (ph + pa) * 100) : null;
     var hs = esc(m.hs != null && m.hs !== '' ? m.hs : '0'), as = esc(m['as'] != null && m['as'] !== '' ? m['as'] : '0'), P = live ? sbxPens(m) : null;
     var t = String(m.time || ''), min = mcMinute(m), add = t.match(/\+\s*(\d+)/);
-    var per = String(m.period || ''), half = !live ? '종료' : P ? '승부차기' : /^HalfTime$/i.test(per) ? '하프타임' : /^FullTime$/i.test(per) ? '경기 종료' : /^KickOff$/i.test(per) ? '킥오프' : /ExtraTime.*Half|ExtraTimeHalf/i.test(per) ? (/Half.?Time/i.test(per) ? '연장 휴식' : '연장') : add ? '추가 시간' : min == null ? '킥오프' : min <= 45 ? '전반' : min <= 90 ? '후반' : min <= 101 ? '추가 시간' : '연장';
+    var per = String(m.period || ''), half = !live ? '종료' : P ? '승부차기' : /^HalfTime$/i.test(per) ? '하프타임' : /^FullTime$/i.test(per) ? '경기 종료' : /^KickOff$/i.test(per) ? '킥오프' : /ExtraTime.*Half|ExtraTimeHalf/i.test(per) ? (/Half.?Time/i.test(per) ? '연장 휴식' : '연장') : /^FirstHalf$/i.test(per) ? (add || (min != null && min > 45) ? '전반 추가 시간' : '전반') : /^SecondHalf$/i.test(per) ? (add || (min != null && min > 90) ? '추가 시간' : '후반') : add ? '추가 시간' : min == null ? '킥오프' : min <= 45 ? '전반' : min <= 90 ? '후반' : min <= 101 ? '추가 시간' : '연장';   // period-v1 (5.23.2): FM's own half first (46:15 of the first half read '후반')
     var clk = !live ? '<b>FT</b><small>' + esc(m.date ? md(m.date) : '경기 종료') + '</small>'
       : P ? '<b>PK</b><small>' + (P.h != null ? esc(P.h) + ' : ' + esc(P.a) : '승부차기') + '</small>'
       : '<b>' + esc(t.replace(/\+.*$/, '').replace(/'/g, '') || 'LIVE') + '<i>\'</i></b>' + (add ? '<em>+' + add[1] + '</em>' : '') + '<small>' + half + '</small>';
