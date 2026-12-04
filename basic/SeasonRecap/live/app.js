@@ -16004,7 +16004,6 @@
     // v5.18.0 (jacob): after the final whistle (FM's full-time screens) the bar would cover FM's own panels: it goes.
     if (live && state.coPrev && state.coPrev.over && !(m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) near3d = false;
     // …and it never sits over Yagobi's own window (the main window says when it is in front).
-    var mainFg = false; try { var mf = JSON.parse(localStorage.getItem('yagobi.mainfg') || 'null'); mainFg = !!(mf && mf.on && Date.now() - mf.at < 600000); } catch (e) { mainFg = false; }
     var cell = function (label, a, b, dec) { if (a == null || b == null) return ''; var t = (+a) + (+b), w = t > 0 ? Math.max(6, Math.min(94, a / t * 100)) : 50; return '<div class="ov-st"><small>' + label + '</small><div><b>' + num(a, dec || 0) + '</b><em><u style="width:' + w.toFixed(0) + '%"></u></em><span>' + num(b, dec || 0) + '</span></div></div>'; };
     var coachHtml = function (e) { return coachAv() + '<div class="ov-cb"><div class="ov-ch"><b>' + esc(coachName()) + '</b>' + ((e.title || OV_TITLES[e.k]) ? '<i>' + (e.title || OV_TITLES[e.k]) + '</i>' : '') + (e.when ? '<small>' + esc(coWhen(e.when)) + '</small>' : '') + '</div><p>' + coNums(e.text) + '</p>' + ((e.chips || []).length ? '<div class="ov-chips">' + e.chips.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div>' + (e.hold ? '<u class="ov-life" style="animation-duration:' + (e.hold / 1000) + 's"></u>' : ''); };
     var set = function (el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } };
@@ -16052,7 +16051,7 @@
     var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && ovRun)), m); } catch (e) { fanHtml = ''; }
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } set(fe, fanHtml);
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
-    if (mainFg && !mv) any = false;
+    // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
     if (!mv && Date.now() - (state.ovSeen || 0) > 8000) any = false; // the game stopped answering: stay hidden
     // capchat-v2: the window is at most 400 px tall (Yagobi.exe); drop the oldest chat lines rather than cut the newest
     try { var OVMAX = +window.__ovMax >= 300 ? +window.__ovMax : 400,   /* capchat-v3 */ fl = fe.querySelector('.ovf-list'); while (fl && root.offsetHeight > OVMAX && fl.querySelectorAll('.fc-m').length > 3) fl.removeChild(fl.querySelector('.fc-m')); } catch (e) { }
