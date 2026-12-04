@@ -494,7 +494,7 @@
       + '<div class="yz-lbl" style="margin-top:6px">이기면</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">' + (revenge ? '<span class="yz-chip a">복수 성공 배지</span>' : '') + '<span class="yz-chip a">더비 승리 카드</span><span class="yz-chip g">Y코인 ' + num(Math.round(perMatch() * (bet ? BETS.filter(function (b) { return b[0] === bet; })[0][3] : 1.5))) + '</span></div></div></div></div>';
   }
   var FANP = ['원정석', '골목', '{o}토박이', '{o}만세', 'since19', '북쪽스탠드', '{o}원정대', '시즌권'];
-  function fanNick(opp, i) { var s = (W ? W.seed(opp + i) : i), p = FANP[s % FANP.length].replace('{o}', shortClub(opp)); return p + ((s >> 3) % 90 + 10); }
+  function fanNick(opp, i) { var s = (W ? W.seed(opp + i) : i), p = FANP[s % FANP.length].replace('{o}', shortClub(opp)); return p + ((Math.imul(s, 2654435761) >>> 0) % 90 + 10); }
   function shortClub(n) { n = String(n || ''); var p = n.split(' '); return p.length > 1 && p[p.length - 1].length >= 3 ? p[p.length - 1] : n; }
   function dwFoe(d, opp) { var by = {}; mcl(d).forEach(function (r) { var mh = recMineHome(d, r), them = mh ? r.away : r.home; if (them !== opp) return; ((mh ? r.aMen : r.hMen) || []).forEach(function (p) { if (p && p.name && p.goals > 0) by[cn(p.name)] = (by[cn(p.name)] || 0) + p.goals; }); }); var best = null; Object.keys(by).forEach(function (k) { if (!best || by[k] > best.g) best = { n: k, g: by[k] }; }); return best && best.g >= 2 ? best : null; }
   // after the derby: settle the bet, a revenge note, three days of taunts after a loss
