@@ -14067,15 +14067,20 @@
     var hi = state.rbHi; state.rbHi = gd;
     if (!hi) { try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd); } catch (e) { } return; }   // first read: only the stored 정산 (a page opened after the reload)
     if (gd >= hi) return;
+    rbFlush(d, function (x) { return !!x && String(x).slice(0, 10) > gd; }, gd, 'older save (' + hi + ' → ' + gd + ')');
+  }
+  // rb-q-v2: also called by rbTick when a match-day save was loaded (FM's date the same, the match not played again yet):
+  // late(date) says what belongs to the dropped play.
+  function rbFlush(d, late, gd, why) {
     var n = celebrateQueue.length; celebrateQueue.length = 0; PM.n = 0; clearTimeout(celebrateTimer);
     if (PMS) { n += PMS.items.length; PMS.items = []; try { pmsClose(); } catch (e) { } }
     [].forEach.call(document.querySelectorAll('.celebrate:not(.out) .cb-x'), function (b) { try { b.click(); } catch (e) { } });
-    try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd); } catch (e) { }
+    try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd, late); } catch (e) { }
     try { [].forEach.call(document.querySelectorAll('.toast.cc-t'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new');
-      var L = ccLog(d), L2 = L.filter(function (m) { return !(m && m.at && String(m.at).slice(0, 10) > gd); }); if (L2.length !== L.length) ccSave(d, L2);
-      var sk = careerKey(d, 'ccev'), sn = loadJson(sk, null); if (sn) { var c = false; Object.keys(sn).forEach(function (k) { var v = k === '_day' ? String(sn[k]).slice(0, 10) : /^m\d{4}-/.test(k) ? k.slice(1, 11) : ''; if (v && v > gd) { delete sn[k]; c = true; } }); if (c) saveJson(sk, sn); } } catch (e) { }
+      var L = ccLog(d), L2 = L.filter(function (m) { return !(m && m.at && late(m.at)); }); if (L2.length !== L.length) ccSave(d, L2);
+      var sk = careerKey(d, 'ccev'), sn = loadJson(sk, null); if (sn) { var c = false; Object.keys(sn).forEach(function (k) { var v = k === '_day' ? String(sn[k]).slice(0, 10) : /^m\d{4}-/.test(k) ? k.slice(1, 11) : ''; if (v && late(v)) { delete sn[k]; c = true; } }); if (c) saveJson(sk, sn); } } catch (e) { }
     // Yagobi's own achievements earned after that date (FM's own achievements stay: FM keeps them across a reload too)
-    try { var yk = yAchKey(d), yg = loadJson(yk, null), yc = false, gone = {}; if (yg) Object.keys(yg).forEach(function (id) { if (typeof yg[id] === 'string' && yg[id].slice(0, 10) > gd) { var a = yAch.filter(function (x) { return x.id === id; })[0], still = true; try { still = !a || !!a.test(d); } catch (e) { } if (still) return; gone[a.name] = 1; delete yg[id]; yc = true; } /* only one the older save no longer earns */ }); if (yc) saveJson(yk, yg);
+    try { var yk = yAchKey(d), yg = loadJson(yk, null), yc = false, gone = {}; if (yg) Object.keys(yg).forEach(function (id) { if (typeof yg[id] === 'string' && late(yg[id])) { var a = yAch.filter(function (x) { return x.id === id; })[0], still = true; try { still = !a || !!a.test(d); } catch (e) { } if (still) return; gone[a.name] = 1; delete yg[id]; yc = true; } /* only one the older save no longer earns */ }); if (yc) saveJson(yk, yg);
       // FM's own: kept while FM still lists it as earned after the reload; one FM no longer lists (from that dropped play) goes
       var fe = d.achievements && d.achievements.earned, fmHas = {}; if (fe && !fe.length) fe = null;   /* a read without them says nothing */ if (fe) fe.forEach(function (x) { if (x) fmHas[x.name + '|' + x.tier] = 1; });
       var shK = saveKey(d, 'achshown'), shM = loadJson(shK, null), shC = false;
@@ -14083,7 +14088,7 @@
         if (!late || !fe || fmHas[f.name + '|' + f.tier]) return true; if (shM && shM[f.name + '|' + f.tier]) { delete shM[f.name + '|' + f.tier]; shC = true; } return false; });
       if (F2.length !== F.length) saveJson(feedKey(d), F2); if (shC) saveJson(shK, shM); } catch (e) { }
     try { pmPill(); } catch (e) { }
-    diagNote('rb: older save (' + hi + ' → ' + gd + ') · ' + n + ' waiting post-match pop-ups cleared');
+    diagNote('rb: ' + why + ' · ' + n + ' waiting post-match pop-ups cleared');
   }
   function rbTick(d) {
     var gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(gd) || !d.club) return;
@@ -14118,6 +14123,7 @@
     // "already shown" marks of its result card
     try { var shK = saveKey(d, 'mshown'), shL = loadJson(shK, []) || [], sh2 = shL.filter(function (x) { var q = String(x).split('|'); return !isBad(q[0], q[1]); }); if (sh2.length !== shL.length) saveJson(shK, sh2);
       var lk = saveKey(d, 'lastmatch'), ls = loadJson(lk, null); if (ls) { var q2 = String(ls).split('|'); if (isBad(q2[0], q2[1])) saveJson(lk, rc ? rc.date + '|' + rc.opp + '|' + rc.gf + '-' + rc.ga : null); } } catch (e) { }
+    try { var b0 = bad.map(function (b) { return b.date; }).sort()[0], sl = state.mcSeenLive; if (b0 && !(sl && Date.now() - sl.at < 120000)) rbFlush(d, function (x) { return !!x && String(x).slice(0, 10) >= b0; }, gd, 'match-day save (' + b0 + ')'); } catch (e) { }   // rb-q-v2 (not in the first 2 min after our own final whistle, while FM hands the result over)
     diagNote('rb: unsaved play-through matches dropped: ' + bad.map(function (b) { return b.date + ' ' + b.opp; }).join(', '));
   }
   function mcTick(d) {

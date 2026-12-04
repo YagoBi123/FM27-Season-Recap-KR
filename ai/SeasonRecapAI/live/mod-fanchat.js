@@ -1472,8 +1472,8 @@
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !(m.done || (m.live && (Y.mcMinute ? Y.mcMinute(m) || 0 : 0) >= 90))) { HOLD0 = 0; return false; }
     var id = [m.date, m.home, m.away].join('|'); fcFresh(); var L = lastSet(); if (L && L.id === id) return false;
     if (HOLD_ID !== id) { HOLD_ID = id; HOLD0 = Date.now(); } return Date.now() - HOLD0 < 40000; } catch (e) { return false; } };
-  Y.pmSettleDrop = function (gd) { try {   // rb-q-v1: the 정산 of a match after FM's date (dropped by loading an older save) is not shown
-    var sh = shop(), L = sh && sh.last; if (!L || !L.id || !(String(L.id).slice(0, 10) > gd)) return; ST_WAIT = 0; L.pend = 0; L.wait = 0; if (!stClosed(L)) stMark(L, 1); var el = document.getElementById('ysk-settle'); if (el) el.remove(); } catch (e) { } };
+  Y.pmSettleDrop = function (gd, late) { try {   // rb-q-v1: the 정산 of a match after FM's date (dropped by loading an older save) is not shown
+    var sh = shop(), L = sh && sh.last; if (!L || !L.id || !(late ? late(String(L.id).slice(0, 10)) : String(L.id).slice(0, 10) > gd)) return; ST_WAIT = 0; L.pend = 0; L.wait = 0; if (!stClosed(L)) stMark(L, 1); var el = document.getElementById('ysk-settle'); if (el) el.remove(); } catch (e) { } };
   Y.pmSettleGo = function () { try { if (Y.pmSettleWaiting()) setShow(true); } catch (e) { } };
   function settleBar(el) { el = el || document.getElementById('ysk-settle'); if (!el) return; var q = Y.pmWaiting ? Y.pmWaiting() : 0, b = el.querySelector('.pm-bar'); if (!q && !b) return;   // pm-count-v1: live count
     if (!b) { var c0 = el.querySelector('.yst-c') || el.firstElementChild || el; b = document.createElement('div'); b.className = 'pm-bar'; c0.insertBefore(b, c0.firstChild);
