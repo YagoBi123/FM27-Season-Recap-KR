@@ -110,6 +110,7 @@
       'html[data-theme="light"] body.v6 :is(.hx-stk .w b){color:#11652f!important}',
       'html[data-theme="light"] body.v6 :is(.as-t>span,.cd-legend i.st){color:#8a5a00!important}',
       'body.v6 .prom.done{opacity:.8!important}',
+      'body.v6 :is(.pgrid i,.who em,#view-scout small,#view-now .td-wx .td-wxk,#view-game small.good){font-size:11px!important}',
       'body.v6 .ai-badge{background:#2b3a55!important;color:#eef3fb!important;border-color:transparent!important}',
       'body.v6 .ai-head .ghost small{color:rgba(255,255,255,.85)!important}',
       'body.v6 .cab-plate>*{opacity:1!important}', '#v6tg.on{background:var(--acc);color:var(--on-acc);border-color:transparent}'
