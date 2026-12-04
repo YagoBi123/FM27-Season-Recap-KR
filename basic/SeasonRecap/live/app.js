@@ -264,7 +264,7 @@
       if (v.html != null) state.htmlVersion = v.html;
       // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
-      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); } } catch (e) { } // gm-pause-v1: FM's real play/pause
+      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); } gmStallTick(); } catch (e) { } // gm-pause-v1: FM's real play/pause
       state.problem = v.problem || '';
       if (!isOverlay) try { compatTick(v.compat); } catch (e) { }
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
@@ -16588,6 +16588,16 @@
   // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
   // fast flags (every 0.2-1 s) decides; the 20 s match read only when they are missing. The button follows them, not our guess.
   function gmPaused(d) { var f = state.fmFl; if (f && f.p != null && Date.now() - (state.fmFlAt || 0) < 4000) return f.p === 0 && f.o !== 1; var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
+  // fm-wait-v1 (PC 12-05 볼턴 75': FM stopped on its own '조정 확정 (예/아니요)' question and 야고비 said nothing): FM paused mid-play
+  // for 12 s, not at a break and not by our own pause button, gets one note per stop. FM's dialogs themselves are not read.
+  function gmStallTick() {
+    var d = state.data, m = d && d.liveMatch && d.liveMatch.match, now = Date.now(), G = state.gmStall || (state.gmStall = {});
+    var p = !!(m && m.live && !m.done && gmPaused(d)); if (!p) state.gmMine = false;
+    if (!p || gmBreak(d) || state.gmMine) { G.at = 0; G.told = 0; return; }
+    if (!G.at) { G.at = now; return; }
+    if (G.told || now - G.at < 12000) return; G.told = 1;
+    try { toast('⏸', 'FM이 멈춰 있어요', 'FM 화면에 확인 창(예/아니요)이나 고를 것이 떠 있을 수 있어요 · FM에서 답하면 경기가 이어져요'); } catch (e) { }
+  }
   function gmPauseSync() {
     if (state.view !== 'game' || (state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500)) return;
     var b = document.querySelector('[data-gmpause]'); if (!b) return; var d0 = state.data || {}, bk = gmBreak(d0), p = gmPaused(d0), k = bk || (p ? 'p' : 'r');
@@ -16612,7 +16622,7 @@
     // ht-go-v2 (PC 12-04 스토크: FM's continue at half-time stopped on 변경사항 적용 / 팀 대화, 3 presses did nothing): at a break the
     // button only says so; FM's own screens go on in FM.
     if (gmBreak(d)) { try { toast('⏸', gmBreakName(d) + ' · FM에서 진행', '하프타임·경기 종료 화면은 FM에서 계속을 눌러 주세요'); } catch (e) { } return; }
-    state.gmPauseWant = !gmPaused(d); state.gmPauseAt = Date.now();
+    state.gmPauseWant = !gmPaused(d); state.gmPauseAt = Date.now(); state.gmMine = state.gmPauseWant;   // fm-wait-v1: a stop we asked for is not FM waiting
     fetch('/api/match/pause', { method: 'POST' }).catch(function () { });
     try { toast(state.gmPauseWant ? '⏸' : '▶', state.gmPauseWant ? '경기 일시정지' : '경기 재개', 'FM 경기를 ' + (state.gmPauseWant ? '멈췄어요' : '다시 돌려요')); } catch (e) { }
     var b = document.querySelector('[data-gmpause]'); if (b) { b.classList.toggle('on', state.gmPauseWant); b.title = 'FM 경기 ' + (state.gmPauseWant ? '재개' : '일시정지') + ' (스페이스바)'; b.innerHTML = (state.gmPauseWant ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>'; }
