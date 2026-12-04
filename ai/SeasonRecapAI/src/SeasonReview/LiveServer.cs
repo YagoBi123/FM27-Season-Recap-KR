@@ -292,6 +292,18 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", TweakWrite.Status);
                         return;
                     }
+                    if (method == "POST" && (path == "/api/lineup/load" || path == "/api/lineup/arm"))
+                    {
+                        // 패치 ③ C1 (실험): FM's own saved line-up, loaded before a match on the game's main thread.
+                        string body = ReadBody(stream, rest, length);
+                        Send(stream, 200, "application/json; charset=utf-8", path == "/api/lineup/arm" ? LineupWrite.Arm(body) : LineupWrite.Queue(body));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/lineup")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", LineupWrite.Status);
+                        return;
+                    }
                     if (method == "POST" && path == "/api/match/pause")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Queue());

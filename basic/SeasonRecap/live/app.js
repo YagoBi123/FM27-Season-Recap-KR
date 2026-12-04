@@ -2966,6 +2966,40 @@
     if (!st) { st = document.createElement('style'); st.id = 'tac-off-css'; st.textContent = 'html.no-tactic .nav [data-view="tactic"],html.no-tactic [data-view="tactic"].nav-item,html.no-tactic button[data-view="tactic"],html.no-tactic [data-ccgo="tactic"]{display:none!important}'; document.head.appendChild(st); }
     document.documentElement.classList.toggle('no-tactic', !tacCfg().on);
   }
+  // 패치 ③ C1 (lu-auto-v1, 실험 · 기본 꺼짐): the day before a match, ask the game to load the FM line-up saved for that
+  // competition (라인업 북 → FM 목록 순서). Once per fixture, never during a match; the game side learns FM's own
+  // 'use line-up' click first and does nothing until then. Off = nothing is sent and the game hook is never put in.
+  var LU_CONT = /챔피언스|유로파|컨퍼런스|리베르타|수다메리카나|AFC|CAF|CONCACAF|클럽 월드컵|대륙|Champions|Europa|Conference|Libertadores/i;
+  function luArm(on) { state.luArm = on ? 1 : 0; return api('/api/lineup/arm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: !!on }) }).catch(function () { state.luArm = 0; }); }
+  function luLoad(idx, why) {
+    return api('/api/lineup/load', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ index: idx, why: String(why || '').replace(/"/g, '').slice(0, 60) }) })
+      .then(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }); }).then(function () { return api('/api/lineup'); });
+  }
+  function luAutoTick(d) {
+    if (!labOn('luauto') || !d || !d.gameDate || isMini) return;
+    var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live && !lm.done) return;
+    if (!state.luArm) luArm(true);
+    if (state.luBusy || Date.now() - (state.luAt || 0) < 30000) return;
+    var g = (d.next || []).filter(function (x) { return x && x.date && !/친선/.test(x.comp || ''); })[0]; if (!g) return;
+    var dd = daysBetween(d.gameDate, g.date); if (dd == null || dd < 0 || dd > 1) return;
+    var k = g.league ? 'L' : LU_CONT.test(g.comp || '') ? 'K' : 'C', bk = (loadJson(careerKey(d, 'tactic'), {}) || {}).book || {}, o = bk[k] || {}, n = +o.fmIdx;
+    if (!(n >= 1 && n <= 30)) return;
+    var mk = 'yagobi.luauto.' + (d.career || d.club || ''), id = g.date + '|' + (g.opp || '') + '|' + k + n;
+    try { if (localStorage.getItem(mk) === id) return; } catch (e) { return; }
+    state.luBusy = 1; state.luAt = Date.now();
+    var nm = o.fm || ({ L: '리그', C: '컵', K: '대륙' })[k];
+    api('/api/lineup').then(function (st0) {
+      if (st0 && st0.learned && st0.lastIndex === n - 1) { try { localStorage.setItem(mk, id); } catch (e) { } return; }
+      return luLoad(n - 1, nm + ' · ' + (g.opp || '')).then(function (st) {
+        var last = st && st.last || {}, ok = last.state === 'sent';
+        if (ok || last.state === 'learn' || last.state === 'fail') { try { localStorage.setItem(mk, id); localStorage.setItem(mk + '.prev', String(st0 && st0.learned ? st0.lastIndex : -1)); } catch (e) { } }
+        if (ok) toast('🧾', 'FM 명단을 불러왔어요 · “' + nm + '”', (g.opp || '') + '전 · FM 선발 명단에서 확인해 주세요 · 라인업 북에서 되돌릴 수 있어요');
+        else if (last.state === 'learn') toast('🧾', 'FM에서 한 번만 직접 불러와 주세요', '빠른 선발 ▼ → 팀 라인업 관리 → 선발 명단 사용 · 그다음부터 야고비가 대신 해요');
+        else if (last.state === 'fail') toast('🧾', 'FM 명단을 못 불러왔어요', (last.lines || [])[0] || 'FM 화면에서 직접 골라 주세요');
+      });
+    }).catch(function () { }).then(function () { state.luBusy = 0; });
+  }
+  setTimeout(function () { try { window.YG.lineup = { on: function () { return labOn('luauto'); }, arm: luArm, load: luLoad, status: function () { return api('/api/lineup'); } }; } catch (e) { } }, 0);
   function labSet(on, k) { try { localStorage.setItem('yagobi.lab.' + (k || 'inmatch'), on ? '1' : '0'); } catch (e) { } if (!k && !on && winSwOn()) winSwSet(false); }
   // v5.19.7 (jacob "전환관련은 다 꺼줘", frame drops): the FM ↔ Yagobi window switch starts off once for everyone; it can be switched on again in 실험 기능.
   try { if (localStorage.getItem('yagobi.mig.swoff') !== '1') { var c0 = JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}; if (c0.pop2) { c0.pop2 = false; localStorage.setItem('yagobi.pitch', JSON.stringify(c0)); } localStorage.setItem('yagobi.mig.swoff', '1'); } } catch (e) { }
@@ -3085,7 +3119,8 @@
         '<div class="st-grid">' + tog('data-nslab="1"', labOn(), '🧪', '경기 중 야고비에서 FM 조작' + '<i class="yg-lab">🧪 실험</i>', '교체 · 전술판 · 하프타임 팝업, 창 자동 전환 · 기본 꺼짐 · 다음 경기부터 적용돼요', ' st-labw')
         + (WINSW_HIDE ? '' : tog('data-nssw="1"', labOn() && winSwOn(), '🔁', '경기 중 FM ↔ 야고비 창 자동 전환' + '<i class="yg-lab">🧪 실험</i>', '3D 장면은 FM, 장면 사이와 하프타임은 야고비가 앞으로 · "FM 화면 보기"를 누르면 다음 장면까지 FM 그대로', ' st-dep st-labw' + (labOn() ? '' : ' st-off')))
         + tog('data-nslab="scf"', labOn('scf'), '🧑‍💼', '비서 추천 조건을 FM 선수 검색에 넣기' + '<i class="yg-lab">🧪 실험</i>', 'AI 영입 추천의 검색 조건을 FM 검색 화면에 자동으로 넣어요 · 기본 꺼짐 · 응답이 없으면 8초 뒤 멈추고 안내로 돌아가요', ' st-labw')
-        + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw') + '</div>'
+        + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw')
+        + tog('data-nslab="luauto"', labOn('luauto'), '🧾', 'FM에 저장한 라인업 자동 불러오기' + '<i class="yg-lab">🧪 실험</i>', '경기 하루 전, 라인업 북에 적은 FM 목록 순서대로 대회(리그·컵·대륙)별 명단을 불러와요 · 기본 꺼짐 · 경기 중엔 안 해요', ' st-labw') + '</div>'
         + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>')
       + sec('about', 'ℹ️', '정보 · 도구', '패치 노트 · 문제 진단 · 안내',
         '<div class="st-grid">' + link('data-nswn="1"', '📋', '패치 노트', '지난번 본 뒤 바뀐 것 · 전체 기록') + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · 오버레이 · 연결 상태 점검') + link('data-nsdel="1"', '🗑️', '야고비 삭제', '프로그램 · 모드 지우기 (세이브는 그대로)') + '</div>' + YG_DISCLAIMER);
@@ -3169,6 +3204,7 @@
     ov.addEventListener('change', function (e) {
       var t = e.target; if (!t.getAttribute) return;
       if (t.getAttribute('data-nslab') === 'scf') { labSet(t.checked, 'scf'); toast('🧑‍💼', t.checked ? 'FM 검색 조건 넣기(베타)를 켰어요' : 'FM 검색 조건 넣기(베타)를 껐어요', t.checked ? '비서 추천 화면에 버튼이 생겨요' : '조건은 안내로만 보여 드려요'); }
+      else if (t.getAttribute('data-nslab') === 'luauto') { labSet(t.checked, 'luauto'); luArm(t.checked); toast('🧾', t.checked ? '라인업 자동 불러오기(베타)를 켰어요' : '라인업 자동 불러오기(베타)를 껐어요', t.checked ? 'FM에서 선발 명단 사용을 한 번 눌러 주면 그다음부터 불러와요' : 'FM 명단은 손으로 골라 주세요'); }
       else if (t.getAttribute('data-nslab') === 'cont') { labSet(t.checked, 'cont'); toast('▶', t.checked ? '야고비 진행(베타)을 켰어요' : '야고비 진행(베타)을 껐어요', '야고비를 다시 켜면 적용돼요'); }
       else if (t.getAttribute('data-nslab')) { labSet(t.checked); labSync(); toast('🧪', t.checked ? '경기 중 FM 조작(베타)을 켰어요' : '경기 중 FM 조작(베타)을 껐어요', '다음 경기부터 적용돼요'); }
       else if (t.getAttribute('data-nssw')) { if (!labOn()) { t.checked = false; } else winSwSet(t.checked); }
@@ -11624,6 +11660,7 @@
     try { pressTick(d); } catch (e) { diagNote('press ' + e); }
     try { votesTick(d); } catch (e) { diagNote('votes ' + e); }
     try { cardsTick(d); } catch (e) { diagNote('cards ' + e); }
+    try { luAutoTick(d); } catch (e) { diagNote('luauto ' + e); }
     try { lifeTick(d); } catch (e) { diagNote('life ' + e); }
     try { seasonReviewTick(d); } catch (e) { } try { rvSnapTick(d); } catch (e) { } try { deckHallTick(d); } catch (e) { }
   }

@@ -175,6 +175,7 @@ namespace SeasonReview
                 Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
+                if (!_subWriter.Busy && !_continueWriter.Busy) Compat.Run("lineup", LineupLoader.Tick); // 패치 ③ C1: saved line-up load (실험 · 기본 꺼짐)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
                 if (!_continueWriter.Busy && !_subWriter.Busy) { long i0 = MatchPerf.Start(); Compat.Run("inbox", _inboxReader.Tick); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.InboxK, i0); } // v5.19 받은 편지함 (read only)
                 if (LiveMatch.LiveNow)
