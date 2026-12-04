@@ -14087,6 +14087,7 @@
     var hi = state.rbHi; state.rbHi = gd;
     if (!hi) { try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd); } catch (e) { } return; }   // first read: only the stored 정산 (a page opened after the reload)
     if (gd >= hi) return;
+    state.rbArm = Date.now();   // rb-arm-v1: a reload is known, rbTick may look for its leftovers
     rbFlush(d, function (x) { return !!x && String(x).slice(0, 10) > gd; }, gd, 'older save (' + hi + ' → ' + gd + ')');
   }
   // rb-q-v2: also called by rbTick when a match-day save was loaded (FM's date the same, the match not played again yet):
@@ -14112,7 +14113,12 @@
   }
   function rbTick(d) {
     // late-rec-v1: FM started again (the data's version counts from 0 again): what this window followed live belongs to the old run
-    var dv = +d.version || 0; if (state.rbVer && dv && dv < state.rbVer) { state.mcProt = state.mcSeenLive = state.mcFinal = state.mcLiveMem = null; } if (dv) state.rbVer = dv;
+    var dv = +d.version || 0; if (state.rbVer && dv && dv < state.rbVer) { state.mcProt = state.mcSeenLive = state.mcFinal = state.mcLiveMem = null; state.rbArm = Date.now(); } if (dv) state.rbVer = dv;
+    // rb-arm-v1 (idle QA 4/4: 기록실 lost the match before every new one, 44 games stayed 44): the clean-up below guessed an
+    // unsaved play-through from FM naming an older match as its last one, which is also just FM being late. It now runs only
+    // for 10 minutes after a reload is known: FM started again, FM's date went back, or this window was just opened.
+    if (!state.rbArm0) { state.rbArm0 = 1; state.rbArm = Date.now(); }
+    if (!(Date.now() - (state.rbArm || 0) < 600000)) return;
     var gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(gd) || !d.club) return;
     var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return;
     var day = function (x) { return String(x || '').slice(0, 10); }, rc = (d.recent || [])[0], fl = d.lastMatch && d.lastMatch.done ? day(d.lastMatch.date) : '', last = day(rc && rc.date);
@@ -14159,12 +14165,26 @@
     try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && lm0.live && d.club && lm0.home && lm0.away && lm0.home !== d.club && lm0.away !== d.club && Date.now() - (state.staleAsk || 0) > 30000) { state.staleAsk = Date.now(); api('/api/refresh', { method: 'POST' }).catch(function () { }); } } catch (e) { }
     var S = mcStoreFresh(d), ch = false, lm = d.liveMatch && d.liveMatch.match;   // mc-cache-v1: the writer gets its own copy
     try { var gd = mcGd(d); if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var n0 = S.list.length, later = S.list.filter(function (r) { return r && r.date && String(r.date).slice(0, 10) > gd; }); S.list = S.list.filter(function (r) { return later.indexOf(r) < 0; }); if (later.length) S.later = later.concat(S.later || []).slice(0, 20); if (S.list.length !== n0) { ch = true; diagNote('older save: ' + (n0 - S.list.length) + ' later match reports set aside'); } } } catch (e) { }   // pr122-h
+    // rec-fix-v1 (idle QA 4/4): a match FM lists among its last results (FM's own save) but the archive lost (removed by the
+    // clean-up above in 5.23.2–5.24.5) comes back: the set-aside copy when there is one, else the score line FM gives.
+    try { var gdR = mcGd(d), hasR = function (dt, opp) { return S.list.some(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club; return String(r.date || '').slice(0, 10) === dt && cleanName(mh ? r.away : r.home) === cleanName(opp); }); };
+      var oldR = S.list.reduce(function (m, r) { var x = String(r && r.date || '').slice(0, 10); return x && (!m || x < m) ? x : m; }, '');   // only gaps inside what the archive already covers
+      if (S.list.length && d.club) (d.recent || []).forEach(function (g) {
+        var dt = String(g && g.date || '').slice(0, 10); if (!dt || !g.opp || g.gf == null || dt > gdR || dt < oldR || hasR(dt, g.opp) || isFriendlyComp(g.comp)) return;
+        var lt = (S.later || []).filter(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club; return String(r.date || '').slice(0, 10) === dt && cleanName(mh ? r.away : r.home) === cleanName(g.opp); })[0];
+        var rec = lt || { id: dt + '|' + (g.home ? d.club : g.opp) + '|' + (g.home ? g.opp : d.club), date: dt, home: g.home ? d.club : g.opp, away: g.home ? g.opp : d.club, hs: g.home ? g.gf : g.ga, as: g.home ? g.ga : g.gf, comp: g.comp, stage: g.stage, mineHome: !!g.home, homeLogo: g.home ? null : g.logo, awayLogo: g.home ? g.logo : null, restored: 1 };
+        if (lt) S.later = S.later.filter(function (r) { return r !== lt; });
+        S.list.push(rec); ch = true; diagNote('rec-fix: put back ' + dt + ' ' + g.opp + (lt ? ' (set-aside copy)' : ' (score from FM)'));
+      });
+      if (ch) S.list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    } catch (eR) { }
     // flow-keep-v1 (idle QA 3/20: '29'부터 읽기 시작' became '66'부터' — the graph never filled): the live points are kept in memory
     // too, so a save that did not land (a full store, another Yagobi window writing the same archive) never starts them again.
     var mk0 = careerKey(d, 'matches'), ML = state.mcLiveMem && state.mcLiveMem.k === mk0 ? state.mcLiveMem.L : null;
     if (ML && (!S.live || S.live.id === ML.id && (S.live.pts || []).length < (ML.pts || []).length)) { S.live = ML; ch = true; }
     if (lm && lm.live && lm.home && lm.away) {
-      var id = mcId(lm); if (!S.live || S.live.id !== id) { S.live = { id: id, pts: [], ev: [], seen: {} }; ch = true; }
+      var id = mcId(lm); if (!lm.date && S.live && S.live.id.split('|').slice(1).join('|') === lm.home + '|' + lm.away) id = S.live.id;   // flow-keep-v1: a read without the date
+      if (!S.live || S.live.id !== id) { S.live = { id: id, pts: [], ev: [], seen: {} }; ch = true; }
       state.mcSeenLive = { id: id, m: lm, at: Date.now() }; // v5.18.5: the just-played card until FM hands over the report
       if (!state.mcProt || state.mcProt.id !== id) state.mcProt = { id: id, ver: +d.version || 0 };   // late-rec-v1 (rbTick)
       var L = S.live, last = L.pts[L.pts.length - 1], min = mcMinute(lm);
