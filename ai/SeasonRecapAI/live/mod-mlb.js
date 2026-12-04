@@ -87,7 +87,7 @@
     var loss = '<polygon points="' + x0 + ',' + y(1) + ' ' + mid.join(' ') + ' ' + x1 + ',' + y(1) + '" fill="rgba(' + THEM + ',.4)"/>';
     var drw = '<polygon points="' + top.join(' ') + ' ' + mid.slice().reverse().join(' ') + '" fill="rgba(140,150,165,.16)"/>';
     var mk = (marks || []).map(function (q) { var p = S.filter(function (s) { return s.t >= q.t; })[0] || S[S.length - 1]; return '<circle cx="' + x(q.t) + '" cy="' + y(p.w[0]) + '" r="4" fill="' + (q.ours ? 'var(--acc)' : 'rgb(' + THEM + ')') + '" stroke="var(--panel)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'; }).join('');
-    var lab = [0, 15, 30, 45, 60, 75, 90].map(function (t) { return '<u style="left:' + (t / maxT * 100).toFixed(1) + '%' + (t >= maxT ? ';transform:translateX(-100%)' : '') + '">' + (t === 45 ? 'HT' : t + "'") + '</u>'; }).join('');
+    var lab = [0, 15, 30, 45, 60, 75, 90].map(function (t) { return '<u style="' + (t >= maxT ? 'right:0;transform:none' : 'left:' + (t / maxT * 100).toFixed(1) + '%') + '">' + (t === 45 ? 'HT' : t + "'") + '</u>'; }).join('');
     return '<div style="position:relative"><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" style="height:150px">' + g + win + drw + loss + '<polyline points="' + top.join(' ') + '" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>' + mk + '</svg>'
       + '<div style="position:relative;height:14px;font-size:10.5px;color:var(--faint)">' + lab.replace(/<u /g, '<u class="mlb-ax" ') + '</div></div>';
   }
