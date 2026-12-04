@@ -9812,7 +9812,7 @@
     ms.forEach(function (m, i) {
       var pc = labPct(list, m[0], who.v[m[0]]), a0 = -Math.PI / 2 + i * 2 * Math.PI / n + 0.025, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n - 0.025, r1 = r0 + (R - r0) * pc / 100;
       var P = function (r, a) { return (c + r * Math.cos(a)).toFixed(1) + ' ' + (c + r * Math.sin(a)).toFixed(1); };
-      out += '<path d="M' + P(r0, a0) + ' L' + P(r1, a0) + ' A' + r1.toFixed(1) + ' ' + r1.toFixed(1) + ' 0 0 1 ' + P(r1, a1) + ' L' + P(r0, a1) + ' A' + r0 + ' ' + r0 + ' 0 0 0 ' + P(r0, a0) + 'Z" fill="' + col[m[2]] + '" fill-opacity=".9"><title>' + esc(m[1] + ' · 팀 내 상위 ' + (100 - pc) + '%') + '</title></path>';
+      out += '<path d="M' + P(r0, a0) + ' L' + P(r1, a0) + ' A' + r1.toFixed(1) + ' ' + r1.toFixed(1) + ' 0 0 1 ' + P(r1, a1) + ' L' + P(r0, a1) + ' A' + r0 + ' ' + r0 + ' 0 0 0 ' + P(r0, a0) + 'Z" fill="' + col[m[2]] + '" fill-opacity=".9"><title>' + esc(m[1] + ' · 상위 ' + (100 - pc) + '%') + '</title></path>';
       var am = (a0 + a1) / 2, tr = Math.max(r0 + 16, r1 - 14), lx = c + (R + 26) * Math.cos(am), ly = c + (R + 26) * Math.sin(am);
       out += '<text x="' + (c + tr * Math.cos(am)).toFixed(1) + '" y="' + (c + tr * Math.sin(am) + 4).toFixed(1) + '" text-anchor="middle" class="lw-n">' + pc + '</text>';
       out += '<text x="' + lx.toFixed(1) + '" y="' + (ly - 2).toFixed(1) + '" text-anchor="middle" class="lw-l">' + esc(m[1]) + '</text><text x="' + lx.toFixed(1) + '" y="' + (ly + 11).toFixed(1) + '" text-anchor="middle" class="lw-v">' + num(who.v[m[0]], m[0] === 'pcp' ? 0 : 2) + (m[0] === 'pcp' ? '%' : '') + '</text>';
@@ -10256,8 +10256,11 @@
     }
     var who = L.filter(function (x) { return x.p.name === state.labWho; })[0] || L.slice().sort(function (a, b) { return (b.p.minutes || 0) - (a.p.minutes || 0); })[0];
     var opts = function (cur) { return L.slice().sort(function (a, b) { return a.p.name < b.p.name ? -1 : 1; }).map(function (x) { return '<option value="' + esc(x.p.name) + '"' + (cur && x.p.name === cur.p.name ? ' selected' : '') + '>' + esc(cleanName(x.p.name)) + ' · ' + esc(posName(x.p.pos) || '') + '</option>'; }).join(''); };
-    var wheel = who ? labWheel(L, who) : '';
-    var wheelCard = card('선수 휠', '조각이 길수록 팀 내 상위 · 90분당 기록', who ? '<div class="lab-pick"><select id="labWho">' + opts(who) + '</select><span>' + esc([posName(who.p.pos), who.p.age ? who.p.age + '세' : '', num(who.p.minutes) + '분'].filter(Boolean).join(' · ')) + '</span></div>' + (wheel || '<p class="empty">이 선수의 세부 기록이 아직 부족해요.</p>') + '<p class="lab-key"><i style="background:#ef5b6b"></i> 득점 <i style="background:#8b5cf6"></i> 창조 <i style="background:#f472b6"></i> 수비 · 숫자는 팀 내 백분위(100이 최고)</p>' : '<p class="empty">180분 이상 뛴 필드 선수가 생기면 그려져요.</p>');
+    // mlb-v1 merge: the wheel and the percentile card rank against the same pool (same line when 6+ players, else every outfield player)
+    var labLine = function (pos) { var q = String(posName(pos) || pos || '').toUpperCase(); return /GK/.test(q) ? 'G' : /^(D|CB|LB|RB|SW|WB|LWB|RWB)/.test(q) ? 'D' : /^(ST|CF|F)/.test(q) ? 'A' : 'M'; };
+    var wPool = L, wTxt = '필드 선수 ' + L.length + '명 중'; if (who) { var wLn = labLine(who.p.pos), wSame = L.filter(function (x) { return labLine(x.p.pos) === wLn; }); if (wSame.length >= 6) { wPool = wSame; wTxt = { D: '수비수', M: '미드필더', A: '공격수' }[wLn] + ' ' + wSame.length + '명 중'; } }
+    var wheel = who ? labWheel(wPool, who) : '';
+    var wheelCard = card('선수 휠', '조각이 길수록 상위 · ' + wTxt + ' · 90분당', who ? '<div class="lab-pick"><select id="labWho">' + opts(who) + '</select><span>' + esc([posName(who.p.pos), who.p.age ? who.p.age + '세' : '', num(who.p.minutes) + '분'].filter(Boolean).join(' · ')) + '</span></div>' + (wheel || '<p class="empty">이 선수의 세부 기록이 아직 부족해요.</p>') + '<p class="lab-key"><i style="background:#ef5b6b"></i> 득점 <i style="background:#8b5cf6"></i> 창조 <i style="background:#f472b6"></i> 수비 · 숫자는 백분위(100이 최고)</p>' : '<p class="empty">180분 이상 뛴 필드 선수가 생기면 그려져요.</p>');
     var A = L.filter(function (x) { return x.p.name === state.labA; })[0] || L.slice().sort(function (a, b) { return ((b.p.goals || 0) + (b.p.assists || 0)) - ((a.p.goals || 0) + (a.p.assists || 0)); })[0];
     var B = L.filter(function (x) { return x.p.name === state.labB; })[0] || L.slice().sort(function (a, b) { return ((b.p.goals || 0) + (b.p.assists || 0)) - ((a.p.goals || 0) + (a.p.assists || 0)); }).filter(function (x) { return x !== A; })[0];
     var duel = '';
@@ -10276,8 +10279,9 @@
     raceH += '<div class="rvx-grid g2 lab-grid lab-g3"><div class="rvx-col">' + card('요즘 순위표', '최근 5경기만으로 매긴 순위', formHtml) + card('팀 기록 지도', '리그 팀 기록 두 가지를 골라 비교 · 점선은 중간값', labTeamMap(d)) + '</div>'
       + '<div class="rvx-col">' + card('공격 · 수비 지도', '점선은 리그 중간값 · 우리 팀은 테두리', labMap(d)) + '</div>'
       + '<div class="rvx-col">' + card('그날 이후 순위표', '달이 바뀔 때 기억한 순위표와 비교', labSinceHtml(d)) + '</div></div>';
-    var teamH = deckH + modPiece('labx', 'xg', [d]) + modPiece('labx', 'net', [d]);
-    var playerH = '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + wheelCard + '</div><div class="rvx-col">' + card('선수 맞대결', '90분당 기록 · 높은 쪽이 굵게', duel) + '</div></div>' + modPiece('labx', 'pmap', [d]) + modPiece('labx', 'lrank', [d]);
+    raceH += modPiece('mlb', 'season', [d, 'imp']);   // mlb-v1: 남은 일정 중요도 · 최종 승점 띠
+    var teamH = deckH + modPiece('labx', 'xg', [d]) + modPiece('labx', 'net', [d]) + '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + modPiece('mlb', 'season', [d, 'lead']) + '</div><div class="rvx-col">' + modPiece('mlb', 'drama', [d]) + '</div></div>';   // mlb-v1
+    var playerH = '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + wheelCard + (who ? modPiece('mlb', 'pct', [d, who.p, true]) : '') + '</div><div class="rvx-col">' + card('선수 맞대결', '90분당 기록 · 높은 쪽이 굵게', duel) + '</div></div>' + modPiece('labx', 'pmap', [d]) + modPiece('labx', 'lrank', [d]);
     html += '<div class="seg lab-tabs">' + [['race', '🏁 리그 레이스'], ['team', '🛡 우리 팀'], ['player', '👤 선수']].map(function (t) { return '<button type="button" data-labtab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
     html += tab === 'race' ? raceH : tab === 'player' ? playerH : teamH;
     if (!cards.length && !L.length && !(d.table || []).length) html += '<div class="card"><p class="empty">시즌 기록이 쌓이면 여기에 그려져요.</p></div>';
@@ -14528,17 +14532,26 @@
     if (/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이오프|play-?off|shield|실드|친선|friendl/i.test(c)) return false;
     return !div;
   }
+  // mlb-v1 merge: '이대로' and the 승리 확률 chart share one model (team strength + xG + red cards) so the same screen never shows two different win %.
+  // Falls back to the old quick model until mod-mlb.js has loaded (it is asked for here, once).
+  function flOddsFor(d, m, mh) {
+    var api = window.YG && window.YG.mods && window.YG.mods.mlb;
+    if (!api || !api._t || !api._t.preRates) { try { loadMod('mlb', function () { }); } catch (e) { } return function (u, th, t, xu, xt) { return flOdds(u, th, t, xu, xt, mh); }; }
+    var R = api._t.preRates(d, m, mh), reds = [];
+    [[m.hInc, true], [m.aInc, false]].forEach(function (x) { (x[0] || []).forEach(function (i) { if (i && mcIncKind(i.type) === 'red') reds.push([mcIncMin(i), x[1] === mh]); }); });
+    return function (u, th, t, xu, xt) { var ru = 0, rt = 0; reds.forEach(function (r) { if (r[0] == null || r[0] <= t) { if (r[1]) ru++; else rt++; } }); var a = api._t.wpAt(R, t, u, th, ru, rt, xu, xt); return { w: a[0], d: a[1], l: a[2] }; };
+  }
   function flEnd(d, m, pts, mh) {
     if (!mcLeagueMatch(d, m)) return '';
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, min = mcMinute(m) || 0, hs = m.hStats || {}, as = m.aStats || {};
-    var xu = +((mh ? hs : as).ExpectedGoals) || 0, xt = +((mh ? as : hs).ExpectedGoals) || 0, O = flOdds(us, ts, min, xu, xt, mh);
+    var xu = +((mh ? hs : as).ExpectedGoals) || 0, xt = +((mh ? as : hs).ExpectedGoals) || 0, odds = flOddsFor(d, m, mh), O = odds(us, ts, min, xu, xt);
     var cur = us > ts ? 'w' : us < ts ? 'l' : 'd', pct = function (v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? '99%' : p < 1 && v > 0 ? '1%' : p + '%'; };
     var P = { w: flPlace(d, m, mh, Math.max(us, ts + 1), ts), d: flPlace(d, m, mh, Math.max(us, ts), Math.max(us, ts)), l: flPlace(d, m, mh, us, Math.max(ts, us + 1)) };
     var box = function (k, lab) { var p = P[k], v = O[k]; return '<div class="fl-o ' + k + (cur === k ? ' now' : '') + '"><em>' + lab + (cur === k ? ' · 지금' : '') + '</em><b>' + pct(v) + '</b>'
       + (p ? '<small>' + p.pos + '위' + (p.mv > 0 ? ' <span class="up">▲' + p.mv + '</span>' : p.mv < 0 ? ' <span class="dn">▼' + (-p.mv) + '</span>' : ' 그대로') + '</small>' : '<small>&nbsp;</small>') + '<div class="bar"><i style="width:' + Math.round(v * 100) + '%"></i></div></div>'; };
     // the curve: our chance to win through the match (from the stored live points)
     var cv = ''; try { var L = (pts || []).filter(function (p) { return p && p.t != null; }), W = 300, Hh = 40, pt = [];
-      L.forEach(function (p, i) { if (i % 2 && i !== L.length - 1) return; var t = +p.t || 0, u = +(mh ? p.hs : p['as']) || 0, th = +(mh ? p['as'] : p.hs) || 0, o = flOdds(u, th, t, +(mh ? p.hx : p.ax) || 0, +(mh ? p.ax : p.hx) || 0, mh); pt.push([Math.min(95, t) / 95 * W, o.w, o.l]); });
+      L.forEach(function (p, i) { if (i % 2 && i !== L.length - 1) return; var t = +p.t || 0, u = +(mh ? p.hs : p['as']) || 0, th = +(mh ? p['as'] : p.hs) || 0, o = odds(u, th, t, +(mh ? p.hx : p.ax) || 0, +(mh ? p.ax : p.hx) || 0); pt.push([Math.min(95, t) / 95 * W, o.w, o.l]); });
       if (pt.length >= 3) { var path = function (k, c) { return '<path d="' + pt.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + (4 + (1 - q[k]) * Hh).toFixed(1); }).join(' ') + '" fill="none" stroke="' + c + '" stroke-width="' + (k === 1 ? 2.4 : 1.6) + '" stroke-linejoin="round"/>'; }, lq = pt[pt.length - 1];
         cv = '<svg class="fl-cv" viewBox="0 0 ' + W + ' 54" preserveAspectRatio="none"><line x1="0" y1="' + (4 + Hh / 2) + '" x2="' + W + '" y2="' + (4 + Hh / 2) + '" stroke="rgba(148,163,184,.25)" stroke-dasharray="3 4"/><line x1="' + (45 / 95 * W).toFixed(1) + '" y1="2" x2="' + (45 / 95 * W).toFixed(1) + '" y2="46" stroke="rgba(148,163,184,.18)"/>'
           + path(2, '#94a3b8') + path(1, 'var(--acc)') + '<circle cx="' + lq[0].toFixed(1) + '" cy="' + (4 + (1 - lq[1]) * Hh).toFixed(1) + '" r="3.5" fill="var(--acc)"/><text x="1" y="53">0\'</text><text x="' + (45 / 95 * W - 6).toFixed(0) + '" y="53">HT</text><text x="' + (W - 16) + '" y="53">90\'</text></svg>'; } } catch (e) { cv = ''; }

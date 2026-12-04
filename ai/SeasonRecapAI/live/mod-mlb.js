@@ -110,7 +110,7 @@
   }
 
   // ── ⚡ after the match: line score, key moments, player credit ──
-  function lineScore(r, mineHome) {
+  function lineScore(r, mineHome, d) {
     var pts = r.pts || [], ev = r.ev || [], edges = [0, 15, 30, 45, 60, 75, 200], has = pts.length >= 3, t0 = has ? (pts[0].t || 0) : 999;
     var at = function (t, k) { var v = 0; for (var i = 0; i < pts.length; i++) { if ((pts[i].t || 0) <= t) v = +pts[i][k] || 0; else break; } return v; };
     var row = function (home) {
@@ -124,10 +124,24 @@
     var H0 = row(true), A0 = row(false), us = mineHome ? H0 : A0, th = mineHome ? A0 : H0, nmU = mineHome ? r.home : r.away, nmT = mineHome ? r.away : r.home;
     var stat = function (m, home, k) { var s = home ? m.hStats : m.aStats; return s && s[k] != null ? s[k] : null; };
     var tot = function (home) { var x = stat(r, home, 'ExpectedGoals'), sh = stat(r, home, 'TotalShots'), ps = stat(r, home, 'TotalPossession'); return '<td><b>' + (home ? r.hs : r['as']) + '</b></td><td>' + (sh != null ? sh : '–') + '</td><td>' + (x != null ? num(x, 2) : '–') + '</td>'; };
-    var cell = function (c, ours) { return '<td><b' + (c.g ? ' style="color:' + (ours ? 'var(--acc)' : 'rgb(' + THEM + ')') + '"' : '') + '>' + c.g + '</b><span class="dim" style="display:block;font-size:10.5px;line-height:1.1">' + (c.x != null ? num(Math.max(0, c.x), 2) : '·') + '</span></td>'; };
+    var cell = function (c, ours) { return '<td><b' + (c.g ? ' style="color:' + (ours ? 'var(--acc)' : 'rgb(' + THEM + ')') + '"' : '') + '>' + c.g + '</b></td>'; };
     return '<table class="mlb-tb"><tr><th>팀</th>' + ['15', '30', '45', '60', '75', '90+'].map(function (p) { return '<th>' + p + "'</th>"; }).join('') + '<th>골</th><th>슈팅</th><th>xG</th></tr>'
       + '<tr class="me"><td>' + esc(nmU || '') + '</td>' + us.map(function (c) { return cell(c, true); }).join('') + tot(mineHome) + '</tr>'
-      + '<tr><td>' + esc(nmT || '') + '</td>' + th.map(function (c) { return cell(c, false); }).join('') + tot(!mineHome) + '</tr></table>';
+      + '<tr><td>' + esc(nmT || '') + '</td>' + th.map(function (c) { return cell(c, false); }).join('') + tot(!mineHome) + '</tr>' + wpRow(r, mineHome, d) + tiltRow(r, mineHome) + '</table>';
+  }
+  // our win chance at the end of each 15' (the line score's own row: 분석실 already has xG per 15')
+  function wpRow(r, mineHome, d) {
+    if (!d) return ''; var P0 = r.pts || [], S = series(d, r, P0, mineHome, r.ev, !(P0.length >= 3 && (P0[0].t || 0) <= 5)).s; if (!S || S.length < 2) return '';
+    var at = function (t) { var v = S[0].w[0]; for (var i = 0; i < S.length; i++) { if (S[i].t <= t) v = S[i].w[0]; else break; } return v; };
+    var last = S[S.length - 1].t, ends = [15, 30, 45, 60, 75, Math.max(90, last)], prev = S[0].w[0];
+    return '<tr title="그 구간이 끝났을 때 우리 승리 확률"><td class="dim" style="font-size:11.5px">우리 승리 확률</td>' + ends.map(function (t) { var v = at(t), dv = v - prev; prev = v; return '<td>' + Math.round(v * 100) + '<span class="' + (dv >= 0.1 ? 'up' : dv <= -0.1 ? 'dn' : 'dim') + '" style="display:block;font-size:10.5px;line-height:1.1">' + (Math.abs(dv) >= 0.1 ? (dv > 0 ? '▲' : '▼') + Math.round(Math.abs(dv) * 100) : '·') + '</span></td>'; }).join('') + '<td colspan="3" class="dim">킥오프 ' + Math.round(S[0].w[0] * 100) + '%</td></tr>';
+  }
+  // Opta thread's field tilt per 15' (YG.mods.opta.seg → 6 periods {tilt}), one row under the line score when that data exists
+  function tiltRow(r, mineHome) {
+    var O = Y.mods && Y.mods.opta, S = null; try { S = O && O.seg ? O.seg(r, mineHome) : null; } catch (e) { S = null; } if (!S || S.length !== 6) return '';
+    var vals = S.map(function (x) { return x && x.tilt != null ? +x.tilt : null; }), ok = vals.filter(function (v) { return v != null; }); if (!ok.length) return '';
+    var avg = ok.reduce(function (a, b) { return a + b; }, 0) / ok.length, pc = function (v) { return Math.round(v <= 1 ? v * 100 : v); };
+    return '<tr title="틸트 = 상대 진영 마지막 1/3 패스 중 우리 몫"><td class="dim">틸트</td>' + vals.map(function (v) { return '<td' + (v != null && pc(v) >= 60 ? ' style="color:var(--acc);font-weight:700"' : '') + '>' + (v == null ? '·' : pc(v)) + '</td>'; }).join('') + '<td colspan="3" class="dim">평균 ' + pc(avg) + '%</td></tr>';
   }
   function credit(M) { // ΔEP of our goals: scorer 70 %, assister 30 % (scorer 100 % without an assist)
     var C = {}; M.forEach(function (x) { if (!x.ours || x.e.k !== 'goal' || !x.e.who) return; var n = cleanName(x.e.who), a = x.e.ast ? cleanName(x.e.ast) : null, v = x.dEp;
@@ -141,7 +155,7 @@
   }
   function report(d, r) {
     var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, M = moments(d, r, mh, r.ev);
-    var ls = ''; try { ls = lineScore(r, mh); } catch (e) { ls = ''; }
+    var ls = ''; try { ls = lineScore(r, mh, d); } catch (e) { ls = ''; }
     var key = M.slice().sort(function (a, b) { return Math.abs(b.dW) - Math.abs(a.dW); }).slice(0, 4).sort(function (a, b) { return a.t - b.t; });
     var C = credit(M), names = Object.keys(C).sort(function (a, b) { return C[b].v - C[a].v; }).slice(0, 5);
     var exc = excitement(M), rank = 0, n = 0; try { var SE = seasonExc(d); n = SE.length; SE.forEach(function (x, i) { if (x.id === r.id) rank = i + 1; }); } catch (e) { }
@@ -151,7 +165,7 @@
     var mx = Math.max(0.2, names.reduce(function (s, k) { return Math.max(s, Math.abs(C[k].v)); }, 0));
     var wpa = names.length ? names.map(function (k) { var v = C[k].v; return '<div class="mlb-pr" style="grid-template-columns:minmax(70px,110px) minmax(0,1fr) 44px"><span>' + esc(H.lastName ? H.lastName(k) : k) + '</span><div class="mlb-hb"><i style="left:0;width:' + Math.min(100, Math.abs(v) / mx * 100).toFixed(0) + '%;background:var(--acc)"></i></div><b>' + (v >= 0 ? '+' : '') + num(v, 2) + '</b></div>'; }).join('') : '<p class="mlb-note">골에 관여한 우리 선수가 없어요.</p>';
     return '<div class="card gmd-c mlb mlb-wrap"><h4><span>⚡ 승부의 순간</span><small style="margin-left:10px">흥분도 ' + Math.round(exc * 100) + (rank && n >= 3 ? ' · 시즌 ' + rank + '/' + n + '위' : '') + '</small></h4>'
-      + (ls ? '<div class="mlb-lb">라인스코어 <i>15분 구간 · 위 골 · 아래 xG</i></div><div style="overflow-x:auto">' + ls + '</div>' : '')
+      + (ls ? '<div class="mlb-lb">라인스코어 <i>15분 구간별 골 · 아래는 구간 끝 승리 확률</i></div><div style="overflow-x:auto">' + ls + '</div>' : '')
       + '<div class="mlb-two"><div><div class="mlb-lb">결정적 순간 <i>우리 승리 확률 전 → 후 · %p</i></div>' + km + '</div><div><div class="mlb-lb">기여 승점 <i>골 70% · 도움 30%</i></div>' + wpa + '</div></div>'
       + '<p class="mlb-note">기여 승점 = 그 골로 늘어난 기대 승점(승 3 · 무 1). 실점·선방은 누가 관여했는지 읽지 못해 빠져요.</p></div>';
   }
@@ -164,7 +178,7 @@
     var n = cleanName(name), out = []; ((d.stats && d.stats.league) || []).forEach(function (b) { (b.rows || []).forEach(function (r, i) { if (cleanName(r.name) === n && i < 20) out.push([b.title, i + 1]); }); });
     return out.sort(function (a, b) { return a[1] - b[1]; });
   }
-  function pct(d, p) {
+  function pct(d, p, lab) {
     if (!p || p.keeper) return '';
     var all = H.labPlayers(d), me = all.filter(function (x) { return x.p === p || cleanName(x.p.name) === cleanName(p.name); })[0];
     if (!me || all.length < 4) return '<div class="pd-sec mlb"><h3>팀 내 백분위</h3><p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p></div>';
@@ -184,8 +198,8 @@
     var sw = rows.filter(function (r) { return r.p >= 80; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 2).map(function (r) { return ['up', r.m[1] + ' 상위 ' + Math.max(1, 100 - r.p) + '%']; })
       .concat(rows.filter(function (r) { return r.p <= 20; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 1).map(function (r) { return ['dn', r.m[1] + ' 하위 ' + Math.max(1, r.p) + '%']; }));
     var right = ''; try { right = rolling(d, p) + splits(d, p); } catch (e) { right = ''; }
-    return '<div class="pd-sec mlb mlb-wrap"><h3>퍼센타일 카드<small>' + esc(poolTxt) + ' 중 · 90분당 · 막대가 길수록 상위</small></h3>' + bigH
-      + '<div class="mlb-two"><div><div class="mlb-lb">백분위 <i>99 = 팀 최고</i></div>' + gs + bars
+    return '<div class="' + (lab ? 'card' : 'pd-sec') + ' mlb mlb-wrap"><h3>퍼센타일 카드' + (lab ? ' · ' + esc(cleanName(p.name)) : '') + '<small>' + esc(poolTxt) + ' 중 · 90분당' + (lab ? '' : ' · 막대가 길수록 상위') + '</small></h3>' + bigH
+      + '<div class="mlb-two"><div><div class="mlb-lb">백분위 <i>' + (lab ? '항목별은 위 휠' : '99 = 팀 최고') + '</i></div>' + gs + (lab ? '' : bars)
       + (sw.length ? '<div class="mlb-lb">강점 · 약점</div>' + sw.map(function (x) { return '<div class="mlb-sw"><i style="background:' + (x[0] === 'up' ? 'var(--acc)' : 'rgb(' + THEM + ')') + '"></i>' + esc(x[1]) + '</div>'; }).join('') : '') + '</div>'
       + '<div>' + right + '</div></div>' + (LR.length ? '<p class="mlb-note">리그 순위는 FM 리그 통계 화면의 상위권에 이름이 있을 때만 보여요.</p>' : '') + '</div>';
   }
@@ -292,6 +306,8 @@
     var total = (d.chart && d.chart.length) || (me.played + ((d.status && d.status.remaining) || 0)), left = Math.max(0, total - me.played); if (!left) return '';
     var mu = 0, va = 0, n = 0; T.forEach(function (r) { if (r.mine) return; [true, false].forEach(function (h) { var o = Y.matchOdds(st, me.team, r.team, h); if (!o) return; var e = 3 * o.win + o.draw, e2 = 9 * o.win + o.draw; mu += e; va += e2 - e * e; n++; }); });
     if (!n) return ''; var em = mu / n * left, sd = Math.sqrt(va / n * left), base = me.points || 0;
+    // merge: centre on the 예측 simulation's own expected points so this card and '가장 유력한 순위 · 예상 승점' never disagree
+    try { var sm = (I.getSim(d) || []).filter(function (r) { return r.mine; })[0]; if (sm && sm.exp != null && isFinite(sm.exp)) em = sm.exp - base; } catch (e) { }
     var m50 = [base + em - 0.674 * sd, base + em + 0.674 * sd], m80 = [base + em - 1.2816 * sd, base + em + 1.2816 * sd], mid = base + em;
     var sim = I.getSim(d) || [], cut = sim.length ? sim[0].cutoffs : null, cuts = []; if (cut) { var zs = {}; T.forEach(function (r, i) { if (r.zone && r.zone !== 'down') zs[r.zone] = i; }); Object.keys(zs).forEach(function (z) { cuts.push([I.zoneLabel ? String(I.zoneLabel(z)).replace(/<[^>]+>/g, '') : z, cut[zs[z]]]); }); var dn = T.map(function (r) { return r.zone; }).indexOf('down'); if (dn > 0) cuts.push(['잔류', cut[dn - 1]]); }
     var lo = Math.max(0, Math.floor(Math.min(m80[0] - 10, base) / 5) * 5), hi = Math.ceil((m80[1] + 10) / 5) * 5, W = 460, x = function (v) { return (8 + (v - lo) * (W - 16) / Math.max(1, hi - lo)).toFixed(1); };
@@ -302,15 +318,31 @@
     return '<div class="mlb-lb">최종 승점 예측 <i>지금 ' + base + '점 · 남은 ' + left + '경기 · 진한 띠 50% · 옅은 띠 80%</i></div><div class="mlb-gs"><div><small>예상</small><b class="hi">' + Math.round(mid) + '점</b></div><div><small>50% 범위</small><b>' + Math.round(m50[0]) + '–' + Math.round(m50[1]) + '</b></div><div><small>80% 범위</small><b>' + Math.round(m80[0]) + '–' + Math.round(m80[1]) + '</b></div></div><svg viewBox="0 0 ' + W + ' 60">' + s + '</svg>';
   }
   var SEQ = 0;
-  function season(d) {
+  // Data Lab › 우리 팀: the season's most dramatic matches (same excitement index as 승부의 순간), a win-probability strip each; row opens the match record
+  function drama(d) {
+    var R = seasonRecs(d), byId = {}; R.forEach(function (r) { byId[r.id] = r; });
+    var L = seasonExc(d).filter(function (x) { return x.x > 0 && byId[x.id]; }).slice(0, 5);
+    if (!L.length) return '';
+    var spark = function (S) { var W = 120, Hh = 24, x = function (t) { return (t / Math.max(90, S[S.length - 1].t) * W).toFixed(1); }, y = function (v) { return (2 + (1 - v) * (Hh - 4)).toFixed(1); };
+      return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" style="width:120px;height:24px"><line class="gl" x1="0" x2="' + W + '" y1="' + y(.5) + '" y2="' + y(.5) + '" stroke-dasharray="2 3"/><polyline points="' + S.map(function (p) { return x(p.t) + ',' + y(p.w[0]); }).join(' ') + '" fill="none" stroke="var(--acc)" stroke-width="1.6"/></svg>'; };
+    var rows = L.map(function (o, i) { var r = byId[o.id], mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, opp = mh ? r.away : r.home, gu = mh ? r.hs : r['as'], gt = mh ? r['as'] : r.hs;
+      var M = moments(d, r, mh, r.ev), big = M.slice().sort(function (a, b) { return Math.abs(b.dW) - Math.abs(a.dW); })[0], S = series(d, r, null, mh, r.ev, true).s, sp = ''; try { sp = spark(S); } catch (e) { sp = ''; }
+      var res = gu > gt ? '<b class="up">승</b>' : gu < gt ? '<b class="dn">패</b>' : '<b>무</b>';
+      var bw = big ? big.t + "' " + esc(big.e.who ? (H.lastName ? H.lastName(cleanName(big.e.who)) : cleanName(big.e.who)) : (big.ours ? '우리' : '상대')) + ' ' + (big.e.k === 'goal' ? '골' : '퇴장') + ' <span class="' + (big.dW >= 0 ? 'up' : 'dn') + '">' + (big.dW >= 0 ? '+' : '') + Math.round(big.dW * 100) + '</span>' : '';
+      return '<tr data-mcsel="' + esc(String(r.id)) + '" style="cursor:pointer" title="경기 기록실에서 열기"><td class="dim">' + (i + 1) + '</td><td style="text-align:left;white-space:nowrap">' + esc(String(r.date).slice(5, 10).replace('-', '.')) + ' <b>' + esc(opp || '') + '</b> <span class="dim">' + (mh ? '홈' : '원정') + '</span></td><td>' + res + ' ' + gu + '–' + gt + '</td><td>' + sp + '</td><td style="text-align:left;white-space:nowrap">' + bw + '</td><td><b>' + Math.round(o.x * 100) + '</b></td></tr>'; }).join('');
+    return '<div class="card mlb"><h3>⚡ 가장 극적이었던 경기<small>흥분도 = 경기 중 승리 확률이 움직인 양 · 누르면 경기 기록실</small></h3><table class="mlb-tb"><tr><th>#</th><th style="text-align:left">경기</th><th>결과</th><th>승리 확률</th><th style="text-align:left">가장 큰 순간 (%p)</th><th>흥분도</th></tr>' + rows + '</table></div>';
+  }
+  function season(d, part) {
+    if (part === 'lead') { var lb0 = ''; try { lb0 = leaderboard(d); } catch (e) { lb0 = ''; } return '<div class="card mlb"><h3>🏅 기여 승점 순위<small>누가 승점을 만들었나 · 이번 시즌 우리 팀</small></h3>' + lb0 + '</div>'; }
     var key = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points; }).join('|') + '#' + ((d.next || [])[0] || {}).opp, id = 'mlbimp' + (++SEQ), imp;
     if (IMP.k === key && IMP.v !== undefined && !IMP.busy) imp = impHtml(d, IMP.v);
     else { imp = '<p class="mlb-note">계산 중…</p>'; if (!(IMP.busy && IMP.k === key)) { IMP.k = key; IMP.busy = true; impCompute(d, function (v) { IMP.v = v; IMP.busy = false; var el = document.getElementById(id); if (el) el.innerHTML = impHtml(d, v); }); } else { var w = setInterval(function () { if (!IMP.busy) { clearInterval(w); var el = document.getElementById(id); if (el) el.innerHTML = impHtml(d, IMP.v); } }, 400); } }
-    var lb = ''; try { lb = leaderboard(d); } catch (e) { lb = ''; }
     var bd = ''; try { bd = band(d); } catch (e) { bd = ''; }
+    if (part === 'imp') return '<div class="card mlb mlb-wrap"><h3>📅 남은 일정 중요도<small>다음 경기 결과에 따라 시즌 확률이 얼마나 움직이나</small></h3><div class="mlb-two"><div><div class="mlb-lb">다음 경기 중요도 <i>결과에 따른 확률 변화 · %p</i></div><div id="' + id + '">' + imp + '</div></div><div>' + bd + '</div></div></div>';
+    var lb = ''; try { lb = leaderboard(d); } catch (e) { lb = ''; }
     return '<div class="card mlb mlb-wrap"><h3>🏅 기여 승점 · 남은 일정 중요도<small>야구 기록처럼: 누가 승점을 만들었고, 어떤 경기가 시즌을 흔드나</small></h3><div class="mlb-two"><div><div class="mlb-lb">기여 승점 순위 <i>이번 시즌 · 우리 팀</i></div>' + lb + '</div>'
       + '<div><div class="mlb-lb">다음 경기 중요도 <i>결과에 따른 확률 변화 · %p</i></div><div id="' + id + '">' + imp + '</div>' + bd + '</div></div></div>';
   }
 
-  Y.mods.mlb = { wp: wp, report: report, pct: pct, season: season, _t: { wpAt: wpAt, moments: moments, series: series, credit: credit } };
+  Y.mods.mlb = { wp: wp, report: report, pct: pct, season: season, drama: drama, seasonExc: function (d) { return seasonExc(d); }, _t: { wpAt: wpAt, preRates: preRates, moments: moments, series: series, credit: credit } };
 })();
