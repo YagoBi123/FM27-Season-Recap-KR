@@ -778,6 +778,8 @@
         if ((s === 'queued' || s === 'idle') && n < 40) { pollSub(pairs, n + 1, done); return; }
         if (s === 'sent' || s === 'pending') {
           try { var Q = Y.mods.subs._state; pairs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { }
+          // qs-ht-v1 (PC 스완지전: a half-time sub showed ▲45'; FM's way is 46'): remembered like the live bar's subs, as half-time ones.
+          try { var lm7 = Y.state.data && Y.state.data.liveMatch && Y.state.data.liveMatch.match, mk7 = Y.mcQsKey ? Y.mcQsKey(lm7) : '', QD7 = Y.state._qsDone && Y.state._qsDone.k === mk7 ? Y.state._qsDone : (Y.state._qsDone = { k: mk7, l: [] }); pairs.forEach(function (p) { QD7.l.push({ out: p.out, in: p.in, t: 46, t0: 46, ht: 1 }); }); } catch (e) { }
           done(true, '🔁 교체 ' + pairs.map(function (p) { return last(p.out) + ' → ' + last(p.in); }).join(', ') + ' FM에 들어갔어요 ✓ 후반 시작 때 투입');
         } else done(false, '게임이 교체를 받지 않았어요 · ' + ((j && j.lines) || []).join(' · '));
       }).catch(function () { if (n < 40) pollSub(pairs, n + 1, done); else done(false, '응답이 없어요'); });

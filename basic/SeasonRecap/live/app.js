@@ -14773,6 +14773,7 @@
   function mcQsDone() { var Q = state._qsDone, m = state.data && state.data.liveMatch && state.data.liveMatch.match; return Q && m && Q.k === mcQsKey(m) && Q.l.length ? Q.l : null; }
   function mcQsFill(list) { var Q = mcQsDone(); if (!Q) return null; var by = {}; (list || []).forEach(function (p) { if (p && p.name) by[cleanName(p.name)] = p; }); var hit = [];
     Q.forEach(function (x) { var p = by[cleanName(x.out)], q = by[cleanName(x.in)]; if (!p || !q) return;
+      if (x.ht) { if (+q.on === 45) q.on = 46; if (+p.off === 45) p.off = 46; } // qs-ht-v1: a half-time sub is 46', as in FM
       if (x.t == null) { var m9 = state.data && state.data.liveMatch && state.data.liveMatch.match, c9 = q.on != null && !isNaN(q.on) ? +q.on : m9 ? mcMinute(m9) : null; x.t = c9 != null ? Math.max(c9, x.t0 || 0) : x.t0; } // qs-done-v3
       if ((p.off == null || isNaN(p.off)) && x.t != null) p.off = x.t; if ((q.on == null || isNaN(q.on)) && x.t != null) q.on = x.t; hit.push([p, q]); }); return hit; }
   function mcMarkMt(list) {
