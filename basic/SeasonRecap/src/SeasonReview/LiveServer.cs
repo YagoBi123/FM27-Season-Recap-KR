@@ -333,6 +333,20 @@ namespace SeasonReview
                             : "{\"ok\":true,\"name\":\"" + JsonText(Path.GetFileName(file)) + "\",\"folder\":\"" + JsonText(Diagnostics.Hide(Path.GetDirectoryName(file))) + "\"}");
                         return;
                     }
+                    if (method == "POST" && path == "/api/diag/feedback")
+                    {
+                        // fb-v1 🐞 피드백: one zip (what was written, Yagobi's screen capture, the logs) in SeasonRecap-logs\feedback.
+                        Send(stream, 200, "application/json; charset=utf-8", Diagnostics.Feedback(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/diag/feedback/open")
+                    {
+                        string dir = Diagnostics.FeedbackFolder;
+                        try { Directory.CreateDirectory(dir); } catch (Exception) { }
+                        UpdateInstaller.LaunchOutside(dir);
+                        Send(stream, 200, "application/json", "{\"ok\":true}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/update/install")
                     {
                         UpdateInstaller.Start();
@@ -500,7 +514,7 @@ namespace SeasonReview
         }
 
         /// <summary>A small request body (UTF-8, at most 32 KB); longer ones are cut.</summary>
-        private static string JsonText(string text)
+        internal static string JsonText(string text)
         {
             var b = new StringBuilder();
             foreach (char c in text ?? "")

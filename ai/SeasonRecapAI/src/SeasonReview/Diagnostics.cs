@@ -5,6 +5,8 @@ using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace SeasonReview
@@ -145,28 +147,7 @@ namespace SeasonReview
                         + "GitHub 이슈(오류 제보)에 이 zip을 그대로 끌어다 놓아 주세요.\n\n"
                         + "들어 있는 것: 모드·게임·Windows 정보, 모드 기록(로그), 설정, Yagobi 화면 데이터.\n"
                         + "들어 있지 않은 것: 세이브 파일, 비밀번호, 계정 정보. 컴퓨터 사용자 이름은 가려져 있어요.\n");
-                    Add(zip, "시스템정보.txt", SystemFacts());
-                    if (!string.IsNullOrWhiteSpace(page)) Add(zip, "화면기록.txt", page);
-                    AddFile(zip, Path.Combine(Folder, "events.log"), "모드기록/events.log");
-                    AddFile(zip, Path.Combine(Folder, "events.1.log"), "모드기록/events-이전.log");
-                    AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, "LogOutput.log"), "BepInEx/LogOutput.log");
-                    AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, "ErrorLog.log"), "BepInEx/ErrorLog.log");
-                    AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, Plugin.Guid + ".trail.log"), "모드기록/trail.log");
-                    AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, Plugin.Guid + ".trail-prev.log"), "모드기록/trail-이전.log");
-                    AddFile(zip, Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".cfg"), "설정/" + Plugin.Guid + ".cfg");
-                    // Yagobi's own log and the installer's logs.
-                    string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                    AddFile(zip, Path.Combine(local, "Yagobi", "Yagobi.log"), "Yagobi/Yagobi.log");
-                    AddFile(zip, Path.Combine(local, "Yagobi", "Yagobi.1.log"), "Yagobi/Yagobi-이전.log");
-                    AddFile(zip, Path.Combine(local, "Programs", "Yagobi", "Yagobi.ini"), "Yagobi/Yagobi.ini");
-                    string installs = Path.Combine(local, "FM27-SeasonRecap", "logs");
-                    if (Directory.Exists(installs))
-                        foreach (var log in new DirectoryInfo(installs).GetFiles("install-*.log").OrderByDescending(f => f.LastWriteTimeUtc).Take(3))
-                            AddFile(zip, log.FullName, "설치기록/" + log.Name);
-                    // The dashboard data as the page has it (players, matches, table): enough to see the same screen.
-                    string json = null;
-                    try { json = LiveHub.Json; } catch (Exception) { }
-                    if (!string.IsNullOrEmpty(json)) Add(zip, "Yagobi/live-data.json", json);
+                    AddLogs(zip, page);
                 }
                 Plugin.L.LogInfo("Report bundle made: " + Path.GetFileName(file));
                 return file;
@@ -176,6 +157,93 @@ namespace SeasonReview
                 Plugin.L.LogWarning("Report bundle not made: " + e.Message);
                 try { if (File.Exists(file)) File.Delete(file); } catch (Exception) { }
                 return null;
+            }
+        }
+
+        /// <summary>The system facts, the page's notes, the logs, the settings and the dashboard data (for 문제 보고 and 🐞 피드백).</summary>
+        private static void AddLogs(ZipArchive zip, string page)
+        {
+            Add(zip, "시스템정보.txt", SystemFacts());
+            if (!string.IsNullOrWhiteSpace(page)) Add(zip, "화면기록.txt", page);
+            AddFile(zip, Path.Combine(Folder, "events.log"), "모드기록/events.log");
+            AddFile(zip, Path.Combine(Folder, "events.1.log"), "모드기록/events-이전.log");
+            AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, "LogOutput.log"), "BepInEx/LogOutput.log");
+            AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, "ErrorLog.log"), "BepInEx/ErrorLog.log");
+            AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, Plugin.Guid + ".trail.log"), "모드기록/trail.log");
+            AddFile(zip, Path.Combine(BepInEx.Paths.BepInExRootPath, Plugin.Guid + ".trail-prev.log"), "모드기록/trail-이전.log");
+            AddFile(zip, Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".cfg"), "설정/" + Plugin.Guid + ".cfg");
+            // Yagobi's own log and the installer's logs.
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            AddFile(zip, Path.Combine(local, "Yagobi", "Yagobi.log"), "Yagobi/Yagobi.log");
+            AddFile(zip, Path.Combine(local, "Yagobi", "Yagobi.1.log"), "Yagobi/Yagobi-이전.log");
+            AddFile(zip, Path.Combine(local, "Programs", "Yagobi", "Yagobi.ini"), "Yagobi/Yagobi.ini");
+            string installs = Path.Combine(local, "FM27-SeasonRecap", "logs");
+            if (Directory.Exists(installs))
+                foreach (var log in new DirectoryInfo(installs).GetFiles("install-*.log").OrderByDescending(f => f.LastWriteTimeUtc).Take(3))
+                    AddFile(zip, log.FullName, "설치기록/" + log.Name);
+            // The dashboard data as the page has it (players, matches, table): enough to see the same screen.
+            string json = null;
+            try { json = LiveHub.Json; } catch (Exception) { }
+            if (!string.IsNullOrEmpty(json)) Add(zip, "Yagobi/live-data.json", json);
+        }
+
+        /// <summary>fb-v1: where 🐞 피드백 zips go (BepInEx\SeasonRecap-logs\feedback); the newest 30 are kept.</summary>
+        public static string FeedbackFolder => Path.Combine(Folder, "feedback");
+        private static readonly Regex FeedbackId = new Regex("^fb[0-9a-z]{4,16}$");
+
+        /// <summary>
+        /// fb-v1 (jacob 2026-12-04): one press of 🐞 피드백 → one zip with what was written, the capture Yagobi.exe took of its
+        /// own window (%LOCALAPPDATA%\Yagobi\feedback\&lt;id&gt;.png, moved into the zip) and the same logs as 문제 보고.
+        /// Returns the JSON answer for the page.
+        /// </summary>
+        public static string Feedback(string json)
+        {
+            Flush(null);
+            string id = "", kind = "bug", note = "", page = "", ver = "", view = "";
+            try
+            {
+                using var doc = JsonDocument.Parse(string.IsNullOrEmpty(json) ? "{}" : json);
+                string S(string k) => doc.RootElement.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+                id = S("shot"); kind = S("kind"); note = S("note"); page = S("page"); ver = S("ver"); view = S("view");
+            }
+            catch (Exception) { note = json ?? ""; }
+            if (kind != "bug" && kind != "ux" && kind != "idea") kind = "bug";
+            string kindKo = kind == "idea" ? "아이디어" : kind == "ux" ? "불편해요" : "버그";
+            string dir = FeedbackFolder, file = null;
+            bool shot = false;
+            try
+            {
+                Directory.CreateDirectory(dir);
+                file = Path.Combine(dir, "야고비_피드백_" + DateTime.Now.ToString("MMdd_HHmmss") + "_" + kindKo + ".zip");
+                if (File.Exists(file)) File.Delete(file);
+                string shots = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "feedback");
+                string png = FeedbackId.IsMatch(id) ? Path.Combine(shots, id + ".png") : null;
+                using (var zip = ZipFile.Open(file, ZipArchiveMode.Create))
+                {
+                    Add(zip, "피드백.txt", "종류: " + kindKo + "\n야고비: " + (string.IsNullOrEmpty(ver) ? Plugin.Version : ver) + "\n보낸 시각: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                        + (string.IsNullOrEmpty(view) ? "" : "\n보던 화면: " + view) + "\n\n" + (string.IsNullOrWhiteSpace(note) ? "(내용 없음)" : note) + "\n");
+                    Add(zip, "읽어주세요.txt",
+                        "야고비 🐞 피드백 묶음이에요. GitHub 이슈에 이 zip을 그대로 끌어다 놓아 주세요.\n\n"
+                        + "들어 있는 것: 적은 내용, 야고비 화면 캡처(야고비 창만), 모드·야고비·설치 기록, 설정, 대시보드 데이터.\n"
+                        + "빠진 것: 세이브 파일, 계정, AI 키. 컴퓨터 사용자 이름 · PC 이름 · 이메일 · 키처럼 생긴 글자는 가렸어요.\n");
+                    if (png != null && File.Exists(png))
+                    {
+                        try { zip.CreateEntryFromFile(png, "스크린샷.png", CompressionLevel.Fastest); shot = true; } catch (Exception e) { Add(zip, "스크린샷.읽지못함.txt", e.Message); }
+                    }
+                    AddLogs(zip, page);
+                }
+                try { if (png != null && File.Exists(png)) File.Delete(png); } catch (Exception) { }
+                // old captures that never made it into a zip, and zips past the newest 30
+                try { if (Directory.Exists(shots)) foreach (var f in new DirectoryInfo(shots).GetFiles("fb*.png")) if (f.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-1)) f.Delete(); } catch (Exception) { }
+                try { foreach (var f in new DirectoryInfo(dir).GetFiles("야고비_피드백_*.zip").OrderByDescending(f => f.LastWriteTimeUtc).Skip(30)) f.Delete(); } catch (Exception) { }
+                Plugin.L.LogInfo("Feedback saved: " + Path.GetFileName(file) + (shot ? " (with capture)" : ""));
+                return "{\"ok\":true,\"name\":\"" + LiveServer.JsonText(Path.GetFileName(file)) + "\",\"shot\":" + (shot ? "true" : "false") + ",\"folder\":\"" + LiveServer.JsonText(Hide(dir)) + "\"}";
+            }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Feedback not saved: " + e.Message);
+                try { if (file != null && File.Exists(file)) File.Delete(file); } catch (Exception) { }
+                return "{\"ok\":false}";
             }
         }
 
@@ -222,6 +290,30 @@ namespace SeasonReview
                     text = Replace(text, "/Users/" + user, "/Users/(사용자)");
                     text = Replace(text, "\\\\Users\\\\" + user, "\\\\Users\\\\(사용자)");
                 }
+            }
+            catch (Exception) { }
+            return Scrub(text);
+        }
+
+        // fb-v1: secrets and contact data out of everything that goes into a report zip.
+        private static readonly (Regex find, string with)[] Secrets =
+        {
+            (new Regex(@"sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{16,}", RegexOptions.Compiled), "sk-(가림)"),
+            (new Regex(@"AIza[0-9A-Za-z_\-]{30,}", RegexOptions.Compiled), "AIza(가림)"),
+            (new Regex(@"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abpr]-[A-Za-z0-9\-]{10,})", RegexOptions.Compiled), "(토큰 가림)"),
+            (new Regex(@"(?i)\b(bearer\s+)[A-Za-z0-9._~+/\-]{16,}=*", RegexOptions.Compiled), "$1(가림)"),
+            (new Regex(@"(?i)(""?(?:api[_-]?key|x-api-key|authorization|access[_-]?token|refresh[_-]?token|secret|password|passwd)""?\s*[:=]\s*""?)[^""\s,;}]{6,}", RegexOptions.Compiled), "$1(가림)"),
+            (new Regex(@"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63})*\.[A-Za-z]{2,10}\b", RegexOptions.Compiled), "(이메일)"),
+        };
+
+        internal static string Scrub(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            try
+            {
+                foreach (var (find, with) in Secrets) text = find.Replace(text, with);
+                string pc = Environment.MachineName;
+                if (!string.IsNullOrEmpty(pc) && pc.Length >= 4) text = Regex.Replace(text, @"(?<![A-Za-z0-9])" + Regex.Escape(pc) + @"(?![A-Za-z0-9])", "(PC 이름)", RegexOptions.IgnoreCase);
             }
             catch (Exception) { }
             return text;

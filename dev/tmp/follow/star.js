@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1280,height:900}});const errs=[];pg.on('pageerror',e=>errs.push(String(e)));
+await pg.addInitScript("try{localStorage.setItem('yagobi.whatsnew','9.9.9')}catch(e){}");
+await pg.goto('http://127.0.0.1:27027/');await pg.waitForTimeout(2500);
+await pg.evaluate(()=>{var b=document.querySelector('[data-view="scout"]');if(b)b.click();});await pg.waitForTimeout(500);
+const k=await pg.evaluate(()=>{var Y=window.YG,M=Y.scModel(Y.state.data);var k=M.pool[0].key;Y.scOpen(k);return k;});await pg.waitForTimeout(1200);
+const t1=await pg.evaluate(()=>{var s=document.querySelector('.fw-star');return s?s.textContent:null;});
+await pg.click('.fw-star');await pg.waitForTimeout(300);
+const t2=await pg.evaluate((k)=>{var s=document.querySelector('.fw-star');var Y=window.YG;return [s&&s.textContent, Y.mods.follow.isOn(Y.state.data,'p',k), !!localStorage.getItem(Y.careerKey(Y.state.data,'follow'))];},k);
+console.log(t1,JSON.stringify(t2),errs);await b.close();})();

@@ -118,7 +118,8 @@
 
   // ── screen ───────────────────────────────────────────────
   function ensureView() {
-    var H = Y.hubs; if (H && H.ach && !H.ach.some(function (x) { return x[0] === 'pledge'; })) { H.ach.push(['pledge', '🤝 감독 공약']); try { Y.hubSync(); } catch (e) { } }
+    // merge K (next major): no own hub tab any more — pledges are rows of 업적 › 🎯 목표 (Y.pledge.goals); this view opens from there
+    var H = Y.hubs; if (H && H.ach) { var hi = -1; H.ach.forEach(function (x, i) { if (x[0] === 'pledge') hi = i; }); if (hi >= 0) { H.ach.splice(hi, 1); try { Y.hubSync(); } catch (e) { } } }
     if (!document.getElementById('view-pledge')) { var a = document.getElementById('view-ach'); if (!a) return; var v = document.createElement('section'); v.className = 'view'; v.id = 'view-pledge'; a.parentNode.insertBefore(v, a.nextSibling); new MutationObserver(function () { if (v.classList.contains('on')) paint(); }).observe(v, { attributes: true, attributeFilter: ['class'] }); }
     css();
   }
@@ -272,7 +273,7 @@
       + '<em>개막전 ' + (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') + ' 킥오프 전 · 기자들이 공약을 묻고 있어요</em></div>'
       + '<span class="pl-pt"><span>' + (lk ? '📣 발표 완료 · <b>' + c.list.length + '개</b>' : '<b>' + c.list.length + '</b> / ' + MAXP + '개 골랐어요') + '</span>' + (c.list.length ? '<small>다 지키면 +' + num(tot) + ' Y</small>' : '') + '</span></div>'
       + '<div class="pl-pb">' + (lk ? c.list.map(function (p) { return card(d, p, true); }).join('') + '<p class="pl-foot">시즌 결산 때 판정해요. 무모함 공약을 2개 이상 지키고 전부 지키면 S등급. 못 지켜도 코인은 안 빠져요.</p>' : picker(d, s)) + '</div>'
-      + '<div class="pl-pf"><small>' + (lk ? '시즌 중엔 🎁 컬렉션 › 🤝 감독 공약에서 진행을 볼 수 있어요' : '나중에 골라도 돼요 · 리그 ' + Math.ceil(games(d) / 4) + '경기째까지 메뉴에서 발표할 수 있어요') + '</small>'
+      + '<div class="pl-pf"><small>' + (lk ? '시즌 중엔 🏅 업적 › 🎯 목표에서 진행을 볼 수 있어요' : '나중에 골라도 돼요 · 리그 ' + Math.ceil(games(d) / 4) + '경기째까지 메뉴에서 발표할 수 있어요') + '</small>'
       + '<button type="button" class="' + (lk ? 'pl-btn' : 'ghost') + '" data-plpopx="1">' + (lk ? '확인하고 경기로 ▸' : '나중에 고를게요') + '</button></div></div>';
   }
   function popPaint() { var el = document.getElementById('pl-ov'); if (!el || !S.d || !S.s) return; var h = popHtml(S.d, S.s); if (el._h !== h) { el.innerHTML = h; el._h = h; } }
@@ -295,6 +296,18 @@
     popOpen(d);
   }
 
-  Y.pledge = { pending: pending, open: popOpen, state: function () { return S.s; }, prog: function (p) { return S.d ? prog(S.d, p) : null; }, def: def };
+  // rows for 업적 › 🎯 목표 (merge K). Rewards and judging stay here (settle); this only describes.
+  function goals(d) {
+    var s = S.s, out = []; if (!s || !d) return out; var c = s.cur;
+    var list = c && c.season === d.season ? c.list : [];
+    list.forEach(function (p) {
+      var P = def(p.id); if (!P) return; var g = prog(d, p) || {}, L = SLAB[g.state] || SLAB.on, D = DIFF[p.diff] || DIFF.normal;
+      out.push({ src: 'pledge', name: title(d, P, p.n), sub: P.tip + ' · ' + D[2] + ' ' + D[0] + (c.locked ? '' : ' · 아직 발표 전'), note: g.note || '', pct: g.pct != null ? g.pct : null, txt: (g.txt || '') + ' · ' + L[0],
+        rw: '<i class="ycn"></i>+' + num(p.y || pay(p.diff)) + ' Y', scope: 'season', st: g.state === 'ok' ? '' : g.state === 'fail' ? 'fail' : g.state === 'risk' ? 'risk' : '', act: c.locked ? null : ['고치기', 'data-go="pledge"'] });
+    });
+    if ((!c || !c.locked) && openFor(d) && list.length < MAXP) out.push({ src: 'pledge', name: list.length ? '공약 하나 더 걸기' : '이번 시즌 공약 걸기', sub: '리그 ' + Math.ceil(games(d) / 4) + '경기째까지 · 지키면 시즌 끝에 Y코인 (못 지켜도 안 빠져요)', pct: null, rw: '<i class="ycn"></i>수당 ×' + DIFF.easy[1] + '~' + DIFF.bold[1], scope: 'season', act: ['🤝 걸기', 'data-go="pledge"'], idle: true });
+    return out;
+  }
+  Y.pledge = { pending: pending, open: popOpen, state: function () { return S.s; }, prog: function (p) { return S.d ? prog(S.d, p) : null; }, def: def, goals: goals };
   Y.mods.pledge = { tick: tick, paint: paint };
 })();

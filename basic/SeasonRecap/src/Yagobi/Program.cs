@@ -816,6 +816,81 @@ namespace Yagobi
             }
         }
 
+        /// <summary>fb-v1 🐞 피드백: a PNG of Yagobi's own page (never the rest of the screen) for the report zip. The game mod
+        /// moves it from %LOCALAPPDATA%\Yagobi\feedback into the zip; the page learns through yFbShot when it is written.</summary>
+        private async void FeedbackShot(string id)
+        {
+            if (id == null || !System.Text.RegularExpressions.Regex.IsMatch(id, "^fb[0-9a-z]{4,16}$")) return;
+            bool ok = false;
+            try
+            {
+                if (_web == null || _web.CoreWebView2 == null) return;
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "feedback");
+                Directory.CreateDirectory(dir);
+                using (var fs = new FileStream(Path.Combine(dir, id + ".png"), FileMode.Create, FileAccess.Write))
+                    await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, fs);
+                ok = true;
+            }
+            catch (Exception e) { YLog.Write("[알림] 피드백 화면 캡처 실패: " + e.Message); }
+            try { if (_web != null && _web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("if(window.yFbShot)yFbShot('" + Js(id) + "','" + (ok ? "ok" : "no") + "');"); } catch (Exception) { }
+        }
+
+        /// <summary>bk-auto-v1: the page's per-save snapshot ("folder\nname\njson") as a .json.gz next to the FM saves
+        /// (문서\Sports Interactive\Football Manager 27\야고비 백업\&lt;세이브&gt;), so it survives a wiped Yagobi folder.
+        /// Written off the window's thread; the newest 6 files of each save are kept.</summary>
+        private void BackupFile(string rest)
+        {
+            int a = rest.IndexOf('\n'), b = a < 0 ? -1 : rest.IndexOf('\n', a + 1);
+            if (b < 0) return;
+            string folder = SafeName(rest.Substring(0, a)), name = SafeName(rest.Substring(a + 1, b - a - 1)), json = rest.Substring(b + 1);
+            Task.Run(() =>
+            {
+                try
+                {
+                    string dir = Path.Combine(BackupRoot(), folder);
+                    Directory.CreateDirectory(dir);
+                    string file = Path.Combine(dir, name + ".json.gz"), tmp = file + ".tmp";
+                    using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                    using (var gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionLevel.Optimal))
+                    using (var w = new StreamWriter(gz, new System.Text.UTF8Encoding(false)))
+                        w.Write(json);
+                    json = null;   // bk-mem-v1: let the store copy go now, not whenever the next big GC comes
+                    if (File.Exists(file)) File.Delete(file);
+                    File.Move(tmp, file);
+                    var all = new DirectoryInfo(dir).GetFiles("*.json.gz");
+                    Array.Sort(all, (x, y) => y.LastWriteTimeUtc.CompareTo(x.LastWriteTimeUtc));
+                    for (int i = 6; i < all.Length; i++) { try { all[i].Delete(); } catch (Exception) { } }
+                    YLog.Write("자동 백업 파일: " + folder + "\\" + name + " (" + (new FileInfo(file).Length / 1024) + " KB)");
+                }
+                catch (Exception e) { YLog.Write("[알림] 백업 파일 저장 실패: " + e.Message); }
+                finally
+                {
+                    // bk-mem-v1 (PC check 12-04: Yagobi.exe 36 -> 40 MB after the first backup): the JSON (several MB, large-object heap)
+                    // and the GZip buffers stay in the working set until a full GC. A backup is rare (start + season), so compact once here.
+                    json = null;
+                    try { System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(2, GCCollectionMode.Forced, true, true); } catch (Exception) { }
+                }
+            });
+        }
+        private static string SafeName(string s)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, ' ');
+            s = s.Trim().Trim('.').Trim();
+            if (s.Length > 60) s = s.Substring(0, 60).Trim();
+            return s.Length == 0 ? "save" : s;
+        }
+        private static string BackupRoot()
+        {
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string fm = string.IsNullOrEmpty(docs) ? null : Path.Combine(docs, "Sports Interactive", "Football Manager 27");
+            return Path.Combine(fm != null && Directory.Exists(fm) ? fm : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi"), "야고비 백업");
+        }
+        private void BackupOpen()
+        {
+            try { string root = BackupRoot(); Directory.CreateDirectory(root); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + root + "\"") { UseShellExecute = false }); }
+            catch (Exception e) { YLog.Write("[알림] 백업 폴더 열기 실패: " + e.Message); }
+        }
+
         private void ReportDiag()
         {
             try
@@ -1236,6 +1311,9 @@ namespace Yagobi
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
                 else if (message == "hotkeys:get") ReportHotKeys();
                 else if (message == "diag:get") ReportDiag();
+                else if (message != null && message.StartsWith("fb:shot:", StringComparison.Ordinal)) FeedbackShot(message.Substring(8));   // fb-v1
+                else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
+                else if (message == "bk:open") BackupOpen();
                 else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
                 {
                     // "hotkeys:set:Ctrl+Shift+Y|Ctrl+Shift+H" (move | hide); a key that does not parse keeps the old one.

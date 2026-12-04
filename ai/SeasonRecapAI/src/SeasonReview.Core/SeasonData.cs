@@ -103,6 +103,10 @@ namespace SeasonReview
         /// <summary>v5.19: the scout's one-line verdict as the game words it (shown, never scored), and whether a scout is on him now.</summary>
         public string ScoutLine;
         public bool? BeingScouted;
+        /// <summary>next major ★ 팔로우: a scouted / shortlisted player's injury as his profile shows it (null when the game gave none).</summary>
+        public bool? Injured;
+        public string InjuryText;
+        public int? InjuryDays;
         /// <summary>v5.19.2: came from a scout recruitment focus ("진행 중인 집중").</summary>
         public bool Focus;
         /// <summary>v5.12: the division of a shortlisted player's club, when the game gives it.</summary>
@@ -796,6 +800,12 @@ namespace SeasonReview
                     {
                         player.ScoutLine = Text(p.Get("ShortScoutRecommendation"));
                         player.BeingScouted = Text(p.Get("IsBeingScouted")) is string bs ? bs == "1" || bs.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
+                    }
+                    catch (Exception) { /* optional */ }
+                    try
+                    {
+                        player.Injured = Text(p.Get("IsInjured")) is string inj ? inj == "1" || inj.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
+                        if (player.Injured == true) { player.InjuryText = Text(p.Get("CurrentInjury.InjuryDescription")); player.InjuryDays = Int(p.Get("CurrentInjury.InjuryReturnDays")); }
                     }
                     catch (Exception) { /* optional */ }
                     player.Focus = focus;

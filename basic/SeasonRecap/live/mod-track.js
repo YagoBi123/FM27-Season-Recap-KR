@@ -281,6 +281,13 @@
     document.head.appendChild(c);
   }
 
-  Y.track = { sellable: sellable, reqTxt: reqTxt, state: function () { return S.s; }, themes: THEMES };
+  // rows for 업적 › 🎯 목표 (merge K): this week's missions. Stars are still paid by the season loop here.
+  function goals(d) {
+    var s = S.s, w = s && s.wk, out = []; if (!w || !d) return out;
+    w.list.forEach(function (x) { var M = misDef(x.id); if (!M) return; var g = null; try { g = misProg(d, s, w, x); } catch (e) { g = null; } g = g || { v: 0, n: 1, pct: 0 };
+      out.push({ src: 'track', name: M.t, sub: '시즌 트랙 이번 주 미션', pct: x.done ? 1 : g.pct, txt: (x.done ? '완료' : Math.min(g.v, g.n) + '/' + g.n), rw: '⭐ ' + M.star, scope: 'week', st: x.done ? 'ok' : '', act: !x.done && !w.rr ? null : null }); });
+    return out;
+  }
+  Y.track = { sellable: sellable, reqTxt: reqTxt, state: function () { return S.s; }, themes: THEMES, goals: goals };
   Y.mods.track = { tick: tick, paint: paint };
 })();
