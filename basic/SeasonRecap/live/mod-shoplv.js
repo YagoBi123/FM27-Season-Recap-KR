@@ -12,6 +12,8 @@
   var esc = Y.esc || function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var M = Y.mods.shoplv = {};
   function toast(i, t, b) { try { Y.toast(i, t, b); } catch (e) { } }
+  // 개발 규칙 2-6 (jacob 2026-12-04): 놀이터(상점) 소식은 토스트 없이 알림함으로만. Only the 자동 가볍게 notice (a performance change on the match screen) still pops.
+  function quiet(i, t, b) { try { if (Y.qol && Y.qol.note) Y.qol.note(i, t, b, ''); } catch (e) { } }
   function S() { try { X.ensure(); } catch (e) { } var s = X.shop(); if (!s) return null; s.lvx = s.lvx || { pc: {}, sk: {} }; s.lvx.pc = s.lvx.pc || {}; s.lvx.sk = s.lvx.sk || {}; return s; }
 
   // ── ⚡ weight ─────────────────────────────────────────────
@@ -73,7 +75,7 @@
       setTimeout(function () { frames(2500, function (B) {
         var r = { a: Math.round(A.fps), b: Math.round(B.fps), lo: Math.round(1000 / Math.max(1, A.worst)), at: Date.now() }; r.d = r.a - r.b;
         var s2 = S(); if (s2) s2.lvx.pc[c + '.' + id] = r; try { X.save(); } catch (e) { } MS = null; X.pre(o); bar();
-        toast('⏱', '내 PC에서 재 봤어요', (r.d >= -1 ? '거의 차이 없어요' : '프레임 ' + r.d) + ' · 입기 전 ' + r.b + ' → 입은 뒤 ' + r.a + ' fps');
+        quiet('⏱', '내 PC에서 재 봤어요', (r.d >= -1 ? '거의 차이 없어요' : '프레임 ' + r.d) + ' · 입기 전 ' + r.b + ' → 입은 뒤 ' + r.a + ' fps');
       }); }, 500);
     }); }, 700);
   }
@@ -114,7 +116,7 @@
     var L = lvOf(k); try { X.save(); } catch (e) { } lvcSync();
     var it = X.item('sbst', id), nm = it ? it[1] : '스코어보드';
     if (win && L >= 3) setTimeout(function () { finisher(sc); }, 400);
-    if (L > L0) setTimeout(function () { toast('🎚', nm + ' Lv' + L + '!', 'Lv' + L + ' ' + LV[L].n + ' · ' + LV[L].d); }, win && L >= 3 ? 3000 : 600);
+    if (L > L0) setTimeout(function () { quiet('🎚', nm + ' Lv' + L + '!', 'Lv' + L + ' ' + LV[L].n + ' · ' + LV[L].d); }, win && L >= 3 ? 3000 : 600);
   }
   function finisher(sc, at) {
     var live = at || liveEl(), sb = live && live.querySelector('.mtc-sb'); if (!sb || !sb.offsetParent) return;
@@ -169,14 +171,14 @@
     var z = v.split('|'), k = z[0], b = z[1], p = k.split('.'), s = S(); if (!s || !BR[b] || lvOf(k) < 3 || !X.own(p[0], p[1])) return;
     var r = rec(k); r.brs = r.brs || {};
     if (!r.br) r.brs[b] = 1;
-    else if (!r.brs[b]) { var cost = brCost(p[0], p[1]); if (X.wallet() < cost) return; s.spent += cost; r.brs[b] = 1; toast('🌿', BR[b].n + ' 갈래를 열었어요', '이제 경기마다 두 갈래를 바꿔 입을 수 있어요'); }
+    else if (!r.brs[b]) { var cost = brCost(p[0], p[1]); if (X.wallet() < cost) return; s.spent += cost; r.brs[b] = 1; quiet('🌿', BR[b].n + ' 갈래를 열었어요', '이제 경기마다 두 갈래를 바꿔 입을 수 있어요'); }
     r.br = b; try { X.save(); } catch (e) { } lvcSync(); X.draw();
   }
   function lvBuy(k) {
     var p = k.split('.'), s = S(), L = lvOf(k); if (!s || L >= 4 || !X.own(p[0], p[1])) return;
     var cost = lvCost(p[0], p[1], L + 1); if (X.wallet() < cost) return;
     s.spent += cost; rec(k).buy = L + 1; try { X.save(); } catch (e) { } lvcSync(); X.draw();
-    var it = X.item(p[0], p[1]); toast('🎚', (it ? it[1] : '스킨') + ' Lv' + (L + 1), LV[L + 1].n + ' · ' + LV[L + 1].d);
+    var it = X.item(p[0], p[1]); quiet('🎚', (it ? it[1] : '스킨') + ' Lv' + (L + 1), LV[L + 1].n + ' · ' + LV[L + 1].d);
   }
 
   document.addEventListener('click', function (e) {
