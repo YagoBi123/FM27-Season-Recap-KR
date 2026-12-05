@@ -839,6 +839,7 @@ namespace SeasonReview
             public List<Track> alumni = new();
             public string captain, vice;
             public List<YouthGame> matches = new();
+            public List<YouthGame> next;   // u21-day-v1: youth fixtures still to play
         }
         internal sealed class YouthGame { public string team, comp, opp, stage, date, res; public bool home; public int gf, ga; }
         internal sealed class ScoutRow { public string name, club, nation, group, arch, pos; public long? id, clubId; public int age; public int? ovr; public Dictionary<string, int> attrs; }
@@ -1693,6 +1694,8 @@ namespace SeasonReview
             foreach (var x in report.Starters)
                 youth.starters.Add(new StarterRow { group = x.Group, name = x.Name, id = x.PersonId, ovr = x.Overall, attrs = x.Attributes });
             youth.captain = d.Captain; youth.vice = d.ViceCaptain;
+            if (d.YouthUpcoming.Count > 0)
+                youth.next = d.YouthUpcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(12).Select(m => new YouthGame { team = m.Team, comp = m.Competition, opp = m.Opponent, date = Day(m.Date), home = m.Home }).ToList();
             foreach (var m in d.YouthMatches.OrderByDescending(m => m.Date ?? DateTime.MinValue).Take(60))
                 youth.matches.Add(new YouthGame
                 {

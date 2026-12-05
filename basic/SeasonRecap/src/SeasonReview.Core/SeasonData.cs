@@ -324,6 +324,8 @@ namespace SeasonReview
         public List<GameRecord> TrainingYouthRaw = new();
         /// <summary>v5.0: the youth teams' played matches.</summary>
         public List<YouthMatch> YouthMatches = new();
+        /// <summary>u21-day-v1: youth fixtures still to play (date, team, opponent) so a match day can warn about a same-day youth game.</summary>
+        public List<YouthMatch> YouthUpcoming = new();
         public string Captain, ViceCaptain;
         public int? YouthIntakeDays, YouthCandidates;
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
@@ -974,6 +976,11 @@ namespace SeasonReview
                     if (name == null) continue;
                     foreach (var f in team.Items(key))
                     {
+                        if (!Bool(f.Get("HasResult")) && !Bool(f.Get("IsLiveMatch")) && data.YouthUpcoming.Count < 24)
+                        {
+                            string uh = Text(f.Get("HomeTeam.Name")), ua = Text(f.Get("AwayTeam.Name"));
+                            if (uh == name || ua == name) data.YouthUpcoming.Add(new YouthMatch { Team = name, Competition = Text(f.Get("Competition.Name")), Date = Date(f.Get("FixtureDate")), Home = uh == name, Opponent = uh == name ? ua : uh });
+                        }
                         if (!Bool(f.Get("HasResult")) || Bool(f.Get("IsLiveMatch"))) continue;
                         string home = Text(f.Get("HomeTeam.Name")), away = Text(f.Get("AwayTeam.Name"));
                         int? hs = Int(f.Get("HomeScore")), aw = Int(f.Get("AwayScore"));
