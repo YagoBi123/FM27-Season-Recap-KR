@@ -184,7 +184,7 @@
     }
     // youngest goal (perf log keeps the age at that game)
     var yg = null; perfSeasons(d).forEach(function (P) { (P.games || []).forEach(function (g) { (g.ps || []).forEach(function (x) { if (x.g > 0 && x.age > 0 && (!yg || x.age < yg.age)) yg = { age: x.age, n: x.n, date: g.date }; }); }); });
-    if (yg) { var kid = sq.filter(function (p) { return p.age > 0 && p.age < yg.age && !(p.goals > 0); }).sort(function (a, b) { return (b.apps || 0) - (a.apps || 0); })[0]; if (kid) out.push({ id: 'young', t: '최연소 골', u: '세', rec: yg.age, holder: cn(yg.n) + ' ' + yg.age + '세', now: kid.age, by: cn(kid.name) + ' ' + kid.age + '세', kind: 'chance', pct: 0.5 }); }
+    if (yg) { var kid = sq.filter(function (p) { return p.age > 0 && p.age < yg.age && !(p.goals > 0) && !/^GK/.test(p.pos || ''); }).sort(function (a, b) { return (b.apps || 0) - (a.apps || 0); })[0]; if (kid) out.push({ id: 'young', t: '최연소 골', u: '세', rec: yg.age, holder: cn(yg.n) + ' ' + yg.age + '세', now: kid.age, by: cn(kid.name) + ' ' + kid.age + '세', kind: 'chance', pct: 0.5 }); }
     return out;
   }
   function perfSeasons(d) { var out = [], seen = {}; try { (d.careerSeasons || []).concat([{ season: d.season, club: d.club }]).forEach(function (c) { if (c.club !== d.club || seen[c.season]) return; seen[c.season] = 1; var P = Y.loadJson('yagobi.perf.' + (d.career ? d.career + '|' : '') + d.club + '|' + c.season, null); if (P && P.games) out.push(P); }); } catch (e) { } return out; }
