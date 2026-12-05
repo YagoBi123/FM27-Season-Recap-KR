@@ -124,7 +124,8 @@
     fetch('/api/inbox', force ? { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } } : { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
       .then(function (st) { S.busy = false; spin(false); S.missing = false; try { if (Y.xferLearn) Y.xferLearn(st); } catch (e) { } // xfer-dl-v1
-        if (st && st.items) { var seenId = {}; st.items = st.items.filter(function (i) { var k = i.id || i.title; if (seenId[k]) return false; seenId[k] = 1; return true; }); } // new + unread can hold the same message if (st && st.items && (st.state === 'ok' || !S.st)) { S.st = st; draw(); badge(); } else if (st && !S.st) { S.st = st; draw(); }
+        if (st && st.items) { var seenId = {}; st.items = st.items.filter(function (i) { var k = i.id || i.title; if (seenId[k]) return false; seenId[k] = 1; return true; }); } // new + unread can hold the same message
+        if (st && st.items && (st.state === 'ok' || !S.st)) { S.st = st; draw(); badge(); } else if (st && !S.st) { S.st = st; draw(); }
         // a fresh read was asked: come back for it
         if (force || (st && st.state !== 'ok')) setTimeout(function () { if (visible()) load(false); }, 1600); })
       .catch(function () { S.busy = false; spin(false); S.missing = true; if (visible()) draw(); });

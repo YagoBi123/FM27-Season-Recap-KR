@@ -57,6 +57,7 @@
       // ⑥ 보기 편하게
       'html[data-theme="light"] .yk-t-r{color:#b42318;border-color:rgba(180,35,24,.4)}html[data-theme="light"] .yk-t-a{color:#8a5a00;border-color:rgba(138,90,0,.4)}html[data-theme="light"] .yk-t-b{color:#1d4ed8;border-color:rgba(29,78,216,.35)}html[data-theme="light"] .yk-t-g{color:#15803d;border-color:rgba(21,128,61,.35)}',
       'body.yk-cb{--win:#2f7fd8;--ok:#3b8ee8;--good:#3b8ee8;--loss:#e8833a;--bad:#e8833a}',
+      '/* results that use fixed greens/reds */body.yk-cb :is(.tg-form b,.sf-ms i,.rc-mo i,.rc-wdl *,.ys-dots i,.fmt .fm *,.yq-dot,.yq-f,.yq-r,.ys-res,.tl-f).W,body.yk-cb :is(.rr-f,.ts-wdl,.sf-wdl,.hx-odds,.md-fif) .w{background:#3b8ee8!important}body.yk-cb :is(.tg-form b,.sf-ms i,.rc-mo i,.rc-wdl *,.ys-dots i,.fmt .fm *,.yq-dot,.yq-f,.yq-r,.ys-res,.tl-f).L,body.yk-cb :is(.rr-f,.ts-wdl,.sf-wdl,.hx-odds,.md-fif) .l{background:#e8833a!important}',
       'body.yk-cb .yk-t-r{color:#f0a060;border-color:rgba(232,131,58,.5)}body.yk-cb .yk-t-g{color:#7fb2f0;border-color:rgba(59,142,232,.5)}',
       'body.yk-rm *,body.yk-rm *::before,body.yk-rm *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}'
     ].join('\n');
