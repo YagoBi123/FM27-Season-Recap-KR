@@ -7834,8 +7834,11 @@
     return list;
   }
   function openWindow(d) { var g = d.gameDate || ''; return windowsAround(d).filter(function (w) { return g >= w.from && g <= w.to; })[0] || null; }
+  // tw-start-v1 (PC 12-05 새 커리어 브라이튼: on day one the window already said 영입 5 · 방출 11 · D): FM lists the club's moves from before
+  // the save began (the database's own summer). Only deals on or after the career's start day count as ours.
+  function careerStartYmd(d) { var c = String(d && d.career || ''), t = c.slice(c.lastIndexOf('|') + 1), m = t.match(/((?:19|20)\d\d)\D{1,4}(\d{1,2})\D{1,4}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }
   function dealsIn(d, w) {
-    var m = d.market || {}, inW = function (t) { return t.date && t.date >= w.from && t.date <= w.to; };
+    var cs = careerStartYmd(d), m = d.market || {}, inW = function (t) { return t.date && t.date >= w.from && t.date <= w.to && !(cs && String(t.date).slice(0, 10) < cs); };
     return { buys: (m.arrivals || []).filter(function (t) { return t.player && inW(t); }), sells: (m.departures || []).filter(function (t) { return t.player && inW(t); }) };
   }
   var BUY_V = {
