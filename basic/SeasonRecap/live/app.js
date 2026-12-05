@@ -11488,9 +11488,13 @@
     // sale or loan FM has agreed is no longer counted in the depth chart, so the next one in line is the starter.
     var PS = pendOutSet(d), sq = (d.squad || []).filter(function (p) { return p.name && !PS[cleanName(p.name)]; }), need = dkNeeds(d), by = {}, injD = {};
     (d.injuries || []).forEach(function (x) { if (x && x.player) injD[cleanName(x.player)] = +x.days || 0; });
-    sq.forEach(function (p) { var k = p.keeper ? 'GK' : dkPos(p.pos); (by[k] = by[k] || []).push(p); });
+    // sc-xi-v1 (버밍엄 9/1: the depth chart said Beadle while Allsop keeps goal, and the AM(L)/AM(R) wingers sat in other spots): a man in
+    // FM's own current line-up stands at that spot and counts as its starter first; everyone else by minutes as before
+    var LU = {}; (d.lineup || []).forEach(function (x) { if (x && x.name && x.pos) LU[cleanName(x.name)] = x.pos; });
+    sq.forEach(function (p) { var lp = LU[cleanName(p.name)], k = p.keeper ? 'GK' : dkPos(lp || p.pos); (by[k] = by[k] || []).push(p); });
+    var inXi = function (p) { return LU[cleanName(p.name)] ? 1 : 0; };
     var rows = DK_POS.filter(function (k) { return need[k] || (by[k] || []).length; }).map(function (k) {
-      var list = (by[k] || []).slice().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0) || (b.card || 0) - (a.card || 0); }), n = need[k] || 1;
+      var list = (by[k] || []).slice().sort(function (a, b) { return inXi(b) - inXi(a) || (b.minutes || 0) - (a.minutes || 0) || (b.card || 0) - (a.card || 0); }), n = need[k] || 1;
       var st = list.slice(0, n), bk = list.slice(n);
       var rt = st.length ? st.reduce(function (t, p) { return t + (p.rating || 6.5); }, 0) / st.length : 0, age = st.length ? Math.max.apply(null, st.map(function (p) { return p.age || 25; })) : 0;
       var sR = !st.length ? 0 : Math.max(0, Math.min(100, (rt - 6.0) / 1.5 * 100)), okBk = bk.filter(function (p) { return !p.injured && ((p.rating || 0) >= 6.5 || (p.card || 0) >= 60); });
@@ -13796,9 +13800,10 @@
   }
   // The shape in use: the game's formation name first, then tonight's line-up, then the season's usual eleven.
   function scAutoNeed(d) {
-    var need = scFormNeed(d.formation); if (need) return need;
-    var lu = (d.lineup || []).filter(function (x) { return x && x.pos; });
+    // sc-xi-v1: FM's own eleven first (AM(L)/AM(R) are wingers there), the formation name only when there is no full line-up
+    var need, lu = (d.lineup || []).filter(function (x) { return x && x.pos; });
     if (lu.length === 11) { need = {}; lu.forEach(function (x) { var k = dkPos(x.pos); need[k] = (need[k] || 0) + 1; }); if (need.GK === 1) return need; }
+    need = scFormNeed(d.formation); if (need) return need;
     need = dkNeeds(d); return Object.keys(need).length ? need : scFormNeed('4-2-3-1');
   }
   var SC_STAGES = [['watch', '관찰 중', '👀'], ['scout', '스카우팅 중', '🔎'], ['talk', '협상 중', '🤝'], ['done', '영입 완료', '✅'], ['drop', '포기', '✖️']];
@@ -14470,7 +14475,10 @@
   // spoil-v1: FM moves the score ~10 s before its highlight shows the goal: every goal reaction waits that long
   function spoilMs() { try { var v = localStorage.getItem('yagobi.spoil'); return v == null || v === '' ? 10000 : Math.max(0, Math.min(30, +v || 0)) * 1000; } catch (e) { return 10000; } }
   var SPOIL = {};
-  function spoilSc(m) { var hs = +m.hs || 0, as = +m['as'] || 0, id = mcId(m), now = Date.now(), S = SPOIL[id], D = spoilMs(), fin = m.done || !m.live || /^FullTime$/i.test(String(m.period || '')) || /penalt|shoot/i.test(String(m.period || ''));
+  // spoil-ht-v1 (버밍엄 사우샘프턴전: a 45+1' goal stayed held at the break, the score read 2-0 and the 하프타임 전술 체크 judged '2-0 앞서는 중'
+  // at 3-0): once FM is at half-time (or any break) nothing is held any more
+  function spoilHt(m) { try { return /half\s*-?\s*time/i.test(String(m.period || '')) || mcHalf(m) === 'ht'; } catch (e) { return false; } }
+  function spoilSc(m) { var hs = +m.hs || 0, as = +m['as'] || 0, id = mcId(m), now = Date.now(), S = SPOIL[id], D = spoilMs(), fin = m.done || !m.live || /^FullTime$/i.test(String(m.period || '')) || /penalt|shoot/i.test(String(m.period || '')) || spoilHt(m);
     if (!S) { if (Object.keys(SPOIL).length > 4) SPOIL = {}; S = SPOIL[id] = { hs: hs, as: as, nh: hs, na: as, at: 0, mn: null }; }
     if (hs !== S.nh || as !== S.na) { S.nh = hs; S.na = as; S.at = now; S.mn = mcMinute(m); try { S.lb = mcLabel(m); } catch (e) { S.lb = null; } }
     var mnNow = mcMinute(m), gameLate = S.mn != null && mnNow != null && mnNow >= S.mn + 1, gMax = null; (m.hInc || []).concat(m.aInc || []).forEach(function (i) { var k = i && mcIncKind(i.type), im = (k === 'goal' || k === 'og') ? mcIncMin(i) : null; if (im != null && (gMax == null || im > gMax)) gMax = im; }); if (gMax != null && mnNow != null && mnNow >= gMax + 1) gameLate = true;   // spoil-late-v1 (브라이튼 리즈전 로그: 10' 골을 FM 시계 20:26에야 읽음): a goal read this late shows at once   // spoil-cap-v1 (브라이튼 문자중계·최고 속도: 10초 대기가 경기 시간 7~8분이 됨): one game minute after the goal is enough
@@ -14525,7 +14533,7 @@
     if (!G || G.key !== key) G = state.spoil = { key: key, seen: {}, logged: {} };
     if (!m.live || m.done) return;
     var cur = [m.cs, m.lcs].filter(function (v) { return typeof v === 'number' && v >= 0; }), at = cur.length ? Math.min.apply(null, cur) : null;
-    var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false, inc = [0, 0];
+    var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false, inc = [0, 0], htNow = spoilHt(m);
     [['hInc', 0], ['aInc', 1]].forEach(function (x) {
       var list = m[x[0]]; if (!list || !list.length) return;
       list.forEach(function (i) { var k = i && mcIncKind(i.type); if (k === 'goal') inc[x[1]]++; else if (k === 'og') inc[1 - x[1]]++; });
@@ -14536,7 +14544,7 @@
         if (!G.logged[id]) { G.logged[id] = 1; spoilLog('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
         // legends QA 12-03: once let out, a goal stays out. FM's replay plays the slices again from before the goal, so the
         // playback slice went back and the goal was taken away again (the 비서 called it '골 취소', the GOAL pop-up came twice).
-        var hold = !(G.out || (G.out = {}))[id] && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1) && !(im != null && min != null && min >= im + 2);   // spoil-clk-v1 (브라이튼 첼시전 문자중계: 23' 골, FM 시계 25:23인데 재생 slice가 8칸 뒤라 다음 읽기까지 15초 더 묶임): FM's clock two minutes past the goal lets it out
+        var hold = !(G.out || (G.out = {}))[id] && !htNow && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1) && !(im != null && min != null && min >= im + 2);   // spoil-clk-v1 (브라이튼 첼시전 문자중계: 23' 골, FM 시계 25:23인데 재생 slice가 8칸 뒤라 다음 읽기까지 15초 더 묶임): FM's clock two minutes past the goal lets it out
         if (!hold) { if (!G.out[id]) { G.out[id] = 1; spoilLog('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's'); } return true; }
         held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
         if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
