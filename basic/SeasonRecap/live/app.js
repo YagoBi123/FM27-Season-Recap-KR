@@ -3159,7 +3159,11 @@
         + '<div class="st-grid st-opts">' + '<div class="ns-capa st-wide" hidden>' + opt('🔍 CA/PA 보기', '게임 속 숨겨진 현재 · 잠재 능력 · 켜면 스쿼드 표에 숫자가 나와요 · 기본은 꺼짐', seg('data-nscapa', [['off', '다 끄기'], ['ca', 'CA만'], ['both', 'CA/PA 다']], '')) + '</div>'
         + (ysDetected() ? opt('🧮 Yagobi Stat 모드', '켜면 평점을 하나만 · 끄면 FM · 야고비 두 칸으로', '<div class="seg ns-ysm">' + [['on', '평점 하나'], ['off', '두 칸 따로']].map(function (o) { return '<button type="button" data-nsysm="' + o[0] + '" class="' + ((ysMode() ? 'on' : 'off') === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>') : '') + '</div>')
       + sec('noti', '🔔', '팝업 · 알림', '꺼도 기록 · 업적 · 카드는 계속 쌓여요',
-        '<h4 class="st-sub">경기 뒤 소식</h4><div class="st-grid st-opts">' + opt('보여주는 방식', '한눈 요약: 경기 뒤 소식을 카드 하나에, 칸을 누르면 크게', seg('data-stpm="pmstyle" data-v', [['sum', '📋 한눈 요약'], ['box', '⬜ 같은 크기로 하나씩'], ['each', '하나씩 (예전)']], pmStyle()))
+        '<h4 class="st-sub">🔊 소리</h4><div class="st-grid st-opts st-g3">'   // mute-all-v1: 소리 다 끄기 + 종류별 (위 막대 버튼과 같은 스위치)
+        + opt('소리', '다 끄기: 알림음 · Y코인 알림 · 골 소리 · 스킨 소리 모두', seg('data-stsnd="all" data-v', [['on', '🔊 켜기'], ['off', '🔇 다 끄기']], muted() ? 'off' : 'on'))
+        + opt('알림음', '새 소식 · 업적 · Y코인 후원이 올 때 짧은 소리', seg('data-stsnd="alert" data-v', [['on', '켜기'], ['off', '끄기']], muted('alert') ? 'off' : 'on'), muted() ? 'st-dim' : '')
+        + opt('골 · 스킨 소리', '우리 골 사운드 · 스코어보드 스킨 소리', seg('data-stsnd="goal" data-v', [['on', '켜기'], ['off', '끄기']], muted('goal') ? 'off' : 'on'), muted() ? 'st-dim' : '') + '</div>'
+        + '<h4 class="st-sub">경기 뒤 소식</h4><div class="st-grid st-opts">' + opt('보여주는 방식', '한눈 요약: 경기 뒤 소식을 카드 하나에, 칸을 누르면 크게', seg('data-stpm="pmstyle" data-v', [['sum', '📋 한눈 요약'], ['box', '⬜ 같은 크기로 하나씩'], ['each', '하나씩 (예전)']], pmStyle()))
         + opt('카드 팩 순서', '결과 먼저: 결과 · 정산 · 업적을 본 다음 팩을 열어요', seg('data-stpm="pmpack" data-v', [['last', '📋 결과 먼저'], ['first', '🎴 팩 먼저']], pmPackLate() ? 'last' : 'first'))
         + opt('얼마나 크게', '조용히: 팝업 대신 아래에 한 줄 · 눌러서 보기', seg('data-stpm="pmquiet" data-v', [['smart', '✨ 팝업으로'], ['quiet', '🤫 한 줄만']], pmQuiet() ? 'quiet' : 'smart')) + '</div>'
         + '<h4 class="st-sub">큰 팝업</h4><div class="st-grid st-g3">' + POP_KINDS.map(row).join('') + '</div>' + '<div class="st-packfx"><span>🎴 카드팩 여는 장면 <small>팩 개봉 연출이 켜져 있을 때</small></span>' + seg('data-nspackfx', [['lt', '💡 조명'], ['sb', '🏟️ 전광판'], ['tn', '🚇 터널'], ['lk', '🚪 라커룸']], packFx()) + '</div>'
@@ -3333,6 +3337,10 @@
       if (cp) { var mo = cp.getAttribute('data-nscapa'); fetch('/api/capa?mode=' + mo, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { capaShow(j); toast('🔍', j.mode === 'off' ? 'CA/PA를 껐어요' : j.mode === 'ca' ? 'CA를 보여줘요' : 'CA·PA를 보여줘요', j.mode === 'off' ? '숨겨진 능력은 다시 읽지 않아요.' : '다음 갱신(몇 초)부터 스쿼드 표에 나와요.', false); }).catch(function () { }); return; }
       var ig = e.target.closest('[data-nsingame]');
       if (ig) { var v = ig.getAttribute('data-nsingame'); fetch('/api/ingame?on=' + v, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { igShow(j); toast('🎮', j.on ? '게임 안 결산 창을 켰어요' : '게임 안 결산 창을 껐어요', j.on ? (j.key || 'Ctrl+F6') + '로 게임 안에서 열 수 있어요.' : '이제 야고비에서만 보여요.', false); }).catch(function () { }); return; }
+      var snd = e.target.closest('[data-stsnd]');   // mute-all-v1
+      if (snd) { var sk = snd.getAttribute('data-stsnd'), sv = snd.getAttribute('data-v') === 'on'; try { var mk = sk === 'all' ? 'yagobi.mute' : 'yagobi.mute.' + sk; if (sv) localStorage.removeItem(mk); else localStorage.setItem(mk, '1'); if (sv && sk !== 'goal') localStorage.setItem('yagobi.sound', 'on'); if (sv && window.YG && YG.shop && YG.shop.sndSet && YG.shop.sndOn && !YG.shop.sndOn()) YG.shop.sndSet(true); } catch (er) { }
+        [].forEach.call(snd.parentNode.querySelectorAll('[data-stsnd]'), function (x) { x.classList.toggle('on', x === snd); }); soundButton(); if (sv && sk !== 'goal') playTone('up');
+        var dimNow = muted(); [].forEach.call(ov.querySelectorAll('[data-stsnd="alert"], [data-stsnd="goal"]'), function (x) { var o = x.closest('.st-opt'); if (o) o.classList.toggle('st-dim', dimNow); }); return; }
       var pfx = e.target.closest('[data-nspackfx]');
       if (pfx) { try { localStorage.setItem('yagobi.packfx', pfx.getAttribute('data-nspackfx')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-nspackfx]'), function (b0) { b0.classList.toggle('on', b0 === pfx); }); return; }
       var ts = e.target.closest('[data-nstsec]');
@@ -4163,8 +4171,12 @@
   // ── Sound (off by default; tiny tones made in the page, no files) ──
   var audioCtx = null;
   function soundOn() { try { return localStorage.getItem('yagobi.sound') === 'on'; } catch (e) { return false; } }
+  // mute-all-v1 (jacob 12-05 19:48 KST "소리 다 끄기도 있어야할듯"): ONE master switch 'yagobi.mute' = '1'. Every sound in 야고비 asks YG.muted()
+  // first: 알림 효과음 (playTone), 상점 Y코인 알림 · 골 사운드 (mod-fanchat shSound), 스코어보드 스킨 골 소리 (sbxGoalSound). A new sound must do the same.
+  // Under it, two kinds: 알림 효과음 ('yagobi.sound') and Y코인 · 골 소리 (the shop's own switch, YG.shop.sndOn/sndSet).
+  function muted(kind) { try { return localStorage.getItem('yagobi.mute') === '1' || (!!kind && localStorage.getItem('yagobi.mute.' + kind) === '1'); } catch (e) { return false; } }   // kind: 'alert' (알림음) | 'goal' (골 · 스킨 소리)
   function playTone(kind) {
-    if (!soundOn()) return;
+    if (!soundOn() || muted('alert')) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       var notes = { ach: [659, 784, 988, 1319], win: [523, 659, 784], draw: [440, 440], loss: [392, 330], up: [587, 880], clk: [196] }[kind] || [660];
@@ -4411,9 +4423,10 @@
   }
   function soundButton() {
     var b = $('soundBtn'); if (!b) return;
-    b.innerHTML = soundOn() ? '<i>🔔</i><span>효과음 켜짐</span>' : '<i>🔕</i><span>효과음 꺼짐</span>';
-    b.title = soundOn() ? '효과음 끄기' : '효과음 켜기';
-    b.classList.toggle('on', soundOn());
+    var m = muted();   // mute-all-v1: this button is the master switch (both 야고비 and 야고비 6, same place in the top bar)
+    b.innerHTML = m ? '<i>🔇</i><span>소리 꺼짐</span>' : '<i>🔊</i><span>소리 켜짐</span>';
+    b.title = m ? '소리 켜기 (종류별 소리는 ⚙️ 설정 › 팝업 · 알림)' : '소리 다 끄기 (알림음 · Y코인 · 골 소리 모두)';
+    b.classList.toggle('on', !m);
   }
 
   // ── Money card on the first page (small) ──────────────────
@@ -13485,7 +13498,7 @@
   // v5.19 📍 맨 위 고정 (jacob): keeps the Yagobi window above every other window. Remembered in 'yagobi.pin'. The window is
   // told once (pin:1 / pin:0) when the button is pressed and once when the page opens with it on; never on a timer.
   if ($('pinBtn') && !isMini && !/[?&]overlay=1/.test(location.search) && window.chrome && window.chrome.webview) { $('pinBtn').hidden = false; pinButton(); if (pinOn()) hostMessage('pin:1'); $('pinBtn').onclick = function () { pinSet(!pinOn()); }; }
-  if ($('soundBtn')) $('soundBtn').onclick = function () { try { localStorage.setItem('yagobi.sound', soundOn() ? 'off' : 'on'); } catch (e) { } soundButton(); if (soundOn()) playTone('up'); };
+  if ($('soundBtn')) $('soundBtn').onclick = function () { var m = muted(); try { if (m) { localStorage.removeItem('yagobi.mute'); localStorage.setItem('yagobi.sound', 'on'); } else localStorage.setItem('yagobi.mute', '1'); } catch (e) { } soundButton(); if (m) playTone('up'); toast(m ? '🔊' : '🔇', m ? '소리 켜짐' : '소리 다 꺼짐', m ? '종류별로 끄려면 ⚙️ 설정 › 팝업 · 알림' : '알림음 · Y코인 · 골 소리 모두 꺼요', false); };   // mute-all-v1
   soundButton();
   $('verPill').onclick = function () { if (state.upd && state.upd.available) showUpdate(state.upd); else askUpdateCheck(true); };
   if (!isMini && !/[?&]overlay=1/.test(location.search)) { var mainFgSet = function () { try { localStorage.setItem('yagobi.mainfg', JSON.stringify({ on: document.hasFocus() && !document.hidden, at: Date.now() })); } catch (e) { } }; window.addEventListener('focus', mainFgSet); window.addEventListener('blur', mainFgSet); document.addEventListener('visibilitychange', mainFgSet); setInterval(mainFgSet, 60000); mainFgSet(); }
@@ -16840,7 +16853,7 @@
   var SBX_ACX = null;
   function sbxGoalSound(k) {
     if (!k || k === 'base') return;
-    var Sh = window.YG && window.YG.shop; try { if (Sh && Sh.eq && Sh.eq('horn')) return; if (Sh && typeof Sh.sndOn === 'function' ? !Sh.sndOn() : !soundOn()) return; } catch (e) { return; }
+    var Sh = window.YG && window.YG.shop; try { if (muted('goal')) return; if (Sh && Sh.eq && Sh.eq('horn')) return; if (Sh && typeof Sh.sndOn === 'function' ? !Sh.sndOn() : !soundOn()) return; } catch (e) { return; }   /* mute-all-v1 */
     try {
       var A = SBX_ACX = SBX_ACX || new (window.AudioContext || window.webkitAudioContext)(); if (A.state === 'suspended') A.resume();
       var t0 = A.currentTime + 0.03, out = A.createGain(); out.gain.value = 0.14; out.connect(A.destination);
@@ -20059,6 +20072,7 @@
   window.YG.ledger = { habits: function (d) { var m = window.YG.mods.ledger; if (!m) { loadMod('ledger'); return null; } try { return m.habits(d || state.data); } catch (e) { return null; } } };
   window.YG.recordMatches = recordMatches; window.YG.lgAll = lgAll; window.YG.teamLogo = teamLogo;   // tale-v1
   window.YG.hubs = HUBS; window.YG.showView = showView; window.YG.hubSync = hubSync; window.YG.navMark = navMark; window.YG.openPlayer = function (n) { state.player = n; openPlayer(n); }; // ideasPack: 찾기 · 브리핑 · 공약 · 영입 센터 · 시즌 트랙
+  window.YG.muted = muted;   // mute-all-v1
   window.YG.isFriendlyComp = isFriendlyComp;   // cons-friendly-v1: one rule for 친선 · 프리시즌 · 테스티모니얼 (modules had /친선|friendly/ only)
   window.YG.money = function (v, d) { return moneyRaw(d || state.data, v); };   // cons-money-v1 (6.0.1): every module shows money the way the game does (£ or 원), one formatter
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section

@@ -52,3 +52,6 @@ body.v6 .dk-pitch { padding-bottom: 40px !important; }
    11px 더 높고 모서리도 10/8 로 달랐음 (전술 · 오늘 메모 · AI 기사 · 훈련). 첫 연결 화면 같은 큰 안내 버튼(.overlay-acts)은 그대로. */
 body.v6 [id^="view-"] button.primary { padding: 7px 14px; border-radius: 8px; font-size: 13px; line-height: 1.4; min-height: 34px; }
 body.v6 [id^="view-"] button.ghost { border-radius: 8px; }
+
+/* mute-all-v1: 위 막대 소리 버튼은 아이콘만 (🔊 켜짐 / 🔇 다 꺼짐, 설명은 마우스를 올리면) */
+body.v6 #soundBtn span { display: none; } body.v6 #soundBtn { padding: 6px 9px; } body.v6 #soundBtn:not(.on) { color: var(--bad, #e5484d); }
