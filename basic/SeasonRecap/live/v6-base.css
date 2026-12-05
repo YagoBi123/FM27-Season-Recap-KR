@@ -43,6 +43,9 @@ body.v6 #v6rooms .sub.on { background: var(--soft); box-shadow: inset 2px 0 0 va
 .sbs-tm em{font-style:normal;display:inline-flex;gap:3px;align-items:center;font-size:11px;color:var(--muted)}
 .sbs-tm em i{width:8px;height:11px;border-radius:1px;background:#e6b422}
 .sbs-tm em i.r{background:#e5534b}
+.sbs-cr{position:relative;width:24px;height:24px;flex:none;display:inline-grid;place-items:center}
+.sbs-cr img{position:absolute;inset:0;width:24px;height:24px;object-fit:contain}
+.sbs-ini{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
 .sbs-sc{font-size:24px;font-weight:850;gap:6px!important;padding:0 6px!important;border-right:0!important}
 .sbs-sc b{font-weight:500;color:var(--muted)}
 .sbs-tm.a{border-right:1px solid var(--line)!important}

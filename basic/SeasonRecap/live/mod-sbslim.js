@@ -18,6 +18,8 @@
   // the app's own readers (same as the big scoreboard), when there
   if (Y.mcIncKind) kind = Y.mcIncKind; if (Y.mcIncMin) minute = function (i) { return i ? Y.mcIncMin(i) : null; }; if (Y.mcMinute) clock = Y.mcMinute; if (Y.mcHalf) half = function (m) { var h = Y.mcHalf(m); return h === 'HT' || /하프|HT/i.test(String(h || '')) ? 'HT' : ''; };
   function st(m, side, k) { var s = m[side + 'Stats']; return s && typeof s[k] === 'number' ? s[k] : null; }
+  // team crest (sb-logo-v1): the user's FM logo pack via /img/club/<id>; when there is none, the team's first letter in a small badge
+  function crest(id, name) { var ini = '<i class="sbs-ini">' + esc(String(name || '?').charAt(0)) + '</i>'; return '<span class="sbs-cr">' + ini + (id != null ? '<img src="/img/club/' + encodeURIComponent(id) + '" alt="" onerror="this.remove()">' : '') + '</span>'; }
   function short(n) { n = String(n || ''); return n.length > 14 ? n.slice(0, 13) + '…' : n; }
   function goalsOf(m) {
     var out = [];
@@ -55,9 +57,9 @@
     var card = function (c) { return (c.y ? '<i class="y"></i>' + (c.y > 1 ? c.y : '') : '') + (c.r ? '<i class="r"></i>' + (c.r > 1 ? c.r : '') : ''); };
     var bar = '<div class="sbs-bar' + (m.done ? ' done' : ht ? ' ht' : '') + '" role="button" tabindex="0" title="눌러서 15분 점수판 펼치기">' +
       '<span class="sbs-clk">' + (m.live && !m.done && !ht ? '<i></i>' : '') + tag + '</span>' +
-      '<span class="sbs-tm h' + (mine === 'h' ? ' me' : '') + '">' + esc(short(m.home)) + '<em>' + card(ch) + '</em></span>' +
+      '<span class="sbs-tm h' + (mine === 'h' ? ' me' : '') + '"><em>' + card(ch) + '</em>' + esc(short(m.home)) + crest(m.homeLogo, m.home) + '</span>' +
       '<span class="sbs-sc">' + esc(m.hs == null ? '0' : m.hs) + '<b>–</b>' + esc(m.as == null ? '0' : m.as) + '</span>' +
-      '<span class="sbs-tm a' + (mine === 'a' ? ' me' : '') + '"><em>' + card(ca) + '</em>' + esc(short(m.away)) + '</span>' +
+      '<span class="sbs-tm a' + (mine === 'a' ? ' me' : '') + '">' + crest(m.awayLogo, m.away) + esc(short(m.away)) + '<em>' + card(ca) + '</em></span>' +
       (xh != null && xa != null ? '<span class="sbs-mini">xG <b>' + xh.toFixed(2) + '</b> – ' + xa.toFixed(2) + '</span>' : '') +
       (wp && wp.w != null ? '<span class="sbs-mini">이길 확률 <b>' + Math.round(mine === 'h' ? wp.w : wp.l) + '%</b></span>' : '') +
       '<span class="sbs-more">' + (S.open ? '접기' : '15분 점수판') + '</span></div>';
