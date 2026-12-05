@@ -448,13 +448,14 @@
   // So a bare count becomes the name FM players use: holders join the midfield (4-2-3-1, 4-3-3) unless one holder sits
   // in front of a four or behind a diamond (4-1-4-1, 4-1-2-1-2); wing-backs count in midfield (3-5-2); wingers with no
   // No. 10 make a front three with the striker (4-3-3). A name with words from the game ("4-2-3-1 DM Wide") stays.
-  function formCommon(slots) {
+  function formCommon(slots, keepBack5) {
     var c = { D: 0, WB: 0, DM: 0, M: 0, AMc: 0, AMw: 0, ST: 0 }, n = 0;
     (slots || []).forEach(function (s) {
       if (!s) return; var p = String(posName(s.pos) || '').toUpperCase(), ln = slotLine(s); if (ln === 0 || p === 'GK') return; n++;
       if (p === 'LWB' || p === 'RWB') c.WB++; else if (ln <= 1) c.D++; else if (ln === 2) c.DM++; else if (ln === 3) c.M++; else if (ln === 4) { if (p === 'LW' || p === 'RW') c.AMw++; else c.AMc++; } else c.ST++;
     });
     if (n !== 10 || !c.D) return '';
+    if (keepBack5 && c.WB === 2 && +keepBack5 === c.D + c.WB) return '';   // form-v6: the game said "5-4-1"/"5-3-2" for a back three + two wing-backs; keep its name (was shown as 3-6-1)
     var mid = c.WB + c.M, parts = [c.D];
     if (c.DM === 1 && c.WB === 0 && (mid >= 3 || mid === 2 && c.AMc === 1 && c.AMw === 0)) parts.push(1, mid); else parts.push(c.DM + mid);
     if (c.AMc === 0 && c.AMw > 0) parts.push(c.AMw + c.ST); else parts.push(c.AMc + c.AMw, c.ST);
@@ -463,7 +464,7 @@
   function formLabel(name, slots) {
     var nm = String(name || '').trim();
     if (nm && !/^[\d\s-]+$/.test(nm)) return nm;
-    var c = ''; try { c = slots && slots.length >= 10 ? formCommon(slots) : ''; } catch (e) { c = ''; }
+    var c = '', p5 = nm.split('-'); try { c = slots && slots.length >= 10 ? formCommon(slots, p5.length >= 3 && p5.reduce(function (t, x) { return t + (+x || 0); }, 0) === 10 ? p5[0] : '') : ''; } catch (e) { c = ''; }
     return c || nm;
   }
   function xiStyle(p) { return ' style="left:' + p.x.toFixed(1) + '%"'; }
@@ -2208,9 +2209,24 @@
   // jacob 12-04: goals and assists under each man on the season XI (rating already sits on the face).
   function xiGA(p) { var g = +p.goals || 0, a = +p.assists || 0; return g || a ? '<span class="pga">' + (g ? '<i class="g" title="골 ' + g + '"><u>⚽</u>' + g + '</i>' : '') + (a ? '<i class="a" title="도움 ' + a + '"><u>A</u>' + a + '</i>' : '') + '</span>' : ''; }
   var defaultShape = [[0, 'GK'], [1, 'RB'], [1, 'CB'], [1, 'CB'], [1, 'LB'], [3, 'CM'], [3, 'CM'], [3, 'CM'], [5, 'RW'], [5, 'ST'], [5, 'LW']];
+  // form-v6 (jacob "포메이션관련된애들은 항상 버그가있어서"): FM's line-up can hold 10 or fewer (a red card, a player the read
+  // missed). Before, that dropped the whole shape to a plain 4-3-3 with eleven "?" spots. Now the players we have keep their
+  // spots and the missing ones come back as empty spots from the shape this formation had when it last had eleven.
+  function lineupSlots(d) {
+    var L = d.lineup || []; if (L.length === 11) return L.map(function (x) { return { line: x.line, pos: x.pos, index: x.index, name: x.name, id: x.id }; });
+    if (L.length < 7) return null;
+    var out = L.map(function (x, i) { return { line: x.line, pos: x.pos, index: x.index != null ? x.index : i, name: x.name, id: x.id }; });
+    var f = null; try { f = loadJson(formKey(d), { slots: {} }); } catch (e) { f = null; }
+    var st = f && f.slots && d.formation && f.slots[d.formation];
+    if (!st || st.length !== 11) return out;   // no saved eleven yet: draw the players we have in their real spots
+    var have = {}; out.forEach(function (o) { var k = posName(o.pos) + '|' + o.line; have[k] = (have[k] || 0) + 1; });
+    st.forEach(function (s) { var k = posName(s.pos) + '|' + s.line; if (have[k]) have[k]--; else out.push({ line: s.line, pos: posName(s.pos), side: s.side, index: out.length }); });
+    return out;
+  }
   function bestXi(d, noPick) {
     var pickF = noPick ? '' : xiForm(d), pickS = pickF ? xiFormSlots(d, pickF) : null;
-    var slots = pickS && pickS.length === 11 ? pickS.map(function (x, i) { return { line: x.line, pos: x.pos, side: x.side, index: i }; }) : (d.lineup && d.lineup.length === 11 ? d.lineup.map(function (x) { return { line: x.line, pos: x.pos, index: x.index, name: x.name, id: x.id }; })
+    var ls = lineupSlots(d);
+    var slots = pickS && pickS.length === 11 ? pickS.map(function (x, i) { return { line: x.line, pos: x.pos, side: x.side, index: i }; }) : (ls ? ls
       : defaultShape.map(function (x, i) { return { line: x[0], pos: x[1], index: i }; }));
     var pool = (d.squad || []).filter(function (p) { return p.apps >= xiMinApps(d) && p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; });
     var used = {};
@@ -11790,7 +11806,7 @@
     var f = loadJson(formKey(d), { counts: {}, last: null, slots: {} }), id = g.date + '|' + g.opp;
     if (f.last === id) return;
     f.last = id; f.counts[d.formation] = (f.counts[d.formation] || 0) + 1;
-    if (d.lineup && d.lineup.length >= 10) { var sd = sidesOf(d.lineup); f.slots[d.formation] = d.lineup.map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }); }
+    if (d.lineup && d.lineup.length === 11) { var sd = sidesOf(d.lineup); f.slots[d.formation] = d.lineup.map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }); }
     saveJson(formKey(d), f);
   }
   // The season's best eleven in the formation used most, each place filled by the best-rated player for it.
