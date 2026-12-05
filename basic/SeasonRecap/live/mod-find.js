@@ -162,6 +162,9 @@
     draw();
     var n = 0; try { n = index().length; } catch (e) { } ov.querySelector('.yf-n').textContent = n + '개 중에서 찾아요';
   }
+  /* find-blur-v1 (브라이튼 테스트: 'Rup' typed for FM's search box landed in this box): the box closes when 야고비's window loses focus,
+     so going back to FM never leaves an open box to catch stray keys */
+  window.addEventListener('blur', function () { if (ov) { try { close(); } catch (e) { } } });
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^(k|ㅏ)$/i.test(e.key)) {
       if (document.querySelector('.st-ov, .tw-ov input:focus')) return; // the settings window keeps its own Ctrl+F box

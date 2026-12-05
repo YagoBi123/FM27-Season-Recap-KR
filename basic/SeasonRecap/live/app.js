@@ -13676,6 +13676,9 @@
     var mk = function (p, mine) { return scMk(d, p, mine); };
     var mine = (d.squad || []).filter(function (p) { return p.name; }).map(function (p) { return mk(p, true); }), mineKeys = {};
     mine.forEach(function (x) { mineKeys[x.key] = 1; });
+    /* sc-signed-v1 (브라이튼 테스트: Benito stayed RW #1 right after signing): ours by name too (FM's lists and our squad don't always carry
+       the same id), and this season's arrivals count as ours before the squad read catches up */
+    var mineN = {}; mine.forEach(function (x) { if (x.name) mineN[x.name] = 1; }); ((d.market && d.market.arrivals) || []).forEach(function (a) { if (a && a.player) mineN[cleanName(a.player)] = 1; });
     // v5.19: one pool from every source (shortlist, scouting centre, the game's search list), each player once with
     // his sources in x.src, plus the players seen before (📼, from the pool's own record). The 출처 bar picks what counts.
     var pool = [], byK = {};
@@ -13683,7 +13686,7 @@
     var deep = state.scDeep && state.scDeep.players && state.scDeep.players.length && (!state.scDeep.date || !d.gameDate || Math.abs(lfDays(state.scDeep.date, d.gameDate) || 0) <= 7) ? state.scDeep.players : null;
     [['list', d.scouting], ['scouted', d.scouted], ['search', d.scoutSearch], ['search', deep]].forEach(function (s) {
       (s[1] || []).forEach(function (p) {
-        if (!p || !p.name) return; var x = mk(p, false); if (mineKeys[x.key]) return;
+        if (!p || !p.name) return; var x = mk(p, false); if (mineKeys[x.key] || mineN[x.name]) return;
         var o = byK[x.key], sk = s[0] === 'scouted' && p.focus ? 'focus' : s[0];
         if (o) { o.src[sk] = 1; if (!o.attrs && x.attrs) { o.attrs = x.attrs; } ['rec', 'onIt', 'scoutBest', 'scoutWorst', 'valueMin', 'valueMax'].forEach(function (f) { if (o.raw[f] == null && p[f] != null) o.raw[f] = p[f]; }); return; }
         x.src = {}; x.src[sk] = 1; byK[x.key] = x; pool.push(x);
@@ -13691,7 +13694,7 @@
     });
     // v5.19.2: FM's search and scouting lists follow whatever screen FM shows, so a player seen in the last 7 game days keeps
     // his search / scout sources (x.sticky = the day last seen) instead of flickering out; the shortlist is always live.
-    try { var PA = loadJson(careerKey(d, 'scpool'), null); if (PA && PA.p) Object.keys(PA.p).forEach(function (k) { var e = PA.p[k]; if (byK[k] || mineKeys[k] || !e || !e.raw || !e.raw.name || e.signed) return; var x = mk(e.raw, false); x.key = k; var ago = e.l ? lfDays(e.l, d.gameDate) : null, st = {};
+    try { var PA = loadJson(careerKey(d, 'scpool'), null); if (PA && PA.p) Object.keys(PA.p).forEach(function (k) { var e = PA.p[k]; if (byK[k] || mineKeys[k] || !e || !e.raw || !e.raw.name || e.signed || mineN[cleanName(e.raw.name)]) return; var x = mk(e.raw, false); x.key = k; var ago = e.l ? lfDays(e.l, d.gameDate) : null, st = {};
       if (ago != null && ago >= 0 && ago <= 7) Object.keys(e.src || {}).forEach(function (s) { if (s !== 'list' && s !== 'mem') st[s] = 1; });
       if (Object.keys(st).length) { x.src = st; x.sticky = e.l; } else { x.src = { mem: 1 }; x.memT = e.l; } pool.push(x); byK[k] = x; }); } catch (e) { }
     var on = scSrcOn(), list = pool.filter(function (x) { return Object.keys(x.src).some(function (k) { return on[k]; }); });
