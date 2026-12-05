@@ -533,8 +533,8 @@
   // lv-hold-v1 (PC 12-05 버밍엄: the chip went Lv.8 ↔ Lv.7 from one read to the next around the season's end): experience only grows,
   // so a read that comes back lower keeps the highest level this career has shown (and notes it for the cause).
   function levelHold(d) {
-    var l = d && d.level; if (!l || l.level == null) return l; var k = careerKey(d, 'lvmax'), m = loadJson(k, null);
-    if (!m || +l.level > m.level || (+l.level === m.level && (l.progress || 0) >= (m.progress || 0))) { saveJson(k, { level: +l.level, title: l.title || '', progress: l.progress || 0, xp: l.xp || '', next: l.next || '' }); return l; }
+    var l = d && d.level; if (!l || l.level == null) return l; var k = careerKey(d, 'lvmax'), c = state.lvC || (state.lvC = {}), m = k in c ? c[k] : (c[k] = loadJson(k, null));
+    if (!m || +l.level > m.level || (+l.level === m.level && (l.progress || 0) >= (m.progress || 0))) { if (!m || +l.level !== m.level || (l.progress || 0) !== (m.progress || 0) || (l.title || '') !== m.title) { c[k] = { level: +l.level, title: l.title || '', progress: l.progress || 0, xp: l.xp || '', next: l.next || '' }; saveJson(k, c[k]); } return l; }
     if (+l.level < m.level) { if (!state.lvNoted) { state.lvNoted = 1; diagNote('level read ' + l.level + ' < shown ' + m.level + ' · ' + (d.season || '') + ' · complete ' + !!d.seasonComplete); } return Object.assign({}, l, m); }
     return l;
   }
