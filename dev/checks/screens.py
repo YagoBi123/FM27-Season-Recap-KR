@@ -146,7 +146,7 @@ def run_profile(args):
             b = p.chromium.launch(executable_path=os.environ.get('YAGOBI_CHROME', '/opt/pw-browsers/chromium'), args=['--headless=new', '--no-sandbox'])
         ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=dsf)
         init = "try{localStorage.setItem('yagobi.theme','%s');%s}catch(e){}" % (opts['theme'], ("localStorage.setItem('yagobi.zoom','%s');" % opts['zoom']) if opts['zoom'] else '')
-        if os.environ.get('V6'): init = init.replace('}catch', "localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.v6.tour','1');}catch")
+        if os.environ.get('V6'): init = init.replace('}catch', "localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.v6.tour','1');" + ("localStorage.setItem('yagobi.layout','lite');" if os.environ.get('LITE') else '') + "}catch")
         if not opts['csszoom']: init += "window.__yagobiZoom=true;"   # 새 Yagobi.exe 처럼: 페이지는 CSS zoom 을 쓰지 않는다
         ctx.add_init_script(init)
         pg = ctx.new_page()

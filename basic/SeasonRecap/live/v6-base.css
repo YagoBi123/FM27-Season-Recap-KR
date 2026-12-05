@@ -1,0 +1,30 @@
+/* 야고비 6 · 화면 스타일 (v6-look-v1) — loaded by mod-rooms under body.v6.
+ * Colours, borders, radii and spacing only. No layout JS and no animation. 5.24 (no .v6) is untouched.
+ * Dark palettes are scoped to html:not([data-theme="light"]), so light keeps its own palette and the v6-look-v1 contrast fixes.
+ */
+/* ── 야고비 (기본) ───────────────────────────────────────────── */
+html:not([data-theme="light"]) body.v6 {
+  --bg: #0d0f12; --bg2: #101318; --panel: #13161b; --soft: #191d23; --line: #242a32; --hair: rgba(255,255,255,.05);
+  --ink: #eef1f4; --muted: #a3abb5; --faint: #7b838d;
+}
+body.v6 { --r: 6px; background: var(--bg); }
+body.v6 .top { background: var(--bg); backdrop-filter: none; }
+body.v6 .side { background: var(--panel); }
+/* cards: flat, hairline, no glow (accent washes → flat panel) */
+body.v6 .card.today { background-image: none; }
+body.v6 :is(.yb-band, .ys-band) { background: var(--panel); }
+body.v6 .card, body.v6 .kpi, body.v6 .mode { box-shadow: none; }
+body.v6 .card h3::before { width: 3px; height: 12px; border-radius: 0; }
+body.v6 .kpi { border-radius: 4px; }
+body.v6 .kpi::before { display: none; }
+body.v6 .kpi b, body.v6 .kpi strong { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+body.v6 .badge { border-radius: 4px; border-left-width: 3px; }
+body.v6 .ch-pick { border-radius: 6px; }
+body.v6 .mode { border-radius: 4px; }
+body.v6 .mode .dot { box-shadow: none; }
+body.v6 .crest { filter: none; }
+/* tables: hairlines only */
+body.v6 table th { font-weight: 700; color: var(--faint); }
+body.v6 table td, body.v6 table th { border-color: var(--hair); }
+/* room menu: selected = thin accent edge, no filled block */
+body.v6 #v6rooms .sub.on { background: var(--soft); box-shadow: inset 2px 0 0 var(--acc); border-radius: 2px; }
