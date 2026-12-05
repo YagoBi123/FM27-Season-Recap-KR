@@ -5757,6 +5757,8 @@ body.cc-has-new [data-cochat] { position: relative; } body.cc-has-new [data-coch
 :root[data-theme="light"] .cc-ln.tm { color: #2563eb; } :root[data-theme="light"] .cc-act { color: #1d4ed8; } :root[data-theme="light"] .cc-memo { color: #b45309; } :root[data-theme="light"] .cc-faces i { color: #15803d; }
 /* Yagobi Stat 모드 (PR #7): one rating when the add-on is detected */
 html.ysm [data-mcys], html.ysm .mnl-r .ys, html.ysm .nx-seg, html.ysm .bx-h .seg { display: none !important; }
+/* ys-rep-v1: the report's 우리 선수 평점 table too (it showed FM and 야고비 side by side with the same number). */
+html.ysm .mtc-men .mtc-man > .ys, html.ysm .mtc-men .mtc-mh > span:last-child { display: none !important; }
 /* v5.18.0 (jacob: "가로를 줄이면 공간은 많을듯"): one rating (Yagobi Stat 모드) → the ratings column narrows; live add-ons
    (2D pitch, fan chat) get their own column beside it (.mtc-slot, only when one is registered) */
 @media (min-width: 1700px) { html.ysm .mtc-live .mtc-grid { grid-template-columns: minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr) !important; }
