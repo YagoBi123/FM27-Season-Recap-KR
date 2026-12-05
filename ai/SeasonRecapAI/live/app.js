@@ -5706,13 +5706,15 @@
   /* reg-card-v1 (브라이튼 테스트 9/1 마감: Coppola · Benito · Rupérez were not registered and only an FM message said so): while a window
      is open (or FM says the rules are broken) one card with FM's own verdict, the home-grown count and the new signings to check in FM's
      registration screen, with the deadline. FM does not tell 야고비 who is registered, so new men are listed to CHECK, not as missing. */
-  function regInfo(d) {
+  // force (6.0.3 '시즌 사이 할 일' card): the counts even while no window is open; new signings then = the last 60 days
+  function regInfo(d, force) {
     var T = d.training || {}, verdict = String(T.registration || ''), bad = /위반|미충족|부족|않|not|fail|break|invalid/i.test(verdict);
-    var w = null; try { w = openWindow(d); } catch (e) { w = null; } if (!w && !bad) return null;
+    var w = null; try { w = openWindow(d); } catch (e) { w = null; } if (!w && !bad && !force) return null;
+    var since = w ? w.from : d.gameDate ? new Date(Date.parse(d.gameDate) - 60 * 864e5).toISOString().slice(0, 10) : '';
     var hg = (T.players || []).filter(function (p) { return p && p.homeGrown && !/아니|없|no|not/i.test(p.homeGrown); }).length;
     var club = (T.players || []).filter(function (p) { return p && p.homeGrown && /클럽|club/i.test(p.homeGrown); }).length;
     var sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = p; });
-    var fresh = ((d.market && d.market.arrivals) || []).filter(function (a) { return a && a.player && (!w || !a.date || String(a.date).slice(0, 10) >= w.from); }).map(function (a) { return sq[cleanName(a.player)]; }).filter(function (p) { return p && !(p.apps > 0); });
+    var fresh = ((d.market && d.market.arrivals) || []).filter(function (a) { return a && a.player && (!since || !a.date || String(a.date).slice(0, 10) >= since); }).map(function (a) { return sq[cleanName(a.player)]; }).filter(function (p) { return p && !(p.apps > 0); });
     var days = w && d.gameDate ? daysBetween(d.gameDate, w.to) : null, pl = /프리미어|premier/i.test(d.division || '');
     // reg-inj-v1 (jacob 12-05 23:07 KST "선수등록할때 부상자도 넣어야해 · 등록안했는데 시즌 중반에 돌아오면 불만이 쌓이는경우가이써"): an injured
     // man who is back before the next window must be registered, or he returns unable to play and grows unhappy.
