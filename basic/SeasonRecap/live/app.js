@@ -18309,7 +18309,8 @@
   function pendWhy(sl) {
     var sec = Math.max(0, Math.round((Date.now() - (sl.at || Date.now())) / 1000));
     if (Date.now() - (state.mcPendAsk || 0) > 15000) { state.mcPendAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
-    return 'FM이 경기 결과 처리를 끝내면 리포트가 들어와요' + (sec >= 20 ? ' · ' + sec + '초째 기다리는 중 (FM에서 소식 하나를 넘기면 빨라요)' : '');
+    // mc-pend-v3 (브라이튼 8/15: the record stayed shut on FM's result and fixture screens and opened only after '계속' to the next day)
+    return 'FM에서 \'계속\'을 눌러 다음 날로 넘어가면 리포트가 들어와요 (결과·일정 화면에서는 아직 안 와요)' + (sec >= 20 ? ' · ' + sec + '초째 기다리는 중' : '');
   }
   /* tac-note-v1 (jacob OK 12-05, play idea ⑨; Opta comparison table): the shapes we used, split by the kind of opponent (league side vs
      friendly / lower / cup), with average possession, shots, xG and xGA, and one line on where a shape works. From kept records only. */
