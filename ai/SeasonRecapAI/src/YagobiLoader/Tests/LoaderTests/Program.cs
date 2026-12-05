@@ -37,6 +37,8 @@ internal static class Program
         Run("wrong api refused", WrongApi);
         Run("three swaps in a row + cleanup", ThreeSwaps);
         Run("last.txt for Yagobi", LastTxt);
+        var real = Environment.GetEnvironmentVariable("YAGOBI_REAL_CORE");
+        if (!string.IsNullOrEmpty(real)) Run("real core: door found (Api 1, all methods)", () => RealCore(real));
         Console.WriteLine($"\n{_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
     }
@@ -308,5 +310,19 @@ internal static class Program
         var b = Fresh(); File.WriteAllText(Path.Combine(b.Core, "bad.txt"), "1.0.0\n");
         b.New().Boot();
         Is("1.0.0", b.S.RunningDir, "started anyway");
+    }
+
+    /// <summary>The real YagobiCore.bin (built from SeasonReview.csproj): outside the game its Start cannot run, but the
+    /// loader must get past the Api check and find every method.</summary>
+    private static void RealCore(string bin)
+    {
+        var b = Fresh(null);
+        var dir = Path.Combine(b.Core, "real"); Directory.CreateDirectory(dir);
+        File.Copy(bin, Path.Combine(dir, CoreSwitch.CoreFile));
+        File.WriteAllText(Path.Combine(b.Core, "current.txt"), "real");
+        b.New().Boot();
+        var log = string.Join("\n", b.Log);
+        if (log.Contains("불러오기 실패")) throw new Exception("door not found: " + log);
+        if (!log.Contains("시작 실패")) throw new Exception("unexpected: " + log);
     }
 }
