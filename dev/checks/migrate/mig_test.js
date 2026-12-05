@@ -10,6 +10,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const zlib = require('zlib'); const cp = require('child_process');
 const A = process.argv.slice(2); const opt = (n, d) => { const i = A.indexOf(n); return i >= 0 ? A[i + 1] : d; };
 const [OLD, NEW, OUT] = A.filter((x, i) => !x.startsWith('--') && !(i > 0 && A[i - 1].startsWith('--')));
+const WATCH = opt('--watch', '^yagobi\\.(track|cards|yachc|matches)\\.');
 const PORT = +opt('--port', 27191), STORE = opt('--store', ''), LIVE = opt('--live', ''), QUICK = A.includes('--quick');
 const R = path.resolve(__dirname, '../../..'), SRV = path.join(R, 'dev/perf/mock/srv.py');
 fs.mkdirSync(OUT, { recursive: true }); const RUN = path.join(OUT, 'run'); fs.mkdirSync(RUN, { recursive: true });
@@ -71,7 +72,7 @@ let ctx, pg, ERR = [];
 async function open() {
   if (ctx) await ctx.close();
   ctx = await chromium.launchPersistentContext(PROF, { viewport: { width: 1600, height: 1000 } });
-  if (opt('--watch', '')) await ctx.addInitScript(re => { var R = new RegExp(re), o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { try { if (this === window.localStorage && R.test(k)) { var a = (this.getItem(k) || '').length; if (String(v).length < a * 0.9) console.log('[shrink] ' + k.slice(0, 40) + ' ' + a + '->' + String(v).length + ' ' + new Error().stack.split('\n').slice(2, 9).join(' < ')); } } catch (e) { } return o.call(this, k, v); }; }, opt('--watch'));   // debugging: who makes a key smaller
+  if (WATCH) await ctx.addInitScript(re => { var R = new RegExp(re), o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { try { if (this === window.localStorage && R.test(k)) { var a = (this.getItem(k) || '').length; if (String(v).length < a * 0.9) console.log('[shrink] ' + k.slice(0, 40) + ' ' + a + '->' + String(v).length + ' ' + new Error().stack.split('\n').slice(2, 9).join(' < ')); } } catch (e) { } return o.call(this, k, v); }; }, WATCH);   // who makes a key smaller (stacks in shrink.log)
   pg = ctx.pages()[0] || await ctx.newPage();
   pg.on('console', m => { const t = m.text(); if (t.startsWith('[shrink]')) { LOG.push(t); fs.appendFileSync(path.join(OUT, 'shrink.log'), t + '\n'); } });
   pg.on('pageerror', e => ERR.push(String(e.message || e).slice(0, 200)));
