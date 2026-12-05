@@ -40,7 +40,7 @@
   function stageTxt(f) { var s = String(f.s || ''); if (!s) return compShort(f.c); return (compShort(f.c) + ' ' + s.replace(/라운드/, 'R')).slice(0, 18); }
 
   // ── one fixture list ─────────────────────────────────────
-  function fixtures(d) {
+  function fixtures(d, wantFr) {
     var out = [], seen = {};
     function add(f) { if (!f || !f.d) return; var k = day(f.d) + '|' + String(f.o || '').replace(/\s/g, ''); if (seen[k]) { var o = seen[k]; if (!o.r && f.r) { o.r = f.r; o.gf = f.gf; o.ga = f.ga; } if (!o.s && f.s) o.s = f.s; return; } seen[k] = f; out.push(f); }
     (d.fixtures || []).forEach(function (f) { add({ d: day(f.d), c: f.c, s: f.s, o: f.o, h: !!f.h, l: !!f.l, r: f.r && /^[WDL]$/.test(f.r) ? f.r : '', gf: f.gf, ga: f.ga }); });
@@ -53,7 +53,9 @@
         add({ d: day(r.date), c: r.comp, o: mh ? r.away : r.home, h: !!mh, l: compKind(r.comp) === 'lg', r: gf > ga ? 'W' : gf < ga ? 'L' : 'D', gf: gf, ga: ga });
       });
     } catch (e) { }
-    return out.filter(function (f) { return compKind(f.c) !== 'fr'; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    /* cal-fr-v1 (브라이튼 7/30: the July calendar had 1 of 3 friendlies): the month grid also shows FM's friendlies (played + to come) */
+    if (wantFr) (d.friendlies || []).forEach(function (g) { add({ d: day(g.date), c: g.comp || '친선 경기', o: g.opp, h: !!g.home, l: false, r: g.res || '', gf: g.gf, ga: g.ga, fr: 1 }); });
+    return out.filter(function (f) { return wantFr || compKind(f.c) !== 'fr'; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
   }
   // tight spells: n matches inside a window of days
   function tight(F, from) {
@@ -179,8 +181,8 @@
   function monthKey(s) { return String(s).slice(0, 7); }
   function calHtml(d) {
     var F = fixtures(d), today = day(gd(d)); if (!F.length) return '';
-    var fil = S.fil, FF = F.filter(function (f) { return fil === 'all' || compKind(f.c) === fil; });
-    var months = []; F.forEach(function (f) { var m = monthKey(f.d); if (months.indexOf(m) < 0) months.push(m); });
+    var fil = S.fil, FF = (fil === 'all' ? fixtures(d, 1) : F).filter(function (f) { return fil === 'all' || compKind(f.c) === fil; });
+    var months = []; fixtures(d, 1).forEach(function (f) { var m = monthKey(f.d); if (months.indexOf(m) < 0) months.push(m); });
     var mon = S.mon && months.indexOf(S.mon) >= 0 ? S.mon : (months.indexOf(monthKey(today)) >= 0 ? monthKey(today) : months[months.length - 1]);
     var T = tight(F, ''), G = gaps(F), hotDay = {}; T.forEach(function (t) { t.list.forEach(function (f) { hotDay[f.d] = t.n + '경기 / ' + t.days + '일'; }); });
     var kinds = []; F.forEach(function (f) { var k = compKind(f.c); if (kinds.indexOf(k) < 0) kinds.push(k); });
@@ -207,10 +209,11 @@
       } else if (br && inM) inner += '<b class="mu">A매치 휴식</b>';
       cells += '<div class="' + cls + '" style="' + (f ? '--c:' + CK[compKind(f.c)][1] : '') + '">' + inner + '</div>';
     }
+    var mAll = mGames; mGames = mGames.filter(function (f) { return compKind(f.c) !== 'fr'; });
     var w = mGames.filter(function (f) { return f.r === 'W'; }).length, dr = mGames.filter(function (f) { return f.r === 'D'; }).length, l = mGames.filter(function (f) { return f.r === 'L'; }).length, left = mGames.filter(function (f) { return !f.r; }).length;
     var gf = 0, ga = 0, pts = 0; mGames.forEach(function (f) { if (!f.r) return; gf += +f.gf || 0; ga += +f.ga || 0; if (f.l) pts += f.r === 'W' ? 3 : f.r === 'D' ? 1 : 0; });
     var mi = months.indexOf(mon);
-    var cal = '<div class="ys-cd ys-cal"><h4>🗓 ' + mon.slice(0, 4) + '년 ' + (+mon.slice(5)) + '월 <small>' + mGames.length + '경기' + (w + dr + l ? ' · ' + w + '승 ' + dr + '무 ' + l + '패' : '') + (left ? ' · 남은 ' + left : '') + '</small><span class="ys-sp"></span><button type="button" class="ys-btn" data-ysmon="' + (months[mi - 1] || '') + '"' + (mi > 0 ? '' : ' disabled') + '>◀</button><button type="button" class="ys-btn" data-ysmon="' + (months[mi + 1] || '') + '"' + (mi < months.length - 1 ? '' : ' disabled') + '>▶</button></h4>'
+    var cal = '<div class="ys-cd ys-cal"><h4>🗓 ' + mon.slice(0, 4) + '년 ' + (+mon.slice(5)) + '월 <small>' + mAll.length + '경기' + (function () { var nf = mAll.filter(function (f) { return compKind(f.c) === 'fr'; }).length; return nf ? ' (친선 ' + nf + ')' : ''; })() + (w + dr + l ? ' · ' + w + '승 ' + dr + '무 ' + l + '패' : '') + (left ? ' · 남은 ' + left : '') + '</small><span class="ys-sp"></span><button type="button" class="ys-btn" data-ysmon="' + (months[mi - 1] || '') + '"' + (mi > 0 ? '' : ' disabled') + '>◀</button><button type="button" class="ys-btn" data-ysmon="' + (months[mi + 1] || '') + '"' + (mi < months.length - 1 ? '' : ' disabled') + '>▶</button></h4>'
       + '<div class="ys-grid7">' + ['월', '화', '수', '목', '금', '토', '일'].map(function (x) { return '<div class="ys-wh">' + x + '</div>'; }).join('') + cells + '</div>'
       + '<div class="ys-leg">' + kinds.filter(function (k) { return k !== 'fr'; }).map(function (k) { return '<span><i style="background:' + CK[k][1] + '"></i>' + esc(kname[k] || CK[k][0]) + '</span>'; }).join('') + '<span><i class="hot"></i>짧은 기간 여러 경기</span><span><i class="br"></i>A매치 휴식 (리그 빈 기간으로 추정)</span><span>칸 오른쪽 위 = 결과</span></div></div>';
     // side
@@ -233,7 +236,7 @@
   }
   var calObs = null;
   function calPaint() {
-    var d = S.d, v = document.getElementById('view-training'); if (!d || !v || live()) return;
+    var d = S.d, v = document.getElementById('view-training'); if (!d || !v || live()) return; css();
     var h = calHtml(d), el = document.getElementById('ys-cal'); if (!h) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'ys-cal'; }
     if (el.parentNode !== v) v.insertBefore(el, v.firstChild);
@@ -253,7 +256,8 @@
   });
 
   function css() {
-    if (document.getElementById('ys-css')) return;
+    /* css-heal-v1 (브라이튼 7/30: the 훈련 calendar showed with no styles at all): a style tag that lost its rules is made again */
+    var old0 = document.getElementById('ys-css'); if (old0) { var ok0 = true; try { ok0 = !!(old0.sheet && old0.sheet.cssRules.length); } catch (e) { } if (ok0 && old0.parentNode) return; old0.remove(); }
     var c = document.createElement('style'); c.id = 'ys-css';
     c.textContent = ''
       + '#ys-check{margin:0 0 14px}#ys-cal{margin:0 0 14px}'
