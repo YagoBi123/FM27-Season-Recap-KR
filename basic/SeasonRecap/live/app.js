@@ -7581,13 +7581,24 @@
       .then(function (r) { return r.json(); }).then(function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }).catch(function () { });
   }
   // The AI's lines for this match, for one moment: "key: line" rows; {점수} is the score, {득점자} the scorer.
+  // ai-fit-v1 (브라이튼 코번트리전 59' 1-2 · 첼시전 12' 0-1: AI가 미리 써 둔 '역전골 허용… 수비 숫자를 늘려 두세요'가 지는 중에도 나옴):
+  // a line written ahead of the match is used only when its words fit the score now.
+  function coAiFits(t, k, us, ts, min) { var behind = us < ts, ahead = us > ts, eq = us === ts, left = 90 - (min || 0);
+    if (/역전/.test(t) && !(k === 'conceded' ? behind && ts - us === 1 && us > 0 : ahead && us - ts === 1 && ts > 0)) return false;
+    if (/동점/.test(t) && !eq) return false;
+    if (/선제|먼저 (넣|맞|내)/.test(t) && !(us + ts === 1)) return false;
+    if (/쐐기|두 골 차|2골 차/.test(t) && !(Math.abs(us - ts) >= 2)) return false;
+    if (/막판|극장|종료 직전|마지막 순간/.test(t) && left > 8) return false;
+    if (behind && /(수비|라인).{0,8}(늘|내리|두텁|잠그|지키)|지켜\s*내|잠그/.test(t)) return false;
+    if (ahead && /(공격수|공격적).{0,8}(늘|올리|넣)|만회/.test(t)) return false;
+    return true; }
   function coAiLines(d, k, us, ts, min, who, sc) {
     if (!aiOn(d)) return [];
     var a = aiAnswer(coAiKey(d.gameDate)); if (!a || !a.text) return [];
     var want = {}; if (k === 'conceded') { want.conceded = 1; if (min >= 85) want.lateC = 1; if (us === ts) want.equalC = 1; }
     else { want.goal = 1; if (k === 'lead2') want.lead2 = 1; if (us === ts) want.equal = 1; if (us - ts === 1 && ts > 0) want.ahead = 1; if (min >= 85) want.late = 1; if (us === 1 && ts === 0) want.first = 1; }
     var out = [];
-    String(a.text).split(/\n+/).forEach(function (row) { var m = row.match(/^\s*-?\s*([a-zA-Z]+)\s*[:：]\s*(.+)$/); if (!m || !want[m[1]]) return; var t = m[2].trim(); if (/\{득점자\}/.test(t) && !who) return; t = t.replace(/\{점수\}/g, sc).replace(/\{득점자\}/g, who ? lastName(who) : ''); if (t.length > 4 && t.length < 160) out.push('!' + esc(t)); });
+    String(a.text).split(/\n+/).forEach(function (row) { var m = row.match(/^\s*-?\s*([a-zA-Z]+)\s*[:：]\s*(.+)$/); if (!m || !want[m[1]]) return; var t = m[2].trim(); if (/\{득점자\}/.test(t) && !who) return; t = t.replace(/\{점수\}/g, sc).replace(/\{득점자\}/g, who ? lastName(who) : ''); if (!coAiFits(t, k, us, ts, min)) return; if (t.length > 4 && t.length < 160) out.push('!' + esc(t)); });
     return out;
   }
   function toonAiOn() { try { return localStorage.getItem('yagobi.aitoon') !== 'off'; } catch (e) { return true; } }
@@ -16020,6 +16031,7 @@
       if (lev) P.push('동점 허용, ' + sc + '. 다시 처음부터라고 생각해요.', sc + '. 리드를 놓쳤지만 아직 시간 있어요.', '따라잡혔어요, ' + sc + '. 집중력이 잠깐 흐트러졌어요.');
       if (behind && us === 0 && ts === 1) P.push('선제골을 내줬어요. 0-1. 서두르지 말고 우리 축구 해요.', '먼저 맞았어요. 0-1, 이제 우리가 나갈 차례예요.', min + '분 0-1. 한 골은 금방 따라가요.');
       if (behind && ts - us >= 2) P.push(sc + '. 힘든 상황이지만 한 골이면 분위기가 바뀌어요.', sc + '. 지금은 다음 실점부터 막는 게 먼저예요.', '두 골 차예요, ' + sc + '. 전술 한 번 바꿔 보죠.');
+      if (behind && min >= 55 && min < 85) P.push(sc + ', 남은 시간 ' + (90 - min) + '분이에요. 마음가짐을 한 단계 올리고 공격수 교체를 생각해 봐요.', min + '분 ' + sc + '. 지키는 축구는 끝났어요. 한 단계 공격적으로 가요.', sc + '. 아직 ' + (90 - min) + '분 남았어요. 측면부터 숫자를 늘려 밀어붙여요.');
       if (min >= 85) P.push('막판 실점… ' + sc + '. 마지막까지 집중해야 했어요.', min + '분 실점, ' + sc + '. 이건 정말 아프네요.');
       if (min <= 10) P.push('일찍 맞았어요, ' + sc + '. 시간은 충분해요.', '경기 초반 실점. ' + sc + '. 지금부터가 진짜예요.');
       P.push(min + '분 실점, ' + sc + '. 라인 간격부터 다시 맞춰요.', sc + '. 한 번의 실수예요. 고개 들어요.', '실점했어요, ' + sc + '. 5분만 차분하게 가죠.', sc + '. 세컨드 볼을 다 뺏기고 있어요.', '아쉬워요, ' + sc + '. 다음 공격에서 바로 갚아 줘요.', sc + '. 수비 뒤 공간을 계속 노리고 있어요.', '괜찮아요, ' + sc + '. 경기는 아직 안 끝났어요.');
