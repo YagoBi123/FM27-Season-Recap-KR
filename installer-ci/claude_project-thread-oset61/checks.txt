@@ -42,6 +42,12 @@ PASS  auto: BepInEx untouched
 PASS  auto: other mod untouched
 PASS  auto: mod settings kept
 PASS  auto: history says 자동 업데이트
+PASS  auto: setup copy kept for 되돌리기
+PASS  go back: exit 0
+PASS  go back: kept version reinstalled
+PASS  go back: history says 되돌리기
+PASS  go back: BepInEx + other mod untouched
+PASS  go back: mod settings kept
 PASS  Yagobi.exe: update found + setup downloaded + SHA-256 ok
 PASS  keep: uninstall exit code 0
 PASS  keep: program says 0 leftovers
