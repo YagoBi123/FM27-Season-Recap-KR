@@ -33,6 +33,7 @@ PASS  auto fail: old mod DLL back
 PASS  auto fail: old files kept
 PASS  auto fail: last.txt rolledback, fails=1
 PASS  auto fail: history says 되돌림
+PASS  auto fail: history = before + one 되돌림 line (no line for the failed version)
 PASS  auto fail: copy cleaned up
 PASS  auto: exit 0
 PASS  auto: new mod DLL in place

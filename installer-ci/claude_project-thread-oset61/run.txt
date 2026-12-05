@@ -1,4 +1,4 @@
-run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/47523336165
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/47526312391
 branch: claude/project-thread-oset61
-commit: 8f8e278c71a16fcbcd398b9aeb563b090a9d6bd4
-time: 2026-12-05T13:09:59.0058343+00:00
+commit: 0bdf1926d19b9d253a7bbddc3f6f73938a39a2b7
+time: 2026-12-05T13:42:42.9701714+00:00
