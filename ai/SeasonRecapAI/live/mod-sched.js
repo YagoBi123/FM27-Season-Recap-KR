@@ -123,9 +123,11 @@
   function swaps(d, chk, F) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = 1; });
     var INT = intlOf(d); Object.keys(INT).forEach(function (k) { inj[k] = 1; });   // intl-v1: away players are not offered as a swap
+    // swap-xi-v1 (버밍엄 스토크전: Neumann → 'Klarer 100%', who already starts at CB): a man in FM's current eleven (or the last XI) is never the swap
+    var XI = {}; (d.lineup || []).forEach(function (x) { if (x && x.name) XI[nameKey(x.name)] = 1; }); if (!Object.keys(XI).length) lastXI(d).forEach(function (n) { XI[n] = 1; });
     var tired = chk.r.map(function (x) { return x.p; }).slice(0, 3), used = {}, out = [];
     tired.forEach(function (p) {
-      var g = grpOf(p), alt = sq.filter(function (q) { return q.name !== p.name && !inj[nameKey(q.name)] && grpOf(q) === g && !used[q.name] && (q.cond == null || q.cond >= C.cond); })
+      var g = grpOf(p), alt = sq.filter(function (q) { return q.name !== p.name && !inj[nameKey(q.name)] && !XI[nameKey(q.name)] && grpOf(q) === g && !used[q.name] && (q.cond == null || q.cond >= C.cond); })
         .sort(function (a, b) { return ((b.cond || 0) - (a.cond || 0)) || ((b.rating || 0) - (a.rating || 0)); })[0];
       if (!alt) return; used[alt.name] = 1;
       var isInj = inj[nameKey(p.name)], when = isInj ? (INT[nameKey(p.name)] ? '차출 · 대체' : '대체 필요') : F.length > 1 && dnum(F[1].d) - dnum(F[0].d) <= 3 ? wd(F[0].d) + ' 쉬게' : '로테이션';
