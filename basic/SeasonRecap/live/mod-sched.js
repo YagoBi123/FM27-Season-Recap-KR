@@ -17,7 +17,7 @@
   function live() { try { return Y.matchOn ? Y.matchOn() : false; } catch (e) { return false; } }
   function day(s) { return String(s || '').slice(0, 10); }
   function dnum(s) { var t = Date.parse(day(s)); return isNaN(t) ? null : Math.round(t / 864e5); }
-  function md(s) { var m = String(s || '').match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + m[2] : ''; }
+  function md(s) { var m = String(s || '').match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + (+m[2]) : '';   /* cons-date-v1 */ }
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   function wd(s) { var t = Date.parse(day(s)); return isNaN(t) ? '' : WD[new Date(t).getUTCDay()]; }
   function ln(n) { return Y.lastName ? Y.lastName(n) : n; }
@@ -27,7 +27,7 @@
   // ── competitions ─────────────────────────────────────────
   function compKind(c) {
     c = String(c || '');
-    if (/친선|friendl|프리시즌|pre-?season/i.test(c)) return 'fr';
+    if (/친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(c)) return 'fr';
     if (/트로피|trophy|vertu/i.test(c)) return 'tr';
     if (/EFL ?컵|리그 ?컵|카라바오|carabao|league cup|코파 델 레이|DFB|쿠프 드|coppa/i.test(c)) return 'lc';
     if (/FA ?컵|FA cup|커뮤니티 실드|슈퍼컵|shield/i.test(c)) return 'fa';

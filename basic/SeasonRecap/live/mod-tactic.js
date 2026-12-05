@@ -723,7 +723,7 @@
   var BK = [['L', '🏆', '리그', 9], ['C', '🥤', '컵', 9], ['K', '🌍', '대륙', 12], ['Y', '🌱', '유망주', 9], ['B', '🅱️', '플랜 B', 9], ['P', '🅲', '플랜 C', 9]];
   var BK_COLS = [['pos', '포지션'], ['age', '나이'], ['star', '★'], ['fit', '적합'], ['ctr', '계약'], ['min', '출전'], ['foot', '주발'], ['st', '상태']];
   var BK_CONT = /챔피언스|유로파|컨퍼런스|리베르타|수다메리카나|AFC|CAF|CONCACAF|클럽 월드컵|대륙|Champions|Europa|Conference|Libertadores/i;
-  function bkComp(g) { if (!g || /친선/.test(g.comp || '')) return null; return g.league ? 'L' : BK_CONT.test(g.comp || '') ? 'K' : 'C'; }
+  function bkComp(g) { if (!g || (window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(g.comp) : /친선|friendl/i.test(g.comp || ''))) return null; return g.league ? 'L' : BK_CONT.test(g.comp || '') ? 'K' : 'C'; }
   function bkOf(s) {
     var b = s.book && typeof s.book === 'object' ? s.book : {}; b.cur = b.cur || 'L'; var ids = BK_COLS.map(function (c) { return c[0]; }); b.cols = (Array.isArray(b.cols) ? b.cols : []).filter(function (c) { return ids.indexOf(c) >= 0; }); ids.forEach(function (c) { if (b.cols.indexOf(c) < 0) b.cols.push(c); });
     BK.forEach(function (x) { var o = b[x[0]] = b[x[0]] && typeof b[x[0]] === 'object' ? b[x[0]] : {}; o.xi = o.xi || {}; o.bench = Array.isArray(o.bench) ? o.bench : []; o.n = o.n > 0 ? o.n : x[3]; if (o.fm == null) o.fm = x[2]; });

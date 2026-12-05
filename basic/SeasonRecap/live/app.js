@@ -6,6 +6,42 @@
   var state = { data: null, version: -1, mode: null, view: null, userChose: false, fails: 0, lastOk: 0, reportVersion: -1,
     squad: { filter: 'all', q: '', sort: 'apps', asc: false }, updateShown: false };
 
+  // cons-esc-v1 (6.0.1, 전수조사): ~45 kinds of window each listen for Esc on their own, so with one window open on top of another a
+  // single Esc closed both. Now, only when 2+ windows are stacked, Esc closes the TOP one (its ✕, else a click on its backdrop) and
+  // stops there. One window / typing in a box / Shift+Esc (= close all) / the player drawer on top: unchanged.
+  (function () {
+    var tokOv = /(^|-)ov$|^celebrate$/;
+    function layers() {
+      var out = [];
+      [].forEach.call(document.querySelectorAll('[class*="ov"], .celebrate, .modal.on'), function (el) {
+        var ok = false; for (var i = 0; i < el.classList.length; i++) if (tokOv.test(el.classList[i])) { ok = true; break; }
+        if (!ok && !(el.classList.contains('modal') && el.classList.contains('on'))) return;
+        if (el.hidden || !el.isConnected) return; var cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || (cs.position !== 'fixed' && cs.position !== 'absolute')) return;
+        out.push({ el: el, z: parseInt(cs.zIndex, 10) || 0 });
+      });
+      var dr = document.getElementById('drawer'); if (dr && !dr.hidden) out.push({ el: dr, z: parseInt(getComputedStyle(dr).zIndex, 10) || 0, drawer: true });
+      out.forEach(function (x, i) { x.i = i; });
+      out.sort(function (a, b) { return a.z - b.z || (a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1); });
+      return out;
+    }
+    function closeTop(top, all) {
+      var inner = function (b) { for (var p = b.parentElement; p && p !== top; p = p.parentElement) if (all.indexOf(p) >= 0) return false; return true; };
+      var bs = [].filter.call(top.querySelectorAll('.tw-x, .cb-x, [data-close], [data-x], .x, .close, button[aria-label*="닫기"], button[title*="닫기"], button'), function (b) {
+        if (!inner(b)) return false; if (b.matches('.tw-x, .cb-x, [data-close], [data-x], .x, .close, [aria-label*="닫기"], [title*="닫기"]')) return true; var t = (b.textContent || '').trim(); return t === '✕' || t === '×' || t === '닫기';
+      });
+      if (bs[0]) bs[0].click(); else top.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return !top.isConnected || top.hidden || getComputedStyle(top).display === 'none';
+    }
+    window.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || e.shiftKey || e.defaultPrevented) return;
+      var a = document.activeElement; if (a && /^(input|textarea|select)$/i.test(a.tagName) && a.value) return;
+      var tb = document.getElementById('toasts'); if (tb && tb.classList.contains('tf-open')) return;
+      var L = layers(); if (L.length < 2) return;
+      var top = L[L.length - 1]; if (top.drawer) return;
+      try { if (closeTop(top.el, L.map(function (x) { return x.el; }))) { e.preventDefault(); e.stopImmediatePropagation(); } } catch (er) { }
+    }, true);
+  })();
+
   // ── helpers ────────────────────────────────────────────────
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
@@ -286,6 +322,7 @@
     return api('/api/live').then(function (d) {
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
+      try { careerAlias(d); } catch (e) { diagNote('cid ' + e); }   // cons-cid-v1: before anything builds a key from d.career
       try { tidyData(d); } catch (e) { }
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); } // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
@@ -1800,6 +1837,23 @@
       var row = (d.table || []).filter(function (r) { return r.pos === worst; })[0], z = row && row.zone;
       return z && z !== 'down' && z !== 'playoff' ? z : '';
     } catch (e) { return ''; }
+  }
+  // cons-whatif-v1 (6.0.1, 전수조사): '다음 경기 이기면 / 비기면 / 지면' 순위 확률은 여기 한 곳에서만 계산 (홈 2,000회 · 인사이트 3,000회 · MLB 1,000회로
+  // 따로 돌아서 화면마다 1~2%p 달랐음). 같은 표 + 같은 상대 + 같은 결과면 캐시를 그대로 씀. res 'W'|'D'|'L' → 우리 팀 시뮬 줄 (zones 포함) 또는 null.
+  var WI_RUNS = 3000, WI = { k: '', m: {} };
+  function whatIf(d, opp, home, res) {
+    var tk = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga; }).join('|') + '#' + ((d.chart && d.chart.length) || '') + '#' + ((d.status && d.status.remaining) || '');
+    if (WI.k !== tk) { WI.k = tk; WI.m = {}; }
+    var ck = opp + '|' + (home ? 1 : 0) + '|' + res; if (ck in WI.m) return WI.m[ck];
+    var out = null;
+    try {
+      var t = (d.table || []).map(function (x) { var y = {}; for (var q in x) y[q] = x[q]; return y; }), gf = res === 'W' ? 1 : 0, ga = res === 'L' ? 1 : 0;
+      t.forEach(function (x) { var mine = x.mine, op = !mine && x.team === opp; if (!mine && !op) return; var f = mine ? gf : ga, a = mine ? ga : gf; x.played = (+x.played || 0) + 1; x.gf = (+x.gf || 0) + f; x.ga = (+x.ga || 0) + a; x.gd = (+x.gd || 0) + f - a; x.points = (+x.points || 0) + (f > a ? 3 : f === a ? 1 : 0); });
+      var st = {}; for (var q in d.status || {}) st[q] = d.status[q]; st.remaining = Math.max(0, (+st.remaining || 0) - 1);
+      var sim = simulate({ table: t, chart: d.chart, status: st, season: d.season }, WI_RUNS) || [];
+      out = sim.filter(function (x) { return x.mine; })[0] || null;
+    } catch (e) { out = null; }
+    WI.m[ck] = out; return out;
   }
   function getSim(d) {
     // Only a changed table changes the forecast (a stats read alone does not).
@@ -3718,7 +3772,7 @@
     }).sort(function (a, b) { return a.o - b.o || a.i - b.i; });
   }
   function mnRow(x) {
-    var p = x.p, r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 6.8 ? 'mid' : r >= 6.2 ? 'lo' : 'bad';
+    var p = x.p, r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 7 ? 'mid' : r >= 6.5 ? 'lo' : 'bad';   /* cons-rt-v1: 평점 색 경계 7.5 · 7.0 · 6.5 (모든 화면 같게) */
     return '<div class="mnl-r"><span class="p">' + esc(x.ps || (p.no != null ? p.no : '')) + '</span><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><span class="cd ' + (p.cond == null ? '' : p.cond <= 65 ? 'bad' : p.cond <= 72 ? 'low' : p.cond <= 80 ? 'mid' : '') + '">' + (p.cond != null ? p.cond + '%' : '') + '</span><span class="rt ' + cls + '">' + (r != null ? num(r, 1) : '–') + '</span><span class="ys">' + (x.ys != null ? num(x.ys, 1) : '–') + '</span></div>';
   }
   // Who to think about taking off: condition, cards, low ratings (the same rules as the live centre).
@@ -4636,8 +4690,8 @@
     var delta = p.prev != null ? p.ovr - p.prev : null, grow = p.first != null ? p.ovr - p.first : null;
     var where = p.onLoan ? '임대 · ' + (p.loanClub || '') : p.firstTeam ? '1군' : (yTeamShort(p.team) || p.team || '유스');
     var chips = function (list, cls, n) { return (list || []).slice(0, n).map(function (a) { return '<span class="yc2-chip ' + cls + '">' + esc(attrKo(a.name)) + '<b>' + a.value + '</b></span>'; }).join(''); };
-    var stats = p.onLoan && p.loanApps ? '<span>임대지 <b>' + p.loanApps + '</b>경기</span>' + (p.loanRating ? '<span>평점 <b class="rtc ' + (p.loanRating >= 7.2 ? 'hi' : p.loanRating >= 6.8 ? 'mid' : 'lo') + '">' + num(p.loanRating, 2) + '</b></span>' : '')
-      : p.apps ? '<span><b>' + p.apps + '</b>경기</span><span><b>' + (p.goals || 0) + '</b>골 <b>' + (p.assists || 0) + '</b>도움</span>' + (p.rating ? '<span>평점 <b class="rtc ' + (p.rating >= 7.2 ? 'hi' : p.rating >= 6.8 ? 'mid' : 'lo') + '">' + num(p.rating, 2) + '</b></span>' : '') : '<span class="muted">이번 시즌 1군 출전 없음</span>';
+    var stats = p.onLoan && p.loanApps ? '<span>임대지 <b>' + p.loanApps + '</b>경기</span>' + (p.loanRating ? '<span>평점 <b class="rtc ' + (p.loanRating >= 7 ? 'hi' : p.loanRating >= 6.5 ? 'mid' : 'lo') + '">' + num(p.loanRating, 2) + '</b></span>' : '')
+      : p.apps ? '<span><b>' + p.apps + '</b>경기</span><span><b>' + (p.goals || 0) + '</b>골 <b>' + (p.assists || 0) + '</b>도움</span>' + (p.rating ? '<span>평점 <b class="rtc ' + (p.rating >= 7 ? 'hi' : p.rating >= 6.5 ? 'mid' : 'lo') + '">' + num(p.rating, 2) + '</b></span>' : '') : '<span class="muted">이번 시즌 1군 출전 없음</span>';
     var reason = youthReason(p), why = (reason ? reason : '') + ((p.focus || []).length ? (reason ? '\n' : '') + '훈련: ' + p.focus.map(attrKo).join(' · ') + ' 위주로 키우기' : '');
     return '<div class="ytile yc2 g-' + esc(p.grade || 'D') + '">'
       + '<div class="yc2-top">' + youthFace(p) + '<span class="yc2-who"><b>' + esc(p.name) + '</b><small title="' + esc(where) + '">' + p.age + '세 · ' + esc(p.pos || GROUP_KO[p.group] || '') + ' · ' + esc(where) + '</small></span>'
@@ -8258,6 +8312,26 @@
   // ══ v5.2: deadline day, social feed, pundit predictions, big-match special, weekly diary, album, museum ══
   function seedOf(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 99991; return h; }
   function pickBy(seed) { return function (list, salt) { return list[(seed + (salt || 0) * 7) % list.length]; }; }
+  // cons-cid-v1 (6.0.1, 전수조사): d.career is FM's save FILE name, so 'save as … (v03)' looked like a new career and 업적 · 카드 · 덱 ·
+  // 경기 기록 · 일기 started over (only Y코인 and 백업 knew better, each with its own copy of this rule). Now one rule for every key:
+  // the same career (name without (v03) / 복사본 / quotes + same start) always uses the id it was first stored under. Nothing is moved or
+  // deleted: the id is only chosen once per career and remembered in 'yagobi.cid' (canon → id). d.careerRaw keeps FM's own text.
+  function careerCanon(c) { var p = String(c || '').split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
+  var CIDM = { raw: null, id: null };
+  function careerAlias(d) {
+    if (!d || !d.career) return; var raw = String(d.careerRaw || d.career); d.careerRaw = raw;
+    if (CIDM.raw === raw) { d.career = CIDM.id; return; }
+    var cn = careerCanon(raw), map = {}; try { map = JSON.parse(localStorage.getItem('yagobi.cid') || '{}') || {}; } catch (e) { map = {}; }
+    if (map[cn]) { d.career = map[cn]; CIDM.raw = raw; CIDM.id = map[cn]; return; }
+    // first time for this career: keep the id that already holds its records. The exact name if it has any, else the
+    // same-career id with the most records (an earlier 'save as'), else this name (a new career).
+    var cnt = {}, k, m, i, n = 0; try { n = localStorage.length; } catch (e) { }
+    for (i = 0; i < n; i++) { k = localStorage.key(i); m = k && /^yagobi\.[a-z0-9]+\.(.+)$/i.exec(k); if (m && m[1].indexOf('|') > 0 && careerCanon(m[1]) === cn) cnt[m[1]] = (cnt[m[1]] || 0) + 1; }
+    var id = raw; if (!cnt[raw]) Object.keys(cnt).forEach(function (x) { if (id === raw || cnt[x] > cnt[id]) id = x; });
+    map[cn] = id; try { localStorage.setItem('yagobi.cid', JSON.stringify(map)); } catch (e) { }
+    d.career = id;
+    CIDM.raw = raw; CIDM.id = id;
+  }
   function careerKey(d, what) { return 'yagobi.' + what + '.' + (d.career || d.club || ''); }
   function lastName(n) { n = cleanName(n || ''); var p = n.split(' '); return p[p.length - 1] || n; }
 
@@ -13267,7 +13341,7 @@
     return '<div class="card tr-det"><button type="button" class="tr-x" data-trpick="">✕</button>' + compPic(t.name, 'tr-pic sm') + '<div><b>' + esc(t.name) + ' · ' + esc(t.season || '') + '</b><span>' + esc([t.club, cs ? cs.division + ' ' + (cs.position || '') + (cs.outcome ? ' · ' + cs.outcome : '') : '', same.length ? '같은 시즌 ' + same.join(' · ') : ''].filter(Boolean).join(' · ')) + '</span></div>'
       + (fin ? '<button type="button" class="tr-fin" data-mcsel="' + esc(fin.id) + '">🏟️ 결승 ' + esc(fin.home) + ' ' + esc(fin.hs) + '-' + esc(fin['as']) + ' ' + esc(fin.away) + ' · 리포트 보기 →</button>' : '<em class="tr-fin none">결승 경기는 야고비가 켜져 있을 때만 기록돼요</em>') + '</div>';
   }
-  function seasonOfDate(iso) { if (!iso) return ''; var y = +String(iso).slice(0, 4), m = +String(iso).slice(5, 7); var a = m >= 7 ? y : y - 1; return a + '/' + String(a + 1).slice(2); }
+  function seasonOfDate(iso) { return lfSeasonOf(iso); }   // cons-season-v1: one rule
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-trpick]') : null; if (!b || !state.data) return; var k = b.getAttribute('data-trpick'); state.trPick = state.trPick === k ? null : k || null; try { renderTrophy(state.data); } catch (er) { } });
   // v5.16.9: 추억 진열장: what is not a trophy but still worth a plaque — manager awards, promotions, streaks, big wins, medals.
   function memoryShelf(d, medals) {
@@ -14156,7 +14230,7 @@
     var kpis = '<div class="yr2-kpis">' + kp('🏫', '아카데미', ps.length + '명', '유스 · 임대 · 1군 영건') + kp('🌱', '유스 인테이크', y.intakeDays != null ? (y.intakeDays <= 0 ? '오늘' : 'D-' + y.intakeDays) : '–', y.candidates ? '후보 ' + y.candidates + '명' : '')
       + kp('🚀', '1군에서 뛴 유스', deb + '명', '이번 시즌 출전') + kp('✅', '챙길 일', r.todo.length + '건', r.todo.length ? '오른쪽 할 일 목록' : '급한 일 없음', r.todo.length ? 'warn' : 'ok') + '</div>';
     var badge = function (x) { var t = String(x || ''), m;
-      if ((m = /평점\s*(\d+(?:\.\d+)?)/.exec(t))) { var v = +m[1]; return '<em class="yr2-b rtc ' + (v >= 7.2 ? 'hi' : v >= 6.8 ? 'mid' : v >= 6.5 ? 'lo' : 'bad') + '" title="평점">' + m[1] + '</em>'; }
+      if ((m = /평점\s*(\d+(?:\.\d+)?)/.exec(t))) { var v = +m[1]; return '<em class="yr2-b rtc ' + (v >= 7.5 ? 'hi' : v >= 7 ? 'mid' : v >= 6.5 ? 'lo' : 'bad') + '" title="평점">' + m[1] + '</em>'; }
       if ((m = /([+-]\d+(?:\.\d+)?)(?!.*[+-]\d)/.exec(t))) return '<em class="yr2-b ' + (m[1].charAt(0) === '+' ? 'up' : 'dn') + '">' + m[1] + '</em>';
       if ((m = /(\d+)개월/.exec(t))) return '<em class="yr2-b warn">' + m[1] + '개월</em>';
       if ((m = /능력\s*(\d+)/.exec(t))) return '<em class="yr2-b">' + m[1] + '</em>'; return ''; };
@@ -15319,7 +15393,7 @@
       state.mcMenBy[p.name] = p; var kRole = MR_ROLE[mcBitPos(p)] || MR_ROLE[p._ps] || (p._sq ? mrRoleOf(p._sq.pos) : null), kLine = ''; try { kLine = mcKeyLine(p, kRole); } catch (e) { }
       var bits = [], xn = xgOn ? mcXgNote(p) : null; if (p.goals) bits.push('⚽ ' + p.goals); if (p.assists) bits.push('👟 ' + p.assists); if (p.shots) bits.push('슈팅 ' + p.shots); if (p.passes) bits.push('패스 ' + (p.passesOk || 0) + '/' + p.passes);
       if (p.keyPasses) bits.push('키패스 ' + p.keyPasses); if (p.tackles) bits.push('태클 ' + p.tackles); if (p.saves) bits.push('선방 ' + p.saves);
-      var r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 6.8 ? 'mid' : r >= 6.2 ? 'lo' : 'bad';
+      var r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 7 ? 'mid' : r >= 6.5 ? 'lo' : 'bad';   /* cons-rt-v1: 평점 색 경계 7.5 · 7.0 · 6.5 (모든 화면 같게) */
       var shp = p._sq && p._sq.sharp != null ? p._sq.sharp : null, cnd = p.cond != null ? p.cond : (p._sq && p._sq.cond != null ? p._sq.cond : null);
       var subT = function (p2) { var x = p2.x || {}, v = p2._gone ? (p2.off != null ? p2.off : x.MatchTime) : (p2.on != null ? p2.on : x.MatchTime); return v != null && !isNaN(v) ? Math.round(+v) + '분' : ''; };
       return '<div class="mtc-man' + (hasSh ? ' sh' : '') + (p._gone ? ' gone' : p._came ? ' came' : '') + (p._inj && !p._gone ? ' inj' : '') + '"' + (live && !p._gone && !p.red ? ' data-man="' + esc(cleanName(p.name)) + '"' : '') + (p._gone ? ' data-sub="' + (p.red && p.off == null ? '🟥 ' + subT(p) + ' 퇴장' : '↓ ' + subT(p) + ' 교체 아웃') + '"' : p._came ? ' data-sub="↑ ' + subT(p) + ' 투입"' : '') + '' + ' data-mcman="' + esc(p.name) + '"><span class="no' + (p._ps ? ' ps' : '') + '"' + (p._mom ? ' title="오늘 우리 팀 최고 평점"' : '') + '>' + (p._mom ? '👑' : p._ps ? esc(p._ps) : p.no != null ? p.no : '') + '</span><span class="nm"><b><i class="mpc-i" aria-label="선수 정보">i</i>' + (p._inj && !p._gone ? '<i class="mtc-inj" title="부상 · 교체해야 해요 (선수 줄을 누르면 바로 교체)">✚</i> ' : '') + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + mcIcons('⚽', p.goals, '골') + mcIcons('👟', p.assists, '도움') + (p.on ? ' <i class="sbm on" title="' + p.on + '분에 교체로 들어옴">▲' + p.on + "'</i>" : '') + (p.off ? ' <i class="sbm off" title="' + p.off + '분에 교체로 나감">▼' + p.off + "'</i>" : '') + (p._sq && d ? tenBadge(d, p._sq, 'sm') : '') + '</b>' + (function () { var ch = ''; try { ch = mcKeyChips(p, kRole); } catch (e) { } if (p._inj && !p._gone) ch = '<i class="mtc-injc" title="선수 줄을 누르면 바로 교체">✚ 교체해야 해요</i>' + ch; return '<span class="mkcs">' + ch + '</span>'; })() + '<small class="kl" hidden>' + esc(kLine || bits.slice(0, 4).join(' · ')) + '</small></span>'
@@ -18245,7 +18319,9 @@
   }
   // ══ v5.15: 감독 생활 — the head coach's match analysis, the dressing room, the transfer war room, the career chronicle.
   // Everything here is built from values the game already shows (and Yagobi's own records). Nothing hidden is read.
-  function lfSeasonOf(date) { var y = +String(date || '').slice(0, 4), m = +String(date || '').slice(5, 7); if (!y) return ''; var s = m >= 7 ? y : y - 1; return s + '/' + String(s + 1).slice(2); }
+  // cons-season-v1 (6.0.1, 전수조사): a calendar-year league (K리그 · MLS · 브라질 · 북유럽 …, d.season '2027') has no July split, so a date's season
+  // is its year. Before, every 'this season' filter here (컵 결승 · 이적 · 수상 · 라인업 북 · 커리어) found nothing for those careers.
+  function lfSeasonOf(date) { var y = +String(date || '').slice(0, 4), m = +String(date || '').slice(5, 7); if (!y) return ''; if (/^\d{4}$/.test(String(state.data && state.data.season || ''))) return String(y); var s = m >= 7 ? y : y - 1; return s + '/' + String(s + 1).slice(2); }
   function lfDays(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function lfGrp(ps) { ps = String(ps || ''); return /GK/.test(ps) ? 'GK' : /^(SW|CB|LB|RB|LWB|RWB)$/.test(ps) ? 'DF' : /^(CDM|DM|CM|LM|RM)$/.test(ps) ? 'MF' : /^(CAM|AM|LW|RW|ST|CF)$/.test(ps) ? 'FW' : ''; }
   function lfPosOf(d, p) { var ps = ''; try { ps = mcBitPos(p) || ''; } catch (e) { } if (!ps) { var q = (d.squad || []).filter(function (s) { return cleanName(s.name) === cleanName(p.name); })[0]; if (q) ps = posName(q.pos) || ''; } return ps; }
@@ -19282,7 +19358,7 @@
   window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRaw: moneyRaw, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
   window.YG_LB = function () { return { labPlayers: labPlayers, LAB_M: LAB_M, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, md: md, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, faceHtml: faceHtml, state: state, toast: toast }; };
   // next major: helpers for mod-insight.js (시즌 전망 · 부상 일지 · 포메이션별 · 지난 호 · 상대 페이지 · 주급 지도 · 상황별)
-  window.YG_IN = function () { return { oddsHistory: oddsHistory, zoneLabel: zoneLabel, zoneColors: zoneColors, pctText: pctText, simulate: simulate, getSim: getSim, matchLogKey: matchLogKey, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, clubLogo: clubLogo, cleanName: cleanName, lastName: lastName, state: state }; };
+  window.YG_IN = function () { return { oddsHistory: oddsHistory, whatIf: whatIf, zoneLabel: zoneLabel, zoneColors: zoneColors, pctText: pctText, simulate: simulate, getSim: getSim, matchLogKey: matchLogKey, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, clubLogo: clubLogo, cleanName: cleanName, lastName: lastName, state: state }; };
   window.YG_CT = function () { return { ctAll: ctAll, ctKey: ctKey, lgAll: lgAll, lgTier: lgTier, LG_TIERS: LG_TIERS, lgId: lgId, lgStore: lgStore, pastOf: pastOf, pastSea: pastSea, cardsAll: cardsAll, CARD_T: CARD_T, votesAll: votesAll, dkLedgerKey: dkLedgerKey, mcStore: mcStore, moneyRaw: moneyRaw, rtChip: rtChip, compPic: compPic, lgFace: lgFace, seasonSortKey: seasonSortKey, tenYear: tenYear, lfSeasonOf: lfSeasonOf, ymd: ymd, num: num, esc: esc, cleanName: cleanName, lastName: lastName, clubLogo: clubLogo, faceHtml: faceHtml, state: state, loadJson: loadJson }; };
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-inopp]') : null; if (!b || !state.data) return;
@@ -19983,6 +20059,8 @@
   window.YG.ledger = { habits: function (d) { var m = window.YG.mods.ledger; if (!m) { loadMod('ledger'); return null; } try { return m.habits(d || state.data); } catch (e) { return null; } } };
   window.YG.recordMatches = recordMatches; window.YG.lgAll = lgAll; window.YG.teamLogo = teamLogo;   // tale-v1
   window.YG.hubs = HUBS; window.YG.showView = showView; window.YG.hubSync = hubSync; window.YG.navMark = navMark; window.YG.openPlayer = function (n) { state.player = n; openPlayer(n); }; // ideasPack: 찾기 · 브리핑 · 공약 · 영입 센터 · 시즌 트랙
+  window.YG.isFriendlyComp = isFriendlyComp;   // cons-friendly-v1: one rule for 친선 · 프리시즌 · 테스티모니얼 (modules had /친선|friendly/ only)
+  window.YG.money = function (v, d) { return moneyRaw(d || state.data, v); };   // cons-money-v1 (6.0.1): every module shows money the way the game does (£ or 원), one formatter
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacMatches = function (d) { try { return mcStore(d).list.filter(function (r) { return r && r.date && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); }).slice(-60).map(function (r) { var mh = mnMineHome(d, r); return { date: r.date, gf: +(mh ? r.hs : r['as']) || 0, ga: +(mh ? r['as'] : r.hs) || 0, xi: ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return cleanName(m && m.name || ''); }).filter(Boolean) }; }).filter(function (x) { return x.xi.length >= 9; }); } catch (e) { return []; } }; // 🤝 호흡 짝꿍 (mod-tactic.js)
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정

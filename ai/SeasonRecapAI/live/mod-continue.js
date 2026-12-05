@@ -554,7 +554,7 @@
   }
   function ptSection(st, nx) {
     if (!cfg().pt || !st.playtime || !st.playtime.length) return '';
-    if (nx && /친선/.test(nx.comp || nx.competition || '')) return '';
+    if (nx && (window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(nx.comp || nx.competition) : /친선|friendl/i.test(nx.comp || nx.competition || ''))) return '';
     var r = ptRisk(st.playtime), rows = r.slice(0, 4).map(function (x) {
       var p = x.p;
       return '<div class="yp-pr' + (x.k === 2 ? ' yp-pr2' : '') + '"><b>' + esc(p.name) + '</b>' + (p.agreed ? '<span class="yp-pa">' + esc(p.agreed) + '</span>' : '') + (+p.promises > 0 ? '<span class="yp-pa yp-pp">약속 ' + esc(p.promises) + '</span>' : '')

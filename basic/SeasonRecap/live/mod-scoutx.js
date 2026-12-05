@@ -115,7 +115,7 @@
 
   // ── S2: value map ──
   var GCOL = { GK: '#94a3b8', CB: '#f0b23c', FB: '#22c55e', DM: '#fb923c', CM: '#f472b6', AM: '#a78bfa', W: '#3b82f6', ST: '#ef4444' };
-  function money(v) { return v == null ? '–' : v >= 1e6 ? '£' + (Math.round(v / 1e5) / 10) + 'M' : '£' + Math.round(v / 1e3) + 'K'; }
+  function money(v) { if (v != null && Y.money) return Y.money(v); return v == null ? '–' : v >= 1e6 ? '£' + (Math.round(v / 1e5) / 10) + 'M' : '£' + Math.round(v / 1e3) + 'K'; }
   function valueMap(d, M, slots, purpose) {
     var B = bestOf(d, slots, purpose), P = Object.keys(B).map(function (k) { return B[k]; }).filter(function (x) { return x.pl.value; });
     if (P.length < 3) return '';

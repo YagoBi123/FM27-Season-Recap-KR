@@ -72,7 +72,7 @@
       else { var proj = P.pace && pl ? v / pl * g : null; out.state = proj == null ? (pl / g > 0.7 && out.pct < 0.5 ? 'risk' : 'on') : proj >= n ? 'on' : proj >= n * 0.9 ? 'risk' : 'risk';
         if (proj != null) out.note = '이 페이스면 ' + num(Math.round(proj)) + ' · 남은 ' + left + '경기에서 ' + num(n - v) + ' 더'; else out.note = (n - v) + ' 남음'; }
     } else if (P.kind === 'le') {
-      if (P.money) { out.txt = v <= 0 ? '지키는 중' : '£' + num(Math.round(v / 1e5) / 10, 1) + 'M 넘음'; out.pct = v <= 0 ? 1 : 0.3; out.state = v <= 0 ? (final ? 'ok' : 'on') : final ? 'fail' : 'risk'; }
+      if (P.money) { out.txt = v <= 0 ? '지키는 중' : (Y.money ? Y.money(v) : '£' + num(Math.round(v / 1e5) / 10, 1) + 'M') + ' 넘음'; out.pct = v <= 0 ? 1 : 0.3; out.state = v <= 0 ? (final ? 'ok' : 'on') : final ? 'fail' : 'risk'; }
       else if (P.pace && pl) { var pj = v / pl * g; out.txt = num(v) + (P.id === 'ga' ? '실점' : '') + ' (끝까지 ' + num(Math.round(pj)) + ')'; out.pct = Math.max(0, Math.min(1, 1 - (pj - n) / Math.max(1, n))); out.state = final ? (v <= n ? 'ok' : 'fail') : v > n ? 'fail' : pj <= n ? 'on' : 'risk'; out.note = '한계 ' + n + ' · 경기당 ' + (left ? ((n - v) / left).toFixed(2) : '0') + ' 이하'; }
       else { var vv = P.dec ? v.toFixed(1) : v; out.txt = (P.id === 'pos' ? vv + '위' : vv + (P.id === 'age' ? '세' : '')); out.pct = v <= n ? 1 : Math.max(0.15, 1 - (v - n) / Math.max(2, n)); out.state = final ? (v <= n ? 'ok' : 'fail') : v <= n ? 'on' : 'risk'; if (P.id === 'pos' && v > n) out.note = n + '위까지 ' + (v - n) + '계단'; }
     } else { // keep

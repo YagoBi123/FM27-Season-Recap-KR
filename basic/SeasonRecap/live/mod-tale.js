@@ -27,7 +27,7 @@
   function games(d) { try { return (Y.perfAll(d).games || []).slice().reverse(); } catch (e) { return []; } }   // oldest first
   function mcl(d) { try { return Y.mcStore(d).list || []; } catch (e) { return []; } }
   function legends(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
-  function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
+  function isFriendly(c) { return (window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(c) : /친선|friendl/i.test(String(c || ''))); }
   function isLeague(m) { return m.league === true || (m.league !== false && /리그|league|division|championship|premier/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
   function note(ic, t, s, go) { try { if (Y.onNote) Y.onNote(ic, t, s, go || ''); } catch (e) { } }
   function dt(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : NaN; }

@@ -1322,7 +1322,7 @@
   }
   function econComp(comp, stage) {
     var c = String(comp || ''), st = String(stage || ''), f = 1, lab = '리그';
-    if (/친선|friendly/i.test(c)) { f = 0.3; lab = '친선'; }
+    if ((window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(c) : /친선|friendl/i.test(c))) { f = 0.3; lab = '친선'; }
     else if (/챔피언스 ?리그|champions league/i.test(c)) { f = 1.8; lab = '챔피언스리그'; }
     else if (/유로파|europa/i.test(c)) { f = 1.5; lab = '유로파리그'; } else if (/컨퍼런스|conference/i.test(c)) { f = 1.4; lab = '컨퍼런스리그'; }
     else if (/fa ?컵|fa cup|에프에이/i.test(c)) { f = 1.3; lab = 'FA컵'; } else if (/트로피|trophy/i.test(c)) { f = 0.8; lab = '트로피 대회'; }
@@ -1930,7 +1930,7 @@
   // fc-runs-v1: results not watched in Yagobi (instant result) still count for the win run and the losing run
   var RS_AT = 0;
   function resSync(d, wDate) { try { var A = achSt(); if (!A || !d) return; A.resW = A.resW || {}; if (wDate) A.resW[wDate] = 1;
-    var L = (d.recent || []).filter(function (r) { return r && r.date && r.res && !/친선|friendly/i.test(String(r.comp || '')); }).map(function (r) { return { d: String(r.date).slice(0, 10), res: String(r.res).toUpperCase() }; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    var L = (d.recent || []).filter(function (r) { return r && r.date && r.res && !(window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(r.comp) : /친선|friendl/i.test(String(r.comp || ''))); }).map(function (r) { return { d: String(r.date).slice(0, 10), res: String(r.res).toUpperCase() }; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     if (!L.length) return; if (A.resD == null) { A.resD = L[L.length - 1].d; return; }
     var c = FC && FC.ch;
     L.forEach(function (r) { if (r.d <= A.resD) return; A.resD = r.d; if (A.resW[r.d]) return;

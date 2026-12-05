@@ -232,7 +232,7 @@
     if (!on || tempoFast()) { var sk = stake(d, g), n = records(d, g).length; try { Y.toast('📜', '오늘 경기 · vs ' + g.opp + (sk ? ' · ' + sk.txt : ''), n ? '🎯 걸린 기록 ' + n + '개' : '', false); } catch (e) { } return; }
     M.program(d);
   };
-  setInterval(function () { try { M.tick(dat()); } catch (e) { } }, 4000);
+  setInterval(function () { if (document.hidden) return; try { M.tick(dat()); } catch (e) { } }, 4000);   /* cons-tick-v1 */
 
   // ── styles (no loops: a level change fades once; the clutch frame is still) ──
   var CSS = ''

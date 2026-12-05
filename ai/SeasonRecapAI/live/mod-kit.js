@@ -18,7 +18,7 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
   function dnum(s) { var t = Date.parse(String(s || '').slice(0, 10)); return isNaN(t) ? null : Math.round(t / 864e5); }
   function last(n) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || n; }
-  function money(v) { if (v == null || isNaN(v)) return '–'; var a = Math.abs(v), s = v < 0 ? '−' : ''; return s + '£' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); }
+  function money(v) { if (v == null || isNaN(v)) return '–'; if (Y.money) return Y.money(v); var a = Math.abs(v), s = v < 0 ? '−' : ''; return s + '£' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); }
   function posGroup(p) {
     p = String(p || '').toUpperCase();
     if (/GK|골키퍼/.test(p)) return 'GK';

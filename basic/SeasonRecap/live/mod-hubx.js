@@ -44,13 +44,7 @@
   function runStake(d, g, k) {
     var res = {};
     try {
-      ['W', 'D', 'L'].forEach(function (r) {
-        var t = (d.table || []).map(function (x) { var y = {}; for (var q in x) y[q] = x[q]; return y; }), gf = r === 'W' ? 1 : 0, ga = r === 'L' ? 1 : 0;
-        t.forEach(function (x) { var mine = x.mine, opp = !mine && x.team === g.opp; if (!mine && !opp) return; var f = mine ? gf : ga, a = mine ? ga : gf; x.played = (+x.played || 0) + 1; x.gf = (+x.gf || 0) + f; x.ga = (+x.ga || 0) + a; x.gd = (+x.gd || 0) + f - a; x.points = (+x.points || 0) + (f > a ? 3 : f === a ? 1 : 0); });
-        var st = {}; for (var q in d.status || {}) st[q] = d.status[q]; st.remaining = Math.max(0, (+st.remaining || 0) - 1);
-        var sim = H.simulate({ table: t, chart: d.chart, status: st, season: d.season }, 2000) || [];
-        res[r] = sim.filter(function (x) { return x.mine; })[0] || null;
-      });
+      ['W', 'D', 'L'].forEach(function (r) { res[r] = H.whatIf(d, g.opp, g.home, r); });   // cons-whatif-v1: one calculator
     } catch (e) { res = {}; }
     O.stake[k] = res;
     var el = document.querySelector('[data-hxstake="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');

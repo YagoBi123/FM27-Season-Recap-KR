@@ -14,7 +14,7 @@
   function key(d) { return Y.careerKey(d, 'scpool'); }
   function load(d) { var A = Y.loadJson(key(d), null); if (!A || typeof A !== 'object' || !A.p) A = { v: 1, p: {}, log: [], hits: {} }; A.log = A.log || []; A.hits = A.hits || {}; return A; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
-  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
+  function M$(n) { n = +n || 0; if (!(n > 0)) return '–'; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
   function tip(t, a) { return Y.scTip ? Y.scTip(t, a) : esc(t + (a ? ' · ' + a : '')); }
   function srcName(k) { var s = (Y.SC_SRC || []).filter(function (x) { return x[0] === k; })[0]; return s ? s[1] + ' ' + s[2] : k; }
   function live(x) { return !x.sticky && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search); }

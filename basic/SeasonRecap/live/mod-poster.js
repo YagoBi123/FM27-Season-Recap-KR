@@ -193,7 +193,7 @@
     return r.amt > 0 ? 'THANK YOU' : 'FAREWELL';
   }
   function ribbonOf(title) { return title === 'HERE WE GO' ? '' : title === 'SEE YOU SOON' ? 'ON LOAN' : title === 'LEGEND' ? 'LEGEND' : title === 'THANK YOU' ? 'THANK YOU' : 'FAREWELL'; }
-  function ymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[1] + '.' + m[2] + '.' + m[3] : ''; }
+  function ymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[1] + '.' + (+m[2]) + '.' + (+m[3]) : '';   /* cons-date-v1: 2026.3.5 */ }
   function shirtNo(d, r) { var p = ((d && d.squad) || []).filter(function (x) { return x.id != null && String(x.id) === String(r.id); })[0]; return p && p.number ? String(p.number) : ''; }
 
   // ── drawing ──

@@ -14,7 +14,7 @@
   var P = { close: 6, late: 8, ko: 15, pen: 20, fin: 25, race: 12, xfer: 10, big: 8, red: 6, old: 25 }, BORN = 60, COLD = 30, CAND = 40, MAXB = 3;
   var KO = { close: '박빙 승부', late: '막판 결승골', ko: '컵 토너먼트 맞대결', pen: '승부차기', fin: '결승전', race: '순위 경쟁 맞대결', xfer: '두 팀 사이 이적', big: '대승 · 대패', red: '거친 경기', old: '감독 옛 팀' };
   var TIER = { derby: ['지역 더비', 'd'], fm: ['FM 라이벌', 'f'], born: ['야고비가 만든 라이벌', 'y'], cand: ['라이벌 후보', 'c'], cold: ['식은 라이벌', 'c'] };
-  function esc(s) { return Y.esc ? Y.esc(s) : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return Y.esc ? Y.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function key(d) { return Y.careerKey(d, 'rival'); }
   function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.ev = s.ev || {}; s.ann = s.ann || {}; s.c = s.c || {}; return s; }
   function save(d, s) { Y.saveJson(key(d), s); Y.state.rvV = (Y.state.rvV || 0) + 1; MEMO.k = null; }
@@ -22,10 +22,10 @@
   function same(a, b) { a = nm(a); b = nm(b); return !!a && !!b && (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0); }
   function seasonOf(date) { var y = +String(date).slice(0, 4), m = +String(date).slice(5, 7); return m >= 7 ? y : y - 1; }
   function inList(L, t) { return (L || []).some(function (n) { return same(n, t); }); }
-  function friendly(m) { return /친선|friendly/i.test(m.comp || ''); }
+  function friendly(m) { return (window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(m.comp) : /친선|friendl/i.test(m.comp || '')); }
   function isLeague(m, lgComp) { return m.lg != null ? m.lg : !!lgComp[m.season + '|' + m.comp]; }
   function ym(dt) { dt = String(dt || ''); return dt.slice(0, 4) + '년 ' + (+dt.slice(5, 7)) + '월'; }
-  function money(x) { x = +x || 0; return x >= 1e6 ? '£' + (x / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : x >= 1e3 ? '£' + Math.round(x / 1e3) + 'K' : ''; }
+  function money(x) { x = +x || 0; if (!(x >= 1e3)) return ''; if (Y.money) return Y.money(x); return x >= 1e6 ? '£' + (x / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : x >= 1e3 ? '£' + Math.round(x / 1e3) + 'K' : ''; }
 
   // ── events: rebuilt from the logs each day, plus the stored ones ──
   function events(d, S) {

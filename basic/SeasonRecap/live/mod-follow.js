@@ -35,7 +35,7 @@
   function get(d) { return S.fwF && S.fwD === key(d) ? S.fwF : (S.fwD = key(d), S.fwF = load(d)); }
   function month(t) { return String(t || '').slice(0, 7); }
   function days(a, b) { return Y.lfDays ? Y.lfDays(a, b) : Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
-  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
+  function M$(n) { n = +n || 0; if (!(n > 0)) return '–'; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
   function r1(x) { return Math.round(x * 10) / 10; }
   function liveNow(d) { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done) || !!(d && d.liveMatch && (d.liveMatch.scores || []).some(function (x) { return x.mine && x.live && !x.done; })); }
 

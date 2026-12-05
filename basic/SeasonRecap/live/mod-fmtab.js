@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function on() { return document.body.classList.contains('v6'); }
   var ZC = { champion: '#e8c547', up: '#36c98a', europe: '#4f8dff', europe2: '#8c6cff', europe3: '#2bb5b0', playoff: '#f0a040', down: '#ff5a5a' };
   var ZN = { champion: '우승', up: '자동 승격', europe: '유럽 대항전', europe2: '유럽 대항전 2', europe3: '유럽 대항전 3', playoff: '플레이오프', down: '강등' };
@@ -125,11 +125,12 @@
   // small crest from the user's FM logo pack (/img/club/<id>); no logo → first letter badge. Opponents are looked up in the table.
   function cr(id, name) { return '<span class="fcr"><i>' + esc(String(name || '?').charAt(0)) + '</i>' + (id != null ? '<img src="/img/club/' + encodeURIComponent(id) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>'; }
   function logoOf(d, team) { var r = (d.table || []).filter(function (x) { return x.team === team; })[0]; return r && r.logo != null ? r.logo : null; }
-  function md(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? +m[1] + '.' + m[2] : ''; }
+  function md(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? +m[1] + '.' + (+m[2]) : '';   /* cons-date-v1 */ }
   // kick-off chance from the ONE model in app.js (YG.winRates/winAt); league games only, like the 경기 중 %
   function odds(d, f) {
     try {
       if (typeof Y.fxOdds === 'function') return Y.fxOdds(d, f);
+      if (typeof Y.matchOdds === 'function' && typeof Y.strengths === 'function') { var us0 = typeof Y.myTeamName === 'function' ? Y.myTeamName(d) : d.club, o0 = us0 && f.opp ? Y.matchOdds(Y.strengths(d) || { map: {} }, us0, f.opp, !!f.home) : null; if (o0) return { win: o0.win, draw: o0.draw, loss: o0.loss }; }   // cons-odds-v1 (6.0.1): same pre-match % as 홈 · 신문 · 매치데이
       if (typeof Y.winRates !== 'function' || typeof Y.winAt !== 'function' || f.league === false) return null;
       var us = typeof Y.myTeamName === 'function' ? Y.myTeamName(d) : d.club; if (!us || !f.opp) return null;
       var m = f.home ? { home: us, away: f.opp } : { home: f.opp, away: us }, a = Y.winAt(Y.winRates(d, m, !!f.home), 0, 0, 0, 0, 0, null, null);
