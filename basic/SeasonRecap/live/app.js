@@ -17211,6 +17211,12 @@
     if (r.hs == null || r.hs === '') r.hs = p.hs; if (r['as'] == null || r['as'] === '') r['as'] = p['as']; r.live = false; r.done = true; r.time = null; r.highlight = null;
     return { r: r, L: L, id: J.id };
   }
+  function friendlyFirst(d, nx) {
+    var f = d && d.nextFriendly, t = topDate(d); if (!f || !f.date || !f.opp) return null;
+    if (t && String(f.date).slice(0, 10) < String(t).slice(0, 10)) return null;
+    if (nx && nx.date && String(nx.date).slice(0, 10) <= String(f.date).slice(0, 10)) return null;
+    return f;
+  }
   function gmIdleDash(d, auto) {
     var S = null, last = null; try { S = mcStore(d); last = S.list[0] || null; } catch (e) { S = null; }
     var J = null; try { J = gmJustPlayed(d, S); } catch (e) { J = null; }
@@ -17218,10 +17224,14 @@
     // FM keeps the played fixture as "next" until it finishes its own after-match work: skip it then.
     if (J && nx && (J.id.indexOf('|' + nx.opp) >= 0 || J.id.indexOf(nx.opp + '|') >= 0)) nx = nxs[1] || null;
     if (J && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
+    /* fri-next-v1 (브라이튼 테스트 7/24: a friendly day showed the 8/23 league opener as 다음 경기): the friendly comes first, with a
+       label; the competitive preview stays below it as 그다음 공식 경기 */
+    var fr = friendlyFirst(d, nx), frH = '';
+    if (fr) { var fdd = fr.date && topDate(d) ? daysBetween(topDate(d), fr.date) : null; frH = '<div class="card gmd-fr" style="border-left:3px solid var(--warn)"><h3>🤝 다음 경기 · 친선<small>' + esc(fr.comp || '친선 경기') + '</small></h3><p><b>' + esc(fr.opp) + '</b> ' + (fr.home ? '홈' : '원정') + (fdd === 0 ? ' · 오늘' : fdd > 0 ? ' · D-' + fdd : '') + '</p><p class="note">친선은 승부 예측 · 맞대결 기록에 들어가지 않아요. 새 전술이나 아직 안 뛴 선수를 시험해 보기 좋은 경기예요.</p></div>'; }
     var dd = nx && nx.date && topDate(d) ? daysBetween(topDate(d), nx.date) : null;
-    var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
+    var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (fr ? '다음 <b>' + esc(fr.opp) + '전</b> (친선) · ' : nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
     var pv = ''; if (nx) { try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } }
-    var colA = '<div class="gmd-a">' + (pv || '<div class="card gmd-none"><h3>🏟️ 다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>');
+    var colA = '<div class="gmd-a">' + frH + ((fr && pv ? pv.replace('다음 경기 프리뷰', '그다음 공식 경기') : pv) || '<div class="card gmd-none"><h3>🏟️ 다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>');
     if (J) {
       var jm = J.r.mineHome != null ? !!J.r.mineHome : J.r.home === d.club, fl = '', tl = '';
       try { fl = mcFlow(J.r, J.L.pts, jm, J.L.ev); } catch (e) { fl = ''; }

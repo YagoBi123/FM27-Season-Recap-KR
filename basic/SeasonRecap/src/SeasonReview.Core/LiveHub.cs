@@ -681,6 +681,7 @@ namespace SeasonReview
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
             public bool formAllComps;
             public List<Game> recent = new(), next = new();
+            public Game nextFriendly;   // fri-next-v1: the next friendly (not in next)
             public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
@@ -966,7 +967,7 @@ namespace SeasonReview
         internal sealed class Game
         {
             public string date, comp, opp, stage, res;
-            public bool home, league;
+            public bool home, league, friendly;
             public int? gf, ga;
             public bool penWin, penLoss;
             public List<Meet> meetings;
@@ -1103,6 +1104,7 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
+                if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
             });
             Try(() =>
             {

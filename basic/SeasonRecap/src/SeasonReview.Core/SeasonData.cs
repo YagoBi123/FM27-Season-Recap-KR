@@ -233,6 +233,8 @@ namespace SeasonReview
         public MatchResult BiggestWin, HeaviestDefeat; // competitive matches only
         /// <summary>Competitive games still to play, in date order (no score yet).</summary>
         public List<MatchResult> Upcoming = new();
+        /// <summary>fri-next-v1: the club's next friendly with no result yet (friendlies stay out of Upcoming).</summary>
+        public MatchResult NextFriendly;
         public int LeagueFixturesRemaining;
         /// <summary>Play-off fixtures of the club without a result. The season is not complete
         /// while one is left, so the report includes the play-offs.</summary>
@@ -637,6 +639,10 @@ namespace SeasonReview
                 if (!played)
                 {
                     string nextHome = Text(f.Get("HomeTeam.Name")), nextAway = Text(f.Get("AwayTeam.Name"));
+                    // fri-next-v1 (브라이튼 테스트 7/24: 매치센터 '다음 경기' skipped the MVV friendly): the earliest friendly is kept on its own
+                    if (Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && Date(f.Get("FixtureDate")) is DateTime fd
+                        && (data.NextFriendly == null || data.NextFriendly.Date == null || fd < data.NextFriendly.Date))
+                        data.NextFriendly = new MatchResult { Date = fd, Competition = competition, Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome, Friendly = true };
                     if (!Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && data.Upcoming.Count < 60)
                         data.Upcoming.Add(new MatchResult
                         {
