@@ -211,7 +211,8 @@
     }).join('');
     html += HOW[r.k] ? '<button type="button" class="v6q' + (HOWF[r.k] ? '' : ' on') + '" data-v6how="' + r.k + '" title="이 방에서 할 수 있는 것">?</button>' : '';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
-    var hw = $('v6how'), hh = HOW[r.k] && !HOWF[r.k] ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
+    var welc = false; try { welc = r.k === 'today' && localStorage.getItem('yagobi.welcome') === 'show'; } catch (e) { }   // welcome-v1: the welcome band speaks first on 홈
+    var hw = $('v6how'), hh = HOW[r.k] && !HOWF[r.k] && !welc ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
     if (!hw) { hw = document.createElement('div'); hw.id = 'v6how'; bar.parentNode.insertBefore(hw, bar.nextSibling); }
     if (hw._h !== hh) { hw.innerHTML = hh; hw._h = hh; hw.style.display = hh ? '' : 'none'; }
   }
@@ -276,7 +277,7 @@
   if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.classList && n.classList.contains('st-ov')) { try { setRow(); } catch (e) { } return; } } }).observe(document.body, { childList: true });
   // first time on: a 30-second note, once
   function tour() {
-    try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); } catch (e) { return; }
+    try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); if (localStorage.getItem('yagobi.welcome') === 'show') return; } catch (e) { return; }   // welcome-v1: a new user never had the old menu
     var t = document.createElement('div'); t.id = 'v6tour'; t.setAttribute('role', 'dialog');
     t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
     document.body.appendChild(t);
@@ -324,7 +325,7 @@
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
   }
   // top bar in 6: date · FM state · 알림 · 6 switch stay; the rest moves (the real buttons, so their popups still work) under ⋯
-  var MORE = ['yqNav', 'yfBtn', 'lvBtn', 'verPill', 'aiChip', 'fbBtn', 'soundBtn', 'coachOn', 'miniOn', 'refresh'], PH = {};
+  var MORE = ['yqNav', 'lvBtn', 'verPill', 'aiChip', 'fbBtn', 'soundBtn', 'coachOn', 'miniOn', 'refresh'], PH = {};
   function more() {
     var o = on(), m = $('v6more'), bar = $('v6tg') && $('v6tg').parentNode; if (!bar) return;
     if (o && !m) {
