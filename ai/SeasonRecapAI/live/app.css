@@ -3679,7 +3679,7 @@ body.zoom-narrow #view-now .kpis.kp2 { grid-template-columns: repeat(6, minmax(0
 @media (max-width: 640px) { .cond-box.cs.nom .cdp-r { grid-template-columns: minmax(0, 1fr) 96px; } }
 @media (min-width: 1200px) { body:not(.zoom-narrow) .today.slim.tb2 { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: calc((100% - 12px) * .9 / 2.12 + 6px) minmax(0, 1fr); } body:not(.zoom-narrow) .today.slim.tb2 > div { border-top: 0 !important; grid-column: auto !important; } body:not(.zoom-narrow) .today.slim.tb2 > div:nth-child(2) { border-left: 1px solid var(--hair) !important; } }
 @media (min-width: 1700px) { body:not(.zoom-narrow) .today.slim.tb2 { grid-template-columns: calc((100% - 12px) * .8 / 2.16 + 6px) minmax(0, 1fr); } }
-.mtc-live .mtc-col h4.mtc-subh { margin-top: 16px; } .mtc-chips.col { gap: 7px; } .mtc-chips.col span { font-size: 13px; padding: 5px 11px; }
+.mtc-live .mtc-col h4.mtc-subh { margin-top: 16px; } .mtc-live .mtc-c-side > h4.mtc-subh:first-child { margin-top: 0; } .mtc-live .mtc-c-side > .msl-list + *, .mtc-live .mtc-c-side > .mtc-chips.col + * { margin-top: 14px; } .mtc-chips.col { gap: 7px; } .mtc-chips.col span { font-size: 13px; padding: 5px 11px; }
 .pm-x { text-decoration: none; font-weight: 900; color: var(--acc); margin-left: 3px; }
 .nb-all { cursor: pointer; color: var(--acc-t, var(--acc)) !important; font-weight: 800; } .nb-info.cmp .bf-row { cursor: pointer; } .nb-info.cmp .bf-row:hover { background: rgba(var(--ov, 255,255,255), .04); }
 .nb-info.cmp .bf-rows { max-height: none !important; overflow: visible; } .nb-info.cmp .bf-go { display: none; }
