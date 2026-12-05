@@ -224,7 +224,7 @@
     var today = dnum(d.gameDate), R = [], C = null; try { C = Y.dkCheck(d); } catch (e) { C = null; }
     var add = function (ic, t, sub, lv, go, tab) { R.push({ ic: ic, t: t, sub: sub, lv: lv, go: go, tab: tab || '' }); };
     // 명단 등록 (the fix thread's regInfo when this build has it: one calculator)
-    var G = null; try { G = Y.regInfo ? Y.regInfo(d) : null; } catch (e) { G = null; }
+    var G = null; try { G = Y.regInfo ? Y.regInfo(d, true) : null; } catch (e) { G = null; }
     if (G) add('🧾', '명단 등록' + (G.bad ? ' · 확인 필요' : ''), String(G.verdict || '').slice(0, 70) || ('홈그로운 ' + (G.hg != null ? G.hg : '–')), G.bad ? 'bad' : 'warn', 'squad');
     // 계약
     var exp = (d.squad || []).filter(function (p) { if (p.loanedIn || !p.contract) return false; var c = dnum(p.contract); return c != null && today != null && c - today <= 183 && c - today >= -1; }).sort(function (a, b) { return dnum(a.contract) - dnum(b.contract); });
