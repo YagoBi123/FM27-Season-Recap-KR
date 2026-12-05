@@ -84,7 +84,10 @@
     } catch (e) { return []; }
   }
   function grp(p) { var g = String(p.group || p.pos || '').toUpperCase(); if (p.keeper || /^GK/.test(g)) return 'GK'; if (/^D|CB|FB|WB|RB|LB|SW/.test(g)) return /CB|DC|SW/.test(g) || g === 'DF' || g === 'D' ? 'CB' : 'FB'; if (/^M|DM|AM|CM/.test(g)) return 'MF'; if (/^F|ST|CF|W/.test(g)) return 'FW'; return 'MF'; }
-  function grpOf(p) { var g = String(p.group || '').toUpperCase(), ps = String(p.pos || '').toUpperCase(); if (p.keeper || g === 'GK' || /^GK/.test(ps)) return 'GK'; if (/D\s*\(?[RL]|WB|FB|RB|LB/.test(ps)) return 'FB'; if (/^D|CB|DC/.test(ps) || g === 'DF' || g === 'DEF') return 'CB'; if (/ST|CF|FW|^F/.test(ps) || g === 'FW' || g === 'ATT') return 'FW'; return grp(p) === 'GK' ? 'GK' : grp(p); }
+  // grp-best-v1 (버밍엄 QPR전: Solis, DM/M(C), was shown as FB and Buchanan D/WB(L) offered for him): the DLL's position group (from FM's
+  // best position) decides first; the raw position text only when there is no group
+  var GRP_OF = { GK: 'GK', CB: 'CB', FB: 'FB', DM: 'MF', CM: 'MF', AM: 'MF', MF: 'MF', W: 'FW', ST: 'FW', FW: 'FW' };
+  function grpOf(p) { var g = String(p.group || '').toUpperCase(), ps = String(p.pos || '').toUpperCase(); if (p.keeper) return 'GK'; if (GRP_OF[g]) return GRP_OF[g]; if (p.keeper || g === 'GK' || /^GK/.test(ps)) return 'GK'; if (/D\s*\(?[RL]|WB|FB|RB|LB/.test(ps)) return 'FB'; if (/^D|CB|DC/.test(ps) || g === 'DF' || g === 'DEF') return 'CB'; if (/ST|CF|FW|^F/.test(ps) || g === 'FW' || g === 'ATT') return 'FW'; return grp(p) === 'GK' ? 'GK' : grp(p); }
   var GN = { GK: 'GK', CB: 'CB', FB: 'FB', MF: 'MF', FW: 'FW' };
   function ycOf(d) { var o = {}; ((d.stats && d.stats.players) || []).forEach(function (x) { if (x && x.s && x.s.yc) o[x.id != null ? 'i' + x.id : 'n' + x.name] = +x.s.yc; }); return function (p) { return o[p.id != null ? 'i' + p.id : 'n' + p.name] || o['n' + p.name] || 0; }; }
   function mor(p) { try { return Y.moraleLevel ? Y.moraleLevel(p.morale) : 3; } catch (e) { return 3; } }
@@ -93,7 +96,7 @@
   // a return date from international duty (training read, InternationalReturnDate) is away until then.
   function pDate(t) { t = String(t || '').trim(); if (!t) return ''; var m = t.match(/(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
     m = t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); var x = Date.parse(t); return isNaN(x) ? '?' : new Date(x).toISOString().slice(0, 10); }
-  function intlOf(d) { var o = {}, today = day(gd(d)), nx = null; try { nx = fixtures(d).filter(function (f) { return f.d >= today; })[0]; } catch (e) { } today = nx ? day(nx.d) : today; /* away on the day of the next match */ (((d.training || {}).players) || []).forEach(function (t) { if (!t || !t.name || !t.intReturn) return; var r = pDate(t.intReturn); if (r && (r === '?' || r >= today)) o[nameKey(t.name)] = r; }); return o; }
+  function intlOf(d) { var o = {}, today = day(gd(d)), nx = null; try { nx = fixtures(d).filter(function (f) { return f.d >= today; })[0]; } catch (e) { } today = nx ? day(nx.d) : today; /* away on the day of the next match */ (((d.training || {}).players) || []).forEach(function (t) { if (!t || !t.name || !t.intReturn) return; var r = pDate(t.intReturn); if (r === '?') { var km = String(t.intReturn).match(/(\d{1,2})\s*월\s*(\d{1,2})/); if (km && /^\d{4}/.test(today)) { var yy = +today.slice(0, 4), mm = +km[1]; if (mm < +today.slice(5, 7) - 6) yy++; r = yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + km[2]).slice(-2); } } if (r && r !== '?' && r >= today) o[nameKey(t.name)] = r;   /* intl-v2 (버밍엄 QPR전: Gray · Solis were '차출 중' while FM had them fit and they started): only a readable return date on/after match day counts */ }); return o; }
   function check(d) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), xi = lastXI(d), yc = ycOf(d), out = { r: [], y: [], g: [] };
     var inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = x; });
