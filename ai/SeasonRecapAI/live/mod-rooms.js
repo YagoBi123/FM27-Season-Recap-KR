@@ -285,9 +285,8 @@
   // 슬림 점수판 (sb-slim-v1): under 6, during our live match, a 46px bar replaces the big scoreboard (큰 점수판 brings it back).
   // win % comes from the app's one model (YG.winOddsFor = the same numbers as '이대로' and the 승리 확률 chart).
   var SB = { ld: 0 };
-  // 상점에서 산 스코어보드 꾸미기(프레임 sb · 스타일 sbst · 각인 engr)를 끼고 있으면 처음엔 큰 점수판 (산 게 보이게). 사람이 고르면 그대로 기억.
-  function sbSkin() { return /(?:^|\s)ysk-(?:sb|sbst|engr)-(?!base\b)[a-z0-9]+/.test(document.body.className); }
-  function sbBig() { try { var v = localStorage.getItem('yagobi.v6.sbbig'); return v === '1' || (v == null && sbSkin()); } catch (e) { return false; } }
+  // 상점 스코어보드 꾸미기(프레임·스타일·각인)는 슬림 점수판에도 입혀짐 (mod-sbslim 6f53faa) → 기본은 슬림
+  function sbBig() { try { var v = localStorage.getItem('yagobi.v6.sbbig'); return v === '1'; } catch (e) { return false; } }
   function slim() {
     var v = $('view-game'), d = S.data, m = d && d.liveMatch && d.liveMatch.match, hero = v && v.querySelector('.mtc-sb');
     var want = on() && !!hero && !!m && m.live && !m.done && !sbBig();
