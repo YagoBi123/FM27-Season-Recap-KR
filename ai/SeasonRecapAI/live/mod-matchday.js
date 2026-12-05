@@ -226,7 +226,7 @@
     var big = null; try { big = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { }
     if (big && Y.popOn && Y.popOn('bigmatch')) { lsSet(key, 'big'); return; }
     if (Y.pledge && Y.pledge.pending && Y.pledge.pending(d)) return;   // 개막전: the pledge press conference comes first (mod-pledge)
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov, .pms, .pm-bar')) return;   // try again next tick
+    if ((Y.popBusy && Y.popBusy()) || document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov, .pms, .pm-bar')) return;   // try again next tick · pop-gate-v1
     lsSet(key, '1');
     var on = Y.popOn ? Y.popOn('program') : true;
     if (!on || tempoFast()) { var sk = stake(d, g), n = records(d, g).length; try { Y.toast('📜', '오늘 경기 · vs ' + g.opp + (sk ? ' · ' + sk.txt : ''), n ? '🎯 걸린 기록 ' + n + '개' : '', false); } catch (e) { } return; }

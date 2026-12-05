@@ -292,7 +292,7 @@
   function popTick(d) {
     if (!pending(d) || document.getElementById('pl-ov')) return;
     if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog')) return;   // next tick
+    if ((Y.popBusy && Y.popBusy('#pl-ov')) || document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog')) return;   // next tick · pop-gate-v1
     popOpen(d);
   }
 
