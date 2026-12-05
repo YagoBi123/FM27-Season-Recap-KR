@@ -813,8 +813,12 @@ namespace YagobiManager.UI
             int y = 284;
             var stays = C(_main, Pad, y, ContentW, 96);
             L(stays, "그대로 남는 것", 16, 12, 300, Theme.F(9f, true), Theme.Text2);
-            L(stays, "•  FM27 게임과 세이브        •  BepInEx와 다른 모드", 16, 38, ContentW - 32, Theme.F(9f), Theme.Text2);
-            L(stays, "•  로고 팩 · 페이스 팩            •  다른 프로그램의 파일", 16, 62, ContentW - 32, Theme.F(9f), Theme.Text2);
+            // two fixed columns so the bullets line up (tidy pass 12-05)
+            int col = (ContentW - 32) / 2;
+            L(stays, "•  FM27 게임과 세이브", 16, 38, col, Theme.F(9f), Theme.Text2);
+            L(stays, "•  BepInEx와 다른 모드", 16 + col, 38, col, Theme.F(9f), Theme.Text2);
+            L(stays, "•  로고 팩 · 페이스 팩", 16, 62, col, Theme.F(9f), Theme.Text2);
+            L(stays, "•  다른 프로그램의 파일", 16 + col, 62, col, Theme.F(9f), Theme.Text2);
             y += 108;
             if (State.GameRunning)
             {
