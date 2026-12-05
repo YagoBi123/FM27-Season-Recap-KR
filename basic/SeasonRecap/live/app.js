@@ -1285,10 +1285,10 @@
         + '</div>';
     };
     var ap = sq.filter(function (p) { return (p.goals || 0) + (p.assists || 0) > 0; }).sort(function (a, b) { return ((b.goals || 0) + (b.assists || 0)) - ((a.goals || 0) + (a.assists || 0)) || (b.goals || 0) - (a.goals || 0); })[0];
-    var tg = sq.reduce(function (t, p) { return t + (p.goals || 0); }, 0), sh = G[0] && tg ? Math.round((G[0].goals || 0) * 100 / tg) : 0;
+    var tg = sq.reduce(function (t, p) { return t + (p.goals || 0); }, 0), sh = G[0] ? Math.round(goalShare(d, G[0]) * 100) : 0;
     var t3V = t3View(), t3X = ''; try { t3X = t3Views(d, sq, minApps); } catch (e) { t3X = ''; } if (!t3X) t3V = 'top';
     return '<div class="td-top3 kpi kt3 t3v2 t3sx' + (R.length ? ' t3x3' : '') + '" data-t3v="' + t3V + '" data-go="squad"><div class="t3-ttl"><span class="t3-tt">' + T3_V.map(function (x) { return '<i data-t3s="' + x[0] + '">' + (x[0] === 'top' ? '득점 · 도움' + (R.length ? ' · 평점' : '') + ' TOP 3' : x[2]) + '</i>'; }).join('') + '</span>' + (t3X ? '<span class="sf-sw t3-sw" role="group" aria-label="보기">' + T3_V.map(function (x) { return '<button type="button" data-t3set="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span>' : '') + '</div><div class="t3-top">' + '<div class="t3-2">' + col('goals', '⚽', '득점', '골', G) + col('assists', '👟', '도움', '도움', A) + (R.length ? col('rating', '⭐', '평점', '', R) : '') + '</div>'
-      + (ap ? '<div class="t3-ft">공격P 1위 <b>' + nm(ap) + ' ' + ((ap.goals || 0) + (ap.assists || 0)) + '</b>' + (sh ? ' · 팀 골의 <b>' + sh + '%</b>가 ' + nm(G[0]) : '') + '</div>' : '') + '</div>' + t3X + '</div>';
+      + (ap ? '<div class="t3-ft">공격P 1위 <b>' + nm(ap) + ' ' + ((ap.goals || 0) + (ap.assists || 0)) + '</b>' + (sh ? ' · 팀 골(모든 대회)의 <b>' + sh + '%</b>가 ' + nm(G[0]) : '') + '</div>' : '') + '</div>' + t3X + '</div>';
   }
   // v5.18.6 (jacob: "승패를 깃발로" → B안 발전): the last five home (or away) games as flags in a row, oldest left.
   // Win = green flag with a tick, draw = grey flag, loss = a fallen red flag; under each flag the opponent's crest
@@ -1330,7 +1330,7 @@
     var ap = sq.filter(function (p) { return (p.goals || 0) + (p.assists || 0) > 0; }).sort(function (a, b) { return ((b.goals || 0) + (b.assists || 0)) - ((a.goals || 0) + (a.assists || 0)) || (b.goals || 0) - (a.goals || 0); })[0];
     var tg = sq.reduce(function (t, p) { return t + (p.goals || 0); }, 0);
     return '<div class="kpi kpi-top kt3"><span>득점 · 도움 TOP 3</span><div class="kt-2">' + col('⚽', 'goals', '골') + col('👟', 'assists', '도움') + '</div>'
-      + (ap ? '<em class="kt-ap">공격P 1위 <b>' + esc(lastName(cleanName(ap.name))) + ' ' + ((ap.goals || 0) + (ap.assists || 0)) + '</b>' + (g && tg ? ' · 팀 골의 ' + Math.round((g.goals || 0) * 100 / tg) + '%가 ' + esc(lastName(cleanName(g.name))) : '') + '</em>' : '') + '</div>';
+      + (ap ? '<em class="kt-ap">공격P 1위 <b>' + esc(lastName(cleanName(ap.name))) + ' ' + ((ap.goals || 0) + (ap.assists || 0)) + '</b>' + (g && tg ? ' · 팀 골(모든 대회)의 ' + Math.round(goalShare(d, g) * 100) + '%가 ' + esc(lastName(cleanName(g.name))) : '') + '</em>' : '') + '</div>';
   }
   // In the place of two number tiles: the fans' open vote with its candidates, or else the latest special cards.
   function fanKpi(d) {
@@ -1467,7 +1467,7 @@
     function yPos(p) { return T + (p - 1) / (teams - 1) * (H - T - B); }
     function yPts(p) { return H - B - p / (posMode ? Math.max(maxPts, n * 3 * 0.75) : maxPts * 1.08) * (H - T - B); }
     var grid = '', axis = '', i, step = small ? (n <= 12 ? 2 : 5) : n <= 12 ? 1 : n <= 24 ? 2 : 5;
-    for (i = 1; i <= n; i++) if (i === 1 || i === n || i % step === 0) axis += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + i + '</text>';
+    for (i = 1; i <= n; i++) if (i === 1 || i === n || (i % step === 0 && n - i >= Math.ceil(step / 2) && i - 1 >= Math.ceil(step / 2))) axis += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + i + '</text>';
     var area = 'M' + x(rs[0].round) + ' ' + (H - B), ptsLine = '';
     rs.forEach(function (r, k) { area += ' L' + x(r.round) + ' ' + yPts(r.points); ptsLine += (k ? ' L' : 'M') + x(r.round) + ' ' + yPts(r.points); });
     area += ' L' + x(last.round) + ' ' + (H - B) + ' Z';
@@ -1668,11 +1668,15 @@
       over: over / t, btts: btts / t, cleanA: pb[0], cleanB: pa[0], attA: A.att, defA: A.def, attB: B.att, defB: B.def };
   }
   function poisson(l) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; }
+  // gshare-v1 (QA 시즌 마무리: Stansfield 39% on 대시보드, 47% in 리캡): one calculator for a player's share of the team's goals.
+  // Player goals count every competition, so the team total does too: our players' goals, never less than the league total.
+  function goalShare(d, p) { if (!p || !p.goals) return 0; var sum = (d.squad || []).reduce(function (t, q) { return t + (+q.goals || 0); }, 0), gf = +((d.status || {}).goalsFor) || 0, tot = Math.max(sum, gf); return tot ? Math.min(1, p.goals / tot) : 0; }
   function simulate(d, runs) {
     var st = strengths(d);
     if (!st) return null;
     var rows = st.rows, n = rows.length, mine = rows.filter(function (r) { return r.mine; })[0];
-    var total = (d.chart && d.chart.length) || (mine ? mine.played + ((d.status && d.status.remaining) || 0) : (n - 1) * 2);
+    // po-math-v1 (QA 5/1 번리, last day: '이기면 플레이오프 59%' 7 points behind with 1 game left): FM's own count of league games left comes first
+    var total = mine && d.status && d.status.remaining != null && isFinite(+d.status.remaining) && (+d.status.remaining > 0 || mine.played >= 10) ? mine.played + (+d.status.remaining) : (d.chart && d.chart.length) || (n - 1) * 2;
     var counts = rows.map(function () { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; });
     // v5.23 (화면 점검): the same table always gives the same forecast. Math.random() made the cards flip 63% ↔ 64% from one start to the next.
     var rs = 2166136261; rows.forEach(function (r) { var t = r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga + '|'; for (var q = 0; q < t.length; q++) { rs ^= t.charCodeAt(q); rs = Math.imul(rs, 16777619); } }); rs = (rs ^ runs) >>> 0;
@@ -1729,6 +1733,11 @@
       Object.keys(cut).forEach(function (z) {
         var c = cut[z], sum = 0;
         probs.forEach(function (p, place) { if (c.down ? place >= c.from : place <= c.to) sum += p; });
+        // po-math-v1: settle what the points already decide, whatever the draws said
+        var myMax = (r.points || 0) + 3 * left[i], myNow = r.points || 0;
+        var stayAbove = rows.filter(function (q, j) { return j !== i && (q.points || 0) > myMax; }).length, stayBelow = rows.filter(function (q, j) { return j !== i && (q.points || 0) + 3 * left[j] < myNow; }).length;
+        if (!c.down && stayAbove > c.to) sum = 0; else if (!c.down && stayBelow >= n - 1 - c.to) sum = 1;
+        if (c.down && stayBelow >= n - c.from) sum = 0; else if (c.down && stayAbove >= c.from) sum = 1;
         zones[z] = sum;
       });
       var likely = 0; probs.forEach(function (p, place) { if (p > probs[likely]) likely = place; });
@@ -5974,7 +5983,7 @@
     var lossRun = 0; for (var i = form.length - 1; i >= 0 && form[i] === 'L'; i--) lossRun++;
     var lg = (d.table || []).filter(function (x) { return x.played; }), mine = (d.table || []).filter(function (x) { return x.mine; })[0] || {};
     var avgGa = lg.length ? lg.reduce(function (t, x) { return t + x.ga / x.played; }, 0) / lg.length : null, myGa = mine.played ? mine.ga / mine.played : null;
-    var top = sq.slice().sort(function (a, b) { return b.goals - a.goals; })[0], share = top && s.goalsFor ? top.goals / s.goalsFor : 0, tn = top ? cleanName(top.name) : '';
+    var top = sq.slice().sort(function (a, b) { return b.goals - a.goals; })[0], share = goalShare(d, top), tn = top ? cleanName(top.name) : '';
     var crane, bell, leo;
     // The hard one: finds the problem even in a good week.
     crane = s.winRun >= 3 ? pick(['연승? 좋죠. 근데 상대 명단 보셨어요? 진짜 시험은 이제부터입니다.', s.winRun + '연승 했다고 우승 퍼레이드 준비하는 팬들, 제발 진정하세요.', '이기고는 있는데 수비 라인 간격은 여전히 엉망이에요. 운이 다할 때를 조심해야죠.'], 31)
@@ -6007,7 +6016,7 @@
   function studioExtra(d, pick, cast) {
     var s = d.status || {}, club = d.club || '이 팀', sq = d.squad || [], pos = s.position, size = s.size || 20, media = d.media, out = '';
     if (!s.played) return '';
-    var top = sq.slice().sort(function (x, y) { return (y.goals || 0) - (x.goals || 0); })[0], share = top && s.goalsFor ? Math.round((top.goals || 0) * 100 / s.goalsFor) : 0;
+    var top = sq.slice().sort(function (x, y) { return (y.goals || 0) - (x.goals || 0); })[0], share = Math.round(goalShare(d, top) * 100);
     var stage = s.remaining != null ? s.played / Math.max(1, s.played + s.remaining) : 0.5, form = s.form || '';
     var f5 = form.slice(-5), fp = (f5.match(/W/g) || []).length * 3 + (f5.match(/D/g) || []).length;
     // Topic and how strongly the numbers back "yes" (0..1); each panellist leans on that plus their own temper.
@@ -6189,7 +6198,7 @@
     var lede = hook + ledeRest;
     var who = [], hasMaker = maker && maker.assists >= 3 && (!top || maker.name !== top.name);
     if (top && top.goals) {
-      var share = s.goalsFor ? Math.round(top.goals * 100 / s.goalsFor) : 0;
+      var share = Math.round(goalShare(d, top) * 100);
       who.push(pick(['선수 이야기를 하자면 ' + jos(nm(top.name), '을', '를') + ' 빼놓을 수 없는데, 벌써 ' + top.goals + '골을 넣었', '사람 이야기를 꺼내면 역시 ' + nm(top.name) + '부터다. 시즌 ' + top.goals + '골로 팀에서 가장 많이 넣었', '공격의 한가운데에는 언제나 ' + jos(nm(top.name), '이', '가') + ' 있다. 그의 발에서만 ' + top.goals + '골이 나왔'], 19)
         + (hasMaker ? '고 그 뒤에서 ' + jos(nm(maker.name), '이', '가') + ' 도움 ' + maker.assists + '개로 판을 깔아 줬다.' : '다.')
         + (share >= 40 ? ' 팀 득점의 ' + share + '%가 한 사람에게서 나온다는 건 든든한 일이면서, 그가 막히는 날에는 답이 없다는 뜻이기도 하다.' : ''));
@@ -6958,7 +6967,9 @@
     var awc = function (t, p, big, sub) { return p ? '<div class="rc-awc" data-pid="' + esc(cleanName(p.name)) + '">' + rcFace(p.id, p.name) + '<div><small>' + t + '</small><b>' + esc(cleanName(p.name)) + '</b><span>' + esc(sub) + '</span></div><strong>' + big + '</strong></div>' : ''; };
     var line = function (p) { return (posName(p.pos) || '') + ' · ' + (p.age || '?') + '세 · ' + (p.apps || 0) + '경기'; };
     var xi = '<div class="rc-body rc-xi"><div class="rc-pitch"><span class="rc-fm">' + esc(fmName) + ' · 가장 많이 쓴 선발</span>' + (rows || '<p class="rc-none" style="text-align:center;color:#fff">선발 명단 기록이 쌓이면 나와요.</p>') + '</div><div class="rc-aw">'
-      + awc('시즌 MVP · FM 평점', mvp, mvp ? num(mvp.rating, 2) : '', mvp ? line(mvp) : '')
+      // poty-v1 (QA 시즌 마무리: 야고비 MVP Laird and FM's club award Fry both read as '올해의 선수'): FM's own award leads; ours says it is our count
+      + (function () { var A = (d.awards || []).filter(function (a) { return a && a.winner && /올해의 선수|시즌 최우수|player of the (year|season)/i.test(String(a.name || '')) && !/영|young|팬|fans|국가|international|리그|league/i.test(String(a.name || '')); })[0], p0 = A && byN[cleanName(A.winner)]; if (!A) return ''; return awc('🏆 올해의 선수 · FM 공식 시상', p0 || { name: A.winner }, '🏆', p0 ? line(p0) : String(A.name || '')); })()
+      + awc('최고 평점 · 야고비 집계 (FM 평점)', mvp, mvp ? num(mvp.rating, 2) : '', mvp ? line(mvp) : '')
       + (function () { var y = null; try { y = ysMvp(d); } catch (e) { } if (!y) return ''; var same = mvp && cleanName(mvp.name) === cleanName(y.p.name); return awc(same ? '야고비 MVP · 같은 선수!' : '야고비 MVP · 기록으로 본 1위', y.p, num(y.s, 2), y.n + '경기 야고비 점수 평균' + (same ? ' · FM과 의견 일치' : mvp ? ' · FM은 ' + cleanName(mvp.name) : '')); })()
       + awc('득점왕', topG && topG.goals ? topG : null, topG ? topG.goals + '골' : '', topG ? line(topG) : '')
       + awc('도움왕', topA && topA.assists ? topA : null, topA ? topA.assists + '도움' : '', topA ? line(topA) : '') + awc('영플레이어 · 21세 이하', young, young ? num(young.rating, 2) : '', young ? line(young) : '')
@@ -6974,7 +6985,7 @@
     var scorers = sq.filter(function (p) { return p.goals > 0; }).length, mins = 0, ageSum = 0, yMin = 0; sq.forEach(function (p) { if (p.minutes > 0 && p.age) { mins += p.minutes; ageSum += p.age * p.minutes; if (p.age <= 21) yMin += p.minutes; } });
     var list = (played.length ? played : sq).slice().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); }).slice(0, o.full ? 60 : port ? 20 : 12), bestR0 = 0; var PO = ['GK', 'RB', 'RWB', 'CB', 'LB', 'LWB', 'CDM', 'CM', 'RM', 'LM', 'RW', 'CAM', 'LW', 'ST'], po = function (p) { var i = PO.indexOf(posName(p.pos) || ''); return i < 0 ? 50 : i; }; list.sort(function (a, b) { return po(a) - po(b) || (b.minutes || 0) - (a.minutes || 0); }); var bestR = Math.max.apply(null, list.map(function (p) { return p.rating || 0; })), bestG = Math.max.apply(null, list.map(function (p) { return p.goals || 0; })), bestA = Math.max.apply(null, list.map(function (p) { return p.assists || 0; }));
     var tb = '<div class="rc-body rc-sq"><div class="rc-three">' + rcTile('출전한 선수', played.length + '<u>명</u>', '등록 ' + sq.length + '명 중')
-      + rcTile('골을 넣은 선수', scorers + '<u>명</u>', topG && topG.goals && s.goalsFor ? lastName(topG.name) + '이 팀 득점의 ' + Math.round(topG.goals * 100 / s.goalsFor) + '%' : '')
+      + rcTile('골을 넣은 선수', scorers + '<u>명</u>', topG && topG.goals ? lastName(topG.name) + '이 팀 득점(모든 대회)의 ' + Math.round(goalShare(d, topG) * 100) + '%' : '')
       + rcTile('뛰는 선수 평균 나이', (mins ? num(ageSum / mins, 1) : '–') + '<u>세</u>', '출전 시간 기준') + rcTile('21세 이하 출전 비중', (mins ? Math.round(yMin * 100 / mins) : 0) + '<u>%</u>', '전체 출전 시간 중') + '</div>'
       + '<div class="rc-card rc-tb"><div class="rc-tr hd"><span class="c">포지션</span><span>선수</span><span class="c">나이</span><span class="c">경기</span><span class="c">골</span><span class="c">도움</span><span class="c">평점</span><span>출전 시간</span></div>'
       + list.map(function (p, i) { return '<div class="rc-tr" data-pid="' + esc(cleanName(p.name)) + '"><span class="c"><u class="rc-pos g' + cardGroupOf(p.pos) + '">' + esc(posName(p.pos) || '–') + '</u></span><span class="n">' + esc(cleanName(p.name)) + '</span><span class="c">' + (p.age || '') + '</span><span class="c">' + (p.apps || 0) + '</span><span class="c' + (p.goals && p.goals === bestG ? ' rc-hi' : '') + '">' + (p.goals || 0) + '</span><span class="c' + (p.assists && p.assists === bestA ? ' rc-hi' : '') + '">' + (p.assists || 0) + '</span><span class="c">' + rcRt(p.rating) + '</span><span><div class="rc-mb"><s style="width:' + Math.round((p.minutes || 0) * 100 / maxM) + '%"></s></div></span></div>'; }).join('') + '</div></div>';
