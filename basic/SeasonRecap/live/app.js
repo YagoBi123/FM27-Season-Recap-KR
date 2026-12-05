@@ -10988,7 +10988,8 @@
   // The clubhouse: team of the week, press room, shirt numbers.
   function renderClub(d) {
     var v = $('view-club'); if (!v) return;
-    var tab = state.chTab || 'totw', html = '<div class="seg cd-tabs">' + [['totw', '📰 이주의 팀'], ['league', '🏟️ 리그 공식 베스트'], ['press', '🎙️ 기자회견'], ['shirts', '👕 등번호 계보']].filter(function (x) { return x[0] !== 'league' || d.gameTotw || (d.gameTeams || []).length; }).map(function (x) { return '<button type="button" data-chtab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    var tab = state.chTab || 'totw'; if (!state.chTab && document.body.classList.contains('v6')) { try { if (!weeksAll(d).length) tab = 'press'; } catch (e) { } }   /* v6-tidy: no week yet → open on 기자회견, not an empty 이주의 팀 */
+    var html = '<div class="seg cd-tabs">' + [['totw', '📰 이주의 팀'], ['league', '🏟️ 리그 공식 베스트'], ['press', '🎙️ 기자회견'], ['shirts', '👕 등번호 계보']].filter(function (x) { return x[0] !== 'league' || d.gameTotw || (d.gameTeams || []).length; }).map(function (x) { return '<button type="button" data-chtab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (tab === 'totw') html += totwHtml(d);
     else if (tab === 'league') html += leagueBestHtml(d);
     else if (tab === 'press') html += pressHtml(d);

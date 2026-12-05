@@ -29,3 +29,8 @@ body.v6 table td, body.v6 table th { border-color: var(--hair); }
 /* room menu: selected = thin accent edge, no filled block */
 body.v6 #v6rooms .sub.on { background: var(--soft); box-shadow: inset 2px 0 0 var(--acc); border-radius: 2px; }
 /* 점수판 '데이터 중계' 스타일은 mod-sbslim.js 안에 (경기 중에만 불러옴) */
+
+/* ── 6 정리 패스 (v6-tidy, 12-05) ─────────────────────────────── */
+/* 놀이터 › Y코인 업적: 한 줄에 하나씩 6,000px 넘게 내려가던 목록을 카드 여러 단으로 */
+body.v6 .yach-card .sh-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); column-gap: 14px; align-items: start; }
+body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
