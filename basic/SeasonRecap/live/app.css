@@ -10686,3 +10686,15 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .co-fmp { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: -.1px; }
 /* sub-crit-v1 */
 .mtc-subl .msl-crit { font-style: normal; color: var(--warn); font-weight: 700; white-space: nowrap; }
+/* gl-them-v1 (브라이튼 선덜랜드전: 상대 골 배너가 점수판·조언을 덮음): an opponent's goal is a small tag in the corner, not the full-width banner */
+.sbx-gl.them { inset: auto 8px 8px auto; width: auto; height: auto; padding: 4px 10px; gap: 8px; border-radius: 9px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.sbx-gl.them::before { display: none; }
+.sbx-gl.them .mtc-crest { width: 22px; height: 22px; animation: none; }
+.sbx-gl.them b { font-size: 15px; letter-spacing: .03em; text-shadow: none; animation: none; }
+.sbx-gl.them small { align-self: center; margin: 0; font-size: 12px; padding: 1px 6px; animation: none; }
+/* one-tip-v1 */
+.co-tips li.co-top { border-width: 2px; padding-top: 7px; padding-bottom: 7px; }
+.co-tips li.co-top b { font-size: 14px; }
+.co-one { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--acc); margin-bottom: 2px; }
+.co-more { margin-top: 6px; } .co-more > summary { cursor: pointer; font-size: 12px; color: var(--muted); font-weight: 700; padding: 2px 0; }
+.co-more > .co-tips { margin-top: 6px; }
