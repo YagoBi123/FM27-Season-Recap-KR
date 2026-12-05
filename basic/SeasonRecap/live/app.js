@@ -2346,6 +2346,14 @@
     return html;
   }
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-pdtab]') : null; if (b && state.player) { state.pdTab = b.getAttribute('data-pdtab'); try { openPlayer(state.player); } catch (er) { } } });
+  // num-label-v1 (6.0.1, idle QA: 팀 득점 1위 23골인데 머리에 '팀 내 평점 20위'가 크게): 평점 순위는 위쪽(5위까지)만 보여 주고,
+  // 아래쪽이면 그 선수가 팀에서 앞서는 숫자(득점 · 도움)를, 없으면 '시즌 평균 평점' 이라고만.
+  function pdRankLabel(players, p, rank) {
+    if (rank && rank <= 5) return '팀 내 평점 ' + rank + '위';
+    var by = function (k) { var L = players.filter(function (x) { return (+x[k] || 0) > 0; }).sort(function (a, b) { return (+b[k] || 0) - (+a[k] || 0); }); var i = L.indexOf(p); return i >= 0 && i < 3 ? i + 1 : 0; };
+    var g = by('goals'), a = by('assists');
+    return g ? '팀 득점 ' + g + '위 · 시즌 평균 평점' : a ? '팀 도움 ' + a + '위 · 시즌 평균 평점' : '시즌 평균 평점';
+  }
   function openPlayer(name) {
     var d = state.data, players = d.squad || [], p = players.filter(function (x) { return x.name === name; })[0];
     if (!p) return;
@@ -2357,7 +2365,7 @@
     function cell(label, value) { return '<div><span>' + label + '</span><b>' + value + '</b></div>'; }
     var html = '<button class="ghost close" id="drawerClose" type="button" aria-label="닫기">✕</button>'
       + '<div class="pd-head">' + faceHtml(p.id, p.name, 'pd-face', 'me') + '<div><h2>' + esc(p.name) + '</h2><p>' + [p.number != null ? '#' + p.number : '', p.pos || '', p.age ? p.age + '세' : ''].filter(Boolean).map(esc).join(' · ')
-      + (p.injured ? ' <span class="tag inj">부상</span>' : '') + '</p></div><div class="pd-rt">' + rtChip(p.rating, true) + '<span>' + (rank ? '팀 내 평점 ' + rank + '위' : '평균 평점') + '</span></div></div>';
+      + (p.injured ? ' <span class="tag inj">부상</span>' : '') + '</p></div><div class="pd-rt">' + rtChip(p.rating, true) + '<span>' + pdRankLabel(players, p, rank) + '</span></div></div>';
     var sec = { profile: '', match: '', stats: '', career: '' };
     if (p.stats) sec.profile += '<div class="pd-sec"><h3>능력치 개요' + (p.card ? '<small>카드 OVR ' + p.card + '</small>' : '') + '</h3>' + radarSvg(p.stats, avg, p.keeper ? statNames.keeper : statNames.field)
       + '<div class="pd-legend"><span><i class="me"></i>' + esc(p.name) + '</span>' + (avg ? '<span><i class="avg"></i>팀 ' + (p.keeper ? '골키퍼' : '필드 선수') + ' 평균</span>' : '') + '</div></div>';
@@ -17716,13 +17724,13 @@
   }
   function bxiData(d, recs, minShare, usePick) {
     var by = {}, sq = {}; (d.squad || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
-    recs.forEach(function (r) { var T = []; try { T = mrTable(d, r); } catch (e) { } T.forEach(function (e) { var k = cleanName(e.m.name), b = by[k] = by[k] || { k: k, p: e.q, n: 0, ys: 0, fmN: 0, fm: 0, roles: {}, poss: {} }; b.n++; b.ys += e.s; if (e.m.rating) { b.fmN++; b.fm += +e.m.rating; } b.roles[e.role] = (b.roles[e.role] || 0) + 1; var rp = mcBitPos(e.m); if (rp) b.poss[rp] = (b.poss[rp] || 0) + 1; }); });
+    recs.forEach(function (r) { var T = []; try { T = mrTable(d, r); } catch (e) { } T.forEach(function (e) { var k = cleanName(e.m.name), b = by[k] = by[k] || { k: k, p: e.q, n: 0, ys: 0, fmN: 0, fm: 0, roles: {}, poss: {}, g: 0, a: 0 }; b.n++; b.ys += e.s; b.g += +e.m.goals || 0; b.a += +e.m.assists || 0; if (e.m.rating) { b.fmN++; b.fm += +e.m.rating; } b.roles[e.role] = (b.roles[e.role] || 0) + 1; var rp = mcBitPos(e.m); if (rp) b.poss[rp] = (b.poss[rp] || 0) + 1; }); });
     var need = Math.max(1, Math.round(recs.length * (minShare || 0.4)));
     var top = function (o) { return Object.keys(o).sort(function (x, y) { return o[y] - o[x]; })[0] || null; };
     var L = Object.keys(by).map(function (k) { var b = by[k]; b.role = top(b.roles); b.pos = top(b.poss); if (b.pos && MR_ROLE[b.pos] !== b.role) b.pos = Object.keys(b.poss).filter(function (q) { return MR_ROLE[q] === b.role; }).sort(function (x, y) { return b.poss[y] - b.poss[x]; })[0] || null; b.ysA = b.ys / b.n; b.fmA = b.fmN ? b.fm / b.fmN : null; return b; }).filter(function (b) { return b.n >= need && sq[b.k]; });
     if (L.length < 11) return null;
     var M = mainSlots(d, usePick, usePick === true ? null : recs); if (!M) return null;   // the dashboard XI (usePick true) is the season: shape from the season count
-    return { fm: xiSideFix(d, xiFill(M.slots, L, 'fmA')), ys: xiSideFix(d, xiFill(M.slots, L, 'ysA')), formation: formLabel(M.name, M.slots), games: recs.length };
+    return { fm: xiSideFix(d, xiFill(M.slots, L, 'fmA')), ys: xiSideFix(d, xiFill(M.slots, L, 'ysA')), formation: formLabel(M.name, M.slots), games: recs.length, per: usePick === 'month' };   // num-label-v1: 월간 보고 = 그 달 골 · 도움
   }
   // Match records only say "CB", not which side, so two centre-backs land by rating. When the current tactic shows
   // where a picked player actually lines up (DCL vs DCR), swap them inside slots of the same position to match.
@@ -17816,8 +17824,9 @@
         if (!s.b) { cells.push('<div class="mx-p empty"' + st + '><span class="mx-f"><em>?</em></span><span class="mx-t"><b>빈 자리</b><small><u>' + esc(pos) + '</u></small></span></div>'); return; }
         var b = s.b, v = b[key], diff = !inOther[b.k], star = v != null && v === best; if (diff) nDiff++;
         var ks = (xiKS(b.p, s.role)[0] || ''); MX_SHORT.forEach(function (m) { ks = ks.replace(m[0], m[1]); });
-        var g = +b.p.goals || 0, a = +b.p.assists || 0;
-        cells.push('<div class="mx-p' + (diff ? ' diff' : '') + (star ? ' star' : '') + '"' + st + ' data-pid="' + esc(b.p.name) + '" title="' + esc(cleanName(b.p.name) + ' · ' + b.n + '경기 · ' + g + '골 ' + a + '도움' + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + (b.ysA != null ? num(b.ysA, 2) : '–')) + '">'
+        // num-label-v1 (6.0.1, idle QA: '2월 베스트 11' 안 숫자가 시즌 누적 19골이라 헷갈림): 월간은 그 달 숫자, 마우스를 올리면 시즌 합계도
+        var g = B.per ? b.g : +b.p.goals || 0, a = B.per ? b.a : +b.p.assists || 0;
+        cells.push('<div class="mx-p' + (diff ? ' diff' : '') + (star ? ' star' : '') + '"' + st + ' data-pid="' + esc(b.p.name) + '" title="' + esc(cleanName(b.p.name) + ' · ' + (B.per ? '이달 ' : '') + b.n + '경기 · ' + g + '골 ' + a + '도움' + (B.per ? ' (시즌 ' + (+b.p.goals || 0) + '골 ' + (+b.p.assists || 0) + '도움)' : '') + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + (b.ysA != null ? num(b.ysA, 2) : '–')) + '">'
           + '<span class="mx-f">' + faceHtml(b.p.id, b.p.name, 'face', 'me') + (v != null ? '<i class="mx-r t-' + (star ? 'star' : xiTier(v)) + '">' + num(v, 1) + (star ? '★' : '') + '</i>' : '') + '</span>'
           + '<span class="mx-t"><b>' + (b.p.number != null ? '<u>' + b.p.number + '</u>' : '') + esc(lastName(cleanName(b.p.name))) + '</b>'
           + '<small><u>' + esc(pos) + '</u>' + (ks ? '<span>' + esc(ks) + '</span>' : '') + '</small>'
