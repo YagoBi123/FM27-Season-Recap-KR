@@ -28,7 +28,7 @@
   function mcl(d) { try { return Y.mcStore(d).list || []; } catch (e) { return []; } }
   function legends(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
-  function isLeague(m) { return m.league === true || (m.league !== false && /리그|league|division|championship|premier/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
+  function isLeague(m) { return m.league === true || m.lg === true || (m.league !== false && m.lg !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
   function note(ic, t, s, go) { try { if (Y.onNote) Y.onNote(ic, t, s, go || ''); } catch (e) { } }
   function dt(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : NaN; }
   function mon(s) { return +String(s || '').slice(5, 7) || 0; }
@@ -73,7 +73,15 @@
     '.tz-ch{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--hair);font-size:13px;color:var(--muted);line-height:1.45}.tz-ch b{color:var(--ink);font-size:12px}.tz-ch i{font-style:normal;color:var(--warn);font-weight:800}',
     '.tz-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;width:100%;text-align:left;padding:8px 10px;margin-bottom:5px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:13px;align-items:center}',
     '.tz-pick small{display:block;color:var(--faint);font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tz-pick.on{border-color:var(--acc);background:rgba(var(--acc-rgb),.07)}.tz-pick:hover{border-color:rgba(var(--acc-rgb),.6)}',
-    '.tz-empty{color:var(--faint);font-size:13px;padding:4px 0}'
+    '.tz-empty{color:var(--faint);font-size:13px;padding:4px 0}',
+    '.tz-trad{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.tz-trad.tz-only{margin-top:0;padding-top:0;border-top:0}.tz-today{margin:0 0 6px;padding:7px 10px;border-radius:8px;background:rgba(var(--acc-rgb),.10);font-size:13px}',
+    '.tz-trow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--hair);font-size:13.5px}.tz-trow.on .tz-tn{color:var(--acc-t,var(--acc))}',
+    '.tz-tn{font-weight:700;min-width:0}.tz-tn small{display:block;font-weight:400;color:var(--faint);font-size:12px;margin-top:1px}',
+    '.tz-yrs{display:flex;gap:5px;flex-wrap:wrap;min-width:0}.tz-yr{display:inline-block;min-width:50px;text-align:center;padding:2px 5px 3px;border-radius:6px;background:var(--soft);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}',
+    '.tz-yr b{display:block;font-size:13px;color:var(--ink)}.tz-yr.W{box-shadow:inset 0 -3px 0 var(--win)}.tz-yr.D{box-shadow:inset 0 -3px 0 var(--draw,#6e7787)}.tz-yr.L{box-shadow:inset 0 -3px 0 var(--loss)}',
+    '.tz-yr.now{background:transparent;border:1px dashed var(--acc)}.tz-yr.now b{color:var(--acc-t,var(--acc))}',
+    '.tz-st{font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;white-space:nowrap;background:var(--soft);color:var(--muted)}.tz-st.good{color:var(--ok);background:rgba(34,197,94,.12)}.tz-st.bad{color:var(--bad);background:rgba(239,68,68,.12)}.tz-st.seed{color:var(--ink);font-weight:700}',
+    '@container (max-width:560px){.tz-trow{grid-template-columns:1fr auto}.tz-yrs{grid-column:1/-1;grid-row:2}}'
   ].join('');
   function css() { if (document.getElementById('tz-css')) return; var s = document.createElement('style'); s.id = 'tz-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -121,15 +129,19 @@
   // the rivalry thread's shared lookup (app.js, no load): 'area' alone is not a rival
   function rivTag(d, opp) { try { var r = Y.rivalOf ? Y.rivalOf(d, opp) : null; return r && r.tier && r.tier !== 'area' ? ' · ' + esc(r.name || '라이벌전') : ''; } catch (e) { return ''; } }
   function jinxCard(d) {
-    var g = (d.next || [])[0]; if (!g) return '';
+    var g = (d.next || [])[0], TR = '';
+    try { TR = tradHtml(d, g); } catch (e) { TR = ''; }
+    if (!g) return TR ? fold('jinx', 'tz-jinx', '<span class="tz-k">Days</span><span class="tz-h">📅 달력 전통</span><span class="tz-s">시즌을 넘는 같은 날의 기록</span>', TR) : '';
     var J = jinxList(d, g), H = habit(d), S = store(d), broke = (S.jx.broke || []).slice(-3).reverse();
-    if (!J.length && !H && !broke.length) return '';
+    if (!J.length && !H && !broke.length && !TR) return '';
     var top = J[0], head = top ? (top.txt ? top.t + ' ' + top.txt.split(' · ')[0] : top.t + ' <em class="' + (top.r.bad ? '' : 'g') + '">' + runTxt(top.r) + '</em>') : '';
-    var sum = '<span class="tz-k">Jinx</span><span class="tz-h">' + (top ? head + (top.r.bad ? ' · 오늘 끊을까?' : ' · 이어 갈까?') : '깨진 저주 ' + broke.length + '개') + '</span><span class="tz-s">다음 경기 ' + esc(g.opp) + (g.home ? ' (홈)' : ' (원정)') + rivTag(d, g.opp) + '</span>';
+    var tt = top ? null : tradToday(d, g);
+    var sum = '<span class="tz-k">Jinx</span><span class="tz-h">' + (top ? head + (top.r.bad ? ' · 오늘 끊을까?' : ' · 이어 갈까?') : tt ? '📅 ' + esc(tt.t) + ' ' + esc(tt.txt) + (tt.bad ? ' · 오늘 끊을까?' : ' · 이어 갈까?') : broke.length ? '깨진 저주 ' + broke.length + '개' : '📅 달력 전통') + '</span><span class="tz-s">다음 경기 ' + esc(g.opp) + (g.home ? ' (홈)' : ' (원정)') + rivTag(d, g.opp) + '</span>';
     var rows = J.slice(0, 4).map(function (j) { return '<div class="tz-row"><span>' + (j.id === 'ven' || j.id === 'opp' ? logo(d, g.opp) : '') + esc(j.t) + ' <b class="' + (j.r.bad ? 'b' : 'g') + '">' + (j.txt ? esc(j.txt.split(' · ')[0]) : runTxt(j.r)) + '</b><small>' + (j.txt ? esc(j.txt.split(' · ')[1] || '') : String(j.since).slice(0, 4) + '년 ' + mon(j.since) + '월부터') + '</small></span>' + dots(j.seq) + '</div>'; }).join('');
     if (H) rows += '<div class="tz-row"><span>먼저 넣고 못 이긴 경기 <b class="b">' + H.n + '번</b><small>이번 시즌 앞서간 ' + H.of + '경기 중 · 끝까지 집중</small></span><span class="tz-s">버릇</span></div>';
     var right = broke.length ? '<p class="tz-sub">깨진 저주</p>' + broke.map(function (b) { return '<div class="tz-paper"><small>THE YAGOBI POST · ' + esc(String(b.date).slice(0, 10)) + '</small><b>' + esc(b.head) + '</b><span>' + esc(b.sub) + '</span></div>'; }).join('') : '<p class="tz-sub">깨는 날</p><p class="tz-empty">나쁜 징크스를 끊으면 그날 신문 1면이 여기에 남아요.</p>';
-    return fold('jinx', 'tz-jinx', sum, '<div class="tz-cols"><div>' + (rows || '<p class="tz-empty">이 상대와는 아직 이어진 흐름이 없어요.</p>') + '</div><div>' + right + '</div></div><p class="tz-note">야고비가 본 경기 기록으로 찾은 흐름이에요. 친선 경기는 빼요.</p>');
+    var cols = rows || broke.length || !TR ? '<div class="tz-cols"><div>' + (rows || '<p class="tz-empty">이 상대와는 아직 이어진 흐름이 없어요.</p>') + '</div><div>' + right + '</div></div>' : '';   // only the traditions: no empty half
+    return fold('jinx', 'tz-jinx', sum, cols + (cols ? TR : TR.replace('class="tz-trad"', 'class="tz-trad tz-only"')) + '<p class="tz-note">야고비가 본 경기 기록으로 찾은 흐름이에요. 친선 경기는 빼요.</p>');
   }
   // after a result: did a run end? (the log before that match vs the match itself)
   function jinxTick(d, S) {
@@ -144,6 +156,75 @@
     if (S.jx.broke.length > 12) S.jx.broke = S.jx.broke.slice(-12);
   }
   function jinxNews(d) { var g = (d.next || [])[0]; if (!g) return ''; var top = jinxList(d, g)[0]; if (!top || !top.r.bad || top.id === 'mo' || top.id === 'wd') return ''; return '<button type="button" data-v6tab="matches">⚑ 징크스 · ' + esc(top.t + ' ' + runTxt(top.r)) + '</button>'; }
+
+  // ══ 📅 달력 전통 (재미 3탄 #9, jacob 12-05 "다듬어서 완벽하게") ══════════════
+  // Not who/where (that is the jinx) but WHEN: the season opener, Boxing Day, the last league day, each cup's first tie,
+  // the season's first rival game. One result a season, laid side by side across seasons. Two in a row = a tradition,
+  // one = 🌱 seed. Only seasons 야고비 saw (FM's past records have no dated results). Worked out from the match log only.
+  function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
+  function isCup(m) { return !isLg(m) && !isFriendly(m.comp) && !/플레이오프|play-?off|슈퍼|super|커뮤니티|community/i.test(String(m.comp || '')) && /컵|cup|trophy|챔피언스|유로파|컨퍼런스|리베르타|아시안/i.test(String(m.comp || '')); }
+  function sShort(s) { var m = /^(\d{4})\D?(\d{2,4})?/.exec(String(s || '')); return m ? (m[2] ? m[1].slice(2) + '/' + String(m[2]).slice(-2) : m[1]) : String(s || ''); }
+  function md(s) { return String(s || '').slice(5, 10); }
+  function isRival(d, opp) { try { var r = Y.rivalOf ? Y.rivalOf(d, opp) : null; return !!(r && r.tier && r.tier !== 'area'); } catch (e) { return false; } }
+  function seasonDone(d, s) { return s < String(d.season || '') || (s === d.season && !!d.seasonComplete); }
+  // the last league game of our season? (our row has played every game but one)
+  function lastLeagueNext(d, g) { if (!g || !isLg(g)) return false; var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0]; if (!me || T.length < 4) return false; var pl = me.played != null ? +me.played : (+me.w || 0) + (+me.d || 0) + (+me.l || 0); return pl > 0 && pl === (T.length - 1) * 2 - 1; }
+  var TRD = [
+    ['open', '개막전', '리그 첫 경기'], ['box', '박싱데이', '12월 26일 무렵 경기'], ['last', '시즌 최종전', '리그 마지막 경기'],
+    ['derby', '시즌 첫 라이벌전', '그 시즌 라이벌과 첫 경기'], ['cup', '', '그 시즌 첫 경기']
+  ];
+  function tradOf(d, g) {
+    var L = mlog(d).filter(function (m) { return !isFriendly(m.comp) && m.season && m.res; }); if (!L.length) return [];
+    var bySea = {}; L.forEach(function (m) { (bySea[m.season] = bySea[m.season] || []).push(m); });
+    var seas = Object.keys(bySea).sort(), cur = String(d.season || ''), out = [];
+    var pick = {
+      open: function (A) { return A.filter(isLg)[0]; },
+      box: function (A) { return A.filter(function (m) { var x = md(m.date); return x >= '12-26' && x <= '12-28'; })[0]; },
+      last: function (A, s) { if (!seasonDone(d, s)) return null; var l = A.filter(isLg); return l[l.length - 1]; },
+      derby: function (A) { return A.filter(function (m) { return isRival(d, m.opp); })[0]; }
+    };
+    var cupNames = {}; L.forEach(function (m) { if (isCup(m)) cupNames[m.comp] = (cupNames[m.comp] || 0) + 1; });
+    var cups = Object.keys(cupNames).sort(function (a, b) { return cupNames[b] - cupNames[a]; }).slice(0, 2);
+    var today = function (id, comp) {
+      if (!g || !g.date) return false; var A = bySea[cur] || [];
+      if (id === 'open') return isLg(g) && !A.some(isLg);
+      if (id === 'box') { var x = md(g.date); return x >= '12-26' && x <= '12-28' && !A.some(function (m) { var y = md(m.date); return y >= '12-26' && y <= '12-28'; }); }
+      if (id === 'last') return lastLeagueNext(d, g);
+      if (id === 'derby') return isRival(d, g.opp) && !A.some(function (m) { return isRival(d, m.opp); });
+      if (id === 'cup') return g.comp === comp && !A.some(function (m) { return m.comp === comp; });
+      return false;
+    };
+    var make = function (id, name, sub, fn, comp) {
+      var hits = seas.map(function (s) { var m = fn(bySea[s], s); return m ? { s: s, m: m } : null; }).filter(Boolean);
+      var td = today(id, comp); if (!hits.length && !td) return;
+      var res = hits.map(function (h) { return h.m.res; }), n = { win: 0, unb: 0, wl: 0, loss: 0 }, st = {};
+      res.slice().reverse().forEach(function (r) {
+        if (!st.win) { if (r === 'W') n.win++; else st.win = 1; } if (!st.unb) { if (r !== 'L') n.unb++; else st.unb = 1; }
+        if (!st.wl) { if (r !== 'W') n.wl++; else st.wl = 1; } if (!st.loss) { if (r === 'L') n.loss++; else st.loss = 1; }
+      });
+      var k = n.win >= 2 ? 'win' : n.loss >= 2 ? 'loss' : n.unb >= 2 && n.unb >= n.wl ? 'unb' : n.wl >= 2 ? 'wl' : null, cnt = k ? n[k] : 0;
+      var bad = k === 'loss' || k === 'wl', state = k ? (bad ? 'bad' : 'good') : hits.length === 1 ? 'seed' : 'none';
+      var txt = k === 'win' ? cnt + '년 연속 승' : k === 'unb' ? '무패 ' + cnt + '년째' : k === 'wl' ? cnt + '년 무승' : k === 'loss' ? cnt + '년 연속 패' : hits.length === 1 ? '🌱 씨앗 1년' : '전통 없음';
+      var w = (k ? cnt * (bad ? 1.2 : 1) : 0) + (td ? 3 : 0);
+      out.push({ id: id + (comp ? ':' + comp : ''), t: name, sub: sub, hits: hits.slice(-5), state: state, txt: txt, n: cnt, k: k, bad: bad, today: td, w: w });
+    };
+    TRD.forEach(function (t) { if (t[0] === 'cup') cups.forEach(function (c) { make('cup', c + ' 첫 경기', t[2], function (A) { return A.filter(function (m) { return m.comp === c; })[0]; }, c); }); else make(t[0], t[1], t[2], pick[t[0]]); });
+    if (g && isCup(g) && cups.indexOf(g.comp) < 0 && today('cup', g.comp)) out.push({ id: 'cup:' + g.comp, t: g.comp + ' 첫 경기', sub: '그 시즌 첫 경기', hits: [], state: 'none', txt: '첫 기록', n: 0, k: null, bad: false, today: true, w: 2 });
+    return out.sort(function (a, b) { return b.w - a.w; });
+  }
+  // one short line for "오늘" (news, the story line): only a real tradition (two seasons or more) that today's game carries
+  function tradToday(d, g) { var t = tradOf(d, g || (d.next || [])[0]).filter(function (x) { return x.today && x.k; })[0]; return t || null; }
+  function tradHtml(d, g) {
+    var T = tradOf(d, g); if (!T.length) return '';
+    var rows = T.slice(0, 5).map(function (t) {
+      var chips = t.hits.map(function (h) { var m = h.m; return '<span class="tz-yr ' + m.res + '" title="' + esc(m.date + ' · ' + m.opp + (m.home ? ' (홈) ' : ' (원정) ') + m.gf + '-' + m.ga) + '">' + esc(sShort(h.s)) + '<b>' + m.gf + '-' + m.ga + '</b></span>'; }).join('');
+      if (t.today) chips += '<span class="tz-yr now">' + esc(sShort(d.season)) + '<b>오늘</b></span>';
+      return '<div class="tz-trow' + (t.today ? ' on' : '') + '"><span class="tz-tn">' + esc(t.t) + '<small>' + esc(t.sub) + '</small></span><span class="tz-yrs">' + chips + '</span><span class="tz-st ' + t.state + '">' + esc(t.txt) + '</span></div>';
+    }).join('');
+    var td = T.filter(function (t) { return t.today; })[0], head = '';
+    if (td) head = '<p class="tz-today">📅 <b>' + (td.k ? '오늘은 ' + esc(td.t) + ', ' + esc(td.txt) + (td.bad ? '를 끊을 날' : '가 걸렸어요') : td.state === 'seed' ? '오늘 ' + esc(td.t) + ': 이기면 ‘' + esc(td.t) + ' 승리’ 전통이 시작돼요' : '오늘 ' + esc(td.t) + ': 첫 기록이 남아요') + '</b></p>';
+    return '<div class="tz-trad"><p class="tz-sub">📅 달력 전통</p>' + head + rows + '<p class="tz-note">시즌마다 같은 날의 결과를 이어 붙였어요. 2년 이어지면 전통, 1년은 🌱 씨앗 · 야고비가 본 시즌만 (FM 과거 기록엔 날짜별 결과가 없어요)</p></div>';
+  }
 
   // ══ ▲ 2. 기록 추격전 ═════════════════════════════════════
   // Records of this save as 야고비 saw them (ledger seasons + match log). A record counts only from finished seasons;
@@ -315,9 +396,14 @@
     chase: wrap(mm('chase', chaseCard)),
     arcs: wrap(function (d) { return arcCard(d); }),
     // 야고비 6 오늘 홈 '놀이터 소식' 줄 (mod-rooms news() calls this): short buttons only
-    newsItems: function (d) { if (!d) return []; try { tick(d); } catch (e) { } var out = []; try { var j = jinxNews(d); if (j) out.push(j); } catch (e) { } try { var c = chaseNews(d); if (c) out.push(c); } catch (e) { } return out; },
+    newsItems: function (d) {
+      if (!d) return []; try { tick(d); } catch (e) { }
+      // 재미 3탄: the story director folds the jinx / record / tradition lines into one '오늘의 줄거리' button
+      var P = Y.mods.plot; if (P && P.newsItem) { var one = ''; try { one = P.newsItem(d); } catch (e) { } if (one) return [one]; } else if (Y.loadMod && !(Y.matchOn && Y.matchOn())) { try { Y.loadMod('plot'); } catch (e) { } }
+      var out = []; try { var j = jinxNews(d); if (j) out.push(j); } catch (e) { } try { var c = chaseNews(d); if (c) out.push(c); } catch (e) { } return out; },
     // for the newspaper, 비서 and fan chat to quote (later): this season's player stories
     arcsOf: function (d) { try { return arcsOf(d).map(function (a) { return { name: cn(a.p.name), id: a.p.id, tag: ARC[a.kind][0], kind: a.kind, why: a.why }; }); } catch (e) { return []; } },
+    tradOf: function (d, g) { try { return tradOf(d, g || (d.next || [])[0]).map(function (t) { return { id: t.id, t: t.t, txt: t.txt, state: t.state, n: t.n, bad: t.bad, today: t.today, seasons: t.hits.length }; }); } catch (e) { return []; } },
     jinxOf: function (d, g) { try { return jinxList(d, g || (d.next || [])[0]).map(function (j) { return { t: j.t, run: j.txt || runTxt(j.r), bad: !!j.r.bad }; }); } catch (e) { return []; } },
     _: { chases: chases, jinxList: jinxList, arcsOf: arcsOf }
   };

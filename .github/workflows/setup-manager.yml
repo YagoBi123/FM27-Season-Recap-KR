@@ -1,6 +1,8 @@
 # 야고비 설치·관리 (Yagobi-Setup.exe) check: unit tests, a test install into a stand-in FM27 folder,
-# an uninstall, and pictures of every screen. Pictures and logs are committed to dev/installer-ci on the
-# same branch (the cloud sessions that work on it cannot download Actions artifacts).
+# an uninstall, and pictures of every screen. Pictures and logs go to the separate 'ci-results' branch,
+# folder installer-ci/<branch name with / as _> (the cloud sessions cannot download Actions artifacts).
+# ci-push-v1 (jacob 12-05 "메일 끄기"): never pushed onto the work/PR branch, which emailed on every run.
+# Read: git fetch origin ci-results && git show origin/ci-results:installer-ci/<branch>/checks.txt
 name: 설치 프로그램 확인
 
 on:
@@ -11,6 +13,10 @@ on:
       - 'setup/YagobiManager.Tests/**'
       - 'basic/SeasonRecap/install.ps1'
       - 'ai/SeasonRecapAI/install.ps1'
+      - 'basic/SeasonRecap/uninstall.ps1'
+      - 'ai/SeasonRecapAI/uninstall.ps1'
+      - 'basic/SeasonRecap/src/Yagobi/**'
+      - 'ai/SeasonRecapAI/src/Yagobi/**'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -111,34 +117,231 @@ jobs:
           $hist = Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8
           Check 'history has 4 installs' ($hist.Count -eq 4)
 
-          # Uninstall (quiet), from the installed copy like Apps & Features does.
-          $u = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet') -Wait -PassThru
-          Start-Sleep -Seconds 5
-          Check 'uninstall exit code 0' ($u.ExitCode -eq 0)
-          Check 'plugin removed' (-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR')))
-          Check 'AI plugin folder removed' (-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapAI')))
-          Check 'BepInEx kept' (Test-Path (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll'))
-          Check 'other mod kept' (Test-Path (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll'))
-          Check 'program folder removed' (-not (Test-Path (Join-Path $app 'Yagobi.exe')))
-          Check 'Apps & Features entry removed' (-not (Test-Path $key))
-          Check 'start menu removed' (-not (Test-Path $start))
-          Check 'settings kept (프로그램만 지우기)' (Test-Path (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt'))
+          # auto-update-v1: the hidden update (Yagobi-Setup --auto), started by Yagobi.exe when FM27 is closed.
+          $plug = Join-Path $game 'BepInEx/plugins/SeasonRecapKR'
+          $core = (Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash
+          $other = (Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash
+          'keep me' | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg')
+          $last = Join-Path $env:LOCALAPPDATA 'Yagobi/update/last.txt'
+          function Auto([string[]] $more) { $a = @('--auto', '--edition', 'basic', '--no-reopen', '--game', "`"$game`"") + $more; $x = Start-Process out/test/Yagobi-Setup.exe -ArgumentList $a -Wait -PassThru; return $x.ExitCode }
+          # (a) FM27 running: nothing is touched, exit 2
+          Copy-Item (Join-Path $env:WINDIR 'System32/PING.EXE') (Join-Path $game 'fm.exe') -Force
+          $fm = Start-Process (Join-Path $game 'fm.exe') -ArgumentList @('-n', '120', '127.0.0.1') -WindowStyle Hidden -PassThru
+          Start-Sleep -Seconds 1
+          'OLD stand-in' | Set-Content (Join-Path $plug 'SeasonRecapKR.dll') -Encoding ASCII
+          $c = Auto @()
+          Check 'auto: FM27 running → exit 2' ($c -eq 2)
+          Check 'auto: FM27 running → mod untouched' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'OLD stand-in')
+          Stop-Process -Id $fm.Id -Force; Start-Sleep -Seconds 1
+          # (b) a failing update puts every replaced file back
+          'old marker' | Set-Content (Join-Path $plug 'old-marker.txt')
+          'old app marker' | Set-Content (Join-Path $app 'old-marker.txt')
+          $c = Auto @('--auto-fail-test')
+          Get-Content $last
+          Check 'auto fail: exit 4 (rolled back)' ($c -eq 4)
+          Check 'auto fail: old mod DLL back' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'OLD stand-in')
+          Check 'auto fail: old files kept' ((Test-Path (Join-Path $plug 'old-marker.txt')) -and (Test-Path (Join-Path $app 'old-marker.txt')))
+          Check 'auto fail: last.txt rolledback, fails=1' (((Get-Content $last) -contains 'result=rolledback') -and ((Get-Content $last) -contains 'fails=1'))
+          Check 'auto fail: history says 되돌림' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '되돌림')
+          Check 'auto fail: copy cleaned up' (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Yagobi/update/rollback')))
+          # (c) the update itself
+          $c = Auto @()
+          Get-Content $last
+          Check 'auto: exit 0' ($c -eq 0)
+          Check 'auto: new mod DLL in place' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'test stand-in')
+          Check 'auto: Yagobi.exe in place' (Test-Path (Join-Path $app 'Yagobi.exe'))
+          Check 'auto: last.txt ok, fails=0' (((Get-Content $last) -contains 'result=ok') -and ((Get-Content $last) -contains 'fails=0'))
+          Check 'auto: BepInEx untouched' ((Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash -eq $core)
+          Check 'auto: other mod untouched' ((Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash -eq $other)
+          Check 'auto: mod settings kept' ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me')
+          Check 'auto: history says 자동 업데이트' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '자동 업데이트')
+          'x' | Set-Content (Join-Path $game 'fm.exe')   # the stand-in game file again (the uninstall looks for it)
+          $auto = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Yagobi/update') -Filter 'auto-*.log' | Sort-Object LastWriteTime | Select-Object -Last 2
+          $auto | ForEach-Object { Copy-Item $_.FullName (Join-Path $ci ('auto-update-' + $_.Name)) }
+          # (d) Yagobi.exe's side: GitHub's answer read, the real newest setup downloaded in the background and checked (size + SHA-256)
+          $y = Start-Process (Join-Path $app 'Yagobi.exe') -ArgumentList @('--autoupdate-selftest', "`"$ci/yagobi-autoupdate.txt`"") -Wait -PassThru
+          Get-Content "$ci/yagobi-autoupdate.txt"
+          Check 'Yagobi.exe: update found + setup downloaded + SHA-256 ok' ($y.ExitCode -eq 0)
+
+          # del-v2: seed a fake 야고비 file in every place it writes, so both delete modes are proven with real files.
+          $docs = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Sports Interactive/Football Manager 27'
+          $yag = Join-Path $env:LOCALAPPDATA 'Yagobi'
+          $ls = Join-Path $yag 'WebView2/EBWebView/Default/Local Storage/leveldb'
+          $idb = Join-Path $yag 'WebView2/EBWebView/Default/IndexedDB/https_yagobi.local_0.indexeddb.leveldb'
+          New-Item -ItemType Directory -Force (Join-Path $docs 'games') | Out-Null
+          'save' | Set-Content (Join-Path $docs 'games/My Career.fm')
+          New-Item -ItemType Directory -Force (Join-Path $docs 'graphics/logos/clubs') | Out-Null
+          'x' | Set-Content (Join-Path $docs 'graphics/logos/clubs/1.png')
+          function Seed {
+            foreach ($d in @($ls, $idb, (Join-Path $yag 'WebView2/EBWebView/Default/Cache'), (Join-Path $yag 'logs'), (Join-Path $yag '야고비 백업'),
+                              (Join-Path $game 'BepInEx/SeasonRecap-logs'), (Join-Path $game 'BepInEx/cache'), (Join-Path $docs 'SeasonReviews-KO'), (Join-Path $docs '야고비 백업'),
+                              (Join-Path $env:TEMP 'yagobi-setup-ci'), (Join-Path $env:LOCALAPPDATA 'SeasonRecapKR'), (Join-Path $env:LOCALAPPDATA 'FM27-SeasonRecap'))) { New-Item -ItemType Directory -Force $d | Out-Null }
+            'coins=1234' | Set-Content (Join-Path $ls '000003.log')
+            'cards' | Set-Content (Join-Path $idb '000003.log')
+            'cache' | Set-Content (Join-Path $yag 'WebView2/EBWebView/Default/Cache/data_0')
+            'log' | Set-Content (Join-Path $yag 'logs/Yagobi.log')
+            'backup' | Set-Content (Join-Path $yag '야고비 백업/records.json')
+            'k=v' | Set-Content (Join-Path $yag 'Yagobi-settings.json')
+            'cfg' | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg')
+            '{}' | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')
+            'cfg' | Set-Content (Join-Path $game 'BepInEx/config/OtherMod.cfg')
+            'log' | Set-Content (Join-Path $game 'BepInEx/SeasonRecap-logs/events.log')
+            'x' | Set-Content (Join-Path $game 'BepInEx/cache/yagobi-open.cmd')
+            'r' | Set-Content (Join-Path $docs 'SeasonReviews-KO/2027.html')
+            'b' | Set-Content (Join-Path $docs '야고비 백업/coins.json')
+            'x' | Set-Content (Join-Path $env:TEMP 'yagobi-setup-ci/part.zip')
+            'x' | Set-Content (Join-Path $env:TEMP 'yagobi-5.25.2.zip')
+            'x' | Set-Content (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Yagobi.lnk')
+            'x' | Set-Content (Join-Path $env:LOCALAPPDATA 'FM27-SeasonRecap/tool.txt')
+          }
+          # What must always stay: FM, saves, BepInEx, other mods, logo packs.
+          function Untouched([string] $mode) {
+            Check "${mode}: BepInEx kept" (Test-Path (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll'))
+            Check "${mode}: winhttp.dll kept" (Test-Path (Join-Path $game 'winhttp.dll'))
+            Check "${mode}: other mod kept" (Test-Path (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll'))
+            Check "${mode}: other mod config kept" (Test-Path (Join-Path $game 'BepInEx/config/OtherMod.cfg'))
+            Check "${mode}: FM save kept" (Test-Path (Join-Path $docs 'games/My Career.fm'))
+            Check "${mode}: logo pack kept" (Test-Path (Join-Path $docs 'graphics/logos/clubs/1.png'))
+            Check "${mode}: FM27 kept" (Test-Path (Join-Path $game 'fm.exe'))
+          }
+          # Independent scan (not the program's own list): every 야고비 file still on this PC, minus what the mode keeps.
+          function Scan([bool] $keep) {
+            $found = [System.Collections.Generic.List[string]]::new()
+            $roots = @($app, $start, (Join-Path $game 'BepInEx/plugins/SeasonRecapKR'), (Join-Path $game 'BepInEx/plugins/SeasonRecapAI'),
+                       (Join-Path $game 'BepInEx/SeasonRecap-logs'), (Join-Path $game 'BepInEx/Yagobi-update'), (Join-Path $game 'BepInEx/SeasonReview'),
+                       (Join-Path $env:LOCALAPPDATA 'SeasonRecapKR'), (Join-Path $env:LOCALAPPDATA 'FM27-SeasonRecap'), (Join-Path $env:TEMP 'yagobi-setup-ci'))
+            if (-not $keep) { $roots += @($yag, (Join-Path $docs 'SeasonReviews-KO'), (Join-Path $docs '야고비 백업')) }
+            foreach ($r in $roots) { if (Test-Path $r) { $found.Add($r); Get-ChildItem $r -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $found.Add($_.FullName) } } }
+            if ($keep -and (Test-Path $yag)) {
+              $kept = @((Join-Path $yag 'WebView2\EBWebView\Default\Local Storage'), (Join-Path $yag 'WebView2\EBWebView\Default\IndexedDB'), (Join-Path $yag '야고비 백업'))
+              Get-ChildItem $yag -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $f = $_.FullName; -not ($kept | Where-Object { $f.StartsWith($_ + '\', 'OrdinalIgnoreCase') }) } | ForEach-Object { $found.Add($_.FullName) }
+            }
+            Get-ChildItem (Join-Path $game 'BepInEx/config') -Filter 'fm27.seasonrecap.ko*' -ErrorAction SilentlyContinue | Where-Object { -not ($keep -and $_.Extension -eq '.json') } | ForEach-Object { $found.Add($_.FullName) }
+            Get-ChildItem (Join-Path $game 'BepInEx/cache') -Filter 'yagobi-*' -ErrorAction SilentlyContinue | ForEach-Object { $found.Add($_.FullName) }
+            Get-ChildItem (Join-Path $game 'BepInEx/plugins') -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'SeasonRecapKR.dll*' -or $_.Name -like 'SeasonRecapAI.dll*' } | ForEach-Object { $found.Add($_.FullName) }
+            Get-ChildItem $env:TEMP -Filter 'yagobi-*.zip' -ErrorAction SilentlyContinue | ForEach-Object { $found.Add($_.FullName) }
+            foreach ($l in @('Yagobi.lnk', 'MOTTA Live.lnk', '야고비.lnk')) { $f = Join-Path ([Environment]::GetFolderPath('Desktop')) $l; if (Test-Path $f) { $found.Add($f) } }
+            if (Test-Path $key) { $found.Add($key) }
+            return ,$found
+          }
+          function ProgramLeftovers([string] $file) {
+            if (-not (Test-Path $file)) { return -1 }
+            $lines = Get-Content $file -Encoding UTF8; $i = [Array]::IndexOf($lines, '--- leftovers ---')
+            if ($i -lt 0) { return -1 }
+            return @($lines | Select-Object -Skip ($i + 1) | Where-Object { $_.Trim() }).Count
+          }
+
+          # ① 기록 남기고 지우기 (quiet default), from the installed copy like Apps & Features does.
+          Seed
+          $u = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet', '--report', "`"$ci\leftovers-keep.txt`"") -Wait -PassThru
+          Start-Sleep -Seconds 6
+          Check 'keep: uninstall exit code 0' ($u.ExitCode -eq 0)
+          Check 'keep: program says 0 leftovers' ((ProgramLeftovers "$ci\leftovers-keep.txt") -eq 0)
+          $scan = Scan $true
+          ("# independent scan after 기록 남기고 지우기: " + $scan.Count + " leftover(s)") | Add-Content "$ci\leftovers-keep.txt" -Encoding UTF8
+          $scan | Add-Content "$ci\leftovers-keep.txt" -Encoding UTF8
+          Check ('keep: independent scan finds 0 leftovers (' + $scan.Count + ')') ($scan.Count -eq 0)
+          Check 'keep: Y코인 (Local Storage) kept' (Test-Path (Join-Path $ls '000003.log'))
+          Check 'keep: cards (IndexedDB) kept' (Test-Path (Join-Path $idb '000003.log'))
+          Check 'keep: 야고비 백업 kept' ((Test-Path (Join-Path $yag '야고비 백업/records.json')) -and (Test-Path (Join-Path $docs '야고비 백업/coins.json')))
+          Check 'keep: season reports kept' (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html'))
+          Check 'keep: mod record book kept' (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json'))
+          Check 'keep: screen cache removed' (-not (Test-Path (Join-Path $yag 'WebView2/EBWebView/Default/Cache')))
+          Check 'keep: logs + setup history removed' (-not (Test-Path (Join-Path $yag 'logs')) -and -not (Test-Path (Join-Path $yag 'setup')))
+          Check 'keep: mod settings removed' (-not (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg')))
+          Check 'keep: plugin removed' (-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR')))
+          Check 'keep: program folder removed' (-not (Test-Path (Join-Path $app 'Yagobi.exe')))
+          Check 'keep: Apps & Features entry removed' (-not (Test-Path $key))
+          Check 'keep: start menu removed' (-not (Test-Path $start))
+          Check 'keep: desktop shortcut removed' (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Yagobi.lnk')))
+          Untouched 'keep'
+
+          # Reinstall: the kept records are still there to carry on from.
+          $p5 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/reinstall-output.txt"
+          Check 'reinstall exit code 0' ($p5.ExitCode -eq 0)
+          Check 'reinstall: Y코인 still there' (Test-Path (Join-Path $ls '000003.log'))
+          Check 'reinstall: plugin back' (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'))
+
+          # ② 싹 다 지우기 (--all): 0 files left.
+          Seed
+          $u2 = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet', '--all', '--report', "`"$ci\leftovers-all.txt`"") -Wait -PassThru
+          Start-Sleep -Seconds 6
+          Check 'all: uninstall exit code 0' ($u2.ExitCode -eq 0)
+          Check 'all: program says 0 leftovers' ((ProgramLeftovers "$ci\leftovers-all.txt") -eq 0)
+          $scan2 = Scan $false
+          ("# independent scan after 싹 다 지우기: " + $scan2.Count + " leftover(s)") | Add-Content "$ci\leftovers-all.txt" -Encoding UTF8
+          $scan2 | Add-Content "$ci\leftovers-all.txt" -Encoding UTF8
+          Check ('all: independent scan finds 0 leftovers (' + $scan2.Count + ')') ($scan2.Count -eq 0)
+          Check 'all: Y코인 · cards · 백업 · reports · record books gone' (-not (Test-Path $yag) -and -not (Test-Path (Join-Path $docs 'SeasonReviews-KO')) -and -not (Test-Path (Join-Path $docs '야고비 백업')) -and -not (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')))
+          Untouched 'all'
+
+          # zip-uninstall-v1: uninstall.ps1, what a ZIP install lists in Windows 설정 → 앱. Same two modes, same proof.
+          foreach ($mode in @('keep', 'all')) {
+            $pz = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/zip-$mode-install-output.txt"
+            Check "zip-${mode}: reinstall exit code 0" ($pz.ExitCode -eq 0)
+            Seed
+            $zargs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-Quiet', '-GameDir', "`"$game`"")
+            if ($mode -eq 'all') { $zargs += '-All' }
+            $uz = Start-Process powershell.exe -ArgumentList $zargs -Wait -PassThru -RedirectStandardOutput "$ci/zip-uninstall-$mode.txt"
+            $zscan = Scan ($mode -eq 'keep')
+            ("# independent scan after uninstall.ps1 ($mode): " + $zscan.Count + " leftover(s)") | Add-Content "$ci/zip-uninstall-$mode.txt" -Encoding UTF8
+            $zscan | Add-Content "$ci/zip-uninstall-$mode.txt" -Encoding UTF8
+            Check "zip-${mode}: uninstall.ps1 exit code 0" ($uz.ExitCode -eq 0)
+            Check ("zip-${mode}: independent scan finds 0 leftovers (" + $zscan.Count + ')') ($zscan.Count -eq 0)
+            if ($mode -eq 'keep') { Check 'zip-keep: Y코인 · cards · reports kept' ((Test-Path (Join-Path $ls '000003.log')) -and (Test-Path (Join-Path $idb '000003.log')) -and (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html'))) }
+            else { Check 'zip-all: records gone too' (-not (Test-Path $yag) -and -not (Test-Path (Join-Path $docs 'SeasonReviews-KO'))) }
+            Untouched "zip-$mode"
+          }
+
+          # zip-del-btn-v1: Yagobi.exe carries uninstall.ps1 (the delete button on a ZIP install) and the window it opens
+          # (-Keep, not -Quiet) asks only the y confirm.
+          $embedded = $null
+          # Yagobi.exe is .NET Framework 4.8, so Windows PowerShell (not pwsh) reads its resource.
+          $exePath = (Resolve-Path out/yagobi/Yagobi.exe).Path
+          $readRes = "`$a=[Reflection.Assembly]::LoadFile('$exePath'); `$r=`$a.GetManifestResourceStream('uninstall.ps1'); if(`$r){`$m=New-Object IO.MemoryStream; `$r.CopyTo(`$m); [IO.File]::WriteAllBytes('$ci\embedded-uninstall.ps1', `$m.ToArray())}"
+          try { powershell.exe -NoProfile -Command $readRes; if (Test-Path "$ci/embedded-uninstall.ps1") { $embedded = Get-Content "$ci/embedded-uninstall.ps1" -Raw -Encoding UTF8 } } catch { }
+          Check 'button: Yagobi.exe carries uninstall.ps1' ($embedded -and $embedded.Trim() -eq (Get-Content basic/SeasonRecap/uninstall.ps1 -Raw -Encoding UTF8).Trim())
+          $pz = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/btn-install-output.txt"
+          Seed
+          Set-Content "$ci/btn-answers.txt" -Value @('y', '') -Encoding ASCII
+          $ub = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-Keep', '-GameDir', "`"$game`"") -PassThru -RedirectStandardInput "$ci/btn-answers.txt" -RedirectStandardOutput "$ci/btn-uninstall-keep.txt"
+          if (-not $ub.WaitForExit(180000)) { $ub | Stop-Process -Force; Check 'button: -Keep window finished (no hang)' $false }
+          else {
+            $bscan = Scan $true
+            ("# independent scan after button -Keep: " + $bscan.Count + " leftover(s)") | Add-Content "$ci/btn-uninstall-keep.txt" -Encoding UTF8
+            Check 'button: -Keep asked only y and exit code 0' ($ub.ExitCode -eq 0)
+            Check ("button: independent scan finds 0 leftovers (" + $bscan.Count + ')') ($bscan.Count -eq 0)
+            Check 'button: Y코인 · cards · reports kept' ((Test-Path (Join-Path $ls '000003.log')) -and (Test-Path (Join-Path $idb '000003.log')) -and (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html')))
+            Untouched 'button'
+          }
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }
 
-      - name: 결과를 브랜치에 올리기
+      - name: 결과를 ci-results 브랜치에 올리기
         if: always()
         shell: pwsh
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898389+github-actions[bot]@users.noreply.github.com'
-          "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`ncommit: ${{ github.sha }}`ntime: $(Get-Date -Format o)" | Set-Content dev/installer-ci/run.txt
-          git add dev/installer-ci
-          git commit -m "installer CI results for ${{ github.sha }}" -q
+          $src = (Resolve-Path dev/installer-ci).Path
+          "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`nbranch: ${{ github.ref_name }}`ncommit: ${{ github.sha }}`ntime: $(Get-Date -Format o)" | Set-Content (Join-Path $src 'run.txt')
+          $name = '${{ github.ref_name }}' -replace '[^A-Za-z0-9._-]', '_'
+          $out = Join-Path $env:RUNNER_TEMP 'ci-out'
+          git fetch -q origin ci-results
+          if ($LASTEXITCODE -eq 0) { git worktree add -q --detach $out FETCH_HEAD }
+          else { git worktree add -q --detach $out HEAD; Push-Location $out; git checkout -q --orphan ci-results-new; git rm -rqf .; Pop-Location }
+          $dst = Join-Path $out "installer-ci/$name"
+          if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+          New-Item -ItemType Directory -Force $dst | Out-Null
+          Copy-Item (Join-Path $src '*') $dst -Recurse -Force
+          Push-Location $out
+          git add -A
+          git commit -qm "installer CI results: ${{ github.ref_name }} @ ${{ github.sha }}"
           for ($i = 0; $i -lt 4; $i++) {
-            git pull --rebase -q origin '${{ github.ref_name }}'
-            git push -q origin 'HEAD:${{ github.ref_name }}'
+            git push -q origin 'HEAD:refs/heads/ci-results'
             if ($LASTEXITCODE -eq 0) { break }
             Start-Sleep -Seconds (5 * ($i + 1))
+            git pull -q --rebase -X theirs origin ci-results
           }
+          Pop-Location

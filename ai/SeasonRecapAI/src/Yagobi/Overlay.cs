@@ -42,6 +42,10 @@ namespace Yagobi
         public event Action MoveDone;
         /// <summary>Alt + right click on the panel: the user wants the coach settings.</summary>
         public event Action SettingsWanted;
+        /// <summary>grip-v1 (jacob 12-05 "처음 쓰는 사람도 알기 쉽게"): the ✥ button on the fan chat was clicked: move every pop-up.</summary>
+        public event Action GripWanted;
+        // grip-v1: where the page drew the ✥ button (CSS px inside the window); the mouse over it takes the click, nothing else does.
+        private Rectangle _grip; private bool _gripHot;
 
         // Alt held over the panel: it takes the mouse so it can be dragged; otherwise clicks go to the game.
         private readonly Timer _altTimer = new Timer { Interval = 40 };
@@ -111,7 +115,7 @@ namespace Yagobi
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
-            if (!_shown || _moving) { if (_altOn) { _altOn = false; _drag = false; AltHint(false); if (!_moving) ClickThrough(true); } return; }
+            if (!_shown || _moving) { if (_gripHot) { _gripHot = false; GripHint(false); } if (_altOn) { _altOn = false; _drag = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             bool alt = GetAsyncKeyState(0x12) < 0, left = GetAsyncKeyState(0x01) < 0, right = GetAsyncKeyState(0x02) < 0;
             var cursor = Cursor.Position;
             if (_drag)
@@ -128,11 +132,27 @@ namespace Yagobi
             else
             {
                 bool want = alt && Bounds.Contains(cursor);
-                if (want != _altOn) { _altOn = want; ClickThrough(!want); AltHint(want); }
+                // grip-v1: over the ✥ button (and the panel really showing) the window takes the click; a press asks for 위치 조정.
+                bool grip = !alt && Opacity > 0.05 && GripWanted != null && GripRect().Contains(cursor);
+                if (grip != _gripHot) { _gripHot = grip; GripHint(grip); }
+                if (want != _altOn) { _altOn = want; AltHint(want); }
+                if ((want || grip) == _clickThrough) ClickThrough(!(want || grip));
+                if (grip && left && !_leftBefore) { _gripHot = false; GripHint(false); try { GripWanted?.Invoke(); } catch (Exception) { } }
                 if (want && left && !_leftBefore) { _drag = true; _dragOffset = new Point(cursor.X - Left, cursor.Y - Top); }
                 else if (want && right && !_rightBefore) { try { SettingsWanted?.Invoke(); } catch (Exception) { } }
             }
             _leftBefore = left; _rightBefore = right;
+        }
+
+        private Rectangle GripRect()
+        {
+            if (_grip.Width <= 0 || _grip.Height <= 0) return Rectangle.Empty;
+            try { float sc = DeviceDpi / 96f; var o = new Point(0, 0); ClientToScreen(Handle, ref o); return new Rectangle(o.X + (int)(_grip.X * sc) - 2, o.Y + (int)(_grip.Y * sc) - 2, (int)(_grip.Width * sc) + 4, (int)(_grip.Height * sc) + 4); }
+            catch (Exception) { return Rectangle.Empty; }
+        }
+        private async void GripHint(bool on)
+        {
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovGripHot&&window.__ovGripHot(" + (on ? "true" : "false") + ")"); } catch (Exception) { }
         }
 
         /// <summary>Remembers where the panel is now (as a share of the game's screen) and tells the page.</summary>
@@ -249,7 +269,8 @@ namespace Yagobi
             };
             // fan chat 12-03 (jacob: 3-4 more chat lines): the panel may be up to 560 px tall; the page reads this limit.
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=560;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }   // layout-v1: this exe knows ov:alldone / ov:undo
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
             core.Navigate(_url);
         }
 
@@ -261,6 +282,12 @@ namespace Yagobi
             if (message == "ov:undo") { if (UndoAsked != null) UndoAsked(); else EndMove(); return; }
             if (message == "ov:movedone") { if (_moving && !_moveAck) return; /* goal-move-v2 */ EndMove(); return; }
             if (message == "ov:moving") { _moveAck = true; return; }
+            if (message.StartsWith("ov:grip:", StringComparison.Ordinal))   // grip-v1: "ov:grip:x:y:w:h" (CSS px), all 0 = no button
+            {
+                var g = message.Substring(8).Split(':'); var n = new int[4];
+                if (g.Length == 4) { for (int i = 0; i < 4; i++) int.TryParse(g[i], NumberStyles.None, CultureInfo.InvariantCulture, out n[i]); _grip = new Rectangle(n[0], n[1], Math.Min(80, n[2]), Math.Min(80, n[3])); }
+                return;
+            }
             if (message == "ov:fg:any" || message == "ov:fg:game") { _gameOnly = message == "ov:fg:game"; _fgOk = ForegroundOk(); ApplyOpacity(); return; }
             if (message.StartsWith("ov:pos:", StringComparison.Ordinal))
             {

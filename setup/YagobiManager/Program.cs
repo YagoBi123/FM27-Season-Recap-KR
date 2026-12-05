@@ -44,6 +44,12 @@ namespace YagobiManager
                     try { first = mutex.WaitOne(TimeSpan.FromSeconds(30)); }
                     catch (AbandonedMutexException) { first = true; }
                 }
+                // auto-update-v1: hidden, started by Yagobi.exe; busy (a window or another update open) = try another time.
+                if (flag("--auto"))
+                {
+                    if (!first) return AutoUpdate.Nothing;
+                    return AutoUpdate.Run(value("--edition"), flag("--auto-fail-test"), value("--game"), !flag("--no-reopen"));
+                }
                 if (!first)
                 {
                     MessageBox.Show("야고비 설치·관리가 이미 열려 있어요.", "야고비", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -51,7 +57,17 @@ namespace YagobiManager
                 }
                 if (flag("--uninstall") && flag("--quiet"))
                 {
-                    Uninstaller.Run(Game.Remembered(), false, false);
+                    // del-v2: --quiet keeps the records (기록 남기고 지우기); --all removes every file 야고비 made (싹 다 지우기).
+                    // --report <file> writes what is still there afterwards (CI proves it is 0).
+                    bool keepRecords = !flag("--all");
+                    string gameDir = Game.Remembered();
+                    var notes = Uninstaller.Run(gameDir, keepRecords);
+                    string report = value("--report");
+                    if (!string.IsNullOrEmpty(report))
+                    {
+                        try { System.IO.File.WriteAllLines(report, notes.Concat(new[] { "--- leftovers ---" }).Concat(Uninstaller.Leftovers(gameDir, keepRecords)), new System.Text.UTF8Encoding(false)); }
+                        catch (Exception) { }
+                    }
                     Uninstaller.CleanUpAfterExit();
                     return 0;
                 }
@@ -155,7 +171,7 @@ namespace YagobiManager
                     f.ShowManage();
                 }),
                 new KeyValuePair<string, Action<MainForm>>("6-uninstall", f => { f.ShowUninstall(); }),
-                new KeyValuePair<string, Action<MainForm>>("6b-uninstalled", f => { f.UninstallNotes = new List<string> { @"지움: plugins\SeasonRecapAI", "지움: 야고비 프로그램" }; f.ShowUninstalled(); f.RemoveLeftovers = false; }),
+                new KeyValuePair<string, Action<MainForm>>("6b-uninstalled", f => { f.UninstallNotes = new List<string> { @"지움: plugins\SeasonRecapAI", "지움: 야고비 프로그램 · 바로가기 · 시작 메뉴 · 앱 목록", "지움: 설정 · 로그 · 화면 캐시 · 업데이트 파일 (기록 · Y코인 · 카드는 남김)", "확인: 남은 야고비 파일 0개" }; f.ShowUninstalled(); f.RemoveLeftovers = false; }),
             };
             foreach (var shot in shots)
             {

@@ -27,6 +27,9 @@ namespace YagobiManager.Engine
         public bool DesktopShortcut = true;
         public string Action = "설치";      // 설치 / 업데이트 / 복구 / 판 바꾸기 / 되돌리기
         public string LogoFolder;            // set only when the person picked one by hand
+        /// <summary>auto-update-v1: the mod first and Yagobi.exe last, so the open Yagobi window keeps showing
+        /// "업데이트 중" until the very end and is closed only for the few seconds its own files are copied.</summary>
+        public bool AppLast;
     }
 
     /// <summary>
@@ -114,6 +117,9 @@ namespace YagobiManager.Engine
             t.Start();
         }
 
+        /// <summary>auto-update-v1: the same job on the calling thread (the hidden automatic update has no window to keep alive).</summary>
+        public void RunNow() { Run(); }
+
         private void Run()
         {
             try
@@ -137,19 +143,26 @@ namespace YagobiManager.Engine
                 Set("prepare", StepState.Done, Releases.Show(Payload.EditionVersion(_o.Edition)));
                 if (Cancelled) throw new OperationCanceledException();
 
-                // 2. Yagobi.exe (fine while FM27 runs: only the game's own mod files are locked then)
-                Set("app", StepState.Active);
-                bool wasOpen = Shell.CloseApp(Shell.AppFolder);
-                CopyTree(Path.Combine(staging, "app"), Shell.AppFolder);
-                File.WriteAllText(Path.Combine(Shell.AppFolder, "Yagobi.ini"), "Port=" + Game.LivePort(_o.GameDir), Encoding.ASCII);
-                Shell.TryDeleteFolder(staging);
-                Set("app", StepState.Done, wasOpen ? "열려 있던 창은 설치 뒤 다시 열어요" : @"AppData\Local\Programs\Yagobi");
-                if (Cancelled) throw new OperationCanceledException();
+                bool wasOpen = false;
+                if (_o.AppLast)
+                {
+                    // 3–6. the mod, through install.ps1 (auto-update-v1: before Yagobi.exe, see AppLast)
+                    Set("loader", StepState.Active);
+                    RunScript(Path.Combine(package, edition));
+                    if (Cancelled) throw new OperationCanceledException();
+                    wasOpen = CopyApp(staging);
+                }
+                else
+                {
+                    // 2. Yagobi.exe (fine while FM27 runs: only the game's own mod files are locked then)
+                    wasOpen = CopyApp(staging);
+                    if (Cancelled) throw new OperationCanceledException();
 
-                // 3–6. the mod, through install.ps1
-                Set("loader", StepState.Active);
-                RunScript(Path.Combine(package, edition));
-                if (Cancelled) throw new OperationCanceledException();
+                    // 3–6. the mod, through install.ps1
+                    Set("loader", StepState.Active);
+                    RunScript(Path.Combine(package, edition));
+                    if (Cancelled) throw new OperationCanceledException();
+                }
 
                 // 7. shortcuts, Apps & Features, history
                 Set("finish", StepState.Active);
@@ -171,6 +184,18 @@ namespace YagobiManager.Engine
             {
                 lock (_gate) { try { _log?.Dispose(); } catch (Exception) { } _log = null; }
             }
+        }
+
+        /// <summary>Step 2: Yagobi.exe's files into Programs\Yagobi (the open window is closed first); true when one was open.</summary>
+        private bool CopyApp(string staging)
+        {
+            Set("app", StepState.Active);
+            bool wasOpen = Shell.CloseApp(Shell.AppFolder);
+            CopyTree(Path.Combine(staging, "app"), Shell.AppFolder);
+            File.WriteAllText(Path.Combine(Shell.AppFolder, "Yagobi.ini"), "Port=" + Game.LivePort(_o.GameDir), Encoding.ASCII);
+            Shell.TryDeleteFolder(staging);
+            Set("app", StepState.Done, wasOpen ? "열려 있던 창은 설치 뒤 다시 열어요" : @"AppData\Local\Programs\Yagobi");
+            return wasOpen;
         }
 
         private void RunScript(string editionFolder)
@@ -360,38 +385,40 @@ namespace YagobiManager.Engine
         public bool ReopenApp { get; private set; }
     }
 
-    /// <summary>Takes 야고비 off this PC. BepInEx, FM27 and its saves always stay; records (Y코인, cards, archive, reports) stay unless removeData/removeReports.</summary>
+    /// <summary>Takes 야고비 off this PC. BepInEx, FM27, its saves, other mods and logo packs always stay.
+    /// del-v2 (jacob 12-05 "싹 다 / 기록 남기기"): keepRecords = only the records stay (Y코인 · 카드 · 기록실 in the screen
+    /// engine's storage, the season reports, 야고비 백업, the mod's record books); everything else 야고비 made goes.
+    /// keepRecords = false: every file 야고비 made goes. Leftovers() then lists what is still there (0 = clean).</summary>
     internal static class Uninstaller
     {
-        public static List<string> Run(string gameDir, bool removeData, bool removeReports)
+        public static List<string> Run(string gameDir, bool removeData, bool removeReports) => Run(gameDir, !(removeData || removeReports));
+
+        public static List<string> Run(string gameDir, bool keepRecords)
         {
             var notes = new List<string>();
             Shell.CloseApp(Shell.AppFolder);
             // FM코리아 12-04 ("지웠는데 업데이트 팝업이 계속 떠요"): the mod has to go from every FM27 folder this PC knows
-            // (the one picked, the remembered one, Steam's), including old copies under other names in plugins and a
+            // (the one picked, the remembered one, Steam's, Game Pass), including old copies under other names in plugins and a
             // pending in-game update, or FM keeps loading it and it keeps offering updates.
             foreach (var dir in GameDirs(gameDir))
             {
                 RemoveMod(dir, notes);
-                if (removeData)
+                string bep = Path.Combine(dir, "BepInEx"), cfgDir = Path.Combine(bep, "config");
+                foreach (var f in Directory.Exists(cfgDir) ? Directory.GetFiles(cfgDir, "fm27.seasonrecap.ko*") : new string[0])
                 {
-                    foreach (var cfg in new[] { "fm27.seasonrecap.ko", "fm27.seasonrecap.ko.ai" })
-                        foreach (var f in Directory.Exists(Path.Combine(dir, "BepInEx", "config")) ? Directory.GetFiles(Path.Combine(dir, "BepInEx", "config"), cfg + ".*") : new string[0])
-                        {
-                            // fm27.seasonrecap.ko.* also matches the AI edition's files, which is intended here.
-                            Shell.TryDelete(f);
-                        }
-                    notes.Add("지움: 모드 설정");
-                    // jacob 12-03 "모두 삭제 = 야고비의 모든 것": the mod's logs and update staging in BepInEx too (never FM's own files)
-                    foreach (var name in new[] { "SeasonRecap-logs", "Yagobi-update" })
-                    {
-                        string f = Path.Combine(dir, "BepInEx", name);
-                        if (Directory.Exists(f)) { Shell.TryDeleteFolder(f); notes.Add("지움: BepInEx\\" + name); }
-                    }
+                    // the mod's settings (.cfg) always go; its record books (.json: 월간 · 유스 · 폼) stay when records are kept
+                    if (keepRecords && f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
+                    Shell.TryDelete(f);
                 }
+                notes.Add(keepRecords ? "지움: 모드 설정 (기록 파일은 남김)" : "지움: 모드 설정 · 기록 파일");
+                foreach (var name in new[] { "SeasonRecap-logs", "Yagobi-update", "SeasonReview" })
+                {
+                    string f = Path.Combine(bep, name);
+                    if (Directory.Exists(f)) { Shell.TryDeleteFolder(f); notes.Add("지움: BepInEx\\" + name); }
+                }
+                foreach (var f in Directory.Exists(Path.Combine(bep, "cache")) ? Directory.GetFiles(Path.Combine(bep, "cache"), "yagobi-*") : new string[0]) Shell.TryDelete(f);
             }
-            foreach (var lnk in new[] { Path.Combine(Shell.Desktop, "Yagobi.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Yagobi.lnk") })
-                Shell.TryDelete(lnk);
+            foreach (var lnk in Shortcuts()) Shell.TryDelete(lnk);
             Shell.TryDeleteFolder(Shell.StartMenuFolder);
             Shell.Unregister();
             Shell.RetireOldInstaller();
@@ -402,23 +429,123 @@ namespace YagobiManager.Engine
                 if (string.Equals(Path.GetFileName(entry), "Yagobi-Setup.exe", StringComparison.OrdinalIgnoreCase)) continue;
                 if (Directory.Exists(entry)) Shell.TryDeleteFolder(entry); else Shell.TryDelete(entry);
             }
-            notes.Add("지움: 야고비 프로그램");
-            if (removeData)
-            {
-                Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "Yagobi"));
-                Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "SeasonRecapKR"));
-                Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "FM27-SeasonRecap"));
-                notes.Add("지움: 야고비 설정 · Y코인 · 카드 · 화면 캐시 · 빌드 도구");
-            }
-            if (removeReports)
+            notes.Add("지움: 야고비 프로그램 · 바로가기 · 시작 메뉴 · 앱 목록");
+
+            // %LOCALAPPDATA%\Yagobi: settings, logs, dumps, update files, AI keys, the screen engine's caches. Kept with records:
+            // the screen engine's Local Storage / IndexedDB (Y코인 · 카드 · 기록실) and the 야고비 백업 fallback folder.
+            string yag = Path.Combine(Game.LocalAppData, "Yagobi");
+            if (keepRecords) { PruneExcept(yag, KeptUnderYagobi()); notes.Add("지움: 설정 · 로그 · 화면 캐시 · 업데이트 파일 (기록 · Y코인 · 카드는 남김)"); }
+            else { Shell.TryDeleteFolder(yag); notes.Add("지움: 기록 · Y코인 · 카드 · 설정 · 로그 · 화면 캐시"); }
+            Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "SeasonRecapKR"));
+            Shell.TryDeleteFolder(Path.Combine(Game.LocalAppData, "FM27-SeasonRecap"));
+            if (!keepRecords)
             {
                 foreach (var root in Game.UserDataFolders())
-                {
-                    string reports = Path.Combine(root, "SeasonReviews-KO");
-                    if (Directory.Exists(reports)) { Shell.TryDeleteFolder(reports); notes.Add("지움: 시즌 결산 기록"); }
-                }
+                    foreach (var name in new[] { "SeasonReviews-KO", "야고비 백업" })
+                    {
+                        string f = Path.Combine(root, name);
+                        if (Directory.Exists(f)) { Shell.TryDeleteFolder(f); notes.Add("지움: " + name); }
+                    }
             }
+            // what an interrupted install or update left in %TEMP%
+            try
+            {
+                string tmp = Path.GetTempPath();
+                foreach (var d in Directory.GetDirectories(tmp, "yagobi-setup-*")) Shell.TryDeleteFolder(d);
+                foreach (var f in Directory.GetFiles(tmp, "yagobi-*.zip")) Shell.TryDelete(f);
+            }
+            catch (Exception) { }
+            var left = Leftovers(gameDir, keepRecords);
+            notes.Add(left.Count == 0 ? "확인: 남은 야고비 파일 0개" : "남음: " + left.Count + "개 (FM27이나 야고비 창을 닫고 다시 지워 주세요)");
+            foreach (var l in left.Take(12)) notes.Add("남음: " + l);
             return notes;
+        }
+
+        static IEnumerable<string> Shortcuts()
+        {
+            string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+            yield return Path.Combine(Shell.Desktop, "Yagobi.lnk");
+            yield return Path.Combine(Shell.Desktop, "MOTTA Live.lnk");
+            yield return Path.Combine(Shell.Desktop, "야고비.lnk");
+            yield return Path.Combine(programs, "Yagobi.lnk");
+        }
+
+        /// <summary>Under %LOCALAPPDATA%\Yagobi, what holds the records (relative paths).</summary>
+        static string[] KeptUnderYagobi() => new[]
+        {
+            Path.Combine("WebView2", "EBWebView", "Default", "Local Storage"),
+            Path.Combine("WebView2", "EBWebView", "Default", "IndexedDB"),
+            "야고비 백업",
+        };
+
+        /// <summary>Deletes everything under root except the given sub-folders (and the folders that lead to them).</summary>
+        static void PruneExcept(string root, string[] keep)
+        {
+            if (!Directory.Exists(root)) return;
+            var kept = keep.Select(k => Path.GetFullPath(Path.Combine(root, k)).TrimEnd('\\')).ToList();
+            Func<string, bool> isKept = p => kept.Any(k => string.Equals(p, k, StringComparison.OrdinalIgnoreCase) || p.StartsWith(k + "\\", StringComparison.OrdinalIgnoreCase));
+            Func<string, bool> leadsTo = p => kept.Any(k => k.StartsWith(p + "\\", StringComparison.OrdinalIgnoreCase));
+            Action<string> walk = null;
+            walk = dir =>
+            {
+                foreach (var f in Directory.GetFiles(dir)) if (!isKept(Path.GetFullPath(f))) Shell.TryDelete(f);
+                foreach (var d in Directory.GetDirectories(dir))
+                {
+                    string full = Path.GetFullPath(d).TrimEnd('\\');
+                    if (isKept(full)) continue;
+                    if (leadsTo(full)) walk(full); else Shell.TryDeleteFolder(full);
+                }
+            };
+            try { walk(Path.GetFullPath(root).TrimEnd('\\')); } catch (Exception) { }
+        }
+
+        /// <summary>del-v2: every 야고비 file still on this PC (what was kept on purpose not counted). Empty = clean.
+        /// Yagobi-Setup.exe in the program folder is not counted: it is removed right after this program closes.</summary>
+        internal static List<string> Leftovers(string gameDir, bool keepRecords)
+        {
+            var left = new List<string>();
+            Action<string> file = f => { if (File.Exists(f)) left.Add(f); };
+            Action<string> folder = d => { if (Directory.Exists(d)) left.Add(d + "\\"); };
+            try
+            {
+                foreach (var dir in GameDirs(gameDir))
+                {
+                    string bep = Path.Combine(dir, "BepInEx"), plugins = Path.Combine(bep, "plugins"), cfgDir = Path.Combine(bep, "config");
+                    foreach (var name in Game.OurPluginFolders) folder(Path.Combine(plugins, name));
+                    if (Directory.Exists(plugins)) foreach (var f in Directory.GetFiles(plugins, "*", SearchOption.AllDirectories)) if (Game.IsOurModFile(Path.GetFileName(f))) left.Add(f);
+                    if (Directory.Exists(cfgDir)) foreach (var f in Directory.GetFiles(cfgDir, "fm27.seasonrecap.ko*")) if (!(keepRecords && f.EndsWith(".json", StringComparison.OrdinalIgnoreCase))) left.Add(f);
+                    foreach (var name in new[] { "SeasonRecap-logs", "Yagobi-update", "SeasonReview" }) folder(Path.Combine(bep, name));
+                    if (Directory.Exists(Path.Combine(bep, "cache"))) foreach (var f in Directory.GetFiles(Path.Combine(bep, "cache"), "yagobi-*")) left.Add(f);
+                }
+                foreach (var l in Shortcuts()) file(l);
+                folder(Shell.StartMenuFolder);
+                if (Directory.Exists(Shell.AppFolder))
+                    foreach (var e in Directory.GetFileSystemEntries(Shell.AppFolder))
+                        if (!string.Equals(Path.GetFileName(e), "Yagobi-Setup.exe", StringComparison.OrdinalIgnoreCase)) left.Add(e);
+                try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Shell.UninstallKey)) if (k != null) left.Add("HKCU\\" + Shell.UninstallKey); } catch (Exception) { }
+                string yag = Path.Combine(Game.LocalAppData, "Yagobi");
+                if (Directory.Exists(yag))
+                {
+                    if (!keepRecords) left.Add(yag + "\\");
+                    else
+                    {
+                        var kept = KeptUnderYagobi().Select(k => Path.GetFullPath(Path.Combine(yag, k)).TrimEnd('\\')).ToList();
+                        foreach (var f in Directory.GetFiles(yag, "*", SearchOption.AllDirectories))
+                        {
+                            string full = Path.GetFullPath(f);
+                            if (!kept.Any(k => full.StartsWith(k + "\\", StringComparison.OrdinalIgnoreCase))) left.Add(full);
+                        }
+                    }
+                }
+                folder(Path.Combine(Game.LocalAppData, "SeasonRecapKR"));
+                folder(Path.Combine(Game.LocalAppData, "FM27-SeasonRecap"));
+                if (!keepRecords) foreach (var root in Game.UserDataFolders()) { folder(Path.Combine(root, "SeasonReviews-KO")); folder(Path.Combine(root, "야고비 백업")); }
+                string tmp = Path.GetTempPath();
+                foreach (var d in Directory.GetDirectories(tmp, "yagobi-setup-*")) left.Add(d + "\\");
+                foreach (var f in Directory.GetFiles(tmp, "yagobi-*.zip")) left.Add(f);
+            }
+            catch (Exception e) { left.Add("(확인 실패: " + e.Message + ")"); }
+            return left;
         }
 
         /// <summary>Every FM27 folder to clean: the one given, the remembered one and the one Steam has (each once).</summary>
@@ -428,6 +555,18 @@ namespace YagobiManager.Engine
             var found = new List<string> { gameDir };
             try { found.Add(Game.Remembered()); } catch (Exception) { }
             try { found.Add(Game.FindSteamGame(Game.SteamRoots())); } catch (Exception) { }
+            // del-v2: Game Pass (X:\\XboxGames\\Football Manager 27\\Content) on every fixed drive
+            try
+            {
+                foreach (var drive in DriveInfo.GetDrives())
+                {
+                    if (drive.DriveType != DriveType.Fixed) continue;
+                    string xg = Path.Combine(drive.RootDirectory.FullName, "XboxGames");
+                    if (!Directory.Exists(xg)) continue;
+                    foreach (var g in Directory.GetDirectories(xg, "*Football Manager 2*")) { found.Add(Path.Combine(g, "Content")); found.Add(g); }
+                }
+            }
+            catch (Exception) { }
             foreach (var d in found)
             {
                 if (string.IsNullOrWhiteSpace(d) || !Game.HasGameFiles(d)) continue;
