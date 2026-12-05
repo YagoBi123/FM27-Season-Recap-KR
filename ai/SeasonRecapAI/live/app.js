@@ -592,6 +592,7 @@
   function navGo(key) {
     var p = String(key || '').split('@'), v = p[0], t = p[1] || '', redraw = false;
     if (v === 'desk') { var dk = t || (state.dkTab === 'ledger' || state.dkTab === 'loan' ? 'room' : state.dkTab); if (dk !== state.dkTab) { state.dkTab = dk; redraw = true; } }
+    if (v === 'trophy' && t === 'gone') { t = 'legend'; state.lgSeg = 'gone'; redraw = true; }   // gone-link-v1 (브라이튼: '트로피룸 →' then two more clicks to 떠난 선수 근황)
     if (v === 'trophy') { var tr = t || (state.trTab === 'wall' ? 'room' : state.trTab); if (tr !== state.trTab) { state.trTab = tr; redraw = true; } }
     if (v === 'cards' && t) { state.cardTab = t; redraw = true; }
     if (v === 'scout' && t) { state.scTab = t; redraw = true; } // next major: 'scout@follow' (★ 팔로우, from the 3줄 브리핑)
@@ -2810,14 +2811,14 @@
     var box = $('toasts');
     if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
     var go = view === false ? null : view || toastView(title, text);
-    if (go && !$('view-' + go)) go = null;
+    if (go && !$('view-' + String(go).split('@')[0])) go = null;   // gone-link-v1: 'view@tab' notices open the tab itself
     var t = document.createElement('div'); t.className = 'toast' + (go ? ' go' : '');
     t.innerHTML = '<span class="ti">' + icon + '</span><div><b>' + esc(title) + '</b><p>' + esc(text) + '</p>' + (go ? '<em class="tgo">눌러서 바로 보기 →</em>' : '') + '</div><button type="button" aria-label="닫기">✕</button>';
     t.querySelector('button').onclick = function (e) { e.stopPropagation(); t.remove(); };
     if (go) t.onclick = function () {
       t.remove();
       if (state.mode !== 'live') setMode('live', true);
-      state.userChose = true; showView(go); window.scrollTo(0, 0);
+      state.userChose = true; if (String(go).indexOf('@') > 0) navGo(go); else showView(go); window.scrollTo(0, 0);
     };
     var tk = String(title) + '|' + String(text); t.setAttribute('data-tk', tk); [].slice.call(box.children).forEach(function (o) { if (o.getAttribute('data-tk') === tk) o.remove(); });   // qa523b-v1: the same notice twice = one
     box.appendChild(t);
@@ -19322,7 +19323,7 @@
       });
     });
     if (ch || fresh) saveJson(K, S);
-    if (news.length && coachOn('app')) { var e0 = news[0]; toast('✈️', coachName() + ' · 떠난 선수', lfSay(jos(lastName(e0.n), '이', '가') + ' ' + (e0.loan ? jos(e0.to || '새 팀', '으로', '로') + ' 임대를 떠났어요. 레전드관에서 근황을 챙겨 볼게요.' : jos(e0.to || '새 팀', '으로', '로') + ' 떠났어요. 이제 근황은 레전드관에서 볼 수 있어요.')), 'trophy'); }
+    if (news.length && coachOn('app')) { var e0 = news[0]; toast('✈️', coachName() + ' · 떠난 선수', lfSay(jos(lastName(e0.n), '이', '가') + ' ' + (e0.loan ? jos(e0.to || '새 팀', '으로', '로') + ' 임대를 떠났어요. 레전드관에서 근황을 챙겨 볼게요.' : jos(e0.to || '새 팀', '으로', '로') + ' 떠났어요. 이제 근황은 레전드관에서 볼 수 있어요.')), 'trophy@gone'); }
   }
   // Every player of this club: the mod's seasons and Yagobi's own, with totals, trophies and where he is now.
   function lgAll(d) {
