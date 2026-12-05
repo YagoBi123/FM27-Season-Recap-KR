@@ -3085,12 +3085,14 @@
         + tog('data-stovt="cap"', oc.cap, '💬', '비서 자막', 'FM 화면 위에 비서 한마디를 띄워요 · 사진 · 말투 · 크기는 비서 설정에서')
         + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이 들어가면 3D 화면 가운데에 4초 동안 · 장착한 스코어보드 스킨 모양')
         + tog('data-stovt="on"', oc.on, '📊', '숫자 줄 · 팬 채팅', 'FM 화면 위 숫자 패널과 팬 채팅 · 클릭은 게임으로 통과해요') + '</div>'
+        + '<div class="st-grid">' + link('data-stmove="1"', '✥', '경기 중 창 위치 정하기', '팬 채팅 · 자막 · 골 연출을 끌어서 옮겨요 · 채팅 창 ✥ 버튼도 같아요')
+        + link('data-streset="1"', '↺', '처음 위치로 되돌리기', '팬 채팅은 오른쪽 위, 비서 자막과 골 연출은 원래 자리로 돌아가요')
+        + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기와 자리') + '</div>'
         + '<div class="st-grid st-opts">' + opt('자막 스타일', '채팅창 고정: 팬 채팅 맨 위에 📌로 마지막 한마디가 남아요', seg('data-stov="capStyle" data-v', [['pin', '📌 채팅창 고정'], ['line', '채팅 한 줄'], ['a', 'A 말풍선'], ['c', 'C 코너 카드']], oc.capStyle))
         + opt('자막 시간', '한마디가 떠 있는 시간', seg('data-stov="hold" data-v', [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], oc.hold))
         + opt('다른 창 위에', '게임 볼 때만: 다른 창이 FM을 가리면 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
         + opt('보이는 때', '경기 중 계속: 하이라이트 사이에도 보여요', seg('data-stov="when" data-v', [['3d', '3D 장면에서만'], ['match', '경기 중 계속']], oc.when)) + '</div>'
-        + '<div class="st-grid">' + link('data-stmove="1"', '✥', '위치 조정', '경기를 멈추고 누르면 FM 위 팝업이 모두 점선 상자로 떠요 · 하나씩 끌어서 옮기기 · 단축키 ' + esc(hk.move))
-        + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기와 자리') + '</div>')
+)
       // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): how much the game is read during a match. Shown only when the game side answers /api/perf.
       + sec('perf', '⚡', '경기 중 성능', '경기 중 끊기면 가볍게 · 게임에서 읽는 양',
         '<div class="st-grid st-opts">' + opt('읽는 양', '가벼움: 프레임 우선 · 숫자가 조금 늦게 바뀌어요 · 풍부: 2D 피치도 켜고 가장 부드럽게', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
@@ -3261,6 +3263,7 @@
       if (pmo) { try { localStorage.setItem('yagobi.' + pmo.getAttribute('data-stpm'), pmo.getAttribute('data-v')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-stpm="' + pmo.getAttribute('data-stpm') + '"]'), function (b) { b.classList.toggle('on', b === pmo); }); pmBoxSync(); return; }
       var so = e.target.closest('[data-stov]');
       if (so) { var key = so.getAttribute('data-stov'), raw = so.getAttribute('data-v'); ovSet(key, key === 'hold' ? +raw : raw); [].forEach.call(ov.querySelectorAll('[data-stov="' + key + '"]'), function (b) { b.classList.toggle('on', b === so); }); try { overlayHostTick(state.data); } catch (er) { } return; }
+      if (e.target.closest('[data-streset]')) { ovResetPlaces(); toast('↺', '처음 위치로 되돌렸어요', '팬 채팅은 오른쪽 위, 비서 자막과 골 연출은 원래 자리예요 · 경기 중이면 바로 옮겨져요', false); return; }   // grip-v1
       if (e.target.closest('[data-stmove]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 점선 상자를 하나씩 끌어서 옮기고 모두 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } if (!hostMessage('overlay:move:' + ovPlaceMsg(ovCfg()))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 패널을 옮길 수 없어요.', false); return; } close(); toast('✥', '위치 조정 견본을 띄웠어요', 'FM 화면 위 점선 상자를 끌어서 옮기고 완료를 누르세요.', false); return; }
       var tv = e.target.closest('[data-nstacv]');
       if (tv) { tacSet(tv.getAttribute('data-nstacv'), +tv.getAttribute('data-v')); [].forEach.call(ov.querySelectorAll('[data-nstacv="' + tv.getAttribute('data-nstacv') + '"]'), function (b) { b.classList.toggle('on', b === tv); }); return; }
@@ -16123,7 +16126,7 @@
       + '<div class="co-row co-top"><label>자막 미리 보기</label><div class="co-cappv"></div><small class="co-hint">말투 · 사진 · 크기 · 쌓기 · 상점에서 입은 스킨을 바꾸면 바로 바뀌어요</small></div>'
       + '<div class="co-row"><label>자막 시간</label><div class="seg co-hold" title="한마디가 떠 있는 시간">' + [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상 유지']].map(function (o) { return '<button type="button" data-ovhold="' + o[0] + '" class="' + (ovCfg().hold === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">비서 자막과 한마디가 떠 있는 시간 · 항상 유지는 경기 내내 비서가 보여요</small></div>'
       + '<div class="co-row"><label>숫자 줄 · 팬 채팅</label><div class="seg">' + [[false, '끄기'], [true, '켜기']].map(function (o) { return '<button type="button" data-ovon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().on === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" data-ovstrip="1" class="co-chk' + (ovCfg().strip ? ' on' : '') + '">기록 줄</button><div class="seg co-pl">' + [['tl', '↖'], ['tc', '↑'], ['tr', '↗'], ['bl', '↙'], ['bc', '↓'], ['br', '↘']].map(function (o) { return '<button type="button" data-ovplace="' + o[0] + '" class="' + (ovCfg().place === o[0] ? 'on' : '') + '" title="위치">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">경기 화면 위 패널 · 화살표로 자리 고르기 · 클릭은 게임으로 통과</small></div>'
-      + '<div class="co-row"><label>단축키</label><p class="co-how"><b>Alt + 끌기</b> 옮기기 · <b>Alt + 오른쪽 클릭</b> 이 설정 · <b>' + esc(hkNow().move) + '</b> 경기 전에 미리 놓기 · <b>' + esc(hkNow().hide) + '</b> 잠깐 숨기기 · <a href="#" data-keyshelp>바꾸기</a></p></div>'
+      + '<div class="co-row"><label>단축키</label><p class="co-how"><b>채팅 창 ✥ 버튼</b> 위치 옮기기 · <b>Alt + 끌기</b> 옮기기 · <b>Alt + 오른쪽 클릭</b> 이 설정 · <b>' + esc(hkNow().move) + '</b> 경기 전에 미리 놓기 · <b>' + esc(hkNow().hide) + '</b> 잠깐 숨기기 · <a href="#" data-keyshelp>바꾸기</a></p></div>'
       + '</div>'
       + '<details class="co-sec co-adv"><summary>⚙️ 고급 설정 <small>대부분은 그대로 두면 돼요</small></summary>'
       + '<div class="co-row"><label>다른 창 위에</label><div class="seg">' + [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']].map(function (o) { return '<button type="button" data-ovtop="' + o[0] + '" class="' + (ovCfg().top === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">게임 볼 때만: 다른 창을 보면 숨어요</small></div>'
@@ -16267,6 +16270,7 @@
   function ovFanSample() { var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return ''; var n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17, L = [['골목대장', '오늘 분위기 좋다 ㅋㅋ'], ['원정석7', '역습 한 번이면 된다'], ['북쪽스탠드', '감독님 교체 언제 함'], ['직관러', '여기서 한 골만!!'], ['🎙 캐스터', '점유율은 우리가 앞서요'], ['응원단장', '다 같이 박수!!'], ['FM10년차', '이 전술 좋네']].slice(0, Math.max(3, Math.min(7, Math.round(n * 19 / 27))));
     return '<div class="ov-fan ov-fan-sample" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 견본</span><em>위치 조정</em></div><div class="ovf-row"><div class="ovf-list">' + L.map(function (r) { return '<div class="fc-m"><b class="fc-n">' + r[0] + '</b> <span class="fc-t">' + r[1] + '</span></div>'; }).join('') + '</div></div></div>'; }
   function ovPlaceMsg(c) { return c.place === 'free' ? 'free:' + c.fx.toFixed(4) + ':' + c.fy.toFixed(4) : c.place; }
+  function ovResetPlaces() { var c = loadJson('yagobi.overlay', {}) || {}; c.place = 'tr'; delete c.fx; delete c.fy; saveJson('yagobi.overlay', c); try { localStorage.removeItem('yagobi.ovgoal'); localStorage.removeItem('yagobi.ovcap'); } catch (e) { } try { overlayHostTick(state.data); } catch (e) { } }   // grip-v1
   function ovSet(k, v) { var c = loadJson('yagobi.overlay', {}) || {}; c[k] = v; saveJson('yagobi.overlay', c); }
   var ovSent = '';
   // The ordinary page tells the window when the panel is wanted: our match is on and the user turned it on.
@@ -16499,6 +16503,15 @@
     var hold = Math.max((ovCfg().hold || 15) * 1000, E.k === 'half' ? 14000 : 0), mn = E.k === 'half' ? '하프타임' : E.when || '';
     return '<div class="ovf-pin' + capPinSk() + (now - E.at > hold ? ' old' : now - E.at < 1500 ? ' fresh' : '') + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + (mn ? '<em>' + esc(coWhen(mn)) + '</em>' : '') + '</div><p>' + coNums(capShort(E)) + '</p></div></div>';
   }
+  // grip-v1 (jacob 12-05 "아무것도 모르는 사람 기준"): a ✥ button on the fan chat starts 위치 조정 (the exe that sets __ovGrip lets
+  // the mouse click it; the rest of the panel still lets clicks through to FM). The first time it shows, the mood word gives way
+  // to a one-line hint for 20 s, once ever.
+  function ovGripHtml(mood) {
+    if (!window.__ovGrip) return '<em>' + esc(mood || '') + '</em>';
+    var t0 = 0; try { t0 = +localStorage.getItem('yagobi.ovgriptip') || 0; if (!t0) { t0 = Date.now(); localStorage.setItem('yagobi.ovgriptip', String(t0)); } } catch (e) { }
+    var tip = Date.now() - t0 < 20000;
+    return '<em' + (tip ? ' class="ovf-tip"' : '') + '>' + (tip ? '이 버튼으로 창 위치를 옮겨요 ›' : esc(mood || '')) + '</em><button type="button" class="ovf-grip" title="위치 옮기기 · 팬 채팅 · 비서 자막 · 골 연출">✥</button>';
+  }
   function fanOvHtml(show, m) {
     if (!show || !m) return '';
     var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return '';
@@ -16506,7 +16519,7 @@
     var F = loadJson('yagobi.fcfeed', null); if (!F || F.id !== mcId(m) || Date.now() - (F.at || 0) > 20000) return '';
     try { if (!localStorage.getItem('yagobi.fc.ovn17')) { localStorage.setItem('yagobi.fc.ovn17', '1'); if (!(+fc.ovn > 14)) { fc.ovn = 17; localStorage.setItem('yagobi.fanchat', JSON.stringify(fc)); } } } catch (e) { }   // capchat-v3: 3 more lines
     var n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17, rows = (F.rows || []).filter(function (r) { return Date.now() - r.at < 240000; }).slice(-Math.max(3, Math.round(n * 19 / 27)));   /* chatcalm-v1: bigger text, same height */ if (!rows.length && !F.al) return '';
-    return '<div class="ov-fan" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 ' + esc(String(F.viewers || '')) + '</span><em>' + esc(F.mood || '') + '</em></div>' + (function () { try { return capPinHtml(m); } catch (e) { return ''; } })() + '<div class="ovf-row"><div class="ovf-list">' + rows.map(function (r) { return r.html; }).join('') + '</div>' + (F.al && Date.now() < F.al.until ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '</div></div>';
+    return '<div class="ov-fan" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 ' + esc(String(F.viewers || '')) + '</span>' + ovGripHtml(F.mood) + '</div>' + (function () { try { return capPinHtml(m); } catch (e) { return ''; } })() + '<div class="ovf-row"><div class="ovf-list">' + rows.map(function (r) { return r.html; }).join('') + '</div>' + (F.al && Date.now() < F.al.until ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '</div></div>';
   }
   var OV_TITLES = { chat: '잡담', goal: '골', lead2: '골', conceded: '실점', half: '하프타임', press: '흐름 주의', ontop: '흐름 좋음' };
   // The panel is drawn in two parts that change on their own: the coach's lines (a short chat: the newest at the
@@ -16549,6 +16562,8 @@
     document.addEventListener('pointerup', function () { if (!dr) return; var m = dr.moved, r = dr.r; dr = null; r.classList.remove('drag'); if (m) { var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', stop, true); setTimeout(function () { document.removeEventListener('click', stop, true); }, 0); } }); })();
   window.__coachSettings = function () { try { openCoachSettings(); } catch (e) { } };
   window.__ovAlt = function (on) { var r = $('ovRoot'); if (r) r.classList.toggle('alt', !!on); };
+  window.__ovGripHot = function (on) { var r = $('ovRoot'); if (r) r.classList.toggle('griphot', !!on); };   // grip-v1
+  if (isOverlay) { try { var grSt = document.createElement('style'); grSt.textContent = '#ovRoot .ovf-grip{flex:none;width:22px;height:20px;margin-left:4px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.08);color:#cfd8e6;font-size:13px;line-height:18px;text-align:center;cursor:pointer}#ovRoot.griphot .ovf-grip{background:#f2c94c;border-color:#f2c94c;color:#14181f}#ovRoot .ovf-h em.ovf-tip{color:#f2c94c}'; document.head.appendChild(grSt); } catch (e) { } }
     // v5.18.4 (jacob): Alt + mouse wheel over the panel makes the fan chat longer or shorter (3 to 16 lines, kept)
     document.addEventListener('wheel', function (e) { var r = $('ovRoot'); if (!r || !r.classList.contains('alt') || isCap) return; e.preventDefault(); var fc = loadJson('yagobi.fanchat', null) || {}, n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 14, n2 = Math.max(3, Math.min(28, n + (e.deltaY < 0 ? 1 : -1))); if (n2 === n) return; fc.ovn = n2; saveJson('yagobi.fanchat', fc); try { overlayTick(state.data); } catch (er) { } }, { passive: false });
   function overlayTick(d) {
@@ -16631,6 +16646,7 @@
     // talk screen (no overview, no highlight, no play, the clock standing 2 s) the chat steps aside at once.
     var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && ovRun)), m); } catch (e) { fanHtml = ''; }
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } set(fe, fanHtml);
+    if (window.__ovGrip) { var gb = mv ? null : fe.querySelector('.ovf-grip'), gm = 'ov:grip:0:0:0:0'; if (gb) { var gr = gb.getBoundingClientRect(); if (gr.width > 0) gm = 'ov:grip:' + Math.max(0, Math.round(gr.left)) + ':' + Math.max(0, Math.round(gr.top)) + ':' + Math.round(gr.width) + ':' + Math.round(gr.height); } if (gm !== state.ovGripSent) { state.ovGripSent = gm; hostMessage(gm); } }   // grip-v1
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
     if (!mv && Date.now() - (state.ovSeen || 0) > 8000) any = false; // the game stopped answering: stay hidden
