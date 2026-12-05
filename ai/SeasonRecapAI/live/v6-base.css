@@ -45,3 +45,5 @@ body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
 body.v6 #view-now .now-side .pc-card,
 body.v6 #view-now .now-side .fv-card.fv-now,
 body.v6 #view-now .now-side .card.cd-now { display: none; }
+/* 포메이션 점검 (form-check-v1, 12-05): 시즌 덱 피치 맨 아래 GK 카드가 피치 밖으로 삐져나오던 것 */
+body.v6 .dk-pitch { padding-bottom: 40px !important; }

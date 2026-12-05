@@ -2229,6 +2229,7 @@
   }
   function bestXi(d, noPick, short) {
     var pickF = noPick ? '' : xiForm(d), pickS = pickF ? xiFormSlots(d, pickF) : null;
+    if (!pickS && !noPick) { var M0 = null; try { M0 = mainSlots(d, false); } catch (e) { M0 = null; } if (M0 && M0.slots.length === 11) pickS = M0.slots; }   // form-most-v1: the season XI stands in the most-used shape
     var ls = lineupSlots(d, short);
     var slots = pickS && pickS.length === 11 ? pickS.map(function (x, i) { return { line: x.line, pos: x.pos, side: x.side, index: i }; }) : (ls ? ls
       : defaultShape.map(function (x, i) { return { line: x[0], pos: x[1], index: i }; }));
@@ -2260,7 +2261,7 @@
     var shape = rows.slice(0, -1).map(function (x) { return x.length; }).reverse().join('-');
     var gameShape = d.formation || '4-3-3';
     // The game's own name for the shape first ("4-2-3-1 DM Wide"); counted rows only when it has none.
-    var shown = mode === 'best' && xiForm(d) ? xiFormName(xiForm(d)) : d.formation ? gameShape : rows.length > 2 && rows[rows.length - 1].length === 1 && shape.split('-').reduce(function (t, n) { return t + +n; }, 0) === 10 ? shape : gameShape;
+    var shown = mode === 'best' && xiForm(d) ? xiFormName(xiForm(d)) : mode === 'best' && (formUse(d)[0] || {}).name ? formUse(d)[0].name : d.formation ? gameShape : rows.length > 2 && rows[rows.length - 1].length === 1 && shape.split('-').reduce(function (t, n) { return t + +n; }, 0) === 10 ? shape : gameShape;
     shown = formLabel(shown, slots);
     var rowsHtml = rows.map(function (row) {
       return '<div class="prow xy' + (row.merged ? ' stagger' : '') + '">' + row.map(function (x) {
@@ -2273,7 +2274,7 @@
         return '<div class="pp' + (x.deep ? ' deep' : '') + '"' + xiStyle(x) + ' data-pid="' + esc(p.name) + '"><span class="pf">' + faceHtml(p.id, p.name) + (p.rating > 0 ? '<span class="prt ' + (star ? 'star' : rtClass(p.rating)) + '">' + num(p.rating, 1) + (star ? ' ★' : '') + '</span>' : '') + xiGA(p) + '</span><b>' + esc(last) + '</b><em>' + esc(x.slot.pos || p.pos || '') + '</em></div>';
       }).join('') + '</div>';
     }).join('');
-    var tabs = '<div class="seg small" id="pitchMode"><button type="button" data-m="best" class="' + (mode === 'best' ? 'on' : '') + '">시즌 베스트 11</button>' + (d.lineup ? '<button type="button" data-m="main" class="' + (mode === 'main' ? 'on' : '') + '">주 선발 라인업</button>' : '') + '</div>' + (mode === 'best' ? xiFormPick(d, true) : '') + '<button type="button" class="ghost pitch-cards' + (asCards ? ' on' : '') + '" id="pitchCards" title="선수 자리에 이번 시즌 가장 귀한 카드를 보여 줘요">🎴 카드로 보기 ' + (asCards ? '켜짐' : '꺼짐') + '</button>' + (noBest ? '<span class="pitch-note">시즌 베스트 11은 ' + xiMinApps(d) + '경기를 치른 선수가 생기면 뽑혀요. 지금은 주 선발 라인업이에요.</span>' : '');
+    var tabs = '<div class="seg small" id="pitchMode"><button type="button" data-m="best" class="' + (mode === 'best' ? 'on' : '') + '">시즌 베스트 11</button>' + (d.lineup ? '<button type="button" data-m="main" class="' + (mode === 'main' ? 'on' : '') + '">주 선발 라인업</button>' : '') + '</div>' + (mode === 'best' ? xiFormPick(d) : '') + '<button type="button" class="ghost pitch-cards' + (asCards ? ' on' : '') + '" id="pitchCards" title="선수 자리에 이번 시즌 가장 귀한 카드를 보여 줘요">🎴 카드로 보기 ' + (asCards ? '켜짐' : '꺼짐') + '</button>' + (noBest ? '<span class="pitch-note">시즌 베스트 11은 ' + xiMinApps(d) + '경기를 치른 선수가 생기면 뽑혀요. 지금은 주 선발 라인업이에요.</span>' : '');
     return '<div class="card pitch-card"><h3>' + (mode === 'best' ? '시즌 베스트 11' : '가장 많이 쓴 선발') + '<small>' + esc(shown) + (mode === 'best' ? ' · 시즌 평점 기준 (' + xiMinApps(d) + '경기 이상)' : '') + '</small></h3>' + tabs
       + '<div class="pitch' + (anyCard ? ' cardsmode' : '') + '"><i class="pl-half"></i><i class="pl-circle"></i><i class="pl-box pl-top"></i><i class="pl-box pl-bottom"></i>' + rowsHtml + '</div></div>';
   }
@@ -9858,7 +9859,7 @@
   function deckBuild(d, CS) {
     CS = CS || cardsAll(d);
     var D = deckAll(d), mine = (D.decks[deckId(d)] || {}).picks || {}, slots = [];
-    try { slots = bestXi(d, true).map(function (sl, i) { return { line: sl.line, pos: sl.pos, index: sl.index, side: sl.side, id: i }; }); } catch (e) { slots = []; }
+    try { slots = bestXi(d, true).map(function (sl, i) { return { line: sl.line, pos: sl.pos, raw: sl.raw, index: sl.index, side: sl.side, id: i }; }); } catch (e) { slots = []; }
     var age = {}; (d.squad || []).forEach(function (p) { age[cleanName(p.name)] = p.age; });
     var val = function (c) { return (+cardShow(c, CS) || c.ovr || 0); }, rar = function (c) { return (CARD_T[c.t] || CARD_T.base).rar; };
     var pool = (CS.list || []).filter(function (c) { return c && c.club === d.club && c.sea === d.season && CARD_T[c.t] && c.t !== 'shame'; });
@@ -10837,10 +10838,8 @@
   );
   // ══ v5.5: team of the week, press conferences, shirt numbers ══
   function wkLabel(wk) { var m = +wk.slice(5, 7), dd = +wk.slice(8, 10); return m + '월 ' + Math.ceil(dd / 7) + '주차'; }
-  function xiFromPool(d, pool) {
-    var f = loadJson(formKey(d), { counts: {}, slots: {} }), name = d.formation, n = 0;
-    Object.keys(f.counts || {}).forEach(function (k) { if (f.counts[k] > n) { n = f.counts[k]; name = k; } });
-    var sd0 = sidesOf(d.lineup || []), slots = (f.slots && f.slots[name]) || (d.lineup || []).map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd0[i] }; });
+  function xiFromPool(d, pool, games) {
+    var M = mainSlots(d, false, games), name = M ? M.name : d.formation, slots = M ? M.slots : null;   // form-most-v1: the week's / month's own most-used shape
     if (!slots || slots.length < 10) return { formation: formLabel(name, slots), xi: [] };
     var group = function (pos) { pos = pos || ''; return /GK/.test(pos) ? 'G' : /CB|LB|RB|WB|SW/.test(pos) ? 'D' : /DM|CM|LM|RM|CDM|CAM/.test(pos) ? 'M' : 'A'; };
     var used = {}, by = function (a, b) { return b.r - a.r; };
@@ -10861,7 +10860,7 @@
       var gs = weeks[wk].slice().sort(function (a, b) { return a.date.localeCompare(b.date); }), agg = {};
       gs.forEach(function (g) { g.ps.forEach(function (x) { if (!x.r || x.m < 30) return; var a = agg[x.n] = agg[x.n] || { n: x.n, id: x.id, pos: (sq[x.n] && posName(sq[x.n].pos)) || x.pos, k: x.k, rs: 0, c: 0, g: 0, a: 0, m: 0 }; a.rs += x.r; a.c++; a.g += x.g; a.a += x.a; a.m += x.m; }); });
       var pool = Object.keys(agg).map(function (n) { var a = agg[n]; a.r = Math.round(a.rs / a.c * 100) / 100; return a; });
-      var t = xiFromPool(d, pool), byR = pool.slice().sort(function (a, b) { return (b.r + (b.c - 1) * 0.15) - (a.r + (a.c - 1) * 0.15); });
+      var t = xiFromPool(d, pool, gs), byR = pool.slice().sort(function (a, b) { return (b.r + (b.c - 1) * 0.15) - (a.r + (a.c - 1) * 0.15); });
       var w = gs.filter(function (g) { return g.res === 'W'; }).length, dr = gs.filter(function (g) { return g.res === 'D'; }).length, l = gs.length - w - dr;
       var gf = gs.reduce(function (s0, g) { return s0 + g.gf; }, 0), ga = gs.reduce(function (s0, g) { return s0 + g.ga; }, 0);
       var cs = gs.filter(function (g) { return g.ga === 0; }).length;
@@ -11866,7 +11865,7 @@
     var g = (d.recent || [])[0]; if (!g || !d.formation) return;
     var f = loadJson(formKey(d), { counts: {}, last: null, slots: {} }), id = g.date + '|' + g.opp;
     if (f.last === id) return;
-    f.last = id; f.counts[d.formation] = (f.counts[d.formation] || 0) + 1;
+    f.last = id; f.counts[d.formation] = (f.counts[d.formation] || 0) + 1; (f.at = f.at || {})[d.formation] = String(g.date || '');   // form-most-v1: last day used, for ties
     if (d.lineup && d.lineup.length === 11) { var sd = sidesOf(d.lineup); f.slots[d.formation] = d.lineup.map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }); }
     saveJson(formKey(d), f);
   }
@@ -12206,12 +12205,12 @@
     var nums = '<div class="srv-nums">' + [['📐', '경기당 승점', num(s.ppg, 2)], ['🧱', '무실점', (r.cleanSheets || 0) + '경기'], ['🔥', '최다 연승', (r.longestWin || 0) + '연승'], ['🛡️', '최다 무패', (r.longestUnbeaten || 0) + '경기'],
       ['🥶', '무득점', (r.failedToScore || 0) + '경기'], ['🏠', '홈', (h.won || 0) + '승 ' + (h.drawn || 0) + '무 ' + (h.lost || 0) + '패'], ['✈️', '원정', (a.won || 0) + '승 ' + (a.drawn || 0) + '무 ' + (a.lost || 0) + '패'], ['🔮', '개막 전 예상', d.media ? d.media + '위 → ' + (s.position || '?') + '위' : '–']]
       .map(function (x) { return '<div><i>' + x[0] + '</i><span>' + x[1] + '</span><b>' + esc(String(x[2])) + '</b></div>'; }).join('') + '</div>';
-    var xiBox = '', xi = seasonXI(d);
+    var xiBox = '', xi = seasonXI(d, 'recap');
     if (xi) {
       var xrows = xiLayout(xi.xi, function (x) { return x; });
-      xiBox = '<div class="srv-c srv-xi">' + H2('⭐ 시즌 베스트 11', esc(xi.formation || '') + (xi.games ? ' · ' + xi.games + '경기' : ''), 'squad') + '<div class="sr-pitch srv-pitch"><i class="pl-half"></i><i class="pl-circle"></i>' + xrows.map(function (row) {
+      xiBox = '<div class="srv-c srv-xi">' + H2('⭐ 시즌 베스트 11', esc(xi.formation || '') + (xi.games ? ' · ' + xi.games + '경기' : ''), 'squad').replace('</h3>', (live ? xiFormPick(d, false, 'recap') : '') + '</h3>') + '<div class="sr-pitch srv-pitch"><i class="pl-half"></i><i class="pl-circle"></i>' + xrows.map(function (row) {
         return '<div class="sr-row xy' + (row.merged ? ' stagger' : '') + '">' + row.map(function (c) { var x = c.it, dp = c.deep ? ' deep' : ''; return x.p ? '<div class="sr-pl' + dp + '"' + xiStyle(c) + ' data-pid="' + esc(x.p.name) + '">' + face(x.p, 'face sm') + '<b>' + esc(lastName(x.p.name)) + '</b><small>' + esc(x.pos) + ' · ' + rtText(x.p.rating) + '</small></div>' : '<div class="sr-pl empty' + dp + '"' + xiStyle(c) + '><b>–</b><small>' + esc(x.pos) + '</small></div>'; }).join('') + '</div>';
-      }).join('') + '</div><p class="srv-note">가장 많이 쓴 전술에 시즌 평점이 가장 높은 선수를 세웠어요</p></div>';
+      }).join('') + '</div><p class="srv-note">' + (xiForm(d, 'recap') ? '고른 전술에' : '가장 많이 쓴 전술에') + ' 시즌 평점이 가장 높은 선수를 세웠어요</p></div>';
     }
     var best = sign[0], worst = sign.length > 1 && sign[sign.length - 1].score <= 1 ? sign[sign.length - 1] : null;
     var bestP = best && sq.filter(function (p) { return cleanName(p.name) === cleanName(best.t.player); })[0], worstP = worst && sq.filter(function (p) { return cleanName(p.name) === cleanName(worst.t.player); })[0];
@@ -13551,10 +13550,12 @@
     return need;
   }
   // The shape in use: the game's formation name first, then tonight's line-up, then the season's usual eleven.
+  // form-check-v1 (jacob 12-05 "포메이션 관련은 항상 더블체크"): the eleven FM actually lines up comes first. Reading the name
+  // ("4-3-3 Asym", "4-1-2-2-1 DM Wide") rebuilt a stock 4-3-3 with wingers and no holder for a lopsided two-striker shape.
   function scAutoNeed(d) {
-    var need = scFormNeed(d.formation); if (need) return need;
-    var lu = (d.lineup || []).filter(function (x) { return x && x.pos; });
-    if (lu.length === 11) { need = {}; lu.forEach(function (x) { var k = dkPos(x.pos); need[k] = (need[k] || 0) + 1; }); if (need.GK === 1) return need; }
+    var need, lu = (d.lineup || []).filter(function (x) { return x && x.pos; });
+    if (lu.length === 11) { need = {}; lu.forEach(function (x) { var k = dkPos(x.pos); need[k] = (need[k] || 0) + 1; }); if (lu.some(function (x) { return /^(LM|RM)$/.test(posName(x.pos) || ''); })) need.wideMid = 1; if (need.GK === 1) return need; }
+    need = scFormNeed(d.formation); if (need) return need;
     need = dkNeeds(d); return Object.keys(need).length ? need : scFormNeed('4-2-3-1');
   }
   var SC_STAGES = [['watch', '관찰 중', '👀'], ['scout', '스카우팅 중', '🔎'], ['talk', '협상 중', '🤝'], ['done', '영입 완료', '✅'], ['drop', '포기', '✖️']];
@@ -17618,13 +17619,24 @@
   };
   // v5.21 (jacob): the formations this save really used come first, most-used on top, drawn from the slots FM gave
   // (sides included, so a lopsided shape stays lopsided); the stock shapes follow. 'my:<name>' = one of ours.
-  function xiUsed(d) {
-    var f = loadJson(formKey(d), { counts: {}, slots: {} }), out = Object.keys(f.counts || {}).filter(function (k) { return f.slots && f.slots[k] && f.slots[k].length >= 10; }).map(function (k) { return { name: k, n: f.counts[k], slots: f.slots[k] }; }).filter(function (u) { return u.slots.length === 11; });
-    if (d.formation && d.lineup && d.lineup.length === 11 && !out.some(function (u) { return u.name === d.formation; })) { var sd = sidesOf(d.lineup); out.push({ name: d.formation, n: 0, slots: d.lineup.map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }) }); }
-    return out.sort(function (a, b) { return b.n - a.n; });
+  // form-most-v1 (jacob 12-05 "결산처럼 볼 때는 유저가 제일 많이 쓴 전술 기준으로"): one calculator for "the shape these games
+  // were played in". No games given = the season (the store's match count); games given (match records, or anything with
+  // a date) = only those games, counted from the shape filed with each of our match records. A tie goes to the one used last.
+  function formUse(d, games) {
+    var f = loadJson(formKey(d), { counts: {}, slots: {} }), slots = f.slots || {}, n = {}, at = {};
+    if (games) {
+      var byDay = {}; try { (mcStore(d).list || []).forEach(function (r) { if (r && r.date && r.form) byDay[String(r.date).slice(0, 10)] = r.form; }); } catch (e) { }
+      games.forEach(function (g) { var dt = String((g && g.date) || '').slice(0, 10), k = (g && g.form) || byDay[dt]; if (!k) return; n[k] = (n[k] || 0) + 1; if (!at[k] || dt > at[k]) at[k] = dt; });
+    } else { n = f.counts || {}; at = f.at || {}; }
+    var out = Object.keys(n).filter(function (k) { return slots[k] && slots[k].length === 11; }).map(function (k) { return { name: k, n: n[k], at: at[k] || '', slots: slots[k] }; });
+    if (!games && d.formation && d.lineup && d.lineup.length === 11 && !out.some(function (u) { return u.name === d.formation; })) { var sd = sidesOf(d.lineup); out.push({ name: d.formation, n: 0, at: '', slots: d.lineup.map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }) }); }
+    return out.sort(function (a, b) { return b.n - a.n || (b.at > a.at ? 1 : b.at < a.at ? -1 : 0); });
   }
-  function xiForm(d) {
-    var f = ''; try { f = localStorage.getItem('yagobi.xiform') || ''; } catch (e) { return ''; }
+  function xiUsed(d) { return formUse(d); }
+  // A pick per view (jacob 12-05 "원하는 전술 모양으로 바꿀 수 있게"): '' = 오늘 · 스쿼드 베스트 11 (as before), 'recap' = 시즌 결산, 'month' = 월간 보고.
+  function xiFormKey(view) { return 'yagobi.xiform' + (view ? '.' + view : ''); }
+  function xiForm(d, view) {
+    var f = ''; try { f = localStorage.getItem(xiFormKey(view)) || ''; } catch (e) { return ''; }
     if (XI_FORMS[f]) return f;
     if (f.indexOf('my:') === 0 && d && xiUsed(d).some(function (u) { return u.name === f.slice(3); })) return f;
     return '';
@@ -17634,25 +17646,28 @@
     if (f.indexOf('my:') === 0) { var u = xiUsed(d).filter(function (x) { return x.name === f.slice(3); })[0]; return u ? u.slots.map(function (s) { return { pos: s.pos, line: s.line, side: s.side }; }) : null; }
     return [{ pos: 'GK', line: 0, side: 0 }].concat(XI_FORMS[f].map(function (x) { return { pos: x[0], line: x[1], side: x[2] }; }));
   }
-  function xiFormPick(d, autoNow) {
-    var used = xiUsed(d), cur = xiForm(d), top = used[0];
+  function xiFormPick(d, autoNow, view, games) {
+    var used = xiUsed(d), cur = xiForm(d, view), top = (games ? formUse(d, games)[0] : null) || used[0];
     var opt = function (v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
     var uName = function (u) { var l = formLabel(u.name, u.slots); return l !== u.name ? l + ' (' + u.name + ')' : l; };
     var html = opt('', autoNow ? '자동 · 지금 전술' + (d.formation ? ' ' + formLabel(d.formation, d.lineup) : '') : '자동' + (top ? ' · ' + formLabel(top.name, top.slots) : ''));
     if (used.length) html += '<optgroup label="내가 쓴 포메이션 (많이 쓴 순)">' + used.map(function (u) { return opt('my:' + u.name, uName(u) + (u.n ? ' · ' + u.n + '경기' : ' · 지금')); }).join('') + '</optgroup>';
     html += '<optgroup label="다른 포메이션">' + Object.keys(XI_FORMS).map(function (k) { return opt(k, k); }).join('') + '</optgroup>';
-    return '<select class="xi-form" data-xiform="1" aria-label="시즌 베스트 11 포메이션">' + html + '</select>';
+    return '<select class="xi-form" data-xiform="' + esc(view || '1') + '" aria-label="베스트 11 포메이션 (자동 = 가장 많이 쓴 전술)" title="자동 = 이 기간에 가장 많이 쓴 전술">' + html + '</select>';
   }
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t || !t.getAttribute || !t.getAttribute('data-xiform')) return;
-    try { if (t.value) localStorage.setItem('yagobi.xiform', t.value); else localStorage.removeItem('yagobi.xiform'); } catch (er) { }
-    nowXiMemo.k = ''; try { if (state.data) render(false, false); } catch (er) { }
+    var vw = t.getAttribute('data-xiform'), key = xiFormKey(vw === '1' ? '' : vw);
+    try { if (t.value) localStorage.setItem(key, t.value); else localStorage.removeItem(key); } catch (er) { }
+    nowXiMemo.k = ''; nxFoldMemo.k = null;
+    if (vw === 'recap' && document.querySelector('.sr-ov') && state.data) { try { openSeasonReview(state.data, 'live'); } catch (er) { } return; }
+    if (vw === 'month') { var mx = t.closest('.mon-xi'); if (mx && monXiCtx) { try { mx.innerHTML = mxBlock(monXiCtx.d, monXiCtx.G, monXiCtx.title, 0.4, 'month'); } catch (er) { } } return; }
+    try { if (state.data) render(false, false); } catch (er) { }
   });
-  function mainSlots(d, usePick) {
-    var f = loadJson(formKey(d), { counts: {}, slots: {} }), name = d.formation, n = 0;
-    Object.keys(f.counts || {}).forEach(function (k) { if (f.counts[k] > n) { n = f.counts[k]; name = k; } });
-    var pick = usePick ? xiForm(d) : '', ps = pick ? xiFormSlots(d, pick) : null; if (ps && ps.length === 11) return { name: xiFormName(pick), games: n, slots: ps, auto: name };
-    var sd0 = sidesOf(d.lineup || []), slots = (f.slots && f.slots[name]) || (d.lineup || []).map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd0[i] }; });
+  function mainSlots(d, usePick, games) {
+    var U = (games ? formUse(d, games)[0] : null) || formUse(d)[0], name = U ? U.name : d.formation, n = U ? U.n : 0;
+    var pick = usePick ? xiForm(d, typeof usePick === 'string' ? usePick : '') : '', ps = pick ? xiFormSlots(d, pick) : null; if (ps && ps.length === 11) { var pu = formUse(d).filter(function (u) { return 'my:' + u.name === pick; })[0]; return { name: xiFormName(pick), games: pu ? pu.n : 0, slots: ps, auto: name }; }   // a picked shape shows its own game count (none for a stock shape)
+    var sd0 = sidesOf(d.lineup || []), slots = U ? U.slots : (d.lineup || []).map(function (s, i) { return { pos: posName(s.pos), line: s.line, side: sd0[i] }; });
     return slots && slots.length >= 10 ? { name: name, games: n, slots: slots } : null;
   }
   function xiFill(slots, L, key) {
@@ -17679,7 +17694,7 @@
     var top = function (o) { return Object.keys(o).sort(function (x, y) { return o[y] - o[x]; })[0] || null; };
     var L = Object.keys(by).map(function (k) { var b = by[k]; b.role = top(b.roles); b.pos = top(b.poss); if (b.pos && MR_ROLE[b.pos] !== b.role) b.pos = Object.keys(b.poss).filter(function (q) { return MR_ROLE[q] === b.role; }).sort(function (x, y) { return b.poss[y] - b.poss[x]; })[0] || null; b.ysA = b.ys / b.n; b.fmA = b.fmN ? b.fm / b.fmN : null; return b; }).filter(function (b) { return b.n >= need && sq[b.k]; });
     if (L.length < 11) return null;
-    var M = mainSlots(d, usePick); if (!M) return null;
+    var M = mainSlots(d, usePick, usePick === true ? null : recs); if (!M) return null;   // the dashboard XI (usePick true) is the season: shape from the season count
     return { fm: xiSideFix(d, xiFill(M.slots, L, 'fmA')), ys: xiSideFix(d, xiFill(M.slots, L, 'ysA')), formation: formLabel(M.name, M.slots), games: recs.length };
   }
   // Match records only say "CB", not which side, so two centre-backs land by rating. When the current tactic shows
@@ -17786,10 +17801,11 @@
     return '<div class="mx-pitch" style="height:' + h + 'px">' + lines0 + cells.join('') + '</div>'
       + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준 · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선)' : '두 기준이 <b>같은 11명</b>을 뽑았어요') + '</p>';
   }
-  function mxBlock(d, recs, title, minShare) {
-    var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
+  var monXiCtx = null;
+  function mxBlock(d, recs, title, minShare, view) {
+    var B = null; try { B = bxiData(d, recs, minShare, view || false); } catch (e) { B = null; }
     if (!B) return '';
-    return '<div class="bxw mxw"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(mxHtml(B, 'ys')) + '" data-bxfm="' + esc(mxHtml(B, 'fm')) + '">' + mxHtml(B, 'ys') + '</div></div>';
+    return '<div class="bxw mxw"><div class="bx-h"><h4>' + title + '</h4>' + (view ? xiFormPick(d, false, view, recs) : '') + '<div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(mxHtml(B, 'ys')) + '" data-bxfm="' + esc(mxHtml(B, 'fm')) + '">' + mxHtml(B, 'ys') + '</div></div>';
   }
   function bxiBlock(d, recs, title, minShare) {
     var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
@@ -17804,7 +17820,7 @@
     [].forEach.call(box.querySelectorAll('[data-bxw]'), function (x) { x.classList.toggle('on', x === b); });
     body.innerHTML = body.getAttribute(w === 'fm' ? 'data-bxfm' : 'data-bxys');
   }, true);
-  try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); } }; } catch (e) { }
+  try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); }, review: function () { openSeasonReview(state.data, 'live'); } }; } catch (e) { }
   function openMonthPopup(d, m, onClose) {
     var old = document.querySelector('.mon-ov'); if (old) old.remove();
     var M = monthSummary(d, m), on = coachOn('app'), sq = d.squad || [];
@@ -17842,7 +17858,8 @@
     // The month's results (newest first), so the page reads as the month's record and not only training.
     var gRows = G.slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }).slice(0, 6).map(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0, k = us > ts ? 'W' : us < ts ? 'L' : 'D'; return '<div class="mon-r mon-g"><em class="r' + k + '">' + ({ W: '승', D: '무', L: '패' })[k] + '</em><span><b>' + esc(mh ? r.away : r.home) + '</b><small>' + esc(md(r.date)) + ' · ' + (mh ? '홈' : '원정') + (r.comp ? ' · ' + esc(r.comp) : '') + '</small></span><i>' + us + ' - ' + ts + '</i></div>'; }).join('');
     var gSec = gRows ? '<div class="mon-sec"><h4>📋 이달 경기</h4>' + gRows + (G.length > 6 ? '<div class="mon-more">외 ' + (G.length - 6) + '경기</div>' : '') + '</div>' : '';
-    var xi = B ? mxBlock(d, G, '⭐ ' + esc(yrLabel(m)) + ' 베스트 11', 0.4) : '';
+    var xiT = '⭐ ' + esc(yrLabel(m)) + ' 베스트 11'; monXiCtx = { d: d, G: G, title: xiT };
+    var xi = B ? mxBlock(d, G, xiT, 0.4, 'month') : '';
     var body = xi
       ? '<div class="mon-main"><div class="mon-side">' + (secs.join('') || '<p class="mon-empty">훈련 기록은 며칠 쌓이면 보여요</p>') + (secs.length < 3 ? gSec : '') + '</div><div class="mon-xi">' + xi + '</div></div>'
       : secs.length ? '<div class="mon-grid n' + secs.length + '">' + secs.join('') + '</div>' : '';
