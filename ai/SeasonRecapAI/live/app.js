@@ -621,6 +621,17 @@
     if (v._yh !== html) { v.innerHTML = html; v._yh = html; }
     hubBadge();
   }
+  // 🗞 가판대 (mod-outlets.js): seven made-up papers' front pages about the last match, on a screen of its own.
+  // The module loads the first time the screen opens; nothing is built while it is hidden.
+  function renderStand(d) {
+    var v = $('view-stand'); if (!v) return;
+    if (state.view !== 'stand') { state.dirty = state.dirty || {}; state.dirty.stand = true; return; }
+    var m = window.YG && window.YG.mods && window.YG.mods.outlets;
+    if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('outlets', function () { try { if (state.view === 'stand') renderStand(state.data); } catch (e) { } }); return; }
+    var sig = (d.recent || []).slice(0, 8).map(function (g) { return g.date + g.gf + g.ga; }).join('|') + '|' + (d.gameDate || '');
+    if (v._ols === sig && v.firstChild) return; v._ols = sig;
+    m.render(d, v);
+  }
   // 🎬 명장면 cards (fan-chat cards) inside 카드 앨범
   function hlCardsHtml() {
     var Sh = window.YG && window.YG.shop;
@@ -680,7 +691,7 @@
   }
 
   function viewRenderers() { return [['now', renderNow, '현황을'], ['game', renderGame, '경기 화면을'], ['predict', renderPredict, '예측을'], ['squad', renderSquad, '스쿼드를'], ['stats', renderStatsRoom, '선수 기록을'],
-      ['records', renderRecords, '기록을'], ['market', renderMarket, '이적 정보를'], ['ach', renderAch, '업적을'], ['yach', renderYach, 'Y코인 업적을'], ['story', renderStory, '스토리를'], ['diary', renderDiary, '다이어리를'], ['trophy', renderTrophy, '트로피룸을'], ['youth', renderYouth, '유소년 정보를'], ['cards', renderCards, '카드를'], ['deck', renderDeck, '시즌 덱을'], ['lab', renderLab, 'Data Lab을'], ['fans', renderFans, '팬 투표를'], ['club', renderClub, '클럽하우스를'], ['desk', renderDesk, '영입 데스크를'], ['tactic', renderTactic, '전술 연구실을'], ['scout', renderScout, '스카우팅을'], ['matches', renderMatches, '경기 기록실을'], ['training', renderTraining, '훈련 정보를'], ['recap', renderRecap, '시즌 리캡을'], ['review', renderReview, '시즌 결산을']]; }
+      ['records', renderRecords, '기록을'], ['market', renderMarket, '이적 정보를'], ['ach', renderAch, '업적을'], ['yach', renderYach, 'Y코인 업적을'], ['stand', renderStand, '가판대를'], ['story', renderStory, '스토리를'], ['diary', renderDiary, '다이어리를'], ['trophy', renderTrophy, '트로피룸을'], ['youth', renderYouth, '유소년 정보를'], ['cards', renderCards, '카드를'], ['deck', renderDeck, '시즌 덱을'], ['lab', renderLab, 'Data Lab을'], ['fans', renderFans, '팬 투표를'], ['club', renderClub, '클럽하우스를'], ['desk', renderDesk, '영입 데스크를'], ['tactic', renderTactic, '전술 연구실을'], ['scout', renderScout, '스카우팅을'], ['matches', renderMatches, '경기 기록실을'], ['training', renderTraining, '훈련 정보를'], ['recap', renderRecap, '시즌 리캡을'], ['review', renderReview, '시즌 결산을']]; }
   // Draws one screen that new data arrived for while it was hidden.
   function renderDirty(view) {
     if (!state.data || !state.dirty || !state.dirty[view]) return;
