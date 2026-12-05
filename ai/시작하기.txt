@@ -1,4 +1,4 @@
-﻿FM27 시즌 결산 KR [AI판 · 내 AI로 팬 글·인터뷰·칼럼] v5.25.2 (Install_FM27_AI.cmd로 설치 → AI_연결_도우미.cmd로 AI 연결)
+﻿FM27 시즌 결산 KR [AI판 · 내 AI로 팬 글·인터뷰·칼럼] v5.25.5 (Install_FM27_AI.cmd로 설치 → AI_연결_도우미.cmd로 AI 연결)
 Windows 64비트 · Steam판 Football Manager 27
 
 설치하기

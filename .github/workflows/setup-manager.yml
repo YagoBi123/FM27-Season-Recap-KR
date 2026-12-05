@@ -1,6 +1,8 @@
 # 야고비 설치·관리 (Yagobi-Setup.exe) check: unit tests, a test install into a stand-in FM27 folder,
-# an uninstall, and pictures of every screen. Pictures and logs are committed to dev/installer-ci on the
-# same branch (the cloud sessions that work on it cannot download Actions artifacts).
+# an uninstall, and pictures of every screen. Pictures and logs go to the separate 'ci-results' branch,
+# folder installer-ci/<branch name with / as _> (the cloud sessions cannot download Actions artifacts).
+# ci-push-v1 (jacob 12-05 "메일 끄기"): never pushed onto the work/PR branch, which emailed on every run.
+# Read: git fetch origin ci-results && git show origin/ci-results:installer-ci/<branch>/checks.txt
 name: 설치 프로그램 확인
 
 on:
@@ -13,6 +15,8 @@ on:
       - 'ai/SeasonRecapAI/install.ps1'
       - 'basic/SeasonRecap/uninstall.ps1'
       - 'ai/SeasonRecapAI/uninstall.ps1'
+      - 'basic/SeasonRecap/src/Yagobi/**'
+      - 'ai/SeasonRecapAI/src/Yagobi/**'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -288,22 +292,56 @@ jobs:
             else { Check 'zip-all: records gone too' (-not (Test-Path $yag) -and -not (Test-Path (Join-Path $docs 'SeasonReviews-KO'))) }
             Untouched "zip-$mode"
           }
+
+          # zip-del-btn-v1: Yagobi.exe carries uninstall.ps1 (the delete button on a ZIP install) and the window it opens
+          # (-Keep, not -Quiet) asks only the y confirm.
+          $embedded = $null
+          # Yagobi.exe is .NET Framework 4.8, so Windows PowerShell (not pwsh) reads its resource.
+          $exePath = (Resolve-Path out/yagobi/Yagobi.exe).Path
+          $readRes = "`$a=[Reflection.Assembly]::LoadFile('$exePath'); `$r=`$a.GetManifestResourceStream('uninstall.ps1'); if(`$r){`$m=New-Object IO.MemoryStream; `$r.CopyTo(`$m); [IO.File]::WriteAllBytes('$ci\embedded-uninstall.ps1', `$m.ToArray())}"
+          try { powershell.exe -NoProfile -Command $readRes; if (Test-Path "$ci/embedded-uninstall.ps1") { $embedded = Get-Content "$ci/embedded-uninstall.ps1" -Raw -Encoding UTF8 } } catch { }
+          Check 'button: Yagobi.exe carries uninstall.ps1' ($embedded -and $embedded.Trim() -eq (Get-Content basic/SeasonRecap/uninstall.ps1 -Raw -Encoding UTF8).Trim())
+          $pz = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/btn-install-output.txt"
+          Seed
+          Set-Content "$ci/btn-answers.txt" -Value @('y', '') -Encoding ASCII
+          $ub = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-Keep', '-GameDir', "`"$game`"") -PassThru -RedirectStandardInput "$ci/btn-answers.txt" -RedirectStandardOutput "$ci/btn-uninstall-keep.txt"
+          if (-not $ub.WaitForExit(180000)) { $ub | Stop-Process -Force; Check 'button: -Keep window finished (no hang)' $false }
+          else {
+            $bscan = Scan $true
+            ("# independent scan after button -Keep: " + $bscan.Count + " leftover(s)") | Add-Content "$ci/btn-uninstall-keep.txt" -Encoding UTF8
+            Check 'button: -Keep asked only y and exit code 0' ($ub.ExitCode -eq 0)
+            Check ("button: independent scan finds 0 leftovers (" + $bscan.Count + ')') ($bscan.Count -eq 0)
+            Check 'button: Y코인 · cards · reports kept' ((Test-Path (Join-Path $ls '000003.log')) -and (Test-Path (Join-Path $idb '000003.log')) -and (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html')))
+            Untouched 'button'
+          }
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }
 
-      - name: 결과를 브랜치에 올리기
+      - name: 결과를 ci-results 브랜치에 올리기
         if: always()
         shell: pwsh
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898389+github-actions[bot]@users.noreply.github.com'
-          "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`ncommit: ${{ github.sha }}`ntime: $(Get-Date -Format o)" | Set-Content dev/installer-ci/run.txt
-          git add dev/installer-ci
-          git commit -m "installer CI results for ${{ github.sha }}" -q
+          $src = (Resolve-Path dev/installer-ci).Path
+          "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`nbranch: ${{ github.ref_name }}`ncommit: ${{ github.sha }}`ntime: $(Get-Date -Format o)" | Set-Content (Join-Path $src 'run.txt')
+          $name = '${{ github.ref_name }}' -replace '[^A-Za-z0-9._-]', '_'
+          $out = Join-Path $env:RUNNER_TEMP 'ci-out'
+          git fetch -q origin ci-results
+          if ($LASTEXITCODE -eq 0) { git worktree add -q --detach $out FETCH_HEAD }
+          else { git worktree add -q --detach $out HEAD; Push-Location $out; git checkout -q --orphan ci-results-new; git rm -rqf .; Pop-Location }
+          $dst = Join-Path $out "installer-ci/$name"
+          if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+          New-Item -ItemType Directory -Force $dst | Out-Null
+          Copy-Item (Join-Path $src '*') $dst -Recurse -Force
+          Push-Location $out
+          git add -A
+          git commit -qm "installer CI results: ${{ github.ref_name }} @ ${{ github.sha }}"
           for ($i = 0; $i -lt 4; $i++) {
-            git pull --rebase -q origin '${{ github.ref_name }}'
-            git push -q origin 'HEAD:${{ github.ref_name }}'
+            git push -q origin 'HEAD:refs/heads/ci-results'
             if ($LASTEXITCODE -eq 0) { break }
             Start-Sleep -Seconds (5 * ($i + 1))
+            git pull -q --rebase -X theirs origin ci-results
           }
+          Pop-Location
