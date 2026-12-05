@@ -82,6 +82,7 @@
       '#v6pins .v6pins-h{margin:0 0 2px;padding:0 12px;font-size:11px;font-weight:800;opacity:.5}',
       '#v6pins .v6pin{text-align:left;padding:6px 12px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;opacity:.85}',
       '#v6pins .v6pin:hover{background:var(--line);opacity:1}',
+      '.v6fmt{padding:0;margin:0 0 12px;overflow:hidden}.v6fmt>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;padding:9px 14px;font-weight:800;font-size:13px}.v6fmt>summary::-webkit-details-marker{display:none}.v6fmt>summary::before{content:"▸";color:var(--muted)}.v6fmt[open]>summary::before{content:"▾"}.v6fmt>summary small{font-weight:600;font-size:11px;color:var(--muted)}.v6fmt-b{padding:0 10px 10px;overflow-x:auto;max-height:620px;overflow-y:auto}.v6fmt-b .fmt-h{font-size:11.5px;font-weight:800;color:var(--muted);margin:10px 4px 4px}#view-now>.v6fmt{margin-top:12px}.v6fmt-b>.fmt,.v6fmt-b>table{max-width:1000px}#view-now>.v6fmt .fmt{max-width:820px}',
       '.v6news{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px}',
       '.v6news b{font-size:11.5px;font-weight:800;opacity:.6;margin-right:4px}',
       '.v6news button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px}',
@@ -163,7 +164,7 @@
       if (c.n || c.w) { if (!n) { n = document.createElement('i'); n.className = 'v6n'; b.insertBefore(n, b.querySelector('small')); } n.textContent = c.w || (c.n > 99 ? '99+' : c.n); n.classList.toggle('w', !!c.w); n.title = c.t; }
       else if (n) n.remove();
     });
-    news(live); slim();
+    news(live); slim(); fmt();
     var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
     if (!r || S.mode !== 'live') { bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; return; }
@@ -206,6 +207,24 @@
     if (!old) { old = document.createElement('div'); old.id = 'v6news'; old.className = 'v6news'; }
     if (old.parentNode !== v || v.firstChild !== old) v.insertBefore(old, v.firstChild);
     if (old._h !== html) { old.innerHTML = html; old._h = html; }
+  }
+  // FM 순서 표 (fmtab-v1): FM 에서 보던 표를 FM 열 순서 그대로, 접을 수 있는 칸 하나로. mod-fmtab.js 는 필요할 때만 불러온다.
+  //   오늘 홈 = 우리 주변 순위(맨 아래) · 기록>시즌 전망 = 전체 순위표 · 경기 리포트 = 일정·결과 · 스쿼드 = 선수 목록(처음엔 접힘)
+  var FMT = { now: ['league', { around: 1 }, '순위표', 1, 'end'], predict: ['league', {}, '순위표 (FM 순서)', 1, 'top'], matches: ['fixtures', { limit: 6 }, '일정 · 결과 (FM 순서)', 1, 'top'], squad: ['squad', {}, '선수 목록 (FM 순서)', 0, 'top'] }, FML = 0;
+  function fmtOpen(v) { try { var x = localStorage.getItem('yagobi.v6.fmt.' + v); return x == null ? !!FMT[v][3] : x === '1'; } catch (e) { return !!FMT[v][3]; } }
+  function fmt() {
+    var old = $('v6fmt'), c = on() && S.mode === 'live' && FMT[S.view], v = c && $('view-' + S.view), d = S.data;
+    if (!c || !v || !d) { if (old) old.remove(); return; }
+    if (!(Y.mods && Y.mods.fmtab)) { if (!FML && Y.loadMod) { FML = 1; try { Y.loadMod('fmtab', function () { fmt(); }); } catch (e) { } } return; }
+    var op = fmtOpen(S.view), sig = S.view + '|' + (d.version || '') + '|' + (d.gameDate || '') + '|' + op + '|' + document.body.classList.contains('yl');
+    if (!old) { old = document.createElement('details'); old.id = 'v6fmt'; old.className = 'card v6fmt'; }
+    if (old._sig !== sig) {
+      var h = ''; if (op) { try { h = Y.mods.fmtab.table(c[0], d, c[1]); } catch (e) { h = ''; } }
+      if (op && !h) { old.remove(); old._sig = ''; return; }
+      old.open = op; old.innerHTML = '<summary>' + esc(c[2]) + '<small>FM 순서 · 야고비 숫자 더함</small></summary><div class="v6fmt-b">' + h + '</div>'; old._sig = sig;
+    }
+    var at = c[4] === 'end' ? null : ($('v6news') && $('v6news').parentNode === v ? $('v6news').nextSibling : v.firstChild);
+    if (old.parentNode !== v || (at ? old.nextSibling !== at && old !== at : v.lastChild !== old)) v.insertBefore(old, at);
   }
   // first time on: a 30-second note, once
   function tour() {
@@ -283,6 +302,7 @@
     var o = on(); b.classList.toggle('on', o); b.textContent = o ? '6 미리보기 켜짐' : '6 미리보기';
     more();
   }
+  document.addEventListener('toggle', function (e) { var t = e.target; if (!t || t.id !== 'v6fmt' || !FMT[S.view]) return; if (t.open === fmtOpen(S.view)) return; try { localStorage.setItem('yagobi.v6.fmt.' + S.view, t.open ? '1' : '0'); } catch (er) { } fmt(); }, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t) return;
     var mb = t.closest('#v6moreb'), mp = $('v6morep');
@@ -314,7 +334,7 @@
   setInterval(function () { if (on()) draw(); }, 4000);
   // 오늘 > 홈 is redrawn by the app; put the 놀이터 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
-  ['view-now', 'view-matches'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || v.contains($('v6news'))) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; news(!!(lm && lm.live && !lm.done)); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
+  ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
   Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, draw: draw, open: openRoom, on: on };
   draw();
 })();
