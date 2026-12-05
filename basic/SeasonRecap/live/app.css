@@ -10677,3 +10677,7 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .mlb-gsv text { font-size: 11px; fill: var(--muted); }
 /* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
 .mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
+/* faq-v1: ❓ 도움말 in the top bar (mod-help.js loads on the first press) */
+.top #helpBtn { white-space: nowrap; } .top #helpBtn i { font-style: normal; margin-right: 5px; }
+@media (max-width: 1640px) { .top #helpBtn span { display: none; } .top #helpBtn i { margin-right: 0; } }
+.top.tf1 #helpBtn span { display: none; } .top.tf1 #helpBtn i { margin-right: 0; }
