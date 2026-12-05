@@ -30,6 +30,16 @@ namespace YagobiManager.Engine
         /// <summary>auto-update-v1: the mod first and Yagobi.exe last, so the open Yagobi window keeps showing
         /// "업데이트 중" until the very end and is closed only for the few seconds its own files are copied.</summary>
         public bool AppLast;
+        /// <summary>hot-v1 (FM 켠 채 업데이트): FM27 may be running. install.ps1 -StageCore only builds the new core into
+        /// core\&lt;version&gt;\ and writes core\next.txt; the loader in the game switches to it at a quiet moment.
+        /// Yagobi.exe is replaced only when its files differ (its window closes and comes back for a few seconds).</summary>
+        public bool StageCore;
+    }
+
+    /// <summary>install.ps1 -StageCore found no FM-켠-채 loader (an older install): a normal install with FM27 closed is needed.</summary>
+    internal sealed class NoHotLoaderException : Exception
+    {
+        public NoHotLoaderException() : base("FM 켠 채 업데이트를 받을 수 없는 설치예요 (FM27을 끈 뒤 한 번 설치하면 돼요)") { }
     }
 
     /// <summary>
@@ -58,6 +68,8 @@ namespace YagobiManager.Engine
         public string Error { get; private set; }
         public string LogFile { get; private set; }
         public bool Finished { get; private set; }
+        /// <summary>hot-v1: StageCore found no FM-켠-채 loader (see <see cref="NoHotLoaderException"/>).</summary>
+        public bool NoHotLoader { get; private set; }
         public bool Cancelled { get; private set; }
 
         private readonly InstallOptions _o;
@@ -174,6 +186,7 @@ namespace YagobiManager.Engine
             }
             catch (Exception e)
             {
+                NoHotLoader = e is NoHotLoaderException;
                 Error = Cancelled || e is OperationCanceledException ? "설치를 멈췄어요. 다시 실행하면 이어서 설치해요." : e.Message;
                 Log("[실패] " + e);
                 lock (_gate) foreach (var s in Steps.Where(s => s.State == StepState.Active)) s.State = StepState.Failed;
@@ -190,6 +203,12 @@ namespace YagobiManager.Engine
         private bool CopyApp(string staging)
         {
             Set("app", StepState.Active);
+            if (_o.StageCore && SameTree(Path.Combine(staging, "app"), Shell.AppFolder))
+            {
+                Shell.TryDeleteFolder(staging);
+                Set("app", StepState.Done, "바뀐 것 없음 (창은 그대로)");
+                return false;
+            }
             bool wasOpen = Shell.CloseApp(Shell.AppFolder);
             CopyTree(Path.Combine(staging, "app"), Shell.AppFolder);
             File.WriteAllText(Path.Combine(Shell.AppFolder, "Yagobi.ini"), "Port=" + Game.LivePort(_o.GameDir), Encoding.ASCII);
@@ -207,7 +226,7 @@ namespace YagobiManager.Engine
             string game = (_o.GameDir ?? "").TrimEnd('\\', '/');
             if (game.EndsWith(":")) game += "\\.";
             var info = new ProcessStartInfo(ps,
-                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -GameDir \"" + game + "\" -FromSetup -Quiet -ReplaceLoader " + (_o.ReplaceOldLoader ? "yes" : "no"))
+                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -GameDir \"" + game + "\" -FromSetup -Quiet -ReplaceLoader " + (_o.ReplaceOldLoader ? "yes" : "no") + (_o.StageCore ? " -StageCore" : ""))
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -251,11 +270,29 @@ namespace YagobiManager.Engine
                 errors.Join(3000);
                 _ps = null;
                 if (Cancelled) throw new OperationCanceledException();
+                if (_o.StageCore && p.ExitCode == 3) throw new NoHotLoaderException();
                 if (p.ExitCode != 0)
                     throw new Exception(failure ?? "모드 설치가 끝나지 않았어요 (코드 " + p.ExitCode + "). 자세한 기록을 확인해 주세요.");
             }
             Waiting = null;
             if (Step("mod").State != StepState.Done) Set("mod", StepState.Done);
+        }
+
+        /// <summary>hot-v1: every file of the new Yagobi.exe folder is already there, byte for byte.</summary>
+        internal static bool SameTree(string from, string to)
+        {
+            try
+            {
+                if (!Directory.Exists(from) || !Directory.Exists(to)) return false;
+                foreach (var f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+                {
+                    string other = Path.Combine(to, f.Substring(from.Length).TrimStart('\\', '/'));
+                    if (!File.Exists(other) || new FileInfo(other).Length != new FileInfo(f).Length) return false;
+                    if (!File.ReadAllBytes(f).SequenceEqual(File.ReadAllBytes(other))) return false;
+                }
+                return true;
+            }
+            catch (Exception) { return false; }
         }
 
         /// <summary>One line from install.ps1; returns the failure text when it is a "@@fail" line.</summary>
