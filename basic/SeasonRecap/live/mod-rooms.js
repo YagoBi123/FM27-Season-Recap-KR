@@ -231,6 +231,7 @@
     if (!live && S.view === 'now') {
       try { var g = (d.next || [])[0], t0 = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate), t1 = g && Date.parse(g.date); if (g && t1 - t0 >= 0 && t1 - t0 <= 864e5) items.push('<button type="button" data-npopen="1">📰 내일 경기 신문 도착</button>'); } catch (e) { }
       try { var a = window.YG.shop && window.YG.shop.achFresh ? window.YG.shop.achFresh() : 0; if (a) items.push('<button type="button" data-v6tab="yach">🪙 Y코인 업적<i>' + a + '</i></button>'); } catch (e) { }
+      try { var tl = Y.mods && Y.mods.tale && Y.mods.tale.newsItems ? Y.mods.tale.newsItems(d) : []; (tl || []).slice(0, 2).forEach(function (x) { if (typeof x === 'string' && x) items.push(x); }); } catch (e) { } // 재미 2탄 마일스톤 (mod-tale)
       try { var c = document.querySelector('#subs .sub[data-view="cards"] .nv-new'); if (c) items.push('<button type="button" data-v6tab="cards">🎴 새 카드<i>' + esc(c.textContent) + '</i></button>'); } catch (e) { }
     }
     var html = items.length ? '<b>' + lab + '</b>' + items.join('') : '';
