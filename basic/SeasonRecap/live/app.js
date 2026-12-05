@@ -9552,6 +9552,36 @@
     if (ch) saveJson(k, M); state.loanNow = now; state.loanMem = M; return M;
   }
   function loanTag(n) { var M = state.loanMem || {}; n = cleanName(n || ''); return M[n] ? ((state.loanNow || {})[n] ? 'now' : 'past') : ''; }
+  // 6.0 print grades (jacob 12-05, 계열 1 · 크롬 반사): a few cards come out as a numbered print, like real trading cards.
+  // Decided from the card's own key (no storage, old cards get theirs too): /99 12 % · /50 5 % · /10 1.5 % · 1/1 0.3 %.
+  // Calm: a still chrome sheen that moves only when the mouse is over the card, a small serial chip; 1/1 adds a signature.
+  var PRT = [[1, 3, 'AUTO 1/1'], [10, 18, 'GOLD /10'], [50, 68, 'WAVE /50'], [99, 188, 'PRISM /99']];
+  function prtOf(c) {
+    if (!c || !c.k || c.t === 'bye' || CARD_MEDAL[c.t]) return null;
+    var h = 2166136261, k = String(c.k); for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } h >>>= 0;
+    var r = h % 1000; for (var j = 0; j < PRT.length; j++) if (r < PRT[j][1]) return { n: PRT[j][0], lab: PRT[j][2], no: PRT[j][0] === 1 ? 1 : 1 + ((h >>> 10) % PRT[j][0]) };
+    return null;
+  }
+  function prtHtml(c) {
+    var P = prtOf(c); if (!P) return '';
+    prtCss();
+    return '<i class="yc-prt"></i><i class="yc-prn" title="' + P.lab + ' · 이 판은 ' + P.n + '장만 있어요">' + (P.n === 1 ? '1/1' : P.no + '/' + P.n) + '</i>' + (P.n === 1 ? '<svg class="yc-sig" viewBox="0 0 100 24" aria-hidden="true"><path d="M4 17 C14 4 18 22 28 11 S42 6 46 15 S62 20 70 8 S86 14 96 6"/></svg>' : '');
+  }
+  function prtCls(c) { var P = prtOf(c); return P ? ' prt p' + P.n : ''; }
+  function prtCss() {
+    if (document.getElementById('yc-prt-css')) return; var s0 = document.createElement('style'); s0.id = 'yc-prt-css';
+    s0.textContent = '.ycard.prt .yc-prt{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;mix-blend-mode:screen;opacity:.55;background:linear-gradient(118deg,transparent 30%,rgba(255,255,255,.0) 38%,rgba(255,255,255,.42) 46%,rgba(186,230,253,.25) 50%,rgba(255,255,255,0) 58%) 0 0/250% 250%;background-position:70% 70%;transition:background-position .9s ease-out}'
+      + '.ycard.prt:hover .yc-prt{background-position:10% 10%}.ycard.prt{box-shadow:0 0 0 1.5px rgba(226,232,240,.55),0 10px 24px rgba(0,0,0,.45)}'
+      + '.ycard.p99 .yc-prt{background-image:linear-gradient(118deg,transparent 30%,rgba(255,255,255,.4) 45%,rgba(196,181,253,.35) 50%,rgba(125,211,252,.3) 54%,transparent 62%)}'
+      + '.ycard.p50 .yc-prt{background-image:repeating-linear-gradient(118deg,transparent 0 14px,rgba(255,255,255,.12) 14px 16px),linear-gradient(118deg,transparent 30%,rgba(255,255,255,.4) 46%,transparent 60%);background-size:auto,250% 250%}'
+      + '.ycard.p10{box-shadow:0 0 0 2px #e8c66a,0 10px 24px rgba(0,0,0,.5)}.ycard.p10 .yc-prt{background-image:linear-gradient(118deg,transparent 30%,rgba(253,230,138,.5) 46%,rgba(255,255,255,.35) 50%,transparent 60%)}'
+      + '.ycard.p1{box-shadow:0 0 0 2px #f5d77a,0 0 0 4px #1c1917,0 12px 28px rgba(0,0,0,.55)}.ycard.p1 .yc-prt{opacity:.7;background-image:linear-gradient(118deg,transparent 28%,rgba(253,224,71,.55) 44%,rgba(255,255,255,.5) 50%,transparent 62%)}'
+      + '.ycard .yc-prn{position:absolute;right:6px;top:34%;z-index:3;font:900 9.5px/1 ui-monospace,Consolas,monospace;font-style:normal;padding:2px 4px;border-radius:4px;background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid rgba(226,232,240,.45);letter-spacing:.02em}'
+      + '.ycard.p10 .yc-prn{color:#fde68a;border-color:#e8c66a}.ycard.p1 .yc-prn{color:#1c1917;background:#f5d77a;border-color:#f5d77a}'
+      + '.ycard .yc-sig{position:absolute;left:18%;right:18%;top:56%;z-index:3;height:22px;pointer-events:none}.ycard .yc-sig path{fill:none;stroke:#1e3a8a;stroke-width:2.2;stroke-linecap:round;opacity:.85}'
+      + '.ycard.sm .yc-prn{font-size:8.5px}@media (prefers-reduced-motion:reduce){.ycard.prt .yc-prt{transition:none}}';
+    document.head.appendChild(s0);
+  }
   function cardHtml(c, S, opt) {
     if (c.t === 'bye' && S) return byeHtml(c, S, opt);
     var T = CARD_T[c.t] || CARD_T.base, rar = T.rar, grp = cardGroupOf(c.pos), ty = CARD_TYPE_KO[grp];
@@ -9566,8 +9596,8 @@
     var stats = (c.st || []).length === 6 ? '<div class="yc-st">' + c.st.map(function (v, i) { return '<span><b>' + v + '</b><i>' + lab[i] + '</i></span>'; }).join('') + '</div>' : '<div class="yc-st none">능력치 미확인</div>';
     var stage = c.t === 'future' ? '<i class="yc-stage">' + ['🌱', '🌿', '🌳'][(c.stage || 1) - 1] + '</i>' : '';
     var fam = cardFam(c.t), medH = fam === 'base' && S && !CARD_MEDAL[c.t] ? medalsHtml(S, c) : '';
-    return '<div class="ycard r' + rar + ' t-' + c.t + ' fam-' + fam + (medH ? ' has-med' : '') + (LV && LV.lv ? ' lv' + LV.lv : '') + (tier ? ' ' + tier : '') + (c.shiny ? ' shiny' : '') + (c.cp ? ' cp-' + esc(c.cp) : '') + stepCls + (opt && opt.small ? ' sm' : '') + '" data-ycard="' + esc(c.k) + '" title="' + esc(T.ko + ' · ' + c.n + '\n얻은 이유: ' + (c.note || T.how || '') + '\n조건: ' + (T.how || '') + '\n희귀도: ' + RAR[rar][0] + (pctR ? ' · 이 세이브 카드의 ' + pctR : '') + (LV && LV.lv ? '\n레벨: ' + CLV_NAME[LV.lv] + ' · 경험치 ' + num(LV.xp) + (LV.next ? ' / ' + num(LV.next) : '') + (LV.n > 1 ? '\n같은 카드 ' + LV.n + '번 받음' : '') : '') + (c.date ? '\n받은 날: ' + ymd(c.date) : '')) + '">'
-      + '<svg class="yc-art" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (CARD_ART[ART_OF[c.t] || 'net'] || '') + '</svg>'
+    return '<div class="ycard r' + rar + ' t-' + c.t + ' fam-' + fam + (medH ? ' has-med' : '') + (LV && LV.lv ? ' lv' + LV.lv : '') + (tier ? ' ' + tier : '') + (c.shiny ? ' shiny' : '') + (c.cp ? ' cp-' + esc(c.cp) : '') + stepCls + prtCls(c) + (opt && opt.small ? ' sm' : '') + '" data-ycard="' + esc(c.k) + '" title="' + esc(T.ko + ' · ' + c.n + '\n얻은 이유: ' + (c.note || T.how || '') + '\n조건: ' + (T.how || '') + '\n희귀도: ' + RAR[rar][0] + (pctR ? ' · 이 세이브 카드의 ' + pctR : '') + (LV && LV.lv ? '\n레벨: ' + CLV_NAME[LV.lv] + ' · 경험치 ' + num(LV.xp) + (LV.next ? ' / ' + num(LV.next) : '') + (LV.n > 1 ? '\n같은 카드 ' + LV.n + '번 받음' : '') : '') + (c.date ? '\n받은 날: ' + ymd(c.date) : '')) + '">'
+      + '<svg class="yc-art" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (CARD_ART[ART_OF[c.t] || 'net'] || '') + '</svg>' + prtHtml(c)
       + (LV && LV.lv >= 2 ? '<i class="yc-lvf"></i>' : '') + (LV && LV.lv >= 3 ? '<i class="yc-gem a"></i><i class="yc-gem b"></i><i class="yc-gem c"></i><i class="yc-gem d"></i>' : '') + (LV && LV.lv >= 5 ? '<i class="yc-crown"></i>' : '') + (LV && LV.n > 1 ? '<i class="yc-dup" title="같은 카드 ' + LV.n + '번 · 경험치로 들어갔어요">×' + LV.n + '</i>' : '')
       + '<div class="yc-top"><b class="yc-ovr">' + shownOvr + '</b>' + pips + '<span class="yc-pos">' + esc(c.pos || '') + '</span><i class="yc-ty" title="' + ty[1] + '">' + ty[0] + '</i>' + stage + '</div>'
       + '<div class="yc-face">' + faceHtml(c.id, c.n, 'face') + (c.ed1 ? '<i class="yc-ed1">1st</i>' : '') + (function () { var lt = loanTag(c.n); return lt ? '<i class="yc-loan ' + lt + '" title="' + (lt === 'now' ? '지금 우리 팀에 임대 와 있는 선수' : '임대로 함께했던 선수 · 임대 시절 카드') + '">' + (lt === 'now' ? '임대' : '임대 시절') + '</i>' : ''; })() + '</div>'
@@ -10521,7 +10551,7 @@
       + kpi('스페셜 세트', spec + ' / ' + players.length, '이번 시즌 스페셜 카드를 받은 선수') + kpi('💎 MAX 카드', num(maxN), '최고 레벨 · 오를 때마다 Y코인')
       + kpi('도감', Object.keys(types).length + ' / ' + CARD_ORDER.length, '모은 카드 종류') + kpi('샤이니 ✨', num(cnt(function (c) { return c.shiny; })), '37장 중 1장꼴로 나와요') + '</div>';
     if ((S.packs || []).length) html += '<button type="button" class="cd-pack" data-cdpack="1">🎁 열지 않은 카드 팩 · ' + S.packs.length + '장 — 눌러서 열기</button>';
-    html += '<div class="seg cd-tabs">' + [['album', '📒 이번 시즌 앨범'], ['special', '✨ 스페셜 카드'], ['players', '👥 선수별'], ['dex', '📖 카드 도감'], ['mom', '🌟 올해의 순간'], ['bye', '👋 작별'], ['hl', '🎬 명장면']].map(function (x) { return '<button type="button" data-cdtab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + (loanCnt ? '<button type="button" data-cdloan="1" class="cd-loanf' + (state.cardLoan ? ' on' : '') + '" title="임대 온 선수(지금 · 예전)의 카드만 봐요">🔁 임대생만 · ' + loanCnt + '</button>' : '') + '</div>';
+    html += '<div class="seg cd-tabs">' + [['album', '📒 이번 시즌 앨범'], ['show', '🏆 진열장'], ['special', '✨ 스페셜 카드'], ['players', '👥 선수별'], ['dex', '📖 카드 도감'], ['mom', '🌟 올해의 순간'], ['bye', '👋 작별'], ['hl', '🎬 명장면']].map(function (x) { return '<button type="button" data-cdtab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + (loanCnt ? '<button type="button" data-cdloan="1" class="cd-loanf' + (state.cardLoan ? ' on' : '') + '" title="임대 온 선수(지금 · 예전)의 카드만 봐요">🔁 임대생만 · ' + loanCnt + '</button>' : '') + '</div>';
     html = html.replace(/<div class="seg cd-tabs">([\s\S]*)$/, '<div class="cd-top"><div class="seg cd-tabs">$1') + '<div class="cd-legend"><div><b>레벨</b><span><i class="st">★</i>처음</span><span><i class="st">★★</i>실버</span><span><i class="st">★★★</i>골드</span><span><i class="st">★★★★</i>홀로</span><span><i class="dia">💎</i>MAX</span><span class="cd-lvtip">같은 카드를 또 받거나 그 선수가 뛸 때마다 경험치 · 귀한 카드일수록 빨리 커요</span></div><div><b>희귀도</b><span><i class="rg g1">◆</i>아주 흔함</span><span><i class="rg g2">◆</i>흔함</span><span><i class="rg g3">◆</i>보통</span><span><i class="rg g4">◆</i>귀함</span><span><i class="rg g5">◆</i>아주 귀함</span><span><i class="rg g6">◆</i>전설</span></div><div><b>능력치</b><span><i>PAC</i>속도</span><span><i>SHO</i>슈팅</span><span><i>PAS</i>패스</span><span><i>DRI</i>드리블</span><span><i>DEF</i>수비</span><span><i>PHY</i>피지컬</span></div><div><b>골키퍼</b><span><i>DIV</i>다이빙</span><span><i>HAN</i>핸들링</span><span><i>KIC</i>킥</span><span><i>REF</i>반사신경</span><span><i>SPD</i>스피드</span><span><i>POS</i>위치 선정</span></div></div></div>';
     if (tab === 'mom') {
       var MM = Object.keys(S.mom || {}).map(function (k) { return S.mom[k]; }).filter(function (M) { return M.club === club && M.list && M.list.length; }).sort(function (a, b) { return String(b.sea).localeCompare(String(a.sea)); });
@@ -10536,6 +10566,9 @@
       html += '<div class="card"><h3>👋 작별<small>팀을 떠난 선수들 · ' + byes.length + '명 · 떠난 방식마다 카드 모양이 달라요</small></h3>'
         + (seaL.length > 1 ? '<div class="seg small fw-seas"><button type="button" data-byesea="" class="' + (bs ? '' : 'on') + '">전체 ' + byes.length + '</button>' + seaL.map(function (k) { return '<button type="button" data-byesea="' + esc(k) + '" class="' + (bs === k ? 'on' : '') + '">' + esc(k) + ' · ' + bySea[k].length + '</button>'; }).join('') + '</div>' : '')
         + (byes.length ? seaL.filter(function (k) { return !bs || k === bs; }).map(function (k) { return '<div class="fw-sea"><h4><b>' + esc(k) + '</b> 시즌에 떠난 선수 <small>' + bySea[k].length + '명</small></h4><div class="cd-grid fw-grid' + (bySea[k].length <= 6 ? ' fw-few' : bySea[k].length <= 12 ? ' fw-some' : '') + '">' + bySea[k].map(function (c) { return cardHtml(c, S); }).join('') + '</div></div>'; }).join('') : '<p class="empty">카드를 가진 선수가 팀을 떠나면 함께한 시간을 담은 작별 카드가 남아요.</p>') + '</div>';
+    } else if (tab === 'show') {
+      // 6.0 🏆 베스트 11 진열장 (jacob 12-05): the starting XI on a pitch, each spot holding that player's most precious card. mod-cabinet.js, loaded on this tab only.
+      html += modPiece('cabinet', 'html', [d, S, { cardHtml: cardHtml, uniq: uniq, prtOf: prtOf, CARD_T: CARD_T, clvInfo: clvInfo, cleanName: cleanName, lastName: lastName, mine: mine, esc: esc }]);
     } else if (tab === 'hl') { html += hlCardsHtml(); } else if (tab === 'album') {
       html += '<div class="card"><h3>📒 ' + esc(sea || '') + ' ' + esc(club || '') + ' 세트<small>선수마다 이번 시즌 가장 귀한 카드가 꽂혀요 · 빈칸은 아직 출전 전</small></h3><div class="cd-album">'
         + players.map(function (p, i) { var c = best(cleanName(p.name)); return '<div class="cd-slot"><i>' + ('00' + (i + 1)).slice(-3) + '</i>' + (c ? cardHtml(c, S, { small: true }) : '<div class="ycard empty sm"><span>?</span><b>' + esc(lastName(p.name)) + '</b></div>') + '</div>'; }).join('')
