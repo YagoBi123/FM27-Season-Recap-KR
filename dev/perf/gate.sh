@@ -3,15 +3,17 @@
 #   bash dev/perf/gate.sh                 # 마지막 공개 버전(release-notes/latest.txt) vs 지금 작업 트리
 #   bash dev/perf/gate.sh v5.21.8 HEAD    # 아무 두 git ref
 #   bash dev/perf/gate.sh --quick         # 빠르게(2회, 화면당 12초, 약 14분). 기본은 2회, 30초(약 25분)
+#   bash dev/perf/gate.sh --nocases       # 마지막 '경우의 수 점검'(dev/checks/cases, 약 10분) 빼기
 # 결과: <out>/report.md (통과/실패 표), result.json. 실패면 exit 1.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; P="$R/dev/perf"
-ROUNDS=2; SECS=30; OUTD=""; POS=()
+ROUNDS=2; SECS=30; OUTD=""; POS=(); CASES=1
 while [ $# -gt 0 ]; do case "$1" in
   --quick) ROUNDS=2; SECS=12 ;;
   --rounds) ROUNDS="$2"; shift ;;
   --secs) SECS="$2"; shift ;;
   --out) OUTD="$2"; shift ;;
+  --nocases) CASES=0 ;;
   *) POS+=("$1") ;;
 esac; shift; done
 BASE="${POS[0]:-$(cat "$R/release-notes/latest.txt" 2>/dev/null | tr -d '[:space:]')}"; HEAD="${POS[1]:-WORKTREE}"
@@ -51,5 +53,10 @@ for r in $(seq 1 "$ROUNDS"); do
 done
 echo "3) 비교"
 set +e; python3 "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?; set -e
+if [ "$CASES" = 1 ]; then   # 경우의 수 점검: 경기·시즌·세이브·선수단·대회·코인·카드·업적·팝업·신문·이상한 데이터 (새 버전만)
+  echo "4) 경우의 수 점검 (새 버전) → $OUTD/cases/report.md"
+  set +e; node "$R/dev/checks/cases/cases.js" "$W/head" --out "$OUTD/cases" --port 27411 | grep -v '^✅'; CRC=${PIPESTATUS[0]}; set -e
+  [ "$CRC" = 0 ] || { echo "경우의 수 점검 실패 ($CRC)"; RC=1; }
+fi
 rm -rf "$W"
 exit $RC

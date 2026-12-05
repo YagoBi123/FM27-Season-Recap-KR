@@ -21,28 +21,41 @@ def clock(c):
     return min(t - 12, 93), False
 def match(c):
     t, ht = clock(c); mn = int(t)
-    ev = [(12, 'h', 'goal', sq[9], sq[7]), (31, 'a', 'goal', opp[9], None), (71, 'h', 'goal', sq[10], sq[9])]
+    aw = bool(c.get('away'))   # cases: we play away (home = the opponent)
+    if c.get('ev') is not None:   # cases: [[minute, 'us'|'them', scorer]] → the final score the case wants
+        ev = [(e[0], ('h' if (e[1] == 'us') != aw else 'a'), 'goal', e[2] if len(e) > 2 else (sq[9] if e[1] == 'us' else opp[9]), None) for e in c['ev']]
+    else:
+        ev = [(12, 'h', 'goal', sq[9], sq[7]), (31, 'a', 'goal', opp[9], None), (71, 'h', 'goal', sq[10], sq[9])]
     hs = sum(1 for e in ev if e[0] <= mn and e[1] == 'h'); as_ = sum(1 for e in ev if e[0] <= mn and e[1] == 'a')
+    usS = 'a' if aw else 'h'
     men = []
     for i, n in enumerate(sq):
         r = 6.6 + ((i * 7) % 10) / 10
         if i == 9 and mn >= 12: r = 8.1
         if i == 4 and mn >= 50: r = 5.8
-        p = {'name': n, 'rating': round(r, 1) if mn >= 3 else None, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] == 'h'),
+        p = {'name': n, 'rating': round(r, 1) if mn >= 3 else None, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] == usS),
              'assists': sum(1 for e in ev if e[0] <= mn and e[4] == n), 'cond': 90 - mn // 3}
         if i == 6 and mn >= 38: p['yellow'] = True
         if i >= 11 and not (i == 11 and mn >= 62): continue
         if i == 11: p['on'] = 62
         men.append(p)
-    them = [{'name': n, 'rating': 6.8, 'goals': 1 if (n == opp[9] and mn >= 31) else 0, 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]
+    them = [{'name': n, 'rating': 6.8, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] != usS), 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]
     xg = 0.08 * mn / 10 + (0.45 if mn >= 12 else 0) + (0.35 if mn >= 40 else 0) + (0.5 if mn >= 71 else 0)
     oxg = 0.05 * mn / 10 + (0.38 if mn >= 31 else 0) + (0.4 if mn >= 66 else 0)
-    return {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
-            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93, 'mineHome': True,
+    us = {'ExpectedGoals': round(xg, 2), 'TotalShots': mn // 6, 'TotalPossession': 57}; th = {'ExpectedGoals': round(oxg, 2), 'TotalShots': mn // 9, 'TotalPossession': 43}
+    oname = c.get('opp', '밀월')
+    return {'home': oname if aw else BASE['club'], 'away': BASE['club'] if aw else oname, 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': c.get('comp', '프리미어 리그'),
+            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93, 'mineHome': not aw,
             'overview': 'True' if ht else 'False', 'playing': 'False' if ht else 'True', 'highlight': 'True',
-            'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': mn // 6, 'TotalPossession': 57}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': mn // 9, 'TotalPossession': 43},
-            'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
+            'hStats': th if aw else us, 'aStats': us if aw else th,
+            'hMen': them if aw else men, 'aMen': men if aw else them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
+def merge(a, b):   # cases harness: ctl 'patch' deep-merges into the data (lists and None replace; '__del__' removes a key)
+    for k, v in b.items():
+        if v == '__del__': a.pop(k, None)
+        elif isinstance(v, dict) and isinstance(a.get(k), dict): merge(a[k], v)
+        else: a[k] = v
+    return a
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
     def log_message(self, *a): pass
@@ -60,10 +73,14 @@ class H(http.server.SimpleHTTPRequestHandler):
             d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
                 gf, ga = c['res']
-                d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': '프리미어 리그', 'opp': c.get('opp', '밀월'), 'home': True, 'league': True,
+                d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': c.get('comp', '프리미어 리그'), 'opp': c.get('opp', '밀월'), 'home': not c.get('away'), 'league': c.get('comp', '프리미어 리그') == '프리미어 리그',
                                 'res': 'W' if gf > ga else 'L' if gf < ga else 'D', 'gf': gf, 'ga': ga, 'logo': 5}] + d['recent']
-                lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(gf), **{'as': str(ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
+                lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(ga if c.get('away') else gf), **{'as': str(gf if c.get('away') else ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
                 d['lastMatch'] = lm
+                if c.get('rpatch'): d['recent'][0].update(c['rpatch'])   # cases: penalties, cup, away…
+                if c.get('lpatch'): merge(lm, c['lpatch'])
+            if c.get('mpatch') and isinstance(d['liveMatch'].get('match'), dict) and d['liveMatch']['match'].get('live'): merge(d['liveMatch']['match'], c['mpatch'])
+            if c.get('patch'): merge(d, json.loads(json.dumps(c['patch'])))
             return self.j(d)
         if p.startswith('/api/'): return self.j({})
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
