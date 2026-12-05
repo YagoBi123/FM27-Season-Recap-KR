@@ -5,7 +5,7 @@
    YG.mods.fmtab.table(kind, d, opts) → HTML ('' outside body.v6). kind: 'league' | 'squad' | 'fixtures'.
      opts.around = N   league: only N rows either side of us (plus the top and the zone edges), for small cards.
      opts.limit = N    fixtures: rows per list.
-   Numbers come only from the shared ones (one calculator). The projected finish uses YG.getSim(d) and a fixture's win
+   Numbers come only from the shared ones (one calculator). The projected finish uses the app's cached getSim(d) (YG_IN) and a fixture's win
    chance uses YG.winRates/winAt at minute 0 (league games). Where those are not exported the column is simply left out, and this file does
    no maths of its own. ▲▼ compares with the table kept from before our last game (localStorage yagobi.fmtab.prev, ~1KB). */
 (function () {
@@ -58,7 +58,7 @@
     try { localStorage.setItem(key, JSON.stringify(P)); } catch (e) { }
     return P.prev || {};
   }
-  function sim(d) { try { return typeof Y.getSim === 'function' ? Y.getSim(d) : null; } catch (e) { return null; } }
+  function sim(d) { try { var g = typeof Y.getSim === 'function' ? Y.getSim : (typeof window.YG_IN === 'function' ? (window.YG_IN() || {}).getSim : null); return g ? g(d) : null; } catch (e) { return null; } }   // the same cached season sim as 시즌 예측
   function form(f, n) { f = String(f || '').slice(0, n || 5).split('').reverse(); return '<span class="fm" title="왼쪽이 오래된 경기">' + f.map(function (c) { return '<b class="' + c + '">' + (c === 'W' ? '승' : c === 'D' ? '무' : '패') + '</b>'; }).join('') + '</span>'; }
 
   function league(d, o) {
