@@ -8187,3 +8187,8 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 /* 12-05 구조 점검: 시즌 전망 '최종 승점 예측' 띠 — 칸 폭대로 늘어나 글씨가 1.6배로 커지던 것 → 최대 520px, 글씨 고정 */
 .mlb-gsv { display: block; width: 100%; max-width: 520px; height: auto; margin-top: 4px; }
 .mlb-gsv text { font-size: 11px; fill: var(--muted); }
+/* rpt-v1 🐞 오류 신고 (12-05): what one press does in 3 steps; centred, without the arrow, when its top-bar button is hidden */
+.fb-pop { width: 360px; }
+.fb-how { margin: 0; padding: 8px 10px 8px 28px; border-radius: 9px; background: rgba(var(--ov, 255, 255, 255), .04); border: 1px solid var(--line); display: grid; gap: 3px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.fb-how b { color: var(--ink); }
+.fb-pop.fb-free::before { display: none; }

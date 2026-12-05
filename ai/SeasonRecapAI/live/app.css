@@ -10677,3 +10677,8 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .mlb-gsv text { font-size: 11px; fill: var(--muted); }
 /* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
 .mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
+/* rpt-v1 🐞 오류 신고 (12-05): what one press does in 3 steps; centred, without the arrow, when its top-bar button is hidden */
+.fb-pop { width: 360px; }
+.fb-how { margin: 0; padding: 8px 10px 8px 28px; border-radius: 9px; background: rgba(var(--ov, 255, 255, 255), .04); border: 1px solid var(--line); display: grid; gap: 3px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.fb-how b { color: var(--ink); }
+.fb-pop.fb-free::before { display: none; }
