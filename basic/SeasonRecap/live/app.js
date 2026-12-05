@@ -1294,24 +1294,23 @@
   // v5.18.6 (jacob: "승패를 깃발로" → B안 발전): the last five home (or away) games as flags in a row, oldest left.
   // Win = green flag with a tick, draw = grey flag, loss = a fallen red flag; under each flag the opponent's crest
   // and the score, the latest one lit. Hover shows date, opponent, score and competition.
-  function tsFlagSvg(r) {
-    var c = { W: '#22c55e', D: '#94a3b8', L: '#ef4444' }[r];
-    var body = r === 'L'
-      ? '<line x1="3" y1="29" x2="13" y2="14" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><path d="M3 21 L16 15 L18 18.5 L5 24.5 Z" fill="' + c + '"/>'
-      : '<line x1="3" y1="1" x2="3" y2="29" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><path d="M3 2 C9 -1 13 5 21 2 L21 12 C13 15 9 9 3 12 Z" fill="' + c + '"/>' + (r === 'W' ? '<path d="M9 5.6 l2.2 2.2 l4.2 -4.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>' : '<path d="M8 7 h8" stroke="rgba(255,255,255,.85)" stroke-width="1.7" stroke-linecap="round"/>');
-    return '<svg viewBox="0 0 24 31" width="24" height="31" aria-hidden="true">' + body + '<ellipse cx="4" cy="29.5" rx="5" ry="1.4" fill="rgba(127,127,127,.35)"/></svg>';
+  // sides-b (jacob 12-05 "자라나는 b가 좋다 깔끔하고"): the five grades as line pictures that grow, this one lit and bigger,
+  // a bar to it, and the last five scores (hover: date · opponent · score · competition).
+  var TS_S = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
+  var TS_ART = {
+    home: ['M5 34Q20 18 35 34ZM20 22V11l6 2.5-6 2.5', 'M6 34V16l3-4 3 4v18M17 34V14l3-4 3 4v20M28 34V16l3-4 3 4v18M4 21h32M4 28h32', 'M4 34V14h32v20ZM4 21h32M4 28h32M12 14v7M24 14v7M18 21v7M30 21v7M8 28v6M20 28v6M32 28v6',
+      'M3 34V12h3v3h2v-3h3v22M29 34V12h3v3h2v-3h3v22M11 34V19h18v15M11 19v-2h3v2M18 19v-2h4v2M26 19v-2h3v2M17 34v-6a3 3 0 0 1 6 0v6', 'M2 35V16h3v3h3v-3h3v19M29 35V16h3v3h3v-3h3v19M11 35V8h3v3h3V8h6v3h3V8h3v27M17 35v-7a3 3 0 0 1 6 0v7M2 22h9M29 22h9M11 16h18'],
+    away: ['M14 34V12l10 4-10 4M9 34h10', 'M11 34V10l9 3.5-9 3.5M24 34V14l9 3.5-9 3.5M6 34h32', 'M12 35V6M12 7h18l-5 7 5 7H12M7 35h10', 'M8 35L26 8M32 35L14 8M26 8l8 2-4 6M14 8L6 10l4 6M14 35h12', 'M14 36V12M14 13h18l-5 7 5 7H14M8 9l2-5 4 3 4-3 2 5ZM9 36h10']
+  };
+  function tsArt(kind, i) { return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + TS_ART[kind][i] + '" ' + TS_S + '/></svg>'; }
+  function tsLadder(x, isHome) {
+    var kind = isHome ? 'home' : 'away', lv = x.locked ? -1 : Math.max(0, Math.min(4, x.level | 0)), names = x.levels || [];
+    return '<span class="tsl-lad">' + [0, 1, 2, 3, 4].map(function (i) { return '<span class="tsl-lv' + (i < lv ? ' done' : i === lv ? ' cur' : '') + '" title="' + esc(names[i] || '') + '">' + tsArt(kind, i) + '<small>' + esc(names[i] || '') + '</small></span>'; }).join('') + '</span>'
+      + '<span class="tsl-bar"><i style="width:' + (lv < 0 ? 0 : lv * 25) + '%"></i></span>';
   }
-  function tsFlagRow(d, all, isHome) {
-    var sg = all.slice(-5), n = sg.length, logos = {};
-    try { (d.table || []).forEach(function (r) { if (r.team && r.logo != null) logos[r.team] = r.logo; }); (d.recent || []).concat(d.next || []).forEach(function (g) { if (g.opp && g.logo != null) logos[g.opp] = g.logo; }); } catch (e) { }
-    var cells = sg.map(function (m, i) {
-      var ko = { W: '승', D: '무', L: '패' }[m.res], last = i === n - 1, lg = logos[m.opp], src = lg != null ? logoSrc(lg, m.opp) : null;
-      var tip = (m.date ? m.date.slice(5).replace('-', '.') + ' · ' : '') + (isHome ? 'vs ' : '@ ') + (m.opp || '') + (m.gf != null ? ' ' + m.gf + '-' + m.ga : '') + ' ' + ko + (m.comp ? ' · ' + m.comp : '');
-      var crest = src ? '<img src="' + src + '" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'i\'),{textContent:' + JSON.stringify(String(m.opp || '?').slice(0, 1)) + '}))">' : '<i>' + esc(String(m.opp || '?').slice(0, 1)) + '</i>';
-      return '<span class="tsb r' + m.res + (last ? ' last' : '') + '" title="' + esc(tip) + '">' + tsFlagSvg(m.res) + '<span class="tso">' + crest + '<u>' + (m.gf != null ? m.gf + '-' + m.ga : ko) + '</u></span></span>';
-    });
-    for (var k = n; k < 5; k++) cells.unshift('<span class="tsb none" title="아직 경기 전"><svg viewBox="0 0 24 31" width="24" height="31" aria-hidden="true"><line x1="3" y1="10" x2="3" y2="29" stroke="rgba(127,127,127,.35)" stroke-width="1.6" stroke-dasharray="2 2"/></svg><span class="tso"><u>–</u></span></span>');
-    return '<span class="ts-flags' + (isHome ? ' home' : ' away') + '" aria-label="' + (isHome ? '홈' : '원정') + ' 최근 ' + n + '경기, 오른쪽이 최근">' + cells.join('') + '</span>';
+  function tsForm(all, isHome) {
+    return '<span class="tsl-form">' + all.slice(-5).map(function (m) { var ko = { W: '승', D: '무', L: '패' }[m.res];
+      return '<i class="r' + m.res + '" title="' + esc((m.date ? m.date.slice(5).replace('-', '/') + ' ' : '') + (m.opp || '') + '전 ' + (m.gf != null ? m.gf + '-' + m.ga : '') + ' ' + ko + (m.comp ? ' · ' + m.comp : '')) + '">' + (m.gf != null ? m.gf + '-' + m.ga : ko) + '</i>'; }).join('') + '</span>';
   }
   // The run that is going on now, home (or away): wins, unbeaten, winless or losses in a row.
   function tsStreak(all, isHome) {
@@ -11684,9 +11683,10 @@
       // now the last five home (or away) results, oldest left, latest right, like the league table.
       var det = String(x.detail || '').split(' · '), isHome = x.kind === 'home', sg = [];
       try { sg = seasonGames(d).filter(function (m) { return (m.res === 'W' || m.res === 'D' || m.res === 'L') && !!m.home === isHome && !/친선|friendly/i.test(m.comp || ''); }); } catch (e) { sg = []; }
-      var lad = sg.length ? tsFlagRow(d, sg, isHome) : '';
-      return '<span class="ts-c" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><b>' + esc(x.icon || '') + ' ' + esc(x.locked ? '등급 준비 중' : x.grade) + tsStreak(sg, isHome) + '</b>' + lad + (function () { var rc = (d.records || {})[x.kind]; if (!rc || !rc.played) return '<em>' + esc(det.slice(0, 2).join(' · ').replace(/^리그 /, '')) + '</em>'; var pp = (rc.won * 3 + rc.drawn) / rc.played;
-        return '<span class="ts-wdl"><i class="w" style="flex:' + rc.won + '"></i><i class="d" style="flex:' + rc.drawn + '"></i><i class="l" style="flex:' + rc.lost + '"></i></span><em class="ts-l"><u class="w">' + rc.won + '승</u> <u>' + rc.drawn + '무</u> <u class="l">' + rc.lost + '패</u> · 경기당 ' + num(pp, 2) + '점</em>' + (rc.gf != null && rc.ga != null ? '<em class="ts-l">득점 ' + rc.gf + ' · 실점 ' + rc.ga + (rc.cleanSheets != null ? ' · 무실점 ' + rc.cleanSheets : '') + '</em>' : ''); })() + '</span>'; }).join('') + '</div></div>'; } catch (e) { sdHtml = ''; }
+      var rc = (d.records || {})[x.kind], pp = rc && rc.played ? (rc.won * 3 + rc.drawn) / rc.played : null;
+      return '<span class="ts-c tsl ' + (isHome ? 'home' : 'away') + '" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><span class="tsl-top"><b>' + esc(x.title ? x.title.replace(/ 지수$/, '').replace('홈구장 ', '홈 ') : '') + '</b>' + tsStreak(sg, isHome) + '<em title="' + (pp != null ? rc.won + '승 ' + rc.drawn + '무 ' + rc.lost + '패' : '') + '">' + (pp != null ? '경기당 ' + num(pp, 2) : esc(det.slice(0, 2).join(' · ').replace(/^리그 /, ''))) + '</em></span>'
+        + tsLadder(x, isHome) + '<span class="tsl-bot"><em>' + esc(x.locked ? '등급 준비 중 · ' + (det[0] || '') : x.next ? (/^최고 등급/.test(x.next) ? '최고 등급 달성' : '다음 ' + String(x.next).replace(/까지 (?:원정 )?경기당 승점 ([\d.]+) 더/, ' · +$1')) : '') + '</em>' + (sg.length ? tsForm(sg, isHome) : '') + '</span></span>';
+    }).join('') + '</div></div>'; } catch (e) { sdHtml = ''; }
     var soonHtml = '';
     try {
       var up = [], gd = d.gameDate, dn = function (iso) { return gd && iso ? daysBetween(gd, iso) : null; };
