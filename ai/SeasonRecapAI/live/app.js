@@ -288,6 +288,7 @@
       if (!d || !d.version) return;
       var pkg = pkGate(d); if (pkg) return pkg.then(function () { state.seenVersion = 0; });   // park-v1: a parked save's records come back first
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
+      try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
       try { tidyData(d); } catch (e) { }
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
@@ -7834,8 +7835,11 @@
     return list;
   }
   function openWindow(d) { var g = d.gameDate || ''; return windowsAround(d).filter(function (w) { return g >= w.from && g <= w.to; })[0] || null; }
+  // tw-start-v1 (PC 12-05 새 커리어 브라이튼: on day one the window already said 영입 5 · 방출 11 · D): FM lists the club's moves from before
+  // the save began (the database's own summer). Only deals on or after the career's start day count as ours.
+  function careerStartYmd(d) { var c = String(d && d.career || ''), t = c.slice(c.lastIndexOf('|') + 1), m = t.match(/((?:19|20)\d\d)\D{1,4}(\d{1,2})\D{1,4}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }
   function dealsIn(d, w) {
-    var m = d.market || {}, inW = function (t) { return t.date && t.date >= w.from && t.date <= w.to; };
+    var cs = careerStartYmd(d), m = d.market || {}, inW = function (t) { return t.date && t.date >= w.from && t.date <= w.to && !(cs && String(t.date).slice(0, 10) < cs); };
     return { buys: (m.arrivals || []).filter(function (t) { return t.player && inW(t); }), sells: (m.departures || []).filter(function (t) { return t.player && inW(t); }) };
   }
   var BUY_V = {
@@ -8305,6 +8309,21 @@
   // ══ v5.2: deadline day, social feed, pundit predictions, big-match special, weekly diary, album, museum ══
   function seedOf(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 99991; return h; }
   function pickBy(seed) { return function (list, salt) { return list[(seed + (salt || 0) * 7) % list.length]; }; }
+  // cid-club-v1 (PC 12-05 브라이튼 새 커리어: FM's game name defaults to the manager's name and the start day to the same date, so a NEW career
+  // with the same manager came in as the same d.career as the Birmingham one: '과거 세이브', the wallet, 영입 보드, 단장 메모 and the
+  // 이적시장 결산 all mixed). The career that already holds records keeps its id; a save of ANOTHER club on its first 60 days (a new game,
+  // not a manager who moved mid-career) gets its own id '<career>#<club>', remembered in 'yagobi.csplit'. Nothing is moved or deleted.
+  function careerSplit(d) {
+    if (!d || !d.career || !d.club) return; var raw = String(d.career), club = String(d.club), S = loadJson('yagobi.csplit', {}) || {}, e = S[raw];
+    if (e && e.split && e.split[club]) { d.career = raw + '#' + club; return; }
+    if (e && e.home === club) return;
+    if (!e) {
+      var home = null; try { var cnt = {}; ((loadJson('yagobi.matches.' + raw, {}) || {}).list || []).forEach(function (r) { if (!r) return; [r.home, r.away].forEach(function (c) { if (c) cnt[c] = (cnt[c] || 0) + 1; }); }); Object.keys(cnt).forEach(function (c) { if (!home || cnt[c] > cnt[home]) home = c; }); if (home && cnt[home] < 3) home = null; } catch (x) { home = null; }
+      e = S[raw] = { home: home || club, split: {} }; saveJson('yagobi.csplit', S); if (e.home === club) return;
+    }
+    var cs = careerStartYmd(d), gd = String(d.gameDate || '').slice(0, 10), days = cs && gd ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null;
+    if (days != null && days >= 0 && days <= 60) { e.split = e.split || {}; e.split[club] = 1; saveJson('yagobi.csplit', S); d.career = raw + '#' + club; diagNote('cid-club: new career ' + club + ' split from ' + e.home); }
+  }
   function careerKey(d, what) { return 'yagobi.' + what + '.' + (d.career || d.club || ''); }
   function lastName(n) { n = cleanName(n || ''); var p = n.split(' '); return p[p.length - 1] || n; }
 

@@ -585,7 +585,11 @@ namespace SeasonReview
                 if (d?.Season == null) return false;
                 int year = PastRecords.YearOf(d.Season);
                 if (year < 1900) return false;
-                var path = SeasonHistory.FilePath(directory, Folder, d.Career, d.CareerStart, "*", "*");
+                // arch-club-v1 (PC 12-05: a NEW career with the same manager name and FM's default start date opened as a
+                // "과거 세이브" of another career, so it never earned Y코인 or achievements): the newest season is kept per club.
+                // An older save of the same club is still an archive visit; another club's save starts its own line.
+                if (string.IsNullOrEmpty(d.Club)) return false;
+                var path = SeasonHistory.FilePath(directory, Folder, d.Career, d.CareerStart, d.Club, "*");
                 if (path == null) return false;
                 lock (Gate)
                 {
