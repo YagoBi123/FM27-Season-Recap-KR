@@ -556,7 +556,7 @@
       B.busy = false; if (B.slotMsg) { lines.unshift(B.slotMsg); B.slotMsg = ''; } if (moves.length) lines.push('<p>📐 포메이션 바꾸기 ' + moves.length + '개는 FM 신호를 확인하는 중이라 아직 계획으로만 남겨 뒀어요</p>'); B.msg = lines.join('');
       if (ok) { try { var Q = Y.mods.subs._state; subs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { } B.ops = moves; B.tw = {}; }
       draw();
-      if (ok && !moves.length) setTimeout(function () { close(true); if (subs.length || pairs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('👉', 'FM에서 「변경사항 적용」을 눌러 주세요', '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있으면 누르면 경기가 이어져요'); } catch (e) { } } }, 1600); // cr-hint-v1
+      if (ok && !moves.length) setTimeout(function () { close(true); if (subs.length || pairs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('🔁', '교체 대기 중', '경기가 다음에 멈출 때 들어가요'); } catch (e) { }   /* qa523e-v1 */ } }, 1600); // cr-hint-v1
     };
     var doTw = function (lines, ok0) {
       if (!tw.length) { fin(lines, ok0); return; }
@@ -564,10 +564,12 @@
     };
     if (!pairs.length && !tw.length && moves.length) { B.busy = false; B.msg = '<p>📐 포메이션 바꾸기는 FM 신호를 확인하는 중이에요 · 지금은 FM 전술 화면에서 같은 자리로 옮겨 주세요</p>'; draw(); return; }
     if (!pairs.length) { doTw([], true); return; }
+    if (B.paused) { k.pauseFM('play'); B.paused = false; }   // qa523e-v1: subs only to a running FM
+    (k.whenPlaying || function (f) { f(true); })(function (run) { if (!run) { doTw(['<p class="bad">FM이 멈춰 있어요 · 경기를 재개한 뒤 다시 넣어 주세요 (멈춘 FM에 교체를 보내면 FM이 기다려요)</p>'], false); return; }
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs }) })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
       .then(function (j) { if (!j || !j.ok) throw new Error(j && j.error || 'bad'); poll(0, doTw); })
-      .catch(function (e) { doTw(['<p class="bad">' + esc(String(e && e.message) === 'old' ? '교체·자리 바꾸기는 야고비 모드 업데이트(FM을 끈 뒤 설치) 뒤에 돼요' : '보내지 못했어요: ' + (e && e.message || e)) + '</p>'], false); });
+      .catch(function (e) { doTw(['<p class="bad">' + esc(String(e && e.message) === 'old' ? '교체·자리 바꾸기는 야고비 모드 업데이트(FM을 끈 뒤 설치) 뒤에 돼요' : '보내지 못했어요: ' + (e && e.message || e)) + '</p>'], false); }); });
   }
   function poll(n, next) {
     setTimeout(function () {

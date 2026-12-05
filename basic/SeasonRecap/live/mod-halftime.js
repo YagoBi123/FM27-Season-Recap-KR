@@ -410,8 +410,10 @@
     var why = {}, rec = {};
     C.on.forEach(function (p) { var r = playerRec(p, C, best, worst); if (r) { rec[p.name] = r[0]; why[p.name] = r[1]; } });
     var tw = tweaks(C), on = {}; tw.forEach(function (t) { if (t[2]) on[t[0]] = 1; });
-    var tr = teamRec(C);
-    return { team: tr, teamRec: tr, line: 0, manner: '', perLine: {}, per: {}, rec: rec, why: why, subs: [], tw: on, filled: false, pack: packId() };
+    var tr = teamRec(C), ln = 0;
+    try { var P0 = { team: tr, line: 0, manner: '', perLine: {}, per: {}, rec: {}, tw: {}, pack: packId() }, sc = function (cat) { var b = { s: -99, i: 0 }; teamStmts(C, P0, cat).forEach(function (st, i) { var c = countFor(C, P0, cat, st.mod), v = c.good - 2 * (c.warn + c.bad); if (v > b.s) b = { s: v, i: i }; }); return b; }, b0 = sc(tr); ln = b0.i;
+      TONES.forEach(function (x) { var b = sc(x[0]); if (b.s > b0.s + 2) { b0 = b; tr = x[0]; ln = b.i; } }); } catch (e) { }   // qa523e-v1: never recommend a talk with ⚠10
+    return { team: tr, teamRec: tr, line: ln, manner: '', perLine: {}, per: {}, rec: rec, why: why, subs: [], tw: on, filled: false, pack: packId() };
   }
   function fillRec(P) { P.team = P.teamRec; P.line = 0; P.per = {}; P.perLine = {}; Object.keys(P.rec).forEach(function (k) { P.per[k] = P.rec[k]; }); P.filled = true; }
 
@@ -586,7 +588,7 @@
     var nPerSel = Object.keys(P.per).filter(function (k) { return P.per[k]; }).length, nTw = Object.keys(P.tw).filter(function (k) { return P.tw[k]; }).length;
     var sent = H.sent ? '<div class="ht-sent">' + H.sent + '</div>' : '';
     var ft = (H.pre ? '<div class="ht-ft"><div class="ht-steps"><span class="' + (tt ? 'ok' : '') + '">' + (tt ? '✓' : '○') + ' 대화 ' + (nPerSel ? '전체 + ' + nPerSel + '명' : '전체') + '</span></div>' : '<div class="ht-ft"><div class="ht-steps"><span class="' + (tt ? 'ok' : '') + '">' + (tt ? '✓' : '○') + ' 대화 ' + (nPerSel ? '전체 + ' + nPerSel + '명' : '전체') + '</span><span class="' + (P.subs.length ? 'ok' : '') + '">' + (P.subs.length ? '✓' : '○') + ' 교체 ' + P.subs.length + '명</span><span class="' + (nTw ? 'ok' : '') + '">' + (nTw ? '✓' : '○') + ' 전술 ' + nTw + '개</span></div>')
-      + (H.pre ? '<span class="ht-clk">팀 토크는 아직 FM에서 같은 말을 눌러 줘야 해요 (자동 적용 준비 중) · 보내면 FM 체크리스트가 나와요</span>' : '<span class="ht-clk">교체·전술은 보내면 바로 FM에 들어가요 · 팀 토크만 FM에서 같은 말을 눌러 주세요 (자동 적용 준비 중)</span>'   /* qa522s-v1 */)
+      + (H.pre ? '<span class="ht-clk">팀 토크는 아직 FM에서 같은 말을 눌러 줘야 해요 (자동 적용 준비 중) · 보내면 FM 체크리스트가 나와요</span>' : '<span class="ht-clk">전술은 보내면 바로 FM에 들어가요 · 교체와 팀 토크는 FM에서 직접 (보내면 체크리스트가 나와요)</span>'   /* qa522s-v1 */)
       + '<button class="ht-go"' + (H.sending ? ' disabled' : '') + ' data-ht="go">' + (H.sending ? '⏳ 보내는 중…' : H.pre ? '✓ 보내고 킥오프 · FM 체크리스트' : '✓ 보내기 · FM 체크리스트') + '</button></div>';
     return '<div class="ht-pop">' + hd + strip + '<div class="ht-body">' + left + right + '</div>' + sent + ft + '</div>';
   }
@@ -774,6 +776,7 @@
         draw();
       });
     };
+    if (P.subs.length) { todo = P.subs.map(function (x) { return '<li>🔁 교체 → <b>' + esc(last(x.out)) + '</b> 빼고 <b>' + esc(last(x.in)) + '</b> 넣기 (FM 팀 화면에서)</li>'; }).join('') + todo; subsDone(true, '🔁 교체는 FM에서 직접 해 주세요 · 멈춘 FM에 보내면 FM이 「변경사항 적용」에서 멈춰요'); return; }   // qa523e-v1
     if (!P.subs.length) { subsDone(true, ''); return; }
     H.sending = true; draw();
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: P.subs.map(function (x) { return { out: x.out, in: x.in }; }) }) })
@@ -788,7 +791,7 @@
         if ((s === 'queued' || s === 'idle') && n < 40) { pollSub(pairs, n + 1, done); return; }
         if (s === 'sent' || s === 'pending') {
           try { var Q = Y.mods.subs._state; pairs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { }
-          done(true, '🔁 교체 ' + pairs.map(function (p) { return last(p.out) + ' → ' + last(p.in); }).join(', ') + ' FM에 들어갔어요 ✓ 후반 시작 때 투입 · FM 화면의 「변경사항 적용」은 안 눌러도 돼요 (눌러도 괜찮아요)' /* qa522t-v1 */);
+          done(true, '🔁 교체 ' + pairs.map(function (p) { return last(p.out) + ' → ' + last(p.in); }).join(', ') + ' FM에 들어갔어요 ✓ 경기가 다음에 멈출 때 투입돼요' /* qa523e-v1 (qa522y-v1 superseded) */);
         } else done(false, '게임이 교체를 받지 않았어요 · ' + ((j && j.lines) || []).join(' · '));
       }).catch(function () { if (n < 40) pollSub(pairs, n + 1, done); else done(false, '응답이 없어요'); });
     }, 600);
@@ -980,7 +983,7 @@
       + '<p class="ht-hint">누가 어느 자리로 갈지 직접 정하려면 🧩 전술판에서 끌어다 놓으면 돼요.</p>'
       + (CR.msg ? '<div class="ht-sent">' + CR.msg + '</div>' : '') + '</div>'
       + '<div class="ht-col ht-subs"><h3>📍 지금 경기장</h3>' + pitch(C, { subs: P.subs }) + '</div></div>'
-      + '<div class="ht-ft"><div class="ht-steps"><span>FM은 멈춰 있어요 · 넣은 뒤 FM의 <b>「변경사항 적용」</b>을 누르면 경기가 이어져요</span></div><button class="ht-cb g" data-cr="close">닫기</button>' + (Y.mods.board ? '<button class="ht-cb" data-cr="board">🧩 전술판에서 직접 짜기</button>' : '') + '<button class="ht-go"' + (CR.busy ? ' disabled' : '') + ' data-cr="go">' + (CR.busy ? '⏳ 적용 중…' : '✓ FM에 넣기') + '</button></div></div>';
+      + '<div class="ht-ft"><div class="ht-steps"><span>누르면 경기를 재개하고 교체를 넣어요 · 경기가 다음에 멈출 때 투입돼요</span></div><button class="ht-cb g" data-cr="close">닫기</button>' + (Y.mods.board ? '<button class="ht-cb" data-cr="board">🧩 전술판에서 직접 짜기</button>' : '') + '<button class="ht-go"' + (CR.busy ? ' disabled' : '') + ' data-cr="go">' + (CR.busy ? '⏳ 적용 중…' : '✓ FM에 넣기') + '</button></div></div>';
   }
   function crDraw() {
     if (!CR.open) return; css();
@@ -988,6 +991,9 @@
     ov.innerHTML = crHtml();
   }
   function crClose() { CR.open = false; var ov = document.getElementById('crOv'); if (ov) ov.remove(); hostMsg('pop:off'); }
+  // qa523e-v1: subs only go to a running FM (a stopped FM waits on 「변경사항 적용」 after a sub)
+  function fmStopped() { try { return String(Y.state.data.liveMatch.match.playing) === 'False'; } catch (e) { return false; } }
+  function whenPlaying(cb, n) { n = n || 0; if (!fmStopped()) { cb(true); return; } if (n >= 15) { cb(false); return; } setTimeout(function () { whenPlaying(cb, n + 1); }, 400); }
   function pauseFM(want) {
     // FM's pause is a toggle: only press it when the last read says the match is in the state we want to leave.
     try { var m = Y.state.data.liveMatch.match; if (want === 'pause' && String(m.playing) !== 'True') return; if (want === 'play' && String(m.playing) !== 'False') return; } catch (e) { return; }
@@ -1008,13 +1014,14 @@
         CR.msg = (P.subs.length ? '<p class="' + (ok ? 'ok' : 'bad') + '">' + esc(msg) + '</p>' : '') + (P.tw.length ? '<p class="' + (tok ? 'ok' : 'bad') + '">' + esc(tmsg) + '</p>' : '');
         if (tok) P.tw.forEach(function (id) { TWS.on[id] = 1; });
         crDraw();
-        if ((ok || !P.subs.length) && (tok || !P.tw.length)) setTimeout(function () { crClose(); pauseFM('play'); if (P.subs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('👉', 'FM에서 「변경사항 적용」을 눌러 주세요', '교체는 들어갔어요 · FM이 팀 화면에서 기다리고 있어요. 누르면 경기가 이어져요'); } catch (e) { } } }, 1800); // cr-hint-v1 (PC 12-04 더비: FM waited ~1 min on its team screen; pressing FM's button from here hangs, so we say it)
+        if ((ok || !P.subs.length) && (tok || !P.tw.length)) setTimeout(function () { crClose(); pauseFM('play'); if (P.subs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('🔁', '교체 대기 중', '경기가 다음에 멈출 때 들어가요'); } catch (e) { } } }, 1800); // cr-hint-v1 (PC 12-04 더비: FM waited ~1 min on its team screen; pressing FM's button from here hangs, so we say it)
       });
     };
     if (!P.subs.length) { subDone(true, ''); return; }
+    pauseFM('play'); whenPlaying(function (run) { if (!run) { subDone(false, 'FM이 아직 멈춰 있어요 · 경기를 재개한 뒤 다시 눌러 주세요 (멈춘 FM에 교체를 보내면 FM이 기다려요)'); return; }   // qa523e-v1
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: P.subs }) })
       .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error(j && j.error || 'bad'); pollSub(P.subs.slice(), 0, function (ok, msg) { subDone(ok, msg); }); })
-      .catch(function (e) { subDone(false, '교체를 보내지 못했어요: ' + (e && e.message || e)); });
+      .catch(function (e) { subDone(false, '교체를 보내지 못했어요: ' + (e && e.message || e)); }); });
   }
   function crTick(d, m) {
     if (!m || !m.live || m.done) return;
@@ -1036,7 +1043,7 @@
 
   Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick, open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H,
     // shared with 🧩 전술판 (mod-board.js)
-    _kit: { ctx: ctx, crCtx: crCtx, crPlan: crPlan, layout: layout, minute: minute, pauseFM: pauseFM, hostMsg: hostMsg, tweakSend: tweakSend, TWEAKS: TWEAKS, TWS: TWS, ICO_BALL: ICO_BALL, ICO_BOOT: ICO_BOOT } };
+    _kit: { whenPlaying: whenPlaying, ctx: ctx, crCtx: crCtx, crPlan: crPlan, layout: layout, minute: minute, pauseFM: pauseFM, hostMsg: hostMsg, tweakSend: tweakSend, TWEAKS: TWEAKS, TWS: TWS, ICO_BALL: ICO_BALL, ICO_BOOT: ICO_BOOT } };
   // 🧩 전술판 rides along with the match screens.
   if (!Y.mods.board && !document.querySelector('script[src*="mod-board"]')) { var bsc = document.createElement('script'); bsc.src = '/mod-board.js?b=' + Date.now(); document.head.appendChild(bsc); }
   try { tick(); } catch (e) { }

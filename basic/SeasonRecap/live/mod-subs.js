@@ -192,6 +192,7 @@
   // ── sending ──
   function send(pairs) {
     if (S.sending || !pairs.length) return;
+    try { if (String(Y.state.data.liveMatch.match.playing) === 'False') { S.last = { ok: false, text: 'FM이 멈춰 있어요 · 경기를 재개한 뒤 눌러 주세요 (멈춘 FM에 교체를 보내면 FM이 「변경사항 적용」에서 기다려요)' }; redraw(); return; } } catch (e) { }   // qa523e-v1
     S.sending = true; S.last = null; redraw();
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs.map(function (x) { return { out: x.out, in: x.in }; }) }) })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
