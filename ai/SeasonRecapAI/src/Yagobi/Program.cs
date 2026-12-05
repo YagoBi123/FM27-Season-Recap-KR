@@ -1837,7 +1837,8 @@ namespace Yagobi
             }
             string have = info.Installed == null ? "" : "v" + info.Installed + " · ";
             YLog.Write("업데이트 확인: 설치 " + (info.Installed ?? "?") + " · 최신 " + info.Latest + " · " + info.Edition);
-            if (info.Newer) SetUpdate("available", "새 버전 v" + info.Latest + " 이 나왔어요 (지금 " + have + info.EditionKo + ")", 0);
+            if (info.TestBuild) SetUpdate("latest", "시험 빌드예요 · 업데이트 알림 끔 (" + have + info.EditionKo + ")", 0);
+            else if (info.Newer) SetUpdate("available", "새 버전 v" + info.Latest + " 나왔어요 (지금 " + have + info.EditionKo + ")", 0);
             else SetUpdate("latest", "최신 버전이에요 (" + have + info.EditionKo + ")", 0);
         }
 

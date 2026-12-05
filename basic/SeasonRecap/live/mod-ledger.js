@@ -32,6 +32,8 @@
   var PTS = { S: 4.5, A: 2.5, B: 0.5, C: -1.5, D: -3 }, DKG = { jackpot: 'S', hit: 'A', ok: 'B', miss: 'C', flop: 'D', wait: 'W' };
   function letter(p) { return p >= 4 ? 'S' : p >= 1.8 ? 'A' : p >= -0.8 ? 'B' : p >= -2.5 ? 'C' : 'D'; }
   function M(d, v) { return v > 0 ? H.moneyRaw(d, v) : '0'; }
+  // lg-unit-v1 (PC 12-04 '순지출 353274억 원'): a fee FM wrote in 원 ("12억 5,000만") is read back to the game's base unit, like the DLL's raw amounts M() expects
+  function FEE(d, t) { var v = H.gnMoney(t) || 0; if (!v || !/[원억만조]/.test(String(t))) return v; var mk = (d && d.market) || {}, raw = +mk.transferBudgetRaw || 0, sh = /원/.test(String(mk.transferBudget || '')) ? H.gnMoney(mk.transferBudget) : 0; return sh && raw ? v * raw / sh : 0; }
   function face(id, n) { try { return H.faceHtml(id, n, 'face', null); } catch (e) { return '<span class="initials">' + esc(String(n || '?').slice(0, 2)) + '</span>'; } }
   function win(t, sea) { var m = +String(t || '').slice(5, 7), y = +String(t || '').slice(0, 4); return !m ? (sea || '') : m >= 5 && m <= 9 ? y + ' 여름' : (m >= 10 ? y + 1 : y) + ' 겨울'; }
   function shortSea(s) { var m = String(s || '').match(/(\d{2})(\d{2})\D+(\d{2,4})/); return m ? m[2] + '/' + String(m[3]).slice(-2) : String(s || ''); }
@@ -45,7 +47,7 @@
     var B = []; try { B = H.byList(d); } catch (e) { }
     B.forEach(function (x) {
       var b = x.b, n = b.now || {}, k = cn(b.n), l = dk[k] || null; seen[k] = 1;
-      out.push({ t: 'in', k: 'in|' + k, n: cn(b.n), id: b.id, pos: n.ps ? H.posName(n.ps) : l && l.pos || '', ag: n.ag || l && l.age, fee: b.loan ? '임대' : b.free ? '자유 이적' : b.fee || '이적', amt: b.loan || b.free ? 0 : H.gnMoney(b.fee) || 0, date: b.date || l && l.date, sea: b.s, from: b.from, loan: !!b.loan, free: !!b.free, here: n.here !== false,
+      out.push({ t: 'in', k: 'in|' + k, n: cn(b.n), id: b.id, pos: n.ps ? H.posName(n.ps) : l && l.pos || '', ag: n.ag || l && l.age, fee: b.loan ? '임대' : b.free ? '자유 이적' : b.fee || '이적', amt: b.loan || b.free ? 0 : FEE(d, b.fee), date: b.date || l && l.date, sea: b.s, from: b.from, loan: !!b.loan, free: !!b.free, here: n.here !== false,
         gr: x.j.gr, pts: x.j.pts, badges: x.j.badges || [], share: x.j.share, ratio: x.j.r, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, tp: n.tp || 0, v1: n.v1, v2: n.v2 }, cp: b.cp || {}, snap: l && l.snap, seas: l && l.seas || {} });
     });
     Object.keys(dk).forEach(function (k) {
@@ -57,13 +59,21 @@
     var G = []; try { G = H.gnList(d); } catch (e) { }
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
-      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : H.gnMoney(e.fee) || 0, date: e.date, sea: e.s || '', to: n.c || e.to || '',
+      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
         tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.t || '지켜보는 중', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
     ((d.youth && d.youth.players) || []).filter(function (p) { return p.onLoan; }).forEach(function (p) {
       var a = p.loanApps || 0, r = p.loanRating || 0, g = a < 5 ? 'W' : r >= 7.2 ? 'A' : r >= 6.9 ? 'B' : r >= 6.6 ? 'C' : 'D';
       out.push({ t: 'loan', k: 'loan|' + cn(p.name), n: cn(p.name), id: p.id, p: p, pos: H.posName(p.pos), ag: p.age, fee: '임대 보냄', amt: 0, date: '', sea: d.season, to: p.loanClub || '', gr: g, now: { a: a, g: p.loanGoals || 0, x: p.loanAssists || 0, r: r || null } });
+    });
+    // lg-loan-v1 (idle QA 12-04, Mayo → 이스틀레이): only the youth list's loanees were here, so a first-team player sent on loan was
+    // missing ('임대 0'). FM's own transfer list has every loan out: one not listed above is added from it.
+    G.forEach(function (x) {
+      var e = x.e; if (!e || !e.loan || !e.n || out.some(function (r) { return r.t === 'loan' && r.n === cn(e.n); })) return;
+      var n = e.now || {}, ago = e.date && d.gameDate ? (Date.parse(String(d.gameDate).slice(0, 10)) - Date.parse(String(e.date).slice(0, 10))) / 864e5 : null; if (ago == null || ago < 0 || ago > 330 || (n.c && n.c === d.club)) return;   /* only a loan still running: this season, not back home */
+      var a = n.a || 0, r = n.r || 0, g = a < 5 ? 'W' : r >= 7.2 ? 'A' : r >= 6.9 ? 'B' : r >= 6.6 ? 'C' : 'D';
+      out.push({ t: 'loan', k: 'loan|' + cn(e.n), n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: '임대 보냄', amt: 0, date: e.date || '', sea: e.s || d.season, to: n.c || e.to || '', gr: g, now: { a: a, g: n.g || 0, x: n.x || 0, r: r || null } });
     });
     // 놓친 후보: the shortlist of the day we signed someone
     var all = {}; try { (H.scModel(d).all || []).forEach(function (x) { all[x.key] = x; }); } catch (e) { }
@@ -154,9 +164,9 @@
   function cells(a) { return '<div class="lgx-cells">' + a.map(function (c) { return '<div class="lgx-c"><small>' + esc(c[0]) + '</small><b' + (c[2] ? ' style="color:' + c[2] + '"' : '') + '>' + c[1] + '</b></div>'; }).join('') + '</div>'; }
   function chk(t, ok, v) { return '<div class="lgx-chk"><span>' + t + '</span><em class="' + (ok == null ? 'w' : ok ? 'y' : 'n') + '">' + (ok == null ? '… ' : ok ? '✓ ' : '✗ ') + esc(v) + '</em></div>'; }
   function bar(t, v, blue) { v = Math.max(0, Math.min(100, Math.round(v))); return '<div class="lgx-bar"><span>' + esc(t) + '</span><i><u class="' + (blue ? 'b' : '') + '" style="width:' + v + '%"></u></i><b>' + v + '</b></div>'; }
-  function val(n) { var a = H.gnMoney(n && n.v1), b = H.gnMoney(n && n.v2); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
+  function val(n, d) { var f = function (t) { return H.gnMoney(t) == null ? null : FEE(d, t) || null; }, a = f(n && n.v1), b = f(n && n.v2); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
   function detailIn(d, r, R) {
-    var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = val(n), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
+    var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = val(n, d), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
     var big = r.amt >= 1e7 || s && s.bud >= 30, h = '';
     h += '<div class="lgx-hd">' + face(r.id, r.n) + '<h4 data-pid="' + esc(r.n) + '">' + esc(r.n) + '</h4><span class="lgx-tg good">' + (r.loan ? '임대 영입' : '영입') + '</span><small>' + esc([r.pos, (r.from ? r.from + ' → ' : '') + (d.club || ''), H.ymd(r.date || ''), r.fee].filter(Boolean).join(' · ')) + '</small><span class="lgx-g big ' + r.gr + '">' + (wait ? '…' : r.gr) + '</span></div>';
     var left = '<div class="lgx-lab"><b>그때</b>영입한 날 자동 저장</div>';

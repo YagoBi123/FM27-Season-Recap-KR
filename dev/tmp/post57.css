@@ -8092,6 +8092,18 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 #view-scout .kpis .kpi>span,#view-desk .kpis .kpi>span{grid-column:1/-1;margin-bottom:2px}
 #view-scout .kpis .kpi>strong,#view-desk .kpis .kpi>strong{font-size:22px;line-height:1.15;margin:0}
 #view-scout .kpis .kpi>em,#view-desk .kpis .kpi>em{margin:0;min-width:0;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+
+/* GitHub #159: the top bar folds step by step so the window buttons (─ ☐ ✕) always stay on screen (classes from topFit in app.js) */
+.top.tf1 .state { gap: 5px; } .top.tf1 #soundBtn i, .top.tf1 #fbBtn i { margin-right: 0; }
+.top.tf1 :is(#yfBtn kbd, #liveText small, #aiChip small, #soundBtn span, #fbBtn span, #yqBell span) { display: none; }
+.top.tf2 :is(#lvBtn span, #pinBtn span, #yfBtn em) { display: none; } .top.tf2 #pinBtn i { margin-right: 0; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn) { font-size: 0 !important; padding-left: 9px; padding-right: 9px; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn)::before { font-size: 14px; } .top.tf2 #wnBtn .pn-badge { font-size: 9px; }
+.top.tf2 #coachOn::before { content: '🧢'; } .top.tf2 #miniOn::before { content: '📌'; } .top.tf2 #refresh::before { content: '↻'; } .top.tf2 #wnBtn::before { content: '📋'; }
+.top.tf3 :is(#gameDate, #wnBtn, #yct, #liveText) { display: none; } .top.tf3 .brand .who { max-width: 150px; }
+.top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
+.top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
 /* idle-QA 12-04: '시즌 평균과 비교' labels wrapped one syllable per line (the rank chip took the column) */
 .an-v > div { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n e" "b b" "s s" "i i"; }
 .an-v span, .an-v small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -8138,13 +8150,6 @@ html[data-theme="light"] .zt td.tl.u, html[data-theme="light"] .zt-pr b.u, html[
 .ac-l { display: grid; gap: 5px; margin-bottom: 6px; } .ac-r { display: grid; grid-template-columns: minmax(0,1fr) 36px minmax(0,1fr) 124px; gap: 8px; align-items: center; font-size: 12px; }
 .ac-r b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ac-r em { font-style: normal; color: var(--muted); font-size: 11px; } .ac-b { height: 6px; border-radius: 3px; background: rgba(148,163,184,.2); overflow: hidden; } .ac-b i { display: block; height: 100%; background: #3bb273; }
 .ac-r.warn .ac-b i { background: #e0a422; } .ac-r.bad .ac-b i { background: #e5533d; } .ac-v { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; } .ac-r.warn .ac-v { color: #f0c050; } .ac-r.bad .ac-v { color: #ff8a70; } .ac-r.ok .ac-v { color: var(--muted); }
-/* 12-04 상단 바 넘침: tb-1 = 버튼은 아이콘만 · tb-2 = 칩을 짧게 · tb-3 = 패치 노트 · 버전 칸 숨김 (설정 · 바닥줄에 그대로) */
-.top .state .tbi { font-style: normal; }
-.top .state.tb-1 { gap: 5px; } .top .state.tb-1 .tbl, .top .state.tb-1 #pinBtn span, .top .state.tb-1 .fbbtn span, .top .state.tb-1 #yfBtn em, .top .state.tb-1 #yfBtn kbd { display: none; }
-.top .state.tb-1 #soundBtn, .top .state.tb-1 #coachOn, .top .state.tb-1 #miniOn, .top .state.tb-1 #refresh, .top .state.tb-1 #wnBtn { padding-left: 9px; padding-right: 9px; }
-.top .state.tb-2 #aiChip, .top .state.tb-2 #liveDot, .top .state.tb-2 #lvBtn, .top .state.tb-2 #yct { max-width: 112px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.top .state.tb-2 #liveDot b { overflow: hidden; text-overflow: ellipsis; }
-.top .state.tb-3 { gap: 3px; } .top .state.tb-3 #wnBtn, .top .state.tb-3 #verPill { display: none !important; } .top .state.tb-3 #aiChip, .top .state.tb-3 #liveDot, .top .state.tb-3 #yct { max-width: 84px; }
 .sc-tags em.f-old { background: rgba(148, 163, 184, .2); color: var(--ink); } html[data-theme="light"] .sc-tags em.f-old { color: #334155; }
 /* 12-04 구조 점검: 영입 보드에 관찰 중만 있을 때 빈 세 칸을 오른쪽 좁은 줄로 접는다 */
 .wr-bd .wr-cols.lone{grid-template-columns:minmax(0,1fr) 138px;grid-auto-rows:min-content;align-items:start;flex:none}
@@ -8183,3 +8188,8 @@ html[data-theme="light"] .zt td.tl.u, html[data-theme="light"] .zt-pr b.u, html[
 #view-training.view.on > .trn-ai{grid-column:1;grid-row:7}
 #view-training.view.on > .card:nth-child(6){grid-row:8}
 }
+/* 12-05 구조 점검: '이대로 끝나면' 바로 아래 실험 전술 칸과 붙지 않게 */
+.mtc-c-stats > .mtc-slot { margin-top: 12px; }
+/* 12-05 구조 점검: 시즌 전망 '최종 승점 예측' 띠 — 칸 폭대로 늘어나 글씨가 1.6배로 커지던 것 → 최대 520px, 글씨 고정 */
+.mlb-gsv { display: block; width: 100%; max-width: 520px; height: auto; margin-top: 4px; }
+.mlb-gsv text { font-size: 11px; fill: var(--muted); }

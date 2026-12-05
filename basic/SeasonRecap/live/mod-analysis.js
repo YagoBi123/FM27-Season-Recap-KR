@@ -84,8 +84,10 @@
     var s = sc(d, r); return L.filter(function (x) { return x.id !== r.id && (x.home === s.opp || x.away === s.opp) && String(x.date || '') < String(r.date || ''); }).slice(0, 4).map(function (x) { var q = sc(d, x); return { r: x, us: q.us, th: q.th, h: q.h, res: q.us > q.th ? 'W' : q.us < q.th ? 'L' : 'D' }; });
   }
   function formLine(d, r, L) {
-    var i = L.indexOf(r), five = (i >= 0 ? L.slice(i, i + 5) : [r].concat(L.slice(0, 4))).slice().reverse();
-    return five.map(function (x) { var q = sc(d, x), h = mh(d, x); return { r: x, ux: st(x, h, 'ExpectedGoals'), tx: st(x, !h, 'ExpectedGoals'), res: q.us > q.th ? 'W' : q.us < q.th ? 'L' : 'D', s: q.us + '-' + q.th, opp: q.opp, me: x === r }; });
+    // rb-v1 (PC check 12-04: 아스날 1-2 twice): r is often another copy of the same record, so it is found by id, and never counted twice
+    var i = L.indexOf(r); if (i < 0 && r.id) i = L.findIndex(function (x) { return x && x.id === r.id; });
+    var five = (i >= 0 ? L.slice(i, i + 5) : [r].concat(L.filter(function (x) { return x && x.id !== r.id; }).slice(0, 4))).slice().reverse();
+    return five.map(function (x) { var q = sc(d, x), h = mh(d, x); return { r: x, ux: st(x, h, 'ExpectedGoals'), tx: st(x, !h, 'ExpectedGoals'), res: q.us > q.th ? 'W' : q.us < q.th ? 'L' : 'D', s: q.us + '-' + q.th, opp: q.opp, me: x === r || (!!r.id && x.id === r.id) }; });
   }
 
   function card(d, r) {

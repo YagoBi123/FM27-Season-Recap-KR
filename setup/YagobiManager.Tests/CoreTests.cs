@@ -321,4 +321,20 @@ namespace YagobiManager.Tests
             Assert.Equal(4000, Run(new string('#', 9000))[0].Length);
         }
     }
+
+    // FM코리아 12-04: the uninstaller removes our DLLs wherever they sit under plugins, and nothing else.
+    public class ModFileTests
+    {
+        [Theory]
+        [InlineData("SeasonRecapAI.dll", true)]
+        [InlineData("SeasonRecapKR.dll", true)]
+        [InlineData("SeasonRecapKR.dll.off", true)]
+        [InlineData("seasonrecapai.dll.bak-20261202-201549", true)]
+        [InlineData("SeasonRecapAI.dll.bak19", true)]
+        [InlineData("StbImageSharp.dll", false)]
+        [InlineData("FanChat.dll", false)]
+        [InlineData("SeasonRecapAIHelper.dll", false)]
+        [InlineData("", false)]
+        public void OnlyOurDlls(string name, bool ours) => Assert.Equal(ours, Game.IsOurModFile(name));
+    }
 }

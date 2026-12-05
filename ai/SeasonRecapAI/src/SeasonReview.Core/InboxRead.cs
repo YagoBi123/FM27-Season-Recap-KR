@@ -30,6 +30,9 @@ namespace SeasonReview
             lock (Gate)
             {
                 if (_pending) return;
+                // ib-live-v1 (PC 12-04: inbox reads every ~20 s during a match, 10x the frame cost): no automatic inbox read
+                // while our match is on; a press of 새로고침 on the inbox page (force) still reads.
+                if (!force && LiveMatch.LiveNow) return;
                 if (!force && (DateTime.UtcNow - _done).TotalSeconds < 6) return;
                 _pending = true; _asked = DateTime.UtcNow;
             }
