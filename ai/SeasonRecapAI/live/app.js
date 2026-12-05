@@ -2212,21 +2212,24 @@
   // form-v6 (jacob "포메이션관련된애들은 항상 버그가있어서"): FM's line-up can hold 10 or fewer (a red card, a player the read
   // missed). Before, that dropped the whole shape to a plain 4-3-3 with eleven "?" spots. Now the players we have keep their
   // spots and the missing ones come back as empty spots from the shape this formation had when it last had eleven.
-  function lineupSlots(d) {
+  function lineupSlots(d, short) {
     var L = d.lineup || []; if (L.length === 11) return L.map(function (x) { return { line: x.line, pos: x.pos, raw: x.raw, index: x.index, name: x.name, id: x.id }; });
     if (L.length < 7) return null;
     var sd = sidesOf(L), out = L.map(function (x, i) { return { line: x.line, pos: x.pos, raw: x.raw, side: sd[i], index: x.index, name: x.name, id: x.id }; });
     var f = null; try { f = loadJson(formKey(d), { slots: {} }); } catch (e) { f = null; }
     var st = f && f.slots && d.formation && f.slots[d.formation];
-    if (!st || st.length !== 11) return out;   // no saved eleven yet: draw the players we have in their real spots
-    var have = {}, key = function (o) { return posName(o.pos) + '|' + o.line + '|' + (o.side || 0); };
-    out.forEach(function (o) { have[key(o)] = (have[key(o)] || 0) + 1; });
-    st.forEach(function (s) { if (have[key(s)]) have[key(s)]--; else out.push({ line: s.line, pos: posName(s.pos), side: s.side || 0, index: s.side || 0 }); });
+    if (!st || st.length !== 11) return short ? out : null;   // no saved eleven yet: the line-up card draws the players we have; best 11 / deck keep eleven spots
+    // Exact spot first; a player who moved (ML read as AML after a red card) then takes the nearest free saved spot, so only
+    // the spots nobody fills come back empty, never more than eleven in all.
+    var free = st.map(function (s) { return { line: s.line, pos: posName(s.pos), side: s.side || 0 }; }), key = function (o) { return posName(o.pos) + '|' + o.line + '|' + (o.side || 0); }, left = [];
+    out.forEach(function (o) { for (var i = 0; i < free.length; i++) if (key(free[i]) === key(o)) { free.splice(i, 1); return; } left.push(o); });
+    left.forEach(function (o) { var bi = -1, bd = 1e9; free.forEach(function (f, i) { var dd = Math.abs(slotLine(f) - slotLine(o)) * 10 + Math.abs(f.side - (o.side || 0)); if (dd < bd) { bd = dd; bi = i; } }); if (bi >= 0) free.splice(bi, 1); });
+    free.slice(0, 11 - out.length).forEach(function (f) { out.push({ line: f.line, pos: f.pos, side: f.side, index: f.side }); });
     return out;
   }
-  function bestXi(d, noPick) {
+  function bestXi(d, noPick, short) {
     var pickF = noPick ? '' : xiForm(d), pickS = pickF ? xiFormSlots(d, pickF) : null;
-    var ls = lineupSlots(d);
+    var ls = lineupSlots(d, short);
     var slots = pickS && pickS.length === 11 ? pickS.map(function (x, i) { return { line: x.line, pos: x.pos, side: x.side, index: i }; }) : (ls ? ls
       : defaultShape.map(function (x, i) { return { line: x[0], pos: x[1], index: i }; }));
     var pool = (d.squad || []).filter(function (p) { return p.apps >= xiMinApps(d) && p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; });
@@ -2239,10 +2242,10 @@
     return slots;
   }
   function pitchHtml(d) {
-    var mode = state.pitchMode || 'best', slots = bestXi(d, mode !== 'best'), byName = {};
+    var mode = state.pitchMode || 'best', slots = bestXi(d, mode !== 'best', mode !== 'best'), byName = {};
     // Nobody has three games yet (pre-season): the line-up set in the game is shown instead of eleven empty spots.
     var anyBest = slots.some(function (sl) { return sl.best; }), noBest = mode === 'best' && !anyBest && d.lineup && d.lineup.length;
-    if (noBest) { mode = 'main'; slots = bestXi(d, true); }
+    if (noBest) { mode = 'main'; slots = bestXi(d, true, true); }
     var asCards = false; try { asCards = localStorage.getItem('yagobi.pitchcards') !== 'off'; } catch (e) { asCards = true; }
     if (state.pitchForce) { asCards = true; if (d.lineup && d.lineup.length) mode = 'main'; }
     var CS = { list: [] }; try { CS = cardsAll(d); } catch (e) { CS = { list: [] }; }

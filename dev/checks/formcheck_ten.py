@@ -26,7 +26,7 @@ with sync_playwright() as p:
             pm={n:(x,y) for n,x,y in part}
             moved=[n for n in pm if not n.startswith('EMPTY') and n in pos and (abs(pm[n][0]-pos[n][0])>2 or abs(pm[n][1]-pos[n][1])>2)]
             empt=[(n,xy) for n,xy in pm.items() if n.startswith('EMPTY')]
-            hole=pos.get(lu[k]['name'])
+            hole=pos.get(lu[k]['name']) or pos.get(lu[k]['name'].rstrip('´`\'" '))
             ok = len(part)==11 and not moved and len(empt)==1 and hole and abs(empt[0][1][0]-hole[0])<=2 and abs(empt[0][1][1]-hole[1])<=2 and lab2==lab and not e
             if not ok: bad+=1; print('BAD', fname, 'minus', spec[k][0], 'n=%d moved=%s empty=%s hole=%s lab=%s/%s err=%s'%(len(part),moved,empt,hole,lab,lab2,e[:1]))
         print('ok' if not e0 else 'ERR', fname, '|', lab)
