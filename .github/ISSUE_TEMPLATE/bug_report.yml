@@ -8,9 +8,10 @@ body:
       value: |
         제보 고마워요! 아래 칸을 채워 주시면 훨씬 빨리 고칠 수 있어요.
 
-        **가장 큰 도움: 기록 묶음(zip)** — Yagobi 왼쪽 아래 **🧰 문제 보고 → 📦 기록 묶음 만들기**를 누르면
-        바탕화면에 `야고비_오류보고_….zip`이 생겨요. 맨 아래 칸에 그대로 끌어다 놓아 주세요.
-        (세이브·계정 정보는 들어가지 않고, PC 사용자 이름은 가려져요.)
+        **가장 쉬운 방법: 야고비 위쪽 🐞 오류 신고 버튼** — 기록 파일(zip)을 만들고 이 양식을 미리 채워서 열어 줘요.
+        `문서 › 야고비 오류 신고` 폴더의 `야고비_오류신고_….zip`을 맨 아래 칸에 끌어다 놓아 주세요.
+        FM27이 안 켜질 때는 야고비 "FM27을 기다리고 있어요" 화면 아래나 작업 표시줄 야고비 아이콘(오른쪽 클릭)에 같은 버튼이 있어요.
+        (세이브·계정·AI 키는 들어가지 않고, PC 사용자 이름·PC 이름·이메일은 가려져요.)
   - type: dropdown
     id: edition
     attributes:
@@ -28,6 +29,12 @@ body:
       placeholder: v5.0.0
     validations:
       required: true
+  - type: input
+    id: fm
+    attributes:
+      label: FM27 버전
+      description: 🐞 오류 신고 버튼으로 열었다면 저절로 채워져요. FM27 첫 화면 오른쪽 아래에 있어요. (예 27.1.1)
+      placeholder: "27.1.1"
   - type: dropdown
     id: where
     attributes:
@@ -38,6 +45,7 @@ body:
         - Yagobi (실시간 대시보드)
         - Yagobi 유소년 탭
         - 업데이트할 때
+        - FM27이 켜지지 않거나 연결이 안 될 때
         - 브라우저로 보기
         - AI 글쓰기
         - 기타
@@ -62,8 +70,8 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: 기록 묶음 zip (있으면 큰 도움)
+      label: 오류 신고 파일 zip (있으면 큰 도움)
       description: |
-        Yagobi 왼쪽 아래 🧰 문제 보고 → 📦 기록 묶음 만들기 → 바탕화면의 `야고비_오류보고_….zip`을 여기에 끌어다 놓아 주세요.
-        게임이 안 켜지거나 Yagobi를 열 수 없으면: FM27 게임 폴더 → BepInEx 안의 `SeasonRecap-logs` 폴더(zip으로 압축)와 `LogOutput.log`를 올려 주세요.
+        `문서 › 야고비 오류 신고` 폴더의 `야고비_오류신고_….zip`을 이 칸에 끌어다 놓아 주세요. (야고비 🐞 오류 신고 버튼이 만들어요)
+        야고비 자체가 안 열리면: FM27 게임 폴더 → BepInEx 안의 `SeasonRecap-logs` 폴더(zip으로 압축)와 `LogOutput.log`를 올려 주세요.
         (Steam에서 FM27 오른쪽 클릭 → 관리 → 로컬 파일 보기)

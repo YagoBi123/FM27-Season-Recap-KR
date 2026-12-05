@@ -894,6 +894,46 @@ namespace Yagobi
             try { if (_web != null && _web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("if(window.yFbShot)yFbShot('" + Js(id) + "','" + (ok ? "ok" : "no") + "');"); } catch (Exception) { }
         }
 
+        /// <summary>rpt-v1 🐞 오류 신고: "kind␟from␟shot␟view␟note␟page" from the page (or the waiting page, or the tray).
+        /// Captures Yagobi's own page first when asked (the page hides its popup for that moment and shows it again on
+        /// yFbShot('mk')), makes the zip off the window's thread, shows it in Explorer and opens the filled-in GitHub form.
+        /// The page learns the result through yFbMade({...}).</summary>
+        private string _reportFile, _reportIssue;
+        private bool _reportBusy;
+        private async void ReportMake(string rest)
+        {
+            if (_reportBusy) return;
+            _reportBusy = true;
+            try
+            {
+                var p = (rest ?? "").Split(new[] { '\u001f' }, 6);
+                string kind = p[0], from = p.Length > 1 ? p[1] : "app", view = p.Length > 3 ? p[3] : "", note = p.Length > 4 ? p[4] : "", page = p.Length > 5 ? p[5] : "";
+                if (note.Length > 4000) note = note.Substring(0, 4000);
+                if (view.Length > 80) view = view.Substring(0, 80);
+                byte[] png = null;
+                if (p.Length > 2 && p[2] == "1" && _web != null && _web.CoreWebView2 != null)
+                {
+                    try { using (var ms = new MemoryStream()) { await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms); png = ms.ToArray(); } }
+                    catch (Exception e) { YLog.Write("[알림] 오류 신고 화면 캡처 실패: " + e.Message); }
+                }
+                Script("if(window.yFbShot)yFbShot('mk','" + (png != null ? "ok" : "no") + "');");
+                var r = await Task.Run(() => BugReport.Make(kind, note, page, view, png, from));
+                _reportFile = r.Ok ? r.File : null;
+                _reportIssue = r.Issue;
+                if (r.Ok) BugReport.Reveal(r.File);
+                BugReport.Open(r.Issue);
+                Script("if(window.yFbMade)yFbMade({ok:" + (r.Ok ? "true" : "false") + ",name:'" + Js(r.Name) + "',shown:'" + Js(r.Shown) + "',shot:" + (r.Shot ? "true" : "false")
+                    + ",dump:" + (r.Dump ? "true" : "false") + ",count:" + r.Count + ",why:'" + Js(r.Why) + "'});");
+            }
+            catch (Exception e) { YLog.Write("[오류] 오류 신고: " + e.Message); Script("if(window.yFbMade)yFbMade({ok:false,why:'파일을 만들다 문제가 생겼어요'});"); }
+            finally { _reportBusy = false; }
+        }
+
+        private void Script(string js)
+        {
+            try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync(js); } catch (Exception) { }
+        }
+
         /// <summary>bk-auto-v1: the page's per-save snapshot ("folder\nname\njson") as a .json.gz next to the FM saves
         /// (문서\Sports Interactive\Football Manager 27\야고비 백업\&lt;세이브&gt;), so it survives a wiped Yagobi folder.
         /// Written off the window's thread; the newest 6 files of each save are kept.</summary>
@@ -1220,6 +1260,7 @@ namespace Yagobi
                 bar.CheckedChanged += (s, e) => Settings.OwnTitleBar = bar.Checked;
                 menu.Items.Add(bar);
                 menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add("🐞 오류 신고 (기록 파일 만들고 GitHub 열기)", null, (s, e) => ReportMake("bug\u001ftray\u001f0"));   // rpt-v1: works even when the page is stuck
                 menu.Items.Add("Yagobi 끝내기", null, (s, e) => { _quit = true; Close(); });
                 _tray.ContextMenuStrip = menu;
                 _tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) BringToFront2(); };
@@ -1307,7 +1348,7 @@ namespace Yagobi
                 try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true; window.__yagobiReport = 1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }   // layout-v1: this exe knows overlay:moveall
             // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
             core.DownloadStarting += (s, e) =>
@@ -1372,6 +1413,9 @@ namespace Yagobi
                 else if (message == "hotkeys:get") ReportHotKeys();
                 else if (message == "diag:get") ReportDiag();
                 else if (message != null && message.StartsWith("fb:shot:", StringComparison.Ordinal)) FeedbackShot(message.Substring(8));   // fb-v1
+                else if (message != null && message.StartsWith("fb:make:", StringComparison.Ordinal)) ReportMake(message.Substring(8));   // rpt-v1
+                else if (message == "fb:reveal") BugReport.Reveal(_reportFile);
+                else if (message == "fb:issue") BugReport.Open(_reportIssue);
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
                 else if (message == "bk:open") BackupOpen();
                 else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
@@ -1893,8 +1937,9 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .bar{display:none;height:8px;margin-top:8px;border-radius:4px;background:#0b1018;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#f28c28}
 .ua{margin-top:8px}.ua button,.ua a{display:none;margin-right:6px;padding:7px 14px;border-radius:9px;border:1px solid #33435c;background:#121a26;color:#eef2f8;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;text-decoration:none}
 .ua #ubtn{background:#f28c28;border-color:#f28c28;color:#1a1206}
-.dl{margin-top:16px;border:0;background:none;color:#8b95a5;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.dls{margin-top:16px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}.dl{border:0;background:none;color:#8b95a5;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
 .d{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
+.rn{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}.rn b{color:#eef2f8}
 .d .ua button{display:inline-block;margin-top:4px}.d #d2{border-color:#e5484d;color:#fca5a5}.d small{display:block;margin-top:8px;color:#8b95a5;font-size:12px}
 </style>
 <div class=tb id=tb><span>Yagobi</span><button onclick=""yPost('win:min')"" title='최소화'>&#8211;</button><button onclick=""yPost('win:max')"" title='크게 / 원래대로'>&#9633;</button><button class=x onclick=""yPost('win:close')"" title='닫기'>&#10005;</button></div>
@@ -1902,7 +1947,8 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <span class=dot><i></i>연결 대기 중</span>
 <ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small></div>
-<button class=dl id=dlt>🗑️ 야고비 삭제</button>
+<div class=dls><button class=dl id=rpt title='FM이 튕기거나 안 켜질 때: 기록 파일을 만들고 GitHub 신고 양식을 열어요'>🐞 오류 신고</button><button class=dl id=dlt>🗑️ 야고비 삭제</button></div>
+<div class=rn id=rn></div>
 <div class=d id=d><b>야고비를 지울까요?</b> FM27 게임과 세이브는 그대로예요.
 <div class=ua><button id=d1>📦 기록 남기고 지우기</button><button id=d2>🧹 싹 다 지우기</button></div>
 <small id=dn>기록 남기고: 기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요. 다시 설치하면 이어져요.<br>싹 다: 야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
@@ -1918,6 +1964,8 @@ document.getElementById('us').style.display=(s=='available'||s=='latest')?'block
 document.getElementById('ubtn').onclick=function(){yPost('update:install')};
 document.getElementById('uchk').onclick=function(){yPost('update:check')};
 document.getElementById('ure').onclick=function(){yPost('update:reinstall')};
+document.getElementById('rpt').onclick=function(){var b=this;b.disabled=true;b.textContent='⏳ 신고 파일 만드는 중…';yPost('fb:make:bug\u001fwaiting\u001f0')};
+window.yFbMade=function(r){var b=document.getElementById('rpt'),n=document.getElementById('rn');b.disabled=false;b.textContent='🐞 오류 신고';n.style.display='block';n.innerHTML=r.ok?'✅ <b>'+r.name+'</b> 파일을 만들었어요 (문서 › 야고비 오류 신고 폴더, 방금 열렸어요).<br>열린 GitHub 양식에 무슨 일이 있었는지 적고, 맨 아래 칸에 이 파일을 끌어다 놓은 뒤 <b>Create</b>를 누르면 끝이에요.':'⚠️ '+(r.why||'파일을 만들지 못했어요')+'. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'};
 document.getElementById('dlt').onclick=function(){var d=document.getElementById('d');d.style.display=d.style.display=='block'?'none':'block'};
 function yDel(all){document.getElementById('d1').disabled=document.getElementById('d2').disabled=true;document.getElementById('dn').textContent='삭제 화면을 여는 중…';yPost(all?'app:uninstall:all':'app:uninstall')}
 document.getElementById('d1').onclick=function(){yDel(false)};document.getElementById('d2').onclick=function(){yDel(true)};
