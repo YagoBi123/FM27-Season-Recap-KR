@@ -253,6 +253,8 @@
   function wallet() { try { return Y.shop && Y.shop.wallet ? Y.shop.wallet() : null; } catch (e) { return null; } }
   function sessTick(d) {
     var st = d.status || {};
+    // sess-cid-v1 (새 버밍엄: 같은 FM에서 커리어를 바꾸자 브라이튼 '오늘 한 판'이 버밍엄 위에 뜸): a summary of another career closes when this one shows
+    try { var so = document.getElementById('yqSess'), cid0 = String(d.career || d.club || ''); if (so && so.getAttribute('data-cid') && so.getAttribute('data-cid') !== cid0) so.remove(); } catch (e) { }
     if (!SS.start || SS.start.club !== (d.career || d.club)) { SS.start = { club: d.career || d.club, at: Date.now(), gd: d.gameDate || '', pos: +st.position || 0, played: +st.played || 0, coin: wallet() }; SS.ranks = st.position ? [+st.position] : []; SS.games = []; }
     // rb-sess-v1: a match-day save reloaded without saving takes its match back out, and a replay brings the new score
     var gd0 = String(d.gameDate || '').slice(0, 10), rk = {};
@@ -343,7 +345,7 @@
     var head = S.n ? S.n + '경기 ' + S.w + '승 ' + S.dr + '무 ' + S.l + '패' : '경기 없는 날';
     var dots = S.games.map(function (g) { return '<i class="yq-dot ' + (g.res || '') + '"></i>'; }).join('');
     var cn = Y.cleanName || function (x) { return x; };
-    var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal';
+    var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal'; ov.setAttribute('data-cid', String(d.career || d.club || ''));
     ov.innerHTML = '<div class="yq-mbox yq-ss">'
       // hero
       + '<div class="yq-hero"><svg class="yq-moon" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="yqMn" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#f2c14e"/></radialGradient></defs><path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill="url(#yqMn)"/></svg>'
