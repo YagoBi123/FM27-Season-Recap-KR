@@ -82,7 +82,7 @@
       '#v6pins .v6pins-h{margin:0 0 2px;padding:0 12px;font-size:11px;font-weight:800;opacity:.5}',
       '#v6pins .v6pin{text-align:left;padding:6px 12px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;opacity:.85}',
       '#v6pins .v6pin:hover{background:var(--line);opacity:1}',
-      '.v6fmt{padding:0;margin:0 0 12px;overflow:hidden}.v6fmt>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;padding:9px 14px;font-weight:800;font-size:13px}.v6fmt>summary::-webkit-details-marker{display:none}.v6fmt>summary::before{content:"▸";color:var(--muted)}.v6fmt[open]>summary::before{content:"▾"}.v6fmt>summary small{font-weight:600;font-size:11px;color:var(--muted)}.v6fmt-b{padding:0 10px 10px;overflow-x:auto;max-height:620px;overflow-y:auto}.v6fmt-b .fmt-h{font-size:11.5px;font-weight:800;color:var(--muted);margin:10px 4px 4px}#view-now>.v6fmt{margin-top:12px}.v6fmt-b>.fmt,.v6fmt-b>table{max-width:1000px}#view-now>.v6fmt .fmt{max-width:820px}',
+      '.v6fmt{padding:0;margin:0 0 12px;overflow:hidden}.v6fmt>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;padding:9px 14px;font-weight:800;font-size:13px}.v6fmt>summary::-webkit-details-marker{display:none}.v6fmt>summary::before{content:"▸";color:var(--muted)}.v6fmt[open]>summary::before{content:"▾"}.v6fmt>summary small{font-weight:600;font-size:11px;color:var(--muted)}.v6fmt-b{padding:0 10px 10px;overflow-x:auto;max-height:620px;overflow-y:auto}.v6fmt-b .fmt-h{font-size:11.5px;font-weight:800;color:var(--muted);margin:10px 4px 4px}.v6fmt-b>.fmt,.v6fmt-b>table{max-width:1000px}.v6fmt-b>.fmt-fx{max-width:780px}',
       '.v6news{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px}',
       '.v6news b{font-size:11.5px;font-weight:800;opacity:.6;margin-right:4px}',
       '.v6news button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px}',
@@ -209,8 +209,9 @@
     if (old._h !== html) { old.innerHTML = html; old._h = html; }
   }
   // FM 순서 표 (fmtab-v1): FM 에서 보던 표를 FM 열 순서 그대로, 접을 수 있는 칸 하나로. mod-fmtab.js 는 필요할 때만 불러온다.
-  //   오늘 홈 = 우리 주변 순위(맨 아래) · 기록>시즌 전망 = 전체 순위표 · 경기 리포트 = 일정·결과 · 스쿼드 = 선수 목록(처음엔 접힘)
-  var FMT = { now: ['league', { around: 1 }, '순위표', 1, 'end'], predict: ['league', {}, '순위표 (FM 순서)', 1, 'top'], matches: ['fixtures', { limit: 6 }, '일정 · 결과 (FM 순서)', 1, 'top'], squad: ['squad', {}, '선수 목록 (FM 순서)', 0, 'top'] }, FML = 0;
+  //   기록>시즌 전망 = 전체 순위표 · 경기 리포트 = 다가오는 경기(지난 결과는 아래 경기 기록실과 겹쳐서 뺌) · 스쿼드 = 선수 목록(처음엔 접힘)
+  //   오늘 홈에는 넣지 않는다: 홈에 리그 순위표 카드가 이미 있어서 겹친다.
+  var FMT = { predict: ['league', {}, '순위표 (FM 순서)', 1, 'top'], matches: ['fixtures', { limit: 6 }, '다가오는 경기 (FM 순서)', 1, 'top'], squad: ['squad', {}, '선수 목록 (FM 순서)', 0, 'top'] }, FML = 0;
   function fmtOpen(v) { try { var x = localStorage.getItem('yagobi.v6.fmt.' + v); return x == null ? !!FMT[v][3] : x === '1'; } catch (e) { return !!FMT[v][3]; } }
   function fmt() {
     var old = $('v6fmt'), c = on() && S.mode === 'live' && FMT[S.view], v = c && $('view-' + S.view), d = S.data;
@@ -222,6 +223,7 @@
       var h = ''; if (op) { try { h = Y.mods.fmtab.table(c[0], d, c[1]); } catch (e) { h = ''; } }
       if (op && !h) { old.remove(); old._sig = ''; return; }
       old.open = op; old.innerHTML = '<summary>' + esc(c[2]) + '<small>FM 순서 · 야고비 숫자 더함</small></summary><div class="v6fmt-b">' + h + '</div>'; old._sig = sig;
+      if (c[0] === 'fixtures') [].forEach.call(old.querySelectorAll('.fmt-rs, .fmt-h'), function (x) { if (x.classList.contains('fmt-rs') || /지난 결과/.test(x.textContent)) x.remove(); else if (/다가오는 경기/.test(x.textContent)) x.remove(); });
     }
     var at = c[4] === 'end' ? null : ($('v6news') && $('v6news').parentNode === v ? $('v6news').nextSibling : v.firstChild);
     if (old.parentNode !== v || (at ? old.nextSibling !== at && old !== at : v.lastChild !== old)) v.insertBefore(old, at);
