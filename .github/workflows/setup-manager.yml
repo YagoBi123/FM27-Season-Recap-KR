@@ -11,6 +11,8 @@ on:
       - 'setup/YagobiManager.Tests/**'
       - 'basic/SeasonRecap/install.ps1'
       - 'ai/SeasonRecapAI/install.ps1'
+      - 'basic/SeasonRecap/uninstall.ps1'
+      - 'ai/SeasonRecapAI/uninstall.ps1'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -222,6 +224,24 @@ jobs:
           Check ('all: independent scan finds 0 leftovers (' + $scan2.Count + ')') ($scan2.Count -eq 0)
           Check 'all: Y코인 · cards · 백업 · reports · record books gone' (-not (Test-Path $yag) -and -not (Test-Path (Join-Path $docs 'SeasonReviews-KO')) -and -not (Test-Path (Join-Path $docs '야고비 백업')) -and -not (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')))
           Untouched 'all'
+
+          # zip-uninstall-v1: uninstall.ps1, what a ZIP install lists in Windows 설정 → 앱. Same two modes, same proof.
+          foreach ($mode in @('keep', 'all')) {
+            $pz = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/zip-$mode-install-output.txt"
+            Check "zip-${mode}: reinstall exit code 0" ($pz.ExitCode -eq 0)
+            Seed
+            $zargs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-Quiet', '-GameDir', "`"$game`"")
+            if ($mode -eq 'all') { $zargs += '-All' }
+            $uz = Start-Process powershell.exe -ArgumentList $zargs -Wait -PassThru -RedirectStandardOutput "$ci/zip-uninstall-$mode.txt"
+            $zscan = Scan ($mode -eq 'keep')
+            ("# independent scan after uninstall.ps1 ($mode): " + $zscan.Count + " leftover(s)") | Add-Content "$ci/zip-uninstall-$mode.txt" -Encoding UTF8
+            $zscan | Add-Content "$ci/zip-uninstall-$mode.txt" -Encoding UTF8
+            Check "zip-${mode}: uninstall.ps1 exit code 0" ($uz.ExitCode -eq 0)
+            Check ("zip-${mode}: independent scan finds 0 leftovers (" + $zscan.Count + ')') ($zscan.Count -eq 0)
+            if ($mode -eq 'keep') { Check 'zip-keep: Y코인 · cards · reports kept' ((Test-Path (Join-Path $ls '000003.log')) -and (Test-Path (Join-Path $idb '000003.log')) -and (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html'))) }
+            else { Check 'zip-all: records gone too' (-not (Test-Path $yag) -and -not (Test-Path (Join-Path $docs 'SeasonReviews-KO'))) }
+            Untouched "zip-$mode"
+          }
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }
