@@ -10686,3 +10686,8 @@ html[data-theme="light"] .today .ts-c .ts-run.hot { color: #15803d; } html[data-
 
 /* score-order-v1 (6.0.1): 결과 카드 우리 팀 이름 밑줄 (FM 순서라 왼쪽·오른쪽이 바뀌어도 바로 보이게) */
 .mrcard .mr-team.me b { box-shadow: inset 0 -2px 0 var(--acc); }
+
+/* plus-v1 (6.0.2): 포지션별 진단 is now the fold under 🧱 뎁스 차트 */
+details.card.dk-diag > summary { cursor: pointer; list-style: revert; font-size: 13.5px; padding: 2px 0; }
+details.card.dk-diag > summary small { color: var(--muted); font-weight: 600; font-size: 12px; }
+details.card.dk-diag[open] > summary { margin-bottom: 8px; }

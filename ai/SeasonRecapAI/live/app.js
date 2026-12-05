@@ -1926,6 +1926,7 @@
       + '<p class="note">각 팀의 득점·실점 페이스로 계산해요. 시즌 초반엔 리그 평균 쪽으로 보정하고, 실제 남은 대진표·부상·이적은 반영하지 않아요.</p></div>';
     // Top: our outlook beside the full finishing table. Below: the next match beside targets and trends.
     html = '<div class="cols predtop"><div class="stack">' + outlookSide + targetsCard(d, me, cuts) + '</div><div class="stack">' + finalCard + '</div></div>'
+      + '<div style="margin-top:14px">' + modPiece('plus', 'whatif', [d]) + '</div>'   // plus-v1 (6.0.2): 만약에 계산기 · 다음 리그 경기 결과를 골라 보기
       + '<div class="cols" style="margin-top:14px"><div class="stack">' + matchSide + '</div><div class="stack">' + modPiece('insight', 'outlook', [d]) + '</div></div>'
       + '<div style="margin-top:14px">' + modPiece('mlb', 'season', [d]) + '</div>';   // mlb-v1: 기여 승점 · 다음 경기 중요도 · 최종 승점 범위
     setView(v, html);
@@ -11669,11 +11670,12 @@
     if (tab === 'room') {
       html += wrRoom(d);
     } else if (tab === 'check') {
-      html += '<div class="cols"><div class="stack"><div class="card"><h3>🩺 포지션별 진단<small>가장 많이 쓴 포메이션 기준 · 점수 = 주전 평점 45% + 백업 30% + 나이 25%</small></h3>' + C.rows.slice().sort(function (a, b) { return a.score - b.score; }).map(function (r) {
+      // plus-v1 (6.0.2): 🧱 뎁스 차트 on top (same dkCheck rows); the score list stays one click below
+      html += '<div class="cols"><div class="stack">' + modPiece('plus', 'depth', [d]) + '<details class="card dk-diag"><summary><b>🩺 포지션별 진단 · 점수로 보기</b> <small>점수 = 주전 평점 45% + 백업 30% + 나이 25%</small></summary>' + C.rows.slice().sort(function (a, b) { return a.score - b.score; }).map(function (r) {
         var st = r.st.map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세' + (p.rating ? ' · ' + num(p.rating, 2) : ''); }).join(', ') || '없음', bk = r.bk.slice(0, 2).map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세'; }).join(', ') || '없음';
         return '<div class="dk-row"><span class="dk-tag ' + r.lv + '">' + { bad: '급함', warn: '주의', good: '탄탄' }[r.lv] + '</span><div class="dk-main"><b>' + r.k + ' ' + DK_KO[r.k] + (r.need > 1 ? ' <i>×' + r.need + '</i>' : '') + '</b><small>주전 ' + esc(st) + ' · 백업 ' + esc(bk) + '</small>'
           + (r.lv !== 'good' ? '<div class="dk-brief"><em>🔎 이런 선수를 찾아보세요</em>' + dkBrief(d, r).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '</div><div class="dk-score"><div class="pb-bar"><i class="' + { bad: 'bad', warn: 'lo', good: 'hi' }[r.lv] + '" style="width:' + r.score + '%"></i></div><b>' + r.score + '</b></div></div>';
-      }).join('') + '<p class="rt-key">조건표의 숫자는 Yagobi가 6가지로 요약한 능력치 기준이에요. 게임 검색에서는 비슷한 능력치로 찾아보세요.</p></div>' + safeCard(function () { return dkCalendar(d); }) + '</div>'
+      }).join('') + '<p class="rt-key">조건표의 숫자는 Yagobi가 6가지로 요약한 능력치 기준이에요. 게임 검색에서는 비슷한 능력치로 찾아보세요.</p></details>' + safeCard(function () { return dkCalendar(d); }) + '</div>'
         + '<div class="stack">' + safeCard(ageCard) + '</div></div>';
     } else if (tab === 'alert') {
       var row = function (a) { return '<div class="dk-row">' + '<span class="dk-tag ' + a.lv + '">' + esc(a.tag) + '</span><div class="dk-main">' + dkWho(a.p, esc(posName(a.p.pos) || '') + ' · ' + (a.p.age || '?') + '세 · ' + esc(a.text)) + '</div></div>'; };
@@ -17386,7 +17388,7 @@
       + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + '</div>';
     var colC = '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r]) + '</div>';
     var top5 = (function () { var T = []; try { T = mrTable(d, r); } catch (e) { } if (!T.length) return ''; return '<div class="card gmd-c gmd-y5"><h4><span>🎴 야고비 점수 TOP 5</span><small>포지션별 계산 · 카드 추첨</small></h4><div class="mtc-ys">' + T.slice(0, 5).map(function (e, i) { return '<div class="mtc-y"><i>' + (i + 1) + '</i><span class="nm"><b>' + esc(e.m.name) + '</b><small>' + MR_ROLE_KO[e.role] + (e.why.length ? ' · ' + esc(e.why.join(' · ')) : '') + '</small></span><em>' + (e.m.rating != null ? '평점 ' + num(e.m.rating, 1) : '') + '</em><strong>' + num(e.s, 1) + '</strong></div>'; }).join('') + '</div></div>'; })();
-    var colD = '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + mcMenFoot() + '</div>'
+    var colD = '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + modPiece('plus', 'usual', [d, r, mh]) + mcMenFoot() + '</div>'
       + top5 + (window.YG_YSTAT ? modPiece('ystat', 'card', [d, r]) : '') + '</div>';
     return top + '<div class="gmd">' + sb + colA + colB + colC + colD + '</div>';
   }
@@ -17518,7 +17520,7 @@
       + '<div class="gmd-b">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '<div class="card gmd-c gmd-fl"><h4>' + mlbFlowHead() + '</h4>' + (mlbFlm() === 'wp' ? mlbFlowBody(d, r, r.pts, mh, r.ev, false) : fl) + '</div>'
       + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + ((r.ev || []).length ? modPiece('mlb', 'report', [d, r]) : '') + '</div>'
       + '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r]) + (window.YG_YSTAT ? modPiece('ystat', 'card', [d, r]) : '') + '</div>'
-      + '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + mcMenFoot() + '</div>'
+      + '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + modPiece('plus', 'usual', [d, r, mh]) + mcMenFoot() + '</div>'
       + top5 + (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div></div></div>';
   }
   // Our eleven on a pitch for the chosen match: where each man played, how much he passed (circle size) and how
