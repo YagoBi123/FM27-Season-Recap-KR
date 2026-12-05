@@ -226,6 +226,14 @@
     var at = c[4] === 'end' ? null : ($('v6news') && $('v6news').parentNode === v ? $('v6news').nextSibling : v.firstChild);
     if (old.parentNode !== v || (at ? old.nextSibling !== at && old !== at : v.lastChild !== old)) v.insertBefore(old, at);
   }
+  // 설정 > 화면: 6 에서는 맨 위에 '레이아웃' 줄 (색·모양 = 화면 테마와는 따로). 설정 창이 열릴 때만 한 번 넣는다.
+  function setRow() {
+    var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
+    var r = $('v6layrow');
+    if (!r) { r = document.createElement('div'); r.id = 'v6layrow'; r.className = 'st-opt'; r.setAttribute('data-sttxt', '레이아웃 야고비 lite fm 느낌'); r.innerHTML = '<span class="st-ol"><b>레이아웃</b><small>야고비: 카드 화면 · 야고비 Lite: FM 처럼 촘촘한 표 화면 (색은 아래 화면 테마)</small></span><div class="seg"><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite</button></div>'; g.insertBefore(r, g.firstChild); }
+    [].forEach.call(r.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
+  }
+  if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.classList && n.classList.contains('st-ov')) { try { setRow(); } catch (e) { } return; } } }).observe(document.body, { childList: true });
   // first time on: a 30-second note, once
   function tour() {
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); } catch (e) { return; }
@@ -308,7 +316,7 @@
     var mb = t.closest('#v6moreb'), mp = $('v6morep');
     if (mb && mp) { mp.hidden = !mp.hidden; return; }
     if (mp && !mp.hidden && !t.closest('#v6morep')) mp.hidden = true;
-    var ly = t.closest('[data-v6lay]'); if (ly) { try { localStorage.setItem('yagobi.layout', ly.getAttribute('data-v6lay')); } catch (er) { } draw(); more(); return; }
+    var ly = t.closest('[data-v6lay]'); if (ly) { try { localStorage.setItem('yagobi.layout', ly.getAttribute('data-v6lay')); } catch (er) { } draw(); more(); setRow(); return; }
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); try { Y.navGo(S.view || 'now'); } catch (er) { } } return; }
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
     if (!on()) return;
