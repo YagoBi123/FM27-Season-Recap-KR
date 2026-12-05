@@ -17499,7 +17499,7 @@
     }
     // Young players with no extra focus: pace grows best when young (the community's first choice).
     var nofocus = R.filter(function (x) { return x.p.age != null && x.p.age <= 21 && !x.t.focus && x.t.rating != null && !x.p.injured; });
-    if (nofocus.length >= 2) add(38, '개인 훈련', '21세 이하 ' + nofocus.length + '명이 추가 개인 훈련이 없어요(' + nofocus.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(', ') + '). 어릴 땐 순발력(Quickness)이 가장 잘 올라요. 아래 개인 훈련 규칙으로 한 번에 정해 두죠.', '21세 이하 개인 훈련 비어 있음 ' + nofocus.length + '명.', nofocus[0].p.name);
+    if (nofocus.length >= 2) add(38, '개인 훈련', '21세 이하 ' + nofocus.length + '명이 추가 개인 훈련이 없어요(' + nofocus.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(', ') + '). 21세 전엔 신속함(가속도·주력)이 가장 잘 올라요. 아래 🔍 선수별 추천을 보고 정해 두죠.', '21세 이하 개인 훈련 비어 있음 ' + nofocus.length + '명.', nofocus[0].p.name);
     var T = d.training || {}; if (T.regressing > 0) add(48, '성장', '최근 능력치가 떨어진 선수가 ' + T.regressing + '명이에요. 훈련 평점이 낮거나 출전이 없는 선수부터 보죠.', '하락 ' + T.regressing + '명.');
     return out.sort(function (a, b) { return b.pr - a.pr; });
   }
@@ -17551,6 +17551,7 @@
     html += '<div class="card"><h3>📅 이번 주 훈련 · 경기<small>' + (week.length ? '게임 훈련 일정' : '경기 일정으로 본 일주일 · 경기 다음 날 회복, 전날 경기 준비') + '</small></h3><div class="trn-week">' + wk + '</div></div>';
     // Checks from the coach.
     html += '<div class="card"><h3>📋 코치 체크<small>훈련 · 경기 감각 · 혹사 · 유망주 · 홈그로운</small></h3>' + (tips.length > 1 ? '<div class="trn-tips">' + tips.slice(1, 9).map(function (t, i) { return '<div class="trn-tip"' + (t.pid ? ' data-pid="' + esc(t.pid) + '"' : '') + '><i>' + esc(t.tag) + '</i><p>' + (on ? coachWrap(t, seed + i + 1) : t.text) + '</p></div>'; }).join('') + '</div>' : '<p class="empty">' + (tips.length ? '위 훈련 보고 말고는 더 챙길 게 없어요.' : '지금은 챙길 게 없어요.') + '</p>') + '</div>';
+    html += modPiece('trlens', 'box', [d]); // 🔍 선수별 집중 훈련 추천 (mod-trlens.js, lazy · read/guide only)
     // Training ratings with the saved trend, and the kings of past weeks.
     var rows = R.filter(function (x) { return x.rating != null || x.sharp != null; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0) || (b.sharp || 0) - (a.sharp || 0); });
     var tHead = '<div class="trn-r trn-h"><span>선수</span><span>훈련 평점</span><span>추이</span><span>경기 감각</span><span>훈련</span></div>', tShow = rows.slice(0, state.trMore ? 60 : 14), tHalf = Math.ceil(tShow.length / 2);
@@ -17594,7 +17595,7 @@
     var gTodo = cand.filter(function (x) { return !isDone(x) && !isStaff(x); }), gStaff = cand.filter(function (x) { return !isDone(x) && isStaff(x); }), gDone = cand.filter(isDone);
     var grp = function (cls, title, sub, list, open) { if (!list.length) return ''; return '<details class="trn-g ' + cls + '"' + (open ? ' open' : '') + '><summary><b>' + title + '</b> <em>' + list.length + '명</em><small>' + sub + '</small></summary><div class="trn-tbl trn-pl">' + list.slice(0, 60).map(rowOf).join('') + '</div></details>'; };
     html += '<div class="card trn-plan"><h3>🎯 나이별 개인 훈련 규칙</h3>'
-      + '<p class="trn-intro">나이마다 어떤 <b>개인 훈련</b>을 시킬지 정하면, 야고비가 FM 개인 훈련 화면에서 고르는 것과 똑같이 게임에 넣어줘요. 어릴 땐 <b>신속함</b>을 추천해요 (속도는 어릴 때 많이 커요).</p>'
+      + '<p class="trn-intro">나이마다 어떤 <b>개인 훈련</b>을 시킬지 정하면, 야고비가 FM 개인 훈련 화면에서 고르는 것과 똑같이 게임에 넣어줘요. 21세까진 <b>신속함</b>을 추천해요 (가속도·주력은 어릴 때 많이 커요). 선수마다 다른 추천은 위 🔍 선수별 추천에 있어요.</p>'
       + '<div class="trn-step"><span class="trn-sn">1</span><div><h4>규칙 정하기 <small>빠른 설정을 누르거나, 아래에서 나이 구간과 훈련을 바꿔요</small></h4>' + presets + timeline + '<div class="trn-bands">' + bandsHtml + '</div></div></div>'
       + '<div class="trn-step"><span class="trn-sn">2</span><div><h4>바뀔 선수 확인 <small>' + cand.length + '명 중 ' + nDone + '명은 이미 맞아요</small></h4>'
       + (cand.length ? grp('todo', '바꿀 선수', '지금 훈련 → 바뀔 훈련', gTodo, true)
@@ -17623,9 +17624,9 @@
   });
   // Recommended bands (community principles: pace and agility grow young and are hard to add later; from 21 the
   // player should be playing, so the focus moves to what his position needs).
-  var TR_BANDS_DEFAULT = [{ max: 20, focus: '신속함' }];
+  var TR_BANDS_DEFAULT = [{ max: 21, focus: '신속함' }];
   var TR_PRESETS = [
-    { name: '추천', b: [{ max: 20, focus: '신속함' }], why: '속도(가속도·주력)는 어릴 때 잘 크고 나중엔 올리기 어려워요. 20세까지는 신속함.' },
+    { name: '추천', b: [{ max: 21, focus: '신속함' }], why: '가속도·주력은 경기에 가장 큰 영향을 주고 21세 전에 잘 커요. 21세까지는 신속함 (골키퍼는 🔍 선수별 추천의 GK 훈련).' },
     { name: '단계별', b: [{ max: 18, focus: '신속함' }, { max: 21, focus: '민첩성' }], why: '18세까지 속도, 19~21세는 민첩성·균형으로 1대1 몸놀림을 다듬어요.' },
     { name: '속도 + 체력', b: [{ max: 19, focus: '신속함' }, { max: 22, focus: '지구력' }], why: '어릴 땐 속도, 1군 출전이 늘어나는 나이엔 지구력으로 90분을 버티게.' },
     { name: '어린 선수만', b: [{ max: 17, focus: '신속함' }], why: '유소년(17세 이하)만 속도 훈련, 그 위는 감독이 직접 골라요.' }
@@ -19308,7 +19309,7 @@
     saveJson(ctKey(d), C);
   }
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-hubgo]') : null; if (!b || !state.data) return; var t = String(b.getAttribute('data-hubgo')).split('@'); if (t[0] === 'desk' && t[1]) state.dkTab = t[1]; state.userChose = true; showView(t[0]); window.scrollTo(0, 0); });
-  window.YG_YG = function () { return { yGrowLine: yGrowLine, yKey: yKey, attrKo: attrKo, youthFace: youthFace, faceHtml: faceHtml, SLOT_GROUP: SLOT_GROUP, succReady: succReady, READY_KO: READY_KO, bestXi: bestXi, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, lastName: lastName, cleanName: cleanName, posName: posName, state: state }; };
+  window.YG_YG = function () { return { SC_ROLES: SC_ROLES, scBestRole: scBestRole, yGrowLine: yGrowLine, yKey: yKey, attrKo: attrKo, youthFace: youthFace, faceHtml: faceHtml, SLOT_GROUP: SLOT_GROUP, succReady: succReady, READY_KO: READY_KO, bestXi: bestXi, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, lastName: lastName, cleanName: cleanName, posName: posName, state: state }; };
   window.YG_FM = function () { return { momPick: momPick, MOM_K: MOM_K, mcStore: mcStore, isFriendlyComp: isFriendlyComp, matchLogKey: matchLogKey, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, md: md, lastName: lastName, cleanName: cleanName, state: state, toast: toast, loadMod: loadMod }; };
   window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRaw: moneyRaw, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
   window.YG_LB = function () { return { labPlayers: labPlayers, LAB_M: LAB_M, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, md: md, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, faceHtml: faceHtml, state: state, toast: toast }; };
