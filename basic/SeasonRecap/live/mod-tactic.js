@@ -95,13 +95,13 @@
       need: { back: ['Positioning', 'Concentration', 'Marking', 'Strength', 'Bravery', 'Heading'], front: ['Pace', 'Acceleration'] } }
   };
   /* fmax-v1: FMAX 전술 연구소 (FM27 27.1.1, 756 tested tactics, read 2026-12-06) — principles of the top tactics, put on normal 4-back/3-back shapes */
-  STYLES.meta = { n: '테스트 상위형', ic: '🏆', sum: '풀백 둘이 올라가 공격하고, 공을 뺏기면 DM이 내려와 5백으로 막아요. 앞에서 세게 누르고 라인은 낮게', mind: '공격적 (약한 팀·지친 날은 긍정적)', chips: ['수비 시 5백 (DM이 내려감)', '좁게 · 아주 빠르게'],
+  STYLES.meta = { n: '테스트 상위형', ic: '🏆', sum: '풀백·윙백이 올라가 공격하고, 공을 뺏기면 5명이 뒤에 서요 (4백은 DM이 내려감). 앞에서 세게 누르고 라인은 낮게', mind: '공격적 (약한 팀·지친 날은 긍정적)', chips: ['수비 시 5백', '좁게 · 아주 빠르게'],
     roles: { GK: ['n_bpgk', 'n_skp'], FB: [['n_wbip', 'n_pfb'], ['n_wbip', 'n_fb']], WB: ['n_awb', 'n_pwb'], CB: [['n_bpcb', 'n_cb'], ['n_bpcb', 'n_cb']], DM: [['n_dmip', 'n_ddm'], ['n_b2b', 'n_dm']],
-      CM: [['n_chm', 'n_scm'], ['n_chm', 'n_cm']], WM: ['n_wgip', 'n_wm'], W: [['n_if', 'n_wg'], ['n_if', 'n_wg']], AM: ['n_ss', 'n_am'], ST: [['n_cfip', 'n_cf'], ['n_chf', 'n_cf']] },
+      CM: [['n_chm', 'n_scm'], ['n_chm', 'n_cm']], WM: [['n_wgip', 'n_wm'], ['n_wgip', 'n_wm']], W: [['n_if', 'n_wg'], ['n_if', 'n_wg']], AM: ['n_ss', 'n_am'], ST: [['n_cfip', 'n_cf'], ['n_chf', 'n_cf']] },
     ti: { ip: [['빌드업', '압박 뚫고 나가기 (GK는 CB에게 짧고 빠르게)'], ['패스 방식', '더 직선적으로 · 공간으로'], ['템포', '아주 빠르게'], ['공격 폭', '아주 좁게 (폭은 풀백이)'], ['최종 3분의1', '드리블 장려'], ['크로스', '낮은 크로스 · 바이라인에서'], ['중거리 슛', '줄이기'], ['오버래핑', '양쪽 측면']],
       tr: [['공 뺏겼을 때', '재정비'], ['공 뺏었을 때', '진형 유지'], ['골키퍼', '센터백에게 빠르게'], ['창의성', '보통']],
       oop: [['수비 형태', '중간 블록 · 수비 시 5백'], ['압박 시작선', '높게'], ['수비 라인', '낮게'], ['압박 강도', '훨씬 더 자주'], ['태클', '적극적으로'], ['크로스 막기', '크로스 허용']] },
-    need: { all: ['Pace', 'Acceleration', 'Stamina', 'WorkRate'], back: ['JumpingReach', 'Pace'], front: ['Dribbling', 'Movement'] }, forms: ['4-3-3', '4-2-3-1', '3-4-3', '3-5-2'] };
+    need: { all: ['Pace', 'Acceleration', 'Stamina', 'WorkRate'], back: ['JumpingReach', 'Pace'], front: ['Dribbling', 'Movement'] } }; /* fmax-v2: every usual shape (jacob: 4-3-3/4-2-3-1 was only his taste); 2-back exploit shapes are not in FORMS */
   var STYLE_ORDER = ['meta', 'press', 'possess', 'counter', 'direct', 'wide', 'block'];
   var GROUPS_FRONT = ['W', 'AM', 'ST', 'WM'], GROUPS_BACK = ['CB', 'FB', 'WB', 'DM', 'GK'];
 
@@ -112,6 +112,7 @@
       var r = R[s.k] || R.CM; var n = seen[s.k] = (seen[s.k] || 0) + 1;
       if (Array.isArray(r[0])) { var cnt = sl.filter(function (x) { return x.k === s.k; }).length; r = cnt === 1 ? r[0] : r[Math.min(n - 1, r.length - 1)]; }
       if (s.k === 'CB' && n === 3) r = R.CB[0];
+      if (st === 'meta' && s.k === 'DM' && r[1] === 'n_ddm' && sl.filter(function (x) { return x.k === 'CB'; }).length >= 3) r = [r[0], 'n_dm']; /* fmax-v2: 3 CBs + wing-backs already make five; the DM stays in front */
       out[s.id] = { ip: r[0], oop: r[1] };
     });
     return out;
@@ -410,7 +411,7 @@
       slotsOf(t.form).map(function (sl) { var r = E.rows.filter(function (x) { return x.s.id === sl.id; })[0]; return '- ' + sl.id + ' (' + sl.lab + ') 공 있을 때 ' + t.roles[sl.id].ip + ' / 공 없을 때 ' + t.roles[sl.id].oop + (r && r.cur ? ' · ' + r.cur.pl.name + ' ' + Math.round(r.cur.x.f) : ''); }).join('\n'),
       '[포메이션과 자리 이름] ' + Object.keys(FORMS).map(function (f) { return f + ': ' + FORMS[f]; }).join(' | '),
       '[스타일] ' + STYLE_ORDER.map(function (k) { return k + '=' + STYLES[k].n; }).join(', '),
-      /* fmax-v1 */ '[테스트 상위 전술 원리 (FMAX 연구소 756개, 27.1.1) — 모양은 익숙한 4-3-3·4-2-3-1 등을 쓰고 원리만 옮기기, 선수 능력치가 안 되면 맞춰 낮추기] 공 없을 때 5백(4백이면 DM이 드로핑 수비형 미드로 센터백 자리) · 풀백 둘 다 공 있을 때 윙백처럼 높게 · CM은 채널 미드필더 · 측면은 인사이드 포워드 · GK 볼 플레잉→스위퍼 · CB 볼 플레잉 · 공격적 · 더 직선적 · 템포 아주 빠르게 · 아주 좁게 · 드리블 장려 · 공간으로 패스 · 중거리 줄이기 · 공 뺏겼을 때 재정비 · 뺏었을 때 진형 유지 · 압박 시작선 높게 + 수비 라인 낮게 · 압박 훨씬 더 자주(체력 13↑) · 크로스 허용 · 적극 태클',
+      /* fmax-v1 */ '[테스트 상위 전술 원리 (FMAX 연구소 756개, 27.1.1) — 모양은 익숙한 4백·3백·5백(4-3-3·4-2-3-1·4-4-2·4-1-4-1·3-4-3·3-5-2·5-3-2 등, 2백 같은 특이 모양 금지)을 쓰고 원리만 옮기기, 선수 능력치가 안 되면 맞춰 낮추기] 공 없을 때 5백(4백이면 DM이 드로핑 수비형 미드로 센터백 자리) · 풀백 둘 다 공 있을 때 윙백처럼 높게 · CM은 채널 미드필더 · 측면은 인사이드 포워드 · GK 볼 플레잉→스위퍼 · CB 볼 플레잉 · 공격적 · 더 직선적 · 템포 아주 빠르게 · 아주 좁게 · 드리블 장려 · 공간으로 패스 · 중거리 줄이기 · 공 뺏겼을 때 재정비 · 뺏었을 때 진형 유지 · 압박 시작선 높게 + 수비 라인 낮게 · 압박 훨씬 더 자주(체력 13↑) · 크로스 허용 · 적극 태클',
       '[역할 키 (이름)] ' + Object.keys(rl).map(function (k) { return k + '=' + Y.SC_ROLES[k][0]; }).join(', '),
       '[스타일 키워드 (kw에 이 id만)] ' + KW.map(function (k) { return k.id + '=' + k.n; }).join(', ') + (t.my ? ' · 지금 고른 것: ' + t.my.k.join(', ') : ''),
       '[FM27 자리별로 고를 수 있는 역할 (이것만 쓰기)] ' + Object.keys(SLOT_ROLES).map(function (kd) { return kd + ' ip:' + slotRoles(kd, 'ip').join('/') + ' oop:' + slotRoles(kd, 'oop').join('/'); }).join(' | '),
@@ -1155,7 +1156,7 @@
   // 🔥 the meta: what testers and the community use (summarised from public pages; see the sources)
   var META = {
     forms: [['2백 변형 (2-1-3-1-3 등) · 1~60위 전부', '2.25', 'FMAX 상위 50 평균 · 모양이 특이해서 야고비는 원리만 가져와요'], ['4-3-3 DM (4-1-2-3) → 수비 시 5-2-3', '2.04', '4백 4-3-3 계열 최고 · FMAX 78.4점'], ['4-3-3 DM (4-1-2-2-1) → 수비 시 5-2-3', '2.06', '같은 모양 72개 중 최고 · 78.3점'], ['4-2-3-1 DM → 수비 시 5-2-3', '2.00', '4-2-3-1 계열 최고 · 74.8점'], ['4백 → 수비 시 5백 (상위 10개)', '2.06', '실점 1.21 · 평균 69.8점'], ['4백 → 수비 시 4백 (상위 10개)', '1.93', '실점 1.32 · 평균 62.8점']],
-    facts: ['FMAX 연구소 756개 전술 · 전술마다 수천 경기 같은 조건 (27.1.1).', '4백도 수비 때 DM이 내려가 5백이 되면 평균 +7점.', '뺏기면 재정비 · 뺏으면 진형 유지 (상위 50개 전부).', '압박은 높게 + 수비 라인은 낮게 (50개 중 45개).', '크로스 허용 · 아주 좁게 · 폭은 풀백이.', '1~60위는 전부 2백 같은 특이한 모양 → 야고비는 원리만 4-3-3 · 4-2-3-1에 옮겨요.'],
+    facts: ['FMAX 연구소 756개 전술 · 전술마다 수천 경기 같은 조건 (27.1.1).', '4백도 수비 때 DM이 내려가 5백이 되면 평균 +7점.', '뺏기면 재정비 · 뺏으면 진형 유지 (상위 50개 전부).', '압박은 높게 + 수비 라인은 낮게 (50개 중 45개).', '크로스 허용 · 아주 좁게 · 폭은 풀백이.', '1~60위는 전부 2백 같은 특이한 모양 → 야고비는 원리만 익숙한 4백 · 3백 · 5백 모양에 옮겨요.'],
     ti: [['압박 시작선 높게', 50], ['템포 아주 빠르게', 50], ['공 뺏었을 때 진형 유지', 50], ['공 뺏겼을 때 재정비', 50], ['드리블 장려', 50], ['중거리 슛 줄이기', 50], ['크로스 허용', 50], ['공격 폭 아주 좁게', 48], ['압박 훨씬 더 자주', 48], ['수비 라인 낮게', 45], ['패스 더 직선적으로', 42]],
     roles: [['볼 플레잉 센터백', 116], ['수비형 미드필더 (공격 시)', 53], ['볼 플레잉 키퍼', 51], ['채널 미드필더', 51], ['센터 포워드 (공격 시)', 48], ['어드밴스드 윙백', 45], ['윙백 (공격 시)', 40], ['인사이드 포워드', 36], ['채널 포워드', 24], ['세컨드 스트라이커', 20]],
     strong: ['DM → 공 없을 때 센터백 자리 (5백)', '풀백 둘 다 → 공 있을 때 윙백처럼 높게', 'CM 둘 → 채널 침투, 공 없을 땐 DM 둘', '앞 3명 → 공 없을 때 윙어 · 공격형 미드로 압박', '볼 플레잉 키퍼 → 스위퍼 키퍼', '센터백 → 압박 덜 자주, 자리 지키기'],
@@ -1166,7 +1167,7 @@
     var back5 = slotsOf(t.form).filter(function (s) { return s.k === 'CB'; }).length >= 3 || E.rows.some(function (r) { return /n_ddm|n_ccb/.test(r.r.oop) && /DM/.test(r.s.k); });
     var strongN = E.rows.filter(function (r) { return META_ROLES[r.r.ip] || META_ROLES[r.r.oop]; }).length, hotN = 0; ['ip', 'tr', 'oop'].forEach(function (k) { ti[k].forEach(function (x) { if (metaHot(x[1])) hotN++; }); });
     var mx = META.ti[0][1], mr = META.roles[0][1];
-    return '<div class="tl-meta"><div class="tl-meta-me"><h4>우리 전술과 메타</h4><div class="tl-pk"><div><small>수비 시 5백</small><b class="' + (back5 ? 'hi' : 'mid') + '">' + (back5 ? '예' : '아니오') + '</b></div><div><small>메타 역할</small><b>' + strongN + '<small>/11</small></b></div><div><small>많이 쓰는 지침</small><b>' + hotN + '</b></div></div><p>' + (back5 ? '공을 뺏기면 5명이 뒤에 서는 구조라 요즘 상위 전술과 같은 뼈대예요.' : '요즘 상위 전술은 공 없을 때 5백이에요. DM의 공 없을 때 역할을 드로핑 수비형 미드필더로 바꾸면 4백도 같은 뼈대가 돼요.') + '</p><h4 style="margin-top:10px">⚙️ 엔진이 중시하는 능력치</h4>' + META.attrs.map(function (x) { return '<div class="tl-mrow"><span>' + esc(x[0]) + '<small>' + esc(x[1]) + '</small></span></div>'; }).join('') + '</div>'
+    return '<div class="tl-meta"><div class="tl-meta-me"><h4>우리 전술과 메타</h4><div class="tl-pk"><div><small>수비 시 5백</small><b class="' + (back5 ? 'hi' : 'mid') + '">' + (back5 ? '예' : '아니오') + '</b></div><div><small>메타 역할</small><b>' + strongN + '<small>/11</small></b></div><div><small>많이 쓰는 지침</small><b>' + hotN + '</b></div></div><p>' + (back5 ? '공을 뺏기면 5명이 뒤에 서는 구조라 요즘 상위 전술과 같은 뼈대예요.' : slotsOf(t.form).some(function (s) { return s.k === 'DM'; }) ? '요즘 상위 전술은 공 없을 때 5백이에요. DM의 공 없을 때 역할을 드로핑 수비형 미드필더로 바꾸면 4백도 같은 뼈대가 돼요.' : '이 모양은 DM이 없어 공 없을 때 4백이에요. FMAX에선 같은 4백이라도 수비 때 5명이 서는 전술이 평균 7점 높았어요. DM이 있는 모양(4-1-4-1 · 4-3-3)이나 3백도 비교해 보세요.') + '</p><h4 style="margin-top:10px">⚙️ 엔진이 중시하는 능력치</h4>' + META.attrs.map(function (x) { return '<div class="tl-mrow"><span>' + esc(x[0]) + '<small>' + esc(x[1]) + '</small></span></div>'; }).join('') + '</div>'
       + '<div><h4>🏆 테스트 상위 모양 <small>경기당 승점</small></h4>' + META.forms.map(function (f) { return '<div class="tl-mrow"><span>' + esc(f[0]) + '<small>' + esc(f[2]) + '</small></span><b>' + f[1] + '</b></div>'; }).join('') + '<h4 style="margin-top:10px">💡 알아 둘 것</h4>' + META.facts.map(function (x) { return '<p class="tl-fact">· ' + esc(x) + '</p>'; }).join('') + '</div>'
       + '<div><h4>🔥 상위 전술 팀 지침 <small>상위 50개 중</small></h4>' + META.ti.map(function (x) { return '<div class="tl-mbar"><span>' + esc(x[0]) + '</span><i><u style="width:' + Math.round(x[1] / mx * 100) + '%"></u></i><b>' + x[1].toLocaleString() + '</b></div>'; }).join('') + '</div>'
       + '<div><h4>🔥 4백 상위 60개 역할 <small>쓴 자리 수</small></h4>' + META.roles.map(function (x) { return '<div class="tl-mbar"><span>' + esc(x[0]) + '</span><i><u style="width:' + Math.round(x[1] / mr * 100) + '%"></u></i><b>' + x[1].toLocaleString() + '</b></div>'; }).join('') + '<h4 style="margin-top:8px">💪 테스트에서 강한 역할</h4><p class="tl-tags">' + META.strong.map(function (x) { return '<em>' + esc(x) + '</em>'; }).join('') + '</p></div>'
