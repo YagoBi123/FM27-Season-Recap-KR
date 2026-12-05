@@ -65,8 +65,19 @@
   function label(t) { if (t[0].indexOf('@') > 0) return t[1]; var b = old(t[0]), sp = b && b.querySelector('span'), on0 = b && b.getAttribute('data-oname'); return sp && on0 && sp.textContent.trim() && sp.textContent.trim() !== on0 ? sp.textContent.trim() : t[1]; }
   function pinsHtml() {
     var p = []; try { p = JSON.parse(localStorage.getItem('yagobi.pins') || '[]') || []; } catch (e) { }
-    var h = p.filter(function (v) { return has(v) && !hidden(v); }).map(function (v) { var r = roomOf(v), t = r && flat(r).filter(function (x) { return x[0] === v; })[0]; return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + '</button>'; }).join('');
-    return h ? '<p class="v6pins-h">★ 고정</p>' + h : '';
+    var h = p.filter(function (v) { return has(v) && !hidden(v); }).map(function (v) { var r = roomOf(v), t = r && flat(r).filter(function (x) { return x[0] === v; })[0]; return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + (r ? ' <small>' + esc(r.n) + '</small>' : '') + '</button>'; }).join('');
+    // jump-v1 (6.0.x, jacob 12-06 "1번은 넣을까"): ★ 바로가기 = screens pinned with the tab row's ☆ + 🕘 players / matches opened lately (this save only)
+    var rc = recGet().slice(0, 4).map(function (x) { return x.t === 'p' ? '<button type="button" class="v6pin v6rc" data-v6rp="' + esc(x.k) + '" title="선수 창 다시 열기">👤 ' + esc(x.l || x.k) + '</button>' : '<button type="button" class="v6pin v6rc" data-v6rm="' + esc(x.k) + '" title="경기 리포트 다시 열기">🗂 ' + esc(x.l || '') + '</button>'; }).join('');
+    return h || rc ? '<p class="v6pins-h">★ 바로가기</p>' + h + (rc ? '<p class="v6pins-h v6rch">🕘 최근 본</p>' + rc : '') : '';
+  }
+  function recKey() { var d = S.data || {}; return 'yagobi.recent.' + (d.career || d.club || ''); }
+  function recGet() { try { var a = JSON.parse(localStorage.getItem(recKey()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function recAdd(x) { if (!x || !x.k) return; var a = recGet().filter(function (y) { return !(y.t === x.t && y.k === x.k); }); a.unshift(x); try { localStorage.setItem(recKey(), JSON.stringify(a.slice(0, 8))); } catch (e) { } }
+  function pinGet() { try { var p = JSON.parse(localStorage.getItem('yagobi.pins') || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; } }
+  function recMatch(id) {
+    var L = (S.mcS && S.mcS.list) || [], r = L.filter(function (x) { return x.id === id; })[0], d = S.data || {}; if (!r) return null;
+    var mh = r.mineHome != null ? r.mineHome : r.home === d.club, opp = mh ? r.away : r.home, us = mh ? r.hs : r['as'], th = mh ? r['as'] : r.hs;
+    return { t: 'm', k: id, l: (opp || '') + (us != null && th != null ? ' ' + us + '-' + th : '') };
   }
   // the tab on show now, in navGo form
   function curKey() {
@@ -118,6 +129,7 @@
       '#v6pins .v6pins-h{margin:0 0 2px;padding:0 12px;font-size:11px;font-weight:800;opacity:.5}',
       '#v6pins .v6pin{text-align:left;padding:6px 12px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;opacity:.85}',
       '#v6pins .v6pin:hover{background:var(--line);opacity:1}',
+      '#v6pins .v6pin small{font-size:10.5px;font-weight:600;opacity:.55;margin-left:3px}#v6pins .v6rch{margin-top:6px}#v6pins .v6rc{font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.v6fmt{padding:0;margin:0 0 12px;overflow:hidden}.v6fmt>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;padding:9px 14px;font-weight:800;font-size:13px}.v6fmt>summary::-webkit-details-marker{display:none}.v6fmt>summary::before{content:"▸";color:var(--muted)}.v6fmt[open]>summary::before{content:"▾"}.v6fmt>summary small{font-weight:600;font-size:11px;color:var(--muted)}.v6fmt-b{padding:0 10px 10px;overflow-x:auto;max-height:620px;overflow-y:auto}.v6fmt-b .fmt-h{font-size:11.5px;font-weight:800;color:var(--muted);margin:10px 4px 4px}.v6fmt-b>.fmt,.v6fmt-b>table{max-width:1000px}.v6fmt-b>.fmt-fx{max-width:780px}',
       'body.v6 .yq-pins0{display:flex;justify-content:flex-end;margin:-4px 0 6px;border:0;padding:0;background:none}body.v6 .yq-pins0 .yq-add{width:auto;border:0;background:none;padding:2px 4px;font-size:11.5px;color:var(--muted)}body.v6 .yq-pins0 .yq-add:hover{color:var(--ink)}',
       '.v6news{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px}',
@@ -131,6 +143,7 @@
       '#v6tour kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:11.5px;font-weight:800;text-align:center}',
       '#v6tour button{padding:6px 14px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:800;cursor:pointer}',
       '#v6bar .v6q{margin-left:auto;padding:9px 12px;opacity:.55}',
+      '#v6bar .v6star{margin-left:auto;padding:6px 10px;font-size:12px;opacity:.6;white-space:nowrap}#v6bar .v6star:hover{opacity:1}#v6bar .v6star.pin{opacity:1;color:#f0b23c}#v6bar .v6star+.v6q{margin-left:0}',
       '#v6bar .v6q.on{opacity:1;color:var(--acc)}',
       '#v6sub{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}',
       'body:not(.v6) #v6sub{display:none!important}',
@@ -222,6 +235,8 @@
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
+    var pinned = pinGet().indexOf(key) >= 0;
+    html += '<button type="button" class="v6star' + (pinned ? ' pin' : '') + '" data-v6pin="' + esc(key) + '" title="' + (pinned ? '바로가기에서 빼기' : '이 화면을 왼쪽 메뉴 ★ 바로가기에 고정') + '">' + (pinned ? '★ 고정됨' : '☆ 고정') + '</button>';
     html += HOW[r.k] ? '<button type="button" class="v6q' + (HOWF[r.k] ? '' : ' on') + '" data-v6how="' + r.k + '" title="이 방에서 할 수 있는 것">?</button>' : '';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     // 묶음 탭의 칩 줄 (한 줄, 탭 줄 바로 아래)
@@ -380,6 +395,13 @@
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); try { Y.navGo(S.view || 'now'); } catch (er) { } } return; }
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
     if (!on()) return;
+    var pn = t.closest('[data-v6pin]'); if (pn) { var pk = pn.getAttribute('data-v6pin'), pl = pinGet(), pi = pl.indexOf(pk); if (pi >= 0) pl.splice(pi, 1); else pl.push(pk); try { localStorage.setItem('yagobi.pins', JSON.stringify(pl.slice(-8))); } catch (er) { } draw(); return; }
+    var rp = t.closest('[data-v6rp]'); if (rp) { try { Y.openPlayer(rp.getAttribute('data-v6rp')); } catch (er) { } return; }
+    var rm = t.closest('[data-v6rm]'); if (rm) { S.mcSel = rm.getAttribute('data-v6rm'); go('matches'); return; }
+    try {   // 🕘 최근 본: a squad player's card, a match report
+      var pe = t.closest('[data-pid]'), pnm = pe && pe.getAttribute('data-pid'); if (pnm && (S.data.squad || []).some(function (p) { return p.name === pnm; })) { recAdd({ t: 'p', k: pnm, l: pnm.split(' ').slice(-1)[0] }); setTimeout(draw, 0); }
+      var me = t.closest('[data-mcsel]'); if (me) { recAdd(recMatch(me.getAttribute('data-mcsel'))); setTimeout(draw, 0); }
+    } catch (er) { }
     if ($('v6tour') && t.closest('[data-v6room],[data-v6tab]')) $('v6tour').remove();
     var r = t.closest('[data-v6room]'); if (r) { openRoom(r.getAttribute('data-v6room')); return; }
     if (t.closest('#sbBigT')) { try { localStorage.setItem('yagobi.v6.sbbig', sbBig() ? '0' : '1'); } catch (er) { } slim(); return; }
