@@ -30,7 +30,9 @@
 
   // ── the win-chance model ──
   function ptab(l) { var p = [], f = Math.exp(-l), i; for (i = 0; i <= 9; i++) { p.push(f); f = f * l / (i + 1); } return p; }
+  // v6-num-v1: one model — app.js YG.winRates / YG.winAt when there (야고비 6), else the copy below
   function preRates(d, m, mineHome) {
+    if (Y.winRates) return Y.winRates(d, m, mineHome);
     var us = mineHome ? m.home : m.away, them = mineHome ? m.away : m.home, o = null;
     try { var st = Y.strengths(d); if (st) o = Y.matchOdds(st, us, them, mineHome); } catch (e) { o = null; }
     if (o && o.xg > 0 && o.xga > 0) return [o.xg, o.xga];
@@ -38,6 +40,7 @@
   }
   // [win, draw, loss] for us at minute t with goals gu:gt, red cards ru/rt and xG so far (or null)
   function wpAt(R, t, gu, gt, ru, rt, xu, xt) {
+    if (Y.winAt) return Y.winAt(R, t, gu, gt, ru, rt, xu, xt);
     var f = Math.max(0, 94 - t) / 94, lu = R[0], lt = R[1];
     if (xu != null && t >= 10) { var w = Math.min(0.45, t / 90 * 0.5); lu = lu * (1 - w) + (xu / t * 90) * w; lt = lt * (1 - w) + (xt / t * 90) * w; }
     lu *= Math.pow(0.78, ru) * Math.pow(1.15, rt); lt *= Math.pow(0.78, rt) * Math.pow(1.15, ru);

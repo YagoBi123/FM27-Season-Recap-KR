@@ -27,7 +27,11 @@ TRUTH = r"""() => {
   try { const g = (d.next || [])[0]; const o = Y.matchOdds(Y.strengths(d), Y.myTeamName(d), g.opp, g.home); win = Math.round(o.win * 100); } catch (e) {}
   try { pos = (d.table || []).filter(r => r.mine)[0].pos; } catch (e) {}
   try { date = Y.topDate ? Y.topDate(d) : d.gameDate; } catch (e) {}
-  return {win, pos, date, ok: !!d};
+  // v6-num-v1: the live model at kick-off (0:0, minute 0) must start from the same win % as the pre-match card
+  let kick = null;
+  try { const g = (d.next || [])[0], me = Y.myTeamName(d), m = g.home ? {home: me, away: g.opp} : {home: g.opp, away: me};
+        if (Y.winAt) kick = Math.round(Y.winAt(Y.winRates(d, m, g.home), 0, 0, 0, 0, 0, null, null)[0] * 100); } catch (e) {}
+  return {win, pos, date, kick, ok: !!d};
 }"""
 
 import os, glob
@@ -44,6 +48,8 @@ def main():
         b = launch(p); pg = b.new_page(viewport={'width': 1600, 'height': 900}); pg.goto(a.url); pg.wait_for_timeout(3500)
         truth = pg.evaluate(TRUTH)
         print('기준(야고비 계산):', truth)
+        if truth.get('kick') is not None and truth.get('win') is not None and abs(truth['kick'] - truth['win']) > 1:
+            bad.append({'view': '경기 중 모델', 'v': 'win', 'ctx': '킥오프 %s%% vs 경기 전 %s%%' % (truth['kick'], truth['win'])})
         views = pg.evaluate("[...document.querySelectorAll('#subs .sub[data-view]')].map(x=>x.getAttribute('data-view'))")
         for v in views:
             pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v); pg.wait_for_timeout(600)

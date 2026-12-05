@@ -14775,13 +14775,6 @@
     return '<div class="mgm flx"><div class="mxg-h">' + flTabs('rec') + '<span class="mgm-win">이 경기에서 걸린 기록' + (more ? ' · +' + more : '') + '</span></div><div class="fl-b">' + (rows || '<p class="fl-none">아직 가까운 기록이 없어요 · 골이 나오면 바로 떠요</p>') + '</div></div>';
   }
   // the chance of each result from here: goals left as Poisson, each side's rate from its xG pace blended with a normal 1.3 a game
-  function flOdds(us, ts, min, xu, xt, home) {
-    var left = Math.max(0, 93 - min) / 90, played = Math.max(15, min) / 90, base = 1.3;
-    var lu = (0.55 * base * (home ? 1.1 : 0.9) + 0.45 * (xu / played)) * left, lt = (0.55 * base * (home ? 0.9 : 1.1) + 0.45 * (xt / played)) * left;
-    var P = function (l) { var a = [], f = Math.exp(-l); for (var k = 0; k < 9; k++) { a.push(f); f = f * l / (k + 1); } return a; }, A = P(lu), B = P(lt), w = 0, dr = 0, lo = 0;
-    for (var i = 0; i < 9; i++) for (var j = 0; j < 9; j++) { var p = A[i] * B[j], df = us + i - ts - j; if (df > 0) w += p; else if (df < 0) lo += p; else dr += p; }
-    var s = w + dr + lo || 1; return { w: w / s, d: dr / s, l: lo / s };
-  }
   function flPlace(d, m, mh, us, ts) {   // our league place for a final score us-ts, the other games as they stand
     var lm = d.liveMatch || {}; if (!(lm.table || []).length) return null; var T = gmLiveTable(d).map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; return o; });
     var B = {}; (d.table || []).forEach(function (r) { if (r && r.team) B[r.team] = r; }); var me = T.filter(function (r) { return r.mine; })[0]; if (!me || !B[me.team]) return null;
@@ -14800,14 +14793,28 @@
     if (/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이오프|play-?off|shield|실드|친선|friendl/i.test(c)) return false;
     return !div;
   }
-  // mlb-v1 merge: '이대로' and the 승리 확률 chart share one model (team strength + xG + red cards) so the same screen never shows two different win %.
-  // Falls back to the old quick model until mod-mlb.js has loaded (it is asked for here, once).
+  // v6-num-v1 (야고비 6 · 숫자 하나로): the ONE win-chance model, here in app.js. Kick-off rates come from matchOdds (team strength),
+  // so the pre-match card, the 경기 중 %, '이대로' and the 승리 확률 chart all start from the same number. mod-mlb.js uses these too.
+  function winRates(d, m, mineHome) {
+    var us = mineHome ? m.home : m.away, them = mineHome ? m.away : m.home, o = null;
+    try { var st = strengths(d); if (st) o = matchOdds(st, us, them, mineHome); } catch (e) { o = null; }
+    if (o && o.xg > 0 && o.xga > 0) return [o.xg, o.xga];
+    return mineHome ? [1.45, 1.15] : [1.15, 1.45];
+  }
+  // [win, draw, loss] for us at minute t with goals gu:gt, red cards ru/rt and xG so far (or null)
+  function winAt(R, t, gu, gt, ru, rt, xu, xt) {
+    var f = Math.max(0, 94 - t) / 94, lu = R[0], lt = R[1];
+    if (xu != null && t >= 10) { var w = Math.min(0.45, t / 90 * 0.5); lu = lu * (1 - w) + (xu / t * 90) * w; lt = lt * (1 - w) + (xt / t * 90) * w; }
+    lu *= Math.pow(0.78, ru) * Math.pow(1.15, rt); lt *= Math.pow(0.78, rt) * Math.pow(1.15, ru);
+    var pt = function (l) { var p = [], e = Math.exp(-l), i; for (i = 0; i <= 9; i++) { p.push(e); e = e * l / (i + 1); } return p; };
+    var a = pt(Math.max(0.001, lu * f)), b = pt(Math.max(0.001, lt * f)), W = 0, D = 0, L = 0, i, j;
+    for (i = 0; i <= 9; i++) for (j = 0; j <= 9; j++) { var p = a[i] * b[j], df = gu + i - gt - j; if (df > 0) W += p; else if (df === 0) D += p; else L += p; }
+    var s = W + D + L; return [W / s, D / s, L / s];
+  }
   function flOddsFor(d, m, mh) {
-    var api = window.YG && window.YG.mods && window.YG.mods.mlb;
-    if (!api || !api._t || !api._t.preRates) { try { loadMod('mlb', function () { }); } catch (e) { } return function (u, th, t, xu, xt) { return flOdds(u, th, t, xu, xt, mh); }; }
-    var R = api._t.preRates(d, m, mh), reds = [];
+    var R = winRates(d, m, mh), reds = [];
     [[m.hInc, true], [m.aInc, false]].forEach(function (x) { (x[0] || []).forEach(function (i) { if (i && mcIncKind(i.type) === 'red') reds.push([mcIncMin(i), x[1] === mh]); }); });
-    return function (u, th, t, xu, xt) { var ru = 0, rt = 0; reds.forEach(function (r) { if (r[0] == null || r[0] <= t) { if (r[1]) ru++; else rt++; } }); var a = api._t.wpAt(R, t, u, th, ru, rt, xu, xt); return { w: a[0], d: a[1], l: a[2] }; };
+    return function (u, th, t, xu, xt) { var ru = 0, rt = 0; reds.forEach(function (r) { if (r[0] == null || r[0] <= t) { if (r[1]) ru++; else rt++; } }); var a = winAt(R, t, u, th, ru, rt, xu, xt); return { w: a[0], d: a[1], l: a[2] }; };
   }
   function flEnd(d, m, pts, mh) {
     if (!mcLeagueMatch(d, m)) return '';
@@ -19699,7 +19706,7 @@
   var modPieceSeq = 0;
   var BUILD_TAG = String(Date.now());
   window.YG = { mods: {}, liveSlot: function (name, fn, where) { LIVE_SLOTS = LIVE_SLOTS.filter(function (x) { return x.name !== name; }); if (typeof fn === 'function') LIVE_SLOTS.push({ name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' }); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
-    PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
+    PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, winRates: winRates, winAt: winAt, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
     cleanName: cleanName, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, compTier: compTier, rtClass: rtClass, popOn: popOn, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu
