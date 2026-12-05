@@ -10675,3 +10675,5 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 /* 12-05 구조 점검: 시즌 전망 '최종 승점 예측' 띠 — 칸 폭대로 늘어나 글씨가 1.6배로 커지던 것 → 최대 520px, 글씨 고정 */
 .mlb-gsv { display: block; width: 100%; max-width: 520px; height: auto; margin-top: 4px; }
 .mlb-gsv text { font-size: 11px; fill: var(--muted); }
+/* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
+.mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
