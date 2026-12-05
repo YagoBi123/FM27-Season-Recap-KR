@@ -321,7 +321,7 @@
     var seenC = {}; cuts = cuts.filter(function (c) { if (seenC[c[0]] || !(c[1] >= m80[0] - 10 && c[1] <= m80[1] + 10)) return false; seenC[c[0]] = 1; return true; }).sort(function (a, b) { return a[1] - b[1]; }).slice(0, 3);
     cuts.forEach(function (c, i) { if (!(c[1] > lo && c[1] < hi)) return; s += '<line x1="' + x(c[1]) + '" x2="' + x(c[1]) + '" y1="12" y2="44" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="' + x(c[1]) + '" y="' + (i % 2 ? 56 : 9) + '" text-anchor="middle">' + esc(c[0]) + ' ' + Math.round(c[1]) + '</text>'; });
     s += '<text x="' + x(lo) + '" y="56">' + lo + '</text><text x="' + x(hi) + '" y="56" text-anchor="end">' + hi + '점</text>';
-    return '<div class="mlb-lb">최종 승점 예측 <i>지금 ' + base + '점 · 남은 ' + left + '경기 · 진한 띠 50% · 옅은 띠 80%</i></div><div class="mlb-gs"><div><small>예상</small><b class="hi">' + Math.round(mid) + '점</b></div><div><small>50% 범위</small><b>' + Math.round(m50[0]) + '–' + Math.round(m50[1]) + '</b></div><div><small>80% 범위</small><b>' + Math.round(m80[0]) + '–' + Math.round(m80[1]) + '</b></div></div><svg viewBox="0 0 ' + W + ' 60">' + s + '</svg>';
+    return '<div class="mlb-lb">최종 승점 예측 <i>지금 ' + base + '점 · 남은 ' + left + '경기 · 진한 띠 50% · 옅은 띠 80%</i></div><div class="mlb-gs"><div><small>예상</small><b class="hi">' + Math.round(mid) + '점</b></div><div><small>50% 범위</small><b>' + Math.round(m50[0]) + '–' + Math.round(m50[1]) + '</b></div><div><small>80% 범위</small><b>' + Math.round(m80[0]) + '–' + Math.round(m80[1]) + '</b></div></div><svg class="mlb-gsv" viewBox="0 0 ' + W + ' 60">' + s + '</svg>';
   }
   var SEQ = 0;
   // Data Lab › 우리 팀: the season's most dramatic matches (same excitement index as 승부의 순간), a win-probability strip each; row opens the match record

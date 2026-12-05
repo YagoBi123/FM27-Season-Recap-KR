@@ -1,0 +1,37 @@
+/* Yagobi — 📒 Y코인 기록 (ycl-v1, 놀이터 · Y코인 상점). Loaded only when the 📒 기록 button is pressed.
+   Per match (last 10): what came in (경기 정산) and the prediction bet (+ 적중 / − 실패), then the last purchases.
+   Reads only what the shop already keeps (YG.shop.hist()); writes nothing. Y코인 is virtual, never real money. */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y || !Y.shop || !Y.shop.hist || (Y.mods && Y.mods.ycoinlog)) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var CSS = '#ycl-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(5,8,16,.6)}'
+    + '.ycl-c{width:min(620px,94vw);max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(160deg,#1a2238,#0e1322);border:1px solid rgba(255,215,106,.45);border-radius:16px;color:#e8ecf6;box-shadow:0 24px 60px rgba(0,0,0,.6)}'
+    + '.ycl-h{display:flex;align-items:baseline;gap:10px;padding:14px 18px 8px}.ycl-h b{font-size:16px}.ycl-h small{color:#8b96b3}.ycl-h button{margin-left:auto;background:none;border:0;color:#8b96b3;font-size:16px;cursor:pointer}'
+    + '.ycl-k{display:flex;gap:18px;padding:0 18px 10px;font-size:12.5px;color:#8b96b3}.ycl-k b{color:#ffd76a;font-size:14px;margin-left:4px}'
+    + '.ycl-b{overflow-y:auto;padding:0 18px 14px}.ycl-b h4{margin:10px 0 4px;font-size:12px;color:#8b96b3;font-weight:700}'
+    + '.ycl-t{width:100%;border-collapse:collapse;font-size:13px}.ycl-t td,.ycl-t th{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left;white-space:nowrap}.ycl-t th{font-size:11px;color:#8b96b3;font-weight:600}'
+    + '.ycl-t td.n,.ycl-t th.n{text-align:right;font-variant-numeric:tabular-nums}.ycl-t .w{color:#4ade80}.ycl-t .l{color:#f87171}.ycl-t .d{color:#cbd5e1}.ycl-t .o{max-width:150px;overflow:hidden;text-overflow:ellipsis}'
+    + '.ycl-e{color:#8b96b3;font-size:12.5px;padding:8px 0}';
+  function css() { if (document.getElementById('ycl-css')) return; var st = document.createElement('style'); st.id = 'ycl-css'; st.textContent = CSS; document.head.appendChild(st); }
+  function html() {
+    var H = Y.shop.hist(); if (!H) return '<div class="ycl-c"><div class="ycl-h"><b>📒 Y코인 기록</b><button data-yclx="1">✕</button></div><p class="ycl-e" style="padding:0 18px 16px">아직 기록이 없어요.</p></div>';
+    var w = function (n) { return '<i class="ycn"></i>' + Math.round((+n || 0) / H.per).toLocaleString('ko-KR'); };
+    var rows = H.log.map(function (g) {
+      var p = String(g.sc || '').split('-').map(Number), r = p[0] > p[1] ? 'w' : p[0] < p[1] ? 'l' : 'd';
+      var b = H.bets.filter(function (x) { return x.day === g.day && x.opp === g.opp; })[0], bt = '–';
+      if (b) bt = b.pick === b.res ? '<span class="w">+' + w(Math.round(b.amt * b.odds / 1000) * 1000) + '</span>' : '<span class="l">−' + w(b.amt) + '</span>';
+      return '<tr><td>' + esc(String(g.day || '').slice(5).replace('-', '.')) + '</td><td class="o" title="' + esc(g.opp) + '">' + esc(g.opp) + '</td><td class="' + r + '">' + esc(g.sc) + '</td><td>' + esc(g.comp || '') + '</td><td class="n">+' + w(g.total) + '</td><td class="n">' + bt + '</td></tr>';
+    }).join('');
+    var buys = H.buys.map(function (x) { var dt = new Date(x.at); return '<tr><td>' + (dt.getMonth() + 1) + '.' + dt.getDate() + '</td><td class="o" title="' + esc(x.nm) + '">' + esc(x.nm) + '</td><td class="n l">−' + w(x.pr) + '</td></tr>'; }).join('');
+    return '<div class="ycl-c"><div class="ycl-h"><b>📒 Y코인 기록</b><small>최근 ' + H.log.length + '경기 · 가상 화폐</small><button data-yclx="1" aria-label="닫기">✕</button></div>'
+      + '<div class="ycl-k"><span>모은 것<b>' + w(H.earned) + '</b></span><span>쓴 것<b>' + w(H.spent) + '</b></span><span>지갑<b>' + w(H.wallet) + '</b></span></div><div class="ycl-b">'
+      + '<h4>경기별</h4>' + (rows ? '<table class="ycl-t"><tr><th>날짜</th><th>상대</th><th>결과</th><th>대회</th><th class="n">정산</th><th class="n">예측</th></tr>' + rows + '</table>' : '<p class="ycl-e">아직 정산한 경기가 없어요.</p>')
+      + '<h4>최근 산 것 <small style="font-weight:400">· 실제 날짜</small></h4>' + (buys ? '<table class="ycl-t">' + buys + '</table>' : '<p class="ycl-e">아직 산 게 없어요.</p>') + '</div></div>';
+  }
+  function close() { var o = document.getElementById('ycl-ov'); if (o) o.remove(); }
+  function open() { css(); close(); var o = document.createElement('div'); o.id = 'ycl-ov'; o.innerHTML = html(); document.body.appendChild(o);
+    o.addEventListener('click', function (e) { if (e.target === o || (e.target.closest && e.target.closest('[data-yclx]'))) close(); }); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('ycl-ov')) { e.stopImmediatePropagation(); close(); } }, true);
+  Y.mods = Y.mods || {}; Y.mods.ycoinlog = { open: open, close: close };
+})();
