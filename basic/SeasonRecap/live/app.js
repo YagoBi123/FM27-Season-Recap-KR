@@ -8263,7 +8263,7 @@
     var derby = d.extras && d.extras.rival && d.extras.rival.team, row = (d.table || []).filter(function (r) { return r.team === g.opp; })[0];
     var final = /결승|final|Final/.test(g.comp || '') && !/준결승|semi/i.test(g.comp || '');
     var rv = g.opp === derby ? { tier: 'derby' } : rivalOf(d, g.opp); if (rv && rv.tier === 'area') rv = null;
-    var kind = rv ? ['⚔️', rv.tier === 'born' ? '라이벌전' : '더비 매치'] : final ? ['🏆', '결승전'] : row && row.pos <= 4 && d.status && d.status.position <= 6 ? ['🔥', '상위권 맞대결'] : row && row.pos === 1 ? ['👑', '선두와의 대결'] : null;
+    var kind = rv ? ['⚔️', rv.tier === 'derby' ? '더비 매치' : '라이벌전'] : final ? ['🏆', '결승전'] : row && row.pos <= 4 && d.status && d.status.position <= 6 ? ['🔥', '상위권 맞대결'] : row && row.pos === 1 ? ['👑', '선두와의 대결'] : null;
     if (!kind) return null;
     var days = Math.round((Date.parse(g.date) - Date.parse(d.gameDate || g.date)) / 86400000);
     return days >= 0 && days <= 7 ? { g: g, kind: kind, days: days, row: row } : null;

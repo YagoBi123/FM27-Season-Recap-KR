@@ -90,7 +90,7 @@
     var nBorn = function () { return Object.keys(T).filter(function (k) { return T[k].born && !T[k].cold; }).length; };
     E.forEach(function (e) {
       roll(seasonOf(e.date)); var x = get(e.t); x.heat = Math.min(100, x.heat + e.p); x.ev.push(e); if (e.meet !== 0) x.met[seasonOf(e.date)] = 1;
-      if (!x.born && !fmL(x.t) && x.heat >= BORN && nBorn() < MAXB) { x.born = e.date; x.bornHeat = Math.round(x.heat); var tot = {}; x.ev.forEach(function (q) { tot[q.k] = (tot[q.k] || 0) + q.p; }); x.why = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; }).slice(0, 2).map(function (k) { return KO[k]; }); }
+      if (!x.born && !fmL(x.t) && x.heat >= BORN && nBorn() < MAXB) { x.born = e.date; x.bornEv = e; x.bornHeat = Math.round(x.heat); var tot = {}; x.ev.forEach(function (q) { tot[q.k] = (tot[q.k] || 0) + q.p; }); x.why = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; }).slice(0, 2).map(function (k) { return KO[k]; }); }
       else if (x.born && x.cold && x.heat >= BORN) x.cold = null;   // an old feud flares up again
     });
     roll(nowS);
@@ -98,7 +98,7 @@
     var log = (Y.recordMatches(d) || []).filter(function (m) { return m && m.opp && !friendly(m); });
     var rec = function (t) { var g = log.filter(function (m) { return same(m.opp, t); }), r = { n: g.length, w: 0, d: 0, l: 0, gf: 0, ga: 0, g: g }; g.forEach(function (m) { if (m.res === 'W') r.w++; else if (m.res === 'L') r.l++; else r.d++; r.gf += +m.gf || 0; r.ga += +m.ga || 0; }); return r; };
     var list = [], seen = {};
-    var add = function (t, tier) { if (!t || Object.keys(seen).some(function (k) { return same(k, t); })) return; seen[t] = 1; var x = get(t), dn = Y.derbyName ? Y.derbyName(d.club || '', t) : null; list.push({ t: x.t === t ? t : x.t, tier: tier, heat: Math.round(x.heat), ev: x.ev, born: x.born, bornHeat: x.bornHeat, cold: x.cold, why: x.why, dn: dn && dn.ko || '', r: rec(t) }); };
+    var add = function (t, tier) { if (!t || Object.keys(seen).some(function (k) { return same(k, t); })) return; seen[t] = 1; var x = get(t), dn = Y.derbyName ? Y.derbyName(d.club || '', t) : null; list.push({ t: x.t === t ? t : x.t, tier: tier, heat: Math.round(x.heat), ev: x.ev, born: x.born, bornEv: x.bornEv, bornHeat: x.bornHeat, cold: x.cold, why: x.why, dn: dn && dn.ko || '', r: rec(t) }); };
     (d.rivalsFierce || []).forEach(function (t) { add(t, 'derby'); });
     Object.keys(T).forEach(function (k) { var dn = Y.derbyName && Y.derbyName(d.club || '', k); if (dn && dn.pair) add(k, 'derby'); });
     Object.keys(T).filter(function (k) { return T[k].born && !T[k].cold; }).forEach(function (k) { add(k, 'born'); });
@@ -181,7 +181,7 @@ function diaryOld(d) {
     var top = function (o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; })[0]; }, sq = function (n) { return (d.squad || []).filter(function (p) { return same(p.name, n); })[0]; };
     var a = top(us); if (a && us[a] >= 2) { var p = sq(a); out.push(['ok', '라이벌 킬러', a, x.t + '전 ' + us[a] + '골', p && p.id]); }
     var xf = x.ev.filter(function (e) { return e.k === 'xfer'; }).slice(-1)[0]; if (xf) out.push([xf.out ? 'bad' : 'warn', xf.out ? '건너간 선수' : '데려온 선수', xf.pn, String(xf.date).slice(2, 7).replace('-', '.') + (xf.out ? ' ' + x.t + '(으)로' : ' ' + x.t + '에서'), xf.pid]);
-    var b = top(them); if (b && them[b] >= 2) out.push(['warn', '악몽', b, '우리 상대로 ' + them[b] + '골', null]);
+    var b = top(them); if (b && them[b] >= 2 && !(xf && same(xf.pn, b))) out.push(['warn', '악몽', b, '우리 상대로 ' + them[b] + '골', null]);
     return out.slice(0, 3);
   }
   function html(d) {
@@ -205,7 +205,7 @@ function diaryOld(d) {
     }).join('');
     var x = sel, r = x.r, tot = Math.max(1, r.n), nxs = (d.next || []).filter(function (g) { return same(g.opp, x.t); })[0];
     var evs = x.ev.slice(-7), rows = evs.map(function (e) { var f = e.pid != null && Y.faceHtml ? Y.faceHtml(e.pid, e.pn, 'face rv-fc') : ''; return '<div class="rv-ev"><span class="d">' + esc(Y.ymd(String(e.date).slice(0, 10)).slice(2)) + '</span><span class="t">' + f + '<span>' + esc(e.x) + '<small>' + esc(KO[e.k]) + '</small></span></span><b>+' + e.p + '</b></div>'
-      + (x.born && e.date === x.born && x.tier !== 'derby' && x.tier !== 'fm' ? '<div class="rv-ev born"><span class="d">' + esc(Y.ymd(String(e.date).slice(0, 10)).slice(2)) + '</span><span class="t"><span>🔥 라이벌 탄생 · 온도 ' + BORN + ' 넘음</span></span><b>' + x.bornHeat + '</b></div>' : ''); }).join('');
+      + (x.bornEv && e === x.bornEv && x.tier !== 'derby' && x.tier !== 'fm' ? '<div class="rv-ev born"><span class="d">' + esc(Y.ymd(String(e.date).slice(0, 10)).slice(2)) + '</span><span class="t"><span>🔥 라이벌 탄생 · 온도 ' + BORN + ' 넘음</span></span><b>' + x.bornHeat + '</b></div>' : ''); }).join('');
     var sh = seasonHeat(x, nowS), bars = sh.length ? '<div class="rv-ch">' + sh.map(function (s) { return '<div class="' + (s[1] >= BORN ? 'hot' : '') + '"><b>' + s[1] + '</b><i style="height:' + Math.max(2, s[1] * 0.78) + '%"></i><small>' + String(s[0]).slice(2) + '/' + String(s[0] + 1).slice(2) + '</small></div>'; }).join('') + '<span class="rv-60" style="bottom:' + Math.round(18 + 132 * BORN / 100 * 0.78) + 'px"></span></div>' : '<p class="empty">아직 온도가 오른 일이 없어요.</p>';
     var ppl = people(d, x), pp = ppl.length ? '<div class="rv-pp">' + ppl.map(function (p) { return '<div>' + (Y.faceHtml ? Y.faceHtml(p[4], p[2], 'face rv-fc big') : '') + '<span><small class="' + p[0] + '">' + p[1] + '</small><b>' + esc(p[2]) + '</b><em>' + esc(p[3]) + '</em></span></div>'; }).join('') + '</div>' : '';
     var det = '<div class="rv-dh">' + badge(d, d.club, 1) + '<div class="rv-dm">' + tierTag(x) + '<b>' + r.w + ' · ' + r.d + ' · ' + r.l + '</b><span>통산 승 · 무 · 패' + (r.n ? ' · ' + r.gf + '득 ' + r.ga + '실' : '') + '</span></div>' + badge(d, x.t, 1)
