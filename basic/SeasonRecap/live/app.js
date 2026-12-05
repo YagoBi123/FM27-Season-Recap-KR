@@ -9651,7 +9651,15 @@
   var packQT = null;
   function packShutGet() { var a = state.pkShut; if (a) return a; try { a = JSON.parse(sessionStorage.getItem('yagobi.packShut') || '[]'); } catch (e) { a = []; } return (state.pkShut = Array.isArray(a) ? a : []); }
   function packShutAdd(sig) { var a = packShutGet(); if (!sig || a.indexOf(sig) >= 0) return; a.push(sig); if (a.length > 20) a.splice(0, a.length - 20); try { sessionStorage.setItem('yagobi.packShut', JSON.stringify(a)); } catch (e) { } }
-  function packQueue(d) { clearTimeout(packQT); packQT = setTimeout(function () { packQT = null; try { packPopup(state.data || d); } catch (e) { diagNote('packq ' + e); } }, 3500); }
+  function packQueue(d) { clearTimeout(packQT); packQT = setTimeout(function () { packQT = null; try { var dd = state.data || d; if (packWait(dd)) { packQueue(dd); return; } packPopup(dd); } catch (e) { diagNote('packq ' + e); } }, 3500); }
+  // 5.25.0 (PC test, Charlton: 볼턴 팩 → 새 카드 팩 → 찰턴 팩): right after a match, the pack waits (up to a minute) for that
+  // match's own record, so the night's cards open once, under its name.
+  function packWait(d) {
+    var lm = d && d.liveMatch && d.liveMatch.match; if (!lm || !lm.done || !lm.home || !lm.away || isFriendlyComp(lm.comp)) return false;
+    var id = mcId(lm), S = cardsAll(d); if (S.seen && S.seen['mrw|' + (d.club || '') + '|' + id]) return false;
+    if (!packQueue.w || packQueue.w.id !== id) packQueue.w = { id: id, t: Date.now() };
+    return Date.now() - packQueue.w.t < 60000;
+  }
   // A card that doesn't get its own place in the pack feeds the player's card (same player only).
   // Extra cards of one player in one pack → experience on that player's card (capped so a big night can't skip levels).
   var PACK_ABS_CAP = 200;
@@ -18119,7 +18127,9 @@
     var mrAge = r.date && d.gameDate ? daysBetween(String(r.date).slice(0, 10), String(d.gameDate).slice(0, 10)) : 0;   // an earlier save loaded, or a record filed late
     var mineHome = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mineHome ? r.hs : r['as']) || 0, ts = +(mineHome ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D';
     var opp = mineHome ? r.away : r.home, T = mrTable(d, r), kind = mrKind(d, r, opp), vs = (mineHome ? '홈 ' : '원정 ') + opp + ' ' + us + '-' + ts;
-    S.seen[key] = 1; S.mr = S.mr || { A: 0, M: 0, D: 0, n: 0, dry: 0 }; S.packTag = { cp: kind, mvs: vs, at: d.gameDate || '' };
+    S.seen[key] = 1; S.mr = S.mr || { A: 0, M: 0, D: 0, n: 0, dry: 0 };
+    // 5.25.0: a record that comes in days late (the match before last) files its card in the album only, never as tonight's pack.
+    var late = r.date && d.gameDate && daysBetween(String(r.date).slice(0, 10), String(d.gameDate).slice(0, 10)) > 2; if (!late) S.packTag = { cp: kind, mvs: vs, at: d.gameDate || '' };
     var made = [], B = S.mr, give = function (e, t, tag) {
       var c = cardGive(d, S, e.q, t, key + '|' + cleanName(e.m.name), vs + ' · ' + MR_ROLE_KO[e.role] + ' 야고비 점수 ' + num(e.s, 1) + (e.why.length ? ' · ' + e.why.join(' · ') : ''), { mr: 1, cp: kind, ms: e.s, mwhy: e.why.join(' · '), mvs: vs });
       if (c) { made.push(c); B[e.line] = (B[e.line] || 0) + 1; B.n = (B.n || 0) + 1; } return c;
@@ -18145,10 +18155,10 @@
       if (kind === 'final' && res === 'W') T.filter(function (x) { return x !== e; }).slice(0, 2).forEach(function (x) { give(x, 'mstar'); });
     }
     var mrOld = mrAge != null && (mrAge > 3 || mrAge < -1);
-    if (made.length && !mrOld) S.packs = (S.packs || []).concat(made.map(function (c) { return c.k; })).slice(-40);
+    if (made.length && !mrOld && !late) S.packs = (S.packs || []).concat(made.map(function (c) { return c.k; })).slice(-40);
     if (!saveJson(cardsKey(d), S)) diagNote('mr: album not saved · ' + key);
     mrD[key] = 1;
-    if (mrOld && made.length) { diagNote('mr: old match ' + (r.date || '') + ' → album only'); return null; }
+    if ((mrOld || late) && made.length) { diagNote('mr: old match ' + (r.date || '') + ' → album only'); return null; }
     return made.length ? made : null;
   }
   // The match written out: how it went, the moments that decided it, what the numbers say, who stood out.
