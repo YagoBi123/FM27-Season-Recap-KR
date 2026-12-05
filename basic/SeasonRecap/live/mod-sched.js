@@ -40,7 +40,7 @@
   function stageTxt(f) { var s = String(f.s || ''); if (!s) return compShort(f.c); return (compShort(f.c) + ' ' + s.replace(/라운드/, 'R')).slice(0, 18); }
 
   // ── one fixture list ─────────────────────────────────────
-  function fixtures(d) {
+  function fixtures(d, wantFr) {
     var out = [], seen = {};
     function add(f) { if (!f || !f.d) return; var k = day(f.d) + '|' + String(f.o || '').replace(/\s/g, ''); if (seen[k]) { var o = seen[k]; if (!o.r && f.r) { o.r = f.r; o.gf = f.gf; o.ga = f.ga; } if (!o.s && f.s) o.s = f.s; return; } seen[k] = f; out.push(f); }
     (d.fixtures || []).forEach(function (f) { add({ d: day(f.d), c: f.c, s: f.s, o: f.o, h: !!f.h, l: !!f.l, r: f.r && /^[WDL]$/.test(f.r) ? f.r : '', gf: f.gf, ga: f.ga }); });
@@ -53,7 +53,9 @@
         add({ d: day(r.date), c: r.comp, o: mh ? r.away : r.home, h: !!mh, l: compKind(r.comp) === 'lg', r: gf > ga ? 'W' : gf < ga ? 'L' : 'D', gf: gf, ga: ga });
       });
     } catch (e) { }
-    return out.filter(function (f) { return compKind(f.c) !== 'fr'; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    /* cal-fr-v1 (브라이튼 7/30: the July calendar had 1 of 3 friendlies): the month grid also shows FM's friendlies (played + to come) */
+    if (wantFr && !(Y.held && Y.held('cal-fr'))) (d.friendlies || []).forEach(function (g) { add({ d: day(g.date), c: g.comp || '친선 경기', o: g.opp, h: !!g.home, l: false, r: g.res || '', gf: g.gf, ga: g.ga, fr: 1 }); });
+    return out.filter(function (f) { return wantFr || compKind(f.c) !== 'fr'; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
   }
   // tight spells: n matches inside a window of days
   function tight(F, from) {
@@ -71,6 +73,8 @@
     return out;
   }
 
+  // date-sync-v3: FM's own date when the 진행 watcher has it ahead of the dashboard's last read (app topDate).
+  function gd(d) { try { return Y.topDate ? Y.topDate(d) : d.gameDate; } catch (e) { return d && d.gameDate; } }
   // ══ 🧾 경기 전 점검표 ══════════════════════════════════════
   function lastXI(d) {
     try {
@@ -80,19 +84,31 @@
     } catch (e) { return []; }
   }
   function grp(p) { var g = String(p.group || p.pos || '').toUpperCase(); if (p.keeper || /^GK/.test(g)) return 'GK'; if (/^D|CB|FB|WB|RB|LB|SW/.test(g)) return /CB|DC|SW/.test(g) || g === 'DF' || g === 'D' ? 'CB' : 'FB'; if (/^M|DM|AM|CM/.test(g)) return 'MF'; if (/^F|ST|CF|W/.test(g)) return 'FW'; return 'MF'; }
-  function grpOf(p) { var g = String(p.group || '').toUpperCase(), ps = String(p.pos || '').toUpperCase(); if (p.keeper || g === 'GK' || /^GK/.test(ps)) return 'GK'; if (/D\s*\(?[RL]|WB|FB|RB|LB/.test(ps)) return 'FB'; if (/^D|CB|DC/.test(ps) || g === 'DF' || g === 'DEF') return 'CB'; if (/ST|CF|FW|^F/.test(ps) || g === 'FW' || g === 'ATT') return 'FW'; return grp(p) === 'GK' ? 'GK' : grp(p); }
+  // grp-best-v1 (버밍엄 QPR전: Solis, DM/M(C), was shown as FB and Buchanan D/WB(L) offered for him): the DLL's position group (from FM's
+  // best position) decides first; the raw position text only when there is no group
+  var GRP_OF = { GK: 'GK', CB: 'CB', FB: 'FB', DM: 'MF', CM: 'MF', AM: 'MF', MF: 'MF', W: 'FW', ST: 'FW', FW: 'FW' };
+  function grpOf(p) { var g = String(p.group || '').toUpperCase(), ps = String(p.pos || '').toUpperCase(); if (p.keeper) return 'GK'; if (GRP_OF[g]) return GRP_OF[g]; if (p.keeper || g === 'GK' || /^GK/.test(ps)) return 'GK'; if (/D\s*\(?[RL]|WB|FB|RB|LB/.test(ps)) return 'FB'; if (/^D|CB|DC/.test(ps) || g === 'DF' || g === 'DEF') return 'CB'; if (/ST|CF|FW|^F/.test(ps) || g === 'FW' || g === 'ATT') return 'FW'; return grp(p) === 'GK' ? 'GK' : grp(p); }
   var GN = { GK: 'GK', CB: 'CB', FB: 'FB', MF: 'MF', FW: 'FW' };
   function ycOf(d) { var o = {}; ((d.stats && d.stats.players) || []).forEach(function (x) { if (x && x.s && x.s.yc) o[x.id != null ? 'i' + x.id : 'n' + x.name] = +x.s.yc; }); return function (p) { return o[p.id != null ? 'i' + p.id : 'n' + p.name] || o['n' + p.name] || 0; }; }
   function mor(p) { try { return Y.moraleLevel ? Y.moraleLevel(p.morale) : 3; } catch (e) { return 3; } }
   function nameKey(n) { return Y.cleanName ? Y.cleanName(n || '') : n; }
+  // intl-v1 (QA 1/10 애크링턴: FM's 로테이션 put 백승호, away with his country, on the bench and 경기로 이동 stopped): a player FM marks with
+  // a return date from international duty (training read, InternationalReturnDate) is away until then.
+  function pDate(t) { t = String(t || '').trim(); if (!t) return ''; var m = t.match(/(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+    m = t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); var x = Date.parse(t); return isNaN(x) ? '?' : new Date(x).toISOString().slice(0, 10); }
+  function intlOf(d) { var o = {}, today = day(gd(d)), nx = null; try { nx = fixtures(d).filter(function (f) { return f.d >= today; })[0]; } catch (e) { } today = nx ? day(nx.d) : today; /* away on the day of the next match */ (((d.training || {}).players) || []).forEach(function (t) { if (!t || !t.name || !t.intReturn) return; var r = pDate(t.intReturn); if (r === '?') { var km = String(t.intReturn).match(/(\d{1,2})\s*월\s*(\d{1,2})/); if (km && /^\d{4}/.test(today)) { var yy = +today.slice(0, 4), mm = +km[1]; if (mm < +today.slice(5, 7) - 6) yy++; r = yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + km[2]).slice(-2); } } if (r && r !== '?' && r >= today) o[nameKey(t.name)] = r;   /* intl-v2 (버밍엄 QPR전: Gray · Solis were '차출 중' while FM had them fit and they started): only a readable return date on/after match day counts */ }); return o; }
   function check(d) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), xi = lastXI(d), yc = ycOf(d), out = { r: [], y: [], g: [] };
     var inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = x; });
+    // pre-inj-v1 (PC 12-05: an injured keeper on FM's bench stopped the kick-off): once FM has the match-day squad (선발 + 후보), an injured man in it is a red line.
+    var PICK = {}; try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && !lm0.done) { var mh0 = lm0.mineHome != null ? !!lm0.mineHome : lm0.home === d.club; ((mh0 ? lm0.hMen : lm0.aMen) || []).concat((mh0 ? lm0.hBench : lm0.aBench) || []).forEach(function (q) { if (q && q.name) PICK[nameKey(q.name)] = 1; }); } } catch (e) { }
+    var INT = intlOf(d), md = function (r) { return r && r !== '?' ? +r.slice(5, 7) + '.' + +r.slice(8, 10) : ''; };
     var regular = sq.slice().sort(function (a, b) { return (b.starts || 0) - (a.starts || 0) || (b.minutes || 0) - (a.minutes || 0); }).slice(0, 14).map(function (p) { return p.name; });
     var starters = xi.length >= 9 ? xi : regular.map(nameKey);
     sq.forEach(function (p) {
       var k = nameKey(p.name), start = starters.indexOf(k) >= 0, reg = regular.indexOf(p.name) >= 0, ij = inj[k];
-      if (ij && start) out.r.push({ p: p, t: xi.length >= 9 ? '지난 경기 선발 · 지금 부상' : '주전 · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: 100 + (ij.days || 0) });
+      if (INT[k] && !ij) { (reg || start ? out.r : out.y).push({ p: p, t: '국가대표 차출 · FM 명단에서 빼기', v: '<b class="bd">🌍 ' + (md(INT[k]) ? md(INT[k]) + ' 복귀' : '차출 중') + '</b>', sc: reg || start ? 95 : 45 }); return; }
+      if (ij && (start || PICK[k])) out.r.push({ p: p, t: PICK[k] ? 'FM 명단에 있음 · 지금 부상 · 빼야 킥오프돼요' : xi.length >= 9 ? '지난 경기 선발 · 지금 부상' : '주전 · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: (PICK[k] ? 150 : 100) + (ij.days || 0) });
       else if (!ij && reg && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: '선발 후보 · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
       var y = yc(p); if (y >= 4 && !ij) out.y.push({ p: p, t: '경고 쌓임 · 출전 정지 기준은 대회마다 달라요', v: '<b class="yc">🟨 ' + y + '장</b>', sc: 50 + y });
       if (!ij && reg && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });
@@ -106,12 +122,15 @@
   }
   function swaps(d, chk, F) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = 1; });
+    var INT = intlOf(d); Object.keys(INT).forEach(function (k) { inj[k] = 1; });   // intl-v1: away players are not offered as a swap
+    // swap-xi-v1 (버밍엄 스토크전: Neumann → 'Klarer 100%', who already starts at CB): a man in FM's current eleven (or the last XI) is never the swap
+    var XI = {}; (d.lineup || []).forEach(function (x) { if (x && x.name) XI[nameKey(x.name)] = 1; }); if (!Object.keys(XI).length) lastXI(d).forEach(function (n) { XI[n] = 1; });
     var tired = chk.r.map(function (x) { return x.p; }).slice(0, 3), used = {}, out = [];
     tired.forEach(function (p) {
-      var g = grpOf(p), alt = sq.filter(function (q) { return q.name !== p.name && !inj[nameKey(q.name)] && grpOf(q) === g && !used[q.name] && (q.cond == null || q.cond >= C.cond); })
+      var g = grpOf(p), alt = sq.filter(function (q) { return q.name !== p.name && !inj[nameKey(q.name)] && !XI[nameKey(q.name)] && grpOf(q) === g && !used[q.name] && (q.cond == null || q.cond >= C.cond); })
         .sort(function (a, b) { return ((b.cond || 0) - (a.cond || 0)) || ((b.rating || 0) - (a.rating || 0)); })[0];
       if (!alt) return; used[alt.name] = 1;
-      var isInj = inj[nameKey(p.name)], when = isInj ? '대체 필요' : F.length > 1 && dnum(F[1].d) - dnum(F[0].d) <= 3 ? wd(F[0].d) + ' 쉬게' : '로테이션';
+      var isInj = inj[nameKey(p.name)], when = isInj ? (INT[nameKey(p.name)] ? '차출 · 대체' : '대체 필요') : F.length > 1 && dnum(F[1].d) - dnum(F[0].d) <= 3 ? wd(F[0].d) + ' 쉬게' : '로테이션';
       out.push({ g: GN[g] || g, a: p, b: alt, inj: isInj, when: when });
     });
     return out;
@@ -125,7 +144,9 @@
   function face(p) { try { return Y.faceHtml(p.id, p.name, 'ys-face'); } catch (e) { return '<i class="ys-face"></i>'; } }
   function row(x) { return '<div class="ys-row">' + face(x.p) + '<i class="ys-pos">' + esc(GN[grpOf(x.p)] || '') + '</i><span><b>' + esc(ln(x.p.name)) + '</b><small>' + esc(x.t) + '</small></span><em>' + x.v + '</em></div>'; }
   function checkHtml(d) {
-    var F = fixtures(d), today = day(d.gameDate), up = F.filter(function (f) { return f.d >= today; }), nx = up[0]; if (!nx) return '';
+    // chk-done-v1 (버밍엄 볼턴전: after full time the card still said '오늘 · 볼턴'): a match with a result (or FM's finished live match) is over
+    var lmD = d.liveMatch && d.liveMatch.match, lmDay = lmD && (lmD.done || /^FullTime$/i.test(String(lmD.period || ''))) ? day(lmD.date || gd(d)) : '';
+    var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today && !f.r && f.d !== lmDay; }), nx = up[0]; if (!nx) return '';
     var C = cfg(); if (!C.friendly && compKind(nx.c) === 'fr') return '';
     var chk = check(d), sw = swaps(d, chk, up), pw = power(d), dd = dnum(nx.d) - dnum(today);
     var open = S.open != null ? S.open : (C.auto && dd === 0);
@@ -153,7 +174,7 @@
   var bandObs = null;
   function bandPaint() {
     var d = S.d, v = document.getElementById('view-now'); if (!d || !v || live()) return;
-    var nx = (d.next || [])[0], dd = nx && d.gameDate ? dnum(nx.date) - dnum(d.gameDate) : 9, el = document.getElementById('ys-check');
+    var nx = (d.next || [])[0], dd = nx && gd(d) ? dnum(nx.date) - dnum(gd(d)) : 9, el = document.getElementById('ys-check');
     if (!(dd === 0 || dd === 1)) { if (el) el.remove(); return; }
     var h = checkHtml(d); if (!h) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'ys-check'; }
@@ -166,9 +187,9 @@
   // ══ 🗓 시즌 달력 ═══════════════════════════════════════════
   function monthKey(s) { return String(s).slice(0, 7); }
   function calHtml(d) {
-    var F = fixtures(d), today = day(d.gameDate); if (!F.length) return '';
-    var fil = S.fil, FF = F.filter(function (f) { return fil === 'all' || compKind(f.c) === fil; });
-    var months = []; F.forEach(function (f) { var m = monthKey(f.d); if (months.indexOf(m) < 0) months.push(m); });
+    var F = fixtures(d), today = day(gd(d)); if (!F.length) return '';
+    var fil = S.fil, FF = (fil === 'all' ? fixtures(d, 1) : F).filter(function (f) { return fil === 'all' || compKind(f.c) === fil; });
+    var months = []; fixtures(d, 1).forEach(function (f) { var m = monthKey(f.d); if (months.indexOf(m) < 0) months.push(m); });
     var mon = S.mon && months.indexOf(S.mon) >= 0 ? S.mon : (months.indexOf(monthKey(today)) >= 0 ? monthKey(today) : months[months.length - 1]);
     var T = tight(F, ''), G = gaps(F), hotDay = {}; T.forEach(function (t) { t.list.forEach(function (f) { hotDay[f.d] = t.n + '경기 / ' + t.days + '일'; }); });
     var kinds = []; F.forEach(function (f) { var k = compKind(f.c); if (kinds.indexOf(k) < 0) kinds.push(k); });
@@ -195,10 +216,11 @@
       } else if (br && inM) inner += '<b class="mu">A매치 휴식</b>';
       cells += '<div class="' + cls + '" style="' + (f ? '--c:' + CK[compKind(f.c)][1] : '') + '">' + inner + '</div>';
     }
+    var mAll = mGames; mGames = mGames.filter(function (f) { return compKind(f.c) !== 'fr'; });
     var w = mGames.filter(function (f) { return f.r === 'W'; }).length, dr = mGames.filter(function (f) { return f.r === 'D'; }).length, l = mGames.filter(function (f) { return f.r === 'L'; }).length, left = mGames.filter(function (f) { return !f.r; }).length;
     var gf = 0, ga = 0, pts = 0; mGames.forEach(function (f) { if (!f.r) return; gf += +f.gf || 0; ga += +f.ga || 0; if (f.l) pts += f.r === 'W' ? 3 : f.r === 'D' ? 1 : 0; });
     var mi = months.indexOf(mon);
-    var cal = '<div class="ys-cd ys-cal"><h4>🗓 ' + mon.slice(0, 4) + '년 ' + (+mon.slice(5)) + '월 <small>' + mGames.length + '경기' + (w + dr + l ? ' · ' + w + '승 ' + dr + '무 ' + l + '패' : '') + (left ? ' · 남은 ' + left : '') + '</small><span class="ys-sp"></span><button type="button" class="ys-btn" data-ysmon="' + (months[mi - 1] || '') + '"' + (mi > 0 ? '' : ' disabled') + '>◀</button><button type="button" class="ys-btn" data-ysmon="' + (months[mi + 1] || '') + '"' + (mi < months.length - 1 ? '' : ' disabled') + '>▶</button></h4>'
+    var cal = '<div class="ys-cd ys-cal"><h4>🗓 ' + mon.slice(0, 4) + '년 ' + (+mon.slice(5)) + '월 <small>' + mAll.length + '경기' + (function () { var nf = mAll.filter(function (f) { return compKind(f.c) === 'fr'; }).length; return nf ? ' (친선 ' + nf + ')' : ''; })() + (w + dr + l ? ' · ' + w + '승 ' + dr + '무 ' + l + '패' : '') + (left ? ' · 남은 ' + left : '') + '</small><span class="ys-sp"></span><button type="button" class="ys-btn" data-ysmon="' + (months[mi - 1] || '') + '"' + (mi > 0 ? '' : ' disabled') + '>◀</button><button type="button" class="ys-btn" data-ysmon="' + (months[mi + 1] || '') + '"' + (mi < months.length - 1 ? '' : ' disabled') + '>▶</button></h4>'
       + '<div class="ys-grid7">' + ['월', '화', '수', '목', '금', '토', '일'].map(function (x) { return '<div class="ys-wh">' + x + '</div>'; }).join('') + cells + '</div>'
       + '<div class="ys-leg">' + kinds.filter(function (k) { return k !== 'fr'; }).map(function (k) { return '<span><i style="background:' + CK[k][1] + '"></i>' + esc(kname[k] || CK[k][0]) + '</span>'; }).join('') + '<span><i class="hot"></i>짧은 기간 여러 경기</span><span><i class="br"></i>A매치 휴식 (리그 빈 기간으로 추정)</span><span>칸 오른쪽 위 = 결과</span></div></div>';
     // side
@@ -221,7 +243,7 @@
   }
   var calObs = null;
   function calPaint() {
-    var d = S.d, v = document.getElementById('view-training'); if (!d || !v || live()) return;
+    var d = S.d, v = document.getElementById('view-training'); if (!d || !v || live()) return; css();
     var h = calHtml(d), el = document.getElementById('ys-cal'); if (!h) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'ys-cal'; }
     if (el.parentNode !== v) v.insertBefore(el, v.firstChild);
@@ -241,7 +263,8 @@
   });
 
   function css() {
-    if (document.getElementById('ys-css')) return;
+    /* css-heal-v1 (브라이튼 7/30: the 훈련 calendar showed with no styles at all): a style tag that lost its rules is made again */
+    var old0 = document.getElementById('ys-css'); if (old0) { var ok0 = true; try { ok0 = !!(old0.sheet && old0.sheet.cssRules.length); } catch (e) { } if (ok0 && old0.parentNode) return; old0.remove(); }
     var c = document.createElement('style'); c.id = 'ys-css';
     c.textContent = ''
       + '#ys-check{margin:0 0 14px}#ys-cal{margin:0 0 14px}'

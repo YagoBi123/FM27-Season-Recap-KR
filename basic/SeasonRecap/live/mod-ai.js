@@ -179,7 +179,16 @@
   // ══ 📰 the newspaper: four pages written for this edition (after each match) ══
   LABEL.paper = '이번 호 신문';
   var DONE = { paper: '신문 1면 칼럼 · 스튜디오 · 루머 · 평점 · 독자 편지를 새로 실었어요.' };
-  function paperId(d) { var g = lastGame(d); return 'paper.' + (g ? g.date + '.' + String(g.opp || '').replace(/[^\w가-힣]/g, '').slice(0, 12) : String(d.gameDate || '').slice(0, 10)); }
+  // rb-paper-v1: a match replayed after a reload (no save) with another score gets its own piece; an older piece
+  // without the score in its id is kept only when its text carries this score (so the 0-1 column never sits over a 1-2).
+  function scId(d, base, a, b) {
+    if (a == null || b == null) return base;
+    var id = base + '.' + a + '-' + b, s = store(d);
+    if (s[id] || (ST && ST.answers && ST.answers['piece:' + id])) return id;
+    var o = s[base], r = o && String(o.raw || '');
+    return r && (r.indexOf(a + '-' + b) >= 0 || r.indexOf(b + '-' + a) >= 0) ? base : id;
+  }
+  function paperId(d) { var g = lastGame(d); return g ? scId(d, 'paper.' + g.date + '.' + String(g.opp || '').replace(/[^\w가-힣]/g, '').slice(0, 12), g.gf, g.ga) : 'paper.' + String(d.gameDate || '').slice(0, 10); }
   function paperOf(d) { var p = get(d, paperId(d)); return p && p.o ? p : null; }
   BUILD.paper = function (d) {
     var s = d.status || {}; if (!s.played) return null;
@@ -343,7 +352,7 @@
   // ══ 🔬 the analyst after a match (경기 기록실 → 분석실) ══
   function analysis(d, r, X) {
     if (!on(d) || !r) return '';
-    var id = 'analysis.' + String(r.date || '').slice(0, 10) + '.' + hash((r.home || '') + (r.away || ''));
+    var id = scId(d, 'analysis.' + String(r.date || '').slice(0, 10) + '.' + hash((r.home || '') + (r.away || '')), r.hs, r['as']);
     return block(d, id, { what: '분석관 총평', go: 'AI 분석관 총평 받기', empty: '숫자 아래에 AI 분석관이 무엇이 승부를 갈랐는지, 다음 경기에 무엇을 바꿀지 써 줄 수 있어요.', cls: 'an-ai',
       build: function () {
         var h = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = +(h ? r.hs : r['as']) || 0, th = +(h ? r['as'] : r.hs) || 0, opp = h ? r.away : r.home;
@@ -436,6 +445,8 @@
       var h = m.mineHome != null ? !!m.mineHome : m.home === d.club, S1 = (h ? m.hStats : m.aStats) || {}, S2 = (h ? m.aStats : m.hStats) || {};
       var L = ['[지금 진행 중인 경기] ' + (m.time || '') + ' ' + (h ? '홈' : '원정') + ' vs ' + (h ? m.away : m.home) + ' ' + (h ? m.hs : m['as']) + '-' + (h ? m['as'] : m.hs) + ' · 팀 기록(우리/상대): ' + Object.keys(S1).map(function (k) { return k + ' ' + S1[k] + '/' + (S2[k] != null ? S2[k] : '-'); }).join(', ')];
       ((h ? m.hMen : m.aMen) || []).forEach(function (x) { L.push('- 우리 ' + x.name + ' 평점 ' + (x.rating != null ? x.rating : '-') + (x.cond != null ? ' 체력 ' + x.cond + '%' : '') + (x.goals ? ' ' + x.goals + '골' : '') + (x.yellow ? ' 경고' : '') + (x.red ? ' 퇴장' : '')); });
+      // ht-ai-v1 (버밍엄 셰필드전 0-3: 하프타임 체크 '한 단계 공격적으로' vs 비서 채팅 '균형형으로'): the chat gets the same advice the screen shows
+      try { var HC = Y.mods.htcheck && Y.mods.htcheck.build ? Y.mods.htcheck.build(d, m, h) : null; if (HC && HC.tips && HC.tips.length) { L.push('[야고비 화면의 하프타임 전술 체크 조언 · 이것과 반대 방향으로 말하지 말 것]'); HC.tips.forEach(function (x) { L.push('- ' + x.h + ': ' + x.p); }); } } catch (e) { }
       return L;
     }],
     ['market', '이적·예산', /이적|영입|예산|돈|주급|재정|팔|매각|임대|스카우트|후보|보강|계약/, function (d) {

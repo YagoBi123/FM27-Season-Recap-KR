@@ -47,6 +47,26 @@ namespace SeasonReview.Tests
             Assert.Null(Read(null, null));
         }
 
+        private static GameRecord Scored(GameRecord x, string hs, string aws) { x.Values["HomeScore"] = hs; x.Values["AwayScore"] = aws; return x; }
+
+        [Fact]
+        public void TheSameFixturePlayedAgainWithAnotherResultNeverUsesAHalfOfTheDroppedPlay()
+        {
+            lock (typeof(LiveMatch))
+            {
+                // the dropped play: 2-0, both halves
+                Assert.Equal("2", Read(Scored(Half("r1", "Birmingham", "WBA", true, "Solis"), "2", "0"), Scored(Half("r1", "Birmingham", "WBA", false, "Old"), "2", "0")).Get("HomeScore"));
+                // the earlier save loaded, the match played again 1-2: only the home half so far -> nothing (not the old pair, not a mix)
+                Assert.Null(Read(Scored(Half("r1", "Birmingham", "WBA", true, "Solis"), "1", "2"), null));
+                Assert.True(LiveMatch.LastWanted);
+                // the away half of the new result arrives -> the new pair
+                var f = Read(null, Scored(Half("r1", "Birmingham", "WBA", false, "New"), "1", "2"));
+                Assert.NotNull(f);
+                Assert.Equal("1", f.Get("HomeScore"));
+                Assert.Equal("New", f.Items(SeasonSpec.MatchPlayersAway)[0].Get("Player.Name"));
+            }
+        }
+
         [Fact]
         public void APlayerNoLongerInTheOnPitchListIsMarkedGone()
         {

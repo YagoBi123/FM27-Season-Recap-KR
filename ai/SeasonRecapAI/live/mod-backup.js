@@ -81,11 +81,14 @@
     return drop;
   }
   // kind: first | season | manual | undo
-  function snap(d, kind, label, cb) {
+  function snap(d, kind, label, cb, old) {
     cb = cb || function () { };
     var w = who(d); if (!w.id) return cb(null);
-    if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb); });   // idb-lazy-v1: every chart into the snapshot
+    // park-v2: this save's old seasons wait in the save warehouse; the snapshot takes them too
+    if (!old && w.c && ST.pkIdx && Object.keys(ST.pkIdx()).some(function (k) { return k.indexOf(w.c + '\u0002') === 0; }) && Y.loadMod) return Y.loadMod('park', function () { var pm = window.YG.mods.park; if (!pm) return snap(d, kind, label, cb, {}); pm.seasonsOf(w.c, function (o) { snap(d, kind, label, cb, o || {}); }); });
+    if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb, old); });   // idb-lazy-v1: every chart into the snapshot
     var t0 = Date.now(), rec = collect(w); if (!rec.n) return cb(null);
+    if (old) Object.keys(old).forEach(function (k) { if (!(k in rec.items)) { rec.items[k] = old[k]; rec.n++; rec.kb += Math.round((k.length + old[k].length) * 2 / 1024); } });
     var m = { id: 'bk' + t0.toString(36) + Math.random().toString(36).slice(2, 5), career: w.c || w.club, club: w.club, season: String(d.season || ''), kind: kind, label: label || '', at: t0, n: rec.n, kb: rec.kb };
     idbPut(m.id, rec, function (ok) {
       var r0 = rec; rec = null;   // the copy of the store is let go as soon as it is written
@@ -189,7 +192,10 @@
       if (err) return say('bad', '파일을 읽지 못했어요. 끝까지 받지 못했거나 손상된 파일이에요.');
       if (!data || data.app !== 'Yagobi' || !data.items) return say('bad', '야고비 백업 파일이 아니에요.');
       var d = Y.data && Y.data();
-      var go = function () { apply(data.items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      // park-v1: other saves in the file (and the file's parked saves) go straight to the save warehouse, never onto the 10 MB desk
+      var items = data.items, go0 = function () { apply(items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요' + (go0.pk ? ' (다른 세이브 ' + go0.pk + '개는 창고로)' : '') + '. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      var go = function () { if (!Y.loadMod) return go0(); Y.loadMod('park', function () { var m = window.YG.mods.park; if (!m) return go0(); var sp = m.split(data.items, d), pk = sp.park; Object.keys(data.park || {}).forEach(function (id) { var r = data.park[id]; if (!r || !r.items) return; var t = pk[id] = pk[id] || { items: {} }; Object.keys(r.items).forEach(function (k) { if (!(k in t.items)) t.items[k] = r.items[k]; }); });
+        if (!Object.keys(pk).length) return go0(); items = sp.desk; m.importAll(pk, function (n) { go0.pk = n; go0(); }); }); };
       if (d && (d.career || d.club)) snap(d, 'undo', '파일 되살리기 직전', function () { go(); }); else go();
     });
   }
@@ -198,9 +204,10 @@
     var say = function (cls, t) { if (out) { out.className = 'diag-out ' + cls; out.textContent = t; } };
     if (!m) return say('bad', '이 백업을 찾지 못했어요.');
     say('', '⏳ 되살리는 중…');
-    idbGet(id, function (rec) {
+    idbGet(id, function got(rec) {
       if (!rec || !rec.items) return say('bad', '백업 내용이 이 PC에 없어요 (브라우저 저장소가 비워졌어요). 야고비 백업 폴더의 파일로 되살려 주세요.');
       var w = { c: m.career === m.club ? '' : m.career, club: m.club, id: m.career };
+      try { var pkI = ST.pkIdx && ST.pkIdx(); if (pkI && w.c && pkI[w.c]) { var self = got; return Y.loadMod('park', function () { var pm = window.YG.mods.park; if (pm) pm.forget(w.c, function () { self(rec); }); else self(rec); }); } } catch (e) { }   // park-v1: the snapshot replaces the parked copy
       snap({ career: w.c, club: w.club, season: (Y.data && Y.data() || {}).season || m.season }, 'undo', m.label + ' 되살리기 직전', function () {
         apply(rec.items, rec.mdet, { replace: w }, function (r) {
           if (!r.ok) return say('bad', failText(r));
@@ -242,7 +249,7 @@
   function row(m) {
     var k = KIND[m.kind] || ['💾', m.kind];
     return '<li class="bka-row" data-id="' + esc(m.id) + '"><span class="bka-k k-' + esc(m.kind) + '" title="' + esc(k[1]) + '">' + k[0] + '</span>'
-      + '<span class="bka-t"><b>' + esc(m.label || k[1]) + '</b><em>' + when(m.at) + ' · 기록 ' + m.n + '개 · ' + kbText(m.kb) + '</em></span>'
+      + '<span class="bka-t"><b>' + esc(m.label || k[1]) + '</b><em>' + when(m.at) + ' · 이 세이브 기록 ' + m.n + '개 · ' + kbText(m.kb) + '</em></span>'
       + '<button type="button" class="bka-b" data-bk="file" title="이 백업을 .json 파일로 내려받아요">⬇︎</button>'
       + '<button type="button" class="bka-b go" data-bk="restore">되살리기</button></li>';
   }
@@ -269,7 +276,7 @@
       var act = b.getAttribute('data-bk'), r = b.closest('.bka-row'), id = r && r.getAttribute('data-id');
       if (act === 'file') return saveFile(id, out);
       if (act === 'folder') { try { window.chrome.webview.postMessage('bk:open'); } catch (x) { } return; }
-      if (act === 'now') { b.disabled = true; snap(Y.data(), 'manual', '직접 백업 · ' + (Y.data().season || ''), function (m) { b.disabled = false; out.className = 'diag-out ' + (m ? 'ok' : 'bad'); out.textContent = m ? '✅ 지금 기록 ' + m.n + '개를 백업했어요.' : '백업하지 못했어요.'; section(box); var o2 = box.querySelector('#bkaOut'); if (o2) { o2.className = out.className; o2.textContent = out.textContent; } }); return; }
+      if (act === 'now') { b.disabled = true; snap(Y.data(), 'manual', '직접 백업 · ' + (Y.data().season || ''), function (m) { b.disabled = false; out.className = 'diag-out ' + (m ? 'ok' : 'bad'); out.textContent = m ? '✅ 이 세이브 기록 ' + m.n + '개를 백업했어요.' : '백업하지 못했어요.'; section(box); var o2 = box.querySelector('#bkaOut'); if (o2) { o2.className = out.className; o2.textContent = out.textContent; } }); return; }
       if (act === 'forget') { if (arm !== b) { arm = b; b.textContent = '한 번 더 누르면 정리'; setTimeout(function () { if (arm === b) { arm = null; b.textContent = '🧹 다른 세이브 정리'; } }, 4000); return; } arm = null; b.disabled = true; forget(b.getAttribute('data-c'), out); setTimeout(function () { section(box); }, 400); return; }
       if (act === 'restore') {
         if (arm !== b) { arm = b; b.textContent = '한 번 더 누르기'; b.classList.add('arm'); out.className = 'diag-out'; out.textContent = '↩️ 지금 기록은 "되살리기 직전"으로 따로 남아요. 한 번 더 누르면 되살려요.'; setTimeout(function () { if (arm === b) { arm = null; b.textContent = '되살리기'; b.classList.remove('arm'); } }, 4000); return; }

@@ -21,8 +21,9 @@
   function strip(h) { return String(h == null ? '' : h).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
   function md(s) { s = String(s || ''); var m = s.match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + m[2] : ''; }
   function num(n) { return (+n || 0).toLocaleString('ko-KR'); }
-  function viewOk(v) { return !!(v && document.getElementById('view-' + v)); }
+  function viewOk(v) { return !!(v && document.getElementById('view-' + String(v).split('@')[0])); }
   function menuName(v) {
+    if (v === 'trophy@gone') return '✈️ 떠난 선수 근황';   // gone-link-v1
     var b = document.querySelector('#subs .sub[data-view="' + v + '"]'); if (b) { var sp = b.querySelector('span'), ic = b.querySelector('i'); if (sp && sp.textContent.trim()) return ((ic ? ic.textContent.trim() + ' ' : '') + sp.textContent.trim()); var t = strip(b.textContent).replace(/[\s★☆⭐]*([A-Z0-9][\s★☆⭐]*)?$/, '').trim(); if (t) return t; }
     var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실' };
     return N[v] || v;
@@ -238,18 +239,34 @@
     lset(ck(d, 'pins'), L); topPaint(true);
   }
 
+  // pick-close-v1 (idle QA 볼턴전: the picker stayed over 경기 중 · 시즌 전망, Esc and outside clicks did nothing): Esc, a click outside
+  // or another screen closes it.
+  try {
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var p = document.getElementById('yqPick'); if (p) { p.remove(); e.stopPropagation(); } }, true);
+    document.addEventListener('mousedown', function (e) { var p = document.getElementById('yqPick'), t = e.target; if (!p || p.contains(t) || (t.closest && t.closest('[data-yqpick]'))) return; p.remove(); }, true);
+    window.addEventListener('hashchange', function () { var p = document.getElementById('yqPick'); if (p) p.remove(); });
+    new MutationObserver(function () { var p = document.getElementById('yqPick'), v = document.getElementById('view-now'); if (p && v && !v.classList.contains('on')) p.remove(); }).observe(document.getElementById('view-now') || document.body, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) { }
+
   // ══ 🌙 오늘 한 판 ══════════════════════════════════════════
   var SS = { start: null, ranks: [], games: [], closeShown: false, fails: 0 };
   function wallet() { try { return Y.shop && Y.shop.wallet ? Y.shop.wallet() : null; } catch (e) { return null; } }
   function sessTick(d) {
     var st = d.status || {};
+    // sess-cid-v1 (새 버밍엄: 같은 FM에서 커리어를 바꾸자 브라이튼 '오늘 한 판'이 버밍엄 위에 뜸): a summary of another career closes when this one shows
+    try { var so = document.getElementById('yqSess'), cid0 = String(d.career || d.club || ''); if (so && so.getAttribute('data-cid') && so.getAttribute('data-cid') !== cid0) so.remove(); } catch (e) { }
     if (!SS.start || SS.start.club !== (d.career || d.club)) { SS.start = { club: d.career || d.club, at: Date.now(), gd: d.gameDate || '', pos: +st.position || 0, played: +st.played || 0, coin: wallet() }; SS.ranks = st.position ? [+st.position] : []; SS.games = []; }
-    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga }); if (st.position && r.league) SS.ranks.push(+st.position); });
+    // rb-sess-v1: a match-day save reloaded without saving takes its match back out, and a replay brings the new score
+    var gd0 = String(d.gameDate || '').slice(0, 10), rk = {};
+    (d.recent || []).forEach(function (r) { if (r && r.date) rk[r.date + '|' + r.opp] = r; });
+    if (gd0) SS.games = SS.games.filter(function (g) { if (g.date < gd0 || rk[g.k]) return true; if (g.league && SS.ranks.length > 1) SS.ranks.pop(); return false; });
+    SS.games.forEach(function (g) { var r = rk[g.k]; if (r && (r.gf !== g.gf || r.ga !== g.ga)) { g.gf = r.gf; g.ga = r.ga; g.res = r.res; } });
+    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga, league: !!(st.position && r.league) }); if (st.position && r.league) SS.ranks.push(+st.position); });
     SS.games.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     // keep where this sitting ended, for "지난번 여기까지" next time
     // the summary goes along, so a sitting that ended with Yagobi closed first still gets its 오늘 한 판 on the next launch
     if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) {
-      var sm = sessSummary(d), lr = { gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length, shown: !!SS.closeShown };
+      var sm = sessSummary(d), lr = { cid: d.career || '', club: d.club || '', gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length, shown: !!SS.closeShown };
       if (sm) { sm.hi = sm.hi.filter(function (x) { return x.k !== 'co'; }).slice(0, 4).map(function (x) { return { ic: x.ic, h: x.h, s: x.s, k: x.k }; }); lr.sum = sm; }
       var js = JSON.stringify(lr.sum || null) + lr.shown + lr.pos + lr.inj; if (js !== SS.lrJs) { SS.lrJs = js; lset(ck(d, 'lastrun'), lr); }
     }
@@ -333,7 +350,7 @@
     var head = S.n ? S.n + '경기 ' + S.w + '승 ' + S.dr + '무 ' + S.l + '패' : '경기 없는 날';
     var dots = S.games.map(function (g) { return '<i class="yq-dot ' + (g.res || '') + '"></i>'; }).join('');
     var cn = Y.cleanName || function (x) { return x; };
-    var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal';
+    var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal'; ov.setAttribute('data-cid', String(d.career || d.club || ''));
     ov.innerHTML = '<div class="yq-mbox yq-ss">'
       // hero
       + '<div class="yq-hero"><svg class="yq-moon" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="yqMn" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#f2c14e"/></radialGradient></defs><path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill="url(#yqMn)"/></svg>'
@@ -370,7 +387,10 @@
   }
   function resumeHtml(d) {
     if (Q.resumeGone) return '';
-    var L = Q.resume; if (!L || !L.gd) return '';
+    /* resume-cid-v1 (PC 12-05 v5.25.4: Birmingham showed Brighton's line): the line belongs to the career that wrote it, is read again
+       when the career changes, and an old line with no career on it (written before the split) is not shown */
+    if (Q.resumeFor !== (d.career || d.club)) { Q.resumeFor = d.career || d.club; Q.resume = lget(ck(d, 'lastrun'), null); }
+    var L = Q.resume; if (!L || !L.gd || L.cid !== (d.career || '') || (L.club && d.club && L.club !== d.club) || (d.gameDate && L.gd > d.gameDate)) return '';
     var n = L.next, todo = 0; try { todo = (Y.notes ? Y.notes.list(d) : []).filter(function (x) { return x && !x.done; }).length; } catch (e) { }
     return '<div class="yq-resume"><b>▶ 지난번 여기까지</b><span>' + md(L.gd) + (L.pos ? ' · ' + L.pos + '위' : '') + (L.games ? ' · 그때 ' + L.games + '경기 치름' : '') + (n ? ' · 다음 ' + esc(n.opp) + ' ' + (n.home ? '홈' : '원정') + ' <i class="yq-cp">' + esc(compShort(n.comp)) + '</i>' : '') + (L.inj ? ' · 부상 ' + L.inj + '명' : '') + (todo ? ' · 할 일 ' + todo + '개' : '') + '</span><button type="button" class="yq-x" data-yqresx aria-label="닫기">✕</button></div>';
   }
@@ -388,12 +408,16 @@
     if (!topObs) { topObs = new MutationObserver(function () { if (live()) return; var e2 = document.getElementById('yq-top'); if (!e2 || e2.parentNode !== v) { topObs.disconnect(); topPaint(true); topObs.observe(v, { childList: true }); } }); topObs.observe(v, { childList: true }); }
   }
 
+  function pickClose() { var p = document.getElementById('yqPick'); if (p) p.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('yqPick')) { pickClose(); e.stopPropagation(); } }, true);
+  window.addEventListener('yagobi:view', pickClose);
   // ══ clicks · keys ══════════════════════════════════════════
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     var b, d = Q.d;
     if (AL.open && !t.closest('#yqAl') && !t.closest('#yqBell')) alToggle(false);
     if (!t.closest('#yqNavM') && !t.closest('#yqNav')) nvMenu(false);
+    if (!t.closest('#yqPick') && !t.closest('[data-yqpick]')) pickClose();   // QA s10: the pin picker stayed open over other screens
     if (!d) return;
     if ((b = t.closest('[data-yqfil]'))) { alFil = b.getAttribute('data-yqfil'); alToggle(true); return; }
     if (t.closest('[data-yqread]')) { (AL.list || []).forEach(function (x) { x.rd = 1; }); alSave(); alToggle(true); return; }
@@ -404,7 +428,7 @@
     if ((b = t.closest('[data-yqunpin]'))) { e.stopPropagation(); pinToggle(d, b.getAttribute('data-yqunpin')); return; }
     if ((b = t.closest('[data-yqpin]'))) { pinToggle(d, b.getAttribute('data-yqpin')); var pk = document.getElementById('yqPick'); if (pk) pk.innerHTML = pickHtml(d); return; }
     if (t.closest('[data-yqpickx]')) { var p0 = document.getElementById('yqPick'); if (p0) p0.remove(); return; }
-    if (t.closest('[data-yqpick]')) { var p = document.getElementById('yqPick'); if (!p) { p = document.createElement('div'); p.id = 'yqPick'; p.className = 'yq-pop yq-pick'; document.body.appendChild(p); } p.innerHTML = pickHtml(d); var r = t.closest('[data-yqpick]').getBoundingClientRect(); p.style.top = Math.min(window.innerHeight - 420, r.bottom + 8) + 'px'; p.style.left = Math.max(10, Math.min(window.innerWidth - 560, r.left)) + 'px'; return; }
+    if (t.closest('[data-yqpick]')) { var p = document.getElementById('yqPick'); if (!p) { p = document.createElement('div'); p.id = 'yqPick'; p.className = 'yq-pop yq-pick'; document.body.appendChild(p); } p.innerHTML = pickHtml(d); var r = t.closest('[data-yqpick]').getBoundingClientRect(); p.style.top = Math.max(10, Math.min(window.innerHeight - p.offsetHeight - 10, r.bottom + 8)) + 'px'; p.style.left = Math.max(10, Math.min(window.innerWidth - 560, r.left)) + 'px'; return; }
     if ((b = t.closest('[data-yqpgo]'))) { var pg = b.getAttribute('data-yqpgo'); if (pg === 'shop') { if (Y.shop) Y.shop.open(''); } else if (pg && pg !== 'now') Y.navGo(pg); return; }
     if (t.closest('[data-yqresx]')) { Q.resumeGone = true; topPaint(true); return; }
     if ((b = t.closest('[data-yqsug]'))) { var tx = b.getAttribute('data-yqsug'), sg = b.closest('.yq-sug'); try { if (Y.notes) Y.notes.add(d, tx); } catch (er) { } var row = document.createElement('div'); row.className = 'yq-li'; row.innerHTML = '<i class="yq-lic">☐</i><span><b>' + esc(tx) + '</b></span>'; sg.parentNode.insertBefore(row, sg); b.remove(); if (!sg.querySelector('button')) sg.remove(); return; }
@@ -476,7 +500,7 @@
       + '.yq-pl{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.yq-pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-pl em{font-style:normal;color:var(--faint);margin-right:6px;font-size:11.5px}'
       + '.yq-pe{color:var(--faint);font-size:12px}.yq-pnew{border-style:dashed;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px;background:none}.yq-pnew small{display:block;font-size:11px;color:var(--faint)}'
       + '.yq-pins0 .yq-add{width:100%;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12.5px;text-align:left;cursor:pointer}.yq-pins0 .yq-add small{color:var(--faint);margin-left:6px;font-size:11.5px}.yq-pins0 .yq-add:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.6)}'
-      + '.yq-pick{width:min(560px,calc(100vw - 20px))}.yq-pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.yq-pko{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:9px;padding:7px 9px;text-align:left;cursor:pointer;min-width:0}.yq-pko.on{border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.1)}'
+      + '.yq-pick{width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto}.yq-pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.yq-pko{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:9px;padding:7px 9px;text-align:left;cursor:pointer;min-width:0}.yq-pko.on{border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.1)}'
       + '.yq-pko i{font-style:normal;font-size:16px}.yq-pko span{display:flex;flex-direction:column;min-width:0;flex:1}.yq-pko b{font-size:12.5px}.yq-pko small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-pko em{font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}'
       + '.yq-modal{position:fixed;inset:0;z-index:9100;background:rgba(3,5,9,.72);display:flex;align-items:center;justify-content:center;padding:16px}'
       + '.yq-mbox{width:min(980px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--bg2,var(--panel));border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6);padding:16px 18px;display:flex;flex-direction:column;gap:12px}'
@@ -525,16 +549,16 @@
     if (!d || !d.club) return;
     Q.d = d; alLoad(d);
     if (!Q.inited) {
-      Q.inited = true; css(); Y.onNote = note; Q.resume = lget(ck(d, 'lastrun'), null);
+      Q.inited = true; css(); Y.onNote = note; Q.resume = lget(ck(d, 'lastrun'), null); Q.resumeFor = d.career || d.club;
       setInterval(sessWatch, 5000);
       setTimeout(glossLoad, 6000);
     }
-    if (Q.missed === undefined) { var L0 = Q.resume; Q.missed = L0 && L0.sum && !L0.shown && sessOn() ? L0 : null; }
+    if (Q.missed === undefined) { var L0 = Q.resume; Q.missed = L0 && L0.sum && !L0.shown && sessOn() && L0.cid === (d.career || '') && !(L0.club && d.club && L0.club !== d.club) ? L0 : null; }
     sessTick(d);
     if (live()) return;   // during our match: collect notices only, draw nothing
     bellPaint(); nvBtns(); nvPaint(); if (NV.i < 0) nvPush(); findReg();
     if (Y.state && Y.state.view === 'now') topPaint(false);
-    if (Q.missed) { var M0 = Q.missed; Q.missed = null; M0.shown = true; lset(ck(d, 'lastrun'), M0); setTimeout(function () { if (!live() && Q.d) sessOpen(Q.d, '지난번에 못 보여드린 요약', M0.sum); }, 2500); }
+    if (Q.missed) { var M0 = Q.missed; Q.missed = null; M0.shown = true; lset(ck(d, 'lastrun'), M0); setTimeout(function () { if (!live() && Q.d && (Q.d.career || '') === M0.cid) sessOpen(Q.d, '지난번에 못 보여드린 요약', M0.sum); }, 2500); }
     if (schedNeed(d) || SCH.want) schedLoad();
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }

@@ -24,5 +24,17 @@ namespace SeasonReview.Tests
         [InlineData("-")]
         [InlineData("협상 중")]
         public void LooseNumber_LeavesNonNumbersEmpty(string raw) => Assert.Null(SeasonDataBuilder.LooseNumber(raw));
+
+        [Fact]
+        public void Wage_ReadsTheAmountFieldOfARecordValue()
+        {
+            var p = new GameRecord();
+            p.Values["FullContract.Wage"] = "SI.Bindable.DynamicReference";
+            p.Values["FullContract.Wage.Currency"] = "3";
+            p.Values["FullContract.Wage.Value"] = "8500";
+            Assert.Equal(8500, SeasonDataBuilder.Wage(p));
+            var q = new GameRecord(); q.Values["FullContract.Wage"] = "SI.Bindable.DynamicReference"; q.Values["FullContract.Wage.Currency"] = "3";
+            Assert.Null(SeasonDataBuilder.Wage(q));
+        }
     }
 }

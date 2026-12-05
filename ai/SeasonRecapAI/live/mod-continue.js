@@ -17,7 +17,7 @@
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
   var S = { run: false, mode: null, seqBefore: 0, poll: null, last: null, d: null, warned: 0, shownSeq: 0, menu: false };
 
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false }; }
+  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false, quiet: c.quiet === true, wait: c.wait !== false }; }
   function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
@@ -34,6 +34,12 @@
     if (document.getElementById('ycont-css')) return;
     var st = document.createElement('style'); st.id = 'ycont-css';
     st.textContent = [
+      '.yfw{display:flex;align-items:center;gap:10px;margin:6px 12px 0;padding:7px 8px 7px 12px;border-radius:10px;background:rgba(240,178,60,.13);border:1px solid rgba(240,178,60,.55);color:var(--ink);max-width:980px}.yfw-ask{background:rgba(88,166,255,.12);border-color:rgba(88,166,255,.5)}',
+      '.yfw-ic{font-size:18px;line-height:1}.yfw-tx{display:grid;gap:1px;min-width:0;flex:1}.yfw-tx b{font-size:13.5px;font-weight:800}.yfw-tx small{font-size:12px;line-height:1.4;color:var(--ink);opacity:.85}.yfw-tx em{font-style:normal;font-weight:700}',
+      '.yfw kbd{display:inline-block;padding:0 6px;border-radius:5px;border:1px solid currentColor;font:700 11px/16px inherit;opacity:.95}',
+      '.yfw-go{flex:none;height:32px;padding:0 12px;border-radius:8px;border:0;background:#f0b23c;color:#1a1300;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap}.yfw-ask .yfw-go{background:#58a6ff;color:#04111f}',
+      '.yfw-x{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}.yfw-x:hover{border-color:var(--line,#8884)}',
+      '@media (max-width:760px){.yfw-tx small{display:none}}',
       '.yct-lab{margin:2px 6px 6px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px}.yct-lab .yg-lab{margin-left:0}',
       '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:#d8b4fe;background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
       '.yct{display:inline-flex;align-items:center;gap:6px;margin-right:4px}',
@@ -169,10 +175,11 @@
       setHtml(box, '<button type="button" class="yct-stop" data-yct="stop" title="진행을 멈춰요"><span class="spin"></span>' + (S.mode === 'step' ? '진행 중…' : '⏹ 멈추기 <small>· ' + (n ? n + '일째' : '시작') + '</small>') + '</button>');
       return;
     }
-    var nx = next(d), dd = nx ? days(d.gameDate, nx.date) : null, t = cfg().target;
+    var gd0 = d.gameDate; try { var Ys = Y.state; if (Ys && Ys.fmDate && Date.now() - (Ys.fmDateAt || 0) < 120000 && Ys.fmDate > String(gd0 || '').slice(0, 10)) gd0 = Ys.fmDate; } catch (e) { }
+    var nx = next(d), dd = nx ? days(gd0, nx.date) : null, t = cfg().target;
     var lbl = t === 'eve' ? '🌙 경기 전날' : '⏩ 경기 날', sub = nx && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';
     setHtml(box, '<button type="button" class="yct-go" data-yct="step" title="FM에서 계속을 한 번 눌러요 (스페이스바)">▶ 진행 <kbd>Space</kbd></button>'
-      + (nx ? '<button type="button" class="yct-run' + (fmOn() ? ' fmw' : '') + '" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. 우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요' + (fmOn() ? '\n⚠️ ' + FM_TIP : '')) + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
+      + (nx ? '<button type="button" class="yct-run' + (fmOn() ? ' fmw' : '') + '" data-yct="run" title="' + esc((t === 'eve' ? '경기 전날' : '경기 날') + '까지 진행해요. ' + (cfg().quiet ? '소식은 모아 두고 FM이 답을 기다릴 때만 멈춰요' : '우려·불만·제안·부상처럼 확인할 소식이 오면 멈춰요') + (fmOn() ? '\n⚠️ ' + FM_TIP : '')) + '">' + lbl + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '<span class="dd" data-yct="menu">▾</span></button>' : ''));
   }
   function onClick(e) {
     var b = e.target.closest('[data-yct]'); if (!b) return;
@@ -218,7 +225,7 @@
     });
   }
   function post(mode) {
-    return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, pc: cfg().pc }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, pc: cfg().pc, quiet: cfg().quiet }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
   }
   function poll() {
     clearTimeout(S.poll);
@@ -500,12 +507,14 @@
   // v5.19.0: 기자회견 맡기기 is not built yet (waits for a recording of FM's own event), so it is hidden and always off.
   var OPTS = [
     // ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
+    ['quiet', '📥', '소식에는 멈추지 않기', '우려 · 부상 · 보고 같은 소식은 모아 두었다가 도착하면 한 번에 보여 줘요 · FM이 직접 답을 기다릴 때만 멈춰요 · 기본은 꺼짐'], // run-quiet-v1 (idle QA U16: A매치 휴식기)
     ['watch', '👀', 'FM 자동 진행 지켜보기', 'FM에서 직접 진행할 때 날짜와 새 메시지를 야고비에 보여줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요'],
+    ['wait', '⏸', 'FM이 기다릴 때 알려주기', '야고비를 보는 동안 FM이 1분 넘게 "계속"을 기다리면 위쪽에 작은 줄로 알려줘요 · FM에는 아무것도 보내지 않아요'],   // fmwait-v1
     ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
   ];
   function optRows(kind) {
     var c = cfg();
-    return OPTS.filter(function (o) { return !wonly() || o[0] === 'watch'; }).map(function (o) {
+    return OPTS.filter(function (o) { return !wonly() || o[0] === 'watch' || o[0] === 'wait'; }).map(function (o) {
       return kind === 'ns' || kind === 'st'
         ? '<label class="ns-row' + (kind === 'st' ? ' st-tog" title="' + esc(o[3]) + '" data-sttxt="' + esc((o[2] + ' ' + o[3]).toLowerCase()) : '') + '"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
         : '<label class="yct-opt"><span class="yct-oi">' + o[1] + '</span><span class="yct-ot"><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>';
@@ -514,7 +523,7 @@
   function onOpt(ev) {
     var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-ycopt'); if (!k) return;
     ev.stopPropagation(); setOpt(k, !!ev.target.checked);
-    try { Y.toast(k === 'pc' ? '🎤' : '⏱', k === 'pc' ? '기자회견 맡기기' : '출전 시간 확인', ev.target.checked ? (k === 'pc' ? '켰어요 · 자동 진행 중 기자회견은 수석코치가 가요' : '켰어요') : '껐어요'); } catch (e) { }
+    try { var o9 = OPTS.filter(function (o) { return o[0] === k; })[0]; Y.toast(o9 ? o9[1] : '⏱', o9 ? o9[2] : '진행', ev.target.checked ? (k === 'pc' ? '켰어요 · 자동 진행 중 기자회견은 수석코치가 가요' : '켰어요') : '껐어요'); } catch (e) { }
   }
   function syncOpts() {
     var c = cfg();
@@ -590,7 +599,11 @@
       }).catch(function () { });
     }
     var busy = WT.fm && WT.fm.processing;
-    if (WT.shown && WT.ibWant && !busy && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
+    // date-sync-v1 (idle QA 12-04: top bar 10.20 while FM and this panel said 10/23): FM moved on but the dashboard's own read did not.
+    // Once FM is not busy, ask for one read (at most every 60 s), so the dates, the 이적 장부 and the D-DAY lines catch up.
+    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (fd && dd0 && /^\d{4}-\d\d-\d\d$/.test(fd)) { try { var Ys = Y.state; if (Ys && (Ys.fmDate !== fd || now - (Ys.fmDateAt || 0) > 30000)) { Ys.fmDate = fd; Ys.fmDateAt = now; var ge = document.getElementById('gameDate'), p3 = fd.split('-'), tx = p3[0] + '.' + (+p3[1]) + '.' + (+p3[2]); if (ge && fd > dd0 && ge.textContent !== tx) { ge.textContent = tx; ge.hidden = false; drawCtl(); try { if (Y.rerender) Y.rerender(); } catch (e4) { } } } } catch (e3) { } } /* date-sync-v2: top bar + D-chip follow FM at once */
+      if (!busy && !liveNow(d) && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 20000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); try { if (Y.state) Y.state.seenVersion = 0; } catch (e2) { } }   /* PC p154: a read FM had already published sat unseen until F5: take the newest on the next poll too */ } catch (e) { }
+    if (WT.shown && WT.ibWant && !busy && !liveNow(d) && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
     // Quiet for 3 minutes and FM not working: it goes away by itself.
     var waits = WT.fm && WT.fm.state && !/^(CanContinue|Processing|Waiting|Saving)$/.test(WT.fm.state);
     if (WT.shown && !busy && !waits && WT.moveAt && now - WT.moveAt > 180000) { WT.shown = false; }
@@ -599,7 +612,7 @@
   }
   function watchInbox() {
     var take = function (j) {
-      if (!j || !j.items) return;
+      if (!j || !j.items) return; try { if (Y.xferLearn) Y.xferLearn(j); } catch (e) { } // xfer-dl-v1
       var first = !WT.seen; if (first) WT.seen = {}; WT.seeding = false;
       j.items.forEach(function (i) { var k = i.id || i.title; if (!k || WT.seen[k]) return; WT.seen[k] = 1; if (!first && !i.read) WT.items.push(i); });
       watchDraw();
@@ -608,6 +621,59 @@
     fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       take(j); setTimeout(function () { fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(take).catch(function () { }); }, 3000);
     }).catch(function () { });
+  }
+  // ── fmwait-v1 (FM코리아 12-05: "야고비 안에서 노느라 스페이스바를 안 누르니까 진행이 잘 안 됨") ──
+  // While the manager reads 야고비, FM sits on its "계속" button and the days do not move. After a minute of that (야고비
+  // in front, FM not working, same date) a slim line under the top bar says so, in plain words: press Space in FM.
+  // Read only: nothing is sent to FM. The button only puts the FM window in front (the same as the half-time checklist's
+  // "FM으로"); the Space press stays the manager's own. ✕ hides it for 20 minutes; 설정 › FM 진행 turns it off.
+  var FW = { since: 0, date: null, st: null, snooze: 0, fm: null, at: 0, key: '' };
+  var FW_ASK = /^(NeedAction|NeedHumanManager|NeedHumanManagerAndSaving|PressConference|TeamTalk|FullTimeTeamTalk|TunnelInterview|SubmitTeam|TeamNews|Tactics)$/;
+  var FW_WHAT = { PressConference: '기자회견', TeamTalk: '팀 토크', FullTimeTeamTalk: '팀 토크', TunnelInterview: '인터뷰', SubmitTeam: '선발 명단', TeamNews: '선발 명단', Tactics: '선발 명단' };
+  var FW_MINI = /[?&](mini|overlay)=1/.test(location.search);
+  function fwTick() {
+    var d = S.d, now = Date.now();
+    if (FW_MINI || !d || !d.club || !cfg().wait || S.run || liveNow(d) || document.hidden || !document.hasFocus() || now < FW.snooze) { FW.since = 0; fwDraw(null); return; }
+    // FM's state: the 👀 panel's read when it is fresh, otherwise one small read of our own every 5 s.
+    var fm = WT.fm && FW.fm ? ((WT.fm.at || 0) >= (FW.fm.at || 0) ? WT.fm : FW.fm) : (WT.fm || FW.fm);
+    if ((!fm || now - (fm.at || 0) > 8000) && now - FW.at > 5000) {
+      FW.at = now;
+      fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) FW.fm = j; }).catch(function () { });
+    }
+    var st = fm && fm.known && !fm.processing ? String(fm.state || '') : '', kind = st === 'CanContinue' ? 'go' : FW_ASK.test(st) ? 'ask' : null;
+    if (!kind || !fm.date) { FW.since = 0; fwDraw(null); return; }
+    if (fm.date !== FW.date || st !== FW.st || !FW.since) { FW.date = fm.date; FW.st = st; FW.since = now; }
+    var wait = now - FW.since;
+    fwDraw(wait >= 60000 ? kind : null, wait, st);
+  }
+  function fwDraw(kind, ms, st) {
+    var el = document.getElementById('yfw');
+    if (!kind) { if (el) el.remove(); FW.key = ''; return; }
+    var min = Math.max(1, Math.floor(ms / 60000)), key = kind + st + min;
+    if (el && FW.key === key) return;
+    FW.key = key;
+    if (!el) {
+      el = document.createElement('div'); el.id = 'yfw'; el.className = 'yfw'; el.setAttribute('role', 'status');
+      var top = document.querySelector('header.top');
+      if (top && top.parentNode) top.parentNode.insertBefore(el, top.nextSibling); else document.body.insertBefore(el, document.body.firstChild);
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-yfw]'); if (!b) return;
+        if (b.getAttribute('data-yfw') === 'fm') { try { if (window.YG && window.YG.fmFront) window.YG.fmFront(); else window.chrome.webview.postMessage('pop:fm'); } catch (e2) { } FW.since = 0; }
+        else FW.snooze = Date.now() + 20 * 60000;
+        fwDraw(null);
+      });
+    }
+    var canFront = !!(window.chrome && window.chrome.webview);   // Yagobi.exe only ("pop:fm" = the same FM-to-front as mod-pitch's)
+    var what = FW_WHAT[st];
+    el.className = 'yfw' + (kind === 'ask' ? ' yfw-ask' : '');
+    el.innerHTML = '<span class="yfw-ic">' + (kind === 'go' ? '⏸' : '✋') + '</span><span class="yfw-tx"><b>'
+      + (kind === 'go' ? 'FM이 기다리고 있어요' : 'FM에서 정할 게 있어요') + '</b><small>'
+      + (kind === 'go'
+        ? min + '분째 날짜가 그대로예요 · FM 창에서 <kbd>스페이스바</kbd>(또는 오른쪽 위 <em>계속</em>)를 눌러야 다음 날로 넘어가요'
+        : 'FM이 ' + (what ? esc(jos(what, '을', '를')) : '감독의 답') + ' 기다리며 멈춰 있어요 · FM 창에서 처리하면 다시 진행돼요')
+      + '</small></span>'
+      + (canFront ? '<button type="button" class="yfw-go" data-yfw="fm">🎮 FM 창으로 가기</button>' : '')
+      + '<button type="button" class="yfw-x" data-yfw="x" title="20분 동안 숨겨요 · 아예 끄려면 ⚙️ 설정 › FM 진행" aria-label="20분 동안 숨기기">✕</button>';
   }
   // qa522-v1: why FM stopped on 선발 명단: injured men in the XI (or injured regulars when no XI is known) + 1-2 fit replacements.
   function lineupWhy(d) {
@@ -618,7 +684,7 @@
     var bad = xi.length === 11 ? xi.filter(hurt) : sq.filter(function (p) { return hurt(p) && (+p.starts || 0) >= 3; }); if (!bad.length) return '';
     var inXi = {}; xi.forEach(function (p) { inXi[p.name] = 1; });
     return '부상 선수: ' + bad.slice(0, 3).map(function (p) { var i = inj[p.name], alt = sq.filter(function (q) { return q !== p && q.pos === p.pos && !hurt(q) && !inXi[q.name]; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 2).map(function (q) { return ln(q.name); });
-      return ln(p.name) + (i && i.days != null ? '(' + i.days + '일)' : '') + (alt.length ? ' → ' + alt.join('/') : ''); }).join(', ') + '. 명단에서 빼고 계속을 눌러 주세요.';
+      return ln(p.name) + (i && i.days != null ? (i.days > 0 ? '(' + i.days + '일)' : '(복귀 임박)') : '') + (alt.length ? ' → ' + alt.join('/') : ''); }).join(', ') + '. 명단에서 빼고 계속을 눌러 주세요.';
   }
   // qa522-v1: the panel folds itself to the pill after a while (or on scroll), so it doesn't sit over the right column.
   function wtFold(stopFor, hot) {
@@ -699,9 +765,10 @@
     var b = document.querySelector('.ycb'); if (b) b.remove();
   }
   Y.mods.cont = {
+    press: function () { go('press'); }, // ht-go-v1: the 경기 중 재개 button at half-time
     tick: function (d) {
       S.d = d; css(); fmTimers(false);
-      if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } }, 1000); }
+      if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } try { fwTick(); } catch (e) { } }, 1000); }
       stale(d);
       drawCtl();
     },

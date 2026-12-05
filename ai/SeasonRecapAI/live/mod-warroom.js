@@ -21,7 +21,7 @@
     var by = {}; if (Mo) Mo.all.forEach(function (x) { by[x.key] = x; });
     // the board, by stage, with what each target would cost (the game's value range, middle)
     var board = S && S.board || {}, stages = Y.SC_STAGES.filter(function (s) { return s[0] !== 'drop'; });
-    var cost = 0, costN = 0;
+    var cost = 0, costN = 0, nEmp = 0, nW = 0;
     var cols = stages.map(function (st) {
       var ks = Object.keys(board).filter(function (k) { return board[k].st === st[0]; }).sort(function (a, b) { return (board[b].pr || 0) - (board[a].pr || 0); });
       var cards = ks.slice(0, st[0] === 'watch' ? 8 : 6).map(function (k) {
@@ -30,7 +30,8 @@
         var fits = v && budget ? (v <= budget ? 'ok' : v <= budget * 1.3 ? 'tight' : 'over') : '';
         return '<div class="wr-t ' + fits + '"' + (pl ? ' data-wrp="' + esc(k) + '" title="' + esc(b.name + ' · ' + (Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세' + (fits === 'over' ? ' · 남은 예산보다 비싸요' : fits === 'tight' ? ' · 예산 빠듯' : '')) + '"' : '') + '>' + (pl ? Y.scFace(pl, 'face xs') : '<i class="wr-in">' + esc((b.name || '?').charAt(0)) + '</i>') + '<span><b>' + esc(b.name || '') + '</b><small>' + (pl ? esc((Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세') : '명단에서 빠짐') + '</small></span>' + (v ? '<em>' + M(v) + '</em>' : '') + (b.pr ? '<i class="wr-pr">' + '★★★'.slice(0, b.pr) + '</i>' : '') + '</div>';
       }).join('');
-      return '<div class="wr-col st-' + st[0] + '"><h4>' + st[2] + ' ' + st[1] + '<small>' + ks.length + '</small></h4>' + (cards ? '<div class="wr-tl">' + cards + '</div>' : '<p class="wr-empty">없음</p>') + (ks.length > (st[0] === 'watch' ? 8 : 6) ? '<p class="wr-more">+' + (ks.length - (st[0] === 'watch' ? 8 : 6)) + '명 · 스카우팅 → 영입 보드에서 전체 보기</p>' : '') + '</div>';
+      if (!ks.length && st[0] !== 'watch') nEmp++; if (ks.length && st[0] === 'watch') nW = 1;
+      return '<div class="wr-col st-' + st[0] + (ks.length ? '' : ' emp') + '"><h4>' + st[2] + ' ' + st[1] + '<small>' + ks.length + '</small></h4>' + (cards ? '<div class="wr-tl">' + cards + '</div>' : '<p class="wr-empty">없음</p>') + (ks.length > (st[0] === 'watch' ? 8 : 6) ? '<p class="wr-more">+' + (ks.length - (st[0] === 'watch' ? 8 : 6)) + '명 · 스카우팅 → 영입 보드에서 전체 보기</p>' : '') + '</div>';
     }).join('');
     // the weakest places and the best fit for each from the scout pool
     var needs = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) {
@@ -48,14 +49,25 @@
       + '<div><small>이번 이적시장</small><b>' + (L && L.r ? '<span class="wr-g">' + esc(L.r.grade[0]) + '</span> ' : '') + M(L && L.r ? L.r.spent : 0) + '</b><span>' + (L && L.r ? '영입 ' + (L.r.buys || []).length + ' · 방출 ' + (L.r.sells || []).length + ' · 수입 ' + M(L.r.got) : '열려 있을 때 실시간으로 채워져요') + '</span></div></div>';
     return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small></h3>'
       + '<div class="wr-top">' + clock + money + '</div>'
-      + '<div class="wr-grid' + (cols.indexOf('wr-tl') < 0 ? ' bd-empty' : '') + '"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>'
-      + '<div class="wr-bd"><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols">' + cols + '</div></div></div>'
+      + offersHtml(d)
+      + '<div class="wr-grid' + (cols.indexOf('wr-tl') < 0 ? ' bd-empty' : nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>'
+      + '<div class="wr-bd"><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols' + (nW && nEmp === stages.length - 1 ? ' lone' : '') + '">' + cols + '</div></div></div>'
       + (function () { try { if (!Y.mods.ai || !Y.mods.ai.warroom) return ''; // v5.18: the AI's war-room memo
           var NX = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) { var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2).map(function (r) { var v = midValue(r.pl); return r.pl.name + ' (' + (r.pl.raw.age || '?') + '세' + (v ? ', 몸값 약 ' + M(v) : '') + ', 점수 ' + Math.round(r.ev.total) + ')'; }); } catch (e) { top = []; } return { pos: Y.SC_GKO[sl.group] || sl.k, lv: sl.lv === 'bad' ? '가장 급함' : sl.lv === 'mid' ? '보강하면 좋음' : '괜찮음', top: top }; });
           var BD = Object.keys(board).filter(function (k) { return board[k].st !== 'drop'; }).slice(0, 12).map(function (k) { var b = board[k], st = Y.SC_STAGES.filter(function (s) { return s[0] === b.st; })[0], v = midValue(by[k]); return b.name + ' · ' + (st ? st[1] : b.st) + (v ? ' · 몸값 약 ' + M(v) : ''); });
           return Y.mods.ai.warroom(d, { L: L, needs: NX, board: BD }); } catch (e) { return ''; } })()
       + '<p class="wr-note">예산과 주급은 게임 화면 값이에요. 협상 단계는 영입 보드에서 ◀ ▶로 옮기면 여기에도 바로 반영돼요. 후보를 누르면 스카우트 리포트가 열려요.</p></div>';
   }
+  // offers-v1: bids and loan offers for our players that FM is waiting on (read from FM's inbox; answered in FM).
+  function offersHtml(d) {
+    var L = []; try { L = Y.offersOf ? Y.offersOf(d) : []; } catch (e) { L = []; } if (!L.length) return '';
+    var ln = Y.lastName || function (n) { return n; };
+    return '<div class="wr-of"><h4 class="wr-h">📨 들어온 제안 <small>' + L.length + '건 · FM이 답을 기다려요 · 답은 FM에서</small></h4><div class="wr-ofl">' + L.slice(-4).reverse().map(function (o) {
+      return '<div class="wr-ofr"><div><b>' + esc(o.team || '다른 구단') + '</b> <span>→ ' + esc(ln(o.p)) + ' ' + (o.loan ? '임대' : '이적') + (o.amt ? ' · <strong>' + esc(o.amt) + '</strong>' : '') + (o.val ? ' <i>(가치 ' + esc(o.val) + ')</i>' : '') + '</span>'
+        + '<small>' + esc([o.dl ? '⏰ ' + o.dl : '', o.rec ? 'FM 추천: ' + o.rec : ''].filter(Boolean).join(' · ')) + '</small></div><button type="button" data-wrof="fm">FM에서 답하기</button><button type="button" data-wrof="ib">편지 보기</button></div>';
+    }).join('') + '</div>' + ((Y.held && Y.held('offer-guide')) ? '' : '<p class="wr-note">답하는 법: FM 받은 편지함에서 그 편지를 열고 수락 · 거절 · 조건 수정 중 하나를 골라요.' + (L.some(function (o) { return o.loan; }) ? ' 임대 제의는 주급 부담 %와 의무 이적 조건(경기 수 · 금액)을 먼저 보세요.' : '') + '</p>') + '</div>';
+  }
+  document.addEventListener('click', function (e) { var o = e.target.closest && e.target.closest('[data-wrof]'); if (!o) return; try { if (o.getAttribute('data-wrof') === 'fm') { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } else Y.go('inbox'); } catch (er) { } });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-wrp]'); if (b) { try { Y.scOpen(b.getAttribute('data-wrp')); } catch (er) { } } });
   Y.mods.warroom = { html: html };
 })();

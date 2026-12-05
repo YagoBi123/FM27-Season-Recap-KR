@@ -37,6 +37,16 @@ namespace YagobiManager.Core
         public const int ShippedLoaderBuild = 793;
         public static readonly string[] OurPluginFolders = { "SeasonRecapKR", "SeasonRecapAI" };
 
+        /// <summary>SeasonRecapKR.dll / SeasonRecapAI.dll and their .off / .bak / .old copies; nothing else.</summary>
+        public static bool IsOurModFile(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            foreach (var stem in new[] { "SeasonRecapKR.dll", "SeasonRecapAI.dll" })
+                if (name.Equals(stem, StringComparison.OrdinalIgnoreCase) || name.StartsWith(stem + ".", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+
         public static string LocalAppData
         {
             get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); }

@@ -233,6 +233,10 @@ namespace SeasonReview
         public MatchResult BiggestWin, HeaviestDefeat; // competitive matches only
         /// <summary>Competitive games still to play, in date order (no score yet).</summary>
         public List<MatchResult> Upcoming = new();
+        /// <summary>fri-next-v1: the club's next friendly with no result yet (friendlies stay out of Upcoming).</summary>
+        public MatchResult NextFriendly;
+        /// <summary>pre-sea-v1: every friendly of the club still to play, in fixture-list order (at most 12).</summary>
+        public List<MatchResult> UpcomingFriendlies = new();
         public int LeagueFixturesRemaining;
         /// <summary>Play-off fixtures of the club without a result. The season is not complete
         /// while one is left, so the report includes the play-offs.</summary>
@@ -320,6 +324,8 @@ namespace SeasonReview
         public List<GameRecord> TrainingYouthRaw = new();
         /// <summary>v5.0: the youth teams' played matches.</summary>
         public List<YouthMatch> YouthMatches = new();
+        /// <summary>u21-day-v1: youth fixtures still to play (date, team, opponent) so a match day can warn about a same-day youth game.</summary>
+        public List<YouthMatch> YouthUpcoming = new();
         public string Captain, ViceCaptain;
         public int? YouthIntakeDays, YouthCandidates;
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
@@ -404,6 +410,7 @@ namespace SeasonReview
             Section("transfers", () => BuildTransfers(r, data));
             Section("players", () => BuildPlayers(r, data, warn));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
+            Section("starts-check", () => StartsCheck(r, data, warn));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
             Section("game-teams", () => ReadGameTeams(r, data));
             Section("lastmatch", () => data.LastMatchRaw = LiveMatch.Fixture(r, SeasonSpec.MatchLast));
@@ -559,8 +566,25 @@ namespace SeasonReview
             var n = Positive(Number(raw) ?? LooseNumber(raw));
             if (n != null) return n;
             var value = p.Get("FullContract.Wage.PropertyValue");
-            return Positive(Number(value) ?? LooseNumber(value));
+            n = Positive(Number(value) ?? LooseNumber(value));
+            if (n != null) return n;
+            // 5.24.1 (#147, Birmingham on FM 27.1.1): the wage came as a small record (SI.Bindable.DynamicReference) whose
+            // fields the reader copies in as "FullContract.Wage.<Field>"; take the one that names an amount.
+            foreach (var kv in p.Values)
+            {
+                if (!kv.Key.StartsWith(WagePrefix, StringComparison.Ordinal)) continue;
+                var field = kv.Key.Substring(WagePrefix.Length);
+                if (field.IndexOf('.') >= 0 || !WageField(field)) continue;
+                n = Positive(Number(kv.Value) ?? LooseNumber(kv.Value));
+                if (n != null) return n;
+            }
+            return null;
         }
+
+        private const string WagePrefix = "FullContract.Wage.";
+        private static bool WageField(string f) =>
+            f.IndexOf("Value", StringComparison.OrdinalIgnoreCase) >= 0 || f.IndexOf("Amount", StringComparison.OrdinalIgnoreCase) >= 0
+            || f.IndexOf("Wage", StringComparison.OrdinalIgnoreCase) >= 0 || f.IndexOf("Weekly", StringComparison.OrdinalIgnoreCase) >= 0;
 
         internal static double? LooseNumber(string raw)
         {
@@ -574,6 +598,23 @@ namespace SeasonReview
         }
 
         private static bool _wageWarned;
+        private static bool _startsWarned;
+
+        // GitHub #144: say once when FM's own starts count is missing for most players, so a report shows whether the
+        // squad's 선발 comes from FM or from the match lineups Yagobi could read (which can miss matches).
+        private static void StartsCheck(GameRecord r, SeasonData data, Action<string> warn)
+        {
+            if (_startsWarned || warn == null) return;
+            var played = data.Players.Where(p => p.Appearances > 0).ToList();
+            if (played.Count < 5) return;
+            int missing = played.Count(p => p.Starts == null);
+            int short_ = played.Count(p => p.Starts == null && p.LineupStarts < p.Appearances);
+            if (missing * 2 < played.Count) return;
+            _startsWarned = true;
+            var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("ClubStartsThisSeason.PropertyValue") ?? x.Get("ClubStartsThisSeason")).FirstOrDefault(x => x != null);
+            warn("Starts: FM count missing for " + missing + "/" + played.Count + " players (raw " + (sample == null ? "(none)" : "'" + (sample.Length > 40 ? sample.Substring(0, 40) : sample) + "'")
+                + "); using match lineups (" + (data.MatchLineup?.MatchesWithLineup ?? 0) + " matches read, " + short_ + " players below their appearances)");
+        }
 
         private static void BuildMatches(GameRecord r, SeasonData data)
         {
@@ -602,6 +643,12 @@ namespace SeasonReview
                 if (!played)
                 {
                     string nextHome = Text(f.Get("HomeTeam.Name")), nextAway = Text(f.Get("AwayTeam.Name"));
+                    // fri-next-v1 (브라이튼 테스트 7/24: 매치센터 '다음 경기' skipped the MVV friendly): the earliest friendly is kept on its own
+                    if (Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && Date(f.Get("FixtureDate")) is DateTime fd
+                        && (data.NextFriendly == null || data.NextFriendly.Date == null || fd < data.NextFriendly.Date))
+                        data.NextFriendly = new MatchResult { Date = fd, Competition = competition, Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome, Friendly = true };
+                    if (Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && Date(f.Get("FixtureDate")) is DateTime fd2 && data.UpcomingFriendlies.Count < 12)
+                        data.UpcomingFriendlies.Add(new MatchResult { Date = fd2, Competition = competition, Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome, Friendly = true });
                     if (!Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && data.Upcoming.Count < 60)
                         data.Upcoming.Add(new MatchResult
                         {
@@ -929,6 +976,11 @@ namespace SeasonReview
                     if (name == null) continue;
                     foreach (var f in team.Items(key))
                     {
+                        if (!Bool(f.Get("HasResult")) && !Bool(f.Get("IsLiveMatch")) && data.YouthUpcoming.Count < 24)
+                        {
+                            string uh = Text(f.Get("HomeTeam.Name")), ua = Text(f.Get("AwayTeam.Name"));
+                            if (uh == name || ua == name) data.YouthUpcoming.Add(new YouthMatch { Team = name, Competition = Text(f.Get("Competition.Name")), Date = Date(f.Get("FixtureDate")), Home = uh == name, Opponent = uh == name ? ua : uh });
+                        }
                         if (!Bool(f.Get("HasResult")) || Bool(f.Get("IsLiveMatch"))) continue;
                         string home = Text(f.Get("HomeTeam.Name")), away = Text(f.Get("AwayTeam.Name"));
                         int? hs = Int(f.Get("HomeScore")), aw = Int(f.Get("AwayScore"));
@@ -1054,7 +1106,10 @@ namespace SeasonReview
             {
                 _wageWarned = true; // 5.23.x (#147): say once what the game handed over, so a report shows why wages are "-"
                 var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("FullContract.Wage") ?? x.Get("FullContract.Wage.PropertyValue")).FirstOrDefault(x => x != null);
-                warn?.Invoke("Wages unreadable for all " + data.Players.Count + " players; FullContract.Wage = " + (sample == null ? "(none)" : "'" + (sample.Length > 60 ? sample.Substring(0, 60) : sample) + "'"));
+                var fields = r.Items(SeasonSpec.Players).Select(x => string.Join(", ", x.Values.Where(v => v.Key.StartsWith(WagePrefix, StringComparison.Ordinal)).Take(8)
+                    .Select(v => v.Key.Substring(WagePrefix.Length) + "=" + (v.Value == null ? "" : v.Value.Length > 24 ? v.Value.Substring(0, 24) : v.Value)))).FirstOrDefault(x => x.Length > 0);
+                warn?.Invoke("Wages unreadable for all " + data.Players.Count + " players; FullContract.Wage = " + (sample == null ? "(none)" : "'" + (sample.Length > 60 ? sample.Substring(0, 60) : sample) + "'")
+                    + "; fields: " + (fields ?? "(none)"));
             }
             MarkLoansAndLateArrivals(data);
             data.CompetitiveMatches = data.Matches.Count(m => !m.Friendly);

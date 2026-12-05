@@ -22,6 +22,7 @@ namespace SeasonReview
 
         private void Update()
         {
+            SeasonController.MarkMainThread(); // money-thread-v1
             _controller ??= new SeasonController(this);
             _controller.Update();
 
@@ -212,7 +213,7 @@ namespace SeasonReview
                 if (LiveServer.Running && LiveMatch.LastWanted && DateTime.UtcNow >= _nextLastRead && LiveHub.ClientActive && !LiveMatch.LiveNow)
                 {
                     _nextLastRead = DateTime.UtcNow.AddSeconds(5);
-                    if (LiveMatch.LastWaiting != _lastTried) { _lastTried = LiveMatch.LastWaiting; _lastTries = 0; }
+                    if (LiveMatch.LastWaiting != _lastTried) { _lastTried = LiveMatch.LastWaiting; _lastTries = 0; _lastCancels = 0; }
                     if (_lastTries >= 6) LiveMatch.LastWanted = false;
                     else if (TryLastFixture()) { _lastTries++; return; }
                 }
@@ -346,6 +347,13 @@ namespace SeasonReview
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job == Job.LivePast) PastRecords.Cancelled();
+            // 5.24.6 (idle QA: records, packs and the diary a match late): a last-fixture retry cut short because the game got busy
+            // (the days after a match) used up a try without a word, so all 6 could go before FM was free. It no longer counts.
+            if (_job == Job.LastFixture && _lastTries > 0 && _lastCancels < 30)
+            {
+                _lastTries--; _lastCancels++; _nextLastRead = DateTime.UtcNow.AddSeconds(10);
+                if (_lastCancels == 1) Plugin.L.LogInfo("Yagobi last match retry: cut short by the game, tried again when it is free (" + _lastTried + ")");
+            }
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;
@@ -875,7 +883,7 @@ namespace SeasonReview
 
         private DateTime _nextLastRead;
         private string _lastTried;
-        private int _lastTries;
+        private int _lastTries, _lastCancels;
         private bool TryLastFixture()
         {
             try
@@ -1388,10 +1396,32 @@ namespace SeasonReview
 
         /// <summary>Formats a raw amount (pounds) with the game's own formatter, which converts
         /// to the currency chosen in the game's preferences.</summary>
+        /// <remarks>money-thread-v1 (PC 12-05 12:56 KST crash): FM's formatter is IL2CPP UI code and must only run on
+        /// Unity's main thread. Off it (report rebuild after the season-end AI answer, panel or save tasks) an
+        /// AccessViolation kills FM and no catch can stop it. So off the main thread only amounts already formatted
+        /// on the main thread are reused; anything else gets the plain pound text.</remarks>
+        private static int _mainThreadId = -1;
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<double, string> MoneyCache =
+            new System.Collections.Concurrent.ConcurrentDictionary<double, string>();
+
+        /// <summary>Call from Unity's main thread (Awake/Update) so <see cref="Money"/> knows where it may call FM.</summary>
+        internal static void MarkMainThread()
+        {
+            if (_mainThreadId < 0) _mainThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId;
+        }
+
         private static string Money(double pounds)
         {
-            try { return FM.UI.ChartCurrencyVisualFunctionLibrary.TranslateCurrencyValue(pounds); }
-            catch (Exception) { return "£" + pounds.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
+            string plain = "£" + pounds.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            if (_mainThreadId < 0 || System.Threading.Thread.CurrentThread.ManagedThreadId != _mainThreadId)
+                return MoneyCache.TryGetValue(pounds, out var kept) ? kept : plain;
+            try
+            {
+                var text = FM.UI.ChartCurrencyVisualFunctionLibrary.TranslateCurrencyValue(pounds);
+                if (text != null && MoneyCache.Count < 20000) MoneyCache[pounds] = text;
+                return text ?? plain;
+            }
+            catch (Exception) { return plain; }
         }
     }
 }

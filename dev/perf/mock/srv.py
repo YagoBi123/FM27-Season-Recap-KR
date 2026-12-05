@@ -5,7 +5,8 @@
 import http.server, json, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]); LIVE = os.path.abspath(sys.argv[2]); RUN = os.path.abspath(sys.argv[3])
-BASE = json.load(open(os.path.join(HERE, '..', '..', 'livetest', 'live_v52.json'), encoding='utf-8'))
+BASE = json.load(open(os.environ.get('MOCK_LIVE') or os.path.join(HERE, '..', '..', 'livetest', 'live_v52.json'), encoding='utf-8'))   # MOCK_LIVE: another live.json (migration test)
+BASE.setdefault('liveMatch', {})
 IMG = {k: open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read() for k in ('logo', 'face', 'cup')}
 CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
 def ctl():
@@ -45,12 +46,17 @@ def match(c):
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
     def log_message(self, *a): pass
-    def ver(self, c): return IDLE_VER if c.get('mode', 'live') != 'live' else int(time.time() * 2)
+    def ver(self, c): return IDLE_VER + sum(map(ord, c.get('career', ''))) + 7 * len(c.get('season', '')) + sum(map(ord, c.get('season', ''))) + sum(map(ord, c.get('club', ''))) + int(c.get('bump', 0)) if c.get('mode', 'live') != 'live' else int(time.time() * 2)
     def do_GET(self):
         p = self.path.split('?')[0]; c = ctl()
         if p == '/api/version': return self.j({'version': self.ver(c), 'report': True})
         if p == '/api/live':
             d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = '4-2-3-1'
+            if c.get('career'): d['career'] = c['career']   # park-v1 tests: FM loads another save
+            if c.get('season'): d['season'] = c['season']
+            if c.get('club'): d['club'] = c['club']   # migration test: a new career of another club
+            if c.get('gdate'): d['gameDate'] = c['gdate']
+            if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
             d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)

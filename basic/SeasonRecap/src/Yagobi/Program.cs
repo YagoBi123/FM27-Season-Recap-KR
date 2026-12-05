@@ -18,10 +18,16 @@ namespace Yagobi
         [STAThread]
         private static void Main(string[] args)
         {
+            // rpt-v1: "--make-report <answer file>" makes the 오류 신고 zip and ends, without a window (the installer CI checks
+            // what goes in and that the user name, e-mails and keys are hidden).
+            if (args.Length >= 2 && args[0] == "--make-report") { BugReport.Cli(args[1]); return; }
             // Started by the game (older mod versions did that, and Steam passes SteamAppId to everything the
             // game starts): Steam would count this window as part of FM27 and keep the game "running" after
             // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.
             if (StartedByGame() && RestartOutside()) return;
+            // auto-update-v1: CI check of the update check and the background download (no window).
+            if (args.Length > 0 && args[0] == "--autoupdate-selftest") { Environment.Exit(AutoUpdate.SelfTest(args.Length > 1 ? args[1] : null)); return; }
+            WaitForOld(args);   // hang-escape-v1: a restart after a stuck window waits for the old copy to end
             // One window only: a second start brings the first one to the front.
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Yagobi.Show.8d3f", out bool first))
             {
@@ -61,7 +67,7 @@ namespace Yagobi
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue;
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -80,6 +86,9 @@ namespace Yagobi
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
                             if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
+                            // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
+                            if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
+                            if (escaped && escapeAt != DateTime.MinValue && (now - escapeAt).TotalSeconds > 8) { escapeAt = DateTime.MinValue; RestartSelf("창이 화면 엔진을 끝낸 뒤에도 응답 없음"); }
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
@@ -157,6 +166,38 @@ namespace Yagobi
             for (int i = 0; i < list.Count && i < 5; i++) sb.Append(i > 0 ? ", " : "").Append(list[i].Key).Append(' ').Append(list[i].Value.ToString("0.0", CultureInfo.InvariantCulture)).Append('s');
             return sb.Length > 0 ? sb.ToString() : "거의 없음";
         }
+
+        /// <summary>hang-escape-v1: "--after PID" (a copy started by a stuck Yagobi): wait up to 15 s for that copy to end.</summary>
+        private static void WaitForOld(string[] args)
+        {
+            try
+            {
+                for (int i = 0; i + 1 < args.Length; i++)
+                    if (args[i] == "--after" && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int pid) && pid != Process.GetCurrentProcess().Id)
+                        using (var old = Process.GetProcessById(pid)) old.WaitForExit(15000);
+            }
+            catch (Exception) { /* already gone */ }
+        }
+
+        /// <summary>hang-escape-v1 (idle QA 12-05 13:48: the window waited on the screen engine for minutes, every button and F5
+        /// dead): a new copy of Yagobi is started, and this one ends. Once per run. Records are in the engine's storage on disk.</summary>
+        internal static void RestartSelf(string why)
+        {
+            try { using (var me = Process.GetCurrentProcess()) if ((DateTime.Now - me.StartTime).TotalSeconds < 45) { YLog.Write("[멈춤] 방금 시작해서 다시 시작은 안 해요: " + why); return; } } catch (Exception) { }   // never a restart loop
+            if (Interlocked.Exchange(ref _restarting, 1) != 0) return;
+            try
+            {
+                YLog.Write("[멈춤] 야고비를 새로 시작해요: " + why);
+                var keep = new System.Collections.Generic.List<string>(); var a = Environment.GetCommandLineArgs();
+                for (int i = 1; i < a.Length; i++) { if (a[i] == "--after") { i++; continue; } keep.Add(a[i].IndexOf(' ') >= 0 ? "\"" + a[i] + "\"" : a[i]); }
+                keep.Add("--after"); keep.Add(Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture));
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", keep)) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath) });
+            }
+            catch (Exception e) { YLog.Write("[오류] 새로 시작 실패: " + e.Message); }
+            Environment.Exit(0);
+        }
+        private static int _restarting;
+        internal static volatile int BrowserPid;
 
         private static bool StartedByGame() =>
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId"));
@@ -605,7 +646,9 @@ namespace Yagobi
                 bool wasHidden = _popWasHidden, wasMin = _popWasMin; IntPtr behind = _popBehind;
                 Fade(0.0, 130, () =>
                 {
-                    if (wasHidden) Hide();
+                    // ht-tray-v1 (PC 12-05: at half-time and full time Yagobi was back in the tray and had to be reopened from the taskbar):
+                    // once it has come up over a match it stays a normal window behind the game (one taskbar click away), not hidden.
+                    if (wasHidden) { if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
                     else if (wasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
                     else if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
                 });
@@ -790,6 +833,28 @@ namespace Yagobi
             try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yStallHint)yStallHint(" + ((int)secs).ToString(CultureInfo.InvariantCulture) + ",['" + string.Join("','", Array.ConvertAll(names, Js)) + "']);"); } catch (Exception) { }
         }
         // 설정 > 문제 진단: overlay and focus-stealing programs running now, the ones seen taking the focus, and how the switch went.
+        /// <summary>zip-del-btn-v1 (12-05 FM코리아 "누르는 버튼없고 수작업"): a ZIP install has no 설치·관리 program, so the
+        /// delete button runs uninstall.ps1 (the one install.ps1 put next to Yagobi.exe, else the copy built into Yagobi.exe)
+        /// in a window that shows the choice and asks once more (y). Same targets as 설치·관리's 제거.</summary>
+        private static bool StartZipUninstall(bool all)
+        {
+            try
+            {
+                string script = System.IO.Path.Combine(AppContext.BaseDirectory, "uninstall.ps1");
+                string temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yagobi-uninstall.ps1");
+                using (var res = typeof(Program).Assembly.GetManifestResourceStream("uninstall.ps1"))
+                {
+                    if (res != null) { using (var file = System.IO.File.Create(temp)) res.CopyTo(file); script = temp; }
+                    else if (System.IO.File.Exists(script)) { System.IO.File.Copy(script, temp, true); script = temp; }
+                    else return false;
+                }
+                string args = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" " + (all ? "-All" : "-Keep");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", args) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetTempPath() });
+                YLog.Write("야고비 삭제 (zip 설치): 삭제 창을 열고 야고비를 닫음" + (all ? " (싹 다)" : " (기록 남기고)"));
+                return true;
+            }
+            catch (Exception error) { YLog.Write("[오류] zip 삭제 창 열기 실패: " + error.Message); return false; }
+        }
         /// <summary>v5.20.1 (jacob "프로그램으로도 쉽게 삭제"): 설정 → 🗑️ 야고비 삭제 opens the 설치·관리 program's 제거 screen
         /// (it removes Yagobi, the mod and the shortcuts; saves and BepInEx stay), then Yagobi closes so its files are free.</summary>
         private void StartUninstall(bool all)
@@ -804,6 +869,7 @@ namespace Yagobi
                     reply = "ok";
                     YLog.Write("야고비 삭제: 설치·관리 제거 화면을 열고 야고비를 닫음" + (all ? " (기록까지 모두)" : " (프로그램만)"));
                 }
+                else if (StartZipUninstall(all)) reply = "ok";
                 else YLog.Write("야고비 삭제: 설치·관리 프로그램이 없어 직접 지우는 방법을 안내");
             }
             catch (Exception error) { reply = "fail"; YLog.Write("[오류] 야고비 삭제 화면 열기 실패: " + error.Message); }
@@ -811,7 +877,7 @@ namespace Yagobi
             if (reply == "ok")
             {
                 var t = new System.Windows.Forms.Timer { Interval = 1500 };
-                t.Tick += (s, e) => { t.Stop(); t.Dispose(); _quit = true; Close(); };
+                t.Tick += (s, e) => { t.Stop(); t.Dispose(); _autoOff = true; _quit = true; Close(); };
                 t.Start();
             }
         }
@@ -833,6 +899,46 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("[알림] 피드백 화면 캡처 실패: " + e.Message); }
             try { if (_web != null && _web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("if(window.yFbShot)yFbShot('" + Js(id) + "','" + (ok ? "ok" : "no") + "');"); } catch (Exception) { }
+        }
+
+        /// <summary>rpt-v1 🐞 오류 신고: "kind␟from␟shot␟view␟note␟page" from the page (or the waiting page, or the tray).
+        /// Captures Yagobi's own page first when asked (the page hides its popup for that moment and shows it again on
+        /// yFbShot('mk')), makes the zip off the window's thread, shows it in Explorer and opens the filled-in GitHub form.
+        /// The page learns the result through yFbMade({...}).</summary>
+        private string _reportFile, _reportIssue;
+        private bool _reportBusy;
+        private async void ReportMake(string rest)
+        {
+            if (_reportBusy) return;
+            _reportBusy = true;
+            try
+            {
+                var p = (rest ?? "").Split(new[] { '\u001f' }, 6);
+                string kind = p[0], from = p.Length > 1 ? p[1] : "app", view = p.Length > 3 ? p[3] : "", note = p.Length > 4 ? p[4] : "", page = p.Length > 5 ? p[5] : "";
+                if (note.Length > 4000) note = note.Substring(0, 4000);
+                if (view.Length > 80) view = view.Substring(0, 80);
+                byte[] png = null;
+                if (p.Length > 2 && p[2] == "1" && _web != null && _web.CoreWebView2 != null)
+                {
+                    try { using (var ms = new MemoryStream()) { await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms); png = ms.ToArray(); } }
+                    catch (Exception e) { YLog.Write("[알림] 오류 신고 화면 캡처 실패: " + e.Message); }
+                }
+                Script("if(window.yFbShot)yFbShot('mk','" + (png != null ? "ok" : "no") + "');");
+                var r = await Task.Run(() => BugReport.Make(kind, note, page, view, png, from));
+                _reportFile = r.Ok ? r.File : null;
+                _reportIssue = r.Issue;
+                if (r.Ok) BugReport.Reveal(r.File);
+                BugReport.Open(r.Issue);
+                Script("if(window.yFbMade)yFbMade({ok:" + (r.Ok ? "true" : "false") + ",name:'" + Js(r.Name) + "',shown:'" + Js(r.Shown) + "',shot:" + (r.Shot ? "true" : "false")
+                    + ",dump:" + (r.Dump ? "true" : "false") + ",count:" + r.Count + ",why:'" + Js(r.Why) + "'});");
+            }
+            catch (Exception e) { YLog.Write("[오류] 오류 신고: " + e.Message); Script("if(window.yFbMade)yFbMade({ok:false,why:'파일을 만들다 문제가 생겼어요'});"); }
+            finally { _reportBusy = false; }
+        }
+
+        private void Script(string js)
+        {
+            try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync(js); } catch (Exception) { }
         }
 
         /// <summary>bk-auto-v1: the page's per-save snapshot ("folder\nname\njson") as a .json.gz next to the FM saves
@@ -1147,6 +1253,9 @@ namespace Yagobi
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
+            // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
+            // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
+            Activated += (s, e) => { try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
             try
@@ -1161,6 +1270,7 @@ namespace Yagobi
                 bar.CheckedChanged += (s, e) => Settings.OwnTitleBar = bar.Checked;
                 menu.Items.Add(bar);
                 menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add("🐞 오류 신고 (기록 파일 만들고 GitHub 열기)", null, (s, e) => ReportMake("bug\u001ftray\u001f0"));   // rpt-v1: works even when the page is stuck
                 menu.Items.Add("Yagobi 끝내기", null, (s, e) => { _quit = true; Close(); });
                 _tray.ContextMenuStrip = menu;
                 _tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) BringToFront2(); };
@@ -1193,7 +1303,19 @@ namespace Yagobi
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
                 try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
                 try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
+                try { if (_note != null) { _note.Close(); _note = null; } } catch (Exception) { }   // pnote-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
+                // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
+                try
+                {
+                    if (_quit && !_autoOff && !_autoBusy && e.CloseReason != CloseReason.WindowsShutDown && e.CloseReason != CloseReason.TaskManagerClosing
+                        && AutoUpdate.Enabled && _update != null && _update.Newer && !_update.TestBuild && !AutoUpdate.GaveUp(_update.Latest) && !AutoUpdate.GameRunning())
+                    {
+                        string exe = AutoUpdate.Ready(_update);
+                        if (exe != null) { YLog.Write("자동 업데이트: 야고비를 끄면서 v" + _update.Latest + " 설치 (창 없음)"); AutoUpdate.Start(exe, _update, false); }
+                    }
+                }
+                catch (Exception error) { YLog.Write("[경고] 자동 업데이트 시작 실패: " + error.Message); }
             };
         }
 
@@ -1214,6 +1336,7 @@ namespace Yagobi
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding")); // v5.18.2: live polling and the fan chat keep going while the window is hidden
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
+                try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
             }
             catch (WebView2RuntimeNotFoundException)
@@ -1247,7 +1370,7 @@ namespace Yagobi
                 try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true; window.__yagobiReport = 1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }   // layout-v1: this exe knows overlay:moveall
             // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
             core.DownloadStarting += (s, e) =>
@@ -1286,6 +1409,9 @@ namespace Yagobi
                 else if (message == "caption:off") SetCaption(false, null);
                 else if (message != null && message.StartsWith("goalfx:on", StringComparison.Ordinal)) SetGoal(true, message.Length > 10 ? message.Substring(10) : "mid");
                 else if (message == "goalfx:off") SetGoal(false, null);
+                else if (message != null && message.StartsWith("pnote:on", StringComparison.Ordinal)) SetNote(true, message.Length > 9 ? message.Substring(9) : "tc0");   // pnote-v1
+                else if (message == "pnote:off") SetNote(false, null);
+                else if (message != null && message.StartsWith("pnote:move", StringComparison.Ordinal)) MoveNote(message.Length > 11 ? message.Substring(11) : "tc0");
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
                 else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
@@ -1306,12 +1432,22 @@ namespace Yagobi
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
                 else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
-                else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 기록까지 모두 지우기 (picked on the 제거 screen, which asks again)
+                else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 싹 다 지우기 (picked on the 제거 screen, which asks again)
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
+                else if (message == "set:autoupd:1" || message == "set:autoupd:0")
+                {
+                    AutoUpdate.Enabled = message.EndsWith("1", StringComparison.Ordinal);
+                    YLog.Write("자동 업데이트 " + (AutoUpdate.Enabled ? "켬" : "끔"));
+                    PushAuto();
+                    if (AutoUpdate.Enabled && _update != null) AutoPrefetch(_update);
+                }
                 else if (message == "hotkeys:get") ReportHotKeys();
                 else if (message == "diag:get") ReportDiag();
                 else if (message != null && message.StartsWith("fb:shot:", StringComparison.Ordinal)) FeedbackShot(message.Substring(8));   // fb-v1
+                else if (message != null && message.StartsWith("fb:make:", StringComparison.Ordinal)) ReportMake(message.Substring(8));   // rpt-v1
+                else if (message == "fb:reveal") BugReport.Reveal(_reportFile);
+                else if (message == "fb:issue") BugReport.Open(_reportIssue);
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
                 else if (message == "bk:open") BackupOpen();
                 else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
@@ -1353,13 +1489,15 @@ namespace Yagobi
             core.ProcessFailed += (s, e) =>
             {
                 YLog.Write("[오류] 화면 프로세스 문제: " + e.ProcessFailedKind + " · " + e.Reason);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) { Program.RestartSelf("화면 엔진이 끝남"); return; }   // hang-escape-v1: the engine is gone, the window can't come back by itself
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
                     try { BeginInvoke((Action)(() => { try { _web.CoreWebView2.Reload(); } catch (Exception) { } })); } catch (Exception) { }
             };
             core.NavigationCompleted += (s, e) =>
             {
                 // The waiting screen is up: show what is known about updates, and look once.
-                if (!_onDashboard) { PushUpdate(); CheckUpdate(false); return; }
+                if (!_onDashboard) { PushUpdate(); PushNews(); CheckUpdate(false); return; }
+                if (e.IsSuccess) PushAuto();
                 if (!e.IsSuccess)
                 {
                     YLog.Write("대시보드 연결 끊김 (" + e.WebErrorStatus + "): 다시 기다림");
@@ -1371,6 +1509,11 @@ namespace Yagobi
             _ready = true;
             ShowWaiting();
             CheckServer();
+            // auto-update-v1: Yagobi opened together with FM27 never sees its waiting screen; look now and then anyway
+            // (download only: installing waits for FM27 to be closed).
+            var autoTimer = new System.Windows.Forms.Timer { Interval = 3 * 60 * 60 * 1000 };
+            autoTimer.Tick += (s, e) => { try { if (AutoUpdate.Enabled) CheckUpdate(true); } catch (Exception) { } };
+            autoTimer.Start();
         }
 
         /// <summary>Mini mode: a small window kept above the game with the table position, form
@@ -1406,7 +1549,7 @@ namespace Yagobi
         // layout-v1 (jacob: "경기화면에서 멈춰놓고 특정 단축기 누르면 모든 팝업이 떠서 이동가능하게"): the panel, the caption and the
         // goal pop-up go into their move samples together; 모두 완료 / the hotkey again saves all, 되돌리기 puts all back.
         private bool _allMoving, _allHooked; private string[] _allPrev;
-        private bool AnyMoving() { return (_overlay != null && _overlay.Moving) || (_caption != null && _caption.Moving) || (_goal != null && _goal.Moving); }
+        private bool AnyMoving() { return (_overlay != null && _overlay.Moving) || (_caption != null && _caption.Moving) || (_goal != null && _goal.Moving) || (_note != null && _note.Moving); }
         private async void MoveAllAsk()
         {
             try
@@ -1419,14 +1562,15 @@ namespace Yagobi
                 }
                 if (_allMoving || AnyMoving()) { FinishAll(); return; }
                 _allMoving = true;
-                string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace;
+                string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace, note = null;
                 try
                 {
                     if (_web != null && _web.CoreWebView2 != null)
                     {
                         var js = await _web.CoreWebView2.ExecuteScriptAsync("window.__ovPlaces?window.__ovPlaces():''");
                         var p = (js ?? "").Trim('"').Split('|');
-                        if (p.Length == 3) { if (p[0].Length > 0) ov = p[0]; if (p[1].Length > 0) cap = p[1]; if (p[2].Length > 0) goal = p[2]; }
+                        if (p.Length >= 3) { if (p[0].Length > 0) ov = p[0]; if (p[1].Length > 0) cap = p[1]; if (p[2].Length > 0) goal = p[2]; }
+                        if (p.Length >= 4 && p[3].Length > 0) note = p[3];   // pnote-v1: only while its lab switch is on
                     }
                 }
                 catch (Exception) { }
@@ -1434,12 +1578,14 @@ namespace Yagobi
                 try { if (_overlay == null) await StartOverlay(ov ?? "tr"); } finally { _overlayForMove = false; }
                 await CaptionAsync(true, cap ?? "tl");
                 await GoalAsync(true, goal ?? "mid");
+                if (note != null) await NoteAsync(true, note);
                 if (!_allMoving) return;
-                _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null };
+                _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null, _note != null ? _note.PlaceNow : null };
                 MoveAside();
                 if (_overlay != null) _overlay.BeginMove();
                 if (_caption != null) _caption.BeginMove();
                 if (_goal != null) _goal.BeginMove();
+                if (_note != null) _note.BeginMove();
                 YLog.Write("위치 조정: 팝업 전부 옮기기 시작");
             }
             catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }
@@ -1447,13 +1593,13 @@ namespace Yagobi
         private void FinishAll()
         {
             _allMoving = false;
-            foreach (var f in new[] { _overlay, _caption, _goal }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
+            foreach (var f in new[] { _overlay, _caption, _goal, _note }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
             MoveBack();
         }
         private void UndoAll()
         {
             var p = _allPrev; _allMoving = false;
-            var fs = new[] { _overlay, _caption, _goal };
+            var fs = new[] { _overlay, _caption, _goal, _note };
             for (int i = 0; i < fs.Length; i++) { try { if (fs[i] != null && !fs[i].IsDisposed && fs[i].Moving) fs[i].CancelMove(p != null ? p[i] : null); } catch (Exception) { } }
             MoveBack(); YLog.Write("위치 조정: 되돌림");
         }
@@ -1486,6 +1632,39 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("골 연출 창 실패: " + e.Message); }
             finally { _goalStarting = false; }
+        }
+
+        // pnote-v1: the 🧪 player note window (card or ticker at the top of FM), made like the goal pop-up's window
+        private OverlayForm _note; private bool _noteWanted, _noteStarting, _noteLive; private string _notePlace;
+        private async void SetNote(bool on, string place) { _noteLive = on; try { await NoteAsync(on, place); } catch (Exception) { } }
+        private async void MoveNote(string place)
+        {
+            try { await NoteAsync(true, place); if (_note != null) { MoveAside(); _note.BeginMove(); } }
+            catch (Exception e) { YLog.Write("선수 노트 옮기기 실패: " + e.Message); }
+        }
+        private async System.Threading.Tasks.Task NoteAsync(bool on, string place)
+        {
+            _noteWanted = on;
+            try
+            {
+                if (!on) { if (_note != null && !_note.Moving) { var old = _note; _note = null; old.Close(); old.Dispose(); YLog.Write("선수 노트 창 끔"); } return; }
+                if (_note != null && _note.IsDisposed) _note = null;
+                if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } return; }
+                if (_environment == null || _noteStarting) return;
+                _noteStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&note=1");
+                _notePlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_noteLive) SetNote(false, null); })); } catch (Exception) { } };
+                form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 선수 노트 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_noteWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _note = form;
+                YLog.Write("선수 노트 창 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("선수 노트 창 실패: " + e.Message); }
+            finally { _noteStarting = false; }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
@@ -1574,6 +1753,7 @@ namespace Yagobi
                 _overlayStartForm = form;
                 form.SetPlace(place);
                 form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
+                form.GripWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 채팅 창 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };   // grip-v1
                 form.MoveDone += () => { try { if (!_overlayWanted) BeginInvoke((Action)(() => { if (!_overlayWanted) SetOverlay(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
@@ -1743,13 +1923,26 @@ namespace Yagobi
             }
             string have = info.Installed == null ? "" : "v" + info.Installed + " · ";
             YLog.Write("업데이트 확인: 설치 " + (info.Installed ?? "?") + " · 최신 " + info.Latest + " · " + info.Edition);
-            if (info.Newer) SetUpdate("available", "새 버전 v" + info.Latest + " 이 나왔어요 (지금 " + have + info.EditionKo + ")", 0);
+            if (info.TestBuild) SetUpdate("latest", "시험 빌드예요 · 업데이트 알림 끔 (" + have + info.EditionKo + ")", 0);
+            else if (info.Newer && AutoUpdate.Enabled && info.SetupUrl != null && !AutoUpdate.GaveUp(info.Latest))
+            {
+                SetUpdate("available", "새 버전 v" + info.Latest + " 나왔어요 · 자동 업데이트로 FM27이 꺼져 있을 때 설치돼요 (지금 " + have + info.EditionKo + ")", 0);
+                AutoPrefetch(info);
+            }
+            else if (info.Newer) SetUpdate("available", "새 버전 v" + info.Latest + " 나왔어요 (지금 " + have + info.EditionKo + ")", 0);
             else SetUpdate("latest", "최신 버전이에요 (" + have + info.EditionKo + ")", 0);
         }
 
         private async void StartUpdate(bool again)
         {
             if (_updateBusy || _update == null || _update.ZipUrl == null || (!again && !_update.Newer)) return;
+            // auto-update-v1: a newer version with its setup program goes in the hidden way, with the copy kept for going back.
+            if (!again && _update.SetupUrl != null && !_autoBusy)
+            {
+                if (AutoUpdate.GameRunning()) { SetUpdate("available", "FM27을 끄면 바로 업데이트할 수 있어요 (경기 중에는 파일을 바꾸지 않아요)", 0); return; }
+                AutoPrefetch(_update, true);
+                return;
+            }
             _updateBusy = true;
             YLog.Write("업데이트 받기 시작: " + _update.Latest);
             SetUpdate("downloading", "v" + _update.Latest + " 받는 중…", 0);
@@ -1770,6 +1963,96 @@ namespace Yagobi
                 _updateBusy = false;
                 SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
             }
+        }
+
+        // ── auto-update-v1 ──
+        private bool _autoBusy, _autoOff;
+
+        /// <summary>Downloads the setup program in the background; applies it right away when FM27 is closed and the
+        /// waiting screen is up (Yagobi just started), else it waits for Yagobi's next start or its closing.</summary>
+        private async void AutoPrefetch(UpdateInfo info, bool now = false)
+        {
+            if (_autoBusy || info == null || info.SetupUrl == null || !info.Newer || info.TestBuild) return;
+            if (!now && (!AutoUpdate.Enabled || AutoUpdate.GaveUp(info.Latest))) return;
+            _autoBusy = true;
+            string exe = null;
+            try
+            {
+                exe = AutoUpdate.Ready(info);
+                if (exe == null)
+                {
+                    YLog.Write("자동 업데이트: v" + info.Latest + " 미리 받기");
+                    if (now) SetUpdate("downloading", "v" + info.Latest + " 받는 중…", 0);
+                    exe = await AutoUpdate.PrefetchAsync(info);
+                    YLog.Write("자동 업데이트: 받음 · 확인 끝 (" + info.SetupName + ")");
+                }
+            }
+            catch (Exception error)
+            {
+                YLog.Write("[경고] 자동 업데이트 받기 실패: " + error.Message);
+                _autoBusy = false;
+                if (now) SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
+                return;
+            }
+            _autoBusy = false;
+            if (exe == null || IsDisposed) return;
+            if (_onDashboard && !now) { YLog.Write("자동 업데이트: 준비됨 · FM27이 꺼진 다음 야고비를 켜거나 끌 때 설치"); return; }
+            AutoApply(exe, info);
+        }
+
+        private async void AutoApply(string exe, UpdateInfo info)
+        {
+            if (_autoBusy) return;
+            if (AutoUpdate.GameRunning()) { YLog.Write("자동 업데이트: FM27이 켜져 있어 다음에"); return; }
+            _autoBusy = true;
+            YLog.Write("자동 업데이트 시작: v" + (info.Installed ?? "?") + " → v" + info.Latest);
+            SetUpdate("applying", "자동 업데이트 중: v" + info.Latest + " · 1분쯤 걸려요. 끝나면 야고비가 저절로 다시 켜져요. FM27은 끝난 뒤에 켜 주세요.", 100);
+            Process process = null;
+            try { process = AutoUpdate.Start(exe, info); }
+            catch (Exception error) { YLog.Write("[경고] 자동 업데이트 시작 실패: " + error.Message); }
+            if (process == null) { _autoBusy = false; SetUpdate("available", "자동 업데이트를 시작하지 못했어요 · '지금 업데이트'를 눌러 주세요", 0); return; }
+            int code = -1;
+            try { await Task.Run(() => { process.WaitForExit(); code = process.ExitCode; }); } catch (Exception) { }
+            try { process.Dispose(); } catch (Exception) { }
+            _autoBusy = false;
+            if (IsDisposed) return;
+            // Still here: the update did not close this window (it ends by replacing and reopening it).
+            YLog.Write("자동 업데이트 끝 (코드 " + code + ")");
+            if (code == 2) SetUpdate("available", "FM27이 켜져 있어서 업데이트는 다음에 할게요 · 경기 중에는 파일을 바꾸지 않아요", 0);
+            else if (code == 4 || code == 5) { var r = AutoUpdate.Unshown(); AutoUpdate.MarkShown(); SetUpdate("error", AutoUpdate.Line(r) ?? "자동 업데이트가 끝나지 않았어요. 예전 버전 그대로예요.", 0); }
+            else if (code == 0) { _updateAt = DateTime.MinValue; CheckUpdate(true); }
+            else SetUpdate("available", "새 버전 v" + info.Latest + "이 있어요", 0);
+        }
+
+        /// <summary>The waiting page's 자동 업데이트 switch, and on the dashboard window.__yagobiAuto for 설정 and 패치 노트.</summary>
+        private void PushAuto()
+        {
+            if (!_ready || IsDisposed) return;
+            try
+            {
+                if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
+                var r = AutoUpdate.Unshown();
+                string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "'}";
+                _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false") + ",news:" + news
+                    + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
+                if (r != null) AutoUpdate.MarkShown();
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>The waiting screen: one line about the last automatic update (once), and the switch.</summary>
+        private void PushNews()
+        {
+            if (!_ready || _onDashboard || IsDisposed) return;
+            try
+            {
+                var r = AutoUpdate.Unshown();
+                string line = AutoUpdate.Line(r);
+                _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");" + (line != null ? "if(window.yNews)yNews('" + Js(line) + "'," + (r[0] == "ok" ? "true" : "false") + ");" : ""));
+                // Shown on the waiting screen; a successful one stays news for the dashboard's 패치 노트 until FM27 connects.
+                if (r != null && r[0] != "ok") AutoUpdate.MarkShown();
+            }
+            catch (Exception) { }
         }
 
         private async void CheckServer()
@@ -1825,25 +2108,31 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .u{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
 .u b{display:block;color:#eef2f8}.u.available{border-color:#f28c28}.u.error b{color:#fca5a5}
 .u small{display:block;margin-top:6px;color:#8b95a5;font-size:12px}
+.u.applying{border-color:#3fbf7f}.au{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #233046;font-weight:800;font-size:13px;color:#eef2f8;cursor:pointer}
+.au input{grid-row:1/3;width:16px;height:16px;margin:0;accent-color:#f28c28}.au span{font-weight:400;color:#8b95a5;font-size:12px;line-height:1.45}
+.n{display:none;margin-top:14px;padding:10px 14px;border-radius:12px;background:rgba(63,191,127,.12);border:1px solid rgba(63,191,127,.45);text-align:left;font-size:13.5px;font-weight:700;color:#d6f5e4}.n.bad{background:rgba(229,72,77,.10);border-color:rgba(229,72,77,.45);color:#fcd3d3}
 .tb{display:none;position:fixed;top:0;left:0;right:0;height:38px;align-items:center;padding-left:14px;font-weight:800;font-size:13px;color:#9aa8bc;app-region:drag;-webkit-app-region:drag;background:rgba(11,16,24,.6);border-bottom:1px solid #1a2433}
 .tb span{flex:1}.tb button{app-region:no-drag;-webkit-app-region:no-drag;width:46px;height:38px;border:0;background:transparent;color:#c9d1dd;font-size:15px;cursor:pointer}
 .tb button:hover{background:#1c2636}.tb button.x:hover{background:#e5484d;color:#fff}
 .bar{display:none;height:8px;margin-top:8px;border-radius:4px;background:#0b1018;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#f28c28}
 .ua{margin-top:8px}.ua button,.ua a{display:none;margin-right:6px;padding:7px 14px;border-radius:9px;border:1px solid #33435c;background:#121a26;color:#eef2f8;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;text-decoration:none}
 .ua #ubtn{background:#f28c28;border-color:#f28c28;color:#1a1206}
-.dl{margin-top:16px;border:0;background:none;color:#8b95a5;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.dls{margin-top:16px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}.dl{border:0;background:none;color:#8b95a5;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
 .d{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
+.rn{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}.rn b{color:#eef2f8}
 .d .ua button{display:inline-block;margin-top:4px}.d #d2{border-color:#e5484d;color:#fca5a5}.d small{display:block;margin-top:8px;color:#8b95a5;font-size:12px}
 </style>
 <div class=tb id=tb><span>Yagobi</span><button onclick=""yPost('win:min')"" title='최소화'>&#8211;</button><button onclick=""yPost('win:max')"" title='크게 / 원래대로'>&#9633;</button><button class=x onclick=""yPost('win:close')"" title='닫기'>&#10005;</button></div>
 <div class=c><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
 <span class=dot><i></i>연결 대기 중</span>
 <ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
-<div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small></div>
-<button class=dl id=dlt>🗑️ 야고비 삭제</button>
+<div class=n id=un></div>
+<div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 예전 버전으로 되돌려요</span></label></div>
+<div class=dls><button class=dl id=rpt title='FM이 튕기거나 안 켜질 때: 기록 파일을 만들고 GitHub 신고 양식을 열어요'>🐞 오류 신고</button><button class=dl id=dlt>🗑️ 야고비 삭제</button></div>
+<div class=rn id=rn></div>
 <div class=d id=d><b>야고비를 지울까요?</b> FM27 게임과 세이브는 그대로예요.
-<div class=ua><button id=d1>🗑️ 프로그램만 지우기</button><button id=d2>🧹 기록까지 모두 지우기</button></div>
-<small id=dn>프로그램만: 기록 · Y코인 · 카드 · 아카이브 · 설정은 남아서 다시 설치하면 이어져요.<br>기록까지 모두: 야고비가 만든 모든 것을 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
+<div class=ua><button id=d1>📦 기록 남기고 지우기</button><button id=d2>🧹 싹 다 지우기</button></div>
+<small id=dn>기록 남기고: 기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요. 다시 설치하면 이어져요.<br>싹 다: 야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
 <script>
 function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
 if(window.__yagobiFrameless)document.getElementById('tb').style.display='flex';
@@ -1851,11 +2140,16 @@ function ySet(id,on){document.getElementById(id).style.display=on?'inline-block'
 function yUpd(s,t,p){var u=document.getElementById('u');if(!s||s=='none'){u.style.display='none';return}
 u.style.display='block';u.className='u '+s;document.getElementById('ut').textContent=t||'';
 document.getElementById('ub').style.display=s=='downloading'?'block':'none';document.getElementById('ui').style.width=(p||0)+'%';
-ySet('ubtn',s=='available');ySet('ure',s=='latest');ySet('uchk',s=='latest'||s=='error'||s=='available');ySet('ulnk',s=='error');
+ySet('ubtn',s=='available');document.querySelector('.au').style.display=(s=='applying'||s=='downloading'||s=='checking')?'none':'grid';ySet('ure',s=='latest');ySet('uchk',s=='latest'||s=='error'||s=='available');ySet('ulnk',s=='error');
 document.getElementById('us').style.display=(s=='available'||s=='latest')?'block':'none'}
 document.getElementById('ubtn').onclick=function(){yPost('update:install')};
+function yAuto(on){document.getElementById('uauto').checked=!!on}
+function yNews(t,ok){var n=document.getElementById('un');n.textContent=t;n.className='n'+(ok?'':' bad');n.style.display='block'}
+document.getElementById('uauto').onchange=function(){yPost('set:autoupd:'+(this.checked?1:0))};
 document.getElementById('uchk').onclick=function(){yPost('update:check')};
 document.getElementById('ure').onclick=function(){yPost('update:reinstall')};
+document.getElementById('rpt').onclick=function(){var b=this;b.disabled=true;b.textContent='⏳ 신고 파일 만드는 중…';yPost('fb:make:bug\u001fwaiting\u001f0')};
+window.yFbMade=function(r){var b=document.getElementById('rpt'),n=document.getElementById('rn');b.disabled=false;b.textContent='🐞 오류 신고';n.style.display='block';n.innerHTML=r.ok?'✅ <b>'+r.name+'</b> 파일을 만들었어요 (문서 › 야고비 오류 신고 폴더, 방금 열렸어요).<br>열린 GitHub 양식에 무슨 일이 있었는지 적고, 맨 아래 칸에 이 파일을 끌어다 놓은 뒤 <b>Create</b>를 누르면 끝이에요.':'⚠️ '+(r.why||'파일을 만들지 못했어요')+'. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'};
 document.getElementById('dlt').onclick=function(){var d=document.getElementById('d');d.style.display=d.style.display=='block'?'none':'block'};
 function yDel(all){document.getElementById('d1').disabled=document.getElementById('d2').disabled=true;document.getElementById('dn').textContent='삭제 화면을 여는 중…';yPost(all?'app:uninstall:all':'app:uninstall')}
 document.getElementById('d1').onclick=function(){yDel(false)};document.getElementById('d2').onclick=function(){yDel(true)};
