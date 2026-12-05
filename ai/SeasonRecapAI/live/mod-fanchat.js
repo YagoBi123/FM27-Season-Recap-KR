@@ -1513,13 +1513,18 @@
   }
   // pm-flow-v2: shown/closed per settlement in its own key (the fan club copy can be written back by the other window)
   // away-line-v1 (idle QA: 원정 사우샘프턴 0-1 read '버밍엄 1-0 사우스햄튼'): home team first, the score as it stood
-  function stLine(L) { var q = String(L.sc || '').split('-'); return L.home === false && q.length === 2 ? esc(L.opp || '') + ' ' + esc(q[1] + '-' + q[0]) + ' ' + esc(L.cs || '') : esc(L.cs || '') + ' ' + esc(L.sc || '') + ' ' + esc(L.opp || ''); }
+  function stLine(L) { var q = String(L.sc || '').split('-'); return stHome(L) === false && q.length === 2 ? esc(L.opp || '') + ' ' + esc(q[1] + '-' + q[0]) + ' ' + esc(L.cs || '') : esc(L.cs || '') + ' ' + esc(L.sc || '') + ' ' + esc(L.opp || ''); }
+  // st-club-v2 (PC 12-05: Birmingham's 블랙번 정산 came up only after a new Brighton career was loaded, read '버밍엄 1-0 블랙번' for an away
+  // game): a 정산 belongs to the club in its match id (date|home|away) when it kept no club name; another club's save never shows it,
+  // and the line takes home/away from that id.
+  function stOther(L, d) { if (!L || !d || !d.club) return false; if (L.club) return L.club !== d.club; var q = String(L.id || '').split('|'); return q.length >= 3 && q[1] !== d.club && q[2] !== d.club; }
+  function stHome(L) { if (typeof L.home === 'boolean') return L.home; try { var q = String(L.id || '').split('|'), cl = L.club || (Y.state.data || {}).club || ''; return q.length >= 3 && cl ? (q[1] === cl ? true : q[2] === cl ? false : null) : null; } catch (e) { return null; } }
   var SEEN_K = 'yagobi.settleseen'; function stKey(L) { return L ? String(L.id || '') + '@' + (L.at || 0) : ''; }
   function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L)); } catch (e) { return false; } }
   function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}; if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; Y.saveJson(SEEN_K, o); } catch (e) { } }
   function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L) && o.closed); } catch (e) { return false; } }
   var ST_WAIT = 0, HOLD0 = 0, HOLD_ID = '';
-  Y.pmSettleWaiting = function () { try { if (repOn()) return false; /* replay-v2 */ var L = lastSet(); return !!(L && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
+  Y.pmSettleWaiting = function () { try { if (repOn()) return false; /* replay-v2 */ var L = lastSet(); return !!(L && !stOther(L, Y.state && Y.state.data) && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
   Y.pmSettleHold = function () { try {   // true while this match's settlement is on its way or waiting to be shown
     if (!cfg().on) return false; if (document.getElementById('ysk-settle') || Y.pmSettleWaiting()) return true;
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !(m.done || (m.live && (Y.mcMinute ? Y.mcMinute(m) || 0 : 0) >= 90))) { HOLD0 = 0; return false; }
@@ -1550,7 +1555,7 @@
   // team talk (it steps aside and comes back when the talk is over); after a match ended outside the app, when 야고비 is opened.
   if (!IS_OV) setInterval(function () { try {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
-    if (m && m.live && !ft) return; fcSync(d); if (Date.now() - RS_AT > 30000) { RS_AT = Date.now(); resSync(d); }   /* fc-runs-v1 */ fcFresh(); try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (L.club && d && d.club && L.club !== d.club) { if (el) el.remove(); return; }   // wallet-v3: never another club's result
+    if (m && m.live && !ft) return; fcSync(d); if (Date.now() - RS_AT > 30000) { RS_AT = Date.now(); resSync(d); }   /* fc-runs-v1 */ fcFresh(); try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (stOther(L, d)) { if (el) el.remove(); return; }   // wallet-v3: never another club (st-club-v2: also when the 정산 kept no club name)'s result
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
     if (talk) { if (el) { el.remove(); ST_WAIT = 1; } return; }
     if ((!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } ST_WAIT = 0; L.wait = 0; L.pend = 0; if (Y.pmStyle && Y.pmPush && Y.pmStyle() === 'sum') setPush(L); else setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)
