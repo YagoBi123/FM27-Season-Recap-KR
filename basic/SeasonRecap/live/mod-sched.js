@@ -87,13 +87,20 @@
   function ycOf(d) { var o = {}; ((d.stats && d.stats.players) || []).forEach(function (x) { if (x && x.s && x.s.yc) o[x.id != null ? 'i' + x.id : 'n' + x.name] = +x.s.yc; }); return function (p) { return o[p.id != null ? 'i' + p.id : 'n' + p.name] || o['n' + p.name] || 0; }; }
   function mor(p) { try { return Y.moraleLevel ? Y.moraleLevel(p.morale) : 3; } catch (e) { return 3; } }
   function nameKey(n) { return Y.cleanName ? Y.cleanName(n || '') : n; }
+  // intl-v1 (QA 1/10 애크링턴: FM's 로테이션 put 백승호, away with his country, on the bench and 경기로 이동 stopped): a player FM marks with
+  // a return date from international duty (training read, InternationalReturnDate) is away until then.
+  function pDate(t) { t = String(t || '').trim(); if (!t) return ''; var m = t.match(/(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+    m = t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); var x = Date.parse(t); return isNaN(x) ? '?' : new Date(x).toISOString().slice(0, 10); }
+  function intlOf(d) { var o = {}, today = day(gd(d)), nx = null; try { nx = fixtures(d).filter(function (f) { return f.d >= today; })[0]; } catch (e) { } today = nx ? day(nx.d) : today; /* away on the day of the next match */ (((d.training || {}).players) || []).forEach(function (t) { if (!t || !t.name || !t.intReturn) return; var r = pDate(t.intReturn); if (r && (r === '?' || r >= today)) o[nameKey(t.name)] = r; }); return o; }
   function check(d) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), xi = lastXI(d), yc = ycOf(d), out = { r: [], y: [], g: [] };
     var inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = x; });
+    var INT = intlOf(d), md = function (r) { return r && r !== '?' ? +r.slice(5, 7) + '.' + +r.slice(8, 10) : ''; };
     var regular = sq.slice().sort(function (a, b) { return (b.starts || 0) - (a.starts || 0) || (b.minutes || 0) - (a.minutes || 0); }).slice(0, 14).map(function (p) { return p.name; });
     var starters = xi.length >= 9 ? xi : regular.map(nameKey);
     sq.forEach(function (p) {
       var k = nameKey(p.name), start = starters.indexOf(k) >= 0, reg = regular.indexOf(p.name) >= 0, ij = inj[k];
+      if (INT[k] && !ij) { (reg || start ? out.r : out.y).push({ p: p, t: '국가대표 차출 · FM 명단에서 빼기', v: '<b class="bd">🌍 ' + (md(INT[k]) ? md(INT[k]) + ' 복귀' : '차출 중') + '</b>', sc: reg || start ? 95 : 45 }); return; }
       if (ij && start) out.r.push({ p: p, t: xi.length >= 9 ? '지난 경기 선발 · 지금 부상' : '주전 · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: 100 + (ij.days || 0) });
       else if (!ij && reg && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: '선발 후보 · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
       var y = yc(p); if (y >= 4 && !ij) out.y.push({ p: p, t: '경고 쌓임 · 출전 정지 기준은 대회마다 달라요', v: '<b class="yc">🟨 ' + y + '장</b>', sc: 50 + y });
@@ -109,12 +116,13 @@
   }
   function swaps(d, chk, F) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = 1; });
+    var INT = intlOf(d); Object.keys(INT).forEach(function (k) { inj[k] = 1; });   // intl-v1: away players are not offered as a swap
     var tired = chk.r.map(function (x) { return x.p; }).slice(0, 3), used = {}, out = [];
     tired.forEach(function (p) {
       var g = grpOf(p), alt = sq.filter(function (q) { return q.name !== p.name && !inj[nameKey(q.name)] && grpOf(q) === g && !used[q.name] && (q.cond == null || q.cond >= C.cond); })
         .sort(function (a, b) { return ((b.cond || 0) - (a.cond || 0)) || ((b.rating || 0) - (a.rating || 0)); })[0];
       if (!alt) return; used[alt.name] = 1;
-      var isInj = inj[nameKey(p.name)], when = isInj ? '대체 필요' : F.length > 1 && dnum(F[1].d) - dnum(F[0].d) <= 3 ? wd(F[0].d) + ' 쉬게' : '로테이션';
+      var isInj = inj[nameKey(p.name)], when = isInj ? (INT[nameKey(p.name)] ? '차출 · 대체' : '대체 필요') : F.length > 1 && dnum(F[1].d) - dnum(F[0].d) <= 3 ? wd(F[0].d) + ' 쉬게' : '로테이션';
       out.push({ g: GN[g] || g, a: p, b: alt, inj: isInj, when: when });
     });
     return out;
