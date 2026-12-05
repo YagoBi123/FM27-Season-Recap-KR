@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 
@@ -20,6 +21,7 @@ namespace SeasonReview
 
         private static SeasonReviewBehaviour _host;
         private static volatile bool _stopped;
+        private static bool _failUpdate;
 
         internal static void CreateHost() => _host = new SeasonReviewBehaviour();
 
@@ -28,6 +30,9 @@ namespace SeasonReview
         {
             try
             {
+                // PC check only: core\test-fail-start-<version>.txt makes this version refuse to start (rollback test).
+                if (File.Exists(Path.Combine(folder, "core", "test-fail-start-" + Plugin.Version + ".txt"))) return "시험: 일부러 시작 실패";
+                _failUpdate = File.Exists(Path.Combine(folder, "core", "test-fail-update-" + Plugin.Version + ".txt"));
                 Plugin.Log = (ManualLogSource)log;
                 Plugin.Config = (ConfigFile)config;
                 Plugin.Folder = folder;
@@ -41,6 +46,7 @@ namespace SeasonReview
         public static void Update()
         {
             if (_stopped) return;
+            if (_failUpdate) throw new InvalidOperationException("시험: 일부러 오류");   // PC check only (core\test-fail-update-<version>.txt)
             _host?.Update();
         }
 
