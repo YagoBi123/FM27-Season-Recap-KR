@@ -259,6 +259,7 @@
     if (gen == null) gen = pollGen; else if (gen !== pollGen) return;
     pollAt = Date.now();
     api('/api/version').then(function (v) {
+      if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
       state.fails = 0; state.lastOk = Date.now(); try { if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
       if (v.html != null) state.htmlVersion = v.html;
@@ -286,7 +287,8 @@
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { tidyData(d); } catch (e) { }
-      try { tidy(d); } catch (e) { diagNote('tidy ' + e); } // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
+      try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
+      try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
@@ -528,6 +530,14 @@
     var lv = e.target.closest ? e.target.closest('#lvBtn') : null; if (lv && state.data) { try { openLevel(state.data); } catch (er) { } }
   });
   // Manager level in the top bar: the level and title only; a click opens the whole card.
+  // lv-hold-v1 (PC 12-05 버밍엄: the chip went Lv.8 ↔ Lv.7 from one read to the next around the season's end): experience only grows,
+  // so a read that comes back lower keeps the highest level this career has shown (and notes it for the cause).
+  function levelHold(d) {
+    var l = d && d.level; if (!l || l.level == null) return l; var k = careerKey(d, 'lvmax'), m = loadJson(k, null);
+    if (!m || +l.level > m.level || (+l.level === m.level && (l.progress || 0) >= (m.progress || 0))) { saveJson(k, { level: +l.level, title: l.title || '', progress: l.progress || 0, xp: l.xp || '', next: l.next || '' }); return l; }
+    if (+l.level < m.level) { if (!state.lvNoted) { state.lvNoted = 1; diagNote('level read ' + l.level + ' < shown ' + m.level + ' · ' + (d.season || '') + ' · complete ' + !!d.seasonComplete); } return Object.assign({}, l, m); }
+    return l;
+  }
   function levelPill(d) {
     var b = $('lvBtn'); if (!b) return; var l = d && d.level;
     if (!l || l.level == null) { b.hidden = true; return; }
@@ -3932,8 +3942,19 @@
     [2500, 6000, 15000].forEach(function (ms) { setTimeout(checkUpdate, ms); });
   }
 
+  // ver-stale-v1 (PC 12-05: files swapped with 야고비 left open, the chip still said v5.24.5 · 최신 until F5): the mod's version is
+  // asked again after the game comes back and every 10 min; when it moved, the page itself is the old one, so it reloads at a quiet moment.
+  function verStale(u) {
+    if (!u || !u.current) return false; if (!state.verBoot) { state.verBoot = u.current; return false; } if (u.current === state.verBoot) return false;
+    var lm = state.data && state.data.liveMatch && state.data.liveMatch.match, busy = (lm && lm.live && !lm.done) || document.querySelector('.modal.on, .celebrate, #ysk-settle, .ht-ov, input:focus, textarea:focus');
+    if (!busy) { try { sessionStorage.setItem('yagobi.verReload', state.verBoot + '→' + u.current); } catch (e) { } location.reload(); return true; }
+    if (!state.verToast) { state.verToast = 1; try { toast('⬆', 'v' + u.current + ' 설치됨', '경기가 끝나면 화면을 새로 불러와요 · 지금 하려면 F5'); } catch (e) { } }
+    setTimeout(checkUpdate, 30000); return true;
+  }
+  setInterval(function () { try { checkUpdate(); } catch (e) { } }, 600000);
   function checkUpdate() {
     api('/api/update').then(function (u) {
+      if (verStale(u)) return;
       try { renderVersion(u); } catch (e) { }
       var chip = $('updateChip');
       if (u.available && !chip) {
