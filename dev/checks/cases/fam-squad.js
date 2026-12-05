@@ -63,7 +63,7 @@ module.exports = [
     }
   } },
   { fam: '선수단', name: '이름: 특수문자·같은 이름·아주 긴 이름', async run(h) {
-    const s2 = sq.map(p => Object.assign({}, p)); s2[1].name = 'Ferdi Kadıoğlu'; s2[2].name = 'Ángel Rupérez'; s2[3].name = 'Ángel Rupérez'; s2[4].name = 'Maximilian Alexander Wolfgang von Hohenzollern-Sigmaringen'; s2[5].name = "N'Golo O'Neil \"Jr\" <b>"; s2[6].name = '손흥민';
+    const s2 = sq.map(p => Object.assign({}, p)); s2[1].name = 'Ferdi Kadıoğlu'; s2[2].name = 'Ángel Rupérez'; s2[3].name = 'Ángel Rupérez'; s2[2].apps = Math.max(1, s2[2].apps || 0); s2[3].apps = Math.max(1, s2[3].apps || 0); s2[4].name = 'Maximilian Alexander Wolfgang von Hohenzollern-Sigmaringen'; s2[5].name = "N'Golo O'Neil \"Jr\" <b>"; s2[6].name = '손흥민';
     h.ctl({ mode: 'idle', patch: { squad: s2, lineup: [] } }); await h.open({ boot: 6000 });
     await h.playMatch({ res: [2, 2], patch: { squad: s2 }, mpatch: { hMen: s2.slice(0, 11).map(p => ({ name: p.name, rating: 7.0, goals: 0 })) } });
     h.noErr('N01', '특수문자·같은 이름·긴 이름·따옴표 이름 → 오류 없음');
@@ -71,6 +71,6 @@ module.exports = [
     h.ok('N01b', '이름 속 <b> 같은 글자가 HTML로 안 바뀜 (그대로 글자로)', !(await h.pg.evaluate(() => [...document.querySelectorAll('b')].some(b => b.textContent === '' && b.parentElement && /O'Neil/.test(b.parentElement.textContent)))));
     await sweepOk(h, 'N01c', '특수 이름으로 모든 메뉴');
     const cards = await h.cards(); const dup = cards.filter(c => c.n === 'Ángel Rupérez' && c.t === 'base');
-    h.ok('N01d', '같은 이름 두 선수 → 카드 따로 (id 다름) 또는 1장 (기록만)', null, '기본 카드 ' + dup.length + '장 ids ' + dup.map(c => c.id).join(','));
+    h.ok('N01d', '같은 이름 두 선수 (id 다름) → 기본 카드 따로 2장', new Set(dup.map(c => c.id)).size === 2, '기본 카드 ' + dup.length + '장 ids ' + dup.map(c => c.id).join(','));
   } },
 ];
