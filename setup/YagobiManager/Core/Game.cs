@@ -202,10 +202,45 @@ namespace YagobiManager.Core
                 string basic = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapKR", "SeasonRecapKR.dll");
                 string dll = File.Exists(ai) ? ai : File.Exists(basic) ? basic : null;
                 if (dll == null) return Edition.None;
-                try { version = Releases.ParseVersion(FileVersionInfo.GetVersionInfo(dll).FileVersion); } catch (Exception) { }
+                try
+                {
+                    string hot = dll == ai ? HotCoreVersion(Path.GetDirectoryName(ai)) : null;   // hot-v1: the loader's own number is not 야고비's
+                    version = Releases.ParseVersion(hot ?? FileVersionInfo.GetVersionInfo(dll).FileVersion);
+                }
+                catch (Exception) { }
                 return dll == ai ? Edition.Ai : Edition.Basic;
             }
             catch (Exception) { return Edition.None; }
+        }
+
+        /// <summary>hot-v1 (FM 켠 채 업데이트): the loader is installed when core\current.txt exists.</summary>
+        public static bool HasHotLoader(string gameDir)
+        {
+            try { return File.Exists(Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI", "core", "current.txt")); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>hot-v1: the core waiting to be switched in (core\next.txt, not marked bad), else the one running
+        /// (core\current.txt); null without the loader. Same rule as Yagobi.exe's Updater.HotCoreVersion.</summary>
+        public static string HotCoreVersion(string pluginFolder)
+        {
+            try
+            {
+                string core = Path.Combine(pluginFolder, "core");
+                string bad = File.Exists(Path.Combine(core, "bad.txt")) ? File.ReadAllText(Path.Combine(core, "bad.txt")) : "";
+                foreach (string name in new[] { "next.txt", "current.txt" })
+                {
+                    string file = Path.Combine(core, name);
+                    if (!File.Exists(file)) continue;
+                    string dir = File.ReadAllText(file).Trim();
+                    if (dir.Length == 0 || !File.Exists(Path.Combine(core, dir, "YagobiCore.bin"))) continue;
+                    if (name == "next.txt" && Array.Exists(bad.Split('\n'), l => l.Trim() == dir)) continue;
+                    string vf = Path.Combine(core, dir, "version.txt");
+                    return File.Exists(vf) ? File.ReadAllText(vf).Trim() : dir;
+                }
+            }
+            catch (Exception) { }
+            return null;
         }
 
         /// <summary>Other mods in BepInEx\plugins (folders and loose dlls), ours left out.</summary>
