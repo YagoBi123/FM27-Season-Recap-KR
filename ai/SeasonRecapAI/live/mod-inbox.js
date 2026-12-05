@@ -192,7 +192,7 @@
     if (i.response) ans += '<div class="ib-an"><h3><span>보낸 답장</span></h3><div class="ib-rs">' + esc(i.response) + '</div></div>';
     return '<div class="ib-rh"><div class="ib-who"><b>' + esc(i.from || '보낸 사람 없음') + '</b>' + (i.fromTeam ? '<span>' + esc(i.fromTeam) + '</span>' : '') + '<span class="ib-tm">' + esc([i.age, i.time].filter(Boolean).join(' · ')) + '</span><button type="button" class="ib-fm' + (needs(i) && !i.responded ? ' ib-hotbtn' : '') + '" data-ibfm="' + esc(i.id) + '" title="FM 받은 편지함에서 이 메시지를 바로 열어요">' + YFMB + (i.respond && !i.responded ? 'FM에서 답하기' : 'FM에서 열기') + '</button></div>'
       + '<h2>' + esc(i.title || i.task || '소식') + '</h2><div class="ib-tags">' + tags + '</div></div>'
-      + '<div class="ib-rb">' + tip + '<div class="ib-tx">' + esc(i.body || '내용이 없어요.') + '</div>' + ans + '</div>';
+      + '<div class="ib-rb">' + tip + (Y.mods && Y.mods.kit && Y.mods.kit.dealBox && /^(deal|player)$/.test(cat(i).k) ? Y.mods.kit.dealBox(i, S.d) : '') + '<div class="ib-tx">' + esc(i.body || '내용이 없어요.') + '</div>' + ans + '</div>';
   }
 
   function onClick(e) {
