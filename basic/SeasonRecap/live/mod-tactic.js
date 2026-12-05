@@ -283,12 +283,19 @@
   function footSide(pl) { var r = pl && pl.raw || {}, f = String(r.foot || '').toLowerCase(), L = parseFloat(r.footL), R = parseFloat(r.footR);
     if (!isNaN(L) && !isNaN(R) && Math.abs(L - R) >= 6) return L > R ? 'L' : 'R'; return /왼|left/.test(f) && !/양|both|either/.test(f) ? 'L' : /오른|right/.test(f) && !/양|both|either/.test(f) ? 'R' : ''; }
   function footAdj(pl, s) { if (!s || (s.lane !== 'L' && s.lane !== 'R') || !/^(D|WB|DM)$/.test(String(s.id || '').split('_')[0])) return 0; var f = footSide(pl); return f && f !== s.lane ? -6 : 0; }
+  // tl-cur-v1 (PC 12-06 브라이튼 아스널 상담: GK Steele over the No.1 Verbruggen, Kadıoğlu LB / De Cuyper RB, the other way round from FM): FM's
+  // current eleven (d.lineup) is the manager's own pick — a man in it gets a small plus, more on the same side, a minus on the other side.
+  function luMap(d) { if (S.lu && S.lu.d === d) return S.lu.m; var m = {}; try { ((d && d.lineup) || []).forEach(function (x, i) { if (x && x.name && (x.index == null ? i : +x.index) < 11) m[Y.cleanName(x.name)] = String(x.pos || '').toUpperCase(); }); } catch (e) { m = {}; } S.lu = { d: d, m: m }; return m; }
+  function curAdj(d, pl, s) { if (!pl || pl.from !== 'sq' || !s) return 0; var p = luMap(d)[Y.cleanName(pl.name)]; if (p == null) return 0; var row = String(s.id || '').split('_')[0];
+    if (row === 'GK') return p === 'GK' ? 8 : 0; if (p === 'GK') return 0;
+    var side = /^(L|R)(B|WB|M|W|WM|AM)$/.test(p) ? p.charAt(0) : /^(AM|M|D|WB)(L|R)$/.test(p) ? p.slice(-1) : '';
+    if (side && (s.lane === 'L' || s.lane === 'R')) return side === s.lane ? 6 : -4; return 3; }
   function formOfPl(d, pl) { return pl && pl.from === 'sq' ? formMap(d)[Y.cleanName(pl.name)] || null : null; }
   function formTxt(f) { return f && f.n >= 2 ? '최근 ' + f.n + '경기 평점 ' + f.r.toFixed(1) + (f.g ? ' · ' + f.g + '골' : '') : ''; }
   // The best eleven for the tactic from the squad (injured men last), the alternatives and who would make each slot better.
   function evaluate(d, t) {
     fixRoles(t); var P = people(d), sl = slotsOf(t.form), pairs = [];
-    sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) { var fo = formOfPl(d, pl), ft = footAdj(pl, s); pairs.push({ s: s, pl: pl, x: x, fo: fo, ft: ft, v: x.f - (pl.raw.injured || pl.raw.unavailable ? 100 : 0) + (fo ? fo.adj : 0) + ft }); } }); });   // tl-avail-v1: an injured man only when nobody else can stand there
+    sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) { var fo = formOfPl(d, pl), ft = footAdj(pl, s), ca = curAdj(d, pl, s); pairs.push({ s: s, pl: pl, x: x, fo: fo, ft: ft, ca: ca, v: x.f - (pl.raw.injured || pl.raw.unavailable ? 100 : 0) + (fo ? fo.adj : 0) + ft + ca }); } }); });   // tl-avail-v1: an injured man only when nobody else can stand there
     pairs.sort(function (a, b) { return b.v - a.v; });
     var xi = {}, used = {};
     // tl-pin-v1 (PC 12-05: the 비서 wrote "Gray 오른쪽 · Vicente 왼쪽 안으로" while the board drew Gray left, Vicente right): the men the 비서 named
@@ -402,11 +409,12 @@
       '[스타일 키워드 (kw에 이 id만)] ' + KW.map(function (k) { return k.id + '=' + k.n; }).join(', ') + (t.my ? ' · 지금 고른 것: ' + t.my.k.join(', ') : ''),
       '[FM27 자리별로 고를 수 있는 역할 (이것만 쓰기)] ' + Object.keys(SLOT_ROLES).map(function (kd) { return kd + ' ip:' + slotRoles(kd, 'ip').join('/') + ' oop:' + slotRoles(kd, 'oop').join('/'); }).join(' | '),
       '[우리 선수단 (보이는 능력치로 본 최고 역할)]', squad.join('\n'),
+      '[FM 지금 선발 11명 (감독이 고른 자리)] ' + (function () { var m = luMap(d), k = Object.keys(m); return k.length ? k.map(function (n) { return n + ' ' + m[n]; }).join(', ') : '(모름)'; })(),
       '[오늘 FM 날짜] ' + String(d.gameDate || '').slice(0, 10), '[지금 부상자] ' + (E.P.mine.filter(function (pl) { return pl.from === 'sq' && pl.raw && pl.raw.injured; }).map(function (pl) { return pl.name; }).join(', ') || '없음'),
       '[지난 대화 (이번 주)]', s.chat.filter(function (m) { return chatFresh(d, m); }).slice(-6).map(function (m) { return (m.w === 'me' ? '감독: ' : '비서: ') + String(m.t).replace(/<[^>]+>/g, ''); }).join('\n') || '(없음)',
       '[감독의 말]', q].join('\n');
     var task = '너는 감독의 전속 비서야. FM27 전술을 같이 짜고 있어. 감독이 원하는 스타일을 말하면 그 스타일이 먼저야: 선수단과 조금 안 맞아도 감독이 말한 역할·지침은 바꾸지 말고 그대로 넣고, 안 맞는 자리는 text에서 "이 자리엔 이런 선수가 필요해요"로 짧게 짚어. 감독 말에 맞는 [스타일 키워드]를 kw에 넣어 (없으면 빈 배열). 감독의 말에 맞춰 전술을 새로 짜거나 [지금 전술]을 고쳐. 포메이션은 [포메이션과 자리 이름]에 있는 것만, 역할은 [역할 키]의 키만 써. 자리마다 공 있을 때(ip) 역할 하나와 공 없을 때(oop) 역할 하나를 줘(ip 칸엔 ip 역할, oop 칸엔 oop 역할). 선수단 능력치와 최근 폼(최근 경기 평점·골, 친선 포함)을 같이 보고 누가 어디 맞는지 짚어. 최근 폼이 좋은 선수를 선발에서 빼면 왜 뺐는지 한 문장으로 꼭 말해. 숨은 능력치나 지어낸 숫자는 쓰지 마. 부상은 [지금 부상자]만 믿어 (예전 대화에 나온 부상은 이미 나았을 수 있어). 짧고 다정한 존댓말. 포메이션이 그대로면 전술 이름은 바꾸지 말고 [지금 전술] 이름을 그대로 써.'
-      + '\n출력은 아래 모양의 JSON 하나만. 키 이름은 그대로, 값은 한국어로.\n{ "text": "비서의 대답 2~4문장", "form": "포메이션", "style": "스타일 키", "name": "전술 이름 (짧게)", "roles": { "자리 이름(예: D_L)": ["ip 역할 키", "oop 역할 키"] }, "xi": { "자리 이름": "그 자리에 세울 선수 이름 (text에서 말한 자리와 똑같이)" }, "ti": { "ip": [["항목","값"]], "tr": [["항목","값"]], "oop": [["항목","값"]] }, "kw": ["스타일 키워드 id"], "follow": ["이어서 물어볼 짧은 말 2~3개"] }';
+      + ' text에서 선수 이름을 말하면 그 선수는 xi에도 같은 자리로 꼭 넣고, 11자리 xi를 다 채워. GK와 좌우 풀백·윙어는 특별한 이유가 없으면 [FM 지금 선발 11명]의 자리와 같은 쪽으로 세워. 상대 맞춤 추천이 능력치 기준 최고 전술과 다르면 text에 왜 다른지 한 문장 넣어.\n출력은 아래 모양의 JSON 하나만. 키 이름은 그대로, 값은 한국어로.\n{ "text": "비서의 대답 2~4문장", "form": "포메이션", "style": "스타일 키", "name": "전술 이름 (짧게)", "roles": { "자리 이름(예: D_L)": ["ip 역할 키", "oop 역할 키"] }, "xi": { "자리 이름": "그 자리에 세울 선수 이름 (text에서 말한 자리와 똑같이)" }, "ti": { "ip": [["항목","값"]], "tr": [["항목","값"]], "oop": [["항목","값"]] }, "kw": ["스타일 키워드 id"], "follow": ["이어서 물어볼 짧은 말 2~3개"] }';
     A.ask(d, id, task, text, '비서 전술');
     S.pend = id; s.pend = id; delete s.late; save(d, s);
   }
