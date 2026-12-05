@@ -4045,7 +4045,17 @@
       if (z >= 8500) { put(cur, function (v) { return sjSlimV(v, 30); }); sjKeys().forEach(function (k) { if (k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 0, true); }); z = sjSize().kb; }
       sjLog('room ' + z0 + 'KB -> ' + z + 'KB (kept free)'); } catch (e) { } }
   setInterval(sjRoom, 15 * 60000);
-  setTimeout(function () { try { if (isOverlay) return; var z = sjSize(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + z.kb + 'KB · ' + z.top.slice(0, 5).join(', ') }).catch(function () { }); } catch (e) { } }, 4000);
+  setTimeout(function () { try { if (isOverlay) return; var z = sjSize(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + z.kb + 'KB · ' + z.top.slice(0, 5).join(', ') }).catch(function () { }); if (z.kb >= 8000) setTimeout(sjProbe, 20000); } catch (e) { } }, 4000);
+  // storage-probe-v1: when the store is over 8 MB, once per start (20 s after the size line, never in a live match) the events.log gets
+  // what fills it: KB by kind, and for the 4 biggest archives the KB per field, so room can be made without guessing.
+  function sjProbe() { try { var lmP = state.data && state.data.liveMatch && state.data.liveMatch.match; if (isOverlay || lmP && lmP.live) return; var kb = function (n) { return Math.round(n * 2 / 1024); }, pre = {}, big = [];
+      sjKeys().forEach(function (k) { var n = (localStorage.getItem(k) || '').length, p = k.split('.').slice(0, 2).join('.'); pre[p] = (pre[p] || 0) + n; if (/^yagobi\.(matches|cards|scpool)\./.test(k)) big.push([k, n]); });
+      var out = ['kinds ' + Object.keys(pre).sort(function (a, b) { return pre[b] - pre[a]; }).slice(0, 12).map(function (p) { return p + ' ' + kb(pre[p]) + 'KB'; }).join(', ')];
+      big.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4).forEach(function (x) { var S = null, f = {}; try { S = JSON.parse(localStorage.getItem(x[0])); } catch (e) { }
+        var walk = function (L) { (L || []).forEach(function (r) { if (r && typeof r === 'object') Object.keys(r).forEach(function (q) { f[q] = (f[q] || 0) + (JSON.stringify(r[q]) || '').length; }); }); };
+        if (S && Array.isArray(S.list)) { walk(S.list); walk(S.later); } else if (Array.isArray(S)) walk(S); else if (S && typeof S === 'object') Object.keys(S).forEach(function (q) { f[q] = (JSON.stringify(S[q]) || '').length; });
+        out.push(x[0].slice(0, 44) + ' ' + kb(x[1]) + 'KB' + (S && S.list ? ' (list ' + S.list.length + ', later ' + (S.later || []).length + ')' : '') + ': ' + Object.keys(f).sort(function (a, b) { return f[b] - f[a]; }).slice(0, 10).map(function (q) { return q + ' ' + kb(f[q]) + 'KB'; }).join(', ')); });
+      out.forEach(function (t) { sjLog('probe ' + t); }); } catch (e) { } }
   function pctText(p) { return p == null ? '–' : p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '1% 미만' : Math.round(p * 100) + '%'; }
   function bar(p, cls) { return '<div class="bar ' + (cls || '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((p || 0) * 100))) + '%"></i></div>'; }
 
