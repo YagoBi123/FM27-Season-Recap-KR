@@ -68,6 +68,10 @@ namespace YagobiManager.Engine
                 var saved = Save(state.GameDir);
                 Log("되돌리기용 복사본: " + string.Join(", ", saved));
 
+                // PC re-check 12-05: the install job writes its "자동 업데이트 vX" history line before the check, so a failed try
+                // left a second line for vX ('지금 사용 중' twice). Keep the history as it was, to put back with the files.
+                _history = ReadHistory();
+
                 // 1 + 3. the install itself, then the check
                 string error = null;
                 var job = new InstallJob(new InstallOptions
@@ -99,7 +103,7 @@ namespace YagobiManager.Engine
                 string back = Restore(state.GameDir);
                 Reopen();
                 // PC check 12-05: the install itself wrote "자동 업데이트 vX" into history; say that it did not stay.
-                History.Add(new HistoryEntry { When = DateTime.Now, Version = from == "" ? "?" : from, Edition = edition, Action = back == null ? "자동 업데이트 실패 → 되돌림" : "자동 업데이트 실패 (되돌리기 못 함)" });
+                FailedHistory(from, edition, back == null);
                 if (back == null) { Log("예전 버전으로 되돌렸어요 (" + from + ")"); return Write("rolledback", from, to, error, logFile, RolledBack); }
                 Log("[되돌리기 실패] " + back);
                 return Write("broken", from, to, error + " / 되돌리기: " + back, logFile, Broken);
@@ -108,14 +112,47 @@ namespace YagobiManager.Engine
             {
                 Log("[오류] " + e);
                 string back = Directory.Exists(Snapshot) ? Restore(state.GameDir) : null;
+                if (_history != null) { try { FailedHistory(from, state.Edition == Edition.Ai ? Edition.Ai : Edition.Basic, back == null); } catch (Exception) { } }
                 Reopen();
                 return Write(back == null ? "rolledback" : "broken", from, to, e.Message, logFile, back == null ? RolledBack : Broken);
             }
             finally
             {
+                _history = null;
                 try { _log?.Dispose(); } catch (Exception) { }
                 _log = null;
             }
+        }
+
+        private static byte[] _history;   // history.txt as it was before the install job (empty array: there was none)
+
+        private static byte[] ReadHistory()
+        {
+            try { return File.Exists(History.FilePath) ? File.ReadAllBytes(History.FilePath) : new byte[0]; } catch (Exception) { return null; }
+        }
+
+        /// <summary>A failed try: history goes back to how it was (no line for the version that did not stay), plus one line
+        /// that says what happened. That line keeps the setup copy of the version now in use when there is one, so the
+        /// 설치 기록 offers "이 버전으로 되돌리기" for it later.</summary>
+        private static void FailedHistory(string from, Edition edition, bool putBack)
+        {
+            try
+            {
+                if (_history != null)
+                {
+                    if (_history.Length == 0) Shell.TryDelete(History.FilePath);
+                    else File.WriteAllBytes(History.FilePath, _history);
+                }
+            }
+            catch (Exception e) { Log("기록 되돌리기 실패: " + e.Message); }
+            string copy = from == "" ? null : Path.Combine(History.Folder, "versions", "Yagobi-Setup-v" + from + ".exe");
+            History.Add(new HistoryEntry
+            {
+                When = DateTime.Now, Version = from == "" ? "?" : from, Edition = edition,
+                Action = putBack ? "자동 업데이트 실패 → 되돌림" : "자동 업데이트 실패 (되돌리기 못 함)",
+                SetupCopy = copy != null && File.Exists(copy) ? copy : null,
+            });
+            _history = null;
         }
 
         /// <summary>The mod's DLL is where FM loads it and, when its version can be read, it is the one this program carries.</summary>
