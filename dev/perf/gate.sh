@@ -59,6 +59,12 @@ for r in $(seq 1 "$ROUNDS"); do
   echo "   측정 $r/$ROUNDS: $HL"; : > "$W/run-head/applog.txt"; GATE_LS="$HLS" LIVE_DIR="$W/head" node "$P/measure.js" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.r$r.json" "$SECS"
 done
 echo "3) 비교"
-set +e; python3 "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?; set -e
+set +e; python3 "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?
+# 4) 포메이션 그림 점검 (jacob 12-05 "포메이션 관련은 항상 더블체크"): 새 버전 서버로 dev/checks/formations.py --quick
+echo "4) 포메이션 그림 점검 (새 버전)"
+V6="$V6" LITE="$LITE" python3 "$R/dev/checks/formations.py" --quick --jobs 3 --url "http://127.0.0.1:27182/" --out "$OUTD/formations" | tail -12; FRC=${PIPESTATUS[0]}
+{ echo; echo "## 포메이션 그림 점검: $([ "$FRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/formations/report.md")"; } >> "$OUTD/report.md"
+[ "$FRC" = 0 ] || RC=1
+set -e
 rm -rf "$W"
 exit $RC
