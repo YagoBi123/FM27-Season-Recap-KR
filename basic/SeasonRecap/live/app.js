@@ -8698,7 +8698,7 @@
   // plus-v1 (6.0.3) 💹 몸값 기록: once per game month, each player's FM value range (middle) → careerKey 'valhist' (12 months).
   // The in-memory month check comes first, so the 1-second live updates never read the store.
   function valTick(d) {
-    var m = String(d.gameDate || '').slice(0, 7), sq = d.squad || []; if (!/^\d{4}-\d{2}$/.test(m) || !sq.length || isMini) return;
+    var m = String(d.gameDate || '').slice(0, 7), sq = d.squad || []; if (!/^\d{4}-\d{2}$/.test(m) || !sq.length || isMini || isOverlay || matchOnNow()) return;   // never in a match, the mini window or the overlay: once a month between matches is enough
     var ck = (d.career || d.club || '') + '|' + m; if (state.valM === ck) return; state.valM = ck;
     var k = careerKey(d, 'valhist'), H = loadJson(k, {}) || {}; if (H[m]) return;
     var o = {}, unit = ''; sq.forEach(function (p) { if (p.loanedIn) return; var a = parseMoney(p.valueMin), b = parseMoney(p.valueMax); if (!(a > 0) && !(b > 0)) { if (+p.valueRaw > 0 && (!unit || unit === 'raw')) { o[cleanName(p.name)] = Math.round(+p.valueRaw); unit = 'raw'; } return; } if (unit === 'raw') return; o[cleanName(p.name)] = Math.round(((a || b) + (b || a)) / 2); if (!unit) unit = (String(p.valueMax || p.valueMin || '').match(/[£€$₩]|억|만|원/) || [''])[0] || '£'; });
