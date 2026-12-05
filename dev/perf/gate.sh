@@ -6,7 +6,7 @@
 # 결과: <out>/report.md (통과/실패 표), result.json. 실패면 exit 1.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; P="$R/dev/perf"
-ROUNDS=2; SECS=30; OUTD=""; POS=(); V6=""; LITE=""; NOSPLIT=""
+ROUNDS=2; SECS=30; OUTD=""; POS=(); V6=""; LITE=""; NOSPLIT=""; MIGONLY=""
 while [ $# -gt 0 ]; do case "$1" in
   --quick) ROUNDS=2; SECS=12 ;;
   --rounds) ROUNDS="$2"; shift ;;
@@ -15,6 +15,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --v6) V6=1 ;;                 # 새 버전 쪽: 야고비 6 켜고(+ 6 미리보기 안내 끔) dev/v6/split.js 로 나눈 빌드로 잰다
   --lite) V6=1; LITE=1 ;;
   --nosplit) NOSPLIT=1 ;;       # --v6 와 같이: 나누지 않은 빌드로
+  --mig-only) MIGONLY=1 ;;      # --v6 와 같이: 무게 측정 없이 기록 이사 점검만 (약 10분)
   *) POS+=("$1") ;;
 esac; shift; done
 BASE="${POS[0]:-$(cat "$R/release-notes/latest.txt" 2>/dev/null | tr -d '[:space:]')}"; HEAD="${POS[1]:-WORKTREE}"
@@ -44,6 +45,19 @@ if [ -n "$V6" ]; then
 fi
 echo "기준: $BL ($(du -sk "$W/base" | cut -f1) KB) · 새 버전: $HL ($(du -sk "$W/head" | cut -f1) KB) · 반복 $ROUNDS · ${SECS}s → $OUTD"
 
+# 5) v5 → v6 기록 이사 점검 (--v6 만, jacob 12-05 "v6 넘어갈 때 기록 안전"): 같은 브라우저 프로필에서 기준 빌드 → 새 빌드 → 예전 메뉴로 →
+#    기준 빌드로 되돌리기 → 새 빌드 다시. 실제 PC 모양 저장소(익명)는 프로젝트 폴더에 있을 때만 쓰고, 없으면 기준 빌드가 만든 합성 저장소로.
+#    dev/checks/migrate/README.md. NOMIG=1 이면 건너뜀.
+mig() {
+  echo "5) v5 → v6 기록 이사 점검 (기준 $BL → 새 $HL)"
+  local FX="${MIG_FIXTURE:-/mnt/project-files/yagobi/migrate/fixtures}" MA=() MRC
+  [ -f "$FX/v5-store.json.gz" ] && MA=(--store "$FX/v5-store.json.gz" --live "$FX/live.json")
+  node "$R/dev/checks/migrate/mig_test.js" "$W/base" "$W/head" "$OUTD/migrate" "${MA[@]}" | tail -4; MRC=${PIPESTATUS[0]}
+  { echo; echo "## v5 → v6 기록 이사 점검: $([ "$MRC" = 0 ] && echo '✅' || echo "❌ $OUTD/migrate/report.md")"; } >> "$OUTD/report.md"
+  [ "$MRC" = 0 ] || RC=1
+}
+if [ -n "$MIGONLY" ]; then RC=0; : > "$OUTD/report.md"; set +e; mig; rm -rf "$W"; cat "$OUTD/report.md"; exit $RC; fi
+
 PIDS=()
 cleanup() { for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
@@ -65,6 +79,7 @@ echo "4) 포메이션 그림 점검 (새 버전)"
 V6="$V6" LITE="$LITE" python3 "$R/dev/checks/formations.py" --quick --jobs 3 --url "http://127.0.0.1:27182/" --out "$OUTD/formations" | tail -12; FRC=${PIPESTATUS[0]}
 { echo; echo "## 포메이션 그림 점검: $([ "$FRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/formations/report.md")"; } >> "$OUTD/report.md"
 [ "$FRC" = 0 ] || RC=1
+[ -n "$V6" ] && [ -z "${NOMIG:-}" ] && mig
 set -e
 rm -rf "$W"
 exit $RC
