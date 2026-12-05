@@ -192,6 +192,7 @@
   // ── sending ──
   function send(pairs) {
     if (S.sending || !pairs.length) return;
+    try { if (String(Y.state.data.liveMatch.match.playing) === 'False') { S.last = { ok: false, text: 'FM이 멈춰 있어요 · 경기를 재개한 뒤 눌러 주세요 (멈춘 FM에 교체를 보내면 FM이 「변경사항 적용」에서 기다려요)' }; redraw(); return; } } catch (e) { }   // qa523e-v1
     S.sending = true; S.last = null; redraw();
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs.map(function (x) { return { out: x.out, in: x.in }; }) }) })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
@@ -352,5 +353,5 @@
     try { subMarks(); } catch (e) { }
   })();
 
-  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
+  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
 })();
