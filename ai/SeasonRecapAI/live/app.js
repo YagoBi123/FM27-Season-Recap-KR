@@ -4787,6 +4787,7 @@
   function intakeKey(d) { return 'yagobi.intakeShown.' + (d.career || d.club || '') + '|' + (d.season || ''); }
   function checkIntake(d, quiet) {
     var list = intakeNew(d); if (list.length < 3) return;
+    if (!quiet && matchOnNow()) return;   // intake-wait-v1 (PC 5.25.2: Class of 2028 covered the match at kickoff): the big show waits for the final whistle
     var seen = null; try { seen = localStorage.getItem(intakeKey(d)); } catch (e) { }
     if (seen) return;
     try { localStorage.setItem(intakeKey(d), '1'); } catch (e) { }
@@ -11648,7 +11649,11 @@
   }
   (function () {
     var tip = null, cur = null;
-    var hide = function () { if (tip) tip.style.display = 'none'; cur = null; };
+    var hide = function () { if (tip) tip.style.display = 'none'; cur = null; if (tipT) { clearInterval(tipT); tipT = 0; } }, tipT = 0;
+    // tip-gone-v1 (PC 5.25.2: '64′ 상대 큰 기회' stayed after leaving the match screen, '눌러서 예측 보기' over the FM-closed box): while a tip
+    // shows, it goes when its element is gone, hidden or covered (a pop-up opened under a still mouse fires no mouseover)
+    var still = function () { try { if (!cur || !cur.isConnected || document.hidden) return hide(); var r = cur.getBoundingClientRect(); if (!r.width && !r.height) return hide();
+      var at = document.elementFromPoint(Math.min(window.innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(window.innerHeight - 1, Math.max(0, r.top + Math.min(r.height / 2, 12)))); if (at && at !== cur && !cur.contains(at) && !(tip && tip.contains(at))) hide(); } catch (e) { hide(); } };
     var place = function (t) {
       var r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
       var x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = r.bottom + 8; if (y + h > window.innerHeight - 8) y = r.top - h - 8;
@@ -11667,8 +11672,9 @@
       html = t.getAttribute('data-ftip') || tipFromText(t.getAttribute('data-ytt'));
       if (!html) { hide(); return; }
       if (!tip) { tip = document.createElement('div'); tip.id = 'ftip'; document.body.appendChild(tip); }
-      if (cur !== t) { tip.innerHTML = html; tip.style.display = 'block'; cur = t; place(t); }
+      if (cur !== t) { tip.innerHTML = html; tip.style.display = 'block'; cur = t; place(t); if (!tipT) tipT = setInterval(still, 700); }
     });
+    window.addEventListener('yagobi:view', hide); window.addEventListener('blur', hide); document.addEventListener('visibilitychange', hide);
     document.addEventListener('mousedown', hide, true);
     window.addEventListener('scroll', hide, true);
   })();
