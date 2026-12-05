@@ -242,7 +242,7 @@
   function row(m) {
     var k = KIND[m.kind] || ['💾', m.kind];
     return '<li class="bka-row" data-id="' + esc(m.id) + '"><span class="bka-k k-' + esc(m.kind) + '" title="' + esc(k[1]) + '">' + k[0] + '</span>'
-      + '<span class="bka-t"><b>' + esc(m.label || k[1]) + '</b><em>' + when(m.at) + ' · 기록 ' + m.n + '개 · ' + kbText(m.kb) + '</em></span>'
+      + '<span class="bka-t"><b>' + esc(m.label || k[1]) + '</b><em>' + when(m.at) + ' · 이 세이브 기록 ' + m.n + '개 · ' + kbText(m.kb) + '</em></span>'
       + '<button type="button" class="bka-b" data-bk="file" title="이 백업을 .json 파일로 내려받아요">⬇︎</button>'
       + '<button type="button" class="bka-b go" data-bk="restore">되살리기</button></li>';
   }
@@ -269,7 +269,7 @@
       var act = b.getAttribute('data-bk'), r = b.closest('.bka-row'), id = r && r.getAttribute('data-id');
       if (act === 'file') return saveFile(id, out);
       if (act === 'folder') { try { window.chrome.webview.postMessage('bk:open'); } catch (x) { } return; }
-      if (act === 'now') { b.disabled = true; snap(Y.data(), 'manual', '직접 백업 · ' + (Y.data().season || ''), function (m) { b.disabled = false; out.className = 'diag-out ' + (m ? 'ok' : 'bad'); out.textContent = m ? '✅ 지금 기록 ' + m.n + '개를 백업했어요.' : '백업하지 못했어요.'; section(box); var o2 = box.querySelector('#bkaOut'); if (o2) { o2.className = out.className; o2.textContent = out.textContent; } }); return; }
+      if (act === 'now') { b.disabled = true; snap(Y.data(), 'manual', '직접 백업 · ' + (Y.data().season || ''), function (m) { b.disabled = false; out.className = 'diag-out ' + (m ? 'ok' : 'bad'); out.textContent = m ? '✅ 이 세이브 기록 ' + m.n + '개를 백업했어요.' : '백업하지 못했어요.'; section(box); var o2 = box.querySelector('#bkaOut'); if (o2) { o2.className = out.className; o2.textContent = out.textContent; } }); return; }
       if (act === 'forget') { if (arm !== b) { arm = b; b.textContent = '한 번 더 누르면 정리'; setTimeout(function () { if (arm === b) { arm = null; b.textContent = '🧹 다른 세이브 정리'; } }, 4000); return; } arm = null; b.disabled = true; forget(b.getAttribute('data-c'), out); setTimeout(function () { section(box); }, 400); return; }
       if (act === 'restore') {
         if (arm !== b) { arm = b; b.textContent = '한 번 더 누르기'; b.classList.add('arm'); out.className = 'diag-out'; out.textContent = '↩️ 지금 기록은 "되살리기 직전"으로 따로 남아요. 한 번 더 누르면 되살려요.'; setTimeout(function () { if (arm === b) { arm = null; b.textContent = '되살리기'; b.classList.remove('arm'); } }, 4000); return; }

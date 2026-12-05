@@ -327,7 +327,7 @@ namespace SeasonReview
             var fresh = _report.Where(i => i.Stop).ToList();
             bool step = _order.Mode == ContinueWrite.Mode.Step;
             if (step) { End("done", null, null); return; }
-            if (fresh.Count > 0) { End("stopped", "확인할 소식", fresh[0].Why); return; }
+            if (fresh.Count > 0 && !_order.Quiet) { End("stopped", "확인할 소식", fresh[0].Why); return; } // run-quiet-v1: kept in the report, no stop
             if (Blocked(out string why)) { End("stopped", why, null); return; }
             if (TodayReached()) { End("arrived", null, null); return; }
             if (_noProgress >= 2) { End("stopped", "FM이 진행하지 않아요", null); return; }
