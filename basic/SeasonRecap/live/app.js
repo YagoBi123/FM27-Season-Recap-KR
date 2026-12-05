@@ -16809,6 +16809,9 @@
           if (c) used0[c.name] = 1; return c ? lastName(cleanName(p.name)) + ' → ' + lastName(cleanName(c.name)) : ''; }).filter(Boolean);
         var nB0 = who0.length - xiInj.length;
         bad0 = ' 🩹 부상자 ' + who0.length + '명이 명단에 있어요' + (xiInj.length ? ' (선발 ' + xiInj.length + (nB0 ? ' · 교체 ' + nB0 : '') + ')' : ' (교체 명단)') + ': ' + esc(who0.join(', ')) + '. FM에서 먼저 빼 주세요, 그대로면 FM이 킥오프를 막아요. 교체 명단 아래쪽(확장 교체)도 확인해요.' + (alt0.length ? ' 같은 자리 대신: ' + esc(alt0.join(', ')) + '.' : ''); } } catch (e) { }
+    // reg-uefa-v1 (브라이튼 8/20 UECL: players not registered for this competition sat on the bench; FM has no per-player registration
+    // data for 야고비, so on a European night the FM path is named once)
+    try { if (/챔피언스\s*리그|유로파|컨퍼런스|champions league|europa|conference/i.test(m.comp || '')) bad0 += ' 🇪🇺 이 대회에 등록 안 된 선수가 명단에 있으면 FM이 막아요. FM \'빠른 선발 > 초기화 > 출전 불가 삭제\'로 정리해요.'; } catch (e) { }
     return bad0;
   }
   function mcInsight(m, mineHome) {
