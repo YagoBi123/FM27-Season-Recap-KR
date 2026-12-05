@@ -163,8 +163,31 @@ function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder
     $exe = Join-Path $target 'Yagobi.exe'
     Set-Content -LiteralPath (Join-Path $target 'Yagobi.ini') -Value ("Port=" + (Get-LivePort $Folder)) -Encoding ASCII
     New-YagobiShortcuts $exe
+    Register-ZipUninstall $target $Folder
     if ($running -gt 0) { Start-Outside $exe $target }
     return $true
+}
+
+# zip-uninstall-v1 (12-05 FM코리아 "Yagobi 안보이네요"): a ZIP install was missing from Windows 설정 → 앱, so it could
+# only be removed by hand. Lists it there with uninstall.ps1 (the same two choices as 야고비 설치·관리). When 야고비
+# 설치·관리 has its own entry, that one stays.
+function Register-ZipUninstall([string] $Target, [string] $Folder) {
+    if ($FromSetup) { return }
+    $script = Join-Path $PSScriptRoot 'uninstall.ps1'
+    if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { return }
+    try {
+        Copy-Item -LiteralPath $script -Destination (Join-Path $Target 'uninstall.ps1') -Force
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Yagobi'
+        $old = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if ($old -and $old.UninstallString -and $old.UninstallString -notmatch 'uninstall\.ps1') { return }
+        $run = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Target 'uninstall.ps1') + '" -GameDir "' + $Folder + '"'
+        [void] (New-Item -Path $key -Force)
+        foreach ($pair in @(@('DisplayName', 'Yagobi · 야고비 (FM27)'), @('Publisher', 'YagoBi123 (무료 팬 프로젝트)'), @('DisplayIcon', (Join-Path $Target 'Yagobi.exe')),
+                            @('InstallLocation', $Target), @('UninstallString', $run), @('QuietUninstallString', $run + ' -Quiet'))) {
+            Set-ItemProperty -LiteralPath $key -Name $pair[0] -Value $pair[1]
+        }
+        Set-ItemProperty -LiteralPath $key -Name 'NoRepair' -Value 1 -Type DWord
+    } catch { }
 }
 
 function Save-GameFolder([string] $Cache, [string] $Folder) {
