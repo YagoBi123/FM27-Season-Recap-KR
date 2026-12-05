@@ -4042,7 +4042,7 @@
   function sjRoom() { try { if (isOverlay || !state.data) return; var lmR = state.data.liveMatch && state.data.liveMatch.match; if (lmR && lmR.live) return;   // never during a match (fps)
       var z = sjSize().kb; if (z < 8000) return; var cur = careerKey(state.data, 'matches'), z0 = z, put = function (k, f) { try { var c0 = localStorage.getItem(k), c1 = c0 && f(c0); if (c1 && c1 !== c0) localStorage.setItem(k, c1); } catch (e) { } };
       put(cur, function (v) { return sjSlimOpp(v, 20); }); z = sjSize().kb;   // park-v1: only this save; other saves go to the save warehouse whole (pkTick below), not trimmed
-      try { PK.at = 0; PK.t0 = 0; pkTick(state.data); } catch (e) { }
+      try { PK.at = 0; PK.t0 = 0; if (PK.chk) pkTick(state.data); } catch (e) { }
       if (z >= 8500) { put(cur, function (v) { return sjSlimV(v, 30); }); z = sjSize().kb; }
       sjLog('room ' + z0 + 'KB -> ' + z + 'KB (kept free)'); } catch (e) { } }
   setInterval(sjRoom, 15 * 60000);
@@ -4181,7 +4181,7 @@
   }
   // other saves' keys still in localStorage → park them: 90 s after start, then every 10 min; never during a match
   function pkTick(d) {
-    if (isOverlay || isMini || !d || !d.career || matchOnNow()) return;
+    if (isOverlay || isMini || !d || !d.career || matchOnNow() || PK.off || !PK.chk) return;
     var now = Date.now(); if (now - PK.t0 < 90000 || now - PK.at < 600000) return; PK.at = now;
     var cur = String(d.career), any = false;
     try { for (var i = 0; i < localStorage.length && !any; i++) { var k = localStorage.key(i); if (k && (k.indexOf('yagobi.matches.') === 0 || k.indexOf('yagobi.cards.') === 0)) { var id = k.slice(k.indexOf('.', 7) + 1); if (id !== cur && id.indexOf('|') > 0) any = true; } } } catch (e) { }
@@ -4189,6 +4189,11 @@
     var go = function () { if (matchOnNow()) { PK.at = 0; return; } loadMod('park', function () { var m = window.YG.mods.park; if (m) m.park(state.data || d); }); };
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 10000 }); else go();
   }
+  // unpark switch (PC test kits and rollbacks): a file 'mod-unpark.js' with the word 'unpark' in the live folder (the server only
+  // serves mod-*.js from there; it is never shipped) → nothing is parked, and every parked save and season goes back to
+  // localStorage at start, without loading any FM save. Parking waits until this check has answered (PK.chk).
+  if (!isOverlay && !isMini) setTimeout(function () { try { fetch('/mod-unpark.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }).then(function (t) { PK.chk = true; if (!/unpark/i.test(String(t || ''))) return; PK.off = true; sjLog('park: mod-unpark.js found, parking off');
+    if (Object.keys(pkIdx()).length) loadMod('park', function () { var m = window.YG.mods.park; if (m) m.restoreAll(); }); }).catch(function () { }); } catch (e) { } }, 3000);
   if (!isOverlay && !isMini) { setTimeout(function () { try { pkTick(state.data); } catch (e) { } }, 95000); setInterval(function () { try { pkTick(state.data); } catch (e) { } }, 610000); }   // also when FM's data does not move
   // bk-auto-v1 (jacob 2026-12-04): a snapshot of each save when it is first seen and at every new season (mod-backup.js).
   // Here only the cheap check: the module loads when this save's season is not the one last backed up.
@@ -19757,7 +19762,7 @@
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacMatches = function (d) { try { return mcStore(d).list.filter(function (r) { return r && r.date && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); }).slice(-60).map(function (r) { var mh = mnMineHome(d, r); return { date: r.date, gf: +(mh ? r.hs : r['as']) || 0, ga: +(mh ? r['as'] : r.hs) || 0, xi: ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return cleanName(m && m.name || ''); }).filter(Boolean) }; }).filter(function (x) { return x.xi.length >= 9; }); } catch (e) { return []; } }; // 🤝 호흡 짝꿍 (mod-tactic.js)
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
-  window.YG.store = { pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
+  window.YG.store = { pkOff: function () { return !!PK.off; }, pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween;   // qol-v1: 오늘 한 판 · 내 카드
   window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.data = function () { return state.data; }; // v5.22: the AI 설정 window lists the squad for player notes

@@ -97,6 +97,7 @@
   }
   function parkAll(d, cb, but) {
     var cur = String(d && d.career || ''), club = String(d && d.club || '');
+    if (ST.pkOff && ST.pkOff()) return cb && cb(0);   // mod-unpark.js: nothing is parked
     if (P.busy) return cb && cb(0); P.busy = true;
     var list = others(cur, club).filter(function (id) { return id !== but; }), t0 = Date.now(), z0 = ST.sjSize().kb, n = 0, i = 0;
     var fin = function () { P.busy = false; if (n) log('parked ' + n + ' keys (' + list.length + ' saves, ' + sl.length + ' old seasons), ' + z0 + 'KB -> ' + ST.sjSize().kb + 'KB in ' + (Date.now() - t0) + 'ms'); if (cb) cb(n); };
@@ -140,6 +141,15 @@
   // the old seasons of one save (for its per-save snapshot): { key: value }
   function seasonsOf(career, cb) { var ids = Object.keys(idx()).filter(function (k) { return k.indexOf(career + SEP) === 0; }), out = {}, i = 0;
     var next = function () { if (i >= ids.length) return cb(out); dbGet(ids[i++], function (r) { if (r && r.items) Object.keys(r.items).forEach(function (k) { if (!(k in out)) out[k] = r.items[k]; }); next(); }); }; next(); }
+  // unpark (rollback / PC test kit): every parked save and season back onto the desk, smallest first; what does not fit stays
+  function restoreAll(cb) {
+    var I = idx(), ids = Object.keys(I).sort(function (a, b) { return (I[a].kb || 0) - (I[b].kb || 0); }), i = 0, ok = 0, left = [], t0 = Date.now();
+    var next = function () {
+      if (i >= ids.length) { log('unpark: ' + ok + ' back, ' + left.length + ' stay' + (left.length ? ' (' + left.map(function (x) { return x.replace(SEP, ' · ').slice(0, 30); }).join(', ') + ')' : '') + ', ' + ST.sjSize().kb + 'KB in ' + (Date.now() - t0) + 'ms'); if (cb) cb(ok, left); return; }
+      var id = ids[i++]; putBack(id, function (r) { if (r) ok++; else left.push(id); next(); });
+    };
+    next();
+  }
   // 💾 백업 file: every parked save goes in too
   function exportAll(cb) { dbAll(function (rows) { var o = {}; rows.forEach(function (r) { if (r[1] && r[1].items) o[r[0]] = r[1]; }); cb(o); }); }
   // 💾 백업 file restore: parked saves of the file go straight to the db (merged, the file wins), never onto the desk
@@ -168,5 +178,5 @@
   // a per-save snapshot of a parked save is being restored: the snapshot replaces it, so the parked copy goes
   function forget(id, cb) { dbDel(id, function () { var I = idx(); delete I[id]; setIdx(I); if (cb) cb(); }); }
 
-  window.YG.mods.park = { park: parkAll, restore: restore, exportAll: exportAll, importAll: importAll, forget: forget, split: split, seasonsOf: seasonsOf, _old: oldSeasons, _others: others, _keysOf: keysOf };
+  window.YG.mods.park = { park: parkAll, restore: restore, exportAll: exportAll, importAll: importAll, forget: forget, split: split, restoreAll: restoreAll, seasonsOf: seasonsOf, _old: oldSeasons, _others: others, _keysOf: keysOf };
 })();
