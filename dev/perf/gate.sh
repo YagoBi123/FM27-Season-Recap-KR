@@ -53,7 +53,8 @@ mig() {
   local FX="${MIG_FIXTURE:-/mnt/project-files/yagobi/migrate/fixtures}" MA=() MRC
   [ -f "$FX/v5-store.json.gz" ] && MA=(--store "$FX/v5-store.json.gz" --live "$FX/live.json")
   node "$R/dev/checks/migrate/mig_test.js" "$W/base" "$W/head" "$OUTD/migrate" "${MA[@]}" | tail -4; MRC=${PIPESTATUS[0]}
-  { echo; echo "## v5 → v6 기록 이사 점검: $([ "$MRC" = 0 ] && echo '✅' || echo "❌ $OUTD/migrate/report.md")"; } >> "$OUTD/report.md"
+  node "$R/dev/checks/migrate/pkid_test.js" "$W/head" 27199 | tail -1 | tee "$OUTD/migrate/pkid.txt"; [ "${PIPESTATUS[0]}" = 0 ] || MRC=1   # pk-id-v1: 창고에 들어간 다른 클럽 새 커리어
+  { echo; echo "## v5 → v6 기록 이사 점검: $([ "$MRC" = 0 ] && echo '✅' || echo "❌ $OUTD/migrate/report.md")"; echo "- $(cat "$OUTD/migrate/pkid.txt" 2>/dev/null)"; } >> "$OUTD/report.md"
   [ "$MRC" = 0 ] || RC=1
 }
 if [ -n "$MIGONLY" ]; then RC=0; : > "$OUTD/report.md"; set +e; mig; rm -rf "$W"; cat "$OUTD/report.md"; exit $RC; fi
