@@ -118,6 +118,7 @@
   /* xf-deal-v1 (브라이튼 테스트: 야고비 stopped at the value range, the bid itself was guesswork in FM): for a man in 협상 중, an opening
      offer and a ceiling from FM's own shown value range, contract length and age. Advice only; nothing is sent to FM. */
   function deal(pl) {
+    if ((Y.held && Y.held('xf-deal'))) return '';
     var r = pl.raw || {}, P = Y.parseMoney, F = Y.moneyShown; if (!P || !F) return '';
     var lo = P(r.valueMin), hi = P(r.valueMax); if (lo == null) lo = hi; if (hi == null) hi = lo; if (!(lo > 0)) return '';
     var mo = pl.months; if (mo != null && mo <= 0) return '<em class="xf-deal">🤝 계약이 끝난 선수<small>이적료 없이 계약 조건만 맞추면 돼요</small></em>';

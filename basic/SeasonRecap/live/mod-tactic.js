@@ -362,7 +362,7 @@
     if ((t.st === 'counter' || t.st === 'block') && fp != null) out.push(fp < 12.5 ? ['warn', '역습 속도가 느려요', '공격진 속도 평균 ' + fp.toFixed(1) + '. 공 뺏었을 때 "역습" 대신 "정비"가 나을 수 있어요.'] : ['good', '역습 속도 충분', '공격진 속도 평균 ' + fp.toFixed(1) + '.']);
     // bus-v1 (FMAX 매치엔진 실측 14,460판, jacob 12-05 "이것들도 고려해바"): sitting deep was the worst choice even for the weaker side;
     // the weak side's best were set-ups that keep three defenders back while attacking.
-    if (t.st === 'block') out.push(['warn', '내려앉기는 약팀에게도 손해가 커요', '실측 연구에서 약팀이 내려앉을 때 승점이 가장 낮았어요. 중간 블록에 공격 때도 수비 3명을 남기는 쪽이 나았어요.']);
+    if (t.st === 'block' && !(Y.held && Y.held('bus-v1'))) out.push(['warn', '내려앉기는 약팀에게도 손해가 커요', '실측 연구에서 약팀이 내려앉을 때 승점이 가장 낮았어요. 중간 블록에 공격 때도 수비 3명을 남기는 쪽이 나았어요.']);
     // Shape: two attacking full-backs with no one screening behind them.
     var att = R.filter(function (r) { return (r.s.k === 'FB' || r.s.k === 'WB') && /n_awb|n_wbip|n_plwb|n_ocb/.test(r.r.ip); }).length;
     var scr = R.some(function (r) { return /n_sdm|n_scm|n_ddm|n_hb|n_dm$|n_ifb|n_invfb|n_iwb/.test(r.r.oop + ' ' + r.r.ip); });
@@ -1262,7 +1262,7 @@
     }).join('') + '</div>';
   }
   function kwPanel(t) {
-    if (!S.kwOpen) return '';
+    if (!S.kwOpen || (Y.held && Y.held('my-style'))) return '';
     var sel = S.kw || [], st = kwStyle(sel, t.st);
     return '<div class="tl-kw"><div class="tl-kw-h"><b>🎨 내 스타일로 만들기</b><small>원하는 것만 누르세요. 고른 스타일은 그대로 지키고, 선수단과 안 맞는 곳은 조언으로만 알려 드려요.</small><button type="button" class="tl-x" data-tlkwopen="0" title="닫기">✕</button></div>'
       + '<div class="tl-kw-g">' + KW_G.map(function (g) { return '<div><small>' + g[1] + '</small><div class="tl-kw-c">' + KW.filter(function (k) { return k.g === g[0]; }).map(function (k) { var on = sel.indexOf(k.id) >= 0; return '<button type="button" data-tlkw="' + k.id + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(k.n) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>'
@@ -1359,7 +1359,7 @@
         + '<label><small>내 전술</small><select data-tlpick="mine"><option value="">— 불러오기 —</option><option value="preset|a">① 4-2-3-1 (감독님 전술)</option><option value="preset|b">② 4-3-3 (감독님 전술)</option>' + s.saved.map(function (x, i) { return '<option value="load|' + i + '">' + esc(x.name) + '</option>'; }).join('') + '</select></label>'
         + '<label><small>포메이션</small><select data-tlpick="form">' + Object.keys(FORMS).map(function (f) { return '<option value="' + f + '"' + (t.form === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>'
         + '<label><small>스타일</small><select data-tlpick="st">' + (t.plan ? '<option value="" selected>' + esc(t.name) + '</option>' : '') + STYLE_ORDER.map(function (k) { return '<option value="' + k + '"' + (t.st === k && !t.plan ? ' selected' : '') + '>' + STYLES[k].ic + ' ' + STYLES[k].n + '</option>'; }).join('') + '</select></label>'
-        + '<button type="button" class="tl-mybtn' + (S.kwOpen ? ' on' : '') + '" data-tlkwopen="' + (S.kwOpen ? 0 : 1) + '">🎨 ' + (t.my ? '내 키워드 고치기' : '내 스타일로 만들기') + '</button>'
+        + ((Y.held && Y.held('my-style')) ? '' : '<button type="button" class="tl-mybtn' + (S.kwOpen ? ' on' : '') + '" data-tlkwopen="' + (S.kwOpen ? 0 : 1) + '">🎨 ' + (t.my ? '내 키워드 고치기' : '내 스타일로 만들기') + '</button>')
         + (t.my ? '<span class="tl-ok2">🎨 내 스타일 우선 · 키워드 ' + t.my.k.length + '개</span>' : REC0 && (REC0.form !== t.form || REC0.st !== t.st) ? '<button type="button" class="tl-magic" data-tlrec="' + REC0.form + '|' + REC0.st + '" title="우리 선수 능력치로 66개 조합을 맞춰 본 1위">🪄 비서 추천대로 <b>' + REC0.form + ' ' + esc(STYLES[REC0.st].n) + '</b></button>' : '<span class="tl-ok2">✓ 우리 스쿼드에 가장 잘 맞는 조합이에요</span>')
       + (CF.cmp && cmpList(s, t).length ? '<button type="button" class="ghost sm tl-cmpb" data-tlcmp="1">🆚 다른 전술과 비교</button>' : '')
       + '</div><p class="tl-stsum">사고방식 <b>' + esc(t.mind || ST.mind) + '</b> · ' + (t.my ? t.my.k.map(function (id) { return KWI[id] ? KWI[id].n : id; }) : ST.chips).map(function (c) { return esc(c); }).join(' · ') + '</p></div>'

@@ -54,7 +54,7 @@
       });
     } catch (e) { }
     /* cal-fr-v1 (브라이튼 7/30: the July calendar had 1 of 3 friendlies): the month grid also shows FM's friendlies (played + to come) */
-    if (wantFr) (d.friendlies || []).forEach(function (g) { add({ d: day(g.date), c: g.comp || '친선 경기', o: g.opp, h: !!g.home, l: false, r: g.res || '', gf: g.gf, ga: g.ga, fr: 1 }); });
+    if (wantFr && !(Y.held && Y.held('cal-fr'))) (d.friendlies || []).forEach(function (g) { add({ d: day(g.date), c: g.comp || '친선 경기', o: g.opp, h: !!g.home, l: false, r: g.res || '', gf: g.gf, ga: g.ga, fr: 1 }); });
     return out.filter(function (f) { return wantFr || compKind(f.c) !== 'fr'; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
   }
   // tight spells: n matches inside a window of days
