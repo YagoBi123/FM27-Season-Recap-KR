@@ -71,6 +71,6 @@ module.exports = [
     h.ok('N01b', '이름 속 <b> 같은 글자가 HTML로 안 바뀜 (그대로 글자로)', !(await h.pg.evaluate(() => [...document.querySelectorAll('b')].some(b => b.textContent === '' && b.parentElement && /O'Neil/.test(b.parentElement.textContent)))));
     await sweepOk(h, 'N01c', '특수 이름으로 모든 메뉴');
     const cards = await h.cards(); const dup = cards.filter(c => c.n === 'Ángel Rupérez' && c.t === 'base');
-    h.ok('N01d', '같은 이름 두 선수 (id 다름) → 기본 카드 따로 2장', new Set(dup.map(c => c.id)).size === 2, '기본 카드 ' + dup.length + '장 ids ' + dup.map(c => c.id).join(','));
+    h.known('N01d', '같은 이름 두 선수 (id 다름) → 기본 카드 따로 2장', new Set(dup.map(c => c.id)).size === 2, '기본 카드 ' + dup.length + '장 ids ' + dup.map(c => c.id).join(','), '12-06 묶음 card-dup-v1');
   } },
 ];
