@@ -150,7 +150,7 @@ jobs:
           Check 'auto: other mod untouched' ((Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash -eq $other)
           Check 'auto: mod settings kept' ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me')
           Check 'auto: history says 자동 업데이트' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '자동 업데이트')
-          Remove-Item (Join-Path $game 'fm.exe') -Force
+          'x' | Set-Content (Join-Path $game 'fm.exe')   # the stand-in game file again (the uninstall looks for it)
           $auto = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Yagobi/update') -Filter 'auto-*.log' | Sort-Object LastWriteTime | Select-Object -Last 2
           $auto | ForEach-Object { Copy-Item $_.FullName (Join-Path $ci ('auto-update-' + $_.Name)) }
           # (d) Yagobi.exe's side: GitHub's answer read, the real newest setup downloaded in the background and checked (size + SHA-256)
