@@ -144,7 +144,9 @@
   function face(p) { try { return Y.faceHtml(p.id, p.name, 'ys-face'); } catch (e) { return '<i class="ys-face"></i>'; } }
   function row(x) { return '<div class="ys-row">' + face(x.p) + '<i class="ys-pos">' + esc(GN[grpOf(x.p)] || '') + '</i><span><b>' + esc(ln(x.p.name)) + '</b><small>' + esc(x.t) + '</small></span><em>' + x.v + '</em></div>'; }
   function checkHtml(d) {
-    var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today; }), nx = up[0]; if (!nx) return '';
+    // chk-done-v1 (버밍엄 볼턴전: after full time the card still said '오늘 · 볼턴'): a match with a result (or FM's finished live match) is over
+    var lmD = d.liveMatch && d.liveMatch.match, lmDay = lmD && (lmD.done || /^FullTime$/i.test(String(lmD.period || ''))) ? day(lmD.date || gd(d)) : '';
+    var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today && !f.r && f.d !== lmDay; }), nx = up[0]; if (!nx) return '';
     var C = cfg(); if (!C.friendly && compKind(nx.c) === 'fr') return '';
     var chk = check(d), sw = swaps(d, chk, up), pw = power(d), dd = dnum(nx.d) - dnum(today);
     var open = S.open != null ? S.open : (C.auto && dd === 0);
