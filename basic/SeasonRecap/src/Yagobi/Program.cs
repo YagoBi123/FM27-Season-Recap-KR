@@ -826,6 +826,28 @@ namespace Yagobi
             try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yStallHint)yStallHint(" + ((int)secs).ToString(CultureInfo.InvariantCulture) + ",['" + string.Join("','", Array.ConvertAll(names, Js)) + "']);"); } catch (Exception) { }
         }
         // 설정 > 문제 진단: overlay and focus-stealing programs running now, the ones seen taking the focus, and how the switch went.
+        /// <summary>zip-del-btn-v1 (12-05 FM코리아 "누르는 버튼없고 수작업"): a ZIP install has no 설치·관리 program, so the
+        /// delete button runs uninstall.ps1 (the one install.ps1 put next to Yagobi.exe, else the copy built into Yagobi.exe)
+        /// in a window that shows the choice and asks once more (y). Same targets as 설치·관리's 제거.</summary>
+        private static bool StartZipUninstall(bool all)
+        {
+            try
+            {
+                string script = System.IO.Path.Combine(AppContext.BaseDirectory, "uninstall.ps1");
+                string temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yagobi-uninstall.ps1");
+                using (var res = typeof(Program).Assembly.GetManifestResourceStream("uninstall.ps1"))
+                {
+                    if (res != null) { using (var file = System.IO.File.Create(temp)) res.CopyTo(file); script = temp; }
+                    else if (System.IO.File.Exists(script)) { System.IO.File.Copy(script, temp, true); script = temp; }
+                    else return false;
+                }
+                string args = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" " + (all ? "-All" : "-Keep");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", args) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetTempPath() });
+                YLog.Write("야고비 삭제 (zip 설치): 삭제 창을 열고 야고비를 닫음" + (all ? " (싹 다)" : " (기록 남기고)"));
+                return true;
+            }
+            catch (Exception error) { YLog.Write("[오류] zip 삭제 창 열기 실패: " + error.Message); return false; }
+        }
         /// <summary>v5.20.1 (jacob "프로그램으로도 쉽게 삭제"): 설정 → 🗑️ 야고비 삭제 opens the 설치·관리 program's 제거 screen
         /// (it removes Yagobi, the mod and the shortcuts; saves and BepInEx stay), then Yagobi closes so its files are free.</summary>
         private void StartUninstall(bool all)
@@ -840,6 +862,7 @@ namespace Yagobi
                     reply = "ok";
                     YLog.Write("야고비 삭제: 설치·관리 제거 화면을 열고 야고비를 닫음" + (all ? " (기록까지 모두)" : " (프로그램만)"));
                 }
+                else if (StartZipUninstall(all)) reply = "ok";
                 else YLog.Write("야고비 삭제: 설치·관리 프로그램이 없어 직접 지우는 방법을 안내");
             }
             catch (Exception error) { reply = "fail"; YLog.Write("[오류] 야고비 삭제 화면 열기 실패: " + error.Message); }

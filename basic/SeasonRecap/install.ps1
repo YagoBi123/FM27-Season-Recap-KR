@@ -215,17 +215,21 @@ function Get-SteamRoots {
 }
 
 function Find-SteamGame([string[]] $Roots) {
+    # #180: a library on a drive that is no longer there (old external SSD still listed in libraryfolders.vdf) made
+    # Join-Path throw and stopped the whole install; every root and library is now checked on its own and skipped
+    # when it cannot be read.
     foreach ($root in ($Roots | Where-Object { $_ } | Select-Object -Unique)) {
         $libraries = @($root)
-        $libraryFile = Join-Path $root 'steamapps/libraryfolders.vdf'
-        if (Test-Path -LiteralPath $libraryFile -PathType Leaf) {
+        try { $libraryFile = Join-Path $root 'steamapps/libraryfolders.vdf' } catch { continue }
+        if (Test-Path -LiteralPath $libraryFile -PathType Leaf -ErrorAction SilentlyContinue) {
             $body = Get-Content -LiteralPath $libraryFile -Raw -Encoding UTF8
             foreach ($match in [regex]::Matches($body, '(?i)"path"\s*"([^"\r\n]+)"')) {
                 $libraries += $match.Groups[1].Value.Replace('\\', '\')
             }
         }
         foreach ($library in ($libraries | Select-Object -Unique)) {
-            $steamApps = Join-Path $library 'steamapps'
+            if (-not $library -or -not (Test-Path -LiteralPath $library -PathType Container -ErrorAction SilentlyContinue)) { continue }
+            try { $steamApps = Join-Path $library 'steamapps' } catch { continue }
             $manifest = Join-Path $steamApps "appmanifest_$SteamAppId.acf"
             if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { continue }
             $entry = [regex]::Match((Get-Content -LiteralPath $manifest -Raw -Encoding UTF8), '(?i)"installdir"\s*"([^"\\/:\r\n]+)"')

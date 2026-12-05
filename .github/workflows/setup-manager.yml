@@ -13,6 +13,8 @@ on:
       - 'ai/SeasonRecapAI/install.ps1'
       - 'basic/SeasonRecap/uninstall.ps1'
       - 'ai/SeasonRecapAI/uninstall.ps1'
+      - 'basic/SeasonRecap/src/Yagobi/**'
+      - 'ai/SeasonRecapAI/src/Yagobi/**'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -241,6 +243,28 @@ jobs:
             if ($mode -eq 'keep') { Check 'zip-keep: Y코인 · cards · reports kept' ((Test-Path (Join-Path $ls '000003.log')) -and (Test-Path (Join-Path $idb '000003.log')) -and (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html'))) }
             else { Check 'zip-all: records gone too' (-not (Test-Path $yag) -and -not (Test-Path (Join-Path $docs 'SeasonReviews-KO'))) }
             Untouched "zip-$mode"
+          }
+
+          # zip-del-btn-v1: Yagobi.exe carries uninstall.ps1 (the delete button on a ZIP install) and the window it opens
+          # (-Keep, not -Quiet) asks only the y confirm.
+          $embedded = $null
+          # Yagobi.exe is .NET Framework 4.8, so Windows PowerShell (not pwsh) reads its resource.
+          $exePath = (Resolve-Path out/yagobi/Yagobi.exe).Path
+          $readRes = "`$a=[Reflection.Assembly]::LoadFile('$exePath'); `$r=`$a.GetManifestResourceStream('uninstall.ps1'); if(`$r){`$m=New-Object IO.MemoryStream; `$r.CopyTo(`$m); [IO.File]::WriteAllBytes('$ci\embedded-uninstall.ps1', `$m.ToArray())}"
+          try { powershell.exe -NoProfile -Command $readRes; if (Test-Path "$ci/embedded-uninstall.ps1") { $embedded = Get-Content "$ci/embedded-uninstall.ps1" -Raw -Encoding UTF8 } } catch { }
+          Check 'button: Yagobi.exe carries uninstall.ps1' ($embedded -and $embedded.Trim() -eq (Get-Content basic/SeasonRecap/uninstall.ps1 -Raw -Encoding UTF8).Trim())
+          $pz = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/btn-install-output.txt"
+          Seed
+          Set-Content "$ci/btn-answers.txt" -Value @('y', '') -Encoding ASCII
+          $ub = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-Keep', '-GameDir', "`"$game`"") -PassThru -RedirectStandardInput "$ci/btn-answers.txt" -RedirectStandardOutput "$ci/btn-uninstall-keep.txt"
+          if (-not $ub.WaitForExit(180000)) { $ub | Stop-Process -Force; Check 'button: -Keep window finished (no hang)' $false }
+          else {
+            $bscan = Scan $true
+            ("# independent scan after button -Keep: " + $bscan.Count + " leftover(s)") | Add-Content "$ci/btn-uninstall-keep.txt" -Encoding UTF8
+            Check 'button: -Keep asked only y and exit code 0' ($ub.ExitCode -eq 0)
+            Check ("button: independent scan finds 0 leftovers (" + $bscan.Count + ')') ($bscan.Count -eq 0)
+            Check 'button: Y코인 · cards · reports kept' ((Test-Path (Join-Path $ls '000003.log')) -and (Test-Path (Join-Path $idb '000003.log')) -and (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html')))
+            Untouched 'button'
           }
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
