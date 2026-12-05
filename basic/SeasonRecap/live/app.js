@@ -4156,7 +4156,7 @@
   try { window.addEventListener('storage', function (e) { if (e && e.key === 'yagobi.park.idx') PK.idx = null; }); } catch (e) { }
   // FM loaded a parked save: a promise that settles once its records are back (the data ticks wait for it), else null
   function pkGate(d) {
-    var id = String(d && d.career || ''); if (!id || !pkIdx()[id] || (PK.tries[id] || 0) >= 3) return null;
+    var id = String(d && d.career || ''), I = pkIdx(); if (!id || !(I[id] || I[id + '\u0002' + (d.season || '')]) || (PK.tries[id] || 0) >= 3) return null;   // park-v2: or an old season of it
     PK.tries[id] = (PK.tries[id] || 0) + 1;
     return new Promise(function (res) {
       var done = false, fin = function (ok) { if (done) return; done = true; if (ok) PK.tries[id] = 0; else if (PK.tries[id] >= 3) diagNote('세이브 창고에서 기록을 못 꺼냄 (기록은 창고에 그대로)'); res(); };
@@ -4164,7 +4164,7 @@
       var bring = function () { if (done) return; if (!isOverlay) overlay(true, '이 세이브의 기록을 꺼내고 있어요', '창고에 있던 기록을 책상으로 옮기는 중이에요. 잠시면 돼요.');
         loadMod('park', function () { var m = window.YG.mods.park; if (!m) return fin(false); m.restore(d, function (ok) { if (!isOverlay) overlay(false); fin(ok); }); }); };
       // the FM-screen panel and the mini window let the main window bring it back; on their own after 4 s
-      if (isOverlay || isMini) { var w = setInterval(function () { PK.idx = null; if (!pkIdx()[id]) { clearInterval(w); fin(true); } }, 300); setTimeout(function () { clearInterval(w); bring(); }, 4000); return; }
+      if (isOverlay || isMini) { var w = setInterval(function () { PK.idx = null; var J = pkIdx(); if (!J[id] && !J[id + '\u0002' + (d.season || '')]) { clearInterval(w); fin(true); } }, 300); setTimeout(function () { clearInterval(w); bring(); }, 4000); return; }
       bring();
     });
   }
@@ -4174,7 +4174,7 @@
     var now = Date.now(); if (now - PK.t0 < 90000 || now - PK.at < 600000) return; PK.at = now;
     var cur = String(d.career), any = false;
     try { for (var i = 0; i < localStorage.length && !any; i++) { var k = localStorage.key(i); if (k && (k.indexOf('yagobi.matches.') === 0 || k.indexOf('yagobi.cards.') === 0)) { var id = k.slice(k.indexOf('.', 7) + 1); if (id !== cur && id.indexOf('|') > 0) any = true; } } } catch (e) { }
-    if (!any) return;
+    if (!any && PK.once) return; PK.once = 1;   // park-v2: once a session anyway, for old seasons of this save
     var go = function () { if (matchOnNow()) { PK.at = 0; return; } loadMod('park', function () { var m = window.YG.mods.park; if (m) m.park(state.data || d); }); };
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 10000 }); else go();
   }

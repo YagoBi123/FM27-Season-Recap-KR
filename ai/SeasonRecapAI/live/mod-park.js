@@ -55,9 +55,21 @@
     return ST.sjKeys().filter(function (k) { return k.indexOf('yagobi.') === 0 && !SKIP.test(k) && part(k, id) && !(cur && part(k, cur)) && !(!cur && club && part(k, club)); });
   }
 
+  // park-v2 (12-05): seasons of the save being played that are 2+ seasons old go to the db too, one record per season
+  // (id = career + SEP + season). FM loading an older save of that season brings them back the same way as a parked save.
+  var SEP = '\u0002';
+  function seaOf(k) { var m = /[|.](\d{4}(?:\/\d{2,4})?)$/.exec(k); return m ? m[1] : ''; }
+  function oldSeasons(cur, now) {
+    if (!cur || !now) return [];
+    var by = {};
+    ST.sjKeys().forEach(function (k) { if (k.indexOf('yagobi.') !== 0 || SKIP.test(k) || !part(k, cur)) return; var s = seaOf(k); if (s && s !== now) (by[s] = by[s] || []).push(k); });
+    // keep this season and the one before it on the desk (the season change still writes the old one for a while)
+    var keep = Object.keys(by).concat([now]).sort(); keep = keep.slice(keep.indexOf(now) - 1 < 0 ? 0 : keep.indexOf(now) - 1);
+    return Object.keys(by).filter(function (s) { return s < now && keep.indexOf(s) < 0; }).sort().map(function (s) { return { s: s, keys: by[s] }; });
+  }
   // one save → db, checked, then out of localStorage
-  function parkOne(id, cur, club, cb) {
-    var ks = keysOf(id, cur, club); if (!ks.length) return cb(0);
+  function parkOne(id, cur, club, cb, given) {
+    var ks = given || keysOf(id, cur, club); if (!ks.length) return cb(0);
     var items = {}, ch = 0; ks.forEach(function (k) { var v = get(k); if (v != null) { items[k] = v; ch += k.length + v.length; } });
     dbGet(id, function (old, bad) {
       if (bad) return cb(-1);
@@ -77,7 +89,7 @@
             try { var MD = ST.MD; if (MD && MD.c) delete MD.c[k]; } catch (e) { }
           });
           Object.keys(all).forEach(function (k) { kb += k.length + all[k].length; });
-          var I = idx(); I[id] = { at: Date.now(), n: rec.n, kb: Math.max(1, Math.round(kb * 2 / 1024)), name: String(id.split('|')[0] || '').replace(/^"|"$/g, '').slice(0, 60) }; setIdx(I);
+          var I = idx(); I[id] = { at: Date.now(), n: rec.n, kb: Math.max(1, Math.round(kb * 2 / 1024)), name: String(id.split('|')[0] || '').replace(/^"|"$/g, '').slice(0, 60) }; if (given) I[id].sea = 1; setIdx(I);
           cb(moved, Math.round(ch * 2 / 1024));
         });
       });
@@ -87,8 +99,11 @@
     var cur = String(d && d.career || ''), club = String(d && d.club || '');
     if (P.busy) return cb && cb(0); P.busy = true;
     var list = others(cur, club).filter(function (id) { return id !== but; }), t0 = Date.now(), z0 = ST.sjSize().kb, n = 0, i = 0;
+    var fin = function () { P.busy = false; if (n) log('parked ' + n + ' keys (' + list.length + ' saves, ' + sl.length + ' old seasons), ' + z0 + 'KB -> ' + ST.sjSize().kb + 'KB in ' + (Date.now() - t0) + 'ms'); if (cb) cb(n); };
+    var sl = but ? [] : oldSeasons(cur, String(d && d.season || '')), j = 0;
+    var nextSea = function () { if (j >= sl.length) return fin(); var x = sl[j++]; parkOne(cur + SEP + x.s, cur, club, function (m) { if (m > 0) n += m; nextSea(); }, x.keys); };
     var next = function () {
-      if (i >= list.length) { P.busy = false; if (n) log('parked ' + n + ' keys of ' + list.length + ' saves, ' + z0 + 'KB -> ' + ST.sjSize().kb + 'KB in ' + (Date.now() - t0) + 'ms'); if (cb) cb(n); return; }
+      if (i >= list.length) return nextSea();
       var id = list[i++]; parkOne(id, cur || but || '', club, function (m) { if (m > 0) n += m; next(); });
     };
     next();
@@ -96,9 +111,16 @@
   // FM loaded a parked save: clear the desk (park the others), then put this save's keys back
   function restore(d, cb) {
     var id = String(d && d.career || ''); if (!id) return cb(true);
+    var sid = id + SEP + String(d.season || '');
+    if (!idx()[id] && idx()[sid]) return putBack(sid, cb);
     var t0 = Date.now();
     P.busy = false;   // a park pass from before the switch must not hold this up
     parkAll({ career: id, club: d.club }, function () {
+      putBack(id, cb);
+    }, id);
+  }
+  function putBack(id, cb) {
+    var t0 = Date.now();
       dbGet(id, function (rec, bad) {
         if (bad) { log('restore: db unreadable for ' + id.slice(0, 30)); return cb(false); }
         var I = idx();
@@ -112,10 +134,12 @@
           try { localStorage.setItem(k, v); put++; } catch (e) { fail++; }
         });
         if (fail) { log('restore: ' + fail + ' keys did not fit (' + ST.sjSize().kb + 'KB), save stays parked'); return cb(false); }
-        dbDel(id, function () { var J = idx(); delete J[id]; setIdx(J); log('restored ' + put + ' keys' + (kept ? ' (' + kept + ' newer here)' : '') + ' of ' + id.slice(0, 30) + ' in ' + (Date.now() - t0) + 'ms'); cb(true); });
+        dbDel(id, function () { var J = idx(); delete J[id]; setIdx(J); log('restored ' + put + ' keys' + (kept ? ' (' + kept + ' newer here)' : '') + ' of ' + id.replace(SEP, ' · ').slice(0, 40) + ' in ' + (Date.now() - t0) + 'ms'); cb(true); });
       });
-    }, id);
   }
+  // the old seasons of one save (for its per-save snapshot): { key: value }
+  function seasonsOf(career, cb) { var ids = Object.keys(idx()).filter(function (k) { return k.indexOf(career + SEP) === 0; }), out = {}, i = 0;
+    var next = function () { if (i >= ids.length) return cb(out); dbGet(ids[i++], function (r) { if (r && r.items) Object.keys(r.items).forEach(function (k) { if (!(k in out)) out[k] = r.items[k]; }); next(); }); }; next(); }
   // 💾 백업 file: every parked save goes in too
   function exportAll(cb) { dbAll(function (rows) { var o = {}; rows.forEach(function (r) { if (r[1] && r[1].items) o[r[0]] = r[1]; }); cb(o); }); }
   // 💾 백업 file restore: parked saves of the file go straight to the db (merged, the file wins), never onto the desk
@@ -144,5 +168,5 @@
   // a per-save snapshot of a parked save is being restored: the snapshot replaces it, so the parked copy goes
   function forget(id, cb) { dbDel(id, function () { var I = idx(); delete I[id]; setIdx(I); if (cb) cb(); }); }
 
-  window.YG.mods.park = { park: parkAll, restore: restore, exportAll: exportAll, importAll: importAll, forget: forget, split: split, _others: others, _keysOf: keysOf };
+  window.YG.mods.park = { park: parkAll, restore: restore, exportAll: exportAll, importAll: importAll, forget: forget, split: split, seasonsOf: seasonsOf, _old: oldSeasons, _others: others, _keysOf: keysOf };
 })();

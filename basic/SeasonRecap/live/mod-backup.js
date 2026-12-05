@@ -81,11 +81,14 @@
     return drop;
   }
   // kind: first | season | manual | undo
-  function snap(d, kind, label, cb) {
+  function snap(d, kind, label, cb, old) {
     cb = cb || function () { };
     var w = who(d); if (!w.id) return cb(null);
-    if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb); });   // idb-lazy-v1: every chart into the snapshot
+    // park-v2: this save's old seasons wait in the save warehouse; the snapshot takes them too
+    if (!old && w.c && ST.pkIdx && Object.keys(ST.pkIdx()).some(function (k) { return k.indexOf(w.c + '\u0002') === 0; }) && Y.loadMod) return Y.loadMod('park', function () { var pm = window.YG.mods.park; if (!pm) return snap(d, kind, label, cb, {}); pm.seasonsOf(w.c, function (o) { snap(d, kind, label, cb, o || {}); }); });
+    if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb, old); });   // idb-lazy-v1: every chart into the snapshot
     var t0 = Date.now(), rec = collect(w); if (!rec.n) return cb(null);
+    if (old) Object.keys(old).forEach(function (k) { if (!(k in rec.items)) { rec.items[k] = old[k]; rec.n++; rec.kb += Math.round((k.length + old[k].length) * 2 / 1024); } });
     var m = { id: 'bk' + t0.toString(36) + Math.random().toString(36).slice(2, 5), career: w.c || w.club, club: w.club, season: String(d.season || ''), kind: kind, label: label || '', at: t0, n: rec.n, kb: rec.kb };
     idbPut(m.id, rec, function (ok) {
       var r0 = rec; rec = null;   // the copy of the store is let go as soon as it is written
