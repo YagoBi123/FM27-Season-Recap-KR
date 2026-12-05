@@ -187,6 +187,8 @@
   // ═════ ④ 몸값 오르내림 (6.0.3) ═════
   function fmtV(v, u) {
     if (v == null || isNaN(v)) return '–';
+    // 'raw' = FM's own value number for our players (game currency): shown the way 야고비 shows budgets (원 when FM shows 원).
+    if (u === 'raw' && Y.moneyRaw) { var s = Y.moneyRaw(Y.state && Y.state.data, v); if (s) return s; }
     if (/억|만|원|₩/.test(u || '')) return v >= 1e8 ? (v >= 1e10 ? Math.round(v / 1e8) : num(v / 1e8, 1).replace(/\.0$/, '')) + '억' : Math.round(v / 1e4) + '만';
     var sym = /[£€$]/.test(u || '') ? u : '£';
     return sym + (v >= 1e6 ? num(v / 1e6, v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : Math.round(v / 1e3) + 'K');
@@ -213,7 +215,7 @@
     };
     var row = function (x) { var good = x.dv > 0; return '<div class="ypl-vr" title="' + esc(x.p.name + ' · ' + lab(from) + ' ' + fmtV(x.a, u) + ' → ' + lab(to) + ' ' + fmtV(x.b, u)) + '"><b class="' + (good ? 'ypl-up' : 'ypl-dn') + '">' + (good ? '▲' : '▼') + '</b><span class="n">' + esc(last(x.p.name)) + ' <small>' + esc(x.p.pos || '') + ' · ' + (x.p.age || '?') + '세</small></span><span>' + fmtV(x.a, u) + ' → ' + fmtV(x.b, u) + '</span><b class="' + (good ? 'ypl-up' : 'ypl-dn') + '">' + (good ? '+' : '−') + Math.round(Math.abs(x.dv) * 100) + '%</b><small class="h">' + esc(hint(x)) + '</small></div>'; };
     var col = function (t, arr, none) { return '<div><h5>' + t + '</h5>' + (arr.length ? arr.map(row).join('') : '<p class="ypl-u0">' + none + '</p>') + '</div>'; };
-    return '<div class="card ypl-vc"><p class="ypl-vs">' + lab(from) + ' → ' + lab(to) + ' 비교 · FM이 보여 주는 몸값 범위의 가운데 · 10% 넘게 바뀐 선수만</p><div class="ypl-vg">'
+    return '<div class="card ypl-vc"><p class="ypl-vs">' + lab(from) + ' → ' + lab(to) + ' 비교 · FM 몸값 기준 · 10% 넘게 바뀐 선수만</p><div class="ypl-vg">'
       + col('📈 많이 오른 선수', up, '10% 넘게 오른 선수가 없어요') + col('📉 많이 내린 선수', dn, '10% 넘게 내린 선수가 없어요') + '</div></div>';
   }
 
@@ -232,7 +234,8 @@
     // 구멍 (뎁스 차트와 같은 계산)
     if (C && C.rows) { var holes = C.rows.filter(function (r) { return r.st.length < r.need || !r.bk.filter(function (p) { return !p.injured; }).length; }).map(function (r) { return r.k; }); if (holes.length) add('🧱', '백업이 없는 자리 ' + holes.length + '곳', holes.join(' · ') + ' · 뎁스 차트에서 보기', holes.length >= 3 ? 'bad' : 'warn', 'desk', 'check'); }
     // 임대 보낸 선수
-    var lo = (d.squad || []).filter(function (p) { return p.onLoan; }), lm = ((d.market || {}).loansOut || []).length, nLo = Math.max(lo.length, lm);
+    // Real data (PC 12-05): loan details live on d.youth.players[] (onLoan · loanClub); market.loansOut is a count (a list in older builds).
+    var seenLo = {}, lo = (d.squad || []).concat((d.youth && d.youth.players) || []).filter(function (p) { if (!p || !p.onLoan || !p.name || seenLo[p.name]) return false; seenLo[p.name] = 1; return true; }), lmv = (d.market || {}).loansOut, lm = typeof lmv === 'number' ? lmv : (lmv || []).length, nLo = Math.max(lo.length, lm || 0);
     if (nLo) add('🔁', '임대 보낸 선수 ' + nLo + '명', (lo.length ? lo.slice(0, 3).map(function (p) { return last(p.name) + (p.loanClub ? ' (' + p.loanClub + ')' : ''); }).join(' · ') + ' · ' : '') + '복귀 · 재임대 정하기', 'good', 'desk', 'loan');
     // 부상
     var inj = (d.injuries || []).filter(function (x) { return x && x.player && (+x.days || 0) > 0; }).sort(function (a, b) { return b.days - a.days; });

@@ -1012,6 +1012,8 @@ namespace SeasonReview
             public int? cond, sharp;
             /// <summary>v5.1: the value range the game shows for the player (its own formatted text), for the transfer report.</summary>
             public string valueMin, valueMax;
+            /// <summary>plus-v1 (6.0.3): FM's value number for our player (game currency; the app converts like transferBudgetRaw).</summary>
+            public double? valueRaw;
             /// <summary>v5.1: nationality as the game names it.</summary>
             public string nation;
             /// <summary>v5.12: visible attributes (1-20) and the position group, for the scouting desk's comparison with our starters.</summary>
@@ -1356,7 +1358,7 @@ namespace SeasonReview
                     wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     poss = p.Positions, poss2 = p.Positions2, foot = p.Foot, footL = p.FootL, footR = p.FootR,
-                    valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
+                    valueMin = p.ValueMin, valueMax = p.ValueMax, valueRaw = p.ValueRaw, nation = p.NationName,
                     attrs = AttrsOf(p.Attributes), group = GroupSafe(p),
                 });
             }

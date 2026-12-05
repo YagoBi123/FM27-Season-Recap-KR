@@ -102,6 +102,8 @@ namespace SeasonReview
         public DateTime? IntDebut;
         /// <summary>The value range the club's scouts give (text as the game shows it), when known.</summary>
         public string ValueMin, ValueMax;
+        /// <summary>plus-v1 (6.0.3): FM's own value number for our players (game currency, like transferBudgetRaw); null when unknown.</summary>
+        public double? ValueRaw;
         /// <summary>v5.19: the scout's one-line verdict as the game words it (shown, never scored), and whether a scout is on him now.</summary>
         public string ScoutLine;
         public bool? BeingScouted;
@@ -901,6 +903,7 @@ namespace SeasonReview
                 player.IntApps = Int(p.Get("InternationalAppearancesThisSeason"));
                 player.ValueMin = Text(p.Get("ScoutedMinValue"));
                 player.ValueMax = Text(p.Get("ScoutedMaxValue"));
+                player.ValueRaw = Number(p.Get("Value")) is double vr && vr > 0 ? Math.Round(vr) : (double?)null;
                 if (player.ValueMin == null && player.ValueMax == null && Text(p.Get("TransferValueRange.TransferValueRangeString")) is string range)
                 {
                     // v5.20: "£1.2M - £3.5M" (or one amount) as FM's player search shows it.

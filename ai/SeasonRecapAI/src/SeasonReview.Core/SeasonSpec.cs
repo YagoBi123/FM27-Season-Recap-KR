@@ -81,6 +81,8 @@ namespace SeasonReview
             "Condition", "ConditionString", "MatchSharpness", "MatchSharpnessString", "Sharpness", "MatchFitness",
             "InternationalDebutDate", "InternationalCapsAndGoalsString", "InternationalAppearancesThisSeason",
             "ScoutedMinValue", "ScoutedMaxValue",
+            // plus-v1 (6.0.3): the value the profile shows for our own players (the scouted range is empty for them), for 💹 몸값 오르내림.
+            "Value",
             // v5.1: nationality (Yagobi's local-players challenge and the paper).
             "Nation.Name",
             // v5.23 📒 라인업 북 profile: every position the player can play and his feet (FM's own words; empty when the game does not give them).
