@@ -4948,7 +4948,7 @@
     if (p.gap != null) { if (p.gap >= -3) { pts += 2; why.push(['+', '이미 1군 주전 수준에 가까워요 (차이 ' + gapText(p.gap) + ')']); } else if (p.gap <= -12) { pts -= 1; why.push(['-', '1군 수준과 차이가 커요 (' + gapText(p.gap) + ')']); } }
     if (p.firstTeam && (p.share || 0) >= 25) { pts += 1; why.push(['+', '1군 출전 시간 ' + p.share + '% — 이미 전력이에요']); }
     if (p.grade === 'S' || p.grade === 'A') { pts += p.grade === 'S' ? 2 : 1; why.push(['+', p.grade + '등급 (보이는 능력+나이 기준)']); } else if (p.grade === 'D') { pts -= 1; why.push(['-', 'D등급']); }
-    if (p.homeGrown && /클럽|club/i.test(p.homeGrown)) why.push(['=', '클럽 육성 선수 — 팔면 홈그로운 쿼터에 영향이 있을 수 있어요']);
+    if (p.homeGrown && /클럽|팀에서|club/i.test(p.homeGrown)) why.push(['=', '클럽 육성 선수 — 팔면 홈그로운 쿼터에 영향이 있을 수 있어요']);
     if (p.contract && contractClass(p.contract, d.gameDate)) why.push(['!', '계약이 1년 안에 끝나요 — 키울 거면 재계약부터']);
     if (p.value) why.push(['=', '스카우트 시세: ' + p.value]);
     var verdict = pts >= 3 ? ['키우기', 'keep', '팔지 말고 키우는 쪽을 추천해요.'] : pts >= 1 ? ['조건 보고 결정', 'mid', '좋은 제안(시세 이상)이 오면 고민해 볼 만해요.'] : ['판매 고려', 'sell', '좋은 제안이 오면 파는 것도 방법이에요.'];
@@ -5712,7 +5712,7 @@
     var w = null; try { w = openWindow(d); } catch (e) { w = null; } if (!w && !bad && !force) return null;
     var since = w ? w.from : d.gameDate ? new Date(Date.parse(d.gameDate) - 60 * 864e5).toISOString().slice(0, 10) : '';
     var hg = (T.players || []).filter(function (p) { return p && p.homeGrown && !/아니|없|no|not/i.test(p.homeGrown); }).length;
-    var club = (T.players || []).filter(function (p) { return p && p.homeGrown && /클럽|club/i.test(p.homeGrown); }).length;
+    var club = (T.players || []).filter(function (p) { return p && p.homeGrown && /클럽|팀에서|club/i.test(p.homeGrown); }).length;   // FM27 KR: '팀에서 훈련 받은 선수(0-21)' = club, '국가에서 훈련 받은 선수(15-21)' = association
     var sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = p; });
     var fresh = ((d.market && d.market.arrivals) || []).filter(function (a) { return a && a.player && (!since || !a.date || String(a.date).slice(0, 10) >= since); }).map(function (a) { return sq[cleanName(a.player)]; }).filter(function (p) { return p && !(p.apps > 0); });
     var days = w && d.gameDate ? daysBetween(d.gameDate, w.to) : null, pl = /프리미어|premier/i.test(d.division || '');
@@ -5736,8 +5736,8 @@
     var grp = function (lab, cls, list, note) { return list.length ? '<b class="' + cls + '">' + lab + '</b><div><div class="reg-l">' + list.join('') + '</div>' + (note ? '<p class="reg-r">' + note + '</p>' : '') + '</div>' : ''; };
     var nwTxt = R.nextW ? ymd(R.nextW.from) : '다음 이적창';
     var rules = [R.pl ? '리그: 25명 · 자국 육성 8명 이상 (21세 이하는 따로)' : '', R.euro ? 'UEFA: 25명 · 클럽 육성 4명 + 자국 육성 4명 자리 (못 채우면 그만큼 명단이 줄어요)' : ''].filter(Boolean);
-    return '<div class="card reg-c"><h3>📋 명단 등록 체크<small>FM 판정 · 부상자 · 이적 예정 · 새 영입' + (R.days != null ? ' · 마감 D-' + R.days : '') + '</small></h3>'
-      + '<div class="reg-k"><div><small>FM 판정</small><b class="' + (R.bad ? 'bad' : R.verdict ? 'ok' : '') + '">' + esc(R.verdict || '–') + '</b></div><div><small>자국 육성 (클럽 육성)</small><b class="' + (R.pl && R.hg < 8 ? 'bad' : '') + '">' + R.hg + '명 <small style="display:inline">(' + R.club + ')</small></b></div><div><small>창 마감</small><b>' + (R.w ? esc(String(R.w.to).slice(5).replace('-', '/')) : '–') + '</b></div></div>'
+    return '<div class="card reg-c"><h3>📋 명단 등록 체크<small>' + (R.verdict ? 'FM 판정 · ' : '') + '육성 선수 · 부상자 · 이적 예정 · 새 영입' + (R.days != null ? ' · 마감 D-' + R.days : '') + '</small></h3>'
+      + '<div class="reg-k"' + (R.verdict ? '' : ' style="grid-template-columns:repeat(2,minmax(0,1fr))"') + '>' + (R.verdict ? '<div><small>FM 판정</small><b class="' + (R.bad ? 'bad' : 'ok') + '">' + esc(R.verdict) + '</b></div>' : '') + '<div><small>자국 육성 (클럽 육성)</small><b class="' + (R.pl && R.hg < 8 ? 'bad' : '') + '">' + R.hg + '명 <small style="display:inline">(' + R.club + ')</small></b></div><div><small>창 마감</small><b>' + (R.w ? esc(String(R.w.to).slice(5).replace('-', '/')) : '–') + '</b></div></div>'
       + '<div class="reg-g">'
       + grp('🩹 부상 · 꼭 등록', 'bad', R.inj.map(function (x) { return chip(x.p, x.back ? ymd(x.back) + ' 복귀' : ''); }), nwTxt + ' 전에 돌아와요. 등록하지 않으면 돌아와도 못 뛰어서 불만이 쌓일 수 있어요. 다쳤다고 빼지 마세요.')
       + grp('➕ 새 영입', '', R.fresh.map(function (p) { return chip(p); }), 'FM 수석 코치 자동 선택이 빠뜨리기 쉬워요. 명단에 들어갔는지 확인하세요.')
