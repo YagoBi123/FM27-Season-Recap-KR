@@ -1432,7 +1432,7 @@
     // 🔁 the double (jacob): a league win home and away over the same big-6 club in one season, paid on the second win
     C.b6dbl = 0; if (b6 && typeof C.home === 'boolean' && /리그/.test(String(C.econ.parts[1] && C.econ.parts[1][2]))) { try { var sd = achSt(), sse = String((Y.state.data || {}).season || '').slice(0, 9); if (sd.b6ds !== sse) { sd.b6ds = sse; sd.b6d = {}; } var rec = sd.b6d[b6.team] = sd.b6d[b6.team] || {}, was = rec.h && rec.a; rec[C.home ? 'h' : 'a'] = 1; if (!was && rec.h && rec.a) { C.b6dbl = 1; var db = Math.round(C.econ.T * 0.1 / 1000) * 1000; b6b += db; gkb += db; rb += db; total += db; add = Math.max(0, total - got); } } catch (e) { } }
     sh.earned += add; var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total;
-    sh.last = { id: C.id, at: Date.now(), opp: C.ctx.os, cs: C.ctx.cs, club: C.ctx.club || '', sc: s.us + '-' + s.ts, res: RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', base: Math.max(total, got) - rb, rb: rb - (typeof gkb === 'number' ? gkb : 0), gk: typeof gkb === 'number' ? gkb : 0, e0: C.e0 || 0, seen: 0 };
+    sh.last = { id: C.id, at: Date.now(), opp: C.ctx.os, cs: C.ctx.cs, club: C.ctx.club || '', sc: s.us + '-' + s.ts, res: RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', home: typeof C.home === 'boolean' ? C.home : (function () { var q = String(C.id || '').split('|'), cl = C.ctx.club || ''; return q.length >= 3 && cl ? (q[1] === cl ? true : q[2] === cl ? false : null) : null; })(), base: Math.max(total, got) - rb, rb: rb - (typeof gkb === 'number' ? gkb : 0), gk: typeof gkb === 'number' ? gkb : 0, e0: C.e0 || 0, seen: 0 };
     sh.log = sh.log || []; sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: add, total: Math.max(total, got) }); if (sh.log.length > 60) sh.log.length = 60;
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
@@ -1492,7 +1492,7 @@
   function lastSet() { var s = shop(); var L = s && s.last; if (!L) return null; if (L.extra == null && Date.now() - L.at > 60000) { L.extra = Math.max(0, Math.round((s.earned - L.e0 - L.base - L.rb - L.gk) / 1000) * 1000); fcSave(true); } return L; }
   function settleHtml(L) { var s = shop(), ex = L.extra != null ? L.extra : Math.max(0, s.earned - L.e0 - L.base - L.rb - L.gk), tot = L.base + L.rb + L.gk + ex, R = { w: ['🏆', '승리'], d: ['🤝', '무승부'], l: ['😞', '패배'] }[L.res];
     var row = function (a, b, c) { return '<div class="yst-r"><span>' + a + '</span><b>' + (b ? '+' + won(b) : '<small>' + (c || '없음') + '</small>') + '</b></div>'; };
-    return '<div class="yst-c"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + esc(L.cs || '') + ' ' + esc(L.sc) + ' ' + esc(L.opp || '') + '</b></div>'
+    return '<div class="yst-c"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + stLine(L) + '</b></div>'
       + row('💰 경기 수입 (후원 포함)', L.base) + row(L.res === 'l' ? '결과 보너스' : R[0] + ' ' + R[1] + ' 보너스', L.rb, '졌으니 없어요') + (L.gk ? row('🗡️ 자이언트 킬링 · 👑 빅6', L.gk) : '') + row('🏅 업적 · 감독 · 예측 · 비서', ex, '이번엔 없어요')
       + setColl(L) + shExt('piggy', L, tot)   // v522x 🐷 골 저금통
       + '<div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + (L.chn ? ' · 🔔 구독자 ' + L.chn.toLocaleString('ko-KR') + (L.chd ? ' <b class="' + (L.chd > 0 ? 'up' : 'dn') + '">(' + (L.chd > 0 ? '+' : '') + L.chd.toLocaleString('ko-KR') + ')</b>' : '') : '') + '</div>'
@@ -1511,6 +1511,8 @@
     } catch (e) { return ''; }
   }
   // pm-flow-v2: shown/closed per settlement in its own key (the fan club copy can be written back by the other window)
+  // away-line-v1 (idle QA: 원정 사우샘프턴 0-1 read '버밍엄 1-0 사우스햄튼'): home team first, the score as it stood
+  function stLine(L) { var q = String(L.sc || '').split('-'); return L.home === false && q.length === 2 ? esc(L.opp || '') + ' ' + esc(q[1] + '-' + q[0]) + ' ' + esc(L.cs || '') : esc(L.cs || '') + ' ' + esc(L.sc || '') + ' ' + esc(L.opp || ''); }
   var SEEN_K = 'yagobi.settleseen'; function stKey(L) { return L ? String(L.id || '') + '@' + (L.at || 0) : ''; }
   function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L)); } catch (e) { return false; } }
   function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}; if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; Y.saveJson(SEEN_K, o); } catch (e) { } }
@@ -1535,7 +1537,7 @@
     var ch = []; if (L.base) ch.push('💰 수입 <b>+' + won(L.base) + '</b>'); if (L.rb) ch.push(R.split(' ')[0] + ' 보너스 <b>+' + won(L.rb) + '</b>'); if (L.gk) ch.push('🗡️ <b>+' + won(L.gk) + '</b>'); if (ex) ch.push('🏅 업적·예측 <b>+' + won(ex) + '</b>');
     var sk = stKey(L); if (setPush.k === sk) return; setPush.k = sk;   // settle-one-v1: the same 정산 never queued twice (FM's talk screen after FT)
     stMark(L, false); L.seen = 1; fcSave(true);
-    Y.pmPush({ kind: 'settle', tot: won(tot), chips: ch, line: R + ' ' + esc(L.cs || '') + ' ' + esc(L.sc || '') + ' ' + esc(L.opp || '') + ' · 지갑 ' + won(shWallet()), html: settleHtml(L), done: function () { stMark(L, true); } }); }
+    Y.pmPush({ kind: 'settle', tot: won(tot), chips: ch, line: R + ' ' + stLine(L) + ' · 지갑 ' + won(shWallet()), html: settleHtml(L), done: function () { stMark(L, true); } }); }
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (on && L && repOn() && FC && FC.rep && L.id === FC.rep.id) on = false;   /* replay-v2: not the first play's card again */
     if (!on || !L) { if (el) { el.remove(); if (L) stMark(L, true); if (Y.pmWaiting && Y.pmWaiting() && !Y.pmBase) Y.pmBase = (Y.pmN ? Y.pmN() : 0) + 1; } return; } stMark(L, false); /* pm-flow-v2 */ if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
     settleBar(el); L.seen = 1; fcSave(true); }
