@@ -207,12 +207,17 @@
     } catch (e) { out = {}; }
     S.fm = { d: d, m: out }; return out;
   }
+  // tl-foot-v1 (PC 12-05 브라이튼: left-footed De Cuyper was put at right back): a full back / wing back on the side of his weak foot
+  // costs a little in the pick (wingers and forwards may play inverted, so no cost there).
+  function footSide(pl) { var r = pl && pl.raw || {}, f = String(r.foot || '').toLowerCase(), L = parseFloat(r.footL), R = parseFloat(r.footR);
+    if (!isNaN(L) && !isNaN(R) && Math.abs(L - R) >= 6) return L > R ? 'L' : 'R'; return /왼|left/.test(f) && !/양|both|either/.test(f) ? 'L' : /오른|right/.test(f) && !/양|both|either/.test(f) ? 'R' : ''; }
+  function footAdj(pl, s) { if (!s || (s.lane !== 'L' && s.lane !== 'R') || !/^(D|WB|DM)$/.test(String(s.id || '').split('_')[0])) return 0; var f = footSide(pl); return f && f !== s.lane ? -6 : 0; }
   function formOfPl(d, pl) { return pl && pl.from === 'sq' ? formMap(d)[Y.cleanName(pl.name)] || null : null; }
   function formTxt(f) { return f && f.n >= 2 ? '최근 ' + f.n + '경기 평점 ' + f.r.toFixed(1) + (f.g ? ' · ' + f.g + '골' : '') : ''; }
   // The best eleven for the tactic from the squad (injured men last), the alternatives and who would make each slot better.
   function evaluate(d, t) {
     fixRoles(t); var P = people(d), sl = slotsOf(t.form), pairs = [];
-    sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) { var fo = formOfPl(d, pl); pairs.push({ s: s, pl: pl, x: x, fo: fo, v: x.f - (pl.raw.injured ? 30 : 0) + (fo ? fo.adj : 0) }); } }); });
+    sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) { var fo = formOfPl(d, pl), ft = footAdj(pl, s); pairs.push({ s: s, pl: pl, x: x, fo: fo, ft: ft, v: x.f - (pl.raw.injured || pl.raw.unavailable ? 100 : 0) + (fo ? fo.adj : 0) + ft }); } }); });   // tl-avail-v1: an injured man only when nobody else can stand there
     pairs.sort(function (a, b) { return b.v - a.v; });
     var xi = {}, used = {};
     // tl-pin-v1 (PC 12-05: the 비서 wrote "Gray 오른쪽 · Vicente 왼쪽 안으로" while the board drew Gray left, Vicente right): the men the 비서 named
