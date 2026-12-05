@@ -9260,7 +9260,7 @@
     var packNow = !first && (S.packs || []).length && lvr && lvr.fresh, packStale = !first && (S.packs || []).length && !packNow && S.packAt && d.gameDate && daysBetween(S.packAt, d.gameDate) >= 7;
     if (packStale) { toast('🎴', '카드 ' + S.packs.length + '장이 앨범에 들어갔어요', '한 주 동안 경기가 없어서 팩 없이 넣었어요', 'cards'); S.packs = []; S.packAt = ''; }
     saveJson(cardsKey(d), S);
-    if (first && made.length && !isMini) toast('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards');
+    if (first && made.length && !isMini && !(document.body.classList.contains('v6') && (function () { var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return m && m.live && !m.done; })())) toast('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards');
     if (!first) grown.forEach(function (c) { toast(c.stage === 3 ? '🌳' : '🌿', '퓨처 스타 진화! · ' + lastName(c.n), (c.stage === 3 ? '최종 진화' : '2단계 진화') + ' · 카드 숫자 ' + c.ovr, 'cards'); });
     if (!first && noPop && fresh.length && packNow) toast('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 카드 탭에서 팩을 열 수 있어요', 'cards');
     else if (packNow) packQueue(d);
