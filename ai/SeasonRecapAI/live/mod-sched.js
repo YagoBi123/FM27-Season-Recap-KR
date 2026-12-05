@@ -95,13 +95,15 @@
   function check(d) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), xi = lastXI(d), yc = ycOf(d), out = { r: [], y: [], g: [] };
     var inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = x; });
+    // pre-inj-v1 (PC 12-05: an injured keeper on FM's bench stopped the kick-off): once FM has the match-day squad (선발 + 후보), an injured man in it is a red line.
+    var PICK = {}; try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && !lm0.done) { var mh0 = lm0.mineHome != null ? !!lm0.mineHome : lm0.home === d.club; ((mh0 ? lm0.hMen : lm0.aMen) || []).concat((mh0 ? lm0.hBench : lm0.aBench) || []).forEach(function (q) { if (q && q.name) PICK[nameKey(q.name)] = 1; }); } } catch (e) { }
     var INT = intlOf(d), md = function (r) { return r && r !== '?' ? +r.slice(5, 7) + '.' + +r.slice(8, 10) : ''; };
     var regular = sq.slice().sort(function (a, b) { return (b.starts || 0) - (a.starts || 0) || (b.minutes || 0) - (a.minutes || 0); }).slice(0, 14).map(function (p) { return p.name; });
     var starters = xi.length >= 9 ? xi : regular.map(nameKey);
     sq.forEach(function (p) {
       var k = nameKey(p.name), start = starters.indexOf(k) >= 0, reg = regular.indexOf(p.name) >= 0, ij = inj[k];
       if (INT[k] && !ij) { (reg || start ? out.r : out.y).push({ p: p, t: '국가대표 차출 · FM 명단에서 빼기', v: '<b class="bd">🌍 ' + (md(INT[k]) ? md(INT[k]) + ' 복귀' : '차출 중') + '</b>', sc: reg || start ? 95 : 45 }); return; }
-      if (ij && start) out.r.push({ p: p, t: xi.length >= 9 ? '지난 경기 선발 · 지금 부상' : '주전 · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: 100 + (ij.days || 0) });
+      if (ij && (start || PICK[k])) out.r.push({ p: p, t: PICK[k] ? 'FM 명단에 있음 · 지금 부상 · 빼야 킥오프돼요' : xi.length >= 9 ? '지난 경기 선발 · 지금 부상' : '주전 · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: (PICK[k] ? 150 : 100) + (ij.days || 0) });
       else if (!ij && reg && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: '선발 후보 · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
       var y = yc(p); if (y >= 4 && !ij) out.y.push({ p: p, t: '경고 쌓임 · 출전 정지 기준은 대회마다 달라요', v: '<b class="yc">🟨 ' + y + '장</b>', sc: 50 + y });
       if (!ij && reg && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });

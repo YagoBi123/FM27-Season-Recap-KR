@@ -641,7 +641,9 @@ namespace Yagobi
                 bool wasHidden = _popWasHidden, wasMin = _popWasMin; IntPtr behind = _popBehind;
                 Fade(0.0, 130, () =>
                 {
-                    if (wasHidden) Hide();
+                    // ht-tray-v1 (PC 12-05: at half-time and full time Yagobi was back in the tray and had to be reopened from the taskbar):
+                    // once it has come up over a match it stays a normal window behind the game (one taskbar click away), not hidden.
+                    if (wasHidden) { if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
                     else if (wasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
                     else if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
                 });
@@ -1206,6 +1208,9 @@ namespace Yagobi
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
+            // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
+            // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
+            Activated += (s, e) => { try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
             try

@@ -686,7 +686,9 @@ namespace Yagobi
                 bool wasHidden = _popWasHidden, wasMin = _popWasMin; IntPtr behind = _popBehind;
                 Fade(0.0, 130, () =>
                 {
-                    if (wasHidden) Hide();
+                    // ht-tray-v1 (PC 12-05: at half-time and full time Yagobi was back in the tray and had to be reopened from the taskbar):
+                    // once it has come up over a match it stays a normal window behind the game (one taskbar click away), not hidden.
+                    if (wasHidden) { if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
                     else if (wasMin) ShowWindow(Handle, 7); // SW_SHOWMINNOACTIVE
                     else if (behind != IntPtr.Zero) SetWindowPos(Handle, behind, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // back behind the game
                 });
@@ -1274,7 +1276,9 @@ namespace Yagobi
             _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
             _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
             LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
-            Activated += (s, e) => YLog.Write("[창] 활성");
+            // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
+            // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
+            Activated += (s, e) => { YLog.Write("[창] 활성"); try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
             Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
