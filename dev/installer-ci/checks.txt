@@ -26,6 +26,23 @@ PASS  basic plugin back
 PASS  AI plugin switched off
 PASS  AI helper shortcut removed
 PASS  history has 4 installs
+PASS  auto: FM27 running → exit 2
+PASS  auto: FM27 running → mod untouched
+PASS  auto fail: exit 4 (rolled back)
+PASS  auto fail: old mod DLL back
+PASS  auto fail: old files kept
+PASS  auto fail: last.txt rolledback, fails=1
+PASS  auto fail: history says 되돌림
+PASS  auto fail: copy cleaned up
+PASS  auto: exit 0
+PASS  auto: new mod DLL in place
+PASS  auto: Yagobi.exe in place
+PASS  auto: last.txt ok, fails=0
+PASS  auto: BepInEx untouched
+PASS  auto: other mod untouched
+PASS  auto: mod settings kept
+PASS  auto: history says 자동 업데이트
+PASS  Yagobi.exe: update found + setup downloaded + SHA-256 ok
 PASS  keep: uninstall exit code 0
 PASS  keep: program says 0 leftovers
 PASS  keep: independent scan finds 0 leftovers (0)
