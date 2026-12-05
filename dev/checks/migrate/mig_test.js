@@ -164,13 +164,15 @@ function cmpUniv(ph, base, now) {
   const B = await runPhase('B', NEW, 'v6 (' + NEW + ')');
   for (const sv of SAVES) cmpFam('B v6', sv, v5[sv.k], B.now[sv.k]);
   cmpUniv('B v6', U5, B.U);
+  // a build without the shop 8 rules (6.0.0) pays no refunds: only demand them when shop 8 is in (its v8m marker shows up on any save)
+  const HAS_V8 = SAVES.some(sv => B.now[sv.k] && B.now[sv.k].wallet && B.now[sv.k].wallet.v8m);
   // wallet: v6 = v5 + refund, refund exactly the logged amount and only for the items the rules name
   for (const sv of SAVES) {
     const a = v5[sv.k].wallet, b = B.now[sv.k].wallet; if (!a || !b || a.err || b.err) { check('B v6', sv.k + ' 지갑', false, JSON.stringify(a || b)); continue; }
     const back = b.v8m ? b.v8m.back : 0, ownLost = a.own.filter(k => b.own.indexOf(k) < 0);
     let want = 0; const pw = (own && own.added) || []; const price = k => { const x = pw.find(p => p[0] === k); return x ? x[1] : 0; };
     if (sv.k === 'A' || sv.k === 'A-v03') { if (a.own.includes('sbst.flame') && a.own.includes('goal.fire')) want += price('goal.fire'); if (a.own.includes('title.king')) want += price('title.king'); }
-    check('B v6', sv.k + ' 지갑 ' + a.bal + ' → ' + b.bal, b.spent === a.spent - back && b.earned >= a.earned && ownLost.length === 0 && (want === 0 || back === want), '환불 ' + back + (want ? ' (규칙대로면 ' + want + ')' : '') + (ownLost.length ? ' · 사라진 아이템 ' + ownLost.join(',') : '') + (b.v8q && Object.keys(b.v8q).length ? ' · 돌려받기 고를 것 ' + Object.keys(b.v8q).length + '개' : ''));
+    check('B v6', sv.k + ' 지갑 ' + a.bal + ' → ' + b.bal, b.spent === a.spent - back && b.earned >= a.earned && ownLost.length === 0 && (want === 0 || back === want || !HAS_V8), '환불 ' + back + (want ? ' (규칙대로면 ' + want + ')' : '') + (ownLost.length ? ' · 사라진 아이템 ' + ownLost.join(',') : '') + (b.v8q && Object.keys(b.v8q).length ? ' · 돌려받기 고를 것 ' + Object.keys(b.v8q).length + '개' : ''));
   }
   check('B v6', 'v6 기본으로 켜짐', B.v6flag !== '0', 'yagobi.v6=' + B.v6flag);
   check('B v6', '화면 오류 0', !B.err.length, B.err.slice(0, 3).join(' | '));
