@@ -286,6 +286,7 @@
   function load() {
     return api('/api/live').then(function (d) {
       if (!d || !d.version) return;
+      var pkg = pkGate(d); if (pkg) return pkg.then(function () { state.seenVersion = 0; });   // park-v1: a parked save's records come back first
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { tidyData(d); } catch (e) { }
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
@@ -317,6 +318,7 @@
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
       try { bkTick(d); } catch (e) { }   // bk-auto-v1
+      try { pkTick(d); } catch (e) { }   // park-v1
       // v5.19: the 교체 bar and the 🏟️ half-time popup are ready during our match whatever screen is open (the popup opens itself at half-time).
       try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done && labOn()) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
@@ -4067,13 +4069,14 @@
   function sjOldPools(key) { var cur = ''; try { cur = careerKey(state.data, 'scpool'); } catch (e) { } if (!cur) return; sjKeys().forEach(function (k) { if (k !== key && k !== cur && k.indexOf('yagobi.scpool.') === 0) try { localStorage.removeItem(k); } catch (e) { } }); }
   function sjPoolSlim(key) { try { var k = careerKey(state.data, 'scpool'); if (k === key) return; var A = JSON.parse(localStorage.getItem(k) || 'null'); if (!A || !A.p) return; var ks = Object.keys(A.p).sort(function (a, b) { return String(A.p[b].l || '').localeCompare(String(A.p[a].l || '')); }); ks.slice(150).forEach(function (x) { delete A.p[x]; }); if (A.log && A.log.length > 60) A.log = A.log.slice(-60); delete A.sig; localStorage.setItem(k, JSON.stringify(A)); } catch (e) { } }
   function sjPhoto() { try { var p = localStorage.getItem('yagobi.coach.photo') || ''; if (p.length < 400000 || !/^data:image\//.test(p)) return; var im = new Image(); im.onload = function () { try { var k = Math.min(1, 1000 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); var g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height); var n = cv.toDataURL('image/jpeg', 0.85); if (n.length < p.length) { localStorage.setItem('yagobi.coach.photo', n); sjLog('coach photo ' + Math.round(p.length * 2 / 1024) + 'KB -> ' + Math.round(n.length * 2 / 1024) + 'KB'); } } catch (e) { } }; im.src = p; } catch (e) { } }
-  setTimeout(function () { try { if (isOverlay) return; sjPhoto(); var z = sjSize(); if (z.kb > 7000) { try { localStorage.removeItem('yagobi.cofeed'); sjKeys().forEach(function (k) { if (k.indexOf('yagobi.yphoto.') === 0) localStorage.removeItem(k); }); var cur = careerKey(state.data, 'matches'); sjKeys().forEach(function (k) { if (k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 10); }); sjOldPools(''); } catch (e) { } sjLog('start ' + z.kb + 'KB -> ' + sjSize().kb + 'KB (kept free)'); } } catch (e) { } sjRoom(); }, 6000);
+  setTimeout(function () { try { if (isOverlay) return; sjPhoto(); var z = sjSize(); if (z.kb > 7000) { try { localStorage.removeItem('yagobi.cofeed'); sjKeys().forEach(function (k) { if (k.indexOf('yagobi.yphoto.') === 0) localStorage.removeItem(k); }); } catch (e) { }   /* park-v1: other saves' reports and scouting pools are no longer trimmed here; they go to the save warehouse whole (sjRoom → pkTick) */ sjLog('start ' + z.kb + 'KB -> ' + sjSize().kb + 'KB (kept free)'); } } catch (e) { } sjRoom(); }, 6000);
   // save-fail-v1 (PC 12-05: 10240KB full, 1,344 saves lost: the match archive, diary, track, votes...): keep room before it is full,
   // at start and every 15 minutes. Opponents' player lists of older reports go first, then old flow points; never ours or scores.
   function sjRoom() { try { if (isOverlay || !state.data) return; var lmR = state.data.liveMatch && state.data.liveMatch.match; if (lmR && lmR.live) return;   // never during a match (fps)
       var z = sjSize().kb; if (z < 8000) return; var cur = careerKey(state.data, 'matches'), z0 = z, put = function (k, f) { try { var c0 = localStorage.getItem(k), c1 = c0 && f(c0); if (c1 && c1 !== c0) localStorage.setItem(k, c1); } catch (e) { } };
-      sjKeys().forEach(function (k) { if (k.indexOf('yagobi.matches.') === 0) put(k, function (v) { return sjSlimOpp(v, k === cur ? 20 : 0); }); }); z = sjSize().kb;
-      if (z >= 8500) { put(cur, function (v) { return sjSlimV(v, 30); }); sjKeys().forEach(function (k) { if (k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 0, true); }); z = sjSize().kb; }
+      put(cur, function (v) { return sjSlimOpp(v, 20); }); z = sjSize().kb;   // park-v1: only this save; other saves go to the save warehouse whole (pkTick below), not trimmed
+      try { PK.at = 0; PK.t0 = 0; if (PK.chk) pkTick(state.data); } catch (e) { }
+      if (z >= 8500) { put(cur, function (v) { return sjSlimV(v, 30); }); z = sjSize().kb; }
       sjLog('room ' + z0 + 'KB -> ' + z + 'KB (kept free)'); } catch (e) { } }
   setInterval(sjRoom, 15 * 60000);
   setTimeout(function () { try { if (isOverlay) return; var z = sjSize(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + z.kb + 'KB · ' + z.top.slice(0, 5).join(', ') }).catch(function () { }); if (z.kb >= 8000) setTimeout(sjProbe, 20000); } catch (e) { } }, 4000);
@@ -4189,6 +4192,42 @@
     });
   }
   try { mdOpen(); } catch (e) { }
+  // park-v1 (jacob 2026-12-05 "저장공간 늘리기"): saves not being played wait in IndexedDB (mod-park.js), so localStorage (~10 MB,
+  // WebView2's fixed limit) only holds this save. Here only the cheap checks; the module loads when there is work.
+  var PK = { idx: null, tries: {}, at: 0, t0: Date.now() };
+  function pkIdx() { if (!PK.idx) { try { PK.idx = JSON.parse(localStorage.getItem('yagobi.park.idx') || '{}') || {}; } catch (e) { PK.idx = {}; } } return PK.idx; }
+  function pkReset() { PK.idx = null; }
+  try { window.addEventListener('storage', function (e) { if (e && e.key === 'yagobi.park.idx') PK.idx = null; }); } catch (e) { }
+  // FM loaded a parked save: a promise that settles once its records are back (the data ticks wait for it), else null
+  function pkGate(d) {
+    var id = String(d && d.career || ''), I = pkIdx(); if (!id || !(I[id] || I[id + '\u0002' + (d.season || '')]) || (PK.tries[id] || 0) >= 3) return null;   // park-v2: or an old season of it
+    PK.tries[id] = (PK.tries[id] || 0) + 1;
+    return new Promise(function (res) {
+      var done = false, fin = function (ok) { if (done) return; done = true; if (ok) PK.tries[id] = 0; else if (PK.tries[id] >= 3) diagNote('세이브 창고에서 기록을 못 꺼냄 (기록은 창고에 그대로)'); res(); };
+      setTimeout(function () { fin(false); }, 12000);
+      var bring = function () { if (done) return; if (!isOverlay) overlay(true, '이 세이브의 기록을 꺼내고 있어요', '창고에 있던 기록을 책상으로 옮기는 중이에요. 잠시면 돼요.');
+        loadMod('park', function () { var m = window.YG.mods.park; if (!m) return fin(false); m.restore(d, function (ok) { if (!isOverlay) overlay(false); fin(ok); }); }); };
+      // the FM-screen panel and the mini window let the main window bring it back; on their own after 4 s
+      if (isOverlay || isMini) { var w = setInterval(function () { PK.idx = null; var J = pkIdx(); if (!J[id] && !J[id + '\u0002' + (d.season || '')]) { clearInterval(w); fin(true); } }, 300); setTimeout(function () { clearInterval(w); bring(); }, 4000); return; }
+      bring();
+    });
+  }
+  // other saves' keys still in localStorage → park them: 90 s after start, then every 10 min; never during a match
+  function pkTick(d) {
+    if (isOverlay || isMini || !d || !d.career || matchOnNow() || PK.off || !PK.chk) return;
+    var now = Date.now(); if (now - PK.t0 < 90000 || now - PK.at < 600000) return; PK.at = now;
+    var cur = String(d.career), any = false;
+    try { for (var i = 0; i < localStorage.length && !any; i++) { var k = localStorage.key(i); if (k && (k.indexOf('yagobi.matches.') === 0 || k.indexOf('yagobi.cards.') === 0)) { var id = k.slice(k.indexOf('.', 7) + 1); if (id !== cur && id.indexOf('|') > 0) any = true; } } } catch (e) { }
+    if (!any && PK.once) return; PK.once = 1;   // park-v2: once a session anyway, for old seasons of this save
+    var go = function () { if (matchOnNow()) { PK.at = 0; return; } loadMod('park', function () { var m = window.YG.mods.park; if (m) m.park(state.data || d); }); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 10000 }); else go();
+  }
+  // unpark switch (PC test kits and rollbacks): a file 'mod-unpark.js' with the word 'unpark' in the live folder (the server only
+  // serves mod-*.js from there; it is never shipped) → nothing is parked, and every parked save and season goes back to
+  // localStorage at start, without loading any FM save. Parking waits until this check has answered (PK.chk).
+  if (!isOverlay && !isMini) setTimeout(function () { try { fetch('/mod-unpark.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }).then(function (t) { PK.chk = true; if (!/unpark/i.test(String(t || ''))) return; PK.off = true; sjLog('park: mod-unpark.js found, parking off');
+    if (Object.keys(pkIdx()).length) loadMod('park', function () { var m = window.YG.mods.park; if (m) m.restoreAll(); }); }).catch(function () { }); } catch (e) { } }, 3000);
+  if (!isOverlay && !isMini) { setTimeout(function () { try { pkTick(state.data); } catch (e) { } }, 95000); setInterval(function () { try { pkTick(state.data); } catch (e) { } }, 610000); }   // also when FM's data does not move
   // bk-auto-v1 (jacob 2026-12-04): a snapshot of each save when it is first seen and at every new season (mod-backup.js).
   // Here only the cheap check: the module loads when this save's season is not the one last backed up.
   var BKT = { k: '', at: 0 };
@@ -4209,8 +4248,9 @@
     var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="기록 백업"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
       + '<h2>💾 기록 백업 · 다른 PC로 옮기기</h2><p class="diag-lead">카드, 경기 기록실, 유스 메모, 업적, 다이어리, 설정(비서 · 메뉴 · 창)은 이 PC의 야고비 안에만 저장돼요. 파일 하나로 내려받아 새 PC에서 열면 그대로 이어져요.</p>'
       + '<p class="diag-note">🚚 <b>다른 PC로 옮기는 순서</b>: ① 여기서 백업 파일 저장 → ② 새 PC에 야고비 설치 → ③ FM 세이브 파일을 새 PC로 복사 → ④ 새 PC 야고비에서 이 창을 열어 백업 파일 열기. AI 연결(키)은 파일에 넣지 않으니 새 PC에서 한 번 다시 연결해 주세요.</p>'
+      + (function () { var I = pkIdx(), ids = Object.keys(I), kb = 0; ids.forEach(function (k) { kb += I[k].kb || 0; }); return ids.length ? '<p class="diag-note">📦 <b>세이브 창고</b>: 지금 안 하는 세이브 ' + ids.length + '개 (' + (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB') + ')는 큰 창고에 보관돼 있어요. FM에서 그 세이브를 불러오면 저절로 돌아오고, 백업 파일에도 같이 들어가요.</p>' : ''; })()   // park-v1
       + '<div class="bk-auto" id="bkAuto"></div>'   // bk-auto-v1
-      + '<ol class="diag-steps"><li><b>백업 파일 만들기</b><span>이 PC의 야고비 기록 전체 ' + keys.length + '개 (' + Math.max(1, Math.round(size / 1024)) + ' KB · 모든 세이브)를 파일 하나로 내려받아요.</span><label class="bk-opt"><input type="checkbox" id="bkPhoto"> 직접 넣은 사진(코치 · 유소년)도 파일에 넣기</label><button type="button" class="diag-go" id="bkSave">💾 백업 파일 저장</button><em class="diag-out" id="bkOut"></em></li>'
+      + '<ol class="diag-steps"><li><b>백업 파일 만들기</b><span>이 PC의 야고비 기록 전체 (' + (function () { var mb = function (k) { return k >= 1024 ? (k / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(k)) + ' KB'; }, I = pkIdx(), ids = Object.keys(I), pk = 0, ns = 0, nc = 0; ids.forEach(function (k) { pk += I[k].kb || 0; if (I[k].sea) ns++; else nc++; }); return '기록 ' + keys.length + '개 ' + mb(size * 2 / 1024) + (ids.length ? ' + 창고 ' + (nc ? '세이브 ' + nc + '개' : '') + (nc && ns ? ' · ' : '') + (ns ? '지난 시즌 ' + ns + '개' : '') + ' ' + mb(pk) : ''); })() + ' · 모든 세이브)를 파일 하나로 내려받아요.</span><label class="bk-opt"><input type="checkbox" id="bkPhoto"> 직접 넣은 사진(코치 · 유소년)도 파일에 넣기</label><button type="button" class="diag-go" id="bkSave">💾 백업 파일 저장</button><em class="diag-out" id="bkOut"></em></li>'
       + '<li><b>백업에서 되살리기</b><span>저장해 둔 .json (또는 야고비 백업 폴더의 .json.gz) 파일을 고르면 기록을 합쳐서 되살려요. 같은 기록은 파일 쪽으로 바뀌어요. 공간이 모자라면 아무것도 바꾸지 않아요.</span><label class="diag-go ghost bk-file">📂 백업 파일 열기<input type="file" id="bkLoad" accept=".json,.gz,application/json" hidden></label><em class="diag-out" id="bkIn"></em></li></ol>'
       + '<p class="diag-note">🔒 파일에는 Yagobi 기록만 들어가요(세이브 파일·계정 정보 없음).</p></div></div>').firstChild;
     document.body.appendChild(ov);
@@ -4221,10 +4261,12 @@
     ov.onclick = function (e) { if (e.target === ov) close(); };
     loadMod('backup', function () { var m = window.YG.mods.backup; if (m && $('bkAuto')) m.section($('bkAuto')); });   // bk-auto-v1
     $('bkSave').onclick = function () {
+      if (Object.keys(pkIdx()).length && !this.pk) { var me0 = this; $('bkOut').className = 'diag-out'; $('bkOut').textContent = '창고에 있는 세이브 모으는 중…'; return loadMod('park', function () { var m = window.YG.mods.park; if (!m) { me0.pk = {}; return $('bkSave').onclick.call(me0); } m.exportAll(function (o) { me0.pk = o; $('bkSave').onclick.call(me0); }); }); }   // park-v1
       if (MD.ready && !MD.all) { var me = this; $('bkOut').className = 'diag-out'; $('bkOut').textContent = '경기 그래프 모으는 중…'; return mdAll(function () { $('bkSave').onclick.call(me); }); }   // idb-lazy-v1: every chart into the file
       var data = { app: 'Yagobi', version: 1, saved: new Date().toISOString(), club: (state.data && state.data.club) || '', items: {} };
       var withPhoto = $('bkPhoto') && $('bkPhoto').checked;
       yagobiKeys().forEach(function (k) { if ((k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0) && !withPhoto) return; if (k === 'yagobi.cofeed') return; data.items[k] = localStorage.getItem(k); });
+      if (this.pk && Object.keys(this.pk).length) data.park = this.pk; this.pk = null;   // park-v1
       try { if (MD.ready) { data.mdet = {}; Object.keys(MD.c).forEach(function (k) { var o = {}, n = 0; Object.keys(MD.c[k]).forEach(function (id) { if (MD.ok[k] && MD.ok[k][id] === mdSig(MD.c[k][id])) { o[id] = MD.c[k][id]; n++; } }); if (n) data.mdet[k] = o; }); } } catch (e) { }   // idb-move-v1
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
       var t = new Date(); a.download = 'Yagobi_백업_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '.json';
@@ -19950,7 +19992,7 @@
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacMatches = function (d) { try { return mcStore(d).list.filter(function (r) { return r && r.date && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); }).slice(-60).map(function (r) { var mh = mnMineHome(d, r); return { date: r.date, gf: +(mh ? r.hs : r['as']) || 0, ga: +(mh ? r['as'] : r.hs) || 0, xi: ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return cleanName(m && m.name || ''); }).filter(Boolean) }; }).filter(function (x) { return x.xi.length >= 9; }); } catch (e) { return []; } }; // 🤝 호흡 짝꿍 (mod-tactic.js)
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
-  window.YG.store = { MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
+  window.YG.store = { pkOff: function () { return !!PK.off; }, pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween;   // qol-v1: 오늘 한 판 · 내 카드
   window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.data = function () { return state.data; }; // v5.22: the AI 설정 window lists the squad for player notes
