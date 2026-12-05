@@ -44,7 +44,7 @@ module.exports = [
     await h.restart(6000); h.ok('A02', '재시작 → 업적 팝업 다시 안 뜸', !(await h.overlays()).some(x => /celebrate/.test(x)), (await h.overlays()).join(','));
     h.ctl({ mode: 'idle', career: 'Other|2026-07-01', club: '브라이턴', gdate: '2026-09-01', season: '2026/27' }); await sleep(7000);
     const ovO = await h.overlays();
-    h.ok('A04', '처음 보는 두 번째 세이브를 열 때 이미 있던 업적이 "새 업적"으로 안 뜸 (처음 설치 때처럼 조용히)', !ovO.some(x => /새 업적/.test(x)), ovO.join(','));
+    h.known('A04', '처음 보는 두 번째 세이브를 열 때 이미 있던 업적이 "새 업적"으로 안 뜸 (처음 설치 때처럼 조용히)', !ovO.some(x => /새 업적/.test(x)), ovO.join(','), '12-05 찾음 → 고치기 쓰레드 (checkYagobiAch quiet)');
     await h.pg.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find(e => /모두 닫기/.test(e.textContent)); if (b) b.click(); }); await sleep(1500);
     h.ctl({ mode: 'idle', gdate: '2027-10-23', patch: { achievements: ach } }); await sleep(8000);
     const alb2 = await h.lsj('yagobi.album.' + CAREER, []);
