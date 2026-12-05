@@ -34,7 +34,8 @@
     var top = {}; Object.keys(cnt).forEach(function (k) { var s = k.split('|')[0]; if (!top[s] || cnt[k] > cnt[top[s]]) top[s] = k; }); Object.keys(top).forEach(function (s) { lgComp[top[s]] = 1; });
     var mine = log.filter(function (m) { return !m.club || m.club === d.club; }), first = mine[0];
     // the manager's old clubs: the clubs this career's log shows before this one
-    var old = {}; log.forEach(function (m) { if (m.club && m.club !== d.club) old[m.club] = 1; });
+    // PC 12-05: another save's games can sit in the same log (same save name), so old clubs only count once the game itself says so: off for now
+    var old = {};
     if (first) Object.keys(old).forEach(function (c) { E.push({ date: first.date, t: c, k: 'old', p: P.old, x: '예전에 맡았던 클럽', meet: 0 }); });
     mine.forEach(function (m) {
       var gf = +m.gf, ga = +m.ga; if (isNaN(gf) || isNaN(ga)) return; var mg = Math.abs(gf - ga), sc = gf + '-' + ga, where = m.home ? '홈' : '원정', res = { W: '승', D: '무', L: '패' }[m.res] || '';
@@ -95,7 +96,7 @@
     });
     roll(nowS);
     // records from the career log (same numbers as the match log everywhere else)
-    var log = (Y.recordMatches(d) || []).filter(function (m) { return m && m.opp && !friendly(m); });
+    var log = (Y.recordMatches(d) || []).filter(function (m) { return m && m.opp && !friendly(m) && (!m.club || m.club === d.club); });   // this club only (PC 12-05: another save's 노리치 games were counted)
     var rec = function (t) { var g = log.filter(function (m) { return same(m.opp, t); }), r = { n: g.length, w: 0, d: 0, l: 0, gf: 0, ga: 0, g: g }; g.forEach(function (m) { if (m.res === 'W') r.w++; else if (m.res === 'L') r.l++; else r.d++; r.gf += +m.gf || 0; r.ga += +m.ga || 0; }); return r; };
     var list = [], seen = {};
     var add = function (t, tier) { if (!t || Object.keys(seen).some(function (k) { return same(k, t); })) return; seen[t] = 1; var x = get(t), dn = Y.derbyName ? Y.derbyName(d.club || '', t) : null; list.push({ t: x.t === t ? t : x.t, tier: tier, heat: Math.round(x.heat), ev: x.ev, born: x.born, bornEv: x.bornEv, bornHeat: x.bornHeat, cold: x.cold, why: x.why, dn: dn && dn.ko || '', r: rec(t) }); };
