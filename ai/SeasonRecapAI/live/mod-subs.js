@@ -135,6 +135,9 @@
         + '<div class="qs-why">' + r.why.map(function (w) { return '<span class="' + w[0] + '">' + esc(w[1]) + '</span>'; }).join('') + '</div></div>'
         + '<div class="qs-act"><button class="qs-go1" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '">교체</button><button class="qs-add" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '" title="대기열에 넣고 여러 명을 한 번에 교체">＋</button><button class="qs-no" data-qs-no="' + esc(r.out.name) + '" title="이 추천 숨기기">✕</button></div></div>';
     }).join('') + '</div>' : (c.bench.length ? '<p class="qs-calm">🗂️ 비서: 지금은 바꿀 선수가 안 보여요. 선수 줄을 누르면 직접 고를 수 있어요.</p>' : '<p class="qs-calm">후보 명단을 기다리는 중이에요.</p>');
+    // sub-pin-v1 (PC 12-05 허더즈필드: the card showed Stansfield → Priske, the press sent Iwata → Solis): while the pointer is on the
+    // bar the 추천 rows don't change under it (up to 6 s), so the button pressed is the pair on screen.
+    if (S.hov && S.recH0 != null && Date.now() - S.hov < 6000 && !S.sending) recH = S.recH0; else S.recH0 = recH;
     var qH = S.queue.length ? '<div class="qs-q"><b>⏳ 대기 ' + S.queue.length + '명</b>' + S.queue.map(function (x, k) { return '<span class="qs-qi">↓ ' + esc(Y.lastName(x.out)) + ' → ↑ ' + esc(Y.lastName(x.in)) + '<button data-qs-x="' + k + '">✕</button></span>'; }).join('')
       + '<button class="qs-goall"' + (S.sending ? ' disabled' : '') + '>⚡ ' + S.queue.length + '명 한 번에 교체</button></div>' : '';
     var st = S.sending ? '<p class="qs-st run">⏳ 게임에 보내는 중…</p>' : S.last ? '<p class="qs-st ' + (S.last.ok ? 'ok' : 'bad') + '">' + esc(S.last.text) + '</p>' : '';
@@ -189,6 +192,7 @@
   // ── sending ──
   function send(pairs) {
     if (S.sending || !pairs.length) return;
+    try { if (String(Y.state.data.liveMatch.match.playing) === 'False') { S.last = { ok: false, text: 'FM이 멈춰 있어요 · 경기를 재개한 뒤 눌러 주세요 (멈춘 FM에 교체를 보내면 FM이 「변경사항 적용」에서 기다려요)' }; redraw(); return; } } catch (e) { }   // qa523e-v1
     S.sending = true; S.last = null; redraw();
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs.map(function (x) { return { out: x.out, in: x.in }; }) }) })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
@@ -206,12 +210,12 @@
           S.queue = S.queue.filter(function (x) { return !pairs.some(function (p) { return p.out === x.out && p.in === x.in; }); });
           S.left = null;
           if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
-          var t = pairs.map(function (p) { return Y.lastName(p.in); }).join(', ') + ' 투입 준비 ✓ 다음 볼 데드 때 들어가요';
+          var t = pairs.map(function (p) { return Y.lastName(p.out) + ' → ' + Y.lastName(p.in); }).join(', ') + ' 교체 준비 ✓ 다음 볼 데드 때 들어가요';   // sub-pin-v1: says who goes off too
           S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
           // qs-done-v1 (PC 12-04 스완지: a half-time sub went into FM but the match list kept the man taken off as if on): what we sent is known,
           // so the 지금 평점 rows, the 교체 체크, the half-time 비서 and the timeline take it as done (FM's own minutes win once it gives them).
-          try { var cm = S.ctx && S.ctx.m, Ys = Y.state || {}, ff = Ys.fmFl && Date.now() - (Ys.fmFlAt || 0) < 4000 && Ys.fmFl.t ? String(Ys.fmFl.t) : '', tm0 = ff || String(cm && cm.time || ''), mn = parseInt(tm0, 10); if (isNaN(mn)) mn = S.ctx && S.ctx.min; /* qs-done-v2: the clock from the fast flags (the 20 s read said 34' for a sub at 36:24) */ var tt = mn == null ? null : /^(45|90|105):00/.test(tm0) ? mn + 1 : mn, mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
-            var QD = Y.state._qsDone && Y.state._qsDone.k === mk ? Y.state._qsDone : (Y.state._qsDone = { k: mk, l: [] }); pairs.forEach(function (p) { QD.l.push({ out: p.out, in: p.in, t: tt }); }); } catch (e) { }
+          try { var cm = S.ctx && S.ctx.m, Ys = Y.state || {}, ff = Ys.fmFl && Date.now() - (Ys.fmFlAt || 0) < 4000 && Ys.fmFl.t ? String(Ys.fmFl.t) : '', tm0 = ff || String(cm && cm.time || ''), mn = parseInt(tm0, 10); if (isNaN(mn)) mn = S.ctx && S.ctx.min; /* qs-done-v2: the clock from the fast flags (the 20 s read said 34' for a sub at 36:24) */ var tt = mn == null ? null : /^\s*\d+:\d+/.test(tm0) ? Math.min(130, mn + 1) : mn, /* FM counts 36:24 as 37' */ mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
+            var QD = Y.state._qsDone && Y.state._qsDone.k === mk ? Y.state._qsDone : (Y.state._qsDone = { k: mk, l: [] }); pairs.forEach(function (p) { QD.l.push({ out: p.out, in: p.in, t: st === 'pending' ? null : tt, t0: tt }); }); /* qs-done-v3: a sub FM holds for the next dead ball gets its minute when he is first on the list (PC 링컨전: sent 73', on 77') */ } catch (e) { }
           try { Y.toast('🔁', '교체 준비 완료', t); } catch (e) { }
         } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 /.test(l); }).join(' · ') || st || '응답 없음') };
         var lm = lines.filter(function (l) { return /^남은 교체/.test(l); })[0];
@@ -223,6 +227,8 @@
 
   // ── events (once) ──
   var dragName = null;
+  document.addEventListener('pointerover', function (e) { var inBar = !!(e.target.closest && e.target.closest('.qs-bar')); if (inBar && !S.hov) S.hov = Date.now(); else if (!inBar && S.hov) { S.hov = 0; } }, true);
+  var PD = null; document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('.qs-go1,.qs-add'); PD = b ? { el: b, out: b.getAttribute('data-qs-out'), in: b.getAttribute('data-qs-in') } : null; }, true);
   document.addEventListener('click', function (e) {
     var t = e.target;
     var po = t.closest && t.closest('.qs-po');
@@ -231,7 +237,7 @@
     closePick();
     var b;
     if ((b = t.closest && t.closest('[data-qs-mode]'))) { setCfg('mode', b.getAttribute('data-qs-mode')); S.dismiss = {}; redraw(); return; }
-    if ((b = t.closest && t.closest('.qs-go1'))) { send([{ out: b.getAttribute('data-qs-out'), in: b.getAttribute('data-qs-in') }]); return; }
+    if ((b = t.closest && t.closest('.qs-go1'))) { if (!PD || PD.el !== b || PD.out !== b.getAttribute('data-qs-out') || PD.in !== b.getAttribute('data-qs-in')) return; send([{ out: PD.out, in: PD.in }]); PD = null; return; }   // sub-pin-v1: only the pair pressed down on
     if ((b = t.closest && t.closest('.qs-add'))) { addPair(b.getAttribute('data-qs-out'), b.getAttribute('data-qs-in')); redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-no]'))) { S.dismiss[b.getAttribute('data-qs-no')] = 1; redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-x]'))) { S.queue.splice(+b.getAttribute('data-qs-x'), 1); redraw(); return; }
@@ -347,5 +353,5 @@
     try { subMarks(); } catch (e) { }
   })();
 
-  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h) { return suggestions(context(d, m, h), cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
+  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send };
 })();

@@ -382,15 +382,16 @@
   }
 
   // ── Arrival alerts: the paper the day before, the column after the match ──
+  var NP_ONCE = {};   // qa523c-v1: once per session too (a save that did not stick toasted on every read)
   function tick(d) {
     if (!d || !d.club) return;
     var g = nextGame(d), K = Y.saveKey(d, 'npalert'), A = Y.loadJson(K, {}) || {}, ch = false;
     document.body.classList.toggle('derby-week', !!(g && isDerby(d, g) && daysTo(d, g) != null && daysTo(d, g) >= 0 && daysTo(d, g) <= 7));
     if (g) { try { archive(d, g); } catch (e) { } }   // next major: 🗞 지난 호
-    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)]) { A['p' + gid(g)] = 1; ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(d); }); } }
+    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(d); }); } }
     var last = (d.recent || [])[0];
-    if (last && last.date && !A['c' + last.date + '|' + last.opp]) {
-      var first = !A.init; A['c' + last.date + '|' + last.opp] = 1; ch = true;
+    if (last && last.date && !A['c' + last.date + '|' + last.opp] && !NP_ONCE['c' + last.date + '|' + last.opp]) {
+      var first = !A.init; A['c' + last.date + '|' + last.opp] = 1; NP_ONCE['c' + last.date + '|' + last.opp] = 1; ch = true;   // qa523c-v1
       if (!first && Y.popOn('paper')) {
         var v = (Y.loadJson(voteKey(d), {}) || {})[last.date + '|' + last.opp], hit = v ? (v === last.res ? ' · 내 예상 적중 🎯' : ' · 내 예상은 빗나감') : '';
         toastOpen('✍️', '칼럼 도착', last.opp + '전 ' + last.gf + '-' + last.ga + hit + ' · 누가 맞혔는지 확인', function () { Y.go('story'); });
@@ -412,7 +413,8 @@
   }
   function toastOpen(icon, title, text, fn) {
     var t = Y.el('<div class="np-toast" role="button" tabindex="0"><i>' + icon + '</i><div><b>' + esc(title) + '</b><span>' + esc(text) + '</span></div><button type="button" class="np-tx" aria-label="닫기">✕</button></div>').firstChild;
-    ((Y.toastStack && Y.toastStack()) || document.body).appendChild(t); try { Y.playTone('up'); } catch (e) { }
+    var tk9 = icon + title + '|' + text, bx9 = (Y.toastStack && Y.toastStack()) || document.body; t.setAttribute('data-tk', tk9); [].slice.call(bx9.querySelectorAll('.np-toast')).forEach(function (o) { if (o.getAttribute('data-tk') === tk9) o.remove(); });   // qa523c-v1
+    bx9.appendChild(t); try { Y.playTone('up'); } catch (e) { }
     var gone = function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 300); };
     t.addEventListener('click', function (e) { if (!e.target.closest('.np-tx')) fn(); gone(); });
     setTimeout(gone, 15000);

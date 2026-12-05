@@ -64,7 +64,9 @@
     return out;
   }
   function settings() {
-    return SETS.map(function (s) { return { g: '설정', icon: s[1], t: s[2], s: '⚙ 설정', k: '설정 ' + s[0], go: function () { Y.openSettings(s[0]); } }; });
+    // find-2d-v1 (PC 12-05: '2D 피치' found only shop skins): the 2D pitch switch itself, above the skins
+    return SETS.map(function (s) { return { g: '설정', icon: s[1], t: s[2], s: '⚙ 설정', k: '설정 ' + s[0], go: function () { Y.openSettings(s[0]); } }; })
+      .concat([{ g: '바로 하기', icon: '🟩', t: '2D 피치 켜기 · 끄기', s: '⚙ 설정 › 경기 중 성능', k: '2d 피치 2D 경기장 실시간 pitch 미니맵 켜기 끄기', go: function () { Y.openSettings('perf'); } }]);
   }
   function shopItems() {
     var S = Y.shop, cat = S && S.catalog ? S.catalog() : null, out = [];
