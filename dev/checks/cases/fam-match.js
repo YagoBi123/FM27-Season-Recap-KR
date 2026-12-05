@@ -4,6 +4,7 @@ const BAD = /\bNaN\b|\bundefined\b|\[object Object\]|Infinity/;
 async function junk(h) { const t = await h.text('body'); const m = t.match(new RegExp('.{0,30}(' + BAD.source + ').{0,20}')); return m ? m[0].replace(/\n/g, ' ') : ''; }
 async function oneMatch(h, id, title, o, expect) {
   await h.playMatch(o);
+  await h.until(async () => ((await h.shop()).log || []).some(x => x.opp === (o.opp || '밀월')), 12000); await h.wait(3000);   // 정산 lands ~5 s after full time; then make sure no 2nd one follows
   const reps = await h.reports(), sh = await h.shop(), last = reps[0] || {};
   const log = (sh.log || []).filter(x => x.opp === (o.opp || '밀월'));
   h.ok(id + 'a', title + ' — 경기 기록 1개', reps.length === 1, '기록 ' + reps.length + '개 · ' + (last.hs + '-' + last.as));
@@ -81,6 +82,7 @@ module.exports = [
     await h.open();
     await h.playMatch({ res: [2, 0], opp: '밀월', date: '2027-10-20' });
     await h.playMatch({ res: [1, 1], opp: '리즈', date: '2027-10-24' });
+    await h.until(async () => { const x = await h.shop(); return x.last && x.last.opp === '리즈' && (x.log || []).length === 2; }, 15000);   // the 2nd 정산 can land a few seconds late on a busy machine
     const r = await h.reports(), sh = await h.shop();
     h.ok('M13', '두 경기 = 기록 2개', r.length === 2, r.map(x => x.away + ' ' + x.hs + '-' + x.as).join(', '));
     h.ok('M13b', '두 경기 = 정산 2번', (sh.log || []).length === 2, (sh.log || []).map(x => x.opp + ' ' + x.sc).join(', '));
