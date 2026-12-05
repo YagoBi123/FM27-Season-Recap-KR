@@ -291,5 +291,7 @@
     i.textContent = n;
   }
 
-  Y.mods.notes = { open: open, pending: pending, badge: badge, css: css, _since: since, _seen: seenVer, DATA: DATA, choicesDue: choicesDue, CHOICES: CHOICES };
+  // welcome-v1: a brand-new install starts from this version without the popup
+  function quiet(d) { var c = curVer(d); if (c) { put(K_SEEN, c); put(K_FROM, ''); put(K_OLD, c); } }
+  Y.mods.notes = { quiet: quiet, open: open, pending: pending, badge: badge, css: css, _since: since, _seen: seenVer, DATA: DATA, choicesDue: choicesDue, CHOICES: CHOICES };
 })();

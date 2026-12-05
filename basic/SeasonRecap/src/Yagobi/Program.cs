@@ -1638,6 +1638,7 @@ namespace Yagobi
                 _overlayStartForm = form;
                 form.SetPlace(place);
                 form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
+                form.GripWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 채팅 창 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };   // grip-v1
                 form.MoveDone += () => { try { if (!_overlayWanted) BeginInvoke((Action)(() => { if (!_overlayWanted) SetOverlay(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
