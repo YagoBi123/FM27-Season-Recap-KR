@@ -22,6 +22,7 @@ namespace Yagobi
             // game starts): Steam would count this window as part of FM27 and keep the game "running" after
             // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.
             if (StartedByGame() && RestartOutside()) return;
+            WaitForOld(args);   // hang-escape-v1: a restart after a stuck window waits for the old copy to end
             // One window only: a second start brings the first one to the front.
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Yagobi.Show.8d3f", out bool first))
             {
@@ -61,7 +62,7 @@ namespace Yagobi
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue;
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -80,6 +81,9 @@ namespace Yagobi
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
                             if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); SysProbe.Start(); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
+                            // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
+                            if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
+                            if (escaped && escapeAt != DateTime.MinValue && (now - escapeAt).TotalSeconds > 8) { escapeAt = DateTime.MinValue; RestartSelf("창이 화면 엔진을 끝낸 뒤에도 응답 없음"); }
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
@@ -157,6 +161,38 @@ namespace Yagobi
             for (int i = 0; i < list.Count && i < 5; i++) sb.Append(i > 0 ? ", " : "").Append(list[i].Key).Append(' ').Append(list[i].Value.ToString("0.0", CultureInfo.InvariantCulture)).Append('s');
             return sb.Length > 0 ? sb.ToString() : "거의 없음";
         }
+
+        /// <summary>hang-escape-v1: "--after PID" (a copy started by a stuck Yagobi): wait up to 15 s for that copy to end.</summary>
+        private static void WaitForOld(string[] args)
+        {
+            try
+            {
+                for (int i = 0; i + 1 < args.Length; i++)
+                    if (args[i] == "--after" && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int pid) && pid != Process.GetCurrentProcess().Id)
+                        using (var old = Process.GetProcessById(pid)) old.WaitForExit(15000);
+            }
+            catch (Exception) { /* already gone */ }
+        }
+
+        /// <summary>hang-escape-v1 (idle QA 12-05 13:48: the window waited on the screen engine for minutes, every button and F5
+        /// dead): a new copy of Yagobi is started, and this one ends. Once per run. Records are in the engine's storage on disk.</summary>
+        internal static void RestartSelf(string why)
+        {
+            try { using (var me = Process.GetCurrentProcess()) if ((DateTime.Now - me.StartTime).TotalSeconds < 45) { YLog.Write("[멈춤] 방금 시작해서 다시 시작은 안 해요: " + why); return; } } catch (Exception) { }   // never a restart loop
+            if (Interlocked.Exchange(ref _restarting, 1) != 0) return;
+            try
+            {
+                YLog.Write("[멈춤] 야고비를 새로 시작해요: " + why);
+                var keep = new System.Collections.Generic.List<string>(); var a = Environment.GetCommandLineArgs();
+                for (int i = 1; i < a.Length; i++) { if (a[i] == "--after") { i++; continue; } keep.Add(a[i].IndexOf(' ') >= 0 ? "\"" + a[i] + "\"" : a[i]); }
+                keep.Add("--after"); keep.Add(Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture));
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", keep)) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath) });
+            }
+            catch (Exception e) { YLog.Write("[오류] 새로 시작 실패: " + e.Message); }
+            Environment.Exit(0);
+        }
+        private static int _restarting;
+        internal static volatile int BrowserPid;
 
         private static bool StartedByGame() =>
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId"));
@@ -1305,6 +1341,7 @@ namespace Yagobi
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
+                try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
             }
             catch (WebView2RuntimeNotFoundException)
@@ -1457,6 +1494,7 @@ namespace Yagobi
             core.ProcessFailed += (s, e) =>
             {
                 YLog.Write("[오류] 화면 프로세스 문제: " + e.ProcessFailedKind + " · " + e.Reason);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) { Program.RestartSelf("화면 엔진이 끝남"); return; }   // hang-escape-v1: the engine is gone, the window can't come back by itself
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
                     try { BeginInvoke((Action)(() => { try { _web.CoreWebView2.Reload(); } catch (Exception) { } })); } catch (Exception) { }
             };
