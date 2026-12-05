@@ -4,7 +4,7 @@
  *  ① 뎁스 차트 (선수단 › 스쿼드 플랜 · 계약 › 🩺 스쿼드 진단): 포지션마다 주전 → 백업 → 3번째, 구멍 · 부상 · 노장 · 계약 끝 표시.
  *     Same rows as 포지션별 진단 (dkCheck): starters = most minutes for the most-used formation's slots.
  *  ③ 만약에 계산기 (기록실 › 시즌 전망): 다음 리그 경기(최대 5)를 승 · 무 · 패로 골라 보면 예상 순위 · 기대 승점 · 목표 확률이 바뀐다.
- *     Picked results go into a copy of the table (us and the opponent), the rest is the same season simulation (2000 runs).
+ *     Picked results go into a copy of the table (us and the opponent), the rest is the same season simulation (10000 runs; no pick = the page's getSim).
  *  ⑤ 평소 대비 (매치센터 › 경기 리포트 › ⭐ 우리 선수 평점): 이 경기 평점 − 그 선수의 다른 경기 평균, 위 3 · 아래 3.
  * Storage: none (what-if picks live in memory only).
  */
@@ -122,7 +122,8 @@
     });
     var st = {}; for (var q in d.status || {}) st[q] = d.status[q]; if (st.remaining != null) st.remaining = Math.max(0, (+st.remaining || 0) - used);
     // the other teams' games in those rounds still count from the table: the season length (played + remaining) is the same for everyone
-    var sim = null; try { sim = IN().simulate({ table: t, chart: d.chart, status: st, season: d.season }, 2000); } catch (e) { sim = null; }
+    // No pick = the page's own forecast (getSim, 10000 runs): same numbers as 시즌 전망 above (one calculator). Picks run the same simulation at the same size, so the difference is only the picks.
+    var sim = null; try { sim = !used && IN().getSim ? IN().getSim(d) : IN().simulate({ table: t, chart: d.chart, status: st, season: d.season }, 10000); } catch (e) { sim = null; }
     return { me: (sim || []).filter(function (x) { return x.mine; })[0] || null, used: used, pts: me ? me.points : null };
   }
   function zoneList(me) {
