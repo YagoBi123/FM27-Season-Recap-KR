@@ -4369,8 +4369,8 @@
     var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="야고비 삭제"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
       + '<h2>🗑️ 야고비 삭제</h2><p class="diag-lead">야고비 프로그램과 FM27 안의 야고비 모드를 지워요. <b>게임과 세이브는 건드리지 않아요.</b></p>'
       + '<div id="unBody">' + (host ? '<ol class="diag-steps">'
-        + '<li><b>🗑️ 프로그램만 지우기 (추천)</b><span>기록 · Y코인 · 카드 · 커리어 아카이브 · 설정은 남겨요. 다시 설치하면 그대로 이어져요.</span><button type="button" class="diag-go" id="unGo">🗑️ 프로그램만 지우기</button></li>'
-        + '<li><b>🧹 기록까지 모두 지우기</b><span>야고비가 만든 모든 것(시즌 결산 기록, Y코인 · 카드 · 아카이브, 설정, 캐시, 로그)을 지워요. <b>되돌릴 수 없어요.</b></span><button type="button" class="diag-go ghost" id="unAll">🧹 기록까지 모두 지우기</button></li>'
+        + '<li><b>📦 기록 남기고 지우기 (추천)</b><span>기록 · Y코인 · 카드만 남기고 프로그램 · 설정 · 캐시 · 로그는 모두 지워요. 다시 설치하면 기록부터 이어져요.</span><button type="button" class="diag-go" id="unGo">📦 기록 남기고 지우기</button></li>'
+        + '<li><b>🧹 싹 다 지우기</b><span>기록 · Y코인 · 카드 · 시즌 결산까지, 야고비가 만든 파일을 하나도 남김없이 지워요. <b>되돌릴 수 없어요.</b></span><button type="button" class="diag-go ghost" id="unAll">🧹 싹 다 지우기</button></li>'
         + '</ol><p class="diag-note">버튼을 누르면 <b>야고비 설치·관리</b>의 제거 화면이 고른 대로 열리고 야고비 창은 닫혀요. 거기서 한 번 더 확인해요.<br>⚠️ FM27이 켜져 있으면 먼저 꺼 주세요. <button type="button" class="diag-go ghost" id="unNo">취소</button></p>' : UNINSTALL_STEPS) + '</div>'
       + '</div></div>').firstChild;
     document.body.appendChild(ov);

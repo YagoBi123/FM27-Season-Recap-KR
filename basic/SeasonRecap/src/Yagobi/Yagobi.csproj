@@ -26,5 +26,6 @@
     <EmbeddedResource Include="Yagobi.ico" LogicalName="Yagobi.ico" />
     <!-- 🧪 Yagobi Stat: ~5 KB patches that rebuild the rating formula from the user's own simatch.fmf (no game file shipped). -->
     <EmbeddedResource Include="YStat-*.ysp" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\uninstall.ps1" LogicalName="uninstall.ps1" />
   </ItemGroup>
 </Project>
