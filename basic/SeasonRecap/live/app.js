@@ -13199,7 +13199,7 @@
     var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs"><button type="button" data-trtab="room" class="' + (state.trTab !== 'chron' && state.trTab !== 'legend' && state.trTab !== 'wall' && state.trTab !== 'book' ? 'on' : '') + '">🏆 트로피룸</button><button type="button" data-trtab="chron" class="' + (state.trTab === 'chron' ? 'on' : '') + '">📖 감독 연대기</button><button type="button" data-trtab="book" class="' + (state.trTab === 'book' ? 'on' : '') + '">📚 커리어 북</button><button type="button" data-trtab="legend" class="' + (state.trTab === 'legend' ? 'on' : '') + '">🏛️ 레전드관</button></div>';
     if (state.trTab === 'wall') { setView(v, trTabs + modPiece('wall', 'html', [d])); return; }
     if (state.trTab === 'book') { setView(v, trTabs + modPiece('book', 'html', [d])); return; }
-    if (state.trTab === 'chron') { setView(v, trTabs + chronHtml(d)); return; }
+    if (state.trTab === 'chron') { var wk0 = false; try { wk0 = localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { } setView(v, trTabs + '<div class="segs ch-wk"><button type="button" data-chwiki="0" class="' + (wk0 ? '' : 'on') + '">📜 연대기</button><button type="button" data-chwiki="1" class="' + (wk0 ? 'on' : '') + '">📖 위키로 읽기</button></div>' + (wk0 ? modPiece('wiki', 'page', [d]) : chronHtml(d))); return; }   // plot-v1 클럽 위키
     if (state.trTab === 'legend') { setView(v, trTabs + legendHtml(d)); return; }
     var html = trTabs + '<div class="card tr-hero"><div class="tr-hero-l">' + (d.hasCrest ? '<img class="tr-crest" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.remove()">' : '') + '<div><span class="tr-kick">TROPHY ROOM</span><h2>' + esc(rooms.length > 1 && (state.trophyRoom || 0) === 0 ? '커리어 트로피룸' : (room && room.heading ? room.heading : d.club || '') + ' 트로피룸') + '</h2>'
       + '<p>' + (all.length ? (seasons.length ? '첫 우승 ' + esc(seasons[0]) + ' · 최근 우승 ' + esc(seasons[seasons.length - 1]) : '') + (bestSeason && bySeason[bestSeason].length > 1 ? ' · 최고의 시즌 ' + esc(bestSeason) + ' (' + bySeason[bestSeason].length + '관왕)' : '') : '아직 트로피가 없어요. 첫 우승을 향해!') + '</p></div></div>'
@@ -17291,7 +17291,7 @@
     var html;
     if (gameLive(d)) { var pb0 = gmPauseBtn(d); html = (pb0 ? '<div class="gm-top">' + pb0 + '</div>' : '') + matchCentreCard(d, true); }   // v522 (jacob "이 부분도 필요없는거아냐?"): no header strip in a live match; auto switch stays on (toggle lives in the idle view)
     else {
-      html = gmIdleDash(d, auto);
+      html = modPiece('plot', 'dir', [d]) + gmIdleDash(d, auto);   // plot-v1 오늘의 줄거리
     }
     if (gameLive(d)) { morphView(v, html); try { balanceCols(v); } catch (e) { } } else setView(v, html);
     if (v.gmBound) return; v.gmBound = true;
@@ -18106,7 +18106,7 @@
           return '<div class="mx0-r res-' + esc(m.res || 'D') + '"><span class="mx0-d">' + esc(md(m.date)) + '</span><span class="mx0-c">' + esc(m.comp || '') + '</span><span class="mx0-h">' + (m.home ? '홈' : '원정') + '</span>'
             + '<span class="mx0-o">' + (m.logo != null ? clubLogo(m.logo) : '') + '<b>' + esc(m.opp || '') + '</b></span><span class="mx0-s">' + (m.gf != null ? m.gf + '-' + m.ga : '–') + '</span></div>';
         }).join('') + '</div>' : '')
-        + '<p class="mx0-note">점유율 · 슈팅 · xG · 선수 평점 같은 경기 기록은 <b>다음 경기부터</b> 한 경기씩 쌓여요. 경기 중에 야고비를 켜 두면 경기 흐름 그래프도 같이 남아요.</p></div>' + modPiece('tale', 'jinx', [d]);   // tale-v1
+        + '<p class="mx0-note">점유율 · 슈팅 · xG · 선수 평점 같은 경기 기록은 <b>다음 경기부터</b> 한 경기씩 쌓여요. 경기 중에 야고비를 켜 두면 경기 흐름 그래프도 같이 남아요.</p></div>' + modPiece('tale', 'jinx', [d]) + modPiece('plot', 'boss', [d]);   // tale-v1 · plot-v1
       return;
     }
     var sel = list.filter(function (r) { return r.id === state.mcSel; })[0] || list[0], more = state.mcMore, shown = more ? list : list.slice(0, 12);
@@ -18124,7 +18124,7 @@
     box.innerHTML = '<div class="kpis mtc-kpis"><div class="kpi"><span>기록된 경기</span><strong>' + list.length + '</strong><small>' + w + '승 ' + dr + '무 ' + (list.length - w - dr) + '패</small></div>'
       + '<div class="kpi"><span>경기당 xG</span><strong>' + (withXg.length ? num(sx / withXg.length, 2) : '–') + '</strong><small>허용 ' + (withXg.length ? num(sy / withXg.length, 2) : '–') + '</small></div>' + tiles.slice(0, 3).map(function (t) { return '<div class="kpi mtc-kt">' + t + '</div>'; }).join('') + '</div>'
       + '<div class="cols mtc-cols"><div class="stack"><div class="card"><h3>🗂️ 지난 경기 기록<small>' + list.length + '경기 · 누르면 리포트</small></h3><div class="mtc-list">' + mcPendRow(d, list) + rows + '</div>' + (list.length > 12 ? '<button type="button" class="ghost mtc-moreb" data-mcmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (list.length - 12) + '경기)') + '</button>' : '') + '</div>' + (function () { try { return mcSeason(X); } catch (e) { return ''; } })() + '</div>'
-      + '<div class="stack">' + mcReport(d, sel) + '</div></div>' + modPiece('tale', 'jinx', [d]);   // tale-v1
+      + '<div class="stack">' + mcReport(d, sel) + '</div></div>' + modPiece('tale', 'jinx', [d]) + modPiece('plot', 'boss', [d]);   // tale-v1 · plot-v1
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !state.data) return;
@@ -18783,6 +18783,7 @@
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !state.data) return; var b;
     if ((b = e.target.closest('[data-trtab]'))) { state.trTab = b.getAttribute('data-trtab'); renderTrophy(state.data); return; }
+    if ((b = e.target.closest('[data-chwiki]'))) { try { localStorage.setItem('yagobi.chwiki', b.getAttribute('data-chwiki')); } catch (er) { } renderTrophy(state.data); return; }   // plot-v1
     if (e.target.closest('[data-chmore]')) { state.chMore = !state.chMore; renderTrophy(state.data); }
   });
   function lifeTick(d) {
@@ -20084,6 +20085,7 @@
   // 📒 이적 장부 버릇 for the scouting 비교 tab: null until mod-ledger.js is in (it loads on the first ask)
   window.YG.ledger = { habits: function (d) { var m = window.YG.mods.ledger; if (!m) { loadMod('ledger'); return null; } try { return m.habits(d || state.data); } catch (e) { return null; } } };
   window.YG.recordMatches = recordMatches; window.YG.lgAll = lgAll; window.YG.teamLogo = teamLogo;   // tale-v1
+  window.YG.chronSeasons = chronSeasons; window.YG.seasonSortKey = seasonSortKey; window.YG.chHeadline = chHeadline;   // plot-v1
   window.YG.hubs = HUBS; window.YG.showView = showView; window.YG.hubSync = hubSync; window.YG.navMark = navMark; window.YG.openPlayer = function (n) { state.player = n; openPlayer(n); }; // ideasPack: 찾기 · 브리핑 · 공약 · 영입 센터 · 시즌 트랙
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacMatches = function (d) { try { return mcStore(d).list.filter(function (r) { return r && r.date && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); }).slice(-60).map(function (r) { var mh = mnMineHome(d, r); return { date: r.date, gf: +(mh ? r.hs : r['as']) || 0, ga: +(mh ? r['as'] : r.hs) || 0, xi: ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return cleanName(m && m.name || ''); }).filter(Boolean) }; }).filter(function (x) { return x.xi.length >= 9; }); } catch (e) { return []; } }; // 🤝 호흡 짝꿍 (mod-tactic.js)

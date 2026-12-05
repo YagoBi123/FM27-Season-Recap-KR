@@ -213,6 +213,7 @@
           if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
           var t = pairs.map(function (p) { return Y.lastName(p.out) + ' → ' + Y.lastName(p.in); }).join(', ') + ' 교체 준비 ✓ 다음 볼 데드 때 들어가요';   // sub-pin-v1: says who goes off too
           S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
+          try { var dd = Y.state.data, kk = Y.careerKey(dd, 'subsent'), LG = Y.loadJson(kk, []) || [], dt = String((dd.liveMatch && dd.liveMatch.match && dd.liveMatch.match.date) || (dd.next && dd.next[0] && dd.next[0].date) || dd.gameDate || '').slice(0, 10); pairs.forEach(function (p) { LG.push({ date: dt, out: p.out, in: p.in, rec: S.fromRec ? 1 : 0 }); }); if (LG.length > 300) LG = LG.slice(-300); Y.saveJson(kk, LG); } catch (e) { } S.fromRec = 0;   // plot-v1 용병술 장부 (기록만)
           // qs-done-v1 (PC 12-04 스완지: a half-time sub went into FM but the match list kept the man taken off as if on): what we sent is known,
           // so the 지금 평점 rows, the 교체 체크, the half-time 비서 and the timeline take it as done (FM's own minutes win once it gives them).
           try { var cm = S.ctx && S.ctx.m, Ys = Y.state || {}, ff = Ys.fmFl && Date.now() - (Ys.fmFlAt || 0) < 4000 && Ys.fmFl.t ? String(Ys.fmFl.t) : '', tm0 = ff || String(cm && cm.time || ''), mn = parseInt(tm0, 10); if (isNaN(mn)) mn = S.ctx && S.ctx.min; /* qs-done-v2: the clock from the fast flags (the 20 s read said 34' for a sub at 36:24) */ var tt = mn == null ? null : /^\s*\d+:\d+/.test(tm0) ? Math.min(130, mn + 1) : mn, /* FM counts 36:24 as 37' */ mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
@@ -238,7 +239,7 @@
     closePick();
     var b;
     if ((b = t.closest && t.closest('[data-qs-mode]'))) { setCfg('mode', b.getAttribute('data-qs-mode')); S.dismiss = {}; redraw(); return; }
-    if ((b = t.closest && t.closest('.qs-go1'))) { if (!PD || PD.el !== b || PD.out !== b.getAttribute('data-qs-out') || PD.in !== b.getAttribute('data-qs-in')) return; send([{ out: PD.out, in: PD.in }]); PD = null; return; }   // sub-pin-v1: only the pair pressed down on
+    if ((b = t.closest && t.closest('.qs-go1'))) { if (!PD || PD.el !== b || PD.out !== b.getAttribute('data-qs-out') || PD.in !== b.getAttribute('data-qs-in')) return; S.fromRec = 1; /* plot-v1 */ send([{ out: PD.out, in: PD.in }]); PD = null; return; }   // sub-pin-v1: only the pair pressed down on
     if ((b = t.closest && t.closest('.qs-add'))) { addPair(b.getAttribute('data-qs-out'), b.getAttribute('data-qs-in')); redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-no]'))) { S.dismiss[b.getAttribute('data-qs-no')] = 1; redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-x]'))) { S.queue.splice(+b.getAttribute('data-qs-x'), 1); redraw(); return; }
