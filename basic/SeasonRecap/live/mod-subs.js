@@ -22,7 +22,7 @@
   var GROUP_KO = ['골키퍼', '수비', '수비형 미드', '미드필더', '공격형 미드', '공격수'];
   function posOf(p, sq) {
     var b = p && p.x ? Y.mcBitPos(p) : '';
-    if (b) return b;
+    if (b && (b === 'GK' || GROUP[b] != null)) return b;   // sub-gk-v1: a bench man's mask can carry no spot ('?'), then the squad's position decides
     var q = sq || {}, raw = q.bestPos || q.pos || p.pos || '';
     var first = String(raw).split(/[,/]/)[0].trim();
     var n = Y.posName(first.replace(/\s*\(.*\)/, '')) || first;
@@ -50,7 +50,7 @@
       var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0, inj: !!p._inj };
     }).slice(0, 11);
     var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) {
-      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0 };
+      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0, gk: q ? !!(q.keeper || /^GK/i.test(String(q.bestPos || q.pos || ''))) : /^GK/i.test(String(p.pos || '')) ? true : null };
     }).filter(function (b) { return !S.queue.some(function (x) { return x.in === b.name; }); });
     // v5.18.4: subs FM holds until the next stoppage ("교체 대기 중") stay off the bench and off the pitch list here.
     S.pend = S.pend.filter(function (x) { return !played[cleanName(x.in)] && Date.now() - x.at < 10 * 60 * 1000; });
@@ -80,6 +80,7 @@
   }
   function benchScore(b, outPos, c, mode) {
     var f = fit(outPos, b.pos), g = GROUP[b.pos], og = GROUP[outPos];
+    if (b.gk != null && outPos && (outPos === 'GK') !== b.gk) f = -9;   // sub-gk-v1 (PC 12-05: "Fry CB → O'Sullivan" GK): keepers only for keepers, whatever the position text says
     if (mode === 'goal' && c.us <= c.them && g != null && og != null && g > og) f += 1.4;
     if (mode === 'hold' && c.us > c.them && g != null && og != null && g < og) f += 1.4;
     var s = f * 2 + (b.cond != null ? (b.cond - 80) / 10 : 0) + (b.sharp != null ? (b.sharp - 70) / 25 : 0) + Math.min(1, (b.goals || 0) / 8);
