@@ -41,3 +41,7 @@ body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
   body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; grid-row: 1; }
   body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; grid-row: 1; }
 }
+/* 오늘 › 홈: 놀이터 카드(기자회견 · 팬 투표 · 최근 카드)는 놀이터 방에서. 오늘은 맨 위 '놀이터 소식' 한 줄 + 체크리스트 칩으로만 */
+body.v6 #view-now .now-side .pc-card,
+body.v6 #view-now .now-side .fv-card.fv-now,
+body.v6 #view-now .now-side .card.cd-now { display: none; }
