@@ -7800,6 +7800,11 @@
       var names = (d.squad || []).map(function (p) { return [p.name, lastName(p.name), p]; });
       j.items.forEach(function (it) {
         if (!it) return; var t = String(it.title || ''), b = String(it.body || ''), all = t + ' ' + (it.why || '') + ' ' + (it.task || '') + ' ' + b.slice(0, 400), id = String(it.id || t);
+        /* bid-track-v1 (jacob OK 12-05, play idea ②; 브라이튼: 'Rupérez 이적료 합의 · 개인 조건 협상 중' lived only in FM's inbox): FM's news about
+           OUR bid for a man on the 영입 보드 moves him to 협상 중 and keeps the latest step on his card. Read only; answers stay in FM. */
+        try { if (/입찰|제안|제의|이적료|개인 조건|bid|offer|personal terms/i.test(t + ' ' + b.slice(0, 200))) { var SB = scStore(d), bk = Object.keys(SB.board || {}).filter(function (k) { var e = SB.board[k], nm = cleanName(e && e.name || ''); return nm && (all.indexOf(nm) >= 0 || (lastName(nm).length > 3 && all.indexOf(lastName(nm)) >= 0)); })[0];
+          if (bk) { var e0 = SB.board[bk], stp = /개인 조건|personal terms|계약 조건/i.test(all) ? '구단 합의 · 개인 조건 협상 중' : /수락|합의|받아들|accept|agreed/i.test(all) ? '구단이 입찰 수락' : /거절|거부|reject/i.test(all) ? '입찰 거절됨 · 금액을 올리거나 포기' : /역제안|counter/i.test(all) ? '상대 구단 역제안' : '입찰 진행 중';
+            if (!e0.deal || e0.deal.id !== id) { e0.deal = { id: id, s: stp, at: g }; if ((e0.st === 'watch' || e0.st === 'scout') && !/거절/.test(stp)) e0.st = 'talk'; scSave(d, SB); ch = true; } } } } catch (e) { }
         if (!/제안|제의|입찰|offer|bid/i.test(t + ' ' + (it.why || '') + ' ' + (it.task || '')) || !/이적|임대|영입|loan|transfer|bid/i.test(all) || /이적 마감|deadline/i.test(t)) return;
         if (it.responded || (it.respond === false && by[id])) { if (by[id]) { delete by[id]; ch = true; } return; }
         if (!it.respond || by[id]) return;
@@ -16639,6 +16644,11 @@
     if (!m.done && !(+m.hs) && !(+m['as']) && /^\s*(0{1,2}:00)?\s*$/.test(String(m.time || ''))) { var op0 = cleanName(mineHome ? m.away : m.home) || '상대';
       // pre-inj-v1 (PC 12-05 프레스턴: an injured keeper on the bench, FM refused to kick off and the swap was found only in FM): name him here.
       var bad0 = ''; try { var inj0 = {}; ((state.data && state.data.injuries) || []).forEach(function (x) { if (x && x.player) inj0[cleanName(x.player)] = 1; }); var who0 = ((mineHome ? m.hMen : m.aMen) || []).concat((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && inj0[cleanName(p.name)]; }).map(function (p) { return lastName(cleanName(p.name)); }); if (who0.length) bad0 = ' 🩹 ' + esc(who0.join(', ')) + ' 부상이에요. FM 명단(선발·후보)에서 먼저 빼 주세요, 그대로면 FM이 킥오프를 막아요.'; } catch (e) { }
+      /* pre-prom-v1 (jacob OK 12-05, play idea ④; 버밍엄 8/25: Allsop's '컵 대회 주전' promise was broken the very next cup game): a playing-time
+         promise to a man who is not in the XI is named before kick-off (a cup-only promise only on a cup day) */
+      try { var xi0 = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) xi0[cleanName(p.name)] = 1; }); var lg0 = (state.data && state.data.division) || '', cupDay = m.comp && !isFriendlyComp(m.comp) && !(lg0 && m.comp === lg0) && !/리그$|league$/i.test(m.comp);
+        var pr0 = ((state.data && state.data.promises) || []).filter(function (p) { var t = (p.title || '') + ' ' + (p.text || ''); if (!p || !p.ongoing || !p.target || !/출전|주전|선발|기용|playing time|start/i.test(t)) return false; if (/컵|cup/i.test(t) && !cupDay) return false; return Object.keys(xi0).length && !xi0[cleanName(p.target)]; }).slice(0, 2);
+        if (pr0.length) bad0 += ' 🤝 ' + pr0.map(function (p) { return esc(lastName(cleanName(p.target))) + '에게 \'' + esc(p.title || p.text) + '\' 약속이 있는데 선발에 없어요'; }).join(' · ') + '.'; } catch (e) { }
       return '킥오프 전이에요. ' + venueKo(state.data, m, mineHome) + esc(op0) + '전, 첫 15분 흐름부터 같이 봐요.' + bad0; }   // qa522c-v1: a preview before kick-off, not an in-game read
     var g = function (k, mine) { return mcSt(m, mine ? mineHome : !mineHome, k); }, ux = g('ExpectedGoals', 1), tx = g('ExpectedGoals', 0), spi = spoilSc(m), us = mineHome ? spi.hs : spi.as, ts = mineHome ? spi.as : spi.hs;   /* spoil-v1 */
     var men = (mineHome ? m.hMen : m.aMen) || [], low = men.filter(function (p) { return p.rating != null && p.rating < 6.3; }).sort(function (a, b) { return a.rating - b.rating; })[0], out = [];
@@ -17214,6 +17224,38 @@
     if (r.hs == null || r.hs === '') r.hs = p.hs; if (r['as'] == null || r['as'] === '') r['as'] = p['as']; r.live = false; r.done = true; r.time = null; r.highlight = null;
     return { r: r, L: L, id: J.id };
   }
+  /* pre-sea-v1 (jacob OK 12-05 "기능 있으면 좋을 거 같으면 추가해", play idea ①): pre-season at a glance. This season's friendlies
+     (played with the score, still to come) and the league opener on one list, the next friendly marked 준비, and one or two prep
+     lines (new signings without a game yet). Only when a friendly is still to come; nothing is sent to FM. */
+  function preSeaCss() {
+    if (document.getElementById('preSeaCss')) return; var st = document.createElement('style'); st.id = 'preSeaCss';
+    st.textContent = '.psa{border-left:3px solid var(--warn)}.psa h3 small{font-weight:600}.psa-l{display:grid;gap:2px;margin:6px 0 8px}.psa-r{display:grid;grid-template-columns:52px 44px 34px minmax(0,1fr) 40px 52px;gap:6px;align-items:center;padding:5px 8px;border-radius:8px;font-size:13px}'
+      + '.psa-r b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.psa-r em{font-style:normal;color:var(--muted);font-size:12px}.psa-r .sc{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.psa-r i{font-style:normal;font-size:11px;font-weight:800;text-align:center;border-radius:6px;padding:2px 0;background:var(--soft);color:var(--muted)}'
+      + '.psa-r.now{background:var(--soft);outline:1px solid var(--ok)}.psa-r.now i{background:var(--ok);color:#07130c}.psa-r.op i{background:var(--warn);color:#1a1200}.psa-r.done{opacity:.8}.psa-p{margin:0;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:12.5px;display:grid;gap:4px}';
+    document.head.appendChild(st);
+  }
+  function preSeaCard(d, nx, fr) {
+    var L = (d.friendlies || []).filter(function (g) { return g && g.date && g.opp; }), t = String(topDate(d) || d.gameDate || '').slice(0, 10);
+    if (!L.length && fr) L = [fr];
+    var up = L.filter(function (g) { return !g.res && String(g.date).slice(0, 10) >= t; }); if (!up.length) return '';
+    preSeaCss();
+    if (t && daysBetween(t, up[0].date) > 30) return '';
+    var nf = up[0], op = (d.next || []).filter(function (g) { return g && g.date && g.league; })[0] || nx;
+    var opn = !((d.status || {}).played > 0);
+    var md2 = function (iso) { var p = String(iso).slice(5, 10).split('-'); return +p[0] + '/' + +p[1]; };
+    var row = function (g, kind) {
+      var dd = t ? daysBetween(t, g.date) : null, tag = kind === 'op' ? (opn ? '개막' : '공식') : g.res ? '끝' : g === nf ? (dd === 0 ? '오늘' : '준비') : dd != null && dd > 0 ? 'D-' + dd : '';
+      return '<div class="psa-r' + (kind === 'op' ? ' op' : g.res ? ' done' : g === nf ? ' now' : '') + '"><span>' + md2(g.date) + '</span><em>' + (kind === 'op' ? (g.league ? '리그' : esc(g.comp || '')) : '친선') + '</em><em>' + (g.home ? '홈' : '원정') + '</em><b>' + esc(g.opp) + '</b><span class="sc">' + (g.res ? (g.gf != null ? g.gf + '-' + g.ga : '') : '–') + '</span><i>' + tag + '</i></div>';
+    };
+    var shown = L.slice(-6).map(function (g) { return row(g); }).join('') + (op && op.date ? row(op, 'op') : '');
+    var tips = [], ndd = t ? daysBetween(t, nf.date) : null;
+    tips.push('🟢 ' + (ndd === 0 ? '오늘' : ndd === 1 ? '내일' : md2(nf.date)) + ': <b>' + esc(nf.opp) + '</b> ' + (nf.home ? '홈' : '원정') + ' · 새 전술이나 아직 안 뛴 선수를 시험하기 좋은 경기');
+    var sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = p; });
+    var fresh = ((d.market && d.market.arrivals) || []).map(function (a) { return a && a.player && sq[cleanName(a.player)]; }).filter(function (p) { return p && !(p.apps > 0); }).slice(0, 3);
+    if (fresh.length) tips.push('🔁 첫 출전 후보: ' + fresh.map(function (p) { return '<b>' + esc(lastName(p.name)) + '</b>'; }).join(' · '));
+    if (op && op.date && t) { var od = daysBetween(t, op.date); if (od > 0) tips.push('📅 ' + (op.league && opn ? '리그 개막' : '다음 공식 경기') + '까지 ' + od + '일 · 남은 친선 ' + up.length + '경기'); }
+    return '<div class="card psa"><h3>🤝 프리시즌 일정<small>친선 ' + L.length + '경기 · 다음 ' + esc(nf.opp) + '</small></h3><div class="psa-l">' + shown + '</div><div class="psa-p">' + tips.map(function (x) { return '<div>' + x + '</div>'; }).join('') + '</div></div>';
+  }
   function friendlyFirst(d, nx) {
     var f = d && d.nextFriendly, t = topDate(d); if (!f || !f.date || !f.opp) return null;
     if (t && String(f.date).slice(0, 10) < String(t).slice(0, 10)) return null;
@@ -17229,8 +17271,7 @@
     if (J && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
     /* fri-next-v1 (브라이튼 테스트 7/24: a friendly day showed the 8/23 league opener as 다음 경기): the friendly comes first, with a
        label; the competitive preview stays below it as 그다음 공식 경기 */
-    var fr = friendlyFirst(d, nx), frH = '';
-    if (fr) { var fdd = fr.date && topDate(d) ? daysBetween(topDate(d), fr.date) : null; frH = '<div class="card gmd-fr" style="border-left:3px solid var(--warn)"><h3>🤝 다음 경기 · 친선<small>' + esc(fr.comp || '친선 경기') + '</small></h3><p><b>' + esc(fr.opp) + '</b> ' + (fr.home ? '홈' : '원정') + (fdd === 0 ? ' · 오늘' : fdd > 0 ? ' · D-' + fdd : '') + '</p><p class="note">친선은 승부 예측 · 맞대결 기록에 들어가지 않아요. 새 전술이나 아직 안 뛴 선수를 시험해 보기 좋은 경기예요.</p></div>'; }
+    var fr = friendlyFirst(d, nx), frH = ''; try { frH = preSeaCard(d, nx, fr); } catch (e) { frH = ''; }
     var dd = nx && nx.date && topDate(d) ? daysBetween(topDate(d), nx.date) : null;
     var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (fr ? '다음 <b>' + esc(fr.opp) + '전</b> (친선) · ' : nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
     var pv = ''; if (nx) { try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } }
@@ -17386,6 +17427,22 @@
     var id = b.getAttribute('data-mshare'), d = state.data, r = (mcStore(d).list || []).filter(function (x) { return x && x.id === id; })[0]; if (!r) return;
     loadMod('share', function () { var m = window.YG.mods.share; if (m) m.open(state.data || d, r); });
   });
+  /* fin-card-v1 (jacob OK 12-05, play idea ③ 찬스 대비 마무리): why a match with chances was (not) won, on one card. Team xG vs goals,
+     then our shooters by xG with goals and shots (on target). Uses the numbers already kept with the match; Opta shot-map feel. */
+  function mcFinish(r, mh) {
+    var men = ((mh ? r.hMen : r.aMen) || []).filter(function (m) { return m && m.name && (+m.xg > 0 || +m.goals > 0); });
+    if (!men.length) return '';
+    men.sort(function (a, b) { return (+b.xg || 0) - (+a.xg || 0) || (+b.goals || 0) - (+a.goals || 0); });
+    var tx = men.reduce(function (t, m) { return t + (+m.xg || 0); }, 0), tg = men.reduce(function (t, m) { return t + (+m.goals || 0); }, 0), dif = tg - tx;
+    if (tx < 0.3 && !tg) return '';
+    var mx = Math.max(1, men[0].xg || 0), say = dif <= -0.8 ? ['bad', '찬스는 많았는데 마무리가 아쉬웠어요'] : dif >= 0.8 ? ['good', '적은 찬스를 골로 잘 바꿨어요'] : ['', '찬스만큼 넣었어요'];
+    var rows = men.slice(0, 5).map(function (m) {
+      var x = +m.xg || 0, g = +m.goals || 0;
+      return '<div class="fin-r"><b>' + esc(lastName(m.name)) + '</b><i><u style="width:' + Math.max(3, Math.round(x / mx * 100)) + '%"></u></i><span>' + x.toFixed(2) + '</span><span class="' + (g ? 'g' : '') + '">' + g + '골</span><em>' + (m.shots != null ? '슈팅 ' + m.shots + (m.onTarget != null ? ' (유효 ' + m.onTarget + ')' : '') : '') + '</em></div>';
+    }).join('');
+    if (!document.getElementById('finCss')) { var st = document.createElement('style'); st.id = 'finCss'; st.textContent = '.fin-h{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.fin-h b{padding:3px 8px;border-radius:7px;background:var(--soft);font-size:12.5px}.fin-h b.bad{color:var(--bad,#ff6b6b)}.fin-h b.good{color:var(--ok)}.fin-r{display:grid;grid-template-columns:minmax(0,92px) minmax(60px,1fr) 38px 34px minmax(0,92px);gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.fin-r b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fin-r i{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.fin-r i u{display:block;height:100%;background:linear-gradient(90deg,#4f8ff7,#33c27f)}.fin-r span{font-variant-numeric:tabular-nums;text-align:right}.fin-r span.g{color:var(--ok);font-weight:800}.fin-r em{font-style:normal;color:var(--muted);font-size:11.5px}'; document.head.appendChild(st); }
+    return '<div class="card gmd-c gmd-fin"><h4>🥅 찬스 대비 마무리<small style="margin-left:6px">선수별 xG · 골 · 슈팅</small></h4><div class="fin-h"><b>xG ' + tx.toFixed(2) + ' · ' + tg + '골</b><b class="' + say[0] + '">' + (dif >= 0 ? '+' : '') + dif.toFixed(2) + ' · ' + say[1] + '</b></div>' + rows + '</div>';
+  }
   function mcReport(d, r) {
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
     var meta = [r.att ? '관중 ' + num(r.att, 0) + '명' : null, r.potm ? '⭐ 경기 최우수 ' + esc(r.potm) + (r.potmRating ? ' ' + num(r.potmRating, 1) : '') : null, r.scorers ? '⚽ ' + esc(r.scorers) : null].filter(Boolean).join(' · ');
@@ -17396,7 +17453,7 @@
     return '<div class="gmd-wrap"><div class="gmd gmd-rep"><div class="gmd-sb">' + mcScore(r, false) + (meta || r.id ? '<p class="mtc-meta">' + meta + shareBtn(r) + '</p>' : '') + '</div>'
       + '<div class="gmd-b">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '<div class="card gmd-c gmd-fl"><h4>' + mlbFlowHead() + '</h4>' + (mlbFlm() === 'wp' ? mlbFlowBody(d, r, r.pts, mh, r.ev, false) : fl) + '</div>'
       + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + ((r.ev || []).length ? modPiece('mlb', 'report', [d, r]) : '') + '</div>'
-      + '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r]) + (window.YG_YSTAT ? modPiece('ystat', 'card', [d, r]) : '') + '</div>'
+      + '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + (function () { try { return mcFinish(r, mh); } catch (e) { return ''; } })() + modPiece('analysis', 'card', [d, r]) + (window.YG_YSTAT ? modPiece('ystat', 'card', [d, r]) : '') + '</div>'
       + '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + mcMenFoot() + '</div>'
       + top5 + (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div></div></div>';
   }

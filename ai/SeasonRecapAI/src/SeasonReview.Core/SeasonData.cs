@@ -235,6 +235,8 @@ namespace SeasonReview
         public List<MatchResult> Upcoming = new();
         /// <summary>fri-next-v1: the club's next friendly with no result yet (friendlies stay out of Upcoming).</summary>
         public MatchResult NextFriendly;
+        /// <summary>pre-sea-v1: every friendly of the club still to play, in fixture-list order (at most 12).</summary>
+        public List<MatchResult> UpcomingFriendlies = new();
         public int LeagueFixturesRemaining;
         /// <summary>Play-off fixtures of the club without a result. The season is not complete
         /// while one is left, so the report includes the play-offs.</summary>
@@ -643,6 +645,8 @@ namespace SeasonReview
                     if (Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && Date(f.Get("FixtureDate")) is DateTime fd
                         && (data.NextFriendly == null || data.NextFriendly.Date == null || fd < data.NextFriendly.Date))
                         data.NextFriendly = new MatchResult { Date = fd, Competition = competition, Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome, Friendly = true };
+                    if (Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && Date(f.Get("FixtureDate")) is DateTime fd2 && data.UpcomingFriendlies.Count < 12)
+                        data.UpcomingFriendlies.Add(new MatchResult { Date = fd2, Competition = competition, Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome, Friendly = true });
                     if (!Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && data.Upcoming.Count < 60)
                         data.Upcoming.Add(new MatchResult
                         {
