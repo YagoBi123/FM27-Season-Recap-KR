@@ -9637,6 +9637,8 @@
   function packFx() { try { var v = localStorage.getItem('yagobi.packfx'); return v === 'tn' || v === 'lk' ? v : 'sb'; } catch (e) { return 'sb'; } }
   // Everything given around a match (the match report's stars, the album's cards, last week's team) opens as one pack.
   var packQT = null;
+  function packShutGet() { var a = state.pkShut; if (a) return a; try { a = JSON.parse(sessionStorage.getItem('yagobi.packShut') || '[]'); } catch (e) { a = []; } return (state.pkShut = Array.isArray(a) ? a : []); }
+  function packShutAdd(sig) { var a = packShutGet(); if (!sig || a.indexOf(sig) >= 0) return; a.push(sig); if (a.length > 20) a.splice(0, a.length - 20); try { sessionStorage.setItem('yagobi.packShut', JSON.stringify(a)); } catch (e) { } }
   function packQueue(d) { clearTimeout(packQT); packQT = setTimeout(function () { packQT = null; try { packPopup(state.data || d); } catch (e) { diagNote('packq ' + e); } }, 3500); }
   // A card that doesn't get its own place in the pack feeds the player's card (same player only).
   // Extra cards of one player in one pack → experience on that player's card (capped so a big night can't skip levels).
@@ -9720,6 +9722,10 @@
     try { var lmP = d && d.liveMatch && d.liveMatch.match; if (lmP && lmP.live && !lmP.done) return; } catch (e) { }
     var S = cardsAll(d), keys = (S.packs || []).slice(), all = {}; S.list.forEach(function (c) { all[c.k] = c; });
     var cards = keys.map(function (k) { return all[k]; }).filter(Boolean); if (!cards.length) return;
+    // pack-shut-v1 (idle QA 6/4: a 2-week-old pack came back the moment it was closed, even after F5): a pack already
+    // closed in this window never opens again by itself; its cards stay in the album.
+    var pkSig = cards.map(function (c) { return c.k; }).sort().join(','), pkShut = packShutGet();
+    if (!force && pkShut.indexOf(pkSig) >= 0) { S.packs = []; S.packAt = ''; saveJson(cardsKey(d), S); if (!state.pkDropN) { state.pkDropN = 1; diagNote('pack-shut: dropped a pack that was already closed · ' + cards.length + ' cards · ' + (d.gameDate || '')); } return; }
     S.packs = []; S.packAt = '';
     var plan = packPlan(S, cards, d), xpOf = {}; plan.abs.forEach(function (a) { xpOf[a.k] = a; });
     if (!plan.show.length) { saveJson(cardsKey(d), S); if (plan.medals.length || plan.abs.length) toast('🎖️', '훈장 · 경험치', (plan.medals.length ? '훈장 ' + plan.medals.length + '개' : '') + (plan.medals.length && plan.abs.length ? ' · ' : '') + (plan.abs.length ? '경험치 ' + plan.abs.length + '번' : '') + ' — 선수 카드에 들어갔어요', 'cards'); return; }
@@ -9739,7 +9745,7 @@
       + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + (CARD_WEEKLY[c.t] ? ' wk' : '') + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
       + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '') + absHtml
       + '<div class="sum-acts"><button type="button" class="ghost pack-later">나중에 열기</button><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
-    var close = function () { box._gone = true; if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
+    var close = function () { box._gone = true; packShutAdd(pkSig); if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     // v5.19.3 (jacob: "카드 너무 작다" · 12장 팩은 잘림): the cards are sized to fill the window for however many there are.
     var fitT = setInterval(function () { if (box._gone) { clearInterval(fitT); return; } if (box.isConnected) packFit(box); }, 400);
     box.onclick = function (e) {
@@ -17952,6 +17958,8 @@
     if (isFriendlyComp(r && r.comp)) return null;
     var S = cardsLoad(d, null); if (!S || !Array.isArray(S.list) || !S.seen) return null; // the album opens first (cardsTick)
     var key = 'mrw|' + (d.club || '') + '|' + r.id; if (S.seen[key]) return null;
+    var mrD = state.mrDone || (state.mrDone = {}); if (mrD[key]) return null;   // pack-shut-v1: never twice in one window, even when the album could not be saved
+    var mrAge = r.date && d.gameDate ? daysBetween(String(r.date).slice(0, 10), String(d.gameDate).slice(0, 10)) : 0;   // an earlier save loaded, or a record filed late
     var mineHome = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mineHome ? r.hs : r['as']) || 0, ts = +(mineHome ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D';
     var opp = mineHome ? r.away : r.home, T = mrTable(d, r), kind = mrKind(d, r, opp), vs = (mineHome ? '홈 ' : '원정 ') + opp + ' ' + us + '-' + ts;
     S.seen[key] = 1; S.mr = S.mr || { A: 0, M: 0, D: 0, n: 0, dry: 0 }; S.packTag = { cp: kind, mvs: vs, at: d.gameDate || '' };
@@ -17979,8 +17987,11 @@
       // A final won: two more match stars from the best of the night.
       if (kind === 'final' && res === 'W') T.filter(function (x) { return x !== e; }).slice(0, 2).forEach(function (x) { give(x, 'mstar'); });
     }
-    if (made.length) S.packs = (S.packs || []).concat(made.map(function (c) { return c.k; })).slice(-40);
-    saveJson(cardsKey(d), S);
+    var mrOld = mrAge != null && (mrAge > 3 || mrAge < -1);
+    if (made.length && !mrOld) S.packs = (S.packs || []).concat(made.map(function (c) { return c.k; })).slice(-40);
+    if (!saveJson(cardsKey(d), S)) diagNote('mr: album not saved · ' + key);
+    mrD[key] = 1;
+    if (mrOld && made.length) { diagNote('mr: old match ' + (r.date || '') + ' → album only'); return null; }
     return made.length ? made : null;
   }
   // The match written out: how it went, the moments that decided it, what the numbers say, who stood out.
