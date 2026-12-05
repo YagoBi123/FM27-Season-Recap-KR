@@ -106,7 +106,7 @@
     ov.innerHTML = '<div class="fm-box"><div class="fm-top"><h3>🎬 ' + esc(d.season || '') + ' 시즌 필름 · ' + P.S.length + '장면</h3><button type="button" data-fmsave="1">🖼 이미지 ' + P.S.length + '장 저장</button><button type="button" data-fmx="1" aria-label="닫기">✕ 닫기</button></div>'
       + '<div class="fm-stage"></div><div class="fm-ctl"><button type="button" class="pl" data-fmpl="1"></button><small></small><div class="fm-bar"><i></i></div><button type="button" class="g" data-fmstep="-1">◀ 이전</button><button type="button" class="g" data-fmstep="1">다음 장면 ▶</button></div>'
       + '<div class="fm-th">' + P.S.map(function (s, i) { return '<button type="button" data-fmgo="' + i + '"><em>' + esc(s.tag) + '</em><b>' + esc(s.nm) + '</b><small>' + esc(String(s.title).replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, ' ').replace(/\n/g, ' ')) + '</small></button>'; }).join('') + '</div>'
-      + '<p class="fm-why">장면은 시즌 전망 · 올해의 순간 · 부상 일지 · 경기 기록실에서 골라요. FM 경기 영상이 아니라 기록으로 만든 장면이에요. ←/→ 넘기기 · 스페이스 멈춤 · Esc 닫기</p></div>';
+      + '<p class="fm-why">장면은 시즌 전망 · 올해의 순간 · 부상 일지 · 지난 경기 기록에서 골라요. FM 경기 영상이 아니라 기록으로 만든 장면이에요. ←/→ 넘기기 · 스페이스 멈춤 · Esc 닫기</p></div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', function (e) { var b; if (e.target === ov || e.target.closest('[data-fmx]')) return close(); if ((b = e.target.closest('[data-fmgo]'))) return show(+b.getAttribute('data-fmgo')); if ((b = e.target.closest('[data-fmstep]'))) return show(P.i + (+b.getAttribute('data-fmstep'))); if (e.target.closest('[data-fmpl]')) { if (!P.run && P.i >= P.S.length - 1 && P.t >= SEC) show(0); P.run = !P.run; return tickBar(); } if (e.target.closest('[data-fmsave]')) return saveAll(); });
     document.addEventListener('keydown', key);

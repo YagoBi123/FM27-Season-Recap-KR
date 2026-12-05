@@ -1,7 +1,7 @@
 /* 야고비 6 미리보기 · 방 6개 메뉴 (v6-rooms-v2)
  * 켜기/끄기: 위쪽 "6 미리보기" 버튼 (localStorage yagobi.v6 = '1'). 끄면 지금 메뉴 그대로.
  * 화면은 하나도 새로 만들지 않는다: 지금 있는 화면(view)과 그 안의 탭을 방 6개 + 방 안 탭으로 다시 묶을 뿐이다.
- * 사이드바: 오늘 · 경기 · 선수단 · 영입 · 기록 (위) / 놀이터 (아래). 키 1~6 = 방, 방 안에서는 [ ] 로 이전·다음 탭.
+ * 사이드바: 홈 · 매치센터 · 선수단 · 이적시장 · 기록실 (위) / 클럽하우스 (아래). 키 1~6 = 방, 방 안에서는 [ ] 로 이전·다음 탭.
  * 방을 다시 누르면 그 방에서 마지막으로 본 탭으로 간다. 기존 #hubbar 탭 줄은 이 모드에서 숨기고 방 탭 줄이 대신한다.
  */
 (function () {
@@ -10,12 +10,12 @@
   var S = Y.state;
   // [탭 키(navGo), 이름, (선택) 이 탭이 켜진 상태인지 판별]
   var ROOMS = [
-    { k: 'today', n: '오늘', key: '1', tabs: [['now', '홈'], ['inbox', '받은 편지함']] },
-    { k: 'match', n: '경기', key: '2', tabs: [['game', '경기 중'], ['matches', '경기 리포트']] },
+    { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘'], ['inbox', '받은 편지함']] },
+    { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '경기 리포트']] },
     { k: 'squad', n: '선수단', key: '3', tabs: [['squad', '스쿼드'], ['tactic', '전술'], ['desk', '스쿼드 플랜'], ['desk@alert', '계약'], ['training', '훈련'], ['youth', '아카데미']] },
-    { k: 'buy', n: '영입', key: '4', tabs: [['scout', '스카우팅'], ['market', '이적시장'], ['desk@ledger', '이적 장부'], ['xfer', '이적 일기']] },
-    { k: 'rec', n: '기록', key: '5', tabs: [['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['rival', '라이벌'], ['lab', '데이터 랩'], ['trophy', '트로피룸'], ['trophy@legend', '레전드'], ['recap', '시즌 리캡']] },
-    { k: 'play', n: '놀이터', key: '6', low: 1, tabs: [['story', '신문'], ['club', '기자회견'], ['fans', '팬 광장'], ['cards', '카드'], ['deck', '시즌 덱'], ['ach', '목표 · 업적'], ['yach', 'Y코인 업적'], ['shop', '상점'], ['diary', '다이어리']] }
+    { k: 'buy', n: '이적시장', key: '4', tabs: [['scout', '스카우팅'], ['market', '시장 현황'], ['desk@ledger', '이적 장부'], ['xfer', '이적 일기']] },
+    { k: 'rec', n: '기록실', key: '5', tabs: [['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['rival', '라이벌'], ['lab', '데이터 랩'], ['trophy', '트로피룸'], ['trophy@legend', '레전드'], ['recap', '시즌 리캡']] },
+    { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문'], ['club', '기자회견'], ['fans', '팬 광장'], ['cards', '카드'], ['deck', '시즌 덱'], ['ach', '목표 · 업적'], ['yach', 'Y코인 업적'], ['shop', '상점'], ['diary', '다이어리']] }
   ];
   // 방 아이콘 (v6-icon-v1): 오리지널 선 아이콘, currentColor 라 테마·Lite 그대로 따라감. 파일 없이 SVG 문자열 (~1.5KB)
   var IC = {
@@ -36,10 +36,10 @@
   function setFold(v) { var k = liveKey(); if (k) { LF.k = k; LF.v = v; } else { try { localStorage.setItem('yagobi.v6.side', v ? 'mini' : ''); } catch (e) { } } }
   // 방마다 "여기서 할 수 있는 것" 3가지 (처음 들어갈 때 펼쳐 있고, 접으면 탭 줄 끝 ? 로 다시 열기)
   var HOW = {
-    today: ['오늘 할 일과 다음 경기를 한눈에', 'FM 받은 편지함을 여기서 읽고 답하기', '놀이터 소식은 맨 위 한 줄로만'],
+    today: ['오늘 할 일과 다음 경기를 한눈에', 'FM 받은 편지함을 여기서 읽고 답하기', '클럽하우스 소식은 맨 위 한 줄로만'],
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '경기 뒤: 리포트에서 신문 · 카드 · 팬 반응으로'],
     squad: ['스쿼드: 평점 · 득점 · 베스트 11', '전술 · 훈련 · 아카데미: 팀 만들기', '스쿼드 플랜 · 계약: 재계약과 방출 정리'],
-    buy: ['스카우팅: 후보 찾기 · 비교', '이적시장: 지금 나온 선수와 제의', '이적 장부 · 일기: 사고판 기록과 성적'],
+    buy: ['스카우팅: 후보 찾기 · 비교', '시장 현황: 지금 나온 선수와 제의', '이적 장부 · 일기: 사고판 기록과 성적'],
     rec: ['시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '트로피룸 · 레전드 · 시즌 리캡: 남는 기록'],
     play: ['신문 · 기자회견 · 팬 광장: 경기 뒤 이야기', '카드 · 시즌 덱 · 업적으로 Y코인 모으기', '상점에서 꾸미기 · 다이어리에 남기기']
   };
@@ -220,13 +220,13 @@
     });
     return o;
   }
-  // 놀이터 소식: one quiet line on 오늘 > 홈, only when something is waiting (never a toast, never during our match)
+  // 클럽하우스 소식: one quiet line on 홈 > 오늘, only when something is waiting (never a toast, never during our match)
   function news(live) {
     var v = $('view-' + S.view), old = $('v6news'); if (!v) { if (old) old.remove(); return; }
-    var items = [], d = S.data || {}, lab = '놀이터 소식';
+    var items = [], d = S.data || {}, lab = '클럽하우스 소식';
     if (!live && S.view === 'matches') {
-      // after the whistle: 경기 > 리포트 hands over to 놀이터 (fun things about the match just played)
-      try { var p = (d.recent || [])[0], tp = p && Date.parse(p.date), tn = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate); if (p) { lab = (tn - tp <= 864e5 ? '방금 경기' : '지난 경기 ' + esc(p.opp || '')) + ' · 놀이터'; items.push('<button type="button" data-v6tab="story">📰 신문</button>', '<button type="button" data-v6tab="cards">🎴 카드</button>', '<button type="button" data-v6tab="fans">📣 팬 반응</button>'); } } catch (e) { }
+      // after the whistle: 매치센터 > 리포트 hands over to 클럽하우스 (fun things about the match just played)
+      try { var p = (d.recent || [])[0], tp = p && Date.parse(p.date), tn = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate); if (p) { lab = (tn - tp <= 864e5 ? '방금 경기' : '지난 경기 ' + esc(p.opp || '')) + ' · 클럽하우스'; items.push('<button type="button" data-v6tab="story">📰 신문</button>', '<button type="button" data-v6tab="cards">🎴 카드</button>', '<button type="button" data-v6tab="fans">📣 팬 반응</button>'); } } catch (e) { }
     }
     if (!live && S.view === 'now') {
       try { var g = (d.next || [])[0], t0 = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate), t1 = g && Date.parse(g.date); if (g && t1 - t0 >= 0 && t1 - t0 <= 864e5) items.push('<button type="button" data-npopen="1">📰 내일 경기 신문 도착</button>'); } catch (e) { }
@@ -241,8 +241,8 @@
     if (old._h !== html) { old.innerHTML = html; old._h = html; }
   }
   // FM 순서 표 (fmtab-v1): FM 에서 보던 표를 FM 열 순서 그대로, 접을 수 있는 칸 하나로. mod-fmtab.js 는 필요할 때만 불러온다.
-  //   기록>시즌 전망 = 전체 순위표 · 경기 리포트 = 다가오는 경기(지난 결과는 아래 경기 기록실과 겹쳐서 뺌) · 스쿼드 = 선수 목록(처음엔 접힘)
-  //   오늘 홈에는 넣지 않는다: 홈에 리그 순위표 카드가 이미 있어서 겹친다.
+  //   기록>시즌 전망 = 전체 순위표 · 경기 리포트 = 다가오는 경기(지난 결과는 아래 지난 경기 기록과 겹쳐서 뺌) · 스쿼드 = 선수 목록(처음엔 접힘)
+  //   홈 > 오늘에는 넣지 않는다: 홈에 리그 순위표 카드가 이미 있어서 겹친다.
   var FMT = { predict: ['league', {}, '순위표 (FM 순서)', 1, 'top'], matches: ['fixtures', { limit: 6 }, '다가오는 경기 (FM 순서)', 1, 'top'], squad: ['squad', {}, '선수 목록 (FM 순서)', 0, 'top'] }, FML = 0;
   // 야고비 Lite 는 FM 표가 먼저: 처음엔 모든 FM 표가 펼쳐져 있다 (사람이 접으면 그대로 기억)
   function fmtOpen(v) { var d0 = !!FMT[v][3] || layout() === 'lite'; try { var x = localStorage.getItem('yagobi.v6.fmt.' + v); return x == null ? d0 : x === '1'; } catch (e) { return d0; } }
@@ -273,7 +273,7 @@
   function tour() {
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); } catch (e) { return; }
     var t = document.createElement('div'); t.id = 'v6tour'; t.setAttribute('role', 'dialog');
-    t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>오늘 · 경기 · 선수단 · 영입 · 기록</b>, 맨 아래 <b>놀이터</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
+    t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
     document.body.appendChild(t);
   }
   function layout() { try { return localStorage.getItem('yagobi.layout') === 'lite' ? 'lite' : 'yg'; } catch (e) { return 'yg'; } }
@@ -377,7 +377,7 @@
   }, true);
   window.addEventListener('yagobi:view', function () { setTimeout(draw, 0); });
   setInterval(function () { if (on()) draw(); }, 4000);
-  // 오늘 > 홈 is redrawn by the app; put the 놀이터 line back right after (only while 6 is on)
+  // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
   Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, draw: draw, open: openRoom, on: on };

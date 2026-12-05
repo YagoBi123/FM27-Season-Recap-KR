@@ -30,7 +30,7 @@
 
   // ── what can be found ────────────────────────────────────
   var SETS = [['look', '🎨', '화면 · 테마 · 글자 크기'], ['match', '⚽', '경기 중 화면'], ['fm', '🔗', 'FM과 함께'], ['cont', '▶️', '진행'], ['player', '👤', '선수 정보'], ['noti', '🔔', '팝업 · 알림'], ['tools', '🤖', 'AI · 단축키'], ['lab', '🧪', '실험 기능'], ['about', 'ℹ️', '정보 · 도구 · 백업']];
-  var ALIAS = { now: '홈 현황 대시보드 첫 화면', game: '라이브 중계 경기중', matches: '경기 기록실 리포트 결과', predict: '예측 전망 순위 예상', squad: '선수단 선수 목록', desk: '영입 데스크 계약 부상 메디컬', training: '훈련 트레이닝', youth: '유스 유소년 아카데미 유망주 인테이크', scout: '스카우트 스카우팅 쇼트리스트 영입 후보', market: '이적 이적시장 이적료 영입 방출', story: '뉴스 신문 칼럼 뉴스룸', fans: '팬 팬광장 서포터', diary: '다이어리 일기 감독 일지', stats: '기록 스탯 선수 기록', trophy: '트로피 트로피룸 우승 박물관 레전드', recap: '시즌 결산 리캡 요약', ach: '업적 도전 미션', cards: '카드 앨범 도감', deck: '덱 시즌 덱', shop: '상점 꾸미기 Y코인 스킨 코인' };
+  var ALIAS = { now: '홈 현황 대시보드 첫 화면', game: '라이브 중계 경기중', matches: '지난 경기 기록 리포트 결과', predict: '예측 전망 순위 예상', squad: '선수단 선수 목록', desk: '영입 데스크 계약 부상 메디컬', training: '훈련 트레이닝', youth: '유스 유소년 아카데미 유망주 인테이크', scout: '스카우트 스카우팅 쇼트리스트 영입 후보', market: '이적 이적시장 이적료 영입 방출', story: '뉴스 신문 칼럼 뉴스룸', fans: '팬 팬광장 서포터', diary: '다이어리 일기 감독 일지', stats: '기록 스탯 선수 기록', trophy: '트로피 트로피룸 우승 박물관 레전드', recap: '시즌 결산 리캡 요약', ach: '업적 도전 미션', cards: '카드 앨범 도감', deck: '덱 시즌 덱', shop: '상점 꾸미기 Y코인 스킨 코인' };
   function screens() {
     var out = [], seen = {};
     [].forEach.call(document.querySelectorAll('#subs .sub[data-view]'), function (b) {

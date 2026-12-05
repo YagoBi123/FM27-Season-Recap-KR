@@ -31,7 +31,7 @@ body.v6 #v6rooms .sub.on { background: var(--soft); box-shadow: inset 2px 0 0 va
 /* 점수판 '데이터 중계' 스타일은 mod-sbslim.js 안에 (경기 중에만 불러옴) */
 
 /* ── 6 정리 패스 (v6-tidy, 12-05) ─────────────────────────────── */
-/* 놀이터 › Y코인 업적: 한 줄에 하나씩 6,000px 넘게 내려가던 목록을 카드 여러 단으로 */
+/* 클럽하우스 › Y코인 업적: 한 줄에 하나씩 6,000px 넘게 내려가던 목록을 카드 여러 단으로 */
 body.v6 .yach-card .sh-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); column-gap: 14px; align-items: start; }
 body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
 /* 경기 › 경기 리포트: 다가오는 경기(FM 순서)와 경기 기록실을 나란히 — 앞으로 할 경기 | 지난 경기 (넓은 화면) */
@@ -41,7 +41,7 @@ body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
   body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; grid-row: 1; }
   body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; grid-row: 1; }
 }
-/* 오늘 › 홈: 놀이터 카드(기자회견 · 팬 투표 · 최근 카드)는 놀이터 방에서. 오늘은 맨 위 '놀이터 소식' 한 줄 + 체크리스트 칩으로만 */
+/* 홈 › 오늘: 클럽하우스 카드(기자회견 · 팬 투표 · 최근 카드)는 클럽하우스 방에서. 오늘은 맨 위 '클럽하우스 소식' 한 줄 + 체크리스트 칩으로만 */
 body.v6 #view-now .now-side .pc-card,
 body.v6 #view-now .now-side .fv-card.fv-now,
 body.v6 #view-now .now-side .card.cd-now { display: none; }
