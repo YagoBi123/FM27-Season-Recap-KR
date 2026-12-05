@@ -189,7 +189,10 @@
       if (err) return say('bad', '파일을 읽지 못했어요. 끝까지 받지 못했거나 손상된 파일이에요.');
       if (!data || data.app !== 'Yagobi' || !data.items) return say('bad', '야고비 백업 파일이 아니에요.');
       var d = Y.data && Y.data();
-      var go = function () { apply(data.items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      // park-v1: other saves in the file (and the file's parked saves) go straight to the save warehouse, never onto the 10 MB desk
+      var items = data.items, go0 = function () { apply(items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요' + (go0.pk ? ' (다른 세이브 ' + go0.pk + '개는 창고로)' : '') + '. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      var go = function () { if (!Y.loadMod) return go0(); Y.loadMod('park', function () { var m = window.YG.mods.park; if (!m) return go0(); var sp = m.split(data.items, d), pk = sp.park; Object.keys(data.park || {}).forEach(function (id) { var r = data.park[id]; if (!r || !r.items) return; var t = pk[id] = pk[id] || { items: {} }; Object.keys(r.items).forEach(function (k) { if (!(k in t.items)) t.items[k] = r.items[k]; }); });
+        if (!Object.keys(pk).length) return go0(); items = sp.desk; m.importAll(pk, function (n) { go0.pk = n; go0(); }); }); };
       if (d && (d.career || d.club)) snap(d, 'undo', '파일 되살리기 직전', function () { go(); }); else go();
     });
   }
@@ -198,9 +201,10 @@
     var say = function (cls, t) { if (out) { out.className = 'diag-out ' + cls; out.textContent = t; } };
     if (!m) return say('bad', '이 백업을 찾지 못했어요.');
     say('', '⏳ 되살리는 중…');
-    idbGet(id, function (rec) {
+    idbGet(id, function got(rec) {
       if (!rec || !rec.items) return say('bad', '백업 내용이 이 PC에 없어요 (브라우저 저장소가 비워졌어요). 야고비 백업 폴더의 파일로 되살려 주세요.');
       var w = { c: m.career === m.club ? '' : m.career, club: m.club, id: m.career };
+      try { var pkI = ST.pkIdx && ST.pkIdx(); if (pkI && w.c && pkI[w.c]) { var self = got; return Y.loadMod('park', function () { var pm = window.YG.mods.park; if (pm) pm.forget(w.c, function () { self(rec); }); else self(rec); }); } } catch (e) { }   // park-v1: the snapshot replaces the parked copy
       snap({ career: w.c, club: w.club, season: (Y.data && Y.data() || {}).season || m.season }, 'undo', m.label + ' 되살리기 직전', function () {
         apply(rec.items, rec.mdet, { replace: w }, function (r) {
           if (!r.ok) return say('bad', failText(r));
