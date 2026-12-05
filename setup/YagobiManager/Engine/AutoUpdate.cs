@@ -98,6 +98,8 @@ namespace YagobiManager.Engine
                 Log("[실패] " + error);
                 string back = Restore(state.GameDir);
                 Reopen();
+                // PC check 12-05: the install itself wrote "자동 업데이트 vX" into history; say that it did not stay.
+                History.Add(new HistoryEntry { When = DateTime.Now, Version = from == "" ? "?" : from, Edition = edition, Action = back == null ? "자동 업데이트 실패 → 되돌림" : "자동 업데이트 실패 (되돌리기 못 함)" });
                 if (back == null) { Log("예전 버전으로 되돌렸어요 (" + from + ")"); return Write("rolledback", from, to, error, logFile, RolledBack); }
                 Log("[되돌리기 실패] " + back);
                 return Write("broken", from, to, error + " / 되돌리기: " + back, logFile, Broken);
