@@ -8310,10 +8310,6 @@
   // ══ v5.2: deadline day, social feed, pundit predictions, big-match special, weekly diary, album, museum ══
   function seedOf(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 99991; return h; }
   function pickBy(seed) { return function (list, salt) { return list[(seed + (salt || 0) * 7) % list.length]; }; }
-  // cid-club-v1 (PC 12-05 브라이튼 새 커리어: FM's game name defaults to the manager's name and the start day to the same date, so a NEW career
-  // with the same manager came in as the same d.career as the Birmingham one: '과거 세이브', the wallet, 영입 보드, 단장 메모 and the
-  // 이적시장 결산 all mixed). The career that already holds records keeps its id; a save of ANOTHER club on its first 60 days (a new game,
-  // not a manager who moved mid-career) gets its own id '<career>#<club>', remembered in 'yagobi.csplit'. Nothing is moved or deleted.
   // tw-start-v2 (PC 12-05 v5.25.4 브라이튼: 이적 현황 '우리 거래' still said 영입 5 · 방출 11 on day one): drop the club's moves dated
   // before the career began from d.market once, so every card (folder line, 이적 목록, 성적표, 결산, 업적) counts the same; totals are re-added.
   function careerDeals(d) {
@@ -8324,6 +8320,10 @@
     m.arrivals = i2; m.departures = o2; m.netRaw = pa - re;
     m.paid = m.arrivalsTotal = moneyRaw(d, pa); m.received = m.departuresTotal = moneyRaw(d, re); m.net = moneyRaw(d, pa - re);
   }
+  // cid-club-v1 (PC 12-05 브라이튼 새 커리어: FM's game name defaults to the manager's name and the start day to the same date, so a NEW career
+  // with the same manager came in as the same d.career as the Birmingham one: '과거 세이브', the wallet, 영입 보드, 단장 메모 and the
+  // 이적시장 결산 all mixed). The career that already holds records keeps its id; a save of ANOTHER club on its first 60 days (a new game,
+  // not a manager who moved mid-career) gets its own id '<career>#<club>', remembered in 'yagobi.csplit'. Nothing is moved or deleted.
   function careerSplit(d) {
     if (!d || !d.career || !d.club) return; var raw = String(d.career), club = String(d.club), S = loadJson('yagobi.csplit', {}) || {}, e = S[raw];
     if (e && e.split && e.split[club]) { d.career = raw + '#' + club; return; }
