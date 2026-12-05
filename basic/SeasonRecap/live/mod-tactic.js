@@ -219,6 +219,7 @@
   function key(d) { return Y.careerKey(d, 'tactic'); }
   function load(d) {
     var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {};
+    if (s.cur && FORMS[s.cur.form] && !STYLES[s.cur.st]) { s.cur.stWas = s.cur.st; s.cur.st = 'press'; }   // tl-keep-v1 (새 버밍엄: 다시 열자 고른 4-3-3이 기본 4-2-3-1로): a style this build doesn't know keeps the tactic, not reset
     if (!s.cur || !FORMS[s.cur.form] || !STYLES[s.cur.st]) { var f = formOf(d); s.cur = f === '4-3-3' ? mineB() : f === '4-2-3-1' || !FORMS[f] ? mineA() : newTactic(f, 'press'); s.auto = 1; }
     s.saved = Array.isArray(s.saved) ? s.saved.slice(0, 3) : []; s.chat = Array.isArray(s.chat) ? s.chat.slice(-30) : [];
     if (s.chatV !== 1) { s.chatV = 1; s.chat.forEach(function (m) { if (!m.at) m.at = 'old'; }); }
@@ -286,8 +287,12 @@
     if (!isNaN(L) && !isNaN(R) && Math.abs(L - R) >= 6) return L > R ? 'L' : 'R'; return /왼|left/.test(f) && !/양|both|either/.test(f) ? 'L' : /오른|right/.test(f) && !/양|both|either/.test(f) ? 'R' : ''; }
   // tl-side-v1 (새 버밍엄: 왼쪽만 뛰는 Cochrane (D/WB L)을 오른쪽 인버티드 윙백에, FM 별점 ½ — Laird D/WB R 2.5★가 있었음): FM's own
   // position sides ('D/WB (L)') — a back on a side FM doesn't list for him costs a lot; the 비서's pin can't put him there either.
-  function posSides(pl) { var r = pl && pl.raw || {}, t = String(r.positions || r.bestPos || r.pos || ''), L = 0, R = 0; (t.match(/\(([LRC]+)\)/g) || []).forEach(function (x) { if (/L/.test(x)) L = 1; if (/R/.test(x)) R = 1; }); return L && !R ? 'L' : R && !L ? 'R' : ''; }
+  function posSides(pl) { var r = pl && pl.raw || {}, t = String([r.poss, r.poss2].filter(Boolean).join(', ') || r.positions || r.bestPos || r.pos || ''), L = 0, R = 0; (t.match(/\(([LRC]+)\)/g) || []).forEach(function (x) { if (/L/.test(x)) L = 1; if (/R/.test(x)) R = 1; }); return L && !R ? 'L' : R && !L ? 'R' : ''; }
   function sideAdj(pl, s) { if (!s || (s.lane !== 'L' && s.lane !== 'R') || !/^(D|WB)$/.test(String(s.id || '').split('_')[0])) return 0; var sd = posSides(pl); return sd && sd !== s.lane ? -12 : 0; }
+  // tl-row-v1 (새 버밍엄: RB Laird를 왼쪽 윙(AM L)에, FM ½★): a wide midfield / winger slot for a man whose FM positions have no M / AM costs a lot, wrong side a bit
+  function rowAdj(pl, s) { var r = pl && pl.raw || {}, t = String([r.poss, r.poss2].filter(Boolean).join(', ')), row = String(s && s.id || '').split('_')[0]; if (!t || !/^(M|AM)$/.test(row) || (s.lane !== 'L' && s.lane !== 'R')) return 0;
+    var has = new RegExp('(^|[\\s,/])' + (row === 'AM' ? 'AM' : 'M') + '(?=[\\s/(]|$)').test(t.replace(/D\/WB|WB/g, 'WB').replace(/DM/g, 'X')) || (row === 'M' && /WB/.test(t)); if (!has) return -12;
+    var sides = (t.match(new RegExp((row === 'AM' ? 'AM' : 'M') + '[^,]*?\\(([LRC]+)\\)')) || [])[1] || ''; return sides && sides.indexOf(s.lane) < 0 ? -4 : 0; }
   function footAdj(pl, s) { if (!s || (s.lane !== 'L' && s.lane !== 'R') || !/^(D|WB|DM)$/.test(String(s.id || '').split('_')[0])) return 0; var f = footSide(pl); return f && f !== s.lane ? -6 : 0; }
   // tl-cur-v1 (PC 12-06 브라이튼 아스널 상담: GK Steele over the No.1 Verbruggen, Kadıoğlu LB / De Cuyper RB, the other way round from FM): FM's
   // current eleven (d.lineup) is the manager's own pick — a man in it gets a small plus, more on the same side, a minus on the other side.
@@ -296,12 +301,17 @@
     if (row === 'GK') return p === 'GK' ? 8 : 0; if (p === 'GK') return 0;
     var side = /^(L|R)(B|WB|M|W|WM|AM)$/.test(p) ? p.charAt(0) : /^(AM|M|D|WB)(L|R)$/.test(p) ? p.slice(-1) : '';
     if (side && (s.lane === 'L' || s.lane === 'R')) return side === s.lane ? 6 : -4; return 3; }
+  // tl-avail-v2 (새 버밍엄: FM에서 '불가'인 Millar를 대체 선수로): injured, in FM's injury list, or agreed to leave = not picked unless nobody else can stand there
+  function notAvail(d, pl) { if (!pl || pl.from !== 'sq') return ''; var n = Y.cleanName(pl.name); try { if ((d.injuries || []).some(function (i) { return i && Y.cleanName(i.player || '') === n; })) return '부상'; if (Y.pendOutSet && Y.pendOutSet(d)[n]) return '이적 합의'; } catch (e) { } return ''; }
+  // tl-next-v2 (새 버밍엄: 7/19 Burgos 친선이 먼저인데 8/8 리그컵 울브스를 다음 경기로): the real next fixture, friendlies included and marked
+  function nextGame(d) { var g = (d.next || [])[0] || null; try { var t = String(d.gameDate || '').slice(0, 10), f = (d.friendlies || []).filter(function (x) { return x && x.date && x.opp && String(x.date).slice(0, 10) >= t; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); })[0];
+    if (f && (!g || String(f.date).slice(0, 10) < String(g.date || '').slice(0, 10))) return { date: f.date, opp: f.opp, home: !!f.home, comp: f.comp || '친선 경기', friendly: true, logo: f.logo }; } catch (e) { } return g; }
   function formOfPl(d, pl) { return pl && pl.from === 'sq' ? formMap(d)[Y.cleanName(pl.name)] || null : null; }
   function formTxt(f) { return f && f.n >= 2 ? '최근 ' + f.n + '경기 평점 ' + f.r.toFixed(1) + (f.g ? ' · ' + f.g + '골' : '') : ''; }
   // The best eleven for the tactic from the squad (injured men last), the alternatives and who would make each slot better.
   function evaluate(d, t) {
     fixRoles(t); var P = people(d), sl = slotsOf(t.form), pairs = [];
-    sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) { var fo = formOfPl(d, pl), ft = footAdj(pl, s) + sideAdj(pl, s), ca = curAdj(d, pl, s); pairs.push({ s: s, pl: pl, x: x, fo: fo, ft: ft, ca: ca, v: x.f - (pl.raw.injured || pl.raw.unavailable ? 100 : 0) + (fo ? fo.adj : 0) + ft + ca }); } }); });   // tl-avail-v1: an injured man only when nobody else can stand there
+    sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) { var fo = formOfPl(d, pl), ft = footAdj(pl, s) + sideAdj(pl, s) + rowAdj(pl, s), ca = curAdj(d, pl, s), na = notAvail(d, pl); pairs.push({ s: s, pl: pl, x: x, fo: fo, ft: ft, ca: ca, v: x.f - (pl.raw.injured || pl.raw.unavailable || na ? 100 : 0) + (fo ? fo.adj : 0) + ft + ca, na: na }); } }); });   // tl-avail-v1: an injured man only when nobody else can stand there
     pairs.sort(function (a, b) { return b.v - a.v; });
     var xi = {}, used = {}, pinNo = [];
     // tl-pin-v1 (PC 12-05: the 비서 wrote "Gray 오른쪽 · Vicente 왼쪽 안으로" while the board drew Gray left, Vicente right): the men the 비서 named
@@ -310,7 +320,7 @@
     pairs.forEach(function (p) { if (xi[p.s.id] || used[p.pl.key]) return; xi[p.s.id] = p; used[p.pl.key] = 1; });
     var rows = sl.map(function (s) {
       var r = t.roles[s.id], cur = xi[s.id] || null, fl = cur ? cur.x.f : 0;
-      var alt = pairs.filter(function (p) { return p.s === s && p !== cur; }).slice(0, 6).map(function (p) { return p; });
+      var alt = pairs.filter(function (p) { return p.s === s && p !== cur && !p.na && !(p.pl.raw && p.pl.raw.injured); }).slice(0, 6).map(function (p) { return p; });
       alt = alt.filter(function (p, i) { return i < 2; });
       var ext = [];
       (C0().pool ? P.pool : []).concat(C0().youth ? P.youth : []).forEach(function (pl) { var x = fitSlot(pl, s, r); if (x && !x.off && x.f >= fl + 4) ext.push({ pl: pl, x: x }); });
@@ -406,7 +416,7 @@
   function aiAsk(d, s, q) {
     var A = Y.mods.ai, t = s.cur, E = evaluate(d, t), id = 'tactic.' + Date.now().toString(36);
     var rl = {}; Object.keys(Y.SC_ROLES).forEach(function (k) { var r = Y.SC_ROLES[k]; rl[k] = r[0] + '(' + r[2] + ':' + r[1].join('/') + ')'; });
-    var squad = E.P.mine.slice(0, 30).map(function (pl) { var best = null; ['ip'].forEach(function () { Object.keys(Y.SC_ROLES).forEach(function (k) { var r = Y.SC_ROLES[k]; if (r[2] !== 'ip' || !pl.groups.some(function (g) { return r[1].indexOf(g) >= 0; })) return; var f = fitRole(pl, k); if (f != null && (!best || f > best.f)) best = { k: k, f: f }; }); }); return '- ' + pl.name + ' (' + pl.groups.join('/') + (posSides(pl) ? ' · ' + (posSides(pl) === 'L' ? '왼쪽만' : '오른쪽만') : '') + ', ' + (pl.age || '?') + '세' + (pl.raw.injured ? ', 부상' : '') + (function () { var fo = formOfPl(d, pl); return fo && fo.n >= 2 ? ', ' + formTxt(fo) : ''; })() + ') 최고 역할 ' + (best ? roleName(best.k) + ' ' + Math.round(best.f) : '-'); });
+    var squad = E.P.mine.slice(0, 30).map(function (pl) { var best = null; ['ip'].forEach(function () { Object.keys(Y.SC_ROLES).forEach(function (k) { var r = Y.SC_ROLES[k]; if (r[2] !== 'ip' || !pl.groups.some(function (g) { return r[1].indexOf(g) >= 0; })) return; var f = fitRole(pl, k); if (f != null && (!best || f > best.f)) best = { k: k, f: f }; }); }); return '- ' + pl.name + ' (' + pl.groups.join('/') + (posSides(pl) ? ' · ' + (posSides(pl) === 'L' ? '왼쪽만' : '오른쪽만') : '') + ', ' + (pl.age || '?') + '세' + (pl.raw.injured ? ', 부상' : notAvail(d, pl) ? ', 못 뜀(' + notAvail(d, pl) + ')' : '') + (function () { var fo = formOfPl(d, pl); return fo && fo.n >= 2 ? ', ' + formTxt(fo) : ''; })() + ') 최고 역할 ' + (best ? roleName(best.k) + ' ' + Math.round(best.f) : '-'); });
     var text = ['[지금 전술] ' + (t.name ? '"' + t.name + '" · ' : '') + t.form + ' · ' + STYLES[t.st].n + ' · 적합도 ' + Math.round(E.team),
       slotsOf(t.form).map(function (sl) { var r = E.rows.filter(function (x) { return x.s.id === sl.id; })[0]; return '- ' + sl.id + ' (' + sl.lab + ') 공 있을 때 ' + t.roles[sl.id].ip + ' / 공 없을 때 ' + t.roles[sl.id].oop + (r && r.cur ? ' · ' + r.cur.pl.name + ' ' + Math.round(r.cur.x.f) : ''); }).join('\n'),
       '[포메이션과 자리 이름] ' + Object.keys(FORMS).map(function (f) { return f + ': ' + FORMS[f]; }).join(' | '),
@@ -417,7 +427,7 @@
       '[FM27 자리별로 고를 수 있는 역할 (이것만 쓰기)] ' + Object.keys(SLOT_ROLES).map(function (kd) { return kd + ' ip:' + slotRoles(kd, 'ip').join('/') + ' oop:' + slotRoles(kd, 'oop').join('/'); }).join(' | '),
       '[우리 선수단 (보이는 능력치로 본 최고 역할)]', squad.join('\n'),
       '[FM 지금 선발 11명 (감독이 고른 자리)] ' + (function () { var m = luMap(d), k = Object.keys(m); return k.length ? k.map(function (n) { return n + ' ' + m[n]; }).join(', ') : '(모름)'; })(),
-      '[다음 경기 (FM 일정)] ' + (function () { var n = (d.next || [])[0]; return n ? String(n.date || '').slice(0, 10) + ' ' + (n.home ? '홈' : '원정') + ' vs ' + n.opp + (n.comp ? ' (' + n.comp + ')' : '') + ' · 감독이 홈/원정을 다르게 말해도 이 일정이 맞아요' : '(없음)'; })(),
+      '[다음 경기 (FM 일정)] ' + (function () { var n = nextGame(d); return n ? String(n.date || '').slice(0, 10) + ' ' + (n.home ? '홈' : '원정') + ' vs ' + n.opp + (n.comp ? ' (' + n.comp + ')' : '') + ' · 감독이 홈/원정을 다르게 말해도 이 일정이 맞아요' : '(없음)'; })(),
       '[오늘 FM 날짜] ' + String(d.gameDate || '').slice(0, 10), '[지금 부상자] ' + (E.P.mine.filter(function (pl) { return pl.from === 'sq' && pl.raw && pl.raw.injured; }).map(function (pl) { return pl.name; }).join(', ') || '없음'),
       '[지난 대화 (이번 주)]', s.chat.filter(function (m) { return chatFresh(d, m); }).slice(-6).map(function (m) { return (m.w === 'me' ? '감독: ' : '비서: ') + String(m.t).replace(/<[^>]+>/g, ''); }).join('\n') || '(없음)',
       '[감독의 말]', q].join('\n');
@@ -1176,7 +1186,7 @@
   }
   // 🆚 the next opponent: a plan from the table (their place, goals for and against, form) — FM shows no line-up before the day
   function oppPlan(d) {
-    var g = (d.next || [])[0]; if (!g) return null;
+    var g = nextGame(d); if (!g) return null; if (g.friendly) return { g: g, none: 1 };
     var P = Y.mods.paper; if (!P) { Y.loadMod('paper', function () { S.oppTry = (S.oppTry || 0) + 1; if (S.oppTry < 3) redraw(); }); return null; }
     var B = null; try { B = P.build(d); } catch (e) { B = null; } var oi = B && B.oppInfo, row = oi && oi.row; if (!row) return { g: g, none: 1 };
     var me = (d.table || []).filter(function (x) { return x.mine; })[0] || {}, pl = Math.max(1, +row.played || 0), gf = (+row.gf || 0) / pl, ga = (+row.ga || 0) / pl;
@@ -1197,7 +1207,7 @@
   }
   function oppHtml(d) {
     var O = oppPlan(d); if (!O) return ''; try { O.cur = load(d).cur; } catch (e) { O.cur = null; }
-    if (O.none) return '<div class="card tl-opp"><h3>🆚 ' + esc(O.g.opp) + '전 맞춤<small>' + (O.g.home ? '홈' : '원정') + '</small></h3><p class="empty">상대 순위 정보가 아직 없어요.</p></div>';
+    if (O.none) return '<div class="card tl-opp"><h3>🆚 ' + esc(O.g.opp) + '전 맞춤<small>' + (O.g.friendly ? '친선 경기 · ' + esc(String(O.g.date || '').slice(5, 10).replace('-', '/')) + ' · ' : '') + (O.g.home ? '홈' : '원정') + '</small></h3><p class="empty">' + (O.g.friendly ? '친선 경기라 상대 맞춤 분석은 쉬어요. 새 전술을 시험해 보기 좋은 경기예요.' : '상대 순위 정보가 아직 없어요.') + '</p></div>';
     return '<div class="card tl-opp"><h3>🆚 ' + esc(O.g.opp) + '전 맞춤<small>' + (O.g.home ? '홈' : '원정') + ' · ' + esc(String(O.g.date || '').slice(5).replace('-', '.')) + (O.meet ? ' · ' + esc(O.meet) : '') + '</small></h3>'
       + '<div class="tl-opp-g"><div class="tl-opp-c">' + oppBars(d, O) + oppLast(d, O) + '</div><div class="tl-opp-c">'
       + (O.st ? '<p class="tl-opp-r">비서 추천 <b>' + esc(O.form + ' ' + STYLES[O.st].n) + '</b> · 적합도 ' + Math.round(O.fit) + '<br><small>' + esc(O.why.join(' · ')) + '</small></p>' : '<p class="tl-opp-r">비슷한 수준이에요. 지금 전술 그대로 가도 돼요.</p>')
