@@ -16206,6 +16206,13 @@
   function tipTw(id) { return TIP_TW[String(id || '').split(':')[0]] || ''; }
   function twBtn(k, m, small) { try { var H = window.YG && YG.mods && YG.mods.halftime, K = H && H._kit; if (!k || !K || !labOn() || !m || !m.live || m.done) return ''; var lab = (K.TWEAKS.filter(function (x) { return x[0] === k; })[0] || ['', k])[1], on = K.TWS && K.TWS.on && K.TWS.on[k];
     return '<button type="button" class="co-twk' + (on ? ' on' : '') + (small ? ' sm' : '') + '" data-twk="' + k + '" title="' + (on ? 'FM에 켜져 있어요 · 누르면 꺼요' : 'FM 전술 조정에 바로 켜요') + '">' + (on ? '✓ ' : '') + esc(lab) + (small ? '' : on ? ' · 켜짐' : ' · 바로 적용') + '</button>'; } catch (e) { return ''; } }
+  // fm-path-v1 (브라이튼 첼시전: '크로스 스타일을 채찍 같은 크로스로' — FM 어디서 바꾸는지 없음): where the advice lives in FM. Shows the way only; 야고비 changes nothing in FM.
+  var FM_PATH = [[/크로스\s*(를\s*)?막|크로스\s*차단/, '공 비소유 시', '크로스 막기'], [/오프사이드/, '공 비소유 시', '오프사이드 트랩'], [/태클/, '공 비소유 시', '태클'], [/수비\s*라인|라인\s*(을\s*)?(올|내|높|낮)/, '공 비소유 시', '수비 라인'], [/압박\s*(시작|라인)/, '공 비소유 시', '압박 시작선'], [/블록/, '공 비소유 시', '수비 형태'],
+    [/역압박|카운터\s*프레스|재압박/, '전환', '공 잃은 직후'], [/역습/, '전환', '공 뺏은 직후'], [/골키퍼|골킥|배급/, '공 소유 시', '골키퍼 배급'], [/압박/, '공 비소유 시', '압박 강도'],
+    [/크로스/, '공 소유 시', '크로스'], [/빌드업/, '공 소유 시', '빌드업'], [/패스/, '공 소유 시', '패스 방식'], [/템포/, '공 소유 시', '템포'], [/공격\s*폭|폭을|넓게|좁게/, '공 소유 시', '공격 폭'], [/드리블/, '공 소유 시', '드리블'], [/중거리|슈팅/, '공 소유 시', '최종 3분의 1'], [/침투|뒷공간|롱볼/, '공 소유 시', '최종 3분의 1'],
+    [/마인드|공격적으로|수비적으로|잠그/, '', '마인드']];
+  function fmPath(txt) { try { var t = String(txt || '').replace(/<[^>]+>/g, ''); if (!/(바꿔|바꾸|해\s*봐|해\s*줘|올려|내려|켜|꺼|넣어|하자|로\s*가|가자|주문|지시|추천)/.test(t)) return ''; for (var i = 0; i < FM_PATH.length; i++) if (FM_PATH[i][0].test(t)) return 'FM: 전술 › ' + (FM_PATH[i][1] ? '팀 지침 › ' + FM_PATH[i][1] + ' › ' : '') + FM_PATH[i][2]; } catch (e) { } return ''; }
+  function fmPathHtml(txt) { var p = fmPath(txt); return p ? '<small class="co-fmp" title="FM에서 바꾸는 곳 (야고비는 보여주기만 해요)">🧭 ' + esc(p) + '</small>' : ''; }
   function coachLiveBox(d, m, mineHome) {
     try { setTimeout(function () { var lc = document.querySelector('.mtc-live .co-live'), t = document.querySelector('.co-toast'); if (lc && t && lc.offsetParent !== null) t.remove(); }, 0); } catch (e) { }   // qa522c-v1: the panel shows it, no toast copy
     if (!coachOn('live')) return '<p class="mtc-say">🎙️ <b>한 줄 분석</b> ' + mcInsight(m, mineHome) + '</p>';
@@ -16214,13 +16221,13 @@
     if (P && P.id === mcId(m) && P.over) { var so9 = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }), us9 = +(mineHome ? m.hs : m['as']) || 0, ts9 = +(mineHome ? m['as'] : m.hs) || 0;   // qa522-v1: full time gets the result line
       var pk9 = null; if (so9) try { var day9 = String(m.date || d.gameDate || '').slice(0, 10), g9 = (d.recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day9; })[0]; pk9 = g9 && (g9.penWin ? 'W' : g9.penLoss ? 'L' : null); } catch (e) { }   // pso-res-v1: once FM has the shootout result, say it
       var tie9 = tieOf(d, String(m.date || d.gameDate || '')); if (tie9 && (tie9.out || tie9.thru) && (!so9 || pk9)) ev = { text: coachVoice(tieSay(tie9, venueKo(d, m, mineHome) + us9 + '-' + ts9)), when: '경기 종료' }; else
-      ev = pk9 ? { text: coachLine(pk9 === 'W' ? 'postW' : 'postL', { sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 + (pk9 === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') }), when: '경기 종료' } : so9 ? { text: coachVoice('승부차기예요. 이제 선수들을 믿고 지켜볼 시간이에요.'), when: '지금' } : { text: coachLine(us9 > ts9 ? 'postW' : us9 < ts9 ? 'postL' : 'postD', { sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 }), when: '경기 종료' }; }
+      ev = pk9 ? { text: coachLine(pk9 === 'W' ? 'postW' : 'postL', { sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 + (pk9 === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') }), when: '경기 종료' } : so9 ? { text: coachVoice('승부차기예요. 이제 선수들을 믿고 지켜볼 시간이에요.'), when: '지금' } : { text: (function () { var b9 = coachLine(us9 > ts9 ? 'postW' : us9 < ts9 ? 'postL' : 'postD', { sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 }), c9 = postCtx(m, mineHome, us9, ts9); return c9 ? postMix(b9, c9) : b9; })(), when: '경기 종료' }; }
     var tips = (P && P.id === mcId(m) && P.tips || []).filter(function (t) { return !/^card/.test(t.id || '') && !(ev && (ev.title === t.title || String(ev.text || '').indexOf(t.text) >= 0)); }).slice(0, 4);
     var iw0 = ''; try { if (ev && !m.done && !(+m.hs) && !(+m['as']) && /^\s*(0{1,2}:00)?\s*$/.test(String(m.time || ''))) iw0 = mcInjWarn(m, mineHome); } catch (e) { }
-    var tb = ev && ev.tw ? twBtn(ev.tw, m) : '', box = coachBox(ev ? (iw0 ? '<b style="color:#ff6b6b">' + iw0.trim() + '</b> ' : '') + ev.text : mcInsight(m, mineHome), ev ? ev.when : '지금', ev ? ev.chips : null, 'co-live');
+    var tb = ev && ev.tw ? twBtn(ev.tw, m) : '', box = coachBox(ev ? (iw0 ? '<b style="color:#ff6b6b">' + iw0.trim() + '</b> ' : '') + ev.text + (ev.k === 'half' || /경기 종료/.test(ev.when || '') ? '' : fmPathHtml(ev.text)) : mcInsight(m, mineHome), ev ? ev.when : '지금', ev ? ev.chips : null, 'co-live');
     if (tb) box = box.replace(/<\/div><\/div>$/, '<div class="co-twr">' + tb + '</div></div></div>');   // qa522w-v1
     return box
-      + (tips.length ? '<ul class="co-tips">' + tips.map(function (t) { var b2 = tipTw(t.id) && !(ev && ev.tw === tipTw(t.id)) ? twBtn(tipTw(t.id), m, 1) : ''; return '<li class="' + t.cls + '"><b>' + t.title + '</b><span>' + (t.short || t.text) + '</span>' + b2 + '</li>'; }).join('') + '</ul>' : '');
+      + (tips.length ? '<ul class="co-tips">' + tips.map(function (t) { var b2 = tipTw(t.id) && !(ev && ev.tw === tipTw(t.id)) ? twBtn(tipTw(t.id), m, 1) : ''; return '<li class="' + t.cls + '"><b>' + t.title + '</b><span>' + (t.short || t.text) + '</span>' + fmPathHtml(t.title + ' ' + (t.short || t.text)) + b2 + '</li>'; }).join('') + '</ul>' : '');
   }
   // tie-agg-v1: two-legged ties — FM's own aggregate (DLL aggF/aggA on the 2nd leg) + shootout → '합계 5-5 · 승부차기 패' + 탈락/진출
   function tieOf(d, g) {
@@ -16231,12 +16238,33 @@
   }
   function tieSay(t, sc) { return t.out ? sc + ', ' + t.txt + '로 탈락했어요. 아쉽지만 여기까지예요. 이제 리그에 집중해요.' : sc + ', ' + t.txt + '로 다음 라운드 진출이에요! 잘 해냈어요.'; }
   function tieTag(d, g, small, pkShown) { var t = tieOf(d, g); if (!t) return ''; return '<span class="tie-tag' + (t.out ? ' out' : t.thru ? ' thru' : '') + '"' + (small ? ' style="font-size:11px"' : '') + '>' + esc(pkShown ? t.agg : t.txt) + (t.out ? ' · 탈락' : t.thru ? ' · 진출' : '') + '</span>'; }
+  // post-ctx-v1 (브라이튼 첼시 3-4 · 마더웰 탈락: every loss got '졌지만 괜찮아 다음엔 꼭 이기자'): one sentence for how it was lost or won
+  function postGoals(m) { var ev = (m && m.ev || []).filter(function (e) { return e && e.k === 'goal' && e.t != null; }).map(function (e) { return { t: +e.t, h: !!e.home }; });
+    if (!ev.length && m) [[m.hInc, true], [m.aInc, false]].forEach(function (x) { (x[0] || []).forEach(function (i) { if (i && mcIncKind(i.type) === 'goal' && mcIncMin(i) != null) ev.push({ t: mcIncMin(i), h: x[1] }); }); });
+    return ev.sort(function (a, b) { return a.t - b.t; }); }
+  function postCtx(m, mh, us, ts) { try { var g = postGoals(m); if (g.length !== us + ts) return '';
+      var u = 0, t = 0, led = false, trailed = false, last = g[g.length - 1]; g.forEach(function (e) { if (e.h === mh) u++; else t++; if (e !== last) { if (u > t) led = true; if (u < t) trailed = true; } });
+      if (us < ts) { var lastLoser = g.filter(function (e) { return e.h !== mh; }).pop();
+        if (lastLoser && lastLoser.t >= 88 && ts - us === 1 && g.filter(function (e) { return e.h === mh && e.t < lastLoser.t; }).length === us) return '마지막 순간에 내준 골이라 더 아프네요. 끝까지 버티는 힘을 다시 봐요.';
+        if (led) return '앞서다가 뒤집힌 경기예요. 리드를 지키는 법부터 다시 봐요.';
+        if (ts - us >= 3) return '오늘은 완패예요. 수비부터 차근차근 다시 봐요.';
+        return ''; }
+      if (us > ts) { var lw = g.filter(function (e) { return e.h === mh; }).pop();
+        if (lw && lw.t >= 88 && us - ts === 1 && last === lw) return '막판 결승골! 끝까지 밀어붙인 보람이 있어요.';
+        if (trailed) return '지고 있다가 뒤집었어요. 이런 역전승은 팀을 더 단단하게 만들어요.';
+        return ''; }
+      if (last && last.t >= 88 && last.h === mh) return '막판 동점골로 승점 1을 지켜 냈어요.';
+      if (last && last.t >= 88 && last.h !== mh) return '다 잡은 경기를 막판에 놓쳤어요.';
+      return ''; } catch (e) { return ''; } }
   function coachPostLine(d, r) {
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
     var pk = us === ts ? caPk(d, r) : null;
     var tie = tieOf(d, String(r.date || d.gameDate || '')); if (tie && (tie.out || tie.thru)) return coachVoice(tieSay(tie, venueKo(d, r, mh) + us + '-' + ts));
-    return coachLine(us > ts || pk === 'W' ? 'postW' : us < ts || pk === 'L' ? 'postL' : 'postD', { sc: venueKo(d, r, mh) + us + '-' + ts + (pk ? (pk === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') : '') });
+    var cx = pk ? '' : postCtx(r, mh, us, ts), base = coachLine(us > ts || pk === 'W' ? 'postW' : us < ts || pk === 'L' ? 'postL' : 'postD', { sc: venueKo(d, r, mh) + us + '-' + ts + (pk ? (pk === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') : '') });
+    return cx ? postMix(base, cx) : base;
   }
+  // the persona's opening (the score) + the situation sentence, in place of a generic '다음엔 이기자'
+  function postMix(base, cx) { var b = String(base || ''), i = b.search(/[.!…~](\s|$)/); return (i > 0 ? b.slice(0, i + 1) : b) + ' ' + coachVoice(cx); }
   function coachDayLine(d) {
     var f = String((d.status || {}).form || ''), w = (f.match(/W+$/) || [''])[0].length, nw = (f.match(/[DL]+$/) || [''])[0].length, next = (d.next || [])[0];
     if (w >= 3) return coachLine('dayW', { n: w });
@@ -16533,6 +16561,8 @@
     return '<div class="gw gs-' + st + ' gw-' + gwSkin() + (it !== 'base' ? ' gi-' + it : '') + (o.side === 'a' ? ' gw-a' : '') + (sample ? ' gw-sample' : '') + '" style="--tc:' + (o.col || '#2a6fdb') + ';width:' + sz[0] + 'px;height:' + sz[1] + 'px">' + body
       + (sample ? '<div class="gw-mv"><span>✥ ' + (window.__ovAll ? '골 연출' : '끌어서 옮기세요 · 골 연출 위치') + '</span>' + ovMvBtns() + '</div>' : '') + '</div>';
   }
+  function gwIncGoal(m, mh, n) { try { var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && mcIncKind(i.type) === 'goal'; }).sort(function (a, b) { return (mcIncMin(a) || 0) - (mcIncMin(b) || 0); });
+      if (inc.length !== n) return null; var i = inc[n - 1], mn = mcIncMin(i); return { who: i.p ? cleanName(i.p) : '', min: mn != null ? (mcIncTx(i) || mn) + "'" : '' }; } catch (e) { return null; } }
   function gwTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'gwin'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, now = Date.now(), G = state.gw || (state.gw = { id: '', us: 0, men: {}, show: null });
@@ -16543,14 +16573,15 @@
       else if (us > G.us) {
         var who = ''; Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) who = cleanName(n); });
         var src = logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away);
-        G.show = { at: now, side: mh ? 'h' : 'a', who: who, team: mh ? m.home : m.away, logo: mh ? m.homeLogo : m.awayLogo, col: src ? sbxCol(src) : '', min: spg.mn ? spg.mn + "'" : String(m.time || '').replace(/\s/g, ''), home: m.home, away: m.away, hs: m.hs, as: m['as'] };
+        var gi = gwIncGoal(m, mh, us);   // gw-inc-v1 (브라이튼 첼시전: 띠 63' vs FM 75', 이름 없는 띠): FM's own goal record wins for minute and scorer
+        G.show = { at: now, side: mh ? 'h' : 'a', who: who || (gi && gi.who) || '', team: mh ? m.home : m.away, logo: mh ? m.homeLogo : m.awayLogo, col: src ? sbxCol(src) : '', min: gi && gi.min ? gi.min : spg.mn ? spg.mn + "'" : String(m.time || '').replace(/\s/g, ''), home: m.home, away: m.away, hs: spg.hs, as: spg.as };
         try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goalfx] ' + (who || '?') + ' ' + m.hs + '-' + m['as'] }).catch(function () { }); } catch (e) { }
-      } else if (G.show && !G.show.who && now - G.show.at < 2500) { Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) G.show.who = cleanName(n); }); }
+      } else if (G.show && now - G.show.at < 2500) { if (!G.show.who) Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) G.show.who = cleanName(n); }); var gi2 = gwIncGoal(m, mh, us); if (gi2) { if (!G.show.who) G.show.who = gi2.who; if (gi2.min) G.show.min = gi2.min; } }
       G.us = us; if (us === usR) G.men = men;   // spoil-v1: the scorer is found when the held goal shows
     }
     var mv = !!state.ovMove, sh = G.show && now - G.show.at < GW_MS && gwOn() ? G.show : null;
     if (mv) sh = { side: 'h', who: 'Kemp', team: (m && (mh ? m.home : m.away)) || '우리 팀', logo: m ? (mh ? m.homeLogo : m.awayLogo) : null, min: "63'", home: (m && m.home) || '우리 팀', away: (m && m.away) || '상대 팀', hs: '2', as: '1' };
-    var key = sh ? (mv ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '') + '|' + gwSkin() + '|' + gwItem() : '';
+    var key = sh ? (mv ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '') + '|' + (sh.min || '') + '|' + gwSkin() + '|' + gwItem() : '';
     if (root.__k !== key) { root.__k = key; root.innerHTML = sh ? gwHtml(sh, mv) : ''; }
     var msg = sh ? 'ov:show:' + gwSize()[0] + 'x' + gwSize()[1] : 'ov:hide';
     if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
