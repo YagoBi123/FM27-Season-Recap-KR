@@ -800,20 +800,25 @@ namespace YagobiManager.UI
             Clear("야고비 제거", "uninstall");
             SideSteps(-1);
             Heading("야고비를 지울까요?", "게임과 세이브는 건드리지 않아요. BepInEx는 다른 모드도 쓰니까 그대로 둬요.");
-            // jacob 12-03: two clear choices. Program only keeps every record (Y코인, cards, archive, season reports) so a
-            // reinstall picks up where it left off; everything also removes those records, after a second confirm.
+            // del-v2 (jacob 12-05 "두가지안으로 싹다랑 기록남기기"): 기록 남기고 지우기 keeps only the records (Y코인, cards,
+            // 기록실, season reports, 야고비 백업) so a reinstall picks up where it left off; 싹 다 지우기 leaves 0 files.
+            // Both ask once more before anything goes ("확실히 물어보게").
             bool all = PreferAll;
             var keep = C(_main, Pad, 100, ContentW, 170);
-            Radio(keep, "프로그램만 지우기 (추천)", !all, 16, 14, ContentW - 40, () => all = false);
-            L(keep, "기록 · Y코인 · 카드 · 커리어 아카이브 · 설정은 남겨요. 다시 설치하면 그대로 이어져요.", 40, 40, ContentW - 60, Theme.F(8.5f), Theme.Text3);
-            Radio(keep, "기록까지 모두 지우기", all, 16, 72, ContentW - 40, () => all = true);
-            L(keep, "시즌 결산 기록 · Y코인 · 카드 · 아카이브 · 설정 · 캐시 · 로그까지, 야고비가 만든 걸 모두 지워요.", 40, 98, ContentW - 60, Theme.F(8.5f), Theme.Text3);
+            Radio(keep, "기록 남기고 지우기 (추천)", !all, 16, 14, ContentW - 40, () => all = false);
+            L(keep, "기록 · Y코인 · 카드만 남기고 프로그램 · 설정 · 캐시 · 로그는 모두 지워요. 다시 설치하면 기록부터 이어져요.", 40, 40, ContentW - 60, Theme.F(8.5f), Theme.Text3);
+            Radio(keep, "싹 다 지우기", all, 16, 72, ContentW - 40, () => all = true);
+            L(keep, "기록 · Y코인 · 카드 · 시즌 결산까지, 야고비가 만든 파일을 하나도 남김없이 지워요.", 40, 98, ContentW - 60, Theme.F(8.5f), Theme.Text3);
             L(keep, "되돌릴 수 없어요. 세이브 파일은 지우지 않아요.", 40, 122, ContentW - 60, Theme.F(8.5f, true), Theme.Warn);
             int y = 284;
             var stays = C(_main, Pad, y, ContentW, 96);
             L(stays, "그대로 남는 것", 16, 12, 300, Theme.F(9f, true), Theme.Text2);
-            L(stays, "•  FM27 게임과 세이브        •  BepInEx와 다른 모드", 16, 38, ContentW - 32, Theme.F(9f), Theme.Text2);
-            L(stays, "•  로고 팩 · 페이스 팩            •  예전 버전 설치 파일 (모두 지우기면 함께 지워요)", 16, 62, ContentW - 32, Theme.F(9f), Theme.Text2);
+            // two fixed columns so the bullets line up (tidy pass 12-05)
+            int col = (ContentW - 32) / 2;
+            L(stays, "•  FM27 게임과 세이브", 16, 38, col, Theme.F(9f), Theme.Text2);
+            L(stays, "•  BepInEx와 다른 모드", 16 + col, 38, col, Theme.F(9f), Theme.Text2);
+            L(stays, "•  로고 팩 · 페이스 팩", 16, 62, col, Theme.F(9f), Theme.Text2);
+            L(stays, "•  다른 프로그램의 파일", 16 + col, 62, col, Theme.F(9f), Theme.Text2);
             y += 108;
             if (State.GameRunning)
             {
@@ -825,8 +830,11 @@ namespace YagobiManager.UI
             {
                 State.GameRunning = Game.IsGameRunning(State.GameDir);
                 if (State.GameRunning) { MessageBox.Show(this, "FM27을 끈 뒤 다시 눌러 주세요.", "야고비"); return; }
-                if (all && MessageBox.Show(this, "기록까지 모두 지울까요?\n\n시즌 결산 기록, Y코인, 카드, 커리어 아카이브, 설정이 모두 사라지고 되돌릴 수 없어요.\n(FM27 세이브 파일은 그대로예요.)",
-                        "야고비 · 기록까지 모두 지우기", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                string ask = all
+                    ? "정말 싹 다 지울까요?\n\n기록, Y코인, 카드, 시즌 결산, 설정이 모두 사라지고 되돌릴 수 없어요.\n(FM27 세이브 파일과 BepInEx · 다른 모드는 그대로예요.)"
+                    : "정말 지울까요?\n\n기록 · Y코인 · 카드만 남기고 야고비의 나머지 파일을 모두 지워요.\n(FM27 세이브 파일과 BepInEx · 다른 모드는 그대로예요.)";
+                if (MessageBox.Show(this, ask, all ? "야고비 · 싹 다 지우기" : "야고비 · 기록 남기고 지우기",
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 Clear("야고비 제거", "removing");
                 Heading("지우고 있어요", "잠깐이면 끝나요. 창을 닫지 마세요.");
                 var bar = new Bar { Value = -1 };
@@ -836,7 +844,7 @@ namespace YagobiManager.UI
                 Task.Run(() =>
                 {
                     RemovedAll = all;
-                    try { return Uninstaller.Run(game, all, all); }
+                    try { return Uninstaller.Run(game, !all); }
                     catch (Exception ex) { return new List<string> { "일부를 지우지 못했어요: " + ex.Message }; }
                 }).ContinueWith(t =>
                 {
@@ -853,16 +861,22 @@ namespace YagobiManager.UI
             mark.SetBounds(S(Pad), S(30), S(44), S(44));
             _main.Controls.Add(mark);
             L(_main, "야고비를 지웠어요", Pad + 58, 30, ContentW - 60, Theme.F(15f, true), Theme.Text);
-            L(_main, RemovedAll ? "그동안 함께해 줘서 고마워요. 야고비가 만든 기록까지 모두 지웠어요." : "그동안 함께해 줘서 고마워요. 다시 설치하면 남겨 둔 기록부터 이어져요.", Pad + 58, 60, ContentW - 60, Theme.F(9.5f), Theme.Text2);
-            var c = C(_main, Pad, 100, ContentW, 40 + 22 * Math.Max(1, UninstallNotes?.Count ?? 0));
+            L(_main, RemovedAll ? "그동안 함께해 줘서 고마워요. 야고비가 만든 파일을 모두 지웠어요." : "그동안 함께해 줘서 고마워요. 다시 설치하면 남겨 둔 기록부터 이어져요.", Pad + 58, 60, ContentW - 60, Theme.F(9.5f), Theme.Text2);
+            // del-v2: the leftover check first (확인: 남은 야고비 파일 0개 / 남음: N개), then what was removed; at most 12 lines
+            var shown = (UninstallNotes ?? new List<string>()).OrderBy(n => n.StartsWith("확인:") || n.StartsWith("남음:") ? 0 : 1).Take(12).ToList();
+            var c = C(_main, Pad, 100, ContentW, 40 + 22 * Math.Max(1, shown.Count));
             int y = 14;
-            foreach (var n in UninstallNotes ?? new List<string>()) { L(c, "•  " + n, 16, y, ContentW - 32, Theme.F(9f), Theme.Text2); y += 22; }
+            foreach (var n in shown)
+            {
+                bool head = n.StartsWith("확인:") || n.StartsWith("남음:");
+                L(c, "•  " + n, 16, y, ContentW - 32, Theme.F(9f, head), head ? (n.StartsWith("남음:") ? Theme.Warn : Theme.Text) : Theme.Text2); y += 22;
+            }
             B(_main, "닫기", BtnKind.Primary, W - Side - Pad - 100, H - 66, 100, 38, () => { RemoveLeftovers = true; Close(); });
             RemoveLeftovers = true;
         }
 
         internal bool RemoveLeftovers;
-        /// <summary>--all (야고비 설정 → 기록까지 모두 지우기) opens the 제거 screen with that choice picked.</summary>
+        /// <summary>--all (야고비 설정 → 싹 다 지우기) opens the 제거 screen with that choice picked.</summary>
         internal bool PreferAll;
         internal bool RemovedAll;
         private bool _appOpened;
