@@ -488,7 +488,7 @@
     // up to 2 min. That read was taken for a replay of a paid match: the chat restarted with '이미 정산한 경기' and every coin (card
     // levels, achievements, track) was held until the next match. A replay starts from the kick-off, so only a clock under 80' counts.
     var rpMin = parseInt(String(m.time || ''), 10) || 0, rpPaid = function () { try { if (FC && FC.paid && FC.paid[id]) return true; var s0 = shop(); return !!(s0 && s0.last && s0.last.id === id); } catch (e) { return false; } };   /* replay-v1 */
-    if (!C || C.id !== id || (C.over && !m.done && ((rpPaid() && rpMin < 80) || (C.snap && rpMin < (C.snap.min || 0) - 5)))) { var rep = !m.done && rpPaid() && rpMin < 80, R = stLoad(id); if (R && R.over && !m.done && (rep || rpMin < 85)) R = null; C = newChat(d, m, mh, !!R); C.id = id; try { var aT = +(localStorage.getItem('yagobi.fcalt') || 0); if (!R && aT < 3 && cfg().ov) { localStorage.setItem('yagobi.fcalt', String(aT + 1)); sys('mod', '💡 게임 화면 위 채팅은 Alt를 누른 채로 끌면 옮겨져요', { raw: 1 }, 6000); } } catch (e) { }   /* qa522b-v1 */ try { if (FC) { if (rep) FC.rep = { id: id, at: Date.now() }; else if (FC.rep && FC.rep.id !== id) delete FC.rep; fcSave(true); } } catch (e) { }   /* replay-v2 */ if (rep) { C.rep = 1; try { sys('mod', '🔁 저장 안 하고 되돌리기 전에 이미 한 번 정산한 경기예요 · 채팅은 평소처럼 나오고, ' + CUR.name + '·구독자·업적은 그때 받은 걸로 쳐요', { raw: 1 }, 2500); } catch (e) { } }   /* replay-v1 */ try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } try { if (!C.rep && FC && FC.part && FC.part.id === id && !(R && R.donSum >= FC.part.don)) C.donSum = FC.part.don; } catch (e) { }   /* edge-v1: gifts already paid for this match count once */ if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && !C.rep && (C.prev ? 0 : 1) && predOpen()) sys('mod', '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
+    if (!C || C.id !== id || (C.over && !m.done && ((rpPaid() && rpMin < 80) || (C.snap && rpMin < (C.snap.min || 0) - 5)))) { var rep = !m.done && rpPaid() && rpMin < 80, R = stLoad(id); if (R && R.over && !m.done && (rep || rpMin < 85)) R = null; C = newChat(d, m, mh, !!R); C.id = id; try { var aT = +(localStorage.getItem('yagobi.fcalt') || 0); if (!R && aT < 3 && cfg().ov) { localStorage.setItem('yagobi.fcalt', String(aT + 1)); sys('mod', '💡 게임 화면 위 채팅은 Alt를 누른 채로 끌면 옮겨져요', { raw: 1 }, 6000); } } catch (e) { }   /* qa522b-v1 */ try { if (FC) { if (rep) FC.rep = { id: id, at: Date.now() }; else if (FC.rep && FC.rep.id !== id) delete FC.rep; fcSave(true); } } catch (e) { }   /* replay-v2 */ if (rep) { C.rep = 1; try { sys('mod', '🔁 저장 안 하고 되돌리기 전에 이미 한 번 정산한 경기예요 · 채팅은 평소처럼 나오고, ' + CUR.name + '·구독자·업적은 그때 받은 걸로 쳐요', { raw: 1 }, 2500); } catch (e) { } }   /* replay-v1 */ try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } try { if (!R && !C.rep) regKick(d, m, mh); } catch (e) { } try { if (!C.rep && FC && FC.part && FC.part.id === id && !(R && R.donSum >= FC.part.don)) C.donSum = FC.part.don; } catch (e) { }   /* edge-v1: gifts already paid for this match count once */ if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && !C.rep && (C.prev ? 0 : 1) && predOpen()) sys('mod', '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
     aiLoad(d); C.tickAt = Date.now(); C.lost = 0;   /* edge-v1: FM answers with a live match */
     if (TIMER && !LEAD) { C.snap = snapOf(d, m, mh); return; }   // another window runs the room right now
     var s = C.snap = snapOf(d, m, mh), P = C.prev;
@@ -592,6 +592,7 @@
   function RW(s) { return s.us !== s.ts ? s.us - s.ts : (s.pso || 0); }
   function end(s) {
     if (C.pso && !s.pso) s.pso = C.pso;
+    try { regSettle(s); } catch (e) { }
     C.over = true; var k = RW(s) > 0 ? 'ftW' : RW(s) < 0 ? 'ftL' : 'ftD';
     C.mood = k === 'ftW' ? 96 : k === 'ftL' ? 12 : 50;
     sys('mod', rnd(MODL[k]), {}, 0); burst(k, { p: s.best ? last(s.best.name) : '' }, rint(BURST[k][0], BURST[k][1]), 16000);
@@ -718,7 +719,7 @@
       if (!j.staff) { var pm = C.msgs.slice(j.echo ? -2 : -3); for (var pi = 0; pi < pm.length; pi++) if (pm[pi].who === j.who) return; }   // never the same nick twice in a few lines
       // fc-polish-v1 (jacob: "채팅 시스템 더 다듬어"): the same words twice in one match read like a bot. A line already said in the
       // last 8 minutes is dropped (short agreements like 22, ㅇㅈ are fine).
-      if (!j.staff) { var tx0 = fill(j.tpl, j.x).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), SN = C.said || (C.said = {}), nw0 = Date.now(); if (tx0.length > 22 || tx0.length + String(j.who.nick || '').length * 0.85 > 31) return redo(j); if (factBad(tx0, j)) return redo(j);   /* chatcalm-v1 (jacob): fan lines fit one line, only BJ/매니저 run long (2 lines) */ if (tx0.length > 4) { if (SN[tx0] && nw0 - SN[tx0] < 480000) return redo(j); SN[tx0] = nw0; } }
+      if (!j.staff) { var tx0 = fill(j.tpl, j.x).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), SN = C.said || (C.said = {}), nw0 = Date.now(); if (!j.mem && (tx0.length > 22 || tx0.length + String(j.who.nick || '').length * 0.85 > 31)) return redo(j); if (j.mem && tx0.length > 30) return; if (factBad(tx0, j)) return redo(j);   /* chatcalm-v1 (jacob): fan lines fit one line, only BJ/매니저 run long (2 lines) */ if (tx0.length > 4) { if (SN[tx0] && nw0 - SN[tx0] < 480000) return redo(j); SN[tx0] = nw0; } }
       j.who.busy = Date.now();
       if (!j.staff) shEntry(j.who);
       msg = { who: j.who, html: j.staff ? fill(j.tpl, j.x) : j.mem ? fill(j.tpl, j.x) + '<i class="fc-mem">기억</i>' : typed(fill(j.tpl, j.x), j.who) };
@@ -814,7 +815,7 @@
       var tot = C.dons.reduce(function (t, x) { return t + x.amt; }, 0), top = {}; C.dons.forEach(function (x) { top[x.who] = (top[x.who] || 0) + x.amt; });
       var rank = Object.keys(top).sort(function (a, b) { return top[b] - top[a]; }).slice(0, 3);
       var all = FC ? Object.keys(FC.fans).filter(function (k) { return FC.fans[k].don > 0; }).sort(function (a, b) { return FC.fans[b].don - FC.fans[a].don; }).slice(0, 5) : [];
-      var board = all.length ? '<div class="fc-club"><h5>🏆 우리 팬클럽 ' + CUR.name + ' 순위</h5>' + all.map(function (k, i) { var f = FC.fans[k], tr = tierOf({ nick: k }); return '<div class="fc-cl"><i>' + (i + 1) + '</i><span>' + (tr ? tr[0] + ' ' : '') + '<b>' + esc(k) + '</b> <small>Lv.' + lvOf(f) + ' · ' + f.n + '경기</small></span><u>' + won(f.don) + '</u></div>'; }).join('') + '</div>' : '';
+      var board = all.length ? '<div class="fc-club"><h5>🏆 우리 팬클럽 ' + CUR.name + ' 순위</h5>' + all.map(function (k, i) { var f = FC.fans[k], tr = tierOf({ nick: k }); return '<div class="fc-cl"><i>' + (i + 1) + '</i><span>' + (tr ? tr[0] + ' ' : '') + '<b>' + esc(k) + '</b> <small>Lv.' + lvOf(f) + ' · ' + f.n + '경기' + (f.fav ? ' · 최애 ' + esc(f.fav) : '') + (f.pn ? ' · 예측 ' + (f.ph || 0) + '/' + f.pn : '') + '</small></span><u>' + won(f.don) + '</u></div>'; }).join('') + '</div>' : '';
       return '<div class="fc-don">' + predHtml() + board + '<div class="fc-dsum"><span>오늘 받은 ' + CUR.name + '</span><b>' + won(tot) + '</b><small>' + C.dons.length + '건</small></div>'
         + (rank.length ? '<div class="fc-drank">' + rank.map(function (n, i) { return '<span><i>' + ['🥇', '🥈', '🥉'][i] + '</i>' + esc(n) + ' <b>' + won(top[n]) + '</b></span>'; }).join('') + '</div>' : '')
         + (C.dons.length ? C.dons.map(function (x) { return '<div class="fc-dl"><em>' + x.m + '\'</em><b>' + esc(x.who) + '</b><u>' + won(x.amt) + '</u><span>' + x.html + '</span></div>'; }).join('') : '<p class="fc-empty">아직 ' + CUR.name + '이 안 들어왔어요. 골이 터지면 쏟아져요</p>') + '</div>';
@@ -1919,10 +1920,35 @@
     var mc = s.momCnt || {}, best = Object.keys(mc).sort(function (a, b) { return mc[b] - mc[a]; })[0]; if (best && mc[best] >= 3) L.push(last(best) + ' 팬 MOM만 ' + mc[best] + '번째 ㄷㄷ');
     return L;
   }
+  // fun-A 단골 팬 v2: each regular remembers their own things — the favourite player (picked, sulks when sold, cheers
+  // when he starts), the manager's last press conference, and their own score call (settled at full time, recalled next match).
+  function regKick(d, m, mh) {
+    if (!FC || !C) return; var men = ((mh ? m.hMen : m.aMen) || []).slice(0, 11).map(function (p) { return p.name; }), sq = {}; (d.squad || []).forEach(function (p) { if (p.name) sq[last(p.name)] = 1; });
+    var regs = C.roster.filter(function (w) { var f = FC.fans[w.nick]; return !w.staff && w.per !== 'rival' && f && (f.n || 0) >= 5; }), out = [];
+    regs.forEach(function (w) { var f = FC.fans[w.nick], fv = f.fav; if (!fv) return;
+      if (!sq[fv] && (d.squad || []).length > 11) { f.sulk = (f.sulk || 0) + 1; if (f.sulk >= 3 && men.length) { var nf = last(rnd(men)); out.push({ who: w.nick, t: fv + ' 잊고 이제 ' + nf + ' 응원함' }); f.exFav = fv; f.fav = nf; f.sulk = 0; } else out.push({ who: w.nick, t: fv + ' 보낸 거 아직 용서 못 함' }); return; }
+      if (men.some(function (n) { return last(n) === fv; })) { if (chance(0.45)) out.push({ who: w.nick, t: '내 최애 ' + fv + ' 선발이다 간다' }); }
+      else if (men.length >= 11 && chance(0.5)) out.push({ who: w.nick, t: fv + ' 오늘도 벤치냐… 감독님 왜요' });
+      if (f.plast && f.plast.id !== C.id) { var pl = f.plast; out.push({ who: w.nick, t: pl.hit === 2 ? '지난 경기 ' + pl.a + '-' + pl.b + ' 맞힌 사람 나임' : pl.hit ? '지난번 결과는 맞혔지 스코어는 아깝' : '지난번 예측 틀려서 오늘은 겸손하게 봄' }); delete f.plast; }
+    });
+    try { var P = Y.pressAll && Y.pressAll(d), pe = P && (P.list || []).filter(function (e) { return e.done && e.club === d.club && e.date && Math.abs(Y.daysBetween ? Y.daysBetween(e.date, d.gameDate) : 0) <= 10; }).pop();
+      if (pe && regs.length) out.push({ who: rnd(regs).nick, t: { bold: '회견 때 그 자신감 오늘 보여주셈', provoke: '회견에서 도발했으면 이겨야지', humble: '감독님 회견 너무 겸손했음 ㅋㅋ', joke: '회견 농담 웃겼음 오늘도 웃자', dodge: '회견에서 말 아끼던데 뭐 있음?' }[pe.tone] || '회견 봤음 오늘 기대함' }); } catch (e) { }
+    out.sort(function () { return Math.random() - 0.5; }); C.mem = out.slice(0, 2).concat(C.mem || []);
+    // one regular calls the score; shown 20 s in, settled by regSettle
+    var pr = regs.filter(function (w) { return w.per === 'prophet'; })[0] || regs[0]; if (!pr) return;
+    var a = rint(0, 3), b = rint(0, 2); if (FC.fans[pr.nick].per === 'doom' && a > b) { var t0 = a; a = b; b = t0; }
+    C.rpred = { nick: pr.nick, a: a, b: b }; C.q.push({ at: Date.now() + 20000, who: pr, tpl: '오늘 ' + a + '-' + b + ' 박제함 나중에 봐라', x: {}, mem: 1 });
+  }
+  function regSettle(s) {
+    var P = C && C.rpred, f = P && FC && FC.fans[P.nick]; if (!f || C.over) return;
+    var hit = P.a === s.us && P.b === s.ts ? 2 : (P.a > P.b) - (P.a < P.b) === (s.us > s.ts) - (s.us < s.ts) ? 1 : 0;
+    f.pn = (f.pn || 0) + 1; if (hit === 2) f.ph = (f.ph || 0) + 1; f.plast = { id: C.id, a: P.a, b: P.b, hit: hit };
+    if (hit === 2) { var w = C.roster.filter(function (x) { return x.nick === P.nick; })[0]; if (w) C.q.push({ at: Date.now() + 7000, who: w, tpl: P.a + '-' + P.b + ' 박제한 거 보셨죠 ㅋㅋ', x: {}, mem: 1 }); }
+  }
   function memSay() {
     if (!C || C.over || !C.mem || !C.mem.length || (C.memN || 0) >= 4) return; var now = Date.now(); if (now < (C.memAt || 0)) return;
     var regs = C.roster.filter(function (w) { var f = FC && FC.fans[w.nick]; return !w.staff && f && (f.n || 0) >= 8; }); if (!regs.length) return;
-    var w = rnd(regs), f = FC.fans[w.nick], line = C.mem.shift();
+    var line = C.mem.shift(), w = line && line.who ? C.roster.filter(function (x) { return x.nick === line.who; })[0] || rnd(regs) : rnd(regs), f = FC.fans[w.nick]; if (line && line.t) line = line.t;
     if ((f.n || 0) >= 30 && chance(0.35) && !C.memSelf) { C.memSelf = 1; C.mem.unshift(line); line = '나 이 채팅 ' + f.n + '경기째 개근 중' + (f.since ? ' (' + f.since + '부터)' : ''); }
     C.q.push({ at: now, who: w, tpl: line, x: {}, mem: 1 }); C.memN = (C.memN || 0) + 1; C.memAt = now + rint(150000, 300000);
   }
