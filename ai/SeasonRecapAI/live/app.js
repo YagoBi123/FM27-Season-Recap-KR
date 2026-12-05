@@ -18000,7 +18000,7 @@
   function trApply(list, auto) {
     var orders = list || state.trTodo || []; if (!orders.length || (state.trApply && state.trApply.busy)) return;
     state.trApply = { busy: true }; try { if ($('view-training') && state.view === 'training') renderTraining(state.data || {}); } catch (e) { }
-    var done = function (msg, st) { state.trApply = { msg: (auto ? '🤖 자동: ' : '') + msg }; try { trLog(orders, st, auto); } catch (e) { } try { renderTraining(state.data || {}); } catch (e) { } };
+    var done = function (msg, st) { state.trApply = { msg: (auto ? '🤖 자동: ' : '') + msg, lines: (st && st.lines) || null, n: orders.length }; try { trLog(orders, st, auto); } catch (e) { } try { renderTraining(state.data || {}); } catch (e) { } };
     fetch('/api/training/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orders) }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) { done('보내지 못했어요' + (j && j.error ? ' (' + j.error + ')' : '')); return; }
       var tries = 0, poll = function () {
@@ -18018,6 +18018,7 @@
   function trLog(orders, st, auto) {
     var d = state.data || {}, S = trStore(d), P = trPlan(S), day = String(d.gameDate || '').slice(0, 10), lines = (st && st.lines) || [];
     orders.forEach(function (o) {
+      if (/^__/.test(o.focus || '')) return;   // trlens: a list question, nothing was written
       P.tried = P.tried || {}; P.tried[o.player] = o.focus;
       var line = lines.filter(function (l) { return l.indexOf(o.player + ':') === 0; })[0] || '';
       if (line.indexOf('적용됨') >= 0) P.log.push({ d: day, n: o.player, from: o.from || '없음', to: o.focus, age: o.age, auto: !!auto });
@@ -19313,7 +19314,7 @@
     saveJson(ctKey(d), C);
   }
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-hubgo]') : null; if (!b || !state.data) return; var t = String(b.getAttribute('data-hubgo')).split('@'); if (t[0] === 'desk' && t[1]) state.dkTab = t[1]; state.userChose = true; showView(t[0]); window.scrollTo(0, 0); });
-  window.YG_YG = function () { return { SC_ROLES: SC_ROLES, scBestRole: scBestRole, saveJson: saveJson, yGrowLine: yGrowLine, yKey: yKey, attrKo: attrKo, youthFace: youthFace, faceHtml: faceHtml, SLOT_GROUP: SLOT_GROUP, succReady: succReady, READY_KO: READY_KO, bestXi: bestXi, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, lastName: lastName, cleanName: cleanName, posName: posName, state: state }; };
+  window.YG_YG = function () { return { SC_ROLES: SC_ROLES, scBestRole: scBestRole, saveJson: saveJson, trApply: function (o) { return trApply(o); }, yGrowLine: yGrowLine, yKey: yKey, attrKo: attrKo, youthFace: youthFace, faceHtml: faceHtml, SLOT_GROUP: SLOT_GROUP, succReady: succReady, READY_KO: READY_KO, bestXi: bestXi, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, lastName: lastName, cleanName: cleanName, posName: posName, state: state }; };
   window.YG_FM = function () { return { momPick: momPick, MOM_K: MOM_K, mcStore: mcStore, isFriendlyComp: isFriendlyComp, matchLogKey: matchLogKey, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, md: md, lastName: lastName, cleanName: cleanName, state: state, toast: toast, loadMod: loadMod }; };
   window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRaw: moneyRaw, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
   window.YG_LB = function () { return { labPlayers: labPlayers, LAB_M: LAB_M, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, md: md, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, faceHtml: faceHtml, state: state, toast: toast }; };

@@ -8,7 +8,10 @@
    · 25+           → lowest key/preferred attribute of the player's role.
    · flags         → 활동량 < 6 (raise to 10+), 집중력·예측력 < 8, 2nd position being trained.
    Visible attributes only. Personality (프로의식·승부욕·야망…) is never read: it is general advice text only.
-   Read and guide only: nothing is sent to FM from here. Lazy-loaded on the 훈련 screen, so startup weight is unchanged. */
+   ⚡ 적용 (jacob 12-06 03:24 KST "훈련은 문제없이 적용하니까"): training is the one exception to 'no FM commands' — the same
+   proven write as the age rule (/api/training/apply = FM's own focus dropdown event), one player or all with an inline confirm;
+   coach-run players only get '직접 맡기' (FM's own dialog), never during a live match, ✓ comes from the next read.
+   Focus names: FM's list is learned from the write's answer ('종목 없음 (a/b/…)') and kept in yagobi.trfocus. Lazy-loaded on the 훈련 screen, so startup weight is unchanged. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || !window.YG_YG) return;
@@ -53,7 +56,8 @@
     t = t || {}; var A = p.attrs || null, age = p.age, out = { A: A, band: '', attr: null, val: null, focus: '', alt: null, why: '', warn: [], role: null };
     if (isGk(p, t)) {
       out.band = 'gk'; out.lens = GK_KEY.slice();
-      if (A) { var g = lowest(A, GK_KEY.map(function (a) { return [a, a === 'Reflexes' || a === 'Agility' ? 1.5 : 1]; })); if (g) { out.attr = g.a; out.val = g.v; } }
+      var GL = fmList(true), gkKeys = GL ? GK_KEY.filter(function (a) { return gkLabel(GL, a); }) : GK_KEY; if (!gkKeys.length) gkKeys = GK_KEY;   // once FM's keeper list is known, only what it can train
+      if (A) { var g = lowest(A, gkKeys.map(function (a) { return [a, a === 'Reflexes' || a === 'Agility' ? 1.5 : 1]; })); if (g) { out.attr = g.a; out.val = g.v; } }
       out.focus = 'GK 훈련' + (out.attr ? ' · ' + ko(out.attr) : '');
       out.why = '골키퍼는 GK 훈련만. 반사 신경·민첩성을 1.5배로 쳐서 가장 아쉬운 걸 골랐어요' + (out.val != null ? ' (' + ko(out.attr) + ' ' + out.val + ')' : '') + '. 판단력은 올려 주는 집중 훈련이 없어요.';
     } else {
@@ -93,6 +97,40 @@
     if (r.role && r.band !== 'u21') bits.push(r.role);
     return bits.filter(Boolean).join(' · ') || (r.A ? '' : '능력치 미확인 · 나이 기준');
   }
+  // the exact text to send for a recommendation, or null when FM's list (once learned) has nothing for it
+  var NORM = function (x) { return String(x || '').replace(/[\s·()]/g, ''); };
+  // two lists: outfield players' and goalkeepers' (a keeper's focus must be a goalkeeping one)
+  function fmList(gk) { var L = H.loadJson(gk ? 'yagobi.trfocusgk' : 'yagobi.trfocus', null); return Array.isArray(L) && L.length ? L : null; }
+  var PROBE = '__목록__';
+  function gkLabel(L, a) { var ws = [ko(a), H.attrKo(a)].map(NORM); return L.filter(function (l) { var n = NORM(l); return /GK|골키퍼|키퍼|반사|핸들링|1대1|공중|킥|던지기|펀칭|뛰쳐|의사/i.test(l) && ws.some(function (w) { return n.indexOf(w) >= 0; }); })[0] || null; }   // matches no row: FM answers '종목 없음 (its list)' and nothing is written
+  function sendFocus(r) {
+    if (r.band === 'u21') return '신속함';
+    if (!r.attr) return null;
+    var gk = r.band === 'gk', L = fmList(gk), want = (gk ? [ko(r.attr), H.attrKo(r.attr)] : [FOCUS[r.attr], ko(r.attr), H.attrKo(r.attr)]).filter(Boolean);
+    if (!L) return gk ? null : want[0];   // a keeper waits until FM's goalkeeper list is known (asked for with the first ⚡)
+    if (gk) return gkLabel(L, r.attr);
+    for (var i = 0; i < want.length; i++) { var w = NORM(want[i]), hit = L.filter(function (l) { return NORM(l).indexOf(w) >= 0; })[0]; if (hit) return hit; }
+    return null;
+  }
+  function learn(M) {
+    var A = H.state.trApply, lines = A && A.lines; if (!lines || A.learned) return; A.learned = 1;
+    var gkOf = {}; M.forEach(function (z) { gkOf[z.who] = z.r.band === 'gk'; });
+    lines.forEach(function (l) { var m = /^(.+?): 종목 없음 \((.+)\)\s*$/.exec(l); if (!m) return; var L = m[2].split('/').map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== '?'; }); if (L.length > 3) H.saveJson(gkOf[m[1]] ? 'yagobi.trfocusgk' : 'yagobi.trfocus', L); });
+  }
+  // the orders for some rows, plus one list question for a keeper while the goalkeeper list is still unknown
+  function orders(rows, all) {
+    var out = rows.filter(function (z) { return z.send; }).slice(0, 39).map(function (z) { return { player: z.who, focus: z.send, from: z.x.t.focus || '없음', age: z.x.p.age, ask: !!z.x.t.staff }; });
+    UI.probe = null; if (!fmList(true)) { var k = (all || rows).filter(function (z) { return z.r.band === 'gk' && !z.x.t.staff; })[0]; if (k) { out.push({ player: k.who, focus: PROBE }); UI.probe = k.who + ':'; } }
+    return out;
+  }
+  // the answer in plain words (the list question and FM's long list are left out)
+  function apMsg(A) {
+    var L = (A.lines || []).filter(function (l) { return !(UI.probe && l.indexOf(UI.probe) === 0 && l.indexOf('종목 없음') >= 0); }); if (!A.lines) return A.msg || '';
+    var ok = L.filter(function (l) { return l.indexOf('적용됨') >= 0; }).length, none = L.filter(function (l) { return l.indexOf('종목 없음') >= 0; }).length, co = L.filter(function (l) { return l.indexOf('코치 담당') >= 0; }).length, other = L.length - ok - none - co;
+    var probeOnly = A.lines.length && !L.length;
+    return probeOnly ? 'FM 골키퍼 훈련 목록을 받아 왔어요.' : [ok ? '✓ ' + ok + '명 바꿨어요' : '바뀐 선수가 없어요', none ? none + '명은 FM 목록에 맞는 항목이 없어서 \'FM에서\'로 바꿔 뒀어요' : '', co ? co + '명은 코치 담당' : '', other ? other + '명은 FM이 받지 않았어요' : ''].filter(Boolean).join(' · ') + '. 다음 갱신 때 ✓로 확인돼요.';
+  }
+  function isLive(d) { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live); }
   function curMatches(cur, r) {
     cur = String(cur || ''); if (!cur) return false;
     if (r.band === 'u21') return cur.indexOf('신속') >= 0 || /quick/i.test(cur);
@@ -114,7 +152,7 @@
       var r = rec(x.p, x.t), t = x.t, p = x.p, ok = curMatches(t.focus, r);
       var loan = !x.youth && p.age >= 18 && p.age <= 21 && !p.onLoan && played >= 8 && (p.minutes || 0) / maxM < 0.1;
       var load = (t.loadText && /high|heavy|높|과중|많/i.test(t.loadText)) || (t.returnMinutes > 0 && t.returnMinutes < 90);
-      return { x: x, r: r, ok: ok, chg: !ok && !t.staff, loan: loan, load: load, warn: r.warn.length > 0 };
+      return { x: x, r: r, ok: ok, chg: !ok && !t.staff, loan: loan, load: load, warn: r.warn.length > 0, send: ok ? null : sendFocus(r), who: H.cleanName(t.name || p.name) };
     });
   }
   var BANDS = [['u21', '🌱 21세 이하', '21세 전엔 신체 능력치가 잘 올라요. 가속도·주력은 경기에 가장 큰 영향을 주니 신속함 먼저.'],
@@ -160,6 +198,7 @@
     + '.tl-age{position:relative;height:30px;margin:10px 0 4px}.tl-age i{position:absolute;top:0;height:13px;border-radius:4px;font-style:normal;font-size:10px;font-weight:800;color:#0c0e11;display:grid;place-items:center;overflow:hidden;white-space:nowrap}.tl-age em{position:absolute;top:-4px;width:2px;height:21px;background:var(--ink)}.tl-age em b{position:absolute;top:20px;left:-16px;font-size:11px;font-style:normal;white-space:nowrap}'
     + '.tl-steps{margin:8px 0 0;padding:0;list-style:none;counter-reset:s}.tl-steps li{counter-increment:s;display:flex;gap:8px;margin:4px 0;font-size:12.5px;color:var(--muted)}.tl-steps li:before{content:counter(s);width:17px;height:17px;border-radius:50%;background:var(--acc);color:#0c0e11;font-weight:900;font-size:10.5px;display:grid;place-items:center;flex:none}.tl-steps b{color:var(--ink)}'
     + '.tl-eff{display:grid;grid-template-columns:110px 1fr 46px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}.tl-eff>u{height:10px;border-radius:4px;background:var(--line);display:block}.tl-eff>u>u{display:block;height:100%;border-radius:4px}.tl-eff b{text-align:right}'
+    + '.tl-apbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.tl-apmsg{font-size:12.5px;color:var(--muted)}.tl-apmsg b{color:var(--ink)}.tl-st.go{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc)}.tl-st.go:hover{background:var(--soft)}button.tl-st{font:inherit;font-size:11px;font-weight:800;border:0;cursor:pointer}button.tl-st:disabled{opacity:.5;cursor:default}.tl-ap1{margin-top:8px;width:100%}'
     + '.tl-ld{font-size:12.5px;color:var(--muted);margin:3px 0;line-height:1.5}.tl-ld b{color:var(--ink)}'
     + '@container (max-width:900px){.tl-cols{grid-template-columns:minmax(0,1fr)}.tl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}@container (max-width:620px){.tl-list .tl-r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tl-list .tl-r .tl-w{grid-column:1/-1}}'
     + '.trn-fold>summary{cursor:pointer;list-style:none}.trn-fold>summary::-webkit-details-marker{display:none}.trn-fold>summary h3{margin:0}.trn-fold>summary h3:before{content:"▸ ";color:var(--faint)}.trn-fold[open]>summary h3:before{content:"▾ "}.trn-fold[open]>summary{margin-bottom:10px}'
@@ -167,9 +206,10 @@
   function css2() { css(); if (document.getElementById('tl-css2')) return; var s = document.createElement('style'); s.id = 'tl-css2'; s.textContent = CSS2; document.head.appendChild(s); }
   function rowHtml(z) {
     var p = z.x.p, t = z.x.t, r = z.r, cur = t.focus || '';
-    var st = z.ok ? '<i class="tl-st ok">✓ 추천대로</i>' : t.staff ? '<i class="tl-st co">🧑‍🏫 코치 담당</i>' : '<i class="tl-st chg">바꿀 선수</i>';
+    var busy = H.state.trApply && H.state.trApply.busy;
+    var st = z.ok ? '<i class="tl-st ok">✓ 추천대로</i>' : t.staff ? (z.send ? '<button type="button" class="tl-st co tl-ap" data-tlask="' + esc(p.name) + '"' + (busy ? ' disabled' : '') + ' title="코치가 맡은 선수예요. FM이 직접 관리할지 물어보는 창을 띄워요.">🧑‍🏫 직접 맡기</button>' : '<i class="tl-st co">🧑‍🏫 코치 담당</i>') : z.send ? '<button type="button" class="tl-st go tl-ap" data-tlap="' + esc(p.name) + '"' + (busy ? ' disabled' : '') + ' title="FM 개인 훈련에 ' + esc(z.send) + '(으)로 바로 넣어요">⚡ 적용</button>' : '<i class="tl-st chg" title="FM 추가 집중 훈련 목록에 맞는 항목이 없어요. 가장 가까운 걸 FM에서 골라 주세요.">FM에서</i>';
     return '<div class="tl-r' + (UI.sel === p.name ? ' sel' : '') + '" data-tlp="' + esc(p.name) + '" title="' + esc(r.why) + '"><span class="tl-n">' + H.faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(H.cleanName(p.name)) + '</b><small>' + p.age + '세 · ' + esc(z.x.youth || p.pos || '') + '</small></span>'
-      + '<span class="tl-f">' + (z.ok ? '<span class="ok">✓ ' + esc(r.focus) + '</span>' : '<s>' + esc(cur || '없음') + '</s> → <b>' + esc(r.focus) + '</b>') + (r.alt ? '<i>2순위 ' + esc(focusLabel(r.alt.a)) + '</i>' : '') + '</span>'
+      + '<span class="tl-f">' + (z.ok ? '<span class="ok">✓ ' + esc(r.focus) + '</span>' : '<s>' + esc(cur || '없음') + '</s> → <b>' + esc(z.send && r.band !== 'gk' && r.band !== 'u21' ? z.send : r.focus) + '</b>') + (r.alt ? '<i>2순위 ' + esc(focusLabel(r.alt.a)) + '</i>' : '') + '</span>'
       + '<span class="tl-w">' + esc(short(r)) + (r.warn.length ? ' ' + r.warn.map(function (w) { return '<u>⚠ ' + esc(w.split(' · ')[0]) + '</u>'; }).join(' ') : '') + '</span>' + st + '</div>';
   }
   function side(d, M) {
@@ -183,9 +223,10 @@
     var x = function (age) { return ((Math.max(15, Math.min(31, age)) - 15) / 16 * 100).toFixed(1); };
     var ageLine = '<div class="tl-age" aria-hidden="true"><i style="left:0;width:' + x(22) + '%;background:#3fbf7f">신체</i><i style="left:' + x(22) + '%;width:' + (x(25) - x(22)).toFixed(1) + '%;background:#4f8dff">기술</i><i style="left:' + x(25) + '%;width:' + (100 - x(25)).toFixed(1) + '%;background:#b59cf5">정신</i><em style="left:' + x(p.age) + '%"><b>지금 ' + p.age + '세</b></em></div>';
     var steps = '<ol class="tl-steps"><li>FM에서&nbsp;<b>' + esc(nm) + '</b>&nbsp;클릭</li><li><b>훈련 → 개인 훈련</b>&nbsp;탭' + (t.staff ? '에서&nbsp;<b>직접 관리</b>&nbsp;고르기 (지금은 코치 담당)' : '') + '</li><li><b>추가 집중 훈련</b>을&nbsp;<b>' + esc(r.focus) + '</b>(으)로</li></ol>';
+    var btn = z.ok ? '' : z.send ? '<button type="button" class="primary tl-ap1" data-' + (t.staff ? 'tlask' : 'tlap') + '="' + esc(p.name) + '"' + (H.state.trApply && H.state.trApply.busy ? ' disabled' : '') + '>' + (t.staff ? '🧑‍🏫 FM에 직접 맡기 물어보기' : '⚡ ' + esc(nm) + ' 바로 적용 (' + esc(z.send) + ')') + '</button>' : '';
     return '<div class="tl-box"><h4>🧑‍🏫 코치 설명<small>' + esc(nm) + ' · ' + p.age + '세' + (r.role ? ' · ' + esc(r.role) : '') + '</small></h4><div class="tl-say"><i>🧑‍🏫</i><span>' + esc(r.why) + (r.alt ? ' 2순위는 ' + esc(focusLabel(r.alt.a)) + ' (' + esc(ko(r.alt.a)) + ' ' + r.alt.v + ').' : '') + '</span></div>'
       + (bars ? '<div style="font-size:11.5px;color:var(--faint);margin:0 0 2px">' + (r.band === 'u21' ? '21세 이하 렌즈 · 가속도·주력 먼저' : r.band === 'gk' ? 'GK 렌즈 · 반사 신경·민첩성 1.5배' : '역할 렌즈 · 낮은 순') + '</div>' + bars : '<p class="tl-ld">능력치를 아직 못 읽었어요. 나이 기준으로만 추천해요.</p>')
-      + (r.band === 'gk' ? '' : ageLine) + steps + '</div>';
+      + (r.band === 'gk' ? '' : ageLine) + steps + btn + '</div>';
   }
   function loadBox(M) {
     var L = M.filter(function (z) { return z.load; }).slice(0, 4).map(function (z) { var t = z.x.t, n = esc(H.cleanName(z.x.p.name)); return '<p class="tl-ld"><b>' + n + '</b> ' + (t.returnMinutes > 0 && t.returnMinutes < 90 ? '복귀 직후 · 다음 경기 ' + t.returnMinutes + '분까지' : '훈련 부하 ' + esc(t.loadText) + ' · 개인 강도 한 단계 낮추기') + '</p>'; }).join('');
@@ -224,14 +265,30 @@
     if (!UI.sel || !shown.some(function (z) { return z.x.p.name === UI.sel; })) UI.sel = (shown[0] || M[0]).x.p.name;   // the coach explains the first row shown
     var rows = groups.map(function (g) { return g.L.length ? '<div class="tl-band">' + g.b[1] + ' <small>' + esc(g.b[2]) + '</small></div>' + g.L.map(rowHtml).join('') : ''; }).join('');
     if (!rows) rows = '<p class="empty">' + (UI.f === 'chg' ? '모두 추천대로예요. 바꿀 선수가 없어요.' : '여기에 해당하는 선수가 없어요.') + '</p>';
-    return '<h3>🔍 선수별 집중 훈련 추천<small>수석 코치 · 나이·역할로 계산 · 보이는 능력치만</small></h3>' + tiles
-      + '<div class="tl-cols"><div class="tl-list"><p class="tl-path">FM에서 바꾸기: <b>선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련</b> · 바꾸면 다음 갱신 때 ✓가 붙어요. 줄을 누르면 코치 설명이 나와요.</p>' + chips + rows + '</div>'
+    learn(M);
+    var todo = M.filter(function (z) { return z.chg && z.send; }), A = H.state.trApply || {}, live = isLive(d);
+    var bar = live ? '<span class="tl-apmsg">⏸ 경기 중엔 훈련을 바꾸지 않아요. 경기가 끝나면 적용할 수 있어요.</span>'
+      : A.busy ? '<span class="tl-apmsg">보내는 중…</span>'
+      : UI.ask ? '<span class="tl-apmsg"><b>' + todo.length + '명</b>의 추가 집중 훈련을 추천대로 바꿀까요?</span> <button type="button" class="primary" data-tlall="yes">예, 바꿔요</button> <button type="button" class="ghost" data-tlall="no">아니요</button>'
+      : (todo.length ? '<button type="button" class="primary" data-tlall="ask">⚡ 추천 전부 적용 (' + todo.length + '명)</button>' : '') + (A.msg ? ' <span class="tl-apmsg">' + esc(apMsg(A)) + '</span>' : '');
+    return '<h3>🔍 선수별 집중 훈련 추천<small>수석 코치 · 나이·역할로 계산 · 보이는 능력치만</small></h3>' + tiles + (bar ? '<div class="tl-apbar">' + bar + '</div>' : '')
+      + '<div class="tl-cols"><div class="tl-list"><p class="tl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 (FM에서 직접: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련). 바뀌면 다음 갱신 때 ✓가 붙어요. 줄을 누르면 코치 설명이 나와요.</p>' + chips + rows + '</div>'
       + '<div class="tl-side">' + side(d, M) + effBox(d, M) + loadBox(M) + '</div></div>' + GUIDE;
   }
   function top(d) { css2(); var h = inner(d || {}); return h ? '<div class="card tl-top tl-wrap" id="tl-root">' + h + '</div>' : ''; }
   function redraw() { var el = document.getElementById('tl-root'); if (el) el.innerHTML = inner(H.state.data || {}); }
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('#tl-root')) return;
+    var ap = e.target.closest('[data-tlap],[data-tlask]'), all = e.target.closest('[data-tlall]');
+    if (ap || all) {
+      var d = H.state.data || {}; if (isLive(d)) { redraw(); return; }
+      if (H.state.trApply && H.state.trApply.busy) return;
+      var M = model(d), byN = function (n) { return M.filter(function (z) { return z.x.p.name === n; })[0]; };
+      if (all) { var k = all.getAttribute('data-tlall'); if (k === 'ask') { UI.ask = 1; redraw(); return; } UI.ask = 0; if (k !== 'yes') { redraw(); return; }
+        var list = orders(M.filter(function (z) { return z.chg && z.send; }), M); if (list.length) H.trApply(list); else redraw(); return; }
+      var z = byN(ap.getAttribute('data-tlap') || ap.getAttribute('data-tlask')); if (!z || !z.send) return;
+      H.trApply(orders([z], M)); return;
+    }
     var f = e.target.closest('[data-tlf]'), r = e.target.closest('[data-tlp]');
     if (f) { var k = f.getAttribute('data-tlf'); UI.f = UI.f === k && /^(warn|loan|load)$/.test(k) ? 'chg' : k; UI.sel = null; redraw(); }
     else if (r) { UI.sel = r.getAttribute('data-tlp'); redraw(); }
