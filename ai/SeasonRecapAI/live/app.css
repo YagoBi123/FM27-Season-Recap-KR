@@ -10677,3 +10677,8 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .mlb-gsv text { font-size: 11px; fill: var(--muted); }
 /* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
 .mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
+/* tie-agg-v1: two-legged tie result */
+.tie-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 800; line-height: 1.5; background: rgba(var(--ov, 255, 255, 255), .1); color: var(--ink); white-space: nowrap; vertical-align: middle; }
+.tie-tag.out { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.tie-tag.thru { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.mr-num .tie-tag { display: block; margin: 6px auto 0; width: max-content; font-size: 13px; }
