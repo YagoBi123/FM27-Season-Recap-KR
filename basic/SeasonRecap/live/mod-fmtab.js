@@ -26,6 +26,7 @@
     'body.v6 .fmt td.ps{width:34px;color:var(--muted);font-weight:700;text-align:left}',
     'body.v6 .fmt td.ps em{font-style:normal;font-size:9.5px;margin-left:3px}',
     'body.v6 .fmt .up{color:var(--ok)}body.v6 .fmt .dn{color:var(--bad)}',
+    'body.v6 .fcr{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;margin:-3px 7px -3px 0;vertical-align:middle}body.v6 .fcr img{position:absolute;inset:0;width:18px;height:18px;object-fit:contain}body.v6 .fcr i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;background:var(--soft);color:var(--muted)}',
     'body.v6 .fmt td.tm{font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis}',
     'body.v6 .fmt td.pt{font-weight:800;color:var(--ink)}',
     'body.v6 .fmt.fmt tbody tr.me td{background:rgba(var(--acc-rgb),.12)}body.v6 .fmt tr.me td.tm{font-weight:800}',
@@ -81,7 +82,7 @@
       var was = prev[r.team], mv = was && was !== r.pos ? (was > r.pos ? '<em class="up" title="' + was + '위에서">▲</em>' : '<em class="dn" title="' + was + '위에서">▼</em>') : '';
       var lk = likely[r.team], gd = r.gd != null ? r.gd : (r.gf - r.ga);
       h += '<tr class="' + (r.mine ? 'me ' : '') + (cut ? 'cut' : '') + '"><td class="z">' + (ZC[r.zone] ? '<i style="background:' + ZC[r.zone] + '" title="' + esc(ZN[r.zone] || '') + '"></i>' : '') + '</td>' +
-        '<td class="ps">' + r.pos + mv + '</td><td class="l tm">' + esc(r.team) + '</td><td>' + r.played + '</td><td>' + r.won + '</td><td>' + r.drawn + '</td><td>' + r.lost + '</td><td>' + r.gf + '</td><td>' + r.ga + '</td><td>' + (gd > 0 ? '+' : '') + gd + '</td><td class="pt">' + r.points + '</td>' +
+        '<td class="ps">' + r.pos + mv + '</td><td class="l tm">' + cr(r.logo, r.team) + esc(r.team) + '</td><td>' + r.played + '</td><td>' + r.won + '</td><td>' + r.drawn + '</td><td>' + r.lost + '</td><td>' + r.gf + '</td><td>' + r.ga + '</td><td>' + (gd > 0 ? '+' : '') + gd + '</td><td class="pt">' + r.points + '</td>' +
         '<td class="l">' + form(r.form) + '</td>' + (hasSim ? '<td class="pj">' + (lk ? (lk === r.pos ? lk + '위' : '<b>' + lk + '위</b>') : '–') + '</td>' : '') + '</tr>';
     });
     h += '</tbody></table>';
@@ -121,6 +122,9 @@
     return h + '</tbody></table>';
   }
 
+  // small crest from the user's FM logo pack (/img/club/<id>); no logo → first letter badge. Opponents are looked up in the table.
+  function cr(id, name) { return '<span class="fcr"><i>' + esc(String(name || '?').charAt(0)) + '</i>' + (id != null ? '<img src="/img/club/' + encodeURIComponent(id) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>'; }
+  function logoOf(d, team) { var r = (d.table || []).filter(function (x) { return x.team === team; })[0]; return r && r.logo != null ? r.logo : null; }
   function md(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? +m[1] + '.' + m[2] : ''; }
   // kick-off chance from the ONE model in app.js (YG.winRates/winAt); league games only, like the 경기 중 %
   function odds(d, f) {
@@ -139,12 +143,12 @@
       h += '<div class="fmt-h">다가오는 경기</div><table class="fmt fmt-fx"><thead><tr><th class="l">날짜</th><th class="l">대회</th><th class="l">상대</th><th class="l">장소</th>' + (anyOdds ? '<th title="야고비 계산기">이길 확률</th>' : '') + '<th class="l">지난 맞대결</th></tr></thead><tbody>' +
         nx.map(function (f) {
           var q = odds(d, f), mt = (f.meetings || [])[0];
-          return '<tr><td class="l" style="color:var(--muted)">' + md(f.date) + '</td><td class="l" style="color:var(--muted)">' + esc(f.comp || '') + '</td><td class="l tm">' + esc(f.opp) + '</td><td class="l">' + (f.home ? '홈' : '원정') + '</td>' + (anyOdds ? '<td>' + (q && q.win != null ? Math.round(q.win * 100) + '%' : '–') + '</td>' : '') + '<td class="l">' + (mt ? '<b class="' + (mt.res === 'W' ? 'up' : mt.res === 'L' ? 'dn' : '') + '">' + mt.gf + '-' + mt.ga + '</b> <span style="color:var(--faint)">' + md(mt.date) + ' ' + (mt.home ? '홈' : '원정') + '</span>' : '<span style="color:var(--faint)">–</span>') + '</td></tr>';
+          return '<tr><td class="l" style="color:var(--muted)">' + md(f.date) + '</td><td class="l" style="color:var(--muted)">' + esc(f.comp || '') + '</td><td class="l tm">' + cr(logoOf(d, f.opp), f.opp) + esc(f.opp) + '</td><td class="l">' + (f.home ? '홈' : '원정') + '</td>' + (anyOdds ? '<td>' + (q && q.win != null ? Math.round(q.win * 100) + '%' : '–') + '</td>' : '') + '<td class="l">' + (mt ? '<b class="' + (mt.res === 'W' ? 'up' : mt.res === 'L' ? 'dn' : '') + '">' + mt.gf + '-' + mt.ga + '</b> <span style="color:var(--faint)">' + md(mt.date) + ' ' + (mt.home ? '홈' : '원정') + '</span>' : '<span style="color:var(--faint)">–</span>') + '</td></tr>';
         }).join('') + '</tbody></table>';
     }
     if (rc.length) {
       h += '<div class="fmt-h">지난 결과</div><table class="fmt fmt-rs"><thead><tr><th class="l">날짜</th><th class="l">대회</th><th class="l">상대</th><th class="l">장소</th><th class="l">결과</th></tr></thead><tbody>' +
-        rc.map(function (g) { var c = g.res === 'W' ? 'var(--win)' : g.res === 'L' ? 'var(--loss)' : 'var(--draw)'; return '<tr><td class="l" style="color:var(--muted)">' + md(g.date) + '</td><td class="l" style="color:var(--muted)">' + esc(g.comp || '') + '</td><td class="l tm">' + esc(g.opp) + '</td><td class="l">' + (g.home ? '홈' : '원정') + '</td><td class="rs l"><b style="background:' + c + '">' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + ' ' + g.gf + '-' + g.ga + '</b></td></tr>'; }).join('') + '</tbody></table>';
+        rc.map(function (g) { var c = g.res === 'W' ? 'var(--win)' : g.res === 'L' ? 'var(--loss)' : 'var(--draw)'; return '<tr><td class="l" style="color:var(--muted)">' + md(g.date) + '</td><td class="l" style="color:var(--muted)">' + esc(g.comp || '') + '</td><td class="l tm">' + cr(logoOf(d, g.opp), g.opp) + esc(g.opp) + '</td><td class="l">' + (g.home ? '홈' : '원정') + '</td><td class="rs l"><b style="background:' + c + '">' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + ' ' + g.gf + '-' + g.ga + '</b></td></tr>'; }).join('') + '</tbody></table>';
     }
     return h;
   }
