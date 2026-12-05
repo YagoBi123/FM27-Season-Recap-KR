@@ -171,6 +171,13 @@ namespace SeasonReview
             }
         }
         public static string Html { get { lock (Gate) return _html; } }
+
+        /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
+        public static void Release()
+        {
+            lock (Gate) { _json = null; _html = null; }
+            try { Pictures.Clear(); } catch (Exception) { }
+        }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
 
         public static void Touch() { lock (Gate) _clientSeen = DateTime.UtcNow; }
