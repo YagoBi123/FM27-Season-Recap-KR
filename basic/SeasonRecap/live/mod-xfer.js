@@ -115,6 +115,17 @@
     if (Y.xferAI && Y.xferAI.button) { try { return Y.xferAI.button(d, h); } catch (e) { } }
     return '<span>🤖 <b>비서에게 물어보기</b> · “' + esc(h.k) + ', 23세 이하, £10M 이하” 처럼 말로 물으면 FM 검색 결과에서 골라 와요</span><em>다음 업데이트</em>';
   }
+  /* xf-deal-v1 (브라이튼 테스트: 야고비 stopped at the value range, the bid itself was guesswork in FM): for a man in 협상 중, an opening
+     offer and a ceiling from FM's own shown value range, contract length and age. Advice only; nothing is sent to FM. */
+  function deal(pl) {
+    var r = pl.raw || {}, P = Y.parseMoney, F = Y.moneyShown; if (!P || !F) return '';
+    var lo = P(r.valueMin), hi = P(r.valueMax); if (lo == null) lo = hi; if (hi == null) hi = lo; if (!(lo > 0)) return '';
+    var mo = pl.months; if (mo != null && mo <= 0) return '<em class="xf-deal">🤝 계약이 끝난 선수<small>이적료 없이 계약 조건만 맞추면 돼요</small></em>';
+    var short = mo != null && mo <= 12, old = pl.age >= 30;
+    var open = lo * (short ? 0.7 : 0.9), cap = hi * (short ? 0.95 : old ? 1 : 1.15);
+    var why = short ? '계약 ' + mo + '개월 남음 · 싸게 시작' : old ? '30세 이상 · 몸값 위로는 쓰지 않기' : '몸값 범위 기준';
+    return '<em class="xf-deal" title="FM이 보여 주는 몸값 범위로 계산한 참고값이에요. 실제 요구액은 구단·선수마다 달라요.">🤝 ' + esc(F(open)) + '부터 · ' + esc(F(cap)) + ' 넘기지 않기<small>' + esc(why) + '</small></em>';
+  }
   function pipe(d) {
     var S = store(d), M = model(d), by = {}; (M && M.pool || M && M.list || []).forEach(function (x) { by[x.key] = x; });
     var cols = STG.map(function (st, i) {
@@ -122,6 +133,7 @@
       var items = ks.slice(0, 6).map(function (k) {
         var b = S.board[k], pl = by[k], nm = pl ? pl.name : b.name;
         return '<div class="xf-pc">' + (pl ? face(pl, 'face sm') : '<i class="xf-nf">' + esc(String(nm || '?').charAt(0)) + '</i>') + '<div><b>' + esc(nm || '') + '</b><small>' + (pl ? [pl.age ? pl.age + '세' : '', pl.pos || '', M$(pl.value)].filter(Boolean).map(esc).join(' · ') : '목록 밖 · ' + esc(String(b.t2 || b.t || '').replace(/-/g, '.'))) + '</small></div>'
+          + (st[0] === 'talk' && pl ? deal(pl) : '')
           + '<span class="xf-mv">' + (i > 0 ? '<button type="button" data-xfmv="' + esc(k) + '" data-to="' + STG[i - 1][0] + '" title="' + STG[i - 1][2] + '(으)로">‹</button>' : '') + (i < STG.length - 1 ? '<button type="button" data-xfmv="' + esc(k) + '" data-to="' + STG[i + 1][0] + '" title="' + STG[i + 1][2] + '(으)로">›</button>' : '') + '</span></div>';
       }).join('');
       return '<div class="xf-col ' + st[0] + '"><h4>' + st[1] + ' ' + st[2] + '<b>' + ks.length + '</b></h4>' + (items || '<p class="xf-none">' + (i ? '없음' : '추천 후보의 ＋ 관찰로 올려요') + '</p>') + (ks.length > 6 ? '<button type="button" class="xf-more" data-xfgo="board">+' + (ks.length - 6) + '명 더</button>' : '') + '</div>';
@@ -177,9 +189,9 @@
       + '.xf-r:hover{background:rgba(255,255,255,.025)}.xf-act{display:flex;gap:4px;justify-content:flex-end}.xf-act button{border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:700;padding:4px 8px;border-radius:7px;white-space:nowrap}.xf-act button[data-xfadd]{border-color:rgba(var(--acc-rgb),.5);color:var(--acc)}.xf-st{background:var(--soft);color:var(--muted);white-space:nowrap}'
       + '.xf-ai-slot{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:9px;border:1px dashed rgba(167,139,250,.45);background:rgba(167,139,250,.06);font-size:12.5px;color:var(--muted)}.xf-ai-slot b{color:var(--ink)}.xf-ai-slot em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:#a78bfa;white-space:nowrap}'
       + '.xf-pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}.xf-col{background:var(--soft);border-radius:10px;padding:8px;min-width:0;border-top:3px solid var(--line)}'
-      + '.xf-col.watch{border-top-color:#7dd3fc}.xf-col.scout{border-top-color:#a78bfa}.xf-col.talk{border-top-color:var(--warn)}.xf-col.done{border-top-color:var(--ok)}'
+      + '.xf-col.watch{border-top-color:#7dd3fc}.xf-col.scout{border-top-color:#a78bfa}.xf-col.talk{border-top-color:var(--warn)}.xf-deal{flex-basis:100%;order:3;display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--warn);margin-top:3px}.xf-deal small{display:block;font-weight:600;color:var(--faint);font-size:10.5px}.xf-col.done{border-top-color:var(--ok)}'
       + '.xf-col h4{margin:0 0 6px;font-size:12.5px;display:flex;align-items:center;gap:4px}.xf-col h4 b{margin-left:auto;color:var(--muted)}'
-      + '.xf-pc{display:flex;align-items:center;gap:7px;padding:6px;border-radius:8px;background:var(--panel);margin-bottom:5px;min-width:0}.xf-pc .face{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}.xf-pc>div{flex:1;min-width:0}.xf-pc b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xf-pc small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.xf-pc{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:6px;border-radius:8px;background:var(--panel);margin-bottom:5px;min-width:0}.xf-pc .face{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}.xf-pc>div{flex:1;min-width:0}.xf-pc b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xf-pc small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.xf-nf{width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-style:normal;font-weight:800;flex:none}'
       + '.xf-mv{display:flex;gap:2px;flex:none}.xf-mv button{border:0;background:var(--soft);color:var(--muted);width:20px;height:22px;border-radius:5px;font-weight:900;padding:0}.xf-mv button:hover{color:var(--ink);background:var(--line)}'
       + '.xf-none{color:var(--faint);font-size:11.5px;text-align:center;margin:10px 0}.xf-more{width:100%;border:0;background:none;color:var(--muted);font-size:11.5px}'
