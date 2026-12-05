@@ -15,7 +15,8 @@
     + '.cab-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-top:12px}.cab-box{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--soft)}.cab-box b{font-size:13px}.cab-box small{color:var(--muted);font-size:11.5px}'
     + '.cab-pr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;margin-top:6px;font-size:12.5px}.cab-pr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.cab-pr i u{display:block;height:100%;background:linear-gradient(90deg,#94a3b8,#e2e8f0)}.cab-pr em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}'
     + '.cab-bench .cab-w .ycard{transform:scale(.62);transform-origin:0 0}.cab-bench{display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:4px}.cab-bench .cab-w{flex:none;width:72px;height:111px}'
-    + '@container cab (max-width:760px){.cab-pitch{height:clamp(480px,92cqw,620px)}.cab-s .cab-w{width:52px;height:80px}.cab-s .cab-w .ycard{transform:scale(.45)}.cab-tag{font-size:9.5px;bottom:-12px}.cab-foot{grid-template-columns:1fr}}';
+    + '.cab.r6 .cab-s .cab-w{width:62px;height:95px}.cab.r6 .cab-s .cab-w .ycard{transform:scale(.535)}.cab.r6 .cab-tag{bottom:-8px}'
+    + '@container cab (max-width:760px){.cab-pitch{height:clamp(480px,92cqw,620px)}.cab-s .cab-w{width:52px;height:80px}.cab-s .cab-w .ycard{transform:scale(.45)}.cab-tag{font-size:9.5px;bottom:-12px}.cab-foot{grid-template-columns:1fr}.cab.r6 .cab-s .cab-w{width:47px;height:72px}.cab.r6 .cab-s .cab-w .ycard{transform:scale(.405)}.cab.r6 .cab-tag{bottom:-7px}}';
   function css() { if (document.getElementById('cab-css')) return; var s = document.createElement('style'); s.id = 'cab-css'; s.textContent = CSS; document.head.appendChild(s); }
   function grp(pos) { pos = String(pos || '').toUpperCase(); if (/GK/.test(pos)) return 0; if (/^D|WB/.test(pos)) return 1; if (/DM/.test(pos)) return 2; if (/^M/.test(pos)) return 3; if (/AM/.test(pos)) return 4; return 5; }
   function html(d, S, H) {
@@ -27,18 +28,19 @@
     // the XI: FM's lineup (line 0 = keeper … higher = further forward, index = left/right), or the most-played eleven
     // The XI: FM's lineup as is (pos, line 0 GK … 5 ST, index = side L -2 … R +2), or the most-played eleven by position.
     // Placement is the one shared layout (YG.xiLayout, same as the dashboard · museum · paper): no layout of our own here.
-    var LU = (d.lineup || []).filter(function (p) { return p && p.name; }).slice(0, 11), XI;
-    if (LU.length === 11) XI = LU.map(function (p) { return { n: H.cleanName(p.name), pos: p.pos, line: p.line, index: p.index }; });
+    // A real lineup with one blank name still counts (that spot shows the empty card), so the true shape is never swapped for the template.
+    var LU = (d.lineup || []).filter(Boolean).slice(0, 11), XI;
+    if (LU.length === 11 && LU.filter(function (p) { return p.name; }).length >= 10) XI = LU.map(function (p) { return { n: p.name ? H.cleanName(p.name) : '', pos: p.pos, raw: p.raw, line: p.line, index: p.index }; });
     else {
       // No lineup from FM yet: a plain 4-3-3 filled by the most-played player for each spot (same group if nobody fits exactly).
       var PN = window.YG_LG ? window.YG_LG().posName : function (x) { return x; };
-      var sq = (d.squad || []).filter(function (p) { return p.apps >= 1 && p.pos; }).sort(function (a, b) { return (b.starts || b.apps) - (a.starts || a.apps); });
+      var sq = (d.squad || []).filter(function (p) { return p.apps >= 1 && p.pos; }).sort(function (a, b) { return ((b.starts != null ? b.starts : b.apps) - (a.starts != null ? a.starts : a.apps)) || (b.apps - a.apps); });
       var G = function (p) { var q = String(PN(p.pos) || p.pos).toUpperCase(); return q === 'GK' ? 'G' : /^(CB|LB|RB|LWB|RWB|SW)$/.test(q) ? 'D' : /^(CDM|DM|CM|LM|RM|CAM)$/.test(q) ? 'M' : 'F'; };
-      var T = [['GK', 'G', /^GK$/, 0, 0], ['LB', 'D', /^(LB|LWB)$/, 1, -2], ['CB', 'D', /^CB$/, 1, -1], ['CB', 'D', /^CB$/, 1, 1], ['RB', 'D', /^(RB|RWB)$/, 1, 2], ['CM', 'M', /^(CDM|DM|CM)$/, 3, -1], ['CDM', 'M', /^(CDM|DM|CM)$/, 2, 0], ['CM', 'M', /^(CM|CAM|CDM)$/, 3, 1], ['LW', 'F', /^(LW|LM|AML)$/, 4, -2], ['ST', 'F', /^(ST|CF)$/, 5, 0], ['RW', 'F', /^(RW|RM|AMR)$/, 4, 2]];
+      var TP = [['GK', 'G', /^GK$/, 0, 0], ['LB', 'D', /^(LB|LWB)$/, 1, -2], ['CB', 'D', /^CB$/, 1, -1], ['CB', 'D', /^CB$/, 1, 1], ['RB', 'D', /^(RB|RWB)$/, 1, 2], ['CM', 'M', /^(CDM|DM|CM)$/, 3, -1], ['CDM', 'M', /^(CDM|DM|CM)$/, 2, 0], ['CM', 'M', /^(CM|CAM|CDM)$/, 3, 1], ['LW', 'F', /^(LW|LM|AML)$/, 4, -2], ['ST', 'F', /^(ST|CF)$/, 5, 0], ['RW', 'F', /^(RW|RM|AMR)$/, 4, 2]];
       var used = {}, take = function (f) { for (var i = 0; i < sq.length; i++) if (!used[i] && f(sq[i])) { used[i] = 1; return sq[i]; } return null; };
-      XI = T.map(function (t) { var p = take(function (x) { return t[2].test(String(PN(x.pos) || x.pos).toUpperCase()); }) || take(function (x) { return G(x) === t[1]; }) || take(function (x) { return t[1] !== 'G' && G(x) !== 'G'; }); return p ? { n: H.cleanName(p.name), pos: t[0], line: t[3], index: t[4] } : null; }).filter(Boolean);
+      XI = TP.map(function (t) { var p = take(function (x) { return t[2].test(String(PN(x.pos) || x.pos).toUpperCase()); }) || take(function (x) { return G(x) === t[1]; }) || take(function (x) { return t[1] !== 'G' && G(x) !== 'G'; }); return p ? { n: H.cleanName(p.name), pos: t[0], line: t[3], index: t[4] } : null; }).filter(Boolean);
     }
-    var rows = []; try { rows = Y.xiLayout(XI, function (p) { return { pos: p.pos, line: p.line, index: p.index }; }); } catch (e) { rows = []; }
+    var rows = []; try { rows = Y.xiLayout(XI, function (p) { return { pos: p.pos, raw: p.raw, line: p.line, index: p.index }; }); } catch (e) { rows = []; }
     var nR = rows.length, spots = '';
     rows.forEach(function (row, ri) {
       var y = nR > 1 ? 11 + ri * (78 / (nR - 1)) : 50;
@@ -52,9 +54,9 @@
     var U = H.uniq(mine.filter(function (c) { return c.t !== 'bye'; })), tot = U.length, cnt = { 99: 0, 50: 0, 10: 0, 1: 0 };
     U.forEach(function (c) { var P = H.prtOf(c); if (P) cnt[P.n]++; });
     var pr = [[99, 'PRISM /99'], [50, 'WAVE /50'], [10, 'GOLD /10'], [1, 'AUTO 1/1']].map(function (r) { var n = cnt[r[0]], w = tot ? Math.max(n ? 4 : 0, Math.round(100 * n / tot)) : 0; return '<span>' + r[1] + '</span><i><u style="width:' + w + '%"></u></i><em>' + n + '</em>'; }).join('');
-    var inXI = {}; XI.forEach(function (p) { inXI[p.n] = 1; });
+    var inXI = {}; XI.forEach(function (p) { if (p.n) inXI[p.n] = 1; });
     var bench = Object.keys(byN).filter(function (n) { return !inXI[n]; }).map(best).filter(Boolean).sort(function (a, b) { return score(b) - score(a); }).slice(0, 7);
-    return '<div class="cab"><div class="cab-hd"><h3>🏆 ' + esc(d.club || '') + ' 베스트 11 진열장</h3><small>' + esc(d.formation || '') + ' · 자리마다 그 선수의 가장 귀한 카드 (판 번호 › 희귀도 › 레벨) · 스샷 찍기 좋게</small></div>'
+    return '<div class="cab' + (nR >= 6 ? ' r6' : '') + '"><div class="cab-hd"><h3>🏆 ' + esc(d.club || '') + ' 베스트 11 진열장</h3><small>' + esc(d.formation || '') + ' · 자리마다 그 선수의 가장 귀한 카드 (판 번호 › 희귀도 › 레벨) · 스샷 찍기 좋게</small></div>'
       + '<div class="cab-pitch"><div class="cab-ln"></div><div class="cab-ci"></div>' + spots + '</div>'
       + '<div class="cab-foot"><div class="cab-box"><b>🎞️ 판 번호 모음</b> <small>모은 카드 ' + tot + '장 중</small><div class="cab-pr">' + pr + '</div></div>'
       + '<div class="cab-box"><b>🪑 벤치 진열</b> <small>선발 밖 선수 중 귀한 카드</small><div class="cab-bench">' + (bench.length ? bench.map(function (c) { return '<div class="cab-w">' + H.cardHtml(c, S, { small: true }) + '</div>'; }).join('') : '<small>아직 없어요</small>') + '</div></div></div></div>';
