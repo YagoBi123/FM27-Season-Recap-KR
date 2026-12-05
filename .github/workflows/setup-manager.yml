@@ -158,6 +158,20 @@ jobs:
           'x' | Set-Content (Join-Path $game 'fm.exe')   # the stand-in game file again (the uninstall looks for it)
           $auto = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Yagobi/update') -Filter 'auto-*.log' | Sort-Object LastWriteTime | Select-Object -Last 2
           $auto | ForEach-Object { Copy-Item $_.FullName (Join-Path $ci ('auto-update-' + $_.Name)) }
+          # (e) manual 되돌리기 afterwards: the history keeps a copy of the setup program per version, and the 설치 기록
+          # "이 버전으로 되돌리기 ›" button runs that copy (--install --action 되돌리기). Same job here without the window.
+          $hl = (Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1).Split("`t")
+          $copy = if ($hl.Length -gt 4) { $hl[4] } else { '' }
+          Check 'auto: setup copy kept for 되돌리기' (($copy -ne '') -and (Test-Path $copy))
+          'BAD new stand-in' | Set-Content (Join-Path $plug 'SeasonRecapKR.dll') -Encoding ASCII
+          if (($copy -ne '') -and (Test-Path $copy)) {
+            $pb = Start-Process $copy -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic', '--action', '되돌리기') -Wait -PassThru -RedirectStandardOutput "$ci/goback-output.txt"
+            Check 'go back: exit 0' ($pb.ExitCode -eq 0)
+          } else { Check 'go back: exit 0' $false }
+          Check 'go back: kept version reinstalled' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'test stand-in')
+          Check 'go back: history says 되돌리기' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '되돌리기')
+          Check 'go back: BepInEx + other mod untouched' (((Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash -eq $core) -and ((Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash -eq $other))
+          Check 'go back: mod settings kept' ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me')
           # (d) Yagobi.exe's side: GitHub's answer read, the real newest setup downloaded in the background and checked (size + SHA-256)
           $y = Start-Process (Join-Path $app 'Yagobi.exe') -ArgumentList @('--autoupdate-selftest', "`"$ci/yagobi-autoupdate.txt`"") -Wait -PassThru
           Get-Content "$ci/yagobi-autoupdate.txt"
