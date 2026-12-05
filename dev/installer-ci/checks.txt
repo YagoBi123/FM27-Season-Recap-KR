@@ -43,8 +43,8 @@ PASS  auto: mod settings kept
 PASS  auto: history says 자동 업데이트
 PASS  Yagobi.exe: update found + setup downloaded + SHA-256 ok
 PASS  uninstall exit code 0
-FAIL  plugin removed
-FAIL  AI plugin folder removed
+PASS  plugin removed
+PASS  AI plugin folder removed
 PASS  BepInEx kept
 PASS  other mod kept
 PASS  program folder removed
