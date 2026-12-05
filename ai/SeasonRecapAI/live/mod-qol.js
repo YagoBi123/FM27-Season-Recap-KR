@@ -21,8 +21,9 @@
   function strip(h) { return String(h == null ? '' : h).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
   function md(s) { s = String(s || ''); var m = s.match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + m[2] : ''; }
   function num(n) { return (+n || 0).toLocaleString('ko-KR'); }
-  function viewOk(v) { return !!(v && document.getElementById('view-' + v)); }
+  function viewOk(v) { return !!(v && document.getElementById('view-' + String(v).split('@')[0])); }
   function menuName(v) {
+    if (v === 'trophy@gone') return '✈️ 떠난 선수 근황';   // gone-link-v1
     var b = document.querySelector('#subs .sub[data-view="' + v + '"]'); if (b) { var sp = b.querySelector('span'), ic = b.querySelector('i'); if (sp && sp.textContent.trim()) return ((ic ? ic.textContent.trim() + ' ' : '') + sp.textContent.trim()); var t = strip(b.textContent).replace(/[\s★☆⭐]*([A-Z0-9][\s★☆⭐]*)?$/, '').trim(); if (t) return t; }
     var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실' };
     return N[v] || v;
@@ -252,6 +253,8 @@
   function wallet() { try { return Y.shop && Y.shop.wallet ? Y.shop.wallet() : null; } catch (e) { return null; } }
   function sessTick(d) {
     var st = d.status || {};
+    // sess-cid-v1 (새 버밍엄: 같은 FM에서 커리어를 바꾸자 브라이튼 '오늘 한 판'이 버밍엄 위에 뜸): a summary of another career closes when this one shows
+    try { var so = document.getElementById('yqSess'), cid0 = String(d.career || d.club || ''); if (so && so.getAttribute('data-cid') && so.getAttribute('data-cid') !== cid0) so.remove(); } catch (e) { }
     if (!SS.start || SS.start.club !== (d.career || d.club)) { SS.start = { club: d.career || d.club, at: Date.now(), gd: d.gameDate || '', pos: +st.position || 0, played: +st.played || 0, coin: wallet() }; SS.ranks = st.position ? [+st.position] : []; SS.games = []; }
     // rb-sess-v1: a match-day save reloaded without saving takes its match back out, and a replay brings the new score
     var gd0 = String(d.gameDate || '').slice(0, 10), rk = {};
@@ -261,7 +264,7 @@
     (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga, league: !!(st.position && r.league) }); if (st.position && r.league) SS.ranks.push(+st.position); });
     SS.games.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     // keep where this sitting ended, for "지난번 여기까지" next time
-    if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) lset(ck(d, 'lastrun'), { gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length });
+    if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) lset(ck(d, 'lastrun'), { cid: d.career || '', club: d.club || '', gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length });
   }
   function sessSummary(d) {
     var s = SS.start, st = d.status || {}; if (!s) return null;
@@ -342,7 +345,7 @@
     var head = S.n ? S.n + '경기 ' + S.w + '승 ' + S.dr + '무 ' + S.l + '패' : '경기 없는 날';
     var dots = S.games.map(function (g) { return '<i class="yq-dot ' + (g.res || '') + '"></i>'; }).join('');
     var cn = Y.cleanName || function (x) { return x; };
-    var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal';
+    var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal'; ov.setAttribute('data-cid', String(d.career || d.club || ''));
     ov.innerHTML = '<div class="yq-mbox yq-ss">'
       // hero
       + '<div class="yq-hero"><svg class="yq-moon" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="yqMn" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#f2c14e"/></radialGradient></defs><path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill="url(#yqMn)"/></svg>'
@@ -379,7 +382,10 @@
   }
   function resumeHtml(d) {
     if (Q.resumeGone) return '';
-    var L = Q.resume; if (!L || !L.gd) return '';
+    /* resume-cid-v1 (PC 12-05 v5.25.4: Birmingham showed Brighton's line): the line belongs to the career that wrote it, is read again
+       when the career changes, and an old line with no career on it (written before the split) is not shown */
+    if (Q.resumeFor !== (d.career || d.club)) { Q.resumeFor = d.career || d.club; Q.resume = lget(ck(d, 'lastrun'), null); }
+    var L = Q.resume; if (!L || !L.gd || L.cid !== (d.career || '') || (L.club && d.club && L.club !== d.club) || (d.gameDate && L.gd > d.gameDate)) return '';
     var n = L.next, todo = 0; try { todo = (Y.notes ? Y.notes.list(d) : []).filter(function (x) { return x && !x.done; }).length; } catch (e) { }
     return '<div class="yq-resume"><b>▶ 지난번 여기까지</b><span>' + md(L.gd) + (L.pos ? ' · ' + L.pos + '위' : '') + (L.games ? ' · 그때 ' + L.games + '경기 치름' : '') + (n ? ' · 다음 ' + esc(n.opp) + ' ' + (n.home ? '홈' : '원정') + ' <i class="yq-cp">' + esc(compShort(n.comp)) + '</i>' : '') + (L.inj ? ' · 부상 ' + L.inj + '명' : '') + (todo ? ' · 할 일 ' + todo + '개' : '') + '</span><button type="button" class="yq-x" data-yqresx aria-label="닫기">✕</button></div>';
   }
@@ -538,7 +544,7 @@
     if (!d || !d.club) return;
     Q.d = d; alLoad(d);
     if (!Q.inited) {
-      Q.inited = true; css(); Y.onNote = note; Q.resume = lget(ck(d, 'lastrun'), null);
+      Q.inited = true; css(); Y.onNote = note; Q.resume = lget(ck(d, 'lastrun'), null); Q.resumeFor = d.career || d.club;
       setInterval(sessWatch, 5000);
       setTimeout(glossLoad, 6000);
     }
