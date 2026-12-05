@@ -1348,7 +1348,7 @@ namespace SeasonReview
                 snap.squad.Add(new Player
                 {
                     keeper = keeper, stats = stats, number = p.SquadNumber, line = p.PositionLine,
-                    name = p.Name, id = p.PersonId, pos = p.Position, age = p.Age, apps = p.Appearances, starts = Math.Max(p.Starts ?? 0, p.LineupStarts),
+                    name = p.Name, id = p.PersonId, pos = p.Position, age = p.Age, apps = p.Appearances, starts = Math.Min(Math.Max(0, p.Appearances), p.Starts ?? p.LineupStarts), // v5.22.1 (GitHub #144): FM's own count when it gives one (the lineups we read can count more), never more than the appearances
                     goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2), card = p.CardOverall,
                     contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),

@@ -47,7 +47,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -207,6 +207,15 @@ namespace SeasonReview
                     if (TryMatchProbe()) return;
                 }
                 if (LiveMatch.ReadWanted) { LiveMatch.ReadWanted = false; _nextMatchRead = DateTime.MinValue; }
+                // v5.23.1: the last match came back as one half (home or away numbers only): ask for that fixture alone a few
+                // seconds later, so the match record, the result card and the card pack get the whole match (at most 6 tries).
+                if (LiveServer.Running && LiveMatch.LastWanted && DateTime.UtcNow >= _nextLastRead && LiveHub.ClientActive && !LiveMatch.LiveNow)
+                {
+                    _nextLastRead = DateTime.UtcNow.AddSeconds(5);
+                    if (LiveMatch.LastWaiting != _lastTried) { _lastTried = LiveMatch.LastWaiting; _lastTries = 0; _lastCancels = 0; }
+                    if (_lastTries >= 6) LiveMatch.LastWanted = false;
+                    else if (TryLastFixture()) { _lastTries++; return; }
+                }
                 // Yagobi during a match: the live table and the other scores, every 20 seconds.
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchRead && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
                 {
@@ -337,6 +346,13 @@ namespace SeasonReview
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job == Job.LivePast) PastRecords.Cancelled();
+            // 5.24.6 (idle QA: records, packs and the diary a match late): a last-fixture retry cut short because the game got busy
+            // (the days after a match) used up a try without a word, so all 6 could go before FM was free. It no longer counts.
+            if (_job == Job.LastFixture && _lastTries > 0 && _lastCancels < 30)
+            {
+                _lastTries--; _lastCancels++; _nextLastRead = DateTime.UtcNow.AddSeconds(10);
+                if (_lastCancels == 1) Plugin.L.LogInfo("Yagobi last match retry: cut short by the game, tried again when it is free (" + _lastTried + ")");
+            }
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;
@@ -862,6 +878,38 @@ namespace SeasonReview
                 Plugin.L.LogWarning("Yagobi live table failed: " + e.Message);
                 return false;
             }
+        }
+
+        private DateTime _nextLastRead;
+        private string _lastTried;
+        private int _lastTries, _lastCancels;
+        private bool TryLastFixture()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || BusyInGame(bindings) || GameBusy()) return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLastFixture(), OnLastFixture)) return false;
+                _bindings = bindings;
+                _job = Job.LastFixture;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        private void OnLastFixture(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                string note = LiveMatch.Note, waiting = LiveMatch.LastWaiting;
+                var f = LiveMatch.Fixture(raw, SeasonSpec.MatchLast);
+                Plugin.L.LogInfo("Yagobi last match retry #" + _lastTries + ": " + (f != null ? "both halves, reading the dashboard again" : "still one half") + " (" + LiveMatch.Note + ")");
+                LiveMatch.Note = note;
+                if (f != null && waiting != null) LiveHub.RequestRefresh();
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi last match retry failed: " + e.Message); }
         }
 
         private DateTime _nextMatchTick, _tickStart;

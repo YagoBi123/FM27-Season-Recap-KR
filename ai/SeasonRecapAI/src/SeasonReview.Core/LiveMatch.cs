@@ -183,6 +183,8 @@ namespace SeasonReview
             public bool yellow, red;
             /// <summary>v5.14.2: the minute he came on or went off (null when the game gave none).</summary>
             public int? on, off;
+            /// <summary>v5.23.1: true when the game's on-pitch list no longer has him (subbed off or sent off; FM gave no minute off).</summary>
+            public bool? gone;
             /// <summary>Body language as the game words it in the match tactics screen, with its level and direction of change (null when not given).</summary>
             public string body, bodyLv, bodyCh;
             /// <summary>More match numbers by the game's own names (Clearances, PossessionWon, ...), only those above zero.</summary>
@@ -317,6 +319,7 @@ namespace SeasonReview
                     yellow = SeasonDataBuilder.Bool(p.Get("YellowCardedInMatch")), red = SeasonDataBuilder.Bool(p.Get("RedCardedInMatch")),
                     x = ExtrasOf(p), cond = CondOf(p),
                     on = Minute(p, "Player.CameOnMinute", "CameOnMinute"), off = Minute(p, "Player.CameOffMinute", "CameOffMinute"),
+                    gone = p.Get(GoneKey) == "True" ? true : null,
                 });
             }
             return list.Count > 0 ? list : null;
@@ -344,6 +347,7 @@ namespace SeasonReview
                         "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
                 }
                 catch (Exception) { }
+                if (key == SeasonSpec.MatchLast) return LastPair(f, b);
                 if (f != null && b != null)
                     foreach (var value in b.Values.ToList())
                         if (value.Key.StartsWith("Stats.", StringComparison.Ordinal)) f.Values[AwayStats + value.Key.Substring(5)] = value.Value;
@@ -351,6 +355,76 @@ namespace SeasonReview
                     foreach (var list in b.Lists)
                         if (list.Value != null && list.Value.Count > 0 && !f.Lists.ContainsKey(list.Key)) f.Lists[list.Key] = list.Value;
                 return f;
+            }
+            catch (Exception) { return null; }
+        }
+
+        // v5.23.1 (idle QA 12-04, events 09:55-10:16): the last fixture comes in two reads (home half, away half). After a match
+        // one read often brought back one half only (first the away half, later the home half), so the match record was filed
+        // half empty or not at all, a match late, and the card pack and the result card took the players of the match before.
+        // Now a half is kept until the other half of the SAME fixture comes (from any read: the full read, the live read right
+        // after the whistle, or the small retry read), and only a whole pair is handed on.
+        private static GameRecord _lastHome, _lastAway, _lastPair;
+        private static string _lastHomeId, _lastAwayId, _lastPairId;
+        private static readonly object _lastLock = new object();
+        /// <summary>v5.23.1: the newest last-fixture read was a half without its other half: ask for the fixture again soon.</summary>
+        public static volatile bool LastWanted;
+        /// <summary>v5.23.1: the fixture (date|home|away) waiting for its other half, for the log and the retry limit.</summary>
+        public static string LastWaiting;
+
+        private static string FixtureId(GameRecord x)
+        {
+            if (x == null) return null;
+            string date = x.Get("FixtureDate"), home = x.Get("HomeTeam.Name"), away = x.Get("AwayTeam.Name");
+            return date == null || home == null || away == null ? null : date + "|" + home + "|" + away;
+        }
+
+        // 5.23.2: the score a half carries. The same fixture played again after loading an earlier save (another result) never
+        // pairs with, or falls back to, a half kept from the dropped play (QA: a 1-2 match's paper written from the dropped 2-0).
+        private static string ScoreOf(GameRecord x)
+        {
+            string hs = x?.Get("HomeScore"), aws = x?.Get("AwayScore");
+            return hs == null || aws == null ? null : hs + "-" + aws;
+        }
+        private static bool SameScore(string a, string b) => a == null || b == null || a == b;
+
+        private static bool HasSide(GameRecord x) =>
+            x != null && (x.Values.Any(v => v.Key.StartsWith("Stats.", StringComparison.Ordinal) && v.Value != null) || x.Lists.Values.Any(l => l != null && l.Count > 0));
+
+        /// <summary>v5.23.1: the last fixture as one record, only when both halves of the same fixture are known. Never throws.</summary>
+        private static GameRecord LastPair(GameRecord f, GameRecord b)
+        {
+            try
+            {
+                lock (_lastLock)
+                {
+                    // The fixture the game names now (never an older pair when it names none: after loading an earlier save
+                    // the pair kept may be a match that, in this save, was never played).
+                    string want = FixtureId(f) ?? FixtureId(b);
+                    if (want == null) return null;
+                    string fid = HasSide(f) ? FixtureId(f) : null, bid = HasSide(b) ? FixtureId(b) : null;
+                    string sc = ScoreOf(f) ?? ScoreOf(b);
+                    if (fid != null) { _lastHome = f; _lastHomeId = fid; }
+                    if (bid != null) { _lastAway = b; _lastAwayId = bid; }
+                    if (want == _lastPairId && SameScore(sc, ScoreOf(_lastPair)) && (fid != want || bid != want)) { LastWanted = false; LastWaiting = null; return _lastPair; }
+                    if (_lastHomeId == want && _lastAwayId == want && SameScore(ScoreOf(_lastHome), ScoreOf(_lastAway)) && SameScore(sc, ScoreOf(_lastHome)) && SameScore(sc, ScoreOf(_lastAway)))
+                    {
+                        var m = new GameRecord();
+                        foreach (var v in _lastHome.Values) m.Values[v.Key] = v.Value;
+                        foreach (var l in _lastHome.Lists) m.Lists[l.Key] = l.Value;
+                        foreach (var n in _lastHome.ListNotes) m.ListNotes[n.Key] = n.Value;
+                        foreach (var v in _lastAway.Values)
+                            if (v.Key.StartsWith("Stats.", StringComparison.Ordinal)) m.Values[AwayStats + v.Key.Substring(5)] = v.Value;
+                        foreach (var l in _lastAway.Lists)
+                            if (l.Value != null && l.Value.Count > 0 && !m.Lists.ContainsKey(l.Key)) m.Lists[l.Key] = l.Value;
+                        _lastPair = m; _lastPairId = want;
+                        LastWanted = false; LastWaiting = null;
+                        return m;
+                    }
+                    // Half of a fixture we have no pair for yet: nothing is handed on (a half record filed the wrong players).
+                    LastWanted = true; LastWaiting = want;
+                    return null;
+                }
             }
             catch (Exception) { return null; }
         }
@@ -384,8 +458,17 @@ namespace SeasonReview
                 var rating = Num(p.Get("TotalRating"));
                 return rating is double x && x > 0; // unused substitutes have no rating
             }).ToList();
-            return all.Count >= pitch.Count && all.Count > 0 ? all : pitch;
+            if (!(all.Count >= pitch.Count && all.Count > 0)) return pitch;
+            // v5.23.1 (idle QA 12-04: the 평점 포메 card kept Fry after his half-time sub and never showed Lund): FM leaves the
+            // minute off empty, but its on-pitch list is who is on the pitch now. Everyone else in the full list has gone off.
+            if (pitch.Count >= 7 && all.Count > pitch.Count)
+            {
+                var now = new HashSet<string>(pitch.Select(p => SeasonDataBuilder.Text(p.Get("Player.Name"))).Where(n => n != null), StringComparer.Ordinal);
+                foreach (var p in all) { var n = SeasonDataBuilder.Text(p.Get("Player.Name")); if (n != null && !now.Contains(n)) p.Values[GoneKey] = "True"; }
+            }
+            return all;
         }
+        private const string GoneKey = "~gone";
 
         /// <summary>One fixture record read with SeasonSpec.MatchDetail; null when the game gave no teams. Never throws.</summary>
         public static Detail DetailOf(GameRecord f, string club, bool during = false, string today = null, string rootClock = null)

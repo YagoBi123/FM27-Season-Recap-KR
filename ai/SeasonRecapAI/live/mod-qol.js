@@ -238,13 +238,27 @@
     lset(ck(d, 'pins'), L); topPaint(true);
   }
 
+  // pick-close-v1 (idle QA 볼턴전: the picker stayed over 경기 중 · 시즌 전망, Esc and outside clicks did nothing): Esc, a click outside
+  // or another screen closes it.
+  try {
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var p = document.getElementById('yqPick'); if (p) { p.remove(); e.stopPropagation(); } }, true);
+    document.addEventListener('mousedown', function (e) { var p = document.getElementById('yqPick'), t = e.target; if (!p || p.contains(t) || (t.closest && t.closest('[data-yqpick]'))) return; p.remove(); }, true);
+    window.addEventListener('hashchange', function () { var p = document.getElementById('yqPick'); if (p) p.remove(); });
+    new MutationObserver(function () { var p = document.getElementById('yqPick'), v = document.getElementById('view-now'); if (p && v && !v.classList.contains('on')) p.remove(); }).observe(document.getElementById('view-now') || document.body, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) { }
+
   // ══ 🌙 오늘 한 판 ══════════════════════════════════════════
   var SS = { start: null, ranks: [], games: [], closeShown: false, fails: 0 };
   function wallet() { try { return Y.shop && Y.shop.wallet ? Y.shop.wallet() : null; } catch (e) { return null; } }
   function sessTick(d) {
     var st = d.status || {};
     if (!SS.start || SS.start.club !== (d.career || d.club)) { SS.start = { club: d.career || d.club, at: Date.now(), gd: d.gameDate || '', pos: +st.position || 0, played: +st.played || 0, coin: wallet() }; SS.ranks = st.position ? [+st.position] : []; SS.games = []; }
-    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga }); if (st.position && r.league) SS.ranks.push(+st.position); });
+    // rb-sess-v1: a match-day save reloaded without saving takes its match back out, and a replay brings the new score
+    var gd0 = String(d.gameDate || '').slice(0, 10), rk = {};
+    (d.recent || []).forEach(function (r) { if (r && r.date) rk[r.date + '|' + r.opp] = r; });
+    if (gd0) SS.games = SS.games.filter(function (g) { if (g.date < gd0 || rk[g.k]) return true; if (g.league && SS.ranks.length > 1) SS.ranks.pop(); return false; });
+    SS.games.forEach(function (g) { var r = rk[g.k]; if (r && (r.gf !== g.gf || r.ga !== g.ga)) { g.gf = r.gf; g.ga = r.ga; g.res = r.res; } });
+    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga, league: !!(st.position && r.league) }); if (st.position && r.league) SS.ranks.push(+st.position); });
     SS.games.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     // keep where this sitting ended, for "지난번 여기까지" next time
     if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) lset(ck(d, 'lastrun'), { gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length });
@@ -256,29 +270,102 @@
     var since = (AL.list || []).filter(function (x) { return x.t >= s.at; });
     return { mins: mins, from: s.gd, to: d.gameDate, n: g.length, w: w, dr: dr, l: l, pos0: s.pos, pos1: +st.position || 0, coin: s.coin != null && c1 != null ? c1 - s.coin : null, games: g, ranks: SS.ranks.slice(), hi: since };
   }
-  function rankSvg(R) {
+  // comp colour (same groups as the calendar in mod-sched, kept here so the summary works before that loads)
+  function compCol(c) {
+    if (Y.sched && Y.sched.compKind) { var K = { lg: '#4f8ff7', fa: '#f2c14e', lc: '#33c27f', tr: '#2dbeb4', eu: '#a77bf3', po: '#e8a33d', fr: '#8a93a0' }; return K[Y.sched.compKind(c)] || '#4f8ff7'; }
+    c = String(c || '');
+    return /친선|friendl/i.test(c) ? '#8a93a0' : /트로피|trophy/i.test(c) ? '#2dbeb4' : /리그 ?컵|EFL ?컵|카라바오|carabao/i.test(c) ? '#33c27f' : /FA ?컵|FA cup|실드/i.test(c) ? '#f2c14e' : /챔피언스|유로파|컨퍼런스|UEFA/i.test(c) ? '#a77bf3' : /플레이오프|play-?off/i.test(c) ? '#e8a33d' : '#4f8ff7';
+  }
+  function rankSvg(R, games) {
     if (R.length < 2) return '';
-    var mx = Math.max.apply(null, R), mn = Math.min.apply(null, R), W = 420, H = 96, n = R.length, sp = Math.max(1, mx - mn);
-    var pts = R.map(function (r, i) { return [16 + i * (W - 32) / (n - 1), 12 + (r - mn) * (H - 24) / sp]; });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="yq-rk"><line x1="16" y1="12" x2="' + (W - 16) + '" y2="12"/><line x1="16" y1="' + (H - 12) + '" x2="' + (W - 16) + '" y2="' + (H - 12) + '"/><text x="0" y="15">' + mn + '</text><text x="0" y="' + (H - 9) + '">' + mx + '</text>'
-      + '<polyline points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>' + pts.map(function (p, i) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === n - 1 ? 5 : 3.2) + '"/>'; }).join('') + '</svg>';
+    var mx = Math.max.apply(null, R), mn = Math.min.apply(null, R), W = 460, H = 132, n = R.length, sp = Math.max(1, mx - mn), L = 30, Rt = 16, T = 16, B = 22;
+    var pts = R.map(function (r, i) { return [L + i * (W - L - Rt) / (n - 1), T + (r - mn) * (H - T - B) / sp]; });
+    var line = pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+    var area = 'M' + L + ',' + (H - B) + ' L' + line.replace(/ /g, ' L') + ' L' + (W - Rt) + ',' + (H - B) + ' Z';
+    var lg = (games || []).filter(function (g) { return g.league !== false; });
+    var dots = pts.map(function (p, i) { var g = i ? lg[i - 1] : null, c = !g ? 'var(--faint)' : g.res === 'W' ? 'var(--ok)' : g.res === 'L' ? 'var(--bad)' : '#8a93a0';
+      return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === n - 1 ? 6 : 4.2) + '" style="fill:' + c + '"/>' + '<text class="yq-rkv" x="' + p[0].toFixed(1) + '" y="' + (p[1] - 9).toFixed(1) + '">' + R[i] + '</text>'; }).join('');
+    var tr = R[n - 1] < R[0] ? ' up' : R[n - 1] > R[0] ? ' dn' : '';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="yq-rk' + tr + '"><defs><linearGradient id="yqRkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(var(--acc-rgb))" stop-opacity=".35"/><stop offset="1" stop-color="rgb(var(--acc-rgb))" stop-opacity="0"/></linearGradient></defs>'
+      + '<line x1="' + L + '" y1="' + T + '" x2="' + (W - Rt) + '" y2="' + T + '"/><line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - Rt) + '" y2="' + (H - B) + '"/>'
+      + '<text x="0" y="' + (T + 4) + '">' + mn + '위</text><text x="0" y="' + (H - B + 4) + '">' + mx + '위</text><text x="' + L + '" y="' + (H - 4) + '">시작</text><text x="' + (W - Rt) + '" y="' + (H - 4) + '" text-anchor="end">지금</text>'
+      + '<path d="' + area + '" fill="url(#yqRkG)" stroke="none"/><polyline points="' + line + '"/>' + dots + '</svg>';
+  }
+  function grade(S) {
+    if (!S.n) return { k: 'n', l: '🛠', t: '준비의 날', s: '경기 없이 정비만 했어요' };
+    var ppg = (S.w * 3 + S.dr) / S.n;
+    return ppg >= 2.5 ? { k: 's', l: 'S', t: '완벽한 하루', s: '거의 다 이겼어요' } : ppg >= 2 ? { k: 'a', l: 'A', t: '좋은 하루', s: '승점 잘 챙겼어요' } : ppg >= 1.3 ? { k: 'b', l: 'B', t: '무난한 하루', s: '크게 잃은 건 없어요' } : ppg >= 0.7 ? { k: 'c', l: 'C', t: '아쉬운 하루', s: '다음엔 반등해요' } : { k: 'd', l: 'D', t: '힘든 하루', s: '쉬고 다시 해봐요' };
+  }
+  // our side of the stored match reports in this sitting: POTM per match + best average rating
+  function sessMen(d, S) {
+    var out = { byDate: {}, star: null }, list = [];
+    try { list = (Y.mcStore ? Y.mcStore(d).list : []) || []; } catch (e) { }
+    var from = String(S.from || '').slice(0, 10), agg = {};
+    list.forEach(function (r) {
+      if (!r || !r.date || String(r.date).slice(0, 10) < from) return;
+      var mine = r.mineHome ? r.hMen : r.aMen; out.byDate[String(r.date).slice(0, 10)] = r;
+      (mine || []).slice(0, 11).forEach(function (p) { if (!p || !p.name || p.rating == null) return; var k = p.name, a = agg[k] || (agg[k] = { name: p.name, id: p.id, sum: 0, n: 0, potm: 0 }); a.sum += +p.rating; a.n++; });
+      if (r.potm && agg[r.potm]) agg[r.potm].potm++;
+    });
+    Object.keys(agg).forEach(function (k) { var a = agg[k]; a.avg = a.sum / a.n; if (!out.star || a.avg + a.potm * .3 > out.star.avg + out.star.potm * .3) out.star = a; });
+    return out;
+  }
+  function logoImg(id, cls) { return id != null && Y.clubLogo ? Y.clubLogo(id).replace('class="logo"', 'class="logo ' + (cls || '') + '"') : '<i class="logo ' + (cls || '') + '"></i>'; }
+  function gameCard(d, g, M) {
+    var r = M.byDate[g.date], po = r && r.potm ? r.potm : '', mine = r ? (r.mineHome ? r.hMen : r.aMen) || [] : [], pm = null;
+    mine.forEach(function (p) { if (p && p.name === po) pm = p; });
+    var cn = Y.cleanName || function (x) { return x; }, ln = Y.lastName || function (x) { return x; };
+    return '<div class="yq-gc ' + (g.res || '') + '" style="--cc:' + compCol(g.comp) + '"><div class="yq-gct"><i class="yq-cc">' + esc(compShort(g.comp)) + '</i><small>' + md(g.date) + ' · ' + (g.home ? '홈' : '원정') + '</small></div>'
+      + '<div class="yq-gcm">' + logoImg(g.logo, 'yq-gl') + '<b title="' + esc(g.opp) + '">' + esc(g.opp) + '</b></div>'
+      + '<div class="yq-gcs"><strong>' + (g.gf != null ? g.gf + '<i>–</i>' + g.ga : '–') + '</strong><em>' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : g.res === 'D' ? '무' : '') + '</em></div>'
+      + (po ? '<div class="yq-gcp">' + (Y.faceHtml ? Y.faceHtml(pm && pm.id, po, 'face xs', 'me') : '') + '<span><small>경기 MVP</small><b>' + esc(ln(cn(po))) + '</b></span>' + (r.potmRating ? '<u>' + (+r.potmRating).toFixed(1) + '</u>' : '') + '</div>' : '<div class="yq-gcp none"><small>MVP 기록 없음</small></div>') + '</div>';
+  }
+  // ready-made 할 일 ideas from what Yagobi already knows (click = add to 감독 메모)
+  function sugHtml(d, todo) {
+    var have = todo.map(function (n) { return String(n.text); }).join('|'), out = [], ln = Y.lastName || function (x) { return x; }, cn = Y.cleanName || function (x) { return x; };
+    var gd = String(d.gameDate || '').slice(0, 10), dB = Y.daysBetween || function () { return null; };
+    var inj = (d.injuries || [])[0]; if (inj && inj.player) out.push(['🩹', ln(cn(inj.player)) + ' 복귀 날짜 확인', '부상']);
+    var nx = (d.next || [])[0]; if (nx) out.push(['🧠', nx.opp + '전 ' + (nx.home ? '홈' : '원정') + ' 전술 정하기', compShort(nx.comp)]);
+    var tired = (d.squad || []).filter(function (p) { return p.cond != null && p.cond < 75 && (p.starts || 0) > 0; })[0]; if (tired) out.push(['🔋', ln(cn(tired.name)) + ' 쉬게 하기 (컨디션 ' + tired.cond + '%)', '컨디션']);
+    var ctr = (d.squad || []).filter(function (p) { var x = p.contract ? dB(gd, String(p.contract).slice(0, 10)) : null; return x != null && x >= 0 && x < 183; })[0]; if (ctr) out.push(['✍️', ln(cn(ctr.name)) + ' 재계약 결정', '계약']);
+    out = out.filter(function (x) { return have.indexOf(x[1]) < 0; }).slice(0, 3);
+    return out.length ? '<div class="yq-sug"><small>추천 · 누르면 할 일에 들어가요</small>' + out.map(function (x) { return '<button type="button" data-yqsug="' + esc(x[1]) + '"><i>' + x[0] + '</i>' + esc(x[1]) + '<em>' + esc(x[2]) + '</em></button>'; }).join('') + '</div>' : '';
   }
   function sessOpen(d, why) {
     var S = sessSummary(d); if (!S) return;
     var old = document.getElementById('yqSess'); if (old) old.remove();
     var todo = []; try { todo = (Y.notes ? Y.notes.list(d) : []).filter(function (n) { return n && !n.done; }).slice(0, 4); } catch (e) { }
     var hi = S.hi.filter(function (x) { return x.k !== 'co'; }).slice(0, 4), h = S.mins >= 60 ? Math.floor(S.mins / 60) + '시간 ' + (S.mins % 60) + '분' : S.mins + '분';
-    var nx = (d.next || [])[0];
+    var nx = (d.next || [])[0], G = grade(S), M = sessMen(d, S), st = M.star, cr = document.getElementById('crest');
+    var crest = cr && !cr.hidden && cr.src ? '<img class="yq-hcr" src="' + esc(cr.src) + '" alt="">' : '<i class="yq-hcr none">⚽</i>';
+    var days = Y.daysBetween ? Y.daysBetween(S.from, S.to) : null, dpos = S.pos0 && S.pos1 ? S.pos0 - S.pos1 : 0;
+    var head = S.n ? S.n + '경기 ' + S.w + '승 ' + S.dr + '무 ' + S.l + '패' : '경기 없는 날';
+    var dots = S.games.map(function (g) { return '<i class="yq-dot ' + (g.res || '') + '"></i>'; }).join('');
+    var cn = Y.cleanName || function (x) { return x; };
     var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal';
-    ov.innerHTML = '<div class="yq-mbox"><div class="yq-hd"><b>🌙 오늘 한 판</b><small>' + h + (why ? ' · ' + esc(why) : '') + '</small><span class="sp"></span><button type="button" class="yq-x" data-yqsx aria-label="닫기">✕</button></div>'
-      + '<div class="yq-kp"><div><small>게임 날짜</small><b>' + md(S.from) + ' → ' + md(S.to) + '</b></div><div><small>경기</small><b>' + S.n + '</b><em>' + S.w + '승 ' + S.dr + '무 ' + S.l + '패</em></div>'
-      + '<div><small>순위</small><b>' + (S.pos0 || '–') + ' → ' + (S.pos1 || '–') + '</b>' + (S.pos0 && S.pos1 && S.pos0 !== S.pos1 ? '<em class="' + (S.pos1 < S.pos0 ? 'up' : 'dn') + '">' + (S.pos1 < S.pos0 ? '▲' : '▼') + Math.abs(S.pos0 - S.pos1) + '</em>' : '') + '</div>'
-      + '<div><small>Y코인</small><b>' + (S.coin != null ? (S.coin >= 0 ? '+' : '') + num(S.coin) : '–') + '</b></div></div>'
-      + '<div class="yq-g2"><div class="yq-cd"><h4>📉 오늘 순위 흐름 <small>리그 경기마다</small></h4>' + (rankSvg(S.ranks) || '<p class="yq-empty">리그 경기가 2개 이상이면 선이 그려져요.</p>')
-      + '<div class="yq-rs">' + S.games.slice(-8).map(function (g) { return '<span class="yq-r ' + (g.res || '') + '" title="' + esc(g.comp || '') + '">' + esc(compShort(g.comp)) + ' · ' + esc(g.opp) + ' ' + (g.gf != null ? g.gf + '-' + g.ga : '') + '</span>'; }).join('') + '</div></div>'
-      + '<div class="yq-cd"><h4>⭐ 오늘의 장면</h4>' + (hi.length ? hi.map(function (x) { return '<div class="yq-li"><i>' + esc(x.ic) + '</i><span><b>' + esc(x.h) + '</b><small>' + esc(x.s) + '</small></span></div>'; }).join('') : '<p class="yq-empty">큰 소식 없이 지나갔어요.</p>') + '</div></div>'
-      + '<div class="yq-g2"><div class="yq-cd"><h4>📝 다음에 할 일 <small>감독 메모</small></h4>' + (todo.length ? todo.map(function (n) { return '<div class="yq-li"><i>☐</i><span><b>' + esc(String(n.text).slice(0, 60)) + '</b></span></div>'; }).join('') : '') + '<form class="yq-add2" data-yqnote><input type="text" maxlength="200" placeholder="다음에 할 일 적기 (예: 캠벨 화요일 쉬게)"><button type="submit">추가</button></form></div>'
-      + '<div class="yq-cd"><h4>▶ 다음에 켜면 <small>대시보드 맨 위 · 한 번만</small></h4><div class="yq-say"><b>지난번 여기까지</b> ' + md(S.to) + (S.pos1 ? ' · ' + S.pos1 + '위' : '') + (nx ? ' · 다음 ' + esc(nx.opp) + ' ' + (nx.home ? '홈' : '원정') + ' (' + esc(compShort(nx.comp)) + ')' : '') + (todo.length ? ' · 할 일 ' + todo.length + '개' : '') + '</div>'
+    ov.innerHTML = '<div class="yq-mbox yq-ss">'
+      // hero
+      + '<div class="yq-hero"><svg class="yq-moon" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="yqMn" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#f2c14e"/></radialGradient></defs><path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill="url(#yqMn)"/></svg>'
+      + crest + '<div class="yq-hw"><small>🌙 오늘 한 판 · ' + h + (why ? ' · ' + esc(why) : '') + '</small><b>' + esc(d.club || '') + '</b><span>' + md(S.from) + ' → ' + md(S.to) + (days ? ' <em>+' + days + '일</em>' : '') + '</span></div>'
+      + '<div class="yq-hh"><strong>' + head + '</strong><span class="yq-dots">' + dots + '</span><small>' + (S.pos1 ? '리그 ' + (S.pos0 || '–') + '위 → <b>' + S.pos1 + '위</b>' + (dpos ? ' <em class="' + (dpos > 0 ? 'up' : 'dn') + '">' + (dpos > 0 ? '▲' : '▼') + Math.abs(dpos) + '</em>' : ' <em>그대로</em>') : '') + '</small></div>'
+      + '<div class="yq-grade ' + G.k + '"><b>' + G.l + '</b><span><strong>' + G.t + '</strong><small>' + G.s + '</small></span></div>'
+      + '<button type="button" class="yq-x yq-hx" data-yqsx aria-label="닫기">✕</button></div>'
+      // KPI
+      + '<div class="yq-kp"><div><i>📅</i><small>게임 날짜</small><b>' + (days != null ? '+' + days + '일' : '–') + '</b><em>' + md(S.to) + ' 까지</em></div>'
+      + '<div><i>⚽</i><small>경기</small><b>' + S.n + '</b><em>' + S.w + '승 ' + S.dr + '무 ' + S.l + '패</em></div>'
+      + '<div><i>📊</i><small>순위</small><b>' + (S.pos1 || '–') + (S.pos1 ? '<span>위</span>' : '') + '</b>' + (dpos ? '<em class="' + (dpos > 0 ? 'up' : 'dn') + '">' + (dpos > 0 ? '▲' : '▼') + Math.abs(dpos) + ' (' + S.pos0 + '위에서)</em>' : '<em>변화 없음</em>') + '</div>'
+      + '<div><i class="yq-coin"></i><small>Y코인</small><b>' + (S.coin != null ? (S.coin >= 0 ? '+' : '') + num(S.coin) : '–') + '</b><em>이번에 모은 코인</em></div></div>'
+      // matches
+      + (S.games.length ? '<div class="yq-cd"><h4>⚽ 오늘 치른 경기 <small>' + S.games.length + '경기 · 색 = 대회</small></h4><div class="yq-gcs-row" style="grid-template-columns:repeat(' + Math.max(3, Math.min(6, S.games.length)) + ',minmax(0,1fr))">' + S.games.slice(-6).map(function (g) { return gameCard(d, g, M); }).join('') + '</div></div>' : '')
+      // star · rank · scenes
+      + '<div class="yq-g3">'
+      + '<div class="yq-cd yq-star"><h4>🌟 오늘의 선수</h4>' + (st ? '<div class="yq-stb">' + (Y.faceHtml ? Y.faceHtml(st.id, st.name, 'face lg', 'me') : '') + '<b>' + esc(cn(st.name)) + '</b><div class="yq-stn"><span><u>' + st.avg.toFixed(2) + '</u><small>평균 평점</small></span><span><u>' + st.n + '</u><small>경기</small></span><span><u>' + st.potm + '</u><small>MVP</small></span></div></div>' : '<p class="yq-empty">경기 리포트가 쌓이면 가장 잘한 선수가 나와요.</p>') + '</div>'
+      + '<div class="yq-cd"><h4>📈 순위 흐름 <small>리그 경기마다 · 점 색 = 결과</small></h4>' + (rankSvg(S.ranks, S.games) || '<div class="yq-rk0"><b>' + (S.pos1 || '–') + '<small>위</small></b><span>리그 경기가 2개 이상이면 선으로 그려져요.</span></div>') + '</div>'
+      + '<div class="yq-cd"><h4>⭐ 오늘의 장면 <small>알림함에서</small></h4>' + (hi.length ? hi.map(function (x) { return '<div class="yq-li"><i class="yq-lic">' + esc(x.ic) + '</i><span><b>' + esc(x.h) + '</b><small>' + esc(x.s) + '</small></span></div>'; }).join('') : '<p class="yq-empty">큰 소식 없이 지나갔어요.</p>') + '</div></div>'
+      // next time
+      + '<div class="yq-g2"><div class="yq-cd"><h4>📝 다음에 할 일 <small>감독 메모에 저장</small></h4>' + (todo.length ? todo.map(function (n) { return '<div class="yq-li"><i class="yq-lic">☐</i><span><b>' + esc(String(n.text).slice(0, 60)) + '</b></span></div>'; }).join('') : '') + sugHtml(d, todo) + '<form class="yq-add2" data-yqnote><input type="text" maxlength="200" placeholder="다음에 할 일 적기 (예: 캠벨 화요일 쉬게)"><button type="submit">추가</button></form></div>'
+      + '<div class="yq-cd yq-nx"><h4>▶ 다음에 켜면</h4>' + (nx ? '<div class="yq-nxm" style="--cc:' + compCol(nx.comp) + '">' + logoImg(nx.logo, 'yq-gl') + '<span><small><i class="yq-cc">' + esc(compShort(nx.comp)) + '</i> ' + md(nx.date) + ' · ' + (nx.home ? '홈' : '원정') + '</small><b>vs ' + esc(nx.opp) + '</b></span>' + (Y.daysBetween && d.gameDate ? '<u>D-' + Math.max(0, Y.daysBetween(String(d.gameDate).slice(0, 10), nx.date)) + '</u>' : '') + '</div>' : '')
+      + '<div class="yq-say"><b>지난번 여기까지</b> 대시보드 맨 위에 한 번 보여줘요' + (todo.length ? ' · 할 일 ' + todo.length + '개' : '') + '</div>'
       + '<label class="yq-ck"><input type="checkbox" data-yqsoff' + (sessOn() ? '' : ' checked') + '> FM을 끌 때 이 요약 안 보기</label></div></div></div>';
     document.body.appendChild(ov);
   }
@@ -333,13 +420,14 @@
     if (t.closest('[data-yqpick]')) { var p = document.getElementById('yqPick'); if (!p) { p = document.createElement('div'); p.id = 'yqPick'; p.className = 'yq-pop yq-pick'; document.body.appendChild(p); } p.innerHTML = pickHtml(d); var r = t.closest('[data-yqpick]').getBoundingClientRect(); p.style.top = Math.max(10, Math.min(window.innerHeight - p.offsetHeight - 10, r.bottom + 8)) + 'px'; p.style.left = Math.max(10, Math.min(window.innerWidth - 560, r.left)) + 'px'; return; }
     if ((b = t.closest('[data-yqpgo]'))) { var pg = b.getAttribute('data-yqpgo'); if (pg === 'shop') { if (Y.shop) Y.shop.open(''); } else if (pg && pg !== 'now') Y.navGo(pg); return; }
     if (t.closest('[data-yqresx]')) { Q.resumeGone = true; topPaint(true); return; }
+    if ((b = t.closest('[data-yqsug]'))) { var tx = b.getAttribute('data-yqsug'), sg = b.closest('.yq-sug'); try { if (Y.notes) Y.notes.add(d, tx); } catch (er) { } var row = document.createElement('div'); row.className = 'yq-li'; row.innerHTML = '<i class="yq-lic">☐</i><span><b>' + esc(tx) + '</b></span>'; sg.parentNode.insertBefore(row, sg); b.remove(); if (!sg.querySelector('button')) sg.remove(); return; }
     if (t.closest('[data-yqsx]') || (t.id === 'yqSess')) { var s0 = document.getElementById('yqSess'); if (s0) s0.remove(); return; }
     if ((b = t.closest('[data-yqsoff]'))) { try { localStorage.setItem('yagobi.qol.sess', b.checked ? 'off' : 'on'); } catch (er) { } return; }
   });
   document.addEventListener('submit', function (e) {
     var f = e.target && e.target.closest && e.target.closest('[data-yqnote]'); if (!f) return; e.preventDefault();
     var i = f.querySelector('input'), d = Q.d; if (!i || !i.value.trim() || !d || !Y.notes) return;
-    try { Y.notes.add(d, i.value.trim()); } catch (er) { } var row = document.createElement('div'); row.className = 'yq-li'; row.innerHTML = '<i>☐</i><span><b>' + esc(i.value.trim()) + '</b></span>'; f.parentNode.insertBefore(row, f); i.value = '';
+    try { Y.notes.add(d, i.value.trim()); } catch (er) { } var row = document.createElement('div'); row.className = 'yq-li'; row.innerHTML = '<i class="yq-lic">☐</i><span><b>' + esc(i.value.trim()) + '</b></span>'; f.parentNode.insertBefore(row, f); i.value = '';
   });
   function typing(e) { var t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable); }
   document.addEventListener('keydown', function (e) {
@@ -412,10 +500,37 @@
       + '.yq-li{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--hair);font-size:12.5px;min-width:0}.yq-li i{font-style:normal;flex:none}.yq-li span{display:flex;flex-direction:column;min-width:0}.yq-li b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-li small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.yq-add2{display:flex;gap:6px;margin-top:8px}.yq-add2 input{flex:1;min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:6px 9px;font-size:12.5px}.yq-add2 button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:0 12px;font-size:12.5px;cursor:pointer}'
       + '.yq-say{border:1px solid rgba(var(--acc-rgb),.35);background:rgba(var(--acc-rgb),.07);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5}.yq-say b{color:var(--acc);margin-right:4px}.yq-ck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:9px}'
+      + '.yq-ss{width:min(1060px,100%);padding:0 0 16px;gap:12px;overflow:auto}.yq-ss>*{flex:none}.yq-ss>*:not(.yq-hero){margin:0 18px}'
+      + '.yq-hero{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:22px 52px 22px 24px;border-radius:16px 16px 0 0;overflow:hidden;color:#eef2ff;background:radial-gradient(1.5px 1.5px at 12% 30%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 28% 72%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 47% 18%,#fffa 50%,transparent 51%),radial-gradient(1px 1px at 63% 64%,#fff7 50%,transparent 51%),radial-gradient(1.2px 1.2px at 82% 24%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 92% 78%,#fff6 50%,transparent 51%),radial-gradient(120% 140% at 100% 0%,#3b2a6b 0%,transparent 55%),linear-gradient(120deg,#0b1430 0%,#16224a 55%,#2a1f55 100%)}'
+      + '.yq-moon{position:absolute;right:-14px;top:-18px;width:150px;height:150px;opacity:.3;pointer-events:none}'
+      + '.yq-hcr{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}.yq-hcr.none{display:grid;place-items:center;font-style:normal;font-size:30px;border-radius:50%;background:rgba(255,255,255,.08)}'
+      + '.yq-hw{display:flex;flex-direction:column;gap:2px;min-width:0}.yq-hw small{font-size:12px;color:#b9c3e6;white-space:nowrap}.yq-hw b{font-size:21px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-hw span{font-size:13px;color:#d5dcf5;font-variant-numeric:tabular-nums}.yq-hw em{font-style:normal;font-weight:800;color:#f2c14e;margin-left:4px}'
+      + '.yq-hh{display:flex;flex-direction:column;gap:6px;min-width:0;padding-left:16px;border-left:1px solid rgba(255,255,255,.14)}.yq-hh strong{font-size:24px;font-weight:850;letter-spacing:-.3px;white-space:nowrap}.yq-hh small{font-size:13px;color:#c6cff0}.yq-hh small b{color:#fff}.yq-hh em{font-style:normal;font-weight:800;margin-left:2px}.yq-hh em.up,.yq-kp em.up{color:#4ade80}.yq-hh em.dn,.yq-kp em.dn{color:#f87171}'
+      + '.yq-dots{display:flex;gap:4px;flex-wrap:wrap}.yq-dot{width:12px;height:12px;border-radius:3px;background:#8a93a0}.yq-dot.W{background:#22c55e}.yq-dot.L{background:#ef4444}'
+      + '.yq-grade{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);position:relative;z-index:1}.yq-grade>b{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:900;color:#0b1430;background:#cbd5e1;box-shadow:0 0 0 3px rgba(255,255,255,.18)}'
+      + '.yq-grade.s>b{background:linear-gradient(135deg,#fde68a,#f59e0b)}.yq-grade.a>b{background:linear-gradient(135deg,#bbf7d0,#22c55e)}.yq-grade.b>b{background:linear-gradient(135deg,#bfdbfe,#3b82f6);color:#fff}.yq-grade.c>b{background:linear-gradient(135deg,#fed7aa,#f97316)}.yq-grade.d>b{background:linear-gradient(135deg,#fecaca,#ef4444);color:#fff}.yq-grade.n>b{font-size:20px;background:rgba(255,255,255,.18)}'
+      + '.yq-grade span{display:flex;flex-direction:column}.yq-grade strong{font-size:14.5px;white-space:nowrap}.yq-grade small{font-size:11.5px;color:#c6cff0;white-space:nowrap}'
+      + '.yq-hx{position:absolute;top:10px;right:10px;color:#c6cff0;z-index:2}.yq-hx:hover{background:rgba(255,255,255,.12);color:#fff}'
+      + '.yq-kp>div{position:relative;padding-left:52px}.yq-kp>div>i{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--soft);font-style:normal;font-size:15px}.yq-kp b span{font-size:13px;margin-left:1px}.yq-kp em{display:block;margin-left:0}'
+      + '.yq-coin::before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff4c2,#f2c14e 55%,#b7860b);box-shadow:inset 0 0 0 1.5px #a16207}'
+      + '.yq-gcs-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}'
+      + '.yq-gc{position:relative;border:1px solid var(--line);border-top:3px solid var(--cc);border-radius:12px;background:var(--soft);padding:9px 11px 10px;display:flex;flex-direction:column;gap:7px;min-width:0;overflow:hidden}.yq-gc::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:#8a93a0}.yq-gc.W::after{background:var(--ok)}.yq-gc.L::after{background:var(--bad)}'
+      + '.yq-gct{display:flex;align-items:center;gap:6px;min-width:0}.yq-gct small{font-size:11px;color:var(--muted);white-space:nowrap}.yq-cc{font-style:normal;font-size:11px;font-weight:800;padding:0 6px;border-radius:5px;color:var(--cc);background:color-mix(in srgb,var(--cc) 18%,transparent);white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}'
+      + '.yq-gcm{display:flex;align-items:center;gap:7px;min-width:0}.yq-gcm b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-gl.logo{width:26px;height:26px;flex:none;object-fit:contain}'
+      + '.yq-gcs{display:flex;align-items:baseline;gap:8px}.yq-gcs strong{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}.yq-gcs strong i{font-style:normal;color:var(--faint);margin:0 3px;font-weight:600}.yq-gcs em{font-style:normal;font-size:12px;font-weight:800;padding:1px 7px;border-radius:6px;background:#8a93a0;color:#06110b}.yq-gc.W .yq-gcs em{background:var(--ok)}.yq-gc.L .yq-gcs em{background:var(--bad);color:#fff}'
+      + '.yq-gcp{display:flex;align-items:center;gap:7px;border-top:1px solid var(--hair);padding-top:7px;min-width:0}.yq-gcp .face{width:26px;height:26px;flex:none}.yq-gcp span{display:flex;flex-direction:column;min-width:0;flex:1}.yq-gcp small{font-size:10.5px;color:var(--faint)}.yq-gcp b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-gcp u{text-decoration:none;font-size:12px;font-weight:800;padding:1px 6px;border-radius:6px;background:rgba(51,194,127,.16);color:var(--ok)}.yq-gcp.none small{font-size:11px}'
+      + '.yq-g3{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr) minmax(0,1fr);gap:12px}'
+      + '.yq-stb{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;padding:4px 0}.yq-stb .face{width:76px;height:76px;border-radius:50%;box-shadow:0 0 0 3px rgba(242,193,78,.55),0 6px 18px rgba(0,0,0,.35)}.yq-stb>b{font-size:15px}.yq-stn{display:flex;gap:6px;width:100%}.yq-stn span{flex:1;display:flex;flex-direction:column;align-items:center;background:var(--soft);border-radius:9px;padding:5px 0}.yq-stn u{text-decoration:none;font-size:17px;font-weight:850}.yq-stn small{font-size:11px;color:var(--muted)}'
+      + '.yq-rkv{font-size:10.5px;font-weight:800;fill:var(--muted);text-anchor:middle}.yq-rk0{display:flex;align-items:center;gap:14px;padding:10px 4px}.yq-rk0 b{font-size:40px;font-weight:900;line-height:1}.yq-rk0 b small{font-size:15px;margin-left:2px}.yq-rk0 span{font-size:12.5px;color:var(--muted)}'
+      + '.yq-rk.up polyline{stroke:var(--ok)}.yq-rk.dn polyline{stroke:var(--bad)}.yq-rk.up stop{stop-color:var(--ok)}.yq-rk.dn stop{stop-color:var(--bad)}'
+      + '.yq-sug{display:flex;flex-direction:column;gap:5px;margin-top:4px}.yq-sug>small{font-size:11px;color:var(--faint)}.yq-sug button{display:flex;align-items:center;gap:8px;text-align:left;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:9px;padding:6px 10px;font-size:12.5px;cursor:pointer}.yq-sug button:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.6);border-style:solid}.yq-sug button em{font-style:normal;margin-left:auto;font-size:11px;color:var(--faint)}'
+      + '.yq-lic{width:28px;height:28px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:14px}'
+      + '.yq-nxm{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-left:3px solid var(--cc);border-radius:10px;background:var(--soft);padding:8px 11px;margin-bottom:8px}.yq-nxm .yq-gl.logo{width:34px;height:34px}.yq-nxm span{display:flex;flex-direction:column;flex:1;min-width:0}.yq-nxm small{font-size:11.5px;color:var(--muted)}.yq-nxm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-nxm u{text-decoration:none;font-size:13px;font-weight:850;padding:3px 9px;border-radius:8px;background:rgba(var(--acc-rgb),.15);color:var(--acc)}'
+      + '@media (max-width:980px){.yq-hero{grid-template-columns:auto minmax(0,1fr);padding-right:44px}.yq-hh{grid-column:1/-1;border-left:0;padding-left:0}.yq-grade{grid-column:1/-1;justify-self:start}.yq-g3{grid-template-columns:1fr 1fr}.yq-star{grid-column:1/-1}}'
       + '@media (max-width:1760px){.yq-bell span{display:none}.yq-nav button{width:26px}}'
       + '@media (max-width:1880px){.top .verpill.wnbtn{display:none}}'
-      + '@media (max-width:1180px){.yq-pg{grid-template-columns:repeat(2,minmax(0,1fr))}.yq-g2,.yq-kp{grid-template-columns:1fr 1fr}}'
-      + '@media (max-width:760px){.yq-g2{grid-template-columns:1fr}}';
+      + '@media (max-width:1180px){.yq-pg{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+      + '@media (max-width:760px){.yq-g2{grid-template-columns:1fr}.yq-kp{grid-template-columns:1fr 1fr}}';
     document.head.appendChild(c);
   }
 
@@ -434,6 +549,6 @@
     if (schedNeed(d) || SCH.want) schedLoad();
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }
-  Y.qol = { note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
+  Y.qol = { _ss: function () { return SS; }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
   Y.mods.qol = { tick: tick };
 })();

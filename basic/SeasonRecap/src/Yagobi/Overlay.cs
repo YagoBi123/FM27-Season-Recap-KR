@@ -50,6 +50,8 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr window, out RECT rect);   // ov-area-v1
+        [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
         private static IntPtr _fmMain; private static DateTime _fmMainAt;
         private static IntPtr FmMain()
@@ -116,7 +118,7 @@ namespace Yagobi
             {
                 if (left)
                 {
-                    var area = GameScreen().Bounds;
+                    var area = ClampArea();   // ov-area-v2
                     int nx = Math.Max(area.Left, Math.Min(area.Right - Width, cursor.X - _dragOffset.X));
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, cursor.Y - _dragOffset.Y));
                     if (Left != nx || Top != ny) Location = new Point(nx, ny);
@@ -138,7 +140,7 @@ namespace Yagobi
         {
             try
             {
-                var area = GameScreen().Bounds;
+                var area = MapArea();   // ov-area-v2
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * DeviceDpi / 96f) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
@@ -265,7 +267,7 @@ namespace Yagobi
                     && int.TryParse(d[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int dy))
                 {
                     float s = DeviceDpi / 96f;
-                    var area = GameScreen().Bounds;
+                    var area = ClampArea();   // ov-area-v2
                     int nx = Math.Max(area.Left, Math.Min(area.Right - Width, Left + (int)Math.Round(Math.Max(-400, Math.Min(400, dx)) * s)));
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, Top + (int)Math.Round(Math.Max(-400, Math.Min(400, dy)) * s)));
                     Location = new Point(nx, ny);
@@ -404,7 +406,7 @@ namespace Yagobi
             try
             {
                 KeyOff(false); ClickThrough(true); _fgOk = ForegroundOk(); ApplyOpacity();
-                var area = GameScreen().Bounds;
+                var area = MapArea();   // ov-area-v2
                 if (!_moveAck || Left <= -30000) { YLog.Write("오버레이 옮기기: 견본이 뜨기 전에 끝나 자리는 그대로"); try { MoveDone?.Invoke(); } catch (Exception) { } return; }   // goal-move-v2: never save 0,0
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * DeviceDpi / 96f) - area.Top) / (double)Math.Max(1, area.Height)));
@@ -446,7 +448,7 @@ namespace Yagobi
         /// <summary>Puts the panel on the screen the game is on (else the main screen), at the chosen edge.</summary>
         private void Place()
         {
-            var area = GameScreen().Bounds;
+            var area = GameArea();
             float scale = DeviceDpi / 96f;
             int marginX = (int)(16 * scale), top = (int)(84 * scale), bottom = (int)(150 * scale);
             int x = _place.EndsWith("l", StringComparison.Ordinal) ? area.Left + marginX
@@ -454,8 +456,10 @@ namespace Yagobi
                 : area.Left + (area.Width - _size.Width) / 2;
             int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
             bool pin = _place == "pinb" || _place == "pint";
-            if (_place == "free") { x = area.Left + (int)(_fx * area.Width); y = area.Top + (int)(_fy * area.Height); }
-            if (pin) { x = area.Left + (int)(_fx * area.Width) - _size.Width; y = _place == "pinb" ? area.Top + (int)(_fy * area.Height) - _size.Height : area.Top + (int)(_fy * area.Height); }
+            var mp = MapArea();   // ov-area-v2: saved shares are of FM's monitor, as before apply13
+            if (_place == "free") { x = mp.Left + (int)(_fx * mp.Width); y = mp.Top + (int)(_fy * mp.Height); }
+            if (pin) { x = mp.Left + (int)(_fx * mp.Width) - _size.Width; y = _place == "pinb" ? mp.Top + (int)(_fy * mp.Height) - _size.Height : mp.Top + (int)(_fy * mp.Height); }
+            if (_place == "free" || pin) area = ClampArea();
             if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
             if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
@@ -476,7 +480,9 @@ namespace Yagobi
         public static Form Main;
         private bool OverMain()
         {
-            try { var m = Main; if (m == null || m.IsDisposed || !m.Visible || m.WindowState == FormWindowState.Minimized) return false; return m.Bounds.IntersectsWith(Bounds); }
+            // ov-area-v1: Yagobi's rect clipped to its own monitor (no invisible border / maximised spill onto FM's screen),
+            // and only a real overlap hides a panel
+            try { var m = Main; if (m == null || m.IsDisposed || !m.Visible || m.WindowState == FormWindowState.Minimized) return false; if (Screen.FromRectangle(m.Bounds).DeviceName != Screen.FromRectangle(Bounds).DeviceName) return false;   /* ov-mon-v1: Yagobi on another monitor never hides FM's panels */ var r = m.Bounds; r.Intersect(Screen.FromRectangle(r).Bounds); var o = Rectangle.Intersect(r, Bounds); return o.Width >= 24 && o.Height >= 24; }
             catch (Exception) { return true; }
         }
 
@@ -490,6 +496,35 @@ namespace Yagobi
         {
             try { var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return false; GetWindowThreadProcessId(fg, out uint pid); return pid == SelfId; }
             catch (Exception) { return false; }
+        }
+
+        /// <summary>ov-area-v1: where the panels may sit: FM's client area (the game picture, no title bar) kept off the
+        /// taskbar; fullscreen FM = its whole monitor; no FM window = the work area of the screen the game is on.</summary>
+        // ov-area-v2: the reference for saved shares (FM's whole monitor) and where a saved / dragged panel may go
+        private static Rectangle MapArea() { return GameScreen().Bounds; }
+        private static Rectangle ClampArea()
+        {
+            var scr = GameScreen();
+            try { var fm = FmMain(); if (fm != IntPtr.Zero && !IsIconic(fm) && GetClientRect(fm, out RECT c)) { var tl = new Point(c.Left, c.Top); ClientToScreen(fm, ref tl); if (new Rectangle(tl.X, tl.Y, c.Right - c.Left, c.Bottom - c.Top).Contains(scr.Bounds)) return scr.Bounds; } } catch (Exception) { }
+            return scr.WorkingArea;
+        }
+        private static Rectangle GameArea()
+        {
+            var scr = GameScreen();
+            try
+            {
+                var fm = FmMain();
+                if (fm != IntPtr.Zero && !IsIconic(fm) && GetClientRect(fm, out RECT c))
+                {
+                    var tl = new Point(c.Left, c.Top); ClientToScreen(fm, ref tl);
+                    var cr = new Rectangle(tl.X, tl.Y, c.Right - c.Left, c.Bottom - c.Top);
+                    if (cr.Contains(scr.Bounds)) return scr.Bounds;
+                    cr.Intersect(scr.WorkingArea);
+                    if (cr.Width >= 320 && cr.Height >= 240) return cr;
+                }
+            }
+            catch (Exception) { }
+            return scr.WorkingArea;
         }
 
         private static Screen GameScreen()
