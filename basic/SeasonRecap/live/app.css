@@ -10684,3 +10684,5 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .mr-num .tie-tag { display: block; margin: 6px auto 0; width: max-content; font-size: 13px; }
 /* fm-path-v1: where the advice lives in FM */
 .co-fmp { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: -.1px; }
+/* sub-crit-v1 */
+.mtc-subl .msl-crit { font-style: normal; color: var(--warn); font-weight: 700; white-space: nowrap; }

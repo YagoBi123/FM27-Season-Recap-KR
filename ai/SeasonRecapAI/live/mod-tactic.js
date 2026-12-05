@@ -410,6 +410,7 @@
       '[FM27 자리별로 고를 수 있는 역할 (이것만 쓰기)] ' + Object.keys(SLOT_ROLES).map(function (kd) { return kd + ' ip:' + slotRoles(kd, 'ip').join('/') + ' oop:' + slotRoles(kd, 'oop').join('/'); }).join(' | '),
       '[우리 선수단 (보이는 능력치로 본 최고 역할)]', squad.join('\n'),
       '[FM 지금 선발 11명 (감독이 고른 자리)] ' + (function () { var m = luMap(d), k = Object.keys(m); return k.length ? k.map(function (n) { return n + ' ' + m[n]; }).join(', ') : '(모름)'; })(),
+      '[다음 경기 (FM 일정)] ' + (function () { var n = (d.next || [])[0]; return n ? String(n.date || '').slice(0, 10) + ' ' + (n.home ? '홈' : '원정') + ' vs ' + n.opp + (n.comp ? ' (' + n.comp + ')' : '') + ' · 감독이 홈/원정을 다르게 말해도 이 일정이 맞아요' : '(없음)'; })(),
       '[오늘 FM 날짜] ' + String(d.gameDate || '').slice(0, 10), '[지금 부상자] ' + (E.P.mine.filter(function (pl) { return pl.from === 'sq' && pl.raw && pl.raw.injured; }).map(function (pl) { return pl.name; }).join(', ') || '없음'),
       '[지난 대화 (이번 주)]', s.chat.filter(function (m) { return chatFresh(d, m); }).slice(-6).map(function (m) { return (m.w === 'me' ? '감독: ' : '비서: ') + String(m.t).replace(/<[^>]+>/g, ''); }).join('\n') || '(없음)',
       '[감독의 말]', q].join('\n');
