@@ -40,6 +40,8 @@
     if (tk && tk.b - tk.a >= 6) add('warn', '태클 성공 ' + tk.a + ' : ' + tk.b, '상대가 더 많이 따내요. 중원 싸움을 한 번 보세요.');
     if (gf > ga && !tips.some(function (x) { return x.c === 'bad'; })) add('ok', gf + '-' + ga + ' 앞서는 중', '지금 흐름 유지. 시간을 쓰려면 후반 중반에 템포를 낮춰도 돼요.');
     else if (gf < ga) add('bad', gf + '-' + ga + ' 지는 중', '후반에 한 단계 공격적으로(마음가짐) 가는 걸 고려해 보세요.');
+    // ht-one-v1: a level game reads the same rule as the 비서's half-time plan (Y.htDraw)
+    if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }
     if (!tips.length) add('ok', '전반 계획대로', '숫자상 크게 밀리는 곳이 없어요. 그대로 가도 돼요.');
     return { S: S, R: R, tips: tips.slice(0, 3), gf: gf, ga: ga };
   }
