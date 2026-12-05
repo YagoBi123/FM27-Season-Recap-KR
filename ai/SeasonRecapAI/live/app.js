@@ -3093,7 +3093,7 @@
       + sec('noti', '🔔', '팝업 · 알림', '꺼도 기록 · 업적 · 카드는 계속 쌓여요',
         '<h4 class="st-sub">경기 뒤 소식</h4><div class="st-grid st-opts">' + opt('보여주는 방식', '카드 팩은 언제나 먼저 · 한눈 요약: 나머지를 카드 하나에, 칸을 누르면 크게', seg('data-stpm="pmstyle" data-v', [['sum', '📋 한눈 요약'], ['box', '⬜ 같은 크기로 하나씩'], ['each', '하나씩 (예전)']], pmStyle()))
         + opt('얼마나 크게', '조용히: 팝업 대신 아래에 한 줄 · 눌러서 보기', seg('data-stpm="pmquiet" data-v', [['smart', '✨ 팝업으로'], ['quiet', '🤫 한 줄만']], pmQuiet() ? 'quiet' : 'smart')) + '</div>'
-        + '<h4 class="st-sub">큰 팝업</h4><div class="st-grid st-g3">' + POP_KINDS.map(row).join('') + '</div>' + '<div class="st-packfx"><span>🎴 카드팩 여는 장면 <small>팩 개봉 연출이 켜져 있을 때</small></span>' + seg('data-nspackfx', [['sb', '🏟️ 전광판'], ['tn', '🚇 터널'], ['lk', '🚪 라커룸']], packFx()) + '</div>'
+        + '<h4 class="st-sub">큰 팝업</h4><div class="st-grid st-g3">' + POP_KINDS.map(row).join('') + '</div>' + '<div class="st-packfx"><span>🎴 카드팩 여는 장면 <small>팩 개봉 연출이 켜져 있을 때</small></span>' + seg('data-nspackfx', [['lt', '💡 조명'], ['sb', '🏟️ 전광판'], ['tn', '🚇 터널'], ['lk', '🚪 라커룸']], packFx()) + '</div>'
         + '<h4 class="st-sub">작은 알림 <small>오른쪽 아래</small>' + '<span class="st-tsec"><span>자동으로 닫기</span>' + seg('data-nstsec', [[0, '안 닫음'], [5, '5초'], [10, '10초'], [30, '30초']], toastSec()) + '</span></h4><div class="st-grid st-g3">' + TOAST_KINDS.map(row).join('') + '</div>',
         '<span class="st-acts"><button type="button" class="ghost sm" data-nsall="on">모두 켜기</button><button type="button" class="ghost sm" data-nsall="off">모두 끄기</button></span>')
       + sec('arch', '📼', '지난 기록', '야고비를 깔기 전 시즌 · 다른 이름으로 저장한 세이브', archSettings(tog, opt, seg, link))
@@ -4086,7 +4086,7 @@
     if (!soundOn()) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      var notes = { ach: [659, 784, 988, 1319], win: [523, 659, 784], draw: [440, 440], loss: [392, 330], up: [587, 880] }[kind] || [660];
+      var notes = { ach: [659, 784, 988, 1319], win: [523, 659, 784], draw: [440, 440], loss: [392, 330], up: [587, 880], clk: [196] }[kind] || [660];
       notes.forEach(function (f, i) {
         var o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + i * 0.12;
         o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
@@ -9606,7 +9606,7 @@
     var M = medalsOf(S, c); if (!M.length) return '';
     return '<div class="yc-med">' + M.slice(0, 5).map(function (x) { var I = CARD_MEDAL[x.t]; return '<i class="' + x.tier + '" title="훈장 · ' + esc(CARD_T[x.t].ko) + (x.n > 1 ? ' ×' + x.n : '') + '">' + I[0] + (x.n > 1 ? '<b>' + x.n + '</b>' : '') + '</i>'; }).join('') + (M.length > 5 ? '<em>+' + (M.length - 5) + '</em>' : '') + '</div>';
   }
-  function packFx() { try { var v = localStorage.getItem('yagobi.packfx'); return v === 'tn' || v === 'lk' ? v : 'sb'; } catch (e) { return 'sb'; } }
+  function packFx() { try { var v = localStorage.getItem('yagobi.packfx'); return v === 'tn' || v === 'lk' || v === 'sb' ? v : 'lt'; } catch (e) { return 'lt'; } }
   // Everything given around a match (the match report's stars, the album's cards, last week's team) opens as one pack.
   var packQT = null;
   function packQueue(d) { clearTimeout(packQT); packQT = setTimeout(function () { packQT = null; try { packPopup(state.data || d); } catch (e) { diagNote('packq ' + e); } }, 3500); }
@@ -9652,7 +9652,13 @@
     var st = document.createElement('div'); st.className = 'pkx pkx-' + kind; st.style.setProperty('--lc', col);
     var name = esc(String(lastName(c.n) || '').toUpperCase()), fit = function () { var r = st.getBoundingClientRect(); st.firstChild.style.setProperty('--s', Math.min(r.width / 1280, r.height / 720).toFixed(3)); };
     var h = '<div class="pkx-st">', tl = [];
-    if (kind === 'tn') {
+    if (kind === 'lt') {
+      // 6.0 (jacob 12-05 "조명으로"): 💡 조명 켜짐 — a dark ground, four floodlights click on one by one, the card stays still, one edge glint. No zoom, no spin.
+      pkxLtCss();
+      h += '<div class="lt"><div class="lt-sky"></div><div class="lt-stand">' + [0, 1, 2, 3].map(function (i) { return '<i class="lt-l" style="left:' + (16 + i * 22.6) + '%"></i>'; }).join('') + '</div><div class="lt-pitch"></div><div class="lt-crest">' + crest + '</div><div class="lt-card">' + cardHtml(c, null) + '<i class="lt-gl"></i></div><div class="lt-cap">' + esc(club) + ' · ' + esc(T.ko) + '</div></div>';
+      tl = [0, 1, 2, 3].map(function (i) { return [450 + i * 520, function (s) { s.querySelectorAll('.lt-l')[i].classList.add('on'); s.querySelector('.lt').setAttribute('data-n', i + 1); playTone('clk'); }]; })
+        .concat([[2700, function (s) { s.querySelector('.lt-card').classList.add('gl'); s.querySelector('.lt-cap').classList.add('on'); if (T.rar >= 4) playTone('up'); }]]);
+    } else if (kind === 'tn') {
       h += '<div class="tn"><div class="wall l"></div><div class="wall r"></div><div class="wcrest l">' + crest + '</div><div class="wcrest r">' + crest + '</div><div class="floor"></div><div class="end"></div><div class="sign"><small>THIS IS</small>' + esc(club) + '</div><div class="lamp" style="left:22%;top:8%"></div><div class="lamp" style="left:72%;top:8%"></div>';
       for (var i = 0; i < 9; i++) { var w = 180 + i * i * 22, hh = 230 + i * i * 22; h += '<div class="fr" style="width:' + w + 'px;height:' + hh + 'px;margin:' + (-hh / 2) + 'px 0 0 ' + (-w / 2) + 'px;opacity:' + (0.25 + i * .07) + '"></div>'; }
       h += '<div class="sil">' + cardHtml(c, null) + '</div></div>';
@@ -9671,12 +9677,30 @@
         [1700, function (s) { s.querySelector('.crest').classList.add('on'); s.querySelector('.l1').classList.add('on'); }], [2300, function (s) { s.querySelector('.l2').classList.add('on'); }], [2900, function (s) { s.querySelector('.l3').classList.add('on'); }], [3500, function (s) { s.querySelector('.face').classList.add('on'); }], [4100, function (s) { s.querySelector('.l4').classList.add('on'); }], [5000, function (s) { s.querySelector('.sb').classList.add('off'); }]];
     }
     st.innerHTML = h + '</div><div class="pkx-fl"></div><p class="pkx-skip">눌러서 건너뛰기</p>';
-    var timers = [], fin = false, end = function () { if (fin) return; fin = true; timers.forEach(clearTimeout); var fl = st.querySelector('.pkx-fl'); if (fl) fl.classList.add('go'); setTimeout(function () { st.remove(); done && done(); }, 260); };
+    var timers = [], fin = false, end = function () { if (fin) return; fin = true; timers.forEach(clearTimeout); var fl = st.querySelector('.pkx-fl'); if (kind === 'lt') st.classList.add('out'); else if (fl) fl.classList.add('go'); setTimeout(function () { st.remove(); done && done(); }, kind === 'lt' ? 420 : 260); };
     setTimeout(fit, 0); timers.push(setTimeout(fit, 120));
     tl.forEach(function (x) { timers.push(setTimeout(function () { try { x[1](st); } catch (e) { } }, x[0])); });
-    timers.push(setTimeout(end, kind === 'sb' ? 5500 : 4600));
+    timers.push(setTimeout(end, kind === 'sb' ? 5500 : kind === 'lt' ? 4200 : 4600));
     st.onclick = function (e) { e.stopPropagation(); end(); };
     return st;
+  }
+  // 💡 조명 켜짐's look, added once the first time the scene plays (not at start-up).
+  function pkxLtCss() {
+    if (document.getElementById('pkx-lt-css')) return; var s0 = document.createElement('style'); s0.id = 'pkx-lt-css';
+    s0.textContent = '.pkx-lt{background:#020409}.pkx-lt.out{opacity:0;transition:opacity .4s ease-out}.pkx .lt{position:absolute;inset:0;--k:0}.pkx .lt[data-n="1"]{--k:.25}.pkx .lt[data-n="2"]{--k:.5}.pkx .lt[data-n="3"]{--k:.75}.pkx .lt[data-n="4"]{--k:1}'
+      + '.pkx .lt-sky{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 40%,rgba(254,249,195,calc(var(--k) * .16)),transparent 70%),linear-gradient(180deg,#03060d,#070b14 60%,#02040a);transition:background .3s}'
+      + '.pkx .lt-stand{position:absolute;left:0;right:0;top:40px;height:40px}.pkx .lt-l{position:absolute;top:0;width:120px;height:30px;margin-left:-60px;border-radius:6px;background:#1e293b;box-shadow:inset 0 0 0 2px #334155}'
+      + '.pkx .lt-l::before{content:"";position:absolute;inset:5px;border-radius:3px;background:repeating-linear-gradient(90deg,#0f172a 0 12px,#1e293b 12px 14px)}'
+      + '.pkx .lt-l::after{content:"";position:absolute;left:50%;top:26px;width:520px;height:640px;margin-left:-260px;background:linear-gradient(180deg,rgba(254,249,195,.22),rgba(254,249,195,0) 85%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);opacity:0;transition:opacity .12s}'
+      + '.pkx .lt-l.on{background:#fef9c3;box-shadow:0 0 30px 10px rgba(254,249,195,.55),inset 0 0 0 2px #fde68a}.pkx .lt-l.on::before{background:repeating-linear-gradient(90deg,#fffbeb 0 12px,#fde68a 12px 14px)}.pkx .lt-l.on::after{opacity:1}'
+      + '.pkx .lt-pitch{position:absolute;left:-10%;right:-10%;bottom:-40px;height:300px;background:repeating-linear-gradient(90deg,#14532d 0 80px,#166534 80px 160px);transform:perspective(600px) rotateX(55deg);transform-origin:50% 100%;filter:brightness(calc(.12 + var(--k) * .75));transition:filter .3s}'
+      + '.pkx .lt-crest{position:absolute;left:50%;top:150px;width:420px;height:420px;margin-left:-210px;display:grid;place-items:center;opacity:calc(var(--k) * .12);filter:grayscale(1) brightness(3);transition:opacity .3s}.pkx .lt-crest img{width:100%;height:100%;object-fit:contain}.pkx .lt-crest b{font-size:300px}'
+      + '.pkx .lt-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-48%) scale(1.25);filter:brightness(calc(.18 + var(--k) * .82)) saturate(calc(.4 + var(--k) * .6));transition:filter .3s;border-radius:14px}.pkx .lt-card .ycard{transform:none!important}'
+      + '.pkx .lt-gl{position:absolute;inset:-3px;border-radius:16px;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 0 0/300% 300%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:3px}'
+      + '.pkx .lt-card.gl .lt-gl{animation:pkxLtGl 1.1s ease-out forwards}@keyframes pkxLtGl{0%{opacity:0;background-position:100% 100%}25%{opacity:1}100%{opacity:0;background-position:0 0}}'
+      + '.pkx .lt-cap{position:absolute;left:0;right:0;bottom:46px;text-align:center;font:800 22px/1 inherit;letter-spacing:.2em;color:#fef9c3;opacity:0;transition:opacity .5s}.pkx .lt-cap.on{opacity:.85}'
+      + '@media (prefers-reduced-motion:reduce){.pkx .lt-card.gl .lt-gl{animation:none}}';
+    document.head.appendChild(s0);
   }
   // A pack after a match: cards face down, turned one by one.
   // 5.25.0 (PC check: '열지 않은 카드 팩 40장 — 눌러서 열기' did nothing): a pack the person opens by hand (force) skips the
