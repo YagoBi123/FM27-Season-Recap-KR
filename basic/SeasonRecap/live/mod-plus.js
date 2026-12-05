@@ -227,7 +227,7 @@
     var add = function (ic, t, sub, lv, go, tab) { R.push({ ic: ic, t: t, sub: sub, lv: lv, go: go, tab: tab || '' }); };
     // 명단 등록 (the fix thread's regInfo when this build has it: one calculator)
     var G = null; try { G = Y.regInfo ? Y.regInfo(d, true) : null; } catch (e) { G = null; }
-    if (G) add('🧾', '명단 등록' + (G.bad ? ' · 확인 필요' : ''), String(G.verdict || '').slice(0, 70) || ('홈그로운 ' + (G.hg != null ? G.hg : '–')), G.bad ? 'bad' : 'warn', 'squad');
+    if (G) { var gs = []; if (G.hg != null) gs.push('홈그로운 ' + G.hg + '명' + (G.club != null ? ' (클럽 육성 ' + G.club + ')' : '')); if (G.fresh) gs.push('새 영입 ' + (G.fresh.length != null ? G.fresh.length : G.fresh) + '명'); add('🧾', '명단 등록' + (G.bad ? ' · 확인 필요' : ' 확인'), String(G.verdict || '').slice(0, 70) || gs.join(' · ') || 'FM 선수 등록 화면에서 확인하기', G.bad ? 'bad' : 'warn', 'squad'); }
     // 계약
     var exp = (d.squad || []).filter(function (p) { if (p.loanedIn || !p.contract) return false; var c = dnum(p.contract); return c != null && today != null && c - today <= 183 && c - today >= -1; }).sort(function (a, b) { return dnum(a.contract) - dnum(b.contract); });
     if (exp.length) add('📄', '계약 6개월 안에 끝나는 선수 ' + exp.length + '명', exp.slice(0, 4).map(function (p) { return last(p.name); }).join(' · ') + (exp.length > 4 ? ' 외' : '') + ' · 재계약 · 방출 정하기', exp.length >= 3 ? 'bad' : 'warn', 'desk', 'alert');
