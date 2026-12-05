@@ -17,6 +17,23 @@
     { k: 'rec', n: '기록', key: '5', tabs: [['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['lab', '데이터 랩'], ['trophy', '트로피룸'], ['trophy@legend', '레전드'], ['recap', '시즌 리캡']] },
     { k: 'play', n: '놀이터', key: '6', low: 1, tabs: [['story', '신문'], ['club', '기자회견'], ['fans', '팬 광장'], ['cards', '카드'], ['deck', '시즌 덱'], ['ach', '목표 · 업적'], ['yach', 'Y코인 업적'], ['shop', '상점'], ['diary', '다이어리']] }
   ];
+  // 방 아이콘 (v6-icon-v1): 오리지널 선 아이콘, currentColor 라 테마·Lite 그대로 따라감. 파일 없이 SVG 문자열 (~1.5KB)
+  var IC = {
+    today: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="2.2" fill="currentColor" stroke="none"/>',
+    match: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/><path d="M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5"/>',
+    squad: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.2 14.3c2.6-.2 4.4 1.5 4.9 4.4"/>',
+    buy: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M10.5 7.8v5.4M7.8 10.5h5.4"/>',
+    rec: '<path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/><path d="M4 7.5l6-3.5 6 6 5-4" stroke-dasharray="0"/>',
+    play: '<path d="M12 3.5l2.2 4.8 5.2.5-3.9 3.5 1.1 5.1L12 14.8l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.5z"/><path d="M19 3v3M17.5 4.5h3"/>'
+  };
+  function icon(k) { return '<svg class="v6ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[k] || '') + '</svg>'; }
+  // 메뉴 접기 (v6-fold-v1): 접으면 아이콘만 보이는 74px 막대, 본문이 그만큼 넓어짐. yagobi.v6.side = 'mini' 로 기억
+  //   우리 경기 중에는 기본으로 접힘 (jacob 12-05). 경기 중에 펼치면 그 경기 동안만 펼친 채로, 경기가 끝나면 평소 설정으로.
+  var LF = { k: '', v: null };
+  function liveKey() { try { var m = S.data && S.data.liveMatch && S.data.liveMatch.match; return m && m.live && !m.done ? (m.home || '') + '|' + (m.away || '') + '|' + (m.date || '') : ''; } catch (e) { return ''; } }
+  function saved() { try { return localStorage.getItem('yagobi.v6.side') === 'mini'; } catch (e) { return false; } }
+  function folded() { var k = liveKey(); if (!k) return saved(); if (LF.k !== k) { LF.k = k; LF.v = null; } return LF.v == null ? true : LF.v; }
+  function setFold(v) { var k = liveKey(); if (k) { LF.k = k; LF.v = v; } else { try { localStorage.setItem('yagobi.v6.side', v ? 'mini' : ''); } catch (e) { } } }
   // 방마다 "여기서 할 수 있는 것" 3가지 (처음 들어갈 때 펼쳐 있고, 접으면 탭 줄 끝 ? 로 다시 열기)
   var HOW = {
     today: ['오늘 할 일과 다음 경기를 한눈에', 'FM 받은 편지함을 여기서 읽고 답하기', '놀이터 소식은 맨 위 한 줄로만'],
@@ -67,6 +84,13 @@
       'body.v6 #v6rooms{display:flex}',
       '#v6rooms .v6sp{flex:1;min-height:12px}',
       '#v6rooms .sub{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:750;padding:10px 12px}',
+      '#v6rooms .sub .v6ic{flex:none;opacity:.78}#v6rooms .sub.on .v6ic,#v6rooms .sub:hover .v6ic{opacity:1}#v6rooms .sub.on .v6ic{color:var(--acc)}',
+      '#v6rooms .v6fold{display:flex;align-items:center;gap:8px;margin-top:6px;padding:7px 12px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:650;border-radius:8px;cursor:pointer}#v6rooms .v6fold:hover{color:var(--ink);background:var(--soft,rgba(255,255,255,.05))}',
+      'body.v6.v6mini{--sidew:74px}body.v6.v6mini aside.side{padding:12px 8px}body.v6.v6mini aside.side .mode{justify-content:center;padding:12px 6px}body.v6.v6mini aside.side .mode span,body.v6.v6mini .side-tip,body.v6.v6mini #v6pins{display:none}',
+      'body.v6.v6mini #v6rooms{padding:6px 0}body.v6.v6mini #v6rooms .sub{position:relative;justify-content:center;padding:11px 6px}body.v6.v6mini #v6rooms .sub span,body.v6.v6mini #v6rooms .sub small{display:none}body.v6.v6mini #v6rooms .sub .v6ic{width:22px;height:22px}',
+      'body.v6.v6mini #v6rooms .sub .v6n{position:absolute;top:3px;right:6px}body.v6.v6mini #v6rooms .sub .v6dot{position:absolute;top:8px;right:12px}body.v6.v6mini #v6rooms .v6fold{justify-content:center;padding:8px 0}body.v6.v6mini #v6rooms .v6fold span{display:none}body.v6.v6mini #v6rooms .v6fold svg{transform:scaleX(-1)}',
+      'body.v6.v6mini .side-tools{display:flex;flex-direction:column;align-items:center;gap:4px}body.v6.v6mini .side-tools .side-more{display:contents}body.v6.v6mini .side-tools .soundbtn{width:44px;height:36px;overflow:hidden;white-space:nowrap;padding:0;margin:0;display:flex;align-items:center;justify-content:flex-start;text-indent:12px;font-size:16px}body.v6.v6mini .side-tools .soundbtn span{display:none}body.v6.v6mini .side-tools .soundbtn i{margin:0;font-style:normal}',
+      '@media (max-width:1150px){body.v6 #v6rooms .sub{position:relative;justify-content:center;padding:11px 6px}body.v6 #v6rooms .sub small{display:none}body.v6 #v6rooms .sub .v6n{position:absolute;top:3px;right:6px}body.v6 #v6rooms .v6fold{display:none}}',
       '#v6rooms .sub small{margin-left:auto;font-size:11px;font-weight:600;opacity:.6}',
       '#v6rooms .sub .v6dot{width:6px;height:6px;border-radius:50%;background:#e5534b;display:none}',
       '#v6rooms .sub.live .v6dot{display:inline-block}',
@@ -144,8 +168,8 @@
     if (side && !$('v6rooms')) {
       var nav = document.createElement('nav'); nav.id = 'v6rooms'; nav.setAttribute('aria-label', '야고비 6 방');
       nav.innerHTML = ROOMS.map(function (r) {
-        return (r.low ? '<div id="v6pins"></div><div class="v6sp"></div>' : '') + '<button type="button" class="sub" data-v6room="' + r.k + '"><span>' + r.n + '</span><i class="v6dot"></i><small>' + r.key + '</small></button>';
-      }).join('');
+        return (r.low ? '<div id="v6pins"></div><div class="v6sp"></div>' : '') + '<button type="button" class="sub" data-v6room="' + r.k + '" title="' + r.n + ' (' + r.key + ')">' + icon(r.k) + '<span>' + r.n + '</span><i class="v6dot"></i><small>' + r.key + '</small></button>';
+      }).join('') + '<button type="button" class="v6fold" data-v6fold="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5M20 5v14"/></svg><span>메뉴 접기</span></button>';
       if (modes && modes.nextSibling) side.insertBefore(nav, modes.nextSibling); else if (side) side.appendChild(nav);
     }
     if (!$('v6bar')) {
@@ -154,8 +178,9 @@
     }
   }
   function draw() {
-    if (!on()) { document.body.classList.remove('v6', 'yl'); sheet('v6-base', false); sheet('v6-lite', false); tg(); return; }
+    if (!on()) { document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-lite', false); tg(); return; }
     build(); document.body.classList.add('v6'); tg();
+    var fo = folded(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo); var fb = document.querySelector('#v6rooms .v6fold'); if (fb) { fb.title = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)'; fb.setAttribute('aria-expanded', fo ? 'false' : 'true'); }
     // 레이아웃 (6 only): yagobi.layout 'yg' (default) | 'lite' → body.v6.yl; 색·모양 (yagobi.look) is a separate setting
     var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-lite', lay === 'lite');
     var key = curKey(), r = roomOf(key), live = false;
@@ -318,6 +343,7 @@
   }
   document.addEventListener('toggle', function (e) { var t = e.target; if (!t || t.id !== 'v6fmt' || !FMT[S.view]) return; if (t.open === fmtOpen(S.view)) return; try { localStorage.setItem('yagobi.v6.fmt.' + S.view, t.open ? '1' : '0'); } catch (er) { } fmt(); }, true);
   document.addEventListener('click', function (e) {
+    var fd = e.target && e.target.closest && e.target.closest('[data-v6fold]'); if (fd) { setFold(!folded()); draw(); try { window.dispatchEvent(new Event('resize')); } catch (er) { } return; }
     var t = e.target.closest ? e.target : null; if (!t) return;
     var mb = t.closest('#v6moreb'), mp = $('v6morep');
     if (mb && mp) { mp.hidden = !mp.hidden; return; }
