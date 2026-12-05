@@ -92,6 +92,17 @@ namespace SeasonReview
         // ── Keys ───────────────────────────────────────────────────────────
 
         /// <summary>Call once per frame.</summary>
+        /// <summary>hot-v1: the in-game review is open (someone is reading it): the core is not swapped then.</summary>
+        public bool Showing => _open;
+
+        /// <summary>hot-v1: everything this panel put in the game goes (the core is being swapped out).</summary>
+        public void Shutdown()
+        {
+            try { if (_open) Close(); } catch (Exception) { }
+            try { HideToast(); } catch (Exception) { }
+            try { Teardown(); } catch (Exception) { }
+        }
+
         public void Tick()
         {
             if (_disabled)

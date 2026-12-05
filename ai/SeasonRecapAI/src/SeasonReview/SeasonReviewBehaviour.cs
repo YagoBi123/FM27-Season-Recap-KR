@@ -8,22 +8,36 @@ using UnityEngine;
 namespace SeasonReview
 {
     /// <summary>
-    /// Unity component that only forwards Update to <see cref="SeasonController"/>. Kept
-    /// minimal: methods on an injected component must use game-compatible parameter types,
-    /// and the controller's callbacks take plain C# types.
+    /// hot-v1: what used to be the injected Unity component. The loader's own component (the only type it ever
+    /// injects into the game, so a new core never clashes with an old one) calls <see cref="Update"/> every frame.
+    /// The owner object holds the game-side subscriptions of this core and nothing else.
     /// </summary>
-    public class SeasonReviewBehaviour : MonoBehaviour
+    internal sealed class SeasonReviewBehaviour
     {
         private SeasonController _controller;
         private ReportPanel _panel;
         private bool _panelCreated;
+        private readonly Il2CppSystem.Object _owner = new Il2CppSystem.Object();
 
-        public SeasonReviewBehaviour(IntPtr ptr) : base(ptr) { }
+        /// <summary>Null when this core may be swapped now, else why not (in a match, a read or a write under way…).</summary>
+        public string SwapBlocker()
+        {
+            if (_panel != null && _panel.Showing) return "결산 창이 열려 있어요";
+            return _controller?.SwapBlocker();
+        }
 
-        private void Update()
+        /// <summary>Everything this core holds in the game goes; nothing runs on afterwards. Main thread.</summary>
+        public void Shutdown()
+        {
+            try { _panel?.Shutdown(); } catch (Exception) { }
+            try { _controller?.Shutdown(); } catch (Exception) { }
+            _panel = null; _controller = null; _panelCreated = true; // never comes back in this core
+        }
+
+        public void Update()
         {
             SeasonController.MarkMainThread(); // money-thread-v1
-            _controller ??= new SeasonController(this);
+            _controller ??= new SeasonController(_owner);
             _controller.Update();
 
             // The in-game panel is an extra: it has its own error handling and never throws here.
@@ -98,6 +112,25 @@ namespace SeasonReview
         private Action<PanelModel> _panelShow;
 
         public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
+
+        /// <summary>hot-v1: why this core should not be swapped right now (null = it may).</summary>
+        public string SwapBlocker()
+        {
+            if (LiveMatch.LiveNow) return "경기 중";
+            if (_preparingReport != null || _savingReport != null || _panelRead?.InFlight == true) return "리포트를 만드는 중";
+            if (_subWriter.Busy || _continueWriter.Busy || _inboxReader.Busy) return "FM에 일을 보내는 중";
+            if (_reader.Busy) return "읽는 중";
+            if (UiSpy.Active) return "UI 기록(테스트) 켜짐";
+            return null;
+        }
+
+        /// <summary>hot-v1: lets go of every game binding this controller holds. Main thread.</summary>
+        public void Shutdown()
+        {
+            try { _reader.Cancel(); } catch (Exception) { }
+            try { _continueWriter.DropWatch(); } catch (Exception) { }
+            _bindings = null; _job = Job.None;
+        }
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
         // while a match is on, and whenever a single frame cost more than 25 ms.
