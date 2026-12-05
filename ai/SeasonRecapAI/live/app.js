@@ -14450,7 +14450,8 @@
   function spoilSc(m) { var hs = +m.hs || 0, as = +m['as'] || 0, id = mcId(m), now = Date.now(), S = SPOIL[id], D = spoilMs(), fin = m.done || !m.live || /^FullTime$/i.test(String(m.period || '')) || /penalt|shoot/i.test(String(m.period || ''));
     if (!S) { if (Object.keys(SPOIL).length > 4) SPOIL = {}; S = SPOIL[id] = { hs: hs, as: as, nh: hs, na: as, at: 0, mn: null }; }
     if (hs !== S.nh || as !== S.na) { S.nh = hs; S.na = as; S.at = now; S.mn = mcMinute(m); }
-    if ((S.hs !== S.nh || S.as !== S.na) && (fin || !D || now - S.at >= D)) { S.hs = S.nh; S.as = S.na; }
+    var mnNow = mcMinute(m), gameLate = S.mn != null && mnNow != null && mnNow >= S.mn + 1;   // spoil-cap-v1 (브라이튼 문자중계·최고 속도: 10초 대기가 경기 시간 7~8분이 됨): one game minute after the goal is enough
+    if ((S.hs !== S.nh || S.as !== S.na) && (fin || !D || now - S.at >= D || gameLate)) { S.hs = S.nh; S.as = S.na; }
     return { hs: S.hs, as: S.as, mn: S.mn, wait: S.hs !== S.nh || S.as !== S.na }; }
   function mcMinute(m) { var t = String(m.time || ''), c = t.match(/^\s*(\d+):(\d+)/); if (c) return Math.min(130, +c[1] + 1); var x = t.match(/(\d+)(?:\s*\+\s*(\d+))?/); return x ? Math.min(130, (+x[1]) + (x[2] ? +x[2] : 0)) : null; }
   // half-v1: which half is it, by FM's period (HalfTime) or a clock that stands still at the break, never by the minute alone
