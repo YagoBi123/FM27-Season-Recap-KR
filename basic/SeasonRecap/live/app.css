@@ -10585,3 +10585,86 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .lvup-strip > b .lvup-why { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
 /* qa523d-v1: the 비서's half-time text stops at 5 lines in the scoreboard (no empty hero under the score) */
 .mtc-live .sbx-co .co-b > p.co-htp, .mtc-live.sbx-cofull .sbx-co .co-b > p.co-htp { box-sizing: border-box; height: auto; max-height: calc(7.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
+/* idle-QA 12-04: '시즌 평균과 비교' labels wrapped one syllable per line (the rank chip took the column) */
+.an-v > div { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n e" "b b" "s s" "i i"; }
+.an-v span, .an-v small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.an-v i { justify-self: start; white-space: nowrap; }
+/* idle-QA 12-04: 4 fixed columns squeezed the tiles to one letter per line in a narrow column — tiles now keep a readable width. */
+.an-v, .gmd .an-v { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.an-v b { white-space: nowrap; }
+.msr2 .mrx-d .rt { white-space: nowrap; }
+.msr2 .mrx-d b { max-width: 100%; }
+/* idle-QA 12-04 (시즌 베스트 11 GK 카드 이름이 안 보임): the level-2 silver plate was light grey under white text — darker, same silver look. */
+.ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(30,41,59,.92) 14%, rgba(71,85,105,.92) 50%, rgba(30,41,59,.92) 86%, transparent); }
+.ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv4 .yc-plate .yc-name { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* jacob 12-04 화면 점검 G1·G2 + ① 큰 기회: 흐름 | 누적 xG | 15분 구간표 | 큰 기회 | 이대로(종료 땐 결과 카드) */
+@media (min-width: 1251px) { .mtc-flowrow.two.z5 { grid-template-columns: minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1fr); gap: 14px; } .mtc-flowrow.two.z5.has-slot { grid-template-columns: minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.05fr) minmax(0,.75fr) minmax(0,.95fr) minmax(0,.95fr); } }
+@media (min-width: 1251px) and (max-width: 1700px) { .mtc-flowrow.two.z5, .mtc-flowrow.two.z5.has-slot { grid-template-columns: repeat(3, minmax(0,1fr)); } .mtc-flowrow.two.z5 > div:first-child { grid-column: span 2; } }
+@media (max-width: 1250px) { .mtc-flowrow.two.z5 { grid-template-columns: repeat(2, minmax(0,1fr)); } .mtc-flowrow.two.z5 > div:first-child { grid-column: 1 / -1; } }
+.mtc-flowrow.z5 .mxg-h { gap: 6px; font-size: 11.5px; white-space: nowrap; } .mtc-flowrow.z5 .mxg-h b { overflow: hidden; text-overflow: ellipsis; min-width: 0; } .mtc-flowrow.z5 .mxg-h small { margin-left: auto; color: var(--muted); font-size: 10.5px; }
+.zt { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.zt th { font-weight: 600; color: var(--muted); font-size: 10.5px; text-align: center; padding: 0 2px 3px; } .zt th:first-child { width: 30px; } .zt th:nth-child(2) { width: 44%; } .zt th:nth-child(5) { width: 30px; }
+.zt td { padding: 2.5px 2px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; } .zt td.t { color: var(--muted); text-align: left; font-size: 11px; }
+.zt td b { font-weight: 700; color: var(--muted); } .zt td b.u { color: #ff7a5c; } .zt td b.t { color: var(--ink); } .zt td i { font-style: normal; color: var(--muted); margin: 0 1px; }
+.zt-pb { display: flex; height: 13px; border-radius: 3px; overflow: hidden; font-size: 9.5px; line-height: 13px; font-weight: 700; } .zt-pb i { display: block; background: #e5533d; color: #fff; text-align: left; padding-left: 3px; margin: 0; } .zt-pb u { display: block; flex: 1; background: rgba(148,163,184,.35); text-align: right; padding-right: 3px; text-decoration: none; color: var(--ink); } .zt-pb.na { background: rgba(148,163,184,.12); }
+.zt .zg { display: inline-flex; gap: 2px; vertical-align: middle; } .zt .zg i { display: block; width: 7px; height: 7px; border-radius: 50%; margin: 0; } .zt .zg i.u { background: #ff7a5c; } .zt .zg i.t { background: #94a3b8; } .zt td.g.n { font-weight: 800; }
+.zt tr.hot td { background: rgba(229,83,61,.12); } .zt tr.cur td.t { color: var(--acc); font-weight: 800; } .zt tr.todo td, .zt tr.na td { opacity: .45; } .zt td.na { font-size: 10.5px; color: var(--muted); }
+.zt tr.sum td { border-top: 1px solid var(--line); font-weight: 800; padding-top: 4px; } .zt tr.sum td.t { color: var(--ink); }
+.zt-say { margin: 4px 0 0; font-size: 11px; font-weight: 700; } .zt-say.u { color: #ff8a70; } .zt-say.t { color: var(--muted); }
+.bc-l { display: grid; gap: 4px; } .bc { display: grid; grid-template-columns: 28px minmax(0,1fr) 18px; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 7px; background: rgba(148,163,184,.07); font-size: 12px; }
+.bc em { font-style: normal; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; } .bc .x { display: flex; align-items: center; gap: 6px; min-width: 0; } .bc .x i { display: block; height: 7px; border-radius: 4px; flex: 0 1 auto; max-width: calc(100% - 34px); }
+.bc.u .x i { background: #e5533d; } .bc.t .x i { background: #8b98ab; } .bc .x b { font-size: 11.5px; font-variant-numeric: tabular-nums; } .bc.u .x b { color: #ff8a70; } .bc.t .x b { color: var(--muted); }
+.bc .r { text-align: center; font-size: 12px; line-height: 1; } .bc .r .no { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(148,163,184,.4); } .bc.g.u { background: rgba(229,83,61,.14); } .bc.g.t { background: rgba(148,163,184,.16); }
+.bc-f { margin: 5px 0 0; font-size: 11px; color: var(--muted); } .bc-f .u { color: #ff8a70; font-weight: 700; } .bc-none { margin: 6px 0; font-size: 12px; color: var(--muted); }
+.ftc { display: grid; gap: 7px; font-size: 12.5px; } .ftc .r1 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .ftc .r1 > b { font-size: 22px; font-weight: 900; } .ftc.w .r1 > b { color: #3bd38a; } .ftc.l .r1 > b { color: #ff7a5c; }
+.ftc .r1 span { color: var(--muted); font-size: 12px; } .ftc .r1 span b { font-size: 13px; color: var(--ink); } .ftc .r1 span b.up { color: #3bd38a; } .ftc .r1 span b.dn { color: #ff7a5c; }
+.ftc .k { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; } .ftc .k span { background: rgba(148,163,184,.1); border-radius: 7px; padding: 5px 7px; display: grid; min-width: 0; } .ftc .k small { color: var(--muted); font-size: 10.5px; } .ftc .k em { font-style: normal; font-weight: 800; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ftc .k span.g em { color: #3bd38a; } .ftc .k span.r em { color: #ff7a5c; } .ftc .k span.w em { color: #f0c050; }
+.ftc-gs { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 6px; } .ftc-gs small { color: var(--muted); font-size: 10.5px; } .ftc-g { display: flex; gap: 6px; align-items: baseline; font-size: 12px; min-width: 0; } .ftc-g i { font-style: normal; } .ftc-g span { color: var(--muted); white-space: nowrap; } .ftc-g.t b { color: var(--muted); }
+.ftc .bt { display: flex; gap: 6px; } .ftc .bt button { flex: 1; border: 1px solid var(--line); background: rgba(148,163,184,.12); color: inherit; border-radius: 7px; padding: 6px; font-weight: 700; font-size: 12px; cursor: pointer; } .ftc .bt button.p { background: #e5533d; border-color: #e5533d; color: #fff; }
+.ac-l { display: grid; gap: 5px; margin-bottom: 6px; } .ac-r { display: grid; grid-template-columns: minmax(0,1fr) 36px minmax(0,1fr) 124px; gap: 8px; align-items: center; font-size: 12px; }
+.ac-r b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ac-r em { font-style: normal; color: var(--muted); font-size: 11px; } .ac-b { height: 6px; border-radius: 3px; background: rgba(148,163,184,.2); overflow: hidden; } .ac-b i { display: block; height: 100%; background: #3bb273; }
+.ac-r.warn .ac-b i { background: #e0a422; } .ac-r.bad .ac-b i { background: #e5533d; } .ac-v { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; } .ac-r.warn .ac-v { color: #f0c050; } .ac-r.bad .ac-v { color: #ff8a70; } .ac-r.ok .ac-v { color: var(--muted); }
+.sc-tags em.f-old { background: rgba(148, 163, 184, .2); color: var(--ink); } html[data-theme="light"] .sc-tags em.f-old { color: #334155; }
+/* 12-04 구조 점검: 영입 보드에 관찰 중만 있을 때 빈 세 칸을 오른쪽 좁은 줄로 접는다 */
+.wr-bd .wr-cols.lone{grid-template-columns:minmax(0,1fr) 138px;grid-auto-rows:min-content;align-items:start;flex:none}
+.wr-bd .wr-cols.lone .st-watch{grid-row:span 3}
+.wr-bd .wr-cols.lone .st-watch .wr-tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px}
+.wr-grid.bd-lone{grid-template-columns:1fr}
+.wr-grid.bd-lone .wr-needs{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.wr-bd .wr-cols.lone .wr-col.emp{padding:6px 8px}
+.wr-bd .wr-cols.lone .wr-col.emp h4{margin:0}
+.wr-bd .wr-cols.lone .wr-col.emp .wr-empty{display:none}
+/* 12-04 구조 점검: 부상자 명단은 표 위로, 넓은 화면에서 숫자 3칸은 짧게, 부상 줄은 두 줄씩 */
+.in-c .in-kpis{grid-template-columns:repeat(3,minmax(92px,160px))}
+.in-c .in-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));column-gap:22px}
+.in-c .in-rows .in-inj:nth-child(2){border-top:0}
+#view-squad.view.on > .card.in-c.in-c.in-c{order:1}
+@media (min-width:1280px){
+#view-squad .card.in-c{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;align-items:start}
+#view-squad .card.in-c > h3,#view-squad .card.in-c > .in-fold,#view-squad .card.in-c > .in-note{grid-column:1/-1}
+#view-squad .card.in-c > .in-kpis{margin:0;grid-template-columns:repeat(3,minmax(92px,130px))}
+#view-squad .card.in-c .in-rows .in-inj{border-top:0;padding-top:2px}
+}
+/* 12-04 구조 점검: 컵 대회 3개는 1100px 넘으면 한 줄에 셋 (둘+하나로 떨어지면 반쪽이 비었다) */
+@media (min-width:1101px) and (max-width:1300px){.cupgrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cg-rows > div > span:first-child{white-space:nowrap}
+@media (max-width:1500px){.cg-g{grid-template-columns:minmax(0,max-content) minmax(0,1fr) auto;gap:6px}.cg-stage{max-width:84px}}
+/* 12-04 구조 점검: 이번 시즌 업적 분류 10칸이 좁은 왼쪽 단에서 너무 길었다 → 줄 목록으로 */
+.ach-sum .cats{gap:0}
+.ach-sum .cat{background:none;border-radius:0;padding:6px 2px;border-bottom:1px solid var(--hair)}
+.ach-sum .cat:last-child{border-bottom:0}
+.ach-sum .cat div{margin-bottom:4px}
+.ach-sum .cat span,.ach-sum .cat b{font-size:12.5px}
+/* 12-04 구조 점검: 훈련 — 훈련 효과 · AI 코치를 왼쪽 빈자리(나이별 규칙 옆)로, 유망주 표는 그 아래 */
+@media (min-width:1500px){
+#view-training.view.on > .trn-plan{grid-row:3 / span 5}
+#view-training.view.on > .yg-box{grid-column:1;grid-row:6}
+#view-training.view.on > .trn-ai{grid-column:1;grid-row:7}
+#view-training.view.on > .card:nth-child(6){grid-row:8}
+}
+/* 12-05 구조 점검: '이대로 끝나면' 바로 아래 실험 전술 칸과 붙지 않게 */
+.mtc-c-stats > .mtc-slot { margin-top: 12px; }
+/* 12-05 구조 점검: 시즌 전망 '최종 승점 예측' 띠 — 칸 폭대로 늘어나 글씨가 1.6배로 커지던 것 → 최대 520px, 글씨 고정 */
+.mlb-gsv { display: block; width: 100%; max-width: 520px; height: auto; margin-top: 4px; }
+.mlb-gsv text { font-size: 11px; fill: var(--muted); }

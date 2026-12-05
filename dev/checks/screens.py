@@ -171,11 +171,16 @@ def run_profile(args):
             pg.evaluate("document.querySelectorAll('.tw-ov,.diag-ov').forEach(x=>x.remove())")
         opened = set()
         views = pg.evaluate("[...document.querySelectorAll('#subs .sub[data-view]')].map(x=>x.getAttribute('data-view'))")
+        # 야고비 6 방 탭에만 있는 화면 (옛 메뉴에 버튼이 없음): YG.navGo 로 연다
+        V6ONLY = [x for x in pg.evaluate("['rival'].filter(v=>document.getElementById('view-'+v))") if x not in views]
+        views = views + V6ONLY
         if opts['views']: views = [v for v in views if v in opts['views']]
         TABSEL = "#view-%s .seg button, #view-%s .ytabs button, #view-%s .cd-tabs button, #view-%s [data-tab]"
         for v in views:
             esc()
-            pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v); pg.wait_for_timeout(500); closeall()
+            if v in V6ONLY: pg.evaluate("v=>window.YG.navGo(v)", v)
+            else: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v)
+            pg.wait_for_timeout(500); closeall()
             pg.evaluate("document.querySelector('#main') && (document.querySelector('#main').scrollTop=0)")
             scan(v, True)
             # 이 화면에 있는 팝업 여는 버튼(data-…open)을 종류마다 하나씩 눌러 본다
