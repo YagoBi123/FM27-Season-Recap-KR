@@ -64,16 +64,20 @@
   function hidden(key) { if (String(key).indexOf('@') > 0) return false; var b = old(key); return !!(b && b.classList.contains('mn-hide')); }
   function label(t) { if (t[0].indexOf('@') > 0) return t[1]; var b = old(t[0]), sp = b && b.querySelector('span'), on0 = b && b.getAttribute('data-oname'); return sp && on0 && sp.textContent.trim() && sp.textContent.trim() !== on0 ? sp.textContent.trim() : t[1]; }
   function pinsHtml() {
-    var p = []; try { p = JSON.parse(localStorage.getItem('yagobi.pins') || '[]') || []; } catch (e) { }
+    var p = pinGet();
     var h = p.filter(function (v) { return has(v) && !hidden(v); }).map(function (v) { var r = roomOf(v), t = r && flat(r).filter(function (x) { return x[0] === v; })[0]; return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + (r ? ' <small>' + esc(r.n) + '</small>' : '') + '</button>'; }).join('');
     // jump-v1 (6.0.x, jacob 12-06 "1번은 넣을까"): ★ 바로가기 = screens pinned with the tab row's ☆ + 🕘 players / matches opened lately (this save only)
     var rc = recGet().slice(0, 4).map(function (x) { return x.t === 'p' ? '<button type="button" class="v6pin v6rc" data-v6rp="' + esc(x.k) + '" title="선수 창 다시 열기">👤 ' + esc(x.l || x.k) + '</button>' : '<button type="button" class="v6pin v6rc" data-v6rm="' + esc(x.k) + '" title="경기 리포트 다시 열기">🗂 ' + esc(x.l || '') + '</button>'; }).join('');
     return h || rc ? '<p class="v6pins-h">★ 바로가기</p>' + h + (rc ? '<p class="v6pins-h v6rch">🕘 최근 본</p>' + rc : '') : '';
   }
   function recKey() { var d = S.data || {}; return 'yagobi.recent.' + (d.career || d.club || ''); }
-  function recGet() { try { var a = JSON.parse(localStorage.getItem(recKey()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-  function recAdd(x) { if (!x || !x.k) return; var a = recGet().filter(function (y) { return !(y.t === x.t && y.k === x.k); }); a.unshift(x); try { localStorage.setItem(recKey(), JSON.stringify(a.slice(0, 8))); } catch (e) { } }
-  function pinGet() { try { var p = JSON.parse(localStorage.getItem('yagobi.pins') || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; } }
+  // draw() runs on every live tick in a match: the two lists are read from storage at most every 5 s (writes here update the copy at once)
+  var JC = {};
+  function jGet(k) { var c = JC[k], now = Date.now(); if (c && now - c.at < 5000) return c.v; var a = []; try { a = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { } if (!Array.isArray(a)) a = []; JC[k] = { v: a, at: now }; return a; }
+  function jSet(k, a) { JC[k] = { v: a, at: Date.now() }; try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) { } }
+  function recGet() { return jGet(recKey()); }
+  function recAdd(x) { if (!x || !x.k) return; var a = recGet().filter(function (y) { return !(y.t === x.t && y.k === x.k); }); a.unshift(x); jSet(recKey(), a.slice(0, 8)); }
+  function pinGet() { return jGet('yagobi.pins'); }
   function recMatch(id) {
     var L = (S.mcS && S.mcS.list) || [], r = L.filter(function (x) { return x.id === id; })[0], d = S.data || {}; if (!r) return null;
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, opp = mh ? r.away : r.home, us = mh ? r.hs : r['as'], th = mh ? r['as'] : r.hs;
@@ -395,7 +399,7 @@
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); try { Y.navGo(S.view || 'now'); } catch (er) { } } return; }
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
     if (!on()) return;
-    var pn = t.closest('[data-v6pin]'); if (pn) { var pk = pn.getAttribute('data-v6pin'), pl = pinGet(), pi = pl.indexOf(pk); if (pi >= 0) pl.splice(pi, 1); else pl.push(pk); try { localStorage.setItem('yagobi.pins', JSON.stringify(pl.slice(-8))); } catch (er) { } draw(); return; }
+    var pn = t.closest('[data-v6pin]'); if (pn) { var pk = pn.getAttribute('data-v6pin'), pl = pinGet().slice(), pi = pl.indexOf(pk); if (pi >= 0) pl.splice(pi, 1); else pl.push(pk); jSet('yagobi.pins', pl.slice(-8)); draw(); return; }
     var rp = t.closest('[data-v6rp]'); if (rp) { try { Y.openPlayer(rp.getAttribute('data-v6rp')); } catch (er) { } return; }
     var rm = t.closest('[data-v6rm]'); if (rm) { S.mcSel = rm.getAttribute('data-v6rm'); go('matches'); return; }
     try {   // 🕘 최근 본: a squad player's card, a match report
