@@ -140,6 +140,7 @@ jobs:
           Check 'auto fail: old mod DLL back' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'OLD stand-in')
           Check 'auto fail: old files kept' ((Test-Path (Join-Path $plug 'old-marker.txt')) -and (Test-Path (Join-Path $app 'old-marker.txt')))
           Check 'auto fail: last.txt rolledback, fails=1' (((Get-Content $last) -contains 'result=rolledback') -and ((Get-Content $last) -contains 'fails=1'))
+          Check 'auto fail: history says 되돌림' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '되돌림')
           Check 'auto fail: copy cleaned up' (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Yagobi/update/rollback')))
           # (c) the update itself
           $c = Auto @()
