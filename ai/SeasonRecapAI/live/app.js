@@ -14513,7 +14513,7 @@
         if (!G.logged[id]) { G.logged[id] = 1; spoilLog('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
         // legends QA 12-03: once let out, a goal stays out. FM's replay plays the slices again from before the goal, so the
         // playback slice went back and the goal was taken away again (the 비서 called it '골 취소', the GOAL pop-up came twice).
-        var hold = !(G.out || (G.out = {}))[id] && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1);
+        var hold = !(G.out || (G.out = {}))[id] && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1) && !(im != null && min != null && min >= im + 2);   // spoil-clk-v1 (브라이튼 첼시전 문자중계: 23' 골, FM 시계 25:23인데 재생 slice가 8칸 뒤라 다음 읽기까지 15초 더 묶임): FM's clock two minutes past the goal lets it out
         if (!hold) { if (!G.out[id]) { G.out[id] = 1; spoilLog('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's'); } return true; }
         held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
         if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
