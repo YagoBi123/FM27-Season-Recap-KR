@@ -290,6 +290,7 @@
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
       try { tidyData(d); } catch (e) { }
+      try { careerDeals(d); } catch (e) { diagNote('cdeals ' + e); }   // tw-start-v2: deals FM lists from before this career began are not ours
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
@@ -8313,6 +8314,16 @@
   // with the same manager came in as the same d.career as the Birmingham one: '과거 세이브', the wallet, 영입 보드, 단장 메모 and the
   // 이적시장 결산 all mixed). The career that already holds records keeps its id; a save of ANOTHER club on its first 60 days (a new game,
   // not a manager who moved mid-career) gets its own id '<career>#<club>', remembered in 'yagobi.csplit'. Nothing is moved or deleted.
+  // tw-start-v2 (PC 12-05 v5.25.4 브라이튼: 이적 현황 '우리 거래' still said 영입 5 · 방출 11 on day one): drop the club's moves dated
+  // before the career began from d.market once, so every card (folder line, 이적 목록, 성적표, 결산, 업적) counts the same; totals are re-added.
+  function careerDeals(d) {
+    var cs = careerStartYmd(d), m = d.market; if (!cs || !m) return;
+    var keep = function (t) { return !(t && t.date && String(t.date).slice(0, 10) < cs); }, ins = m.arrivals || [], outs = m.departures || [];
+    var i2 = ins.filter(keep), o2 = outs.filter(keep); if (i2.length === ins.length && o2.length === outs.length) return;
+    var sum = function (L) { return L.reduce(function (t, x) { return t + (x && !x.loan && +x.amount > 0 ? +x.amount : 0); }, 0); }, pa = sum(i2), re = sum(o2);
+    m.arrivals = i2; m.departures = o2; m.netRaw = pa - re;
+    m.paid = m.arrivalsTotal = moneyRaw(d, pa); m.received = m.departuresTotal = moneyRaw(d, re); m.net = moneyRaw(d, pa - re);
+  }
   function careerSplit(d) {
     if (!d || !d.career || !d.club) return; var raw = String(d.career), club = String(d.club), S = loadJson('yagobi.csplit', {}) || {}, e = S[raw];
     if (e && e.split && e.split[club]) { d.career = raw + '#' + club; return; }
@@ -17657,6 +17668,9 @@
   // training (team average, the month's 훈련왕, rising and falling players), the individual-training changes, and
   // the academy's report. Off in 비서 설정 → 월간 보고.
   function monthPopOn() { var c = loadJson('yagobi.coach', {}) || {}; return c.monthly !== false; }
+  // mon-jump-v1 (PC 12-05 v5.25.4: Birmingham at 2027-08 opened '2026년 7월 정리', the other career's month): only the month that just
+  // ended gets a report; a jump (save swap, another career, months with 야고비 closed) is written down silently.
+  function monthPrev(m) { var y = +m.slice(0, 4), n = +m.slice(5, 7) - 1; if (n < 1) { n = 12; y--; } return y + '-' + ('0' + n).slice(-2); }
   function monthTick(d) {
     if (!d.gameDate || d.phase === 'review') return;
     var m = String(d.gameDate).slice(0, 7), k = careerKey(d, 'monthpop'), seen = loadJson(k, null);
@@ -17666,7 +17680,7 @@
     // closes it. A page reload (F5, Yagobi restart) or anything else that drops the popup brings it back on the next update.
     var last;
     if (seen.m === m) { if (!seen.pend || state.monWait || document.querySelector('.mon-ov')) return; last = seen.pend; if (done.indexOf(last) >= 0) { saveJson(k, { m: m, done: done }); return; } }
-    else { last = seen.m; if (!monthPopOn() || m < last || done.indexOf(last) >= 0) { saveJson(k, { m: m, done: done }); return; } saveJson(k, { m: m, pend: last, done: done }); }
+    else { last = seen.m; if (!monthPopOn() || m < last || monthPrev(m) !== last || done.indexOf(last) >= 0) { saveJson(k, { m: m, done: done }); return; } saveJson(k, { m: m, pend: last, done: done }); }
     if (!monthPopOn()) return;
     state.monWait = true;
     // Wait until other popups (match result, card pack, achievements, patch notes, live match) are gone, up to ~10 min.

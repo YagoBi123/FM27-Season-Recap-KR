@@ -406,6 +406,12 @@
     if (lsh != null && lsh < 14 && /보통|자주/.test(get('ip', '중거리 슛'))) set('ip', '중거리 슛', '줄이기', '중거리 평균 ' + lsh.toFixed(1) + ' · 상위 테스트 전술 대부분이 줄여요');
     if (/아주 빠르게/.test(get('ip', '템포'))) set('ip', '템포', '빠르게', '테스트: "아주 빠르게"는 "빠르게"보다 나은 점이 없었어요');
     if (/낮은 블록/.test(get('oop', '수비 형태')) && t.st !== 'block') set('oop', '수비 형태', '중간 블록', '테스트: 낮은 블록 + 재정비는 강등권 성적 · 중간 블록 + 보통 라인이 약팀에도 나아요');
+    /* meta-tip-v1: tested meta values go straight into the default when the squad can carry them (block style keeps its own shape) */
+    if (C0().meta && t.st !== 'block') {
+      if ((eng == null || eng >= 12) && /복귀|정비/.test(get('tr', '공 뺏겼을 때'))) set('tr', '공 뺏겼을 때', '역압박', '테스트: 상위 전술 대부분이 역압박' + (eng != null ? ' · 활동량·체력 평균 ' + eng.toFixed(1) + '이라 버텨요' : ''));
+      if (t.st !== 'wide' && (air == null || air < 14) && /높/.test(get('ip', '크로스'))) set('ip', '크로스', '낮은 크로스 · 컷백', '테스트: 낮은 크로스가 높은 크로스보다 xG가 높아요' + (air != null ? ' · 공격수 헤딩·점프 ' + air.toFixed(1) : ''));
+      if (!get('oop', '크로스 막기')) set('oop', '크로스 막기', '적극적으로', '테스트: 상위 전술 공통 · 측면 크로스 실점을 줄여요');
+    }
     return out;
   }
   // ── 비서 추천 2: player instructions for the man in each slot (at most two, from his strongest and weakest numbers) ──
@@ -513,10 +519,18 @@
   function modeOf(v) { return v >= 50 ? 'ip' : v <= -50 ? 'oop' : 'base'; }
   function lerpPos(b, i, o, v) { var to = v >= 0 ? i : o, k = Math.min(1, Math.abs(v) / 100); return [Math.round((b[0] + (to[0] - b[0]) * k) * 10) / 10, Math.round((b[1] + (to[1] - b[1]) * k) * 10) / 10]; }
   function arrowVars(v) { return '--ipo:' + (v > 0 ? Math.min(1, v / 60) : 0).toFixed(2) + ';--oopo:' + (v < 0 ? Math.min(1, -v / 60) : 0).toFixed(2); }
+  /* meta-tip-v1: one line that says where our instructions differ from the tested meta (and why that can be fine) */
+  var META_WANT = [['tr', '공 뺏겼을 때', /역압박/, '역압박'], ['ip', '템포', /^빠르게|약간 빠르게/, '빠르게'], ['ip', '중거리 슛', /줄이/, '줄이기'], ['ip', '크로스', /낮은/, '낮은 크로스'], ['oop', '태클', /적극/, '적극적으로'], ['oop', '수비 형태', /중간|높은/, '중간 블록'], ['oop', '크로스 막기', /적극/, '적극적으로']];
+  function metaDiff(ti) {
+    if (!C0().meta) return '';
+    var dif = [];
+    META_WANT.forEach(function (m) { var row = (ti[m[0]] || []).filter(function (x) { return x[0] === m[1]; })[0], v = row ? row[1] : '없음'; if (!m[2].test(v)) dif.push('<span>' + esc(m[1]) + ' <b>' + esc(v) + '</b> <small>메타 ' + esc(m[3]) + '</small></span>'); });
+    return '<p class="tl-mdiff" title="FM-Arena · metaFM 테스트 (27.1.x) 상위 전술과 비교. 우리 선수 능력치 때문에 일부러 다르게 둔 것일 수 있어요.">🔥 메타와 다른 점 ' + (dif.length ? dif.join('') : '<span>없음 · 테스트 상위 전술과 같은 지침이에요</span>') + '</p>';
+  }
   function tiCards(t, ti) {
     var H = [['ip', '공 있을 때', 'g'], ['tr', '전환', 'o'], ['oop', '공 없을 때', 'b']], n = 0;
     ['ip', 'tr', 'oop'].forEach(function (k) { ti[k].forEach(function (x) { if (x[2] != null || x[3]) n++; }); });
-    return '<div class="tl-ti">' + H.map(function (h) { return '<div class="tl-tic"><h4><i class="' + h[2] + '"></i>' + h[1] + (h[0] === 'ip' && n ? '<em class="tl-tin">💡 비서가 ' + n + '개 바꿨어요</em>' : '') + '</h4>' + ti[h[0]].map(function (x) { var ch = x[3]; return '<div class="' + (ch ? 'ch' : '') + '"' + (ch ? ' title="' + esc((x[2] ? '원래 ' + x[2] + ' → ' : '') + x[3]) + '"' : '') + '><span>' + esc(x[0]) + '</span><b>' + (ch ? '💡 ' : '') + esc(x[1]) + (metaHot(x[1]) ? ' <i class="tl-hot" title="사람들이 많이 쓰는 지침 (FM26·27 커뮤니티 저장 전술 기준)">🔥</i>' : '') + (ch && x[2] ? '<s>' + esc(x[2]) + '</s>' : '') + '</b>' + (ch ? '<small>' + esc(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
+    return metaDiff(ti) + '<div class="tl-ti">' + H.map(function (h) { return '<div class="tl-tic"><h4><i class="' + h[2] + '"></i>' + h[1] + (h[0] === 'ip' && n ? '<em class="tl-tin">💡 비서가 ' + n + '개 바꿨어요</em>' : '') + '</h4>' + ti[h[0]].map(function (x) { var ch = x[3]; return '<div class="' + (ch ? 'ch' : '') + '"' + (ch ? ' title="' + esc((x[2] ? '원래 ' + x[2] + ' → ' : '') + x[3]) + '"' : '') + '><span>' + esc(x[0]) + '</span><b>' + (ch ? '💡 ' : '') + esc(x[1]) + (metaHot(x[1]) ? ' <i class="tl-hot" title="사람들이 많이 쓰는 지침 (FM26·27 커뮤니티 저장 전술 기준)">🔥</i>' : '') + (ch && x[2] ? '<s>' + esc(x[2]) + '</s>' : '') + '</b>' + (ch ? '<small>' + esc(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
   }
   // 🎭 역할 추천: which FM27 role suits a player by his visible attributes — for his slot in this tactic, and across his positions.
   function rolesFor(pl, kind, ph) {
@@ -1339,7 +1353,7 @@
       '.tl-nm{font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.tl-nm i{font-style:normal;font-size:11px;padding:0 4px;border-radius:5px;background:rgba(0,0,0,.45);margin-left:2px}.tl-nm i.no{color:#ffb4a8}',
       '.tl-ip,.tl-oop{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl-ip{font-size:11.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}.tl-oop{font-size:10.5px;color:#d8e1ec;background:rgba(10,16,24,.62);border-radius:6px;padding:0 6px}',
       '.tl-key{position:absolute;left:8px;top:6px;font-size:10.5px;color:#d8e1ec;background:rgba(10,16,24,.6);border-radius:6px;padding:1px 7px}',
-      '.tl-ti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tl-tic{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-tic h4{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:6px}.tl-tic h4 i{width:8px;height:8px;border-radius:50%}.tl-tic h4 i.g{background:#3fbf7f}.tl-tic h4 i.o{background:#f0b23c}.tl-tic h4 i.b{background:#5b9cf0}',
+      '.tl-mdiff{margin:0 0 8px;font-size:12px;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.tl-mdiff span{font-weight:600;color:var(--muted)}.tl-mdiff span b{color:var(--text)}.tl-mdiff small{color:var(--warn);font-size:11px}' + '.tl-ti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tl-tic{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tl-tic h4{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:6px}.tl-tic h4 i{width:8px;height:8px;border-radius:50%}.tl-tic h4 i.g{background:#3fbf7f}.tl-tic h4 i.o{background:#f0b23c}.tl-tic h4 i.b{background:#5b9cf0}',
       '.tl-tic div{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-top:1px solid var(--hair)}.tl-tic div span{color:var(--muted)}.tl-tic div b{text-align:right}',
       '.tl-chat{display:grid;gap:8px}.tl-chat-h{display:flex;align-items:center;gap:10px}.tl-chat-h b{display:block;font-size:15px}.tl-chat-h small{color:var(--muted);font-size:12px}',
       '.tl-msgs{display:grid;gap:7px;max-height:340px;overflow:auto;overscroll-behavior:contain;padding-right:2px}.tl-msg.old{opacity:.62}.tl-old{justify-self:center;border:1px dashed var(--line);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:3px 12px;cursor:pointer}.tl-el{font-weight:600;color:var(--muted);font-size:12px}.tl-cancel{margin-left:6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12px;padding:1px 8px;cursor:pointer}.tl-msg{display:flex;gap:7px;align-items:flex-start}.tl-msg p{margin:0;padding:7px 11px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.55}.tl-msg.me{justify-content:flex-end}.tl-msg.me p{background:rgba(var(--acc-rgb),.18)}.tl-msg .co-av{flex:none;width:28px;height:28px}',
