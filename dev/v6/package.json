@@ -1,1 +1,10 @@
-{ "name": "yagobi-v6-tools", "private": true, "description": "야고비 6 나누기 도구 (dev only, not shipped)", "dependencies": { "acorn": "8.19.0", "acorn-walk": "8.3.5" } }
+{
+  "name": "yagobi-v6-tools",
+  "private": true,
+  "description": "야고비 6 나누기 도구 (dev only, not shipped)",
+  "dependencies": {
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
+    "postcss": "8.5.34"
+  }
+}
