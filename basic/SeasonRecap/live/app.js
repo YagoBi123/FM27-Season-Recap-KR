@@ -3135,7 +3135,7 @@
         + tog('data-nslab="scf"', labOn('scf'), '🧑‍💼', '비서 추천 조건을 FM 선수 검색에 넣기' + '<i class="yg-lab">🧪 실험</i>', 'AI 영입 추천의 검색 조건을 FM 검색 화면에 자동으로 넣어요 · 기본 꺼짐 · 응답이 없으면 8초 뒤 멈추고 안내로 돌아가요', ' st-labw')
         + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw') + '</div>'
         + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>')
-      + sec('about', 'ℹ️', '정보 · 도구', '패치 노트 · 백업 · 문제 진단 · 안내',
+      + sec('about', 'ℹ️', '정보 · 도구', '패치 노트 · 백업 · 오류 신고 · 문제 진단',
         '<div class="st-grid">' + link('data-nswn="1"', '📋', '패치 노트', '지난번 본 뒤 바뀐 것 · 전체 기록') + link('data-stbackup="1"', '💾', '기록 백업 · 다른 PC로', '카드 · 기록실 · 업적 · 설정을 파일 하나로') + link('data-nsrpt="1"', '🐞', '오류 신고', '기록 파일 만들고 GitHub 신고 양식 열기') + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · 오버레이 · 연결 상태 점검') + link('data-nsdel="1"', '🗑️', '야고비 삭제', '프로그램 · 모드 지우기 (세이브는 그대로)') + '</div>' + YG_DISCLAIMER);
     var ov = el('<div class="tw-ov ns-ov st-ov"><div class="tw-box ns-box st-box" role="dialog" aria-label="설정"><div class="st-hd"><span class="cb-kicker">⚙️ 설정</span><h2>설정</h2>'
       + '<label class="st-q"><i>🔎</i><input type="search" placeholder="설정 찾기 · 자막, 알림, 테마, AI…" autocomplete="off"></label>'

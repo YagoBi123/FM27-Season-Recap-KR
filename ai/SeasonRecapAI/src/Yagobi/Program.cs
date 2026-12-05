@@ -18,6 +18,9 @@ namespace Yagobi
         [STAThread]
         private static void Main(string[] args)
         {
+            // rpt-v1: "--make-report <answer file>" makes the 오류 신고 zip and ends, without a window (the installer CI checks
+            // what goes in and that the user name, e-mails and keys are hidden).
+            if (args.Length >= 2 && args[0] == "--make-report") { BugReport.Cli(args[1]); return; }
             // Started by the game (older mod versions did that, and Steam passes SteamAppId to everything the
             // game starts): Steam would count this window as part of FM27 and keep the game "running" after
             // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.

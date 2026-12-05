@@ -46,7 +46,7 @@
       + (mk ? '<ol class="fb-how"><li>📦 기록 파일을 <b>문서 › 야고비 오류 신고</b>에 만들어요</li><li>📂 그 폴더와 🐙 GitHub 신고 양식이 같이 열려요</li><li>🖱️ 파일을 양식 맨 아래 칸에 끌어다 놓고 <b>Create</b>를 누르면 끝</li></ol>' : '')
       + '<label class="fb-opt"><input type="checkbox" id="fbShot"' + (hostShot() ? ' checked' : ' disabled') + '> 📸 지금 화면 캡처 넣기' + (hostShot() ? '' : ' <em>(야고비 프로그램에서만)</em>') + '</label>'
       + '<button type="button" class="fb-send" id="fbSend">' + (mk ? '📨 신고 파일 만들고 GitHub 열기' : '📨 보내기') + ' <kbd>Ctrl+Enter</kbd></button>'
-      + '<p class="fb-note">🔒 세이브 · 계정 · AI 키는 넣지 않고, PC 사용자 이름 · PC 이름 · 이메일은 가려요. 화면 캡처는 야고비 창만 찍어요.' + (mk ? ' FM이 튕겼다면 충돌 기록도 같이 담겨요. 저절로 보내지는 건 없어요.' : '') + '</p>';
+      + '<p class="fb-note">🔒 세이브 · 계정 · AI 키는 안 넣고, 사용자 이름 · PC 이름 · 이메일은 가려요. 캡처는 야고비 창만.' + (mk ? ' 저절로 보내지는 건 없어요.' : '') + '</p>';
     document.body.appendChild(p); F.pop = p; place();
     p.querySelector('.fb-x').onclick = close;
     p.querySelector('.fb-kinds').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; F.kind = b.getAttribute('data-k'); [].forEach.call(this.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); };

@@ -107,6 +107,13 @@ namespace Yagobi
             return r;
         }
 
+        /// <summary>For the installer CI: makes a zip as the 오류 신고 button would and writes what happened to <paramref name="answer"/>.</summary>
+        public static void Cli(string answer)
+        {
+            var r = Make("bug", "CI 시험: 경기 끝나고 결과 카드가 안 떠요", "[Yagobi 화면 정보]\n시험 " + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\AppData\\Local\\Yagobi", "대시보드", new byte[] { 137, 80, 78, 71 }, "app");
+            try { File.WriteAllText(answer, "ok=" + r.Ok + "\nfile=" + r.File + "\ncount=" + r.Count + "\nshot=" + r.Shot + "\ndump=" + r.Dump + "\nissue=" + r.Issue + "\nwhy=" + r.Why + "\n", new UTF8Encoding(false)); } catch (Exception) { }
+        }
+
         /// <summary>Shows the zip selected in Explorer.</summary>
         public static void Reveal(string file)
         {
