@@ -826,6 +826,28 @@ namespace Yagobi
             try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yStallHint)yStallHint(" + ((int)secs).ToString(CultureInfo.InvariantCulture) + ",['" + string.Join("','", Array.ConvertAll(names, Js)) + "']);"); } catch (Exception) { }
         }
         // 설정 > 문제 진단: overlay and focus-stealing programs running now, the ones seen taking the focus, and how the switch went.
+        /// <summary>zip-del-btn-v1 (12-05 FM코리아 "누르는 버튼없고 수작업"): a ZIP install has no 설치·관리 program, so the
+        /// delete button runs uninstall.ps1 (the one install.ps1 put next to Yagobi.exe, else the copy built into Yagobi.exe)
+        /// in a window that shows the choice and asks once more (y). Same targets as 설치·관리's 제거.</summary>
+        private static bool StartZipUninstall(bool all)
+        {
+            try
+            {
+                string script = System.IO.Path.Combine(AppContext.BaseDirectory, "uninstall.ps1");
+                string temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yagobi-uninstall.ps1");
+                using (var res = typeof(Program).Assembly.GetManifestResourceStream("uninstall.ps1"))
+                {
+                    if (res != null) { using (var file = System.IO.File.Create(temp)) res.CopyTo(file); script = temp; }
+                    else if (System.IO.File.Exists(script)) { System.IO.File.Copy(script, temp, true); script = temp; }
+                    else return false;
+                }
+                string args = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" " + (all ? "-All" : "-Keep");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", args) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetTempPath() });
+                YLog.Write("야고비 삭제 (zip 설치): 삭제 창을 열고 야고비를 닫음" + (all ? " (싹 다)" : " (기록 남기고)"));
+                return true;
+            }
+            catch (Exception error) { YLog.Write("[오류] zip 삭제 창 열기 실패: " + error.Message); return false; }
+        }
         /// <summary>v5.20.1 (jacob "프로그램으로도 쉽게 삭제"): 설정 → 🗑️ 야고비 삭제 opens the 설치·관리 program's 제거 screen
         /// (it removes Yagobi, the mod and the shortcuts; saves and BepInEx stay), then Yagobi closes so its files are free.</summary>
         private void StartUninstall(bool all)
@@ -840,6 +862,7 @@ namespace Yagobi
                     reply = "ok";
                     YLog.Write("야고비 삭제: 설치·관리 제거 화면을 열고 야고비를 닫음" + (all ? " (기록까지 모두)" : " (프로그램만)"));
                 }
+                else if (StartZipUninstall(all)) reply = "ok";
                 else YLog.Write("야고비 삭제: 설치·관리 프로그램이 없어 직접 지우는 방법을 안내");
             }
             catch (Exception error) { reply = "fail"; YLog.Write("[오류] 야고비 삭제 화면 열기 실패: " + error.Message); }
@@ -1343,7 +1366,7 @@ namespace Yagobi
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
                 else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
-                else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 기록까지 모두 지우기 (picked on the 제거 screen, which asks again)
+                else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 싹 다 지우기 (picked on the 제거 screen, which asks again)
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
                 else if (message == "hotkeys:get") ReportHotKeys();
@@ -1881,8 +1904,8 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small></div>
 <button class=dl id=dlt>🗑️ 야고비 삭제</button>
 <div class=d id=d><b>야고비를 지울까요?</b> FM27 게임과 세이브는 그대로예요.
-<div class=ua><button id=d1>🗑️ 프로그램만 지우기</button><button id=d2>🧹 기록까지 모두 지우기</button></div>
-<small id=dn>프로그램만: 기록 · Y코인 · 카드 · 아카이브 · 설정은 남아서 다시 설치하면 이어져요.<br>기록까지 모두: 야고비가 만든 모든 것을 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
+<div class=ua><button id=d1>📦 기록 남기고 지우기</button><button id=d2>🧹 싹 다 지우기</button></div>
+<small id=dn>기록 남기고: 기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요. 다시 설치하면 이어져요.<br>싹 다: 야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
 <script>
 function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
 if(window.__yagobiFrameless)document.getElementById('tb').style.display='flex';
