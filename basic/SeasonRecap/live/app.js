@@ -2213,14 +2213,15 @@
   // missed). Before, that dropped the whole shape to a plain 4-3-3 with eleven "?" spots. Now the players we have keep their
   // spots and the missing ones come back as empty spots from the shape this formation had when it last had eleven.
   function lineupSlots(d) {
-    var L = d.lineup || []; if (L.length === 11) return L.map(function (x) { return { line: x.line, pos: x.pos, index: x.index, name: x.name, id: x.id }; });
+    var L = d.lineup || []; if (L.length === 11) return L.map(function (x) { return { line: x.line, pos: x.pos, raw: x.raw, index: x.index, name: x.name, id: x.id }; });
     if (L.length < 7) return null;
-    var out = L.map(function (x, i) { return { line: x.line, pos: x.pos, index: x.index != null ? x.index : i, name: x.name, id: x.id }; });
+    var sd = sidesOf(L), out = L.map(function (x, i) { return { line: x.line, pos: x.pos, raw: x.raw, side: sd[i], index: x.index, name: x.name, id: x.id }; });
     var f = null; try { f = loadJson(formKey(d), { slots: {} }); } catch (e) { f = null; }
     var st = f && f.slots && d.formation && f.slots[d.formation];
     if (!st || st.length !== 11) return out;   // no saved eleven yet: draw the players we have in their real spots
-    var have = {}; out.forEach(function (o) { var k = posName(o.pos) + '|' + o.line; have[k] = (have[k] || 0) + 1; });
-    st.forEach(function (s) { var k = posName(s.pos) + '|' + s.line; if (have[k]) have[k]--; else out.push({ line: s.line, pos: posName(s.pos), side: s.side, index: out.length }); });
+    var have = {}, key = function (o) { return posName(o.pos) + '|' + o.line + '|' + (o.side || 0); };
+    out.forEach(function (o) { have[key(o)] = (have[key(o)] || 0) + 1; });
+    st.forEach(function (s) { if (have[key(s)]) have[key(s)]--; else out.push({ line: s.line, pos: posName(s.pos), side: s.side || 0, index: s.side || 0 }); });
     return out;
   }
   function bestXi(d, noPick) {
