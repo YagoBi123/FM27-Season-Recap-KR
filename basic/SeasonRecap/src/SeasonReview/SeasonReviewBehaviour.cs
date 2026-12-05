@@ -212,7 +212,7 @@ namespace SeasonReview
                 if (LiveServer.Running && LiveMatch.LastWanted && DateTime.UtcNow >= _nextLastRead && LiveHub.ClientActive && !LiveMatch.LiveNow)
                 {
                     _nextLastRead = DateTime.UtcNow.AddSeconds(5);
-                    if (LiveMatch.LastWaiting != _lastTried) { _lastTried = LiveMatch.LastWaiting; _lastTries = 0; }
+                    if (LiveMatch.LastWaiting != _lastTried) { _lastTried = LiveMatch.LastWaiting; _lastTries = 0; _lastCancels = 0; }
                     if (_lastTries >= 6) LiveMatch.LastWanted = false;
                     else if (TryLastFixture()) { _lastTries++; return; }
                 }
@@ -346,6 +346,13 @@ namespace SeasonReview
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job == Job.LivePast) PastRecords.Cancelled();
+            // 5.24.6 (idle QA: records, packs and the diary a match late): a last-fixture retry cut short because the game got busy
+            // (the days after a match) used up a try without a word, so all 6 could go before FM was free. It no longer counts.
+            if (_job == Job.LastFixture && _lastTries > 0 && _lastCancels < 30)
+            {
+                _lastTries--; _lastCancels++; _nextLastRead = DateTime.UtcNow.AddSeconds(10);
+                if (_lastCancels == 1) Plugin.L.LogInfo("Yagobi last match retry: cut short by the game, tried again when it is free (" + _lastTried + ")");
+            }
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;
@@ -875,7 +882,7 @@ namespace SeasonReview
 
         private DateTime _nextLastRead;
         private string _lastTried;
-        private int _lastTries;
+        private int _lastTries, _lastCancels;
         private bool TryLastFixture()
         {
             try

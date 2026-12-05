@@ -761,6 +761,7 @@ body.mini .layout { display: block; }
 .tl-row .player b { display: block; font-size: 13.5px; } .tl-row .player em { display: flex; align-items: center; gap: 5px; font-style: normal; color: var(--muted); font-size: 12px; }
 .tl-row .logo { width: 16px; height: 16px; }
 .decide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.card.dc-card { align-self: start; }   /* cwarn-v1: as tall as its rows, not the column beside it */
 @media (max-width: 1100px) { .decide { grid-template-columns: 1fr; } }
 .dc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 9px 12px; border-radius: 9px; background: var(--soft); cursor: pointer; }
 .dc-row .player { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -4892,7 +4893,13 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 #e0312b; }
 .wr-g { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--acc); color: var(--on-acc); font-size: 15px; vertical-align: 2px; }
 .wr-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .wr-bar em { display: block; height: 100%; background: var(--acc); } .wr-bar.over em { background: var(--bad); }
 .wr-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 14px; }
-.wr-h { margin: 0 0 8px; font-size: 13.5px; } .wr-h small { font-weight: 500; color: var(--faint); font-size: 11.5px; }
+.wr-h { margin: 0 0 8px; font-size: 13.5px; }
+/* offers-v1: 들어온 제안 (bids for our players that FM waits on) */
+.wr-of { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); border-left: 4px solid #ff8a3d; }
+.wr-ofl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 4px 22px; }
+.wr-ofr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; }
+.wr-ofr strong { color: var(--ink); } .wr-ofr i { font-style: normal; color: var(--muted); font-size: 12px; } .wr-ofr small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; } .wr-ofr small:empty { display: none; }
+.wr-ofr button { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; } .wr-ofr button:hover { border-color: #ff8a3d; } .wr-h small { font-weight: 500; color: var(--faint); font-size: 11.5px; }
 .wr-needs { display: grid; gap: 8px; }
 .wr-need { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 8px 10px; border-radius: 10px; background: var(--soft); border-left: 4px solid var(--faint); }
 .wr-need.bad { border-left-color: var(--bad); } .wr-need.mid { border-left-color: var(--warn); } .wr-need.good { border-left-color: var(--ok); }
@@ -6011,6 +6018,10 @@ body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !importa
 .ypt-ball, .ypt-ballsh { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; z-index: 4; }
 .ypt-ball { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 40%, #d9dee6 70%, #9aa3b0 100%); box-shadow: 0 0 0 1.5px #10141a; }
 .ypt-ballsh { width: 12px; height: 7px; margin: -2px 0 0 -6px; border-radius: 50%; background: rgba(0,0,0,.55); z-index: 1; }
+/* big-fit-v1: on the big pitch the ball stands out on any grass skin and the names are readable */
+.ypt-stage .ypt-ball { width: 16px; height: 16px; margin: -8px 0 0 -8px; box-shadow: 0 0 0 2px #10141a, 0 0 10px 3px rgba(255,214,107,.85); }
+.ypt-stage .ypt-ballsh { width: 16px; height: 9px; margin: -2px 0 0 -8px; }
+.ypt-stage .ypt-dot .nm { font-size: 13px; font-weight: 700; padding: 1px 5px; background: rgba(0,0,0,.62); }
 .ypt-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 12px; background: rgba(0,0,0,.55); font-size: 14px; color: #dfe7f2; z-index: 6; }
 .ypt-msg[hidden] { display: none; }
 .ypt.still .ypt-dot { transition: none; }
@@ -9884,7 +9895,7 @@ html[data-theme="light"] .cr-mid b small.io.in { color: #15803d; } html[data-the
 /* 12-03 해상도 · 배율 점검 (dev/checks/screens.py): 1203~1707px 폭(150% 배율 노트북, 기본 창)에서 잘리던 곳 */
 /* 맨 위 줄: 좁은 화면에서는 덜 중요한 글자를 접어 구단 이름이 보이게 */
 .top .brand { min-width: 150px; }
-@media (max-width: 1500px) { .top #yfBtn kbd, .top #liveText small { display: none; } }
+@media (max-width: 1600px) { .top #yfBtn kbd, .top #liveText small { display: none; } } /* tidy ②: 1536 (1080p 125%) top bar overflowed 25px */
 @media (max-width: 1366px) { .top #verPill.ok, .top .verpill.wnbtn { display: none; } }
 /* 대시보드 다음 일정: 카드가 좁으면 두 줄 배치를 한 줄로 (상대 팀 이름이 "에." 처럼 잘리던 문제) */
 .card.nb-next { container-type: inline-size; container-name: nbnext; }
@@ -10555,3 +10566,22 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 .top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
 .top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
+
+.gmd-share { margin-left: 8px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; } .gmd-share:hover { border-color: rgba(var(--acc-rgb),.7); }
+/* qa522o-v1: other 비서 news as one line under the talk notice */
+.cc-t .cc-x { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line, #2a3446); font-size: 12px; color: var(--muted, #9aa6b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cc-t .cc-x:hover { color: var(--text, #e8eef7); }
+/* 5.24.6 (PC test 12-05: 은색 띠 위 이름이 잘 안 보임): the silver (Lv2) and gold (Lv3) name bands are darker in the
+   middle, so the white name reads (contrast 4.5+), with a soft shadow under the letters. */
+.ycard.lv2 .yc-plate { background: linear-gradient(90deg, transparent, rgba(51,65,85,.94) 14%, rgba(100,116,139,.94) 50%, rgba(51,65,85,.94) 86%, transparent); }
+.ycard.lv3 .yc-plate { background: linear-gradient(90deg, transparent, rgba(120,53,15,.92) 14%, rgba(180,83,9,.92) 50%, rgba(120,53,15,.92) 86%, transparent); }
+.ycard.lv2 .yc-plate .yc-name, .ycard.lv3 .yc-plate .yc-name, .ycard.lv2 .yc-plate .yc-kind, .ycard.lv3 .yc-plate .yc-kind { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* qa522w-v1: '바로 적용' on 비서 advice (FM touchline tweak) */
+.co-twr { margin-top: 6px; }
+.co-twk { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid #ff5d6c; background: transparent; color: #ff8a95; cursor: pointer; white-space: nowrap; }
+.co-twk:hover { background: rgba(255, 93, 108, .14); }
+.co-twk.on { background: #ff5d6c; color: #fff; }
+.co-twk.sm { margin-left: auto; padding: 1px 8px; font-size: 11px; flex: none; }
+.lvup-strip > b .lvup-why { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
+/* qa523d-v1: the 비서's half-time text stops at 5 lines in the scoreboard (no empty hero under the score) */
+.mtc-live .sbx-co .co-b > p.co-htp, .mtc-live.sbx-cofull .sbx-co .co-b > p.co-htp { box-sizing: border-box; height: auto; max-height: calc(7.5em + 16px); overflow-y: auto; scrollbar-width: thin; }

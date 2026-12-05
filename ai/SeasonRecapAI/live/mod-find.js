@@ -19,6 +19,8 @@
     if (!q) return 1;
     if (isCho(q)) { var c = it._c || (it._c = cho(t + (it.k ? ' ' + norm(it.k) : ''))); var ci = c.indexOf(q); return ci < 0 ? 0 : ci === 0 ? 60 : 40; }
     if (t === q || (it._k0 || (it._k0 = norm(String(it.k || '').split(' ')[0]))) === q) return 100;
+    // find-words-v1: 'xG (기대 득점)' is an exact hit for 'xg', above 'xG 허용'
+    if ((it._tp != null ? it._tp : (it._tp = norm(String(it.t || '').split(/\s*[(（]/)[0]))) === q) return 98;
     if (t.indexOf(q) === 0) return 90 - Math.min(20, t.length - q.length);
     var i = all.indexOf(q); if (i >= 0) return 70 - Math.min(30, i);
     // letters in order (perkins → "prk")
@@ -62,7 +64,9 @@
     return out;
   }
   function settings() {
-    return SETS.map(function (s) { return { g: '설정', icon: s[1], t: s[2], s: '⚙ 설정', k: '설정 ' + s[0], go: function () { Y.openSettings(s[0]); } }; });
+    // find-2d-v1 (PC 12-05: '2D 피치' found only shop skins): the 2D pitch switch itself, above the skins
+    return SETS.map(function (s) { return { g: '설정', icon: s[1], t: s[2], s: '⚙ 설정', k: '설정 ' + s[0], go: function () { Y.openSettings(s[0]); } }; })
+      .concat([{ g: '바로 하기', icon: '🟩', t: '2D 피치 켜기 · 끄기', s: '⚙ 설정 › 경기 중 성능', k: '2d 피치 2D 경기장 실시간 pitch 미니맵 켜기 끄기', go: function () { Y.openSettings('perf'); } }]);
   }
   function shopItems() {
     var S = Y.shop, cat = S && S.catalog ? S.catalog() : null, out = [];
@@ -102,7 +106,13 @@
       return first.concat(quick).concat(scr);
     }
     var res = [];
-    all.forEach(function (it) { var s = score(nq, it); if (s) res.push([s + (GB[it.g] || 0), it]); });
+    // find-words-v1 (PC 12-04 스토크: '뜻 xG' found nothing): with several words, every word must match on its own
+    var ws = String(q).trim().split(/\s+/).map(norm).filter(Boolean);
+    all.forEach(function (it) {
+      var s = score(nq, it);
+      if (!s && ws.length > 1) { s = 999; for (var w = 0; w < ws.length && s; w++) s = Math.min(s, score(ws[w], it)); if (s) s -= 5; }
+      if (s) res.push([s + (GB[it.g] || 0), it]);
+    });
     res.sort(function (a, b) { return b[0] - a[0]; });
     // keep the groups together in a fixed order, best groups first
     var out = [], per = {};

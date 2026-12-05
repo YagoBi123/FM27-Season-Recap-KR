@@ -238,6 +238,15 @@
     lset(ck(d, 'pins'), L); topPaint(true);
   }
 
+  // pick-close-v1 (idle QA 볼턴전: the picker stayed over 경기 중 · 시즌 전망, Esc and outside clicks did nothing): Esc, a click outside
+  // or another screen closes it.
+  try {
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var p = document.getElementById('yqPick'); if (p) { p.remove(); e.stopPropagation(); } }, true);
+    document.addEventListener('mousedown', function (e) { var p = document.getElementById('yqPick'), t = e.target; if (!p || p.contains(t) || (t.closest && t.closest('[data-yqpick]'))) return; p.remove(); }, true);
+    window.addEventListener('hashchange', function () { var p = document.getElementById('yqPick'); if (p) p.remove(); });
+    new MutationObserver(function () { var p = document.getElementById('yqPick'), v = document.getElementById('view-now'); if (p && v && !v.classList.contains('on')) p.remove(); }).observe(document.getElementById('view-now') || document.body, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) { }
+
   // ══ 🌙 오늘 한 판 ══════════════════════════════════════════
   var SS = { start: null, ranks: [], games: [], closeShown: false, fails: 0 };
   function wallet() { try { return Y.shop && Y.shop.wallet ? Y.shop.wallet() : null; } catch (e) { return null; } }

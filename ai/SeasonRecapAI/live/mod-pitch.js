@@ -169,6 +169,7 @@
     f.className = 'ypt-field';
     f.innerHTML = '<svg class="ypt-lines" viewBox="0 0 1050 680" preserveAspectRatio="none" aria-hidden="true">' + linesSvg() + '</svg>'
       + '<div class="ypt-dots"></div><div class="ypt-ballsh"></div><div class="ypt-ball"></div><div class="ypt-msg"></div>';
+    f.querySelector('.ypt-ball').style.display = f.querySelector('.ypt-ballsh').style.display = 'none';   // big-fit-v1: no ball in the corner before the first position
     return { field: f, dots: {}, box: f.querySelector('.ypt-dots'), ball: f.querySelector('.ypt-ball'), sh: f.querySelector('.ypt-ballsh'), msg: f.querySelector('.ypt-msg') };
   }
   // v5.18 (jacob: "실시간 2D는 경기 기록 위로"): the small pitch on the 경기 중 screen, above 경기 기록.
@@ -261,6 +262,10 @@
       + '<div class="ypt-pop" hidden></div>';
     document.body.appendChild(el);
     S.big = makeField(); el.querySelector('.ypt-stage').appendChild(S.big.field);
+    // big-fit-v1 (PC 12-05 셰필드: the big pitch ran off the bottom of the window): the size is worked out from the stage's own
+    // box (the page zoom can throw the container units off), on open and when the window changes.
+    var fit = function () { try { var st = el.querySelector('.ypt-stage'); if (!st || !el.classList.contains('on')) return; var w = Math.max(200, Math.min(st.clientWidth - 36, (st.clientHeight - 12) * 105 / 68)); if (S._fitW !== w) { S._fitW = w; S.big.field.style.width = Math.floor(w) + 'px'; } } catch (e) { } };
+    window.addEventListener('resize', function () { S._fitW = 0; fit(); }); S.fitBig = fit;
     el.addEventListener('click', onClick);
     el.addEventListener('mousemove', onHover);
     el.addEventListener('mouseleave', function () { tip(null); });
@@ -384,7 +389,7 @@
     if (isMini) return;
     ensureEl();
     S.mode = mode; S.open = true;
-    S.el.classList.add('on');
+    S.el.classList.add('on'); S._fitW = 0; try { S.fitBig && S.fitBig(); requestAnimationFrame(function () { S.fitBig && S.fitBig(); }); } catch (e) { }
     document.body.classList.add('ypt-open');
     header(); launcher();
     pollLoop();
