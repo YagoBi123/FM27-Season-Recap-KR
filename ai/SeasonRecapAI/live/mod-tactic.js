@@ -1287,7 +1287,24 @@
   // 공 소유 시 (11 roles) → 공 미소유 시 (11 roles) → 팀 지침 → 개인 지침 — with a tick per step that stays until the tactic changes.
   // A CM-slot role also names its DM twin, since FM moves some 'CM' spots to the DM line (스크리닝 중앙 MF → 스크리닝 수비형 MF).
   var DM_TWIN = { n_cm: 'n_dm', n_scm: 'n_sdm', n_pcm: 'n_pdm', n_cmip: 'n_dmip', n_wccm: 'n_wcdm' };
-  var FM_KO = { n_twg: '추적형 윙어' };   // FM's own Korean names where they differ (seen on the PC); more as they are checked
+  var FM_KO = { n_twg: '추적형 윙어', n_nngk: '안정형 골키퍼', n_nncb: '안정형 센터백', n_pcm: '압박형 중앙 미드필더' };   // fm-ko-v2 (버밍엄 PC 12-06)
+  // fm-ti-v1 (버밍엄 PC 12-06, FMAX 4-3-3을 FM27로 옮기며): the guide speaks FM27's own team-instruction cards. Two of ours are one FM control
+  // (수비 형태 + 압박 시작선 = 압박 기준선), 전환 rows live in 공 소유 시 (공격 전환 · 골키퍼 배급) and 공 미소유 시 (수비 전환), tempo uses FM's steps,
+  // and pieces FM27 has no card for (바이라인에서) are left out.
+  var FM_TI_NM = { '압박 시작선': '압박 기준선', '압박 강도': '압박 실행', '빌드업': '빌드업 전술', '크로스': '크로스 스타일', '크로스 막기': '크로스 플레이', '창의성': '창조성', '공 뺏었을 때': '공격 전환', '공 뺏겼을 때': '수비 전환', '골키퍼': '골키퍼 배급' };
+  var FM_TEMPO = [[/아주 빠르|매우 빠르/, '더욱 높게'], [/빠르/, '높게'], [/아주 느리|매우 느리/, '더욱 낮게'], [/느리/, '낮게']];
+  function fmTiRows(ti) {
+    var ip = (ti.ip || []).slice(), tr = ti.tr || [], oop = (ti.oop || []).slice(), out = { ip: [], oop: [] };
+    var cv = function (x) { var n = x[0], v = String(x[1] || ''); v = v.split(/\s*·\s*/).filter(function (p) { return !/바이라인/.test(p); }).join(' · '); if (!v) return null;
+      if (n === '템포') { for (var i = 0; i < FM_TEMPO.length; i++) if (FM_TEMPO[i][0].test(v)) { v = FM_TEMPO[i][1] + ' (' + v + ')'; break; } }
+      return [FM_TI_NM[n] || n, v]; };
+    tr.forEach(function (x) { (/뺏겼/.test(x[0]) ? oop : ip).push(x); });
+    var shape = oop.filter(function (x) { return x[0] === '수비 형태'; })[0], line = oop.filter(function (x) { return x[0] === '압박 시작선'; })[0];
+    if (shape || line) { var tx = (shape ? shape[1] : '') + ' ' + (line ? line[1] : ''), v = /높은 압박|강한 압박|전방 압박|높게|아주 높/.test(String(shape ? shape[1] : '')) || (!/블록/.test(String(shape ? shape[1] : '')) && /높/.test(String(line ? line[1] : ''))) ? '강한 압박' : /낮은 블록|낮게|내려/.test(tx) ? '낮은 블록' : '중간 블록';
+      oop = oop.filter(function (x) { return x !== shape && x !== line; }); oop.unshift(['압박 기준선', v + (shape && line ? ' (수비 형태 ' + shape[1] + ' · 압박 시작선 ' + line[1] + ')' : '')]); }
+    ip.forEach(function (x) { var y = cv(x); if (y) out.ip.push(y); }); oop.forEach(function (x) { var y = x[0] === '압박 기준선' ? x : cv(x); if (y) out.oop.push(y); });
+    return out;
+  }   // FM's own Korean names where they differ (seen on the PC); more as they are checked
   function fmRole(k) { var n = roleName(k, 1), f = FM_KO[k]; return f && f !== n ? n + ' (FM: ' + f + ')' : n; }
   function fmRoleTwin(k) { var w = DM_TWIN[k]; return w && Y.SC_ROLES[w] ? ' · DM 줄이면 ' + roleName(w, 1) : ''; }
   function guideSteps(t, E, ti) {
@@ -1295,8 +1312,11 @@
     st.push({ id: 'f', h: '혼합', t: '포메이션 ' + t.form + ' · 사고방식 ' + (t.mind || STYLES[t.st].mind) });
     E.rows.forEach(function (r) { st.push({ id: 'i' + r.s.id, h: '공 소유 시', t: r.s.lab + ' ' + nm(r) + ' → ' + fmRole(r.r.ip) + fmRoleTwin(r.r.ip) }); });
     E.rows.forEach(function (r) { st.push({ id: 'o' + r.s.id, h: '공 미소유 시', t: r.s.lab + ' ' + nm(r) + ' → ' + fmRole(r.r.oop) + fmRoleTwin(r.r.oop) }); });
-    [['ip', '공 소유 시'], ['tr', '전환'], ['oop', '공 미소유 시']].forEach(function (h) { if ((ti[h[0]] || []).length) st.push({ id: 't' + h[0], h: '팀 지침', t: h[1] + ': ' + ti[h[0]].map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ') }); });
-    if (C0().pi) E.rows.forEach(function (r) { var pi = piFor(r); if (pi.length) st.push({ id: 'p' + r.s.id, h: '개인 지침', t: r.s.lab + ' ' + nm(r) + ': ' + pi.map(function (x) { return x[0]; }).join(', ') }); });
+    var FT = fmTiRows(ti), gkShort = (FT.ip.concat(FT.oop)).some(function (x) { return /골키퍼|빌드업/.test(x[0]) && /짧/.test(x[1]); });
+    [['ip', '공 소유 시'], ['oop', '공 미소유 시']].forEach(function (h) { if (FT[h[0]].length) st.push({ id: 't' + h[0], h: '팀 지침', t: h[1] + ': ' + FT[h[0]].map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ') }); });
+    if (FT.ip.length || FT.oop.length) st.push({ id: 'tdef', h: '팀 지침', t: '여기 없는 팀 지침은 끄거나 기본값으로 (예전 전술에서 켜 둔 드리블 장려 · 시간 보내기 등)' });
+    // fm-pi-v1: a 안정형 GK has no distribution PI in FM, and 길게 배급 against a short-from-the-back team instruction is dropped; PIs are set on the player, not the position
+    if (C0().pi) E.rows.forEach(function (r) { var pi = piFor(r).filter(function (x) { return !(r.s.k === 'GK' && /배급|센터백에게/.test(x[0]) && (r.r.ip === 'n_nngk' || (gkShort && /길게/.test(x[0])))); }); if (pi.length) st.push({ id: 'p' + r.s.id, h: '개인 지침', t: r.s.lab + ' ' + nm(r) + ': ' + pi.map(function (x) { return x[0]; }).join(', ') + ' (선수에만 적용)' }); });
     return st;
   }
   function guide(t, E, ti) {
