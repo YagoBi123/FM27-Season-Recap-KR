@@ -45,8 +45,10 @@ namespace SeasonReview
             if (champion) parts.Add(new XpPart("league", LeagueTitleXp, 1));
             int cups = Math.Max(0, titles - (champion ? 1 : 0));
             if (cups > 0) parts.Add(new XpPart("trophies", cups * TrophyXp, cups));
-            if (!champion && zone == "up") parts.Add(new XpPart("promotion", PromotionXp, 1));
-            if (zone != null && zone.StartsWith("europe", StringComparison.Ordinal)) parts.Add(new XpPart("continental", ContinentalXp, 1));
+            // lv-src-v1: the table zone is only final once the season is over. Mid-season it follows the live
+            // position, so counting it made the level flip (e.g. Lv.7 <-> Lv.8) as the club moved in and out of a zone.
+            if (complete && !champion && zone == "up") parts.Add(new XpPart("promotion", PromotionXp, 1));
+            if (complete && zone != null && zone.StartsWith("europe", StringComparison.Ordinal)) parts.Add(new XpPart("continental", ContinentalXp, 1));
             if (complete) parts.Add(new XpPart("season", SeasonXp, 1));
             return parts;
         }
