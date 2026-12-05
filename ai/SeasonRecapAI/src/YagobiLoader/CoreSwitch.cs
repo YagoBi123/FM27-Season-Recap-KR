@@ -21,7 +21,8 @@ namespace YagobiLoader
     ///   current.txt   the folder running now        previous.txt   the one before (where a failure goes back to)
     ///   next.txt      a newer folder waiting (written last by the installer, so a half copy is never taken)
     ///   bad.txt       folders that failed (never loaded again)
-    ///   starting.txt  the folder being started; still there at the next FM start = that start crashed FM → bad
+    ///   good.txt      folders that ran healthy once (a later FM crash is not blamed on them)
+    ///   starting.txt  a never-healthy folder being started; still there at the next FM start = it crashed FM → bad
     ///   result.txt    the last swap, for the log and Yagobi
     ///
     /// Rules: a swap only happens with the core's SwapBlocker() null (never in a match, never mid-read or mid-write),
@@ -68,7 +69,10 @@ namespace YagobiLoader
             _hostConfig = hostConfig;
         }
 
-        private double Now => _clock.Elapsed.TotalSeconds;
+        /// <summary>Set by tests: seconds since start, so the 20/30 second windows can be stepped through.</summary>
+        public Func<double> ClockOverride;
+
+        private double Now => ClockOverride?.Invoke() ?? _clock.Elapsed.TotalSeconds;
 
         // ── the core, by name (no shared types) ──
 
@@ -135,6 +139,8 @@ namespace YagobiLoader
             try { Directory.CreateDirectory(_core); File.AppendAllText(Path.Combine(_core, "bad.txt"), dir + "\n"); } catch (Exception) { }
             _log("[핫] " + dir + " 은 다시 쓰지 않아요: " + why);
         }
+        private bool Good(string dir) { var g = Read("good.txt"); return !string.IsNullOrEmpty(dir) && (g ?? "").Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Any(x => string.Equals(x.Trim(), dir, StringComparison.OrdinalIgnoreCase)); }
+        private void MarkGood(string dir) { if (string.IsNullOrEmpty(dir) || Good(dir)) return; try { File.AppendAllText(Path.Combine(_core, "good.txt"), dir + "\n"); } catch (Exception) { } }
         private bool Usable(string dir) => !string.IsNullOrEmpty(dir) && !Bad().Contains(dir) && File.Exists(Path.Combine(_core, dir, CoreFile));
 
         public bool HotEnabled
@@ -155,6 +161,7 @@ namespace YagobiLoader
             Directory.CreateDirectory(_core);
             // A start that never reached "healthy" last time: that folder crashed or hung FM27.
             string crashed = Read("starting.txt");
+            if (!string.IsNullOrEmpty(crashed) && Good(crashed)) { Delete("starting.txt"); crashed = null; }
             if (!string.IsNullOrEmpty(crashed))
             {
                 MarkBad(crashed, "지난번 FM27이 이 버전을 켜다가 멈췄어요");
@@ -184,14 +191,22 @@ namespace YagobiLoader
             }
             foreach (var dir in new[] { Read("current.txt"), Read("previous.txt") }.Concat(NewestFirst()).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (!Usable(dir)) continue;
-                if (TryStart(dir, null, out string why))
+                if (dir == null || dir.StartsWith("_") || !Usable(dir)) continue;
+                if (TryStart(dir, null, !Good(dir), out string why))
                 {
                     if (!string.Equals(dir, Read("current.txt"), StringComparison.OrdinalIgnoreCase)) WriteState("current.txt", dir);
                     StartWatch();
                     return;
                 }
                 MarkBad(dir, why);
+            }
+            // Nothing left that is not marked bad: the installed one anyway (a 야고비 that may fail beats none at all).
+            string last = Read("current.txt");
+            if (!string.IsNullOrEmpty(last) && File.Exists(Path.Combine(_core, last, CoreFile)) && TryStart(last, null, false, out _))
+            {
+                _log("[핫] 문제가 있었던 " + last + " 을 다시 켜 봤어요");
+                StartWatch();
+                return;
             }
             _log("[핫][오류] 켤 수 있는 야고비 본체가 없어요 (core 폴더). 설치 프로그램으로 다시 설치해 주세요.");
             StartWatch();
@@ -203,13 +218,15 @@ namespace YagobiLoader
             catch (Exception) { return Array.Empty<string>(); }
         }
 
-        private bool TryStart(string dir, byte[] bytes, out string why)
+        /// <param name="guard">starting.txt while it starts: only for a core that never ran healthy (a known-good one
+        /// is not blamed for an FM crash).</param>
+        private bool TryStart(string dir, byte[] bytes, bool guard, out string why)
         {
             why = null;
             Core core;
             try { core = Load(dir, bytes); }
             catch (Exception e) { why = "불러오기 실패: " + (e.InnerException ?? e).Message; return false; }
-            WriteState("starting.txt", dir);
+            if (guard) WriteState("starting.txt", dir);
             string error;
             try { error = core.Start(_hostLog, _hostConfig, _plugin); }
             catch (Exception e) { error = (e.InnerException ?? e).Message; }
@@ -217,7 +234,7 @@ namespace YagobiLoader
             if (error != null)
             {
                 try { core.Stop(); } catch (Exception) { }
-                Delete("starting.txt");
+                if (guard) Delete("starting.txt");
                 why = "시작 실패: " + error;
                 return false;
             }
@@ -251,6 +268,7 @@ namespace YagobiLoader
                 {
                     _healthyMarked = true;
                     Delete("starting.txt");
+                    MarkGood(_runningDir);
                     if (_previousDir != null) { Result("ok", Ver(_previousDir), core.Version, null); CleanOld(); }
                     _previousDir = null;
                 }
@@ -347,12 +365,10 @@ namespace YagobiLoader
             Delete("next.txt");
             Delete("starting.txt");
             RestoreScreens(back);
-            if (oldDir != null && TryStart(oldDir, null, out string why2)) _log("[핫] 예전 본체로 되돌림");
-            else _log("[핫][오류] 예전 본체도 켜지지 않았어요: " + why2Text(oldDir));
+            if (oldDir != null && TryStart(oldDir, null, false, out _)) _log("[핫] 예전 본체로 되돌림");
+            else _log("[핫][오류] 예전 본체도 켜지지 않았어요: " + (oldDir ?? "(없음)"));
             Result("rolledback", from, p.Dir, error);
         }
-
-        private static string why2Text(string dir) => dir ?? "(없음)";
 
         /// <summary>The new core misbehaved in its first seconds: it stops, the one before comes back fresh.</summary>
         private void RollBack(string why)
@@ -364,7 +380,7 @@ namespace YagobiLoader
             Delete("starting.txt");
             RestoreScreens(Path.Combine(_core, "_screens-back"));
             string prev = _previousDir; _previousDir = null;
-            if (prev != null && TryStart(prev, null, out _)) { WriteState("current.txt", prev); _log("[핫] 예전 본체로 되돌림 (" + prev + ")"); }
+            if (prev != null && TryStart(prev, null, false, out _)) { WriteState("current.txt", prev); _log("[핫] 예전 본체로 되돌림 (" + prev + ")"); }
             Result("rolledback", Ver(prev ?? "?"), to ?? badDir, why);
         }
 
@@ -448,7 +464,12 @@ namespace YagobiLoader
             catch (Exception) { }
         }
 
-        /// <summary>FM27 closing: the timer stops (the core itself ends with the process).</summary>
-        public void Dispose() { try { _watch?.Dispose(); } catch (Exception) { } }
+        /// <summary>FM27 closing: the timer stops (the core itself ends with the process).
+        /// FM27 closed normally, so a core still in its first 20 seconds did not crash it: its starting.txt goes.</summary>
+        public void Dispose()
+        {
+            try { _watch?.Dispose(); } catch (Exception) { }
+            if (_running != null && string.Equals(Read("starting.txt"), _runningDir, StringComparison.OrdinalIgnoreCase)) Delete("starting.txt");
+        }
     }
 }
