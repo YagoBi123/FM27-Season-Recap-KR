@@ -301,6 +301,7 @@
   function popTick(d) {
     if (!pending(d) || document.getElementById('pl-ov')) return;
     if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;
+    try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && lm.live && !lm.done) return; } catch (e) { }   // pl-live-v1 (버밍엄 8/15 셰필드전 0-3: the pledge card covered 야고비 mid-match) → after full time
     if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog, .ht-ov')) return;   // next tick (pl-ht-v1: never over the locker room)
     popOpen(d);
   }

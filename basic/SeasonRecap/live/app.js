@@ -11,7 +11,7 @@
   function num(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   /* hold-1206 (jacob 12-06 03:42 KST "정말 해야하는건지, 하면 좋아지는지 확인하고 패치"): ideas without a reported problem stay in the
      code but switched off for the 12-06 bundle; jacob picks from the 10-match report. localStorage 'yagobi.hold.<k>' = '0' turns one on to test. */
-  var HOLD1206 = { 'pre-sea': 1, 'fri-next': 1, 'u21-day': 1, 'tie-agg': 1, 'fin-card': 1, 'bid-track': 1, 'pre-prom': 1, 'offer-guide': 1, 'form-trend': 1,
+  var HOLD1206 = { 'pre-sea': 1, 'u21-day': 1, 'tie-agg': 1, 'fin-card': 1, 'bid-track': 1, 'pre-prom': 1, 'offer-guide': 1, 'form-trend': 1,
     'opp-diag': 1, 'cal-fr': 1, 'tac-note': 1, 'fix-go': 1, 'fx-news': 1, 'bus-v1': 1, 'post-ctx': 1, 'sub-crit': 1, 'one-tip': 1, 'gl-them': 1,
     'reg-card': 1, 'reg-uefa': 1, 'my-style': 1, 'xf-deal': 1 };
   function held(k) { try { var v = localStorage.getItem('yagobi.hold.' + k); if (v === '0') return false; if (v === '1') return true; } catch (e) { } return !!HOLD1206[k]; }
@@ -17356,7 +17356,7 @@
   function gmWaitBar(on) {
     var b = $('gm-wait'); if (!on) { if (b) b.remove(); return; } if (b || isOverlay) return;
     b = document.createElement('div'); b.id = 'gm-wait'; b.setAttribute('role', 'status');
-    b.innerHTML = '<b>⏸ FM이 대답을 기다려요</b><span>FM 화면의 확인 창(예: \'조정 확정\' 예/아니요)에 답하면 경기가 이어져요</span><button type="button" data-gmwfm="1">FM 열기</button><button type="button" class="x" aria-label="닫기">✕</button>';
+    b.innerHTML = '<b>⏸ FM이 대답을 기다려요</b><span>FM 화면의 확인 창(예: \'조정 확정\' 예/아니요)에 답하면 경기가 이어져요 · FM에서 직접 멈췄다면 그대로 두세요</span><button type="button" data-gmwfm="1">FM 열기</button><button type="button" class="x" aria-label="닫기">✕</button>';
     b.addEventListener('click', function (e) { if (e.target.closest('.x')) { (state.gmStall || {}).hid = 1; b.remove(); return; } if (e.target.closest('[data-gmwfm]')) { try { if (window.YG && YG.fmFront) YG.fmFront(); else window.chrome.webview.postMessage('pop:fm'); } catch (er) { } } });
     document.body.appendChild(b);
   }
@@ -17540,7 +17540,7 @@
     if (J && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
     /* fri-next-v1 (브라이튼 테스트 7/24: a friendly day showed the 8/23 league opener as 다음 경기): the friendly comes first, with a
        label; the competitive preview stays below it as 그다음 공식 경기 */
-    var fr = held('fri-next') ? null : friendlyFirst(d, nx), frH = ''; try { frH = held('pre-sea') ? '' : preSeaCard(d, nx, fr); } catch (e) { frH = ''; }
+    var fr = friendlyFirst(d, nx), frH = ''; try { frH = held('pre-sea') ? '' : preSeaCard(d, nx, fr); } catch (e) { frH = ''; }
     var dd = nx && nx.date && topDate(d) ? daysBetween(topDate(d), nx.date) : null;
     var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (fr ? '다음 <b>' + esc(fr.opp) + '전</b> (친선) · ' : nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
     var pv = ''; if (nx) { try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } }
