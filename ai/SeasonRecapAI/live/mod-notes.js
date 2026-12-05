@@ -18,6 +18,31 @@
   var S = { ov: null, tab: 'new', filter: 'all', sel: null, card: null, from: '', cur: '', d: null };
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  // choice-v1 (jacob 12-05 "그런 예민한 것들은 업데이트 때부터 고르게"): a sensitive setting that arrives with an update is
+  // picked right on this screen, once; the 설정 row stays for changing it later. Add one entry per such setting:
+  // { id, icon, title, desc, where (설정 path), opts: [[value, label, sub]], avail(d) → shown at all, cur() → value now,
+  //   set(value), done() → already picked elsewhere }. Closing the screen keeps the shown (default) value as the pick.
+  function host(m) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(m); return true; } } catch (e) { } return false; }
+  var CHOICES = [
+    { id: 'autoupd', icon: '⬆️', title: '자동 업데이트', where: '설정 › FM과 함께',
+      desc: '새 버전을 FM27이 꺼져 있을 때 알아서 설치해요. 경기 중에는 절대 바꾸지 않고, 설치가 잘못되면 예전 버전으로 저절로 되돌려요.',
+      opts: [['on', '켜기', '추천 · 늘 최신'], ['off', '끄기', '알림만 · 설치는 직접']],
+      avail: function () { return !!(window.__yagobiAuto && window.chrome && window.chrome.webview); },
+      done: function () { return !!(window.__yagobiAuto && window.__yagobiAuto.chosen); },
+      cur: function () { return window.__yagobiAuto && window.__yagobiAuto.on === false ? 'off' : 'on'; },
+      set: function (v) { if (window.__yagobiAuto) { window.__yagobiAuto.on = v === 'on'; window.__yagobiAuto.chosen = true; } host('set:autoupd:' + (v === 'on' ? 1 : 0)); } }
+  ];
+  function choicesDue(d) { return CHOICES.filter(function (c) { try { return c.avail(d) && !get('yagobi.choice.' + c.id) && !(c.done && c.done()); } catch (e) { return false; } }); }
+  function pick(c, v) { try { c.set(v); } catch (e) { } put('yagobi.choice.' + c.id, v); }
+  function choicesHtml() {
+    if (!S.ask || !S.ask.length) return '';
+    return '<div class="pn-ask"><div class="pn-askh">⚙️ 이번 업데이트에서 정할 것 <small>지금 고르면 돼요 · 나중에도 바꿀 수 있어요</small></div>'
+      + S.ask.map(function (c) {
+        var cur = S.picked[c.id] || c.cur();
+        return '<div class="pn-askr"><span class="pn-ic">' + c.icon + '</span><div><b>' + esc(c.title) + '</b><p>' + esc(c.desc) + '</p><small>나중에 바꾸기: ' + esc(c.where) + '</small></div>'
+          + '<div class="pn-seg">' + c.opts.map(function (o) { return '<button type="button" class="' + (cur === o[0] ? 'on' : '') + '" data-pnask="' + esc(c.id) + '|' + esc(o[0]) + '"><b>' + esc(o[1]) + '</b><i>' + esc(o[2]) + '</i></button>'; }).join('') + '</div></div>';
+      }).join('') + '</div>';
+  }
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
   function vk(v) { var p = String(v || '').replace(/^v/, '').split('.'); return (+p[0] || 0) * 1e6 + (+p[1] || 0) * 1e3 + (+p[2] || 0); }
   // The basic edition was numbered one lower (4.x) before 5.19.4.
@@ -106,6 +131,15 @@
       '.pn-foot{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--hair,rgba(255,255,255,.06));background:rgba(0,0,0,.10)}',
       '.pn-foot small{font-size:12px;color:var(--muted,#9aa8bc)}.pn-foot .pn-btn.pri{margin-left:auto;min-width:96px}',
       '.pn-empty{padding:40px 0;text-align:center;color:var(--muted,#9aa8bc)}',
+      '.pn-ask{margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--acc-rgb,242,173,61),.55);background:linear-gradient(120deg,rgba(var(--acc-rgb,242,173,61),.13),transparent 70%)}',
+      '.pn-askh{display:flex;align-items:baseline;gap:8px;margin:0 2px 8px;font-size:13.5px;font-weight:900}.pn-askh small{font-size:12px;font-weight:600;color:var(--muted,#9aa8bc)}',
+      '.pn-askr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18)}.pn-askr+.pn-askr{margin-top:6px}',
+      '.pn-askr .pn-ic{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.06);font-size:18px}',
+      '.pn-askr b{font-size:14px;font-weight:900}.pn-askr p{margin:2px 0 0;max-width:62ch;font-size:12.5px;line-height:1.45;color:var(--ink,#eef2f8)}.pn-askr small{font-size:11.5px;color:var(--muted,#9aa8bc)}',
+      '.pn-seg{display:flex;gap:4px}.pn-seg button{display:grid;min-width:104px;padding:7px 12px;border-radius:9px;border:1px solid var(--line,#233046);background:rgba(255,255,255,.03);color:var(--ink,#eef2f8);cursor:pointer;text-align:left}',
+      '.pn-seg button b{font-size:13.5px}.pn-seg button i{font-style:normal;font-size:11px;color:var(--muted,#9aa8bc)}',
+      '.pn-seg button.on{border-color:var(--acc,#f2ad3d);background:rgba(var(--acc-rgb,242,173,61),.18);box-shadow:inset 0 0 0 1px var(--acc,#f2ad3d)}.pn-seg button.on b::before{content:"✓ "}',
+      '@media (max-width:820px){.pn-askr{grid-template-columns:34px minmax(0,1fr)}.pn-seg{grid-column:1/-1}.pn-seg button{flex:1}}',
       '.wnbtn .pn-badge{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-left:5px;padding:0 4px;border-radius:999px;background:#ff5a47;color:#fff;font-size:10.5px;font-weight:900;font-style:normal}'
     ].join('\n');
     document.head.appendChild(c);
@@ -164,6 +198,7 @@
       h2 = 'v' + esc(vs[0].v) + ' · ' + esc(vs[0].t); sub = md(vs[0].d) + (S.tab === 'new' ? ' · 이번 업데이트' : '');
     } else { h2 = 'v' + esc(S.cur); sub = '바뀐 것이 없어요'; }
     if (S.tab === 'all') { h2 = '전체 기록'; sub = '공개된 버전 ' + vs.length + '개 · 지금 v' + esc(S.cur); }
+    else { try { var an = window.__yagobiAuto && window.__yagobiAuto.news; if (an && an.result === 'ok' && norm(an.to) === S.cur) sub = '🔄 자동 업데이트됨' + (an.from ? ' (v' + esc(an.from) + '에서)' : '') + ' · ' + sub; } catch (e) { } }
     return '<div><span class="pn-k">PATCH NOTES</span><h2>' + h2 + (big && S.tab === 'new' ? ' <span class="pn-big">🚀 대규모 업데이트</span>' : '') + '</h2><small>' + sub + '</small></div>'
       + '<div class="pn-sum">' + ORDER.map(function (k) { return '<span class="' + TYPES[k][2] + (c[k] ? '' : ' z') + '"><b>' + c[k] + '</b><i>' + TYPES[k][0] + ' ' + TYPES[k][1] + '</i></span>'; }).join('') + '</div>';
   }
@@ -178,9 +213,9 @@
     if (S.card) { var cv = byV(S.card[0]); if (cv) return '<div class="pn-body">' + cardHtml(cv, S.card[1]) + '</div>'; }
     if (S.tab === 'new') {
       var vs = rangeVers(), rows = [], h = '';
-      if (!vs.length) return '<div class="pn-body"><div class="pn-empty">지난번 본 뒤로 바뀐 것이 없어요 · 전체 기록에서 지난 버전을 볼 수 있어요</div></div>';
+      if (!vs.length) return '<div class="pn-body">' + choicesHtml() + '<div class="pn-empty">지난번 본 뒤로 바뀐 것이 없어요 · 전체 기록에서 지난 버전을 볼 수 있어요</div></div>';
       vs.forEach(function (v) { if (v.k === 'major' && S.filter === 'all') h += majorHtml(v); notesOf(v, S.d).forEach(function (n) { rows.push([n, v]); }); });
-      return '<div class="pn-body">' + h + groups(rows, vs.length > 1) + '</div>';
+      return '<div class="pn-body">' + choicesHtml() + h + groups(rows, vs.length > 1) + '</div>';
     }
     var all = shipped(S.cur), sel = byV(S.sel) || all[0], seen = seenVer();
     if (!sel) return '<div class="pn-body"><div class="pn-empty">기록이 없어요</div></div>';
@@ -211,6 +246,7 @@
   function close() {
     if (!S.ov) return;
     put(K_SEEN, S.cur); put(K_FROM, S.from || ''); put(K_OLD, S.cur); // K_OLD keeps an older build from showing its popup again
+    (S.ask || []).forEach(function (c) { if (!get('yagobi.choice.' + c.id)) pick(c, S.picked[c.id] || c.cur()); });
     S.ov.remove(); S.ov = null; document.removeEventListener('keydown', onKey, true); badge(S.d);
   }
   function onKey(e) {
@@ -225,7 +261,8 @@
     if (seen && vk(seen) < vk(S.cur)) S.from = seen;           // unseen versions waiting
     else S.from = norm(get(K_FROM)) || (shipped(S.cur)[1] ? shipped(S.cur)[1].v : ''); // seen already: show the same range again
     if (!seen) S.from = '';
-    S.tab = opt.tab || (rangeVers().length ? 'new' : 'all');
+    S.ask = choicesDue(S.d); S.picked = {};
+    S.tab = opt.tab || (rangeVers().length || S.ask.length ? 'new' : 'all');
     if (S.ov) S.ov.remove();
     S.ov = document.createElement('div'); S.ov.className = 'pn-ov';
     S.ov.innerHTML = '<div class="pn-box" role="dialog" aria-label="패치 노트"></div>';
@@ -240,11 +277,12 @@
       if ((b = t.closest('[data-pnv]'))) { S.sel = b.getAttribute('data-pnv'); S.card = null; draw(); var bd = S.ov.querySelector('.pn-split .pn-body'); if (bd) bd.scrollTop = 0; return; }
       if ((b = t.closest('[data-pncard]'))) { var p = b.getAttribute('data-pncard').split('|'); S.card = [p[0], +p[1]]; return draw(); }
       if (t.closest('[data-pnback]')) { S.card = null; return draw(); }
+      if ((b = t.closest('[data-pnask]'))) { var q = b.getAttribute('data-pnask').split('|'); S.ask.forEach(function (c) { if (c.id === q[0]) { S.picked[c.id] = q[1]; pick(c, q[1]); } }); return draw(); }
       if ((b = t.closest('[data-pngo]'))) { var go = b.getAttribute('data-pngo'), tab = b.getAttribute('data-pntab'); close(); try { Y.wnGo(go, tab); } catch (er) { } }
     };
   }
   // Number of public versions this PC has not seen the notes for (0 = nothing to show).
-  function pending(d) { var cur = curVer(d), seen = seenVer(); if (!cur) return 0; return since(seen, cur).length; }
+  function pending(d) { var cur = curVer(d), seen = seenVer(); if (!cur) return 0; return since(seen, cur).length || (choicesDue(d).length ? 1 : 0); }
   function badge(d) {
     var b = document.getElementById('wnBtn'); if (!b) return;
     var n = pending(d), i = b.querySelector('.pn-badge');
@@ -253,5 +291,5 @@
     i.textContent = n;
   }
 
-  Y.mods.notes = { open: open, pending: pending, badge: badge, css: css, _since: since, _seen: seenVer, DATA: DATA };
+  Y.mods.notes = { open: open, pending: pending, badge: badge, css: css, _since: since, _seen: seenVer, DATA: DATA, choicesDue: choicesDue, CHOICES: CHOICES };
 })();

@@ -44,6 +44,12 @@ namespace YagobiManager
                     try { first = mutex.WaitOne(TimeSpan.FromSeconds(30)); }
                     catch (AbandonedMutexException) { first = true; }
                 }
+                // auto-update-v1: hidden, started by Yagobi.exe; busy (a window or another update open) = try another time.
+                if (flag("--auto"))
+                {
+                    if (!first) return AutoUpdate.Nothing;
+                    return AutoUpdate.Run(value("--edition"), flag("--auto-fail-test"), value("--game"), !flag("--no-reopen"));
+                }
                 if (!first)
                 {
                     MessageBox.Show("야고비 설치·관리가 이미 열려 있어요.", "야고비", MessageBoxButtons.OK, MessageBoxIcon.Information);
