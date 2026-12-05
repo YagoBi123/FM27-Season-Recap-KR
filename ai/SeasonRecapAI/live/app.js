@@ -8847,13 +8847,16 @@
     if (!d || !d.career) return; var raw = String(d.careerRaw || d.career); d.careerRaw = raw;
     if (CIDM.raw === raw) { d.career = CIDM.id; return; }
     var cn = careerCanon(raw), map = {}; try { map = JSON.parse(localStorage.getItem('yagobi.cid') || '{}') || {}; } catch (e) { map = {}; }
-    if (map[cn]) { d.career = map[cn]; CIDM.raw = raw; CIDM.id = map[cn]; return; }
-    // first time for this career: keep the id that already holds its records. The exact name if it has any, else the
-    // same-career id with the most records (an earlier 'save as'), else this name (a new career).
+    // cid-own-v1 (v6 이사 시험 12-05): each save FILE is decided once ('=' + raw) and kept. A file that already has records of its
+    // own (a v5 'save as' copy that was played, or one back from the 세이브 창고) keeps them; only a file with none joins the
+    // career's id. Before, the first file opened in 6 chose for all of them and the other copy's v5 records went out of sight.
+    var rk = '=' + raw; if (map[rk]) { d.career = map[rk]; CIDM.raw = raw; CIDM.id = map[rk]; return; }
     var cnt = {}, k, m, i, n = 0; try { n = localStorage.length; } catch (e) { }
     for (i = 0; i < n; i++) { k = localStorage.key(i); m = k && /^yagobi\.[a-z0-9]+\.(.+)$/i.exec(k); if (m && m[1].indexOf('|') > 0 && careerCanon(m[1]) === cn) cnt[m[1]] = (cnt[m[1]] || 0) + 1; }
-    var id = raw; if (!cnt[raw]) Object.keys(cnt).forEach(function (x) { if (id === raw || cnt[x] > cnt[id]) id = x; });
-    map[cn] = id; try { localStorage.setItem('yagobi.cid', JSON.stringify(map)); } catch (e) { }
+    try { var PI = pkIdx(); Object.keys(PI).forEach(function (x) { if (x.indexOf('\u0002') < 0 && careerCanon(x) === cn) cnt[x] = (cnt[x] || 0) + (PI[x].n || 1); }); } catch (e) { }   // parked copies count too
+    // the exact name if it has records, else the id this career already uses, else the copy with the most records, else this name
+    var id = raw; if (!cnt[raw]) { if (map[cn]) id = map[cn]; else Object.keys(cnt).forEach(function (x) { if (id === raw || cnt[x] > cnt[id]) id = x; }); }
+    if (!map[cn]) map[cn] = id; map[rk] = id; try { localStorage.setItem('yagobi.cid', JSON.stringify(map)); } catch (e) { }
     d.career = id;
     CIDM.raw = raw; CIDM.id = id;
   }
