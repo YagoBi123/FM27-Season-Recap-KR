@@ -10674,3 +10674,6 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .tsl .tsl-form .rW { background: var(--win); } .tsl .tsl-form .rD { background: var(--draw); } .tsl .tsl-form .rL { background: var(--loss); }
 @media (max-width: 1280px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; } }
 html[data-theme="light"] .today .ts-c .ts-run.hot { color: #15803d; } html[data-theme="light"] .today .ts-c .ts-run.ok { color: #0369a1; background: rgba(3,105,161,.10); } html[data-theme="light"] .today .ts-c .ts-run.bad { color: #b91c1c; }
+
+/* score-order-v1 (6.0.1): 결과 카드 우리 팀 이름 밑줄 (FM 순서라 왼쪽·오른쪽이 바뀌어도 바로 보이게) */
+.mrcard .mr-team.me b { box-shadow: inset 0 -2px 0 var(--acc); }
