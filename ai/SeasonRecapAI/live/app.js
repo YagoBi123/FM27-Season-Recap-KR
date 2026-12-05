@@ -9109,8 +9109,11 @@
     var tbl = {}, mePos = null; (d.table || []).forEach(function (t) { tbl[t.team] = t.pos; if (t.mine) mePos = t.pos; });
     var rival = d.extras && d.extras.rival && d.extras.rival.team;
     // The season set
+    // card-dup-v1 (cases N01d): two squad players with the same name (different ids) each get their own season cards: the higher id adds '#id'
+    var dupK = {}, firstId = {}; squad.forEach(function (p) { var c = cleanName(p.name); if (p.id == null) return; if (firstId[c] == null || p.id < firstId[c]) firstId[c] = p.id; });
+    squad.forEach(function (p) { var c = cleanName(p.name); if (p.id != null && firstId[c] != null && p.id !== firstId[c]) dupK[p.id] = '#' + p.id; });
     squad.forEach(function (p) {
-      var n = cleanName(p.name); if (!(p.apps >= 1)) return;
+      var n = cleanName(p.name) + (p.id != null && dupK[p.id] || ''); if (!(p.apps >= 1)) return;
       add(cardGive(d, S, p, 'base', 'base|' + pre + n));
       if (p.joinedMid) add(cardGive(d, S, p, 'join', 'join|' + pre + n, '시즌 중 합류'));
       if (p.age && p.age <= 19) add(cardGive(d, S, p, 'future', 'future|' + club + '|' + n, p.age + '세 첫 출전', { stage: 1 }));
