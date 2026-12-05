@@ -103,6 +103,7 @@
     var good = sq.filter(function (p) { return p.morale && mor(p) >= 3; }).length;
     if (good && sq.length) out.g.push({ ic: '😊', t: '기분 좋음 이상 <b>' + good + ' / ' + sq.length + '</b>명', v: good >= sq.length * 0.7 ? '팀 분위기 좋음' : '' });
     if (!(d.injuries || []).length) out.g.push({ ic: '💪', t: '부상자 없음', v: '전원 출전 가능' });
+    try { var kx = Y.mods && Y.mods.kit && Y.mods.kit.checkExtra ? Y.mods.kit.checkExtra(d, sq, nameKey) : []; kx.forEach(function (x) { if (out[x.lv]) out[x.lv].push(x); }); } catch (e) { }   // kit-v1: 지난 경기 퇴장 · 임대 원소속팀 상대
     out.r.sort(function (a, b) { return b.sc - a.sc; }); out.y.sort(function (a, b) { return b.sc - a.sc; });
     return out;
   }
