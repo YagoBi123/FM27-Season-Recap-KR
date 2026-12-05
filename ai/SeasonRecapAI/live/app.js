@@ -3056,6 +3056,7 @@
     var html = ''
       + sec('look', '🎨', '화면', '테마 · 글자 크기 · 글꼴',
         '<div class="st-grid st-g1">' + opt('화면 테마', '', '<div class="ns-themes">' + [['dark', '🌙', '다크', '기본 · 남색 톤'], ['black', '⚫', '블랙', '완전한 검정'], ['light', '☀️', '화이트', '밝은 화면']].map(function (x) { return '<button type="button" data-nstheme="' + x[0] + '" class="' + (themeNow() === x[0] ? 'on' : '') + '"><i class="ns-sw-' + x[0] + '"></i><b>' + x[1] + ' ' + x[2] + '</b><small>' + x[3] + '</small></button>'; }).join('') + '</div>', 'st-wide')
+        + opt('화면 스타일', '옵타 = 깔끔한 데이터 · 중계 = TV 그래픽 · 앱 = 둥글고 부드럽게 (다크 · 블랙에서)', seg('data-nslook', LOOKS, lookNow()))   // look-v1
         + opt('글자 크기', '야고비 전체 화면 배율', seg('data-nszoom', [90, 100, 110, 120, 130].map(function (z) { return [z, z + '%']; }), zoomNow()))
         + opt('글꼴', '이 PC에 깔려 있는 글꼴만 고를 수 있어요', '<div class="ns-fonts">' + FONTS.map(function (f) { var ok = !f[2] || fontHas(f[2]); return '<button type="button" data-nsfont="' + f[0] + '" class="' + (fontNow() === f[0] ? 'on' : '') + (ok ? '' : ' na') + '"' + (ok ? '' : ' disabled title="이 PC에 없는 글꼴이에요"') + ' style="font-family:' + (f[2] ? "'" + f[2] + "'," : '') + 'inherit"><b>' + f[1] + '</b><small>' + (ok ? '가나다 Aa 123' : 'PC에 없음') + '</small></button>'; }).join('') + '</div>'
           + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="다른 글꼴 이름 직접 입력 (예: 나눔바른고딕)" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>', 'st-wide') + '</div>')
@@ -3246,6 +3247,8 @@
       if (e.target.closest('[data-stkeys]')) { close(); return openKeysHelp(); }
       if (e.target.closest('[data-stbackup]')) { close(); return openBackup(); }
       if (e.target.closest('[data-aisetup]')) { close(); return; } // the page-wide [data-aisetup] listener opens AI 고르기
+      var lkx = e.target.closest('[data-nslook]');   // look-v1: 화면 스타일 (기본 / 옵타)
+      if (lkx) { try { localStorage.setItem('yagobi.look', lkx.getAttribute('data-nslook')); } catch (er) { } applyLook(); [].forEach.call(ov.querySelectorAll('[data-nslook]'), function (b0) { b0.classList.toggle('on', b0 === lkx); }); return; }
       var th = e.target.closest('[data-nstheme]'), zm = e.target.closest('[data-nszoom]');
       if (th || zm) {
         try { if (th) localStorage.setItem('yagobi.theme', th.getAttribute('data-nstheme')); else localStorage.setItem('yagobi.zoom', zm.getAttribute('data-nszoom')); } catch (er) { }
@@ -3295,6 +3298,9 @@
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   function themeNow() { try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
+  // look-v1: 화면 스타일. '' = 기본(지금 모습), 'opta' 옵타 · 'sky' 중계 · 'app' 앱. CSS 한 덩어리만 켜고 끈다(html[data-look]). 화이트 테마에는 안 얹는다.
+  var LOOKS = [['', '기본'], ['opta', '옵타'], ['sky', '중계'], ['app', '앱']];
+  function lookNow() { try { var l = localStorage.getItem('yagobi.look') || ''; return LOOKS.some(function (x) { return x[0] === l; }) ? l : ''; } catch (e) { return ''; } }
   function zoomNow() { try { var z = +localStorage.getItem('yagobi.zoom'); return z >= 90 && z <= 130 ? z : 100; } catch (e) { return 100; } }
   // 12-03 해상도 · 배율: Yagobi.exe 가 WebView2 자체 배율을 맡으면(window.__yagobiZoom) 페이지는 CSS zoom 을 쓰지 않는다.
   // 그러면 창 폭 · 미디어 쿼리 · 100vh 가 글자 크기를 반영해서, 120% 에서도 레이아웃과 팝업이 화면 안에 맞는다.
@@ -3323,11 +3329,12 @@
       return ['monospace', 'serif', 'sans-serif'].some(function (b) { return Math.abs(w('"' + name + '", ' + b) - w(b)) > 0.01; });
     } catch (e) { return true; }
   }
-  try { window.addEventListener('storage', function (e) { if (/^yagobi\.(zoom|theme|font)/.test(e.key || '')) { try { applyLook(); } catch (er) { } } }); } catch (e) { }   // ov-zoom-v1: every window follows 글자 크기 at once
+  try { window.addEventListener('storage', function (e) { if (/^yagobi\.(zoom|theme|font|look)/.test(e.key || '')) { try { applyLook(); } catch (er) { } } }); } catch (e) { }   // ov-zoom-v1: every window follows 글자 크기 at once
   function applyLook() {
     var ff = fontFamilyNow(); try { document.body.style.fontFamily = ff && fontHas(ff) ? '"' + ff + '", ' + FONT_BASE : ''; document.body.classList.toggle('font-custom', !!(ff && fontHas(ff))); } catch (e) { }
     var t = themeNow(), root = document.documentElement;
     if (t === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    var lk = t === 'light' ? '' : lookNow(); if (lk) root.setAttribute('data-look', lk); else root.removeAttribute('data-look');
     if (window.__yagobiZoom && !/[?&]overlay=1/.test(location.search)) hostMessage('zoom:' + zoomNow());
     var z = zoomCss(); document.body.style.zoom = z === 100 ? '' : (z / 100);   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
     zoomNarrow();

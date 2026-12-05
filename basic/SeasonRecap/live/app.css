@@ -10548,6 +10548,128 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 #view-scout .kpis .kpi>em,#view-desk .kpis .kpi>em{margin:0;min-width:0;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 /* qa522c-v1: 비서 strip lines no longer cross-fade on top of each other: the old one leaves first */
 .cs-line { transition: opacity .2s, transform .2s; } .cs-line.on { transition: opacity .35s .22s, transform .35s .22s; }
+/* look-v1: 화면 스타일 '옵타' (설정 › 화면 › 화면 스타일). 기본은 꺼져 있고, 고르면 html[data-look="opta"] 일 때만 적용.
+   두 색(우리 파랑 · 상대 빨강) · 가는 선 · 숫자 위주 · 그라데이션 · 그림자 · 색 테두리 없음. 그림 · 글꼴 · JS 추가 없음. */
+html[data-look="opta"] {
+  --bg: #0a0d12 !important; --bg2: #0c1016 !important; --panel: #10141b !important; --soft: #151a22 !important;
+  --line: #1e2530 !important; --hair: rgba(255,255,255,.055) !important;
+  --ink: #eef1f5 !important; --muted: #8d97a6 !important; --faint: #6b7483 !important;
+  --acc: #4a8dff !important; --acc-rgb: 74,141,255 !important; --acc-t: #4a8dff !important; --on-acc: #fff !important;
+  --opp: #f0604d; --win: #2f9e63 !important; --loss: #f0604d !important; --bad: #f0604d !important;
+  --ok: #3fbf7f !important; --warn: #e8b23a !important; --draw: #5f6877 !important; --r: 6px !important;
+}
+html[data-look="opta"] body { background: var(--bg) !important; font-variant-emoji: text; }
+html[data-look="opta"] .ycard, html[data-look="opta"] .sh-prev { font-variant-emoji: normal; }
+html[data-look="opta"] .top { background: var(--bg) !important; backdrop-filter: none !important; border-bottom: 1px solid var(--line) !important; }
+html[data-look="opta"] .top button, html[data-look="opta"] .top .verpill, html[data-look="opta"] .top .soundbtn { background: transparent !important; color: var(--muted) !important; box-shadow: none !important; filter: grayscale(1); }
+html[data-look="opta"] .top .verpill b, html[data-look="opta"] .top .verpill strong { color: var(--ink) !important; }
+html[data-look="opta"] aside.side { background: var(--bg) !important; border-right: 1px solid var(--line) !important; }
+html[data-look="opta"] aside.side .sub { font-size: 13.5px !important; padding: 7px 12px !important; border-radius: 4px !important; color: var(--muted) !important; }
+html[data-look="opta"] aside.side .sub i { opacity: .55; filter: grayscale(1); font-size: 13px !important; }
+html[data-look="opta"] aside.side .sub.on { background: transparent !important; color: #fff !important; box-shadow: inset 2px 0 0 var(--acc) !important; font-weight: 800; }
+html[data-look="opta"] aside.side .sub.on i { opacity: 1; filter: none; }
+html[data-look="opta"] .sub-group { font-size: 11px !important; letter-spacing: .08em !important; color: var(--faint) !important; background: transparent !important; }
+html[data-look="opta"] .mode { background: var(--panel) !important; background-image: none !important; border: 1px solid var(--line) !important; }
+html[data-look="opta"] .card:not(.paper), html[data-look="opta"] .kpi { background: var(--panel) !important; background-image: none !important; box-shadow: none !important; border: 1px solid var(--line) !important; border-radius: 6px !important; }
+html[data-look="opta"] .card:not(.paper) { padding: 14px 16px !important; }
+html[data-look="opta"] .card::before, html[data-look="opta"] .kpi::before, html[data-look="opta"] .kpi::after { display: none !important; }
+html[data-look="opta"] .card h3, html[data-look="opta"] .view h2 { font-size: 12.5px !important; font-weight: 800 !important; letter-spacing: .06em !important; color: #c9d0da !important; margin-bottom: 10px !important; }
+html[data-look="opta"] .card h3 small, html[data-look="opta"] .card h3 em { font-size: 11px !important; letter-spacing: 0 !important; color: var(--faint) !important; font-weight: 600 !important; }
+html[data-look="opta"] .kpi { padding: 10px 14px !important; }
+html[data-look="opta"] .kpi > span { font-size: 11px !important; letter-spacing: .05em; color: var(--muted) !important; }
+html[data-look="opta"] .kpi strong { font-size: 28px !important; font-weight: 800 !important; letter-spacing: -.03em !important; }
+html[data-look="opta"] .kpi em { font-size: 11px !important; color: var(--faint) !important; }
+html[data-look="opta"] .seg { background: transparent !important; border: 1px solid var(--line) !important; border-radius: 6px !important; box-shadow: none !important; }
+html[data-look="opta"] .seg button { background: transparent !important; color: var(--muted) !important; }
+html[data-look="opta"] .seg button.on { background: rgba(74,141,255,.14) !important; color: #fff !important; box-shadow: inset 0 -2px 0 var(--acc) !important; }
+html[data-look="opta"] .ghost { background: transparent !important; border-color: var(--line) !important; box-shadow: none !important; background-image: none !important; }
+html[data-look="opta"] button.primary { background: var(--acc) !important; box-shadow: none !important; border-radius: 6px !important; }
+html[data-look="opta"] .pill, html[data-look="opta"] .chip, html[data-look="opta"] .tag { background: transparent !important; border: 1px solid var(--line) !important; color: var(--muted) !important; box-shadow: none !important; }
+html[data-look="opta"] table th { font-size: 11px !important; letter-spacing: .04em; color: var(--faint) !important; background: transparent !important; }
+html[data-look="opta"] table td { border-color: var(--hair) !important; }
+html[data-look="opta"] tr.me td, html[data-look="opta"] tr.mine td { background: rgba(74,141,255,.10) !important; }
+/* 그라데이션 · 색 테두리가 있던 칸 (화면 스캔 목록) */
+html[data-look="opta"] .view :is(.ys-d,.mem-p,.msr2-r,.t3-lead,.cg-head,.aip-go,.np-open,.bx-t,.yb-band,.ys-band,.co-strip,.kc-money,.motm-main,.big,.sg-gm,.ai-chant,.lv-badge,.htl-body,.fc-hd,.fc-m,.mtc-bh,.msr2,.co-av):not(.on) { background-image: none !important; background-color: var(--panel) !important; }
+html[data-look="opta"] :is(.verpill,.soundbtn,.fbbtn,.badge,.tl-rr,.tl-mini,.sc-slot,.mem-p,.ys,.lr-r,.wr-t,.wr-need,.cj-s,.tgr,.ykpi,.ai-ask,.osc,.tl-c,.ys-d,.mk-t,.ss-c,.msl,.t3-lead,.mx0-r,.aip-bar,.tl-ip,.wr-col,.sg2,.dl-t,.dy-e,.cj-run,.tr-stat,.km,.np-open,.td-chip,.bf-row,.cg-g,.trn-d,.sg2-pick,.ai-piece,.mtc-tg,.yb-band,.ys-band,.kg,.kc-money,.exmatch):not(.on) { border-color: var(--line) !important; }
+html[data-look="opta"] .view .badge { border-radius: 3px !important; }
+html[data-look="opta"] .np-open { color: var(--ink) !important; }
+/* 피치: 진한 녹회색 + 가는 선 */
+html[data-look="opta"] :is(.pitch,.tl-pitch,.sc-pitch) { background: #0f1915 !important; background-image: none !important; border-color: #1d2a24 !important; }
+html[data-look="opta"] .pitch > i { border-color: rgba(255,255,255,.10) !important; background: none !important; }
+/* 경기 중: 평평한 스코어보드, 두 팀 막대 = 파랑 vs 빨강 */
+html[data-look="opta"] .mtc-sb { background: var(--panel) !important; background-image: none !important; box-shadow: none !important; border: 1px solid var(--line) !important; }
+html[data-look="opta"] .mtc-sb::after, html[data-look="opta"] .mtc-sb::before, html[data-look="opta"] .mtc-live::before, html[data-look="opta"] .mtc-live::after { display: none !important; }
+html[data-look="opta"] .mtc-bar .tr { height: 4px !important; border-radius: 0 !important; background: var(--hair) !important; }
+html[data-look="opta"] .mtc-bar .tr i { border-radius: 0 !important; background: var(--acc) !important; }
+html[data-look="opta"] .mtc-bar .tr.r i { background: var(--opp) !important; }
+html[data-look="opta"] .mtc-bars .mtc-bh { background: none !important; }
+html[data-look="opta"] .bx-pos i { background: var(--opp) !important; }
+html[data-look="opta"] .bx-pos i u { background: var(--acc) !important; }
+/* look-v1: 화면 스타일 '중계' (TV 축구 중계 그래픽 느낌, 독자 디자인). 특색: 우리 클럽색 자막 띠 제목 · 기울인 굵은 숫자 · 각진 칸 · 검은 라벨 탭. */
+html[data-look="sky"] {
+  --bg: #060b1a !important; --bg2: #081026 !important; --panel: #0c1631 !important; --soft: #122046 !important;
+  --line: #1a2a55 !important; --hair: rgba(255,255,255,.07) !important;
+  --ink: #ffffff !important; --muted: #b0bcdb !important; --faint: #7d8cb3 !important; --r: 0px !important; --opp: #e8eefc;
+}
+html[data-look="sky"] body { background: var(--bg) !important; }
+html[data-look="sky"] .top { background: #03060f !important; border-bottom: 4px solid var(--acc) !important; backdrop-filter: none !important; }
+html[data-look="sky"] aside.side { background: #03060f !important; border-right: 1px solid var(--line) !important; }
+html[data-look="sky"] aside.side .sub { border-radius: 0 !important; font-weight: 800; }
+html[data-look="sky"] aside.side .sub.on { background: var(--acc) !important; color: var(--on-acc) !important; box-shadow: none !important; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+html[data-look="sky"] .card:not(.paper), html[data-look="sky"] .kpi { background: var(--panel) !important; background-image: none !important; border: 0 !important; border-top: 3px solid var(--acc) !important; border-radius: 0 !important; box-shadow: 0 8px 20px rgba(0,0,0,.4) !important; }
+html[data-look="sky"] .card h3 { padding: 6px 12px !important; background: linear-gradient(90deg, var(--acc) 0 5px, rgba(var(--acc-rgb), .24) 5px, rgba(var(--acc-rgb), 0) 85%) !important; font-size: 14px !important; font-weight: 900 !important; font-style: italic; letter-spacing: .03em !important; text-transform: uppercase; }
+html[data-look="sky"] .card h3 small { color: var(--muted) !important; font-style: normal; text-transform: none; letter-spacing: 0; }
+html[data-look="sky"] .kpi > span { display: inline-block; background: #000; color: #fff !important; padding: 1px 7px; text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px !important; font-weight: 900; }
+html[data-look="sky"] .kpi strong { font-size: 32px !important; font-weight: 900 !important; font-style: italic; letter-spacing: -.02em !important; }
+html[data-look="sky"] .seg { border-radius: 0 !important; border: 0 !important; background: #03060f !important; }
+html[data-look="sky"] .seg button { border-radius: 0 !important; font-weight: 800 !important; text-transform: uppercase; }
+html[data-look="sky"] .seg button.on { background: var(--acc) !important; color: var(--on-acc) !important; font-style: italic; }
+html[data-look="sky"] :is(.pill, .chip, .ghost, .tag, .rt, button.primary) { border-radius: 0 !important; }
+html[data-look="sky"] table th { background: #000 !important; color: #fff !important; text-transform: uppercase; font-size: 10.5px !important; letter-spacing: .06em; }
+html[data-look="sky"] tr.me td, html[data-look="sky"] tr.mine td { background: rgba(var(--acc-rgb), .24) !important; }
+html[data-look="sky"] .mtc-bar .tr { height: 9px !important; border-radius: 0 !important; background: #03060f !important; }
+html[data-look="sky"] .mtc-bar .tr i { border-radius: 0 !important; background: var(--acc) !important; }
+html[data-look="sky"] .mtc-bar .tr.r i { background: var(--opp) !important; }
+html[data-look="sky"] .mtc-bar b { font-size: 14px !important; font-weight: 900 !important; font-style: italic; color: #fff !important; }
+html[data-look="sky"] .mtc-bar em { text-transform: uppercase; font-weight: 800 !important; color: #fff !important; }
+html[data-look="sky"] :is(.pitch,.tl-pitch,.sc-pitch) { background: repeating-linear-gradient(90deg, #11301f 0 8.33%, #143623 8.33% 16.66%) !important; }
+/* look-v1: 화면 스타일 '앱' (축구 앱 느낌, 독자 디자인). 특색: 크게 둥근 카드 · 알약 탭/메뉴 · 테두리 없음 · 초록 포인트 하나 · 줄무늬 표 · 이모지 그대로. */
+html[data-look="app"] {
+  --bg: #0f0f10 !important; --bg2: #141416 !important; --panel: #1c1c1e !important; --soft: #2c2c2e !important;
+  --line: #2c2c2e !important; --hair: rgba(255,255,255,.05) !important;
+  --ink: #f5f5f7 !important; --muted: #a1a1a6 !important; --faint: #7c7c82 !important;
+  --acc: #30d158 !important; --acc-rgb: 48,209,88 !important; --acc-t: #30d158 !important; --on-acc: #052e12 !important; --r: 20px !important; --opp: #8e8e93;
+}
+html[data-look="app"] body { background: var(--bg) !important; }
+html[data-look="app"] .top { background: var(--bg) !important; border-bottom: 0 !important; backdrop-filter: none !important; }
+html[data-look="app"] .top button, html[data-look="app"] .top .verpill, html[data-look="app"] .top .soundbtn { border-radius: 999px !important; border-color: transparent !important; background: var(--panel) !important; box-shadow: none !important; }
+html[data-look="app"] aside.side { background: var(--bg) !important; border-right: 0 !important; }
+html[data-look="app"] aside.side .sub { border-radius: 999px !important; }
+html[data-look="app"] aside.side .sub.on { background: rgba(48,209,88,.16) !important; box-shadow: none !important; color: var(--acc) !important; font-weight: 800; }
+html[data-look="app"] .mode { border-radius: 999px !important; }
+html[data-look="app"] .card:not(.paper), html[data-look="app"] .kpi { background: var(--panel) !important; background-image: none !important; border: 0 !important; border-radius: 20px !important; box-shadow: none !important; }
+html[data-look="app"] .card:not(.paper) { padding: 18px 20px !important; }
+html[data-look="app"] .card::before, html[data-look="app"] .kpi::before { display: none !important; }
+html[data-look="app"] .card h3 { font-size: 16px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+html[data-look="app"] .kpi { padding: 14px 18px !important; }
+html[data-look="app"] .kpi > span { font-size: 12.5px !important; color: var(--muted) !important; font-weight: 600; }
+html[data-look="app"] .kpi strong { font-size: 26px !important; font-weight: 800 !important; }
+html[data-look="app"] .seg { border: 0 !important; background: var(--soft) !important; border-radius: 999px !important; padding: 3px !important; }
+html[data-look="app"] .seg button { background: transparent !important; border: 0 !important; border-radius: 999px !important; }
+html[data-look="app"] .seg button.on { background: #f5f5f7 !important; color: #111 !important; }
+html[data-look="app"] :is(.pill, .chip, .ghost, .tag) { border-radius: 999px !important; border-color: transparent !important; background: var(--soft) !important; }
+html[data-look="app"] button.primary { border-radius: 999px !important; }
+html[data-look="app"] .rt { border-radius: 999px !important; }
+html[data-look="app"] table td { border-color: transparent !important; }
+html[data-look="app"] table th { color: var(--faint) !important; background: transparent !important; font-weight: 600 !important; }
+html[data-look="app"] tr.me td, html[data-look="app"] tr.mine td { background: rgba(48,209,88,.12) !important; }
+html[data-look="app"] .mtc-bar .tr { height: 6px !important; border-radius: 999px !important; background: var(--soft) !important; }
+html[data-look="app"] .mtc-bar .tr i { border-radius: 999px !important; background: var(--acc) !important; }
+html[data-look="app"] .mtc-bar .tr.r i { background: var(--opp) !important; }
+html[data-look="app"] .mtc-sb { background: var(--panel) !important; background-image: none !important; border-radius: 20px !important; border: 0 !important; box-shadow: none !important; }
+html[data-look="app"] .mtc-sb::after, html[data-look="app"] .mtc-sb::before { display: none !important; }
+html[data-look="app"] :is(.pitch,.tl-pitch,.sc-pitch) { background: #1d2a21 !important; background-image: none !important; border-radius: 20px !important; }
+html[data-look="app"] .pgrid > * { text-shadow: 0 0 3px rgba(0,0,0,.7); }
 /* qa522f-v1: half-time 비서 card layout */
 .ht-hd { display: block; font-weight: 800; font-size: 1.03em; line-height: 1.4; margin: 0 0 6px; }
 .ht-st { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
