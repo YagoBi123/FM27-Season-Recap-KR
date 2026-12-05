@@ -42,7 +42,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
     const d = YG.state.data, P = YG.pendOut(d), h = YG.transferNewsHtml(d), L = YG.recentTransfers(d, true)[0];
     return { p: P.map(o => [o.p, o.team, o.amt]), art: /이적 합의/.test(h) && h.indexOf(SN) >= 0, top: L && L.x.player === SN && L.x.pending };
   }, SN);
-  ok('B1', r.p.length === 1 && r.p[0][1] === '알 나스르' && /155/.test(r.p[0][2]) && r.art && r.top, '합의 메일 → 이적 합의 기사 (팀·금액 155억): ' + JSON.stringify(r));
+  ok('B1', r.p.length === 1 && r.p[0][1] === '알 나스르' && /155/.test(r.p[0][2]) && !r.art && !r.top, '합의 메일 → 조용한 표시만 (기사·알림은 이적 완료 날, jacob 12-05): ' + JSON.stringify(r));
   // B1 fallback: no bid kept → fee from the solidarity line (3.09 ÷ 2% = 154.5억), never 3.09억
   r = await E(SN => { const k = Object.keys(localStorage).filter(k => /^yagobi\.(pendout|bidmem|offers)\./.test(k)); k.forEach(x => localStorage.removeItem(x));
     YG.xferLearn({ date: '2026-08-08', items: [{ id: 'a1', title: SN.split(' ').pop() + ', 알 나스르와의 계약에 합의', body: SN + '는 구단을 떠나 알 나스르로 가는 계약에 합의했습니다. 핼리팩스 타운은 연대 기여금으로 이적 비용의 2.0%에 해당하는 3.09억 원을 받게 될 것입니다.' }] });

@@ -6415,15 +6415,13 @@
     if (!today) return list;
     var add = function (x, inbound) {
       var t = Date.parse(x.date || ''); if (!t || !x.player) return;
-      var days = Math.round((today - t) / 86400000); if (days > 21 || days < -60) return;
-      if (days < 0) x = Object.assign({}, x, { pending: true, when: x.date });
-      list.push({ x: x, inbound: inbound, days: Math.max(0, days), t: Math.min(t, today) });
+      var days = Math.round((today - t) / 86400000); if (days > 21 || days < 0) return;
+      list.push({ x: x, inbound: inbound, days: days, t: t });
     };
     (m.arrivals || []).forEach(function (x) { add(x, true); });
     (m.departures || []).forEach(function (x) { add(x, false); });
-    try { pendOut(d).forEach(function (o) { var t = Date.parse(o.at || ''), days = t ? Math.round((today - t) / 86400000) : 0;
-      if (days > 21 || list.some(function (e) { return !e.inbound && cleanName(e.x.player) === cleanName(o.p); })) return;
-      list.push({ x: { player: o.p, club: o.team || '', fee: o.amt || '', amount: o.amt ? 1 : 0, loan: o.loan, date: o.at, pending: true }, inbound: false, days: Math.max(0, days), t: t || today }); }); } catch (e) { }
+    // wf-done-v1 (jacob 12-05 22:41 KST "딱 이적확정(상대팀으로 넘어간날) 뜨는게 맞는거같은데"): articles and notices only on the day FM
+    // completes the move; an agreed sale stays a quiet mark (album '이적 합의', left out of the depth chart).
     list.sort(function (a, b) { return b.t - a.t; });
     return all ? list : list.slice(0, 3);
   }
