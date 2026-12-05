@@ -5,9 +5,9 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
-  var CSS = '.cab{position:relative;border-radius:14px;padding:12px 14px 14px;background:radial-gradient(120% 80% at 50% 0,rgba(var(--acc-rgb,79,141,255),.22),transparent 60%),#0b1020;border:1px solid var(--line)}'
+  var CSS = '.cab{container:cab/inline-size;position:relative;border-radius:14px;padding:12px 14px 14px;background:radial-gradient(120% 80% at 50% 0,rgba(var(--acc-rgb,79,141,255),.22),transparent 60%),#0b1020;border:1px solid var(--line)}'
     + '.cab-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.cab-hd h3{margin:0;font-size:17px}.cab-hd small{color:var(--muted);font-size:12px}'
-    + '.cab-pitch{position:relative;margin-top:10px;height:clamp(520px,62vw,700px);border-radius:12px;overflow:hidden;background:repeating-linear-gradient(180deg,#14532d 0 9%,#166534 9% 18%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}'
+    + '.cab-pitch{position:relative;margin-top:10px;height:clamp(520px,68cqw,740px);border-radius:12px;overflow:hidden;background:repeating-linear-gradient(180deg,#14532d 0 9%,#166534 9% 18%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}'
     + '.cab-pitch::before{content:"";position:absolute;left:50%;top:-1px;width:30%;height:13%;margin-left:-15%;border:2px solid rgba(255,255,255,.28);border-top:0}.cab-pitch::after{content:"";position:absolute;left:50%;bottom:-1px;width:30%;height:13%;margin-left:-15%;border:2px solid rgba(255,255,255,.28);border-bottom:0}'
     + '.cab-ln{position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.22)}.cab-ci{position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(255,255,255,.22)}'
     + '.cab-s{position:absolute;transform:translate(-50%,-50%);z-index:2}.cab-s .cab-w{width:70px;height:107px}.cab-w .ycard{transform:scale(.6);transform-origin:0 0}.cab-s .ycard.empty{opacity:.55}'
@@ -15,7 +15,7 @@
     + '.cab-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-top:12px}.cab-box{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--soft)}.cab-box b{font-size:13px}.cab-box small{color:var(--muted);font-size:11.5px}'
     + '.cab-pr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;margin-top:6px;font-size:12.5px}.cab-pr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.cab-pr i u{display:block;height:100%;background:linear-gradient(90deg,#94a3b8,#e2e8f0)}.cab-pr em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}'
     + '.cab-bench .cab-w .ycard{transform:scale(.62);transform-origin:0 0}.cab-bench{display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:4px}.cab-bench .cab-w{flex:none;width:72px;height:111px}'
-    + '@container (max-width:700px){.cab-foot{grid-template-columns:1fr}}';
+    + '@container cab (max-width:760px){.cab-pitch{height:clamp(480px,92cqw,620px)}.cab-s .cab-w{width:52px;height:80px}.cab-s .cab-w .ycard{transform:scale(.45)}.cab-tag{font-size:9.5px;bottom:-12px}.cab-foot{grid-template-columns:1fr}}';
   function css() { if (document.getElementById('cab-css')) return; var s = document.createElement('style'); s.id = 'cab-css'; s.textContent = CSS; document.head.appendChild(s); }
   function grp(pos) { pos = String(pos || '').toUpperCase(); if (/GK/.test(pos)) return 0; if (/^D|WB/.test(pos)) return 1; if (/DM/.test(pos)) return 2; if (/^M/.test(pos)) return 3; if (/AM/.test(pos)) return 4; return 5; }
   function html(d, S, H) {
@@ -25,24 +25,29 @@
     var score = function (c) { var P = H.prtOf(c), L = H.clvInfo(c, S) || {}; return (P ? (P.n === 1 ? 4000 : P.n === 10 ? 3000 : P.n === 50 ? 2000 : 1000) : 0) + (T[c.t] ? T[c.t].rar : 0) * 100 + (L.lv || 0) * 10 + (c.shiny ? 5 : 0) + (c.ovr || 0) / 100; };
     var best = function (n) { var L = byN[n]; if (!L) return null; return L.slice().sort(function (a, b) { return score(b) - score(a); })[0]; };
     // the XI: FM's lineup (line 0 = keeper … higher = further forward, index = left/right), or the most-played eleven
-    var XI = (d.lineup || []).filter(function (p) { return p && p.name; }).slice(0, 11).map(function (p) { return { n: H.cleanName(p.name), pos: p.pos, line: p.line, ix: p.index }; });
-    if (XI.length < 11) {
-      var sq = (d.squad || []).filter(function (p) { return p.apps >= 1; }).sort(function (a, b) { return (b.starts || b.apps) - (a.starts || a.apps); });
-      var gk = sq.filter(function (p) { return grp(p.pos) === 0; }).slice(0, 1), rest = sq.filter(function (p) { return grp(p.pos) !== 0; }).slice(0, 10);
-      var rows = {}; rest.forEach(function (p) { var g = grp(p.pos); (rows[g] = rows[g] || []).push(p); });
-      XI = gk.map(function (p) { return { n: H.cleanName(p.name), pos: p.pos, line: 0, ix: 0 }; });
-      Object.keys(rows).sort().forEach(function (g, li) { var L = rows[g]; L.forEach(function (p, i) { XI.push({ n: H.cleanName(p.name), pos: p.pos, line: li + 1, ix: (i - (L.length - 1) / 2) * (L.length > 3 ? 1 : 1.4) }); }); });
+    // The XI: FM's lineup as is (pos, line 0 GK … 5 ST, index = side L -2 … R +2), or the most-played eleven by position.
+    // Placement is the one shared layout (YG.xiLayout, same as the dashboard · museum · paper): no layout of our own here.
+    var LU = (d.lineup || []).filter(function (p) { return p && p.name; }).slice(0, 11), XI;
+    if (LU.length === 11) XI = LU.map(function (p) { return { n: H.cleanName(p.name), pos: p.pos, line: p.line, index: p.index }; });
+    else {
+      // No lineup from FM yet: a plain 4-3-3 filled by the most-played player for each spot (same group if nobody fits exactly).
+      var PN = window.YG_LG ? window.YG_LG().posName : function (x) { return x; };
+      var sq = (d.squad || []).filter(function (p) { return p.apps >= 1 && p.pos; }).sort(function (a, b) { return (b.starts || b.apps) - (a.starts || a.apps); });
+      var G = function (p) { var q = String(PN(p.pos) || p.pos).toUpperCase(); return q === 'GK' ? 'G' : /^(CB|LB|RB|LWB|RWB|SW)$/.test(q) ? 'D' : /^(CDM|DM|CM|LM|RM|CAM)$/.test(q) ? 'M' : 'F'; };
+      var T = [['GK', 'G', /^GK$/, 0, 0], ['LB', 'D', /^(LB|LWB)$/, 1, -2], ['CB', 'D', /^CB$/, 1, -1], ['CB', 'D', /^CB$/, 1, 1], ['RB', 'D', /^(RB|RWB)$/, 1, 2], ['CM', 'M', /^(CDM|DM|CM)$/, 3, -1], ['CDM', 'M', /^(CDM|DM|CM)$/, 2, 0], ['CM', 'M', /^(CM|CAM|CDM)$/, 3, 1], ['LW', 'F', /^(LW|LM|AML)$/, 4, -2], ['ST', 'F', /^(ST|CF)$/, 5, 0], ['RW', 'F', /^(RW|RM|AMR)$/, 4, 2]];
+      var used = {}, take = function (f) { for (var i = 0; i < sq.length; i++) if (!used[i] && f(sq[i])) { used[i] = 1; return sq[i]; } return null; };
+      XI = T.map(function (t) { var p = take(function (x) { return t[2].test(String(PN(x.pos) || x.pos).toUpperCase()); }) || take(function (x) { return G(x) === t[1]; }) || take(function (x) { return t[1] !== 'G' && G(x) !== 'G'; }); return p ? { n: H.cleanName(p.name), pos: t[0], line: t[3], index: t[4] } : null; }).filter(Boolean);
     }
-        // left → right by FM's index within each line, spread evenly (FM's numbers differ between builds)
-    var lines = {}; XI.forEach(function (p) { (lines[p.line || 0] = lines[p.line || 0] || []).push(p); });
-    Object.keys(lines).forEach(function (k) { var L = lines[k].sort(function (a, b) { return (a.ix || 0) - (b.ix || 0); }), n = L.length, w = n >= 5 ? 80 : n === 4 ? 72 : n === 3 ? 50 : n === 2 ? 30 : 0; L.forEach(function (p, i) { p.x = n === 1 ? 50 : 50 - w / 2 + i * w / (n - 1); }); });
-    var used = Object.keys(lines).map(Number).sort(function (a, b) { return a - b; });
-    var spots = XI.map(function (p) {
-      var c = best(p.n), x = p.x, y = 88 - used.indexOf(p.line || 0) * (78 / Math.max(1, used.length - 1));
-      var P = c && H.prtOf(c);
-      return '<div class="cab-s" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%"><div class="cab-w">' + (c ? H.cardHtml(c, S, { small: true }) : '<div class="ycard empty sm"><span>?</span><b>' + esc(H.lastName(p.n)) + '</b><small>카드 없음</small></div>') + '</div>'
-        + '<span class="cab-tag">' + esc(String(p.pos || '').replace(/\s.*/, '')) + (P ? ' · ' + (P.n === 1 ? '1/1' : '/' + P.n) : '') + '</span></div>';
-    }).join('');
+    var rows = []; try { rows = Y.xiLayout(XI, function (p) { return { pos: p.pos, line: p.line, index: p.index }; }); } catch (e) { rows = []; }
+    var nR = rows.length, spots = '';
+    rows.forEach(function (row, ri) {
+      var y = nR > 1 ? 11 + ri * (78 / (nR - 1)) : 50;
+      row.forEach(function (q) {
+        var p = q.it, c = best(p.n), P = c && H.prtOf(c), yy = y + (row.merged ? (q.deep ? 5 : -5) : 0), x = q.x != null ? q.x : 50;
+        spots += '<div class="cab-s" style="left:' + x.toFixed(1) + '%;top:' + yy.toFixed(1) + '%"><div class="cab-w">' + (c ? H.cardHtml(c, S, { small: true }) : '<div class="ycard empty sm"><span>?</span><b>' + esc(H.lastName(p.n)) + '</b><small>카드 없음</small></div>') + '</div>'
+          + '<span class="cab-tag">' + esc(window.YG_LG ? window.YG_LG().posName(p.pos) || p.pos || '' : p.pos || '') + (P ? ' · ' + (P.n === 1 ? '1/1' : '/' + P.n) : '') + '</span></div>';
+      });
+    });
     // print-grade checklist over every card of this club (one per player · kind · season)
     var U = H.uniq(mine.filter(function (c) { return c.t !== 'bye'; })), tot = U.length, cnt = { 99: 0, 50: 0, 10: 0, 1: 0 };
     U.forEach(function (c) { var P = H.prtOf(c); if (P) cnt[P.n]++; });
