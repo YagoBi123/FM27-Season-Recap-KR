@@ -6,12 +6,14 @@
 # 결과: <out>/report.md (통과/실패 표), result.json. 실패면 exit 1.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; P="$R/dev/perf"
-ROUNDS=2; SECS=30; OUTD=""; POS=()
+ROUNDS=2; SECS=30; OUTD=""; POS=(); V6=""; LITE=""
 while [ $# -gt 0 ]; do case "$1" in
   --quick) ROUNDS=2; SECS=12 ;;
   --rounds) ROUNDS="$2"; shift ;;
   --secs) SECS="$2"; shift ;;
   --out) OUTD="$2"; shift ;;
+  --v6) V6=1 ;;                 # 새 버전 쪽: 야고비 6 켜고(+ 6 미리보기 안내 끔) dev/v6/split.js 로 나눈 빌드로 잰다
+  --lite) V6=1; LITE=1 ;;
   *) POS+=("$1") ;;
 esac; shift; done
 BASE="${POS[0]:-$(cat "$R/release-notes/latest.txt" 2>/dev/null | tr -d '[:space:]')}"; HEAD="${POS[1]:-WORKTREE}"
@@ -33,6 +35,12 @@ tree() { # <ref|WORKTREE> <dir>
 lbl() { if [ "$1" = WORKTREE ]; then echo "작업트리-$(git -C "$R" rev-parse --short HEAD)"; else echo "$1" | tr '/ ' '__'; fi; }
 BL="$(lbl "$BASE")"; HL="$(lbl "$HEAD")"; [ "$BL" = "$HL" ] && HL="$HL-new"
 tree "$BASE" "$W/base"; tree "$HEAD" "$W/head"
+HLS=""
+if [ -n "$V6" ]; then
+  [ -d "$R/dev/v6/node_modules" ] || (cd "$R/dev/v6" && npm i -s >/dev/null)
+  node "$R/dev/v6/split.js" "$W/head" | tail -1
+  HLS='{"yagobi.v6":"1","yagobi.v6.tour":"1"'"${LITE:+,\"yagobi.layout\":\"lite\"}"'}'; HL="$HL-v6${LITE:+lite}"
+fi
 echo "기준: $BL ($(du -sk "$W/base" | cut -f1) KB) · 새 버전: $HL ($(du -sk "$W/head" | cut -f1) KB) · 반복 $ROUNDS · ${SECS}s → $OUTD"
 
 PIDS=()
@@ -47,7 +55,7 @@ serve 27181 "$W/base" "$W/run-base"; serve 27182 "$W/head" "$W/run-head"
 echo "1) 실사용 크기 저장소 만들기 (기준 버전으로)"; node "$P/mkseed.js" 27181 "$W/run-base" "$W/seed.json"
 for r in $(seq 1 "$ROUNDS"); do
   echo "2) 측정 $r/$ROUNDS: $BL"; : > "$W/run-base/applog.txt"; LIVE_DIR="$W/base" node "$P/measure.js" 27181 "$W/run-base" "$W/seed.json" "$OUTD/$BL.r$r.json" "$SECS"
-  echo "   측정 $r/$ROUNDS: $HL"; : > "$W/run-head/applog.txt"; LIVE_DIR="$W/head" node "$P/measure.js" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.r$r.json" "$SECS"
+  echo "   측정 $r/$ROUNDS: $HL"; : > "$W/run-head/applog.txt"; GATE_LS="$HLS" LIVE_DIR="$W/head" node "$P/measure.js" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.r$r.json" "$SECS"
 done
 echo "3) 비교"
 set +e; python3 "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?; set -e
