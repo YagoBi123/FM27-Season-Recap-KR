@@ -47,3 +47,8 @@ body.v6 #view-now .now-side .fv-card.fv-now,
 body.v6 #view-now .now-side .card.cd-now { display: none; }
 /* 포메이션 점검 (form-check-v1, 12-05): 시즌 덱 피치 맨 아래 GK 카드가 피치 밖으로 삐져나오던 것 */
 body.v6 .dk-pitch { padding-bottom: 40px !important; }
+
+/* cons-btn-v1 (6.0.1 전수조사): 화면 안 버튼은 두 크기만 — 보통(13px · 높이 34 · 모서리 8)과 작게(12px). 화면 안 primary 가 옆 ghost 보다
+   11px 더 높고 모서리도 10/8 로 달랐음 (전술 · 오늘 메모 · AI 기사 · 훈련). 첫 연결 화면 같은 큰 안내 버튼(.overlay-acts)은 그대로. */
+body.v6 [id^="view-"] button.primary { padding: 7px 14px; border-radius: 8px; font-size: 13px; line-height: 1.4; min-height: 34px; }
+body.v6 [id^="view-"] button.ghost { border-radius: 8px; }
