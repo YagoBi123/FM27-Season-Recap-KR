@@ -63,3 +63,25 @@ PASS  all: other mod config kept
 PASS  all: FM save kept
 PASS  all: logo pack kept
 PASS  all: FM27 kept
+PASS  zip-keep: reinstall exit code 0
+PASS  zip-keep: uninstall.ps1 exit code 0
+PASS  zip-keep: independent scan finds 0 leftovers (0)
+PASS  zip-keep: Y코인 · cards · reports kept
+PASS  zip-keep: BepInEx kept
+PASS  zip-keep: winhttp.dll kept
+PASS  zip-keep: other mod kept
+PASS  zip-keep: other mod config kept
+PASS  zip-keep: FM save kept
+PASS  zip-keep: logo pack kept
+PASS  zip-keep: FM27 kept
+PASS  zip-all: reinstall exit code 0
+PASS  zip-all: uninstall.ps1 exit code 0
+PASS  zip-all: independent scan finds 0 leftovers (0)
+PASS  zip-all: records gone too
+PASS  zip-all: BepInEx kept
+PASS  zip-all: winhttp.dll kept
+PASS  zip-all: other mod kept
+PASS  zip-all: other mod config kept
+PASS  zip-all: FM save kept
+PASS  zip-all: logo pack kept
+PASS  zip-all: FM27 kept
