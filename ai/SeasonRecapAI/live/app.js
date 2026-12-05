@@ -4872,9 +4872,19 @@
 
   // ── Rival diary: every meeting of the career, kept in this browser ──
   function matchLogKey(d) { return 'yagobi.matchlog.' + (d.career || d.club || ''); }
+  // ml-mine-v1 (PC 12-05: rivalry W.Brom 2W1L, really 1W1L): two saves with the same save name and start date share one log.
+  // Nothing is deleted. Readers see only this save's matches: another club's matches are left out when, in the same season,
+  // that club's dates run alongside ours for 45 days or more (two careers at once). A job move overlaps far less (FM's last
+  // results of the new club can reach a few weeks back), so the old club's matches stay in the career log.
+  function mlMine(d, log) { try { var cur = d.club || '', S = {}, bad = {}, t = function (x) { return Date.parse(String(x).slice(0, 10)); };
+      (log || []).forEach(function (m) { if (!m || !m.club || !m.date || isNaN(t(m.date))) return; var s = S[m.season || ''] = S[m.season || ''] || {}, c = s[m.club] = s[m.club] || [Infinity, -Infinity, 0]; var v = t(m.date); if (v < c[0]) c[0] = v; if (v > c[1]) c[1] = v; c[2]++; });
+      Object.keys(S).forEach(function (sk) { var s = S[sk], me = s[cur]; if (!me || me[2] < 3) return; Object.keys(s).forEach(function (c) { var o = s[c]; if (c === cur || o[2] < 3) return; if ((Math.min(o[1], me[1]) - Math.max(o[0], me[0])) / 864e5 >= 45) bad[c] = 1; }); });
+      if (!Object.keys(bad).length) return log; if (state.mlBadSaid !== Object.keys(bad).join()) { state.mlBadSaid = Object.keys(bad).join(); diagNote('ml-mine: left out ' + state.mlBadSaid + ' (another save with the same name)'); }
+      return log.filter(function (m) { return !m || !m.club || !bad[m.club]; }); } catch (e) { return log; } }
   function recordMatches(d) {
-    var key = matchLogKey(d), log = loadJson(key, []), have = {}, changed = false;
-    log.forEach(function (m) { have[m.date + '|' + m.opp] = m; });
+    var key = matchLogKey(d), log = loadJson(key, []), have = {}, changed = false, cl = d.club || '';
+    // ml-mine-v1: a match is one row per club, so a save sharing the log never overwrites the other save's result
+    log.forEach(function (m) { if (!m.club || m.club === cl) have[m.date + '|' + m.opp] = m; });
     (d.recent || []).forEach(function (g) {
       if (!g.date || !g.opp) return;
       // A save loaded again and the same match replayed: the record follows the new result (jacob 12-03 22:12).
@@ -4883,7 +4893,7 @@
       log.push({ date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, res: g.res, home: !!g.home, comp: g.comp || '', club: d.club || '', season: d.season || '' }); have[g.date + '|' + g.opp] = 1; changed = true;
     });
     if (changed) { log.sort(function (a, b) { return a.date.localeCompare(b.date); }); if (log.length > 900) log = log.slice(-900); saveJson(key, log); }
-    return log;
+    return mlMine(d, log);
   }
   function rivalDiaryCard(d) {
     var log = recordMatches(d);
@@ -4917,7 +4927,7 @@
   }
   function derbyWins(d) {
     var derby = d.extras && d.extras.rival && d.extras.rival.team; if (!derby) return 0;
-    var g = loadJson(matchLogKey(d), []).filter(function (m) { return m.opp === derby; }), n = 0;
+    var g = mlMine(d, loadJson(matchLogKey(d), [])).filter(function (m) { return m.opp === derby; }), n = 0;
     for (var i = g.length - 1; i >= 0 && g[i].res === 'W'; i--) n++;
     return n;
   }
@@ -15643,7 +15653,7 @@
   }
   function coachH2H(d, m, mh) {
     var opp = cleanName(mh ? m.away : m.home), key = function (n) { return String(cleanName(n) || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, ''); }, ok = key(opp); if (!ok) return null;
-    var today = String(m.date || d.gameDate || '').slice(0, 10), L = (loadJson(matchLogKey(d), []) || []).filter(function (g) { return g && g.res && key(g.opp) === ok && String(g.date || '').slice(0, 10) !== today; });
+    var today = String(m.date || d.gameDate || '').slice(0, 10), L = mlMine(d, loadJson(matchLogKey(d), []) || []).filter(function (g) { return g && g.res && key(g.opp) === ok && String(g.date || '').slice(0, 10) !== today; });
     if (!L.length) return null;
     var last = L[L.length - 1], sc = last.gf + '-' + last.ga, wh = last.home ? '홈' : '원정', run = 0, kind = last.res === 'W' ? 0 : 1;
     for (var i = L.length - 1; i >= 0; i--) { if ((L[i].res === 'W') === (kind === 0)) run++; else break; }
@@ -19014,7 +19024,7 @@
   }
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-hubgo]') : null; if (!b || !state.data) return; var t = String(b.getAttribute('data-hubgo')).split('@'); if (t[0] === 'desk' && t[1]) state.dkTab = t[1]; state.userChose = true; showView(t[0]); window.scrollTo(0, 0); });
   window.YG_YG = function () { return { yGrowLine: yGrowLine, yKey: yKey, attrKo: attrKo, youthFace: youthFace, faceHtml: faceHtml, SLOT_GROUP: SLOT_GROUP, succReady: succReady, READY_KO: READY_KO, bestXi: bestXi, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, lastName: lastName, cleanName: cleanName, posName: posName, state: state }; };
-  window.YG_FM = function () { return { momPick: momPick, MOM_K: MOM_K, mcStore: mcStore, isFriendlyComp: isFriendlyComp, matchLogKey: matchLogKey, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, md: md, lastName: lastName, cleanName: cleanName, state: state, toast: toast, loadMod: loadMod }; };
+  window.YG_FM = function () { return { recordMatches: recordMatches, momPick: momPick, MOM_K: MOM_K, mcStore: mcStore, isFriendlyComp: isFriendlyComp, matchLogKey: matchLogKey, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, md: md, lastName: lastName, cleanName: cleanName, state: state, toast: toast, loadMod: loadMod }; };
   window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRaw: moneyRaw, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
   window.YG_LB = function () { return { labPlayers: labPlayers, LAB_M: LAB_M, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, md: md, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, faceHtml: faceHtml, state: state, toast: toast }; };
   // next major: helpers for mod-insight.js (시즌 전망 · 부상 일지 · 포메이션별 · 지난 호 · 상대 페이지 · 주급 지도 · 상황별)
