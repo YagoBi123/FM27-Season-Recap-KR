@@ -14326,7 +14326,9 @@
     // rb-arm-v1: reports set aside only after a known reload (a late or misread FM date alone moved real matches out of 기록실),
     // and a set-aside report whose date FM has reached again comes back.
     var armed = Date.now() - (state.rbArm || 0) < 600000;
-    try { var gdB = mcGd(d); if (!armed && /^\d{4}-\d{2}-\d{2}$/.test(gdB) && (S.later || []).length) { var back = S.later.filter(function (r) { return r && r.date && String(r.date).slice(0, 10) <= gdB && !S.list.some(function (x) { return x.id === r.id; }); }); if (back.length) { S.later = S.later.filter(function (r) { return back.indexOf(r) < 0; }); S.list = S.list.concat(back).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }); ch = true; diagNote('rec-fix: ' + back.length + ' set-aside reports back'); } } } catch (e) { }
+    try { var gdB = mcGd(d); if (!armed && /^\d{4}-\d{2}-\d{2}$/.test(gdB) && (S.later || []).length) { var seenB = {}, recB = function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']), th = +(mh ? r['as'] : r.hs), opp = cleanName(mh ? r.away : r.home), dt = String(r.date).slice(0, 10); return (d.recent || []).some(function (g) { return g && String(g.date || '').slice(0, 10) === dt && cleanName(g.opp) === opp && +g.gf === us && +g.ga === th; }); };
+      // only a copy FM's own results confirm (same day, opponent and score), before today, one per fixture (PC 12-05: five dropped plays of one fixture came back)
+      var back = S.later.filter(function (r) { if (!r || !r.date || String(r.date).slice(0, 10) >= gdB || seenB[r.id] || S.list.some(function (x) { return x.id === r.id; }) || !recB(r)) return false; seenB[r.id] = 1; return true; }); if (back.length) { S.later = S.later.filter(function (r) { return back.indexOf(r) < 0; }); S.list = S.list.concat(back).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }); ch = true; diagNote('rec-fix: ' + back.length + ' set-aside reports back'); } } } catch (e) { }
     if (armed) try { var gd = mcGd(d); if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var n0 = S.list.length, later = S.list.filter(function (r) { return r && r.date && String(r.date).slice(0, 10) > gd; }); S.list = S.list.filter(function (r) { return later.indexOf(r) < 0; }); if (later.length) S.later = later.concat(S.later || []).slice(0, 20); if (S.list.length !== n0) { ch = true; diagNote('older save: ' + (n0 - S.list.length) + ' later match reports set aside'); } } } catch (e) { }   // pr122-h
     // rec-fix-v1 (idle QA 4/4): a match FM lists among its last results (FM's own save) but the archive lost (removed by the
     // clean-up above in 5.23.2–5.24.5) comes back: the set-aside copy when there is one, else the score line FM gives.
@@ -14341,6 +14343,15 @@
       });
       if (ch) S.list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
     } catch (eR) { }
+    // rec-dup-v1: one report per fixture; a copy that FM's results confirm wins, else the newest filed (first in the list)
+    try { var byId = {}, dup = false; S.list.forEach(function (r) { if (r && r.id) { (byId[r.id] = byId[r.id] || []).push(r); if (byId[r.id].length > 1) dup = true; } });
+      if (dup) { var keepD = {}, recD = function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']), th = +(mh ? r['as'] : r.hs), opp = cleanName(mh ? r.away : r.home), dt = String(r.date).slice(0, 10); return (d.recent || []).some(function (g) { return g && String(g.date || '').slice(0, 10) === dt && cleanName(g.opp) === opp && +g.gf === us && +g.ga === th; }); };
+        Object.keys(byId).forEach(function (id) { var L0 = byId[id]; if (L0.length < 2) return; var ok = L0.filter(recD)[0] || (S.later || []).filter(function (r) { return r && r.id === id && recD(r); })[0]; keepD[id] = ok || L0[0]; });
+        // the other copies go to the set-aside ('되돌린 판') list, not deleted
+        var n1 = S.list.length, gone = S.list.filter(function (r) { return r && r.id && keepD[r.id] && keepD[r.id] !== r; }), took = [];
+        S.list = S.list.filter(function (r) { return gone.indexOf(r) < 0; });
+        Object.keys(keepD).forEach(function (id) { if (S.list.indexOf(keepD[id]) < 0) { took.push(keepD[id]); S.list.push(keepD[id]); } });
+        if (gone.length || took.length) { S.list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }); S.later = gone.concat((S.later || []).filter(function (r) { return took.indexOf(r) < 0; })).slice(0, 20); ch = true; diagNote('rec-dup: ' + (n1 - S.list.length + took.length) + ' duplicate reports set aside'); } } } catch (eD) { }
     // flow-keep-v1 (idle QA 3/20: '29'부터 읽기 시작' became '66'부터' — the graph never filled): the live points are kept in memory
     // too, so a save that did not land (a full store, another Yagobi window writing the same archive) never starts them again.
     var mk0 = careerKey(d, 'matches'), ML = state.mcLiveMem && state.mcLiveMem.k === mk0 ? state.mcLiveMem.L : null;
@@ -14349,7 +14360,7 @@
       var id = mcId(lm); if (!lm.date && S.live && S.live.id.split('|').slice(1).join('|') === lm.home + '|' + lm.away) id = S.live.id;   // flow-keep-v1: a read without the date
       if (!S.live || S.live.id !== id) { S.live = { id: id, pts: [], ev: [], seen: {} }; ch = true; }
       state.mcSeenLive = { id: id, m: lm, at: Date.now() }; // v5.18.5: the just-played card until FM hands over the report
-      if (!state.mcProt || state.mcProt.id !== id) state.mcProt = { id: id, ver: +d.version || 0 };   // late-rec-v1 (rbTick)
+      if (!state.mcProt || state.mcProt.id !== id) { state.mcProt = { id: id, ver: +d.version || 0 }; var fm0 = d.lastMatch; state.mcFm0 = fm0 && fm0.home ? mcId(fm0) + ' ' + fm0.hs + '-' + fm0['as'] : ''; }   // late-rec-v1 (rbTick); ft-flash-v1: FM's report as it stood at kick-off
       var L = S.live, last = L.pts[L.pts.length - 1], min = mcMinute(lm);
       // The clock went far back: what we had was left over from before kick-off, so start again.
       // flow-keep-v1: only a real restart (the clock back near kick-off at 0-0); any other clock that reads far back is a misread minute.
@@ -14394,6 +14405,7 @@
       var J0 = state.mcSeenLive, fin = lm && !lm.live && lm.home && lm.away && J0 && mcId(lm) === J0.id ? lm : null;
       if (fin && (fin.done || (fin.hMen || []).length)) state.mcFinal = { id: J0.id, m: fin };
       var fmOk = fm && fm.done && J0 && mcId(fm) === J0.id;
+      if (fmOk && mcId(fm) + ' ' + fm.hs + '-' + fm['as'] !== state.mcFm0) state.mcFresh = J0.id;   // ft-flash-v1: FM's own report for this game is in
       if (J0 && !fmOk && !(lm && lm.live) && !state.mcLateT && Date.now() - J0.at <= 90000) state.mcLateT = setTimeout(function () { state.mcLateT = 0; try { if (state.data) state.mcS = mcTick(state.data); } catch (e) { } }, 91000 - (Date.now() - J0.at));   // no new data needed
       if (J0 && !fmOk && !(lm && lm.live) && Date.now() - J0.at > 90000 && Date.now() - J0.at < 6 * 3600000 && S.live && S.live.id === J0.id && !S.list.some(function (r) { return r.id === J0.id; })) {
         var lm9 = state.mcFinal && state.mcFinal.id === J0.id ? state.mcFinal.m : J0.m, lp9 = S.live.pts[S.live.pts.length - 1];
@@ -14441,7 +14453,7 @@
           if (!ourN && ((old.mineHome ? old.hMen : old.aMen) || []).length) { try { if (mrGive(d, old)) packQueue(state.data || d); } catch (e1) { diagNote('mr ' + e1); } }   // rb-v1: the pack waits for our players
         }
       }
-      if (S.live && S.live.id === fid && !(lm && lm.live)) { try { var lp = S.live.pts[S.live.pts.length - 1], r0 = S.list.filter(function (r) { return r.id === fid; })[0]; if (lp && lp.t >= 85 && r0 && (String(r0.hs) !== String(lp.hs) || String(r0['as']) !== String(lp['as']))) { r0.hs = lp.hs; r0['as'] = lp['as']; r0.pts = S.live.pts; r0.ev = S.live.ev; r0.scorers = null; r0.liveOnly = 1; } } catch (e2) { } S.live = null; ch = true; }   // pr119-b: the game's report was the earlier play
+      if (S.live && S.live.id === fid && !(lm && lm.live)) { try { var lp = S.live.pts[S.live.pts.length - 1], r0 = S.list.filter(function (r) { return r.id === fid; })[0]; if (lp && lp.t >= 85 && r0 && state.mcFresh !== fid && (String(r0.hs) !== String(lp.hs) || String(r0['as']) !== String(lp['as']))) { r0.hs = lp.hs; r0['as'] = lp['as']; r0.pts = S.live.pts; r0.ev = S.live.ev; r0.scorers = null; r0.liveOnly = 1; } } catch (e2) { } S.live = null; ch = true; }   // pr119-b: the game's report was the earlier play (ft-flash-v1: not when FM's report came after kick-off: the last live read can miss a late goal)
     }
     state.mcLiveMem = { k: mk0, L: S.live || null };   // flow-keep-v1
     if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved = { k: mk0, s: S }; if (!state.mcUnsavedSaid) { state.mcUnsavedSaid = 1; diagNote('[storage] match archive not saved: kept in memory'); } } }   // save-fail-v1
@@ -16863,9 +16875,12 @@
   // stack below 1700 / 1150 / 760px of width (container query in app.css, .gmd-*).
   function gmJustPlayed(d, S) {
     var J = state.mcSeenLive, L = S && S.live; if (!J || !L || L.id !== J.id || !(L.pts || []).length) return null;
+    // ft-flash-v1 (PC 12-05: 0-2 flashed, then 1-2): once FM's report for this game is filed, the last live read (which can miss a
+    // late goal) is never shown as the result.
+    if (state.mcFresh === J.id && S.list.some(function (r) { return r.id === J.id; })) return null;
     var p = L.pts[L.pts.length - 1];   // pr119-b: a replayed fixture is 'just played' while the archive still has the earlier score
     if (Date.now() - J.at > 3 * 3600000 || S.list.some(function (r) { return r.id === J.id && String(r.hs) === String(p.hs) && String(r['as']) === String(p['as']); })) return null;
-    var m = J.m || {}, r = {}; for (var k in m) r[k] = m[k];
+    var m = state.mcFinal && state.mcFinal.id === J.id ? state.mcFinal.m : J.m || {}, r = {}; for (var k in m) r[k] = m[k];
     if (r.hs == null || r.hs === '') r.hs = p.hs; if (r['as'] == null || r['as'] === '') r['as'] = p['as']; r.live = false; r.done = true; r.time = null; r.highlight = null;
     return { r: r, L: L, id: J.id };
   }
