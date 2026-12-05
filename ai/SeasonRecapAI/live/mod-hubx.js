@@ -27,7 +27,7 @@
     + '.hx-tn{display:flex;align-items:center;gap:8px;margin-bottom:4px}.hx-tn b{font-size:14.5px}.hx-tn .pl{margin-left:auto;font-size:11.5px;color:var(--muted)}'
     + '@media(max-width:560px){.hx-pt{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-pt .lk{grid-column:1/-1}.hx-k4{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   function css() { if (document.getElementById('hx-css')) return; var s = document.createElement('style'); s.id = 'hx-css'; s.textContent = CSS; document.head.appendChild(s); }
-  function pc(p) { return p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '<1%' : Math.round(p * 100) + '%'; }
+  function pc(p) { return H.pctText(p); }   // cons-pct-v1: one percent format
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function md(s) { var m = String(s || '').match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + (+m[2]) : ''; }
   var O = { stake: {} };

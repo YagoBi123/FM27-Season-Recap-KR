@@ -2239,7 +2239,7 @@
       { k: 'x-kp', t: '🎯 키패스', v: function (p) { var a = ax(p); return a ? a.kp : 0; }, f: nb(), tip: '야고비가 기록한 경기 합계' },
       { k: 'x-fin', t: '🥅 결정력 (골 − xG)', v: function (p) { var a = ax(p); return a && a.xn >= 3 && (a.g > 0 || a.xg >= 0.5) ? 100 + (a.g - a.xg) : -1; }, f: function (v, i) { var x = v - 100, t = (x >= 0 ? '+' : '−') + num(Math.abs(x), 1); return i === 0 ? '<span class="lp ' + (x >= 0 ? 'g' : 'a') + '">' + t + '</span>' : '<b class="' + (x < 0 ? 'dn' : '') + '">' + t + '</b>'; }, tip: '골 − 기대 득점(xG) · 위일수록 기대보다 많이 넣었어요 (idle-QA: 한 줄만 나와 칸이 비던 것 → 골 또는 xG 0.5 이상인 선수 모두)' },
       { k: 'x-tk', t: '🛡️ 태클·차단', v: function (p) { var a = ax(p); return a ? a.tk : 0; }, f: nb(), tip: '야고비가 기록한 경기 합계' },
-      { k: 'x-cs', t: '🧤 클린시트', v: function (p) { return cs[cleanName(p.name)] || 0; }, f: nb(), tip: '무실점 경기에 60분 이상 뛴 골키퍼·수비수' },
+      { k: 'x-cs', t: '🧤 무실점', v: function (p) { return cs[cleanName(p.name)] || 0; }, f: nb(), tip: '무실점 경기에 60분 이상 뛴 골키퍼·수비수' },
       { k: 'x-dip', t: '⚠️ 폼이 떨어진 선수', v: dip, f: function (v, i) { var t = '▼' + num(v, 2); return '<b class="dn">' + t + '</b>'; }, tip: '시즌 평점보다 최근 5경기 평균이 낮은 순', min: 0.15 },
       { k: 'x-p90', t: '⏱️ 90분당 공격P', v: function (p) { return p.minutes >= 270 ? (p.goals + p.assists) * 90 / p.minutes : -1; }, f: nb('', 2) },
       { k: 'x-mins', t: '🕒 출전 시간', v: function (p) { return p.minutes; }, f: nb("'") },
@@ -2535,11 +2535,11 @@
     function gameLine(g) { return g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b>' : '–'; }
     if (r) {
       html += '<div class="kpis">' + kpi('최다 연승', (r.longestWin || 0) + '연승', '모든 대회') + kpi('최장 무패', (r.longestUnbeaten || 0) + '경기', '모든 대회')
-        + kpi('클린시트', r.cleanSheets + '경기', '무실점 경기') + kpi('무득점', r.failedToScore + '경기', '골을 못 넣은 경기')
+        + kpi('무실점', r.cleanSheets + '경기', '무실점 경기') + kpi('무득점', r.failedToScore + '경기', '골을 못 넣은 경기')
         + kpi('최대 승리', r.biggestWin ? r.biggestWin.gf + '-' + r.biggestWin.ga : '–', r.biggestWin ? esc(r.biggestWin.opp) + ' · ' + md(r.biggestWin.date) : '', 'good')
         + kpi('최다 점수차 패배', r.heaviestDefeat ? r.heaviestDefeat.gf + '-' + r.heaviestDefeat.ga : '–', r.heaviestDefeat ? esc(r.heaviestDefeat.opp) + ' · ' + md(r.heaviestDefeat.date) : '없음', r.heaviestDefeat ? 'bad' : '') + '</div>';
       var rows = (r.comps || []).concat([{ name: '홈 경기', sep: true }, r.home, r.away].filter(Boolean));
-      html += '<div class="card"><h3>대회별 팀 기록<small>이번 시즌 공식 경기</small></h3><div style="overflow:auto"><table class="recs"><thead><tr><th>대회</th><th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">득점</th><th class="r">실점</th><th class="r">득실</th><th class="r">클린시트</th><th>승률</th></tr></thead><tbody>'
+      html += '<div class="card"><h3>대회별 팀 기록<small>이번 시즌 공식 경기</small></h3><div style="overflow:auto"><table class="recs"><thead><tr><th>대회</th><th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">득점</th><th class="r">실점</th><th class="r">득실</th><th class="r">무실점</th><th>승률</th></tr></thead><tbody>'
         + rows.filter(function (c) { return !c.sep; }).map(function (c) {
           var name = c.name === 'home' ? '홈 경기 (전체)' : c.name === 'away' ? '원정 경기 (전체)' : c.name, rate = c.played ? c.won / c.played : 0;
           return '<tr class="' + (c.name === 'home' ? 'split' : '') + '"><td><b>' + esc(name) + '</b>' + (c.league ? ' <span class="pill">리그</span>' : '') + '</td><td class="r num">' + c.played + '</td><td class="r num">' + c.won + '</td><td class="r num">' + c.drawn + '</td><td class="r num">' + c.lost
@@ -2602,7 +2602,7 @@
       { k: 'ktk', t: '키 태클' }, { k: 'int', t: '인터셉트' }, { k: 'pwon', t: '볼 획득' }, { k: 'blk', t: '블록' }, { k: 'clr', t: '클리어' },
       { k: 'hdp', t: '공중볼 승률', pct: 1, calc: function (p) { return p.s.hda ? p.s.hdc / p.s.hda * 100 : null; } }, { k: 'err', t: '실점 실수' }] },
     { k: 'gk', t: '골키퍼', keepers: 1, lead: ['sv', 'svp', 'xgp'], cols: [
-      { k: 'mins', t: '출전', f: 'int', raw: 1 }, { k: 'cs', t: '클린시트' }, { k: 'sv', t: '선방' }, { k: 'svp', t: '선방률', pct: 1, norm: 1 },
+      { k: 'mins', t: '출전', f: 'int', raw: 1 }, { k: 'cs', t: '무실점' }, { k: 'sv', t: '선방' }, { k: 'svp', t: '선방률', pct: 1, norm: 1 },
       { k: 'xgp', t: 'xG 방어', d: 2, sign: 1 }, { k: 'psv', t: 'PK 선방' }, { k: 'err', t: '실점 실수' }] },
     { k: 'act', t: '활동량·규율', lead: ['dist', 'spr90', 'fld'], cols: [
       { k: 'mins', t: '출전', f: 'int', raw: 1 }, { k: 'dist', t: '뛴 거리', km: 1 }, { k: 'spr90', t: '90분당 스프린트', d: 1, noPer: 1 },
@@ -2713,7 +2713,7 @@
     var rows = statRows(d), me = rows.filter(function (r) { return r.name === name; })[0];
     if (!me) return '';
     var keeper = me.keeper || me.s.sv > 0;
-    var keys = keeper ? [['sv', '선방', 0], ['svp', '선방률', 1], ['xgp', 'xG 방어', 0], ['cs', '클린시트', 0], ['pcp', '패스 성공률', 1]]
+    var keys = keeper ? [['sv', '선방', 0], ['svp', '선방률', 1], ['xgp', 'xG 방어', 0], ['cs', '무실점', 0], ['pcp', '패스 성공률', 1]]
       : [['xg', 'xG', 0], ['shots', '슈팅', 0], ['kp', '키패스', 0], ['xa', 'xA', 0], ['pcp', '패스 성공률', 1], ['prog', '전진 패스', 0], ['drb', '드리블', 0], ['tkc', '태클 성공', 0], ['int', '인터셉트', 0], ['pwon', '볼 획득', 0]];
     var pool = rows.filter(function (r) { return r.mins >= 270 && (keeper ? r.keeper || r.s.sv > 0 : !(r.keeper || r.s.sv > 0)); });
     var lines = keys.map(function (k) {
@@ -4157,7 +4157,7 @@
         if (S && Array.isArray(S.list)) { walk(S.list); walk(S.later); } else if (Array.isArray(S)) walk(S); else if (S && typeof S === 'object') Object.keys(S).forEach(function (q) { f[q] = (JSON.stringify(S[q]) || '').length; });
         out.push(x[0].slice(0, 44) + ' ' + kb(x[1]) + 'KB' + (S && S.list ? ' (list ' + S.list.length + ', later ' + (S.later || []).length + ')' : '') + ': ' + Object.keys(f).sort(function (a, b) { return f[b] - f[a]; }).slice(0, 10).map(function (q) { return q + ' ' + kb(f[q]) + 'KB'; }).join(', ')); });
       out.forEach(function (t) { sjLog('probe ' + t); }); } catch (e) { } }
-  function pctText(p) { return p == null ? '–' : p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '1% 미만' : Math.round(p * 100) + '%'; }
+  function pctText(p) { return p == null ? '–' : p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '<1%' : Math.round(p * 100) + '%'; }   // cons-pct-v1: <1% everywhere (hubx · 경기 확률과 같게)
   function bar(p, cls) { return '<div class="bar ' + (cls || '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((p || 0) * 100))) + '%"></i></div>'; }
 
   // ── Sound (off by default; tiny tones made in the page, no files) ──
@@ -6352,7 +6352,7 @@
     var facts = [['득점', (s.goalsFor || 0) + '골 (리그 ' + gfRank + '위)'], ['실점', (s.goalsAgainst || 0) + '골 (리그 ' + gaRank + '위 수비)']]
       .concat(form ? [['최근 흐름', form.split('').map(function (c) { return { W: '승', D: '무', L: '패' }[c] || c; }).join(' ')]] : [])
       .concat(hPts != null && aPts != null ? [['홈 / 원정 승점', hPts + '점 / ' + aPts + '점']] : [])
-      .concat([['클린시트', (r.cleanSheets || 0) + '경기'], ['최다 연승', (r.longestWin || 0) + '연승']])
+      .concat([['무실점', (r.cleanSheets || 0) + '경기'], ['최다 연승', (r.longestWin || 0) + '연승']])
       .concat(top && top.goals ? [['팀 최다 득점', nm(top.name) + ' ' + top.goals + '골']] : [])
       .concat(best ? [['시즌 최고 순위', best + '위']] : [])
       .concat(biggest ? [['최고의 날', (biggest.home ? '홈 ' : '원정 ') + biggest.opp + ' ' + biggest.gf + '-' + biggest.ga]] : [])
@@ -10432,8 +10432,8 @@
       tm('t-luck', lg + ' · 득실로 본 기대 승점', '운이 좋은 팀', '실제 승점 − 기대 승점', T.map(function (r) { r._lk = r.points - labExpPts(r) * kx; return r; }).sort(function (a, b) { return b._lk - a._lk; }), function (r) { return (r._lk > 0 ? '+' : '') + num(r._lk, 1); }, function (r) { return r.points + '점 · ' + r.pos + '위'; }); } catch (e) { }
     var R = d.records || {}, rr = [];
     var rec = function (k, lab) { var x = R[k]; if (!x) return; var v = typeof x === 'object' ? (x.count != null ? x.count : x.value != null ? x.value : x.text) : x, sm = typeof x === 'object' ? [x.score, x.opp, x.from && x.to ? x.from + '~' + x.to : x.date].filter(Boolean).join(' · ') : ''; if (v != null && v !== '' && v !== 0) rr.push({ name: lab, small: sm, val: esc(String(v)) }); };
-    rec('longestWin', '최다 연승'); rec('longestUnbeaten', '최다 무패'); rec('cleanSheets', '클린시트'); rec('failedToScore', '무득점 경기'); rec('biggestWin', '최다 점수 차 승'); rec('heaviestDefeat', '최다 점수 차 패');
-    if (rr.length >= 3) add({ id: 'recs', kick: '우리 팀 · 이번 시즌', title: '시즌 기록장', sub: '연승 · 무패 · 클린시트', rows: rr });
+    rec('longestWin', '최다 연승'); rec('longestUnbeaten', '최다 무패'); rec('cleanSheets', '무실점'); rec('failedToScore', '무득점 경기'); rec('biggestWin', '최다 점수 차 승'); rec('heaviestDefeat', '최다 점수 차 패');
+    if (rr.length >= 3) add({ id: 'recs', kick: '우리 팀 · 이번 시즌', title: '시즌 기록장', sub: '연승 · 무패 · 무실점', rows: rr });
     try { var M = mcStore(d).list.filter(function (r) { return r && r.hs != null; }), mg = M.map(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0; return { r: r, us: us, th: th, opp: mh ? r.away : r.home }; });
       var bw = mg.filter(function (z) { return z.us > z.th; }).sort(function (a, b) { return (b.us - b.th) - (a.us - a.th) || b.us - a.us; });
       if (bw.length >= 3) add({ id: 'bigwins', kick: '지난 경기 기록', title: '가장 시원했던 승리', sub: '점수 차 순 · 야고비가 본 경기', rows: bw.slice(0, 10).map(function (z) { return { pic: logoOf(z.opp), name: z.opp, small: md(z.r.date) + ' · ' + (z.r.comp || ''), val: z.us + '-' + z.th }; }) });
@@ -11358,7 +11358,7 @@
   // ══ v5.8: recruitment desk — squad check, contracts, value for money, signings ledger, loans ══
   // Everything here comes from our own squad, the transfer list and the academy; hidden values are never read.
   var DK_POS = ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST'];
-  var DK_KO = { GK: '골키퍼', RB: '오른쪽 수비', CB: '중앙 수비', LB: '왼쪽 수비', CDM: '수비형 미드필더', CM: '중앙 미드필더', CAM: '공격형 미드필더', RW: '오른쪽 윙', LW: '왼쪽 윙', ST: '공격수' };
+  var DK_KO = { GK: '골키퍼', RB: '오른쪽 풀백', CB: '센터백', LB: '왼쪽 풀백', CDM: '수비형 미드', CM: '중앙 미드', CAM: '공격형 미드', RW: '오른쪽 윙', LW: '왼쪽 윙', ST: '스트라이커' };   // cons-pos-v1: 자리 이름은 전술판·교체와 같은 말
   var DK_STAT = { ST: [1, 0], LW: [0, 3], RW: [0, 3], CAM: [2, 3], CM: [2, 5], CDM: [4, 2], CB: [4, 5], LB: [0, 4], RB: [0, 4], GK: [3, 1] };
   function dkPos(raw) { var p = posName(raw) || ''; return { LWB: 'LB', RWB: 'RB', SW: 'CB', DM: 'CDM', LM: 'LW', RM: 'RW', CF: 'ST' }[p] || (DK_POS.indexOf(p) >= 0 ? p : /GK/.test(p) ? 'GK' : 'CM'); }
   function dkMonths(d, iso) { var a = Date.parse(d.gameDate), b = Date.parse(iso); return a && b ? (b - a) / 2629800000 : null; }
@@ -18120,7 +18120,7 @@
   // unless somebody stood out (8.5 or more): he gets the "shone in defeat" card.
   var MR_ROLE = { GK: 'GK', SW: 'CB', CB: 'CB', LB: 'FB', RB: 'FB', LWB: 'WB', RWB: 'WB', CDM: 'DM', CM: 'CM', LM: 'WM', RM: 'WM', CAM: 'AM', LW: 'W', RW: 'W', ST: 'ST' };
   var MR_LINE = { GK: 'D', CB: 'D', FB: 'D', WB: 'D', DM: 'M', CM: 'M', WM: 'M', AM: 'M', W: 'A', ST: 'A' };
-  var MR_ROLE_KO = { GK: '골키퍼', CB: '센터백', FB: '풀백', WB: '윙백', DM: '수비형 미드필더', CM: '중앙 미드필더', WM: '측면 미드필더', AM: '공격형 미드필더', W: '윙어', ST: '스트라이커' };
+  var MR_ROLE_KO = { GK: '골키퍼', CB: '센터백', FB: '풀백', WB: '윙백', DM: '수비형 미드', CM: '중앙 미드', WM: '측면 미드', AM: '공격형 미드', W: '윙어', ST: '스트라이커' };   // cons-pos-v1
   var MR_TARGET = { A: 0.4, M: 0.3, D: 0.3 };
   // v5.17 야고비 평점 2: weights fitted to real FM27 matches (both teams, every player with a known position),
   // starting from the action values public rating models use, and checked match by match (each match left out in

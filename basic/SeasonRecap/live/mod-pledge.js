@@ -37,7 +37,7 @@
     { id: 'pos', short: function (n) { return n + '위 이내'; }, ic: '📈', name: function (n) { return '리그 ' + n + '위 이내'; }, tip: '최종 순위',
       base: function (d) { var l = lastLine(d), z = +st(d).size || 20; return l && l.division === d.division ? l.pos : Math.round(z * 0.5); },
       t: { easy: 2, normal: 0, bold: -3 }, add: true, kind: 'le', val: function (d) { return +st(d).position || 0; } },
-    { id: 'cs', short: function (n) { return n + '회'; }, ic: '🧤', name: function (n) { return '클린시트 ' + n + '회'; }, tip: '시즌 무실점 경기 (모든 대회)',
+    { id: 'cs', short: function (n) { return n + '회'; }, ic: '🧤', name: function (n) { return '무실점 ' + n + '경기'; }, tip: '시즌 무실점 경기 (모든 대회)',
       base: function (d) { return games(d) * 0.27; }, t: { easy: 0.8, normal: 1, bold: 1.35 }, kind: 'ge', val: function (d) { return +rec(d).cleanSheets || 0; }, pace: true },
     { id: 'win', short: function (n) { return n + '연승'; }, ic: '🔥', name: function (n) { return n + '연승'; }, tip: '시즌 최다 연승', fixed: { easy: 3, normal: 5, bold: 8 }, kind: 'ge', val: function (d) { return Math.max(+rec(d).longestWin || 0, +st(d).winRun || 0); } },
     { id: 'unb', short: function (n) { return n + '경기'; }, ic: '🛡️', name: function (n) { return n + '경기 연속 무패'; }, tip: '시즌 최다 무패', fixed: { easy: 6, normal: 10, bold: 16 }, kind: 'ge', val: function (d) { return Math.max(+rec(d).longestUnbeaten || 0, +st(d).unbeatenRun || 0); } },
