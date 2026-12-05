@@ -1,0 +1,19 @@
+  | 야고비 설치 프로그램 v5.25.4 · 설치 · 기본판 · Microsoft Windows NT 10.0.26100.0
+  | 게임 폴더: D:\a\_temp\Football Manager 27
+prepare:Active app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Active loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Done loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
+prepare:Done app:Done loader:Active firstrun:Pending sdk:Pending mod:Pending finish:Pending
+  | PowerShell 5.1.26100.33822 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
+  | FM27 시즌 결산 [기본판 · AI 기능 없음] 설치
+  | 게임 폴더  D:\a\_temp\Football Manager 27
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Active finish:Pending
+  | 시즌 결산 모드 파일을 복사하고 있습니다.
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Pending
+  | 설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Active
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
+  | 완료
+OK
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261205-113415.log
