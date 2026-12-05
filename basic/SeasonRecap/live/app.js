@@ -286,9 +286,12 @@
   function load() {
     return api('/api/live').then(function (d) {
       if (!d || !d.version) return;
-      var pkg = pkGate(d); if (pkg) return pkg.then(function () { state.seenVersion = 0; });   // park-v1: a parked save's records come back first
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
+      // pk-id-v1 (v6 이사 시험 12-05): the 세이브 창고 keeps a save under the id its records use ('<career>#<club>' for a new career of
+      // another club, cid-club-v1), so it is asked with that id: before, a parked split career was looked up by FM's name and stayed in the
+      // warehouse (its records out of sight, and the next park could merge fresh empty ones over them).
+      var pkg = pkGate(d); if (pkg) return pkg.then(function () { state.seenVersion = 0; });   // park-v1: a parked save's records come back first
       try { tidyData(d); } catch (e) { }
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
@@ -8329,6 +8332,7 @@
     if (e && e.split && e.split[club]) { d.career = raw + '#' + club; return; }
     if (e && e.home === club) return;
     if (!e) {
+      try { var PI = pkIdx(); if (PI[raw]) return; } catch (x) { }   // pk-id-v1: its records are in the 세이브 창고: decide on the next read, once they are back
       var home = null; try { var cnt = {}; ((loadJson('yagobi.matches.' + raw, {}) || {}).list || []).forEach(function (r) { if (!r) return; [r.home, r.away].forEach(function (c) { if (c) cnt[c] = (cnt[c] || 0) + 1; }); }); Object.keys(cnt).forEach(function (c) { if (!home || cnt[c] > cnt[home]) home = c; }); if (home && cnt[home] < 3) home = null; } catch (x) { home = null; }
       e = S[raw] = { home: home || club, split: {} }; saveJson('yagobi.csplit', S); if (e.home === club) return;
     }
