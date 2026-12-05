@@ -433,10 +433,10 @@
     var d = Y.state.data, M = model(d), A = apply(M), base = apply2(M), W = warns(M, A), R = recs(M, A), d0 = lines(base.slots, M.live), d1 = lines(A.slots, M.live), k = K();
     B._M = M; B._A = A;
     var cn = (Y.coachName ? Y.coachName() : '비서');
-    var hd = '<div class="bd-hd"><span class="bd-tag">🧩 전술판</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
+    var hd = '<div class="bd-hd"><button class="bd-x" data-bd-do="close" title="전술판 닫기 (Esc)">← 닫기</button><span class="bd-tag">🧩 전술판</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
       + '<div class="bd-hb">' + (M.live ? '<span><b>' + (M.left == null ? '?' : Math.max(0, M.left - A.subs)) + '</b>남은 교체</span>' : '') + '<span><b>' + B.ops.length + '</b>변경</span></div>'
       + slotBar(M) + mentBar(M)
-      + '<div class="bd-vw">' + VIEWS.map(function (v) { return '<button data-bd-view="' + v[0] + '"' + (view() === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>' + '<button class="bd-btn" data-bd-do="undo"' + (B.ops.length ? '' : ' disabled') + '>↶ 되돌리기</button><button class="bd-btn" data-bd-do="reset"' + (B.ops.length || Object.keys(B.tw).length ? '' : ' disabled') + '>처음으로</button><button class="bd-x" data-bd-do="close">✕</button></div>';
+      + '<div class="bd-vw">' + VIEWS.map(function (v) { return '<button data-bd-view="' + v[0] + '"' + (view() === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>' + '<button class="bd-btn" data-bd-do="undo"' + (B.ops.length ? '' : ' disabled') + '>↶ 되돌리기</button><button class="bd-btn" data-bd-do="reset"' + (B.ops.length || Object.keys(B.tw).length ? '' : ' disabled') + '>처음으로</button></div>';
     var tenBtn = M.live && M.ghosts.length && k ? '<button class="bd-ten" data-bd-do="ten">🟥 10명 대형 한 번에 넣기</button>' : '';
     var right = '<div class="bd-side">'
       + '<div class="bd-coach"><span class="av"></span><p><b>' + esc(cn) + '</b> ' + esc(coach(M, A, W, d0, d1)) + '</p></div>' + tenBtn
@@ -446,7 +446,7 @@
       + '<h4>📝 변경 목록</h4>' + opsList(M)
       + '<h4>🔎 선수 보기 <small>' + (B.sel ? '고른 선수' : '비서 픽 · 가장 지친 선수') + '</small></h4>' + detail(M, A)
       + '</div>';
-    var applyTxt = M.live ? (B.busy ? '⏳ FM에 넣는 중…' : '✓ FM에 적용' + (B.paused ? '하고 경기 재개' : '')) : '📋 FM 팀 선발에 옮길 목록';
+    var applyTxt = M.live ? (B.busy ? '⏳ FM에 넣는 중…' : '✓ FM에 적용') : '📋 FM 팀 선발에 옮길 목록';
     return '<div class="bd-pop">' + hd + '<div class="bd-body"><div class="bd-main">' + pitch(M, A) + bench(M, A) + '</div><div class="bd-tw"><div class="bd-twh"><b>📋 선수단</b><small>행을 끌어서 경기장에 놓아도 돼요 · 머리글을 누르면 정렬</small></div><div class="bd-tws">' + table(M, A) + '</div>' + underHtml(M, A) + '</div>' + right + '</div>'
       + '<div class="bd-ft"><span class="bd-help">끌어다 놓기 = 자리 바꾸기·교체 · 두 명 눌러도 돼요 · <kbd>T</kbd> 열기/닫기 · <kbd>Ctrl+Z</kbd> 되돌리기</span>' + (M.live ? '<span class="bd-lock" title="FM이 경기 중 포메이션·역할 변경 신호를 아직 열어 주지 않았어요">🔒 포메이션·역할 변경은 확인 중</span>' : '')
       + (B.msg ? '<div class="bd-msg">' + B.msg + '</div>' : '') + '<button class="bd-go" data-bd-do="go"' + (B.busy || (!B.ops.length && !Object.keys(B.tw).length && B.slot == null && B.ment == null) ? ' disabled' : '') + '>' + applyTxt + '</button></div></div>';
@@ -465,7 +465,7 @@
       // never leave a dark screen with nothing on it: say what broke, keep the close button, and log it for us
       var msg = (er && (er.stack || er.message)) || String(er);
       try { console.error('[board] ' + msg); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[board] ' + String(msg).slice(0, 1500) }).catch(function () { }); } catch (e2) { }
-      h = '<div class="bd-pop bd-err"><div class="bd-hd"><span class="bd-tag">🧩 전술판</span><div class="bd-mt"><b>전술판을 그리다가 문제가 생겼어요</b><small>FM 경기에는 영향 없어요 · 오류는 기록해 뒀어요</small></div><button class="bd-x" data-bd-do="close">✕</button></div><pre>' + esc(String(msg).split('\n').slice(0, 4).join('\n')) + '</pre></div>';
+      h = '<div class="bd-pop bd-err"><div class="bd-hd"><button class="bd-x" data-bd-do="close" title="전술판 닫기 (Esc)">← 닫기</button><span class="bd-tag">🧩 전술판</span><div class="bd-mt"><b>전술판을 그리다가 문제가 생겼어요</b><small>FM 경기에는 영향 없어요 · 오류는 기록해 뒀어요</small></div></div><pre>' + esc(String(msg).split('\n').slice(0, 4).join('\n')) + '</pre></div>';
     }
     ov.innerHTML = h;
     var s2 = ov.querySelector('.bd-tw'); if (s2) s2.scrollTop = top;
@@ -556,7 +556,7 @@
       B.busy = false; if (B.slotMsg) { lines.unshift(B.slotMsg); B.slotMsg = ''; } if (moves.length) lines.push('<p>📐 포메이션 바꾸기 ' + moves.length + '개는 FM 신호를 확인하는 중이라 아직 계획으로만 남겨 뒀어요</p>'); B.msg = lines.join('');
       if (ok) { try { var Q = Y.mods.subs._state; subs.forEach(function (p) { Q.pend.push({ out: p.out, in: p.in, at: Date.now() }); }); } catch (e) { } B.ops = moves; B.tw = {}; }
       draw();
-      if (ok && !moves.length) setTimeout(function () { close(true); }, 1600);
+      if (ok && !moves.length) setTimeout(function () { close(true); if (subs.length || pairs.length) { try { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } try { Y.toast('🔁', '교체 대기 중', '경기가 다음에 멈출 때 들어가요'); } catch (e) { }   /* qa523e-v1 */ } }, 1600); // cr-hint-v1
     };
     var doTw = function (lines, ok0) {
       if (!tw.length) { fin(lines, ok0); return; }
@@ -564,10 +564,12 @@
     };
     if (!pairs.length && !tw.length && moves.length) { B.busy = false; B.msg = '<p>📐 포메이션 바꾸기는 FM 신호를 확인하는 중이에요 · 지금은 FM 전술 화면에서 같은 자리로 옮겨 주세요</p>'; draw(); return; }
     if (!pairs.length) { doTw([], true); return; }
+    if (B.paused) { k.pauseFM('play'); B.paused = false; }   // qa523e-v1: subs only to a running FM
+    (k.whenPlaying || function (f) { f(true); })(function (run) { if (!run) { doTw(['<p class="bad">FM이 멈춰 있어요 · 경기를 재개한 뒤 다시 넣어 주세요 (멈춘 FM에 교체를 보내면 FM이 기다려요)</p>'], false); return; }
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs }) })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
       .then(function (j) { if (!j || !j.ok) throw new Error(j && j.error || 'bad'); poll(0, doTw); })
-      .catch(function (e) { doTw(['<p class="bad">' + esc(String(e && e.message) === 'old' ? '교체·자리 바꾸기는 야고비 모드 업데이트(FM을 끈 뒤 설치) 뒤에 돼요' : '보내지 못했어요: ' + (e && e.message || e)) + '</p>'], false); });
+      .catch(function (e) { doTw(['<p class="bad">' + esc(String(e && e.message) === 'old' ? '교체·자리 바꾸기는 야고비 모드 업데이트(FM을 끈 뒤 설치) 뒤에 돼요' : '보내지 못했어요: ' + (e && e.message || e)) + '</p>'], false); }); });
   }
   function poll(n, next) {
     setTimeout(function () {
@@ -662,7 +664,7 @@
 
   // the live screen's card that opens it
   function slot(d, m) {
-    if (!m || !m.live || m.done) return '';
+    if (!m || !m.live || m.done || /^FullTime$/i.test(String(m.period || ''))) return ''; // ft-hide-v1b
     css();
     return '<div class="bd-open"><b>🧩 전술판</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<span>끌어서 자리 바꾸기 · 교체 · 10명 대형 · 비서 추천</span><button class="bd-btn pri" data-bd-open="1">열기 <kbd>T</kbd></button></div>';
   }
@@ -680,7 +682,8 @@
       '.bd-mt{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700}.bd-mt .logo{width:24px;height:24px;object-fit:contain}.bd-mt strong{font-size:19px;color:#fff;padding:2px 10px;border-radius:8px;background:#0008;letter-spacing:1px}.bd-mt em{color:var(--mu,#8a98ad);font-style:normal}.bd-mt small{color:#9fb0c8;margin-left:4px;font-weight:600;font-size:12px;background:#ffffff0f;border-radius:6px;padding:2px 8px}',
       '.bd-hb{margin-left:auto;display:flex;gap:16px}.bd-hb span{display:flex;flex-direction:column;align-items:center;font-size:10.5px;color:var(--mu,#8a98ad)}.bd-hb b{font-size:18px;color:#fff;line-height:1.1}',
       '.bd-btn{font:inherit;font-size:12px;border:1px solid #2c3d5c;background:#14223a;color:#dbe6f5;border-radius:9px;padding:6px 11px;cursor:pointer}.bd-btn:hover{border-color:#4ea1ff}.bd-btn:disabled{opacity:.4;cursor:default}.bd-btn.pri{background:#4ea1ff;border-color:#4ea1ff;color:#071322;font-weight:800}',
-      '.bd-x{background:none;border:0;color:#8a98ad;font-size:18px;cursor:pointer;padding:0 4px}.bd-x:hover{color:#fff}',
+      // board-x-v1 (PC 12-04 더비: the ✕ sat right under 야고비's own window ✕): close is a labelled button at the left of the header.
+      '.bd-x{flex:none;background:#14223a;border:1px solid #2a3d5e;color:#dbe6f5;font-size:13px;font-weight:700;border-radius:9px;padding:6px 11px;cursor:pointer;white-space:nowrap}.bd-x:hover{border-color:#4ea1ff;color:#fff}',
       '.bd-body{flex:1;min-height:0;display:grid;grid-template-columns:clamp(460px,28vw,700px) minmax(0,1fr) clamp(340px,21vw,460px);grid-template-rows:minmax(0,1fr);gap:12px;padding:12px 14px}',
       '.bd-main{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}',
       '.bd-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;scrollbar-width:thin}',

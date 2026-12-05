@@ -3,15 +3,24 @@ name: 패치 노트 검사
 
 on:
   pull_request:
-    paths: ['release-notes/**', 'tools/notes.py', '**/live/mod-notes.js']
+    paths: ['release-notes/**', 'tools/notes.py', '**/live/mod-notes.js', '.github/workflows/notes-check.yml']
   push:
     branches: [main]
-    paths: ['release-notes/**', 'tools/notes.py', '**/live/mod-notes.js']
+    paths: ['release-notes/**', 'tools/notes.py', '**/live/mod-notes.js', '.github/workflows/notes-check.yml']
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 일하는 브랜치 PR에서는 경고만 남겨요(빨간 X · 실패 메일 없음). main으로 가는 릴리스 PR
+      # (claude/project-thread-2pxft0)과 main push에서는 그대로 실패해서 잘못된 조각이 출시되지 않아요.
       - name: tools/notes.py check
-        run: python3 tools/notes.py check
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if out=$(python3 tools/notes.py check 2>&1); then echo "$out"; exit 0; fi
+          echo "$out"
+          if [ "$GITHUB_EVENT_NAME" = push ] || [ "$HEAD_REF" = claude/project-thread-2pxft0 ]; then exit 1; fi
+          echo "$out" | grep '❌' | sed 's/^❌ */::warning title=패치 노트 형식::/'
+          echo "::warning title=패치 노트 형식::python3 tools/notes.py check 로 고친 뒤 다시 올려 주세요 (릴리스 PR에서는 실패로 막혀요)"
