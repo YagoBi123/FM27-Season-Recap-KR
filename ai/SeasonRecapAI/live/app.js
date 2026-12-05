@@ -13577,7 +13577,7 @@
   var SC_NEAR = { CB: ['DM'], FB: ['W'], DM: ['CM', 'CB'], CM: ['DM', 'AM'], AM: ['CM', 'W', 'ST'], W: ['AM', 'FB'], ST: ['AM'] };
   var SC_DK2G = { GK: 'GK', CB: 'CB', RB: 'FB', LB: 'FB', CDM: 'DM', CM: 'CM', CAM: 'AM', RW: 'W', LW: 'W', ST: 'ST' };
   var SC_GKO = { GK: '골키퍼', CB: '센터백', FB: '풀백', DM: '수비형 미드', CM: '중앙 미드', AM: '공격형 미드', W: '윙어', ST: '스트라이커' };
-  var SC_PURPOSE = [['now', '즉시 전력'], ['future', '미래 주전'], ['resale', '되팔기']];
+  var SC_PURPOSE = [['now', '지금 주전감'], ['future', '미래 유망주'], ['resale', '되팔기용']];
   var SC_W = { now: { fit: 35, perf: 30, grow: 5, val: 20, safe: 10 }, future: { fit: 20, perf: 15, grow: 35, val: 20, safe: 10 }, resale: { fit: 15, perf: 20, grow: 30, val: 30, safe: 5 } };
   var SC_CKO = { fit: '역할 적합도', perf: '시즌 성적', grow: '성장 여지', val: '가성비', safe: '안정성' };
   // Formations offered in the list; any "4-2-3-1"-like name (the game's own formation name too) is turned into slots by scFormNeed.
@@ -13739,6 +13739,8 @@
     var pf = scPerf(M, pl, group), fit = f && f.cov >= 0.4 ? f.fit : null, quality = fit != null ? fit : pf.perf != null ? pf.perf : 40;
     var grow = scAgeGrow(pl.age), snap = (state.scS || {}).snaps ? state.scS.snaps[pl.key] : null, avg = scAttrAvg(pl), trend = null;
     if (snap && snap.a && avg != null && snap.t !== d.gameDate) { trend = avg - snap.a; grow += Math.max(-15, Math.min(15, trend * 30)); }
+    // scout-easy-v1 (12-06, same rule as the training lens): up to 21 a fast player grows into more, so 주력 · 가속도 count for a prospect.
+    if (pl.age && pl.age <= 21 && pl.attrs) { var spd = Math.max(pl.attrs.Pace || 0, pl.attrs.Acceleration || 0); if (spd) grow += Math.max(-9, Math.min(12, (spd - 12) * 3)); }
     grow = Math.max(0, Math.min(100, grow));
     var val = 50; if (pl.value != null || pl.wage != null) { var c = (pl.value || 0) + (pl.wage || 0) * 52 * 3 * 0.5, pen = Math.log(1 + c / M.scale * 9) / Math.LN10; val = quality * (1.25 - 0.55 * pen); }
     if (pl.months != null) val += pl.months <= 6 ? 20 : pl.months <= 12 ? 12 : pl.months <= 18 ? 5 : 0;
@@ -13763,10 +13765,11 @@
   }
   // v5.24 🔗 내 전술로 스카우팅 (mod-scoutx.js): the tactic lab's current tactic as a formation choice; its roles score the candidates.
   function scLabCur(d) { try { var s = loadJson(careerKey(d, 'tactic'), null), T = window.YG.mods.tactic; if (!(s && s.cur) && T && T.cur) s = { cur: T.cur(d) }; return s && s.cur && s.cur.form && s.cur.roles ? s.cur : null; } catch (e) { return null; } }
-  function scLabX(d) { var S = state.scS || {}; if (S.form !== 'lab' || !scLabCur(d)) return null; var m = window.YG.mods.scoutx; if (!m) { loadMod('scoutx', function () { try { renderScout(state.data); } catch (e) { } }); return null; } try { return m.lab(d); } catch (e) { modDiag('scoutx.lab', e); return null; } }
+  function scFormOf(d, S) { S = S || state.scS || {}; return S.form || (scLabCur(d) ? 'lab' : 'auto'); }
+  function scLabX(d) { var S = state.scS || {}; if (scFormOf(d, S) !== 'lab' || !scLabCur(d)) return null; var m = window.YG.mods.scoutx; if (!m) { loadMod('scoutx', function () { try { renderScout(state.data); } catch (e) { } }); return null; } try { return m.lab(d); } catch (e) { modDiag('scoutx.lab', e); return null; } }
   // The slots of the formation in use (or the one picked here), each with our starters.
   function scSlots(d) {
-    var S = state.scS || scStore(d), need = (S.form && scFormNeed(S.form === 'lab' ? (scLabCur(d) || {}).form : S.form)) || scAutoNeed(d), C = dkCheck(d), by = {};
+    var S = state.scS || scStore(d), FO = scFormOf(d, S), need = (FO !== 'auto' && scFormNeed(FO === 'lab' ? (scLabCur(d) || {}).form : FO)) || scAutoNeed(d), C = dkCheck(d), by = {};
     C.rows.forEach(function (r) { by[r.k] = r; });
     return DK_POS.filter(function (k) { return need[k]; }).map(function (k) { var r = by[k] || { st: [], bk: [], lv: 'bad', score: 0 }; return { k: k, n: need[k], group: SC_DK2G[k], st: r.st.slice(0, need[k]), lv: r.lv, score: r.score, wideMid: !!need.wideMid }; });
   }
@@ -13840,20 +13843,73 @@
   function scFace(pl, cls) { return faceHtml(pl.raw.id, pl.name, cls || 'face', pl.mine ? 'me' : pl.clubId != null ? pl.clubId : null); }
   function scSub(pl) { return [pl.age ? pl.age + '세' : null, pl.pos || null, pl.club || null].filter(Boolean).map(esc).join(' · '); }
   function scMoneyText(pl) { var r = pl.raw; return r.valueMin && r.valueMax && r.valueMin !== r.valueMax ? r.valueMin + ' ~ ' + r.valueMax : r.valueMax || r.valueMin || '–'; }
-  function scBars(ev) { return '<span class="sc-mini">' + ['fit', 'perf', 'grow', 'val', 'safe'].map(function (k) { var v = Math.round(ev.comps[k]); return '<i title="' + SC_CKO[k] + ' ' + v + '"><u class="' + (v >= 70 ? 'hi' : v >= 50 ? 'mid' : v >= 35 ? 'lo' : 'bad') + '" style="height:' + Math.max(8, v) + '%"></u></i>'; }).join('') + '</span>'; }
-  function scRow(row, i) {
-    var pl = row.pl, ev = row.ev, vd = scVerdict(ev.total), r = ev.role ? SC_ROLES[ev.role][0] : SC_GKO[ev.group];
-    return '<div class="sc-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 1) + '</b>' + scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? clubLogo(pl.clubId) : '') + (pl.src ? scSrcBadges(pl) : '') + '</b><small>' + scSub(pl) + '</small>'
-      + '<span class="sc-tags"><em>' + esc(r) + '</em>' + ev.flags.slice(0, 2).map(function (f) { return '<em class="f-' + f[0] + '" title="' + esc(f[2]) + '">' + esc(f[1]) + '</em>'; }).join('') + '</span></div>'
-      + '<div class="sc-num"><small>' + (pl.rating ? '평점 ' + num(pl.rating, 2) : '기록 없음') + '</small><small>' + esc(scMoneyText(pl)) + '</small></div>' + scBars(ev)
-      + '<div class="sc-tot"><b class="' + vd[1] + '">' + Math.round(ev.total) + '</b>' + (row.up != null ? '<small class="' + (row.up > 0 ? 'up' : row.up < 0 ? 'dn' : '') + '">주전 대비 ' + (row.up > 0 ? '+' : '') + row.up + '</small>' : '<small>' + vd[0] + '</small>') + '</div></div>';
+  // ══ scout-easy-v1 (12-06, jacob "스카우팅시스템도"): the scouting screen answers "누굴 사면 되지?" first. Same calculator
+  // (scRank · scEval); only what is shown changed: three answer cards, one ranked list, plain chips and one "why" line.
+  function scBudget(d) { var m = d.market || {}, w = parseMoney(m.transferBudget); return w != null && w >= 0 ? w : null; }
+  function scOver(d, pl) { var b = scBudget(d); return b != null && pl.value != null && pl.value > b ? pl.value - b : 0; }
+  function scOld(pl) { return !!(pl.age && pl.age >= 36); }
+  function scLoanIn(d) { var o = {}; ((d.market || {}).arrivals || []).forEach(function (t) { if (t && t.loan && t.player) o[cleanName(t.player)] = 1; }); return o; }
+  function scSlotName(d, k) { var LX = scLabX(d), rk = LX && LX.ip(k), r = rk && SC_ROLES[rk], rn = r ? r[0].replace(/\s*\(공격 시\)$/, '') : ''; return esc(DK_KO[k] || k) + (rn && rn !== DK_KO[k] ? ' · ' + esc(rn) : ''); }
+  function scPick(r, purpose) { return purpose === 'now' && r.ev.fit != null ? r.ev.fit : r.ev.total; }
+  function scChip(c) { return '<em class="sc-ch ' + (c[0] || '') + '"' + (c[2] ? ' title="' + esc(c[2]) + '"' : '') + '>' + c[1] + '</em>'; }
+  function scChips(d, pl, ev, max) {
+    var out = [], over = scOver(d, pl);
+    if (over) out.push(['r', '예산 ' + esc(moneyShown(d, over)) + ' 넘음']); else if (pl.value != null && scBudget(d) != null) out.push(['g', '예산 안']);
+    if (pl.months != null && pl.months <= 12) out.push(['w', pl.months <= 6 ? '⏳ 계약 ' + Math.max(0, pl.months) + '개월 · 사전 계약' : '⏳ 계약 ' + pl.months + '개월']);
+    if (pl.age && pl.age >= 33) out.push(['w', pl.age + '세 · 단기용', '길게 보면 다른 선수가 필요해요']);
+    if (pl.age && pl.age <= 21 && pl.attrs) { var sp = Math.max(pl.attrs.Pace || 0, pl.attrs.Acceleration || 0); out.push(['y', '🌱 ' + pl.age + '세' + (sp >= 14 ? ' · 주력 ' + sp : ''), '21세까지는 주력 · 가속도가 성장의 열쇠예요']); }
+    (ev && ev.flags || []).forEach(function (f) { if (f[0] === 'near') out.push(['', f[1], f[2]]); if (f[0] === 'gem') out.push(['g', '💎 ' + f[1], f[2]]); });
+    if (!pl.attrs) out.push(['', '👀 스카우트 전', '능력치를 아직 못 봤어요. 스카우트를 보내면 점수가 정확해져요']);
+    (SC_SRC || []).forEach(function (s) { if (pl.src && pl.src[s[0]] && s[0] !== 'mem') out.push([s[0] === 'focus' ? 'b' : '', s[1] + ' ' + s[2]]); });
+    return out.slice(0, max || 5).map(scChip).join('');
+  }
+  function scWhy(d, row) { try { var n = scNotes(d, scModel(d), row), g = n.filter(function (x) { return x[0] === 'good'; })[0] || n[0]; return g ? g[1] : ''; } catch (e) { return ''; } }
+  function scRow(d, row, i, dim) {
+    var pl = row.pl, ev = row.ev, why = scWhy(d, row), fit = ev.fit != null ? Math.round(ev.fit) : null, cur = fit != null && row.up != null ? fit - row.up : null;
+    return '<div class="sc-r2' + (dim ? ' dim' : '') + '" data-scp="' + esc(pl.key) + '"><b class="no">' + (dim ? '–' : i + 1) + '</b>' + scFace(pl, 'face')
+      + '<div class="who"><b>' + esc(pl.name) + (pl.clubId != null ? clubLogo(pl.clubId) : '') + '</b><small>' + scSub(pl) + '</small></div>'
+      + '<div class="fit" title="전술 맞춤 점수 · 흰 줄 = 지금 주전">' + (fit != null ? '<i class="bar"><u style="width:' + fit + '%"></u>' + (cur != null ? '<s style="left:' + Math.max(0, Math.min(100, cur)) + '%"></s>' : '') + '</i><span><b>' + fit + '</b>' + (row.up != null ? '<em class="' + (row.up > 0 ? 'up' : row.up < 0 ? 'dn' : '') + '">' + (row.up > 0 ? '+' : row.up === 0 ? '±' : '') + row.up + '</em>' : '') + '</span>' : '<span class="na">능력치 미확인</span>') + '</div>'
+      + '<div class="mo">' + esc(scMoneyText(pl)) + '<small>' + (pl.raw.wageText ? '주급 ' + esc(pl.raw.wageText) : '') + '</small></div>'
+      + '<div class="chips">' + scChips(d, pl, ev, 5) + '</div>' + (why ? '<p class="why">' + esc(why) + '</p>' : '') + '</div>';
+  }
+  // 오늘의 답: per spot, our weakest starter's fit in this tactic against the best affordable (≤35세) candidate and against
+  // our own players who are not starting. Three cards at most: buy · use our own · keep and scout more.
+  function scAnswers(d, M, slots, purpose, cache) {
+    var LX = scLabX(d), S = state.scS || scStore(d), mineBy = {}, starting = {}, loan = scLoanIn(d), buys = [], own = null, keep = null;
+    M.mine.forEach(function (x) { mineBy[x.name] = x; });
+    slots.forEach(function (s) { s.st.forEach(function (p) { starting[cleanName(p.name || '')] = 1; }); });
+    slots.forEach(function (s) {
+      var st = s.st.map(function (p) { return mineBy[cleanName(p.name || '')]; }).filter(Boolean), rk = S.roles[s.k] || (st[0] && st[0].attrs ? (scBestRole(st[0], s.group) || {}).key : null);
+      var fitOf = function (x) { var f = LX ? LX.fit(s.k, x) : rk ? scRoleFit(x, rk) : null; if (f && !LX && x.groups.indexOf(s.group) < 0) f = { fit: f.fit - 14, cov: f.cov }; return f && (f.cov == null || f.cov >= 0.4) ? f.fit : null; };
+      var weak = null; st.forEach(function (x) { var f = fitOf(x); if (f != null && (!weak || f < weak.f)) weak = { x: x, f: f }; }); if (!weak) return;
+      var all = cache[s.k] || (cache[s.k] = scRank(d, s, purpose)), ok = all.filter(function (r) { return !scOld(r.pl) && !scOver(d, r.pl) && r.ev.fit != null; }).sort(function (a, b) { return b.ev.fit - a.ev.fit; }), top = ok[0];
+      if (top && top.ev.fit - weak.f >= 3) buys.push({ s: s, r: top, vs: weak, gain: top.ev.fit - weak.f });
+      M.mine.forEach(function (x) { if (starting[x.name] || x.raw.injured || !x.attrs) return; var f = fitOf(x); if (f != null && f - weak.f >= 3 && (!own || f - weak.f > own.gain)) own = { s: s, x: x, f: f, vs: weak, gain: f - weak.f }; });
+      if (s.lv !== 'good' && (!top || top.ev.fit - weak.f < 3) && (!keep || weak.f < keep.vs.f)) keep = { s: s, vs: weak, old: all.filter(function (r) { return scOld(r.pl) && r.ev.fit != null && r.ev.fit > weak.f; })[0], blind: M.list.filter(function (x) { return !x.attrs && x.groups.indexOf(s.group) >= 0; }).slice(0, 2) };
+    });
+    buys.sort(function (a, b) { return b.gain - a.gain; });
+    var seen = {}; buys = buys.filter(function (b) { if (seen[b.r.pl.key]) return false; seen[b.r.pl.key] = 1; return true; });
+    // One answer per spot: buying wins only when it is clearly (3+) better than our own player there.
+    if (own) { if (buys.some(function (b) { return b.s.k === own.s.k && b.gain >= own.gain + 3; })) own = null; else buys = buys.filter(function (b) { return b.s.k !== own.s.k; }); }
+    if (keep && (buys.some(function (b) { return b.s.k === keep.s.k; }) || (own && own.s.k === keep.s.k))) keep = null;
+    var lt = function (x) { return esc(lastName(x.name)); }, cards = [];
+    var buy = function (b) { var pl = b.r.pl, w = scWhy(d, b.r); return { lv: 'bad', k: b.s.k, slot: scSlotName(d, b.s.k), h: lt(pl) + ' 영입 검토', p: '지금 ' + lt(b.vs.x) + '(' + Math.round(b.vs.f) + ')보다 이 전술에 더 맞아요.' + (loan[b.vs.x.name] ? ' ' + lt(b.vs.x) + '는 임대 선수예요.' : '') + (w ? ' ' + esc(w) : ''), sc: Math.round(b.r.ev.fit), dl: '+' + Math.round(b.gain), chips: scChips(d, pl, b.r.ev, 3), scp: pl.key }; };
+    if (buys[0]) cards.push(buy(buys[0]));
+    if (own) cards.push({ lv: 'info', k: own.s.k, slot: scSlotName(d, own.s.k), h: '사지 말고 ' + lt(own.x), p: '선수단 안에 더 맞는 선수가 있어요: ' + lt(own.x) + ' ' + Math.round(own.f) + ' vs ' + lt(own.vs.x) + ' ' + Math.round(own.vs.f) + '.' + (own.x.groups.indexOf(own.s.group) < 0 ? ' 원래 ' + esc(SC_GKO[own.x.groups[0]] || '다른 자리') + '라 FM에서 익숙도를 확인하세요.' : ''), sc: Math.round(own.f), dl: '+' + Math.round(own.gain) + ' · 우리 선수', chips: scChip(['bl', '🏠 선수단 안에서 해결']) + scChip(['', '돈 0원']), scp: own.x.key });
+    if (buys[1]) cards.push(buy(buys[1]));
+    if (keep && cards.length < 3) cards.push({ lv: 'warn', k: keep.s.k, slot: scSlotName(d, keep.s.k), h: lt(keep.vs.x) + ' 유지 · 스카우트 더', p: (keep.old ? lt(keep.old.pl) + '(' + Math.round(keep.old.ev.fit) + ')는 ' + keep.old.pl.age + '세라 단기용이에요. ' : '') + '지금보다 확실히 나은 후보가 아직 없어요.' + (keep.blind.length ? ' ' + keep.blind.map(lt).join(' · ') + '에게 스카우트를 보내 보세요.' : ' FM 선수 검색으로 이 자리를 더 찾아보세요.'), sc: Math.round(keep.vs.f), dl: '유지', chips: keep.blind.length ? scChip(['w', '🔭 스카우트 보낼 ' + keep.blind.length + '명']) : '' });
+    if (!cards.length) return '<div class="sc-ans0">✅ 급한 자리는 없어요. 지금은 <b>미래 유망주</b> 기준으로 지켜보면 좋아요.</div>';
+    return '<div class="sc-ansg">' + cards.slice(0, 3).map(function (c, i) {
+      return '<button type="button" class="sc-ans ' + c.lv + '" data-scslot="' + c.k + '"><i class="n">' + (i + 1) + '</i><span class="b"><small>' + c.slot + '</small><b>' + c.h + '</b><span class="p">' + c.p + '</span><span class="chips">' + c.chips + '</span></span><span class="sc"><b>' + c.sc + '</b><em>' + c.dl + '</em></span></button>';
+    }).join('') + '</div>';
   }
   // One candidate per spot and nobody twice: the best pairs are handed out first, so a winger who tops both
   // flanks takes the side that scores higher and the other flank gets the next man.
   function scAssign(d, slots, purpose) {
     var pairs = [], used = {}, out = {};
-    slots.forEach(function (s) { out[s.k] = []; scRank(d, s, purpose).slice(0, 14).forEach(function (r) { pairs.push({ k: s.k, n: s.n, r: r }); }); });
-    pairs.sort(function (a, b) { return b.r.ev.total - a.r.ev.total; });
+    // scout-easy-v1: the pitch shows the same pick as the list beside it (fit first for 지금 주전감, no 36+ or over-budget names).
+    slots.forEach(function (s) { out[s.k] = []; scRank(d, s, purpose).filter(function (r) { return !scOld(r.pl) && !scOver(d, r.pl); }).slice(0, 14).forEach(function (r) { pairs.push({ k: s.k, n: s.n, r: r }); }); });
+    pairs.sort(function (a, b) { return scPick(b.r, purpose) - scPick(a.r, purpose); });
     pairs.forEach(function (p) { if (used[p.r.pl.key] || out[p.k].length >= p.n) return; used[p.r.pl.key] = 1; out[p.k].push(p.r); });
     return out;
   }
@@ -13892,31 +13948,9 @@
     scLayout(slots).forEach(function (o) {
       var s = o.s, best = pick[s.k][o.i], st = s.st[o.i] ? lastName(s.st[o.i].name) : '주전 없음';
       html += '<button type="button" class="sc-slot ' + s.lv + (sel === s.k ? ' on' : '') + (o.w <= 19 ? ' tight4' : o.w <= 23 ? ' tight' : '') + '" data-scslot="' + s.k + '" style="left:' + o.x + '%;top:' + o.y.toFixed(1) + '%" title="' + esc((best ? best.pl.name + ' ' + Math.round(best.ev.total) + '점 · ' : '') + '지금 주전 ' + st) + '">' + (LX && LX.ab(s.k, o.i) ? '<i class="sx-labi">' + esc(LX.ab(s.k, o.i)) + '</i>' : '<i>' + s.k + '</i>')
-        + (best ? '<em>' + Math.round(best.ev.total) + '</em>' + scFace(best.pl, 'face') + '<b>' + esc(lastName(best.pl.name)) + '</b>' : '<span class="sc-none">후보 없음</span>') + '<small>' + esc(st) + '</small></button>';
+        + (best ? '<em>' + Math.round(scPick(best, purpose)) + '</em>' + scFace(best.pl, 'face') + '<b>' + esc(lastName(best.pl.name)) + '</b>' : '<span class="sc-none">후보 없음</span>') + '<small>' + esc(st) + '</small></button>';
     });
     return '<div class="sc-pitch">' + html + '</div>';
-  }
-  // v5.19: what the pool is made of, in numbers: fits the budget, youth, contracts running out, scouted, and a position bar.
-  function scMix(d, M) {
-    var L = M.list || [], n = L.length; if (!n) return '';
-    var bud = (d.market || {}).transferBudgetRaw, G = [['GK', '골키퍼', 'GK'], ['DF', '수비', 'CB FB'], ['MF', '미드', 'DM CM AM'], ['FW', '공격', 'W ST']], cnt = {};
-    L.forEach(function (x) { var g = (x.groups || [])[0]; G.forEach(function (r) { if (g && (' ' + r[2] + ' ').indexOf(' ' + g + ' ') >= 0) cnt[r[0]] = (cnt[r[0]] || 0) + 1; }); });
-    var tiles = [['예산 안', bud != null ? L.filter(function (x) { return x.value != null && x.value <= bud; }).length : null, '남은 이적 예산 이하 (시장 가치 기준)'], ['21세 이하', L.filter(function (x) { return x.age && x.age <= 21; }).length, '유망주'], ['계약 ≤12개월', L.filter(function (x) { return x.months != null && x.months <= 12; }).length, '싸게 데려올 수 있어요'], ['능력치 확인', Math.round(L.filter(function (x) { return x.attrs; }).length * 100 / n) + '%', '스카우트가 본 후보 비율']];
-    var tot = G.reduce(function (t, r) { return t + (cnt[r[0]] || 0); }, 0) || 1;
-    return '<div class="sc-mix"><div class="sc-mixt">' + tiles.map(function (t) { return '<div data-mctip="' + scTip(t[0], t[2]) + '"><b>' + (t[1] == null ? '–' : t[1]) + '</b><small>' + t[0] + '</small></div>'; }).join('') + '</div>'
-      + '<div class="sc-mixb">' + G.map(function (r) { var c = cnt[r[0]] || 0; return c ? '<i class="g' + r[0] + '" style="flex:' + c + '" data-mctip="' + scTip(r[1], c + '명') + '">' + r[1] + ' ' + c + '</i>' : ''; }).join('') + '</div></div>';
-  }
-  function scBrief(d, M, slots, purpose) {
-    var lines = [], weak = slots.filter(function (s) { return s.lv !== 'good'; }).sort(function (a, b) { return a.score - b.score; });
-    if (!M.list.length) return '<p class="empty">FM에서 <b>영입 명단</b>에 선수를 넣거나, <b>선수 검색</b>을 하거나, <b>스카우트 보고</b>가 오면 여기서 줄 세워 드려요. 보고가 쌓일수록 정확해져요.</p>';
-    weak.slice(0, 2).forEach(function (s) { var top = scRank(d, s, purpose)[0]; lines.push(top ? '<b>' + DK_KO[s.k] + '</b> 보강이 급해요. 후보 풀에서 가장 잘 맞는 후보: <u data-scp="' + esc(top.pl.key) + '">' + esc(top.pl.name) + '</u> (' + Math.round(top.ev.total) + '점)' : '<b>' + DK_KO[s.k] + '</b> 보강이 급한데 후보 풀에 이 자리 선수가 없어요. FM 선수 검색으로 더 찾아보세요.'); });
-    var exp = M.list.filter(function (x) { return x.months != null && x.months <= 6; });
-    if (exp.length) lines.push('계약이 6개월 이하로 남은 후보가 <b>' + exp.length + '명</b>이에요: ' + exp.slice(0, 3).map(function (x) { return '<u data-scp="' + esc(x.key) + '">' + esc(x.name) + '</u>'; }).join(', ') + '. 사전 계약을 노려 보세요.');
-    var blind = M.list.filter(function (x) { return !x.attrs; }).length; if (blind) lines.push('능력치를 아직 못 본 후보가 <b>' + blind + '명</b> 있어요. 스카우트를 보내면 점수가 정확해져요.');
-    var S = state.scS || {}, moved = M.list.filter(function (x) { var sn = (S.snaps || {})[x.key], a = scAttrAvg(x); return sn && sn.a && a != null && a - sn.a >= 0.15; });
-    if (moved.length) lines.push('처음 본 뒤로 능력치가 오른 후보: ' + moved.slice(0, 3).map(function (x) { return '<u data-scp="' + esc(x.key) + '">' + esc(x.name) + '</u>'; }).join(', ') + '.');
-    if (!lines.length) lines.push('급한 자리는 없어요. 지금은 미래 주전감 위주로 지켜보면 좋아요.');
-    return '<ul class="sc-brief">' + lines.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>';
   }
   // Remembers when each shortlisted player was first seen (attributes, value) and keeps the board in step with the game.
   function scTick(d) {
@@ -13931,26 +13965,27 @@
     if (ch) scSave(d, S);
     state.scS = S; return S;
   }
+  // scout-easy-v1: three tabs instead of seven. 후보 전체 holds the list, keyword search, follows and the 비서's deep read;
+  // 내 영입 보드 holds the board and the comparison. Old tab keys still work (shortcuts, briefing links).
+  var SC_TABS = [['rank', '🎯 추천', ['rank']], ['pool', '🗂️ 후보 전체', ['pool', 'kw', 'follow', 'rec']], ['board', '📋 내 영입 보드', ['board', 'cmp']]];
+  var SC_SUB = { pool: '전체 목록', kw: '🔑 키워드로 찾기', follow: '★ 팔로우', rec: '🧑‍💼 비서가 더 찾기', board: '📋 단계별 보드', cmp: '⚖️ 선수 비교' };
   function renderScout(d) {
     var v = $('view-scout'); if (!v) return;
     var S = scTick(d), M = scModel(d), tab = state.scTab || 'rank', purpose = state.scPurpose || 'now', slots = scSlots(d);
-    var bySc = slots.slice().sort(function (a, b) { return a.score - b.score; });
-    var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return scRank(d, s, purpose).length; })[0] || bySc[0] || slots[0];
-    var allTop = []; slots.forEach(function (s) { var t = scRank(d, s, purpose)[0]; if (t) allTop.push({ s: s, r: t }); });
-    allTop.sort(function (a, b) { return b.r.ev.total - a.r.ev.total; });
-    var ages = M.list.map(function (x) { return x.age; }).filter(Boolean), inTalk = Object.keys(S.board).filter(function (k) { return S.board[k].st === 'talk'; }).length;
-    var html = '<div class="kpis k5">' + kpi('후보 풀', M.list.length + '<small style="font-size:14px;color:var(--muted)">명</small>', M.list.length ? '평균 ' + (ages.length ? num(ages.reduce(function (t, a) { return t + a; }, 0) / ages.length, 1) : '–') + '세 · ' + SC_SRC.filter(function (s) { return M.list.some(function (x) { return x.src && x.src[s[0]]; }); }).map(function (s) { return s[1] + ' ' + M.list.filter(function (x) { return x.src && x.src[s[0]]; }).length; }).join(' ') : '영입 명단·검색·스카우트 보고 모두 비어 있어요')
-      + kpi('최고 추천', allTop[0] ? esc(lastName(allTop[0].r.pl.name)) : '–', allTop[0] ? DK_KO[allTop[0].s.k] + ' · ' + Math.round(allTop[0].r.ev.total) + '점' : '후보가 없어요')
-      + kpi('보강 1순위', sel && slots.some(function (s) { return s.lv !== 'good'; }) ? DK_KO[slots.slice().sort(function (a, b) { return a.score - b.score; })[0].k] : '없음', '스쿼드 진단 기준')
-      + kpi('계약 임박 후보', M.list.filter(function (x) { return x.months != null && x.months <= 12; }).length + '<small style="font-size:14px;color:var(--muted)">명</small>', '12개월 이하')
-      + kpi('협상 중', inTalk + '<small style="font-size:14px;color:var(--muted)">명</small>', '영입 보드 기준') + '</div>';
-    html += '<div class="seg cd-tabs">' + [['rank', '🏅 추천 순위'], ['rec', '🧑‍💼 비서 추천'], ['pool', '🗂️ 후보 풀'], ['follow', '★ 팔로우' + (state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '')], ['kw', '🔑 키워드로 찾기'], ['cmp', '⚖️ 비교'], ['board', '📋 영입 보드']].map(function (x) { return '<button type="button" data-sctab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    if (tab !== 'board' && tab !== 'rec' && tab !== 'follow' && (M.pool || []).length) html += scSrcBar(M);
+    if (!SC_TABS.some(function (t) { return t[2].indexOf(tab) >= 0; })) tab = 'rank';
+    var bySc = slots.slice().sort(function (a, b) { return a.score - b.score; }), cache = {};
+    var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return (cache[s.k] = cache[s.k] || scRank(d, s, purpose)).length; })[0] || bySc[0] || slots[0];
+    var grp = SC_TABS.filter(function (t) { return t[2].indexOf(tab) >= 0; })[0], LC = scLabCur(d), FO = scFormOf(d, S), inBoard = Object.keys(S.board).filter(function (k) { var b = S.board[k]; return b.st !== 'done' && b.st !== 'drop'; }).length, mk = d.market || {};
+    var html = '<div class="sc-head"><div class="seg sc-tabs">' + SC_TABS.map(function (t) { var n = t[0] === 'pool' ? M.list.length : t[0] === 'board' ? inBoard : null; return '<button type="button" data-sctab="' + t[0] + '" class="' + (grp === t ? 'on' : '') + '">' + t[1] + (n != null ? ' <small>' + n + '</small>' : '') + (t[0] === 'pool' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>'
+      + '<div class="sc-ctx"><span title="점수 기준 전술 · 추천 탭 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span></div></div>';
+    if (grp[2].length > 1) html += '<div class="sc-subt">' + grp[2].map(function (k) { return '<button type="button" data-sctab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + SC_SUB[k] + (k === 'follow' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>';
+    if (tab === 'rank') html += '<p class="sc-guide">💡 FM의 영입 명단 · 선수 검색 · 스카우트 보고(' + M.list.length + '명)를 읽어서, ' + (FO === 'lab' && LC ? '전술 연구실의 지금 전술' : '지금 포메이션') + ' 자리마다 누가 더 잘 맞는지 줄 세웠어요. 야고비는 읽기만 하고 FM을 바꾸지 않아요.</p>';
+    if ((tab === 'pool' || tab === 'kw') && (M.pool || []).length) html += scSrcBar(M);
     if (tab === 'rec') html += modPiece('recruit', 'tab', [d, M]);
-    else if (tab === 'follow') html += modPiece('follow', 'tab', [d, M]); // next major ★ 팔로우 (mod-follow.js)
+    else if (tab === 'follow') html += modPiece('follow', 'tab', [d, M]); // ★ 팔로우 (mod-follow.js)
     else if (tab === 'pool') html += modPiece('pool', 'poolTab', [d, M]);
     else if (!M.list.length && tab !== 'board') html += scEmptyHtml(d, slots);
-    else if (tab === 'rank') html += scRankTab(d, M, S, slots, sel, purpose);
+    else if (tab === 'rank') html += scRankTab(d, M, S, slots, sel, purpose, cache);
     else if (tab === 'kw') html += scKwTab(d, M);
     else if (tab === 'cmp') html += scCmpTab(d, M);
     else html += scBoardTab(d, M, S);
@@ -13964,19 +13999,31 @@
       + (need.length ? '<div class="sce-need"><small>먼저 찾아볼 자리 · 스쿼드 진단 기준</small><div>' + need.map(function (s) { return '<span class="' + esc(s.lv) + '">' + esc(DK_KO[s.k] || s.k) + '</span>'; }).join('') + '</div></div>' : '')
       + '<p class="sce-note">야고비는 게임의 명단을 읽기만 하고 바꾸지 않아요.</p></div>';
   }
-  function scRankTab(d, M, S, slots, sel, purpose) {
-    var SQ = window.YG && YG.mods && YG.mods.search, rows = sel ? scRank(d, sel, purpose) : [];
+  function scRankTab(d, M, S, slots, sel, purpose, cache) {
+    cache = cache || {};
+    var SQ = window.YG && YG.mods && YG.mods.search, rows = sel ? (cache[sel.k] || (cache[sel.k] = scRank(d, sel, purpose))) : [];
     if (state.scQ && state.scQ.rank) { if (SQ) rows = rows.filter(function (r) { return SQ.passMust(d, r); }); else loadMod('search', function () { renderScout(d); }); }
-    var more = state.scMore, shown = more ? rows : rows.slice(0, 6), forms = ['auto'].concat(SC_FORM_LIST);
-    var LX = scLabX(d), LC = scLabCur(d);
+    var LX = scLabX(d), LC = scLabCur(d), FO = scFormOf(d, S), forms = ['auto'].concat(SC_FORM_LIST);
+    var main = rows.filter(function (r) { return !scOld(r.pl) && !scOver(d, r.pl); }), over = rows.filter(function (r) { return !scOld(r.pl) && scOver(d, r.pl); }), old = rows.filter(function (r) { return scOld(r.pl); });
+    // 지금 주전감: the list reads top-down by fit in this tactic (the bar), the full score breaking ties; other purposes keep the score order.
+    if (purpose === 'now') main.sort(function (a, b) { return scPick(b, purpose) - scPick(a, purpose) || b.ev.total - a.ev.total; });
+    var more = state.scMore, shown = more ? main : main.slice(0, 5);
     var roleSel = LX && sel ? LX.head(sel.k) : sel ? '<select data-scrole="' + sel.k + '"><option value="">역할: 자동(가장 잘 맞는 역할)</option>' + scRolesFor(sel.group).map(function (k) { return '<option value="' + k + '"' + (S.roles[sel.k] === k ? ' selected' : '') + '>' + esc(SC_ROLES[k][0]) + (SC_ROLES[k][2] === 'oop' ? ' (수비 시)' : '') + '</option>'; }).join('') + '</select>' : '';
-    var left = '<div class="card sc-pcard"><h3>🧭 포메이션별 1순위 후보<small>자리를 누르면 그 자리 순위가 나와요</small></h3><div class="sc-ctl"><div class="seg small">' + SC_PURPOSE.map(function (p) { return '<button type="button" data-scpur="' + p[0] + '" class="' + (purpose === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>'
-      + '<select data-scform>' + (LC ? '<option value="lab"' + (S.form === 'lab' ? ' selected' : '') + '>🧠 내 전술: ' + esc(LC.name || LC.form) + '</option>' : '') + forms.map(function (f) { return '<option value="' + f + '"' + ((S.form || 'auto') === f ? ' selected' : '') + '>' + (f === 'auto' ? '포메이션: 실제로 쓰는 것' + (d.formation ? ' (' + esc(formLabel(d.formation, d.lineup)) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + (LX ? LX.banner() : '') + scPitch(d, slots, sel ? sel.k : null, purpose)
-      + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>급함 <i class="sc-dot warn"></i>주의 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 지금 주전</p></div>';
-    var right = '<div class="card"><h3>🏅 ' + (sel ? DK_KO[sel.k] + ' 추천 순위' : '추천 순위') + '<small>' + rows.length + '명 · ' + SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1] + ' 기준</small></h3>' + (SQ ? SQ.rankBanner() : '') + '<div class="sc-ctl">' + roleSel + '<span class="sc-legend">막대: 적합도 · 성적 · 성장 · 가성비 · 안정성</span></div>'
-      + (rows.length ? shown.map(scRow).join('') + (rows.length > 6 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 6) + '명)') + '</button>' : '') : scNoneHere(d, M, slots, sel, purpose)) + '</div>';
-    var brief = '<div class="card sc-bcard"><h3>🧑‍💼 수석 스카우트 브리핑<small>' + ymd(d.gameDate) + '</small></h3>' + scBrief(d, M, slots, purpose) + scMix(d, M) + '</div>';
-    return '<div class="cols sc-cols"><div class="stack">' + left + brief + modPiece('scoutx', 'left', [d, M, slots, purpose]) + '</div><div class="stack">' + right + (rows[0] ? modPiece('scoutx', 'spot', [d, M, rows[0], sel]) : '') + modPiece('scoutx', 'right', [d, M, slots, purpose]) + '</div></div>';
+    var st = sel && sel.st[0] ? lastName(sel.st[0].name) : null;
+    var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>지금 가장 먼저 볼 것 · 누르면 아래 순위가 그 자리로 바뀌어요</small></h3>' + scAnswers(d, M, slots, purpose, cache) + '</section>';
+    var left = '<div class="card sc-pcard"><h3>🧭 내 전술 자리별 1순위<small>자리를 누르면 그 자리 순위</small></h3><div class="sc-ctl">'
+      + '<select data-scform aria-label="점수 기준 전술">' + (LC ? '<option value="lab"' + (FO === 'lab' ? ' selected' : '') + '>🧠 내 전술: ' + esc(LC.name || LC.form) + '</option>' : '') + forms.map(function (f) { return '<option value="' + f + '"' + (FO === f ? ' selected' : '') + '>' + (f === 'auto' ? '포메이션: 실제로 쓰는 것' + (d.formation ? ' (' + esc(formLabel(d.formation, d.lineup)) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
+      + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>보강 먼저 <i class="sc-dot warn"></i>조금 아쉬움 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 지금 주전</p></div>';
+    var list = '<div class="card sc-lcard"><div class="sc-lh"><h3>🏅 ' + (sel ? scSlotName(d, sel.k) + ' 추천 순위' : '추천 순위') + '</h3><div class="seg small">' + SC_PURPOSE.map(function (p) { return '<button type="button" data-scpur="' + p[0] + '" class="' + (purpose === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div></div>'
+      + (SQ ? SQ.rankBanner() : '') + '<div class="sc-ctl">' + roleSel + '</div>'
+      + '<p class="sc-cmpl">' + (st ? '지금 그 자리: <b>' + esc(st) + '</b> · ' : '') + '막대 = 전술 맞춤 점수, 흰 줄 = 지금 주전 · ' + esc(SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1]) + (purpose === 'now' ? ' 기준 · 전술 맞춤 순' : ' 기준 · 맞춤 · 성적 · 나이 · 몸값을 섞은 점수 순') + '</p>'
+      + (main.length ? shown.map(function (r, i) { return scRow(d, r, i); }).join('') + (main.length > 5 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (main.length - 5) + '명)') + '</button>' : '') : rows.length ? '<p class="empty">예산 안에서 이 자리에 맞는 후보가 아직 없어요.</p>' : scNoneHere(d, M, slots, sel, purpose))
+      + over.slice(0, 1).map(function (r) { return scRow(d, r, 0, true); }).join('')
+      + (old.length || over.length > 1 ? '<p class="sc-hid">' + (old.length ? '🧓 36세 이상 ' + old.length + '명은 단기용으로 따로 모았어요 <button type="button" class="ghost" data-scold>' + (state.scOld ? '숨기기' : '보기') + '</button>' : '') + (over.length > 1 ? (old.length ? ' · ' : '') + '예산 넘는 후보 ' + (over.length - 1) + '명 더' : '') + '</p>' : '')
+      + (state.scOld ? old.map(function (r) { return scRow(d, r, 0, true); }).join('') : '') + '</div>';
+    var xtra = '<button type="button" class="ghost sc-xtra" data-scxtra>' + (state.scXtra ? '📊 자세한 분석 접기 ▴' : '📊 자세한 분석 더 보기 ▾ <small>1순위 vs 주전 · 사 올까 키울까 · 영입 타이밍 · 가성비 지도</small>') + '</button>'
+      + (state.scXtra ? '<div class="cols sc-cols"><div class="stack">' + (main[0] || rows[0] ? modPiece('scoutx', 'spot', [d, M, main[0] || rows[0], sel]) : '') + modPiece('scoutx', 'left', [d, M, slots, purpose]) + '</div><div class="stack">' + modPiece('scoutx', 'right', [d, M, slots, purpose]) + '</div></div>' : '');
+    return ans + '<div class="sc-main">' + left + list + '</div>' + xtra;
   }
   // v5.18.5: an empty spot: which spots the candidates do fit (one click away), and who could not be placed.
   // The desk's deals card never makes its column longer than the brief next to it: the oldest rows give way first.
@@ -13992,24 +14039,12 @@
     cols.style.alignItems = was; left.style.alignSelf = col.style.alignSelf = '';
     try { balanceSoon(30); } catch (e) { }
   }
-  // Scouting: every position's squad-check score as a short bar, weakest first, under the chief scout's brief.
-  function scHealthBars(d) {
-    var C = null; try { C = dkCheck(d); } catch (e) { C = null; } if (!C || !C.rows || !C.rows.length) return '';
-    var rows = C.rows.slice().sort(function (a, b) { return a.score - b.score; });
-    return '<div class="sc-hb"><h4>자리별 전력<small>스쿼드 진단 점수 · 낮을수록 보강이 먼저</small></h4><div class="sc-hbg" style="grid-template-rows:repeat(' + Math.ceil(rows.length / 2) + ',auto)">' + rows.map(function (r) { var v = Math.max(0, Math.min(100, Math.round(+r.score || 0))); return '<div class="sc-hbr ' + esc(r.lv || '') + '"><b>' + esc(r.k) + '</b><span>' + esc(DK_KO[r.k] || '') + '</span><u class="sc-hbb"><u style="width:' + v + '%"></u></u><em>' + v + '</em></div>'; }).join('') + '</div></div>';
-  }
   function scNoneHere(d, M, slots, sel, purpose) {
     var other = slots.filter(function (s) { return s !== sel; }).map(function (s) { return { s: s, n: scRank(d, s, purpose).length }; }).filter(function (x) { return x.n; });
     var lost = M.list.filter(function (x) { return !x.groups.length; });
     return '<p class="empty">이 자리에 맞는 후보가 아직 없어요. FM에서 이 포지션으로 선수 검색을 하거나 영입 명단에 넣으면 1분 안에 여기 떠요.</p>'
       + (other.length ? '<p class="sc-here">후보가 있는 자리: ' + other.map(function (x) { return '<button type="button" class="ghost" data-scslot="' + x.s.k + '">' + esc(DK_KO[x.s.k]) + ' ' + x.n + '명</button>'; }).join(' ') + '</p>' : '')
       + (lost.length ? '<p class="sc-here">포지션을 못 읽은 선수 ' + lost.length + '명: ' + lost.slice(0, 6).map(function (x) { return '<u data-scp="' + esc(x.key) + '">' + esc(x.name) + '</u>' + (x.pos ? ' (' + esc(x.pos) + ')' : ''); }).join(', ') + (lost.length > 6 ? ' 외' : '') + '. 스카우트 보고가 오면 능력치로 자리를 찾아요.</p>' : '');
-  }
-  // The top candidate of the slot, opened up: percentile bars against players of the same position.
-  function scSpot(d, M, row) {
-    var pl = row.pl, ev = row.ev, notes = scNotes(d, M, row).slice(0, 4), tr = scTraitsOf(M, pl, ev.group, 60).slice(0, 4);
-    return '<div class="card sc-spot" data-scp="' + esc(pl.key) + '"><h3>🔦 1순위 후보 한눈에<small>누르면 자세히</small></h3><div class="sc-spot-top">' + scFace(pl, 'face big') + '<div><b>' + esc(pl.name) + '</b><small>' + scSub(pl) + '</small><span class="sc-tags">' + tr.map(function (x) { return '<em>' + esc(x.t[1]) + ' ' + x.s + '</em>'; }).join('') + '</span></div><strong class="' + scVerdict(ev.total)[1] + '">' + Math.round(ev.total) + '</strong></div>'
-      + scPctBars(M, pl, ev) + '<ul class="sc-notes">' + notes.map(function (n) { return '<li class="' + n[0] + '">' + esc(n[1]) + '</li>'; }).join('') + '</ul></div>';
   }
   function scPctBars(M, pl, ev) {
     var rows = ['fit', 'perf', 'grow', 'val', 'safe'].map(function (k) { var v = Math.round(ev.comps[k]); return '<div class="sc-pb"><span>' + SC_CKO[k] + '</span><div class="pb-bar"><i class="' + (v >= 70 ? 'hi' : v >= 50 ? 'mid' : v >= 35 ? 'lo' : 'bad') + '" style="width:' + v + '%"></i></div><b>' + v + '</b></div>'; });
@@ -14104,6 +14139,8 @@
     if ((b = e.target.closest('[data-scpur]'))) { state.scPurpose = b.getAttribute('data-scpur'); again(); return; }
     if ((b = e.target.closest('[data-scslot]'))) { state.scSlot = b.getAttribute('data-scslot'); state.scMore = false; again(); return; }
     if (e.target.closest('[data-scmore]')) { state.scMore = !state.scMore; again(); return; }
+    if (e.target.closest('[data-scold]')) { state.scOld = !state.scOld; again(); return; }
+    if (e.target.closest('[data-scxtra]')) { state.scXtra = !state.scXtra; again(); return; }
     if ((b = e.target.closest('[data-sckpos]'))) { state.scKw = { pos: b.getAttribute('data-sckpos'), traits: [], conds: (state.scKw || {}).conds || [] }; state.scMore = false; again(); return; }
     if ((b = e.target.closest('[data-sckt]')) || (b = e.target.closest('[data-sckc]'))) { var isT = b.hasAttribute('data-sckt'), arr = state.scKw[isT ? 'traits' : 'conds'], id = b.getAttribute(isT ? 'data-sckt' : 'data-sckc'), ix = arr.indexOf(id); if (ix >= 0) arr.splice(ix, 1); else arr.push(id); again(); return; }
     if (e.target.closest('[data-sckclear]')) { state.scKw.traits = []; state.scKw.conds = []; again(); return; }
@@ -14116,7 +14153,7 @@
   });
   document.addEventListener('change', function (e) {
     var t = e.target, d = state.data, v = $('view-scout'); if (!d || !v || !t.getAttribute || !v.contains(t)) return;
-    if (t.hasAttribute('data-scform')) { var S = scStore(d); S.form = t.value === 'auto' ? null : t.value; scSave(d, S); state.scSlot = null; renderScout(d); }
+    if (t.hasAttribute('data-scform')) { var S = scStore(d); S.form = t.value; scSave(d, S); state.scSlot = null; renderScout(d); }
     else if (t.hasAttribute('data-scrole')) { var S2 = scStore(d); if (t.value) S2.roles[t.getAttribute('data-scrole')] = t.value; else delete S2.roles[t.getAttribute('data-scrole')]; scSave(d, S2); renderScout(d); }
     else if (t.hasAttribute('data-sccadd') && t.value) { state.scCmp = (state.scCmp || []).filter(function (k) { return k !== '-'; }).concat([t.value]).slice(0, 4); renderScout(d); }
   });
