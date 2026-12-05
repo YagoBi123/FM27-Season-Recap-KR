@@ -337,6 +337,9 @@
     if (t.st === 'wide' && crs != null && crs < 12) out.push(['warn', '크로스가 약해요', '측면 선수 크로스 평균 ' + crs.toFixed(1) + '. 측면 보강 1순위예요.']);
     var fp = A(R.filter(function (r) { return GROUPS_FRONT.indexOf(r.s.k) >= 0; }), ['Pace', 'Acceleration']);
     if ((t.st === 'counter' || t.st === 'block') && fp != null) out.push(fp < 12.5 ? ['warn', '역습 속도가 느려요', '공격진 속도 평균 ' + fp.toFixed(1) + '. 공 뺏었을 때 "역습" 대신 "정비"가 나을 수 있어요.'] : ['good', '역습 속도 충분', '공격진 속도 평균 ' + fp.toFixed(1) + '.']);
+    // bus-v1 (FMAX 매치엔진 실측 14,460판, jacob 12-05 "이것들도 고려해바"): sitting deep was the worst choice even for the weaker side;
+    // the weak side's best were set-ups that keep three defenders back while attacking.
+    if (t.st === 'block') out.push(['warn', '내려앉기는 약팀에게도 손해가 커요', '실측 연구에서 약팀이 내려앉을 때 승점이 가장 낮았어요. 중간 블록에 공격 때도 수비 3명을 남기는 쪽이 나았어요.']);
     // Shape: two attacking full-backs with no one screening behind them.
     var att = R.filter(function (r) { return (r.s.k === 'FB' || r.s.k === 'WB') && /n_awb|n_wbip|n_plwb|n_ocb/.test(r.r.ip); }).length;
     var scr = R.some(function (r) { return /n_sdm|n_scm|n_ddm|n_hb|n_dm$|n_ifb|n_invfb|n_iwb/.test(r.r.oop + ' ' + r.r.ip); });

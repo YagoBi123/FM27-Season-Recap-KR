@@ -18285,6 +18285,9 @@
     var note = '', lgR = R.filter(function (g) { return g.k === '리그' && g.n >= 2; }), oth = R.filter(function (g) { return g.k !== '리그' && g.n >= 1; });
     var best = lgR.slice().sort(function (a, b) { return (av(b, 'x') - av(b, 'xa')) - (av(a, 'x') - av(a, 'xa')); })[0];
     if (best) { var same = oth.filter(function (g) { return g.f === best.f; })[0]; note = '📝 리그에서는 <b>' + esc(best.f) + '</b>이 가장 좋았어요 (xG 차 ' + (av(best, 'x') - av(best, 'xa') >= 0 ? '+' : '') + (av(best, 'x') - av(best, 'xa')).toFixed(2) + ', ' + best.n + '경기)' + (same && av(same, 'x') - av(same, 'xa') > av(best, 'x') - av(best, 'xa') + 0.5 ? '. ' + same.k + ' 숫자가 더 좋으니 리그 기준으로 판단하세요.' : '.'); }
+    // tn-luck-v1 (FMAX 매치엔진 실측, jacob 12-05 "이것들도 고려해바": one match is mostly luck; tens of games still mislead): a small sample
+    // says so, so a shape is not judged on a handful of games. xG is used above because it carries less luck than results.
+    if (best && best.n < 10) note += ' 아직 ' + best.n + '경기라 운의 몫이 커요. 리그 10경기 넘게 쌓이면 더 믿을 만해요.';
     return '<div class="card"><h3>📝 전술 실험 노트<small>모양 × 상대 · 경기당 평균</small></h3><table class="tn-t"><tr><th>모양</th><th>경기</th><th>점유</th><th>슈팅</th><th>xG</th><th>xGA</th></tr>' + rows + '</table>' + (note ? '<p class="tn-n">' + note + '</p>' : '') + '</div>';
   }
   function renderMatches(d) {
