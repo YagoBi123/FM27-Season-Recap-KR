@@ -28,47 +28,4 @@ body.v6 table th { font-weight: 700; color: var(--faint); }
 body.v6 table td, body.v6 table th { border-color: var(--hair); }
 /* room menu: selected = thin accent edge, no filled block */
 body.v6 #v6rooms .sub.on { background: var(--soft); box-shadow: inset 2px 0 0 var(--acc); border-radius: 2px; }
-
-/* 야고비 6 · 슬림 점수판 (sb-slim-v1). Theme vars from app.css: --ink --muted --line --acc --card. ~3KB */
-.sbs{--sbs-opp:#5b8fd9;font-variant-numeric:tabular-nums}
-.sbs-bar{display:flex;align-items:stretch;height:46px;border:1px solid var(--line);border-radius:4px;background:var(--card,transparent);cursor:pointer;font-size:14px;color:var(--ink)}
-.sbs-bar>span{display:flex;align-items:center;gap:8px;padding:0 14px;border-right:1px solid var(--line);white-space:nowrap}
-.sbs-bar>span:last-child{border-right:0}
-.sbs-clk{font-weight:800;color:var(--acc);min-width:64px;justify-content:center}
-.sbs-clk i{width:7px;height:7px;border-radius:50%;background:var(--acc)}
-.sbs-bar.ht .sbs-clk,.sbs-bar.done .sbs-clk{color:var(--muted)}
-.sbs-tm{flex:1;font-weight:700;border-right:0!important}
-.sbs-tm.h{justify-content:flex-end}
-.sbs-tm.me{font-weight:850}
-.sbs-tm em{font-style:normal;display:inline-flex;gap:3px;align-items:center;font-size:11px;color:var(--muted)}
-.sbs-tm em i{width:8px;height:11px;border-radius:1px;background:#e6b422}
-.sbs-tm em i.r{background:#e5534b}
-.sbs-cr{position:relative;width:24px;height:24px;flex:none;display:inline-grid;place-items:center}
-.sbs-cr img{position:absolute;inset:0;width:24px;height:24px;object-fit:contain}
-.sbs-ini{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
-.sbs-sc{font-size:24px;font-weight:850;gap:6px!important;padding:0 6px!important;border-right:0!important}
-.sbs-sc b{font-weight:500;color:var(--muted)}
-.sbs-tm.a{border-right:1px solid var(--line)!important}
-.sbs-mini{font-size:12px;color:var(--muted)}
-.sbs-mini b{color:var(--ink);font-size:13px}
-.sbs-more{font-size:11.5px;font-weight:700;color:var(--muted)}
-.sbs-bar:hover .sbs-more{color:var(--acc)}
-.sbs-goal{display:flex;align-items:center;gap:10px;height:32px;padding:0 14px;margin-top:-1px;border-left:3px solid var(--acc);background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 16%,transparent),transparent 70%);font-size:13px;color:var(--ink)}
-.sbs-goal.a:not(.me){border-left-color:var(--sbs-opp)}
-.sbs-goal b{color:var(--acc);font-weight:800}
-.sbs-goal span{color:var(--muted);font-size:12px;margin-left:4px}
-.sbs-open{border:1px solid var(--line);border-top:0;border-radius:0 0 4px 4px;padding:4px 10px 8px}
-.sbs-ls{width:100%;border-collapse:collapse;font-size:13px}
-.sbs-ls th{font-size:11px;color:var(--muted);font-weight:700;padding:6px 0 4px;text-align:center;border-bottom:1px solid var(--line)}
-.sbs-ls td{text-align:center;height:28px;color:var(--muted)}
-.sbs-ls td.nm{text-align:left;font-weight:700;color:var(--ink);width:150px}
-.sbs-ls .sep{border-left:1px solid var(--line);color:var(--ink);font-weight:800}
-.sbs-ls td.sep~td{color:var(--ink);font-weight:700}
-.sbs-ls .now{background:color-mix(in srgb,var(--acc) 8%,transparent)}
-.sbs-ls .fut{opacity:.35}
-.sbs-ls .gl{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:4px;vertical-align:1px}
-.sbs-ls .gl.a{background:var(--sbs-opp)}
-.sbs-note{font-size:11px;color:var(--muted);margin-top:4px}
-.sbs.sbs-pulse .sbs-sc{animation:sbsP .6s ease-out 1}
-@keyframes sbsP{0%{color:var(--acc);transform:scale(1.12)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.sbs.sbs-pulse .sbs-sc{animation:none}}
+/* 점수판 '데이터 중계' 스타일은 mod-sbslim.js 안에 (경기 중에만 불러옴) */
