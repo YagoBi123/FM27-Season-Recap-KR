@@ -3098,6 +3098,7 @@
           + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="다른 글꼴 이름 직접 입력 (예: 나눔바른고딕)" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>', 'st-wide') + '</div>')
       + sec('match', '⚽', '경기 중 화면', '야고비 화면 · FM 화면 위 오버레이',
         '<div class="st-grid">' + tog('data-nskey="autogame"', gameAutoOn(), '📺', '경기가 시작되면 경기 화면으로', '끝나면 보던 화면으로 돌아가요 · 왼쪽 메뉴 "경기 중"(G)으로 언제든 열 수 있어요')
+        + tog('data-nskey="gmpause"', gmPauseOn(), '⏸', '야고비에서 경기 멈추기', '경기 화면의 ⏸ 일시정지 / ▶ 재개 버튼과 스페이스바 · FM의 멈춤 버튼과 같아요 · 하프타임은 FM에서 진행')
         + tog('data-stovt="cap"', oc.cap, '💬', '비서 자막', 'FM 화면 위에 비서 한마디를 띄워요 · 사진 · 말투 · 크기는 비서 설정에서')
         + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이 들어가면 3D 화면 가운데에 4초 동안 · 장착한 스코어보드 스킨 모양')
         + tog('data-stovt="on"', oc.on, '📊', '숫자 줄 · 팬 채팅', 'FM 화면 위 숫자 패널과 팬 채팅 · 클릭은 게임으로 통과해요') + '</div>'
@@ -17150,6 +17151,8 @@
 
   // The live centre on the first screen while our match is on.
   // ══ v5.16.7: 경기 중 screen. Opens by itself at kick-off (setting), goes back where you were at full time. ══
+  // gm-pause-v2: ⏸/▶ + Space in play is on by default (settings › 경기 중 화면); half-time and full time stay in FM as before.
+  function gmPauseOn() { return popOn('gmpause'); }
   function gameAutoOn() { try { return localStorage.getItem('yagobi.pop.autogame') !== 'off'; } catch (e) { return true; } }
   // v5.20 (jacob "야고비에서 경기 멈출수"): FM's match pause from 야고비, same as FM's own pause button. P toggles it.
   // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
@@ -17188,7 +17191,7 @@
   // et-break-v1 (PC 12-05 허더즈필드: the 90' break before extra time was called 하프타임): which break it is, by the clock
   function gmBreakName(d) { try { var m = d.liveMatch.match, f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, mn = parseInt(String((fr && f.t) || m.time || ''), 10); return mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '연장 전 휴식' : '하프타임'; } catch (e) { return '하프타임'; } }
   function gmPauseBtn(d) {
-    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !labOn()) return '';
+    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !gmPauseOn()) return '';   // gm-pause-v2 (jacob 12-06 "8번"): own setting, not 실험 기능
     var bk = gmBreak(d); if (bk === 'ft') return '<button type="button" class="gm-pause" data-gmpause="1" data-st="ft" hidden></button>';
     if (bk === 'ht' && gmBreakName(d) === '하프타임' && window.YG && YG.mods && YG.mods.halftime) return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" title="라커룸(하프타임) 창을 다시 열어요 · 후반 시작은 FM에서 계속">🗣️ 하프타임 · 라커룸 열기</button>';   // qa523b-v1b
     if (bk) { var bkL = gmBreakName(d); return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" style="opacity:.6" title="' + bkL + '에는 FM에서 계속을 눌러 주세요">⏸ ' + bkL + ' · FM에서 진행</button>'; }
@@ -17196,7 +17199,7 @@
     return '<button type="button" class="gm-pause' + (p ? ' on' : '') + '" data-gmpause="1" title="FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)">' + (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd></button>';
   }
   function gmPauseToggle() {
-    var d = state.data || {}; if (!gameLive(d) || !labOn()) return;
+    var d = state.data || {}; if (!gameLive(d) || !gmPauseOn()) return;
     // ht-go-v2 (PC 12-04 스토크: FM's continue at half-time stopped on 변경사항 적용 / 팀 대화, 3 presses did nothing): at a break the
     // button only says so; FM's own screens go on in FM.
     if (gmBreak(d) === 'ht' && gmBreakName(d) === '하프타임') { try { var HT9 = window.YG && YG.mods && YG.mods.halftime, m9 = d.liveMatch && d.liveMatch.match; if (HT9 && HT9.open && m9 && m9.live && !m9.done) { HT9.open(); return; } } catch (e) { } }   // qa523b-v1b: reopen the 라커룸 pop-up
@@ -17213,7 +17216,7 @@
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || (!sp && e.key !== 'p' && e.key !== 'P' && e.key !== 'ㅔ')) return;
     var t = e.target, tg = t && t.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable) || (sp && tg === 'BUTTON')) return;
     var mm = (state.data || {}).liveMatch; mm = mm && mm.match; if (!mm || !mm.live || mm.done) return;
-    if (!gameLive(state.data || {}) || !labOn()) return; e.preventDefault(); gmPauseToggle();
+    if (!gameLive(state.data || {}) || !gmPauseOn()) return; e.preventDefault(); gmPauseToggle();
   });
   function gameLive(d) { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live); }
   function gameAutoTick(prev, d) {
