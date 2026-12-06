@@ -85,7 +85,9 @@
   }
   function spot(d, M, row, sel) {
     var pl = row.pl, ev = row.ev, rk = ev.role || (Y.scBestRole(pl, ev.group) || {}).key, vs = row.vs;
-    if (!vs && sel && sel.st && sel.st[0]) { var nm = Y.cleanName(sel.st[0].name || ''); vs = (M.mine || []).filter(function (x) { return x.name === nm; })[0] || null; }
+    // pend-out-v1: every starter of the spot is tried, then our best-used man of that position group, before '주전 없음'
+    if (!vs && sel && sel.st) sel.st.some(function (q) { var nm = Y.cleanName(q.name || ''); vs = (M.mine || []).filter(function (x) { return x.name === nm; })[0] || null; return !!vs; });
+    if (!vs && sel && sel.group) vs = (function () { var PS = Y.pendOutSet ? Y.pendOutSet(Y.state.data || {}) : {}; return (M.mine || []).filter(function (x) { return x.groups && x.groups[0] === sel.group && !PS[x.name]; }); })().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0) || (b.raw && b.raw.card || 0) - (a.raw && a.raw.card || 0); })[0] || null;
     var at = keyAttrs(rk), A = pl.attrs || {}, B = (vs && vs.attrs) || {};
     var vf = vs ? (ev.lab && Y.mods.scoutx ? null : null) : null;
     var vsScore = vs && rk ? (function () { var f = Y.scRoleFit(vs, rk); return f ? Math.round(f.fit) : null; })() : null;

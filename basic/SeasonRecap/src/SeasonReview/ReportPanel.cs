@@ -51,6 +51,10 @@ namespace SeasonReview
         private int _pageIndex;
         private readonly List<Il2CppSystem.Action> _handlers = new(); // click handlers, kept alive while shown
         private PanelModel _model;
+        // panel-busy-v1: true from Open until the first real content is drawn; when the game gets busy (a match starts) meanwhile,
+        // the empty '불러오는 중' panel steps aside and comes back once the game is idle again.
+        private bool _loading;
+        private DateTime _loadingBusySince = DateTime.MinValue;
         private ScrollView[] _tabViews;
         private readonly List<(VisualElement Row, List<(VisualElement Portrait, Label Name, Label Rating)> Players)> _pitchRows = new();
         private int _pitchRowHeight;
@@ -135,6 +139,20 @@ namespace SeasonReview
                 }
                 if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
                     Guarded("refresh", () => Render(refreshed, _pageIndex));
+                // panel-busy-v1 (버밍엄 1/1 09:50: the mid-season review opened on the team screen, the match started a minute later and the
+                // panel sat on '불러오는 중' over FM for the whole match): still loading and the game busy for 3 s → close, reopen when idle
+                if (_open && _loading)
+                {
+                    if (!_controller.GameBusy()) _loadingBusySince = DateTime.MinValue;
+                    else if (_loadingBusySince == DateTime.MinValue) _loadingBusySince = DateTime.UtcNow;
+                    else if (DateTime.UtcNow - _loadingBusySince > TimeSpan.FromSeconds(3))
+                    {
+                        Plugin.L.LogInfo("Panel: still loading and the game got busy (match?): closed, it opens again when the game is idle.");
+                        Guarded("busy", () => Close());
+                        _openWhenIdle = true;
+                        return;
+                    }
+                }
                 if (_hotkey.PressedThisFrame())
                 {
                     if (_open) Guarded("close", () => Close());
@@ -196,15 +214,17 @@ namespace SeasonReview
             _open = true;
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
             Render(PanelModelBuilder.Message(strings, "panel.loading"));
+            _loading = true; _loadingBusySince = DateTime.MinValue;
 
             _controller.RequestPanelRead(model => Guarded("show", () =>
             {
-                if (_open && generation == _generation) Render(model);
+                if (_open && generation == _generation) { _loading = false; Render(model); }
             }));
         }
 
         private void Close()
         {
+            _loading = false;
             Trail.Mark("close");
             _open = false;
             _generation++;
