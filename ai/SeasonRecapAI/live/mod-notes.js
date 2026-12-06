@@ -24,7 +24,7 @@
   //   set(value), done() → already picked elsewhere }. Closing the screen keeps the shown (default) value as the pick.
   function host(m) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(m); return true; } } catch (e) { } return false; }
   var CHOICES = [
-    { id: 'autoupd', icon: '⬆️', title: '자동 업데이트', where: '설정 › FM과 함께',
+    { id: 'autoupd', icon: '⬆️', title: '자동 업데이트', where: '설정 › 기본',
       desc: '새 버전을 FM27이 꺼져 있을 때 알아서 설치해요. 경기 중에는 절대 바꾸지 않고, 설치가 잘못되면 예전 버전으로 저절로 되돌려요.',
       opts: [['on', '켜기', '추천 · 늘 최신'], ['off', '끄기', '알림만 · 설치는 직접']],
       avail: function () { return !!(window.__yagobiAuto && window.chrome && window.chrome.webview); },
@@ -32,7 +32,7 @@
       cur: function () { return window.__yagobiAuto && window.__yagobiAuto.on === false ? 'off' : 'on'; },
       set: function (v) { if (window.__yagobiAuto) { window.__yagobiAuto.on = v === 'on'; window.__yagobiAuto.chosen = true; } host('set:autoupd:' + (v === 'on' ? 1 : 0)); } },
     // hot-v1 (jacob 12-05 "매번 FM 껐다 킬 필요없게" + "싫은 사람 있을 수 있으니 켜고 끄고"): default on.
-    { id: 'hot', icon: '⚡', title: 'FM 켠 채로 바로 적용', where: '설정 › FM과 함께',
+    { id: 'hot', icon: '⚡', title: 'FM 켠 채로 바로 적용', where: '설정 › 기본',
       desc: '새 버전이 나오면 FM을 끄지 않아도 바뀌어요. 경기 중이면 경기가 끝난 뒤에 바뀌고, 문제가 생기면 예전 버전으로 저절로 돌아가요. 끄면 다음에 FM을 켤 때 바뀌어요.',
       opts: [['on', '켜기', '추천 · FM 안 꺼도 돼요'], ['off', '끄기', 'FM 다시 켤 때만']],
       avail: function () { var a = window.__yagobiAuto; return !!(a && a.hot !== undefined && a.on !== false && window.chrome && window.chrome.webview); },
