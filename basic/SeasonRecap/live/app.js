@@ -6065,7 +6065,8 @@
     { id: 'chthree', name: '챌린지 마스터', tier: 'legend', cat: '챌린지', hidden: true, how: 'Yagobi 챌린지 3개 완료', test: function (d) { return (chState(d).done || []).length >= 3; } }
   );
   // This season's matches as Yagobi saw them (all competitions, oldest first).
-  function seasonGames(d) { return recordMatches(d).filter(function (m) { return m.club === (d.club || '') && m.season === (d.season || ''); }); }
+  // cj-wx-v1 (6단계 5 PC 점검, 블랙번 2/27 부임: 시즌 날씨에 1월 0-1-3 · 2월 1-1-3 = 부임 전 경기): the season's games start at the join day
+  function seasonGames(d) { var J = d.clubJoined || ''; return recordMatches(d).filter(function (m) { return m.club === (d.club || '') && m.season === (d.season || '') && !(J && m.date && String(m.date).slice(0, 10) < J); }); }
   // The league results in order (W/D/L), from the season chart: complete even on days Yagobi was closed.
   function leagueRes(d) { return ((d.chart && d.chart.rounds) || []).map(function (r) { return r.res; }).filter(function (r) { return r === 'W' || r === 'D' || r === 'L'; }); }
   function bestRun(list, ok) { var best = 0, run = 0; list.forEach(function (x) { run = ok(x) ? run + 1 : 0; if (run > best) best = run; }); return best; }
