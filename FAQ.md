@@ -132,7 +132,7 @@ Gemini CLI의 구글 로그인 방식은 지금 막혀 있어서 API 키를 추�
 <a id="delete"></a>
 ### 야고비를 지우고 싶어요
 
-**FM27을 먼저 끄고** 두 가지 중 하나를 고르면 돼요. 어느 쪽이든 FM27 게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로 남아요.
+**FM27을 먼저 끄고** 두 가지 중 하나를 고르면 돼요. 어느 쪽이든 FM27 게임 · 세이브 · 다른 모드 · 로고 팩은 그대로 남아요. BepInEx는 다른 모드가 안 쓰면 같이 지우고, 쓰면 로그 창만 꺼요.
 
 - **📦 기록 남기고 지우기** (추천): 프로그램과 모드만 지워요. 다시 깔면 기록 · Y코인 · 카드가 그대로 이어져요.
 - **🧹 싹 다 지우기**: 야고비가 만든 파일을 전부 지워요. 되돌릴 수 없어요.
@@ -153,7 +153,7 @@ ZIP 파일로 직접 설치하면 v5.25.2까지는 Windows 앱 목록에 올라�
 
 1. 야고비를 최신 버전으로 한 번 업데이트하면 목록에 생겨요.
 2. 업데이트 없이 지우려면 야고비 안의 🔧 도구 → 🗑️ 야고비 삭제를 쓰세요. ZIP 설치도 지울 수 있어요.
-3. 야고비가 아예 안 켜지면 FM27을 끄고 FM27 폴더의 `BepInEx\plugins\SeasonRecapKR` · `SeasonRecapAI` 폴더, `%LOCALAPPDATA%\Programs\Yagobi` 폴더, 바탕화면 Yagobi 아이콘을 지우면 끝이에요. `BepInEx` 폴더 자체는 다른 모드도 쓰니까 남겨 두세요.
+3. 야고비가 아예 안 켜지면 FM27을 끄고 FM27 폴더의 `BepInEx\plugins\SeasonRecapKR` · `SeasonRecapAI` 폴더, `%LOCALAPPDATA%\Programs\Yagobi` 폴더, 바탕화면 Yagobi 아이콘을 지우면 끝이에요. 다른 모드를 안 쓰면 FM27 폴더의 `winhttp.dll` · `doorstop_config.ini` · `.doorstop_version` 파일과 `BepInEx` · `dotnet` 폴더도 지우세요. 다른 모드를 쓰면 이것들은 남겨 두세요.
 
 <sub>v5.25.6 기준 · v5.25.3부터</sub>
 
