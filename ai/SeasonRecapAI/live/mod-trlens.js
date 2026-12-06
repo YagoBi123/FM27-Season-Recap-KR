@@ -14,6 +14,9 @@
    Focus names: FM's list is learned from the write's answer ('종목 없음 (a/b/…)') and kept in yagobi.trfocus. Lazy-loaded on the 훈련 screen, so startup weight is unchanged. */
 (function () {
   'use strict';
+  // ap-off-1206 (PC check 12-06: FM's focus list came back empty on the portal screen and an order for a player nobody clicked went out):
+  // ⚡ 적용 stays off until it is fixed and PC-checked again; the cards are read-only guidance.
+  var AP_ON = false;
   var Y = window.YG; if (!Y || !window.YG_YG) return;
   var H = window.YG_YG(), esc = H.esc;
   var KO = { Acceleration: '가속도', Pace: '주력' };
@@ -152,7 +155,7 @@
       var r = rec(x.p, x.t), t = x.t, p = x.p, ok = curMatches(t.focus, r);
       var loan = !x.youth && p.age >= 18 && p.age <= 21 && !p.onLoan && played >= 8 && (p.minutes || 0) / maxM < 0.1;
       var load = (t.loadText && /high|heavy|높|과중|많/i.test(t.loadText)) || (t.returnMinutes > 0 && t.returnMinutes < 90);
-      return { x: x, r: r, ok: ok, chg: !ok && !t.staff, loan: loan, load: load, warn: r.warn.length > 0, send: ok ? null : sendFocus(r), who: H.cleanName(t.name || p.name) };
+      return { x: x, r: r, ok: ok, chg: !ok && !t.staff, loan: loan, load: load, warn: r.warn.length > 0, send: ok || !AP_ON ? null : sendFocus(r), who: H.cleanName(t.name || p.name) };
     });
   }
   var BANDS = [['u21', '🌱 21세 이하', '21세 전엔 신체 능력치가 잘 올라요. 가속도·주력은 경기에 가장 큰 영향을 주니 신속함 먼저.'],
@@ -272,7 +275,7 @@
       : UI.ask ? '<span class="tl-apmsg"><b>' + todo.length + '명</b>의 추가 집중 훈련을 추천대로 바꿀까요?</span> <button type="button" class="primary" data-tlall="yes">예, 바꿔요</button> <button type="button" class="ghost" data-tlall="no">아니요</button>'
       : (todo.length ? '<button type="button" class="primary" data-tlall="ask">⚡ 추천 전부 적용 (' + todo.length + '명)</button>' : '') + (A.msg ? ' <span class="tl-apmsg">' + esc(apMsg(A)) + '</span>' : '');
     return '<h3>🔍 선수별 집중 훈련 추천<small>수석 코치 · 나이·역할로 계산 · 보이는 능력치만</small></h3>' + tiles + (bar ? '<div class="tl-apbar">' + bar + '</div>' : '')
-      + '<div class="tl-cols"><div class="tl-list"><p class="tl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 (FM에서 직접: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련). 바뀌면 다음 갱신 때 ✓가 붙어요. 줄을 누르면 코치 설명이 나와요.</p>' + chips + rows + '</div>'
+      + '<div class="tl-cols"><div class="tl-list">' + (AP_ON ? '<p class="tl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 ' : '<p class="tl-path">') + 'FM에서 바꿔요: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련 · 바뀌면 다음 갱신 때 ✓가 붙어요. 줄을 누르면 코치 설명이 나와요.</p>' + chips + rows + '</div>'
       + '<div class="tl-side">' + side(d, M) + effBox(d, M) + loadBox(M) + '</div></div>' + GUIDE;
   }
   function top(d) { css2(); var h = inner(d || {}); return h ? '<div class="card tl-top tl-wrap" id="tl-root">' + h + '</div>' : ''; }
