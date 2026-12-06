@@ -53,7 +53,12 @@
     if (tk && tk.b - tk.a >= 6) add('warn', '태클 성공 ' + tk.a + ' : ' + tk.b, '상대가 더 많이 따내요. 중원 싸움을 한 번 보세요.', '팀 지침 › 공 미소유 시 › 태클 · 압박 실행');
     if (gf > ga && !tips.some(function (x) { return x.c === 'bad'; })) add('ok', gf + '-' + ga + ' 앞서는 중', '지금 흐름 유지. 시간을 쓰려면 후반 중반에 템포를 낮춰도 돼요.', '팀 지침 › 공 소유 시 › 템포 · 시간 보내기');
     // ht-dir-v1 (왓퍼드 HT: '수비 먼저' + '한 단계 공격적' 두 방향): when a defensive fix is already on the list, the losing line says the order
-    else if (gf < ga) { var defFirst = tips.some(function (x) { return x.c === 'bad' && /내리|낮춰|막아/.test(x.p); }); add('bad', gf + '-' + ga + ' 지는 중', defFirst ? '순서가 중요해요. 후반 첫 15분은 위 수비 정리로 더 안 먹히게 하고, 60분쯤 마음가짐을 한 단계 올리고 공격 교체를 해요.' : '후반에 마음가짐을 한 단계 공격적으로 올리고, 60분 전에 공격 교체를 준비해요.', '사고방식 (한 단계 위로)'); }
+    else if (gf < ga) { var defFirst = tips.some(function (x) { return x.c === 'bad' && /내리|낮춰|막아/.test(x.p); }); // ht-strong-v1 (블랙번 노리치 원정 HT 0-1, xG 0.60:0.46, 상대 3위: 공격형 → 극단적 공격형 뒤 후반 xG 0.24:1.79, 0-3): against a much
+      // stronger side with level or better chances, the mentality stays and one attacking sub goes on first; a step up only after 70'
+      var strong = false; try { var T9 = d.table || [], cn9 = function (x) { return Y.cleanName ? Y.cleanName(x) : String(x || ''); }, op9 = cn9(mineHome ? m.away : m.home), me9 = T9.filter(function (r) { return r.mine; })[0], or9 = T9.filter(function (r) { return cn9(r.team) === op9; })[0];
+        strong = !!(me9 && or9 && ((+me9.pos || 0) - (+or9.pos || 0) >= 8 || (+or9.points || 0) - (+me9.points || 0) >= 15)); } catch (e9) { }
+      if (!defFirst && strong && xg && xg.a >= xg.b - 0.1) add('bad', gf + '-' + ga + ' 지는 중 · 강팀 상대', '기회는 밀리지 않아요. 마음가짐은 그대로 두고 60분쯤 공격 교체 한 장부터. 70분 넘어도 지고 있으면 그때 한 단계 올려요. 강팀 상대로 일찍 올리면 뒷공간을 내줘요.', '교체 · 사고방식 (70분 뒤)');
+      else add('bad', gf + '-' + ga + ' 지는 중', defFirst ? '순서가 중요해요. 후반 첫 15분은 위 수비 정리로 더 안 먹히게 하고, 60분쯤 마음가짐을 한 단계 올리고 공격 교체를 해요.' : '후반에 마음가짐을 한 단계 공격적으로 올리고, 60분 전에 공격 교체를 준비해요.', '사고방식 (한 단계 위로)'); }
     // ht-one-v1: a level game reads the same rule as the 비서's half-time plan (Y.htDraw)
     if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null, sh ? { sh: sh.a, osh: sh.b, sot: on ? on.a : null, osot: on ? on.b : null } : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }
     if (!tips.length) add('ok', '전반 계획대로', '숫자상 크게 밀리는 곳이 없어요. 그대로 가도 돼요.', '-');
