@@ -5995,7 +5995,7 @@
     // yach-fresh-v1 (case A04: opening a save 야고비 had never seen, after another save this session, popped '새 업적 18개'): the first look
     // at a career only records what is already true, quietly.
     var fresh = false; try { fresh = !loadJson(yAchKey(d), null); } catch (e) { }
-    quiet = quiet || fresh || !!(d.clubJoined && String(d.gameDate || '').slice(0, 10) <= d.clubJoined);   // club-join-v1: the new club's own season on the day he came is recorded quietly
+    quiet = quiet || fresh || !!d.clubJoinSea;   // club-join-v1 (블랙번 카디프전: '데뷔전 데뷔골' · '모두의 시즌' from the club's season before he came): the season he joined mid-way is recorded quietly
     var got = yEarned(d), changed = false;
     yAch.forEach(function (a) {
       if (got[a.id]) return;
@@ -8027,12 +8027,12 @@
     if (!d || !d.club || !d.career || !/^\d{4}-\d\d-\d\d/.test(String(d.gameDate || ''))) return;
     var k = careerKey(d, 'clubjoin'), S = loadJson(k, null) || {}, club = String(d.club), gd = String(d.gameDate).slice(0, 10); S.J = S.J || {};
     S.seen = S.seen || {}; if (S.last && !S.seen[S.last]) S.seen[S.last] = 1;   // a club this career already had (an older save loaded again) is never 'new'
-    if (S.last && S.last !== club && !S.J[club] && !S.seen[club]) { var cut = ''; (d.recent || []).forEach(function (g) { var t = String(g && g.date || '').slice(0, 10); if (t > cut && t <= gd) cut = t; }); S.J[club] = { at: gd, cut: cut }; state.cjNew = k + '|' + club; diagNote('club-join: ' + club + ' from ' + gd + (cut ? ' (its matches to ' + cut + ' are not ours)' : '')); }
+    if (S.last && S.last !== club && !S.J[club] && !S.seen[club]) { var cut = ''; (d.recent || []).forEach(function (g) { var t = String(g && g.date || '').slice(0, 10); if (t > cut && t <= gd) cut = t; }); S.J[club] = { at: gd, cut: cut, sea: d.season || '' }; state.cjNew = k + '|' + club; diagNote('club-join: ' + club + ' from ' + gd + (cut ? ' (its matches to ' + cut + ' are not ours)' : '')); }
     if (S.last !== club || !S.seen[club]) { S.last = club; S.seen[club] = 1; saveJson(k, S); }
     var J = S.J[club]; if (!J) return;
     if (J.cut && d.recent && d.recent.length) d.recent = d.recent.filter(function (g) { return String(g && g.date || '').slice(0, 10) > J.cut; });
     if (d.lastMatch && J.cut && String(d.lastMatch.date || '').slice(0, 10) <= J.cut) d.lastMatch = null;
-    d.clubJoined = J.at;
+    d.clubJoined = J.at; if (J.sea && J.sea === d.season) d.clubJoinSea = 1;   // the season he came in mid-way
   }
   function careerFromYmd(d) { var cs = careerStartYmd(d), j = d && d.clubJoined || ''; return j > cs ? j : cs; }   // club-join-v1
   function careerStartYmd(d) { var c = String(d && d.career || ''), t = c.slice(c.lastIndexOf('|') + 1), m = t.match(/((?:19|20)\d\d)\D{1,4}(\d{1,2})\D{1,4}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }

@@ -636,16 +636,18 @@
   function arrowVars(v) { return '--ipo:' + (v > 0 ? Math.min(1, v / 60) : 0).toFixed(2) + ';--oopo:' + (v < 0 ? Math.min(1, -v / 60) : 0).toFixed(2); }
   /* meta-tip-v1: one line that says where our instructions differ from the tested meta (and why that can be fine) */
   var META_WANT = [['tr', '공 뺏겼을 때', /정비/, '재정비'], ['tr', '공 뺏었을 때', /진형 유지/, '진형 유지'], ['ip', '템포', /빠르게/, '아주 빠르게'], ['ip', '공격 폭', /좁게/, '아주 좁게'], ['ip', '중거리 슛', /줄이/, '줄이기'], ['oop', '압박 시작선', /높/, '높게'], ['oop', '수비 라인', /낮|보통/, '낮게'], ['oop', '태클', /적극/, '적극적으로'], ['oop', '크로스 막기', /허용|없음/, '크로스 허용']];
-  function metaDiff(ti) {
+  function metaDiff(ti, t) {
     if (!C0().meta) return '';
     var dif = [];
+    // meta-mind-v1 (블랙번 12-06: '점유 지배형' starts 균형, FMAX top 50 = 49 공격형 · avg 공격형 67.2 > 지배형 65.7 > 균형 58.4): the mentality is compared too
+    try { var mi = t && (t.mind || (STYLES[t.st] || {}).mind); if (mi && !/공격적|공격형/.test(mi) && t.st !== 'block') dif.push('<span>마음가짐 <b>' + esc(mi) + '</b> <small>메타 공격형</small></span>'); } catch (e) { }
     META_WANT.forEach(function (m) { var row = (ti[m[0]] || []).filter(function (x) { return x[0] === m[1]; })[0], v = row ? row[1] : '없음'; if (!m[2].test(v)) dif.push('<span>' + esc(m[1]) + ' <b>' + esc(v) + '</b> <small>메타 ' + esc(m[3]) + '</small></span>'); });
     return '<p class="tl-mdiff" title="FMAX 전술 연구소 756개 테스트 (27.1.1) 상위 전술과 비교. 스타일이나 우리 선수 능력치 때문에 일부러 다르게 둔 것일 수 있어요.">🔥 메타와 다른 점 ' + (dif.length ? dif.join('') : '<span>없음 · 테스트 상위 전술과 같은 지침이에요</span>') + '</p>';
   }
   function tiCards(t, ti) {
     var H = [['ip', '공 있을 때', 'g'], ['tr', '전환', 'o'], ['oop', '공 없을 때', 'b']], n = 0;
     ['ip', 'tr', 'oop'].forEach(function (k) { ti[k].forEach(function (x) { if (x[2] != null || x[3]) n++; }); });
-    return metaDiff(ti) + '<div class="tl-ti">' + H.map(function (h) { return '<div class="tl-tic"><h4><i class="' + h[2] + '"></i>' + h[1] + (h[0] === 'ip' && n ? '<em class="tl-tin">💡 비서가 ' + n + '개 바꿨어요</em>' : '') + '</h4>' + ti[h[0]].map(function (x) { var ch = x[3]; return '<div class="' + (ch ? 'ch' : x[4] === 'my' ? 'my' : '') + '"' + (ch ? ' title="' + esc((x[2] ? '원래 ' + x[2] + ' → ' : '') + x[3]) + '"' : x[4] === 'my' ? ' title="내 키워드로 정한 지침"' : '') + '><span' + (fmTiName(x[0], String(x[1] || '')) !== x[0] ? ' title="FM27 카드 이름이에요 (야고비: ' + esc(x[0]) + ')">' + esc(fmTiName(x[0], String(x[1] || ''))) : '>' + esc(x[0])) + '</span><b>' + (ch ? '💡 ' : '') + esc(x[1]) + (metaHot(x[1]) ? ' <i class="tl-hot" title="사람들이 많이 쓰는 지침 (FM26·27 커뮤니티 저장 전술 기준)">🔥</i>' : '') + (ch && x[2] ? '<s>' + esc(x[2]) + '</s>' : '') + '</b>' + (ch ? '<small>' + esc(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
+    return metaDiff(ti, t) + '<div class="tl-ti">' + H.map(function (h) { return '<div class="tl-tic"><h4><i class="' + h[2] + '"></i>' + h[1] + (h[0] === 'ip' && n ? '<em class="tl-tin">💡 비서가 ' + n + '개 바꿨어요</em>' : '') + '</h4>' + ti[h[0]].map(function (x) { var ch = x[3]; return '<div class="' + (ch ? 'ch' : x[4] === 'my' ? 'my' : '') + '"' + (ch ? ' title="' + esc((x[2] ? '원래 ' + x[2] + ' → ' : '') + x[3]) + '"' : x[4] === 'my' ? ' title="내 키워드로 정한 지침"' : '') + '><span' + (fmTiName(x[0], String(x[1] || '')) !== x[0] ? ' title="FM27 카드 이름이에요 (야고비: ' + esc(x[0]) + ')">' + esc(fmTiName(x[0], String(x[1] || ''))) : '>' + esc(x[0])) + '</span><b>' + (ch ? '💡 ' : '') + esc(x[1]) + (metaHot(x[1]) ? ' <i class="tl-hot" title="사람들이 많이 쓰는 지침 (FM26·27 커뮤니티 저장 전술 기준)">🔥</i>' : '') + (ch && x[2] ? '<s>' + esc(x[2]) + '</s>' : '') + '</b>' + (ch ? '<small>' + esc(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
   }
   // 🎭 역할 추천: which FM27 role suits a player by his visible attributes — for his slot in this tactic, and across his positions.
   function rolesFor(pl, kind, ph) {
