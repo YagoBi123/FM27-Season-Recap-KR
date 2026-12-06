@@ -236,6 +236,7 @@
   function bossData(d) {
     var M = mcl(d).filter(function (r) { return !d.season || !r.season || r.season === d.season; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var SL = sentLog(d), subs = [], ht = { up: 0, down: 0, n: 0 }, fch = { w: 0, d: 0, l: 0, list: [] }, prevF = '', rows = [];
+    var TD = []; try { TD = Y.loadJson(key(d, 'tipdone'), []) || []; } catch (e) { TD = []; }   // tip-log-v1: advice the user marked '✓ 했어요' in the match
     M.forEach(function (r) {
       var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0, opp = mh ? r.away : r.home, res = us > th ? 'W' : us < th ? 'L' : 'D';
       var men = (mh ? r.hMen : r.aMen) || [], G = (r.ev || []).filter(function (e) { return e && e.k === 'goal'; });
@@ -256,6 +257,7 @@
         subs.push(o);
         rows.push({ date: r.date, opp: opp, min: on + "'", what: o.out ? ln(o.out) + ' → ' + ln(o.who) : ln(o.who) + ' 투입', ys: o.ys, rec: o.rec, c: ga ? 'ok' : hit ? 'ok' : o.rt > 0 && o.rt < 6.5 ? 'no' : 'mid', outTxt: ga ? (o.g ? o.g + '골' : '') + (o.g && o.a ? ' ' : '') + (o.a ? o.a + '도움' : '') : o.rt ? '평점 ' + o.rt.toFixed(1) : '기록 없음' });
       });
+      TD.filter(function (q) { return q && q.date === String(r.date).slice(0, 10); }).forEach(function (q) { rows.push({ date: r.date, opp: opp, min: q.min || 'HT', what: '✓ ' + q.t, c: 'mid', outTxt: '비서 조언 했어요' }); });
       // formation changed since the game before
       var f = formOf(r); if (f && prevF && f !== prevF) { fch[res === 'W' ? 'w' : res === 'D' ? 'd' : 'l']++; rows.push({ date: r.date, opp: opp, min: '경기 전', what: prevF + ' → ' + f, c: res === 'W' ? 'ok' : res === 'L' ? 'no' : 'mid', outTxt: us + '-' + th + ' ' + (res === 'W' ? '승' : res === 'D' ? '무' : '패') }); }
       if (f) prevF = f;
