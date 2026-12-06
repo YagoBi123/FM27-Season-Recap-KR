@@ -56,3 +56,7 @@ body.v6 .dk-pitch { padding-bottom: 40px !important; }
 .wr-grid.wr-one{grid-template-columns:1fr}
 /* ov-map-v1 (ideas8 #10): the FM 화면 group holds the 자리 지도, so it takes the full row */
 body.v6 .st-ovgrp:has(.om) { grid-column: 1 / -1; }
+/* fmjh-v1 (ideas8 #11): rows FMJH's broadcast also shows, folded at the bottom of the preview */
+body.v6 .preview .pv-fj { margin-top: 10px; border-top: 1px solid var(--hair, var(--line)); padding-top: 8px; }
+body.v6 .preview .pv-fj > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); list-style-position: inside; }
+body.v6 .preview .pv-fj[open] > summary { margin-bottom: 8px; }
