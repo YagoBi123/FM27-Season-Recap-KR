@@ -129,9 +129,19 @@
     return out.sort(function (a, b) { return b.w - a.w; });
   }
   // the 3 lines for this game, keeping a story off when it was in both of the last two games
+  // plot-inj-v1 (블랙번 볼턴전: '다음 화 · Jørgensen 한 시즌 최다골까지 1골' while he was out 12~14 days): a story that hangs on a man who is
+  // injured or banned waits ('복귀 후'), and does not take one of the three places
+  function outMan(d, n) {
+    if (!n) return ''; n = cn(n); var o = '';
+    (d.injuries || []).forEach(function (x) { if (x && cn(x.player || x.name || '') === n) o = '부상'; });
+    if (!o) (d.squad || []).forEach(function (p) { if (p && cn(p.name) === n && (p.injured || p.suspended)) o = p.injured ? '부상' : '출장 정지'; });
+    return o;
+  }
   function pick(d, g) {
     var S = store(d), all = gather(d, g), gk = gKey(g), H = S.hist.filter(function (h) { return h.g !== gk; }).slice(-2), main = [], rest = [];
+    all = all.filter(function (s) { var w = outMan(d, s.meta && (s.meta.n || s.meta.by)); if (w) { s.sub = (s.sub ? s.sub + ' · ' : '') + w + ' 중 · 복귀 후'; rest.push(s); return false; } return true; });
     all.forEach(function (s) { var twice = H.length === 2 && H.every(function (h) { return (h.k || []).indexOf(s.key) >= 0; }); if (twice || main.length >= 3) rest.push(s); else main.push(s); });
+    rest.sort(function (a, b) { return /복귀 후$/.test(a.sub || '') - /복귀 후$/.test(b.sub || ''); });
     return { main: main, rest: rest.slice(0, 2), all: all };
   }
   // the headline the newspaper and 비서 use (same story, different voice)
@@ -168,12 +178,12 @@
         return s.meta.bad ? (R === 'W' ? ['ok', '끊었다', s.meta.t + ' 악몽 끝', sc] : ['no', '이어짐', s.meta.t + ' ' + (s.meta.n + 1) + '년째', sc]) : (R === 'W' || (R === 'D' && /무패/.test(s.title)) ? ['ok', '지켰다', s.meta.t + ' ' + (s.meta.n + 1) + '년째', sc] : ['no', '끊김', s.meta.t + ' 전통이 멈췄다', sc]);
       case 'ch':
         try { var c = (tale()._.chases(d) || []).filter(function (x) { return x.id === s.meta.id; })[0]; if (c && c.now > s.meta.now) { var gap = c.rec - c.now; return gap < 0 ? ['ok', '경신', s.title.split(',')[0] + ' 새 기록', c.now + c.u] : gap === 0 ? ['ok', '타이', '기록과 나란히', c.now + c.u] : ['nx', '다음 화', gap + c.u + ' 남음', c.now + c.u]; } } catch (e) { }
-        return ['nx', '다음 화', '기록은 다음 경기로', '그대로 ' + s.meta.now + s.meta.u];
+        var ow = outMan(d, s.meta.by); return ['nx', '다음 화', ow ? '기록은 ' + ow + ' 복귀 후로' : '기록은 다음 경기로', '그대로 ' + s.meta.now + s.meta.u];
       case 'arc': case 'deb': case 'mile': case 'mileg':
         var p = played(); if (p === null) return ['nx', '다음 화', n + ' 이야기는 다음 경기로', ''];
         if (!p) return ['no', '결장', n + ', 오늘은 못 나왔다', ''];
         var rt = +p.rating > 0 ? ' · 평점 ' + (+p.rating).toFixed(1) : '', ga = (+p.goals || 0) ? ' · ' + p.goals + '골' : '';
-        if (s.kind === 'mileg') return (+p.goals || 0) > 0 ? ['ok', '달성', n + ' ' + s.meta.g + '호골', sc] : ['nx', '다음 화', s.meta.g + '호골은 다음 경기로', ''];
+        if (s.kind === 'mileg') return (+p.goals || 0) > 0 ? ['ok', '달성', n + ' ' + s.meta.g + '호골', sc] : ['nx', '다음 화', s.meta.g + '호골은 ' + (outMan(d, n) ? outMan(d, n) + ' 복귀 후로' : '다음 경기로'), ''];
         return [s.kind === 'arc' ? 'nx' : 'ok', s.kind === 'arc' ? '다음 화' : '달성', s.kind === 'mile' ? n + ' ' + s.meta.a + '번째 경기' : s.kind === 'deb' ? n + ' 데뷔' : n + '의 다음 장', (rt + ga).replace(/^ · /, '')];
       default:
         var m = me(d); if (!m || s.meta.pos == null) return ['nx', '다음 화', '순위 싸움은 계속', sc];
