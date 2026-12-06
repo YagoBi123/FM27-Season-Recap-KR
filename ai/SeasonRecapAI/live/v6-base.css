@@ -1,0 +1,49 @@
+/* 야고비 6 · 화면 스타일 (v6-look-v1) — loaded by mod-rooms under body.v6.
+ * Colours, borders, radii and spacing only. No layout JS and no animation. 5.24 (no .v6) is untouched.
+ * Dark palettes are scoped to html:not([data-theme="light"]), so light keeps its own palette and the v6-look-v1 contrast fixes.
+ */
+/* ── 야고비 (기본) ───────────────────────────────────────────── */
+html:not([data-theme="light"]) body.v6 {
+  --bg: #0d0f12; --bg2: #101318; --panel: #13161b; --soft: #191d23; --line: #242a32; --hair: rgba(255,255,255,.05);
+  --ink: #eef1f4; --muted: #a3abb5; --faint: #7b838d;
+}
+body.v6 { --r: 6px; background: var(--bg); }
+body.v6 .top { background: var(--bg); backdrop-filter: none; }
+body.v6 .side { background: var(--panel); }
+/* cards: flat, hairline, no glow (accent washes → flat panel) */
+body.v6 .card.today { background-image: none; }
+body.v6 :is(.yb-band, .ys-band) { background: var(--panel); }
+body.v6 .card, body.v6 .kpi, body.v6 .mode { box-shadow: none; }
+body.v6 .card h3::before { width: 3px; height: 12px; border-radius: 0; }
+body.v6 .kpi { border-radius: 4px; }
+body.v6 .kpi::before { display: none; }
+body.v6 .kpi b, body.v6 .kpi strong { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+body.v6 .badge { border-radius: 4px; border-left-width: 3px; }
+body.v6 .ch-pick { border-radius: 6px; }
+body.v6 .mode { border-radius: 4px; }
+body.v6 .mode .dot { box-shadow: none; }
+body.v6 .crest { filter: none; }
+/* tables: hairlines only */
+body.v6 table th { font-weight: 700; color: var(--faint); }
+body.v6 table td, body.v6 table th { border-color: var(--hair); }
+/* room menu: selected = thin accent edge, no filled block */
+body.v6 #v6rooms .sub.on { background: var(--soft); box-shadow: inset 2px 0 0 var(--acc); border-radius: 2px; }
+/* 점수판 '데이터 중계' 스타일은 mod-sbslim.js 안에 (경기 중에만 불러옴) */
+
+/* ── 6 정리 패스 (v6-tidy, 12-05) ─────────────────────────────── */
+/* 클럽하우스 › Y코인 업적: 한 줄에 하나씩 6,000px 넘게 내려가던 목록을 카드 여러 단으로 */
+body.v6 .yach-card .sh-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); column-gap: 14px; align-items: start; }
+body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
+/* 경기 › 경기 리포트: 다가오는 경기(FM 순서)와 경기 기록실을 나란히 — 앞으로 할 경기 | 지난 경기 (넓은 화면) */
+@media (min-width: 1280px) {
+  body.v6 #view-matches.on { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 14px; align-items: start; }
+  body.v6 #view-matches.on > * { grid-column: 1 / -1; min-width: 0; }
+  body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; grid-row: 1; }
+  body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; grid-row: 1; }
+}
+/* 홈 › 오늘: 클럽하우스 카드(기자회견 · 팬 투표 · 최근 카드)는 클럽하우스 방에서. 오늘은 맨 위 '클럽하우스 소식' 한 줄 + 체크리스트 칩으로만 */
+body.v6 #view-now .now-side .pc-card,
+body.v6 #view-now .now-side .fv-card.fv-now,
+body.v6 #view-now .now-side .card.cd-now { display: none; }
+/* 포메이션 점검 (form-check-v1, 12-05): 시즌 덱 피치 맨 아래 GK 카드가 피치 밖으로 삐져나오던 것 */
+body.v6 .dk-pitch { padding-bottom: 40px !important; }

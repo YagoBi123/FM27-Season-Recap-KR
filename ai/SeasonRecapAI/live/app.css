@@ -7723,14 +7723,6 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .ltable th.formcol small { font-size: 10px; font-weight: 600; color: var(--muted); }
 .today .ts-c > b { display: flex !important; align-items: center; gap: 6px; } .today .ts-c .ts-run { margin-left: auto; flex: none; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: var(--ink); background: rgba(var(--ov, 255,255,255), .07); }
 .today .ts-c .ts-run.hot { color: #22c55e; background: rgba(34,197,94,.13); } .today .ts-c .ts-run.ok { color: #7dd3fc; background: rgba(125,211,252,.12); } .today .ts-c .ts-run.bad { color: #f87171; background: rgba(239,68,68,.13); }
-.today .ts-c .ts-flags { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; margin: 2px 0 0; position: relative; padding-bottom: 1px; }
-.ts-flags::before { content: ""; position: absolute; left: 4%; right: 4%; top: 29px; height: 2px; border-radius: 2px; background: rgba(127,127,127,.25); }
-.ts-flags.away::before { background: repeating-linear-gradient(90deg, rgba(127,127,127,.35) 0 5px, transparent 5px 9px); }
-.tsb { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; cursor: help; border-radius: 7px; padding: 2px 0 3px; position: relative; }
-.tsb svg { display: block; transform: translateX(5px); } .tsb.rL svg { opacity: .9; }
-.tsb.last { background: none; box-shadow: none; } .tsb.last .tso u { padding: 0 5px; border-radius: 999px; background: rgba(var(--ov, 255,255,255), .1); } .tsb.last.rW .tso u { background: rgba(34,197,94,.18); } .tsb.last.rL .tso u { background: rgba(239,68,68,.18); } .tsb.last.rD .tso u { background: rgba(148,163,184,.2); } .tsb.last::after { content: ''; position: absolute; left: 50%; top: 27px; width: 18px; height: 5px; margin-left: -9px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.45), transparent 70%); pointer-events: none; } .tsb.last.rW svg { filter: drop-shadow(0 0 4px rgba(34,197,94,.55)); } .tsb.last.rL svg { filter: drop-shadow(0 0 4px rgba(239,68,68,.5)); } .tsb.last.rD svg { filter: drop-shadow(0 0 4px rgba(148,163,184,.5)); }
-.tso { display: flex; align-items: center; gap: 3px; min-width: 0; } .tso img, .tso i { width: 14px; height: 14px; object-fit: contain; flex: none; } .tso i { font-style: normal; font-size: 9px; font-weight: 800; display: grid; place-items: center; border-radius: 50%; background: rgba(127,127,127,.25); }
-.tso u { text-decoration: none; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .tsb.rW .tso u { color: #22c55e; } .tsb.rL .tso u { color: #f87171; } .tsb.rD .tso u { color: var(--muted); } .tsb.none .tso u { color: var(--muted); opacity: .6; }
 
 
 /* v5.17.12: monthly report as one tight page: summary lines, lists beside the best XI, no empty panels */
@@ -9846,8 +9838,8 @@ html[data-theme="light"] .nx-meta i.nx-df.e { color: #15803d !important; }
 html[data-theme="light"] .ten.loan { color: #0369a1; }
 html[data-theme="light"] .dk-tag.good { color: #15803d; } html[data-theme="light"] .dk-tag.warn { color: #a16207; } html[data-theme="light"] .dk-tag.bad { color: #b91c1c; }
 html[data-theme="light"] .card .co-box .co-b p { color: var(--ink, #111827); }
-html[data-theme="light"] :is(.tg-main b.up, .tg-odds .up b, .sg2-n b.r7, .cj-h u, .st-cnt b, .ts-l u.w, .tsb.rW .tso u) { color: #15803d; }
-html[data-theme="light"] :is(.ts-l u.l, .tsb.rL .tso u) { color: #b91c1c; }
+html[data-theme="light"] :is(.tg-main b.up, .tg-odds .up b, .sg2-n b.r7, .cj-h u, .st-cnt b, .ts-l u.w) { color: #15803d; }
+html[data-theme="light"] .ts-l u.l { color: #b91c1c; }
 html[data-theme="light"] :is(.tg-odds .gold b, .hb-chip.coin > b) { color: #a16207; }
 html[data-theme="light"] .tn-c b, html[data-theme="light"] .t3v2 .t3-big { color: var(--acc-t, var(--acc)); }
 html[data-theme="light"] .t3v2 .t3-assists .t3-big { color: #1d4ed8; } html[data-theme="light"] .t3v2 .t3-rating .t3-big { color: #a16207; }
@@ -10222,7 +10214,7 @@ html[data-theme="light"] .cd-dx.got em { color: #7a5300; }
 #view-desk .mn-row > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* v5.23 page-tidy 3차 (jacob "너무 작아도 안보이니까"): 10~10.5px 글씨를 11px 이상으로 */
-.mx-ga > span, .tso > u, .fv-opt > small, .t3-c > .t3-h, .t3-sb,
+.mx-ga > span, .fv-opt > small, .t3-c > .t3-h, .t3-sb,
 .rm-dot > b, .squad-wrap .ten, .rm-map > .rm-ax, .sc-srcb > i.sb-list, .trn-tlt > i,
 .sc-slot > i, .sc-slot > em, .sc-slot > small, .ag-f > i, .sg2-n > small, i.wr-slot, .sg2-top > .sg2-grade,
 .cj-s > small, .ss-c > u, .cd-slot > i { font-size: 11px; }
@@ -10675,5 +10667,19 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 /* 12-05 구조 점검: 시즌 전망 '최종 승점 예측' 띠 — 칸 폭대로 늘어나 글씨가 1.6배로 커지던 것 → 최대 520px, 글씨 고정 */
 .mlb-gsv { display: block; width: 100%; max-width: 520px; height: auto; margin-top: 4px; }
 .mlb-gsv text { font-size: 11px; fill: var(--muted); }
+/* sides-b (12-05): 홈 요새 · 원정 군단 = 자라는 등급 사다리 */
+.ts-c.tsl { --tc: var(--acc); gap: 6px; } .ts-c.tsl.away { --tc: #5b9bd5; } html[data-theme="light"] .ts-c.tsl.away { --tc: #1f6fb5; }
+.tsl .tsl-top, .tsl .tsl-lad, .tsl .tsl-lv, .tsl .tsl-bar, .tsl .tsl-bot, .tsl .tsl-form { min-height: 0; font-size: inherit; color: inherit; overflow: visible; white-space: normal; }
+.tsl .tsl-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .tsl .tsl-top b { font-size: 14px; font-weight: 800; white-space: nowrap; } .tsl .tsl-top em { margin-left: auto; font-style: normal; font-size: 11.5px; color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tsl .tsl-lad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; align-items: end; margin-top: 4px; }
+.tsl .tsl-lv { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; color: rgba(127,127,127,.42); } .tsl .tsl-lv svg { width: 26px; height: 26px; display: block; }
+.tsl .tsl-lv small { font-size: 10.5px; line-height: 1.2; color: var(--faint); text-align: center; word-break: keep-all; max-width: 100%; } .tsl .tsl-lv.done { color: rgba(127,127,127,.75); }
+.tsl .tsl-lv.cur { color: var(--tc); } .tsl .tsl-lv.cur svg { width: 38px; height: 38px; } .tsl .tsl-lv.cur small { color: var(--ink); font-weight: 800; }
+.tsl .tsl-bar { display: block; height: 3px; border-radius: 2px; background: rgba(127,127,127,.22); margin: 1px 8%; position: relative; } .tsl .tsl-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--tc); }
+.tsl .tsl-bot { display: flex; align-items: center; gap: 8px; margin-top: auto; min-width: 0; } .tsl .tsl-bot em { font-style: normal; font-size: 11.5px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsl .tsl-form { display: flex; gap: 3px; margin-left: auto; flex: none; } .tsl .tsl-form i { font-style: normal; min-width: 25px; padding: 2px 3px; border-radius: 3px; text-align: center; font-size: 10.5px; font-weight: 800; color: #fff; cursor: help; font-variant-numeric: tabular-nums; }
+.tsl .tsl-form .rW { background: var(--win); } .tsl .tsl-form .rD { background: var(--draw); } .tsl .tsl-form .rL { background: var(--loss); }
+@media (max-width: 1280px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; } }
+html[data-theme="light"] .today .ts-c .ts-run.hot { color: #15803d; } html[data-theme="light"] .today .ts-c .ts-run.ok { color: #0369a1; background: rgba(3,105,161,.10); } html[data-theme="light"] .today .ts-c .ts-run.bad { color: #b91c1c; }
 /* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
 .mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }

@@ -22,6 +22,8 @@ namespace Yagobi
             // game starts): Steam would count this window as part of FM27 and keep the game "running" after
             // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.
             if (StartedByGame() && RestartOutside()) return;
+            // auto-update-v1: CI check of the update check and the background download (no window).
+            if (args.Length > 0 && args[0] == "--autoupdate-selftest") { Environment.Exit(AutoUpdate.SelfTest(args.Length > 1 ? args[1] : null)); return; }
             WaitForOld(args);   // hang-escape-v1: a restart after a stuck window waits for the old copy to end
             // One window only: a second start brings the first one to the front.
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Yagobi.Show.8d3f", out bool first))
@@ -915,7 +917,7 @@ namespace Yagobi
             if (reply == "ok")
             {
                 var t = new System.Windows.Forms.Timer { Interval = 1500 };
-                t.Tick += (s, e) => { t.Stop(); t.Dispose(); _quit = true; Close(); };
+                t.Tick += (s, e) => { t.Stop(); t.Dispose(); _autoOff = true; _quit = true; Close(); };
                 t.Start();
             }
         }
@@ -1323,6 +1325,17 @@ namespace Yagobi
                 try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
                 try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
+                // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
+                try
+                {
+                    if (_quit && !_autoOff && !_autoBusy && e.CloseReason != CloseReason.WindowsShutDown && e.CloseReason != CloseReason.TaskManagerClosing
+                        && AutoUpdate.Enabled && _update != null && _update.Newer && !_update.TestBuild && !AutoUpdate.GaveUp(_update.Latest) && !AutoUpdate.GameRunning())
+                    {
+                        string exe = AutoUpdate.Ready(_update);
+                        if (exe != null) { YLog.Write("자동 업데이트: 야고비를 끄면서 v" + _update.Latest + " 설치 (창 없음)"); AutoUpdate.Start(exe, _update, false); }
+                    }
+                }
+                catch (Exception error) { YLog.Write("[경고] 자동 업데이트 시작 실패: " + error.Message); }
             };
         }
 
@@ -1450,6 +1463,13 @@ namespace Yagobi
                 else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 싹 다 지우기 (picked on the 제거 screen, which asks again)
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
+                else if (message == "set:autoupd:1" || message == "set:autoupd:0")
+                {
+                    AutoUpdate.Enabled = message.EndsWith("1", StringComparison.Ordinal);
+                    YLog.Write("자동 업데이트 " + (AutoUpdate.Enabled ? "켬" : "끔"));
+                    PushAuto();
+                    if (AutoUpdate.Enabled && _update != null) AutoPrefetch(_update);
+                }
                 else if (message == "hotkeys:get") ReportHotKeys();
                 else if (message == "diag:get") ReportDiag();
                 else if (message != null && message.StartsWith("fb:shot:", StringComparison.Ordinal)) FeedbackShot(message.Substring(8));   // fb-v1
@@ -1501,7 +1521,8 @@ namespace Yagobi
             core.NavigationCompleted += (s, e) =>
             {
                 // The waiting screen is up: show what is known about updates, and look once.
-                if (!_onDashboard) { PushUpdate(); CheckUpdate(false); return; }
+                if (!_onDashboard) { PushUpdate(); PushNews(); CheckUpdate(false); return; }
+                if (e.IsSuccess) PushAuto();
                 if (!e.IsSuccess)
                 {
                     YLog.Write("대시보드 연결 끊김 (" + e.WebErrorStatus + "): 다시 기다림");
@@ -1513,6 +1534,11 @@ namespace Yagobi
             _ready = true;
             ShowWaiting();
             CheckServer();
+            // auto-update-v1: Yagobi opened together with FM27 never sees its waiting screen; look now and then anyway
+            // (download only: installing waits for FM27 to be closed).
+            var autoTimer = new System.Windows.Forms.Timer { Interval = 3 * 60 * 60 * 1000 };
+            autoTimer.Tick += (s, e) => { try { if (AutoUpdate.Enabled) CheckUpdate(true); } catch (Exception) { } };
+            autoTimer.Start();
         }
 
         /// <summary>Mini mode: a small window kept above the game with the table position, form
@@ -1716,6 +1742,7 @@ namespace Yagobi
                 _overlayStartForm = form;
                 form.SetPlace(place);
                 form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
+                form.GripWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 채팅 창 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };   // grip-v1
                 form.MoveDone += () => { try { if (!_overlayWanted) BeginInvoke((Action)(() => { if (!_overlayWanted) SetOverlay(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
@@ -1899,6 +1926,11 @@ namespace Yagobi
             string have = info.Installed == null ? "" : "v" + info.Installed + " · ";
             YLog.Write("업데이트 확인: 설치 " + (info.Installed ?? "?") + " · 최신 " + info.Latest + " · " + info.Edition);
             if (info.TestBuild) SetUpdate("latest", "시험 빌드예요 · 업데이트 알림 끔 (" + have + info.EditionKo + ")", 0);
+            else if (info.Newer && AutoUpdate.Enabled && info.SetupUrl != null && !AutoUpdate.GaveUp(info.Latest))
+            {
+                SetUpdate("available", "새 버전 v" + info.Latest + " 나왔어요 · 자동 업데이트로 FM27이 꺼져 있을 때 설치돼요 (지금 " + have + info.EditionKo + ")", 0);
+                AutoPrefetch(info);
+            }
             else if (info.Newer) SetUpdate("available", "새 버전 v" + info.Latest + " 나왔어요 (지금 " + have + info.EditionKo + ")", 0);
             else SetUpdate("latest", "최신 버전이에요 (" + have + info.EditionKo + ")", 0);
         }
@@ -1906,6 +1938,13 @@ namespace Yagobi
         private async void StartUpdate(bool again)
         {
             if (_updateBusy || _update == null || _update.ZipUrl == null || (!again && !_update.Newer)) return;
+            // auto-update-v1: a newer version with its setup program goes in the hidden way, with the copy kept for going back.
+            if (!again && _update.SetupUrl != null && !_autoBusy)
+            {
+                if (AutoUpdate.GameRunning()) { SetUpdate("available", "FM27을 끄면 바로 업데이트할 수 있어요 (경기 중에는 파일을 바꾸지 않아요)", 0); return; }
+                AutoPrefetch(_update, true);
+                return;
+            }
             _updateBusy = true;
             YLog.Write("업데이트 받기 시작: " + _update.Latest);
             SetUpdate("downloading", "v" + _update.Latest + " 받는 중…", 0);
@@ -1926,6 +1965,96 @@ namespace Yagobi
                 _updateBusy = false;
                 SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
             }
+        }
+
+        // ── auto-update-v1 ──
+        private bool _autoBusy, _autoOff;
+
+        /// <summary>Downloads the setup program in the background; applies it right away when FM27 is closed and the
+        /// waiting screen is up (Yagobi just started), else it waits for Yagobi's next start or its closing.</summary>
+        private async void AutoPrefetch(UpdateInfo info, bool now = false)
+        {
+            if (_autoBusy || info == null || info.SetupUrl == null || !info.Newer || info.TestBuild) return;
+            if (!now && (!AutoUpdate.Enabled || AutoUpdate.GaveUp(info.Latest))) return;
+            _autoBusy = true;
+            string exe = null;
+            try
+            {
+                exe = AutoUpdate.Ready(info);
+                if (exe == null)
+                {
+                    YLog.Write("자동 업데이트: v" + info.Latest + " 미리 받기");
+                    if (now) SetUpdate("downloading", "v" + info.Latest + " 받는 중…", 0);
+                    exe = await AutoUpdate.PrefetchAsync(info);
+                    YLog.Write("자동 업데이트: 받음 · 확인 끝 (" + info.SetupName + ")");
+                }
+            }
+            catch (Exception error)
+            {
+                YLog.Write("[경고] 자동 업데이트 받기 실패: " + error.Message);
+                _autoBusy = false;
+                if (now) SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
+                return;
+            }
+            _autoBusy = false;
+            if (exe == null || IsDisposed) return;
+            if (_onDashboard && !now) { YLog.Write("자동 업데이트: 준비됨 · FM27이 꺼진 다음 야고비를 켜거나 끌 때 설치"); return; }
+            AutoApply(exe, info);
+        }
+
+        private async void AutoApply(string exe, UpdateInfo info)
+        {
+            if (_autoBusy) return;
+            if (AutoUpdate.GameRunning()) { YLog.Write("자동 업데이트: FM27이 켜져 있어 다음에"); return; }
+            _autoBusy = true;
+            YLog.Write("자동 업데이트 시작: v" + (info.Installed ?? "?") + " → v" + info.Latest);
+            SetUpdate("applying", "자동 업데이트 중: v" + info.Latest + " · 1분쯤 걸려요. 끝나면 야고비가 저절로 다시 켜져요. FM27은 끝난 뒤에 켜 주세요.", 100);
+            Process process = null;
+            try { process = AutoUpdate.Start(exe, info); }
+            catch (Exception error) { YLog.Write("[경고] 자동 업데이트 시작 실패: " + error.Message); }
+            if (process == null) { _autoBusy = false; SetUpdate("available", "자동 업데이트를 시작하지 못했어요 · '지금 업데이트'를 눌러 주세요", 0); return; }
+            int code = -1;
+            try { await Task.Run(() => { process.WaitForExit(); code = process.ExitCode; }); } catch (Exception) { }
+            try { process.Dispose(); } catch (Exception) { }
+            _autoBusy = false;
+            if (IsDisposed) return;
+            // Still here: the update did not close this window (it ends by replacing and reopening it).
+            YLog.Write("자동 업데이트 끝 (코드 " + code + ")");
+            if (code == 2) SetUpdate("available", "FM27이 켜져 있어서 업데이트는 다음에 할게요 · 경기 중에는 파일을 바꾸지 않아요", 0);
+            else if (code == 4 || code == 5) { var r = AutoUpdate.Unshown(); AutoUpdate.MarkShown(); SetUpdate("error", AutoUpdate.Line(r) ?? "자동 업데이트가 끝나지 않았어요. 예전 버전 그대로예요.", 0); }
+            else if (code == 0) { _updateAt = DateTime.MinValue; CheckUpdate(true); }
+            else SetUpdate("available", "새 버전 v" + info.Latest + "이 있어요", 0);
+        }
+
+        /// <summary>The waiting page's 자동 업데이트 switch, and on the dashboard window.__yagobiAuto for 설정 and 패치 노트.</summary>
+        private void PushAuto()
+        {
+            if (!_ready || IsDisposed) return;
+            try
+            {
+                if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
+                var r = AutoUpdate.Unshown();
+                string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "'}";
+                _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false") + ",news:" + news
+                    + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
+                if (r != null) AutoUpdate.MarkShown();
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>The waiting screen: one line about the last automatic update (once), and the switch.</summary>
+        private void PushNews()
+        {
+            if (!_ready || _onDashboard || IsDisposed) return;
+            try
+            {
+                var r = AutoUpdate.Unshown();
+                string line = AutoUpdate.Line(r);
+                _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");" + (line != null ? "if(window.yNews)yNews('" + Js(line) + "'," + (r[0] == "ok" ? "true" : "false") + ");" : ""));
+                // Shown on the waiting screen; a successful one stays news for the dashboard's 패치 노트 until FM27 connects.
+                if (r != null && r[0] != "ok") AutoUpdate.MarkShown();
+            }
+            catch (Exception) { }
         }
 
         private async void CheckServer()
@@ -1981,6 +2110,9 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .u{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
 .u b{display:block;color:#eef2f8}.u.available{border-color:#f28c28}.u.error b{color:#fca5a5}
 .u small{display:block;margin-top:6px;color:#8b95a5;font-size:12px}
+.u.applying{border-color:#3fbf7f}.au{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #233046;font-weight:800;font-size:13px;color:#eef2f8;cursor:pointer}
+.au input{grid-row:1/3;width:16px;height:16px;margin:0;accent-color:#f28c28}.au span{font-weight:400;color:#8b95a5;font-size:12px;line-height:1.45}
+.n{display:none;margin-top:14px;padding:10px 14px;border-radius:12px;background:rgba(63,191,127,.12);border:1px solid rgba(63,191,127,.45);text-align:left;font-size:13.5px;font-weight:700;color:#d6f5e4}.n.bad{background:rgba(229,72,77,.10);border-color:rgba(229,72,77,.45);color:#fcd3d3}
 .tb{display:none;position:fixed;top:0;left:0;right:0;height:38px;align-items:center;padding-left:14px;font-weight:800;font-size:13px;color:#9aa8bc;app-region:drag;-webkit-app-region:drag;background:rgba(11,16,24,.6);border-bottom:1px solid #1a2433}
 .tb span{flex:1}.tb button{app-region:no-drag;-webkit-app-region:no-drag;width:46px;height:38px;border:0;background:transparent;color:#c9d1dd;font-size:15px;cursor:pointer}
 .tb button:hover{background:#1c2636}.tb button.x:hover{background:#e5484d;color:#fff}
@@ -1995,7 +2127,8 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <div class=c><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
 <span class=dot><i></i>연결 대기 중</span>
 <ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
-<div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small></div>
+<div class=n id=un></div>
+<div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 예전 버전으로 되돌려요</span></label></div>
 <button class=dl id=dlt>🗑️ 야고비 삭제</button>
 <div class=d id=d><b>야고비를 지울까요?</b> FM27 게임과 세이브는 그대로예요.
 <div class=ua><button id=d1>📦 기록 남기고 지우기</button><button id=d2>🧹 싹 다 지우기</button></div>
@@ -2007,9 +2140,12 @@ function ySet(id,on){document.getElementById(id).style.display=on?'inline-block'
 function yUpd(s,t,p){var u=document.getElementById('u');if(!s||s=='none'){u.style.display='none';return}
 u.style.display='block';u.className='u '+s;document.getElementById('ut').textContent=t||'';
 document.getElementById('ub').style.display=s=='downloading'?'block':'none';document.getElementById('ui').style.width=(p||0)+'%';
-ySet('ubtn',s=='available');ySet('ure',s=='latest');ySet('uchk',s=='latest'||s=='error'||s=='available');ySet('ulnk',s=='error');
+ySet('ubtn',s=='available');document.querySelector('.au').style.display=(s=='applying'||s=='downloading'||s=='checking')?'none':'grid';ySet('ure',s=='latest');ySet('uchk',s=='latest'||s=='error'||s=='available');ySet('ulnk',s=='error');
 document.getElementById('us').style.display=(s=='available'||s=='latest')?'block':'none'}
 document.getElementById('ubtn').onclick=function(){yPost('update:install')};
+function yAuto(on){document.getElementById('uauto').checked=!!on}
+function yNews(t,ok){var n=document.getElementById('un');n.textContent=t;n.className='n'+(ok?'':' bad');n.style.display='block'}
+document.getElementById('uauto').onchange=function(){yPost('set:autoupd:'+(this.checked?1:0))};
 document.getElementById('uchk').onclick=function(){yPost('update:check')};
 document.getElementById('ure').onclick=function(){yPost('update:reinstall')};
 document.getElementById('dlt').onclick=function(){var d=document.getElementById('d');d.style.display=d.style.display=='block'?'none':'block'};
