@@ -15923,7 +15923,7 @@
     var subs = []; if (!(ev || []).some(function (e) { return e && e.k === 'sub'; })) try { [[m.hMen, true], [m.aMen, false]].forEach(function (x) { mcMarkCopy(x[0]).forEach(function (p) { var t0 = mcOnAt(p); if (p && p.name && t0 != null) subs.push({ t: Math.round(t0), k: 'sub', home: x[1], who: p.name, out: p._for && p._for.name || '' }); }); }); } catch (e0) { }
     var rows = (ev || []).concat(subs).slice().sort(function (a, b) { return (b.t || 0) - (a.t || 0); }).map(function (e) {
       var ours = e.home === mineHome, team = e.home ? m.home : m.away;
-      if (e.k === 'sub') return '<div class="mtc-ev mtc-sub' + (ours ? ' us' : '') + '"><b>' + e.t + "'</b><i>🔁</i><span><b>" + esc(lastName(e.who)) + '</b>' + (e.out ? ' <small>↔ ' + esc(lastName(e.out)) + '</small>' : ' 투입') + '</span></div>';
+      if (e.k === 'sub') return '<div class="mtc-ev mtc-sub' + (ours ? ' us' : '') + '"><b>' + e.t + "'</b>" + '<i class="ic s"><u></u><u></u></i><span><b>' + esc(lastName(e.who)) + '</b>' + (e.out ? ' <small>↔ ' + esc(lastName(e.out)) + '</small>' : ' 투입') + '</span></div>';
 
       var tx = e.k === 'goal' ? (e.who ? '<b>' + esc(lastName(e.who)) + '</b>' + mcGoalTag(e) + (e.ast ? ' <small>👟 ' + esc(lastName(e.ast)) + '</small>' : '') : (ours ? '골! ' : '실점 · ') + esc(team)) + (e.sc ? ' <em>' + esc(e.sc) + '</em>' : '') : esc(e.who || team) + (e.k === 'red' ? ' 퇴장' : ' 경고');
       return '<div class="mtc-ev' + (ours ? ' us' : '') + '"><b>' + (e.t != null ? mcEvH(e) + "'" : '') + '</b><i>' + (e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + '</i><span>' + tx + '</span></div>';
