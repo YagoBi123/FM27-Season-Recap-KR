@@ -2003,11 +2003,16 @@
     var dt = lfDays(topDate(d), g.date); if (dt == null || dt < 0) return '';
     return '<button type="button" class="np-open' + (dt <= 1 ? ' out' : '') + '" data-npopen="1" title="' + (dt <= 1 ? '내일 경기 신문이 나왔어요' : '신문은 경기 전날 나와요 · 지금은 미리 보기') + '">📰 ' + (dt <= 1 ? '신문 도착' : '신문 D-' + (dt - 1)) + '</button>';
   }
+  // pv-cache-v1 (블랙번 볼턴전 날: after F5 on match day the preview sat on '순위표를 새로 받는 중' with no odds; FM hands its table over
+  // only after it leaves the match screens): the preview uses the last saved table of this career and season meanwhile, and says so
+  function pvTable(d) { return (d.table || []).length >= 4 ? d.table : (d._tableShow || []); }
   function previewCard(d, g, st, wide) {
     if (!g) return '<div class="card"><h3>다음 경기</h3><p class="empty">남은 일정이 없어요.</p></div>';
-    var odds = st && d.club ? matchOdds(st, myTeamName(d), g.opp, g.home) : null;
-    var oppRow = (d.table || []).filter(function (r) { return r.team === g.opp; })[0];
-    var meRow = (d.table || []).filter(function (r) { return r.mine; })[0];
+    var pvOld = !st && d._tableOld && (d._tableShow || []).length >= 4; if (pvOld) { try { st = strengths({ table: d._tableShow }); } catch (e) { st = null; } if (!st) pvOld = false; }
+    var myN = pvOld ? ((d._tableShow.filter(function (x) { return x.mine; })[0] || {}).team || d.club) : myTeamName(d);
+    var odds = st && d.club ? matchOdds(st, myN, g.opp, g.home) : null;
+    var oppRow = pvTable(d).filter(function (r) { return r.team === g.opp; })[0];
+    var meRow = pvTable(d).filter(function (r) { return r.mine; })[0];
     function side(name, logo, row, isMe, rgt) {
       return '<div class="pv-side' + (rgt ? ' rgt' : '') + '">' + (isMe ? (d.hasCrest ? '<img class="pv-logo" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="pv-logo"></i>') : (logo != null ? '<img class="pv-logo" src="' + logoSrc(logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="pv-logo"></i>'))
         + '<b>' + esc(name) + '</b><span>' + (row ? row.pos + '위 · 승점 ' + row.points : '') + '</span></div>';
@@ -2021,7 +2026,7 @@
       oddsHtml = '<div class="odds"><div class="obar' + (home ? '' : ' away') + '"><i class="o-h" style="width:' + (hw * 100).toFixed(1) + '%"></i><i class="o-d" style="width:' + (odds.draw * 100).toFixed(1) + '%"></i><i class="o-a" style="width:' + (aw * 100).toFixed(1) + '%"></i></div>'
         + '<div class="olab"><span><b>' + pct(hw) + '</b> ' + (home ? '우리 승' : '상대 승') + '</span><span><b>' + pct(odds.draw) + '</b> 무승부</span><span><b>' + pct(aw) + '</b> ' + (home ? '상대 승' : '우리 승') + '</span></div>'
         + '<div class="omore">가장 유력한 스코어 <b>' + (home ? odds.score : odds.score.split('-').reverse().join('-')) + '</b> · 예상 득점 우리 ' + num(odds.xg, 1) + ' / 상대 ' + num(odds.xga, 1) + '</div>'
-        + oddsDetail(odds, home) + '</div>';
+        + oddsDetail(odds, home) + (pvOld ? '<p class="note" style="text-align:center;margin:4px 0 0">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표로 계산 · 새 순위표가 오면 바뀌어요</p>' : '') + '</div>';
     } else oddsHtml = '<p class="note" style="text-align:center">' + (g.league ? (d._tableOld ? '게임에서 순위표를 새로 받는 중이에요. 받으면 승부 예측이 나와요.' : '순위표 정보가 더 쌓이면 승부 예측이 나와요.') : '리그 밖 상대라 승부 예측은 리그 경기만 보여드려요.') + '</p>';
     var cmp = '';
     if (meRow && oppRow && meRow.played && oppRow.played) {
@@ -17007,6 +17012,7 @@
     if (m && live) {
       var id = mcId(m), spg = spoilSc(m), usR = +(mh ? m.hs : m['as']) || 0, us = mh ? spg.hs : spg.as, men = {};   /* spoil-v1 */ ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) men[p.name] = p.goals | 0; });
       if (G.id !== id) { G.id = id; G.us = us; G.men = men; G.show = null; }   // a match we join late (or a reload) never replays old goals
+      else if (us > G.us && /^FullTime$/i.test(String(m.period || ''))) { G.show = null; }   // gw-ft-v1 (블랙번 볼턴전 90' 골: the banner came over FM's full-time screen): a goal first seen after the whistle gets no banner
       else if (us > G.us) {
         var who = ''; Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) who = cleanName(n); });
         var src = logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away);
@@ -18072,10 +18078,14 @@
   // game: name, no, cond; position and sharpness joined from the squad). Each row carries data-bench for in-match subs.
   function d0() { return state.data || {}; }
   function mcGrp(ps) { ps = String(ps || '').toUpperCase(); return /GK|골키퍼/.test(ps) ? 'G' : /DM|수비형/.test(ps) ? 'DM' : /^D|CB|LB|RB|WB|수비/.test(ps) ? 'D' : /AM|^W|LW|RW|윙|공격형/.test(ps) ? 'A' : /ST|CF|^F|공격수|스트라이커/.test(ps) ? 'F' : /M|미드/.test(ps) ? 'M' : ''; }
+  function mcGrps(ps) { var o = {}; String(ps || '').split(/[,/]/).forEach(function (x) { var g = mcGrp(x.trim()); if (g) o[g] = 1; }); return o; }
   function mcSubRows(d, m, mineHome, worn, yel, tired) {
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
-    var B = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) { var q = sq[cleanName(p.name)] || {}; return { n: cleanName(p.name), c: p.cond != null ? +p.cond : q.cond, g: mcGrp(p.pos || q.bestPos || q.pos) }; });
+    var B = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) { var q = sq[cleanName(p.name)] || {}; return { n: cleanName(p.name), c: p.cond != null ? +p.cond : q.cond, g: mcGrp(p.pos || q.bestPos || q.pos), gs: mcGrps([p.pos, q.bestPos, q.pos].join(',')) }; });
+    // sub-near-v1 (블랙번 볼턴전 HT: Montgomery (M) said '같은 자리 후보 없음' with Forshaw (DM, M(C)) on the bench): every position a bench man
+    // lists counts, and a close line (DM↔M, M↔AM, AM↔ST, D↔DM) comes next, marked as such
+    var NEAR = { DM: ['M', 'D'], M: ['DM', 'A'], A: ['M', 'F'], F: ['A'], D: ['DM'], G: [] };
     var seen = {}, rows = [], used = {};
     var add = function (p, why, cls, rank) { var n = cleanName(p.name); if (seen[n]) { seen[n].why += ' · ' + why; return; } var q = sq[n] || {}; seen[n] = { p: p, n: n, why: why, cls: cls, rank: rank, g: mcGrp(p.pos || q.bestPos || q.pos) }; rows.push(seen[n]); };
     worn.forEach(function (p) { add(p, '컨디션 ' + p.cond + '%', p.cond <= 65 ? 'bad' : 'warn', p.cond <= 65 ? 0 : 2); });
@@ -18090,13 +18100,15 @@
     return '<div class="mtc-subl">' + rows.slice(0, 5).map(function (r, i) {
       var rc = recs ? recOf[r.n] : null, alt = null;
       if (rc) { alt = { n: cleanName(rc.in.name), c: rc.in.cond }; used[alt.n] = 1; }
-      else if (!recs) { alt = B.filter(function (b) { return !used[b.n] && r.g && b.g === r.g; }).sort(function (a, b) { return (b.c || 0) - (a.c || 0); })[0]; if (alt) used[alt.n] = 1; }
+      else if (!recs) { var byC = function (a, b) { return (b.c || 0) - (a.c || 0); }; alt = B.filter(function (b) { return !used[b.n] && r.g && (b.g === r.g || b.gs[r.g]); }).sort(byC)[0];
+        if (!alt && r.g) { alt = B.filter(function (b) { return !used[b.n] && (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (alt) alt = { n: alt.n, c: alt.c, near: 1 }; }
+        if (alt) used[alt.n] = 1; }
       var hot = recs ? !!rc : r.rank <= 1, tag = hot ? '추천' : !recs && r.rank <= 2 ? '고려' : '지켜보기';
       // sub-crit-v1 (브라이튼 아스널전: '지켜보기'가 지금 바꾸라는 건지 좀 더 보자는 건지 모름): a watched man carries when to change him
       var mn0 = mcMinute(m) || 0, crit = hot || held('sub-crit') ? '' : /컨디션/.test(r.why) ? '컨디션 65% 아래면 교체' : /퇴장 위험/.test(r.why) ? '다음 파울 전에 교체 권장' : /경고/.test(r.why) ? (mn0 >= 70 ? '70분 넘음 · 교체 쪽' : '70분 넘으면 교체 쪽') : /평점/.test(r.why) ? (mn0 >= 65 ? '6.5 미만이면 지금 교체' : '65분까지 6.5 미만이면 교체') : '';
       var btn = rc && !mcOver(m) ? '<button class="qs-go1 msl-go" data-qs-out="' + esc(cleanName(rc.out.name)) + '" data-qs-in="' + esc(alt.n) + '" title="교체 칸의 추천과 같아요 · 다음 볼 데드 때 들어가요">교체</button>' : '';
       return '<div class="msl ' + r.cls + '" data-pid="' + esc(r.n) + '"><b>' + esc(lastName(r.n)) + '</b><span class="why">' + esc(r.why) + (crit ? ' <em class="msl-crit">· ' + esc(crit) + '</em>' : '') + '</span><span class="tg ' + (hot ? 'on' : '') + '">' + tag + '</span>'
-        + '<span class="alt">' + (alt ? '→ <b>' + esc(lastName(alt.n)) + '</b>' + (alt.c != null && !isNaN(alt.c) ? ' ' + Math.round(alt.c) + '%' : '') : recs ? '' : '<i>같은 자리 후보 없음</i>') + btn + '</span></div>';
+        + '<span class="alt">' + (alt ? '→ <b>' + esc(lastName(alt.n)) + '</b>' + (alt.c != null && !isNaN(alt.c) ? ' ' + Math.round(alt.c) + '%' : '') + (alt.near ? ' <i>비슷한 자리</i>' : '') : recs ? '' : '<i>같은 자리 후보 없음</i>') + btn + '</span></div>';
     }).join('') + '</div>';
   }
   function mcBenchHtml(d, m, mineHome) {
