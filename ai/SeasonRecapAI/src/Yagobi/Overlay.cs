@@ -216,7 +216,9 @@ namespace Yagobi
         private async void NoteHover(bool on) { try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
         private void ApplyOpacity()
         {
-            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_goalWin ? 1.0 : _noteOp) : 0; } catch (Exception) { }
+            // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while
+            // CreateParams keeps WS_EX_LAYERED, so a window without a colour key turns fully see-through. Such windows stop at 0.99.
+            try { double op = _goalWin ? 1.0 : _noteOp; if (op > 0.99 && TransparencyKey.IsEmpty) op = 0.99; Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? op : 0; } catch (Exception) { }
         }
 
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
