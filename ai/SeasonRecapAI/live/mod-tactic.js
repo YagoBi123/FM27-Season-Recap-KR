@@ -170,10 +170,10 @@
   // 윙어 · 중원·공격수 / 수비 높이 · 압박 방식 · 크로스 · 세트피스). Rows use FM27 card names; side focus works through roles (FM27 has no
   // focus card); set pieces go to t.sp (FM 세트피스 화면) and the guide. ti2 = the stronger rows when a chip is tapped twice (✓✓).
   KW.push(
-    { id: 'm_att', n: '공격적', g: 'ip', mind: '공격적', w: /공격적(으로|인)?\s*(축구|운영|사고|으로\s*가)|사고\s*방식\s*공격|^\s*공격적\s*$/, v: {}, x: ['m_att2', 'm_bal', 'm_cau'] },
-    { id: 'm_att2', n: '매우 공격적', g: 'ip', mind: '매우 공격적', w: /매우\s*공격적|아주\s*공격적|올인/, v: { press: 1 }, x: ['m_att', 'm_bal', 'm_cau'] },
-    { id: 'm_bal', n: '균형', g: 'ip', mind: '균형', w: /균형|밸런스/, v: {}, x: ['m_att2', 'm_att', 'm_cau'] },
-    { id: 'm_cau', n: '조심스럽게', g: 'ip', mind: '조심스럽게', w: /조심|신중/, v: { block: 1 }, x: ['m_att2', 'm_att', 'm_bal'] },
+    { id: 'm_att', n: '공격형', g: 'ip', mind: '공격적', w: /공격형|공격적(으로|인)?\s*(축구|운영|사고|으로\s*가)|사고\s*방식\s*공격|^\s*공격적\s*$/, v: {}, x: ['m_att2', 'm_bal', 'm_cau'] },
+    { id: 'm_att2', n: '극단적 공격형', g: 'ip', mind: '매우 공격적', w: /극단적\s*공격|매우\s*공격적|아주\s*공격적|올인/, v: { press: 1 }, x: ['m_att', 'm_bal', 'm_cau'] },
+    { id: 'm_bal', n: '일반형', g: 'ip', mind: '균형', w: /일반형|균형|밸런스/, v: {}, x: ['m_att2', 'm_att', 'm_cau'] },
+    { id: 'm_cau', n: '신중형', g: 'ip', mind: '조심스럽게', w: /조심|신중/, v: { block: 1 }, x: ['m_att2', 'm_att', 'm_bal'] },
     { id: 'gk_short', n: 'GK 짧게 시작', g: 'ip', w: /(골키퍼|GK|키퍼).{0,6}짧게|후방\s*빌드업/i, v: { possess: 1 }, ti: [['tr', '골키퍼', '짧게 · 센터백에게']], x: ['gk_long'] },
     { id: 'gk_long', n: 'GK 길게', g: 'ip', w: /(골키퍼|GK|키퍼).{0,6}길게|골킥\s*길게/i, v: { direct: 1 }, ti: [['tr', '골키퍼', '길게 · 앞으로']], x: ['gk_short'] },
     { id: 'slow', n: '느린 템포', g: 'ip', w: /느린\s*템포|템포\s*(를\s*)?(느리|낮)|천천히\s*공격/, v: { possess: 1 }, ti: [['ip', '템포', '느리게']], ti2: [['ip', '템포', '아주 느리게']], x: ['tempo'] },
@@ -221,7 +221,7 @@
     ['press', [['oop', '압박 시작선', '아주 높게'], ['oop', '압박 강도', '훨씬 더 자주'], ['oop', '상대 GK 짧은 패스', '막기']]], ['high', [['oop', '수비 라인', '아주 높게']]], ['low', [['oop', '수비 라인', '아주 낮게']]], ['block', [['oop', '수비 형태', '낮은 블록'], ['oop', '압박 시작선', '아주 낮게'], ['oop', '수비 라인', '아주 낮게']]],
     ['possess', [['ip', '패스 방식', '훨씬 더 짧게'], ['ip', '빌드업', '압박 뚫고 나가기'], ['ip', '템포', '느리게']]], ['drib', [['ip', '드리블', '많이 장려']]], ['longs', [['ip', '중거리 슛', '아주 자주']]], ['cross', [['ip', '공격 폭', '아주 넓게'], ['ip', '최종 3분의1', '측면 과부하'], ['ip', '크로스', '아주 자주']]]
   ].forEach(function (x) { var k = KW.filter(function (y) { return y.id === x[0]; })[0]; if (k) k.ti2 = x[1]; });
-  var KW_SUB = { ip: [['마음가짐', ['m_att2', 'm_att', 'm_bal', 'm_cau']], ['빌드업', ['possess', 'gk_short', 'gk_long']], ['패스 · 템포', ['tempo', 'slow', 'direct', 'long', 'patient']], ['어디로', ['cross', 'narrow', 'width', 'left', 'right', 'half']], ['마무리', ['runs', 'drib', 'hcross', 'lcross', 'workin', 'longs', 'free', 'simple']]],
+  var KW_SUB = { ip: [['플레이 성향', ['m_att2', 'm_att', 'm_bal', 'm_cau']], ['빌드업', ['possess', 'gk_short', 'gk_long']], ['패스 · 템포', ['tempo', 'slow', 'direct', 'long', 'patient']], ['어디로', ['cross', 'narrow', 'width', 'left', 'right', 'half']], ['마무리', ['runs', 'drib', 'hcross', 'lcross', 'workin', 'longs', 'free', 'simple']]],
     tr: [['전환', ['counter', 'cpress', 'hold', 'regroup', 'holdshape']], ['풀백', ['fbatt', 'invfb', 'fbdef', 'fbone']], ['윙어', ['inside', 'trad', 'wdef', 'w441']], ['중원 · 공격수', ['f9', 'b2b', 'dlp', 'ss', 'two']]],
     oop: [['수비 높이', ['press', 'high', 'mid', 'block', 'low', 'back5']], ['압박 방식', ['pmore', 'pless', 'wideshow', 'cshut', 'tackle', 'stand', 'offside']], ['크로스', ['cstop', 'cinvite']], ['세트피스', ['c_near', 'c_far', 'c_short', 'spfocus', 'throw']]] };
   [['tempo', 'slow'], ['high', 'low', 'offside'], ['tackle', 'stand'], ['cpress', 'regroup'], ['counter', 'holdshape'], ['press', 'pless'], ['f9', 'two'], ['inside', 'trad', 'half'], ['fbatt', 'fbdef', 'fbone'], ['invfb', 'fbdef', 'fbone'], ['narrow', 'width'], ['block', 'offside'], ['back5', 'w441'], ['wdef', 'w441']].forEach(function (x) { var k = KW.filter(function (y) { return y.id === x[0]; })[0]; if (k) k.x = (k.x || []).concat(x.slice(1)); });
@@ -921,7 +921,7 @@
     if (md !== 'draw') {
       var outK = md === 'trail' ? ['DM', 'CM'] : ['AM', 'W', 'ST'], inK = md === 'trail' ? 'ST' : 'CB', o = E.rows.filter(function (r) { return r.cur && outK.indexOf(r.s.k) >= 0 && !plan.some(function (p) { return p.x.r === r; }); }).sort(function (a, b) { return (md === 'trail' ? (a.cur.x.ip || 0) - (b.cur.x.ip || 0) : (a.cur.x.oop || 0) - (b.cur.x.oop || 0)); })[0], tgt = { s: { k: inK, id: 'x', lane: 'C', side: 'C' }, r: { ip: md === 'trail' ? 'n_pch' : 'n_nncb', oop: md === 'trail' ? 'n_cf' : 'n_scb' } }, nb = null;
       bench.forEach(function (pl) { if (used[pl.key]) return; var f = fitSlot(pl, tgt.s, tgt.r); if (f && !f.off && (!nb || f.f > nb.f)) nb = { pl: pl, f: f.f }; });
-      if (o && nb) sh = '<div class="tl-zi ' + (md === 'trail' ? 'lo' : 'hi') + '"><b>' + (md === 'trail' ? '🔥 75분에도 지고 있으면 · 모양 바꾸기' : '🛡️ 80분 넘어 지키기 · 모양 바꾸기') + '</b><span>' + esc(o.s.lab) + ' ' + esc(Y.lastName(o.cur.pl.name)) + ' 빼고 ' + (md === 'trail' ? '공격수' : '센터백') + ' ' + esc(Y.lastName(nb.pl.name)) + ' <b class="' + lv(nb.f) + '">' + Math.round(nb.f) + '</b> 넣기 → ' + (md === 'trail' ? '투톱 · 사고방식 공격적 · 크로스 더 자주' : '5백 · 사고방식 조심스럽게 · 시간 끌기') + '</span></div>';
+      if (o && nb) sh = '<div class="tl-zi ' + (md === 'trail' ? 'lo' : 'hi') + '"><b>' + (md === 'trail' ? '🔥 75분에도 지고 있으면 · 모양 바꾸기' : '🛡️ 80분 넘어 지키기 · 모양 바꾸기') + '</b><span>' + esc(o.s.lab) + ' ' + esc(Y.lastName(o.cur.pl.name)) + ' 빼고 ' + (md === 'trail' ? '공격수' : '센터백') + ' ' + esc(Y.lastName(nb.pl.name)) + ' <b class="' + lv(nb.f) + '">' + Math.round(nb.f) + '</b> 넣기 → ' + (md === 'trail' ? '투톱 · 플레이 성향 공격형 · 크로스 더 자주' : '5백 · 플레이 성향 신중형 · 시간 끌기') + '</span></div>';
     }
     var segs = '<div class="tl-seg tl-subm">' + Object.keys(SUBM).map(function (k) { return '<button type="button" data-tlsubm="' + k + '" class="' + (md === k ? 'on' : '') + '">' + SUBM[k][0] + '</button>'; }).join('') + '<small>' + (md === 'lead' ? '공 없을 때 역할 75% 비중으로 후보를 골라요' : md === 'trail' ? '공 있을 때 역할 85% 비중으로 후보를 골라요' : '평소 적합도로 골라요') + '</small></div>';
     return '<div class="tl-subs">' + segs + '<div class="tl-stl">' + [0, 45, 90].map(function (m) { return '<span class="ax" style="left:' + (5 + m) + '%">' + m + "'</span>"; }).join('') + plan.map(function (p) { return '<span class="pin" style="left:' + (5 + p.x.m) + '%">' + p.x.m + "'</span>"; }).join('') + '</div>'
@@ -1461,7 +1461,7 @@
 
   // ③ FMAX × 야고비 (was 상위 전술 따라; jacob 12-06 17:44 KST): instruction usage among the top-50 tested FM27 tactics (FMAX 연구소 27.1.1, aggregated), and the 4-back group's
   // average with vs without each one; the role map; "우리 선수에 맞춰 조절" tones down what our players can't carry
-  var FX_ROWS = [['팀', '사고방식', '공격형', 98, '+8.8', function (t) { return /공격/.test(t.mind || ''); }, ['혼합', '사고방식', '공격적'], [1, 1, 0, -1]],
+  var FX_ROWS = [['팀', '플레이 성향', '공격형', 98, '+8.8', function (t) { return /공격/.test(t.mind || ''); }, ['혼합', '플레이 성향', '공격형'], [1, 1, 0, -1]],
     ['공 있을 때', '템포', '아주 빠르게', 100, null, function (t, ti) { return tiHas(ti, 'ip', '템포', /아주 빠르/); }, ['팀 지침 › 공 소유 시', '템포', '더욱 높게'], [1, 1, 0, 1]],
     ['공 있을 때', '패스', '더 직선적으로', 84, '+8.2', function (t, ti) { return tiHas(ti, 'ip', '패스 방식', /직선/); }, ['팀 지침 › 공 소유 시', '패스 방식', '더 직선적으로'], [1, 1, 0, -1]],
     ['공 있을 때', '공격 폭', '아주 좁게', 96, '+6.4', function (t, ti) { return tiHas(ti, 'ip', '공격 폭', /좁게/); }, ['팀 지침 › 공 소유 시', '공격 폭', '아주 좁게'], [1, 1, 0, -1]],
@@ -1610,6 +1610,12 @@
     ['4231o', '4-2-3-1', 'possess'], ['433o', '4-3-3', 'possess'], ['4141o', '4-1-4-1', 'possess'], ['4312o', '4-3-1-2', 'possess'], ['352o', '3-5-2', 'possess'],
     ['4231c', '4-2-3-1', 'counter'], ['442c', '4-4-2', 'counter'], ['4411c', '4-4-1-1', 'counter'], ['343c', '3-4-3', 'counter'], ['532c', '5-3-2', 'counter'],
     ['541b', '5-4-1', 'block'], ['4411b', '4-4-1-1', 'block'], ['532b', '5-3-2', 'block'], ['442w', '4-4-2', 'wide'], ['4231d', '4-2-3-1', 'direct']];
+  // fm-mind-v1 (블랙번 7/17: the lab said '사고방식 → 조심스럽게'; FM27 calls it 플레이 성향 and the step 신중형, so the match ran on 공격형):
+  // every mentality the lab shows is said in FM27's seven steps (극단적 수비형 · 수비형 · 신중형 · 일반형 · 지원형 · 공격형 · 극단적 공격형).
+  // Stored tactics and the FM-made file signatures keep their old words; they are translated where shown and compared.
+  function fmMind(v) { return String(v == null ? '' : v).replace(/극단적\s*공격(형|적(으로)?)?|매우\s*공격적(으로)?/g, '\u0001').replace(/극단적\s*수비(형|적(으로)?)?|매우\s*수비적(으로)?/g, '\u0002')
+    .replace(/조심스럽게|조심스러운|신중(하게)?(?!형)/g, '신중형').replace(/균형(형)?/g, '일반형').replace(/긍정적(으로)?/g, '지원형').replace(/공격적(으로)?/g, '공격형').replace(/수비적(으로)?/g, '수비형')
+    .replace(/\u0001/g, '극단적 공격형').replace(/\u0002/g, '극단적 수비형'); }
   function libName(e) { return '야고비 ' + e[1] + ' ' + STYLES[e[2]].n; }
   function libTac(e) { var B = STYLES[e[2]].ti, cp = function (L) { return L.map(function (x) { return x.slice(0, 2); }); }, t = newTactic(e[1], e[2], libName(e)); t.ti = { ip: cp(B.ip), tr: cp(B.tr), oop: cp(B.oop) }; t.mind = STYLES[e[2]].mind; t.lib = e[0]; return t; }
   // what a file holds, in the words the diff compares (team instructions as FM names them; players are never in a file)
@@ -1617,7 +1623,7 @@
   function libDiff(t, E, ti, sg) {
     // compare without the notes in brackets ("공격적 (약한 팀…)" = "공격적"); cards FM27 doesn't have can't be in a file, so they never count
     var me = libSig(t, ti), L = [], nm = function (r) { return r.cur ? ' ' + Y.lastName(r.cur.pl.name) : ''; }, bare = function (v) { var b = String(v == null ? '' : v).replace(/\s*\([^)]*\)/g, '').trim(); return b; }, none = function (v) { return /건너뛰어도/.test(String(v || '')); };
-    if (bare(me.m) !== bare(sg.m)) L.push({ h: '혼합', t: '사고방식 → ' + bare(me.m) });
+    if (fmMind(bare(me.m)) !== fmMind(bare(sg.m))) L.push({ h: '혼합', t: '⚠️ 플레이 성향 → ' + fmMind(bare(me.m)) + ' (혼합 탭 맨 위 · 결과에 크게 영향)' });
     // sg.no[slot] = a role FM27 doesn't offer in that preset slot (the file holds the nearest one): asking for it would be a dead end
     var cant = function (id, i, v) { var n = sg.no && sg.no[id]; return !!(n && n[i] === v); };
     // tl-dm-v1: a CM spot the file's FM shape puts on the DM line (its roles there are DM ones) has no 중앙 미드필더 in FM's list → name the DM twin too
@@ -1669,7 +1675,7 @@
   }
   function guideSteps(t, E, ti) {
     var st = [], nm = function (r) { return r.cur ? Y.lastName(r.cur.pl.name) : '–'; };
-    st.push({ id: 'f', h: '혼합', t: '포메이션 ' + t.form + ' · 사고방식 ' + (t.mind || STYLES[t.st].mind) });
+    st.push({ id: 'f', h: '혼합', t: '포메이션 ' + t.form + ' · 플레이 성향 ' + fmMind(t.mind || STYLES[t.st].mind) });
     E.rows.forEach(function (r) { st.push({ id: 'i' + r.s.id, h: '공 소유 시', t: r.s.lab + ' ' + nm(r) + ' → ' + fmRole(r.r.ip) + fmRoleTwin(r.r.ip) }); });
     E.rows.forEach(function (r) { st.push({ id: 'o' + r.s.id, h: '공 미소유 시', t: r.s.lab + ' ' + nm(r) + ' → ' + fmRole(r.r.oop) + fmRoleTwin(r.r.oop) }); });
     if (t.sp && t.sp.length) st.push({ id: 'sp', h: '세트피스', t: t.sp.join(' · ') + ' (FM 전술 › 세트피스 화면에서)' });
@@ -1712,7 +1718,7 @@
         + '<label><small>포메이션</small><select data-tlpick="form">' + Object.keys(FORMS).map(function (f) { return '<option value="' + f + '"' + (t.form === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>'
         + '<label><small>스타일</small><select data-tlpick="st">' + (t.plan || t.my || t.fx || t.own ? '<option value="" selected>' + esc(t.name) + '</option>' : '') + STYLE_ORDER.map(function (k) { return '<option value="' + k + '"' + (t.st === k && !t.plan && !t.my && !t.fx && !t.own ? ' selected' : '') + '>' + STYLES[k].ic + ' ' + STYLES[k].n + '</option>'; }).join('') + '</select></label>'
       + (CF.cmp && cmpList(s, t).length ? '<button type="button" class="ghost sm tl-cmpb" data-tlcmp="1">🆚 다른 전술과 비교</button>' : '')
-      + '</div></details><p class="tl-stsum">사고방식 <b>' + esc(t.mind || ST.mind) + '</b> · ' + (t.my ? t.my.k.map(function (id) { return KWI[id] ? KWI[id].n + ((t.my.s || []).indexOf(id) >= 0 ? '✓✓' : '') : id; }) : ST.chips).slice(0, 8).map(function (c) { return esc(c); }).join(' · ') + '</p></div>'
+      + '</div></details><p class="tl-stsum">플레이 성향 <b>' + esc(fmMind(t.mind || ST.mind)) + '</b> · ' + (t.my ? t.my.k.map(function (id) { return KWI[id] ? KWI[id].n + ((t.my.s || []).indexOf(id) >= 0 ? '✓✓' : '') : id; }) : ST.chips).slice(0, 8).map(function (c) { return esc(c); }).join(' · ') + '</p></div>'
       + '<div class="tl-step"><h4><i>2</i>다듬기</h4><p class="tl-hint">피치에서 <b>선수를 누르면</b> 역할을 바꿀 수 있어요. 아래 <b>💡</b> 줄은 비서가 우리 선수에 맞게 바꾼 지침이에요.</p><div class="tl-acts">' + (s.prev ? '<button type="button" class="ghost" data-tlundo="1">↩ 되돌리기</button>' : '') + '<button type="button" class="ghost" data-tlsave="1">💾 내 전술에 저장</button></div></div>'
       + '<div class="tl-step"><h4><i>3</i>FM에 옮기기<button type="button" class="ghost tl-hcfg t3-cfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></h4><p class="tl-hint">야고비는 FM을 바꾸지 않아요. 순서대로 보고 FM 전술 화면에서 맞추세요.</p><div class="tl-acts"><button type="button" class="primary" data-tlfmf="1" title="FM이 만든 가장 가까운 전술 파일을 FM 전술 폴더에 넣어요 · FM에서 불러오기만 하면 돼요">⚡ 원터치</button><button type="button" class="ghost" data-tlguide="1">📋 옮기는 법</button><button type="button" class="ghost" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 옮겼어요') + '</button></div></div>'
       + '</div></div>';

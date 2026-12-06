@@ -15856,7 +15856,7 @@
     if (S && S.osh != null && S.sh != null && ((S.osh >= 2 * S.sh && S.osh - S.sh >= 4) || (S.osot != null && S.sot != null && S.osot - S.sot >= 3))) return ['bad', '동점이지만 슈팅에서 밀려요 (슈팅 ' + S.sh + ' : ' + S.osh + (S.sot != null && S.osot != null ? ', 유효 ' + S.sot + ' : ' + S.osot : '') + ')', 'xG는 비슷해도 슈팅을 너무 많이 줘요. 수비 라인을 한 칸 내리고 압박 기준선을 낮춰서 박스 앞 공간부터 막아요. 60분에도 그대로면 수비형 미드필더를 한 명 더 넣어요.'];
     if (ux == null || tx == null) return ['even', '동점', '비슷한 흐름이에요. 60분까지 보고, 그때도 기회가 없으면 공격 쪽 교체로 변화를 줘요.'];
     if (ux > tx + 0.3) return ['ok', '동점이지만 내용은 우리', '내용은 우리가 좋아요. 바꾸지 말고 마무리에만 집중해요.'];
-    if (tx > ux + 0.3) return ['bad', '동점이지만 밀려요 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '지금 흐름으로는 골이 안 나와요. 60분 전에 공격 쪽 교체나 마음가짐 한 단계로 변화를 줘 봐요.'];
+    if (tx > ux + 0.3) return ['bad', '동점이지만 밀려요 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '지금 흐름으로는 골이 안 나와요. 60분 전에 공격 쪽 교체나 플레이 성향 한 단계로 변화를 줘 봐요.'];
     return ['even', '비슷한 흐름 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '비슷한 흐름이에요. 60분까지 보고, 그때도 기회가 없으면 공격 쪽 교체로 변화를 줘요.'];
   }
   function coachBox(text, when, chips, cls) {
@@ -16265,7 +16265,7 @@
       if (lev) P.push('동점 허용, ' + sc + '. 다시 처음부터라고 생각해요.', sc + '. 리드를 놓쳤지만 아직 시간 있어요.', '따라잡혔어요, ' + sc + '. 집중력이 잠깐 흐트러졌어요.');
       if (behind && us === 0 && ts === 1) P.push('선제골을 내줬어요. 0-1. 서두르지 말고 우리 축구 해요.', '먼저 맞았어요. 0-1, 이제 우리가 나갈 차례예요.', min + '분 0-1. 한 골은 금방 따라가요.');
       if (behind && ts - us >= 2) P.push(sc + '. 힘든 상황이지만 한 골이면 분위기가 바뀌어요.', sc + '. 지금은 다음 실점부터 막는 게 먼저예요.', '두 골 차예요, ' + sc + '. 전술 한 번 바꿔 보죠.');
-      if (behind && min >= 55 && min < 85) P.push(sc + ', 남은 시간 ' + (90 - min) + '분이에요. 마음가짐을 한 단계 올리고 공격수 교체를 생각해 봐요.', min + '분 ' + sc + '. 지키는 축구는 끝났어요. 한 단계 공격적으로 가요.', sc + '. 아직 ' + (90 - min) + '분 남았어요. 측면부터 숫자를 늘려 밀어붙여요.');
+      if (behind && min >= 55 && min < 85) P.push(sc + ', 남은 시간 ' + (90 - min) + '분이에요. 플레이 성향을 한 단계 올리고 공격수 교체를 생각해 봐요.', min + '분 ' + sc + '. 지키는 축구는 끝났어요. 플레이 성향을 한 단계 올려요.', sc + '. 아직 ' + (90 - min) + '분 남았어요. 측면부터 숫자를 늘려 밀어붙여요.');
       if (min >= 85) P.push('막판 실점… ' + sc + '. 마지막까지 집중해야 했어요.', min + '분 실점, ' + sc + '. 이건 정말 아프네요.');
       if (min <= 10) P.push('일찍 맞았어요, ' + sc + '. 시간은 충분해요.', '경기 초반 실점. ' + sc + '. 지금부터가 진짜예요.');
       P.push(min + '분 실점, ' + sc + '. 라인 간격부터 다시 맞춰요.', sc + '. 한 번의 실수예요. 고개 들어요.', '실점했어요, ' + sc + '. 5분만 차분하게 가죠.', sc + '. 세컨드 볼을 다 뺏기고 있어요.', '아쉬워요, ' + sc + '. 다음 공격에서 바로 갚아 줘요.', sc + '. 수비 뒤 공간을 계속 노리고 있어요.', '괜찮아요, ' + sc + '. 경기는 아직 안 끝났어요.');
@@ -16460,7 +16460,7 @@
   var FM_PATH = [[/크로스\s*(를\s*)?막|크로스\s*차단/, '공 미소유 시', '크로스 플레이'], [/오프사이드|라인\s*행동/, '공 미소유 시', '수비 라인 행동'], [/트랩/, '공 미소유 시', '압박 트랩'], [/태클/, '공 미소유 시', '태클'], [/수비\s*라인|라인\s*(을\s*)?(올|내|높|낮)/, '공 미소유 시', '수비 라인'], [/압박\s*(시작|라인|기준)|블록/, '공 미소유 시', '압박 기준선'],
     [/역압박|카운터\s*프레스|재압박|수비\s*전환|재정비/, '공 미소유 시', '수비 전환'], [/역습|공격\s*전환/, '공 소유 시', '공격 전환'], [/골킥/, '공 소유 시', '골킥'], [/골키퍼|배급/, '공 소유 시', '골키퍼 배급'], [/압박/, '공 미소유 시', '압박 실행'],
     [/크로스/, '공 소유 시', '크로스 스타일'], [/빌드업/, '공 소유 시', '빌드업 전술'], [/패스/, '공 소유 시', '패스 방식'], [/템포/, '공 소유 시', '템포'], [/공격\s*폭|폭을|넓게|좁게/, '공 소유 시', '공격 폭'], [/드리블/, '공 소유 시', '드리블'], [/중거리/, '공 소유 시', '중거리 슛'], [/침착/, '공 소유 시', '침착성'], [/창조|자유롭게/, '공 소유 시', '창조성'], [/시간\s*(을\s*)?끌|시간\s*보내/, '공 소유 시', '시간 보내기'], [/침투|뒷공간|롱볼|전진/, '공 소유 시', '전진'],
-    [/마인드|공격적으로|수비적으로|잠그/, '', '마인드']];
+    [/마인드|마음가짐|플레이\s*성향|공격적으로|수비적으로|잠그/, '', '플레이 성향']];
   function fmPath(txt) { try { var t = String(txt || '').replace(/<[^>]+>/g, ''); if (!/(바꿔|바꾸|해\s*봐|해\s*줘|올려|내려|켜|꺼|넣어|하자|로\s*가|가자|주문|지시|추천)/.test(t)) return ''; for (var i = 0; i < FM_PATH.length; i++) if (FM_PATH[i][0].test(t)) return 'FM: 전술 › ' + (FM_PATH[i][1] ? '팀 지침 › ' + FM_PATH[i][1] + ' › ' : '') + FM_PATH[i][2]; } catch (e) { } return ''; }
   try { document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('co-more')) state.coMore = t.open; }, true); } catch (e) { }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-codone]'); if (!b) return; var id = b.getAttribute('data-comid'), k = b.getAttribute('data-codone'); if (!state.coDone || state.coDone.id !== id) state.coDone = { id: id, k: {} }; state.coDone.k[k] = 1; var li = b.closest('li'); if (li) li.remove(); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });   // tip-done-v1   // one-tip-v1: the fold stays as the user left it across re-renders
