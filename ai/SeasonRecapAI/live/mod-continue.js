@@ -129,7 +129,7 @@
       '.ycd .ycd-nx{display:flex;align-items:baseline;gap:6px;min-width:0;margin:0 10px 0 14px;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden}.ycd .ycd-nx b{color:var(--ink);font-size:14px;font-weight:900}.ycd .ycd-nx small{font-size:11.5px;overflow:hidden;text-overflow:ellipsis}',
       '.ycd .ycd-nx em{font-style:normal;font-size:16px;font-weight:900;color:#ff6b5e;font-variant-numeric:tabular-nums;margin-left:4px}.ycd .ycd-nx em.ycd-dday{font-size:14px}',
       '.ycd .ycd-fh{padding:0 12px 6px;font-size:12px;font-weight:800;color:var(--muted)}.ycd .ycd-fh small{font-weight:600;margin-left:6px;font-size:11px}',
-      '.ycd .ycd-fd{max-height:none;flex:0 0 auto}.ycd .ycd-fd.ycd-more-on{max-height:300px;overflow:auto}.ycd .ycd-fd2{max-height:170px}.ycd .ycd-more{display:block;width:100%;border:0;background:none;padding:7px 12px;color:var(--muted);font-size:12px;font-weight:700;text-align:center;cursor:pointer}.ycd .ycd-more:hover{color:var(--ink);background:var(--soft)}',
+      '.ycd .ycd-fd{max-height:none;flex:0 0 auto}.ycd .ycd-fd.ycd-more-on{max-height:300px;overflow:auto}.ycd .ycd-fd2{max-height:170px}.ycd .ycd-more{display:block;width:100%;border:0;background:none;padding:7px 12px;color:var(--muted);font-size:12px;font-weight:700;text-align:center;cursor:pointer}.ycd .ycd-more:hover{color:var(--ink);background:var(--soft)}.ycd .ycd-ft{display:flex;align-items:center}.ycd .ycd-ft .ycd-more{width:auto;flex:1}.ycd .ycd-ft .ycd-ibl{flex:0 0 auto;color:rgb(var(--acc-rgb))}',
       '.ycd .yp-r{grid-template-columns:40px minmax(0,1fr) auto;padding:5px 12px;align-items:center}.ycd .yp-r[data-ycdi]{cursor:pointer}.ycd .yp-r[data-ycdi]:hover{background:var(--soft)}',
       '.ycd .yp-r .yp-w{display:flex;align-items:baseline;gap:8px}.ycd .yp-r .yp-w b{font-size:13px;flex:1 1 auto;min-width:0}.ycd .yp-r .yp-w small{order:2;flex:0 1 auto;max-width:42%;font-size:11px}.ycd .yp-r .yp-t{font-size:11px}',
       '.ycd .yp-dh{font-size:11.5px;padding:5px 12px}',
@@ -168,6 +168,7 @@
       '.ycd .ycd-bt .ycd-go{margin-left:auto;background:#3dc47d;border-color:#3dc47d;color:#0c0e11}.ycd .ycd-bt .ycd-fm{background:rgba(240,178,60,.14);border-color:rgba(240,178,60,.6)}',
       '.ycd .yp-pt{margin:4px -12px -11px;border-radius:0 0 10px 10px}',
       '@media (max-width:820px){.ycd .ycd-body{grid-template-columns:1fr}.ycd .ycd-l{border-right:0;border-bottom:1px solid var(--line)}.ycd .ycd-fd{height:200px}}',
+      'body.ycbar-top .top .yct{display:none}.ycbar.ycbar-intop{box-shadow:none;border-top-width:1px;padding:3px 6px 3px 2px;border-radius:11px;background:var(--soft)}.ycbar.ycbar-intop .ycbar-tk{flex:1 1 auto;min-width:0;display:block;max-width:none}.ycbar>*:not(.ycbar-tk){flex-shrink:0}',
       '.ycbar{position:fixed;z-index:111;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);width:max-content;background:var(--panel);border:1px solid var(--line);border-top:2px solid rgba(91,155,213,.9);border-radius:12px;box-shadow:0 14px 34px -14px rgba(0,0,0,.85);padding:6px 8px 6px 4px;font-size:13px;animation:ycbin .2s ease-out}',
       '.ycbar.ycbar-drag{cursor:grabbing;user-select:none}.ycbar-grip{cursor:grab;color:var(--muted);font-size:16px;padding:2px 5px;user-select:none}.ycbar-dt{white-space:nowrap;font-variant-numeric:tabular-nums}.ycbar-dt small{color:var(--muted);font-weight:700}',
       '.ycbar-nx{font-size:12px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(229,96,79,.14);color:#ff8a7d;white-space:nowrap}',
@@ -476,7 +477,7 @@
   function feedHtml(list, cur, lim) {
     if (!list.length) return '<div class="ycd-emp"><b>아직 소식이 없어요</b>▶ 하루 진행이나 <kbd>Space</kbd>를 누르면 그날 소식이 여기에 하나씩 올라와요</div>';
     var rows = '', lastDay = null, sorted = list.slice().sort(function (a, b) { var da = a.date || '', db = b.date || ''; if (da !== db) return da < db ? 1 : -1; return (b.time || '').localeCompare(a.time || ''); });
-    var all = sorted.length, more = DK.more ? Math.min(all, 40) : Math.min(all, lim || 5);
+    var L = lim == null ? 5 : lim, all = sorted.length, more = DK.more ? Math.min(all, 40) : Math.min(all, L);
     sorted.slice(0, more).forEach(function (i) {
       var day = i.date || cur; if (day !== lastDay) { lastDay = day; rows += '<div class="yp-dh">' + esc(md(day)) + (wd(day) ? ' (' + wd(day) + ')' : '') + '</div>'; }
       var c = cat(i), key = (i.id || '') + '|' + (i.title || ''), fresh = !P.seen[key]; P.seen[key] = 1;
@@ -488,7 +489,8 @@
           + (acts.length ? '<div class="ycd-acts"><i>FM에서 고를 답</i>' + acts.slice(0, 5).map(function (a) { return '<span class="' + (a.rec ? 'rec' : '') + '">' + esc(a.t || '') + (a.rec ? ' · 추천' : '') + '</span>'; }).join('') + '</div>' : '')
           + (i.id ? '<button type="button" class="ycd-fm2" data-ycdi="' + esc(i.id) + '">' + YFMB + 'FM에서 열기 ↗</button>' : '') + '</div>' : '');
     });
-    if (all > (lim || 5)) rows += '<button type="button" class="ycd-more" data-ycd="more">' + (DK.more ? '접기 ▴' : '더 보기 · ' + (all - more) + '개 ▾') + '</button>';
+    var ibv = !!document.getElementById('view-inbox');
+    if (all > L || ibv) rows += '<div class="ycd-ft">' + (all > L ? '<button type="button" class="ycd-more" data-ycd="more">' + (DK.more ? '접기 ▴' : L ? '더 보기 · ' + (all - more) + '개 ▾' : '지나간 소식 ' + all + '개 보기 ▾') + '</button>' : '<span></span>') + (ibv ? '<button type="button" class="ycd-more ycd-ibl" data-ycd="inbox" title="홈 › 받은 편지함: FM 받은 편지함 전체를 크게 봐요">📬 받은 편지함 전체 ›</button>' : '') + '</div>';
     return rows;
   }
   function cardHtml(o) {
@@ -516,7 +518,7 @@
     var d = S.d; if (!d || !d.club) return;
     var hideAll = liveNow(d) || dock() === 'off' && !DK.force && !S.run;
     var el = document.querySelector('.ycd'), bar = document.querySelector('.ycbar');
-    if (hideAll) { if (el) el.remove(); if (bar) bar.remove(); return; }
+    if (hideAll) { if (el) el.remove(); if (bar) bar.remove(); topSync(); return; }
     if (st) { DK.st = st; DK.fin = !!final; }
     st = DK.st && (S.run || DK.fin) ? DK.st : null; final = !!st && DK.fin && !S.run;
     var cur = (st && st.date) || (function () { var g = d.gameDate; try { var Ys = Y.state; if (Ys && Ys.fmDate && Date.now() - (Ys.fmDateAt || 0) < 120000 && Ys.fmDate > String(g || '').slice(0, 10)) g = Ys.fmDate; } catch (e) { } return String(g || '').slice(0, 10); })();
@@ -529,7 +531,7 @@
     var steps = A.prevSteps + (st && st.steps || 0), skipped = view.filter(function (i) { return i.skip; }).length, held = view.filter(function (i) { return i.keep; }).length;
     var showBar = dock() === 'bar' && !DK.force;
     if (showBar) { if (el) el.remove(); drawBar(d, st, final, cur, nx, dd, view, steps); return; }
-    if (bar) bar.remove();
+    if (bar) bar.remove(); topSync();
     var hl = S.run && st && st.mode !== 'step' ? health(st, false) : null;
     var state = S.run ? (st && st.mode === 'step' ? '하루 넘기는 중' : '진행 중') : info && !info.arrive ? '멈춤' : info && info.arrive ? '도착' : '대기';
     var ctrls = S.run
@@ -538,7 +540,7 @@
         + '<button type="button" data-ycd="matchday"' + (nx && dd > 0 ? '' : ' disabled') + '>⏩ 경기 날까지' + (nx && dd > 0 ? ' <small>D-' + dd + '</small>' : '') + '</button>'
         + '<button type="button" data-ycd="eve"' + (nx && dd > 1 ? '' : ' disabled') + '>🌙 전날까지</button></div>';
     var cnt = !steps && !view.length ? '' : '<div class="ycd-cnt"><span>진행 <b>' + steps + '</b>일</span><span>소식 <b>' + view.length + '</b></span>' + (skipped ? '<span>넘김 <b>' + skipped + '</b></span>' : '') + (held ? '<span class="ycd-w">멈춤 <b>' + held + '</b></span>' : '') + '</div>';
-    var leftHtml = info ? cardHtml(info) + '<div class="ycd-fh">지나간 소식</div><div class="yp-fd ycd-fd ycd-fd2">' + feedHtml(feed, cur, 3) + '</div>'
+    var leftHtml = info ? cardHtml(info) + (DK.more ? '<div class="ycd-fh">지나간 소식</div>' : '') + '<div class="yp-fd ycd-fd ycd-fd2' + (DK.more ? ' ycd-more-on' : '') + '">' + feedHtml(feed, cur, 0) + '</div>'
       : '<div class="ycd-fh">날짜별 소식 <small>최신 5개 · 누르면 내용이 펼쳐져요</small></div><div class="yp-fd ycd-fd' + (DK.more ? ' ycd-more-on' : '') + '">' + feedHtml(feed, cur, 5) + '</div>';
     var nxt = nx ? '<span class="ycd-nx" title="' + esc(d.club + (rankOf(d) ? ' · ' + rankOf(d) : '')) + '">다음 경기 <b>' + esc(nx.opp) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : '') + '</b>' + (compOf(nx) ? '<small>' + esc(compOf(nx)) + ' · ' + esc(md(nx.date)) + '</small>' : '<small>' + esc(md(nx.date)) + '</small>') + (dd != null ? '<em' + (dd > 0 ? '>D-' + dd : ' class="ycd-dday">D-DAY') + '</em>' : '') + '</span>' : '<span class="ycd-nx"><small>다음 경기 일정 없음</small></span>';
     var html = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>📅 진행 데스크 · ' + state + '</span>' + nxt + '<span class="yp-sp">'
@@ -561,8 +563,8 @@
     var html = '<span class="ycbar-grip" title="끌어서 옮기기 · 두 번 누르면 처음 자리로">⠿</span><b class="ycbar-dt">' + mdShort(cur) + ' <small>(' + wd(cur) + ')</small></b>'
       + (nx && dd != null ? '<span class="ycbar-nx">' + esc(nx.opp) + ' ' + (dd > 0 ? 'D-' + dd : 'D-DAY') + '</span>' : '') + mid
       + (S.run ? '<button type="button" class="ycbar-pz" data-ycd="pause">⏸ 멈추기</button>'
-        : '<button type="button" class="ycbar-go" data-ycd="step" title="FM에서 하루 진행 (Space)">▶ <kbd>Space</kbd></button>' + (nx && dd > 0 ? '<button type="button" data-ycd="matchday" title="경기 날까지 진행">⏩</button>' : ''))
-      + '<button type="button" data-ycd="unfold" title="진행 데스크로 펼치기">▲</button>' + (S.run ? '' : '<button type="button" data-ycd="close" title="닫기 (위쪽 ▶ 진행으로 다시 열려요)">✕</button>');
+        : '<button type="button" class="ycbar-go" data-ycd="step" title="FM에서 하루 진행 (Space)">▶ <kbd>Space</kbd></button>' + (nx && dd > 0 ? '<button type="button" data-ycd="matchday" title="경기 날까지 진행 (중요한 소식에서 멈춰요)">⏩ 경기 날</button>' : ''))
+      + '<button type="button" data-ycd="unfold" title="진행 데스크로 펼치기">▲ 펼치기</button>' + (S.run ? '' : '<button type="button" data-ycd="close" title="닫기 (위쪽 ▶ 진행으로 다시 열려요)">✕</button>');
     if (b.__h !== html) { b.innerHTML = html; b.__h = html; }
     if (!BD.on) barPlace(b);
   }
@@ -570,10 +572,26 @@
   function barPos() { try { return (Y.loadJson(CFG, null) || {}).barPos || null; } catch (e) { return null; } }
   function barPlace(b) {
     var ps = barPos(); if (!b) return;
-    if (!ps) { var tb = document.querySelector('.top'), th = tb ? tb.getBoundingClientRect().bottom : 66, sb = document.querySelector('.side, nav.side, #side'), sl = sb ? Math.max(0, sb.getBoundingClientRect().right) : 0; b.style.transform = 'translateX(-50%)'; b.style.bottom = 'auto'; b.style.top = Math.round(th + 10) + 'px'; b.style.left = Math.round(sl + (window.innerWidth - sl) / 2) + 'px'; return; }   // jacob 12-06: top centre, in the empty strip under the top bar
+    if (!ps && barTop(b)) return;
+    b.classList.remove('ycbar-intop'); topSync();
+    if (!ps) { var tb = document.querySelector('.top'), th = tb ? tb.getBoundingClientRect().bottom : 66, sb = document.querySelector('.side, nav.side, #side'), sl = sb ? Math.max(0, sb.getBoundingClientRect().right) : 0; b.style.width = ''; b.style.transform = 'translateX(-50%)'; b.style.bottom = 'auto'; b.style.top = Math.round(th + 10) + 'px'; b.style.left = Math.round(sl + (window.innerWidth - sl) / 2) + 'px'; return; }   // jacob 12-06: top centre, in the empty strip under the top bar
     var w = b.offsetWidth || 600, h = b.offsetHeight || 44, W = window.innerWidth, H = window.innerHeight;
     b.style.transform = 'none'; b.style.bottom = 'auto';
     b.style.left = Math.max(6, Math.min(W - w - 6, ps.x * W)) + 'px'; b.style.top = Math.max(6, Math.min(H - h - 6, ps.y * H)) + 'px';
+  }
+  // bar-top-v1 (jacob 12-06 "v6 기준", "가운데 상단 비어있는 곳"): in 야고비 6 the folded bar sits INSIDE the top bar, in the empty
+  // space between the club name and the right-hand buttons; the top bar's own ▶ 진행 / ⏩ buttons hide meanwhile (same buttons, no doubles).
+  // Too narrow (< 380px free) → falls back to the strip under the top bar. Dragging it out keeps the old free placement.
+  function topSync() { var on = !!document.querySelector('.ycbar.ycbar-intop'); if (document.body.classList.contains('ycbar-top') !== on) document.body.classList.toggle('ycbar-top', on); }
+  function barTop(b) {
+    if (!document.body.classList.contains('v6')) return false;
+    var tb = document.querySelector('.top'), br = tb && tb.querySelector('.brand'), st = tb && tb.querySelector('.state'); if (!br || !st) return false;
+    var was = document.body.classList.contains('ycbar-top'); document.body.classList.add('ycbar-top');   // measure with the top-bar buttons hidden
+    var T = tb.getBoundingClientRect(), L = br.getBoundingClientRect().right + 16, Rr = st.getBoundingClientRect().left - 16, gap = Rr - L;
+    if (gap < 380) { if (!was) document.body.classList.remove('ycbar-top'); return false; }
+    b.classList.add('ycbar-intop'); var w = Math.min(gap, 720); b.style.width = w + 'px'; b.style.transform = 'none'; b.style.bottom = 'auto';
+    b.style.left = Math.round(L + (gap - w) / 2) + 'px'; b.style.top = Math.round(T.top + (T.height - (b.offsetHeight || 40)) / 2) + 'px';
+    topSync(); return true;
   }
   function barReset() { var c = Y.loadJson(CFG, null) || {}; delete c.barPos; delete c.pos; Y.saveJson(CFG, c); var b = document.querySelector('.ycbar'); if (b) barPlace(b); var p = document.querySelector('.ycd'); if (p) place(p); }
   function barDrag(b) {
@@ -623,6 +641,7 @@
     if (k === 'more') { DK.more = !DK.more; deskRedraw(); return; }
     if (k === 'prev' || k === 'nextc') { DK.si = Math.max(0, DK.si + (k === 'prev' ? -1 : 1)); if (o && o.n) DK.si = Math.min(o.n - 1, DK.si); deskRedraw(); return; }
     if (k === 'squad') { try { Y.navGo('squad'); } catch (er) { } return; }
+    if (k === 'inbox') { try { Y.navGo('inbox'); } catch (er) { } return; }
     if (k === 'fmfront') { fmFront(); return; }
     if (k === 'fm') { b.disabled = true; var t0 = b.innerHTML; b.textContent = 'FM 여는 중…'; fmOpen(o && o.item && o.item.id ? o.item : null, !!(o && o.task)).then(function () { setTimeout(function () { b.disabled = false; b.innerHTML = t0; }, 1500); }); return; }
   }
