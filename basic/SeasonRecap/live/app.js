@@ -17382,7 +17382,7 @@
     if (!OPPC.base && on.length >= 10 && !subs.length && !L.some(function (p) { return p.red; })) OPPC.base = grp(on);
     var ev = [], outs = L.filter(function (p) { return (p.off != null && !isNaN(p.off)) || p._mtOff === true; });
     subs.forEach(function (p) { var o = outs.filter(function (q) { return +q.off === +p.on; })[0]; ev.push({ t: +p.on, k: 'sub', tx: esc(lastName(p.name)) + (o ? ' ↔ ' + esc(lastName(o.name)) : ' 투입') + (mcBitPos(p) ? ' <small>' + esc(posName(mcBitPos(p)) || mcBitPos(p)) + '</small>' : '') }); });
-    L.forEach(function (p) { if (p.red) var R = OPPC.rs || (OPPC.rs = {}); if (R[p.name] == null) R[p.name] = mn; ev.push({ t: R[p.name], k: 'red', tx: '🟥 ' + esc(lastName(p.name)) + ' 퇴장' }); });
+    var RS = OPPC.rs || (OPPC.rs = {}); L.forEach(function (p) { if (!p.red) return; if (RS[p.name] == null) RS[p.name] = mn; ev.push({ t: RS[p.name], k: 'red', tx: '🟥 ' + esc(lastName(p.name)) + ' 퇴장' }); });
     var now = grp(on), B = OPPC.base, shape = '';
     if (B && on.length >= 9 && (now.a !== B.a || now.d !== B.d)) shape = (now.a > B.a ? '공격수 ' + B.a + '→' + now.a : now.d > B.d ? '수비수 ' + B.d + '→' + now.d : now.a < B.a ? '공격수 ' + B.a + '→' + now.a : '수비수 ' + B.d + '→' + now.d);
     var last = ev.filter(function (e) { return e.t > 0 && mn - e.t <= 20; }).sort(function (a, b) { return b.t - a.t; });
