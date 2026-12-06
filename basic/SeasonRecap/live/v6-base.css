@@ -54,3 +54,5 @@ body.v6 .dk-pitch { padding-bottom: 40px !important; }
 .need1>b{font-size:13.5px}.need1>small{font-size:12px;color:var(--muted)}
 .need1 .n1-go{margin-left:auto;padding:4px 10px;font-size:12.5px;white-space:nowrap}
 .wr-grid.wr-one{grid-template-columns:1fr}
+/* ov-map-v1 (ideas8 #10): the FM 화면 group holds the 자리 지도, so it takes the full row */
+body.v6 .st-ovgrp:has(.om) { grid-column: 1 / -1; }
