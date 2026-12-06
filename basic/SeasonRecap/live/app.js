@@ -3750,8 +3750,9 @@
     return '<div class="mnl-r"><span class="p">' + esc(x.ps || (p.no != null ? p.no : '')) + '</span><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><span class="cd ' + (p.cond == null ? '' : p.cond <= 65 ? 'bad' : p.cond <= 72 ? 'low' : p.cond <= 80 ? 'mid' : '') + '">' + (p.cond != null ? p.cond + '%' : '') + '</span><span class="rt ' + cls + '">' + (r != null ? num(r, 1) : '–') + '</span><span class="ys">' + (x.ys != null ? num(x.ys, 1) : '–') + '</span></div>';
   }
   // Who to think about taking off: condition, cards, low ratings (the same rules as the live centre).
+  function mcOnPitch(L) { try { mcQsFill(L); mcMarkMt(L); } catch (e) { } return L.filter(function (p) { return p && !p.gone && p._mtOff !== true && !(p.off != null && !isNaN(p.off)); }); }   // sub-gone-v1
   function mnChips(d, m) {
-    var mine = (mnMineHome(d, m) ? m.hMen : m.aMen) || [];
+    var mine = mcOnPitch((mnMineHome(d, m) ? m.hMen : m.aMen) || []);
     var worn = mine.filter(function (p) { return p.cond != null && p.cond <= 72 && !p.red; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 3);
     var yel = mine.filter(function (p) { return p.yellow && !p.red; }).slice(0, 2), low = mine.filter(function (p) { return p.rating != null && p.rating < 6.4; }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 1);
     return worn.map(function (p) { return '<span class="' + (p.cond <= 65 ? 'c bad' : 'c') + '">🔋 ' + esc(lastName(p.name)) + ' ' + p.cond + '%</span>'; }).concat(yel.map(function (p) { return '<span class="y">🟨 ' + esc(lastName(p.name)) + '</span>'; })).concat(low.map(function (p) { return '<span class="t">🔻 ' + esc(lastName(p.name)) + ' ' + num(p.rating, 1) + '</span>'; }));
@@ -16630,8 +16631,12 @@
   // The half-time briefing becomes "전반 xG · 슈팅" and the second-half plan; the full version stays in 야고비.
   function capCut(t, n) { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/[\s,·]+$/, '') + '…' : t; }
   function capPlain(t) { var el = document.createElement('div'); el.innerHTML = String(t || '').replace(/<br\s*\/?>/gi, '\n'); return el.textContent || ''; }
+  // cap-pre-v1 (버밍엄 더비전 2/2, 코너 카드: '있잖아~ 압박을 올려 …' took 3 lines): over FM the personality's opening words go,
+  // the advice stays (the full line is still in 야고비 and the 알림함)
+  function capPreCut(raw) { try { var P = []; Object.keys(COACH_WRAP).forEach(function (k) { COACH_WRAP[k].forEach(function (w) { if (w[0] && w[0].trim().length >= 2) P.push(w[0]); }); }); P.sort(function (a, b) { return b.length - a.length; });
+      for (var i = 0; i < P.length; i++) if (raw.indexOf(P[i]) === 0 && raw.length > P[i].length + 8) return raw.slice(P[i].length); } catch (e) { } return raw; }
   function capShort(E) {
-    var raw = String(E && E.text || '');
+    var raw = capPreCut(String(E && E.text || ''));
     if (E && E.k === 'half') {
       var ls = capPlain(raw).split('\n'), xl = ls.filter(function (l) { return /xG \d/.test(l); })[0], pl = ls.filter(function (l) { return l.indexOf('후반 계획') >= 0; })[0], o = [];
       if (xl) { var q = xl.replace(/예요\.?\s*$/, '').split(/,\s*/).slice(0, 2).join(' · '); o.push(capCut('전반 ' + q.slice(q.indexOf('xG')), 40)); }
@@ -16710,11 +16715,13 @@
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), ev = null, now = Date.now();
-    if (m && state.capMid !== mcId(m)) { state.capMid = mcId(m); state.capOld = []; state.capEv = null; }
+    if (m && state.capMid !== mcId(m)) { state.capMid = mcId(m); state.capOld = []; state.capEv = null; state.capSaid = {}; }
     try { localStorage.setItem('yagobi.capalive', String(now)); } catch (e) { } // tells the main panel a caption window exists (older Yagobi.exe has none)
     // v5.18.5: the caption no longer thinks up lines of its own (each window talking gave different words for one
     // goal). It shows what the 비서 just said in the app or the panel, from the shared feed.
     try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
+    // cap-once-v1 (버밍엄 더비전 2/2: the 32' card came back at half time from another window's feed): a line shown once this match is not shown again
+    if (ev && state.capSaid && state.capSaid[ev.text]) ev = null; if (ev && ev.text) (state.capSaid = state.capSaid || {})[ev.text] = 1;
     if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now, h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
     // v5.18.5 (jacob: "경기중 비서 계속 켜놓는 옵션없나?"): the caption follows '자막 시간' (7 / 15 / 30 s) like the panel
     // did; it used to stay a fixed 8 s. '항상 유지' keeps the 비서 on screen the whole match: the last thing said (dimmed
@@ -16724,7 +16731,7 @@
     if (state.capEv && state.capEv.k === 'half' && live && (mcMinute(m) || 0) > 45 && m.playing === 'True' && now - state.capEv.at > 5000) state.capEv = null; // second half under way: the briefing goes
     var E = state.capEv, show = live && E && now - E.at < E.hold && now - (state.ovSeen || 0) < 8000;
     if (keep) { if (!E) E = { text: capIdle(d, m), k: 'idle', when: '', at: 0, hold: 0 }; show = true; }
-    var capEmpty = false; if (!keep && live && !state.ovMove && now - (state.ovSeen || 0) < 8000 && !(E && now - E.at < E.hold)) { E = { text: '', k: 'empty', when: '', at: 0, hold: 0 }; show = true; capEmpty = true; }   // coach-kickoff-v1: the box holds its place from kick-off
+    var capEmpty = false; if (!keep && live && !state.ovMove && now - (state.ovSeen || 0) < 8000 && !(E && now - E.at < E.hold)) { E = { text: '', k: 'empty', when: '', at: 0, hold: 0 }; show = ovCfg().capStyle !== 'c'; capEmpty = true; }   // coach-kickoff-v1: the box holds its place from kick-off · cap-empty-v1: the corner card (over FM's own panels) only shows with a line in it
     root.classList.toggle('empty', capEmpty);
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
     // v5.18.5c: after the final whistle (FM's full-time and team-talk screens) the 비서 steps away like the panel does:
@@ -17018,7 +17025,9 @@
   function mcWatch(m, mineHome, part) {
     if ((part === 'subs' || part === 'col') && mcOver(m)) return '';
     var opp = ((mineHome ? m.aMen : m.hMen) || []).filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
-    var mine = (mineHome ? m.hMen : m.aMen) || [], yel = mine.filter(function (p) { return p.yellow && !p.red; }), tired = mine.filter(function (p) { return p.rating != null && p.rating < 6.4 && !mcFresh(p, m); }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 2);
+    // sub-gone-v1 (버밍엄 더비전 2/2: Klarer · Vicente, taken off at half time, were still on the 80' 교체 체크 with a stand-in %): a man
+    // already taken off (FM's minute, a sub sent from 야고비, or a man on in his minute) is not on the list
+    var mine = mcOnPitch((mineHome ? m.hMen : m.aMen) || []), yel = mine.filter(function (p) { return p.yellow && !p.red; }), tired = mine.filter(function (p) { return p.rating != null && p.rating < 6.4 && !mcFresh(p, m); }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 2);
     var html = '';
     if (opp.length) html += '<h4><span>⚠️ 상대 요주의 선수</span><small>평점 순</small></h4><div class="mtc-watch">' + opp.map(function (p) { var bits = []; if (p.goals) bits.push('⚽' + p.goals); if (p.assists) bits.push('👟' + p.assists); if (p.shots) bits.push('슈팅 ' + p.shots); if (p.keyPasses) bits.push('키패스 ' + p.keyPasses); if (p.dribbles) bits.push('돌파 ' + p.dribbles); return '<div><b>' + esc(p.name) + '</b><small>' + esc(bits.slice(0, 3).join(' · ')) + '</small><em>' + num(p.rating, 1) + '</em></div>'; }).join('') + '</div>';
     // Condition: from 72% down a change is worth it, at 65% and below it is urgent (keepers can stay on lower).
