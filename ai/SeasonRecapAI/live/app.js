@@ -9661,7 +9661,9 @@
     if (!first) grown.forEach(function (c) { toast(c.stage === 3 ? '🌳' : '🌿', '퓨처 스타 진화! · ' + lastName(c.n), (c.stage === 3 ? '최종 진화' : '2단계 진화') + ' · 카드 숫자 ' + c.ovr, 'cards'); });
     if (!first && noPop && fresh.length && packNow) toast('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 카드 탭에서 팩을 열 수 있어요', 'cards');
     else if (packNow) packQueue(d);
-    else if (!first && lvr && lvr.ups.length && (S.lvq || []).length) { toast('⬆️', '카드 레벨업 ' + lvr.ups.length + '장' + (lvr.pay ? ' · +' + num(lvr.pay) + ' Y코인' : ''), lvr.ups.slice(0, 3).map(function (u) { return lastName(u.n) + ' ' + CARD_T[u.t].ko + ' ' + CLV_NAME[u.to]; }).join(', '), 'cards'); S.lvq = []; saveJson(cardsKey(d), S); }
+    // lv-more-v1 (블랙번 QPR전: the pack said '카드 레벨업 7장 · +51', the toast right after '13장 · +112'): the toast counts only what no
+    // strip has shown yet, and says '더' when this match's pack already showed some
+    else if (!first && lvr && lvr.ups.length && (S.lvq || []).length) { var lq = S.lvq, lqy = lq.reduce(function (t, u) { return t + (u.y || 0); }, 0), more = S.lvShown && S.lvShown === (d.gameDate || ''); toast('⬆️', '카드 레벨업 ' + lq.length + '장' + (more ? ' 더' : '') + (lqy ? ' · +' + num(lqy) + ' Y코인' : ''), lq.slice(0, 3).map(function (u) { return lastName(u.n) + ' ' + CARD_T[u.t].ko + ' ' + CLV_NAME[u.to]; }).join(', '), 'cards'); S.lvq = []; saveJson(cardsKey(d), S); }
     if (!first && S.momq && !noPop && !momReveal.wait) { momReveal.wait = 1; setTimeout(function () { momReveal.wait = 0; try { momReveal(state.data || d); } catch (e) { } }, 3200); }
   }
   // ══ v5.21 카드 레벨업 (jacob 2026-12-03): the same card again no longer piles up as a copy. It feeds the card it
@@ -10104,7 +10106,7 @@
     var mrAll = cards.filter(function (c) { return c.mr && MR_PACK[c.cp]; }); cards = plan.show; saveJson(cardsKey(d), S);
     packLast = { at: d.gameDate || '', keys: cards.map(function (c) { return c.k; }), top: cards[0] ? cards[0].k : '', medals: plan.medals.map(function (c) { return c.k; }), abs: plan.abs.length };
     var shown = cards.slice(0, 10), top = Math.max.apply(null, cards.map(function (c) { return CARD_T[c.t].rar + (c.shiny ? 1 : 0); }));
-    var lvHtml = ''; try { lvHtml = clvUpsHtml(S, S.lvq); if (lvHtml) { S.lvq = []; saveJson(cardsKey(d), S); } } catch (e) { }
+    var lvHtml = ''; try { lvHtml = clvUpsHtml(S, S.lvq); if (lvHtml) { S.lvq = []; S.lvShown = d.gameDate || ''; saveJson(cardsKey(d), S); } } catch (e) { }
     var pkIx = clvIndex(S), dupTag = function (c) { if (CLV_NOLV[c.t]) return ''; var t = clvInfo(c, S), a = xpOf[c.k], f = null; if (pkIx.cnt[clvGrp(c)] > 1) { f = JSON.parse(JSON.stringify(t)); f.xp = Math.max(0, t.xp - CLV_DUP); } else if (a) f = a.from; return f ? packXpBar(f, t) : ''; };
     var absHtml = plan.abs.length || plan.medals.length ? '<div class="pk-abs">' + (plan.medals.length ? '<div class="pk-medrow"><b>🎖️ 훈장</b>' + plan.medG.slice(0, 5).map(function (m) { var I = CARD_MEDAL[m.t]; return '<span title="' + esc(m.names.join(', ')) + '">' + I[0] + ' ' + I[1] + ' <small>' + esc(m.names.length > 2 ? m.names.slice(0, 2).join(', ') + ' 외 ' + (m.names.length - 2) + '명' : m.names.join(', ')) + '</small></span>'; }).join('') + (plan.medG.length > 5 ? '<span>+' + (plan.medG.length - 5) + '</span>' : '') + '</div>' : '')
       + (plan.abs.length ? '<div class="pk-absl"><b>✨ 경험치로 흡수 · 선수당 카드 1장</b>' + plan.abs.slice(0, 6).map(function (a) { return '<div class="pk-absi" title="' + esc(a.kinds.join(' · ')) + '"><span>' + esc(lastName(a.n)) + ' <small>카드 ' + a.cnt + '장' + (a.v >= PACK_ABS_CAP ? ' · 최대' : '') + '</small></span><em>+' + a.v + ' XP</em>' + packXpBar(a.from, a.to) + '</div>'; }).join('') + '</div>' : '') + '</div>' : '';
@@ -15649,6 +15651,13 @@
       var p = starters.filter(function (s) { return !s._mtOff && mt(s) === f.v; })[0];
       if (p) { p._mtOff = true; f.q._for = p; free.splice(free.indexOf(f), 1); }
     });
+    // inj-off-v1 (블랙번 QPR전 88': Afolayan hurt, then taken off for Kargbo a few minutes later; his minute was the injury, so nobody paired
+    // and the 비서 still said 'Afolayan 다쳤어요, 바꾸세요'): a man still left over pairs with an unbooked starter hurt before he came on
+    free.slice().sort(function (a, b) { return a.v - b.v; }).forEach(function (f) {
+      var c = starters.filter(function (s) { var v = mt(s); return !s._mtOff && !s.red && !s.yellow && v != null && v <= f.v; }), k = -1, kd = 1e9, fp = MC_POS_ORDER[posOf(f.q)];
+      c.forEach(function (s, i) { var sp = MC_POS_ORDER[posOf(s)], dd = sp == null || fp == null ? 50 : Math.abs(sp - fp); if (dd < kd) { kd = dd; k = i; } });
+      if (k >= 0) { c[k]._mtOff = true; f.q._for = c[k]; free.splice(free.indexOf(f), 1); }
+    });
     // rb-v1: FM's on-pitch list says he is no longer on (C# 'gone'): off, whatever the minutes say.
     try { var qh = mcQsFill(L); (qh || []).forEach(function (x) { var p = x[0], q = x[1]; p._mtOff = true; p._cameOn = false; q._cameOn = true; q._mtOff = false; q._for = p; }); } catch (e) { } // qs-done-v1
     starters.forEach(function (p) { if (p.gone !== true || p._mtOff) return; p._mtOff = true; var v = mt(p), k = v != null ? best(p, v) : -1; if (k >= 0) { free[k].q._for = p; free.splice(k, 1); } });
@@ -15980,7 +15989,7 @@
     var pickOut = function (G) { return mine.filter(function (p) { return G.indexOf(gOf(p)) >= 0 && !p._cameOn; }).sort(function (a, b2) { return (a.cond == null ? 101 : a.cond) - (b2.cond == null ? 101 : b2.cond); })[0]; };
     var subLine = function (outG, inG, when) { if (subsLeft <= 0) return null; var o = pickOut(outG), i = o && pickIn(inG); if (!o || !i) return null; subOut[cleanName(o.name)] = 1; return { t: ' 교체: ' + N(o) + (o.cond != null ? '(체력 ' + o.cond + '%)' : '') + ' → ' + esc(lastName(i.p.name)) + '(' + ({ G: 'GK', D: '수비', DM: '수비형 MF', M: 'MF', A: '공격형 MF·윙', F: '공격수' }[i.g] || i.g) + (i.c != null ? ', 체력 ' + Math.round(i.c) + '%' : '') + '), ' + when + '.', s: ' ' + N(o) + '→' + esc(lastName(i.p.name)) + '.' }; };
     try { mine.filter(function (p) { return p._inj; }).slice(0, 2).forEach(function (p) {
-      var gg = gOf(p), i = subsLeft > 0 ? pickIn([gg].concat(gg === 'D' ? ['DM'] : gg === 'DM' ? ['M', 'D'] : gg === 'A' ? ['F', 'M'] : gg === 'F' ? ['A'] : gg === 'M' ? ['DM', 'A'] : [])) : null;
+      var i = null; if (subsLeft > 0) { var iu = {}; Object.keys(benchUsed).forEach(function (k) { iu[cleanName(k)] = 1; }); var ai = mcAltIn(d, m, mh, p, iu); if (ai) { var bx = bench.filter(function (x) { return cleanName(x.p.name) === ai.n; })[0]; if (bx) { benchUsed[bx.p.name] = 1; i = bx; } } }   // sub-one-in-v1: the same pick as 교체 체크
       add('inj:' + cleanName(p.name), 96, 'bad', '🚑 부상', iga(p) + ' 다쳤어요. ' + (i ? 'FM에서 바로 ' + esc(lastName(i.p.name)) + (i.c != null ? '(체력 ' + Math.round(i.c) + '%)' : '') + '로 바꾸는 걸 추천해요.' : subsLeft <= 0 ? '교체를 다 써서 남은 시간은 그대로 가야 해요. 그 자리 부담을 줄여 주세요.' : '같은 자리 후보가 없어요. 비슷한 자리 선수로 바꿔 주세요.'), N(p) + ' 부상.' + (i ? ' → ' + esc(lastName(i.p.name)) + '.' : ''), ['부상']);
     }); } catch (e) { }
     // ── the state of the game ──
@@ -17101,6 +17110,11 @@
           if (lw.length) bad0 += ' ✈️ ' + esc(lw.join(', ')) + ' 임대 가 있는 선수예요. FM 명단에서 빼 주세요.';
           var td0 = String(D0.gameDate || '').slice(0, 10), yd = held('u21-day') ? null : ((D0.youth || {}).next || []).filter(function (g) { return g && String(g.date || '').slice(0, 10) === td0; })[0];
           if (yd) bad0 += ' 🧒 오늘 ' + esc(yd.team || '유스팀') + ' 경기도 있어요. 1군 명단 선수가 그쪽에도 뽑혀 있으면 FM이 킥오프를 막아요.'; } catch (e) { }
+        /* pre-sharp-v1 (블랙번 QPR전: FM asked '경기력이 모자라 끝까지 못 버틸 수도' for Garrett, 경기 감각 65%; 야고비 said nothing): a starter
+           under 70% match sharpness is named before kick-off, read only (the pick stays in FM) */
+        try { var sq1 = {}; ((state.data && state.data.squad) || []).forEach(function (q) { if (q && q.name) sq1[cleanName(q.name)] = q; });
+          var rs1 = ((mineHome ? m.hMen : m.aMen) || []).slice(0, 11).map(function (p) { var q = p && p.name ? sq1[cleanName(p.name)] || {} : {}, v = p && p.sharp != null ? +p.sharp : q.sharp != null ? +q.sharp : null; return v != null && !isNaN(v) && v < 70 ? [lastName(cleanName(p.name)), Math.round(v)] : null; }).filter(Boolean).sort(function (a, b) { return a[1] - b[1]; });
+          if (rs1.length) bad0 += ' 🏃 경기 감각이 낮은 선발: ' + rs1.slice(0, 3).map(function (x) { return esc(x[0]) + ' ' + x[1] + '%'; }).join(', ') + '. FM이 \'끝까지 못 버틸 수도\' 확인 창을 띄울 수 있어요. 60분쯤 교체를 생각해 두세요.'; } catch (e) { }
         if (pr0.length && !held('pre-prom')) bad0 += ' 🤝 ' + pr0.map(function (p) { return esc(lastName(cleanName(p.target))) + '에게 \'' + esc(p.title || p.text) + '\' 약속이 있는데 선발에 없어요'; }).join(' · ') + '.'; } catch (e) { }
       return '킥오프 전이에요. ' + venueKo(state.data, m, mineHome) + esc(op0) + '전, 첫 15분 흐름부터 같이 봐요.' + bad0; }   // qa522c-v1: a preview before kick-off, not an in-game read
     var g = function (k, mine) { return mcSt(m, mine ? mineHome : !mineHome, k); }, ux = g('ExpectedGoals', 1), tx = g('ExpectedGoals', 0), spi = spoilSc(m), us = mineHome ? spi.hs : spi.as, ts = mineHome ? spi.as : spi.hs;   /* spoil-v1 */
@@ -17836,6 +17850,25 @@
   function d0() { return state.data || {}; }
   function mcGrp(ps) { ps = String(ps || '').toUpperCase(); return /GK|골키퍼/.test(ps) ? 'G' : /DM|수비형/.test(ps) ? 'DM' : /^D|CB|LB|RB|WB|수비/.test(ps) ? 'D' : /AM|^W|LW|RW|윙|공격형/.test(ps) ? 'A' : /ST|CF|^F|공격수|스트라이커/.test(ps) ? 'F' : /M|미드/.test(ps) ? 'M' : ''; }
   function mcGrps(ps) { var o = {}; String(ps || '').split(/[,/]/).forEach(function (x) { var g = mcGrp(x.trim()); if (g) o[g] = 1; }); return o; }
+  // sub-one-in-v1 (블랙번 QPR전 88': 비서 'Afolayan 부상 → Ohashi' while 교체 체크 said 'Afolayan → Kargbo'): one bench pick for the
+  // 교체 체크 rows and the 비서's injury / late-game lines: same side first, then ability (squad card), then condition; near lines next
+  function mcAltIn(d, m, mineHome, op, used) {
+    var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
+    var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
+    var B = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) { var q = sq[cleanName(p.name)] || {}; return { n: cleanName(p.name), c: p.cond != null ? +p.cond : q.cond, g: mcGrp(p.pos || q.bestPos || q.pos), gs: mcGrps([p.pos, q.bestPos, q.pos].join(',')), ps: [p.pos, q.bestPos, q.pos].join(','), ab: +q.card || 0 }; });
+    var NEAR = { DM: ['M', 'D'], M: ['DM', 'A'], A: ['M', 'F'], F: ['A'], D: ['DM'], G: [] };
+    used = used || {};
+    var r = { n: cleanName(op.name), p: op }; r.g = mcGrp(op.pos || (sq[r.n] || {}).bestPos || (sq[r.n] || {}).pos);
+    var alt = null;
+    var oq = sq[r.n] || {}, oSide = (String(r.p.pos || oq.pos || '').match(/\(([LRC]+)\)/) || [])[1] || '';
+      var sideOk = function (b) { if (!oSide) return 0; var ms = String(b.ps || '').match(/\(([LRC]+)\)/g) || []; return ms.some(function (x) { return oSide.split('').some(function (c) { return x.indexOf(c) >= 0; }); }) ? 1 : 0; };
+      var byC = function (a, b) { return sideOk(b) - sideOk(a) || (b.ab || 0) - (a.ab || 0) || (b.c || 0) - (a.c || 0); }; alt = B.filter(function (b) { return !used[b.n] && r.g && (b.g === r.g || b.gs[r.g]); }).sort(byC)[0];
+      if (!alt && r.g) { alt = B.filter(function (b) { return !used[b.n] && (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (alt) alt = { n: alt.n, c: alt.c, near: 1 }; }
+      // sub-share-v1 (블랙번 사우샘프턴전 HT: 'Afolayan · 같은 자리 후보 없음' because Fevrier was already named for Morishita): when every fitting
+      // bench man is taken, the best one is named again and marked, rather than saying there is nobody
+      if (!alt && r.g) { var al2 = B.filter(function (b) { return b.g === r.g || b.gs[r.g] || (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (al2) alt = { n: al2.n, c: al2.c, twice: 1 }; }
+    return alt;
+  }
   function mcSubRows(d, m, mineHome, worn, yel, tired) {
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
@@ -17859,13 +17892,7 @@
       if (rc) { alt = { n: cleanName(rc.in.name), c: rc.in.cond }; used[alt.n] = 1; }
       // sub-best-v1 (블랙번 버밍엄전: CB Atcheson → Ribeiro D(LC)/WB(L) while Wharton D(C), the better CB, sat there): the same side of the
       // pitch first, then the better player (FM's ability as 야고비 already reads it for cards), then condition
-      else if (!recs) { var oq = sq[r.n] || {}, oSide = (String(r.p.pos || oq.pos || '').match(/\(([LRC]+)\)/) || [])[1] || '';
-        var sideOk = function (b) { if (!oSide) return 0; var ms = String(b.ps || '').match(/\(([LRC]+)\)/g) || []; return ms.some(function (x) { return oSide.split('').some(function (c) { return x.indexOf(c) >= 0; }); }) ? 1 : 0; };
-        var byC = function (a, b) { return sideOk(b) - sideOk(a) || (b.ab || 0) - (a.ab || 0) || (b.c || 0) - (a.c || 0); }; alt = B.filter(function (b) { return !used[b.n] && r.g && (b.g === r.g || b.gs[r.g]); }).sort(byC)[0];
-        if (!alt && r.g) { alt = B.filter(function (b) { return !used[b.n] && (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (alt) alt = { n: alt.n, c: alt.c, near: 1 }; }
-        // sub-share-v1 (블랙번 사우샘프턴전 HT: 'Afolayan · 같은 자리 후보 없음' because Fevrier was already named for Morishita): when every fitting
-        // bench man is taken, the best one is named again and marked, rather than saying there is nobody
-        if (!alt && r.g) { var al2 = B.filter(function (b) { return b.g === r.g || b.gs[r.g] || (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (al2) alt = { n: al2.n, c: al2.c, twice: 1 }; }
+      else if (!recs) { alt = mcAltIn(d, m, mineHome, r.p, used);
         if (alt) used[alt.n] = 1; }
       var hot = recs ? !!rc : r.rank <= 1, tag = hot ? '추천' : !recs && r.rank <= 2 ? '고려' : '지켜보기';
       // sub-crit-v1 (브라이튼 아스널전: '지켜보기'가 지금 바꾸라는 건지 좀 더 보자는 건지 모름): a watched man carries when to change him
