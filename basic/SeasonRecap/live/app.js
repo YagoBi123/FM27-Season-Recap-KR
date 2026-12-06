@@ -18041,7 +18041,7 @@
       + '</div></div>';
     // 훈련 2.0 (trlens-v2, jacob 12-06 "ㄱㄱ 잘 다듬어서"): right under the coach's word, the to-do tiles, the per-player
     // focus recommendations with the coach's explanation, 추천이 맞았나? and 강도·부하 (mod-trlens.js, lazy · read/guide only).
-    html += modPiece('trlens', 'top', [d], 'tl-top');
+    html += modPiece('trlens', 'top', [d], 'trl-top');
     // The week: the game's own days when it gives them, else the fixtures of the next seven days.
     var week = (T && T.week) || [], days = ['월', '화', '수', '목', '금', '토', '일'];
     // FM27 gives the day's session only as a number; then the fixture view (match, prep, recovery) says more.

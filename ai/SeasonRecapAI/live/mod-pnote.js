@@ -20,19 +20,19 @@
   function cfg() { var c = H.loadJson('yagobi.pnote', {}) || {}; return { st: STYLES.indexOf(c.st) >= 0 ? c.st : 'card', sp: SPEED[c.sp] ? c.sp : 'm', op: c.op >= 40 && c.op <= 100 ? c.op : 86 }; }
   var CSS = 'html.notewin,html.notewin body{background:#0e1729!important;margin:0;overflow:hidden}html.notewin body>*:not(#ovRoot){display:none!important}html.notewin #ovRoot::before,html.notewin #ovRoot::after,html.notewin body::before,html.notewin body::after,html.notewin::before,html.notewin::after{display:none!important}html.notewin #ovRoot{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important;width:auto!important;max-width:none!important;min-height:0!important;position:fixed;left:0;top:0;z-index:2147483000;display:inline-block;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#e6edf7}'
     + '.pn{display:inline-block;background:#0e1729;border:1px solid #2c3d5e;border-top:0;border-radius:0 0 12px 12px;min-width:300px;max-width:440px}'
-    + '.pn-r1{display:flex;align-items:center;gap:6px;padding:4px 6px 2px 5px}.pn-ph{width:24px;height:24px;border-radius:50%;border:2px solid #ffcf4a;overflow:hidden;flex:none;background:#2a3a5a;display:flex;align-items:center;justify-content:center;font:800 11px sans-serif;color:#dfe9ff}.pn-ph img{width:100%;height:100%;object-fit:cover}.pn-ph .initials{font-size:10px}'
-    + '.pn-nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}.pn-nm small{font-weight:500;color:#8ea0bd;font-size:11px;margin-left:5px}'
-    + '.pn-rt{margin-left:auto;display:flex;align-items:baseline;gap:5px;font-size:11px;color:#8ea0bd;white-space:nowrap;padding-left:8px}.pn-rt b{font-size:15px;color:#fff;background:#2a2a1c;border-radius:5px;padding:0 5px}.pn-rt i{font-style:normal;font-weight:800;color:#6fe3a0}.pn-rt i.dn{color:#ff8a7a}'
-    + '.pn-x{width:18px;height:18px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#9fb0cc;font-size:11px;background:#1b2741;margin-left:6px;flex:none;cursor:pointer;padding:0}.pn-x:hover,.pn-sz:hover{background:#34445f;color:#fff}.pn-sz{width:18px;height:18px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#9fb0cc;font-size:11px;background:#1b2741;margin-left:6px;flex:none;cursor:pointer;padding:0}'
-    + '.pn-r2{display:flex;gap:4px;padding:0 6px 4px 35px;font-size:12px;color:#c8d4e8;white-space:nowrap}.pn-r2 span{background:#16223a;border-radius:5px;padding:1px 6px}.pn-r2 b{color:#ffcf4a;font-weight:700}'
-    + '.pn-more{display:none;border-top:1px solid #22304a;padding:4px 8px 5px;font-size:12px;color:#c8d4e8}.pn.open .pn-more{display:block}.pn-f{display:flex;gap:8px;align-items:center;margin-bottom:3px;white-space:nowrap}.pn-bars{display:flex;align-items:flex-end;gap:3px;height:22px}.pn-bars i{width:9px;background:#3a4e78;border-radius:2px 2px 0 0}.pn-bars i.t{background:#ffcf4a}'
-    + '.pn-say{display:flex;gap:7px;align-items:center}.pn-say .co-av{width:18px;height:18px;border:0;flex:none}.pn-say .pn-dot{width:18px;height:18px;border-radius:50%;background:#c58bd8;flex:none}.pn-go{margin-left:auto;color:#ffcf4a;font-weight:700;white-space:nowrap;cursor:pointer;background:none;border:0;font:inherit;padding:0 0 0 8px}'
-    + '.pn-bye{padding:6px 12px;font-size:12px;color:#c8d4e8;white-space:nowrap}'
+    + '.pnt-r1{display:flex;align-items:center;gap:6px;padding:4px 6px 2px 5px}.pnt-ph{width:24px;height:24px;border-radius:50%;border:2px solid #ffcf4a;overflow:hidden;flex:none;background:#2a3a5a;display:flex;align-items:center;justify-content:center;font:800 11px sans-serif;color:#dfe9ff}.pnt-ph img{width:100%;height:100%;object-fit:cover}.pnt-ph .initials{font-size:10px}'
+    + '.pnt-nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}.pnt-nm small{font-weight:500;color:#8ea0bd;font-size:11px;margin-left:5px}'
+    + '.pnt-rt{margin-left:auto;display:flex;align-items:baseline;gap:5px;font-size:11px;color:#8ea0bd;white-space:nowrap;padding-left:8px}.pnt-rt b{font-size:15px;color:#fff;background:#2a2a1c;border-radius:5px;padding:0 5px}.pnt-rt i{font-style:normal;font-weight:800;color:#6fe3a0}.pnt-rt i.dn{color:#ff8a7a}'
+    + '.pnt-x{width:18px;height:18px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#9fb0cc;font-size:11px;background:#1b2741;margin-left:6px;flex:none;cursor:pointer;padding:0}.pnt-x:hover,.pnt-sz:hover{background:#34445f;color:#fff}.pnt-sz{width:18px;height:18px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#9fb0cc;font-size:11px;background:#1b2741;margin-left:6px;flex:none;cursor:pointer;padding:0}'
+    + '.pnt-r2{display:flex;gap:4px;padding:0 6px 4px 35px;font-size:12px;color:#c8d4e8;white-space:nowrap}.pnt-r2 span{background:#16223a;border-radius:5px;padding:1px 6px}.pnt-r2 b{color:#ffcf4a;font-weight:700}'
+    + '.pnt-more{display:none;border-top:1px solid #22304a;padding:4px 8px 5px;font-size:12px;color:#c8d4e8}.pn.open .pnt-more{display:block}.pnt-f{display:flex;gap:8px;align-items:center;margin-bottom:3px;white-space:nowrap}.pnt-bars{display:flex;align-items:flex-end;gap:3px;height:22px}.pnt-bars i{width:9px;background:#3a4e78;border-radius:2px 2px 0 0}.pnt-bars i.t{background:#ffcf4a}'
+    + '.pnt-say{display:flex;gap:7px;align-items:center}.pnt-say .co-av{width:18px;height:18px;border:0;flex:none}.pnt-say .pnt-dot{width:18px;height:18px;border-radius:50%;background:#c58bd8;flex:none}.pnt-go{margin-left:auto;color:#ffcf4a;font-weight:700;white-space:nowrap;cursor:pointer;background:none;border:0;font:inherit;padding:0 0 0 8px}'
+    + '.pnt-bye{padding:6px 12px;font-size:12px;color:#c8d4e8;white-space:nowrap}'
     + '.pt{display:flex;align-items:stretch;width:580px;height:26px;background:#0b1322;border:1px solid #2c3d5e;border-top:0;border-radius:0 0 8px 8px;overflow:hidden}'
     + '.pt-lb{flex:none;display:flex;align-items:center;gap:4px;padding:0 8px;background:#ffcf4a;color:#111;font-weight:800;font-size:12px}.pt-run{flex:1;position:relative;overflow:hidden}'
     + '.pt-run>div{position:absolute;left:0;top:0;height:26px;display:flex;align-items:center;gap:16px;white-space:nowrap;font-size:13px;will-change:transform}.pt-run b{color:#ffcf4a}.pt-run i{font-style:normal;color:#6fe3a0;font-weight:800}.pt-run em{font-style:normal;color:#5d6f90}'
-    + '.pt .pn-x,.pt .pn-sz{width:22px;height:auto;border-radius:0;margin:0;background:#121d33}.pt .pn-sz{border-right:1px solid #22304a}'
-    + '.pn-mv{display:flex;gap:6px;justify-content:center;padding:5px 8px;border-top:1px dashed #f2c94c;background:#0e1729}.pn-mv button{font:600 12px sans-serif;padding:3px 10px;border-radius:7px;border:0;background:#f2c94c;color:#111;cursor:pointer}';
+    + '.pt .pnt-x,.pt .pnt-sz{width:22px;height:auto;border-radius:0;margin:0;background:#121d33}.pt .pnt-sz{border-right:1px solid #22304a}'
+    + '.pnt-mv{display:flex;gap:6px;justify-content:center;padding:5px 8px;border-top:1px dashed #f2c94c;background:#0e1729}.pnt-mv button{font:600 12px sans-serif;padding:3px 10px;border-radius:7px;border:0;background:#f2c94c;color:#111;cursor:pointer}';
   function esc(s) { return H.esc(String(s == null ? '' : s)); }
   function num(v) { return Math.round(v * 10) / 10; }
 
@@ -83,14 +83,14 @@
   }
   function cardHtml(v, open) {
     var f = v.f, bars = f.form.concat(v.now != null ? [v.now] : []).slice(-5);
-    var ph = H.faceHtml ? H.faceHtml(f.id, f.name, 'pn-fimg') : '';
-    return '<div class="pn' + (open ? ' open' : '') + '"><div class="pn-r1"><span class="pn-ph">' + ph + '</span><span class="pn-nm">' + esc(f.name.split(' ').slice(-1)[0]) + '<small>' + esc(f.pos || '') + ' · 🧪</small></span>'
-      + '<span class="pn-rt">' + (v.now != null ? '지금 <b>' + v.now.toFixed(1) + '</b> ' : '') + (f.avg ? '시즌 ' + f.avg.toFixed(1) + (v.d != null && Math.abs(v.d) >= 0.2 ? ' <i class="' + (v.d < 0 ? 'dn' : '') + '">' + (v.d < 0 ? '▼' : '▲') + Math.abs(num(v.d)).toFixed(1) + '</i>' : '') : '') + '</span>'
-      + '<button type="button" class="pn-sz" data-pnmv="1" title="위치 옮기기 (FM 위 창 전부)">✥</button><button type="button" class="pn-sz" data-pnsz="1" title="크기 바꾸기: 작은 카드 → 펼친 카드 → 흐르는 띠">⤢</button><button type="button" class="pn-x" data-pnx="1" title="닫기">✕</button></div>'
-      + (v.chips.length ? '<div class="pn-r2">' + v.chips.slice(0, 2).map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '')
-      + '<div class="pn-more">' + (bars.length >= 2 || v.cond != null ? '<div class="pn-f">' + (bars.length >= 2 ? '<span class="pn-bars">' + bars.map(function (r, i) { return '<i class="' + (i === bars.length - 1 && v.now != null ? 't' : '') + '" style="height:' + Math.max(3, Math.round((Math.min(9.5, r) - 5.6) * 8)) + 'px"></i>'; }).join('') + '</span><span>최근 ' + (bars.length - (v.now != null ? 1 : 0)) + '경기' + (v.now != null ? ' → 오늘' : '') + '</span>' : '')
+    var ph = H.faceHtml ? H.faceHtml(f.id, f.name, 'pnt-fimg') : '';
+    return '<div class="pn' + (open ? ' open' : '') + '"><div class="pnt-r1"><span class="pnt-ph">' + ph + '</span><span class="pnt-nm">' + esc(f.name.split(' ').slice(-1)[0]) + '<small>' + esc(f.pos || '') + ' · 🧪</small></span>'
+      + '<span class="pnt-rt">' + (v.now != null ? '지금 <b>' + v.now.toFixed(1) + '</b> ' : '') + (f.avg ? '시즌 ' + f.avg.toFixed(1) + (v.d != null && Math.abs(v.d) >= 0.2 ? ' <i class="' + (v.d < 0 ? 'dn' : '') + '">' + (v.d < 0 ? '▼' : '▲') + Math.abs(num(v.d)).toFixed(1) + '</i>' : '') : '') + '</span>'
+      + '<button type="button" class="pnt-sz" data-pnmv="1" title="위치 옮기기 (FM 위 창 전부)">✥</button><button type="button" class="pnt-sz" data-pnsz="1" title="크기 바꾸기: 작은 카드 → 펼친 카드 → 흐르는 띠">⤢</button><button type="button" class="pnt-x" data-pnx="1" title="닫기">✕</button></div>'
+      + (v.chips.length ? '<div class="pnt-r2">' + v.chips.slice(0, 2).map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '')
+      + '<div class="pnt-more">' + (bars.length >= 2 || v.cond != null ? '<div class="pnt-f">' + (bars.length >= 2 ? '<span class="pnt-bars">' + bars.map(function (r, i) { return '<i class="' + (i === bars.length - 1 && v.now != null ? 't' : '') + '" style="height:' + Math.max(3, Math.round((Math.min(9.5, r) - 5.6) * 8)) + 'px"></i>'; }).join('') + '</span><span>최근 ' + (bars.length - (v.now != null ? 1 : 0)) + '경기' + (v.now != null ? ' → 오늘' : '') + '</span>' : '')
       + (v.cond != null ? '<span style="margin-left:auto">🔋 체력 ' + v.cond + '%' + (f.off ? ' · 보통 ' + f.off + '′쯤 교체' : '') + '</span>' : '') + '</div>' : '')
-      + '<div class="pn-say">' + (H.coachAv ? H.coachAv('') : '<span class="pn-dot"></span>') + '<span>' + v.say + '</span><button type="button" class="pn-go" data-pngo="' + esc(f.name) + '">선수 보기 ›</button></div></div></div>';
+      + '<div class="pnt-say">' + (H.coachAv ? H.coachAv('') : '<span class="pnt-dot"></span>') + '<span>' + v.say + '</span><button type="button" class="pnt-go" data-pngo="' + esc(f.name) + '">선수 보기 ›</button></div></div></div>';
   }
   function tickHtml(v) {
     var f = v.f, nm = esc(f.name.split(' ').slice(-1)[0]), p = [];
@@ -98,7 +98,7 @@
     v.chips.forEach(function (c) { p.push(c.replace(/<\/?b>/g, '')); });
     if (v.cond != null) p.push('🔋 체력 ' + v.cond + '%' + (f.off ? ' · 보통 ' + f.off + '′쯤 교체' : ''));
     p.push('💬 ' + v.say);
-    return '<div class="pt"><span class="pt-lb">🔎 야고비 노트 🧪</span><div class="pt-run"><div>' + p.map(function (x) { return '<span>' + x + '</span>'; }).join('<em>│</em>') + '</div></div><button type="button" class="pn-sz" data-pnmv="1" title="위치 옮기기 (FM 위 창 전부)">✥</button><button type="button" class="pn-sz" data-pnsz="1" title="크기 바꾸기: 작은 카드 → 펼친 카드 → 흐르는 띠">⤢</button><button type="button" class="pn-x" data-pnx="1" title="닫기">✕</button></div>';
+    return '<div class="pt"><span class="pt-lb">🔎 야고비 노트 🧪</span><div class="pt-run"><div>' + p.map(function (x) { return '<span>' + x + '</span>'; }).join('<em>│</em>') + '</div></div><button type="button" class="pnt-sz" data-pnmv="1" title="위치 옮기기 (FM 위 창 전부)">✥</button><button type="button" class="pnt-sz" data-pnsz="1" title="크기 바꾸기: 작은 카드 → 펼친 카드 → 흐르는 띠">⤢</button><button type="button" class="pnt-x" data-pnx="1" title="닫기">✕</button></div>';
   }
 
   // ── the window ──
@@ -136,7 +136,7 @@
     if (!S.cur || !root) return;
     if (e.target.closest('[data-pnx]')) {
       S.x++; var M = H.loadJson('yagobi.pnote.m', {}) || {}; M[S.id] = { x: S.x, n: S.n }; H.saveJson('yagobi.pnote.m', M);
-      if (S.x >= 2) { S.off = 1; if (anim) { try { anim.cancel(); } catch (er) { } anim = null; } root.innerHTML = '<div class="' + (S.vis === 'tick' ? 'pt' : 'pn') + '"><div class="pn-bye">🔎 이번 경기는 선수 노트를 그만 띄울게요</div></div>'; fit(); S.cur = { v: null, at: Date.now() - CARD_MS + 1600, st: 'bye' }; return; }
+      if (S.x >= 2) { S.off = 1; if (anim) { try { anim.cancel(); } catch (er) { } anim = null; } root.innerHTML = '<div class="' + (S.vis === 'tick' ? 'pt' : 'pn') + '"><div class="pnt-bye">🔎 이번 경기는 선수 노트를 그만 띄울게요</div></div>'; fit(); S.cur = { v: null, at: Date.now() - CARD_MS + 1600, st: 'bye' }; return; }
       hide(); return;
     }
     if (e.target.closest('[data-pnmv]')) { hide(); H.host('ov:moveall'); return; }   // jacob 12-06: 위치 옮기기 (same 위치 조정 as Ctrl+Shift+Y)
@@ -169,10 +169,10 @@
   }
   function tick(d) {
     H = Y.pnoteH; if (!H) return;
-    try { if (!document.getElementById('pn-css')) { var st = document.createElement('style'); st.id = 'pn-css'; st.textContent = CSS; document.head.appendChild(st); document.documentElement.classList.add('notewin'); } } catch (e) { }
+    try { if (!document.getElementById('pnt-css')) { var st = document.createElement('style'); st.id = 'pnt-css'; st.textContent = CSS; document.head.appendChild(st); document.documentElement.classList.add('notewin'); } } catch (e) { }
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), now = Date.now();
     var fg = 'ov:fg:' + H.fg(); if (S.fgSent !== fg) { S.fgSent = fg; H.host(fg); }
-    if (H.moving()) { rootEl(); if (!root.querySelector('.pn-mv')) { var sv = { f: { name: '선수 노트', pos: '위치 옮기기', avg: null, form: [], id: null }, now: null, cond: null, d: null, chips: ['📒 끌어서 옮기세요'], say: '' }; root.innerHTML = (cfg().st === 'tick' ? tickHtml(sv) : cardHtml(sv, false)).replace(/<button[^>]*data-pn(mv|sz|x)="1"[^>]*>[^<]*<\/button>/g, '').replace(/<\/div>$/, '<div class="pn-mv">' + H.mvBtns() + '</div></div>'); S.vis = 'mv'; } fit(); return; }
+    if (H.moving()) { rootEl(); if (!root.querySelector('.pnt-mv')) { var sv = { f: { name: '선수 노트', pos: '위치 옮기기', avg: null, form: [], id: null }, now: null, cond: null, d: null, chips: ['📒 끌어서 옮기세요'], say: '' }; root.innerHTML = (cfg().st === 'tick' ? tickHtml(sv) : cardHtml(sv, false)).replace(/<button[^>]*data-pn(mv|sz|x)="1"[^>]*>[^<]*<\/button>/g, '').replace(/<\/div>$/, '<div class="pnt-mv">' + H.mvBtns() + '</div></div>'); S.vis = 'mv'; } fit(); return; }
     if (S.vis === 'mv') hide();
     if (!live || !H.labOn('pnote')) { if (S.cur) hide(); return; }
     var mh = H.mineHome(d, m), id = H.mcId(m), min = H.mcMinute(m);
