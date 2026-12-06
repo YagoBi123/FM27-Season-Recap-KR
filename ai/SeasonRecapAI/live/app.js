@@ -2723,6 +2723,9 @@
     if (d.market) { ['arrivals', 'departures'].forEach(function (k) { if (Array.isArray(d.market[k])) d.market[k] = d.market[k].filter(function (t) { return t && t.player; }); }); }
     (d.months || []).forEach(function (m) { if (m && Array.isArray(m.players)) m.players = m.players.filter(function (p) { return p && p.name; }); });
     if (Array.isArray(d.squad)) d.squad = d.squad.filter(function (p) { return p && p.name; });
+    // inj-zero-v1 (블랙번 셰필드전: '지난 경기 뒤 바뀐 것 · Cantwell 부상 0일' while FM said 3주~2개월): on the day of the injury FM has no
+    // length yet, so a zero length reads as 'checking' rather than 0 days
+    if (Array.isArray(d.injuries)) d.injuries.forEach(function (x) { if (x && /^\s*0\s*(일|days?)?\s*$/i.test(String(x.duration == null ? '' : x.duration)) && !(+x.days > 0)) { x.duration = '기간 진단 중'; x.days = null; } });
     if (d.records) ['biggestWin', 'heaviestDefeat'].forEach(function (k) { var g = d.records[k]; if (g && (!g.opp || g.gf == null || g.ga == null)) d.records[k] = null; });
     if (d.extras && Array.isArray(d.extras.weather)) d.extras.weather = d.extras.weather.filter(function (w) { return w && w.month; });
     try { if (d.youth && Array.isArray(d.youth.players)) d.youth.players = d.youth.players.filter(function (p) { return p && p.name && p.ovr && p.age; }); } catch (e) { }
