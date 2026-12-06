@@ -27,6 +27,9 @@ namespace YagobiManager.Engine
         public bool DesktopShortcut = true;
         public string Action = "설치";      // 설치 / 업데이트 / 복구 / 판 바꾸기 / 되돌리기
         public string LogoFolder;            // set only when the person picked one by hand
+        /// <summary>auto-update-v1: the mod first and Yagobi.exe last, so the open Yagobi window keeps showing
+        /// "업데이트 중" until the very end and is closed only for the few seconds its own files are copied.</summary>
+        public bool AppLast;
     }
 
     /// <summary>
@@ -114,6 +117,9 @@ namespace YagobiManager.Engine
             t.Start();
         }
 
+        /// <summary>auto-update-v1: the same job on the calling thread (the hidden automatic update has no window to keep alive).</summary>
+        public void RunNow() { Run(); }
+
         private void Run()
         {
             try
@@ -137,19 +143,26 @@ namespace YagobiManager.Engine
                 Set("prepare", StepState.Done, Releases.Show(Payload.EditionVersion(_o.Edition)));
                 if (Cancelled) throw new OperationCanceledException();
 
-                // 2. Yagobi.exe (fine while FM27 runs: only the game's own mod files are locked then)
-                Set("app", StepState.Active);
-                bool wasOpen = Shell.CloseApp(Shell.AppFolder);
-                CopyTree(Path.Combine(staging, "app"), Shell.AppFolder);
-                File.WriteAllText(Path.Combine(Shell.AppFolder, "Yagobi.ini"), "Port=" + Game.LivePort(_o.GameDir), Encoding.ASCII);
-                Shell.TryDeleteFolder(staging);
-                Set("app", StepState.Done, wasOpen ? "열려 있던 창은 설치 뒤 다시 열어요" : @"AppData\Local\Programs\Yagobi");
-                if (Cancelled) throw new OperationCanceledException();
+                bool wasOpen = false;
+                if (_o.AppLast)
+                {
+                    // 3–6. the mod, through install.ps1 (auto-update-v1: before Yagobi.exe, see AppLast)
+                    Set("loader", StepState.Active);
+                    RunScript(Path.Combine(package, edition));
+                    if (Cancelled) throw new OperationCanceledException();
+                    wasOpen = CopyApp(staging);
+                }
+                else
+                {
+                    // 2. Yagobi.exe (fine while FM27 runs: only the game's own mod files are locked then)
+                    wasOpen = CopyApp(staging);
+                    if (Cancelled) throw new OperationCanceledException();
 
-                // 3–6. the mod, through install.ps1
-                Set("loader", StepState.Active);
-                RunScript(Path.Combine(package, edition));
-                if (Cancelled) throw new OperationCanceledException();
+                    // 3–6. the mod, through install.ps1
+                    Set("loader", StepState.Active);
+                    RunScript(Path.Combine(package, edition));
+                    if (Cancelled) throw new OperationCanceledException();
+                }
 
                 // 7. shortcuts, Apps & Features, history
                 Set("finish", StepState.Active);
@@ -171,6 +184,18 @@ namespace YagobiManager.Engine
             {
                 lock (_gate) { try { _log?.Dispose(); } catch (Exception) { } _log = null; }
             }
+        }
+
+        /// <summary>Step 2: Yagobi.exe's files into Programs\Yagobi (the open window is closed first); true when one was open.</summary>
+        private bool CopyApp(string staging)
+        {
+            Set("app", StepState.Active);
+            bool wasOpen = Shell.CloseApp(Shell.AppFolder);
+            CopyTree(Path.Combine(staging, "app"), Shell.AppFolder);
+            File.WriteAllText(Path.Combine(Shell.AppFolder, "Yagobi.ini"), "Port=" + Game.LivePort(_o.GameDir), Encoding.ASCII);
+            Shell.TryDeleteFolder(staging);
+            Set("app", StepState.Done, wasOpen ? "열려 있던 창은 설치 뒤 다시 열어요" : @"AppData\Local\Programs\Yagobi");
+            return wasOpen;
         }
 
         private void RunScript(string editionFolder)

@@ -19,6 +19,9 @@ namespace Yagobi
         public string ZipUrl;
         public string Error;
         public bool Newer;
+        // auto-update-v1: the release's setup program (Yagobi-Setup-vX.exe), which can update everything without a window
+        public string SetupUrl, SetupName, SetupSha256;
+        public long SetupSize;
         public bool TestBuild;   // test-build-v1: a PC test kit carries test-build.txt next to the mod DLL → no update notices
 
         public string EditionKo { get { return Edition == "AI" ? "AI판" : "기본판"; } }
@@ -125,6 +128,7 @@ namespace Yagobi
                 }
                 if (best == null) { info.Error = "noasset"; return info; }
                 info.Latest = best.ToString();
+                ReadSetup(json, info);
                 info.ZipUrl = url;
                 Version current;
                 info.Newer = installed == null || !Version.TryParse(installed, out current) || best > Three(current);
@@ -136,6 +140,41 @@ namespace Yagobi
                 info.Error = "net:" + e.Message;
             }
             return info;
+        }
+
+        private static readonly Regex SetupAsset = new Regex(@"""name""\s*:\s*""(Yagobi-Setup-v(\d+(?:\.\d+){1,3})\.exe)""", RegexOptions.IgnoreCase);
+
+        /// <summary>auto-update-v1: the newest Yagobi-Setup-vX.exe of the answer, with its size and SHA-256 when GitHub gives one.
+        /// Each asset lists name … size … digest … browser_download_url in that order; the url must end with the same name.</summary>
+        internal static void ReadSetup(string json, UpdateInfo info)
+        {
+            try
+            {
+                Version best = null;
+                foreach (Match m in SetupAsset.Matches(json ?? ""))
+                {
+                    Version v;
+                    if (!Version.TryParse(m.Groups[2].Value, out v)) continue;
+                    v = Three(v);
+                    if (best != null && v <= best) continue;
+                    int end = json.IndexOf("\"browser_download_url\"", m.Index, StringComparison.Ordinal);
+                    if (end < 0) continue;
+                    var url = Regex.Match(json.Substring(end, Math.Min(600, json.Length - end)), @"""browser_download_url""\s*:\s*""(https://[^""]+)""");
+                    if (!url.Success || !url.Groups[1].Value.EndsWith("/" + m.Groups[1].Value, StringComparison.OrdinalIgnoreCase)) continue;
+                    string span = json.Substring(m.Index, end - m.Index);
+                    var size = Regex.Match(span, @"""size""\s*:\s*(\d+)");
+                    var digest = Regex.Match(span, @"""digest""\s*:\s*""sha256:([0-9a-fA-F]{64})""");
+                    best = v;
+                    info.SetupName = m.Groups[1].Value;
+                    info.SetupUrl = url.Groups[1].Value;
+                    info.SetupSize = size.Success ? long.Parse(size.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+                    info.SetupSha256 = digest.Success ? digest.Groups[1].Value.ToLowerInvariant() : null;
+                }
+                // Only a setup at least as new as the edition offered (the basic edition was once numbered lower).
+                Version want;
+                if (best != null && info.Latest != null && Version.TryParse(info.Latest, out want) && best < Three(want)) { info.SetupUrl = null; info.SetupName = null; }
+            }
+            catch (Exception) { info.SetupUrl = null; }
         }
 
         /// <summary>
