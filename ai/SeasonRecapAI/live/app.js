@@ -16223,7 +16223,7 @@
     if (S && S.osh != null && S.sh != null && ((S.osh >= 2 * S.sh && S.osh - S.sh >= 4) || (S.osot != null && S.sot != null && S.osot - S.sot >= 3))) return ['bad', '동점이지만 슈팅에서 밀려요 (슈팅 ' + S.sh + ' : ' + S.osh + (S.sot != null && S.osot != null ? ', 유효 ' + S.sot + ' : ' + S.osot : '') + ')', htXgLead(ux, tx) + '슈팅을 너무 많이 줘요. ' + (htDeep() || '수비 라인을 한 칸 내리고 압박 기준선을 낮춰서 박스 앞 공간부터 막아요.') + ' 60분에도 그대로면 수비형 미드필더를 한 명 더 넣어요.'];
     if (ux == null || tx == null) return ['even', '동점', '비슷한 흐름이에요. 60분까지 보고, 그때도 기회가 없으면 공격 쪽 교체로 변화를 줘요.'];
     if (ux > tx + 0.3) return ['ok', '동점이지만 내용은 우리', '내용은 우리가 좋아요. 바꾸지 말고 마무리에만 집중해요.'];
-    if (tx > ux + 0.3) return ['bad', '동점이지만 밀려요 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '지금 흐름으로는 골이 안 나와요. 60분 전에 공격 쪽 교체나 마음가짐 한 단계로 변화를 줘 봐요.'];
+    if (tx > ux + 0.3) return ['bad', '동점이지만 밀려요 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '지금 흐름으로는 골이 안 나와요. 60분 전에 공격 쪽 교체나 플레이 성향 한 단계로 변화를 줘 봐요.'];
     return ['even', '비슷한 흐름 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '비슷한 흐름이에요. 60분까지 보고, 그때도 기회가 없으면 공격 쪽 교체로 변화를 줘요.'];
   }
   function coachBox(text, when, chips, cls) {
@@ -16266,7 +16266,7 @@
       : diff === 0 ? '후반 계획: ' + htDraw(ux, tx, { sh: g('TotalShots', 1), osh: g('TotalShots', 0), sot: g('ShotsOnTarget', 1), osot: g('ShotsOnTarget', 0) })[2]
       : diff <= -3 ? '후반 계획: ' + (-diff) + '골 차는 뒤집기 어려워요. 한 골부터 따라가되, 지친 주전은 60분쯤 쉬게 해서 다음 경기를 지켜요.'   // qa522-v1
       : diff === -2 ? '후반 계획: 2골 차예요. 60분 전에 공격 카드를 쓰되, 첫 골이 나오기 전까진 뒷공간을 조심해요. 한 골이면 경기가 달라져요.'
-      : (ux != null && tx != null && ux >= tx ? '후반 계획: 지고 있지만 기회는 우리가 더 많았어요. 그대로 밀어붙이면 돼요.' : '후반 계획: 마음가짐를 한 단계 올리고, 60분 전에 공격 카드를 써야 해요.');
+      : (ux != null && tx != null && ux >= tx ? '후반 계획: 지고 있지만 기회는 우리가 더 많았어요. 그대로 밀어붙이면 돼요.' : '후반 계획: 플레이 성향을 한 단계 올리고, 60분 전에 공격 카드를 써야 해요.');
     // ht-voice-v1 (ideas8 #7 · 툴루즈 친선 HT: 비서 '후반도 이대로' / 전술 체크 '밀려요, 라인 내려'): one voice at half-time. When the
     // 하프타임 전술 체크 is loaded, its first line IS the 비서's plan, and a 'bad' first line takes the cheerful headline away.
     try { var HP = window.YG.htPlan ? window.YG.htPlan(d, m, mh) : null; if (HP && HP.tac) { plan = '후반 계획: ' + HP.tac.p; if (HP.tac.c === 'bad' && us >= ts) out[0] = '전반 ' + us + '-' + ts + ', 점수보다 내용이 밀렸어요.'; } } catch (e) { }
@@ -16418,13 +16418,13 @@
     if (redUs > redThem) add('red-us', 86, 'bad', '수적 열세', '한 명이 부족해요. 수비 라인을 내리고 폭을 좁힌 뒤 역습을 노리는 게 안전해요.' + (redMan ? ' ' + iga(redMan) + ' 빠진 자리(' + ({ G: 'GK', D: '수비', DM: '수비형 MF', M: 'MF', A: '측면·공격형', F: '공격수' }[gOf(redMan)] || '그 자리') + ')를 메워야 해요.' : '') + (rf ? rf.t : ''), '수적 열세. 내리고 역습.' + (rf ? rf.s : ''), ['퇴장 ' + redUs]);
     else if (redThem > redUs) add('red-them', 76, 'good', '수적 우세', '상대가 한 명 적어요. 폭을 넓게 벌리고 템포를 올려서 지치게 만들죠.', '수적 우세. 넓게, 빠르게.', ['상대 퇴장 ' + redThem]);
     if (diff === 1 && min >= 75) { var sl1 = subLine(['A', 'F'], ['DM', 'D', 'M'], '지금');   // late-sub-v1: who, and the line/time-wasting in FM words
-      add('protect', sl1 ? 88 : 78, 'good', '리드 지키기', '한 골 차로 ' + min + '분이에요. 마음가짐을 한 단계 내리고(신중하게), 수비 라인을 한 칸 낮추고, 시간 끌기를 켜서 지키는 쪽을 추천해요.' + (sl1 ? sl1.t : ''), '한 골 차. 내리고 시간 끌기.' + (sl1 ? sl1.s : ''), (tx != null ? ['상대 xG ' + num(tx, 2)] : []).concat(osot != null ? ['상대 유효 ' + osot] : [])); }
+      add('protect', sl1 ? 88 : 78, 'good', '리드 지키기', '한 골 차로 ' + min + '분이에요. 플레이 성향을 한 단계 내리고(신중하게), 수비 라인을 한 칸 낮추고, 시간 끌기를 켜서 지키는 쪽을 추천해요.' + (sl1 ? sl1.t : ''), '한 골 차. 내리고 시간 끌기.' + (sl1 ? sl1.s : ''), (tx != null ? ['상대 xG ' + num(tx, 2)] : []).concat(osot != null ? ['상대 유효 ' + osot] : [])); }
     else if (diff >= 2 && min >= 78) add('calm', 34, 'good', '마무리', '승부는 거의 났어요. 템포를 낮춰서 체력과 부상 위험을 줄이죠.', '템포 낮추기.', []);
     if (diff < 0 && (min >= 72 || (diff <= -2 && min >= 62))) { var sl2 = subLine(['DM', 'D'], ['F', 'A'], '지금 바로 (FM에서 Space로 잠깐 멈추고 바꾸면 놓치지 않아요)');   // late-sub-v2 (21~30: 75' was too late to follow)
-      add('chase2', sl2 ? 88 : 82, 'bad', '총공세', '시간이 얼마 없어요. 마음가짐를 "극단적 공격형"으로 올리고, 수비 라인을 한 칸 올리고, 크로스를 더 자주 넣게 하고, 수비수 한 명을 공격수로 바꾸는 승부수를 추천해요.' + (sl2 ? sl2.t : ''), '총공세. 공격수 투입.' + (sl2 ? sl2.s : ''), [min + "'", us + '-' + ts]); }
+      add('chase2', sl2 ? 88 : 82, 'bad', '총공세', '시간이 얼마 없어요. 플레이 성향을 "극단적 공격형"으로 올리고, 수비 라인을 한 칸 올리고, 크로스를 더 자주 넣게 하고, 수비수 한 명을 공격수로 바꾸는 승부수를 추천해요.' + (sl2 ? sl2.t : ''), '총공세. 공격수 투입.' + (sl2 ? sl2.s : ''), [min + "'", us + '-' + ts]); }
     else if (diff < 0 && min >= 55) { var sl3 = min >= 60 ? subLine(['M', 'DM', 'A'], ['A', 'F'], '지금 (70분 전에)') : null;
-      add('chase', 60, 'bad', '추격', '지고 있는 채로 ' + min + '분이에요. 마음가짐를 한 단계 올리고 풀백을 더 올려 보세요.' + (sl3 ? sl3.t : ''), '마음가짐 한 단계 위로.' + (sl3 ? sl3.s : ''), [us + '-' + ts]); }
-    else if (diff === 0 && min >= 72 && ux != null && tx != null && ux - tx >= 0.5) add('push', 50, 'good', '밀어붙이기', '기회는 우리가 더 좋아요(xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + '). 마음가짐를 올려 승점 3점을 노려 볼 만해요.', '밀어붙일 때.', ['xG ' + num(ux, 2) + ' : ' + num(tx, 2)]);
+      add('chase', 60, 'bad', '추격', '지고 있는 채로 ' + min + '분이에요. 플레이 성향을 한 단계 올리고 풀백을 더 올려 보세요.' + (sl3 ? sl3.t : ''), '플레이 성향 한 단계 위로.' + (sl3 ? sl3.s : ''), [us + '-' + ts]); }
+    else if (diff === 0 && min >= 72 && ux != null && tx != null && ux - tx >= 0.5) add('push', 50, 'good', '밀어붙이기', '기회는 우리가 더 좋아요(xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + '). 플레이 성향을 올려 승점 3점을 노려 볼 만해요.', '밀어붙일 때.', ['xG ' + num(ux, 2) + ' : ' + num(tx, 2)]);
     // ── how we attack ──
     var lng = g('LongShots', 1), blk = g('ShotsBlockedDefending', 0), fired = false;
     if (sh >= 6 && lng != null && lng / sh >= 0.5) { fired = true; add('long', 55, 'bad', '중거리만 때림', '슈팅 ' + sh + '개 중 ' + lng + '개가 중거리예요. "박스 안까지 공 운반"을 켜고 슈팅을 아끼게 해 주세요.', '중거리 ' + lng + '/' + sh + '. 박스 안으로.', ['중거리 ' + lng + '/' + sh]); }
@@ -16645,7 +16645,7 @@
       if (lev) P.push('동점 허용, ' + sc + '. 다시 처음부터라고 생각해요.', sc + '. 리드를 놓쳤지만 아직 시간 있어요.', '따라잡혔어요, ' + sc + '. 집중력이 잠깐 흐트러졌어요.');
       if (behind && us === 0 && ts === 1) P.push('선제골을 내줬어요. 0-1. 서두르지 말고 우리 축구 해요.', '먼저 맞았어요. 0-1, 이제 우리가 나갈 차례예요.', min + '분 0-1. 한 골은 금방 따라가요.');
       if (behind && ts - us >= 2) P.push(sc + '. 힘든 상황이지만 한 골이면 분위기가 바뀌어요.', sc + '. 지금은 다음 실점부터 막는 게 먼저예요.', '두 골 차예요, ' + sc + '. 전술 한 번 바꿔 보죠.');
-      if (behind && min >= 55 && min < 85) P.push(sc + ', 남은 시간 ' + (90 - min) + '분이에요. 마음가짐을 한 단계 올리고 공격수 교체를 생각해 봐요.', min + '분 ' + sc + '. 지키는 축구는 끝났어요. 한 단계 공격적으로 가요.', sc + '. 아직 ' + (90 - min) + '분 남았어요. 측면부터 숫자를 늘려 밀어붙여요.');
+      if (behind && min >= 55 && min < 85) P.push(sc + ', 남은 시간 ' + (90 - min) + '분이에요. 플레이 성향을 한 단계 올리고 공격수 교체를 생각해 봐요.', min + '분 ' + sc + '. 지키는 축구는 끝났어요. 플레이 성향을 한 단계 올려요.', sc + '. 아직 ' + (90 - min) + '분 남았어요. 측면부터 숫자를 늘려 밀어붙여요.');
       if (min >= 85) P.push('막판 실점… ' + sc + '. 마지막까지 집중해야 했어요.', min + '분 실점, ' + sc + '. 이건 정말 아프네요.');
       if (min <= 10) P.push('일찍 맞았어요, ' + sc + '. 시간은 충분해요.', '경기 초반 실점. ' + sc + '. 지금부터가 진짜예요.');
       P.push(min + '분 실점, ' + sc + '. 라인 간격부터 다시 맞춰요.', sc + '. 한 번의 실수예요. 고개 들어요.', '실점했어요, ' + sc + '. 5분만 차분하게 가죠.', sc + '. 세컨드 볼을 다 뺏기고 있어요.', '아쉬워요, ' + sc + '. 다음 공격에서 바로 갚아 줘요.', sc + '. 수비 뒤 공간을 계속 노리고 있어요.', '괜찮아요, ' + sc + '. 경기는 아직 안 끝났어요.');
@@ -16815,7 +16815,7 @@
     if (ev.k === 'varus' || ev.k === 'varthem') { x.us = us; x.ts = ts; }
     if (!ev.text) { try { ev.text = coachEventLine(d, m, mh, ev.k, x); } catch (e) { ev.text = ''; } if (!ev.text) ev.text = coachLine(ev.k, x, ev.k === 'press' ? (cur.pressN = (cur.pressN || 0) + 1) + ccSeed(id) : min + us * 3 + ts); }
     // lose-press-v1 (버밍엄 21~30: 0-2인데 '조금만 버티자'): while behind, a pressure line says what to do instead of 'hold on'
-    if (ev.k === 'press' && us < ts) ev.text = coachVoice(ts - us >= 2 ? (min < 70 ? '두 골 차인데 상대가 계속 몰아쳐요. 세 번째 골부터 막아요. 간격을 좁히고, 70분 전에 공격 교체로 승부를 걸어요.' : '두 골 차, ' + min + '분이에요. 지키는 것보다 공격 교체와 마음가짐 한 단계 위로가 먼저예요.') : (min < 65 ? '한 골 지는데 상대 흐름이에요. 동점골 기회는 역습에서 와요. 수비 간격부터 좁히고, 65분쯤 공격 교체를 준비해요.' : '한 골 지는데 ' + min + '분이에요. 버티기만 하면 이대로 끝나요. 마음가짐를 한 단계 올리고 공격수를 넣어요.'));
+    if (ev.k === 'press' && us < ts) ev.text = coachVoice(ts - us >= 2 ? (min < 70 ? '두 골 차인데 상대가 계속 몰아쳐요. 세 번째 골부터 막아요. 간격을 좁히고, 70분 전에 공격 교체로 승부를 걸어요.' : '두 골 차, ' + min + '분이에요. 지키는 것보다 공격 교체와 플레이 성향 한 단계 위로가 먼저예요.') : (min < 65 ? '한 골 지는데 상대 흐름이에요. 동점골 기회는 역습에서 와요. 수비 간격부터 좁히고, 65분쯤 공격 교체를 준비해요.' : '한 골 지는데 ' + min + '분이에요. 버티기만 하면 이대로 끝나요. 플레이 성향을 한 단계 올리고 공격수를 넣어요.'));
     try { if (window.YG.chatLive && ev.text) { var rc = YG.chatLive.coRecall(ev, cur, min); if (rc) ev.text += ' ' + coachVoice(rc); } } catch (e) { }   // chatlive-v1
     if (!ev.when) ev.when = min + "'";
     if (cur.log.some(function (l) { return l.text === ev.text; })) return null;   // never the same line twice in a match
@@ -16846,7 +16846,7 @@
   var FM_PATH = [[/밀착\s*마크|대인\s*마크|상대\s*지시|(마크|압박)[^.]{0,12}(붙|걸)/, '', '상대 지시 › 해당 선수'], [/크로스\s*(를\s*)?막|크로스\s*차단/, '공 미소유 시', '크로스 플레이'], [/오프사이드|라인\s*행동/, '공 미소유 시', '수비 라인 행동'], [/트랩/, '공 미소유 시', '압박 트랩'], [/태클/, '공 미소유 시', '태클'], [/수비\s*라인|라인\s*(을\s*)?(올|내|높|낮)/, '공 미소유 시', '수비 라인'], [/압박\s*(시작|라인|기준)|블록/, '공 미소유 시', '압박 기준선'],
     [/역압박|카운터\s*프레스|재압박|수비\s*전환|재정비/, '공 미소유 시', '수비 전환'], [/역습|공격\s*전환/, '공 소유 시', '공격 전환'], [/골킥/, '공 소유 시', '골킥'], [/골키퍼|배급/, '공 소유 시', '골키퍼 배급'], [/압박/, '공 미소유 시', '압박 실행'],
     [/크로스/, '공 소유 시', '크로스 스타일'], [/빌드업/, '공 소유 시', '빌드업 전술'], [/패스/, '공 소유 시', '패스 방식'], [/템포/, '공 소유 시', '템포'], [/공격\s*폭|폭을|넓게|좁게/, '공 소유 시', '공격 폭'], [/드리블/, '공 소유 시', '드리블'], [/중거리/, '공 소유 시', '중거리 슛'], [/침착/, '공 소유 시', '침착성'], [/창조|자유롭게/, '공 소유 시', '창조성'], [/시간\s*(을\s*)?끌|시간\s*보내/, '공 소유 시', '시간 보내기'], [/침투|뒷공간|롱볼|전진/, '공 소유 시', '전진'],
-    [/마인드|공격적으로|수비적으로|잠그/, '', '마인드']];
+    [/마인드|마음가짐|플레이\s*성향|공격적으로|수비적으로|잠그/, '', '플레이 성향']];
   function fmPath(txt) { try { var t = String(txt || '').replace(/<[^>]+>/g, ''); if (!/(바꿔|바꾸|해\s*봐|해\s*줘|올려|내려|켜|꺼|넣어|하자|로\s*가|가자|주문|지시|추천)/.test(t)) return ''; for (var i = 0; i < FM_PATH.length; i++) if (FM_PATH[i][0].test(t)) return 'FM: 전술 › ' + (FM_PATH[i][1] ? '팀 지침 › ' + FM_PATH[i][1] + ' › ' : '') + FM_PATH[i][2]; } catch (e) { } return ''; }
   try { document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('co-more')) state.coMore = t.open; }, true); } catch (e) { }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-codone]'); if (!b) return; var id = b.getAttribute('data-comid'), k = b.getAttribute('data-codone'); if (!state.coDone || state.coDone.id !== id) state.coDone = { id: id, k: {} }; state.coDone.k[k] = 1; var li = b.closest('li');
