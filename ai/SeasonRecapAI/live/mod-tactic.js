@@ -652,6 +652,14 @@
       }); });
       ids.forEach(function (id) { M[id][k] = [Math.round(M[id][k][0] * 10) / 10, Math.round(M[id][k][1] * 10) / 10]; });
     });
+    // tl-flat-v1 (PC check 12-06: covering CB drawn nearly on the GK, back four read 3+1): without the ball the back line holds one
+    // height (role step-up/drop is small in FM), kept clear of the keeper; anyone squeezed under it is lifted to sit in front
+    var LN = SL.filter(function (s) { var r = t.roles[s.id]; return s.row === 'D' || (s.k === 'DM' && r.oop === 'n_ddm'); }).map(function (s) { return s.id; });
+    if (LN.length >= 3) {
+      var gy = M.GK_C ? M.GK_C.o[1] : 90, ys = LN.map(function (id) { return M[id].o[1]; }).sort(function (a, b) { return a - b; }), ly = Math.min(ys[ys.length >> 1], gy - 11);
+      LN.forEach(function (id) { M[id].o = [M[id].o[0], ly]; });
+      Object.keys(M).forEach(function (id) { if (id === 'GK_C' || LN.indexOf(id) >= 0) return; if (M[id].o[1] > ly - 9) M[id].o = [M[id].o[0], ly - 9]; });
+    }
     return M;
   }
   // The shape the players make: outfield men grouped into lines by height (e.g. 3-2-5 with the ball).
@@ -1444,20 +1452,27 @@
 
   // ③ 상위 전술 따라: instruction usage among the top-50 tested FM27 tactics (FMAX 연구소 27.1.1, aggregated), and the 4-back group's
   // average with vs without each one; the role map; "우리 선수에 맞춰 조절" tones down what our players can't carry
-  var FX_ROWS = [['팀', '사고방식', '공격형', 98, '+8.8', function (t) { return /공격/.test(t.mind || ''); }, ['혼합', '사고방식', '공격적']],
-    ['공 있을 때', '템포', '아주 빠르게', 100, null, function (t, ti) { return tiHas(ti, 'ip', '템포', /아주 빠르/); }, ['팀 지침 › 공 소유 시', '템포', '더욱 높게']],
-    ['공 있을 때', '패스', '더 직선적으로', 84, '+8.2', function (t, ti) { return tiHas(ti, 'ip', '패스 방식', /직선/); }, ['팀 지침 › 공 소유 시', '패스 방식', '더 직선적으로']],
-    ['공 있을 때', '공격 폭', '아주 좁게', 96, '+6.4', function (t, ti) { return tiHas(ti, 'ip', '공격 폭', /좁게/); }, ['팀 지침 › 공 소유 시', '공격 폭', '아주 좁게']],
-    ['공 있을 때', '드리블', '장려', 100, '+9.4', function (t, ti) { return tiHas(ti, 'ip', null, /장려/); }, ['팀 지침 › 공 소유 시', '드리블', '장려']],
-    ['전환', '공 뺏겼을 때', '재정비', 100, '+7.0', function (t, ti) { return tiHas(ti, 'tr', '공 뺏겼을 때', /재정비/); }, ['팀 지침 › 공 미소유 시', '수비 전환', '재정비']],
-    ['전환', '공 뺏었을 때', '진형 유지', 100, '+7.8', function (t, ti) { return tiHas(ti, 'tr', '공 뺏었을 때', /진형 유지/); }, ['팀 지침 › 공 소유 시', '공격 전환', '진형 유지']],
-    ['공 없을 때', '압박 시작선', '높게', 100, null, function (t, ti) { return tiHas(ti, 'oop', '압박 시작선', /높/) || tiHas(ti, 'oop', '수비 형태', /높은 압박/); }, ['팀 지침 › 공 미소유 시', '압박 기준선', '강한 압박']],
-    ['공 없을 때', '압박 강도', '훨씬 더 자주', 96, null, function (t, ti) { return tiHas(ti, 'oop', '압박 강도', /훨씬/); }, ['팀 지침 › 공 미소유 시', '압박 실행', '훨씬 더 자주']],
-    ['공 없을 때', '수비 라인', '낮게', 90, '+8.1', function (t, ti) { return tiHas(ti, 'oop', '수비 라인', /낮/); }, ['팀 지침 › 공 미소유 시', '수비 라인', '낮게']],
-    ['공 없을 때', '크로스', '크로스 허용', 100, '+8.9', function (t, ti) { return tiHas(ti, 'oop', '크로스 막기', /허용/); }, ['팀 지침 › 공 미소유 시', '크로스 플레이', '크로스 허용']],
-    ['공 없을 때', '수비할 때', '5백 (DM이 내려감)', 77, '+7.0', function (t) { return isBack5(t); }, ['공 미소유 시', 'DM 역할', '내려오는 수비형 미드 (5백)']]];
+  var FX_ROWS = [['팀', '사고방식', '공격형', 98, '+8.8', function (t) { return /공격/.test(t.mind || ''); }, ['혼합', '사고방식', '공격적'], [1, 1, 0, -1]],
+    ['공 있을 때', '템포', '아주 빠르게', 100, null, function (t, ti) { return tiHas(ti, 'ip', '템포', /아주 빠르/); }, ['팀 지침 › 공 소유 시', '템포', '더욱 높게'], [1, 1, 0, 1]],
+    ['공 있을 때', '패스', '더 직선적으로', 84, '+8.2', function (t, ti) { return tiHas(ti, 'ip', '패스 방식', /직선/); }, ['팀 지침 › 공 소유 시', '패스 방식', '더 직선적으로'], [1, 1, 0, -1]],
+    ['공 있을 때', '공격 폭', '아주 좁게', 96, '+6.4', function (t, ti) { return tiHas(ti, 'ip', '공격 폭', /좁게/); }, ['팀 지침 › 공 소유 시', '공격 폭', '아주 좁게'], [1, 1, 0, -1]],
+    ['공 있을 때', '드리블', '장려', 100, '+9.4', function (t, ti) { return tiHas(ti, 'ip', null, /장려/); }, ['팀 지침 › 공 소유 시', '드리블', '장려'], [1, 0, 0, 0]],
+    ['공 있을 때', '중거리 슛', '줄이기', 100, null, function (t, ti) { return tiHas(ti, 'ip', '중거리 슛', /줄/); }, ['팀 지침 › 공 소유 시', '중거리 슛', '줄이기'], [1, 1, 0, 0]],
+    ['전환', '공 뺏겼을 때', '재정비', 100, '+7.0', function (t, ti) { return tiHas(ti, 'tr', '공 뺏겼을 때', /재정비/); }, ['팀 지침 › 공 미소유 시', '수비 전환', '재정비'], [1, -1, -1, -1]],
+    ['전환', '공 뺏었을 때', '진형 유지', 100, '+7.8', function (t, ti) { return tiHas(ti, 'tr', '공 뺏었을 때', /진형 유지/); }, ['팀 지침 › 공 소유 시', '공격 전환', '진형 유지'], [1, -1, 0, -1]],
+    ['공 없을 때', '압박 시작선', '높게', 100, null, function (t, ti) { return tiHas(ti, 'oop', '압박 시작선', /높/) || tiHas(ti, 'oop', '수비 형태', /높은 압박/); }, ['팀 지침 › 공 미소유 시', '압박 기준선', '강한 압박'], [1, 1, 0, 1]],
+    ['공 없을 때', '압박 강도', '훨씬 더 자주', 96, null, function (t, ti) { return tiHas(ti, 'oop', '압박 강도', /훨씬/); }, ['팀 지침 › 공 미소유 시', '압박 실행', '훨씬 더 자주'], [1, 1, -1, 1]],
+    ['공 없을 때', '태클', '적극적으로', 18, null, function (t, ti) { return tiHas(ti, 'oop', '태클', /적극/); }, ['팀 지침 › 공 미소유 시', '태클', '적극적으로'], [0, 1, 1, 0]],
+    ['공 없을 때', '수비 라인', '낮게', 90, '+8.1', function (t, ti) { return tiHas(ti, 'oop', '수비 라인', /낮/); }, ['팀 지침 › 공 미소유 시', '수비 라인', '낮게'], [1, 1, 0, 0]],
+    ['공 없을 때', '크로스', '크로스 허용', 100, '+8.9', function (t, ti) { return tiHas(ti, 'oop', '크로스 막기', /허용/); }, ['팀 지침 › 공 미소유 시', '크로스 플레이', '크로스 허용'], [1, 0, -1, 0]],
+    ['공 없을 때', '수비할 때', '5백 (DM이 내려감)', 77, '+7.0', function (t) { return isBack5(t); }, ['공 미소유 시', 'DM 역할', '내려오는 수비형 미드 (5백)'], [1, 1, 1, 0]]];
   // FX_SRC: where the trend numbers come from; swap here if the source set changes (FMAX + other public tests, jacob 12-06).
-  var FX_SRC = 'FMAX 연구소 공개 결과 (FM27 27.1.1, 상위 50개 사용 비율 · 효과는 4백 전술 평균 차이)';
+  var FX_SRC = '인터넷에 공개된 FM27 (27.1.1) 테스트 결과와 팁을 우리 말로 정리 · 전술 파일이나 이름은 쓰지 않아요';
+  // the 4 kinds of place we learned from (r[7] = 1 추천 · 0 자료 없음/중립 · -1 반대); keep each kind generic so any one site can drop out
+  var FX_FROM = [['상위 테스트 전술', 'FMAX 연구소 756개 중 상위 50개 (전술마다 수천 경기)'], ['테스트 사이트', 'FM-Arena · metaFM 순위와 플레이북'], ['지침 실험', 'fmscout · Ingenuity Fantasy 등 한 지침만 바꿔 본 실험'], ['커뮤니티 팁', '공개 가이드 · 저장 전술 통계 (FootballGPT 등) · 유저 팁']];
+  function fxDots(r) { var a = r[7] || [], yes = a.filter(function (v) { return v > 0; }).length, no = a.filter(function (v) { return v < 0; }).length;
+    var tip = FX_FROM.map(function (f, i) { var v = a[i] || 0; return (v > 0 ? '👍 ' : v < 0 ? '👎 ' : '· ') + f[0] + (v > 0 ? ' 추천' : v < 0 ? ' 반대' : ' 자료 없음') + (i === 0 && r[3] != null && v > 0 ? ' (' + r[3] + '%가 씀)' : ''); }).join('\n');
+    return '<td class="t3-src" title="' + esc(tip) + '"><i>' + a.map(function (v) { return '<u class="' + (v > 0 ? 'y' : v < 0 ? 'n' : '') + '"></u>'; }).join('') + '</i><b>' + yes + '/' + FX_FROM.length + '</b>' + (no ? '<em>갈림</em>' : '') + '</td>'; }
   var FX_ROLE = { GK: ['BGK', 85], CB: ['BCB', 97], FB: ['윙백형', 71], WB: ['윙백형', 71], DM: ['DM → CB', 77], CM: ['채널 미드', 43], W: ['IF', 30], WM: ['IF', 30], AM: ['SS', null], ST: ['CF', 80] };
   function fxForm(s) { return FORMS[S.fxF] ? S.fxF : s.cur.fx ? s.cur.form : /^4/.test(s.cur.form) ? s.cur.form : '4-3-3'; }
   function fxBuild(d, form, adj) {
@@ -1479,17 +1494,17 @@
   function way3Html(d, s, ti) {
     var t = s.cur, form = fxForm(s), adj = S.fxAdj !== false, F = fxBuild(d, form, adj), g0 = '', n = 0;
     var rows = FX_ROWS.map(function (r, i) { var ok = !!r[5](t, ti); if (ok) n++; var h = r[0] !== g0 ? '<tr class="t3-g"><th colspan="4">' + r[0] + '</th></tr>' : ''; g0 = r[0];
-      return h + '<tr><td><b>' + esc(r[1]) + '</b> ' + esc(r[2]) + '</td><td><i class="t3-use"><u style="width:' + r[3] + '%"></u></i><b>' + r[3] + '%</b></td><td class="t3-ef">' + (r[4] ? r[4] + '점' : '–') + '</td><td class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓' : '✗') + '</td></tr>'; }).join('');
+      return h + '<tr><td><b>' + esc(r[1]) + '</b> ' + esc(r[2]) + '</td>' + fxDots(r) + '<td class="t3-ef">' + (r[4] ? r[4] + '점' : '–') + '</td><td class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓' : '✗') + '</td></tr>'; }).join('');
     var miss = FX_ROWS.filter(function (r) { return !r[5](t, ti); });
     var nDM = 0, pit = '<div class="t3-rmap">' + slotsOf(form).map(function (sl) { var R = FX_ROLE[sl.k] || ['', null]; if (sl.k === 'DM' && nDM++) R = ['DM', 88]; return '<span style="left:' + sl.x + '%;top:' + sl.y + '%"><b>' + esc(R[0]) + '</b>' + (R[1] != null ? '<small>' + R[1] + '%</small>' : '') + '</span>'; }).join('') + '</div>';
     var on = t.fx && t.form === form && !!t.fx.adj === adj;
-    return '<div class="t3-w3"><div class="t3-box"><h5>상위 50개 전술이 많이 쓰는 지침 <small>지금 내 전술 ' + n + ' / ' + FX_ROWS.length + ' 맞음</small></h5><table class="t3-fxt"><thead><tr><th>지침</th><th>쓰는 비율</th><th title="4백 전술 중 이 지침을 쓴 쪽과 안 쓴 쪽의 평균 점수 차이">효과</th><th>지금</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    return '<div class="t3-w3"><div class="t3-box"><h5>여러 곳에서 통한 지침 <small>지금 내 전술 ' + n + ' / ' + FX_ROWS.length + ' 맞음</small></h5><table class="t3-fxt"><thead><tr><th>지침</th><th title="상위 테스트 전술 · 테스트 사이트 · 지침 실험 · 커뮤니티 팁, 네 곳 중 몇 곳이 추천했는지 (마우스를 올리면 어디인지)">추천한 곳</th><th title="4백 전술 중 이 지침을 쓴 쪽과 안 쓴 쪽의 평균 점수 차이">효과</th><th>지금</th></tr></thead><tbody>' + rows + '</tbody></table>'
       + (miss.length ? '<div class="t3-diff"><button type="button" class="ghost sm" data-tl3diff="1">📋 바뀐 줄만 옮기는 법 (' + miss.length + '줄)</button>' + (S.fxDiff ? '<ol>' + miss.map(function (r) { return '<li>' + esc(r[6][0]) + ' › <b>' + esc(r[6][1]) + '</b>: ' + esc(r[6][2]) + '</li>'; }).join('') + '</ol><p class="tl-hint">FM 전술 화면에서 이 줄만 손으로 바꾸면 돼요. 야고비는 FM을 바꾸지 않아요.</p>' : '') + '</div>' : '<p class="tl-ok2">✓ 많이 쓰는 지침을 모두 쓰고 있어요</p>') + '</div>'
-      + '<div class="t3-box"><h5>자리별로 많이 쓰는 역할 <small>상위 60개 4백 전술 · 공 있을 때</small><select data-tl3f="1">' + Object.keys(FORMS).map(function (f) { return '<option value="' + f + '"' + (f === form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></h5>' + pit
+      + '<div class="t3-box"><h5>자리별로 많이 쓰는 역할 <small>테스트 상위 4백 전술 · 공 있을 때</small><select data-tl3f="1">' + Object.keys(FORMS).map(function (f) { return '<option value="' + f + '"' + (f === form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></h5>' + pit
       + '<label class="t3-tog"><input type="checkbox" data-tl3adj="1"' + (adj ? ' checked' : '') + '> 우리 선수에 맞춰 조절</label>'
       + (adj ? (F.ch.length ? F.ch.map(function (c) { return '<p class="t3-fx"><span><b>' + esc(c.n) + '</b> <s>' + esc(c.from) + '</s> → <b>' + esc(c.to) + '</b></span><small>' + esc(c.why) + '</small></p>'; }).join('') : '<p class="tl-ok2">✓ 우리 선수로 그대로 따라 할 수 있어요</p>') : '<p class="tl-hint">상위 전술 그대로예요. 선수들이 못 버티는 줄도 그대로 들어가요.</p>')
       + '<div class="t3-acts"><span class="t3-fit">적합도 <b class="' + lv(F.E.team) + '">' + Math.round(F.E.team) + '</b></span><button type="button" class="' + (on ? 'ghost' : 'primary') + '" data-tl3fx="1"' + (on ? ' disabled' : '') + '>' + (on ? '✓ 지금 전술' : '이걸로 만들기') + '</button></div></div></div>'
-      + '<p class="t3-cav">자료: ' + FX_SRC + '. 점수만 보고 뽑은 순위라 이상한 모양은 빼고 원리만 가져왔어요. 효과는 보장이 아니라 평균이에요.</p>';
+      + '<p class="t3-cav">자료: ' + FX_SRC + '. 네 곳: ' + FX_FROM.map(function (f) { return f[0]; }).join(' · ') + '. <b>갈림</b> = 어딘가는 반대해요. 우리 선수에 맞춰 고르세요. 점수만 보고 뽑은 순위의 이상한 모양은 빼고 원리만 가져왔고, 효과는 보장이 아니라 평균이에요.</p>';
   }
   function wayPanel(d, s, ti) {
     var w = wayGet(), body = '';
@@ -1875,8 +1890,8 @@
       '.t3-map{width:100%;max-height:170px}.t3-map rect{fill:var(--panel);stroke:var(--line)}.t3-map line{stroke:var(--hair);stroke-dasharray:2 2}.t3-map text{font-size:5.6px;fill:var(--muted);font-weight:700}.t3-map .sq{fill:rgba(63,191,127,.18);stroke:#3fbf7f;stroke-dasharray:2 1.5}.t3-map .sqt{fill:#3fbf7f}.t3-map .me{fill:var(--acc)}.t3-map .met{fill:var(--ink);font-weight:800}',
       '.t3-mt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.t3-mt div{display:grid;grid-template-columns:auto minmax(30px,1fr) auto;gap:6px;align-items:center;font-size:11.5px}.t3-mt span{color:var(--muted);font-weight:700;white-space:nowrap}.t3-mt i{height:6px;border-radius:4px;background:var(--hair);overflow:hidden}.t3-mt u{display:block;height:100%;background:var(--muted)}.t3-mt u.hi{background:#3fbf7f}.t3-mt u.ok{background:#9bd35a}.t3-mt u.mid{background:#f0b23c}.t3-mt u.lo{background:#e5604f}.t3-mt b{font-size:12px;white-space:nowrap}.tl-left>.t3-mt{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 10px}',
       '.t3-side .t3-mt{grid-template-columns:1fr}.t3-fm{display:flex;gap:6px;align-items:center}.t3-fm small{font-size:11.5px;color:var(--muted);font-weight:700}.t3-fm select{flex:1;min-width:0}.t3-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}.t3-fit{font-size:12px;color:var(--muted);margin-right:auto}.t3-fit b{font-size:15px}',
-      '.t3-w3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:10px;align-items:start}.t3-fxt{width:100%;border-collapse:collapse;font-size:12.5px}.t3-fxt th{text-align:left;font-size:11px;color:var(--faint);font-weight:800;padding:3px 6px;border-bottom:1px solid var(--line)}.t3-fxt td{padding:3px 6px;border-bottom:1px solid var(--hair);white-space:nowrap}.t3-fxt td:first-child{white-space:normal}.t3-fxt tr.t3-g th{color:var(--acc);padding-top:6px;border-bottom:0}.t3-fxt td.ok{color:#3fbf7f;font-weight:900;text-align:center}.t3-fxt td.no{color:#e5604f;font-weight:900;text-align:center}.t3-ef{color:var(--muted);font-variant-numeric:tabular-nums}',
-      '.t3-use{display:inline-block;width:64px;height:6px;border-radius:4px;background:var(--hair);overflow:hidden;margin-right:6px;vertical-align:middle}.t3-use u{display:block;height:100%;background:var(--acc)}.t3-diff{display:grid;gap:4px}.t3-diff button{justify-self:start}.t3-diff ol{margin:0;padding-left:20px;font-size:12.5px;display:grid;gap:2px}',
+      '.t3-w3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:10px;align-items:start}.t3-fxt{width:100%;border-collapse:collapse;font-size:12.5px}.t3-fxt th{text-align:left;font-size:11px;color:var(--faint);font-weight:800;padding:3px 6px;border-bottom:1px solid var(--line)}.t3-fxt td{padding:3px 6px;border-bottom:1px solid var(--hair);white-space:nowrap}.t3-fxt td:first-child{white-space:normal}.t3-fxt tr.t3-g th{color:var(--acc);padding-top:6px;border-bottom:0}.t3-fxt td.ok{color:#3fbf7f;font-weight:900;text-align:center}.t3-fxt td.no{color:#e5604f;font-weight:900;text-align:center}.t3-src{white-space:nowrap}.t3-src i{display:inline-flex;gap:2px;vertical-align:middle;margin-right:5px}.t3-src u{display:block;width:7px;height:7px;border-radius:50%;background:var(--faint);opacity:.45;text-decoration:none}.t3-src u.y{background:#3fbf7f;opacity:1}.t3-src u.n{background:#e5604f;opacity:1}.t3-src b{font-variant-numeric:tabular-nums}.t3-src em{font-style:normal;font-size:10.5px;font-weight:800;color:#e0a33a;margin-left:5px}[data-theme="light"] .t3-src u.y{background:#15803d}[data-theme="light"] .t3-src u.n{background:#b91c1c}[data-theme="light"] .t3-src em{color:#a16207}.t3-ef{color:var(--muted);font-variant-numeric:tabular-nums}',
+      '.t3-diff{display:grid;gap:4px}.t3-diff button{justify-self:start}.t3-diff ol{margin:0;padding-left:20px;font-size:12.5px;display:grid;gap:2px}',
       '.t3-rmap{position:relative;aspect-ratio:100/72;border-radius:10px;background:repeating-linear-gradient(180deg,#17402c 0 12%,#1a4831 12% 24%);border:1px solid #24593f}.t3-rmap span{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;background:rgba(0,0,0,.55);color:#fff;border-radius:7px;padding:2px 6px;line-height:1.15;white-space:nowrap}.t3-rmap b{font-size:11.5px}.t3-rmap small{font-size:10.5px;color:#cfe9d8}',
       '.t3-tog{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700;cursor:pointer}.t3-cav{margin:0;font-size:11px;color:var(--faint)}',
       '.t3-cmp table{width:100%;border-collapse:collapse;font-size:12.5px}.t3-cmp th{text-align:left;font-size:11px;color:var(--faint);font-weight:800;padding:3px 6px;border-bottom:1px solid var(--line)}.t3-cmp td{padding:5px 6px;border-bottom:1px solid var(--hair);white-space:nowrap}.t3-cmp tbody tr{cursor:pointer}.t3-cmp tbody tr:hover{background:var(--soft)}.t3-cmp tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--acc);font-weight:800}.t3-cmp .t3-na{color:var(--faint);white-space:normal}',
