@@ -49,6 +49,7 @@
     var s = W + D + L; return [W / s, D / s, L / s];
   }
   var ep = function (x) { return 3 * x[0] + x[1]; };
+  function liveMin(m) { var tc = String(m && m.time || ''), c1 = tc.match(/^\s*(\d+):(\d+)/), x1 = tc.match(/(\d+)(?:\s*\+\s*(\d+))?/); return c1 ? Math.min(130, +c1[1] + 1) : x1 ? Math.min(130, +x1[1] + (x1[2] ? +x1[2] : 0)) : null; }
   // The match minute by minute: [{t, w:[W,D,L]}], from the read points when there are some, else from goals and red cards.
   function series(d, m, pts, mineHome, ev, goalsOnly) {
     var R = preRates(d, m, mineHome), out = [], reds = (ev || []).filter(function (e) { return e.k === 'red' && e.t != null; });
@@ -62,6 +63,9 @@
       return { R: R, s: out };
     }
     var goals = (ev || []).filter(function (e) { return e.k === 'goal' && e.t != null; }).sort(function (a, b) { return a.t - b.t; }), gu0 = 0, gt0 = 0, end = Math.max(90, goals.length ? goals[goals.length - 1].t : 0);
+    // wp-live-v1 (블랙번 7/17 친선: at 1' the chart had already drawn a goal-only curve to 90' and its key read the 90' values): live, the
+    // goal-only line stops at the clock
+    if (m && m.live && !m.done) { var lm = liveMin(m); end = lm != null ? Math.max(1, Math.min(end, lm)) : (goals.length ? goals[goals.length - 1].t : 1); }
     for (var t2 = 1; t2 <= end; t2++) { goals.forEach(function (g) { if (g.t === t2) { if (g.home === mineHome) gu0++; else gt0++; } }); var rr2 = redAt(t2); out.push({ t: t2, w: wpAt(R, t2, gu0, gt0, rr2[0], rr2[1], null, null), gu: gu0, gt: gt0 }); }
     return { R: R, s: out };
   }

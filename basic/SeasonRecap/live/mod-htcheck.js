@@ -38,22 +38,22 @@
     if (S && poss) {
       if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.' + (poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : ''), '팀 지침 › 공 소유 시 › 템포 · 패스 방식');
       else if (S[2] === 'counter' && poss.a > 58) add('warn', '역습형인데 점유 ' + Math.round(poss.a) + '%', '상대가 내려앉아 뒷공간이 없어요. 라인을 조금 올리거나 측면을 넓혀 보세요.', '팀 지침 › 공 소유 시 › 공격 폭 · 공 미소유 시 › 수비 라인');
-      else if (S[2] === 'block' && ch && ch.b >= 5) add('bad', '낮은 블록인데 상대 기회 ' + ch.b, '박스 앞이 열려요. 수비 라인과 압박 기준선을 한 칸 내려 보세요.', '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
+      else if (S[2] === 'block' && ch && ch.b >= 5) add('bad', '낮은 블록인데 상대 기회 ' + ch.b, '박스 앞이 열려요. ' + ((Y.htDeep && Y.htDeep(d)) || '수비 라인과 압박 기준선을 한 칸 내려 보세요.'), '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
     }
     if (xg && sh) {
-      if (xg.a + 0.5 <= xg.b) add('bad', 'xG ' + n1(xg.a, 2) + ' : ' + n1(xg.b, 2) + ' 밀려요', '기회의 질에서 지고 있어요. 수비 라인을 한 칸 내리고 압박 기준선도 한 칸 낮춰서 박스 앞 공간을 먼저 막아요.', '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 실행');
+      if (xg.a + 0.5 <= xg.b) add('bad', 'xG ' + n1(xg.a, 2) + ' : ' + n1(xg.b, 2) + ' 밀려요', '기회의 질에서 지고 있어요. ' + ((Y.htDeep && Y.htDeep(d)) || '수비 라인을 한 칸 내리고 압박 기준선도 한 칸 낮춰서 박스 앞 공간을 먼저 막아요.'), '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 실행');
       else if (sh.a >= 6 && xg.a / Math.max(sh.a, 1) < 0.08) add('warn', '슈팅 ' + sh.a + '개, 슈팅당 xG ' + (xg.a / sh.a).toFixed(2), '먼 거리 슈팅이 많아요. 박스 안으로 더 들어가게 침착하게 · 짧은 패스를 권해요.', '팀 지침 › 공 소유 시 › 중거리 슛 · 침착성');
       else if (gf === 0 && xg.a >= 1.0) add('ok', 'xG ' + n1(xg.a, 2) + '인데 무득점', '기회는 만들고 있어요. 전술은 그대로 두고 마무리만 기다려도 돼요.', '-');
     }
     // ht-shots-v1: shots against count, not only xG ('그대로' at 3 : 11 shots)
     // ht-lose-v1 (블랙번 버밍엄전 HT 0-2: '슈팅 3:6 → 수비 라인 내리기' with our xG 0.69 : 0.35, beside the 비서's '60분 전에 공격 카드'): behind
     // on the score with the better chances, the shots-against line does not ask for a deeper block
-    if (sh && ((sh.b >= 2 * sh.a && sh.b - sh.a >= 4) || (on && on.b - on.a >= 3)) && !tips.some(function (x) { return x.c === 'bad'; }) && !(gf < ga && xg && xg.a >= xg.b)) add('bad', '슈팅 ' + sh.a + ' : ' + sh.b + (on ? ' · 유효 ' + on.a + ' : ' + on.b : '') + ' 밀려요', (Y.htXgLead ? Y.htXgLead(xg ? xg.a : null, xg ? xg.b : null) : '') + '슈팅을 너무 많이 줘요. 수비 라인을 한 칸 내리고 압박 기준선을 낮춰 박스 앞부터 막아요.', '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
+    if (sh && ((sh.b >= 2 * sh.a && sh.b - sh.a >= 4) || (on && on.b - on.a >= 3)) && !tips.some(function (x) { return x.c === 'bad'; }) && !(gf < ga && xg && xg.a >= xg.b)) add('bad', '슈팅 ' + sh.a + ' : ' + sh.b + (on ? ' · 유효 ' + on.a + ' : ' + on.b : '') + ' 밀려요', (Y.htXgLead ? Y.htXgLead(xg ? xg.a : null, xg ? xg.b : null) : '') + '슈팅을 너무 많이 줘요. ' + ((Y.htDeep && Y.htDeep(d)) || '수비 라인을 한 칸 내리고 압박 기준선을 낮춰 박스 앞부터 막아요.'), '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
     if (on && sh && sh.a >= 5 && on.a <= 1) add('warn', '유효 슈팅 ' + on.a + ' / ' + sh.a, '골문으로 가는 슈팅이 거의 없어요. 먼 거리 슈팅을 줄이고 박스 안 기회를 기다리게 해 보세요.', '팀 지침 › 공 소유 시 › 중거리 슛 (줄이기) · 침착성');
     if (tk && tk.b - tk.a >= 6) add('warn', '태클 성공 ' + tk.a + ' : ' + tk.b, '상대가 더 많이 따내요. 중원 싸움을 한 번 보세요.', '팀 지침 › 공 미소유 시 › 태클 · 압박 실행');
     if (gf > ga && !tips.some(function (x) { return x.c === 'bad'; })) add('ok', gf + '-' + ga + ' 앞서는 중', '지금 흐름 유지. 시간을 쓰려면 후반 중반에 템포를 낮춰도 돼요.', '팀 지침 › 공 소유 시 › 템포 · 시간 보내기');
     // ht-dir-v1 (왓퍼드 HT: '수비 먼저' + '한 단계 공격적' 두 방향): when a defensive fix is already on the list, the losing line says the order
-    else if (gf < ga) { var defFirst = tips.some(function (x) { return x.c === 'bad' && /내리|낮춰|막아/.test(x.p); }); // ht-strong-v1 (블랙번 노리치 원정 HT 0-1, xG 0.60:0.46, 상대 3위: 공격형 → 극단적 공격형 뒤 후반 xG 0.24:1.79, 0-3): against a much
+    else if (gf < ga) { var defFirst = tips.some(function (x) { return x.c === 'bad' && /내리|낮춰|막아|지켜|좁히/.test(x.p); }); // ht-strong-v1 (블랙번 노리치 원정 HT 0-1, xG 0.60:0.46, 상대 3위: 공격형 → 극단적 공격형 뒤 후반 xG 0.24:1.79, 0-3): against a much
       // stronger side with level or better chances, the mentality stays and one attacking sub goes on first; a step up only after 70'
       var strong = false; try { var T9 = d.table || [], cn9 = function (x) { return Y.cleanName ? Y.cleanName(x) : String(x || ''); }, op9 = cn9(mineHome ? m.away : m.home), me9 = T9.filter(function (r) { return r.mine; })[0], or9 = T9.filter(function (r) { return cn9(r.team) === op9; })[0];
         strong = !!(me9 && or9 && ((+me9.pos || 0) - (+or9.pos || 0) >= 8 || (+or9.points || 0) - (+me9.points || 0) >= 15)); } catch (e9) { }

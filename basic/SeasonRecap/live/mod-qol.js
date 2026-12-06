@@ -303,9 +303,11 @@
   function sessMen(d, S) {
     var out = { byDate: {}, star: null }, list = [];
     try { list = (Y.mcStore ? Y.mcStore(d).list : []) || []; } catch (e) { }
-    var from = String(S.from || '').slice(0, 10), agg = {};
+    var from = String(S.from || '').slice(0, 10), agg = {}, inS = {};
+    // sess-one-v1 (블랙번 7/17: '3경기' left the friendly out but its man of the match became 오늘의 선수): only the sitting's counted games
+    (S.games || []).forEach(function (g) { if (g && g.date) inS[String(g.date).slice(0, 10)] = 1; });
     list.forEach(function (r) {
-      if (!r || !r.date || String(r.date).slice(0, 10) < from) return;
+      if (!r || !r.date || String(r.date).slice(0, 10) < from || !inS[String(r.date).slice(0, 10)]) return;
       var mine = r.mineHome ? r.hMen : r.aMen; out.byDate[String(r.date).slice(0, 10)] = r;
       (mine || []).slice(0, 11).forEach(function (p) { if (!p || !p.name || p.rating == null) return; var k = p.name, a = agg[k] || (agg[k] = { name: p.name, id: p.id, sum: 0, n: 0, potm: 0 }); a.sum += +p.rating; a.n++; });
       if (r.potm && agg[r.potm]) agg[r.potm].potm++;
@@ -376,9 +378,12 @@
   function sessWatch() {
     // FM closed: the data reads keep failing for a while after a sitting where the game date moved on.
     var s = Y.state || {}, d = Q.d;
+    // sess-back-v1 (블랙번 7/17: the summary FM's closing opened still covered the match prep after FM came back): once reads work again
+    // the summary that opened by itself closes (Ctrl K '오늘 한 판 요약 보기' still opens it)
+    if (SS.auto && (s.fails || 0) === 0) { SS.auto = false; var o9 = document.getElementById('yqSess'); if (o9) o9.remove(); }
     if (!d || !SS.start || SS.closeShown || !sessOn()) return;
     if ((s.fails || 0) >= 3) { SS.fails++; } else SS.fails = 0;
-    if (SS.fails >= 3 && SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) { SS.closeShown = true; sessOpen(d, 'FM이 꺼져서 정리했어요'); }
+    if (SS.fails >= 3 && SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) { SS.closeShown = true; sessOpen(d, 'FM이 꺼져서 정리했어요'); SS.auto = !!document.getElementById('yqSess'); }
   }
   function resumeHtml(d) {
     if (Q.resumeGone) return '';
