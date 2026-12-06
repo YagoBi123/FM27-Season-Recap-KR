@@ -55,7 +55,7 @@
     sq.forEach(function (p) {
       var g0 = a.goals[p.name], g1 = +p.goals || 0; if (g0 == null || g1 <= g0) return;
       var mile = [5, 10, 15, 20, 25, 30].filter(function (m) { return g0 < m && g1 >= m; }).pop();
-      if (mile) out.push({ pr: 70 + mile / 2, ic: '⚽', face: p, h: esc(p.name) + ' <em class="gold">시즌 ' + mile + '골</em>', s: '리그·컵 합계 ' + g1 + '골' + (g1 - g0 > 1 ? ' · 이번 경기 ' + (g1 - g0) + '골' : ''), go: 'stats' });
+      if (mile) out.push({ pr: 70 + mile / 2, ic: '⚽', face: p, h: esc(p.name) + ' <em class="gold">시즌 ' + g1 + '골</em>', s: '리그 + 컵 합계' + (g1 > mile ? ' · ' + mile + '골 돌파' : '') + (g1 - g0 > 1 ? ' · 이번 경기 ' + (g1 - g0) + '골' : ''), go: 'stats' });   // num-label-v1: 제목과 합계가 같은 숫자 (예전: '시즌 15골' 옆에 '합계 16골')
       else if (!g0 && p.age && p.age <= 21) out.push({ pr: 78, ic: '🌱', face: p, h: esc(p.name) + ' <em class="gold">시즌 첫 골</em>', s: p.age + '세', go: 'stats' });
       else if (g1 - g0 >= 3) out.push({ pr: 84, ic: '🎩', face: p, h: esc(p.name) + ' <em class="gold">해트트릭</em>', s: '시즌 ' + g1 + '골', go: 'stats' });
     });

@@ -4625,6 +4625,7 @@ body.zoom-narrow .lab-quad { grid-template-columns: minmax(0, 1fr); }
 .dk-gbar { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; padding: 10px 16px; margin: -4px 0 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); }
 .dk-gbar .pw-bar { height: 10px; } .dk-gbar b { font-size: 16px; font-weight: 900; } .dk-gbar em { font-style: normal; font-size: 12.5px; color: var(--muted); }
 .dk-pitch { --pk: .56 !important; padding: 10px 8px !important; gap: 4px !important; }
+.dk-pitch { padding-bottom: 40px !important; }   /* deck-gk-v1: the keeper card's foot sat 22px under the pitch in the old menu (v6 had this in v6-base.css) */
 .dk-pitch .prow.xy { height: calc(212px * var(--pk) + 4px) !important; } .dk-pitch .prow.xy.stagger { height: calc(212px * var(--pk) * 1.5 + 4px) !important; } .dk-pitch .prow.xy.stagger .pp.deep { top: calc(212px * var(--pk) * .5) !important; }
 .dk-pitch .dk-slot .ycard .yc-st, .dk-pitch .dk-slot .ycard .yc-foot { display: none; }
 .dk-pitch .dk-slot:hover { z-index: 6; } .dk-pitch .dk-slot:hover .ycard .yc-st { display: grid; } .dk-pitch .dk-slot:hover .ycard .yc-foot { display: flex; } .dk-pitch .dk-slot:hover .pc-zoom { box-shadow: 0 10px 28px rgba(0,0,0,.5); }
@@ -9181,6 +9182,7 @@ html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animat
 .pm-bar .pm-next { background: var(--acc, #e5484d); color: #fff; }
 #pm-pill { position: fixed; right: 22px; bottom: 22px; z-index: 9000; border: 1px solid rgba(251, 191, 36, .6); border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 800; color: #fde68a; background: linear-gradient(135deg, #2a1f08, #1b1406); box-shadow: 0 8px 26px rgba(0, 0, 0, .45), 0 0 16px rgba(251, 191, 36, .25); cursor: pointer; animation: pmIn .35s ease-out; }
 #pm-pill b { color: #fff; } #pm-pill:hover { filter: brightness(1.15); }
+body.pm-pill-on #toasts { bottom: 76px; }   /* pill-stack-v1 */
 @keyframes pmIn { from { transform: translateY(20px); opacity: 0; } }
 html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color: rgba(0, 0, 0, .1); } html[data-theme="light"] .pm-bar button:not(.pm-next) { background: rgba(0, 0, 0, .07); color: #1f2937; }
 .cb-card > .pm-bar { margin-right: 36px; }
@@ -10747,3 +10749,6 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 .mk-g3 { align-items: start; }
 .fv-bot2 > .stack, .predtop > .stack { align-content: start; }
 .mx0-note, .in-note, .tl-foot, .wr-note, .museum > .empty { max-width: 72em; }
+
+/* score-order-v1 (6.0.1): 결과 카드 우리 팀 이름 밑줄 (FM 순서라 왼쪽·오른쪽이 바뀌어도 바로 보이게) */
+.mrcard .mr-team.me b { box-shadow: inset 0 -2px 0 var(--acc); }
