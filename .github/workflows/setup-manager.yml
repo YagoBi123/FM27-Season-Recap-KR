@@ -180,6 +180,73 @@ jobs:
           Get-Content "$ci/yagobi-autoupdate.txt"
           Check 'Yagobi.exe: update found + setup downloaded + SHA-256 ok' ($y.ExitCode -eq 0)
 
+          function ProgramLeftoversEarly([string] $file) {
+            if (-not (Test-Path $file)) { return -1 }
+            $lines = Get-Content $file -Encoding UTF8; $i = [Array]::IndexOf($lines, '--- leftovers ---')
+            if ($i -lt 0) { return -1 }
+            return @($lines | Select-Object -Skip ($i + 1) | Where-Object { $_.Trim() }).Count
+          }
+          # recap-v1 (jacob 12-06 "설치할 때 게임 안 시즌 결산만"): 야고비 전부 → 결산만 → 자동 업데이트 → ZIP 결산만 → 야고비 전부.
+          $recapMark = Join-Path $plug 'recap-only.txt'
+          $yLs = Join-Path $env:LOCALAPPDATA 'Yagobi/WebView2/EBWebView/Default/Local Storage/leveldb'
+          New-Item -ItemType Directory -Force $yLs | Out-Null
+          'coins=777' | Set-Content (Join-Path $yLs 'recap-ci.log')
+          'keep me' | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg')
+          '{"m":1}' | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')
+          $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Yagobi.lnk'
+          'x' | Set-Content $desk
+          $pr = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'recap') -Wait -PassThru -RedirectStandardOutput "$ci/recap-install-output.txt"
+          Get-Content "$ci/recap-install-output.txt"
+          Check 'recap: install exit code 0' ($pr.ExitCode -eq 0)
+          Check 'recap: mod DLL in place' (Test-Path (Join-Path $plug 'SeasonRecapKR.dll'))
+          Check 'recap: recap-only.txt beside the DLL' (Test-Path $recapMark)
+          Check 'recap: Yagobi screen files (live) removed' (-not (Test-Path (Join-Path $plug 'live')))
+          Check 'recap: Yagobi.exe removed' (-not (Test-Path (Join-Path $app 'Yagobi.exe')))
+          Check 'recap: WebView2Loader.dll removed' (-not (Test-Path (Join-Path $app 'WebView2Loader.dll')))
+          Check 'recap: 야고비 설치·관리 kept' (Test-Path (Join-Path $app 'Yagobi-Setup.exe'))
+          Check 'recap: package\basic kept' (Test-Path (Join-Path $app 'package/basic/SeasonRecap/install.ps1'))
+          Check 'recap: no Yagobi shortcut (desktop + start menu)' ((-not (Test-Path $desk)) -and -not (Test-Path (Join-Path $start 'Yagobi.lnk')))
+          Check 'recap: start menu 야고비 설치·관리.lnk kept' (Test-Path (Join-Path $start '야고비 설치·관리.lnk'))
+          Check 'recap: Y코인 (Local Storage) kept' (Test-Path (Join-Path $yLs 'recap-ci.log'))
+          Check 'recap: mod settings + record book kept' (((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me') -and (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')))
+          Check 'recap: BepInEx + other mod untouched' (((Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash -eq $core) -and ((Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash -eq $other))
+          Check 'recap: history says 결산만' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match "`trecap`t|결산만|recap")
+          Check 'recap: Apps & Features entry kept, icon not Yagobi.exe' ((Test-Path $key) -and ((Get-ItemProperty $key).DisplayIcon -notmatch 'Yagobi\.exe'))
+          # the hidden setup update (asked for basic, as an older Yagobi.exe would) keeps the 결산만 form
+          $c = Auto @()
+          Get-Content $last
+          Check 'recap auto: exit 0' ($c -eq 0)
+          Check 'recap auto: still 결산만 (marker kept, no Yagobi.exe)' ((Test-Path $recapMark) -and -not (Test-Path (Join-Path $app 'Yagobi.exe')))
+          Check 'recap auto: mod settings kept' ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me')
+          # what the in-game update runs in a 결산만 install: install.ps1 from the recap ZIP, hidden, -Quiet -RecapOnly on
+          $zipPkg = Join-Path $env:RUNNER_TEMP 'recap-zip'
+          Remove-Item $zipPkg -Recurse -Force -ErrorAction SilentlyContinue
+          Copy-Item (Join-Path $app 'package/basic') $zipPkg -Recurse
+          'zip' | Set-Content (Join-Path $zipPkg 'SeasonRecap/recap-only.txt')
+          $zi = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$zipPkg\SeasonRecap\install.ps1`"", '-GameDir', "`"$game`"", '-Quiet', '-RecapOnly', 'on') -Wait -PassThru -RedirectStandardOutput "$ci/recap-zip-update.txt"
+          Check 'recap zip update: exit 0' ($zi.ExitCode -eq 0)
+          Check 'recap zip update: still 결산만, no Yagobi.exe, manager kept' ((Test-Path $recapMark) -and -not (Test-Path (Join-Path $app 'Yagobi.exe')) -and (Test-Path (Join-Path $app 'Yagobi-Setup.exe')))
+          Check 'recap zip update: manager uninstall entry not taken over' ((Get-ItemProperty $key).UninstallString -notmatch 'uninstall\.ps1')
+          Check 'recap zip update: Y코인 + settings kept' ((Test-Path (Join-Path $yLs 'recap-ci.log')) -and ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me'))
+          # 결산 창 ⚙ 설정 › 야고비 전부 켜기 = the manager with basic: everything comes back, records intact
+          $pf = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/recap-to-full-output.txt"
+          Check 'recap → full: exit 0' ($pf.ExitCode -eq 0)
+          Check 'recap → full: marker removed' (-not (Test-Path $recapMark))
+          Check 'recap → full: Yagobi.exe + live + shortcut back' ((Test-Path (Join-Path $app 'Yagobi.exe')) -and (Test-Path (Join-Path $plug 'live')) -and (Test-Path (Join-Path $start 'Yagobi.lnk')))
+          Check 'recap → full: Y코인 + record book + settings kept' ((Test-Path (Join-Path $yLs 'recap-ci.log')) -and (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me'))
+          Remove-Item (Join-Path $yLs 'recap-ci.log') -Force -ErrorAction SilentlyContinue
+          # 결산만 → 삭제 (기록 남기고): same 0-leftover proof as the full install, from a 결산만 install
+          $pr2 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'recap') -Wait -PassThru -RedirectStandardOutput "$ci/recap-reinstall-output.txt"
+          Check 'recap again: exit 0' ($pr2.ExitCode -eq 0)
+          $ur = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet', '--report', "`"$ci\leftovers-recap.txt`"") -Wait -PassThru
+          Start-Sleep -Seconds 6
+          Check 'recap uninstall: exit 0' ($ur.ExitCode -eq 0)
+          Check 'recap uninstall: program says 0 leftovers' ((ProgramLeftoversEarly "$ci\leftovers-recap.txt") -eq 0)
+          Check 'recap uninstall: plugin + marker + manager + entry gone' ((-not (Test-Path $plug)) -and (-not (Test-Path (Join-Path $app 'Yagobi-Setup.exe'))) -and -not (Test-Path $key))
+          Check 'recap uninstall: BepInEx + other mod kept' ((Test-Path (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')) -and (Test-Path (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')))
+          $pf2 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/recap-after-output.txt"
+          Check 'after recap tests: full install again, exit 0' (($pf2.ExitCode -eq 0) -and (Test-Path (Join-Path $app 'Yagobi.exe')))
+
           # del-v2: seed a fake 야고비 file in every place it writes, so both delete modes are proven with real files.
           $docs = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Sports Interactive/Football Manager 27'
           $yag = Join-Path $env:LOCALAPPDATA 'Yagobi'

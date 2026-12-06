@@ -69,6 +69,8 @@ jobs:
           $basic = Join-Path (Resolve-Path release-out) 'FM27-SeasonRecap-KR-Basic-v${{ steps.info.outputs.basic }}.zip'
           [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path ai), $ai)
           [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path basic), $basic)
+          python tools/recap_zip.py basic "release-out/FM27-SeasonRecap-KR-RecapOnly-v${{ steps.info.outputs.basic }}.zip" "${{ steps.info.outputs.basic }}"
+          if ($LASTEXITCODE -ne 0) { throw 'recap zip failed' }
           Get-ChildItem release-out | ForEach-Object { "{0}  {1:N0} bytes" -f $_.Name, $_.Length }
 
       - name: Yagobi.exe 빌드

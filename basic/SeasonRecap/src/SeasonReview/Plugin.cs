@@ -46,6 +46,11 @@ namespace SeasonReview
         internal static ConfigEntry<bool> LiveEnabled;
         internal static ConfigEntry<int> LivePort;
         internal static ConfigEntry<string> UpdateRepository;
+        internal static ConfigEntry<bool> RecapAutoInstall;
+        /// <summary>recap-only-v1: the 결산만 install (recap-only.txt beside the DLL). Yagobi, its dashboard and every
+        /// in-match read stay off; only the in-game season recap runs. Updates install themselves after FM27 closes.</summary>
+        internal static bool RecapOnly { get; private set; }
+        internal const string RecapMarker = "recap-only.txt";
         internal static ConfigEntry<string> TrophyPackFolder;
         internal static ConfigEntry<string> LogoPackFolder;
         private static bool _artworkDecoderLoaded;
@@ -116,6 +121,11 @@ namespace SeasonReview
                 "Every hour while the game is open (and 45 s after it starts), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
             UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
                 "GitHub repository (owner/name) whose releases are checked.");
+            RecapAutoInstall = Config.Bind("Update", "RecapAutoInstall", true,
+                "결산만 (recap-only) installs only: download a newer version in the background and install it after FM27 is closed. false = only show the 'new version' button.");
+            try { RecapOnly = File.Exists(Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", RecapMarker)); }
+            catch (Exception) { RecapOnly = false; }
+            if (RecapOnly) L.LogInfo("결산만 (recap-only): Yagobi and its in-match reads stay off; the in-game season recap runs as usual.");
             PanelFont = Config.Bind("Panel", "Font", "system",
                 "Font of the in-game review: system (the Windows Korean font, Malgun Gothic; the default because some skins show no Korean with the game font), auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font).");
             // Earlier versions defaulted to auto, which shows no Korean with some skins: move those installs to system once.

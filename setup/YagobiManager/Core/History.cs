@@ -40,7 +40,7 @@ namespace YagobiManager.Core
                     {
                         When = when,
                         Version = p[1],
-                        Edition = p[2] == "ai" ? Edition.Ai : Edition.Basic,
+                        Edition = Editions.Parse(p[2]),
                         Action = p[3],
                         SetupCopy = p.Length > 4 && p[4].Length > 0 && File.Exists(p[4]) ? p[4] : null,
                     });
@@ -59,13 +59,13 @@ namespace YagobiManager.Core
                 Directory.CreateDirectory(Path.GetDirectoryName(file));
                 var lines = File.Exists(file) ? File.ReadAllLines(file, Encoding.UTF8).ToList() : new List<string>();
                 lines.Add(string.Join("\t", entry.When.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), entry.Version,
-                    entry.Edition == Edition.Ai ? "ai" : "basic", entry.Action, entry.SetupCopy ?? ""));
+                    Editions.Arg(entry.Edition), entry.Action, entry.SetupCopy ?? ""));
                 if (lines.Count > 40) lines = lines.Skip(lines.Count - 40).ToList();
                 File.WriteAllLines(file, lines, new UTF8Encoding(false));
             }
             catch (Exception) { }
         }
 
-        public static string Ko(Edition e) { return e == Edition.Ai ? "AI판" : e == Edition.Basic ? "기본판" : "없음"; }
+        public static string Ko(Edition e) { return e == Edition.Ai ? "AI판" : e == Edition.Basic ? "기본판" : e == Edition.Recap ? "결산만" : "없음"; }
     }
 }

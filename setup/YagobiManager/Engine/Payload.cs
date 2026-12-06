@@ -83,7 +83,7 @@ namespace YagobiManager.Engine
             var v = Releases.ParseVersion(Get(e == Edition.Ai ? "ai" : "basic"));
             if (v != null) return v;
             var main = Version;
-            return e == Edition.Basic ? BasicOf(main) : main;
+            return e == Edition.Ai ? main : BasicOf(main);
         }
 
         public static string Notes
