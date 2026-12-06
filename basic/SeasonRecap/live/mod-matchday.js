@@ -68,7 +68,9 @@
   var ST = {};
   function mst(d, m, L) {
     var S = ST[L.id]; if (S) return S;
-    var key = 'yagobi.md.' + L.id, sv = null; try { sv = JSON.parse(lsGet(key) || 'null'); } catch (e) { }
+    // md-cid-v1 (버밍엄 FMTU 링컨 원정 10/31: 85' '시즌 최다 4연승' after four draws): the record list was kept per date|home|away only, so an
+    // older career with the same fixture (옛 버밍엄 세이브) handed over its own list. Now per career.
+    var key = (Y.careerKey ? Y.careerKey(d, 'md') + '.' : 'yagobi.md.') + L.id, sv = null; try { sv = JSON.parse(lsGet(key) || 'null'); } catch (e) { }
     var g = { comp: m.comp, league: (d.next && d.next[0] && same(d.next[0].opp, L.mh ? m.away : m.home)) ? d.next[0].league : undefined };
     S = ST[L.id] = sv && sv.recs ? sv : { recs: records(d, g), said: {}, cr: [], key: key };
     S.key = key; S.said = S.said || {}; S.cr = S.cr || [];
@@ -210,13 +212,13 @@
   function progStale(d) {
     var el = document.getElementById('md-prog'); if (!el || !d) return;
     var lm = d.liveMatch && d.liveMatch.match, day = String(d.gameDate || '').slice(0, 10);
-    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && el.dataset.day && day !== el.dataset.day) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop, .pms, .pm-bar')) progClose();
+    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && el.dataset.day && day !== el.dataset.day) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) progClose();
   }
   M.tick = function (d) {
     try { progStale(d); } catch (e) { }
     if (OV || !d || !d.next || !d.next[0]) return; var g = d.next[0], day = String(d.gameDate || '').slice(0, 10);
     if (!day || String(g.date || '').slice(0, 10) !== day) return;
-    var lm = d.liveMatch && d.liveMatch.match, key = 'yagobi.mdp.' + (d.club || '') + '|' + g.date + '|' + g.opp; if (lsGet(key)) return;
+    var lm = d.liveMatch && d.liveMatch.match, key = (Y.careerKey ? Y.careerKey(d, 'mdp') + '.' : 'yagobi.mdp.' + (d.club || '') + '|') + g.date + '|' + g.opp; if (lsGet(key)) return;
     // md-ft-v1 (QA 12-05, two matches in a row: the programme came back after full time, over the post-match summary that
     // then took Esc): it is a pre-match screen only. Once today's match has kicked off or finished it never comes.
     var lmd = d.lastMatch, ours = function (m) { return !!m && (String(m.date || '').slice(0, 10) === day || ((m.home === g.opp || m.away === g.opp) && !m.date)); },
@@ -226,7 +228,7 @@
     var big = null; try { big = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { }
     if (big && Y.popOn && Y.popOn('bigmatch')) { lsSet(key, 'big'); return; }
     if (Y.pledge && Y.pledge.pending && Y.pledge.pending(d)) return;   // 개막전: the pledge press conference comes first (mod-pledge)
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov, .pms, .pm-bar')) return;   // try again next tick
+    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) return;   // try again next tick
     lsSet(key, '1');
     var on = Y.popOn ? Y.popOn('program') : true;
     if (!on || tempoFast()) { var sk = stake(d, g), n = records(d, g).length; try { Y.toast('📜', '오늘 경기 · vs ' + g.opp + (sk ? ' · ' + sk.txt : ''), n ? '🎯 걸린 기록 ' + n + '개' : '', false); } catch (e) { } return; }

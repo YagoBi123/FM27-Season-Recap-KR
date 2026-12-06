@@ -681,6 +681,8 @@ namespace SeasonReview
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
             public bool formAllComps;
             public List<Game> recent = new(), next = new();
+            public Game nextFriendly;   // fri-next-v1: the next friendly (not in next)
+            public List<Game> friendlies;   // pre-sea-v1: this season's friendlies, played (with score) and still to come, by date
             public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
@@ -837,6 +839,7 @@ namespace SeasonReview
             public List<Track> alumni = new();
             public string captain, vice;
             public List<YouthGame> matches = new();
+            public List<YouthGame> next;   // u21-day-v1: youth fixtures still to play
         }
         internal sealed class YouthGame { public string team, comp, opp, stage, date, res; public bool home; public int gf, ga; }
         internal sealed class ScoutRow { public string name, club, nation, group, arch, pos; public long? id, clubId; public int age; public int? ovr; public Dictionary<string, int> attrs; }
@@ -966,9 +969,11 @@ namespace SeasonReview
         internal sealed class Game
         {
             public string date, comp, opp, stage, res;
-            public bool home, league;
+            public bool home, league, friendly;
             public int? gf, ga;
             public bool penWin, penLoss;
+            /// <summary>agg-v1: second leg of a two-legged tie with the aggregate from our side (when the game gives it).</summary>
+            public int? aggF, aggA;
             public List<Meet> meetings;
             public long? logo;
         }
@@ -1103,6 +1108,10 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
+                if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
+                var fr = d.Matches.Where(m => m.Friendly && m.Date != null).OrderByDescending(m => m.Date).Take(8).Select(m => GameOf(m, true))
+                    .Concat(d.UpcomingFriendlies.Where(m => m.Date != null).Select(m => GameOf(m, false))).OrderBy(g => g.date).ToList();
+                if (fr.Count > 0) { fr.ForEach(g => g.friendly = true); snap.friendlies = fr; }
             });
             Try(() =>
             {
@@ -1206,6 +1215,7 @@ namespace SeasonReview
             date = Day(m.Date), comp = m.Competition, opp = m.Opponent, stage = m.Stage, home = m.Home, league = m.League,
             res = played ? Res(m) : null, gf = played ? m.GoalsFor : null, ga = played ? m.GoalsAgainst : null,
             penWin = m.PenaltyWin, penLoss = m.PenaltyLoss,
+            aggF = played && m.SecondLeg ? m.AggregateFor : null, aggA = played && m.SecondLeg ? m.AggregateAgainst : null,
         };
 
         private static Status BuildStatus(SeasonData d)
@@ -1687,6 +1697,8 @@ namespace SeasonReview
             foreach (var x in report.Starters)
                 youth.starters.Add(new StarterRow { group = x.Group, name = x.Name, id = x.PersonId, ovr = x.Overall, attrs = x.Attributes });
             youth.captain = d.Captain; youth.vice = d.ViceCaptain;
+            if (d.YouthUpcoming.Count > 0)
+                youth.next = d.YouthUpcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(12).Select(m => new YouthGame { team = m.Team, comp = m.Competition, opp = m.Opponent, date = Day(m.Date), home = m.Home }).ToList();
             foreach (var m in d.YouthMatches.OrderByDescending(m => m.Date ?? DateTime.MinValue).Take(60))
                 youth.matches.Add(new YouthGame
                 {
