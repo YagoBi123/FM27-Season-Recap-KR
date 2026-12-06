@@ -21,7 +21,8 @@
     var st = d.status || {}, sq = d.squad || [], goals = {}, apps = {};
     sq.forEach(function (p) { if (p && p.name) { goals[p.name] = +p.goals || 0; apps[p.name] = +p.apps || 0; } });
     var yd = (d.youth || {}).debuts; yd = Array.isArray(yd) ? yd.length : +yd || 0;
-    return { pos: +st.position || 0, size: +st.size || 0, pts: +st.points || 0, played: +st.played || 0, gap: st.gap, leader: st.leader || '',
+    var fx = []; try { fx = (Y.loadJson(Y.careerKey(d, 'fxnews'), []) || []).map(function (x) { return x.id; }); } catch (e) { }
+    return { fx: fx, pos: +st.position || 0, size: +st.size || 0, pts: +st.points || 0, played: +st.played || 0, gap: st.gap, leader: st.leader || '',
       inj: (d.injuries || []).map(function (x) { return x.player; }), goals: goals, apps: apps, codex: +((d.achievements || {}).codexEarned) || 0,
       troph: +d.trophyTotal || 0, ydeb: yd, coin: wallet(), mood: +((d.fans || {}).mood) || 0, board: (d.board || {}).overall || '',
       lvl: +((d.level || {}).level) || 0,
@@ -78,6 +79,8 @@
     // contracts
     var newExp = b.exp.filter(function (n) { return a.exp.indexOf(n) < 0; });
     if (newExp.length) out.push({ pr: 52, ic: '✍️', h: '계약 6개월 남음 <b>' + newExp.length + '명</b>', s: newExp.slice(0, 2).map(function (n) { return esc(Y.lastName ? Y.lastName(n) : n); }).join(', '), go: 'desk' });
+    // fx-news-v1: FM's fixture news since the last brief (friendly set/cancelled, draws), one quiet line
+    try { var FN = (Y.loadJson(Y.careerKey(d, 'fxnews'), []) || []).filter(function (x) { return x && a.fx && a.fx.indexOf(x.id) < 0; }); if (FN.length) { var f0 = FN[FN.length - 1]; out.push({ pr: 58, ic: f0.k === 'x' ? '📅' : f0.k === 'd' ? '🎲' : '✅', h: esc(f0.t), s: FN.length > 1 ? '일정 소식 ' + FN.length + '개' : '일정 소식', go: 'game' }); } } catch (e) { }
     // other mods (공약 · 시즌 트랙 · …)
     providers.forEach(function (f) { try { out = out.concat(f(d, a, b) || []); } catch (e) { } });
     return out;

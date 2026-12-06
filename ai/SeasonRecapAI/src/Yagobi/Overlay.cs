@@ -92,6 +92,7 @@ namespace Yagobi
             bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
             if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
             _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; // v5.19.2: the goal pop-up over the 3D match
+            _noteWin = url != null && url.IndexOf("note=1", StringComparison.Ordinal) >= 0; // pnote-v1: the player note (see-through, mouse on hover)
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
@@ -115,7 +116,9 @@ namespace Yagobi
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
+            if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_gripHot) { _gripHot = false; GripHint(false); } if (_altOn) { _altOn = false; _drag = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
+            if (_noteWin) { bool hv = Opacity > 0.05 && Bounds.Contains(Cursor.Position); if (hv != _noteHover) { _noteHover = hv; ClickThrough(!hv); NoteHover(hv); } return; }   // pnote-v1: ✕ and hover-pause
             bool alt = GetAsyncKeyState(0x12) < 0, left = GetAsyncKeyState(0x01) < 0, right = GetAsyncKeyState(0x02) < 0;
             var cursor = Cursor.Position;
             if (_drag)
@@ -206,9 +209,14 @@ namespace Yagobi
 
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
         private bool _capWin, _goalWin;
+        // pnote-v1: the note window is see-through as a whole (jacob: 반투명) and takes the mouse only under the pointer
+        private bool _noteWin, _noteHover; private double _noteOp = 0.86;
+        /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
+        public event Action MoveAllWanted;
+        private async void NoteHover(bool on) { try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
         private void ApplyOpacity()
         {
-            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_capWin ? 1.0 : 0.95) : 0; } catch (Exception) { }
+            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_capWin ? 1.0 : _noteWin ? _noteOp : 0.95) : 0; } catch (Exception) { }
         }
 
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
@@ -315,6 +323,8 @@ namespace Yagobi
                 if (sh != _shape) { _shape = sh.Length == 0 ? null : sh; Round(); }
                 return;
             }
+            if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (_noteWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(40, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
+            if (message == "ov:moveall") { if (_noteWin) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             var parts = message.Substring(8).Split('x');
@@ -490,6 +500,7 @@ namespace Yagobi
             if (pin) { x = mp.Left + (int)(_fx * mp.Width) - _size.Width; y = _place == "pinb" ? mp.Top + (int)(_fy * mp.Height) - _size.Height : mp.Top + (int)(_fy * mp.Height); }
             if (_place == "free" || pin) area = ClampArea();
             if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
+            if (_place == "tc0") y = area.Top;   // pnote-v1: centred, flush to the top edge of FM's picture (jacob: 맨위 가운데 끝선)
             if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * scale);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
             y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));

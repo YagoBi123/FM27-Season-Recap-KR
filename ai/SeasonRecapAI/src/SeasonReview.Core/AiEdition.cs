@@ -626,7 +626,11 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             string args = engine switch
             {
                 "claude" => "-p --output-format text",
-                "codex" => "exec --skip-git-repo-check --ephemeral -o \"" + outFile + "\" -",
+                // FM코리아 12-04 ("codex gave no answer (exit 1): WARNING: This thread is configured to ask a human for
+                // approval"): a user's own Codex config can ask for approval, which `codex exec` cannot give. Yagobi only
+                // wants text back, so every run is read-only and never asks. FM코리아 12-06: a user config with
+                // model_reasoning_effort="xhigh" made short pieces time out, so effort is pinned to medium.
+                "codex" => "exec --skip-git-repo-check --ephemeral -c approval_policy=never -c sandbox_mode=read-only -c model_reasoning_effort=medium -o \"" + outFile + "\" -",
                 "gemini" => "-p \"Follow the instructions given on standard input and output only the JSON.\"",
                 _ => throw new InvalidOperationException("unknown AI tool " + engine),
             };

@@ -237,6 +237,7 @@ def run_profile(args):
         pop('단축키', None, None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true}))")
         pop('찾기', 'now', None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true}))")
         pop('상점', None, '#shopBtn')
+        pop('도움말', None, '#helpBtn', tabs_in('도움말', '.hp-cats [data-hpcat]'), js="setTimeout(function(){[].forEach.call(document.querySelectorAll('.hp-it'),function(d){d.open=true})},500)")   # faq-v1: every answer open
         b.close()
     return {'profile': pname, 'label': label, 'size': '%d×%d @%.3g' % (W, H, dsf), 'found': found, 'errs': list(dict.fromkeys(errs)), 'shots': shots}
 
