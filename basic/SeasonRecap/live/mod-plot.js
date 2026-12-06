@@ -166,7 +166,11 @@
   function menOf(d, last) { var r = mcl(d).filter(function (x) { return String(x.date).slice(0, 10) === String(last.date).slice(0, 10); })[0]; if (!r) return null; var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club; return (mh ? r.hMen : r.aMen) || []; }
   function ending(d, s, last) {
     var R = last.res, sc = last.gf + '-' + last.ga, n = s.meta && s.meta.n;
-    var played = function () { var M = menOf(d, last); if (!M) return null; var p = M.filter(function (x) { return x && cn(x.name) === n; })[0]; return p || false; };
+    // plot-men-v1 (블랙번 QPR전 뒤: 'Tóth · Jørgensen 결장' though both played 90' and Jørgensen scored): a record with no line-up yet (FM's
+    // report not in) is 'not known', never 'did not play'; a name FM wrote another way matches on the surname when only one man has it
+    var played = function () { var M = (menOf(d, last) || []).filter(function (x) { return x && x.name; }); if (M.length < 11) return null; var p = M.filter(function (x) { return cn(x.name) === n; })[0];
+      if (!p) { var ln = function (v) { return String(cn(v)).split(' ').pop().toLowerCase().replace(/ø/g, 'o').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }, L1 = M.filter(function (x) { return ln(x.name) === ln(n); }); if (L1.length === 1) p = L1[0]; }
+      return p || false; };
     switch (s.kind) {
       case 'rev': return R === 'W' ? ['ok', '복수', s.meta.s + '를 갚았다', sc + ' 승'] : R === 'D' ? ['nx', '다음 화', '절반만 갚았다', sc + ' 무 · 다음 맞대결로'] : ['no', '또 졌다', '빚이 늘었다', sc + ' 패'];
       case 'riv': return R === 'W' ? ['ok', '승리', '라이벌전 승리', sc] : R === 'D' ? ['nx', '무승부', '자존심은 다음으로', sc] : ['no', '패배', '라이벌에게 졌다', sc];
