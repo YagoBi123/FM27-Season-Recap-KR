@@ -233,6 +233,10 @@ namespace SeasonReview
         public MatchResult BiggestWin, HeaviestDefeat; // competitive matches only
         /// <summary>Competitive games still to play, in date order (no score yet).</summary>
         public List<MatchResult> Upcoming = new();
+        /// <summary>fri-next-v1: the club's next friendly with no result yet (friendlies stay out of Upcoming).</summary>
+        public MatchResult NextFriendly;
+        /// <summary>pre-sea-v1: every friendly of the club still to play, in fixture-list order (at most 12).</summary>
+        public List<MatchResult> UpcomingFriendlies = new();
         public int LeagueFixturesRemaining;
         /// <summary>Play-off fixtures of the club without a result. The season is not complete
         /// while one is left, so the report includes the play-offs.</summary>
@@ -320,6 +324,8 @@ namespace SeasonReview
         public List<GameRecord> TrainingYouthRaw = new();
         /// <summary>v5.0: the youth teams' played matches.</summary>
         public List<YouthMatch> YouthMatches = new();
+        /// <summary>u21-day-v1: youth fixtures still to play (date, team, opponent) so a match day can warn about a same-day youth game.</summary>
+        public List<YouthMatch> YouthUpcoming = new();
         public string Captain, ViceCaptain;
         public int? YouthIntakeDays, YouthCandidates;
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
@@ -637,6 +643,12 @@ namespace SeasonReview
                 if (!played)
                 {
                     string nextHome = Text(f.Get("HomeTeam.Name")), nextAway = Text(f.Get("AwayTeam.Name"));
+                    // fri-next-v1 (브라이튼 테스트 7/24: 매치센터 '다음 경기' skipped the MVV friendly): the earliest friendly is kept on its own
+                    if (Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && Date(f.Get("FixtureDate")) is DateTime fd
+                        && (data.NextFriendly == null || data.NextFriendly.Date == null || fd < data.NextFriendly.Date))
+                        data.NextFriendly = new MatchResult { Date = fd, Competition = competition, Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome, Friendly = true };
+                    if (Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && Date(f.Get("FixtureDate")) is DateTime fd2 && data.UpcomingFriendlies.Count < 12)
+                        data.UpcomingFriendlies.Add(new MatchResult { Date = fd2, Competition = competition, Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome, Friendly = true });
                     if (!Bool(f.Get("Competition.IsFriendly")) && (nextHome == data.Club || nextAway == data.Club) && data.Upcoming.Count < 60)
                         data.Upcoming.Add(new MatchResult
                         {
@@ -964,6 +976,11 @@ namespace SeasonReview
                     if (name == null) continue;
                     foreach (var f in team.Items(key))
                     {
+                        if (!Bool(f.Get("HasResult")) && !Bool(f.Get("IsLiveMatch")) && data.YouthUpcoming.Count < 24)
+                        {
+                            string uh = Text(f.Get("HomeTeam.Name")), ua = Text(f.Get("AwayTeam.Name"));
+                            if (uh == name || ua == name) data.YouthUpcoming.Add(new YouthMatch { Team = name, Competition = Text(f.Get("Competition.Name")), Date = Date(f.Get("FixtureDate")), Home = uh == name, Opponent = uh == name ? ua : uh });
+                        }
                         if (!Bool(f.Get("HasResult")) || Bool(f.Get("IsLiveMatch"))) continue;
                         string home = Text(f.Get("HomeTeam.Name")), away = Text(f.Get("AwayTeam.Name"));
                         int? hs = Int(f.Get("HomeScore")), aw = Int(f.Get("AwayScore"));

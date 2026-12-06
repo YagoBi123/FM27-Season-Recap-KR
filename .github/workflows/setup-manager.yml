@@ -136,6 +136,8 @@ jobs:
           # (b) a failing update puts every replaced file back
           'old marker' | Set-Content (Join-Path $plug 'old-marker.txt')
           'old app marker' | Set-Content (Join-Path $app 'old-marker.txt')
+          $hist = Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt'
+          $hBefore = @(Get-Content $hist -Encoding UTF8 -ErrorAction SilentlyContinue).Count
           $c = Auto @('--auto-fail-test')
           Get-Content $last
           Check 'auto fail: exit 4 (rolled back)' ($c -eq 4)
@@ -143,6 +145,7 @@ jobs:
           Check 'auto fail: old files kept' ((Test-Path (Join-Path $plug 'old-marker.txt')) -and (Test-Path (Join-Path $app 'old-marker.txt')))
           Check 'auto fail: last.txt rolledback, fails=1' (((Get-Content $last) -contains 'result=rolledback') -and ((Get-Content $last) -contains 'fails=1'))
           Check 'auto fail: history says 되돌림' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '되돌림')
+          Check 'auto fail: history = before + one 되돌림 line (no line for the failed version)' (@(Get-Content $hist -Encoding UTF8).Count -eq ($hBefore + 1))
           Check 'auto fail: copy cleaned up' (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Yagobi/update/rollback')))
           # (c) the update itself
           $c = Auto @()
@@ -158,6 +161,20 @@ jobs:
           'x' | Set-Content (Join-Path $game 'fm.exe')   # the stand-in game file again (the uninstall looks for it)
           $auto = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Yagobi/update') -Filter 'auto-*.log' | Sort-Object LastWriteTime | Select-Object -Last 2
           $auto | ForEach-Object { Copy-Item $_.FullName (Join-Path $ci ('auto-update-' + $_.Name)) }
+          # (e) manual 되돌리기 afterwards: the history keeps a copy of the setup program per version, and the 설치 기록
+          # "이 버전으로 되돌리기 ›" button runs that copy (--install --action 되돌리기). Same job here without the window.
+          $hl = (Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1).Split("`t")
+          $copy = if ($hl.Length -gt 4) { $hl[4] } else { '' }
+          Check 'auto: setup copy kept for 되돌리기' (($copy -ne '') -and (Test-Path $copy))
+          'BAD new stand-in' | Set-Content (Join-Path $plug 'SeasonRecapKR.dll') -Encoding ASCII
+          if (($copy -ne '') -and (Test-Path $copy)) {
+            $pb = Start-Process $copy -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic', '--action', '되돌리기') -Wait -PassThru -RedirectStandardOutput "$ci/goback-output.txt"
+            Check 'go back: exit 0' ($pb.ExitCode -eq 0)
+          } else { Check 'go back: exit 0' $false }
+          Check 'go back: kept version reinstalled' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'test stand-in')
+          Check 'go back: history says 되돌리기' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '되돌리기')
+          Check 'go back: BepInEx + other mod untouched' (((Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash -eq $core) -and ((Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash -eq $other))
+          Check 'go back: mod settings kept' ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me')
           # (d) Yagobi.exe's side: GitHub's answer read, the real newest setup downloaded in the background and checked (size + SHA-256)
           $y = Start-Process (Join-Path $app 'Yagobi.exe') -ArgumentList @('--autoupdate-selftest', "`"$ci/yagobi-autoupdate.txt`"") -Wait -PassThru
           Get-Content "$ci/yagobi-autoupdate.txt"
@@ -317,6 +334,65 @@ jobs:
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }
+
+      - name: 오류 신고 파일 시험 (rpt-v1)
+        if: always()
+        shell: pwsh
+        run: |
+          $ci = Join-Path $PWD 'dev/installer-ci'
+          $out = [System.Collections.Generic.List[string]]::new()
+          $bad = $false
+          function Check([string] $what, [bool] $ok) { $script:out.Add(($(if ($ok) { 'PASS' } else { 'FAIL' })) + '  ' + $what); if (-not $ok) { $script:bad = $true } }
+          # a stand-in PC: Yagobi log with personal bits, a game folder with the mod's events.log, FM's Player.log and a crash dump
+          $game = Join-Path $env:RUNNER_TEMP 'RptGame/Football Manager 27'
+          New-Item -ItemType Directory -Force (Join-Path $game 'BepInEx/SeasonRecap-logs'), (Join-Path $game 'BepInEx/plugins/SeasonRecapKR'), (Join-Path $game 'BepInEx/config') | Out-Null
+          'x' | Set-Content (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll')
+          "12:00:00 모드 SeasonRecapKR 4.25.4 · 게임 27.1.1 · Windows`n12:00:01 [오류] 시험 오류 at $env:USERPROFILE\Documents\x.txt" | Set-Content (Join-Path $game 'BepInEx/SeasonRecap-logs/events.log') -Encoding UTF8
+          "[Info] loaded from $env:USERPROFILE\AppData" | Set-Content (Join-Path $game 'BepInEx/LogOutput.log') -Encoding UTF8
+          "[General]`nApiKey = sk-ant-abcdefghijklmnopqrstuvwxyz012345" | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Encoding UTF8
+          $gd = Join-Path $env:LOCALAPPDATA 'SeasonRecapKR'; New-Item -ItemType Directory -Force $gd | Out-Null
+          $gdf = Join-Path $gd 'gamedir.txt'; $gdOld = if (Test-Path $gdf) { Get-Content $gdf -Raw } else { $null }
+          Set-Content $gdf $game -Encoding UTF8
+          $yl = Join-Path $env:LOCALAPPDATA 'Yagobi'; New-Item -ItemType Directory -Force $yl | Out-Null
+          "시작 $env:USERPROFILE\AppData\Local\Yagobi · 메일 someone@example.com · 키 AIzaSyA1234567890abcdefghijklmnopqrstuv · PC $env:COMPUTERNAME" | Add-Content (Join-Path $yl 'Yagobi.log') -Encoding UTF8
+          $low = Join-Path (Split-Path $env:LOCALAPPDATA) 'LocalLow/Sports Interactive/Football Manager 27'
+          New-Item -ItemType Directory -Force $low | Out-Null
+          "Player log $env:USERPROFILE" | Set-Content (Join-Path $low 'Player.log') -Encoding UTF8
+          $cd = Join-Path $env:LOCALAPPDATA 'CrashDumps'; New-Item -ItemType Directory -Force $cd | Out-Null
+          [IO.File]::WriteAllBytes((Join-Path $cd 'fm.exe.4242.dmp'), [byte[]](1..200))
+          $ans = Join-Path $env:RUNNER_TEMP 'rpt-answer.txt'
+          $p = Start-Process out/yagobi/Yagobi.exe -ArgumentList @('--make-report', "`"$ans`"") -Wait -PassThru
+          $a = @{}; if (Test-Path $ans) { foreach ($l in Get-Content $ans -Encoding UTF8) { $i = $l.IndexOf('='); if ($i -gt 0) { $a[$l.Substring(0, $i)] = $l.Substring($i + 1) } } }
+          Check 'Yagobi.exe --make-report answered ok' ($a['ok'] -eq 'True')
+          $zip = $a['file']
+          Check 'zip is in Documents\야고비 오류 신고' ($zip -and (Test-Path $zip) -and $zip.StartsWith((Join-Path ([Environment]::GetFolderPath('MyDocuments')) '야고비 오류 신고')))
+          $text = ''
+          if ($zip -and (Test-Path $zip)) {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $z = [System.IO.Compression.ZipFile]::OpenRead($zip)
+            $names = $z.Entries | ForEach-Object { $_.FullName }
+            $out.Add('entries: ' + ($names -join ' | '))
+            foreach ($e in $z.Entries) { if ($e.FullName -notmatch '\.(png|dmp)$') { $r = New-Object IO.StreamReader($e.Open()); $text += "`n" + $r.ReadToEnd(); $r.Dispose() } }
+            $z.Dispose()
+            foreach ($want in @('신고내용.txt', '읽어주세요.txt', '야고비화면.png', '야고비/Yagobi.log', '모드기록/events.log', 'BepInEx/LogOutput.log', '설정/fm27.seasonrecap.ko.cfg', 'FM/Player.log', '충돌기록/목록.txt', '충돌기록/fm.exe.4242.dmp', 'BepInEx/설치된모드.txt')) { Check ("has " + $want) ($names -contains $want) }
+            Check 'no user profile path in any text' (-not $text.ToLower().Contains($env:USERPROFILE.ToLower()))
+            Check 'no \Users\<name> in any text' (-not $text.ToLower().Contains(('\users\' + $env:USERNAME).ToLower()))
+            Check 'no e-mail' (-not $text.Contains('someone@example.com'))
+            Check 'no Gemini / Claude key' ((-not $text.Contains('AIzaSyA1234567890')) -and (-not $text.Contains('sk-ant-abcdefghijkl')))
+            Check 'no PC name' (-not $text.ToLower().Contains($env:COMPUTERNAME.ToLower()))
+            Check 'FM version read (27.1.1)' ($text.Contains('FM27: 27.1.1'))
+            Check 'note written' ($text.Contains('결과 카드가 안 떠요'))
+            Remove-Item $zip -Force
+          }
+          $u = [string]$a['issue']
+          $out.Add('issue: ' + $u)
+          Check 'issue form: bug template' ($u.StartsWith('https://github.com/YagoBi123/FM27-Season-Recap-KR/issues/new?template=bug_report.yml'))
+          Check 'issue form: fm=27.1.1 and edition filled' ($u.Contains('fm=27.1.1') -and $u.Contains('edition='))
+          Check ('issue form under 8000 chars (' + $u.Length + ')') ($u.Length -lt 8000)
+          if ($gdOld -ne $null) { Set-Content $gdf $gdOld.Trim() -Encoding UTF8 } else { Remove-Item $gdf -Force -ErrorAction SilentlyContinue }
+          $out | Set-Content "$ci/report-check.txt" -Encoding UTF8
+          $out
+          if ($bad) { throw 'report checks failed' }
 
       - name: 결과를 ci-results 브랜치에 올리기
         if: always()
