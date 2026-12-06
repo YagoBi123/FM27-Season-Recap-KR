@@ -195,6 +195,9 @@ namespace SeasonReview
         private static volatile bool _eventRequested;
         /// <summary>A read the person asked for is still waiting.</summary>
         public static bool RefreshPending => _refreshRequested;
+        private static long _nextMatchDayTicks;
+        /// <summary>mid-day-v1 (버밍엄 1/1: the mid-season review opened on the team screen a minute before kick-off): whether the game day is our next match day.</summary>
+        public static bool IsMatchDay(DateTime day) { long t = System.Threading.Interlocked.Read(ref _nextMatchDayTicks); return t > DateTime.MinValue.Ticks && new DateTime(t).Date == day.Date; }
 
         /// <summary>AI edition: the AI's writing for the dashboard (interview, column, match pieces), from a report. Null in the basic edition.</summary>
         public static Func<ReportDocument, object> AiPart;
@@ -1108,6 +1111,8 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
+                // mid-day-v1: our next match day (competitive or friendly), for the in-game panel not to open on it
+                try { var nd = d.Upcoming.Where(m => m.Date != null).Select(m => m.Date.Value.Date).Concat(d.NextFriendly?.Date is DateTime fd ? new[] { fd.Date } : new DateTime[0]).DefaultIfEmpty(DateTime.MinValue).Min(); System.Threading.Interlocked.Exchange(ref _nextMatchDayTicks, nd.Ticks); } catch (Exception) { }
                 if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
                 var fr = d.Matches.Where(m => m.Friendly && m.Date != null).OrderByDescending(m => m.Date).Take(8).Select(m => GameOf(m, true))
                     .Concat(d.UpcomingFriendlies.Where(m => m.Date != null).Select(m => GameOf(m, false))).OrderBy(g => g.date).ToList();

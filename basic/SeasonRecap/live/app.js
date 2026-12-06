@@ -15362,7 +15362,10 @@
       u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : b[2] === 2 ? num(v, 2) : num(v, 0); };
       return '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
-    if (!rows) return '<p class="mtc-hint">이 경기의 팀 기록을 게임에서 받지 못했어요.</p>';
+    // bars-wait-v1 (버밍엄 링컨전 1/23: FM ran two more days straight after full time; for ~2 min the report said '받지 못했어요' though the
+    // stats came at the next read): a match newer than FM's last result is still being read
+    if (!rows) { var wt = false; try { var r0 = ((state.data || {}).recent || [])[0], md0 = String(m && m.date || '').slice(0, 10); wt = !!md0 && (!r0 || String(r0.date || '').slice(0, 10) < md0); } catch (e) { }
+      return wt ? '<p class="mtc-hint">⏳ FM이 경기 뒤 처리(다음 날로 넘어가기)를 하는 중이에요. 끝나면 팀 기록이 저절로 채워져요 · 보통 1~2분</p>' : '<p class="mtc-hint">이 경기의 팀 기록을 게임에서 받지 못했어요.</p>'; }
     var sv = function (v) { return esc(v != null && v !== '' ? v : '0'); };
     return '<div class="mtc-bars' + (mineHome ? '' : ' aw') + '"><div class="mtc-bh"><span class="u">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home || '홈') + '</b></span><strong>' + sv(m.hs) + ' - ' + sv(m['as']) + '</strong><span class="t"><b>' + esc(m.away || '원정') + '</b>' + mcLogo(m.awayLogo, m.away) + '</span></div>' + rows + '</div>';
   }
