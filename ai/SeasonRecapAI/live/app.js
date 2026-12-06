@@ -8109,6 +8109,9 @@
     if (J.cut && d.recent && d.recent.length) d.recent = d.recent.filter(function (g) { return String(g && g.date || '').slice(0, 10) > J.cut; });
     if (d.lastMatch && J.cut && String(d.lastMatch.date || '').slice(0, 10) <= J.cut) d.lastMatch = null;
     d.clubJoined = J.at; if (J.sea && J.sea === d.season) d.clubJoinSea = 1;   // the season he came in mid-way
+    // cj-month-v1: the month lists (이달의 선수, month votes) from before the move are the old club's; the move's month keeps only our squad
+    try { if (Array.isArray(d.months) && d.months.length) { var jm = J.at.slice(0, 7), inSq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) inSq[cleanName(p.name)] = 1; });
+      d.months = d.months.filter(function (mo) { return mo && String(mo.month || '') >= jm; }).map(function (mo) { if (mo.month === jm && Array.isArray(mo.players)) mo.players = mo.players.filter(function (x) { return x && inSq[cleanName(x.name)]; }); return mo; }); } } catch (e) { }
   }
   function careerFromYmd(d) { var cs = careerStartYmd(d), j = d && d.clubJoined || ''; return j > cs ? j : cs; }   // club-join-v1
   function careerStartYmd(d) { var c = String(d && d.career || ''), t = c.slice(c.lastIndexOf('|') + 1), m = t.match(/((?:19|20)\d\d)\D{1,4}(\d{1,2})\D{1,4}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }
@@ -9228,9 +9231,27 @@
     if (by == null) return false;
     return !((G.P.games || []).some(function (gm) { var t1 = Date.parse(gm.date || ''); return t1 > by && (gm.ps || []).some(function (x) { return x.n === n && (x.m > 0 || x.r > 0); }); }));
   }
+  // cj-card-v1 (블랙번 2/23: the album's '2026/27 블랙번 세트' had 22 cards at once, from the club's season before he came): in the season
+  // a manager joins mid-way, cards that add up FM's season totals (goals, apps, minutes…) are not given (those totals are mostly the
+  // club's from before him), and any other card needs the man to have played for us since the join day. Not marked seen, so a card
+  // earned later still comes.
+  var CJ_AGG = { firstgoal: 1, record: 1, g5: 1, a5: 1, tenten: 1, min1000: 1, min2500: 1, midstriker: 1, twohearts: 1, starter25: 1, true9: 1, apps30: 1, benchboss: 1, artisan: 1, regista: 1, targetman: 1, monster: 1, goat: 1,
+    captain: 1, ironman: 1, champion: 1, closer: 1, wonderkid: 1, academy: 1, halfmvp: 1, benchwarm: 1, freebie: 1, loanstar: 1, caps50: 1, hero: 1, goals50: 1, icon: 1, bigmatch: 1, clutch: 1, cupspec: 1, duo: 1 };
+  function cjPlayed(d) {
+    var j = d.clubJoined || ''; if (cjMemo.d === d) return cjMemo.m; var m = {};
+    (perfAll(d).games || []).forEach(function (gm) { if (String(gm.date || '').slice(0, 10) < j) return; (gm.ps || []).forEach(function (x) { if (x.m > 0 || x.r > 0) m[x.n] = 1; }); });
+    cjMemo.d = d; cjMemo.m = m; return m;
+  }
+  var cjMemo = { d: null, m: null };
+  function cjBlock(d, t, n) {
+    if (!d.clubJoinSea || !d.clubJoined || t === 'bye' || t === 'lastdance' || t === 'renew') return false;
+    if (CJ_AGG[t]) return true;
+    return !cjPlayed(d)[n];
+  }
   function cardGive(d, S, p, t, key, note, extra) {
     if (S.seen[key]) return null;
     var T = CARD_T[t]; if (!T || !p) return null;
+    if (cjBlock(d, t, cleanName(p.name || p.n))) return null;
     if (t !== 'bye' && t !== 'lastdance' && cardGone(d, S, cleanName(p.name || p.n))) return null;   // v5.21: a player who has left gets no new cards (until he plays for us again)
     var name = cleanName(p.name || p.n), base = cardBase(p), boost = T.boost;
     if (extra && extra.boost != null) boost = extra.boost;
@@ -9263,6 +9284,11 @@
       var have592 = {}; S.list.forEach(function (c) { have592[c.k] = 1; }); S.packs = (S.packs || []).filter(function (k) { return have592[k]; });
       S.fix592 = 1; if (!first) saveJson(cardsKey(d), S);
     }
+    // cj-card-v1: cards already given that way (before this fix) are taken back once per joined club, so they can be earned properly
+    try { if (d.clubJoinSea && d.clubJoined && !first) { S.cj1 = S.cj1 || {}; var cjK = d.club + '|' + (d.season || '');
+      if (!S.cj1[cjK]) { var cjN = 0; S.list = (S.list || []).filter(function (c) { if (c.club !== d.club || c.sea !== (d.season || '') || !cjBlock(d, c.t, c.n)) return true; delete S.seen[c.k]; cjN++; return false; });
+        var haveCj = {}; S.list.forEach(function (c) { haveCj[c.k] = 1; }); S.packs = (S.packs || []).filter(function (k) { return haveCj[k]; });
+        S.cj1[cjK] = 1; saveJson(cardsKey(d), S); if (cjN) diagNote('cj-card: took back ' + cjN + ' cards from before ' + d.clubJoined); } } } catch (eCj) { }
     var club = d.club, sea = d.season || '', pre = club + '|' + sea + '|', made = [], by = {};
     squad.forEach(function (p) { by[cleanName(p.name)] = p; });
     var add = function (c) { if (c) made.push(c); };
@@ -9356,6 +9382,7 @@
     games.forEach(function (gm, gi) {
       var gk = 'g|' + pre + gm.id; if (S.seen[gk]) return; S.seen[gk] = 1;
       if (gm.multi || first) return;
+      if (d.clubJoined && String(gm.date || '').slice(0, 10) < d.clubJoined) return;   // cj-card-v1: a match from before he came
       var vs = (gm.home ? '홈 ' : '원정 ') + gm.opp + ' ' + gm.gf + '-' + gm.ga, ok = gm.ps.filter(function (x) { return by[x.n]; });
       var top = ok.filter(function (x) { return x.r && x.m >= 45; }).sort(function (a, b) { return b.r - a.r; })[0];
       if (top && top.r >= 7.5) add(cardGive(d, S, by[top.n], 'motm', 'motm|' + pre + gm.id, vs + ' · 평점 ' + num(top.r, 1)));
@@ -18427,15 +18454,20 @@
       try { openMonthPopup(state.data || d, last, function () { saveJson(k, { m: m, done: done.concat([last]).slice(-36) }); }); } catch (e) { diagNote('monthpop ' + e); }
     })();
   }
+  // cj-month-v1 (블랙번 2/23: the '2월 정리' mixed Birmingham's and Blackburn's players and matches): in the month a career moved
+  // club, only what happened from the join day counts, and only men in the current squad.
+  function monJoinFrom(d, m) { var j = String(d && d.clubJoined || ''); return j && j.slice(0, 7) >= m ? j : ''; }
   function monthSummary(d, m) {
-    var S = trStore(d), P = trPlan(S), vals = [], per = {};
-    Object.keys(S.r).forEach(function (n) { S.r[n].forEach(function (pt) { if (String(pt[0]).slice(0, 7) !== m) return; vals.push(pt[1]); (per[n] || (per[n] = [])).push(pt[1]); }); });
+    var S = trStore(d), P = trPlan(S), vals = [], per = {}, jf = monJoinFrom(d, m), inSq = {};
+    (d.squad || []).forEach(function (p) { if (p && p.name) inSq[cleanName(p.name)] = 1; });
+    var okP = function (n) { return !jf || inSq[cleanName(n)]; }, okD = function (t) { return !jf || String(t).slice(0, 10) >= jf; };
+    Object.keys(S.r).forEach(function (n) { if (!okP(n)) return; S.r[n].forEach(function (pt) { if (String(pt[0]).slice(0, 7) !== m || !okD(pt[0])) return; vals.push(pt[1]); (per[n] || (per[n] = [])).push(pt[1]); }); });
     var avg = vals.length ? vals.reduce(function (t, x) { return t + x; }, 0) / vals.length : null;
-    var kingsN = {}; Object.keys(S.kings).forEach(function (w) { if (String(w).slice(0, 7) === m) { var n = S.kings[w].n; kingsN[n] = (kingsN[n] || 0) + 1; } });
+    var kingsN = {}; Object.keys(S.kings).forEach(function (w) { if (String(w).slice(0, 7) === m && okD(w) && okP(S.kings[w].n)) { var n = S.kings[w].n; kingsN[n] = (kingsN[n] || 0) + 1; } });
     var king = Object.keys(kingsN).sort(function (a, b) { return kingsN[b] - kingsN[a]; })[0];
     var avgOf = function (a) { return a.reduce(function (t, x) { return t + x; }, 0) / a.length; };
     var ppl = Object.keys(per).filter(function (n) { return per[n].length >= 2; }).map(function (n) { return { n: n, v: avgOf(per[n]) }; }).sort(function (a, b) { return b.v - a.v; });
-    var log = P.log.filter(function (x) { return String(x.d).slice(0, 7) === m; });
+    var log = P.log.filter(function (x) { return String(x.d).slice(0, 7) === m && okD(x.d) && okP(x.n); });
     var yr = null; try { yr = (loadJson(yrKey(d), {}) || {})[m] || null; } catch (e) { }
     return { avg: avg, king: king, kingN: king ? kingsN[king] : 0, top: ppl.slice(0, 5), low: ppl.length > 5 ? ppl.slice(-Math.min(3, ppl.length - 5)).reverse() : [], log: log, yr: yr };
   }
@@ -18670,7 +18702,7 @@
     var who = function (n) { return sq.filter(function (x) { return cleanName(x.name) === cleanName(n); })[0] || {}; };
     var face = function (n) { var p = who(n); return faceHtml(p.id, n, 'face xs', 'me'); };
     // The month's results from Yagobi's match archive.
-    var G = []; try { G = ((state.mcS || mcTick(d)).list || []).filter(function (r) { return String(r.date || '').slice(0, 7) === m; }); } catch (e) { }
+    var jf0 = monJoinFrom(d, m), G = []; try { G = ((state.mcS || mcTick(d)).list || []).filter(function (r) { var t = String(r.date || ''); return t.slice(0, 7) === m && (!jf0 || t.slice(0, 10) >= jf0); }); } catch (e) { }
     var w = 0, dr = 0, l = 0, gf = 0, ga = 0; G.forEach(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0; gf += us; ga += ts; if (us > ts) w++; else if (us < ts) l++; else dr++; });
     // The assistant's summary: one short line per topic (icon + text), not one paragraph.
     var lines = [];
