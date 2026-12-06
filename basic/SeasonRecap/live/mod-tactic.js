@@ -652,6 +652,14 @@
       }); });
       ids.forEach(function (id) { M[id][k] = [Math.round(M[id][k][0] * 10) / 10, Math.round(M[id][k][1] * 10) / 10]; });
     });
+    // tl-flat-v1 (PC check 12-06: covering CB drawn nearly on the GK, back four read 3+1): without the ball the back line holds one
+    // height (role step-up/drop is small in FM), kept clear of the keeper; anyone squeezed under it is lifted to sit in front
+    var LN = SL.filter(function (s) { var r = t.roles[s.id]; return s.row === 'D' || (s.k === 'DM' && r.oop === 'n_ddm'); }).map(function (s) { return s.id; });
+    if (LN.length >= 3) {
+      var gy = M.GK_C ? M.GK_C.o[1] : 90, ys = LN.map(function (id) { return M[id].o[1]; }).sort(function (a, b) { return a - b; }), ly = Math.min(ys[ys.length >> 1], gy - 11);
+      LN.forEach(function (id) { M[id].o = [M[id].o[0], ly]; });
+      Object.keys(M).forEach(function (id) { if (id === 'GK_C' || LN.indexOf(id) >= 0) return; if (M[id].o[1] > ly - 9) M[id].o = [M[id].o[0], ly - 9]; });
+    }
     return M;
   }
   // The shape the players make: outfield men grouped into lines by height (e.g. 3-2-5 with the ball).
