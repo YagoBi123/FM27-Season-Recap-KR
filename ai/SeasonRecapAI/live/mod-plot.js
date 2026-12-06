@@ -66,6 +66,8 @@
     '.bs-gr{border-radius:10px;background:linear-gradient(160deg,rgba(var(--acc-rgb),.30),rgba(var(--acc-rgb),.10));display:grid;place-items:center;text-align:center;padding:6px}.bs-gr b{display:block;font-size:32px;font-weight:900;line-height:1}.bs-gr small{display:block;font-size:11px;color:var(--muted);margin-top:4px}',
     '.bs-k{background:var(--soft);border-radius:10px;padding:8px 10px;min-width:0}.bs-k em{display:block;font-style:normal;font-size:11.5px;color:var(--faint)}.bs-k b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.bs-k small{display:block;font-size:11.5px;color:var(--faint)}',
     '.bs-k b.g{color:var(--ok)}.bs-k b.b{color:var(--bad)}',
+    '.bs-tb{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.bs-tb h4{margin:0 0 6px;font-size:13px;font-weight:800}.bs-tb h4 small{margin-left:8px;font-weight:400;color:var(--faint);font-size:12px}.bs-na{color:var(--faint);font-size:12px}',
+    '.bs-t.bs-tt th:nth-child(1){width:48px}.bs-t.bs-tt th:nth-child(2){width:16%}.bs-t.bs-tt th:nth-child(3){width:auto}.bs-tt td{font-variant-numeric:tabular-nums}.bs-tt td.r{white-space:nowrap}.bs-t.bs-tt th.r{text-align:right}',
     '.bs-t{width:100%;border-collapse:collapse;font-size:13px}.bs-t th:nth-child(1),.bs-t th:nth-child(3){width:64px}.bs-t th:nth-child(2){width:22%}.bs-t th{font-size:11.5px;color:var(--faint);text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}.bs-t td{padding:6px;border-bottom:1px solid var(--hair)}.bs-t td.r{text-align:right;white-space:nowrap}',
     '.bs-r{font-weight:800;font-size:12px;border-radius:4px;padding:1px 6px}.bs-ys{font-size:10.5px;font-weight:700;border-radius:3px;padding:0 4px;margin-left:5px;background:rgba(139,92,246,.16);color:#8b5cf6}',
     '.bs-vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.bs-vs div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px}.bs-vs em{display:block;font-style:normal;font-size:11.5px;color:var(--faint)}.bs-vs b{font-size:14.5px}',
@@ -268,11 +270,37 @@
   // ══ 🧠 용병술 장부 ═══════════════════════════════════════════
   function sentLog(d) { try { return Y.loadJson(key(d, 'subsent'), []) || []; } catch (e) { return []; } }
   function formOf(r) { var f = String(r.form || '').trim(); if (!f) return ''; var m = /\d(?:-\d){2,4}/.exec(f); return m ? m[0] : f; }
+  // ══ 📒 전술 변경 장부 (tac-book-v1, season-end list A2: 언제 · 누구 조언으로 바꿨고 그 뒤 xG · xGA · 승점) ══════════════
+  // A change = the formation differs from the game before, an in-match tip on tactics the user marked '✓ 했어요', or a tactic saved
+  // in 전술 연구실 (mod-tactic tac-log-v1). Before = the 3 games before it, after = that game and the 2 after (fewer when not played yet).
+  var TAC_RE = /마음가짐|템포|라인|압박|폭|포메이션|공격적|수비적|역습|점유|직선|짧은 패스|긴 패스|크로스|블록|tempo|press|line|width|mentality/i;
+  function tacEvents(d, M, tev) {
+    var lab = []; try { lab = ((Y.loadJson(key(d, 'tactic'), null) || {}).hist || []).filter(function (h) { return h && h.at && h.at !== 'old'; }); } catch (e) { lab = []; }
+    lab.forEach(function (h) { var mi = -1; M.forEach(function (r, i) { if (mi < 0 && String(r.date).slice(0, 10) >= h.at) mi = i; }); if (mi < 0) return;
+      var same = tev.filter(function (e) { return e.i === mi && e.f && e.f === h.f; })[0]; if (same) { same.src = '전술 연구실'; same.lab = h.n; return; }
+      var r = M[mi], mh = r.mineHome != null ? !!r.mineHome : r.home === d.club; tev.push({ i: mi, date: r.date, opp: mh ? r.away : r.home, what: '연구실 전술' + (h.n ? ' ‘' + h.n + '’' : ' ' + h.f), src: '전술 연구실' }); });
+    var st = function (r, mine, k) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, s0 = (mine ? mh : !mh) ? r.hStats : r.aStats; return s0 && s0[k] != null && !isNaN(s0[k]) ? +s0[k] : null; };
+    var pts = function (r) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0; return us > th ? 3 : us === th ? 1 : 0; };
+    var agg = function (L) { var xg = [], xa = [], p = 0; L.forEach(function (r) { var a = st(r, true, 'ExpectedGoals'), b = st(r, false, 'ExpectedGoals'); if (a != null) xg.push(a); if (b != null) xa.push(b); p += pts(r); });
+      var av = function (a) { return a.length ? a.reduce(function (s0, x) { return s0 + x; }, 0) / a.length : null; }; return { n: L.length, xg: av(xg), xa: av(xa), pp: L.length ? p / L.length : null }; };
+    return tev.filter(function (e) { return e.i != null && e.i >= 0; }).map(function (e) { e.src = e.src || '직접'; e.pre = agg(M.slice(Math.max(0, e.i - 3), e.i)); e.post = agg(M.slice(e.i, e.i + 3)); return e; })
+      .sort(function (a, b) { return b.i - a.i || String(b.date).localeCompare(String(a.date)); });
+  }
+  function tacBook(B) {
+    var L = B.tev || []; if (!L.length) return '<div class="bs-tb"><h4>📒 전술 변경 장부</h4><p class="tz-empty">포메이션을 바꾸거나, 경기 중 비서의 전술 조언을 ‘✓ 했어요’로 누르거나, 전술 연구실에서 전술을 저장하면 여기에 줄이 생겨요.</p></div>';
+    var f2 = function (v) { return v == null ? '–' : (Math.round(v * 100) / 100).toFixed(2); }, f1 = function (v) { return v == null ? '–' : (Math.round(v * 10) / 10).toFixed(1); };
+    var cell = function (a, b, hi, fmt) { if (!b || !b.n) return '<td class="r bs-na">경기 전</td>'; var c = a && a.n && a[hi.k] != null && b[hi.k] != null ? (b[hi.k] - a[hi.k]) * hi.s : null; return '<td class="r"><span class="' + (c == null ? '' : c > 0.05 ? 'stx-ok' : c < -0.05 ? 'stx-no' : '') + '">' + fmt(a && a.n ? a[hi.k] : null) + ' → ' + fmt(b[hi.k]) + '</span></td>'; };
+    return '<div class="bs-tb"><h4>📒 전술 변경 장부<small>바꾼 경기 전 3경기 → 그 경기부터 3경기 평균</small></h4><table class="bs-t bs-tt"><tr><th>날짜</th><th>상대</th><th>바꾼 것</th><th>누구</th><th class="r">xG</th><th class="r">xGA</th><th class="r">승점/경기</th></tr>'
+      + L.slice(0, 8).map(function (e) { return '<tr><td>' + esc(md(e.date)) + '</td><td>' + esc(e.opp || '') + '</td><td>' + esc(String(e.what).slice(0, 48)) + '</td><td><span class="bs-ys">' + esc(e.src) + '</span></td>'
+        + cell(e.pre, e.post, { k: 'xg', s: 1 }, f2) + cell(e.pre, e.post, { k: 'xa', s: -1 }, f2) + cell(e.pre, e.post, { k: 'pp', s: 1 }, f1) + '</tr>'; }).join('') + '</table>'
+      + (L.length > 8 ? '<p class="tz-note">최근 8개만 · 이번 시즌 ' + L.length + '번 바꿨어요</p>' : '') + '</div>';
+  }
   function bossData(d) {
     var M = mcl(d).filter(function (r) { return !d.season || !r.season || r.season === d.season; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-    var SL = sentLog(d), subs = [], ht = { up: 0, down: 0, n: 0 }, fch = { w: 0, d: 0, l: 0, list: [] }, prevF = '', rows = [];
+    var SL = sentLog(d), subs = [], ht = { up: 0, down: 0, n: 0 }, fch = { w: 0, d: 0, l: 0, list: [] }, prevF = '', rows = [], tev = [];
     var TD = []; try { TD = Y.loadJson(key(d, 'tipdone'), []) || []; } catch (e) { TD = []; }   // tip-log-v1: advice the user marked '✓ 했어요' in the match
-    M.forEach(function (r) {
+    M.forEach(function (r, mi) {
+      rows._mi = mi;
       var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0, opp = mh ? r.away : r.home, res = us > th ? 'W' : us < th ? 'L' : 'D';
       var men = (mh ? r.hMen : r.aMen) || [], G = (r.ev || []).filter(function (e) { return e && e.k === 'goal'; });
       var scoreAt = function (t) { var a = 0, b = 0; G.forEach(function (e) { if ((+e.t || 0) <= t) { if (!!e.home === mh) a++; else b++; } }); return [a, b]; };
@@ -292,15 +320,15 @@
         subs.push(o);
         rows.push({ date: r.date, opp: opp, min: on + "'", what: o.out ? ln(o.out) + ' → ' + ln(o.who) : ln(o.who) + ' 투입', ys: o.ys, rec: o.rec, c: ga ? 'ok' : hit ? 'ok' : o.rt > 0 && o.rt < 6.5 ? 'no' : 'mid', outTxt: ga ? (o.g ? o.g + '골' : '') + (o.g && o.a ? ' ' : '') + (o.a ? o.a + '도움' : '') : o.rt ? '평점 ' + o.rt.toFixed(1) : '기록 없음' });
       });
-      TD.filter(function (q) { return q && q.date === String(r.date).slice(0, 10); }).forEach(function (q) { rows.push({ date: r.date, opp: opp, min: q.min || 'HT', what: '✓ ' + q.t, c: 'mid', outTxt: '비서 조언 했어요' }); });
+      TD.filter(function (q) { return q && q.date === String(r.date).slice(0, 10); }).forEach(function (q) { rows.push({ date: r.date, opp: opp, min: q.min || 'HT', what: '✓ ' + q.t, c: 'mid', outTxt: '비서 조언 했어요' }); if (TAC_RE.test(q.t)) tev.push({ i: rows._mi, date: r.date, opp: opp, what: q.t, src: '비서 조언 · ' + (q.min || 'HT') }); });
       // formation changed since the game before
-      var f = formOf(r); if (f && prevF && f !== prevF) { fch[res === 'W' ? 'w' : res === 'D' ? 'd' : 'l']++; rows.push({ date: r.date, opp: opp, min: '경기 전', what: prevF + ' → ' + f, c: res === 'W' ? 'ok' : res === 'L' ? 'no' : 'mid', outTxt: us + '-' + th + ' ' + (res === 'W' ? '승' : res === 'D' ? '무' : '패') }); }
+      var f = formOf(r); if (f && prevF && f !== prevF) { tev.push({ i: rows._mi, date: r.date, opp: opp, what: prevF + ' → ' + f, f: f, src: '' }); fch[res === 'W' ? 'w' : res === 'D' ? 'd' : 'l']++; rows.push({ date: r.date, opp: opp, min: '경기 전', what: prevF + ' → ' + f, c: res === 'W' ? 'ok' : res === 'L' ? 'no' : 'mid', outTxt: us + '-' + th + ' ' + (res === 'W' ? '승' : res === 'D' ? '무' : '패') }); }
       if (f) prevF = f;
     });
     var n = subs.length, hits = subs.filter(function (s) { return s.hit; }).length, ga = subs.reduce(function (a, s) { return a + s.ga; }, 0);
     var chase = subs.filter(function (s) { return s.chase; }), late = chase.filter(function (s) { return s.on >= 75; }), early = chase.filter(function (s) { return s.on < 75; });
     var ys = subs.filter(function (s) { return s.ys; }), rec = subs.filter(function (s) { return s.rec; });
-    return { M: M, n: n, hits: hits, ga: ga, ht: ht, fch: fch, rows: rows.sort(function (a, b) { var t = function (r) { return r.min === '경기 전' ? -1 : r.min === 'HT' ? 45.5 : parseInt(r.min, 10) || 0; }; return String(b.date).localeCompare(String(a.date)) || t(a) - t(b); }), chase: chase, late: late, early: early, ys: ys, rec: rec };
+    return { M: M, tev: tacEvents(d, M, tev), n: n, hits: hits, ga: ga, ht: ht, fch: fch, rows: rows.sort(function (a, b) { var t = function (r) { return r.min === '경기 전' ? -1 : r.min === 'HT' ? 45.5 : parseInt(r.min, 10) || 0; }; return String(b.date).localeCompare(String(a.date)) || t(a) - t(b); }), chase: chase, late: late, early: early, ys: ys, rec: rec };
   }
   // the grade (the rule is on screen): 교체 적중률 vs 30%, 교체 골 관여 per 10 subs vs 1.5, 후반 바뀐 승점 per game vs 0
   function grade(B) {
@@ -329,7 +357,7 @@
     var vs = '';
     if (B.rec.length >= 3) { var rh = B.rec.filter(function (s) { return s.hit; }).length, oth = B.n - B.rec.length, oh = B.hits - rh; vs = '<div class="bs-vs"><div><em>비서 추천 교체 (' + B.rec.length + '명)</em><b>적중 ' + Math.round(rh * 100 / B.rec.length) + '%</b></div><div><em>내가 고른 교체 (' + oth + '명)</em><b>' + (oth ? '적중 ' + Math.round(oh * 100 / oth) + '%' : '—') + '</b></div></div>'; }
     else if (lastRow || hint) vs = '<div class="bs-vs"><div><em>지난 경기 한 줄</em><b>' + (lastRow ? esc(md(lastRow.date) + ' ' + lastRow.opp + ' · ' + lastRow.what + ' · ' + (lastRow.outTxt || lastRow.out || '')) : '—') + '</b></div><div><em>다음 결정 힌트</em><b>' + esc(hint || '기록이 더 쌓이면 힌트가 나와요') + '</b></div></div>';
-    var body = kp + tbl + vs + '<p class="tz-note">야고비가 저장한 이번 시즌 경기만 · 경기 끝나고 계산 (경기 중엔 안 함) · 적중 = 들어간 선수가 골·도움 또는 평점 7.0 이상 · 등급 = 적중률(30% 기준) + 교체 골 관여(10명당 1.5) + 후반 바뀐 승점 · ‘비서 추천’은 야고비 빠른 교체로 보낸 추천만</p>';
+    var body = kp + tbl + vs + tacBook(B) + '<p class="tz-note">야고비가 저장한 이번 시즌 경기만 · 경기 끝나고 계산 (경기 중엔 안 함) · 적중 = 들어간 선수가 골·도움 또는 평점 7.0 이상 · 등급 = 적중률(30% 기준) + 교체 골 관여(10명당 1.5) + 후반 바뀐 승점 · ‘비서 추천’은 야고비 빠른 교체로 보낸 추천만</p>';
     var open = false; try { open = localStorage.getItem('yagobi.tale.open.boss') === '1'; } catch (e) { }
     return '<details class="card tz-card bs-card" data-tlfold="boss"' + (open ? ' open' : '') + '><summary>' + sum + '</summary><div class="tz-body">' + body + '</div></details>';
   }

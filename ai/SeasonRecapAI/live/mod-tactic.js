@@ -225,7 +225,10 @@
     if (s.chatV !== 1) { s.chatV = 1; s.chat.forEach(function (m) { if (!m.at) m.at = 'old'; }); }
     return s;
   }
-  function save(d, s) { var gd = String(d && d.gameDate || '').slice(0, 10) || 'old'; s.chatV = 1; s.chat = s.chat.slice(-30); s.chat.forEach(function (m) { if (!m.at) m.at = gd; }); Y.saveJson(key(d), s); }
+  function save(d, s) { var gd = String(d && d.gameDate || '').slice(0, 10) || 'old';
+    // tac-log-v1 (season-end list A2 전술 변경 장부): the lab's current tactic, logged when its shape · style · name changes (one line per change)
+    try { var c = s.cur || {}, sig = [c.form, c.st, c.name || ''].join('|'); s.hist = Array.isArray(s.hist) ? s.hist : []; var lh = s.hist[s.hist.length - 1]; if (!s.auto && c.form && (!lh || lh.sig !== sig)) { s.hist.push({ at: gd, sig: sig, f: c.form, n: String(c.name || '').slice(0, 40) }); s.hist = s.hist.slice(-30); } } catch (e) { }
+    s.chatV = 1; s.chat = s.chat.slice(-30); s.chat.forEach(function (m) { if (!m.at) m.at = gd; }); Y.saveJson(key(d), s); }
   // tl-chat-v1 (QA 3/20 블랙번): a message counts as this week's talk when it was said within 7 days of FM's date
   function chatFresh(d, m) { var gd = String(d && d.gameDate || '').slice(0, 10), a = m && m.at; if (!a || a === 'old' || !gd) return false; var t = (Date.parse(gd) - Date.parse(a)) / 864e5; return t >= 0 && t <= 7; }
   function formOf(d) { var m = String(d.formation || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }

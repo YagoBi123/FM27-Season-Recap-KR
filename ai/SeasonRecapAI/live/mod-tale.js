@@ -390,10 +390,57 @@
     var t = document.createElement('div'); t.innerHTML = arcCard(d); var n = t.firstChild; if (n) { n.open = true; box.replaceWith(n); }
   });
 
+  // ══ 🧭 부임 전 · 부임 뒤 (join-cmp-v1, jacob 12-06 21:42 KST season-end list A1: "부임전 전적") ══════════════════
+  // In the season a manager joined mid-way, FM's league line (whole season) is split at the join day: the games since come from
+  // 야고비's own record, the games before = FM's total − those. Position at the join from the odds history (one point per league game).
+  function joinData(d) {
+    if (!d || !d.clubJoined || !d.clubJoinSea) return null;
+    var me = (d.table || []).filter(function (t) { return t && t.mine; })[0]; if (!me || !(+me.played > 0)) return null;
+    var post = []; try { post = (Y.seasonGames(d) || []).filter(function (m) { return m && m.lg !== false && !/컵|cup|트로피|trophy|플레이오프|play-?off|친선|friendly/i.test(m.comp || '') && m.res; }); } catch (e) { return null; }
+    var cnt = function (L) { var o = { p: L.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 }; L.forEach(function (m) { o[m.res === 'W' ? 'w' : m.res === 'D' ? 'd' : 'l']++; o.gf += +m.gf || 0; o.ga += +m.ga || 0; }); o.pts = o.w * 3 + o.d; return o; };
+    var B = cnt(post), A = { p: +me.played || 0, w: +me.won || 0, d: +(me.drawn != null ? me.drawn : me.draw) || 0, l: +me.lost || 0, gf: +me.gf || 0, ga: +me.ga || 0 };
+    A.pts = me.pts != null ? +me.pts : me.points != null ? +me.points : A.w * 3 + A.d;
+    var P = { p: A.p - B.p, w: A.w - B.w, d: A.d - B.d, l: A.l - B.l, gf: A.gf - B.gf, ga: A.ga - B.ga, pts: A.pts - B.pts };
+    if (P.p < 0 || P.w < 0 || P.d < 0 || P.l < 0) return null;   // the record holds more than FM's league line: no split
+    var pos0 = null; try { var H = Y.oddsHistory(d) || []; H.forEach(function (x) { if (x && x.p <= P.p && x.pos) pos0 = x.pos; }); } catch (e) { }
+    return { at: d.clubJoined, pre: P, post: B, pos0: P.p ? pos0 : null, pos: +me.pos || null, size: (d.table || []).length };
+  }
+  function joinCard(d) {
+    var J = joinData(d); if (!J || !J.post.p) return '';
+    var per = function (x, k) { return x.p ? x[k] / x.p : null; }, f2 = function (v) { return v == null ? '—' : (Math.round(v * 100) / 100).toFixed(2); };
+    var a = per(J.pre, 'pts'), b = per(J.post, 'pts'), up = a != null && b != null ? b - a : null;
+    var row = function (lbl, x, y, better) { var c = better == null ? '' : better > 0.004 ? ' g' : better < -0.004 ? ' b' : ''; return '<tr><th>' + lbl + '</th><td>' + x + '</td><td class="tz-jn' + c + '">' + y + '</td></tr>'; };
+    var wdl = function (x) { return x.p ? x.w + '승 ' + x.d + '무 ' + x.l + '패' : '—'; };
+    var pre = J.pre, post = J.post;
+    var tbl = '<table class="tz-jt"><tr><th></th><th>부임 전</th><th>부임 뒤</th></tr>'
+      + row('리그 경기', pre.p + '경기', post.p + '경기')
+      + row('승 · 무 · 패', wdl(pre), wdl(post))
+      + row('경기당 승점', f2(a), f2(b), up)
+      + row('경기당 득점', f2(per(pre, 'gf')), f2(per(post, 'gf')), pre.p ? per(post, 'gf') - per(pre, 'gf') : null)
+      + row('경기당 실점', f2(per(pre, 'ga')), f2(per(post, 'ga')), pre.p ? per(pre, 'ga') - per(post, 'ga') : null)
+      + row('순위', J.pos0 ? J.pos0 + '위 (부임 때)' : '—', J.pos ? J.pos + '위 (지금)' : '—', J.pos0 && J.pos ? J.pos0 - J.pos : null) + '</table>';
+    var big = '<div class="tz-big"><b>' + f2(b) + '</b><span>부임 뒤 경기당 승점' + (a != null ? ' · 부임 전 ' + f2(a) : '') + '</span></div>';
+    var say = up == null ? '' : up >= 0.3 ? '부임 뒤 확실히 좋아졌어요.' : up >= 0.05 ? '조금 나아졌어요.' : up > -0.05 ? '부임 전과 비슷해요.' : '아직 부임 전보다 승점이 덜 쌓여요.';
+    var sum = '<span class="tz-k">Join</span><span class="tz-h">🧭 부임 전 · 부임 뒤' + (a != null ? ' · 경기당 승점 ' + f2(a) + ' → <em class="' + (up >= 0 ? 'g' : '') + '">' + f2(b) + '</em>' : '') + '</span><span class="tz-s">' + esc(String(J.at).replace(/-/g, '.')) + ' 부임</span>';
+    // right column: the two paces as bars and where each would end the season (league games = (teams − 1) × 2)
+    var tot = J.size >= 4 ? (J.size - 1) * 2 : 0, left = tot ? Math.max(0, tot - pre.p - post.p) : 0, mx = Math.max(a || 0, b || 0, 1);
+    var bar = function (lbl, v, cls) { return '<div class="tz-jb"><span>' + lbl + '</span><i><u class="' + cls + '" style="width:' + Math.round((v || 0) / 3 * 100) + '%"></u></i><b>' + f2(v) + '</b></div>'; };
+    var side = '<div><p class="tz-sub">경기당 승점 (3점 만점)</p>' + (a != null ? bar('부임 전', a, 'pre') : '') + bar('부임 뒤', b, 'post')
+      + (left && b != null ? '<p class="tz-jp">남은 리그 <b>' + left + '경기</b> · 이 페이스면 시즌 끝 약 <b>' + Math.round((J.pre.pts + J.post.pts) + b * left) + '점</b>' + (a != null ? '<br><small>부임 전 페이스였다면 약 ' + Math.round((J.pre.pts + J.post.pts) + a * left) + '점</small>' : '') + '</p>' : '') + '</div>';
+    var body = big + '<div class="tz-cols">' + tbl + side + '</div><p class="tz-note">' + (say ? say + ' · ' : '') + '리그만 · 부임 전 = FM 시즌 기록 − 야고비가 저장한 부임 뒤 경기 · 순위 그래프는 기록실 › 시즌 전망</p>';
+    var open = true; try { open = localStorage.getItem('yagobi.tale.open.join') !== '0'; } catch (e) { }
+    return '<details class="card tz-card tz-joinc" style="margin:0 0 14px" data-tlfold="join"' + (open ? ' open' : '') + '><summary>' + sum + '</summary><div class="tz-body">' + body + '</div></details>';
+  }
+  CSS += '.tz-jt{width:100%;max-width:560px;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:8px}.tz-jt th,.tz-jt td{padding:6px 8px;border-top:1px solid var(--hair);text-align:right}'
+    + '.tz-jb{display:grid;grid-template-columns:56px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}.tz-jb span{color:var(--muted)}.tz-jb i{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.tz-jb u{display:block;height:100%;border-radius:5px;background:var(--faint)}.tz-jb u.post{background:var(--acc)}.tz-jb b{text-align:right;font-variant-numeric:tabular-nums}'
+    + '.tz-jp{margin:12px 0 0;font-size:13px;line-height:1.5}.tz-jp small{color:var(--faint);font-size:12px}'
+    + '.tz-jt th:first-child{text-align:left;color:var(--muted);font-weight:700}.tz-jt tr:first-child th{border-top:0;color:var(--faint);font-size:12px}.tz-jt td.tz-jn{font-weight:800}.tz-jt td.g{color:var(--ok)}.tz-jt td.b{color:var(--bad)}';
+
   Y.mods.tale = {
     tick: tick,
     jinx: wrap(mm('jinx', jinxCard)),
     chase: wrap(mm('chase', chaseCard)),
+    joinCmp: function (d) { if (!d) return ''; css(); try { return joinCard(d); } catch (e) { return ''; } },   // join-cmp-v1
     arcs: wrap(function (d) { return arcCard(d); }),
     // 야고비 6 오늘 홈 '놀이터 소식' 줄 (mod-rooms news() calls this): short buttons only
     newsItems: function (d) {
