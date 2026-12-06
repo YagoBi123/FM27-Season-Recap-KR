@@ -978,6 +978,44 @@ namespace Yagobi
                 }
             });
         }
+        /// <summary>tl-lib-v1 원터치: "name\nbase64" = a tactic file that FM itself made (shipped in mod-taclib.js) → 문서\Sports Interactive\
+        /// Football Manager 27\tactics\name.fmf, for the user to load with FM's own 불러오기. Only files that start with FM's tactic header
+        /// ("\x02\x01afe.") and are small; only names that start with "야고비 "; written as .tmp then moved. Nothing is sent to FM.</summary>
+        private void TacticFile(string rest)
+        {
+            int a = rest.IndexOf('\n');
+            string raw = a < 0 ? "" : rest.Substring(0, a), b64 = a < 0 ? "" : rest.Substring(a + 1);
+            Task.Run(() =>
+            {
+                bool ok = false; string msg = "";
+                try
+                {
+                    string name = SafeName(raw);
+                    byte[] bytes = null; try { bytes = Convert.FromBase64String(b64); } catch (FormatException) { bytes = null; }
+                    if (!name.StartsWith("야고비 ", StringComparison.Ordinal)) msg = "야고비 파일이 아니에요";
+                    else if (bytes == null || bytes.Length < 200 || bytes.Length > 16384 || bytes[0] != 2 || bytes[1] != 1 || bytes[2] != (byte)'a' || bytes[3] != (byte)'f' || bytes[4] != (byte)'e' || bytes[5] != (byte)'.') msg = "전술 파일 모양이 아니에요";
+                    else
+                    {
+                        string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                        string fm = string.IsNullOrEmpty(docs) ? null : Path.Combine(docs, "Sports Interactive", "Football Manager 27");
+                        if (fm == null || !Directory.Exists(fm)) msg = "FM27 문서 폴더를 못 찾았어요";
+                        else
+                        {
+                            string dir = Path.Combine(fm, "tactics"); Directory.CreateDirectory(dir);
+                            string file = Path.Combine(dir, name + ".fmf"), tmp = file + ".tmp";
+                            File.WriteAllBytes(tmp, bytes);
+                            if (File.Exists(file)) File.Delete(file);
+                            File.Move(tmp, file);
+                            ok = true; msg = file;
+                            YLog.Write("원터치 전술 파일: " + name + ".fmf (" + bytes.Length + " B)");
+                        }
+                    }
+                }
+                catch (Exception e) { msg = "파일 저장 실패: " + e.Message; YLog.Write("[알림] 원터치 전술 파일 실패: " + e.Message); }
+                string js = "if(window.yTacFmf)yTacFmf(" + (ok ? "true" : "false") + ",'" + Js(raw) + "','" + Js(msg) + "');";
+                try { BeginInvoke((Action)(() => { try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync(js); } catch (Exception) { } })); } catch (Exception) { }
+            });
+        }
         private static string SafeName(string s)
         {
             foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, ' ');
@@ -1449,6 +1487,7 @@ namespace Yagobi
                 else if (message == "fb:reveal") BugReport.Reveal(_reportFile);
                 else if (message == "fb:issue") BugReport.Open(_reportIssue);
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
+                else if (message != null && message.StartsWith("tac:fmf:", StringComparison.Ordinal)) TacticFile(message.Substring(8));   // tl-lib-v1
                 else if (message == "bk:open") BackupOpen();
                 else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
                 {

@@ -1355,7 +1355,7 @@
   function tiOf(t, E) {
     var cp = function (L) { return (L || []).map(function (x) { return x.slice(); }); }, B = t.ti || STYLES[t.st].ti;
     if (t.plan) return { ip: t.ti.ip, tr: t.ti.tr, oop: t.ti.oop };
-    if ((t.my || t.fx || t.own) && t.ti) return { ip: cp(t.ti.ip), tr: cp(t.ti.tr), oop: cp(t.ti.oop) };
+    if ((t.my || t.fx || t.own || t.lib) && t.ti) return { ip: cp(t.ti.ip), tr: cp(t.ti.tr), oop: cp(t.ti.oop) };
     if (C0().ti) return tiAdvice(t, E);
     return { ip: B.ip.map(function (x) { return x.slice(0, 2); }), tr: B.tr.map(function (x) { return x.slice(0, 2); }), oop: B.oop.map(function (x) { return x.slice(0, 2); }) };
   }
@@ -1581,6 +1581,57 @@
   }   // FM's own Korean names where they differ (seen on the PC); more as they are checked
   function fmRole(k) { var n = roleName(k, 1), f = FM_KO[k]; return f && f !== n ? n + ' (FM: ' + f + ')' : n; }
   function fmRoleTwin(k) { var w = DM_TWIN[k]; return w && Y.SC_ROLES[w] ? ' · DM 줄이면 ' + roleName(w, 1) : ''; }
+  // ── tl-lib-v1 원터치 (jacob 12-06 "야고비 저장하면 자동으로 텍틱 폴더에 / 유저는 게임에서 전술 불러오기", picked "만들기 시작" 17:17 KST):
+  // FM's tactic files are encrypted, so 야고비 never makes one. A library of files made BY FM (PC, by hand, from the presets below) ships in
+  // mod-taclib.js (lazy: { files: { id: { name, sig, b64 } } }); ⚡ picks the same-formation file with the fewest different lines and asks
+  // Yagobi.exe to copy it into 문서\Sports Interactive\Football Manager 27\tactics ('tac:fmf:'). Nothing is sent to FM: the user loads it
+  // with FM's own 불러오기, then changes the few lines 야고비 lists. PC library test 12-06: 10/10 files load clean, other save too.
+  var LIB = [['4231m', '4-2-3-1', 'meta'], ['433m', '4-3-3', 'meta'], ['442m', '4-4-2', 'meta'], ['4141m', '4-1-4-1', 'meta'], ['4411m', '4-4-1-1', 'meta'], ['4222m', '4-2-2-2', 'meta'],
+    ['4312m', '4-3-1-2', 'meta'], ['343m', '3-4-3', 'meta'], ['352m', '3-5-2', 'meta'], ['532m', '5-3-2', 'meta'], ['541m', '5-4-1', 'meta'],
+    ['4231p', '4-2-3-1', 'press'], ['433p', '4-3-3', 'press'], ['442p', '4-4-2', 'press'], ['4222p', '4-2-2-2', 'press'], ['343p', '3-4-3', 'press'],
+    ['4231o', '4-2-3-1', 'possess'], ['433o', '4-3-3', 'possess'], ['4141o', '4-1-4-1', 'possess'], ['4312o', '4-3-1-2', 'possess'], ['352o', '3-5-2', 'possess'],
+    ['4231c', '4-2-3-1', 'counter'], ['442c', '4-4-2', 'counter'], ['4411c', '4-4-1-1', 'counter'], ['343c', '3-4-3', 'counter'], ['532c', '5-3-2', 'counter'],
+    ['541b', '5-4-1', 'block'], ['4411b', '4-4-1-1', 'block'], ['532b', '5-3-2', 'block'], ['442w', '4-4-2', 'wide'], ['4231d', '4-2-3-1', 'direct']];
+  function libName(e) { return '야고비 ' + e[1] + ' ' + STYLES[e[2]].n; }
+  function libTac(e) { var B = STYLES[e[2]].ti, cp = function (L) { return L.map(function (x) { return x.slice(0, 2); }); }, t = newTactic(e[1], e[2], libName(e)); t.ti = { ip: cp(B.ip), tr: cp(B.tr), oop: cp(B.oop) }; t.mind = STYLES[e[2]].mind; t.lib = e[0]; return t; }
+  // what a file holds, in the words the diff compares (team instructions as FM names them; players are never in a file)
+  function libSig(t, ti) { var FT = fmTiRows(ti), o = { f: t.form, m: t.mind || STYLES[t.st].mind, r: {}, ti: {} }; slotsOf(t.form).forEach(function (s) { var r = t.roles[s.id]; o.r[s.id] = [r.ip, r.oop]; }); ['ip', 'oop'].forEach(function (g) { FT[g].forEach(function (x) { o.ti[g + '|' + x[0]] = String(x[1]); }); }); return o; }
+  function libDiff(t, E, ti, sg) {
+    var me = libSig(t, ti), L = [], nm = function (r) { return r.cur ? ' ' + Y.lastName(r.cur.pl.name) : ''; };
+    if (me.m !== sg.m) L.push({ h: '혼합', t: '사고방식 → ' + me.m });
+    E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[0] !== b[0]) L.push({ h: '공 소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[0]) }); if (a[1] !== b[1]) L.push({ h: '공 미소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[1]) }); });
+    var gl = { ip: '공 소유 시', oop: '공 미소유 시' };
+    Object.keys(me.ti).forEach(function (k) { if (sg.ti[k] !== me.ti[k]) L.push({ h: '팀 지침', t: gl[k.split('|')[0]] + ' · ' + k.split('|')[1] + ' → ' + me.ti[k] }); });
+    Object.keys(sg.ti).forEach(function (k) { if (!(k in me.ti)) L.push({ h: '팀 지침', t: gl[k.split('|')[0]] + ' · ' + k.split('|')[1] + ' → 끄기 (기본값)' }); });
+    return L;
+  }
+  function libPick(t, E, ti) {
+    var F = (Y.mods.taclib || {}).files || {}, best = null;
+    LIB.forEach(function (e) { var f = F[e[0]]; if (!f || !f.b64 || !f.sig || f.sig.f !== t.form) return; var df = libDiff(t, E, ti, f.sig); if (!best || df.length < best.diff.length) best = { e: e, f: f, diff: df }; });
+    return best;
+  }
+  function fmfSend() {
+    var d = S.d, s = load(d), t = s.cur, E = evaluate(d, t), ti = tiOf(t, E), b = libPick(t, E, ti);
+    if (!b) { S.fmf = { st: 'none', form: t.form }; redraw(); return; }
+    window.yTacFmf = function (ok, name, msg) { if (!S.fmf || S.fmf.name !== name) return; S.fmf.st = ok ? 'ok' : 'fail'; S.fmf.msg = msg || ''; redraw(); };
+    S.fmf = { st: 'send', name: b.f.name, diff: b.diff, n: E.rows.length, tn: t.name };
+    var sent = Y.hostMessage && Y.hostMessage('tac:fmf:' + b.f.name + '\n' + b.f.b64);
+    if (!sent) { S.fmf.st = 'fail'; S.fmf.msg = '야고비 앱 창에서만 파일을 넣을 수 있어요'; }
+    redraw();
+  }
+  function fmfCard() {
+    var f = S.fmf; if (!f) return '';
+    var x = '<button type="button" class="ghost sm" data-tlfmf="0">닫기</button>';
+    if (f.st === 'none') return '<div class="card t3-fmf"><h3>⚡ FM 파일로 넣기 ' + x + '</h3><p class="tl-hint">' + esc(f.form) + '은 아직 준비된 파일이 없어요. <button type="button" class="tl-link" data-tlguide="1">📋 옮기는 법</button>으로 한 줄씩 맞춰 주세요.</p></div>';
+    if (f.st === 'send') return '<div class="card t3-fmf"><h3>⚡ FM 파일로 넣는 중… ' + x + '</h3></div>';
+    if (f.st === 'fail') return '<div class="card t3-fmf bad"><h3>⚡ 파일을 못 넣었어요 ' + x + '</h3><p class="tl-hint">' + esc(f.msg || '') + ' · 대신 <button type="button" class="tl-link" data-tlguide="1">📋 옮기는 법</button>으로 맞출 수 있어요.</p></div>';
+    var h0 = '', li = f.diff.map(function (y) { var hh = y.h !== h0 ? '<b>' + esc(y.h) + '</b>' : ''; h0 = y.h; return '<li>' + hh + esc(y.t) + '</li>'; }).join('');
+    return '<div class="card t3-fmf"><h3>⚡ FM 전술 폴더에 넣었어요 <small>' + esc(f.name) + '</small>' + x + '</h3><ol class="t3-fmfs">'
+      + '<li><b>FM 전술 화면</b>에서 지금 쓰는 전술 이름 옆 작은 화살표 › <b>불러오기</b> › <b>' + esc(f.name) + '</b><small>빈 슬롯에선 목록이 안 보여요 · 불러오면 그 슬롯 전술이 바뀌니 아끼는 전술은 다른 슬롯에 두세요</small></li>'
+      + '<li>선수는 파일에 없어요. <b>빠른 선택</b>으로 선수를 채우거나 야고비 추천대로 자리를 맞추세요</li>'
+      + '<li>' + (f.diff.length ? '아래 <b>' + f.diff.length + '줄</b>만 바꾸면 ' + esc(f.tn) + '과 같아요' : '바꿀 줄 없이 ' + esc(f.tn) + '과 같아요') + ' · 개인 지침은 📋 옮기는 법에서</li></ol>'
+      + (f.diff.length ? '<ul class="t3-fmfd">' + li + '</ul>' : '') + '<p class="tl-hint">야고비는 파일만 넣고 FM에는 아무것도 보내지 않아요. 파일은 FM이 직접 만든 거예요.</p></div>';
+  }
   function guideSteps(t, E, ti) {
     var st = [], nm = function (r) { return r.cur ? Y.lastName(r.cur.pl.name) : '–'; };
     st.push({ id: 'f', h: '혼합', t: '포메이션 ' + t.form + ' · 사고방식 ' + (t.mind || STYLES[t.st].mind) });
@@ -1628,7 +1679,7 @@
       + (CF.cmp && cmpList(s, t).length ? '<button type="button" class="ghost sm tl-cmpb" data-tlcmp="1">🆚 다른 전술과 비교</button>' : '')
       + '</div></details><p class="tl-stsum">사고방식 <b>' + esc(t.mind || ST.mind) + '</b> · ' + (t.my ? t.my.k.map(function (id) { return KWI[id] ? KWI[id].n + ((t.my.s || []).indexOf(id) >= 0 ? '✓✓' : '') : id; }) : ST.chips).slice(0, 8).map(function (c) { return esc(c); }).join(' · ') + '</p></div>'
       + '<div class="tl-step"><h4><i>2</i>다듬기</h4><p class="tl-hint">피치에서 <b>선수를 누르면</b> 역할을 바꿀 수 있어요. 아래 <b>💡</b> 줄은 비서가 우리 선수에 맞게 바꾼 지침이에요.</p><div class="tl-acts">' + (s.prev ? '<button type="button" class="ghost" data-tlundo="1">↩ 되돌리기</button>' : '') + '<button type="button" class="ghost" data-tlsave="1">💾 내 전술에 저장</button></div></div>'
-      + '<div class="tl-step"><h4><i>3</i>FM에 옮기기</h4><p class="tl-hint">야고비는 FM을 바꾸지 않아요. 순서대로 보고 FM 전술 화면에서 맞추세요.</p><div class="tl-acts"><button type="button" class="primary" data-tlguide="1">📋 옮기는 법 보기</button><button type="button" class="ghost" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 옮겼어요') + '</button><button type="button" class="ghost tl-hcfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></div></div>'
+      + '<div class="tl-step"><h4><i>3</i>FM에 옮기기</h4><p class="tl-hint">야고비는 FM을 바꾸지 않아요. 순서대로 보고 FM 전술 화면에서 맞추세요.</p><div class="tl-acts"><button type="button" class="primary" data-tlguide="1">📋 옮기는 법 보기</button><button type="button" class="primary" data-tlfmf="1" title="FM이 만든 가장 가까운 전술 파일을 FM 전술 폴더에 넣어요 · FM에서 불러오기만 하면 돼요">⚡ FM 파일로 넣기</button><button type="button" class="ghost" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 옮겼어요') + '</button><button type="button" class="ghost tl-hcfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></div></div>'
       + '</div></div>';
     if (noAttr) return head + '<div class="card"><p class="empty">선수 능력치를 아직 못 받았어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
@@ -1641,7 +1692,8 @@
     var cmp = ''; if (CF.cmp && S.cmp) { try { cmp = cmpCard(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.cmp', e); } }
     S.d = d;
     var pan = wOpen ? wayPanel(d, s, ti) : '';
-    return '<div class="tl-wrap">' + head + pan + gd + cmp
+    var fmf = fmfCard();
+    return '<div class="tl-wrap">' + head + pan + fmf + gd + cmp
       + '<div class="tl-main"><div class="tl-left">' + (CF.move ? pitch(t, E, ti) : pitch(t, E, ti).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + resultMeters(t, E, ti) + (E.pinNo && E.pinNo.length ? '<p class="tl-pinno">💬 비서가 말한 ' + E.pinNo.map(function (x) { var r = E.rows.filter(function (y) { return y.s.id === x.sid; })[0]; return esc(x.n) + (x.side ? '은(는) FM에서 이쪽(' + esc(r ? r.s.lab : x.sid) + ')을 안 뛰어서' : '보다 맞는 선수가 있어서') + ' ' + (r && r.cur ? esc(Y.lastName(r.cur.pl.name)) : '다른 선수') + '로 세웠어요'; }).join(' · ') + '</p>' : '') + tiCards(t, ti) + '</div><div class="tl-right">' + cmp3Html(d, s) + chatBox(d, s, E) + (S.sel ? picker(d, t, E) : '') + myCard(t, E) + chk + opp + '</div></div>'
       + '<div class="card tl-rows"><div class="tl-tabs">' + TGROUPS.map(function (g) { var bt = tabs.filter(function (x) { return g[1].indexOf(x[0]) >= 0; }); return bt.length ? '<div class="tl-tg"><small>' + g[0] + '</small>' + bt.map(function (x) { return '<button type="button" data-tltab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : ''; }).join('') + '</div>' + (tab === 'xi' ? '<p class="tl-foot">🔭 스카우팅 풀 · 🌱 아카데미 · 숫자 = 역할 적합도 (공 있을 때 60% + 없을 때 40%) · 🔥 많이 쓰는 역할 · 보이는 능력치만</p>' : '') + body + '</div></div>';
   }
@@ -1708,6 +1760,7 @@
     if (e.target.closest('[data-tlsave]')) { var c = JSON.parse(JSON.stringify(s.cur)); s.saved = s.saved.filter(function (y) { return y.name !== c.name; }); s.saved.unshift(c); s.saved = s.saved.slice(0, 3); save(d, s); Y.toast('💾', '전술을 저장했어요', c.name + ' · 최근 3개까지 남아요'); redraw(); return; }
     if (e.target.closest('[data-tlundo]')) { if (s.prev) { var t0 = s.cur; s.cur = s.prev; s.prev = t0; save(d, s); redraw(); } return; }
     if ((b = e.target.closest('[data-tlck]'))) { var ck = b.getAttribute('data-tlck'), G0 = gkGet(d, s.cur); if (ck === '__reset') G0.on = {}; else if (G0.on[ck]) delete G0.on[ck]; else G0.on[ck] = 1; Y.saveJson(gkKey(d, s.cur), G0); redraw(); return; }
+    if ((b = e.target.closest('[data-tlfmf]'))) { if (b.getAttribute('data-tlfmf') === '0') { S.fmf = null; redraw(); return; } S.fmf = { st: 'send', name: '' }; redraw(); Y.loadMod('taclib', function () { try { fmfSend(); } catch (er) { S.fmf = { st: 'fail', msg: '파일 목록을 못 읽었어요' }; redraw(); } }); return; }
     if ((b = e.target.closest('[data-tlguide]'))) { S.guide = b.getAttribute('data-tlguide') !== '0'; redraw(); return; }
     if (e.target.closest('[data-tlcopy]')) { var E0 = evaluate(d, s.cur), txt = guide(s.cur, E0, tiOf(s.cur, E0)).join('\n'); var ok = function () { Y.toast('📋', '복사했어요', 'FM 옆에 메모로 띄워 두고 따라 하세요'); }, old = function () { try { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); var r = document.execCommand('copy'); ta.remove(); if (r) ok(); else Y.toast('⚠️', '복사하지 못했어요', '글을 직접 골라 복사해 주세요'); } catch (er2) { } };
       try { navigator.clipboard.writeText(txt).then(ok, old); } catch (er) { old(); } return; }
@@ -1890,7 +1943,7 @@
       '.t3-map{width:100%;max-height:170px}.t3-map rect{fill:var(--panel);stroke:var(--line)}.t3-map line{stroke:var(--hair);stroke-dasharray:2 2}.t3-map text{font-size:5.6px;fill:var(--muted);font-weight:700}.t3-map .sq{fill:rgba(63,191,127,.18);stroke:#3fbf7f;stroke-dasharray:2 1.5}.t3-map .sqt{fill:#3fbf7f}.t3-map .me{fill:var(--acc)}.t3-map .met{fill:var(--ink);font-weight:800}',
       '.t3-mt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.t3-mt div{display:grid;grid-template-columns:auto minmax(30px,1fr) auto;gap:6px;align-items:center;font-size:11.5px}.t3-mt span{color:var(--muted);font-weight:700;white-space:nowrap}.t3-mt i{height:6px;border-radius:4px;background:var(--hair);overflow:hidden}.t3-mt u{display:block;height:100%;background:var(--muted)}.t3-mt u.hi{background:#3fbf7f}.t3-mt u.ok{background:#9bd35a}.t3-mt u.mid{background:#f0b23c}.t3-mt u.lo{background:#e5604f}.t3-mt b{font-size:12px;white-space:nowrap}.tl-left>.t3-mt{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 10px}',
       '.t3-side .t3-mt{grid-template-columns:1fr}.t3-fm{display:flex;gap:6px;align-items:center}.t3-fm small{font-size:11.5px;color:var(--muted);font-weight:700}.t3-fm select{flex:1;min-width:0}.t3-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}.t3-fit{font-size:12px;color:var(--muted);margin-right:auto}.t3-fit b{font-size:15px}',
-      '.t3-w3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:10px;align-items:start}.t3-fxt{width:100%;border-collapse:collapse;font-size:12.5px}.t3-fxt th{text-align:left;font-size:11px;color:var(--faint);font-weight:800;padding:3px 6px;border-bottom:1px solid var(--line)}.t3-fxt td{padding:3px 6px;border-bottom:1px solid var(--hair);white-space:nowrap}.t3-fxt td:first-child{white-space:normal}.t3-fxt tr.t3-g th{color:var(--acc);padding-top:6px;border-bottom:0}.t3-fxt td.ok{color:#3fbf7f;font-weight:900;text-align:center}.t3-fxt td.no{color:#e5604f;font-weight:900;text-align:center}.t3-src{white-space:nowrap}.t3-src i{display:inline-flex;gap:2px;vertical-align:middle;margin-right:5px}.t3-src u{display:block;width:7px;height:7px;border-radius:50%;background:var(--faint);opacity:.45;text-decoration:none}.t3-src u.y{background:#3fbf7f;opacity:1}.t3-src u.n{background:#e5604f;opacity:1}.t3-src b{font-variant-numeric:tabular-nums}.t3-src em{font-style:normal;font-size:10.5px;font-weight:800;color:#e0a33a;margin-left:5px}[data-theme="light"] .t3-src u.y{background:#15803d}[data-theme="light"] .t3-src u.n{background:#b91c1c}[data-theme="light"] .t3-src em{color:#a16207}.t3-ef{color:var(--muted);font-variant-numeric:tabular-nums}',
+      '.t3-w3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:10px;align-items:start}.t3-fxt{width:100%;border-collapse:collapse;font-size:12.5px}.t3-fxt th{text-align:left;font-size:11px;color:var(--faint);font-weight:800;padding:3px 6px;border-bottom:1px solid var(--line)}.t3-fxt td{padding:3px 6px;border-bottom:1px solid var(--hair);white-space:nowrap}.t3-fxt td:first-child{white-space:normal}.t3-fxt tr.t3-g th{color:var(--acc);padding-top:6px;border-bottom:0}.t3-fxt td.ok{color:#3fbf7f;font-weight:900;text-align:center}.t3-fxt td.no{color:#e5604f;font-weight:900;text-align:center}.t3-fmf h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.t3-fmf h3 small{font-weight:600;color:var(--muted)}.t3-fmf h3 button{margin-left:auto}.t3-fmf.bad h3{color:#e5604f}.t3-fmfs{margin:6px 0 4px 18px;padding:0;font-size:13px;line-height:1.55}.t3-fmfs small{display:block;color:var(--muted);font-size:11.5px}.t3-fmfd{columns:2 300px;margin:6px 0;padding-left:18px;font-size:12.5px;line-height:1.5}.t3-fmfd b{display:block;color:var(--acc);font-size:11.5px;margin-top:4px;break-after:avoid}.t3-src{white-space:nowrap}.t3-src i{display:inline-flex;gap:2px;vertical-align:middle;margin-right:5px}.t3-src u{display:block;width:7px;height:7px;border-radius:50%;background:var(--faint);opacity:.45;text-decoration:none}.t3-src u.y{background:#3fbf7f;opacity:1}.t3-src u.n{background:#e5604f;opacity:1}.t3-src b{font-variant-numeric:tabular-nums}.t3-src em{font-style:normal;font-size:10.5px;font-weight:800;color:#e0a33a;margin-left:5px}[data-theme="light"] .t3-src u.y{background:#15803d}[data-theme="light"] .t3-src u.n{background:#b91c1c}[data-theme="light"] .t3-src em{color:#a16207}.t3-ef{color:var(--muted);font-variant-numeric:tabular-nums}',
       '.t3-diff{display:grid;gap:4px}.t3-diff button{justify-self:start}.t3-diff ol{margin:0;padding-left:20px;font-size:12.5px;display:grid;gap:2px}',
       '.t3-rmap{position:relative;aspect-ratio:100/72;border-radius:10px;background:repeating-linear-gradient(180deg,#17402c 0 12%,#1a4831 12% 24%);border:1px solid #24593f}.t3-rmap span{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;background:rgba(0,0,0,.55);color:#fff;border-radius:7px;padding:2px 6px;line-height:1.15;white-space:nowrap}.t3-rmap b{font-size:11.5px}.t3-rmap small{font-size:10.5px;color:#cfe9d8}',
       '.t3-tog{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700;cursor:pointer}.t3-cav{margin:0;font-size:11px;color:var(--faint)}',
@@ -1903,5 +1956,5 @@
   })();
   document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('tl-mvd')) S.mvOpen = t.open; }, true);
 
-  Y.mods.tactic = { compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
+  Y.mods.tactic = { lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
 })();
