@@ -1467,9 +1467,9 @@
     ['공 없을 때', '크로스', '크로스 허용', 100, '+8.9', function (t, ti) { return tiHas(ti, 'oop', '크로스 막기', /허용/); }, ['팀 지침 › 공 미소유 시', '크로스 플레이', '크로스 허용'], [1, 0, -1, 0]],
     ['공 없을 때', '수비할 때', '5백 (DM이 내려감)', 77, '+7.0', function (t) { return isBack5(t); }, ['공 미소유 시', 'DM 역할', '내려오는 수비형 미드 (5백)'], [1, 1, 1, 0]]];
   // FX_SRC: where the trend numbers come from; swap here if the source set changes (FMAX + other public tests, jacob 12-06).
-  var FX_SRC = '인터넷에 공개된 FM27 (27.1.1) 테스트 결과와 팁을 우리 말로 정리 · 전술 파일이나 이름은 쓰지 않아요';
+  var FX_SRC = 'FMAX 연구소 (허락 받고 사용) · FM-Arena · metaFM · fmscout 등에 공개된 FM27 (27.1.1) 테스트 결과와 팁을 우리 말로 정리 · 전술 파일이나 이름은 쓰지 않아요';   // FMAX permission: jacob 12-06 17:35 KST
   // the 4 kinds of place we learned from (r[7] = 1 추천 · 0 자료 없음/중립 · -1 반대); keep each kind generic so any one site can drop out
-  var FX_FROM = [['상위 테스트 전술', 'FMAX 연구소 756개 중 상위 50개 (전술마다 수천 경기)'], ['테스트 사이트', 'FM-Arena · metaFM 순위와 플레이북'], ['지침 실험', 'fmscout · Ingenuity Fantasy 등 한 지침만 바꿔 본 실험'], ['커뮤니티 팁', '공개 가이드 · 저장 전술 통계 (FootballGPT 등) · 유저 팁']];
+  var FX_FROM = [['FMAX 상위 전술', 'FMAX 연구소 756개 중 상위 50개 (전술마다 수천 경기)'], ['테스트 사이트', 'FM-Arena · metaFM 순위와 플레이북'], ['지침 실험', 'fmscout · Ingenuity Fantasy 등 한 지침만 바꿔 본 실험'], ['커뮤니티 팁', '공개 가이드 · 저장 전술 통계 (FootballGPT 등) · 유저 팁']];
   function fxDots(r) { var a = r[7] || [], yes = a.filter(function (v) { return v > 0; }).length, no = a.filter(function (v) { return v < 0; }).length;
     var tip = FX_FROM.map(function (f, i) { var v = a[i] || 0; return (v > 0 ? '👍 ' : v < 0 ? '👎 ' : '· ') + f[0] + (v > 0 ? ' 추천' : v < 0 ? ' 반대' : ' 자료 없음') + (i === 0 && r[3] != null && v > 0 ? ' (' + r[3] + '%가 씀)' : ''); }).join('\n');
     return '<td class="t3-src" title="' + esc(tip) + '"><i>' + a.map(function (v) { return '<u class="' + (v > 0 ? 'y' : v < 0 ? 'n' : '') + '"></u>'; }).join('') + '</i><b>' + yes + '/' + FX_FROM.length + '</b>' + (no ? '<em>갈림</em>' : '') + '</td>'; }
@@ -1498,7 +1498,7 @@
     var miss = FX_ROWS.filter(function (r) { return !r[5](t, ti); });
     var nDM = 0, pit = '<div class="t3-rmap">' + slotsOf(form).map(function (sl) { var R = FX_ROLE[sl.k] || ['', null]; if (sl.k === 'DM' && nDM++) R = ['DM', 88]; return '<span style="left:' + sl.x + '%;top:' + sl.y + '%"><b>' + esc(R[0]) + '</b>' + (R[1] != null ? '<small>' + R[1] + '%</small>' : '') + '</span>'; }).join('') + '</div>';
     var on = t.fx && t.form === form && !!t.fx.adj === adj;
-    return '<div class="t3-w3"><div class="t3-box"><h5>여러 곳에서 통한 지침 <small>지금 내 전술 ' + n + ' / ' + FX_ROWS.length + ' 맞음</small></h5><table class="t3-fxt"><thead><tr><th>지침</th><th title="상위 테스트 전술 · 테스트 사이트 · 지침 실험 · 커뮤니티 팁, 네 곳 중 몇 곳이 추천했는지 (마우스를 올리면 어디인지)">추천한 곳</th><th title="4백 전술 중 이 지침을 쓴 쪽과 안 쓴 쪽의 평균 점수 차이">효과</th><th>지금</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    return '<div class="t3-w3"><div class="t3-box"><h5>여러 곳에서 통한 지침 <small>지금 내 전술 ' + n + ' / ' + FX_ROWS.length + ' 맞음</small></h5><table class="t3-fxt"><thead><tr><th>지침</th><th title="FMAX 상위 전술 · 테스트 사이트 · 지침 실험 · 커뮤니티 팁, 네 곳 중 몇 곳이 추천했는지 (마우스를 올리면 어디인지)">추천한 곳</th><th title="4백 전술 중 이 지침을 쓴 쪽과 안 쓴 쪽의 평균 점수 차이">효과</th><th>지금</th></tr></thead><tbody>' + rows + '</tbody></table>'
       + (miss.length ? '<div class="t3-diff"><button type="button" class="ghost sm" data-tl3diff="1">📋 바뀐 줄만 옮기는 법 (' + miss.length + '줄)</button>' + (S.fxDiff ? '<ol>' + miss.map(function (r) { return '<li>' + esc(r[6][0]) + ' › <b>' + esc(r[6][1]) + '</b>: ' + esc(r[6][2]) + '</li>'; }).join('') + '</ol><p class="tl-hint">FM 전술 화면에서 이 줄만 손으로 바꾸면 돼요. 야고비는 FM을 바꾸지 않아요.</p>' : '') + '</div>' : '<p class="tl-ok2">✓ 많이 쓰는 지침을 모두 쓰고 있어요</p>') + '</div>'
       + '<div class="t3-box"><h5>자리별로 많이 쓰는 역할 <small>테스트 상위 4백 전술 · 공 있을 때</small><select data-tl3f="1">' + Object.keys(FORMS).map(function (f) { return '<option value="' + f + '"' + (f === form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></h5>' + pit
       + '<label class="t3-tog"><input type="checkbox" data-tl3adj="1"' + (adj ? ' checked' : '') + '> 우리 선수에 맞춰 조절</label>'
