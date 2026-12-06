@@ -15537,7 +15537,7 @@
     var men = (list || []).map(function (p, i) { var ps = mcBitPos(p) || by[cleanName(p.name)] || '', o = mcListKey(p, ps); return { p: p, i: i, ps: ps, o: o, gone: mcGone(p) }; });
     // v5.18.4: a man who came on takes the place of the starter he replaced (FM's own line-up does the same).
     var byName = {}; men.forEach(function (m) { byName[m.p.name] = m; });
-    men.forEach(function (m) { var f = m.p._for && byName[m.p._for.name]; if (f && !m.gone) { if (!m.ps) m.ps = f.ps; m.o = f.o != null ? f.o : m.o; m.i = f.i + 0.1; } });
+    men.forEach(function (m) { var f = m.p._for && byName[m.p._for.name]; if (f && !m.gone) { if (f.ps) m.ps = f.ps; /* sub-pos-v3 (버밍엄 웨스트햄: Laird on for Osayi-Samuel (RB) at 77' was listed LW from FM's after-match Position): the replaced man's spot wins */ m.o = f.o != null ? f.o : m.o; m.i = f.i + 0.1; } });
     // A player we cannot place keeps the spot the game listed him in.
     men.forEach(function (m, k) { if (m.o == null) { var prev = men.slice(0, k).reverse().filter(function (x) { return x.o != null; })[0]; m.o = prev ? prev.o + 0.5 : 30.5; } });
     // match screen G5 (jacob 12-04): at full time, best rating first with a 👑 (포지션 순 button switches back).
@@ -18790,7 +18790,7 @@
     var rows = list.map(function (p, i) { var m = byM[p.name]; if (!m) return null; var ps = m.ps, key = mcListKey(p, ps); return { m: m, i: i, key: key, came: !!p._cameOn, gone: !!p._mtOff || p.off != null && !isNaN(p.off), _for: p._for }; }).filter(Boolean);
     var byN = {}; rows.forEach(function (x) { byN[x.m.p.name] = x; });
     // jacob: starters and subs apart, with IN / OUT (and who for whom) beside the name.
-    rows.forEach(function (x) { var f = x._for && byN[x._for.name]; if (x.came && f) { if (!x.m.ps) { x.m.ps = f.m.ps; x.m.g = lfGrp(f.m.ps); } x.key = (f.key != null ? f.key : 30) + 0.5; x.i = f.i + 0.1; x.forW = f; f.byW = x; } if (x.key == null) x.key = x.came ? 60 : 30.5; });
+    rows.forEach(function (x) { var f = x._for && byN[x._for.name]; if (x.came && f) { if (f.m.ps) { x.m.ps = f.m.ps; x.m.g = lfGrp(f.m.ps); }   /* sub-pos-v3 */ x.key = (f.key != null ? f.key : 30) + 0.5; x.i = f.i + 0.1; x.forW = f; f.byW = x; } if (x.key == null) x.key = x.came ? 60 : 30.5; });
     rows.sort(function (a, b) { return a.key - b.key || a.i - b.i; });
     var used = {}, U = {}; try { U = caUsual(d, r); } catch (e) { U = {}; }
     var ctx = { ts: R.ts, id: r.id || r.date || '' };
