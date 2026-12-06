@@ -89,6 +89,7 @@
   function openFor(d) { return played(d) <= Math.ceil(games(d) / 4) && d.phase !== 'review' && !d.seasonComplete; }
   function settle(d, s, final) {
     var c = s.cur; if (!c || c.done) return;
+    if (!c.list.length) { c.done = 1; s.cur = null; save(d, s); return; }   // pl-club-v1: nothing pledged (joined mid-season) = nothing to judge
     var res = c.list.map(function (p) { var g = prog(final || d, p, true) || { state: 'fail' }; return { id: p.id, n: p.n, diff: p.diff, t: p.t, ok: g.state === 'ok', y: g.state === 'ok' ? p.y : 0 }; });
     var got = res.filter(function (x) { return x.ok; }).length, coins = res.reduce(function (a, x) { return a + x.y; }, 0);
     // replay-v1 (v5.22): a season judged once already (the save was loaded back and played again) keeps its grade but pays nothing twice
@@ -105,10 +106,13 @@
     if (S.d && (S.d.career || S.d.club) !== (d.career || d.club)) S.s = null;
     var s = S.s || load(d); S.d = d; S.s = s;
     var c = s.cur;
-    if (c && c.season && d.season && c.season !== d.season) settle(d, s, s.lastD || d);   // a new season started: judge the last one on its last picture
+    // pl-club-v1 (버밍엄 → 블랙번 2/23, 12-06: the Birmingham pledge showed at Blackburn): a pledge belongs to the club it was made at.
+    // Leaving that club ends it without a grade or Y코인; the new club starts with none until the next season's pledge.
+    if (c && !c.done && !c.club) c.club = d.clubJoined && c.locked ? '?' : d.club;
+    if (c && !c.done && c.club !== d.club) { s.hist.unshift({ season: c.season, club: c.club === '?' ? '' : c.club, grade: '-', got: 0, of: c.list.length, y: 0, res: [], left: 1 }); s.hist = s.hist.slice(0, 30); s.cur = { season: d.season, list: [], locked: 1, club: d.club, none: 1 }; c = s.cur; save(d, s); }   // a new season started: judge the last one on its last picture
     else if (c && c.locked && (d.phase === 'review' || d.seasonComplete)) settle(d, s, d);
     if (s.cur && s.cur.locked) { s.lastD = { status: d.status, records: d.records, market: d.market, youth: { debuts: (d.youth || {}).debuts }, extras: { rival: (d.extras || {}).rival }, squad: (d.squad || []).map(function (p) { return { age: p.age }; }), seasonLines: d.seasonLines, division: d.division, phase: d.phase }; }
-    if (!s.cur || s.cur.season !== d.season) { if (!s.cur || s.cur.done || s.cur.season !== d.season) s.cur = { season: d.season, list: [], locked: 0 }; }
+    if (!s.cur || s.cur.season !== d.season) { if (!s.cur || s.cur.done || s.cur.season !== d.season) s.cur = { season: d.season, list: [], locked: 0, club: d.club }; }
     // state changes worth a line in the after-match brief
     if (s.cur.locked) s.cur.list.forEach(function (p) { var g = prog(d, p); if (g && g.state !== p.st) { p.prev = p.st; p.st = g.state; } });
     ensureView(); if (Y.state && Y.state.view === 'pledge') paint(); briefReg();
