@@ -14657,7 +14657,7 @@
     var gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(gd)) return;
     // rb-hi-v1 (버밍엄 스완지전 1/30, 12-06: two unsaved play-throughs, then the 1/26 save loaded with 야고비 started again): the
     // furthest date is kept per career, so a reload is seen on the first read too, not only while this window stayed open
-    var hk = careerKey(d, 'rbhi'), hi = state.rbHi || (state.rbHk !== hk ? String(loadJson(hk, '') || '') : ''); state.rbHi = gd; state.rbHk = hk;
+    var hk = careerKey(d, 'rbhi'), hi = state.rbHk === hk ? state.rbHi : String(loadJson(hk, '') || '');   // another save opened = its own furthest date (2026 save after a 2027 one is not a reload) state.rbHi = gd; state.rbHk = hk;
     if (gd > hi || !hi) { try { saveJson(hk, gd); } catch (e) { } }
     if (!hi) { try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd); } catch (e) { } return; }   // first read: only the stored 정산 (a page opened after the reload)
     if (gd >= hi) return;
