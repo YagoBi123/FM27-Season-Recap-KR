@@ -18,4 +18,4 @@ prepare:Done app:Skipped loader:Done firstrun:Skipped sdk:Skipped mod:Done finis
 prepare:Done app:Skipped loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
   | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261206-145808.log
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261206-150136.log
