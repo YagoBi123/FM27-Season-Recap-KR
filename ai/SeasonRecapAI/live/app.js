@@ -16657,7 +16657,7 @@
     if (E && E.k === 'half') {
       var ls = capPlain(raw).split('\n'), xl = ls.filter(function (l) { return /xG \d/.test(l); })[0], pl = ls.filter(function (l) { return l.indexOf('후반 계획') >= 0; })[0], o = [];
       if (xl) { var q = xl.replace(/예요\.?\s*$/, '').split(/,\s*/).slice(0, 2).join(' · '); o.push(capCut('전반 ' + q.slice(q.indexOf('xG')), 40)); }
-      if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:\s*/, ''); o.push(capCut('후반 계획: ' + pp.split(/[,.](\s|$)/)[0], 40)); }
+      if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:?\s*/, ''); o.push(capCut('후반 계획: ' + pp.split(/[,.](\s|$)/)[0], 40)); }
       if (o.length) return o.map(esc).join('<br>');
     }
     // cap2-v1 (jacob: "비서 한마디 ui 더 다듬어바"): two lines at most. Keep the first fact and the first piece of advice,
