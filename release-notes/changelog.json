@@ -3,6 +3,20 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "5.25.7",
+   "date": "2026-12-06",
+   "kind": "patch",
+   "title": "야고비 지우면 흔적까지 깨끗이",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "🧹",
+     "title": "야고비 지우면 BepInEx도 깨끗이",
+     "text": "야고비를 지울 때 다른 모드가 BepInEx를 안 쓰면 BepInEx도 같이 지워 FM 옆 로그 창이 더 안 떠요. 쓰면 로그 창만 꺼요. 오류 신고·AI 임시 파일도 지워요."
+    }
+   ]
+  },
+  {
    "v": "5.25.6",
    "date": "2026-12-06",
    "kind": "major",

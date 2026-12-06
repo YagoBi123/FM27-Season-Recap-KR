@@ -417,6 +417,7 @@ namespace YagobiManager.Engine
                     if (Directory.Exists(f)) { Shell.TryDeleteFolder(f); notes.Add("지움: BepInEx\\" + name); }
                 }
                 foreach (var f in Directory.Exists(Path.Combine(bep, "cache")) ? Directory.GetFiles(Path.Combine(bep, "cache"), "yagobi-*") : new string[0]) Shell.TryDelete(f);
+                Loader(dir, keepRecords, notes);
             }
             foreach (var lnk in Shortcuts()) Shell.TryDelete(lnk);
             Shell.TryDeleteFolder(Shell.StartMenuFolder);
@@ -455,10 +456,145 @@ namespace YagobiManager.Engine
                 foreach (var f in Directory.GetFiles(tmp, "yagobi-*.zip")) Shell.TryDelete(f);
             }
             catch (Exception) { }
+            // trace-v1 (jacob 12-06 "야고비때문에 생긴 흔적은 다 없애줘야"): the rest 야고비 writes outside its own folders.
+            foreach (var t in Traces(keepRecords)) { if (Directory.Exists(t)) Shell.TryDeleteFolder(t); else Shell.TryDelete(t); }
+            notes.Add(keepRecords ? "지움: 오류 신고 파일 · AI 임시 파일" : "지움: 오류 신고 파일 · AI 임시 파일 · 다운로드 폴더의 Yagobi_ 파일");
             var left = Leftovers(gameDir, keepRecords);
             notes.Add(left.Count == 0 ? "확인: 남은 야고비 파일 0개" : "남음: " + left.Count + "개 (FM27이나 야고비 창을 닫고 다시 지워 주세요)");
             foreach (var l in left.Take(12)) notes.Add("남음: " + l);
             return notes;
+        }
+
+        /// <summary>unbep-v1 (FM코리아 12-06 "야고비 지웠는데 BepInEx 창이 계속 떠요", jacob "저런것도 다 지워져야"): with 야고비
+        /// gone, a BepInEx that loads nothing else is taken out too (winhttp.dll first, so FM never starts a half loader;
+        /// then doorstop_config.ini, .doorstop_version, its dotnet runtime and the BepInEx folder). Any other plugin or patcher
+        /// dll keeps BepInEx for that mod, with only its log window turned off. With records kept, the mod's .json record
+        /// books stay in BepInEx\config (inert without winhttp.dll); a reinstall puts the loader back next to them.</summary>
+        internal static void Loader(string dir, bool keepRecords, List<string> notes)
+        {
+            string bep = Path.Combine(dir, "BepInEx");
+            if (!Directory.Exists(bep)) return;
+            var others = OtherLoaderMods(bep);
+            if (others.Count > 0)
+            {
+                notes.Add("남김: BepInEx (다른 모드가 써요: " + string.Join(", ", others.Take(3)) + (others.Count > 3 ? " 외 " + (others.Count - 3) + "개" : "") + ")");
+                QuietConsole(bep, notes);
+                return;
+            }
+            string ini = Path.Combine(dir, "doorstop_config.ini");
+            try
+            {
+                if (File.Exists(ini) && !System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ini), @"(?im)^\s*target_assembly\s*=.*BepInEx"))
+                { notes.Add("남김: BepInEx (doorstop_config.ini가 다른 로더를 가리켜요)"); return; }
+            }
+            catch (Exception) { return; }
+            string proxy = Path.Combine(dir, "winhttp.dll");
+            Shell.TryDelete(proxy);
+            if (File.Exists(proxy)) { notes.Add("남음: winhttp.dll · BepInEx (FM27을 끈 뒤 다시 지워 주세요)"); return; }
+            Shell.TryDelete(ini);
+            Shell.TryDelete(Path.Combine(dir, ".doorstop_version"));
+            string runtime = Path.Combine(dir, "dotnet");
+            if (File.Exists(Path.Combine(runtime, "coreclr.dll"))) Shell.TryDeleteFolder(runtime);
+            if (!keepRecords) Shell.TryDeleteFolder(bep);
+            else
+            {
+                string cfg = Path.Combine(bep, "config");
+                foreach (var entry in Directory.GetFileSystemEntries(bep))
+                {
+                    if (string.Equals(entry, cfg, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Directory.Exists(entry)) Shell.TryDeleteFolder(entry); else Shell.TryDelete(entry);
+                }
+                foreach (var entry in Directory.Exists(cfg) ? Directory.GetFileSystemEntries(cfg) : new string[0])
+                {
+                    string name = Path.GetFileName(entry);
+                    if (name.StartsWith("fm27.seasonrecap.ko", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Directory.Exists(entry)) Shell.TryDeleteFolder(entry); else Shell.TryDelete(entry);
+                }
+                try { if (Directory.Exists(cfg) && !Directory.EnumerateFileSystemEntries(cfg).Any()) Shell.TryDeleteFolder(bep); } catch (Exception) { }
+            }
+            notes.Add("지움: BepInEx (야고비 말고 쓰는 모드가 없어서 · winhttp.dll · doorstop · dotnet" + (keepRecords && Directory.Exists(bep) ? " · 기록 파일만 BepInEx\\config에 남김)" : ")"));
+        }
+
+        /// <summary>trace-v1: what 야고비 writes outside the game folder, %LOCALAPPDATA%\\Yagobi and the program: 🐞 오류 신고 zips
+        /// (문서 or 바탕 화면 \\야고비 오류 신고, the older 바탕 화면 야고비_오류보고_*.zip), the AI edition's temp work folder and the
+        /// delete button's copy of uninstall.ps1. 싹 다 지우기 also takes the Yagobi_* files the screens saved to 다운로드
+        /// (share cards, CSV, 백업 .json); 기록 남기고 지우기 keeps those as the player's own.</summary>
+        internal static List<string> Traces(bool keepRecords)
+        {
+            var list = new List<string>();
+            try
+            {
+                foreach (var root in new[] { Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Shell.Desktop })
+                {
+                    if (string.IsNullOrEmpty(root)) continue;
+                    list.Add(Path.Combine(root, "야고비 오류 신고"));
+                    if (Directory.Exists(root)) list.AddRange(Directory.GetFiles(root, "야고비_오류보고_*.zip"));
+                }
+                string tmp = Path.GetTempPath();
+                list.Add(Path.Combine(tmp, "SeasonRecapAI"));
+                list.Add(Path.Combine(tmp, "yagobi-uninstall.ps1"));
+                if (!keepRecords)
+                {
+                    string dl = Downloads();
+                    if (dl != null && Directory.Exists(dl)) list.AddRange(Directory.GetFiles(dl, "Yagobi_*"));
+                }
+            }
+            catch (Exception) { }
+            return list.Where(p => File.Exists(p) || Directory.Exists(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        static string Downloads()
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"))
+                {
+                    var v = k?.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") as string;
+                    if (!string.IsNullOrEmpty(v)) return Environment.ExpandEnvironmentVariables(v);
+                }
+            }
+            catch (Exception) { }
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            return string.IsNullOrEmpty(home) ? null : Path.Combine(home, "Downloads");
+        }
+
+        /// <summary>Other mods' plugin and patcher dlls (ours and switched-off .off copies left out).</summary>
+        internal static List<string> OtherLoaderMods(string bep)
+        {
+            var list = new List<string>();
+            foreach (var sub in new[] { "plugins", "patchers" })
+            {
+                string root = Path.Combine(bep, sub);
+                try
+                {
+                    if (!Directory.Exists(root)) continue;
+                    foreach (var dll in Directory.GetFiles(root, "*.dll", SearchOption.AllDirectories))
+                    {
+                        string name = Path.GetFileName(dll);
+                        if (Game.IsOurModFile(name) || name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)) continue;
+                        list.Add(Path.GetFileNameWithoutExtension(name));
+                    }
+                }
+                catch (Exception) { list.Add(sub); }   // unreadable: keep BepInEx to be safe
+            }
+            return list.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        /// <summary>BepInEx stays for other mods: its log window goes off ([Logging.Console] Enabled = false), unless the
+        /// player asked to keep it (BepInEx\config\yagobi-keep-console.txt).</summary>
+        static void QuietConsole(string bep, List<string> notes)
+        {
+            try
+            {
+                string dir = Path.Combine(bep, "config"), cfg = Path.Combine(dir, "BepInEx.cfg");
+                if (File.Exists(Path.Combine(dir, "yagobi-keep-console.txt"))) return;
+                var lines = File.Exists(cfg) ? File.ReadAllLines(cfg) : new string[0];
+                if (string.Equals(Cfg.Get(lines, "Logging.Console", "Enabled"), "false", StringComparison.OrdinalIgnoreCase)) return;
+                Directory.CreateDirectory(dir);
+                File.WriteAllLines(cfg, Cfg.Set(lines, "Logging.Console", "Enabled", "false"), new UTF8Encoding(false));
+                notes.Add("바꿈: BepInEx 로그 창 끔 (BepInEx\\config\\BepInEx.cfg)");
+            }
+            catch (Exception) { }
         }
 
         static IEnumerable<string> Shortcuts()
@@ -543,6 +679,13 @@ namespace YagobiManager.Engine
                 string tmp = Path.GetTempPath();
                 foreach (var d in Directory.GetDirectories(tmp, "yagobi-setup-*")) left.Add(d + "\\");
                 foreach (var f in Directory.GetFiles(tmp, "yagobi-*.zip")) left.Add(f);
+                foreach (var t in Traces(keepRecords)) { if (Directory.Exists(t)) left.Add(t + "\\"); else file(t); }
+                foreach (var dir in GameDirs(gameDir))
+                {
+                    // unbep-v1: a BepInEx that only 야고비 used should be gone too
+                    string bep = Path.Combine(dir, "BepInEx");
+                    if (Directory.Exists(bep) && OtherLoaderMods(bep).Count == 0) file(Path.Combine(dir, "winhttp.dll"));
+                }
             }
             catch (Exception e) { left.Add("(확인 실패: " + e.Message + ")"); }
             return left;
