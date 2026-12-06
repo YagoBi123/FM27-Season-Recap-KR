@@ -25,7 +25,7 @@
   function jo(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
   function mlog(d) { try { return (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && (!m.club || m.club === d.club); }); } catch (e) { return []; } }
   function games(d) { try { return (Y.perfAll(d).games || []).slice().reverse(); } catch (e) { return []; } }   // oldest first
-  function mcl(d) { try { return Y.mcStore(d).list || []; } catch (e) { return []; } }
+  function mcl(d) { try { var J = d.clubJoined || ''; return (Y.mcStore(d).list || []).filter(function (r) { return !(J && r && String(r.date || '').slice(0, 10) < J); }); } catch (e) { return []; } }   // club-join-v1
   function legends(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
   function isLeague(m) { return m.league === true || m.lg === true || (m.league !== false && m.lg !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }

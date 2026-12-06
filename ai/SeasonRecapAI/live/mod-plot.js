@@ -22,7 +22,7 @@
   function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
   function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
   function mlog(d) { try { return (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && m.res && (!m.club || m.club === d.club) && !isFriendly(m.comp); }); } catch (e) { return []; } }
-  function mcl(d) { try { return (Y.mcStore(d).list || []).filter(function (r) { return r && r.date && r.hs != null && !isFriendly(r.comp); }); } catch (e) { return []; } }
+  function mcl(d) { try { var J = d.clubJoined || ''; return (Y.mcStore(d).list || []).filter(function (r) { return r && r.date && r.hs != null && !isFriendly(r.comp) && !(J && String(r.date).slice(0, 10) < J); }); } catch (e) { return []; } }   // club-join-v1: the old club's games are not this club's story
   function lgs(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   function live(d) { try { if (Y.matchOn && Y.matchOn()) return true; } catch (e) { } var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done); }
   function key(d, k) { return Y.careerKey(d, k || 'plot'); }
@@ -185,7 +185,7 @@
     // the game the stories were for has been played: write the endings once
     if (S.cur && last && S.cur.g === gKey(last) && (!S.last || S.last.g !== S.cur.g)) {
       var E = S.cur.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, last) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; });
-      S.last = { g: S.cur.g, opp: last.opp, home: !!last.home, gf: last.gf, ga: last.ga, res: last.res, date: last.date, e: E };
+      S.last = { club: d.club, g: S.cur.g, opp: last.opp, home: !!last.home, gf: last.gf, ga: last.ga, res: last.res, date: last.date, e: E };
       S.hist.push({ g: S.cur.g, k: S.cur.st.map(function (s) { return s.key; }) }); if (S.hist.length > 6) S.hist = S.hist.slice(-6);
       var top = E[0]; if (top && top.c === 'ok') note('🎬', '줄거리 결말 · ' + top.t, last.opp + ' ' + last.gf + '-' + last.ga, 'game');
       S.cur = null; ch = true;
@@ -205,6 +205,7 @@
   function meter(w, top) { var p = Math.max(8, Math.min(100, Math.round(w / Math.max(1, top) * 100))); return '<div><div class="stx-pw"><i style="width:' + p + '%"></i></div><div class="stx-pwl">' + (top === w ? '중요도 ' : '') + Math.round(w) + '</div></div>'; }
   function endHtml(d) {
     var S = store(d), X = S.last; if (!X || !X.e || !X.e.length) return '';
+    if (X.club ? X.club !== d.club : d.clubJoined && String(X.date || '').slice(0, 10) <= d.clubJoined) return '';   // club-join-v1 (버밍엄 → 블랙번): an ending from the old club is not shown at the new one
     var age = (Date.parse(String(d.gameDate || '').slice(0, 10)) - Date.parse(String(X.date).slice(0, 10))) / 864e5; if (age > 21) return '';
     return '<div class="stx-end"><p class="stx-sub">지난 경기 결말 · ' + esc(X.opp) + (X.home ? ' (홈) ' : ' (원정) ') + X.gf + '-' + X.ga + '</p>'
       + X.e.map(function (e) { return '<div class="stx-e"><span class="pl-' + e.c + '">' + esc(e.l) + '</span><div><b>' + esc(e.t) + '</b>' + (e.s ? '<small>' + esc(e.s) + '</small>' : '') + '</div></div>'; }).join('') + '</div>';
