@@ -22,8 +22,13 @@
   var KO = { Acceleration: '가속도', Pace: '주력' };
   function ko(a) { return KO[a] || H.attrKo(a); }
   // attribute → the FM focus that trains it (names as in FM's 추가 집중 훈련 list; others: "‹능력치› 들어간 항목")
-  var FOCUS = { Acceleration: '신속함', Pace: '신속함', Agility: '민첩성', Balance: '민첩성', Strength: '근력', Stamina: '지구력', NaturalFitness: '지구력',
-    Finishing: '마무리', Passing: '패스', Tackling: '태클', Composure: '침착성' };
+  // FM27 Korean list (PC check 12-06): 신속함 / 민첩성과 균형 감각 / 몸싸움 / 지구력 / 마무리 시도 / 기회 창출 / 공 점유 / 공 전진 / 압박 / 수비 억제 /
+  // 수비 위치 선정 / 공격 시 움직임 / 상대 팀 진영 / 슈팅 / 패스 / 크로스 / 볼 처리 / 태클 / 일대일마크 / 공중볼 / 프리킥 / 코너킥 / 페널티킥 / 장거리 스로인
+  var FOCUS = { Acceleration: '신속함', Pace: '신속함', Agility: '민첩성과 균형 감각', Balance: '민첩성과 균형 감각', Strength: '몸싸움', Stamina: '지구력', NaturalFitness: '지구력',
+    Finishing: '마무리 시도', LongShots: '슈팅', Passing: '패스', Vision: '기회 창출', Flair: '기회 창출', Crossing: '크로스', FirstTouch: '볼 처리', Technique: '볼 처리',
+    Dribbling: '공 전진', Composure: '공 점유', Movement: '공격 시 움직임', Positioning: '수비 위치 선정', Concentration: '수비 위치 선정', Anticipation: '수비 위치 선정',
+    Marking: '일대일마크', Tackling: '태클', Heading: '공중볼', JumpingReach: '공중볼', WorkRate: '압박', Aggression: '압박',
+    FreeKicks: '프리킥', Corners: '코너킥', Penalties: '페널티킥', LongThrows: '장거리 스로인' };
   var GK_KEY = ['Reflexes', 'Agility', 'Handling', 'OneOnOnes', 'Positioning', 'CommandOfArea', 'AerialReach', 'Kicking', 'Concentration'];
   var CSS = '.trl-sum{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13px;color:var(--muted);margin:0 0 8px}.trl-sum b{color:var(--ink)}'
     + '.trl-path{font-size:12.5px;color:var(--muted);padding:6px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line);margin:0 0 10px}.trl-path b{color:var(--ink)}'
@@ -49,8 +54,8 @@
     return b ? { key: b.key, from: 'fit' } : null;
   }
   // Lowest attribute of a weighted list: deficit = (20 − value) × weight; ties → the earlier (more important) one.
-  function lowest(A, list) {
-    var best = null;
+  function lowest(A, list, onlyFocus) {
+    var best = null; if (onlyFocus) list = list.filter(function (x) { return FOCUS[x[0]]; });
     list.forEach(function (x, i) { var v = A[x[0]]; if (v == null) return; var s = (20 - v) * x[1] - i * 0.001; if (!best || s > best.s) best = { a: x[0], v: v, s: s }; });
     return best;
   }
@@ -66,7 +71,7 @@
     } else {
       var role = roleOf(p, t), R = role && H.SC_ROLES ? H.SC_ROLES[role.key] : null; out.role = R ? R[0] : null;
       var key = R ? R[3].map(function (a) { return [a, 1]; }) : [], pref = R ? R[4].map(function (a) { return [a, 0.85]; }) : [];
-      var roleLow = A && R ? lowest(A, key.concat(pref)) : null, roleAttrs = key.concat(pref).map(function (x) { return x[0]; });
+      var roleLow = A && R ? lowest(A, key.concat(pref), true) : null, roleLowAny = A && R ? lowest(A, key.concat(pref)) : null, roleAttrs = key.concat(pref).map(function (x) { return x[0]; });
       out.lens = (age != null && age <= 24 ? ['Acceleration', 'Pace'] : []).concat(roleAttrs).filter(function (a, i, all) { return all.indexOf(a) === i; });
       if (age != null && age <= 21) {
         out.band = 'u21'; out.focus = '신속함'; out.attr = 'Acceleration';
@@ -75,16 +80,17 @@
         else out.why = '21세 전엔 신체 능력치가 잘 올라요. 가속도·주력은 경기에 가장 큰 영향을 주니 신속함 먼저' + (ac != null || pc != null ? ' (가속도 ' + (ac != null ? ac : '?') + ' · 주력 ' + (pc != null ? pc : '?') + ')' : '') + '.';
       } else if (age != null && age <= 24) {
         out.band = 'u24';
-        var l2 = A ? lowest(A, [['Acceleration', 1], ['Pace', 1]].concat(key, pref)) : null;
-        if (l2) { out.attr = l2.a; out.val = l2.v; }
+        var l2 = A ? lowest(A, [['Acceleration', 1], ['Pace', 1]].concat(key, pref), true) : null, l2any = A ? lowest(A, [['Acceleration', 1], ['Pace', 1]].concat(key, pref)) : null;
+        if (l2) { out.attr = l2.a; out.val = l2.v; } if (l2any && l2 && l2any.a !== l2.a) out.skip = l2any;
         out.focus = out.attr ? focusLabel(out.attr) : '역할 중요 능력치';
         out.why = '22~24세는 기술이 잘 올라요. 가속도·주력도 \'중요\'로 쳐서' + (out.role ? ' ' + out.role + ' 역할에서' : '') + ' 가장 낮은 걸 골랐어요' + (out.val != null ? ' (' + ko(out.attr) + ' ' + out.val + ')' : '') + '.';
       } else {
         out.band = 'o25';
-        if (roleLow) { out.attr = roleLow.a; out.val = roleLow.v; }
+        if (roleLow) { out.attr = roleLow.a; out.val = roleLow.v; } if (roleLowAny && roleLow && roleLowAny.a !== roleLow.a) out.skip = roleLowAny;
         out.focus = out.attr ? focusLabel(out.attr) : '역할 중요 능력치';
         out.why = '25세부턴 주로 정신 능력치가 올라요.' + (out.role ? ' ' + out.role + ' 역할의' : ' 역할의') + ' 중요·선호 능력치 중 가장 낮은 걸 골랐어요' + (out.val != null ? ' (' + ko(out.attr) + ' ' + out.val + ')' : '') + '.';
       }
+      if (out.skip) out.why += ' 가장 낮은 건 ' + ko(out.skip.a) + ' ' + out.skip.v + '인데, 이걸 올리는 집중 훈련이 FM에 없어서 다음으로 낮은 걸 골랐어요 (경기 출전·멘토링으로 올라요).';
       if (A && A.WorkRate != null && A.WorkRate < 6) out.warn.push('활동량 ' + A.WorkRate + ' · 6 아래면 손해가 커요, 10 이상으로');
       if (A) ['Concentration', 'Anticipation'].forEach(function (a) { if (A[a] != null && A[a] < 8) out.warn.push(ko(a) + ' ' + A[a] + ' · 낮으면 꾸준히 손해'); });
     }
@@ -123,7 +129,7 @@
   // the orders for some rows, plus one list question for a keeper while the goalkeeper list is still unknown
   function orders(rows, all) {
     var out = rows.filter(function (z) { return z.send; }).slice(0, 39).map(function (z) { return { player: z.who, focus: z.send, from: z.x.t.focus || '없음', age: z.x.p.age, ask: !!z.x.t.staff }; });
-    UI.probe = null; if (!fmList(true)) { var k = (all || rows).filter(function (z) { return z.r.band === 'gk' && !z.x.t.staff; })[0]; if (k) { out.push({ player: k.who, focus: PROBE }); UI.probe = k.who + ':'; } }
+    UI.probe = null;   // no list question: only rows the user chose are sent (a keeper waits until FM's GK list is learned from a '종목 없음' answer)
     return out;
   }
   // the answer in plain words (the list question and FM's long list are left out)
