@@ -14191,7 +14191,7 @@
     // his search / scout sources (x.sticky = the day last seen) instead of flickering out; the shortlist is always live.
     try { var PA = loadJson(careerKey(d, 'scpool'), null); if (PA && PA.p) Object.keys(PA.p).forEach(function (k) { var e = PA.p[k]; if (byK[k] || mineKeys[k] || !e || !e.raw || !e.raw.name || e.signed || mineN[cleanName(e.raw.name)]) return; var x = mk(e.raw, false); x.key = k; var ago = e.l ? lfDays(e.l, d.gameDate) : null, st = {};
       if (ago != null && ago >= 0 && ago <= 7) Object.keys(e.src || {}).forEach(function (s) { if (s !== 'list' && s !== 'mem') st[s] = 1; });
-      if (Object.keys(st).length) { x.src = st; x.sticky = e.l; } else { x.src = { mem: 1 }; x.memT = e.l; } pool.push(x); byK[k] = x; }); } catch (e) { }
+      if (Object.keys(st).length) { x.src = st; x.sticky = e.l; } else { x.src = { mem: 1 }; x.memT = e.l; } if (ago == null || ago > 0) x.old = e.l || '?';   /* sc-stale-v1: not in FM's lists today */ pool.push(x); byK[k] = x; }); } catch (e) { }
     var on = scSrcOn(), list = pool.filter(function (x) { return Object.keys(x.src).some(function (k) { return on[k]; }); });
     var vals = mine.map(function (x) { return x.value; }).filter(Boolean).sort(function (a, b) { return b - a; }), top = vals.slice(0, 3);
     var scale = top.length ? top.reduce(function (t, v) { return t + v; }, 0) / top.length : 0;
@@ -14253,12 +14253,12 @@
     var risk = 20, why = [];
     if (pl.age >= 31) { risk += 15 + (pl.age - 31) * 5; why.push('나이 ' + pl.age + '세'); }
     if (pf.rel < 0.3) { risk += 15; why.push('출전 시간이 적어요'); }
-    if (pl.raw.injured) { risk += 10; why.push('부상 중'); }
+    if (pl.raw.injured || pl.raw.inj) { risk += 10; why.push('부상 중'); }   // sc-inj-v1: other clubs' players carry raw.inj
     var comps = { fit: fit != null ? fit : quality * 0.9, perf: pf.perf != null ? pf.perf : 40, grow: grow, val: val, safe: Math.max(0, 100 - risk) }, sum = 0, ws = 0;
     Object.keys(comps).forEach(function (k) { sum += comps[k] * w[k]; ws += w[k]; });
     var total = sum / ws - (f ? (f.cov >= 0.7 ? 0 : (0.7 - f.cov) * 20) : 8), flags = [];
     if (pf.perf != null && fit != null) { if (pf.perf - fit >= 18 && pf.rel >= 0.45) flags.push(['gem', '숨은 보석', '능력치보다 성적이 훨씬 좋아요.']); if (fit - pf.perf >= 25 && pf.rel >= 0.5) flags.push(['misfit', '성적 부진', '능력치에 비해 성적이 낮아요.']); }
-    if (pl.months != null && pl.months <= 6) flags.push(['contract', '사전 계약', '계약이 ' + Math.max(0, pl.months) + '개월 남았어요.']); else if (pl.months != null && pl.months <= 12) flags.push(['contract', '계약 ' + pl.months + '개월', '싸게 데려올 기회예요.']);
+    if (pl.old && pl.months != null && pl.months <= 6) flags.push(['contract', '계약 다시 확인', (pl.old !== '?' ? ymd(pl.old) + '에 본 계약이라 그새 바뀌었을 수 있어요.' : '예전에 본 계약이에요.')]); else if (pl.months != null && pl.months <= 6) flags.push(['contract', '사전 계약', '계약이 ' + Math.max(0, pl.months) + '개월 남았어요.']); else if (pl.months != null && pl.months <= 12) flags.push(['contract', '계약 ' + pl.months + '개월', '싸게 데려올 기회예요.']);
     if (pl.age && pl.age <= 21 && grow >= 75) flags.push(['kid', '유망주', pl.age + '세, 성장 여지가 커요']);
     if (!pl.attrs) flags.push(['blind', '능력치 미확인', '스카우트를 더 보내면 정확해져요.']);
     // idle-QA 12-04 (보강 1순위 GK 추천이 35 · 35 · 43 · 33 · 40 · 38세): past the age a player usually stops (keepers two years later),
@@ -14357,14 +14357,25 @@
   function scBudget(d) { var m = d.market || {}, w = parseMoney(m.transferBudget); return w != null && w >= 0 ? w : null; }
   function scOver(d, pl) { var b = scBudget(d); return b != null && pl.value != null && pl.value > b ? pl.value - b : 0; }
   function scOld(pl) { return !!(pl.age && pl.age >= 36); }
+  // sc-wage-v1: weekly wage against what is left of the wage budget (raw values from FM); 'full' when it is already over
+  function scWageOver(d, pl) { var m = d.market || {}, L = m.wageLeftRaw; if (pl.mine || pl.wage == null || L == null || isNaN(+L)) return 0; L = +L; return L <= 0 ? 'full' : pl.wage > L ? pl.wage - L : 0; }
+  // sc-leave-v1 (블랙번 6/17: '오늘의 답' said 'Tóth 유지' 13 days before his contract ended, after he refused to renew): our
+  // starter's contract end within 6 months, and whether he told FM he will leave
+  function scLeave(d, x) { try { var c = x && x.raw && x.raw.contract, n = c && d.gameDate ? daysBetween(d.gameDate, c) : null; if (n == null || n < 0 || n > 183) return null; return { days: n, cw: !!cwarnOf(d)[x.raw.name || x.name] }; } catch (e) { return null; } }
   function scLoanIn(d) { var o = {}; ((d.market || {}).arrivals || []).forEach(function (t) { if (t && t.loan && t.player) o[cleanName(t.player)] = 1; }); return o; }
   function scSlotName(d, k) { var LX = scLabX(d), rk = LX && LX.ip(k), r = rk && SC_ROLES[rk], rn = r ? r[0].replace(/\s*\(공격 시\)$/, '') : ''; return esc(DK_KO[k] || k) + (rn && rn !== DK_KO[k] ? ' · ' + esc(rn) : ''); }
   function scPick(r, purpose) { return purpose === 'now' && r.ev.fit != null ? r.ev.fit : r.ev.total; }
   function scChip(c) { return '<em class="sc-ch ' + (c[0] || '') + '"' + (c[2] ? ' title="' + esc(c[2]) + '"' : '') + '>' + c[1] + '</em>'; }
   function scChips(d, pl, ev, max) {
     var out = [], over = scOver(d, pl);
-    if (over) out.push(['r', '예산 ' + esc(moneyShown(d, over)) + ' 넘음']); else if (pl.value != null && scBudget(d) != null) out.push(['g', '예산 안']);
-    if (pl.months != null && pl.months <= 12) out.push(['w', pl.months <= 6 ? '⏳ 계약 ' + Math.max(0, pl.months) + '개월 · 사전 계약' : '⏳ 계약 ' + pl.months + '개월']);
+    // sc-wage-v1 (블랙번 6/17: Targett 주급 5,900만 '예산 안' while the wage budget was already over): the fee and the wage are
+    // two budgets; '예산 안' only when both fit, and a wage that does not fit says so
+    var wOver = scWageOver(d, pl);
+    if (over) out.push(['r', '이적료 예산 ' + esc(moneyShown(d, over)) + ' 넘음']); else if (pl.value != null && scBudget(d) != null && !wOver) out.push(['g', '예산 안']); else if (pl.value != null && scBudget(d) != null) out.push(['g', '이적료 예산 안']);
+    if (wOver) out.push(['r', wOver === 'full' ? '주급 예산 이미 꽉 참' : '주급 예산 ' + esc(moneyShown(d, wOver)) + ' 넘음', '주급 ' + (pl.raw.wageText || '') + ' · FM 재정에서 주급 예산을 확인하세요']);
+    if (pl.raw.inj || pl.raw.injured) out.push(['r', '🩹 부상' + (pl.raw.injText ? ' · ' + esc(pl.raw.injText) : '') + (pl.raw.injDays > 0 ? ' · 약 ' + pl.raw.injDays + '일' : '')]);   // sc-inj-v1
+    if (pl.old && pl.months != null && pl.months <= 12) out.push(['w', '📼 계약 다시 확인', (pl.old !== '?' ? ymd(pl.old) + '에 FM 목록에서 본 계약이에요' : '예전에 본 계약이에요') + ' · 그새 다른 팀과 계약했을 수 있어요']);   // sc-stale-v1
+    else if (pl.months != null && pl.months <= 12) out.push(['w', pl.months <= 6 ? '⏳ 계약 ' + Math.max(0, pl.months) + '개월 · 사전 계약' : '⏳ 계약 ' + pl.months + '개월']);
     if (pl.age && pl.age >= 33) out.push(['w', pl.age + '세 · 단기용', '길게 보면 다른 선수가 필요해요']);
     if (pl.age && pl.age <= 21 && pl.attrs) { var sp = Math.max(pl.attrs.Pace || 0, pl.attrs.Acceleration || 0); out.push(['y', '🌱 ' + pl.age + '세' + (sp >= 14 ? ' · 주력 ' + sp : ''), '21세까지는 주력 · 가속도가 성장의 열쇠예요']); }
     (ev && ev.flags || []).forEach(function (f) { if (f[0] === 'near') out.push(['', f[1], f[2]]); if (f[0] === 'gem') out.push(['g', '💎 ' + f[1], f[2]]); });
@@ -14401,12 +14412,13 @@
     // One answer per spot: buying wins only when it is clearly (3+) better than our own player there.
     if (own) { if (buys.some(function (b) { return b.s.k === own.s.k && b.gain >= own.gain + 3; })) own = null; else buys = buys.filter(function (b) { return b.s.k !== own.s.k; }); }
     if (keep && (buys.some(function (b) { return b.s.k === keep.s.k; }) || (own && own.s.k === keep.s.k))) keep = null;
-    var lt = function (x) { return esc(lastName(x.name)); }, cards = [];
-    var buy = function (b) { var pl = b.r.pl, w = scWhy(d, b.r); return { lv: 'bad', k: b.s.k, slot: scSlotName(d, b.s.k), h: lt(pl) + ' 영입 검토', p: '지금 ' + lt(b.vs.x) + '(' + Math.round(b.vs.f) + ')보다 이 전술에 더 맞아요.' + (loan[b.vs.x.name] ? ' ' + lt(b.vs.x) + '는 임대 선수예요.' : '') + (w ? ' ' + esc(w) : ''), sc: Math.round(b.r.ev.fit), dl: '+' + Math.round(b.gain), chips: scChips(d, pl, b.r.ev, 3), scp: pl.key }; };
+    var lt = function (x) { return esc(lastName(x.name)); }, cards = [], lvTxt = function (x) { var L = scLeave(d, x); return L ? ' ' + lt(x) + '는 계약이 ' + (L.days ? 'D-' + L.days + '에' : '오늘') + ' 끝나요' + (L.cw ? ' (FM: 재계약 생각 없음)' : '') + '.' : ''; };   // sc-leave-v1
+    var buy = function (b) { var pl = b.r.pl, w = scWhy(d, b.r); return { lv: 'bad', k: b.s.k, slot: scSlotName(d, b.s.k), h: lt(pl) + ' 영입 검토', p: '지금 ' + lt(b.vs.x) + '(' + Math.round(b.vs.f) + ')보다 이 전술에 더 맞아요.' + (loan[b.vs.x.name] ? ' ' + lt(b.vs.x) + '는 임대 선수예요.' : '') + lvTxt(b.vs.x) + (w ? ' ' + esc(w) : ''), sc: Math.round(b.r.ev.fit), dl: '+' + Math.round(b.gain), chips: scChips(d, pl, b.r.ev, 3), scp: pl.key }; };
     if (buys[0]) cards.push(buy(buys[0]));
     if (own) cards.push({ lv: 'info', k: own.s.k, slot: scSlotName(d, own.s.k), h: '사지 말고 ' + lt(own.x), p: '선수단 안에 더 맞는 선수가 있어요: ' + lt(own.x) + ' ' + Math.round(own.f) + ' vs ' + lt(own.vs.x) + ' ' + Math.round(own.vs.f) + '.' + (own.x.groups.indexOf(own.s.group) < 0 ? ' 원래 ' + esc(SC_GKO[own.x.groups[0]] || '다른 자리') + '라 FM에서 익숙도를 확인하세요.' : ''), sc: Math.round(own.f), dl: '+' + Math.round(own.gain) + ' · 우리 선수', chips: scChip(['bl', '🏠 선수단 안에서 해결']) + scChip(['', '돈 0원']), scp: own.x.key });
     if (buys[1]) cards.push(buy(buys[1]));
-    if (keep && cards.length < 3) cards.push({ lv: 'warn', k: keep.s.k, slot: scSlotName(d, keep.s.k), h: lt(keep.vs.x) + ' 유지 · 스카우트 더', p: (keep.old ? lt(keep.old.pl) + '(' + Math.round(keep.old.ev.fit) + ')는 ' + keep.old.pl.age + '세라 단기용이에요. ' : '') + '지금보다 확실히 나은 후보가 아직 없어요.' + (keep.blind.length ? ' ' + keep.blind.map(lt).join(' · ') + '에게 스카우트를 보내 보세요.' : ' FM 선수 검색으로 이 자리를 더 찾아보세요.'), sc: Math.round(keep.vs.f), dl: '유지', chips: keep.blind.length ? scChip(['w', '🔭 스카우트 보낼 ' + keep.blind.length + '명']) : '' });
+    var kL = keep && scLeave(d, keep.vs.x);
+    if (keep && cards.length < 3) cards.push({ lv: kL ? 'bad' : 'warn', k: keep.s.k, slot: scSlotName(d, keep.s.k), h: kL ? lt(keep.vs.x) + ' 계약 ' + (kL.days ? 'D-' + kL.days : '오늘 끝') + ' · 대체 찾기' : lt(keep.vs.x) + ' 유지 · 스카우트 더', p: (kL ? lvTxt(keep.vs.x).trim() + ' ' : '') + (keep.old ? lt(keep.old.pl) + '(' + Math.round(keep.old.ev.fit) + ')는 ' + keep.old.pl.age + '세라 단기용이에요. ' : '') + '지금보다 확실히 나은 후보가 아직 없어요.' + (keep.blind.length ? ' ' + keep.blind.map(lt).join(' · ') + '에게 스카우트를 보내 보세요.' : ' FM 선수 검색으로 이 자리를 더 찾아보세요.'), sc: Math.round(keep.vs.f), dl: kL ? '만료' : '유지', chips: keep.blind.length ? scChip(['w', '🔭 스카우트 보낼 ' + keep.blind.length + '명']) : '' });
     if (!cards.length) return '<div class="sc-ans0">✅ 급한 자리는 없어요. 지금은 <b>미래 유망주</b> 기준으로 지켜보면 좋아요.</div>';
     return '<div class="sc-ansg">' + cards.slice(0, 3).map(function (c, i) {
       return '<button type="button" class="sc-ans ' + c.lv + '" data-scslot="' + c.k + '"><i class="n">' + (i + 1) + '</i><span class="b"><small>' + c.slot + '</small><b>' + c.h + '</b><span class="p">' + c.p + '</span><span class="chips">' + c.chips + '</span></span><span class="sc"><b>' + c.sc + '</b><em>' + c.dl + '</em></span></button>';
