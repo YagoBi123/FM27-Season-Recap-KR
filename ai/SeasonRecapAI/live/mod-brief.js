@@ -168,6 +168,9 @@
       if (!tp && !s.introDone) return '<div class="yb-band yb-intro"><div class="yb-hd"><span>⚡ <b>진행 템포</b> 고르기</span><small>경기 뒤 팝업이 많아 진행이 끊기면 ‘빠른’을 골라 보세요. 바뀐 것 3개만 띠로 보여줘요.</small>' + tempoSeg + '<button type="button" class="yb-x" data-ybintro title="닫기">✕</button></div></div>';
       return '';
     }
+    // brief-old-v1 (블랙번 7/2: '지난 경기 뒤 바뀐 것 · 왓퍼드 2-0 (5/01)' and 'Barrett 계약 얼마 안 남았어요' two months on, Barrett gone 6/30): a band
+    // older than 14 game days is not news any more
+    if (B.day && d && d.gameDate && Date.parse(d.gameDate) - Date.parse(B.day) > 14 * 864e5) return '';
     var r = B.res || {}, resTxt = r.opp ? esc(r.opp) + (r.home ? ' 홈' : ' 원정') + ' <b class="r' + (r.res || '') + '">' + r.gf + '-' + r.ga + ' ' + ({ W: '승', D: '무', L: '패' }[r.res] || '') + '</b>' : '';
     var cards = B.top.map(function (x) {
       var f = ''; if (x.face && x.face.id != null) { try { f = Y.faceHtml(x.face.id, x.face.name, 'yb-face'); } catch (e) { } }
