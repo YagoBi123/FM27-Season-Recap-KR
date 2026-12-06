@@ -131,7 +131,10 @@
         if (/대표팀\s*요약|international\s+summary/i.test(t)) { kind = 'intl'; W = []; String(it.body || '').slice(0, 2000).split(/[.\n!?]+/).forEach(function (sen) { if (/소집|차출|합류|발탁|명단에\s*(포함|들)|called up/i.test(sen) && !/복귀|돌아/.test(sen)) who(sen).forEach(function (n) { if (W.indexOf(n) < 0) W.push(n); }); }); }
         if (!W.length || W.length > 6) return;
         var back = AM_BACK.test(t) && kind !== 'sus' && kind !== 'talk', nm = kind === 'sus' ? +((t + ' ' + b).match(/(\d+)\s*경기/) || [0, 1])[1] || 1 : 0;
-        W.forEach(function (n) { var P = M.P[n] = M.P[n] || {}; if (back) { if (P[kind] && P[kind].at <= at) { delete P[kind]; } return; } if (!P[kind] || P[kind].at <= at) P[kind] = { at: at, t: t.slice(0, 60), n: nm || undefined }; });
+        W.forEach(function (n) { var P = M.P[n] = M.P[n] || {}; if (back) { if (P[kind] && P[kind].at <= at) { delete P[kind]; } return; }
+          // talk-note-v1 (season-end list A3 선수 불만 미리 알림: Klarer 면담, Duksch 임대 요구): a new talk / unhappy mail is one quiet 알림함 line
+          if (kind === 'talk' && !first && (!P.talk || P.talk.at < at) && Y.onNote) { try { Y.onNote('💬', ln(n) + ' · ' + (t.split(n).join('').split(ln(n)).join('').replace(/^[\s,·:]+/, '') || '면담 요청').slice(0, 40), 'FM 편지 · 선수단 › 스쿼드의 \'불만\' 필터에서 같이 봐요', 'squad'); } catch (e2) { } }
+          if (!P[kind] || P[kind].at <= at) P[kind] = { at: at, t: t.slice(0, 60), n: nm || undefined }; });
       });
       var ks = Object.keys(M.ids); if (ks.length > 400) ks.sort(function (a, b) { return M.ids[a] < M.ids[b] ? -1 : 1; }).slice(0, ks.length - 300).forEach(function (k) { delete M.ids[k]; });
       if (ch) lset(K, M);
