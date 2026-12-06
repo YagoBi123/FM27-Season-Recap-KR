@@ -302,7 +302,9 @@
     var side = /^(L|R)(B|WB|M|W|WM|AM)$/.test(p) ? p.charAt(0) : /^(AM|M|D|WB)(L|R)$/.test(p) ? p.slice(-1) : '';
     if (side && (s.lane === 'L' || s.lane === 'R')) return side === s.lane ? 6 : -4; return 3; }
   // tl-avail-v2 (새 버밍엄: FM에서 '불가'인 Millar를 대체 선수로): injured, in FM's injury list, or agreed to leave = not picked unless nobody else can stand there
-  function notAvail(d, pl) { if (!pl || pl.from !== 'sq') return ''; var n = Y.cleanName(pl.name); try { if ((d.injuries || []).some(function (i) { return i && Y.cleanName(i.player || '') === n; })) return '부상'; if (Y.pendOutSet && Y.pendOutSet(d)[n]) return '이적 합의'; } catch (e) { } return ''; }
+  function notAvail(d, pl) { if (!pl || pl.from !== 'sq') return ''; var n = Y.cleanName(pl.name); try { if ((d.injuries || []).some(function (i) { return i && Y.cleanName(i.player || '') === n; })) return '부상'; if (Y.pendOutSet && Y.pendOutSet(d)[n]) return '이적 합의';
+      // tl-avail-v3 (버밍엄 스완지전 1/30: 아시안컵에 간 백승호를 AM에): FM 메일로 아는 출장 정지 · 대표팀 차출 · 병도 빠져요 (점검표와 같은 근거)
+      var am = Y.sched && Y.sched.amOf ? Y.sched.amOf(d)[n] : null; if (am) { if (am.sus) return '출장 정지'; if (am.intl) return '대표팀 차출'; if (am.ill) return '병'; } } catch (e) { } return ''; }
   // tl-next-v2 (새 버밍엄: 7/19 Burgos 친선이 먼저인데 8/8 리그컵 울브스를 다음 경기로): the real next fixture, friendlies included and marked
   function nextGame(d) { var g = (d.next || [])[0] || null; try { var t = String(d.gameDate || '').slice(0, 10), f = (d.friendlies || []).filter(function (x) { return x && x.date && x.opp && String(x.date).slice(0, 10) >= t; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); })[0];
     if (f && (!g || String(f.date).slice(0, 10) < String(g.date || '').slice(0, 10))) return { date: f.date, opp: f.opp, home: !!f.home, comp: f.comp || '친선 경기', friendly: true, logo: f.logo }; } catch (e) { } return g; }
@@ -438,7 +440,7 @@
   }
   function aiTake(d, s) {
     var A = Y.mods.ai, id = s.pend; if (!id || !A || !A.get) return false;
-    var p = A.get(d, id); if (!p || !p.o) { var age = Date.now() - parseInt(id.split('.')[1], 36); if ((A.chatState && !A.chatState(id) && age > 15000) || age > 240000) { s.late = id; delete s.pend; S.pend = null; s.chat.push({ w: 'co', t: '(답이 너무 늦어서 기다리기를 멈췄어요. 다시 말해 주시거나, 아래 빠른 버튼을 써 보세요.)' }); save(d, s); return true; } return false; }
+    var p = A.get(d, id); if (!p || !p.o) { var age = Date.now() - parseInt(id.split('.')[1], 36); if ((A.chatState && !A.chatState(id) && age > 15000) || age > 240000) { s.late = id; delete s.pend; S.pend = null; s.chat.push({ w: 'co', t: '(AI 답이 4분 넘게 안 와요. 늦게라도 오면 여기 바로 붙여 줄게요 (15분까지). 급하면 아래 빠른 버튼은 바로 답해요.)' }); save(d, s); return true; } return false; }
     // tl-name-v1 (PC 12-05: '측면을 여는 역습' → '중원 경유 역습' → '왼쪽 안쪽 침투' without a word): same formation = same name; a new
     // formation may take the 비서's name, and the chat says so.
     var o = p.o, form = FORMS[o.form] ? o.form : s.cur.form, st = STYLES[o.style] ? o.style : s.cur.st, nm0 = s.cur && s.cur.name, nm1 = String(o.name || '').slice(0, 30) || null;

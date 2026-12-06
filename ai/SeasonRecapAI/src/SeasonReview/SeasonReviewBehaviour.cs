@@ -85,6 +85,7 @@ namespace SeasonReview
         private bool _midSeasonDue;
         private string _midSeasonKey;
         private DateTime _midSeasonDate;
+        private DateTime _headerDay; private bool _midDayNoted;
         private const int MidSeasonDays = 14; // the mid-season review is offered during the first two weeks of the second half
         private string _achievementKey;
         private DateTime? _lastAchievementCheck;
@@ -624,6 +625,7 @@ namespace SeasonReview
             }
             string key = SeasonEnd.KeyOf(header);
             RecordLeaguePosition(header, season, date);
+            _headerDay = date.Date;   // mid-day-v1
             ObserveMidSeason(key, season, date);
             ObservePopupDate(key, season, date);
             if (SeasonEnd.HasReachedFinalReviewDate(season, date))
@@ -694,6 +696,8 @@ namespace SeasonReview
         public bool TakeMidSeasonPopup()
         {
             if (!_midSeasonDue || _completedPanel != null) return false;
+            // mid-day-v1 (jacob 12-06 '1월1일 중간결산은 안나오게'): never on our match day; it opens on the next day without a match
+            if (_headerDay != default && LiveHub.IsMatchDay(_headerDay)) { if (!_midDayNoted) { _midDayNoted = true; Plugin.L.LogInfo("Mid-season review waits: today is a match day."); } return false; }
             _midSeasonDue = false;
             try { Popups.Confirm(_midSeasonKey, _midSeasonDate); }
             catch (Exception e) { Plugin.L.LogWarning($"Could not remember the mid-season review: {e.Message}"); }
@@ -1242,6 +1246,8 @@ namespace SeasonReview
             var season = SeasonDataBuilder.Text(header.Get(SeasonSpec.Division + ".SeasonName"));
             if (season == null)
             {
+                // no-club-v1 (jacob 12-06 '경질당하고 무직되면 어케되는지'): the dashboard can say why nothing new comes
+                LiveHub.NoClub(SeasonDataBuilder.Text(header.Get(SeasonSpec.Team + ".Name")), GameText.TryParseGameDate(header.Get("CurrentGameDate"), out var ncDay) ? ncDay : (DateTime?)null);
                 // For a problem report: why the dashboard keeps waiting (once a minute at most).
                 if (DateTime.UtcNow - _noSeasonNoted > TimeSpan.FromSeconds(60))
                 {
@@ -1251,6 +1257,7 @@ namespace SeasonReview
                 }
                 return;
             }
+            LiveHub.NoClub(null, null, false);   // no-club-v1
             StartFullRead(season, Job.LiveRefresh);
         }
 

@@ -78,8 +78,9 @@
   // ══ 🧾 경기 전 점검표 ══════════════════════════════════════
   function lastXI(d) {
     try {
-      var L = (Y.mcStore(d).list || []).filter(function (r) { return r && r.hs != null && (r.hMen || r.aMen); }), r = L[L.length - 1]; if (!r) return [];
-      var club = Y.cleanName ? Y.cleanName(d.club) : d.club, mh = r.mineHome != null ? r.mineHome : (Y.cleanName ? Y.cleanName(r.home) : r.home) === club;
+      var club = Y.cleanName ? Y.cleanName(d.club) : d.club, cn = function (x) { return String(Y.cleanName ? Y.cleanName(x || '') : x || '').replace(/\s+/g, ''); }, c0 = cn(d.club), same = function (x) { var a = cn(x); return !!a && !!c0 && (a === c0 || a.indexOf(c0) >= 0 || c0.indexOf(a) >= 0); };
+      var L = (Y.mcStore(d).list || []).filter(function (r) { return r && r.hs != null && (r.hMen || r.aMen) && (same(r.home) || same(r.away)); }), r = L[L.length - 1]; if (!r) return [];   /* cid-move-v1: the last XI of THIS club (a manager who moved keeps his old club's matches) */
+      var mh = r.mineHome != null ? r.mineHome : (Y.cleanName ? Y.cleanName(r.home) : r.home) === club;
       return ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return Y.cleanName ? Y.cleanName(m && m.name || '') : m && m.name; }).filter(Boolean);
     } catch (e) { return []; }
   }
@@ -100,7 +101,7 @@
   // avail-mail-v1 (버밍엄 QPR전 1/16: 백승호 away at the Asian Cup was offered as Bird's stand-in and Gardner-Hickman, out with a cold
   // ('Gardner-Hickman, 병에 걸리다'), was on no list): FM's own inbox news about OUR players (ill, suspended, called up, asking for a talk
   // or a move) is kept per career with the day it came, and the 점검표 reads it next to the injury list. Read only; ends by itself.
-  var AM_ILL = /병에\s*걸|감기|독감|장염|몸살|바이러스|\billness\b|\bill\b|virus/i, AM_SUS = /출장\s*정지|징계|suspen/i, AM_BACK = /회복|완쾌|나았|복귀|돌아왔|recover|return/i,
+  var AM_ILL = /병에\s*걸|감기|독감|장염|몸살|바이러스|\billness\b|\bill\b|virus/i, AM_SUS = /출장\s*정지|징계|제재\s*한도|suspen|ban\b/i, AM_BACK = /회복|완쾌|나았|복귀|돌아왔|recover|return/i,
     AM_INTL = /(대표팀|국가대표|아시안컵|네이션스컵|네이션스 컵|월드컵|유로\s*20\d\d|코파|A매치|U-?\d\d)[^.\n]{0,40}(소집|차출|발탁|명단|합류)|(소집|차출|발탁)[^.\n]{0,30}(대표|아시안컵|네이션스|월드컵)|international\s+(call|duty)|called up/i,
     AM_TALK = /면담|불만|(임대|이적)\s*(을|를)?\s*(요청|원해|원함|원한)|떠나고\s*싶|wants? (a )?(loan|move|transfer)|unhappy/i;
   function amKey(d) { return Y.careerKey ? Y.careerKey(d, 'availmail') : 'yagobi.availmail.' + (d.career || d.club); }
@@ -121,8 +122,14 @@
         if (at > g || (Date.parse(g) - Date.parse(at)) / 864e5 > 40) return;
         var who = function (s) { return names.filter(function (n) { return s.indexOf(n[0]) >= 0 || (n[1] && s.indexOf(n[1]) >= 0); }).map(function (n) { return n[0]; }); };
         var kind = AM_SUS.test(t) ? 'sus' : AM_INTL.test(t) || AM_INTL.test(b) && /대표|소집|차출|international/i.test(t) ? 'intl' : AM_ILL.test(t) ? 'ill' : AM_TALK.test(t) ? 'talk' : '';
-        if (!kind || /은퇴|retire/i.test(t)) return;
-        var W = who(t); if (!W.length && kind === 'intl') W = who(b); if (!W.length || W.length > 6) return;
+        // board-mail-v1 (버밍엄 1/16 운영진 '한 달 유예' = 경질 경고, 야고비는 조용함): the board's warning is kept as a club line
+        if (/운영진|이사회|보드|최후\s*통첩|경질|유예|board|ultimatum/i.test(t) && /회의|경고|유예|통첩|신뢰|불만|meeting|warning|confidence/i.test(t + ' ' + b)) { var C0 = M.P._club = M.P._club || {}; if (!C0.board || C0.board.at <= at) C0.board = { at: at, t: t.slice(0, 60) }; return; }
+        if ((!kind && !/대표팀\s*요약|international\s+summary/i.test(t)) || /은퇴|retire/i.test(t)) return;
+        // FM27 KR titles (버밍엄 12-06): '경고 횟수 제재 한도 도달' (name in the body) · 'Bellingham, Lund를 징계하다' (press) · '대표팀 요약' (scout:
+        // one sentence per player, only a sentence that says called up / joined counts)
+        var W = who(t); if (!W.length && (kind === 'intl' || kind === 'sus')) W = who(b);
+        if (/대표팀\s*요약|international\s+summary/i.test(t)) { kind = 'intl'; W = []; String(it.body || '').slice(0, 2000).split(/[.\n!?]+/).forEach(function (sen) { if (/소집|차출|합류|발탁|명단에\s*(포함|들)|called up/i.test(sen) && !/복귀|돌아/.test(sen)) who(sen).forEach(function (n) { if (W.indexOf(n) < 0) W.push(n); }); }); }
+        if (!W.length || W.length > 6) return;
         var back = AM_BACK.test(t) && kind !== 'sus' && kind !== 'talk', nm = kind === 'sus' ? +((t + ' ' + b).match(/(\d+)\s*경기/) || [0, 1])[1] || 1 : 0;
         W.forEach(function (n) { var P = M.P[n] = M.P[n] || {}; if (back) { if (P[kind] && P[kind].at <= at) { delete P[kind]; } return; } if (!P[kind] || P[kind].at <= at) P[kind] = { at: at, t: t.slice(0, 60), n: nm || undefined }; });
       });
@@ -147,6 +154,7 @@
       if (P.sus && played(P.sus.at) < (P.sus.n || 1) && age(P.sus) <= 60) o.sus = P.sus;
       if (P.intl && age(P.intl) <= 45 && !appeared(n, P.intl.at)) { var rt = TR[n] && TR[n].intReturn ? pDate(TR[n].intReturn) : ''; if (!(rt && rt !== '?' && rt < md0)) o.intl = P.intl; }
       if (P.talk && age(P.talk) <= 10) o.talk = P.talk;
+      if (P.board && age(P.board) <= 35) o.board = P.board;
       if (Object.keys(o).length) out[n] = o;
     });
     return out;
@@ -176,6 +184,7 @@
       if (!ij && (reg || start) && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발 · ' : '') + '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });
       if (reg && p.morale && mor(p) <= 1) out.y.push({ p: p, t: '기분 나쁨', v: '<b class="yc">😠 ' + esc(String(p.morale).slice(0, 8)) + '</b>', sc: 35 });
     });
+    try { var CB = (AM._club || {}).board; if (CB) out.y.unshift({ p: { name: d.club || '구단' }, club: 1, t: 'FM 소식: ' + CB.t.slice(0, 40) + ' · 이번 경기 결과가 중요해요', v: '<b class="yc">🏛 운영진</b>', sc: 60 }); } catch (e) { }   // board-mail-v1
     var good = sq.filter(function (p) { return p.morale && mor(p) >= 3; }).length;
     if (good && sq.length) out.g.push({ ic: '😊', t: '기분 좋음 이상 <b>' + good + ' / ' + sq.length + '</b>명', v: good >= sq.length * 0.7 ? '팀 분위기 좋음' : '' });
     if (!(d.injuries || []).length) out.g.push({ ic: '💪', t: '부상자 없음', v: '전원 출전 가능' });
@@ -206,7 +215,7 @@
     return ['GK', 'CB', 'FB', 'MF', 'FW'].map(function (g) { var L = (by[g] || []).sort(function (a, b) { return (b.starts || 0) - (a.starts || 0); }).slice(0, need[g]); if (!L.length) return null; return [g, Math.round(L.reduce(function (s, p) { return s + (+p.cond || 0); }, 0) / L.length)]; }).filter(Boolean);
   }
   function face(p) { try { return Y.faceHtml(p.id, p.name, 'ys-face'); } catch (e) { return '<i class="ys-face"></i>'; } }
-  function row(x) { return '<div class="ys-row">' + face(x.p) + '<i class="ys-pos">' + esc(GN[grpOf(x.p)] || '') + '</i><span><b>' + esc(ln(x.p.name)) + '</b><small>' + esc(x.t) + '</small></span><em>' + x.v + '</em></div>'; }
+  function row(x) { return '<div class="ys-row">' + (x.club ? '<i class="ys-ic">🏛</i>' : face(x.p) + '<i class="ys-pos">' + esc(GN[grpOf(x.p)] || '') + '</i>') + '<span><b>' + esc(ln(x.p.name)) + '</b><small>' + esc(x.t) + '</small></span><em>' + x.v + '</em></div>'; }
   function checkHtml(d) {
     // chk-done-v1 (버밍엄 볼턴전: after full time the card still said '오늘 · 볼턴'): a match with a result (or FM's finished live match) is over
     var lmD = d.liveMatch && d.liveMatch.match, lmDay = lmD && (lmD.done || /^FullTime$/i.test(String(lmD.period || ''))) ? day(lmD.date || gd(d)) : '';
