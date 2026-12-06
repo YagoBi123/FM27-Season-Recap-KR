@@ -127,9 +127,9 @@
       '.ycd .ycd-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);padding:10px 0 0}',
       '.ycd .ycd-r{padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}',
       '.ycd .ycd-fh{padding:0 12px 6px;font-size:12px;font-weight:800;color:var(--muted)}.ycd .ycd-fh small{font-weight:600;margin-left:6px;font-size:11px}',
-      '.ycd .ycd-fd{max-height:420px;flex:1 1 auto;min-height:120px}.ycd .ycd-fd2{max-height:170px;min-height:90px}.ycd .ycd-more{padding:10px 12px;color:var(--muted);font-size:12px;text-align:center}',
-      '.ycd .yp-r{grid-template-columns:42px minmax(0,1fr) auto;padding:7px 12px}.ycd .yp-r[data-ycdi]{cursor:pointer}.ycd .yp-r[data-ycdi]:hover{background:var(--soft)}',
-      '.ycd .yp-r .yp-w b{font-size:13.5px}.ycd .yp-r .yp-w small{font-size:11.5px}.ycd .yp-r .yp-t{font-size:11.5px}',
+      '.ycd .ycd-fd{max-height:300px;flex:0 1 auto}.ycd .ycd-fd2{max-height:170px}.ycd .ycd-more{display:block;width:100%;border:0;background:none;padding:7px 12px;color:var(--muted);font-size:12px;font-weight:700;text-align:center;cursor:pointer}.ycd .ycd-more:hover{color:var(--ink);background:var(--soft)}',
+      '.ycd .yp-r{grid-template-columns:40px minmax(0,1fr) auto;padding:5px 12px;align-items:center}.ycd .yp-r[data-ycdi]{cursor:pointer}.ycd .yp-r[data-ycdi]:hover{background:var(--soft)}',
+      '.ycd .yp-r .yp-w{display:flex;align-items:baseline;gap:8px}.ycd .yp-r .yp-w b{font-size:13px;flex:1 1 auto;min-width:0}.ycd .yp-r .yp-w small{order:2;flex:0 1 auto;max-width:42%;font-size:11px}.ycd .yp-r .yp-t{font-size:11px}',
       '.ycd .yp-dh{font-size:11.5px;padding:5px 12px}',
       '.ycd-pill{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap}.ycd-hold{background:rgba(240,178,60,.2);color:#f0b23c}.ycd-skip{background:var(--soft);color:var(--muted);border:1px solid var(--line)}',
       '.ycd .ycd-emp{margin:auto 16px;padding:26px 10px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}.ycd .ycd-emp b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}',
@@ -145,7 +145,7 @@
       '.ycd .ycd-big{height:44px!important;font-size:15px!important;background:rgb(var(--acc-rgb))!important;border-color:rgb(var(--acc-rgb))!important;color:#fff!important}.ycd .ycd-stopb{background:rgba(229,96,79,.85)!important;border-color:#e5604f!important}',
       '.ycd .ycd-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ycd .ycd-hl{margin:0}',
       '.ycd .ycd-cnt{display:flex;gap:12px;font-size:12px;color:var(--muted);font-weight:700}.ycd .ycd-cnt b{color:var(--ink)}.ycd .ycd-cnt .ycd-w b{color:#f0b23c}',
-      '.ycd .ycd-lv{border-top:1px solid var(--line);padding-top:9px;display:grid;gap:6px}.ycd .ycd-lvh{display:flex;align-items:center}.ycd .ycd-lvh b{font-size:12.5px}',
+      '.ycd .ycd-lv{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}.ycd .ycd-lvh{display:flex;align-items:center;gap:8px}.ycd .ycd-lvh .ycd-seg{flex:1}.ycd .ycd-lvh b{font-size:12.5px}',
       '.ycd .ycd-lnk{margin-left:auto;background:none;border:0;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px}.ycd .ycd-lnk:hover{color:var(--ink)}',
       '.ycd .ycd-seg{display:flex;background:var(--soft);border-radius:9px;padding:3px;gap:3px}.ycd .ycd-seg button{flex:1;height:30px;border:0;border-radius:7px;background:none;color:var(--muted);font-weight:800;font-size:12.5px;cursor:pointer}',
       '.ycd .ycd-seg button.on{background:rgba(91,155,213,.9);color:#0c0e11}.ycd .ycd-seg small{font-size:10.5px;font-weight:700;opacity:.8}.ycd .ycd-lvs{color:var(--muted);font-size:11.5px;line-height:1.4}',
@@ -156,6 +156,10 @@
       '.ycd .ycd-card.ycd-ok{border-color:#3dc47d;background:rgba(61,196,125,.07)}.ycd .ycd-card.ycd-pz{border-color:var(--line);background:var(--soft)}',
       '.ycd .ycd-ck{display:flex;align-items:center;color:#f0b23c;font-weight:800;font-size:12px}.ycd .ycd-ok .ycd-ck{color:#3dc47d}.ycd .ycd-nav{margin-left:auto;display:flex;align-items:center;gap:4px;color:var(--muted)}',
       '.ycd .ycd-nav button{width:24px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;font-weight:800}',
+      '.ycd .ycd-open{background:var(--soft)}.ycd .ycd-msg{padding:8px 14px 12px 54px;border-bottom:1px solid var(--line);background:var(--soft);font-size:13px;line-height:1.6}.ycd .ycd-msg p{margin:0 0 8px;max-height:220px;overflow:auto}',
+      '.ycd .ycd-acts{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px}.ycd .ycd-acts i{font-style:normal;color:var(--muted);font-size:11.5px;font-weight:800;margin-right:2px}.ycd .ycd-acts span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel)}.ycd .ycd-acts span.rec{border-color:#3dc47d;color:#3dc47d}',
+      '.ycd .ycd-fm2{height:28px;border-radius:8px;border:1px solid rgba(240,178,60,.6);background:rgba(240,178,60,.14);color:var(--ink);font-weight:800;font-size:12px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center}',
+      '.ycd .ycd-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5b9bd5;margin-right:6px;vertical-align:2px}.ycd .ycd-unread b{font-weight:900}',
       '.ycd .ycd-mut{color:var(--muted);font-size:11.5px}.ycd .ycd-next em.ycd-dday{font-size:20px}.ycd .ycd-ti{font-size:16px;font-weight:900;line-height:1.35}',
       '.ycd .ycd-ln{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px;font-size:13px;line-height:1.5}.ycd .ycd-ln i{font-style:normal;color:var(--muted);font-size:11.5px;font-weight:800;padding-top:2px}.ycd .ycd-due{color:#ff7b6f;font-weight:800}',
       '.ycd .ycd-bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ycd .ycd-bt button{height:32px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:12.5px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}',
@@ -165,7 +169,7 @@
       '.ycbar{position:fixed;z-index:111;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);width:max-content;background:var(--panel);border:1px solid var(--line);border-top:2px solid rgba(91,155,213,.9);border-radius:12px;box-shadow:0 14px 34px -14px rgba(0,0,0,.85);padding:6px 8px 6px 4px;font-size:13px;animation:ycbin .2s ease-out}',
       '.ycbar.ycbar-drag{cursor:grabbing;user-select:none}.ycbar-grip{cursor:grab;color:var(--muted);font-size:16px;padding:2px 5px;user-select:none}.ycbar-dt{white-space:nowrap;font-variant-numeric:tabular-nums}.ycbar-dt small{color:var(--muted);font-weight:700}',
       '.ycbar-nx{font-size:12px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(229,96,79,.14);color:#ff8a7d;white-space:nowrap}',
-      '.ycbar-tk{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px;font-size:12.5px}',
+      '.ycbar-tk{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px;font-size:12.5px}@media (max-width:1450px){.ycbar-tk{max-width:180px}}@media (max-width:1200px){.ycbar-tk{display:none}}',
       '.ycbar button{height:30px;min-width:32px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:13px;padding:0 9px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}',
       '.ycbar .ycbar-go{background:rgb(var(--acc-rgb));border-color:rgb(var(--acc-rgb));color:#fff}.ycbar .ycbar-pz{background:rgba(229,96,79,.85);border-color:#e5604f;color:#fff}.ycbar .spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(var(--acc-rgb),.35);border-top-color:rgb(var(--acc-rgb));animation:yctspin .8s linear infinite;flex:none}'
     ].join('\n');
@@ -297,6 +301,7 @@
     if (st.state !== 'stopped' || reason !== '멈춤 요청') DK.force = st.state === 'arrived' || st.state === 'stopped' || st.state === 'failed' || st.state === 'blocked';
     if (st.mode === 'step' && st.state === 'done' && !annot(st.items).some(function (i) { return i.keep; })) DK.force = false;
     desk(st, true);
+    setTimeout(function () { inboxSync(true); }, 1500);
     try { if (Y.rerender) Y.rerender(); } catch (e) { }
   }
   // "FM에서 처리하기": open that message (or the screen FM waits for) in FM, then bring FM to the front.
@@ -382,7 +387,43 @@
   function accReset(mode, start) { A.prev = []; A.prevSteps = 0; A.resumes = 0; A.mode = mode; A.start = start; }
   // The feed on the left: every day's news since the desk began, newest day on top (kept for this session, 80 at most).
   var F = { list: [], keys: {} };
-  function feedAdd(list) { (list || []).forEach(function (i) { var k = (i.id || '') + '|' + (i.title || '') + '|' + (i.date || ''); if (F.keys[k]) return; F.keys[k] = 1; F.list.push(i); }); if (F.list.length > 80) F.list = F.list.slice(-80); }
+  function feedAdd(list) { (list || []).forEach(function (i) { var k = (i.id || '') + '|' + (i.title || '') + '|' + (i.date || ''); if (F.keys[k]) return; F.keys[k] = 1; F.list.push(i); }); if (F.list.length > 80) F.list = F.list.slice(-80); feedSave(); }
+  // fd-save-v1 (jacob 12-06 "ㅇㅇ"): the list survives a 야고비 restart, one list per career (Y.careerKey → save-as/new-club ids follow the app's rules).
+  // Kept small: last 80, body cut to 240 chars (the full text comes back from FM's inbox when it is still there).
+  function feedKey(d) { try { return d && Y.careerKey ? Y.careerKey(d, 'contfeed') : ''; } catch (e) { return ''; } }
+  function feedLoad(d) {
+    var k = feedKey(d); if (!k || F.k === k) return; F.k = k; F.list = []; F.keys = {};
+    var L = Y.loadJson(k, null); if (!Array.isArray(L)) return;
+    L.forEach(function (i) { if (!i || typeof i !== 'object') return; var kk = (i.id || '') + '|' + (i.title || '') + '|' + (i.date || ''); if (F.keys[kk]) return; F.keys[kk] = 1; i.old = 1; F.list.push(i); });
+  }
+  function feedSave() {
+    if (!F.k || F.t) return;
+    F.t = setTimeout(function () {
+      F.t = 0; if (!F.k) return;
+      try { Y.saveJson(F.k, F.list.slice(-80).map(function (i) { var o = {}; ['id', 'title', 'from', 'time', 'date', 'tag', 'why', 'stop', 'keep', 'skip', 'deadline', 'respond', 'unread'].forEach(function (f) { if (i[f] != null && i[f] !== false && i[f] !== '') o[f] = i[f]; }); if (i.body) o.body = String(i.body).slice(0, 240); if (Array.isArray(i.acts) && i.acts.length) o.acts = i.acts.slice(0, 5).map(function (a) { return { t: a.t, rec: a.rec ? 1 : 0 }; }); return o; })); } catch (e) { }
+    }, 2000);
+  }
+  // FM's inbox mirror (read only): unread messages FM holds show in the feed too, and a click opens the whole text here.
+  // /api/inbox is the mod's own read of FM's inbox (new + unread, body up to 4000 chars, FM's answer buttons as acts).
+  var IB = { at: 0, by: {}, date: null, want: true };
+  function ageDays(a) { var m = /(\d+)\s*일/.exec(a || ''); return m ? +m[1] : /주/.test(a || '') ? 7 : 0; }
+  function inboxSync(force) {
+    var now = Date.now(), cur = (WT.fm && WT.fm.date) || (S.d && S.d.gameDate) || '';
+    if (S.run || (!force && (now - IB.at < 10000 || (IB.date === cur && !IB.want)))) return;   // only once per FM day (or after a step), never during a run: the read runs on FM's own thread
+    IB.at = now; IB.date = cur; IB.want = false;
+    fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.items) return; var base = String(j.date || (S.d && S.d.gameDate) || '').slice(0, 10), add = [];
+      j.items.forEach(function (i) {
+        if (!i || !i.id) return; IB.by[i.id] = i;
+        var old = F.list.filter(function (x) { return x.id === i.id; })[0];
+        if (old) { old.unread = !i.read; if (!old.body || old.body.length < (i.body || '').length) old.body = i.body; if (i.acts) old.acts = i.acts; return; }
+        if (i.read) return;
+        add.push({ id: i.id, title: i.title, from: i.from, body: i.body, time: i.time, tag: i.tag, why: i.stop ? i.why : null, stop: !!i.stop, keep: false, skip: false, deadline: i.deadline, respond: i.respond, acts: i.acts, unread: true, date: base && ageDays(i.age) ? ymdAdd(base, -ageDays(i.age)) : base });
+      });
+      if (add.length) feedAdd(add);
+      deskRedraw();
+    }).catch(function () { });
+  }
   function dock() { var c = Y.loadJson(CFG, null) || {}; return c.dock === 'desk' || c.dock === 'off' ? c.dock : 'bar'; }
   function setDock(v) { var c = Y.loadJson(CFG, null) || {}; c.dock = v; Y.saveJson(CFG, c); DK.force = false; }
   var DK = { si: 0, force: false, rulesOpen: false, canGo: false, goMode: null, st: null, fin: false };
@@ -401,7 +442,7 @@
     var kept = annot(st.items).filter(function (i) { return i.keep; });
     if (reason.indexOf('확인할 소식') === 0 && kept.length) {
       var n = kept.length, i = kept[Math.min(DK.si, n - 1)];
-      return { k: i.why || '확인할 소식', ti: i.title || i.task || '소식', from: i.from, why: (i.body || '').replace(/\s+/g, ' ').slice(0, 140) || (i.from ? i.from + '이(가) 보낸 소식이에요.' : ''), todo: TIP[i.why] || (i.respond ? 'FM에서 답장해요.' : 'FM에서 메시지를 열어 확인해요.'), due: i.deadline && /\d/.test(i.deadline) ? i.deadline : '', item: i, n: n, canGo: canGo, choices: Array.isArray(i.choices) ? i.choices.slice(0, 5) : null };
+      return { k: i.why || '확인할 소식', ti: i.title || i.task || '소식', from: i.from, why: (i.body || '').replace(/\s+/g, ' ').slice(0, 140) || (i.from ? i.from + '이(가) 보낸 소식이에요.' : ''), todo: TIP[i.why] || (i.respond ? 'FM에서 답장해요.' : 'FM에서 메시지를 열어 확인해요.'), due: i.deadline && /\d/.test(i.deadline) ? i.deadline : '', item: i, n: n, canGo: canGo, choices: Array.isArray(i.choices) ? i.choices.slice(0, 5) : (i.id && IB.by[i.id] && IB.by[i.id].acts || []).map(function (a) { return (a.t || '') + (a.rec ? ' (추천)' : ''); }).filter(Boolean).slice(0, 5) };
     }
     if (st.state === 'done' || st.state === 'arrived') return null;
     if (reason === '멈춤 요청') return { paused: true, k: '⏸ 일시정지', ti: '여기서 멈췄어요', todo: '이어서 가려면 계속을 눌러요.', canGo: canGo };
@@ -430,17 +471,22 @@
       return '<div class="' + cls + '"><small>' + wd(iso) + '</small><b>' + mdShort(iso) + '</b><em>' + (isM ? '⚽ 경기' : k === 0 ? '오늘' : isE ? '🌙 전날' : '') + '</em></div>';
     }).join('') + '</div>';
   }
-  function feedHtml(list, cur) {
+  function feedHtml(list, cur, lim) {
     if (!list.length) return '<div class="ycd-emp"><b>아직 소식이 없어요</b>▶ 하루 진행이나 <kbd>Space</kbd>를 누르면 그날 소식이 여기에 하나씩 올라와요</div>';
     var rows = '', lastDay = null, sorted = list.slice().sort(function (a, b) { var da = a.date || '', db = b.date || ''; if (da !== db) return da < db ? 1 : -1; return (b.time || '').localeCompare(a.time || ''); });
-    sorted.slice(0, 40).forEach(function (i) {
+    var all = sorted.length, more = DK.more ? Math.min(all, 40) : Math.min(all, lim || 5);
+    sorted.slice(0, more).forEach(function (i) {
       var day = i.date || cur; if (day !== lastDay) { lastDay = day; rows += '<div class="yp-dh">' + esc(md(day)) + (wd(day) ? ' (' + wd(day) + ')' : '') + '</div>'; }
       var c = cat(i), key = (i.id || '') + '|' + (i.title || ''), fresh = !P.seen[key]; P.seen[key] = 1;
       var pill = i.keep ? '<span class="ycd-pill ycd-hold">⏸ 멈춤</span>' : i.skip ? '<span class="ycd-pill ycd-skip" title="멈춤 단계에 따라 넘겼어요">넘김</span>' : '<span class="yp-chip" style="color:' + c.c + '">' + esc(c.l) + '</span>';
-      rows += '<div class="yp-r' + (i.keep ? ' yp-hot' : '') + (fresh ? ' yp-new' : '') + '"' + (i.id ? ' data-ycdi="' + esc(i.id) + '" title="누르면 FM에서 이 메시지를 열어요"' : '') + '><span class="yp-t">' + esc(i.time || '') + '</span>'
-        + '<div class="yp-w"><small>' + esc(i.from || '') + (i.stop && i.why ? ' · ' + esc(i.why) : '') + '</small><b>' + esc(i.title || i.task || '소식') + '</b></div>' + pill + '</div>';
+      var open = DK.open === key, ib = i.id && IB.by[i.id], body = (ib && ib.body && ib.body.length > (i.body || '').length ? ib.body : i.body) || '', acts = (ib && ib.acts) || i.acts || [];
+      rows += '<div class="yp-r' + (i.keep ? ' yp-hot' : '') + (fresh ? ' yp-new' : '') + (open ? ' ycd-open' : '') + (i.unread ? ' ycd-unread' : '') + '" data-ycdx="' + esc(key) + '"' + (open ? '' : ' title="누르면 내용을 펼쳐요"') + '><span class="yp-t">' + esc(i.time || '') + '</span>'
+        + '<div class="yp-w"><small>' + esc(i.from || '') + (i.stop && i.why ? ' · ' + esc(i.why) : '') + '</small><b>' + (i.unread ? '<i class="ycd-dot" title="FM에서 안 읽음"></i>' : '') + esc(i.title || i.task || '소식') + '</b></div>' + pill + '</div>'
+        + (open ? '<div class="ycd-msg">' + (body ? '<p>' + esc(body).replace(/\n+/g, '<br>') + '</p>' : '<p class="ycd-mut">내용은 FM에서 볼 수 있어요.</p>')
+          + (acts.length ? '<div class="ycd-acts"><i>FM에서 고를 답</i>' + acts.slice(0, 5).map(function (a) { return '<span class="' + (a.rec ? 'rec' : '') + '">' + esc(a.t || '') + (a.rec ? ' · 추천' : '') + '</span>'; }).join('') + '</div>' : '')
+          + (i.id ? '<button type="button" class="ycd-fm2" data-ycdi="' + esc(i.id) + '">' + YFMB + 'FM에서 열기 ↗</button>' : '') + '</div>' : '');
     });
-    if (sorted.length < 6) rows += '<div class="ycd-more">▶ 하루 진행할 때마다 그날 소식이 맨 위에 쌓여요</div>';
+    if (all > (lim || 5)) rows += '<button type="button" class="ycd-more" data-ycd="more">' + (DK.more ? '접기 ▴' : '더 보기 · ' + (all - more) + '개 ▾') + '</button>';
     return rows;
   }
   function cardHtml(o) {
@@ -458,9 +504,8 @@
   }
   function lvlHtml() {
     var l = lvl(), r = rules();
-    return '<div class="ycd-lv"><div class="ycd-lvh"><b>얼마나 자주 멈출까요?</b><button type="button" class="ycd-lnk" data-ycd="rules">' + (DK.rulesOpen ? '규칙 닫기 ▴' : '규칙 보기 ▾') + '</button></div>'
-      + '<div class="ycd-seg">' + ['all', 'mid', 'fast'].map(function (k) { return '<button type="button" data-ycdl="' + k + '" class="' + (l === k ? 'on' : '') + '">' + LVN[k][0] + (k === 'mid' ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div>'
-      + '<small class="ycd-lvs">' + (l === 'own' ? '직접 고른 규칙이에요' : LVN[l][1]) + '</small>'
+    return '<div class="ycd-lv"><div class="ycd-lvh"><b>멈춤</b><div class="ycd-seg" title="' + esc(l === 'own' ? '직접 고른 규칙이에요' : LVN[l][1]) + '">' + ['all', 'mid', 'fast'].map(function (k) { return '<button type="button" data-ycdl="' + k + '" class="' + (l === k ? 'on' : '') + '">' + LVN[k][0] + (k === 'mid' ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div><button type="button" class="ycd-lnk" data-ycd="rules">' + (DK.rulesOpen ? '규칙 ▴' : '규칙 ▾') + '</button></div>'
+      + (DK.rulesOpen ? '<small class="ycd-lvs">' + (l === 'own' ? '직접 고른 규칙이에요' : LVN[l][1]) + '</small>' : '')
       + (DK.rulesOpen ? '<div class="ycd-rules"><span class="ycd-rule ycd-lock">😟 우려·불만·약속<em>항상 🔒</em></span><span class="ycd-rule ycd-lock">⏰ 기한·답장 필요<em>항상 🔒</em></span>'
         + RULES.map(function (x) { return '<label class="ycd-rule">' + x[1] + ' ' + x[2] + '<input type="checkbox" data-ycdr="' + x[0] + '"' + (r[x[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>'; }).join('') + '</div>' : '') + '</div>';
   }
@@ -491,8 +536,8 @@
         + '<button type="button" data-ycd="matchday"' + (nx && dd > 0 ? '' : ' disabled') + '>⏩ 경기 날까지' + (nx && dd > 0 ? ' <small>D-' + dd + '</small>' : '') + '</button>'
         + '<button type="button" data-ycd="eve"' + (nx && dd > 1 ? '' : ' disabled') + '>🌙 전날까지</button></div>';
     var cnt = !steps && !view.length ? '' : '<div class="ycd-cnt"><span>진행 <b>' + steps + '</b>일</span><span>소식 <b>' + view.length + '</b></span>' + (skipped ? '<span>넘김 <b>' + skipped + '</b></span>' : '') + (held ? '<span class="ycd-w">멈춤 <b>' + held + '</b></span>' : '') + '</div>';
-    var leftHtml = info ? cardHtml(info) + '<div class="ycd-fh">지나간 소식</div><div class="yp-fd ycd-fd ycd-fd2">' + feedHtml(feed, cur) + '</div>'
-      : '<div class="ycd-fh">날짜별 소식 <small>FM 받은 편지함 순서 · 누르면 FM에서 열려요</small></div><div class="yp-fd ycd-fd">' + feedHtml(feed, cur) + '</div>';
+    var leftHtml = info ? cardHtml(info) + '<div class="ycd-fh">지나간 소식</div><div class="yp-fd ycd-fd ycd-fd2">' + feedHtml(feed, cur, 3) + '</div>'
+      : '<div class="ycd-fh">날짜별 소식 <small>최신 5개 · 누르면 내용이 펼쳐져요</small></div><div class="yp-fd ycd-fd">' + feedHtml(feed, cur, 5) + '</div>';
     var html = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>📅 진행 데스크 · ' + state + '</span><span class="yp-sp">'
       + '<button type="button" class="yp-ib" data-ycd="fold" title="아래 얇은 띠로 접어요 (띠에서도 ▶ · Space로 진행돼요)">▁ 띠로 접기</button>'
       + (S.run ? '' : '<button type="button" class="yp-ib" data-ycd="close" title="닫기 (위쪽 ▶ 진행으로 다시 열려요)">✕</button>') + '</span></div>'
@@ -524,7 +569,7 @@
   function barPos() { try { return (Y.loadJson(CFG, null) || {}).barPos || null; } catch (e) { return null; } }
   function barPlace(b) {
     var ps = barPos(); if (!b) return;
-    if (!ps) { b.style.left = '50%'; b.style.top = ''; b.style.bottom = '14px'; b.style.transform = 'translateX(-50%)'; return; }
+    if (!ps) { var tb = document.querySelector('.top'), th = tb ? tb.getBoundingClientRect().bottom : 66, sb = document.querySelector('.side, nav.side, #side'), sl = sb ? Math.max(0, sb.getBoundingClientRect().right) : 0; b.style.transform = 'translateX(-50%)'; b.style.bottom = 'auto'; b.style.top = Math.round(th + 10) + 'px'; b.style.left = Math.round(sl + (window.innerWidth - sl) / 2) + 'px'; return; }   // jacob 12-06: top centre, in the empty strip under the top bar
     var w = b.offsetWidth || 600, h = b.offsetHeight || 44, W = window.innerWidth, H = window.innerHeight;
     b.style.transform = 'none'; b.style.bottom = 'auto';
     b.style.left = Math.max(6, Math.min(W - w - 6, ps.x * W)) + 'px'; b.style.top = Math.max(6, Math.min(H - h - 6, ps.y * H)) + 'px';
@@ -562,7 +607,8 @@
   function onDesk(e) {
     if (P.justDragged && Date.now() - P.justDragged < 300) { e.stopPropagation(); e.preventDefault(); return; }
     var lv = e.target.closest('[data-ycdl]'); if (lv) { var c = Y.loadJson(CFG, null) || {}; c.lvl = lv.getAttribute('data-ycdl'); delete c.quiet; Y.saveJson(CFG, c); try { Y.toast('⏸', '멈춤: ' + LVN[c.lvl][0], LVN[c.lvl][1]); } catch (er) { } deskRedraw(); return; }
-    var row = e.target.closest('[data-ycdi]'); if (row && !e.target.closest('[data-ycd]')) { fmOpen({ id: row.getAttribute('data-ycdi') }, false); return; }
+    var fb = e.target.closest('[data-ycdi]'); if (fb) { fmOpen({ id: fb.getAttribute('data-ycdi') }, false); return; }
+    var row = e.target.closest('[data-ycdx]'); if (row) { var kx = row.getAttribute('data-ycdx'); DK.open = DK.open === kx ? null : kx; deskRedraw(); return; }
     var b = e.target.closest('[data-ycd]'); if (!b) return;
     var k = b.getAttribute('data-ycd'), o = DK.fin && DK.st ? stopInfo(DK.st) : null;
     if (k === 'step' || k === 'matchday' || k === 'eve') { DK.fin = false; DK.force = false; if (k !== 'step') setTarget(k); go(k); return; }
@@ -573,6 +619,7 @@
     if (k === 'close') { setDock('off'); DK.fin = false; deskRedraw(); try { Y.toast('📅', '진행 데스크를 닫았어요', '위쪽 ▶ 진행이나 Space를 누르면 다시 열려요'); } catch (er) { } return; }
     if (k === 'ack') { DK.fin = false; DK.force = false; DK.si = 0; deskRedraw(); return; }
     if (k === 'rules') { DK.rulesOpen = !DK.rulesOpen; deskRedraw(); return; }
+    if (k === 'more') { DK.more = !DK.more; deskRedraw(); return; }
     if (k === 'prev' || k === 'nextc') { DK.si = Math.max(0, DK.si + (k === 'prev' ? -1 : 1)); if (o && o.n) DK.si = Math.min(o.n - 1, DK.si); deskRedraw(); return; }
     if (k === 'squad') { try { Y.navGo('squad'); } catch (er) { } return; }
     if (k === 'fmfront') { fmFront(); return; }
@@ -838,11 +885,11 @@
   Y.mods.cont = {
     press: function () { go('press'); }, // ht-go-v1: the 경기 중 재개 button at half-time
     tick: function (d) {
-      S.d = d; css(); fmTimers(false);
+      S.d = d; css(); fmTimers(false); feedLoad(d);
       if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } }, 1000); }
       stale(d);
       drawCtl();
-      if (!wonly() && !S.run) desk(null, DK.fin);
+      if (!wonly() && !S.run) { desk(null, DK.fin); if (document.querySelector('.ycd, .ycbar')) inboxSync(false); }
     },
     go: go, _state: S, _desk: desk, _P: P, _F: F
   };
