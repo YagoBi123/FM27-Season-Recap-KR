@@ -875,7 +875,7 @@
     fitBody(body);
     if (C.tab !== 'chat') return false;
     var rows = body.querySelector('.fc-rows'), list = body.querySelector('.fc-list'), alw = body.querySelector('.fc-alw'); if (!rows || !list || !alw) return false;
-    var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.innerHTML = alertHtml(a) + gpinHtml(); }
+    var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.innerHTML = alertHtml(a) + gpinHtml(); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
     var lastEl = rows.lastElementChild, last = lastEl ? +lastEl.getAttribute('data-mid') || 0 : 0;
     var rk = String(C.id || '') + '|' + (C.startAt || ''), top = C.msgs.length ? (C.msgs[C.msgs.length - 1].id || 0) : 0;   // qa522i-v1: a new room (ids start again) repaints
     if (rows.getAttribute('data-room') !== rk || last > top) { rows.setAttribute('data-room', rk); rows.innerHTML = C.msgs.slice(-60).map(rowHtml).join(''); return true; }
