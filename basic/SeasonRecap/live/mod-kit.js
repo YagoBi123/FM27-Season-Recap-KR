@@ -249,7 +249,7 @@
   // ── ⑥ 보기 편하게 (설정 › 화면) ─────────────────────────────────
   function a11y() { document.body.classList.toggle('yk-cb', ls('yagobi.a11y.cb') === '1'); document.body.classList.toggle('yk-rm', ls('yagobi.a11y.rm') === '1'); }
   function setRows(ov) {
-    var g = ov.querySelector('#st-look .st-grid'); if (!g || ov.querySelector('[data-yka11y]')) return;
+    var g = ov.querySelector('#st-look .st-lookx') || ov.querySelector('#st-look .st-grid'); if (!g || ov.querySelector('[data-yka11y]')) return;   // set-tidy-v2: into the ⭐ 기본 fold
     var row = function (k, ic, t, s) { var on = ls('yagobi.a11y.' + k) === '1'; return '<label class="ns-row st-tog" data-sttxt="' + esc((t + ' ' + s + ' 접근성 색약 색맹').toLowerCase()) + '"><span class="ns-ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small></span><input type="checkbox" data-yka11y="' + k + '"' + (on ? ' checked' : '') + '><i class="ns-sw"></i></label>'; };
     var box = document.createElement('div'); box.className = 'st-grid';
     box.innerHTML = row('cb', '👓', '색약용 색', '승 · 오름은 파랑, 패 · 내림은 주황으로 (빨강 · 초록 구분이 어려울 때)') + row('rm', '🌫', '움직임 줄이기', '팝업 · 카드 연출의 애니메이션을 거의 없애요');

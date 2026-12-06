@@ -10664,6 +10664,53 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 html[data-theme="light"] .today .ts-c .ts-run.hot { color: #15803d; } html[data-theme="light"] .today .ts-c .ts-run.ok { color: #0369a1; background: rgba(3,105,161,.10); } html[data-theme="light"] .today .ts-c .ts-run.bad { color: #b91c1c; }
 /* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
 .mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
+/* set-tidy-v2 (12-05): 설정 6 칸 + 접힌 칸. ⭐ 기본 = big choice boxes (title on top, buttons under), folds = dashed <details>,
+   경기 중 overlay switches grouped in one box, popup/toast lists as compact chips (full text in the tooltip). */
+.st-nav button em { display: none; }
+.st-nav [data-stgo="lab"] { margin-top: 8px; border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; opacity: .8; }
+.st-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st-quick > .st-opt { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; }
+.st-quick > .st-opt .seg { justify-self: start; flex-wrap: wrap; }
+.st-quick > .st-opt .st-ol small { order: 2; }
+.st-quick .ns-themes { display: flex; gap: 6px; flex-wrap: wrap; }
+.st-box .st-quick .ns-themes button { display: flex; align-items: center; gap: 8px; padding: 6px 12px; min-height: 0; }
+.st-box .st-quick .ns-themes button i { height: 18px; width: 18px; border-radius: 5px; flex: none; }
+.st-box .st-quick .ns-themes button small { display: none; }
+.st-box .st-quick .ns-themes button b { font-size: 13px; }
+.st-quick > .st-tog { min-height: 0; height: 100%; }
+.st-fold { margin-top: 10px; border: 1px dashed var(--line); border-radius: 12px; }
+.st-fold[hidden] { display: none; }
+.st-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; font-size: 13.5px; border-radius: 12px; }
+.st-fold > summary::-webkit-details-marker { display: none; }
+.st-fold > summary:hover { background: rgba(var(--ov, 255, 255, 255), .04); }
+.st-fold > summary small { color: var(--muted); font-size: 12px; }
+.st-fold > summary .st-fi { display: inline-block; color: var(--muted); font-size: 11px; transition: transform .15s; }
+.st-fold[open] > summary .st-fi { transform: rotate(90deg); }
+.st-fold[open] > summary { border-bottom: 1px dashed var(--line); border-radius: 12px 12px 0 0; }
+.st-fbody { padding: 10px 12px 12px; }
+.st-fbody > .st-acts { display: flex; justify-content: flex-end; margin-top: 8px; }
+.st-ovgrp { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); grid-row: span 2; }
+.st-ovh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+.st-ovh span { display: flex; gap: 6px; }
+.st-ovh .ghost.sm { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+.st-ovr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.st-box .ns-row.st-tog.st-mini { min-height: 0; padding: 6px 8px; grid-template-columns: 20px minmax(0, 1fr) 42px; gap: 6px; }
+.st-box .ns-row.st-tog.st-mini small { display: none; }
+.st-box .ns-row.st-tog.st-mini b { font-size: 12.5px; }
+.st-chips .ns-row.st-tog { min-height: 0; padding: 6px 10px; }
+.st-chips .ns-row.st-tog small { display: none !important; }
+.st-chips .ns-row.st-tog b { font-size: 12.5px; }
+.st-subsec { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.st-subsec .st-sh h3 { font-size: 13.5px; }
+.st-subsec[hidden] { display: none; }
+@media (max-width: 1100px) { .st-ovr { grid-template-columns: minmax(0, 1fr); } .st-quick { grid-template-columns: minmax(0, 1fr); } }
+.st-box .st-quick .ns-themes button i { display: none; }
+.st-ov .st-cnt { display: none; }
+.st-ovr { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+#st-tactic .st-fbody > .st-grid:first-child { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#st-tactic .st-fbody > .st-grid:first-child .ns-row.st-tog { min-height: 0; padding: 6px 10px; }
+#st-tactic .st-fbody > .st-grid:first-child .ns-row.st-tog small { display: none; }
+#st-tactic .st-fbody > .st-grid:first-child .ns-row.st-tog b { font-size: 12.5px; }
 /* faq-v1: ❓ 도움말 in the top bar (mod-help.js loads on the first press) */
 .top #helpBtn { white-space: nowrap; } .top #helpBtn i { font-style: normal; margin-right: 5px; }
 @media (max-width: 1640px) { .top #helpBtn span { display: none; } .top #helpBtn i { margin-right: 0; } }
