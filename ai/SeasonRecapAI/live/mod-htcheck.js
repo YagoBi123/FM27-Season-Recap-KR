@@ -14,11 +14,20 @@
   function mid(m) { return [m.date || '', m.home || '', m.away || ''].join('|'); }
   function n1(v, k) { return v == null ? '–' : k === 2 ? (+v).toFixed(2) : k === '%' ? Math.round(v) + '%' : String(Math.round(v)); }
   function tacOf(d) { try { var s = Y.loadJson(Y.careerKey(d, 'tactic'), null); return s && s.cur ? s.cur : null; } catch (e) { return null; } }
+  // htc-fm-v1 (블랙번 미들즈브러전 HT: '점유 지배형인데 점유 36%' while FM was on an FMAX 4-2-3-1 made outside the lab): the lab's last
+  // tactic is only the yardstick while it can be the one in use. FM's own shape differing from it drops the style line by itself, and
+  // '연구실 기준 빼기' drops it until the lab's tactic changes (FM's tactic itself cannot be read).
+  function shape(f) { var m = String(f || '').match(/\d(?:\s*-\s*\d){2,4}/); return m ? m[0].replace(/\s/g, '') : ''; }
+  function tacSig(t) { return t ? [t.form || '', t.st || '', t.name || ''].join('|') : ''; }
+  function offKey(d) { return Y.careerKey(d, 'htcoff'); }
+  function isOff(d, t) { try { return !!t && Y.loadJson(offKey(d), '') === tacSig(t); } catch (e) { return false; } }
+  function fmShape(d) { return shape(d.formation) || ''; }
 
   function build(d, m, mineHome) {
     var u = function (k) { return st(m, mineHome, k); }, t = function (k) { return st(m, !mineHome, k); };
     var gf = +(mineHome ? m.hs : m['as']) || 0, ga = +(mineHome ? m['as'] : m.hs) || 0;
-    var tac = tacOf(d), S = tac && STY[tac.st] ? STY[tac.st] : null;
+    var tac = tacOf(d), S = tac && STY[tac.st] ? STY[tac.st] : null, skip = '';
+    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls) skip = fs + '|' + ls; if (skip) S = null; }
     var R = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['TackleCompleted', '태클 성공']]
       .map(function (r) { var a = u(r[0]), b = t(r[0]); return a == null && b == null ? null : { k: r[0], n: r[1], f: r[2], a: a || 0, b: b || 0 }; }).filter(Boolean);
     if (R.length < 3) return null;
@@ -46,7 +55,7 @@
     // ht-one-v1: a level game reads the same rule as the 비서's half-time plan (Y.htDraw)
     if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null, sh ? { sh: sh.a, osh: sh.b, sot: on ? on.a : null, osot: on ? on.b : null } : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }
     if (!tips.length) add('ok', '전반 계획대로', '숫자상 크게 밀리는 곳이 없어요. 그대로 가도 돼요.', '-');
-    return { S: S, R: R, tips: tips.slice(0, 3), gf: gf, ga: ga };
+    return { S: S, R: R, tips: tips.slice(0, 3), gf: gf, ga: ga, skip: skip, sig: tacSig(tac) };
   }
 
   function slot(d, m, mineHome) {
@@ -54,10 +63,12 @@
     var half = '', mn = 0; try { half = Y.mcHalf(m); mn = Y.mcMinute(m) || 0; } catch (e) { }
     var id = mid(m), c = C[id];
     var sc = (+m.hs || 0) + ':' + (+m['as'] || 0);   // ht-sc-v1 (브라이튼 노리치전: 45+2' 동점골이 스포일러 대기 중이라 체크가 0-1로 굳음): at half-time a new score rebuilds it
-    if (half === 'ht' && (!c || c.sc !== sc)) { try { c = C[id] = build(d, m, mineHome) || { none: 1 }; } catch (e) { c = C[id] = { none: 1 }; } c.sc = sc; }
+    if (half === 'ht' && (!c || c.sc !== sc || c.offN !== offN)) { try { c = C[id] = build(d, m, mineHome) || { none: 1 }; } catch (e) { c = C[id] = { none: 1 }; } c.sc = sc; c.offN = offN; }
     if (!c || c.none || !(half === 'ht' || (half === '2h' && mn <= 55))) return '';
+    var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
+    var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요') + '</p>' : '';
     var rows = c.R.map(function (r) { var tot = r.a + r.b, pu = tot > 0 ? r.a / tot * 100 : 50; return '<div class="htc-r"><b class="' + (r.a > r.b ? 'up' : '') + '">' + n1(r.a, r.f) + '</b><em>' + r.n + '</em><span><i style="width:' + pu.toFixed(0) + '%"></i></span><b class="' + (r.b > r.a ? 'up' : '') + '">' + n1(r.b, r.f) + '</b></div>'; }).join('');
-    return '<div class="htc"><h4>🧾 하프타임 전술 체크<small>' + (c.S ? esc(c.S[0]) + ' 기준 · ' : '') + '전반 ' + c.gf + '-' + c.ga + '</small></h4>'
+    return '<div class="htc"><h4>🧾 하프타임 전술 체크<small>' + (c.S ? esc(c.S[0]) + ' 기준 · ' : '') + '전반 ' + c.gf + '-' + c.ga + by + '</small></h4>' + skipP
       + '<div class="htc-b"><div class="htc-rows">' + rows + '</div><ul class="htc-t">' + c.tips.map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul></div>'
       + '<p class="htc-f">조언만 해요 · 전술은 FM에서 직접 바꿔요 · 후반 10분까지 보여요</p></div>';
   }
@@ -73,11 +84,18 @@
       + '.htc-r em{font-style:normal;color:var(--muted);font-size:11.5px;text-align:center;white-space:nowrap}'
       + '.htc-t{list-style:none;margin:0;padding:0;display:grid;gap:6px}.htc-t li{border-left:3px solid #7a8699;padding:4px 8px;border-radius:4px;background:rgba(127,127,127,.08);font-size:12px;line-height:1.4}'
       + '.htc-t li b{display:block;font-size:12.5px}.htc-t li span{color:var(--muted)}.htc-t li.bad{border-color:#e5533d}.htc-t li.warn{border-color:#e0a422}.htc-t li.ok{border-color:#3bb273}'
+      + '.htc-off{margin-left:8px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;font-size:11px;padding:1px 7px;cursor:pointer}.htc-off:hover{color:var(--ink)}'
+      + '.htc-sk{margin:-4px 0 8px;font-size:11.5px;color:var(--muted)}'
       + '.htc-f{margin:8px 0 0;font-size:11px;color:var(--muted)}.htc-fm{display:block;margin-top:3px;font-size:11px;font-weight:700;color:var(--ink);opacity:.8}'
       + '.htc{max-height:min(72vh,520px);overflow:auto;overscroll-behavior:contain}.mtc-slot.w-flow{overflow:visible}'
       + '.htc{container-type:inline-size}@container (max-width:900px){.htc-rows{grid-template-columns:minmax(0,1fr)}}@container (max-width:620px){.htc-b{grid-template-columns:minmax(0,1fr)}}';
     document.head.appendChild(s);
   }
+  var offN = 0;
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-htcoff]'); if (!b) return;
+    try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
+  });
   Y.mods.htcheck = { slot: slot, build: build };
   try { Y.liveSlot('htc', slot, 'flow'); } catch (e) { }
 })();
