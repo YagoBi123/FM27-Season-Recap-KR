@@ -18,7 +18,9 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
   function dnum(s) { var t = Date.parse(String(s || '').slice(0, 10)); return isNaN(t) ? null : Math.round(t / 864e5); }
   function last(n) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || n; }
-  function money(v) { if (v == null || isNaN(v)) return '–'; var a = Math.abs(v), s = v < 0 ? '−' : ''; return s + '£' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); }
+  // kit-won-v1: amounts follow the game's money (원 on a Korean game), like the war room above it.
+  function rate() { try { return Y.moneyRate ? Y.moneyRate() || 0 : 0; } catch (e) { return 0; } }
+  function money(v) { if (v == null || isNaN(v)) return '–'; if (Y.moneyRawD) try { return Y.moneyRawD(v); } catch (e) { } var a = Math.abs(v), s = v < 0 ? '−' : ''; return s + '£' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); }
   function posGroup(p) {
     p = String(p || '').toUpperCase();
     if (/GK|골키퍼/.test(p)) return 'GK';
@@ -93,13 +95,13 @@
     var line = '<p class="yk-ok" style="margin:0">' + facts.join(' · ') + '</p>';
     if (!open) return '<div class="yk-card" id="yk-fin">' + head + line + '</div>';
     var opts = '<option value="">팔 선수 없음</option>' + sq.slice().sort(function (a, b) { return b.wage - a.wage; }).map(function (p) { return '<option value="' + esc(p.name) + '"' + (FIN.sell === p.name ? ' selected' : '') + '>' + esc(p.name + ' · ' + (p.pos || '') + ' · ' + money(+p.wage) + '/주') + '</option>'; }).join('');
-    var calc = '<div class="yk-calc yk-row"><label>데려올 선수 주급 £<input type="number" min="0" step="500" placeholder="예: 32000" data-ykbuy value="' + esc(FIN.buy) + '">/주</label>'
+    var calc = '<div class="yk-calc yk-row"><label>데려올 선수 주급 ' + (rate() ? '원' : '£') + '<input type="number" min="0" step="' + (rate() ? 1000000 : 500) + '" placeholder="' + (rate() ? '예: 50000000' : '예: 32000') + '" data-ykbuy value="' + esc(FIN.buy) + '">/주</label>'
       + '<label>같이 팔 선수 <select data-yksell>' + opts + '</select></label><div class="yk-res" id="yk-finres">' + finRes(d) + '</div></div>';
     var noWage = (d.squad || []).length && !sq.length ? '<p class="yk-sub">선수 주급이 아직 안 읽혀서 "팔 선수"는 비어 있어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p>' : '';
     return '<div class="yk-card" id="yk-fin">' + head + calc + line.replace('margin:0', 'margin:8px 0 0') + noWage + '</div>';
   }
   function finRes(d) {
-    var m = d.market || {}, w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, buy = +FIN.buy || 0;
+    var m = d.market || {}, w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, buy = +FIN.buy || 0, rt = rate(); if (rt) buy = buy / rt;   // typed in 원 → the game's base unit
     if (!wb) return '<span class="yk-sub">주급 예산이 읽히면 계산돼요.</span>';
     if (!buy && !FIN.sell) return '<span class="yk-sub">주급을 넣으면 예산 안에 들어오는지 바로 보여줘요.</span>';
     var sp = (d.squad || []).filter(function (p) { return p.name === FIN.sell; })[0], sw = sp ? +sp.wage || 0 : 0;

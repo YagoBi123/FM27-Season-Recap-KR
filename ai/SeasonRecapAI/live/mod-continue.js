@@ -577,9 +577,18 @@
   // working or waiting, and the messages that come in. Nothing is sent to FM; the inbox is read only after a day has
   // moved and FM is not busy, at most every 8 s, so the reading never competes with FM's own day.
   var WT = { date: null, start: null, days: 0, moveAt: 0, seen: null, items: [], fm: null, fmAt: 0, ibAt: 0, ibWant: false, shown: false, closedAt: 0, idleAt: 0 };
+  function dateSync(d, now) {
+    var busy = WT.fm && WT.fm.processing;
+    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (fd && dd0 && /^\d{4}-\d\d-\d\d$/.test(fd)) { try { var Ys = Y.state; if (Ys && (Ys.fmDate !== fd || now - (Ys.fmDateAt || 0) > 30000)) { Ys.fmDate = fd; Ys.fmDateAt = now; var ge = document.getElementById('gameDate'), p3 = fd.split('-'), tx = p3[0] + '.' + (+p3[1]) + '.' + (+p3[2]); if (ge && fd > dd0 && ge.textContent !== tx) { ge.textContent = tx; ge.hidden = false; drawCtl(); try { if (Y.rerender) Y.rerender(); } catch (e4) { } } } } catch (e3) { } } /* date-sync-v2: top bar + D-chip follow FM at once */
+      if (!busy && !S.run && !liveNow(d) && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 20000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); try { if (Y.state) Y.state.seenVersion = 0; } catch (e2) { } }   /* PC p154: a read FM had already published sat unseen until F5: take the newest on the next poll too */ } catch (e) { }
+  }
   function watchTick() {
     var d = S.d, el = document.querySelector('.ycw');
-    if (!d || !d.club || S.run || !cfg().watch || liveNow(d)) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date; return; }
+    if (!d || !d.club || S.run || !cfg().watch || liveNow(d)) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date;
+      // date-sync-v3 (블랙번 7/13: top bar stayed on 7/11 while FM said 7/13): FM's date is still read, slowly, with the watch strip off
+      // or while 야고비 runs its own continue, so the top bar never needs the strip to follow FM.
+      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { WT.fm = j; dateSync(S.d, Date.now()); } }).catch(function () { }); } } catch (e) { }
+      return; }
     // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
     var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
     if (WT.fm && WT.fm.date && !WT.fmSeen) { WT.fmSeen = true; if (!WT.shown) WT.date = WT.fm.date; } // switching source is not a day moved
@@ -601,8 +610,7 @@
     var busy = WT.fm && WT.fm.processing;
     // date-sync-v1 (idle QA 12-04: top bar 10.20 while FM and this panel said 10/23): FM moved on but the dashboard's own read did not.
     // Once FM is not busy, ask for one read (at most every 60 s), so the dates, the 이적 장부 and the D-DAY lines catch up.
-    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (fd && dd0 && /^\d{4}-\d\d-\d\d$/.test(fd)) { try { var Ys = Y.state; if (Ys && (Ys.fmDate !== fd || now - (Ys.fmDateAt || 0) > 30000)) { Ys.fmDate = fd; Ys.fmDateAt = now; var ge = document.getElementById('gameDate'), p3 = fd.split('-'), tx = p3[0] + '.' + (+p3[1]) + '.' + (+p3[2]); if (ge && fd > dd0 && ge.textContent !== tx) { ge.textContent = tx; ge.hidden = false; drawCtl(); try { if (Y.rerender) Y.rerender(); } catch (e4) { } } } } catch (e3) { } } /* date-sync-v2: top bar + D-chip follow FM at once */
-      if (!busy && !liveNow(d) && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 20000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); try { if (Y.state) Y.state.seenVersion = 0; } catch (e2) { } }   /* PC p154: a read FM had already published sat unseen until F5: take the newest on the next poll too */ } catch (e) { }
+    dateSync(d, now);
     if (WT.shown && WT.ibWant && !busy && !liveNow(d) && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
     // Quiet for 3 minutes and FM not working: it goes away by itself.
     var waits = WT.fm && WT.fm.state && !/^(CanContinue|Processing|Waiting|Saving)$/.test(WT.fm.state);
