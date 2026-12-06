@@ -1611,10 +1611,10 @@
     ['4231c', '4-2-3-1', 'counter'], ['442c', '4-4-2', 'counter'], ['4411c', '4-4-1-1', 'counter'], ['343c', '3-4-3', 'counter'], ['532c', '5-3-2', 'counter'],
     ['541b', '5-4-1', 'block'], ['4411b', '4-4-1-1', 'block'], ['532b', '5-3-2', 'block'], ['442w', '4-4-2', 'wide'], ['4231d', '4-2-3-1', 'direct']];
   // fm-mind-v1 (블랙번 7/17: the lab said '사고방식 → 조심스럽게'; FM27 calls it 플레이 성향 and the step 신중형, so the match ran on 공격형):
-  // every mentality the lab shows is said in FM27's seven steps (극단적 수비형 · 수비형 · 신중형 · 일반형 · 지원형 · 공격형 · 극단적 공격형).
+  // every mentality the lab shows is said in FM27's seven steps (극단적 수비형 · 수비형 · 신중형 · 일반형 · 지배형 · 공격형 · 극단적 공격형).
   // Stored tactics and the FM-made file signatures keep their old words; they are translated where shown and compared.
   function fmMind(v) { return String(v == null ? '' : v).replace(/극단적\s*공격(형|적(으로)?)?|매우\s*공격적(으로)?/g, '\u0001').replace(/극단적\s*수비(형|적(으로)?)?|매우\s*수비적(으로)?/g, '\u0002')
-    .replace(/조심스럽게|조심스러운|신중(하게)?(?!형)/g, '신중형').replace(/균형(형)?/g, '일반형').replace(/긍정적(으로)?/g, '지원형').replace(/공격적(으로)?/g, '공격형').replace(/수비적(으로)?/g, '수비형')
+    .replace(/조심스럽게|조심스러운|신중(하게)?(?!형)/g, '신중형').replace(/균형(형)?/g, '일반형').replace(/긍정적(으로)?/g, '지배형').replace(/공격적(으로)?/g, '공격형').replace(/수비적(으로)?/g, '수비형')
     .replace(/\u0001/g, '극단적 공격형').replace(/\u0002/g, '극단적 수비형'); }
   function libName(e) { return '야고비 ' + e[1] + ' ' + STYLES[e[2]].n; }
   function libTac(e) { var B = STYLES[e[2]].ti, cp = function (L) { return L.map(function (x) { return x.slice(0, 2); }); }, t = newTactic(e[1], e[2], libName(e)); t.ti = { ip: cp(B.ip), tr: cp(B.tr), oop: cp(B.oop) }; t.mind = STYLES[e[2]].mind; t.lib = e[0]; return t; }
