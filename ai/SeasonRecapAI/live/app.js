@@ -406,7 +406,9 @@
     return t.replace(ACUTE_RE, function (m, ch) { var c = ch; try { c = (ch + '́').normalize('NFC'); } catch (e) { } return c.length === 1 ? c : ch; });
   }
   function cleanText(t) { return fixAccents(t).replace(/[´ˊ́]/g, ''); }
-  function cleanName(n) { if (n == null) return n; return fixAccents(n).replace(/[´ʹ-ʼˈ-ˋ̀́‘’`'\s]+$/, ''); }
+  // cn-memo-v1 (선수 400명 시험: the plan board called cleanName ~1M times → 19 s freeze): same text, same answer, so it is remembered.
+  var CN_MEMO = new Map();
+  function cleanName(n) { if (n == null) return n; var k = String(n), v = CN_MEMO.get(k); if (v !== undefined) return v; v = fixAccents(k).replace(/[´ʹ-ʼˈ-ˋ̀́‘’`'\s]+$/, ''); if (CN_MEMO.size > 5000) CN_MEMO.clear(); CN_MEMO.set(k, v); return v; }
   var posMap = { GK: 'GK', DL: 'LB', DR: 'RB', DC: 'CB', DCL: 'CB', DCR: 'CB', WBL: 'LWB', WBR: 'RWB', DM: 'CDM', DMC: 'CDM', DMCL: 'CDM', DMCR: 'CDM',
     ML: 'LM', MR: 'RM', MC: 'CM', MCL: 'CM', MCR: 'CM', AML: 'LW', AMR: 'RW', AMC: 'CAM', AMCL: 'CAM', AMCR: 'CAM', ST: 'ST', STC: 'ST', STCL: 'ST', STCR: 'ST' };
   function posName(code) { if (!code) return code; var k = String(code).toUpperCase().replace(/\s+/g, ''); return posMap[k] || code; }
@@ -6646,7 +6648,9 @@
       var k = cleanName(o.p); return o && o.p && !done[k] && sq[k] && (!o.t || pendTitleOk(o.t)) && !(g && o.at && Date.parse(g) - Date.parse(o.at) > 120 * 864e5);
     });
   }
-  function pendOutSet(d) { var S = {}; try { pendOut(d).forEach(function (o) { S[cleanName(o.p)] = o; }); } catch (e) { } return S; }
+  // pos-memo-v1: the plan board asks once per man and slot; the answer for the same data is kept for a moment.
+  var POS_MEMO = { d: null, t: 0, S: null };
+  function pendOutSet(d) { var now = Date.now(); if (POS_MEMO.d === d && now - POS_MEMO.t < 1500) return POS_MEMO.S; var S = {}; try { pendOut(d).forEach(function (o) { S[cleanName(o.p)] = o; }); } catch (e) { } POS_MEMO = { d: d, t: now, S: S }; return S; }
   // wf-all-v1 (브라이튼 8/8: Benito's signing had no article): the paper kept only the three newest moves of the last three weeks,
   // so a busy window pushed older ones out unseen. All moves of the last 21 days are returned now; the paper writes the newest three
   // in full and lists the rest as one-line briefs. A move dated in the future (FM's agreed date) counts as an agreed move.

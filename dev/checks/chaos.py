@@ -50,7 +50,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={'width': 1600, 'height': 900})
         ctx.add_init_script("try{localStorage.setItem('yagobi.v6.tour','1');localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6','%s')}catch(e){};window.__lt=[];try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(e.duration>200)window.__lt.push(Math.round(e.duration))})}).observe({type:'longtask',buffered:true})}catch(e){}" % a.v6)
         pg = ctx.new_page(); errs = []; dialogs = []
-        pg.on('pageerror', lambda e: errs.append(str(e)[:160]))
+        pg.on('pageerror', lambda e: errs.append(str(e)[:160] + ' @ ' + (getattr(e, 'stack', '') or '')[:600]))
         pg.on('dialog', lambda d: (dialogs.append(d.message), d.dismiss()))
         state = {'mode': 'bad'}
         def handle(r):
