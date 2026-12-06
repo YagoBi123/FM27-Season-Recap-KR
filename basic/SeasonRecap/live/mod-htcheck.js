@@ -36,12 +36,14 @@
       else if (sh.a >= 6 && xg.a / Math.max(sh.a, 1) < 0.08) add('warn', '슈팅 ' + sh.a + '개, 슈팅당 xG ' + (xg.a / sh.a).toFixed(2), '먼 거리 슈팅이 많아요. 박스 안으로 더 들어가게 침착하게 · 짧은 패스를 권해요.', '팀 지침 › 공 소유 시 › 중거리 슛 · 침착성');
       else if (gf === 0 && xg.a >= 1.0) add('ok', 'xG ' + n1(xg.a, 2) + '인데 무득점', '기회는 만들고 있어요. 전술은 그대로 두고 마무리만 기다려도 돼요.', '-');
     }
+    // ht-shots-v1: shots against count, not only xG ('그대로' at 3 : 11 shots)
+    if (sh && ((sh.b >= 2 * sh.a && sh.b - sh.a >= 4) || (on && on.b - on.a >= 3)) && !tips.some(function (x) { return x.c === 'bad'; })) add('bad', '슈팅 ' + sh.a + ' : ' + sh.b + (on ? ' · 유효 ' + on.a + ' : ' + on.b : '') + ' 밀려요', 'xG가 비슷해도 슈팅을 너무 많이 줘요. 수비 라인을 한 칸 내리고 압박 기준선을 낮춰 박스 앞부터 막아요.', '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
     if (on && sh && sh.a >= 5 && on.a <= 1) add('warn', '유효 슈팅 ' + on.a + ' / ' + sh.a, '골문으로 가는 슈팅이 거의 없어요. 먼 거리 슈팅을 줄이고 박스 안 기회를 기다리게 해 보세요.', '팀 지침 › 공 소유 시 › 중거리 슛 (줄이기) · 침착성');
     if (tk && tk.b - tk.a >= 6) add('warn', '태클 성공 ' + tk.a + ' : ' + tk.b, '상대가 더 많이 따내요. 중원 싸움을 한 번 보세요.', '팀 지침 › 공 미소유 시 › 태클 · 압박 실행');
     if (gf > ga && !tips.some(function (x) { return x.c === 'bad'; })) add('ok', gf + '-' + ga + ' 앞서는 중', '지금 흐름 유지. 시간을 쓰려면 후반 중반에 템포를 낮춰도 돼요.', '팀 지침 › 공 소유 시 › 템포 · 시간 보내기');
     else if (gf < ga) add('bad', gf + '-' + ga + ' 지는 중', '후반에 한 단계 공격적으로(마음가짐) 가는 걸 고려해 보세요.', '사고방식 (한 단계 위로)');
     // ht-one-v1: a level game reads the same rule as the 비서's half-time plan (Y.htDraw)
-    if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }
+    if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null, sh ? { sh: sh.a, osh: sh.b, sot: on ? on.a : null, osot: on ? on.b : null } : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }
     if (!tips.length) add('ok', '전반 계획대로', '숫자상 크게 밀리는 곳이 없어요. 그대로 가도 돼요.', '-');
     return { S: S, R: R, tips: tips.slice(0, 3), gf: gf, ga: ga };
   }

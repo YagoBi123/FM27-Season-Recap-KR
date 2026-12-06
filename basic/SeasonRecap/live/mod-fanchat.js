@@ -1433,7 +1433,7 @@
     // 🔁 the double (jacob): a league win home and away over the same big-6 club in one season, paid on the second win
     C.b6dbl = 0; if (b6 && typeof C.home === 'boolean' && /리그/.test(String(C.econ.parts[1] && C.econ.parts[1][2]))) { try { var sd = achSt(), sse = String((Y.state.data || {}).season || '').slice(0, 9); if (sd.b6ds !== sse) { sd.b6ds = sse; sd.b6d = {}; } var rec = sd.b6d[b6.team] = sd.b6d[b6.team] || {}, was = rec.h && rec.a; rec[C.home ? 'h' : 'a'] = 1; if (!was && rec.h && rec.a) { C.b6dbl = 1; var db = Math.round(C.econ.T * 0.1 / 1000) * 1000; b6b += db; gkb += db; rb += db; total += db; add = Math.max(0, total - got); } } catch (e) { } }
     sh.earned += add; var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total;
-    sh.last = { id: C.id, at: Date.now(), opp: C.ctx.os, cs: C.ctx.cs, club: C.ctx.club || '', sc: s.us + '-' + s.ts, res: RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', home: typeof C.home === 'boolean' ? C.home : (function () { var q = String(C.id || '').split('|'), cl = C.ctx.club || ''; return q.length >= 3 && cl ? (q[1] === cl ? true : q[2] === cl ? false : null) : null; })(), base: Math.max(total, got) - rb, rb: rb - (typeof gkb === 'number' ? gkb : 0), gk: typeof gkb === 'number' ? gkb : 0, e0: C.e0 || 0, seen: 0 };
+    sh.last = { id: C.id, at: Date.now(), opp: C.ctx.os, cs: C.ctx.cs, club: C.ctx.club || '', sc: s.us + '-' + s.ts, res: RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', home: typeof C.home === 'boolean' ? C.home : (function () { var q = String(C.id || '').split('|'); return q.length >= 3 ? stSide(q, C.ctx.club || '', C.ctx.os) : null; })(), base: Math.max(total, got) - rb, rb: rb - (typeof gkb === 'number' ? gkb : 0), gk: typeof gkb === 'number' ? gkb : 0, e0: C.e0 || 0, seen: 0 };
     sh.log = sh.log || []; sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: add, total: Math.max(total, got) }); if (sh.log.length > 60) sh.log.length = 60;
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
@@ -1518,7 +1518,12 @@
   // game): a 정산 belongs to the club in its match id (date|home|away) when it kept no club name; another club's save never shows it,
   // and the line takes home/away from that id.
   function stOther(L, d) { if (!L || !d || !d.club) return false; if (L.club) return L.club !== d.club; var q = String(L.id || '').split('|'); return q.length >= 3 && q[1] !== d.club && q[2] !== d.club; }
-  function stHome(L) { if (typeof L.home === 'boolean') return L.home; try { var q = String(L.id || '').split('|'), cl = L.club || (Y.state.data || {}).club || ''; return q.length >= 3 && cl ? (q[1] === cl ? true : q[2] === cl ? false : null) : null; } catch (e) { return null; } }
+  // st-home-v2 (버밍엄 링컨 원정: '버밍엄 1-0 링컨'): when the save's club name and FM's match name differ ('버밍엄' / '버밍엄 시티'),
+  // the side is found by a loose name match, then by the opponent's name
+  function stSide(q, cl, op) { var n = function (x) { x = String(x || ''); try { if (Y.cleanName) x = Y.cleanName(x); } catch (e) { } return x.replace(/\s+/g, '').toLowerCase(); }, a = n(q[1]), b = n(q[2]), c = n(cl), o = n(op);
+    if (c) { if (a === c) return true; if (b === c) return false; } if (c && c.length >= 2) { var ia = a && (a.indexOf(c) >= 0 || c.indexOf(a) >= 0), ib = b && (b.indexOf(c) >= 0 || c.indexOf(b) >= 0); if (ia && !ib) return true; if (ib && !ia) return false; }
+    if (o && o.length >= 2) { var oa = a && (a.indexOf(o) >= 0 || o.indexOf(a) >= 0), ob = b && (b.indexOf(o) >= 0 || o.indexOf(b) >= 0); if (ob && !oa) return true; if (oa && !ob) return false; } return null; }
+  function stHome(L) { if (typeof L.home === 'boolean') return L.home; try { var q = String(L.id || '').split('|'), cl = L.club || (Y.state.data || {}).club || ''; return q.length >= 3 ? stSide(q, cl, L.opp) : null; } catch (e) { return null; } }
   var SEEN_K = 'yagobi.settleseen'; function stKey(L) { return L ? String(L.id || '') + '@' + (L.at || 0) : ''; }
   function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L)); } catch (e) { return false; } }
   function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}; if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; Y.saveJson(SEEN_K, o); } catch (e) { } }

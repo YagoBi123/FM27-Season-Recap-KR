@@ -10698,3 +10698,6 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .co-one { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--acc); margin-bottom: 2px; }
 .co-more { margin-top: 6px; } .co-more > summary { cursor: pointer; font-size: 12px; color: var(--muted); font-weight: 700; padding: 2px 0; }
 .co-more > .co-tips { margin-top: 6px; }
+/* tip-done-v1 · late-sub-v1: '✓ 했어요' hides advice already done in FM; tips stay in the 비서 column (not the strip) */
+.co-done { flex: none; margin-left: auto; align-self: center; font: inherit; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(127,127,127,.35)); background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.co-done:hover { color: var(--ink, inherit); border-color: var(--acc); }

@@ -97,6 +97,60 @@
   function pDate(t) { t = String(t || '').trim(); if (!t) return ''; var m = t.match(/(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
     m = t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); var x = Date.parse(t); return isNaN(x) ? '?' : new Date(x).toISOString().slice(0, 10); }
   function intlOf(d) { var o = {}, today = day(gd(d)), nx = null; try { nx = fixtures(d).filter(function (f) { return f.d >= today; })[0]; } catch (e) { } today = nx ? day(nx.d) : today; /* away on the day of the next match */ (((d.training || {}).players) || []).forEach(function (t) { if (!t || !t.name || !t.intReturn) return; var r = pDate(t.intReturn); if (r === '?') { var km = String(t.intReturn).match(/(\d{1,2})\s*월\s*(\d{1,2})/); if (km && /^\d{4}/.test(today)) { var yy = +today.slice(0, 4), mm = +km[1]; if (mm < +today.slice(5, 7) - 6) yy++; r = yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + km[2]).slice(-2); } } if (r && r !== '?' && r >= today) o[nameKey(t.name)] = r;   /* intl-v2 (버밍엄 QPR전: Gray · Solis were '차출 중' while FM had them fit and they started): only a readable return date on/after match day counts */ }); return o; }
+  // avail-mail-v1 (버밍엄 QPR전 1/16: 백승호 away at the Asian Cup was offered as Bird's stand-in and Gardner-Hickman, out with a cold
+  // ('Gardner-Hickman, 병에 걸리다'), was on no list): FM's own inbox news about OUR players (ill, suspended, called up, asking for a talk
+  // or a move) is kept per career with the day it came, and the 점검표 reads it next to the injury list. Read only; ends by itself.
+  var AM_ILL = /병에\s*걸|감기|독감|장염|몸살|바이러스|\billness\b|\bill\b|virus/i, AM_SUS = /출장\s*정지|징계|suspen/i, AM_BACK = /회복|완쾌|나았|복귀|돌아왔|recover|return/i,
+    AM_INTL = /(대표팀|국가대표|아시안컵|네이션스컵|네이션스 컵|월드컵|유로\s*20\d\d|코파|A매치|U-?\d\d)[^.\n]{0,40}(소집|차출|발탁|명단|합류)|(소집|차출|발탁)[^.\n]{0,30}(대표|아시안컵|네이션스|월드컵)|international\s+(call|duty)|called up/i,
+    AM_TALK = /면담|불만|(임대|이적)\s*(을|를)?\s*(요청|원해|원함|원한)|떠나고\s*싶|wants? (a )?(loan|move|transfer)|unhappy/i;
+  function amKey(d) { return Y.careerKey ? Y.careerKey(d, 'availmail') : 'yagobi.availmail.' + (d.career || d.club); }
+  function amAgo(it, g) {   // the mail's game day: FM's 'time'/'age' text when readable, else the day we first saw it
+    var t = String((it && (it.time || '')) || '') + ' ' + String((it && it.age) || ''), r = pDate(it && it.time); if (r && r !== '?') return r;
+    var n = /오늘|today/i.test(t) ? 0 : /어제|yesterday/i.test(t) ? 1 : (function () { var m = t.match(/(\d+)\s*(일|day)/i); if (m) return +m[1]; m = t.match(/(\d+)\s*(주|week)/i); return m ? 7 * m[1] : null; })();
+    if (n == null || !/^\d{4}-\d\d-\d\d$/.test(g)) return null; return new Date(Date.parse(g) - n * 864e5).toISOString().slice(0, 10);
+  }
+  function amLearn(j) {
+    try {
+      var d = S.d || (Y.state && Y.state.data); if (!d || !d.club || !j || !j.items || !j.items.length) return;
+      var g = day(j.date || gd(d)); if (!/^\d{4}-\d\d-\d\d$/.test(g)) return;
+      var K = amKey(d), M = lget(K, null) || {}, first = !M.seeded, ch = !M.seeded; M.seeded = 1; M.ids = M.ids || {}; M.P = M.P || {};
+      var names = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }).map(function (p) { var n = nameKey(p.name), l = ln(n); return [n, l && l.length > 3 && l !== n ? l : '']; });
+      j.items.forEach(function (it) {
+        if (!it) return; var id = String(it.id || it.title || ''); if (!id || M.ids[id]) return; M.ids[id] = g; ch = true;
+        var t = String(it.title || ''), b = String(it.body || '').slice(0, 300), at = amAgo(it, g); if (!at && first) return; at = at || g;
+        if (at > g || (Date.parse(g) - Date.parse(at)) / 864e5 > 40) return;
+        var who = function (s) { return names.filter(function (n) { return s.indexOf(n[0]) >= 0 || (n[1] && s.indexOf(n[1]) >= 0); }).map(function (n) { return n[0]; }); };
+        var kind = AM_SUS.test(t) ? 'sus' : AM_INTL.test(t) || AM_INTL.test(b) && /대표|소집|차출|international/i.test(t) ? 'intl' : AM_ILL.test(t) ? 'ill' : AM_TALK.test(t) ? 'talk' : '';
+        if (!kind || /은퇴|retire/i.test(t)) return;
+        var W = who(t); if (!W.length && kind === 'intl') W = who(b); if (!W.length || W.length > 6) return;
+        var back = AM_BACK.test(t) && kind !== 'sus' && kind !== 'talk', nm = kind === 'sus' ? +((t + ' ' + b).match(/(\d+)\s*경기/) || [0, 1])[1] || 1 : 0;
+        W.forEach(function (n) { var P = M.P[n] = M.P[n] || {}; if (back) { if (P[kind] && P[kind].at <= at) { delete P[kind]; } return; } if (!P[kind] || P[kind].at <= at) P[kind] = { at: at, t: t.slice(0, 60), n: nm || undefined }; });
+      });
+      var ks = Object.keys(M.ids); if (ks.length > 400) ks.sort(function (a, b) { return M.ids[a] < M.ids[b] ? -1 : 1; }).slice(0, ks.length - 300).forEach(function (k) { delete M.ids[k]; });
+      if (ch) lset(K, M);
+    } catch (e) { }
+  }
+  var amAt = 0;
+  function amPull() {   // one read of FM's inbox on the match day card, at most every 10 minutes, never in a match
+    if (live() || Date.now() - amAt < 600000) return; amAt = Date.now();
+    try { fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.items) { amLearn(j); S.amSeen = Date.now(); try { if (Y.state && Y.state.view === 'now') bandPaint(); } catch (e) { } } }).catch(function () { }); } catch (e) { }
+  }
+  function amOf(d) {   // { name: {ill|sus|intl|talk: {at,t,n}} } still in force on match day
+    var M = lget(amKey(d), null), out = {}; if (!M || !M.P) return out;
+    var F = fixtures(d), today = day(gd(d)), nx = F.filter(function (f) { return f.d >= today && !f.r; })[0], md0 = nx ? nx.d : today;
+    var played = function (at) { return F.filter(function (f) { return f.r && f.d > at && f.d <= today; }).length; };
+    var appeared = function (n, at) { try { var club = Y.cleanName ? Y.cleanName(d.club) : d.club; return (Y.mcStore(d).list || []).some(function (r) { if (!r || !r.date || day(r.date) <= at) return false; var mh = r.mineHome != null ? r.mineHome : (Y.cleanName ? Y.cleanName(r.home) : r.home) === club; return ((mh ? r.hMen : r.aMen) || []).some(function (m) { return m && nameKey(m.name) === n; }); }); } catch (e) { return false; } };
+    var TR = {}; (((d.training || {}).players) || []).forEach(function (t) { if (t && t.name) TR[nameKey(t.name)] = t; });
+    Object.keys(M.P).forEach(function (n) {
+      var P = M.P[n], o = {}, age = function (x) { return (Date.parse(md0) - Date.parse(x.at)) / 864e5; };
+      if (P.ill && age(P.ill) <= 6 && !appeared(n, P.ill.at) && !(TR[n] && TR[n].injured === false && age(P.ill) > 2)) o.ill = P.ill;
+      if (P.sus && played(P.sus.at) < (P.sus.n || 1) && age(P.sus) <= 60) o.sus = P.sus;
+      if (P.intl && age(P.intl) <= 45 && !appeared(n, P.intl.at)) { var rt = TR[n] && TR[n].intReturn ? pDate(TR[n].intReturn) : ''; if (!(rt && rt !== '?' && rt < md0)) o.intl = P.intl; }
+      if (P.talk && age(P.talk) <= 10) o.talk = P.talk;
+      if (Object.keys(o).length) out[n] = o;
+    });
+    return out;
+  }
   function check(d) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), xi = lastXI(d), yc = ycOf(d), out = { r: [], y: [], g: [] };
     var inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = x; });
@@ -104,14 +158,22 @@
     var PICK = {}; try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && !lm0.done) { var mh0 = lm0.mineHome != null ? !!lm0.mineHome : lm0.home === d.club; ((mh0 ? lm0.hMen : lm0.aMen) || []).concat((mh0 ? lm0.hBench : lm0.aBench) || []).forEach(function (q) { if (q && q.name) PICK[nameKey(q.name)] = 1; }); } } catch (e) { }
     var INT = intlOf(d), md = function (r) { return r && r !== '?' ? +r.slice(5, 7) + '.' + +r.slice(8, 10) : ''; };
     var regular = sq.slice().sort(function (a, b) { return (b.starts || 0) - (a.starts || 0) || (b.minutes || 0) - (a.minutes || 0); }).slice(0, 14).map(function (p) { return p.name; });
-    var starters = xi.length >= 9 ? xi : regular.map(nameKey);
+    // avail-mail-v1: FM's current eleven (팀 선택) first, then the last match's, then the regulars
+    var FMXI = (d.lineup || []).map(function (x) { return x && x.name ? nameKey(x.name) : ''; }).filter(Boolean).slice(0, 11);
+    var starters = FMXI.length >= 9 ? FMXI : xi.length >= 9 ? xi : regular.map(nameKey), sLbl = FMXI.length >= 9 ? 'FM 선발' : xi.length >= 9 ? '지난 경기 선발' : '주전';
+    var AM = amOf(d), TRI = {}; (((d.training || {}).players) || []).forEach(function (t) { if (t && t.name && t.injured) TRI[nameKey(t.name)] = t; });
     sq.forEach(function (p) {
-      var k = nameKey(p.name), start = starters.indexOf(k) >= 0, reg = regular.indexOf(p.name) >= 0, ij = inj[k];
+      var k = nameKey(p.name), start = starters.indexOf(k) >= 0, reg = regular.indexOf(p.name) >= 0, ij = inj[k], am = AM[k] || {}, imp = start || reg || PICK[k];
       if (INT[k] && !ij) { (reg || start ? out.r : out.y).push({ p: p, t: '국가대표 차출 · FM 명단에서 빼기', v: '<b class="bd">🌍 ' + (md(INT[k]) ? md(INT[k]) + ' 복귀' : '차출 중') + '</b>', sc: reg || start ? 95 : 45 }); return; }
-      if (ij && (start || PICK[k])) out.r.push({ p: p, t: PICK[k] ? 'FM 명단에 있음 · 지금 부상 · 빼야 킥오프돼요' : xi.length >= 9 ? '지난 경기 선발 · 지금 부상' : '주전 · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: (PICK[k] ? 150 : 100) + (ij.days || 0) });
-      else if (!ij && reg && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: '선발 후보 · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
+      if (am.intl && !ij) { (imp ? out.r : out.y).push({ p: p, t: 'FM 소식: 대표팀 차출 · FM 명단에서 빼기', v: '<b class="bd">🌍 차출 중</b>', sc: imp ? 95 : 45, off: 1 }); return; }
+      if (am.sus && !ij) { (imp ? out.r : out.y).push({ p: p, t: 'FM 소식: 출장 정지' + (am.sus.n > 1 ? ' ' + am.sus.n + '경기' : '') + ' · 대회 확인 후 빼기', v: '<b class="bd">🟥 정지</b>', sc: imp ? 120 : 50, off: 1 }); return; }
+      var ill = !ij && (am.ill || TRI[k]);
+      if (ill) { (imp ? out.r : out.y).push({ p: p, t: (am.ill ? 'FM 소식: 병 · 아픔' : 'FM 훈련: 부상 · 아픔') + (PICK[k] ? ' · FM 명단에 있음, 빼야 킥오프돼요' : ' · 출전 불가'), v: '<b class="bd">🤒 ' + esc(String((TRI[k] && TRI[k].injury) || '병').slice(0, 8)) + '</b>', sc: (PICK[k] ? 150 : imp ? 100 : 40), off: 1 }); return; }
+      if (am.talk && (reg || start)) out.y.push({ p: p, t: 'FM 소식: ' + (am.talk.t.split(p.name).join('').split(ln(p.name)).join('').replace(/^[\s,·:]+/, '') || '면담 요청').slice(0, 30), v: '<b class="yc">💬 면담·요청</b>', sc: 38 });
+      if (ij && (start || PICK[k])) out.r.push({ p: p, t: PICK[k] ? 'FM 명단에 있음 · 지금 부상 · 빼야 킥오프돼요' : sLbl + ' · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: (PICK[k] ? 150 : 100) + (ij.days || 0) });
+      else if (!ij && (reg || start) && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발' : '선발 후보') + ' · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
       var y = yc(p); if (y >= 4 && !ij) out.y.push({ p: p, t: '경고 쌓임 · 출전 정지 기준은 대회마다 달라요', v: '<b class="yc">🟨 ' + y + '장</b>', sc: 50 + y });
-      if (!ij && reg && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });
+      if (!ij && (reg || start) && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발 · ' : '') + '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });
       if (reg && p.morale && mor(p) <= 1) out.y.push({ p: p, t: '기분 나쁨', v: '<b class="yc">😠 ' + esc(String(p.morale).slice(0, 8)) + '</b>', sc: 35 });
     });
     var good = sq.filter(function (p) { return p.morale && mor(p) >= 3; }).length;
@@ -123,14 +185,15 @@
   function swaps(d, chk, F) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = 1; });
     var INT = intlOf(d); Object.keys(INT).forEach(function (k) { inj[k] = 1; });   // intl-v1: away players are not offered as a swap
+    var AM = amOf(d); Object.keys(AM).forEach(function (k) { if (AM[k].ill || AM[k].sus || AM[k].intl) inj[k] = 1; }); (((d.training || {}).players) || []).forEach(function (t) { if (t && t.name && t.injured) inj[nameKey(t.name)] = 1; });   // avail-mail-v1
     // swap-xi-v1 (버밍엄 스토크전: Neumann → 'Klarer 100%', who already starts at CB): a man in FM's current eleven (or the last XI) is never the swap
     var XI = {}; (d.lineup || []).forEach(function (x) { if (x && x.name) XI[nameKey(x.name)] = 1; }); if (!Object.keys(XI).length) lastXI(d).forEach(function (n) { XI[n] = 1; });
-    var tired = chk.r.map(function (x) { return x.p; }).slice(0, 3), used = {}, out = [];
+    var tired = chk.r.map(function (x) { return x.p; }).slice(0, 4), used = {}, out = [];
     tired.forEach(function (p) {
       var g = grpOf(p), alt = sq.filter(function (q) { return q.name !== p.name && !inj[nameKey(q.name)] && !XI[nameKey(q.name)] && grpOf(q) === g && !used[q.name] && (q.cond == null || q.cond >= C.cond); })
         .sort(function (a, b) { return ((b.cond || 0) - (a.cond || 0)) || ((b.rating || 0) - (a.rating || 0)); })[0];
       if (!alt) return; used[alt.name] = 1;
-      var isInj = inj[nameKey(p.name)], when = isInj ? (INT[nameKey(p.name)] ? '차출 · 대체' : '대체 필요') : F.length > 1 && dnum(F[1].d) - dnum(F[0].d) <= 3 ? wd(F[0].d) + ' 쉬게' : '로테이션';
+      var isInj = inj[nameKey(p.name)], when = isInj ? (INT[nameKey(p.name)] || (AM[nameKey(p.name)] || {}).intl ? '차출 · 대체' : (AM[nameKey(p.name)] || {}).sus ? '정지 · 대체' : '대체 필요') : F.length > 1 && dnum(F[1].d) - dnum(F[0].d) <= 3 ? wd(F[0].d) + ' 쉬게' : '로테이션';
       out.push({ g: GN[g] || g, a: p, b: alt, inj: isInj, when: when });
     });
     return out;
@@ -155,7 +218,7 @@
       + '<button type="button" class="ys-btn" data-ysopen>' + (open ? '접기 ▴' : '펼치기 ▾') + '</button></div>';
     if (!open) return '<div class="ys-band ys-fold">' + head + '</div>';
     var c1 = '<div class="ys-cd"><h4>🚦 우리 쪽 문제 <small>급한 것부터</small></h4>'
-      + (chk.r.length ? '<div class="ys-sec r">🔴 지금 해결</div>' + chk.r.slice(0, 4).map(row).join('') : '')
+      + (chk.r.length ? '<div class="ys-sec r">🔴 지금 해결</div>' + chk.r.slice(0, 5).map(row).join('') : '')
       + (chk.y.length ? '<div class="ys-sec y">🟡 확인</div>' + chk.y.slice(0, 4).map(row).join('') : '')
       + (chk.g.length ? '<div class="ys-sec g">🟢 좋은 소식</div>' + chk.g.map(function (g) { return '<div class="ys-row"><i class="ys-ic">' + g.ic + '</i><span><b>' + g.t + '</b></span><em class="mu">' + esc(g.v || '') + '</em></div>'; }).join('') : '')
       + (!chk.r.length && !chk.y.length ? '<p class="ys-ok">급한 문제가 없어요. 컨디션 · 부상 · 경고 모두 괜찮아요.</p>' : '') + '</div>';
@@ -177,6 +240,7 @@
     var nx = (d.next || [])[0], dd = nx && gd(d) ? dnum(nx.date) - dnum(gd(d)) : 9, el = document.getElementById('ys-check');
     if (!(dd === 0 || dd === 1)) { if (el) el.remove(); return; }
     var h = checkHtml(d); if (!h) { if (el) el.remove(); return; }
+    amPull();   // avail-mail-v1
     if (!el) { el = document.createElement('div'); el.id = 'ys-check'; }
     var top = document.getElementById('yq-top'), brief = document.getElementById('yb-wrap'), after = top && top.parentNode === v ? top : brief && brief.parentNode === v ? brief : null;
     if (el.parentNode !== v || (after && after.nextSibling !== el)) v.insertBefore(el, after ? after.nextSibling : v.firstChild);
@@ -315,6 +379,6 @@
     if (v === 'now') bandPaint(); else { var el = document.getElementById('ys-check'); if (el && !document.getElementById('view-now')) el.remove(); }
     if (v === 'training' || document.getElementById('ys-cal')) calPaint();
   }
-  Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort };
+  Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort, amLearn: amLearn, amOf: amOf, check: check, swaps: swaps };
   Y.mods.sched = { tick: tick };
 })();
