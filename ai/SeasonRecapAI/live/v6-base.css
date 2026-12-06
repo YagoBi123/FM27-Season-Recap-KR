@@ -38,8 +38,9 @@ body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
 @media (min-width: 1280px) {
   body.v6 #view-matches.on { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 14px; align-items: start; }
   body.v6 #view-matches.on > * { grid-column: 1 / -1; min-width: 0; }
-  body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; grid-row: 1; }
-  body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; grid-row: 1; }
+  body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; }   /* sched-one-v1: no fixed row, so 일정 · 결과 switch + 방금 경기 line stay above the pair */
+  body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; }
+  body.v6 #view-matches.on > #v6news, body.v6 #view-matches.on > #ys-cal { order: -2; }   /* v6fmt carries order:-1 */
 }
 /* 홈 › 오늘: 클럽하우스 카드(기자회견 · 팬 투표 · 최근 카드)는 클럽하우스 방에서. 오늘은 맨 위 '클럽하우스 소식' 한 줄 + 체크리스트 칩으로만 */
 body.v6 #view-now .now-side .pc-card,
@@ -47,3 +48,15 @@ body.v6 #view-now .now-side .fv-card.fv-now,
 body.v6 #view-now .now-side .card.cd-now { display: none; }
 /* 포메이션 점검 (form-check-v1, 12-05): 시즌 덱 피치 맨 아래 GK 카드가 피치 밖으로 삐져나오던 것 */
 body.v6 .dk-pitch { padding-bottom: 40px !important; }
+/* need1-v1 (ideas8 #17): the weak spots named once, one line, answer in 스카우팅 › 오늘의 답 */
+.need1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 12px;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:4px solid var(--bad)}
+.need1.calm{border-left-color:var(--ok)}
+.need1>b{font-size:13.5px}.need1>small{font-size:12px;color:var(--muted)}
+.need1 .n1-go{margin-left:auto;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.wr-grid.wr-one{grid-template-columns:1fr}
+/* ov-map-v1 (ideas8 #10): the FM 화면 group holds the 자리 지도, so it takes the full row */
+body.v6 .st-ovgrp:has(.om) { grid-column: 1 / -1; }
+/* fmjh-v1 (ideas8 #11): rows FMJH's broadcast also shows, folded at the bottom of the preview */
+body.v6 .preview .pv-fj { margin-top: 10px; border-top: 1px solid var(--hair, var(--line)); padding-top: 8px; }
+body.v6 .preview .pv-fj > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); list-style-position: inside; }
+body.v6 .preview .pv-fj[open] > summary { margin-bottom: 8px; }

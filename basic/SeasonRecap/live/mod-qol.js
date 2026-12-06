@@ -448,7 +448,7 @@
   });
   window.addEventListener('mouseup', function (e) { if (e.button === 3) { e.preventDefault(); nvGo(NV.i - 1); } else if (e.button === 4) { e.preventDefault(); nvGo(NV.i + 1); } });
   window.addEventListener('scroll', function () { NV.lastY = window.scrollY; }, { passive: true });
-  window.addEventListener('yagobi:view', function () { setTimeout(function () { nvPush(); var v = Y.state && Y.state.view; markView(v); if (v === 'training') schedLoad(); }, 0); });
+  window.addEventListener('yagobi:view', function () { setTimeout(function () { nvPush(); var v = Y.state && Y.state.view; markView(v); if (v === (document.body.classList.contains('v6') ? 'matches' : 'training')) schedLoad(); }, 0); });
 
   // ══ lazy helpers: 🧾 점검표 · 🗓 달력 (mod-sched) · 📖 설명 풍선 (mod-gloss) ══
   var SCH = { want: false }, GL = { want: false };
