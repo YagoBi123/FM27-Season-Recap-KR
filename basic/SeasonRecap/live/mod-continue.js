@@ -123,11 +123,13 @@
       '@media (max-width:1000px){.yct .yct-run small{display:none}}',
       /* 진행 데스크 (desk-v1) */
       '.ycd{width:740px;max-width:calc(100vw - 24px);max-height:calc(100vh - var(--toph,65px) - 24px);display:flex;flex-direction:column;font-size:13.5px}',
-      '.ycd .ycd-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;flex:1}',
+      '.ycd .ycd-body{display:grid;grid-template-columns:minmax(0,1fr) 280px;min-height:0;flex:1;align-items:stretch}',
       '.ycd .ycd-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);padding:10px 0 0}',
-      '.ycd .ycd-r{padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}',
+      '.ycd .ycd-r{padding:10px 12px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0}.ycd .ycd-rt{display:flex;flex-direction:column;gap:8px}',
+      '.ycd .ycd-nx{display:flex;align-items:baseline;gap:6px;min-width:0;margin:0 10px 0 14px;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden}.ycd .ycd-nx b{color:var(--ink);font-size:14px;font-weight:900}.ycd .ycd-nx small{font-size:11.5px;overflow:hidden;text-overflow:ellipsis}',
+      '.ycd .ycd-nx em{font-style:normal;font-size:16px;font-weight:900;color:#ff6b5e;font-variant-numeric:tabular-nums;margin-left:4px}.ycd .ycd-nx em.ycd-dday{font-size:14px}',
       '.ycd .ycd-fh{padding:0 12px 6px;font-size:12px;font-weight:800;color:var(--muted)}.ycd .ycd-fh small{font-weight:600;margin-left:6px;font-size:11px}',
-      '.ycd .ycd-fd{max-height:300px;flex:0 1 auto}.ycd .ycd-fd2{max-height:170px}.ycd .ycd-more{display:block;width:100%;border:0;background:none;padding:7px 12px;color:var(--muted);font-size:12px;font-weight:700;text-align:center;cursor:pointer}.ycd .ycd-more:hover{color:var(--ink);background:var(--soft)}',
+      '.ycd .ycd-fd{max-height:none;flex:0 0 auto}.ycd .ycd-fd.ycd-more-on{max-height:300px;overflow:auto}.ycd .ycd-fd2{max-height:170px}.ycd .ycd-more{display:block;width:100%;border:0;background:none;padding:7px 12px;color:var(--muted);font-size:12px;font-weight:700;text-align:center;cursor:pointer}.ycd .ycd-more:hover{color:var(--ink);background:var(--soft)}',
       '.ycd .yp-r{grid-template-columns:40px minmax(0,1fr) auto;padding:5px 12px;align-items:center}.ycd .yp-r[data-ycdi]{cursor:pointer}.ycd .yp-r[data-ycdi]:hover{background:var(--soft)}',
       '.ycd .yp-r .yp-w{display:flex;align-items:baseline;gap:8px}.ycd .yp-r .yp-w b{font-size:13px;flex:1 1 auto;min-width:0}.ycd .yp-r .yp-w small{order:2;flex:0 1 auto;max-width:42%;font-size:11px}.ycd .yp-r .yp-t{font-size:11px}',
       '.ycd .yp-dh{font-size:11.5px;padding:5px 12px}',
@@ -142,7 +144,7 @@
       '.ycd .ycd-today{border-color:rgba(91,155,213,.9)}.ycd .ycd-run{animation:ycpblink 1s ease-in-out infinite alternate}.ycd .ycd-match{border-color:#e5604f;background:rgba(229,96,79,.12)}.ycd .ycd-match em{color:#ff8a7d;font-weight:800}.ycd .ycd-tgt{box-shadow:0 0 0 2px rgba(var(--acc-rgb),.5) inset}.ycd .ycd-gap{flex:.5;color:var(--muted);display:flex;align-items:center;justify-content:center;background:none}',
       '.ycd .ycd-ctl{display:grid;gap:6px}.ycd .ycd-ctl button{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}',
       '.ycd .ycd-ctl button:hover:not(:disabled){border-color:rgba(var(--acc-rgb),.7)}.ycd .ycd-ctl button:disabled{opacity:.4;cursor:default}.ycd .ycd-ctl small{color:var(--muted);font-weight:700}',
-      '.ycd .ycd-big{height:44px!important;font-size:15px!important;background:rgb(var(--acc-rgb))!important;border-color:rgb(var(--acc-rgb))!important;color:#fff!important}.ycd .ycd-stopb{background:rgba(229,96,79,.85)!important;border-color:#e5604f!important}',
+      '.ycd .ycd-big{height:40px!important;font-size:14.5px!important;background:rgb(var(--acc-rgb))!important;border-color:rgb(var(--acc-rgb))!important;color:#fff!important}.ycd .ycd-stopb{background:rgba(229,96,79,.85)!important;border-color:#e5604f!important}',
       '.ycd .ycd-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ycd .ycd-hl{margin:0}',
       '.ycd .ycd-cnt{display:flex;gap:12px;font-size:12px;color:var(--muted);font-weight:700}.ycd .ycd-cnt b{color:var(--ink)}.ycd .ycd-cnt .ycd-w b{color:#f0b23c}',
       '.ycd .ycd-lv{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}.ycd .ycd-lvh{display:flex;align-items:center;gap:8px}.ycd .ycd-lvh .ycd-seg{flex:1}.ycd .ycd-lvh b{font-size:12.5px}',
@@ -504,7 +506,7 @@
   }
   function lvlHtml() {
     var l = lvl(), r = rules();
-    return '<div class="ycd-lv"><div class="ycd-lvh"><b>멈춤</b><div class="ycd-seg" title="' + esc(l === 'own' ? '직접 고른 규칙이에요' : LVN[l][1]) + '">' + ['all', 'mid', 'fast'].map(function (k) { return '<button type="button" data-ycdl="' + k + '" class="' + (l === k ? 'on' : '') + '">' + LVN[k][0] + (k === 'mid' ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div><button type="button" class="ycd-lnk" data-ycd="rules">' + (DK.rulesOpen ? '규칙 ▴' : '규칙 ▾') + '</button></div>'
+    return '<div class="ycd-lv"><div class="ycd-lvh"><b>멈춤</b><div class="ycd-seg" title="' + esc(l === 'own' ? '직접 고른 규칙이에요' : LVN[l][1]) + '">' + ['all', 'mid', 'fast'].map(function (k) { return '<button type="button" data-ycdl="' + k + '" class="' + (l === k ? 'on' : '') + '">' + LVN[k][0] + (k === 'mid' ? ' ★' : '') + '</button>'; }).join('') + '</div><button type="button" class="ycd-lnk" data-ycd="rules">' + (DK.rulesOpen ? '규칙 ▴' : '규칙 ▾') + '</button></div>'
       + (DK.rulesOpen ? '<small class="ycd-lvs">' + (l === 'own' ? '직접 고른 규칙이에요' : LVN[l][1]) + '</small>' : '')
       + (DK.rulesOpen ? '<div class="ycd-rules"><span class="ycd-rule ycd-lock">😟 우려·불만·약속<em>항상 🔒</em></span><span class="ycd-rule ycd-lock">⏰ 기한·답장 필요<em>항상 🔒</em></span>'
         + RULES.map(function (x) { return '<label class="ycd-rule">' + x[1] + ' ' + x[2] + '<input type="checkbox" data-ycdr="' + x[0] + '"' + (r[x[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>'; }).join('') + '</div>' : '') + '</div>';
@@ -537,14 +539,13 @@
         + '<button type="button" data-ycd="eve"' + (nx && dd > 1 ? '' : ' disabled') + '>🌙 전날까지</button></div>';
     var cnt = !steps && !view.length ? '' : '<div class="ycd-cnt"><span>진행 <b>' + steps + '</b>일</span><span>소식 <b>' + view.length + '</b></span>' + (skipped ? '<span>넘김 <b>' + skipped + '</b></span>' : '') + (held ? '<span class="ycd-w">멈춤 <b>' + held + '</b></span>' : '') + '</div>';
     var leftHtml = info ? cardHtml(info) + '<div class="ycd-fh">지나간 소식</div><div class="yp-fd ycd-fd ycd-fd2">' + feedHtml(feed, cur, 3) + '</div>'
-      : '<div class="ycd-fh">날짜별 소식 <small>최신 5개 · 누르면 내용이 펼쳐져요</small></div><div class="yp-fd ycd-fd">' + feedHtml(feed, cur, 5) + '</div>';
-    var html = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>📅 진행 데스크 · ' + state + '</span><span class="yp-sp">'
+      : '<div class="ycd-fh">날짜별 소식 <small>최신 5개 · 누르면 내용이 펼쳐져요</small></div><div class="yp-fd ycd-fd' + (DK.more ? ' ycd-more-on' : '') + '">' + feedHtml(feed, cur, 5) + '</div>';
+    var nxt = nx ? '<span class="ycd-nx" title="' + esc(d.club + (rankOf(d) ? ' · ' + rankOf(d) : '')) + '">다음 경기 <b>' + esc(nx.opp) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : '') + '</b>' + (compOf(nx) ? '<small>' + esc(compOf(nx)) + ' · ' + esc(md(nx.date)) + '</small>' : '<small>' + esc(md(nx.date)) + '</small>') + (dd != null ? '<em' + (dd > 0 ? '>D-' + dd : ' class="ycd-dday">D-DAY') + '</em>' : '') + '</span>' : '<span class="ycd-nx"><small>다음 경기 일정 없음</small></span>';
+    var html = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>📅 진행 데스크 · ' + state + '</span>' + nxt + '<span class="yp-sp">'
       + '<button type="button" class="yp-ib" data-ycd="fold" title="아래 얇은 띠로 접어요 (띠에서도 ▶ · Space로 진행돼요)">▁ 띠로 접기</button>'
       + (S.run ? '' : '<button type="button" class="yp-ib" data-ycd="close" title="닫기 (위쪽 ▶ 진행으로 다시 열려요)">✕</button>') + '</span></div>'
       + '<div class="ycd-body"><div class="ycd-l">' + leftHtml + '</div><div class="ycd-r">'
-      + '<div class="ycd-next"><div><small>' + esc(d.club) + (rankOf(d) ? ' · ' + esc(rankOf(d)) : '') + '</small><b>' + (nx ? '다음 경기: ' + esc(nx.opp) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : '') : '다음 경기 일정 없음') + '</b>' + (nx && compOf(nx) ? '<small>' + esc(compOf(nx)) + ' · ' + esc(md(nx.date)) + '</small>' : '') + '</div>'
-      + (nx && dd != null ? '<em' + (dd > 0 ? '>D-' + dd : ' class="ycd-dday">D-DAY') + '</em>' : '') + '</div>'
-      + tiles(cur, nx, st) + '<div class="ycd-ctl">' + ctrls + '</div>' + cnt + (!S.run && fmOn() ? '<div class="yp-fmw">⚠️ FM 자동 진행이 켜져 있어요 · FM 환경 설정에서 꺼 주세요</div>' : '') + lvlHtml() + '</div></div>';
+      + '<div class="ycd-rt">' + tiles(cur, nx, st) + '<div class="ycd-ctl">' + ctrls + '</div>' + cnt + '</div>' + (!S.run && fmOn() ? '<div class="yp-fmw">⚠️ FM 자동 진행이 켜져 있어요 · FM 환경 설정에서 꺼 주세요</div>' : '') + lvlHtml() + '</div></div>';
     if (!el) { el = document.createElement('div'); el.className = 'ycp ycd'; document.body.appendChild(el); el.addEventListener('click', onDesk, true); el.addEventListener('change', onDeskChange); drag(el); }
     el.className = 'ycp ycd' + (info && !info.arrive ? ' yp-stop' : '') + (info && info.arrive ? ' yp-ok' : '') + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (P.dragging ? ' yp-drag' : '');
     if (el.__h !== html) { var fd = el.querySelector('.ycd-fd'), keep = fd ? fd.scrollTop : 0; el.innerHTML = html; el.__h = html; var fd2 = el.querySelector('.ycd-fd'); if (fd2 && keep) fd2.scrollTop = keep; }
