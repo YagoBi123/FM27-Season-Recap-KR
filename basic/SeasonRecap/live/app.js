@@ -4376,7 +4376,7 @@
     + '<li><b>Windows 설정 → 앱 → 설치된 앱</b><span><b>Yagobi · 야고비 (FM27)</b> 옆 ⋯ → <b>제거</b>. 시작 메뉴의 <b>야고비 설치·관리</b> → <b>제거</b>로도 돼요.</span></li>'
     + '<li><b>목록에 없으면 (zip으로 설치한 경우)</b><span>FM27 폴더의 <code>BepInEx\\plugins\\SeasonRecapKR</code> · <code>SeasonRecapAI</code> 폴더와 <code>%LOCALAPPDATA%\\Programs\\Yagobi</code> 폴더를 지우면 끝이에요.</span></li>'
     + '<li><b>기록까지 모두 지우려면</b><span>위에 더해 <code>%LOCALAPPDATA%\\Yagobi</code> · <code>SeasonRecapKR</code> 폴더, 문서의 <code>Sports Interactive\\Football Manager 27\\SeasonReviews-KO</code> 폴더, FM27 폴더의 <code>BepInEx\\SeasonRecap-logs</code> 폴더와 <code>BepInEx\\config\\fm27.seasonrecap.ko*.cfg</code> 파일을 지우세요.</span></li>'
-    + '</ol><p class="diag-note">💾 FM27 게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로 남아요.</p>';
+    + '</ol><p class="diag-note">💾 FM27 게임 · 세이브 · 다른 모드 · 로고 팩은 그대로 남아요. BepInEx는 다른 모드가 안 쓰면 같이 지워요.</p>';
   function openUninstall() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
     var host = !!(window.chrome && window.chrome.webview);
