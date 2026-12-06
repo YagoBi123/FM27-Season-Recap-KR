@@ -51,14 +51,14 @@
       });
     });
     // print-grade checklist over every card of this club (one per player · kind · season)
-    var U = H.uniq(mine.filter(function (c) { return c.t !== 'bye'; })), tot = U.length, cnt = { 99: 0, 50: 0, 10: 0, 1: 0 };
+    var U = H.uniq(mine.filter(function (c) { return c.t !== 'bye'; })), tot = U.length, nBye = H.uniq(mine).length - tot,   /* cab-cnt-v1 (PC 12-06: 284 here vs 카드 tab 286 — the 2 farewell cards carry no print number) */ cnt = { 99: 0, 50: 0, 10: 0, 1: 0 };
     U.forEach(function (c) { var P = H.prtOf(c); if (P) cnt[P.n]++; });
     var pr = [[99, 'PRISM /99'], [50, 'WAVE /50'], [10, 'GOLD /10'], [1, 'AUTO 1/1']].map(function (r) { var n = cnt[r[0]], w = tot ? Math.max(n ? 4 : 0, Math.round(100 * n / tot)) : 0; return '<span>' + r[1] + '</span><i><u style="width:' + w + '%"></u></i><em>' + n + '</em>'; }).join('');
     var inXI = {}; XI.forEach(function (p) { if (p.n) inXI[p.n] = 1; });
     var bench = Object.keys(byN).filter(function (n) { return !inXI[n]; }).map(best).filter(Boolean).sort(function (a, b) { return score(b) - score(a); }).slice(0, 7);
     return '<div class="cab' + (nR >= 6 ? ' r6' : '') + '"><div class="cab-hd"><h3>🏆 ' + esc(d.club || '') + ' 베스트 11 진열장</h3><small>' + esc(d.formation || '') + ' · 자리마다 그 선수의 가장 귀한 카드 (판 번호 › 희귀도 › 레벨) · 스샷 찍기 좋게</small></div>'
       + '<div class="cab-pitch"><div class="cab-ln"></div><div class="cab-ci"></div>' + spots + '</div>'
-      + '<div class="cab-foot"><div class="cab-box"><b>🎞️ 판 번호 모음</b> <small>모은 카드 ' + tot + '장 중</small><div class="cab-pr">' + pr + '</div></div>'
+      + '<div class="cab-foot"><div class="cab-box"><b>🎞️ 판 번호 모음</b> <small>모은 카드 ' + tot + '장 중' + (nBye ? ' · 작별 카드 ' + nBye + '장은 판 번호가 없어요' : '') + '</small><div class="cab-pr">' + pr + '</div></div>'
       + '<div class="cab-box"><b>🪑 벤치 진열</b> <small>선발 밖 선수 중 귀한 카드</small><div class="cab-bench">' + (bench.length ? bench.map(function (c) { return '<div class="cab-w">' + H.cardHtml(c, S, { small: true }) + '</div>'; }).join('') : '<small>아직 없어요</small>') + '</div></div></div></div>';
   }
   Y.mods.cabinet = { html: html };
