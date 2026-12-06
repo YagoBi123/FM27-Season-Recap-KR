@@ -1347,7 +1347,7 @@
   // ── tac3-v1 (jacob 12-06 15:20–15:45 "전술 짜는곳에 3가지"): ① 비서 추천 (우리 선수 장단점) · ② 원하는 대로 (키워드 · 말) · ③ 상위 전술 따라
   // (많이 쓰는 지침). A slim 3-tab bar on top, the picked way's panel under it, then the result (pitch + 4 meters) with "세 방식 비교" and the
   // 비서 chat. Read/guide only: nothing is sent to FM. ③'s numbers are aggregated usage only (자료: FMAX 연구소), no tactic files or names.
-  var WAYS = [['비서 추천', '🧑‍💼', '우리 선수 장단점에 맞춰'], ['원하는 대로', '🎨', '키워드를 누르거나 말로'], ['상위 전술 따라', '🏆', '많이 쓰는 지침 그대로']];
+  var WAYS = [['비서 추천', '🧑‍💼', '우리 선수 장단점에 맞춰'], ['원하는 대로', '🎨', '키워드를 누르거나 말로'], ['FMAX × 야고비', '🏆', 'FMAX 테스트 + 여러 곳 정리']];
   function memo(d, k, fn) { if (!S.mm || S.mm.d !== d) S.mm = { d: d, v: {} }; if (!Object.prototype.hasOwnProperty.call(S.mm.v, k)) S.mm.v[k] = fn(); return S.mm.v[k]; }
   function wayGet() { if (S.way == null) { var w = 0; try { w = +localStorage.getItem('yagobi.tl3.way') || 0; } catch (e) { } S.way = w >= 0 && w <= 2 ? w : 0; } return S.way; }
   function waySet(w) { S.way = w; try { localStorage.setItem('yagobi.tl3.way', String(w)); } catch (e) { } }
@@ -1418,7 +1418,7 @@
   // ② 원하는 대로: presets, 63 keywords (✓ / ✓✓), what the 비서 understood from words, a style map and four meters
   var PRESETS = [['티키타카', ['possess', 'patient', 'narrow', 'cpress', 'high', 'free', 'lcross']], ['게겐프레싱', ['press', 'cpress', 'tempo', 'direct', 'high', 'pmore', 'tackle']], ['역습 축구', ['mid', 'counter', 'runs', 'direct', 'tempo', 'stand']],
     ['측면 크로스', ['cross', 'width', 'fbatt', 'trad', 'hcross']], ['롱볼 · 세컨드 볼', ['long', 'gk_long', 'tackle', 'hcross', 'simple']], ['수비 후 역습', ['block', 'counter', 'runs', 'wdef', 'stand']],
-    ['상위 전술 원리', ['m_att', 'direct', 'narrow', '!tempo', 'drib', 'regroup', 'holdshape', 'press', 'pmore', 'low', 'cinvite', 'back5', 'lcross']]];
+    ['FMAX × 야고비', ['m_att', 'direct', 'narrow', '!tempo', 'drib', 'regroup', 'holdshape', 'press', 'pmore', 'low', 'cinvite', 'back5', 'lcross']]];
   var MXY = { possess: [-2, 0], patient: [-1, 0], slow: [-1, 0], workin: [-1, 0], gk_short: [-1, 0], tempo: [1, 0], direct: [2, 0], long: [3, 0], gk_long: [1, 0], counter: [2, -1], runs: [1, 0], simple: [1, 0], press: [0, 2], high: [0, 1], pmore: [0, 1], cpress: [0, 1], offside: [0, 1], block: [0, -2], low: [0, -1], hold: [-1, -1], regroup: [0, -1], pless: [0, -1], m_att2: [0, 1], m_cau: [0, -1], fbdef: [0, -1], back5: [0, -1] };
   function kwSel(s) { if (!S.kw) { S.kw = s.cur.my ? s.cur.my.k.slice() : []; S.kwS = s.cur.my && s.cur.my.s ? s.cur.my.s.slice() : []; } S.kwS = (S.kwS || []).filter(function (id) { return S.kw.indexOf(id) >= 0; }); return S.kw; }
   function kwPreview(d, s) {
@@ -1450,7 +1450,7 @@
       + '<div class="t3-w2"><div class="t3-cols">' + cols + '</div>' + side + '</div>';
   }
 
-  // ③ 상위 전술 따라: instruction usage among the top-50 tested FM27 tactics (FMAX 연구소 27.1.1, aggregated), and the 4-back group's
+  // ③ FMAX × 야고비 (was 상위 전술 따라; jacob 12-06 17:44 KST): instruction usage among the top-50 tested FM27 tactics (FMAX 연구소 27.1.1, aggregated), and the 4-back group's
   // average with vs without each one; the role map; "우리 선수에 맞춰 조절" tones down what our players can't carry
   var FX_ROWS = [['팀', '사고방식', '공격형', 98, '+8.8', function (t) { return /공격/.test(t.mind || ''); }, ['혼합', '사고방식', '공격적'], [1, 1, 0, -1]],
     ['공 있을 때', '템포', '아주 빠르게', 100, null, function (t, ti) { return tiHas(ti, 'ip', '템포', /아주 빠르/); }, ['팀 지침 › 공 소유 시', '템포', '더욱 높게'], [1, 1, 0, 1]],
@@ -1477,7 +1477,7 @@
   function fxForm(s) { return FORMS[S.fxF] ? S.fxF : s.cur.fx ? s.cur.form : /^4/.test(s.cur.form) ? s.cur.form : '4-3-3'; }
   function fxBuild(d, form, adj) {
     return memo(d, 'fx|' + form + '|' + (adj ? 1 : 0), function () {
-      var t = newTactic(form, 'meta', '상위 전술 원리 · ' + form), E = evaluate(d, t), ti = {}, ch = [];
+      var t = newTactic(form, 'meta', 'FMAX × 야고비 · ' + form), E = evaluate(d, t), ti = {}, ch = [];
       ['ip', 'tr', 'oop'].forEach(function (g) { ti[g] = STYLES.meta.ti[g].map(function (x) { return [x[0], x[1]]; }); }); t.mind = '공격적';
       if (adj) {
         var set = function (g, n, v, why) { var r = ti[g].filter(function (x) { return x[0] === n; })[0]; if (!r || r[1] === v) return; ch.push({ n: n, from: r[1], to: v || '빼기', why: why }); if (v == null) ti[g] = ti[g].filter(function (x) { return x !== r; }); else { r[1] = v; r[3] = why; } };
