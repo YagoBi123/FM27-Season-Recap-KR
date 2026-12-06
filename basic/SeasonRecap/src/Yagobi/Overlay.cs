@@ -210,13 +210,13 @@ namespace Yagobi
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
         private bool _capWin, _goalWin;
         // pnote-v1: the note window is see-through as a whole (jacob: 반투명) and takes the mouse only under the pointer
-        private bool _noteWin, _noteHover; private double _noteOp = 0.86;
+        private bool _noteWin, _noteHover; private double _noteOp = 0.86;   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
         /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
         public event Action MoveAllWanted;
         private async void NoteHover(bool on) { try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
         private void ApplyOpacity()
         {
-            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_capWin ? 1.0 : _noteWin ? _noteOp : 0.95) : 0; } catch (Exception) { }
+            try { Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? (_goalWin ? 1.0 : _noteOp) : 0; } catch (Exception) { }
         }
 
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
@@ -321,7 +321,7 @@ namespace Yagobi
                 if (sh != _shape) { _shape = sh.Length == 0 ? null : sh; Round(); }
                 return;
             }
-            if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (_noteWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(40, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
+            if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             if (message == "ov:moveall") { if (_noteWin) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
