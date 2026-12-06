@@ -49,6 +49,7 @@ const SNAP = String(function () {
   var id = String(d.career || ''), out = { id: id, raw: String(d.careerRaw || ''), club: d.club, fam: {}, wallet: null };
   function part(k, x) { for (var i = k.indexOf(x); i > 0; i = k.indexOf(x, i + 1)) { var a = k.charAt(i - 1), z = k.charAt(i + x.length); if ((a === '.' || a === '|') && (z === '' || z === '|' || z === '.')) return true; } return false; }
   function meas(v, k) { var o; try { o = JSON.parse(v); } catch (e) { return 1; }
+    if (/^yagobi\.track\./.test(k) && o && typeof o === 'object') return (o.hist || []).length + (o.cur ? 1 : 0);   // track: log (last 30) and this week's missions roll over by design; the season history is the record
     if (/^yagobi\.cards\./.test(k) && o && o.seen) return Object.keys(o.seen).length + (o.list || []).length;   // unopened packs (o.packs) turn into cards: not a loss if (Array.isArray(o)) return o.length; if (!o || typeof o !== 'object') return 1;
     var n = 0; for (var k in o) n += Array.isArray(o[k]) ? o[k].length : 1; return n; }
   for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('yagobi.') || !part(k, id)) continue; var sig = k.split(id).join('<ID>'); out.fam[sig] = meas(localStorage.getItem(k), k); if (window.__DUMP && window.__DUMP.test(sig)) (out.vals = out.vals || {})[sig] = localStorage.getItem(k); }
