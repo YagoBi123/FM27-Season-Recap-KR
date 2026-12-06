@@ -51,7 +51,7 @@
     // late winners and red cards: Yagobi's own match records (the matches it watched live)
     var recs = []; try { recs = (Y.mcStore(d).list || []); } catch (e) { }
     recs.forEach(function (r) {
-      if (!r || !r.date || !Array.isArray(r.ev) || !r.ev.length) return; var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, opp = mh ? r.away : r.home; if (!opp) return;
+      if (!r || !r.date || !Array.isArray(r.ev) || !r.ev.length) return; var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, opp = mh ? r.away : r.home; if (!opp) return; if (!same(mh ? r.home : r.away, d.club)) return;   // an-club-v1: a match of this career's earlier club is not this club's rivalry
       var us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0, gl = r.ev.filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && e.t != null; }).sort(function (a, b) { return a.t - b.t; }), last = gl[gl.length - 1];
       if (last && Math.abs(us - th) === 1 && +last.t >= 85) { var ours = (last.home === mh) !== (last.k === 'og'); if (ours === (us > th)) E.push({ date: r.date, t: opp, k: 'late', p: P.late, x: last.t + '분 결승골' + (last.who ? ' · ' + last.who : '') + (us > th ? '' : ' 허용') + ' · ' + us + '-' + th, r: us > th ? 'W' : 'L', meet: 0 }); }
       var red = r.ev.filter(function (e) { return e && e.k === 'red'; }).length; if (red) E.push({ date: r.date, t: opp, k: 'red', p: P.red, x: '퇴장 ' + red + '장 · ' + us + '-' + th, meet: 0 });
@@ -176,7 +176,7 @@ function diaryOld(d) {
   }
   function people(d, x) {
     var out = [], recs = []; try { recs = Y.mcStore(d).list || []; } catch (e) { }
-    var us = {}, them = {}; recs.forEach(function (r) { if (!r) return; var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, opp = mh ? r.away : r.home; if (!same(opp, x.t)) return;
+    var us = {}, them = {}; recs.forEach(function (r) { if (!r) return; var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, opp = mh ? r.away : r.home; if (!same(opp, x.t)) return; if (!same(mh ? r.home : r.away, d.club)) return;
       ((mh ? r.hMen : r.aMen) || []).forEach(function (m) { if (m && m.name && +m.goals) us[m.name] = (us[m.name] || 0) + (+m.goals); });
       ((mh ? r.aMen : r.hMen) || []).forEach(function (m) { if (m && m.name && +m.goals) them[m.name] = (them[m.name] || 0) + (+m.goals); }); });
     var top = function (o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; })[0]; }, sq = function (n) { return (d.squad || []).filter(function (p) { return same(p.name, n); })[0]; };
