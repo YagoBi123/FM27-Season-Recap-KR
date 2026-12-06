@@ -22,7 +22,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ctl({ mode: 'live', t0: Date.now() / 1000, speed: 0.08, start: 0 });
   await sleep(4000);
   ok('live', await pg.evaluate(() => !!(YG.state.data.liveMatch && YG.state.data.liveMatch.match && YG.state.data.liveMatch.match.live)), 'live match seen');
-  await pg.evaluate(() => { try { YG.navGo('game'); } catch (e) { } });
+  const VIEW = process.env.FT_VIEW || 'game'; await pg.evaluate(v => { try { YG.navGo(v); } catch (e) { } }, VIEW);
   for (let i = 0; i < 30; i++) { await sleep(1000); const dn = await pg.evaluate(() => { const m = YG.state.data.liveMatch && YG.state.data.liveMatch.match; return !!(m && m.done); }); if (dn) break; }
   await sleep(5000);
   const pre = await pg.evaluate(() => ({ q: document.querySelectorAll('.celebrate .matchres, .matchres').length, pill: !!document.getElementById('pm-pill') }));

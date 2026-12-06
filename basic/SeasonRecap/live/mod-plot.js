@@ -38,6 +38,11 @@
     var T = d.table || [], m = me(d); if (!m || T.length < 4) return 0; var mp = (+m.points || 0) + add, mg = +m.gd || 0, p = 1;
     T.forEach(function (r) { if (r.mine) return; if ((+r.points || 0) > mp || ((+r.points || 0) === mp && (+r.gd || 0) > mg + (add === 3 ? 1 : add === 0 ? -1 : 0))) p++; }); return p;
   }
+  // plot-worst-v1 (블랙번 5/01 마지막 날: '지면 20위' while Portsmouth 51 · Southampton 50 could pass us with a win): the place a loss can
+  // drop us to when every team within 3 points behind wins its own game
+  function posWorst(d) { var T = d.table || [], m = me(d); if (!m || T.length < 4) return 0; var mp = +m.points || 0, mg = (+m.gd || 0) - 1, p = 1;
+    T.forEach(function (r) { if (r.mine) return; var rp = +r.points || 0; if (rp > mp || (rp === mp && (+r.gd || 0) > mg) || rp + 3 >= mp) p++; }); return p; }
+  function zoneAt(d, pos) { var r = (d.table || []).filter(function (x) { return +x.pos === pos; })[0]; return r && /releg|down/.test(r.zone || '') ? ' · 강등권' : ''; }
   // one shared look (prefix pl-): Opta-like rows, nothing animated
   var CSS = [
     '.stx-dir{padding:14px 16px 12px}.stx-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}.stx-hd h3{margin:0;font-size:16px;font-weight:800}',
@@ -124,7 +129,7 @@
     try {
       var m = me(d);
       if (m && (+m.points || 0) < 0) push({ key: 'pen|' + d.season, kind: 'season', tag: '시즌', cls: 'ss', title: '승점 −' + Math.abs(m.points) + '에서 출발, 0점 돌파까지 ' + Math.ceil(-m.points / 3) + '승', sub: '감점 · 지금 ' + m.pos + '위', w: 76, meta: { pos: m.pos, pts: m.points } });
-      else if (m && isLg(g)) { var pw = posIf(d, 3), pl = posIf(d, 0); if (pw && pl && pl - pw >= 4) push({ key: 'swing|' + d.season + '|' + (m.played || 0), kind: 'season', tag: '시즌', cls: 'ss', title: '이기면 ' + pw + '위, 지면 ' + pl + '위', sub: '지금 ' + m.pos + '위 · 승점 ' + m.points, w: 38 + (pl - pw) * 2, meta: { pos: m.pos } }); }
+      else if (m && isLg(g)) { var pw = posIf(d, 3), pl = posIf(d, 0), plw = Math.max(pl, posWorst(d)); if (pw && pl && plw - pw >= 4) push({ key: 'swing|' + d.season + '|' + (m.played || 0), kind: 'season', tag: '시즌', cls: 'ss', title: '이기면 ' + pw + '위, 지면 ' + (plw > pl ? '최대 ' + plw + '위' + zoneAt(d, plw) : pl + '위'), sub: '지금 ' + m.pos + '위 · 승점 ' + m.points, w: 38 + (plw - pw) * 2, meta: { pos: m.pos } }); }
     } catch (e) { }
     return out.sort(function (a, b) { return b.w - a.w; });
   }
