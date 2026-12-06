@@ -17,7 +17,7 @@
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
   var S = { run: false, mode: null, seqBefore: 0, poll: null, last: null, d: null, warned: 0, shownSeq: 0, menu: false };
 
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false }; }
+  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false, auto: c.auto !== false }; }
   function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
@@ -168,7 +168,20 @@
       '.ycd .ycd-bt .ycd-go{margin-left:auto;background:#3dc47d;border-color:#3dc47d;color:#0c0e11}.ycd .ycd-bt .ycd-fm{background:rgba(240,178,60,.14);border-color:rgba(240,178,60,.6)}',
       '.ycd .yp-pt{margin:4px -12px -11px;border-radius:0 0 10px 10px}',
       '@media (max-width:820px){.ycd .ycd-body{grid-template-columns:1fr}.ycd .ycd-l{border-right:0;border-bottom:1px solid var(--line)}.ycd .ycd-fd{height:200px}}',
-      'body.ycbar-top .top .yct{display:none}.ycbar.ycbar-intop{box-shadow:none;border-top-width:1px;padding:3px 6px 3px 2px;border-radius:11px;background:var(--soft)}.ycbar.ycbar-intop .ycbar-tk{flex:1 1 auto;min-width:0;display:block;max-width:none}.ycbar>*:not(.ycbar-tk){flex-shrink:0}',
+      '.ycbar.ycbar-info{cursor:pointer;padding:0 12px!important;gap:9px;height:38px;box-sizing:border-box}.ycbar.ycbar-info:hover{border-color:rgba(var(--acc-rgb),.6)}.ycbar.ycbar-info .ycbar-tk{color:var(--ink)}.ycbar-info .ycbar-tk u{text-decoration:none;color:var(--muted);margin-right:6px;font-variant-numeric:tabular-nums}.ycbar-info .ycd-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5b9bd5;margin-right:5px;vertical-align:1px}',
+      '.ycbar-un{white-space:nowrap;font-size:11.5px;font-weight:800;color:#5b9bd5}.ycbar-op{color:var(--muted)}.ycbar-rn{white-space:nowrap;font-size:12px;font-weight:800;color:#3dc47d}.ycbar.ycbar-hot{border-color:rgba(240,178,60,.7)!important;background:rgba(240,178,60,.1)!important}.ycbar-why{font-style:normal;font-weight:900;color:#f0b23c;margin-right:6px}',
+      '.ycpill{position:fixed;right:18px;bottom:18px;z-index:111;background:var(--panel);border:1px solid var(--line);border-top:2px solid #5b9bd5;border-radius:999px;padding:5px 6px 5px 14px;box-shadow:0 16px 34px -14px rgba(0,0,0,.85);font-size:12.5px;display:grid;gap:4px;animation:ycbin .2s ease-out}',
+      '.ycpill.ycp-big{border-radius:16px;width:350px;box-sizing:border-box;padding:7px 8px 7px 12px}.ycpill.ycp-hot{border-top-color:#f0b23c}.ycpill.ycp-running{border-top-color:#3dc47d}',
+      '.ycp-r1{display:flex;align-items:center;gap:6px}.ycp-dt{font-size:14px;white-space:nowrap}.ycp-dt small{color:var(--muted);font-weight:700}.ycp-nx{font-weight:800;color:#ff6b5e;white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:2px}',
+      '.ycpill button{height:30px;min-width:30px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:12.5px;padding:0 8px;cursor:pointer;white-space:nowrap;flex-shrink:0}.ycpill button kbd{font:700 10px/1 inherit;padding:2px 4px;border-radius:4px;background:rgba(255,255,255,.2);margin-left:3px}',
+      '.ycpill .ycp-go{background:rgb(var(--acc-rgb));border-color:rgb(var(--acc-rgb));color:#fff;padding:0 11px}.ycpill .ycp-pz{background:rgba(229,96,79,.9);border-color:#e5604f;color:#fff}.ycpill .ycp-ok{background:#3dc47d;border-color:#3dc47d;color:#06210f}',
+      '.ycp-un{font-size:11.5px;font-weight:800;color:#5b9bd5;white-space:nowrap}.ycp-r2{display:flex;align-items:center;gap:7px;border-top:1px solid var(--line);padding-top:4px;min-width:0}.ycp-r2+.ycp-r2{border-top:0;padding-top:0}.ycp-r2 u{text-decoration:none;color:var(--muted);font-variant-numeric:tabular-nums;font-size:11.5px}',
+      '.ycp-r2 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ycp-r2 .ycd-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#5b9bd5;margin-right:5px;vertical-align:2px}.ycp-mut{color:var(--muted)}',
+      '.ycp-why em{font-style:normal;font-weight:900;color:#f0b23c;white-space:nowrap}.ycp-why span{font-weight:700}.ycp-why u{color:#f0b23c}.ycp-run em{font-style:normal;color:#3dc47d;font-weight:800;white-space:nowrap}.ycp-run span{color:var(--muted)}',
+      '.ycp-bar{display:inline-flex;gap:3px}.ycp-bar i{width:14px;height:5px;border-radius:3px;background:var(--line)}.ycp-bar i.on{background:#3dc47d}',
+      '.ycd .ycd-shp{display:inline-flex;background:var(--soft);border-radius:8px;padding:2px;gap:2px;margin-right:4px}.ycd .ycd-shp button{border:0;background:none;color:var(--muted);font-weight:800;font-size:11.5px;padding:3px 8px;border-radius:6px;cursor:pointer}.ycd .ycd-shp button.on{background:rgb(var(--acc-rgb));color:#fff}',
+      '.ycd.ycd-xl .ycd-nx{display:none}.ycd.ycd-xl .yp-ph{flex-wrap:nowrap}.ycd.ycd-xl .yp-md{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.ycd .yp-ph .yp-ib,.ycd .ycd-shp button{white-space:nowrap}.ycd.ycd-xl{left:auto!important;right:0!important;bottom:0!important;width:400px!important;max-height:none!important;border-radius:14px 0 0 0!important;transform:none!important}.ycd.ycd-xl .ycd-body{display:flex;flex-direction:column}.ycd.ycd-xl .ycd-r{order:-1;flex:0 0 auto;justify-content:flex-start;border-bottom:1px solid var(--line)}.ycd.ycd-xl .ycd-l{border-right:0;flex:1 1 auto;overflow:auto}.ycd.ycd-xl .ycd-nx small{display:none}.ycd.ycd-xl .ycd-fd,.ycd.ycd-xl .ycd-fd.ycd-more-on{max-height:none}',
+      'body.ycbar-top.ycbar-btn .top .yct{display:none}.ycbar.ycbar-intop{box-shadow:none;border-top-width:1px;padding:3px 6px 3px 2px;border-radius:11px;background:var(--soft)}.ycbar.ycbar-intop .ycbar-tk{flex:1 1 auto;min-width:0;display:block;max-width:none}.ycbar>*:not(.ycbar-tk){flex-shrink:0}',
       '.ycbar{position:fixed;z-index:111;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);width:max-content;background:var(--panel);border:1px solid var(--line);border-top:2px solid rgba(91,155,213,.9);border-radius:12px;box-shadow:0 14px 34px -14px rgba(0,0,0,.85);padding:6px 8px 6px 4px;font-size:13px;animation:ycbin .2s ease-out}',
       '.ycbar.ycbar-drag{cursor:grabbing;user-select:none}.ycbar-grip{cursor:grab;color:var(--muted);font-size:16px;padding:2px 5px;user-select:none}.ycbar-dt{white-space:nowrap;font-variant-numeric:tabular-nums}.ycbar-dt small{color:var(--muted);font-weight:700}',
       '.ycbar-nx{font-size:12px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(229,96,79,.14);color:#ff8a7d;white-space:nowrap}',
@@ -301,7 +314,7 @@
     }
     try { var L = Y.loadJson(LOG, null) || []; L.push({ at: Date.now(), st: st.state, r: st.reason, date: st.date, n: (st.items || []).length, items: (st.items || []).slice(0, 8) }); Y.saveJson(LOG, L.slice(-30)); } catch (e) { }
     // A stop or the arrival always shows the whole desk, also when it was folded to the bar.
-    if (st.state !== 'stopped' || reason !== '멈춤 요청') DK.force = st.state === 'arrived' || st.state === 'stopped' || st.state === 'failed' || st.state === 'blocked';
+    if (st.state !== 'stopped' || reason !== '멈춤 요청') DK.force = (cfg().auto || dock() === 'desk') && (st.state === 'arrived' || st.state === 'stopped' || st.state === 'failed' || st.state === 'blocked');
     if (st.mode === 'step' && st.state === 'done' && !annot(st.items).some(function (i) { return i.keep; })) DK.force = false;
     desk(st, true);
     setTimeout(function () { inboxSync(true); }, 1500);
@@ -427,7 +440,10 @@
       deskRedraw();
     }).catch(function () { });
   }
-  function dock() { var c = Y.loadJson(CFG, null) || {}; return c.dock === 'desk' || c.dock === 'off' ? c.dock : 'bar'; }
+  function dock() { var c = Y.loadJson(CFG, null) || {}; return c.dock === 'desk' || c.dock === 'off' || c.dock === 'pill' ? c.dock : 'bar'; }
+  function big(k) { var c = Y.loadJson(CFG, null) || {}; return !!(c.big && c.big[k]); }
+  function setBig(k, v) { var c = Y.loadJson(CFG, null) || {}; c.big = c.big || {}; c.big[k] = !!v; Y.saveJson(CFG, c); }
+  function stripMode() { return document.body.classList.contains('v6'); }   // 야고비 6: the strip is information only (the top bar keeps ▶ 진행 · ⏩)
   function setDock(v) { var c = Y.loadJson(CFG, null) || {}; c.dock = v; Y.saveJson(CFG, c); DK.force = false; }
   var DK = { si: 0, force: false, rulesOpen: false, canGo: false, goMode: null, st: null, fin: false };
   var TIP = { '선수 우려': '대화로 약속하거나(출전 늘리기 등) 이유를 설명해요. 미루면 불만으로 바뀌어요.', '선수 불만': '빨리 면담해서 이유를 듣고 답해 주세요.', '선수 실망': '한마디 해 주는 게 좋아요. FM에서 대화를 열어요.',
@@ -518,7 +534,8 @@
     var d = S.d; if (!d || !d.club) return;
     var hideAll = liveNow(d) || dock() === 'off' && !DK.force && !S.run;
     var el = document.querySelector('.ycd'), bar = document.querySelector('.ycbar');
-    if (hideAll) { if (el) el.remove(); if (bar) bar.remove(); topSync(); return; }
+    var pl = document.querySelector('.ycpill');
+    if (hideAll) { if (el) el.remove(); if (bar) bar.remove(); if (pl) pl.remove(); topSync(); return; }
     if (st) { DK.st = st; DK.fin = !!final; }
     st = DK.st && (S.run || DK.fin) ? DK.st : null; final = !!st && DK.fin && !S.run;
     var cur = (st && st.date) || (function () { var g = d.gameDate; try { var Ys = Y.state; if (Ys && Ys.fmDate && Date.now() - (Ys.fmDateAt || 0) < 120000 && Ys.fmDate > String(g || '').slice(0, 10)) g = Ys.fmDate; } catch (e) { } return String(g || '').slice(0, 10); })();
@@ -530,7 +547,10 @@
     DK.canGo = !!(info && info.canGo); DK.goMode = st && st.mode;
     var steps = A.prevSteps + (st && st.steps || 0), skipped = view.filter(function (i) { return i.skip; }).length, held = view.filter(function (i) { return i.keep; }).length;
     var showBar = dock() === 'bar' && !DK.force;
-    if (showBar) { if (el) el.remove(); drawBar(d, st, final, cur, nx, dd, view, steps); return; }
+    var showPill = dock() === 'pill' && !DK.force;
+    if (showPill) { if (el) el.remove(); if (bar) { bar.remove(); topSync(); } drawPill(d, st, final, cur, nx, dd, view, steps, info); return; }
+    if (pl) pl.remove();
+    if (showBar) { if (el) el.remove(); drawBar(d, st, final, cur, nx, dd, view, steps, info); return; }
     if (bar) bar.remove(); topSync();
     var hl = S.run && st && st.mode !== 'step' ? health(st, false) : null;
     var state = S.run ? (st && st.mode === 'step' ? '하루 넘기는 중' : '진행 중') : info && !info.arrive ? '멈춤' : info && info.arrive ? '도착' : '대기';
@@ -541,20 +561,22 @@
         + '<button type="button" data-ycd="eve"' + (nx && dd > 1 ? '' : ' disabled') + '>🌙 전날까지</button></div>';
     var cnt = !steps && !view.length ? '' : '<div class="ycd-cnt"><span>진행 <b>' + steps + '</b>일</span><span>소식 <b>' + view.length + '</b></span>' + (skipped ? '<span>넘김 <b>' + skipped + '</b></span>' : '') + (held ? '<span class="ycd-w">멈춤 <b>' + held + '</b></span>' : '') + '</div>';
     var leftHtml = info ? cardHtml(info) + (DK.more ? '<div class="ycd-fh">지나간 소식</div>' : '') + '<div class="yp-fd ycd-fd ycd-fd2' + (DK.more ? ' ycd-more-on' : '') + '">' + feedHtml(feed, cur, 0) + '</div>'
-      : '<div class="ycd-fh">날짜별 소식 <small>최신 5개 · 누르면 내용이 펼쳐져요</small></div><div class="yp-fd ycd-fd' + (DK.more ? ' ycd-more-on' : '') + '">' + feedHtml(feed, cur, 5) + '</div>';
+      : '<div class="ycd-fh">날짜별 소식 <small>최신 5개 · 누르면 내용이 펼쳐져요</small></div><div class="yp-fd ycd-fd' + (DK.more ? ' ycd-more-on' : '') + '">' + feedHtml(feed, cur, big('desk') ? 30 : 5) + '</div>';
     var nxt = nx ? '<span class="ycd-nx" title="' + esc(d.club + (rankOf(d) ? ' · ' + rankOf(d) : '')) + '">다음 경기 <b>' + esc(nx.opp) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : '') + '</b>' + (compOf(nx) ? '<small>' + esc(compOf(nx)) + ' · ' + esc(md(nx.date)) + '</small>' : '<small>' + esc(md(nx.date)) + '</small>') + (dd != null ? '<em' + (dd > 0 ? '>D-' + dd : ' class="ycd-dday">D-DAY') + '</em>' : '') + '</span>' : '<span class="ycd-nx"><small>다음 경기 일정 없음</small></span>';
     var html = '<div class="yp-ph"><span class="yp-md"><span class="yp-dot"></span>📅 진행 데스크 · ' + state + '</span>' + nxt + '<span class="yp-sp">'
-      + '<button type="button" class="yp-ib" data-ycd="fold" title="아래 얇은 띠로 접어요 (띠에서도 ▶ · Space로 진행돼요)">▁ 띠로 접기</button>'
+      + '<span class="ycd-shp" title="진행 모양 바꾸기 · ⚙ 설정 › 진행에서도 바꿔요">' + [['bar', '띠'], ['desk', '패널'], ['pill', '알약']].map(function (x) { var on = DK.force && dock() !== 'desk' ? x[0] === 'desk' : dock() === x[0]; return '<button type="button" data-ycshape="' + x[0] + '" class="' + (on ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span>'
+      + '<button type="button" class="yp-ib" data-ycd="size" title="' + (big('desk') ? '원래 크기로' : '오른쪽에 세로로 크게') + '">' + (big('desk') ? '⇱ 작게' : '⇲ 크게') + '</button>'
       + (S.run ? '' : '<button type="button" class="yp-ib" data-ycd="close" title="닫기 (위쪽 ▶ 진행으로 다시 열려요)">✕</button>') + '</span></div>'
       + '<div class="ycd-body"><div class="ycd-l">' + leftHtml + '</div><div class="ycd-r">'
       + '<div class="ycd-rt">' + tiles(cur, nx, st) + '<div class="ycd-ctl">' + ctrls + '</div>' + cnt + '</div>' + (!S.run && fmOn() ? '<div class="yp-fmw">⚠️ FM 자동 진행이 켜져 있어요 · FM 환경 설정에서 꺼 주세요</div>' : '') + lvlHtml() + '</div></div>';
-    if (!el) { el = document.createElement('div'); el.className = 'ycp ycd'; document.body.appendChild(el); el.addEventListener('click', onDesk, true); el.addEventListener('change', onDeskChange); drag(el); }
-    el.className = 'ycp ycd' + (info && !info.arrive ? ' yp-stop' : '') + (info && info.arrive ? ' yp-ok' : '') + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (P.dragging ? ' yp-drag' : '');
+    if (!el) { el = document.createElement('div'); el.className = 'ycp ycd' + (big('desk') ? ' ycd-xl' : ''); document.body.appendChild(el); el.addEventListener('click', onDesk, true); el.addEventListener('change', onDeskChange); drag(el); }
+    el.className = 'ycp ycd' + (big('desk') ? ' ycd-xl' : '') + (info && !info.arrive ? ' yp-stop' : '') + (info && info.arrive ? ' yp-ok' : '') + (hl && hl.k !== 'ok' ? ' yp-' + hl.k : '') + (P.dragging ? ' yp-drag' : '');
     if (el.__h !== html) { var fd = el.querySelector('.ycd-fd'), keep = fd ? fd.scrollTop : 0; el.innerHTML = html; el.__h = html; var fd2 = el.querySelector('.ycd-fd'); if (fd2 && keep) fd2.scrollTop = keep; }
-    if (!P.dragging) place(el);
+    if (!P.dragging && !big('desk')) place(el);
+    if (big('desk')) { var tb0 = document.querySelector('.top'); el.style.top = Math.round(tb0 ? tb0.getBoundingClientRect().bottom : 66) + 'px'; el.style.left = 'auto'; el.style.right = '0'; }
   }
   // Folded: a thin bar, movable by its grip (spot remembered; double-click the grip or ⚙ 설정 puts it back).
-  function drawBar(d, st, final, cur, nx, dd, view, steps) {
+  function drawBar(d, st, final, cur, nx, dd, view, steps, info) {
     var b = document.querySelector('.ycbar');
     if (!b) { b = document.createElement('div'); b.className = 'ycbar'; document.body.appendChild(b); b.addEventListener('click', onDesk, true); barDrag(b); }
     var last = (view.length ? view : F.list).slice(-3).reverse().map(function (i) { return (i.keep ? '⏸ ' : '') + (i.title || '소식'); }).join(' · ');
@@ -565,8 +587,39 @@
       + (S.run ? '<button type="button" class="ycbar-pz" data-ycd="pause">⏸ 멈추기</button>'
         : '<button type="button" class="ycbar-go" data-ycd="step" title="FM에서 하루 진행 (Space)">▶ <kbd>Space</kbd></button>' + (nx && dd > 0 ? '<button type="button" data-ycd="matchday" title="경기 날까지 진행 (중요한 소식에서 멈춰요)">⏩ 경기 날</button>' : ''))
       + '<button type="button" data-ycd="unfold" title="진행 데스크로 펼치기">▲ 펼치기</button>' + (S.run ? '' : '<button type="button" data-ycd="close" title="닫기 (위쪽 ▶ 진행으로 다시 열려요)">✕</button>');
+    if (stripMode()) {   // strip-v2 (jacob 12-06 "가운데 상단에는 받은편지함 내용이랑 날짜, 경기 디데이 정도"): information only, a click opens the panel
+      var all = view.concat(F.list), un = F.list.filter(function (i) { return i.unread; }).length, top = all.slice(-1)[0], hot = info && !info.arrive;
+      if (view.length) top = view.slice(-1)[0]; else { var srt = F.list.slice().sort(function (a1, b1) { var x = (a1.date || '') + (a1.time || ''), y = (b1.date || '') + (b1.time || ''); return x < y ? 1 : -1; }); top = srt[0]; }
+      html = '<b class="ycbar-dt">' + mdShort(cur) + ' <small>(' + wd(cur) + ')</small></b>'
+        + (nx && dd != null ? '<span class="ycbar-nx">' + esc(nx.opp) + ' ' + (dd > 0 ? 'D-' + dd : 'D-DAY') + '</span>' : '')
+        + (S.run ? '<span class="spin"></span><span class="ycbar-rn">' + (st && st.mode === 'step' ? '하루 넘기는 중' : steps + '일째') + '</span>' : '')
+        + '<span class="ycbar-tk">' + (hot ? '<em class="ycbar-why">⏸ ' + esc(info.k || '멈춤') + '</em>' + esc(info.ti || '') : top ? '📬 ' + (top.unread ? '<i class="ycd-dot"></i>' : '') + '<u>' + esc(top.time || '') + '</u>' + esc(top.title || '소식') : '📬 ▶ 진행이나 Space를 누르면 FM 소식이 여기 떠요') + '</span>'
+        + (un > 1 ? '<span class="ycbar-un">안 읽음 ' + un + '</span>' : '') + '<span class="ycbar-op">▾</span>';
+      b.classList.add('ycbar-info'); b.classList.toggle('ycbar-hot', !!hot); b.setAttribute('data-ycd', 'unfold'); b.title = '누르면 진행 패널이 열려요';
+    } else { b.classList.remove('ycbar-info', 'ycbar-hot'); b.removeAttribute('data-ycd'); b.title = ''; }
     if (b.__h !== html) { b.innerHTML = html; b.__h = html; }
     if (!BD.on) barPlace(b);
+  }
+  // pill-v1 (jacob 12-06 "알약 … 지금 상태랑 좀 키운 상태 두 개"): bottom-right, small = one line, big = two lines (+ latest news / run progress / why it stopped).
+  function drawPill(d, st, final, cur, nx, dd, view, steps, info) {
+    var p = document.querySelector('.ycpill');
+    if (!p) { p = document.createElement('div'); p.className = 'ycpill'; document.body.appendChild(p); p.addEventListener('click', onDesk, true); }
+    var bg = big('pill'), hot = info && !info.arrive, un = F.list.filter(function (i) { return i.unread; }).length;
+    var srt = view.length ? view.slice().reverse() : F.list.slice().sort(function (a1, b1) { var x = (a1.date || '') + (a1.time || ''), y = (b1.date || '') + (b1.time || ''); return x < y ? 1 : -1; });
+    var btn = S.run ? '<button type="button" class="ycp-pz" data-ycd="pause">⏸ 멈추기</button>'
+      : hot && DK.canGo ? '<button type="button" class="ycp-ok" data-ycd="go">확인·계속 <kbd>Space</kbd></button>'
+      : '<button type="button" class="ycp-go" data-ycd="step" title="하루 진행 (Space)">▶ <kbd>Space</kbd></button>' + (nx && dd > 0 ? '<button type="button" data-ycd="matchday" title="경기 날까지">⏩</button>' : '');
+    var row1 = '<div class="ycp-r1"><b class="ycp-dt">' + mdShort(cur) + ' <small>' + wd(cur) + '</small></b>' + (nx && dd != null ? '<span class="ycp-nx">' + esc(nx.opp) + ' ' + (dd > 0 ? 'D-' + dd : 'D-DAY') + '</span>' : '<span class="ycp-nx"></span>')
+      + btn + (!bg && un ? '<span class="ycp-un" title="FM에서 안 읽은 메시지">📬 ' + un + '</span>' : '') + '<button type="button" data-ycd="psize" title="' + (bg ? '작게' : '크게') + '">' + (bg ? '⤡' : '⤢') + '</button><button type="button" data-ycd="unfold" title="진행 패널 열기">▴</button></div>';
+    var row2 = '';
+    if (bg) {
+      if (hot) row2 = '<div class="ycp-r2 ycp-why"><em>⏸ ' + esc(info.k || '멈춤') + '</em><span>' + esc(info.ti || '') + '</span>' + (info.due ? '<u>⏰ ' + esc(info.due) + '</u>' : '') + '</div>';
+      else if (S.run) { var tot = st && st.target ? Math.max(1, days(st.start || cur, st.target)) : 1, dn = Math.min(tot, steps); row2 = '<div class="ycp-r2 ycp-run"><span class="ycp-bar">' + Array.apply(null, Array(Math.min(tot, 10))).map(function (_, i) { return '<i class="' + (i < dn ? 'on' : '') + '"></i>'; }).join('') + '</span><em>진행 중 ' + steps + '일</em><span>' + esc((srt[0] || {}).title || '') + '</span></div>'; }
+      else row2 = srt.slice(0, 2).map(function (i, n) { return '<div class="ycp-r2"><u>' + esc(i.time || '') + '</u><span>' + (i.unread ? '<i class="ycd-dot"></i>' : '') + esc(i.title || '소식') + '</span>' + (n === 0 && un > 1 ? '<b class="ycp-un">+' + (un - 1) + '</b>' : '') + '</div>'; }).join('') || '<div class="ycp-r2"><span class="ycp-mut">▶ 하루 진행하면 그날 소식이 여기 떠요</span></div>';
+    }
+    var html = row1 + row2;
+    p.className = 'ycpill' + (bg ? ' ycp-big' : '') + (hot ? ' ycp-hot' : '') + (S.run ? ' ycp-running' : '');
+    if (p.__h !== html) { p.innerHTML = html; p.__h = html; }
   }
   var BD = { on: false };
   function barPos() { try { return (Y.loadJson(CFG, null) || {}).barPos || null; } catch (e) { return null; } }
@@ -628,13 +681,17 @@
     var lv = e.target.closest('[data-ycdl]'); if (lv) { var c = Y.loadJson(CFG, null) || {}; c.lvl = lv.getAttribute('data-ycdl'); delete c.quiet; Y.saveJson(CFG, c); try { Y.toast('⏸', '멈춤: ' + LVN[c.lvl][0], LVN[c.lvl][1]); } catch (er) { } deskRedraw(); return; }
     var fb = e.target.closest('[data-ycdi]'); if (fb) { fmOpen({ id: fb.getAttribute('data-ycdi') }, false); return; }
     var row = e.target.closest('[data-ycdx]'); if (row) { var kx = row.getAttribute('data-ycdx'); DK.open = DK.open === kx ? null : kx; deskRedraw(); return; }
+    var sh = e.target.closest('[data-ycshape]'); if (sh) { var v = sh.getAttribute('data-ycshape'), keep = DK.fin; setDock(v); DK.fin = keep; if (v !== 'desk' && keep && DK.st && stopInfo(DK.st) && !stopInfo(DK.st).arrive) DK.fin = keep; deskRedraw(); try { Y.toast('📅', '진행 모양: ' + ({ bar: '띠', desk: '패널', pill: '알약' })[v], v === 'desk' ? '언제든 머리줄에서 바꿔요' : '띠·알약을 누르면 패널이 열려요'); } catch (er) { } return; }
     var b = e.target.closest('[data-ycd]'); if (!b) return;
     var k = b.getAttribute('data-ycd'), o = DK.fin && DK.st ? stopInfo(DK.st) : null;
     if (k === 'step' || k === 'matchday' || k === 'eve') { DK.fin = false; DK.force = false; if (k !== 'step') setTarget(k); go(k); return; }
     if (k === 'pause') { b.disabled = true; b.textContent = '멈추는 중…'; post('stop'); return; }
     if (k === 'go') { var m = DK.goMode; DK.fin = false; DK.force = false; if (m) go(m, false); return; }
     if (k === 'fold') { setDock('bar'); deskRedraw(); return; }
-    if (k === 'unfold') { setDock('desk'); deskRedraw(); return; }
+    if (k === 'unfold') { if (stripMode() || dock() === 'pill') { DK.force = true; } else setDock('desk'); deskRedraw(); return; }
+    if (k === 'size') { setBig('desk', !big('desk')); var e0 = document.querySelector('.ycd'); if (e0) e0.remove(); deskRedraw(); return; }
+    if (k === 'psize') { setBig('pill', !big('pill')); var p0 = document.querySelector('.ycpill'); if (p0) p0.__h = null; deskRedraw(); return; }
+    if (k === 'close' && DK.force && dock() !== 'desk' && dock() !== 'off') { DK.force = false; DK.fin = false; deskRedraw(); return; }
     if (k === 'close') { setDock('off'); DK.fin = false; deskRedraw(); try { Y.toast('📅', '진행 데스크를 닫았어요', '위쪽 ▶ 진행이나 Space를 누르면 다시 열려요'); } catch (er) { } return; }
     if (k === 'ack') { DK.fin = false; DK.force = false; DK.si = 0; deskRedraw(); return; }
     if (k === 'rules') { DK.rulesOpen = !DK.rulesOpen; deskRedraw(); return; }
@@ -701,6 +758,7 @@
   var OPTS = [
     // ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
     ['watch', '👀', 'FM 자동 진행 지켜보기', 'FM에서 직접 진행할 때 날짜와 새 메시지를 야고비에 보여줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요'],
+    ['auto', '📅', '멈추면 진행 패널 자동으로 열기', '띠나 알약으로 둬도 우려 · 기한 같은 일로 멈추면 패널이 저절로 열려요 · 확인하고 Space를 누르면 원래 모양으로 돌아가요'],
     ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
   ];
   function optRows(kind) {
@@ -770,7 +828,7 @@
   var WT = { date: null, start: null, days: 0, moveAt: 0, seen: null, items: [], fm: null, fmAt: 0, ibAt: 0, ibWant: false, shown: false, closedAt: 0, idleAt: 0 };
   function watchTick() {
     var d = S.d, el = document.querySelector('.ycw');
-    if (!d || !d.club || S.run || !cfg().watch || liveNow(d) || document.querySelector('.ycd, .ycbar')) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date; return; }
+    if (!d || !d.club || S.run || !cfg().watch || liveNow(d) || document.querySelector('.ycd, .ycbar, .ycpill')) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date; return; }
     // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
     var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
     if (WT.fm && WT.fm.date && !WT.fmSeen) { WT.fmSeen = true; if (!WT.shown) WT.date = WT.fm.date; } // switching source is not a day moved
@@ -909,7 +967,7 @@
       if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } }, 1000); }
       stale(d);
       drawCtl();
-      if (!wonly() && !S.run) { desk(null, DK.fin); if (document.querySelector('.ycd, .ycbar')) inboxSync(false); }
+      if (!wonly() && !S.run) { desk(null, DK.fin); if (document.querySelector('.ycd, .ycbar, .ycpill')) inboxSync(false); }
     },
     go: go, _state: S, _desk: desk, _P: P, _F: F
   };
