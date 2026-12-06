@@ -2003,6 +2003,20 @@
   }
   // rb-v1 (idle QA 12-04): the opponent of the card it sits in (after the whistle FM still lists the match just played first)
   function oppX(d, g) { g = g || (d.next || [])[0]; return g && g.opp ? '<details class="opp-x"' + (state.oppOpen ? ' open' : '') + '><summary>🔍 상대 분석 · ' + esc(g.opp) + ' <small>강점 · 약점 · 주의할 선수</small></summary>' + modPiece('paper', 'oppCard', [d, g]) + '</details>' : ''; }
+  // pk-x-v1 (season-end list A7 승부차기 키커 보기, read only): a knockout cup tie gets a folded list of five kickers and two spares, from the
+  // visible numbers (페널티킥 0.6 + 침착성 0.4), men in FM's eleven first; FM decides, 야고비 only shows
+  function pkX(d, g) {
+    try {
+      if (!g || g.league || !g.comp || /리그|league|1\s*차전|1st leg|조별|그룹|페이즈|group|phase|친선|friendly/i.test((g.comp || '') + ' ' + (g.stage || ''))) return '';
+      var xi = {}; (d.lineup || []).forEach(function (x) { if (x && x.name) xi[cleanName(x.name)] = 1; });
+      var L = (d.squad || []).filter(function (p) { var a = p && p.attrs; return a && a.PenaltyTaking != null && !p.injured && !p.keeper && !p.loanedOut; }).map(function (p) { var a = p.attrs, v = a.PenaltyTaking * 0.6 + (a.Composure || 0) * 0.4; return { p: p, v: v, xi: !!xi[cleanName(p.name)] }; })
+        .sort(function (a, b) { return (b.v + (b.xi ? 0.8 : 0)) - (a.v + (a.xi ? 0.8 : 0)); }).slice(0, 7);
+      if (L.length < 5) return '';
+      var row = function (x, i) { var a = x.p.attrs; return '<div class="pkt-r' + (i >= 5 ? ' sp' : '') + '"><i>' + (i < 5 ? i + 1 : '예비') + '</i><b>' + esc(cleanName(x.p.name)) + '</b><small>페널티킥 ' + a.PenaltyTaking + ' · 침착성 ' + (a.Composure != null ? a.Composure : '–') + (x.xi ? '' : ' · 선발 아님') + '</small></div>'; };
+      if (!document.getElementById('pktCss')) { var st = document.createElement('style'); st.id = 'pktCss'; st.textContent = '.pkt{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;margin-top:6px}.pkt-r{display:grid;grid-template-columns:30px auto minmax(0,1fr);gap:8px;align-items:baseline;font-size:13px;padding:2px 0}.pkt-r i{font-style:normal;font-weight:800;color:var(--acc-t,var(--acc))}.pkt-r.sp i{color:var(--faint);font-size:11px}.pkt-r small{color:var(--faint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pkt-note{margin:6px 0 0;font-size:11.5px;color:var(--faint)}'; document.head.appendChild(st); }
+      return '<details class="opp-x pk-x"><summary>⚪ 승부차기 키커 · 보기만 <small>페널티킥 · 침착성 순 · FM 선발 먼저</small></summary><div class="pkt">' + L.map(row).join('') + '</div><p class="pkt-note">순서는 FM 전술 화면의 세트피스 담당(페널티 키커)에서 직접 정해요. 연장까지 뛴 선수만 찰 수 있어요.</p></details>';
+    } catch (e) { return ''; }
+  }
   function paperBtn(d, g) {
     if (!g || !g.date) return '';
     var dt = lfDays(topDate(d), g.date); if (dt == null || dt < 0) return '';
@@ -2059,7 +2073,7 @@
     return '<div class="card preview' + (wide === 'compact' ? ' compact' : wide === 'mid' ? ' mid' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small>' + paperBtn(d, g) + '</h3>'
       + '<div class="pv"><span class="pv-when">' + ymd(g.date) + '<em>' + (home ? '홈 경기' : '원정 경기') + '</em></span>' + left + '<span class="pv-vs">VS</span>' + right + '</div>' + oddsHtml
       + cmp + '<div class="h2h"><span>이번 시즌 맞대결</span>' + (meet || '<em>아직 없음</em>') + '</div>'
-      + oppX(d, g)
+      + oppX(d, g) + pkX(d, g)
       + (function () { var ex = exAtClub(d, g.opp); return ex.length ? '<div class="exmatch">🔁 <b>친정 매치</b> — 상대 팀에 우리 유스 출신 ' + ex.map(function (t) { return '<b>' + esc(t.name) + '</b>'; }).join(', ') + ' 선수가 있어요. 제자에게 한 수 가르쳐 줄 시간!</div>' : ''; })() + '</div>';
   }
   // Where the chances come from: likely scores, goal markets and the strength behind them.
@@ -19480,6 +19494,12 @@
     if (ux != null && tx != null && tx - ux >= 0.25 && tx - ux < 0.6) add(fix, 52, '기회의 질에서 조금 밀렸어요(xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + '). ' + (us > ts ? '이겼지만 ' : '') + '상대 슈팅 자리를 한 번 보죠.');
     if (sh != null && tsh != null && tsh - sh >= 5 && tsh < 16) add(fix, 50, '슈팅 ' + sh + ' 대 ' + tsh + '로 더 많이 맞았어요. 박스 앞 공간과 압박 높이를 보죠.');
     if (tcor != null && tcor >= 9 && tcor - (cor || 0) >= 5) add(fix, 45, '코너킥을 ' + tcor + '개 내줬어요(우리 ' + (cor || 0) + '개). 세트피스 수비 배치를 점검하죠.');
+    // win-risk-v1 (season-end list A6: a win said '크게 고칠 건 없어요' while the other side made chances): in a win, a high xG against or
+    // many corners given away is still named, once, unless a line above already says it
+    if (us > ts) {
+      if (tx != null && tx >= 1.2 && !(ux != null && tx - ux >= 0.25)) add(fix, 58, '이겼지만 상대 xG가 ' + num(tx, 2) + '예요. 실점할 기회를 꽤 줬어요. 수비 라인과 압박 높이를 한 번 보죠.');
+      if (tcor != null && tcor >= 6 && !(tcor >= 9 && tcor - (cor || 0) >= 5)) add(fix, 44, '이겼지만 코너킥을 ' + tcor + '개 내줬어요. 세트피스 수비 배치를 확인해요.');
+    }
     if (ts === 0) add(good, 85, '무실점이에요. 수비진 모두 칭찬해 줄 만해요.');
     var ev = (r.ev || []).filter(function (e) { return e.k === 'goal'; });
     var late = ev.filter(function (e) { return e.t != null && e.t >= 80 && e.home !== mh; }).length; if (late) add(fix, 70, '80분 이후에 ' + late + '골을 내줬어요. 막판 집중력과 교체 타이밍을 보죠.');

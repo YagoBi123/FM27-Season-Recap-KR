@@ -153,6 +153,20 @@
         if (+S2.TotalPossession >= 55) strong.push('지난 맞대결 점유율 ' + S2.TotalPossession + '%');
         if (+S2.TotalPossession && +S2.TotalPossession <= 42) weak.push('지난 맞대결 점유율 ' + S2.TotalPossession + '% · 공을 내줘요');
       }
+      // opp-more-v1 (season-end list A5: '강점 · 뚜렷하지 않아요' early in a season or for a cup side from another league): what they did
+      // against us before — the last meeting's xG, shots and corners (set pieces), then every meeting in the record — and an early-season line
+      if (!strong.length) {
+        try {
+          if (rec) { var S3 = (mh2 ? rec.aStats : rec.hStats) || {}, xg3 = +S3.ExpectedGoals, sh3 = +S3.Shots || +S3.TotalShots || 0, co3 = +S3.Corners || 0;
+            if (xg3 >= 1.2) strong.push('지난 맞대결 xG ' + xg3.toFixed(2) + ' · 기회를 꽤 만들었어요');
+            if (co3 >= 5) strong.push('세트피스 주의 · 지난 맞대결 코너킥 ' + co3 + '개');
+            if (sh3 >= 12 && strong.length < 2) strong.push('지난 맞대결 슈팅 ' + sh3 + '개'); }
+          if (strong.length < 2 && g && g.opp && Y.recordMatches) { var H3 = (Y.recordMatches(d) || []).filter(function (m) { return m && m.opp === g.opp && m.ga != null && !/친선|friendly/i.test(m.comp || ''); });
+            var ga3 = H3.reduce(function (t, m) { return t + (+m.ga || 0); }, 0); if (H3.length >= 2 && ga3 / H3.length >= 1.4) strong.push('우리 상대로 경기당 ' + (ga3 / H3.length).toFixed(1) + '골 (' + H3.length + '경기)'); }
+          if (!strong.length && op && +op.played > 0 && +op.played < 4) strong.push('시즌 초반 ' + op.played + '경기 · 경기당 ' + gfp.toFixed(1) + '골 (아직 표본이 적어요)');
+          if (!strong.length && !op) strong.push('다른 리그 팀이라 순위표 기록이 없어요 · 주의할 선수를 보세요');
+        } catch (eM) { }
+      }
       oppInfo = { row: op, strong: strong.slice(0, 3), weak: weak.slice(0, 3), men: oppMen, rec: rec };
     }
     // table around both teams
