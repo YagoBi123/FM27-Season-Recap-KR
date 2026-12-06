@@ -149,7 +149,7 @@ function Test-Tool($Tool, [string] $Path) {
     $toolArgs = switch ($Tool.Id) {
         'claude' { '-p --output-format text' }
         # Same flags as the real run (AiEdition.cs): Codex asks a human for approval by default, which exec cannot give.
-        'codex' { "exec --skip-git-repo-check --ephemeral -c approval_policy=never -c sandbox_mode=read-only -o `"$outFile`" -" }
+        'codex' { "exec --skip-git-repo-check --ephemeral -c approval_policy=never -c sandbox_mode=read-only -c model_reasoning_effort=medium -o `"$outFile`" -" }
         'gemini' { '-p "Follow the instructions given on standard input."' }
     }
     $info = New-Object Diagnostics.ProcessStartInfo
