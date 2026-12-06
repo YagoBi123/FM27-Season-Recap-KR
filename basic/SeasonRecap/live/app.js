@@ -324,6 +324,7 @@
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
+      try { nextDone(d); } catch (e) { }   // nx-done-v1
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
       if (isOverlay) { state.data = d; state.version = d.version; state.ovSeen = Date.now(); try { overlayTick(d); } catch (e) { } try { if (!/[?&]cap=1/.test(location.search)) fanTick(d); } catch (e) { } return; }   // the game-screen panel can run the fan chat when the main window is held back
@@ -8036,6 +8037,21 @@
     // cj-month-v1: the month lists (이달의 선수, month votes) from before the move are the old club's; the move's month keeps only our squad
     try { if (Array.isArray(d.months) && d.months.length) { var jm = J.at.slice(0, 7), inSq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) inSq[cleanName(p.name)] = 1; });
       d.months = d.months.filter(function (mo) { return mo && String(mo.month || '') >= jm; }).map(function (mo) { if (mo.month === jm && Array.isArray(mo.players)) mo.players = mo.players.filter(function (x) { return x && inSq[cleanName(x.name)]; }); return mo; }); } } catch (e) { }
+  }
+  // nx-done-v1 (블랙번 3/9 울브스 2-1: after full time, still on the same FM day, 매치센터's '오늘의 줄거리' and the next-match preview
+  // were about the Wolves game just played): a fixture whose result is already in (the results list, or FM's finished live match
+  // against that side that day) is not 'next' any more.
+  function nextDone(d) {
+    if (!d || !Array.isArray(d.next) || !d.next.length) return;
+    var lm = d.liveMatch && d.liveMatch.match, lmFin = lm && (lm.done || /^FullTime$/i.test(String(lm.period || ''))) ? lm : null;
+    var day = function (x) { return String(x || '').slice(0, 10); }, played = {};
+    (d.recent || []).forEach(function (r) { if (r && r.date) played[day(r.date) + '|' + (r.opp || '')] = 1; });
+    var gone = function (g) {
+      if (!g || !g.date) return false; var t = day(g.date);
+      if (played[t + '|' + (g.opp || '')]) return true;
+      return !!(lmFin && day(lmFin.date || d.gameDate) === t && (lmFin.home === g.opp || lmFin.away === g.opp || sameTeam(lmFin.home, g.opp) || sameTeam(lmFin.away, g.opp)));
+    };
+    while (d.next.length && gone(d.next[0])) d.next.shift();
   }
   function careerFromYmd(d) { var cs = careerStartYmd(d), j = d && d.clubJoined || ''; return j > cs ? j : cs; }   // club-join-v1
   function careerStartYmd(d) { var c = String(d && d.career || ''), t = c.slice(c.lastIndexOf('|') + 1), m = t.match(/((?:19|20)\d\d)\D{1,4}(\d{1,2})\D{1,4}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }
@@ -16378,7 +16394,10 @@
     [/마인드|공격적으로|수비적으로|잠그/, '', '마인드']];
   function fmPath(txt) { try { var t = String(txt || '').replace(/<[^>]+>/g, ''); if (!/(바꿔|바꾸|해\s*봐|해\s*줘|올려|내려|켜|꺼|넣어|하자|로\s*가|가자|주문|지시|추천)/.test(t)) return ''; for (var i = 0; i < FM_PATH.length; i++) if (FM_PATH[i][0].test(t)) return 'FM: 전술 › ' + (FM_PATH[i][1] ? '팀 지침 › ' + FM_PATH[i][1] + ' › ' : '') + FM_PATH[i][2]; } catch (e) { } return ''; }
   try { document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('co-more')) state.coMore = t.open; }, true); } catch (e) { }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-codone]'); if (!b) return; var id = b.getAttribute('data-comid'), k = b.getAttribute('data-codone'); if (!state.coDone || state.coDone.id !== id) state.coDone = { id: id, k: {} }; state.coDone.k[k] = 1; var li = b.closest('li'); if (li) li.remove(); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });   // tip-done-v1   // one-tip-v1: the fold stays as the user left it across re-renders
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-codone]'); if (!b) return; var id = b.getAttribute('data-comid'), k = b.getAttribute('data-codone'); if (!state.coDone || state.coDone.id !== id) state.coDone = { id: id, k: {} }; state.coDone.k[k] = 1; var li = b.closest('li');
+    // tip-log-v1 (블랙번 3/9: 용병술 장부 HT 줄에 '✓ 했어요'로 한 조언도 남기기): FM's tactic cannot be read, so what the user marked done is kept per match
+    try { var lm1 = state.data && state.data.liveMatch && state.data.liveMatch.match, tt = li ? ((li.querySelector('b') || li).textContent || '').replace(/✓.*$/, '').replace(/\s+/g, ' ').trim().slice(0, 60) : ''; if (lm1 && tt) { var tk = careerKey(state.data, 'tipdone'), TL = loadJson(tk, []) || [], hf = ''; try { hf = mcHalf(lm1); } catch (e1) { } TL.push({ date: String(lm1.date || state.data.gameDate || '').slice(0, 10), min: hf === 'ht' ? 'HT' : (mcMinute(lm1) || 0) + "'", t: tt }); saveJson(tk, TL.slice(-200)); } } catch (e2) { }
+    if (li) li.remove(); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });   // tip-done-v1   // one-tip-v1: the fold stays as the user left it across re-renders
   function fmPathHtml(txt) { var p = fmPath(txt); return p ? '<small class="co-fmp" title="FM에서 바꾸는 곳 (야고비는 보여주기만 해요)">🧭 ' + esc(p) + '</small>' : ''; }
   function coachLiveBox(d, m, mineHome) {
     try { setTimeout(function () { var lc = document.querySelector('.mtc-live .co-live'), t = document.querySelector('.co-toast'); if (lc && t && lc.offsetParent !== null) t.remove(); }, 0); } catch (e) { }   // qa522c-v1: the panel shows it, no toast copy
@@ -19001,6 +19020,12 @@
     if (tsh != null && tsh <= 5) add(good, 55, '상대 슈팅을 ' + tsh + '개로 묶었어요.'); else if (tsh != null && tsh >= 16) add(fix, 65, '상대에게 슈팅 ' + tsh + '개를 허용했어요. 수비 라인과 압박 높이를 점검하죠.');
     if (cor != null && cor >= 8 && us === 0) add(fix, 35, '코너킥이 ' + cor + '개였는데 골이 없어요. 세트피스 루틴을 바꿔 볼 때예요.');
     if (fo != null && fo >= 16) add(fix, 35, '파울이 ' + fo + '개로 많아요. 카드 누적에 주의하죠.');
+    // ca-fix-v1 (블랙번 3/9 울브스 2-1: 슈팅 10:15, xG 1.24:1.52, 코너 5:12인데 '크게 고칠 건 없어요'): a game we were outplayed in, won or not,
+    // still names what to look at: a smaller xG gap, more shots against than ours, many corners given away.
+    var tcor = g('Corners', 0);
+    if (ux != null && tx != null && tx - ux >= 0.25 && tx - ux < 0.6) add(fix, 52, '기회의 질에서 조금 밀렸어요(xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + '). ' + (us > ts ? '이겼지만 ' : '') + '상대 슈팅 자리를 한 번 보죠.');
+    if (sh != null && tsh != null && tsh - sh >= 5 && tsh < 16) add(fix, 50, '슈팅 ' + sh + ' 대 ' + tsh + '로 더 많이 맞았어요. 박스 앞 공간과 압박 높이를 보죠.');
+    if (tcor != null && tcor >= 9 && tcor - (cor || 0) >= 5) add(fix, 45, '코너킥을 ' + tcor + '개 내줬어요(우리 ' + (cor || 0) + '개). 세트피스 수비 배치를 점검하죠.');
     if (ts === 0) add(good, 85, '무실점이에요. 수비진 모두 칭찬해 줄 만해요.');
     var ev = (r.ev || []).filter(function (e) { return e.k === 'goal'; });
     var late = ev.filter(function (e) { return e.t != null && e.t >= 80 && e.home !== mh; }).length; if (late) add(fix, 70, '80분 이후에 ' + late + '골을 내줬어요. 막판 집중력과 교체 타이밍을 보죠.');

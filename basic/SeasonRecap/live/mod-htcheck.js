@@ -36,7 +36,7 @@
     var add = function (cls, h, p, fm) { tips.push({ c: cls, h: h, p: p, fm: fm || (Y.fmPath ? String(Y.fmPath(p + ' 바꿔')).replace(/^FM: 전술 › /, '') : '') }); };   // ht-fm-v1: each tip names where FM changes it (FM27 KR names)
     // the style's own promise first
     if (S && poss) {
-      if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.', '팀 지침 › 공 소유 시 › 템포 · 패스 방식');
+      if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.' + (poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : ''), '팀 지침 › 공 소유 시 › 템포 · 패스 방식');
       else if (S[2] === 'counter' && poss.a > 58) add('warn', '역습형인데 점유 ' + Math.round(poss.a) + '%', '상대가 내려앉아 뒷공간이 없어요. 라인을 조금 올리거나 측면을 넓혀 보세요.', '팀 지침 › 공 소유 시 › 공격 폭 · 공 미소유 시 › 수비 라인');
       else if (S[2] === 'block' && ch && ch.b >= 5) add('bad', '낮은 블록인데 상대 기회 ' + ch.b, '박스 앞이 열려요. 수비 라인과 압박 기준선을 한 칸 내려 보세요.', '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
     }
