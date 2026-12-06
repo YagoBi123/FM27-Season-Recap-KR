@@ -22,6 +22,32 @@
   function offKey(d) { return Y.careerKey(d, 'htcoff'); }
   function isOff(d, t) { try { return !!t && Y.loadJson(offKey(d), '') === tacSig(t); } catch (e) { return false; } }
   function fmShape(d) { return shape(d.formation) || ''; }
+  // ht-floor-v1 (툴루즈 친선 HT: '압박 기준선 낮춰' while it already stood at 낮은 블록, the lowest): when the lab's tactic is the one in
+  // use, a 'lower it' tip checks the lab's own values; a setting already at the bottom is not asked to go lower.
+  function tiRow(t, name) {
+    var ti = t && t.ti, rows = [];
+    if (!ti) { try { var ST = Y.mods.tactic && Y.mods.tactic.STYLES; ti = ST && ST[t.st] && ST[t.st].ti; } catch (e) { ti = null; } }
+    if (ti) ['oop', 'tr', 'ip'].forEach(function (g) { (ti[g] || []).forEach(function (r) { rows.push(r); }); });
+    for (var i = 0; i < rows.length; i++) if (name.test(String(rows[i][0] || ''))) return String(rows[i][1] || '');
+    return null;
+  }
+  function floorOf(t) {
+    if (!t) return null;
+    var shp = tiRow(t, /수비 형태/), pl = tiRow(t, /압박 (시작|기준)선/), ln = tiRow(t, /^수비 라인$/);
+    if (shp == null && pl == null && ln == null) return null;
+    return { press: /낮은 블록|가장 낮|훨씬 낮/.test((shp || '') + ' ' + (pl || '')), line: /가장 낮|훨씬 낮/.test(ln || '') };
+  }
+  var LOWER = /(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/;
+  function floorFix(p, F) {
+    return String(p).split(/(?<=\.)\s+/).map(function (x) {
+      if (!LOWER.test(x)) return x;
+      if (!F) return x.replace(/\.$/, ' (FM에서 이미 가장 낮으면 그대로 둬요).');
+      if (F.press && F.line) return '수비 라인·압박 기준선은 이미 가장 낮아요. 더 내리지 말고 수비형 미드필더를 한 명 더 넣어 박스 앞을 메워요.';
+      if (F.press) return '수비 라인만 한 칸 내려서 박스 앞을 막아요 (압박 기준선은 이미 가장 낮은 낮은 블록이에요).';
+      if (F.line) return '압박 기준선만 한 칸 낮춰서 박스 앞을 막아요 (수비 라인은 이미 가장 낮아요).';
+      return x;
+    }).join(' ');
+  }
 
   function build(d, m, mineHome) {
     var u = function (k) { return st(m, mineHome, k); }, t = function (k) { return st(m, !mineHome, k); };
@@ -57,8 +83,35 @@
     // ht-one-v1: a level game reads the same rule as the 비서's half-time plan (Y.htDraw)
     if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null, sh ? { sh: sh.a, osh: sh.b, sot: on ? on.a : null, osot: on ? on.b : null } : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }
     if (!tips.length) add('ok', '전반 계획대로', '숫자상 크게 밀리는 곳이 없어요. 그대로 가도 돼요.', '-');
+    var FL = tac && !skip ? floorOf(tac) : null; tips.forEach(function (x) { x.p = floorFix(x.p, FL); if (FL && FL.press && FL.line && /수비 라인|압박/.test(x.fm || '') && /이미 가장 낮아요/.test(x.p)) x.fm = '선수 교체 · 수비형 미드필더'; });
     return { S: S, R: R, tips: tips.slice(0, 3), gf: gf, ga: ga, skip: skip, sig: tacSig(tac) };
   }
+
+  // ht-voice-v1 (ideas8 #7): half-time in one voice. 결정 3줄 = 전술 1 (this card's first tip, the same line the 비서 says as her
+  // 후반 계획) · 교체 1 (the most tired or the weakest of ours) · 팀 토크 1 (what the 🏟️ 하프타임 popup would pick). The rest folds.
+  function lastN(n) { try { return Y.lastName(Y.cleanName ? Y.cleanName(n) : n); } catch (e) { return String(n || ''); } }
+  function subLine(m, mh) {
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && !p.red; });
+    var tired = men.filter(function (p) { return p.cond != null && p.cond <= 75; }).sort(function (a, b) { return a.cond - b.cond; })[0];   // same line as the 비서's (≤75%)
+    if (tired) return '후반 중반 ' + lastN(tired.name) + ' 교체 준비 (체력 ' + tired.cond + '%)';
+    var low = men.filter(function (p) { return p.rating != null && p.rating < 6.3; }).sort(function (a, b) { return a.rating - b.rating; })[0];
+    if (low) return lastN(low.name) + ' 평점 ' + (+low.rating).toFixed(1) + ' · 같은 자리 교체 준비';
+    return '체력·평점 모두 괜찮아요 · 60분까지 지켜봐요';
+  }
+  // the team talk: the 🏟️ popup's pick when it is loaded, else the same score + xG rule it starts from (mod-halftime teamRec)
+  var TONE = { calm: '😌 침착하게', praise: '👏 칭찬', passion: '🔥 열정적으로', demand: '📢 요구하기', disappoint: '😠 실망', encourage: '🙂 격려' };
+  function talkLine(d, m, mh) {
+    try { var H = Y.mods.halftime, t = H && H.talkRec ? H.talkRec(d, m) : null; if (t) return t[1] + ' ' + t[2]; } catch (e) { }
+    var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, ux = st(m, mh, 'ExpectedGoals') || 0, tx = st(m, !mh, 'ExpectedGoals') || 0, k;
+    if (us > ts) k = ux >= tx - 0.15 ? 'praise' : 'calm'; else if (us === ts) k = ux > tx + 0.3 ? 'encourage' : ux < tx - 0.4 ? 'demand' : 'passion'; else k = ux >= tx ? 'encourage' : us - ts <= -2 ? 'disappoint' : 'passion';
+    return TONE[k] + ' (팀 전체)';
+  }
+  function planOf(d, m, mh) {
+    var id = mid(m), c = C[id]; if (!c || c.none) { try { c = build(d, m, mh); } catch (e) { c = null; } }
+    if (!c || !c.tips || !c.tips.length) return null;
+    return { tac: c.tips[0], sub: subLine(m, mh), talk: talkLine(d, m, mh) };
+  }
+  Y.htPlan = planOf;
 
   function slot(d, m, mineHome) {
     if (!m || !m.live || m.done) return '';
@@ -71,7 +124,8 @@
     var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요') + '</p>' : '';
     var rows = c.R.map(function (r) { var tot = r.a + r.b, pu = tot > 0 ? r.a / tot * 100 : 50; return '<div class="htc-r"><b class="' + (r.a > r.b ? 'up' : '') + '">' + n1(r.a, r.f) + '</b><em>' + r.n + '</em><span><i style="width:' + pu.toFixed(0) + '%"></i></span><b class="' + (r.b > r.a ? 'up' : '') + '">' + n1(r.b, r.f) + '</b></div>'; }).join('');
     return '<div class="htc"><h4>🧾 하프타임 전술 체크<small>' + (c.S ? esc(c.S[0]) + ' 기준 · ' : '') + '전반 ' + c.gf + '-' + c.ga + by + '</small></h4>' + skipP
-      + '<div class="htc-b"><div class="htc-rows">' + rows + '</div><ul class="htc-t">' + c.tips.map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul></div>'
+      + (function () { var P = { tac: c.tips[0], sub: subLine(m, mineHome), talk: talkLine(d, m, mineHome) }, li = function (k, v, cls) { return v ? '<li class="' + (cls || '') + '"><i>' + k + '</i><span>' + v + '</span></li>' : ''; }; return '<ol class="htc-dec">' + li('전술', '<b>' + esc(P.tac.h) + '</b> ' + esc(P.tac.p) + (P.tac.fm && P.tac.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(P.tac.fm) + '</small>' : ''), P.tac.c) + li('교체', esc(P.sub)) + li('팀 토크', P.talk ? esc(P.talk) + ' <small>FM 라커룸 대화에서</small>' : '') + '</ol>'; })()
+      + '<div class="htc-b"><div class="htc-rows">' + rows + '</div>' + (c.tips.length > 1 ? '<details class="htc-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary>' : '<div>') + '<ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul>' + (c.tips.length > 1 ? '</details>' : '</div>') + '</div>'
       + '<p class="htc-f">조언만 해요 · 전술은 FM에서 직접 바꿔요 · 후반 10분까지 보여요</p></div>';
   }
 
@@ -87,6 +141,8 @@
       + '.htc-t{list-style:none;margin:0;padding:0;display:grid;gap:6px}.htc-t li{border-left:3px solid #7a8699;padding:4px 8px;border-radius:4px;background:rgba(127,127,127,.08);font-size:12px;line-height:1.4}'
       + '.htc-t li b{display:block;font-size:12.5px}.htc-t li span{color:var(--muted)}.htc-t li.bad{border-color:#e5533d}.htc-t li.warn{border-color:#e0a422}.htc-t li.ok{border-color:#3bb273}'
       + '.htc-off{margin-left:8px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;font-size:11px;padding:1px 7px;cursor:pointer}.htc-off:hover{color:var(--ink)}'
+      + '.htc-dec{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px}.htc-dec li{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 9px;border-radius:7px;background:rgba(127,127,127,.1);border-left:3px solid #7a8699;font-size:12.5px;line-height:1.45}.htc-dec li.bad{border-color:#e5533d}.htc-dec li.warn{border-color:#e0a422}.htc-dec li.ok{border-color:#3bb273}.htc-dec i{font-style:normal;font-weight:800;font-size:11.5px;color:var(--muted)}.htc-dec small{color:var(--muted);font-size:11px}.htc-dec small.htc-fm{color:var(--ink)}'
+      + '.htc-more summary{cursor:pointer;font-size:12px;color:var(--muted);margin-bottom:6px}'
       + '.htc-sk{margin:-4px 0 8px;font-size:11.5px;color:var(--muted)}'
       + '.htc-f{margin:8px 0 0;font-size:11px;color:var(--muted)}.htc-fm{display:block;margin-top:3px;font-size:11px;font-weight:700;color:var(--ink);opacity:.8}'
       + '.htc{max-height:min(72vh,520px);overflow:auto;overscroll-behavior:contain}.mtc-slot.w-flow{overflow:visible}'
