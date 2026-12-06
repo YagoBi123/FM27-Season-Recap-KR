@@ -1571,6 +1571,7 @@
     var ip = (ti.ip || []).slice(), tr = ti.tr || [], oop = (ti.oop || []).slice(), out = { ip: [], oop: [] };
     var cv = function (x) { var n = x[0], v = String(x[1] || ''); v = v.split(/\s*·\s*/).filter(function (p) { return !/바이라인/.test(p); }).join(' · '); if (!v) return null;
       if (n === '템포') { for (var i = 0; i < FM_TEMPO.length; i++) if (FM_TEMPO[i][0].test(v)) { v = FM_TEMPO[i][1] + ' (' + v + ')'; break; } }
+      if (n === '빌드업' && /^직선적으로$/.test(v)) v = '압박 회피 (직선적으로)';   // FM27 card name (PC 12-06)
       var fn = fmTiName(n, v); return [fn, FM27_TI.test(fn) ? v : v + ' (FM27엔 이 이름 카드가 없어요 · 건너뛰어도 돼요)']; };
     tr.forEach(function (x) { (/뺏겼/.test(x[0]) ? oop : ip).push(x); });
     var shape = oop.filter(function (x) { return x[0] === '수비 형태'; })[0], line = oop.filter(function (x) { return x[0] === '압박 시작선'; })[0];
@@ -1598,14 +1599,17 @@
   function libSig(t, ti) { var FT = fmTiRows(ti), o = { f: t.form, m: t.mind || STYLES[t.st].mind, r: {}, ti: {} }; slotsOf(t.form).forEach(function (s) { var r = t.roles[s.id]; o.r[s.id] = [r.ip, r.oop]; }); ['ip', 'oop'].forEach(function (g) { FT[g].forEach(function (x) { o.ti[g + '|' + x[0]] = String(x[1]); }); }); return o; }
   function libDiff(t, E, ti, sg) {
     // compare without the notes in brackets ("공격적 (약한 팀…)" = "공격적"); cards FM27 doesn't have can't be in a file, so they never count
-    var me = libSig(t, ti), L = [], nm = function (r) { return r.cur ? ' ' + Y.lastName(r.cur.pl.name) : ''; }, bare = function (v) { var b = String(v == null ? '' : v).replace(/\s*\([^)]*\)/g, '').trim(); return b === '낮은 크로스' ? '보통' : b; } /* FM27 has no 낮은 크로스 card: the file holds 보통 */, none = function (v) { return /건너뛰어도/.test(String(v || '')); };
+    var me = libSig(t, ti), L = [], nm = function (r) { return r.cur ? ' ' + Y.lastName(r.cur.pl.name) : ''; }, bare = function (v) { var b = String(v == null ? '' : v).replace(/\s*\([^)]*\)/g, '').trim(); return b; }, none = function (v) { return /건너뛰어도/.test(String(v || '')); };
     if (bare(me.m) !== bare(sg.m)) L.push({ h: '혼합', t: '사고방식 → ' + bare(me.m) });
     // sg.no[slot] = a role FM27 doesn't offer in that preset slot (the file holds the nearest one): asking for it would be a dead end
     var cant = function (id, i, v) { var n = sg.no && sg.no[id]; return !!(n && n[i] === v); };
     E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[0] !== b[0] && !cant(r.s.id, 0, a[0])) L.push({ h: '공 소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[0]) }); });
     E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[1] !== b[1] && !cant(r.s.id, 1, a[1])) L.push({ h: '공 미소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[1]) }); });
     var gl = { ip: '공 소유 시', oop: '공 미소유 시' }, ks = Object.keys(me.ti).concat(Object.keys(sg.ti).filter(function (k) { return !(k in me.ti); })).sort(function (a, b) { return (a.charAt(0) === 'i' ? 0 : 1) - (b.charAt(0) === 'i' ? 0 : 1); });
-    ks.forEach(function (k) { var a = me.ti[k], b = sg.ti[k], g = k.split('|'); if (none(a) && (b == null || none(b))) return; if (a != null && !none(a) && bare(a) === bare(b)) return;
+    // the same FM card value written two ways counts as the same (PC check 1: 3 of 19 lines were already in the file)
+    var same = function (k, a, b) { if (a == null || b == null) return false; var n = k.split('|')[1], x = bare(a).replace(n.split(' ')[0] + ' ', ''), y = bare(b).replace(n.split(' ')[0] + ' ', '');
+      if (x === y || x.split(' · ')[0] === y.split(' · ')[0]) return true; return /골키퍼 배급/.test(n) && /빠르/.test(x) && /빠르/.test(y); };
+    ks.forEach(function (k) { var a = me.ti[k], b = sg.ti[k], g = k.split('|'); if (none(a) && (b == null || none(b))) return; if (a != null && !none(a) && same(k, a, b)) return;
       L.push({ h: '팀 지침 · ' + gl[g[0]], t: g[1] + ' → ' + (a == null || none(a) ? '끄기 (기본값)' : a) }); });
     return L;
   }
@@ -1617,21 +1621,23 @@
   function fmfSend() {
     var d = S.d, s = load(d), t = s.cur, E = evaluate(d, t), ti = tiOf(t, E), b = libPick(t, E, ti);
     if (!b) { S.fmf = { st: 'none', form: t.form }; redraw(); return; }
-    window.yTacFmf = function (ok, name, msg) { if (!S.fmf || S.fmf.name !== name) return; S.fmf.st = ok ? 'ok' : 'fail'; S.fmf.msg = msg || ''; redraw(); };
-    S.fmf = { st: 'send', name: b.f.name, fm: b.f.fm || '', diff: b.diff, n: E.rows.length, tn: t.name };
+    window.yTacFmf = function (ok, name, msg) { if (!S.fmf || S.fmf.name !== name) return; S.fmf.st = ok ? 'ok' : 'fail'; S.fmf.msg = msg || ''; redraw(); fmfShow(); };
+    S.fmf = { st: 'send', name: b.f.name, fm: b.f.fm || '', diff: b.diff, n: E.rows.length, tn: t.name, f0: t.form };
     var sent = Y.hostMessage && Y.hostMessage('tac:fmf:' + b.f.name + '\n' + b.f.b64);
     if (!sent) { S.fmf.st = 'fail'; S.fmf.msg = '야고비 앱 창에서만 파일을 넣을 수 있어요'; }
     redraw();
   }
-  function fmfCard() {
+  function fmfShow() { setTimeout(function () { try { var c = document.querySelector('#view-tactic .t3-fmf'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }, 30); }
+  function fmfCard(t) {
     var f = S.fmf; if (!f) return '';
+    if ((f.tn && f.tn !== t.name) || (f.form && f.form !== t.form) || (f.f0 && f.f0 !== t.form)) { S.fmf = null; return ''; }   // another tactic now: the card would be stale
     var x = '<button type="button" class="ghost sm" data-tlfmf="0">닫기</button>';
     if (f.st === 'none') return '<div class="card t3-fmf"><h3>⚡ FM 파일로 넣기 ' + x + '</h3><p class="tl-hint">' + esc(f.form) + '은 아직 준비된 파일이 없어요. <button type="button" class="tl-link" data-tlguide="1">📋 옮기는 법</button>으로 한 줄씩 맞춰 주세요.</p></div>';
     if (f.st === 'send') return '<div class="card t3-fmf"><h3>⚡ FM 파일로 넣는 중… ' + x + '</h3></div>';
     if (f.st === 'fail') return '<div class="card t3-fmf bad"><h3>⚡ 파일을 못 넣었어요 ' + x + '</h3><p class="tl-hint">' + esc(f.msg || '') + ' · 대신 <button type="button" class="tl-link" data-tlguide="1">📋 옮기는 법</button>으로 맞출 수 있어요.</p></div>';
     var h0 = '', li = f.diff.map(function (y) { var hh = y.h !== h0 ? '<li class="h">' + esc(y.h) + '</li>' : ''; h0 = y.h; return hh + '<li>' + esc(y.t) + '</li>'; }).join('');
     return '<div class="card t3-fmf"><h3>⚡ FM 전술 폴더에 넣었어요 <small>' + esc(f.name) + '</small>' + x + '</h3><ol class="t3-fmfs">'
-      + '<li><b>FM 전술 화면</b>에서 지금 쓰는 전술 이름 옆 작은 화살표 › <b>불러오기</b> › <b>' + esc(f.name) + '</b><small>빈 슬롯에선 목록이 안 보여요 · 불러오면 그 슬롯 전술이 바뀌니 아끼는 전술은 다른 슬롯에 두세요</small></li>'
+      + '<li><b>FM 전술 화면</b>에서 지금 쓰는 전술 이름 옆 작은 화살표 › <b>불러오기</b> › <b>' + esc(f.name) + '</b><small>빈 슬롯에선 목록이 안 보여요 · 불러온 슬롯이 바로 쓰는 전술이 되고 선수 배치도 FM이 다시 골라요 · 아끼는 전술은 다른 슬롯에 두세요</small></li>'
       + (f.fm ? '<li>FM27 모양: <b>' + esc(f.fm) + '</b><small>FM27은 정해진 모양 중에서만 골라요 · 그 자리에 없는 역할은 비슷한 걸로 넣었어요</small></li>' : '') + '<li>선수는 파일에 없어요. <b>빠른 선택</b>으로 선수를 채우거나 야고비 추천대로 자리를 맞추세요</li>'
       + '<li>' + (f.diff.length ? '아래 <b>' + f.diff.length + '줄</b>만 바꾸면 ‘' + esc(f.tn) + '’ 그대로예요' : '바꿀 줄 없이 ‘' + esc(f.tn) + '’ 그대로예요') + ' · FM 그 자리에 없는 역할은 건너뛰어도 돼요 · 개인 지침은 📋 옮기는 법에서</li></ol>'
       + (f.diff.length ? '<ul class="t3-fmfd">' + li + '</ul>' : '') + (f.diff.length > 15 ? '<p class="tl-hint">💡 바꿀 줄이 많아요. 파일을 불러온 다음 📋 옮기는 법에서 이 줄들만 체크하며 맞추면 돼요.</p>' : '') + '<p class="tl-hint">야고비는 파일만 넣고 FM에는 아무것도 보내지 않아요. 파일은 FM이 직접 만든 거예요.</p></div>';
@@ -1696,8 +1702,8 @@
     var cmp = ''; if (CF.cmp && S.cmp) { try { cmp = cmpCard(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.cmp', e); } }
     S.d = d;
     var pan = wOpen ? wayPanel(d, s, ti) : '';
-    var fmf = fmfCard();
-    return '<div class="tl-wrap">' + head + pan + fmf + gd + cmp
+    var fmf = fmfCard(t);
+    return '<div class="tl-wrap">' + head + fmf + pan + gd + cmp
       + '<div class="tl-main"><div class="tl-left">' + (CF.move ? pitch(t, E, ti) : pitch(t, E, ti).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + resultMeters(t, E, ti) + (E.pinNo && E.pinNo.length ? '<p class="tl-pinno">💬 비서가 말한 ' + E.pinNo.map(function (x) { var r = E.rows.filter(function (y) { return y.s.id === x.sid; })[0]; return esc(x.n) + (x.side ? '은(는) FM에서 이쪽(' + esc(r ? r.s.lab : x.sid) + ')을 안 뛰어서' : '보다 맞는 선수가 있어서') + ' ' + (r && r.cur ? esc(Y.lastName(r.cur.pl.name)) : '다른 선수') + '로 세웠어요'; }).join(' · ') + '</p>' : '') + tiCards(t, ti) + '</div><div class="tl-right">' + cmp3Html(d, s) + chatBox(d, s, E) + (S.sel ? picker(d, t, E) : '') + myCard(t, E) + chk + opp + '</div></div>'
       + '<div class="card tl-rows"><div class="tl-tabs">' + TGROUPS.map(function (g) { var bt = tabs.filter(function (x) { return g[1].indexOf(x[0]) >= 0; }); return bt.length ? '<div class="tl-tg"><small>' + g[0] + '</small>' + bt.map(function (x) { return '<button type="button" data-tltab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : ''; }).join('') + '</div>' + (tab === 'xi' ? '<p class="tl-foot">🔭 스카우팅 풀 · 🌱 아카데미 · 숫자 = 역할 적합도 (공 있을 때 60% + 없을 때 40%) · 🔥 많이 쓰는 역할 · 보이는 능력치만</p>' : '') + body + '</div></div>';
   }
@@ -1764,7 +1770,7 @@
     if (e.target.closest('[data-tlsave]')) { var c = JSON.parse(JSON.stringify(s.cur)); s.saved = s.saved.filter(function (y) { return y.name !== c.name; }); s.saved.unshift(c); s.saved = s.saved.slice(0, 3); save(d, s); Y.toast('💾', '전술을 저장했어요', c.name + ' · 최근 3개까지 남아요'); redraw(); return; }
     if (e.target.closest('[data-tlundo]')) { if (s.prev) { var t0 = s.cur; s.cur = s.prev; s.prev = t0; save(d, s); redraw(); } return; }
     if ((b = e.target.closest('[data-tlck]'))) { var ck = b.getAttribute('data-tlck'), G0 = gkGet(d, s.cur); if (ck === '__reset') G0.on = {}; else if (G0.on[ck]) delete G0.on[ck]; else G0.on[ck] = 1; Y.saveJson(gkKey(d, s.cur), G0); redraw(); return; }
-    if ((b = e.target.closest('[data-tlfmf]'))) { if (b.getAttribute('data-tlfmf') === '0') { S.fmf = null; redraw(); return; } S.fmf = { st: 'send', name: '' }; redraw(); Y.loadMod('taclib', function () { try { fmfSend(); } catch (er) { if (Y.diag) Y.diag('tactic.fmf', er); try { console.warn('tactic.fmf', er); } catch (e2) { } S.fmf = { st: 'fail', msg: '파일 목록을 못 읽었어요' }; redraw(); } }); return; }
+    if ((b = e.target.closest('[data-tlfmf]'))) { if (b.getAttribute('data-tlfmf') === '0') { S.fmf = null; redraw(); return; } S.fmf = { st: 'send', name: '' }; redraw(); fmfShow(); Y.loadMod('taclib', function () { try { fmfSend(); } catch (er) { if (Y.diag) Y.diag('tactic.fmf', er); try { console.warn('tactic.fmf', er); } catch (e2) { } S.fmf = { st: 'fail', msg: '파일 목록을 못 읽었어요' }; redraw(); } }); return; }
     if ((b = e.target.closest('[data-tlguide]'))) { S.guide = b.getAttribute('data-tlguide') !== '0'; redraw(); return; }
     if (e.target.closest('[data-tlcopy]')) { var E0 = evaluate(d, s.cur), txt = guide(s.cur, E0, tiOf(s.cur, E0)).join('\n'); var ok = function () { Y.toast('📋', '복사했어요', 'FM 옆에 메모로 띄워 두고 따라 하세요'); }, old = function () { try { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); var r = document.execCommand('copy'); ta.remove(); if (r) ok(); else Y.toast('⚠️', '복사하지 못했어요', '글을 직접 골라 복사해 주세요'); } catch (er2) { } };
       try { navigator.clipboard.writeText(txt).then(ok, old); } catch (er) { old(); } return; }
