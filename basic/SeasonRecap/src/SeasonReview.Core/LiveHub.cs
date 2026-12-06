@@ -196,6 +196,14 @@ namespace SeasonReview
         /// <summary>A read the person asked for is still waiting.</summary>
         public static bool RefreshPending => _refreshRequested;
         private static long _nextMatchDayTicks;
+        // no-club-v1: the game gave no league season for the manager's team (sacked and without a club, a national team only, a save loading)
+        private static string _noClubJson = "{\"noClub\":false}";
+        public static string NoClubJson => _noClubJson;
+        public static void NoClub(string team, DateTime? day, bool on = true)
+        {
+            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
+            _noClubJson = j;
+        }
         /// <summary>mid-day-v1 (버밍엄 1/1: the mid-season review opened on the team screen a minute before kick-off): whether the game day is our next match day.</summary>
         public static bool IsMatchDay(DateTime day) { long t = System.Threading.Interlocked.Read(ref _nextMatchDayTicks); return t > DateTime.MinValue.Ticks && new DateTime(t).Date == day.Date; }
 

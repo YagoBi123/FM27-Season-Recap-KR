@@ -78,8 +78,9 @@
   // ══ 🧾 경기 전 점검표 ══════════════════════════════════════
   function lastXI(d) {
     try {
-      var L = (Y.mcStore(d).list || []).filter(function (r) { return r && r.hs != null && (r.hMen || r.aMen); }), r = L[L.length - 1]; if (!r) return [];
-      var club = Y.cleanName ? Y.cleanName(d.club) : d.club, mh = r.mineHome != null ? r.mineHome : (Y.cleanName ? Y.cleanName(r.home) : r.home) === club;
+      var club = Y.cleanName ? Y.cleanName(d.club) : d.club, cn = function (x) { return String(Y.cleanName ? Y.cleanName(x || '') : x || '').replace(/\s+/g, ''); }, c0 = cn(d.club), same = function (x) { var a = cn(x); return !!a && !!c0 && (a === c0 || a.indexOf(c0) >= 0 || c0.indexOf(a) >= 0); };
+      var L = (Y.mcStore(d).list || []).filter(function (r) { return r && r.hs != null && (r.hMen || r.aMen) && (same(r.home) || same(r.away)); }), r = L[L.length - 1]; if (!r) return [];   /* cid-move-v1: the last XI of THIS club (a manager who moved keeps his old club's matches) */
+      var mh = r.mineHome != null ? r.mineHome : (Y.cleanName ? Y.cleanName(r.home) : r.home) === club;
       return ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return Y.cleanName ? Y.cleanName(m && m.name || '') : m && m.name; }).filter(Boolean);
     } catch (e) { return []; }
   }

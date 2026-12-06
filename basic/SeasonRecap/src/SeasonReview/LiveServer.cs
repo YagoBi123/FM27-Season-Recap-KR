@@ -401,6 +401,9 @@ namespace SeasonReview
                     LiveHub.Touch();
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
                     return;
+                case "/api/club":   // no-club-v1
+                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.NoClubJson);
+                    return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
                     return;

@@ -287,6 +287,21 @@
       try { fmOffTick(); } catch (e) { }
     }).then(function () { var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; setTimeout(function () { poll(gen); }, state.fails ? 3000 : lv && lv.live && !lv.done ? 200 : 1500); }); // asks twice as often while connected; the answer is a few bytes
   }
+  // no-club-v1 (jacob 12-06 '경질당하고 무직되면 어케되는지'): when FM gives no club season (sacked and without a club, a national team
+  // only, a save still loading) the plugin says so on /api/club; a quiet bar tells why nothing new comes and what carries over
+  var NC = { at: 0 };
+  function ncTick() {
+    if (isOverlay || document.hidden || Date.now() - NC.at < 30000) return; var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lv && lv.live && !lv.done) return; NC.at = Date.now();
+    fetch('/api/club', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { state.noClub = j && j.noClub ? j : null; ncBar(); }).catch(function () { });
+  }
+  function ncBar() {
+    var b = document.getElementById('yg-noclub'), j = state.noClub; if (!j || NC.hid) { if (b) b.remove(); return; }
+    var last = state.data && state.data.club ? cleanName(state.data.club) : '';
+    var h = '<b>🧳 지금 맡은 클럽이 없어요</b><span>FM이 클럽 시즌을 주지 않아요 (경질 뒤 무직 · 대표팀만 · 세이브 불러오는 중)' + (last ? ' · 아래는 마지막 클럽 ' + esc(last) + '의 기록이에요' : '') + ' · 새 클럽을 맡으면 그 클럽으로 바뀌고 Y코인·업적·카드·지난 기록은 그대로 이어져요</span><button type="button" class="x" aria-label="닫기">✕</button>';
+    if (!b) { b = document.createElement('div'); b.id = 'yg-noclub'; b.setAttribute('role', 'status'); b.addEventListener('click', function (e) { if (e.target.closest('.x')) { NC.hid = 1; b.remove(); } }); document.body.appendChild(b); }
+    if (b.__h !== h) { b.innerHTML = h; b.__h = h; }
+  }
+  setInterval(function () { try { ncTick(); } catch (e) { } }, 5000);
   setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('연결 확인이 멈춰서 다시 시작'); poll(pollGen); } }, 10000);
 
   function load() {
@@ -8491,6 +8506,10 @@
       e = S[raw] = { home: home || club, split: {} }; saveJson('yagobi.csplit', S); if (e.home === club) return;
     }
     var cs = careerStartYmd(d), gd = String(d.gameDate || '').slice(0, 10), days = cs && gd ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null;
+    // cid-move-v1 (jacob 12-06 '경질 → 새 팀에서 이어지는지'): a manager who moves to another club in the first 60 days of the same save is
+    // not a new game: FM's date is on or after the last match the career already holds (a new save starts back in the summer)
+    var lastRec = ''; try { ((loadJson('yagobi.matches.' + raw, {}) || {}).list || []).forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (t > lastRec) lastRec = t; }); } catch (x) { }
+    if (lastRec && gd && gd >= lastRec) { e.moves = e.moves || {}; if (!e.moves[club]) { e.moves[club] = gd; saveJson('yagobi.csplit', S); diagNote('cid-move: ' + club + ' after ' + e.home + ' (same career)'); } return; }
     if (days != null && days >= 0 && days <= 60) { e.split = e.split || {}; e.split[club] = 1; saveJson('yagobi.csplit', S); d.career = raw + '#' + club; diagNote('cid-club: new career ' + club + ' split from ' + e.home); }
   }
   function careerKey(d, what) { return 'yagobi.' + what + '.' + (d.career || d.club || ''); }

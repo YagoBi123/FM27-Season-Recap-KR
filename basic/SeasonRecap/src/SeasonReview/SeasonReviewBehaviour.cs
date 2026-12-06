@@ -1192,6 +1192,8 @@ namespace SeasonReview
             var season = SeasonDataBuilder.Text(header.Get(SeasonSpec.Division + ".SeasonName"));
             if (season == null)
             {
+                // no-club-v1 (jacob 12-06 '경질당하고 무직되면 어케되는지'): the dashboard can say why nothing new comes
+                LiveHub.NoClub(SeasonDataBuilder.Text(header.Get(SeasonSpec.Team + ".Name")), GameText.TryParseGameDate(header.Get("CurrentGameDate"), out var ncDay) ? ncDay : (DateTime?)null);
                 // For a problem report: why the dashboard keeps waiting (once a minute at most).
                 if (DateTime.UtcNow - _noSeasonNoted > TimeSpan.FromSeconds(60))
                 {
@@ -1201,6 +1203,7 @@ namespace SeasonReview
                 }
                 return;
             }
+            LiveHub.NoClub(null, null, false);   // no-club-v1
             StartFullRead(season, Job.LiveRefresh);
         }
 
