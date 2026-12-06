@@ -397,10 +397,9 @@
       xg: s.xg != null ? s.xg.toFixed(2) : '0.00', oxg: s.oxg != null ? s.oxg.toFixed(2) : '0.00', poss: s.poss != null ? Math.round(s.poss) : 50, sh: s.sh || 0, osh: s.osh || 0,
       r: x.r != null ? x.r.toFixed(1) : (s.pr != null ? s.pr.toFixed(1) : '-'), gs: x.gs || s.gs || 1, s1: s.us, us1: s.us, y0: cx.y0, yy: cx.yy, form: s.form || '-',
       mom: cx.momOf ? last(cx.momOf) : '', pa: C.pred ? C.pred[0] : 2, pb: C.pred ? C.pred[1] : 1, pp: C.predP || cx.cs, n: x.n || '', amt: x.amt || '', T: shTitle() ? shTitle().name : '감독' };
-    try { var dH = Y.data && Y.data(), mH = dH && dH.liveMatch && dH.liveMatch.match, usHome = mH ? (mH.mineHome != null ? !!mH.mineHome : mH.home === dH.club) : C.home !== false; V.RA = usHome ? '원정' : '홈'; V.RH = usHome ? '우리 홈' : '너네 홈'; } catch (e) { V.RA = '원정'; V.RH = '우리 홈'; }
+    try { var dH = Y.data && Y.data(), mH = dH && dH.liveMatch && dH.liveMatch.match, usHome = mH ? (mH.mineHome != null ? !!mH.mineHome : mH.home === dH.club) : C.home !== false; V.RA = usHome ? '원정' : '홈'; V.RH = usHome ? '우리 홈' : '너네 홈'; V.HA = usHome ? '홈' : '원정'; } catch (e) { V.RA = '원정'; V.RH = '우리 홈'; }
     try { var sq = String(V.s).split('-'); V.S = sq.length === 2 ? hsc(sq[0], sq[1]) : V.s; } catch (e) { V.S = V.s; }   // fc-homefirst-v1
-    try { } catch (e) { V.RA = '원정'; V.RH = '우리 홈'; }   // qa522h-v1
-    var out = esc(String(tpl)).replace(/\{(GZ|CH|OCH)\}/g, function (_, k) { return '\u0001' + k + '\u0001'; });
+        var out = esc(String(tpl)).replace(/\{(GZ|CH|OCH)\}/g, function (_, k) { return '\u0001' + k + '\u0001'; });
     out = out.replace(/\{(\w+)\|([가-힣]+)\}/g, function (_, k, j) { var w = V[k] != null ? String(V[k]) : '', J = JOS[j] || [j, j]; return esc(w) + (hasB(w) ? J[0] : J[1]); });
     out = out.replace(/\{(\w+)\}/g, function (_, k) { return V[k] != null && V[k] !== '' ? esc(String(V[k])) : (k === 'a' ? esc(V.g) : ''); });
     return out.replace(/\u0001(GZ|CH|OCH)\u0001/g, function (_, k) { return k === 'GZ' ? chips('가즈아', 'gz') : k === 'CH' ? chips(cx.cs, 'cl') : chips(cx.os, 'op'); });
@@ -876,7 +875,7 @@
     fitBody(body);
     if (C.tab !== 'chat') return false;
     var rows = body.querySelector('.fc-rows'), list = body.querySelector('.fc-list'), alw = body.querySelector('.fc-alw'); if (!rows || !list || !alw) return false;
-    var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.innerHTML = alertHtml(a) + gpinHtml(); }
+    var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.innerHTML = alertHtml(a) + gpinHtml(); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
     var lastEl = rows.lastElementChild, last = lastEl ? +lastEl.getAttribute('data-mid') || 0 : 0;
     var rk = String(C.id || '') + '|' + (C.startAt || ''), top = C.msgs.length ? (C.msgs[C.msgs.length - 1].id || 0) : 0;   // qa522i-v1: a new room (ids start again) repaints
     if (rows.getAttribute('data-room') !== rk || last > top) { rows.setAttribute('data-room', rk); rows.innerHTML = C.msgs.slice(-60).map(rowHtml).join(''); return true; }
@@ -1570,7 +1569,7 @@
   // team talk (it steps aside and comes back when the talk is over); after a match ended outside the app, when 야고비 is opened.
   if (!IS_OV) setInterval(function () { try {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
-    if (m && m.live && !ft) return; fcSync(d); if (Date.now() - RS_AT > 30000) { RS_AT = Date.now(); resSync(d); }   /* fc-runs-v1 */ fcFresh(); try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (stOther(L, d)) { if (el) el.remove(); return; }   // wallet-v3: never another club (st-club-v2: also when the 정산 kept no club name)'s result
+    if (m && m.live && !ft) return; fcSync(d); if (Date.now() - RS_AT > 30000) { RS_AT = Date.now(); resSync(d); }   /* fc-runs-v1 */ fcFresh(); try { if (C && C.over && !C.settled && !C.lost && C.snap && C.snap.min >= 85) { if (!C.netAt) C.netAt = Date.now(); else if (!C.netDone && Date.now() - C.netAt > 30000) { C.netDone = 1; FRESH_AT = 0; fcFresh(); if (C && !C.settled) { fcLog('settle: safety net ' + C.id + ' (lead ' + (LEAD ? 'here' : 'other') + ')'); if (C.pso && C.snap && !C.snap.pso) C.snap.pso = C.pso; econSettle(C.snap); fcSave(true); } } } } catch (e) { Y.diag('fanchat', e); }   /* settle-net-v1 (PC 12-06 스토크전: full time came and went with no 정산 in this window): 30 s after the end, a match this window saw finish and nobody settled is settled here; the other window's settle is read in first and econSettle skips a paid match */ try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (stOther(L, d)) { if (el) el.remove(); return; }   // wallet-v3: never another club (st-club-v2: also when the 정산 kept no club name)'s result
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
     if (talk) { if (el) { el.remove(); ST_WAIT = 1; } return; }
     if ((!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !el && !SH_OPEN && !document.hidden && !document.querySelector('.celebrate,.tw-ov:not(.mon-ov)')) { if (Y.pmHome && !Y.pmHome()) { L.pend = 1; return; } ST_WAIT = 0; L.wait = 0; L.pend = 0; if (Y.pmStyle && Y.pmPush && Y.pmStyle() === 'sum') setPush(L); else setShow(true); }   // pm-flow-v1: only over the first page; a pill waits elsewhere   // never on top of another pop-up (legends QA 12-03)

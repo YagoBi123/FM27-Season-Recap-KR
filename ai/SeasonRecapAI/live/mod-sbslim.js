@@ -45,7 +45,7 @@
     function row(s, name) {
       return '<tr><td class="nm">' + esc(short(name)) + '</td>' + hd.map(function (_, i) {
         var g = goals.filter(function (x) { return x.side === s && blk(x.t) === i; }).length;
-        return '<td class="' + (i === cur && !m.done ? 'now ' : '') + (i > cur && !m.done ? 'fut' : '') + '">' + (i > cur && !m.done ? '·' : i < T.from ? '–' : T[s][i]) + (g ? '<i class="gl ' + s + '"></i>'.repeat(g) : '') + '</td>';
+        return '<td class="' + (i === cur && !m.done ? 'now ' : '') + (i > cur && !m.done ? 'fut' : '') + '">' + (i > cur && !m.done ? '·' : i < T.from ? '–' : T[s][i]) + (g ? ('<i class="gl ' + s + '"></i>').repeat(g) : '')   /* ls-dot-v1: .repeat bound only to '"></i>' → 2 goals in one 15 min showed '">' (PC 12-06) */ + '</td>';
       }).join('') + '<td class="sep">' + (s === 'h' ? m.hs : m.as) + '</td><td>' + (st(m, s, 'TotalShots') == null ? '–' : st(m, s, 'TotalShots')) + '</td><td>' + (st(m, s, 'ExpectedGoals') != null ? st(m, s, 'ExpectedGoals').toFixed(2) : '–') + '</td></tr>';
     }
     return '<table class="sbs-ls"><tr><th></th>' + hd.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '<th class="sep">골</th><th>슈팅</th><th>xG</th></tr>' + row('h', m.home) + row('a', m.away) + '</table>' +

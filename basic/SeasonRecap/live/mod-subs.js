@@ -37,7 +37,22 @@
     if ((outPos === 'GK') !== (inPos === 'GK')) return -9;
     if (outPos === inPos) return 3;
     var d = Math.abs(GROUP[outPos] - GROUP[inPos]);
-    return d === 0 ? 2.4 : d === 1 ? 1.2 : d === 2 ? 0 : -2;
+    // sub-side-v1 (PC 12-06 Stoke HT: "Neumann DC → Buchanan D(L)" while D(C) Klarer sat on the bench): same line but the other side
+    // (CB ↔ LB/RB, LM ↔ CM) is a real step down, so fitness alone can no longer lift a fullback over a centre-back.
+    if (d === 0) return SIDE[outPos] === SIDE[inPos] || outPos === 'SW' || inPos === 'SW' ? 2.4 : 1.6;
+    return d === 1 ? (SIDE[outPos] && SIDE[outPos] === SIDE[inPos] ? 1.6 : 1.2) : d === 2 ? 0 : -2;
+  }
+  var SIDE = { LB: 'L', LWB: 'L', LM: 'L', LW: 'L', RB: 'R', RWB: 'R', RM: 'R', RW: 'R', CB: 'C', CDM: 'C', CM: 'C', CAM: 'C', ST: 'C' };
+  // sub-side-v1: every spot in the squad text ("D (RLC), DM") so a man who plays both CB and LB counts as a CB for a CB slot.
+  function posAll(q) {
+    var out = [], raw = String((q && (q.bestPos || q.pos)) || '');
+    raw.split(/,\s*/).forEach(function (part) {
+      var m = /^\s*(GK|SW|DM|D|WB|M|AM|ST)\s*(?:\(([RLC]+)\))?/.exec(part.replace(/\//g, ',').split(',')[0]); if (!m) return;
+      var role = m[1], sides = (m[2] || 'C').split('');
+      var map = { D: { C: 'CB', L: 'LB', R: 'RB' }, WB: { L: 'LWB', R: 'RWB', C: 'CDM' }, M: { C: 'CM', L: 'LM', R: 'RM' }, AM: { C: 'CAM', L: 'LW', R: 'RW' } };
+      if (role === 'GK' || role === 'SW' || role === 'ST') out.push(role); else if (role === 'DM') out.push('CDM'); else sides.forEach(function (sd) { var n = map[role][sd]; if (n) out.push(n); });
+    });
+    return out;
   }
 
   // ── the match as the table sees it ──
@@ -52,7 +67,7 @@
       var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0, inj: !!p._inj };
     }).slice(0, 11);
     var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) {
-      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q, 1), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0, gk: q ? !!(q.keeper || /^GK/i.test(String(q.bestPos || q.pos || ''))) : /^GK/i.test(String(p.pos || '')) ? true : null };
+      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q, 1), all: posAll(q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0, gk: q ? !!(q.keeper || /^GK/i.test(String(q.bestPos || q.pos || ''))) : /^GK/i.test(String(p.pos || '')) ? true : null };
     }).filter(function (b) { return !S.queue.some(function (x) { return x.in === b.name; }); });
     // v5.18.4: subs FM holds until the next stoppage ("교체 대기 중") stay off the bench and off the pitch list here.
     // sub-ask-v1 (PC 12-05 찰턴전: a goal came while a sent sub waited; FM asked "이 골 이후에 전술 변경을 수행?" and 아니요 dropped it
@@ -95,6 +110,7 @@
   }
   function benchScore(b, outPos, c, mode) {
     var f = fit(outPos, b.pos), g = GROUP[b.pos], og = GROUP[outPos];
+    (b.all || []).forEach(function (ps) { var f2 = fit(outPos, ps); if (f2 > f) f = f2; });   // sub-side-v1
     if (b.gk != null && outPos && (outPos === 'GK') !== b.gk) f = -9;   // sub-gk-v1 (PC 12-05: "Fry CB → O'Sullivan" GK): keepers only for keepers, whatever the position text says
     if (mode === 'goal' && c.us <= c.them && g != null && og != null && g > og) f += 1.4;
     if (mode === 'hold' && c.us > c.them && g != null && og != null && g < og) f += 1.4;

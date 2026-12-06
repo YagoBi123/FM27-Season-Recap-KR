@@ -53,6 +53,7 @@
       '.yk-ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.yk-ex button{height:30px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;padding:0 12px;cursor:pointer}.yk-ex button.p{background:rgb(var(--acc-rgb,229 72 77));border-color:transparent;color:#fff}',
       '.yk-deal{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--soft)}.yk-deal table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.yk-deal td,.yk-deal th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}.yk-deal th{color:var(--muted);font-size:11.5px}',
       '@container (max-width: 760px){.yk-av{grid-template-columns:1fr}.yk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.yk-g2{grid-template-columns:1fr}}',
+      '#yk-offer{margin-bottom:12px}.yk-offs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.yk-off{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft,transparent);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}.yk-off small{color:var(--muted);font-size:11px}.yk-off i{font-style:normal;color:var(--acc);font-weight:700;margin-left:4px}.yk-off:hover{border-color:var(--acc)}',
       '#yk-fin,#yk-exp{container-type:inline-size}#yk-exp{margin-top:14px}.yk-ex button[disabled]{opacity:.45;cursor:default}',
       // ⑥ 보기 편하게
       'html[data-theme="light"] .yk-t-r{color:#b42318;border-color:rgba(180,35,24,.4)}html[data-theme="light"] .yk-t-a{color:#8a5a00;border-color:rgba(138,90,0,.4)}html[data-theme="light"] .yk-t-b{color:#1d4ed8;border-color:rgba(29,78,216,.35)}html[data-theme="light"] .yk-t-g{color:#15803d;border-color:rgba(21,128,61,.35)}',
@@ -115,7 +116,8 @@
     if (old && old.contains(document.activeElement)) return;   // typing in the calculator: leave it alone
     var tmp = document.createElement('div'); tmp.innerHTML = h; var el = tmp.firstChild;
     if (old) old.replaceWith(el); if (el.parentNode !== v) v.insertBefore(el, v.firstChild);
-    if (!finObs && window.MutationObserver) { var q = 0; finObs = new MutationObserver(function () { if (q || live()) return; if (v.firstChild && v.firstChild.id !== 'yk-fin') { q = 1; setTimeout(function () { q = 0; finPaint(); }, 60); } }); finObs.observe(v, { childList: true }); }
+    try { offerPaint(); } catch (e) { }   // todo-v1: 들어온 제의는 계산기 바로 위
+    if (!finObs && window.MutationObserver) { var q = 0; finObs = new MutationObserver(function () { if (q || live()) return; if (v.firstChild && v.firstChild.id !== 'yk-fin' && v.firstChild.id !== 'yk-offer') { q = 1; setTimeout(function () { q = 0; finPaint(); }, 60); } }); finObs.observe(v, { childList: true }); }
   }
 
   // ── ③ 기록 내보내기 ─────────────────────────────────────────────
@@ -192,6 +194,36 @@
     } catch (e) { return ''; }
   }
 
+  // ── ⑥ FM 이 답을 기다리는 것 (todo-v1, 6.0.1) ─────────────────────
+  // idle QA U4 · U13 · U18: 이적 제의 · 선수 요청 · 재계약 신호가 FM 에서만 보여 경기 전에 막혔다. 받은 편지함이 이미 읽어 둔 목록
+  // (실험 기능 · 진행) 에서 '답장 필요' 만 골라 홈 감독 체크리스트 한 줄과 이적시장 맨 위 한 칸에 보여 준다. 새로 읽는 것 없음.
+  function asks(d) {
+    try {
+      d = d || D; var I = Y.mods.inbox, st = I && I._state && I._state.st, items = st && st.items || []; if (!items.length || !d) return [];
+      return items.filter(function (i) { return i && ((i.respond && !i.responded) || i.stop); }).map(function (i) {
+        var c = I._cat ? I._cat(i) : { k: 'etc', l: '소식' }, t = (i.title || '') + ' ' + (i.body || '');
+        return { id: String(i.id), t: String(i.title || i.task || '소식'), k: c.k, l: c.l, stop: !!i.stop, p: c.k === 'deal' || c.k === 'player' ? who(i, d) : null, fees: (t.match(FEE) || []).slice(0, 2), deal: c.k === 'deal' && /이적|임대|제안|제의|입찰|offer|bid|loan/i.test(t) };
+      });
+    } catch (e) { return []; }
+  }
+  function askGo(id) {
+    try { Y.navGo('inbox'); var I = Y.mods.inbox; if (I && I._state) { I._state.open = id; I._state.filter = 'all'; if (I._draw) I._draw(); } } catch (e) { }
+  }
+  function offerHtml(d) {
+    var L = asks(d).filter(function (a) { return a.deal && a.p; }); if (!L.length) return '';
+    return '<div class="yk-card" id="yk-offer"><div class="yk-h">📨 들어온 제의 <b>' + L.length + '</b><small>FM 받은 편지함에서 · 답장은 FM에서</small></div><div class="yk-offs">' + L.slice(0, 4).map(function (a) {
+      var g = posGroup(a.p.pos), n = (d.squad || []).filter(function (x) { return posGroup(x.pos) === g; }).length;
+      return '<button type="button" class="yk-off" data-ykask="' + esc(a.id) + '"><b>' + esc(last(a.p.name)) + '</b>' + (a.p.pos ? ' <small>' + esc(a.p.pos) + '</small>' : '') + (a.fees.length ? ' · ' + esc(a.fees[0]) : '') + ' · ' + esc(GN[g] || '같은 자리') + ' ' + n + '→' + (n - 1) + '명' + (n - 1 <= 1 ? ' <span class="yk-tag yk-t-r">구멍</span>' : '') + '<i>보기 ›</i></button>';
+    }).join('') + (L.length > 4 ? '<span class="yk-sub">+' + (L.length - 4) + '건은 받은 편지함에</span>' : '') + '</div></div>';
+  }
+  function offerPaint() {
+    var v = $('view-market'), old = $('yk-offer'); if (!v || live() || !D) { if (old) old.remove(); return; }
+    var h = offerHtml(D); if (!h) { if (old) old.remove(); return; }
+    if (old && old._h === h && old.parentNode === v) return;
+    var tmp = document.createElement('div'); tmp.innerHTML = h; var el = tmp.firstChild; el._h = h;
+    if (old) old.remove(); v.insertBefore(el, v.firstChild);
+  }
+
   // ── ⑤ Esc = 맨 위 창 닫기 ───────────────────────────────────────
   function topOverlay() {
     var all = document.querySelectorAll('body > div, body > section, body > aside'), best = null, bz = -1;
@@ -230,6 +262,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest) return;
     var b;
+    if ((b = t.closest('[data-ykask]'))) { askGo(b.getAttribute('data-ykask')); return; }
     if ((b = t.closest('[data-ykfin]'))) { ls('yagobi.kit.fin', ls('yagobi.kit.fin') === '0' ? null : '0'); finPaint(); return; }
     if ((b = t.closest('[data-ykcsv]'))) { save(b.getAttribute('data-ykcsv')); return; }
     if ((b = t.closest('[data-ykcopy]'))) { copy(b.getAttribute('data-ykcopy')); return; }
@@ -250,6 +283,6 @@
     try { expPaint(); } catch (e) { }
   }
   Y.mods = Y.mods || {};
-  Y.mods.kit = { tick: tick, dealBox: dealBox, checkExtra: checkExtra, _: { table: table, posGroup: posGroup } };
+  Y.mods.kit = { tick: tick, dealBox: dealBox, checkExtra: checkExtra, asks: asks, _: { table: table, posGroup: posGroup } };
   try { a11y(); } catch (e) { }
 })();
