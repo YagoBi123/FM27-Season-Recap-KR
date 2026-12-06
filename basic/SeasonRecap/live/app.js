@@ -8652,7 +8652,7 @@
     var final = /결승|final|Final/.test(g.comp || '') && !/준결승|semi/i.test(g.comp || '');
     var kind = g.opp === derby ? ['⚔️', '더비 매치'] : final ? ['🏆', '결승전'] : row && row.pos <= 4 && d.status && d.status.position <= 6 ? ['🔥', '상위권 맞대결'] : row && row.pos === 1 ? ['👑', '선두와의 대결'] : null;
     if (!kind) return null;
-    var days = Math.round((Date.parse(g.date) - Date.parse(d.gameDate || g.date)) / 86400000);
+    var days = Math.round((Date.parse(String(g.date).slice(0, 10)) - Date.parse(String(d.gameDate || g.date).slice(0, 10))) / 86400000);   // rv-day-v1: by day, so match day = 오늘
     return days >= 0 && days <= 7 ? { g: g, kind: kind, days: days, row: row } : null;
   }
   function predTrendSvg(d, W, H) {
@@ -8668,7 +8668,7 @@
   function openBigMatch(d) {
     var bm = bigMatchOf(d); if (!bm) return;
     var old = document.querySelector('.bm-ov'); if (old) old.remove();
-    var g = bm.g, log = []; try { log = recordMatches(d).filter(function (m) { return m.opp === g.opp; }); } catch (e) { }
+    var g = bm.g, log = []; try { log = recordMatches(d).filter(function (m) { return m.opp === g.opp && (!m.club || m.club === d.club); });   /* an-club-v1 */ } catch (e) { }
     var w = log.filter(function (m) { return m.res === 'W'; }).length, l = log.filter(function (m) { return m.res === 'L'; }).length, dr = log.length - w - l;
     var last = log[log.length - 1] || ((g.meetings || [])[0] ? g.meetings[0] : null);
     var o = null; try { o = matchOdds(strengths(d) || { map: {} }, myTeamName(d), g.opp, g.home); } catch (e) { }
@@ -8702,7 +8702,7 @@
   function bigMatchCard(d) {
     var bm = bigMatchOf(d); if (!bm) return '';
     var bid = 'bm:' + (bm.g.date || '') + ':' + (bm.g.opp || ''); if (bnxOff(d, bid)) return '';
-    var g = bm.g, log = []; try { log = recordMatches(d).filter(function (m) { return m.opp === g.opp; }); } catch (e) { }
+    var g = bm.g, log = []; try { log = recordMatches(d).filter(function (m) { return m.opp === g.opp && (!m.club || m.club === d.club); });   /* an-club-v1 */ } catch (e) { }
     var w = log.filter(function (m) { return m.res === 'W'; }).length, l = log.filter(function (m) { return m.res === 'L'; }).length, dr = log.length - w - l;
     var last = log[log.length - 1] || ((g.meetings || [])[0] ? { date: g.meetings[0].date, gf: g.meetings[0].gf, ga: g.meetings[0].ga, res: g.meetings[0].res } : null);
     var st = strengths(d) || { map: {} }, o = null; try { o = matchOdds(st, myTeamName(d), g.opp, g.home); } catch (e) { }
@@ -17628,7 +17628,11 @@
     var loose = function (t) { var k = nm(t); if (k.length < 2) return null; for (var q in res) { var z = nm(q); if (z.length >= 2 && (z === k || z.indexOf(k) === 0 || k.indexOf(z) === 0)) return res[q]; } return null; };
     var T = L.map(function (r) {
       // FM's own table either already counts the match as played (+1) or not yet (same): both start from the table before kickoff.
-      var g = (r.logo != null && RL[r.logo]) || res[r.team] || (r.mine && myG) || loose(r.team), b = B[r.team] || (r.mine && BM) || (r.logo != null && BL[r.logo]) || null; if (!g || !b || b.played == null || r.played == null || (+b.played !== +r.played - 1 && +b.played !== +r.played)) return r;
+      var g = (r.logo != null && RL[r.logo]) || res[r.team] || (r.mine && myG) || loose(r.team), b = B[r.team] || (r.mine && BM) || (r.logo != null && BL[r.logo]) || null;
+      // live-me-v1 (블랙번 프레스턴전 HT 1-0: our row stayed 20위 46점 while Charlton got +3): when the table read before kickoff is a match
+      // behind for us (FM hands a new table only after it leaves the match screens), FM's live row is the base before this match
+      if (g && b && r.mine && b.played != null && r.played != null && +r.played - +b.played >= 2) b = r;
+      if (!g || !b || b.played == null || r.played == null || (+b.played !== +r.played - 1 && +b.played !== +r.played)) return r;
       var w = g[0] > g[1], dr = g[0] === g[1], o = {}; for (var k in r) o[k] = r[k];
       o.played = +b.played + 1; o.points = (+b.points || 0) + (w ? 3 : dr ? 1 : 0); o.won = (+b.won || 0) + (w ? 1 : 0); o.drawn = (+b.drawn || 0) + (dr ? 1 : 0); o.lost = (+b.lost || 0) + (!w && !dr ? 1 : 0);
       o.gf = (+b.gf || 0) + g[0]; o.ga = (+b.ga || 0) + g[1]; o._fix = 1; return o;
