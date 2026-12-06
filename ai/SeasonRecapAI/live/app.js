@@ -11,9 +11,9 @@
   function num(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   /* hold-1206 (jacob 12-06 03:42 KST "정말 해야하는건지, 하면 좋아지는지 확인하고 패치"): ideas without a reported problem stay in the
      code but switched off for the 12-06 bundle; jacob picks from the 10-match report. localStorage 'yagobi.hold.<k>' = '0' turns one on to test. */
-  var HOLD1206 = { 'pre-sea': 1, 'u21-day': 1, 'tie-agg': 1, 'fin-card': 1, 'bid-track': 1, 'pre-prom': 1, 'offer-guide': 1, 'form-trend': 1,
-    'opp-diag': 1, 'cal-fr': 1, 'tac-note': 1, 'fix-go': 1, 'fx-news': 1, 'bus-v1': 1, 'post-ctx': 1, 'sub-crit': 1, 'one-tip': 1, 'gl-them': 1,
-    'reg-card': 1, 'reg-uefa': 1, 'my-style': 1, 'xf-deal': 1 };
+  // hold-on-v1 (jacob 12-06 21:42 KST "다 잘 다듬어서 넣어줘" on the season-end list, item B): the 21 held items are switched on;
+  // my-style stays held (its own thread brings it with 6.0.1).
+  var HOLD1206 = { 'my-style': 1 };
   function held(k) { try { var v = localStorage.getItem('yagobi.hold.' + k); if (v === '0') return false; if (v === '1') return true; } catch (e) { } return !!HOLD1206[k]; }
   function md(s) { if (!s) return ''; var p = s.split('-'); return p.length === 3 ? (+p[1]) + '.' + (+p[2]) : s; }
   // date-sync-v2: FM's own date from the 진행 watcher (mod-continue) when it is ahead of the dashboard's last read (fresh, < 2 min).
