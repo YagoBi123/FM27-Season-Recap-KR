@@ -17827,7 +17827,7 @@
   function mcSubRows(d, m, mineHome, worn, yel, tired) {
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
-    var B = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) { var q = sq[cleanName(p.name)] || {}; return { n: cleanName(p.name), c: p.cond != null ? +p.cond : q.cond, g: mcGrp(p.pos || q.bestPos || q.pos), gs: mcGrps([p.pos, q.bestPos, q.pos].join(',')) }; });
+    var B = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) { var q = sq[cleanName(p.name)] || {}; return { n: cleanName(p.name), c: p.cond != null ? +p.cond : q.cond, g: mcGrp(p.pos || q.bestPos || q.pos), gs: mcGrps([p.pos, q.bestPos, q.pos].join(',')), ps: [p.pos, q.bestPos, q.pos].join(','), ab: +q.card || 0 }; });
     // sub-near-v1 (블랙번 볼턴전 HT: Montgomery (M) said '같은 자리 후보 없음' with Forshaw (DM, M(C)) on the bench): every position a bench man
     // lists counts, and a close line (DM↔M, M↔AM, AM↔ST, D↔DM) comes next, marked as such
     var NEAR = { DM: ['M', 'D'], M: ['DM', 'A'], A: ['M', 'F'], F: ['A'], D: ['DM'], G: [] };
@@ -17845,7 +17845,11 @@
     return '<div class="mtc-subl">' + rows.slice(0, 5).map(function (r, i) {
       var rc = recs ? recOf[r.n] : null, alt = null;
       if (rc) { alt = { n: cleanName(rc.in.name), c: rc.in.cond }; used[alt.n] = 1; }
-      else if (!recs) { var byC = function (a, b) { return (b.c || 0) - (a.c || 0); }; alt = B.filter(function (b) { return !used[b.n] && r.g && (b.g === r.g || b.gs[r.g]); }).sort(byC)[0];
+      // sub-best-v1 (블랙번 버밍엄전: CB Atcheson → Ribeiro D(LC)/WB(L) while Wharton D(C), the better CB, sat there): the same side of the
+      // pitch first, then the better player (FM's ability as 야고비 already reads it for cards), then condition
+      else if (!recs) { var oq = sq[r.n] || {}, oSide = (String(r.p.pos || oq.pos || '').match(/\(([LRC]+)\)/) || [])[1] || '';
+        var sideOk = function (b) { if (!oSide) return 0; var ms = String(b.ps || '').match(/\(([LRC]+)\)/g) || []; return ms.some(function (x) { return oSide.split('').some(function (c) { return x.indexOf(c) >= 0; }); }) ? 1 : 0; };
+        var byC = function (a, b) { return sideOk(b) - sideOk(a) || (b.ab || 0) - (a.ab || 0) || (b.c || 0) - (a.c || 0); }; alt = B.filter(function (b) { return !used[b.n] && r.g && (b.g === r.g || b.gs[r.g]); }).sort(byC)[0];
         if (!alt && r.g) { alt = B.filter(function (b) { return !used[b.n] && (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (alt) alt = { n: alt.n, c: alt.c, near: 1 }; }
         if (alt) used[alt.n] = 1; }
       var hot = recs ? !!rc : r.rank <= 1, tag = hot ? '추천' : !recs && r.rank <= 2 ? '고려' : '지켜보기';
