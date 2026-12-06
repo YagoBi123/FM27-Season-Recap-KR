@@ -333,12 +333,15 @@ namespace YagobiManager.UI
             int tw = (ContentW - 14) / 2;
             Btn basic = null, ai = null, recap = null;
             CheckBox desk = null;
+            Label optLabel = null;
             Action pick = () =>
             {
                 basic.Selected = Chosen == Edition.Basic; ai.Selected = Chosen == Edition.Ai; recap.Selected = Chosen == Edition.Recap;
                 basic.Invalidate(); ai.Invalidate(); recap.Invalidate();
                 // recap-v1: 결산만 has no program, so no desktop icon to make
-                if (desk != null) desk.Enabled = Chosen != Edition.Recap;
+                // (hidden rather than greyed out: a disabled box read as broken in the look check)
+                if (desk != null) desk.Visible = Chosen != Edition.Recap;
+                if (optLabel != null) optLabel.Visible = Chosen != Edition.Recap || State.LoaderTooOld;
             };
             basic = B(_main, "기본판  ·  추천", BtnKind.Tile, Pad, 100, tw, 150, () => { Chosen = Edition.Basic; pick(); });
             basic.Sub = "AI 없이 바로 써요.\n\n• 실시간 대시보드 · 경기 중 화면\n• 시즌 결산 17페이지 · 카드 · 업적\n• 스카우팅 · 유소년 · 기록실\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Basic));
@@ -349,7 +352,7 @@ namespace YagobiManager.UI
             recap.Sub = "야고비 프로그램 없이 FM27 안에서 시즌 결산만 봐요. 시즌 끝과 시즌 중간에 저절로 뜨고, 언제든 Ctrl+F6.\n경기 중에는 아무것도 읽지 않아요 · 나중에 「판 바꾸기」로 야고비 전부를 켜도 기록은 이어져요   v"
                 + Releases.Show(Payload.EditionVersion(Edition.Recap));
             int y = 352;
-            L(_main, "설치 옵션", Pad, y, 200, Theme.F(9f, true), Theme.Text2);
+            optLabel = L(_main, "설치 옵션", Pad, y, 200, Theme.F(9f, true), Theme.Text2);
             y += 26;
             desk = Check(_main, "바탕화면에 Yagobi 바로가기 만들기", DesktopShortcut, Pad, y, ContentW, v => DesktopShortcut = v);
             pick();
@@ -502,9 +505,9 @@ namespace YagobiManager.UI
             var todo = recapDone ? new[]
             {
                 // recap-v1: 결산만 has no program window; everything happens inside FM27
-                new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "시즌 결산 모드가 게임과 함께 켜져요. 처음 한 번 오른쪽 아래에 안내가 떠요." },
+                new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "시즌 결산 모드가 게임과 함께 켜져요. 야고비 창은 따로 없어요." },
                 new[] { "2", "게임 안에서 Ctrl+F6", "지금까지의 시즌 결산이 열려요. 언제든 볼 수 있어요." },
-                new[] { "3", "시즌 끝과 시즌 중간에는 저절로 떠요", "결산 창 위쪽 「⚙ 설정」에서 끄거나 글자 크기 · 색을 바꿀 수 있어요." },
+                new[] { "3", "시즌 끝과 시즌 중간에는 저절로 떠요", "결산 창 위쪽 「⚙ 설정」에서 자동으로 뜨기 · 자동 업데이트를 켜고 끌 수 있어요." },
             } : new[]
             {
                 new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "모드가 게임과 함께 켜져요." },
@@ -525,7 +528,9 @@ namespace YagobiManager.UI
             L(where, "모드    " + Path.Combine(State.GameDir ?? "", "BepInEx", "plugins", Editions.PluginFolder(Chosen)), 16, 54, ContentW - 32, Theme.Mono(8.5f), Theme.Text2);
             var more = C(_main, Pad, 376, ContentW, 92, Theme.Soft(Theme.Info, 22), Theme.Soft(Theme.Info, 70));
             L(more, "업데이트 · 복구 · 판 바꾸기 · 제거", 16, 12, 400, Theme.F(9f, true), Theme.Info);
-            L(more, "시작 메뉴의 「야고비 설치·관리」를 열면 돼요. 새 버전이 나오면 버튼 하나로 업데이트하고, 문제가 생기면 예전 버전으로 되돌릴 수 있어요.", 16, 36, ContentW - 32, Theme.F(9f), Theme.Text2, true);
+            L(more, recapDone
+                ? "새 버전은 게임 안에서 알아서 받아 두고 FM27을 끄면 바뀌어요. 되돌리기 · 야고비 전부로 바꾸기 · 제거는 시작 메뉴의 「야고비 설치·관리」에서 해요."
+                : "시작 메뉴의 「야고비 설치·관리」를 열면 돼요. 새 버전이 나오면 버튼 하나로 업데이트하고, 문제가 생기면 예전 버전으로 되돌릴 수 있어요.", 16, 36, ContentW - 32, Theme.F(9f), Theme.Text2, true);
             if (Chosen == Edition.Ai)
                 B(_main, "AI 연결 도우미 열기", BtnKind.Secondary, Pad, H - 66, 170, 38, () =>
                 {
