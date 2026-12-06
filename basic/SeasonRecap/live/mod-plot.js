@@ -22,7 +22,7 @@
   function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
   function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
   function mlog(d) { try { return (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && m.res && (!m.club || m.club === d.club) && !isFriendly(m.comp); }); } catch (e) { return []; } }
-  function mcl(d) { try { return (Y.mcStore(d).list || []).filter(function (r) { return r && r.date && r.hs != null && !isFriendly(r.comp); }); } catch (e) { return []; } }
+  function mcl(d) { try { var J = d.clubJoined || ''; return (Y.mcStore(d).list || []).filter(function (r) { return r && r.date && r.hs != null && !isFriendly(r.comp) && !(J && String(r.date).slice(0, 10) < J); }); } catch (e) { return []; } }   // club-join-v1: the old club's games are not this club's story
   function lgs(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   function live(d) { try { if (Y.matchOn && Y.matchOn()) return true; } catch (e) { } var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done); }
   function key(d, k) { return Y.careerKey(d, k || 'plot'); }
@@ -129,9 +129,19 @@
     return out.sort(function (a, b) { return b.w - a.w; });
   }
   // the 3 lines for this game, keeping a story off when it was in both of the last two games
+  // plot-inj-v1 (블랙번 볼턴전: '다음 화 · Jørgensen 한 시즌 최다골까지 1골' while he was out 12~14 days): a story that hangs on a man who is
+  // injured or banned waits ('복귀 후'), and does not take one of the three places
+  function outMan(d, n) {
+    if (!n) return ''; n = cn(n); var o = '';
+    (d.injuries || []).forEach(function (x) { if (x && cn(x.player || x.name || '') === n) o = '부상'; });
+    if (!o) (d.squad || []).forEach(function (p) { if (p && cn(p.name) === n && (p.injured || p.suspended)) o = p.injured ? '부상' : '출장 정지'; });
+    return o;
+  }
   function pick(d, g) {
     var S = store(d), all = gather(d, g), gk = gKey(g), H = S.hist.filter(function (h) { return h.g !== gk; }).slice(-2), main = [], rest = [];
+    all = all.filter(function (s) { var w = outMan(d, s.meta && (s.meta.n || s.meta.by)); if (w) { s.sub = (s.sub ? s.sub + ' · ' : '') + w + ' 중 · 복귀 후'; rest.push(s); return false; } return true; });
     all.forEach(function (s) { var twice = H.length === 2 && H.every(function (h) { return (h.k || []).indexOf(s.key) >= 0; }); if (twice || main.length >= 3) rest.push(s); else main.push(s); });
+    rest.sort(function (a, b) { return /복귀 후$/.test(a.sub || '') - /복귀 후$/.test(b.sub || ''); });
     return { main: main, rest: rest.slice(0, 2), all: all };
   }
   // the headline the newspaper and 비서 use (same story, different voice)
@@ -168,12 +178,12 @@
         return s.meta.bad ? (R === 'W' ? ['ok', '끊었다', s.meta.t + ' 악몽 끝', sc] : ['no', '이어짐', s.meta.t + ' ' + (s.meta.n + 1) + '년째', sc]) : (R === 'W' || (R === 'D' && /무패/.test(s.title)) ? ['ok', '지켰다', s.meta.t + ' ' + (s.meta.n + 1) + '년째', sc] : ['no', '끊김', s.meta.t + ' 전통이 멈췄다', sc]);
       case 'ch':
         try { var c = (tale()._.chases(d) || []).filter(function (x) { return x.id === s.meta.id; })[0]; if (c && c.now > s.meta.now) { var gap = c.rec - c.now; return gap < 0 ? ['ok', '경신', s.title.split(',')[0] + ' 새 기록', c.now + c.u] : gap === 0 ? ['ok', '타이', '기록과 나란히', c.now + c.u] : ['nx', '다음 화', gap + c.u + ' 남음', c.now + c.u]; } } catch (e) { }
-        return ['nx', '다음 화', '기록은 다음 경기로', '그대로 ' + s.meta.now + s.meta.u];
+        var ow = outMan(d, s.meta.by); return ['nx', '다음 화', ow ? '기록은 ' + ow + ' 복귀 후로' : '기록은 다음 경기로', '그대로 ' + s.meta.now + s.meta.u];
       case 'arc': case 'deb': case 'mile': case 'mileg':
         var p = played(); if (p === null) return ['nx', '다음 화', n + ' 이야기는 다음 경기로', ''];
         if (!p) return ['no', '결장', n + ', 오늘은 못 나왔다', ''];
         var rt = +p.rating > 0 ? ' · 평점 ' + (+p.rating).toFixed(1) : '', ga = (+p.goals || 0) ? ' · ' + p.goals + '골' : '';
-        if (s.kind === 'mileg') return (+p.goals || 0) > 0 ? ['ok', '달성', n + ' ' + s.meta.g + '호골', sc] : ['nx', '다음 화', s.meta.g + '호골은 다음 경기로', ''];
+        if (s.kind === 'mileg') return (+p.goals || 0) > 0 ? ['ok', '달성', n + ' ' + s.meta.g + '호골', sc] : ['nx', '다음 화', s.meta.g + '호골은 ' + (outMan(d, n) ? outMan(d, n) + ' 복귀 후로' : '다음 경기로'), ''];
         return [s.kind === 'arc' ? 'nx' : 'ok', s.kind === 'arc' ? '다음 화' : '달성', s.kind === 'mile' ? n + ' ' + s.meta.a + '번째 경기' : s.kind === 'deb' ? n + ' 데뷔' : n + '의 다음 장', (rt + ga).replace(/^ · /, '')];
       default:
         var m = me(d); if (!m || s.meta.pos == null) return ['nx', '다음 화', '순위 싸움은 계속', sc];
@@ -182,10 +192,18 @@
   }
   function tick(d) {
     if (!d || !d.club || live(d)) return; var S = store(d), L = mlog(d), last = L[L.length - 1], ch = false;
+    // plot-ft-v1 (블랙번 울브스·찰턴: after full time the '지난 경기 결말' stayed on the game before until FM moved the day on): FM's finished
+    // live match stands in for the result FM has not listed yet
+    try { if (S.cur && !(last && gKey(last) === S.cur.g)) { var lm = d.liveMatch && d.liveMatch.match, cg = S.cur.g.split('|');
+      if (lm && (lm.done || /^FullTime$/i.test(String(lm.period || ''))) && String(lm.date || d.gameDate || '').slice(0, 10) === cg[0]) {
+        var sm = function (a, b) { a = String(a || '').replace(/\s+/g, ''); b = String(b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
+        var mh = sm(lm.home, d.club), opp = mh ? lm.away : lm.home, gf = +(mh ? lm.hs : lm['as']) || 0, ga = +(mh ? lm['as'] : lm.hs) || 0;
+        if ((mh || sm(lm.away, d.club)) && sm(opp, cg[1])) last = { date: cg[0], opp: cg[1], home: mh, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D' };
+      } } } catch (e) { }
     // the game the stories were for has been played: write the endings once
     if (S.cur && last && S.cur.g === gKey(last) && (!S.last || S.last.g !== S.cur.g)) {
       var E = S.cur.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, last) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; });
-      S.last = { g: S.cur.g, opp: last.opp, home: !!last.home, gf: last.gf, ga: last.ga, res: last.res, date: last.date, e: E };
+      S.last = { club: d.club, g: S.cur.g, opp: last.opp, home: !!last.home, gf: last.gf, ga: last.ga, res: last.res, date: last.date, e: E };
       S.hist.push({ g: S.cur.g, k: S.cur.st.map(function (s) { return s.key; }) }); if (S.hist.length > 6) S.hist = S.hist.slice(-6);
       var top = E[0]; if (top && top.c === 'ok') note('🎬', '줄거리 결말 · ' + top.t, last.opp + ' ' + last.gf + '-' + last.ga, 'game');
       S.cur = null; ch = true;
@@ -200,11 +218,12 @@
     if (ch) save(d);
   }
   var LASTT = '';
-  function safeTick(d) { var k = [d.club, d.season, d.gameDate, (d.recent || [])[0] && (d.recent[0].date + d.recent[0].gf + d.recent[0].ga), (d.next || [])[0] && d.next[0].date].join('|'); if (k === LASTT) return; LASTT = k; try { tick(d); } catch (e) { } }
+  function safeTick(d) { var k = [d.club, d.season, d.gameDate, (d.recent || [])[0] && (d.recent[0].date + d.recent[0].gf + d.recent[0].ga), (d.next || [])[0] && d.next[0].date, d.liveMatch && d.liveMatch.match && d.liveMatch.match.done ? 'ft' : ''].join('|'); if (k === LASTT) return; LASTT = k; try { tick(d); } catch (e) { } }
 
   function meter(w, top) { var p = Math.max(8, Math.min(100, Math.round(w / Math.max(1, top) * 100))); return '<div><div class="stx-pw"><i style="width:' + p + '%"></i></div><div class="stx-pwl">' + (top === w ? '중요도 ' : '') + Math.round(w) + '</div></div>'; }
   function endHtml(d) {
     var S = store(d), X = S.last; if (!X || !X.e || !X.e.length) return '';
+    if (X.club ? X.club !== d.club : d.clubJoined && String(X.date || '').slice(0, 10) <= d.clubJoined) return '';   // club-join-v1 (버밍엄 → 블랙번): an ending from the old club is not shown at the new one
     var age = (Date.parse(String(d.gameDate || '').slice(0, 10)) - Date.parse(String(X.date).slice(0, 10))) / 864e5; if (age > 21) return '';
     return '<div class="stx-end"><p class="stx-sub">지난 경기 결말 · ' + esc(X.opp) + (X.home ? ' (홈) ' : ' (원정) ') + X.gf + '-' + X.ga + '</p>'
       + X.e.map(function (e) { return '<div class="stx-e"><span class="pl-' + e.c + '">' + esc(e.l) + '</span><div><b>' + esc(e.t) + '</b>' + (e.s ? '<small>' + esc(e.s) + '</small>' : '') + '</div></div>'; }).join('') + '</div>';
@@ -235,6 +254,7 @@
   function bossData(d) {
     var M = mcl(d).filter(function (r) { return !d.season || !r.season || r.season === d.season; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var SL = sentLog(d), subs = [], ht = { up: 0, down: 0, n: 0 }, fch = { w: 0, d: 0, l: 0, list: [] }, prevF = '', rows = [];
+    var TD = []; try { TD = Y.loadJson(key(d, 'tipdone'), []) || []; } catch (e) { TD = []; }   // tip-log-v1: advice the user marked '✓ 했어요' in the match
     M.forEach(function (r) {
       var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0, opp = mh ? r.away : r.home, res = us > th ? 'W' : us < th ? 'L' : 'D';
       var men = (mh ? r.hMen : r.aMen) || [], G = (r.ev || []).filter(function (e) { return e && e.k === 'goal'; });
@@ -255,6 +275,7 @@
         subs.push(o);
         rows.push({ date: r.date, opp: opp, min: on + "'", what: o.out ? ln(o.out) + ' → ' + ln(o.who) : ln(o.who) + ' 투입', ys: o.ys, rec: o.rec, c: ga ? 'ok' : hit ? 'ok' : o.rt > 0 && o.rt < 6.5 ? 'no' : 'mid', outTxt: ga ? (o.g ? o.g + '골' : '') + (o.g && o.a ? ' ' : '') + (o.a ? o.a + '도움' : '') : o.rt ? '평점 ' + o.rt.toFixed(1) : '기록 없음' });
       });
+      TD.filter(function (q) { return q && q.date === String(r.date).slice(0, 10); }).forEach(function (q) { rows.push({ date: r.date, opp: opp, min: q.min || 'HT', what: '✓ ' + q.t, c: 'mid', outTxt: '비서 조언 했어요' }); });
       // formation changed since the game before
       var f = formOf(r); if (f && prevF && f !== prevF) { fch[res === 'W' ? 'w' : res === 'D' ? 'd' : 'l']++; rows.push({ date: r.date, opp: opp, min: '경기 전', what: prevF + ' → ' + f, c: res === 'W' ? 'ok' : res === 'L' ? 'no' : 'mid', outTxt: us + '-' + th + ' ' + (res === 'W' ? '승' : res === 'D' ? '무' : '패') }); }
       if (f) prevF = f;

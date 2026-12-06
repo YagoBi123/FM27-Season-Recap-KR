@@ -320,7 +320,7 @@
     var cn = Y.cleanName || function (x) { return x; }, ln = Y.lastName || function (x) { return x; };
     return '<div class="yq-gc ' + (g.res || '') + '" style="--cc:' + compCol(g.comp) + '"><div class="yq-gct"><i class="yq-cc">' + esc(compShort(g.comp)) + '</i><small>' + md(g.date) + ' · ' + (g.home ? '홈' : '원정') + '</small></div>'
       + '<div class="yq-gcm">' + logoImg(g.logo, 'yq-gl') + '<b title="' + esc(g.opp) + '">' + esc(g.opp) + '</b></div>'
-      + '<div class="yq-gcs"><strong>' + (g.gf != null ? g.gf + '<i>–</i>' + g.ga : '–') + '</strong><em>' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : g.res === 'D' ? '무' : '') + '</em></div>'
+      + '<div class="yq-gcs"><strong>' + (g.gf != null ? g.gf + '<i>–</i>' + g.ga : '–') + '</strong><em>' + (Y.resKo ? Y.resKo(g) : '') + '</em></div>'
       + (po ? '<div class="yq-gcp">' + (Y.faceHtml ? Y.faceHtml(pm && pm.id, po, 'face xs', 'me') : '') + '<span><small>경기 MVP</small><b>' + esc(ln(cn(po))) + '</b></span>' + (r.potmRating ? '<u>' + (+r.potmRating).toFixed(1) + '</u>' : '') + '</div>' : '<div class="yq-gcp none"><small>MVP 기록 없음</small></div>') + '</div>';
   }
   // ready-made 할 일 ideas from what Yagobi already knows (click = add to 감독 메모)
@@ -556,5 +556,5 @@
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }
   Y.qol = { _ss: function () { return SS; }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
-  Y.mods.qol = { tick: tick };
+  Y.mods.qol = { tick: tick, resumeDrop: function () { Q.resume = null; try { topPaint(true); } catch (e) { } } };   // rb-hi-v1
 })();
