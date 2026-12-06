@@ -65,7 +65,7 @@
     return '<div class="wr-of"><h4 class="wr-h">📨 들어온 제안 <small>' + L.length + '건 · FM이 답을 기다려요 · 답은 FM에서</small></h4><div class="wr-ofl">' + L.slice(-4).reverse().map(function (o) {
       return '<div class="wr-ofr"><div><b>' + esc(o.team || '다른 구단') + '</b> <span>→ ' + esc(ln(o.p)) + ' ' + (o.loan ? '임대' : '이적') + (o.amt ? ' · <strong>' + esc(o.amt) + '</strong>' : '') + (o.val ? ' <i>(가치 ' + esc(o.val) + ')</i>' : '') + '</span>'
         + '<small>' + esc([o.dl ? '⏰ ' + o.dl : '', o.rec ? 'FM 추천: ' + o.rec : ''].filter(Boolean).join(' · ')) + '</small></div><button type="button" data-wrof="fm">FM에서 답하기</button><button type="button" data-wrof="ib">편지 보기</button></div>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div>' + ((Y.held && Y.held('offer-guide')) ? '' : '<p class="wr-note">답하는 법: FM 받은 편지함에서 그 편지를 열고 수락 · 거절 · 조건 수정 중 하나를 골라요.' + (L.some(function (o) { return o.loan; }) ? ' 임대 제의는 주급 부담 %와 의무 이적 조건(경기 수 · 금액)을 먼저 보세요.' : '') + '</p>') + '</div>';
   }
   document.addEventListener('click', function (e) { var o = e.target.closest && e.target.closest('[data-wrof]'); if (!o) return; try { if (o.getAttribute('data-wrof') === 'fm') { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } else Y.go('inbox'); } catch (er) { } });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-wrp]'); if (b) { try { Y.scOpen(b.getAttribute('data-wrp')); } catch (er) { } } });
