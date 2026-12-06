@@ -161,6 +161,14 @@
     if (above && w !== cur && above.team && !above.mine) { var gap = (above.points || 0) - ((my.points || 0) + 3); if (gap >= 0 && gap <= 3) txt = '이기면 ' + w + '위 ' + esc(above.team) + '와 ' + gap + '점 차'; }
     return { txt: txt, sub: '지면 ' + l + '위까지' + (zoneName(zoneOf(d, l)) === '강등권' ? ' · 강등권' : '') };
   }
+  // kickoff-one-v1 (jacob 12-05 17:29 KST '같이 보면 좋은 건 한 번에'): 킥오프 전 한 장 = this programme + today's big-match banner + today's paper
+  function kickExtra(d, g) {
+    var bm = null; try { bm = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { } if (bm && bm.days !== 0) bm = null;
+    var P = Y.mods && Y.mods.paper, tag = ''; try { if (P && P.editionOf && P.EDITIONS) tag = (P.EDITIONS[P.editionOf(d, g)] || {}).tag || ''; } catch (e) { }
+    if (!bm && !P) return '';
+    return '<div class="mp-x">' + (bm ? '<span class="mp-big">' + bm.kind[0] + ' <b>' + esc(bm.kind[1]) + '</b> 특집</span><button type="button" class="ghost sm" data-mpbig="1">특집 보기</button>' : '')
+      + (P ? '<span class="mp-np">📰 ' + esc(tag || '오늘 신문') + '</span><button type="button" class="ghost sm" data-mppaper="1">신문 펼치기</button>' : '') + '</div>';
+  }
   function progHtml(d, g) {
     var my = me(d), op = row(d, g.opp), st = d.status || {}, R = d.records || {}, H = g.home, mt = g.meetings || [];
     var w = mt.filter(function (x) { return x.res === 'W'; }).length, dr = mt.filter(function (x) { return x.res === 'D'; }).length, l = mt.filter(function (x) { return x.res === 'L'; }).length;
@@ -189,6 +197,7 @@
     var who = [[tg, '⚽ 득점', tg && tg.goals + '골'], [ta, '🅰️ 도움', ta && ta.assists + '도움'], [tr, '⭐ 평점', tr && num(tr.rating, 2)]].filter(function (x) { return x[0] && x[2] && !/^0/.test(String(x[2])); });
     return '<div class="mp-ov" id="md-prog" role="dialog" aria-label="매치데이 프로그램"><div class="mp">'
       + '<div class="mp-hd">' + side(true) + '<div class="mp-mid"><small>MATCHDAY' + (md && isLeague(d, g.comp, g) ? ' ' + md : '') + ' · ' + esc(g.comp || '') + '</small><b>' + esc(String(g.date || '').slice(5).replace('-', '.')) + '</b><em>' + (H ? '홈' : '원정') + ' 경기' + (d.crowd && H && d.crowd.average ? ' · 평균 관중 ' + num(d.crowd.average) : '') + '</em></div>' + side(false) + '</div>'
+      + kickExtra(d, g)
       + '<div class="mp-cards">' + cards.map(function (c) { return '<div class="' + c[3] + '"><small>' + c[0] + '</small><b>' + c[1] + '</b>' + (c[2] ? '<em>' + c[2] + '</em>' : '') + '</div>'; }).join('') + '</div>'
       + '<div class="mp-body"><section><h4><span>' + esc(d.club || '우리') + '</span><small>이번 시즌 리그</small><span class="op">' + esc(g.opp) + '</span></h4>' + (bars || '<p class="mp-no">상대 리그 기록이 없어요 (다른 리그 팀)</p>')
       + (mt.length ? '<h5>맞대결 최근 ' + Math.min(5, mt.length) + '번</h5><div class="mp-h2h">' + mt.slice(0, 5).map(function (x) { return '<i class="f' + String(x.res || '').toLowerCase() + '">' + (x.home ? '홈 ' : '원정 ') + x.gf + '–' + x.ga + '</i>'; }).join('') + '</div>' : '') + '</section>'
@@ -203,7 +212,7 @@
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();
     var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10);
-    el.addEventListener('click', function (e) { if (e.target.closest('[data-mpok]')) { progClose(); try { Y.go('game'); } catch (er) { } } else if (e.target === el) progClose(); });   // mp-go-v1: '경기로' goes to 경기 중
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-mpbig]')) { progClose(); try { Y.openBigMatch(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mppaper]')) { progClose(); try { Y.mods.paper.open(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mpok]')) { progClose(); try { Y.go('game'); } catch (er) { } } else if (e.target === el) progClose(); });   // mp-go-v1: '경기로' goes to 경기 중
     document.addEventListener('keydown', progKey, true); return true;
   };
   // once per match, on match day before kick-off, when nothing else is up. The big-match card already covers big matches.
@@ -226,12 +235,13 @@
     if (played) { lsSet(key, 'ko'); return; }
     if (navigator.webdriver && !/[?&]md=1/.test(location.search)) return;
     var big = null; try { big = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { }
-    if (big && Y.popOn && Y.popOn('bigmatch')) { lsSet(key, 'big'); return; }
+    if (big && big.days > 0) big = null;   // kickoff-one-v1: a big match TODAY rides on the programme as a banner (the 특집 card itself came D-n)
     if (Y.pledge && Y.pledge.pending && Y.pledge.pending(d)) return;   // 개막전: the pledge press conference comes first (mod-pledge)
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) return;   // try again next tick
+    if ((Y.popBusy && Y.popBusy()) || document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) return;   // try again next tick · pop-gate-v1
     lsSet(key, '1');
     var on = Y.popOn ? Y.popOn('program') : true;
     if (!on || tempoFast()) { var sk = stake(d, g), n = records(d, g).length; try { Y.toast('📜', '오늘 경기 · vs ' + g.opp + (sk ? ' · ' + sk.txt : ''), n ? '🎯 걸린 기록 ' + n + '개' : '', false); } catch (e) { } return; }
+    if (big) try { localStorage.setItem('yagobi.bm.' + (d.club || '') + '|' + big.g.date + '|' + big.g.opp, '1'); } catch (e) { }
     M.program(d);
   };
   setInterval(function () { try { M.tick(dat()); } catch (e) { } }, 4000);
@@ -257,6 +267,7 @@
     + '.mp-f{display:flex;gap:3px;flex-direction:row!important;margin-left:auto}.mp-t.op .mp-f{margin-left:0;margin-right:auto}'
     + '.mp-f i,.mp-h2h i,.mp-calls i{font-style:normal;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 5px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#fff}.fw{background:#22a55a}.fd{background:#5b6472}.fl{background:#d9443a}'
     + '.mp-mid{text-align:center;display:flex;flex-direction:column;gap:2px}.mp-mid small{letter-spacing:3px;font-size:11px;color:#9aa5b4;font-weight:700}.mp-mid b{font-size:30px;font-weight:900}.mp-mid em{font-style:normal;color:#9aa5b4;font-size:12px}'
+    + '.mp-x{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#151a23;border:1px solid rgba(255,255,255,.07);font-size:13px;color:#cfd6e0}.mp-x .mp-big{color:#f5d36a}.mp-x .mp-big b{font-weight:800}.mp-x .mp-big+button{margin-right:auto}.mp-x .mp-np{color:#cfd6e0}'
     + '.mp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.mp-cards>div{padding:10px 14px;border-radius:10px;background:#151a23;border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px;min-width:0}'
     + '.mp-cards small{color:#9aa5b4;font-size:11px}.mp-cards b{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp-cards em{font-style:normal;color:#8b95a3;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp-cards .gold{border-color:rgba(245,185,58,.55);background:linear-gradient(180deg,rgba(245,185,58,.12),#151a23)}.mp-cards .gold small{color:#f5d36a}'
     + '.mp-body{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}.mp-body section{padding:12px 14px;border-radius:12px;background:#131820;border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:7px;min-width:0}'
