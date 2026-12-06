@@ -7919,7 +7919,9 @@
       var M = loadJson(xferDlKey(d), {}), ch = false, add = function (iso, n) { var t = new Date(Date.parse(iso) + n * 864e5); return t.toISOString().slice(0, 10); };
       j.items.forEach(function (it) {
         var t = String(it && it.title || ''), b = String(it && it.body || ''); if (!/이적\s*마감|transfer deadline/i.test(t + ' ' + b.slice(0, 120))) return;
-        var to = /오늘/.test(t) ? g : /내일/.test(t) ? add(g, 1) : null, m = !to && /(\d{1,2})월\s*(\d{1,2})일[^.]{0,12}(마감|까지)/.exec(b);
+        // xfer-dl-v2 (버밍엄 2/6 저녁: D-DAY banner 5 days after FM's 2/1 close): '오늘까지' is the mail's own day, not the day the inbox was read
+        var md = g; try { var ma = window.YG && YG.sched && YG.sched.amAgo ? YG.sched.amAgo(it, g) : null; if (ma && ma <= g) md = ma; } catch (e) { }
+        var to = /오늘/.test(t) ? md : /내일/.test(t) ? add(md, 1) : null, m = !to && /(\d{1,2})월\s*(\d{1,2})일[^.]{0,12}(마감|까지)/.exec(b);
         if (!to && m) to = g.slice(0, 4) + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
         var r = /(\d{1,2})월\s*(\d{1,2})일에?\s*다시\s*열/.exec(b), nx = null;
         if (r) { nx = g.slice(0, 4) + '-' + ('0' + r[1]).slice(-2) + '-' + ('0' + r[2]).slice(-2); if (nx < g) nx = (+g.slice(0, 4) + 1) + nx.slice(4); }
