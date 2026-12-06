@@ -242,9 +242,13 @@
       // half-time → full-time: points the second half changed
       if (G.length || us + th === 0) { var h = scoreAt(45), hp = h[0] > h[1] ? 3 : h[0] === h[1] ? 1 : 0, fp = res === 'W' ? 3 : res === 'D' ? 1 : 0; ht.n++; if (fp > hp) ht.up += fp - hp; else if (fp < hp) ht.down += hp - fp; if (fp !== hp) rows.push({ date: r.date, opp: opp, min: 'HT', what: '하프타임 ' + h[0] + '-' + h[1] + ' → ' + us + '-' + th, c: fp > hp ? 'ok' : 'no', out: (fp > hp ? '+' : '−') + Math.abs(fp - hp) + '점' }); }
       // substitutions: who came on, when, and what they did
+      // boss-on-v1 (PC 12-06 Stoke: '0번 교체' all season): a saved record has no on/off minutes; FM's MatchTime on the men past
+      // the first eleven is when they came on. The same pairing as the live table (mcMarkMt) on a copy, so the record stays as saved.
+      try { men = JSON.parse(JSON.stringify(men)); Y.mcMarkMt(men); } catch (e) { }
+      var cameAt = function (x) { var v = x.on != null && !isNaN(x.on) ? +x.on : x._cameOn && x.x && +x.x.MatchTime > 0 ? +x.x.MatchTime : null; return v; };
       var offs = men.filter(function (x) { return x && x.off != null && +x.off > 0; });
       men.forEach(function (x) {
-        if (!x || !x.name || !(+x.on > 0)) return; var on = Math.round(+x.on), out = offs.filter(function (o) { return Math.abs(+o.off - on) <= 1 && o.name !== x.name; })[0], s0 = scoreAt(on - 1);
+        var on0 = x && cameAt(x); if (!x || !x.name || !(on0 > 0)) return; var on = Math.round(on0), out = x._for || offs.filter(function (o) { return Math.abs(+o.off - on) <= 1 && o.name !== x.name; })[0], s0 = scoreAt(on - 1);
         var ga = (+x.goals || 0) + (+x.assists || 0), hit = ga > 0 || (+x.rating || 0) >= 7;
         var sent = SL.filter(function (q) { return String(q.date || '').slice(0, 10) === String(r.date).slice(0, 10) && cn(q.in) === cn(x.name); })[0];
         var o = { date: r.date, opp: opp, on: on, who: cn(x.name), out: out ? cn(out.name) : '', ga: ga, g: +x.goals || 0, a: +x.assists || 0, rt: +x.rating || 0, hit: hit, chase: s0[0] < s0[1], ys: !!sent, rec: !!(sent && sent.rec), res: res };
