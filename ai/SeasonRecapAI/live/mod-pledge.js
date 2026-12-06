@@ -142,7 +142,8 @@
     return '<div class="card pl-card"><h3>🗳 이번 시즌 공약 고르기<small>' + esc(d.season || '') + ' · 리그 ' + Math.ceil(games(d) / 4) + '경기째까지 발표할 수 있어요 · 지금 ' + played(d) + '경기</small></h3>'
       + '<div class="pl-pks">' + rows + '</div>'
       + '<div class="pl-go"><span>' + chosen.length + ' / ' + MAXP + '개 골랐어요' + (chosen.length ? ' · 다 지키면 <b>+' + num(tot) + ' Y코인</b>' : '') + '</span><small>발표하면 시즌이 끝날 때까지 바꿀 수 없어요. 못 지켜도 코인은 안 빠지고, 신문 · 팬 반응만 달라져요.</small>'
-      + '<button type="button" class="pl-btn" data-plgo' + (chosen.length ? '' : ' disabled') + '>📣 공약 발표</button></div></div>';
+      + (UI.ask && chosen.length ? '<div class="pl-ask"><b>이대로 발표할까요?</b><ul>' + chosen.map(function (x) { var P = def(x.id); return '<li>' + (P ? P.ic + ' ' : '') + esc(P ? title(d, P, x.n) : x.id) + ' <small>' + DIFF[x.diff][2] + ' ' + DIFF[x.diff][0] + '</small></li>'; }).join('') + '</ul><span><button type="button" class="ghost" data-plback>다시 고르기</button><button type="button" class="pl-btn" data-plgo="ok">📣 발표 확정</button></span></div>'
+        : '<button type="button" class="pl-btn" data-plgo' + (chosen.length ? '' : ' disabled') + '>📣 공약 발표</button>') + '</div></div>';
   }
   function hist(d, s) {
     var H = s.hist;
@@ -188,11 +189,16 @@
       if (had && had.diff === p[1]) c.list = c.list.filter(function (x) { return x !== had; });
       else if (had) { had.diff = p[1]; had.n = target(d, P, p[1]); }
       else { if (c.list.length >= MAXP) { if (Y.toast) Y.toast('🤝', '공약은 ' + MAXP + '개까지', '다른 공약을 하나 빼고 골라 주세요', false); return; } c.list.push({ id: p[0], diff: p[1], n: target(d, P, p[1]) }); }
+      UI.ask = 0; try { if (Y.diag) Y.diag('pledge', 'pick ' + p.join(':') + ' → ' + c.list.map(function (x) { return x.id + ':' + x.diff; }).join(',')); } catch (e2) { }
       save(d, s); paint(); popPaint(); return;
     }
     if (t.closest('[data-plpopx]')) { popClose(); return; }
+    // pl-ask-v1 (PC 12-05: announced pledges were not the ones picked, and a pledge can't change until the season ends): the first press
+    // shows the list as it will be announced; only 발표 확정 locks it. Each pick goes to the diag log so a wrong pick can be traced.
+    if (t.closest('[data-plback]')) { UI.ask = 0; paint(); popPaint(); return; }
+    if (t.closest('[data-plgo]') && t.closest('[data-plgo]').getAttribute('data-plgo') !== 'ok') { if (s.cur && s.cur.list.length && !s.cur.locked) { UI.ask = 1; paint(); popPaint(); } return; }
     if (t.closest('[data-plgo]')) {
-      var c2 = s.cur; if (!c2.list.length || c2.locked) return;
+      var c2 = s.cur; if (!c2.list.length || c2.locked) return; UI.ask = 0;
       c2.list.forEach(function (x) { var P2 = def(x.id); x.y = pay(x.diff); x.t = title(d, P2, x.n); if (P2.delta) x.b = P2.val(d); if (P2.b2) x.b2 = P2.b2(d); });
       c2.locked = 1; c2.at = d.gameDate; save(d, s); paint(); popPaint();
       if (Y.toast) Y.toast('📣', '공약 발표', c2.list.map(function (x) { return x.t; }).join(' · '), 'pledge');
@@ -222,7 +228,8 @@
       + '.pl-pop{width:min(1080px,100%);max-height:calc(100vh - 32px);overflow:hidden;background:#0f131a;border:1px solid rgba(255,255,255,.08);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:16px;display:flex;flex-direction:column;gap:12px;animation:plIn .25s ease-out}@keyframes plIn{from{opacity:0;transform:translateY(8px)}}'
       + '.pl-ph{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:12px;background:radial-gradient(120% 160% at 0 0,rgba(242,193,78,.2),transparent 55%),linear-gradient(90deg,#1a2030,#121722)}.pl-mic{font-size:34px}.pl-ph>div{display:flex;flex-direction:column;gap:2px;min-width:0}'
       + '.pl-ph small{color:#f2c14e;font-weight:700;font-size:11.5px;letter-spacing:.5px}.pl-ph b{font-size:22px;font-weight:900}.pl-ph em{font-style:normal;color:#9aa5b4;font-size:12.5px}.pl-pt{margin-left:auto;text-align:right;display:flex;flex-direction:column;font-size:14px;white-space:nowrap}.pl-pt b{color:#f2c14e}.pl-pt small{color:#f2c14e;font-weight:700}'
-      + '.pl-pb{flex:1;min-height:0;overflow:auto}.pl-pb .pl-go{position:sticky;bottom:0;z-index:2;background:#151b25;box-shadow:0 -8px 16px rgba(0,0,0,.35)}.pl-pb .pl-card{margin:0;box-shadow:none}.pl-pb .pl-card>h3{display:none}.pl-pf{display:flex;justify-content:space-between;align-items:center;gap:10px}.pl-pf small{color:#6d7684;font-size:11.5px}.pl-pf .ghost{padding:7px 14px;border-radius:9px}'
+      + '.pl-pb{flex:1 1 auto;min-height:0;max-height:calc(100vh - 200px);overflow-y:auto;overscroll-behavior:contain}@media (max-height:720px){.pl-ov{padding:8px}.pl-pop{max-height:calc(100vh - 16px);padding:10px;gap:8px}.pl-ph{padding:8px 12px}.pl-mic{font-size:24px}.pl-ph b{font-size:17px}.pl-pb{max-height:calc(100vh - 150px)}}'   // pl-fit-v1 (빌라전: on a window that is not maximised the 공약 발표 button sat below the screen)
+      + '.pl-pb .pl-go{position:sticky;bottom:0;z-index:2;background:#151b25;box-shadow:0 -8px 16px rgba(0,0,0,.35)}.pl-pb .pl-card{margin:0;box-shadow:none}.pl-pb .pl-card>h3{display:none}.pl-pf{display:flex;justify-content:space-between;align-items:center;gap:10px}.pl-pf small{color:#6d7684;font-size:11.5px}.pl-pf .ghost{padding:7px 14px;border-radius:9px}'
       + '.pl-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:16px;align-items:start}.pl-side{display:flex;flex-direction:column;gap:16px}'
       + '.pl-card h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pl-card h3 small{font-weight:500}.pl-sum{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600}.pl-sum b{color:var(--ink)}'
       + '.pl-c{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:10px;background:var(--soft);border:1px solid var(--line);margin-top:10px;border-left:4px solid var(--line)}'
@@ -252,6 +259,7 @@
       + '.pl-rg{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:6px;margin:8px 0}.pl-rg div{background:var(--soft);border-radius:8px;padding:8px;text-align:center}.pl-rg b{display:block;font-size:15px}.pl-rg small{color:var(--muted);font-size:11.5px}.pl-rules>small{color:var(--faint);font-size:12px}'
       + '.pl-pvr{display:flex;align-items:center;gap:14px;margin-top:8px}.pl-pvr>div{flex:1;min-width:0}.pl-pvr>div b{font-size:16px}.pl-pvr small{display:block;color:var(--muted);font-size:12.5px}.pl-pvr em{font-style:normal;font-weight:800;color:#f2c14e;display:flex;gap:5px;align-items:center;font-size:16px}.pl-pv .pl-g{width:48px;height:48px;font-size:26px}'
       + '.pl-bs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.pl-bs div{background:var(--soft);border-radius:8px;padding:8px 10px}.pl-bs small{display:block;color:var(--muted);font-size:11.5px}.pl-bs b{font-size:15px}'
+      + '.pl-ask{flex-basis:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;border:1px solid #f2c14e66;background:rgba(242,193,78,.08)}.pl-ask>b{color:#f2c14e}.pl-ask ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;flex:1;min-width:220px}.pl-ask li{font-weight:700;font-size:13px}.pl-ask li small{color:var(--muted);font-weight:600;margin-left:4px}.pl-ask>span{display:flex;gap:8px;margin-left:auto}.pl-ask .ghost{padding:8px 14px;border-radius:9px}'
       + '@media (max-width:1180px){.pl-cols{grid-template-columns:1fr}.pl-pks{grid-template-columns:1fr}}';
     document.head.appendChild(c);
   }
@@ -262,7 +270,8 @@
   function opener(d) {
     var g = (d.next || [])[0]; if (!g || g.league === false || played(d) !== 0 || !openFor(d)) return null;
     if (String(g.date || '').slice(0, 10) !== String(d.gameDate || '').slice(0, 10)) return null;
-    var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live) return null; return g;
+    // pl-ht-v1 (PC 12-05 프레스턴: the card came up over the half-time locker room): not once our match has started, whatever the live flag says at the break.
+    var lm = d.liveMatch && d.liveMatch.match; if (lm && (lm.live || (!lm.done && (lm.period || /[1-9]/.test(String(lm.time || '')))))) return null; return g;
   }
   function popKey(d) { return key(d) + '.pop.' + String(d.season || '').slice(0, 9); }
   function pending(d) { try { return !!(d && opener(d) && !Y.loadJson(popKey(d), null)); } catch (e) { return false; } }
@@ -292,7 +301,8 @@
   function popTick(d) {
     if (!pending(d) || document.getElementById('pl-ov')) return;
     if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;
-    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog')) return;   // next tick
+    try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && lm.live && !lm.done) return; } catch (e) { }   // pl-live-v1 (버밍엄 8/15 셰필드전 0-3: the pledge card covered 야고비 mid-match) → after full time
+    if (document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog, .ht-ov')) return;   // next tick (pl-ht-v1: never over the locker room)
     popOpen(d);
   }
 

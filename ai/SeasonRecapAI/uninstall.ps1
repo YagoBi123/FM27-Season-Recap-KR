@@ -1,4 +1,4 @@
-﻿param([string] $GameDir, [switch] $All, [switch] $Quiet)
+﻿param([string] $GameDir, [switch] $All, [switch] $Keep, [switch] $Quiet)
 # 야고비 삭제 for ZIP installs (zip-uninstall-v1, 12-05 FM코리아 "Yagobi 안보이네요"). install.ps1 copies this next to
 # Yagobi.exe and lists 야고비 in Windows 설정 → 앱 when 야고비 설치·관리 is not there. Same two choices and the same
 # targets as the manager's uninstaller (setup/YagobiManager/Engine/Jobs.cs, del-v2):
@@ -23,8 +23,12 @@ if (-not $Quiet) {
     Write-Host '  1) 기록 남기고 지우기 (추천)  기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요.'
     Write-Host '  2) 싹 다 지우기               야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.'
     Write-Host ''
-    $pick = Read-Host '  번호를 눌러 주세요 (그냥 Enter = 취소)'
-    if ($pick -eq '2') { $All = $true } elseif ($pick -ne '1') { Write-Host '  취소했어요.'; Done 1 }
+    # zip-del-btn-v1: 야고비 안의 삭제 버튼에서 이미 고르고 왔으면 (-Keep / -All) 번호는 다시 묻지 않고 확인만 해요.
+    if ($All) { Write-Host '  고른 것: 2) 싹 다 지우기' } elseif ($Keep) { Write-Host '  고른 것: 1) 기록 남기고 지우기' }
+    else {
+        $pick = Read-Host '  번호를 눌러 주세요 (그냥 Enter = 취소)'
+        if ($pick -eq '2') { $All = $true } elseif ($pick -ne '1') { Write-Host '  취소했어요.'; Done 1 }
+    }
     $sure = Read-Host ('  정말 ' + $(if ($All) { '싹 다 지울까요' } else { '지울까요' }) + '? 지우려면 y')
     if ($sure -notmatch '^[yYㅛ]$') { Write-Host '  취소했어요.'; Done 1 }
 }

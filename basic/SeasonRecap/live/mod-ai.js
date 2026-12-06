@@ -445,6 +445,8 @@
       var h = m.mineHome != null ? !!m.mineHome : m.home === d.club, S1 = (h ? m.hStats : m.aStats) || {}, S2 = (h ? m.aStats : m.hStats) || {};
       var L = ['[지금 진행 중인 경기] ' + (m.time || '') + ' ' + (h ? '홈' : '원정') + ' vs ' + (h ? m.away : m.home) + ' ' + (h ? m.hs : m['as']) + '-' + (h ? m['as'] : m.hs) + ' · 팀 기록(우리/상대): ' + Object.keys(S1).map(function (k) { return k + ' ' + S1[k] + '/' + (S2[k] != null ? S2[k] : '-'); }).join(', ')];
       ((h ? m.hMen : m.aMen) || []).forEach(function (x) { L.push('- 우리 ' + x.name + ' 평점 ' + (x.rating != null ? x.rating : '-') + (x.cond != null ? ' 체력 ' + x.cond + '%' : '') + (x.goals ? ' ' + x.goals + '골' : '') + (x.yellow ? ' 경고' : '') + (x.red ? ' 퇴장' : '')); });
+      // ht-ai-v1 (버밍엄 셰필드전 0-3: 하프타임 체크 '한 단계 공격적으로' vs 비서 채팅 '균형형으로'): the chat gets the same advice the screen shows
+      try { var HC = Y.mods.htcheck && Y.mods.htcheck.build ? Y.mods.htcheck.build(d, m, h) : null; if (HC && HC.tips && HC.tips.length) { L.push('[야고비 화면의 하프타임 전술 체크 조언 · 이것과 반대 방향으로 말하지 말 것]'); HC.tips.forEach(function (x) { L.push('- ' + x.h + ': ' + x.p); }); } } catch (e) { }
       return L;
     }],
     ['market', '이적·예산', /이적|영입|예산|돈|주급|재정|팔|매각|임대|스카우트|후보|보강|계약/, function (d) {
