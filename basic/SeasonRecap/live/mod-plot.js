@@ -182,6 +182,14 @@
   }
   function tick(d) {
     if (!d || !d.club || live(d)) return; var S = store(d), L = mlog(d), last = L[L.length - 1], ch = false;
+    // plot-ft-v1 (블랙번 울브스·찰턴: after full time the '지난 경기 결말' stayed on the game before until FM moved the day on): FM's finished
+    // live match stands in for the result FM has not listed yet
+    try { if (S.cur && !(last && gKey(last) === S.cur.g)) { var lm = d.liveMatch && d.liveMatch.match, cg = S.cur.g.split('|');
+      if (lm && (lm.done || /^FullTime$/i.test(String(lm.period || ''))) && String(lm.date || d.gameDate || '').slice(0, 10) === cg[0]) {
+        var sm = function (a, b) { a = String(a || '').replace(/\s+/g, ''); b = String(b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
+        var mh = sm(lm.home, d.club), opp = mh ? lm.away : lm.home, gf = +(mh ? lm.hs : lm['as']) || 0, ga = +(mh ? lm['as'] : lm.hs) || 0;
+        if ((mh || sm(lm.away, d.club)) && sm(opp, cg[1])) last = { date: cg[0], opp: cg[1], home: mh, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D' };
+      } } } catch (e) { }
     // the game the stories were for has been played: write the endings once
     if (S.cur && last && S.cur.g === gKey(last) && (!S.last || S.last.g !== S.cur.g)) {
       var E = S.cur.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, last) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; });
@@ -200,7 +208,7 @@
     if (ch) save(d);
   }
   var LASTT = '';
-  function safeTick(d) { var k = [d.club, d.season, d.gameDate, (d.recent || [])[0] && (d.recent[0].date + d.recent[0].gf + d.recent[0].ga), (d.next || [])[0] && d.next[0].date].join('|'); if (k === LASTT) return; LASTT = k; try { tick(d); } catch (e) { } }
+  function safeTick(d) { var k = [d.club, d.season, d.gameDate, (d.recent || [])[0] && (d.recent[0].date + d.recent[0].gf + d.recent[0].ga), (d.next || [])[0] && d.next[0].date, d.liveMatch && d.liveMatch.match && d.liveMatch.match.done ? 'ft' : ''].join('|'); if (k === LASTT) return; LASTT = k; try { tick(d); } catch (e) { } }
 
   function meter(w, top) { var p = Math.max(8, Math.min(100, Math.round(w / Math.max(1, top) * 100))); return '<div><div class="stx-pw"><i style="width:' + p + '%"></i></div><div class="stx-pwl">' + (top === w ? '중요도 ' : '') + Math.round(w) + '</div></div>'; }
   function endHtml(d) {
