@@ -47,3 +47,9 @@ body.v6 #view-now .now-side .fv-card.fv-now,
 body.v6 #view-now .now-side .card.cd-now { display: none; }
 /* 포메이션 점검 (form-check-v1, 12-05): 시즌 덱 피치 맨 아래 GK 카드가 피치 밖으로 삐져나오던 것 */
 body.v6 .dk-pitch { padding-bottom: 40px !important; }
+/* need1-v1 (ideas8 #17): the weak spots named once, one line, answer in 스카우팅 › 오늘의 답 */
+.need1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 12px;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:4px solid var(--bad)}
+.need1.calm{border-left-color:var(--ok)}
+.need1>b{font-size:13.5px}.need1>small{font-size:12px;color:var(--muted)}
+.need1 .n1-go{margin-left:auto;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.wr-grid.wr-one{grid-template-columns:1fr}
