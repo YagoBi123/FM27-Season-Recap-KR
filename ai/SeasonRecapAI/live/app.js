@@ -3541,7 +3541,10 @@
   var celebWaitT = null;
   // pm-flow-v1: pop-ups only over the first page; elsewhere a pill waits. One at a time, with a 'n / N · 다음 · 모두 닫기' bar.
   var PM = { n: 0, tot: 0 };
-  function pmHome() { return state.mode === 'live' && (state.view === 'now' || state.view === 'game') && !document.hidden; }
+  // pm-any-v1 (6단계 5 PC 노리치전: the result waited a week behind a pill the taskbar hid, because 야고비 was on 시즌 결산): a match result
+  // opens its 경기 뒤 소식 on whatever room is open (not during a live match); the rest still waits for 홈 · 매치센터
+  function pmResWaiting() { try { var lm = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lm && lm.live && !lm.done) return false; return celebrateQueue.some(function (x) { return x && x.custom && x.custom.classList && x.custom.classList.contains('matchres'); }); } catch (e) { return false; } }
+  function pmHome() { return !document.hidden && ((state.mode === 'live' && (state.view === 'now' || state.view === 'game')) || pmResWaiting()); }
   function pmSettle() { return document.getElementById('ysk-settle') ? 1 : 0; }
   function pmWaiting() { return celebrateQueue.length + ((window.YG && YG.pmSettleWaiting && YG.pmSettleWaiting()) ? 1 : 0); }
   function pmPill() { var n = pmWaiting(), p = document.getElementById('pm-pill'); var show = n > 0 && !pmHome() && !document.querySelector('.celebrate,#ysk-settle');
@@ -3574,6 +3577,9 @@
       celebrateQueue = celebrateQueue.filter(function (y) { var old = y && y._gd && daysBetween(y._gd, gdN) > 7; if (old) stale++; return !old; });
       if (stale) { diagNote('pm-stale: dropped ' + stale + ' old pop-ups'); try { if (window.YG && YG.onNote) YG.onNote('🔔', '지난 경기 뒤 소식 ' + stale + '개는 넘겼어요', '기록 · 카드 · Y코인은 그대로 남아 있어요', 'now'); } catch (e2) { } } } } catch (e) { }
     try { var lg0 = pmLastGame(); if (lg0) celebrateQueue = celebrateQueue.filter(function (y) { return !(y && y.kind === 'pack' && y.gd && y.gd < lg0); }); } catch (e) { }   // pack-old-v1: a pack from an older match no longer pops
+    // pm-any-v1: with two results waiting (one missed), only the newest pops; the older one is in 경기 리포트 already
+    try { var isR = function (y) { return y && y.gd && y.custom && y.custom.classList && y.custom.classList.contains('matchres'); }, rg = celebrateQueue.filter(isR).map(function (y) { return y.gd; }).sort().pop();
+      if (rg) celebrateQueue = celebrateQueue.filter(function (y) { return !(isR(y) && y.gd < rg); }); } catch (e) { }
     if (PMS) { if (PMS.cur && PMS.cur.custom && !PMS.cur.custom.isConnected) pmsBack(true); pmsJoin(); return; }   // pm-sum-v1: a notice opened inside the summary closed
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
@@ -4720,7 +4726,7 @@
     box.innerHTML = mcCardHtml(prev, d, g);
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d); } };
-    celebrateQueue.unshift({ custom: box, close: close });
+    celebrateQueue.unshift({ custom: box, close: close, gd: String(g && g.date || '').slice(0, 10) });   // pm-any-v1: the result's day
     celebKick();
     playTone(g.res === 'W' || g.penWin ? 'win' : g.res === 'L' || g.penLoss ? 'loss' : 'draw');
     return box;

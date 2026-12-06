@@ -207,14 +207,22 @@
       if (lm && (lm.done || /^FullTime$/i.test(String(lm.period || ''))) && String(lm.date || d.gameDate || '').slice(0, 10) === cg[0]) {
         var sm = function (a, b) { a = String(a || '').replace(/\s+/g, ''); b = String(b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
         var mh = sm(lm.home, d.club), opp = mh ? lm.away : lm.home, gf = +(mh ? lm.hs : lm['as']) || 0, ga = +(mh ? lm['as'] : lm.hs) || 0;
-        if ((mh || sm(lm.away, d.club)) && sm(opp, cg[1])) last = { date: cg[0], opp: cg[1], home: mh, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D' };
+        if ((mh || sm(lm.away, d.club)) && sm(opp, cg[1])) last = { date: cg[0], opp: cg[1], home: mh, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', prov: 1 };
       } } } catch (e) { }
+    // plot-prov-v1 (블랙번 왓포드 5/01 FT: '기록은 다음 경기로 그대로 10골' · '20위 → 20위' while Jørgensen's 11th and 18th place were on screen):
+    // endings written from the live score are provisional; once FM lists the result (goals, table moved on) they are written again
+    if (S.last && S.last.prov && S.last.st && last && !last.prov && gKey(last) === S.last.g) {
+      S.last.e = S.last.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, last) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; });
+      S.last.gf = last.gf; S.last.ga = last.ga; S.last.res = last.res; delete S.last.prov; delete S.last.st; ch = true;
+      var top1 = S.last.e[0]; if (top1 && top1.c === 'ok') note('🎬', '줄거리 결말 · ' + top1.t, last.opp + ' ' + last.gf + '-' + last.ga, 'game');
+    }
     // the game the stories were for has been played: write the endings once
     if (S.cur && last && S.cur.g === gKey(last) && (!S.last || S.last.g !== S.cur.g)) {
       var E = S.cur.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, last) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; });
       S.last = { club: d.club, g: S.cur.g, opp: last.opp, home: !!last.home, gf: last.gf, ga: last.ga, res: last.res, date: last.date, e: E };
+      if (last.prov) { S.last.prov = 1; S.last.st = S.cur.st; }
       S.hist.push({ g: S.cur.g, k: S.cur.st.map(function (s) { return s.key; }) }); if (S.hist.length > 6) S.hist = S.hist.slice(-6);
-      var top = E[0]; if (top && top.c === 'ok') note('🎬', '줄거리 결말 · ' + top.t, last.opp + ' ' + last.gf + '-' + last.ga, 'game');
+      var top = E[0]; if (top && top.c === 'ok' && !last.prov) note('🎬', '줄거리 결말 · ' + top.t, last.opp + ' ' + last.gf + '-' + last.ga, 'game');
       S.cur = null; ch = true;
     }
     // a game that never happened (moved): drop its stories once we are past its day

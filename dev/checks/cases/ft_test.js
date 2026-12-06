@@ -1,4 +1,4 @@
-// 경기 끝 경우의 수 (6단계 5 PC 노리치전: F5 뒤 경기 → '경기 뒤 소식' 없음 + 경기 흐름 기록 없음). usage: node ft_test.js <live dir> [port] [v5]
+// 경기 끝 경우의 수 (6단계 5 PC 노리치전: F5 뒤 경기 → '경기 뒤 소식' 없음 + 경기 흐름 기록 없음). usage: [FT_VIEW=recap] node ft_test.js <live dir> [port] [v5]
 // FT: the result card pops (or waits as the pill) after a match watched from kick-off, with the page reloaded just before it; the match
 // record keeps the 15-minute flow (pts).
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
@@ -35,6 +35,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
     return { key: k, pts: rec && rec.pts ? rec.pts.length : null, rec: !!rec, vis: document.querySelectorAll('.matchres').length, pill: !!document.getElementById('pm-pill'), pms: !!document.querySelector('.pmsum'), view: YG.state.view };
   });
   ok('card', pre.q > 0 || pre.pill || r.vis > 0 || r.pms || r.pill, 'result card on screen or waiting: ' + JSON.stringify({ pre, vis: r.vis, pms: r.pms, pill: r.pill, view: r.view }));
+  ok('anyroom', VIEW !== 'recap' || r.pms || r.vis > 0, 'pm-any-v1: on 시즌 결산 the result opens there too (not only a pill)');
   ok('rec', r.rec, 'match record written (' + r.key + ')');
   ok('flow', r.pts > 3, '15-minute flow kept in the record: pts ' + r.pts);
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
