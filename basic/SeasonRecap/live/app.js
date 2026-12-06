@@ -3682,7 +3682,8 @@
       + '<div class="pms-ft"><small>Space 확인 · Esc 모두 닫기 · 칸을 누르면 크게</small><span class="sp"></span><button type="button" class="primary pms-ok">확인</button></div></div>';
     PMS = { box: box, items: items, cur: null };
     box.onclick = function (e) {
-      if (e.target.closest('.pms-ok,.pms-all')) return pmsClose();
+      if (e.target.closest('.pms-all')) return pmsClose(true);
+      if (e.target.closest('.pms-ok')) return pmsClose();
       if (e.target.closest('.pms-back')) return pmsBack();
       if (PMS && PMS.cur && PMS.cur.kind === 'settle' && e.target.closest('[data-ystx],[data-ystshop]')) { var shopGo = !!e.target.closest('[data-ystshop]'); if (shopGo) pmsClose(); else pmsBack(); return; }
       var t = e.target.closest('[data-pmi]'); if (t) pmsDetail(t.getAttribute('data-pmi'));
@@ -3717,8 +3718,11 @@
     P.cur = null; slot.innerHTML = ''; P.box.querySelector('.pms').classList.remove('det'); P.box.querySelector('.pms-det').hidden = true; P.box.querySelector('.pms-grid').hidden = false; pmsPaint();
     if (!P.items.length) pmsClose();
   }
-  function pmsClose() {
+  function pmsClose(all) {
     var P = PMS; if (!P) return; PMS = null; PMLAST = Date.now();
+    // pm-all-v1 (블랙번 링컨전: '모두 닫기' still opened the '5장의 카드가 나왔어요' pack right after): 모두 닫기 / Esc keep the pack for the
+    // 카드 tab ('열지 않은 카드 팩'); only 확인 or its tile opens it now
+    if (all && P.pack) { var nq = celebrateQueue.filter(function (x) { return !pmIsPack(x); }); if (nq.length !== celebrateQueue.length) { celebrateQueue.length = 0; nq.forEach(function (x) { celebrateQueue.push(x); }); state.packOpen = false; try { toast('🎴', '카드 팩은 카드 탭에 남겨 뒀어요', '클럽하우스 › 카드에서 언제든 열 수 있어요', 'cards'); } catch (e) { } } }
     P.items.forEach(function (x) { if (x.done) { try { x.done(); } catch (e) { } } });
     if (P.bar) P.bar.remove();
     P.box.classList.add('out'); setTimeout(function () { P.box.remove(); celebOpen = 0; celebrating = false; nextCelebration(); }, P.box.parentNode ? 300 : 0);
@@ -3728,7 +3732,7 @@
       if (/input|textarea|select/i.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.altKey || e.metaKey) return;
       var sp = e.key === ' ' || e.key === 'Enter', esc0 = e.key === 'Escape'; if (!sp && !esc0) return;
       if (document.getElementById('md-prog')) return;   // md-ft-v1: the matchday card on top takes its own keys
-      if (PMS && PMS.box.isConnected) { e.preventDefault(); e.stopPropagation(); if (esc0) pmsClose(); else if (PMS.cur) pmsBack(); else pmsClose(); return; }
+      if (PMS && PMS.box.isConnected) { e.preventDefault(); e.stopPropagation(); if (esc0) pmsClose(true); else if (PMS.cur) pmsBack(); else pmsClose(); return; }
       var st = document.querySelector('#ysk-settle .pm-bar, .celebrate:not(.out) .pm-bar'); if (!st) return;
       var b = esc0 ? (st.querySelector('.pm-all') || st.querySelector('.pm-next')) : st.querySelector('.pm-next'); if (b) { e.preventDefault(); e.stopPropagation(); b.click(); }
     } catch (er) { }
@@ -20557,7 +20561,10 @@
   function advTrack(d, m, mh, min, us, ts, end) {
     if (!d || !m) return;
     var A = advAll(d), r = A.filter(function (x) { return x.id === mcId(m); })[0]; if (!r) return; var ch = false, off = {};
-    ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name && !p.red && p.off != null && !isNaN(p.off)) off[cleanName(p.name)] = +p.off; });
+    // adv-off-v1 (블랙번 링컨전: Afolayan taken off at half time as advised, the 비서 said '교체 조언 3개 중 0개'): a man FM shows as gone or a man
+    // came on for (no off minute yet) counts as taken off too, at the minute he left or now
+    var men9 = (mh ? m.hMen : m.aMen) || []; try { mcMarkMt(men9); } catch (e) { }
+    men9.forEach(function (p) { if (!p || !p.name || p.red) return; if (p.off != null && !isNaN(p.off)) off[cleanName(p.name)] = +p.off; else if (p.gone === true || p._mtOff === true) { off[cleanName(p.name)] = min; } });
     r.it.forEach(function (x) {
       if (x.who && x.fol == null && off[x.who] != null && off[x.who] >= x.min - 1) { x.fol = off[x.who]; ch = true; }
       if (x.who && x.fol == null && (end || min - x.min > 15)) { x.fol = false; ch = true; }
