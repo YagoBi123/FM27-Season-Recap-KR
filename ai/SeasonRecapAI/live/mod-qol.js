@@ -556,5 +556,5 @@
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }
   Y.qol = { _ss: function () { return SS; }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
-  Y.mods.qol = { tick: tick };
+  Y.mods.qol = { tick: tick, resumeDrop: function () { Q.resume = null; try { topPaint(true); } catch (e) { } } };   // rb-hi-v1
 })();
