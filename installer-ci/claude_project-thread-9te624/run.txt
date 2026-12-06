@@ -1,4 +1,4 @@
-run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/47512609286
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/47605094488
 branch: claude/project-thread-9te624
-commit: e9cfcec5bd0739b73de9696882a3467b2360cd95
-time: 2026-12-05T11:06:20.8882986+00:00
+commit: a0093a05ae7e1d0723735e2e34823c527be5e96a
+time: 2026-12-06T03:50:22.6790089+00:00
