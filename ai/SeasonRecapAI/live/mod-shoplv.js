@@ -137,11 +137,11 @@
     var E = eqw(), tot = E.n3 * 3 + E.n2 * 2 + E.n1, lvl = E.n3 >= 3 ? 3 : E.n3 ? 2 : 1, m = liteMode();
     var seg = E.list.slice().sort(function (a, b) { return b[2] - a[2]; }).map(function (x) { var it = X.item(x[0], x[1]); return '<b class="w' + x[2] + '" style="flex:' + x[2] + '" title="' + esc((it ? it[1] : x[1]) + ' · ' + WNAME[x[2]]) + '"></b>'; }).join('');
     var st = m === 'on' ? '항상 가볍게 켜짐' : LT.on && m === 'auto' ? '지금 가볍게 모드' : '';
-    return '<div class="yl-meter"><span class="yl-ml">⚡ 지금 꾸미기 무게</span><span class="yl-lv l' + lvl + '">' + ['', '가벼움', '보통', '무거움'][lvl] + '</span>'
+    return '<div class="yl-meter"><span class="yl-ml">⚡ 무게</span><span class="yl-lv l' + lvl + '">' + ['', '가벼움', '보통', '무거움'][lvl] + '</span>'
       + '<span class="yl-bar">' + (seg || '<b class="w0" style="flex:1"></b>') + '</span>'
-      + '<span class="yl-cnt"><em class="w3">' + E.n3 + '</em> 계속 · <em class="w2">' + E.n2 + '</em> 순간 · <em class="w1">' + E.n1 + '</em> 정지</span>'
+      + '<span class="yl-cnt"><em class="w3">' + E.n3 + '</em> 늘 움직임 · <em class="w2">' + E.n2 + '</em> 순간만 · <em class="w1">' + E.n1 + '</em> 멈춤</span>'
       + (st ? '<span class="yl-st">🪶 ' + st + '</span>' : '')
-      + '<span class="yl-seg" title="경기 중 야고비 화면 프레임이 10초 동안 45 아래면">프레임 낮으면' + [['auto', '자동 가볍게'], ['off', '항상 원본'], ['on', '항상 가볍게']].map(function (x) { return '<button type="button" data-yllite="' + x[0] + '" class="' + (m === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
+      + '<span class="yl-seg" title="경기 중 야고비 화면 프레임이 10초 동안 45 아래면">느려지면' + [['auto', '자동', '느려질 때만 움직임을 멈춰요 (모양은 그대로)'], ['off', '원본', '느려져도 그대로 움직여요'], ['on', '늘 가볍게', '처음부터 움직임 없이']].map(function (x) { return '<button type="button" data-yllite="' + x[0] + '" class="' + (m === x[0] ? 'on' : '') + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
   }
   function detail(c, id) {
     if (!id || id === 'base') return '';
@@ -200,6 +200,8 @@
       + '.yl-w.w1 u:nth-child(1),.yl-w.w2 u:nth-child(-n+2),.yl-w.w3 u{background:#22c55e}.yl-w.w2 u:nth-child(-n+2){background:#f59e0b}.yl-w.w3 u{background:#ef4444}'
       + '#ysk-shop .sh-it>.yl-w{position:absolute;right:7px;bottom:7px}#ysk-shop .sh-it>.yl-lvb{position:absolute;left:7px;bottom:6px;font:800 10px/1 ui-monospace,monospace;font-style:normal;color:#fcd34d;border:1px solid rgba(252,211,77,.45);border-radius:4px;padding:2px 4px}'
       + '.yl-meter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 12px;margin:0 0 8px;border:1px solid rgba(148,163,184,.18);border-radius:10px;background:rgba(15,22,38,.6);font-size:12px;color:#cbd5e1}'
+      // meter-side-v1: the meter sits in the side panel's 👕 지금 입은 것 card (what you wear = how heavy it is), not as its own row over the shop
+      + '.sd-eq .yl-meter{gap:6px 8px;padding:0 0 8px;margin:0 0 8px;border:0;border-bottom:1px solid rgba(148,163,184,.14);border-radius:0;background:none}.sd-eq .yl-ml{font-size:12px;color:#cbd5e1}.sd-eq .yl-bar{flex:1 1 90px;max-width:none}.sd-eq .yl-seg{margin-left:0;width:100%}.sd-eq .yl-seg button{margin:0 4px 0 0}'
       + '.yl-ml{font-weight:800;color:#94a3b8}.yl-lv{font-weight:900;font-size:12px;padding:1px 8px;border-radius:99px}.yl-lv.l1{color:#86efac;background:rgba(34,197,94,.12)}.yl-lv.l2{color:#fcd34d;background:rgba(245,158,11,.12)}.yl-lv.l3{color:#fca5a5;background:rgba(239,68,68,.12)}'
       + '.yl-bar{display:flex;gap:2px;flex:1 1 140px;min-width:120px;max-width:260px;height:8px}.yl-bar b{border-radius:2px}.yl-bar .w1{background:#22c55e}.yl-bar .w2{background:#f59e0b}.yl-bar .w3{background:#ef4444}.yl-bar .w0{background:rgba(148,163,184,.2)}'
       + '.yl-cnt em{font-style:normal;font-weight:900}.yl-cnt .w3{color:#fca5a5}.yl-cnt .w2{color:#fcd34d}.yl-cnt .w1{color:#86efac}.yl-st{color:#93c5fd;font-weight:800}'
@@ -232,6 +234,16 @@
       + 'html.yl-br-b .mtc-live.full .mtc-sb.sbx-goal .ysk-br{background:repeating-linear-gradient(0deg,rgba(255,255,255,.18) 0 2px,transparent 2px 11px),linear-gradient(90deg,rgba(239,68,68,.16),transparent 30% 70%,rgba(59,130,246,.16));animation:ylRew 1s steps(8) 1 both}'
       + '@keyframes ylSweep{from{background-position:120% 0}to{background-position:-20% 0}}'
       + '@keyframes ylRew{0%{background-position:0 0,0 0;opacity:1}85%{opacity:1}100%{background-position:0 88px,0 0;opacity:0}}'
+      // lv-slim-v1 (야고비 6): the same Lv2 counter · Lv3 갈래 · Lv4 색 on the 6 slim bar (#sbSlim), which replaces the big board during our match.
+      // No new DOM: the counter sits in .sbs-more's ::before, the 갈래 layer is the bar's free ::after, a goal is the bar's own g-h / g-a class.
+      + 'html.yl-lvc #sbSlim .sbs-more::before{content:var(--yl-lvc);display:block;font:800 10.5px/1 ui-monospace,Menlo,monospace;color:#e2e8f0;margin-bottom:3px;opacity:.9}'
+      + 'html.yl-chr-gray #sbSlim .sbs-bar{filter:grayscale(1) contrast(1.08)}html.yl-chr-gold #sbSlim .sbs-bar{filter:sepia(.85) saturate(1.9) hue-rotate(-8deg) brightness(1.04)}html.yl-chr-night #sbSlim .sbs-bar{filter:hue-rotate(150deg) saturate(1.15)}'
+      + 'html.yl-br-a #sbSlim .sbs-bar::after,html.yl-br-b #sbSlim .sbs-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3}'
+      + 'html.yl-br-a #sbSlim .sbs-bar::after{box-shadow:inset 0 2px 0 rgba(125,211,252,.9),inset 0 12px 16px -12px rgba(56,189,248,.45)}'
+      + 'html.yl-br-a #sbSlim .sbs-bar.g-h::after,html.yl-br-a #sbSlim .sbs-bar.g-a::after{background:linear-gradient(100deg,transparent 40%,rgba(186,230,253,.35) 47%,rgba(255,255,255,.7) 50%,rgba(186,230,253,.35) 53%,transparent 60%) no-repeat;background-size:250% 100%;animation:ylSweep 1.1s ease-out 1 both}'
+      + 'html.yl-br-b #sbSlim .sbs-bar::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 50% 50%,transparent 55%,rgba(20,12,4,.45))}'
+      + 'html.yl-br-b #sbSlim .sbs-bar.g-h::after,html.yl-br-b #sbSlim .sbs-bar.g-a::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.18) 0 2px,transparent 2px 11px),linear-gradient(90deg,rgba(239,68,68,.16),transparent 30% 70%,rgba(59,130,246,.16));animation:ylRew 1s steps(8) 1 both}'
+      + '@media (prefers-reduced-motion:reduce){html.yl-br-a #sbSlim .sbs-bar::after,html.yl-br-b #sbSlim .sbs-bar::after{animation:none!important}}'
       + '#yl-fin.br-a i{background:#38bdf8}#yl-fin.br-a span{background:#38bdf8}'
       + '#yl-fin.br-b{background:rgba(10,8,6,.9);font-family:ui-monospace,Menlo,monospace}#yl-fin.br-b::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}'
       + '#yl-fin.br-b em{position:absolute;left:14px;top:10px;font:800 12px/1 ui-monospace,Menlo,monospace;color:#ef4444;font-style:normal;letter-spacing:.08em}#yl-fin.br-b b{color:#fde68a;letter-spacing:.12em}#yl-fin.br-b span{background:#fde68a;color:#1c1917}'
