@@ -1467,7 +1467,7 @@
     ['공 없을 때', '크로스', '크로스 허용', 100, '+8.9', function (t, ti) { return tiHas(ti, 'oop', '크로스 막기', /허용/); }, ['팀 지침 › 공 미소유 시', '크로스 플레이', '크로스 허용'], [1, 0, -1, 0]],
     ['공 없을 때', '수비할 때', '5백 (DM이 내려감)', 77, '+7.0', function (t) { return isBack5(t); }, ['공 미소유 시', 'DM 역할', '내려오는 수비형 미드 (5백)'], [1, 1, 1, 0]]];
   // FX_SRC: where the trend numbers come from; swap here if the source set changes (FMAX + other public tests, jacob 12-06).
-  var FX_SRC = 'FMAX 연구소 (허락 받고 사용) · FM-Arena · metaFM · fmscout 등에 공개된 FM27 (27.1.1) 테스트 결과와 팁을 우리 말로 정리 · 전술 파일이나 이름은 쓰지 않아요';   // FMAX permission: jacob 12-06 17:35 KST
+  var FX_SRC = '<b>자료 협조</b> FMAX 연구소 · 그 밖에 FM-Arena · metaFM · fmscout 등에 공개된 FM27 (27.1.1) 테스트 결과와 팁을 우리 말로 정리했어요 (전술 파일이나 이름은 쓰지 않아요)';   // FMAX permission: jacob 12-06 17:35 KST
   // the 4 kinds of place we learned from (r[7] = 1 추천 · 0 자료 없음/중립 · -1 반대); keep each kind generic so any one site can drop out
   var FX_FROM = [['FMAX 상위 전술', 'FMAX 연구소 756개 중 상위 50개 (전술마다 수천 경기)'], ['테스트 사이트', 'FM-Arena · metaFM 순위와 플레이북'], ['지침 실험', 'fmscout · Ingenuity Fantasy 등 한 지침만 바꿔 본 실험'], ['커뮤니티 팁', '공개 가이드 · 저장 전술 통계 (FootballGPT 등) · 유저 팁']];
   function fxDots(r) { var a = r[7] || [], yes = a.filter(function (v) { return v > 0; }).length, no = a.filter(function (v) { return v < 0; }).length;
@@ -1504,7 +1504,7 @@
       + '<label class="t3-tog"><input type="checkbox" data-tl3adj="1"' + (adj ? ' checked' : '') + '> 우리 선수에 맞춰 조절</label>'
       + (adj ? (F.ch.length ? F.ch.map(function (c) { return '<p class="t3-fx"><span><b>' + esc(c.n) + '</b> <s>' + esc(c.from) + '</s> → <b>' + esc(c.to) + '</b></span><small>' + esc(c.why) + '</small></p>'; }).join('') : '<p class="tl-ok2">✓ 우리 선수로 그대로 따라 할 수 있어요</p>') : '<p class="tl-hint">상위 전술 그대로예요. 선수들이 못 버티는 줄도 그대로 들어가요.</p>')
       + '<div class="t3-acts"><span class="t3-fit">적합도 <b class="' + lv(F.E.team) + '">' + Math.round(F.E.team) + '</b></span><button type="button" class="' + (on ? 'ghost' : 'primary') + '" data-tl3fx="1"' + (on ? ' disabled' : '') + '>' + (on ? '✓ 지금 전술' : '이걸로 만들기') + '</button></div></div></div>'
-      + '<p class="t3-cav">자료: ' + FX_SRC + '. 네 곳: ' + FX_FROM.map(function (f) { return f[0]; }).join(' · ') + '. <b>갈림</b> = 어딘가는 반대해요. 우리 선수에 맞춰 고르세요. 점수만 보고 뽑은 순위의 이상한 모양은 빼고 원리만 가져왔고, 효과는 보장이 아니라 평균이에요.</p>';
+      + '<p class="t3-cav">' + FX_SRC + '. 네 곳: ' + FX_FROM.map(function (f) { return f[0]; }).join(' · ') + '. <b>갈림</b> = 어딘가는 반대해요. 우리 선수에 맞춰 고르세요. 점수만 보고 뽑은 순위의 이상한 모양은 빼고 원리만 가져왔고, 효과는 보장이 아니라 평균이에요.</p>';
   }
   function wayPanel(d, s, ti) {
     var w = wayGet(), body = '';
