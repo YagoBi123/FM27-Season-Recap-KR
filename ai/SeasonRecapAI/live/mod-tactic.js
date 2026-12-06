@@ -51,56 +51,56 @@
 
   // ── styles: roles by kind ([ip, oop]; a second pair for the right-hand / second man of a pair), instructions, what to check ──
   var STYLES = {
-    press: { n: '압박 점유형', ic: '⚡', sum: '높게 서서 공을 뺏고, 짧게 풀어 크게 이겨요', mind: '긍정적', chips: ['중간 블록 + 압박', '역압박'],
+    press: { n: '압박 점유형', ic: '⚡', sum: '높게 서서 공을 뺏고, 짧게 풀어 크게 이겨요', mind: '지원형', chips: ['중간 블록 + 압박', '역압박'],
       roles: { GK: ['n_bpgk', 'n_skp'], FB: [['n_awb', 'n_pfb'], ['n_ifb', 'n_fb']], WB: ['n_awb', 'n_pwb'], CB: [['n_bpcb', 'n_ccb'], ['n_nncb', 'n_scb']], DM: [['n_dlp', 'n_sdm'], ['n_b2b', 'n_pdm']],
         CM: [['n_chm', 'n_pcm'], ['n_b2b', 'n_wccm']], WM: ['n_wmip', 'n_twm'], W: [['n_if', 'n_twg'], ['n_wgip', 'n_wowg']], AM: ['n_amip', 'n_tam'], ST: [['n_cfip', 'n_tcf'], ['n_ss', 'n_cocf']] },
       ti: { ip: [['빌드업', '압박 뚫고 나가기'], ['패스 방식', '발밑 위주 · 약간 짧게'], ['템포', '약간 빠르게'], ['공격 폭', '넓게'], ['최종 3분의1', '침착하게'], ['크로스', '낮은 크로스 · 컷백'], ['중거리 슛', '줄이기']],
-        tr: [['공 뺏겼을 때', '역압박 (즉시 압박)'], ['공 뺏었을 때', '역습'], ['골키퍼', '빠르게 · 수비수에게 짧게'], ['창의성', '보통']],
-        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '약간 높게'], ['수비 라인', '약간 높게'], ['압박 강도', '더 자주'], ['태클', '서서 막기'], ['상대 GK 짧은 패스', '막기']] },
+        tr: [['수비 전환', '역압박 (즉시 압박)'], ['공격 전환', '역습'], ['골키퍼', '빠르게 · 수비수에게 짧게'], ['창조성', '보통']],
+        oop: [['수비 형태', '중간 블록'], ['압박 기준선', '약간 높게'], ['수비 라인', '약간 높게'], ['압박 강도', '더 자주'], ['태클', '서서 막기'], ['골키퍼 짧은 볼 배급', '막기']] },
       need: { all: ['WorkRate', 'Stamina', 'Teamwork', 'Acceleration', 'Aggression'] }, high: true },
-    possess: { n: '점유 지배형', ic: '🎯', sum: '공을 오래 갖고 상대를 지치게 해요', mind: '균형', chips: ['중간→높은 압박', '발밑 패스'],
+    possess: { n: '점유 지배형', ic: '🎯', sum: '공을 오래 갖고 상대를 지치게 해요', mind: '일반형', chips: ['중간→높은 압박', '발밑 패스'],
       roles: { GK: ['n_bpgk', 'n_skp'], FB: [['n_invfb', 'n_fb'], ['n_awb', 'n_pfb']], WB: ['n_plwb', 'n_wb'], CB: [['n_bpcb', 'n_ccb'], ['n_bpcb', 'n_scb']], DM: [['n_dlp', 'n_sdm'], ['n_mpm', 'n_dm']],
         CM: [['n_chm', 'n_pcm'], ['n_b2b', 'n_wccm']], WM: ['n_wcm', 'n_twm'], W: [['n_wgip', 'n_twg'], ['n_if', 'n_twg']], AM: ['n_ap', 'n_tam'], ST: [['n_f9', 'n_tcf'], ['n_cfip', 'n_cf']] },
       ti: { ip: [['빌드업', '압박 뚫고 나가기'], ['패스 방식', '짧게 · 발밑'], ['템포', '보통'], ['공격 폭', '넓게'], ['최종 3분의1', '더 침착하게'], ['크로스', '낮은 크로스 · 컷백'], ['중거리 슛', '줄이기']],
-        tr: [['공 뺏겼을 때', '역압박'], ['공 뺏었을 때', '약팀전 정비 · 강팀전 역습'], ['골키퍼', '짧게 · 천천히'], ['창의성', '약간 자유롭게']],
-        oop: [['수비 형태', '중간 블록 (약팀전 높은 압박)'], ['압박 시작선', '약간 높게'], ['수비 라인', '약간 높게'], ['압박 강도', '더 자주'], ['태클', '서서 막기'], ['크로스 막기', '적극적으로']] },
+        tr: [['수비 전환', '역압박'], ['공격 전환', '약팀전 정비 · 강팀전 역습'], ['골키퍼', '짧게 · 천천히'], ['창조성', '약간 자유롭게']],
+        oop: [['수비 형태', '중간 블록 (약팀전 높은 압박)'], ['압박 기준선', '약간 높게'], ['수비 라인', '약간 높게'], ['압박 강도', '더 자주'], ['태클', '서서 막기'], ['크로스 막기', '적극적으로']] },
       need: { all: ['Passing', 'FirstTouch', 'Composure', 'Decisions', 'Technique'] }, high: true },
-    counter: { n: '빠른 역습형', ic: '🏹', sum: '내려앉아 공을 뺏고, 빠른 발로 한 번에 찔러요', mind: '균형', chips: ['중간 블록', '직선 전환'],
+    counter: { n: '빠른 역습형', ic: '🏹', sum: '내려앉아 공을 뺏고, 빠른 발로 한 번에 찔러요', mind: '일반형', chips: ['중간 블록', '직선 전환'],
       roles: { GK: ['n_lhk', 'n_gk'], FB: [['n_fbip', 'n_fb'], ['n_fbip', 'n_fb']], WB: ['n_wbip', 'n_wb'], CB: [['n_nncb', 'n_cb'], ['n_nncb', 'n_ccb']], DM: [['n_dmip', 'n_dm'], ['n_b2b', 'n_pdm']],
         CM: [['n_b2b', 'n_cm'], ['n_cmip', 'n_scm']], WM: ['n_wmip', 'n_wowm'], W: [['n_wf', 'n_wowg'], ['n_if', 'n_wowg']], AM: ['n_ss', 'n_coam'], ST: [['n_chf', 'n_socf'], ['n_pch', 'n_cocf']] },
       ti: { ip: [['빌드업', '직선적으로'], ['패스 방식', '더 직선적으로'], ['템포', '빠르게'], ['공격 폭', '약간 넓게'], ['최종 3분의1', '뒷공간 공략'], ['크로스', '섞어서'], ['중거리 슛', '보통']],
-        tr: [['공 뺏겼을 때', '복귀'], ['공 뺏었을 때', '역습'], ['골키퍼', '빠르게 · 측면 공격수에게'], ['창의성', '보통']],
-        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '보통'], ['수비 라인', '약간 낮게'], ['압박 강도', '보통'], ['태클', '보통'], ['상대 GK 짧은 패스', '허용']] },
+        tr: [['수비 전환', '복귀'], ['공격 전환', '역습'], ['골키퍼', '빠르게 · 측면 공격수에게'], ['창조성', '보통']],
+        oop: [['수비 형태', '중간 블록'], ['압박 기준선', '보통'], ['수비 라인', '약간 낮게'], ['압박 강도', '보통'], ['태클', '보통'], ['골키퍼 짧은 볼 배급', '허용']] },
       need: { front: ['Pace', 'Acceleration', 'Dribbling', 'Finishing', 'Movement'], back: ['Positioning', 'Concentration', 'Marking'] } },
-    direct: { n: '직선 타깃형', ic: '🎳', sum: '큰 공격수를 향해 빠르게 보내고 두 번째 공을 잡아요', mind: '긍정적', chips: ['긴 패스', '세컨드 볼'],
+    direct: { n: '직선 타깃형', ic: '🎳', sum: '큰 공격수를 향해 빠르게 보내고 두 번째 공을 잡아요', mind: '지원형', chips: ['긴 패스', '세컨드 볼'],
       roles: { GK: ['n_nngk', 'n_gk'], FB: [['n_fbip', 'n_hfb'], ['n_fbip', 'n_hfb']], WB: ['n_wbip', 'n_hwb'], CB: [['n_nncb', 'n_scb'], ['n_nncb', 'n_cb']], DM: [['n_dmip', 'n_dm'], ['n_b2b', 'n_pdm']],
         CM: [['n_b2b', 'n_pcm'], ['n_cmip', 'n_cm']], WM: ['n_wmip', 'n_wm'], W: [['n_wgip', 'n_wg'], ['n_wgip', 'n_wg']], AM: ['n_amip', 'n_am'], ST: [['n_tgf', 'n_cf'], ['n_pch', 'n_cocf']] },
       ti: { ip: [['빌드업', '길게 보내기'], ['패스 방식', '길게'], ['템포', '빠르게'], ['공격 폭', '보통'], ['최종 3분의1', '박스로 빨리'], ['크로스', '높은 크로스'], ['중거리 슛', '보통']],
-        tr: [['공 뺏겼을 때', '역압박'], ['공 뺏었을 때', '전방으로 바로'], ['골키퍼', '타깃맨에게 길게'], ['창의성', '단순하게']],
-        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '보통'], ['수비 라인', '보통'], ['압박 강도', '더 자주'], ['태클', '적극적으로'], ['세컨드 볼', '앞으로 모이기']] },
+        tr: [['수비 전환', '역압박'], ['공격 전환', '전방으로 바로'], ['골키퍼', '타깃맨에게 길게'], ['창조성', '단순하게']],
+        oop: [['수비 형태', '중간 블록'], ['압박 기준선', '보통'], ['수비 라인', '보통'], ['압박 강도', '더 자주'], ['태클', '적극적으로'], ['세컨드 볼', '앞으로 모이기']] },
       need: { st: ['Heading', 'JumpingReach', 'Strength', 'Bravery'], all: ['Strength', 'WorkRate', 'Aggression'] } },
-    wide: { n: '측면 크로스형', ic: '🎯', sum: '양 측면에서 크로스를 쏟아 박스 안 타깃이 마무리해요', mind: '긍정적', chips: ['측면 과부하', '크로스'],
+    wide: { n: '측면 크로스형', ic: '🎯', sum: '양 측면에서 크로스를 쏟아 박스 안 타깃이 마무리해요', mind: '지원형', chips: ['측면 과부하', '크로스'],
       roles: { GK: ['n_lhk', 'n_gk'], FB: [['n_awb', 'n_fb'], ['n_awb', 'n_fb']], WB: ['n_awb', 'n_wb'], CB: [['n_nncb', 'n_cb'], ['n_nncb', 'n_ccb']], DM: [['n_dlp', 'n_dm'], ['n_dmip', 'n_sdm']],
         CM: [['n_b2b', 'n_cm'], ['n_cmip', 'n_scm']], WM: ['n_wmip', 'n_wm'], W: [['n_wgip', 'n_wg'], ['n_wgip', 'n_wg']], AM: ['n_amip', 'n_am'], ST: [['n_tgf', 'n_cf'], ['n_pch', 'n_cocf']] },
       ti: { ip: [['빌드업', '보통'], ['패스 방식', '보통'], ['템포', '약간 빠르게'], ['공격 폭', '아주 넓게'], ['최종 3분의1', '측면 과부하'], ['크로스', '자주 · 높게'], ['중거리 슛', '보통']],
-        tr: [['공 뺏겼을 때', '복귀'], ['공 뺏었을 때', '측면으로 빨리'], ['골키퍼', '풀백에게'], ['창의성', '보통']],
-        oop: [['수비 형태', '중간 블록'], ['압박 시작선', '보통'], ['수비 라인', '보통'], ['압박 강도', '보통'], ['태클', '보통'], ['크로스 막기', '적극적으로']] },
+        tr: [['수비 전환', '복귀'], ['공격 전환', '측면으로 빨리'], ['골키퍼', '풀백에게'], ['창조성', '보통']],
+        oop: [['수비 형태', '중간 블록'], ['압박 기준선', '보통'], ['수비 라인', '보통'], ['압박 강도', '보통'], ['태클', '보통'], ['크로스 막기', '적극적으로']] },
       need: { wide: ['Crossing', 'Stamina', 'Pace'], st: ['Heading', 'JumpingReach', 'Finishing'] } },
-    block: { n: '낮은 블록 버티기', ic: '🧱', sum: '박스 앞을 잠그고 한두 번의 역습으로 끝내요', mind: '조심스럽게', chips: ['낮은 블록', '역습'],
+    block: { n: '낮은 블록 버티기', ic: '🧱', sum: '박스 앞을 잠그고 한두 번의 역습으로 끝내요', mind: '신중형', chips: ['낮은 블록', '역습'],
       roles: { GK: ['n_lhk', 'n_gk'], FB: [['n_fbip', 'n_hfb'], ['n_fbip', 'n_hfb']], WB: ['n_wbip', 'n_hwb'], CB: [['n_nncb', 'n_cb'], ['n_nncb', 'n_ccb']], DM: [['n_dmip', 'n_ddm'], ['n_dmip', 'n_sdm']],
         CM: [['n_cmip', 'n_scm'], ['n_b2b', 'n_cm']], WM: ['n_wmip', 'n_twm'], W: [['n_wf', 'n_twg'], ['n_wgip', 'n_twg']], AM: ['n_amip', 'n_tam'], ST: [['n_chf', 'n_cocf'], ['n_tgf', 'n_cocf']] },
       ti: { ip: [['빌드업', '직선적으로'], ['패스 방식', '약간 직선적으로'], ['템포', '보통'], ['공격 폭', '약간 좁게'], ['최종 3분의1', '박스로 빨리'], ['크로스', '섞어서'], ['중거리 슛', '보통']],
-        tr: [['공 뺏겼을 때', '복귀'], ['공 뺏었을 때', '역습'], ['골키퍼', '천천히 · 시간 쓰기'], ['창의성', '단순하게']],
-        oop: [['수비 형태', '낮은 블록'], ['압박 시작선', '낮게'], ['수비 라인', '낮게'], ['압박 강도', '덜 자주'], ['태클', '서서 막기'], ['수비 폭', '좁게']] },
+        tr: [['수비 전환', '복귀'], ['공격 전환', '역습'], ['골키퍼', '천천히 · 시간 쓰기'], ['창조성', '단순하게']],
+        oop: [['수비 형태', '낮은 블록'], ['압박 기준선', '낮게'], ['수비 라인', '낮게'], ['압박 강도', '덜 자주'], ['태클', '서서 막기'], ['수비 폭', '좁게']] },
       need: { back: ['Positioning', 'Concentration', 'Marking', 'Strength', 'Bravery', 'Heading'], front: ['Pace', 'Acceleration'] } }
   };
   /* fmax-v1: FMAX 전술 연구소 (FM27 27.1.1, 756 tested tactics, read 2026-12-06) — principles of the top tactics, put on normal 4-back/3-back shapes */
-  STYLES.meta = { n: '테스트 상위형', ic: '🏆', sum: '풀백·윙백이 올라가 공격하고, 공을 뺏기면 5명이 뒤에 서요 (4백은 DM이 내려감). 앞에서 세게 누르고 라인은 낮게', mind: '공격적 (약한 팀·지친 날은 긍정적)', chips: ['수비 시 5백', '좁게 · 아주 빠르게'],
+  STYLES.meta = { n: '테스트 상위형', ic: '🏆', sum: '풀백·윙백이 올라가 공격하고, 공을 뺏기면 5명이 뒤에 서요 (4백은 DM이 내려감). 앞에서 세게 누르고 라인은 낮게', mind: '공격형 (약한 팀·지친 날은 지원형)', chips: ['수비 시 5백', '좁게 · 아주 빠르게'],
     roles: { GK: ['n_bpgk', 'n_skp'], FB: [['n_wbip', 'n_pfb'], ['n_wbip', 'n_fb']], WB: ['n_awb', 'n_pwb'], CB: [['n_bpcb', 'n_cb'], ['n_bpcb', 'n_cb']], DM: [['n_dmip', 'n_ddm'], ['n_b2b', 'n_dm']],
       CM: [['n_chm', 'n_scm'], ['n_chm', 'n_cm']], WM: [['n_wgip', 'n_wm'], ['n_wgip', 'n_wm']], W: [['n_if', 'n_wg'], ['n_if', 'n_wg']], AM: ['n_ss', 'n_am'], ST: [['n_cfip', 'n_cf'], ['n_chf', 'n_cf']] },
     ti: { ip: [['빌드업', '압박 뚫고 나가기 (GK는 CB에게 짧고 빠르게)'], ['패스 방식', '더 직선적으로 · 공간으로'], ['템포', '아주 빠르게'], ['공격 폭', '아주 좁게 (폭은 풀백이)'], ['최종 3분의1', '드리블 장려'], ['크로스', '낮은 크로스 · 바이라인에서'], ['중거리 슛', '줄이기'], ['오버래핑', '양쪽 측면']],
-      tr: [['공 뺏겼을 때', '재정비'], ['공 뺏었을 때', '진형 유지'], ['골키퍼', '센터백에게 빠르게'], ['창의성', '보통']],
-      oop: [['수비 형태', '중간 블록 · 수비 시 5백'], ['압박 시작선', '높게'], ['수비 라인', '낮게'], ['압박 강도', '훨씬 더 자주'], ['태클', '적극적으로'], ['크로스 막기', '크로스 허용']] },
+      tr: [['수비 전환', '재정비'], ['공격 전환', '진형 유지'], ['골키퍼', '센터백에게 빠르게'], ['창조성', '보통']],
+      oop: [['수비 형태', '중간 블록 · 수비 시 5백'], ['압박 기준선', '높게'], ['수비 라인', '낮게'], ['압박 강도', '훨씬 더 자주'], ['태클', '적극적으로'], ['크로스 막기', '크로스 허용']] },
     need: { all: ['Pace', 'Acceleration', 'Stamina', 'WorkRate'], back: ['JumpingReach', 'Pace'], front: ['Dribbling', 'Movement'] } }; /* fmax-v2: every usual shape (jacob: 4-3-3/4-2-3-1 was only his taste); 2-back exploit shapes are not in FORMS */
   var STYLE_ORDER = ['meta', 'press', 'possess', 'counter', 'direct', 'wide', 'block'];
   var GROUPS_FRONT = ['W', 'AM', 'ST', 'WM'], GROUPS_BACK = ['CB', 'FB', 'WB', 'DM', 'GK'];
@@ -157,13 +157,13 @@
     { id: 'fbatt', n: '공격적 풀백', g: 'ip', w: /공격적(인)?\s*(풀백|윙백)|오버래핑|풀백(이|은|들)?\s*(올라|공격|높게)|윙백(이|은|들)?\s*(올라|공격)/, v: { wide: 1 }, r: { FB: { ip: 'n_wbip' }, WB: { ip: 'n_awb' } }, x: ['invfb'] },
     { id: 'invfb', n: '인버티드 풀백', g: 'ip', w: /인버티드\s*(풀백|윙백)|풀백(이|은)?\s*안(쪽)?으로/, v: { possess: 1 }, r: { FB: { ip: 'n_iwb', lane: 'R' }, WB: { ip: 'n_iwb', lane: 'R' } }, x: ['fbatt'] },
     { id: 'f9', n: '폴스 9', g: 'ip', w: /폴스\s*(9|나인)|가짜\s*9/, v: { possess: 1 }, r: { ST: { ip: 'n_f9', one: 1 } }, x: ['long'] },
-    { id: 'counter', n: '역습', g: 'tr', w: /역습|카운터|빠른\s*전환/, v: { counter: 3 }, ti: [['tr', '공 뺏었을 때', '역습']], r: { W: { oop: 'n_wowg' }, ST: { oop: 'n_cocf', one: 1 } }, x: ['hold'] },
-    { id: 'cpress', n: '역압박', g: 'tr', w: /역압박|게겐|즉시\s*압박|뺏기(면|자마자)\s*(바로\s*)?압박/, v: { press: 2 }, ti: [['tr', '공 뺏겼을 때', '역압박 (즉시 압박)']], x: ['hold'] },
-    { id: 'hold', n: '천천히 정비', g: 'tr', w: /정비|천천히|템포\s*(를\s*)?(낮|죽)|공\s*지키/, v: { block: 1 }, ti: [['tr', '공 뺏었을 때', '정비'], ['tr', '공 뺏겼을 때', '복귀']], x: ['counter', 'cpress'] },
-    { id: 'press', n: '강한 압박', g: 'oop', w: /강한\s*압박|전방\s*압박|하이\s*프레스|높은\s*압박|압박(을)?\s*(세게|강하게|많이)|프레싱/, v: { press: 3 }, ti: [['oop', '압박 시작선', '높게'], ['oop', '압박 강도', '더 자주'], ['oop', '상대 GK 짧은 패스', '막기']], r: { ST: { oop: 'n_tcf' }, AM: { oop: 'n_tam' } }, x: ['block'] },
+    { id: 'counter', n: '역습', g: 'tr', w: /역습|카운터|빠른\s*전환/, v: { counter: 3 }, ti: [['tr', '공격 전환', '역습']], r: { W: { oop: 'n_wowg' }, ST: { oop: 'n_cocf', one: 1 } }, x: ['hold'] },
+    { id: 'cpress', n: '역압박', g: 'tr', w: /역압박|게겐|즉시\s*압박|뺏기(면|자마자)\s*(바로\s*)?압박/, v: { press: 2 }, ti: [['tr', '수비 전환', '역압박 (즉시 압박)']], x: ['hold'] },
+    { id: 'hold', n: '천천히 정비', g: 'tr', w: /정비|천천히|템포\s*(를\s*)?(낮|죽)|공\s*지키/, v: { block: 1 }, ti: [['tr', '공격 전환', '정비'], ['tr', '수비 전환', '복귀']], x: ['counter', 'cpress'] },
+    { id: 'press', n: '강한 압박', g: 'oop', w: /강한\s*압박|전방\s*압박|하이\s*프레스|높은\s*압박|압박(을)?\s*(세게|강하게|많이)|프레싱/, v: { press: 3 }, ti: [['oop', '압박 기준선', '높게'], ['oop', '압박 강도', '더 자주'], ['oop', '골키퍼 짧은 볼 배급', '막기']], r: { ST: { oop: 'n_tcf' }, AM: { oop: 'n_tam' } }, x: ['block'] },
     { id: 'high', n: '높은 라인', g: 'oop', w: /높은\s*(수비\s*)?라인|라인(을)?\s*(높|올려)/, v: { press: 1 }, ti: [['oop', '수비 라인', '높게']], x: ['block'] },
-    { id: 'mid', n: '중간 블록', g: 'oop', w: /중간\s*블록|미드\s*블록/, v: {}, ti: [['oop', '수비 형태', '중간 블록'], ['oop', '압박 시작선', '보통']], x: ['block'] },
-    { id: 'block', n: '내려앉기', g: 'oop', w: /내려\s*앉|낮은\s*블록|잠그|버티|수비적|버스/, v: { block: 3 }, ti: [['oop', '수비 형태', '낮은 블록'], ['oop', '압박 시작선', '낮게'], ['oop', '수비 라인', '낮게']], r: { W: { oop: 'n_twg' }, WM: { oop: 'n_twm' }, AM: { oop: 'n_tam' } }, x: ['press', 'high', 'mid'] },
+    { id: 'mid', n: '중간 블록', g: 'oop', w: /중간\s*블록|미드\s*블록/, v: {}, ti: [['oop', '수비 형태', '중간 블록'], ['oop', '압박 기준선', '보통']], x: ['block'] },
+    { id: 'block', n: '내려앉기', g: 'oop', w: /내려\s*앉|낮은\s*블록|잠그|버티|수비적|버스/, v: { block: 3 }, ti: [['oop', '수비 형태', '낮은 블록'], ['oop', '압박 기준선', '낮게'], ['oop', '수비 라인', '낮게']], r: { W: { oop: 'n_twg' }, WM: { oop: 'n_twm' }, AM: { oop: 'n_tam' } }, x: ['press', 'high', 'mid'] },
     { id: 'tackle', n: '거친 태클', g: 'oop', w: /거친|태클(을)?\s*(세게|강하게|적극)|적극(적인)?\s*태클/, v: {}, ti: [['oop', '태클', '적극적으로']], x: [] }
   ];
   var KWI = {}; KW.forEach(function (k) { KWI[k.id] = k; });
@@ -186,7 +186,7 @@
     ids.forEach(function (id) { (KWI[id].ti || []).forEach(function (x) { var row = ti[x[0]].filter(function (y) { return y[0] === x[1]; })[0]; if (row) row[1] = x[2]; else { row = [x[1], x[2]]; ti[x[0]].push(row); } row[4] = 'my'; }); });
     t.ti = ti; return t;
   }
-  function kwMind(ids, st) { return ids.indexOf('block') >= 0 || ids.indexOf('hold') >= 0 ? '조심스럽게' : ids.indexOf('press') >= 0 || ids.indexOf('high') >= 0 ? '긍정적' : STYLES[st].mind; }
+  function kwMind(ids, st) { return ids.indexOf('block') >= 0 || ids.indexOf('hold') >= 0 ? '신중형' : ids.indexOf('press') >= 0 || ids.indexOf('high') >= 0 ? '지원형' : STYLES[st].mind; }
   function compose(ids, form, st0, src) {
     ids = kwClean(ids); var st = kwStyle(ids, st0), t = newTactic(form, st, ids.length ? kwName(ids) : null);
     kwApply(t, ids); t.mind = kwMind(ids, st); t.my = { k: ids, src: src || 'chip' }; return t;
@@ -222,6 +222,8 @@
     if (s.cur && FORMS[s.cur.form] && !STYLES[s.cur.st]) { s.cur.stWas = s.cur.st; s.cur.st = 'press'; }   // tl-keep-v1 (새 버밍엄: 다시 열자 고른 4-3-3이 기본 4-2-3-1로): a style this build doesn't know keeps the tactic, not reset
     if (!s.cur || !FORMS[s.cur.form] || !STYLES[s.cur.st]) { var f = formOf(d); s.cur = f === '4-3-3' ? mineB() : f === '4-2-3-1' || !FORMS[f] ? mineA() : newTactic(f, 'press'); s.auto = 1; }
     s.saved = Array.isArray(s.saved) ? s.saved.slice(0, 3) : []; s.chat = Array.isArray(s.chat) ? s.chat.slice(-30) : [];
+    if (s.fmnV !== 1) { s.fmnV = 1; var TIN = { '압박 시작선': '압박 기준선', '공 뺏겼을 때': '수비 전환', '공 뺏었을 때': '공격 전환', '창의성': '창조성', '상대 GK 짧은 패스': '골키퍼 짧은 볼 배급' }, MDN = { '긍정적': '지원형', '균형': '일반형', '조심스럽게': '신중형', '공격적': '공격형' };   // fm-names-v1: FM27's own words
+      [s.cur].concat(s.saved).forEach(function (t) { if (!t) return; if (t.mind && MDN[t.mind]) t.mind = MDN[t.mind]; if (t.ti) ['ip', 'tr', 'oop'].forEach(function (g) { (t.ti[g] || []).forEach(function (x) { if (x && TIN[x[0]]) x[0] = TIN[x[0]]; }); }); }); }
     if (s.chatV !== 1) { s.chatV = 1; s.chat.forEach(function (m) { if (!m.at) m.at = 'old'; }); }
     return s;
   }
@@ -234,8 +236,11 @@
   function formOf(d) { var m = String(d.formation || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
 
   // ── players: our squad, the scouting pool and the academy, one shape ──
+  // fm-names-v1 (jacob 12-06 "인사이드 윙어는 IW"; PC capture idea-6/fm-names): FM27's own short names where we have seen them
+  var FM_AB = { n_nngk: 'NGK', n_nncb: 'NCB', n_chm: 'CHM', n_chf: 'CHF', n_skp: 'SK', n_hfb: 'HFB', n_ccb: 'CCB', n_ddm: 'DDM', n_pcm: 'PCM', n_scm: 'SCM', n_twg: 'TW', n_tcf: 'TCF', n_if: 'IF', n_fb: 'FB', n_wb: 'WB', n_cb: 'CB', n_dm: 'DM', n_cm: 'CM', n_isw: 'IW' };
   var AB_FIX = { n_fbip: 'FB', n_wbip: 'WB', n_dmip: 'DM', n_cmip: 'CM', n_wmip: 'WM', n_amip: 'AM', n_wgip: 'W', n_cfip: 'CF', n_wg: 'W', n_twg: 'TW', n_wowg: 'WOW' };
-  function roleAb(k) { return AB_FIX[k] || (Y.SC_ROLES[k] ? String(k).replace(/^n_/, '').toUpperCase() : '–'); }
+  function roleAb(k) { return FM_AB[k] || AB_FIX[k] || (Y.SC_ROLES[k] ? String(k).replace(/^n_/, '').toUpperCase() : '–'); }
+  function fmAb(k) { return FM_AB[k] ? ' (' + FM_AB[k] + ')' : ''; }
   function roleName(k, short) { var r = Y.SC_ROLES[k]; if (!r) return k || '–'; var n = r[0]; return short ? n.replace(/\s*\(공격 시\)/, '') : n; }
   function fitRole(pl, rk) {
     var r = Y.SC_ROLES[rk]; if (!r || !pl.attrs) return null;
@@ -364,7 +369,7 @@
     var crs = A(wide, ['Crossing']);
     if (t.st === 'wide' && crs != null && crs < 12) out.push(['warn', '크로스가 약해요', '측면 선수 크로스 평균 ' + crs.toFixed(1) + '. 측면 보강 1순위예요.']);
     var fp = A(R.filter(function (r) { return GROUPS_FRONT.indexOf(r.s.k) >= 0; }), ['Pace', 'Acceleration']);
-    if ((t.st === 'counter' || t.st === 'block') && fp != null) out.push(fp < 12.5 ? ['warn', '역습 속도가 느려요', '공격진 속도 평균 ' + fp.toFixed(1) + '. 공 뺏었을 때 "역습" 대신 "정비"가 나을 수 있어요.'] : ['good', '역습 속도 충분', '공격진 속도 평균 ' + fp.toFixed(1) + '.']);
+    if ((t.st === 'counter' || t.st === 'block') && fp != null) out.push(fp < 12.5 ? ['warn', '역습 속도가 느려요', '공격진 속도 평균 ' + fp.toFixed(1) + '. 공격 전환 "역습" 대신 "정비"가 나을 수 있어요.'] : ['good', '역습 속도 충분', '공격진 속도 평균 ' + fp.toFixed(1) + '.']);
     // bus-v1 (FMAX 매치엔진 실측 14,460판, jacob 12-05 "이것들도 고려해바"): sitting deep was the worst choice even for the weaker side;
     // the weak side's best were set-ups that keep three defenders back while attacking.
     if (t.st === 'block' && !(Y.held && Y.held('bus-v1'))) out.push(['warn', '내려앉기는 약팀에게도 손해가 커요', '실측 연구에서 약팀이 내려앉을 때 승점이 가장 낮았어요. 중간 블록에 공격 때도 수비 3명을 남기는 쪽이 나았어요.']);
@@ -426,7 +431,8 @@
       slotsOf(t.form).map(function (sl) { var r = E.rows.filter(function (x) { return x.s.id === sl.id; })[0]; return '- ' + sl.id + ' (' + sl.lab + ') 공 있을 때 ' + t.roles[sl.id].ip + ' / 공 없을 때 ' + t.roles[sl.id].oop + (r && r.cur ? ' · ' + r.cur.pl.name + ' ' + Math.round(r.cur.x.f) : ''); }).join('\n'),
       '[포메이션과 자리 이름] ' + Object.keys(FORMS).map(function (f) { return f + ': ' + FORMS[f]; }).join(' | '),
       '[스타일] ' + STYLE_ORDER.map(function (k) { return k + '=' + STYLES[k].n; }).join(', '),
-      /* fmax-v1 */ '[테스트 상위 전술 원리 (FMAX 연구소 756개, 27.1.1) — 모양은 익숙한 4백·3백·5백(4-3-3·4-2-3-1·4-4-2·4-1-4-1·3-4-3·3-5-2·5-3-2 등, 2백 같은 특이 모양 금지)을 쓰고 원리만 옮기기, 선수 능력치가 안 되면 맞춰 낮추기] 공 없을 때 5백(4백이면 DM이 드로핑 수비형 미드로 센터백 자리) · 풀백 둘 다 공 있을 때 윙백처럼 높게 · CM은 채널 미드필더 · 측면은 인사이드 포워드 · GK 볼 플레잉→스위퍼 · CB 볼 플레잉 · 공격적 · 더 직선적 · 템포 아주 빠르게 · 아주 좁게 · 드리블 장려 · 공간으로 패스 · 중거리 줄이기 · 공 뺏겼을 때 재정비 · 뺏었을 때 진형 유지 · 압박 시작선 높게 + 수비 라인 낮게 · 압박 훨씬 더 자주(체력 13↑) · 크로스 허용 · 적극 태클',
+      /* fmax-v1 */ '[테스트 상위 전술 원리 (FMAX 연구소 756개, 27.1.1) — 모양은 익숙한 4백·3백·5백(4-3-3·4-2-3-1·4-4-2·4-1-4-1·3-4-3·3-5-2·5-3-2 등, 2백 같은 특이 모양 금지)을 쓰고 원리만 옮기기, 선수 능력치가 안 되면 맞춰 낮추기] 공 없을 때 5백(4백이면 DM이 드로핑 수비형 미드로 센터백 자리) · 풀백 둘 다 공 있을 때 윙백처럼 높게 · CM은 채널 미드필더 · 측면은 인사이드 포워드 · GK 볼 플레잉→스위퍼 · CB 볼 플레잉 · 공격적 · 더 직선적 · 템포 아주 빠르게 · 아주 좁게 · 드리블 장려 · 공간으로 패스 · 중거리 줄이기 · 수비 전환 재정비 · 뺏었을 때 진형 유지 · 압박 기준선 높게 + 수비 라인 낮게 · 압박 훨씬 더 자주(체력 13↑) · 크로스 허용 · 적극 태클',
+      '[FM27 화면에 나오는 말 (대답에 이 말만 쓰기)] 마음가짐: 극단적 수비형 · 수비형 · 신중형 · 일반형 · 지원형 · 공격형 · 극단적 공격형 | 팀 지침 공 소유 시: 패스 방식 · 템포 · 공격 폭 · 공격 전환 · 창조성 · 시간 보내기 · 중거리 슛 · 크로스 스타일 · 드리블 · 공격 가담 · 빌드업 전술 · 골킥 · 골키퍼 배급 | 공 미소유 시: 압박 기준선 · 수비 라인 · 수비 라인 행동 · 압박 실행 · 수비 전환 · 태클 · 골키퍼 짧은 볼 배급 · 압박 트랩 · 크로스 플레이',   // fm-names-v1
       '[역할 키 (이름)] ' + Object.keys(rl).map(function (k) { return k + '=' + Y.SC_ROLES[k][0]; }).join(', '),
       '[스타일 키워드 (kw에 이 id만)] ' + KW.map(function (k) { return k.id + '=' + k.n; }).join(', ') + (t.my ? ' · 지금 고른 것: ' + t.my.k.join(', ') : ''),
       '[FM27 자리별로 고를 수 있는 역할 (이것만 쓰기)] ' + Object.keys(SLOT_ROLES).map(function (kd) { return kd + ' ip:' + slotRoles(kd, 'ip').join('/') + ' oop:' + slotRoles(kd, 'oop').join('/'); }).join(' | '),
@@ -510,11 +516,11 @@
     if (air != null && air < 11 && /높/.test(get('ip', '크로스'))) set('ip', '크로스', '낮은 크로스 · 컷백', '공격수 헤딩·점프 평균 ' + air.toFixed(1) + ' · 높은 공은 손해예요');
     if (crs != null && crs < 11 && /자주/.test(get('ip', '크로스'))) set('ip', '크로스', '덜 자주 · 안으로 들어오기', '측면 크로스 평균 ' + crs.toFixed(1));
     if (fp != null && fp >= 14 && !/뒷공간/.test(get('ip', '최종 3분의1'))) set('ip', '최종 3분의1', '뒷공간 공략', '공격진 속도 평균 ' + fp.toFixed(1));
-    if (fp != null && fp >= 14 && !/역습/.test(get('tr', '공 뺏었을 때')) && t.st !== 'meta') set('tr', '공 뺏었을 때', '역습', '공격진 속도 평균 ' + fp.toFixed(1) + ' · 뺏자마자 달려요');
-    if (fp != null && fp < 11.5 && /역습/.test(get('tr', '공 뺏었을 때'))) set('tr', '공 뺏었을 때', '정비', '공격진 속도 평균 ' + fp.toFixed(1) + ' · 역습보다 다시 세팅');
+    if (fp != null && fp >= 14 && !/역습/.test(get('tr', '공격 전환')) && t.st !== 'meta') set('tr', '공격 전환', '역습', '공격진 속도 평균 ' + fp.toFixed(1) + ' · 뺏자마자 달려요');
+    if (fp != null && fp < 11.5 && /역습/.test(get('tr', '공격 전환'))) set('tr', '공격 전환', '정비', '공격진 속도 평균 ' + fp.toFixed(1) + ' · 역습보다 다시 세팅');
     if (kick != null && kick < 10.5 && /짧게/.test(get('tr', '골키퍼'))) set('tr', '골키퍼', '길게 · 측면으로', '골키퍼 킥·패스 평균 ' + kick.toFixed(1));
-    if (cre != null && cre >= 14.5 && !/자유/.test(get('tr', '창의성'))) set('tr', '창의성', '자유롭게', '미드·공격진 시야·창의성 평균 ' + cre.toFixed(1));
-    if (cre != null && cre < 11 && /자유/.test(get('tr', '창의성'))) set('tr', '창의성', '단순하게', '미드·공격진 시야·창의성 평균 ' + cre.toFixed(1));
+    if (cre != null && cre >= 14.5 && !/자유/.test(get('tr', '창조성'))) set('tr', '창조성', '자유롭게', '미드·공격진 시야·창조성 평균 ' + cre.toFixed(1));
+    if (cre != null && cre < 11 && /자유/.test(get('tr', '창조성'))) set('tr', '창조성', '단순하게', '미드·공격진 시야·창조성 평균 ' + cre.toFixed(1));
     // FM27 tests (FM-Arena · metaFM · fmscout ablation, 27.1.x): hard tackling and fewer long shots pay; 27.1.1 gives fewer yellows.
     var bite = avgOf(out11, ['Tackling', 'Aggression']);
     if (bite != null && bite >= 11 && /서서|보통/.test(get('oop', '태클'))) set('oop', '태클', '적극적으로', '태클·적극성 평균 ' + bite.toFixed(1) + ' · 테스트에서 끄면 경기당 xG차 −0.46 (27.1.1은 옐로카드도 줄었어요)');
@@ -527,7 +533,7 @@
       /* fmax-v1: FMAX 연구소 756개 (27.1.1) — 4백 271개 중 재정비 68.9점 vs 역압박 61.9 · 진형 유지 69.1 vs 역습 61.3 · 크로스 허용 68.8 vs 막기 59.9 · 낮은 라인 69.2 vs 높은 61.1 */
       if (t.st !== 'wide' && (air == null || air < 14) && /높/.test(get('ip', '크로스'))) set('ip', '크로스', '낮은 크로스 · 컷백', '테스트: 상위 전술 대부분 낮은 크로스' + (air != null ? ' · 공격수 헤딩·점프 ' + air.toFixed(1) : ''));
       if (/^적극/.test(get('oop', '크로스 막기')) && t.st !== 'wide') set('oop', '크로스 막기', '크로스 허용', 'FMAX 상위 50개 전부 크로스 허용 · 막으러 나가면 박스 안이 비어요');
-      if (t.st === 'meta' && /높/.test(get('oop', '압박 시작선')) && /높/.test(get('oop', '수비 라인'))) set('oop', '수비 라인', '낮게', 'FMAX 상위 전술: 앞에서 세게 누르고 라인은 낮게 (뒷공간을 안 줘요)');
+      if (t.st === 'meta' && /높/.test(get('oop', '압박 기준선')) && /높/.test(get('oop', '수비 라인'))) set('oop', '수비 라인', '낮게', 'FMAX 상위 전술: 앞에서 세게 누르고 라인은 낮게 (뒷공간을 안 줘요)');
       if (t.st === 'meta' && eng != null && eng < 11.5 && /훨씬 더 자주/.test(get('oop', '압박 강도'))) set('oop', '압박 강도', '더 자주', '활동량·체력 평균 ' + eng.toFixed(1) + ' · 상위 전술만큼 누르면 70분에 지쳐요');
     }
     return out;
@@ -638,7 +644,7 @@
   function lerpPos(b, i, o, v) { var to = v >= 0 ? i : o, k = Math.min(1, Math.abs(v) / 100); return [Math.round((b[0] + (to[0] - b[0]) * k) * 10) / 10, Math.round((b[1] + (to[1] - b[1]) * k) * 10) / 10]; }
   function arrowVars(v) { return '--ipo:' + (v > 0 ? Math.min(1, v / 60) : 0).toFixed(2) + ';--oopo:' + (v < 0 ? Math.min(1, -v / 60) : 0).toFixed(2); }
   /* meta-tip-v1: one line that says where our instructions differ from the tested meta (and why that can be fine) */
-  var META_WANT = [['tr', '공 뺏겼을 때', /정비/, '재정비'], ['tr', '공 뺏었을 때', /진형 유지/, '진형 유지'], ['ip', '템포', /빠르게/, '아주 빠르게'], ['ip', '공격 폭', /좁게/, '아주 좁게'], ['ip', '중거리 슛', /줄이/, '줄이기'], ['oop', '압박 시작선', /높/, '높게'], ['oop', '수비 라인', /낮|보통/, '낮게'], ['oop', '태클', /적극/, '적극적으로'], ['oop', '크로스 막기', /허용|없음/, '크로스 허용']];
+  var META_WANT = [['tr', '수비 전환', /정비/, '재정비'], ['tr', '공격 전환', /진형 유지/, '진형 유지'], ['ip', '템포', /빠르게/, '아주 빠르게'], ['ip', '공격 폭', /좁게/, '아주 좁게'], ['ip', '중거리 슛', /줄이/, '줄이기'], ['oop', '압박 기준선', /높/, '높게'], ['oop', '수비 라인', /낮|보통/, '낮게'], ['oop', '태클', /적극/, '적극적으로'], ['oop', '크로스 막기', /허용|없음/, '크로스 허용']];
   function metaDiff(ti, t) {
     if (!C0().meta) return '';
     var dif = [];
@@ -729,16 +735,16 @@
     var c = JSON.parse(JSON.stringify(t)), base = STYLES[t.st].ti, ti = { ip: base.ip.map(function (x) { return x.slice(0, 2); }), tr: base.tr.map(function (x) { return x.slice(0, 2); }), oop: base.oop.map(function (x) { return x.slice(0, 2); }) };
     var put = function (g, n, v) { var r = ti[g].filter(function (x) { return x[0] === n; })[0]; if (r) r[1] = v; else ti[g].push([n, v]); };
     if (k === 'B') {
-      c.name = '플랜 B · 리드 지키기 (' + t.form + ')'; c.mind = '조심스럽게';
+      c.name = '플랜 B · 리드 지키기 (' + t.form + ')'; c.mind = '신중형';
       slotsOf(t.form).forEach(function (s) { var r = c.roles[s.id]; if (/FB|WB/.test(s.k)) { r.ip = 'n_fbip'; r.oop = 'n_hfb'; } if (/W|WM/.test(s.k)) r.oop = s.k === 'W' ? 'n_twg' : 'n_twm'; if (s.k === 'AM') r.oop = 'n_tam'; if (s.k === 'DM') r.oop = 'n_sdm'; if (s.k === 'CM' && r.ip === 'n_b2b') r.ip = 'n_cmip'; if (s.k === 'ST') r.oop = 'n_tcf'; });
-      put('ip', '템포', '낮게'); put('ip', '시간 끌기', '자주'); put('ip', '최종 3분의1', '공 지키기'); put('tr', '공 뺏겼을 때', '복귀'); put('tr', '공 뺏었을 때', '정비'); put('oop', '수비 형태', '낮은 블록'); put('oop', '수비 라인', '약간 낮게'); put('oop', '압박 강도', '보통');
+      put('ip', '템포', '낮게'); put('ip', '시간 끌기', '자주'); put('ip', '최종 3분의1', '공 지키기'); put('tr', '수비 전환', '복귀'); put('tr', '공격 전환', '정비'); put('oop', '수비 형태', '낮은 블록'); put('oop', '수비 라인', '약간 낮게'); put('oop', '압박 강도', '보통');
       c.when = '1골 차로 앞선 70분 이후 · 원정 강팀전'; c.sub = '지친 윙어 → 활동량 좋은 선수 · 공격수 1명 → 수비형 미드';
     } else {
       var one = slotsOf(t.form).filter(function (s) { return s.k === 'ST'; }).length < 2, back3 = /^3/.test(t.form);
-      var f = one ? (back3 ? '3-5-2' : '4-4-2') : t.form; c = newTactic(f, 'wide'); c.name = '플랜 C · 따라가기 (' + f + ')'; c.mind = '공격적';
+      var f = one ? (back3 ? '3-5-2' : '4-4-2') : t.form; c = newTactic(f, 'wide'); c.name = '플랜 C · 따라가기 (' + f + ')'; c.mind = '공격형';
       slotsOf(f).forEach(function (s) { var r = c.roles[s.id]; if (/FB|WB/.test(s.k)) r.ip = 'n_awb'; if (s.k === 'CM' && r.ip === 'n_cmip') r.ip = 'n_b2b'; });
       ti = { ip: STYLES.wide.ti.ip.map(function (x) { return x.slice(0, 2); }), tr: STYLES.wide.ti.tr.map(function (x) { return x.slice(0, 2); }), oop: STYLES.wide.ti.oop.map(function (x) { return x.slice(0, 2); }) };
-      put('ip', '템포', '빠르게'); put('ip', '최종 3분의1', '박스로 빨리'); put('tr', '공 뺏겼을 때', '역압박'); put('oop', '압박 시작선', '높게'); put('oop', '압박 강도', '더 자주');
+      put('ip', '템포', '빠르게'); put('ip', '최종 3분의1', '박스로 빨리'); put('tr', '수비 전환', '역압박'); put('oop', '압박 기준선', '높게'); put('oop', '압박 강도', '더 자주');
       c.when = '지고 있는 60분 이후 · 꼭 이겨야 하는 경기'; c.sub = one ? '수비형 미드 1명 → 공격수 (투톱)' : '풀백 → 윙어 · 지친 미드 → 박스 투 박스';
     }
     c.ti = ti; c.plan = k; return c;
@@ -776,7 +782,7 @@
     var gp = gap && Math.abs(gap.fi - gap.fo) >= 8 ? '<div class="tl-zi mid"><b>⚖️ 공 있을 때 · 없을 때 차이가 큰 칸 · ' + SIDE_KO[gap.side] + ' ' + gap.line + '</b><span>공 있을 때 <b>' + Math.round(gap.fi) + '</b> · 공 없을 때 <b>' + Math.round(gap.fo) + '</b>. ' + (gap.fi > gap.fo ? '공격은 좋은데 수비 가담이 약해요. 공 없을 때 역할을 트래킹 · 커버 쪽으로 바꾸면 메워져요.' : '수비는 단단한데 공을 잡으면 막혀요. 공 있을 때 역할을 더 쉬운 쪽(윙어 · 중앙 미드필더 공격 시)으로 바꿔 보세요.') + '</span></div>' : '';
     return '<div class="card tl-zc"><h3>🗺️ 자리별 약점 지도<small>칸을 누르면 그 칸 가장 약한 자리를 골라요</small>' + seg + '</h3>' + (ph === 'all' ? gp : '')
       + '<div class="tl-zi lo"><b>🔴 가장 약한 칸 · ' + SIDE_KO[lo.side] + ' ' + lo.line + ' ' + Math.round(lo.f) + '</b><span>' + (wr ? esc(wr.s.lab) + ' ' + esc(Y.lastName(wr.cur.pl.name)) + ' — ' + esc(roleName(wr.r.ip, 1)) + ' ' + Math.round(wr.cur.x.f) + '점' : '') + '</span>' + (opts.length ? '<div class="tl-zo">' + opts.map(function (o) { return '<em>' + o + '</em>'; }).join('') + '</div>' : '') + (wr ? '<button type="button" class="tl-rcm" data-tlsel="' + esc(wr.s.id) + '">이 자리 역할 · 후보 보기</button>' : '') + '</div>'
-      + (side ? '<div class="tl-zi mid"><b>🟡 ' + side[0] + ' 라인 평균 ' + Math.round(side[1]) + '</b><span>' + side[2] + ' ' + Math.round(side[3]) + '보다 ' + Math.round(side[3] - side[1]) + '점 낮아요. 공격을 ' + side[2] + '으로 몰거나 ' + side[0] + '에 수비적인 역할(트래킹 윙어 · 홀딩 풀백)을 두면 덜 흔들려요.</span></div>' : '')
+      + (side ? '<div class="tl-zi mid"><b>🟡 ' + side[0] + ' 라인 평균 ' + Math.round(side[1]) + '</b><span>' + side[2] + ' ' + Math.round(side[3]) + '보다 ' + Math.round(side[3] - side[1]) + '점 낮아요. 공격을 ' + side[2] + '으로 몰거나 ' + side[0] + '에 수비적인 역할(추적형 윙어 · 홀딩 풀백)을 두면 덜 흔들려요.</span></div>' : '')
       + (hi !== lo ? '<div class="tl-zi hi"><b>🟢 가장 강한 칸 · ' + SIDE_KO[hi.side] + ' ' + hi.line + ' ' + Math.round(hi.f) + '</b><span>' + hi.rows.filter(function (r) { return r.cur; }).map(function (r) { return esc(r.s.lab) + ' ' + esc(Y.lastName(r.cur.pl.name)) + ' ' + Math.round(r.cur.x.f); }).join(' · ') + '</span></div>' : '')
       + '</div>';
   }
@@ -847,7 +853,7 @@
     if (md !== 'draw') {
       var outK = md === 'trail' ? ['DM', 'CM'] : ['AM', 'W', 'ST'], inK = md === 'trail' ? 'ST' : 'CB', o = E.rows.filter(function (r) { return r.cur && outK.indexOf(r.s.k) >= 0 && !plan.some(function (p) { return p.x.r === r; }); }).sort(function (a, b) { return (md === 'trail' ? (a.cur.x.ip || 0) - (b.cur.x.ip || 0) : (a.cur.x.oop || 0) - (b.cur.x.oop || 0)); })[0], tgt = { s: { k: inK, id: 'x', lane: 'C', side: 'C' }, r: { ip: md === 'trail' ? 'n_pch' : 'n_nncb', oop: md === 'trail' ? 'n_cf' : 'n_scb' } }, nb = null;
       bench.forEach(function (pl) { if (used[pl.key]) return; var f = fitSlot(pl, tgt.s, tgt.r); if (f && !f.off && (!nb || f.f > nb.f)) nb = { pl: pl, f: f.f }; });
-      if (o && nb) sh = '<div class="tl-zi ' + (md === 'trail' ? 'lo' : 'hi') + '"><b>' + (md === 'trail' ? '🔥 75분에도 지고 있으면 · 모양 바꾸기' : '🛡️ 80분 넘어 지키기 · 모양 바꾸기') + '</b><span>' + esc(o.s.lab) + ' ' + esc(Y.lastName(o.cur.pl.name)) + ' 빼고 ' + (md === 'trail' ? '공격수' : '센터백') + ' ' + esc(Y.lastName(nb.pl.name)) + ' <b class="' + lv(nb.f) + '">' + Math.round(nb.f) + '</b> 넣기 → ' + (md === 'trail' ? '투톱 · 사고방식 공격적 · 크로스 더 자주' : '5백 · 사고방식 조심스럽게 · 시간 끌기') + '</span></div>';
+      if (o && nb) sh = '<div class="tl-zi ' + (md === 'trail' ? 'lo' : 'hi') + '"><b>' + (md === 'trail' ? '🔥 75분에도 지고 있으면 · 모양 바꾸기' : '🛡️ 80분 넘어 지키기 · 모양 바꾸기') + '</b><span>' + esc(o.s.lab) + ' ' + esc(Y.lastName(o.cur.pl.name)) + ' 빼고 ' + (md === 'trail' ? '공격수' : '센터백') + ' ' + esc(Y.lastName(nb.pl.name)) + ' <b class="' + lv(nb.f) + '">' + Math.round(nb.f) + '</b> 넣기 → ' + (md === 'trail' ? '투톱 · 마음가짐 공격적 · 크로스 더 자주' : '5백 · 마음가짐 조심스럽게 · 시간 끌기') + '</span></div>';
     }
     var segs = '<div class="tl-seg tl-subm">' + Object.keys(SUBM).map(function (k) { return '<button type="button" data-tlsubm="' + k + '" class="' + (md === k ? 'on' : '') + '">' + SUBM[k][0] + '</button>'; }).join('') + '<small>' + (md === 'lead' ? '공 없을 때 역할 75% 비중으로 후보를 골라요' : md === 'trail' ? '공 있을 때 역할 85% 비중으로 후보를 골라요' : '평소 적합도로 골라요') + '</small></div>';
     return '<div class="tl-subs">' + segs + '<div class="tl-stl">' + [0, 45, 90].map(function (m) { return '<span class="ax" style="left:' + (5 + m) + '%">' + m + "'</span>"; }).join('') + plan.map(function (p) { return '<span class="pin" style="left:' + (5 + p.x.m) + '%">' + p.x.m + "'</span>"; }).join('') + '</div>'
@@ -1150,7 +1156,7 @@
     var B = ['0-15', '16-30', '31-45', '46-60', '61-75', '76-90+'], mx = Math.max.apply(null, band) || 1, late = tot ? (band[4] + band[5]) / tot : 0;
     var tips = [];
     if (tot >= 4 && late >= 0.45) tips.push(['warn', '후반 막판 실점이 많아요', '61분 이후 실점이 ' + Math.round(late * 100) + '%예요. 체력이 떨어지는 시간이에요. 65분 전후 교체와 플랜 B를 미리 정해 두세요.']);
-    if (tot >= 3 && band[0] / tot >= 0.3) tips.push(['warn', '초반 실점이 잦아요', '경기 시작 15분 실점이 ' + Math.round(band[0] / tot * 100) + '%예요. 초반엔 압박 시작선을 한 칸 내려 보세요.']);
+    if (tot >= 3 && band[0] / tot >= 0.3) tips.push(['warn', '초반 실점이 잦아요', '경기 시작 15분 실점이 ' + Math.round(band[0] / tot * 100) + '%예요. 초반엔 압박 기준선을 한 칸 내려 보세요.']);
     if (ahead >= 3) tips.push(['warn', '앞서다 실점 ' + ahead + '번', '리드를 잡은 뒤 실점이 많아요. 플랜 B(리드 지키기)를 FM 전술 2번 칸에 넣어 두세요.']);
     if (h.p >= 2 && a.p >= 2 && a.ga / a.p - h.ga / h.p >= 0.7) tips.push(['info', '원정에서 많이 내줘요', '원정 경기당 ' + (a.ga / a.p).toFixed(1) + '실점 · 홈 ' + (h.ga / h.p).toFixed(1) + '. 원정에선 수비 라인을 한 칸 내리는 걸 추천해요.']);
     if (xn >= 3) { var xpg = xa / xn, gpg = ga / L.length; tips.push(xpg >= 1.6 ? ['warn', '상대에게 좋은 기회를 많이 줘요', '경기당 상대 xG ' + xpg.toFixed(2) + '. 수비 라인과 압박 강도부터 조정하세요.'] : gpg - xpg >= 0.5 ? ['info', '운이 나쁜 편이에요', '상대 xG ' + xpg.toFixed(2) + '보다 실점 ' + gpg.toFixed(2) + '가 많아요. 골키퍼나 마무리 운 문제일 수 있어요. 전술은 그대로 둬도 돼요.'] : ['good', '수비 구조는 괜찮아요', '경기당 상대 xG ' + xpg.toFixed(2) + ' · 실점 ' + gpg.toFixed(2) + '.']); }
@@ -1174,9 +1180,9 @@
   var META = {
     forms: [['2백 변형 (2-1-3-1-3 등) · 1~60위 전부', '2.25', 'FMAX 상위 50 평균 · 모양이 특이해서 야고비는 원리만 가져와요'], ['4-3-3 DM (4-1-2-3) → 수비 시 5-2-3', '2.04', '4백 4-3-3 계열 최고 · FMAX 78.4점'], ['4-3-3 DM (4-1-2-2-1) → 수비 시 5-2-3', '2.06', '같은 모양 72개 중 최고 · 78.3점'], ['4-2-3-1 DM → 수비 시 5-2-3', '2.00', '4-2-3-1 계열 최고 · 74.8점'], ['4백 → 수비 시 5백 (상위 10개)', '2.06', '실점 1.21 · 평균 69.8점'], ['4백 → 수비 시 4백 (상위 10개)', '1.93', '실점 1.32 · 평균 62.8점']],
     facts: ['FMAX 연구소 756개 전술 · 전술마다 수천 경기 같은 조건 (27.1.1).', '4백도 수비 때 DM이 내려가 5백이 되면 평균 +7점.', '뺏기면 재정비 · 뺏으면 진형 유지 (상위 50개 전부).', '압박은 높게 + 수비 라인은 낮게 (50개 중 45개).', '크로스 허용 · 아주 좁게 · 폭은 풀백이.', '1~60위는 전부 2백 같은 특이한 모양 → 야고비는 원리만 익숙한 4백 · 3백 · 5백 모양에 옮겨요.'],
-    ti: [['압박 시작선 높게', 50], ['템포 아주 빠르게', 50], ['공 뺏었을 때 진형 유지', 50], ['공 뺏겼을 때 재정비', 50], ['드리블 장려', 50], ['중거리 슛 줄이기', 50], ['크로스 허용', 50], ['공격 폭 아주 좁게', 48], ['압박 훨씬 더 자주', 48], ['수비 라인 낮게', 45], ['패스 더 직선적으로', 42]],
-    roles: [['볼 플레잉 센터백', 116], ['수비형 미드필더 (공격 시)', 53], ['볼 플레잉 키퍼', 51], ['채널 미드필더', 51], ['센터 포워드 (공격 시)', 48], ['어드밴스드 윙백', 45], ['윙백 (공격 시)', 40], ['인사이드 포워드', 36], ['채널 포워드', 24], ['세컨드 스트라이커', 20]],
-    strong: ['DM → 공 없을 때 센터백 자리 (5백)', '풀백 둘 다 → 공 있을 때 윙백처럼 높게', 'CM 둘 → 채널 침투, 공 없을 땐 DM 둘', '앞 3명 → 공 없을 때 윙어 · 공격형 미드로 압박', '볼 플레잉 키퍼 → 스위퍼 키퍼', '센터백 → 압박 덜 자주, 자리 지키기'],
+    ti: [['압박 기준선 높게', 50], ['템포 아주 빠르게', 50], ['공격 전환 진형 유지', 50], ['수비 전환 재정비', 50], ['드리블 장려', 50], ['중거리 슛 줄이기', 50], ['크로스 허용', 50], ['공격 폭 아주 좁게', 48], ['압박 훨씬 더 자주', 48], ['수비 라인 낮게', 45], ['패스 더 직선적으로', 42]],
+    roles: [['볼 플레잉 센터백', 116], ['수비형 미드필더 (공격 시)', 53], ['볼 플레잉 골키퍼', 51], ['채널 미드필더', 51], ['센터 포워드 (공격 시)', 48], ['어드밴스드 윙백', 45], ['윙백 (공격 시)', 40], ['인사이드 포워드', 36], ['채널 포워드', 24], ['세컨드 스트라이커', 20]],
+    strong: ['DM → 공 없을 때 센터백 자리 (5백)', '풀백 둘 다 → 공 있을 때 윙백처럼 높게', 'CM 둘 → 채널 침투, 공 없을 땐 DM 둘', '앞 3명 → 공 없을 때 윙어 · 공격형 미드로 압박', '볼 플레잉 골키퍼 → 스위퍼 키퍼', '센터백 → 압박 덜 자주, 자리 지키기'],
     attrs: [['속도 · 가속', '가장 값진 능력치: 1점당 경기당 +0.06~0.07 기대승점, 12 아래 팀일수록 더 커요'], ['체력 · 활동량', '압박 "훨씬 더 자주"를 90분 버티려면 13~15 이상'], ['드리블 · 움직임 (공격진)', '상위 전술은 드리블 장려 + 수비 라인 공략'], ['점프 (CB)', '9 넘으면 값이 확 뛰어요 · 세트피스 1순위'], ['테크닉 · 퍼스트 터치 · 크로스 · 태클 · 대인 · 위치 선정', '테스트에서 뚜렷한 효과 없음']],
     src: [['FMAX 전술 연구소 (27.1.1)', 'https://getfmax.com/en/lab/'], ['metaFM 순위 (27.1.1)', 'https://metafm.net/leaderboard'], ['metaFM: 448개 전술이 알려 준 것', 'https://metafm.net/guides/what-448-fm27-tactics-taught-us'], ['FM-Arena 전술 테스트 (FM27)', 'https://fm-arena.com/tactic-testing/versions/27/'], ['FM-Arena: FM27 엔진 정리', 'https://fm-arena.com/threads/fm27-match-engine-what-we-know-so-far.122/']]
   };
@@ -1204,7 +1210,7 @@
     if (gf >= 1.8) tw.push(['수비 라인', '약간 낮게', '득점력 높은 상대']);
     if (ga >= 1.6) tw.push(['최종 3분의1', '박스로 빨리', '실점이 많은 상대']);
     var lw = String(row.form || '').slice(-5), losing = (lw.match(/L|패/g) || []).length;
-    if (losing >= 3) tw.push(['압박 시작선', '높게', '최근 5경기 ' + losing + '패 · 자신감이 떨어진 상대']);
+    if (losing >= 3) tw.push(['압박 기준선', '높게', '최근 5경기 ' + losing + '패 · 자신감이 떨어진 상대']);
     if (!g.home && strong) tw.push(['시간 끌기', '후반에 자주', '원정 강팀전']);
     if (ga <= 0.9 && pl >= 4) tw.push(['공격 폭', '넓게', '경기당 ' + ga.toFixed(1) + '실점 · 단단한 수비는 측면으로 벌려요']);
     if (gf <= 0.9 && pl >= 4) tw.push(['수비 라인', '약간 높게', '경기당 ' + gf.toFixed(1) + '골 · 득점력 낮은 상대엔 라인을 올려 눌러요']);
@@ -1300,18 +1306,18 @@
   var TGROUPS = [['선수', ['xi', 'roles', 'type', 'youth']], ['경기 준비', ['book', 'subs', 'set']], ['기록 · 분석', ['proof', 'meta']]];
   var TABS = [['xi', '👥 자리별 선수 · 개인 지침'], ['subs', '🔁 교체 플랜'], ['type', '🧩 필요한 선수 유형'], ['book', '📒 라인업 북'], ['set', '🎯 세트피스'], ['proof', '🔬 실전 검증'], ['youth', '🌱 유스 성장 경로'], ['roles', '🎭 선수별 역할 추천'], ['meta', '🔥 FM 메타']];
   // tl-guide-v2 (PC 12-05: moving the 3-4-3 into FM meant opening a pop-up per man, 11 × 2, in a different order from Yagobi's list, and
-  // after an interruption there was no telling how far it got): the guide follows FM's own screens — 혼합 (formation · 사고방식) →
+  // after an interruption there was no telling how far it got): the guide follows FM's own screens — 혼합 (formation · 마음가짐) →
   // 공 소유 시 (11 roles) → 공 미소유 시 (11 roles) → 팀 지침 → 개인 지침 — with a tick per step that stays until the tactic changes.
   // A CM-slot role also names its DM twin, since FM moves some 'CM' spots to the DM line (스크리닝 중앙 MF → 스크리닝 수비형 MF).
   var DM_TWIN = { n_cm: 'n_dm', n_scm: 'n_sdm', n_pcm: 'n_pdm', n_cmip: 'n_dmip', n_wccm: 'n_wcdm' };
   var FM_KO = { n_twg: '추적형 윙어', n_nngk: '안정형 골키퍼', n_nncb: '안정형 센터백', n_pcm: '압박형 중앙 미드필더' };   // fm-ko-v2 (버밍엄 PC 12-06)
   // fm-ti-v1 (버밍엄 PC 12-06, FMAX 4-3-3을 FM27로 옮기며): the guide speaks FM27's own team-instruction cards. Two of ours are one FM control
-  // (수비 형태 + 압박 시작선 = 압박 기준선), 전환 rows live in 공 소유 시 (공격 전환 · 골키퍼 배급) and 공 미소유 시 (수비 전환), tempo uses FM's steps,
+  // (수비 형태 + 압박 기준선 = 압박 기준선), 전환 rows live in 공 소유 시 (공격 전환 · 골키퍼 배급) and 공 미소유 시 (수비 전환), tempo uses FM's steps,
   // and pieces FM27 has no card for (바이라인에서) are left out.
-  var FM_TI_NM = { '압박 시작선': '압박 기준선', '압박 강도': '압박 실행', '빌드업': '빌드업 전술', '크로스': '크로스 스타일', '크로스 막기': '크로스 플레이', '창의성': '창조성', '공 뺏었을 때': '공격 전환', '공 뺏겼을 때': '수비 전환', '골키퍼': '골키퍼 배급' };
+  var FM_TI_NM = { '압박 기준선': '압박 기준선', '압박 강도': '압박 실행', '빌드업': '빌드업 전술', '크로스': '크로스 스타일', '크로스 막기': '크로스 플레이', '창조성': '창조성', '공격 전환': '공격 전환', '수비 전환': '수비 전환', '골키퍼': '골키퍼 배급' };
   // fm-ti-v2 (버밍엄 셰필드전 8/15: the lab said '오버래핑 양쪽 측면' and FM27 has no card by that name): more of our rows in FM27's names,
   // the last-third row by what it asks, and a row FM27 has no card for says so instead of sending the user to look for it.
-  FM_TI_NM['오버래핑'] = '공격 가담'; FM_TI_NM['시간 끌기'] = '시간 보내기'; FM_TI_NM['상대 GK 짧은 패스'] = '골키퍼 짧은 볼 배급';
+  FM_TI_NM['오버래핑'] = '공격 가담'; FM_TI_NM['시간 끌기'] = '시간 보내기'; FM_TI_NM['골키퍼 짧은 볼 배급'] = '골키퍼 짧은 볼 배급';
   var FM27_TI = /^(패스 방식|템포|공격 폭|공격 전환|창조성|시간 보내기|세트피스 유도|침착성|중거리 슛|크로스 스타일|드리블|공격 가담|전진|패스 스타일|빌드업 전술|골키퍼 배급|압박 기준선|수비 라인|수비 라인 행동|압박 실행|수비 전환|태클|골키퍼 짧은 볼 배급|압박 트랩|크로스 플레이)$/;
   function fmTiName(n, v) { if (n === '최종 3분의1') return /드리블/.test(v) ? '드리블' : /침착/.test(v) ? '침착성' : n; return FM_TI_NM[n] || n; }
   var FM_TEMPO = [[/아주 빠르|매우 빠르/, '더욱 높게'], [/빠르/, '높게'], [/아주 느리|매우 느리/, '더욱 낮게'], [/느리/, '낮게']];
@@ -1321,9 +1327,9 @@
       if (n === '템포') { for (var i = 0; i < FM_TEMPO.length; i++) if (FM_TEMPO[i][0].test(v)) { v = FM_TEMPO[i][1] + ' (' + v + ')'; break; } }
       var fn = fmTiName(n, v); return [fn, FM27_TI.test(fn) ? v : v + ' (FM27엔 이 이름 카드가 없어요 · 건너뛰어도 돼요)']; };
     tr.forEach(function (x) { (/뺏겼/.test(x[0]) ? oop : ip).push(x); });
-    var shape = oop.filter(function (x) { return x[0] === '수비 형태'; })[0], line = oop.filter(function (x) { return x[0] === '압박 시작선'; })[0];
+    var shape = oop.filter(function (x) { return x[0] === '수비 형태'; })[0], line = oop.filter(function (x) { return x[0] === '압박 기준선'; })[0];
     if (shape || line) { var tx = (shape ? shape[1] : '') + ' ' + (line ? line[1] : ''), v = /높은 압박|강한 압박|전방 압박|높게|아주 높/.test(String(shape ? shape[1] : '')) || (!/블록/.test(String(shape ? shape[1] : '')) && /높/.test(String(line ? line[1] : ''))) ? '강한 압박' : /낮은 블록|낮게|내려/.test(tx) ? '낮은 블록' : '중간 블록';
-      oop = oop.filter(function (x) { return x !== shape && x !== line; }); oop.unshift(['압박 기준선', v + (shape && line ? ' (수비 형태 ' + shape[1] + ' · 압박 시작선 ' + line[1] + ')' : '')]); }
+      oop = oop.filter(function (x) { return x !== shape && x !== line; }); oop.unshift(['압박 기준선', v + (shape && line ? ' (수비 형태 ' + shape[1] + ' · 압박 기준선 ' + line[1] + ')' : '')]); }
     ip.forEach(function (x) { var y = cv(x); if (y) out.ip.push(y); }); oop.forEach(function (x) { var y = x[0] === '압박 기준선' ? x : cv(x); if (y) out.oop.push(y); });
     return out;
   }   // FM's own Korean names where they differ (seen on the PC); more as they are checked
@@ -1331,7 +1337,7 @@
   function fmRoleTwin(k) { var w = DM_TWIN[k]; return w && Y.SC_ROLES[w] ? ' · DM 줄이면 ' + roleName(w, 1) : ''; }
   function guideSteps(t, E, ti) {
     var st = [], nm = function (r) { return r.cur ? Y.lastName(r.cur.pl.name) : '–'; };
-    st.push({ id: 'f', h: '혼합', t: '포메이션 ' + t.form + ' · 사고방식 ' + (t.mind || STYLES[t.st].mind) });
+    st.push({ id: 'f', h: '혼합', t: '포메이션 ' + t.form + ' · 마음가짐 ' + (t.mind || STYLES[t.st].mind) });
     E.rows.forEach(function (r) { st.push({ id: 'i' + r.s.id, h: '공 소유 시', t: r.s.lab + ' ' + nm(r) + ' → ' + fmRole(r.r.ip) + fmRoleTwin(r.r.ip) }); });
     E.rows.forEach(function (r) { st.push({ id: 'o' + r.s.id, h: '공 미소유 시', t: r.s.lab + ' ' + nm(r) + ' → ' + fmRole(r.r.oop) + fmRoleTwin(r.r.oop) }); });
     var FT = fmTiRows(ti), gkShort = (FT.ip.concat(FT.oop)).some(function (x) { return /골키퍼|빌드업/.test(x[0]) && /짧/.test(x[1]); });
@@ -1374,7 +1380,7 @@
         + ((Y.held && Y.held('my-style')) ? '' : '<button type="button" class="tl-mybtn' + (S.kwOpen ? ' on' : '') + '" data-tlkwopen="' + (S.kwOpen ? 0 : 1) + '">🎨 ' + (t.my ? '내 키워드 고치기' : '내 스타일로 만들기') + '</button>')
         + (t.my ? '<span class="tl-ok2">🎨 내 스타일 우선 · 키워드 ' + t.my.k.length + '개</span>' : REC0 && (REC0.form !== t.form || REC0.st !== t.st) ? '<button type="button" class="tl-magic" data-tlrec="' + REC0.form + '|' + REC0.st + '" title="우리 선수 능력치로 66개 조합을 맞춰 본 1위">🪄 비서 추천대로 <b>' + REC0.form + ' ' + esc(STYLES[REC0.st].n) + '</b></button>' : '<span class="tl-ok2">✓ 우리 스쿼드에 가장 잘 맞는 조합이에요</span>')
       + (CF.cmp && cmpList(s, t).length ? '<button type="button" class="ghost sm tl-cmpb" data-tlcmp="1">🆚 다른 전술과 비교</button>' : '')
-      + '</div><p class="tl-stsum">사고방식 <b>' + esc(t.mind || ST.mind) + '</b> · ' + (t.my ? t.my.k.map(function (id) { return KWI[id] ? KWI[id].n : id; }) : ST.chips).map(function (c) { return esc(c); }).join(' · ') + '</p></div>'
+      + '</div><p class="tl-stsum">마음가짐 <b>' + esc(t.mind || ST.mind) + '</b> · ' + (t.my ? t.my.k.map(function (id) { return KWI[id] ? KWI[id].n : id; }) : ST.chips).map(function (c) { return esc(c); }).join(' · ') + '</p></div>'
       + '<div class="tl-step"><h4><i>2</i>다듬기</h4><p class="tl-hint">피치에서 <b>선수를 누르면</b> 역할을 바꿀 수 있어요. 아래 <b>💡</b> 줄은 비서가 우리 선수에 맞게 바꾼 지침이에요.</p><div class="tl-acts">' + (s.prev ? '<button type="button" class="ghost" data-tlundo="1">↩ 되돌리기</button>' : '') + '<button type="button" class="ghost" data-tlsave="1">💾 내 전술에 저장</button></div></div>'
       + '<div class="tl-step"><h4><i>3</i>FM에 옮기기</h4><p class="tl-hint">야고비는 FM을 바꾸지 않아요. 순서대로 보고 FM 전술 화면에서 맞추세요.</p><div class="tl-acts"><button type="button" class="primary" data-tlguide="1">📋 옮기는 법 보기</button><button type="button" class="ghost" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 옮겼어요') + '</button><button type="button" class="ghost tl-hcfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></div></div>'
       + '</div>' + kwPanel(t) + '</div>';
