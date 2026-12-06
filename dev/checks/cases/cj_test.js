@@ -35,6 +35,17 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   const nc = await cards(NEW);
   ok('C1', nc.length === 0, 'no cards for the new club from its numbers before he came (was 22 at 블랙번): ' + JSON.stringify(nc.slice(0, 8)));
   ok('C2', (await cards(BASE.club)).length === oldN, 'old club cards untouched (' + oldN + ')');
+  // nx-done-v1: a fixture already played today (in the results) is not 'next' any more (블랙번 3/9 울브스 after full time)
+  const nx = [{ date: '2027-02-23', comp: '프리미어 리그', opp: '울브스', home: true, league: true }].concat(BASE.next.map(g => Object.assign({}, g, { date: '2027-03-01' })));
+  const rc = [{ date: '2027-02-23', comp: '프리미어 리그', opp: '울브스', home: true, league: true, res: 'W', gf: 2, ga: 1 }].concat(BASE.recent);
+  ctl({ gdate: '2027-02-23', club: NEW, bump: 5, patch: { squad: sq, months: months, next: nx, recent: rc } });
+  await sleep(4000);
+  r = await E(() => (YG.state.data.next || []).map(g => g.date + ' ' + g.opp)[0]);
+  ok('NX1', r && !/울브스/.test(r), 'played fixture dropped from next: ' + r);
+  ctl({ gdate: '2027-02-23', club: NEW, bump: 6, patch: { squad: sq, months: months, next: nx } });
+  await sleep(4000);
+  r = await E(() => (YG.state.data.next || []).map(g => g.date + ' ' + g.opp)[0]);
+  ok('NX2', /울브스/.test(r || ''), 'not played yet → still next: ' + r);
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
