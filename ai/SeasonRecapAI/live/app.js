@@ -18937,10 +18937,14 @@
     good.sort(function (a, b) { return b.pr - a.pr; }); fix.sort(function (a, b) { return b.pr - a.pr; });
     var men = ((mh ? r.hMen : r.aMen) || []).filter(function (p) { return p && p.name && (p.rating != null || p.passes); }).slice(0, 16).map(function (p) { return caMan(d, p); });
     // A grade for the team's performance: result, chance quality, and how the shots compared.
-    var sc = 55 + (us - ts) * 8 + (ux != null && tx != null ? (ux - tx) * 12 : 0) + (so != null && tso != null ? (so - tso) * 2 : 0);
-    var avgR = men.filter(function (m) { return m.rt != null; }), ar = avgR.length ? avgR.reduce(function (t, m) { return t + m.rt; }, 0) / avgR.length : null; if (ar != null) sc += (ar - 6.9) * 18;
-    if (pk) sc += pk === 'W' ? 5 : -5;
+    // grade-cs-v1 (12-06 play report): a clean sheet counts (+4) and the shots-on-target gap is capped at ±8,
+    // so a 0-0 where we had the better chances is not marked down twice for the shots the keeper saved.
+    var gW = [['결과', (us - ts) * 8], ['기회의 질(xG)', ux != null && tx != null ? (ux - tx) * 12 : 0], ['유효슈팅', so != null && tso != null ? Math.max(-8, Math.min(8, (so - tso) * 1.5)) : 0], ['무실점', ts === 0 ? 4 : 0]];
+    var avgR = men.filter(function (m) { return m.rt != null; }), ar = avgR.length ? avgR.reduce(function (t, m) { return t + m.rt; }, 0) / avgR.length : null; if (ar != null) gW.push(['선수 평점 평균', (ar - 6.9) * 18]);
+    if (pk) gW.push(['승부차기', pk === 'W' ? 5 : -5]);
+    var sc = 55; gW.forEach(function (w) { sc += w[1]; });
     sc = Math.max(5, Math.min(99, Math.round(sc)));
+    var gWhy = '기본 55' + gW.filter(function (w) { return Math.round(w[1]); }).map(function (w) { var v = Math.round(w[1]); return ' · ' + w[0] + ' ' + (v > 0 ? '+' : '') + v; }).join('') + ' = ' + sc + '점';
     var grade = sc >= 85 ? 'A+' : sc >= 75 ? 'A' : sc >= 65 ? 'B+' : sc >= 55 ? 'B' : sc >= 45 ? 'C+' : sc >= 35 ? 'C' : 'D';
     // The next game: who needs a rest, who should be reconsidered (poor twice in a row), how many days.
     var nx = null; try { var from = Date.parse(r.date || d.gameDate || ''); nx = (d.next || []).filter(function (f) { return f && f.date && Date.parse(f.date) > from; })[0] || null; } catch (e) { }
@@ -18969,7 +18973,7 @@
     if (!todo.length) todo.push('특별히 바꿀 건 없어요. 오늘 선발 그대로 가도 돼요.');
     var head = us > ts ? (tx != null && ux != null && tx > ux + 0.4 ? '이겼지만 내용은 밀렸어요. 결과에 취하지 말죠.' : '결과도 내용도 챙긴 경기예요.') : us === ts ? (ux != null && tx != null && ux > tx + 0.5 ? '이길 수 있었던 경기예요. 마무리만 아쉬워요.' : '팽팽했어요. 승점 1점은 지켰어요.') : (ux != null && tx != null && ux > tx ? '내용은 나쁘지 않았어요. 결과만 놓쳤어요.' : '오늘은 상대가 더 좋았어요. 고칠 게 분명해요.');
     if (pk) head = pk === 'W' ? '승부차기 끝에 올라갔어요. 결과는 챙겼지만 90분 안에 끝냈어야 했어요.' : (ux != null && tx != null && ux > tx + 0.5 ? '승부차기에서 떨어졌어요. 이길 수 있었던 경기라 더 아쉬워요.' : '승부차기에서 떨어졌어요. 운이 따르지 않았어요.');
-    return { grade: grade, sc: sc, head: head, good: good.slice(0, 3), fix: fix.slice(0, 3), men: men, todo: todo.slice(0, 4), plan: plan.slice(0, 3), nx: nx, dd: dd, opp: opp, us: us, ts: ts, avgN: A.n };
+    return { grade: grade, sc: sc, why: gWhy, head: head, good: good.slice(0, 3), fix: fix.slice(0, 3), men: men, todo: todo.slice(0, 4), plan: plan.slice(0, 3), nx: nx, dd: dd, opp: opp, us: us, ts: ts, avgN: A.n };
   }
   // v5.16.9: 경기 리뷰 + 비서 분석 as one 코치 리포트. The coach's photo once, a grade and one headline, then
   // good / fix side by side, every player in a two-column grid with a rating badge, the to-do list, and the full review
@@ -18979,7 +18983,7 @@
     var has = R && (R.men.length || R.good.length || R.fix.length);
     if (!has && !P.length) return '';
     var head = coachOn('post') ? coachPostLine(d, r) : (R ? lfSay(esc(R.head)) : P[0]);
-    var top = '<div class="cr-head">' + (R ? '<div class="ca-grade g' + esc(R.grade.charAt(0)) + '"><small>비서 평가</small><b>' + esc(R.grade) + '</b></div>' : '') + coachBox(head, '경기 후', null, 'cr-co') + '</div>';
+    var top = '<div class="cr-head">' + (R ? '<div class="ca-grade g' + esc(R.grade.charAt(0)) + '" title="' + esc(R.why || '') + '"><small>비서 평가</small><b>' + esc(R.grade) + '</b></div>' : '') + coachBox(head, '경기 후', null, 'cr-co') + '</div>';
     if (!has) return '<div class="mtc-review cr"><h4>🧢 비서 리포트</h4>' + top + P.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>';
     var ord = { star: 0, good: 1, mid: 2, warn: 3, bad: 4 }, men = R.men.slice().sort(function (a, b) { return ord[a.tag[0]] - ord[b.tag[0]] || (b.rt || 0) - (a.rt || 0); });
     var arrow = function (t) { return t === 'star' || t === 'good' ? '<u class="up">▲</u>' : t === 'warn' || t === 'bad' ? '<u class="dn">▼</u>' : '<u class="eq">–</u>'; };
