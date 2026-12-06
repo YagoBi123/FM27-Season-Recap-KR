@@ -237,7 +237,7 @@
   }
   var bandObs = null;
   function bandPaint() {
-    var d = S.d, v = document.getElementById('view-now'); if (!d || !v || live()) return;
+    var d = S.d, v = document.getElementById('view-now'); if (!d || !v || live()) return; css();   /* css-heal-v2 (PC 12-06: back from 예전 메뉴로 the 점검표 showed with no styles; F5 fixed it) */
     var nx = (d.next || [])[0], dd = nx && gd(d) ? dnum(nx.date) - dnum(gd(d)) : 9, el = document.getElementById('ys-check');
     if (!(dd === 0 || dd === 1)) { if (el) el.remove(); return; }
     var h = checkHtml(d); if (!h) { if (el) el.remove(); return; }
