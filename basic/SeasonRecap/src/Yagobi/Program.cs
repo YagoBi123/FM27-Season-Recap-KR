@@ -22,6 +22,7 @@ namespace Yagobi
             // game starts): Steam would count this window as part of FM27 and keep the game "running" after
             // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.
             if (StartedByGame() && RestartOutside()) return;
+            WaitForOld(args);   // hang-escape-v1: a restart after a stuck window waits for the old copy to end
             // One window only: a second start brings the first one to the front.
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Yagobi.Show.8d3f", out bool first))
             {
@@ -61,7 +62,7 @@ namespace Yagobi
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue;
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -80,6 +81,9 @@ namespace Yagobi
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
                             if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiStack(ui)); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
+                            // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
+                            if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
+                            if (escaped && escapeAt != DateTime.MinValue && (now - escapeAt).TotalSeconds > 8) { escapeAt = DateTime.MinValue; RestartSelf("창이 화면 엔진을 끝낸 뒤에도 응답 없음"); }
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
@@ -157,6 +161,38 @@ namespace Yagobi
             for (int i = 0; i < list.Count && i < 5; i++) sb.Append(i > 0 ? ", " : "").Append(list[i].Key).Append(' ').Append(list[i].Value.ToString("0.0", CultureInfo.InvariantCulture)).Append('s');
             return sb.Length > 0 ? sb.ToString() : "거의 없음";
         }
+
+        /// <summary>hang-escape-v1: "--after PID" (a copy started by a stuck Yagobi): wait up to 15 s for that copy to end.</summary>
+        private static void WaitForOld(string[] args)
+        {
+            try
+            {
+                for (int i = 0; i + 1 < args.Length; i++)
+                    if (args[i] == "--after" && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int pid) && pid != Process.GetCurrentProcess().Id)
+                        using (var old = Process.GetProcessById(pid)) old.WaitForExit(15000);
+            }
+            catch (Exception) { /* already gone */ }
+        }
+
+        /// <summary>hang-escape-v1 (idle QA 12-05 13:48: the window waited on the screen engine for minutes, every button and F5
+        /// dead): a new copy of Yagobi is started, and this one ends. Once per run. Records are in the engine's storage on disk.</summary>
+        internal static void RestartSelf(string why)
+        {
+            try { using (var me = Process.GetCurrentProcess()) if ((DateTime.Now - me.StartTime).TotalSeconds < 45) { YLog.Write("[멈춤] 방금 시작해서 다시 시작은 안 해요: " + why); return; } } catch (Exception) { }   // never a restart loop
+            if (Interlocked.Exchange(ref _restarting, 1) != 0) return;
+            try
+            {
+                YLog.Write("[멈춤] 야고비를 새로 시작해요: " + why);
+                var keep = new System.Collections.Generic.List<string>(); var a = Environment.GetCommandLineArgs();
+                for (int i = 1; i < a.Length; i++) { if (a[i] == "--after") { i++; continue; } keep.Add(a[i].IndexOf(' ') >= 0 ? "\"" + a[i] + "\"" : a[i]); }
+                keep.Add("--after"); keep.Add(Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture));
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", keep)) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath) });
+            }
+            catch (Exception e) { YLog.Write("[오류] 새로 시작 실패: " + e.Message); }
+            Environment.Exit(0);
+        }
+        private static int _restarting;
+        internal static volatile int BrowserPid;
 
         private static bool StartedByGame() =>
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId"));
@@ -790,6 +826,28 @@ namespace Yagobi
             try { if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("if(window.yStallHint)yStallHint(" + ((int)secs).ToString(CultureInfo.InvariantCulture) + ",['" + string.Join("','", Array.ConvertAll(names, Js)) + "']);"); } catch (Exception) { }
         }
         // 설정 > 문제 진단: overlay and focus-stealing programs running now, the ones seen taking the focus, and how the switch went.
+        /// <summary>zip-del-btn-v1 (12-05 FM코리아 "누르는 버튼없고 수작업"): a ZIP install has no 설치·관리 program, so the
+        /// delete button runs uninstall.ps1 (the one install.ps1 put next to Yagobi.exe, else the copy built into Yagobi.exe)
+        /// in a window that shows the choice and asks once more (y). Same targets as 설치·관리's 제거.</summary>
+        private static bool StartZipUninstall(bool all)
+        {
+            try
+            {
+                string script = System.IO.Path.Combine(AppContext.BaseDirectory, "uninstall.ps1");
+                string temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "yagobi-uninstall.ps1");
+                using (var res = typeof(Program).Assembly.GetManifestResourceStream("uninstall.ps1"))
+                {
+                    if (res != null) { using (var file = System.IO.File.Create(temp)) res.CopyTo(file); script = temp; }
+                    else if (System.IO.File.Exists(script)) { System.IO.File.Copy(script, temp, true); script = temp; }
+                    else return false;
+                }
+                string args = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" " + (all ? "-All" : "-Keep");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", args) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetTempPath() });
+                YLog.Write("야고비 삭제 (zip 설치): 삭제 창을 열고 야고비를 닫음" + (all ? " (싹 다)" : " (기록 남기고)"));
+                return true;
+            }
+            catch (Exception error) { YLog.Write("[오류] zip 삭제 창 열기 실패: " + error.Message); return false; }
+        }
         /// <summary>v5.20.1 (jacob "프로그램으로도 쉽게 삭제"): 설정 → 🗑️ 야고비 삭제 opens the 설치·관리 program's 제거 screen
         /// (it removes Yagobi, the mod and the shortcuts; saves and BepInEx stay), then Yagobi closes so its files are free.</summary>
         private void StartUninstall(bool all)
@@ -804,6 +862,7 @@ namespace Yagobi
                     reply = "ok";
                     YLog.Write("야고비 삭제: 설치·관리 제거 화면을 열고 야고비를 닫음" + (all ? " (기록까지 모두)" : " (프로그램만)"));
                 }
+                else if (StartZipUninstall(all)) reply = "ok";
                 else YLog.Write("야고비 삭제: 설치·관리 프로그램이 없어 직접 지우는 방법을 안내");
             }
             catch (Exception error) { reply = "fail"; YLog.Write("[오류] 야고비 삭제 화면 열기 실패: " + error.Message); }
@@ -1214,6 +1273,7 @@ namespace Yagobi
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding")); // v5.18.2: live polling and the fan chat keep going while the window is hidden
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
+                try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
             }
             catch (WebView2RuntimeNotFoundException)
@@ -1306,7 +1366,7 @@ namespace Yagobi
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
                 else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
-                else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 기록까지 모두 지우기 (picked on the 제거 screen, which asks again)
+                else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 싹 다 지우기 (picked on the 제거 screen, which asks again)
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
                 else if (message == "hotkeys:get") ReportHotKeys();
@@ -1353,6 +1413,7 @@ namespace Yagobi
             core.ProcessFailed += (s, e) =>
             {
                 YLog.Write("[오류] 화면 프로세스 문제: " + e.ProcessFailedKind + " · " + e.Reason);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) { Program.RestartSelf("화면 엔진이 끝남"); return; }   // hang-escape-v1: the engine is gone, the window can't come back by itself
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
                     try { BeginInvoke((Action)(() => { try { _web.CoreWebView2.Reload(); } catch (Exception) { } })); } catch (Exception) { }
             };
@@ -1843,8 +1904,8 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small></div>
 <button class=dl id=dlt>🗑️ 야고비 삭제</button>
 <div class=d id=d><b>야고비를 지울까요?</b> FM27 게임과 세이브는 그대로예요.
-<div class=ua><button id=d1>🗑️ 프로그램만 지우기</button><button id=d2>🧹 기록까지 모두 지우기</button></div>
-<small id=dn>프로그램만: 기록 · Y코인 · 카드 · 아카이브 · 설정은 남아서 다시 설치하면 이어져요.<br>기록까지 모두: 야고비가 만든 모든 것을 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
+<div class=ua><button id=d1>📦 기록 남기고 지우기</button><button id=d2>🧹 싹 다 지우기</button></div>
+<small id=dn>기록 남기고: 기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요. 다시 설치하면 이어져요.<br>싹 다: 야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
 <script>
 function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
 if(window.__yagobiFrameless)document.getElementById('tb').style.display='flex';

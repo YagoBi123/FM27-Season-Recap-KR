@@ -8193,3 +8193,8 @@ html[data-theme="light"] .zt td.tl.u, html[data-theme="light"] .zt-pr b.u, html[
 /* 12-05 구조 점검: 시즌 전망 '최종 승점 예측' 띠 — 칸 폭대로 늘어나 글씨가 1.6배로 커지던 것 → 최대 520px, 글씨 고정 */
 .mlb-gsv { display: block; width: 100%; max-width: 520px; height: auto; margin-top: 4px; }
 .mlb-gsv text { font-size: 11px; fill: var(--muted); }
+/* 구조 패스 12-06: 옆 칸 키에 맞춰 늘어나던 카드는 내용 높이로 · 한 줄로 1,600px 가던 설명 글은 읽기 좋은 폭으로 */
+.yroom-cols { align-items: start; }
+.mk-g3 { align-items: start; }
+.fv-bot2 > .stack, .predtop > .stack { align-content: start; }
+.mx0-note, .in-note, .tl-foot, .wr-note, .museum > .empty { max-width: 72em; }

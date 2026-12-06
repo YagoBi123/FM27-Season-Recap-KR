@@ -163,8 +163,31 @@ function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder
     $exe = Join-Path $target 'Yagobi.exe'
     Set-Content -LiteralPath (Join-Path $target 'Yagobi.ini') -Value ("Port=" + (Get-LivePort $Folder)) -Encoding ASCII
     New-YagobiShortcuts $exe
+    Register-ZipUninstall $target $Folder
     if ($running -gt 0) { Start-Outside $exe $target }
     return $true
+}
+
+# zip-uninstall-v1 (12-05 FM코리아 "Yagobi 안보이네요"): a ZIP install was missing from Windows 설정 → 앱, so it could
+# only be removed by hand. Lists it there with uninstall.ps1 (the same two choices as 야고비 설치·관리). When 야고비
+# 설치·관리 has its own entry, that one stays.
+function Register-ZipUninstall([string] $Target, [string] $Folder) {
+    if ($FromSetup) { return }
+    $script = Join-Path $PSScriptRoot 'uninstall.ps1'
+    if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { return }
+    try {
+        Copy-Item -LiteralPath $script -Destination (Join-Path $Target 'uninstall.ps1') -Force
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Yagobi'
+        $old = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if ($old -and $old.UninstallString -and $old.UninstallString -notmatch 'uninstall\.ps1') { return }
+        $run = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Target 'uninstall.ps1') + '" -GameDir "' + $Folder + '"'
+        [void] (New-Item -Path $key -Force)
+        foreach ($pair in @(@('DisplayName', 'Yagobi · 야고비 (FM27)'), @('Publisher', 'YagoBi123 (무료 팬 프로젝트)'), @('DisplayIcon', (Join-Path $Target 'Yagobi.exe')),
+                            @('InstallLocation', $Target), @('UninstallString', $run), @('QuietUninstallString', $run + ' -Quiet'))) {
+            Set-ItemProperty -LiteralPath $key -Name $pair[0] -Value $pair[1]
+        }
+        Set-ItemProperty -LiteralPath $key -Name 'NoRepair' -Value 1 -Type DWord
+    } catch { }
 }
 
 function Save-GameFolder([string] $Cache, [string] $Folder) {
@@ -192,17 +215,21 @@ function Get-SteamRoots {
 }
 
 function Find-SteamGame([string[]] $Roots) {
+    # #180: a library on a drive that is no longer there (old external SSD still listed in libraryfolders.vdf) made
+    # Join-Path throw and stopped the whole install; every root and library is now checked on its own and skipped
+    # when it cannot be read.
     foreach ($root in ($Roots | Where-Object { $_ } | Select-Object -Unique)) {
         $libraries = @($root)
-        $libraryFile = Join-Path $root 'steamapps/libraryfolders.vdf'
-        if (Test-Path -LiteralPath $libraryFile -PathType Leaf) {
+        try { $libraryFile = Join-Path $root 'steamapps/libraryfolders.vdf' } catch { continue }
+        if (Test-Path -LiteralPath $libraryFile -PathType Leaf -ErrorAction SilentlyContinue) {
             $body = Get-Content -LiteralPath $libraryFile -Raw -Encoding UTF8
             foreach ($match in [regex]::Matches($body, '(?i)"path"\s*"([^"\r\n]+)"')) {
                 $libraries += $match.Groups[1].Value.Replace('\\', '\')
             }
         }
         foreach ($library in ($libraries | Select-Object -Unique)) {
-            $steamApps = Join-Path $library 'steamapps'
+            if (-not $library -or -not (Test-Path -LiteralPath $library -PathType Container -ErrorAction SilentlyContinue)) { continue }
+            try { $steamApps = Join-Path $library 'steamapps' } catch { continue }
             $manifest = Join-Path $steamApps "appmanifest_$SteamAppId.acf"
             if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { continue }
             $entry = [regex]::Match((Get-Content -LiteralPath $manifest -Raw -Encoding UTF8), '(?i)"installdir"\s*"([^"\\/:\r\n]+)"')
