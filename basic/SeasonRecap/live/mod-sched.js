@@ -315,14 +315,29 @@
     out.sort(function (a, b) { return a[0] - b[0]; });
     return out.length ? out.slice(0, 5).map(function (x) { return '<div class="ys-li"><i class="ys-tag ' + x[3] + '">D-' + x[0] + '</i><span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></div>'; }).join('') : '<p class="ys-ok">다가오는 큰 날이 없어요.</p>';
   }
-  var calObs = null;
+  // sched-one-v1 (ideas8 #8): under 야고비 6 the season calendar is not on top of 훈련 anymore. It lives in 매치센터 ›
+  //   일정 · 리포트 as the second look of the same fixtures: [📋 표] = FM-order upcoming table + past results (as before),
+  //   [🗓 달력] = this calendar. So the schedule is in one place and 훈련 starts with training.
+  var calObs = null, calOn = null;
+  function v6() { return !!(document.body && document.body.classList.contains('v6')); }
+  function swMode() { return lget('yagobi.sched.sw', 'tbl') === 'cal' ? 'cal' : 'tbl'; }
   function calPaint() {
-    var d = S.d, v = document.getElementById('view-training'); if (!d || !v || live()) return; css();
-    var h = calHtml(d), el = document.getElementById('ys-cal'); if (!h) { if (el) el.remove(); return; }
+    var d = S.d, six = v6(), v = document.getElementById(six ? 'view-matches' : 'view-training'); if (!d || !v || live()) return; css();
+    var old = document.getElementById('ys-cal'); if (old && old.parentNode !== v) old.remove();
+    if (!six) { var vm = document.getElementById('view-matches'); if (vm) vm.classList.remove('ys-calon'); }
+    var cal = !six || swMode() === 'cal', h = cal ? calHtml(d) : '', el = document.getElementById('ys-cal');
+    if (six) {
+      var F = fixtures(d);
+      h = F.length ? '<div class="ys-sw"><b>📅 일정 · 결과</b><span class="seg small"><button type="button" data-yssw="tbl" class="' + (cal ? '' : 'on') + '">📋 표</button><button type="button" data-yssw="cal" class="' + (cal ? 'on' : '') + '">🗓 달력</button></span><small>' + (cal ? '네모를 누르면 그 달 · 경기 리포트는 표에서' : '다가오는 경기 · 지난 결과') + '</small></div>' + h : '';
+      v.classList.toggle('ys-calon', !!(h && cal));
+    }
+    if (!h) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'ys-cal'; }
-    if (el.parentNode !== v) v.insertBefore(el, v.firstChild);
+    var news = six ? document.getElementById('v6news') : null, after = news && news.parentNode === v ? news : null;
+    if (el.parentNode !== v || (six && (after ? after.nextSibling !== el : v.firstChild !== el))) v.insertBefore(el, after ? after.nextSibling : v.firstChild);
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
-    if (!calObs) { calObs = new MutationObserver(function () { if (Y.matchOn && Y.matchOn()) return; var e2 = document.getElementById('ys-cal'); if (!e2 || e2.parentNode !== v) { calObs.disconnect(); calPaint(); calObs.observe(v, { childList: true }); } }); calObs.observe(v, { childList: true }); }
+    if (calOn !== v) { if (calObs) calObs.disconnect(); calObs = null; calOn = v; }
+    if (!calObs) { calObs = new MutationObserver(function () { if (Y.matchOn && Y.matchOn()) return; var e2 = document.getElementById('ys-cal'); if (!e2 || e2.parentNode !== v || (six && v.firstChild !== e2 && !(after && e2.previousSibling === after))) { calObs.disconnect(); calPaint(); if (calObs) calObs.observe(v, { childList: true }); } }); calObs.observe(v, { childList: true }); }
   }
 
   document.addEventListener('click', function (e) {
@@ -330,6 +345,7 @@
     if (t.closest('[data-ysopen]')) { var o = document.querySelector('#ys-check .ys-grid'); S.open = !o; bandPaint(); return; }
     if ((b = t.closest('[data-ysmon]'))) { var m = b.getAttribute('data-ysmon'); if (m) { S.mon = m; calPaint(); } return; }
     if ((b = t.closest('[data-ysfil]'))) { S.fil = b.getAttribute('data-ysfil'); calPaint(); return; }
+    if ((b = t.closest('[data-yssw]'))) { lset('yagobi.sched.sw', b.getAttribute('data-yssw')); calPaint(); return; }
   });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t || !t.getAttribute || !t.getAttribute('data-yscfg')) return;
@@ -365,7 +381,7 @@
       + '.ys-shd h4{margin-bottom:6px}.ys-fil{display:flex;gap:4px;flex-wrap:wrap}.ys-fil button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;cursor:pointer}.ys-fil button.on{border-color:rgba(var(--acc-rgb),.8);color:var(--ink);background:rgba(var(--acc-rgb),.12)}.ys-fil i{width:8px;height:8px;border-radius:2px;display:inline-block}'
       + '.ys-sstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:5px}.ys-mo{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:5px 7px;text-align:left;color:var(--muted);font-size:11.5px;cursor:pointer;min-width:0}.ys-mo.on{border-color:rgba(var(--acc-rgb),.9);color:var(--ink)}'
       + '.ys-dots{display:flex;gap:2px;flex-wrap:wrap;margin-top:4px}.ys-dots i{width:8px;height:8px;border-radius:2px;background:#3a4558;box-shadow:inset 0 -2px 0 var(--c)}.ys-dots i.W{background:var(--ok)}.ys-dots i.D{background:#8a93a0}.ys-dots i.L{background:var(--bad)}.ys-dots i.N{background:transparent;outline:1px solid #56627a;outline-offset:-1px}'
-      + '.ys-calwrap{display:flex;flex-direction:column;gap:10px}.ys-calg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:10px}'
+      + '.ys-sw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.ys-sw>b{font-size:14px}.ys-sw>small{font-size:12px;color:var(--muted)}#view-matches.ys-calon>:not(#ys-cal):not(#v6news){display:none!important}#view-matches #ys-cal{margin-bottom:12px}.ys-calwrap{display:flex;flex-direction:column;gap:10px}.ys-calg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:10px}'
       + '.ys-grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.ys-wh{font-size:11px;color:var(--faint);text-align:center}'
       + '.ys-d{position:relative;min-height:74px;border-radius:7px;background:var(--soft);border:1px solid var(--hair);padding:4px 6px;font-size:11px;color:var(--faint);display:flex;flex-direction:column;gap:2px;min-width:0}.ys-d.x{background:transparent;border-style:dashed}.ys-d.x .ys-dn{color:var(--muted)}'
       + '.ys-d.m{border-color:var(--line);border-left:3px solid var(--c);background:var(--panel)}.ys-d.hot{box-shadow:inset 0 0 0 1px rgba(229,83,75,.55)}.ys-d.tdy{box-shadow:inset 0 0 0 1px rgba(var(--acc-rgb),.9)}'
@@ -387,7 +403,7 @@
     if (live()) return;
     var v = Y.state && Y.state.view;
     if (v === 'now') bandPaint(); else { var el = document.getElementById('ys-check'); if (el && !document.getElementById('view-now')) el.remove(); }
-    if (v === 'training' || document.getElementById('ys-cal')) calPaint();
+    if (v === (v6() ? 'matches' : 'training') || document.getElementById('ys-cal')) calPaint();
   }
   Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort, amLearn: amLearn, amAgo: amAgo, amOf: amOf, check: check, swaps: swaps };
   Y.mods.sched = { tick: tick };

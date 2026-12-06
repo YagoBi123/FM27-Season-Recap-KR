@@ -38,8 +38,9 @@ body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
 @media (min-width: 1280px) {
   body.v6 #view-matches.on { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 14px; align-items: start; }
   body.v6 #view-matches.on > * { grid-column: 1 / -1; min-width: 0; }
-  body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; grid-row: 1; }
-  body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; grid-row: 1; }
+  body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; }   /* sched-one-v1: no fixed row, so 일정 · 결과 switch + 방금 경기 line stay above the pair */
+  body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; }
+  body.v6 #view-matches.on > #v6news, body.v6 #view-matches.on > #ys-cal { order: -2; }   /* v6fmt carries order:-1 */
 }
 /* 홈 › 오늘: 클럽하우스 카드(기자회견 · 팬 투표 · 최근 카드)는 클럽하우스 방에서. 오늘은 맨 위 '클럽하우스 소식' 한 줄 + 체크리스트 칩으로만 */
 body.v6 #view-now .now-side .pc-card,
