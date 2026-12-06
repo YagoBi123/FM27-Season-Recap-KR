@@ -1598,10 +1598,12 @@
   function libSig(t, ti) { var FT = fmTiRows(ti), o = { f: t.form, m: t.mind || STYLES[t.st].mind, r: {}, ti: {} }; slotsOf(t.form).forEach(function (s) { var r = t.roles[s.id]; o.r[s.id] = [r.ip, r.oop]; }); ['ip', 'oop'].forEach(function (g) { FT[g].forEach(function (x) { o.ti[g + '|' + x[0]] = String(x[1]); }); }); return o; }
   function libDiff(t, E, ti, sg) {
     // compare without the notes in brackets ("공격적 (약한 팀…)" = "공격적"); cards FM27 doesn't have can't be in a file, so they never count
-    var me = libSig(t, ti), L = [], nm = function (r) { return r.cur ? ' ' + Y.lastName(r.cur.pl.name) : ''; }, bare = function (v) { return String(v == null ? '' : v).replace(/\s*\([^)]*\)/g, '').trim(); }, none = function (v) { return /건너뛰어도/.test(String(v || '')); };
+    var me = libSig(t, ti), L = [], nm = function (r) { return r.cur ? ' ' + Y.lastName(r.cur.pl.name) : ''; }, bare = function (v) { var b = String(v == null ? '' : v).replace(/\s*\([^)]*\)/g, '').trim(); return b === '낮은 크로스' ? '보통' : b; } /* FM27 has no 낮은 크로스 card: the file holds 보통 */, none = function (v) { return /건너뛰어도/.test(String(v || '')); };
     if (bare(me.m) !== bare(sg.m)) L.push({ h: '혼합', t: '사고방식 → ' + bare(me.m) });
-    E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[0] !== b[0]) L.push({ h: '공 소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[0]) }); });
-    E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[1] !== b[1]) L.push({ h: '공 미소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[1]) }); });
+    // sg.no[slot] = a role FM27 doesn't offer in that preset slot (the file holds the nearest one): asking for it would be a dead end
+    var cant = function (id, i, v) { var n = sg.no && sg.no[id]; return !!(n && n[i] === v); };
+    E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[0] !== b[0] && !cant(r.s.id, 0, a[0])) L.push({ h: '공 소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[0]) }); });
+    E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[1] !== b[1] && !cant(r.s.id, 1, a[1])) L.push({ h: '공 미소유 시', t: r.s.lab + nm(r) + ' → ' + fmRole(a[1]) }); });
     var gl = { ip: '공 소유 시', oop: '공 미소유 시' }, ks = Object.keys(me.ti).concat(Object.keys(sg.ti).filter(function (k) { return !(k in me.ti); })).sort(function (a, b) { return (a.charAt(0) === 'i' ? 0 : 1) - (b.charAt(0) === 'i' ? 0 : 1); });
     ks.forEach(function (k) { var a = me.ti[k], b = sg.ti[k], g = k.split('|'); if (none(a) && (b == null || none(b))) return; if (a != null && !none(a) && bare(a) === bare(b)) return;
       L.push({ h: '팀 지침 · ' + gl[g[0]], t: g[1] + ' → ' + (a == null || none(a) ? '끄기 (기본값)' : a) }); });
@@ -1616,7 +1618,7 @@
     var d = S.d, s = load(d), t = s.cur, E = evaluate(d, t), ti = tiOf(t, E), b = libPick(t, E, ti);
     if (!b) { S.fmf = { st: 'none', form: t.form }; redraw(); return; }
     window.yTacFmf = function (ok, name, msg) { if (!S.fmf || S.fmf.name !== name) return; S.fmf.st = ok ? 'ok' : 'fail'; S.fmf.msg = msg || ''; redraw(); };
-    S.fmf = { st: 'send', name: b.f.name, diff: b.diff, n: E.rows.length, tn: t.name };
+    S.fmf = { st: 'send', name: b.f.name, fm: b.f.fm || '', diff: b.diff, n: E.rows.length, tn: t.name };
     var sent = Y.hostMessage && Y.hostMessage('tac:fmf:' + b.f.name + '\n' + b.f.b64);
     if (!sent) { S.fmf.st = 'fail'; S.fmf.msg = '야고비 앱 창에서만 파일을 넣을 수 있어요'; }
     redraw();
@@ -1630,8 +1632,8 @@
     var h0 = '', li = f.diff.map(function (y) { var hh = y.h !== h0 ? '<li class="h">' + esc(y.h) + '</li>' : ''; h0 = y.h; return hh + '<li>' + esc(y.t) + '</li>'; }).join('');
     return '<div class="card t3-fmf"><h3>⚡ FM 전술 폴더에 넣었어요 <small>' + esc(f.name) + '</small>' + x + '</h3><ol class="t3-fmfs">'
       + '<li><b>FM 전술 화면</b>에서 지금 쓰는 전술 이름 옆 작은 화살표 › <b>불러오기</b> › <b>' + esc(f.name) + '</b><small>빈 슬롯에선 목록이 안 보여요 · 불러오면 그 슬롯 전술이 바뀌니 아끼는 전술은 다른 슬롯에 두세요</small></li>'
-      + '<li>선수는 파일에 없어요. <b>빠른 선택</b>으로 선수를 채우거나 야고비 추천대로 자리를 맞추세요</li>'
-      + '<li>' + (f.diff.length ? '아래 <b>' + f.diff.length + '줄</b>만 바꾸면 ' + esc(f.tn) + '과 같아요' : '바꿀 줄 없이 ' + esc(f.tn) + '과 같아요') + ' · 개인 지침은 📋 옮기는 법에서</li></ol>'
+      + (f.fm ? '<li>FM27 모양: <b>' + esc(f.fm) + '</b><small>FM27은 정해진 모양 중에서만 골라요 · 그 자리에 없는 역할은 비슷한 걸로 넣었어요</small></li>' : '') + '<li>선수는 파일에 없어요. <b>빠른 선택</b>으로 선수를 채우거나 야고비 추천대로 자리를 맞추세요</li>'
+      + '<li>' + (f.diff.length ? '아래 <b>' + f.diff.length + '줄</b>만 바꾸면 ‘' + esc(f.tn) + '’ 그대로예요' : '바꿀 줄 없이 ‘' + esc(f.tn) + '’ 그대로예요') + ' · FM 그 자리에 없는 역할은 건너뛰어도 돼요 · 개인 지침은 📋 옮기는 법에서</li></ol>'
       + (f.diff.length ? '<ul class="t3-fmfd">' + li + '</ul>' : '') + (f.diff.length > 15 ? '<p class="tl-hint">💡 바꿀 줄이 많아요. 파일을 불러온 다음 📋 옮기는 법에서 이 줄들만 체크하며 맞추면 돼요.</p>' : '') + '<p class="tl-hint">야고비는 파일만 넣고 FM에는 아무것도 보내지 않아요. 파일은 FM이 직접 만든 거예요.</p></div>';
   }
   function guideSteps(t, E, ti) {
@@ -1762,7 +1764,7 @@
     if (e.target.closest('[data-tlsave]')) { var c = JSON.parse(JSON.stringify(s.cur)); s.saved = s.saved.filter(function (y) { return y.name !== c.name; }); s.saved.unshift(c); s.saved = s.saved.slice(0, 3); save(d, s); Y.toast('💾', '전술을 저장했어요', c.name + ' · 최근 3개까지 남아요'); redraw(); return; }
     if (e.target.closest('[data-tlundo]')) { if (s.prev) { var t0 = s.cur; s.cur = s.prev; s.prev = t0; save(d, s); redraw(); } return; }
     if ((b = e.target.closest('[data-tlck]'))) { var ck = b.getAttribute('data-tlck'), G0 = gkGet(d, s.cur); if (ck === '__reset') G0.on = {}; else if (G0.on[ck]) delete G0.on[ck]; else G0.on[ck] = 1; Y.saveJson(gkKey(d, s.cur), G0); redraw(); return; }
-    if ((b = e.target.closest('[data-tlfmf]'))) { if (b.getAttribute('data-tlfmf') === '0') { S.fmf = null; redraw(); return; } S.fmf = { st: 'send', name: '' }; redraw(); Y.loadMod('taclib', function () { try { fmfSend(); } catch (er) { S.fmf = { st: 'fail', msg: '파일 목록을 못 읽었어요' }; redraw(); } }); return; }
+    if ((b = e.target.closest('[data-tlfmf]'))) { if (b.getAttribute('data-tlfmf') === '0') { S.fmf = null; redraw(); return; } S.fmf = { st: 'send', name: '' }; redraw(); Y.loadMod('taclib', function () { try { fmfSend(); } catch (er) { if (Y.diag) Y.diag('tactic.fmf', er); try { console.warn('tactic.fmf', er); } catch (e2) { } S.fmf = { st: 'fail', msg: '파일 목록을 못 읽었어요' }; redraw(); } }); return; }
     if ((b = e.target.closest('[data-tlguide]'))) { S.guide = b.getAttribute('data-tlguide') !== '0'; redraw(); return; }
     if (e.target.closest('[data-tlcopy]')) { var E0 = evaluate(d, s.cur), txt = guide(s.cur, E0, tiOf(s.cur, E0)).join('\n'); var ok = function () { Y.toast('📋', '복사했어요', 'FM 옆에 메모로 띄워 두고 따라 하세요'); }, old = function () { try { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); var r = document.execCommand('copy'); ta.remove(); if (r) ok(); else Y.toast('⚠️', '복사하지 못했어요', '글을 직접 골라 복사해 주세요'); } catch (er2) { } };
       try { navigator.clipboard.writeText(txt).then(ok, old); } catch (er) { old(); } return; }
