@@ -15787,7 +15787,11 @@
     var g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, sqPos = {};
     ((d && d.squad) || []).forEach(function (p) { sqPos[cleanName(p.name)] = posName(p.pos) || ''; });
     var pos = function (p, ours) { return mcBitPos(p) || (ours ? sqPos[cleanName(p.name)] : '') || ''; };
-    var mine = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return !p.red; }), opp = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return !p.red; });
+    // tip-off-v1 (버밍엄 FA컵 브리스톨: Vicente off for Gray at the 90' break, 106' the 비서 said 'Vicente 평점 5.6, 교체 추천'): men taken off
+    // (FM's on-pitch list 'gone', or paired with a man who came on) give no more tips
+    try { mcMarkMt(mh ? m.hMen : m.aMen); mcMarkMt(mh ? m.aMen : m.hMen); } catch (e) { }
+    var onP = function (p) { return p && !p.red && p.gone !== true && !p._mtOff; };
+    var mine = ((mh ? m.hMen : m.aMen) || []).filter(onP), opp = ((mh ? m.aMen : m.hMen) || []).filter(onP);
     var N = function (p) { return esc(lastName(p.name)); }, iga = function (p) { return esc(jos(lastName(p.name), '이', '가')); }, eun = function (p) { return esc(jos(lastName(p.name), '은', '는')); };
     var add = function (id, pr, cls, title, text, short, chips, k) { T.push({ id: id, pr: pr, cls: cls, title: title, text: text, short: short, chips: chips || [], k: k || 'tip' }); };
     var pct = function (a, b) { return b > 0 ? Math.round(a / b * 100) : null; };
