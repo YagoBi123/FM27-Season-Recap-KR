@@ -17782,7 +17782,7 @@
     var opp = ((mineHome ? m.aMen : m.hMen) || []).filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
     // sub-gone-v1 (버밍엄 더비전 2/2: Klarer · Vicente, taken off at half time, were still on the 80' 교체 체크 with a stand-in %): a man
     // already taken off (FM's minute, a sub sent from 야고비, or a man on in his minute) is not on the list
-    var mine = mcOnPitch((mineHome ? m.hMen : m.aMen) || []), yel = mine.filter(function (p) { return p.yellow && !p.red; }), tired = mine.filter(function (p) { return p.rating != null && p.rating < 6.4 && !mcFresh(p, m) && !mcGkMan(d0(), p); }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 2);
+    var mine = mcOnPitch((mineHome ? m.hMen : m.aMen) || []), yel = mine.filter(function (p) { return p.yellow && !p.red; }), tired = mine.filter(function (p) { return p._inj || (p.rating != null && p.rating < 6.4 && !mcFresh(p, m) && !mcGkMan(d0(), p)); }).sort(function (a, b) { return (b._inj ? 1 : 0) - (a._inj ? 1 : 0) || a.rating - b.rating; }).slice(0, 2);   // sub-gk-low-v2: a hurt man (keeper too) always shows, first
     var html = '';
     if (opp.length) html += '<h4><span>⚠️ 상대 요주의 선수</span><small>평점 순</small></h4><div class="mtc-watch">' + opp.map(function (p) { var bits = []; if (p.goals) bits.push('⚽' + p.goals); if (p.assists) bits.push('👟' + p.assists); if (p.shots) bits.push('슈팅 ' + p.shots); if (p.keyPasses) bits.push('키패스 ' + p.keyPasses); if (p.dribbles) bits.push('돌파 ' + p.dribbles); return '<div><b>' + esc(p.name) + '</b><small>' + esc(bits.slice(0, 3).join(' · ')) + '</small><em>' + num(p.rating, 1) + '</em></div>'; }).join('') + '</div>';
     // Condition: from 72% down a change is worth it, at 65% and below it is urgent (keepers can stay on lower).
@@ -18558,7 +18558,7 @@
     var add = function (p, why, cls, rank) { var n = cleanName(p.name); if (seen[n]) { seen[n].why += ' · ' + why; return; } var q = sq[n] || {}; seen[n] = { p: p, n: n, why: why, cls: cls, rank: rank, g: mcGrp(p.pos || q.bestPos || q.pos) }; rows.push(seen[n]); };
     worn.forEach(function (p) { add(p, '컨디션 ' + p.cond + '%', p.cond <= 65 ? 'bad' : 'warn', p.cond <= 65 ? 0 : 2); });
     yel.forEach(function (p) { var risk = false; try { risk = ((state.coPrev || {}).tips || []).some(function (t) { return /^card/.test(t.id || '') && /퇴장 위험/.test(String(t.text || '')) && String(t.text || '').indexOf(lastName(p.name)) >= 0; }); } catch (e) { } add(p, risk ? '🟨 퇴장 위험' : '🟨 경고', risk ? 'bad' : 'warn', risk ? 1 : 3); });
-    tired.forEach(function (p) { add(p, '평점 ' + num(p.rating, 1), 'low', 4); });
+    tired.forEach(function (p) { if (p._inj) add(p, '🚑 부상', 'bad', 0); else add(p, '평점 ' + num(p.rating, 1), 'low', 4); });
     if (!rows.length) return '';
     // sub-chase-v1 (same match: losing late with one change left, 비서 said '공격 교체' but this list led with a defender): behind from 70'
     // with 2 or fewer changes left, men further forward come first within the same reason

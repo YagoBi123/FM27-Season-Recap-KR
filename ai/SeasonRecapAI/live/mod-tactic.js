@@ -432,6 +432,13 @@
     var R = E.rows, cb = R.filter(function (r) { return r.s.k === 'CB'; }), st = R.filter(function (r) { return r.s.k === 'ST'; }), wide = R.filter(function (r) { return /FB|WB|WM|W/.test(r.s.k) && r.s.side !== 'C'; }), mid = R.filter(function (r) { return /DM|CM|AM/.test(r.s.k); });
     var out11 = R.filter(function (r) { return r.s.k !== 'GK'; }), ST = STYLES[t.st];
     if (E.miss && E.miss.length) out.push(['warn', '오늘 못 나와서 XI가 바뀌었어요', E.miss.slice(0, 4).map(function (m) { return Y.lastName(m.n) + ' (' + m.why + ' · ' + m.lab + ')'; }).join(' · ') + '. 돌아오면 다시 들어가요.']);   // tl-miss-v1
+    // tl-sharp-v1 (블랙번 10/9 선덜랜드 0-2: the lab XI started 4 men at ~66% 경기력, FM warned 'may not last', two were poor by HT): a starter
+    // under 75% whose spot has a man nearly as good (≤5 points) at 85%+ gets one line. The XI itself is not changed: the swap is FM's to make.
+    var shp = function (pl) { var v = pl && pl.raw && pl.raw.sharp; return v != null && !isNaN(+v) ? +v : null; }, low = [];
+    R.forEach(function (r) { if (!r.cur) return; var v = shp(r.cur.pl); if (v == null || v >= 75) return; var alt = (r.alt || []).filter(function (a) { var w = shp(a.pl); return w != null && w >= 85 && a.x.f >= r.cur.x.f - 5; })[0];
+      low.push({ n: Y.lastName(r.cur.pl.name), v: v, lab: r.s.lab, alt: alt ? Y.lastName(alt.pl.name) + ' ' + shp(alt.pl) + '%' : '' }); });
+    low.sort(function (a, b) { return (b.alt ? 1 : 0) - (a.alt ? 1 : 0) || a.v - b.v; });
+    if (low.length) { var la = low.filter(function (x) { return x.alt; }); out.push([la.length ? 'warn' : 'info', '경기력이 낮은 선발 ' + low.length + '명', low.slice(0, 4).map(function (x) { return x.n + ' ' + x.v + '%' + (x.alt ? ' → ' + x.alt + ' (' + x.lab + ')' : ''); }).join(' · ') + '. 75% 아래면 오래 못 뛰고 평점이 떨어지기 쉬워요.' + (la.length ? ' 비슷한 선수로 바꾸거나 일찍 교체를 생각해 보세요.' : ' 일찍 교체를 생각해 보세요.')]); }
     var spd = A(cb, ['Pace', 'Acceleration']);
     if (ST.high && spd != null) out.push(spd < 11.5 ? ['warn', '뒷공간 위험', '라인을 높게 서는데 센터백 평균 속도가 ' + spd.toFixed(1) + '예요. 수비 라인을 한 칸 내리거나, 한 명은 커버링 센터백으로 두는 게 안전해요.'] : ['good', '높은 라인 OK', '센터백 평균 속도 ' + spd.toFixed(1) + ' · 뒷공간을 맡겨도 돼요.']);
     var eng = A(out11, ['WorkRate', 'Stamina']);
