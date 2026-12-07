@@ -44,6 +44,10 @@ const U = 'http://127.0.0.1:' + PORT;
   // goal 2 (31', theirs → 1-1)
   let g2 = null; for (let i = 0; i < 40 && !g2; i++) { await sleep(1000); g2 = await pg.evaluate(() => { const e = document.querySelector('.gs-mc .gs.bad'); return e ? e.textContent : null; }); }
   ok('GS2', g2 && /1–1/.test(g2) && /동점골 허용/.test(g2) && /실점/.test(g2), '실점 줄: ' + g2);
+  // gs-one-v1: the strip's 승리 확률 = the report's 결정적 순간 (goal minute, no xG: YG.winRates + YG.winAt, as mod-mlb moments)
+  const exp = await pg.evaluate(() => { const d = YG.state.data, m = d.liveMatch.match, mh = m.home === d.club || m.mineHome === true, R = YG.winRates(d, m, mh), P = v => Math.round(v * 100), W = (t, u, th) => YG.winAt(R, t, u, th, 0, 0, null, null)[0];
+    return { a: P(W(11.99, 0, 0)) + '% → ' + P(W(12, 1, 0)) + '%', b: P(W(30.99, 1, 0)) + '% → ' + P(W(31, 1, 1)) + '%' }; });
+  ok('GS-one', g1 && g2 && g1.indexOf(exp.a) >= 0 && g2.indexOf(exp.b) >= 0, '결정적 순간과 같은 숫자: ' + JSON.stringify(exp));
   // move mode: a sample strip to drag
   await nw.evaluate(() => { window.__ovMove(true); }); await sleep(1500);
   const smp = await nw.evaluate(() => { const e = document.querySelector('#ovRoot .gs.smp'); return e ? e.textContent : null; });
