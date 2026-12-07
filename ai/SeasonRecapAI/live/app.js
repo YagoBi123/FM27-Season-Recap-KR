@@ -17778,11 +17778,11 @@
     var opp = ((mineHome ? m.aMen : m.hMen) || []).filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
     // sub-gone-v1 (버밍엄 더비전 2/2: Klarer · Vicente, taken off at half time, were still on the 80' 교체 체크 with a stand-in %): a man
     // already taken off (FM's minute, a sub sent from 야고비, or a man on in his minute) is not on the list
-    var mine = mcOnPitch((mineHome ? m.hMen : m.aMen) || []), yel = mine.filter(function (p) { return p.yellow && !p.red; }), tired = mine.filter(function (p) { return p.rating != null && p.rating < 6.4 && !mcFresh(p, m); }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 2);
+    var mine = mcOnPitch((mineHome ? m.hMen : m.aMen) || []), yel = mine.filter(function (p) { return p.yellow && !p.red; }), tired = mine.filter(function (p) { return p.rating != null && p.rating < 6.4 && !mcFresh(p, m) && !mcGkMan(d0(), p); }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 2);
     var html = '';
     if (opp.length) html += '<h4><span>⚠️ 상대 요주의 선수</span><small>평점 순</small></h4><div class="mtc-watch">' + opp.map(function (p) { var bits = []; if (p.goals) bits.push('⚽' + p.goals); if (p.assists) bits.push('👟' + p.assists); if (p.shots) bits.push('슈팅 ' + p.shots); if (p.keyPasses) bits.push('키패스 ' + p.keyPasses); if (p.dribbles) bits.push('돌파 ' + p.dribbles); return '<div><b>' + esc(p.name) + '</b><small>' + esc(bits.slice(0, 3).join(' · ')) + '</small><em>' + num(p.rating, 1) + '</em></div>'; }).join('') + '</div>';
     // Condition: from 72% down a change is worth it, at 65% and below it is urgent (keepers can stay on lower).
-    var worn = mine.filter(function (p) { return p.cond != null && p.cond <= 72 && !p.red; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 4);
+    var worn = mine.filter(function (p) { return p.cond != null && p.cond <= (mcGkMan(d0(), p) ? 55 : 72) && !p.red; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 4);
     var chips = worn.map(function (p) { return '<span class="' + (p.cond <= 65 ? 'c bad' : 'c') + '" title="컨디션이 ' + p.cond + '%까지 떨어졌어요">🔋 ' + esc(lastName(p.name)) + ' ' + p.cond + '%</span>'; }).concat(yel.map(function (p) { var why = ''; try { var tp = ((state.coPrev || {}).tips || []).filter(function (t) { return /^card/.test(t.id || '') && String(t.text || '').indexOf(lastName(p.name)) >= 0; })[0]; why = tp ? tp.text : ''; } catch (e) { } var risk = /퇴장 위험/.test(why); return '<span class="y' + (risk ? ' risk' : '') + '" title="' + esc(why || '경고를 받았어요') + '">🟨 ' + esc(lastName(p.name)) + (risk ? ' · 퇴장 위험' : '') + '</span>'; })).concat(tired.map(function (p) { return '<span class="t">🔻 ' + esc(lastName(p.name)) + ' ' + num(p.rating, 1) + '</span>'; }));
     if (part === 'subs') return chips.length ? '<div class="mtc-subs" title="체력 72% 이하 · 경고 · 낮은 평점"><b>🔁 교체 체크</b><div class="mtc-chips">' + chips.join('') + '</div></div>' : '';
     if (part === 'opp') return html;
@@ -18540,6 +18540,9 @@
       if (!alt && r.g) { var al2 = B.filter(function (b) { return b.g === r.g || b.gs[r.g] || (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (al2) alt = { n: al2.n, c: al2.c, twice: 1 }; }
     return alt;
   }
+  // sub-gk-low-v1 (블랙번 왓퍼드전 9/18 79' 0-1, 1장 남음: 교체 체크 1순위가 'Bednarek(GK) 평점 5.6 · 지금 교체'): a keeper is no rating
+  // change (only hurt or sent off, which have their own lines) and a tired keeper shows only from 55%, as the comment above always said
+  function mcGkMan(d, p) { if (!p) return false; if (mcGrp(mcBitPos(p) || p.pos) === 'G') return true; var q = null; try { var n = cleanName(p.name); q = ((d && d.squad) || []).filter(function (x) { return cleanName(x.name) === n; })[0]; } catch (e) { q = null; } return !!q && mcGrp(q.bestPos || q.pos) === 'G'; }
   function mcSubRows(d, m, mineHome, worn, yel, tired) {
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
@@ -18553,7 +18556,12 @@
     yel.forEach(function (p) { var risk = false; try { risk = ((state.coPrev || {}).tips || []).some(function (t) { return /^card/.test(t.id || '') && /퇴장 위험/.test(String(t.text || '')) && String(t.text || '').indexOf(lastName(p.name)) >= 0; }); } catch (e) { } add(p, risk ? '🟨 퇴장 위험' : '🟨 경고', risk ? 'bad' : 'warn', risk ? 1 : 3); });
     tired.forEach(function (p) { add(p, '평점 ' + num(p.rating, 1), 'low', 4); });
     if (!rows.length) return '';
-    rows.sort(function (a, b) { return a.rank - b.rank; });
+    // sub-chase-v1 (same match: losing late with one change left, 비서 said '공격 교체' but this list led with a defender): behind from 70'
+    // with 2 or fewer changes left, men further forward come first within the same reason
+    var us0 = +(mineHome ? m.hs : m['as']) || 0, ts0 = +(mineHome ? m['as'] : m.hs) || 0, left0 = 5 - Math.max(0, ((mineHome ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; }).length - 11);
+    var chase = us0 < ts0 && (mcMinute(m) || 0) >= 70 && left0 <= 2, FW = { F: 0, A: 0.1, M: 0.2, DM: 0.3, D: 0.4, G: 0.5 };
+    var fw = function (r) { return chase ? (FW[r.g] != null ? FW[r.g] : 0.25) : 0; };
+    rows.sort(function (a, b) { return a.rank - b.rank || fw(a) - fw(b); });
     // sub-one-v1 (PC 12-05 셰필드·웨스트햄: '교체' said "바꿀 선수가 안 보여요" while this list said "Cochrane → Laird 추천", and had no button):
     // one calculator. '추천' and the man to bring on come from the 교체 bar's own picks (mod-subs) and carry its 교체 button; the rest only say why to watch.
     var recs = null; try { recs = YG.mods && YG.mods.subs && YG.mods.subs._suggest ? YG.mods.subs._suggest(d, m, mineHome) || [] : null; } catch (e) { recs = null; }
