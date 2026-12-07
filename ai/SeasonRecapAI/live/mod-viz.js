@@ -209,7 +209,7 @@
   }
   function chips(M, U, ph) {
     if (!M) return '';
-    var c = function (lab, v, u, hint) { var df = u ? Math.round(v - u) : null; return '<span class="vz-c" title="' + esc(hint) + '"><small>' + lab + '</small><b>' + v + ' m</b>' + (df ? '<em>평소보다 ' + (df > 0 ? '+' : '') + df + ' m</em>' : u ? '<em>평소와 같아요</em>' : '') + '</span>'; };
+    var c = function (lab, v, u, hint) { var df = u ? Math.round(v - u) : null; return '<span class="vz-c" title="' + esc(hint) + '"><small>' + lab + '</small><b>' + v + ' m</b>' + (df && Math.abs(df) >= 2 ? '<em>평소보다 ' + (df > 0 ? '+' : '') + df + ' m</em>' : '') + '</span>'; };
     return '<div class="vz-cs">' + c(ph === 'def' ? '수비 줄 높이' : '맨 뒤 줄 높이', M.line, U && U.line, '우리 골라인에서 맨 뒤 줄까지') + c('좌우 폭', M.width, U && U.width, '가장 왼쪽 선수 ~ 가장 오른쪽 선수 (골키퍼 빼고)') + c('앞뒤 길이', M.length, U && U.length, '맨 뒤 줄 ~ 가장 앞 선수') + '</div>';
   }
   function dirPct(a) { var t = (a[0] || 0) + (a[1] || 0) + (a[2] || 0); return t < 8 ? null : a.map(function (v) { return Math.round(v / t * 100); }); }
@@ -432,7 +432,7 @@
   });
   var CSS = '.vz-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.vz-hd h4{margin:0;font-size:13.5px}.vz-hd h4 small{font-weight:600;color:var(--faint);font-size:11.5px;margin-left:6px}'
     + '.vz-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.vz-seg button{font-size:12.5px;font-weight:750;padding:4px 11px;border:0;background:transparent;color:var(--muted);cursor:pointer}.vz-seg button.on{background:var(--acc);color:var(--on-acc,#1a1407)}'
-    + '.vz-card:not([data-vzon="plan"]) .vz-plan,.vz-card[data-vzon="plan"] .vz-body,.vz-card[data-vzon="pass"] .vz-dirw{display:none}.vz-plan .mtc-pitchc>h4{display:none}'
+    + '.vz-card:not([data-vzon="plan"]) .vz-plan,.vz-card[data-vzon="plan"] .vz-body,.vz-card[data-vzon="pass"] .vz-dirw{display:none}.vz-plan .mtc-pitchc>h4{display:none}.vz-plan{max-width:560px}'
     + '.vz-card{container-type:inline-size}.vz-row{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:14px;align-items:start}@container (max-width:540px){.vz-row{grid-template-columns:1fr}}'
     + '.vz-p{display:block;width:100%;height:auto;max-width:320px;margin:0 auto;background:#10261a;border-radius:8px}.vz-p.sm{max-width:240px}.vz-p.vz-half{max-width:none}'
     + '.vz-l{stroke:rgba(230,240,250,.34);stroke-width:1.4;fill:none}.vz-pl{fill:none;stroke:rgba(230,240,250,.6);stroke-width:1.6;stroke-dasharray:3 3}.vz-mv{stroke:rgba(230,240,250,.45);stroke-width:1.4}'
