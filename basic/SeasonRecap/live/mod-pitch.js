@@ -509,7 +509,7 @@
     function row(key, title, sub) { return '<button class="ypt-row" data-ypt="set:' + key + '"><span><b>' + title + '</b><small>' + sub + '</small></span><i class="ypt-sw' + (c[key] ? ' on' : '') + '"></i></button>'; }
     p.innerHTML = '<div class="ypt-pop-h">2D 경기장 설정</div>'
       + row('auto2', '하이라이트 때 2D 크게 열기', '3D 장면이 나오면 이 큰 화면이 열려요 (기본 꺼짐)')
-      + (window.YG.labOn && !window.YG.labOn() ? '' : row('pop', '하이라이트 사이엔 야고비를 앞으로', '기본은 꺼짐. 켜면 3D 장면이 끝날 때 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 꺼 두면 스코어보드의 하이라이트 표시만 바뀌어요'))
+      + (window.YG.labOn && !window.YG.labOn() || window.YG.winSwOn && window.YG.winSwHide ? '' : row('pop', '하이라이트 사이엔 야고비를 앞으로', '기본은 꺼짐. 켜면 3D 장면이 끝날 때 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 꺼 두면 스코어보드의 하이라이트 표시만 바뀌어요'))
       + row('names', '선수 이름 보기', '등번호 아래에 성을 적어요');
     p.hidden = false;
   }
