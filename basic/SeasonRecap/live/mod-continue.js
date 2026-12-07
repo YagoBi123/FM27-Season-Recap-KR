@@ -1072,6 +1072,8 @@
     var fold = pmin() || wtFold(stopFor, hot);   // qa522-v1
     p.className = 'ycp ycw' + (hk !== 'ok' ? ' yp-' + hk : '') + (fold ? ' yp-pill' : '');
     if (fold) {
+      var stopK2 = stopFor ? fm.state + '|' + cur : null;   /* wt-one-v1: toast only when folded */
+      if (stopK2 && WT.toldStop !== stopK2 && WT.days > 0) { WT.toldStop = stopK2; try { Y.toast('⏸', 'FM 진행이 멈췄어요', (scr ? '"' + scr + '" 화면' : 'FM 화면') + '을 확인해 주세요'); } catch (er) { } }
       p.innerHTML = '<div class="yp-pl"><button type="button" class="yp-pb" data-ycw="min" title="펼치기"><span class="yp-dot"></span>👀 <b>' + mdShort(cur) + '</b>' + (nx && left != null ? ' <i>' + (left > 0 ? 'D-' + left : 'D-DAY') + '</i>' : '')
         + (busy ? '<span class="yp-hb"></span>' : '') + '<em>' + esc(hot.length ? '확인 필요 ' + hot.length : st) + '</em><u>▾</u></button><button type="button" class="yp-ib" data-ycw="close" title="닫기">✕</button></div>';
       if (!P.dragging) place(p); return;
@@ -1079,7 +1081,7 @@
     var fdOld = p.querySelector('.yp-fd'), keep = fdOld ? fdOld.scrollTop : 0;
     var rows = '', lastDay = null;
     var stopKey = stopFor ? fm.state + '|' + cur : null;
-    if (stopKey && WT.toldStop !== stopKey && WT.days > 0) { WT.toldStop = stopKey; try { Y.toast('⏸', 'FM 진행이 멈췄어요', (scr ? '"' + scr + '" 화면' : 'FM 화면') + '을 확인해 주세요'); } catch (er) { } }
+    if (stopKey) WT.toldStop = stopKey;   /* wt-one-v1: the open window already says it → no toast twice */
     var alertBox = stopFor ? '<div class="yw-al"><b>⏸ FM이 멈췄어요' + (scr ? ' · ' + esc(scr) : '') + '</b><small>' + esc(fm.state === 'NeedAction' ? 'FM이 답을 기다려요 (빨간 확인 필요). FM에서 처리하면 다시 진행돼요.' : (fm.state === 'SubmitTeam' && lineupWhy(S.d)) || 'FM에서 확인하고 계속을 누르면 다시 진행돼요.') + '</small></div>' : '';
     var hotBox = hot.length ? '<div class="yw-hot">⚠️ 확인할 메시지 <b>' + hot.length + '</b> · ' + esc(hot.slice(-2).map(function (i) { return (i.why || '중요') + ' – ' + (i.title || ''); }).join(' / ')) + '</div>' : '';
     WT.items.slice().reverse().forEach(function (i) {
@@ -1093,7 +1095,7 @@
       + '<div class="yp-c"><b>' + (WT.start ? mdShort(WT.start) : '–') + '</b><small>지켜본 시작</small></div></div>'
       + (stopFor ? '' : '<div class="yp-hl"><span class="yp-hb"></span>' + esc(st) + (sec != null ? ' · ' + (sec <= 1 ? '방금' : sec + '초 전') + ' 하루 넘김' : '') + '</div>')
       + alertBox + hotBox
-      + '<div class="yp-cnt"><span>넘어간 날 <b>' + WT.days + '</b>일</span><span>새 메시지 <b>' + WT.items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
+      + '<div class="yp-cnt"><span title="' + (WT.start ? esc(md(WT.start)) + '부터 ' : '') + '지켜보는 동안 FM이 넘긴 날 수">지켜본 뒤 <b>' + WT.days + '</b>일 진행</span><span>새 메시지 <b>' + WT.items.length + '</b></span>' + (hot.length ? '<span class="yp-w">확인 필요 <b>' + hot.length + '</b></span>' : '') + '</div>'
       + '<div class="yp-fd">' + (rows || '<div class="yp-emp">새 메시지가 오면 여기에 떠요</div>') + '</div>'
       + '<div class="yp-ft"><div class="yp-sy"><div><em>보기 전용</em> FM에는 아무것도 보내지 않아요.' + (wonly() ? '' : ' 메시지를 누르면 FM에서 열려요.') + '</div></div></div>';
     var fdNew = p.querySelector('.yp-fd'); if (fdNew && keep) fdNew.scrollTop = keep;
