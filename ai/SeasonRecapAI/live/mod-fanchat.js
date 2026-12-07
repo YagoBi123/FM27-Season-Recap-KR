@@ -1546,9 +1546,12 @@
     if (o && o.length >= 2) { var oa = a && (a.indexOf(o) >= 0 || o.indexOf(a) >= 0), ob = b && (b.indexOf(o) >= 0 || o.indexOf(b) >= 0); if (ob && !oa) return true; if (oa && !ob) return false; } return null; }
   function stHome(L) { if (typeof L.home === 'boolean') return L.home; try { var q = String(L.id || '').split('|'), cl = L.club || (Y.state.data || {}).club || ''; return q.length >= 3 ? stSide(q, cl, L.opp) : null; } catch (e) { return null; } }
   var SEEN_K = 'yagobi.settleseen'; function stKey(L) { return L ? String(L.id || '') + '@' + (L.at || 0) : ''; }
-  function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L)); } catch (e) { return false; } }
-  function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}; if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; Y.saveJson(SEEN_K, o); } catch (e) { } }
-  function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L) && o.closed); } catch (e) { return false; } }
+  // st-once-v1 (PC 6단계 24: after an FM restart + save load the 정산 card of the Hull 3-0, settled and seen before, came again): a match
+  // whose card was seen once is never shown again, whatever its settle time says (ids of the last 30 kept); paying stays guarded as before
+  function stIds(o) { return o && Array.isArray(o.ids) ? o.ids : []; }
+  function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && (o.k === stKey(L) || (L && L.id && stIds(o).indexOf(String(L.id)) >= 0))); } catch (e) { return false; } }
+  function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}, ids = stIds(o); if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; if (L && L.id && ids.indexOf(String(L.id)) < 0) ids.push(String(L.id)); o.ids = ids.slice(-30); Y.saveJson(SEEN_K, o); } catch (e) { } }
+  function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && ((o.k === stKey(L) && o.closed) || (o.k !== stKey(L) && L && L.id && stIds(o).indexOf(String(L.id)) >= 0))); } catch (e) { return false; } }
   var ST_WAIT = 0, HOLD0 = 0, HOLD_ID = '';
   Y.pmSettleWaiting = function () { try { if (repOn()) return false; /* replay-v2 */ var L = lastSet(); return !!(L && !stOther(L, Y.state && Y.state.data) && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
   Y.pmSettleHold = function () { try {   // true while this match's settlement is on its way or waiting to be shown
