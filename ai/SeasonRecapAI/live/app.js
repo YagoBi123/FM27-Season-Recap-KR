@@ -16910,7 +16910,7 @@
   function coachToast(ev) {
     try { if (window.YG && window.YG.onNote) window.YG.onNote('💬', coachName() + ' 한마디', ev.text, 'coach'); } catch (e) { }   // qol-v1
     // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
-    try { var lc = document.querySelector('.mtc-live .co-live'); if (lc && lc.offsetParent !== null) return; } catch (e) { }
+    try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null) || (hs0 && hs0.offsetParent !== null)) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
     var old = document.querySelector('.co-toast'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips); (toastStack() || document.body).appendChild(el);
     setTimeout(function () { if (el.parentNode) el.remove(); }, ovHoldMs(ev) || 30000);
@@ -16936,7 +16936,7 @@
     if (li) li.remove(); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });   // tip-done-v1   // one-tip-v1: the fold stays as the user left it across re-renders
   function fmPathHtml(txt) { var p = fmPath(txt); return p ? '<small class="co-fmp" title="FM에서 바꾸는 곳 (야고비는 보여주기만 해요)">🧭 ' + esc(p) + '</small>' : ''; }
   function coachLiveBox(d, m, mineHome) {
-    try { setTimeout(function () { var lc = document.querySelector('.mtc-live .co-live'), t = document.querySelector('.co-toast'); if (lc && t && lc.offsetParent !== null) t.remove(); }, 0); } catch (e) { }   // qa522c-v1: the panel shows it, no toast copy
+    try { setTimeout(function () { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'), t = document.querySelector('.co-toast'); if (t && ((lc && lc.offsetParent !== null) || (hs0 && hs0.offsetParent !== null))) t.remove(); }, 0); } catch (e) { }   // qa522c-v1: the panel shows it, no toast copy
     if (!coachOn('live')) return '<p class="mtc-say">🎙️ <b>한 줄 분석</b> ' + mcInsight(m, mineHome) + '</p>';
     var P = state.coPrev, ev = P && P.id === mcId(m) && P.log[0];
     if (ev && ev.k === 'half' && coachSecondHalfOn(m)) ev = null;
@@ -18396,6 +18396,9 @@
     // screen audit M2: the read-only 하프타임 전술 체크 loads the first time half-time is seen (it registers itself in the flow slot).
     if (full && !(window.YG && YG.mods && YG.mods.htcheck)) { try { if (mcHalf(m) === 'ht') loadMod('htcheck'); } catch (e) { } }
     MC_FT.on = full && mcIsFT(m); try { MC_FT.pos = localStorage.getItem('yagobi.mc.ftpos') === '1'; } catch (e) { MC_FT.pos = false; }
+    // ht-sheet-v1 (jacob 12-07 시안 OK): at half-time the screen opens on one sheet (mod-htcheck) and the rest folds under it. The 비서's
+    // headline joins the sheet (its plan is row 1 there), so the strip over the score steps aside while the sheet shows.
+    var hts = ''; if (full) { try { var HM = window.YG.mods && window.YG.mods.htcheck; if (HM && HM.sheet) { var hh = (coB.match(/class="ht-hd">([\s\S]*?)<\/span>/) || [])[1]; hts = HM.sheet(d, m, mineHome, L.pts, hh ? [coachOn('live') ? coachName() : '한 줄 분석', hh.replace(/<[^>]+>/g, '').trim()] : null) || ''; } } catch (e) { diagNote('hts ' + e); hts = ''; } }
     var slot = full ? liveSlotHtml(d, m, mineHome, 'flow') : '', slotTop = full ? liveSlotHtml(d, m, mineHome, 'stats') : '';
     // v5.19.7 (jacob "2d끄면 그자리 머가대체해?"): with the 2D pitch off (설정 → 경기 중 성능), 지금 흐름 (last 5 minutes, from the
     // numbers already read: no extra reads from the game) takes the pitch's place beside 경기 기록. jacob then picked our
@@ -18403,7 +18406,8 @@
     var pOff = full && !isMini && window.__yptOff !== false, pMom = '';   // jacob 12-04 "2d는 뺏는데?": 2D is off by default, so TOP 3 + 경기 기록 is the default; the pitch box only when 2D is known to be on
     if (pOff) { try { pMom = mcSquadRace(d, m, mineHome); } catch (e) { pMom = ''; } }
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
-    return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB && state.coHideTxt !== coTxt ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev)
+    return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB && !hts && state.coHideTxt !== coTxt ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev)
+      + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
       + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two z5' : ' one') + (slot ? ' has-slot' : '') + '"><div><h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var z = '', c = '', g = ''; try { flCss(); z = mcZone(m, L.pts, mineHome); } catch (e) { z = ''; } try { c = mcBigCh(m, L.pts, mineHome); } catch (e) { c = ''; } try { g = mcIsFT(m) ? mcFtCard(d, m, mineHome, L.ev) : ''; } catch (e) { g = ''; } if (!g) try { g = mcMomentum(m, L.pts, mineHome); } catch (e) { g = ''; } return (z ? '<div>' + z + '</div>' : '') + (c ? '<div>' + c + '</div>' : '') + (g ? '<div>' + g + '</div>' : ''); })() + slot + '</div>'; })()
       + (function () { var gmRace = '';   /* 12-05 구조 점검: '이대로 끝나면' 순위가 실험 전술 버튼들 밑에 묻혀 있었다 → 경기 기록 · TOP3 바로 아래 */ try { gmRace = full ? gmRaceHtml(d) : ''; } catch (e) { gmRace = ''; } var cS = '<div class="mtc-col mtc-c-stats">' + (pMom ? '<div class="ypt-altrow"><div class="ypt-alt-st"><h4>📊 경기 기록</h4>' + mcBars(m, mineHome) + '</div><div class="ypt-alt">' + pMom + '</div></div>' + gmRace + slotTop : (pOff ? '' : full && !isMini ? '<div class="ypt-slot" data-ypt-inline></div>' : '') + slotTop + '<h4>📊 경기 기록</h4>' + mcBars(m, mineHome) + gmRace) + (full ? '' : mcWatch(m, mineHome, 'opp')) + '<h4 class="mtc-subh"><span>⏱ 경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>' + (full ? gmScoresHtml(d) : '') + '</div>';
         try { var IJ = {}; ((mineHome ? m.hInc : m.aInc) || []).forEach(function (i) { if (i && i.p && (mcIncRaw(i.type) === 'inj' || /injur|부상/i.test(String(i.type)))) { IJ[cleanName(i.p)] = 1; IJ[lastName(cleanName(i.p))] = 1; } }); state._mcInj = IJ; } catch (e) { state._mcInj = {}; }
@@ -18411,8 +18415,11 @@
         // sub-top-v1 (버밍엄 브리스톨전 04:13 KST: 교체 체크 sat under the tall fan-chat panel, cut off on a short window): the subs list comes first in the side column
         var cD = '<div class="mtc-col mtc-c-side">' + mcWatch(m, mineHome, 'col') + (full ? modPiece('fanchat', 'panel', [d]) + '<div class="mtc-cocol">' + coH + coB + '</div>' : coH + coB) + '</div>';
         // v5.18.0 (jacob): left = the coach's side column, middle = match stats (the live 2D pitch on top), right = live ratings
-        return '<div class="mtc-grid mtc-v518">' + cD + cS + cM + '</div>'; })() + '</div>';
+        return '<div class="mtc-grid mtc-v518">' + cD + cS + cM + '</div>'; })() + (hts ? '</details>' : '') + '</div>';
   }
+  // ht-sheet-v1: the fold stays as the user left it through the live redraws (until the next match)
+  // (on the summary's click, not 'toggle': a live redraw can replace the element before its toggle event arrives)
+  document.addEventListener('click', function (e) { var sm = e.target && e.target.closest && e.target.closest('details.mtc-htfold>summary'); if (!sm) return; var t = sm.parentNode; state.htFold = t.open ? '' : t.getAttribute('data-htfold'); });
   // v5.18.0 (jacob: "지금 평점에 밑에 후보들도"): the unused substitutes under the ratings (match.hBench / aBench from the
   // game: name, no, cond; position and sharpness joined from the squad). Each row carries data-bench for in-match subs.
   function d0() { return state.data || {}; }
@@ -21322,6 +21329,7 @@
   window.YG.hubs = HUBS; window.YG.showView = showView; window.YG.hubSync = hubSync; window.YG.navMark = navMark; window.YG.openPlayer = function (n) { state.player = n; openPlayer(n); }; // ideasPack: 찾기 · 브리핑 · 공약 · 영입 센터 · 시즌 트랙
   window.YG.muted = muted;   // mute-all-v1
   window.YG.isFriendlyComp = isFriendlyComp;   // cons-friendly-v1: one rule for 친선 · 프리시즌 · 테스티모니얼 (modules had /친선|friendly/ only)
+  window.YG.flOdds = flOddsFor; window.YG.mcAltIn = mcAltIn;   // ht-sheet-v1: 후반에 걸린 것 uses the 승리 확률 model; the 교체 row the 교체 체크's own pick
   window.YG.money = function (v, d) { return moneyRaw(d || state.data, v); };   // cons-money-v1 (6.0.1): every module shows money the way the game does (£ or 원), one formatter
   window.YG.openSettings = function (sec) { openNotiSettings(sec); }; window.YG.openKeys = openKeysHelp; window.YG.openHelp = openHelp; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
   window.YG.tacMatches = function (d) { try { return mcStore(d).list.filter(function (r) { return r && r.date && r.hs != null && r['as'] != null && !isFriendlyComp(r.comp); }).slice(-60).map(function (r) { var mh = mnMineHome(d, r); return { date: r.date, gf: +(mh ? r.hs : r['as']) || 0, ga: +(mh ? r['as'] : r.hs) || 0, xi: ((mh ? r.hMen : r.aMen) || []).slice(0, 11).map(function (m) { return cleanName(m && m.name || ''); }).filter(Boolean) }; }).filter(function (x) { return x.xi.length >= 9; }); } catch (e) { return []; } }; // 🤝 호흡 짝꿍 (mod-tactic.js)
