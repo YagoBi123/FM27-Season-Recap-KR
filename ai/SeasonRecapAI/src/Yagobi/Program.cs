@@ -3,8 +3,10 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -1553,6 +1555,12 @@ namespace Yagobi
                 else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 싹 다 지우기 (picked on the 제거 screen, which asks again)
                 else if (message == "app:quit") { _quit = true; Close(); }   // v5.18.1: FM closed and the user chose to close Yagobi too
                 else if (message == "set:fmstart:1" || message == "set:fmstart:0") Settings.FmStart = message.EndsWith("1", StringComparison.Ordinal);
+                else if (message == "set:hot:1" || message == "set:hot:0")
+                {
+                    AutoUpdate.HotEnabled = message.EndsWith("1", StringComparison.Ordinal);
+                    YLog.Write("FM 켠 채로 바로 적용 " + (AutoUpdate.HotEnabled ? "켬" : "끔"));
+                    PushAuto();
+                }
                 else if (message == "set:autoupd:1" || message == "set:autoupd:0")
                 {
                     AutoUpdate.Enabled = message.EndsWith("1", StringComparison.Ordinal);
@@ -1630,7 +1638,8 @@ namespace Yagobi
             CheckServer();
             // auto-update-v1: Yagobi opened together with FM27 never sees its waiting screen; look now and then anyway
             // (download only: installing waits for FM27 to be closed).
-            var autoTimer = new System.Windows.Forms.Timer { Interval = 3 * 60 * 60 * 1000 };
+            // hot-v1: every hour (a fix can now go in with FM27 running; checking is one small GitHub request).
+            var autoTimer = new System.Windows.Forms.Timer { Interval = 60 * 60 * 1000 };
             autoTimer.Tick += (s, e) => { try { if (AutoUpdate.Enabled) CheckUpdate(true); } catch (Exception) { } };
             autoTimer.Start();
         }
@@ -2128,14 +2137,24 @@ namespace Yagobi
             }
             _autoBusy = false;
             if (exe == null || IsDisposed) return;
-            if (_onDashboard && !now) { YLog.Write("자동 업데이트: 준비됨 · FM27이 꺼진 다음 야고비를 켜거나 끌 때 설치"); return; }
+            if (_onDashboard && !now)
+            {
+                if (HotPossible(info)) { AutoApplyHot(exe, info); return; }
+                YLog.Write("자동 업데이트: 준비됨 · FM27이 꺼진 다음 야고비를 켜거나 끌 때 설치");
+                return;
+            }
             AutoApply(exe, info);
         }
 
         private async void AutoApply(string exe, UpdateInfo info)
         {
             if (_autoBusy) return;
-            if (AutoUpdate.GameRunning()) { YLog.Write("자동 업데이트: FM27이 켜져 있어 다음에"); return; }
+            if (AutoUpdate.GameRunning())
+            {
+                if (HotPossible(info)) { AutoApplyHot(exe, info); return; }
+                YLog.Write("자동 업데이트: FM27이 켜져 있어 다음에");
+                return;
+            }
             _autoBusy = true;
             YLog.Write("자동 업데이트 시작: v" + (info.Installed ?? "?") + " → v" + info.Latest);
             SetUpdate("applying", "자동 업데이트 중: v" + info.Latest + " · 1분쯤 걸려요. 끝나면 야고비가 저절로 다시 켜져요. FM27은 끝난 뒤에 켜 주세요.", 100);
@@ -2156,6 +2175,68 @@ namespace Yagobi
             else SetUpdate("available", "새 버전 v" + info.Latest + "이 있어요", 0);
         }
 
+        // ── hot-v1: FM 켠 채로 바로 적용 ──
+        private System.Windows.Forms.Timer _hotRetry;
+
+        /// <summary>FM27 is running, the switch is on and the game folder has the FM-켠-채 loader.</summary>
+        private static bool HotPossible(UpdateInfo info) => info != null && AutoUpdate.Enabled && AutoUpdate.HotEnabled && AutoUpdate.GameRunning() && AutoUpdate.HotLoader(info);
+
+        /// <summary>The game says a match is on (or it does not answer): no update work now (fps first).</summary>
+        private async Task<bool> MatchOrNoAnswer()
+        {
+            try
+            {
+                var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + _port.ToString(CultureInfo.InvariantCulture) + "/api/version");
+                request.Timeout = 3000;
+                request.Proxy = null;
+                using (var response = (HttpWebResponse)await request.GetResponseAsync())
+                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                {
+                    string body = await reader.ReadToEndAsync();
+                    return body.Contains("\"match\":1");
+                }
+            }
+            catch (Exception) { return true; }
+        }
+
+        /// <summary>
+        /// FM27 running: the setup program prepares the new core in the background (low priority), and the game switches
+        /// to it at a quiet moment (never in a match). Nothing is shown now; Yagobi says one line once it has switched.
+        /// In a match (or no answer from the game) it tries again in 10 minutes.
+        /// </summary>
+        private async void AutoApplyHot(string exe, UpdateInfo info)
+        {
+            if (_autoBusy || IsDisposed) return;
+            _autoBusy = true;
+            try
+            {
+                if (await MatchOrNoAnswer())
+                {
+                    YLog.Write("FM 켠 채 업데이트: 경기 중이라 10분 뒤에 (v" + info.Latest + ")");
+                    if (_hotRetry == null)
+                    {
+                        _hotRetry = new System.Windows.Forms.Timer { Interval = 10 * 60 * 1000 };
+                        _hotRetry.Tick += (s, e) => { _hotRetry.Stop(); try { if (_update != null && _update.Newer) AutoPrefetch(_update); } catch (Exception) { } };
+                    }
+                    _hotRetry.Stop(); _hotRetry.Start();
+                    return;
+                }
+                YLog.Write("FM 켠 채 업데이트: v" + (info.Installed ?? "?") + " → v" + info.Latest + " 준비 (창 없음, 낮은 우선순위)");
+                Process process = null;
+                try { process = AutoUpdate.Start(exe, info, true, true); }
+                catch (Exception error) { YLog.Write("[경고] FM 켠 채 업데이트 시작 실패: " + error.Message); }
+                if (process == null) return;
+                int code = -1;
+                try { await Task.Run(() => { process.WaitForExit(); code = process.ExitCode; }); } catch (Exception) { }
+                try { process.Dispose(); } catch (Exception) { }
+                if (IsDisposed) return;
+                YLog.Write("FM 켠 채 업데이트 준비 끝 (코드 " + code + ")");
+                if (code == 0) { _updateAt = DateTime.MinValue; }
+                else if (code == 4 || code == 5) { var r = AutoUpdate.Unshown(); AutoUpdate.MarkShown(); SetUpdate("error", AutoUpdate.Line(r) ?? "자동 업데이트가 끝나지 않았어요. 예전 버전 그대로예요.", 0); }
+            }
+            finally { _autoBusy = false; }
+        }
+
         /// <summary>The waiting page's 자동 업데이트 switch, and on the dashboard window.__yagobiAuto for 설정 and 패치 노트.</summary>
         private void PushAuto()
         {
@@ -2164,8 +2245,9 @@ namespace Yagobi
             {
                 if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
                 var r = AutoUpdate.Unshown();
-                string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "'}";
-                _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false") + ",news:" + news
+                string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "',hot:" + (r.Length > 4 && r[4] == "1" ? "true" : "false") + "}";
+                _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false")
+                    + ",hot:" + (AutoUpdate.HotEnabled ? "true" : "false") + ",hotChosen:" + (AutoUpdate.HotChosen ? "true" : "false") + ",news:" + news
                     + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
                 if (r != null) AutoUpdate.MarkShown();
             }
