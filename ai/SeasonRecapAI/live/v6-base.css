@@ -199,3 +199,17 @@ body.v6 #view-squad .pitch-side .in-c .in-rows{grid-template-columns:minmax(0,1f
 body.v6 #view-squad .pitch-side .in-c .in-rows .in-inj{border-top:1px solid var(--line);padding-top:6px}
 body.v6 #view-squad .pitch-side>.card{min-width:0}
 body.v6 .wr-go6{margin:0 0 12px;color:var(--ink);font-weight:600}body.v6 .wr-go6::after{content:"";}
+/* lab-v6 (점검 X1): Data Lab cards in the room = navy desk cards; the 📷 share image (.lcard.big) keeps its poster colours */
+body.v6 .lcard:not(.big){background:#131a26!important;border:1px solid #232e40;border-radius:12px;color:#e8edf5}
+body.v6 .lcard:not(.big):hover{transform:none;border-color:#33415a}
+body.v6 .lcard:not(.big) h4{font-size:18px;font-weight:800}
+body.v6 .lcard:not(.big) .lc-kick{color:#8b97ab}
+body.v6 .lcard:not(.big)>p{color:#8b97ab}
+body.v6 .lcard:not(.big) .lc-rows{gap:2px}
+body.v6 .lcard:not(.big) .lc-row{border-radius:6px;background:#1a2331;color:#e8edf5;padding:5px 8px}
+body.v6 .lcard:not(.big) .lc-row.mine,body.v6 .lcard:not(.big) .lc-row.mine:not(.first){background:rgba(79,214,220,.12);box-shadow:inset 3px 0 0 #4fd6dc;color:#fff}
+body.v6 .lcard:not(.big) .lc-row.first em{color:#4fd6dc}
+body.v6 .lcard:not(.big) .lc-pos{background:#232e40;color:#cfd6e0}
+body.v6 .lcard:not(.big) .lc-more{border-radius:6px;border-color:#232e40;background:transparent;color:#cfd6e0}
+body.v6 .lcard:not(.big) .lc-foot{color:#5d6a80}
+body.v6 .lcard-mine p b{color:#4fd6dc}
