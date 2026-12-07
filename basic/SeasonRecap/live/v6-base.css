@@ -221,3 +221,8 @@ body.v6 .ytabs.y5s{gap:6px;margin-bottom:12px}
 body.v6 .ytabs.y5s button{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700}
 body.v6 .ytabs.y5s button.on{background:#232e40;border-color:#33415a;color:var(--ink)}
 body.v6.light .ytabs.y5s button.on{background:#e6ebf2;border-color:#cfd6e0}
+/* tr-v6 (점검 R2): 훈련 cards pair up two by two instead of leaving the right half empty */
+body.v6 #view-training.view.on{grid-auto-flow:row dense}
+body.v6 #view-training.view.on>*{grid-column:auto!important;grid-row:auto!important}
+body.v6 #view-training.view.on>:nth-child(-n+2),body.v6 #view-training.view.on>.trn-plan,body.v6 #view-training.view.on>.trn-ai{grid-column:1/-1!important}
+body.v6 #view-training .trn-ks[hidden]{display:none!important}
