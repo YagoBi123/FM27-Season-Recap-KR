@@ -434,8 +434,8 @@
     var weak = rows.filter(function (x) { return !x.cur || x.cur.x.f < Math.max(50, team - 10); });
     // tl-miss-v1 (블랙번 9/11: after a day jump Afolayan · Bednarek left the XI with no word, others moved round): who would stand in the XI
     // but can't today (부상 · 출장 정지 · 대표팀 차출 · 미등록 …), so the board says why it changed
-    var miss = [], mseen = {}; sl.forEach(function (s) { var top = pairs.filter(function (p) { return p.s === s && !mseen[p.pl.key]; }).sort(function (a, b) { return (b.v + (b.na || (b.pl.raw && (b.pl.raw.injured || b.pl.raw.unavailable)) ? 100 : 0)) - (a.v + (a.na || (a.pl.raw && (a.pl.raw.injured || a.pl.raw.unavailable)) ? 100 : 0)); })[0];
-      if (top && !used[top.pl.key] && (top.na || (top.pl.raw && top.pl.raw.injured))) { mseen[top.pl.key] = 1; miss.push({ n: top.pl.name, why: top.na || '부상', lab: s.lab }); } });
+    var miss = [], mseen = {}; sl.forEach(function (s) { var top = pairs.filter(function (p) { return p.s === s && !mseen[p.pl.key]; }).sort(function (a, b) { var up = function (p) { return p.v + ((p.na || (p.pl.raw && (p.pl.raw.injured || p.pl.raw.unavailable))) ? 100 : 0); }; return up(b) - up(a); })[0];   /* tl-miss-v2 (미들즈브러 7/13 프리시즌: all 3 cards said '오늘 못 나와서'): the +100 was read as (v + flag) ? 100 : 0, so every man scored 100 and the first one in the list, often an absent one, was 'the man who would play' */
+      if (top && !used[top.pl.key] && !(top.x && top.x.off) && (top.na || (top.pl.raw && top.pl.raw.injured))) { mseen[top.pl.key] = 1; miss.push({ n: top.pl.name, why: top.na || '부상', lab: s.lab }); } });
     return { rows: rows, team: team, weak: weak, xiUsed: used, P: P, pinNo: pinNo, miss: miss };
   }
   // How the eleven suits a style, from the attributes the style leans on (front, back, wide men, strikers, everyone).
@@ -454,7 +454,7 @@
     var out = [], A = function (rows, attrs) { var s = 0, n = 0; rows.forEach(function (r) { if (!r.cur) return; attrs.forEach(function (a) { var v = r.cur.pl.attrs[a]; if (v != null) { s += v; n++; } }); }); return n ? s / n : null; };
     var R = E.rows, cb = R.filter(function (r) { return r.s.k === 'CB'; }), st = R.filter(function (r) { return r.s.k === 'ST'; }), wide = R.filter(function (r) { return /FB|WB|WM|W/.test(r.s.k) && r.s.side !== 'C'; }), mid = R.filter(function (r) { return /DM|CM|AM/.test(r.s.k); });
     var out11 = R.filter(function (r) { return r.s.k !== 'GK'; }), ST = STYLES[t.st];
-    if (E.miss && E.miss.length) out.push(['warn', '오늘 못 나와서 XI가 바뀌었어요', E.miss.slice(0, 4).map(function (m) { return Y.lastName(m.n) + ' (' + m.why + ' · ' + m.lab + ')'; }).join(' · ') + '. 돌아오면 다시 들어가요.']);   // tl-miss-v1
+    if (E.miss && E.miss.length) out.push(['warn', '지금 못 나와서 XI가 바뀌었어요', E.miss.slice(0, 4).map(function (m) { return Y.lastName(m.n) + ' (' + m.why + ' · ' + m.lab + ')'; }).join(' · ') + '. 돌아오면 다시 들어가요.']);   // tl-miss-v1
     // tl-sharp-v1 (블랙번 10/9 선덜랜드 0-2: the lab XI started 4 men at ~66% 경기력, FM warned 'may not last', two were poor by HT): a starter
     // under 75% whose spot has a man nearly as good (≤5 points) at 85%+ gets one line. The XI itself is not changed: the swap is FM's to make.
     var shp = function (pl) { var v = pl && pl.raw && pl.raw.sharp; return v != null && !isNaN(+v) ? +v : null; }, low = [];
@@ -1494,7 +1494,7 @@
     var chip = function (x, c) { return '<em class="' + c + '">' + esc(x.t) + ' <b>' + x.v.toFixed(1) + '</b></em>'; };
     var card = function (c, i) {
       var x = c.x, on = cur.form === x.form && cur.st === x.st && !cur.my && !cur.fx && !cur.plan && !cur.own, key = c.E.rows.filter(function (r) { return r.cur; }).sort(function (a, b) { return b.cur.x.f - a.cur.x.f; }).slice(0, 3);
-      var good = c.C.filter(function (k) { return k[0] === 'good'; })[0], why = c.w[0] ? '⚠️ ' + c.w[0][1] + (c.w.length > 1 ? ' 외 ' + (c.w.length - 1) : '') : good ? '✅ ' + good[1] : '';
+      var good = c.C.filter(function (k) { return k[0] === 'good'; })[0], why = c.w[0] ? '⚠️ ' + c.w[0][1] + (/못 나와서/.test(c.w[0][1]) && c.w[0][2] ? ' · ' + String(c.w[0][2]).split('. ')[0] : '') /* tl-miss-v2: the card names who */ + (c.w.length > 1 ? ' 외 ' + (c.w.length - 1) : '') : good ? '✅ ' + good[1] : '';
       return '<div class="t3-top' + (i === 0 ? ' best' : '') + (on ? ' on' : '') + '"><div class="t3-tt">' + miniForm(x.form) + '<div><small>' + (i + 1) + '위' + (i === 0 ? ' · 추천' : '') + '</small><b>' + x.form + ' ' + STYLES[x.st].ic + ' ' + esc(STYLES[x.st].n) + '</b><span class="t3-sc"><strong class="' + lv(c.fin) + '">' + Math.round(c.fin) + '</strong> 선수 ' + Math.round(x.team) + ' · 궁합 ' + Math.round(x.sf) + (c.pen ? ' · 약점 −' + c.pen : '') + '</span></div></div>'
         + '<div class="t3-sbar" title="선수 적합 60% + 스타일 궁합 40% − 약점 감점"><i class="a" style="width:' + (x.team * 0.6).toFixed(1) + '%"></i><i class="b" style="width:' + (x.sf * 0.4).toFixed(1) + '%"></i>' + (c.pen ? '<i class="c" style="width:' + c.pen + '%"></i>' : '') + '</div>'
         + '<p class="t3-key">핵심 ' + key.map(function (r) { return esc(Y.lastName(r.cur.pl.name)) + ' <em>' + esc(r.s.lab) + '</em>' + (r.cur.na ? ' <em class="t3-na">⚠ ' + esc(r.cur.na) + '</em>' : ''); }).join(' · ') + '</p>' + (why ? '<p class="t3-why">' + esc(why) + '</p>' : '')
@@ -1749,7 +1749,10 @@
     E.rows.forEach(function (r) { var a = me.r[r.s.id], b = sg.r[r.s.id] || []; if (a[1] !== b[1] && !cant(r.s.id, 1, a[1])) L.push({ h: '공 미소유 시', t: r.s.lab + nm(r) + ' → ' + rl(r, a[1]) }); });
     var gl = { ip: '공 소유 시', oop: '공 미소유 시' }, ks = Object.keys(me.ti).concat(Object.keys(sg.ti).filter(function (k) { return !(k in me.ti); })).sort(function (a, b) { return (a.charAt(0) === 'i' ? 0 : 1) - (b.charAt(0) === 'i' ? 0 : 1); });
     // the same FM card value written two ways counts as the same (PC check 1: 3 of 19 lines were already in the file)
-    var same = function (k, a, b) { if (a == null || b == null) return false; var fv = /\(FM: ([^)]+)\)/.exec(String(a)); if (fv && bare(b) === fv[1]) return true; var n = k.split('|')[1], x = bare(a).replace(n.split(' ')[0] + ' ', ''), y = bare(b).replace(n.split(' ')[0] + ' ', '');
+    // tl-same-fm-v1 (미들즈브러 7/13: '빌드업 전술 → 압박 회피' while the file already had it): the library lists hold the plan's words
+    // ('직선적으로', '길게', '복귀') and FM27 saved its own card ('압박 회피', '재정비'), so both sides are compared in FM27's words too
+    var fmw = function (k, v) { var n = k.split('|')[1], x = bare(v); if (/빌드업/.test(n) && /^(직선적으로|길게|압박 회피)$/.test(x)) return '압박 회피'; var fn = (FM_TI_V[n] || {})[x]; return fn || x; };
+    var same = function (k, a, b) { if (a == null || b == null) return false; var fv = /\(FM: ([^)]+)\)/.exec(String(a)); if (fv && bare(b) === fv[1]) return true; if (fmw(k, a) === fmw(k, b)) return true; var n = k.split('|')[1], x = bare(a).replace(n.split(' ')[0] + ' ', ''), y = bare(b).replace(n.split(' ')[0] + ' ', '');
       if (x === y || x.split(' · ')[0] === y.split(' · ')[0]) return true; return /골키퍼 배급/.test(n) && /빠르/.test(x) && /빠르/.test(y); };
     ks.forEach(function (k) { var a = me.ti[k], b = sg.ti[k], g = k.split('|'); if (none(a) && (b == null || none(b))) return; if (a != null && !none(a) && same(k, a, b)) return;
       L.push({ h: '팀 지침 · ' + gl[g[0]], t: g[1] + ' → ' + (a == null || none(a) ? (FM_TI_DEF[g[1]] ? '끄기 (FM: ' + FM_TI_DEF[g[1]] + ')' : '끄기 (기본값)') : a) }); });
@@ -1830,7 +1833,7 @@
       + '<div class="tl-kpi"><div><span>팀 적합도</span><b class="' + lv(E.team) + '">' + Math.round(E.team) + '<em>' + grade(E.team) + '</em></b></div><div><span>스타일 궁합</span><b class="' + lv(sf) + '">' + (sf != null ? Math.round(sf) : '–') + '</b></div><div><span>약한 자리</span><b class="' + (E.weak.length ? 'lo' : 'hi') + '">' + E.weak.length + '</b></div><div><span>보강 후보</span><b>' + E.rows.reduce(function (n, r) { return n + r.ext.length; }, 0) + '</b></div></div>'
       + '<div class="tl-steps">'
       + '<div class="tl-step t3-s1"><h4><i>1</i>어떻게 만들까요?</h4><div class="t3-ways" role="tablist">' + WAYS.map(function (w, i) { var on = W3 === i; return '<button type="button" role="tab" aria-selected="' + on + '" data-tl3way="' + i + '" class="' + (on ? 'on' : '') + (on && !wOpen ? ' fold' : '') + '" aria-expanded="' + (on && wOpen) + '"><b>' + '①②③'.charAt(i) + ' <span class="t3-wic">' + w[1] + ' </span>' + w[0] + (on ? '<i class="t3-fd" aria-hidden="true">' + (wOpen ? '▴' : '▾') + '</i>' : '') + '</b><small>' + w[2] + '</small></button>'; }).join('') + '</div>'
-        + '<details class="t3-own"><summary>직접 고르기 · 저장한 전술 불러오기</summary><div class="tl-pick3">'
+        + '<details class="t3-own"' + (S.ownOpen ? ' open' : '') + '><summary>직접 고르기 · 저장한 전술 불러오기</summary><div class="tl-pick3">'
         + '<label><small>내 전술</small><select data-tlpick="mine"><option value="">— 불러오기 —</option><option value="preset|a">① 4-2-3-1 (감독님 전술)</option><option value="preset|b">② 4-3-3 (감독님 전술)</option>' + s.saved.map(function (x, i) { return '<option value="load|' + i + '">' + esc(x.name) + '</option>'; }).join('') + '</select></label>'
         + '<label><small>포메이션</small><select data-tlpick="form">' + Object.keys(FORMS).map(function (f) { return '<option value="' + f + '"' + (t.form === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>'
         + '<label><small>스타일</small><select data-tlpick="st">' + (t.plan || t.my || t.fx || t.own ? '<option value="" selected>' + esc(t.name) + '</option>' : '') + STYLE_ORDER.map(function (k) { return '<option value="' + k + '"' + (t.st === k && !t.plan && !t.my && !t.fx && !t.own ? ' selected' : '') + '>' + STYLES[k].ic + ' ' + STYLES[k].n + '</option>'; }).join('') + '</select></label>'
@@ -2120,6 +2123,8 @@
     document.head.appendChild(c);
   })();
   document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('tl-mvd')) S.mvOpen = t.open; }, true);
+  // t3-own-keep-v1 (미들즈브러 7/13: comparing 6 styles meant opening '직접 고르기' 6 times): the fold stays as the user left it after a pick
+  document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('t3-own')) S.ownOpen = t.open; }, true);
 
   Y.mods.tactic = { lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, sellImpact: sellImpact, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
 })();
