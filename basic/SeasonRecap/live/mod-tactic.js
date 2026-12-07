@@ -1273,9 +1273,16 @@
     });
     return R;
   }
+  // viz-v1: 🗺️ 실제로 선 자리 (mod-viz.js, the same numbers as the 경기 끝 리포트 map). Loaded only once a match has a map;
+  // before that a quiet closed fold says how the maps start.
+  function vizLab(d, t) {
+    var L = null; try { L = Y.loadJson(Y.careerKey(d, 'vizi'), null); } catch (e) { }
+    if (L && L.length) return Y.modPiece('viz', 'lab', [d, t && t.form]);
+    return '<details class="tl-pfold"><summary>🗺️ 실제로 선 자리 <small>공격 때 · 수비 때 모양</small></summary><p class="empty" style="margin:4px 0">경기 끝 리포트의 <b>🗺️ 평균 위치</b>와 같은 숫자로, 이 전술로 치른 경기에서 공 가졌을 때 · 공 없을 때 실제로 어떤 모양이었는지 보여 줘요. 지도는 <b>설정 › 경기 중 성능 › 2D 피치</b>를 켜고 치른 경기부터 쌓여요.</p></details>';
+  }
   function proofHtml(d, s, t, E, C) {
     var F = proofFacts(d, s, t);
-    if (F.n < 3) return '<p class="empty">경기가 3경기 이상 쌓이면 비서 체크가 실제로 맞았는지 보여 드려요.</p>' + leakHtml(d, t) + '<details class="tl-pfold"><summary>📊 전술별 성적표 · 적응</summary>' + cardHtml(d, s, t, E) + '</details>';
+    if (F.n < 3) return '<p class="empty">경기가 3경기 이상 쌓이면 비서 체크가 실제로 맞았는지 보여 드려요.</p>' + leakHtml(d, t) + '<details class="tl-pfold"><summary>📊 전술별 성적표 · 적응</summary>' + cardHtml(d, s, t, E) + '</details>' + vizLab(d, t);
     var R = proofRows(F, C), hit = R.filter(function (r) { return r.bad; }), ST = STYLES[t.st] || {};
     var xd = F.xf != null ? F.xf - F.xa : null, wantPos = t.st === 'possess' || t.st === 'press' || t.st === 'meta';
     var kp = [['경기', F.n + '<small>' + F.w + '승 ' + F.dr + '무 ' + F.l + '패</small>'], ['득 · 실 (경기당)', (F.gf / F.n).toFixed(2) + ' · ' + (F.ga / F.n).toFixed(2)], ['xG 차 (경기당)', xd == null ? '–' : '<b class="' + (xd >= 0 ? 'hi' : 'lo') + '">' + (xd >= 0 ? '+' : '') + xd.toFixed(2) + '</b>'],
@@ -1284,7 +1291,7 @@
       + '<p class="tl-pf-src">' + (F.own ? '지금 쓰는 전술 「' + esc(s.use.name) + '」로 치른 ' + F.n + '경기 기준' : '전술을 따로 기록하기 전이라 최근 ' + F.n + '경기 전체 기준') + ' · xG · 점유 · 태클은 야고비가 본 ' + F.xn + '경기만</p>';
     var tab = R.length ? '<table class="tl-tab sm tl-pf"><thead><tr><th>비서가 본 것</th><th>실제 경기</th><th>결과</th></tr></thead><tbody>' + R.map(function (r) { return '<tr><td><b>' + (r.warn ? '⚠ ' : '✅ ') + esc(r.k) + '</b></td><td>' + esc(r.txt) + '</td><td><b class="' + (r.bad ? 'lo' : 'hi') + '">' + r.res + '</b></td></tr>'; }).join('') + '</tbody></table>' : '<p class="empty">이 전술의 비서 체크 항목은 경기 기록으로 확인할 수 있는 게 아직 없어요. 야고비를 켜 둔 채 경기를 보면 xG · 점유가 쌓여요.</p>';
     var fix = !R.length ? '' : hit.length ? '<div class="tl-pf-fix"><b>💡 비서 제안</b><span>' + hit.map(function (r) { return /뒷공간|높은 라인/.test(r.k) ? '수비 라인 한 칸 내리기' : /압박/.test(r.k) ? '압박 강도 한 단계 낮추기 + 65분 교체 (🔁 교체 플랜)' : /빌드업/.test(r.k) ? '빌드업은 "보통"으로' : '측면 · 공중볼 대신 낮은 크로스'; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' · ') + '</span><button type="button" class="primary" data-tlplanb="' + esc(hit.map(function (r) { return r.k; }).join('|')) + '">🅱️ 플랜 B로 저장</button></div>' : '<div class="tl-pf-fix ok"><b>✅ 걱정했던 게 실제로는 괜찮았어요</b><span>지금 전술을 그대로 써도 돼요.</span></div>';
-    return '<div class="tl-proof"><div>' + head + tab + fix + '</div><div>' + leakHtml(d, t) + '</div></div><details class="tl-pfold"><summary>📊 전술별 성적표 · 적응 <small>전술마다 승률 · xG · 적응도</small></summary>' + cardHtml(d, s, t, E) + '</details>';
+    return '<div class="tl-proof"><div>' + head + tab + fix + '</div><div>' + leakHtml(d, t) + '</div></div><details class="tl-pfold"><summary>📊 전술별 성적표 · 적응 <small>전술마다 승률 · xG · 적응도</small></summary>' + cardHtml(d, s, t, E) + '</details>' + vizLab(d, t);
   }
   function planB(d, s, keys) {
     var c = JSON.parse(JSON.stringify(s.cur)), STEP = ['높게', '약간 높게', '보통', '약간 낮게', '낮게'], ch = [];
