@@ -67,7 +67,8 @@
     var add = function (cls, h, p, fm) { tips.push({ c: cls, h: h, p: p, fm: fm || (Y.fmPath ? String(Y.fmPath(p + ' 바꿔')).replace(/^FM: 전술 › /, '') : '') }); };   // ht-fm-v1: each tip names where FM changes it (FM27 KR names)
     // ht-red-v1 (블랙번 8/18 레스터 54: Henriksson off at 19', the HT check never said '10명'): a man down or up is the first line
     try { var rd = function (L) { return (L || []).filter(function (p) { return p && p.red; }).length; }, ru = rd(mineHome ? m.hMen : m.aMen), rt = rd(mineHome ? m.aMen : m.hMen);
-      if (ru > rt) add('bad', (11 - ru + rt) + '명으로 싸워요', '공격수 한 명을 빼고 미드필더를 넣어 4-4-1로 간격을 좁혀요. ' + (gf >= ga ? '지키는 게 먼저예요. 템포를 낮추고 역습만 노려요.' : '쫓아가야 하면 측면 크로스와 세트피스로 기회를 만들어요.'), '선수 교체 · 전술 › 포메이션');
+      if (ru > rt && gf < ga) add('bad', (11 - ru + rt) + '명이지만 한 골이 필요해요', '공격수는 빼지 말고 미드필더 한 줄을 좁혀서 버텨요. 압박은 한 단계 낮춰 체력을 아끼고, 역습과 세트피스에는 사람을 올려요. 70분까지 그대로면 그때 한 명 더 올려요.', '선수 교체 · 전술 › 포메이션');   // red-chase-v1 (PC 링컨전 HT: 10명 · 지는 중인데 '공격수 빼고 4-4-1'만 나옴)
+      else if (ru > rt) add('bad', (11 - ru + rt) + '명으로 싸워요', '공격수 한 명을 빼고 미드필더를 넣어 4-4-1로 간격을 좁혀요. ' + (gf >= ga ? '지키는 게 먼저예요. 템포를 낮추고 역습만 노려요.' : '쫓아가야 하면 측면 크로스와 세트피스로 기회를 만들어요.'), '선수 교체 · 전술 › 포메이션');
       else if (rt > ru) add('ok', '상대가 ' + (rt - ru) + '명 적어요', '폭을 넓게 쓰고 공을 오래 가지면 상대가 먼저 지쳐요.', '팀 지침 › 공 소유 시 › 폭'); } catch (e) { }
     // the style's own promise first
     if (S && poss) {
@@ -169,7 +170,13 @@
     });
     cand.sort(function (a, b) { return (b.t - a.t) || (b.sc - a.sc); });   // the most tired first, the same order as the 비서's ≤75% line
     var used = {}, out = [];
-    cand.slice(0, 2).forEach(function (c) { var alt = null; try { alt = Y.mcAltIn ? Y.mcAltIn(d, m, mh, c.p, used) : null; } catch (e) { alt = null; } if (alt) used[alt.n] = 1; out.push({ o: lastN(c.p.name), why: c.why, i: alt ? lastN(alt.n) : '', ic: alt && alt.c != null ? alt.c : null, near: alt && alt.near, rt: c.p.rating }); });
+    // sub-same-first-v1 (PC 웨스트햄전 HT: 2순위 'Henriksson(CM) → Fevrier(윙어)' while Borodji (CM) sat on the bench, because the 1순위 had
+    // taken him as a near-position man): each man is asked alone first; a bench man two of them want goes to the one whose own position he
+    // plays, and only the other looks again
+    var ask = function (c, u) { try { return Y.mcAltIn ? Y.mcAltIn(d, m, mh, c.p, u) : null; } catch (e) { return null; } }, exact = function (a) { return !!a && !a.near && !a.twice; };
+    var two = cand.slice(0, 2), alts = two.map(function (c) { return ask(c, {}); });
+    if (two.length === 2 && alts[0] && alts[1] && alts[0].n === alts[1].n) { var keep = exact(alts[1]) && !exact(alts[0]) ? 1 : 0, u1 = {}; u1[alts[keep].n] = 1; alts[1 - keep] = ask(two[1 - keep], u1); if (alts[1 - keep] && alts[1 - keep].n === alts[keep].n) alts[1 - keep] = null; }   /* the same man is never named for both */
+    two.forEach(function (c, i) { var alt = alts[i]; out.push({ o: lastN(c.p.name), why: c.why, i: alt ? lastN(alt.n) : '', ic: alt && alt.c != null ? alt.c : null, near: alt && alt.near, rt: c.p.rating }); });
     return out;
   }
   function danger(men) {
@@ -218,7 +225,7 @@
       if (k >= 2) fxRep = '<p class="hts-rep"><b>🔁 이 전술, 하프타임에 또 고치네요</b><span>최근 ' + same.length + '경기 중 ' + k + '번 \'' + esc(fl) + '\'을 바꿨어요. 경기 중 바꾼 지침은 FM이 저장하지 않아서 다음 경기엔 원래대로 돌아가요. 경기가 끝나면 FM 전술 화면에서 기본값을 바꾸고 저장하세요.</span></p>';
     } else SH.fix = null; } catch (e) { SH.fix = null; }
     var row = function (n, k, cls, b, s, i) { return '<li class="' + (cls || '') + '"><u>' + n + '</u><em>' + k + '</em><div><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + (i ? '<i>' + i + '</i>' : '') + '</div></li>'; };
-    var s0 = subs[0], s1 = subs[1];
+    var s0 = subs[0], s1 = subs[1], dn = 0; try { var rdn = function (L) { return (L || []).filter(function (p) { return p && p.red; }).length; }; dn = rdn(mh ? m.hMen : m.aMen) - rdn(mh ? m.aMen : m.hMen); } catch (e) { dn = 0; }
     var subB = s0 ? esc(s0.o) + (s0.i ? ' → ' + esc(s0.i) : '') + ' <small>' + (s0.why.some(function (w) { return /체력/.test(w); }) ? '60분 전후' : '지금 또는 55분') + '</small>' : '교체는 아직 필요 없어요';
     var subS = s0 ? esc(s0.why.join(' · ')) + (s0.i ? ' · ' + (s0.near ? '가까운 자리' : '같은 자리') + ' 후보' + (s0.ic != null ? ' 중 컨디션 ' + s0.ic + '%' : '') : ' · 같은 자리 후보 없음') : '체력·평점 모두 괜찮아요. 60분까지 지켜봐요.';
     var subI = s1 ? '2순위 교체: ' + esc(s1.o) + (s1.i ? ' → ' + esc(s1.i) : '') + ' (' + esc(s1.why[0]) + ')' : '';
@@ -228,9 +235,11 @@
     var card = function (n, k, cls, tag, b, p, foot) { return '<div class="hts-a ' + (cls || '') + '"><h5><u>' + n + '</u>' + k + (tag ? '<em>' + tag + '</em>' : '') + '</h5><b>' + b + '</b>' + (p ? '<p>' + p + '</p>' : '') + (foot ? '<div class="hts-af">' + foot + '</div>' : '') + '</div>'; };
     var subT = s0 ? (s0.why.some(function (w) { return /체력/.test(w); }) ? '60분 전후' : '지금 또는 55분') : '';
     var subM = s0 ? esc(s0.o) + (s0.i ? ' → ' + esc(s0.i) : ' 빼기') : '교체는 아직 필요 없어요';
+    // red-sub-v1 (PC 링컨전 HT: 퇴장 뒤 지고 있는데 '교체는 아직 필요 없어요'): a man down, the card says what the subs are for
+    if (!s0 && dn > 0) { subM = us < ts ? '60분쯤 공격 카드를 준비해요' : '빈 자리부터 메워요'; subS = us < ts ? '한 명이 적어 남은 선수들이 빨리 지쳐요. 지친 미드필더를 새 선수로 바꾸고, 한 골이 필요하면 공격수를 한 명 더 넣어요.' : '한 명이 적어 남은 선수들이 빨리 지쳐요. 퇴장으로 빈 자리에 맞는 선수를 넣고, 체력이 떨어지는 선수부터 바꿔요.'; subT = '60분 전후'; }
     var plan = '<div class="hts-acts">'
       + card(1, '전술', tac.c, '', esc(tac.h), esc(tac.p), (tac.fm && tac.fm !== '-' ? '<span class="hts-fm">🧭 FM 전술 › ' + esc(tac.fm) + '</span>' : '') + fx)
-      + card(2, '교체', s0 ? 'warn' : 'ok', subT, subM, subS, subI ? '<span class="hts-nx">' + subI + '</span>' : '')
+      + card(2, '교체', s0 || dn > 0 ? 'warn' : 'ok', subT, subM, subS, subI ? '<span class="hts-nx">' + subI + '</span>' : '')
       + card(3, '팀 토크', '', '', esc(tk || '🙂 격려'), '팀 전체에게 · FM 라커룸 대화에서', '')
       + '</div>' + fxRep
       + (c.tips.length > 1 ? '<details class="htc-more hts-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary><ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul></details>' : '');
@@ -340,6 +349,6 @@
     var b = e.target && e.target.closest && e.target.closest('[data-htcoff]'); if (!b) return;
     try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); Y.saveJson(onKey(d), ''); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
   });
-  Y.mods.htcheck = { slot: slot, build: build, sheet: sheet };
+  Y.mods.htcheck = { slot: slot, build: build, sheet: sheet, _subPick: subPick };
   try { Y.liveSlot('htc', slot, 'flow'); } catch (e) { }
 })();

@@ -28,6 +28,24 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   if (!(await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight); }))) { await P[0].click('#sbSlim .sbs-bar'); await sleep(1000); }
   const c1 = await cells(); ok('H6', c0.length > 3 && /^[^|]+\|–\|–\|7\|/.test(c1), '새로고침 뒤에도 15분 표가 저장된 숫자를 이어 씀 (30–45 칸 7): ' + c1.slice(0, 70));
   if (await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight) && !!document.querySelector('.sbd-wrap.uo'); })) { await P[0].click('#sbSlim .sbs-bar'); await sleep(600); }
+  // sub-same-first-v1 · red-chase-v1 · red-sub-v1 (PC 웨스트햄 · 링컨전 HT)
+  await P[0].waitForFunction(() => window.YG && YG.mods && YG.mods.htcheck && YG.mods.htcheck._subPick && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 20000 });
+  const X = await P[0].evaluate(() => {
+    const H = YG.mods.htcheck, out = {}, d0 = JSON.parse(JSON.stringify(YG.state.data)), m = d0.liveMatch.match, mh = !!m.mineHome, key = mh ? 'hMen' : 'aMen', bk = mh ? 'hBench' : 'aBench', ok = mh ? 'aMen' : 'hMen';
+    const men = m[key].slice(0, 11); men.forEach(p => { p.cond = 95; p.rating = 7.0; p.yellow = false; p.red = false; p.gone = false; p.off = 0; p.inj = false; });
+    men[5].name = 'Dee Emm'; men[5].pos = 'DM'; men[5].cond = 60; men[6].name = 'Cee Henriksson'; men[6].pos = 'M (C)'; men[6].cond = 70; m[key] = men; d0.squad = [];
+    m[bk] = [{ name: 'Wing Fevrier', pos: 'AM (RL)', cond: 99 }, { name: 'Mid Borodji', pos: 'M (C)', cond: 97 }];
+    out.subs = H._subPick(d0, m, mh).map(x => x.o + '>' + x.i + (x.near ? '~' : ''));
+    // 10명 · 지는 중
+    men.forEach(p => { p.cond = 95; }); men[9].red = true; m.hs = mh ? 0 : 2; m.as = mh ? 2 : 0; (m[ok] || []).forEach(p => { p.red = false; });
+    const c = H.build(d0, m, mh); out.tip = c && c.tips && c.tips[0] ? c.tips[0].h + ' | ' + c.tips[0].p : '';
+    const h = H.sheet(d0, m, mh, null, null) || ''; const cards = h.split('class="hts-a ').slice(1).map(x => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()); out.sub = (cards[1] || '').slice(0, 160); out.none = /교체는 아직 필요 없어요/.test(h);
+    m.hs = mh ? 1 : 0; m.as = mh ? 0 : 1; const c2 = H.build(d0, m, mh); out.tipLead = c2 && c2.tips && c2.tips[0] ? c2.tips[0].h + ' | ' + c2.tips[0].p : '';
+    return out;
+  });
+  ok('H7', X.subs.length === 2 && X.subs.indexOf('Henriksson>Borodji') >= 0 && !X.subs.some(s => /Henriksson>Fevrier/.test(s)), '같은 자리 벤치 선수가 먼저: ' + X.subs.join(', '));
+  ok('H8', /10명이지만 한 골이 필요해요/.test(X.tip) && /공격수는 빼지 말고/.test(X.tip) && /10명으로 싸워요/.test(X.tipLead) && /지키는 게 먼저/.test(X.tipLead), '10명: 지고 있으면 "' + X.tip.slice(0, 40) + '…", 이기고 있으면 "' + X.tipLead.slice(0, 30) + '…"');
+  ok('H9', !X.none && /60분쯤 공격 카드를 준비해요/.test(X.sub), '퇴장 뒤 지는 중: 교체 카드가 "' + X.sub.slice(0, 70) + '"');
   for (let k = 0; k < 90; k++) { await sleep(1000); if (!(await P[0].evaluate(() => !!document.querySelector('.hts2')))) break; }
   await sleep(3000);
   const z = await P[0].evaluate(() => ({ on: document.body.classList.contains('hts-on'), sheet: !!document.querySelector('.hts2'), pause: !!(document.querySelector('#view-game .gm-top') || {}).offsetHeight }));
