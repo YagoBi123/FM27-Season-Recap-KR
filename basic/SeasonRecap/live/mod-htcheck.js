@@ -164,6 +164,8 @@
       if (p.cond != null && p.cond <= 75) { why.push('체력 ' + p.cond + '%'); sc += 100 - p.cond; }
       if (p.rating != null && p.rating < 6.3) { why.push('평점 ' + (+p.rating).toFixed(1)); sc += (6.3 - p.rating) * 40; }
       if (p.yellow && (+p.fouls || 0) >= 2) { why.push('🟨 경고 · 파울 ' + p.fouls); sc += 30; }
+      // ht-gk-v1 (PC 12-07: 'Wilson → Mrozek (평점 6.2)' at HT): a keeper is changed only when he is tired or hurt, never for a low rating
+      if (/GK/.test(String(p.pos || '')) && !(p.cond != null && p.cond <= 60) && !p.inj) return;
       if (why.length) cand.push({ p: p, why: why, sc: sc, t: p.cond != null && p.cond <= 75 });
     });
     cand.sort(function (a, b) { return (b.t - a.t) || (b.sc - a.sc); });   // the most tired first, the same order as the 비서's ≤75% line
@@ -220,6 +222,8 @@
     var subS = s0 ? esc(s0.why.join(' · ')) + (s0.i ? ' · ' + (s0.near ? '가까운 자리' : '같은 자리') + ' 후보' + (s0.ic != null ? ' 중 컨디션 ' + s0.ic + '%' : '') : ' · 같은 자리 후보 없음') : '체력·평점 모두 괜찮아요. 60분까지 지켜봐요.';
     var subI = s1 ? '2순위 교체: ' + esc(s1.o) + (s1.i ? ' → ' + esc(s1.i) : '') + ' (' + esc(s1.why[0]) + ')' : '';
     var SD = subsDone(m, mh); if (SD.length) subI = '✓ 이미 바꿈: ' + esc(SD.join(', ')) + (subI ? ' · ' + subI : '');
+    // ht-done-v2 (PC 12-07): FM reports a sub made AT half-time only when the 2nd half kicks off, so say so instead of looking stale
+    else if (s0) subI = (subI ? subI + ' · ' : '') + '하프타임에 FM에서 바꿨다면 후반 시작 때 반영돼요';
     var plan = '<ol class="hts-plan">'
       + row(1, '전술', tac.c, esc(tac.h), esc(tac.p), (tac.fm && tac.fm !== '-' ? '🧭 FM: 전술 › ' + esc(tac.fm) : '') + fx)
       + row(2, '교체', s0 ? 'warn' : 'ok', subB, subS, subI)
