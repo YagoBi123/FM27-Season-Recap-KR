@@ -12830,7 +12830,7 @@
     try { votesTick(d); } catch (e) { diagNote('votes ' + e); }
     try { cardsTick(d); } catch (e) { diagNote('cards ' + e); }
     try { lifeTick(d); } catch (e) { diagNote('life ' + e); }
-    try { seasonReviewTick(d); } catch (e) { } try { rvSnapTick(d); } catch (e) { } try { deckHallTick(d); } catch (e) { } vizFmTick(d);
+    try { seasonReviewTick(d); } catch (e) { } try { rvSnapTick(d); } catch (e) { } try { deckHallTick(d); } catch (e) { } growTick(d); vizFmTick(d);
   }
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest || !state.data) return;
@@ -19133,6 +19133,8 @@
       + top5 + (!vizOn && pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div></div></div>';
   }
   // viz-v1 (🗺️ 경기 지도, mod-viz.js): the file loads only for a match that has a map (careerKey 'vizi' = the ids), so other reports stay as light as before.
+  // grow-v1 (⑦ 구단 성장 곡선, mod-chron.js): once a game day, this season's crowd · wages · budget · board · fans for the club we are at
+  //   (careerKey 'cgrow' = { '<club>|<season>': {...} }); the 기록실 연대기 draws them season by season. Read-only, a few numbers.
   // viz-v3: FM's own post-match analysis (average places in/out of possession + pass map, PC probe round 3) arrives from the DLL as
   //   d.vizFm = { date, home, away, form, raw } (read once after full time on FM's UI thread; raw shape in mod-viz.js fromFm).
   //   Stored once per match; mod-viz.js loads only then.
@@ -19143,6 +19145,17 @@
       if (localStorage.getItem('yagobi.vizfm.last') === id) return;
       var home = v.home === d.club;
       loadMod('viz', function () { try { var V = window.YG && window.YG.mods && window.YG.mods.viz; if (V && V.putFm(d, v.raw, { id: id, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: v.form || '' })) localStorage.setItem('yagobi.vizfm.last', id); } catch (e) { } });
+    } catch (e) { }
+  }
+  function growTick(d) {
+    try {
+      if (!d || !d.club || !d.season || !d.gameDate || state.growAt === d.gameDate) return; state.growAt = d.gameDate;
+      var k = careerKey(d, 'cgrow'), G = loadJson(k, null); if (!G || typeof G !== 'object') G = {};
+      var mk = d.market || {}, c = d.crowd || {}, o = { at: d.gameDate, div: d.division || '', crowd: +c.average || null, wage: +mk.wagesRaw || null, wb: +mk.budgetRaw || null,
+        tb: +(mk.transferBudgetStartRaw || mk.transferBudgetRaw) || null, board: (d.board && d.board.overall) || '', fans: (d.supporters && d.supporters.overall) || '' };
+      G[d.club + '|' + d.season] = o;
+      var ks = Object.keys(G); if (ks.length > 40) ks.sort(function (a, b) { return String(G[a].at).localeCompare(String(G[b].at)); }).slice(0, ks.length - 40).forEach(function (x) { delete G[x]; });
+      saveJson(k, G);
     } catch (e) { }
   }
   function vizHas(d, id) { if (!id) return false; try { var L = loadJson(careerKey(d, 'vizi'), null); return !!(L && L.indexOf && L.indexOf(id) >= 0); } catch (e) { return false; } }
