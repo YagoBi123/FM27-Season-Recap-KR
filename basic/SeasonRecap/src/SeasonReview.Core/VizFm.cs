@@ -148,7 +148,8 @@ namespace SeasonReview
             return n;
         }
 
-        private static string Name(string raw) { if (string.IsNullOrWhiteSpace(raw)) return null; var s = GameText.StripLink(raw)?.Trim(); return string.IsNullOrEmpty(s) ? null : s; }
+        // same cleaner as LiveMatch/SeasonData so team and player names stay byte-identical across d.liveMatch and d.vizFm
+        private static string Name(string raw) => string.IsNullOrWhiteSpace(raw) ? null : SeasonDataBuilder.Text(raw);
         private static bool Num(string s, out double v) { v = 0; return s != null && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) && !double.IsNaN(v) && !double.IsInfinity(v); }
         private static string F(double v, int dp = 2) => Math.Round(v, dp).ToString("0.###", CultureInfo.InvariantCulture);
         private static string N(string s, double dflt) => F(Num(s, out var v) && v > 0 ? v : dflt, 1);
