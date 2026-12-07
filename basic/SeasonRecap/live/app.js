@@ -20569,13 +20569,26 @@
   /* fix-go-v1 (jacob OK 12-05, play idea ⑫): each '고칠 것' line gets one button to the screen where it is worked on */
   function caGo(t) {
     if (held('fix-go')) return '';
-    var G = [[/마무리|골이 적어요|공격수 선택/, 'training', '마무리 훈련 보기'], [/세트피스|코너킥/, 'tactic', '세트피스 보기'], [/교체 타이밍|막판/, 'tactic', '교체 플랜 보기'],
-      [/점유율|템포|직선적|길목|유효슈팅|박스 안|패스 성공률/, 'tactic', '팀 지침 보기'], [/슈팅 \d+개를 허용|기회의 질|수비 라인|압박 높이/, 'tactic', '수비 지침 보기']];
+    var G = [[/마무리|골이 적어요|공격수 선택/, 'training', '마무리 훈련 보기'], [/세트피스|코너킥/, 'tactic|tab:set', '세트피스 보기'], [/교체 타이밍|막판/, 'tactic|tab:subs', '교체 플랜 보기'],
+      [/점유율|템포|직선적|길목|유효슈팅|박스 안|패스 성공률/, 'tactic|ti:0', '팀 지침 보기'], [/슈팅 \d+개를 허용|기회의 질|수비 라인|압박 높이/, 'tactic|ti:2', '수비 지침 보기']];
     var g = G.filter(function (x) { return x[0].test(t); })[0]; if (!g) return '';
     if (!document.getElementById('caGoCss')) { var st = document.createElement('style'); st.id = 'caGoCss'; st.textContent = '.ca-go{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid var(--ok);background:transparent;color:var(--ok);font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}.ca-go:hover{background:var(--soft)}'; document.head.appendChild(st); }
     return '<button type="button" class="ca-go" data-cago="' + g[1] + '">→ ' + g[2] + '</button>';
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cago]'); if (!b) return; e.preventDefault(); try { navGo(b.getAttribute('data-cago')); } catch (er) { } });
+  // ca-go-at-v1 (미들즈브러 7/20: '→ 수비 지침 보기' opened the lab at the top, under the ⚡ card, with no hint where to look): the button
+  // lands on its part of the screen (team-instruction column or tab), opens folds around it and marks it for a moment
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cago]'); if (!b) return; e.preventDefault();
+    var a = String(b.getAttribute('data-cago')).split('|'), at = a[1] || ''; try { navGo(a[0]); } catch (er) { } if (!at) return;
+    var n = 0; (function seek() {
+      var el = null;
+      if (/^tab:/.test(at)) { var tb = document.querySelector('[data-tltab="' + at.slice(4) + '"]'); if (tb) { if (!tb.classList.contains('on')) tb.click(); el = document.querySelector('.tl-rows'); } }
+      else if (/^ti:/.test(at)) el = document.querySelectorAll('.tl-ti .tl-tic')[+at.slice(3)] || null;
+      if (!el) { if (n++ < 30) setTimeout(seek, 150); return; }
+      for (var p = el.parentElement; p; p = p.parentElement) if (p.tagName === 'DETAILS' && !p.open) p.open = true;
+      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { el.scrollIntoView(); }
+      el.classList.add('ca-go-hit'); setTimeout(function () { el.classList.remove('ca-go-hit'); }, 2600);
+      if (!document.getElementById('caGoHitCss')) { var st = document.createElement('style'); st.id = 'caGoHitCss'; st.textContent = '.ca-go-hit{outline:2px solid var(--acc);outline-offset:3px;border-radius:10px;transition:outline-color .4s}'; document.head.appendChild(st); }
+    })(); });
   function caBuild(d, r) {
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0, opp = mh ? r.away : r.home;
     var g = function (k, mine) { return mcSt(r, mine ? mh : !mh, k); }, A = caAvg(d, r), good = [], fix = [], add = function (arr, pr, t) { arr.push({ pr: pr, t: t }); };
