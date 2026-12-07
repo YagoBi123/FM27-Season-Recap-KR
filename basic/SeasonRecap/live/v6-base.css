@@ -156,3 +156,16 @@ body.v6 .pms{background:#131a26;border-color:#2a3446}
 body.v6 .tw-box h2,body.v6 .diag-box h2{font-size:19px;letter-spacing:-.2px}
 body.v6 .tw-x,body.v6 .diag-x{width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--muted)}
 body.v6 .tw-x:hover,body.v6 .diag-x:hover{color:var(--ink);background:var(--soft)}
+/* sb-ft-v1b: the TV-style board's centre emblem (.bx-em) drew the competition logo in a white circle between the scores — a dash instead */
+body.v6 .mtc-sb .bx-em{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;min-width:28px;display:grid;place-items:center}
+body.v6 .mtc-sb .bx-em>img,body.v6 .mtc-sb .bx-em>i{display:none!important}
+body.v6 .mtc-sb .bx-em::before{content:'–';font-size:28px;font-weight:800;color:var(--muted)}
+/* sb-hero-ht-v1 (6 thread 12-08: hts_test H3 — the HT report started below the big board): while the half-time sheet is up the big
+   board folds to one score row (crests · names · score · HT); timeline, stats, flanks, 비서 line and the 15-minute board wait for the 2nd half */
+body.hts-on #sbSlim .sbh-tl,body.hts-on #sbSlim .sbh-st,body.hts-on #sbSlim .sbh-un,body.hts-on #sbSlim .sbh-fl,body.hts-on #sbSlim .sbh-co,body.hts-on #sbSlim .sbh-ts,body.hts-on #sbSlim .sbh-sl,body.hts-on #sbSlim .sbh-wp,body.hts-on #sbSlim .sbh-ev{display:none!important}
+body.hts-on #sbSlim .sbh{padding-top:6px!important;padding-bottom:4px!important}body.hts-on #sbSlim .sbh-meta{min-height:0!important}
+body.hts-on #sbSlim .sbh-main{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:18px!important;min-height:0!important;padding:0!important}
+body.hts-on #sbSlim .sbh-cr{width:40px!important;height:40px!important}body.hts-on #sbSlim .sbh-ctr{gap:0!important}body.hts-on #sbSlim .sbh-clk{display:none!important}body.hts-on #sbSlim .sbh-sc,body.hts-on #sbSlim .sbh-sc *{line-height:1!important;height:auto!important;min-height:0!important}
+body.hts-on #sbSlim .sbh-nm{font-size:20px!important}
+body.hts-on #sbSlim .sbh-sc{font-size:40px!important;line-height:1!important}body.hts-on #sbSlim .sbh-sc u{border:0!important;padding:0!important}
+body.hts-on #sbSlim .sbh-meta{margin-bottom:2px!important}
