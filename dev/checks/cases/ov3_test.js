@@ -59,6 +59,28 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('O1', T.out.slice(0, 6).every(x => x === null), '처음 모양 잡기 · 잠깐 바뀐 건 알리지 않음');
   ok('O2', tip && tip.from === '4-4-2' && tip.to === '4-2-2-2' && tip.atk === 2, '바뀐 채 20초 · 3번 읽히면 알림: ' + JSON.stringify(tip));
   ok('O3', T.late === null, '6분이 지나면 더 말하지 않음');
+  // gs-live-v2: 3D 장면 동안 계속 떠 있고 5초마다 무작위로 바뀌는 정보판
+  const LV = await pg.evaluate(() => {
+    const O = YG.ov3, mk = (time, xu, xt, extra) => ({ club: '블랙번', liveMatch: { match: Object.assign({ live: true, home: '블랙번', away: '선덜랜드', mineHome: true, date: '2027-11-02', time: time, hs: 1, as: 0, highlight: 'True', overview: 'False', hMen: [], aMen: [], hInc: [], aInc: [], hStats: { ExpectedGoals: xu, TotalShots: 9, ShotsOnTarget: 4, TotalPossession: 56 }, aStats: { ExpectedGoals: xt, TotalShots: 4, ShotsOnTarget: 1, TotalPossession: 44 } }, extra || {}) } });
+    const out = {}, tx = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), real = Date.now; let off = 0; Date.now = () => real() + off;
+    out.pre = O.gsLive(mk('00:05', 0, 0), Date.now());
+    const a = O.gsLive(mk('20:10', 0.60, 0.30), Date.now()); out.n1 = a ? a.pages.length : -1;
+    let b2 = O.gsLive(mk('33:10', 1.24, 0.41), Date.now()); out.n2 = b2 ? b2.pages.length : -1;
+    out.pages = b2 ? b2.pages.map((p, i) => tx(O.gsLiveHtml({ pages: b2.pages, i: i }))) : [];
+    const seq = []; let hold = true; for (let k = 0; k < 40; k++) { const c = O.gsLive(mk('33:10', 1.24, 0.41), Date.now()); seq.push(c.i); let c2 = c; for (let q = 0; q < 3; q++) { off += 1300; c2 = O.gsLive(mk('33:10', 1.24, 0.41), Date.now()); } if (c2.i !== c.i) hold = false; off += 1200; }
+    out.hold = hold; out.noRepeat = seq.every((v, k) => !k || v !== seq[k - 1]); out.seen = Array.from(new Set(seq)).length;
+    out.info = O.gsLive(mk('34:10', 1.3, 0.5, { highlight: 'False', overview: 'True' }), Date.now() + 5000);
+    localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match' })); out.infoAll = !!O.gsLive(mk('34:10', 1.3, 0.5, { highlight: 'False', overview: 'True' }), Date.now() + 5000); localStorage.removeItem('yagobi.overlay');
+    out.ft = O.gsLive(mk('90:00', 1.3, 0.5, { period: 'FullTime' }), Date.now());
+    localStorage.setItem('yagobi.overlay', JSON.stringify({ gslive: false })); out.off = O.gsLive(mk('35:10', 1.3, 0.5), Date.now()); localStorage.removeItem('yagobi.overlay');
+    Date.now = real; return out;
+  });
+  const all = LV.pages.join(' | ');
+  ok('L1', LV.pre === null && LV.n1 >= 1 && LV.n2 === LV.n1 + 1, '킥오프 전엔 없음, 3D 장면이면 뜸, 10분이 지나면 "최근 10분" 쪽이 생김 (' + LV.n1 + ' → ' + LV.n2 + '쪽)');
+  ok('L2', /기대 득점 1\.24 : 0\.41/.test(all) && /슈팅 9 : 4/.test(all) && /점유 56%/.test(all) && /최근 10분 우리 흐름/.test(all) && /기대 득점 0\.64 : 0\.11/.test(all) && !/블랙번|선덜랜드/.test(all), '쪽마다 글 (점수 · 팀 이름 없음): ' + all);
+  ok('L3', LV.hold === true && LV.noRepeat === true && LV.seen === LV.n2, '4~5초 동안은 같은 쪽, 그 뒤 무작위로 다른 쪽 (같은 쪽이 연달아 안 나옴, ' + LV.seen + '쪽 모두 나옴)');
+  ok('L4', LV.info === null && LV.infoAll === true, 'FM 정보 화면: 기본은 숨김, "경기 중 계속"이면 보임');
+  ok('L5', LV.ft === null && LV.off === null, '경기 종료 화면 · 설정 끔이면 없음');
   const big = await open(2560, '/?overlay=1&note=1');
   const B = await big.evaluate(() => ({ fs: YG.ov3.cfg().capFs, ph: YG.ov3.cfg().capPh, z: YG.ov3.zoom() }));
   ok('D3', B.fs === 'l' && B.ph === 'l' && B.z === 1.25, '2560 화면: 비서 한 단계 크게 · 띠 1.25배 (' + JSON.stringify(B) + ')');
