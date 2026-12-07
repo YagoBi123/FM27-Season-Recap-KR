@@ -10,17 +10,11 @@ prepare:Done app:Done loader:Active firstrun:Pending sdk:Pending mod:Pending fin
   | 게임 폴더  D:\a\_temp\Football Manager 27
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Active finish:Pending
   | 시즌 결산 모드 파일을 복사하고 있습니다.
-  | 설치를 완료하지 못했습니다. 설치된 시즌 결산 파일을 찾지 못했습니다.
-  | [모드 설치 실패] 설치된 시즌 결산 파일을 찾지 못했습니다.
-  | 문제가 계속되면 이 파일을 보내 주세요: C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\ai\설치기록.txt
-  | 위치: At C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\ai\SeasonRecapAI\install.ps1:778 char:50
-  | + ... et-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
-  | +                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  | at Install-SeasonRecap, C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\ai\SeasonRecapAI\install.ps1: line 778
-  | at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\ai\SeasonRecapAI\install.ps1: line 820
-  | [실패] System.Exception: 설치된 시즌 결산 파일을 찾지 못했습니다.
-   at YagobiManager.Engine.InstallJob.RunScript(String editionFolder) in D:\a\FM27-Season-Recap-KR\FM27-Season-Recap-KR\setup\YagobiManager\Engine\Jobs.cs:line 273
-   at YagobiManager.Engine.InstallJob.Run() in D:\a\FM27-Season-Recap-KR\FM27-Season-Recap-KR\setup\YagobiManager\Engine\Jobs.cs:line 175
-prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Failed finish:Pending
-FAILED: 설치된 시즌 결산 파일을 찾지 못했습니다.
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261207-005020.log
+  | 일반 시즌 결산(SeasonRecapKR)은 잠시 꺼 두었습니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Pending
+  | 설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Active
+prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
+  | 완료
+OK
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261207-020438.log
