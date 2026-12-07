@@ -5554,6 +5554,14 @@
     if (!y) { setView(v, '<div class="card"><h3>유소년</h3><p class="empty">유소년 정보를 아직 읽지 못했어요. 게임에서 하루가 지나면 채워져요.</p></div>'); return; }
     var tab = state.youthTab || 'room';
     var head = '<div class="ytabs">' + YTABS.map(function (t) { return '<button type="button" data-ytab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (v6On()) {   // ytab5-v1 (점검 A1): 13 tabs in two rows → 5 groups + one small chip row for the screens inside the group
+      var YG5 = [['지금', ['room']], ['선수', ['top10', 'dev', 'cards']], ['성장', ['grow', 'succ', 'report']], ['입단 · 임대', ['loan', 'class', 'scout', 'games']], ['기록', ['review', 'hall']]];
+      var nm5 = {}; YTABS.forEach(function (t) { nm5[t[0]] = String(t[1]).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, ''); });
+      var g5 = YG5.filter(function (g) { return g[1].indexOf(tab) >= 0; })[0] || YG5[0];
+      head = '<div class="ytabs y5">' + YG5.map(function (g) { return '<button type="button" data-ytab="' + (g === g5 ? tab : (state['yt5:' + g[0]] || g[1][0])) + '" class="' + (g === g5 ? 'on' : '') + '">' + esc(g[0]) + '</button>'; }).join('') + '</div>'
+        + (g5[1].length > 1 ? '<div class="ytabs y5s">' + g5[1].map(function (k) { return '<button type="button" data-ytab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + esc(nm5[k] || k) + '</button>'; }).join('') + '</div>' : '');
+      state['yt5:' + g5[0]] = tab;
+    }
     var body = '';
     try {
       body = tab === 'top10' ? modPiece('grade', 'top10', [d]) : tab === 'grow' ? modPiece('ygrow', 'tab', [d]) : tab === 'report' ? youthReportTab(d) : tab === 'dev' ? youthDevTab(d) : tab === 'cards' ? youthCardsTab(d) : tab === 'succ' ? youthSuccTab(d) : tab === 'class' ? youthClassTab(d) : tab === 'loan' ? youthLoanTab(d) : tab === 'review' ? youthReviewTab(d) : tab === 'scout' ? youthScoutTab(d) : tab === 'hall' ? youthHallTab(d) : tab === 'games' ? youthMatchesTab(d) : youthRoomTab(d);

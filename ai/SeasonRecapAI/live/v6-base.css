@@ -213,3 +213,11 @@ body.v6 .lcard:not(.big) .lc-pos{background:#232e40;color:#cfd6e0}
 body.v6 .lcard:not(.big) .lc-more{border-radius:6px;border-color:#232e40;background:transparent;color:#cfd6e0}
 body.v6 .lcard:not(.big) .lc-foot{color:#5d6a80}
 body.v6 .lcard-mine p b{color:#4fd6dc}
+/* ytab5-v1: 아카데미 5 groups + chip row */
+body.v6 .ytabs.y5{gap:0;border-bottom:1px solid var(--line);margin-bottom:8px}
+body.v6 .ytabs.y5 button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:8px 14px;font-size:14px;color:var(--muted)}
+body.v6 .ytabs.y5 button.on{background:transparent;color:var(--ink);border-bottom-color:#4fd6dc}
+body.v6 .ytabs.y5s{gap:6px;margin-bottom:12px}
+body.v6 .ytabs.y5s button{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700}
+body.v6 .ytabs.y5s button.on{background:#232e40;border-color:#33415a;color:var(--ink)}
+body.v6.light .ytabs.y5s button.on{background:#e6ebf2;border-color:#cfd6e0}
