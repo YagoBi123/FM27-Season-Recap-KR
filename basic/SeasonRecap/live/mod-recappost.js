@@ -16,7 +16,7 @@
   // ── facts ──
   function cn(n) { return Y.cleanName ? Y.cleanName(n || '') : String(n || ''); }
   function ln(n) { return Y.lastName ? Y.lastName(n) : cn(n).split(' ').pop(); }
-  function grade(r) { return r && Y.rateGrade ? Y.rateGrade(r) : '–'; }
+  function grade(r) { return r && Y.seasonGrade ? Y.seasonGrade(r) : r && Y.rateGrade ? Y.rateGrade(r) : '–'; }
   function season(d) { return String(d.season || '').replace('/', '-'); }
   function games(d) { var g = []; try { g = (Y.seasonGames(d) || []).filter(function (x) { return x && x.res && x.date; }); } catch (e) { g = []; } return g.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }); }
   function zoneKo(z) { z = String(z || ''); return /champ/.test(z) ? '우승' : /promo/.test(z) ? '승격' : /playoff/.test(z) ? 'PO' : /euro/.test(z) ? '유럽' : /releg|down/.test(z) ? '강등' : ''; }

@@ -7484,7 +7484,14 @@
         var btn = '<button type="button" class="linkbtn" data-rvcards="1">' + (on ? '⚽ 기본으로 보기' : '🎴 카드로 보기') + '</button> · 선수를 누르면 선수 창이 열려요', inner = '';
         if (on) { try { state.pitchForce = true; var bx = document.createElement('div'); bx.innerHTML = pitchHtml(S); var pe = bx.querySelector('.pitch'); inner = pe && pe.querySelector('.pcard') ? '<div class="rvx-cardpitch">' + pe.outerHTML + '</div>' : ''; } catch (e) { inner = ''; } state.pitchForce = false; }
         return card('가장 많이 쓴 선발', btn, inner || rc(B.pitch, 'pitch'));
-      })() || card('가장 많이 쓴 선발', '', '<p class="rvx-note">선발 명단이 기록되면 포메이션과 함께 나와요.</p>')) + (card('올해의 선수', '선수를 누르면 선수 창이 열려요', rc(B.awards, 'bare')) || card('올해의 선수', '', soon)) + '</div>'
+      })() || card('가장 많이 쓴 선발', '', '<p class="rvx-note">선발 명단이 기록되면 포메이션과 함께 나와요.</p>')) + (pre ? '' : (function () { /* rv-lb-v1: team-internal leaderboards here; 올해의 선수 stays on 한눈에 only (no duplicate) */
+          var sq0 = ((S && S.squad) || []).filter(function (p) { return p && p.name; }), need = Math.max(3, Math.round(((S && S.status && S.status.played) || 0) * 0.3));
+          var top = function (f, ok) { return sq0.filter(ok || function (p) { return f(p) > 0; }).sort(function (a, b) { return f(b) - f(a) || (b.minutes || 0) - (a.minutes || 0); }).slice(0, 5); };
+          var col = function (t, L, f, u) { return '<div class="rvx-lb"><b>' + t + '</b>' + (L.length ? L.map(function (p, i) { return '<div class="rvx-kv" data-pid="' + esc(cleanName(p.name)) + '"><span>' + (i + 1) + '. ' + esc(cleanName(p.name)) + '</span><b>' + f(p) + u + '</b></div>'; }).join('') : '<p class="rvx-note">아직 없어요</p>') + '</div>'; };
+          var g = function (p) { return p.goals || 0; }, a = function (p) { return p.assists || 0; }, r = function (p) { return p.rating ? num(p.rating, 2) : 0; }, m = function (p) { return p.minutes || 0; };
+          var html3 = '<div class="rvx-lbs">' + col('득점', top(g), g, '골') + col('도움', top(a), a, '도움') + col('평점 (' + need + '경기 이상)', top(function (p) { return p.rating || 0; }, function (p) { return p.rating && (p.apps || 0) >= need; }), r, '') + col('출전 시간', top(m), function (p) { return num(m(p)); }, '분') + '</div>';
+          return card('팀 안 순위', '우리 선수끼리 · 올해의 선수는 한눈에', html3);
+        })()) + '</div>'
         + '<div class="rvx-col">' + (pre ? '' : (function () { try { return growReportCard(cur.kind === 'live' ? d : d, S.season, cur.kind === 'live'); } catch (e) { return ''; } })()) + card(pre ? '선수단' : '선수단 기록', '포지션 순서 · 줄을 누르면 선수 창 · ' + go('stats', 'LIVE 기록실'), rc(B.squad, 'bare')) + '</div></div>';
     } else if (page === 'market') {
       html += rc(B.dealTiles, 'tiles');
@@ -7658,7 +7665,7 @@
     var played = sq.filter(function (p) { return (p.apps || 0) > 0; }), maxM = Math.max.apply(null, sq.map(function (p) { return p.minutes || 0; }).concat([1]));
     var topG = sq.slice().sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0], topA = sq.slice().sort(function (a, b) { return (b.assists || 0) - (a.assists || 0); })[0];
     var rated = sq.filter(function (p) { return p.rating && (p.apps || 0) >= Math.max(3, Math.round((s.played || 0) * 0.3)); }).sort(function (a, b) { return b.rating - a.rating; }), mvp = rated[0];
-    var young = rated.filter(function (p) { return p.age && p.age <= 21; })[0], iron = sq.slice().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); })[0];
+    var young = rated.filter(function (p) { return p.age && p.age <= 21 && p !== mvp; })[0], /* one-aw-v1: one player, one award (the MVP isn't also young player) */ iron = sq.slice().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); })[0];
     // 1 — cover
     var hl = rcHeadline(d), n = (s.won || 0) + (s.drawn || 0) + (s.lost || 0), gd = (s.goalsFor || 0) - (s.goalsAgainst || 0);
     var cover = '<div class="rc-body rc-cover"><div><span class="rc-kick">' + (done ? '시즌 리캡' : '중간 리포트 · ' + (s.played || 0) + '경기 시점') + '</span><h1>' + esc(hl[0]) + '</h1><p class="rc-tag">' + esc(hl[1]) + '</p>'
@@ -7885,6 +7892,8 @@
     window.addEventListener('resize', function () { try { rcFit(); } catch (e) { } });
   }
   function paperSeed(d) { return seedOf((d.gameDate || '') + (d.club || '')); }
+  // season-grade-v1: grade for a SEASON average rating (rateGrade is for one match). Same table as the FM panel (ReportPanel SeasonGrade); checked on 3 real seasons (recap-share 0단계).
+  function seasonGrade(r) { r = Math.round((+r || 0) * 100) / 100; return !r ? '–' : r >= 7.4 ? 'S' : r >= 7.2 ? 'A' : r >= 7.05 ? 'B+' : r >= 6.92 ? 'B' : r >= 6.8 ? 'C+' : r >= 6.65 ? 'C' : 'D'; }
   function rateGrade(r) { r = Math.round(r * 10) / 10; return r >= 9 ? 'S' : r >= 8.5 ? 'A+' : r >= 7.8 ? 'A' : r >= 7.3 ? 'B+' : r >= 7 ? 'B' : r >= 6.7 ? 'C+' : r >= 6.4 ? 'C' : r >= 6 ? 'D' : 'F'; }
   // Every rated player of one match with a letter grade and a one-line verdict (same words on every refresh).
   function matchReview(d, date, want) {
@@ -13446,7 +13455,7 @@
     var sorted = judged.slice().sort(function (a, b) { return b.score - a.score || (b.perf || 0) - (a.perf || 0); });
     var best = sorted[0], worst = sorted.length > 1 ? sorted[sorted.length - 1] : null;
     // 가성비 1위: the most performance per pound among paid signings that have been judged (free/loan count as cheap).
-    var vfm = judged.filter(function (x) { return x.perf != null; }).map(function (x) { var cost = x.t.loan || x.t.free || !(x.t.amount > 0) ? 1e5 : x.t.amount; return { x: x, v: (x.perf + 2) / Math.log(cost + 10) }; }).sort(function (a, b2) { return b2.v - a.v; })[0];
+    var vfm = judged.filter(function (x) { return x.perf != null; }).map(function (x) { var cost = x.t.loan || x.t.free || !(x.t.amount > 0) ? 1e5 : x.t.amount; return { x: x, v: (x.perf + 2) / Math.log(cost + 10) }; }).sort(function (a, b2) { return b2.v - a.v; });
     var F = state.sgF || 'all', S = state.sgS || 'grade';
     var band = function (x) { return SG_BAND[x.key] || 'wait'; };
     var cnt = { ok: 0, mid: 0, bad: 0, wait: 0 }; rows.forEach(function (x) { cnt[band(x)]++; });
@@ -13478,7 +13487,7 @@
     return '<div class="card signings sg2-card"><h3>영입 성적표<small>이적료 대비 활약 · 4경기 이상 뛴 선수부터 평가 · <button type="button" class="link" id="marketCard">📷 결산 카드 저장</button></small></h3>'
       + '<div class="sg2-sum"><div class="sg-gm"><span class="sg-letter">' + gm[0] + '</span><div><span>단장 평가</span><b>' + gm[1] + '</b><em>' + gm[2] + '</em></div></div>'
       + '<div class="sg2-dist"><small>등급 분포 · ' + rows.length + '명' + (spent ? ' · 총 ' + esc(spent) : '') + '</small><div class="sg2-bar">' + bar + '</div></div>'
-      + pick('🏅 최고의 영입', best, '–', 'good') + pick('💎 가성비 1위', vfm ? vfm.x : null, '–', 'good')
+      + pick('🏅 최고의 영입', best, '–', 'good') + (function () { /* one-aw-v1: same player isn't both 최고의 영입 and 가성비 1위 */ var v = vfm.filter(function (z) { return z.x !== best; })[0]; return v ? pick('💎 가성비 1위', v.x, '–', 'good') : ''; })()
       + (worst && worst.score <= 1 ? pick('🧾 아쉬운 영입', worst, '', 'bad') : '') + '</div>'
       + '<div class="sg2-ctl">' + seg('sgf', F, [['all', '전체 ' + rows.length], ['ok', '성공 ' + cnt.ok], ['mid', '본전 ' + cnt.mid], ['bad', '실패 ' + cnt.bad], ['wait', '보류 ' + cnt.wait]]) + seg('sgs', S, [['grade', '등급순'], ['fee', '이적료순'], ['date', '최근순']]) + '</div>'
       + (cards ? '<div class="sg2-grid">' + cards + '</div>' : '<p class="empty">이 조건에 맞는 영입이 없어요.</p>') + '</div>';
@@ -21970,7 +21979,7 @@
   window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.data = function () { return state.data; }; // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
-  window.YG.rateGrade = rateGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)
+  window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
   window.YG.dkMinuteRows = dkMinuteRows; // 📒 라인업 북 (mod-tactic.js): the 출전 시간 traffic light warns on a lineup
   // 🧪 Yagobi Stat (실험 기능): Yagobi.exe (or the old test installer) leaves mod-ystatcfg.js here once a formula is picked; missing otherwise (404, harmless).
