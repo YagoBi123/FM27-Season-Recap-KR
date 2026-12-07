@@ -232,7 +232,7 @@
       + card(1, '전술', tac.c, '', esc(tac.h), esc(tac.p), (tac.fm && tac.fm !== '-' ? '<span class="hts-fm">🧭 FM 전술 › ' + esc(tac.fm) + '</span>' : '') + fx)
       + card(2, '교체', s0 ? 'warn' : 'ok', subT, subM, subS, subI ? '<span class="hts-nx">' + subI + '</span>' : '')
       + card(3, '팀 토크', '', '', esc(tk || '🙂 격려'), '팀 전체에게 · FM 라커룸 대화에서', '')
-      + '</div>' + lateRow(d, us - ts) + fxRep   // late-gear-v1 '⏱ 후반 운영' row (tactic ④, jacob OK) kept under the cards
+      + '</div>' + fxRep   // TODO ht-sheet-v2: late-gear '⏱ 후반 운영' row to be placed inside the v2 layout (overlay thread)
       + (c.tips.length > 1 ? '<details class="htc-more hts-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary><ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul></details>' : '');
     var KEYS = [['ExpectedGoals', '기대 득점 xG'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ChancesCreated', '만든 기회'], ['TotalPossession', '점유율']], byK = {};
     c.R.forEach(function (r) { byK[r.k] = r; });
