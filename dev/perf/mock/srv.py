@@ -56,6 +56,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('season'): d['season'] = c['season']
             if c.get('club'): d['club'] = c['club']   # migration test: a new career of another club
             if c.get('gdate'): d['gameDate'] = c['gdate']
+            if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
             d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
