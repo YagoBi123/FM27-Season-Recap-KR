@@ -349,7 +349,7 @@
   function hash(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 1000003; return h.toString(36); }
   var GEN = '{ "title": "한 줄 제목", "text": "본문 (문단 사이는 빈 줄)", "points": ["…"] }';
 
-  // ══ 🔬 the analyst after a match (경기 기록실 → 분석실) ══
+  // ══ 🔬 the analyst after a match (지난 경기 기록 → 분석실) ══
   function analysis(d, r, X) {
     if (!on(d) || !r) return '';
     var id = scId(d, 'analysis.' + String(r.date || '').slice(0, 10) + '.' + hash((r.home || '') + (r.away || '')), r.hs, r['as']);
@@ -407,7 +407,7 @@
   }
 
   // ══ 💬 비서와 대화 v2: free questions through the queue; the question picks the data drawers the coach reads ══
-  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', tactic: '🧠 전술 연구실', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 경기 기록실', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
+  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', tactic: '🧠 전술 연구실', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 지난 경기 기록', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
   function n1(v, k) { return v == null || v === '' || !isFinite(+v) ? '-' : (+v).toFixed(k == null ? 1 : k); }
   var DRAWERS = [
     ['squad', '선수단', /선수|누구|폼|평점|사기|컨디션|체력|계약|주전|후보|벤치|로테|포지션|공격수|수비수|미드|골키퍼|키퍼|에이스|부진|잘하|못하|기용|선발|교체|훈련|능력|성장|팔|방출/, function (d) {
@@ -445,6 +445,8 @@
       var h = m.mineHome != null ? !!m.mineHome : m.home === d.club, S1 = (h ? m.hStats : m.aStats) || {}, S2 = (h ? m.aStats : m.hStats) || {};
       var L = ['[지금 진행 중인 경기] ' + (m.time || '') + ' ' + (h ? '홈' : '원정') + ' vs ' + (h ? m.away : m.home) + ' ' + (h ? m.hs : m['as']) + '-' + (h ? m['as'] : m.hs) + ' · 팀 기록(우리/상대): ' + Object.keys(S1).map(function (k) { return k + ' ' + S1[k] + '/' + (S2[k] != null ? S2[k] : '-'); }).join(', ')];
       ((h ? m.hMen : m.aMen) || []).forEach(function (x) { L.push('- 우리 ' + x.name + ' 평점 ' + (x.rating != null ? x.rating : '-') + (x.cond != null ? ' 체력 ' + x.cond + '%' : '') + (x.goals ? ' ' + x.goals + '골' : '') + (x.yellow ? ' 경고' : '') + (x.red ? ' 퇴장' : '')); });
+      // ht-ai-v1 (버밍엄 셰필드전 0-3: 하프타임 체크 '한 단계 공격적으로' vs 비서 채팅 '균형형으로'): the chat gets the same advice the screen shows
+      try { var HC = Y.mods.htcheck && Y.mods.htcheck.build ? Y.mods.htcheck.build(d, m, h) : null; if (HC && HC.tips && HC.tips.length) { L.push('[야고비 화면의 하프타임 전술 체크 조언 · 이것과 반대 방향으로 말하지 말 것]'); HC.tips.forEach(function (x) { L.push('- ' + x.h + ': ' + x.p); }); } } catch (e) { }
       return L;
     }],
     ['market', '이적·예산', /이적|영입|예산|돈|주급|재정|팔|매각|임대|스카우트|후보|보강|계약/, function (d) {

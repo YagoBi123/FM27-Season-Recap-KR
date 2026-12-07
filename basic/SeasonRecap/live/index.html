@@ -21,7 +21,8 @@
     <button type="button" class="verpill wnbtn" id="wnBtn" title="이번 버전에서 바뀐 내용을 봐요">📋 패치 노트</button>
     <span class="date" id="gameDate" hidden></span>
     <span class="live-dot" id="liveDot"><i></i><b id="liveText">연결 중</b></span>
-    <button class="fbbtn" id="fbBtn" type="button" title="버그 · 불편한 점 · 아이디어 보내기 (지금 화면 캡처와 기록이 같이 담겨요)"><i>🐞</i><span>피드백</span></button>
+    <button class="ghost hpbtn" id="helpBtn" type="button" title="자주 묻는 질문 · 삭제, 소리, 채팅 옮기기, AI 연결, 기록 위치 (F1)"><i>❓</i><span>도움말</span></button>
+    <button class="fbbtn" id="fbBtn" type="button" title="오류 신고 · 불편한 점 · 아이디어 보내기 (기록 파일을 만들고 GitHub 신고 양식을 채워서 열어요)"><i>🐞</i><span>오류 신고</span></button>
     <button class="ghost" id="soundBtn" type="button">🔕 효과음 꺼짐</button>
     <button class="ghost" id="coachOn" type="button" data-cochat="1" title="비서와 대화 (안의 ⚙에서 사진 · 말투 · 경기 화면 위 패널 설정)">🧢 비서</button>
     <button class="ghost pinbtn" id="pinBtn" type="button" hidden aria-pressed="false" title="야고비 창을 다른 창 위에 항상 보이게 고정해요 · 다시 누르면 풀려요"><i>📍</i><span>맨 위 고정</span></button>
@@ -87,11 +88,11 @@
   <button type="button" class="soundbtn" id="menuBtn" title="왼쪽 메뉴의 순서, 이름, 아이콘을 바꾸고 안 쓰는 메뉴를 숨겨요"><i>🧩</i><span>메뉴 커스텀</span></button>
   <button type="button" class="soundbtn" id="achPopBtn">🏅 업적 알림 켜짐</button>
   <button type="button" class="soundbtn" id="notiBtn" title="테마, 글자 크기, 팝업과 알림을 골라요"><i>⚙️</i><span>설정 · 테마</span></button>
-  <button type="button" class="soundbtn tools-tg" id="toolsBtn" aria-expanded="false" title="기록 백업 · 플러그인 점검 · 버그·제안 보내기"><i>🔧</i><span>도구</span><b class="tools-dot" hidden></b></button>
+  <button type="button" class="soundbtn tools-tg" id="toolsBtn" aria-expanded="false" title="기록 백업 · 플러그인 점검 · 오류 신고"><i>🔧</i><span>도구</span><b class="tools-dot" hidden></b></button>
   <div class="side-more" id="sideMore" hidden>
     <button type="button" class="soundbtn" id="backupBtn" title="Yagobi 기록을 파일로 백업하고 되살려요"><i>💾</i><span>기록 백업</span></button>
     <button type="button" class="soundbtn" id="plugBtn" title="BepInEx 플러그인이 잘 켜졌는지, 충돌이나 오류가 없는지 봐요"><i>🔌</i><span>플러그인 점검</span><b class="plug-dot" hidden></b></button>
-    <button type="button" class="soundbtn" id="diagBtn" title="오류가 났을 때 기록 묶음을 만들어 제보해요"><i>🐞</i><span>버그·제안 보내기</span></button>
+    <button type="button" class="soundbtn" id="diagBtn" title="위쪽 🐞 오류 신고와 같아요: 기록 파일을 만들고 GitHub 신고 양식을 채워서 열어요"><i>🐞</i><span>오류 신고</span></button>
     <button type="button" class="soundbtn" id="delBtn" title="프로그램만 지우거나 기록까지 모두 지워요 (세이브는 그대로)"><i>🗑️</i><span>야고비 삭제</span></button>
     <button type="button" class="soundbtn" id="shopBtn" hidden></button>
   </div>
@@ -107,6 +108,7 @@
   <section class="view" id="view-youth"></section>
   <section class="view" id="view-stats"></section>
   <section class="view" id="view-records"></section>
+  <section class="view" id="view-rival"></section>
   <section class="view" id="view-market"></section>
   <section class="view" id="view-ach"></section>
   <section class="view" id="view-yach"></section>
@@ -131,7 +133,7 @@
     <iframe id="reportFrame" title="시즌 결산" src="about:blank"></iframe>
   </section>
 </main>
-<footer class="foot"><span>Yagobi · FM27 실시간 대시보드</span><span><span id="modVersion"></span> · <button type="button" id="footDel" title="프로그램만 지우거나 기록까지 모두 지워요 (세이브는 그대로)" style="border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline">🗑️ 야고비 삭제</button></span></footer>
+<footer class="foot"><span>Yagobi · FM27 실시간 대시보드</span><span><span id="modVersion"></span><span id="footDelW"> · <button type="button" id="footDel" title="프로그램만 지우거나 기록까지 모두 지워요 (세이브는 그대로)" style="border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline">🗑️ 야고비 삭제</button></span></span></footer>
 </div>
 </div>
 <aside class="drawer" id="drawer" hidden><div class="drawer-card" id="drawerCard"></div></aside>
@@ -143,11 +145,12 @@
     <p id="overlayText">FM27을 켜고 커리어를 불러오면 자동으로 연결돼요.</p>
     <div class="overlay-acts" id="overlayActs" hidden>
       <button type="button" class="primary" id="overlayRetry">↻ 지금 다시 읽기</button>
-      <button type="button" class="ghost" id="overlayDiag" hidden>🐞 기록 묶음 만들기 · 제보</button>
+      <button type="button" class="ghost" id="overlayHelp">❓ 자주 묻는 질문</button>
+      <button type="button" class="ghost" id="overlayDiag" hidden>🐞 오류 신고</button>
       <ul>
         <li>감독이 <b>구단을 맡고 있어야</b> 읽을 수 있어요. 무직 상태에서는 읽을 시즌이 없어요.</li>
         <li>세이브를 막 불러왔다면 게임이 한가해질 때(경기 중 · 날짜 넘기는 중이 아닐 때) 읽어요.</li>
-        <li>계속 그대로라면 게임 폴더의 <b>BepInEx\LogOutput.log</b> 파일을 제보에 붙여 주세요.</li>
+        <li>계속 그대로라면 <b>🐞 오류 신고</b>를 눌러 주세요. 필요한 기록을 알아서 모아 파일 하나로 만들어요.</li>
       </ul>
     </div>
   </div>
@@ -164,12 +167,17 @@
     var o = document.getElementById('overlay'), t = document.getElementById('overlayTitle'), p = document.getElementById('overlayText'), a = document.getElementById('overlayActs');
     if (!o || !t || !p) return;
     o.hidden = false; o.classList.add('idle'); t.textContent = '야고비 화면을 시작하지 못했어요';
-    p.textContent = '화면을 준비하다 멈췄어요' + (errs.length ? ' (' + errs[0] + ')' : '') + '. 다시 불러와도 같으면 기록 묶음을 만들어 제보해 주세요. 기록 · Y코인은 그대로예요.';
+    p.textContent = '화면을 준비하다 멈췄어요' + (errs.length ? ' (' + errs[0] + ')' : '') + '. 다시 불러와도 같으면 🐞 오류 신고를 눌러 알려 주세요. 기록 · Y코인은 그대로예요.';
     if (!a) return;
-    a.hidden = false; a.innerHTML = '<button type="button" class="primary" id="bootReload">↻ 다시 불러오기</button> <button type="button" class="ghost" id="bootDiag">📦 기록 묶음 만들기</button><p id="bootOut"></p>';
+    a.hidden = false; a.innerHTML = '<button type="button" class="primary" id="bootReload">↻ 다시 불러오기</button> <button type="button" class="ghost" id="bootDiag">🐞 오류 신고</button><p id="bootOut"></p>';
     document.getElementById('bootReload').onclick = function () { location.reload(); };
     document.getElementById('bootDiag').onclick = function () {
       var out = document.getElementById('bootOut'); out.textContent = '만드는 중…';
+      if (window.__yagobiReport && window.chrome && window.chrome.webview) {   // rpt-v1: Yagobi.exe makes the file, opens its folder and the filled-in GitHub form
+        window.yFbMade = function (r) { out.textContent = r && r.ok ? '✅ 문서 › 야고비 오류 신고에 ' + r.name + ' 파일을 만들었어요. 열린 GitHub 양식 맨 아래 칸에 끌어다 놓고 Create를 누르면 끝이에요.' : '파일을 만들지 못했어요. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'; };
+        try { window.chrome.webview.postMessage('fb:make:bug\u001fboot\u001f1\u001f시작 실패\u001f\u001f[Yagobi 시작 실패]\n' + navigator.userAgent + '\n' + errs.join('\n')); } catch (x) { }
+        return;
+      }
       fetch('/api/diag/bundle', { method: 'POST', body: '[Yagobi 시작 실패]\n' + navigator.userAgent + '\n' + errs.join('\n') }).then(function (r) { return r.json(); })
         .then(function (r) { out.textContent = r && r.ok ? '✅ 바탕화면에 ' + r.name + ' 파일을 만들었어요. GitHub 이슈나 FM코리아 댓글로 보내 주세요.' : '만들지 못했어요.'; })
         .catch(function () { out.textContent = '만들지 못했어요. 게임이 켜져 있는지 확인해 주세요.'; });

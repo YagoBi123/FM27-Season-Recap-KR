@@ -89,17 +89,18 @@
     }
     return bins;
   }
-  // 📊 경기 기록: the same team numbers as the match screen, ours on the left.
+  // 📊 경기 기록: the same team numbers as the match screen. ht-side-v1 (PC 12-05 셰필드 원정: the score line on top reads home:away,
+  // this box read us·them, so away numbers swapped sides): home on the left here too, like FM and the score line; our name in bold.
   var BARS = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['PassCompletionPercentage', '패스 성공', '%'],
     ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['FoulsMade', '파울'], ['Offsides', '오프사이드'], ['TackleCompleted', '태클 성공']];
   function statsBox(C) {
     var rows = BARS.map(function (b) {
-      var u = st(C.m, C.mh, b[0]), t = st(C.m, !C.mh, b[0]); if (u == null && t == null) return '';
+      var u = st(C.m, true, b[0]), t = st(C.m, false, b[0]); if (u == null && t == null) return '';
       u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : b[2] === 2 ? (+v).toFixed(2) : Math.round(v); };
       var bad = b[0] === 'FoulsMade' || b[0] === 'Offsides';
       return '<div class="ht-sb"><b class="' + (u !== t && (u > t) !== bad ? 'ht-ld' : '') + '">' + f(u) + '</b><span class="ht-tr ht-l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="ht-tr ht-r2"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (u !== t && (t > u) !== bad ? 'ht-ld' : '') + '">' + f(t) + '</b></div>';
     }).filter(Boolean);
-    return '<div class="ht-box ht-stats"><div class="t"><span>📊 경기 기록</span><span><b class="us">' + esc(C.ourName || '우리') + '</b> · ' + esc(C.oppName || '상대') + '</span></div>'
+    return '<div class="ht-box ht-stats"><div class="t"><span>📊 경기 기록</span><span>' + (C.mh ? '<b class="us">' + esc(C.ourName || '우리') + '</b> · ' + esc(C.oppName || '상대') : esc(C.oppName || '상대') + ' · <b class="us">' + esc(C.ourName || '우리') + '</b>') + '</span></div>'
       + (rows.length ? '<div class="ht-sbs">' + rows.join('') + '</div>' : '<p class="ht-none">팀 기록을 게임에서 아직 받지 못했어요</p>') + '</div>';
   }
   function badSpells(bins) { var out = []; bins.forEach(function (v, i) { if (v < -0.35) out.push(i * 5 + '~' + (i * 5 + 5) + '′'); }); return out; }
@@ -723,7 +724,7 @@
 
   // ── FM 전술 조정 (tactical tweaks): FM's own toggle, sent by the mod (/api/match/tweak) ──
   var TWEAKS = [
-    ['LockItDown', '🔒 수비를 잠가라'], ['TakeABreather', '😮‍💨 숨 좀 돌려라'], ['PlayWithMorePatience', '🐢 더 인내심 있게'], ['PlayWithMoreUrgency', '⚡ 더 급하게'],
+    ['LockItDown', '🔒 잠그기 (수비형)'], ['TakeABreather', '😮‍💨 숨 좀 돌려라'], ['PlayWithMorePatience', '🐢 더 인내심 있게'], ['PlayWithMoreUrgency', '⚡ 더 급하게'],
     ['ThrowTheKitchenSink', '🚀 총공세'], ['MakeSomethingHappen', '✨ 뭔가 만들어 봐'], ['ExploitTheWidth', '↔️ 폭을 활용해'], ['GoNarrower', '↕️ 좁게 가'],
     ['PressAggressively', '🔥 강하게 압박'], ['PressLessAggressively', '🧊 압박을 줄여'], ['GoLong', '🎯 길게 차'], ['PlayOutTheBack', '🧱 뒤에서부터 빌드업'],
     ['KeepItSimple', '📏 단순하게'], ['ExpressYourself', '🎨 자유롭게'], ['GetPhysical', '💪 몸으로 부딪쳐'], ['Disrupt', '🪤 흐름 끊기'],
@@ -731,7 +732,13 @@
   ];
   var TW_OF = { lock: 'LockItDown', breath: 'TakeABreather', patience: 'PlayWithMorePatience', urgency: 'PlayWithMoreUrgency', width: 'ExploitTheWidth', press: 'PressAggressively', sink: 'ThrowTheKitchenSink', something: 'MakeSomethingHappen' };
   var twOn = {};
-  function twReq(k) { if (k.indexOf('ease:') === 0) return { tweak: 'EaseOff', player: k.slice(5) }; return TW_OF[k] ? { tweak: TW_OF[k] } : null; }
+  // lock-soft-v1 (PC 12-05 카디프: FM's own 'Lock it down' drops the mindset to 극단적 수비형, a 1-0 lead from 50' sat deep and conceded at 68';
+  // tests: locking that hard costs about 0.2 points a game): Yagobi's 잠그기 is one step, FM's 마인드셋 to 수비형 (the same channel the 전술판 uses).
+  // Taking it off puts back the mindset last sent from Yagobi, else 균형.
+  var LOCK_M = 2;
+  function mentPrev() { try { var v = localStorage.getItem('yagobi.lock.prev') || localStorage.getItem('yagobi.board.ment'); v = v == null ? 4 : +v; return v >= 1 && v <= 7 && v !== LOCK_M ? v : 4; } catch (e) { return 4; } }
+  function lockReq(off) { var mv = off ? mentPrev() : LOCK_M; try { if (!off) localStorage.setItem('yagobi.lock.prev', String(mentPrev())); localStorage.setItem('yagobi.board.ment', String(mv)); } catch (e) { } return { tweak: 'mentality:' + mv }; }
+  function twReq(k) { if (k.indexOf('ease:') === 0) return { tweak: 'EaseOff', player: k.slice(5) }; if (k === 'lock') return lockReq(false); return TW_OF[k] ? { tweak: TW_OF[k] } : null; }
   function tweakSend(reqs, done) {
     if (!reqs.length) { done(true, ''); return; }
     fetch('/api/match/tweak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tweaks: reqs }) })
@@ -753,7 +760,7 @@
     var b = e.target.closest && e.target.closest('[data-twk]'); if (!b || TWS.busy) return;
     var id = b.getAttribute('data-twk'), off = !!TWS.on[id];
     TWS.busy = true; TWS.msg = ''; try { Y.liveSlot('htw', twSlot, 'stats'); } catch (er) { }
-    tweakSend([{ tweak: id, off: off }], function (ok, msg) { TWS.busy = false; if (ok) { if (off) delete TWS.on[id]; else TWS.on[id] = 1; } TWS.msg = ok ? (off ? '꺼졌어요 · ' : '켜졌어요 · ') + (TWEAKS.filter(function (t) { return t[0] === id; })[0] || ['', id])[1] : msg; try { Y.liveSlot('htw', twSlot, 'stats'); } catch (er) { } });
+    tweakSend([id === 'LockItDown' ? lockReq(off) : { tweak: id, off: off }], function (ok, msg) { /* lock-soft-v1 */ TWS.busy = false; if (ok) { if (off) delete TWS.on[id]; else TWS.on[id] = 1; } TWS.msg = ok ? (off ? '꺼졌어요 · ' : '켜졌어요 · ') + (TWEAKS.filter(function (t) { return t[0] === id; })[0] || ['', id])[1] : msg; try { Y.liveSlot('htw', twSlot, 'stats'); } catch (er) { } });
   });
   try { Y.liveSlot('htw', twSlot, 'stats'); } catch (e) { }
 
@@ -1066,7 +1073,9 @@
     else if (k === 'board' && Y.mods.board) { var pl = CR.plan; CR.open = false; var ov = document.getElementById('crOv'); if (ov) ov.remove(); Y.mods.board.open({ plan: pl, pause: false, paused: true }); }
   });
 
-  Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick, open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H,
+  Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick,
+    talkRec: function (d, m) { try { if (H.pre) return null; var P = freshPlan(ctx(d, m)); return tone(P.team); } catch (e) { return null; } },   // ht-voice-v1: the team talk the popup would pick, for the 결정 3줄
+    open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H,
     // shared with 🧩 전술판 (mod-board.js)
     _kit: { whenPlaying: whenPlaying, ctx: ctx, crCtx: crCtx, crPlan: crPlan, layout: layout, minute: minute, pauseFM: pauseFM, hostMsg: hostMsg, tweakSend: tweakSend, TWEAKS: TWEAKS, TWS: TWS, ICO_BALL: ICO_BALL, ICO_BOOT: ICO_BOOT } };
   // 🧩 전술판 rides along with the match screens.

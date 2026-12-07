@@ -414,8 +414,8 @@
   }
   // FM's three saved tactics. The game doesn't tell us which one is on, so we show the last one 야고비 switched to.
   function curSlot() { try { var v = localStorage.getItem('yagobi.board.slot'); return v == null ? null : +v; } catch (e) { return null; } }
-  // FM's 마인드셋 (game value: 4 = 균형, 6 = 공격형 seen; 1…7 assumed)
-  var MENT = [[1, '극수', '극단적 수비형'], [2, '수비', '수비형'], [3, '조심', '조심스럽게'], [4, '균형', '균형'], [5, '긍정', '긍정적으로'], [6, '공격', '공격형'], [7, '극공', '극단적 공격형']];
+  // FM's 플레이 성향 (game value: 4 = 일반형, 6 = 공격형 seen; FM27 Korean names, PC captures 12-06 incl. 5 = 지배형)
+  var MENT = [[1, '극수', '극단적 수비형'], [2, '수비', '수비형'], [3, '신중', '신중형'], [4, '일반', '일반형'], [5, '지배', '지배형'], [6, '공격', '공격형'], [7, '극공', '극단적 공격형']];
   function curMent() { try { var v = localStorage.getItem('yagobi.board.ment'); return v == null ? null : +v; } catch (e) { return null; } }
   function mentBar(M) {
     var cur = curMent();

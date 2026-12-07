@@ -195,6 +195,18 @@ namespace SeasonReview
         private static volatile bool _eventRequested;
         /// <summary>A read the person asked for is still waiting.</summary>
         public static bool RefreshPending => _refreshRequested;
+        private static long _nextMatchDayTicks;
+        // no-club-v1: the game gave no league season for the manager's team (sacked and without a club, a national team only, a save loading)
+        private static string _noClubJson = "{\"noClub\":false}";
+        public static string NoClubJson => _noClubJson;
+        public static void NoClub(string team, DateTime? day, bool on = true)
+        {
+            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
+            _noClubJson = j;
+        }
+        /// <summary>mid-day-v1 (버밍엄 1/1: the mid-season review opened on the team screen a minute before kick-off): whether the game day is our next match day.</summary>
+        public static bool IsMatchDay(DateTime day) { long t = System.Threading.Interlocked.Read(ref _nextMatchDayTicks); return t > DateTime.MinValue.Ticks && new DateTime(t).Date == day.Date; }
+        internal static void SetNextMatchDay(DateTime nd) { System.Threading.Interlocked.Exchange(ref _nextMatchDayTicks, nd.Ticks); }   // mid-day-v1: LiveSnapshot sets it (the field is LiveHub's own)
 
         /// <summary>AI edition: the AI's writing for the dashboard (interview, column, match pieces), from a report. Null in the basic edition.</summary>
         public static Func<ReportDocument, object> AiPart;
@@ -681,6 +693,8 @@ namespace SeasonReview
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
             public bool formAllComps;
             public List<Game> recent = new(), next = new();
+            public Game nextFriendly;   // fri-next-v1: the next friendly (not in next)
+            public List<Game> friendlies;   // pre-sea-v1: this season's friendlies, played (with score) and still to come, by date
             public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
@@ -837,6 +851,7 @@ namespace SeasonReview
             public List<Track> alumni = new();
             public string captain, vice;
             public List<YouthGame> matches = new();
+            public List<YouthGame> next;   // u21-day-v1: youth fixtures still to play
         }
         internal sealed class YouthGame { public string team, comp, opp, stage, date, res; public bool home; public int gf, ga; }
         internal sealed class ScoutRow { public string name, club, nation, group, arch, pos; public long? id, clubId; public int age; public int? ovr; public Dictionary<string, int> attrs; }
@@ -966,9 +981,11 @@ namespace SeasonReview
         internal sealed class Game
         {
             public string date, comp, opp, stage, res;
-            public bool home, league;
+            public bool home, league, friendly;
             public int? gf, ga;
             public bool penWin, penLoss;
+            /// <summary>agg-v1: second leg of a two-legged tie with the aggregate from our side (when the game gives it).</summary>
+            public int? aggF, aggA;
             public List<Meet> meetings;
             public long? logo;
         }
@@ -1103,6 +1120,12 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
+                // mid-day-v1: our next match day (competitive or friendly), for the in-game panel not to open on it
+                try { var nd = d.Upcoming.Where(m => m.Date != null).Select(m => m.Date.Value.Date).Concat(d.NextFriendly?.Date is DateTime fd ? new[] { fd.Date } : new DateTime[0]).DefaultIfEmpty(DateTime.MinValue).Min(); LiveHub.SetNextMatchDay(nd); } catch (Exception) { }
+                if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
+                var fr = d.Matches.Where(m => m.Friendly && m.Date != null).OrderByDescending(m => m.Date).Take(8).Select(m => GameOf(m, true))
+                    .Concat(d.UpcomingFriendlies.Where(m => m.Date != null).Select(m => GameOf(m, false))).OrderBy(g => g.date).ToList();
+                if (fr.Count > 0) { fr.ForEach(g => g.friendly = true); snap.friendlies = fr; }
             });
             Try(() =>
             {
@@ -1206,6 +1229,7 @@ namespace SeasonReview
             date = Day(m.Date), comp = m.Competition, opp = m.Opponent, stage = m.Stage, home = m.Home, league = m.League,
             res = played ? Res(m) : null, gf = played ? m.GoalsFor : null, ga = played ? m.GoalsAgainst : null,
             penWin = m.PenaltyWin, penLoss = m.PenaltyLoss,
+            aggF = played && m.SecondLeg ? m.AggregateFor : null, aggA = played && m.SecondLeg ? m.AggregateAgainst : null,
         };
 
         private static Status BuildStatus(SeasonData d)
@@ -1687,6 +1711,8 @@ namespace SeasonReview
             foreach (var x in report.Starters)
                 youth.starters.Add(new StarterRow { group = x.Group, name = x.Name, id = x.PersonId, ovr = x.Overall, attrs = x.Attributes });
             youth.captain = d.Captain; youth.vice = d.ViceCaptain;
+            if (d.YouthUpcoming.Count > 0)
+                youth.next = d.YouthUpcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(12).Select(m => new YouthGame { team = m.Team, comp = m.Competition, opp = m.Opponent, date = Day(m.Date), home = m.Home }).ToList();
             foreach (var m in d.YouthMatches.OrderByDescending(m => m.Date ?? DateTime.MinValue).Take(60))
                 youth.matches.Add(new YouthGame
                 {

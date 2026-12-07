@@ -1,0 +1,110 @@
+/* 🗺️ FM 화면 자리 지도 (ideas8 #10 · ov-map-v1, 야고비 6).
+   One picture of FM's screen in 설정 › 경기 중: where FM itself (and other plugins, once their spots are confirmed on a PC) put
+   things, and where 야고비's windows over FM sit — 팬 채팅, 비서 자막 (when it has its own window), 골 연출.
+   A window that overlaps something gets a red edge and a [비키기] button that moves it to the nearest free spot. Clicking a
+   spot chip moves it there. It only writes the same saved places the ✥ 위치 옮기기 drag writes (yagobi.overlay · yagobi.ovcap ·
+   yagobi.ovgoal), so Yagobi.exe places the windows the same way.
+   Weight: loaded only when the settings page draws it; nothing runs during a match. Sizes are approximate (1920×1080 shares). */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y || (Y.mods && Y.mods.ovmap)) return;
+  var esc = Y.esc || function (s) { return String(s == null ? '' : s); };
+  function lj(k, f) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? f : v; } catch (e) { return f; } }
+  function sj(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  // things that are not ours: x, y, w, h as shares of FM's screen
+  // From PC captures (idle-qa/fmjh-compare/0024, plugins/che-playerfocus, mot-goal): FM27's match screen in its widget view.
+  // hard = never cover; soft = FM widgets and moment cards that a window may sit on when there is no better spot.
+  var ZONES = [
+    { k: 'fmsc', n: 'FM 점수 · 시간', x: 0, y: 0, w: 0.2, h: 0.065, hard: 1 },
+    { k: 'fmtop', n: 'FM 위쪽 버튼', x: 0.68, y: 0, w: 0.32, h: 0.065, hard: 1 },
+    { k: 'fmbar', n: 'FM 해설 줄 · 선수 줄', x: 0, y: 0.74, w: 1, h: 0.26, hard: 1 },
+    { k: 'fmh', n: 'FM 포메이션 (홈)', x: 0.01, y: 0.1, w: 0.2, h: 0.48 },
+    { k: 'fma', n: 'FM 포메이션 (원정)', x: 0.79, y: 0.1, w: 0.2, h: 0.48 },
+    { k: 'pfoc', n: 'PLAYER FOCUS 카드 (Player Stats)', x: 0.315, y: 0.065, w: 0.375, h: 0.15 }
+    // Match Portraits' goal panel joins once a full-screen capture shows where it sits (fmjh-compare 2차).
+  ];
+  // our windows: approximate sizes and the spots each can take
+  var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.32, 0.3] };
+  var SPOTS = {
+    chat: [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
+    cap: [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bc', '아래 가운데'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']],
+    goal: [['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']]
+  };
+  var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출' };
+  function rectOf(w, place) {
+    var s = SZ[w], W = s[0], H = s[1], m = String(place || ''), M = 0.008, T = 0.078;
+    var f = m.match(/^free:([\d.]+):([\d.]+)$/); if (f) return { x: +f[1], y: +f[2], w: W, h: H };
+    if (m === 'mid') return { x: 0.5 - W / 2, y: 0.42 - H / 2, w: W, h: H };
+    var x = /l$/.test(m) ? M : /r$/.test(m) ? 1 - W - M : 0.5 - W / 2, y = /^b/.test(m) ? Math.min(0.75 - H, 1 - H - 0.14) : T;
+    return { x: x, y: y, w: W, h: H };
+  }
+  function hit(a, b) { var ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return ox > 0.01 && oy > 0.01; }
+  // the saved places, the same keys app.js reads
+  function cur() {
+    var c = lj('yagobi.overlay', {}) || {}, fc = lj('yagobi.fanchat', {}) || {}, cap = lj('yagobi.ovcap', {}) || {}, gk = lj('yagobi.ovgoal', {}) || {};
+    var oc = null; try { oc = Y.ovCfg ? Y.ovCfg() : null; } catch (e) { oc = null; }   // the same reading as the toggles above
+    var chatOn = (oc ? !!oc.on : (c.on != null ? c.on === true : fc.ov !== false)) && fc.on !== false && fc.ov !== false, capOn = oc ? !!oc.cap : c.cap !== false, cs = oc ? oc.capStyle : c.capStyle, pin = !cs || cs === 'pin';
+    var out = {};
+    if (chatOn) out.chat = c.place === 'free' && c.fx != null ? 'free:' + (+c.fx).toFixed(4) + ':' + (+c.fy).toFixed(4) : (c.place || 'tr');
+    if (capOn && !(pin && chatOn)) out.cap = /^(tl|tr|bl|br|bc)$/.test(cap.at || '') ? cap.at : cap.fx != null && cap.fx >= 0 ? 'free:' + (+cap.fx).toFixed(4) + ':' + (+cap.fy).toFixed(4) : 'br';
+    var goalOn = true; try { goalOn = Y.gwOn ? !!Y.gwOn() : true; } catch (e) { }
+    if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid';
+    return { P: out, pinIn: capOn && pin && chatOn };
+  }
+  function save(w, place) {
+    var f = String(place).match(/^free:([\d.]+):([\d.]+)$/);
+    if (w === 'chat') { var c = lj('yagobi.overlay', {}) || {}; if (f) { c.place = 'free'; c.fx = +f[1]; c.fy = +f[2]; } else { c.place = place; delete c.fx; delete c.fy; } sj('yagobi.overlay', c); }
+    else if (w === 'cap') sj('yagobi.ovcap', f ? { fx: +f[1], fy: +f[2] } : { at: place });
+    else if (w === 'goal') { if (f) sj('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovgoal'); } catch (e) { } }
+    try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
+  }
+  // what a window at `place` runs into: other things' zones and our other windows
+  function clashes(w, place, P) {
+    var r = rectOf(w, place), out = [];
+    ZONES.forEach(function (z) { if (hit(r, z)) out.push({ n: z.n, hard: !!z.hard }); });
+    Object.keys(P).forEach(function (o) { if (o !== w && !(w === 'goal' || o === 'goal') && hit(r, rectOf(o, P[o]))) out.push({ n: NAME[o], hard: true }); });   // the goal pop-up lasts 4 s and may sit over the rest
+    return out;
+  }
+  function score(cl) { var h = 0, so = 0; cl.forEach(function (c) { if (c.hard) h++; else so++; }); return h * 10 + so; }
+  // the free-est spot: never on a hard zone, then the fewest soft ones; only offered when it is better than where it is now
+  function dodge(w, P) { var now = score(clashes(w, P[w], P)), best = null, bs = now; SPOTS[w].forEach(function (s) { var v = score(clashes(w, s[0], P)); if (v < bs && v < 10) { bs = v; best = s[0]; } }); return best; }
+  function box(r, cls, label, extra) { return '<div class="om-b ' + cls + '" style="left:' + (r.x * 100).toFixed(2) + '%;top:' + (r.y * 100).toFixed(2) + '%;width:' + (r.w * 100).toFixed(2) + '%;height:' + (r.h * 100).toFixed(2) + '%"' + (extra || '') + '><span>' + label + '</span></div>'; }
+  function html() {
+    var C = cur(), P = C.P, ws = Object.keys(P), sel = S.sel && P[S.sel] ? S.sel : ws[0];
+    var map = ZONES.map(function (z) { return box(z, 'om-z' + (z.hard ? '' : ' soft'), esc(z.n)); }).join('')
+      + ws.map(function (w) { var cl = clashes(w, P[w], P), bad = cl.some(function (c) { return c.hard; }) ? ' bad' : cl.length ? ' soft' : ''; return box(rectOf(w, P[w]), 'om-w om-' + w + bad + (w === sel ? ' on' : ''), NAME[w], ' data-omsel="' + w + '"'); }).join('');
+    var rows = ws.map(function (w) {
+      var cl = clashes(w, P[w], P), hard = cl.filter(function (c) { return c.hard; }), fix = cl.length ? dodge(w, P) : null, nm = function (L) { return esc(L.map(function (c) { return c.n; }).join(' · ')); };
+      return '<div class="om-r' + (w === sel ? ' on' : '') + '"><b data-omsel="' + w + '">' + NAME[w] + '</b>'
+        + '<span class="om-ch">' + SPOTS[w].map(function (s) { return '<button type="button" data-omput="' + w + '|' + s[0] + '" class="' + (P[w] === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + (/^free:/.test(P[w]) && !SPOTS[w].some(function (s) { return s[0] === P[w]; }) ? '<i class="on">✥ 직접 옮긴 자리</i>' : '') + '</span>'
+        + (hard.length ? '<em class="bad">⚠ ' + nm(hard) + '을 가려요' + (fix ? ' <button type="button" class="primary sm" data-omput="' + w + '|' + fix + '">비키기</button>' : '') + '</em>'
+          : cl.length ? '<em class="soft">△ ' + nm(cl) + ' 위 · FM 위젯 보기 때만' + (fix ? ' <button type="button" class="ghost sm" data-omput="' + w + '|' + fix + '">비키기</button>' : w === 'chat' ? ' · 우리 팀 패널 반대쪽이 좋아요 (홈 경기면 오른쪽, 원정이면 왼쪽)' : '') + '</em>' : '<em class="ok">✓ 안 겹쳐요</em>') + '</div>';
+    }).join('');
+    return '<div class="om"><div class="om-h"><b>🗺️ FM 화면 자리 지도</b><small>FM 경기 화면(위젯 보기) 기준 · 빗금 = 가리면 안 되는 곳 · 점선 = FM 위젯 · 색 상자 = 야고비 창 (대략적인 크기)</small><span><button type="button" class="ghost sm" data-stmove="1" title="FM 화면 위 점선 상자를 직접 끌어서 옮겨요">✥ 직접 옮기기</button><button type="button" class="ghost sm" data-streset="1">↺ 처음 자리</button></span></div>'
+      + '<div class="om-g"><div class="om-map" aria-label="FM 화면 자리 지도">' + map + '</div><div class="om-rows">' + (rows || '<p class="om-none">FM 위에 띄우는 창이 모두 꺼져 있어요.</p>') + (C.pinIn ? '<p class="om-note">🧢 비서 자막은 팬 채팅 안 📌에 붙어 있어요 (자막 스타일에서 바꿔요).</p>' : '') + '</div></div></div>';
+  }
+  var S = { sel: null };
+  function redraw() { var el = document.querySelector('.om'); if (!el) return; var t = document.createElement('div'); t.innerHTML = html(); el.parentNode.replaceChild(t.firstChild, el); }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('.om')) return; var b;
+    if ((b = t.closest('[data-omput]'))) { var p = b.getAttribute('data-omput').split('|'); save(p[0], p[1]); S.sel = p[0]; redraw(); return; }
+    if ((b = t.closest('[data-omsel]'))) { S.sel = b.getAttribute('data-omsel'); redraw(); }
+  });
+  if (!document.getElementById('om-css')) {
+    var st = document.createElement('style'); st.id = 'om-css';
+    st.textContent = '.om{container-type:inline-size;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}'
+      + '.om-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.om-h b{font-size:13.5px}.om-h small{color:var(--muted);font-size:11.5px}.om-h span{margin-left:auto;display:flex;gap:6px}'
+      + '.om-g{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:14px;align-items:start}@container (max-width:640px){.om-g{grid-template-columns:1fr}}'
+      + '.om-map{position:relative;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(180deg,#2c5a34,#23492a);overflow:hidden;border:1px solid var(--line)}'
+      + '.om-b{position:absolute;border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}.om-b span{font-size:10px;line-height:1.15;padding:1px 3px;font-weight:700}'
+      + '.om-z{background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 6px,rgba(0,0,0,.3) 6px 12px);color:#e6e6e6;border:1px dashed rgba(255,255,255,.35)}'
+      + '.om-w{cursor:pointer;color:#fff;border:2px solid #fff;background:rgba(79,143,247,.75)}.om-cap{background:rgba(229,83,61,.75)}.om-goal{background:rgba(242,193,78,.55);color:#222;border-style:dashed}'
+      + '.om-w.bad{border-color:#ff4d4d;box-shadow:0 0 0 2px rgba(255,77,77,.5)}.om-w.soft{border-color:#f2c14e}.om-z.soft{background:rgba(0,0,0,.28);border-style:dotted}.om-w.on{outline:2px solid var(--acc);outline-offset:1px;z-index:2}'
+      + '.om-rows{display:grid;gap:6px}.om-r{display:grid;gap:4px;padding:6px 9px;border-radius:7px;background:rgba(127,127,127,.08)}.om-r.on{background:rgba(127,127,127,.16)}.om-r>b{font-size:12.5px;cursor:pointer}'
+      + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:11.5px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
+      + '.om-r em{font-style:normal;font-size:11.5px}.om-r em.ok{color:var(--ok,#3bb273)}.om-r em.soft{color:#e0a422}.om-r em.bad{color:#ff6b5b;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:11.5px}'
+      + '.om-note,.om-none{margin:2px 0 0;font-size:11.5px;color:var(--muted)}';
+    document.head.appendChild(st);
+  }
+  Y.mods = Y.mods || {}; Y.mods.ovmap = { html: html, _rect: rectOf, _clash: clashes };
+})();

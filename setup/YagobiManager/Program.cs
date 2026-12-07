@@ -31,7 +31,7 @@ namespace YagobiManager
             Application.SetCompatibleTextRenderingDefault(false);
 
             if (flag("--shots")) return ShotsMode(value("--shots") ?? "shots");
-            if (flag("--selftest")) return SelfTest(value("--selftest"), value("--edition"));
+            if (flag("--selftest")) return SelfTest(value("--selftest"), value("--edition"), value("--action"));
 
             // One window at a time.
             bool first;
@@ -43,6 +43,12 @@ namespace YagobiManager
                 {
                     try { first = mutex.WaitOne(TimeSpan.FromSeconds(30)); }
                     catch (AbandonedMutexException) { first = true; }
+                }
+                // auto-update-v1: hidden, started by Yagobi.exe; busy (a window or another update open) = try another time.
+                if (flag("--auto"))
+                {
+                    if (!first) return AutoUpdate.Nothing;
+                    return AutoUpdate.Run(value("--edition"), flag("--auto-fail-test"), value("--game"), !flag("--no-reopen"), flag("--hot"));
                 }
                 if (!first)
                 {
@@ -237,7 +243,7 @@ namespace YagobiManager
         /// Installs into the given (test) game folder without a window and prints each step; exit code 0 when it
         /// finished. Used by the GitHub workflow with a fake FM27 folder.
         /// </summary>
-        private static int SelfTest(string gameDir, string edition)
+        private static int SelfTest(string gameDir, string edition, string action = null)
         {
             try { Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }); } catch (Exception) { }
             var job = new InstallJob(new InstallOptions
@@ -245,7 +251,7 @@ namespace YagobiManager
                 GameDir = gameDir,
                 Edition = string.Equals(edition, "ai", StringComparison.OrdinalIgnoreCase) ? Edition.Ai : Edition.Basic,
                 DesktopShortcut = false,
-                Action = "설치",
+                Action = string.IsNullOrEmpty(action) ? "설치" : action,   // CI: --action 되돌리기 = the history's "이 버전으로 되돌리기" without its window
             });
             job.Line += l => Console.WriteLine("  | " + l);
             string last = "";

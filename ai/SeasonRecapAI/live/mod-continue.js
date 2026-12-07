@@ -34,7 +34,7 @@
     if (document.getElementById('ycont-css')) return;
     var st = document.createElement('style'); st.id = 'ycont-css';
     st.textContent = [
-      '.yfw{display:flex;align-items:center;gap:10px;margin:6px 12px 0;padding:7px 8px 7px 12px;border-radius:10px;background:rgba(240,178,60,.13);border:1px solid rgba(240,178,60,.55);color:var(--ink);max-width:980px}.yfw-ask{background:rgba(88,166,255,.12);border-color:rgba(88,166,255,.5)}',
+      '.yfw{display:flex;align-items:center;gap:10px;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:880;width:max-content;max-width:calc(100vw - 24px);box-shadow:0 8px 24px rgba(0,0,0,.35);padding:7px 8px 7px 12px;border-radius:10px;background:color-mix(in srgb,var(--panel,#141a24) 86%,#f0b23c);border:1px solid rgba(240,178,60,.55);color:var(--ink);max-width:min(980px,calc(100vw - 24px))}.yfw-ask{background:rgba(88,166,255,.12);border-color:rgba(88,166,255,.5)}',
       '.yfw-ic{font-size:18px;line-height:1}.yfw-tx{display:grid;gap:1px;min-width:0;flex:1}.yfw-tx b{font-size:13.5px;font-weight:800}.yfw-tx small{font-size:12px;line-height:1.4;color:var(--ink);opacity:.85}.yfw-tx em{font-style:normal;font-weight:700}',
       '.yfw kbd{display:inline-block;padding:0 6px;border-radius:5px;border:1px solid currentColor;font:700 11px/16px inherit;opacity:.95}',
       '.yfw-go{flex:none;height:32px;padding:0 12px;border-radius:8px;border:0;background:#f0b23c;color:#1a1300;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap}.yfw-ask .yfw-go{background:#58a6ff;color:#04111f}',
@@ -509,7 +509,7 @@
     // ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
     ['quiet', '📥', '소식에는 멈추지 않기', '우려 · 부상 · 보고 같은 소식은 모아 두었다가 도착하면 한 번에 보여 줘요 · FM이 직접 답을 기다릴 때만 멈춰요 · 기본은 꺼짐'], // run-quiet-v1 (idle QA U16: A매치 휴식기)
     ['watch', '👀', 'FM 자동 진행 지켜보기', 'FM에서 직접 진행할 때 날짜와 새 메시지를 야고비에 보여줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요'],
-    ['wait', '⏸', 'FM이 기다릴 때 알려주기', '야고비를 보는 동안 FM이 1분 넘게 "계속"을 기다리면 위쪽에 작은 줄로 알려줘요 · FM에는 아무것도 보내지 않아요'],   // fmwait-v1
+    ['wait', '⏸', 'FM이 기다릴 때 알려주기', '야고비를 보는 동안 FM이 1분 넘게 "계속"을 기다리면 아래쪽에 작은 줄로 알려줘요 · FM에는 아무것도 보내지 않아요'],   // fmwait-v1
     ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
   ];
   function optRows(kind) {
@@ -577,9 +577,18 @@
   // working or waiting, and the messages that come in. Nothing is sent to FM; the inbox is read only after a day has
   // moved and FM is not busy, at most every 8 s, so the reading never competes with FM's own day.
   var WT = { date: null, start: null, days: 0, moveAt: 0, seen: null, items: [], fm: null, fmAt: 0, ibAt: 0, ibWant: false, shown: false, closedAt: 0, idleAt: 0 };
+  function dateSync(d, now) {
+    var busy = WT.fm && WT.fm.processing;
+    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (fd && dd0 && /^\d{4}-\d\d-\d\d$/.test(fd)) { try { var Ys = Y.state; if (Ys && (Ys.fmDate !== fd || now - (Ys.fmDateAt || 0) > 30000)) { Ys.fmDate = fd; Ys.fmDateAt = now; var ge = document.getElementById('gameDate'), p3 = fd.split('-'), tx = p3[0] + '.' + (+p3[1]) + '.' + (+p3[2]); if (ge && fd > dd0 && ge.textContent !== tx) { ge.textContent = tx; ge.hidden = false; drawCtl(); try { if (Y.rerender) Y.rerender(); } catch (e4) { } } } } catch (e3) { } } /* date-sync-v2: top bar + D-chip follow FM at once */
+      if (!busy && !S.run && !liveNow(d) && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 20000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); try { if (Y.state) Y.state.seenVersion = 0; } catch (e2) { } }   /* PC p154: a read FM had already published sat unseen until F5: take the newest on the next poll too */ } catch (e) { }
+  }
   function watchTick() {
     var d = S.d, el = document.querySelector('.ycw');
-    if (!d || !d.club || S.run || !cfg().watch || liveNow(d)) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date; return; }
+    if (!d || !d.club || S.run || !cfg().watch || liveNow(d)) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date;
+      // date-sync-v3 (블랙번 7/13: top bar stayed on 7/11 while FM said 7/13): FM's date is still read, slowly, with the watch strip off
+      // or while 야고비 runs its own continue, so the top bar never needs the strip to follow FM.
+      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { WT.fm = j; dateSync(S.d, Date.now()); } }).catch(function () { }); } } catch (e) { }
+      return; }
     // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
     var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
     if (WT.fm && WT.fm.date && !WT.fmSeen) { WT.fmSeen = true; if (!WT.shown) WT.date = WT.fm.date; } // switching source is not a day moved
@@ -601,8 +610,7 @@
     var busy = WT.fm && WT.fm.processing;
     // date-sync-v1 (idle QA 12-04: top bar 10.20 while FM and this panel said 10/23): FM moved on but the dashboard's own read did not.
     // Once FM is not busy, ask for one read (at most every 60 s), so the dates, the 이적 장부 and the D-DAY lines catch up.
-    try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (fd && dd0 && /^\d{4}-\d\d-\d\d$/.test(fd)) { try { var Ys = Y.state; if (Ys && (Ys.fmDate !== fd || now - (Ys.fmDateAt || 0) > 30000)) { Ys.fmDate = fd; Ys.fmDateAt = now; var ge = document.getElementById('gameDate'), p3 = fd.split('-'), tx = p3[0] + '.' + (+p3[1]) + '.' + (+p3[2]); if (ge && fd > dd0 && ge.textContent !== tx) { ge.textContent = tx; ge.hidden = false; drawCtl(); try { if (Y.rerender) Y.rerender(); } catch (e4) { } } } } catch (e3) { } } /* date-sync-v2: top bar + D-chip follow FM at once */
-      if (!busy && !liveNow(d) && fd && dd0 && (days(dd0, fd) || 0) >= 1 && now - (WT.rfAt || 0) > 20000) { WT.rfAt = now; fetch('/api/refresh', { method: 'POST', cache: 'no-store' }).catch(function () { }); try { if (Y.state) Y.state.seenVersion = 0; } catch (e2) { } }   /* PC p154: a read FM had already published sat unseen until F5: take the newest on the next poll too */ } catch (e) { }
+    dateSync(d, now);
     if (WT.shown && WT.ibWant && !busy && !liveNow(d) && now - WT.ibAt > 8000) { WT.ibAt = now; WT.ibWant = false; watchInbox(); }
     // Quiet for 3 minutes and FM not working: it goes away by itself.
     var waits = WT.fm && WT.fm.state && !/^(CanContinue|Processing|Waiting|Saving)$/.test(WT.fm.state);

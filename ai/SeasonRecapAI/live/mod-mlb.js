@@ -1,6 +1,6 @@
 /* Yagobi — 야구(MLB) 스타일 기록 3종 (jacob 12-04 "추천 3개 먼저 (3·1·4)"). Loaded the first time one of them is shown.
-   · wp      📉 승리 확률: 경기 흐름 칸의 [흐름 | 승리 확률] 전환 (경기 중 · 경기 기록실)
-   · report  ⚡ 라인스코어 (15분 구간) · 결정적 순간 · 선수 기여 승점 · 흥분도 (경기 기록실)
+   · wp      📉 승리 확률: 경기 흐름 칸의 [흐름 | 승리 확률] 전환 (경기 중 · 지난 경기 기록)
+   · report  ⚡ 라인스코어 (15분 구간) · 결정적 순간 · 선수 기여 승점 · 흥분도 (지난 경기 기록)
    · pct     📊 선수 프로필 › 스탯: 숫자 줄 · 팀 내 백분위 · 롤링 평점 · 상황별 기록 (예전 '팀 내 위치' 자리)
    · season  🏅 예측 화면: 기여 승점 순위 · 다음 경기 중요도 · 최종 승점 범위
    The win chances are 야고비's own estimate from what it already reads (score, minute, red cards, xG so far and the
@@ -30,7 +30,9 @@
 
   // ── the win-chance model ──
   function ptab(l) { var p = [], f = Math.exp(-l), i; for (i = 0; i <= 9; i++) { p.push(f); f = f * l / (i + 1); } return p; }
+  // v6-num-v1: one model — app.js YG.winRates / YG.winAt when there (야고비 6), else the copy below
   function preRates(d, m, mineHome) {
+    if (Y.winRates) return Y.winRates(d, m, mineHome);
     var us = mineHome ? m.home : m.away, them = mineHome ? m.away : m.home, o = null;
     try { var st = Y.strengths(d); if (st) o = Y.matchOdds(st, us, them, mineHome); } catch (e) { o = null; }
     if (o && o.xg > 0 && o.xga > 0) return [o.xg, o.xga];
@@ -38,6 +40,7 @@
   }
   // [win, draw, loss] for us at minute t with goals gu:gt, red cards ru/rt and xG so far (or null)
   function wpAt(R, t, gu, gt, ru, rt, xu, xt) {
+    if (Y.winAt) return Y.winAt(R, t, gu, gt, ru, rt, xu, xt);
     var f = Math.max(0, 94 - t) / 94, lu = R[0], lt = R[1];
     if (xu != null && t >= 10) { var w = Math.min(0.45, t / 90 * 0.5); lu = lu * (1 - w) + (xu / t * 90) * w; lt = lt * (1 - w) + (xt / t * 90) * w; }
     lu *= Math.pow(0.78, ru) * Math.pow(1.15, rt); lt *= Math.pow(0.78, rt) * Math.pow(1.15, ru);
@@ -46,6 +49,7 @@
     var s = W + D + L; return [W / s, D / s, L / s];
   }
   var ep = function (x) { return 3 * x[0] + x[1]; };
+  function liveMin(m) { var tc = String(m && m.time || ''), c1 = tc.match(/^\s*(\d+):(\d+)/), x1 = tc.match(/(\d+)(?:\s*\+\s*(\d+))?/); return c1 ? Math.min(130, +c1[1] + 1) : x1 ? Math.min(130, +x1[1] + (x1[2] ? +x1[2] : 0)) : null; }
   // The match minute by minute: [{t, w:[W,D,L]}], from the read points when there are some, else from goals and red cards.
   function series(d, m, pts, mineHome, ev, goalsOnly) {
     var R = preRates(d, m, mineHome), out = [], reds = (ev || []).filter(function (e) { return e.k === 'red' && e.t != null; });
@@ -59,6 +63,9 @@
       return { R: R, s: out };
     }
     var goals = (ev || []).filter(function (e) { return e.k === 'goal' && e.t != null; }).sort(function (a, b) { return a.t - b.t; }), gu0 = 0, gt0 = 0, end = Math.max(90, goals.length ? goals[goals.length - 1].t : 0);
+    // wp-live-v1 (블랙번 7/17 친선: at 1' the chart had already drawn a goal-only curve to 90' and its key read the 90' values): live, the
+    // goal-only line stops at the clock
+    if (m && m.live && !m.done) { var lm = liveMin(m); end = lm != null ? Math.max(1, Math.min(end, lm)) : (goals.length ? goals[goals.length - 1].t : 1); }
     for (var t2 = 1; t2 <= end; t2++) { goals.forEach(function (g) { if (g.t === t2) { if (g.home === mineHome) gu0++; else gt0++; } }); var rr2 = redAt(t2); out.push({ t: t2, w: wpAt(R, t2, gu0, gt0, rr2[0], rr2[1], null, null), gu: gu0, gt: gt0 }); }
     return { R: R, s: out };
   }
@@ -170,7 +177,7 @@
       return '<tr><td class="dim">' + x.t + "'</td><td style=\"text-align:left\">" + esc(who) + ' ' + what + (x.ours ? '' : ' <span class="dim">(상대)</span>') + '</td><td class="dim">' + pc(x.b[0]) + '→' + pc(x.a[0]) + '%</td><td class="' + (x.dW >= 0 ? 'up' : 'dn') + '"><b>' + (x.dW >= 0 ? '+' : '−') + Math.abs(pc(x.dW)) + '</b></td></tr>'; }).join('') + '</table>' : '<p class="mlb-note">골 기록이 없어요.</p>';
     var mx = Math.max(0.2, names.reduce(function (s, k) { return Math.max(s, Math.abs(C[k].v)); }, 0));
     var wpa = names.length ? names.map(function (k) { var v = C[k].v; return '<div class="mlb-pr" style="grid-template-columns:minmax(70px,110px) minmax(0,1fr) 44px"><span>' + esc(H.lastName ? H.lastName(k) : k) + '</span><div class="mlb-hb"><i style="left:0;width:' + Math.min(100, Math.abs(v) / mx * 100).toFixed(0) + '%;background:var(--acc)"></i></div><b>' + (v >= 0 ? '+' : '') + num(v, 2) + '</b></div>'; }).join('') : '<p class="mlb-note">골에 관여한 우리 선수가 없어요.</p>';
-    return '<div class="card gmd-c mlb mlb-wrap"><h4><span>⚡ 승부의 순간</span><small style="margin-left:10px">흥분도 ' + Math.round(exc * 100) + (rank && n >= 3 ? ' · 시즌 ' + rank + '/' + n + '위' : '') + '</small></h4>'
+    return '<div class="card gmd-c mlb mlb-wrap"><h4><span>⚡ 승부의 순간</span><small style="margin-left:10px">흥분도 ' + Math.round(exc * 100) + (rank && n >= 3 ? ' · 이번 시즌 ' + n + '경기 중 ' + rank + '번째로 짜릿' : '')   /* mlb-rank-v1 (PC 12-06: '시즌 4/22위' read like the league table) */ + '</small></h4>'
       + (ls ? '<div class="mlb-lb">라인스코어 <i>15분 구간별 골 · 아래는 구간 끝 승리 확률</i></div><div style="overflow-x:auto">' + ls + '</div>' : '')
       + '<div class="mlb-two"><div><div class="mlb-lb">결정적 순간 <i>우리 승리 확률 전 → 후 · %p</i></div>' + km + '</div><div><div class="mlb-lb">기여 승점 <i>골 70% · 도움 30%</i></div>' + wpa + '</div></div>'
       + '<p class="mlb-note">기여 승점 = 그 골로 늘어난 기대 승점(승 3 · 무 1). 실점·선방은 누가 관여했는지 읽지 못해 빠져요.</p></div>';
@@ -335,8 +342,8 @@
       var M = moments(d, r, mh, r.ev), big = M.slice().sort(function (a, b) { return Math.abs(b.dW) - Math.abs(a.dW); })[0], S = series(d, r, null, mh, r.ev, true).s, sp = ''; try { sp = spark(S); } catch (e) { sp = ''; }
       var res = gu > gt ? '<b class="up">승</b>' : gu < gt ? '<b class="dn">패</b>' : '<b>무</b>';
       var bw = big ? big.t + "' " + esc(big.e.who ? (H.lastName ? H.lastName(cleanName(big.e.who)) : cleanName(big.e.who)) : (big.ours ? '우리' : '상대')) + ' ' + (big.e.k === 'goal' ? '골' : '퇴장') + ' <span class="' + (big.dW >= 0 ? 'up' : 'dn') + '">' + (big.dW >= 0 ? '+' : '') + Math.round(big.dW * 100) + '</span>' : '';
-      return '<tr data-mcsel="' + esc(String(r.id)) + '" style="cursor:pointer" title="경기 기록실에서 열기"><td class="dim">' + (i + 1) + '</td><td style="text-align:left;white-space:nowrap">' + esc(String(r.date).slice(5, 10).replace('-', '.')) + ' <b>' + esc(opp || '') + '</b> <span class="dim">' + (mh ? '홈' : '원정') + '</span></td><td>' + res + ' ' + gu + '–' + gt + '</td><td>' + sp + '</td><td style="text-align:left;white-space:nowrap">' + bw + '</td><td><b>' + Math.round(o.x * 100) + '</b></td></tr>'; }).join('');
-    return '<div class="card mlb"><h3>⚡ 가장 극적이었던 경기<small>흥분도 = 경기 중 승리 확률이 움직인 양 · 누르면 경기 기록실</small></h3><table class="mlb-tb"><tr><th>#</th><th style="text-align:left">경기</th><th>결과</th><th>승리 확률</th><th style="text-align:left">가장 큰 순간 (%p)</th><th>흥분도</th></tr>' + rows + '</table></div>';
+      return '<tr data-mcsel="' + esc(String(r.id)) + '" style="cursor:pointer" title="지난 경기 기록에서 열기"><td class="dim">' + (i + 1) + '</td><td style="text-align:left;white-space:nowrap">' + esc(String(r.date).slice(5, 10).replace('-', '.')) + ' <b>' + esc(opp || '') + '</b> <span class="dim">' + (mh ? '홈' : '원정') + '</span></td><td>' + res + ' ' + gu + '–' + gt + '</td><td>' + sp + '</td><td style="text-align:left;white-space:nowrap">' + bw + '</td><td><b>' + Math.round(o.x * 100) + '</b></td></tr>'; }).join('');
+    return '<div class="card mlb"><h3>⚡ 가장 극적이었던 경기<small>흥분도 = 경기 중 승리 확률이 움직인 양 · 누르면 지난 경기 기록</small></h3><table class="mlb-tb"><tr><th>#</th><th style="text-align:left">경기</th><th>결과</th><th>승리 확률</th><th style="text-align:left">가장 큰 순간 (%p)</th><th>흥분도</th></tr>' + rows + '</table></div>';
   }
   function season(d, part) {
     if (part === 'lead') { var lb0 = ''; try { lb0 = leaderboard(d); } catch (e) { lb0 = ''; } return '<div class="card mlb"><h3>🏅 기여 승점 순위<small>누가 승점을 만들었나 · 이번 시즌 우리 팀</small></h3>' + lb0 + '</div>'; }

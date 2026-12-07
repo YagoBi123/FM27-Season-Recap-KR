@@ -5,7 +5,8 @@
 import http.server, json, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]); LIVE = os.path.abspath(sys.argv[2]); RUN = os.path.abspath(sys.argv[3])
-BASE = json.load(open(os.path.join(HERE, '..', '..', 'livetest', 'live_v52.json'), encoding='utf-8'))
+BASE = json.load(open(os.environ.get('MOCK_LIVE') or os.path.join(HERE, '..', '..', 'livetest', 'live_v52.json'), encoding='utf-8'))   # MOCK_LIVE: another live.json (migration test)
+BASE.setdefault('liveMatch', {})
 IMG = {k: open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read() for k in ('logo', 'face', 'cup')}
 CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
 def ctl():
@@ -36,16 +37,17 @@ def match(c):
     them = [{'name': n, 'rating': 6.8, 'goals': 1 if (n == opp[9] and mn >= 31) else 0, 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]
     xg = 0.08 * mn / 10 + (0.45 if mn >= 12 else 0) + (0.35 if mn >= 40 else 0) + (0.5 if mn >= 71 else 0)
     oxg = 0.05 * mn / 10 + (0.38 if mn >= 31 else 0) + (0.4 if mn >= 66 else 0)
+    if c.get('flip'): xg, oxg = xg * 0.4, oxg * 2.2   # ctl 'flip': the other side dominates (half-time advice checks)
     return {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
             'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93, 'mineHome': True,
             'overview': 'True' if ht else 'False', 'playing': 'False' if ht else 'True', 'highlight': 'True',
-            'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': mn // 6, 'TotalPossession': 57}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': mn // 9, 'TotalPossession': 43},
+            'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': (mn // 9 if c.get('flip') else mn // 6), 'TotalPossession': (38 if c.get('flip') else 57)}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': (mn // 3 if c.get('flip') else mn // 9), 'TotalPossession': (62 if c.get('flip') else 43)},
             'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
     def log_message(self, *a): pass
-    def ver(self, c): return IDLE_VER + len(c.get('career', '')) + 7 * len(c.get('season', '')) + sum(map(ord, c.get('season', ''))) if c.get('mode', 'live') != 'live' else int(time.time() * 2)
+    def ver(self, c): return IDLE_VER + sum(map(ord, c.get('career', ''))) + 7 * len(c.get('season', '')) + sum(map(ord, c.get('season', ''))) + sum(map(ord, c.get('club', ''))) + int(c.get('bump', 0)) if c.get('mode', 'live') != 'live' else int(time.time() * 2)
     def do_GET(self):
         p = self.path.split('?')[0]; c = ctl()
         if p == '/api/version': return self.j({'version': self.ver(c), 'report': True})
@@ -53,6 +55,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = '4-2-3-1'
             if c.get('career'): d['career'] = c['career']   # park-v1 tests: FM loads another save
             if c.get('season'): d['season'] = c['season']
+            if c.get('club'): d['club'] = c['club']   # migration test: a new career of another club
+            if c.get('gdate'): d['gameDate'] = c['gdate']
+            if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
             d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)

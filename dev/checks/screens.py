@@ -11,6 +11,7 @@
 #   python3 dev/checks/screens.py --sweep      # 창 크기 16가지(900~2560 폭, 낮은 높이 포함): 모서리로 끌어 쓰는 경우
 # 결과: /tmp/screens/report.md · report.json · shots/<프로필>/<화면>.png · sheets/<화면>.png(프로필 나란히)
 # 문제가 하나라도 있으면 종료 코드 1 (출시 전 점검에서 그대로 쓸 수 있다).
+# 끝에 포메이션 그림 점검(dev/checks/formations.py)도 같이 돈다 (--no-formations 로 끔).
 #
 # 프로필의 폭 · 높이는 "CSS 픽셀"이다: 모니터 해상도 ÷ Windows 배율, 그리고 작업 표시줄(약 40~48px)과
 # 야고비 창 제목 줄(약 31px)을 뺀 값. 야고비 창은 처음에 min(1440×배율, 작업 영역 94%) × min(920×배율, 94%)로
@@ -146,6 +147,7 @@ def run_profile(args):
             b = p.chromium.launch(executable_path=os.environ.get('YAGOBI_CHROME', '/opt/pw-browsers/chromium'), args=['--headless=new', '--no-sandbox'])
         ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=dsf)
         init = "try{localStorage.setItem('yagobi.theme','%s');%s}catch(e){}" % (opts['theme'], ("localStorage.setItem('yagobi.zoom','%s');" % opts['zoom']) if opts['zoom'] else '')
+        if os.environ.get('V6'): init = init.replace('}catch', "localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.v6.tour','1');" + ("localStorage.setItem('yagobi.layout','lite');" if os.environ.get('LITE') else '') + "}catch")
         if not opts['csszoom']: init += "window.__yagobiZoom=true;"   # 새 Yagobi.exe 처럼: 페이지는 CSS zoom 을 쓰지 않는다
         ctx.add_init_script(init)
         pg = ctx.new_page()
@@ -170,11 +172,16 @@ def run_profile(args):
             pg.evaluate("document.querySelectorAll('.tw-ov,.diag-ov').forEach(x=>x.remove())")
         opened = set()
         views = pg.evaluate("[...document.querySelectorAll('#subs .sub[data-view]')].map(x=>x.getAttribute('data-view'))")
+        # 야고비 6 방 탭에만 있는 화면 (옛 메뉴에 버튼이 없음): YG.navGo 로 연다
+        V6ONLY = [x for x in pg.evaluate("['rival'].filter(v=>document.getElementById('view-'+v))") if x not in views]
+        views = views + V6ONLY
         if opts['views']: views = [v for v in views if v in opts['views']]
         TABSEL = "#view-%s .seg button, #view-%s .ytabs button, #view-%s .cd-tabs button, #view-%s [data-tab]"
         for v in views:
             esc()
-            pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v); pg.wait_for_timeout(500); closeall()
+            if v in V6ONLY: pg.evaluate("v=>window.YG.navGo(v)", v)
+            else: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v)
+            pg.wait_for_timeout(500); closeall()
             pg.evaluate("document.querySelector('#main') && (document.querySelector('#main').scrollTop=0)")
             scan(v, True)
             # 이 화면에 있는 팝업 여는 버튼(data-…open)을 종류마다 하나씩 눌러 본다
@@ -237,6 +244,7 @@ def run_profile(args):
         pop('단축키', None, None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true}))")
         pop('찾기', 'now', None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true}))")
         pop('상점', None, '#shopBtn')
+        pop('도움말', None, '#helpBtn', tabs_in('도움말', '.hp-cats [data-hpcat]'), js="setTimeout(function(){[].forEach.call(document.querySelectorAll('.hp-it'),function(d){d.open=true})},500)")   # faq-v1: every answer open
         b.close()
     return {'profile': pname, 'label': label, 'size': '%d×%d @%.3g' % (W, H, dsf), 'found': found, 'errs': list(dict.fromkeys(errs)), 'shots': shots}
 
@@ -286,6 +294,7 @@ def main():
     ap.add_argument('--views', default='')
     ap.add_argument('--quick', action='store_true')
     ap.add_argument('--no-shots', action='store_true')
+    ap.add_argument('--no-formations', action='store_true', help='포메이션 그림 점검(formations.py)을 건너뜀')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--settle', type=int, default=220)
     a = ap.parse_args()
@@ -316,6 +325,18 @@ def main():
         lines.append('- **%s** `%s` — %s · %s' % (KIND.get(k, k), w, ', '.join(profs), ', '.join(scr[:6]) + (' 외 %d' % (len(scr) - 6) if len(scr) > 6 else '')))
     for r in results:
         for e in r['errs']: lines.append('- ⚠ %s: %s' % (r['profile'], e))
+    # 포메이션 그림 점검도 매번 같이 (jacob 12-05 "포메이션 관련은 항상 더블체크"): --quick 이면 1536 폭 하나만
+    if not a.no_formations:
+        import subprocess
+        fo = os.path.join(a.out, 'formations')
+        fr = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'formations.py'), '--url', a.url, '--out', fo, '--theme', a.theme] + (['--quick'] if a.quick else []), capture_output=True, text=True)
+        fn = 0
+        for ln in fr.stdout.splitlines():
+            if ln.startswith('합계:'): fn = int(ln.split(':')[1])
+        if fr.returncode not in (0, 1): fn = max(fn, 1); lines.append('- ⚠ 포메이션 점검이 끝나지 못함: ' + (fr.stderr or '')[-200:])
+        lines.append(''); lines.append('## 포메이션 그림 점검: %d (%s/report.md)' % (fn, fo))
+        lines += [l for l in fr.stdout.splitlines() if l.startswith('- ')][:30]
+        total += fn
     lines.append(''); lines.append('합계: %d' % total)
     open(os.path.join(a.out, 'report.md'), 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines[:12 + len(results)]))

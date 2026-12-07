@@ -472,6 +472,7 @@ namespace SeasonReview
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
+                        + ",\"mv\":\"" + Plugin.Version + "\"" + (LiveMatch.LiveNow ? ",\"match\":1" : "")   // hot-v1: the page reloads when the core is swapped; Yagobi.exe never updates during a match
                         + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl : "") + "}");
                     return;
                 case "/api/compat":
@@ -480,6 +481,9 @@ namespace SeasonReview
                 case "/api/live":
                     LiveHub.Touch();
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
+                    return;
+                case "/api/club":   // no-club-v1
+                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.NoClubJson);
                     return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
@@ -550,7 +554,7 @@ namespace SeasonReview
             byte[] bytes = null;
             try
             {
-                string folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                string folder = Plugin.Folder;
                 string file = folder == null ? null : Path.Combine(folder, "live", name);
                 if (file != null && File.Exists(file)) bytes = File.ReadAllBytes(file);
             }
