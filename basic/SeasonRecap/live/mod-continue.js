@@ -17,7 +17,10 @@
   var CFG = 'yagobi.cont', LOG = 'yagobi.cont.log';
   var S = { run: false, mode: null, seqBefore: 0, poll: null, last: null, d: null, warned: 0, shownSeq: 0, menu: false };
 
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: c.watch !== false, quiet: c.quiet === true, auto: c.auto !== false, wait: c.wait !== false }; }
+  // watch-hide-v1 (jacob 12-08 00:57 KST '지켜보기도 빼자'): the 👀 FM 진행 지켜보기 panel/pill and its option are shelved in 6, like 창 전환 (WINSW_HIDE);
+  //   code kept, flip to false to bring it back. The ⏸ 'FM이 기다릴 때 알려주기' strip is separate and stays.
+  var WATCH_HIDE = true;
+  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: !WATCH_HIDE && c.watch !== false, quiet: c.quiet === true, auto: c.auto !== false, wait: c.wait !== false }; }
   function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
@@ -839,7 +842,7 @@
   ];
   function optRows(kind) {
     var c = cfg();
-    return OPTS.filter(function (o) { return !wonly() || o[0] === 'watch' || o[0] === 'wait'; }).map(function (o) {
+    return OPTS.filter(function (o) { return (!wonly() || o[0] === 'watch' || o[0] === 'wait') && !(WATCH_HIDE && o[0] === 'watch'); }).map(function (o) {
       return kind === 'ns' || kind === 'st'
         ? '<label class="ns-row' + (kind === 'st' ? ' st-tog" title="' + esc(o[3]) + '" data-sttxt="' + esc((o[2] + ' ' + o[3]).toLowerCase()) : '') + '"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
         : '<label class="yct-opt"><span class="yct-oi">' + o[1] + '</span><span class="yct-ot"><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>';
@@ -861,7 +864,7 @@
       if (!ov || ov.querySelector('.ycs-sec') || ov.classList.contains('dg-ov')) return;
       // v5.19 설정 hub: its own ▶ 진행 section has a slot; the switches go in as tiles and the hub recounts.
       var slot = ov.querySelector('.st-cont-slot');
-      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st') + '<button type="button" class="ns-row st-tog ycs-reset" data-sttxt="진행 띠 데스크 위치 처음으로"><span class="ns-ic">↺</span><span><b>진행 띠·데스크 위치 처음으로</b><small>옮겨 둔 진행 띠와 진행 데스크를 처음 자리로 돌려요</small></span></button>'; slot.addEventListener('click', function (ev) { if (ev.target.closest('.ycs-reset')) { barReset(); try { Y.toast('↺', '진행 띠', '처음 자리로 돌렸어요'); } catch (er) { } } }); if (wonly()) { var sh = ov.querySelector('#st-cont .st-sh'); if (sh) { var h3 = sh.querySelector('h3'), sm = sh.querySelector('small'); if (h3) h3.textContent = '👀 FM 진행'; if (sm) sm.textContent = 'FM에서 직접 진행할 때 날짜 · 멈춤 · 새 메시지를 보여줘요'; } } slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
+      if (slot) { slot.classList.add('ycs-sec'); slot.innerHTML = optRows('st') + (wonly() ? '' : '<button type="button" class="ns-row st-tog ycs-reset" data-sttxt="진행 띠 데스크 위치 처음으로"><span class="ns-ic">↺</span><span><b>진행 띠·데스크 위치 처음으로</b><small>옮겨 둔 진행 띠와 진행 데스크를 처음 자리로 돌려요</small></span></button>'); slot.addEventListener('click', function (ev) { if (ev.target.closest('.ycs-reset')) { barReset(); try { Y.toast('↺', '진행 띠', '처음 자리로 돌렸어요'); } catch (er) { } } }); if (wonly()) { var sh = ov.querySelector('#st-cont .st-sh'); if (sh) { var h3 = sh.querySelector('h3'), sm = sh.querySelector('small'); if (h3) h3.textContent = '👀 FM 진행'; if (sm) sm.textContent = 'FM에서 직접 진행할 때 날짜 · 멈춤 · 새 메시지를 보여줘요'; } } slot.addEventListener('change', function (ev) { onOpt(ev); if (ov.__stRefresh) ov.__stRefresh(); }); if (ov.__stRefresh) ov.__stRefresh(); return; }
       var box = ov.querySelector('.ns-box'); if (!box) return;
       var h = [].filter.call(box.querySelectorAll('h3'), function (x) { return /선수 정보/.test(x.textContent); })[0] || box.querySelector('.ns-tip');
       var sec = document.createElement('div'); sec.className = 'ycs-sec';

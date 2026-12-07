@@ -1,0 +1,77 @@
+// 팬 채팅 · 비서 말 업그레이드 (jacob 12-08 '다섯 개 모두'): fc-club-v2 닉네임 정리 · al-row-v1 알림 줄 · chat-read-v1 · say-who-v1 · tail-act-v1 · gs-flat-v1 · big-quiet-v1
+// usage: node up5_test.js <live dir> [port]
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
+const LIVE = process.argv[2], PORT = +(process.argv[3] || 27421);
+const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'up5-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
+const U = 'http://127.0.0.1:' + PORT;
+(async () => {
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 3.0, start: 60, date: '2027-10-20' }));
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+  const b = await chromium.launch(); const errs = [];
+  const open = async (url, init) => { const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, screen: { width: 1920, height: 1080 } }); const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e))); await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); }); if (init) await init(pg); await pg.goto(U + url); return pg; };
+  const pg = await open('/');
+  await pg.waitForFunction(() => window.YG && YG.ov3 && YG.mods && YG.mods.fanchat && YG.mods.fanchat._debug && YG.mods.fanchat._debug() && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 30000 });
+  // ② 닉네임
+  const N = await pg.evaluate(() => {
+    const F = YG.mods.fanchat, d = { club: '블랙번', table: [{ team: '버밍엄' }, { team: '블랙번' }, { team: '사우샘프턴' }], recent: [{ opp: '밀월' }] };
+    const fc = { fans: { '버밍엄팬48': { n: 3 }, '1998부터버밍엄2': { n: 9 }, '블랙번팬7': { n: 2 }, '치킨사랑': { n: 4 }, '조용한팬': { n: 1 }, '나는솔로': { n: 1 }, '밀월직관러': { n: 1 } }, bj: '버밍엄공식TV', bjPR: 1 };
+    F._sweep(fc, d);
+    const fc2 = { fans: { '블랙번팬7': { n: 2 } }, bj: '블랙번공식TV', bjPR: 1 }; F._sweep(fc2, d);
+    return { left: Object.keys(fc.fans).sort().join(','), old: Object.keys(((fc.byClub || {})._old || {}).fans || {}).sort().join(','), bj: fc.bj, bj2: fc2.bj, keep2: Object.keys(fc2.fans).join(',') };
+  });
+  ok('N1', N.left === ['나는솔로', '블랙번팬7', '조용한팬', '치킨사랑'].sort().join(',') && /버밍엄팬48/.test(N.old) && /1998부터버밍엄2/.test(N.old) && /밀월직관러/.test(N.old), '다른 클럽 이름이 든 단골은 빠지고(보관), 클럽 이름이 아닌 닉네임은 그대로: 남음 ' + N.left + ' / 보관 ' + N.old);
+  ok('N2', N.bj === null && N.bj2 === '블랙번공식TV' && N.keep2 === '블랙번팬7', '예전 클럽 공식TV는 새로 뽑고, 지금 클럽 것은 그대로');
+  // ④ 비서 한 문장
+  const W = await pg.evaluate(() => {
+    const O = YG.ov3, out = {}; localStorage.setItem('yagobi.coach', JSON.stringify({ tone: 'cheer' }));
+    const t = { text: 'Cantwell 빼고 Gallagher 넣을 때예요. 체력이 58%까지 떨어졌어요.', short: 'x' }, tails = /너라면 잘 풀 거야|끝까지 응원할게|할 수 있어|내가 옆에 있잖아|화이팅/;
+    let a = 0, g = 0, o = 0; for (let s = 0; s < 10; s++) { if (tails.test(O.wrap(Object.assign({ id: 'tired:Cantwell' }, t), s))) a++; if (tails.test(O.wrap(Object.assign({ id: 'chase' }, t), s))) g++; if (tails.test(O.wrap(Object.assign({ id: 'corner' }, t), s))) o++; }
+    out.a = a; out.g = g; out.o = o; out.s = O.wrap(Object.assign({ id: 'poor:Cantwell' }, t), 2); localStorage.removeItem('yagobi.coach');
+    // 실제 경기 자료: 체력이 떨어진 선수 → 누구를 넣을지까지
+    const d = JSON.parse(JSON.stringify(YG.state.data)), m = d.liveMatch.match, mine = m.mineHome ? m.hMen : m.aMen; let p = null;
+    (mine || []).slice(0, 11).forEach(function (x, i) { if (i === 7) { x.cond = 52; x.pos = 'M (C)'; p = x; } });
+    const pick = function () { let tips = []; try { tips = O.tips(d, m) || []; } catch (e) { out.err = String(e); } const tt = tips.filter(function (x) { return /^tired:/.test(x.id); })[0]; return tt ? { text: tt.text, short: tt.short, chips: tt.chips } : null; };
+    m.hBench = []; m.aBench = []; out.tip0 = pick();   // 벤치가 비면 예전 문장 그대로
+    const bench = [{ name: 'Tom Keeper', pos: 'GK', cond: 100 }, { name: 'Wide Two', pos: 'D (R)', cond: 99 }, { name: 'Sub One', pos: 'M (C)', cond: 96 }]; m.hBench = bench; m.aBench = bench; out.tip = pick(); out.who = p && p.name; out.cat = O.cat('poor:X');
+    return out;
+  });
+  ok('W1', W.a === 0 && W.g === 0 && W.o > 0, '할 일(교체 · 기어) 조언 끝에는 응원 말이 안 붙고, 다른 말에는 그대로 (교체 ' + W.a + ' · 기어 ' + W.g + ' · 그 밖 ' + W.o + '/10): ' + W.s);
+  ok('W2', W.tip && /빼고 One 넣을 때예요\. 체력이 52%/.test(W.tip.text) && / → One\. 체력 52%/.test(W.tip.short) && W.tip.chips.some(c => /One 같은 자리 · 컨디션 96%/.test(c)), '체력 교체 조언은 같은 자리 벤치 선수 이름까지: ' + (W.tip ? W.tip.text + ' | ' + W.tip.short + ' | ' + W.tip.chips.join(', ') : '없음 ' + (W.err || '')));
+  ok('W2b', W.tip0 && /교체하거나/.test(W.tip0.text) && !/넣을 때/.test(W.tip0.text), '벤치에 맞는 선수가 없으면 이름 없이 예전 문장: ' + (W.tip0 ? W.tip0.text : '없음'));
+  ok('W3', W.cat === 'sub', '경기력 교체도 🔁 교체 신호 꼬리표');
+  // ⑤ 골 띠
+  const G = await pg.evaluate(() => {
+    const O = YG.ov3, tx = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), c = { ours: false, home: '사우샘프턴', away: '블랙번', hs: 3, as: 0, mean: '3골 차', who: 'A. Armstrong', min: "50'", p0: 0.01, p1: 0.01 };
+    return { flat: tx(O.gsHtml(c)), mv: tx(O.gsHtml(Object.assign({}, c, { hs: 1, as: 1, p0: 0.31, p1: 0.52, ours: true, n: 4 }))), late: tx(O.gsHtml(Object.assign({}, c, { min: "90+2'" }))) };
+  });
+  ok('G1', !/승리 확률/.test(G.flat) && /Armstrong · 남은 40분$/.test(G.flat), '안 바뀐 확률은 빼고 남은 시간만: ' + G.flat);
+  ok('G2', /승리 확률 31% → 52%/.test(G.mv) && /▲21/.test(G.mv) && !/승리 확률|남은/.test(G.late), '바뀐 확률은 그대로, 90분 뒤엔 둘 다 없음: ' + G.mv + ' / ' + G.late);
+  // ③ 큰 장면 뒤 20초
+  const B = await pg.evaluate(() => {
+    const F = YG.mods.fanchat, C = F._debug(), out = {}; if (!C) return { none: 1 };
+    C.q = []; F._burst('idleD', {}, 1); out.pre = !(C.bigTo > Date.now()); C.q = [];
+    F._burst('goal', { g: 'Cantwell' }, 12); out.to = Math.round((C.bigTo - Date.now()) / 1000); out.sit = C.bigSit; out.n = C.q.length;
+    C.q = []; F._burst('goal', { g: 'Cantwell' }, 1); out.one = Math.round((C.bigTo - Date.now()) / 1000);
+    return out;
+  });
+  ok('B1', B.pre && B.to >= 19 && B.to <= 20 && B.sit === 'goal' && B.n >= 5, '골 뒤 20초 동안은 그 장면 얘기만: ' + JSON.stringify(B));
+  // 알림 줄 · 읽기 쉬운 채팅 (오버레이 창)
+  const d0 = await (await fetch(U + '/api/live')).json(), m0 = d0.liveMatch.match, id = [m0.date || '', m0.home || '', m0.away || ''].join('|');
+  const row = (n, t, bd) => ({ at: Date.now() + 5e5, html: '<div class="fc-m">' + (bd || '') + '<b class="fc-n" style="--nc:hsl(20 72% 66%)">' + n + '</b> <span class="fc-t">' + t + '</span></div>' });
+  const feed = { id, at: Date.now() + 5e5, viewers: '3,214', mood: '🔥', hot: 0, al: { html: '<div class="fc-al sub"><i>⭐</i><div><b>로버스1875</b><em>구독 시작!</em><span>새 구독자 환영해요</span></div></div>', until: Date.now() + 5e5 }, rows: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map((x, i) => row('팬' + x, '말 ' + i, i === 8 ? '<i class="fc-tier gold">🥇</i><i class="fc-tier old">🧓</i><i class="fc-bd sb">⭐</i><i class="fc-lv l2">12</i>' : '')) };
+  const ov = await open('/?overlay=1', async p => { await p.evaluate(f => { localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true })); localStorage.setItem('yagobi.fcfeed', JSON.stringify(f)); }, feed); await p.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'yagobi.fcfeed') return; return o.call(this, k, v); }; }); });
+  await ov.waitForSelector('.ov-fan .ovf-al .fc-al', { timeout: 15000 }).catch(() => { });
+  const A = await ov.evaluate(() => { const f = document.querySelector('.ov-fan'); if (!f) return null; const al = f.querySelector('.ovf-al .fc-al'), ms = [].slice.call(f.querySelectorAll('.ovf-list .fc-m')), ar = al && al.getBoundingClientRect(), cs = getComputedStyle;
+    return { alH: ar ? Math.round(ar.height) : -1, n: ms.length, over: ar ? ms.some(x => { const r = x.getBoundingClientRect(); return r.height > 0 && r.top < ar.bottom - 1 && r.bottom > ar.top + 1; }) : true, alTxt: al ? al.innerText.replace(/\s+/g, ' ') : '', tc: cs(ms[0].querySelector('.fc-t')).color, fs: parseFloat(cs(ms[0].querySelector('.fc-t')).fontSize), bd: [].slice.call(f.querySelectorAll('.fc-bd.sb,.fc-lv')).filter(x => cs(x).display !== 'none').length, tier: [].slice.call(f.querySelectorAll('.fc-tier')).filter(x => cs(x).display !== 'none').length, op: YG.ov3.cfg().op }; });
+  ok('A1', A && A.alH > 0 && A.alH <= 44 && !A.over && A.n >= 6, '알림은 채팅 위 한 줄(' + (A && A.alH) + 'px)이고 글을 가리지 않음, 채팅 ' + (A && A.n) + '줄 보임');
+  ok('A2', A && /로버스1875/.test(A.alTxt) && /구독 시작/.test(A.alTxt), '알림 줄 글: ' + (A && A.alTxt));
+  ok('C1', A && A.tc === 'rgb(255, 255, 255)' && A.fs >= 14 && A.bd === 0 && A.tier === 1, '채팅 글은 흰색 ' + (A && A.fs) + 'px, 닉네임 옆 표시는 하나만 (등급 ' + (A && A.tier) + ' · 그 밖 ' + (A && A.bd) + ')');
+  ok('C2', A && A.op === 100, '오버레이 바탕 기본 = 진하게 (' + (A && A.op) + ')');
+  ok('ERR', !errs.length, '화면 오류 ' + errs.slice(0, 2).join(' | '));
+  await b.close(); srv.kill();
+  let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅' : '❌') + ' ' + r[0] + ' · ' + r[2]); });
+  console.log((rows.length - bad) + '/' + rows.length); process.exit(bad ? 1 : 0);
+})();

@@ -47,6 +47,7 @@
         if (f.b && !+f.b[0] && !+f.b[1]) { var lb = S.frames.length ? S.frames[S.frames.length - 1].b : null; if (lb) f.b = lb; else delete f.b; }
         learnRange(f);
         ingest(f, now);
+        if (vizOn()) { if (!S.teams || !S.teams.by || !S.teams.by[f.p[0] && f.p[0][0]]) S.teams = teamsOf(f); try { Y.mods.viz.feed(f, S.m, S.teams, norm, S.d); } catch (e) { } }   // viz-v1: 🗺️ 평균 위치 adds up the frames read anyway
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
@@ -648,8 +649,11 @@
   }
 
   // Called with each dashboard answer.
+  // viz-v1 (🗺️ 경기 지도, mod-viz.js): only the main window adds up (the overlay window reads the same frames); loaded once frames arrive.
+  function vizOn() { if (isOverlayPage) return false; if (Y.mods.viz) return true; if (!S.vizAsk && Y.loadMod) { S.vizAsk = 1; Y.loadMod('viz'); } return false; }
   function tick(d) {
     if (isMini) return;
+    if (Y.mods.viz && !isOverlayPage) { var vm = d && d.liveMatch && d.liveMatch.match; if (!vm || vm.done) try { Y.mods.viz.end(d); } catch (e) { } }
     var lm = d && d.liveMatch, m = lm && lm.match;
     var live = !!(m && m.live && !m.done);
     var hl = live && m.highlight === 'True' && m.overview !== 'True';

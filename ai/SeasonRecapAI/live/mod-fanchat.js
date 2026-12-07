@@ -318,6 +318,7 @@
     FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || fcAdopt(k0, d) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
     try { fcClub(d); } catch (e) { }
+    try { fcNickSweep(d); } catch (e) { }
     return FC;
   }
   // fc-club-v1 (블랙번 8/7 ㊶: after the move the chat still had '버밍엄공식TV' · '버밍엄사랑53' · '1998부터버밍엄2'): the regulars and the club's PR
@@ -330,6 +331,20 @@
     B[old] = { fans: gone, bj: FC.bj || null, bjPR: FC.bjPR || 0, mgr: FC.mgr || null }; var back = B[c]; if (back) delete B[c];
     FC.fans = back ? back.fans || {} : keep; FC.bj = back ? back.bj : null; FC.bjPR = back ? back.bjPR : 0; FC.mgr = back ? back.mgr : FC.mgr; FC.club = c;
     try { fcSave(true); } catch (e) { } }
+  // fc-club-v2 (PC 12-07 브롬리전: 블랙번 채팅에 '버밍엄팬18' · '오늘도버밍엄13' · '버밍엄사랑53'): fc-club-v1 stamps FC.club without a clean-up when the
+  // join day was not known yet, and then never looks again. So on every load the regulars whose nick carries ANOTHER club's name (the name templates of
+  // CLUBN / nickFor) are put away under FC.byClub._old, and the PR man too. Nicks without a club name stay.
+  var NICK_CLUB = [/^(.{2,8}?)(뽕|시즌권|유스출신|못잃어|없인못살아|놈|직관러|홈석|응원단장|ㅅㄹㅎ|10년차|가자|최고다ㅠ|할배|원년|바라기\d*|평생\d*|사랑\d*|의심장\d*|팬\d*)$/, /^(?:나는|only|그시절|오늘도)(.{2,8}?)\d*$/, /^\d{4}부터(.{2,8}?)\d*$/];
+  function nickClub(n) { n = String(n || ''); for (var i = 0; i < NICK_CLUB.length; i++) { var m = NICK_CLUB[i].exec(n); if (m && m[1]) return m[1]; } return ''; }
+  function fcNickSweep(d) { if (!FC || !FC.fans || !d || !d.club) return; var cs = shortName(Y.myTeamName ? Y.myTeamName(d) : d.club); if (!cs || cs.length < 2) return;
+    // only names that really are clubs count (so '치킨사랑' · '조용한팬' stay): clubs this career has seen, the league table, recent opponents, clubs already put away
+    var known = {}, kn = function (x) { x = shortName(x); if (x && x.length >= 2) known[x] = 1; };
+    try { var CJ = Y.loadJson(Y.careerKey(d, 'clubjoin'), null) || {}; Object.keys(CJ.seen || {}).forEach(kn); Object.keys(CJ.J || {}).forEach(kn); } catch (e) { }
+    try { (d.table || []).forEach(function (r) { kn(r && (r.team || r.name || r.club)); }); (d.recent || []).forEach(function (r) { kn(r && r.opp); }); Object.keys(FC.byClub || {}).forEach(kn); } catch (e) { }
+    var mine = function (x) { return !x || !known[x] || x === cs || cs.indexOf(x) >= 0 || x.indexOf(cs) >= 0; }, B = null, n = 0;
+    Object.keys(FC.fans).forEach(function (k) { var x = nickClub(k); if (mine(x)) return; B = B || (FC.byClub = FC.byClub || {}); var O = B._old || (B._old = { fans: {} }); O.fans = O.fans || {}; O.fans[k] = FC.fans[k]; delete FC.fans[k]; n++; });
+    if (FC.bj && typeof FC.bj === 'string') { var pr = /^(.{2,8}?)(?: 홍보팀|공식TV| 미디어팀)$/.exec(FC.bj) || /^홍보팀막내_(.{2,8})$/.exec(FC.bj); if (pr && !mine(pr[1])) { FC.bj = null; FC.bjPR = 0; n++; } }
+    if (n) { try { fcSave(true); } catch (e) { } } }
   function shopAllLoad() { var G = Y.loadJson(SHOP_ALL, null);
       if (!G) { var L = [], B = {}, me = FC_KEY ? fcCanon(FC_KEY.slice(15)) : ''; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && !k.indexOf('yagobi.fanclub.') && k !== FC_KEY) { var o = Y.loadJson(k, null), c = fcCanon(k.slice(15)); if (!o || !o.shop || c === me) continue;   // wallet-v2: one shop per career, not one per save-file copy
           var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(FC.shop);
@@ -419,6 +434,7 @@
   function syncF() { var g = C && C.gps; return g && g > 4 ? Math.max(0.25, Math.min(1, 4 / g)) : 1; }   // chat-sync-v1: 1 = real time, smaller = the match runs faster
   function burst(sit, x, n, spread) {
     try { if (Y.chatLive) Y.chatLive.note(sit, x, C); } catch (e) { }   // chatlive-v1
+    if (/^(goal|conc|redU|redT|bigU|bigT)$/.test(sit) && n > 1) { C.bigTo = Date.now() + 20000; C.bigSit = sit; C.bigX = x || {}; }   // big-quiet-v1: 20 s after a big scene the chat stays on that scene
     var momOnce = 0, t = Date.now(), c = cfg(), sp = c.speed === 'slow' ? 1.6 : c.speed === 'fast' ? 0.6 : 1.0; if (c.speed === 'slow') n = Math.max(1, Math.round(n * 0.7)); if (n > 1) n = Math.max(1, Math.round(n * Math.max(0.85, Math.min(1.3, Math.pow(Math.max(40, C.viewers || 1000) / 5000, 0.1))))); if (C.bm && /^(goal|conc|redU|redT|bigU|bigT|late|ftW|ftD|ftL)$/.test(sit)) { n = Math.round(n * (1 + 0.5 * (C.bm.heat || 0.5))); sp *= 0.8; }   // chat-pace-v1: full bursts again (slow keeps fewer); a swing in a big match floods the chat
     for (var i = 0; i < n; i++) {
       var per = pickPer(sit), pool = poolFor(per, sit) || poolFor(per, 'idle'); if (!pool) continue;
@@ -696,7 +712,8 @@
     // quiet spells: someone always has something to say
     if (!C.over && now >= C.nextIdle && C.q.length < 3 && C.snap) {
       var s = C.snap, sit = s.min < 12 && s.us === 0 && s.ts === 0 ? 'idle0' : RW(s) > 0 ? 'idleW' : RW(s) < 0 ? 'idleL' : 'idleD';
-      if (now - (C.staffAt || 0) > rint(40000, 80000)) { C.staffAt = now; var r0 = Math.random(), lastW = C.msgs.slice(-4).filter(function (m) { return m.who && !m.who.staff; }).pop();
+      if (now < (C.bigTo || 0) && C.bigSit) burst(C.bigSit, C.bigX || {}, 1, 0);   // big-quiet-v1: no small talk, jokes, donations or polls right after a goal / red card / woodwork
+      else if (now - (C.staffAt || 0) > rint(40000, 80000)) { C.staffAt = now; var r0 = Math.random(), lastW = C.msgs.slice(-4).filter(function (m) { return m.who && !m.who.staff; }).pop();
         if (r0 < 0.4) staffSay('bj', chance(0.4) ? 'joke' : chance(0.45) ? 'promo' : 'idle', {}, 0); else if (r0 < 0.65 && lastW) staffSay('bj', 'read', { n: lastW.who.nick }, 600); else if (r0 < 0.85) { var nw = someone(); if (nw) staffSay('mgr', 'greet', { n: nw.nick }, 0); } else if (s.min > 10 && s.min < 80 && !C.seen.poll2) { C.seen.poll2 = 1; poll(0); } else staffSay('mgr', 'notice', {}, 0); }
       else if (chance(0.05) && cfg().don) donate('idle', {}, 0);
       else if (chance(0.04)) { var sw = pickChatter('jjin'); if (sw) C.q.push({ at: now, subMsg: chance(0.3) ? 1 : rint(2, 36), who: sw, tpl: '', x: {} }); }
@@ -1546,9 +1563,12 @@
     if (o && o.length >= 2) { var oa = a && (a.indexOf(o) >= 0 || o.indexOf(a) >= 0), ob = b && (b.indexOf(o) >= 0 || o.indexOf(b) >= 0); if (ob && !oa) return true; if (oa && !ob) return false; } return null; }
   function stHome(L) { if (typeof L.home === 'boolean') return L.home; try { var q = String(L.id || '').split('|'), cl = L.club || (Y.state.data || {}).club || ''; return q.length >= 3 ? stSide(q, cl, L.opp) : null; } catch (e) { return null; } }
   var SEEN_K = 'yagobi.settleseen'; function stKey(L) { return L ? String(L.id || '') + '@' + (L.at || 0) : ''; }
-  function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L)); } catch (e) { return false; } }
-  function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}; if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; Y.saveJson(SEEN_K, o); } catch (e) { } }
-  function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && o.k === stKey(L) && o.closed); } catch (e) { return false; } }
+  // st-once-v1 (PC 6단계 24: after an FM restart + save load the 정산 card of the Hull 3-0, settled and seen before, came again): a match
+  // whose card was seen once is never shown again, whatever its settle time says (ids of the last 30 kept); paying stays guarded as before
+  function stIds(o) { return o && Array.isArray(o.ids) ? o.ids : []; }
+  function stSeen(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && (o.k === stKey(L) || (L && L.id && stIds(o).indexOf(String(L.id)) >= 0))); } catch (e) { return false; } }
+  function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}, ids = stIds(o); if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; if (L && L.id && ids.indexOf(String(L.id)) < 0) ids.push(String(L.id)); o.ids = ids.slice(-30); Y.saveJson(SEEN_K, o); } catch (e) { } }
+  function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && ((o.k === stKey(L) && o.closed) || (o.k !== stKey(L) && L && L.id && stIds(o).indexOf(String(L.id)) >= 0))); } catch (e) { return false; } }
   var ST_WAIT = 0, HOLD0 = 0, HOLD_ID = '';
   Y.pmSettleWaiting = function () { try { if (repOn()) return false; /* replay-v2 */ var L = lastSet(); return !!(L && !stOther(L, Y.state && Y.state.data) && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
   Y.pmSettleHold = function () { try {   // true while this match's settlement is on its way or waiting to be shown
@@ -2824,5 +2844,5 @@
   // 🧘 2026-12-03 차분 규칙: 채팅창 · 평점 · 왕관 · 흐름 스킨의 반복 애니메이션은 평소엔 멈춤. 후원 알림이 떠 있을 때(채팅창), 마우스를 올릴 때(평점), 골 순간(흐름)에만 움직여요
   (function () { if (IS_OV || document.getElementById('ysk-calm')) return; var st = document.createElement('style'); st.id = 'ysk-calm'; st.textContent = "body[class*=\"ysk-rt-\"] .mtc-live.full .mtc-man .rt,body[class*=\"ysk-crown-\"] .mtc-live.full .mtc-man.ysk-mvp .rt::after{animation-play-state:paused!important}body[class*=\"ysk-rt-\"] .mtc-live.full .mtc-man:hover .rt,body[class*=\"ysk-crown-\"] .mtc-live.full .mtc-man.ysk-mvp:hover .rt::after{animation-play-state:running!important}body[class*=\"ysk-flow-\"] .mtc-live.full .ln,body[class*=\"ysk-flow-\"] .mtc-live.full .mpc-c i{animation-play-state:paused!important}body[class*=\"ysk-flow-\"] .mtc-live.full:has(.stg-goal.go) .ln,body[class*=\"ysk-flow-\"] .mtc-live.full.ysk-goalnow .ln{animation-play-state:running!important}body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc,body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc::before,body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc .fc-hd,body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc .fc-hd::before,body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc .fc-hd::after,body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc .fc-ttl{animation-play-state:paused!important}body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc:has(.fc-al),body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc:has(.fc-al)::before,body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc:has(.fc-al) .fc-hd,body[class*=\"ysk-chat-\"] .mtc-live.full .card.fc:has(.fc-al) .fc-ttl{animation-play-state:running!important}"; document.head.appendChild(st); })();
   Y.mods.fanchat = { tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, panel: panel, cfg: cfg,
-    _debug: function () { return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
+    _debug: function () { return C; }, _sweep: function (fc, d) { var o = FC, k = FC_KEY; FC = fc; FC_KEY = null; try { fcNickSweep(d); } finally { FC = o; FC_KEY = k; } return fc; }, _burst: function (sit, x, n) { burst(sit, x, n, 0); return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();

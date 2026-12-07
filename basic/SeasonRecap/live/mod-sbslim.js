@@ -34,9 +34,14 @@
   function cards(m, side) { var y = 0, r = 0; (m[side + 'Inc'] || []).forEach(function (i) { var k = kind(i && i.type); if (k === 'yellow') y++; else if (k === 'red') r++; }); return { y: y, r: r }; }
   /* linescore: TotalShots deltas bucketed by the clock (no extra reads: the 1 s tick already carries the totals) */
   function track(m, min) {
-    var k = S.key, b = blk(min), T = S.shots[k] || (S.shots[k] = { h: [0, 0, 0, 0, 0, 0, 0], a: [0, 0, 0, 0, 0, 0, 0], lh: null, la: null, from: b });
+    var k = S.key, b = blk(min), T = S.shots[k];
+    /* ls15-keep-v1 (PC 12-07: after F5 the 15-minute cells turned '–' while the totals stayed): the buckets of the match in play are kept in localStorage (one small key, written only when a shot is booked) */
+    if (!T) { try { var sv = JSON.parse(localStorage.getItem('yagobi.sbq15') || 'null'); if (sv && sv.k === k && sv.T && sv.T.h && sv.T.a && sv.T.h.length === 7 && sv.T.a.length === 7) T = S.shots[k] = sv.T; } catch (e) { T = null; } }
+    if (!T) T = S.shots[k] = { h: [0, 0, 0, 0, 0, 0, 0], a: [0, 0, 0, 0, 0, 0, 0], lh: null, la: null, from: b };
+    var ch = false;
     /* opened mid-match: blocks before the first sample are unknown ('–'), never a fake 0; the first total is not booked */
-    ['h', 'a'].forEach(function (s) { var v = st(m, s, 'TotalShots'), l = T['l' + s]; if (v == null) return; if (l != null && v > l) T[s][b] += v - l; T['l' + s] = v; });
+    ['h', 'a'].forEach(function (s) { var v = st(m, s, 'TotalShots'), l = T['l' + s]; if (v == null) return; if (l != null && v > l) T[s][b] += v - l; if (l !== v) ch = true; T['l' + s] = v; });
+    if (ch && k) { try { localStorage.setItem('yagobi.sbq15', JSON.stringify({ k: k, T: T })); } catch (e) { } }
     return T;
   }
   function blk(min) { return Math.max(0, Math.min(5, Math.floor(((min || 1) - 1) / 15))); }
@@ -119,7 +124,7 @@
     var ph = st(m, 'h', 'TotalPossession'), pa = st(m, 'a', 'TotalPossession'); if (ph != null && pa != null) it.push('점유율 <b>' + Math.round(ph) + '–' + Math.round(pa) + '</b>');
     var under = S.strip ? '<div class="sbs-ev ' + S.strip.own + (S.strip.k === 'goal' || S.strip.k === 'og' ? ' gl' : '') + '" style="--ec:' + (S.strip.own === 'h' ? 'var(--hc)' : 'var(--ac)') + '">' + evHtml(S.strip, m, w) + '</div>'
       : it.length ? '<div class="sbs-st">' + it.join('<i></i>') + '</div>' : '';
-    return '<div class="sbd-wrap" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' + bar + '<div class="sbs-under">' + under + '<div class="sbs-eng"></div></div></div>' + ((S.open || ht) ? '<div class="sbs-open">' + line(m, T, goals, min) + '</div>' : '');
+    return '<div class="sbd-wrap' + (S.open ? ' uo' : '') + '" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' + bar + '<div class="sbs-under">' + under + '<div class="sbs-eng"></div></div></div>' + ((S.open || ht) ? '<div class="sbs-open">' + line(m, T, goals, min) + '</div>' : '');
   }
   /* ── 큰 점수판 2 (sb-hero-v1, 12-07 jacob "스코어보드쪽 더 크게 키우고 더 업글", 디자인 2 '매치 데스크') ──
    * 한 장에: 시계 · 점수 128px · 엠블럼 · 순위+최근 5경기 · 경고/퇴장/교체 · 득점자 · 승무패 막대 · 0–90′ 타임라인 · 점유율/슈팅/xG + 이길 확률 변화.

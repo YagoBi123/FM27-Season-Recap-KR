@@ -2804,6 +2804,7 @@ html[data-theme="light"] .bf-k u { color: #854d0e; } html[data-theme="light"] .b
 /* Paper: a button to open it large; the large version */
 .card.paper { position: relative; } .pp-zoom { position: absolute; right: 16px; top: 14px; z-index: 2; padding: 5px 11px; border-radius: 999px; border: 1px solid #cfc4ab; background: rgba(255,255,255,.55); color: #3d362b; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
 .pp-zoom:hover { background: #fff; border-color: #b3261e; color: #b3261e; } .pp-ov .pp-zoom { display: none; }
+.card.paper .book .bk-tabs, .card.paper > .bk-tabs { padding-right: 112px; } /* pp-tabs-v1: tabs wrap before the 크게 보기 button */
 .pp-box-ov { width: min(1240px, 100%); } .pp-box-ov > .card.paper { zoom: 1.24; }
 @media (max-width: 1100px) { .pp-box-ov > .card.paper { zoom: 1.08; } } body.zoom-narrow .pp-box-ov > .card.paper { zoom: 1; }
 /* Manager level in the top bar */
@@ -2883,11 +2884,14 @@ body.reportmode .content main:has(#view-review.on) { padding: 14px 18px 19px; } 
 .rvx-rc.flow svg { display: block; width: 100%; height: 200px; flex: none; } .rvx-rc.pitch .rc-pitch { height: 560px; } .rvx-rc.tiles { margin-bottom: 10px; }
 .rvx-rc .rc-lt, .rvx-rc .port .rc-lt { flex: none; grid-auto-rows: 29px; } .rvx-rc .rc-tb .rc-tr { padding-top: 6px; padding-bottom: 6px; }
 .rvx-rc .rc-tr, .rvx-rc .rc-lr, .rvx-rc .rc-li, .rvx-rc .rc-grr { padding-left: 8px; padding-right: 8px; } .rvx-rc .rc-li { padding-top: 7px; padding-bottom: 7px; }
+.rvx-rc .rc-tros.none { flex: none; } .rvx-rc .rc-tros.none .rc-troc { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 16px; text-align: left; } .rvx-rc .rc-tros.none .rc-tro { width: 34px; height: 34px; flex: none; } .rvx-rc .rc-tros.none .rc-tro svg { width: 34px; height: 34px; } /* rv-tro0-v1: no trophies = one slim line in the review */
+.rvx-rc .rc-tb .rc-tr { grid-template-columns: 50px minmax(96px, 1fr) 32px 40px 32px 32px 56px minmax(0, 64px); gap: 6px; font-size: 15px; } /* rv-tb-v1: half-width column keeps names readable at 1280 */
 .rvx-rc .rc-card { padding: 16px 18px; } .rvx-rc .rc-n { padding: 13px 16px; } .rvx-rc .rc-cp { padding: 10px 13px; } .rvx-rc .rc-mt { padding: 8px 11px; } .rvx-rc .rc-awc { padding: 10px 13px; } .rvx-rc .rc-wx { padding: 5px 2px; } .rvx-rc .rc-troc { padding: 18px 13px; }
 .rvx-rc .rc-kick { padding: 4px 11px; } .rvx-rc .rc-sg { padding: 1px 8px; margin-left: 8px; } .rvx-rc .rc-rt { padding: 1px 0; } .rvx-rc .rc-pos { padding: 1px 0; }
 .rvx-rc .rc-cola h2 { margin: 5px 0 5px; } .rvx-rc .rc-cola p { margin: 0 0 10px; } .rvx-rc .rc-cola blockquote { margin: 3px 0 11px; padding: 5px 0 5px 14px; } .rvx-rc .rc-by { margin-bottom: 10px; } .rvx-rc .rc-cola .rc-kick { display: none; }
 .rvx-rc .rc-grt { margin-bottom: 8px; } .rvx-rc .rc-grt > b { padding: 2px 10px; } .rvx-rc .rc-grr { padding-top: 6px; padding-bottom: 6px; } .rvx-rc .rc-mtr { margin: 3px 0 2px; } .rvx-rc .rc-wdl { margin: 6px 0 5px; } .rvx-rc .rc-nxs { margin-top: 8px; }
 .rvx-rc.trophy h1 { margin: 10px 0 5px; font-size: 35px; } .rvx-rc.trophy .rc-tros { min-height: 208px; } .rvx-rc.trophy .rc-tpl { gap: 14px; }
+.rvx-rc.trophy .rc-tros.none { min-height: 0; } /* rv-tro0-v1 */
 .rvx-rc .rc-hero { margin-top: 0; } .rvx-rc .rc-three { gap: 10px; }
 html[data-theme="light"] .rvx-rc .rc-pl { color: #fff; }
 @media (max-width: 1500px) { .rvx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rvx-grid.g3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rvx-hl h1 { font-size: 36px; } .rvx-pos b { font-size: 80px; } }
@@ -7659,6 +7663,14 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .ovf-row { position: relative; }
 .ovf-al { position: absolute; top: 0; right: 0; width: 190px; z-index: 3; flex: none; }
 .ovf-al .fc-al { box-shadow: 0 0 0 2px #0b101a, 0 0 18px rgba(251, 191, 36, .25); }
+/* al-row-v1: in the overlay the alert is a slim bar above the chat lines */
+.ovf-alrow { flex-direction: column !important; gap: 4px !important; }
+.ovf-alrow > .ovf-al { position: static !important; width: auto !important; flex: none !important; display: block !important; }
+.ovf-alrow > .ovf-al .fc-al { position: static !important; display: flex !important; grid-template-columns: none; align-items: center; justify-items: start; text-align: left; gap: 8px; padding: 5px 10px !important; margin: 0 !important; width: auto; min-height: 0; max-height: 40px; overflow: hidden; border-radius: 8px; animation: none !important; }
+.ovf-alrow > .ovf-al .fc-al > i { font-size: 17px !important; flex: none; width: auto; height: auto; }
+.ovf-alrow > .ovf-al .fc-al > div { display: flex !important; align-items: baseline; gap: 7px; min-width: 0; white-space: nowrap; }
+.ovf-alrow > .ovf-al .fc-al b, .ovf-alrow > .ovf-al .fc-al em { display: inline !important; font-size: 14px !important; }
+.ovf-alrow > .ovf-al .fc-al span, .ovf-alrow > .ovf-al .fc-al small, .ovf-alrow > .ovf-al .fc-al > u { display: none !important; }
 
 /* possmark-v1 */
 .msr.poss2 { grid-template-columns: 30px minmax(0,1fr) 32px !important; }
@@ -8902,6 +8914,8 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .gmd-sb .mtc-sb{margin-bottom:0}
 .gmd-sb .mtc-sb.sbx{padding-top:24px;padding-bottom:6px}
 .gmd-sb .mtc-meta{margin:6px 2px 0;font-size:12.5px}
+.gmd-lastc{display:flex;align-items:center;gap:8px;margin:0 2px 6px;font-size:12.5px;color:var(--muted)}.gmd-lastc b{font-weight:800;color:var(--text);padding:1px 9px;border-radius:999px;background:var(--panel2,rgba(255,255,255,.06));border:1px solid var(--line)}
+.gmd-sb .gmd-lastc~.mtc-meta::before{display:none}
 .gmd-sb .mtc-meta::before{content:"지난 경기";font-weight:800;color:var(--text);margin-right:8px;padding:1px 8px;border-radius:999px;background:var(--panel2,rgba(255,255,255,.06));border:1px solid var(--line)}
 .gmd-just .gmd-sb .mtc-meta::before{content:"방금 끝난 경기"}
 .gmd .card{padding:12px 14px}
@@ -10670,6 +10684,10 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .tsl .tsl-form { display: flex; gap: 3px; margin-left: auto; flex: none; } .tsl .tsl-form i { font-style: normal; min-width: 25px; padding: 2px 3px; border-radius: 3px; text-align: center; font-size: 10.5px; font-weight: 800; color: #fff; cursor: help; font-variant-numeric: tabular-nums; }
 .tsl .tsl-form .rW { background: var(--win); } .tsl .tsl-form .rD { background: var(--draw); } .tsl .tsl-form .rL { background: var(--loss); }
 @media (max-width: 1280px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; } }
+/* lad-wrap-v1 (PC 6단계 24 홈: '나무 울타 리', '방구석 원정대' broke over 2-3 lines in a narrow column): when the ladder is narrow only the
+   current step keeps its name, on one line, whatever the window width */
+.tsl .tsl-lad { container-type: inline-size; }
+@container (max-width: 300px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; white-space: nowrap; max-width: none; } }
 html[data-theme="light"] .today .ts-c .ts-run.hot { color: #15803d; } html[data-theme="light"] .today .ts-c .ts-run.ok { color: #0369a1; background: rgba(3,105,161,.10); } html[data-theme="light"] .today .ts-c .ts-run.bad { color: #b91c1c; }
 /* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
 .mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
@@ -10823,6 +10841,24 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 .gs .l1 em{font-style:normal;color:#fbbf24;margin-left:8px}
 .gs .l2{font-size:14px;color:#cbd5e1;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gs .l2 b{color:#fff;font-weight:800}
 .gs .up{color:#4ade80;font-weight:800}.gs .dn{color:#f87171;font-weight:800}
+.gs.gs-live{width:440px;position:relative}.gs.gs-live.even .side{background:#94a3b8!important}.gs-live .tx{padding:6px 34px 7px 14px;flex:1}.gs-live .l1{font-size:15px;font-weight:700;color:#cbd5e1}.gs-live .l1 b{font-size:19px;font-weight:800;color:#fff;margin:0 2px 0 6px}.gs-live .l2{font-size:14px}.gs-live .pg{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px}.gs-live .pg i{display:block;width:5px;height:5px;border-radius:50%;background:#475569}.gs-live .pg i.on{background:#fff}
 .gs-mc{display:flex;justify-content:center;margin:0 0 8px}.gs-mc .gs{max-width:100%}.gs-mc .gs .min{font-size:17px;min-width:54px}.gs-mc .gs .l1{font-size:15px}.gs-mc .gs .l2{font-size:13px}
 /* ways-v1: the "3D 장면 때 야고비는" choice spans the lab grid, text left and the four buttons right */
 .st-opt.st-way{grid-column:1/-1}.st-opt.st-way .st-ol{max-width:none;flex:1}.st-opt.st-way .seg{flex:none}
+
+.rvx-lbs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; } .rvx-lb > b { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; } .rvx-lb .rvx-kv { padding: 5px 0; font-size: 14px; cursor: pointer; } .rvx-lb .rvx-kv span { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* rv-lb-v1 */
+/* light-ct-v1 (recap 1단계 UI 실측, pixel contrast <3 in light theme): darker accents on light backgrounds */
+[data-theme="light"] .rvx-rc .rc-li strong { color: #c2361d; }
+[data-theme="light"] .rvx-rc .rc-mtr b { color: #15803d; }
+[data-theme="light"] .rvx-dp em { color: #a16207; }
+[data-theme="light"] .rvx-rc .rc-aw small { color: #b42f17; }
+/* small-txt-v1 (recap 1단계 UI 실측): nothing under 11px in the season review */
+.rvx-rc .rc-wx small, .rvx-rc .rc-lr.hd > span { font-size: 11.5px; }
+#view-review .grow-rep b u, #view-review .grow-rep small { font-size: 11.5px; }
+/* chat-read-v1 (jacob 12-07 "읽기 어려워" · 12-08 '다섯 개 모두' ①): the overlay chat reads as text first. Nick colours are softened, one badge at most, the words are white */
+.ov-fan .fc-n { color: color-mix(in srgb, var(--nc, #9fb0c8) 42%, #b9c6da) !important; font-weight: 600; text-shadow: none !important; margin-right: 5px; }
+.ov-fan .fc-n.st-bj { color: #ff9ca0 !important; font-weight: 800; } .ov-fan .fc-n.st-mgr { color: #6fe0ae !important; font-weight: 800; } .ov-fan .fc-n.st-me { color: #ffd479 !important; font-weight: 800; }
+.ov-fan .fc-bd.sb, .ov-fan .fc-lv { display: none !important; }
+.ov-fan .fc-tier ~ .fc-tier { display: none !important; }
+.ov-fan .fc-m .fc-t { color: #fff; }
+.ov-fan .fc-m.muted .fc-t { color: #c9d1dd; }

@@ -116,6 +116,10 @@
 
   // ── drawing ──
   var CSS = '.chr{padding:13px 15px 12px}.chr h3{margin:0 0 8px}'
+    + '.gr{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:var(--soft)}.gr summary{cursor:pointer;font-weight:800;font-size:13px}.gr summary small{font-weight:600;color:var(--muted);margin-left:6px}.gr[open] summary{margin-bottom:6px}'
+    + '.gr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:2px 18px}.gr-r{display:grid;grid-template-columns:84px 170px 1fr;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}'
+    + '.gr-l{color:var(--muted);font-weight:700}.gr-sp{width:170px;height:34px}.gr-sp path{fill:none;stroke:var(--acc);stroke-width:2}.gr-sp circle{fill:var(--acc)}.gr-dv{stroke:var(--faint);stroke-dasharray:2 3}'
+    + '.gr-v{font-variant-numeric:tabular-nums;min-width:0}.gr-v small{color:var(--faint)}.gr-v b.up{color:var(--good,#4cc38a)}.gr-v b.dn{color:var(--bad,#ff6b6b)}.gr-n{margin:6px 0 0;font-size:11.5px;color:var(--faint)}'
     + '.chr-band{display:flex;height:30px;border-radius:7px;overflow:hidden;background:var(--soft)}'
     + '.chr-band>div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;border-right:2px solid var(--panel);min-width:0}'
     + '.chr-band>div:last-child{border-right:0}.chr-band .gap{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)}'
@@ -201,6 +205,47 @@
   }
 
   var CACHE = { k: '', h: '' }, MORE = false;
+  // ── grow-v1 (⑦ 구단 성장 곡선): the club we are at, season by season. League place and points from the game's own season
+  //    lines; crowd · wages · budget · board · fans from the once-a-day snapshot (app.js growTick, careerKey 'cgrow').
+  //    Shown only with two seasons or more; folded, so the chapters stay first.
+  var MOOD = [[/매우 불만|격분|분노/, 1], [/불만/, 2], [/보통|그럭저럭|무난/, 3], [/매우 만족/, 5], [/열광|환상|최고/, 6], [/만족|기대 이상|좋/, 4]];
+  function moodOf(t) { t = String(t || ''); if (!t) return null; for (var i = 0; i < MOOD.length; i++) if (MOOD[i][0].test(t)) return MOOD[i][1]; return null; }
+  function money(v) { try { return Y.moneyShown ? Y.moneyShown(v) : String(Math.round(v)); } catch (e) { return String(Math.round(v)); } }
+  function spark(V, inv, lo, hi) {
+    var W = 220, H = 38, P = V.filter(function (v) { return v.v != null; }); if (P.length < 2) return '';
+    var mn = lo != null ? lo : Math.min.apply(null, P.map(function (v) { return v.v; })), mx = hi != null ? hi : Math.max.apply(null, P.map(function (v) { return v.v; })); if (mx === mn) { mx += 1; mn -= 1; }
+    var X = function (i) { return 6 + i * (W - 12) / Math.max(1, V.length - 1); }, Yy = function (v) { var t = (v - mn) / (mx - mn); return 5 + (inv ? t : 1 - t) * (H - 10); };
+    var path = '', ticks = '';
+    V.forEach(function (v, i) { if (v.v == null) return; path += (path ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Yy(v.v).toFixed(1); if (v.mk) ticks += '<line x1="' + X(i).toFixed(1) + '" y1="2" x2="' + X(i).toFixed(1) + '" y2="' + (H - 2) + '" class="gr-dv"><title>' + esc(v.mk) + '</title></line>'; });
+    var dots = V.map(function (v, i) { return v.v == null ? '' : '<circle cx="' + X(i).toFixed(1) + '" cy="' + Yy(v.v).toFixed(1) + '" r="' + (i === V.length - 1 ? 3.6 : 2.4) + '"><title>' + esc(v.s + ' · ' + v.t) + '</title></circle>'; }).join('');
+    return '<svg class="gr-sp" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + ticks + '<path d="' + path + '"/>' + dots + '</svg>';
+  }
+  function grow(d) {
+    var me = cn(d.club), G = load(ckey(d, 'cgrow'), {}) || {}, by = {};
+    (d.seasonLines || []).forEach(function (x) { if (x && cn(x.club) === me && x.season) by[x.season] = { s: x.season, div: x.division, pos: +x.pos || null, teams: +x.teams || null, pts: +x.points || null }; });
+    Object.keys(G).forEach(function (k) { var i = k.lastIndexOf('|'), c = k.slice(0, i), se = k.slice(i + 1), g = G[k]; if (cn(c) !== me || !g) return; var o = by[se] || (by[se] = { s: se, div: g.div }); o.crowd = g.crowd; o.wage = g.wage; o.tb = g.tb; o.board = g.board; o.fans = g.fans; if (!o.div) o.div = g.div; });
+    var L = Object.keys(by).sort(function (a, b) { return sk(a) - sk(b); }).map(function (k) { return by[k]; });
+    if (L.length < 2) return '';
+    var prevDiv = null; L.forEach(function (x) { x.mk = prevDiv && x.div && x.div !== prevDiv ? prevDiv + ' → ' + x.div : ''; if (x.div) prevDiv = x.div; });
+    var row = function (lab, key, fmt, inv, lo, hi) {
+      var V = L.map(function (x) { var v = typeof key === 'function' ? key(x) : x[key]; return { s: x.s, v: v == null || isNaN(v) ? null : v, t: v == null || isNaN(v) ? '' : fmt(v, x), mk: x.mk }; });
+      var P = V.filter(function (v) { return v.v != null; }); if (P.length < 2) return '';
+      var a = P[0], b = P[P.length - 1], up = inv ? b.v < a.v : b.v > a.v, same = a.v === b.v || key === 'wage';   // more wages is neither good nor bad
+      return '<div class="gr-r"><span class="gr-l">' + lab + '</span>' + spark(V, inv, lo, hi) + '<span class="gr-v"><small>' + esc(a.s) + ' ' + esc(a.t) + '</small> → <b class="' + (same ? '' : up ? 'up' : 'dn') + '">' + esc(b.t) + '</b></span></div>';
+    };
+    var moodT = function (v) { return ['', '매우 불만', '불만', '보통', '만족', '매우 만족', '열광'][v] || ''; };
+    var rows = [row('리그 순위', 'pos', function (v, x) { return v + '위' + (x.div ? ' · ' + x.div : ''); }, true),
+      row('승점', 'pts', function (v) { return v + '점'; }),
+      row('평균 관중', 'crowd', function (v) { return Math.round(v).toLocaleString('ko-KR') + '명'; }),
+      row('주급 총액', 'wage', function (v) { return money(v); }),
+      row('시즌 이적 예산', 'tb', function (v) { return money(v); }),
+      row('이사회', function (x) { return moodOf(x.board); }, moodT, false, 1, 6),
+      row('팬', function (x) { return moodOf(x.fans); }, moodT, false, 1, 6)].join('');
+    if (!rows) return '';
+    var dv = L.filter(function (x) { return x.mk; }).map(function (x) { return x.s + ' ' + x.mk; });
+    return '<details class="gr"><summary>📈 ' + esc(d.club) + ' 성장 곡선 <small>' + esc(L[0].s) + ' → ' + esc(L[L.length - 1].s) + ' · ' + L.length + '시즌' + (dv.length ? ' · 리그 이동 ' + dv.length + '번' : '') + '</small></summary>'
+      + '<div class="gr-g">' + rows + '</div><p class="gr-n">세로 점선 = 리그가 바뀐 시즌 · 관중·주급·예산·분위기는 야고비가 켜져 있던 날부터 쌓여요</p></details>';
+  }
   function top(d) {
     if (!d || !d.club) return '';
     css();
@@ -213,7 +258,7 @@
     var h = '<div class="card chr"><h3>📜 감독의 장(章)<small>클럽마다 한 장 · 시즌 막대는 머문 기간만큼</small></h3>' + band(d, ch, col)
       + '<div class="chr-cs">' + show.map(function (c, i) { return card(d, c, i + off, col); }).join('') + '</div>'
       + (ch.length > 3 ? '<button type="button" class="ghost sc-moreb chr-more" data-chrmore>' + (MORE ? '최근 3장만 ▴' : '이전 장 ' + off + '개 더보기 ▾') + '</button>' : '')
-      + say(d, ch) + '</div>';
+      + say(d, ch) + (function () { try { return grow(d); } catch (e) { return ''; } })() + '</div>';
     CACHE = { k: k, h: h };
     return h;
   }

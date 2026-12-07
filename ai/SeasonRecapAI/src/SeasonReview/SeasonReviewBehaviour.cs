@@ -62,7 +62,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture }
+        private enum Job { None, VizFm, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -299,6 +299,8 @@ namespace SeasonReview
                 }
                 // v5.20 AI 영입 추천: one deeper read of FM's search result, only when the page asked and no match is on.
                 if (LiveServer.Running && !LiveMatch.LiveNow && ScoutDeep.Wanted > 0 && TryScoutDeep()) return;
+                // viz-fm-v1: FM's post-match analysis of our last match (평균 위치 · 패스 연결), once per played match, never in a match.
+                if (LiveServer.Running && !LiveMatch.LiveNow && LiveHub.ClientActive && VizFm.Due && TryVizFm()) return;
                 // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextLiveCheck && LiveHub.ClientActive)
                 {
@@ -1207,6 +1209,21 @@ namespace SeasonReview
         }
 
         private DateTime _deepStart;
+        private bool TryVizFm()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || BusyInGame(bindings) || GameBusy()) return false;
+                if (!_reader.Start(bindings, _owner, VizFm.Build(), raw => { _job = Job.None; _bindings = null; VizFm.Take(raw, msg => Plugin.L.LogInfo(msg)); })) return false;
+                VizFm.Started();
+                _bindings = bindings;
+                _job = Job.VizFm;
+                return true;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi viz read failed to start: " + e.Message); return false; }
+        }
+
         private bool TryScoutDeep()
         {
             try

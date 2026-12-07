@@ -36,6 +36,7 @@ namespace SeasonReview
         private string _hotkeyParsedFrom;
         private bool _disabled, _open, _escWasDown;
         private bool _openWhenIdle;
+        private bool _openedByUser; // reopen-user-v1: the open panel was asked for with the hotkey (not the season-end popup)
         private int _generation;
 
         // Our own objects; all of them are removed on close.
@@ -122,6 +123,8 @@ namespace SeasonReview
                     {
                         _controller.CancelPanelRead();
                         _openWhenIdle = false;
+                        _openedByUser = false;
+                        Plugin.L.LogInfo("Panel: opened by itself for the season-end review.");
                         _generation++;
                         if (!_open) CreateHost();
                         _open = true;
@@ -132,9 +135,14 @@ namespace SeasonReview
                     if (shown) _controller.ConfirmCompletedPanel(completed);
                     return;
                 }
+                // mid-note-v1 (jacob 12-07 'Ctrl+S 누르면 패널이 뜸'; Fable v2): only the season-end review opens by itself. The mid-season
+                // review is a small notice (Ctrl+F6 opens it), so nothing big appears right after a save or any other busy moment.
                 if (!_open && !_openWhenIdle && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())
                 {
-                    Guarded("mid-season", Open);
+                    var strings = Plugin.LoadStrings();
+                    Plugin.L.LogInfo("Panel: mid-season review ready, shown as a notice (not opened).");
+                    ShowToast(new AchievementToast(strings.Get("mid.toast.title"), null,
+                        strings.Format("mid.toast.hint", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), new List<ToastBadge>()));
                     return;
                 }
                 if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
@@ -149,28 +157,29 @@ namespace SeasonReview
                     {
                         Plugin.L.LogInfo("Panel: still loading and the game got busy (match?): closed, it opens again when the game is idle.");
                         Guarded("busy", () => Close());
-                        _openWhenIdle = true;
+                        _openWhenIdle = _openedByUser; // reopen-user-v1: only a panel the player opened comes back by itself
                         return;
                     }
                 }
                 if (_hotkey.PressedThisFrame())
                 {
-                    if (_open) Guarded("close", () => Close());
+                    if (_open) { _openedByUser = false; Guarded("close", () => Close()); }
                     else if (_openWhenIdle) _openWhenIdle = false;
-                    else if (_controller.GameBusy()) _openWhenIdle = true;
-                    else Guarded("open", Open);
+                    else if (_controller.GameBusy()) { _openWhenIdle = true; _openedByUser = true; Plugin.L.LogInfo("Panel: hotkey while the game is busy, opens when idle."); }
+                    else { _openedByUser = true; Plugin.L.LogInfo("Panel: opened by the hotkey."); Guarded("open", Open); }
                     return;
                 }
                 if (_openWhenIdle && GameHasFocus() && !_controller.GameBusy())
                 {
                     _openWhenIdle = false;
+                    Plugin.L.LogInfo("Panel: opened when the game got idle (asked with the hotkey).");
                     Guarded("open", Open);
                     return;
                 }
                 if (!_open) return; // Esc is not read at all while the panel is closed
 
                 var escDown = IsDown(VkEscape) && GameHasFocus();
-                if (escDown && !_escWasDown) Guarded("close", () => Close());
+                if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
                 _escWasDown = escDown;
                 if (_open) ArrowKeys();
             }
