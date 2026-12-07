@@ -16563,8 +16563,8 @@
   // tactic on (FM's shape = the lab's), a deeper-block tip says what is already at the bottom and gives the next thing instead
   function tacLow(d) { try { var s = loadJson(careerKey(d, 'tactic'), null), t = s && s.cur; if (!t || !t.ti) return null; var o = t.ti.oop || [], v = function (re) { return o.filter(function (x) { return re.test(x[0]); }).map(function (x) { return String(x[1]); }).join(' '); };
     var sh = function (f) { var m = String(f || '').match(/\d(?:\s*-\s*\d){2,4}/); return m ? m[0].replace(/\s/g, '') : ''; }, fs = sh(d && d.formation), ls = sh(t.form); if (fs && ls && fs !== ls && loadJson(careerKey(d, 'htcon'), '') !== [t.form || '', t.st || '', t.name || ''].join('|')) return null;   // htc-on-v1
-    return { press: /낮은 블록/.test(v(/수비 형태|압박 (시작|기준)선/)), line: /훨씬 낮게|가장 낮게|매우 낮게|더욱 낮게/.test(v(/수비 라인/)) }; } catch (e) { return null; } }
-  function htDeep(d) { var L = tacLow(d || state.data); if (!L || !L.press) return ''; return L.line ? '수비 라인과 압박 기준선은 지금 전술에서 이미 가장 낮아요. 대신 수비 폭을 좁히고 크로스를 막게 하거나(공 미소유 시), 지친 미드필더를 바꿔 박스 앞을 지켜요.' : '압박 기준선은 이미 가장 낮은 낮은 블록이에요. 수비 라인만 한 칸 내려 박스 앞 공간을 먼저 막아요.'; }
+    return { press: /낮은 블록/.test(v(/수비 형태|압박 (시작|기준)선/)), line: /낮/.test(v(/수비 라인/)) /* ht-floor-v3: '낮게' already counts as low */ }; } catch (e) { return null; } }
+  function htDeep(d) { var L = tacLow(d || state.data); if (L && L.line && !L.press) return '수비 라인은 지금 전술에서 이미 낮아요. 더 내리지 말고 압박 기준선만 한 칸 낮춰서 박스 앞 공간을 먼저 막아요.'; if (!L || !L.press) return ''; return L.line ? '수비 라인과 압박 기준선은 지금 전술에서 이미 낮아요. 대신 수비 폭을 좁히고 크로스를 막게 하거나(공 미소유 시), 지친 미드필더를 바꿔 박스 앞을 지켜요.' : '압박 기준선은 이미 가장 낮은 낮은 블록이에요. 수비 라인만 한 칸 내려 박스 앞 공간을 먼저 막아요.'; }
   // late-gear-v1 (jacob 12-07 '막판 운영표'): one table, score × minute → gear of the lab tactic (instructions only, same shape).
   // 블랙번 27/28: '극단적 공격형' at 62' when two down made it worse (사우샘프턴 1-3 → 1-5) → two down = 🧊 버티기, the extreme step
   // only from 85' one goal down. Used by the live tips (one line when the cell changes), the HT sheet and the lab card.
