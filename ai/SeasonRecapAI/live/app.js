@@ -3089,7 +3089,9 @@
     if (!j) return '지금 상태를 확인하는 중…';
     var nm = function (k) { for (var i = 0; i < YS_PRE.length; i++) if (YS_PRE[i][0] === k) return YS_PRE[i][1].replace(' ★', ''); return k; };
     if (j.cur === 'nogame') return '⚠ FM27 폴더를 못 찾았어요. 야고비 설치 도구를 한 번 다시 실행해 주세요.';
-    if (j.cur === 'other') return '⚠ 지금 FM 파일이 야고비가 아는 버전이 아니에요 (FM 업데이트 또는 다른 평점 모드). 안전을 위해 건드리지 않아요. 새 FM 버전용은 업데이트로 나와요.';
+    if (j.cur === 'other' && j.oth === 'aisel') return '✅ 지금 게임: 야고비 AI 선발 (개인용) + Yagobi Stat ' + (j.rate === 'generous15' ? '1.5' : '1.4') + ' · 후함. 이 PC만을 위한 파일이라 여기서는 바꾸지 않아요.';
+    if (j.cur === 'other' && j.oth === 'fmupdate') return 'ℹ FM이 업데이트됐어요. 새 FM 버전용 Yagobi Stat은 야고비 업데이트로 나와요. 그때까지는 FM 원본 평점이에요.';
+    if (j.cur === 'other') return 'ℹ 게임에 다른 평점 모드(예: Realistic Football)가 깔려 있어요. 같은 FM 파일을 바꾸는 모드라 Yagobi Stat과 같이 쓸 수 없어요. 야고비는 그 파일을 건드리지 않아요. Yagobi Stat을 쓰려면 그 모드를 지우고(Steam → FM27 → 속성 → 설치된 파일 → 무결성 확인) 여기서 다시 고르세요.';
     if (j.cur === 'none') return '⚠ FM 평점 파일을 못 찾았어요. Steam → FM27 → 속성 → 설치된 파일 → "무결성 확인"을 해 주세요.';
     if (j.pending) {
       var why = { fm: '⏳ FM이 켜져 있어요. FM을 완전히 끄면 바로 바뀌어요 (다음 경기부터 적용).', nostock: '⚠ 원본 백업이 없어 멈췄어요. Steam "무결성 확인"으로 원본을 받은 뒤 다시 골라 주세요.', access: '⚠ 권한이 없어 못 바꿨어요. 야고비를 마우스 오른쪽 → 관리자 권한으로 한 번 실행해 주세요.', busy: '⏳ 파일을 쓰는 중이라 잠시 뒤 다시 해요.', patch: '⚠ 만든 파일을 확인하다 멈췄어요. 원본은 그대로예요.', write: '⚠ 쓰기를 확인하다 멈췄어요. 원본은 그대로예요.', backup: '⚠ 원본 백업을 못 만들어 멈췄어요.' }[j.err];
@@ -3111,8 +3113,8 @@
       + '• 골 약 +1.1 · 도움 약 +0.65: 가장 큰 점수<br>'
       + '• 차단 · 태클 · 패스 · 공중볼 · 선방 · 키패스는 "FM 안에서 얼마나 드문가"로: 같은 라인 선수 중간값보다 많을수록 오르고, 상위 10% 수준이면 한 항목에 +0.2~0.3<br>'
       + '• 포지션 보정: 조용한 경기의 기준선을 맞춰 GK · 수비 · 미드 · 공격 평균이 비슷해요<br>'
-      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고</p>'
-      + '<p><b>예시 (후함)</b> · 1골 7.3 · 2골 8.5 · 해트트릭만 9.7 · 해트트릭 + 키패스 10 · 골 · 도움 없이 차단 9개 7.5 · 무실점 선방 6개 GK 7.8 · 0-3 패배 실점 실수 CB 5.0<br>'
+      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고 · 수비수는 실점 · 공중볼 경합 패배 · 태클 실패도 더 깎여요 (1.5)</p>'
+      + '<p><b>예시 (후함)</b> · 1골 7.3 · 2골 8.5 · 해트트릭만 9.7 · 해트트릭 + 키패스 10 · 골 · 도움 없이 차단 9개 7.6 · 무실점 선방 6개 GK 7.9 · 0-3 패배 실점 실수 CB 4.9<br>'
       + '경기 리포트의 🧮 평점 해설에서 선수마다 점수가 어떻게 나왔는지 쪼개서 볼 수 있어요.</p></details>'
       + '<p class="st-note">⚠ 온라인 멀티 커리어에서는 FM 원본으로 두세요 · 다른 평점 · 엔진 모드(예: Realistic Football)와 같이 못 써요 · FM 업데이트 날엔 Steam이 원본으로 되돌려 자동으로 꺼져요 · 세이브 파일은 건드리지 않아요</p>';
   }
@@ -3120,8 +3122,9 @@
   window.yYStat = function (j) {
     YS_HOST = j || null;
     window.YG_YSTAT_CUR = j && j.cur || '';   // 🧮 평점 해설: 'other' = another rating mod is in the game
+    window.YG_YSTAT_OTH = j && j.oth || '';   // why 'other': aisel (our personal build) / rf · mod (another mod) / fmupdate
     try {
-      var tab = { salty: 'salty14', base: 'base14', generous: 'generous14' }[j && j.cur];
+      var tab = { salty: 'salty15', base: 'base15', generous: 'generous15' }[j && j.cur] || (j && j.cur === 'other' && j.oth === 'aisel' && j.rate) || '';
       if (tab && (!window.YG_YSTAT || window.YG_YSTAT.preset !== tab)) { window.YG_YSTAT = { preset: tab, version: j.ver, by: 'yagobi' }; ysModeApply(); }
       else if (j && j.cur === 'stock' && window.YG_YSTAT && window.YG_YSTAT.preset !== 'stock') { window.YG_YSTAT = { preset: 'stock', version: j.ver, by: 'yagobi' }; ysModeApply(); }
       var st = document.querySelector('.ns-ysst'); if (st) st.textContent = ysStatusText(YS_HOST);
