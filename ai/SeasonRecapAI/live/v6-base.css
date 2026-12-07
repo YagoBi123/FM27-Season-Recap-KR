@@ -238,6 +238,10 @@ body.v6 #view-squad .pitch-side .card.in-c>.in-kpis{margin:0 0 8px;grid-template
 body.v6 #view-squad .pitch-side .in-c .in-rows{grid-template-columns:minmax(0,1fr)}
 body.v6 #view-squad .pitch-side .in-c .in-rows .in-inj{border-top:1px solid var(--line);padding-top:6px}
 body.v6 #view-squad .pitch-side>.card{min-width:0}
+/* side-lr-v1 (6 thread screens 1280 @150%: dup-v1 moved the 계약 고민 · 불만 card into the narrow side column; its 3-column rows ran 9 px past the page and cut the advice): in the side column a row is name + number, the advice wraps under it */
+body.v6 #view-squad .pitch-side .lr-r{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
+body.v6 #view-squad .pitch-side .lr-r>span:last-child{grid-column:1/-1;white-space:normal;overflow:visible;text-overflow:clip}
+body.v6 #view-squad .pitch-side .lr-who>b,body.v6 #view-squad .pitch-side .lr-who>small{min-width:0}
 body.v6 .wr-go6{margin:0 0 12px;color:var(--ink);font-weight:600}body.v6 .wr-go6::after{content:"";}
 /* lab-v6 (점검 X1): Data Lab cards in the room = navy desk cards; the 📷 share image (.lcard.big) keeps its poster colours */
 body.v6 .lcard:not(.big){background:#131a26!important;border:1px solid #232e40;border-radius:12px;color:#e8edf5}
