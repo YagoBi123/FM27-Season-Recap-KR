@@ -16,9 +16,12 @@
   function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.hist = s.hist || []; return s; }
   function save(d, s) { Y.saveJson(key(d), s); }
   function st(d) { return d.status || {}; }
-  function games(d) { var z = +st(d).size || 20; return Math.max(10, (z - 1) * 2); }
+  // pl-games-v1 (던디 유나이티드 3/12: '리그 29 / 22경기'): a 12-team league is not always 22 games (Scotland plays 33 + 5), so FM's
+  // games played + games left wins over the table-size guess
+  function games(d) { var t = st(d), z = +t.size || 20, g = Math.max(10, (z - 1) * 2); return t.remaining != null && (+t.played || 0) + (+t.remaining || 0) > 0 ? Math.max((+t.played || 0) + (+t.remaining || 0), +t.played || 0) : g; }
   function played(d) { return +st(d).played || 0; }
-  function lastLine(d) { var L = (d.seasonLines || []).filter(function (x) { return x && !x.current && x.played; }); return L[L.length - 1] || null; }
+  // pl-base-club-v1 (던디 유나이티드 3/12: '지난 시즌 2026/27 · 18위' was 블랙번's): the base is this club's own last season, none at a new club
+  function lastLine(d) { var L = (d.seasonLines || []).filter(function (x) { return x && !x.current && x.played && (!x.club || !d.club || x.club === d.club); }); return L[L.length - 1] || null; }
   function rec(d) { return d.records || {}; }
   function yDeb(d) { var y = (d.youth || {}).debuts; return Array.isArray(y) ? y.length : +y || 0; }
   function avgAge(d) { var L = (d.squad || []).filter(function (p) { return p && p.age; }); return L.length ? L.reduce(function (a, p) { return a + p.age; }, 0) / L.length : 0; }
@@ -166,7 +169,7 @@
   function basis(d) {
     var l = lastLine(d), z = +st(d).size || 20, cells = [];
     if (l) cells.push(['지난 시즌', esc(l.season || '') + ' · ' + l.pos + '위'], ['경기당 득점', (l.gf / l.played).toFixed(2)], ['경기당 실점', (l.ga / l.played).toFixed(2)]);
-    else cells.push(['지난 시즌', '기록 없음'], ['경기당 득점', '1.35 (기본)'], ['경기당 실점', '1.35 (기본)']);
+    else cells.push(['지난 시즌', d.clubJoined ? '이 클럽 기록 없음' : '기록 없음'], ['경기당 득점', '1.35 (기본)'], ['경기당 실점', '1.35 (기본)']);
     cells.push(['리그 경기', games(d) + '경기'], ['1군 평균 나이', avgAge(d).toFixed(1) + '세'], ['순이적', (d.market && d.market.net) || '–']);
     return '<div class="card pl-card"><h3>📐 목표 숫자의 기준<small>지난 시즌 기록 → 이번 시즌 경기 수</small></h3><div class="pl-bs">' + cells.map(function (c) { return '<div><small>' + c[0] + '</small><b>' + c[1] + '</b></div>'; }).join('') + '</div></div>';
   }
@@ -177,7 +180,9 @@
   function paint() {
     var v = document.getElementById('view-pledge'), d = S.d, s = S.s; if (!v || !d || !s) return;
     var c = s.cur || { list: [] }, h;
-    if (c.locked) {
+    if (c.locked && c.none && !c.list.length) {   // pl-none-v1: joined mid-season → no pledge here this season, said plainly
+      h = '<div class="pl-cols"><div class="card pl-card"><h3>📜 이번 시즌 공약<small>' + esc(c.season || d.season || '') + '</small></h3><p class="pl-empty">' + esc(Y.cleanName ? Y.cleanName(d.club) : d.club) + '에는 시즌 중간에 와서 이번 시즌 공약이 없어요.<small>다음 시즌 프리시즌에 이 클럽에서 새로 고를 수 있어요.</small></p></div><div class="pl-side">' + hist(d, s) + basis(d) + rules() + '</div></div>';
+    } else if (c.locked) {
       var all = c.list.map(function (p) { return prog(d, p) || {}; }), ok = all.filter(function (g) { return g.state === 'ok' || g.state === 'on'; }).length;
       h = '<div class="pl-cols"><div class="pl-side"><div class="card pl-card"><h3>📜 이번 시즌 공약<small>' + esc(c.season || '') + ' · ' + esc(String(c.at || '').replace(/-/g, '.')) + ' 발표 · 리그 ' + played(d) + ' / ' + games(d) + '경기</small><span class="pl-sum">순항 · 달성 <b>' + ok + ' / ' + c.list.length + '</b></span></h3>'
         + c.list.map(function (p) { return card(d, p, true); }).join('') + '<p class="pl-foot">시즌 결산 때 판정해요. 무모함 공약을 2개 이상 지키고 전부 지키면 S등급.</p></div>' + preview(d, c, all) + '</div><div class="pl-side">' + hist(d, s) + basis(d) + rules() + '</div></div>';
