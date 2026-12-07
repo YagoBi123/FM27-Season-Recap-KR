@@ -165,7 +165,20 @@ body.v6 .mtc-sb .bx-em::before{content:'–';font-size:28px;font-weight:800;colo
 body.hts-on #sbSlim .sbh-tl,body.hts-on #sbSlim .sbh-st,body.hts-on #sbSlim .sbh-un,body.hts-on #sbSlim .sbh-fl,body.hts-on #sbSlim .sbh-co,body.hts-on #sbSlim .sbh-ts,body.hts-on #sbSlim .sbh-sl,body.hts-on #sbSlim .sbh-wp,body.hts-on #sbSlim .sbh-ev{display:none!important}
 body.hts-on #sbSlim .sbh{padding-top:6px!important;padding-bottom:4px!important}body.hts-on #sbSlim .sbh-meta{min-height:0!important}
 body.hts-on #sbSlim .sbh-main{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:18px!important;min-height:0!important;padding:0!important}
-body.hts-on #sbSlim .sbh-cr{width:40px!important;height:40px!important}body.hts-on #sbSlim .sbh-ctr{gap:0!important}body.hts-on #sbSlim .sbh-clk{display:none!important}body.hts-on #sbSlim .sbh-sc,body.hts-on #sbSlim .sbh-sc *{line-height:1!important;height:auto!important;min-height:0!important}
+body.hts-on #sbSlim .sbh-cr,body.hts-on #sbSlim .sbh-cr img{width:40px!important;height:40px!important}body.hts-on #sbSlim .sbh-cr .ini{width:38px!important;height:38px!important;font-size:16px!important}body.hts-on #sbSlim .sbh-ctr{gap:0!important}body.hts-on #sbSlim .sbh-clk{display:none!important}body.hts-on #sbSlim .sbh-sc,body.hts-on #sbSlim .sbh-sc *{line-height:1!important;height:auto!important;min-height:0!important}
 body.hts-on #sbSlim .sbh-nm{font-size:20px!important}
 body.hts-on #sbSlim .sbh-sc{font-size:40px!important;line-height:1!important}body.hts-on #sbSlim .sbh-sc u{border:0!important;padding:0!important}
 body.hts-on #sbSlim .sbh-meta{margin-bottom:2px!important}
+/* mc-arch-v1: 일정·리포트 — number boxes folded into the list header; highlight matches as one quiet row */
+body.v6 .mtc-tl6{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+body.v6 .mtc-tl6 .mtc-tile{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#1a2331;color:inherit;text-align:left;cursor:pointer;font-size:13px}
+body.v6 .mtc-tl6 .mtc-tile span{font-size:12px;color:var(--muted)}
+body.v6 .mtc-tl6 .mtc-tile small{font-size:12px;color:var(--muted)}
+body.v6.light .mtc-tl6 .mtc-tile{background:#f2f4f8}
+body.v6 #view-matches .gx-ft .sbh-wrap{margin:0 0 6px}
+body.v6 #view-matches .gx-ft .sbh-tl,body.v6 #view-matches .gx-ft .sbh-un{display:none!important}
+body.v6 #view-matches .gx-ft .sbh-main{min-height:0!important;padding:4px 0!important}
+body.v6 #view-matches .gx-ft .sbh-cr,body.v6 #view-matches .gx-ft .sbh-cr img{width:56px!important;height:56px!important}body.v6 #view-matches .gx-ft .sbh-cr .ini{width:52px!important;height:52px!important;font-size:22px!important}
+body.v6 #view-matches .gx-ft .sbh-nm{font-size:26px!important}
+body.v6 #view-matches .gx-ft .sbh-sc{font-size:64px!important;line-height:1!important}
+body.v6 #view-matches .mtc-cols h3 small{white-space:normal;overflow:visible;text-overflow:clip}

@@ -186,7 +186,7 @@
     var cd = function (s) { var c = cards(m, s); return '경고 <b>' + c.y + '</b> · 퇴장 <b>' + c.r + '</b> · 교체 <b>' + subsN(s) + '</b>명'; };
     var scl = function (s) { var by = {}, order = []; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = last(g.p) || '?'; if (!by[n]) { by[n] = []; order.push(n); } by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
       return order.map(function (n) { return '<div>⚽ <b>' + esc(n) + '</b> ' + by[n].join(' ') + '</div>'; }).join(''); };
-    var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (id != null ? '<img src="/img/club/' + encodeURIComponent(id) + '" alt="" onerror="this.remove()">' : '') + '</span>'; };
+    var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
     var team = function (s) {
       var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos ? t.pos + '위 ' : '') + fm(t.form);
       var txt = '<div><div class="sbh-nm" title="' + esc(nm) + '">' + esc(nm) + '</div>' + (info ? '<div class="sbh-ts">' + info + '</div>' : '') + '<div class="sbh-ts">' + cd(s) + '</div><div class="sbh-sl">' + scl(s) + '</div></div>';
