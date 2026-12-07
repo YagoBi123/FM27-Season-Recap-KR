@@ -3392,7 +3392,7 @@
   function toastOn(view) {
     if (view === false) return true;
     if (!popOn('toast')) return false;
-    if ((v6On() || window.__v6no2d) && /^(cards|deck|yach|ach|fans|club|story|diary|trophy)$/.test(String(view || '').split('@')[0])) return false;   // z6-v1: under 6 클럽하우스 notices wait in 🔔 알림 only — no corner card over the page
+    if ((v6On() || window.__v6no2d) && /^(cards|deck|yach|ach|fans|diary|trophy)$/.test(String(view || '').split('@')[0])) return false;   // z6-v1: under 6 클럽하우스 notices wait in 🔔 알림 only — no corner card over the page
     var m = { market: 't-market', cards: 't-cards', club: 't-club', fans: 't-fans' }[view];
     return m ? popOn(m) : true;
   }
