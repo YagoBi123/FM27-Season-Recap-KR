@@ -1,0 +1,69 @@
+// 오버레이 3개 다듬기 (ov3-v1, jacob 12-07): 퇴장 띠 · 한 번에 하나 · 비서 할 일 꼬리표 · 상대 변화 · 숫자 줄 기본 끔 · 2560 단계.
+// usage: node ov3_test.js <live dir> [port]
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
+const LIVE = process.argv[2], PORT = +(process.argv[3] || 27268);
+const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'ov3-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
+const U = 'http://127.0.0.1:' + PORT;
+(async () => {
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', date: '2027-10-20' }));
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+  const b = await chromium.launch(); const errs = [];
+  const open = async (w, url) => { const ctx = await b.newContext({ viewport: { width: 900, height: 300 }, screen: { width: w, height: Math.round(w * 9 / 16) } }); const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e))); await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); }); await pg.goto(U + url); await sleep(3000); return pg; };
+  const pg = await open(1920, '/?overlay=1&note=1');
+  const R = await pg.evaluate(() => {
+    const O = YG.ov3, out = {};
+    const man = (n, pos, extra) => Object.assign({ name: n, x: { Position: pos } }, extra || {});
+    const P = { GK: 1, DR: 4, DL: 8, DC: 16, DM: 128, MR: 256, ML: 512, MC: 1024, AMR: 2048, AML: 4096, AMC: 8192, ST: 16384 };
+    const xi = (list) => list.map((p, i) => man('P' + i, P[p]));
+    const s442 = ['GK', 'DR', 'DC', 'DC', 'DL', 'MR', 'MC', 'MC', 'ML', 'ST', 'ST'], s424 = ['GK', 'DR', 'DC', 'DC', 'DL', 'MC', 'MC', 'AMR', 'AML', 'ST', 'ST'], s541 = ['GK', 'DR', 'DC', 'DC', 'DC', 'DL', 'MR', 'MC', 'MC', 'ML', 'ST'];
+    out.sh442 = O.shapeOf(xi(s442)); out.sh4231 = O.shapeOf(xi(['GK', 'DR', 'DC', 'DC', 'DL', 'DM', 'DM', 'AMR', 'AMC', 'AML', 'ST']));
+    out.sh10 = O.shapeOf(xi(s442).slice(0, 10)); out.shNoPos = O.shapeOf(xi(s442).map((p, i) => i === 5 ? { name: 'x', x: {} } : p));
+    // red card
+    const mk = (hRed, aRed) => ({ club: '블랙번', liveMatch: { match: { live: true, home: '밀월', away: '블랙번', mineHome: false, time: '71:10', hs: 1, as: 2, hMen: xi(s442).map((p, i) => i === 3 && hRed ? Object.assign(p, { name: 'Jake Cooper', red: true }) : p), aMen: xi(s442).map((p, i) => i === 6 && aRed ? Object.assign(p, { name: 'Adam Montgomery', red: true }) : p), hInc: [], aInc: [], hStats: {}, aStats: {} } } });
+    out.r0 = O.gxTrack(mk(false, false)); out.busy0 = O.gsBusy(mk(false, false));
+    const r1 = O.gxTrack(mk(true, false)); out.r1 = r1 && { kind: r1.kind, ours: r1.ours, n: r1.n, rest: r1.rest, who: r1.who, team: r1.team }; out.h1 = r1 ? O.gxHtml(r1) : '';
+    out.busy1 = O.gsBusy(mk(true, false));
+    const r2 = O.gxTrack(mk(true, true)); out.r2 = r2 && { ours: r2.ours, n: r2.n, who: r2.who }; out.h2 = r2 ? O.gxHtml(r2) : '';
+    // categories
+    out.cat = ['subtime', 'tired:Montgomery', 'protect', 'chase2', 'red-them', 'oppshape:4-2-4', 'pinned', 'corner', 'wood'].map(O.cat).join(',');
+    out.catK = [O.catOf({ k: 'press' }), O.catOf({ k: 'goal' }), O.catOf({ k: 'tip', cat: 'sub' }), O.catOf({ k: 'tip', cat: 'zzz' })].join(',');
+    out.strip = O.cfg().strip; out.capFs = O.cfg().capFs; out.zoom = O.zoom();
+    localStorage.setItem('yagobi.overlay', JSON.stringify({ strip: true, capFs: 's' })); out.strip2 = O.cfg().strip; out.capFs2 = O.cfg().capFs; localStorage.removeItem('yagobi.overlay');
+    return out;
+  });
+  ok('S1', R.sh442 && R.sh442.s === '4-4-2' && R.sh4231 && R.sh4231.s === '4-2-3-1', '포메이션 세기: ' + JSON.stringify([R.sh442, R.sh4231]));
+  ok('S2', R.sh10 === null && R.shNoPos === null, '10명(퇴장 · 부상)이거나 자리를 모르는 선수가 있으면 세지 않음');
+  ok('R0', R.r0 === null && R.busy0 === false, '처음 본 경기: 띠 없음');
+  ok('R1', R.r1 && R.r1.kind === 'red' && R.r1.ours === false && R.r1.n === 10 && R.r1.rest === 18 && /Cooper/.test(R.r1.who) && R.r1.team === '밀월', '상대 퇴장을 잡음: ' + JSON.stringify(R.r1));
+  ok('R1b', /🟥 퇴장 · 밀월 10명/.test(R.h1) && /수적 우세/.test(R.h1) && /남은 18분/.test(R.h1) && !/class="gs bad"/.test(R.h1), '띠 글: ' + R.h1.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+  ok('R1c', R.busy1 === true, '띠가 떠 있는 동안 비서는 기다림');
+  ok('R2', R.r2 && R.r2.ours === true && R.r2.n === 10 && /Montgomery/.test(R.r2.who) && /class="gs bad"/.test(R.h2) && /수적 열세/.test(R.h2), '우리 퇴장은 빨간 띠 · 수적 열세');
+  ok('C1', R.cat === 'sub,sub,gear,gear,gear,opp,flow,,', '할 일 꼬리표 분류: ' + R.cat);
+  ok('C2', R.catK === 'flow,,sub,', '흐름 주의는 흐름 꼬리표, 골 · 모르는 값은 꼬리표 없음: ' + R.catK);
+  ok('D1', R.strip === false && R.strip2 === true, '채팅 위 숫자 줄: 기본 끔, 고른 사람은 그대로');
+  ok('D2', R.capFs === 'm' && R.capFs2 === 's' && R.zoom === 1, '1920: 비서 글씨 보통 · 띠 배율 1');
+  // 상대 변화: 20초 · 3번 읽힌 뒤에만
+  const T = await pg.evaluate(async () => {
+    const O = YG.ov3, P = { GK: 1, DR: 4, DL: 8, DC: 16, MR: 256, ML: 512, MC: 1024, AMR: 2048, AML: 4096, ST: 16384 }, xi = l => l.map((p, i) => ({ name: 'Q' + i, x: { Position: P[p] } }));
+    const a = xi(['GK', 'DR', 'DC', 'DC', 'DL', 'MR', 'MC', 'MC', 'ML', 'ST', 'ST']), c = xi(['GK', 'DR', 'DC', 'DC', 'DL', 'MC', 'MC', 'AMR', 'AML', 'ST', 'ST']), m = { home: 'A', away: 'B', date: '2027-10-20' };
+    const real = Date.now; let off = 0; Date.now = () => real() + off; const out = [];
+    for (let i = 0; i < 4; i++) { out.push(O.shapeTip(m, a, 10)); off += 8000; }       // base 4-4-2
+    out.push(O.shapeTip(m, c, 60)); off += 3000; out.push(O.shapeTip(m, a, 60)); off += 3000;   // a flicker: back to base
+    for (let i = 0; i < 4; i++) { out.push(O.shapeTip(m, c, 62)); off += 8000; }       // a real change
+    const late = O.shapeTip(m, c, 70); Date.now = real; return { out, late };
+  });
+  const tip = T.out[T.out.length - 1];
+  ok('O1', T.out.slice(0, 6).every(x => x === null), '처음 모양 잡기 · 잠깐 바뀐 건 알리지 않음');
+  ok('O2', tip && tip.from === '4-4-2' && tip.to === '4-2-2-2' && tip.atk === 2, '바뀐 채 20초 · 3번 읽히면 알림: ' + JSON.stringify(tip));
+  ok('O3', T.late === null, '6분이 지나면 더 말하지 않음');
+  const big = await open(2560, '/?overlay=1&note=1');
+  const B = await big.evaluate(() => ({ fs: YG.ov3.cfg().capFs, ph: YG.ov3.cfg().capPh, z: YG.ov3.zoom() }));
+  ok('D3', B.fs === 'l' && B.ph === 'l' && B.z === 1.25, '2560 화면: 비서 한 단계 크게 · 띠 1.25배 (' + JSON.stringify(B) + ')');
+  ok('ERR', !errs.length, '화면 오류 ' + errs.slice(0, 2).join(' | '));
+  await b.close(); srv.kill();
+  let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅' : '❌') + ' ' + r[0] + ' · ' + r[2]); });
+  console.log((rows.length - bad) + '/' + rows.length); process.exit(bad ? 1 : 0);
+})();

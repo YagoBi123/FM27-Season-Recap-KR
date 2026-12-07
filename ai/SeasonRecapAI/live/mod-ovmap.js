@@ -20,7 +20,10 @@
     { k: 'fmbar', n: 'FM 해설 줄 · 선수 줄', x: 0, y: 0.74, w: 1, h: 0.26, hard: 1 },
     { k: 'fmh', n: 'FM 포메이션 (홈)', x: 0.01, y: 0.1, w: 0.2, h: 0.48 },
     { k: 'fma', n: 'FM 포메이션 (원정)', x: 0.79, y: 0.1, w: 0.2, h: 0.48 },
-    { k: 'pfoc', n: 'PLAYER FOCUS 카드 (Player Stats)', x: 0.315, y: 0.065, w: 0.375, h: 0.15 }
+    { k: 'pfoc', n: 'PLAYER FOCUS 카드 (Player Stats)', x: 0.315, y: 0.065, w: 0.375, h: 0.15 },
+    // ov3-v1: from the PC captures of 12-07 (overlay-v2/captures): the goal card top left with the scorers table, and the lower-third goal card
+    { k: 'fmjhtl', n: 'FMJH 골 카드 · 득점 순위', x: 0.012, y: 0.075, w: 0.38, h: 0.25 },
+    { k: 'fmjhlt', n: 'FMJH 득점 자막', x: 0.39, y: 0.655, w: 0.22, h: 0.085 }
     // Match Portraits' goal panel joins once a full-screen capture shows where it sits (fmjh-compare 2차).
   ];
   // our windows: approximate sizes and the spots each can take
