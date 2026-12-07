@@ -126,3 +126,24 @@ body.v6 .gmd.gmd-nolast > .gmd-a > * { margin: 0 !important; }
 @container (max-width: 900px) { body.v6 .gmd.gmd-nolast { grid-template-columns: minmax(0, 1fr); } }
 body.v6 .gmd-stake .hx-odds, body.v6 .gmd-stake .hx-ol { display: none; }
 body.v6 .gmd-stake h4 small, body.v6 .gmd-opp h4 small { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+/* mc-gx-v1: 경기 사이 매치센터 = 다음 경기 | 지난 경기 두 화면 (app.js gmIdleDash) */
+body.v6 .gx-seg{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+body.v6 .gx-seg>button[data-gx]{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:220px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;text-align:left}
+body.v6 .gx-seg>button[data-gx] small{font-size:12px;font-weight:600}
+body.v6 .gx-seg>button[data-gx] b{font-size:16px;color:var(--ink)}
+body.v6 .gx-seg>button[data-gx].on{border-color:#4fd6dc;box-shadow:inset 0 -3px 0 #4fd6dc;color:var(--ink)}
+body.v6 .gx-seg>.gm-auto{margin-left:auto;align-self:center}
+body.v6 .gx>.gx-v{display:none}body.v6 .gx.gx-next>.gx-next,body.v6 .gx.gx-last>.gx-last{display:block}
+body.v6 .gx-v.gx-next{display:grid!important}body.v6 .gx.gx-last>.gx-next{display:none!important}
+body.v6 .gx-v.gx-next,body.v6 .gx-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+body.v6 .gx-cols{display:grid}
+body.v6 .gx-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+body.v6 .gx-col>.card{margin:0!important}
+body.v6 .gx-col>.card:last-child{flex:1}
+body.v6 .gx-last>.gmd-sb{margin-top:14px}
+@media (max-width:1499px){body.v6 .gx-v.gx-next,body.v6 .gx-cols{grid-template-columns:repeat(2,minmax(0,1fr))}body.v6 .gx-v.gx-next>.gx-col:last-child,body.v6 .gx-cols>.gx-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* sb-ft-v1: no competition logo squeezed between the scores (FM logo packs often draw it clipped or blurry); the name stays */
+body.v6 .sbx .sc > .sbx-lg { display: none !important; }
+body.v6 .sbx .sc > .sbx-comp { grid-column: 1 / -1; justify-self: center; }
+body.v6 .gx-ft .sbh-wrap { margin: 0 0 4px; }
+body.v6 .gx-v.gx-next{align-items:start}body.v6 .gx-v.gx-next .gx-col>.card:last-child{flex:none}

@@ -31,6 +31,7 @@ def match(c):
         p = {'name': n, 'rating': round(r, 1) if mn >= 3 else None, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] == 'h'),
              'assists': sum(1 for e in ev if e[0] <= mn and e[4] == n), 'cond': 90 - mn // 3}
         if i == 6 and mn >= 38: p['yellow'] = True
+        if c.get('more') and mn >= 3: p.update(shots=(i * 3 + mn // 20) % 4 if i > 4 else 0, passes=20 + (i * 7 + mn) % 30, passesOk=16 + (i * 5 + mn) % 22, keyPasses=(i + mn // 30) % 3, tackles=(i * 2 + mn // 15) % 5, saves=(mn // 25) if i == 0 else 0)
         if i >= 11 and not (i == 11 and mn >= 62): continue
         if i == 11: p['on'] = 62
         men.append(p)
