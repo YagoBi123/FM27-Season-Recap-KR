@@ -10809,3 +10809,5 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 #yg-noclub { position: fixed; left: 262px; bottom: 14px; z-index: 8000; display: flex; align-items: center; gap: 10px; max-width: min(580px, calc(100vw - 700px)); min-width: 360px; padding: 8px 12px; border-radius: 10px; background: var(--panel, #1b2230); color: var(--ink, #e8ecf3); box-shadow: 0 6px 20px rgba(0,0,0,.35), inset 0 0 0 1px var(--line, rgba(255,255,255,.12)); font-size: 12.5px; line-height: 1.4; }
 #yg-noclub b { flex: none; font-size: 13px; } #yg-noclub span { color: var(--muted); min-width: 0; }
 #yg-noclub .x { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; padding: 2px 6px; }
+/* ways-v1: the "3D 장면 때 야고비는" choice spans the lab grid, text left and the four buttons right */
+.st-opt.st-way{grid-column:1/-1}.st-opt.st-way .st-ol{max-width:none;flex:1}.st-opt.st-way .seg{flex:none}

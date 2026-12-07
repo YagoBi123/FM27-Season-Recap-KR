@@ -11,7 +11,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
 
 // The fake window program, inside the page. H.fg: who is in front (fm | me | other). H.mode: 'v2' | 'old' | 'mute' (v2 that never answers asks).
 const FAKE = () => {
-  const H = window.__H = { log: [], fg: 'fm', layer: false, why: '', mode: localStorage.getItem('__hostmode') || 'v2', tell(r, okv) { setTimeout(() => { try { window.yWin && window.yWin({ v: 2, m: H.layer ? 'layer' : 'free', why: H.layer ? H.why : '', ok: okv ? 1 : 0, fg: H.fg, ov: H.ov === 0 ? 0 : 1, r: r || '' }); } catch (e) { } }, 20); },
+  const H = window.__H = { log: [], fg: 'fm', layer: false, why: '', mode: localStorage.getItem('__hostmode') || 'v2', tell(r, okv) { setTimeout(() => { try { window.yWin && window.yWin({ v: 2, m: H.layer ? 'layer' : 'free', why: H.layer ? H.why : '', ok: okv ? 1 : 0, fg: H.fg, ov: H.ov === 0 ? 0 : 1, cap: H.cap == null ? 'shape,pip' : H.cap, r: r || '' }); } catch (e) { } }, 20); },
     end() { H.layer = false; H.why = ''; H.tell('', true); } };
   window.chrome = window.chrome || {}; window.chrome.webview = { addEventListener() { }, postMessage(msg) {
     msg = String(msg); H.log.push({ t: performance.now(), m: msg });
@@ -30,6 +30,7 @@ const FAKE = () => {
     if (p[1] === 'keep') { if (!H.layer && H.refused && H.fg === 'fm') { H.refused = 0; H.layer = true; H.why = 'match'; H.tell('', true); } return; }
     if (p[1] === 'fm') { H.layer = false; const o = H.fg !== 'other'; if (o) H.fg = 'fm'; H.tell(p[2], o); return; }
     if (p[1] === 'off' || p[1] === 'free') { H.layer = false; H.tell('', true); return; }
+    if (p[1] === 'shape' || p[1] === 'pip') return;
     if (p[1] === 'kbd') { if (H.layer) { H.fg = 'me'; H.layer = false; H.why = ''; H.tell('', true); } return; }
   } };
 };
@@ -264,6 +265,62 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   await run(2, { o: 1, h: 0 }, mm('122')); 
   ok('E8b', (await msgs(pg, /^win:layer/)).length === 0, '꺼 둔 동안엔 얹기 요청 없음');
   ok('E-err', !pg.errs.length, '경우의 수: 화면 오류 ' + pg.errs.slice(0, 2).join(' | '));
+  await pg.context().close();
+
+  // ── ways-v1: 전환 방법 4가지 (창 바꾸기 · 장면 창 · 옆 띠 · 나란히) ──
+  ctl({ mode: 'live', t0: Date.now() / 1000, speed: 20, start: 20, bump: 11 });
+  pg = await open('v2');
+  const setWay = w => pg.evaluate(w => { const c = JSON.parse(localStorage.getItem('yagobi.pitch') || '{}'); c.way = w; localStorage.setItem('yagobi.pitch', JSON.stringify(c)); YG.winWay(w); }, w);
+  const vis = sel => pg.evaluate(s => { const e = document.querySelector(s); return !!e && !e.hidden && e.getBoundingClientRect().width > 0; }, sel);
+  await run(2, { o: 1, h: 0 }, mm('20'));
+  // B 옆 띠
+  await setWay('strip'); await run(1, { o: 1, h: 0 }, mm('20')); await clear(pg); await run(2, { o: 0, h: 1 }, mm('21')); await sleep(300);
+  ok('W1', (await msgs(pg, /^win:fm/)).length === 0 && (await msgs(pg, /^win:shape:strip:24$/)).length === 1 && (await msgs(pg, /^win:keep/)).length >= 1, '옆 띠: 장면이 와도 창을 안 바꾸고 모양만 띠로 (요청 한 번) · 얹힘 유지');
+  ok('W1b', await vis('#ywc') && await pg.evaluate(() => /장면 중/.test(document.getElementById('ywc').textContent) && /:/.test(document.querySelector('#ywc .ywc-sc b').textContent)), '옆 띠: 작은 경기 화면 (점수 · 장면 중)');
+  ok('W1c', await pg.evaluate(() => { const r = document.getElementById('ywc').getBoundingClientRect(); return r.right >= innerWidth - 1 && r.width >= innerWidth * 0.24 && r.width < innerWidth * 0.3 && r.height >= innerHeight - 1; }), '옆 띠: 오른쪽 24% 칸에 딱 맞음');
+  await clear(pg); await run(1.5, { o: 1, h: 0 }, mm('22')); await sleep(200);
+  ok('W1d', (await msgs(pg, /^win:shape:full$/)).length === 1 && !(await vis('#ywc')), '장면이 끝나면 다시 펴짐 (요청 한 번)');
+  await run(1, { o: 0, h: 1 }, mm('23')); await clear(pg); await pg.evaluate(() => document.querySelector('#ywc [data-ywc="wide"]').click()); await run(1, { o: 0, h: 1 }, mm('23'));
+  ok('W2', (await msgs(pg, /^win:shape:full$/)).length === 1 && (await msgs(pg, /^win:fm/)).length === 0, '띠의 "펴기": 이 장면은 야고비 전체로');
+  await run(1.5, { o: 1, h: 0 }, mm('24')); await run(1, { o: 0, h: 1 }, mm('25')); await clear(pg); await pg.evaluate(() => document.querySelector('#ywc [data-ywc="fm"]').click()); await run(1, { o: 0, h: 1 }, mm('25'));
+  ok('W2b', (await msgs(pg, /^win:fm/)).length === 1, '띠의 "FM만 보기": 띠도 치우고 FM만');
+  await clear(pg); await run(1.5, { o: 1, h: 0 }, mm('26'));
+  ok('W2c', (await msgs(pg, /^win:layer:match/)).length === 1, '그다음 장면 사이엔 다시 야고비');
+  // C 나란히
+  await clear(pg); await setWay('side'); await run(1, { o: 1, h: 0 }, mm('27')); await sleep(200);
+  ok('W3', (await msgs(pg, /^win:shape:strip:34$/)).length === 1 && await vis('#ywc'), '나란히: 장면 사이에도 오른쪽 34% 칸');
+  await clear(pg); await run(1.5, { o: 0, h: 1 }, mm('28')); await run(1.5, { o: 1, h: 0 }, mm('29'));
+  ok('W3b', (await msgs(pg, /^win:(fm|shape|layer)/)).length === 0 && await vis('#ywc'), '나란히: 장면이 오고 가도 아무것도 안 움직임');
+  await pg.evaluate(() => document.querySelector('#ywc [data-ywc="wide"]').click()); await sleep(200);
+  ok('W3c', (await msgs(pg, /^win:shape:full$/)).length === 1 && !(await vis('#ywc')), '나란히의 "펴기": 전체 화면으로');
+  await clear(pg); await run(1, { o: 0, h: 1 }, mm('30')); await sleep(200);
+  ok('W3d', (await msgs(pg, /^win:shape:strip:34$/)).length === 1, '다음 장면이 오면 다시 오른쪽 칸으로');
+  // A 장면 창
+  await run(1.5, { o: 1, h: 0 }, mm('31')); await clear(pg); await setWay('pip'); await run(1, { o: 1, h: 0 }, mm('31'));
+  ok('W4', (await msgs(pg, /^win:shape:full$/)).length === 1 && (await msgs(pg, /^win:pip/)).length === 0, '장면 창으로 바꾸면 모양은 원래대로, 장면 사이엔 창 없음');
+  await clear(pg); await run(2, { o: 0, h: 1 }, mm('32')); await sleep(300);
+  L = await msgs(pg, /^win:pip:\d+,\d+,\d+,\d+$/);
+  ok('W4b', L.length === 1 && (await msgs(pg, /^win:fm/)).length === 0 && await vis('#ywp'), '장면 창: 장면이 오면 FM 화면 자리를 창 프로그램에 알림 (' + (L[0] || '없음') + ') · 창은 안 바뀜');
+  ok('W4c', await pg.evaluate(() => { const p = (window.__H.log.filter(x => /^win:pip:\d/.test(x.m)).pop() || { m: '' }).m.split(':')[2].split(',').map(Number), r = document.querySelector('#ywp .ywp-v').getBoundingClientRect(); return Math.abs(p[2] / p[3] - 16 / 9) < 0.05 && p[2] >= 320 && r.right <= innerWidth && r.bottom <= innerHeight; }), '장면 창: 16:9, 화면 안');
+  await clear(pg); await run(1.5, { o: 1, h: 0 }, mm('33')); await sleep(200);
+  ok('W4d', (await msgs(pg, /^win:pip:off$/)).length === 1 && !(await vis('#ywp')), '장면이 끝나면 장면 창 닫음');
+  await run(1, { o: 0, h: 1 }, mm('34')); await clear(pg); await pg.evaluate(() => window.yPip('click')); await sleep(200);
+  ok('W4e', (await msgs(pg, /^win:fm/)).length === 1, '장면 창을 누르면 FM 전체 화면');
+  // 장면 창을 못 만들 때 (FM 화면 미리보기 실패): 이 경기는 창 바꾸기로
+  await run(1.5, { o: 1, h: 0 }, mm('35')); await run(1, { o: 0, h: 1 }, mm('36')); await pg.evaluate(() => window.yPip('fail')); await sleep(200);
+  await run(1.5, { o: 1, h: 0 }, mm('37')); await clear(pg); await run(1, { o: 0, h: 1 }, mm('38'));
+  ok('W5', (await msgs(pg, /^win:fm/)).length === 1 && (await msgs(pg, /^win:pip:\d/)).length === 0, '장면 창 실패 → 이 경기는 창 바꾸기로 (FM 앞으로)');
+  // 창 프로그램이 못 하는 방법(옛 exe) · 옆 화면: 창 바꾸기대로
+  await pg.evaluate(() => { window.__H.cap = ''; window.__H.tell('', true); }); await setWay('strip'); await run(1.5, { o: 1, h: 0 }, mm('39')); await clear(pg); await run(1, { o: 0, h: 1 }, mm('40'));
+  ok('W6', (await msgs(pg, /^win:fm/)).length === 1 && (await msgs(pg, /^win:shape/)).length === 0, '창 프로그램이 모양 바꾸기를 모르면 창 바꾸기로');
+  await pg.evaluate(() => { window.__H.cap = null; window.__H.ov = 0; window.__H.tell('', true); }); await run(1.5, { o: 1, h: 0 }, mm('41')); await clear(pg); await run(1, { o: 0, h: 1 }, mm('42'));
+  ok('W6b', (await msgs(pg, /^win:shape:strip/)).length === 0 && !(await vis('#ywc')), '옆 화면(모니터 두 대)에선 띠로 접지 않음');
+  await pg.evaluate(() => { window.__H.ov = 1; window.__H.tell('', true); });
+  // 경기 끝: 모양 원래대로
+  await setWay('side'); await run(1.5, { o: 1, h: 0 }, mm('43')); await clear(pg);
+  ctl({ mode: 'idle', bump: 12, patch: { next: NX.slice(1) } }); await sleep(6000);
+  ok('W7', (await msgs(pg, /^win:shape:full$/)).length === 1 && !(await vis('#ywc')) && (await msgs(pg, /^win:layer:post/)).length === 1, '경기가 끝나면 모양을 원래대로 돌리고 경기 뒤 화면');
+  ok('W-err', !pg.errs.length, '전환 방법: 화면 오류 ' + pg.errs.slice(0, 2).join(' | '));
   await pg.context().close();
 
   await b.close(); srv.kill();

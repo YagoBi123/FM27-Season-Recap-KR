@@ -84,7 +84,7 @@ namespace Yagobi
                 // winui-v1: ov = 야고비 covers part of FM (0 = beside it, on a second monitor: nothing fades or steps behind).
                 bool ov = OverFm(FmWindow());
                 _wToldFg = k; _wToldOv = ov;
-                _web.CoreWebView2.ExecuteScriptAsync("window.yWin&&yWin({v:2,m:'" + (Layered ? "layer" : "free") + "',why:'" + WinRules.Name(Layered ? _wWhy : WinRules.Why.None) + "',ok:" + (ok ? "1" : "0") + ",fg:'" + FgName(k) + "',ov:" + (ov ? "1" : "0") + ",r:'" + Js(req ?? "") + "'});");
+                _web.CoreWebView2.ExecuteScriptAsync("window.yWin&&yWin({v:2,m:'" + (Layered ? "layer" : "free") + "',why:'" + WinRules.Name(Layered ? _wWhy : WinRules.Why.None) + "',ok:" + (ok ? "1" : "0") + ",fg:'" + FgName(k) + "',ov:" + (ov ? "1" : "0") + ",cap:'" + WinCaps + "',r:'" + Js(req ?? "") + "'});");
             }
             catch (Exception) { }
         }
@@ -169,6 +169,7 @@ namespace Yagobi
             _wMode = WinRules.Mode.Free; _wWhy = WinRules.Why.None; _wOther = 0; WinNote = "보통";
             OverlayForm.MainUp = false;
             SpaceKeyOff();
+            WaysEnd();
         }
 
         /// <summary>The layer ends where it is: 야고비 becomes an ordinary window again, nothing moves, nobody is activated.</summary>
@@ -247,6 +248,7 @@ namespace Yagobi
             SpaceKeySync(env.Fg);
             // winui-v1: the page shows where the keyboard is and whether 야고비 sits beside FM; told only when one of them changed.
             if (env.Fg != WinRules.Fg.None && (env.Fg != _wToldFg || OverFm(fmw) != _wToldOv)) WinTell("", true);
+            WaysTick();
         }
 
         // 진행 layer: FM has the keyboard, so Space would be FM's own continue and 야고비's stop rules (우려 · 제안 · 부상 …)
@@ -320,6 +322,7 @@ namespace Yagobi
             else if (verb == "fm") WinFm(p.Length > 2 ? p[2] : "");
             else if (verb == "free") { _wRefusedAt = DateTime.MinValue; if (Layered) WinToFree("화면이 얹기를 끝냄 (보통 창으로)"); else WinTell("", true); }
             else if (verb == "hello") WinTell(p.Length > 2 ? p[2] : "", true);
+            else if (WaysMessage(p)) { }
             // winui-v1 (⌨ chip): the user wants to type in 야고비 while it is a layer. Only 야고비's own window is activated.
             else if (verb == "kbd") { if (Layered && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("전환: 키보드 표시를 눌러 야고비가 키보드를 받음"); } catch (Exception) { } } }
             return true;

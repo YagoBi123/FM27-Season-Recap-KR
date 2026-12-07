@@ -10,7 +10,7 @@
   var esc = Y.esc;
   var isMini = /[?&]mini=1/.test(location.search), isOverlayPage = /[?&]overlay=1/.test(location.search);
   var KEY = 'yagobi.pitch';
-  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop2 === true && !(window.YG && window.YG.winSwOn && !window.YG.winSwOn()), names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop2 === true && !(window.YG && window.YG.winSwOn && !window.YG.winSwOn()), way: c.way, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
   function setCfg(k, v) { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
   function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
 
@@ -413,9 +413,29 @@
   // 전반/후반 끝까지 · 이 경기 내내. A longer hold is ended by hand (the same button, or the chip in the top bar) or by the whistle.
   function holdOff() { S.hold = false; S.holdTill = ''; S.holdAtHt = false; S.phase = ''; fmBtn(); ui(); }
   function halfTx() { var mn = parseInt(String(S.m && S.m.time || ''), 10) || 0; return S.phase === 'ht' ? (mn >= 90 ? '연장 끝까지' : '후반 끝까지') : mn >= 90 ? '연장 끝까지' : mn >= 45 ? '후반 끝까지' : '전반 끝까지'; }
+  // ways-v1: how a 3D clip is lived with. 'swap' (as before: FM takes the screen) · 'pip' (A 장면 창) · 'strip' (B 옆 띠) ·
+  // 'side' (C 나란히). The three new ones keep the layer up through the clip and need a window program that says it can.
+  function way() {
+    var w = cfg().way; if (w !== 'pip' && w !== 'strip' && w !== 'side' || S.wayFail === w) return 'swap';
+    var cap = ''; try { cap = String(Y.win && Y.win.state().cap || ''); } catch (e) { }
+    return cap.indexOf(w === 'pip' ? 'pip' : 'shape') >= 0 ? w : 'swap';
+  }
+  var WAPI = { send: function (v) { return win(v); }, fm: function () { try { window.YG.fmFront('clip'); } catch (e) { } },
+    wide: function () { if (way() === 'side') S.wide = true; else S.stay = Date.now(); altSync(); },
+    fail: function () { S.wayFail = cfg().way; host('log:[전환 방법] ' + S.wayFail + ' 을(를) 못 써서 이 경기는 창 바꾸기로'); altSync(); } };
+  function altSync() {
+    var w = way(), up = !isOverlayPage && !isMini && cfg().pop && S.popped && S.wasLive && !S.post && !apart(), clipNow = S.phase === 'clip' && !S.stay;
+    var mode = !up || w === 'swap' ? '' : w === 'side' ? (S.wide || S.phase === 'ht' || !S.phase ? '' : 'side') : clipNow ? w : '';
+    var shape = mode === 'side' ? 'strip:34' : mode === 'strip' ? 'strip:24' : 'full';
+    if (shape !== S.shape) { var had = S.shape && S.shape !== 'full'; S.shape = shape; if (shape !== 'full' || had) win('shape:' + shape); }
+    if (Y.winCol) { if (mode || S.colOn) { S.colOn = !!mode; Y.winCol.sync(mode, S, WAPI); } }
+    else if (mode && Y.loadMod) Y.loadMod('wincol', function () { altSync(); });
+  }
+  window.YG.winWay = function () { S.wayFail = ''; S.wide = false; altSync(); };
   function apart() { try { return !!(Y.win && Y.win.state().ov === 0); } catch (e) { return false; } }
   // winui-v1 ①⑤: the chip in the top bar (mod-winui) is told the phase; the module is fetched the first time there is something to say.
   function ui() {
+    altSync();
     var on = !isOverlayPage && !isMini && cfg().pop && (S.wasLive || S.post) && !!(Y.win && Y.win.v2 && Y.win.v2());
     var o = on ? { on: true, phase: S.phase || '', post: !!S.post, hold: !!S.hold, till: S.holdTill || 'clip', tillTx: S.holdTill === 'match' ? '이 경기 내내' : S.holdTx || '' } : null;
     var k = o ? o.phase + o.post + o.hold + o.till : ''; if (k === S.uiKey) return; S.uiKey = k;
@@ -541,7 +561,7 @@
     // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
     var tm = String(m.time || ''), ht = live && !running && (/^45:00/.test(tm) || (/^(90|105|120):00/.test(tm) && m.highlight !== 'True')); // 90:00 stopped = full time (or the break before extra time): Yagobi comes up like at half time
     // Full time: Yagobi comes to the front for good with its post-match screens (jacob: FM's own full-time screen should not stay up).
-    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; S.hold = false; S.holdTill = ''; S.stay = 0; S.out = false; win('layer:post'); S.popped = true; postHold(true); ui(); return; }
+    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; S.hold = false; S.holdTill = ''; S.stay = 0; S.wide = false; S.wayFail = ''; S.out = false; win('layer:post'); S.popped = true; postHold(true); ui(); return; }
     S.wasLive = live; if (live && S.post) postHold(false);
     if (!live && S.post) return; // the post-match hold keeps Yagobi up until FM으로 (or 10 minutes)
     // The whistle at 45:00 / 90:00: the clock has only just stopped, so 'running' is still true for a few seconds and no flag is up.
@@ -563,10 +583,11 @@
     if ((ph === 'between' || ph === 'ht') && S.hold) { S.phase = ph; S.blankAt = 0; fmBtn(); ui(); return; } // the user is looking at FM
     if (ph !== S.phase) S.out = false;
     if (S.stay && (Date.now() - S.stay > 9000 && ph !== 'clip' || ph !== 'clip' && S.phase === 'clip')) S.stay = 0;   // "그대로 있기" covers one clip
-    if (ph === 'clip' && S.phase !== 'clip') { S.snap = snap(); try { Y.winUi && Y.winUi.soonOff(); } catch (e) { } }
+    if (ph === 'clip' && S.phase !== 'clip') { S.wide = false; S.snap = snap(); try { Y.winUi && Y.winUi.soonOff(); } catch (e) { } }
     if ((ph === 'between' || ph === 'ht') && S.phase === 'clip' && !S.stayed && S.snap) { var sn = S.snap; S.snap = null; setTimeout(function () { try { var jl = justLine(sn); if (jl && S.popped && Y.winUi) Y.winUi.just(jl); } catch (e) { } }, 600); }
     if (ph !== 'clip') S.stayed = false;
-    if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { win('layer:match'); S.popped = true; S.keepAt = Date.now(); } else if (!S.out && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); win('keep'); } }
+    var alt = way() !== 'swap' && !apart();   // ways-v1: the layer stays up through the clip (beside FM, on a second monitor, nothing needs it)
+    if (ph === 'between' || ph === 'ht' || ph === 'clip' && alt && !S.hold) { if (ph === 'clip') S.stayed = true; if (S.phase !== ph && !(alt && S.popped)) { win('layer:match'); S.popped = true; S.keepAt = Date.now(); } else if (!S.out && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); win('keep'); } }
     else if (ph === 'clip' && S.stay) { S.stayed = true; if (!S.out && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); win('keep'); } }   // the user chose to keep reading: 야고비 stays up for this clip
     else if (ph === 'clip') { S.hold = false; if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); win(typing ? 'off' : 'fm'); S.popped = false; } }
     else if ((S.phase === 'between' || S.phase === 'ht') && live) { // a blank moment (neither overview nor a clip): wait 1.2 s before Yagobi steps back
@@ -602,7 +623,7 @@
     if (!ld) return;
     if (S.rcs != null && ld.cur > S.rcs && now > S.rAt) { var r = (ld.cur - S.rcs) / ((now - S.rAt) / 1000); if (r > 20 && r < 3000) S.rate = S.rate ? S.rate * 0.6 + r * 0.4 : r; }
     S.rcs = ld.cur; S.rAt = now;
-    if (!cfg().pop || S.hold || S.phase !== 'between' || !S.popped || !S.rate) return;
+    if (!cfg().pop || S.hold || S.phase !== 'between' || !S.popped || !S.rate || way() !== 'swap') return;
     // v5.18.9: the pacer's target (nx) is no longer required (it can be gone or not yet set while the chosen clip is
     // already known), and every flag read re-plans one timer from the latest slice and speed, so a stalled flag stream
     // (the 75' clip of the 버밍엄 match) still switches on time.
