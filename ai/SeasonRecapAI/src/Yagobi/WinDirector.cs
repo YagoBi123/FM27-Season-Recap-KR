@@ -241,6 +241,9 @@ namespace Yagobi
                 if (gf != Handle && IsFm(gf)) SetWindowPos(Handle, gf, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
                 return;
             }
+            // min-free-v1 (PC 12-07): the user put 야고비 away (– · X · taskbar) while it was a layer. The layer ends, so the
+            // next break asks again and brings it up (it stayed "layered" while minimised and never came up at half time).
+            if (!Visible || WindowState == FormWindowState.Minimized) { WinToFree("야고비 창이 내려가 있어 얹기를 끝냄"); return; }
             var env = WinEnv(out IntPtr f, out IntPtr fmw);
             if (env.Fg == WinRules.Fg.Other) _wOther++; else _wOther = 0;
             env.OtherTicks = _wOther;

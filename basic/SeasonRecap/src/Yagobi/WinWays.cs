@@ -134,6 +134,22 @@ namespace Yagobi
             PipOff();
         }
 
+        /// <summary>way-hand-v1 (PC 12-07): a clip starts in 장면 창 / 옆 띠 while a click had made 야고비 the active window.
+        /// FM gets the keyboard back for the clip (the same hand-over as 창 바꾸기), 야고비 stays up as the layer.</summary>
+        private void WaysHandFm()
+        {
+            try
+            {
+                if (!Layered || _wWhy == WinRules.Why.Run || _kbdWant || GetForegroundWindow() != Handle) return;
+                IntPtr fm = FmWindow();
+                if (fm == IntPtr.Zero || IsIconic(fm) || IsHungAppWindow(fm)) return;
+                _wHandAt = DateTime.UtcNow;
+                YLog.Write("전환: 장면이 시작돼 FM에게 키보드를 넘김 (야고비는 얹힌 채)");
+                ForceFront(fm, "장면", ok => WinTell("", ok));
+            }
+            catch (Exception) { }
+        }
+
         /// <summary>"win:shape:…" and "win:pip:…". True when it was one of them.</summary>
         private bool WaysMessage(string[] p)
         {
@@ -143,6 +159,7 @@ namespace Yagobi
                 int pct = 0;
                 if (p.Length > 3 && p[2] == "strip") int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out pct);
                 WinShape(pct);
+                if (pct > 0) WaysHandFm();
                 return true;
             }
             if (verb == "pip")
@@ -150,7 +167,7 @@ namespace Yagobi
                 string a = p.Length > 2 ? p[2] : "off";
                 if (a == "off") { PipOff(); return true; }
                 var n = a.Split(',');
-                if (n.Length == 4 && int.TryParse(n[0], out int x) && int.TryParse(n[1], out int y) && int.TryParse(n[2], out int w) && int.TryParse(n[3], out int h)) PipOn(new Rectangle(x, y, w, h));
+                if (n.Length == 4 && int.TryParse(n[0], out int x) && int.TryParse(n[1], out int y) && int.TryParse(n[2], out int w) && int.TryParse(n[3], out int h)) { PipOn(new Rectangle(x, y, w, h)); WaysHandFm(); }
                 return true;
             }
             return false;
