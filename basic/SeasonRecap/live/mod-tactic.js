@@ -379,7 +379,7 @@
     var side = /^(L|R)(B|WB|M|W|WM|AM)$/.test(p) ? p.charAt(0) : /^(AM|M|D|WB)(L|R)$/.test(p) ? p.slice(-1) : '';
     if (side && (s.lane === 'L' || s.lane === 'R')) return side === s.lane ? 6 : -4; return 3; }
   // tl-avail-v2 (새 버밍엄: FM에서 '불가'인 Millar를 대체 선수로): injured, in FM's injury list, or agreed to leave = not picked unless nobody else can stand there
-  function notAvail(d, pl) { if (!pl || pl.from !== 'sq') return ''; var n = Y.cleanName(pl.name); try { if ((d.injuries || []).some(function (i) { return i && Y.cleanName(i.player || '') === n; })) return '부상'; if (Y.pendOutSet && Y.pendOutSet(d)[n]) return '이적 합의'; if (Y.leaveSet && Y.leaveSet(d)[n]) return '떠날 예정';   /* leave-soft-v1: offer accepted, move not done yet */
+  function notAvail(d, pl) { if (!pl || pl.from !== 'sq') return ''; var n = Y.cleanName(pl.name); try { if ((d.injuries || []).some(function (i) { return i && Y.cleanName(i.player || '') === n; })) return '부상'; if (Y.pendOutSet && Y.pendOutSet(d)[n]) return '이적 합의'; if (Y.leaveSet && Y.leaveSet(d)[n]) return '떠날 예정'; if (Y.unregSet && Y.unregSet(d)[n]) return '리그 미등록';   /* unreg-mail-v1 */   /* leave-soft-v1: offer accepted, move not done yet */
       // tl-avail-v3 (버밍엄 스완지전 1/30: 아시안컵에 간 백승호를 AM에): FM 메일로 아는 출장 정지 · 대표팀 차출 · 병도 빠져요 (점검표와 같은 근거)
       var am = Y.sched && Y.sched.amOf ? Y.sched.amOf(d)[n] : null; if (am) { if (am.sus) return '출장 정지'; if (am.intl) return '대표팀 차출'; if (am.ill) return '병'; } } catch (e) { } return ''; }
   // tl-next-v2 (새 버밍엄: 7/19 Burgos 친선이 먼저인데 8/8 리그컵 울브스를 다음 경기로): the real next fixture, friendlies included and marked
