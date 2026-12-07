@@ -317,8 +317,19 @@
     var k0 = fcKeyOf(d); if (!k0) return FC;
     FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || fcAdopt(k0, d) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
+    try { fcClub(d); } catch (e) { }
     return FC;
   }
+  // fc-club-v1 (블랙번 8/7 ㊶: after the move the chat still had '버밍엄공식TV' · '버밍엄사랑53' · '1998부터버밍엄2'): the regulars and the club's PR
+  // man belong to a club. A move puts them away under FC.byClub[old club] (back if he returns); the wallet · cards · 업적 stay with the career.
+  // Fan clubs from before this fix have no FC.club: fans first seen before the day he joined (clubjoin J[club].at) were the old club's.
+  function fcClub(d) { var c = d && d.club; if (!c || !FC || FC.club === c) return;
+    var at = null, olds = []; try { var CJ = Y.loadJson(Y.careerKey(d, 'clubjoin'), null) || {}, J = CJ.J || {}; at = J[c] && J[c].at ? String(J[c].at).slice(0, 10) : null; olds = Object.keys(CJ.seen || {}).filter(function (x) { return x && x !== c; }).map(function (x) { return String(x).split(/\s+/)[0].slice(0, 3); }).filter(function (x) { return x.length >= 2; }); } catch (e) { at = null; }
+    var old = FC.club || (at ? '_prev' : null); if (!old) { FC.club = c; return; }
+    var B = FC.byClub || (FC.byClub = {}), gone = {}, keep = {}; Object.keys(FC.fans || {}).forEach(function (n) { var f = FC.fans[n]; if (FC.club || !f || !f.since || String(f.since).slice(0, 10) < at || olds.some(function (o) { return n.indexOf(o) >= 0; })) gone[n] = f; else keep[n] = f; });
+    B[old] = { fans: gone, bj: FC.bj || null, bjPR: FC.bjPR || 0, mgr: FC.mgr || null }; var back = B[c]; if (back) delete B[c];
+    FC.fans = back ? back.fans || {} : keep; FC.bj = back ? back.bj : null; FC.bjPR = back ? back.bjPR : 0; FC.mgr = back ? back.mgr : FC.mgr; FC.club = c;
+    try { fcSave(true); } catch (e) { } }
   function shopAllLoad() { var G = Y.loadJson(SHOP_ALL, null);
       if (!G) { var L = [], B = {}, me = FC_KEY ? fcCanon(FC_KEY.slice(15)) : ''; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && !k.indexOf('yagobi.fanclub.') && k !== FC_KEY) { var o = Y.loadJson(k, null), c = fcCanon(k.slice(15)); if (!o || !o.shop || c === me) continue;   // wallet-v2: one shop per career, not one per save-file copy
           var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(FC.shop);
@@ -481,7 +492,7 @@
       off: st(mh, 'Offsides'), ooff: st(!mh, 'Offsides'), wd: st(mh, 'ShotHitWoodwork'), owd: st(!mh, 'ShotHitWoodwork'),   // fan-var-v1
       men: men, them: them, best: best, scn: (function () { var o = []; ev.forEach(function (e) { if (e.k === 'goal' && !!e.home === !!mh) { if (e.who) o.push(last(e.who)); if (e.ast) o.push(last(e.ast)); } }); men.forEach(function (p) { if (p && p.name && ((+p.goals) || (+p.assists))) o.push(last(p.name)); }); return o.filter(function (n) { return n && n.length > 1; }); })(),   /* qa522n-v1 */ g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: ((gsq && gsq.goals) || 0) + ((gm && gm.goals) || 1),
       pl: (function () { var lo = rated.filter(function (p) { return !(+p.goals) && !(+p.assists) && p.rating < 6.8 && last(p.name) !== (lg && lg.who ? last(lg.who) : ''); }); return lo.length ? last(rnd(lo).name) : ''; })(), ph: best ? last(best.name) : '',   // qa522b-v1
-      p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh, pso: psoOf(m, mh), so: (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || /pen|shoot|승부|penalt/i.test(String(m.period || '')), per: String(m.period || '') };
+      p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh, pso: psoOf(m, mh) || (function () { try { var q = Y.psoOf && Y.psoOf(null, m); return q && q.w ? (q.w === 'W' ? 1 : -1) : 0; } catch (e) { return 0; } })(), so: !!(function () { try { return Y.psoOf && Y.psoOf(null, m); } catch (e) { return null; } })() || (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || /pen|shoot|승부|penalt/i.test(String(m.period || '')), per: String(m.period || '') };
   }
   function tick(d) {
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
@@ -605,7 +616,7 @@
     // match that went to penalties waits (up to 60 s) for FM's own result (recent: penWin / penLoss) before it is settled.
     (function settleWhenKnown(n) { setTimeout(function () { try {
       if (s.us === s.ts && !s.pso && (C.so || s.so)) { var day = String(C.id || '').split('|')[0].slice(0, 10), g = ((Y.state.data || {}).recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day; })[0];
-        if (g && (g.penWin || g.penLoss)) { s.pso = g.penWin ? 1 : -1; C.pso = s.pso; } else if (n < 11) return settleWhenKnown(n + 1); }
+        if (g && (g.penWin || g.penLoss)) { s.pso = g.penWin ? 1 : -1; C.pso = s.pso; } else if (n < 35) return settleWhenKnown(n + 1); }   // pso-ft-v1 (블랙번 8/7 요크 ㊺: FM took minutes to hand over the result → '무승부'): wait up to 3 min
       econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, n ? 5000 : 5000); })(0);   // settle-fast-v1   // jacob "정산 카드 바로": right after the final-whistle gifts (5 s, 10 s)
     setTimeout(function () { try { momStart(C.snap || s); } catch (e) { } }, 9000);
     try { (s.men || []).forEach(function (p) { if ((p.goals || 0) >= 3 && p.name) cardAdd('hat', '🎩', last(p.name), '해트트릭 · ' + p.goals + '골'); }); if (k === 'ftW' && C.econ && C.econ.parts.some(function (p) { return p && p[2] === '결승'; })) cardAdd('fin', '🏆', C.ctx.cs + ' 우승', '결승 ' + s.us + '-' + s.ts + ' 승리'); } catch (e) { }
