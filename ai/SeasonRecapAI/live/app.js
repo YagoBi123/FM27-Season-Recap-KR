@@ -274,7 +274,6 @@
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); } gmStallTick(); } catch (e) { } // gm-pause-v1: FM's real play/pause
       state.problem = v.problem || '';
-      try { mvTick(v); } catch (e) { }   // hot-v1
       if (!isOverlay) try { compatTick(v.compat); } catch (e) { }
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
@@ -309,29 +308,6 @@
   setInterval(function () { try { ncTick(); } catch (e) { } }, 5000);
   setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('연결 확인이 멈춰서 다시 시작'); poll(pollGen); } }, 10000);
 
-  // hot-v1 (FM 켠 채 업데이트): the game switched to a newer 야고비 core while this page is open. The page's own files
-  // came with it, so it loads itself again: at a quiet moment only (no match, nothing being typed, no window open),
-  // back on the same screen. Until then the old page keeps working (the new server answers it the same way).
-  function mvTick(v) {
-    if (!v || !v.mv) return;
-    if (!state.mv) { state.mv = v.mv; return; }
-    if (v.mv === state.mv || state.mvReloading) return;
-    if (v.match || matchOnNow()) return;
-    var a = document.activeElement;
-    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
-    if (document.querySelector('.tw-ov, .pn-ov, .modal.on, .diag-ov, .celebrate')) return;
-    state.mvReloading = true;
-    diagNote('새 버전 ' + state.mv + ' → ' + v.mv + ' · 화면 새로고침');
-    try { sessionStorage.setItem('yagobi.hot.view', state.view || ''); sessionStorage.setItem('yagobi.hot.y', String(window.scrollY || 0)); } catch (e) { }
-    setTimeout(function () { try { location.reload(); } catch (e) { } }, 50);
-  }
-  function hotRestore() {
-    var view = '', y = 0;
-    try { view = sessionStorage.getItem('yagobi.hot.view') || ''; y = +sessionStorage.getItem('yagobi.hot.y') || 0; sessionStorage.removeItem('yagobi.hot.view'); sessionStorage.removeItem('yagobi.hot.y'); } catch (e) { return; }
-    if (!view || view === state.view) { if (y) window.scrollTo(0, y); return; }
-    try { showView(view); if (y) setTimeout(function () { window.scrollTo(0, y); }, 100); } catch (e) { }
-  }
-
   function load() {
     return api('/api/live').then(function (d) {
       if (!d || !d.version) return;
@@ -343,7 +319,6 @@
       // another club, cid-club-v1), so it is asked with that id: before, a parked split career was looked up by FM's name and stayed in the
       // warehouse (its records out of sight, and the next park could merge fresh empty ones over them).
       var pkg = pkGate(d); if (pkg) return pkg.then(function () { state.seenVersion = 0; });   // park-v1: a parked save's records come back first
-      if (first && !isOverlay) setTimeout(function () { try { hotRestore(); } catch (e) { } }, 400);   // hot-v1
       try { tidyData(d); } catch (e) { }
       try { careerDeals(d); } catch (e) { diagNote('cdeals ' + e); }   // tw-start-v2: deals FM lists from before this career began are not ours
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
@@ -3143,11 +3118,6 @@
   function autoUpdHost() { return !!(window.__yagobiAuto && window.chrome && window.chrome.webview); }
   function autoUpdOn() { return !!(window.__yagobiAuto && window.__yagobiAuto.on); }
   function autoUpdSet(on) { if (!window.__yagobiAuto) return; window.__yagobiAuto.on = !!on; window.__yagobiAuto.chosen = true; try { localStorage.setItem('yagobi.choice.autoupd', on ? 'on' : 'off'); } catch (e) { } hostMessage('set:autoupd:' + (on ? 1 : 0)); try { toast('⬆️', on ? '자동 업데이트를 켰어요' : '자동 업데이트를 껐어요', on ? 'FM27이 꺼져 있을 때 새 버전을 알아서 설치해요' : '새 버전이 나오면 알림만 보여 드려요'); } catch (e) { } }
-  // hot-v1 (jacob 12-05 "싫은 사람 있을 수 있으니 켜고 끄고"): FM 켠 채로 바로 적용. On unless switched off; Yagobi.exe
-  // and the loader in the game read the same setting. Shown when this Yagobi.exe knows it (window.__yagobiAuto.hot).
-  function hotUpdHost() { return autoUpdHost() && window.__yagobiAuto.hot !== undefined; }
-  function hotUpdOn() { return hotUpdHost() && window.__yagobiAuto.hot !== false; }
-  function hotUpdSet(on) { if (!hotUpdHost()) return; window.__yagobiAuto.hot = !!on; window.__yagobiAuto.hotChosen = true; try { localStorage.setItem('yagobi.choice.hot', on ? 'on' : 'off'); } catch (e) { } hostMessage('set:hot:' + (on ? 1 : 0)); try { toast('⚡', on ? 'FM 켠 채로 바로 적용을 켰어요' : 'FM 켠 채로 바로 적용을 껐어요', on ? '새 버전이 FM을 끄지 않아도 들어와요 (경기 중엔 기다려요)' : '새 버전은 다음에 FM을 켤 때 바뀌어요'); } catch (e) { } }
   function fmPrefSet(k, on) { try { localStorage.setItem('yagobi.fm.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'fmstart') hostMessage('set:fmstart:' + (on ? 1 : 0)); }
   var YG_DISCLAIMER = '<div class="ns-legal"><p><b>야고비는 무료 · 비공식 팬 메이드 도구예요.</b> Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요. 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 사용자가 직접 설치한 로고 팩에서 오며 권리는 각 권리자에게 있어요. 스코어보드 디자인은 중계 스타일에서 영감을 받은 자체 디자인이에요. 비상업적 용도로 무료 배포돼요. 후원 · 기부 · 스폰서 · 유료 기능 없이 팬으로서 만들고 있어요. 팬 채팅의 \'후원\'은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.</p>'
     + '<p lang="en">Yagobi is a free, unofficial fan-made tool, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster. It ships no official logos or trademarks; logos shown come from logo packs users install themselves and belong to their owners. Scoreboard designs are original works inspired by broadcast styles. Distributed free for non-commercial use. Yagobi accepts no donations, sponsorships or payments of any kind; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.</p></div>';
@@ -3256,8 +3226,7 @@
         + opt('글자 크기', '', seg('data-nszoom', [90, 100, 110, 120, 130].map(function (z) { return [z, z + '%']; }), zoomNow()))
         + opt('🔊 소리', '', seg('data-stsnd3', [['on', '켜기'], ['alert', '알림음만 끄기'], ['off', '🔇 다 끄기']], sndMode()))
         + opt('🔔 팝업 양', popPreTxt(popPre), seg('data-stpop', [['all', '다 보기'], ['mid', '✨ 알맞게']].concat([['quiet', '🤫 조용히']]).concat(popPre === 'custom' ? [['custom', '✏️ 내가 고름']] : []), popPre), 'st-popq' + (autoUpdHost() ? '' : ' st-wide'))
-        + (autoUpdHost() ? tog('data-nsauto="1"', autoUpdOn(), '⬆️', '자동 업데이트', hotUpdOn() ? '새 버전을 알아서 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로' : 'FM이 꺼져 있을 때만 새 버전 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로') : '')
-        + (hotUpdHost() ? tog('data-nshot="1"', hotUpdOn(), '⚡', 'FM 켠 채로 바로 적용', 'FM을 안 꺼도 새 버전으로 바뀌어요 · 경기 중엔 끝난 뒤에 · 문제가 생기면 저절로 예전 버전으로 · 끄면 FM 다시 켤 때').replace('<label ', '<label' + (autoUpdOn() ? '' : ' hidden') + ' ') : '') + '</div>'   // hot-v1: only with 자동 업데이트 on
+        + (autoUpdHost() ? tog('data-nsauto="1"', autoUpdOn(), '⬆️', '자동 업데이트', 'FM이 꺼져 있을 때만 새 버전 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로') : '') + '</div>'
         + fold('', '글꼴 · 색약용 색 · 움직임 줄이기', '가끔 바꾸는 화면 설정', '<div class="st-grid st-g1 st-lookx">' + opt('글꼴', '이 PC에 깔려 있는 글꼴만 고를 수 있어요', '<div class="ns-fonts">' + FONTS.map(function (f) { var ok = !f[2] || fontHas(f[2]); return '<button type="button" data-nsfont="' + f[0] + '" class="' + (fontNow() === f[0] ? 'on' : '') + (ok ? '' : ' na') + '"' + (ok ? '' : ' disabled title="이 PC에 없는 글꼴이에요"') + ' style="font-family:' + (f[2] ? "'" + f[2] + "'," : '') + 'inherit"><b>' + f[1] + '</b><small>' + (ok ? '가나다 Aa 123' : 'PC에 없음') + '</small></button>'; }).join('') + '</div>'
           + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="다른 글꼴 이름 직접 입력 (예: 나눔바른고딕)" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>', 'st-wide') + '</div>'))
       + sec('match', '⚽', '경기 중', 'FM 화면 위에 무엇을 띄울지',
@@ -3451,8 +3420,7 @@
       else if (t.getAttribute('data-stlkoffer')) { try { localStorage.setItem('yagobi.linkoffer', t.checked ? '1' : '0'); } catch (er) { } try { linkCard(state.data, $('banner')); } catch (er) { } }
       else if (t.getAttribute('data-nsperft')) { var pk = t.getAttribute('data-nsperft'); perfSet(pk + '=' + (t.checked ? 1 : 0), ({ live: '경기 중 Live 전체', pitch: '2D 피치', stats: '실시간 평점 · 선수 기록', table: '실시간 순위표 · 다른 경기' })[pk] + (t.checked ? '를 켰어요' : '를 껐어요')); }
       else if (t.getAttribute('data-nsfm')) fmPrefSet(t.getAttribute('data-nsfm'), t.checked);
-      else if (t.getAttribute('data-nsauto')) { autoUpdSet(t.checked); try { var hr = document.querySelector('[data-nshot]'); if (hr && hr.closest('label')) hr.closest('label').hidden = !t.checked; } catch (e) { } }
-      else if (t.getAttribute('data-nshot')) hotUpdSet(t.checked);
+      else if (t.getAttribute('data-nsauto')) autoUpdSet(t.checked);
       else if (t.getAttribute('data-nsig')) { var igOn = t.checked; fetch('/api/ingame?on=' + (igOn ? 1 : 0), { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { igShow(j); toast('🎮', j.on ? '게임 안 결산 창을 켰어요' : '게임 안 결산 창을 껐어요', j.on ? (j.key || 'Ctrl+F6') + '로 게임 안에서 열 수 있어요.' : '이제 야고비에서만 보여요.', false); }).catch(function () { t.checked = !igOn; }); }
       else if (t.getAttribute('data-nskey')) { var k = t.getAttribute('data-nskey'); set(k, t.checked); if (k === 'sgrow') { try { render(false, false); } catch (er) { } } popPaint(); }
       // data-shall (Y코인 shop for every save) is handled by the shop module's own listener on the page.
@@ -4253,7 +4221,7 @@
       if (u.available && !chip) {
         chip = document.createElement('button'); chip.id = 'updateChip'; chip.type = 'button'; chip.className = 'ghost';
         chip.style.borderColor = 'rgba(var(--acc-rgb),.8)'; chip.textContent = (updHot(u) ? '🩹 핫픽스 ' : '⬆ 새 버전 ') + u.latest + (autoUpdOn() ? ' · 자동 설치 예정' : '');
-        if (autoUpdOn()) chip.title = (hotUpdOn() ? '경기 중이 아닐 때 FM을 끄지 않아도 알아서 바뀌어요' : 'FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요') + ' · 누르면 지금 내용 보기';
+        if (autoUpdOn()) chip.title = 'FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요 · 누르면 지금 내용 보기';
         chip.onclick = function () { showUpdate(u); };
         $('refresh').parentNode.insertBefore(chip, $('refresh'));
       }
@@ -4296,7 +4264,7 @@
     box.innerHTML = '<div class="overlay-card" style="text-align:left;width:min(520px,92vw)"><h2 style="margin-top:0">' + (updHot(u) ? '🩹 핫픽스 ' : '새 버전 ') + esc(u.latest) + '</h2>'
       + '<p style="color:var(--ink);font-weight:700">지금 버전 ' + esc(u.current) + ' → ' + esc(u.latest) + mb + '</p>'
       + (notes ? '<ul style="margin:10px 0;padding-left:18px;line-height:1.6">' + notes + '</ul>' : '')
-      + '<p style="font-size:13px">' + (autoUpdOn() ? (hotUpdOn() ? '자동 업데이트가 켜져 있어요. 경기 중이 아닐 때 FM을 끄지 않아도 알아서 바뀌어요. 지금 하려면 설치를 눌러요.' : '자동 업데이트가 켜져 있어요. FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요. 지금 하려면 설치를 눌러요.') : '설치를 누르면 내려받아 준비해요. Yagobi 화면은 바로 바뀌고, 모드 본체는 FM27을 끄면 자동으로 설치돼요.') + '</p>'
+      + '<p style="font-size:13px">' + (autoUpdOn() ? '자동 업데이트가 켜져 있어요. FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요. 지금 하려면 설치를 눌러요.' : '설치를 누르면 내려받아 준비해요. Yagobi 화면은 바로 바뀌고, 모드 본체는 FM27을 끄면 자동으로 설치돼요.') + '</p>'
       + '<p id="updateStatus" style="margin-top:10px;font-weight:800;color:var(--acc)"></p>'
       + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="ghost" id="updateLater" type="button">나중에</button>'
       + '<button class="ghost" id="updateGo" type="button" style="background:var(--acc);color:var(--on-acc);border-color:var(--acc)">설치</button></div></div>';

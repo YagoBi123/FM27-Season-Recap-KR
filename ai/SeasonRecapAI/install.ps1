@@ -1,4 +1,4 @@
-﻿param([string] $GameDir, [switch] $Restore, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes', [switch] $StageCore)
+﻿param([string] $GameDir, [switch] $Restore, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes')
 
 $ErrorActionPreference = 'Stop'
 # Build tools write their messages as UTF-8: without this their Korean text is garbled in Windows PowerShell 5.1.
@@ -623,102 +623,6 @@ function Set-QuietConsole([string] $Folder) {
     Write-Host 'BepInEx 검은 로그 창은 꺼 둔 채로 시작해요. (BepInEx\config\BepInEx.cfg 의 [Logging.Console] Enabled 로 바꿀 수 있어요.)'
 }
 
-# hot-v1 (jacob 12-05 "매번 FM 껐다 킬 필요없게"): the plugin SeasonRecapAI.dll is a small loader that stays; the
-# 야고비 itself is core/<version>/YagobiCore.bin. A normal install points core/current.txt at the new one (FM27 off).
-# -StageCore (FM27 may be running): only the core is built and core/next.txt written last; the loader swaps it in at
-# a quiet moment (never in a match), or at the next FM27 start when 'FM 켠 채로 바로 적용' is off.
-function Get-CoreVersion {
-    [xml] $p = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj') -Raw
-    return ([string] ($p.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)).Trim()
-}
-
-function Test-HotLoader([string] $Folder) {
-    return (Test-Path -LiteralPath (Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core/current.txt') -PathType Leaf)
-}
-
-function Remove-Line([string] $File, [string] $Line) {
-    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return }
-    $keep = @(Get-Content -LiteralPath $File | Where-Object { $_.Trim() -and $_.Trim() -ne $Line })
-    [IO.File]::WriteAllLines($File, [string[]] $keep, (New-Object Text.UTF8Encoding($false)))
-}
-
-function Set-CoreState([string] $Folder, [string] $Version, [bool] $Stage) {
-    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core'
-    if (-not (Test-Path -LiteralPath (Join-Path $core "$Version/YagobiCore.bin") -PathType Leaf)) { throw '새 야고비 본체 파일을 찾지 못했습니다.' }
-    $utf8 = New-Object Text.UTF8Encoding($false)
-    # A fresh build of this version: whatever an earlier build of it did is forgotten.
-    Remove-Line (Join-Path $core 'bad.txt') $Version
-    Remove-Line (Join-Path $core 'good.txt') $Version
-    if ($Stage) {
-        [IO.File]::WriteAllText((Join-Path $core 'next.txt'), $Version, $utf8)
-        return
-    }
-    $currentFile = Join-Path $core 'current.txt'
-    $current = if (Test-Path -LiteralPath $currentFile) { (Get-Content -LiteralPath $currentFile -Raw).Trim() } else { '' }
-    if ($current -and $current -ne $Version) { [IO.File]::WriteAllText((Join-Path $core 'previous.txt'), $current, $utf8) }
-    foreach ($name in @('next.txt', 'starting.txt')) { Remove-Item -LiteralPath (Join-Path $core $name) -Force -ErrorAction SilentlyContinue }
-    [IO.File]::WriteAllText($currentFile, $Version, $utf8)
-}
-
-function Invoke-Build([string] $Dotnet, [string] $Project, [string] $Folder, [string[]] $Extra) {
-    & $Dotnet build $Project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$Folder" '-p:DeployToGame=true' @Extra | Out-Host
-    $code = $LASTEXITCODE
-    Stop-BuildServers $Dotnet
-    return $code
-}
-
-# Builds the core (and, unless staging, the loader). On some Windows builds .NET SDK 9+ cannot run ("doesn't fully
-# support CET"): the build tool itself stops (not 1 = an ordinary build error), then one more try with SDK 8.
-function Build-Yagobi([string] $Cache, [string] $Work, [string] $Folder, [bool] $Stage) {
-    $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-    $env:DOTNET_NOLOGO = '1'
-    $coreProject = Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj'
-    $loaderProject = Join-Path $PSScriptRoot 'src/YagobiLoader/YagobiLoader.csproj'
-    $dotnet = Get-Sdk $Cache $Work
-    $extra = @("-p:CoreStage=$($Stage.ToString().ToLowerInvariant())")
-    $code = Invoke-Build $dotnet $coreProject $Folder $extra
-    if ($code -ne 0 -and $code -ne 1 -and -not (Test-OldWindows)) {
-        Write-Host '빌드 도구가 이 윈도우에서 실행되지 않았습니다. 다른 버전(.NET SDK 8)으로 다시 시도합니다.' -ForegroundColor Yellow
-        $dotnet = Get-Sdk $Cache $Work $true
-        $code = Invoke-Build $dotnet $coreProject $Folder $extra
-    }
-    if ($code -eq 0 -and -not $Stage) { $code = Invoke-Build $dotnet $loaderProject $Folder @() }
-    if ($code -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요. (CET 관련 오류라면 윈도우 업데이트를 모두 설치한 뒤 다시 실행해 주세요.)' }
-    return $dotnet
-}
-
-# -StageCore: FM27 may be running. Nothing outside core/<version>/ and core/next.txt is touched (the loader, BepInEx,
-# the screens in use and the image decoder stay as they are). Exit 3 = no loader yet: the caller waits for FM27 to
-# close and runs a normal install.
-function Install-CoreStaged([string] $RequestedGame) {
-    $steamGame = Find-SteamGame @(Get-SteamRoots)
-    $folder = Resolve-GameFolder $RequestedGame $steamGame
-    Write-Host "게임 폴더  $folder"
-    if (-not (Test-HotLoader $folder)) { Mark 'noloader'; Write-Host '아직 FM 켠 채 업데이트를 받을 수 없는 설치입니다. FM27을 끈 뒤 설치합니다.'; return 3 }
-    $missing = @(Get-MissingFiles $folder @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/interop/Il2Cppmscorlib.dll'))
-    if ($missing.Count -gt 0) { Mark 'noloader'; return 3 }
-    $cache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SeasonRecapKR'
-    [void] [IO.Directory]::CreateDirectory($cache)
-    $lock = [IO.File]::Open((Join-Path $cache 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
-    $work = Join-Path $cache ("setup-" + [guid]::NewGuid().ToString('N'))
-    try {
-        [void] [IO.Directory]::CreateDirectory($work)
-        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        Mark 'step build'
-        Write-Host '새 야고비를 준비하고 있습니다. (FM27은 그대로 두셔도 됩니다)'
-        [void] (Build-Yagobi $cache $work $folder $true)
-        Set-CoreState $folder (Get-CoreVersion) $true
-        Save-GameFolder $cache $folder
-        Mark 'step done'
-        Write-Host '준비 완료. 경기 중이 아닐 때 FM을 끄지 않아도 새 버전으로 바뀝니다.' -ForegroundColor Green
-        return 0
-    }
-    finally {
-        Remove-Item -LiteralPath $work -Force -Recurse -ErrorAction SilentlyContinue
-        $lock.Dispose()
-    }
-}
-
 function Install-SeasonRecap([string] $RequestedGame) {
     if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
         throw '이 설치 파일은 Windows 64비트 FM27 PC판에서 실행하세요.'
@@ -761,20 +665,31 @@ function Install-SeasonRecap([string] $RequestedGame) {
             if ($needsCore -or $needsBootstrap) { Install-Loader $folder $work }
             Initialize-Game $folder $steamGame $interop
 
+            $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+            $env:DOTNET_NOLOGO = '1'
+            $dotnet = Get-Sdk $cache $work
             if (Get-GameProcess $folder) {
                 Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
                 Wait-ForGameExit $folder
             }
             Mark 'step build'
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
-            $dotnet = @(Build-Yagobi $cache $work $folder $false) | Select-Object -Last 1
-            Set-CoreState $folder (Get-CoreVersion) $false
+            & $dotnet build $project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
+            Stop-BuildServers $dotnet
+            # The build tool itself stopped (not an ordinary build error, which ends with 1): on some Windows
+            # builds .NET SDK 9+ cannot run ("doesn't fully support CET"). One more try with SDK 8.
+            if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1 -and -not (Test-OldWindows)) {
+                Write-Host '빌드 도구가 이 윈도우에서 실행되지 않았습니다. 다른 버전(.NET SDK 8)으로 다시 시도합니다.' -ForegroundColor Yellow
+                $dotnet = Get-Sdk $cache $work $true
+                & $dotnet build $project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
+                Stop-BuildServers $dotnet
+            }
+            if ($LASTEXITCODE -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요. (CET 관련 오류라면 윈도우 업데이트를 모두 설치한 뒤 다시 실행해 주세요.)' }
         }
         $plugins = @(
             'BepInEx/plugins/SeasonRecapAI/SeasonRecapAI.dll',
             'BepInEx/plugins/SeasonRecapAI/StbImageSharp.dll'
         )
-        if (-not (Test-Path -LiteralPath (Join-Path $folder 'BepInEx/plugins/SeasonRecapAI/core/current.txt'))) { $plugins += 'BepInEx/plugins/SeasonRecapAI/core/current.txt' }
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
         Disable-Original $folder
         Write-Host '일반 시즌 결산(SeasonRecapKR)은 잠시 꺼 두었습니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.'
@@ -814,11 +729,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     }
     catch { $installLog = $null }
     $exitCode = 0
-    try {
-        if ($Restore) { Restore-Original $GameDir }
-        elseif ($StageCore) { $exitCode = [int] (@(Install-CoreStaged $GameDir) | Select-Object -Last 1) }
-        else { Install-SeasonRecap $GameDir }
-    }
+    try { if ($Restore) { Restore-Original $GameDir } else { Install-SeasonRecap $GameDir } }
     catch {
         Write-Host "설치를 완료하지 못했습니다. $($_.Exception.Message)" -ForegroundColor Red
         Mark ('fail ' + ($_.Exception.Message -replace '[\r\n]+', ' '))

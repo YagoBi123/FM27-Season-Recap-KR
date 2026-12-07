@@ -24,7 +24,7 @@
   //   set(value), done() → already picked elsewhere }. Closing the screen keeps the shown (default) value as the pick.
   function host(m) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(m); return true; } } catch (e) { } return false; }
   var CHOICES = [
-    { id: 'autoupd', icon: '⬆️', title: '자동 업데이트', where: '설정 › 기본',
+    { id: 'autoupd', icon: '⬆️', title: '자동 업데이트', where: '설정 › FM과 함께',
       desc: '새 버전을 FM27이 꺼져 있을 때 알아서 설치해요. 경기 중에는 절대 바꾸지 않고, 설치가 잘못되면 예전 버전으로 저절로 되돌려요.',
       opts: [['on', '켜기', '추천 · 늘 최신'], ['off', '끄기', '알림만 · 설치는 직접']],
       avail: function () { return !!(window.__yagobiAuto && window.chrome && window.chrome.webview); },

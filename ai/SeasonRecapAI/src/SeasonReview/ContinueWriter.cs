@@ -55,13 +55,6 @@ namespace SeasonReview
 
         public bool Busy => _stage != Stage.Idle;
 
-        /// <summary>hot-v1: the 👀 watch binding (kept between asks) goes, so FM no longer calls into this core.</summary>
-        public void DropWatch()
-        {
-            try { if (_wB != null && _wKey.IsValid()) { var k = _wKey; _wB.Unbind(ref k, _wCb); } } catch (Exception) { }
-            _wB = null; _wOwner = _wGame = null; _wCb = null; _wKey = default;
-        }
-
         private static readonly string[] ItemFields =
         {
             "UniqueId", "NewsItemId", "NewsTitleString", "NewsPersonSender.Name", "NewsFirstBubbleSpeechString", "NewsBodyString",
