@@ -14148,7 +14148,14 @@
   // FM's own dates only: our played matches (this club, this season), the fixtures FM lists, today and the youth intake
   // FM counts down to — no guessed cup rounds or window dates. Hover or tap a mark for the line; the bar opens 일정 · 리포트.
   // No <span>/<i>/<b>/<em> inside: the month tiles' row styles those.
+  // tl-cache-v1: the bar only changes with the date, the fixture list and the results — keep the last HTML so polls make no garbage.
+  var tlMemo = { k: null, h: '' };
   function homeTimeline(d) {
+    var tk = [d.gameDate, (d.next || []).length, (d.next || [])[0] && d.next[0].date, (d.recent || []).length, (d.recent || [])[0] && d.recent[0].date, (d.recent || [])[0] && d.recent[0].res, (d.youth || {}).intakeDays, d.season].join('|');
+    if (tlMemo.k === tk) return tlMemo.h;
+    tlMemo.k = tk; tlMemo.h = homeTimelineRaw(d); return tlMemo.h;
+  }
+  function homeTimelineRaw(d) {
     var played = seasonGames(d).filter(function (m) { return m.date && m.res; }), fut = (d.next || []).filter(function (g) { return g && g.date && g.opp; });
     var today = String(d.gameDate || '').slice(0, 10); if (!today || played.length + fut.length < 2) return '';
     var t0 = Date.parse((played[0] || fut[0]).date.slice(0, 10)), t1 = Date.parse((fut.length ? fut[fut.length - 1] : played[played.length - 1]).date.slice(0, 10)), tn = Date.parse(today);
