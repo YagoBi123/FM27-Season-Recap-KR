@@ -22,10 +22,37 @@
     { k: 'fma', n: 'FM 포메이션 (원정)', x: 0.79, y: 0.1, w: 0.2, h: 0.48 },
     { k: 'pfoc', n: 'PLAYER FOCUS 카드 (Player Stats)', x: 0.315, y: 0.065, w: 0.375, h: 0.15 },
     // ov3-v1: from the PC captures of 12-07 (overlay-v2/captures): the goal card top left with the scorers table, and the lower-third goal card
-    { k: 'fmjhtl', n: 'FMJH 골 카드 · 득점 순위', x: 0.012, y: 0.075, w: 0.38, h: 0.25 },
-    { k: 'fmjhlt', n: 'FMJH 득점 자막', x: 0.39, y: 0.655, w: 0.22, h: 0.085 }
+    { k: 'fmjhtl', mod: 'fmjh', n: 'FMJH 골 카드 · 득점 순위', x: 0.012, y: 0.075, w: 0.38, h: 0.25 },
+    { k: 'fmjhlt', mod: 'fmjh', n: 'FMJH 득점 자막', x: 0.39, y: 0.655, w: 0.22, h: 0.085 }
     // Match Portraits' goal panel joins once a full-screen capture shows where it sits (fmjh-compare 2차).
   ];
+  // om-mods-v1 (⑩ 다른 모드 자리 피하기, Fable 검수 3): other plugins found in BepInEx (/api/plugins, read once when this map is
+  // drawn — nothing during a match). A zone with `mod` is drawn only for people who have that plugin, and a plugin joins with a zone
+  // only after a real full-screen capture shows its spot; until then it is listed as '자리 확인 대기'. Names are matched loosely.
+  var MODS = [
+    { k: 'pstats', n: 'FM27 Player Stats', re: /player ?stats|playerfocus/i, zone: 'pfoc' },
+    { k: 'mport', n: 'Match Portraits', re: /match ?portrait/i },
+    { k: 'fmjh', n: 'FMJH', re: /fmjh|broadcast|prematch/i, zone: 'fmjhtl' },
+    { k: 'heffem', n: 'Heffem', re: /heffem/i },
+    { k: 'motta', n: 'MOTTA', re: /motta/i },
+    { k: 'fmbet', n: 'FM Bet', re: /fm ?bet\b/i },
+    { k: 'city', n: '도시 변화', re: /city ?chang|도시 ?변화/i }
+  ];
+  var seen = null, asked = false;
+  function scan() {
+    if (asked) return; asked = true;
+    try { fetch('/api/plugins', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (S) {
+      var L = (S && S.ok && S.plugins) || []; seen = {};
+      MODS.forEach(function (m) { if (L.some(function (x) { return !x.off && m.re.test(String(x.file || '') + ' ' + String(x.name || '')); })) seen[m.k] = 1; });
+      redraw(); }).catch(function () { seen = {}; }); } catch (e) { seen = {}; }
+  }
+  function zones() { return ZONES.filter(function (z) { return !z.mod || (seen && seen[z.mod]); }); }
+  function modsLine() {
+    var on = seen ? MODS.filter(function (m) { return seen[m.k]; }) : []; if (!on.length) return '';
+    var has = on.filter(function (m) { return m.zone; }), wait = on.filter(function (m) { return !m.zone; });
+    return '<p class="om-mods">🧩 다른 모드: ' + (has.length ? has.map(function (m) { return '<b>' + esc(m.n) + '</b> ✓ 구역 있음'; }).join(' · ') : '')
+      + (wait.length ? (has.length ? ' · ' : '') + '<b>' + esc(wait.map(function (m) { return m.n; }).join(' · ')) + '</b> 자리 확인 대기 <small>화면 캡처로 확인되면 지도에 들어가요</small>' : '') + '</p>';
+  }
   // our windows: approximate sizes and the spots each can take
   var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.32, 0.3], gs: [0.33, 0.056] };   // gstrip-v1: the goal strip, ~630×60 at 1920
   var SPOTS = {
@@ -69,7 +96,7 @@
   // what a window at `place` runs into: other things' zones and our other windows
   function clashes(w, place, P) {
     var r = rectOf(w, place), out = [];
-    ZONES.forEach(function (z) { if (hit(r, z)) out.push({ n: z.n, hard: !!z.hard }); });
+    zones().forEach(function (z) { if (hit(r, z)) out.push({ n: z.n, hard: !!z.hard }); });
     Object.keys(P).forEach(function (o) { if (o !== w && !(w === 'goal' || o === 'goal' || w === 'gs' || o === 'gs') && hit(r, rectOf(o, P[o]))) out.push({ n: NAME[o], hard: true }); });   // the goal pop-up lasts 4 s and may sit over the rest
     return out;
   }
@@ -79,7 +106,8 @@
   function box(r, cls, label, extra) { return '<div class="om-b ' + cls + '" style="left:' + (r.x * 100).toFixed(2) + '%;top:' + (r.y * 100).toFixed(2) + '%;width:' + (r.w * 100).toFixed(2) + '%;height:' + (r.h * 100).toFixed(2) + '%"' + (extra || '') + '><span>' + label + '</span></div>'; }
   function html() {
     var C = cur(), P = C.P, ws = Object.keys(P), sel = S.sel && P[S.sel] ? S.sel : ws[0];
-    var map = ZONES.map(function (z) { return box(z, 'om-z' + (z.hard ? '' : ' soft'), esc(z.n)); }).join('')
+    scan();
+    var map = zones().map(function (z) { return box(z, 'om-z' + (z.hard ? '' : ' soft'), esc(z.n)); }).join('')
       + ws.map(function (w) { var cl = clashes(w, P[w], P), bad = cl.some(function (c) { return c.hard; }) ? ' bad' : cl.length ? ' soft' : ''; return box(rectOf(w, P[w]), 'om-w om-' + w + bad + (w === sel ? ' on' : ''), NAME[w], ' data-omsel="' + w + '"'); }).join('');
     var rows = ws.map(function (w) {
       var cl = clashes(w, P[w], P), hard = cl.filter(function (c) { return c.hard; }), fix = cl.length ? dodge(w, P) : null, nm = function (L) { return esc(L.map(function (c) { return c.n; }).join(' · ')); };
@@ -88,7 +116,7 @@
         + (hard.length ? '<em class="bad">⚠ ' + nm(hard) + '을 가려요' + (fix ? ' <button type="button" class="primary sm" data-omput="' + w + '|' + fix + '">비키기</button>' : '') + '</em>'
           : cl.length ? '<em class="soft">△ ' + nm(cl) + ' 위 · FM 위젯 보기 때만' + (fix ? ' <button type="button" class="ghost sm" data-omput="' + w + '|' + fix + '">비키기</button>' : w === 'chat' ? ' · 우리 팀 패널 반대쪽이 좋아요 (홈 경기면 오른쪽, 원정이면 왼쪽)' : '') + '</em>' : '<em class="ok">✓ 안 겹쳐요</em>') + '</div>';
     }).join('');
-    return '<div class="om"><div class="om-h"><b>🗺️ FM 화면 자리 지도</b><small>FM 경기 화면(위젯 보기) 기준 · 빗금 = 가리면 안 되는 곳 · 점선 = FM 위젯 · 색 상자 = 야고비 창 (대략적인 크기)</small><span><button type="button" class="ghost sm" data-stmove="1" title="FM 화면 위 점선 상자를 직접 끌어서 옮겨요">✥ 직접 옮기기</button><button type="button" class="ghost sm" data-streset="1">↺ 처음 자리</button></span></div>'
+    return '<div class="om"><div class="om-h"><b>🗺️ FM 화면 자리 지도</b><small>FM 경기 화면(위젯 보기) 기준 · 빗금 = 가리면 안 되는 곳 · 점선 = FM 위젯 · 색 상자 = 야고비 창 (대략적인 크기)</small><span><button type="button" class="ghost sm" data-stmove="1" title="FM 화면 위 점선 상자를 직접 끌어서 옮겨요">✥ 직접 옮기기</button><button type="button" class="ghost sm" data-streset="1">↺ 처음 자리</button></span></div>' + modsLine()
       + '<div class="om-g"><div class="om-map" aria-label="FM 화면 자리 지도">' + map + '</div><div class="om-rows">' + (rows || '<p class="om-none">FM 위에 띄우는 창이 모두 꺼져 있어요.</p>') + (C.pinIn ? '<p class="om-note">🧢 비서 자막은 팬 채팅 안 📌에 붙어 있어요 (자막 스타일에서 바꿔요).</p>' : '') + '</div></div></div>';
   }
   var S = { sel: null };
@@ -100,7 +128,7 @@
   });
   if (!document.getElementById('om-css')) {
     var st = document.createElement('style'); st.id = 'om-css';
-    st.textContent = '.om{container-type:inline-size;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}'
+    st.textContent = '.om-mods{font-size:12.5px;margin:2px 0 8px;color:var(--ink2,#b8c6da)}.om-mods small{opacity:.75;margin-left:4px}.om{container-type:inline-size;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}'
       + '.om-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.om-h b{font-size:13.5px}.om-h small{color:var(--muted);font-size:11.5px}.om-h span{margin-left:auto;display:flex;gap:6px}'
       + '.om-g{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:14px;align-items:start}@container (max-width:640px){.om-g{grid-template-columns:1fr}}'
       + '.om-map{position:relative;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(180deg,#2c5a34,#23492a);overflow:hidden;border:1px solid var(--line)}'

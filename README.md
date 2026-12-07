@@ -6,7 +6,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ## 📥 다운로드
 
-👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요.
+👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요. 바로 받기: **[Yagobi-Setup.exe](https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest/download/Yagobi-Setup.exe)** (늘 최신, 야고비 6부터)
 
 ❓ 막히면 **[자주 묻는 질문](FAQ.md)** 부터 보세요.
 

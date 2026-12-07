@@ -141,6 +141,26 @@
     }).join('');
     return '<div class="card xf-card"><h3>📋 영입 진행<small>스카우팅의 영입 보드와 같은 목록 · ‹ › 로 단계 옮기기 · 영입 명단에 넣은 선수는 자동으로 관찰 중</small></h3><div class="xf-pipe">' + cols + '</div></div>';
   }
+  // sell-v1 (jacob 12-07): 📉 빠지면 얼마나 약해지나 — the lab's eleven, each taken out once (mod-tactic sellImpact, the lab's own team fit).
+  // Ranked by the drop; '대체 먼저' when the drop is big and no scouting/academy man fits that spot. Read only.
+  function sellCard(d) {
+    var T = Y.mods.tactic; if (!T || !T.sellImpact) { if (Y.loadMod && !UI.tlAsk) { UI.tlAsk = 1; Y.loadMod('tactic', function () { v_h(); paint(); }); } return ''; }
+    var R = null; try { R = T.sellImpact(d); } catch (e) { Y.diag && Y.diag('xfer.sell', e); R = null; } if (!R || !R.list.length) return '';
+    var ln = function (n) { return esc(Y.lastName ? Y.lastName(n || '') : n); }, L = R.list.slice(0, UI.sellAll ? 11 : 5), mx = Math.max(1.5, R.list[0].drop);
+    var rows = L.map(function (x) {
+      var nx = x.nx ? ln(x.nx.n) + ' ' + Math.round(x.nx.f) + (x.nx.off ? ' <small>(원래 자리 아님)</small>' : '') : '<small>원래 자리 선수 없음</small>';
+      var tag = !x.nx || x.nx.off ? ' <i class="xf-tg r">구멍</i>' : x.thin ? ' <i class="xf-tg a">얇아짐</i>' : '';
+      var rp = x.reps.length ? x.reps.map(function (q) { return (q.from === 'youth' ? '🌱 ' : '🔭 ') + ln(q.n) + ' ' + Math.round(q.f); }).join(' · ') : (x.drop >= 0.6 ? '<small>목록에 없음</small> <button type="button" class="xf-lk" data-xfneed="' + esc(x.dk) + '" data-xfsell="1">🔎 이 자리 후보</button>' : '<small>필요 없음</small>');
+      return '<div class="xf-sr' + (x.first ? ' first' : '') + '"><span><b>' + ln(x.n) + '</b> <small>' + esc(x.lab) + (x.mo != null && x.mo <= 6 ? ' · <em class="xf-tg a">계약 ' + Math.max(0, x.mo) + '개월</em>' : '') + '</small></span><span class="xf-sd">−' + x.drop.toFixed(1) + '</span><span class="xf-sb"><i style="width:' + Math.round(Math.min(100, x.drop / mx * 100)) + '%"></i></span><span>' + nx + tag + '</span><span>' + rp + (x.first ? ' <i class="xf-tg r">대체 먼저</i>' : '') + '</span></div>';
+    }).join('');
+    var F = R.list.filter(function (x) { return x.first; });
+    return '<div class="card xf-card xf-sell"><h3>📉 빠지면 얼마나 약해지나<small>연구실 전술 ' + esc(R.form) + ' 기준 · 주전 한 명씩 빼고 11명을 다시 짜 봐요 · 팀 적합도 ' + Math.round(R.team) + '</small></h3>'
+      + '<div class="xf-sr h"><span>주전</span><span>팀 적합도</span><span></span><span>대신 뛸 우리 선수</span><span>대체 후보 (스카우팅 목록 · 유스)</span></div>' + rows
+      + (R.list.length > 5 ? '<button type="button" class="xf-lk" data-xfsellall="1">' + (UI.sellAll ? '접기' : '11명 모두 보기') + '</button>' : '')
+      + (F.length ? '<p class="xf-sw">⚠️ ' + F.map(function (x) { return ln(x.n); }).join(' · ') + ': 빠지면 팀 적합도가 크게 떨어지고 대체 후보가 없어요. 팔기 전에 이 자리 후보부터 찾아요.</p>' : '')
+      + '<p class="xf-note">능력치(보이는 값)로만 계산해요 · 결정과 협상은 FM에서 · 받은 편지함의 제의 살펴보기에도 같은 숫자가 나와요</p></div>';
+  }
+  function v_h() { var v = document.getElementById('view-xfer'); if (v) v._h = null; }
   function after(d) {
     var SG = signings(d), MS = missed(d), DY = diary(d);
     var sg = SG.length ? SG.map(function (x) { return '<div class="xf-sg"><b class="xf-g ' + x.g[1] + '">' + x.g[0] + '</b>' + (Y.faceHtml ? Y.faceHtml(x.a.id, x.a.player, 'face sm') : '') + '<div><b>' + esc(x.a.player) + '</b><small>' + esc([x.a.loan ? '임대' : x.a.free ? '자유 이적' : x.a.fee, x.apps ? x.apps + '경기' : '', x.r ? '평점 ' + x.r.toFixed(2) : ''].filter(Boolean).join(' · ')) + '</small></div><em>' + esc(x.g[2]) + '</em></div>'; }).join('') : '<p class="xf-empty">이번 시즌 영입이 아직 없어요.</p>';
@@ -153,13 +173,14 @@
   var S0 = { d: null };
   function paint() {
     var v = document.getElementById('view-xfer'), d = S0.d; if (!v || !d) return;
-    var H = holes(d), A = after(d), h = head(d) + holeRow(d, H) + '<div class="xf-main"><div>' + recCard(d, H) + '</div><div>' + A[0] + '</div></div>' + pipe(d) + '<div class="xf-2c">' + A[1] + A[2] + '</div>';
+    var H = holes(d), A = after(d), h = head(d) + holeRow(d, H) + sellCard(d) + '<div class="xf-main"><div>' + recCard(d, H) + '</div><div>' + A[0] + '</div></div>' + pipe(d) + '<div class="xf-2c">' + A[1] + A[2] + '</div>';
     if (v._h !== h) { v.innerHTML = h; v._h = h; }
   }
   function goScout(tab) { if (Y.state) { Y.state.scTab = tab; Y.state.scMore = false; } Y.navGo('scout'); try { if (Y.renderScout) Y.renderScout(Y.state.data); } catch (e) { } }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t || !S0.d || !t.closest('#view-xfer')) return; var b, d = S0.d;
-    if ((b = t.closest('[data-xfneed]'))) { UI.need = b.getAttribute('data-xfneed'); paint(); return; }
+    if ((b = t.closest('[data-xfsellall]'))) { UI.sellAll = !UI.sellAll; paint(); return; }
+    if ((b = t.closest('[data-xfneed]'))) { UI.need = b.getAttribute('data-xfneed'); paint(); if (b.getAttribute('data-xfsell')) { var rc = document.querySelector('#view-xfer .xf-main'); if (rc && rc.scrollIntoView) rc.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
     if ((b = t.closest('[data-xfadd]'))) { var S = store(d), k = b.getAttribute('data-xfadd'), M = model(d), pl = M && (M.pool || M.list || []).filter(function (x) { return x.key === k; })[0]; if (!S.board[k]) { S.board[k] = { st: 'watch', pr: 0, name: pl ? pl.name : k, t: d.gameDate }; try { Y.scSave(d, S); Y.state.scS = S; } catch (er) { } } paint(); return; }
     if ((b = t.closest('[data-xfmv]'))) { try { Y.scMove(b.getAttribute('data-xfmv'), b.getAttribute('data-to')); } catch (er) { } paint(); return; }
     if ((b = t.closest('[data-xfopen]'))) { var key = b.getAttribute('data-xfopen'); goScout('rank'); setTimeout(function () { try { Y.scOpen(key); } catch (er) { } }, 60); return; }
@@ -174,6 +195,7 @@
     if (document.getElementById('xf-css')) return;
     var c = document.createElement('style'); c.id = 'xf-css';
     c.textContent = '#view-xfer{display:none;flex-direction:column;gap:16px}#view-xfer.on{display:flex}'
+      + '.xf-sr{display:grid;grid-template-columns:minmax(120px,1.1fr) 52px minmax(60px,.7fr) minmax(0,1.3fr) minmax(0,1.5fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair);font-size:12.5px}.xf-sr.h{color:var(--faint);font-size:11px;padding:2px 0}.xf-sr small{color:var(--muted);font-size:11px}.xf-sr.first{background:rgba(229,83,61,.06)}.xf-sd{font-weight:800;font-variant-numeric:tabular-nums}.xf-sb{height:7px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden}.xf-sb i{display:block;height:100%;background:var(--acc,#e5533d)}.xf-tg{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:3px}.xf-tg.r{background:#e5533d;color:#fff}.xf-tg.a{background:#e0a422;color:#141414}.xf-lk{border:1px solid var(--line);background:transparent;color:inherit;border-radius:6px;padding:2px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-top:6px}.xf-sr .xf-lk{margin-top:0}.xf-sw{margin:8px 0 0;font-size:12.5px;color:var(--warn);font-weight:600}.xf-note{margin:6px 0 0;font-size:11px;color:var(--faint)}@media (max-width:1100px){.xf-sr{grid-template-columns:minmax(100px,1fr) 46px minmax(0,1.2fr) minmax(0,1.3fr)}.xf-sr .xf-sb{display:none}}'
       + '.xf-top{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.xf-top>div{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}'
       + '.xf-top i{font-style:normal;font-size:22px}.xf-top span{display:flex;flex-direction:column;min-width:0}.xf-top small{color:var(--muted);font-size:11.5px}.xf-top b{font-size:17px;font-weight:800}.xf-top em{font-style:normal;color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.xf-card{margin:0}.xf-card h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.xf-card h3 small{font-weight:500}.xf-hb{margin-left:auto;display:flex;gap:6px}.xf-hb button,.xf-lnk{border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}.xf-lnk{margin-left:auto}'

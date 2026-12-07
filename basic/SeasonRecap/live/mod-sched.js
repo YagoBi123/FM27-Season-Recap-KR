@@ -408,6 +408,6 @@
     if (v === 'now') bandPaint(); else { var el = document.getElementById('ys-check'); if (el && !document.getElementById('view-now')) el.remove(); }
     if (v === (v6() ? 'matches' : 'training') || document.getElementById('ys-cal')) calPaint();
   }
-  Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort, amLearn: amLearn, amAgo: amAgo, amOf: amOf, check: check, swaps: swaps };
+  Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort, amLearn: amLearn, amAgo: amAgo, amOf: amOf, intlOf: intlOf, check: check, swaps: swaps };   // intlOf: pre-check-v1 (매치센터 ✅ 경기 전 확인)
   Y.mods.sched = { tick: tick };
 })();

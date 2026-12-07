@@ -64,6 +64,8 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>The game date of the last published read (hold-v1 compares FM's screen date with it).</summary>
+        public static DateTime? GameDate { get { lock (Gate) return _gameDate; } }
         /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
         /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
         public static volatile string Flags;
