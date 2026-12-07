@@ -1988,7 +1988,7 @@
     var oppRow = (d.table || []).filter(function (r) { return r.team === g.opp; })[0], meRow = (d.table || []).filter(function (r) { return r.mine; })[0];
     var oppLogo = g.logo != null ? g.logo : oppRow && oppRow.logo;
     var img = function (isMe) { return isMe ? (d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i></i>') : (oppLogo != null ? '<img src="' + logoSrc(oppLogo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i></i>'); };
-    var team = function (isMe, rgt) { var row = isMe ? meRow : oppRow; return '<div class="kpv-t' + (rgt ? ' r' : '') + '"><b>' + esc(isMe ? d.club || '' : g.opp) + '</b><em>' + (row ? row.pos + '위 · 승점 ' + row.points : esc(g.comp || '')) + '</em></div>'; };
+    var team = function (isMe, rgt) { var row = isMe ? meRow : oppRow; return '<div class="kpv-t' + (rgt ? ' r' : '') + '"><b>' + esc(isMe ? d.club || '' : g.opp) + '</b><em>' + (row ? esc(pvRowTxt(d, row, false)) : esc(g.comp || '')) + '</em></div>'; };
     var days = topDate(d) && g.date ? daysBetween(topDate(d), g.date) : null, when = (days === 0 ? '오늘' : days != null && days > 0 ? 'D-' + days : '') + (g.date ? ' · ' + md(g.date) : '');
     var bar = '';
     if (odds) { var hw = g.home ? odds.win : odds.loss, aw = g.home ? odds.loss : odds.win;
@@ -2041,6 +2041,9 @@
   }
   // pv-cache-v1 (블랙번 볼턴전 날: after F5 on match day the preview sat on '순위표를 새로 받는 중' with no odds; FM hands its table over
   // only after it leaves the match screens): the preview uses the last saved table of this career and season meanwhile, and says so
+  // pv-pre-v1 (블랙번 7/24 EFL컵 요크 시티 프리뷰 ㉙: '10위 · 승점 0' before the league began): before anyone has played a league game
+  // a row says '시즌 전'; a row from last season's table says so.
+  function pvRowTxt(d, row, old) { if (!row) return ''; if (old) return '지난 시즌 ' + row.pos + '위'; var T = d && d.table || []; if (!(+row.played > 0) && !T.some(function (r) { return r && +r.played > 0; })) return '시즌 전'; return row.pos + '위 · 승점 ' + row.points; }
   function pvTable(d) { return (d.table || []).length >= 4 ? d.table : (d._tableShow || []); }
   function previewCard(d, g, st, wide) {
     if (!g) return '<div class="card"><h3>다음 경기</h3><p class="empty">남은 일정이 없어요.</p></div>';
@@ -2051,7 +2054,7 @@
     var meRow = pvTable(d).filter(function (r) { return r.mine; })[0];
     function side(name, logo, row, isMe, rgt) {
       return '<div class="pv-side' + (rgt ? ' rgt' : '') + '">' + (isMe ? (d.hasCrest ? '<img class="pv-logo" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="pv-logo"></i>') : (logo != null ? '<img class="pv-logo" src="' + logoSrc(logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="pv-logo"></i>'))
-        + '<b>' + esc(name) + '</b><span>' + (row ? row.pos + '위 · 승점 ' + row.points : '') + '</span></div>';
+        + '<b>' + esc(name) + '</b><span>' + esc(pvRowTxt(d, row, pvOld)) + '</span></div>';
     }
     var oppLogo = g.logo != null ? g.logo : oppRow && oppRow.logo;
     var home = g.home, left = home ? side(d.club, null, meRow, true) : side(g.opp, oppLogo, oppRow, false);
@@ -6667,15 +6670,21 @@
     var m = d.market || {}, done = {}, sq = {}, g = d.gameDate || '';
     (m.departures || []).forEach(function (x) { if (x.player) done[cleanName(x.player)] = 1; });
     (d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = 1; });
+    // pend-in-own-v1 (블랙번 7/25 ㉘: Mumba · Wilson · Mrozek · Cornet · Hughes, signed and playing, showed '이적 합의' in the card set):
+    // FM's '<player>, 블랙번과의 계약에 합의' is OUR signing; once he is in the squad it read as a sale. A deal with our own club, or a man
+    // who arrived on/after the mail, is never a departure.
+    var cl = String(cleanName(d.club || '')).replace(/\s+/g, ''), ours = function (t) { t = String(cleanName(t || '')).replace(/\s+/g, ''); return !!(cl && t && t.length >= 2 && (t === cl || cl.indexOf(t) === 0 || t.indexOf(cl) === 0)); }, inAt = {};
+    (m.arrivals || []).forEach(function (x) { if (x && x.player) inAt[cleanName(x.player)] = String(x.date || '').slice(0, 10) || '0'; });
     return Object.keys(PO).map(function (k) { return PO[k]; }).filter(function (o) {
-      var k = cleanName(o.p); return o && o.p && !done[k] && sq[k] && (!o.t || pendTitleOk(o.t)) && !(g && o.at && Date.parse(g) - Date.parse(o.at) > 120 * 864e5);
+      var k = cleanName(o.p); if (o && (ours(o.team) || (inAt[k] && (!o.at || inAt[k] >= String(o.at).slice(0, 10) || /와의 계약에 합의/.test(o.t || '') && ours((/^[^,]+,\s*(.+?)(?:와|과)의 계약에 합의/.exec(o.t || '') || [])[1]))))) return false;
+      return o && o.p && !done[k] && sq[k] && (!o.t || pendTitleOk(o.t)) && !(g && o.at && Date.parse(g) - Date.parse(o.at) > 120 * 864e5);
     });
   }
   // pos-memo-v1: the plan board asks once per man and slot; the answer for the same data is kept for a moment.
   var POS_MEMO = { d: null, t: 0, S: null };
   // leave-soft-v1: our men FM says an offer was accepted for (45 days), plus every pend-out man; read only, for picks that should not lean on them
   var LS_MEMO = { d: null, t: 0, S: null };
-  function leaveSet(d) { var now = Date.now(); if (LS_MEMO.d === d && now - LS_MEMO.t < 1500) return LS_MEMO.S; var S = {}, g = Date.parse(String(d && d.gameDate || '').slice(0, 10)) || 0; try { var LS = loadJson(careerKey(d, 'leavesoft'), {}) || {}; Object.keys(LS).forEach(function (k) { var o = LS[k]; if (o && (!g || !o.at || g - Date.parse(o.at) <= 45 * 864e5)) S[k] = o; }); } catch (e) { } try { var P = pendOutSet(d); Object.keys(P).forEach(function (k) { S[k] = P[k]; }); } catch (e) { } LS_MEMO = { d: d, t: now, S: S }; return S; }
+  function leaveSet(d) { var now = Date.now(); if (LS_MEMO.d === d && now - LS_MEMO.t < 1500) return LS_MEMO.S; var S = {}, g = Date.parse(String(d && d.gameDate || '').slice(0, 10)) || 0; try { var LS = loadJson(careerKey(d, 'leavesoft'), {}) || {}, inAt = {}; ((d.market || {}).arrivals || []).forEach(function (x) { if (x && x.player) inAt[cleanName(x.player)] = String(x.date || '').slice(0, 10); }); Object.keys(LS).forEach(function (k) { var o = LS[k]; if (o && !(inAt[k] && inAt[k] >= String(o.at || '').slice(0, 10)) && (!g || !o.at || g - Date.parse(o.at) <= 45 * 864e5)) S[k] = o; }); } catch (e) { }   /* a man who arrived on/after the mail is our signing, not a sale */ try { var P = pendOutSet(d); Object.keys(P).forEach(function (k) { S[k] = P[k]; }); } catch (e) { } LS_MEMO = { d: d, t: now, S: S }; return S; }
   function pendOutSet(d) { var now = Date.now(); if (POS_MEMO.d === d && now - POS_MEMO.t < 1500) return POS_MEMO.S; var S = {}; try { pendOut(d).forEach(function (o) { S[cleanName(o.p)] = o; }); } catch (e) { } POS_MEMO = { d: d, t: now, S: S }; return S; }
   // wf-all-v1 (브라이튼 8/8: Benito's signing had no article): the paper kept only the three newest moves of the last three weeks,
   // so a busy window pushed older ones out unseen. All moves of the last 21 days are returned now; the paper writes the newest three
@@ -8891,7 +8900,7 @@
     var o = null; try { o = matchOdds(strengths(d) || { map: {} }, myTeamName(d), g.opp, g.home); } catch (e) { }
     var calls = []; try { calls = punditCalls(d, g); } catch (e) { }
     var me = (d.table || []).filter(function (r) { return r.mine; })[0], lg = g.logo != null ? g.logo : (bm.row && bm.row.logo != null ? bm.row.logo : logoByTeam(d, g.opp));
-    var side = function (name, img, row) { return '<div class="bmp-side">' + img + '<b>' + esc(name) + '</b><small>' + (row ? row.pos + '위 · 승점 ' + row.points : '&nbsp;') + '</small></div>'; };
+    var side = function (name, img, row) { return '<div class="bmp-side">' + img + '<b>' + esc(name) + '</b><small>' + (row ? esc(pvRowTxt(d, row, false)) : '&nbsp;') + '</small></div>'; };
     var mine = side(d.club || '', d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i></i>', me), opp = side(g.opp, lg != null ? '<img src="' + logoSrc(lg) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i></i>', bm.row);
     var trend = ''; try { trend = predTrendSvg(d, 640, 150) || ''; } catch (e) { trend = ''; }
     var ov = el('<div class="tw-ov bm-ov"><div class="tw-box bmp-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
@@ -14429,6 +14438,8 @@
     var near = SC_NEAR[slot.group] || [];
     // sc-below-v1 (브라이튼: candidates weaker than our keeper were listed as '지켜볼 만' at the top): with no role fit to compare, the
     // candidate's total is compared with our starter's own total; for '지금 쓸 선수' anyone below the starter goes after the rest.
+    // sc-fill-v1: no starter on the depth row (a lab role such as WB · BPGK) → our best man who can play the spot is the one to beat
+    if (!starters.length) { var bf = null; M.mine.forEach(function (x) { if (!x.attrs || (x.raw && x.raw.injured) || x.groups.indexOf(slot.group) < 0) return; var lf = LX ? LX.fit(slot.k, x) : rk ? scRoleFit(x, rk) : null, f = lf ? (lf.fit != null ? lf.fit : lf.f) : (x.rating || 0) * 10; if (f != null && (!bf || f > bf.f)) bf = { x: x, f: f }; }); if (bf) starters = [bf.x]; }
     var stEv = null; try { if (starters[0]) stEv = scEval(d, M, starters[0], slot.group, rk, purpose); } catch (e) { stEv = null; }
     return M.list.filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || x.groups.some(function (g) { return near.indexOf(g) >= 0; }); }).map(function (x) {
       var ev = scEval(d, M, x, slot.group, rk, purpose), up = null, vs = null;
@@ -14511,6 +14522,7 @@
   // sc-leave-v1 (블랙번 6/17: '오늘의 답' said 'Tóth 유지' 13 days before his contract ended, after he refused to renew): our
   // starter's contract end within 6 months, and whether he told FM he will leave
   function scLeave(d, x) { try { var c = x && x.raw && x.raw.contract, n = c && d.gameDate ? daysBetween(d.gameDate, c) : null; if (n == null || n < 0 || n > 183) return null; var w = cwarnOf(d)[x.raw.name || x.name]; return { days: n, cw: !!w, no: !!(w && w.no) }; } catch (e) { return null; } }
+  function scNewIn(d) { var o = {}, g = Date.parse(String(d.gameDate || '').slice(0, 10)) || 0; ((d.market || {}).arrivals || []).forEach(function (t) { var at = Date.parse(String(t && t.date || '').slice(0, 10)); if (t && t.player && at && g - at <= 30 * 864e5 && g >= at) o[cleanName(t.player)] = 1; }); return o; }   // sc-fill-v1: signed in the last 30 days
   function scLoanIn(d) { var o = {}; ((d.market || {}).arrivals || []).forEach(function (t) { if (t && t.loan && t.player) o[cleanName(t.player)] = 1; }); return o; }
   function scSlotName(d, k) { var LX = scLabX(d), rk = LX && LX.ip(k), r = rk && SC_ROLES[rk], rn = r ? r[0].replace(/\s*\(공격 시\)$/, '') : ''; return esc(DK_KO[k] || k) + (rn && rn !== DK_KO[k] ? ' · ' + esc(rn) : ''); }
   function scPick(r, purpose) { return purpose === 'now' && r.ev.fit != null ? r.ev.fit : r.ev.total; }
@@ -14519,11 +14531,11 @@
     var out = [], over = scOver(d, pl);
     // sc-wage-v1 (블랙번 6/17: Targett 주급 5,900만 '예산 안' while the wage budget was already over): the fee and the wage are
     // two budgets; '예산 안' only when both fit, and a wage that does not fit says so
-    var wOver = scWageOver(d, pl);
+    var wOver = scWageOver(d, pl);   // sc-wage-unit-v1 (블랙번 7/28 ㉛ '주급 예산 3449원 넘음'): both sides are raw → moneyRaw (×rate)
     if (pl.moved) out.push(['w', '✈️ 방금 ' + esc(pl.raw.club || '') + ' 이적', (pl.moved.from ? esc(pl.moved.from) + '에서 ' : '') + ymd(pl.moved.at) + '쯤 옮긴 선수예요. 이번 이적시장엔 데려오기 어려워요']);   // sc-moved-v1
     if (pl.agreed) out.push(['g', '🤝 합의됨' + (pl.agreed.due ? ' · ' + md(pl.agreed.due) + ' 합류 예정' : ''), 'FM에서 계약에 합의한 선수예요. 다른 후보와 비교할 필요가 없어요']);   // pend-in-v1
     if (over) out.push(['r', '이적료 예산 ' + esc(moneyShown(d, over)) + ' 넘음']); else if (pl.value != null && scBudget(d) != null && !wOver) out.push(['g', '예산 안']); else if (pl.value != null && scBudget(d) != null) out.push(['g', '이적료 예산 안']);
-    if (wOver) out.push(['r', wOver === 'full' ? '주급 예산 이미 꽉 참' : '주급 예산 ' + esc(moneyShown(d, wOver)) + ' 넘음', '주급 ' + scWageText(pl) + ' · FM 재정에서 주급 예산을 확인하세요']);
+    if (wOver) out.push(['r', wOver === 'full' ? '주급 예산 이미 꽉 참' : '주급 예산 ' + esc(moneyRaw(d, wOver)) + '/주 넘음', '주급 ' + scWageText(pl) + ' · FM 재정에서 주급 예산을 확인하세요']);
     if (pl.raw.inj || pl.raw.injured) out.push(['r', '🩹 부상' + (pl.raw.injText ? ' · ' + esc(pl.raw.injText) : '') + (pl.raw.injDays > 0 ? ' · 약 ' + pl.raw.injDays + '일' : '')]);   // sc-inj-v1
     if (pl.old && pl.months != null && pl.months <= 12) out.push(['w', '📼 계약 다시 확인', (pl.old !== '?' ? ymd(pl.old) + '에 FM 목록에서 본 계약이에요' : '예전에 본 계약이에요') + ' · 그새 다른 팀과 계약했을 수 있어요']);   // sc-stale-v1
     else if (pl.months != null && pl.months <= 12) out.push(['w', pl.months <= 6 ? '⏳ 계약 ' + Math.max(0, pl.months) + '개월 · 사전 계약' : '⏳ 계약 ' + pl.months + '개월']);
@@ -14553,6 +14565,10 @@
       var st = s.st.map(function (p) { return mineBy[cleanName(p.name || '')]; }).filter(Boolean), rk = S.roles[s.k] || (st[0] && st[0].attrs ? (scBestRole(st[0], s.group) || {}).key : null);
       var fitOf = function (x) { var f = LX ? LX.fit(s.k, x) : rk ? scRoleFit(x, rk) : null; if (f && !LX && x.groups.indexOf(s.group) < 0) f = { fit: f.fit - 14, cov: f.cov }; return f && (f.cov == null || f.cov >= 0.4) ? f.fit : null; };
       var weak = null; st.forEach(function (x) { var f = fitOf(x); if (f != null && (!weak || f < weak.f)) weak = { x: x, f: f }; });
+      // sc-fill-v1 (블랙번 7/28 ㉚㉜: GK Wilson and RB Miller (WB(R)) were there, yet '이 자리에 뛸 주전이 없어요 · 빈 자리'; a lab role such as
+      // WB · BPGK left the depth row empty, and a man signed that day turned RB #1 into 'buy James'): with no starter on the row, our best
+      // fit for the spot among men who can play it (incl. new signings) is the one to beat; '빈 자리' only when nobody in the squad can.
+      if (!weak && !s.st.length) M.mine.forEach(function (x) { if (!x.attrs || (x.raw && x.raw.injured) || x.groups.indexOf(s.group) < 0) return; var f = fitOf(x); if (f != null && (!weak || f > weak.f)) weak = { x: x, f: f }; });
       // sc-empty-v1 (블랙번 7/2: no GK left after Tóth's contract ended, '오늘의 답' said '급한 자리 없어요'): a spot with no starter
       // asks for the best affordable candidate first; men agreed to join (pend-in-v1) are no longer candidates
       if (!weak && s.st.length) return;
@@ -14568,7 +14584,7 @@
     if (own) { if (buys.some(function (b) { return b.s.k === own.s.k && b.gain >= own.gain + 3; })) own = null; else buys = buys.filter(function (b) { return b.s.k !== own.s.k; }); }
     if (keep && (buys.some(function (b) { return b.s.k === keep.s.k; }) || (own && own.s.k === keep.s.k))) keep = null;
     var lt = function (x) { return esc(lastName(x.name)); }, cards = [], lvTxt = function (x) { var L = scLeave(d, x); return L ? ' ' + lt(x) + '는 계약이 ' + (L.days ? 'D-' + L.days + '에' : '오늘') + ' 끝나요' + (L.no ? ' (FM: 재계약 거부)' : L.cw ? ' (FM: 재계약 생각 없음)' : '') + '.' : ''; };   // sc-leave-v1
-    var buy = function (b) { var pl = b.r.pl, w = scWhy(d, b.r); return { lv: 'bad', k: b.s.k, slot: scSlotName(d, b.s.k), h: lt(pl) + ' 영입 검토', p: b.empty ? '이 자리에 뛸 주전이 없어요.' + (w ? ' ' + esc(w) : '') : '지금 ' + lt(b.vs.x) + '(' + Math.round(b.vs.f) + ')보다 이 전술에 더 맞아요.' + (loan[b.vs.x.name] ? ' ' + lt(b.vs.x) + '는 임대 선수예요.' : '') + lvTxt(b.vs.x) + (w ? ' ' + esc(w) : ''), sc: Math.round(b.r.ev.fit), dl: b.empty ? '빈 자리' : '+' + Math.round(b.gain), chips: scChips(d, pl, b.r.ev, 3), scp: pl.key }; };
+    var buy = function (b) { var pl = b.r.pl, w = scWhy(d, b.r); return { lv: 'bad', k: b.s.k, slot: scSlotName(d, b.s.k), h: lt(pl) + ' 영입 검토', p: b.empty ? '이 자리에 뛸 주전이 없어요.' + (w ? ' ' + esc(w) : '') : '지금 ' + lt(b.vs.x) + '(' + Math.round(b.vs.f) + (scNewIn(d)[b.vs.x.name] ? ' · 새로 옴' : '') + ')보다 이 전술에 더 맞아요.' + (loan[b.vs.x.name] ? ' ' + lt(b.vs.x) + '는 임대 선수예요.' : '') + lvTxt(b.vs.x) + (w ? ' ' + esc(w) : ''), sc: Math.round(b.r.ev.fit), dl: b.empty ? '빈 자리' : '+' + Math.round(b.gain), chips: scChips(d, pl, b.r.ev, 3), scp: pl.key }; };
     if (buys[0]) cards.push(buy(buys[0]));
     if (own) cards.push({ lv: 'info', k: own.s.k, slot: scSlotName(d, own.s.k), h: '사지 말고 ' + lt(own.x), p: '선수단 안에 더 맞는 선수가 있어요: ' + lt(own.x) + ' ' + Math.round(own.f) + ' vs ' + lt(own.vs.x) + ' ' + Math.round(own.vs.f) + '.' + (own.x.groups.indexOf(own.s.group) < 0 ? ' 원래 ' + esc(SC_GKO[own.x.groups[0]] || '다른 자리') + '라 FM에서 익숙도를 확인하세요.' : ''), sc: Math.round(own.f), dl: '+' + Math.round(own.gain) + ' · 우리 선수', chips: scChip(['bl', '🏠 선수단 안에서 해결']) + scChip(['', '돈 0원']), scp: own.x.key });
     if (buys[1]) cards.push(buy(buys[1]));
@@ -21056,7 +21072,7 @@
   }
   function ccProfText(d) { var P = ccProfile(d).filter(function (p) { return p.open; }); return '[비서 프로필 (이 설정대로 자연스럽게, 가끔만 언급)] ' + P.map(function (p) { return p.k + ': ' + p.v; }).join(' · ') + (function () { var M = ccMoments(d).slice(-4); return M.length ? '\n[함께한 추억] ' + M.map(function (m) { return m.t + (m.at ? ' (' + m.at + ')' : ''); }).join(' / ') : ''; })(); }
   function ccMoments(d) { var a = loadJson(careerKey(d, 'ccmoments'), null); return Array.isArray(a) ? a : []; }
-  function ccMoment(d, key, ic, t) { var A = ccMoments(d); if (A.some(function (x) { return x.k === key; })) return false; A.push({ k: key, ic: ic, t: t, at: d.gameDate }); if (A.length > 80) A = A.slice(-80); saveJson(careerKey(d, 'ccmoments'), A); return true; }
+  function ccMoment(d, key, ic, t) { var A = ccMoments(d); if (A.some(function (x) { return x.k === key; })) return false; A.push({ k: key, ic: ic, t: t, at: d.gameDate, club: d.club || '' }); if (A.length > 80) A = A.slice(-80); saveJson(careerKey(d, 'ccmoments'), A); return true; }
   var CC_ACH = [
     ['hello', '👋', '첫 만남', '비서와 처음 대화했어요', function (d, x) { return x.talks >= 1; }],
     ['talk30', '🗨️', '수다쟁이 콤비', '대화 30번', function (d, x) { return x.talks >= 30; }],
@@ -21095,7 +21111,10 @@
   }
   // Now and then on a quiet day the 비서 brings back a moment the two of you had.
   function ccRecall(d, seen) {
-    var J9 = d.clubJoined || '', M = ccMoments(d).filter(function (m) { return m.k !== 'meet' && !/^ach:/.test(m.k) && m.at && d.gameDate && daysBetween(m.at, d.gameDate) >= 20 && !(J9 && String(m.at).slice(0, 10) < J9); });   // cc-join-v1 (블랙번: '8달 전 함께한 첫 승리' = 부임 전 경기): memories from this club only if (M.length < 2) return null;
+    // cc-club-v1 (블랙번 8/4 ㉞: '작년 이맘때 함께한 첫 승리 · 사우스햄튼전 4-1' = 버밍엄 days; no join day was kept for this career): a moment
+    // carries its club now; an older one counts only from this club's first match 야고비 kept
+    var J9 = d.clubJoined || '', C9 = ''; if (!J9) { try { recordMatches(d).forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (r && r.club === d.club && t && (!C9 || t < C9)) C9 = t; }); } catch (e) { } }
+    var M = ccMoments(d).filter(function (m) { var t = String(m.at || '').slice(0, 10); return m.k !== 'meet' && !/^ach:/.test(m.k) && m.at && d.gameDate && daysBetween(m.at, d.gameDate) >= 20 && !(m.club && m.club !== d.club) && !(J9 && t < J9) && !(!m.club && C9 && t < C9); });   // cc-join-v1 (블랙번: '8달 전 함께한 첫 승리' = 부임 전 경기): memories from this club only if (M.length < 2) return null;
     var last = seen._recall, gap = last ? daysBetween(last, d.gameDate) : 99; if (gap != null && gap < 14) return null;
     var m = M[ccSeed(d.gameDate) % M.length], ago = daysBetween(m.at, d.gameDate), when = ago >= 330 ? '작년 이맘때' : ago >= 60 ? Math.round(ago / 30) + '달 전' : ago + '일 전';
     seen._recall = d.gameDate;
