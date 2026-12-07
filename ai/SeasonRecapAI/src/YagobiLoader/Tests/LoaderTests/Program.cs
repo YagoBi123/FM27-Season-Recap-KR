@@ -36,6 +36,8 @@ internal static class Program
         Run("old stop throws: swap still works", OldStopThrows);
         Run("wrong api refused", WrongApi);
         Run("three swaps in a row + cleanup", ThreeSwaps);
+        Run("watcher looks during a swap: swapped once", LookDuringSwap);
+        Run("rollback never onto the failing core", BackNeverSelf);
         Run("last.txt for Yagobi", LastTxt);
         var real = Environment.GetEnvironmentVariable("YAGOBI_REAL_CORE");
         if (!string.IsNullOrEmpty(real)) Run("real core: door found (Api 1, all methods)", () => RealCore(real));
@@ -135,6 +137,35 @@ internal static class Program
         b.Frames(25);
         Is("ok", b.S.LastResult, "result");
         Is(null, b.State("starting.txt"), "starting.txt");
+    }
+
+    // swap-once-v1 (PC 12-07): the watcher ran while the main thread swapped, re-queued the same folder and it swapped twice
+    private static void LookDuringSwap()
+    {
+        var b = Fresh(); b.New().Boot(); b.Frames(25);
+        b.S.SwapHookForTests = () => b.S.Look();
+        b.Stage("2.0.0");
+        b.Frames(3);
+        Is("2.0.0", b.S.RunningDir, "running");
+        Is(1, Count(b.Calls, "2.0.0 start"), "new started once");
+        Is(0, Count(b.Calls, "2.0.0 stop"), "new not stopped");
+        Is("1.0.0", b.State("previous.txt"), "previous");
+        Is(null, b.State("next.txt"), "next");
+        b.Frames(25);
+        Is("ok", b.S.LastResult, "result");
+    }
+
+    // back-safe-v1 (PC 12-07): with the way back pointing at the failing folder itself, the previous good core comes back
+    private static void BackNeverSelf()
+    {
+        var b = Fresh(); b.New().Boot(); b.Frames(25);
+        b.Put("2.0.0"); b.Mode("2.0.0", "throw");
+        b.S.SwapHookForTests = () => typeof(CoreSwitch).GetField("_runningDir", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(b.S, "2.0.0");
+        b.Stage("2.0.0");
+        b.Frames(10);
+        Is("1.0.0", b.S.RunningDir, "back on the good one");
+        Is("1.0.0", b.State("current.txt"), "current");
+        Is("rolledback", b.S.LastResult, "result");
     }
 
     private static void BlockedUntilQuiet()

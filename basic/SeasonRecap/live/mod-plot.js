@@ -239,7 +239,9 @@
   var LASTT = '';
   function safeTick(d) { var k = [d.club, d.season, d.gameDate, (d.recent || [])[0] && (d.recent[0].date + d.recent[0].gf + d.recent[0].ga), (d.next || [])[0] && d.next[0].date, d.liveMatch && d.liveMatch.match && d.liveMatch.match.done ? 'ft' : ''].join('|'); if (k === LASTT) return; LASTT = k; try { tick(d); } catch (e) { } }
 
-  function meter(w, top) { var p = Math.max(8, Math.min(100, Math.round(w / Math.max(1, top) * 100))); return '<div><div class="stx-pw"><i style="width:' + p + '%"></i></div><div class="stx-pwl">' + (top === w ? '중요도 ' : '') + Math.round(w) + '</div></div>'; }
+  function meter(w, top) { var p = Math.max(8, Math.min(100, Math.round(w / Math.max(1, top) * 100))); return '<div><div class="stx-pw"><i style="width:' + p + '%"></i></div><div class="stx-pwl">' + (top === w ? esc(wWord(w)) : '') + '</div></div>'; }
+  // pol-mc-pre-v1 (Fable ② 4 '중요도 48 → 말로'): the weight stays as the bar; the label says it in words
+  function wWord(w) { return w >= 60 ? '오늘 가장 큰 이야기' : w >= 40 ? '오늘의 큰 이야기' : w >= 20 ? '오늘의 이야기' : '작은 이야기'; }
   function endHtml(d) {
     var S = store(d), X = S.last; if (!X || !X.e || !X.e.length) return '';
     if (X.club ? X.club !== d.club : d.clubJoined && String(X.date || '').slice(0, 10) <= d.clubJoined) return '';   // club-join-v1 (버밍엄 → 블랙번): an ending from the old club is not shown at the new one

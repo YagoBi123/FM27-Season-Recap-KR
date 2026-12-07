@@ -379,7 +379,7 @@
     var side = /^(L|R)(B|WB|M|W|WM|AM)$/.test(p) ? p.charAt(0) : /^(AM|M|D|WB)(L|R)$/.test(p) ? p.slice(-1) : '';
     if (side && (s.lane === 'L' || s.lane === 'R')) return side === s.lane ? 6 : -4; return 3; }
   // tl-avail-v2 (새 버밍엄: FM에서 '불가'인 Millar를 대체 선수로): injured, in FM's injury list, or agreed to leave = not picked unless nobody else can stand there
-  function notAvail(d, pl) { if (!pl || pl.from !== 'sq') return ''; var n = Y.cleanName(pl.name); try { if ((d.injuries || []).some(function (i) { return i && Y.cleanName(i.player || '') === n; })) return '부상'; if (Y.pendOutSet && Y.pendOutSet(d)[n]) return '이적 합의';
+  function notAvail(d, pl) { if (!pl || pl.from !== 'sq') return ''; var n = Y.cleanName(pl.name); try { if ((d.injuries || []).some(function (i) { return i && Y.cleanName(i.player || '') === n; })) return '부상'; if (Y.pendOutSet && Y.pendOutSet(d)[n]) return '이적 합의'; if (Y.leaveSet && Y.leaveSet(d)[n]) return '떠날 예정'; if (Y.unregSet && Y.unregSet(d)[n]) return '리그 미등록';   /* unreg-mail-v1 */   /* leave-soft-v1: offer accepted, move not done yet */
       // tl-avail-v3 (버밍엄 스완지전 1/30: 아시안컵에 간 백승호를 AM에): FM 메일로 아는 출장 정지 · 대표팀 차출 · 병도 빠져요 (점검표와 같은 근거)
       var am = Y.sched && Y.sched.amOf ? Y.sched.amOf(d)[n] : null; if (am) { if (am.sus) return '출장 정지'; if (am.intl) return '대표팀 차출'; if (am.ill) return '병'; } } catch (e) { } return ''; }
   // tl-next-v2 (새 버밍엄: 7/19 Burgos 친선이 먼저인데 8/8 리그컵 울브스를 다음 경기로): the real next fixture, friendlies included and marked
@@ -409,7 +409,11 @@
     });
     var fs = rows.filter(function (x) { return x.cur; }).map(function (x) { return x.cur.x.f; }), team = fs.length ? fs.reduce(function (a, b) { return a + b; }, 0) / 11 : 0;
     var weak = rows.filter(function (x) { return !x.cur || x.cur.x.f < Math.max(50, team - 10); });
-    return { rows: rows, team: team, weak: weak, xiUsed: used, P: P, pinNo: pinNo };
+    // tl-miss-v1 (블랙번 9/11: after a day jump Afolayan · Bednarek left the XI with no word, others moved round): who would stand in the XI
+    // but can't today (부상 · 출장 정지 · 대표팀 차출 · 미등록 …), so the board says why it changed
+    var miss = [], mseen = {}; sl.forEach(function (s) { var top = pairs.filter(function (p) { return p.s === s && !mseen[p.pl.key]; }).sort(function (a, b) { return (b.v + (b.na || (b.pl.raw && (b.pl.raw.injured || b.pl.raw.unavailable)) ? 100 : 0)) - (a.v + (a.na || (a.pl.raw && (a.pl.raw.injured || a.pl.raw.unavailable)) ? 100 : 0)); })[0];
+      if (top && !used[top.pl.key] && (top.na || (top.pl.raw && top.pl.raw.injured))) { mseen[top.pl.key] = 1; miss.push({ n: top.pl.name, why: top.na || '부상', lab: s.lab }); } });
+    return { rows: rows, team: team, weak: weak, xiUsed: used, P: P, pinNo: pinNo, miss: miss };
   }
   // How the eleven suits a style, from the attributes the style leans on (front, back, wide men, strikers, everyone).
   function styleFit(E, st) {
@@ -427,6 +431,14 @@
     var out = [], A = function (rows, attrs) { var s = 0, n = 0; rows.forEach(function (r) { if (!r.cur) return; attrs.forEach(function (a) { var v = r.cur.pl.attrs[a]; if (v != null) { s += v; n++; } }); }); return n ? s / n : null; };
     var R = E.rows, cb = R.filter(function (r) { return r.s.k === 'CB'; }), st = R.filter(function (r) { return r.s.k === 'ST'; }), wide = R.filter(function (r) { return /FB|WB|WM|W/.test(r.s.k) && r.s.side !== 'C'; }), mid = R.filter(function (r) { return /DM|CM|AM/.test(r.s.k); });
     var out11 = R.filter(function (r) { return r.s.k !== 'GK'; }), ST = STYLES[t.st];
+    if (E.miss && E.miss.length) out.push(['warn', '오늘 못 나와서 XI가 바뀌었어요', E.miss.slice(0, 4).map(function (m) { return Y.lastName(m.n) + ' (' + m.why + ' · ' + m.lab + ')'; }).join(' · ') + '. 돌아오면 다시 들어가요.']);   // tl-miss-v1
+    // tl-sharp-v1 (블랙번 10/9 선덜랜드 0-2: the lab XI started 4 men at ~66% 경기력, FM warned 'may not last', two were poor by HT): a starter
+    // under 75% whose spot has a man nearly as good (≤5 points) at 85%+ gets one line. The XI itself is not changed: the swap is FM's to make.
+    var shp = function (pl) { var v = pl && pl.raw && pl.raw.sharp; return v != null && !isNaN(+v) ? +v : null; }, low = [];
+    R.forEach(function (r) { if (!r.cur) return; var v = shp(r.cur.pl); if (v == null || v >= 75) return; var alt = (r.alt || []).filter(function (a) { var w = shp(a.pl); return w != null && w >= 85 && a.x.f >= r.cur.x.f - 5; })[0];
+      low.push({ n: Y.lastName(r.cur.pl.name), v: v, lab: r.s.lab, alt: alt ? Y.lastName(alt.pl.name) + ' ' + shp(alt.pl) + '%' : '' }); });
+    low.sort(function (a, b) { return (b.alt ? 1 : 0) - (a.alt ? 1 : 0) || a.v - b.v; });
+    if (low.length) { var la = low.filter(function (x) { return x.alt; }); out.push([la.length ? 'warn' : 'info', '경기력이 낮은 선발 ' + low.length + '명', low.slice(0, 4).map(function (x) { return x.n + ' ' + x.v + '%' + (x.alt ? ' → ' + x.alt + ' (' + x.lab + ')' : ''); }).join(' · ') + '. 75% 아래면 오래 못 뛰고 평점이 떨어지기 쉬워요.' + (la.length ? ' 비슷한 선수로 바꾸거나 일찍 교체를 생각해 보세요.' : ' 일찍 교체를 생각해 보세요.')]); }
     var spd = A(cb, ['Pace', 'Acceleration']);
     if (ST.high && spd != null) out.push(spd < 11.5 ? ['warn', '뒷공간 위험', '라인을 높게 서는데 센터백 평균 속도가 ' + spd.toFixed(1) + '예요. 수비 라인을 한 칸 내리거나, 한 명은 커버링 센터백으로 두는 게 안전해요.'] : ['good', '높은 라인 OK', '센터백 평균 속도 ' + spd.toFixed(1) + ' · 뒷공간을 맡겨도 돼요.']);
     var eng = A(out11, ['WorkRate', 'Stamina']);
@@ -1425,7 +1437,7 @@
       var good = c.C.filter(function (k) { return k[0] === 'good'; })[0], why = c.w[0] ? '⚠️ ' + c.w[0][1] + (c.w.length > 1 ? ' 외 ' + (c.w.length - 1) : '') : good ? '✅ ' + good[1] : '';
       return '<div class="t3-top' + (i === 0 ? ' best' : '') + (on ? ' on' : '') + '"><div class="t3-tt">' + miniForm(x.form) + '<div><small>' + (i + 1) + '위' + (i === 0 ? ' · 추천' : '') + '</small><b>' + x.form + ' ' + STYLES[x.st].ic + ' ' + esc(STYLES[x.st].n) + '</b><span class="t3-sc"><strong class="' + lv(c.fin) + '">' + Math.round(c.fin) + '</strong> 선수 ' + Math.round(x.team) + ' · 궁합 ' + Math.round(x.sf) + (c.pen ? ' · 약점 −' + c.pen : '') + '</span></div></div>'
         + '<div class="t3-sbar" title="선수 적합 60% + 스타일 궁합 40% − 약점 감점"><i class="a" style="width:' + (x.team * 0.6).toFixed(1) + '%"></i><i class="b" style="width:' + (x.sf * 0.4).toFixed(1) + '%"></i>' + (c.pen ? '<i class="c" style="width:' + c.pen + '%"></i>' : '') + '</div>'
-        + '<p class="t3-key">핵심 ' + key.map(function (r) { return esc(Y.lastName(r.cur.pl.name)) + ' <em>' + esc(r.s.lab) + '</em>'; }).join(' · ') + '</p>' + (why ? '<p class="t3-why">' + esc(why) + '</p>' : '')
+        + '<p class="t3-key">핵심 ' + key.map(function (r) { return esc(Y.lastName(r.cur.pl.name)) + ' <em>' + esc(r.s.lab) + '</em>' + (r.cur.na ? ' <em class="t3-na">⚠ ' + esc(r.cur.na) + '</em>' : ''); }).join(' · ') + '</p>' + (why ? '<p class="t3-why">' + esc(why) + '</p>' : '')
         + '<button type="button" class="' + (on ? 'ghost' : 'primary') + ' sm" data-tlrec="' + x.form + '|' + x.st + '"' + (on ? ' disabled' : '') + '>' + (on ? '✓ 지금 전술' : '이걸로 만들기') + '</button></div>';
     };
     var adv = tiAdvice(top.t, top.E), fx = []; ['ip', 'tr', 'oop'].forEach(function (g) { adv[g].forEach(function (x) { if (x[3] && x[2] != null) fx.push(x); }); });

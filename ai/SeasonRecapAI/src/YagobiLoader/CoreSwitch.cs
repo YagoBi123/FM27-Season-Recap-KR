@@ -49,6 +49,10 @@ namespace YagobiLoader
         private bool _healthyMarked;
         private string _lastBlocker;
         private volatile Pending _pending;
+        // swap-once-v1 (PC 12-07 5cae80c9: 6.0.93 → 6.0.93 swapped twice): the 2 s watcher must not re-queue next.txt while a swap runs
+        private volatile bool _swapping;
+        /// <summary>Tests: called at the start of every swap (to look in the middle of one).</summary>
+        public Action SwapHookForTests;
         private Timer _watch;
         private int _watching;
 
@@ -285,7 +289,8 @@ namespace YagobiLoader
                 return;
             }
             _pending = null;
-            Swap(pending);
+            _swapping = true;
+            try { Swap(pending); } finally { _swapping = false; }
         }
 
         private string Ver(string dir) { var v = Read(Path.Combine(dir, "version.txt")); return string.IsNullOrEmpty(v) ? dir : v; }
@@ -309,7 +314,7 @@ namespace YagobiLoader
         /// <summary>Tests call this instead of waiting for the timer.</summary>
         public void Look()
         {
-            if (_pending != null || !HotEnabled) return;
+            if (_swapping || _pending != null || !HotEnabled) return;
             string next = Read("next.txt");
             if (string.IsNullOrEmpty(next) || string.Equals(next, _runningDir, StringComparison.OrdinalIgnoreCase)) return;
             if (!Usable(next)) { Delete("next.txt"); _log("[핫] " + next + " 은 쓸 수 없어서 건너뜀"); return; }
@@ -320,6 +325,9 @@ namespace YagobiLoader
 
         private void Swap(Pending p)
         {
+            // swap-once-v1: a pending copy of the folder already running is dropped (it was queued while the last swap ran)
+            if (string.Equals(p.Dir, _runningDir, StringComparison.OrdinalIgnoreCase)) { if (string.Equals(Read("next.txt"), p.Dir, StringComparison.OrdinalIgnoreCase)) Delete("next.txt"); return; }
+            try { SwapHookForTests?.Invoke(); } catch (Exception) { }
             var old = _running;
             string oldDir = _runningDir, from = old?.Version ?? "?";
             _log("[핫] 새 버전 " + p.Dir + " 으로 바꿔요 (지금 " + from + ")");
@@ -352,7 +360,7 @@ namespace YagobiLoader
             if (error == null)
             {
                 _running = fresh; _runningDir = p.Dir; _previousDir = oldDir; _startedAt = Now; _earlyErrors = 0; _healthyMarked = false;
-                if (oldDir != null) WriteState("previous.txt", oldDir);
+                if (oldDir != null && !string.Equals(oldDir, p.Dir, StringComparison.OrdinalIgnoreCase)) WriteState("previous.txt", oldDir);
                 WriteState("current.txt", p.Dir);
                 if (string.Equals(Read("next.txt"), p.Dir, StringComparison.OrdinalIgnoreCase)) Delete("next.txt");
                 LastResult = "started";
@@ -380,8 +388,16 @@ namespace YagobiLoader
             Delete("starting.txt");
             RestoreScreens(Path.Combine(_core, "_screens-back"));
             string prev = _previousDir; _previousDir = null;
-            if (prev != null && TryStart(prev, null, false, out _)) { WriteState("current.txt", prev); _log("[핫] 예전 본체로 되돌림 (" + prev + ")"); }
-            Result("rolledback", Ver(prev ?? "?"), to ?? badDir, why);
+            // back-safe-v1 (PC 12-07: a double swap left previous = the failing folder, so it 'rolled back' onto itself): the way
+            // back is never the folder that just failed; then previous.txt, then folders that ran healthy, newest first, then any usable one.
+            var tries = new[] { prev, Read("previous.txt") }.Concat(NewestFirst().Where(Good)).Concat(NewestFirst())
+                .Where(d => !string.IsNullOrEmpty(d) && !d.StartsWith("_") && !string.Equals(d, badDir, StringComparison.OrdinalIgnoreCase) && Usable(d))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
+            string back = null;
+            foreach (var d in tries) if (TryStart(d, null, false, out _)) { back = d; break; }
+            if (back != null) { WriteState("current.txt", back); _log("[핫] 예전 본체로 되돌림 (" + back + ")"); }
+            else _log("[핫][오류] 되돌릴 본체를 켜지 못했어요");
+            Result("rolledback", Ver(back ?? prev ?? "?"), to ?? badDir, why);
         }
 
         // ── files ──

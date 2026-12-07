@@ -341,7 +341,7 @@
     promise: function (c) { var P = (c.d.promises || []).filter(function (x) { return x && x.ongoing; }); return P.length > 1 ? sd('진행 중 약속', P.length + '개', '') : null; },
     issue: function (c) { var F = c.d.fans; return F && F.mood != null ? sd('팬 분위기', F.mood, (F.label || '')) : null; },
     stock: function (c) { var A = ((c.d.market || {}).arrivals || []).filter(Boolean); return A.length ? sd('이번 시즌 영입', A.length + '명', (c.d.market || {}).paid ? '지출 ' + (c.d.market.paid) : '') : null; },
-    arrive: function (c) { var M0 = c.d.market || {}; return M0.paid ? sd('이적료 지출', (M0.paid), M0.net ? '순지출 ' + (M0.net) : '') : null; },
+    arrive: function (c) { var M0 = c.d.market || {}; return M0.paid ? sd('이적료 지출', (M0.paid), M0.net ? '이적 수지 ' + (Y.tfNet ? Y.tfNet(c.d, M0.netRaw).v : M0.net) : '') : null; },
     fans: function (c) { var B = c.d.board; return B && B.overall ? sd('보드 평가', (B.overall), '') : null; },
     board: function (c) { var F = c.d.fans; return F && F.mood != null ? sd('팬 분위기', F.mood, (F.label || '')) : null; },
     cup: function (c) { var C = (c.d.cupRuns || []).filter(Boolean); return C.length ? sd('컵 대회', C.filter(function (x) { return x.status === 'alive'; }).length + '개 남음', '전체 ' + C.length + '개') : null; },

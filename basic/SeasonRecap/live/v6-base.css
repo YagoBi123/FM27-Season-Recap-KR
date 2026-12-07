@@ -68,3 +68,61 @@ body.v6 [id^="view-"] button.ghost { border-radius: 8px; }
 
 /* mute-all-v1: 위 막대 소리 버튼은 아이콘만 (🔊 켜짐 / 🔇 다 꺼짐, 설명은 마우스를 올리면) */
 body.v6 #soundBtn span { display: none; } body.v6 #soundBtn { padding: 6px 9px; } body.v6 #soundBtn:not(.on) { color: var(--bad, #e5484d); }
+
+/* pol-home-v1 (12-07 화면 다듬기): 홈 요새 · 원정 군단 ladder — names were wrapping one letter per line ('방구석 원정대') in the narrow
+   steps at every width. In 6 only the current step keeps its name (one line, may spill into the empty space under the neighbours); others are in the tooltip. */
+body.v6 .tsl .tsl-lv small { display: none; }
+body.v6 .tsl .tsl-lv.cur { overflow: visible; }
+body.v6 .tsl .tsl-lv.cur small { display: block; white-space: nowrap; max-width: none; word-break: normal; }
+/* pol-home-v1: 홈 순위표 = 우리 ±3 + 다음 상대, button opens all */
+.ltable .tfold-btn { display: none; }
+body.v6 .ltable.tfold:not(.tall) tr.tfar { display: none; }
+body.v6 .ltable .tfold-btn { display: block; width: 100%; margin: 8px 0 2px; padding: 7px 0; border: 1px solid var(--acc); border-radius: 8px; background: rgba(127,127,127,.06); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+body.v6 .ltable .tfold-btn:hover { background: var(--acc); color: var(--on-acc); }
+body.v6 .ltable.tfold:not(.tall) tr.tgap td { border-top: 2px dotted var(--line); }
+/* pol-home-v2 (화면 다듬기, Fable 12-07): 홈 위쪽 띠 = 한 줄 (클럽하우스 소식 + 진행 템포), 알림 알약 자리, 인사이트 확률 줄 빼기 */
+body.v6 .v6news .v6n-tempo { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding-left: 10px; }
+body.v6 .v6news .v6n-tempo > b { opacity: 1; font-size: 12px; margin-right: 6px; color: var(--ink); }
+body.v6 .v6news .v6n-tempo button { padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; margin-left: 4px; font-size: 12px; }
+body.v6 .v6news .v6n-tempo button:hover { border-color: var(--acc); }
+body.v6 .v6news .v6n-tempo button.v6n-x { border: 0; color: var(--muted); padding: 3px 6px; }
+body.v6.ycw-dock #v6bar { padding-right: 300px; }
+body.v6 #view-now .insights li.isim { display: none; }
+.bf-roomhint { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row.bf-room .bf-v > :not(.bf-roomhint) { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row.bf-room .bf-roomhint { display: inline; color: var(--muted); font-size: 12px; cursor: pointer; }
+/* pol-home-v2 (Fable U1): 이정표 카운트다운 · 인사이트 접기 (첫 줄은 남김) */
+.card .hf-btn { display: none; }
+body.v6 #view-now .card.hfold > h3 { display: flex; align-items: center; gap: 8px; }
+body.v6 #view-now .card.hfold .hf-btn { display: inline-block; margin-left: auto; font-size: 11.5px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--muted); cursor: pointer; font-weight: 700; }
+body.v6 #view-now .card.hfold .hf-btn:hover { color: var(--ink); border-color: var(--acc); }
+body.v6 #view-now .card.miles-card.hf-on .miles > :nth-child(n+2) { display: none; }
+body.v6 #view-now .card.insights.hf-on ul > li:not(.isim) ~ li { display: none; }
+/* pol-home-v2 (Fable U2): 2900px 이상 = 홈 4칸 (컵 대회 카드가 오른쪽 칸으로) */
+@media (min-width: 2900px) {
+  body.v6.now4 .content main > #view-now { max-width: 3360px; }
+  body.v6 #view-now .cols.now3.c4 { grid-template-columns: minmax(0, .8fr) minmax(0, 1.36fr) minmax(0, .5fr); }
+  body.v6 #view-now .now-cups .cupgrid { grid-template-columns: minmax(0, 1fr) !important; }
+  body.v6 #view-now .now-cups .sec-title { margin-top: 0; }
+}
+/* pol-home-v2: 다음 경기 카드 안 '우리 결장' 한 줄 */
+.sc-ours { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 8px 0 0; font-size: 12.5px; }
+.sc-ours > span { color: var(--muted); font-weight: 700; margin-right: 2px; }
+.sc-ours b { padding: 2px 8px; border-radius: 999px; background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .35); cursor: pointer; font-weight: 700; }
+.sc-ours b i { font-style: normal; font-weight: 500; color: var(--muted); margin-left: 5px; }
+.sc-ours em { font-style: normal; color: var(--muted); }
+/* pol-home-v2 (Fable ① 6 '시즌 흐름 왼쪽 빈칸'): few months → the month tiles share the box width instead of hugging the right */
+body.v6 #view-now .td-wxf.wxonly .td-wx .td-wxr span { max-width: 150px !important; }
+body.v6 .v6news .v6n-tempo.only { margin-left: 0; padding-left: 0; }
+body.v6 .v6news .v6n-tempo.only > small { color: var(--muted); font-size: 12px; margin-left: 8px; }
+/* pol-mc-pre-v1 (화면 다듬기, Fable ②): 매치센터 경기 전 */
+body.v6 .preview .cmp small.cmp-gap { display: none; }   /* '우리 우세 · 1.00 차' ×6 → the bright number already says who is better */
+body.v6 .gmd-opp h4 small { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+body.v6 .gmd-opp .sc-ours { margin-top: 10px; }
+body.v6 .gmd.gmd-nolast { display: grid !important; columns: auto; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .9fr); align-items: start; grid-template-areas: none; max-width: 2200px; }
+body.v6 .gmd.gmd-nolast > .gmd-a { display: contents !important; }
+body.v6 .gmd.gmd-nolast > .gmd-a > * { margin: 0 !important; }
+@container (max-width: 1300px) { body.v6 .gmd.gmd-nolast { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 900px) { body.v6 .gmd.gmd-nolast { grid-template-columns: minmax(0, 1fr); } }
+body.v6 .gmd-stake .hx-odds, body.v6 .gmd-stake .hx-ol { display: none; }
+body.v6 .gmd-stake h4 small, body.v6 .gmd-opp h4 small { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); }

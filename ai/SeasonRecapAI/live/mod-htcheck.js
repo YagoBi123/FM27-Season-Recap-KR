@@ -21,6 +21,10 @@
   function tacSig(t) { return t ? [t.form || '', t.st || '', t.name || ''].join('|') : ''; }
   function offKey(d) { return Y.careerKey(d, 'htcoff'); }
   function isOff(d, t) { try { return !!t && Y.loadJson(offKey(d), '') === tacSig(t); } catch (e) { return false; } }
+  // htc-on-v1 (블랙번 8/21 스토크 55: FM ran the lab 4-3-3 DM wide from 2', the check said 'FM 포메이션 4-2-2-2 · 달라서 뺐어요'): FM's shape here is
+  // the season's most-used match line-up, not the tactic on now (FM gives no live shape), so the user can say the lab tactic is the one in use
+  function onKey(d) { return Y.careerKey(d, 'htcon'); }
+  function isOn(d, t) { try { return !!t && Y.loadJson(onKey(d), '') === tacSig(t); } catch (e) { return false; } }
   function fmShape(d) { return shape(d.formation) || ''; }
   // ht-floor-v1 (툴루즈 친선 HT: '압박 기준선 낮춰' while it already stood at 낮은 블록, the lowest): when the lab's tactic is the one in
   // use, a 'lower it' tip checks the lab's own values; a setting already at the bottom is not asked to go lower.
@@ -35,7 +39,7 @@
     if (!t) return null;
     var shp = tiRow(t, /수비 형태/), pl = tiRow(t, /압박 (시작|기준)선/), ln = tiRow(t, /^수비 라인$/);
     if (shp == null && pl == null && ln == null) return null;
-    return { press: /낮은 블록|가장 낮|훨씬 낮/.test((shp || '') + ' ' + (pl || '')), line: /가장 낮|훨씬 낮/.test(ln || '') };
+    return { press: /낮은 블록|가장 낮|훨씬 낮|더욱 낮/.test((shp || '') + ' ' + (pl || '')), line: /가장 낮|훨씬 낮|더욱 낮/.test(ln || '') };   // ht-floor-v2: FM27's lowest line is '더욱 낮게' (블랙번 레스터전 54)
   }
   var LOWER = /(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/;
   function floorFix(p, F) {
@@ -54,13 +58,17 @@
     var u = function (k) { return st(m, mineHome, k); }, t = function (k) { return st(m, !mineHome, k); };
     var gf = +(mineHome ? m.hs : m['as']) || 0, ga = +(mineHome ? m['as'] : m.hs) || 0;
     var tac = tacOf(d), S = tac && STY[tac.st] ? STY[tac.st] : null, skip = '';
-    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls) skip = fs + '|' + ls; if (skip) S = null; }
+    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls && !isOn(d, tac)) skip = fs + '|' + ls; if (skip) S = null; }
     var R = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['TackleCompleted', '태클 성공']]
       .map(function (r) { var a = u(r[0]), b = t(r[0]); return a == null && b == null ? null : { k: r[0], n: r[1], f: r[2], a: a || 0, b: b || 0 }; }).filter(Boolean);
     if (R.length < 3) return null;
     var g = function (k) { for (var i = 0; i < R.length; i++) if (R[i].k === k) return R[i]; return null; };
     var tips = [], poss = g('TotalPossession'), sh = g('TotalShots'), on = g('ShotsOnTarget'), xg = g('ExpectedGoals'), ch = g('ChancesCreated'), tk = g('TackleCompleted');
     var add = function (cls, h, p, fm) { tips.push({ c: cls, h: h, p: p, fm: fm || (Y.fmPath ? String(Y.fmPath(p + ' 바꿔')).replace(/^FM: 전술 › /, '') : '') }); };   // ht-fm-v1: each tip names where FM changes it (FM27 KR names)
+    // ht-red-v1 (블랙번 8/18 레스터 54: Henriksson off at 19', the HT check never said '10명'): a man down or up is the first line
+    try { var rd = function (L) { return (L || []).filter(function (p) { return p && p.red; }).length; }, ru = rd(mineHome ? m.hMen : m.aMen), rt = rd(mineHome ? m.aMen : m.hMen);
+      if (ru > rt) add('bad', (11 - ru + rt) + '명으로 싸워요', '공격수 한 명을 빼고 미드필더를 넣어 4-4-1로 간격을 좁혀요. ' + (gf >= ga ? '지키는 게 먼저예요. 템포를 낮추고 역습만 노려요.' : '쫓아가야 하면 측면 크로스와 세트피스로 기회를 만들어요.'), '선수 교체 · 전술 › 포메이션');
+      else if (rt > ru) add('ok', '상대가 ' + (rt - ru) + '명 적어요', '폭을 넓게 쓰고 공을 오래 가지면 상대가 먼저 지쳐요.', '팀 지침 › 공 소유 시 › 폭'); } catch (e) { }
     // the style's own promise first
     if (S && poss) {
       if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.' + (poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : ''), '팀 지침 › 공 소유 시 › 템포 · 패스 방식');
@@ -128,7 +136,7 @@
     if (!c || c.none || !(half === 'ht' || (half === '2h' && mn <= 55))) return '';
     if (half === 'ht' && SH.id === id) return '';   // ht-sheet-v1: the sheet at the top says it all at half-time
     var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
-    var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요') + '</p>' : '';
+    var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 기록상 많이 쓴 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요' + (c.sig ? ' <button type="button" class="htc-off" data-htcon="' + esc(c.sig) + '" title="FM에서 지금 연구실 전술(' + esc(sk[1]) + ')을 쓰고 있으면 눌러요">지금 연구실 전술 써요</button>' : '')) + '</p>' : '';
     var rows = c.R.map(function (r) { var tot = r.a + r.b, pu = tot > 0 ? r.a / tot * 100 : 50; return '<div class="htc-r"><b class="' + (r.a > r.b ? 'up' : '') + '">' + n1(r.a, r.f) + '</b><em>' + r.n + '</em><span><i style="width:' + pu.toFixed(0) + '%"></i></span><b class="' + (r.b > r.a ? 'up' : '') + '">' + n1(r.b, r.f) + '</b></div>'; }).join('');
     return '<div class="htc"><h4>🧾 하프타임 전술 체크<small>' + (c.S ? esc(c.S[0]) + ' 기준 · ' : '') + '전반 ' + c.gf + '-' + c.ga + by + '</small></h4>' + skipP
       + (function () { var P = { tac: c.tips[0], sub: subLine(m, mineHome), talk: talkLine(d, m, mineHome) }, li = function (k, v, cls) { return v ? '<li class="' + (cls || '') + '"><i>' + k + '</i><span>' + v + '</span></li>' : ''; }; return '<ol class="htc-dec">' + li('전술', '<b>' + esc(P.tac.h) + '</b> ' + esc(P.tac.p) + (P.tac.fm && P.tac.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(P.tac.fm) + '</small>' : ''), P.tac.c) + li('교체', esc(P.sub)) + li('팀 토크', P.talk ? esc(P.talk) + ' <small>FM 라커룸 대화에서</small>' : '') + '</ol>'; })()
@@ -211,7 +219,7 @@
     var li = function (x, s) { return '<li><b>' + esc(x.n) + (x.no != null && s ? ' <small>' + x.no + '번</small>' : '') + '</b><span>' + (s ? esc(x.st) : x.st) + '</span></li>'; };
     var men = (W.length || D.length) ? '<div class="hts-men"><div><h5>⚠️ 우리 쪽 신경 쓸 선수</h5>' + (W.length ? '<ul>' + W.map(function (x) { return li(x, 0); }).join('') + '</ul>' : '<p>' + (subs.length ? '교체 줄에 적은 선수 말고는 괜찮아요' : '체력·경고·평점 모두 괜찮아요') + '</p>') + '</div><div><h5>🔥 ' + esc(opp) + ' 위험 선수</h5>' + (D.length ? '<ul>' + D.map(function (x) { return li(x, 1); }).join('') + '</ul>' : '<p>눈에 띄는 선수가 아직 없어요</p>') + '</div></div>' : '';
     var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
-    var sub = (c.S ? esc(c.S[0]) + ' 기준' : '') + (sk ? (sk[0] === 'off' ? '연구실 기준 뺌 · 숫자만' : 'FM ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라 숫자만') : '');
+    var sub = (c.S ? esc(c.S[0]) + ' 기준' : '') + (sk ? (sk[0] === 'off' ? '연구실 기준 뺌 · 숫자만' : 'FM 기록상 많이 쓴 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라 숫자만' + (c.sig ? ' <button type="button" class="htc-off" data-htcon="' + esc(c.sig) + '" title="FM에서 지금 연구실 전술(' + esc(sk[1]) + ')을 쓰고 있으면 눌러요">지금 연구실 전술 써요</button>' : '')) : '');   // htc-on-v1 in the sheet too
     return '<section class="hts" data-hts="' + esc(id) + '">'
       + '<div class="hts-col"><div class="hts-c hts-p"><h4><span>⏸ 하프타임 · 후반 계획</span><small>' + (sub ? sub + ' · ' : '') + '비서도 같은 말' + by + '</small></h4>' + plan + '</div>' + (stake ? '<div class="hts-c hts-stk"><h4><span>🎯 후반에 걸린 것</span><small>지금 승리 ' + pctS(O.w) + ' 기준 · 50분에 골이 나면</small></h4>' + stake + '</div>' : '') + '</div>'
       + '<div class="hts-col"><div class="hts-c hts-cmp"><h4><span>📊 전반 한눈에</span><small>FM 경기 기록과 같은 숫자</small></h4><div class="hts-lg"><span class="a">우리</span><span class="b">' + esc(opp) + '</span></div>' + bars + '</div>'
@@ -266,8 +274,9 @@
   }
   var offN = 0;
   document.addEventListener('click', function (e) {
+    var bo = e.target && e.target.closest && e.target.closest('[data-htcon]'); if (bo) { try { var d0 = Y.data ? Y.data() : null; if (d0) { Y.saveJson(onKey(d0), bo.getAttribute('data-htcon')); Y.saveJson(offKey(d0), ''); offN++; bo.textContent = '연구실 기준으로 다시 봐요'; bo.disabled = true; } } catch (x) { } return; }
     var b = e.target && e.target.closest && e.target.closest('[data-htcoff]'); if (!b) return;
-    try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
+    try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); Y.saveJson(onKey(d), ''); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
   });
   Y.mods.htcheck = { slot: slot, build: build, sheet: sheet };
   try { Y.liveSlot('htc', slot, 'flow'); } catch (e) { }

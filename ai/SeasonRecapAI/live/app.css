@@ -5756,6 +5756,8 @@ body.cc-has-new [data-cochat] { position: relative; } body.cc-has-new [data-coch
 :root[data-theme="light"] .cc-ln.tm { color: #2563eb; } :root[data-theme="light"] .cc-act { color: #1d4ed8; } :root[data-theme="light"] .cc-memo { color: #b45309; } :root[data-theme="light"] .cc-faces i { color: #15803d; }
 /* Yagobi Stat 모드 (PR #7): one rating when the add-on is detected */
 html.ysm [data-mcys], html.ysm .mnl-r .ys, html.ysm .nx-seg, html.ysm .bx-h .seg { display: none !important; }
+/* ys-rep-v1: the report's 우리 선수 평점 table too (it showed FM and 야고비 side by side with the same number). */
+html.ysm .mtc-men .mtc-man > .ys, html.ysm .mtc-men .mtc-mh > span:last-child { display: none !important; }
 /* v5.18.0 (jacob: "가로를 줄이면 공간은 많을듯"): one rating (Yagobi Stat 모드) → the ratings column narrows; live add-ons
    (2D pitch, fan chat) get their own column beside it (.mtc-slot, only when one is registered) */
 @media (min-width: 1700px) { html.ysm .mtc-live .mtc-grid { grid-template-columns: minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr) !important; }
@@ -10809,5 +10811,17 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 #yg-noclub { position: fixed; left: 262px; bottom: 14px; z-index: 8000; display: flex; align-items: center; gap: 10px; max-width: min(580px, calc(100vw - 700px)); min-width: 360px; padding: 8px 12px; border-radius: 10px; background: var(--panel, #1b2230); color: var(--ink, #e8ecf3); box-shadow: 0 6px 20px rgba(0,0,0,.35), inset 0 0 0 1px var(--line, rgba(255,255,255,.12)); font-size: 12.5px; line-height: 1.4; }
 #yg-noclub b { flex: none; font-size: 13px; } #yg-noclub span { color: var(--muted); min-width: 0; }
 #yg-noclub .x { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; padding: 2px 6px; }
+/* tl-icon-v2 (6단계 8 PC: the report timeline's sub rows had an empty icon; the drawn icon's rules lived only in the score board) */
+.mtc-ev .ic.s { position: relative; display: inline-block; width: 12px; height: 12px; } .mtc-ev .ic.s u { position: absolute; width: 0; height: 0; border: 4px solid transparent; } .mtc-ev .ic.s u:first-child { left: 0; top: -3px; border-bottom: 6px solid #34d399; } .mtc-ev .ic.s u:last-child { right: 0; top: 5px; border-top: 6px solid #f87171; }
+/* gstrip-v1 골 순간 띠: one look for 매치센터 and the window over FM (solid colours, no glow) */
+.gs{display:inline-flex;align-items:stretch;max-width:680px;min-width:0;border-radius:10px;overflow:hidden;background:#0c1018;border:1px solid #2a3344;color:#fff;font-feature-settings:"tnum";text-align:left;line-height:1.25}
+.gs .side{display:block!important;width:6px!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:0!important;flex:none;background:#22c55e!important}.gs.bad .side{background:#ef4444!important}
+.gs .min{display:flex;align-items:center;justify-content:center;flex:none;padding:0 12px;min-width:62px;font-size:20px;font-weight:800;background:#1a2130;color:#fff}
+.gs .tx{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:7px 14px 8px 12px}
+.gs .l1{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs .l1 em{font-style:normal;color:#fbbf24;margin-left:8px}
+.gs .l2{font-size:14px;color:#cbd5e1;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gs .l2 b{color:#fff;font-weight:800}
+.gs .up{color:#4ade80;font-weight:800}.gs .dn{color:#f87171;font-weight:800}
+.gs-mc{display:flex;justify-content:center;margin:0 0 8px}.gs-mc .gs{max-width:100%}.gs-mc .gs .min{font-size:17px;min-width:54px}.gs-mc .gs .l1{font-size:15px}.gs-mc .gs .l2{font-size:13px}
 /* ways-v1: the "3D 장면 때 야고비는" choice spans the lab grid, text left and the four buttons right */
 .st-opt.st-way{grid-column:1/-1}.st-opt.st-way .st-ol{max-width:none;flex:1}.st-opt.st-way .seg{flex:none}

@@ -59,7 +59,7 @@
     var G = []; try { G = H.gnList(d); } catch (e) { }
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
-      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
+      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
         tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.t || '지켜보는 중', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
@@ -111,6 +111,13 @@
     var good = bk.slice().sort(function (a, b) { return b.rate - a.rate || b.n - a.n; })[0], warn = bk.slice().sort(function (a, b) { return a.rate - b.rate || b.n - a.n; })[0];
     return { good: good && good.rate >= 0.6 ? good : null, warn: warn && warn !== good && warn.rate <= 0.5 ? warn : null, n: R.length };
   }
+  // tf-net-v1 (PC 12-07: 결산 −82.41억 vs 장부 '순지출 +89.64억'): the big number is THIS season's 이적 수지 from the same calculator as 결산 · 이적 목록
+  // (H.tfNet on d.market.netRaw, + = 번 돈이 더 많음); the ledger's own whole-career sum sits under it with its label, so two numbers never look like one.
+  function kpiNet(d, net, ga) {
+    var m = d.market || {}, T = H.tfNet || function (d0, r) { return { v: (r < 0 ? '+' : r > 0 ? '−' : '') + M(d0, Math.abs(r)), sub: r < 0 ? '번 돈이 더 많음' : '쓴 돈이 더 많음' }; };
+    var se = m.netRaw != null ? T(d, +m.netRaw) : null, cr = T(d, net);
+    return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se ? ' · 커리어 ' + esc(cr.v) : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
+  }
   function strip(d, R) {
     var IN = R.filter(function (r) { return r.t === 'in'; }), J = IN.filter(function (r) { return r.gr !== 'W'; }), hit = J.filter(function (r) { return /S|A|B/.test(r.gr); }).length;
     var spent = IN.reduce(function (t, r) { return t + (r.amt || 0); }, 0), got = R.filter(function (r) { return r.t === 'out'; }).reduce(function (t, r) { return t + (r.amt || 0); }, 0), net = spent - got;
@@ -120,7 +127,7 @@
     var hb = habits(d, R);
     return '<div class="card lgx-strip"><div class="lgx-top">'
       + '<div class="lgx-kpi"><small>판단 적중</small><b style="color:#3fbf7f">' + hit + ' / ' + J.length + '</b><u>B 이상으로 끝난 결정</u></div>'
-      + '<div class="lgx-kpi"><small>순지출 · 1골당</small><b>' + (net < 0 ? '+' : '') + esc(M(d, Math.abs(net))) + (ga && net > 0 ? '<em>' + esc(M(d, net / ga)) + '</em>' : '') + '</b><u>' + (net < 0 ? '판 돈이 더 많아요' : '영입한 선수의 골 + 도움 기준') + '</u></div>'
+      + kpiNet(d, net, ga)
       + '<div><div class="lgx-lab">시즌별 단장 성적 · 누르면 그 시즌만</div><div class="lgx-sea">' + (ss.length ? ss.map(function (s) { var o = by[s], g = o.j ? letter(o.p / o.j) : 'W', cur = s === d.season;
         return '<button type="button" data-lgxf="sea:' + esc(s) + '" class="' + (UI.f === 'sea:' + s ? 'on' : '') + '">' + esc(shortSea(s)) + (cur ? ' 진행' : '') + ' · ' + o.ok + '/' + o.j + ' <span class="lgx-g ' + g + '">' + (g === 'W' ? '–' : g) + '</span></button>'; }).join('') : '<small style="color:var(--muted)">영입이 생기면 시즌마다 매겨요</small>') + '</div></div>'
       + '<div class="lgx-hab"><small>🧭 내 영입 버릇 · 스카우팅 비교에도 떠요</small>'

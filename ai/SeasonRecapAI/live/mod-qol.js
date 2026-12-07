@@ -76,7 +76,9 @@
     var h = '<div class="yq-hd"><b>🔔 알림함</b><small>안 읽음 ' + unread() + ' · 이 세이브 · 최근 50개</small><span class="sp"></span><button type="button" class="yq-sm" data-yqread>모두 읽음</button><button type="button" class="yq-x" data-yqclose aria-label="닫기">✕</button></div>' + chips + '<div class="yq-body">';
     if (B && alFil === 'all') {
       var r = B.res || {};
-      h += '<div class="yq-sec">⚡ 지난 경기 뒤 바뀐 것' + (r.opp ? ' · ' + esc(r.opp) + ' ' + (r.gf != null ? r.gf + '-' + r.ga : '') : '') + '</div>'
+      // inb-old-v1 (블랙번 7/20 ㉗: '지난 경기 뒤 바뀐 것 · 왓퍼드 2-0' was the May league game; friendlies don't count): an older band says which game it means
+      var bd = String(B.day || '').slice(0, 10), old = bd && today && Date.parse(String(today).slice(0, 10)) - Date.parse(bd) > 14 * 864e5, newSea = old && (function () { var y = +bd.slice(0, 4), m = +bd.slice(5, 7), ty = +String(today).slice(0, 4), tm = +String(today).slice(5, 7); return (m >= 7 ? y : y - 1) !== (tm >= 7 ? ty : ty - 1); })();
+      h += '<div class="yq-sec">⚡ ' + (newSea ? '지난 시즌 마지막 경기 뒤 바뀐 것' : old ? '마지막 공식 경기 뒤 바뀐 것' : '지난 경기 뒤 바뀐 것') + (r.opp ? ' · ' + esc(r.opp) + ' ' + (r.gf != null ? r.gf + '-' + r.ga : '') : '') + (old ? ' (' + md(bd) + ' · 친선전은 빼요)' : '') + '</div>'
         + B.top.concat(B.more || []).slice(0, 5).map(function (x) { return '<button type="button" class="yq-it brief" data-yqgo="' + esc(x.go || '') + '"><i>' + (x.ic || '•') + '</i><span><b>' + strip(x.h) + '</b><small>' + strip(x.s) + '</small></span></button>'; }).join('');
     }
     var rows = L.filter(function (x) { return alFil === 'all' || x.k === alFil; }), lastSec = '';
