@@ -8499,7 +8499,7 @@
           var o = PO[k] || {}, nw = { p: hit[0], team: tm || o.team || '', amt: o.amt || (amt ? String(amt[1]).trim() : ''), loan: /임대|loan/i.test(t), at: o.at || g, last: g, t: t.slice(0, 80) };
           if (!PO[k] || PO[k].team !== nw.team || PO[k].amt !== nw.amt || PO[k].last !== g) { PO[k] = nw; pch = true; }
         });
-        if (pch) { saveJson(PK, PO); ch = true; }
+        if (pch) { saveJson(PK, PO); ch = true; POS_MEMO.t = 0; }   /* pos-memo-v1: a new agreed sale is in the depth chart at once */
       } catch (e) { }
       // pend-in-v1 (블랙번 6/17: Walsh · Hughes agreed pre-contracts, both stayed #1 '사전 계약' candidates until 7/1, and Walsh's move
       // fell through to West Brom with no word): FM's '<player>, <our club>와의 계약에 합의' marks an incoming agreement, kept per career
