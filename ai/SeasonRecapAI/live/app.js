@@ -15420,6 +15420,10 @@
     if (!m.live || m.done || mcIsFT(m)) return;   // ft-score-v1 (블랙번 8/14 51: 경기 종료 카드 '3-2 패' after a 90+1' equaliser, 정산 3-3): FM's whistle lets every goal out
     var cur = [m.cs, m.lcs].filter(function (v) { return typeof v === 'number' && v >= 0; }), at = cur.length ? Math.min.apply(null, cur) : null;
     var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false, inc = [0, 0], htNow = spoilHt(m);
+    // spoil-still-v1 (블랙번 링컨전 HT: Towler's 45' goal, FM already on its HT screen, 야고비 kept 0-0 for 40-60 s): FM's clock standing still
+    // for 10 s with play stopped (HT / FT screens, the period name may still say first half) lets every held goal out, as at half-time
+    if (String(m.time || '') !== G.ck) { G.ck = String(m.time || ''); G.ckAt = now; }
+    if (!htNow && G.ckAt && now - G.ckAt >= 10000 && (m.playing === 'False' || m.overview === 'True') && min != null && ((min >= 45 && min <= 52) || min >= 90)) htNow = true;   /* break windows only: a mid-half pause keeps the hold */
     [['hInc', 0], ['aInc', 1]].forEach(function (x) {
       var list = m[x[0]]; if (!list || !list.length) return;
       list.forEach(function (i) { var k = i && mcIncKind(i.type); if (k === 'goal') inc[x[1]]++; else if (k === 'og') inc[1 - x[1]]++; });
@@ -15446,7 +15450,7 @@
     // until its incident comes (then the slice gate above decides), at most 20 s.
     [[rawH, 0], [rawA, 1]].forEach(function (x) {
       var ux = x[0] - inc[x[1]], uk = x[1] ? 'ua' : 'uh';
-      if (ux > 0 && (m.hInc || m.aInc) && x[0] > (x[1] ? sh.a : sh.h)) { if (!G[uk]) G[uk] = now; if (now - G[uk] < 20000) { held[x[1]] += Math.min(ux, x[0] - (x[1] ? sh.a : sh.h)); any = true; } }
+      if (ux > 0 && !htNow && (m.hInc || m.aInc) && x[0] > (x[1] ? sh.a : sh.h)) { if (!G[uk]) G[uk] = now; if (now - G[uk] < 20000) { held[x[1]] += Math.min(ux, x[0] - (x[1] ? sh.a : sh.h)); any = true; } }
       else G[uk] = 0;
     });
     var gh = Math.max(Math.max(0, rawH - held[0]), Math.min(rawH, sh.h)), ga = Math.max(Math.max(0, rawA - held[1]), Math.min(rawA, sh.a));
