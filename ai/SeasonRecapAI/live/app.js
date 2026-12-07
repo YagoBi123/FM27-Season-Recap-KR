@@ -12780,7 +12780,7 @@
     // v5.16.9: the weather takes half of its cell; the season flow (moved up from the middle column) takes the other half.
     var flowHtml = ''; try { flowHtml = tdFlowHtml(d); } catch (e) { flowHtml = ''; }
     if (wxHtml && flowHtml && !Object.keys(wxPos).length) wxHtml = '<div class="td-wxf">' + wxHtml + flowHtml + '</div>';
-    else if (wxHtml) wxHtml = '<div class="td-wxf solo wxonly">' + wxHtml + '</div>';
+    else if (wxHtml) { var tlH = ''; try { tlH = homeTimeline(d); } catch (e) { tlH = ''; } if (tlH) wxHtml = wxHtml.replace('<div class="td-wxr sf-v sf-wx">', '<div class="td-wxr sf-v sf-wx has-tl">' + tlH).replace('<div class="td-wx sfx"', '<div class="td-wx sfx tl-box"'); wxHtml = '<div class="td-wxf solo wxonly">' + wxHtml + '</div>'; }
     else if (flowHtml) wxHtml = '<div class="td-wxf solo">' + flowHtml + '</div>';
     var goalHtml = ''; try { goalHtml = seasonGoalHtml(d, mood); } catch (e) { goalHtml = ''; }
     // legends QA 12-03 (jacob: "그 화면 날라감"): while FM works through days the table or position can come in empty for a
@@ -14027,6 +14027,26 @@
         + '<span class="pm-bar">' + (bar != null ? '<i><u style="width:' + bar + '%"></u></i>' : '') + '<b>' + (p.daysLeft != null ? (p.daysLeft <= 0 ? '기한 지남' : p.daysLeft + '일') : '') + '</b></span>'
         + '<span class="pm-st" title="' + esc(stt) + '">' + ({ bad: '👎 ', good: '👍 ', wait: '🕒 ', mid: '' }[tone]) + esc(stt || '진행 중') + '</span></div>';
     }).join('') + (prom.length > 4 ? '<span class="bf-more">+' + (prom.length - 4) + '건</span>' : '') + '</div>', prom.some(function (p) { return (p.daysLeft != null && p.daysLeft <= 14) || /나쁨|bad|poor/i.test(p.status || ''); }) ? 'warn' : '', prom.some(function (p) { return /나쁨|bad|poor/i.test(p.status || ''); }) ? '지키기 어려움' : prom.some(function (p) { return p.daysLeft != null && p.daysLeft <= 14; }) ? '기한 임박' : '']);
+    // heffem-home-v1 ⑱ (Fable 검수: new list 금지, '전체 보기' 안에서만): promises grouped by kind, plus the ones that ended —
+    // kept or broken by FM's last status word — remembered per career (careerKey 'promlog', last 12). Hidden on the compact 홈 card.
+    try {
+      var pKind = function (p) { var h = (p.title || '') + ' ' + (p.text || ''); return /출전|기용|주전|선발|playing|minutes|game time|start/i.test(h) ? '출전' : /영입|이적|판매|팔|방출|계약|sign|transfer|buy|sell|contract/i.test(h) ? '이적 · 계약' : '회의 · 기타'; };
+      var pTone = function (st) { return /나쁨|bad|poor|위험|실패|어김|불만|실망|화가|unhappy|angry/i.test(st || '') ? 'bad' : /좋|good|순조|지킴|잘|만족|기뻐|happy|pleased/i.test(st || '') ? 'good' : 'mid'; };
+      var plk = careerKey(d, 'promlog'), PL = loadJson(plk, null) || { open: {}, done: [] }, curK = {}, chg = false;
+      (d.promises || []).forEach(function (p) { var k = (p.title || '') + '|' + (p.target || ''); curK[k] = 1; var v = { t: p.title || p.text || '', who: p.target || '', kind: pKind(p), st: p.status || '' }; if (JSON.stringify(PL.open[k]) !== JSON.stringify(v)) { PL.open[k] = v; chg = true; } });
+      Object.keys(PL.open).forEach(function (k) { if (curK[k]) return; var v = PL.open[k], tn = pTone(v.st); PL.done.unshift({ t: v.t, who: v.who, kind: v.kind, res: tn === 'good' ? '지킴' : tn === 'bad' ? '어김' : '끝남', date: String(d.gameDate || '').slice(0, 10) }); delete PL.open[k]; chg = true; });
+      if (PL.done.length > 12) PL.done = PL.done.slice(0, 12);
+      if (chg && !(typeof compatHeld === 'function' && compatHeld())) saveJson(plk, PL);
+      if (prom.length || PL.done.length) {
+        var grp = {}; prom.forEach(function (p) { (grp[pKind(p)] = grp[pKind(p)] || []).push(p); });
+        var gh = ['출전', '이적 · 계약', '회의 · 기타'].filter(function (k) { return grp[k]; }).map(function (k) { return '<div class="bf-pg"><b>' + k + ' ' + grp[k].length + '</b>' + grp[k].map(function (p) { var tn = pTone(p.status); return '<span class="bf-pi ' + tn + '">' + esc(cleanName(p.target || '') || '') + (p.target ? ' · ' : '') + esc(String(p.title || p.text || '').slice(0, 40)) + (p.daysLeft != null ? ' <em>' + (p.daysLeft <= 0 ? '기한 지남' : p.daysLeft + '일') + '</em>' : '') + '</span>'; }).join('') + '</div>'; }).join('');
+        var kept = PL.done.filter(function (x) { return x.res === '지킴'; }).length, broke = PL.done.filter(function (x) { return x.res === '어김'; }).length;
+        var hh2 = PL.done.length ? '<div class="bf-pg past"><b>끝난 약속 · 지킴 ' + kept + ' · 어김 ' + broke + '</b>' + PL.done.slice(0, 6).map(function (x) { return '<span class="bf-pi ' + (x.res === '지킴' ? 'good' : x.res === '어김' ? 'bad' : 'mid') + '">' + (x.res === '지킴' ? '👍 ' : x.res === '어김' ? '👎 ' : '· ') + esc(cleanName(x.who || '')) + (x.who ? ' · ' : '') + esc(String(x.t).slice(0, 36)) + (x.date ? ' <em>' + esc(x.date.slice(5).replace('-', '.')) + '</em>' : '') + '</span>'; }).join('') + '</div>' : '';
+        var pgh = '<div class="bf-pgrp">' + gh + hh2 + '</div>';
+        var pr = rows.filter(function (r) { return r[0] === '🤝'; })[0];
+        if (pr) pr[2] += pgh; else if (hh2) rows.push(['🤝', '약속', '<span class="bf-donet">지금 진행 중인 약속 없음</span>' + pgh, '', '', 'bf-ponly']);
+      }
+    } catch (e) { }
     // 5) Dressing room: voiced complaints, low morale, players who hardly play
     try {
       var chip = function (p, name, note, key) { return '<span class="bf-inj' + (key ? ' key' : '') + '"' + (p ? ' data-pid="' + esc(p.name) + '"' : '') + '>' + (p ? faceHtml(p.id, p.name, 'face xs', 'me') : '') + esc(lastName(name)) + ' <em>' + esc(note) + '</em></span>'; };
@@ -14066,12 +14086,60 @@
     if (!rows.length && !potmHtml) return split ? { main: '<div class="card brief nb-info"><h3>감독 체크리스트</h3><p class="empty">지금 챙길 일이 없어요. 부상 · 약속 · 불만 · 계약 모두 조용해요.</p></div>', next: nextThree(d) } : '';
     // The most pressing rows first: the list keeps one height and the rest waits behind "더보기".
     var lvOrd = { bad: 0, warn: 1 }; rows = rows.map(function (r, i) { return [r, i]; }).sort(function (x, y) { return (lvOrd[x[0][3]] == null ? 2 : lvOrd[x[0][3]]) - (lvOrd[y[0][3]] == null ? 2 : lvOrd[y[0][3]]) || x[1] - y[1]; }).map(function (x) { return x[0]; });
-    var left = potmHtml + '<div class="bf-rows' + (state.bfOpen || split ? ' open' : '') + '">' + rows.map(function (r) { return '<div class="bf-row' + (r[3] ? ' lv-' + r[3] : '') + (r[5] ? ' ' + r[5] : '') + '"><span class="bf-ic">' + r[0] + '</span><span class="bf-k">' + r[1] + (r[4] ? '<u>' + r[4] + '</u>' : '') + '</span><div class="bf-v">' + r[2] + (function () { var n = (r[2].match(/class="bf-inj|class="bf-prom /g) || []).length, ex = /class="bf-more">\+(\d+)/.exec(r[2]); n += ex ? +ex[1] : 0; return n > 1 ? '<span class="bf-more c1">+' + (n - 1) + '</span>' : ''; })() + '</div></div>'; }).join('') + '</div>' + (split ? '' : '<button type="button" class="bf-moreb" data-bfmore="1" hidden>' + (state.bfOpen ? '접기 ▴' : '더보기 ▾') + '</button>');
+    // heffem-home-v1 (12-07, Heffem 공부 ③ · Fable 검수): each row says where it is handled — a 야고비 room to jump to, or
+    // FM's own place as plain text (no button: 야고비 does not do it in FM) — plus a timing tag. Folded: at most 5 rows.
+    // A kind of row that went away since yesterday (game date) shows once as '✓ 끝남' for that day, then vanishes.
+    // ① the top row becomes the 홈 status sentence in the room guide row (mod-rooms), so on 홈 it is not repeated here.
+    var bfWH = { '🩹': ['squad', '스쿼드'], '⏱️': ['squad', '스쿼드'], '🔋': ['squad', '스쿼드'], '🪫': ['squad', '스쿼드'], '🚪': ['squad', '라커룸'], '🤝': ['squad', '라커룸'], '📝': ['desk', '계약', 'FM: 선수 › 계약'], '📨': [null, '', 'FM: 받은 편지함'] };
+    var bfWhere = function (r) { var w = bfWH[r[0]]; if (!w) return ''; return '<span class="bf-where">' + (r[3] === 'bad' ? '<i class="bf-tg now">지금</i>' : r[3] === 'warn' ? '<i class="bf-tg wk">이번 주</i>' : '') + (w[2] ? '<em>' + esc(w[2]) + '</em>' : '') + (w[0] ? '<button type="button" class="bf-jump" data-go="' + w[0] + '" title="야고비 ' + esc(w[1]) + ' 화면으로">' + esc(w[1]) + ' ›</button>' : '') + '</span>'; };
+    var hl = null, hlRow = null, bfVis = 0;
+    try {
+      var top = rows.filter(function (r) { return r[3] !== 'top' && r[5] !== 'bf-ponly' && bfWH[r[0]]; })[0];
+      if (top) { var w0 = bfWH[top[0]]; hl = { ic: top[0], t: String(top[1] || '').replace(/<[^>]+>/g, ''), u: String(top[4] || '').replace(/<[^>]+>/g, ''), lv: top[3] || '', go: w0[0], gn: w0[1], fm: w0[2] || '' }; rows = rows.filter(function (r) { return r !== top; }); top[5] = ((top[5] || '') + ' bf-hl').trim(); hlRow = top; }
+      var Y6 = window.YG || {}, was = Y6.homeLine ? JSON.stringify(Y6.homeLine) : '', now = hl ? JSON.stringify(hl) : '';
+      Y6.homeLine = hl; if (was !== now) setTimeout(function () { try { if (Y6.mods && Y6.mods.rooms) Y6.mods.rooms.draw(); } catch (e) { } }, 0);
+    } catch (e) { }
+    try {
+      var dk = careerKey(d, 'bfdone'), gd = String(d.gameDate || '').slice(0, 10), bd = loadJson(dk, null) || {}, kinds = rows.concat(hl ? [[hl.ic, hl.t]] : []).filter(function (r) { return bfWH[r[0]] && r[5] !== 'bf-ponly'; }).map(function (r) { return r[0]; });
+      if (gd && bd.date !== gd) { bd = { date: gd, kinds: kinds, done: bd.date ? (bd.kinds || []).filter(function (k) { return kinds.indexOf(k) < 0; }) : [] }; saveJson(dk, bd); }
+      else if (gd) { var add = kinds.filter(function (k) { return (bd.kinds || []).indexOf(k) < 0; }); if (add.length) { bd.kinds = (bd.kinds || []).concat(add); saveJson(dk, bd); } }
+      var DONE = { '🩹': '부상자', '⏱️': '출전 시간 주의', '🔋': '과부하', '🪫': '컨디션 낮음', '🚪': '라커룸', '🤝': '약속', '📝': '계약 임박', '📨': 'FM 답장' };
+      (bd.done || []).filter(function (k) { return kinds.indexOf(k) < 0 && DONE[k]; }).forEach(function (k) { rows.push([k, DONE[k], '<span class="bf-donet">✓ 끝남 · 오늘까지만 보여요</span>', '', '', 'bf-done']); });
+      if (hlRow) rows.unshift(hlRow);   // the sentence's own row: first in '전체 보기', hidden on the compact 홈 card
+    } catch (e) { }
+    var left = potmHtml + '<div class="bf-rows' + (state.bfOpen || split ? ' open' : '') + '">' + rows.map(function (r) { var cx = /bf-hl/.test(r[5] || '') ? false : (bfVis = (bfVis || 0) + 1) > 5; return '<div class="bf-row' + (r[3] ? ' lv-' + r[3] : '') + (r[5] ? ' ' + r[5] : '') + (cx ? ' bf-x' : '') + '"><span class="bf-ic">' + r[0] + '</span><span class="bf-k">' + r[1] + (r[4] ? '<u>' + r[4] + '</u>' : '') + '</span><div class="bf-v">' + r[2] + (function () { var n = (r[2].match(/class="bf-inj|class="bf-prom /g) || []).length, ex = /class="bf-more">\+(\d+)/.exec(r[2]); n += ex ? +ex[1] : 0; return n > 1 ? '<span class="bf-more c1">+' + (n - 1) + '</span>' : ''; })() + '</div>' + (r[5] === 'bf-done' ? '' : bfWhere(r)) + '</div>'; }).join('') + '</div>' + (split ? '' : '<button type="button" class="bf-moreb" data-bfmore="1" hidden>' + (state.bfOpen ? '접기 ▴' : '더보기 ▾') + '</button>');
     var three = nextThree(d);
     if (split) return { main: '<div class="card brief nb-info"><h3>감독 체크리스트<small>부상 · 약속 · 라커룸 · 계약 · 올려 두면 설명</small></h3><div class="bf-main">' + left + '</div></div>', next: three };
     return '<div class="card brief' + (three ? ' with-next' : '') + (aiHtml ? ' with-ai' : '') + '"><div class="bf-main">' + left + '</div>' + (aiHtml ? '<div class="bf-ai">' + aiHtml + '</div>' : '') + three + '</div>';
   }
 
+  // heffem-home-v1 ②: a mark's line shows on hover or tap (tap does not open the page); the bar itself opens 일정 · 리포트.
+  (function () {
+    var tip = function (m) { var tl = m.closest('.td-tl'), b = tl && tl.querySelector('.tl-tip'); if (!b) return; b.textContent = m.getAttribute('data-tltip'); b.style.left = Math.max(8, Math.min(92, parseFloat(m.style.left) || 0)) + '%'; tl.classList.add('tip-on'); };
+    document.addEventListener('mouseover', function (e) { var m = e.target.closest && e.target.closest('.td-tl [data-tltip]'); if (m) tip(m); else { var o = document.querySelector('.td-tl.tip-on'); if (o && !(e.target.closest && e.target.closest('.td-tl'))) o.classList.remove('tip-on'); } });
+    document.addEventListener('click', function (e) { var m = e.target.closest && e.target.closest('.td-tl [data-tltip]'); if (m) { e.stopPropagation(); e.preventDefault(); tip(m); } }, true);
+    document.addEventListener('keydown', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('td-tl') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); } });
+  })();
+  // heffem-home-v1 ② (12-07, Heffem 공부 · Fable 검수): the season as one bar in the empty left part of 홈 '시즌 흐름' (날씨 view).
+  // FM's own dates only: our played matches (this club, this season), the fixtures FM lists, today and the youth intake
+  // FM counts down to — no guessed cup rounds or window dates. Hover or tap a mark for the line; the bar opens 일정 · 리포트.
+  // No <span>/<i>/<b>/<em> inside: the month tiles' row styles those.
+  function homeTimeline(d) {
+    var played = seasonGames(d).filter(function (m) { return m.date && m.res; }), fut = (d.next || []).filter(function (g) { return g && g.date && g.opp; });
+    var today = String(d.gameDate || '').slice(0, 10); if (!today || played.length + fut.length < 2) return '';
+    var t0 = Date.parse((played[0] || fut[0]).date.slice(0, 10)), t1 = Date.parse((fut.length ? fut[fut.length - 1] : played[played.length - 1]).date.slice(0, 10)), tn = Date.parse(today);
+    if (!(t1 > t0)) return '';
+    var x = function (iso) { return Math.max(0, Math.min(100, (Date.parse(String(iso).slice(0, 10)) - t0) / (t1 - t0) * 100)); };
+    var md = function (iso) { var q = String(iso).slice(5, 10).split('-'); return +q[0] + '.' + +q[1]; };
+    var cupRe = /컵|cup|trophy|트로피|플레이오프|play-?off|챔피언스|유로파|컨퍼런스|champions|europa|conference|shield|실드/i;
+    var marks = played.map(function (m) { return '<div class="tl-m p ' + m.res + (cupRe.test(m.comp || '') ? ' tc' : '') + '" style="left:' + x(m.date).toFixed(2) + '%" data-tltip="' + esc(md(m.date) + ' ' + cleanName(m.opp || '') + ' ' + (m.gf != null ? m.gf + '-' + m.ga : '') + ' ' + ({ W: '승', D: '무', L: '패' }[m.res] || '') + (m.comp ? ' · ' + m.comp : '')) + '"></div>'; }).join('')
+      + fut.map(function (g) { return '<div class="tl-m f' + (cupRe.test(g.comp || '') ? ' tc' : '') + '" style="left:' + x(g.date).toFixed(2) + '%" data-tltip="' + esc(md(g.date) + ' ' + cleanName(g.opp) + ' ' + (g.home ? '홈' : '원정') + (g.comp ? ' · ' + g.comp : '')) + '"></div>'; }).join('');
+    var yd = (d.youth || {}).intakeDays, yHtml = '';
+    if (yd != null && yd >= 0) { var yt = tn + yd * 864e5; if (yt <= t1) yHtml = '<div class="tl-y" style="left:' + ((yt - t0) / (t1 - t0) * 100).toFixed(2) + '%" data-tltip="' + esc('유스 입단 D-' + yd + ' (FM 기준)') + '">🌱</div>'; }
+    var nx = fut[0], left = fut.length, cups = fut.filter(function (g) { return cupRe.test(g.comp || ''); }).length;
+    var cap = '<div class="tl-cap"><strong>' + played.length + '경기 지남</strong> · 남은 ' + left + '경기' + (cups ? ' (컵 ' + cups + ')' : '') + (nx ? ' · 다음 ' + md(nx.date) + ' ' + esc(cleanName(nx.opp)) : '') + '</div>';
+    return '<div class="td-tl" data-go="matches" role="button" tabindex="0" aria-label="일정 · 리포트 열기">' + cap + '<div class="tl-bar"><div class="tl-done" style="width:' + x(today).toFixed(2) + '%"></div>' + marks + yHtml + '<div class="tl-now" style="left:' + x(today).toFixed(2) + '%" data-tltip="' + esc('오늘 ' + md(today)) + '"></div></div><div class="tl-ends"><div>' + md((played[0] || fut[0]).date) + '</div><div>' + md((fut.length ? fut[fut.length - 1] : played[played.length - 1]).date) + '</div></div><div class="tl-tip" aria-live="polite"></div></div>';
+  }
   // The next three matches beside the briefing: opponent, home or away, date, days to go and the rest between games.
   function nextThree(d) {
     var games = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 4), past = (d.recent || []).filter(function (g) { return g && g.opp; }).slice(0, 4);
