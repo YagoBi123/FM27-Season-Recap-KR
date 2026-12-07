@@ -1706,7 +1706,7 @@
       if (n === '템포') { for (var i = 0; i < FM_TEMPO.length; i++) if (FM_TEMPO[i][0].test(v)) { v = FM_TEMPO[i][1] + ' (' + v + ')'; break; } }
       if (n === '빌드업' && /^직선적으로$/.test(v)) v = '압박 회피 (직선적으로)';   // FM27 card name (PC 12-06)
       var fn = fmTiName(n, v), fv = (FM_TI_V[fn] || {})[v]; if (fv) v = v + ' (FM: ' + fv + ')'; return [fn, FM27_TI.test(fn) ? v : v + ' (FM27엔 이 이름 카드가 없어요 · 건너뛰어도 돼요)']; };
-    tr.forEach(function (x) { (/뺏겼/.test(x[0]) ? oop : ip).push(x); });
+    tr.forEach(function (x) { (/뺏겼|수비\s*전환/.test(x[0]) ? oop : ip).push(x); });   /* tl-tr-side-v1 (던디 3/12: '수비 전환 → 재정비' and '수비 전환 → 끄기' together): since fmnV the card is named 수비 전환, not 공 뺏겼을 때 */
     var shape = oop.filter(function (x) { return x[0] === '수비 형태'; })[0], line = oop.filter(function (x) { return x[0] === '압박 기준선'; })[0];
     if (shape || line) { var tx = (shape ? shape[1] : '') + ' ' + (line ? line[1] : ''), v = /높은 압박|강한 압박|전방 압박|높게|아주 높/.test(String(shape ? shape[1] : '')) || (!/블록/.test(String(shape ? shape[1] : '')) && /높/.test(String(line ? line[1] : ''))) ? '강한 압박' : /낮은 블록|낮게|내려/.test(tx) ? '낮은 블록' : '중간 블록';
       oop = oop.filter(function (x) { return x !== shape && x !== line; }); oop.unshift(['압박 기준선', v + (shape && line ? ' (수비 형태 ' + shape[1] + ' · 압박 기준선 ' + line[1] + ')' : '')]); }

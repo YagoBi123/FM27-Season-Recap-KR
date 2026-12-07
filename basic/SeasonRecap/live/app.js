@@ -18839,6 +18839,9 @@
   }
   function gmIdleDash(d, auto) {
     var S = null, last = null; try { S = mcStore(d); last = S.list[0] || null; } catch (e) { S = null; }
+    // cj-last-v1 (블랙번 → 던디 유나이티드 3/12: '지난 경기 블랙번 1-2 더비' with the 비서 report and analysis of it): after a move the
+    // stored list still holds the old club's games; the big card is the newest game of THIS club, none before its first one
+    if (last && d.clubJoined && d.club) { last = S.list.filter(function (r) { return r && (sameTeam(r.home, d.club) || sameTeam(r.away, d.club)); })[0] || null; }
     var J = null; try { J = gmJustPlayed(d, S); } catch (e) { J = null; }
     var nxs = (d.next || []).slice(), nx = nxs[0];
     // FM keeps the played fixture as "next" until it finishes its own after-match work: skip it then.
@@ -19425,6 +19428,9 @@
       // season-pop-v1 (블랙번 오프시즌: 카드 팩 → 올해의 순간 → 4월 정리 → 비서, four in a row): the last month of a season that
       // just showed its 올해의 순간 becomes a quiet notice; 시즌 결산 covers it and ⚙️ 비서 › 지난달 다시 보기 opens it
       if (state.momAt && Date.now() - state.momAt < 30 * 60000) { saveJson(k, { m: m, done: done.concat([last]).slice(-36) }); try { if (window.YG && YG.onNote) YG.onNote('📅', (+last.slice(5, 7)) + '월 정리는 알림함에 두었어요', '시즌 끝 소식과 겹치지 않게 · 비서 설정의 \'지난달 다시 보기\'로 열 수 있어요', 'coach'); } catch (e2) { } return; }
+      // cj-mon-pre-v1 (던디 유나이티드 3/12: '2028년 2월 정리' with every match and training line '–' and a 비서 line about 블랙번's
+      // departures): a month that ended before this club took him on is not his month here, so no report (기록실 keeps the old club's)
+      try { var cjA = String((state.data || d).clubJoined || '').slice(0, 7); if (cjA && last < cjA) { saveJson(k, { m: m, done: done.concat([last]).slice(-36) }); return; } } catch (e4) { }
       try { openMonthPopup(state.data || d, last, function () { saveJson(k, { m: m, done: done.concat([last]).slice(-36) }); }); } catch (e) { diagNote('monthpop ' + e); }
     })();
   }
