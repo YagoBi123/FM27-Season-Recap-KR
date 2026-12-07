@@ -149,6 +149,12 @@
   // 전반 한눈에 (two-sided bars; the 15분 표 is already on the slim scoreboard above), then 후반에 걸린 것 (the 승리 확률 model the chart uses) and the players to watch on both
   // sides. Everything else on the match screen folds under it. Read and guide only: nothing is sent to FM.
   function pctS(v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? '99%' : p < 1 && v > 0 ? '1%' : p + '%'; }
+  // ht-done-v1 (PC 12-07 5cae80c9: Ramsay → Litherland already made at HT in FM, the sheet never said so): subs already made, in order
+  function subsDone(m, mh) {
+    var all = (mh ? m.hMen : m.aMen) || [], on = all.filter(function (p) { return p && p.name && +p.on > 0; }).sort(function (a, b) { return a.on - b.on; }),
+      off = all.filter(function (p) { return p && p.name && !p.red && (p.gone || +p.off > 0); }).sort(function (a, b) { return (+a.off || 99) - (+b.off || 99); });
+    return on.map(function (p, i) { return (off[i] ? lastN(off[i].name) + ' → ' : '') + lastN(p.name); });
+  }
   function subPick(d, m, mh) {
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && !p.red && !p.gone && !(p.off > 0); });
     var cand = [];
@@ -197,6 +203,7 @@
     var subB = s0 ? esc(s0.o) + (s0.i ? ' → ' + esc(s0.i) : '') + ' <small>' + (s0.why.some(function (w) { return /체력/.test(w); }) ? '60분 전후' : '지금 또는 55분') + '</small>' : '교체는 아직 필요 없어요';
     var subS = s0 ? esc(s0.why.join(' · ')) + (s0.i ? ' · ' + (s0.near ? '가까운 자리' : '같은 자리') + ' 후보' + (s0.ic != null ? ' 중 컨디션 ' + s0.ic + '%' : '') : ' · 같은 자리 후보 없음') : '체력·평점 모두 괜찮아요. 60분까지 지켜봐요.';
     var subI = s1 ? '2순위 교체: ' + esc(s1.o) + (s1.i ? ' → ' + esc(s1.i) : '') + ' (' + esc(s1.why[0]) + ')' : '';
+    var SD = subsDone(m, mh); if (SD.length) subI = '✓ 이미 바꿈: ' + esc(SD.join(', ')) + (subI ? ' · ' + subI : '');
     var plan = '<ol class="hts-plan">'
       + row(1, '전술', tac.c, esc(tac.h), esc(tac.p), tac.fm && tac.fm !== '-' ? '🧭 FM: 전술 › ' + esc(tac.fm) : '')
       + row(2, '교체', s0 ? 'warn' : 'ok', subB, subS, subI)
