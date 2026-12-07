@@ -59,7 +59,7 @@
   var REL = 1;
   function on() { try { var v = localStorage.getItem('yagobi.v6'); return REL ? v !== '0' : v === '1'; } catch (e) { return !!REL; } }
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function has(key) { if (key === '@report') return !!document.querySelector('.mode[data-mode="report"]'); var v = String(key).split('@')[0]; return v === 'shop' || !!$('view-' + v); }
   function seasonOver() { var d = S.data || {}; return d.phase === 'review' || !!d.seasonComplete; }
   // 메뉴 커스텀 carries over: a screen hidden there stays out of the tab row, a renamed one keeps its name
@@ -353,7 +353,8 @@
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
   }
   // top bar in 6: date · FM state · 알림 · 6 switch stay; the rest moves (the real buttons, so their popups still work) under ⋯
-  var MORE = ['yqNav', 'lvBtn', 'verPill', 'aiChip', 'fbBtn', 'soundBtn', 'coachOn', 'miniOn', 'refresh', 'achPopBtn'], PH = {};   // side-6-v1: 업적 알림 켜기/끄기 = a setting, out of the side menu
+  // mute-all-v1 (jacob 12-05 '소리 다 끄기'): 🔊/🔇 stays on the top bar (icon only) so it is in the same place on every screen
+  var MORE = ['yqNav', 'lvBtn', 'verPill', 'aiChip', 'fbBtn', 'coachOn', 'miniOn', 'refresh', 'achPopBtn'], PH = {};   // side-6-v1: 업적 알림 켜기/끄기 = a setting, out of the side menu
   function more() {
     var o = on(), m = $('v6more'), bar = $('v6tg') && $('v6tg').parentNode; if (!bar) return;
     if (o && !m) {
@@ -410,7 +411,7 @@
     if (e.key === '[' || e.key === ']') { e.preventDefault(); e.stopImmediatePropagation(); step(e.key === ']' ? 1 : -1); }
   }, true);
   window.addEventListener('yagobi:view', function () { setTimeout(draw, 0); });
-  setInterval(function () { if (on()) draw(); }, 4000);
+  setInterval(function () { if (on() && !document.hidden) draw(); }, 4000);   /* cons-tick-v1: nothing to redraw while 야고비 is hidden/minimized */
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });

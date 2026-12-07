@@ -60,3 +60,11 @@ body.v6 .st-ovgrp:has(.om) { grid-column: 1 / -1; }
 body.v6 .preview .pv-fj { margin-top: 10px; border-top: 1px solid var(--hair, var(--line)); padding-top: 8px; }
 body.v6 .preview .pv-fj > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); list-style-position: inside; }
 body.v6 .preview .pv-fj[open] > summary { margin-bottom: 8px; }
+
+/* cons-btn-v1 (6.0.1 전수조사): 화면 안 버튼은 두 크기만 — 보통(13px · 높이 34 · 모서리 8)과 작게(12px). 화면 안 primary 가 옆 ghost 보다
+   11px 더 높고 모서리도 10/8 로 달랐음 (전술 · 오늘 메모 · AI 기사 · 훈련). 첫 연결 화면 같은 큰 안내 버튼(.overlay-acts)은 그대로. */
+body.v6 [id^="view-"] button.primary { padding: 7px 14px; border-radius: 8px; font-size: 13px; line-height: 1.4; min-height: 34px; }
+body.v6 [id^="view-"] button.ghost { border-radius: 8px; }
+
+/* mute-all-v1: 위 막대 소리 버튼은 아이콘만 (🔊 켜짐 / 🔇 다 꺼짐, 설명은 마우스를 올리면) */
+body.v6 #soundBtn span { display: none; } body.v6 #soundBtn { padding: 6px 9px; } body.v6 #soundBtn:not(.on) { color: var(--bad, #e5484d); }

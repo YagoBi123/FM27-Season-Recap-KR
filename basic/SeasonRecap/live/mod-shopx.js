@@ -243,7 +243,7 @@
     try { var FP = X.paid ? X.paid() : {}; Object.keys(FP).forEach(function (k) { seen[String(k).split('|')[0].slice(0, 10)] = 1; }); } catch (e) { }   // replay-v1: matches the chat settled on this save
     R.slice(0, 8).forEach(function (g) {
       var day = String(g && g.date || '').slice(0, 10), k = day + '|' + (g && g.opp); if (!day || day <= Q.from || day >= today || Q.done[k] != null) return;
-      if (/친선|friendly/i.test(String(g.comp || '')) || seen[day]) { Q.done[k] = 0; ch = 1; return; }
+      if ((window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(g.comp) : /친선|friendl/i.test(String(g.comp || ''))) || seen[day]) { Q.done[k] = 0; ch = 1; return; }
       var E = X.econ(d, { comp: g.comp, live: false }), T = E && E.T || 0, res = g.res === 'W' ? 1.05 : g.res === 'L' ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, +g.gf || 0);
       var pay = Math.round(T * res * gl * QR_PCT / 1000) * 1000; Q.done[k] = pay; ch = 1; if (!(pay > 0)) return;
       s.earned = (s.earned || 0) + pay; s.sea = s.sea || {}; s.sea[sea] = (s.sea[sea] || 0) + pay;
@@ -256,6 +256,6 @@
   }
   M.qrTick = qrTick;
   M.tick = function (d) { if (OV) return; try { looksTick(d || dat()); } catch (e) { } try { dexGive(); } catch (e) { } try { qrTick(d || dat()); } catch (e) { } };
-  setInterval(function () { M.tick(dat()); }, 2500);
+  setInterval(function () { if (!document.hidden) M.tick(dat()); }, 2500);   /* cons-tick-v1: catches up on the next visible tick */
   try { if (X.isOpen()) X.draw(); } catch (e) { }
 })();

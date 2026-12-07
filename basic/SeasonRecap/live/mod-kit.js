@@ -31,7 +31,7 @@
     if (/CB|D\b|D \(C|수비/.test(p)) return 'CB';
     return p.slice(0, 2);
   }
-  var GN = { GK: '골키퍼', CB: '센터백', FB: '풀백', CM: '중앙 미드필더', AM: '측면·공격형', ST: '스트라이커' };
+  var GN = { GK: '골키퍼', CB: '센터백', FB: '풀백', CM: '중앙 미드', AM: '측면·공격형', ST: '스트라이커' };
 
   function css() {
     if ($('ykit-css')) return;

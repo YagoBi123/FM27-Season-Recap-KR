@@ -21,7 +21,7 @@
   function minTxt(t) { if (t == null) return ''; t = Math.round(+t); return t > 90 ? '90+' + (t - 90) + "'" : t + "'"; }
   // The matches before this one in our own record (newest first), league and cup alike; friendlies left out.
   function before(d, r) {
-    var L = []; try { L = (Y.mcStore(d).list || []).filter(function (x) { return x && x.hs != null && x.date && !/친선|friendly/i.test(x.comp || ''); }); } catch (e) { L = []; }
+    var L = []; try { L = (Y.mcStore(d).list || []).filter(function (x) { return x && x.hs != null && x.date && !(window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(x.comp) : /친선|friendl/i.test(x.comp || '')); }); } catch (e) { L = []; }
     L.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
     var i = -1; L.forEach(function (x, k) { if (i < 0 && x.id === r.id) i = k; });
     return i < 0 ? [] : L.slice(i);

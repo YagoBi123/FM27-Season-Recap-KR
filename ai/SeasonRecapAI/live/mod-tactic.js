@@ -780,7 +780,7 @@
   // 🧩 the kinds of players the weak slots need
   // 🧑‍💼 → the scouting screen's 비서 추천 tab (mod-recruit.js, AI 영입 추천): the slot's type said in the words that tab reads,
   // so its chips, TOP 5 and FM 검색 guide come from the same engine. Only visible values; nothing is sent to FM.
-  var RC_POS = { GK: '골키퍼', FB: '풀백', WB: '윙백', CB: '센터백', DM: '수비형 미드', CM: '중앙 미드필더', WM: '윙어', W: '윙어', AM: '공격형 미드', ST: '스트라이커' };
+  var RC_POS = { GK: '골키퍼', FB: '풀백', WB: '윙백', CB: '센터백', DM: '수비형 미드', CM: '중앙 미드', WM: '윙어', W: '윙어', AM: '공격형 미드', ST: '스트라이커' };   // cons-pos-v1
   var RC_ATTR = [[/^(Pace|Acceleration)$/, '빠른'], [/^(Dribbling|Flair)$/, '드리블'], [/^(Heading|JumpingReach|AerialReach)$/, '공중볼'], [/^Finishing$/, '결정력'], [/^(Passing|Vision)$/, '패스'], [/^Crossing$/, '크로스'],
     [/^(Tackling|Marking)$/, '수비 잘'], [/^(WorkRate|Stamina)$/, '활동량'], [/^LongShots$/, '중거리'], [/^Composure$/, '침착'], [/^Strength$/, '몸싸움'], [/^(Decisions|Anticipation|Positioning)$/, '영리'], [/^Agility$/, '민첩']];
   var RC_ROLE = [[/inv|iwb|ifb|^n_if$|isw|iow/, '인버티드'], [/^n_tgf$/, '타깃'], [/^n_ocb$|^n_awb$/, '오버래핑'], [/^n_f9$|^n_dlf$/, '연계'], [/^n_bpcb$|^n_bpgk$|^n_dlp$/, '빌드업'], [/^n_skp$|swcb/, '스위퍼']];
@@ -982,7 +982,7 @@
   var BK = [['L', '🏆', '리그', 9], ['C', '🥤', '컵', 9], ['K', '🌍', '대륙', 12], ['Y', '🌱', '유망주', 9], ['B', '🅱️', '플랜 B', 9], ['P', '🅲', '플랜 C', 9]];
   var BK_COLS = [['pos', '포지션'], ['age', '나이'], ['star', '★'], ['fit', '적합'], ['ctr', '계약'], ['min', '출전'], ['foot', '주발'], ['st', '상태']];
   var BK_CONT = /챔피언스|유로파|컨퍼런스|리베르타|수다메리카나|AFC|CAF|CONCACAF|클럽 월드컵|대륙|Champions|Europa|Conference|Libertadores/i;
-  function bkComp(g) { if (!g || /친선/.test(g.comp || '')) return null; return g.league ? 'L' : BK_CONT.test(g.comp || '') ? 'K' : 'C'; }
+  function bkComp(g) { if (!g || (window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(g.comp) : /친선|friendl/i.test(g.comp || ''))) return null; return g.league ? 'L' : BK_CONT.test(g.comp || '') ? 'K' : 'C'; }
   function bkOf(s) {
     var b = s.book && typeof s.book === 'object' ? s.book : {}; b.cur = b.cur || 'L'; var ids = BK_COLS.map(function (c) { return c[0]; }); b.cols = (Array.isArray(b.cols) ? b.cols : []).filter(function (c) { return ids.indexOf(c) >= 0; }); ids.forEach(function (c) { if (b.cols.indexOf(c) < 0) b.cols.push(c); });
     BK.forEach(function (x) { var o = b[x[0]] = b[x[0]] && typeof b[x[0]] === 'object' ? b[x[0]] : {}; o.xi = o.xi || {}; o.bench = Array.isArray(o.bench) ? o.bench : []; o.n = o.n > 0 ? o.n : x[3]; if (o.fm == null) o.fm = x[2]; });

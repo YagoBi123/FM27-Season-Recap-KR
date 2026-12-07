@@ -298,7 +298,7 @@
     var out = [], jobs = []; fx.forEach(function (g, i) { ['W', 'D', 'L'].forEach(function (res) { jobs.push([i, g, res]); }); });
     var step = function () {
       var j = jobs.shift(); if (!j) { done({ z: z, base: me.zones[z], fx: out }); return; }
-      var r = null; try { var s = I.simulate(withResult(d, j[1].opp, j[1].home, j[2]), 1000); r = s && s.filter(function (x) { return x.mine; })[0]; } catch (e) { r = null; }
+      var r = null; try { if (j[0] === 0 && I.whatIf) r = I.whatIf(d, j[1].opp, j[1].home, j[2]); else { var s = I.simulate(withResult(d, j[1].opp, j[1].home, j[2]), 1000); r = s && s.filter(function (x) { return x.mine; })[0]; } } catch (e) { r = null; }   /* cons-whatif-v1: the next match = same numbers as 홈 · 인사이트 */
       var o = out[j[0]] = out[j[0]] || { g: j[1] }; o[j[2]] = r && r.zones ? r.zones[z] || 0 : null;
       setTimeout(step, 30);
     };

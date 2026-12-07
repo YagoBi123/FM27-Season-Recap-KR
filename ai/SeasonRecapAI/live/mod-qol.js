@@ -19,7 +19,7 @@
   function ck(d, w) { return Y.careerKey ? Y.careerKey(d, w) : 'yagobi.' + w + '.' + (d.career || d.club || ''); }
   function live() { try { return Y.matchOn ? Y.matchOn() : false; } catch (e) { return false; } }
   function strip(h) { return String(h == null ? '' : h).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
-  function md(s) { s = String(s || ''); var m = s.match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + m[2] : ''; }
+  function md(s) { s = String(s || ''); var m = s.match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + (+m[2]) : '';   /* cons-date-v1: 3.5 everywhere */ }
   function num(n) { return (+n || 0).toLocaleString('ko-KR'); }
   function viewOk(v) { return !!(v && document.getElementById('view-' + String(v).split('@')[0])); }
   function menuName(v) {

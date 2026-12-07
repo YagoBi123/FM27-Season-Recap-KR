@@ -10,7 +10,7 @@
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, S = Y.state;
 
-  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
+  function M$(n) { n = +n || 0; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
   var VALUES = [0, 1e6, 3e6, 5e6, 10e6, 20e6, 40e6], WAGES = [0, 5e3, 10e3, 20e3, 40e3, 80e3];
   function up(list, v) { v = +v || 0; if (!v) return 0; for (var i = 1; i < list.length; i++) if (list[i] >= v) return list[i]; return list[list.length - 1]; }
 

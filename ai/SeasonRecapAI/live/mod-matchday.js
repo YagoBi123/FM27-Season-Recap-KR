@@ -200,9 +200,9 @@
       + kickExtra(d, g)
       + '<div class="mp-cards">' + cards.map(function (c) { return '<div class="' + c[3] + '"><small>' + c[0] + '</small><b>' + c[1] + '</b>' + (c[2] ? '<em>' + c[2] + '</em>' : '') + '</div>'; }).join('') + '</div>'
       + '<div class="mp-body"><section><h4><span>' + esc(d.club || '우리') + '</span><small>이번 시즌 리그</small><span class="op">' + esc(g.opp) + '</span></h4>' + (bars || '<p class="mp-no">상대 리그 기록이 없어요 (다른 리그 팀)</p>')
-      + (mt.length ? '<h5>맞대결 최근 ' + Math.min(5, mt.length) + '번</h5><div class="mp-h2h">' + mt.slice(0, 5).map(function (x) { return '<i class="f' + String(x.res || '').toLowerCase() + '">' + (x.home ? '홈 ' : '원정 ') + x.gf + '–' + x.ga + '</i>'; }).join('') + '</div>' : '') + '</section>'
+      + (mt.length ? '<h5>맞대결 최근 ' + Math.min(5, mt.length) + '번</h5><div class="mp-h2h">' + mt.slice(0, 5).map(function (x) { return '<i class="f' + String(x.res || '').toLowerCase() + '">' + (x.home ? '홈 ' : '원정 ') + x.gf + '-' + x.ga + '</i>'; }).join('') + '</div>' : '') + '</section>'
       + '<section><h4><span>🌟 우리 쪽 주목할 선수</span></h4>' + (who.length ? who.map(function (x) { var p = x[0]; return '<div class="mp-who"><em>' + x[1] + '</em><b>' + esc(clean(p.name)) + '</b><span>' + esc(x[2]) + '</span><small>' + (p.apps || 0) + '경기</small></div>'; }).join('') : '<p class="mp-no">아직 기록이 없어요</p>')
-      + (calls.length ? '<h5>해설진 예측</h5><div class="mp-calls">' + calls.slice(0, 4).map(function (c) { return '<i class="' + (c.gf > c.ga ? 'fw' : c.gf === c.ga ? 'fd' : 'fl') + '">' + c.gf + '–' + c.ga + '</i>'; }).join('') + '</div>' : '') + '</section>'
+      + (calls.length ? '<h5>해설진 예측</h5><div class="mp-calls">' + calls.slice(0, 4).map(function (c) { return '<i class="' + (c.gf > c.ga ? 'fw' : c.gf === c.ga ? 'fd' : 'fl') + '">' + c.gf + '-' + c.ga + '</i>'; }).join('') + '</div>' : '') + '</section>'
       + '<section><h4><span>🎯 오늘 걸린 기록</span><small>경기 중엔 스코어보드 아래 칩으로</small></h4>' + (recs.length ? recs.map(function (r, i) { return '<div class="mp-rec' + (i ? '' : ' top') + '"><em>' + r.ic + '</em><span><b>' + esc(r.t) + '</b><small>' + esc(r.s) + '</small></span></div>'; }).join('') : '<p class="mp-no">오늘은 걸린 기록이 없어요. 새 기록을 만들 날이에요.</p>') + '</section></div>'
       + '<div class="mp-ft"><small>경기 날 한 번만 떠요 · 진행 템포 \'빠른\'이면 알림 한 줄로 · 설정 › 팝업에서 끌 수 있어요</small><button type="button" class="primary" data-mpok="1">경기로 <kbd>Space</kbd></button></div>'
       + '</div></div>';
@@ -244,7 +244,7 @@
     if (big) try { localStorage.setItem('yagobi.bm.' + (d.club || '') + '|' + big.g.date + '|' + big.g.opp, '1'); } catch (e) { }
     M.program(d);
   };
-  setInterval(function () { try { M.tick(dat()); } catch (e) { } }, 4000);
+  setInterval(function () { if (document.hidden) return; try { M.tick(dat()); } catch (e) { } }, 4000);   /* cons-tick-v1 */
 
   // ── styles (no loops: a level change fades once; the clutch frame is still) ──
   var CSS = ''

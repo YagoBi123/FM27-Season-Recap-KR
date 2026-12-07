@@ -27,7 +27,7 @@
     + '.hx-tn{display:flex;align-items:center;gap:8px;margin-bottom:4px}.hx-tn b{font-size:14.5px}.hx-tn .pl{margin-left:auto;font-size:11.5px;color:var(--muted)}'
     + '@media(max-width:560px){.hx-pt{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-pt .lk{grid-column:1/-1}.hx-k4{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   function css() { if (document.getElementById('hx-css')) return; var s = document.createElement('style'); s.id = 'hx-css'; s.textContent = CSS; document.head.appendChild(s); }
-  function pc(p) { return p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '<1%' : Math.round(p * 100) + '%'; }
+  function pc(p) { return H.pctText(p); }   // cons-pct-v1: one percent format
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function md(s) { var m = String(s || '').match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + (+m[2]) : ''; }
   var O = { stake: {} };
@@ -44,13 +44,7 @@
   function runStake(d, g, k) {
     var res = {};
     try {
-      ['W', 'D', 'L'].forEach(function (r) {
-        var t = (d.table || []).map(function (x) { var y = {}; for (var q in x) y[q] = x[q]; return y; }), gf = r === 'W' ? 1 : 0, ga = r === 'L' ? 1 : 0;
-        t.forEach(function (x) { var mine = x.mine, opp = !mine && x.team === g.opp; if (!mine && !opp) return; var f = mine ? gf : ga, a = mine ? ga : gf; x.played = (+x.played || 0) + 1; x.gf = (+x.gf || 0) + f; x.ga = (+x.ga || 0) + a; x.gd = (+x.gd || 0) + f - a; x.points = (+x.points || 0) + (f > a ? 3 : f === a ? 1 : 0); });
-        var st = {}; for (var q in d.status || {}) st[q] = d.status[q]; st.remaining = Math.max(0, (+st.remaining || 0) - 1);
-        var sim = H.simulate({ table: t, chart: d.chart, status: st, season: d.season }, 2000) || [];
-        res[r] = sim.filter(function (x) { return x.mine; })[0] || null;
-      });
+      ['W', 'D', 'L'].forEach(function (r) { res[r] = H.whatIf(d, g.opp, g.home, r); });   // cons-whatif-v1: one calculator
     } catch (e) { res = {}; }
     O.stake[k] = res;
     var el = document.querySelector('[data-hxstake="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');

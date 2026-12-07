@@ -37,7 +37,7 @@
     { id: 'pos', short: function (n) { return n + '위 이내'; }, ic: '📈', name: function (n) { return '리그 ' + n + '위 이내'; }, tip: '최종 순위',
       base: function (d) { var l = lastLine(d), z = +st(d).size || 20; return l && l.division === d.division ? l.pos : Math.round(z * 0.5); },
       t: { easy: 2, normal: 0, bold: -3 }, add: true, kind: 'le', val: function (d) { return +st(d).position || 0; } },
-    { id: 'cs', short: function (n) { return n + '회'; }, ic: '🧤', name: function (n) { return '클린시트 ' + n + '회'; }, tip: '시즌 무실점 경기 (모든 대회)',
+    { id: 'cs', short: function (n) { return n + '회'; }, ic: '🧤', name: function (n) { return '무실점 ' + n + '경기'; }, tip: '시즌 무실점 경기 (모든 대회)',
       base: function (d) { return games(d) * 0.27; }, t: { easy: 0.8, normal: 1, bold: 1.35 }, kind: 'ge', val: function (d) { return +rec(d).cleanSheets || 0; }, pace: true },
     { id: 'win', short: function (n) { return n + '연승'; }, ic: '🔥', name: function (n) { return n + '연승'; }, tip: '시즌 최다 연승', fixed: { easy: 3, normal: 5, bold: 8 }, kind: 'ge', val: function (d) { return Math.max(+rec(d).longestWin || 0, +st(d).winRun || 0); } },
     { id: 'unb', short: function (n) { return n + '경기'; }, ic: '🛡️', name: function (n) { return n + '경기 연속 무패'; }, tip: '시즌 최다 무패', fixed: { easy: 6, normal: 10, bold: 16 }, kind: 'ge', val: function (d) { return Math.max(+rec(d).longestUnbeaten || 0, +st(d).unbeatenRun || 0); } },
@@ -72,7 +72,7 @@
       else { var proj = P.pace && pl ? v / pl * g : null; out.state = proj == null ? (pl / g > 0.7 && out.pct < 0.5 ? 'risk' : 'on') : proj >= n ? 'on' : proj >= n * 0.9 ? 'risk' : 'risk';
         if (proj != null) out.note = '이 페이스면 ' + num(Math.round(proj)) + ' · 남은 ' + left + '경기에서 ' + num(n - v) + ' 더'; else out.note = (n - v) + ' 남음'; }
     } else if (P.kind === 'le') {
-      if (P.money) { out.txt = v <= 0 ? '지키는 중' : '£' + num(Math.round(v / 1e5) / 10, 1) + 'M 넘음'; out.pct = v <= 0 ? 1 : 0.3; out.state = v <= 0 ? (final ? 'ok' : 'on') : final ? 'fail' : 'risk'; }
+      if (P.money) { out.txt = v <= 0 ? '지키는 중' : (Y.money ? Y.money(v) : '£' + num(Math.round(v / 1e5) / 10, 1) + 'M') + ' 넘음'; out.pct = v <= 0 ? 1 : 0.3; out.state = v <= 0 ? (final ? 'ok' : 'on') : final ? 'fail' : 'risk'; }
       else if (P.pace && pl) { var pj = v / pl * g; out.txt = num(v) + (P.id === 'ga' ? '실점' : '') + ' (끝까지 ' + num(Math.round(pj)) + ')'; out.pct = Math.max(0, Math.min(1, 1 - (pj - n) / Math.max(1, n))); out.state = final ? (v <= n ? 'ok' : 'fail') : v > n ? 'fail' : pj <= n ? 'on' : 'risk'; out.note = '한계 ' + n + ' · 경기당 ' + (left ? ((n - v) / left).toFixed(2) : '0') + ' 이하'; }
       else { var vv = P.dec ? v.toFixed(1) : v; out.txt = (P.id === 'pos' ? vv + '위' : vv + (P.id === 'age' ? '세' : '')); out.pct = v <= n ? 1 : Math.max(0.15, 1 - (v - n) / Math.max(2, n)); out.state = final ? (v <= n ? 'ok' : 'fail') : v <= n ? 'on' : 'risk'; if (P.id === 'pos' && v > n) out.note = n + '위까지 ' + (v - n) + '계단'; }
     } else { // keep

@@ -12,7 +12,7 @@
   var STG = [['watch', '👀', '관찰 중'], ['scout', '🔎', '스카우팅 중'], ['talk', '🤝', '협상 중'], ['done', '✅', '영입 완료']];
   var LV = { bad: ['급함', 'bad'], warn: ['보강', 'warn'], ok: ['괜찮음', 'ok'], good: ['든든', 'ok'] };
 
-  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
+  function M$(n) { n = +n || 0; if (!(n > 0)) return '–'; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
   function months(c, today) { var a = Date.parse(c), b = Date.parse(today); return isNaN(a) || isNaN(b) ? 99 : (a - b) / 2629800000; }
   function face(pl, cls) { try { return Y.scFace ? Y.scFace(pl, cls || 'face') : ''; } catch (e) { return ''; } }
   function model(d) { try { return Y.scModel ? Y.scModel(d) : null; } catch (e) { return null; } }
