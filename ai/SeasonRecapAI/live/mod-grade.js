@@ -98,16 +98,21 @@
   }
 
   // ── the card in the scouting window ──
-  function report(d, key, group) {
+  // st-one-v1 (⑥, Fable 검수 3): with the scouting list's starter (hint.vs, hint.up = 역할 적합도 gap, the list's '주전보다 +N'
+  // and the note's number), the tile and the tool deltas compare with that starter; without it, our best by grade as before ('1순위').
+  function report(d, key, group, hint) {
     var M = Y.scModel(d), pl = (M.all || []).filter(function (x) { return x.key === key; })[0]; if (!pl) return '';
     var G = grades(d, M, pl, group); if (!G) return '';
-    var sim = similar(d, M, pl, group, G), ob = pl.mine ? null : ourBest(d, M, pl, group), obv = ob ? vec(ob.g) : null;
+    var st = null; if (hint && hint.vs && !pl.mine) { var sx = (M.mine || []).filter(function (x) { return x.key === hint.vs.key || x.name === hint.vs.name; })[0]; var sg = sx && sx.attrs && sx.key !== pl.key ? grades(d, M, sx, group) : null; if (sg) st = { x: sx, g: sg, up: hint.up, at: hint.at }; }
+    var sim = similar(d, M, pl, group, G), ob = pl.mine ? null : st || ourBest(d, M, pl, group), obv = ob ? vec(ob.g) : null;
+    var obn = ob ? esc(Y.lastName ? Y.lastName(ob.x.name) : ob.x.name) : '';
     var pc = function (g) { return ((g - 20) / 60 * 100).toFixed(1); };
     var fv = G.fvLo === G.fvHi ? String(G.fvHi) : G.fvLo + '–' + G.fvHi;
     var kpi = '<div class="ygr-kpi"><span><small>종합 (OFP)</small><b class="a">' + G.ofp + '</b><em>' + scaleWord(G.ofp) + '</em></span>'
       + '<span><small>장래 (FV)</small><b>' + fv + '</b><em>' + (pl.age != null && pl.age <= 23 ? pl.age + '세 · 성장 여지' : pl.age != null && pl.age >= 30 ? pl.age + '세 · 유지 또는 하락' : '지금과 비슷') + '</em></span>'
       + '<span><small>최고 도구</small><b>' + G.top.now + '</b><em>' + esc(G.top.name) + '</em></span>'
-      + (ob ? '<span><small>우리 1순위와</small><b class="' + (G.ofp > ob.g.ofp ? 'up' : G.ofp < ob.g.ofp ? 'dn' : '') + '">' + (G.ofp - ob.g.ofp > 0 ? '+' : '') + (G.ofp - ob.g.ofp) + '</b><em>' + esc(Y.lastName ? Y.lastName(ob.x.name) : ob.x.name) + ' ' + ob.g.ofp + '</em></span>' : '')
+      + (st ? '<span class="ygr-st1"><small>우리 주전 ' + obn + (st.at ? ' (' + esc(st.at) + ')' : '') + '보다</small><b class="' + (st.up >= 3 ? 'up' : st.up <= -3 ? 'dn' : '') + '">' + (Math.abs(st.up) < 1 ? '비슷' : (st.up > 0 ? '+' : '') + st.up) + '</b><em>역할 적합도 · 목록 · 노트와 같은 숫자</em></span>'
+        : ob ? '<span><small>우리 1순위와</small><b class="' + (G.ofp > ob.g.ofp ? 'up' : G.ofp < ob.g.ofp ? 'dn' : '') + '">' + (G.ofp - ob.g.ofp > 0 ? '+' : '') + (G.ofp - ob.g.ofp) + '</b><em>' + obn + ' ' + ob.g.ofp + '</em></span>' : '')
       + '</div>';
     var rows = G.tools.map(function (t) {
       var dlt = obv && obv[t.k] != null ? t.now - obv[t.k] : null;
@@ -118,7 +123,7 @@
       + sim.map(function (s) { var x = s.x; return '<div class="ygr-st"><span><b>' + esc(x.name) + '</b><small>' + esc(x.mine ? '우리 팀' : (x.club || '')) + '</small></span><span class="' + (s.sim >= 85 ? 'hi' : '') + '">' + s.sim + '%</span><span>' + (x.age || '–') + '세 · ' + (x.rating ? num(x.rating, 2) : '–') + '</span><span>' + s.g.ofp + '</span></div>'; }).join('')
       + '<p class="ygr-note">강점의 모양이 닮았다는 뜻이에요. 같은 길을 간다는 예측은 아니에요.</p></div>' : '';
     return '<div class="ygr"><div class="ygr-h"><h4>⚾ 스카우트 등급 20–80</h4><small>' + (G.rel ? '50 = 후보 풀 같은 포지션 평균 (' + G.n + '명) · 10 = 표준편차 1칸' : '비교할 선수가 적어 고정 척도로 매겼어요') + '</small></div>' + kpi
-      + '<div class="ygr-body"><div class="ygr-tools"><div class="ygr-leg"><span>현재 <i class="n"></i></span><span>장래 <i class="f"></i> (나이 곡선 · 야고비 추정)</span>' + (ob ? '<span>오른쪽 숫자 = 우리 1순위와 차이</span>' : '') + '</div>' + rows + '</div>' + simH + '</div></div>';
+      + '<div class="ygr-body"><div class="ygr-tools"><div class="ygr-leg"><span>현재 <i class="n"></i></span><span>장래 <i class="f"></i> (나이 곡선 · 야고비 추정)</span>' + (ob ? '<span>오른쪽 숫자 = ' + (st ? '주전 ' + obn + '와 등급 차이' : '우리 1순위와 등급 차이') + '</span>' : '') + '</div>' + rows + '</div>' + simH + '</div></div>';
   }
 
   // ── 유망주 Top 10 (academy tab) ──
@@ -215,5 +220,5 @@
       + '@media (max-width:1280px){.ygp-body,.ygr-body{grid-template-columns:1fr}.ygp-side{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:8px}.ygp-r{grid-template-columns:24px 36px minmax(100px,1.3fr) 48px 32px minmax(70px,1fr) 40px 50px 70px}.ygp-r .bt{display:none}.ygp-sp{width:70px}}';
     document.head.appendChild(s);
   }
-  Y.mods.grade = { report: function (d, key, group) { css(); return report(d, key, group); }, top10: top10, grades: grades, prospects: prospects };
+  Y.mods.grade = { report: function (d, key, group, hint) { css(); return report(d, key, group, hint); }, top10: top10, grades: grades, prospects: prospects };
 })();
