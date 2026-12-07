@@ -21,6 +21,10 @@
   function tacSig(t) { return t ? [t.form || '', t.st || '', t.name || ''].join('|') : ''; }
   function offKey(d) { return Y.careerKey(d, 'htcoff'); }
   function isOff(d, t) { try { return !!t && Y.loadJson(offKey(d), '') === tacSig(t); } catch (e) { return false; } }
+  // htc-on-v1 (블랙번 8/21 스토크 55: FM ran the lab 4-3-3 DM wide from 2', the check said 'FM 포메이션 4-2-2-2 · 달라서 뺐어요'): FM's shape here is
+  // the season's most-used match line-up, not the tactic on now (FM gives no live shape), so the user can say the lab tactic is the one in use
+  function onKey(d) { return Y.careerKey(d, 'htcon'); }
+  function isOn(d, t) { try { return !!t && Y.loadJson(onKey(d), '') === tacSig(t); } catch (e) { return false; } }
   function fmShape(d) { return shape(d.formation) || ''; }
   // ht-floor-v1 (툴루즈 친선 HT: '압박 기준선 낮춰' while it already stood at 낮은 블록, the lowest): when the lab's tactic is the one in
   // use, a 'lower it' tip checks the lab's own values; a setting already at the bottom is not asked to go lower.
@@ -54,7 +58,7 @@
     var u = function (k) { return st(m, mineHome, k); }, t = function (k) { return st(m, !mineHome, k); };
     var gf = +(mineHome ? m.hs : m['as']) || 0, ga = +(mineHome ? m['as'] : m.hs) || 0;
     var tac = tacOf(d), S = tac && STY[tac.st] ? STY[tac.st] : null, skip = '';
-    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls) skip = fs + '|' + ls; if (skip) S = null; }
+    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls && !isOn(d, tac)) skip = fs + '|' + ls; if (skip) S = null; }
     var R = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['TackleCompleted', '태클 성공']]
       .map(function (r) { var a = u(r[0]), b = t(r[0]); return a == null && b == null ? null : { k: r[0], n: r[1], f: r[2], a: a || 0, b: b || 0 }; }).filter(Boolean);
     if (R.length < 3) return null;
@@ -131,7 +135,7 @@
     if (half === 'ht' && (!c || c.sc !== sc || c.offN !== offN)) { try { c = C[id] = build(d, m, mineHome) || { none: 1 }; } catch (e) { c = C[id] = { none: 1 }; } c.sc = sc; c.offN = offN; }
     if (!c || c.none || !(half === 'ht' || (half === '2h' && mn <= 55))) return '';
     var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
-    var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요') + '</p>' : '';
+    var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 기록상 많이 쓴 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요' + (c.sig ? ' <button type="button" class="htc-off" data-htcon="' + esc(c.sig) + '" title="FM에서 지금 연구실 전술(' + esc(sk[1]) + ')을 쓰고 있으면 눌러요">지금 연구실 전술 써요</button>' : '')) + '</p>' : '';
     var rows = c.R.map(function (r) { var tot = r.a + r.b, pu = tot > 0 ? r.a / tot * 100 : 50; return '<div class="htc-r"><b class="' + (r.a > r.b ? 'up' : '') + '">' + n1(r.a, r.f) + '</b><em>' + r.n + '</em><span><i style="width:' + pu.toFixed(0) + '%"></i></span><b class="' + (r.b > r.a ? 'up' : '') + '">' + n1(r.b, r.f) + '</b></div>'; }).join('');
     return '<div class="htc"><h4>🧾 하프타임 전술 체크<small>' + (c.S ? esc(c.S[0]) + ' 기준 · ' : '') + '전반 ' + c.gf + '-' + c.ga + by + '</small></h4>' + skipP
       + (function () { var P = { tac: c.tips[0], sub: subLine(m, mineHome), talk: talkLine(d, m, mineHome) }, li = function (k, v, cls) { return v ? '<li class="' + (cls || '') + '"><i>' + k + '</i><span>' + v + '</span></li>' : ''; }; return '<ol class="htc-dec">' + li('전술', '<b>' + esc(P.tac.h) + '</b> ' + esc(P.tac.p) + (P.tac.fm && P.tac.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(P.tac.fm) + '</small>' : ''), P.tac.c) + li('교체', esc(P.sub)) + li('팀 토크', P.talk ? esc(P.talk) + ' <small>FM 라커룸 대화에서</small>' : '') + '</ol>'; })()
@@ -161,8 +165,9 @@
   }
   var offN = 0;
   document.addEventListener('click', function (e) {
+    var bo = e.target && e.target.closest && e.target.closest('[data-htcon]'); if (bo) { try { var d0 = Y.data ? Y.data() : null; if (d0) { Y.saveJson(onKey(d0), bo.getAttribute('data-htcon')); Y.saveJson(offKey(d0), ''); offN++; bo.textContent = '연구실 기준으로 다시 봐요'; bo.disabled = true; } } catch (x) { } return; }
     var b = e.target && e.target.closest && e.target.closest('[data-htcoff]'); if (!b) return;
-    try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
+    try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); Y.saveJson(onKey(d), ''); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
   });
   Y.mods.htcheck = { slot: slot, build: build };
   try { Y.liveSlot('htc', slot, 'flow'); } catch (e) { }

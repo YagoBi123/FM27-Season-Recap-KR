@@ -16287,7 +16287,7 @@
   // ht-low-v1 (블랙번 7/17 툴루즈 HT: '수비 라인을 내리고 압박 기준선을 낮춰요' while the lab tactic already sat in 낮은 블록): with the lab
   // tactic on (FM's shape = the lab's), a deeper-block tip says what is already at the bottom and gives the next thing instead
   function tacLow(d) { try { var s = loadJson(careerKey(d, 'tactic'), null), t = s && s.cur; if (!t || !t.ti) return null; var o = t.ti.oop || [], v = function (re) { return o.filter(function (x) { return re.test(x[0]); }).map(function (x) { return String(x[1]); }).join(' '); };
-    var sh = function (f) { var m = String(f || '').match(/\d(?:\s*-\s*\d){2,4}/); return m ? m[0].replace(/\s/g, '') : ''; }, fs = sh(d && d.formation), ls = sh(t.form); if (fs && ls && fs !== ls) return null;
+    var sh = function (f) { var m = String(f || '').match(/\d(?:\s*-\s*\d){2,4}/); return m ? m[0].replace(/\s/g, '') : ''; }, fs = sh(d && d.formation), ls = sh(t.form); if (fs && ls && fs !== ls && loadJson(careerKey(d, 'htcon'), '') !== [t.form || '', t.st || '', t.name || ''].join('|')) return null;   // htc-on-v1
     return { press: /낮은 블록/.test(v(/수비 형태|압박 (시작|기준)선/)), line: /훨씬 낮게|가장 낮게|매우 낮게|더욱 낮게/.test(v(/수비 라인/)) }; } catch (e) { return null; } }
   function htDeep(d) { var L = tacLow(d || state.data); if (!L || !L.press) return ''; return L.line ? '수비 라인과 압박 기준선은 지금 전술에서 이미 가장 낮아요. 대신 수비 폭을 좁히고 크로스를 막게 하거나(공 미소유 시), 지친 미드필더를 바꿔 박스 앞을 지켜요.' : '압박 기준선은 이미 가장 낮은 낮은 블록이에요. 수비 라인만 한 칸 내려 박스 앞 공간을 먼저 막아요.'; }
   function htXgLead(ux, tx) { if (ux == null || tx == null) return ''; if (tx > ux + 0.3) return 'xG(' + (+ux).toFixed(2) + ' : ' + (+tx).toFixed(2) + ')도 밀리고 '; if (ux > tx + 0.3) return 'xG는 우리가 앞서도 '; return 'xG는 비슷해도 '; }
