@@ -180,6 +180,17 @@
     if (!hit.length) hit = (d.squad || []).filter(function (p) { var l = last(p.name); return l.length > 2 && new RegExp('(^|[^\\w가-힣])' + l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^\\w가-힣]|$)').test(t); });
     return hit[0] || null;
   }
+  // sell-v1 (jacob 12-07): the lab's '빠지면 얼마나 약해지나' for the man in the offer (same numbers as 이적시장 › 영입 센터)
+  var kitTl = 0;
+  function sellRows(d, p) {
+    try { var T = Y.mods.tactic; if (!T || !T.sellImpact) { if (!kitTl && Y.loadMod) { kitTl = 1; Y.loadMod('tactic'); } return ''; }
+      var cn = Y.cleanName || function (x) { return String(x || ''); }, R = T.sellImpact(d), x = R.list.filter(function (q) { return cn(q.n) === cn(p.name); })[0];
+      if (!x) return '<tr><th>팀 적합도</th><td>연구실 주전 11명이 아니라 그대로예요 (' + Math.round(R.team) + ')</td></tr>';
+      var rp = x.reps.length ? x.reps.map(function (q) { return (q.from === 'youth' ? '🌱 ' : '🔭 ') + esc(last(q.n)) + ' ' + Math.round(q.f); }).join(' · ') : '스카우팅 목록에 없음';
+      return '<tr><th>팀 적합도</th><td><b>' + Math.round(R.team) + ' → ' + (R.team - x.drop).toFixed(1) + ' (−' + x.drop.toFixed(1) + ')</b>' + (!x.nx || x.nx.off ? ' · 원래 자리 선수 없음' : '') + '</td></tr>'
+        + '<tr><th>대체 후보</th><td>' + rp + (x.first ? ' <span class="yk-tag yk-t-r">대체 먼저</span>' : '') + '</td></tr>'
+        + (x.first ? '<tr><th></th><td>팔기 전에 이 자리 후보부터 찾아요 · 이적시장 › 영입 센터</td></tr>' : '');
+    } catch (e) { return ''; } }
   function dealBox(i, d) {
     try {
       d = d || D; if (!d || !i) return '';
@@ -191,7 +202,7 @@
         + '<tr><th>이번 시즌</th><td>' + (p.apps || 0) + '경기 (선발 ' + (p.starts || 0) + ') · ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움' + (p.rating ? ' · 평점 ' + (+p.rating).toFixed(2) : '') + '</td></tr>'
         + (p.wage ? '<tr><th>비는 주급</th><td>' + money(+p.wage) + '/주' + (p.contract ? ' · 계약 ' + esc(String(p.contract).slice(0, 7)) + '까지' : '') + '</td></tr>' : '')
         + (fees.length ? '<tr><th>메시지 속 금액</th><td>' + fees.map(esc).join(' · ') + '</td></tr>' : '')
-        + (same.length ? '<tr><th>대신 뛸 선수</th><td>' + same.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 3).map(function (x) { return esc(last(x.name)) + (x.rating ? ' ' + (+x.rating).toFixed(2) : ''); }).join(' · ') + '</td></tr>' : '');
+        + (same.length ? '<tr><th>대신 뛸 선수</th><td>' + same.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 3).map(function (x) { return esc(last(x.name)) + (x.rating ? ' ' + (+x.rating).toFixed(2) : ''); }).join(' · ') + '</td></tr>' : '') + sellRows(d, p);
       return '<div class="yk-deal"><div class="yk-h" style="margin:0">📨 ' + esc(last(p.name)) + ' 제의 살펴보기 <small>야고비 계산 · 결정은 FM에서</small></div><table>' + rows + '</table></div>';
     } catch (e) { return ''; }
   }
