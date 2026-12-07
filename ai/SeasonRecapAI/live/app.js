@@ -12504,7 +12504,10 @@
       kpi(win ? (win.open ? '이적시장 열림' : '이적시장까지') : '이적시장', win ? (win.open ? '마감 D-' + Math.max(0, win.days) : 'D-' + win.days) : '–', win ? win.n : '') ];
     // need1-v1: under 6 the 상황실 tab already shows the window clock and the weak spots (one line) right below, so those two tiles go.
     if (tab === 'room' && v6On()) dkK = [dkK[0], dkK[2], dkK[3]];
-    var html = '<div class="kpis k' + dkK.length + '">' + dkK.join('') + '</div>';
+    // dup-v1 (D1/L1): under 6 the 상황실 already opens with its own number row (이적시장 · 예산 · 주급 · 거래) and the 장부 with 판단 적중 · 이적 수지 —
+    //   the second row went; 스쿼드 진단 · 계약 tabs keep 건강도 · 급한 경보 (적중률 lives in the 장부 only)
+    if (v6On()) dkK = tab === 'room' || tab === 'ledger' || tab === 'loan' ? [] : [dkK[0], dkK[2]];
+    var html = dkK.length ? '<div class="kpis k' + dkK.length + '">' + dkK.join('') + '</div>' : '';
     if (tab !== 'ledger' && tab !== 'loan') html += '<div class="seg cd-tabs">' + [['room', '🚨 상황실'], ['check', '🩺 스쿼드 진단'], ['alert', '📝 계약 센터'], ['value', '💷 주급 · 방출 후보'], ['mins', '⏱️ 출전 시간']].map(function (x) { return '<button type="button" data-dktab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (tab === 'room') {
       html += wrRoom(d);
@@ -20621,7 +20624,8 @@
     var ins = (mk.arrivals || []).filter(inWin), outs = (mk.departures || []).filter(inWin);
     var bud = mk.transferBudgetRaw != null ? mk.transferBudgetRaw * (moneyRate(d) || 1) : null, wl = mk.wageLeftRaw != null ? mk.wageLeftRaw : null; // bud in display money, like the values it is compared with
     var big = W ? (W.open ? (W.left <= 0 ? 'D-DAY' : 'D-' + W.left) : 'D-' + W.left) : '–', el = W && W.open && W.len ? Math.max(0, Math.min(100, Math.round((W.len - W.left) * 100 / W.len))) : null;
-    html += '<div class="card wr-hero' + (W && W.open ? ' open' : '') + (W && W.open && W.left <= 3 ? ' hot' : '') + '"><div class="wr-clock"><small>' + esc(W ? (W.open ? W.n + ' 마감까지' : W.n + ' 개장까지') : '이적시장') + '</small><b>' + big + '</b>' + (W && W.to ? '<em>' + esc(ymd(W.to)) + ' 마감</em>' : '') + (el != null ? '<i class="wr-prog"><i style="width:' + el + '%"></i></i>' : '') + '</div>'
+    if (v6On()) html += '<button type="button" class="md-go6 wr-go6" data-go="market">' + esc(W ? (W.open ? W.n + ' 마감까지 ' : W.n + ' 개장까지 ') : '이적시장 ') + big + (mk.transferBudget ? ' · 남은 예산 ' + esc(mk.transferBudget) : '') + (mk.wageLeft ? ' · 주급 여유 ' + esc(mk.wageLeft) : '') + ' — 이적시장 시장 현황에서 보기 →</button>';   // dup-v1 (M1): the window clock + money live in 이적시장 · 시장 현황
+    else html += '<div class="card wr-hero' + (W && W.open ? ' open' : '') + (W && W.open && W.left <= 3 ? ' hot' : '') + '"><div class="wr-clock"><small>' + esc(W ? (W.open ? W.n + ' 마감까지' : W.n + ' 개장까지') : '이적시장') + '</small><b>' + big + '</b>' + (W && W.to ? '<em>' + esc(ymd(W.to)) + ' 마감</em>' : '') + (el != null ? '<i class="wr-prog"><i style="width:' + el + '%"></i></i>' : '') + '</div>'
       + '<div class="wr-nums"><div><small>남은 이적 예산</small><b>' + esc(mk.transferBudget || '–') + '</b>' + (mk.transferBudgetStart ? '<em>시작 ' + esc(mk.transferBudgetStart) + '</em>' : '') + '</div><div><small>주급 여유</small><b>' + esc(mk.wageLeft || '–') + '</b>' + (mk.wageBudget ? '<em>예산 ' + esc(mk.wageBudget) + '</em>' : '') + '</div>'
       + '<div><small>' + (W && W.open ? '이번 시장 거래' : '이번 시즌 거래') + '</small><b>' + (W && W.open ? ins.length + '↓ ' + outs.length + '↑' : wrSeasonIn(d) + '↓ ' + (mk.departures || []).length + '↑') + '</b><em>영입 · 방출</em></div>'
       + '<div><small>보드 정책</small><b class="sm">' + esc(mk.policy || '–') + '</b></div></div></div>';

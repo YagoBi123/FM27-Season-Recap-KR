@@ -198,3 +198,4 @@ body.v6 #view-squad .pitch-side .card.in-c>.in-kpis{margin:0 0 8px;grid-template
 body.v6 #view-squad .pitch-side .in-c .in-rows{grid-template-columns:minmax(0,1fr)}
 body.v6 #view-squad .pitch-side .in-c .in-rows .in-inj{border-top:1px solid var(--line);padding-top:6px}
 body.v6 #view-squad .pitch-side>.card{min-width:0}
+body.v6 .wr-go6{margin:0 0 12px;color:var(--ink);font-weight:600}body.v6 .wr-go6::after{content:"";}
