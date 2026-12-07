@@ -16065,11 +16065,12 @@
   // used until the game shows the players again, so the ratings never blank out mid-match.
   // v5.17.2: a player who came on under 20 minutes ago is not judged on his rating yet (a sub starts at 6.0).
   // The game's own "came on" minute when it gives one, else the minute Yagobi first saw him in the list.
-  function mcFresh(p, m) {
-    var min = mcMinute(m); if (min == null || !p) return false; var on = p.on;
+  function mcOnAt(p, m) {   // the minute a man came on (0 = started), as mcFresh has always judged it
+    var min = mcMinute(m); if (min == null || !p) return null; var on = p.on;
     if (on == null) { var id = mcId(m), F = state.mcFirst && state.mcFirst.id === id ? state.mcFirst : (state.mcFirst = { id: id, at: {} }); if (F.at[p.name] == null) F.at[p.name] = min <= 3 ? 0 : min; on = F.at[p.name]; }
-    return on > 0 && min - on < 20;
+    return +on || 0;
   }
+  function mcFresh(p, m) { var min = mcMinute(m), on = mcOnAt(p, m); return on != null && min != null && on > 0 && min - on < 20; }
   function mcMenKeep(m) {
     if (!m) return false; var id = ''; try { id = mcId(m); } catch (e) { id = (m.home || '') + '|' + (m.away || ''); }
     var K = state.mcMenKeep = state.mcMenKeep && state.mcMenKeep.id === id ? state.mcMenKeep : { id: id, h: null, a: null, t: null }, used = false;
@@ -16474,8 +16475,10 @@
         if (f >= 3 || (f >= 2 && def)) add('card:' + nm, f >= 3 ? 74 : 64, 'bad', '퇴장 위험', eun(p) + ' 경고 1장에 파울이 벌써 ' + f + '개예요. 퇴장 위험이 커요. ' + (diff >= 2 ? '점수에 여유가 있으니 교체가 안전해요.' : '교체하거나 개별 지시로 태클을 약하게 해 주세요.'), N(p) + ' 경고+파울 ' + f + '. 퇴장 위험.', ['경고 1', '파울 ' + f]);
         else if (def || f >= 1) add('card1:' + nm, 36, 'bad', '경고 관리', iga(p) + ' 경고를 받았어요. 개별 지시에서 태클을 약하게 두면 안전해요.', N(p) + ' 경고. 태클 약하게.', ['경고 1']);
       }
-      if (/^(LW|RW|LM|RM|CAM|ST)$/.test(ps) && p.lost >= (min >= 60 ? 12 : 10) && min >= 30 && !(p.rating >= 7.2) && !p.goals && !p.assists) add('lost:' + nm, 48, 'bad', '돌파가 막힘', iga(p) + ' 공을 ' + p.lost + '번 잃었어요. 돌파가 계속 끊기고 있어요. 개별 지시로 드리블을 줄이고 패스를 빨리 하게 해 보세요.', N(p) + ' 볼 뺏김 ' + p.lost + '. 드리블 줄이기.', ['볼 뺏김 ' + p.lost].concat(p.dribbles != null ? ['드리블 성공 ' + p.dribbles] : []));
-      if (ps === 'ST' && min >= 40 && (+p.shots || 0) === 0 && p.passes != null && p.passes <= min / 6) add('alone:' + nm, 47, 'bad', '공격수 고립', iga(p) + ' 고립돼 있어요. ' + min + '분 동안 슈팅 0개, 패스 ' + p.passes + '개예요. 미드필더를 한 칸 올리거나 공격수에게 더 빨리 붙여 주세요.', N(p) + ' 고립. 지원 필요.', ['슈팅 0', '패스 ' + p.passes]);
+      // on-min-v1 (블랙번 찰턴전 68': 'Baradji 고립 · 68분 동안 패스 0개' for a man on since 63'): these lines count his own minutes on the pitch
+      var pm = min - (p._cameOn || p.on > 0 ? mcOnAt(p, m) || 0 : 0);   // a starter counts from kick-off even when 야고비 opened mid-match
+      if (/^(LW|RW|LM|RM|CAM|ST)$/.test(ps) && p.lost >= (pm >= 60 ? 12 : 10) && pm >= 30 && !(p.rating >= 7.2) && !p.goals && !p.assists) add('lost:' + nm, 48, 'bad', '돌파가 막힘', iga(p) + ' 공을 ' + p.lost + '번 잃었어요. 돌파가 계속 끊기고 있어요. 개별 지시로 드리블을 줄이고 패스를 빨리 하게 해 보세요.', N(p) + ' 볼 뺏김 ' + p.lost + '. 드리블 줄이기.', ['볼 뺏김 ' + p.lost].concat(p.dribbles != null ? ['드리블 성공 ' + p.dribbles] : []));
+      if (ps === 'ST' && pm >= 40 && (+p.shots || 0) === 0 && p.passes != null && p.passes <= pm / 6) add('alone:' + nm, 47, 'bad', '공격수 고립', iga(p) + ' 고립돼 있어요. ' + (pm < min ? '들어온 뒤 ' + pm : pm) + '분 동안 슈팅 0개, 패스 ' + p.passes + '개예요. 미드필더를 한 칸 올리거나 공격수에게 더 빨리 붙여 주세요.', N(p) + ' 고립. 지원 필요.', ['슈팅 0', '패스 ' + p.passes]);
     });
     // yel-all-v1 (밀월: Wright만 경고 관리를 말하고 Lund는 빠짐 → Lund 두 번째 경고 퇴장): every booked man on the pitch in one line
     try { var bk = mine.filter(function (p) { return p.yellow && !p.red; }); if (bk.length >= 2 && min < 88) add('yel-all', 64, 'bad', '경고 ' + bk.length + '명', '경고를 받은 선수가 ' + bk.length + '명이에요: ' + bk.map(function (p) { return N(p) + ((+p.fouls || 0) ? '(파울 ' + p.fouls + ')' : ''); }).join(', ') + '. 모두 개별 지시에서 태클을 약하게 두고, 파울이 많은 선수부터 교체를 생각해요.', bk.map(N).join('·') + ' 경고. 모두 태클 약하게.', ['경고 ' + bk.length]); } catch (e) { }
@@ -17443,6 +17446,9 @@
     var capEmpty = false; if (!keep && live && !state.ovMove && now - (state.ovSeen || 0) < 8000 && !(E && now - E.at < E.hold)) { E = { text: '', k: 'empty', when: '', at: 0, hold: 0 }; show = ovCfg().capStyle !== 'c'; capEmpty = true; }   // coach-kickoff-v1: the box holds its place from kick-off · cap-empty-v1: the corner card (over FM's own panels) only shows with a line in it
     // pso-cap-v1 (블랙번 8/7 요크 ㊲ 승부차기: an empty black box sat over the kicks): the empty place-holder is for open play only
     if (capEmpty && m && ((m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); }) || /pen|shoot/i.test(String(m.period || '')) || mcIsFT(m) || (mcMinute(m) || 0) > 120)) show = false;
+    // cap-wait-v1 (블랙번 찰턴전: an empty dark box for about a second before the team talk line and at 59'): the empty place-holder shows only
+    // once nothing has been said for 2.5 s, so a line about to come never flashes an empty box first
+    if (capEmpty) { if (!state.capEmptyAt) state.capEmptyAt = now; if (now - state.capEmptyAt < 2500) show = false; } else state.capEmptyAt = 0;
     root.classList.toggle('empty', capEmpty);
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
     // v5.18.5c: after the final whistle (FM's full-time and team-talk screens) the 비서 steps away like the panel does:
