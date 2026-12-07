@@ -103,7 +103,7 @@
       // 기록 추격 (2 이하 남음)
       try {
         (T._.chases(d) || []).filter(function (c) { return c.kind !== 'chance' && c.kind !== 'own' && c.rec - c.now >= 0 && c.rec - c.now <= 2; }).sort(function (a, b) { return (a.rec - a.now) - (b.rec - b.now); }).slice(0, 1).forEach(function (c) {
-          var gap = c.rec - c.now; push({ key: 'ch|' + c.id, kind: 'ch', tag: '기록', cls: 'rc', title: (c.by && c.kind === 'p' ? c.by + ', ' : '') + c.t + (gap === 0 ? '과 타이, 1' + c.u + ' 더면 경신' : '까지 ' + gap + c.u), sub: '기록 추격 · 지금 기록 ' + c.rec + c.u + (c.holder ? ' (' + c.holder + ')' : ''), w: 60 + (2 - gap) * 8, meta: { id: c.id, rec: c.rec, now: c.now, u: c.u, by: c.by || '' } });
+          var gap = c.rec - c.now; push({ key: 'ch|' + c.id, kind: 'ch', tag: '기록', cls: 'rc', title: (c.by && c.kind === 'p' ? c.by + ', ' : '') + c.t + (gap === 0 ? '과 타이, 1' + c.u + ' 더면 경신' : '까지 ' + gap + c.u), sub: '기록 추격 · 지금 기록 ' + c.rec + c.u + (c.holder ? ' (' + c.holder + ')' : ''), w: 60 + (2 - gap) * 8, meta: { id: c.id, rec: c.rec, now: c.now, u: c.u, by: c.by && c.kind === 'p' ? c.by : '', t: c.t } });
         });
       } catch (e) { }
       // 선수 서사
@@ -159,7 +159,8 @@
       case 'riv': P = opp + '전, 자존심이 걸렸다'; B = '라이벌전이에요. 오늘은 승점 3점 이상이 걸렸어요.'; break;
       case 'jx': P = s.meta.bad ? s.meta.n + '경기의 저주, 오늘 끝나나' : s.meta.n + '연속 흐름, ' + opp + '도 넘을까'; B = s.meta.bad ? '이 상대만 만나면 안 풀렸죠. 오늘 끊어요.' : '좋은 흐름이에요. 이어 가요.'; break;
       case 'trd': P = s.meta.st === 'seed' ? s.meta.t + ', 새 전통의 첫해' : s.meta.bad ? s.meta.t + ' 악몽, 이번엔 끊는다' : s.meta.t + '엔 지지 않는다'; B = s.meta.bad ? '해마다 이날은 안 풀렸어요. 올해는 달라야죠.' : '이날은 우리 날이에요.'; break;
-      case 'ch': P = (s.meta.by ? ln(s.meta.by) + ', ' : '') + '기록까지 ' + Math.max(0, s.meta.rec - s.meta.now) + s.meta.u; B = '기록이 코앞이에요. 오늘 볼 수도 있어요.'; break;
+      // plot-ch-v1 (PC 6단계 24: story '최다승과 타이, 1승 더면 경신' but 1면 '시즌, 기록까지 0승'): a tie reads as a tie; 'by' only for a player's record
+      case 'ch': var gp = Math.max(0, s.meta.rec - s.meta.now); P = (s.meta.by ? ln(s.meta.by) + ', ' : '') + (gp === 0 ? (s.meta.t ? s.meta.t + ' 타이, ' : '기록 타이, ') + '1' + s.meta.u + ' 더면 새 기록' : (s.meta.t || '기록') + '까지 ' + gp + s.meta.u); B = gp === 0 ? '오늘 ' + (s.meta.u === '승' ? '이기면' : '하나 더하면') + ' 새 기록이에요.' : '기록이 코앞이에요. 오늘 볼 수도 있어요.'; break;
       case 'arc': P = s.title.split(':')[0] + ' ' + ln(n) + '의 다음 장'; B = jo(ln(n), '을', '를') + ' 눈여겨보세요.'; break;
       case 'mile': P = ln(n) + ', ' + s.meta.a + '번째 경기'; B = ln(n) + ' 오늘 ' + s.meta.a + '번째 경기예요.'; break;
       case 'mileg': P = ln(n) + ', ' + s.meta.g + '호골 정조준'; B = ln(n) + ' 한 골이면 ' + s.meta.g + '호골이에요.'; break;

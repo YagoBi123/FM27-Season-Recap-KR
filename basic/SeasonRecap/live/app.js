@@ -325,6 +325,7 @@
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); } gmStallTick(); } catch (e) { } // gm-pause-v1: FM's real play/pause
       state.problem = v.problem || '';
+      try { mvTick(v); } catch (e) { }   // hot-v1
       try { compatTick(v.compat); } catch (e) { }   // hold-v1: the game-screen panel needs the hold too (it can run the fan chat); compatDraw stays off there
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
@@ -364,6 +365,29 @@
   setInterval(function () { try { ncTick(); } catch (e) { } }, 5000);
   setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('연결 확인이 멈춰서 다시 시작'); poll(pollGen); } }, 10000);
 
+  // hot-v1 (FM 켠 채 업데이트): the game switched to a newer 야고비 core while this page is open. The page's own files
+  // came with it, so it loads itself again: at a quiet moment only (no match, nothing being typed, no window open),
+  // back on the same screen. Until then the old page keeps working (the new server answers it the same way).
+  function mvTick(v) {
+    if (!v || !v.mv) return;
+    if (!state.mv) { state.mv = v.mv; return; }
+    if (v.mv === state.mv || state.mvReloading) return;
+    if (v.match || matchOnNow()) return;
+    var a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
+    if (document.querySelector('.tw-ov, .pn-ov, .modal.on, .diag-ov, .celebrate')) return;
+    state.mvReloading = true;
+    diagNote('새 버전 ' + state.mv + ' → ' + v.mv + ' · 화면 새로고침');
+    try { sessionStorage.setItem('yagobi.hot.view', state.view || ''); sessionStorage.setItem('yagobi.hot.y', String(window.scrollY || 0)); } catch (e) { }
+    setTimeout(function () { try { location.reload(); } catch (e) { } }, 50);
+  }
+  function hotRestore() {
+    var view = '', y = 0;
+    try { view = sessionStorage.getItem('yagobi.hot.view') || ''; y = +sessionStorage.getItem('yagobi.hot.y') || 0; sessionStorage.removeItem('yagobi.hot.view'); sessionStorage.removeItem('yagobi.hot.y'); } catch (e) { return; }
+    if (!view || view === state.view) { if (y) window.scrollTo(0, y); return; }
+    try { showView(view); if (y) setTimeout(function () { window.scrollTo(0, y); }, 100); } catch (e) { }
+  }
+
   function load() {
     return api('/api/live').then(function (d) {
       if (!d || !d.version) return;
@@ -376,6 +400,7 @@
       // another club, cid-club-v1), so it is asked with that id: before, a parked split career was looked up by FM's name and stayed in the
       // warehouse (its records out of sight, and the next park could merge fresh empty ones over them).
       var pkg = pkGate(d); if (pkg) return pkg.then(function () { state.seenVersion = 0; });   // park-v1: a parked save's records come back first
+      if (first && !isOverlay) setTimeout(function () { try { hotRestore(); } catch (e) { } }, 400);   // hot-v1
       try { tidyData(d); } catch (e) { }
       try { careerDeals(d); } catch (e) { diagNote('cdeals ' + e); }   // tw-start-v2: deals FM lists from before this career began are not ours
       try { compMark(d); } catch (e) { }   // comp-out-v1
@@ -3072,7 +3097,7 @@
   // ft-watch-v1: final whistle -> quick result pop-up, on every data read (it was inside renderNow, which only runs on 대시보드)
   function ftWatch(d) { var mdLm = d && d.liveMatch && d.liveMatch.match, nx0 = (d && (d.nextRaw || d.next) || [])[0];   // nx-done-v1: today's fixture even after it left 'next'
     state.ftLmNow = mdLm || null;   // ft-same-v1: the quick card takes the score of the newest read, 3 s after the whistle
-    try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt) { state.ftAt = Date.now(); state.ftGone = 0; ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
+    try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt) { state.ftAt = Date.now(); state.ftGone = 0; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
   }
   function ftBoxLive(bx) { if (!bx || bx.classList.contains('out')) return false; if (bx.isConnected) return true; if (celebrateQueue.some(function (x) { return x && x.custom === bx; })) return true; return !!(PMS && PMS.items && PMS.items.some(function (x) { return x && x.custom === bx; })); }   // ft-watch-v1
   function ftFast(d, nx, lm) {
@@ -3249,6 +3274,11 @@
   function autoUpdHost() { return !!(window.__yagobiAuto && window.chrome && window.chrome.webview); }
   function autoUpdOn() { return !!(window.__yagobiAuto && window.__yagobiAuto.on); }
   function autoUpdSet(on) { if (!window.__yagobiAuto) return; window.__yagobiAuto.on = !!on; window.__yagobiAuto.chosen = true; try { localStorage.setItem('yagobi.choice.autoupd', on ? 'on' : 'off'); } catch (e) { } hostMessage('set:autoupd:' + (on ? 1 : 0)); try { toast('⬆️', on ? '자동 업데이트를 켰어요' : '자동 업데이트를 껐어요', on ? 'FM27이 꺼져 있을 때 새 버전을 알아서 설치해요' : '새 버전이 나오면 알림만 보여 드려요'); } catch (e) { } }
+  // hot-v1 (jacob 12-05 "싫은 사람 있을 수 있으니 켜고 끄고"): FM 켠 채로 바로 적용. On unless switched off; Yagobi.exe
+  // and the loader in the game read the same setting. Shown when this Yagobi.exe knows it (window.__yagobiAuto.hot).
+  function hotUpdHost() { return autoUpdHost() && window.__yagobiAuto.hot !== undefined; }
+  function hotUpdOn() { return hotUpdHost() && window.__yagobiAuto.hot !== false; }
+  function hotUpdSet(on) { if (!hotUpdHost()) return; window.__yagobiAuto.hot = !!on; window.__yagobiAuto.hotChosen = true; try { localStorage.setItem('yagobi.choice.hot', on ? 'on' : 'off'); } catch (e) { } hostMessage('set:hot:' + (on ? 1 : 0)); try { toast('⚡', on ? 'FM 켠 채로 바로 적용을 켰어요' : 'FM 켠 채로 바로 적용을 껐어요', on ? '새 버전이 FM을 끄지 않아도 들어와요 (경기 중엔 기다려요)' : '새 버전은 다음에 FM을 켤 때 바뀌어요'); } catch (e) { } }
   function fmPrefSet(k, on) { try { localStorage.setItem('yagobi.fm.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'fmstart') hostMessage('set:fmstart:' + (on ? 1 : 0)); }
   var YG_DISCLAIMER = '<div class="ns-legal"><p><b>야고비는 무료 · 비공식 팬 메이드 도구예요.</b> Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요. 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 사용자가 직접 설치한 로고 팩에서 오며 권리는 각 권리자에게 있어요. 스코어보드 디자인은 중계 스타일에서 영감을 받은 자체 디자인이에요. 비상업적 용도로 무료 배포돼요. 후원 · 기부 · 스폰서 · 유료 기능 없이 팬으로서 만들고 있어요. 팬 채팅의 \'후원\'은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.</p>'
     + '<p lang="en">Yagobi is a free, unofficial fan-made tool, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster. It ships no official logos or trademarks; logos shown come from logo packs users install themselves and belong to their owners. Scoreboard designs are original works inspired by broadcast styles. Distributed free for non-commercial use. Yagobi accepts no donations, sponsorships or payments of any kind; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.</p></div>';
@@ -3417,7 +3447,8 @@
         + opt('글자 크기', '', seg('data-nszoom', [90, 100, 110, 120, 130].map(function (z) { return [z, z + '%']; }), zoomNow()))
         + opt('🔊 소리', '', seg('data-stsnd3', [['on', '켜기'], ['alert', '알림음만 끄기'], ['off', '🔇 다 끄기']], sndMode()))
         + opt('🔔 팝업 양', popPreTxt(popPre), seg('data-stpop', [['all', '다 보기'], ['mid', '✨ 알맞게']].concat([['quiet', '🤫 조용히']]).concat(popPre === 'custom' ? [['custom', '✏️ 내가 고름']] : []), popPre), 'st-popq' + (autoUpdHost() ? '' : ' st-wide'))
-        + (autoUpdHost() ? tog('data-nsauto="1"', autoUpdOn(), '⬆️', '자동 업데이트', 'FM이 꺼져 있을 때만 새 버전 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로') : '') + '</div>'
+        + (autoUpdHost() ? tog('data-nsauto="1"', autoUpdOn(), '⬆️', '자동 업데이트', hotUpdOn() ? '새 버전을 알아서 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로' : 'FM이 꺼져 있을 때만 새 버전 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로') : '')
+        + (hotUpdHost() ? tog('data-nshot="1"', hotUpdOn(), '⚡', 'FM 켠 채로 바로 적용', 'FM을 안 꺼도 새 버전으로 바뀌어요 · 경기 중엔 끝난 뒤에 · 문제가 생기면 저절로 예전 버전으로 · 끄면 FM 다시 켤 때').replace('<label ', '<label' + (autoUpdOn() ? '' : ' hidden') + ' ') : '') + '</div>'   // hot-v1: only with 자동 업데이트 on
         + fold('', '글꼴 · 색약용 색 · 움직임 줄이기', '가끔 바꾸는 화면 설정', '<div class="st-grid st-g1 st-lookx">' + opt('글꼴', '이 PC에 깔려 있는 글꼴만 고를 수 있어요', '<div class="ns-fonts">' + FONTS.map(function (f) { var ok = !f[2] || fontHas(f[2]); return '<button type="button" data-nsfont="' + f[0] + '" class="' + (fontNow() === f[0] ? 'on' : '') + (ok ? '' : ' na') + '"' + (ok ? '' : ' disabled title="이 PC에 없는 글꼴이에요"') + ' style="font-family:' + (f[2] ? "'" + f[2] + "'," : '') + 'inherit"><b>' + f[1] + '</b><small>' + (ok ? '가나다 Aa 123' : 'PC에 없음') + '</small></button>'; }).join('') + '</div>'
           + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="다른 글꼴 이름 직접 입력 (예: 나눔바른고딕)" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>', 'st-wide') + '</div>'))
       + sec('match', '⚽', '경기 중', 'FM 화면 위에 무엇을 띄울지',
@@ -3618,7 +3649,8 @@
       else if (t.getAttribute('data-stlkoffer')) { try { localStorage.setItem('yagobi.linkoffer', t.checked ? '1' : '0'); } catch (er) { } try { linkCard(state.data, $('banner')); } catch (er) { } }
       else if (t.getAttribute('data-nsperft')) { var pk = t.getAttribute('data-nsperft'); perfSet(pk + '=' + (t.checked ? 1 : 0), ({ live: '경기 중 Live 전체', pitch: '2D 피치', stats: '실시간 평점 · 선수 기록', table: '실시간 순위표 · 다른 경기' })[pk] + (t.checked ? '를 켰어요' : '를 껐어요')); }
       else if (t.getAttribute('data-nsfm')) fmPrefSet(t.getAttribute('data-nsfm'), t.checked);
-      else if (t.getAttribute('data-nsauto')) autoUpdSet(t.checked);
+      else if (t.getAttribute('data-nsauto')) { autoUpdSet(t.checked); try { var hr = document.querySelector('[data-nshot]'); if (hr && hr.closest('label')) hr.closest('label').hidden = !t.checked; } catch (e) { } }
+      else if (t.getAttribute('data-nshot')) hotUpdSet(t.checked);
       else if (t.getAttribute('data-nsig')) { var igOn = t.checked; fetch('/api/ingame?on=' + (igOn ? 1 : 0), { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { igShow(j); toast('🎮', j.on ? '게임 안 결산 창을 켰어요' : '게임 안 결산 창을 껐어요', j.on ? (j.key || 'Ctrl+F6') + '로 게임 안에서 열 수 있어요.' : '이제 야고비에서만 보여요.', false); }).catch(function () { t.checked = !igOn; }); }
       else if (t.getAttribute('data-nskey')) { var k = t.getAttribute('data-nskey'); set(k, t.checked); if (k === 'sgrow') { try { render(false, false); } catch (er) { } } popPaint(); }
       // data-shall (Y코인 shop for every save) is handled by the shop module's own listener on the page.
@@ -4461,7 +4493,7 @@
       if (u.available && !chip) {
         chip = document.createElement('button'); chip.id = 'updateChip'; chip.type = 'button'; chip.className = 'ghost';
         chip.style.borderColor = 'rgba(var(--acc-rgb),.8)'; chip.textContent = (updHot(u) ? '🩹 핫픽스 ' : '⬆ 새 버전 ') + u.latest + (autoUpdOn() ? ' · 자동 설치 예정' : '');
-        if (autoUpdOn()) chip.title = 'FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요 · 누르면 지금 내용 보기';
+        if (autoUpdOn()) chip.title = (hotUpdOn() ? '경기 중이 아닐 때 FM을 끄지 않아도 알아서 바뀌어요' : 'FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요') + ' · 누르면 지금 내용 보기';
         chip.onclick = function () { showUpdate(u); };
         $('refresh').parentNode.insertBefore(chip, $('refresh'));
       }
@@ -4507,7 +4539,7 @@
       + '<p style="color:var(--ink);font-weight:700">지금 버전 ' + esc(u.current) + ' → ' + esc(u.latest) + mb + '</p>'
       + (updNews(u.notes) ? '<p style="margin:6px 0 0;color:var(--ink)">📣 ' + esc(updNews(u.notes)) + '</p>' : '')
       + (notes ? '<ul style="margin:10px 0;padding-left:18px;line-height:1.6">' + notes + '</ul>' : '')
-      + '<p style="font-size:13px">' + (autoUpdOn() ? '자동 업데이트가 켜져 있어요. FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요. 지금 하려면 설치를 눌러요.' : '설치를 누르면 내려받아 준비해요. Yagobi 화면은 바로 바뀌고, 모드 본체는 FM27을 끄면 자동으로 설치돼요.') + '</p>'
+      + '<p style="font-size:13px">' + (autoUpdOn() ? (hotUpdOn() ? '자동 업데이트가 켜져 있어요. 경기 중이 아닐 때 FM을 끄지 않아도 알아서 바뀌어요. 지금 하려면 설치를 눌러요.' : '자동 업데이트가 켜져 있어요. FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요. 지금 하려면 설치를 눌러요.') : '설치를 누르면 내려받아 준비해요. Yagobi 화면은 바로 바뀌고, 모드 본체는 FM27을 끄면 자동으로 설치돼요.') + '</p>'
       + '<p id="updateStatus" style="margin-top:10px;font-weight:800;color:var(--acc)"></p>'
       + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="ghost" id="updateLater" type="button">나중에</button>'
       + '<button class="ghost" id="updateGo" type="button" style="background:var(--acc);color:var(--on-acc);border-color:var(--acc)">설치</button></div></div>';
@@ -5040,7 +5072,8 @@
     var before = prev.status && prev.status.position, after = d.status && d.status.position;
     var h = oddsHistory(d), a = h.length > 1 ? h[h.length - 2] : null, b = h.length ? h[h.length - 1] : null;
     var odds = '';
-    if (a && b && !g.fast && b.p === (d.status && d.status.played)) {
+    // odds-cup-v1 (PC 브롬리 FA컵: '강등 확률 50% → 70% ▲20%p' on a cup result): league odds only move on a league match's card
+    if (a && b && !g.fast && g.league !== false && b.p === (d.status && d.status.played)) {
       // QA 12-03: a clinched title reads '우승 확정' (not 99%+ → 99%+), and 플레이오프 is left out once a top-two finish is all but sure.
       var won = titleWon(d);
       var sure = (b.z.champion || 0) >= 0.995 || (b.z.up || 0) >= 0.995;
@@ -15738,6 +15771,12 @@
     });
     document.addEventListener('scroll', function () { if (tip) tip.style.display = 'none'; cur = null; }, true);
   })();
+  // fl-sub-v1 (PC 6단계 24 브롬리전: the 경기 흐름 chart had no mark for our HT sub and the 71' double sub): our subs, from the line-ups as the
+  // timeline reads them (mcOnAt), for a small 🔄 mark under the curve. Read only.
+  function mcOurSubs(m, mineHome) { var out = []; try { mcMarkCopy(mineHome ? m.hMen : m.aMen).forEach(function (p) { var t0 = mcOnAt(p); if (!p || !p.name || t0 == null || !(t0 > 0)) return; out.push({ t: Math.round(t0), who: p.name, out: p._for && p._for.name || '' }); }); } catch (e) { } return out; }
+  function mcSubMarks(m, mineHome, pct) { var by = {}; mcOurSubs(m, mineHome).forEach(function (x) { (by[x.t] = by[x.t] || []).push(x); });
+    return Object.keys(by).map(function (t) { var L = by[t], tip = t + "' 교체 · " + L.map(function (x) { return lastName(x.who) + (x.out ? ' ↔ ' + lastName(x.out) : ''); }).join(', ');
+      return '<b class="mk sub" style="left:' + pct(+t) + '%;bottom:16px;font-size:10px;opacity:.85;z-index:2" title="' + esc(tip) + '">🔄' + (L.length > 1 ? '<small style="font-size:9px;font-weight:800;color:var(--muted)">×' + L.length + '</small>' : '') + '</b>'; }).join(''); }
   function mcFlow(m, pts, mineHome, ev, noFeed) {
     mcFillWho(m, ev);
     pts = pts || []; ev = ev || [];
@@ -15761,6 +15800,7 @@
     var grid = [15, 30, 45, 60, 75, 90].filter(function (t) { return t <= maxT; }).map(function (t) { return '<i class="gl' + (t === 45 ? ' ht' : '') + '" style="left:' + (t / maxT * 100).toFixed(1) + '%"></i><u style="left:' + (t / maxT * 100).toFixed(1) + '%">' + (t === 45 ? 'HT' : t + "'") + '</u>'; }).join('');
     var label = function (e) { var team = e.home ? m.home : m.away; return (e.t != null ? mcEvT(e) + "' " : '') + (e.k === 'goal' ? '골 · ' + team + (e.sc ? ' (' + e.sc + ')' : '') : (e.who || team) + (e.k === 'red' ? ' 퇴장' : ' 경고')); };
     var marks = ev.filter(function (e) { return e.t != null; }).map(function (e) { var ours = e.home === mineHome; return '<b class="mk ' + e.k + (ours ? ' us' : ' them') + '" style="left:' + pct(e.t) + '%" data-mctip="' + esc(mcTipHtml(m, e, ev, mineHome)) + '">' + (e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + '</b>'; }).join('');
+    try { marks += mcSubMarks(m, mineHome, pct); } catch (e) { }   // fl-sub-v1
     var now = m.live && lastT > 0 ? '<i class="now" style="left:' + (lastT / maxT * 100).toFixed(1) + '%"><em>' + lastT + "'</em></i>" : '';
     // The match in order, left to right like the chart: goals as large chips (scorer, assist, score), cards small.
     var evs = ev.slice().sort(function (a, b) { return (a.t == null ? -1 : a.t) - (b.t == null ? -1 : b.t); }), cardsN = evs.filter(function (e) { return e.k !== 'goal'; }).length, skip = Math.max(0, cardsN - 6);
@@ -16334,12 +16374,13 @@
   // used until the game shows the players again, so the ratings never blank out mid-match.
   // v5.17.2: a player who came on under 20 minutes ago is not judged on his rating yet (a sub starts at 6.0).
   // The game's own "came on" minute when it gives one, else the minute Yagobi first saw him in the list.
-  function mcOnAt(p, m) {   // the minute a man came on (0 = started), as mcFresh has always judged it
+  // on-min-v2: was named mcOnAt, which a later mcOnAt(p) (tl-sub) silently replaced (same name, the second one wins)
+  function mcOnMin(p, m) {   // the minute a man came on (0 = started), as mcFresh has always judged it
     var min = mcMinute(m); if (min == null || !p) return null; var on = p.on;
     if (on == null) { var id = mcId(m), F = state.mcFirst && state.mcFirst.id === id ? state.mcFirst : (state.mcFirst = { id: id, at: {} }); if (F.at[p.name] == null) F.at[p.name] = min <= 3 ? 0 : min; on = F.at[p.name]; }
     return +on || 0;
   }
-  function mcFresh(p, m) { var min = mcMinute(m), on = mcOnAt(p, m); return on != null && min != null && on > 0 && min - on < 20; }
+  function mcFresh(p, m) { var min = mcMinute(m), on = mcOnMin(p, m); return on != null && min != null && on > 0 && min - on < 20; }
   function mcMenKeep(m) {
     if (!m) return false; var id = ''; try { id = mcId(m); } catch (e) { id = (m.home || '') + '|' + (m.away || ''); }
     var K = state.mcMenKeep = state.mcMenKeep && state.mcMenKeep.id === id ? state.mcMenKeep : { id: id, h: null, a: null, t: null }, used = false;
@@ -16792,7 +16833,7 @@
         else if (def || f >= 1) add('card1:' + nm, 36, 'bad', '경고 관리', iga(p) + ' 경고를 받았어요. 개별 지시에서 태클을 약하게 두면 안전해요.', N(p) + ' 경고. 태클 약하게.', ['경고 1']);
       }
       // on-min-v1 (블랙번 찰턴전 68': 'Baradji 고립 · 68분 동안 패스 0개' for a man on since 63'): these lines count his own minutes on the pitch
-      var pm = min - (p._cameOn || p.on > 0 ? mcOnAt(p, m) || 0 : 0);   // a starter counts from kick-off even when 야고비 opened mid-match
+      var pm = min - (p._cameOn || p.on > 0 ? mcOnMin(p, m) || 0 : 0);   // a starter counts from kick-off even when 야고비 opened mid-match
       if (/^(LW|RW|LM|RM|CAM|ST)$/.test(ps) && p.lost >= (pm >= 60 ? 12 : 10) && pm >= 30 && !(p.rating >= 7.2) && !p.goals && !p.assists) add('lost:' + nm, 48, 'bad', '돌파가 막힘', iga(p) + ' 공을 ' + p.lost + '번 잃었어요. 돌파가 계속 끊기고 있어요. 개별 지시로 드리블을 줄이고 패스를 빨리 하게 해 보세요.', N(p) + ' 볼 뺏김 ' + p.lost + '. 드리블 줄이기.', ['볼 뺏김 ' + p.lost].concat(p.dribbles != null ? ['드리블 성공 ' + p.dribbles] : []));
       if (ps === 'ST' && pm >= 40 && (+p.shots || 0) === 0 && p.passes != null && p.passes <= pm / 6) add('alone:' + nm, 47, 'bad', '공격수 고립', iga(p) + ' 고립돼 있어요. ' + (pm < min ? '들어온 뒤 ' + pm : pm) + '분 동안 슈팅 0개, 패스 ' + p.passes + '개예요. 미드필더를 한 칸 올리거나 공격수에게 더 빨리 붙여 주세요.', N(p) + ' 고립. 지원 필요.', ['슈팅 0', '패스 ' + p.passes]);
     });
@@ -17240,6 +17281,7 @@
     return ev;
   }
   function coachToast(ev) {
+    try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && mcIsFT(lmT) && !/^(ft|full|end)/i.test(String(ev.k || ''))) return; } catch (e) { }   // co-ft-v1: no in-play advice after the whistle
     try { if (window.YG && window.YG.onNote) window.YG.onNote('💬', coachName() + ' 한마디', ev.text, 'coach'); } catch (e) { }   // qol-v1
     // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
     try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null) || (hs0 && hs0.offsetParent !== null)) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
@@ -18814,7 +18856,10 @@
     var pitch = ''; try { pitch = mcPitch(d, r); } catch (e) { pitch = ''; }
     colA += (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div>';
     var meta = [r.att ? '관중 ' + num(r.att, 0) + '명' : null, r.potm ? potmLabel(d, r) : null, r.scorers ? '⚽ ' + esc(r.scorers) : null].filter(Boolean).join(' · ');
-    var sb = '<div class="gmd-sb"><h3 class="gm-lasth">지난 경기' + shareBtn(r) + '</h3>' + mcScore(r, false) + (meta ? '<p class="mtc-meta">' + meta + '</p>' : '') + '</div>';
+    // mc-lastlbl-v1 (PC 6단계 24: under '다음 경기 브롬리전 · 오늘' the big card was Hull 3-0 with no word that it was the LAST match; the
+    // '지난 경기' chip only came with the meta line, which that match did not have): the chip always sits above the scoreboard
+    var lastC = '<div class="gmd-lastc"><b>지난 경기</b>' + (r.date ? '<span>' + esc(md(r.date)) + (r.comp ? ' · ' + esc(r.comp) : '') + '</span>' : '') + '</div>';
+    var sb = '<div class="gmd-sb"><h3 class="gm-lasth">지난 경기' + shareBtn(r) + '</h3>' + lastC + mcScore(r, false) + (meta ? '<p class="mtc-meta">' + meta + '</p>' : '') + '</div>';
     var co = ''; try { co = coachReport(d, r); } catch (e) { diagNote('coachReport ' + e); co = ''; }
     var fl2 = ''; try { fl2 = mcFlow(r, r.pts, mh, r.ev, (r.ev || []).length > 0); } catch (e) { fl2 = ''; }
     var colB = '<div class="gmd-b">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '<div class="card gmd-c gmd-fl"><h4>📈 경기 흐름</h4>' + fl2 + '</div>'
@@ -21816,7 +21861,7 @@
   var BUILD_TAG = String(Date.now());
   window.YG = { mods: {}, liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, held: held, dkCheck: dkCheck, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, winRates: winRates, winAt: winAt, psoOf: psoOf, winOddsFor: flOddsFor, mcIncKind: mcIncKind, mcIncMin: mcIncMin, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
-    cleanName: cleanName, resKo: resKo, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, htDraw: htDraw, htDeep: htDeep, lateGear: lateGear, lateTable: lateTable, htXgLead: htXgLead, tieOf: tieOf, fmPath: fmPath, recentTransfers: recentTransfers, transferNewsHtml: transferNewsHtml, pendOut: pendOut, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, mcMarkCopy: mcMarkCopy, mcOnAt: mcOnAt, formUse: formUse, compTier: compTier, rtClass: rtClass, popOn: popOn, popBusy: popBusy, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, rivalOf: rivalOf, recordMatches: recordMatches, teamLogo: teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
+    cleanName: cleanName, resKo: resKo, mcOurSubs: mcOurSubs, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, htDraw: htDraw, htDeep: htDeep, lateGear: lateGear, lateTable: lateTable, htXgLead: htXgLead, tieOf: tieOf, fmPath: fmPath, recentTransfers: recentTransfers, transferNewsHtml: transferNewsHtml, pendOut: pendOut, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, mcMarkCopy: mcMarkCopy, mcOnAt: mcOnAt, formUse: formUse, compTier: compTier, rtClass: rtClass, popOn: popOn, popBusy: popBusy, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, rivalOf: rivalOf, recordMatches: recordMatches, teamLogo: teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, gwOn: function () { return gwOn(); }, gsOn: function () { return gsOn(); }, ovCfg: function () { return ovCfg(); },   // ov-map-v1
     mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, spoilSc: spoilSc, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, needLine: needLine, wrWindow: function (d) { return wrWindow(d); }, pendOutSet: pendOutSet, leaveSet: leaveSet, unregSet: unregSet, compSet: compSet, regInfo: regInfo, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   try { window.YG.ov3 = { gxTrack: gxTrack, gxHtml: gxHtml, gsBusy: gsBusy, shapeOf: oppShapeOf, shapeTip: oppShapeTip, cat: coCat, catOf: coCatOf, cfg: function () { return ovCfg(); }, zoom: gsZoom }; } catch (e) { }   // for dev/checks/cases/ov3_test.js

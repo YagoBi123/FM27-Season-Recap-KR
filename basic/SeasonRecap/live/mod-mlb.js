@@ -93,7 +93,10 @@
     var win = '<polygon points="' + x0 + ',' + y(0) + ' ' + top.join(' ') + ' ' + x1 + ',' + y(0) + '" fill="rgba(var(--acc-rgb),.5)"/>';
     var loss = '<polygon points="' + x0 + ',' + y(1) + ' ' + mid.join(' ') + ' ' + x1 + ',' + y(1) + '" fill="rgba(' + THEM + ',.4)"/>';
     var drw = '<polygon points="' + top.join(' ') + ' ' + mid.slice().reverse().join(' ') + '" fill="rgba(140,150,165,.16)"/>';
-    var mk = (marks || []).map(function (q) { var p = S.filter(function (s) { return s.t >= q.t; })[0] || S[S.length - 1]; return '<circle cx="' + x(q.t) + '" cy="' + y(p.w[0]) + '" r="4" fill="' + (q.ours ? 'var(--acc)' : 'rgb(' + THEM + ')') + '" stroke="var(--panel)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'; }).join('');
+    // fl-sub-v1 (PC 브롬리전: our 72' and 79' goals at 1% sat under the bottom edge): a mark keeps 9 px inside the chart; subs are small ticks at the foot
+    var yc = function (v) { return Math.max(9, Math.min(Hh - 9, +y(v))).toFixed(1); };
+    var mk = (marks || []).filter(function (q) { return !q.sub; }).map(function (q) { var p = S.filter(function (s) { return s.t >= q.t; })[0] || S[S.length - 1]; return '<circle cx="' + x(q.t) + '" cy="' + yc(p.w[0]) + '" r="4" fill="' + (q.ours ? 'var(--acc)' : 'rgb(' + THEM + ')') + '" stroke="var(--panel)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'; }).join('')
+      + (marks || []).filter(function (q) { return q.sub; }).map(function (q) { return '<line x1="' + x(q.t) + '" x2="' + x(q.t) + '" y1="' + (Hh - 10) + '" y2="' + Hh + '" stroke="var(--muted)" stroke-width="2" vector-effect="non-scaling-stroke"><title>' + q.tip + '</title></line>'; }).join('');
     var lab = [0, 15, 30, 45, 60, 75, 90].map(function (t) { return '<u style="' + (t >= maxT ? 'right:0;transform:none' : 'left:' + (t / maxT * 100).toFixed(1) + '%') + '">' + (t === 45 ? 'HT' : t + "'") + '</u>'; }).join('');
     return '<div style="position:relative"><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" style="height:150px">' + g + win + drw + loss + '<polyline points="' + top.join(' ') + '" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>' + mk + '</svg>'
       + '<div style="position:relative;height:14px;font-size:10.5px;color:var(--faint)">' + lab.replace(/<u /g, '<u class="mlb-ax" ') + '</div></div>';
@@ -115,6 +118,7 @@
     if ((!m.live || ft) && S.length) { var lp = S[S.length - 1], us = +(mineHome ? m.hs : m['as']) || 0, th = +(mineHome ? m['as'] : m.hs) || 0; var pk = us === th && Y.psoOf ? Y.psoOf(d, m) : null; S.push({ t: Math.max(90, lp.t), w: us > th || (pk && pk.w === 'W') ? [1, 0, 0] : us < th || (pk && pk.w === 'L') ? [0, 0, 1] : [0, 1, 0] }); }   // pso-ft-v1: a shootout decides it
     var now = S[S.length - 1].w, pre = S[0].w, lo = 1, hi = 0; S.forEach(function (p) { lo = Math.min(lo, p.w[0]); hi = Math.max(hi, p.w[0]); });
     var marks = (ev || []).filter(function (e) { return e.k === 'goal' && e.t != null; }).map(function (e) { return { t: e.t, ours: e.home === mineHome }; });
+    try { if (Y.mcOurSubs) Y.mcOurSubs(m, mineHome).forEach(function (q) { marks.push({ t: q.t, sub: 1, tip: esc(q.t + "' 교체 · " + q.who + (q.out ? ' ↔ ' + q.out : '')) }); }); } catch (e) { }   // fl-sub-v1
     var pc = function (v) { var r = Math.round(v * 100); return r <= 0 && v > 0 ? '<1%' : r >= 100 && v < 1 ? '>99%' : r + '%'; };   // PC 12-04: no hard 0% while the ball is still live
     var h = '<div class="mlb mlb-wp">' + wpSvg(S, m.live, last ? last.t : 0, marks)
       + '<div class="key"><span><i style="background:rgba(var(--acc-rgb),.7)"></i>우리 승 <b>' + pc(now[0]) + '</b></span><span><i style="background:rgba(140,150,165,.4)"></i>무 <b>' + pc(now[1]) + '</b></span><span><i style="background:rgba(' + THEM + ',.6)"></i>상대 승 <b>' + pc(now[2]) + '</b></span><span style="margin-left:auto">킥오프 ' + pc(pre[0]) + ' · 최저 ' + pc(lo) + ' · 최고 ' + pc(hi) + '</span></div>'

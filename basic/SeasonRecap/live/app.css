@@ -8902,6 +8902,8 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .gmd-sb .mtc-sb{margin-bottom:0}
 .gmd-sb .mtc-sb.sbx{padding-top:24px;padding-bottom:6px}
 .gmd-sb .mtc-meta{margin:6px 2px 0;font-size:12.5px}
+.gmd-lastc{display:flex;align-items:center;gap:8px;margin:0 2px 6px;font-size:12.5px;color:var(--muted)}.gmd-lastc b{font-weight:800;color:var(--text);padding:1px 9px;border-radius:999px;background:var(--panel2,rgba(255,255,255,.06));border:1px solid var(--line)}
+.gmd-sb .gmd-lastc~.mtc-meta::before{display:none}
 .gmd-sb .mtc-meta::before{content:"지난 경기";font-weight:800;color:var(--text);margin-right:8px;padding:1px 8px;border-radius:999px;background:var(--panel2,rgba(255,255,255,.06));border:1px solid var(--line)}
 .gmd-just .gmd-sb .mtc-meta::before{content:"방금 끝난 경기"}
 .gmd .card{padding:12px 14px}
@@ -10670,6 +10672,10 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .tsl .tsl-form { display: flex; gap: 3px; margin-left: auto; flex: none; } .tsl .tsl-form i { font-style: normal; min-width: 25px; padding: 2px 3px; border-radius: 3px; text-align: center; font-size: 10.5px; font-weight: 800; color: #fff; cursor: help; font-variant-numeric: tabular-nums; }
 .tsl .tsl-form .rW { background: var(--win); } .tsl .tsl-form .rD { background: var(--draw); } .tsl .tsl-form .rL { background: var(--loss); }
 @media (max-width: 1280px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; } }
+/* lad-wrap-v1 (PC 6단계 24 홈: '나무 울타 리', '방구석 원정대' broke over 2-3 lines in a narrow column): when the ladder is narrow only the
+   current step keeps its name, on one line, whatever the window width */
+.tsl .tsl-lad { container-type: inline-size; }
+@container (max-width: 300px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; white-space: nowrap; max-width: none; } }
 html[data-theme="light"] .today .ts-c .ts-run.hot { color: #15803d; } html[data-theme="light"] .today .ts-c .ts-run.ok { color: #0369a1; background: rgba(3,105,161,.10); } html[data-theme="light"] .today .ts-c .ts-run.bad { color: #b91c1c; }
 /* qa522z-v1: the live centre's 비서 bubble keeps one height (3 lines, scrolls) so the sub cards under it never move */
 .mtc-live .sbx-co .co-b > p, .mtc-live.sbx-cofull .sbx-co .co-b > p { box-sizing: border-box; height: calc(4.5em + 16px); overflow-y: auto; scrollbar-width: thin; }
