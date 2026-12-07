@@ -101,6 +101,11 @@
       'body.v6 #footDelW{display:none}' +   /* foot-del-v1 (PC 12-06): the red 🗑 in the side bar is the one delete button in 6 */
       '#v6del{display:none}body.v6 #v6del{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 4px);margin:8px 2px 4px;padding:9px 12px;border-radius:9px;border:1px solid rgba(220,60,50,.75);background:rgba(220,60,50,.10);color:#ff6b5e;font-size:13px;font-weight:750;cursor:pointer}body.v6 #v6del:hover{background:rgba(220,60,50,.2)}html[data-theme="light"] body.v6 #v6del{color:#c0281c;background:rgba(220,60,50,.07);border-color:#d0392d}',
       'body.v6.v6mini #v6del{width:44px;height:36px;padding:0;margin:8px auto 4px}body.v6.v6mini #v6del b{display:none}@media (max-width:1150px){body.v6 #v6del{width:44px;height:36px;padding:0;margin:8px auto 4px}body.v6 #v6del b{display:none}}',
+      /* side-v2 (jacob 12-08 '왼쪽 칸 30퍼 줄여도' · '설정 도구 야고비삭제 맨밑으로'): menu 236→168px, the three tool buttons sit at the very
+         bottom (설정 · 도구 one per line, 삭제 last as a quiet red text button) — the rooms stay on top */
+      'body.v6:not(.v6mini){--sidew:168px}body.v6 aside.side{display:flex;flex-direction:column}body.v6:not(.v6mini) aside.side{padding:14px 8px 10px}body.v6 aside.side>.side-tools{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);grid-template-columns:1fr!important;gap:4px}body.v6 aside.side>#v6rooms{flex:none}body.v6 #v6rooms .v6sp{flex:none!important;min-height:0;height:12px}@media (min-width:1151px){body.v6:not(.v6mini) aside.side .side-tools .soundbtn{grid-column:auto;font-size:12px;padding:6px 8px;justify-content:flex-start;text-align:left}}' +
+      '@media (min-width:1151px){body.v6:not(.v6mini) #v6del{width:100%;margin:6px 0 0;padding:6px 8px;justify-content:flex-start}}body.v6 #v6del{border-color:transparent;background:none;font-size:12px;font-weight:650}body.v6 #v6del:hover{background:rgba(220,60,50,.12);border-color:rgba(220,60,50,.5)}html[data-theme="light"] body.v6 #v6del{background:none;border-color:transparent}' +
+      'body.v6:not(.v6mini) #v6rooms .sub{gap:9px;padding:9px 10px;font-size:14px}body.v6:not(.v6mini) #v6rooms .sub small{font-size:11px}body.v6:not(.v6mini) #v6rooms .sub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}body.v6 aside.side .side-tools #notiBtn{border-color:var(--line)}',
       '#v6rooms .v6fold{display:flex;align-items:center;gap:8px;margin-top:6px;padding:7px 12px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:650;border-radius:8px;cursor:pointer}#v6rooms .v6fold:hover{color:var(--ink);background:var(--soft,rgba(255,255,255,.05))}',
       'body.v6.v6mini{--sidew:74px}body.v6.v6mini aside.side{padding:12px 8px}body.v6.v6mini aside.side .mode{justify-content:center;padding:12px 6px}body.v6.v6mini aside.side .mode span,body.v6.v6mini .side-tip,body.v6.v6mini #v6pins{display:none}',
       'body.v6.v6mini #rsubs .sub-group,body.v6.v6mini #rsubs .sub>span,body.v6.v6mini #rsubs .sub>kbd{display:none}body.v6.v6mini #rsubs .sub{justify-content:center;padding:10px 6px}' +   /* mini-rsubs-v1 (PC 12-06: 결산 sub-menu one letter per line in the folded rail) */
@@ -211,6 +216,7 @@
     }
   }
   function draw() {
+    window.__v6no2d = on();
     if (!on()) { document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-lite', false); tg(); return; }
     build(); document.body.classList.add('v6'); tg();
     var fo = folded(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo); var eg2 = $('v6edge'); if (eg2) eg2.title = fo ? '메뉴 펼치기' : '메뉴 접기'; var fb = document.querySelector('#v6rooms .v6fold'); if (fb) { fb.title = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)'; fb.setAttribute('aria-expanded', fo ? 'false' : 'true'); }
@@ -339,16 +345,18 @@
   var SB = { ld: 0 };
   // 상점 스코어보드 꾸미기(프레임·스타일·각인)는 슬림 점수판에도 입혀짐 (mod-sbslim 6f53faa) → 기본은 슬림
   function sbBig() { try { var v = localStorage.getItem('yagobi.v6.sbbig'); return v === '1'; } catch (e) { return false; } }
+  // sb-hero-v1 (12-07 jacob '스코어보드 더 크게 · 업글'): 기본 = 큰 점수판 2 (방송 그래픽 급). 버튼 하나로 슬림 ↔ 큰 점수판 2
+  function sbHero() { try { return localStorage.getItem('yagobi.v6.sbstyle') !== 'slim'; } catch (e) { return true; } }
   function slim() {
     var v = $('view-game'), d = S.data, m = d && d.liveMatch && d.liveMatch.match, hero = v && v.querySelector('.mtc-sb');
     var want = on() && !!hero && !!m && m.live && !m.done && !sbBig();
-    document.body.classList.toggle('sbslim', want);
+    document.body.classList.toggle('sbslim', want); document.body.classList.toggle('sbhero', want && sbHero());   // mc-desk-v1: 큰 점수판 2 아래 배치 (CSS는 mod-sbslim 안)
     var host = $('sbSlim'), tg2 = $('sbBigT'), show = on() && S.view === 'game' && !!hero && !!m && m.live && !m.done;
     // the bar lives just above #view-game (outside what the app redraws every second), so it is written only when its numbers change
     if (show) {
       if (!host) { host = document.createElement('div'); host.id = 'sbSlim'; host.className = 'sbs'; v.parentNode.insertBefore(host, v); if (Y.sbSlim) Y.sbSlim._S.sig = ''; }
       if (!tg2) { tg2 = document.createElement('button'); tg2.type = 'button'; tg2.id = 'sbBigT'; tg2.className = 'sbs-bigt'; v.parentNode.insertBefore(tg2, v); }
-      tg2.textContent = sbBig() ? '슬림 점수판으로' : '큰 점수판 보기'; host.style.display = want ? '' : 'none';
+      tg2.textContent = sbBig() ? '새 점수판으로' : sbHero() ? '작은 점수판으로' : '큰 점수판으로'; host.style.display = want ? '' : 'none';
     } else { if (host) host.remove(); if (tg2) tg2.remove(); return; }
     if (!want) return;
     if (!Y.sbSlim) { if (!SB.ld) { SB.ld = 1; var sc = document.createElement('script'); sc.src = '/mod-sbslim.js'; sc.onload = function () { slim(); }; document.head.appendChild(sc); } return; }
@@ -356,7 +364,16 @@
     try { var mh = !!m.mineHome, f = Y.winOddsFor(d, m, mh), t = (Y.mcMinute && Y.mcMinute(m)) || 0, hs = +m.hs || 0, as = +m.as || 0, xs = function (k) { var x = m[k] && m[k].ExpectedGoals; return typeof x === 'number' ? x : null; };
       var o = f(mh ? hs : as, mh ? as : hs, t, mh ? xs('hStats') : xs('aStats'), mh ? xs('aStats') : xs('hStats'));
       wp = mh ? { w: o.w * 100, d: o.d * 100, l: o.l * 100 } : { w: o.l * 100, d: o.d * 100, l: o.w * 100 }; } catch (e) { wp = null; }
-    try { Y.sbSlim.render(host, m, { winP: wp }); } catch (e) { }
+    var op = { winP: wp };
+    if (sbHero()) {
+      op.hero = true; op.comp = m.comp || '';
+      try { var tb = (d.table || []), fr = function (n) { for (var i = 0; i < tb.length; i++) if (tb[i] && tb[i].team === n) return { pos: tb[i].pos, form: tb[i].form }; return null; }, th = fr(m.home), ta = fr(m.away); if (th || ta) op.tab = { h: th, a: ta }; } catch (e) { }
+      var gd = String(d.gameDate || m.date || '').replace(/-/g, '.'); op.line = (gd ? gd + ' · ' : '') + (m.mineHome ? '홈' : '원정');
+      try { var gp = v.querySelector('.gm-pause'); if (gp) op.pause = (gp.firstChild && gp.firstChild.nodeType === 3 ? gp.firstChild.nodeValue : gp.textContent).replace(/[^\uAC00-\uD7A3\s]/g, '').trim() || '일시정지'; } catch (e) { }
+      try { var fl = v.querySelector('.dk-srcl'), fr = v.querySelector('.dk-srcr'); if (fl && fl.innerHTML) op.fl = fl.innerHTML; if (fr && fr.innerHTML) op.fr = fr.innerHTML; } catch (e) { }   // mc-desk-v3: 점수판 양옆 = 경기 기록 · 교체 체크
+      try { var cb = v.querySelector('.mtc-sb .sbx-co .co-b'), cp = cb && cb.querySelector('p'), ct = cb && cb.querySelector('b small'); if (cp && cp.textContent.trim()) op.co = [ct ? ct.textContent.trim() : '', cp.textContent.trim()]; } catch (e) { }
+    }
+    try { Y.sbSlim.render(host, m, op); } catch (e) { }
   }
   function go(key) { if (key === '@report') { var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
   function openRoom(k) {
@@ -411,7 +428,7 @@
     if (!on()) return;
     if ($('v6tour') && t.closest('[data-v6room],[data-v6tab]')) $('v6tour').remove();
     var r = t.closest('[data-v6room]'); if (r) { openRoom(r.getAttribute('data-v6room')); return; }
-    if (t.closest('#sbBigT')) { try { localStorage.setItem('yagobi.v6.sbbig', sbBig() ? '0' : '1'); } catch (er) { } slim(); return; }
+    if (t.closest('#sbBigT')) { try { if (sbBig()) localStorage.setItem('yagobi.v6.sbbig', '0'); else localStorage.setItem('yagobi.v6.sbstyle', sbHero() ? 'slim' : 'hero'); } catch (er) { } if (Y.sbSlim) Y.sbSlim._S.sig = ''; slim(); return; }
     var hq = t.closest('[data-v6how]'); if (hq) { var hk = hq.getAttribute('data-v6how'); HOWF[hk] = HOWF[hk] ? 0 : 1; try { localStorage.setItem('yagobi.v6.how', JSON.stringify(HOWF)); } catch (er) { } draw(); return; }
     var x = t.closest('[data-v6tab]'); if (x) { go(x.getAttribute('data-v6tab')); return; }
     if (t.closest('[data-dktab],[data-trtab],[data-cdtab],.mode')) setTimeout(draw, 0);
@@ -433,6 +450,9 @@
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
   Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, draw: draw, open: openRoom, on: on };
+  // no2d-v1: 6 shelves the 2D pitch; if an older setting (or '풍부') left the game-side 2D reads on, turn them off once
+  window.__v6no2d = on();
+  if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }
   draw();
   if (REL && on()) setTimeout(tour, 1500); // 정식판: 처음 켠 사람에게 30초 안내 한 번 (다른 첫 화면 안내가 먼저 뜨도록 조금 늦게)
 })();

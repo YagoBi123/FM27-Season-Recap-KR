@@ -166,3 +166,46 @@ body.v6 .td-wx.sfx.tl-box { container-type: inline-size; container-name: sfbox; 
 .bm-memo q { color: var(--ink); quotes: '“' '”'; font-style: italic; } .bm-memo input { flex: 1 1 180px; min-width: 0; font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--hair); background: transparent; color: var(--ink); }
 .bm-edit, .bm-save { border: 1px solid var(--hair); background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; border-radius: 6px; padding: 1px 7px; cursor: pointer; } .bm-save { color: var(--acc-t, var(--acc)); }
 .bm-help { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
+/* mc-gx-v1: 경기 사이 매치센터 = 다음 경기 | 지난 경기 두 화면 (app.js gmIdleDash) */
+body.v6 .gx-seg{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+body.v6 .gx-seg>button[data-gx]{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:220px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;text-align:left}
+body.v6 .gx-seg>button[data-gx] small{font-size:12px;font-weight:600}
+body.v6 .gx-seg>button[data-gx] b{font-size:16px;color:var(--ink)}
+body.v6 .gx-seg>button[data-gx].on{border-color:#4fd6dc;box-shadow:inset 0 -3px 0 #4fd6dc;color:var(--ink)}
+body.v6 .gx-seg>.gm-auto{margin-left:auto;align-self:center}
+body.v6 .gx>.gx-v{display:none}body.v6 .gx.gx-next>.gx-next,body.v6 .gx.gx-last>.gx-last{display:block}
+body.v6 .gx-v.gx-next{display:grid!important}body.v6 .gx.gx-last>.gx-next{display:none!important}
+body.v6 .gx-v.gx-next,body.v6 .gx-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+body.v6 .gx-cols{display:grid}
+body.v6 .gx-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+body.v6 .gx-col>.card{margin:0!important}
+body.v6 .gx-col>.card:last-child{flex:1}
+body.v6 .gx-last>.gmd-sb{margin-top:14px}
+@media (max-width:1499px){body.v6 .gx-v.gx-next,body.v6 .gx-cols{grid-template-columns:repeat(2,minmax(0,1fr))}body.v6 .gx-v.gx-next>.gx-col:last-child,body.v6 .gx-cols>.gx-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* sb-ft-v1: no competition logo squeezed between the scores (FM logo packs often draw it clipped or blurry); the name stays */
+body.v6 .sbx .sc > .sbx-lg { display: none !important; }
+body.v6 .sbx .sc > .sbx-comp { grid-column: 1 / -1; justify-self: center; }
+body.v6 .gx-ft .sbh-wrap { margin: 0 0 4px; }
+body.v6 .gx-v.gx-next{align-items:start}body.v6 .gx-v.gx-next .gx-col>.card:last-child{flex:none}
+/* pop-sys-v1 (jacob 12-08 '모든 팝업 다 확인'): one look for every pop-up under 6 — flat dim (no blur), 12px corners, hairline border,
+   no drop shadow, the same ✕ button. Sizes and contents stay as each pop-up sets them. */
+body.v6 .tw-ov,body.v6 .rw-ov,body.v6 .diag-ov,body.v6 .celebrate{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.v6 .tw-ov,body.v6 .rw-ov,body.v6 .diag-ov{background:rgba(5,8,14,.74)}
+body.v6 .tw-box,body.v6 .diag-box,body.v6 .pms,body.v6 .pn-box,body.v6 .fm-box,body.v6 .yf-box{border-radius:12px!important;box-shadow:none!important;border:1px solid var(--line)}
+body.v6 .pms{background:#131a26;border-color:#2a3446}
+body.v6 .tw-box h2,body.v6 .diag-box h2{font-size:19px;letter-spacing:-.2px}
+body.v6 .tw-x,body.v6 .diag-x{width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--muted)}
+body.v6 .tw-x:hover,body.v6 .diag-x:hover{color:var(--ink);background:var(--soft)}
+/* sb-ft-v1b: the TV-style board's centre emblem (.bx-em) drew the competition logo in a white circle between the scores — a dash instead */
+body.v6 .mtc-sb .bx-em{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;min-width:28px;display:grid;place-items:center}
+body.v6 .mtc-sb .bx-em>img,body.v6 .mtc-sb .bx-em>i{display:none!important}
+body.v6 .mtc-sb .bx-em::before{content:'–';font-size:28px;font-weight:800;color:var(--muted)}
+/* sb-hero-ht-v1 (6 thread 12-08: hts_test H3 — the HT report started below the big board): while the half-time sheet is up the big
+   board folds to one score row (crests · names · score · HT); timeline, stats, flanks, 비서 line and the 15-minute board wait for the 2nd half */
+body.hts-on #sbSlim .sbh-tl,body.hts-on #sbSlim .sbh-st,body.hts-on #sbSlim .sbh-un,body.hts-on #sbSlim .sbh-fl,body.hts-on #sbSlim .sbh-co,body.hts-on #sbSlim .sbh-ts,body.hts-on #sbSlim .sbh-sl,body.hts-on #sbSlim .sbh-wp,body.hts-on #sbSlim .sbh-ev{display:none!important}
+body.hts-on #sbSlim .sbh{padding-top:6px!important;padding-bottom:4px!important}body.hts-on #sbSlim .sbh-meta{min-height:0!important}
+body.hts-on #sbSlim .sbh-main{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:18px!important;min-height:0!important;padding:0!important}
+body.hts-on #sbSlim .sbh-cr{width:40px!important;height:40px!important}body.hts-on #sbSlim .sbh-ctr{gap:0!important}body.hts-on #sbSlim .sbh-clk{display:none!important}body.hts-on #sbSlim .sbh-sc,body.hts-on #sbSlim .sbh-sc *{line-height:1!important;height:auto!important;min-height:0!important}
+body.hts-on #sbSlim .sbh-nm{font-size:20px!important}
+body.hts-on #sbSlim .sbh-sc{font-size:40px!important;line-height:1!important}body.hts-on #sbSlim .sbh-sc u{border:0!important;padding:0!important}
+body.hts-on #sbSlim .sbh-meta{margin-bottom:2px!important}
