@@ -39,17 +39,19 @@
     if (!t) return null;
     var shp = tiRow(t, /수비 형태/), pl = tiRow(t, /압박 (시작|기준)선/), ln = tiRow(t, /^수비 라인$/);
     if (shp == null && pl == null && ln == null) return null;
-    return { press: /낮은 블록|가장 낮|훨씬 낮|더욱 낮/.test((shp || '') + ' ' + (pl || '')), line: /가장 낮|훨씬 낮|더욱 낮/.test(ln || '') };   // ht-floor-v2: FM27's lowest line is '더욱 낮게' (블랙번 레스터전 54)
+    // ht-floor-v3 (PC 12-07 stage 24, 블랙번: '수비 라인 한 칸 내리고' while the line already stood at '낮게'): a line already 낮게 or lower
+    // is not pushed further (deeper = more room in front of the box, and the lab's level dial keeps it there on purpose)
+    return { press: /낮은 블록|가장 낮|훨씬 낮|더욱 낮/.test((shp || '') + ' ' + (pl || '')), line: /낮/.test(ln || ''), lineV: String(ln || '').split(/\s*[·(]/)[0].trim() };   // ht-floor-v2: FM27's lowest line is '더욱 낮게' (블랙번 레스터전 54)
   }
   var LOWER = /(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/;
   function floorFix(p, F) {
-    if (/이미 가장 낮/.test(String(p))) return String(p);   // ht-floor + ht-low (app htDeep) already said it: no second '이미 가장 낮은' sentence
+    if (/이미 (가장 )?낮/.test(String(p))) return String(p);   // ht-floor + ht-low (app htDeep) already said it: no second '이미 가장 낮은' sentence
     return String(p).split(/(?<=\.)\s+/).map(function (x) {
       if (!LOWER.test(x)) return x;
-      if (!F) return x.replace(/\.$/, ' (FM에서 이미 가장 낮으면 그대로 둬요).');
-      if (F.press && F.line) return '수비 라인·압박 기준선은 이미 가장 낮아요. 더 내리지 말고 수비형 미드필더를 한 명 더 넣어 박스 앞을 메워요.';
+      if (!F) return x.replace(/\.$/, ' (FM에서 수비 라인이 이미 \'낮게\' 이하면 라인은 그대로 두고 수비형 미드필더를 더해요).');
+      if (F.press && F.line) return '수비 라인·압박 기준선은 이미 낮아요. 더 내리지 말고 수비형 미드필더를 한 명 더 넣어 박스 앞을 메워요.';
       if (F.press) return '수비 라인만 한 칸 내려서 박스 앞을 막아요 (압박 기준선은 이미 가장 낮은 낮은 블록이에요).';
-      if (F.line) return '압박 기준선만 한 칸 낮춰서 박스 앞을 막아요 (수비 라인은 이미 가장 낮아요).';
+      if (F.line) return '압박 기준선만 한 칸 낮춰서 박스 앞을 막아요. 수비 라인은 이미 \'' + (F.lineV || '낮게') + '\'라 더 내리지 않아요 (더 내리면 박스 앞이 더 비어요).';
       return x;
     }).join(' ');
   }
@@ -98,7 +100,7 @@
     // ht-one-v1: a level game reads the same rule as the 비서's half-time plan (Y.htDraw)
     if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null, sh ? { sh: sh.a, osh: sh.b, sot: on ? on.a : null, osot: on ? on.b : null } : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }
     if (!tips.length) add('ok', '전반 계획대로', '숫자상 크게 밀리는 곳이 없어요. 그대로 가도 돼요.', '-');
-    var FL = tac && !skip ? floorOf(tac) : null; tips.forEach(function (x) { x.p = floorFix(x.p, FL); if (FL && FL.press && FL.line && /수비 라인|압박/.test(x.fm || '') && /이미 가장 낮아요/.test(x.p)) x.fm = '선수 교체 · 수비형 미드필더'; });
+    var FL = tac && !skip ? floorOf(tac) : null; tips.forEach(function (x) { x.p = floorFix(x.p, FL); if (FL && FL.press && FL.line && /수비 라인|압박/.test(x.fm || '') && /이미 낮아요/.test(x.p)) x.fm = '선수 교체 · 수비형 미드필더'; else if (FL && FL.line && !FL.press && /수비 라인/.test(x.fm || '') && /압박 기준선만/.test(x.p)) x.fm = String(x.fm).replace(/수비 라인\s*·\s*/, ''); });
     return { S: S, R: R, tips: tips.slice(0, 3), gf: gf, ga: ga, skip: skip, sig: tacSig(tac) };
   }
 
