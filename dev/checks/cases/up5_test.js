@@ -70,6 +70,12 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('A2', A && /로버스1875/.test(A.alTxt) && /구독 시작/.test(A.alTxt), '알림 줄 글: ' + (A && A.alTxt));
   ok('C1', A && A.tc === 'rgb(255, 255, 255)' && A.fs >= 14 && A.bd === 0 && A.tier === 1, '채팅 글은 흰색 ' + (A && A.fs) + 'px, 닉네임 옆 표시는 하나만 (등급 ' + (A && A.tier) + ' · 그 밖 ' + (A && A.bd) + ')');
   ok('C2', A && A.op === 100, '오버레이 바탕 기본 = 진하게 (' + (A && A.op) + ')');
+  // ov-rest-v1: 아무것도 안 보이는 창은 쉼
+  const rs = await open('/?overlay=1&cap=1', async p => { await p.evaluate(() => localStorage.setItem('yagobi.overlay', JSON.stringify({ when: '3d', on: true, cap: true }))); });
+  let nl = 0, cnt = false; rs.on('request', r => { if (cnt && /\/api\/live/.test(r.url())) nl++; }); await sleep(5000); cnt = true; await sleep(10000); cnt = false;
+  const RS = await rs.evaluate(() => ({ r: YG.ov3.rest(), cls: document.documentElement.classList.contains('ov-rest') })), RV = await ov.evaluate(() => ({ r: YG.ov3.rest(), cls: document.documentElement.classList.contains('ov-rest') }));
+  ok('Z1', RS.r.rest === true && RS.cls && nl >= 2 && nl <= 6, '안 보이는 창은 쉼: 큰 자료 읽기 10초에 ' + nl + '번 (쉬지 않으면 20번쯤)');
+  ok('Z2', RV.r.rest === false && !RV.cls, '보이는 창은 그대로 빠르게');
   ok('ERR', !errs.length, '화면 오류 ' + errs.slice(0, 2).join(' | '));
   await b.close(); srv.kill();
   let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅' : '❌') + ' ' + r[0] + ' · ' + r[2]); });
