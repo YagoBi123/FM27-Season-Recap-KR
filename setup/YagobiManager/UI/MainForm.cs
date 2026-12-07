@@ -349,7 +349,7 @@ namespace YagobiManager.UI
             ai.Sub = "기본판 전부 + 내가 쓰는 AI를 연결해요.\n\n• 비서와 데이터 근거 대화\n• 팬 게시판 · 기자회견 · 칼럼 새로 쓰기\n• AI 키는 내 PC에만 저장\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Ai));
             // recap-v1 (jacob 12-06 "설치할 때 게임 안 시즌 결산만"): the first 시즌 결산 idea — only the review inside FM27
             recap = B(_main, "게임 안 시즌 결산만  ·  가장 가벼움", BtnKind.Tile, Pad, 260, ContentW, 78, () => { Chosen = Edition.Recap; pick(); });
-            recap.Sub = "야고비 프로그램 없이 FM27 안에서 시즌 결산만 봐요. 시즌 끝과 시즌 중간에 저절로 뜨고, 언제든 Ctrl+F6.\n경기 중에는 아무것도 읽지 않아요 · 나중에 「판 바꾸기」로 야고비 전부를 켜도 기록은 이어져요   v"
+            recap.Sub = "야고비 프로그램 없이 FM27 안에서 시즌 결산만 봐요. 시즌 끝과 중간에 저절로 뜨고, 언제든 Ctrl+F6.\n대시보드 · 경기 중 화면 · 스카우팅은 없어요. 처음이라면 기본판을 추천해요.   v"
                 + Releases.Show(Payload.EditionVersion(Edition.Recap));
             int y = 352;
             optLabel = L(_main, "설치 옵션", Pad, y, 200, Theme.F(9f, true), Theme.Text2);
