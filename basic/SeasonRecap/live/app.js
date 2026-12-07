@@ -16716,6 +16716,7 @@
     try { mcMarkMt(mh ? m.hMen : m.aMen); mcMarkMt(mh ? m.aMen : m.hMen); } catch (e) { }
     var onP = function (p) { return p && !p.red && p.gone !== true && !p._mtOff; };
     var mine = ((mh ? m.hMen : m.aMen) || []).filter(onP), opp = ((mh ? m.aMen : m.hMen) || []).filter(onP);
+    var sqM0 = {}; ((d && d.squad) || []).forEach(function (q) { if (q && q.name) sqM0[cleanName(q.name)] = q; });   // st-keep-v1
     var N = function (p) { return esc(lastName(p.name)); }, iga = function (p) { return esc(jos(lastName(p.name), '이', '가')); }, eun = function (p) { return esc(jos(lastName(p.name), '은', '는')); };
     var add = function (id, pr, cls, title, text, short, chips, k) { T.push({ id: id, pr: pr, cls: cls, title: title, text: text, short: short, chips: chips || [], k: k || 'tip' }); };
     // ov3-v1 상대 변화 (jacob 12-07): the opponent's shape, counted from where FM says each of their ten outfield men plays now. A new
@@ -16739,7 +16740,12 @@
       if (p.rating != null && ps !== 'GK' && !mcFresh(p, m) && ((min >= 50 && p.rating <= 6.0) || (min >= 30 && p.rating <= 5.7))) {
         var why = [], pp = pct(p.passesOk, p.passes);
         if (p.lost >= 10) why.push('공을 ' + p.lost + '번 잃었고'); if (pp != null && p.passes >= 10 && pp < 65) why.push('패스 성공률이 ' + pp + '%이고');
-        add('poor:' + nm, p.rating <= 5.7 ? 72 : 62, 'bad', '경기력 교체', eun(p) + ' 오늘 안 풀려요. ' + (why.length ? why.join(' ') + ' ' : '') + '평점이 ' + num(p.rating, 1) + '이에요. 교체를 추천해요.', N(p) + ' 평점 ' + num(p.rating, 1) + '. 교체.', ['평점 ' + num(p.rating, 1)].concat(p.lost >= 10 ? ['볼 뺏김 ' + p.lost] : []));
+        // st-keep-v1 (블랙번 루턴전 71' 0-0: 'Guðjohnsen 오늘 안 풀려 · 교체 추천' for our only striker, league top scorer, no ST on the bench;
+        // he scored the winner at 81'): a striker with no striker on the bench to replace him, or a man of 8+ league goals while we are
+        // level or behind, gets a watch line, not a 교체 추천
+        var stG = /^(ST|CF)$/.test(ps) || mcGrp(ps) === 'F', noFw = stG && !mcBenchHas(d, m, mh, 'F'), sg = +((sqM0[nm] || {}).goals) || 0, hotS = stG && sg >= 8 && diff <= 0;
+        if (noFw || hotS) add('poor:' + nm, 34, 'warn', '지켜보기', iga(p) + ' 평점 ' + num(p.rating, 1) + '로 부진해요. ' + (noFw ? '하지만 벤치에 대신 들어갈 공격수가 없어요. 그대로 두는 게 나아요.' : '하지만 시즌 ' + sg + '골 득점원이라 ' + (diff < 0 ? '지고 있을 땐' : '비기고 있을 땐') + ' 한 방이 있어요. 조금 더 지켜봐요.'), N(p) + ' 평점 ' + num(p.rating, 1) + '. ' + (noFw ? '대신할 공격수 없음.' : '시즌 ' + sg + '골 · 지켜보기.'), ['평점 ' + num(p.rating, 1)].concat(noFw ? ['벤치 공격수 없음'] : ['시즌 ' + sg + '골']));
+        else add('poor:' + nm, p.rating <= 5.7 ? 72 : 62, 'bad', '경기력 교체', eun(p) + ' 오늘 안 풀려요. ' + (why.length ? why.join(' ') + ' ' : '') + '평점이 ' + num(p.rating, 1) + '이에요. 교체를 추천해요.', N(p) + ' 평점 ' + num(p.rating, 1) + '. 교체.', ['평점 ' + num(p.rating, 1)].concat(p.lost >= 10 ? ['볼 뺏김 ' + p.lost] : []));
       }
       if (p.yellow && min < 88) {
         var f = +p.fouls || 0, def = /^(CB|CDM|LB|RB|LWB|RWB|SW)$/.test(ps);
@@ -18853,6 +18859,12 @@
   function mcGrps(ps) { var o = {}; String(ps || '').split(/[,/]/).forEach(function (x) { var g = mcGrp(x.trim()); if (g) o[g] = 1; }); return o; }
   // sub-one-in-v1 (블랙번 QPR전 88': 비서 'Afolayan 부상 → Ohashi' while 교체 체크 said 'Afolayan → Kargbo'): one bench pick for the
   // 교체 체크 rows and the 비서's injury / late-game lines: same side first, then ability (squad card), then condition; near lines next
+  // st-keep-v1: an unused bench man who lists this line (FM position group) at all
+  function mcBenchHas(d, m, mineHome, g) {
+    var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
+    var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
+    return ((mineHome ? m.hBench : m.aBench) || []).some(function (p) { if (!p || !p.name || played[cleanName(p.name)]) return false; var q = sq[cleanName(p.name)] || {}; return !!mcGrps([p.pos, q.bestPos, q.pos].join(','))[g]; });
+  }
   function mcAltIn(d, m, mineHome, op, used) {
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
     var played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; });
@@ -18909,7 +18921,7 @@
         if (alt) used[alt.n] = 1; }
       var hot = recs ? !!rc : r.rank <= 1, tag = hot ? '추천' : !recs && r.rank <= 2 ? '고려' : '지켜보기';
       // sub-crit-v1 (브라이튼 아스널전: '지켜보기'가 지금 바꾸라는 건지 좀 더 보자는 건지 모름): a watched man carries when to change him
-      var mn0 = mcMinute(m) || 0, crit = hot || held('sub-crit') ? '' : /컨디션/.test(r.why) ? '컨디션 65% 아래면 교체' : /퇴장 위험/.test(r.why) ? '다음 파울 전에 교체 권장' : /경고/.test(r.why) ? (mn0 >= 70 ? '70분 넘음 · 교체 쪽' : '70분 넘으면 교체 쪽') : /평점/.test(r.why) ? (mn0 >= 65 ? '6.5 미만이면 지금 교체' : '65분까지 6.5 미만이면 교체') : '';
+      var mn0 = mcMinute(m) || 0, crit = hot || held('sub-crit') ? '' : /컨디션/.test(r.why) ? '컨디션 65% 아래면 교체' : /퇴장 위험/.test(r.why) ? '다음 파울 전에 교체 권장' : /경고/.test(r.why) ? (mn0 >= 70 ? '70분 넘음 · 교체 쪽' : '70분 넘으면 교체 쪽') : /평점/.test(r.why) ? (r.g === 'F' && !mcBenchHas(d, m, mineHome, 'F') ? '대신할 공격수 없음 · 그대로 두는 쪽' : mn0 >= 65 ? '6.5 미만이면 지금 교체' : '65분까지 6.5 미만이면 교체') : '';   // st-keep-v1
       var btn = rc && !mcOver(m) ? '<button class="qs-go1 msl-go" data-qs-out="' + esc(cleanName(rc.out.name)) + '" data-qs-in="' + esc(alt.n) + '" title="교체 칸의 추천과 같아요 · 다음 볼 데드 때 들어가요">교체</button>' : '';
       return '<div class="msl ' + r.cls + '" data-pid="' + esc(r.n) + '"><b>' + esc(lastName(r.n)) + '</b><span class="why">' + esc(r.why) + (crit ? ' <em class="msl-crit">· ' + esc(crit) + '</em>' : '') + '</span><span class="tg ' + (hot ? 'on' : '') + '">' + tag + '</span>'
         + '<span class="alt">' + (alt ? '→ <b>' + esc(lastName(alt.n)) + '</b>' + (alt.c != null && !isNaN(alt.c) ? ' ' + Math.round(alt.c) + '%' : '') + (alt.near ? ' <i>비슷한 자리</i>' : '') + (alt.twice ? ' <i>위와 같은 후보</i>' : '') : recs ? '' : '<i>같은 자리 후보 없음</i>') + btn + '</span></div>';
