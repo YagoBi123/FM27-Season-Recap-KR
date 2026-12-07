@@ -118,6 +118,7 @@
   // once per table + fixture, with fewer runs (3 × 3000), so opening the screen never waits for it.
   function stakeKey(d, g) { return (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points; }).join('|') + '#' + g.date + g.opp; }
   function stakeBox(d) {
+    if (document.body.classList.contains('v6')) return '';   // dup-v1 (P2): 6 shows 걸린 것 in 매치센터 다음 경기 only
     var g = (d.next || []).filter(function (x) { return x && x.league !== false; })[0];
     if (!g || !(d.table || []).length) return '';
     var k = stakeKey(d, g), c = O.stake[k];
