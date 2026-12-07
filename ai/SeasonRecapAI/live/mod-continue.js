@@ -622,7 +622,12 @@
     var take = function (j) {
       if (!j || !j.items) return; try { if (Y.xferLearn) Y.xferLearn(j); } catch (e) { } // xfer-dl-v1
       var first = !WT.seen; if (first) WT.seen = {}; WT.seeding = false;
+      // wt-press-v1 (㊸: 'Johnson, 의욕에 대한 불안감을 일축' — a press story where he brushes it off — came up as '선수 우려'): a title that
+      // says the worry was dismissed or denied is 언론 news, nothing to answer
+      j.items.forEach(function (i) { if (i && !i.respond && /선수 (우려|불만|실망)/.test(i.why || '') && /일축|부인|반박|해명|dismiss|denies|deny|brush/i.test(i.title || '')) { i.why = '언론'; i.stop = false; } });
       j.items.forEach(function (i) { var k = i.id || i.title; if (!k || WT.seen[k]) return; WT.seen[k] = 1; if (!first && !i.read) WT.items.push(i); });
+      // wt-read-v1 (블랙번 8/7 ㊸: '확인할 메시지 49' while FM showed 0 unread): a message read in FM since leaves the 확인 count
+      try { var rd = {}; j.items.forEach(function (i) { if (i && i.read) rd[i.id || i.title] = 1; }); WT.items = WT.items.filter(function (i) { return !rd[i.id || i.title]; }); } catch (e) { }
       watchDraw();
     };
     // The first answer is the last read; ask again a moment later for the one FM just finished.

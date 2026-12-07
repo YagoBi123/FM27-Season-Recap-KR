@@ -124,7 +124,7 @@
     var oppInfo = null;
     if (op || rec) {
       var pl = op ? Math.max(1, +op.played || 0) : 1, weak = [], strong = [];
-      if (op) {
+      if (op && +op.played > 0) {   // opp-zero-v1 (블랙번 8/13 ㊿: 0경기 웨스트 브롬 = '수비가 단단해요 · 경기당 실점 0.0' and '골이 잘 안 나와요 · 0.0'): no games, no per-game read
         var gfp = (+op.gf || 0) / pl, gap2 = (+op.ga || 0) / pl;
         if (gap2 >= 1.5) weak.push('수비가 흔들려요 · 경기당 실점 ' + gap2.toFixed(1));
         if (gfp <= 1) weak.push('골이 잘 안 나와요 · 경기당 득점 ' + gfp.toFixed(1));
@@ -165,6 +165,7 @@
             var ga3 = H3.reduce(function (t, m) { return t + (+m.ga || 0); }, 0); if (H3.length >= 2 && ga3 / H3.length >= 1.4) strong.push('우리 상대로 경기당 ' + (ga3 / H3.length).toFixed(1) + '골 (' + H3.length + '경기)'); }
           if (!strong.length && op && +op.played > 0 && +op.played < 4) strong.push('시즌 초반 ' + op.played + '경기 · 경기당 ' + gfp.toFixed(1) + '골 (아직 표본이 적어요)');
           if (!strong.length && !op) strong.push('다른 리그 팀이라 순위표 기록이 없어요 · 주의할 선수를 보세요');
+          if (!strong.length && op && !(+op.played > 0)) strong.push('아직 리그 경기가 없어요 · 주의할 선수를 보세요');   // opp-zero-v1
         } catch (eM) { }
       }
       oppInfo = { row: op, strong: strong.slice(0, 3), weak: weak.slice(0, 3), men: oppMen, rec: rec };

@@ -94,17 +94,21 @@
     if (e.k === 'yellow' || e.k === 'red') return '<i class="yc' + (e.k === 'red' ? ' rc' : '') + '"></i>' + mn + ' <b>' + esc(e.p || '') + '</b> <small>' + esc(team || '') + ' · ' + (e.k === 'red' ? '퇴장' : e.y2 ? '경고 두 장째' : '경고') + '</small>';
     return '<b>교체</b> <span class="in">▲</span> ' + esc(e.p) + (e.p2 ? ' <span class="out">▼</span> ' + esc(e.p2) : '') + ' <small>' + esc(team || '') + '</small>';
   }
+  function fin0(m) { return !!m && (!!m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || ''))); }
   function html(m, opts) {
     opts = opts || {};
     var min = clock(m), ht = half(m), goals = goalsOf(m), T = track(m, min);
     var ch = cards(m, 'h'), ca = cards(m, 'a'), mine = m.mineHome ? 'h' : 'a', wp = opts.winP;
     var base = ht ? '' : min == null ? '' : min > 90 && !/first|1st/i.test(String(m.period || '')) ? 90 : min > 45 && /first|1st/i.test(String(m.period || '')) ? 45 : min > 120 ? 120 : 0;
-    var tag = m.done ? 'FT' : ht ? 'HT' : base ? base + "'" : (min != null ? min + "'" : ''), xt = base && !m.done ? '<em class="xt">+' + (min - base) + '</em>' : '';
+    // pso-ft-v1 (블랙번 8/7 요크 ㉟ ㊱: FM said FullTime but not done → '● 90' +1' after the shootout): FM's FullTime ends it too, and a shootout says its result
+    var fin = fin0(m), pk = null; if (fin) try { pk = Y.psoOf ? Y.psoOf(null, m) : null; } catch (e) { pk = null; }
+    var tag = fin ? 'FT' : ht ? 'HT' : base ? base + "'" : (min != null ? min + "'" : ''), xt = fin ? (pk ? '<em class="xt pk">' + (pk.u != null ? pk.u + '-' + pk.t + ' ' : '') + 'PK' + (pk.w ? (pk.w === 'W' ? '승' : '패') : '') + '</em>' : '') : base ? '<em class="xt">+' + (min - base) + '</em>' : '';
+    if (fin && wp) wp = pk && pk.w ? { w: (pk.w === 'W') === (mine === 'h') ? 100 : 0, l: (pk.w === 'W') === (mine === 'a') ? 100 : 0, d: 0 } : wp;
     var card = function (c) { return (c.y ? '<i class="yc"></i>' + (c.y > 1 ? c.y : '') : '') + (c.r ? '<i class="yc rc"></i>' + (c.r > 1 ? c.r : '') : ''); };
     var hc = teamCol(m.homeLogo, again), ac = teamCol(m.awayLogo, again);
     var w = wp && wp.w != null ? Math.round(mine === 'h' ? wp.w : wp.l) : null, dr = wp && wp.d != null ? Math.round(wp.d) : 0;
-    var bar = '<div class="sbs-bar sbd' + (m.done ? ' done' : ht ? ' ht' : '') + (S.strip && (S.strip.k === 'goal' || S.strip.k === 'og') ? ' g-' + S.strip.side : '') + '" role="button" tabindex="0" title="눌러서 15분 점수판 펼치기" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' +
-      '<span class="sbs-clk">' + (m.live && !m.done && !ht ? '<i></i>' : '') + tag + xt + '</span>' +
+    var bar = '<div class="sbs-bar sbd' + (fin ? ' done' : ht ? ' ht' : '') + (S.strip && (S.strip.k === 'goal' || S.strip.k === 'og') ? ' g-' + S.strip.side : '') + '" role="button" tabindex="0" title="눌러서 15분 점수판 펼치기" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' +
+      '<span class="sbs-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + xt + '</span>' +
       '<span class="sbs-tm h' + (mine === 'h' ? ' me' : '') + '"><i class="cb"></i>' + crest(m.homeLogo, m.home) + '<span class="nm">' + esc(short(m.home)) + '</span><em>' + card(ch) + '</em></span>' +
       '<span class="sbs-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></span>' +
       '<span class="sbs-tm a' + (mine === 'a' ? ' me' : '') + '"><em>' + card(ca) + '</em><span class="nm">' + esc(short(m.away)) + '</span>' + crest(m.awayLogo, m.away) + '<i class="cb"></i></span>' +
@@ -136,7 +140,7 @@
       if (e.k === 'goal' || e.k === 'og') { host.classList.remove('sbs-pulse'); void host.offsetWidth; host.classList.add('sbs-pulse'); }   // one 0.6 s flash, then still
     }
     if (!S.strip || (S.strip.k !== 'goal' && S.strip.k !== 'og')) S.lastW = wNow;
-    var sig = [m.hs, m.as, clock(m), half(m), m.done, S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo]].join('|');
+    var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo]].join('|');
     if (sig === S.sig) return; S.sig = sig;
     host.innerHTML = html(m, opts);
     var b = host.querySelector('.sbs-bar'); if (b) b.onclick = function () { S.open = !S.open; S.sig = ''; render(host, m, opts); };
