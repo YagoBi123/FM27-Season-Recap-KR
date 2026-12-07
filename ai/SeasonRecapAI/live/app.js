@@ -358,10 +358,16 @@
       if (was && !state.noClub && state.data) { try { saveJson(careerKey(state.data, 'noclub'), ''); } catch (e) { } } }).catch(function () { });
   }
   function ncBar() {
-    var b = document.getElementById('yg-noclub'), j = state.noClub; if (!j || NC.hid) { if (b) b.remove(); return; }
+    var b = document.getElementById('yg-noclub'), j = state.noClub;
+    if (!!j !== !!NC.rd) { NC.rd = !!j; try { if (state.data) render(false); } catch (e) { } }   // nc-home-v1: header and home follow the switch, once
+    if (!j || NC.hid) { if (b) b.remove(); return; }
     var last = state.data && state.data.club ? cleanName(state.data.club) : '';
-    var h = '<b>🧳 지금 맡은 클럽이 없어요</b><span>FM이 클럽 시즌을 주지 않아요 (경질 뒤 무직 · 대표팀만 · 세이브 불러오는 중)' + (last ? ' · 아래는 마지막 클럽 ' + esc(last) + '의 기록이에요' : '') + ' · 새 클럽을 맡으면 그 클럽으로 바뀌고 Y코인·업적·카드·지난 기록은 그대로 이어져요</span><button type="button" class="x" aria-label="닫기">✕</button>';
-    if (!b) { b = document.createElement('div'); b.id = 'yg-noclub'; b.setAttribute('role', 'status'); b.addEventListener('click', function (e) { if (e.target.closest('.x')) { NC.hid = 1; b.remove(); } }); document.body.appendChild(b); }
+    // nc-top-v1 (블랙번 경질 2/15 PC: the bar sat narrow at the bottom left, its 3 lines cut, the '경기 뒤 소식' chip over it): one line at the
+    // top of the page, in the flow of the screens, short words
+    var h = '<b>🧳 지금 맡은 클럽이 없어요</b><span>' + (last ? '마지막 클럽 ' + esc(last) + '의 기록을 보여 줘요 · ' : '') + '새 클럽을 맡으면 Y코인·업적·카드·기록이 그대로 이어져요</span><button type="button" class="x" aria-label="닫기">✕</button>';
+    var host = document.getElementById('main');
+    if (!b) { b = document.createElement('div'); b.id = 'yg-noclub'; b.setAttribute('role', 'status'); b.addEventListener('click', function (e) { if (e.target.closest('.x')) { NC.hid = 1; b.remove(); } }); }
+    if (host && b.parentNode !== host) host.insertBefore(b, host.firstChild); else if (!host && !b.parentNode) document.body.appendChild(b);
     if (b.__h !== h) { b.innerHTML = h; b.__h = h; }
   }
   setInterval(function () { try { ncTick(); } catch (e) { } }, 5000);
@@ -996,8 +1002,8 @@
     var d = state.data;
     try { thermoRec(d); } catch (e) { }   // thermo-v1
     setAccent(d.color);
-    $('club').textContent = d.club || 'Yagobi';
-    $('sub').textContent = [d.season, d.division, leagueNation(d)].filter(Boolean).join(' · ');
+    $('club').textContent = state.noClub ? '무직' : d.club || 'Yagobi';   // nc-home-v1 (블랙번 경질: the header still read '블랙번 · 2027/28 EFL 챔피언십')
+    $('sub').textContent = state.noClub ? (d.club ? '마지막 클럽 ' + cleanName(d.club) + ' · ' : '') + (d.season || '') : [d.season, d.division, leagueNation(d)].filter(Boolean).join(' · ');
     $('gameDate').hidden = !d.gameDate; $('gameDate').textContent = ymd(topDate(d));
     try { levelPill(d); } catch (e) { }
     if (!state.upd) $('modVersion').textContent = d.mod ? '시즌 결산 모드 v' + d.mod : '';
@@ -1100,7 +1106,7 @@
     var gapSub = s.position === 1 ? (second ? esc(second.team) + '보다 앞서요' : s.leader ? esc(s.leader) + '보다 앞서요' : '') : s.leader ? esc(s.leader) : '';
     var form = (s.form || '').slice(-5).split('').map(function (c) { return '<b class="' + c + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>'; }).join('');
     var run = s.winRun >= 2 ? s.winRun + '연승 중' : s.unbeatenRun >= 3 ? s.unbeatenRun + '경기 무패' : '';
-    var mk = d.market || {}, hasMoney = mk.transferBudget != null || mk.wageBudget != null || mk.wages != null;
+    var mk = d.market || {}, hasMoney = !state.noClub && (mk.transferBudget != null || mk.wageBudget != null || mk.wages != null);   // nc-home-v1: no club = no budget to spend
     var moneyKpi = hasMoney ? '<div class="kpi kpi-money" data-go="market" title="눌러서 이적시장 보기"><span>이적 · 주급 예산</span><strong class="num">' + esc(mk.transferBudget != null ? mk.transferBudget : '–') + '</strong><em>주급 ' + (mk.wageLeft ? (mk.wageLeftRaw < 0 ? '<b class="dn">초과 ' + esc(mk.wageLeft.replace(/^-/, '')) + '</b>' : '여유 ' + esc(mk.wageLeft)) : esc(mk.wages || '–') + (mk.wageBudget ? ' / ' + esc(mk.wageBudget) : '')) + '</em></div>' : '';
     // A match today: the match card goes across the top, so the small preview tile gives way to the league tiles.
     var nx0 = (d.next || [])[0], matchToday = !!(nx0 && nx0.date && d.gameDate && daysBetween(d.gameDate, nx0.date) === 0 && !d.liveMatch);
@@ -1179,7 +1185,7 @@
     if (wideNow && topLead && topB) { colA = topLead; colB = (kpRow ? kL : '') + topB; }
     var briefHtml = colA ? '' : topLead || topB ? '<div class="now-top">' + topLead + topB + '</div>' : '';
     var xiNext = ''; if (colA && colA === mdayHtml && infoLow && infoLow === nextCard) { colB = (kpRow ? kL : '') + mdayHtml + topB; xiNext = nextCard; infoLow = ''; colA = ''; }
-    var thHtml = ''; if (v6On() && !gameLive(d)) { try { thHtml = modPiece('thermo', 'card', [d]); } catch (e) { thHtml = ''; } }   // thermo-v1 🌡️ 내 자리 온도계
+    var thHtml = ''; if (v6On() && !gameLive(d) && !state.noClub) { try { thHtml = modPiece('thermo', 'card', [d]); } catch (e) { thHtml = ''; } }   // thermo-v1 🌡️ 내 자리 온도계
     html = tdHtml + thHtml + (gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); })) + safeCard(function () { return deadlineCard(d); }) + html + (matchToday ? mdayHtml : '') + safeCard(function () { return bigMatchCard(d); });
 
     // pol-home-v2 (Fable U2 '3440 너비에서는 가운데 절반만 써요'): very wide windows under 6 get a 4th column for the cup cards
@@ -1223,6 +1229,7 @@
   // ══ 현황 tiles: the coach's word for today, the squad's shape, and the top scorer and provider ══
   function moraleKind(m) { m = String(m || ''); return !m ? '' : /abysmal|very poor|poor|very low|low|매우 나쁨|나쁨|낮음|최악|불만/i.test(m) ? 'low' : /superb|very good|good|최상|훌륭|좋음/i.test(m) ? 'good' : 'mid'; }
   function coachDayTips(d) {
+    if (state.noClub) return [];   // nc-home-v1: no squad talks without a club
     var T = [], add = function (pr, text, short, pid) { T.push({ pr: pr, text: text, short: short || text, pid: pid || '' }); };
     var today = d.gameDate, nx = (d.next || []).filter(function (g) { return g && g.date && g.opp; }), ln = function (n) { return esc(lastName(cleanName(n || ''))); };
     var who = function (n, a, b) { var l = lastName(cleanName(n || '')); return esc(l) + jos(l, a, b).slice(l.length); };
@@ -1272,7 +1279,7 @@
   function coachStripHtml(d) {
     var on = coachOn('app'), T = coachDayTips(d), seed = Math.floor((Date.parse(d.gameDate || '') || 0) / 864e5), L = [];
     T.slice(0, 6).forEach(function (t, i) { L.push({ h: on ? coachWrap(t, seed + i) : t.text, pid: t.pid }); });
-    if (!L.length) L.push({ h: on ? coachDayLine(d) : '오늘은 특별히 챙길 일이 없어요.', pid: '' });
+    if (!L.length) L.push({ h: state.noClub ? '지금은 맡은 클럽이 없어요. 새 일자리를 기다리는 동안 지난 기록을 둘러봐요.' : on ? coachDayLine(d) : '오늘은 특별히 챙길 일이 없어요.', pid: '' });
     state.coLines = L;
     return '<div class="co-strip' + (L.length > 1 ? ' multi' : '') + '" data-costrip="1">' + (on ? '<span class="cs-av" title="비서 설정">' + coachAv('sm') + '</span>' : '<span class="cs-ic">📋</span>')
       + '<div class="cs-lines" title="눌러서 전부 보기">' + L.map(function (x, i) { return '<p class="cs-line' + (i === 0 ? ' on' : '') + '"' + (x.pid ? ' data-cspid="' + esc(x.pid) + '"' : '') + '>' + x.h + '</p>'; }).join('') + '</div>'
@@ -9161,7 +9168,7 @@
   // thermo-v1 (🌡️ 내 자리 온도계): one row per game day with the board's and supporters' words as FM gives them, FM table place and fans' mood.
   //   ~140 rows (about 4 months). Only when the words, the place or the week change, so a day jump of one day writes nothing new.
   function thermoRec(d) {
-    var B = d && d.board, Su = d && d.supporters, g = d && String(d.gameDate || '').slice(0, 10); if (!g || !d.club || (!(B && B.overall) && !(Su && Su.overall)) || d.archive) return;
+    var B = d && d.board, Su = d && d.supporters, g = d && String(d.gameDate || '').slice(0, 10); if (!g || !d.club || state.noClub || (!(B && B.overall) && !(Su && Su.overall)) || d.archive) return;
     if (state.thRec === g + '|' + (d.career || d.club)) return; state.thRec = g + '|' + (d.career || d.club);
     var k = careerKey(d, 'thermo'), L = loadJson(k, null); if (!Array.isArray(L)) L = [];
     var me = ((d.table && d.table.length ? d.table : []) || []).filter(function (r) { return r && r.mine; })[0];
@@ -12074,6 +12081,7 @@
       + '<p class="pc-fx">팬 민심 <b class="' + ((e.mood || 0) >= 0 ? 'up' : 'down') + '">' + ((e.mood || 0) >= 0 ? '+' : '') + (e.mood || 0) + '</b>' + (e.verdict ? ' · ' + esc(e.verdict) + ' (' + e.vres + ', ' + (e.vmood >= 0 ? '+' : '') + e.vmood + ')' : e.kind === 'pre' && /bold|provoke/.test(e.tone) ? ' · 경기 결과에 따라 평가가 달라져요' : '') + '</p>';
   }
   function pressNowCard(d) {
+    if (state.noClub) return '';   // nc-home-v1
     var e = pressAll(d).list.filter(function (x) { return x.club === d.club && ((!x.done && !x.closed) || (state.pcJust && state.pcJust[x.id])); }).slice(-1)[0]; if (!e) return '';
     return '<div class="card pc-card"><h3>🎙️ 기자회견이 열렸어요<small>답에 따라 팬 민심과 다음 날 기사가 달라져요</small></h3><div class="pc-block" data-prid="' + esc(e.id) + '">' + pressBlock(e) + '</div><div class="pc-foot"><button type="button" class="srv-more" data-go="club">클럽하우스 →</button></div></div>';
   }
@@ -12831,6 +12839,7 @@
       if (up.length) soonHtml = up.map(function (x) { return '<span class="tn-c" data-go="' + x[3] + '"><b>' + (x[0] === 0 ? '오늘' : 'D-' + x[0]) + '</b>' + x[1] + ' ' + esc(x[2]) + '</span>'; }).join('');
     } catch (e) { soonHtml = ''; }
     // The to-do chips and the dated ones sit at the top of the manager checklist (no second list on the page).
+    if (state.noClub) { bits = []; soonHtml = ''; }   // nc-home-v1: 투표 · 기자회견 · 이적시장 D-day belong to the club
     state.tdTodo = bits.length || soonHtml ? '<div class="nb-todo">' + bits.join('') + soonHtml + '</div>' : '';
     // v5.18.0 (jacob: "홈/원정 … 가로 조정해서 그옆에 득점도움 top3"): our scorers · assists TOP 3 beside home · away.
     var t3Html = ''; try { t3Html = top3Card(d); } catch (e) { t3Html = ''; }
@@ -13990,6 +13999,7 @@
   // ── Today's briefing on the first page: three short lines ──
   function daysBetween(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 86400000); }
   function briefCard(d, aiHtml, split) {
+    if (state.noClub) { var nc = '<div class="card brief nb-info"><h3>감독 체크리스트</h3><p class="empty">🧳 지금 맡은 클럽이 없어서 챙길 일이 없어요. 새 클럽을 맡으면 부상 · 약속 · 라커룸 · 계약이 다시 여기 떠요.</p></div>'; return split ? { main: nc, next: '' } : nc; }   // nc-home-v1
     var s = d.status || {}, rows = [], today = topDate(d), next = (d.next || [])[0];
     // 1) Today in one line
     var bits = [];
