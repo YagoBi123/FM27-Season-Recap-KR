@@ -10,7 +10,7 @@ PASS  live files copied
 PASS  other mod untouched
 PASS  game folder remembered
 PASS  Apps & Features entry
-      DisplayName            DisplayVersion UninstallString | -----------            -------------- --------------- | Yagobi · 야고비 (FM27) 5.25.5         "C:\Users\runneradmin\AppData\Local\Programs\Yagobi\Yagobi-Setup.exe" --uninstall
+      DisplayName            DisplayVersion UninstallString | -----------            -------------- --------------- | Yagobi · 야고비 (FM27) 5.25.7         "C:\Users\runneradmin\AppData\Local\Programs\Yagobi\Yagobi-Setup.exe" --uninstall
 PASS  start menu: Yagobi.lnk
 PASS  start menu: 야고비 설치·관리.lnk
 PASS  history written
@@ -26,6 +26,30 @@ PASS  basic plugin back
 PASS  AI plugin switched off
 PASS  AI helper shortcut removed
 PASS  history has 4 installs
+PASS  auto: FM27 running → exit 2
+PASS  auto: FM27 running → mod untouched
+PASS  auto fail: exit 4 (rolled back)
+PASS  auto fail: old mod DLL back
+PASS  auto fail: old files kept
+PASS  auto fail: last.txt rolledback, fails=1
+PASS  auto fail: history says 되돌림
+PASS  auto fail: history = before + one 되돌림 line (no line for the failed version)
+PASS  auto fail: copy cleaned up
+PASS  auto: exit 0
+PASS  auto: new mod DLL in place
+PASS  auto: Yagobi.exe in place
+PASS  auto: last.txt ok, fails=0
+PASS  auto: BepInEx untouched
+PASS  auto: other mod untouched
+PASS  auto: mod settings kept
+PASS  auto: history says 자동 업데이트
+PASS  auto: setup copy kept for 되돌리기
+PASS  go back: exit 0
+PASS  go back: kept version reinstalled
+PASS  go back: history says 되돌리기
+PASS  go back: BepInEx + other mod untouched
+PASS  go back: mod settings kept
+PASS  Yagobi.exe: update found + setup downloaded + SHA-256 ok
 PASS  keep: uninstall exit code 0
 PASS  keep: program says 0 leftovers
 PASS  keep: independent scan finds 0 leftovers (0)
@@ -42,6 +66,7 @@ PASS  keep: program folder removed
 PASS  keep: Apps & Features entry removed
 PASS  keep: start menu removed
 PASS  keep: desktop shortcut removed
+PASS  keep: 다운로드 Yagobi_ file kept
 PASS  keep: BepInEx kept
 PASS  keep: winhttp.dll kept
 PASS  keep: other mod kept
@@ -49,6 +74,7 @@ PASS  keep: other mod config kept
 PASS  keep: FM save kept
 PASS  keep: logo pack kept
 PASS  keep: FM27 kept
+PASS  keep: BepInEx log window off (another mod keeps BepInEx)
 PASS  reinstall exit code 0
 PASS  reinstall: Y코인 still there
 PASS  reinstall: plugin back
@@ -63,6 +89,7 @@ PASS  all: other mod config kept
 PASS  all: FM save kept
 PASS  all: logo pack kept
 PASS  all: FM27 kept
+PASS  all: BepInEx log window off (another mod keeps BepInEx)
 PASS  zip-keep: reinstall exit code 0
 PASS  zip-keep: uninstall.ps1 exit code 0
 PASS  zip-keep: independent scan finds 0 leftovers (0)
@@ -74,6 +101,7 @@ PASS  zip-keep: other mod config kept
 PASS  zip-keep: FM save kept
 PASS  zip-keep: logo pack kept
 PASS  zip-keep: FM27 kept
+PASS  zip-keep: BepInEx log window off (another mod keeps BepInEx)
 PASS  zip-all: reinstall exit code 0
 PASS  zip-all: uninstall.ps1 exit code 0
 PASS  zip-all: independent scan finds 0 leftovers (0)
@@ -85,6 +113,7 @@ PASS  zip-all: other mod config kept
 PASS  zip-all: FM save kept
 PASS  zip-all: logo pack kept
 PASS  zip-all: FM27 kept
+PASS  zip-all: BepInEx log window off (another mod keeps BepInEx)
 PASS  button: Yagobi.exe carries uninstall.ps1
 PASS  button: -Keep asked only y and exit code 0
 PASS  button: independent scan finds 0 leftovers (0)
@@ -96,3 +125,30 @@ PASS  button: other mod config kept
 PASS  button: FM save kept
 PASS  button: logo pack kept
 PASS  button: FM27 kept
+PASS  button: BepInEx log window off (another mod keeps BepInEx)
+PASS  nomod: install exit code 0
+PASS  nomod: dotnet runtime came with BepInEx
+PASS  nomod-all: uninstall exit code 0
+PASS  nomod-all: program says 0 leftovers
+PASS  nomod-all: BepInEx folder removed
+PASS  nomod-all: winhttp.dll removed
+PASS  nomod-all: doorstop_config.ini removed
+PASS  nomod-all: .doorstop_version removed
+PASS  nomod-all: dotnet removed
+PASS  nomod-all: BepInEx/core removed
+PASS  nomod-all: BepInEx/plugins removed
+PASS  nomod-all: BepInEx/interop removed
+PASS  nomod-all: FM27 files kept
+PASS  nomod-all: FM save + logo pack kept
+PASS  nomod-zip: reinstall exit code 0 (BepInEx put back)
+PASS  nomod-zip-keep: uninstall.ps1 exit code 0
+PASS  nomod-zip-keep: only the mod record book left in BepInEx
+PASS  nomod-zip-keep: winhttp.dll removed
+PASS  nomod-zip-keep: doorstop_config.ini removed
+PASS  nomod-zip-keep: .doorstop_version removed
+PASS  nomod-zip-keep: dotnet removed
+PASS  nomod-zip-keep: BepInEx/core removed
+PASS  nomod-zip-keep: BepInEx/plugins removed
+PASS  nomod-zip-keep: BepInEx/interop removed
+PASS  nomod-zip-keep: FM27 files kept
+PASS  nomod-zip-keep: FM save + logo pack kept
