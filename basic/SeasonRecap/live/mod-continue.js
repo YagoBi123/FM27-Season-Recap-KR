@@ -271,13 +271,33 @@
     var ob = document.querySelector('.ycb'); if (ob) ob.remove(); var ow = document.querySelector('.ycw'); if (ow) ow.remove(); WT.shown = false;
     P.seq = -3; P.lastDate = null; P.moveAt = 0; DK.si = 0; DK.canGo = false;
     if (mode !== 'press') { if (dock() === 'off') setDock('desk'); var nx0 = next(d); desk({ mode: mode, state: 'running', seq: -2, start: d.gameDate, date: d.gameDate, target: nx0 && mode !== 'step' ? (mode === 'eve' ? ymdAdd(nx0.date, -1) : nx0.date) : null, items: [] }, false); }
-    post(mode).then(function (j) {
+    // run-layer-v1 (win-v2): FM gets the keyboard BEFORE it starts working and keeps it for the whole run; 야고비 stays
+    // on screen as a layer above it (no activation passes back and forth while FM processes: that was where the window
+    // stalled on 12-06). The window answers within a moment; without an answer (no window program, an older one) the
+    // run goes on as before.
+    (mode === 'press' ? Promise.resolve(null) : runLayer()).then(function () { return post(mode); }).then(function (j) {
       if (!j || !j.ok) throw 0;
       poll();
     }).catch(function () {
       S.run = false; drawCtl(); deskIdle();
       if (Date.now() - S.warned > 8000) { S.warned = Date.now(); try { Y.toast('▶', '진행', 'FM과 아직 연결되지 않았어요. FM을 켠 뒤 다시 눌러 주세요'); } catch (er) { } }
     });
+  }
+  var RL = { at: 0, keepAt: 0 };
+  function runLayer() {
+    RL.at = Date.now();
+    try { if (Y.win && Y.win.v2()) return Y.win.ask('layer:run', 1200).then(function (o) { if (o && !o.ok) host('log:[진행] FM이 키보드를 못 받은 채 진행 (앞 창 ' + (o.fg || '?') + ')'); return o; }); } catch (e) { }
+    return Promise.resolve(null);
+  }
+  // The layer lives while a run goes on and for 10 minutes after the last step (so day after day by Space never passes
+  // the keyboard around); after that 야고비 is an ordinary window again, in place, until the next ▶.
+  function runKeep() {
+    var now = Date.now();
+    if (!(Y.win && Y.win.v2()) || now - RL.keepAt < 2000) return;
+    var st = Y.win.state(); if (st.m !== 'layer' || st.why !== 'run') return;
+    if (S.run) RL.at = now;
+    if (now - RL.at > 600000 || liveNow(S.d) || !document.querySelector('.ycd, .ycbar, .ycpill')) { if (!S.run) { RL.keepAt = now; Y.win.send('free'); } return; }
+    RL.keepAt = now; Y.win.send('keep');
   }
   function post(mode) {
     return fetch('/api/continue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, pc: cfg().pc, quiet: false }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
@@ -288,8 +308,9 @@
       if (!st) throw 0;
       var mine = (st.seq || 0) > S.seqBefore;
       if (mine) { S.last = st; }
-      if (mine && st.state !== 'running') { S.run = false; drawCtl(); done(st); return; }
+      if (mine && st.state !== 'running') { S.run = false; RL.at = Date.now(); drawCtl(); done(st); return; }
       if (mine && st.mode !== 'press') { drawCtl(); desk(st, false); }
+      try { runKeep(); } catch (e) { }
       S.poll = setTimeout(poll, 700);
     }).catch(function () { S.poll = setTimeout(poll, 1200); });
   }
@@ -780,17 +801,31 @@
     window.addEventListener('resize', function () { place(p); });
   }
   // ── Space = one step (FM's own key), outside a live match; on a stop card it means "확인, 계속" ──
+  function spaceOk() {
+    var d = S.d; if (!d || !d.club || liveNow(d) || wonly()) return false; // in a match Space is FM's play/pause (mod-subs)
+    return !document.querySelector('.cc-ov, .modal, .ov-modal, dialog[open], .ns-ov');
+  }
+  function spaceGo() {
+    if (S.run) { post('stop'); return; }
+    if (DK.fin && DK.canGo && DK.goMode) { var m = DK.goMode; DK.fin = false; DK.force = false; go(m, false); return; }
+    DK.fin = false; DK.force = false; go('step');
+  }
   document.addEventListener('keydown', function (e) {
     if (e.code !== 'Space' && e.key !== ' ') return;
     var t = e.target, tag = t && t.tagName;
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || (t && t.isContentEditable)) return;
-    var d = S.d; if (!d || !d.club || liveNow(d) || wonly()) return; // in a match Space is FM's play/pause (mod-subs)
-    if (document.querySelector('.cc-ov, .modal, .ov-modal, dialog[open], .ns-ov')) return;
+    if (!spaceOk()) return;
     e.preventDefault();
-    if (S.run) { post('stop'); return; }
-    if (DK.fin && DK.canGo && DK.goMode) { var m = DK.goMode; DK.fin = false; DK.force = false; go(m, false); return; }
-    DK.fin = false; DK.force = false; go('step');
+    spaceGo();
   });
+  // run-layer-v1: while 야고비 is a layer over FM the keyboard is FM's, so the window hands Space over itself (only while
+  // the mouse is over 야고비). Same checks and the same step as the key above.
+  window.yWinKey = function (k) {
+    if (k !== 'space') return;
+    var a = document.activeElement, tag = a && a.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable) || !spaceOk()) return;
+    spaceGo();
+  };
 
   // ── options: 기자회견 맡기기 (off by default) · 출전 시간 확인 — in the ⏩ menu and in ⚙️ 설정 ──
   // v5.19.0: 기자회견 맡기기 is not built yet (waits for a recording of FM's own event), so it is hidden and always off.
@@ -1072,7 +1107,7 @@
     press: function () { go('press'); }, // ht-go-v1: the 경기 중 재개 button at half-time
     tick: function (d) {
       S.d = d; css(); fmTimers(false); feedLoad(d);
-      if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } try { fwTick(); } catch (e) { } try { lowTick(); } catch (e) { } }, 1000); }
+      if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } try { fwTick(); } catch (e) { } try { lowTick(); } catch (e) { } try { runKeep(); } catch (e) { } }, 1000); }
       stale(d);
       drawCtl();
       if (!wonly() && !S.run) { desk(null, DK.fin); if (document.querySelector('.ycd, .ycbar, .ycpill')) inboxSync(false); }
