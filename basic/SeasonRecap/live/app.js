@@ -110,8 +110,20 @@
     stacks.forEach(function (st) { var r = st.getBoundingClientRect(), k = Math.round(r.left / 8); if (!colsBy[k]) { colsBy[k] = { left: r.left, top: r.top, bottom: r.bottom, stacks: [] }; keys.push(k); } colsBy[k].stacks.push(st); colsBy[k].bottom = Math.max(colsBy[k].bottom, r.bottom); });
     return keys.sort(function (x, y) { return colsBy[x].left - colsBy[y].left; }).map(function (k) { return colsBy[k]; });
   }
+  // z3-v1 (6 점검 Z3: emoji headers everywhere): under 6 a heading, tab or chip label starts with its words, not an emoji.
+  //   Runs where every screen already passes after drawing (balanceCols); only the first text of each heading is touched.
+  var V6EMO = /^(?:[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{25A0}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}\u{3297}\u{3299}\u{FE0F}\u{200D}\u{20E3}]|\s)+/u;
+  function v6Unemoji(v) {
+    if (!v || !v6On() || !v.querySelectorAll) return;
+    [].forEach.call(v.querySelectorAll('h2, h3, h4, .sec-title, summary, .seg > button, .ytabs > button, .cd-tabs > button'), function (h) {
+      var n = h.firstChild; while (n && n.nodeType === 1 && !/^(IMG|svg|I|INPUT|SELECT)$/i.test(n.nodeName)) n = n.firstChild;
+      if (!n || n.nodeType !== 3) return; var t = n.nodeValue, m = t.match(V6EMO);
+      if (m && m[0].length && /[^\s]/.test(m[0]) && (m[0].length < t.length || n.nextSibling)) n.nodeValue = t.slice(m[0].length);
+    });
+  }
   function balanceCols(v) {
     if (!v || !v.offsetParent) return;
+    try { v6Unemoji(v); } catch (e) { }
     try { [].forEach.call(v.querySelectorAll('.bf-rows'), function (box) { var btn = box.parentNode.querySelector('.bf-moreb'); if (!btn) return; var open = box.classList.contains('open'), over = open || box.scrollHeight > box.clientHeight + 4 || !!box.querySelector('.bf-more.c1'); btn.hidden = !over; box.classList.toggle('clip', over && !open); }); } catch (e) { }
     var W = Math.round(window.innerWidth / 40), memo = state.balMemo || (state.balMemo = {});
     [].forEach.call(v.querySelectorAll('.cols'), function (cols, ci) {

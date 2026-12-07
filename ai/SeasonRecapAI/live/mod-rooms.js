@@ -235,14 +235,14 @@
     var tabs = r.tabs.filter(function (t) { return gShow(t, key); });
     if (r.k === 'rec' && seasonOver()) tabs.sort(function (a, b) { return (b[0] === '@report') - (a[0] === '@report'); });   // season over: 시즌 결산 first
     var html = tabs.map(function (t) {
-      if (t[0] === '@report') return '<button type="button" data-v6tab="@report" class="v6rep' + (key === '@report' ? ' on' : '') + '">📒 ' + esc(t[1]) + (seasonOver() && key !== '@report' ? '<i class="v6new">NEW</i>' : '') + '</button>';
+      if (t[0] === '@report') return '<button type="button" data-v6tab="@report" class="v6rep' + (key === '@report' ? ' on' : '') + '">' + esc(t[1]) + (seasonOver() && key !== '@report' ? '<i class="v6new">NEW</i>' : '') + '</button>';
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
     html += HOW[r.k] ? '<button type="button" class="v6q' + (HOWF[r.k] && !(HOWF[r.k] === 'auto' && HOWSEEN[r.k]) ? '' : ' on') + '" data-v6how="' + r.k + '" title="이 방에서 할 수 있는 것">?</button>' : '';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     // 묶음 탭의 칩 줄 (한 줄, 탭 줄 바로 아래)
-    var sb = $('v6sub'), sh = g && g[3] ? g[3].filter(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(label(m)) + '</button>'; }).join('') : '';
+    var sb = $('v6sub'), sh = g && g[3] ? g[3].filter(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('') : '';   // z3-v1: chips without emoji
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
     if (sb._h !== sh) { sb.innerHTML = sh; sb._h = sh; } sb.style.display = sh ? '' : 'none';
     var welc = false; try { welc = r.k === 'today' && localStorage.getItem('yagobi.welcome') === 'show'; } catch (e) { }   // welcome-v1: the welcome band speaks first on 홈
