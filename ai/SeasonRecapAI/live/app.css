@@ -10862,3 +10862,6 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 .ov-fan .fc-tier ~ .fc-tier { display: none !important; }
 .ov-fan .fc-m .fc-t { color: #fff; }
 .ov-fan .fc-m.muted .fc-t { color: #c9d1dd; }
+
+/* ov-rest-v1: a window over FM that shows nothing draws nothing */
+html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !important; transition: none !important; }
