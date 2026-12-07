@@ -10,7 +10,7 @@ prepare:Done app:Done loader:Active firstrun:Pending sdk:Pending mod:Pending fin
   | 게임 폴더  D:\a\_temp\Football Manager 27
   | 게임에서 모드를 읽는 데 필요한 파일을 준비하고 있습니다.
   | #=#=#                                                                          
-  | 받는 중 2%
+  | 받는 중 0%
   | 내려받은 파일을 확인하고 있습니다.
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Active finish:Pending
   | 시즌 결산 모드 파일을 복사하고 있습니다.
@@ -22,4 +22,4 @@ prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:A
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
   | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261207-074726.log
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261207-103117.log
