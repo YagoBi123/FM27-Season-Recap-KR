@@ -19180,7 +19180,8 @@
       var mh = r.mineHome != null ? r.mineHome : r.home === d.club, men = ((mh ? r.hMen : r.aMen) || []).slice(0, 11); if (men.length < 7) return null;
       var S = mcPitchSlots(d, men), rows = xiLayout(men.map(function (p, i) { return { p: p, s: S.slots[i], i: i }; }), function (x) { return x.s; }), out = [];
       var DEP = [0.05, 0.2, 0.34, 0.47, 0.62, 0.78];
-      rows.forEach(function (row) { row.forEach(function (q) { var p = q.it.p, l = slotLine(q.s); out.push({ no: p.no != null ? +p.no : null, nm: p.name, pos: q.s.pos, l: l, x: DEP[l] != null ? DEP[l] : 0.5, y: Math.max(0.04, Math.min(0.96, q.x / 100)) }); }); });
+      rows.forEach(function (row) { row.forEach(function (q) { var p = q.it.p, l = slotLine(q.s); out.push({ no: p.no != null ? +p.no : null, nm: p.name, pos: q.s.pos, l: l, side: q.side, x: DEP[l] != null ? DEP[l] : 0.5, y: Math.max(0.04, Math.min(0.96, q.x / 100)) }); }); });
+      out.exact = !!S.exact;   // bridge-v1: true only when every slot came from FM's own position mask of this match (not today's line-up)
       return out;
     } catch (e) { return null; }
   }
