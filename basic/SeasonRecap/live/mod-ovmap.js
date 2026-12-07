@@ -24,16 +24,18 @@
     // Match Portraits' goal panel joins once a full-screen capture shows where it sits (fmjh-compare 2차).
   ];
   // our windows: approximate sizes and the spots each can take
-  var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.32, 0.3] };
+  var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.32, 0.3], gs: [0.33, 0.056] };   // gstrip-v1: the goal strip, ~630×60 at 1920
   var SPOTS = {
     chat: [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
     cap: [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bc', '아래 가운데'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']],
-    goal: [['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']]
+    goal: [['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']],
+    gs: [['tc0', '맨 위 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
   };
-  var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출' };
+  var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출', gs: '⚽ 골 순간 띠' };
   function rectOf(w, place) {
     var s = SZ[w], W = s[0], H = s[1], m = String(place || ''), M = 0.008, T = 0.078;
     var f = m.match(/^free:([\d.]+):([\d.]+)$/); if (f) return { x: +f[1], y: +f[2], w: W, h: H };
+    if (m === 'tc0') return { x: 0.5 - W / 2, y: 0, w: W, h: H };   // gstrip-v1: flush to the top edge, centred
     if (m === 'mid') return { x: 0.5 - W / 2, y: 0.42 - H / 2, w: W, h: H };
     var x = /l$/.test(m) ? M : /r$/.test(m) ? 1 - W - M : 0.5 - W / 2, y = /^b/.test(m) ? Math.min(0.75 - H, 1 - H - 0.14) : T;
     return { x: x, y: y, w: W, h: H };
@@ -49,12 +51,15 @@
     if (capOn && !(pin && chatOn)) out.cap = /^(tl|tr|bl|br|bc)$/.test(cap.at || '') ? cap.at : cap.fx != null && cap.fx >= 0 ? 'free:' + (+cap.fx).toFixed(4) + ':' + (+cap.fy).toFixed(4) : 'br';
     var goalOn = true; try { goalOn = Y.gwOn ? !!Y.gwOn() : true; } catch (e) { }
     if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid';
+    var gsOn = true; try { gsOn = Y.gsOn ? !!Y.gsOn() : false; } catch (e) { }   // gstrip-v1: it lives in the note window (yagobi.ovnote)
+    var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : 'tc0';
     return { P: out, pinIn: capOn && pin && chatOn };
   }
   function save(w, place) {
     var f = String(place).match(/^free:([\d.]+):([\d.]+)$/);
     if (w === 'chat') { var c = lj('yagobi.overlay', {}) || {}; if (f) { c.place = 'free'; c.fx = +f[1]; c.fy = +f[2]; } else { c.place = place; delete c.fx; delete c.fy; } sj('yagobi.overlay', c); }
     else if (w === 'cap') sj('yagobi.ovcap', f ? { fx: +f[1], fy: +f[2] } : { at: place });
+    else if (w === 'gs') { if (f) sj('yagobi.ovnote', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovnote'); } catch (e) { } }
     else if (w === 'goal') { if (f) sj('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovgoal'); } catch (e) { } }
     try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
   }
@@ -62,7 +67,7 @@
   function clashes(w, place, P) {
     var r = rectOf(w, place), out = [];
     ZONES.forEach(function (z) { if (hit(r, z)) out.push({ n: z.n, hard: !!z.hard }); });
-    Object.keys(P).forEach(function (o) { if (o !== w && !(w === 'goal' || o === 'goal') && hit(r, rectOf(o, P[o]))) out.push({ n: NAME[o], hard: true }); });   // the goal pop-up lasts 4 s and may sit over the rest
+    Object.keys(P).forEach(function (o) { if (o !== w && !(w === 'goal' || o === 'goal' || w === 'gs' || o === 'gs') && hit(r, rectOf(o, P[o]))) out.push({ n: NAME[o], hard: true }); });   // the goal pop-up lasts 4 s and may sit over the rest
     return out;
   }
   function score(cl) { var h = 0, so = 0; cl.forEach(function (c) { if (c.hard) h++; else so++; }); return h * 10 + so; }
@@ -98,7 +103,7 @@
       + '.om-map{position:relative;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(180deg,#2c5a34,#23492a);overflow:hidden;border:1px solid var(--line)}'
       + '.om-b{position:absolute;border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}.om-b span{font-size:10px;line-height:1.15;padding:1px 3px;font-weight:700}'
       + '.om-z{background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 6px,rgba(0,0,0,.3) 6px 12px);color:#e6e6e6;border:1px dashed rgba(255,255,255,.35)}'
-      + '.om-w{cursor:pointer;color:#fff;border:2px solid #fff;background:rgba(79,143,247,.75)}.om-cap{background:rgba(229,83,61,.75)}.om-goal{background:rgba(242,193,78,.55);color:#222;border-style:dashed}'
+      + '.om-w{cursor:pointer;color:#fff;border:2px solid #fff;background:rgba(79,143,247,.75)}.om-cap{background:rgba(229,83,61,.75)}.om-goal{background:rgba(242,193,78,.55);color:#222;border-style:dashed}.om-gs{background:rgba(34,197,94,.7)}'
       + '.om-w.bad{border-color:#ff4d4d;box-shadow:0 0 0 2px rgba(255,77,77,.5)}.om-w.soft{border-color:#f2c14e}.om-z.soft{background:rgba(0,0,0,.28);border-style:dotted}.om-w.on{outline:2px solid var(--acc);outline-offset:1px;z-index:2}'
       + '.om-rows{display:grid;gap:6px}.om-r{display:grid;gap:4px;padding:6px 9px;border-radius:7px;background:rgba(127,127,127,.08)}.om-r.on{background:rgba(127,127,127,.16)}.om-r>b{font-size:12.5px;cursor:pointer}'
       + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:11.5px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
