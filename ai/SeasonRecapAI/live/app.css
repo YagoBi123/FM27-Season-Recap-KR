@@ -2804,6 +2804,7 @@ html[data-theme="light"] .bf-k u { color: #854d0e; } html[data-theme="light"] .b
 /* Paper: a button to open it large; the large version */
 .card.paper { position: relative; } .pp-zoom { position: absolute; right: 16px; top: 14px; z-index: 2; padding: 5px 11px; border-radius: 999px; border: 1px solid #cfc4ab; background: rgba(255,255,255,.55); color: #3d362b; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
 .pp-zoom:hover { background: #fff; border-color: #b3261e; color: #b3261e; } .pp-ov .pp-zoom { display: none; }
+.card.paper .book .bk-tabs, .card.paper > .bk-tabs { padding-right: 112px; } /* pp-tabs-v1: tabs wrap before the 크게 보기 button */
 .pp-box-ov { width: min(1240px, 100%); } .pp-box-ov > .card.paper { zoom: 1.24; }
 @media (max-width: 1100px) { .pp-box-ov > .card.paper { zoom: 1.08; } } body.zoom-narrow .pp-box-ov > .card.paper { zoom: 1; }
 /* Manager level in the top bar */
@@ -2883,11 +2884,14 @@ body.reportmode .content main:has(#view-review.on) { padding: 14px 18px 19px; } 
 .rvx-rc.flow svg { display: block; width: 100%; height: 200px; flex: none; } .rvx-rc.pitch .rc-pitch { height: 560px; } .rvx-rc.tiles { margin-bottom: 10px; }
 .rvx-rc .rc-lt, .rvx-rc .port .rc-lt { flex: none; grid-auto-rows: 29px; } .rvx-rc .rc-tb .rc-tr { padding-top: 6px; padding-bottom: 6px; }
 .rvx-rc .rc-tr, .rvx-rc .rc-lr, .rvx-rc .rc-li, .rvx-rc .rc-grr { padding-left: 8px; padding-right: 8px; } .rvx-rc .rc-li { padding-top: 7px; padding-bottom: 7px; }
+.rvx-rc .rc-tros.none { flex: none; } .rvx-rc .rc-tros.none .rc-troc { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 16px; text-align: left; } .rvx-rc .rc-tros.none .rc-tro { width: 34px; height: 34px; flex: none; } .rvx-rc .rc-tros.none .rc-tro svg { width: 34px; height: 34px; } /* rv-tro0-v1: no trophies = one slim line in the review */
+.rvx-rc .rc-tb .rc-tr { grid-template-columns: 50px minmax(96px, 1fr) 32px 40px 32px 32px 56px minmax(0, 64px); gap: 6px; font-size: 15px; } /* rv-tb-v1: half-width column keeps names readable at 1280 */
 .rvx-rc .rc-card { padding: 16px 18px; } .rvx-rc .rc-n { padding: 13px 16px; } .rvx-rc .rc-cp { padding: 10px 13px; } .rvx-rc .rc-mt { padding: 8px 11px; } .rvx-rc .rc-awc { padding: 10px 13px; } .rvx-rc .rc-wx { padding: 5px 2px; } .rvx-rc .rc-troc { padding: 18px 13px; }
 .rvx-rc .rc-kick { padding: 4px 11px; } .rvx-rc .rc-sg { padding: 1px 8px; margin-left: 8px; } .rvx-rc .rc-rt { padding: 1px 0; } .rvx-rc .rc-pos { padding: 1px 0; }
 .rvx-rc .rc-cola h2 { margin: 5px 0 5px; } .rvx-rc .rc-cola p { margin: 0 0 10px; } .rvx-rc .rc-cola blockquote { margin: 3px 0 11px; padding: 5px 0 5px 14px; } .rvx-rc .rc-by { margin-bottom: 10px; } .rvx-rc .rc-cola .rc-kick { display: none; }
 .rvx-rc .rc-grt { margin-bottom: 8px; } .rvx-rc .rc-grt > b { padding: 2px 10px; } .rvx-rc .rc-grr { padding-top: 6px; padding-bottom: 6px; } .rvx-rc .rc-mtr { margin: 3px 0 2px; } .rvx-rc .rc-wdl { margin: 6px 0 5px; } .rvx-rc .rc-nxs { margin-top: 8px; }
 .rvx-rc.trophy h1 { margin: 10px 0 5px; font-size: 35px; } .rvx-rc.trophy .rc-tros { min-height: 208px; } .rvx-rc.trophy .rc-tpl { gap: 14px; }
+.rvx-rc.trophy .rc-tros.none { min-height: 0; } /* rv-tro0-v1 */
 .rvx-rc .rc-hero { margin-top: 0; } .rvx-rc .rc-three { gap: 10px; }
 html[data-theme="light"] .rvx-rc .rc-pl { color: #fff; }
 @media (max-width: 1500px) { .rvx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rvx-grid.g3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rvx-hl h1 { font-size: 36px; } .rvx-pos b { font-size: 80px; } }
@@ -10826,3 +10830,13 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 .gs-mc{display:flex;justify-content:center;margin:0 0 8px}.gs-mc .gs{max-width:100%}.gs-mc .gs .min{font-size:17px;min-width:54px}.gs-mc .gs .l1{font-size:15px}.gs-mc .gs .l2{font-size:13px}
 /* ways-v1: the "3D 장면 때 야고비는" choice spans the lab grid, text left and the four buttons right */
 .st-opt.st-way{grid-column:1/-1}.st-opt.st-way .st-ol{max-width:none;flex:1}.st-opt.st-way .seg{flex:none}
+
+.rvx-lbs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; } .rvx-lb > b { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; } .rvx-lb .rvx-kv { padding: 5px 0; font-size: 14px; cursor: pointer; } .rvx-lb .rvx-kv span { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* rv-lb-v1 */
+/* light-ct-v1 (recap 1단계 UI 실측, pixel contrast <3 in light theme): darker accents on light backgrounds */
+[data-theme="light"] .rvx-rc .rc-li strong { color: #c2361d; }
+[data-theme="light"] .rvx-rc .rc-mtr b { color: #15803d; }
+[data-theme="light"] .rvx-dp em { color: #a16207; }
+[data-theme="light"] .rvx-rc .rc-aw small { color: #b42f17; }
+/* small-txt-v1 (recap 1단계 UI 실측): nothing under 11px in the season review */
+.rvx-rc .rc-wx small, .rvx-rc .rc-lr.hd > span { font-size: 11.5px; }
+#view-review .grow-rep b u, #view-review .grow-rep small { font-size: 11.5px; }
