@@ -38,12 +38,16 @@ def match(c):
     xg = 0.08 * mn / 10 + (0.45 if mn >= 12 else 0) + (0.35 if mn >= 40 else 0) + (0.5 if mn >= 71 else 0)
     oxg = 0.05 * mn / 10 + (0.38 if mn >= 31 else 0) + (0.4 if mn >= 66 else 0)
     if c.get('flip'): xg, oxg = xg * 0.4, oxg * 2.2   # ctl 'flip': the other side dominates (half-time advice checks)
-    return {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
+    r = {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
             'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93, 'mineHome': True,
             'overview': 'True' if ht else 'False', 'playing': 'False' if ht else 'True', 'highlight': 'True',
             'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': (mn // 9 if c.get('flip') else mn // 6), 'TotalPossession': (38 if c.get('flip') else 57)}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': (mn // 3 if c.get('flip') else mn // 9), 'TotalPossession': (62 if c.get('flip') else 43)},
             'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
+    if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
+        r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
+        r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})
+    return r
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
     def log_message(self, *a): pass
