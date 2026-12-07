@@ -57,7 +57,7 @@
     var st = document.querySelector('.top .state'); if (!st) return null;
     b = document.createElement('button'); b.type = 'button'; b.id = 'yqBell'; b.className = 'ghost yq-bell'; b.title = '알림함: 지나간 알림 · 비서 말 · 지난 경기 브리핑';
     b.innerHTML = '🔔<span>알림</span><b class="yq-n" hidden></b>';
-    var co = document.getElementById('coachOn'); st.insertBefore(b, co || null);
+    var co = document.getElementById('coachOn'); st.insertBefore(b, co && co.parentNode === st ? co : null);   // bell-ins-v1: #coachOn can sit elsewhere while the top bar redraws (chaos 400-player scene)
     b.onclick = function (e) { e.stopPropagation(); alToggle(); };
     return b;
   }
