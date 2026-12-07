@@ -286,6 +286,7 @@
   var RL = { at: 0, keepAt: 0 };
   function runLayer() {
     RL.at = Date.now();
+    try { if (Y.win && Y.win.v2() && !Y.winUi && Y.loadMod) Y.loadMod('winui'); } catch (e) { }
     try { if (Y.win && Y.win.v2()) return Y.win.ask('layer:run', 1200).then(function (o) { if (o && !o.ok) host('log:[진행] FM이 키보드를 못 받은 채 진행 (앞 창 ' + (o.fg || '?') + ')'); return o; }); } catch (e) { }
     return Promise.resolve(null);
   }
@@ -970,19 +971,36 @@
   var FW_WHAT = { PressConference: '기자회견', TeamTalk: '팀 토크', FullTimeTeamTalk: '팀 토크', TunnelInterview: '인터뷰', SubmitTeam: '선발 명단', TeamNews: '선발 명단', Tactics: '선발 명단' };
   var FW_MINI = /[?&](mini|overlay)=1/.test(location.search);
   // fw-desk-v1: with the 진행 desk/strip/pill on screen, Space in 야고비 itself moves FM on and stops are shown there → no second strip.
+  // winui-v1 ①: with the new window program (win-v2) FM's state goes to the one chip in the top bar (mod-winui: 기다림 · 진행 가능 ·
+  // 처리 중) and the strip at the bottom is not drawn; an older Yagobi.exe or a browser keeps the strip.
+  function fwFeed(o) {
+    var k = o ? o.kind + '|' + (o.what || '') + '|' + (o.min || '') : ''; if (k === FW.uiKey) return; FW.uiKey = k;
+    if (Y.winUi) { Y.winUi.fm(o); return; }
+    if (o && Y.loadMod) Y.loadMod('winui', function () { FW.uiKey = null; });
+  }
   function fwTick() {
-    var d = S.d, now = Date.now();
-    if (FW_MINI || !d || !d.club || !cfg().wait || S.run || (!wonly() && document.querySelector('.ycd, .ycbar, .ycpill')) || liveNow(d) || document.hidden || !document.hasFocus() || now < FW.snooze) { FW.since = 0; fwDraw(null); return; }
+    var d = S.d, now = Date.now(), v2 = !FW_MINI && !!(Y.win && Y.win.v2 && Y.win.v2()), layered = v2 && Y.win.layered();
+    var hasDesk = !wonly() && !!document.querySelector('.ycd, .ycbar, .ycpill');
+    if (FW_MINI || !d || !d.club || liveNow(d) || document.hidden || !(document.hasFocus() || layered)) { FW.since = 0; fwDraw(null); fwFeed(null); return; }
+    var strip = !v2 && cfg().wait && !S.run && !hasDesk && now >= FW.snooze;
+    if (!v2 && !strip) { FW.since = 0; fwDraw(null); return; }
     // FM's state: the 👀 panel's read when it is fresh, otherwise one small read of our own every 5 s.
     var fm = WT.fm && FW.fm ? ((WT.fm.at || 0) >= (FW.fm.at || 0) ? WT.fm : FW.fm) : (WT.fm || FW.fm);
     if ((!fm || now - (fm.at || 0) > 8000) && now - FW.at > 5000) {
       FW.at = now;
-      fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) FW.fm = j; }).catch(function () { });
+      fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { if (!j.at) j.at = Date.now(); FW.fm = j; } }).catch(function () { });
     }
+    var busy = !!S.run || !!(fm && fm.known && fm.processing && now - (fm.at || 0) < 12000);
     var st = fm && fm.known && !fm.processing ? String(fm.state || '') : '', kind = st === 'CanContinue' ? 'go' : FW_ASK.test(st) ? 'ask' : null;
-    if (!kind || !fm.date) { FW.since = 0; fwDraw(null); return; }
+    if (!kind || !fm.date) { FW.since = 0; fwDraw(null); fwFeed(v2 && busy ? { kind: 'busy' } : null); return; }
     if (fm.date !== FW.date || st !== FW.st || !FW.since) { FW.date = fm.date; FW.st = st; FW.since = now; }
     var wait = now - FW.since;
+    if (v2) {
+      var min = Math.max(1, Math.floor(wait / 60000));
+      fwDraw(null);
+      fwFeed(busy ? { kind: 'busy' } : kind === 'go' && hasDesk ? { kind: 'ready' } : !cfg().wait ? null : kind === 'ask' ? { kind: 'ask', what: FW_WHAT[st] || '' } : wait >= 60000 ? { kind: 'go', min: min } : null);
+      return;
+    }
     fwDraw(wait >= 60000 ? kind : null, wait, st);
   }
   function fwDraw(kind, ms, st) {
