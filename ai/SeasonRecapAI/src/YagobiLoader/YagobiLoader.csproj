@@ -6,6 +6,8 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>SeasonRecapAI</AssemblyName>
     <RootNamespace>YagobiLoader</RootNamespace>
+    <!-- install.ps1 / Yagobi.exe / Yagobi-Setup tell the loader from a one-piece SeasonRecapAI.dll by this name. -->
+    <Product>YagobiLoader</Product>
     <Version>1.0.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>

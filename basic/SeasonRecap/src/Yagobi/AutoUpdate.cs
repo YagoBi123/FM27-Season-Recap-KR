@@ -51,7 +51,12 @@ namespace Yagobi
         /// <summary>The game folder has the FM-켠-채 loader (AI edition, core\current.txt).</summary>
         public static bool HotLoader(UpdateInfo info)
         {
-            try { return info?.GameDir != null && info.Edition == "AI" && File.Exists(Path.Combine(info.GameDir, "BepInEx", "plugins", "SeasonRecapAI", "core", "current.txt")); }
+            try
+            {
+                if (info?.GameDir == null || info.Edition != "AI") return false;
+                string plugin = Path.Combine(info.GameDir, "BepInEx", "plugins", "SeasonRecapAI");
+                return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !Updater.OnePiece(plugin);
+            }
             catch (Exception) { return false; }
         }
 
