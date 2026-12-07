@@ -246,7 +246,7 @@
       var box = function (t, o, cls) { var hard = o.w < 0.02, dv = Math.round((o.w - O.w) * 100); return '<div class="' + cls + '"><small>' + t + '</small><b>승리 ' + pctS(o.w) + (dv ? ' <em class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</em>' : '') + '</b><span>' + (hard && us < ts ? '사실상 어려워요' : '무 ' + pctS(o.d) + ' · 패 ' + pctS(o.l)) + '</span></div>'; };
       if (O) { var og = odds(us + 1, ts, 50, xu, xt), ol = odds(us, ts + 1, 50, xu, xt), flat = Math.abs(Math.round((og.w - O.w) * 100)) <= 1 && Math.abs(Math.round((ol.w - O.w) * 100)) <= 1;   // ht-sheet-v2: the same number twice read as a bug (PC 12-07 '승리 1%' ×2)
         stake = flat ? '<p class="hts-one">' + (us < ts ? '한 골 따라가도 승리 확률은 <b>' + pctS(og.w) + '</b>예요. 더 실점하지 않고 한 골씩 만회해요.' : us > ts ? '한 골 내줘도 승리 확률은 <b>' + pctS(ol.w) + '</b>예요. 지금처럼만 하면 돼요.' : '골이 나와도 승리 확률이 거의 그대로예요 (<b>' + pctS(O.w) + '</b>).') + '</p>'
-          : '<div class="hts-what">' + box('우리가 ' + lab(us + 1, ts), og, 'g') + box(labC, ol, 'l') + '</div><p class="hts-nt">지금 승리 ' + pctS(O.w) + ' 기준 · 50분쯤 골이 나올 때</p>'; }
+          : '<div class="hts-what" title="지금 승리 ' + pctS(O.w) + ' 기준 · 50분쯤 골이 나올 때">' + box('우리가 ' + lab(us + 1, ts), og, 'g') + box(labC, ol, 'l') + '</div>'; }
     } catch (e) { stake = ''; } }
     var named = {}; subs.forEach(function (x) { named[x.o] = 1; }); var W = watch(mh ? m.hMen : m.aMen).filter(function (x) { return !named[x.n]; }), D = danger(mh ? m.aMen : m.hMen);
     var li = function (x, s) { return '<li><b>' + esc(x.n) + (x.no != null && s ? ' <small>' + x.no + '번</small>' : '') + '</b><span>' + (s ? esc(x.st) : x.st) + '</span></li>'; };
@@ -254,13 +254,13 @@
     var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
     var sub = (c.S ? esc(c.S[0]) + ' 기준' : '') + (sk ? (sk[0] === 'off' ? '연구실 기준 뺌 · 숫자만' : 'FM 기록상 많이 쓴 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라 숫자만' + (c.sig ? ' <button type="button" class="htc-off" data-htcon="' + esc(c.sig) + '" title="FM에서 지금 연구실 전술(' + esc(sk[1]) + ')을 쓰고 있으면 눌러요">지금 연구실 전술 써요</button>' : '')) : '');   // htc-on-v1 in the sheet too
     setTimeout(htsSync, 0);
+    var late = ''; try { late = lateRow(d, us - ts) || ''; } catch (e) { late = ''; }
     return '<section class="hts hts2" data-hts="' + esc(id) + '">'
-      + '<div class="hts-lead"><div><h3>' + esc(say ? say[1] : tac.h) + '</h3><p>⏸ 하프타임 · 후반 계획' + (say ? ' · 💬 ' + esc(say[0]) + ' 한마디' : '') + '</p></div><small>' + sub + by + '</small></div>'
+      + '<div class="hts-lead"><h3>' + esc(say ? say[1] : tac.h) + '</h3><small>⏸ 후반 계획' + (say ? ' · 💬 ' + esc(say[0]) + ' 한마디' : '') + ' · 조언만 해요, 바꾸는 건 FM에서' + (sub ? '<br>' + sub : '') + by + '</small></div>'
       + plan
       + '<div class="hts-row2"><div class="hts-c hts-cmp"><h4><span>📊 전반 한눈에</span><small>왼쪽 우리 · 오른쪽 ' + esc(opp) + '</small></h4>' + bars + '</div>'
       + (men ? '<div class="hts-c hts-mc"><h4><span>👥 후반에 볼 선수</span></h4>' + men + '</div>' : '')
-      + (stake ? '<div class="hts-c hts-stk"><h4><span>🎯 후반에 걸린 것</span></h4>' + stake + '</div>' : '') + '</div>'
-      + '<p class="hts-f">조언만 해요 · 전술·교체·팀 토크는 FM에서 직접 해요 · 후반이 시작되면 접혀요</p></section>';
+      + (stake || late ? '<div class="hts-c hts-stk"><h4><span>' + (late ? '⏱ 후반 운영' + (stake ? ' · 🎯 걸린 것' : '') : '🎯 후반에 걸린 것') + '</span>' + (late ? '<small>스코어 그대로면</small>' : '') + '</h4>' + late + stake + '</div>' : '') + '</div></section>';   // late-gear row (tactic ④) lives in the third box: the sheet stays one screen at 1456×819
   }
 
   if (!document.getElementById('htc-css')) {
@@ -310,7 +310,7 @@
       + '@container (max-width:860px){.hts-r{grid-template-columns:36px minmax(0,1fr) 70px minmax(0,1fr) 36px}}'
       + '@media (max-width:1100px){.hts{grid-template-columns:minmax(0,1fr)}}@media (max-width:640px){.hts-what{grid-template-columns:minmax(0,1fr)}}'
       + '.hts2{display:block;margin:4px 0 6px}'
-      + '.hts2 .hts-lead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin:2px 2px 12px}.hts2 .hts-lead h3{margin:0 0 4px;font-size:24px;line-height:1.25;font-weight:800;color:var(--ink)}.hts2 .hts-lead p{margin:0;font-size:13.5px;color:var(--ink);opacity:.8}.hts2 .hts-lead small{font-size:13px;color:var(--ink);opacity:.75;text-align:right;flex:none;max-width:45%}'
+      + '.hts2 .hts-lead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin:2px 2px 10px}.hts2 .hts-lead h3{margin:0;font-size:24px;line-height:1.25;font-weight:800;color:var(--ink)}.hts2 .hts-lead p{margin:0;font-size:13.5px;color:var(--ink);opacity:.8}.hts2 .hts-lead small{font-size:13px;color:var(--ink);opacity:.75;text-align:right;flex:none;max-width:45%}'
       + '.hts2 .hts-acts{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:12px}'
       + '.hts2 .hts-a{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-top:4px solid #7a8699;border-radius:12px;padding:13px 16px 14px;background:var(--soft)}.hts2 .hts-a.bad{border-top-color:#e5533d}.hts2 .hts-a.warn{border-top-color:#d99a1c}.hts2 .hts-a.ok{border-top-color:#3bb273}'
       + '.hts2 .hts-a h5{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);opacity:.9}.hts2 .hts-a h5 u{text-decoration:none;flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:#7a8699;color:#fff}.hts2 .hts-a.bad h5 u{background:#e5533d}.hts2 .hts-a.warn h5 u{background:#d99a1c;color:#1a1300}.hts2 .hts-a.ok h5 u{background:#3bb273}'
@@ -325,6 +325,8 @@
       + '.hts2 .hts-r2 span{display:block;height:9px;border-radius:5px;background:#8a96a8;overflow:hidden}.hts2 .hts-r2 span i{display:block;height:100%;background:var(--acc,#e5533d)}'
       + '.hts2 .hts-men h5{font-size:13px;color:var(--ink);opacity:.75;margin:0 0 2px}.hts2 .hts-men li{font-size:14.5px;padding:5px 0;border-top:0}.hts2 .hts-men li span{font-size:13.5px;color:var(--ink);opacity:.86}.hts2 .hts-men li span.lo,.hts2 .hts-men li span.am{opacity:1}.hts2 .hts-men p{font-size:13.5px;color:var(--ink);opacity:.85}'
       + '.hts2 .hts-what small{font-size:13px;color:var(--ink);opacity:.85}.hts2 .hts-what b{font-size:18px;white-space:nowrap}.hts2 .hts-what span{font-size:13px;color:var(--ink);opacity:.8}.hts2 .hts-what em{font-size:13.5px}.hts2 .hts-what div{padding:9px 11px;border-left-width:4px;border-radius:9px}'
+      + '.hts2 .hts-late{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px;font-size:13px}.hts2 .hts-late>em{display:none}.hts2 .hts-late .hts-lg{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;max-width:none;margin:0;padding:5px 8px;border-radius:8px;font-size:13px;font-weight:500;line-height:1.35;color:var(--ink)}.hts2 .hts-late .hts-lg small{font-size:13px;opacity:.75}.hts2 .hts-late .hts-lg b{font-size:14px;white-space:nowrap}'
+      + '.hts2 .hts-stk .hts-what span{display:none}.hts2 .hts-stk .hts-what div{padding:6px 10px}.hts2 .hts-stk .hts-what b{font-size:17px}'
       + '.hts2 .hts-nt{margin:8px 0 0;font-size:13px;color:var(--ink);opacity:.75}.hts2 .hts-one{margin:0;font-size:15px;line-height:1.55;color:var(--ink)}'
       + '.hts2 .hts-f{margin:10px 2px 0;font-size:13px;color:var(--ink);opacity:.7}.hts2~.mtc-htfold>summary{font-size:14px;color:var(--ink);padding:7px 14px}'
       + 'body.hts-on #v6how,body.hts-on #view-game .gs-mc,body.hts-on #view-game .gm-top,body.hts-on.sbslim #sbBigT{display:none!important}body.hts-on #sbSlim .sbd-wrap:not(.uo)~.sbs-open{display:none}'

@@ -34,9 +34,14 @@
   function cards(m, side) { var y = 0, r = 0; (m[side + 'Inc'] || []).forEach(function (i) { var k = kind(i && i.type); if (k === 'yellow') y++; else if (k === 'red') r++; }); return { y: y, r: r }; }
   /* linescore: TotalShots deltas bucketed by the clock (no extra reads: the 1 s tick already carries the totals) */
   function track(m, min) {
-    var k = S.key, b = blk(min), T = S.shots[k] || (S.shots[k] = { h: [0, 0, 0, 0, 0, 0, 0], a: [0, 0, 0, 0, 0, 0, 0], lh: null, la: null, from: b });
+    var k = S.key, b = blk(min), T = S.shots[k];
+    /* ls15-keep-v1 (PC 12-07: after F5 the 15-minute cells turned '–' while the totals stayed): the buckets of the match in play are kept in localStorage (one small key, written only when a shot is booked) */
+    if (!T) { try { var sv = JSON.parse(localStorage.getItem('yagobi.sbq15') || 'null'); if (sv && sv.k === k && sv.T && sv.T.h && sv.T.a && sv.T.h.length === 7 && sv.T.a.length === 7) T = S.shots[k] = sv.T; } catch (e) { T = null; } }
+    if (!T) T = S.shots[k] = { h: [0, 0, 0, 0, 0, 0, 0], a: [0, 0, 0, 0, 0, 0, 0], lh: null, la: null, from: b };
+    var ch = false;
     /* opened mid-match: blocks before the first sample are unknown ('–'), never a fake 0; the first total is not booked */
-    ['h', 'a'].forEach(function (s) { var v = st(m, s, 'TotalShots'), l = T['l' + s]; if (v == null) return; if (l != null && v > l) T[s][b] += v - l; T['l' + s] = v; });
+    ['h', 'a'].forEach(function (s) { var v = st(m, s, 'TotalShots'), l = T['l' + s]; if (v == null) return; if (l != null && v > l) T[s][b] += v - l; if (l !== v) ch = true; T['l' + s] = v; });
+    if (ch && k) { try { localStorage.setItem('yagobi.sbq15', JSON.stringify({ k: k, T: T })); } catch (e) { } }
     return T;
   }
   function blk(min) { return Math.max(0, Math.min(5, Math.floor(((min || 1) - 1) / 15))); }
