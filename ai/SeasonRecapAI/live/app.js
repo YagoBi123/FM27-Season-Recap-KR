@@ -1128,7 +1128,7 @@
       + colA + (safeCard(function () { return nowXiCard(d); }) || skelCard('nx-card', '⭐ 시즌 베스트 11', 'pitch', skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : '시즌 초반이에요 · ' + xiMinApps(d) + '경기 이상 뛴 선수가 자리마다 모이면 나와요')   /* pr122-i */) + xiNext + monthHtml + safeCard(function () { return formCard(d); }) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + (moneyChip || moneyKpi ? '' : safeCard(function () { return moneyCard(d); })) + (/약속/.test(state.bfFull || '') ? '' : safeCard(function () { return roomBrief(d); })) + safeCard(function () { return notesCard(d); }) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div></div>'
       + safeCard(function () { return cupRunsHtml(d); });
-    setView(v, html); fitMidCol(); setTimeout(fitMidCol, 450);
+    setView(v, html); try { homeTblFold(v, d); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
     [].forEach.call(v.querySelectorAll('[data-mdtab]'), function (b) { b.onclick = function () { state.mdTab = b.getAttribute('data-mdtab'); renderNow(state.data); }; });
@@ -1470,6 +1470,24 @@
     if (rows.length >= 4) { { var t = state.tblSaved; if (t !== d.version) { state.tblSaved = d.version; saveJson(k, { season: d.season || '', date: d.gameDate || '', club: d.club || '', table: rows }); } } return; }
     var c = loadJson(k, null); if (!c || !Array.isArray(c.table) || c.table.length < 4 || (c.season || '') !== (d.season || '') || (c.club || '') !== (d.club || '')) return;
     d._tableShow = c.table; d._tableOld = c.date || '저장된 기록';   // shown in the table card only: every other reader waits for the game's own table
+  }
+  // pol-home-v1 (jacob 12-07 '화면 하나하나 다듬기'): in 6 the 홈 table shows us ±3 places (and the next opponent); one button opens all teams; 1위 always shows.
+  //   JS-toggled classes only (no :has()). The choice is remembered (yagobi.v6.tblall). Other screens keep the whole table.
+  function homeTblFold(v, d) {
+    // body.v6 can arrive after the first render, so the classes are always set and only v6-base.css (body.v6) acts on them.
+    var c = v.querySelector('.cols.now3 .card.ltable'); if (!c) return;
+    var trs = [].slice.call(c.querySelectorAll('tbody tr')), mi = -1;
+    trs.forEach(function (tr, i) { if (/\bmine\b/.test(tr.className)) mi = i; });
+    if (mi < 0 || trs.length < 12) return;
+    var lo = Math.max(0, Math.min(mi - 3, trs.length - 7)), hi = lo + 6, n = 0;
+    trs.forEach(function (tr, i) { if (i > 0 && (i < lo || i > hi) && !/\bnxrow\b/.test(tr.className)) { tr.classList.add('tfar'); n++; } });   // 1위 always stays (Fable 12-07)
+    var prevHid = false; trs.forEach(function (tr) { var hid = tr.classList.contains('tfar'); if (!hid && prevHid) tr.classList.add('tgap'); prevHid = hid; });   // a dotted line where hidden places are skipped
+    if (!n) return;
+    if (state.tblAll == null) { try { state.tblAll = localStorage.getItem('yagobi.v6.tblall') === '1'; } catch (e) { state.tblAll = false; } }   // remembered across restarts (Fable 12-07)
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'tfold-btn';
+    var set = function () { c.classList.toggle('tall', !!state.tblAll); b.textContent = state.tblAll ? '▴ 우리 주변만 보기' : '▾ 나머지 ' + n + '팀도 보기 (전체 ' + trs.length + '팀)'; };
+    b.onclick = function () { state.tblAll = !state.tblAll; try { localStorage.setItem('yagobi.v6.tblall', state.tblAll ? '1' : '0'); } catch (e) { } set(); try { fitMidCol(); } catch (e) { } };
+    var wrap = c.querySelector('table'); (wrap && wrap.parentNode ? wrap.parentNode : c).insertAdjacentElement('afterend', b); c.classList.add('tfold'); set();
   }
   function tableCard(d) {
     var rows = (d.table || []).length ? d.table : (d._tableShow || []);
