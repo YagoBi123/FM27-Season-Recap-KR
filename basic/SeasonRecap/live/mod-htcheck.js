@@ -187,6 +187,11 @@
     }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
   }
   var SH = { id: '' };
+  // ht-mem-v1 (jacob 12-07 '하프타임 수정 기억하기'): FM doesn't keep instructions changed in a match, so the next game starts on the old
+  // default again (블랙번: the press line lowered at 5 half-times). '✓ 적용했어요' keeps one line per match per tactic; the lab sums them.
+  function fixKey(d) { return Y.careerKey(d, 'htfix'); }
+  function fixLog(d) { var o = Y.loadJson(fixKey(d), null); return o && Array.isArray(o.L) ? o : { v: 1, L: [] }; }
+  function fixLab(fm) { return String(fm || '').split('›').pop().replace(/\s*\([^)]*\)/g, '').trim(); }
   function sheet(d, m, mh, pts, say) {
     if (!m || !m.live || m.done) return '';
     var half = ''; try { half = Y.mcHalf(m); } catch (e) { }
@@ -198,6 +203,13 @@
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, xu = st(m, mh, 'ExpectedGoals'), xt = st(m, !mh, 'ExpectedGoals');
     var O = null, odds = null; try { odds = Y.flOdds ? Y.flOdds(d, m, mh) : null; if (odds) O = odds(us, ts, 45, xu, xt); } catch (e) { odds = null; }
     var tac = c.tips[0], subs = subPick(d, m, mh), talk = talkLine(d, m, mh), tk = String(talk || '').split(' (')[0];
+    var fx = '', fxRep = ''; try { if (tac.fm && tac.fm !== '-' && tac.c !== 'ok') {
+      var T0 = tacOf(d), tn = T0 && T0.name ? String(T0.name).slice(0, 40) : 'FM 전술', fl = fixLab(tac.fm), FL = fixLog(d), done = FL.L.some(function (x) { return x.m === id; });
+      SH.fix = { m: id, at: String(d.gameDate || '').slice(0, 10), t: tn, f: fl, p: String(tac.fm).slice(0, 80), h: String(tac.h || '').slice(0, 40) };
+      var same = FL.L.filter(function (x) { return x.t === tn; }).slice(-8), k = same.filter(function (x) { return x.f === fl && x.m !== id; }).length;
+      fx = ' <button type="button" class="hts-did" data-htfix="1"' + (done ? ' disabled' : '') + ' title="FM에서 이 줄을 바꿨으면 눌러요 · 전술 연구실 \'하프타임에 자주 고친 것\'에 경기당 한 줄로 쌓여요">' + (done ? '✓ 적용 기록함' : '✓ 적용했어요') + '</button>';
+      if (k >= 2) fxRep = '<p class="hts-rep"><b>🔁 이 전술, 하프타임에 또 고치네요</b><span>최근 ' + same.length + '경기 중 ' + k + '번 \'' + esc(fl) + '\'을 바꿨어요. 경기 중 바꾼 지침은 FM이 저장하지 않아서 다음 경기엔 원래대로 돌아가요. 경기가 끝나면 FM 전술 화면에서 기본값을 바꾸고 저장하세요.</span></p>';
+    } else SH.fix = null; } catch (e) { SH.fix = null; }
     var row = function (n, k, cls, b, s, i) { return '<li class="' + (cls || '') + '"><u>' + n + '</u><em>' + k + '</em><div><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + (i ? '<i>' + i + '</i>' : '') + '</div></li>'; };
     var s0 = subs[0], s1 = subs[1];
     var subB = s0 ? esc(s0.o) + (s0.i ? ' → ' + esc(s0.i) : '') + ' <small>' + (s0.why.some(function (w) { return /체력/.test(w); }) ? '60분 전후' : '지금 또는 55분') + '</small>' : '교체는 아직 필요 없어요';
@@ -205,10 +217,10 @@
     var subI = s1 ? '2순위 교체: ' + esc(s1.o) + (s1.i ? ' → ' + esc(s1.i) : '') + ' (' + esc(s1.why[0]) + ')' : '';
     var SD = subsDone(m, mh); if (SD.length) subI = '✓ 이미 바꿈: ' + esc(SD.join(', ')) + (subI ? ' · ' + subI : '');
     var plan = '<ol class="hts-plan">'
-      + row(1, '전술', tac.c, esc(tac.h), esc(tac.p), tac.fm && tac.fm !== '-' ? '🧭 FM: 전술 › ' + esc(tac.fm) : '')
+      + row(1, '전술', tac.c, esc(tac.h), esc(tac.p), (tac.fm && tac.fm !== '-' ? '🧭 FM: 전술 › ' + esc(tac.fm) : '') + fx)
       + row(2, '교체', s0 ? 'warn' : 'ok', subB, subS, subI)
       + row(3, '팀 토크', '', esc(tk || '🙂 격려'), '팀 전체 · FM 라커룸 대화에서', '')
-      + '</ol>' + (say ? '<p class="hts-say"><em>💬 ' + esc(say[0]) + '</em><span>' + esc(say[1]) + '</span></p>' : '')
+      + '</ol>' + fxRep + (say ? '<p class="hts-say"><em>💬 ' + esc(say[0]) + '</em><span>' + esc(say[1]) + '</span></p>' : '')
       + (c.tips.length > 1 ? '<details class="htc-more hts-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary><ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul></details>' : '');
     var KEYS = [['ExpectedGoals', '기대 득점 xG'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ChancesCreated', '만든 기회'], ['TotalPossession', '점유율']], byK = {};
     c.R.forEach(function (r) { byK[r.k] = r; });
@@ -260,6 +272,8 @@
       + '.hts-plan u{text-decoration:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:#7a8699;color:#fff}.hts-plan li.bad u{background:#e5533d}.hts-plan li.warn u{background:#d99a1c}.hts-plan li.ok u{background:#3bb273}'
       + '.hts-plan em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);padding-top:3px}'
       + '.hts-plan b{display:block;font-size:14px;line-height:1.4}.hts-plan b small{font-weight:500;color:var(--muted);font-size:11.5px}.hts-plan span{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--muted)}.hts-plan i{display:block;margin-top:3px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink);opacity:.85}'
+      + '.hts-did{margin-left:6px;padding:1px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit;font-style:normal;font-size:11.5px;font-weight:700;cursor:pointer}.hts-did:disabled{opacity:.6;cursor:default}'
+      + '.hts-rep{display:flex;flex-direction:column;gap:2px;margin:6px 0 0;padding:7px 10px;border-left:3px solid var(--warn,#e0a422);border-radius:6px;background:rgba(224,164,34,.1);font-size:12px;line-height:1.45}.hts-rep span{color:var(--muted)}'
       + '.hts-say{display:flex;gap:8px;align-items:baseline;margin:6px 0 0;padding:7px 10px;border-radius:8px;background:rgba(127,127,127,.12);font-size:12.5px;line-height:1.45}.hts-say em{font-style:normal;font-weight:800;font-size:11.5px;white-space:nowrap;color:var(--muted)}'
       + '.hts-more{margin-top:6px}'
       + '.hts-lg{display:flex;justify-content:space-between;max-width:600px;margin-left:auto;margin-right:auto;font-size:11.5px;font-weight:800;margin:-2px 0 4px}.hts-lg .a{color:var(--acc-t,var(--acc))}.hts-lg .b{color:var(--muted)}'
@@ -281,6 +295,7 @@
   }
   var offN = 0;
   document.addEventListener('click', function (e) {
+    var bf = e.target && e.target.closest && e.target.closest('[data-htfix]'); if (bf) { try { var d1 = Y.data ? Y.data() : null, F = SH.fix; if (d1 && F && !bf.disabled) { var o = fixLog(d1); o.L = o.L.filter(function (x) { return x.m !== F.m; }); o.L.push(F); o.L = o.L.slice(-60); Y.saveJson(fixKey(d1), o); bf.textContent = '✓ 적용 기록함'; bf.disabled = true; } } catch (x) { } return; }
     var bo = e.target && e.target.closest && e.target.closest('[data-htcon]'); if (bo) { try { var d0 = Y.data ? Y.data() : null; if (d0) { Y.saveJson(onKey(d0), bo.getAttribute('data-htcon')); Y.saveJson(offKey(d0), ''); offN++; bo.textContent = '연구실 기준으로 다시 봐요'; bo.disabled = true; } } catch (x) { } return; }
     var b = e.target && e.target.closest && e.target.closest('[data-htcoff]'); if (!b) return;
     try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); Y.saveJson(onKey(d), ''); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
