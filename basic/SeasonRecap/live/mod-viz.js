@@ -311,12 +311,14 @@
     var small = !!opt.small, ring = '', links = opt.links || '', D = P.map(function (q) { return { q: q, X: sx(q.y), Y: sy(q.x), t: ln(q.nm) || '' }; });
     if (opt.plan) {   // 계획 위에 실제 겹치기: the planned place as a dashed ring, a thin line to where he really stood
       var at = {}; P.forEach(function (q) { if (!q.sub) at[cn(q.nm)] = q; });
-      ring = opt.plan.map(function (p) { var q = at[cn(p.nm)], X = sx(p.y), Yp = sy(p.x); return (q && Math.hypot(sx(q.y) - X, sy(q.x) - Yp) > 16 ? '<line class="vz-mv" x1="' + X.toFixed(1) + '" y1="' + Yp.toFixed(1) + '" x2="' + sx(q.y).toFixed(1) + '" y2="' + sy(q.x).toFixed(1) + '"/>' : '') + '<circle class="vz-pl" cx="' + X.toFixed(1) + '" cy="' + Yp.toFixed(1) + '" r="11"><title>' + esc(ln(p.nm) + ' 계획 자리' + (p.pos ? ' (' + p.pos + ')' : '')) + '</title></circle>'; }).join('');
+      var rw = opt.ring === 'w';   // bridge-v1: 'w' = the wanted shape's places (원하는 모양), else the board's slots
+      ring = opt.plan.map(function (p) { var q = at[cn(p.nm)], X = sx(p.y), Yp = sy(p.x); return (q && Math.hypot(sx(q.y) - X, sy(q.x) - Yp) > 16 ? '<line class="vz-mv" x1="' + X.toFixed(1) + '" y1="' + Yp.toFixed(1) + '" x2="' + sx(q.y).toFixed(1) + '" y2="' + sy(q.x).toFixed(1) + '"/>' : '') + '<circle class="vz-pl' + (rw ? ' w' : '') + '" cx="' + X.toFixed(1) + '" cy="' + Yp.toFixed(1) + '" r="11"><title>' + esc(ln(p.nm) + (rw ? ' 목표 자리' : ' 전술판 자리') + (p.pos ? ' (' + (POSKO[p.pos] || p.pos) + ')' : '')) + '</title></circle>'; }).join('');
     }
     if (!small) tags(D);
     var dots = D.map(function (o) {
       var q = o.q, X = o.X.toFixed(1), Yp = o.Y.toFixed(1), nm = o.t.length > 10 ? o.t.slice(0, 9) + '…' : o.t;
-      return '<g class="vz-d' + (q.sub ? ' sub' : '') + '"><circle cx="' + X + '" cy="' + Yp + '" r="' + (small ? 10 : 12) + '"/><text x="' + X + '" y="' + (o.Y + 4).toFixed(1) + '" class="vz-n">' + esc(q.no != null ? q.no : '') + '</text>'
+      var mc = opt.cls && opt.cls[kOf(q)];
+      return '<g class="vz-d' + (q.sub ? ' sub' : '') + (mc ? ' m' + mc : '') + '"><circle cx="' + X + '" cy="' + Yp + '" r="' + (small ? 10 : 12) + '"/><text x="' + X + '" y="' + (o.Y + 4).toFixed(1) + '" class="vz-n">' + esc(q.no != null ? q.no : '') + '</text>'
         + (!small && nm ? '<text x="' + o.tx.toFixed(1) + '" y="' + o.ty.toFixed(1) + '" class="vz-t">' + esc(nm) + '</text>' : '') + '<title>' + esc((cn(q.nm) || '#' + q.no) + (q.sub ? ' (교체)' : '')) + '</title></g>';
     }).join('');
     return '<svg class="vz-p' + (small ? ' sm' : '') + '" viewBox="0 0 ' + PW + ' ' + PH + '" role="img" aria-label="' + esc(opt.label || '평균 위치 지도') + '">' + lines(PW, PH) + ring + links + '<text x="8" y="17" class="vz-ar" text-anchor="start">공격 ↑</text>' + dots + '</svg>';
@@ -360,7 +362,7 @@
     var say = top ? '가장 많이 이어진 길: <b>' + esc(ln(at[top.a].nm)) + ' ↔ ' + esc(ln(at[top.b].nm)) + '</b>' + (rr ? '.' : ' ' + top.n + '회.') : '';
     if (lone && cand.length > 3 && tot[lone.no] <= tot[cand[Math.floor(cand.length / 2)].no] * 0.5) say += ' <b>' + esc(ln(lone.nm)) + '</b> 선수가 가장 외로웠어요 (패스 관여 ' + tot[lone.no] + '회' + (lone === front ? ' · 맨 앞에서 동료와 떨어져 있었어요' : '') + ').';
     var z = r.zones && r.zones.us, zl = z && z.length === 3 ? '<p class="vz-src">성공한 패스 · 우리 진영 1/3 ' + z[0] + ' · 가운데 1/3 ' + z[1] + ' · 상대 진영 1/3 ' + z[2] + '</p>' : '';
-    return '<div class="vz-row">' + pitch(P, { links: svgL, label: '패스 연결 지도' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + leg + zl + (left ? '<p class="vz-src">교체 선수가 낀 패스 ' + left + '회는 그림에서 빠졌어요.</p>' : '') + '</div></div>';
+    return '<div class="vz-row">' + pitch(P, { links: svgL, label: '패스 연결 지도' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + leg + triSide(r, P) + zl + (left ? '<p class="vz-src">교체 선수가 낀 패스 ' + left + '회는 그림에서 빠졌어요.</p>' : '') + '</div></div>';
   }
 
   // ── 매치센터 › 지난 경기: one card, one tab row 계획 · 공격 때 · 수비 때 · 패스 연결 (Fable ①-5) ───────────────
@@ -374,8 +376,12 @@
     var top = P.reduce(function (t, q) { return Math.max(t, q.n || 0); }, 0);
     var subs = S.sub.filter(function (q) { return (q.n || 0) >= top * 0.15; }).map(function (q) { return { no: q.no, nm: q.nm, x: q.x, y: q.y, sub: 1 }; });
     var say = sayOf(d, r, ph), M = meters(r, P);
-    return '<div class="vz-row">' + pitch(P.concat(subs), { plan: pl, label: ph === 'att' ? '공격 때 평균 위치' : '수비 때 평균 위치' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '')
-      + chips(M, M && usual(d, r, ph), ph) + '<p class="vz-lgd">' + (pl ? '<span><i class="pl"></i>계획한 자리</span>' : '') + '<span><i class="ac"></i>실제 평균 자리</span>' + (subs.length ? '<span><i class="sb"></i>교체 선수 (모양 계산에서 뺌)</span>' : '') + '</p></div></div>';
+    // bridge-v1 ①②: in attack the board's slots are stretched onto the team's real spread, dots coloured by how far each man stood from his
+    var G = ph === 'att' && mr ? gap(d, r, mr, 'att') : null, cls = null, fit = pl;
+    if (G) { cls = {}; G.rows.forEach(function (x) { if (x.cls) cls[kOf(x.q)] = x.cls; }); fit = pl.map(function (p) { var f = G.F[cn(p.nm)]; return f ? { nm: p.nm, pos: p.pos, x: f.x, y: f.y } : p; }); }
+    return '<div class="vz-row">' + pitch(P.concat(subs), { plan: fit, cls: cls, label: ph === 'att' ? '공격 때 평균 위치' : '수비 때 평균 위치' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '')
+      + chips(M, M && usual(d, r, ph), ph) + '<p class="vz-lgd">' + (pl ? '<span><i class="pl"></i>' + (G ? '전술판 칸 (실제 범위에 맞춤)' : ph === 'def' ? '공 가졌을 때 전술판 칸' : '전술판 칸') + '</span>' : '') + '<span><i class="ac"></i>실제 평균 자리</span>' + (G ? '<span><i class="ac m1"></i>4 m 넘게 떨어짐</span><span><i class="ac m2"></i>8 m 넘게</span>' : '') + (subs.length ? '<span><i class="sb"></i>교체 선수 (모양 계산에서 뺌)</span>' : '') + '</p>'
+      + gapSide(d, r, G) + '</div></div>';
   }
   function report(d, mr, planHtml) {
     css();
@@ -395,14 +401,19 @@
     return Object.keys(A).map(function (k) { var a = A[k]; return { no: a.no, nm: a.nm, x: a.x / a.g, y: a.y / a.g, n: a.g, g: a.g }; })
       .sort(function (a, b) { return b.g - a.g; }).slice(0, 11);
   }
-  function lab(d, form) {
-    css();
+  // the matches the lab looks at: this club's, FM's own numbers once there are any, the last 5 with this shape
+  function labSet(d, form) {
     var S = get(d), f = String(form || d.formation || '').match(/\d(?:\s*-\s*\d){2,4}/), fm = f ? f[0].replace(/\s+/g, '') : '';
     var all = Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && usable(r); })
       .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
     if (all.some(function (r) { return r.src === 'fm'; })) all = all.filter(function (r) { return r.src === 'fm'; });   // FM's own numbers once there are any (Fable: 2D only as a fallback)
     var L0 = all.filter(function (r) { return !fm || plan(r) === fm; }).slice(0, 5);
     if (!L0.length && fm) { var f2 = String(d.formation || '').match(/\d(?:\s*-\s*\d){2,4}/); f2 = f2 ? f2[0].replace(/\s+/g, '') : ''; if (f2 && f2 !== fm) { var L2 = all.filter(function (r) { return plan(r) === f2; }).slice(0, 5); if (L2.length) { L0 = L2; fm = f2; } } }   // the lab's shape name can differ from FM's (4-1-2-3 ↔ 4-3-3)
+    L0.fm = fm; L0.all = all; return L0;
+  }
+  function lab(d, form, st, tab) {
+    css();
+    var L0 = labSet(d, form), fm = L0.fm, all = L0.all;
     var sum = '🗺️ 실제로 선 자리 <small>' + (L0.length ? (fm ? esc(fm) + ' · ' : '') + '최근 ' + L0.length + '경기 · 공격 때 · 수비 때' : '경기 지도가 아직 없어요') + '</small>';
     if (!L0.length) return '<details class="tl-pfold vz-lab"><summary>' + sum + '</summary><p class="vz-empty">경기 끝 리포트의 <b>🗺️ 실제로 선 자리</b>와 같은 숫자를 이 전술로 치른 경기만 모아 보여 줘요. '
       + (all.length ? '지금 모양(' + esc(fm) + ')으로 치른 경기에는 지도가 아직 없어요.' : '지도는 FM 경기 분석을 읽은 경기나, <b>설정 › 경기 중 성능 › 2D 피치</b>를 켜고 치른 경기부터 쌓여요.') + '</p></details>';
@@ -420,8 +431,17 @@
     var R1 = { src: R0.src, form: R0.form, gk: L0[0].gk, len: R0.len, wid: R0.wid, pos: { att: row(BA), def: row(BD) } }, sa = sayOf(d, R1, 'att'), sd = sayOf(d, R1, 'def');
     var side = '<div class="vz-lt"><h5>다듬을 때 볼 것</h5>' + (sa ? '<p class="vz-say">' + sa + '</p>' : '') + (sd ? '<p class="vz-say">' + sd + '</p>' : '') + lone
       + (rest.length < 3 ? '<p class="vz-src">다른 경기 지도가 3개 넘게 쌓이면 미터 숫자 아래에 평소와 차이가 나와요.</p>' : '') + '</div>';
-    return '<details class="tl-pfold vz-lab" open><summary>' + sum + '</summary><div class="vz-lg">' + one(BA, '공격 때', 'att') + one(BD, '수비 때', 'def') + side + '</div>'
-      + '<p class="vz-src">경기 끝 리포트의 🗺️ 실제로 선 자리와 같은 계산 · ' + L0.length + '경기를 같은 무게로 · 약 ' + mins + '분 장면' + (rest.length >= 3 ? ' · 평소 = 다른 경기 ' + rest.length + '개' : '') + ' · 원에 마우스를 올리면 이름</p></details>';
+    // bridge-v1: one tab row inside the fold — 모양 (above) · 전술판과 차이 · 내 축구 · 바꾼 뒤 · 원하는 모양 (FM's numbers only: the board is compared to FM's places)
+    var T = [['shape', '모양'], ['gap', '전술판과 차이'], ['goal', '내 축구'], ['note', '바꾼 뒤'], ['want', '원하는 모양']], fmOnly = R0.src === 'fm';
+    if (!fmOnly) T = T.slice(0, 1);
+    var lt = tab || ''; if (!lt) { try { lt = localStorage.getItem('yagobi.viz.lt') || ''; } catch (e) { } }
+    if (!T.some(function (t) { return t[0] === lt; })) lt = 'shape';
+    var wk = ''; try { wk = localStorage.getItem('yagobi.viz.want') || ''; } catch (e) { } if (!wk) { try { var sv = Y.loadJson(key(d, 'vizt'), null); wk = sv && sv.k || ''; } catch (e) { } }
+    var shapeH = '<div class="vz-lg">' + one(BA, '공격 때', 'att') + one(BD, '수비 때', 'def') + side + '</div>'
+      + '<p class="vz-src">경기 끝 리포트의 🗺️ 실제로 선 자리와 같은 계산 · ' + L0.length + '경기를 같은 무게로 · 약 ' + mins + '분 장면' + (rest.length >= 3 ? ' · 평소 = 다른 경기 ' + rest.length + '개' : '') + ' · 원에 마우스를 올리면 이름</p>';
+    var bodyH = lt === 'gap' ? labGap(d, L0) : lt === 'goal' ? goalBody(d, L0, st) : lt === 'note' ? noteBody(d, all) : lt === 'want' ? wantBody(d, L0, wk) : shapeH;
+    var seg = T.length > 1 ? '<div class="vz-seg vz-lseg" role="tablist">' + T.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === lt) + '" data-vzlt="' + t[0] + '"' + (t[0] === lt ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' : '';
+    return '<details class="tl-pfold vz-lab" open data-vzform="' + esc(form || '') + '" data-vzst="' + esc(st || '') + '"><summary>' + sum + '</summary>' + seg + '<div class="vz-lb">' + bodyH + '</div></details>';
   }
 
   // ── 매치센터 › 다음 경기 › 🔍 상대 분석: where this opponent went for us last time (one line) ─────────────
@@ -465,6 +485,272 @@
       + '<div class="vz-gt">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + '<p class="vz-src">2D 경기장으로 본 골만 찍혀요 · 자책골은 숫자만 세요 · 자리는 대략이에요</p><p class="vz-src">언제 먹혔는지는 전술 연구실 › 시간대별 실점</p></div></div></div>';
   }
 
+
+  // ── 전술판 ↔ 실제 (bridge-v1, jacob 12-08 "12346ㄱㄱ" + 역번역 "페이블 보내고 검수받고 괜찮으면 올려") ─────────────────────
+  // FM27's board is mostly not where men stand: the same numbers as above, read against the board of that match
+  // (app.js vizPlan: each starter's slot from FM's own position mask). Read and guide only, nothing goes to FM.
+  // ① who stood away from his slot (dots coloured by how far) · ② "이 자리 = 실제로는" rows · ③ triangle check on the pass map ·
+  // ④ 내 축구 달성도 (the lab's style against the real shape) · ⑥ 바꾼 것 → 달라진 것 · 원하는 모양 → 전술판 (reverse).
+  // Board slots: row 1 수비 · 2 수비형 미드 (± 2 = 윙백) · 3 미드 · 4 공격형 미드 · 5 공격수 (FM has no outer striker slots);
+  // column −2 … 2 from our left. The board is stretched onto the team's real spread first (mean + spread per axis), so a
+  // 4-2-3-1 board and a match where everyone stood 10 m higher are compared fairly; only men away from that are "moved".
+  var POSKO = { GK: '골키퍼', SW: '스위퍼', CB: '중앙 수비수', LB: '왼쪽 풀백', RB: '오른쪽 풀백', LWB: '왼쪽 윙백', RWB: '오른쪽 윙백', CDM: '수비형 미드필더', CM: '중앙 미드필더',
+    LM: '왼쪽 미드필더', RM: '오른쪽 미드필더', CAM: '공격형 미드필더', LW: '왼쪽 윙어', RW: '오른쪽 윙어', ST: '공격수' };
+  var ROWKO = { 1: '수비 줄', 2: '수비형 미드 줄', 3: '미드 줄', 4: '공격형 미드 줄', 5: '공격수 줄' }, COLKO = { '-2': '왼쪽 끝', '-1': '왼쪽 안', 0: '가운데', 1: '오른쪽 안', 2: '오른쪽 끝' };
+  var ROWFM = { 1: 'D', 2: 'DM', 3: 'M', 4: 'AM', 5: 'ST' }, COLFM = { '-2': 'L', '-1': 'CL', 0: 'C', 1: 'CR', 2: 'R' };
+  var DEPS = [0.05, 0.2, 0.34, 0.47, 0.62, 0.78], WIDE = { LB: -2, RB: 2, LWB: -2, RWB: 2, LM: -2, RM: 2, LW: -2, RW: 2 };
+  function slotKo(l, c) { if (l === 1 && Math.abs(c) === 2) return (c < 0 ? '왼쪽' : '오른쪽') + ' 풀백 칸'; if (l === 2 && Math.abs(c) === 2) return (c < 0 ? '왼쪽' : '오른쪽') + ' 윙백 칸'; return ROWKO[l] + ' ' + COLKO[c]; }
+  function slotFm(l, c) { if (l === 2 && Math.abs(c) === 2) return c < 0 ? 'WBL' : 'WBR'; var s = ROWFM[l] + COLFM[c]; return s === 'DC' || s === 'DMC' || s === 'MC' || s === 'AMC' || s === 'STC' ? s : s.replace(/^(D|DM|M|AM|ST)C([LR])$/, '$1C$2'); }
+  function okSlot(l, c) { return l >= 1 && l <= 5 && c >= -2 && c <= 2 && !(l === 5 && Math.abs(c) === 2); }
+  // the board of one filed match: [{no, nm, pos, l, c, x, y}] (GK left out), or null
+  function board(d, mr) {
+    var pl = mr && Y.vizPlan ? Y.vizPlan(d, mr) : null; if (!pl || pl.length < 8) return null;
+    var B = pl.map(function (p) { var l = p.l != null ? p.l : DEPS.indexOf(p.x); return { no: p.no, nm: p.nm, pos: p.pos, l: Math.round(l), x: p.x, y: p.y }; }).filter(function (p) { return p.l >= 1; });
+    var rows = {}; B.forEach(function (p) { (rows[p.l] = rows[p.l] || []).push(p); });
+    Object.keys(rows).forEach(function (k) {
+      var R = rows[k].slice().sort(function (a, b) { return a.y - b.y; }), mid = R.filter(function (p) { return WIDE[p.pos] == null; });
+      R.forEach(function (p) { if (WIDE[p.pos] != null) p.c = WIDE[p.pos]; });
+      var cols = mid.length === 1 ? [0] : mid.length === 2 ? [-1, 1] : mid.length === 3 ? [-1, 0, 1] : mid.length === 4 ? [-2, -1, 1, 2] : [-2, -1, 0, 1, 2];
+      // a lone or paired centre man keeps the side the board drew him on (a lone DMCL stays left of centre), else spread by count
+      var want = mid.map(function (p) { return p.y < 0.42 ? -1 : p.y > 0.58 ? 1 : 0; }), uniq = want.every(function (v, i) { return want.indexOf(v) === i; });
+      mid.forEach(function (p, i) { p.c = mid.length <= 3 && uniq ? want[i] : cols[i] != null ? cols[i] : 0; });
+    });
+    return B;
+  }
+  function sd(a) { var m = a.reduce(function (t, v) { return t + v; }, 0) / a.length; return { m: m, s: Math.sqrt(a.reduce(function (t, v) { return t + (v - m) * (v - m); }, 0) / a.length) }; }
+  // the board stretched onto where the same men really stood (per axis); returns { <name>: {x, y} }
+  function fitB(B, P) {
+    var at = byNm(P), pr = B.filter(function (b) { return at[cn(b.nm)]; }); if (pr.length < 6) return null;
+    var bx = sd(pr.map(function (b) { return b.x; })), by = sd(pr.map(function (b) { return b.y; })), rx = sd(pr.map(function (b) { return at[cn(b.nm)].x; })), ry = sd(pr.map(function (b) { return at[cn(b.nm)].y; }));
+    var F = {}; B.forEach(function (b) { F[cn(b.nm)] = { x: bx.s ? (b.x - bx.m) / bx.s * rx.s + rx.m : b.x, y: by.s ? (b.y - by.m) / by.s * ry.s + ry.m : b.y }; });
+    return F;
+  }
+  function mv(dist) { return dist >= 8 ? 2 : dist >= 4 ? 1 : 0; }
+  function howS(dx, dy) { var o = []; if (Math.abs(dx) >= 3) o.push((dx > 0 ? '앞 ' : '뒤 ') + Math.round(Math.abs(dx)) + ' m'); if (Math.abs(dy) >= 3) o.push((dy > 0 ? '오른쪽 ' : '왼쪽 ') + Math.round(Math.abs(dy)) + ' m'); return o.join(' · '); }
+  // one match, one phase: each starter against his stretched slot
+  function gap(d, r, mr, ph) {
+    var B = board(d, mr); if (!B) return null;
+    var P = outfield(r, players(r, ph || 'att').st), F = fitB(B, P); if (!F) return null;
+    var len = +r.len || 105, wid = +r.wid || 68, bN = {}; B.forEach(function (b) { bN[cn(b.nm)] = b; });
+    var rows = P.filter(function (q) { return bN[kOf(q)]; }).map(function (q) {
+      var b = bN[kOf(q)], f = F[kOf(q)], dx = (q.x - f.x) * len, dy = (q.y - f.y) * wid, dist = Math.hypot(dx, dy), near = null, nd = 1e9;
+      B.forEach(function (o) { var g = F[cn(o.nm)], e = Math.hypot((q.x - g.x) * len, (q.y - g.y) * wid); if (e < nd) { nd = e; near = o; } });
+      return { q: q, b: b, f: f, dx: dx, dy: dy, dist: dist, cls: mv(dist), near: near && near !== b && near.pos !== b.pos ? near : null };
+    }).sort(function (a, b) { return b.dist - a.dist; });
+    return { rows: rows, B: B, F: F, same: rows.filter(function (x) { return !x.cls; }).length };
+  }
+  function nearS(x) { return x.near ? (POSKO[x.near.pos] || x.near.pos) + ' 자리 근처' : ''; }
+  // who travels much more than the team between attack and defence (the team as a whole moves too)
+  function swing(r) {
+    var A = byNm(outfield(r, players(r, 'att').st)), D = byNm(outfield(r, players(r, 'def').st)), len = +r.len || 105, wid = +r.wid || 68;
+    var V = Object.keys(A).filter(function (k) { return D[k]; }).map(function (k) { return { k: k, q: A[k], x: (A[k].x - D[k].x) * len, y: (A[k].y - D[k].y) * wid }; }); if (V.length < 7) return null;
+    var mx = V.reduce(function (t, v) { return t + v.x; }, 0) / V.length, my = V.reduce(function (t, v) { return t + v.y; }, 0) / V.length;
+    V.forEach(function (v) { v.e = Math.hypot(v.x - mx, v.y - my); });
+    return { team: Math.round(Math.hypot(mx, my)), top: V.filter(function (v) { return v.e >= 5; }).sort(function (a, b) { return b.e - a.e; }).slice(0, 3) };
+  }
+  // ② under the 공격 때 map: the men who stood away from their slot, in plain words
+  function gapSide(d, r, G) {
+    if (!G) return '';
+    var mvd = G.rows.filter(function (x) { return x.cls; }).slice(0, 5), n = G.rows.length;
+    var rows = mvd.map(function (x) { return '<tr><td><i class="vz-sw m' + x.cls + '"></i><b>' + esc(ln(x.q.nm)) + '</b></td><td>' + esc(POSKO[x.b.pos] || x.b.pos) + '</td><td>' + howS(x.dx, x.dy) + (nearS(x) ? '<small>' + esc(nearS(x)) + '</small>' : '') + '</td></tr>'; }).join('');
+    var S = swing(r), sw = S && S.top.length ? '<p class="vz-src">공을 잃으면 팀 전체가 ' + S.team + ' m 움직이고, 그보다 더 많이 오가는 선수: ' + S.top.map(function (v) { return '<b>' + esc(ln(v.q.nm)) + '</b> ' + Math.round(v.e) + ' m'; }).join(' · ') + '</p>' : '';
+    return '<div class="vz-gp"><h5>전술판과 다르게 선 선수 <small>' + n + '명 중 ' + G.same + '명은 자기 칸 4 m 안</small></h5>'
+      + (rows ? '<table class="vz-gt"><thead><tr><th>선수</th><th>전술판 자리</th><th>실제로는</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="vz-empty">모두 전술판 칸 근처에 섰어요.</p>') + sw + '</div>';
+  }
+  // ③ triangles: three men who all passed to each other; strong = all three lanes 보통 or more
+  function tris(r, P) {
+    var rr = isR(r), at = {}, E = {}, g = gkOf(r, P); P.forEach(function (q) { if (q !== g) at[q.no] = q; });
+    pairs(r).forEach(function (o) { if (at[o.a] && at[o.b]) E[o.a + '-' + o.b] = E[o.b + '-' + o.a] = o.n; });
+    var ids = Object.keys(at).map(Number), T = [], cnt = {}; ids.forEach(function (i) { cnt[i] = 0; });
+    var lim = rr ? 0.07 : 3, e = function (a, b) { var v = E[a + '-' + b]; return v != null && v >= lim ? v : null; };
+    for (var i = 0; i < ids.length; i++) for (var j = i + 1; j < ids.length; j++) for (var k = j + 1; k < ids.length; k++) {
+      var a = ids[i], b = ids[j], c = ids[k], x = e(a, b), y = e(b, c), z = e(a, c); if (x == null || y == null || z == null) continue;
+      T.push({ m: [a, b, c], strong: band(x, rr) >= 1 && band(y, rr) >= 1 && band(z, rr) >= 1 }); cnt[a]++; cnt[b]++; cnt[c]++;
+    }
+    var Ls = linesOf(r, P), front = Ls ? Ls[Ls.length - 1].concat(Ls.length >= 4 && Ls[Ls.length - 1].length < 3 ? Ls[Ls.length - 2] : []) : [], back = Ls ? Ls[0] : [], fr = {}, bk = {}; front.forEach(function (q) { fr[q.no] = 1; }); back.forEach(function (q) { bk[q.no] = 1; });
+    var paths = [], midTo = 0, midOk = 0;
+    pairs(r).forEach(function (o) { var A = at[o.a], B2 = at[o.b]; if (!A || !B2 || (!!fr[o.a]) === (!!fr[o.b])) return; var from = fr[o.a] ? B2 : A, to = fr[o.a] ? A : B2;
+      if (!bk[from.no]) { midTo++; if (band(o.n, rr) >= 1) midOk++; } if (band(o.n, rr) >= 1) paths.push({ f: from, t: to, b: band(o.n, rr) }); });
+    return { n: T.length, strong: T.filter(function (t) { return t.strong; }).length, cnt: cnt, paths: paths.slice(0, 3), midTo: midTo, midOk: midOk };
+  }
+  function triSide(r, P) {
+    var T = tris(r, P), rr = isR(r); if (!T) return '';
+    var p = T.paths.map(function (o) { return esc(ln(o.f.nm)) + ' → ' + esc(ln(o.t.nm)) + ' <small>' + (rr ? BANDR : BANDS)[o.b] + '</small>'; }).join(' · ');
+    return '<div class="vz-tri"><h5>🔺 삼각형 점검</h5><p class="vz-tr"><span><b>' + T.n + '</b>삼각형</span><span><b>' + T.strong + '</b>단단한 삼각형</span></p>'
+      + '<p class="vz-src">세 선수가 서로 모두 패스를 주고받으면 삼각형, 세 길이 모두 ‘보통’ 이상이면 단단한 삼각형이에요.</p>'
+      + '<p class="vz-say">' + (p ? '앞줄로 가는 굵은 길: ' + p + '.' : '앞줄로 가는 길이 모두 ‘' + (rr ? '적음' : '3~6회') + '’이었어요.') + (T.midTo >= 2 && !T.midOk ? ' 가운데에서 앞줄로 바로 가는 길은 모두 ‘' + (rr ? '적음' : '3~6회') + '’이었어요.' : '') + '</p></div>';
+  }
+
+  // ── 전술 연구실 › 실전 검증 › tabs: 모양 · 전술판과 차이 · 내 축구 · 바꾼 뒤 · 원하는 모양 ───────────────────────────────
+  function mrOf(d, id) { var mr = null; try { var M = Y.mcStore ? Y.mcStore(d) : null; ((M && M.list) || []).some(function (x) { if (x && x.id === id) { mr = x; return true; } return false; }); } catch (e) { } return mr; }
+  function res(mr) { if (!mr || mr.hs == null || mr['as'] == null) return null; var h = mr.mineHome != null ? !!mr.mineHome : null; if (h == null) return null; var f = h ? +mr.hs : +mr['as'], a = h ? +mr['as'] : +mr.hs; return { f: f, a: a, r: f > a ? 'W' : f < a ? 'L' : 'D' }; }
+  function labGap(d, L0) {
+    var A = {}, N = 0;
+    L0.forEach(function (r) { var G = gap(d, r, mrOf(d, r.id), 'att'); if (!G) return; N++; G.rows.forEach(function (x) { var k = kOf(x.q), a = A[k] || (A[k] = { q: x.q, b: x.b, n: 0, m: 0, dx: 0, dy: 0, near: {} }); a.n++; if (x.cls) { a.m++; a.dx += x.dx; a.dy += x.dy; if (x.near) a.near[x.near.pos] = (a.near[x.near.pos] || 0) + 1; } }); });
+    if (!N) return '<p class="vz-empty">전술판 자리를 아는 경기(지난 경기 리포트에 선발 자리가 있는 경기)가 아직 없어요.</p>';
+    var R = Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a.m >= Math.max(1, Math.ceil(a.n / 2)); }).sort(function (a, b) { return b.m / b.n - a.m / a.n || b.m - a.m; });
+    var rows = R.slice(0, 6).map(function (a) { var nr = Object.keys(a.near).sort(function (x, y) { return a.near[y] - a.near[x]; })[0];
+      return '<tr><td><b>' + esc(ln(a.q.nm)) + '</b></td><td>' + esc(POSKO[a.b.pos] || a.b.pos) + '</td><td>' + a.n + '경기 중 <b>' + a.m + '번</b></td><td>' + (howS(a.dx / a.m, a.dy / a.m) || '여러 쪽') + (nr ? '<small>' + esc(POSKO[nr] || nr) + ' 자리 근처</small>' : '') + '</td></tr>'; }).join('');
+    return '<p class="vz-say">공 가졌을 때, 이 전술로 치른 ' + N + '경기에서 <b>늘 전술판 칸과 다르게 선 선수</b>예요. 이 선수들의 자리 · 역할이 실제 모양을 정해요.</p>'
+      + (rows ? '<table class="vz-gt"><thead><tr><th>선수</th><th>전술판 자리</th><th>다르게 선 경기</th><th>보통 (전술판 칸에서)</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="vz-empty">경기마다 전술판 칸 근처에 섰어요. 전술판 모양이 실제 모양과 거의 같아요.</p>')
+      + '<p class="vz-src">전술판 칸은 팀 전체가 실제로 선 범위에 맞춰 늘이고 줄인 뒤 비교해요 · 4 m 넘게 떨어지면 ‘다르게’ · FM27의 공 없을 때 전술판은 아직 읽지 않아요</p>';
+  }
+  // ④ the lab's style (t.st) against the real shape, three checks each; rough lines from FM's average places, said as such
+  // Lines set on FM's own averages (whole match, both halves: they sit much closer together than a still picture — Blackburn 0-3 at
+  // Hull: attack 36 m wide · 19 m long, Hull 32 · 20; defence line 30 vs 36 m). Rough, and said so on screen.
+  var GOALS = {
+    press: ['⚡ 압박 점유형', [['def', 'line', '>=', 34, '공 없을 때 수비 줄이 높게 (34 m 이상)'], ['def', 'length', '<=', 22, '공 없을 때 촘촘하게 (앞뒤 22 m 이하)'], ['tri', 'strong', '>=', 1, '짧게 풀기 (단단한 삼각형 1개 이상)']]],
+    possess: ['🎯 점유 지배형', [['tri', 'n', '>=', 10, '주고받는 묶음 (삼각형 10개 이상)'], ['tri', 'strong', '>=', 1, '단단한 삼각형 1개 이상'], ['att', 'line', '>=', 50, '공 가졌을 때 맨 뒤 줄이 올라가기 (50 m 이상)']]],
+    counter: ['🏃 역습형', [['def', 'line', '<=', 32, '공 없을 때 내려서 기다리기 (32 m 이하)'], ['tri', 'paths', '>=', 1, '앞줄로 가는 굵은 길 1개 이상'], ['att', 'length', '>=', 22, '공 가졌을 때 앞뒤로 길게 (22 m 이상)']]],
+    direct: ['🎯 직선형', [['att', 'length', '>=', 22, '공 가졌을 때 앞뒤로 길게 (22 m 이상)'], ['tri', 'paths', '>=', 1, '앞줄로 가는 굵은 길 1개 이상'], ['def', 'line', '<=', 34, '수비 줄 무리하게 안 올리기 (34 m 이하)']]],
+    wide: ['↔️ 측면형', [['att', 'width', '>=', 38, '공 가졌을 때 넓게 (좌우 38 m 이상)'], ['fb', 'up', '>=', 1, '풀백이 높이 올라가기'], ['dir', 'side', '>=', 60, '측면으로 공격 (60% 이상)']]],
+    block: ['🧱 내려서 막기', [['def', 'line', '<=', 30, '공 없을 때 낮게 (30 m 이하)'], ['def', 'width', '<=', 27, '공 없을 때 좁게 (좌우 27 m 이하)'], ['def', 'length', '<=', 19, '공 없을 때 촘촘하게 (앞뒤 19 m 이하)']]],
+    meta: ['🏆 테스트 상위형', [['def', 'back', '>=', 5, '공 없을 때 뒤에 5명'], ['att', 'width', '>=', 36, '공 가졌을 때 넓게 (좌우 36 m 이상)'], ['tri', 'paths', '>=', 1, '앞줄로 가는 굵은 길 1개 이상']]]
+  };
+  function facts(r) {
+    var A = players(r, 'att').st, D = players(r, 'def').st, F = { att: meters(r, A), def: meters(r, D) };
+    var Ld = linesOf(r, D); if (F.def) F.def.back = Ld ? Ld[0].length : null;
+    if (r.links && r.links.length) { var P = players(r, r.pos && r.pos.pas ? 'pas' : 'all').st, T = tris(r, P); F.tri = { n: T.n, strong: T.strong, paths: T.paths.length }; }
+    var up = wideBacks(r, D).filter(function (q) { var a = byNm(A)[kOf(q)]; return a && a.x - q.x >= 0.15; }).length; F.fb = { up: up };
+    var dr = dirOf(r).us; F.dir = dr ? { side: dr[0] + dr[2] } : null;
+    return F;
+  }
+  function goalBody(d, L0, st) {
+    var G = GOALS[st] || null;
+    if (!G) return '<p class="vz-empty">위쪽 <b>① 고르기</b>에서 스타일을 고르면, 그 스타일대로 실제로 섰는지 여기서 세 가지로 확인해요.</p>';
+    var FS = L0.map(facts), rows = G[1].map(function (c) {
+      var v = FS.map(function (F) { var o = F[c[0]]; return o && o[c[1]] != null ? +o[c[1]] : null; }).filter(function (x) { return x != null; });
+      if (!v.length) return '<tr><td>' + esc(c[4]) + '</td><td colspan="2" class="vz-na">이 경기들로는 잴 수 없어요</td></tr>';
+      var ok = v.filter(function (x) { return c[2] === '>=' ? x >= c[3] : x <= c[3]; }).length, avg = v.reduce(function (t, x) { return t + x; }, 0) / v.length, u = c[0] === 'tri' || c[0] === 'fb' || c[1] === 'back' ? '' : c[0] === 'dir' ? '%' : ' m';
+      var mark = ok * 2 >= v.length + 1 ? '✅' : ok ? '△' : '✗';
+      return '<tr><td>' + esc(c[4]) + '</td><td><b>' + (Math.round(avg * 10) / 10) + u + '</b> <small>평균</small></td><td><b class="vz-mk">' + mark + '</b> ' + v.length + '경기 중 ' + ok + '번</td></tr>';
+    });
+    var good = rows.filter(function (x) { return x.indexOf('✅') >= 0; }).length;
+    return '<p class="vz-say"><b>' + esc(G[0]) + '</b>로 짠 전술이 실제로 그렇게 섰는지: <b>3개 중 ' + good + '개</b>가 대체로 맞았어요.</p><table class="vz-gt"><thead><tr><th>스타일대로라면</th><th>실제</th><th>맞은 경기</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+      + '<p class="vz-src">FM 경기 분석의 평균 자리로 잰 대략적인 기준이에요 · 상대가 강하면 내려서는 게 자연스러워요 · 스타일은 위쪽 ① 고르기에서 바꿔요</p>';
+  }
+  // ⑥ what changed on the board between matches, and what changed on the pitch after it
+  function slotMap(B) { var M = {}; (B || []).forEach(function (b) { M[cn(b.nm)] = b.l + ',' + b.c; }); return M; }
+  function noteBody(d, all) {
+    var L = all.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).map(function (r) { var mr = mrOf(d, r.id); return { r: r, mr: mr, B: board(d, mr), f: plan(r) }; }).filter(function (x) { return x.B; });
+    if (L.length < 2) return '<p class="vz-empty">전술판 자리를 아는 경기가 2경기 넘게 쌓이면, 전술판을 바꾼 날과 그 뒤에 달라진 것을 모아 보여 줘요.</p>';
+    var C = [];
+    for (var i = 1; i < L.length; i++) {
+      var a = slotMap(L[i - 1].B), b = slotMap(L[i].B), what = [];
+      if (L[i].f && L[i - 1].f && L[i].f !== L[i - 1].f) what.push(esc(L[i - 1].f) + ' → <b>' + esc(L[i].f) + '</b>');
+      else L[i].B.forEach(function (x) { var k = cn(x.nm); if (a[k] && a[k] !== b[k]) { var o = a[k].split(',').map(Number); what.push('<b>' + esc(ln(x.nm)) + '</b> ' + esc(slotKo(o[0], o[1])) + ' → ' + esc(slotKo(x.l, x.c))); } });
+      if (what.length) C.push({ i: i, what: what.slice(0, 3) });
+    }
+    if (!C.length) return '<p class="vz-empty">기록된 ' + L.length + '경기 동안 전술판 모양과 선수 칸을 바꾼 적이 없어요 (선수만 바뀐 건 빼고 봐요).</p>';
+    var avg = function (S, f) { var v = S.map(f).filter(function (x) { return x != null; }); return v.length ? v.reduce(function (t, x) { return t + x; }, 0) / v.length : null; };
+    var cards = C.slice(-3).reverse().map(function (c, ci, CC) {
+      var stop = C[C.indexOf(c) + 1] ? C[C.indexOf(c) + 1].i : L.length, prev = C[C.indexOf(c) - 1] ? C[C.indexOf(c) - 1].i : 0;
+      var bef = L.slice(Math.max(prev, c.i - 3), c.i), aft = L.slice(c.i, Math.min(stop, c.i + 3));
+      var line = [['att', 'line', '공 가졌을 때 맨 뒤 줄'], ['att', 'width', '공 가졌을 때 좌우 폭'], ['att', 'length', '공 가졌을 때 앞뒤 길이'], ['def', 'line', '공 없을 때 수비 줄']].map(function (k) {
+        var f = function (x) { var F = facts(x.r)[k[0]]; return F ? F[k[1]] : null; }, b0 = avg(bef, f), a0 = avg(aft, f); if (b0 == null || a0 == null || Math.abs(a0 - b0) < 2) return '';
+        return '<span>' + k[2] + ' <b>' + (a0 > b0 ? '+' : '') + Math.round(a0 - b0) + ' m</b></span>'; }).filter(Boolean);
+      var tb = avg(bef, function (x) { return x.r.links && x.r.links.length ? facts(x.r).tri.n : null; }), ta = avg(aft, function (x) { return x.r.links && x.r.links.length ? facts(x.r).tri.n : null; });
+      if (tb != null && ta != null && Math.abs(ta - tb) >= 1) line.push('<span>삼각형 <b>' + (ta > tb ? '+' : '') + (Math.round((ta - tb) * 10) / 10) + '개</b></span>');
+      var rs = function (S) { var w = 0, dr = 0, l = 0, gf = 0, ga = 0, n = 0; S.forEach(function (x) { var R = res(x.mr); if (!R) return; n++; gf += R.f; ga += R.a; if (R.r === 'W') w++; else if (R.r === 'D') dr++; else l++; }); return n ? w + '승 ' + dr + '무 ' + l + '패 · 득실 ' + gf + '-' + ga : '결과 기록 없음'; };
+      var dt = String(L[c.i].r.date || '').slice(5).replace('-', '/');
+      return '<div class="vz-nt"><h5>' + esc(dt) + ' · ' + c.what.join(' · ') + '</h5><p class="vz-nr"><span>전 ' + bef.length + '경기: ' + rs(bef) + '</span><span>뒤 ' + aft.length + '경기: ' + rs(aft) + '</span></p>'
+        + (line.length ? '<p class="vz-nd">' + line.join('') + '</p>' : '<p class="vz-src">실제 자리는 2 m 넘게 달라진 게 없어요.</p>') + '</div>';
+    }).join('');
+    return '<p class="vz-say">전술판을 바꾼 날마다, 바꾸기 <b>전</b>과 <b>뒤</b> 몇 경기를 나란히 봐요.</p>' + cards + '<p class="vz-src">경기가 적으면 상대 · 홈/원정 · 점수 영향이 더 커요. 3경기씩 넘게 쌓였을 때 믿어 주세요 · 선발 선수만 바뀐 건 바꾼 것으로 안 세요</p>';
+  }
+  // 원하는 모양 → 전술판: the look wanted in possession, drawn inside the team's own real spread; who is far from it; which board
+  // slot to try (one row ≈ forward/back, one column ≈ sideways; validity checked; never two men in one slot). A guess to test.
+  var WANT = [['4-2-3-1', [4, 2, 3, 1]], ['4-3-3', [4, 3, 3]], ['4-4-2', [4, 4, 2]], ['3-4-3', [3, 4, 3]], ['3-2-4-1', [3, 2, 4, 1]], ['3-2-5', [3, 2, 5]], ['2-3-5', [2, 3, 5]]];
+  // the wanted places inside the team's own spread, then each man to the place that keeps the total distance smallest (exact, 10 men = 1024 states)
+  function target(P, cnts, len, wid) {
+    var n = P.length; if (n !== cnts.reduce(function (t, v) { return t + v; }, 0) || n > 12) return null;
+    var out = P.slice().sort(function (a, b) { return a.x - b.x; });
+    var back = out.slice(0, cnts[0]).reduce(function (t, q) { return t + q.x; }, 0) / cnts[0], front = out[n - 1].x;
+    var ys = out.map(function (q) { return q.y; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), mid = (lo + hi) / 2, w = hi - lo, S = [];
+    cnts.forEach(function (c, i) {
+      var x = cnts.length > 1 ? back + (front - back) * i / (cnts.length - 1) : back, half = c >= 4 ? w / 2 : c === 3 ? w * 0.36 : c === 2 ? w * 0.2 : 0;
+      for (var j = 0; j < c; j++) S.push({ x: x, y: c > 1 ? mid - half + 2 * half * j / (c - 1) : mid });
+    });
+    var L = len || 105, Wd = wid || 68, cost = function (q, t) { var dx = (q.x - t.x) * L, dy = (q.y - t.y) * Wd; return dx * dx + dy * dy; };
+    var N = 1 << n, best = new Array(N), from = new Array(N); best[0] = 0;
+    for (var m = 0; m < N; m++) { if (best[m] == null) continue; var k = 0; for (var b = m; b; b &= b - 1) k++; if (k >= n) continue;
+      for (var i = 0; i < n; i++) { if (m & (1 << i)) continue; var m2 = m | (1 << i), v = best[m] + cost(P[i], S[k]); if (best[m2] == null || v < best[m2]) { best[m2] = v; from[m2] = i; } } }
+    var T = new Array(n), mm = N - 1; for (var k2 = n - 1; k2 >= 0; k2--) { var pi = from[mm]; T[k2] = { q: P[pi], x: S[k2].x, y: S[k2].y }; mm &= ~(1 << pi); }
+    return T;
+  }
+  function wantPlan(d, L0, key) {
+    var W = null; WANT.forEach(function (w) { if (w[0] === key) W = w; }); if (!W) return null;
+    var BA = blend(L0, 'att'), R0 = { src: L0[0].src, gk: L0[0].gk, len: L0[0].len, wid: L0[0].wid, pos: { att: BA.map(function (q) { return [q.no, q.nm, q.x, q.y, q.g, 1]; }) } };
+    var P = outfield(R0, players(R0, 'att').st), T = target(P, W[1], R0.len, R0.wid); if (!T) return null;
+    var B = null; L0.some(function (r) { B = board(d, mrOf(d, r.id)); return !!B; }); if (!B) return { T: T, R0: R0, B: null };
+    var len = +R0.len || 105, wid = +R0.wid || 68, bN = {}, used = {}; B.forEach(function (b) { bN[cn(b.nm)] = b; used[b.l + ',' + b.c] = cn(b.nm); });
+    var M = T.map(function (t) { var b = bN[kOf(t.q)]; return { t: t, b: b, dx: (t.x - t.q.x) * len, dy: (t.y - t.q.y) * wid }; }).filter(function (m) { return m.b; });
+    M.forEach(function (m) { m.dist = Math.hypot(m.dx, m.dy); });
+    M.sort(function (a, b) { return b.dist - a.dist; });
+    var place = function (m) {
+      m.none = 0; if (m.dist < 4 || m.to) return;
+      // one board row is roughly a step forward or back, one column a step sideways; small gaps (< 6 m) are left alone
+      var rs = Math.abs(m.dx) >= 6 ? (m.dx > 0 ? 1 : -1) * (Math.abs(m.dx) >= 16 ? 2 : 1) : 0, cs = Math.abs(m.dy) >= 7 ? (m.dy > 0 ? 1 : -1) * (Math.abs(m.dy) >= 16 ? 2 : 1) : 0;
+      if (!rs && !cs) return;
+      var l = Math.max(1, Math.min(5, m.b.l + rs)), c = Math.max(-2, Math.min(2, m.b.c + cs)), note = '';
+      if (l === 5 && Math.abs(c) === 2) { c = c > 0 ? 1 : -1; note = 'FM에는 공격수 줄 양 끝 칸이 없어서 안쪽 칸으로 골랐어요.'; }
+      if (Math.abs(m.b.c) <= 1 && Math.abs(c) === 2 && Math.abs(m.dy) < 16) c = c > 0 ? 1 : -1;   // a centre man is not sent to a wing slot for a small drift
+      if (l === m.b.l && c === m.b.c) { if (m.dist >= 6) m.none = 1; return; }   // the board has no slot that way: say so
+      var me = kOf(m.t.q), sg = m.dy > 0 ? 1 : -1, free = function (cc) { var o = used[l + ',' + cc]; return okSlot(l, cc) && (!o || o === me); };
+      // taken: the next central column that way (a centre man is not pushed out wide just because his slot is taken)
+      if (!free(c)) { var alt = [c + sg, c - sg].filter(function (cc) { return Math.abs(cc) <= 1 || Math.abs(m.b.c) === 2; }).filter(free)[0]; if (alt == null) { m.none = 1; return; } c = alt; }   // never two men in one slot, never a slot FM does not have
+      if (l === m.b.l && c === m.b.c) return;
+      delete used[m.b.l + ',' + m.b.c]; used[l + ',' + c] = me; m.to = { l: l, c: c }; m.note = note;
+    };
+    M.forEach(place); M.forEach(function (m) { if (m.none) place(m); });   // a slot freed by a later move is tried once more
+    return { T: T, R0: R0, B: B, M: M, near: M.filter(function (m) { return m.dist < 4; }).length };
+  }
+  function boardSvg(B, M) {
+    var W = 190, H = 170, cx = function (c) { return 19 + (c + 2) * 38; }, cy = function (l) { return H - 14 - (l - 1) * 34; }, s = '';
+    for (var l = 1; l <= 5; l++) for (var c = -2; c <= 2; c++) if (okSlot(l, c)) s += '<rect class="vz-bc" x="' + (cx(c) - 15) + '" y="' + (cy(l) - 12) + '" width="30" height="24" rx="5"><title>' + esc(slotKo(l, c) + ' (FM ' + slotFm(l, c) + ')') + '</title></rect>';
+    var to = {}; (M || []).forEach(function (m) { if (m.to) to[cn(m.b.nm)] = m.to; });
+    B.forEach(function (b) { var t = to[cn(b.nm)], X = cx(b.c), Yp = cy(b.l);
+      if (t) s += '<line class="vz-ba" x1="' + X + '" y1="' + Yp + '" x2="' + cx(t.c) + '" y2="' + cy(t.l) + '"/><circle class="vz-bn" cx="' + cx(t.c) + '" cy="' + cy(t.l) + '" r="11"/><text class="vz-bt" x="' + cx(t.c) + '" y="' + (cy(t.l) + 4) + '">' + esc(b.no != null ? b.no : '') + '</text>';
+      s += '<circle class="vz-bo' + (t ? ' mv' : '') + '" cx="' + X + '" cy="' + Yp + '" r="10"/><text class="vz-bt' + (t ? ' mv' : '') + '" x="' + X + '" y="' + (Yp + 4) + '">' + esc(b.no != null ? b.no : '') + '</text>'; });
+    return '<svg class="vz-bd" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="FM 공 가졌을 때 전술판 (칸만, 골키퍼 빼고)">' + s + '<text class="vz-ar" x="4" y="11">공격 ↑</text></svg>';
+  }
+  function wantBody(d, L0, key) {
+    var chipsH = '<div class="vz-wc" role="group" aria-label="원하는 모양">' + WANT.map(function (w) { return '<button type="button" data-vzwant="' + w[0] + '"' + (w[0] === key ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + w[0] + '</button>'; }).join('') + '</div>';
+    var n = L0.length, ev = '<span class="vz-ev' + (n < 3 ? ' weak' : '') + '">근거 ' + n + '경기' + (n < 3 ? ' · 아직 약함' : '') + '</span>';
+    var head = '<div class="vz-wh"><p class="vz-say">공 가졌을 때 <b>실제로</b> 이런 모양이 나왔으면 좋겠다를 고르면, 지금 전술판에서 <b>어느 칸을 옮겨 볼지</b> 골라 드려요. ' + ev + '</p>' + chipsH + '</div>';
+    if (!key) return head + '<p class="vz-empty">위에서 원하는 모양을 하나 골라 주세요. 그림의 테두리 원이 그 모양이에요 (지금 팀이 실제로 쓰는 앞뒤 · 좌우 범위 안에서).</p>';
+    var X = wantPlan(d, L0, key); if (!X) return head + '<p class="vz-empty">이 경기들로는 공격 때 모양을 만들 수 없어요 (선발 10명이 다 있어야 해요).</p>';
+    var pl = X.T.map(function (t) { return { nm: t.q.nm, x: t.x, y: t.y, pos: '' }; }), P = players(X.R0, 'att').st;
+    var pic = pitch(P, { plan: pl, ring: 'w', label: '원하는 모양과 실제 자리' });
+    if (!X.B) return head + '<div class="vz-row">' + pic + '<div class="vz-side"><p class="vz-empty">전술판 자리를 아는 경기가 없어서 바꿀 칸은 못 골라요. 원(목표)과 점(실제) 차이만 보세요.</p></div></div>';
+    var ch = X.M.filter(function (m) { return m.to; }), stuck = X.M.filter(function (m) { return m.none; }), sh = ch.slice(0, 3), more = ch.length - sh.length;
+    var li = sh.map(function (m) { var newRow = m.to.l !== m.b.l;
+      return '<li><b>' + esc(ln(m.t.q.nm)) + '</b> <span class="vz-fm" title="FM ' + slotFm(m.b.l, m.b.c) + ' → ' + slotFm(m.to.l, m.to.c) + '">' + esc(slotKo(m.b.l, m.b.c)) + ' → <b>' + esc(slotKo(m.to.l, m.to.c)) + '</b></span><small>목표보다 ' + (howS(-m.dx, -m.dy) || '조금') + ' 떨어져 서요' + (newRow ? ' · 줄이 바뀌면 그 줄에 맞는 역할을 새로 골라야 해요' : '') + (m.note ? ' · ' + esc(m.note) : '') + '</small></li>'; }).join('');
+    var tell = !ch.length ? (stuck.length ? '<p class="vz-empty">목표와 먼 선수가 있지만, 칸을 옮겨서는 맞출 수 없어요 (빈 칸이 없거나 이미 그 칸이에요). 역할이나 선수를 바꾸는 쪽을 보세요.</p>' : '<p class="vz-say"><b>지금 전술판 그대로 두세요.</b> 이미 ' + X.M.length + '명 중 ' + X.near + '명이 목표 4 m 안에 서요.</p>')
+      : '<p class="vz-say">FM 전술 화면에서 직접 이렇게 놓아 보세요 <small>(' + X.M.length + '명 중 ' + X.near + '명은 이미 목표 4 m 안)</small></p><ol class="vz-wl">' + li + '</ol>' + (more > 0 ? '<p class="vz-src">나머지 ' + more + '곳은 이 ' + sh.length + '곳을 먼저 바꿔 본 뒤에 보세요.</p>' : '') + (stuck.length ? '<p class="vz-src">' + stuck.map(function (m) { return esc(ln(m.t.q.nm)); }).join(' · ') + ': 칸으로는 못 맞춰요.</p>' : '');
+    var sv = null; try { sv = Y.loadJson(key2(d, 'vizt'), null); } catch (e) { } var chk = checkBody(d, sv);
+    return head + '<div class="vz-row">' + pic + '<div class="vz-side">' + tell + (ch.length ? boardSvg(X.B, X.M) : '')
+      + '<p class="vz-src">한 줄 위 · 아래 칸 ≈ 앞 · 뒤, 한 칸 옆 ≈ 옆으로 옮긴다는 대략의 규칙이에요. 자리를 옮겨도 역할 · 선수 성향 · 상대에 따라 다르게 설 수 있어서 <b>시험해 볼 만한</b> 정도예요. 야고비는 FM을 건드리지 않아요.</p>'
+      + '<p class="vz-wsv"><button type="button" data-vzwsave="' + esc(key) + '">' + (sv && sv.k === key ? '✓ 이 모양을 목표로 저장했어요' : '이 모양을 목표로 저장') + '</button><small>저장하면 전술판을 바꾸고 치른 다음 경기들에서 목표에 몇 명이 가까워졌는지 여기 보여 줘요.</small></p>' + chk + '</div></div>';
+  }
+  function key2(d, w) { return Y.careerKey(d, w); }
+  function saveWant(d, L0, k) {
+    var X = wantPlan(d, L0, k); if (!X) return;
+    var len = +X.R0.len || 105, wid = +X.R0.wid || 68, base = slotMap(X.B);
+    try { Y.saveJson(key2(d, 'vizt'), { k: k, at: String(L0[0].date || ''), base: base, near: X.near, of: X.M ? X.M.length : 0, tgt: X.T.map(function (t) { return [cn(t.q.nm), +t.x.toFixed(3), +t.y.toFixed(3)]; }), len: len, wid: wid }); } catch (e) { }
+  }
+  function checkBody(d, sv) {
+    if (!sv || !sv.tgt) return '';
+    var S = get(d), L = Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && r.src === 'fm' && String(r.date) > sv.at; });
+    var after = L.map(function (r) { var B = board(d, mrOf(d, r.id)), M = slotMap(B), ch = B && Object.keys(sv.base).some(function (k) { return M[k] && M[k] !== sv.base[k]; }); if (!ch) return null;
+      var at = byNm(outfield(r, players(r, 'att').st)), n = 0, of = 0; sv.tgt.forEach(function (t) { var q = at[t[0]]; if (!q) return; of++; if (Math.hypot((q.x - t[1]) * (sv.len || 105), (q.y - t[2]) * (sv.wid || 68)) < 4) n++; }); return { n: n, of: of }; }).filter(Boolean);
+    var hd = '<h5>저장한 목표: ' + esc(sv.k) + ' 모양 <small>' + esc(String(sv.at).slice(5).replace('-', '/')) + ' 이후</small></h5>';
+    if (!after.length) return '<div class="vz-chk">' + hd + '<p class="vz-empty">저장한 뒤 전술판을 바꾸고 치른 경기가 아직 없어요 (안 바꾼 경기는 세지 않아요).</p></div>';
+    var avg = after.reduce(function (t, x) { return t + x.n; }, 0) / after.length;
+    return '<div class="vz-chk">' + hd + '<p class="vz-say">전술판을 바꾸고 치른 ' + after.length + '경기: 목표 4 m 안 평균 <b>' + (Math.round(avg * 10) / 10) + '명</b> <small>(저장할 때 ' + sv.near + '명)</small></p>'
+      + '<p class="vz-src">' + (after.length < 3 ? '아직 ' + after.length + '경기라 상대 · 홈/원정 · 점수 영향이 커요. 3경기 넘게 보고 판단하세요.' : '경기마다 상대가 달라 흔들릴 수 있어요.') + '</p></div>';
+  }
+
   // ── events + style ────────────────────────────────────────────────────────────────────────────────
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest) return;
@@ -477,6 +763,13 @@
       c.querySelectorAll('[data-vzph]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
       try { localStorage.setItem('yagobi.viz.ph', ph); } catch (e3) { }
     }
+    // bridge-v1: the lab fold's tabs, the wanted-shape chips and the save button redraw the fold in place
+    var lf = t.closest('.vz-lab'); if (!lf) return;
+    var d2 = Y.data && Y.data(); if (!d2) return;
+    var redraw = function (tb) { var h = lab(d2, lf.getAttribute('data-vzform') || '', lf.getAttribute('data-vzst') || '', tb), w = document.createElement('div'); w.innerHTML = h; var nf = w.firstElementChild; if (nf) lf.replaceWith(nf); };
+    if ((b = t.closest('[data-vzlt]'))) { var lt = b.getAttribute('data-vzlt'); try { localStorage.setItem('yagobi.viz.lt', lt); } catch (e4) { } redraw(lt); }
+    else if ((b = t.closest('[data-vzwant]'))) { try { localStorage.setItem('yagobi.viz.want', b.getAttribute('data-vzwant')); } catch (e5) { } redraw('want'); }
+    else if ((b = t.closest('[data-vzwsave]'))) { var L0 = labSet(d2, lf.getAttribute('data-vzform') || ''); if (L0.length) saveWant(d2, L0, b.getAttribute('data-vzwsave')); redraw('want'); }
   });
   var CSS = '.vz-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.vz-hd h4{margin:0;font-size:13.5px}.vz-hd h4 small{font-weight:600;color:var(--faint);font-size:11.5px;margin-left:6px}'
     + '.vz-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.vz-seg button{font-size:12.5px;font-weight:750;padding:4px 11px;border:0;background:transparent;color:var(--muted);cursor:pointer}.vz-seg button.on{background:var(--acc);color:var(--on-acc,#1a1407)}'
@@ -502,9 +795,23 @@
     + '.vz-sgb{display:grid;grid-template-columns:minmax(0,330px) minmax(0,330px) minmax(220px,380px);gap:18px;align-items:start}.vz-gt{padding-top:24px}.vz-gc h5{margin:0 0 6px;font-size:13px}.vz-gc h5 b{font-size:15px;margin-left:2px}.vz-gc h5 small{font-weight:600;color:var(--faint);font-size:11px;margin-left:6px}'
     + '.vz-gl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--muted)}.vz-gl b{color:var(--ink);font-variant-numeric:tabular-nums}'
     + '.vz-gf{fill:#ffd84d;stroke:#0b1016;stroke-width:1.5}.vz-ga{fill:#10261a;stroke:#ffb3a1;stroke-width:2.6}'
+    + '.vz-d.m1 circle{fill:#5cc8ff}.vz-d.m2 circle{fill:#ffd84d}.vz-lgd i.ac.m1{background:#5cc8ff}.vz-lgd i.ac.m2{background:#ffd84d}.vz-pl.w{stroke:#ffd84d;stroke-width:2;stroke-dasharray:4 3}'
+    + '.vz-gp{margin-top:10px}.vz-gp h5,.vz-tri h5,.vz-chk h5,.vz-nt h5{margin:0 0 6px;font-size:13px;color:var(--ink)}.vz-gp h5 small,.vz-chk h5 small{display:block;font-weight:600;color:var(--muted);font-size:11.5px;margin:1px 0 0}'
+    + '.vz-gt{width:100%;max-width:560px;table-layout:fixed;border-collapse:collapse;font-size:12.5px;margin:0 0 6px}.vz-gt th{text-align:left;font-size:11.5px;font-weight:700;color:var(--muted);padding:3px 6px;border-bottom:1px solid var(--line)}.vz-gt td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink)}.vz-gt td,.vz-gt th{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.vz-gt td small{display:block;color:var(--muted);font-size:11.5px}.vz-gt .vz-na{color:var(--muted)}.vz-mk{font-size:13px}'
+    + '.vz-sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;box-shadow:0 0 0 1.5px #0b1016}.vz-sw.m1{background:#5cc8ff}.vz-sw.m2{background:#ffd84d}'
+    + '.vz-tri{margin-top:10px}.vz-tr{display:flex;gap:16px;margin:0 0 4px;font-size:12px;color:var(--muted)}.vz-tr b{font-size:18px;color:var(--ink);margin-right:5px;font-variant-numeric:tabular-nums}.vz-say small{color:var(--muted);font-weight:650}'
+    + '.vz-lseg{margin:0 0 10px;flex-wrap:wrap}.vz-wh{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-width:760px}.vz-wh .vz-say{margin:0}'
+    + '.vz-wc{display:flex;flex-wrap:wrap;gap:6px}.vz-wc button,.vz-wsv button{font-size:12.5px;font-weight:750;padding:4px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:var(--ink);cursor:pointer}.vz-wc button.on{background:var(--acc);color:var(--on-acc,#1a1407);border-color:var(--acc)}'
+    + '.vz-ev{display:inline-block;font-size:11.5px;font-weight:750;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--ink);white-space:nowrap}.vz-ev.weak{border-color:#ffd84d}'
+    + '.vz-wl{margin:0 0 8px;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink)}.vz-wl li{margin:0 0 6px}.vz-wl small{display:block;color:var(--muted);font-size:11.5px}.vz-fm{white-space:normal}'
+    + '.vz-bd{display:block;width:100%;max-width:200px;height:auto;margin:4px 0 6px}.vz-bc{fill:rgba(150,160,175,.08);stroke:var(--line);stroke-width:1}.vz-bo{fill:#e9eef4;stroke:#0b1016;stroke-width:1.5}.vz-bo.mv{fill:none;stroke:var(--muted);stroke-dasharray:3 2}'
+    + '.vz-bn{fill:#ffd84d;stroke:#0b1016;stroke-width:1.5}.vz-ba{stroke:#ffd84d;stroke-width:2}.vz-bt{font:800 10.5px Pretendard,sans-serif;fill:#0b1016;text-anchor:middle}.vz-bt.mv{fill:var(--muted)}.vz-bd .vz-ar{fill:var(--muted)}'
+    + '.vz-wsv{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px 0 0}.vz-wsv small{font-size:11.5px;color:var(--muted)}'
+    + '.vz-chk{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.vz-nt{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;max-width:760px}.vz-nr{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 4px;font-size:12.5px;color:var(--ink)}'
+    + '.vz-nd{display:flex;flex-wrap:wrap;gap:6px;margin:0}.vz-nd span{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--ink)}'
     + '@media (max-width:1100px){.vz-lg,.vz-sgb{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-lt,.vz-gt{grid-column:1/-1;padding-top:0}}@media (max-width:640px){.vz-lg,.vz-sgb{grid-template-columns:1fr}}';
   function css() { if (document.getElementById('vz-css')) return; var s = document.createElement('style'); s.id = 'vz-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   Y.mods.viz = { feed: feed, putFm: putFm, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
-    _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM } };
+    _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();
