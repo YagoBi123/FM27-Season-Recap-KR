@@ -19143,8 +19143,10 @@
       var v = d && d.vizFm; if (!v || !v.raw || !v.date || !d.club) return;
       var id = [v.date, v.home, v.away].join('|'); if (state.vizFmId === id) return; state.vizFmId = id;
       if (localStorage.getItem('yagobi.vizfm.last') === id) return;
-      var home = v.home === d.club;
-      loadMod('viz', function () { try { var V = window.YG && window.YG.mods && window.YG.mods.viz; if (V && V.putFm(d, v.raw, { id: id, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: v.form || '' })) localStorage.setItem('yagobi.vizfm.last', id); } catch (e) { } });
+      // the filed report of this match (same id) knows our side and the shape we planned; FM's reader gives form ''
+      var mr = null; try { (mcStore(d).list || []).some(function (x) { if (x && x.id === id) { mr = x; return true; } return false; }); } catch (e) { }
+      var home = mr && mr.mineHome != null ? !!mr.mineHome : v.home === d.club, form = v.form || (mr && mr.form) || d.formation || '';
+      loadMod('viz', function () { try { var V = window.YG && window.YG.mods && window.YG.mods.viz; if (V && V.putFm(d, v.raw, { id: id, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: form })) localStorage.setItem('yagobi.vizfm.last', id); } catch (e) { } });
     } catch (e) { }
   }
   function growTick(d) {
