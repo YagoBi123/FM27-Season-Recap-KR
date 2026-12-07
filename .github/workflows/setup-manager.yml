@@ -63,6 +63,10 @@ jobs:
           Check 'install: previous' ((Get-Content (Join-Path $c 'previous.txt') -Raw).Trim() -eq '6.0.1')
           Check 'install: next gone' (-not (Test-Path (Join-Path $c 'next.txt')))
           Check 'version from csproj' ((Get-CoreVersion) -match '^\d+\.\d+\.\d+$')
+          # A one-piece plugin over a hot install (prebuilt path): the core folder goes, so nothing thinks a loader runs.
+          Clear-HotState $g
+          Check 'prebuilt: core folder cleared' (-not (Test-Path $c))
+          Check 'prebuilt: no loader any more' (-not (Test-HotLoader $g))
           if ($fail) { exit 1 }
 
       - name: Yagobi.exe 빌드

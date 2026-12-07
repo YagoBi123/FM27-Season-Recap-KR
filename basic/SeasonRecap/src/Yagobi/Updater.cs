@@ -86,12 +86,25 @@ namespace Yagobi
             catch (Exception) { return false; }
         }
 
+        /// <summary>hot-v1: SeasonRecapAI.dll is a one-piece plugin (product "SeasonRecapAI", an older or prebuilt install),
+        /// not the loader ("YagobiLoader"): a core folder left from an earlier hot install means nothing then.</summary>
+        internal static bool OnePiece(string pluginFolder)
+        {
+            try
+            {
+                string dll = Path.Combine(pluginFolder, "SeasonRecapAI.dll");
+                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == "SeasonRecapAI";
+            }
+            catch (Exception) { return false; }
+        }
+
         /// <summary>hot-v1: the core waiting to be switched in (core\next.txt, not marked bad), else the one running
         /// (core\current.txt); null without the loader. Same rule in Yagobi-Setup (Game.HotCoreVersion).</summary>
         internal static string HotCoreVersion(string pluginFolder)
         {
             try
             {
+                if (OnePiece(pluginFolder)) return null;
                 string core = Path.Combine(pluginFolder, "core");
                 string bad = File.Exists(Path.Combine(core, "bad.txt")) ? File.ReadAllText(Path.Combine(core, "bad.txt")) : "";
                 foreach (string name in new[] { "next.txt", "current.txt" })

@@ -216,7 +216,19 @@ namespace YagobiManager.Core
         /// <summary>hot-v1 (FM 켠 채 업데이트): the loader is installed when core\current.txt exists.</summary>
         public static bool HasHotLoader(string gameDir)
         {
-            try { return File.Exists(Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI", "core", "current.txt")); }
+            try { string plugin = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI"); return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !OnePiece(plugin); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>hot-v1: SeasonRecapAI.dll is a one-piece plugin (product "SeasonRecapAI", an older or prebuilt install),
+        /// not the loader ("YagobiLoader"): a core folder left from an earlier hot install means nothing then.</summary>
+        internal static bool OnePiece(string pluginFolder)
+        {
+            try
+            {
+                string dll = Path.Combine(pluginFolder, "SeasonRecapAI.dll");
+                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == "SeasonRecapAI";
+            }
             catch (Exception) { return false; }
         }
 
@@ -226,6 +238,7 @@ namespace YagobiManager.Core
         {
             try
             {
+                if (OnePiece(pluginFolder)) return null;
                 string core = Path.Combine(pluginFolder, "core");
                 string bad = File.Exists(Path.Combine(core, "bad.txt")) ? File.ReadAllText(Path.Combine(core, "bad.txt")) : "";
                 foreach (string name in new[] { "next.txt", "current.txt" })

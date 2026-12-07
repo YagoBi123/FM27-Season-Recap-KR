@@ -632,8 +632,23 @@ function Get-CoreVersion {
     return ([string] ($p.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)).Trim()
 }
 
+# The FM-켠-채 loader is installed: core/current.txt, and SeasonRecapAI.dll is not a one-piece plugin (product
+# "SeasonRecapAI": an older or prebuilt install copied over an earlier hot install). The loader's product is "YagobiLoader".
 function Test-HotLoader([string] $Folder) {
-    return (Test-Path -LiteralPath (Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core/current.txt') -PathType Leaf)
+    $plugin = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI'
+    if (-not (Test-Path -LiteralPath (Join-Path $plugin 'core/current.txt') -PathType Leaf)) { return $false }
+    $dll = Join-Path $plugin 'SeasonRecapAI.dll'
+    if (Test-Path -LiteralPath $dll -PathType Leaf) {
+        try { if ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductName -eq 'SeasonRecapAI') { return $false } } catch { }
+    }
+    return $true
+}
+
+# A one-piece plugin goes in (prebuilt bin\): the core folder of an earlier hot install would only mislead the
+# version readers and the hot path, so it goes.
+function Clear-HotState([string] $Folder) {
+    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core'
+    if (Test-Path -LiteralPath $core) { Remove-Item -LiteralPath $core -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 function Remove-Line([string] $File, [string] $Line) {
@@ -738,6 +753,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
     [void] [IO.Directory]::CreateDirectory($cache)
     $lock = [IO.File]::Open((Join-Path $cache 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
     $work = Join-Path $cache ("setup-" + [guid]::NewGuid().ToString('N'))
+    $hotBuilt = $false
     try {
         [void] [IO.Directory]::CreateDirectory($work)
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -745,6 +761,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
         $prebuilt = Join-Path $PSScriptRoot 'bin'
         if (Test-Path -LiteralPath (Join-Path $prebuilt 'SeasonRecapAI.dll') -PathType Leaf) {
             Install-Prebuilt $folder $work $prebuilt 'SeasonRecapAI'
+            Clear-HotState $folder
         }
         else {
             $project = Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj'
@@ -769,12 +786,13 @@ function Install-SeasonRecap([string] $RequestedGame) {
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
             $dotnet = @(Build-Yagobi $cache $work $folder $false) | Select-Object -Last 1
             Set-CoreState $folder (Get-CoreVersion) $false
+            $hotBuilt = $true
         }
         $plugins = @(
             'BepInEx/plugins/SeasonRecapAI/SeasonRecapAI.dll',
             'BepInEx/plugins/SeasonRecapAI/StbImageSharp.dll'
         )
-        if (-not (Test-Path -LiteralPath (Join-Path $folder 'BepInEx/plugins/SeasonRecapAI/core/current.txt'))) { $plugins += 'BepInEx/plugins/SeasonRecapAI/core/current.txt' }
+        if ($hotBuilt) { $plugins += 'BepInEx/plugins/SeasonRecapAI/core/current.txt' }   # hot-v1: the built core is pointed at
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
         Disable-Original $folder
         Write-Host '일반 시즌 결산(SeasonRecapKR)은 잠시 꺼 두었습니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.'
