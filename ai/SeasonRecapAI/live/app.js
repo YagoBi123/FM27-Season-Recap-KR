@@ -19146,13 +19146,16 @@
     var NEAR = { DM: ['M', 'D'], M: ['DM', 'A'], A: ['M', 'F'], F: ['A'], D: ['DM'], G: [] };
     used = used || {};
     var r = { n: cleanName(op.name), p: op }; r.g = mcGrp(op.pos || (sq[r.n] || {}).bestPos || (sq[r.n] || {}).pos);
+    // sub-line-v1 (던디 유나이티드 더비 HT: Iqbal (SS|AM) → 'Camará' (DM/CM) while Sapsford (AM) sat on the bench): a position list like
+    // 'DM, M/AM (C)' read as DM (first match); the man's own line is his best position when the list holds it, else the most forward one
+    try { var oG = mcGrps(op.pos || (sq[r.n] || {}).pos), oK = Object.keys(oG); if (oK.length > 1) { var bG = mcGrp((sq[r.n] || {}).bestPos); r.g = bG && oG[bG] ? bG : ['F', 'A', 'M', 'DM', 'D', 'G'].filter(function (x) { return oG[x]; })[0] || r.g; } } catch (e) { }
     var alt = null;
     // sub-side-v2 (블랙번 더비전 9/11 65': 'Beyuku (DR) → Pratt 100%' with Pratt D(C) only and Litherland D(RC), WB(R) on the bench): FM's live
     // position comes as 'DR' as often as 'D (R)', which read as no side at all; a full-back's spot now asks for that flank, a centre-back only as a near pick
     var sidesOf = function (ps, g) { var o = ''; String(ps || '').split(/[,/]/).forEach(function (x) { x = x.trim().toUpperCase(); if (g && mcGrp(x) !== g && !(g === 'D' && /WB/.test(x))) return; var m1 = x.match(/\(([LRC]+)\)/) || x.match(/^(?:D|WB|DM|M|AM|ST)\s*([LRC]{1,3})$/); if (m1) o += m1[1]; }); return o; };
     var oq = sq[r.n] || {}, oSide = sidesOf(r.p.pos, r.g) || sidesOf(oq.pos, r.g), wideO = /[LR]/.test(oSide) && !/C/.test(oSide);
       var sideOk = function (b) { if (!oSide) return 0; var bs = sidesOf(b.ps, r.g); return oSide.split('').some(function (c) { return (c !== 'C' || !wideO) && bs.indexOf(c) >= 0; }) ? 1 : 0; };
-      var byC = function (a, b) { return sideOk(b) - sideOk(a) || (b.ab || 0) - (a.ab || 0) || (b.c || 0) - (a.c || 0); }; alt = B.filter(function (b) { return !used[b.n] && r.g && (b.g === r.g || b.gs[r.g]) && (!wideO || sideOk(b)); }).sort(byC)[0];
+      var byC = function (a, b) { return sideOk(b) - sideOk(a) || (b.g === r.g ? 1 : 0) - (a.g === r.g ? 1 : 0) || (b.ab || 0) - (a.ab || 0) || (b.c || 0) - (a.c || 0); }; alt = B.filter(function (b) { return !used[b.n] && r.g && (b.g === r.g || b.gs[r.g]) && (!wideO || sideOk(b)); }).sort(byC)[0];
       if (!alt && wideO && r.g) { var wn = B.filter(function (b) { return !used[b.n] && (b.g === r.g || b.gs[r.g]); }).sort(byC)[0]; if (wn) alt = { n: wn.n, c: wn.c, near: 1 }; }   // sub-side-v2: a centre man for a flank = '비슷한 자리'
       if (!alt && r.g) { alt = B.filter(function (b) { return !used[b.n] && (NEAR[r.g] || []).some(function (x) { return b.gs[x]; }); }).sort(byC)[0]; if (alt) alt = { n: alt.n, c: alt.c, near: 1 }; }
       // sub-share-v1 (블랙번 사우샘프턴전 HT: 'Afolayan · 같은 자리 후보 없음' because Fevrier was already named for Morishita): when every fitting
