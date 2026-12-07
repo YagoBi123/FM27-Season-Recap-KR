@@ -8197,3 +8197,5 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .mk-g3 { align-items: start; }
 .fv-bot2 > .stack, .predtop > .stack { align-content: start; }
 .mx0-note, .in-note, .tl-foot, .wr-note, .museum > .empty { max-width: 72em; }
+/* 구조 패스 12-07: 5.25.6 새 글(훈련 추천 · 스카우팅 안내)이 1,600px 한 줄로 가던 것을 읽기 좋은 폭으로 */
+.trl-guide ul, .trn-intro, .sc-guide, .sc-cmpl, .trl-path { max-width: 72em; }
