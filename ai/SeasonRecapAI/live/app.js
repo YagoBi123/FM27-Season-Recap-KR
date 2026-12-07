@@ -5276,7 +5276,7 @@
       if (o) return;
       log.push({ date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, res: g.res, home: !!g.home, comp: g.comp || '', club: d.club || '', season: d.season || '', st: g.stage || undefined, lg: g.league != null ? !!g.league : undefined, pen: g.penWin ? 'W' : g.penLoss ? 'L' : undefined }); have[g.date + '|' + g.opp] = 1; changed = true;
     });
-    if (changed) { log.sort(function (a, b) { return a.date.localeCompare(b.date); }); if (log.length > 900) log = log.slice(-900); saveJson(key, log); }
+    if (changed) { log.sort(function (a, b) { return a.date.localeCompare(b.date); }); if (log.length > 900) log = log.slice(-900); if (!compatHeld()) saveJson(key, log); }   // hold-v1: screens also call this; while held it shows but does not save
     return log;
   }
   // rival-v1: the card moved to mod-rival.js (loaded on open); with the 야고비 6 rooms on it becomes a link to 기록 › 라이벌
