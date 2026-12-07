@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-07T11:59:44Z",
+ "checked_at": "2026-12-07T12:32:45Z",
  "appid": "4530370",
  "errors": [],
  "name": "Football Manager 27",
@@ -9,6 +9,14 @@
   "public": "26797085"
  },
  "news": [
+  {
+   "gid": "1851095567587143",
+   "title": "FM27 Update 27.2.0 Changelist",
+   "date": 1796644971,
+   "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851095567587143",
+   "feed": "Community Announcements",
+   "text": "FM27 Update 27.2.0 - Official Patch Notes Hey everyone, hope you're doing well, Following last week's info drop for FM27's next update, we’re now able to share the full and confirmed patch notes for this update (27.2.0). This is set to roll out later this week for FM27, FM27 Console, and FM27 Touch players, with additional updates for FM27 Mobile also in development.Alongside further adjustments to the Match Engine, Tactical Effectiveness tweaks, and optimisation across the board, the team have implemented more community-requested additions, including the ability to highlight key attributes when on the Player Comparison screen.  Below is a breakdown of the changes (non-exhaustive) in FM27 Update 27.2.0:  Technical Further stability improvements and fixes for rare crash instances Continued general performance improvements  Research  Assorted database and licensing changes  Match Engine - Attacking Improvements to attackers' decision making in front of goal Improved wide player movement towards the far post Improved wide player movement to make runs in behind the defence Reduced the frequency of players attempting long shots when not instructed to Defensive midfielders won’t venture as far forward during attacks Slight deflections are no longer incorrectly given as own goals Tweaked the number of first-time passes being played  Match Engine – Defending Improved defensive jockeying Improved out of possession positioning from goal kicks Goalkeepers will make fewer risky passes in own penalty box Full backs will no longer sit noticeably deeper than the rest of the defence during counter attacks Centre backs no longer step out wide too early  Match Engine – General Fixed an issue causing players to get stuck off the pitch when trying to keep the ball in play Goals will still be added to the scoreboard initially before being disallowed to prevent the outcome being spoiled Fixed a rare issue causing a goal to be disallowed for a deflection Fixed referees ignoring offside calls if advantage has just been played Referees no longer take excessively long to call a clear offside Improved AI Manager logic for set pieces Some player instructions for the Inside Wing Back role are no longer locked Fixed commentary text claiming a player was wasting time after being clearly fouled Fixed an issue preventing goalkeepers being subbed off despite an injury Fixed rare occasions of free kick instructions not being followed Shortened the penalty shootout highlights length Improved U21 AI team selection logic to prevent U18 players being overwhelmingly selected Fixed an issue using Instant Result with no match plan in place that would lead to no substitutions being made  Art and Animation  Fix to prevent Newgen portraits on low-end devices from changing their appearance drastically over time. * Reworked ball shadow in 2D Classic view to be more visible in various lighting conditions Slightly reduced the size of the 2D Classic match ball Tweaks to overly bright display of hair colours on players in matches  The actual kit worn on an away match day will be shown in the pre-match dressing room, not just the away kit Improved lighting on user manager portraits  Improved performance in matches with rain and snow * Note: Newgen portraits on low-end devices may change because of this update but should no longer change going forward. This change does not impact high-end devices.  Gameplay Tweaks to AI transfer behaviour Tweaks to youth players’ wage demands Tweaks to player contract promise demands Added Tactical Effectiveness descriptor strings Added a 'Projected Tactical Effectiveness impact' into Training Scheduling and Pre-Season messages Made balancing tweaks to Tactical Effectiveness surrounding Match Exposure, season breaks, and lower league clubs Integrated Tactical Effectiveness into the Advice system  Integrated Tactical Effectiveness into the Recruitment Focus system Integrated Tactical Effectiveness into the Press Conferences system Integrated Tact"
+  },
   {
    "gid": "1849827110446366",
    "title": "FM27 Update 27.1.1 Out Now",
@@ -80,14 +88,6 @@
    "url": "https://steamstore-a.akamaihd.net/news/externalpost/SteamDB/1848664643360367",
    "feed": "SteamDB",
    "text": "<a href=\"https://steamdb.info/app/4530370/charts/?utm_source=Steam&utm_medium=Steam&utm_campaign=SteamRSS\"> </a> Football Manager 27 has peaked at 79,746 concurrent players on 15 November 2026 within the release week. View charts and more statistics on our website."
-  },
-  {
-   "gid": "1848664643360161",
-   "title": "Make The Call: Football Manager 27 is live across platforms ",
-   "date": 1794327207,
-   "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1848664643360161",
-   "feed": "Community Announcements",
-   "text": "Play FM27 PC/Mac, FM27 Console, FM27 Touch and FM27 Mobile now* and turn your football vision into reality. Experience a new era of squad building in FM27 (PC/Mac), delivering greater control over how your tactical vision takes shape. Flow through game weeks to glory with a more intuitive interface that immerses you in the season’s narratives, where events like Cup Draws and Transfer Deadline Day mirror the pace and drama of the football calendar.  Download now on Steam, Epic Games, the Microsoft Store, Xbox Game Pass and PC Game Pass**, where you can continue your save if you played the FM27 Launch Preview. Expand your managerial influence in FM27 Console, with smarter recruitment and the debut of Match Preparation empowering you to find the edge on the opposition in pursuit of those all-important three points. Now available on Xbox, PS5 and via Xbox Game Pass. Navigate your FM27 Touch career with ease thanks to a smoother interface across all your Apple devices, including a completely revamped iPhone skin. Get FM27 Touch on Apple Arcade now and experience new ways to strengthen your squad and influence the action. Finally, available exclusively to Netflix subscribers, FM27 Mobile better equips you to make smarter calls, on and off the pitch. Discover new ways to influence your players and win over your fans, brought to life by an advanced 2D Match Engine for fast-paced management, wherever you’re playing. Play FM27 now and chase the future only you can see. Trust your vision. Make The Call.  This version contains information that is still under approval process by right holders and may contain data that does not, at this time, accurately reflect real world data. For context, some club and player assets may be absent during this version.  *Different platforms may go live at different times. **FM27 is available for Xbox Game Pass Ultimate and PC Game Pass subscribers "
   }
  ],
  "si_hits": [
@@ -96,5 +96,5 @@
    "text": "update"
   }
  ],
- "last_change": null
+ "last_change": "2026-12-07T12:32:45Z"
 }
