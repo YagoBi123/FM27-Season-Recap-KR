@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -30,6 +30,8 @@ namespace Yagobi
         private const int RunSpaceKey = 0x5949;
 
         private bool Layered => _wMode == WinRules.Mode.Layer;
+        /// <summary>Where the pairing stands, for the stall watchdog's log line (read from its own thread).</summary>
+        internal static volatile string WinNote = "보통";
         private DateTime _wHandAt = DateTime.MinValue;
         private bool _wWasHiddenNow() => !Visible || WindowState == FormWindowState.Minimized;
         /// <summary>True when 야고비's window covers any part of FM's (same monitor). Apart, nothing needs to fade or step behind.</summary>
@@ -104,7 +106,7 @@ namespace Yagobi
                 switch (act)
                 {
                     case WinRules.Act.Keep:
-                        if (why != _wWhy) { _wWhy = why; SpaceKeySync(env.Fg); }
+                        if (why != _wWhy) { _wWhy = why; WinNote = "얹힘(" + WinRules.Name(why) + ")"; SpaceKeySync(env.Fg); }
                         // 진행 pressed in the moment 야고비 had just become the active window (a text box, Alt+Tab): FM gets the
                         // keyboard back before it starts working.
                         if (why == WinRules.Why.Run && env.Fg == WinRules.Fg.Me && env.FmFound && !env.FmIconic && !env.FmHung) { _wHandAt = DateTime.UtcNow; ForceFront(fm, "진행", ok => { SpaceKeySync(FgKind(out _)); WinTell(req, ok); }); return; }
@@ -140,7 +142,7 @@ namespace Yagobi
                     SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // topmost, no focus
                     Fade(1.0, 160, null);
                 }
-                _wMode = WinRules.Mode.Layer; _wWhy = why; _wOther = 0; _wLastFg = handOver ? WinRules.Fg.Fm : env.Fg;
+                _wMode = WinRules.Mode.Layer; _wWhy = why; _wOther = 0; WinNote = "얹힘(" + WinRules.Name(why) + ")"; _wLastFg = handOver ? WinRules.Fg.Fm : env.Fg;
                 OverlayForm.MainUp = true;
                 WinTimerOn();
                 YLog.Write("전환: 야고비를 FM 위에 얹음 (" + WinRules.Name(why) + (handOver ? " · 키보드는 FM에게 넘김" : "") + ")");
@@ -160,7 +162,7 @@ namespace Yagobi
 
         private void WinEndLayer()
         {
-            _wMode = WinRules.Mode.Free; _wWhy = WinRules.Why.None; _wOther = 0;
+            _wMode = WinRules.Mode.Free; _wWhy = WinRules.Why.None; _wOther = 0; WinNote = "보통";
             OverlayForm.MainUp = false;
             SpaceKeyOff();
         }

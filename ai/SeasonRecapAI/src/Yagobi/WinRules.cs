@@ -1,4 +1,4 @@
-namespace Yagobi
+﻿namespace Yagobi
 {
     /// <summary>win-v2 (jacob 12-07 "진행이랑 경기 중 전환 시스템 새로 만들어서 고쳐보자 · 에러 안 나게"): the rules of the
     /// FM ↔ 야고비 window pairing, as plain decisions with no Windows calls in them, so they run in a test on any machine
