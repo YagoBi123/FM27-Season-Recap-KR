@@ -147,3 +147,12 @@ body.v6 .sbx .sc > .sbx-lg { display: none !important; }
 body.v6 .sbx .sc > .sbx-comp { grid-column: 1 / -1; justify-self: center; }
 body.v6 .gx-ft .sbh-wrap { margin: 0 0 4px; }
 body.v6 .gx-v.gx-next{align-items:start}body.v6 .gx-v.gx-next .gx-col>.card:last-child{flex:none}
+/* pop-sys-v1 (jacob 12-08 '모든 팝업 다 확인'): one look for every pop-up under 6 — flat dim (no blur), 12px corners, hairline border,
+   no drop shadow, the same ✕ button. Sizes and contents stay as each pop-up sets them. */
+body.v6 .tw-ov,body.v6 .rw-ov,body.v6 .diag-ov,body.v6 .celebrate{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.v6 .tw-ov,body.v6 .rw-ov,body.v6 .diag-ov{background:rgba(5,8,14,.74)}
+body.v6 .tw-box,body.v6 .diag-box,body.v6 .pms,body.v6 .pn-box,body.v6 .fm-box,body.v6 .yf-box{border-radius:12px!important;box-shadow:none!important;border:1px solid var(--line)}
+body.v6 .pms{background:#131a26;border-color:#2a3446}
+body.v6 .tw-box h2,body.v6 .diag-box h2{font-size:19px;letter-spacing:-.2px}
+body.v6 .tw-x,body.v6 .diag-x{width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--muted)}
+body.v6 .tw-x:hover,body.v6 .diag-x:hover{color:var(--ink);background:var(--soft)}
