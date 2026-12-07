@@ -270,3 +270,5 @@ body.v6 #view-training.view.on{grid-auto-flow:row dense}
 body.v6 #view-training.view.on>*{grid-column:auto!important;grid-row:auto!important}
 body.v6 #view-training.view.on>:nth-child(-n+2),body.v6 #view-training.view.on>.trn-plan,body.v6 #view-training.view.on>.trn-ai{grid-column:1/-1!important}
 body.v6 #view-training .trn-ks[hidden]{display:none!important}
+/* fan-sub-wrap-v1 (screens 1280@150%: fan-name-v1's longer subtitle was cut to 170/427 px): the 민심 card's subtitle wraps */
+body.v6 .fv-moodc h3 small{white-space:normal;overflow:visible;text-overflow:clip}
