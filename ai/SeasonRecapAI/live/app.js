@@ -8289,7 +8289,7 @@
   function moodCard(d) {
     var f = d.fans, b = d.board, s = d.supporters;
     if (!f && !b && !s) return '';
-    var html = '<div class="card moodcard"><h3>분위기<small>이사회 · 팬</small></h3>';
+    var html = v6On() ? '<div class="card moodcard"><h3>게임 속 분위기<small>FM이 보여주는 이사회 · 팬 (야고비 팬 민심과 따로)</small></h3>' : '<div class="card moodcard"><h3>분위기<small>이사회 · 팬</small></h3>';   // fan-name-v1 (점검 V1)
     if (f) {
       var mood = Math.max(0, Math.min(100, f.mood || 0));
       html += '<div class="mood-gauge"><div class="mg-bar"><i style="left:' + mood + '%"></i></div><div class="mg-lab"><span>😡</span><b>' + esc(f.label || '') + ' · ' + mood + '</b><span>🥰</span></div><p>' + esc(f.text || '') + '</p>'
@@ -11780,7 +11780,7 @@
   }
   function fvMoodCard(d, log) {
     var L = log.slice(-24), W = 640, H = 210, l = 30, r = 12, t = 14, b = 34;
-    var head = '<div class="card fv-moodc"><h3>📈 팬 민심 그래프<small>경기가 끝날 때마다 한 점씩 · 최근 ' + L.length + '경기</small></h3>';
+    var head = '<div class="card fv-moodc"><h3>' + (v6On() ? '야고비 팬 민심 <b class="fv-now">' + (L.length ? L[L.length - 1].m != null ? L[L.length - 1].m : '' : '') + '</b>' : '📈 팬 민심 그래프') + '<small>' + (v6On() ? '최근 폼 · 팬 투표 · 기자회견으로 계산 · ' : '') + '경기가 끝날 때마다 한 점씩 · 최근 ' + L.length + '경기</small></h3>';
     if (L.length < 2) return head + '<p class="empty">경기를 두 번 이상 치르면 민심이 어떻게 움직였는지 선으로 보여요. 지금 민심은 <b>' + (L[0] ? L[0].m : '–') + '</b>이에요.</p></div>';
     var x = function (i) { return l + i * (W - l - r) / (L.length - 1); }, y = function (m) { return t + (100 - m) * (H - t - b) / 100; };
     var svg = '<svg class="fv-mood" viewBox="0 0 ' + W + ' ' + H + '">' + [[70, 100, 'rgba(34,197,94,.09)'], [30, 70, 'rgba(148,163,184,.06)'], [0, 30, 'rgba(239,68,68,.09)']].map(function (z) { return '<rect x="' + l + '" y="' + y(z[1]) + '" width="' + (W - l - r) + '" height="' + (y(z[0]) - y(z[1])) + '" fill="' + z[2] + '"/>'; }).join('')
@@ -11797,9 +11797,10 @@
     var v = $('view-fans'); if (!v) return;
     var V = votesAll(d), st = V.st, rate = st.v ? Math.round(st.h * 100 / st.v) : null, mood = fvMood(d, V), moodLog = fvMoodLog(d, V, mood);
     var title = st.v < 5 ? '🐣 새내기 투표자' : rate >= 70 ? '📢 팬들의 대변인' : rate >= 50 ? '🤝 팬심 읽는 감독' : rate >= 35 ? '🧭 소신파' : '😎 마이웨이 감독';
-    var html = '<div class="kpis">' + kpi('내 투표', num(st.v) + '<small style="font-size:14px;color:var(--muted)">회</small>', '여론조사 ' + (st.pn || 0) + '회 참여') + kpi('팬 1위 적중률', rate == null ? '–' : rate + '%', title)
-      + kpi('연속 적중', (st.run || 0) + '회', '최고 ' + (st.best || 0) + '회') + kpi('팬 민심', mood + '<small style="font-size:14px;color:var(--muted)"> / 100</small>', mood >= 70 ? '😍 축제 분위기' : mood >= 50 ? '🙂 무난' : mood >= 30 ? '😒 술렁술렁' : '🔥 폭발 직전')
-      + kpi('스코어 적중', (st.oracle || 0) + '회', '다음 경기 스코어 예측') + '</div>';
+    var fv6 = v6On();   // fan-name-v1 (점검 V1/V3): 야고비's own 민심 (폼 · 투표 · 기자회견) is named apart from FM's 분위기; no votes yet → no row of zeros
+    var html = (fv6 && !st.v ? '' : '<div class="kpis">') + (fv6 && !st.v ? '' : kpi('내 투표', num(st.v) + '<small style="font-size:14px;color:var(--muted)">회</small>', '여론조사 ' + (st.pn || 0) + '회 참여') + kpi('팬 1위 적중률', rate == null ? '–' : rate + '%', title)
+      + kpi('연속 적중', (st.run || 0) + '회', '최고 ' + (st.best || 0) + '회') + kpi(fv6 ? '야고비 팬 민심' : '팬 민심', mood + '<small style="font-size:14px;color:var(--muted)"> / 100</small>', mood >= 70 ? '😍 축제 분위기' : mood >= 50 ? '🙂 무난' : mood >= 30 ? '😒 술렁술렁' : '🔥 폭발 직전')
+      + kpi('스코어 적중', (st.oracle || 0) + '회', '다음 경기 스코어 예측') + '</div>');
     var pend = fvPending(d);
     html += '<div class="card fv-card"><h3>🗳️ 지금 투표할 수 있어요<small>결과는 팬 투표 50% + 전문가 패널 50% (프리미어리그 방식)</small></h3>' + (pend.length ? '<div class="fv-list">' + pend.map(function (x) { return '<div class="fv-block">' + fvBlock(x.e, x.k) + '</div>'; }).join('') + '</div>' : '<p class="empty">열린 투표가 없어요. 경기가 끝나면 팬 MOM 투표와 여론조사가, 한 달이 지나면 이달의 선수 투표가 열려요.</p>') + '</div>';
     // Fan MOM table for the season
