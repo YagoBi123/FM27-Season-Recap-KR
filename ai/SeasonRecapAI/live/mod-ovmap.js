@@ -22,8 +22,8 @@
     { k: 'fma', n: 'FM 포메이션 (원정)', x: 0.79, y: 0.1, w: 0.2, h: 0.48 },
     { k: 'pfoc', n: 'PLAYER FOCUS 카드 (Player Stats)', x: 0.315, y: 0.065, w: 0.375, h: 0.15 },
     // ov3-v1: from the PC captures of 12-07 (overlay-v2/captures): the goal card top left with the scorers table, and the lower-third goal card
-    { k: 'fmjhtl', n: 'FMJH 골 카드 · 득점 순위', x: 0.012, y: 0.075, w: 0.38, h: 0.25 },
-    { k: 'fmjhlt', n: 'FMJH 득점 자막', x: 0.39, y: 0.655, w: 0.22, h: 0.085 }
+    { k: 'fmjhtl', mod: 'fmjh', n: 'FMJH 골 카드 · 득점 순위', x: 0.012, y: 0.075, w: 0.38, h: 0.25 },
+    { k: 'fmjhlt', mod: 'fmjh', n: 'FMJH 득점 자막', x: 0.39, y: 0.655, w: 0.22, h: 0.085 }
     // Match Portraits' goal panel joins once a full-screen capture shows where it sits (fmjh-compare 2차).
   ];
   // om-mods-v1 (⑩ 다른 모드 자리 피하기, Fable 검수 3): other plugins found in BepInEx (/api/plugins, read once when this map is
@@ -32,7 +32,7 @@
   var MODS = [
     { k: 'pstats', n: 'FM27 Player Stats', re: /player ?stats|playerfocus/i, zone: 'pfoc' },
     { k: 'mport', n: 'Match Portraits', re: /match ?portrait/i },
-    { k: 'fmjh', n: 'FMJH', re: /fmjh/i },
+    { k: 'fmjh', n: 'FMJH', re: /fmjh|broadcast|prematch/i, zone: 'fmjhtl' },
     { k: 'heffem', n: 'Heffem', re: /heffem/i },
     { k: 'motta', n: 'MOTTA', re: /motta/i },
     { k: 'fmbet', n: 'FM Bet', re: /fm ?bet\b/i },
