@@ -165,6 +165,7 @@
     if (welcome()) return '<div class="yb-band yb-intro yb-welcome"><div class="yb-hd"><span>👋 <b>야고비 처음이세요?</b> 이 세 가지만 알면 돼요</span><small>FM을 켜 두면 야고비가 알아서 읽어요 · 게임에는 아무것도 바꾸지 않아요</small><button type="button" class="yb-more" data-ybwelc="ok">알겠어요</button></div>'
       + '<div class="yb-cs">' + [['game', '⚽', '경기는 그냥 하세요', '경기를 하면 자동으로 경기 화면이 돼요 · FM 위 팬 채팅은 ✥ 버튼으로 옮겨요'], ['find', '🔎', '모르면 찾기', '위쪽 🔎 찾기에 "이적", "xG"를 치면 화면과 뜻이 나와요 · 점선 밑줄은 마우스를 올려 보세요'], ['set', '⚙️', '줄이고 싶으면 설정', '왼쪽 아래 ⚙️ 설정 · 테마에서 팝업 줄이기, 글자 크기, 경기 중 창 위치를 골라요']].map(function (x) { return '<button type="button" class="yb-c" data-ybwelc="' + x[0] + '"><i class="yb-ic">' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>'; }).join('') + '</div></div>';
     if (!B || B.closed || !B.top || !B.top.length) {
+      if (!tp && !s.introDone && v6on()) return '';   // pol-home-v2: under 6 the chooser sits in the 홈 one-line strip (introSeg)
       if (!tp && !s.introDone) return '<div class="yb-band yb-intro"><div class="yb-hd"><span>⚡ <b>진행 템포</b> 고르기</span><small>경기 뒤 팝업이 많아 진행이 끊기면 ‘빠른’을 골라 보세요. 바뀐 것 3개만 띠로 보여줘요.</small>' + tempoSeg + '<button type="button" class="yb-x" data-ybintro title="닫기">✕</button></div></div>';
       return '';
     }
@@ -185,6 +186,15 @@
       + '<div class="yb-list" hidden>' + (B.more || []).map(function (x) { return '<button type="button" data-ybgo="' + esc(x.go || '') + '"><i>' + x.ic + '</i><b>' + x.h + '</b><small>' + (x.s || '') + '</small></button>'; }).join('')
       + un.map(function (u) { return '<button type="button" data-ybgo="' + u[0] + '"><i>' + u[1] + '</i><b>' + u[2] + '</b><small>' + u[3] + ' · 아직 안 봤어요</small></button>'; }).join('') + '</div></div>';
   }
+  function v6on() { return document.body.classList.contains('v6'); }
+  // pol-home-v2 (Fable 12-07 '위쪽 띠 4줄을 한 줄로'): the 진행 템포 chooser as a small piece of 홈's one line (mod-rooms news()).
+  //   Shown until a tempo is picked or ✕; after that it lives in 설정 › 알림 · 소리 › 진행 템포.
+  function introSeg() {
+    var s = state.s; if (!s || welcome() || tempoNow() || s.introDone) return '';
+    if (s.cur && !s.cur.closed && s.cur.top && s.cur.top.length) return '';
+    return '<span class="v6n-tempo" title="경기 뒤 팝업이 많아 진행이 끊기면 ‘빠른’을 골라 보세요 · 고르면 사라지고 설정 › 알림 · 소리에 남아요"><b>⚡ 진행 템포</b>' + ['fast', 'normal', 'deep'].map(function (k) { return '<button type="button" data-ybtempo="' + k + '" title="' + esc(TEMPO[k].note) + '">' + TEMPO[k].icon + ' ' + TEMPO[k].name + '</button>'; }).join('') + '<button type="button" class="v6n-x" data-ybintro title="닫기 · 설정에서 바꿀 수 있어요">✕</button></span>';
+  }
+  function introGone() { var x = document.querySelector('#v6news .v6n-tempo'); if (!x) return; var n = x.parentNode; x.remove(); if (n && !n.querySelector('button')) n.remove(); }
   function welcome() { try { return localStorage.getItem('yagobi.welcome') === 'show'; } catch (e) { return false; } }   // welcome-v1 (set by app.js on a fresh install)
   function foldOn() { try { return localStorage.getItem('yagobi.brief.fold') === '1'; } catch (e) { return false; } }
   function paint() {
@@ -206,10 +216,10 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t || !state.d) return;
     var b;
-    if ((b = t.closest('[data-ybtempo]'))) { setTempo(b.getAttribute('data-ybtempo')); state.s.introDone = 1; save(state.d, state.s); paint(); return; }
+    if ((b = t.closest('[data-ybtempo]'))) { setTempo(b.getAttribute('data-ybtempo')); state.s.introDone = 1; save(state.d, state.s); paint(); introGone(); return; }
     if ((b = t.closest('[data-ybwelc]'))) { var w = b.getAttribute('data-ybwelc'); try { localStorage.setItem('yagobi.welcome', 'done'); } catch (er) { } paint();   // welcome-v1
       if (w === 'game') Y.navGo('game'); else if (w === 'find') { var fb = document.getElementById('yfBtn'); if (fb) fb.click(); } else if (w === 'set') { var sb = document.getElementById('notiBtn'); if (sb) sb.click(); } return; }
-    if (t.closest('[data-ybintro]')) { state.s.introDone = 1; save(state.d, state.s); paint(); return; }
+    if (t.closest('[data-ybintro]')) { state.s.introDone = 1; save(state.d, state.s); paint(); introGone(); return; }
     if (t.closest('[data-ybclose]')) { if (state.s.cur) state.s.cur.closed = 1; save(state.d, state.s); paint(); return; }
     if (t.closest('[data-ybfold]')) { try { localStorage.setItem('yagobi.brief.fold', foldOn() ? '0' : '1'); } catch (er) { } paint(); return; }
     if (t.closest('[data-ybmore]')) { var l = document.querySelector('#yb-wrap .yb-list'); if (l) l.hidden = !l.hidden; return; }
@@ -278,6 +288,6 @@
     document.head.appendChild(c);
   }
 
-  Y.brief = { add: function (fn) { if (typeof fn === 'function') providers.push(fn); }, tempo: tempoNow, setTempo: setTempo };
+  Y.brief = { add: function (fn) { if (typeof fn === 'function') providers.push(fn); }, tempo: tempoNow, setTempo: setTempo, introSeg: introSeg };
   Y.mods.brief = { tick: tick, paint: paint };
 })();
