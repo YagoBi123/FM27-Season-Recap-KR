@@ -600,7 +600,7 @@
       if (S.open && S.mode === 'auto') closePitch();
     }
     if (!live && S.open && S.mode === 'auto') closePitch();
-    if (!live) popOff();
+    if (!live && !S.post) popOff();   // post-hold-v2: the full-time layer used to be taken down again by this very line, in the same tick that put it up
     if (!live) { S.frames = []; S.teams = null; S.range = null; }
     if (S.open) header();
     launcher();
