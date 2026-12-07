@@ -2105,7 +2105,7 @@
     if (state.fmjhSeen == null && !state.fmjhAsk) { state.fmjhAsk = 1; try { fetch('/api/plugins', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (S) { state.fmjhSeen = !!(S && S.ok && (S.plugins || []).some(function (x) { return !x.off && /fmjh|broadcast|prematch/i.test(String(x.file || '') + ' ' + String(x.name || '')); })); if (state.fmjhSeen) { try { render(false); } catch (e) { } } }).catch(function () { state.fmjhSeen = false; }); } catch (e) { state.fmjhSeen = false; } }
     return !!state.fmjhSeen;
   }
-  function oppX(d, g) { g = g || (d.next || [])[0]; return g && g.opp ? '<details class="opp-x"' + (state.oppOpen ? ' open' : '') + '><summary>🔍 상대 분석 · ' + esc(g.opp) + ' <small>강점 · 약점 · 주의할 선수</small></summary>' + modPiece('paper', 'oppCard', [d, g]) + '</details>' : ''; }
+  function oppX(d, g) { if (state.pvNoOpp) return ''; g = g || (d.next || [])[0]; return g && g.opp ? '<details class="opp-x"' + (state.oppOpen ? ' open' : '') + '><summary>🔍 상대 분석 · ' + esc(g.opp) + ' <small>강점 · 약점 · 주의할 선수</small></summary>' + modPiece('paper', 'oppCard', [d, g]) + '</details>' : ''; }
   // pk-x-v1 (season-end list A7 승부차기 키커 보기, read only): a knockout cup tie gets a folded list of five kickers and two spares, from the
   // visible numbers (페널티킥 0.6 + 침착성 0.4), men in FM's eleven first; FM decides, 야고비 only shows
   function pkX(d, g) {
@@ -2166,7 +2166,7 @@
         var unit = l[5] || '', fmt = function (v) { return (l[0] === '득실차' && v > 0 ? '+' : '') + num(v, dec) + unit; };
         var leftWin = home ? better : worse, rightWin = home ? worse : better;
         var gap = Math.abs(a - b), say = gap < (dec ? 0.05 : 0.5) ? '비슷해요' : (better ? '우리 우세' : '상대 우세') + ' · ' + (dec ? num(gap, 2) : Math.round(gap)) + unit + ' 차';
-        return '<div class="cl"><b class="' + (leftWin ? 'w' : '') + '">' + fmt(left) + '</b><span>' + l[0] + '<small class="' + (gap < (dec ? 0.05 : 0.5) ? '' : better ? 'good' : 'bad') + '">' + say + '</small></span><b class="' + (rightWin ? 'w' : '') + '">' + fmt(right) + '</b>'
+        return '<div class="cl"><b class="' + (leftWin ? 'w' : '') + '">' + fmt(left) + '</b><span>' + l[0] + '<small class="' + (gap < (dec ? 0.05 : 0.5) ? '' : (better ? 'good' : 'bad') + ' cmp-gap') + '">' + say + '</small></span><b class="' + (rightWin ? 'w' : '') + '">' + fmt(right) + '</b>'
           + '<div class="cb' + (better ? ' mw' : worse ? ' ow' : '') + '"><i class="' + (home ? 'me' : 'op') + '" style="width:' + lw.toFixed(1) + '%"></i><i class="' + (home ? 'op' : 'me') + '"></i></div></div>';
       };
       cmp = '<div class="cmp">' + lines.filter(function (l) { return !FJ || !FJK.test(l[0]); }).map(cmpRow).join('') + '</div>';
@@ -18377,17 +18377,23 @@
        label; the competitive preview stays below it as 그다음 공식 경기 */
     var fr = friendlyFirst(d, nx), frH = ''; try { frH = held('pre-sea') ? '' : preSeaCard(d, nx, fr); } catch (e) { frH = ''; }
     var dd = nx && nx.date && topDate(d) ? daysBetween(topDate(d), nx.date) : null;
-    var top = '<div class="gm-top gmd-top"><b>⚽ 경기 중</b><span>' + (fr ? '다음 <b>' + esc(fr.opp) + '전</b> (친선) · ' : nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
-    var pv = ''; if (nx) { try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } }
-    var colA = '<div class="gmd-a">' + frH + ((fr && pv ? pv.replace('다음 경기 프리뷰', '그다음 공식 경기') : pv) || '<div class="card gmd-none"><h3>🏟️ 다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>');
+    var top = '<div class="gm-top gmd-top"><b>⚽ ' + (v6On() ? '다음 경기' : '경기 중') + '</b><span>' + (fr ? '다음 <b>' + esc(fr.opp) + '전</b> (친선) · ' : nx ? '다음 <b>' + esc(nx.opp) + '전</b>' + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') + ' · ' : '') + '경기가 시작되면 이 화면이 스코어 · 흐름 · 평점 · 비서 조언으로 바뀌어요</span>' + auto + '</div>';
+    // pol-mc-pre-v1 (Fable ② 5 '상대 분석 펼쳐서 위로'): under 6 the opponent analysis is its own open card right after the preview
+    //   (the same oppCard + the home card's '우리 결장' line), instead of a folded line at the bottom of the preview.
+    var v6p = v6On(), oppC = '';
+    var pv = ''; if (nx) { state.pvNoOpp = v6p; try { pv = previewCard(d, nx, strengths(d), 'compact'); } catch (e) { pv = ''; } state.pvNoOpp = false;
+      if (v6p && nx.opp) { try { var oc = modPiece('paper', 'oppCard', [d, nx]); if (oc) oppC = '<div class="card gmd-c gmd-opp"><h4>🔍 상대 분석 · ' + esc(nx.opp) + '<small>강점 · 약점 · 주의할 선수</small></h4>' + oc + scOurs(d, nx) + '</div>'; } catch (e) { oppC = ''; } }
+      // the home card's 이기면 · 비기면 · 지면 and the next fixtures (mod-hubx strip = one calculator); its odds bar is hidden here (the preview has it)
+      if (v6p && !fr) { try { var hs = modPiece('hubx', 'strip', [d]); if (hs) oppC += '<div class="card gmd-c gmd-stake"><h4>🎯 이 경기에 걸린 것<small>결과만 바꿔 다시 시뮬레이션 · 홈과 같은 계산</small></h4>' + hs + '</div>'; } catch (e) { } } }
+    var colA = '<div class="gmd-a">' + frH + ((fr && pv ? pv.replace('다음 경기 프리뷰', '그다음 공식 경기') : pv) || '<div class="card gmd-none"><h3>🏟️ 다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>') + oppC;
     if (J) {
       var jm = J.r.mineHome != null ? !!J.r.mineHome : J.r.home === d.club, fl = '', tl = '';
       try { fl = mcFlow(J.r, J.L.pts, jm, J.L.ev); } catch (e) { fl = ''; }
       try { tl = mcTimeline(J.r, J.L.ev, jm); } catch (e) { tl = ''; }
       var hx = J.L.pts[J.L.pts.length - 1];
-      return top + '<div class="gmd gmd-just">' + colA + '</div>'
+      return top + '<div class="gmd gmd-just' + (v6p ? ' sbf' : '') + '">' + (v6p ? '' : colA + '</div>')   // pol-mc-pre-v1: under 6 the just-played score goes first, so narrow windows don't leave 2/3 empty beside the preview
         + '<div class="gmd-sb"><h3 class="gm-lasth">방금 끝난 경기</h3>' + mcScore(J.r, false, '', J.L.ev)
-        + '<p class="mtc-meta gmd-wait">⏳ FM이 경기 결과를 정리하는 중이에요. 정리되면 비서 리포트 · 평점 · 분석이 여기에 저절로 떠요. · xG ' + num(hx.hx || 0, 2) + ' : ' + num(hx.ax || 0, 2) + ' · 슈팅 ' + (hx.hh || 0) + ' : ' + (hx.ah || 0) + '</p></div>'
+        + '<p class="mtc-meta gmd-wait">⏳ FM이 경기 결과를 정리하는 중이에요. 정리되면 비서 리포트 · 평점 · 분석이 여기에 저절로 떠요. · xG ' + num(hx.hx || 0, 2) + ' : ' + num(hx.ax || 0, 2) + ' · 슈팅 ' + (hx.hh || 0) + ' : ' + (hx.ah || 0) + '</p></div>' + (v6p ? colA + '</div>' : '')
         + '<div class="gmd-b"><div class="card gmd-c"><h4>📈 경기 흐름</h4>' + fl + '</div><div class="card gmd-c"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + tl + '</div></div></div>'
         + '<div class="gmd-c3">' + (J.r.hStats || J.r.aStats ? '<div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(J.r, jm) + '</div>' : '') + '</div>'
         + '<div class="gmd-d">' + (function () { var men = (jm ? J.r.hMen : J.r.aMen) || [], us = +(jm ? J.r.hs : J.r['as']) || 0, ts = +(jm ? J.r['as'] : J.r.hs) || 0; if (!men.length) return ''; try { return '<div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>경기 끝 무렵 기록</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(men, 14, d, ts, us, undefined, true) + '</div></div>'; } catch (e) { return ''; } })() + '</div></div>';

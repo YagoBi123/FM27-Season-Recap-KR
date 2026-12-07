@@ -115,3 +115,14 @@ body.v6 #view-now .card.insights.hf-on ul > li:not(.isim) ~ li { display: none; 
 body.v6 #view-now .td-wxf.wxonly .td-wx .td-wxr span { max-width: 150px !important; }
 body.v6 .v6news .v6n-tempo.only { margin-left: 0; padding-left: 0; }
 body.v6 .v6news .v6n-tempo.only > small { color: var(--muted); font-size: 12px; margin-left: 8px; }
+/* pol-mc-pre-v1 (화면 다듬기, Fable ②): 매치센터 경기 전 */
+body.v6 .preview .cmp small.cmp-gap { display: none; }   /* '우리 우세 · 1.00 차' ×6 → the bright number already says who is better */
+body.v6 .gmd-opp h4 small { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+body.v6 .gmd-opp .sc-ours { margin-top: 10px; }
+body.v6 .gmd.gmd-nolast { display: grid !important; columns: auto; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .9fr); align-items: start; grid-template-areas: none; max-width: 2200px; }
+body.v6 .gmd.gmd-nolast > .gmd-a { display: contents !important; }
+body.v6 .gmd.gmd-nolast > .gmd-a > * { margin: 0 !important; }
+@container (max-width: 1300px) { body.v6 .gmd.gmd-nolast { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 900px) { body.v6 .gmd.gmd-nolast { grid-template-columns: minmax(0, 1fr); } }
+body.v6 .gmd-stake .hx-odds, body.v6 .gmd-stake .hx-ol { display: none; }
+body.v6 .gmd-stake h4 small, body.v6 .gmd-opp h4 small { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
