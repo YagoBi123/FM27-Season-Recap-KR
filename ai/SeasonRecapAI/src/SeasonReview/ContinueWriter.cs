@@ -475,6 +475,7 @@ namespace SeasonReview
         {
             string fmTask = Text(_taskHas) == "True" ? Clean(Text(_taskText)) : null;
             string date = GameText.TryParseGameDate(Text(_date), out var d) ? d.ToString("yyyy-MM-dd") : null;
+            if (date != null) Compat.NoteScreenDate(d);
             string mode = _order == null ? null : ContinueWrite.Name(_order.Mode);
             string r = reason == null ? null : why == null ? reason : reason + " · " + why;
             string phase = null;

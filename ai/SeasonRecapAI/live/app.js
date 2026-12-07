@@ -259,18 +259,31 @@
   // FM patch safety (FM27 27.2.0, 2026-12): the mod checks every game part it uses when FM was updated and switches off
   // only what broke. /api/version carries "compat" (a number that moves) while there is something to say; then the full
   // state comes from /api/compat and a thin strip at the top says it.
-  var compatSeen = null, compatState = null;
+  // hold-v1 (④ 안전 멈춤, 12-07): while the DLL says "hold" (a new FM build still being checked, or FM's date and its screen
+  // date clearly disagree) the screens keep showing FM's data, but load() saves nothing: no records, no Y코인, no FM writes.
+  // The record steps compare with what they saved before, so they catch up the moment the hold ends. A new stamp whose
+  // /api/compat answer has not come yet counts as hold too (the first read after an FM update must not slip through).
+  var compatSeen = null, compatState = null, compatWait = false;
   function compatTick(stamp) {
-    if (stamp == null) { if (compatState) { compatState = null; compatSeen = null; compatDraw(); } return; }
+    if (stamp == null) { compatWait = false; if (compatState) { compatState = null; compatSeen = null; compatDraw(); } return; }
     if (stamp === compatSeen) return;
-    compatSeen = stamp;
-    api('/api/compat').then(function (c) { compatState = c; compatDraw(); diagNote('호환 ' + (c.changed ? 'FM 업데이트 ' : '') + (c.game || '') + ' · 꺼진 기능 ' + ((c.off || []).length)); }).catch(function () { compatSeen = null; });
+    compatSeen = stamp; compatWait = true;
+    api('/api/compat').then(function (c) { compatWait = false; var was = compatHeld(); compatState = c; compatDraw(); diagNote('호환 ' + (c.changed ? 'FM 업데이트 ' : '') + (c.game || '') + ' · 꺼진 기능 ' + ((c.off || []).length) + (c.hold ? ' · 안전 멈춤 ' + c.hold : ''));
+      if (was && !compatHeld() && state.data) { state.seenVersion = 0; }   // the hold ended: read once more so the held steps catch up now
+    }).catch(function () { compatSeen = null; });
   }
+  function compatHeld() { return compatWait || !!(compatState && compatState.hold); }
+  var HOLD_WHY = { check: '새 FM을 확인하는 중', date: 'FM 화면 날짜와 읽은 날짜가 크게 달라요' };
   function compatKey(c) { return 'yagobi.compat.ok.' + (c.build || '') + '.' + (c.mod || ''); }
   function compatDraw() {
     var bar = document.getElementById('compatBar');
-    var c = compatState, msg = '', tone = 'ok', more = '';
-    if (c) {
+    if (isOverlay) return;
+    var c = compatState, msg = '', tone = 'ok', more = '', hold = c && c.hold;
+    if (hold) {
+      tone = 'warn';
+      msg = '⏸️ <b>기록 잠시 멈춤</b> · ' + (HOLD_WHY[hold] || '확인할 게 있어요') + ' · 화면은 그대로, 기록·Y코인은 풀리면 한꺼번에 저장해요';
+      more = '안전 멈춤 코드: ' + hold + (c.holdWhy ? ' · ' + c.holdWhy : '') + (c.game ? ' · FM ' + c.game : '');
+    } else if (c) {
       var off = c.off || [];
       var dismissed = false; try { dismissed = localStorage.getItem(compatKey(c)) === '1'; } catch (e) { }
       if (off.length) {
@@ -290,7 +303,9 @@
     if (!bar) { bar = document.createElement('div'); bar.id = 'compatBar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
     bar.className = tone;
     bar.title = more;
-    bar.innerHTML = '<span>' + msg + '</span>' + (tone === 'ok' ? '<button type="button" data-compatok="1" title="이 FM 버전에서는 다시 안 보여요">확인</button>' : '');
+    bar.innerHTML = '<span>' + msg + '</span>' + (tone === 'ok' ? '<button type="button" data-compatok="1" title="이 FM 버전에서는 다시 안 보여요">확인</button>' : '') + (hold && hold !== 'check' ? '<button type="button" data-compatrpt="1" title="오류 신고에 안전 멈춤 코드가 같이 들어가요">🐞 알리기</button>' : '');
+    var r = bar.querySelector('[data-compatrpt]');
+    if (r) r.onclick = function () { try { diagNote('안전 멈춤 신고 · ' + (bar.title || '')); } catch (e) { } openDiag(); };
     var b = bar.querySelector('[data-compatok]');
     if (b) b.onclick = function () { try { localStorage.setItem(compatKey(compatState), '1'); } catch (e) { } bar.remove(); };
   }
@@ -310,7 +325,7 @@
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); } gmStallTick(); } catch (e) { } // gm-pause-v1: FM's real play/pause
       state.problem = v.problem || '';
-      if (!isOverlay) try { compatTick(v.compat); } catch (e) { }
+      try { compatTick(v.compat); } catch (e) { }   // hold-v1: the game-screen panel needs the hold too (it can run the fan chat); compatDraw stays off there
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
@@ -364,7 +379,7 @@
       try { nextDone(d); } catch (e) { }   // nx-done-v1
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
-      if (isOverlay) { state.data = d; state.version = d.version; state.ovSeen = Date.now(); try { overlayTick(d); } catch (e) { } try { if (!/[?&](cap|note)=1/.test(location.search)) fanTick(d); } catch (e) { } return; }   // the game-screen panel can run the fan chat when the main window is held back
+      if (isOverlay) { state.data = d; state.version = d.version; state.ovSeen = Date.now(); try { overlayTick(d); } catch (e) { } try { if (!/[?&](cap|note)=1/.test(location.search) && !compatHeld()) fanTick(d); } catch (e) { } return; }   // the game-screen panel can run the fan chat when the main window is held back
       var prev = state.data;
       if (state.wnHold && state.wnHold !== String(d.gameDate || '').slice(0, 10)) { state.wnHold = null; state.wnAsked = false; }   // wn-mday-v1: held on a match day, asked again the next day
       if (!state.wnAsked) { state.wnAsked = true; setTimeout(function () { try { whatsNewTick(0); } catch (e) { } }, 2500); }
@@ -376,56 +391,61 @@
       try { bgmBody(gameLive(d) ? bigmOf(d) : null); } catch (e) { }
       try { overlayHostTick(d); } catch (e) { }
       diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
-      try { recordOdds(d); } catch (e) { }
-      try { rbBack(d); } catch (e) { diagNote('rbq ' + e); }   // rb-q-v1
-      try { rbTick(d); } catch (e) { diagNote('rb ' + e); }   // rb-v1
-      try { perfTick(d); } catch (e) { diagNote('perf ' + e); }
+      // hold-v1: H = 안전 멈춤. Steps that save (records, Y코인, FM training) wait; showing steps run. wprev = the data from
+      // before the hold, so steps that compare two reads see the whole held stretch when it ends.
+      var H = compatHeld(), wprev = prev;
+      if (H) { if (!state.holdFrom) { state.holdFrom = { d: prev }; diagNote('안전 멈춤: 저장 단계 쉬어요'); } }
+      else if (state.holdFrom) { wprev = state.holdFrom.d; state.holdFrom = null; diagNote('안전 멈춤 끝: 밀린 저장 단계 실행'); }
+      if (!H) try { recordOdds(d); } catch (e) { }
+      if (!H) try { rbBack(d); } catch (e) { diagNote('rbq ' + e); }   // rb-q-v1
+      if (!H) try { rbTick(d); } catch (e) { diagNote('rb ' + e); }   // rb-v1
+      if (!H) try { perfTick(d); } catch (e) { diagNote('perf ' + e); }
       // v5.22 ⚡ 즉결 정산: a new result while the coin module is not loaded (a match sent to 즉결) wakes it, so mod-shopx can pay its 30%
-      try { var qr0 = (d.recent || [])[0], qrk = qr0 ? qr0.date + '|' + qr0.opp : ''; if (qrk && qrk !== qrWake.k) { if (qrWake.k != null && !(window.YG && window.YG.shop)) loadMod('fanchat'); qrWake.k = qrk; } } catch (e) { }
-      try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
-      try { ctTick(d); } catch (e) { diagNote('ct ' + e); }
+      if (!H) try { var qr0 = (d.recent || [])[0], qrk = qr0 ? qr0.date + '|' + qr0.opp : ''; if (qrk && qrk !== qrWake.k) { if (qrWake.k != null && !(window.YG && window.YG.shop)) loadMod('fanchat'); qrWake.k = qrk; } } catch (e) { }
+      if (!H) try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
+      if (!H) try { ctTick(d); } catch (e) { diagNote('ct ' + e); }
       if (!MODS.matchday && !isMini) { try { loadMod('matchday'); } catch (e) { } }
       try { var lmSt = d.liveMatch && d.liveMatch.match; if (!MODS.steady && !isMini && lmSt && lmSt.live && !lmSt.done) loadMod('steady'); } catch (e) { }   // steady-v1 (6.0.1): 경기 중에만 — 클릭 지킴이 · 하프타임 팝업 예비 열기   // v5.22 경기 몰입 (매치데이 프로그램 · 걸린 기록 · 클러치 · 관중)
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
-      try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
-      try { bkTick(d); } catch (e) { }   // bk-auto-v1
-      try { pkTick(d); } catch (e) { }   // park-v1
+      if (!H) try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
+      if (!H) try { bkTick(d); } catch (e) { }   // bk-auto-v1
+      if (!H) try { pkTick(d); } catch (e) { }   // park-v1
       // v5.19: the 교체 bar and the 🏟️ half-time popup are ready during our match whatever screen is open (the popup opens itself at half-time).
       try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done && labOn()) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
-      try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
+      if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
       try { ftWatch(d); } catch (e) { }   // ft-watch-v1
       try { announce(prev, d); } catch (e) { }
       try { ftLateTick(d); } catch (e) { }   // ft-late-v1
-      try { labTick(prev, d); } catch (e) { }
-      try { labSnapTick(d); } catch (e) { }
-      try { lgRankTick(d); } catch (e) { }
-      try { yGrowTick(d); } catch (e) { }
-      try { yFocusTick(d); } catch (e) { }
-      try { trTick(d); } catch (e) { }
-      try { trAutoTick(d); } catch (e) { diagNote('trauto ' + e); }
-      try { monthTick(d); } catch (e) { diagNote('month ' + e); }
-      try { youthMatchReport(prev, d); } catch (e) { }
-      try { recordMatches(d); } catch (e) { }
-      try { injTick(d); } catch (e) { }   // next major: 부상 일지
-      try { if (prev && d.youth) { var yn = {}; (d.youth.players || []).forEach(function (p) { yn[p.name] = 1; }); var was = {}; (prev.injuries || []).forEach(function (i) { was[i.player] = 1; });
+      if (!H) try { labTick(wprev, d); } catch (e) { }
+      if (!H) try { labSnapTick(d); } catch (e) { }
+      if (!H) try { lgRankTick(d); } catch (e) { }
+      if (!H) try { yGrowTick(d); } catch (e) { }
+      if (!H) try { yFocusTick(d); } catch (e) { }
+      if (!H) try { trTick(d); } catch (e) { }
+      if (!H) try { trAutoTick(d); } catch (e) { diagNote('trauto ' + e); }
+      if (!H) try { monthTick(d); } catch (e) { diagNote('month ' + e); }
+      if (!H) try { youthMatchReport(wprev, d); } catch (e) { }
+      if (!H) try { recordMatches(d); } catch (e) { }
+      if (!H) try { injTick(d); } catch (e) { }   // next major: 부상 일지
+      if (!H) try { if (wprev && d.youth) { var yn = {}; (d.youth.players || []).forEach(function (p) { yn[p.name] = 1; }); var was = {}; (wprev.injuries || []).forEach(function (i) { was[i.player] = 1; });
         var ik = 'yagobi.yinj.' + (d.career || d.club || '') + '|' + (d.season || ''), cnt = loadJson(ik, {}), ch = false;
         (d.injuries || []).forEach(function (i) { if (yn[i.player] && !was[i.player]) { cnt[i.player] = (cnt[i.player] || 0) + 1; ch = true; } }); if (ch) saveJson(ik, cnt); } } catch (e) { }
-      try { intakeCountdown(prev, d); checkIntake(d, false); } catch (e) { }
-      try { checkWindows(d); } catch (e) { }
-      try { checkChallenge(d); } catch (e) { }
-      try { checkRewind(d); } catch (e) { }
-      try { v52Tick(d); } catch (e) { }
-      try { checkYagobiAch(d, !prev); } catch (e) { }
-      try { recordDiary(prev, d); } catch (e) { }
-      try { checkNewTrophies(d, !prev); } catch (e) { }
-      try { checkClinch(d, !prev); } catch (e) { }
-      try { checkReminders(d); } catch (e) { }
+      if (!H) try { intakeCountdown(prev, d); checkIntake(d, false); } catch (e) { }
+      if (!H) try { checkWindows(d); } catch (e) { }
+      if (!H) try { checkChallenge(d); } catch (e) { }
+      if (!H) try { checkRewind(d); } catch (e) { }
+      if (!H) try { v52Tick(d); } catch (e) { }
+      if (!H) try { checkYagobiAch(d, !wprev); } catch (e) { }
+      if (!H) try { recordDiary(wprev, d); } catch (e) { }
+      if (!H) try { checkNewTrophies(d, !wprev); } catch (e) { }
+      if (!H) try { checkClinch(d, !wprev); } catch (e) { }
+      if (!H) try { checkReminders(d); } catch (e) { }
       if (!prev && aiOn(d)) aiFetch('GET', '/api/ai');
       try { aiBgTick(d); } catch (e) { }
       try { aiChipTick(false); } catch (e) { }
-      try { var lgE = lgRemember(d); if (lgE && lgE.us.length && prev) toast('🏟️', '리그 이주의 팀에 ' + lgE.us.map(lastName).join(', '), (lgE.period || '') + ' · 리그가 발표했어요', false); } catch (e) { }
+      if (!H) try { var lgE = lgRemember(d); if (lgE && lgE.us.length && prev) toast('🏟️', '리그 이주의 팀에 ' + lgE.us.map(lastName).join(', '), (lgE.period || '') + ' · 리그가 발표했어요', false); } catch (e) { }
       overlay(false); setLive('on'); state.noDataSince = 0;
       if (state.refreshWait && d.updated && d.updated !== state.refreshWait) refreshDone(true);
       render(first, phaseChanged);
