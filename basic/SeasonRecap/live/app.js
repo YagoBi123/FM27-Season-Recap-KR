@@ -17647,7 +17647,7 @@
     return '<div class="gs' + (c.ours ? ' bad' : '') + '"><span class="side"></span><span class="min">' + esc(c.min || '') + '</span><span class="tx"><span class="l1">🟥 퇴장 · ' + esc(c.team) + ' ' + c.n + '명<em>' + (c.ours ? '수적 열세' : '수적 우세') + '</em></span>' + (l2 ? '<span class="l2">' + l2 + '</span>' : '') + '</span></div>';
   }
   // ov3-v1 "한 번에 하나만 크게": while the strip (goal or sending-off) is up, the 비서's next line waits for it
-  function gsBusy(d) { try { if (!gsOn()) return false; d = d || state.data; var now = Date.now(), c = gsTrack(d), x = gxTrack(d); return !!(c && now - c.at < GS_MS) || !!(x && now - x.at < GS_MS); } catch (e) { return false; } }
+  function gsBusy(d) { try { if (!gsOn()) return false; d = d || state.data; var now = Date.now(), c = gsTrack(d), x = gxTrack(d); return !!(c && !c.old && now - c.at < GS_MS) || !!(x && now - x.at < GS_MS); } catch (e) { return false; } }
   function gsPct(v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? 99 : p < 1 && v > 0 ? 1 : p; }
   function gsHtml(c, sample) {
     if (!c) return '';

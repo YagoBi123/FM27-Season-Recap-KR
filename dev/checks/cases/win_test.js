@@ -67,7 +67,9 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   // ── 경기 중 전환 ──
   let pg = await open('v2');
   ok('hello', await pg.evaluate(() => YG.win.v2() && YG.win.state().m === 'free'), '창 프로그램이 상태를 알려 줌 (v2)');
-  ok('setting', await pg.evaluate(() => YG.winSwOn() === true), '설정: 창 자동 전환이 실험 기능 스위치와 따로 켜짐');
+  const HID = await pg.evaluate(() => !!YG.winSwHide);   // shelf (jacob 12-07): the switch is hidden in the 6 build; the switch cases run only when it is not
+  ok('setting', await pg.evaluate(() => YG.winSwOn() === true) !== HID, HID ? '수납 중: 저장값이 켜져 있어도 창 자동 전환은 꺼짐' : '설정: 창 자동 전환이 실험 기능 스위치와 따로 켜짐');
+  if (!HID) {
   ctl({ mode: 'live', t0: Date.now() / 1000, speed: 20, start: 14 }); await sleep(4500);
   ok('pitch-mod', await pg.evaluate(() => !!(YG.mods.pitch && YG.mods.pitch.state.live)), '경기 시작 → 전환 모듈 준비');
   await clear(pg); await between(pg, 3);
@@ -157,6 +159,13 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   ok('P8b', await pg.evaluate(() => { const x = document.getElementById('ypt-fmb'); return !!x && !x.hidden && /FM으로 돌아가기/.test(x.textContent); }), '"FM으로 돌아가기" 버튼');
   await clear(pg); await pg.evaluate(() => document.querySelector('#ypt-fmb .ypt-fmb-m').click()); await sleep(1500);
   ok('P8c', (await msgs(pg, /^win:fm/)).length === 1 && (await msgs(pg, /^win:keep/)).length === 0, '"FM으로 돌아가기": FM 앞으로, 유지 신호 끝');
+  } else {
+    ctl({ mode: 'live', t0: Date.now() / 1000, speed: 20, start: 5 }); await sleep(4500);
+    await clear(pg); await between(pg, 2); await clip(pg, 1); await between(pg, 2);
+    ok('SH1', (await msgs(pg, /^(win:(layer|fm|keep|shape|pip)|pop:)/)).length === 0, '수납 중: 경기 중에 창을 얹거나 바꾸라는 요청이 하나도 없음');
+    ok('SH2', await pg.evaluate(() => { const v = s => { const e = document.querySelector(s); return !!e && !e.hidden && e.getBoundingClientRect().width > 0; }; return !v('#ypt-fmb') && !v('#ywu') && !v('#ywl') && !v('#ywc'); }), '수납 중: FM 화면 보기 버튼 · 신호등 · 알림 줄 · 옆 칸이 안 보임');
+    ok('SH-err', !pg.errs.length, '수납 중: 화면 오류 ' + pg.errs.slice(0, 2).join(' | '));
+  }
   await pg.context().close();
 
   // ── 옛 창 프로그램 (새 화면 + 예전 Yagobi.exe): 예전 말로 ──
@@ -164,7 +173,7 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   ok('O1', await pg.evaluate(() => !YG.win.v2()), '옛 창 프로그램: v2 아님');
   ctl({ mode: 'live', t0: Date.now() / 1000, speed: 20, start: 5 }); await sleep(4500);
   await clear(pg); await between(pg, 2); await clip(pg, 1);
-  ok('O2', (await msgs(pg, /^pop:on$/)).length === 1 && (await msgs(pg, /^pop:fm$/)).length === 1 && (await msgs(pg, /^win:(layer|fm|keep)/)).length === 0, '옛 창 프로그램엔 pop:on / pop:fm 로 말함');
+  ok('O2', HID ? (await msgs(pg, /^pop:(on|fm)$/)).length === 0 : (await msgs(pg, /^pop:on$/)).length === 1 && (await msgs(pg, /^pop:fm$/)).length === 1 && (await msgs(pg, /^win:(layer|fm|keep)/)).length === 0, '옛 창 프로그램엔 pop:on / pop:fm 로 말함');
   ctl({ mode: 'idle', bump: 2, patch: { next: NX } }); await sleep(5000);
   await clear(pg); const t0 = Date.now(); await pg.evaluate(() => { const b = document.querySelector('[data-yct="step"], [data-ycd="step"]'); if (b) b.click(); }); await sleep(1500);
   ok('O3', pg.cont.posts.length === 1 && pg.cont.posts[0].t - t0 < 800, '옛 창 프로그램: 진행은 기다림 없이 바로 (' + (pg.cont.posts[0] ? pg.cont.posts[0].t - t0 : '없음') + 'ms)');
@@ -185,10 +194,10 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   ok('C1c', pg.cont.posts.length === 1 && pg.cont.posts[0].mode === 'step', 'FM 진행은 한 번만');
   await sleep(1300);
   let cc = await pg.evaluate(() => { const k = document.querySelector('#ywu .ywu-k'); return { s: Object.keys(window.__chips).join(' / '), k: k && !k.hidden ? k.textContent : '', strip: !!document.getElementById('yfw') }; });
-  ok('C1d', /FM 처리 중/.test(cc.s) && /FM/.test(cc.k) && !cc.strip, '진행 중: 신호등 "FM 처리 중…" + "키보드 FM", 아래 줄은 없음 (' + cc.s + '|' + cc.k + ')');
+  ok('C1d', HID ? true : /FM 처리 중/.test(cc.s) && /FM/.test(cc.k) && !cc.strip, '진행 중: 신호등 "FM 처리 중…" + "키보드 FM", 아래 줄은 없음 (' + cc.s + '|' + cc.k + ')');
   await sleep(2500);
   cc = await pg.evaluate(() => { const c = document.querySelector('#ywu .ywu-s'); return c && !c.hidden ? c.textContent : ''; });
-  ok('C1e', /FM 진행 가능/.test(cc), '진행이 끝나면 신호등 "FM 진행 가능 · Space로 하루" (' + cc + ')');
+  ok('C1e', HID ? true : /FM 진행 가능/.test(cc), '진행이 끝나면 신호등 "FM 진행 가능 · Space로 하루" (' + cc + ')');
   // Space through the window program (the keyboard is FM's while layered)
   const n0 = pg.cont.posts.length; await clear(pg);
   await pg.evaluate(() => window.yWinKey('space')); await sleep(900);
@@ -222,6 +231,7 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   ok('C6', pg.cont.posts.length === 1 && pg.cont.posts[0].t - t1 >= 1000 && pg.cont.posts[0].t - t1 < 2000, '창이 답이 없으면 1.2초 뒤 그대로 진행 (' + (pg.cont.posts[0] ? pg.cont.posts[0].t - t1 : '없음') + 'ms)');
   await pg.context().close();
 
+  if (!HID) {
   // ── 경우의 수 (jacob 12-07 "여러가지 경우의수를 생각해서"): 경기 중 야고비 재시작 · 3D 없는 경기 · 일시정지 · 하프타임 · 연장 ──
   ctl({ mode: 'live', t0: Date.now() / 1000, speed: 20, start: 20, bump: 9 });
   pg = await open('v2');   // 야고비를 경기 도중에 다시 켠 경우: 첫 화면부터 경기 중
@@ -335,6 +345,7 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   ok('W7', (await msgs(pg, /^win:shape:full$/)).length === 1 && !(await vis('#ywc')) && (await msgs(pg, /^win:layer:post/)).length === 1, '경기가 끝나면 모양을 원래대로 돌리고 경기 뒤 화면');
   ok('W-err', !pg.errs.length, '전환 방법: 화면 오류 ' + pg.errs.slice(0, 2).join(' | '));
   await pg.context().close();
+  }
 
   await b.close(); srv.kill();
   rows.forEach(x => console.log((x[1] ? '✅ ' : '❌ ') + x[0] + ' · ' + x[2]));
