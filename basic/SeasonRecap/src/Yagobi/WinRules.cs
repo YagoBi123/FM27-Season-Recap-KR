@@ -57,7 +57,11 @@
             if (mode != Mode.Layer) return Act.None;
             if (e.Pinned || e.Mini) return Act.ToFree;
             if (e.KeepAge > KeepSeconds) return why == Why.Run ? Act.ToFree : Act.StepBack;
-            if (e.Fg == Fg.Me) return Act.ToFree;                     // Alt+Tab / taskbar / a text box: the user chose 야고비
+            // layer-click-v1 (PC 12-07: a click in the layer made 야고비 active, the layer ended and the click on
+            // "FM 화면 보기" was lost): between clips the layer stays up when 야고비 becomes the active window, so its
+            // buttons keep working; the next clip hands the keyboard to FM (FmFrontKind 2). 진행 still ends its layer:
+            // FM must not start working while 야고비 holds the keyboard.
+            if (e.Fg == Fg.Me) return why == Why.Run ? Act.ToFree : Act.Keep;
             if (e.Fg == Fg.Fm && e.FmIconic) return Act.StepBack;
             if (e.Fg == Fg.Fm && e.LastFg == Fg.Other) return Act.StepBack;   // FM picked from the taskbar: the user chose FM
             if (e.Fg == Fg.Other) return e.OtherTicks >= OtherTicksToYield ? Act.BehindOther : Act.Keep;

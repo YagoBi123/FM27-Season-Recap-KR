@@ -987,7 +987,8 @@
     if (o && Y.loadMod) Y.loadMod('winui', function () { FW.uiKey = null; });
   }
   function fwTick() {
-    var d = S.d, now = Date.now(), v2 = !FW_MINI && !!(Y.win && Y.win.v2 && Y.win.v2()), layered = v2 && Y.win.layered();
+    var d = S.d, now = Date.now(), v2 = !FW_MINI && !Y.winSwHide && !!(Y.win && Y.win.v2 && Y.win.v2()),   // shelf-v1 (jacob 12-07): with the window switch shelved the ⏸ strip is back, no chip
+        layered = v2 && Y.win.layered();
     var hasDesk = !wonly() && !!document.querySelector('.ycd, .ycbar, .ycpill');
     if (FW_MINI || !d || !d.club || liveNow(d) || document.hidden || !(document.hasFocus() || layered)) { FW.since = 0; fwDraw(null); fwFeed(null); return; }
     var strip = !v2 && cfg().wait && !S.run && !hasDesk && now >= FW.snooze;

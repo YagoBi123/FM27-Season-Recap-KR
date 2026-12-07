@@ -148,6 +148,7 @@ namespace Yagobi
                 }
                 _wMode = WinRules.Mode.Layer; _wWhy = why; _wOther = 0; WinNote = "얹힘(" + WinRules.Name(why) + ")"; _wLastFg = handOver ? WinRules.Fg.Fm : env.Fg;
                 OverlayForm.MainUp = true;
+                WinNoAct(!_kbdWant);
                 WinTimerOn();
                 YLog.Write("전환: 야고비를 FM 위에 얹음 (" + WinRules.Name(why) + (handOver ? " · 키보드는 FM에게 넘김" : "") + ")");
                 if (handOver) ForceFront(fm, "진행", ok => { if (!ok) YLog.Write("전환: FM이 키보드를 못 받음 (진행은 그대로 감)"); SpaceKeySync(FgKind(out _)); WinTell(req, ok); });
@@ -164,8 +165,26 @@ namespace Yagobi
             if (_wRefusedWhy != WinRules.Why.Run && (DateTime.UtcNow - _wRefusedAt).TotalSeconds < 30) WinLayer(_wRefusedWhy, "");
         }
 
+        // noact-v1 (PC 12-07): WM_MOUSEACTIVATE alone did not keep a click in the page from activating 야고비, so while
+        // it is a layer the window also carries WS_EX_NOACTIVATE (the same style the overlay windows use). APPWINDOW keeps
+        // its taskbar button. Taken off when the layer ends and when the user wants to type in 야고비.
+        private bool _wNoAct;
+        private void WinNoAct(bool on)
+        {
+            if (on == _wNoAct) return;
+            try
+            {
+                int ex = GetWindowLong(Handle, -20);
+                int want = on ? ex | 0x08000000 | 0x00040000 : ex & ~0x08000000;
+                if (want != ex) SetWindowLong(Handle, -20, want);
+                _wNoAct = on;
+            }
+            catch (Exception) { }
+        }
+
         private void WinEndLayer()
         {
+            WinNoAct(false);
             _wMode = WinRules.Mode.Free; _wWhy = WinRules.Why.None; _wOther = 0; WinNote = "보통";
             OverlayForm.MainUp = false;
             SpaceKeyOff();
@@ -222,6 +241,9 @@ namespace Yagobi
                 if (gf != Handle && IsFm(gf)) SetWindowPos(Handle, gf, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
                 return;
             }
+            // min-free-v1 (PC 12-07): the user put 야고비 away (– · X · taskbar) while it was a layer. The layer ends, so the
+            // next break asks again and brings it up (it stayed "layered" while minimised and never came up at half time).
+            if (!Visible || WindowState == FormWindowState.Minimized) { WinToFree("야고비 창이 내려가 있어 얹기를 끝냄"); return; }
             var env = WinEnv(out IntPtr f, out IntPtr fmw);
             if (env.Fg == WinRules.Fg.Other) _wOther++; else _wOther = 0;
             env.OtherTicks = _wOther;
@@ -323,8 +345,9 @@ namespace Yagobi
             else if (verb == "free") { _wRefusedAt = DateTime.MinValue; if (Layered) WinToFree("화면이 얹기를 끝냄 (보통 창으로)"); else WinTell("", true); }
             else if (verb == "hello") WinTell(p.Length > 2 ? p[2] : "", true);
             else if (WaysMessage(p)) { }
+            else if (verb != "kbd") return false; // win:min · win:max · win:close are the title bar's own (PC 12-07: they were swallowed here)
             // winui-v1 (⌨ chip): the user wants to type in 야고비 while it is a layer. Only 야고비's own window is activated.
-            else if (verb == "kbd") { if (Layered && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("전환: 키보드 표시를 눌러 야고비가 키보드를 받음"); } catch (Exception) { } } }
+            else if (verb == "kbd") { if (Layered && GetForegroundWindow() != Handle) { try { WinNoAct(false); SetForegroundWindow(Handle); YLog.Write("전환: 키보드 표시를 눌러 야고비가 키보드를 받음"); } catch (Exception) { } } }
             return true;
         }
     }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Yagobi;
 using M = Yagobi.WinRules.Mode; using W = Yagobi.WinRules.Why; using F = Yagobi.WinRules.Fg; using A = Yagobi.WinRules.Act;
 
@@ -74,7 +74,10 @@ internal static class Program
         Is("FM이 앞 → 유지", WinRules.Tick(M.Layer, W.Match, E(F.Fm)), A.Keep);
         Is("오버레이가 잠깐 앞 → 유지", WinRules.Tick(M.Layer, W.Match, E(F.Neutral)), A.Keep);
         Is("앞 창 없음(전환 중) → 유지", WinRules.Tick(M.Layer, W.Match, E(F.None)), A.Keep);
-        Is("사용자가 야고비 고름 → 보통 창", WinRules.Tick(M.Layer, W.Match, E(F.Me)), A.ToFree);
+        Is("야고비를 눌러 활성이 됨 (경기) → 얹힌 채 유지, 버튼이 먹음", WinRules.Tick(M.Layer, W.Match, E(F.Me)), A.Keep);
+        Is("야고비를 눌러 활성이 됨 (경기 끝) → 유지", WinRules.Tick(M.Layer, W.Post, E(F.Me)), A.Keep);
+        Is("야고비가 활성 (진행) → 보통 창", WinRules.Tick(M.Layer, W.Run, E(F.Me)), A.ToFree);
+        Is("야고비가 활성인 채 장면 시작 → FM에게 넘김", WinRules.FmFrontKind(F.Me, false), 2);
         Is("다른 앱 1초 미만 → 유지", WinRules.Tick(M.Layer, W.Match, E(F.Other, other: WinRules.OtherTicksToYield - 1)), A.Keep);
         Is("다른 앱 계속 앞 → 그 뒤로", WinRules.Tick(M.Layer, W.Match, E(F.Other, other: WinRules.OtherTicksToYield)), A.BehindOther);
         Is("작업 표시줄에서 FM 고름 → 물러남", WinRules.Tick(M.Layer, W.Match, E(F.Fm, last: F.Other)), A.StepBack);

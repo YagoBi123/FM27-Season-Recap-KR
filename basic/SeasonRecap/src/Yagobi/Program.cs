@@ -1335,8 +1335,8 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (WinMessage(message)) { }
-                else if (message == "kbd:on") { _kbdWant = true; if (Layered && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("전환: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
-                else if (message == "kbd:off") _kbdWant = false;
+                else if (message == "kbd:on") { _kbdWant = true; WinNoAct(false); if (Layered && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("전환: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
+                else if (message == "kbd:off") { _kbdWant = false; if (Layered && GetForegroundWindow() != Handle) WinNoAct(true); }
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
