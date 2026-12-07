@@ -18188,12 +18188,13 @@
   function gmBreak(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m) return ''; var f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, per = String(m.period || ''), t = String((fr && f.t) || m.time || '');
     if (m.done || /^FullTime$/i.test(per)) return 'ft'; if (/Half.?Time/i.test(per) || (/^(45|90|105):00/.test(t) && gmPaused(d))) return 'ht'; return ''; }
   // et-break-v1 (PC 12-05 허더즈필드: the 90' break before extra time was called 하프타임): which break it is, by the clock
-  function gmBreakName(d) { try { var m = d.liveMatch.match, f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, mn = parseInt(String((fr && f.t) || m.time || ''), 10); return mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '연장 전 휴식' : '하프타임'; } catch (e) { return '하프타임'; } }
+  function gmBreakName(d) { try { var m = d.liveMatch.match, f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, mn = parseInt(String((fr && f.t) || m.time || ''), 10); return mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '90분 끝' : '하프타임'; } catch (e) { return '하프타임'; } }
+  function gmFmHost() { try { return !!(window.chrome && window.chrome.webview && window.YG && YG.fmFront); } catch (e) { return false; } }
   function gmPauseBtn(d) {
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !gmPauseOn()) return '';   // gm-pause-v2 (jacob 12-06 "8번"): own setting, not 실험 기능
     var bk = gmBreak(d); if (bk === 'ft') return '<button type="button" class="gm-pause" data-gmpause="1" data-st="ft" hidden></button>';
     if (bk === 'ht' && gmBreakName(d) === '하프타임' && window.YG && YG.mods && YG.mods.halftime) return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" title="라커룸(하프타임) 창을 다시 열어요 · 후반 시작은 FM에서 계속">🗣️ 하프타임 · 라커룸 열기</button>';   // qa523b-v1b
-    if (bk) { var bkL = gmBreakName(d); return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" style="opacity:.6" title="' + bkL + '에는 FM에서 계속을 눌러 주세요">⏸ ' + bkL + ' · FM에서 진행</button>'; }
+    if (bk) { var bkL = gmBreakName(d), bkH = gmFmHost(); return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht"' + (bkH ? '' : ' style="opacity:.6"') + ' title="' + bkL + '에는 FM에서 계속을 눌러 주세요' + (bkH ? ' · 누르면 FM 창으로 가요' : '') + '">⏸ ' + bkL + ' · FM에서 진행</button>'; }
     var p = state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500 ? state.gmPauseWant : gmPaused(d);
     return '<button type="button" class="gm-pause' + (p ? ' on' : '') + '" data-gmpause="1" title="FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)">' + (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd></button>';
   }
@@ -18202,7 +18203,8 @@
     // ht-go-v2 (PC 12-04 스토크: FM's continue at half-time stopped on 변경사항 적용 / 팀 대화, 3 presses did nothing): at a break the
     // button only says so; FM's own screens go on in FM.
     if (gmBreak(d) === 'ht' && gmBreakName(d) === '하프타임') { try { var HT9 = window.YG && YG.mods && YG.mods.halftime, m9 = d.liveMatch && d.liveMatch.match; if (HT9 && HT9.open && m9 && m9.live && !m9.done) { HT9.open(); return; } } catch (e) { } }   // qa523b-v1b: reopen the 라커룸 pop-up
-    if (gmBreak(d)) { try { toast('⏸', gmBreakName(d) + ' · FM에서 진행', '하프타임·경기 종료 화면은 FM에서 계속을 눌러 주세요'); } catch (e) { } return; }
+    // brk-go-v1 (PC 12-07: the button said "FM에서 진행" but only showed a toast): in the 야고비 window it brings FM to the front.
+    if (gmBreak(d)) { try { if (gmFmHost()) YG.fmFront(); else toast('⏸', gmBreakName(d) + ' · FM에서 진행', '하프타임·경기 종료 화면은 FM에서 계속을 눌러 주세요'); } catch (e) { } return; }
     state.gmPauseWant = !gmPaused(d); state.gmPauseAt = Date.now(); state.gmMine = state.gmPauseWant;   // fm-wait-v1: a stop we asked for is not FM waiting
     fetch('/api/match/pause', { method: 'POST' }).catch(function () { });
     try { toast(state.gmPauseWant ? '⏸' : '▶', state.gmPauseWant ? '경기 일시정지' : '경기 재개', 'FM 경기를 ' + (state.gmPauseWant ? '멈췄어요' : '다시 돌려요')); } catch (e) { }

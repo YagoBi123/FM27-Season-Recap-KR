@@ -57,7 +57,7 @@
       if (m.post) return { c: 'wait', t: '경기 끝', s: 'FM에 남은 일', go: 1, tip: '경기가 끝났어요. 팀 토크 · 기자회견 같은 남은 일은 FM에서 해요. 누르면 FM 창으로 가요.' };
       if (m.hold && m.till !== 'clip') return { c: 'hold', t: 'FM에 머무는 중', s: m.tillTx || '', act: 'resume', tip: '야고비가 자동으로 올라오지 않게 해 둔 상태예요. 누르면 다시 자동으로 바뀌어요.' };
       if (m.phase === 'clip') return { c: 'clip', t: '🎬 장면 중', s: apart ? 'FM 화면에서 재생' : '', tip: apart ? 'FM이 3D 장면을 보여 주는 중이에요. 야고비가 옆 화면에 있어서 창은 그대로 둬요.' : 'FM이 3D 장면을 보여 주는 중이에요.' };
-      if (m.phase === 'ht') return { c: 'wait', t: '하프타임', s: 'FM이 기다려요', go: 1, tip: '전반이 끝났어요. 후반은 FM에서 시작해요. 누르면 FM 창으로 가요.' };
+      if (m.phase === 'ht') return { c: 'wait', t: m.brk || '하프타임', s: 'FM이 기다려요', go: 1, tip: (m.brk && m.brk !== '하프타임' ? m.brk + '이에요. 다음은 FM에서 계속을 눌러요.' : '전반이 끝났어요. 후반은 FM에서 시작해요.') + ' 누르면 FM 창으로 가요.' };
       if (m.phase === 'between') return { c: 'idle', t: '장면 사이', s: apart ? '' : '장면이 오면 FM 화면', tip: apart ? '다음 3D 장면을 기다리는 중이에요.' : '다음 3D 장면이 시작되면 FM 화면으로 바뀌어요.' };
       return null;
     }

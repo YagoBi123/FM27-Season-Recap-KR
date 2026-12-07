@@ -31,7 +31,7 @@ const FAKE = () => {
     if (p[1] === 'fm') { H.layer = false; const o = H.fg !== 'other'; if (o) H.fg = 'fm'; H.tell(p[2], o); return; }
     if (p[1] === 'off' || p[1] === 'free') { H.layer = false; H.tell('', true); return; }
     if (p[1] === 'shape' || p[1] === 'pip') return;
-    if (p[1] === 'kbd') { if (H.layer) { H.fg = 'me'; H.layer = false; H.why = ''; H.tell('', true); } return; }
+    if (p[1] === 'kbd') { if (H.layer) { H.fg = 'me'; if (H.why === 'run') { H.layer = false; H.why = ''; } H.tell('', true); } return; }   // layer-click-v1: a match layer stays up when 야고비 becomes active
   } };
 };
 const msgs = (pg, re) => pg.evaluate(src => window.__H.log.filter(x => new RegExp(src).test(x.m)).map(x => x.m), re.source);
@@ -252,6 +252,19 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   ok('E5b', (await msgs(pg, /^win:(layer|keep)/)).length === 0, '후반 끝까지: 후반 시작 · 장면이 지나도 야고비는 안 올라옴');
   ctl({ mode: 'live', t0: Date.now() / 1000, speed: 1e9, start: 102, bump: 9 }); await sleep(4000); T = await pg.evaluate(() => String(YG.mods.pitch.state.m.time)); await run(7, { o: 0, h: 0 }, T);
   ok('E5c', (await msgs(pg, /^win:layer:match/)).length === 1, '90분 휘슬(연장 전 휴식)에 풀리고 야고비가 올라옴');
+  // brk-name-v1 (PC 12-07): 90분에 멈춘 화면은 하프타임이 아님. 버튼은 FM으로 돌아가기 하나뿐
+  ce = await pg.evaluate(() => { const c = document.querySelector('#ywu .ywu-s'), x = document.getElementById('ypt-fmb'); return (c && !c.hidden ? c.textContent : '') + '|' + (x && !x.hidden ? x.querySelector('b').textContent + '/' + x.querySelector('small').textContent + '/' + (x.querySelector('.ypt-fmb-o').hidden ? 'no-opts' : 'opts') : ''); });
+  ok('E5d', /90분 끝/.test(ce.split('|')[0]) && !/하프타임/.test(ce) && /FM으로 돌아가기\/90분 끝.*no-opts/.test(ce), '90분에 멈추면 "90분 끝" · 버튼은 FM으로 돌아가기뿐 (' + ce + ')');
+  // layer-click-v1: 얹힌 야고비를 눌러 야고비가 활성이 돼도 얹힘은 그대로, 버튼이 먹음
+  await clear(pg); await pg.evaluate(() => { const H = window.__H; H.fg = 'me'; H.tell('', true); }); await sleep(300);
+  ok('E5e', await pg.evaluate(() => { const x = document.getElementById('ypt-fmb'); return !!x && !x.hidden && YG.mods.pitch.state.popped === true; }), '야고비를 눌러 활성이 돼도 FM으로 돌아가기 버튼이 그대로 있음');
+  // brk-go-v1: 경기 화면의 "⏸ … · FM에서 진행" 버튼이 진짜로 FM을 앞으로
+  const gp = await pg.evaluate(() => { const g = document.querySelector('.gm-pause[data-st="ht"]'); if (!g) return 'none'; g.click(); return g.textContent; }); await sleep(300);
+  ok('E5f', gp === 'none' || (/90분 끝/.test(gp) && (await msgs(pg, /^win:fm/)).length === 1), '경기 화면의 "' + gp + '" 버튼을 누르면 FM이 앞으로');
+  if (gp !== 'none') { await pg.evaluate(() => YG.mods.pitch.hold(false)); await run(1.5, { o: 0, h: 0 }, T); }
+  await clear(pg); await pg.evaluate(() => document.querySelector('#ypt-fmb .ypt-fmb-m').click()); await sleep(300);
+  ok('E5g', (await msgs(pg, /^win:fm/)).length === 1, '"FM으로 돌아가기"를 누르면 FM이 앞으로');
+  await pg.evaluate(() => { window.__H.fg = 'fm'; YG.mods.pitch.hold(false); });
   // 연장: 선택지 글자
   await run(2, { o: 1, h: 0 }, mm('95'));
   ok('E6', await pg.evaluate(() => /연장 끝까지/.test((document.querySelector('#ypt-fmb .ypt-fmb-o') || {}).textContent || '')), '연장전의 선택지는 "연장 끝까지"');

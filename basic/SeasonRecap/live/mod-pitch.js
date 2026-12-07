@@ -413,6 +413,10 @@
   // 전반/후반 끝까지 · 이 경기 내내. A longer hold is ended by hand (the same button, or the chip in the top bar) or by the whistle.
   function holdOff() { S.hold = false; S.holdTill = ''; S.holdAtHt = false; S.phase = ''; fmBtn(); ui(); }
   function halfTx() { var mn = parseInt(String(S.m && S.m.time || ''), 10) || 0; return S.phase === 'ht' ? (mn >= 90 ? '연장 끝까지' : '후반 끝까지') : mn >= 90 ? '연장 끝까지' : mn >= 45 ? '후반 끝까지' : '전반 끝까지'; }
+  // brk-name-v1 (PC 12-07: the stop at 90:00 of a league match was called 하프타임 and offered "연장 끝까지"): which stop it is, by the clock.
+  // At 90' and 120' the match is over or FM decides what comes next, so the button only goes back to FM.
+  function brk() { if (S.phase !== 'ht') return ''; var mn = parseInt(String(S.m && S.m.time || ''), 10) || 0; return mn >= 120 ? '연장 끝' : mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '90분 끝' : '하프타임'; }
+  function brkEnd() { var b = brk(); return b === '90분 끝' || b === '연장 끝'; }
   // ways-v1: how a 3D clip is lived with. 'swap' (as before: FM takes the screen) · 'pip' (A 장면 창) · 'strip' (B 옆 띠) ·
   // 'side' (C 나란히). The three new ones keep the layer up through the clip and need a window program that says it can.
   function way() {
@@ -437,8 +441,8 @@
   function ui() {
     altSync();
     var on = !isOverlayPage && !isMini && cfg().pop && (S.wasLive || S.post) && !!(Y.win && Y.win.v2 && Y.win.v2());
-    var o = on ? { on: true, phase: S.phase || '', post: !!S.post, hold: !!S.hold, till: S.holdTill || 'clip', tillTx: S.holdTill === 'match' ? '이 경기 내내' : S.holdTx || '' } : null;
-    var k = o ? o.phase + o.post + o.hold + o.till : ''; if (k === S.uiKey) return; S.uiKey = k;
+    var o = on ? { on: true, phase: S.phase || '', post: !!S.post, hold: !!S.hold, till: S.holdTill || 'clip', tillTx: S.holdTill === 'match' ? '이 경기 내내' : S.holdTx || '', brk: brk() } : null;
+    var k = o ? o.phase + o.post + o.hold + o.till + o.brk : ''; if (k === S.uiKey) return; S.uiKey = k;
     if (Y.winUi) { Y.winUi.match(o); return; }
     if (o && Y.loadMod) Y.loadMod('winui', function () { S.uiKey = null; ui(); });
   }
@@ -476,13 +480,14 @@
       });
       document.body.appendChild(b);
     }
-    var key = (longHold ? 'L' : S.post ? 'P' : 'N') + halfTx() + (S.holdTill || '');
+    var end = !longHold && !S.post && brkEnd();
+    var key = (longHold ? 'L' : S.post ? 'P' : end ? 'E' + brk() : 'N') + halfTx() + (S.holdTill || '');
     if (b._k !== key) {
       b._k = key; b._long = longHold;
-      b.querySelector('b').textContent = longHold ? '다시 자동 전환' : S.post ? 'FM으로 돌아가기' : 'FM 화면 보기';
-      b.querySelector('small').textContent = longHold ? '지금은 FM에 머무는 중 · ' + (S.holdTill === 'match' ? '이 경기 내내' : S.holdTx || halfTx()) : S.post ? '경기 후 화면은 FM에서 계속' : '이번만 · 다음 장면부터 다시 자동';
+      b.querySelector('b').textContent = longHold ? '다시 자동 전환' : S.post || end ? 'FM으로 돌아가기' : 'FM 화면 보기';
+      b.querySelector('small').textContent = longHold ? '지금은 FM에 머무는 중 · ' + (S.holdTill === 'match' ? '이 경기 내내' : S.holdTx || halfTx()) : S.post ? '경기 후 화면은 FM에서 계속' : end ? brk() + ' · FM에서 계속을 눌러 주세요' : '이번만 · 다음 장면부터 다시 자동';
       b.querySelector('i').textContent = longHold ? '↩' : '🎮';
-      var o = b.querySelector('.ypt-fmb-o'); o.hidden = longHold || !!S.post; o.firstChild.textContent = halfTx();
+      var o = b.querySelector('.ypt-fmb-o'); o.hidden = longHold || !!S.post || end; o.firstChild.textContent = halfTx();
     }
     b.hidden = false;
   }
