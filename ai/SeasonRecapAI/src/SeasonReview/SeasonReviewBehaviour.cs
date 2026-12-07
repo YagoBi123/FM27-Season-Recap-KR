@@ -62,7 +62,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture }
+        private enum Job { None, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, DataHunt }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -305,6 +305,8 @@ namespace SeasonReview
                     _nextLiveCheck = DateTime.UtcNow.AddSeconds(3);
                     if (TryLiveRefresh()) return;
                 }
+                // TEST BUILD ONLY: FM 숨은 데이터 값 시험 (probe-datahunt.flag), outside a match and only when FM is idle.
+                if (!LiveMatch.LiveNow && !GameBusy() && DataHuntProbe.Wanted() && TryDataHunt()) return;
                 if (Plugin.AutoReport.Value) WatchSeason();
 
                 // Reports had their turn on this frame; a waiting panel read may use an idle reader.
@@ -1207,6 +1209,22 @@ namespace SeasonReview
         }
 
         private DateTime _deepStart;
+        private DateTime _huntStart;
+        private bool TryDataHunt()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || BusyInGame(bindings)) { Plugin.L.LogInfo("Probe: datahunt skipped (game busy)"); return false; }
+                _huntStart = DateTime.UtcNow;
+                if (!_reader.Start(bindings, _owner, DataHuntProbe.Build(), raw => { _job = Job.None; _bindings = null; DataHuntProbe.Write(raw, DateTime.UtcNow - _huntStart); })) return false;
+                _bindings = bindings;
+                _job = Job.DataHunt;
+                return true;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Probe: datahunt failed to start: " + e.Message); return false; }
+        }
+
         private bool TryScoutDeep()
         {
             try
