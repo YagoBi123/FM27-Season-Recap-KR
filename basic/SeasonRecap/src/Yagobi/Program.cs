@@ -913,6 +913,13 @@ namespace Yagobi
             string fm = string.IsNullOrEmpty(docs) ? null : Path.Combine(docs, "Sports Interactive", "Football Manager 27");
             return Path.Combine(fm != null && Directory.Exists(fm) ? fm : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi"), "야고비 백업");
         }
+        // recappost-v1: the folder the last recap pictures went into (only a folder this window made under the downloads folder).
+        private string _rcLastDir;
+        private void RecapFolderOpen()
+        {
+            try { string dir = _rcLastDir; if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return; Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = false }); }
+            catch (Exception e) { YLog.Write("[알림] 리캡 폴더 열기 실패: " + e.Message); }
+        }
         private void BackupOpen()
         {
             try { string root = BackupRoot(); Directory.CreateDirectory(root); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + root + "\"") { UseShellExecute = false }); }
@@ -1288,7 +1295,8 @@ namespace Yagobi
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true; window.__yagobiReport = 1;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }   // layout-v1: this exe knows overlay:moveall
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiRcOpen = 1;"); } catch (Exception) { }   // recappost-v1: this exe opens the last recap folder on "rc:open"   // layout-v1: this exe knows overlay:moveall
             // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
             core.DownloadStarting += (s, e) =>
             {
@@ -1306,6 +1314,7 @@ namespace Yagobi
                     foreach (char c in Path.GetInvalidFileNameChars()) { folder = folder.Replace(c, ' '); page = page.Replace(c, ' '); }
                     string dir = Path.Combine(Path.GetDirectoryName(full), folder);
                     Directory.CreateDirectory(dir);
+                    _rcLastDir = dir;
                     e.ResultFilePath = Path.Combine(dir, page + ".png");
                     e.Handled = true;
                 }
@@ -1372,6 +1381,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
                 else if (message != null && message.StartsWith("tac:fmf:", StringComparison.Ordinal)) TacticFile(message.Substring(8));   // tl-lib-v1
                 else if (message == "bk:open") BackupOpen();
+                else if (message == "rc:open") RecapFolderOpen();   // recappost-v1
                 else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
                 {
                     // "hotkeys:set:Ctrl+Shift+Y|Ctrl+Shift+H" (move | hide); a key that does not parse keeps the old one.
