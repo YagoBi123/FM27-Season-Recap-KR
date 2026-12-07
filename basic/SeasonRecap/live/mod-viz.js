@@ -910,7 +910,7 @@
     var chip = '<span class="vz-ch">📐 야고비 어림 규칙</span>';
     var oa = '<div class="vz-op"><h5><span class="vz-ol">A</span>칸을 한 칸씩 · 역할은 그대로</h5>' + chip + (aK.length ? '<ul class="vz-wl2">' + aK.map(function (k) { var x = null; L.forEach(function (y) { if (y.k === k) x = y; }); return '<li><b>' + esc(ln(x.nm)) + '</b> ' + esc(slotKo(x.f[0], x.f[1])) + ' → <b>' + esc(slotKo(A.M[k][0], A.M[k][1])) + '</b> <small>FM ' + slotFm(x.f[0], x.f[1]) + ' → ' + slotFm(A.M[k][0], A.M[k][1]) + '</small></li>'; }).join('') + '</ul>' : '<p class="vz-src">' + (mv.length ? '칸으로 옮길 수 있는 곳이 없어요.' : '패스 선은 칸을 옮기지 않아요.') + '</p>') + (A.note.length ? '<p class="vz-src">' + A.note.join(' · ') + '</p>' : '') + (aK.length ? pair + '<p class="vz-sv"><button type="button" data-vzds="A">A로 적어 두기</button></p>' : '') + '</div>';
     var ob = '<div class="vz-op"><h5><span class="vz-ol">B</span>칸은 그대로 · 역할만</h5>' + chip + (bK.length ? '<ul class="vz-wl2">' + bK.map(function (k) { var x = null; L.forEach(function (y) { if (y.k === k) x = y; }); return '<li><b>' + esc(ln(x.nm)) + '</b> 공 가졌을 때 역할: <b>' + esc(roleKo(Bo[k])) + '</b> 계열</li>'; }).join('') + '</ul><p class="vz-src">이 칸에서 FM27이 실제로 고를 수 있는 역할 중에서만 골라요. 역할 이름이 비슷하다고 그 움직임이 꼭 나오지는 않아요.</p>' + pair + '<p class="vz-sv"><button type="button" data-vzds="B">B로 적어 두기</button></p>' : '<p class="vz-src">' + (DRAW.ph === 'def' ? 'FM27의 공 없을 때 전술판은 아직 못 읽어요. 공 없을 때 장면은 칸 옮기기(A)만 시험해 볼 수 있어요.' : '이 선에 맞는 역할이 그 칸에는 없어요.') + '</p>') + '</div>';
-    return head + '<div class="vz-row">' + left + '<div class="vz-side"><h5 class="vz-h5">칸으로 바꾸면</h5><ul class="vz-trl">' + tr + '</ul><ul class="vz-ckl">' + ck + '</ul><p class="vz-src">점검은 칸으로 본 어림이에요.</p><p class="vz-km">하이라이트에서 볼 것: ' + watchS(L) + '</p>'
+    return head + '<div class="vz-row">' + left + '<div class="vz-side"><h5 class="vz-h5">칸으로 바꾸면</h5><ul class="vz-trl">' + tr + '</ul><ul class="vz-ckl">' + ck + '</ul><p class="vz-src">점검은 칸으로 본 어림이에요.</p><p class="vz-km">하이라이트에서 볼 것: ' + watchS(L, DRAW.ph) + '</p>'
       + '<h5 class="vz-h5">시험해 볼 안</h5><div class="vz-ops">' + oa + ob + '</div><p class="vz-no">야고비는 FM을 건드리지 않아요. 고른 안은 FM 전술 화면에서 직접 바꿔 주세요. 적어 둔 장면은 <b>바꾼 뒤</b> 탭에서 경기마다 확인해요.</p></div></div>';
   }
 
@@ -954,9 +954,11 @@
   }
   function dots(n) { return '<span class="vz-dots" title="그린 장면에 다가간 정도">' + [1, 2, 3].map(function (i) { return '<i' + (i <= n ? ' class="on"' : '') + '></i>'; }).join('') + '</span>'; }
   // what to look for in FM's highlights for each drawn line (eyes only: yagobi cannot see the moment itself)
-  function watchS(L) { return L.map(function (x) { var a = '<b>' + esc(ln(x.nm)) + '</b> 선수가 ';
-    return x.ty === 'run' ? a + '패스가 나오기 전에 이미 뛰기 시작하는지' : x.ty === 'carry' ? a + '공을 받은 뒤 ' + esc(slotKo(x.t[0], x.t[1])) + ' 쪽으로 몰고 가는지' : a + '공을 잡았을 때 <b>' + esc(ln(x.to)) + '</b> 선수가 받을 수 있게 떨어져 있는지'; }).join(' · '); }
-  function dotsL(n, pass) { return (pass ? ['', '굵어진 경기 적음', '절반 넘게 굵어짐', '거의 매번 굵어짐'] : ['', '조금 다가감', '절반쯤 다가감', '거의 다 다가감'])[n] || ''; }
+  function ro(w) { var c = String(w || '').slice(-1).charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return '(으)로'; var j = c % 28; return j === 0 || j === 8 ? '로' : '으로'; }
+  function watchS(L, ph) { return L.map(function (x) { var a = '<b>' + esc(ln(x.nm)) + '</b> 선수가 ', to = slotKo(x.t[0], x.t[1]);
+    if (ph === 'def') return a + '공을 잃은 뒤 ' + esc(to) + ro(to) + ' 자리를 옮기는지';   // Fable C2: out of possession nobody runs onto a pass or carries
+    return x.ty === 'run' ? a + '패스가 나오기 전에 이미 뛰기 시작하는지' : x.ty === 'carry' ? a + '공을 받은 뒤 ' + esc(to) + ro(to) + ' 몰고 가는지' : a + '공을 잡았을 때 <b>' + esc(ln(x.to)) + '</b> 선수가 받을 수 있게 떨어져 있는지'; }).join(' · '); }
+  function dotsL(n, pass) { return (pass ? ['', '굵어진 경기 적음', '절반 이상 굵어짐', '거의 매번 굵어짐'] : ['', '조금 다가감', '절반쯤 다가감', '거의 다 다가감'])[n] || ''; }
   function scBody(d) {
     var S = scLoad(d); if (!S.sc.length) return '';
     return '<div class="vz-scs"><h5 class="vz-h5">✏️ 적어 둔 장면</h5>' + S.sc.slice().reverse().map(function (s) {
@@ -969,21 +971,22 @@
       var bTx = hasB ? Object.keys(s.B).map(function (k) { return '<b>' + nameOf(k) + '</b> 역할: ' + esc(roleKo(s.B[k])) + ' 계열'; }).join('<br>') : '이 안은 없어요';
       // Fable B5: moves → median share of the gap closed; pass lines → share of matches where the link got one step thicker
       var col = function (v, has) { var g = G[v], fs = g.map(function (x) { return pass ? x.p : x.f; }).filter(function (x) { return x != null; }), m = pass ? (fs.length ? fs.reduce(function (t, x) { return t + x; }, 0) / fs.length : null) : medianOf(fs), h = g.filter(function (x) { return x.home === true; }).length, a = g.filter(function (x) { return x.home === false; }).length;
-        var n = m == null ? 0 : pass ? (m >= 0.8 ? 3 : m >= 0.5 ? 2 : 1) : (m >= 2 / 3 ? 3 : m >= 1 / 3 ? 2 : 1);
-        return { n: fs.length, m: m, fs: fs, h: h, a: a, html: '<td>' + (!has ? '<small>이 안은 없어요</small>' : fs.length < 3 ? '<small>' + (3 - fs.length) + '경기 더 필요해요</small>' : dots(n) + '<b class="vz-dl2">' + dotsL(n, pass) + (few ? ' · 어림' : '') + '</b><small>' + fs.length + '경기 · 홈 ' + h + ' · 원정 ' + a + '</small>') + '</td>' }; };
+        var n = m == null ? 0 : pass ? (m >= 0.8 ? 3 : m >= 0.5 ? 2 : 1) : (m <= 0 ? 0 : m >= 2 / 3 ? 3 : m >= 1 / 3 ? 2 : 1);   // Fable C1: moved away = no dot
+        return { n: fs.length, m: m, fs: fs, h: h, a: a, html: '<td>' + (!has ? '<small>이 안은 없어요</small>' : fs.length < 3 ? '<small>' + (3 - fs.length) + '경기 더 필요해요</small>' : dots(n) + '<b class="vz-dl2">' + (!pass && m != null && m <= 0 ? (m < 0 ? '오히려 멀어짐' : '다가가지 않음') : dotsL(n, pass)) + (few ? ' · 어림' : '') + '</b><small>' + fs.length + '경기 · 홈 ' + h + ' · 원정 ' + a + '</small>') + '</td>' }; };
       var cA = col('A', hasA), cB = col('B', hasB), say = '';
       if (noBase) say = '<p class="vz-src">적을 때 이미 그린 자리 근처였거나(4 m 안), 비교할 이전 경기가 없어서 채점하지 않아요.</p>';
       else if (few && (cA.n >= 3 || cB.n >= 3)) say = '<p class="vz-src">적기 전 비교한 경기가 ' + (s.nb || 0) + '경기뿐이라 어림으로만 보여 드리고, 어느 안이 나은지는 말하지 않아요.</p>';
       else if (cA.n >= 5 && cB.n >= 5) { var hiA = cA.m >= cB.m, w = hiA ? cA : cB, o = hiA ? cB : cA, beat = pass ? 5 : w.fs.slice(0, 5).filter(function (x) { return x > o.m; }).length;   // the 5 latest (Fable B3)
-        say = Math.abs(cA.m - cB.m) >= 1 / 3 && beat >= 4 ? '<p class="vz-say"><b>' + (hiA ? 'A' : 'B') + '가 그린 장면에 더 가깝게 나왔어요.</b></p>' : '<p class="vz-say">두 안이 <b>비슷해요</b>.</p>'; }
+        var tl = (cA.h === 0 || cA.a === 0) || (cB.h === 0 || cB.a === 0);
+        say = Math.abs(cA.m - cB.m) >= 1 / 3 && beat >= 4 ? '<p class="vz-say"><b>' + (hiA ? 'A' : 'B') + '가 그린 장면에 더 가깝게 나왔어요.</b>' + (tl ? ' 다만 한 안이 홈이나 원정에만 쏠려 있어서 어림이에요.' : '') + '</p>' : '<p class="vz-say">두 안이 <b>비슷해요</b>.</p>'; }
       else if (hasA && hasB && (cA.n >= 3 || cB.n >= 3)) say = '<p class="vz-src">아직 말하기 일러요. 안마다 5경기 이상 쌓이면 비교해요.</p>';
       var tilt = (cA.n >= 3 && (cA.h === 0 || cA.a === 0)) || (cB.n >= 3 && (cB.h === 0 || cB.a === 0)) ? ' · 한 안이 홈이나 원정에만 쏠려 있어요' : '';
       var q = ask.length ? '<p class="vz-ask">' + esc(md(ask[0].r.date)) + ' 경기는 칸이 그대로였어요. 역할을 바꾼 <b>B</b>였나요? <button type="button" data-vzsa="' + esc(s.id) + '" data-vzsm="' + esc(ask[0].r.id) + '" data-vzsv="B">B였어요</button><button type="button" data-vzsa="' + esc(s.id) + '" data-vzsm="' + esc(ask[0].r.id) + '" data-vzsv="-">아니에요</button></p>' : '';
       var nx = X.filter(function (x) { return x.v === 'x'; }).length, eng = s.eng && s.eng !== engV() ? ' · 적을 때 엔진 설정(' + esc(ENGKO[s.eng] || s.eng) + ')과 지금 설정이 달라요' : '';
       var mixed = !pass && s.L.some(function (x) { return x.ty === 'pass'; }) ? ' · 이동 선과 같이 그린 패스 선은 채점에서 빼요 (이동만 재요)' : '';
       return '<div class="vz-sc"><h5>' + esc(md(s.at)) + ' 경기까지 보고 적음 · ' + (s.ph === 'def' ? '공 없을 때' : '공 가졌을 때') + (s.cur === 'A' || s.cur === 'B' ? ' · 먼저 해 볼 안 ' + s.cur : '') + ' <button type="button" class="vz-lk" data-vzsdel="' + esc(s.id) + '">지우기</button></h5><p class="vz-src">' + what + '</p>'
-        + '<table class="vz-gt vz-abt"><thead><tr><th></th><th>A 칸 옮기기</th><th>B 역할만</th></tr></thead><tbody><tr><td>안</td><td>' + aTx + '</td><td>' + bTx + '</td></tr><tr><td>' + (pass ? '패스 연결' : '그린 장면에 다가감') + '</td>' + cA.html + cB.html + '</tr></tbody></table>' + say + q + '<p class="vz-km">하이라이트에서 볼 것: ' + watchS(s.L) + '</p>'
-        + '<p class="vz-src">FM 기록의 평균 자리' + (pass ? '와 패스 연결 굵기' : '') + '로만 재요 (점수 · 실점은 안 넣어요) · 시기가 달라 상대 · 컨디션 차이가 섞일 수 있어요 · 팀 지침은 아직 못 읽어서, 그 사이 지침을 바꿨다면 비교가 섞여요' + tilt + mixed + (nx ? ' · 칸이 A와도 적을 때와도 다른 경기 ' + nx + '개는 뺐어요' : '') + eng + '</p></div>';
+        + '<table class="vz-gt vz-abt"><thead><tr><th></th><th>A 칸 옮기기</th><th>B 역할만</th></tr></thead><tbody><tr><td>안</td><td>' + aTx + '</td><td>' + bTx + '</td></tr><tr><td>' + (pass ? '패스 연결' : '그린 장면에 다가감') + '</td>' + cA.html + cB.html + '</tr></tbody></table>' + say + q + '<p class="vz-km">하이라이트에서 볼 것: ' + watchS(s.L, s.ph) + '</p>'
+        + '<p class="vz-src">FM 기록의 평균 자리' + (pass ? '와 패스 연결 굵기' : '') + '로만 재요 (점수 · 실점은 안 넣어요) · 시기가 달라 상대 · 컨디션 차이가 섞일 수 있어요 · 팀 지침은 아직 못 읽어서, 그 사이 지침을 바꿨다면 비교가 섞여요' + tilt + mixed + (nx ? ' · 그린 선수가 빠졌거나 칸이 달랐던 경기 ' + nx + '개는 뺐어요' : '') + eng + '</p></div>';
     }).join('') + '</div>';
   }
 
@@ -1049,7 +1052,7 @@
     var FA = ['data-vzdp', 'data-vzdc', 'data-vzlt', 'data-vzdk', 'data-vzdph', 'data-vzdx', 'data-vzwm', 'data-vzds', 'data-vzsa', 'data-vzsdel', 'data-vzwant'];
     var redraw = function (tb) { var ae = document.activeElement, fa = null; if (ae && lf.contains(ae)) FA.forEach(function (a) { if (!fa && ae.hasAttribute && ae.hasAttribute(a)) fa = [a, ae.getAttribute(a)]; });
       var h = lab(d2, lf.getAttribute('data-vzform') || '', lf.getAttribute('data-vzst') || '', tb, lf.getAttribute('data-vzstn') || ''), w = document.createElement('div'); w.innerHTML = h; var nf = w.firstElementChild; if (nf) { lf.replaceWith(nf);   /* keep keyboard focus on the same control after the fold is redrawn (Fable B11) */
-        if (fa) { var tg = null; try { tg = nf.querySelector('[' + fa[0] + '="' + window.CSS.escape(fa[1]) + '"]') || nf.querySelector('[' + fa[0] + ']'); } catch (e0) { } if (tg && tg.focus) try { tg.focus({ preventScroll: true }); } catch (e1) { } } } };
+        if (fa) { var tg = null; try { var sel = '[' + fa[0] + '="' + window.CSS.escape(fa[1]) + '"]' + (fa[0] === 'data-vzsa' && ae.getAttribute('data-vzsv') ? '[data-vzsv="' + window.CSS.escape(ae.getAttribute('data-vzsv')) + '"]' : ''); tg = nf.querySelector(sel) || (fa[0] === 'data-vzsa' || fa[0] === 'data-vzsdel' ? null : nf.querySelector('[' + fa[0] + ']'));   /* Fable C3: never land on another scene's 지우기 / next question */ } catch (e0) { } if (tg && tg.focus) try { tg.focus({ preventScroll: true }); } catch (e1) { } } } };
     if ((b = t.closest('[data-vzlt]'))) { var lt = b.getAttribute('data-vzlt'); try { localStorage.setItem('yagobi.viz.lt', lt); } catch (e4) { } redraw(lt); }
     else if ((b = t.closest('[data-vzwant]'))) { try { localStorage.setItem('yagobi.viz.want', b.getAttribute('data-vzwant')); } catch (e5) { } redraw('want'); }
     else if ((b = t.closest('[data-vzwdel]'))) { try { localStorage.removeItem(Y.careerKey(d2, 'vizt')); } catch (e6) { } redraw('want'); }
