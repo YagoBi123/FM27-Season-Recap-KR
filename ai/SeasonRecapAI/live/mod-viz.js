@@ -432,14 +432,14 @@
     var side = '<div class="vz-lt"><h5>다듬을 때 볼 것</h5>' + (sa ? '<p class="vz-say">' + sa + '</p>' : '') + (sd ? '<p class="vz-say">' + sd + '</p>' : '') + lone
       + (rest.length < 3 ? '<p class="vz-src">다른 경기 지도가 3개 넘게 쌓이면 미터 숫자 아래에 평소와 차이가 나와요.</p>' : '') + '</div>';
     // bridge-v1: one tab row inside the fold — 모양 (above) · 전술판과 차이 · 내 축구 · 바꾼 뒤 · 원하는 모양 (FM's numbers only: the board is compared to FM's places)
-    var T = [['shape', '모양'], ['gap', '전술판과 차이'], ['goal', '내 축구'], ['note', '바꾼 뒤'], ['want', '원하는 모양']], fmOnly = R0.src === 'fm';
+    var T = [['shape', '모양'], ['gap', '전술판과 차이'], ['goal', '내 축구'], ['want', '원하는 모양'], ['note', '바꾼 뒤'], ['eng', '🔬 엔진 노트']], fmOnly = R0.src === 'fm';
     if (!fmOnly) T = T.slice(0, 1);
     var lt = tab || ''; if (!lt) { try { lt = localStorage.getItem('yagobi.viz.lt') || ''; } catch (e) { } }
     if (!T.some(function (t) { return t[0] === lt; })) lt = 'shape';
     var wk = ''; try { wk = localStorage.getItem('yagobi.viz.want') || ''; } catch (e) { } if (!wk) { try { var sv = Y.loadJson(key(d, 'vizt'), null); wk = sv && sv.k || ''; } catch (e) { } }
     var shapeH = '<div class="vz-lg">' + one(BA, '공격 때', 'att') + one(BD, '수비 때', 'def') + side + '</div>'
       + '<p class="vz-src">경기 끝 리포트의 🗺️ 실제로 선 자리와 같은 계산 · ' + L0.length + '경기를 같은 무게로 · 약 ' + mins + '분 장면' + (rest.length >= 3 ? ' · 평소 = 다른 경기 ' + rest.length + '개' : '') + ' · 원에 마우스를 올리면 이름</p>';
-    var bodyH = lt === 'gap' ? labGap(d, L0) : lt === 'goal' ? goalBody(d, L0, st, stn) : lt === 'note' ? noteBody(d, all) : lt === 'want' ? wantBody(d, L0, wk) : shapeH;
+    var bodyH = lt === 'gap' ? labGap(d, L0) : lt === 'goal' ? goalBody(d, L0, st, stn) : lt === 'note' ? scBody(d) + noteBody(d, all) : lt === 'want' ? wantBody(d, L0, wk) : lt === 'eng' ? engBody(d) : shapeH;
     var seg = T.length > 1 ? '<div class="vz-seg vz-lseg" role="tablist">' + T.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === lt) + '" data-vzlt="' + t[0] + '"' + (t[0] === lt ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' : '';
     return '<details class="tl-pfold vz-lab" open data-vzform="' + esc(form || '') + '" data-vzst="' + esc(st || '') + '" data-vzstn="' + esc(stn || '') + '"><summary>' + sum + '</summary>' + seg + '<div class="vz-lb">' + bodyH + '</div></details>';
   }
@@ -610,9 +610,11 @@
     var R = Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return N < 2 ? a.m >= 1 : a.n >= 2 && a.m >= 2 && a.m * 2 >= a.n; }).sort(function (a, b) { return b.m / b.n - a.m / a.n || b.m - a.m; });
     var rows = R.slice(0, 6).map(function (a) { var nr = Object.keys(a.near).sort(function (x, y) { return a.near[y] - a.near[x]; })[0];
       return '<tr><td><b>' + esc(ln(a.q.nm)) + '</b></td><td>' + esc(POSKO[a.b.pos] || a.b.pos) + '</td><td>' + a.n + '경기 중 <b>' + a.m + '번</b></td><td>' + (howS(a.dx / a.m, a.dy / a.m) || '여러 쪽') + (nr ? '<small>' + esc(POSKO[nr] || nr) + ' 자리 근처</small>' : '') + '</td></tr>'; }).join('');
-    return '<p class="vz-say">공 가졌을 때, 지난 경기(' + md(SB.date) + ')와 같은 전술판으로 치른 ' + N + '경기에서 <b>' + (N < 2 ? '' : '자주 ') + '전술판 칸과 다르게 선 선수</b>예요. 실제 모양은 이 선수들 쪽에서 많이 달라져요. ' + evB(N) + '</p>'
+    var far = 0, tot = 0; SB.forEach(function (r) { var G2 = gap(d, r, mrOf(d, r.id), 'att'); if (!G2) return; tot += G2.rows.length; far += G2.rows.filter(function (x) { return x.cls; }).length; });
+    var big = tot ? '<p class="vz-big">' + (N < 2 ? '지난 경기에서는 ' + tot + '명 중 <b>' + far + '명</b>이' : N + '경기 평균 ' + Math.round(tot / N) + '명 중 <b>' + (Math.round(far / N * 10) / 10) + '명</b>이') + ' 전술판 칸과 4 m 넘게 다르게 섰어요</p>' : '';
+    return big + '<p class="vz-say">공 가졌을 때, 지난 경기(' + md(SB.date) + ')와 같은 전술판으로 치른 ' + N + '경기에서 <b>' + (N < 2 ? '' : '자주 ') + '전술판 칸과 다르게 선 선수</b>예요. 실제 모양은 이 선수들 쪽에서 많이 달라져요. ' + evB(N) + '</p>'
       + (rows ? '<table class="vz-gt"><thead><tr><th>선수</th><th>전술판 자리</th><th>다르게 선 경기</th><th>보통 (전술판 칸에서)</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="vz-empty">경기마다 전술판 칸 근처에 섰어요. 전술판 모양이 실제 모양과 거의 같아요.</p>')
-      + '<p class="vz-src">전술판 칸은 팀 전체가 실제로 선 범위에 맞춰 늘이고 줄인 뒤 비교해요 · 4 m 넘게 떨어지면 ‘다르게’ · FM27의 공 없을 때 전술판은 아직 읽지 않아요</p>';
+      + '<p class="vz-src">전술판 칸은 팀 전체가 실제로 선 범위에 맞춰 늘이고 줄인 뒤 비교해요 · 4 m 넘게 떨어지면 ‘다르게’ · FM27의 공 없을 때 전술판은 아직 읽지 않아요</p>' + dictHtml(d);
   }
   // ④ the lab's style (t.st) against the real shape, three checks each; rough lines from FM's average places, said as such
   // Lines set on FM's own averages (whole match, both halves: they sit much closer together than a still picture — Blackburn 0-3 at
@@ -742,6 +744,12 @@
     return '<svg class="vz-bd" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="FM 공 가졌을 때 전술판 (칸만, 골키퍼 빼고)">' + s + '<text class="vz-ar" x="4" y="11">공격 ↑</text></svg>';
   }
   function wantBody(d, L0, key) {
+    var wm = ''; try { wm = localStorage.getItem('yagobi.viz.wm') || ''; } catch (e) { }
+    var mode = '<div class="vz-seg vz-wmd" role="tablist"><button type="button" role="tab" data-vzwm="pick" aria-selected="' + (wm !== 'draw') + '"' + (wm !== 'draw' ? ' class="on"' : '') + '>모양 고르기</button><button type="button" role="tab" data-vzwm="draw" aria-selected="' + (wm === 'draw') + '"' + (wm === 'draw' ? ' class="on"' : '') + '>✏️ 직접 그리기</button></div>';
+    if (wm === 'draw') return mode + drawBody(d, L0);
+    return mode + wantPick(d, L0, key);
+  }
+  function wantPick(d, L0, key) {
     var chipsH = '<div class="vz-wc" role="group" aria-label="원하는 모양">' + WANT.map(function (w) { return '<button type="button" data-vzwant="' + w[0] + '" title="' + esc(WANTKO[w[0]] || '') + '"' + (w[0] === key ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + w[0] + '</button>'; }).join('') + '</div>';
     var X = key ? wantPlan(d, L0, key) : null, n = X ? X.n : sameBoard(d, L0).length || L0.length;
     var head = '<div class="vz-wh"><p class="vz-say">공 가졌을 때 <b>실제로</b> 나왔으면 하는 모양을 고르면, 전술판에서 <b>어느 칸을 옮겨 볼지</b> 골라 드려요. ' + evB(n) + '</p>' + chipsH
@@ -786,6 +794,225 @@
       + '<p class="vz-src">' + (after.length < 3 ? '아직 ' + after.length + '경기라 상대 · 홈/원정 · 점수 영향이 커요. 3경기 이상 보고 판단하세요.' : '경기마다 상대가 달라 흔들릴 수 있어요.') + '</p></div>';
   }
 
+  // ── 엔진 통역 (jacob 12-08 "그것들을 조합해서 하나 만들어바" + "페이블에 넘겨서 완벽하게 업그레이드해서 만들어바") ─────────────
+  // One fold, no new room (Fable 검수 M26): 전술판과 차이 + 칸 사전 · 원하는 모양 › 직접 그리기 · 바꾼 뒤 › 적어 둔 장면 채점 · 🔬 엔진 노트.
+  // Everything is read from the match records yagobi already keeps (FM's own board per match + FM's average places + pass links);
+  // computed when the tab opens, never at startup or in a match. Nothing is sent to FM.
+  function engV() { var v = ''; try { v = localStorage.getItem('yagobi.viz.eng') || ''; } catch (e) { } return v === 'patch' ? 'patch' : 'stock'; }
+  var ENGKO = { stock: '순정 27.1.1', patch: '패치 엔진' };
+  function fmRecs(d, n) {   // this club's FM-analysis matches that have FM's own board, newest first
+    var S = get(d); return Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && r.src === 'fm' && usable(r); })
+      .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, n || 30);
+  }
+  function conf(n) { return n >= 12 ? [3, '많이 봤어요'] : n >= 6 ? [2, '꽤 봤어요'] : n >= 3 ? [1, '조금 봤어요'] : [0, '아직 적어요']; }
+  function confH(n) { var c = conf(n); return '<span class="vz-cf" title="' + n + '경기"><i' + (c[0] >= 1 ? ' class="on"' : '') + '></i><i' + (c[0] >= 2 ? ' class="on"' : '') + '></i><i' + (c[0] >= 3 ? ' class="on"' : '') + '></i><small>' + c[1] + '</small></span>'; }
+  // 칸 사전: "this man in this slot usually stands here" over the last 30 matches (a slot alone only once 2+ men played it 3+ times each)
+  var DMEM = { k: '', v: null };
+  function slotDict(d) {
+    var R = fmRecs(d, 30), ck = key(d, 'viz') + '|' + R.length + '|' + (R[0] ? R[0].id : ''); if (DMEM.k === ck) return DMEM.v;
+    var P = {}, N = 0;
+    R.forEach(function (r) { var G = gap(d, r, mrOf(d, r.id), 'att'); if (!G) return; N++;
+      G.rows.forEach(function (x) { var sk = x.b.l + ',' + x.b.c, k = kOf(x.q) + '@' + sk, a = P[k] || (P[k] = { q: x.q, b: x.b, sk: sk, n: 0, dx: 0, dy: 0, far: 0 }); a.n++; a.dx += x.dx; a.dy += x.dy; if (x.cls) a.far++; }); });
+    var S = {}; Object.keys(P).forEach(function (k) { var a = P[k]; if (a.n < 3) return; var s = S[a.sk] || (S[a.sk] = { b: a.b, men: 0, n: 0, dx: 0, dy: 0 }); s.men++; s.n += a.n; s.dx += a.dx; s.dy += a.dy; });
+    DMEM.k = ck; DMEM.v = { N: N, men: Object.keys(P).map(function (k) { return P[k]; }).filter(function (a) { return a.n >= 3; }), slots: Object.keys(S).map(function (k) { return S[k]; }).filter(function (s) { return s.men >= 2; }) };
+    return DMEM.v;
+  }
+  function dictHtml(d) {
+    var D = slotDict(d); if (!D.N) return '';
+    var row = function (t, b, n, dx, dy) { var h = howS(dx, dy), far = Math.hypot(dx, dy) >= 4; return '<tr><td>' + t + '<small>' + esc(slotKo(b.l, b.c)) + '</small></td><td>' + (far ? '칸에서 ' + h : '칸 근처') + '</td><td>' + n + '경기</td><td>' + confH(n) + '</td></tr>'; };
+    var far = function (a) { return Math.hypot(a.dx / a.n, a.dy / a.n) >= 4; };   // tidy: men who stay in their slot fold into one line
+    var all = D.men.slice().sort(function (a, b) { return Math.hypot(b.dx / b.n, b.dy / b.n) - Math.hypot(a.dx / a.n, a.dy / a.n); }), men = all.filter(far).slice(0, 6), seen = {}; men.forEach(function (a) { seen[ln(a.q.nm)] = 1; }); var near = all.filter(function (a) { var k = ln(a.q.nm); if (far(a) || seen[k]) return false; seen[k] = 1; return true; });
+    var rows = D.slots.map(function (s) { return row('<b>이 칸은</b> (' + s.men + '명이 뛰었어요)', s.b, s.n, s.dx / s.n, s.dy / s.n); }).join('') + men.map(function (a) { return row('<b>' + esc(ln(a.q.nm)) + '</b> 선수는', a.b, a.n, a.dx / a.n, a.dy / a.n); }).join('')
+      + (near.length ? '<tr class="vz-dn"><td colspan="4">칸 근처에 선 선수 ' + near.length + '명: ' + near.map(function (a) { return esc(ln(a.q.nm)); }).join(' · ') + '</td></tr>' : '');
+    return '<details class="vz-dict"><summary>📒 칸 사전 <small>최근 ' + D.N + '경기 · 공 가졌을 때 · 3경기 넘게 뛴 칸만</small></summary>'
+      + (rows ? '<table class="vz-gt vz-dt"><thead><tr><th>칸 · 선수</th><th>보통 선 자리</th><th>경기</th><th>얼마나 봤나</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="vz-empty">한 칸에서 3경기 넘게 뛴 선수가 아직 없어요.</p>')
+      + '<p class="vz-src">한 칸에 한 선수만 뛰면 칸 때문인지 선수 버릇인지 가를 수 없어서 "○○ 선수는"으로 말해요. 같은 칸에서 두 명 넘게 3경기씩 뛰면 "이 칸은" 줄이 생겨요 · 3~5경기 조금 · 6~11경기 꽤 · 12경기 넘게 많이 봤어요 · ' + esc(ENGKO[engV()]) + ' (설정 값)</p></details>';
+  }
+
+  // ✏️ 직접 그리기: pick a man, then a slot (or, for a pass, a team-mate). The line sticks to FM's board slots; only start/end/kind are kept.
+  var DRAW = { k: '', ph: 'att', ty: 'run', L: [], sel: null };
+  var TYKO = { run: '공 없이 뛰기', carry: '공 몰고 가기', pass: '패스' };
+  function kindOf(l, c) { var w = Math.abs(c) === 2; return l === 1 ? (w ? 'FB' : 'CB') : l === 2 ? (w ? 'WB' : 'DM') : l === 3 ? (w ? 'WM' : 'CM') : l === 4 ? (w ? 'W' : 'AM') : 'ST'; }
+  // a role family for the drawn line, only roles FM27 offers in that slot when in possession (mod-tactic SLOT_ROLES); none → no role option
+  var RF = {
+    pass: { CB: 'n_bpcb', FB: 'n_plwb', WB: 'n_plwb', DM: 'n_dlp', CM: 'n_mpm', WM: 'n_wpm', AM: 'n_ap', W: 'n_wpm', ST: 'n_dlf' },
+    back: { ST: 'n_f9', AM: 'n_ap', W: 'n_wpm' },
+    inRun: { W: 'n_if', WM: 'n_isw', FB: 'n_iwb', WB: 'n_iwb', AM: 'n_ss' }, inCarry: { W: 'n_isw', WM: 'n_isw', FB: 'n_iwb', WB: 'n_iwb', AM: 'n_fr' },
+    out: { ST: 'n_chf', AM: 'n_chm', CM: 'n_chm' },
+    fwdRun: { CB: 'n_ocb', FB: 'n_wbip', WB: 'n_awb', DM: 'n_b2b', CM: 'n_chm', WM: 'n_wgip', AM: 'n_ss', W: 'n_if', ST: 'n_pch' },
+    fwdCarry: { CB: 'n_ocb', FB: 'n_wbip', WB: 'n_awb', DM: 'n_b2bp', CM: 'n_amip', WM: 'n_wmip', AM: 'n_fr', W: 'n_wgip', ST: 'n_cfip' }
+  };
+  function roleFor(x) {
+    var kd = kindOf(x.f[0], x.f[1]); if (x.ty === 'pass') return RF.pass[kd] || null;
+    var dl = x.t[0] - x.f[0], inw = Math.abs(x.f[1]) - Math.abs(x.t[1]);
+    var T = dl < 0 ? RF.back : inw > 0 ? (x.ty === 'carry' ? RF.inCarry : RF.inRun) : inw < 0 ? RF.out : dl > 0 ? (x.ty === 'carry' ? RF.fwdCarry : RF.fwdRun) : null;
+    return T && T[kd] || null;
+  }
+  function roleKo(k) { var R = Y.SC_ROLES && Y.SC_ROLES[k]; return R ? R[0] : k; }
+  function stepS(f, t) { var o = [], dl = t[0] - f[0], dc = Math.abs(t[1]) - Math.abs(f[1]); if (dl) o.push(Math.abs(dl) + '줄 ' + (dl > 0 ? '위' : '아래')); if (t[1] !== f[1]) o.push(Math.abs(t[1] - f[1]) + '칸 ' + (dc < 0 ? '안쪽' : dc > 0 ? '바깥쪽' : (t[1] > f[1] ? '오른쪽' : '왼쪽'))); return o.join(', ') || '같은 칸'; }
+  function drawBoard(B, L, sel, ph) {
+    var W = 300, H = 268, cx = function (c) { return 40 + (c + 2) * 52; }, cy = function (l) { return H - 26 - (l - 1) * 50; }, s = '', at = {};
+    B.forEach(function (b) { at[b.l + ',' + b.c] = b; });
+    for (var l = 1; l <= 5; l++) { s += '<text class="vz-dr" x="0" y="' + (cy(l) + 4) + '">' + ['', '수비', '수미', '미드', '공미', '공격'][l] + '</text>';
+      for (var c = -2; c <= 2; c++) if (okSlot(l, c)) s += '<rect class="vz-dc" data-vzdc="' + l + ',' + c + '" tabindex="0" role="button" aria-label="' + esc(slotKo(l, c)) + '" x="' + (cx(c) - 22) + '" y="' + (cy(l) - 18) + '" width="44" height="36" rx="7"><title>' + esc(slotKo(l, c)) + '</title></rect>'; }
+    L.forEach(function (x) { var x1 = cx(x.f[1]), y1 = cy(x.f[0]), x2 = cx(x.t[1]), y2 = cy(x.t[0]), dx = x2 - x1, dy = y2 - y1, ln0 = Math.hypot(dx, dy) || 1, ex = x2 - dx / ln0 * 13, ey = y2 - dy / ln0 * 13;
+      s += '<rect class="vz-de" x="' + (x2 - 22) + '" y="' + (y2 - 18) + '" width="44" height="36" rx="7"/><line class="vz-dl ' + x.ty + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" marker-end="url(#vzda)"/>'; });
+    B.forEach(function (b) { var k = cn(b.nm), on = sel === k, drawn = L.some(function (x) { return x.k === k; });
+      s += '<g class="vz-dp' + (on ? ' on' : '') + (drawn ? ' dr' : '') + '" data-vzdp="' + esc(k) + '" tabindex="0" role="button" aria-label="' + esc(ln(b.nm) + ' · ' + slotKo(b.l, b.c)) + '"><circle cx="' + cx(b.c) + '" cy="' + cy(b.l) + '" r="13"/><text x="' + cx(b.c) + '" y="' + (cy(b.l) + 4) + '">' + esc(b.no != null ? b.no : '') + '</text><title>' + esc(ln(b.nm)) + '</title></g>'; });
+    return '<svg class="vz-draw" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="전술판 칸 (공격 ↑)"><defs><marker id="vzda" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="vz-dm"/></marker></defs>' + s + '<text class="vz-ar" x="40" y="10">공격 ↑' + (ph === 'def' ? ' · 공 없을 때 (어림)' : '') + '</text></svg>';
+  }
+  // the scene once drawn: where each mover ends up (pass lines move nobody)
+  function sceneEnd(B, L) { var E = B.map(function (b) { var x = null; L.forEach(function (y) { if (y.k === cn(b.nm) && y.ty !== 'pass') x = y; }); return { k: cn(b.nm), nm: b.nm, l: x ? x.t[0] : b.l, c: x ? x.t[1] : b.c }; }); return E; }
+  function sceneChecks(B, L) {
+    var E = sceneEnd(B, L), out = [];
+    L.forEach(function (x) { if (x.ty === 'pass') return;
+      var nb = E.filter(function (e) { return e.k !== x.k && e.l === x.t[0] && Math.abs(e.c - x.t[1]) <= 1; });
+      if (nb.length) out.push(['w', '<b>' + esc(ln(x.nm)) + '</b>의 도착 칸에 <b>' + nb.map(function (e) { return esc(ln(e.nm)); }).join(' · ') + '</b>도 서요 (같은 칸이나 바로 옆) — 같은 공간에서 겹칠 수 있어요.']);
+      var sup = E.filter(function (e) { return e.k !== x.k && Math.abs(e.l - x.t[0]) <= 1 && Math.abs(e.c - x.t[1]) <= 1; }).length;
+      if (sup < 2) out.push(['w', '<b>' + esc(ln(x.nm)) + '</b> 도착 칸 한 칸 안에 받쳐 줄 동료가 ' + sup + '명이에요.']); else out.push(['o', '<b>' + esc(ln(x.nm)) + '</b> 도착 칸 한 칸 안에 동료 ' + sup + '명.']); });
+    var back = E.filter(function (e) { return e.l <= 2; }).length;
+    out.push(back < 3 ? ['w', '공을 잃으면 수비 줄 + 수미 줄에 남는 필드 선수가 ' + back + '명이에요.'] : ['o', '공을 잃으면 수비 줄 + 수미 줄에 ' + back + '명이 남아요.']);
+    return out;
+  }
+  // A = slot option: each mover one step toward the end slot (free, FM-valid, back line kept); B = role option (slot kept)
+  function optA(B, L) {
+    var used = {}, M = {}, note = []; B.forEach(function (b) { used[b.l + ',' + b.c] = cn(b.nm); });
+    L.forEach(function (x) { if (x.ty === 'pass') return; var b = null; B.forEach(function (y) { if (cn(y.nm) === x.k) b = y; }); if (!b) return;
+      var dl = x.t[0] - b.l, dc = x.t[1] - b.c, l = b.l + (dl ? (dl > 0 ? 1 : -1) : 0), c = b.c + (dc ? (dc > 0 ? 1 : -1) : 0);
+      if (l === 5 && Math.abs(c) === 2) c = c > 0 ? 1 : -1;
+      var tries = [[l, c], [b.l + (dl ? (dl > 0 ? 1 : -1) : 0), b.c], [b.l, c]].filter(function (p) { return okSlot(p[0], p[1]) && !(p[0] === b.l && p[1] === b.c) && (!used[p[0] + ',' + p[1]] || used[p[0] + ',' + p[1]] === x.k); });
+      if (!tries.length) { note.push(esc(ln(x.nm)) + ': 옮길 빈 칸이 없어요'); return; }
+      var p = tries[0]; delete used[b.l + ',' + b.c]; used[p[0] + ',' + p[1]] = x.k; M[x.k] = p; });
+    var back = Object.keys(used).filter(function (s) { return +s.split(',')[0] === 1; }).length, back0 = B.filter(function (b) { return b.l === 1; }).length;
+    if (back0 >= 3 && back < 3) { Object.keys(M).forEach(function (k) { var b = null; B.forEach(function (y) { if (cn(y.nm) === k) b = y; }); if (b && b.l === 1 && M[k][0] > 1) { delete M[k]; note.push(esc(ln(b.nm)) + ': 수비 줄이 비어서 그대로 둬요'); } }); }
+    return { M: M, note: note };
+  }
+  function optB(L) { var R = {}; L.forEach(function (x) { var r = roleFor(x); if (r) R[x.k] = r; }); return R; }
+  function drawBody(d, L0) {
+    var SB = sameBoard(d, L0), B = SB.B; if (!B) return '<p class="vz-empty">FM이 선수 자리를 남긴 경기가 아직 없어서 그릴 전술판이 없어요.</p>';
+    var dk = key(d, 'viz') + '|' + SB.date; if (DRAW.k !== dk) { DRAW.k = dk; DRAW.L = []; DRAW.sel = null; try { var p = JSON.parse(localStorage.getItem('yagobi.viz.dk') || '{}'); if (p.ty) DRAW.ty = p.ty; if (p.ph) DRAW.ph = p.ph; } catch (e) { } }
+    var L = DRAW.L, seg = function (a, cur, attr) { return '<div class="vz-seg vz-dsg" role="group">' + a.map(function (t) { return '<button type="button" ' + attr + '="' + t[0] + '" aria-pressed="' + (t[0] === cur) + '"' + (t[0] === cur ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>'; };
+    var tools = '<div class="vz-dtl">' + seg([['att', '공 가졌을 때'], ['def', '공 없을 때']], DRAW.ph, 'data-vzdph') + seg([['run', '- - 공 없이 뛰기'], ['carry', '━ 공 몰고 가기'], ['pass', '··· 패스']], DRAW.ty, 'data-vzdk')
+      + '<button type="button" class="vz-lk" data-vzdx="undo"' + (L.length ? '' : ' disabled') + '>↩ 한 단계 취소</button><button type="button" class="vz-lk" data-vzdx="clear"' + (L.length ? '' : ' disabled') + '>전체 지우기</button></div>';
+    var help = DRAW.sel ? '<b>' + esc(ln(DRAW.sel)) + '</b> 선택됨 — ' + (DRAW.ty === 'pass' ? '공을 받을 동료를 누르세요.' : '도착할 칸을 누르세요.') : L.length >= 3 ? '선은 3개까지예요. 지우고 다시 그려 보세요.' : '선수를 누른 다음, 도착할 칸(패스는 받을 동료)을 누르세요. 선수 한 명에 선 하나 · 3개까지.';
+    var left = '<div class="vz-dlft">' + tools + drawBoard(B, L, DRAW.sel, DRAW.ph) + '<p class="vz-src">' + help + '</p></div>';
+    var head = '<p class="vz-say">보고 싶은 장면을 <b>선으로</b> 그리면, 엔진이 받는 <b>칸 · 역할</b>로 바꿔서 시험해 볼 안 두 개를 보여 드려요. 공 없이 뛰기와 공 몰고 가기는 안을 고를 때만 다르고, 확인은 둘 다 평균 자리로 해요. ' + evB(SB.length) + '</p>';
+    if (!L.length) return head + '<div class="vz-row">' + left + '<div class="vz-side"><p class="vz-empty">아직 그린 선이 없어요. 예: 오른쪽 끝 공미 칸 선수를 누르고 → 공격수 줄 오른쪽 안 칸을 누르면 "측면에서 안으로" 장면이에요.</p></div></div>';
+    var tr = L.map(function (x) { return '<li><b>' + esc(ln(x.nm)) + '</b> <span class="vz-ty">' + TYKO[x.ty] + '</span> ' + (x.ty === 'pass' ? '→ <b>' + esc(ln(x.to)) + '</b>' : esc(slotKo(x.f[0], x.f[1])) + ' → <b>' + esc(slotKo(x.t[0], x.t[1])) + '</b> <small>(' + stepS(x.f, x.t) + ')</small>') + '</li>'; }).join('');
+    var ck = sceneChecks(B, L).map(function (c) { return '<li class="' + c[0] + '"><i>' + (c[0] === 'w' ? '!' : '✓') + '</i><span>' + c[1] + '</span></li>'; }).join('');
+    var A = optA(B, L), Bo = optB(L), aK = Object.keys(A.M), bK = Object.keys(Bo), mv = L.filter(function (x) { return x.ty !== 'pass'; }), ps = L.filter(function (x) { return x.ty === 'pass'; });
+    var yes = mv.map(function (x) { return esc(ln(x.nm)) + (DRAW.ph === 'def' ? ' 수비 때' : ' 공격 때') + ' 평균 자리가 도착 칸 쪽으로 절반 넘게 다가가요'; }).concat(ps.map(function (x) { return esc(ln(x.nm)) + ' ↔ ' + esc(ln(x.to)) + ' 패스 연결이 지금보다 한 단계 굵어져요'; })).join(' · ');
+    var no = mv.length ? '지금 자리 근처 그대로예요' : '연결 굵기가 그대로예요';
+    var pair = '<div class="vz-pr"><div><i class="y">●</i> 맞다면 다음 경기들에서: ' + yes + '</div><div><i class="n">○</i> 아니라면: ' + no + '</div></div>';
+    var chip = '<span class="vz-ch">📐 야고비 어림 규칙</span>';
+    var oa = '<div class="vz-op"><h5><span class="vz-ol">A</span>칸을 한 칸씩 · 역할은 그대로</h5>' + chip + (aK.length ? '<ul class="vz-wl2">' + aK.map(function (k) { var x = null; L.forEach(function (y) { if (y.k === k) x = y; }); return '<li><b>' + esc(ln(x.nm)) + '</b> ' + esc(slotKo(x.f[0], x.f[1])) + ' → <b>' + esc(slotKo(A.M[k][0], A.M[k][1])) + '</b> <small>FM ' + slotFm(x.f[0], x.f[1]) + ' → ' + slotFm(A.M[k][0], A.M[k][1]) + '</small></li>'; }).join('') + '</ul>' : '<p class="vz-src">' + (mv.length ? '칸으로 옮길 수 있는 곳이 없어요.' : '패스 선은 칸을 옮기지 않아요.') + '</p>') + (A.note.length ? '<p class="vz-src">' + A.note.join(' · ') + '</p>' : '') + (aK.length ? pair + '<p class="vz-sv"><button type="button" data-vzds="A">A로 적어 두기</button></p>' : '') + '</div>';
+    var ob = '<div class="vz-op"><h5><span class="vz-ol">B</span>칸은 그대로 · 역할만</h5>' + chip + (bK.length ? '<ul class="vz-wl2">' + bK.map(function (k) { var x = null; L.forEach(function (y) { if (y.k === k) x = y; }); return '<li><b>' + esc(ln(x.nm)) + '</b> 공 가졌을 때 역할: <b>' + esc(roleKo(Bo[k])) + '</b> 계열</li>'; }).join('') + '</ul><p class="vz-src">이 칸에서 FM27이 실제로 고를 수 있는 역할 중에서만 골라요. 역할 이름이 비슷하다고 그 움직임이 꼭 나오지는 않아요.</p>' + pair + '<p class="vz-sv"><button type="button" data-vzds="B">B로 적어 두기</button></p>' : '<p class="vz-src">이 선에 맞는 역할이 그 칸에는 없어요.</p>') + '</div>';
+    return head + '<div class="vz-row">' + left + '<div class="vz-side"><h5 class="vz-h5">칸으로 바꾸면</h5><ul class="vz-trl">' + tr + '</ul><ul class="vz-ckl">' + ck + '</ul><p class="vz-src">점검은 칸으로 본 어림이에요.</p>'
+      + '<h5 class="vz-h5">시험해 볼 안</h5><div class="vz-ops">' + oa + ob + '</div><p class="vz-no">야고비는 FM을 건드리지 않아요. 고른 안은 FM 전술 화면에서 직접 바꿔 주세요. 적어 둔 장면은 <b>바꾼 뒤</b> 탭에서 경기마다 확인해요.</p></div></div>';
+  }
+
+  // 적어 둔 장면 (careerKey 'vizs', ≤ 3 scenes): graded on FM's own records only — how much of the gap to the drawn end slot was closed
+  function scLoad(d) { var S = null; try { S = Y.loadJson(key(d, 'vizs'), null); } catch (e) { } return S && S.sc ? S : { v: 1, sc: [] }; }
+  function scSave(d, S) { try { Y.saveJson(key(d, 'vizs'), S); } catch (e) { } }
+  function colY(B, c) { var v = B.filter(function (b) { return b.c === c; }).map(function (b) { return b.y; }); return v.length ? v.reduce(function (t, x) { return t + x; }, 0) / v.length : 0.5 + c * 0.2; }
+  function fitT(B, P) {   // the same per-axis stretch as fitB, as a function of a board point
+    var at = byNm(P), pr = B.filter(function (b) { return at[cn(b.nm)]; }); if (pr.length < 6) return null;
+    var bx = sd(pr.map(function (b) { return b.x; })), by = sd(pr.map(function (b) { return b.y; })), rx = sd(pr.map(function (b) { return at[cn(b.nm)].x; })), ry = sd(pr.map(function (b) { return at[cn(b.nm)].y; }));
+    return function (x, y) { return { x: bx.s ? (x - bx.m) / bx.s * rx.s + rx.m : x, y: by.s ? (y - by.m) / by.s * ry.s + ry.m : y }; };
+  }
+  function lineDist(d, r, x, ph) {   // metres between where the man stood and the drawn end slot, on this match's own stretch
+    var B = board(d, mrOf(d, r.id)); if (!B) return null; var P = outfield(r, players(r, ph).st), T = fitT(B, P); if (!T) return null;
+    var q = byNm(P)[x.k]; if (!q) return null; var g = T(DEPS[x.t[0]], colY(B, x.t[1])); return Math.hypot((q.x - g.x) * (+r.len || 105), (q.y - g.y) * (+r.wid || 68));
+  }
+  function linkBand(r, a, b) { var at = {}; players(r, 'all').st.forEach(function (q) { at[kOf(q)] = q.no; }); var A = at[a], Bn = at[b]; if (A == null || Bn == null) return null; var o = null; pairs(r).forEach(function (p) { if ((p.a === A && p.b === Bn) || (p.a === Bn && p.b === A)) o = p; }); return o ? band(o.n, isR(r)) : -1; }
+  function medianOf(v) { if (!v.length) return null; var s = v.slice().sort(function (a, b) { return a - b; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  function saveScene(d, L0, v) {
+    var SB = sameBoard(d, L0), B = SB.B; if (!B || !DRAW.L.length) return;
+    var L = DRAW.L.map(function (x) { return { k: x.k, nm: x.nm, ty: x.ty, f: x.f, t: x.t, to: x.to || '' }; }), base = {};
+    var prev = fmRecs(d, 12).filter(function (r) { var Bb = board(d, mrOf(d, r.id)), M = slotMap(Bb); return Bb && L.every(function (x) { return x.ty === 'pass' || M[x.k] === x.f[0] + ',' + x.f[1]; }); }).slice(0, 5);
+    L.forEach(function (x, i) { if (x.ty === 'pass') { var bb = prev.map(function (r) { return linkBand(r, x.k, x.to); }).filter(function (v) { return v != null; }); base[i] = bb.length ? medianOf(bb) : null; }
+      else { var dd = prev.map(function (r) { return lineDist(d, r, x, DRAW.ph); }).filter(function (v) { return v != null; }); base[i] = dd.length ? +medianOf(dd).toFixed(1) : null; } });
+    var S = scLoad(d), A = optA(B, L), id = String(Date.now());
+    S.sc = S.sc.filter(function (s) { return s; }).slice(-2); S.sc.push({ id: id, at: String(SB.date || ''), ph: DRAW.ph, L: L, A: A.M, B: optB(L), base: base, nb: prev.length, cur: v, ans: {} });
+    scSave(d, S); DRAW.L = []; DRAW.sel = null;
+  }
+  // which option a match belongs to: A when FM's board shows A's slots; with the slots unchanged it can be B or nothing → asked once
+  function scMatches(d, s) {
+    return fmRecs(d, 40).filter(function (r) { return String(r.date) > s.at && outfield(r, players(r, 'att').st).length >= 10; }).map(function (r) {
+      var Bb = board(d, mrOf(d, r.id)), M = slotMap(Bb); if (!Bb) return null;
+      var mv = s.L.filter(function (x) { return x.ty !== 'pass'; }), inA = Object.keys(s.A).length && Object.keys(s.A).every(function (k) { return M[k] === s.A[k][0] + ',' + s.A[k][1]; });
+      var still = s.L.every(function (x) { return M[x.k] === x.f[0] + ',' + x.f[1] || (x.ty === 'pass' && M[x.k]); });
+      var v = inA ? 'A' : still ? (s.ans[r.id] || '?') : null; if (!v || v === '-') return null;
+      var fs = [], pb = [];
+      s.L.forEach(function (x, i) { if (x.ty === 'pass') { var b0 = s.base[i], b1 = linkBand(r, x.k, x.to); if (b0 != null && b1 != null) pb.push(b1 >= b0 + 1 ? 1 : 0); return; }
+        var d0 = s.base[i], d1 = lineDist(d, r, x, s.ph); if (d0 == null || d0 < 4 || d1 == null) return; fs.push((d0 - d1) / d0); });
+      var mr = mrOf(d, r.id); return { r: r, v: v, f: fs.length ? fs.reduce(function (t, x) { return t + x; }, 0) / fs.length : null, p: pb.length ? pb.reduce(function (t, x) { return t + x; }, 0) / pb.length : null, home: mr && mr.mineHome != null ? !!mr.mineHome : null };
+    }).filter(Boolean);
+  }
+  function dots(f) { var n = f == null ? 0 : f >= 2 / 3 ? 3 : f >= 1 / 3 ? 2 : 1; return '<span class="vz-dots" title="그린 장면에 다가간 정도">' + [1, 2, 3].map(function (i) { return '<i' + (i <= n ? ' class="on"' : '') + '></i>'; }).join('') + '</span>'; }
+  function scBody(d) {
+    var S = scLoad(d); if (!S.sc.length) return '';
+    return '<div class="vz-scs"><h5 class="vz-h5">✏️ 적어 둔 장면</h5>' + S.sc.slice().reverse().map(function (s) {
+      var X = scMatches(d, s), ask = X.filter(function (x) { return x.v === '?'; }).slice(0, 1), G = { A: X.filter(function (x) { return x.v === 'A'; }), B: X.filter(function (x) { return x.v === 'B'; }) };
+      var what = s.L.map(function (x) { return esc(ln(x.nm)) + ' ' + TYKO[x.ty] + (x.ty === 'pass' ? ' → ' + esc(ln(x.to)) : ' → ' + esc(slotKo(x.t[0], x.t[1]))); }).join(' · ');
+      var noBase = s.L.every(function (x, i) { return s.base[i] == null || (x.ty !== 'pass' && s.base[i] < 4); });
+      var col = function (v) { var g = G[v], fs = g.map(function (x) { return x.f != null ? x.f : x.p; }).filter(function (x) { return x != null; }), m = medianOf(fs), h = g.filter(function (x) { return x.home === true; }).length, a = g.filter(function (x) { return x.home === false; }).length;
+        return { n: fs.length, m: m, fs: fs, h: h, a: a, html: '<td>' + (fs.length < 3 ? '<small>' + (3 - fs.length) + '경기 더 필요해요</small>' : dots(m) + '<small>' + fs.length + '경기 · 홈 ' + h + ' · 원정 ' + a + '</small>') + '</td>' }; };
+      var cA = col('A'), cB = col('B'), say = '';
+      if (noBase) say = '<p class="vz-src">적을 때 이미 그린 자리 근처였거나(4 m 안), 비교할 이전 경기가 없어서 채점하지 않아요.</p>';
+      else if (cA.n >= 5 && cB.n >= 5) { var hiA = cA.m >= cB.m, w = hiA ? cA : cB, o = hiA ? cB : cA, beat = w.fs.slice(-5).filter(function (x) { return x > o.m; }).length;
+        say = Math.abs(cA.m - cB.m) >= 1 / 3 && beat >= 4 ? '<p class="vz-say"><b>' + (hiA ? 'A' : 'B') + '가 그린 장면에 더 가깝게 나왔어요.</b></p>' : '<p class="vz-say">두 안이 <b>비슷해요</b>.</p>'; }
+      else if (cA.n >= 3 || cB.n >= 3) say = '<p class="vz-src">아직 말하기 일러요. 안마다 5경기 넘게 쌓이면 비교해요.</p>';
+      var tilt = (cA.n >= 3 && (cA.h === 0 || cA.a === 0)) || (cB.n >= 3 && (cB.h === 0 || cB.a === 0)) ? ' · 한 안이 홈이나 원정에만 쏠려 있어요' : '';
+      var q = ask.length ? '<p class="vz-ask">' + esc(md(ask[0].r.date)) + ' 경기는 칸이 그대로였어요. 역할을 바꾼 <b>B</b>였나요? <button type="button" data-vzsa="' + esc(s.id + '|' + ask[0].r.id + '|B') + '">B였어요</button><button type="button" data-vzsa="' + esc(s.id + '|' + ask[0].r.id + '|-') + '">아니에요</button></p>' : '';
+      return '<div class="vz-sc"><h5>' + esc(md(s.at)) + ' 경기까지 보고 적음 · ' + (s.ph === 'def' ? '공 없을 때' : '공 가졌을 때') + ' <button type="button" class="vz-lk" data-vzsdel="' + esc(s.id) + '">지우기</button></h5><p class="vz-src">' + what + '</p>'
+        + '<table class="vz-gt vz-abt"><thead><tr><th></th><th>A 칸 옮기기</th><th>B 역할만</th></tr></thead><tbody><tr><td>그린 장면에 다가감</td>' + cA.html + cB.html + '</tr></tbody></table>' + say + q
+        + '<p class="vz-src">FM 기록의 평균 자리로만 재요 (점수 · 실점은 안 넣어요) · 시기가 달라 상대 · 컨디션 차이가 섞일 수 있어요 · 팀 지침은 아직 못 읽어서, 그 사이 지침을 바꿨다면 비교가 섞여요' + tilt + '</p></div>';
+    }).join('') + '</div>';
+  }
+
+  // 🔬 엔진 노트: what a community analysis says about FM27's engine, each with where it comes from and (where yagobi can measure it) how my matches look
+  var NOTE_SRC = { calc: '🔬 계산해 본 글', talk: '💬 경험담 · 판단', rank: '📊 순위표' };
+  var NOTES = [
+    ['cells', '엔진은 포메이션 이름 대신 줄 · 칸 · 역할을 받는다는 분석', '선수마다 5줄 × 5칸 중 어느 칸인지와 역할만 받고, "4-3-3" 같은 이름은 안 본다고 해요.', 'calc', null, '모양'],
+    ['ti', '실제 자리는 팀 지침이 크게 정한다는 판단', '앞뒤는 수비 라인 · 압박 기준선, 좌우는 공격 폭, 앞으로 나가는 힘은 멘탈리티라고 해요.', 'talk', null, '모양'],
+    ['ss', '가운데 쪽 공미 칸 · SS는 경기에서 바깥으로 빠져 선다는 경험', '공미 칸 안쪽에 둔 선수가 안쪽 윙어처럼 측면 쪽에 서는 일이 많다고 해요.', 'talk', 'ss', '모양'],
+    ['dmcm', '수미 줄과 미드 줄은 한 끗 차이라는 경험', '수미가 한 명이어도 미드 줄 · 공미가 바로 위에서 받아 줘서 버틴다고 해요.', 'talk', 'dmcm', '모양'],
+    ['ipoop', '공 가졌을 때와 없을 때 자리가 따로 움직인다는 경험', '어떤 칸은 공격 때 높이 서다가 공을 잃으면 수미 줄까지 내려온다고 해요.', 'talk', 'ipoop', '모양'],
+    ['tri', '수미 한 명 · 3백이면 약팀도 삼각형이 이어진다는 경험', '패스가 끊기지 않으려면 한 길이 막혀도 삼각형이 계속 생기게 놓으라고 해요.', 'talk', 'tri', '모양'],
+    ['fb', '4백 양쪽 윙백이 다 올라가면 빌드업에서 잘 끊긴다는 경험', '센터백이 약하면 한쪽 풀백만 안으로 좁혀 숫자를 맞췄다고 해요.', 'talk', null, '모양'],
+    ['width', '공격형 멘탈리티에선 폭 「넓게」와 「보통」이 같은 값이라는 분석', '차이가 없는 설정이에요. 더 넓게 서게 하려면 칸을 바깥으로 옮겨 보는 게 시험해 볼 만해요.', 'calc', null, '같은 값'],
+    ['short', '「짧게」를 고르면 템포 값이 같이 내려간다는 분석', '템포 값이 패스 길이에 묶여서, 공격형 + 짧게면 16이 11이 된다고 해요.', 'calc', null, '딸려 오는 것'],
+    ['bp', '「압박 돌파」가 뒤쪽 다섯 명의 패스를 덜 곧게 만든다는 분석', '뒤에서 앞으로 찌르는 첫 패스가 줄 수 있어요. 그 장면을 원하면 「보통」으로 한 경기 시험해 볼 만해요.', 'calc', null, '딸려 오는 것'],
+    ['reg', '「재정비」를 켜면 잠시 압박이 꺼진다는 분석', '공격형 기준으로 약 12초 동안 압박 상태가 켜지지 않는다고 해요.', 'calc', null, '딸려 오는 것'],
+    ['def5', '상위 순위표 전술은 공 없을 때 거의 5-2-3이라는 통계', '공격 모양은 제각각인데 수비 모양은 하나로 모였어요. 왜 그런지는 아직 모른다고 해요.', 'rank', null, '모양']
+  ];
+  // the four yagobi can measure from FM's records (Fable 3-6): each match says yes / no / can't tell
+  function noteMeasure(d, id) {
+    var yes = 0, no = 0;
+    fmRecs(d, 30).forEach(function (r) { var B = board(d, mrOf(d, r.id)); if (!B) return; var v = null;
+      if (id === 'ss') { var G = gap(d, r, mrOf(d, r.id), 'att'); if (!G) return; var am = G.rows.filter(function (x) { return x.b.l === 4 && Math.abs(x.b.c) <= 1; }); if (!am.length) return;
+        v = am.some(function (x) { var sg = x.b.c ? (x.b.c > 0 ? 1 : -1) : (x.dy >= 0 ? 1 : -1); return x.dy * sg >= 4; }); }
+      else if (id === 'dmcm') { var A = byNm(outfield(r, players(r, 'att').st)), dm = B.filter(function (b) { return b.l === 2 && Math.abs(b.c) <= 1 && A[cn(b.nm)]; }), cm = B.filter(function (b) { return b.l === 3 && Math.abs(b.c) <= 1 && A[cn(b.nm)]; }); if (!dm.length || !cm.length) return;
+        var av = function (S) { return S.reduce(function (t, b) { return t + A[cn(b.nm)].x; }, 0) / S.length; }; v = Math.abs(av(cm) - av(dm)) * (+r.len || 105) < 6; }
+      else if (id === 'ipoop') { var S2 = swing(r); if (!S2) return; v = S2.top.some(function (t) { return Math.abs(t.x) >= 8; }); }
+      else if (id === 'tri') { if (!r.links || !r.links.length) return; var one = B.filter(function (b) { return b.l === 2 && Math.abs(b.c) <= 1; }).length === 1; if (!one) return; v = tris(r, players(r, 'all').st).n >= 3; }
+      if (v === true) yes++; else if (v === false) no++; });
+    return { yes: yes, no: no };
+  }
+  function engBody(d) {
+    var ev = engV(), sel = '<label class="vz-eng">내 FM 엔진 <select data-vzeng="1"><option value="stock"' + (ev === 'stock' ? ' selected' : '') + '>순정 27.1.1</option><option value="patch"' + (ev === 'patch' ? ' selected' : '') + '>매치엔진 패치 사용</option></select><small>야고비가 읽을 수 없어서 직접 골라요</small></label>';
+    var card = function (n) { var me = '야고비 자료로는 확인 못 해요';
+      if (n[4]) { var m = noteMeasure(d, n[4]), t = m.yes + m.no; me = t < 5 ? '내 경기: 아직 못 봄' + (t ? ' (' + t + '경기)' : '') : m.yes >= t * 0.6 ? '내 경기와 맞는 편 · ' + m.yes + '/' + t + '경기' : m.no >= t * 0.6 ? '내 경기와 다른 편 · ' + m.no + '/' + t + '경기' : '내 경기에선 반반 · ' + t + '경기'; }
+      var stale = ev === 'patch' && n[3] === 'calc';
+      return '<div class="vz-kc"><h6>' + esc(n[1]) + '</h6><p>' + esc(n[2]) + '</p><p class="vz-kt"><span class="vz-ch">' + NOTE_SRC[n[3]] + '</span><span class="vz-ch e">' + (stale ? '순정 기준 · 패치 엔진에선 다시 확인 필요' : '순정 27.1.1 기준') + '</span><span class="vz-ch m">' + me + '</span>' + (n[5] !== '모양' ? '<span class="vz-ch">' + esc(n[5]) + '</span>' : '') + '</p></div>'; };
+    var A = NOTES.filter(function (n) { return n[5] === '모양'; }), Bn = NOTES.filter(function (n) { return n[5] !== '모양'; });
+    return '<p class="vz-say">커뮤니티의 엔진 분석 글(FM코리아)에서 배운 것을 카드로 모았어요. <b>개발사가 확인한 내용이 아니에요.</b> 야고비가 FM 기록으로 잴 수 있는 4장은 내 경기로 채점해요 (5경기부터).</p>' + sel
+      + '<h5 class="vz-h5">자리 · 모양</h5><div class="vz-kg">' + A.map(card).join('') + '</div>'
+      + '<h5 class="vz-h5">헷갈리기 쉬운 설정 <small>(이런 조합이라면 · 팀 지침은 아직 못 읽어서 채점은 안 해요)</small></h5><div class="vz-kg">' + Bn.map(card).join('') + '</div>'
+      + '<p class="vz-src">FM 버전이 바뀌면 (27.2 등) 모든 카드를 다시 확인해야 해요 · 능력치 · 승점 같은 숫자는 이 카드에 넣지 않았어요</p>';
+  }
+
   // ── events + style ────────────────────────────────────────────────────────────────────────────────
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest) return;
@@ -805,8 +1032,29 @@
     if ((b = t.closest('[data-vzlt]'))) { var lt = b.getAttribute('data-vzlt'); try { localStorage.setItem('yagobi.viz.lt', lt); } catch (e4) { } redraw(lt); }
     else if ((b = t.closest('[data-vzwant]'))) { try { localStorage.setItem('yagobi.viz.want', b.getAttribute('data-vzwant')); } catch (e5) { } redraw('want'); }
     else if ((b = t.closest('[data-vzwdel]'))) { try { localStorage.removeItem(Y.careerKey(d2, 'vizt')); } catch (e6) { } redraw('want'); }
+    else if ((b = t.closest('[data-vzwm]'))) { try { localStorage.setItem('yagobi.viz.wm', b.getAttribute('data-vzwm')); } catch (e7) { } redraw('want'); }
+    else if ((b = t.closest('[data-vzdph],[data-vzdk]'))) { if (b.hasAttribute('data-vzdph')) DRAW.ph = b.getAttribute('data-vzdph'); else { DRAW.ty = b.getAttribute('data-vzdk'); DRAW.sel = null; } try { localStorage.setItem('yagobi.viz.dk', JSON.stringify({ ty: DRAW.ty, ph: DRAW.ph })); } catch (e8) { } redraw('want'); }
+    else if ((b = t.closest('[data-vzdx]'))) { if (b.getAttribute('data-vzdx') === 'undo') DRAW.L.pop(); else DRAW.L = []; DRAW.sel = null; redraw('want'); }
+    else if ((b = t.closest('[data-vzdp]'))) { var pk = b.getAttribute('data-vzdp'), L1 = labSet(d2, lf.getAttribute('data-vzform') || ''), B1 = L1.length ? sameBoard(d2, L1).B : null;
+      if (DRAW.sel && DRAW.ty === 'pass' && pk !== DRAW.sel && B1) { var fb = null; B1.forEach(function (x) { if (cn(x.nm) === DRAW.sel) fb = x; });
+        if (fb && DRAW.L.length < 3) { DRAW.L = DRAW.L.filter(function (x) { return x.k !== DRAW.sel; }); DRAW.L.push({ k: DRAW.sel, nm: fb.nm, ty: 'pass', f: [fb.l, fb.c], t: [fb.l, fb.c], to: pk }); } DRAW.sel = null; }
+      else if (DRAW.sel && pk !== DRAW.sel && B1) {   // a carry/run onto a team-mate's slot: the line ends in that slot (the check then says they overlap)
+        var f0 = null, t0 = null; B1.forEach(function (x) { if (cn(x.nm) === DRAW.sel) f0 = x; if (cn(x.nm) === pk) t0 = x; });
+        if (f0 && t0 && (DRAW.L.some(function (x) { return x.k === DRAW.sel; }) || DRAW.L.length < 3)) { DRAW.L = DRAW.L.filter(function (x) { return x.k !== DRAW.sel; }); DRAW.L.push({ k: DRAW.sel, nm: f0.nm, ty: DRAW.ty, f: [f0.l, f0.c], t: [t0.l, t0.c] }); }
+        DRAW.sel = null; }
+      else DRAW.sel = DRAW.sel === pk ? null : pk;
+      redraw('want'); }
+    else if ((b = t.closest('[data-vzdc]'))) { if (!DRAW.sel || DRAW.ty === 'pass') return; var L2 = labSet(d2, lf.getAttribute('data-vzform') || ''), B2 = L2.length ? sameBoard(d2, L2).B : null, fb2 = null; if (!B2) return;
+      B2.forEach(function (x) { if (cn(x.nm) === DRAW.sel) fb2 = x; }); var to = b.getAttribute('data-vzdc').split(',').map(Number);
+      if (fb2 && !(to[0] === fb2.l && to[1] === fb2.c)) { var had = DRAW.L.some(function (x) { return x.k === DRAW.sel; }); if (had || DRAW.L.length < 3) { DRAW.L = DRAW.L.filter(function (x) { return x.k !== DRAW.sel; }); DRAW.L.push({ k: DRAW.sel, nm: fb2.nm, ty: DRAW.ty, f: [fb2.l, fb2.c], t: to }); } }
+      DRAW.sel = null; redraw('want'); }
+    else if ((b = t.closest('[data-vzds]'))) { var L3 = labSet(d2, lf.getAttribute('data-vzform') || ''); if (L3.length) saveScene(d2, L3, b.getAttribute('data-vzds')); try { localStorage.setItem('yagobi.viz.lt', 'note'); } catch (e9) { } redraw('note'); }
+    else if ((b = t.closest('[data-vzsa]'))) { var a3 = b.getAttribute('data-vzsa').split('|'), S3 = scLoad(d2); S3.sc.forEach(function (s) { if (s.id === a3[0]) s.ans[a3[1]] = a3[2]; }); scSave(d2, S3); redraw('note'); }
+    else if ((b = t.closest('[data-vzsdel]'))) { var S4 = scLoad(d2), id4 = b.getAttribute('data-vzsdel'); S4.sc = S4.sc.filter(function (s) { return s.id !== id4; }); scSave(d2, S4); redraw('note'); }
     else if ((b = t.closest('[data-vzwsave]'))) { var L0 = labSet(d2, lf.getAttribute('data-vzform') || ''); if (L0.length) saveWant(d2, L0, b.getAttribute('data-vzwsave')); redraw('want'); }
   });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var t = e.target; if (!t || !t.closest || !t.closest('.vz-draw')) return; if (t.matches('[data-vzdp],[data-vzdc]')) { e.preventDefault(); t.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+  document.addEventListener('change', function (e) { var t = e.target; if (!t || !t.matches || !t.matches('[data-vzeng]')) return; try { localStorage.setItem('yagobi.viz.eng', t.value); } catch (e2) { } var lf = t.closest('.vz-lab'), d = Y.data && Y.data(); if (!lf || !d) return; var w = document.createElement('div'); w.innerHTML = lab(d, lf.getAttribute('data-vzform') || '', lf.getAttribute('data-vzst') || '', 'eng', lf.getAttribute('data-vzstn') || ''); if (w.firstElementChild) lf.replaceWith(w.firstElementChild); });
   var CSS = '.vz-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.vz-hd h4{margin:0;font-size:13.5px}.vz-hd h4 small{font-weight:600;color:var(--faint);font-size:11.5px;margin-left:6px}'
     + '.vz-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.vz-seg button{font-size:12.5px;font-weight:750;padding:4px 11px;border:0;background:transparent;color:var(--muted);cursor:pointer}.vz-seg button.on{background:var(--acc);color:var(--on-acc,#1a1407)}'
     + '.vz-card:not([data-vzon="plan"]) .vz-plan,.vz-card[data-vzon="plan"] .vz-body,.vz-card[data-vzon="pass"] .vz-dirw{display:none}.vz-plan .mtc-pitchc>h4{display:none}.vz-plan{max-width:560px}'
@@ -845,9 +1093,25 @@
     + '.vz-no{margin:8px 0 0;font-size:12.5px;font-weight:750;color:var(--ink)}.vz-lk{border:0;background:none;padding:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}.vz-wsv{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px 0 0}.vz-wsv small{font-size:11.5px;color:var(--muted)}'
     + '.vz-chk{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.vz-nt{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;max-width:760px}.vz-nr{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 4px;font-size:12.5px;color:var(--ink)}'
     + '.vz-nd{display:flex;flex-wrap:wrap;gap:6px;margin:0}.vz-nd span{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--ink)}'
+    + '.vz-big{margin:0 0 8px;font-size:17px;font-weight:800;color:var(--ink)}.vz-big b{color:#ffd84d}.vz-dict{margin-top:10px;max-width:760px}.vz-dict summary{cursor:pointer;font-weight:750;font-size:13px}.vz-dict summary small{color:var(--muted);font-weight:600;margin-left:6px}.vz-dt td small{display:block;color:var(--muted);font-size:11.5px}'
+    + '.vz-cf{display:inline-flex;align-items:center;gap:3px}.vz-cf i{width:12px;height:6px;border-radius:2px;background:var(--line)}.vz-cf i.on{background:#5cc8ff}.vz-cf small{margin-left:5px;font-size:11.5px;color:var(--muted)}'
+    + '.vz-wmd{margin:0 0 10px}.vz-dtl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.vz-dsg button{font-size:12px}.vz-dlft{min-width:0}'
+    + '.vz-dn td{color:var(--muted);font-size:12px}html[data-theme="light"] .vz-big b{color:#7a5e00}html[data-theme="light"] .vz-cf i.on,html[data-theme="light"] .vz-dots i.on{background:#0072a8}'
+    + '.vz-draw{display:block;width:100%;max-width:320px;height:auto;background:#10261a;border-radius:8px}.vz-dc{fill:rgba(230,240,250,.05);stroke:rgba(230,240,250,.28);stroke-dasharray:3 3;cursor:pointer}.vz-dc:hover,.vz-dc:focus{fill:rgba(255,216,77,.12);stroke:#ffd84d;outline:none}'
+    + '.vz-dr{font:700 11.5px Pretendard,sans-serif;fill:rgba(230,240,250,.82)}.vz-de{fill:rgba(255,216,77,.12);stroke:#ffd84d;stroke-width:1.6}.vz-dl{stroke:#ffd84d;stroke-width:3;fill:none;stroke-linecap:round}.vz-dl.run{stroke-dasharray:7 5}.vz-dl.pass{stroke-dasharray:2 5}.vz-dm{fill:#ffd84d}'
+    + '.vz-dp{cursor:pointer}.vz-dp circle{fill:#e9eef4;stroke:#0b1016;stroke-width:2}.vz-dp.dr circle{fill:#ffd84d}.vz-dp.on circle{stroke:#5cc8ff;stroke-width:4}.vz-dp:focus{outline:none}.vz-dp:focus circle{stroke:#5cc8ff;stroke-width:4}.vz-dp text{font:800 12px Pretendard,sans-serif;fill:#0b1016;text-anchor:middle;pointer-events:none}'
+    + '.vz-h5{margin:10px 0 6px;font-size:13px}.vz-h5:first-child{margin-top:0}.vz-h5 small{color:var(--muted);font-weight:600}.vz-trl,.vz-ckl{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px;font-size:12.5px;color:var(--ink)}.vz-trl small{color:var(--muted)}.vz-ty{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px}'
+    + '.vz-ckl li{display:flex;gap:7px}.vz-ckl i{font-style:normal;font-weight:800;width:12px;flex:none}.vz-ckl li.o i{color:#5cc8ff}.vz-ckl li.w i{color:#ffd84d}'
+    + '.vz-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@container (max-width:700px){.vz-ops{grid-template-columns:1fr}}.vz-op{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}.vz-op h5{margin:0 0 5px;font-size:13px;display:flex;gap:7px;align-items:center}'
+    + '.vz-ol{display:inline-grid;place-content:center;width:20px;height:20px;border-radius:5px;background:var(--soft);border:1px solid var(--line);font-size:12px}.vz-ch{display:inline-block;font-size:11.5px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:0 7px;margin:0 4px 4px 0}.vz-ch.e{border-color:rgba(92,200,255,.55)}.vz-ch.m{border-color:rgba(255,216,77,.6)}'
+    + '.vz-wl2{margin:4px 0;padding-left:18px;font-size:12.5px;color:var(--ink)}.vz-wl2 small{color:var(--muted);margin-left:4px}.vz-pr{border-top:1px solid var(--line);margin-top:6px;padding-top:5px;display:grid;gap:2px;font-size:12px;color:var(--ink)}.vz-pr i{font-style:normal;margin-right:4px}.vz-pr i.y{color:#5cc8ff}.vz-pr i.n{color:var(--muted)}'
+    + '.vz-sv{margin:6px 0 0}.vz-sv button,.vz-ask button{font-size:12.5px;font-weight:750;padding:4px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:var(--ink);cursor:pointer;margin-left:6px}.vz-sv button{margin-left:0}'
+    + '.vz-scs{margin:0 0 12px}.vz-sc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;max-width:760px}.vz-sc h5{margin:0 0 3px;font-size:13px}.vz-dots{display:inline-flex;gap:3px;margin-right:6px}.vz-dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #5cc8ff}.vz-dots i.on{background:#5cc8ff}.vz-abt td small{display:block;color:var(--muted);font-size:11.5px}.vz-ask{font-size:12.5px;color:var(--ink);margin:4px 0}'
+    + '.vz-eng{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);margin:0 0 6px}.vz-eng select{font:inherit;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:var(--card,transparent);color:var(--ink)}.vz-eng small{font-weight:600;color:var(--muted)}'
+    + '.vz-kg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:900px}@container (max-width:700px){.vz-kg{grid-template-columns:1fr}}.vz-kc{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.vz-kc h6{margin:0 0 3px;font-size:13px;color:var(--ink)}.vz-kc p{margin:0 0 5px;font-size:12.5px;color:var(--ink);line-height:1.5}.vz-kt{margin:0!important}'
     + '@media (max-width:1100px){.vz-lg,.vz-sgb{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-lt,.vz-gt{grid-column:1/-1;padding-top:0}}@media (max-width:640px){.vz-lg,.vz-sgb{grid-template-columns:1fr}}';
   function css() { if (document.getElementById('vz-css')) return; var s = document.createElement('style'); s.id = 'vz-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   Y.mods.viz = { feed: feed, putFm: putFm, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
-    _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
+    _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();
