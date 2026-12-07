@@ -18,6 +18,8 @@ namespace SeasonReview
     /// 3. <see cref="Run"/> wraps each feature's per-frame work: a missing type or method (the error a game update gives)
     ///    switches that feature off at once, other errors after several in a row. Nothing reaches the game's update loop.
     /// 4. Yagobi shows "FM 업데이트 · 호환 모드" from /api/compat while the build is new or a feature is off.
+    /// 4b. 안전 멈춤 (hold-v1): while a new FM build is still being checked, or FM's own date and the date on its screen
+    ///    clearly disagree, /api/compat says "hold" so Yagobi keeps showing data but saves no records or Y코인 until it clears.
     /// 5. Write features (anything that sends the game's own UI events) use <see cref="Event"/>, which looks the event id up
     ///    by name in the running game, so a renumbered event list can never make the mod send a different event.
     ///
@@ -405,12 +407,54 @@ namespace SeasonReview
             return found;
         }
 
+        // ---------- 안전 멈춤 (hold-v1) ----------
+        // Only when certain: a new build whose check has not finished, or screen-date readings that stay more than two weeks
+        // away from the date the last game read published, twice in a row and for over 90 seconds (a fast 진행 jump lets the
+        // read catch up well inside that). One matching reading clears it.
+        private static int _dateBad;
+        private static DateTime _dateBadSince;
+        private static string _dateWhy;
+
+        /// <summary>The date FM shows on screen (CurrentGameDate binding), from readers that already have it. Never throws.</summary>
+        public static void NoteScreenDate(DateTime screen)
+        {
+            try
+            {
+                var game = LiveHub.GameDate;
+                if (game == null) return;
+                double gap = Math.Abs((screen.Date - game.Value.Date).TotalDays);
+                lock (Gate)
+                {
+                    bool was = DateHeld();
+                    if (gap > 14) { if (_dateBad++ == 0) _dateBadSince = DateTime.UtcNow; _dateWhy = $"화면 {screen:yyyy-MM-dd} · 읽은 날짜 {game.Value:yyyy-MM-dd}"; }
+                    else if (gap <= 2) _dateBad = 0;
+                    bool now = DateHeld();
+                    if (was != now)
+                    {
+                        _stamp++;
+                        try { Plugin.L?.LogWarning("[호환] 안전 멈춤 " + (now ? "시작 (날짜가 안 맞아요: " + _dateWhy + ")" : "끝 (날짜가 다시 맞아요)")); } catch (Exception) { }
+                    }
+                }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>null, "check" (new FM build, check not done) or "date" (FM's date and its screen disagree).</summary>
+        public static string HoldCode()
+        {
+            if (BuildChanged && !Checked) return "check";
+            lock (Gate) if (DateHeld()) return "date";
+            return null;
+        }
+
+        private static bool DateHeld() => _dateBad >= 2 && (DateTime.UtcNow - _dateBadSince).TotalSeconds >= 90;
+
         // ---------- for Yagobi ----------
         /// <summary>Short field for /api/version: present only while there is something to show.</summary>
         public static string VersionField()
         {
             bool off; lock (Gate) off = Features.Values.Any(f => f.Off);
-            if (!BuildChanged && !off) return "";
+            if (!BuildChanged && !off && HoldCode() == null) return "";
             return ",\"compat\":" + _stamp.ToString(CultureInfo.InvariantCulture);
         }
 
@@ -425,6 +469,8 @@ namespace SeasonReview
               .Append(",\"checked\":").Append(Checked ? "true" : "false")
               .Append(",\"checkedAt\":").Append(Json(_checkedAt))
               .Append(",\"mod\":").Append(Json(Plugin.Version))
+              .Append(",\"hold\":").Append(Json(HoldCode()))
+              .Append(",\"holdWhy\":").Append(Json(HoldCode() == "date" ? _dateWhy : null))
               .Append(",\"off\":[");
             List<Feature> off; lock (Gate) off = Features.Values.Where(f => f.Off).ToList();
             for (int i = 0; i < off.Count; i++)
