@@ -7663,6 +7663,14 @@ html.overlay #ovRoot.cap.st-c p { background: #0e1626 !important; color: #eef2f8
 .ovf-row { position: relative; }
 .ovf-al { position: absolute; top: 0; right: 0; width: 190px; z-index: 3; flex: none; }
 .ovf-al .fc-al { box-shadow: 0 0 0 2px #0b101a, 0 0 18px rgba(251, 191, 36, .25); }
+/* al-row-v1: in the overlay the alert is a slim bar above the chat lines */
+.ovf-alrow { flex-direction: column !important; gap: 4px !important; }
+.ovf-alrow > .ovf-al { position: static !important; width: auto !important; flex: none !important; display: block !important; }
+.ovf-alrow > .ovf-al .fc-al { position: static !important; display: flex !important; grid-template-columns: none; align-items: center; justify-items: start; text-align: left; gap: 8px; padding: 5px 10px !important; margin: 0 !important; width: auto; min-height: 0; max-height: 40px; overflow: hidden; border-radius: 8px; animation: none !important; }
+.ovf-alrow > .ovf-al .fc-al > i { font-size: 17px !important; flex: none; width: auto; height: auto; }
+.ovf-alrow > .ovf-al .fc-al > div { display: flex !important; align-items: baseline; gap: 7px; min-width: 0; white-space: nowrap; }
+.ovf-alrow > .ovf-al .fc-al b, .ovf-alrow > .ovf-al .fc-al em { display: inline !important; font-size: 14px !important; }
+.ovf-alrow > .ovf-al .fc-al span, .ovf-alrow > .ovf-al .fc-al small, .ovf-alrow > .ovf-al .fc-al > u { display: none !important; }
 
 /* possmark-v1 */
 .msr.poss2 { grid-template-columns: 30px minmax(0,1fr) 32px !important; }
@@ -10847,3 +10855,10 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 /* small-txt-v1 (recap 1단계 UI 실측): nothing under 11px in the season review */
 .rvx-rc .rc-wx small, .rvx-rc .rc-lr.hd > span { font-size: 11.5px; }
 #view-review .grow-rep b u, #view-review .grow-rep small { font-size: 11.5px; }
+/* chat-read-v1 (jacob 12-07 "읽기 어려워" · 12-08 '다섯 개 모두' ①): the overlay chat reads as text first. Nick colours are softened, one badge at most, the words are white */
+.ov-fan .fc-n { color: color-mix(in srgb, var(--nc, #9fb0c8) 42%, #b9c6da) !important; font-weight: 600; text-shadow: none !important; margin-right: 5px; }
+.ov-fan .fc-n.st-bj { color: #ff9ca0 !important; font-weight: 800; } .ov-fan .fc-n.st-mgr { color: #6fe0ae !important; font-weight: 800; } .ov-fan .fc-n.st-me { color: #ffd479 !important; font-weight: 800; }
+.ov-fan .fc-bd.sb, .ov-fan .fc-lv { display: none !important; }
+.ov-fan .fc-tier ~ .fc-tier { display: none !important; }
+.ov-fan .fc-m .fc-t { color: #fff; }
+.ov-fan .fc-m.muted .fc-t { color: #c9d1dd; }
