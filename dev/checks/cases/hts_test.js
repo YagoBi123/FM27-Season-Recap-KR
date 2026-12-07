@@ -1,0 +1,32 @@
+// ht-sheet-v2 하프타임 리포트: 결론 한 줄 · 할 일 카드 3장 · 아래 3칸, 글씨 13px 이상, 화면 안에 들어감, 후반엔 원래대로. usage: node hts_test.js <live dir> [port]
+const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
+const LIVE = process.argv[2], PORT = +(process.argv[3] || 27411), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'hts-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
+const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
+fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 4, start: 44, date: '2027-10-20', flip: 1 }));
+(async () => {
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+  const b = await chromium.launch(), errs = [], P = [];
+  for (const [w, h] of [[1456, 819], [1280, 720], [2560, 1440]]) { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => errs.push(String(e))); await p.goto('http://127.0.0.1:' + PORT + '/'); p._w = w; P.push(p); }
+  for (let k = 0; k < 60; k++) { await sleep(1000); if (await P[0].evaluate(() => !!document.querySelector('.hts2'))) break; }
+  await sleep(2500);
+  for (const p of P) {
+    const o = await p.evaluate(() => { const r = document.querySelector('.hts2'); if (!r) return null; const bx = r.getBoundingClientRect(); let minF = 99, cut = 0;
+      r.querySelectorAll('*').forEach(e => { if ([...e.childNodes].some(x => x.nodeType === 3 && x.textContent.trim())) { const c = getComputedStyle(e); minF = Math.min(minF, parseFloat(c.fontSize)); if (e.scrollWidth > e.clientWidth + 2 && c.overflow !== 'visible') cut++; } });
+      const vis = s => { const e = document.querySelector(s); return !!(e && e.offsetHeight); };
+      return { lead: (r.querySelector('.hts-lead h3') || {}).textContent || '', cards: r.querySelectorAll('.hts-acts .hts-a').length, big: [...r.querySelectorAll('.hts-acts .hts-a>b')].every(x => parseFloat(getComputedStyle(x).fontSize) >= 20), row2: r.querySelectorAll('.hts-row2>.hts-c').length, bars: r.querySelectorAll('.hts-r2').length, top: Math.round(bx.top), bottom: Math.round(bx.bottom), vh: innerHeight, minF, cut, on: document.body.classList.contains('hts-on'), how: vis('#v6how'), q15: vis('.sbs-open'), pause: vis('#view-game .gm-top'), gk: /GK/.test(r.textContent) }; });
+    ok('H1-' + p._w, o && o.lead.length > 4 && o.cards === 3 && o.big && o.row2 >= 2 && o.bars >= 3, '결론 한 줄 · 카드 3장(큰 글씨) · 아래 칸: ' + JSON.stringify(o && { lead: o.lead, cards: o.cards, row2: o.row2, bars: o.bars }));
+    ok('H2-' + p._w, o && o.minF >= 13 && o.cut === 0, '가장 작은 글씨 ' + (o && o.minF) + 'px (13 이상) · 잘린 글 ' + (o && o.cut));
+    ok('H3-' + p._w, o && o.on && !o.how && !o.q15 && !o.pause && o.top <= 270 && (p._w === 1280 || o.bottom <= o.vh), '리포트가 위에서 시작(' + (o && o.top) + ')하고 ' + (p._w === 1280 ? '' : '화면 안에 들어감(' + (o && o.bottom) + '/' + (o && o.vh) + ') · ') + '안내 줄 · 15분 표 · 일시정지 줄은 비킴');
+  }
+  // the user's own choice wins: opening the 15-minute table at HT shows it
+  await P[0].click('#sbSlim .sbs-bar'); await sleep(1200);
+  ok('H4', await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight); }), '하프타임에 15분 점수판을 직접 누르면 펴짐');
+  await P[0].click('#sbSlim .sbs-bar'); await sleep(600);
+  for (let k = 0; k < 90; k++) { await sleep(1000); if (!(await P[0].evaluate(() => !!document.querySelector('.hts2')))) break; }
+  await sleep(3000);
+  const z = await P[0].evaluate(() => ({ on: document.body.classList.contains('hts-on'), sheet: !!document.querySelector('.hts2'), pause: !!(document.querySelector('#view-game .gm-top') || {}).offsetHeight }));
+  ok('H5', !z.on && !z.sheet, '후반이 시작되면 리포트가 접히고 화면이 원래대로: ' + JSON.stringify(z));
+  ok('ERR', errs.length === 0, '화면 오류 ' + errs.join(' | '));
+  console.log(pass + '/' + n); await b.close(); srv.kill(); process.exit(pass === n ? 0 : 1);
+})();
