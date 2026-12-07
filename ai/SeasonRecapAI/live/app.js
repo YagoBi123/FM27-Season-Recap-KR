@@ -3343,6 +3343,63 @@
   // v5.19 (jacob "설정화면도 좀더 정리 · 키고끄고하는게 많아서"): one settings hub. Left: sections with how many switches are on;
   // top: search + 전체/켜짐/꺼짐 filter; right: every section as one card, switches as small tiles in a grid (details in the tooltip).
   // Every key and handler of the old 화면과 알림 window is kept (data-ns*), so other code that reads them is unchanged.
+  // 🧪 Yagobi Stat (실험 기능, 기본 꺼짐 · jacob 12-04): FM's own match-rating formula swapped for ours. Yagobi.exe does the
+  // file work (only when FM is fully closed, from the user's own original, checked by fingerprint, original backed up);
+  // this page only picks. Nothing changes until something is picked here.
+  var YS_HOST = null;
+  var YS_PRE = [['stock', 'FM 원본', '평균 6.99 · 8점+ 10% · FM 그대로. 골 넣은 공격수가 유리하고 GK만 혼자 평균이 높아요'],
+    ['salty', '짠물', '평균 6.88 · 8점+ 6.5% · 9점+ 1% · 폭이 좁아 8점 하나하나가 귀해요 · 냉정하게 평가받고 싶을 때'],
+    ['base', '기본', '평균 6.94 · 8점+ 8.5% · 9점+ 1.5% · FM 눈높이 그대로, 수비수 · 미드필더 대우만 바로잡았어요'],
+    ['generous', '후함 ★', '평균 7.00 · 8점+ 10.5% · 9점+ 2.5% · 평균은 FM과 같아 인플레 없이, 잘한 경기는 확실히 보상 (추천)']];
+  function ysHostOk() { return !!(window.chrome && window.chrome.webview); }
+  function ysStatusText(j) {
+    if (!ysHostOk()) return '야고비 프로그램 창에서만 바꿀 수 있어요.';
+    if (!j) return '지금 상태를 확인하는 중…';
+    var nm = function (k) { for (var i = 0; i < YS_PRE.length; i++) if (YS_PRE[i][0] === k) return YS_PRE[i][1].replace(' ★', ''); return k; };
+    if (j.cur === 'nogame') return '⚠ FM27 폴더를 못 찾았어요. 야고비 설치 도구를 한 번 다시 실행해 주세요.';
+    if (j.cur === 'other' && j.oth === 'aisel') return '✅ 지금 게임: 야고비 AI 선발 (개인용) + Yagobi Stat ' + (j.rate === 'generous15' ? '1.5' : '1.4') + ' · 후함. 이 PC만을 위한 파일이라 여기서는 바꾸지 않아요.';
+    if (j.cur === 'other' && j.oth === 'fmupdate') return 'ℹ FM이 업데이트됐어요. 새 FM 버전용 Yagobi Stat은 야고비 업데이트로 나와요. 그때까지는 FM 원본 평점이에요.';
+    if (j.cur === 'other') return 'ℹ 게임에 다른 평점 모드(예: Realistic Football)가 깔려 있어요. 같은 FM 파일을 바꾸는 모드라 Yagobi Stat과 같이 쓸 수 없어요. 야고비는 그 파일을 건드리지 않아요. Yagobi Stat을 쓰려면 그 모드를 지우고(Steam → FM27 → 속성 → 설치된 파일 → 무결성 확인) 여기서 다시 고르세요.';
+    if (j.cur === 'none') return '⚠ FM 평점 파일을 못 찾았어요. Steam → FM27 → 속성 → 설치된 파일 → "무결성 확인"을 해 주세요.';
+    if (j.pending) {
+      var why = { fm: '⏳ FM이 켜져 있어요. FM을 완전히 끄면 바로 바뀌어요 (다음 경기부터 적용).', nostock: '⚠ 원본 백업이 없어 멈췄어요. Steam "무결성 확인"으로 원본을 받은 뒤 다시 골라 주세요.', access: '⚠ 권한이 없어 못 바꿨어요. 야고비를 마우스 오른쪽 → 관리자 권한으로 한 번 실행해 주세요.', busy: '⏳ 파일을 쓰는 중이라 잠시 뒤 다시 해요.', patch: '⚠ 만든 파일을 확인하다 멈췄어요. 원본은 그대로예요.', write: '⚠ 쓰기를 확인하다 멈췄어요. 원본은 그대로예요.', backup: '⚠ 원본 백업을 못 만들어 멈췄어요.' }[j.err];
+      return (why || '⏳ 바꾸는 중…') + ' · 고른 것: ' + nm(j.want);
+    }
+    var now = j.cur === 'stock' ? 'FM 원본' : j.cur === 'old' ? '예전 Yagobi Stat (1.3 이하)' : 'Yagobi Stat ' + (j.ver || '').replace(/\.0$/, '') + ' · ' + nm(j.cur);
+    return '✅ 지금 게임: ' + now + (j.done && j.done === j.cur ? ' · 방금 바꿨어요, 다음 경기부터 적용' : '') + (j.want ? '' : ' (설치 도구로 켠 상태)');
+  }
+  function ysLabHtml(opt, seg) {
+    var cur = YS_HOST ? (YS_HOST.want || YS_HOST.cur) : '';
+    return '<div class="st-grid st-g1 ns-ysw">' + opt('🧮 Yagobi Stat · FM 경기 평점 공식' + '<i class="yg-lab">🧪 실험</i>', '골은 여전히 가장 크게, 골 · 도움이 없어도 차단 · 패스 · 선방을 FM 안에서 드물게 잘하면 제대로 · 포지션끼리 공정하게 · FM이 꺼져 있을 때 바뀌고 다음 경기부터 적용 · 기본은 FM 원본',
+      seg('data-nsys', YS_PRE.map(function (p) { return [p[0], p[1]]; }), cur), 'st-wide') + '</div>'
+      + '<p class="st-note ns-ysst">' + esc(ysStatusText(YS_HOST)) + '</p>'
+      + '<p class="st-note ns-ysd">' + YS_PRE.map(function (p) { return '<b>' + p[1] + '</b> ' + esc(p[2]); }).join('<br>') + '</p>'
+      + '<details class="st-note ns-ysx"><summary><b>❓ 왜 만들었고, 점수는 어떻게 나와요?</b></summary>'
+      + '<p><b>왜</b> · FM 기본 평점은 골 넣은 공격수에게 유리해요. 골 · 도움 없이 차단 · 패스 · 선방으로 경기를 지배한 선수는 6점대에 머무는 일이 많았어요. 그래서 골은 여전히 가장 크게 두고, 다른 포지션의 좋은 경기도 제대로 보이게 만들었어요. 실제 FM 경기 1,013명(우리 팀 + 상대 팀) 기록으로 맞췄고, 평균은 FM과 같아서 점수가 부풀지 않아요.</p>'
+      + '<p><b>어떻게</b> · FM과 같은 방식으로, FM 엔진이 경기 중에 직접 계산해요.<br>'
+      + '① 6.70에서 시작 → ② 기록마다 더하고 빼기 → ③ 출전 시간 보정 → ④ 결승골 · 좋은 골 같은 FM 보너스는 그대로<br>'
+      + '• 골 약 +1.1 · 도움 약 +0.65: 가장 큰 점수<br>'
+      + '• 차단 · 태클 · 패스 · 공중볼 · 선방 · 키패스는 "FM 안에서 얼마나 드문가"로: 같은 라인 선수 중간값보다 많을수록 오르고, 상위 10% 수준이면 한 항목에 +0.2~0.3<br>'
+      + '• 포지션 보정: 조용한 경기의 기준선을 맞춰 GK · 수비 · 미드 · 공격 평균이 비슷해요<br>'
+      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고 · 수비수는 실점 · 공중볼 경합 패배 · 태클 실패도 더 깎여요 (1.5)</p>'
+      + '<p><b>예시 (후함)</b> · 1골 7.3 · 2골 8.5 · 해트트릭만 9.7 · 해트트릭 + 키패스 10 · 골 · 도움 없이 차단 9개 7.6 · 무실점 선방 6개 GK 7.9 · 0-3 패배 실점 실수 CB 4.9<br>'
+      + '경기 리포트의 🧮 평점 해설에서 선수마다 점수가 어떻게 나왔는지 쪼개서 볼 수 있어요.</p></details>'
+      + '<p class="st-note">⚠ 온라인 멀티 커리어에서는 FM 원본으로 두세요 · 다른 평점 · 엔진 모드(예: Realistic Football)와 같이 못 써요 · FM 업데이트 날엔 Steam이 원본으로 되돌려 자동으로 꺼져요 · 세이브 파일은 건드리지 않아요</p>';
+  }
+  // Yagobi.exe answers ystat:get / ystat:set with the game's state.
+  window.yYStat = function (j) {
+    YS_HOST = j || null;
+    window.YG_YSTAT_CUR = j && j.cur || '';   // 🧮 평점 해설: 'other' = another rating mod is in the game
+    window.YG_YSTAT_OTH = j && j.oth || '';   // why 'other': aisel (our personal build) / rf · mod (another mod) / fmupdate
+    try {
+      var tab = { salty: 'salty15', base: 'base15', generous: 'generous15' }[j && j.cur] || (j && j.cur === 'other' && j.oth === 'aisel' && j.rate) || '';
+      if (tab && (!window.YG_YSTAT || window.YG_YSTAT.preset !== tab)) { window.YG_YSTAT = { preset: tab, version: j.ver, by: 'yagobi' }; ysModeApply(); }
+      else if (j && j.cur === 'stock' && window.YG_YSTAT && window.YG_YSTAT.preset !== 'stock') { window.YG_YSTAT = { preset: 'stock', version: j.ver, by: 'yagobi' }; ysModeApply(); }
+      var st = document.querySelector('.ns-ysst'); if (st) st.textContent = ysStatusText(YS_HOST);
+      var want = j ? (j.want || j.cur) : '';
+      [].forEach.call(document.querySelectorAll('[data-nsys]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nsys') === want); });
+    } catch (e) { }
+  };
   function openNotiSettings(goSec) {
     var old = document.querySelector('.ns-ov'); if (old) old.remove();
     var oc = ovCfg(), hk = hkNow();
@@ -3465,13 +3522,15 @@
         + tog('data-nslab="scf"', labOn('scf'), '🧑‍💼', '비서 추천 조건을 FM 선수 검색에 넣기' + '<i class="yg-lab">🧪 실험</i>', 'AI 영입 추천의 검색 조건을 FM 검색 화면에 자동으로 넣어요 · 기본 꺼짐 · 응답이 없으면 8초 뒤 멈추고 안내로 돌아가요', ' st-labw')
         + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw')
         + tog('data-nslab="pnote"', labOn('pnote'), '📺', '중계 노트' + '<i class="yg-lab">🧪 실험</i>', '순위 · 기록 · 경기 숫자를 FM 위에 잠깐 · 기본 꺼짐', '') + '</div><div class="st-pnopt"></div>'
-        + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>'));
+        + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>'
+        + ysLabHtml(opt, seg)));   // 🧪 Yagobi Stat (#152/#157/#210) sits in the folded lab with the other experiments
     var ov = el('<div class="tw-ov ns-ov st-ov"><div class="tw-box ns-box st-box" role="dialog" aria-label="설정"><div class="st-hd"><span class="cb-kicker">⚙️ 설정</span><h2>설정</h2>'
       + '<label class="st-q"><i>🔎</i><input type="search" placeholder="설정 찾기 · 자막, 알림, 테마, AI…" autocomplete="off"></label>'
       + '<button type="button" class="tw-x" aria-label="닫기">✕</button></div>'
       + '<div class="st-body"><nav class="st-nav">' + SECS.map(function (s, i) { return '<button type="button" data-stgo="' + s[0] + '" class="' + (i ? '' : 'on') + '"' + (s[0] === 'perf' ? ' hidden' : '') + '><i>' + s[1] + '</i><span>' + s[2] + '</span><em></em></button>'; }).join('') + '</nav>'
       + '<div class="st-main">' + html + '<p class="st-none" hidden>찾는 설정이 없어요. 다른 말로 찾아보세요.</p></div></div></div></div>').firstChild;
     document.body.appendChild(ov);
+    try { if (ysHostOk()) window.chrome.webview.postMessage('ystat:get'); } catch (e) { }   // 🧪 Yagobi Stat: ask Yagobi.exe what is in the game now
     var main = ov.querySelector('.st-main'), q = ov.querySelector('.st-q input'), flt = 'all';
     // Counts: each section's "켜짐 n/m" and the filter totals, redrawn after every change.
     var counts = function () {
@@ -3614,6 +3673,8 @@
         try { render(false, false); } catch (er) { }
         return;
       }
+      var yp = e.target.closest('[data-nsys]');
+      if (yp) { if (!ysHostOk()) { toast('🧮', '야고비 프로그램 창에서만 바꿀 수 있어요'); return; } var yv = yp.getAttribute('data-nsys'); [].forEach.call(ov.querySelectorAll('[data-nsys]'), function (b0) { b0.classList.toggle('on', b0 === yp); }); try { window.chrome.webview.postMessage('ystat:set:' + yv); } catch (er) { } var yst = ov.querySelector('.ns-ysst'); if (yst) yst.textContent = '⏳ 확인하는 중…'; return; }
       var ym = e.target.closest('[data-nsysm]');
       if (ym) { try { localStorage.setItem('yagobi.ysmode', ym.getAttribute('data-nsysm')); } catch (er) { } ysModeApply(); [].forEach.call(ov.querySelectorAll('[data-nsysm]'), function (b0) { b0.classList.toggle('on', b0 === ym); }); toast('🧮', ysMode() ? '평점을 하나로 보여줘요 (Yagobi Stat 모드)' : 'FM 평점과 야고비 점수를 따로 보여줘요'); try { render(false, false); } catch (er) { } return; }
       var lk = e.target.closest('[data-stlk]');
@@ -16239,7 +16300,7 @@
     return '<span class="fm f5" data-mctip="' + esc(tip) + '">' + bars + arrow + '</span>';
   }
   function mcMenHead(noSh) { var sh = !noSh && mcHasSharp(); return '<div class="mtc-mh' + (sh ? ' sh' : '') + '"><span></span><span class="l">선수 · 오늘 기록</span><span title="' + (sh ? '컨디션: 지금 남은 체력(%) · 경기력: 경기 감각(%), 게임의 선수 화면에 보이는 값' : '컨디션: 지금 남은 체력(%)') + '">' + (sh ? '컨디션 · 경기력' : '컨디션') + '</span><span class="ssh" title="이 경기 골 · 도움 (시즌 기록은 이름에 마우스)"><i>⚽</i><i>👟</i></span><span title="' + MC_FM_TIP + '">FM ⓘ</span><span title="' + MC_YS_TIP + '">야고비 ⓘ</span></div>'; }
-  function mcMenFoot() { return '<p class="mtc-leg"><b>FM</b> 게임이 매긴 평점 · <b>야고비</b> 포지션별 기록으로 따로 계산한 점수 · <b>▲▼</b> 두 점수가 0.5 이상 다름 · 점수나 이름에 마우스를 올리면 자세히</p>'; }
+  function mcMenFoot() { if (ysMode()) return '<p class="mtc-leg"><b>평점</b> Yagobi Stat이 FM 안에서 매긴 점수 (FM 평점 = 야고비 점수) · 점수나 이름에 마우스를 올리면 자세히</p>'; return '<p class="mtc-leg"><b>FM</b> 게임이 매긴 평점 · <b>야고비</b> 포지션별 기록으로 따로 계산한 점수 · <b>▲▼</b> 두 점수가 0.5 이상 다름 · 점수나 이름에 마우스를 올리면 자세히</p>'; }
   // Today's numbers that matter for the player's job, in one line.
   function mcKeyLine(p, role) {
     var b = [], x = p.x || {}, pass = p.passes ? '패스 ' + (p.passesOk || 0) + '/' + p.passes : '', add = function (label, v, always) { if (v != null && (v > 0 || always)) b.push(label + ' ' + v); };
@@ -18664,7 +18725,7 @@
     var colC = '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r]) + '</div>';
     var top5 = (function () { var T = []; try { T = mrTable(d, r); } catch (e) { } if (!T.length) return ''; return '<div class="card gmd-c gmd-y5"><h4><span>🎴 야고비 점수 TOP 5</span><small>포지션별 계산 · 카드 추첨</small></h4><div class="mtc-ys">' + T.slice(0, 5).map(function (e, i) { return '<div class="mtc-y"><i>' + (i + 1) + '</i><span class="nm"><b>' + esc(e.m.name) + '</b><small>' + MR_ROLE_KO[e.role] + (e.why.length ? ' · ' + esc(e.why.join(' · ')) : '') + '</small></span><em>' + (e.m.rating != null ? '평점 ' + num(e.m.rating, 1) : '') + '</em><strong>' + num(e.s, 1) + '</strong></div>'; }).join('') + '</div></div>'; })();
     var colD = '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + mcMenWait(mh ? r.hMen : r.aMen) + mcMenFoot() + '</div>'
-      + top5 + (window.YG_YSTAT ? modPiece('ystat', 'card', [d, r]) : '') + '</div>';
+      + top5 + modPiece('ystat', 'card', [d, r]) + '</div>';
     return top + '<div class="gmd">' + sb + colA + colB + colC + colD + '</div>';
   }
   function renderGame(d) {
@@ -18865,7 +18926,7 @@
     return '<div class="gmd-wrap"><div class="gmd gmd-rep"><div class="gmd-sb">' + mcScore(r, false) + (meta || r.id ? '<p class="mtc-meta">' + meta + shareBtn(r) + '</p>' : '') + '</div>'
       + '<div class="gmd-b">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '<div class="card gmd-c gmd-fl"><h4>' + mlbFlowHead() + '</h4>' + (mlbFlm() === 'wp' ? mlbFlowBody(d, r, r.pts, mh, r.ev, false) : fl) + '</div>'
       + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + ((r.ev || []).length ? modPiece('mlb', 'report', [d, r]) : '') + '</div>'
-      + '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + (function () { try { return mcFinish(r, mh); } catch (e) { return ''; } })() + modPiece('analysis', 'card', [d, r]) + (window.YG_YSTAT ? modPiece('ystat', 'card', [d, r]) : '') + '</div>'
+      + '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + (function () { try { return mcFinish(r, mh); } catch (e) { return ''; } })() + modPiece('analysis', 'card', [d, r]) + modPiece('ystat', 'card', [d, r]) + '</div>'
       + '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + mcMenWait(mh ? r.hMen : r.aMen) + mcMenFoot() + '</div>'
       + top5 + (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div></div></div>';
   }
@@ -21665,7 +21726,7 @@
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
   window.YG.dkMinuteRows = dkMinuteRows; // 📒 라인업 북 (mod-tactic.js): the 출전 시간 traffic light warns on a lineup
-  // Yagobi Stat (private add-on): its installer leaves mod-ystatcfg.js here; missing for everyone else (404, harmless).
+  // 🧪 Yagobi Stat (실험 기능): Yagobi.exe (or the old test installer) leaves mod-ystatcfg.js here once a formula is picked; missing otherwise (404, harmless).
   try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }
   // v5.21.7 (FM코리아 "노트북인데 야고비가 webview2로 내장 그래픽을 90% 넘게 써요"): never-ending decorations (card shine,
   // pulses, the shop skins' particles) were drawn 60 times a second even while nobody looked: FM in front covers this
