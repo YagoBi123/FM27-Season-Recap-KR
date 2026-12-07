@@ -4333,6 +4333,8 @@
   // Hotfix label (jacob 12-03): a bug-fix release says 핫픽스, a feature version says 새 버전.
   function updHot(u) { try { return /hotfix|핫픽스/i.test(String(u.name || u.title || '') + ' ' + String(u.notes || '').slice(0, 1500)); } catch (e) { return false; } }
 
+  // latest-link-v1 (12-07, Heffem 공부 ⑤-가): the release's one-line news (tools/notes.py writes '📣 **한 줄 소식** · …')
+  function updNews(text) { var m = /^📣 \*\*한 줄 소식\*\* · (.+)$/m.exec(String(text || '')); return m ? m[1].replace(/\*\*|`/g, '').trim().slice(0, 80) : ''; }
   function showUpdate(u) {
     var box = $('updateBox');
     if (!box) { box = document.createElement('div'); box.id = 'updateBox'; box.className = 'overlay'; document.body.appendChild(box); }
@@ -4341,6 +4343,7 @@
     box.hidden = false;
     box.innerHTML = '<div class="overlay-card" style="text-align:left;width:min(520px,92vw)"><h2 style="margin-top:0">' + (updHot(u) ? '🩹 핫픽스 ' : '새 버전 ') + esc(u.latest) + '</h2>'
       + '<p style="color:var(--ink);font-weight:700">지금 버전 ' + esc(u.current) + ' → ' + esc(u.latest) + mb + '</p>'
+      + (updNews(u.notes) ? '<p style="margin:6px 0 0;color:var(--ink)">📣 ' + esc(updNews(u.notes)) + '</p>' : '')
       + (notes ? '<ul style="margin:10px 0;padding-left:18px;line-height:1.6">' + notes + '</ul>' : '')
       + '<p style="font-size:13px">' + (autoUpdOn() ? '자동 업데이트가 켜져 있어요. FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요. 지금 하려면 설치를 눌러요.' : '설치를 누르면 내려받아 준비해요. Yagobi 화면은 바로 바뀌고, 모드 본체는 FM27을 끄면 자동으로 설치돼요.') + '</p>'
       + '<p id="updateStatus" style="margin-top:10px;font-weight:800;color:var(--acc)"></p>'

@@ -59,6 +59,19 @@ namespace YagobiManager.Tests
         }
 
         [Fact]
+        public void FixedLatestCopyIsNeverTheUpdateFile()
+        {
+            // latest-link-v1 (12-07): release.yml also uploads Yagobi-Setup.exe (no number) for the fixed
+            // …/releases/latest/download/Yagobi-Setup.exe link. Updates must keep taking the numbered file, even when
+            // GitHub lists the copy first.
+            var list = Releases.Parse(@"[{""tag_name"":""v6.0.0"",""draft"":false,""assets"":[
+              {""name"":""Yagobi-Setup.exe"",""size"":15000000,""browser_download_url"":""https://x/latest.exe""},
+              {""name"":""Yagobi-Setup-v6.0.0.exe"",""size"":15000000,""browser_download_url"":""https://x/v600.exe""}]}]");
+            Assert.Equal("Yagobi-Setup-v6.0.0.exe", list[0].SetupAsset.Name);
+            Assert.False(Releases.SetupName.IsMatch("Yagobi-Setup.exe"));
+        }
+
+        [Fact]
         public void PicksLatestOrNewestPreview()
         {
             var list = Releases.Parse(Sample);
