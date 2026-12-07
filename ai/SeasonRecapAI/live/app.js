@@ -6769,7 +6769,7 @@
     var cl = String(cleanName(d.club || '')).replace(/\s+/g, ''), ours = function (t) { t = String(cleanName(t || '')).replace(/\s+/g, ''); return !!(cl && t && t.length >= 2 && (t === cl || cl.indexOf(t) === 0 || t.indexOf(cl) === 0)); }, inAt = {};
     (m.arrivals || []).forEach(function (x) { if (x && x.player) inAt[cleanName(x.player)] = String(x.date || '').slice(0, 10) || '0'; });
     return Object.keys(PO).map(function (k) { return PO[k]; }).filter(function (o) {
-      var k = cleanName(o.p); if (o && (ours(o.team) || (inAt[k] && (!o.at || inAt[k] >= String(o.at).slice(0, 10) || /와의 계약에 합의/.test(o.t || '') && ours((/^[^,]+,\s*(.+?)(?:와|과)의 계약에 합의/.exec(o.t || '') || [])[1]))))) return false;
+      var k = cleanName(o.p); if (o && (ours(o.team) || (inAt[k] && (!o.at || inAt[k] >= String(o.at).slice(0, 10) || /(?:와|과)의 계약에 합의/.test(o.t || '') && ours((/^[^,]+,\s*(.+?)(?:와|과)의 계약에 합의/.exec(o.t || '') || [])[1]))))) return false;
       return o && o.p && !done[k] && sq[k] && (!o.t || pendTitleOk(o.t)) && !(g && o.at && Date.parse(g) - Date.parse(o.at) > 120 * 864e5);
     });
   }
