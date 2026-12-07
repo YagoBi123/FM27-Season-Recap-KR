@@ -35,7 +35,7 @@
     if (!t) return null;
     var shp = tiRow(t, /수비 형태/), pl = tiRow(t, /압박 (시작|기준)선/), ln = tiRow(t, /^수비 라인$/);
     if (shp == null && pl == null && ln == null) return null;
-    return { press: /낮은 블록|가장 낮|훨씬 낮/.test((shp || '') + ' ' + (pl || '')), line: /가장 낮|훨씬 낮/.test(ln || '') };
+    return { press: /낮은 블록|가장 낮|훨씬 낮|더욱 낮/.test((shp || '') + ' ' + (pl || '')), line: /가장 낮|훨씬 낮|더욱 낮/.test(ln || '') };   // ht-floor-v2: FM27's lowest line is '더욱 낮게' (블랙번 레스터전 54)
   }
   var LOWER = /(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/;
   function floorFix(p, F) {
@@ -61,6 +61,10 @@
     var g = function (k) { for (var i = 0; i < R.length; i++) if (R[i].k === k) return R[i]; return null; };
     var tips = [], poss = g('TotalPossession'), sh = g('TotalShots'), on = g('ShotsOnTarget'), xg = g('ExpectedGoals'), ch = g('ChancesCreated'), tk = g('TackleCompleted');
     var add = function (cls, h, p, fm) { tips.push({ c: cls, h: h, p: p, fm: fm || (Y.fmPath ? String(Y.fmPath(p + ' 바꿔')).replace(/^FM: 전술 › /, '') : '') }); };   // ht-fm-v1: each tip names where FM changes it (FM27 KR names)
+    // ht-red-v1 (블랙번 8/18 레스터 54: Henriksson off at 19', the HT check never said '10명'): a man down or up is the first line
+    try { var rd = function (L) { return (L || []).filter(function (p) { return p && p.red; }).length; }, ru = rd(mineHome ? m.hMen : m.aMen), rt = rd(mineHome ? m.aMen : m.hMen);
+      if (ru > rt) add('bad', (11 - ru + rt) + '명으로 싸워요', '공격수 한 명을 빼고 미드필더를 넣어 4-4-1로 간격을 좁혀요. ' + (gf >= ga ? '지키는 게 먼저예요. 템포를 낮추고 역습만 노려요.' : '쫓아가야 하면 측면 크로스와 세트피스로 기회를 만들어요.'), '선수 교체 · 전술 › 포메이션');
+      else if (rt > ru) add('ok', '상대가 ' + (rt - ru) + '명 적어요', '폭을 넓게 쓰고 공을 오래 가지면 상대가 먼저 지쳐요.', '팀 지침 › 공 소유 시 › 폭'); } catch (e) { }
     // the style's own promise first
     if (S && poss) {
       if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.' + (poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : ''), '팀 지침 › 공 소유 시 › 템포 · 패스 방식');

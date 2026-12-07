@@ -295,7 +295,9 @@
     fetch('/api/club', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var was = !!state.noClub;
       // no-club-v3 (6단계 8 PC 생테티엔 친선: the bar showed for 블랙번 in pre-season): the plugin says noClub whenever FM gives no league
       // season, which also happens with a club in pre-season or while a save loads; a club name in the answer means the manager has a club
-      state.noClub = j && j.noClub && !(j.team && String(j.team).trim()) ? j : null; ncBar();
+      // no-club-v4 (블랙번 8/14 52: the bar came up right after a match, while FM was still working it out): three empty answers 10 s apart first
+      var nc0 = j && j.noClub && !(j.team && String(j.team).trim()); NC.miss = nc0 ? (NC.miss || 0) + 1 : 0; if (nc0 && NC.miss < 3) NC.at = Date.now() - 20000;
+      state.noClub = nc0 && NC.miss >= 3 ? j : null; ncBar();
       // no-club-v2 (버밍엄 2/15 경질, 12-06): the moment the club goes: one quiet notice, and the screens drop the old next match
       if (!was && state.noClub && state.data) { var D = state.data, ck = careerKey(D, 'noclub'), seen = loadJson(ck, ''), nm = cleanName(D.club || ''); if (seen !== (D.club || '')) { saveJson(ck, D.club || ''); try { if (window.YG && YG.onNote) YG.toast('🧳', (nm ? nm + '을(를) ' : '클럽을 ') + '떠났어요', '지금은 맡은 클럽이 없어요. 기록 · Y코인 · 업적 · 카드는 이 커리어에 그대로 있고, 새 클럽을 맡으면 거기서 이어져요.', 'now'); } catch (e) { } }
         if (D.next && D.next.length) { D.next = []; try { render(false); } catch (e) { } } }
@@ -2960,7 +2962,7 @@
     if (!nx || !lm || !d.club || !popOn('match')) return;
     var mh = lm.home === d.club, opp = mh ? lm.away : lm.home; if (!mh && lm.away !== d.club) return;
     if (cleanName(opp) !== cleanName(nx.opp) || daysBetween(d.gameDate, nx.date) !== 0) return;
-    var hs = parseInt(lm.hs, 10), as = parseInt(lm.as, 10); if (isNaN(hs) || isNaN(as)) return;
+    var hs = parseInt(lm._rawHs != null ? lm._rawHs : lm.hs, 10), as = parseInt(lm._rawAs != null ? lm._rawAs : lm.as, 10); if (isNaN(hs) || isNaN(as)) return;   // ft-score-v1: never a held score
     var gf = mh ? hs : as, ga = mh ? as : hs;
     if (gf === ga && !nx.league) return;   // a cup draw may go to penalties: wait for FM's result
     var g = { date: nx.date, opp: nx.opp, home: !!nx.home, comp: nx.comp, logo: nx.logo, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', league: false };
@@ -15099,7 +15101,7 @@
     var lm = d && d.liveMatch, m = lm && lm.match; if (!m) return;
     var key = [m.home, m.away, m.date].join('|'), G = state.spoil;
     if (!G || G.key !== key) G = state.spoil = { key: key, seen: {}, logged: {} };
-    if (!m.live || m.done) return;
+    if (!m.live || m.done || mcIsFT(m)) return;   // ft-score-v1 (블랙번 8/14 51: 경기 종료 카드 '3-2 패' after a 90+1' equaliser, 정산 3-3): FM's whistle lets every goal out
     var cur = [m.cs, m.lcs].filter(function (v) { return typeof v === 'number' && v >= 0; }), at = cur.length ? Math.min.apply(null, cur) : null;
     var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false, inc = [0, 0], htNow = spoilHt(m);
     [['hInc', 0], ['aInc', 1]].forEach(function (x) {
@@ -15135,8 +15137,8 @@
     sh.h = gh; sh.a = ga;
     if (!any) return;
     if (gh !== rawH || ga !== rawA) spoilLog('spoil score ' + rawH + ':' + rawA + ' -> ' + gh + ':' + ga);
-    if (held[0] && gh < rawH) m.hs = String(gh);
-    if (held[1] && ga < rawA) m['as'] = String(ga);
+    if (held[0] && gh < rawH) { m.hs = String(gh); m._rawHs = rawH; }
+    if (held[1] && ga < rawA) { m['as'] = String(ga); m._rawAs = rawA; }
     if (m.mscore && /\d+\s*[-:]\s*\d+/.test(m.mscore)) m.mscore = m.hs + ' - ' + m['as'];
     m.scorers = null;
     if (G.last !== held.join()) { G.last = held.join(); spoilLog('spoil hold ' + held.join(':') + ' at ' + at); }
@@ -16286,7 +16288,7 @@
   // tactic on (FM's shape = the lab's), a deeper-block tip says what is already at the bottom and gives the next thing instead
   function tacLow(d) { try { var s = loadJson(careerKey(d, 'tactic'), null), t = s && s.cur; if (!t || !t.ti) return null; var o = t.ti.oop || [], v = function (re) { return o.filter(function (x) { return re.test(x[0]); }).map(function (x) { return String(x[1]); }).join(' '); };
     var sh = function (f) { var m = String(f || '').match(/\d(?:\s*-\s*\d){2,4}/); return m ? m[0].replace(/\s/g, '') : ''; }, fs = sh(d && d.formation), ls = sh(t.form); if (fs && ls && fs !== ls) return null;
-    return { press: /낮은 블록/.test(v(/수비 형태|압박 (시작|기준)선/)), line: /훨씬 낮게|가장 낮게|매우 낮게/.test(v(/수비 라인/)) }; } catch (e) { return null; } }
+    return { press: /낮은 블록/.test(v(/수비 형태|압박 (시작|기준)선/)), line: /훨씬 낮게|가장 낮게|매우 낮게|더욱 낮게/.test(v(/수비 라인/)) }; } catch (e) { return null; } }
   function htDeep(d) { var L = tacLow(d || state.data); if (!L || !L.press) return ''; return L.line ? '수비 라인과 압박 기준선은 지금 전술에서 이미 가장 낮아요. 대신 수비 폭을 좁히고 크로스를 막게 하거나(공 미소유 시), 지친 미드필더를 바꿔 박스 앞을 지켜요.' : '압박 기준선은 이미 가장 낮은 낮은 블록이에요. 수비 라인만 한 칸 내려 박스 앞 공간을 먼저 막아요.'; }
   function htXgLead(ux, tx) { if (ux == null || tx == null) return ''; if (tx > ux + 0.3) return 'xG(' + (+ux).toFixed(2) + ' : ' + (+tx).toFixed(2) + ')도 밀리고 '; if (ux > tx + 0.3) return 'xG는 우리가 앞서도 '; return 'xG는 비슷해도 '; }
   function htDraw(ux, tx, S) {
