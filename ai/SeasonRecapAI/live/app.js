@@ -18789,7 +18789,12 @@
   }
   // ht-sheet-v1: the fold stays as the user left it through the live redraws (until the next match)
   // (on the summary's click, not 'toggle': a live redraw can replace the element before its toggle event arrives)
-  document.addEventListener('click', function (e) { var sm = e.target && e.target.closest && e.target.closest('details.mtc-htfold>summary'); if (!sm) return; var t = sm.parentNode; state.htFold = t.open ? '' : t.getAttribute('data-htfold'); });
+  // ht-fold-v2 (PC 12-07: '몇 번 눌러야 열림'): the live redraw replaced the summary between press and release, so the click never landed.
+  //   The fold now toggles on the press itself (pointerdown), and the click that follows only stops the browser's own toggle.
+  var HTF = { at: 0 };
+  function htFoldSet(sm) { var t = sm.parentNode, on = !t.open; state.htFold = on ? t.getAttribute('data-htfold') : ''; t.open = on; }
+  document.addEventListener('pointerdown', function (e) { if (e.button) return; var sm = e.target && e.target.closest && e.target.closest('details.mtc-htfold>summary'); if (!sm) return; HTF.at = Date.now(); htFoldSet(sm); }, true);
+  document.addEventListener('click', function (e) { var sm = e.target && e.target.closest && e.target.closest('details.mtc-htfold>summary'); if (!sm) return; e.preventDefault(); if (Date.now() - HTF.at > 700) htFoldSet(sm); HTF.at = 0; }, true);   // keyboard Enter/Space: a click with no press
   // v5.18.0 (jacob: "지금 평점에 밑에 후보들도"): the unused substitutes under the ratings (match.hBench / aBench from the
   // game: name, no, cond; position and sharpness joined from the squad). Each row carries data-bench for in-match subs.
   function d0() { return state.data || {}; }
