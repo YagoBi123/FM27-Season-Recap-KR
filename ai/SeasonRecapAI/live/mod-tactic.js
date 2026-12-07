@@ -1277,7 +1277,7 @@
   // before that a quiet closed fold says how the maps start.
   function vizLab(d, t) {
     var L = null; try { L = Y.loadJson(Y.careerKey(d, 'vizi'), null); } catch (e) { }
-    if (L && L.length) var st = t && STYLES[t.st]; return Y.modPiece('viz', 'lab', [d, t && t.form, t && t.st, null, st ? st.ic + ' ' + st.n : '']);
+    var st = t && STYLES[t.st]; if (L && L.length) return Y.modPiece('viz', 'lab', [d, t && t.form, t && t.st, null, st ? st.ic + ' ' + st.n : '']);
     return '<details class="tl-pfold"><summary>🗺️ 실제로 선 자리 <small>공격 때 · 수비 때 모양</small></summary><p class="empty" style="margin:4px 0">경기 끝 리포트의 <b>🗺️ 평균 위치</b>와 같은 숫자로, 이 전술로 치른 경기에서 공 가졌을 때 · 공 없을 때 실제로 어떤 모양이었는지 보여 줘요. 지도는 <b>설정 › 경기 중 성능 › 2D 피치</b>를 켜고 치른 경기부터 쌓여요.</p></details>';
   }
   function proofHtml(d, s, t, E, C) {

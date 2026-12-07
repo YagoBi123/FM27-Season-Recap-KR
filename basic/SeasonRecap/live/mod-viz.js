@@ -598,7 +598,7 @@
   function sameBoard(d, L0) {
     var k0 = null, out = []; out.B = null;
     L0.forEach(function (r) { if (outfield(r, players(r, 'att').st).length < 10) return;   // a red card changes the shape: left out
-      var b = board(d, mrOf(d, r.id)); if (!b) return; var k = JSON.stringify(slotMap(b)); if (k0 == null) { k0 = k; out.B = b; out.date = r.date; } if (k === k0) out.push(r); });
+      var b = board(d, mrOf(d, r.id)); if (!b) return; var k = b.map(function (x) { return x.l + ',' + x.c; }).sort().join('|');   /* the slots, not the names: a rotated starter in the same slot is the same board (Fable 재검수 2) */ if (k0 == null) { k0 = k; out.B = b; out.date = r.date; } if (k === k0) out.push(r); });
     return out;
   }
   function evB(n) { return '<span class="vz-ev' + (n < 3 ? ' weak' : '') + '">근거 ' + n + '경기' + (n < 3 ? ' · 아직 약함' : '') + '</span>'; }
@@ -607,10 +607,10 @@
     var A = {}, N = 0, SB = sameBoard(d, L0);
     SB.forEach(function (r) { var G = gap(d, r, mrOf(d, r.id), 'att'); if (!G) return; N++; G.rows.forEach(function (x) { var k = kOf(x.q), a = A[k] || (A[k] = { q: x.q, b: x.b, n: 0, m: 0, dx: 0, dy: 0, near: {} }); a.n++; if (x.cls) { a.m++; a.dx += x.dx; a.dy += x.dy; if (x.near) a.near[x.near.pos] = (a.near[x.near.pos] || 0) + 1; } }); });
     if (!N) return '<p class="vz-empty">전술판 자리를 아는 경기(지난 경기 리포트에 선발 자리가 있는 경기)가 아직 없어요.</p>';
-    var R = Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a.n >= 2 && a.m >= 2 && a.m * 2 >= a.n; }).sort(function (a, b) { return b.m / b.n - a.m / a.n || b.m - a.m; });
+    var R = Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return N < 2 ? a.m >= 1 : a.n >= 2 && a.m >= 2 && a.m * 2 >= a.n; }).sort(function (a, b) { return b.m / b.n - a.m / a.n || b.m - a.m; });
     var rows = R.slice(0, 6).map(function (a) { var nr = Object.keys(a.near).sort(function (x, y) { return a.near[y] - a.near[x]; })[0];
       return '<tr><td><b>' + esc(ln(a.q.nm)) + '</b></td><td>' + esc(POSKO[a.b.pos] || a.b.pos) + '</td><td>' + a.n + '경기 중 <b>' + a.m + '번</b></td><td>' + (howS(a.dx / a.m, a.dy / a.m) || '여러 쪽') + (nr ? '<small>' + esc(POSKO[nr] || nr) + ' 자리 근처</small>' : '') + '</td></tr>'; }).join('');
-    return '<p class="vz-say">공 가졌을 때, 지난 경기(' + md(SB.date) + ')와 같은 전술판으로 치른 ' + N + '경기에서 <b>자주 전술판 칸과 다르게 선 선수</b>예요. 실제 모양은 이 선수들 쪽에서 많이 달라져요. ' + evB(N) + '</p>'
+    return '<p class="vz-say">공 가졌을 때, 지난 경기(' + md(SB.date) + ')와 같은 전술판으로 치른 ' + N + '경기에서 <b>' + (N < 2 ? '' : '자주 ') + '전술판 칸과 다르게 선 선수</b>예요. 실제 모양은 이 선수들 쪽에서 많이 달라져요. ' + evB(N) + '</p>'
       + (rows ? '<table class="vz-gt"><thead><tr><th>선수</th><th>전술판 자리</th><th>다르게 선 경기</th><th>보통 (전술판 칸에서)</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="vz-empty">경기마다 전술판 칸 근처에 섰어요. 전술판 모양이 실제 모양과 거의 같아요.</p>')
       + '<p class="vz-src">전술판 칸은 팀 전체가 실제로 선 범위에 맞춰 늘이고 줄인 뒤 비교해요 · 4 m 넘게 떨어지면 ‘다르게’ · FM27의 공 없을 때 전술판은 아직 읽지 않아요</p>';
   }
@@ -727,9 +727,11 @@
     var cnt = function (now) { var n = 0, c0 = 0; M.forEach(function (m) { var l = now && m.to ? m.to.l : m.b.l, c = now && m.to ? m.to.c : m.b.c; if (l === 1) { n++; if (Math.abs(c) <= 1) c0++; } }); return { n: n, c: c0 }; };
     var c0 = cnt(false), needC = Math.min(2, c0.c), backOk = function () { var k = cnt(true); return k.n >= 3 && k.c >= needC; }, wasOk = c0.n >= 3;
     if (wasOk) M.filter(function (m) { return m.to && m.b.l === 1 && m.to.l > 1; }).sort(function (a, b) { return a.dist - b.dist; }).forEach(function (m) { if (backOk()) return; m.to = null; m.none = 1; m.back = 1; });
-    return { T: T, R0: R0, B: B, M: M, near: M.filter(function (m) { return m.dist < 4; }).length, n: U.length, U: U, date: SB.date, same: shapeB(B) === W[0] };
+    return { T: T, R0: R0, B: B, M: M, near: M.filter(function (m) { return m.dist < 4; }).length, n: U.length, U: U, date: SB.date, same: shapesB(B).indexOf(W[0]) >= 0 };
   }
   function shapeB(B) { var c = [0, 0, 0, 0, 0]; B.forEach(function (b) { if (b.l >= 1 && b.l <= 5) c[b.l - 1]++; }); return c.filter(Boolean).join('-'); }
+  // the names FM itself would give: a lone holder + a lone central midfielder is a pair of two (4-1-1-3-1 = 4-2-3-1)
+  function shapesB(B) { var c = [0, 0, 0, 0, 0]; B.forEach(function (b) { if (b.l >= 1 && b.l <= 5) c[b.l - 1]++; }); var o = [c.filter(Boolean).join('-')]; if (c[1] && c[2]) o.push([c[0], c[1] + c[2], c[3], c[4]].filter(Boolean).join('-')); if (c[2] && c[3]) o.push([c[0], c[1], c[2] + c[3], c[4]].filter(Boolean).join('-')); return o; }
   function boardSvg(B, M) {
     var W = 190, H = 170, cx = function (c) { return 19 + (c + 2) * 38; }, cy = function (l) { return H - 14 - (l - 1) * 34; }, s = '';
     for (var l = 1; l <= 5; l++) for (var c = -2; c <= 2; c++) if (okSlot(l, c)) s += '<rect class="vz-bc" x="' + (cx(c) - 15) + '" y="' + (cy(l) - 12) + '" width="30" height="24" rx="5"><title>' + esc(slotKo(l, c) + ' (FM ' + slotFm(l, c) + ')') + '</title></rect>';
