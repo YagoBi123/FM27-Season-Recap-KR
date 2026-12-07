@@ -1,3 +1,4 @@
+// gs-off-v1: GS_OFF=1 → the strip is off through the 12' goal and turned on after it: no strip for that old goal. usage: GS_OFF=1 node gs_test.js <live dir> [port]
 // 골 순간 띠 + 매치센터 자동 전환 (gstrip-v1 · ga-any-v1, 6 stage 8 PC: 결산에 머물러 골 정보가 안 보임). usage: node gs_test.js <live dir> [port]
 // GA: from 결산 (another room) the live match opens 매치센터; after the user leaves it on purpose, F5 keeps them where they are.
 // GS: each goal gives one line (시간 · 점수 · 골의 뜻 / 시즌 N호골 · 승리 확률 a% → b%); the note window over FM draws the same strip,
@@ -28,6 +29,17 @@ const U = 'http://127.0.0.1:' + PORT;
   await sleep(5000);
   const v1 = await pg.evaluate(() => ({ view: YG.state.view, mode: YG.state.mode }));
   ok('GA1', v0 !== 'game' && v1.view === 'game' && v1.mode === 'live', '결산(' + v0 + ')에서 경기 시작 → 매치센터: ' + JSON.stringify(v1));
+  if (process.env.GS_OFF) {
+    await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('yagobi.overlay') || '{}'); c.gstrip = false; localStorage.setItem('yagobi.overlay', JSON.stringify(c)); });
+    for (let i = 0; i < 40; i++) { await sleep(1000); const sc = await pg.evaluate(() => { const m = YG.state.data.liveMatch.match; return (+m.hs || 0) + (+m['as'] || 0); }); if (sc >= 1) break; }
+    await sleep(12000);
+    await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('yagobi.overlay') || '{}'); delete c.gstrip; localStorage.setItem('yagobi.overlay', JSON.stringify(c)); });
+    await sleep(4000);
+    const late = await pg.evaluate(() => { const e = document.querySelector('.gs-mc .gs'); return e ? e.textContent : null; }), lw = await nw.evaluate(() => { const e = document.querySelector('#ovRoot .gs'); return e ? e.textContent : null; });
+    ok('GS-offon', !late && !lw, '꺼져 있을 때 난 골은 켠 뒤에 안 나옴: ' + JSON.stringify({ late, lw }));
+    ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
+    await b.close(); srv.kill(); rows.forEach(x => console.log((x[1] ? '✅ ' : '❌ ') + x[0] + ' · ' + x[2])); process.exit(rows.every(x => x[1]) ? 0 : 1);
+  }
   // goal 1 (12', ours, 0-0 → 1-0)
   let g1 = null, w1 = null;
   for (let i = 0; i < 40 && !(g1 && w1); i++) { await sleep(1000);
