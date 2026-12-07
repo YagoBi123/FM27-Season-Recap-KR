@@ -98,11 +98,13 @@ namespace SeasonReview
                     // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
                     string past = null;
                     try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
-                    if (_statsJson == null && !match && past == null) return _json;
+                    string viz = null;
+                    try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
+                    if (_statsJson == null && !match && past == null && viz == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
                     return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
-                        + (match ? ",\"liveMatch\":" + _matchJson : "") + "}";
+                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + "}";
                 }
             }
         }
@@ -273,6 +275,7 @@ namespace SeasonReview
                 }
                 _shortReads = 0;
                 _lastWho = who;
+                try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
                 _lastPlayed = played;
             }
             try
