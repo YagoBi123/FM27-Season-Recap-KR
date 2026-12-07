@@ -319,14 +319,14 @@
     return o;
   }
   function people(d) {
-    if (S.ppl && S.ppl.d === d) return S.ppl;
-    var M = Y.scModel(d), gone = goneOf(d), mine = (M.mine || []).filter(function (x) { return x.attrs && !gone[Y.cleanName(x.name)]; }), names = {};
+    if (S.ppl && S.ppl.d === d && S.ppl.ex === (S.ex || null)) return S.ppl;
+    var M = Y.scModel(d), gone = goneOf(d), mine = (M.mine || []).filter(function (x) { return x.attrs && !gone[Y.cleanName(x.name)] && Y.cleanName(x.name) !== S.ex; }), names = {};   // S.ex: sell-v1 leaves one man out to see the eleven without him
     mine.forEach(function (x) { names[Y.cleanName(x.name)] = 1; x.from = 'sq'; });
     var pool = (M.list || []).filter(function (x) { return x.attrs; }).map(function (x) { x.from = 'pool'; return x; });
     var youth = (((d.youth || {}).players) || []).filter(function (p) { return p && p.name && p.all && Object.keys(p.all).length >= 16 && !names[Y.cleanName(p.name)]; }).map(function (p) {
       return { key: 'y' + (p.id != null ? p.id : Y.cleanName(p.name)), raw: p, mine: true, name: Y.cleanName(p.name), age: p.age, attrs: p.all, groups: [p.group || 'CM'], from: 'youth', minutes: p.mins || 0, rating: p.rating || null };
     });
-    S.ppl = { d: d, mine: mine, pool: pool, youth: youth };
+    S.ppl = { d: d, ex: S.ex || null, mine: mine, pool: pool, youth: youth };
     return S.ppl;
   }
   // ⚙️ 설정 → 🧠 전술 연구실 (app.js tacCfg, one set for every save). S.cfg is read once per draw.
@@ -388,6 +388,29 @@
   function formOfPl(d, pl) { return pl && pl.from === 'sq' ? formMap(d)[Y.cleanName(pl.name)] || null : null; }
   function formTxt(f) { return f && f.n >= 2 ? '최근 ' + f.n + '경기 평점 ' + f.r.toFixed(1) + (f.g ? ' · ' + f.g + '골' : '') : ''; }
   // The best eleven for the tactic from the squad (injured men last), the alternatives and who would make each slot better.
+  // sell-v1 (jacob 12-07 '팔기 전 빠지면 얼마나 약해지나 + 대체 먼저'; 블랙번: Alebiosu sold with no right back after him, Tóth's contract ran out):
+  // each of the lab XI is taken out once and the eleven picked again with the same rules; the drop is the team fit (the lab's number).
+  // 대체 후보 = scouting list / academy men who fit that spot at least about as well (visible attributes only). Nothing goes to FM.
+  var DK_OF = { GK: 'GK', CB: 'CB', DM: 'CDM', CM: 'CM', AM: 'CAM', ST: 'ST' };
+  function sellImpact(d) {
+    return memo(d, 'sell', function () {
+      var s = load(d), t = JSON.parse(JSON.stringify(s.cur)), E0 = evaluate(d, t), out = [], gd = String(d.gameDate || '').slice(0, 10), sq = {};
+      (d.squad || []).forEach(function (p) { sq[Y.cleanName(p.name)] = p; });
+      E0.rows.forEach(function (r) {
+        if (!r.cur || r.cur.pl.from !== 'sq') return; var pl = r.cur.pl, nm = Y.cleanName(pl.name), E1 = null;
+        S.ex = nm; try { E1 = evaluate(d, JSON.parse(JSON.stringify(t))); } catch (e) { E1 = null; } S.ex = null; S.ppl = null; if (!E1) return;
+        var r1 = E1.rows.filter(function (x) { return x.s.id === r.s.id; })[0], nx = r1 && r1.cur ? r1.cur : null, reps = [];
+        E0.P.pool.concat(E0.P.youth).forEach(function (q) { var x = fitSlot(q, r.s, r.r); if (x && !x.off && x.f >= r.cur.x.f - 3) reps.push({ n: q.name, f: x.f, from: q.from, key: q.key }); });
+        reps.sort(function (a, b) { return b.f - a.f; });
+        var raw = sq[nm] || pl.raw || {}, mo = raw.contract ? days(gd, String(raw.contract).slice(0, 10)) : null;
+        var dk = r.s.k === 'FB' || r.s.k === 'WB' ? (r.s.side === 'L' ? 'LB' : 'RB') : r.s.k === 'W' || r.s.k === 'WM' ? (r.s.side === 'L' ? 'LW' : 'RW') : DK_OF[r.s.k] || 'CM';
+        var drop = Math.max(0, E0.team - E1.team), thin = !nx || nx.x.off || nx.x.f < r.cur.x.f - 8;
+        out.push({ n: pl.name, lab: r.s.lab, dk: dk, f: r.cur.x.f, drop: drop, nx: nx ? { n: nx.pl.name, f: nx.x.f, off: !!nx.x.off } : null, thin: thin, reps: reps.slice(0, 2), mo: mo != null ? Math.round(mo / 30.4) : null, first: drop >= 1.5 && !reps.length });
+      });
+      out.sort(function (a, b) { return b.drop - a.drop; });
+      return { team: E0.team, form: t.form, name: t.name, list: out };
+    });
+  }
   function evaluate(d, t) {
     fixRoles(t); var P = people(d), sl = slotsOf(t.form), pairs = [];
     sl.forEach(function (s) { P.mine.forEach(function (pl) { var x = fitSlot(pl, s, t.roles[s.id]); if (x) { var fo = formOfPl(d, pl), ft = footAdj(pl, s) + sideAdj(pl, s) + rowAdj(pl, s), ca = curAdj(d, pl, s), na = notAvail(d, pl); pairs.push({ s: s, pl: pl, x: x, fo: fo, ft: ft, ca: ca, v: x.f - (pl.raw.injured || pl.raw.unavailable || na ? 100 : 0) + (fo ? fo.adj : 0) + ft + ca, na: na }); } }); });   // tl-avail-v1: an injured man only when nobody else can stand there
@@ -1199,7 +1222,7 @@
     var m0 = fmMind(t.mind || STYLES[t.st].mind).split(' (')[0].trim(), up = mindStep(m0, 1) === '극단적 공격형' ? m0 : mindStep(m0, 1);
     var gears = [['⚙️', '기본', '처음부터', [m0, tv('oop', '압박 기준선') ? '압박 기준선 ' + tv('oop', '압박 기준선') : '', tv('ip', '템포') ? '템포 ' + tv('ip', '템포') : ''].filter(Boolean).join(' · ')],
       ['🛡', '지킬 때', '이기고 75분+', mindStep(m0, -1) + ' · 템포 낮게 · 시간 보내기 · 낮은 블록은 여기서만'],
-      ['⚡', '따라갈 때', '지고 70분+', up + (up === m0 ? ' 그대로' : '') + ' · 풀백 공격 가담 · 2골 차로 지면 더 올리지 않기']];
+      ['⚡', '따라갈 때', '한 골 지고 60분+', up + (up === m0 ? ' 그대로' : '') + ' · 풀백 공격 가담 · 2골 차로 지면 더 올리지 않기']];
     var L = '<div class="tl-lg"><h4>🧭 한 전술 오래 쓰기<small>FM27 전술 숙련도</small></h4>'
       + (F ? '<div class="tl-fam-r"><span>' + esc(s.use.name) + '</span>' + bar(F.fam) + '<b class="' + lv(F.fam) + '">' + F.fam + '%</b></div><p class="tl-hint">적응 (추정) · ' + F.gp + '경기째 · FM 전술 화면의 숙련도 막대가 정확한 값이에요</p>' : '<p class="tl-hint">FM에 옮긴 뒤 3단계의 \'✅ 다 옮겼어요\'를 누르면 이 전술 적응을 짐작해요.</p>')
       + (sw.length >= 2 ? '<p class="tl-lgw">⚠️ 최근 8주 동안 FM 전술 모양을 <b>' + sw.length + '번</b> 바꿨어요 (' + esc(chain) + '). 바꿀 때마다 FM 적응이 처음부터예요.</p>' : '')
@@ -1210,7 +1233,10 @@
     if (!H.n) R0 += '<p class="tl-hint">하프타임 계획의 \'✓ 적용했어요\'를 누르면 여기에 경기당 한 줄로 쌓여요. 경기 중 바꾼 지침은 FM이 저장하지 않아서 다음 경기엔 원래대로 돌아가요.</p>';
     else R0 += '<p class="tl-hint">최근 ' + H.n + '경기 기록 · 경기 중 바꾼 지침은 FM이 저장하지 않아요</p>' + H.R.slice(0, 4).map(function (r) { var hot = r.n >= 3; return '<div class="tl-hf' + (hot ? ' hot' : '') + '"><span><b>' + esc(r.f) + '</b>' + (r.h[0] ? '<small>' + esc(r.h[r.h.length - 1]) + '</small>' : '') + '</span><i>' + new Array(Math.min(r.n, 8) + 1).join('<u></u>') + '</i><em>' + r.n + '번</em>' + (hot ? '<p><span>' + r.n + '번 고쳤어요 → <b>기본값으로 바꾸는 게 좋아요</b></span><small>🧭 FM: 전술 › ' + esc(r.p || r.f) + ' → 바꾼 뒤 전술 저장 · 연구실에서도 같은 줄을 바꿔 두면 다음 체크가 맞아요</small></p>' : '') + '</div>'; }).join('');
     R0 += '</div>';
-    return '<div class="card tl-long"><div class="tl-long-b">' + L + R0 + '</div></div>';
+    var LT = ''; try { var TB = Y.lateTable && Y.lateTable(d); if (TB) LT = '<details class="tl-lt"' + (S.ltOpen === false ? '' : ' open') + ' data-tllt="1"><summary>⏱ 막판 운영표 <small>' + (TB.base ? '지금 연구실 전술 (' + esc(TB.base) + ') 기준' : 'FM 플레이 성향 기준 · 연구실 전술을 FM에서 쓰면 이름으로 나와요') + ' · 모양은 그대로, FM 경기 중 지침만 · 경기 중엔 칸이 바뀔 때 비서가 한 번 알려요</small></summary><table><thead><tr><th></th><th>~60분</th><th>60~75분</th><th>75~85분</th><th>85분~</th></tr></thead><tbody>'
+      + TB.rows.map(function (r) { return '<tr><th>' + esc(r.lab) + '</th>' + r.cells.map(function (g) { return '<td class="' + g.k + '"><b>' + g.ic + ' ' + esc(g.n) + '</b><span>' + esc(g.mind) + (g.what ? ' · ' + esc(g.what) : '') + '</span></td>'; }).join('') + '</tr>'; }).join('')
+      + '</tbody></table><p class="tl-hint">🧊 버티기 = 두 골 차 이상 질 때 더 올리지 않기 (일찍 올리면 뒷공간이 열려 더 먹어요). 극단적 공격형은 85분 넘어 한 골 차일 때만.</p></details>'; } catch (e) { LT = ''; }
+    return '<div class="card tl-long"><div class="tl-long-b">' + L + R0 + '</div>' + LT + '</div>';
   }
   function cardHtml(d, s, t, E) {
     var T = tally(d, s), u = s.use, same = u && u.name === t.name;
@@ -1854,6 +1880,7 @@
   }
   function redraw() { var v = document.getElementById('view-tactic'), d = Y.state.data; if (!v || !d) return; var f = document.activeElement, val = f && f.hasAttribute && f.hasAttribute('data-tlin') ? f.value : null; v.innerHTML = html(d); v._yagobiHtml = null; if (val != null) { var i = v.querySelector('[data-tlin]'); if (i) { i.value = val; i.focus(); } } var m = v.querySelector('.tl-msgs'); if (m) m.scrollTop = m.scrollHeight; }
 
+  document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-tllt')) S.ltOpen = !!t.open; }, true);
   document.addEventListener('change', function (e) {
     var el = e.target; if (el && el.getAttribute && el.getAttribute('data-tlcmpw')) { S.cmpWith = el.value; redraw(); return; }
     if (el && el.getAttribute && el.getAttribute('data-tlkwf')) { S.kwF = el.value; redraw(); return; }
@@ -2082,6 +2109,7 @@
       '.t3-rmap{position:relative;aspect-ratio:100/72;border-radius:10px;background:repeating-linear-gradient(180deg,#17402c 0 12%,#1a4831 12% 24%);border:1px solid #24593f}.t3-rmap span{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;background:rgba(0,0,0,.55);color:#fff;border-radius:7px;padding:2px 6px;line-height:1.15;white-space:nowrap}.t3-rmap b{font-size:11.5px}.t3-rmap small{font-size:10.5px;color:#cfe9d8}',
       '.t3-tog{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700;cursor:pointer}.t3-cav{margin:0;font-size:11px;color:var(--faint)}',
       '.tl-long-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media (max-width:1100px){.tl-long-b{grid-template-columns:1fr}}.tl-lg{display:flex;flex-direction:column;gap:6px;min-width:0}.tl-lg h4{margin:0;font-size:13.5px}.tl-lg h4 small{font-weight:600;color:var(--faint);font-size:11px;margin-left:6px}.tl-lg p{margin:0}.tl-lgw{font-size:12px;color:var(--warn);font-weight:600}.tl-lgc{display:grid;grid-template-columns:auto auto auto;justify-content:start;gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 8px;border-radius:8px;background:var(--soft)}.tl-lgc em{font-style:normal;font-weight:800;font-size:15px}.tl-lgc em.k{color:var(--warn)}.tl-lgc em.g{color:var(--ok)}.tl-lgc small{grid-column:1/-1;color:var(--muted);font-size:11.5px}.tl-gears{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tl-gears div{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px}.tl-gears small{color:var(--faint);font-size:10.5px}.tl-gears span{color:var(--muted);font-size:11.5px;line-height:1.35}.tl-lgf summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)}.tl-lgf ul{margin:4px 0 0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.45}.tl-hf{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:2px 8px;align-items:center;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--hair)}.tl-hf span{display:flex;flex-direction:column}.tl-hf span small{color:var(--faint);font-size:10.5px}.tl-hf i{display:flex;gap:2px}.tl-hf i u{width:8px;height:8px;border-radius:2px;background:rgba(var(--acc-rgb),.55)}.tl-hf.hot i u{background:var(--warn)}.tl-hf em{font-style:normal;font-weight:700;text-align:right}.tl-hf p{grid-column:1/-1;font-size:12px;display:flex;flex-direction:column;gap:1px}.tl-hf p span{display:block}.tl-hf p small{color:var(--muted);font-size:11px}',
+      '.tl-lt{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.tl-lt summary{cursor:pointer;font-weight:750;font-size:13.5px}.tl-lt summary small{font-weight:500;color:var(--faint);font-size:11px;margin-left:6px}.tl-lt table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;margin-top:4px}.tl-lt th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center}.tl-lt thead th:first-child{width:104px}.tl-lt tbody th{text-align:left;color:var(--ink);font-weight:700;font-size:12px}.tl-lt td{white-space:normal;overflow-wrap:anywhere;word-break:keep-all;border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:11.5px;line-height:1.35;vertical-align:top;color:var(--muted)}.tl-lt td span{display:block}.tl-lt td b{display:block;color:var(--ink);font-size:12px}.tl-lt td.pro{border-color:rgba(90,170,255,.55);background:rgba(90,170,255,.08)}.tl-lt td.cha,.tl-lt td.cha2{border-color:rgba(255,140,80,.55);background:rgba(255,140,80,.08)}.tl-lt td.hold{border-color:rgba(170,130,255,.55);background:rgba(170,130,255,.08)}',
       '.t3-lvc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;align-items:start}@media (max-width:1300px){.t3-lvc{grid-template-columns:1fr}}.t3-pl{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px}.t3-pl>b{font-size:13px}.t3-lv{display:flex;flex-direction:column;gap:5px}.t3-lvh{display:flex;flex-direction:column;gap:1px}.t3-lvh b{font-size:13px}.t3-lvh small{font-size:11.5px;color:var(--muted)}.t3-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.t3-seg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px;border:1px solid var(--line);border-radius:7px;background:transparent;color:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.t3-seg button small{font-size:10.5px;font-weight:500;color:var(--muted)}.t3-seg button.on{border-color:var(--acc);background:rgba(var(--acc-rgb),.16)}.t3-seg button:disabled{opacity:.45;cursor:default}',
       '.t3-cmp table{width:100%;border-collapse:collapse;font-size:12.5px}.t3-cmp th{text-align:left;font-size:11px;color:var(--faint);font-weight:800;padding:3px 6px;border-bottom:1px solid var(--line)}.t3-cmp td{padding:5px 6px;border-bottom:1px solid var(--hair);white-space:nowrap}.t3-cmp tbody tr{cursor:pointer}.t3-cmp tbody tr:hover{background:var(--soft)}.t3-cmp tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--acc);font-weight:800}.t3-cmp tr.t3-cur td{color:var(--muted);border-bottom:1px dashed var(--line,rgba(127,127,127,.3));cursor:default}.t3-cmp tr.t3-cur td:first-child{font-weight:700}.tl-pcap{margin:4px 0 6px;font-size:12px;color:var(--muted)}.tl-pcap b{color:var(--text,inherit)}.t3-cmp .t3-na{color:var(--faint);white-space:normal}',
       '.t3-offer{margin-left:4px;border:1px solid rgba(var(--acc-rgb),.7);background:rgba(var(--acc-rgb),.16);color:var(--ink);border-radius:7px;padding:2px 8px;font-size:12px;font-weight:800;cursor:pointer}',
@@ -2092,5 +2120,5 @@
   })();
   document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('tl-mvd')) S.mvOpen = t.open; }, true);
 
-  Y.mods.tactic = { lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
+  Y.mods.tactic = { lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, sellImpact: sellImpact, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
 })();
