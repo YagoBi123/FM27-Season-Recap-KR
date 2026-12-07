@@ -161,3 +161,8 @@ body.v6 .td-tl .tl-tip { position: absolute; top: 2px; transform: translateX(-50
 body.v6 .td-tl.tip-on .tl-tip { opacity: 1; } body.v6 .td-tl.tip-on .tl-cap { visibility: hidden; }
 body.v6 .td-wx.sfx.tl-box { container-type: inline-size; container-name: sfbox; }
 @container sfbox (max-width: 430px) { body.v6 .td-tl { display: none !important; } }
+/* heffem-r2: 명경기 메모 */
+.bm-memo { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; flex-wrap: wrap; }
+.bm-memo q { color: var(--ink); quotes: '“' '”'; font-style: italic; } .bm-memo input { flex: 1 1 180px; min-width: 0; font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--hair); background: transparent; color: var(--ink); }
+.bm-edit, .bm-save { border: 1px solid var(--hair); background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; border-radius: 6px; padding: 1px 7px; cursor: pointer; } .bm-save { color: var(--acc-t, var(--acc)); }
+.bm-help { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }

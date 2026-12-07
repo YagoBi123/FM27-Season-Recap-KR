@@ -7416,6 +7416,14 @@
     }
     return '';
   }
+  // heffem-r1 (12-07, MOTTA 비교 R1 · Fable 검수: 새 띠 금지, 결산 머리 줄 뒤에): what is left and when the final recap comes.
+  // League games left = FM's own count; cups only those FM has put on the fixture list.
+  function rvLeft(S) {
+    var st = (S && S.status) || {}, out = '';
+    if (st.remaining != null) out += ' · 남은 리그 ' + st.remaining + '경기';
+    try { var cupRe = /컵|cup|trophy|트로피|플레이오프|play-?off|챔피언스|유로파|컨퍼런스|champions|europa|conference|shield|실드/i, c = (S.next || []).filter(function (g) { return g && g.opp && cupRe.test(g.comp || ''); }).length; if (c) out += ' · 잡힌 컵 경기 ' + c; } catch (e) { }
+    return out + (st.remaining != null || out ? ' · 최종 결산은 리그 마지막 경기 뒤' : '');
+  }
   function renderReview(d) {
     var v = $('view-review'); if (!v || !d || state.mode !== 'report') return;
     var page = state.rvPage || 'home'; if (page === 'old') return;
@@ -7428,7 +7436,7 @@
     v.setAttribute('data-sig', sig);
     [].forEach.call(document.querySelectorAll('#rsubs .sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-rv') === page); });
     var name = (RV_PAGES.filter(function (x) { return x[0] === page; })[0] || RV_PAGES[0])[1];
-    var bar = '<div class="rvx-top"><div><b>' + esc(name) + '</b><span>' + esc(cur.kind === 'live' ? (done ? '시즌이 끝났어요 · 이 결산은 보관돼요' : '진행 중인 시즌의 중간 결산 · ' + (st.played || 0) + '경기 시점') : cur.kind === 'snap' ? '시즌이 끝난 날의 기록 그대로' : '예전 방식으로 보관된 결산') + '</span></div>'
+    var bar = '<div class="rvx-top"><div><b>' + esc(name) + '</b><span>' + esc(cur.kind === 'live' ? (done ? '시즌이 끝났어요 · 이 결산은 보관돼요' : '진행 중인 시즌의 중간 결산 · ' + (st.played || 0) + '경기 시점' + rvLeft(S)) : cur.kind === 'snap' ? '시즌이 끝난 날의 기록 그대로' : '예전 방식으로 보관된 결산') + '</span></div>'
       + '<div class="rvx-seasons">' + seasons.slice(0, 9).reverse().map(function (x) { return '<button type="button" class="' + (x.id === cur.id ? 'on' : '') + '" data-rvseason="' + esc(x.id) + '" title="' + esc((x.club || d.club || '') + (x.pos ? ' · ' + x.pos + '위' : '')) + '">' + esc(x.season) + (x.kind === 'live' && !done ? ' · 진행 중' : '') + '</button>'; }).join('') + '</div>'
       + (cur.kind === 'live' && !state.noClub && (st.played || 0) >= 5 ? '<button type="button" class="ghost rvx-post" data-rvpost="1" title="결과 · 올해의 선수들 · 선수 스탯 2장을 사진으로, 한 줄 요약과 글 본문까지">📤 커뮤니티에 올리기</button>' : '') + '</div>';   // recappost-v1
     var card = function (title, small, inner, cls) { return inner ? '<div class="card rvx-card ' + (cls || '') + '"><h3>' + title + (small ? '<small>' + small + '</small>' : '') + '</h3>' + inner + '</div>' : ''; };
@@ -8321,11 +8329,27 @@
       return '<div class="wxm l' + w.level + '"><span>' + esc(w.month) + '</span><i>' + esc(w.icon || '') + '</i><b>' + esc(w.temp || '') + '</b><em>' + esc(w.record || w.label || '') + '</em></div>';
     }).join('') + '</div></div>';
   }
+  // heffem-r2: the note editor (one line, Enter or 저장 keeps it, empty deletes it, Esc cancels)
+  document.addEventListener('click', function (e) {
+    var fq = e.target.closest && e.target.closest('[data-faq]'); if (fq) { openHelp(fq.getAttribute('data-faq')); return; }
+    var b = e.target.closest && e.target.closest('[data-bmedit]'); if (!b || !state.data) return;
+    var box = b.closest('.bm-memo'), k = box.getAttribute('data-bmkey'), key = careerKey(state.data, 'bigmemo'), M = loadJson(key, null) || {};
+    box.innerHTML = '<input type="text" maxlength="120" placeholder="이 경기를 한 줄로 (예: 90분 역전골, 첫 더비 승리)"><button type="button" class="bm-save">저장</button>';
+    var inp = box.querySelector('input'); inp.value = M[k] || ''; inp.focus();
+    var save = function () { var v = inp.value.trim(); M = loadJson(key, null) || {}; if (v) M[k] = v; else delete M[k]; saveJson(key, M); box.innerHTML = (v ? '<q>' + esc(v) + '</q>' : '') + '<button type="button" class="bm-edit" data-bmedit="1">' + (v ? '✏️ 고치기' : '✏️ 내 메모') + '</button>'; };
+    box.querySelector('.bm-save').onclick = save;
+    inp.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') save(); else if (ev.key === 'Escape') { var o = M[k] || ''; box.innerHTML = (o ? '<q>' + esc(o) + '</q>' : '') + '<button type="button" class="bm-edit" data-bmedit="1">' + (o ? '✏️ 고치기' : '✏️ 내 메모') + '</button>'; } });
+  });
   function jinxCard(d) {
     var x = d.extras; if (!x || (!x.jinx && !x.big)) return modPiece('insight', 'situ', [d, 0]);
     var html = '<div class="card"><h3>징크스 · 명경기</h3>';
     if (x.jinx) html += '<ul class="jinx">' + x.jinx.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
-    if (x.big) html += '<div class="bigm">' + x.big.map(function (m) { return '<div class="' + (m.win ? 'big-W' : 'big-L') + '"><span>' + esc(m.label || '') + '</span><b>' + esc(m.opp || '') + ' ' + esc(m.score || '') + '</b><em>' + esc(m.meta || '') + '</em></div>'; }).join('') + '</div>';
+    // heffem-r2 (12-07, MOTTA 비교 R2 · Fable 검수): my own note on a 명경기, kept per career like the other notes (careerKey 'bigmemo',
+    // in the backup). How to find the replay in FM is said once in ❓ 도움말 (faq 'replay'), not on every row.
+    var BM = loadJson(careerKey(d, 'bigmemo'), null) || {};
+    if (x.big) html += '<div class="bigm">' + x.big.map(function (m) { var mk = [m.opp, m.score, m.meta].join('|'), note = BM[mk] || ''; return '<div class="' + (m.win ? 'big-W' : 'big-L') + '"><span>' + esc(m.label || '') + '</span><b>' + esc(m.opp || '') + ' ' + esc(m.score || '') + '</b><em>' + esc(m.meta || '') + '</em>'
+      + '<div class="bm-memo" data-bmkey="' + esc(mk) + '">' + (note ? '<q>' + esc(note) + '</q>' : '') + '<button type="button" class="bm-edit" data-bmedit="1">' + (note ? '✏️ 고치기' : '✏️ 내 메모') + '</button></div></div>'; }).join('') + '</div>'
+      + '<p class="bm-help">다시 보는 길은 <button type="button" class="linkbtn" data-faq="replay">❓ 도움말</button>에</p>';
     return html + modPiece('insight', 'situ', [d, 1]) + '</div>';
   }
   function trophyCard(d) {
