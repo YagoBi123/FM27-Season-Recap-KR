@@ -2724,6 +2724,7 @@
             + '</td><td class="rate"><div class="bar"><i style="width:' + Math.round(rate * 100) + '%"></i></div><b>' + Math.round(rate * 100) + '%</b></td></tr>';
         }).join('') + '</tbody></table></div></div>';
     }
+    if (vizAny(d)) html += modPiece('viz', 'season', [d]);   // viz-v1: ⚽ 시즌 골 지도 (only once a match has a map)
     // League-wide team records from the table
     var table = (d.table || []).filter(function (t) { return t.team && t.played; });
     if (table.length >= 4) {
@@ -18940,8 +18941,11 @@
       + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + ((r.ev || []).length ? modPiece('mlb', 'report', [d, r]) : '') + '</div>'
       + '<div class="gmd-c3"><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + (function () { try { return mcFinish(r, mh); } catch (e) { return ''; } })() + modPiece('analysis', 'card', [d, r]) + modPiece('ystat', 'card', [d, r]) + '</div>'
       + '<div class="gmd-d"><div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>' + mcXgToggle() + '</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(mh ? r.hMen : r.aMen, 14, d, ts, us, undefined, true) + '</div>' + mcMenWait(mh ? r.hMen : r.aMen) + mcMenFoot() + '</div>'
-      + top5 + (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div></div></div>';
+      + top5 + (vizHas(d, r.id) ? modPiece('viz', 'report', [d, r, pitch]) : pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + '</div></div></div>';
   }
+  // viz-v1 (🗺️ 경기 지도, mod-viz.js): the file loads only for a match that has a map (careerKey 'vizi' = the ids), so other reports stay as light as before.
+  function vizHas(d, id) { if (!id) return false; try { var L = loadJson(careerKey(d, 'vizi'), null); return !!(L && L.indexOf && L.indexOf(id) >= 0); } catch (e) { return false; } }
+  function vizAny(d) { try { var L = loadJson(careerKey(d, 'vizi'), null); return !!(L && L.length); } catch (e) { return false; } }
   // Our eleven on a pitch for the chosen match: where each man played, how much he passed (circle size) and how
   // accurately (ring colour). Lines between players are not drawn: who passed to whom is not read from the game yet.
   // v5.22 (jacob "요기도 포지션이상해"): the places come from the same layout as every other 야고비 pitch (xiLayout):
