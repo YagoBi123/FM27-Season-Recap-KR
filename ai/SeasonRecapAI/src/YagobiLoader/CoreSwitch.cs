@@ -388,8 +388,16 @@ namespace YagobiLoader
             Delete("starting.txt");
             RestoreScreens(Path.Combine(_core, "_screens-back"));
             string prev = _previousDir; _previousDir = null;
-            if (prev != null && TryStart(prev, null, false, out _)) { WriteState("current.txt", prev); _log("[핫] 예전 본체로 되돌림 (" + prev + ")"); }
-            Result("rolledback", Ver(prev ?? "?"), to ?? badDir, why);
+            // back-safe-v1 (PC 12-07: a double swap left previous = the failing folder, so it 'rolled back' onto itself): the way
+            // back is never the folder that just failed; then previous.txt, then folders that ran healthy, newest first, then any usable one.
+            var tries = new[] { prev, Read("previous.txt") }.Concat(NewestFirst().Where(Good)).Concat(NewestFirst())
+                .Where(d => !string.IsNullOrEmpty(d) && !d.StartsWith("_") && !string.Equals(d, badDir, StringComparison.OrdinalIgnoreCase) && Usable(d))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
+            string back = null;
+            foreach (var d in tries) if (TryStart(d, null, false, out _)) { back = d; break; }
+            if (back != null) { WriteState("current.txt", back); _log("[핫] 예전 본체로 되돌림 (" + back + ")"); }
+            else _log("[핫][오류] 되돌릴 본체를 켜지 못했어요");
+            Result("rolledback", Ver(back ?? prev ?? "?"), to ?? badDir, why);
         }
 
         // ── files ──
