@@ -12753,7 +12753,7 @@
     try { votesTick(d); } catch (e) { diagNote('votes ' + e); }
     try { cardsTick(d); } catch (e) { diagNote('cards ' + e); }
     try { lifeTick(d); } catch (e) { diagNote('life ' + e); }
-    try { seasonReviewTick(d); } catch (e) { } try { rvSnapTick(d); } catch (e) { } try { deckHallTick(d); } catch (e) { } growTick(d);
+    try { seasonReviewTick(d); } catch (e) { } try { rvSnapTick(d); } catch (e) { } try { deckHallTick(d); } catch (e) { } growTick(d); vizFmTick(d);
   }
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest || !state.data) return;
@@ -18915,6 +18915,18 @@
   // viz-v1 (🗺️ 경기 지도, mod-viz.js): the file loads only for a match that has a map (careerKey 'vizi' = the ids), so other reports stay as light as before.
   // grow-v1 (⑦ 구단 성장 곡선, mod-chron.js): once a game day, this season's crowd · wages · budget · board · fans for the club we are at
   //   (careerKey 'cgrow' = { '<club>|<season>': {...} }); the 기록실 연대기 draws them season by season. Read-only, a few numbers.
+  // viz-v3: FM's own post-match analysis (average places in/out of possession + pass map, PC probe round 3) arrives from the DLL as
+  //   d.vizFm = { date, home, away, form, raw } (read once after full time on FM's UI thread; raw shape in mod-viz.js fromFm).
+  //   Stored once per match; mod-viz.js loads only then.
+  function vizFmTick(d) {
+    try {
+      var v = d && d.vizFm; if (!v || !v.raw || !v.date || !d.club) return;
+      var id = [v.date, v.home, v.away].join('|'); if (state.vizFmId === id) return; state.vizFmId = id;
+      if (localStorage.getItem('yagobi.vizfm.last') === id) return;
+      var home = v.home === d.club;
+      loadMod('viz', function () { try { var V = window.YG && window.YG.mods && window.YG.mods.viz; if (V && V.putFm(d, v.raw, { id: id, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: v.form || '' })) localStorage.setItem('yagobi.vizfm.last', id); } catch (e) { } });
+    } catch (e) { }
+  }
   function growTick(d) {
     try {
       if (!d || !d.club || !d.season || !d.gameDate || state.growAt === d.gameDate) return; state.growAt = d.gameDate;
