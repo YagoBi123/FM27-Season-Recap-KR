@@ -3226,6 +3226,7 @@
   // settings and it stays off whatever was saved; set WINSW_HIDE to false to bring it back as it was.
   // win-v2 (12-07): rebuilt (Yagobi.exe WinDirector + WinRules) and back in 설정 › 실험 기능 as its own switch, off by default.
   var WINSW_HIDE = false;
+  function winWayNow() { try { var w = (JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}).way; return w === 'pip' || w === 'strip' || w === 'side' ? w : 'swap'; } catch (e) { return 'swap'; } }
   function winSwOn() { if (WINSW_HIDE) return false; try { return (JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}).pop2 === true; } catch (e) { return false; } }
   function winSwSet(on) {
     try { if (window.YG && window.YG.winSwitch) { window.YG.winSwitch(on); } else { var c = JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}; c.pop2 = !!on; localStorage.setItem('yagobi.pitch', JSON.stringify(c)); if (!on && window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:off'); } } catch (e) { }
@@ -3383,7 +3384,9 @@
         + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · 오버레이 · 연결 상태 점검') + link('data-nsdel="1"', '🗑️', '야고비 삭제', '프로그램 · 모드 지우기 (세이브는 그대로)') + '</div>' + YG_DISCLAIMER)
       + sec('lab', '🧪', '실험 기능', '아직 다듬는 중이라 접어 뒀어요',
         fold('labf', '🧪 실험 기능 보기', '기본 꺼짐 · 베타', '<div class="st-grid">' + tog('data-nslab="1"', labOn(), '🧪', '경기 중 야고비에서 FM 조작' + '<i class="yg-lab">🧪 실험</i>', '교체 · 전술판 · 하프타임 팝업, 창 자동 전환 · 기본 꺼짐 · 다음 경기부터 적용돼요', ' st-labw')
-        + (WINSW_HIDE ? '' : tog('data-nssw="1"', winSwOn(), '🔁', '경기 중 FM ↔ 야고비 창 자동 전환' + '<i class="yg-lab">🧪 실험</i>', '3D 장면은 FM, 장면 사이 · 하프타임 · 경기 끝은 야고비가 앞으로 · 키보드는 늘 FM에 있어요 · "FM 화면 보기"를 누르면 다음 장면까지 FM 그대로 · 기본 꺼짐', ' st-labw'))
+        + (WINSW_HIDE ? '' : tog('data-nssw="1"', winSwOn(), '🔁', '경기 중 FM ↔ 야고비 창 자동 전환' + '<i class="yg-lab">🧪 실험</i>', '3D 장면은 FM, 장면 사이 · 하프타임 · 경기 끝은 야고비가 앞으로 · 키보드는 늘 FM에 있어요 · "FM 화면 보기"를 누르면 다음 장면까지 FM 그대로 · 기본 꺼짐', ' st-labw')
+          // ways-v1 (jacob 12-07 "넷 다 실제 게임 상황이라도 하고 만들어봐"): four ways to live with FM's 3D clips, compared in real matches
+          + opt('3D 장면 때 야고비는' + '<i class="yg-lab">🧪 비교 중</i>', '창 바꾸기 = 장면 땐 FM만 · 장면 창 = FM 화면이 야고비 안에 · 옆 띠 = 장면 때 오른쪽 띠로 접힘 · 나란히 = 경기 내내 오른쪽 칸 · 위 "창 자동 전환"을 켰을 때만', seg('data-nsway', [['swap', '창 바꾸기'], ['pip', '장면 창'], ['strip', '옆 띠'], ['side', '나란히']], winWayNow()), ' st-labw st-way'))
         + tog('data-nslab="scf"', labOn('scf'), '🧑‍💼', '비서 추천 조건을 FM 선수 검색에 넣기' + '<i class="yg-lab">🧪 실험</i>', 'AI 영입 추천의 검색 조건을 FM 검색 화면에 자동으로 넣어요 · 기본 꺼짐 · 응답이 없으면 8초 뒤 멈추고 안내로 돌아가요', ' st-labw')
         + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw')
         + tog('data-nslab="pnote"', labOn('pnote'), '📺', '중계 노트' + '<i class="yg-lab">🧪 실험</i>', '순위 · 기록 · 경기 숫자를 FM 위에 잠깐 · 기본 꺼짐', '') + '</div><div class="st-pnopt"></div>'
@@ -3521,6 +3524,12 @@
       if (e.target.closest('[data-nshelp]')) { close(); return openHelp(); }
       if (e.target.closest('[data-stbackup]')) { close(); return openBackup(); }
       if (e.target.closest('[data-aisetup]')) { close(); return; } // the page-wide [data-aisetup] listener opens AI 고르기
+      var wy = e.target.closest('[data-nsway]');
+      if (wy) {
+        try { var cw = JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}; cw.way = wy.getAttribute('data-nsway'); localStorage.setItem('yagobi.pitch', JSON.stringify(cw)); if (window.YG && window.YG.winWay) window.YG.winWay(cw.way); } catch (er) { }
+        [].forEach.call(ov.querySelectorAll('[data-nsway]'), function (b0) { b0.classList.toggle('on', b0 === wy); });
+        return;
+      }
       var th = e.target.closest('[data-nstheme]'), zm = e.target.closest('[data-nszoom]');
       if (th || zm) {
         try { if (th) localStorage.setItem('yagobi.theme', th.getAttribute('data-nstheme')); else localStorage.setItem('yagobi.zoom', zm.getAttribute('data-nszoom')); } catch (er) { }
