@@ -119,7 +119,7 @@
     var ph = st(m, 'h', 'TotalPossession'), pa = st(m, 'a', 'TotalPossession'); if (ph != null && pa != null) it.push('점유율 <b>' + Math.round(ph) + '–' + Math.round(pa) + '</b>');
     var under = S.strip ? '<div class="sbs-ev ' + S.strip.own + (S.strip.k === 'goal' || S.strip.k === 'og' ? ' gl' : '') + '" style="--ec:' + (S.strip.own === 'h' ? 'var(--hc)' : 'var(--ac)') + '">' + evHtml(S.strip, m, w) + '</div>'
       : it.length ? '<div class="sbs-st">' + it.join('<i></i>') + '</div>' : '';
-    return '<div class="sbd-wrap" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' + bar + '<div class="sbs-under">' + under + '<div class="sbs-eng"></div></div></div>' + ((S.open || ht) ? '<div class="sbs-open">' + line(m, T, goals, min) + '</div>' : '');
+    return '<div class="sbd-wrap' + (S.open ? ' uo' : '') + '" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' + bar + '<div class="sbs-under">' + under + '<div class="sbs-eng"></div></div></div>' + ((S.open || ht) ? '<div class="sbs-open">' + line(m, T, goals, min) + '</div>' : '');
   }
   var RH = null; function again() { if (RH) { S.sig = ''; RH(); } }
   /* render(host, m, opts): call on every liveMatch update; touches the DOM only when something visible changed. */
