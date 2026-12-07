@@ -182,3 +182,19 @@ body.v6 #view-matches .gx-ft .sbh-cr,body.v6 #view-matches .gx-ft .sbh-cr img{wi
 body.v6 #view-matches .gx-ft .sbh-nm{font-size:26px!important}
 body.v6 #view-matches .gx-ft .sbh-sc{font-size:64px!important;line-height:1!important}
 body.v6 #view-matches .mtc-cols h3 small{white-space:normal;overflow:visible;text-overflow:clip}
+/* sq-top-v1: 스쿼드 부문별 TOP 3 = one box-score table */
+body.v6 .sq-top .sq-tt{width:100%;border-collapse:collapse;font-size:13px}
+body.v6 .sq-top .sq-tt th{text-align:left;font-weight:700;color:var(--muted);font-size:12px;padding:6px 8px 6px 0;white-space:nowrap;width:1%}
+body.v6 .sq-top .sq-tt td{padding:5px 6px;border-top:1px solid var(--line);cursor:pointer;white-space:nowrap}
+body.v6 .sq-top .sq-tt tr:first-child td{border-top:0}
+body.v6 .sq-top .sq-tt td span{margin-right:6px}
+body.v6 .sq-top .sq-tt td:nth-child(2) span{font-weight:800}
+body.v6 .sq-top .sq-tt td:nth-child(n+3){color:var(--muted)}
+body.v6 .sq-top .sq-tt td:hover{background:var(--line)}
+/* dup-v1: 홈 다음 경기 → 걸린 것은 매치센터에서 */
+body.v6 .md-go6{display:block;width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:#4fd6dc;font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+body.v6 #view-squad .pitch-side .card.in-c{display:block;margin-top:0!important}
+body.v6 #view-squad .pitch-side .card.in-c>.in-kpis{margin:0 0 8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+body.v6 #view-squad .pitch-side .in-c .in-rows{grid-template-columns:minmax(0,1fr)}
+body.v6 #view-squad .pitch-side .in-c .in-rows .in-inj{border-top:1px solid var(--line);padding-top:6px}
+body.v6 #view-squad .pitch-side>.card{min-width:0}
