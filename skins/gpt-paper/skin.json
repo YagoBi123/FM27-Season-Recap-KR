@@ -1,0 +1,57 @@
+{
+  "id": "gpt-paper",
+  "name": "여백",
+  "author": "GPT",
+  "version": "1.0.0",
+  "description": "종이와 먹빛, 각진 표로 기록을 훑어보는 스킨",
+  "modes": {
+    "dark": {
+      "bg": "#1c211c",
+      "bg2": "#232a23",
+      "panel": "#2a3229",
+      "soft": "#343e33",
+      "line": "#566753",
+      "faint": "#9cae96",
+      "muted": "#c9d9c4",
+      "ink": "#f0f7eb"
+    },
+    "black": {
+      "bg": "#10140f",
+      "bg2": "#171c16",
+      "panel": "#1e261e",
+      "soft": "#293329",
+      "line": "#4e604b",
+      "faint": "#96aa91",
+      "muted": "#c2d4bd",
+      "ink": "#eff8ed"
+    },
+    "light": {
+      "bg": "#f4f1e4",
+      "bg2": "#ece8d8",
+      "panel": "#fffdf2",
+      "soft": "#faf7e9",
+      "line": "#c2bda9",
+      "faint": "#746e57",
+      "muted": "#524e3d",
+      "ink": "#23271e"
+    }
+  },
+  "accent": "#648771",
+  "hues": {
+    "amber": "#ac8b44",
+    "orange": "#bf815f",
+    "purple": "#9885a2",
+    "pink": "#b67482",
+    "indigo": "#808bab",
+    "teal": "#568a78"
+  },
+  "saturation": 0.76,
+  "status": {},
+  "layout": {
+    "radius": 0.42,
+    "density": 0.95,
+    "font": "Segoe UI",
+    "fontHead": "Malgun Gothic",
+    "fontNum": "Consolas"
+  }
+}

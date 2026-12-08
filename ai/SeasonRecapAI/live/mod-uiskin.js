@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
-  /*SKINS:BEGIN*/var SKINS = [];/*SKINS:END*/
+  /*SKINS:BEGIN*/var SKINS = [{"id":"gpt-ember","name":"잔불","author":"GPT","ver":"1.0.0","desc":"자두빛 표면과 잔불색 강조로 경기 흐름을 읽는 스킨","modes":["black","dark","light"],"pv":{"dark":["#19131a","#292029","#352933","#60505b","#fff3f0","#dbc4d0","#bb754c"],"black":["#0f0b10","#20161f","#2c202a","#58434f","#fff2ef","#d7bfc9","#bb754c"],"light":["#f8ecec","#fffafa","#fcf2f3","#d0aeb7","#291923","#643d4c","#bb754c"]},"r":1.65,"font":"Malgun Gothic"},{"id":"gpt-paper","name":"여백","author":"GPT","ver":"1.0.0","desc":"종이와 먹빛, 각진 표로 기록을 훑어보는 스킨","modes":["black","dark","light"],"pv":{"dark":["#1c211c","#2a3229","#343e33","#566753","#f0f7eb","#c9d9c4","#648771"],"black":["#10140f","#1e261e","#293329","#4e604b","#eff8ed","#c2d4bd","#648771"],"light":["#f4f1e4","#fffdf2","#faf7e9","#c2bda9","#23271e","#524e3d","#648771"]},"r":0.42,"font":"Segoe UI"}];/*SKINS:END*/
   var DEF = { id: 'default', name: '기본', author: '야고비', desc: '지금 모습 그대로', modes: ['black', 'dark', 'light'],
     pv: { dark: ['#0d0f12', '#13161b', '#191d23', '#242a32', '#eef1f4', '#a3abb5', ''], black: ['#000000', '#0b0b0d', '#141417', '#26262c', '#eef1f4', '#a6a6b0', ''], light: ['#eef1f6', '#ffffff', '#f2f5fa', '#d5dce8', '#111827', '#465163', ''] } };
   var SLOTS = [['Claude', 2], ['GPT', 2]];   // 비어 있는 자리 표시용
