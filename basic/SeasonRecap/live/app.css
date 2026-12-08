@@ -10970,3 +10970,6 @@ html.ov-hot #ovOne .gs.gs-live .gn{display:flex}html.ov-hot #ovOne .gs.gs-live.h
 html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.subm{background:#1c1230}
 /* badge-12-v1 (Fable review 12-08: 10.5px badges were under the 12px floor) */
 #ovFan .ov-fan .fc-mo,#ovFan .ov-fan .fc-bd.bj,#ovFan .ov-fan .fc-bd.mgr{font-size:12px!important;line-height:17px!important;padding:0 7px!important}
+
+/* win-out-v1: the small word before a count on the last-ten-minutes page */
+.gs-live .gm-bar b small { font-size: .56em; font-weight: 700; opacity: .8; }
