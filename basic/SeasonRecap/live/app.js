@@ -15080,6 +15080,42 @@
       + '<div class="mo">' + esc(scMoneyText(pl)) + '<small>' + (pl.raw.wageText || pl.wageOdd ? '주급 ' + esc(scWageText(pl)) : '') + '</small></div>'
       + '<div class="chips">' + scChips(d, pl, ev, 5) + '</div>' + (why ? '<p class="why">' + esc(why) + '</p>' : '') + '</div>';
   }
+  // lg-base-v1 (jacob 12-08 '실점 줄이는 영입 먼저 · 리그 평균 기준선'): where the team really loses ground, against the league
+  // average. Same sources as 기록실 › 📊 리그 속 우리 팀 (FM 순위표 + 리그 팀 기록 type 35 = 헤더 성공률), so the numbers match.
+  // Only a clear gap counts (and the bottom half / third of the league); it then moves those spots up in 오늘의 답.
+  var LGB_G = { def: ['GK', 'CB', 'FB', 'DM'], air: ['CB', 'ST'], att: ['ST', 'W', 'AM'] };
+  function lgBase(d) {
+    var T = (d.table || []).filter(function (t) { return t && t.team && +t.played > 0; }), me = T.filter(function (t) { return t.mine; })[0];
+    if (T.length < 6 || !me || +me.played < 2) return null;
+    var air = {}; ((d.stats && d.stats.teams) || []).forEach(function (b) { if (String(b.type) === '35') (b.rows || []).forEach(function (r) { if (r && r.value != null && !isNaN(+r.value)) air[r.team] = +r.value; }); });
+    var mk = function (id, lab, fn, hiGood, dec, unit, gap, part) {
+      var V = T.map(function (t) { var v = fn(t); return v == null || isNaN(v) ? null : v; }).filter(function (v) { return v != null; }), mv = fn(me);
+      if (V.length < 6 || mv == null || isNaN(mv)) return null;
+      var avg = V.reduce(function (a, b) { return a + b; }, 0) / V.length, rk = V.filter(function (v) { return hiGood ? v > mv + 1e-9 : v < mv - 1e-9; }).length + 1;
+      var worse = hiGood ? avg - mv : mv - avg, bad = worse >= gap && rk > V.length * part;
+      return { id: id, lab: lab, v: mv, avg: avg, rk: rk, n: V.length, lo: Math.min.apply(null, V), hi: Math.max.apply(null, V), hiGood: hiGood, dec: dec, unit: unit || '', worse: worse, bad: bad, good: -worse >= gap };
+    };
+    var R = [mk('def', '경기당 실점', function (t) { return (+t.ga || 0) / t.played; }, false, 2, '', 0.2, 0.5),
+      mk('air', '공중볼(헤더) 승률', function (t) { return air[t.team]; }, true, 0, '%', 4, 0.66),
+      mk('att', '경기당 득점', function (t) { return (+t.gf || 0) / t.played; }, true, 2, '', 0.2, 0.5)].filter(Boolean);
+    if (!R.length) return null;
+    var F = R.filter(function (r) { return r.bad; }).map(function (r) { return r.id; });
+    return { R: R, F: F, n: +me.played };
+  }
+  function lgBonus(B, g) { if (!B) return 0; var b = 0; B.F.forEach(function (f, i) { if (LGB_G[f].indexOf(g) >= 0) b = Math.max(b, i === 0 ? 4 : 2); }); return b; }
+  function lgBaseHtml(d, B) {
+    if (!B) return '';
+    var fmt = function (r, v) { return v.toFixed(r.dec) + r.unit; };
+    var row = function (r) {
+      var sp = (r.hi - r.lo) || 1, X = function (v) { var x = (v - r.lo) / sp; return Math.round(4 + (r.hiGood ? x : 1 - x) * 92); }, cls = r.bad ? 'bad' : r.good ? 'good' : '';
+      return '<div class="lgb-r ' + cls + '" title="' + esc(r.lab + ' · 우리 ' + fmt(r, r.v) + ' · 리그 평균 ' + fmt(r, r.avg) + ' · ' + r.n + '팀 중 ' + r.rk + '위 · 오른쪽일수록 좋아요') + '"><span class="l">' + esc(r.lab) + '</span><i class="bar"><u style="left:' + X(r.avg) + '%"></u><b style="left:' + X(r.v) + '%"></b></i><span class="v"><b>' + fmt(r, r.v) + '</b> <small>평균 ' + fmt(r, r.avg) + ' · ' + r.rk + '위</small></span></div>';
+    };
+    var nm = { def: '실점 줄이는 영입', air: '공중볼 강한 선수', att: '골 넣을 선수' }, gk = { def: '골키퍼 · 센터백 · 풀백 · 수비형 미드', air: '센터백 · 스트라이커', att: '스트라이커 · 윙어 · 공격형 미드' };
+    var dR = B.R.filter(function (r) { return r.id === 'def'; })[0], say = B.F.length
+      ? '<b>' + nm[B.F[0]] + ' 먼저</b> (' + gk[B.F[0]] + ')' + (B.F[1] ? ' · 그다음 ' + nm[B.F[1]] : '') + (B.F[0] !== 'def' && dR && dR.good ? ' · 실점은 리그 평균보다 적어서 수비는 급하지 않아요' : '')
+      : '리그 평균보다 크게 뒤지는 곳이 없어요 · 아래 순서는 전술 적합도 그대로예요';
+    return '<div class="lgb"><div class="lgb-h"><b>리그 평균과 비교</b><small>' + esc(d.division || '리그') + ' ' + B.R[0].n + '팀 · 우리 ' + B.n + '경기 · <i class="u"></i>리그 평균 <i class="m"></i>우리 · 오른쪽일수록 좋아요</small></div><div class="lgb-rows">' + B.R.map(row).join('') + '</div><p class="lgb-say">' + say + '</p></div>';
+  }
   // 오늘의 답: per spot, our weakest starter's fit in this tactic against the best affordable (≤35세) candidate and against
   // our own players who are not starting. Three cards at most: buy · use our own · keep and scout more.
   function scAnswers(d, M, slots, purpose, cache) {
@@ -15103,7 +15139,8 @@
       M.mine.forEach(function (x) { if (starting[x.name] || x.raw.injured || !x.attrs) return; var f = fitOf(x); if (f != null && f - weak.f >= 3 && (!own || f - weak.f > own.gain)) own = { s: s, x: x, f: f, vs: weak, gain: f - weak.f }; });
       if (s.lv !== 'good' && (!top || top.ev.fit - weak.f < 3) && (!keep || weak.f < keep.vs.f)) keep = { s: s, vs: weak, old: all.filter(function (r) { return scOld(r.pl) && r.ev.fit != null && r.ev.fit > weak.f; })[0], blind: M.list.filter(function (x) { return !x.attrs && x.groups.indexOf(s.group) >= 0; }).slice(0, 2) };
     });
-    buys.sort(function (a, b) { return b.gain - a.gain; });
+    var LB = null; try { LB = lgBase(d); } catch (e) { LB = null; }   // lg-base-v1: spots where the league comparison hurts go first
+    buys.sort(function (a, b) { return lgBonus(LB, b.s.group) - lgBonus(LB, a.s.group) || b.gain - a.gain; });   // '먼저' means first: the spots the league comparison names lead, then the biggest gain
     var seen = {}; buys = buys.filter(function (b) { if (seen[b.r.pl.key]) return false; seen[b.r.pl.key] = 1; return true; });
     // One answer per spot: buying wins only when it is clearly (3+) better than our own player there.
     if (own) { if (buys.some(function (b) { return b.s.k === own.s.k && b.gain >= own.gain + 3; })) own = null; else buys = buys.filter(function (b) { return b.s.k !== own.s.k; }); }
@@ -15115,6 +15152,7 @@
     if (buys[1]) cards.push(buy(buys[1]));
     var kL = keep && scLeave(d, keep.vs.x);
     if (keep && cards.length < 3) cards.push({ lv: kL ? 'bad' : 'warn', k: keep.s.k, slot: scSlotName(d, keep.s.k), h: kL ? lt(keep.vs.x) + ' 계약 ' + (kL.days ? 'D-' + kL.days : '오늘 끝') + ' · 대체 찾기' : lt(keep.vs.x) + ' 유지 · 스카우트 더', p: (kL ? lvTxt(keep.vs.x).trim() + ' ' : '') + (keep.old ? lt(keep.old.pl) + '(' + Math.round(keep.old.ev.fit) + ')는 ' + keep.old.pl.age + '세라 단기용이에요. ' : '') + '지금보다 확실히 나은 후보가 아직 없어요.' + (keep.blind.length ? ' ' + keep.blind.map(lt).join(' · ') + '에게 스카우트를 보내 보세요.' : ' FM 선수 검색으로 이 자리를 더 찾아보세요.'), sc: Math.round(keep.vs.f), dl: kL ? '만료' : '유지', chips: keep.blind.length ? scChip(['w', '🔭 스카우트 보낼 ' + keep.blind.length + '명']) : '' });
+    if (LB && LB.F.length) cards.forEach(function (c) { var sl = slots.filter(function (x) { return x.k === c.k; })[0]; if (sl && c.lv === 'bad' && lgBonus(LB, sl.group)) c.chips = '<em class="sc-ch b lgb-ch" title="리그 평균과 비교해서 먼저 볼 자리예요">리그 평균 기준 먼저</em>' + (c.chips || ''); });
     if (!cards.length) return '<div class="sc-ans0">✅ 급한 자리는 없어요. 지금은 <b>미래 유망주</b> 기준으로 지켜보면 좋아요.</div>';
     return '<div class="sc-ansg">' + cards.slice(0, 3).map(function (c, i) {
       return '<button type="button" class="sc-ans ' + c.lv + '" data-scslot="' + c.k + '"><i class="n">' + (i + 1) + '</i><span class="b"><small>' + c.slot + '</small><b>' + c.h + '</b><span class="p">' + c.p + '</span><span class="chips">' + c.chips + '</span></span><span class="sc"><b>' + c.sc + '</b><em>' + c.dl + '</em></span></button>';
@@ -15229,7 +15267,7 @@
     var more = state.scMore, shown = more ? main : main.slice(0, 5);
     var roleSel = LX && sel ? LX.head(sel.k) : sel ? '<select data-scrole="' + sel.k + '"><option value="">역할: 자동(가장 잘 맞는 역할)</option>' + scRolesFor(sel.group).map(function (k) { return '<option value="' + k + '"' + (S.roles[sel.k] === k ? ' selected' : '') + '>' + esc(SC_ROLES[k][0]) + (SC_ROLES[k][2] === 'oop' ? ' (수비 시)' : '') + '</option>'; }).join('') + '</select>' : '';
     var st = sel && sel.st[0] ? lastName(sel.st[0].name) : null;
-    var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>지금 가장 먼저 볼 것 · 누르면 아래 순위가 그 자리로 바뀌어요</small></h3>' + scAnswers(d, M, slots, purpose, cache) + '</section>';
+    var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>지금 가장 먼저 볼 것 · 누르면 아래 순위가 그 자리로 바뀌어요</small></h3>' + (function () { try { return lgBaseHtml(d, lgBase(d)); } catch (e) { return ''; } })() + scAnswers(d, M, slots, purpose, cache) + '</section>';
     var left = '<div class="card sc-pcard"><h3>🧭 내 전술 자리별 1순위<small>자리를 누르면 그 자리 순위</small></h3><div class="sc-ctl">'
       + '<select data-scform aria-label="점수 기준 전술">' + (LC ? '<option value="lab"' + (FO === 'lab' ? ' selected' : '') + '>🧠 내 전술: ' + esc(LC.name || LC.form) + '</option>' : '') + forms.map(function (f) { return '<option value="' + f + '"' + (FO === f ? ' selected' : '') + '>' + (f === 'auto' ? '포메이션: 실제로 쓰는 것' + (d.formation ? ' (' + esc(formLabel(d.formation, d.lineup)) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
       + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>보강 먼저 <i class="sc-dot warn"></i>조금 아쉬움 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 지금 주전</p></div>';
