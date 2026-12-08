@@ -10939,3 +10939,10 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 #ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al span,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al small,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > u,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al u{display:none!important}
 /* band-fill-v1: the chat box grows into a window that the host keeps taller than asked (no empty band under the lines) */
 #ovFan > .ov-fan:not(.ovf-chip){height:max(var(--ovfl,0px),min(calc(var(--ovn,10) * 19px + 46px), var(--ovmx, 400px)))}
+
+/* ov-one-v1 (jacob 12-08 18:15 KST "이거 셋 다 합한 버전도 만들어줘", 18:18 KST "아래가 더 보기 좋은 듯": 숫자 띠 → 비서 → 채팅 → 정보판): the info board inside the chat window, under the lines */
+#ovOne:empty{display:none}#ovRoot.pop #ovOne{order:4}
+#ovOne .gs.gs-live{display:flex;width:auto;max-width:none;height:74px;border:0;border-radius:0;border-top:1px solid rgba(255,255,255,.14);background:rgba(199,125,255,.07)}
+#ovOne .gs.gs-live .side{display:none!important}#ovOne .gs.gs-live{box-shadow:none!important;border-left:0!important;border-right:0!important;border-bottom:0!important}#ovOne .gs.gs-live .gn{display:none}#ovOne .gs.gs-live.has-nav .tx{padding-left:14px;padding-right:14px}
+#ovOne .gs.gs-live .pg i{cursor:default}
+html.ov-glass #ovOne .gs.gs-live{background:rgba(13,10,20,.55)}

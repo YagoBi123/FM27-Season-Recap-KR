@@ -295,7 +295,7 @@ namespace Yagobi
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
             // fan chat 12-03 (jacob: 3-4 more chat lines): the panel may be up to 560 px tall; the page reads this limit.
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=560;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=760;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
             core.Navigate(_url);
@@ -351,7 +351,7 @@ namespace Yagobi
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
             float scale = DeviceDpi / 96f;
-            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : 560, h)) * scale));
+            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : 760, h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             bool first = !_shown;
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true;
