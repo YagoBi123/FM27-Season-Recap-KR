@@ -10872,3 +10872,6 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 #ovFan > .ov-fan:not(.ovf-chip) .ovf-list{overflow:hidden;min-height:0;-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
 #ovFan .ov-fan .fc-m{flex:none;line-height:1.62}
 #ovFan .ov-fan .fc-m .fc-emo ~ .fc-emo{display:none}#ovFan .ov-fan .fc-emo{opacity:.85}
+
+/* note-alt-v1: Alt held over the top info window: it shows that it can be dragged */
+#ovRoot.alt .gs{outline:2px dashed #f2c94c;outline-offset:-2px;cursor:move}
