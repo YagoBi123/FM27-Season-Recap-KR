@@ -17901,6 +17901,9 @@
   /* top-skin-v1 (jacob 12-09 00:12 KST "상단 나오는 것도 더 업그레이드 · 이미지나 UI나 UX나 여러가지로", tapped 'A + B + C 전부' 00:18 KST):
      A one broadcast-caption layout for every page: kind tab · one big line · a small graphic. B pictures: mini table with crests, player
      photo, 승무패 boxes. C a click pins the page, size in three steps, quiet mode, three places, pages slide in. Off: yagobi.overlay.tskin = false */
+  /* gt-slim-v1: two-line board (60px) so it never reaches the other plugins' cards under the top bar. yagobi.overlay.gslim true / false forces it; unset = when Match Portraits · Player Stats · FMJH are found (/api/plugins, read once per window) */
+  function gsSlim() { var v = (loadJson('yagobi.overlay', {}) || {}).gslim; return v === true || v === false ? v : state.gsSlimMod === true; }
+  function gsSlimScan() { if (state.gsSlimAsk) return; state.gsSlimAsk = 1; try { fetch('/api/plugins', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (S) { var L = (S && S.ok && S.plugins) || []; state.gsSlimMod = L.some(function (x) { return x && !x.off && /match ?portrait|player ?stats|playerfocus|fmjh/i.test(String(x.file || '') + ' ' + String(x.name || '')); }); })['catch'](function () { }); } catch (e) { } }
   function gsSkinOn() { return (loadJson('yagobi.overlay', {}) || {}).tskin !== false; }
   function gsQuiet() { return (loadJson('yagobi.overlay', {}) || {}).gsq === true; }
   function gsSkinHtml(c) {
@@ -17928,7 +17931,7 @@
     if (ph && side) vc = vl > 19 ? ' xs' : vl > 11 ? ' sm' : '';   /* photo-fit-v1 (Fable review 12-09): the photo takes 59px of the text column, so the big line steps down one size earlier */
     return '<div class="gs gs-live gt' + (p.cls || '') + (pin ? ' pin' : '') + (side ? '' : ' wide') + (W < 520 ? ' nar' : '') + '" data-gk="' + esc(p.t + (p.nk && p.nk.id ? ':' + p.nk.id : '')) + '" style="' + cv + 'width:' + W + 'px">'
       + '<span class="gt-tab" data-gpin="1" title="누르면 이 쪽에 고정"><i>' + ic + '</i><b>' + esc(lb) + '</b>' + (pin ? '<u>📌 고정</u>' : '') + '</span>'
-      + '<span class="gt-mid' + (ph ? ' hp' : '') + '" data-gpin="1">' + ph + '<span class="gt-bx">' + (k ? '<span class="gt-k">' + k + '</span>' : '') + '<span class="gt-v' + vc + '">' + v + '</span>' + (sub ? '<span class="gt-s">' + sub + '</span>' : '') + '</span></span>'
+      + '<span class="gt-mid' + (ph ? ' hp' : '') + '" data-gpin="1">' + ph + '<span class="gt-bx">' + (k || (sub && gsSlim()) ? '<span class="gt-k">' + k + (sub && gsSlim() ? '<span class="gt-ks">' + (k ? ' · ' : '') + sub + '</span>' : '') + '</span>' : '') + '<span class="gt-v' + vc + '">' + v + '</span>' + (sub ? '<span class="gt-s">' + sub + '</span>' : '') + '</span></span>'
       + (side ? '<span class="gt-side">' + side + '</span>' : '')
       + (P.length > 1 ? '<span class="gt-nv"><i data-gnav="-1">‹</i><em>' + (i + 1) + '/' + P.length + '</em><i data-gnav="1">›</i></span>' : '')
       + (pin || !c.pa || P.length < 2 ? '' : '<i class="gt-pr" data-pa="' + (+c.pa || 0) + '"></i>') + '</div>';
@@ -17958,7 +17961,7 @@
   function gsFadeOut(root) { var op = gsOp(), t0 = Date.now(), tok = state.gsFade = t0; var iv = setInterval(function () { var k = (Date.now() - t0) / 1200; if (state.gsFade !== tok) { clearInterval(iv); hostMessage('ov:op:' + op); return; } if (k >= 1) { clearInterval(iv); gsHide(root); setTimeout(function () { hostMessage('ov:op:' + op); }, 120); return; } hostMessage('ov:op:' + Math.max(4, Math.round(op * (1 - k)))); }, 90); }
   function gsScrW() { var w = 1920; try { w = window.screen && screen.width ? screen.width : 1920; } catch (e) { } return w; }
   // 1920 = 1 · 1600 = .95 · 1280 = .93 (line 2 stays ≥ 13 px); the width stays inside FM's empty top-bar middle (≤ 36% of the screen)
-  function gsZoom() { var w = gsScrW(), z = w >= 2400 ? 1.25 : w >= 1880 ? 1 : w >= 1560 ? 0.95 : 0.93, sz = (loadJson('yagobi.overlay', {}) || {}).gsz; return sz === 's' ? Math.max(0.93, z * 0.88) : sz === 'l' ? Math.min(z * 1.2, Math.max(z, w * 0.36 / 520)) : z; /* top-skin-v1: 크기 작게 · 보통 · 크게 */ }   // ov3-v1: 2560 step (the strip stays inside FM's top bar height)
+  function gsZoom() { var w = gsScrW(), z = w >= 2400 ? 1.25 : w >= 1880 ? 1 : w >= 1560 ? 0.95 : 0.93, sz = (loadJson('yagobi.overlay', {}) || {}).gsz; z = sz === 's' ? Math.max(0.93, z * 0.88) : sz === 'l' ? Math.min(z * 1.2, Math.max(z, w * 0.36 / 520)) : z; /* top-skin-v1: 크기 작게 · 보통 · 크게 */ if (gsSkinOn() && gsSlim()) { var sh0 = 1080; try { sh0 = window.screen && screen.height ? screen.height : 1080; } catch (e) { } z = Math.max(0.93, Math.min(z, Math.floor(sh0 * 0.052 / 60 * 1000) / 1000)); /* gt-slim-v1: at most 5.2 % of the screen's height */ } return z; }   // ov3-v1: 2560 step (the strip stays inside FM's top bar height)
   function gsMax() { return Math.min(680, Math.round(gsScrW() * 0.36 / gsZoom())); }
   // gs-dot-v1 / one-hot-v1: one click listener for the board's dots and ‹ ›, in the top window and in the combined chat window
   function gsClickOn() { if (state.gsClk) return; state.gsClk = 1; document.addEventListener('click', function (e) { try { var t = e.target && e.target.closest ? e.target.closest('[data-gp],[data-gnav],[data-gpin]') : null, C = state.gslC; if (!t || !C || state.ovMove) return; if (t.hasAttribute('data-gpin')) { if (gsQuiet()) return; C.pin = C.pin ? 0 : 1; C.pAt = Date.now(); C.hold = 0; if (isNoteW) gsWinTick(state.data); else overlayTick(state.data); return; } var n = (C.pages || []).length, k = t.hasAttribute('data-gnav') ? n ? ((C.i || 0) + (+t.getAttribute('data-gnav')) + n) % n : -1 : +t.getAttribute('data-gp'); if (!(k >= 0 && k < (C.pages || []).length)) return; C.i = k; C.t = C.pages[k].t; C.pAt = Date.now(); C.hold = Date.now() + GSL_LONG; if (isNoteW) gsWinTick(state.data); else overlayTick(state.data); } catch (x) { } }); }
@@ -17966,7 +17969,7 @@
     var root = $('ovRoot'), now = Date.now(), mv = !!state.ovMove, c = null; ovGlassSync();
     if (!document.getElementById('gs-css')) { var st = document.createElement('style'); st.id = 'gs-css'; st.textContent = GS_CSS; document.head.appendChild(st);
       // gs-dot-v1 (jacob 12-08 "밑에 원 같은 거 누르면 전에 꺼 볼 수 있게"): a click on a page dot shows that page and holds it for 12 s
-      gsClickOn(); }
+      gsClickOn(); gsSlimScan(); }
     if (gsOn()) { try { c = gsTrack(d); } catch (e) { c = null; } }
     var sh = c && !c.old && now - c.at < GS_MS ? c : null;   // gs-old-v1 (PC stage 18: the 1-1 strip came while FM already showed 2-1): an overtaken strip goes
     try { var gx = gsOn() ? gxTrack(d) : null; if (gx && now - gx.at < GS_MS && (!sh || gx.at > sh.at)) sh = gx; } catch (e) { }
@@ -17974,9 +17977,9 @@
     try { if (!sh && !mv) { sh = gsLive(d, now); if (sh && !sh.pages.length) sh = null; } } catch (e) { sh = null; }   // gs-live-v2
     if (!sh) { if (state.gsShown && !state.gsFade) { if (/^(mv|L)/.test(state.gsShown) || !gsOn()) gsHide(root); else gsFadeOut(root); } return !!state.gsFade; }
     if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
-    var skinOn = gsSkinOn(), liveHtml = sh.kind === 'live' ? (skinOn ? gsSkinHtml(sh) : gsLiveHtml(sh)) : '', key = sh.kind === 'live' ? 'L' + gsZoom() + liveHtml : (sh.smp ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '');
+    var skinOn = gsSkinOn(), liveHtml = sh.kind === 'live' ? (skinOn ? gsSkinHtml(sh) : gsLiveHtml(sh)) : '', slimOn = skinOn && gsSlim(), key = (slimOn ? 'S' : '') + (sh.kind === 'live' ? 'L' + gsZoom() + liveHtml : (sh.smp ? 'mv' : 'g' + sh.at) + '|' + (sh.who || ''));
     if (state.gsShown !== key) {
-      state.gsFade = 0; state.gsShown = key; document.documentElement.classList.add('gswin'); root.className = 'gsroot' + (skinOn ? ' gt-on' : ''); root.style.setProperty('--gsz', gsZoom()); root.style.setProperty('--gsmax', gsMax() + 'px');
+      state.gsFade = 0; state.gsShown = key; document.documentElement.classList.add('gswin'); root.className = 'gsroot' + (skinOn ? ' gt-on' : '') + (slimOn ? ' gt-slim' : ''); root.style.setProperty('--gsz', gsZoom()); root.style.setProperty('--gsmax', gsMax() + 'px');
       root.innerHTML = (sh.kind === 'live' ? liveHtml : sh.kind === 'red' ? gxHtml(sh) : gsHtml(sh, !!sh.smp)) + (sh.smp ? '<div class="gs-mv">' + ovMvBtns() + '</div>' : '');
       try { var ge = root.querySelector('.gt'); if (ge) { var gk = ge.getAttribute('data-gk'); if (state.gsGk !== gk) { state.gsGk = gk; ge.classList.add('gt-in'); } var pr = ge.querySelector('.gt-pr'); if (pr) pr.style.animationDelay = '-' + Math.max(0, Math.min(GSL_LONG - 100, now - (+pr.getAttribute('data-pa') || now))) + 'ms'; } else state.gsGk = ''; } catch (e) { }   /* top-skin-v1: a new page slides in once; the thin line keeps its time through redraws */
       var r = root.getBoundingClientRect(); hostMessage('ov:op:' + gsOp()); hostMessage('ov:show:' + Math.ceil(r.width) + 'x' + Math.ceil(r.height));
