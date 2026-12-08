@@ -22474,6 +22474,11 @@
     var cmp = ur != null || nr != null ? '평점 우리 때 ' + (ur != null ? num(ur, 2) : '–') + ' → ' + (n.c ? n.c + ' ' : '지금 ') + (nr != null ? num(nr, 2) : n.a > 0 ? n.a + '경기째라 아직' : '–') : '';
     var r = val != null && fee > 0 ? val / fee : null, seed = 0; String(e.n || '').split('').forEach(function (c) { seed += c.charCodeAt(0); });
     var mk = function (k, set) { var x = GN_DEAL[set][seed % GN_DEAL[set].length]; return { k: k, v: k === 'good' && (e.free || fee === 0) ? '잘 보냈다' : GN_V[k], ic: x[0], t: x[1], line: line, cmp: cmp, dr: dr, why: x[2].replace('{pct}', r != null ? Math.round(r * 100) : '').replace('{r}', r != null ? num(r, 1) : '').replace('{club}', n.c || e.to || '그 팀').replace('{days}', days).replace('{ur}', ur != null ? num(ur, 2) : '–').replace('{nr}', nr != null ? num(nr, 2) : '–') }; };
+    // sold-base-v1 (PC 12-09 Middlesbrough: 9 of 11 tagged 아쉽다 with 우리 팀 0경기): a verdict needs our own side — a sale before this
+    //   manager's start is the previous manager's, and under 5 games with us there is nothing to compare, so no 딱지 for either.
+    var st0 = ''; try { st0 = careerFromYmd(d) || ''; } catch (x) { }
+    if (st0 && e.date && String(e.date).slice(0, 10) <= st0) return { k: 'pre', v: '전임 감독 때', ic: '📁', t: '전임 감독 때 이적', line: line, cmp: cmp, why: '야고비 감독 부임 전에 떠난 선수라 판정하지 않아요.' };
+    if (!us || (us.apps || 0) < 5) return { k: 'unk', v: GN_V.unk, ic: '📏', t: '비교할 기록 부족', line: line, cmp: cmp, why: '우리 팀에서 5경기 이상 뛴 기록이 없어서 판정하지 않아요.' };
     if (days != null && days < 75 && nr == null) return mk('wait', 'wait');
     if (mood && mood[0] === 'quiet') return { k: 'unk', v: GN_V.unk, ic: '🌫️', t: '행방불명', line: line, cmp: cmp, why: '어디서 뭘 하는지 소식이 없어요.' };
     if (fee == null || (val == null && !weak && !good && dr == null)) return { k: 'unk', v: GN_V.unk, ic: '❔', t: '판단 보류', line: line, cmp: cmp, why: '지금 가치를 알 수 없어요.' };

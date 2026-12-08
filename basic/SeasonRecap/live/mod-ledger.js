@@ -62,7 +62,7 @@
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
       out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
-        tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.k === 'unk' || !dl.v ? '지켜보는 중' : dl.v, fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
+        tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.k === 'pre' ? '전임 감독 때' : dl.k === 'unk' ? '판정 없음' : dl.v || '지켜보는 중', fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
     ((d.youth && d.youth.players) || []).filter(function (p) { return p.onLoan; }).forEach(function (p) {
