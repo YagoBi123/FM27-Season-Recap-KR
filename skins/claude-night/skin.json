@@ -1,0 +1,57 @@
+{
+  "id": "claude-night",
+  "name": "한밤",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "깊은 남빛 바탕에 물빛 강조, 테두리 없이 떠 있는 둥근 카드",
+  "modes": {
+    "dark": {
+      "bg": "#0b0f1e",
+      "bg2": "#0f1427",
+      "panel": "#151b31",
+      "soft": "#1c233d",
+      "line": "#323c5d",
+      "faint": "#8b94b9",
+      "muted": "#bdc4e0",
+      "ink": "#f2f4ff",
+      "accent": "#5fe0d1"
+    },
+    "black": {
+      "bg": "#05070f",
+      "bg2": "#090c18",
+      "panel": "#0f1324",
+      "soft": "#161b30",
+      "line": "#2a3352",
+      "faint": "#858eb2",
+      "muted": "#b8bfdc",
+      "ink": "#f1f3ff",
+      "accent": "#5fe0d1"
+    },
+    "light": {
+      "bg": "#eceffa",
+      "bg2": "#e3e7f6",
+      "panel": "#ffffff",
+      "soft": "#f5f7fd",
+      "line": "#c9cfe6",
+      "faint": "#5e6788",
+      "muted": "#3c4465",
+      "ink": "#111632",
+      "accent": "#0b7f76"
+    }
+  },
+  "accent": "#0b7f76",
+  "hues": {
+    "blue": "#6f8cff",
+    "indigo": "#8b86f0",
+    "sky": "#58b9f0",
+    "cyan": "#4fd2df",
+    "teal": "#45c9b5",
+    "purple": "#a68af0"
+  },
+  "saturation": 1.0,
+  "status": {},
+  "layout": {
+    "radius": 1.45,
+    "density": 1.07
+  }
+}
