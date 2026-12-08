@@ -11368,3 +11368,21 @@ body.v6 .pf-on > .pf.pf-drag, body.v6 .pf-on > .pf.pf-drag * { cursor: grabbing 
 body.v6 #sbSlim .sbh-co { flex-wrap: nowrap; height: 38px; box-sizing: border-box; align-items: center; overflow: hidden; }
 body.v6 #sbSlim .sbh-co span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.v6 .co-toast .co-b > p:not(.co-htp) { height: 4.35em; overflow: auto; overscroll-behavior: contain; margin-top: 2px; }
+/* tbl-space-v1 (jacob 12-08 '간격 정리 좀더해서 보기편하게'): the full live table — even column widths, each header over its own
+   numbers (all centred, 차이 right), a little more row height and soft zebra rows; the table is no wider (team column gives) */
+.gm-race.full .gm-rr { grid-template-columns: 24px 24px 20px minmax(0, 1fr) 40px 30px 66px 34px 34px; column-gap: 6px; min-height: 28px; padding: 3px 8px; }
+.gm-race.full .gm-rr + .gm-rr { margin-top: 0; }
+.gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(255, 255, 255, .03); }
+html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(0, 0, 0, .035); }
+.gm-race.full .gm-rr > b, .gm-race.full .gm-rr > em, .gm-race.full .gm-rr > strong, .gm-race.full .gm-rr > .gr-hc { text-align: center; justify-self: stretch; }
+.gm-race.full .gm-rr > .gr-lv { justify-self: center; }
+.gm-race.full .gm-rr > small { text-align: right; justify-self: stretch; }
+.gm-race.full .gm-rr.gr-hd { min-height: 24px; font-size: 12px; }
+.gm-race.full .gm-rr .gr-wdl .wd6, .gm-race.full .gm-rr .gr-wdl.wd6 { column-gap: 4px; }
+.gm-race.full .gm-rr .gr-wdl.wd6 span, .gm-race.full .gm-rr .gr-wdl .wd6 > span { text-align: center; }
+/* pos-badge-v1 (jacob 12-08 '포지션은 사진 왼쪽위로 올리면'): on the 홈 베스트 11 and the in-match shape the position is a small tag on the
+   photo's top-left; under the name only goals · assists (no line when there are none) */
+.mx-p .mx-f .mx-pos { position: absolute; left: -12px; top: -6px; z-index: 2; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 5px; background: rgba(8, 12, 20, .88); color: #e6ecf4; border: 1px solid rgba(255, 255, 255, .22); letter-spacing: .2px; }
+.dk-wslot .shp6 .mx-p .mx-f { position: relative; }
+.dk-wslot .shp6 .mx-p .mx-f .mx-pos { display: none; }   /* the half-width match card is too tight for a tag (they overlap the next man); the spot says the position */
+.mx-pitch.cmp .mx-p { transform: translate(-50%, -40px); }   /* pos-badge-v1: anchored on the photo, so a man with no goals/assists line sits level with his row */
