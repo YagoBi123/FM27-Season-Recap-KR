@@ -10,7 +10,7 @@
   var S = Y.state;
   // [탭 키(navGo), 이름, (선택) 이 탭이 켜진 상태인지 판별]
   var ROOMS = [
-    { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘'], ['inbox', '받은 편지함']] },
+    { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘']] },   // inbox-off-v1 (jacob 12-08): 받은 편지함 tab removed, mail stays in FM
     { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 리포트']] },
     // tab-merge-v1 (6.0.1, 탭 31 → 23): 4번째 칸 = 한 탭 안에 묶인 화면들. 위 탭 줄엔 하나만, 그 아래 작은 칩 줄(#v6sub)로 바꿔 본다.
     //   스쿼드 플랜 화면 안에 이미 '계약 센터' 탭이 있어서 따로 탭을 두지 않는다. 트로피룸 화면 안에 '레전드' 탭이 있어서 마찬가지.
