@@ -11035,3 +11035,8 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 .st-gsx{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;font-size:12.5px;font-weight:700;color:var(--muted)}.st-gsx .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.st-gsx .seg button{padding:5px 10px;font-size:12.5px;cursor:pointer}.st-gsx small{font-size:12px;font-weight:500}
 .gsroot.gt-on .gs:not(.gs-live) .min{color:#f2c14e!important}
 .gt.nar .gt-side{width:150px}.gt.nar .gt-v{font-size:21px}.gt.nar .gt-v.sm{font-size:17px}.gt.nar .gt-tab{width:60px}
+/* photo-slot-v1 · tally-today-v1 (jacob 12-09): player photo left of the text; a labelled bar chart; nothing in the right slot may push another piece out */
+.gt .gt-mid .gt-bx{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1 1 auto}.gt .gt-mid.hp{flex-direction:row;align-items:center;justify-content:flex-start;gap:11px}
+.gt .gt-mid .nx-ph{width:48px;height:48px;border-radius:50%;flex:none;overflow:hidden;box-shadow:0 0 0 2px var(--ga);background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),var(--cu,#34466e);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff}.gt .gt-mid .nx-ph img{width:100%;height:100%;object-fit:cover}
+.gt .gt-g>*{min-width:0;flex-shrink:1}.gt .gt-g .nx-ph,.gt .gt-g .nx-card{flex-shrink:0}
+.gt .gt-g .nx-bw{display:flex;flex-direction:column;align-items:center;gap:3px}.gt .gt-g .nx-bw .nx-sp{height:32px}.gt .gt-g .nx-bw span{font-size:13px;color:#b9b3c7;white-space:nowrap}
