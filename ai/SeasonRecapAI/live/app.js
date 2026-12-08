@@ -23120,6 +23120,41 @@
   })();
   window.__yReady = true;
   try { if (UISK.main && (!UISK.id || UISK.chk === UISK.id)) localStorage.removeItem('yagobi.uiskin.boot'); } catch (e) { }   /* else the skin's file check clears it */   // ui-skin-v1: the start finished with this skin   // v5.21.1: index.html's start check (무한로딩) knows the screen code got this far
+  /* pop-fix-v1 (jacob 12-08 '팝업이든 머든 내용에 따라 상자가 바뀌면서 비율이 달라지고 … 디폴트를 정해놓고 드레그를해서 움직이든' ·
+     '야고비에있는 모든기능들'): under 6 every pop-up window keeps ONE size whatever it holds — a content window is a fixed height
+     (by its width: ≥900px → up to 860px tall, ≥560px → up to 720px; never taller than the window), anything more scrolls INSIDE it
+     with the ✕ staying in reach; small yes/no boxes stay as they are. Every window can be dragged by its top strip (a grip shows where)
+     and goes back to where it was left next time (yagobi.v6.popxy, per kind of window), always kept fully on screen.
+     One body-level child-list observer (no subtree), no timers. Full-screen views with their own layout are left alone. */
+  var PF_SKIP = /(^| )(sr-ov|rw-ov|np-ov|pp-ov|cc-ov|yc-ov|lab-ov|lq-ov|celebrate|overlay|intake-ov|ht-ov|ysh-ov)( |$)/;
+  var PF_OV = /(^| )(tw-ov|diag-ov|fm-ov|yf-ov|pn-ov|pl-ov|mp-ov)( |$)/;
+  function pfXY() { try { return JSON.parse(localStorage.getItem('yagobi.v6.popxy') || '{}') || {}; } catch (e) { return {}; } }
+  function pfKind(ov) { var c = String(ov.className || '').split(/\s+/).filter(function (x) { return x && x !== 'tw-ov' && x !== 'pf-on'; }); return c[0] || 'tw'; }
+  function pfClamp(box, x, y) { box.style.translate = '0px 0px'; var r = box.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, m = 8;
+    x = Math.max(m - r.left, Math.min(W - m - r.right, x)); y = Math.max(m - r.top, Math.min(H - m - r.bottom, y)); box.style.translate = Math.round(x) + 'px ' + Math.round(y) + 'px'; return [x, y]; }
+  function pfApply(ov) {
+    if (!ov || ov.nodeType !== 1 || ov._pf || !v6On()) return; var cn = String(ov.className || ''); if (!PF_OV.test(cn) || PF_SKIP.test(cn)) return;
+    var box = ov.querySelector(':scope > [class*="-box"], :scope > .card, :scope > div'); if (!box) return; ov._pf = 1; ov.classList.add('pf-on');
+    var br = box.getBoundingClientRect(), w = br.width, H = window.innerHeight, cap = w >= 900 ? 860 : w >= 560 ? 720 : 0, cs = getComputedStyle(box);
+    var room = H - Math.max(20, br.top) - 20, own = cs.overflow === 'hidden' || /flex|grid/.test(cs.display);   // a window that lays out its own scrolling list keeps it
+    box.classList.add('pf');
+    if (own) { var mh = parseFloat(cs.maxHeight); if (cs.overflow !== 'hidden' && mh > 0) box.style.height = Math.min(mh, room) + 'px'; }   // e.g. 찾기: always its full height, the list scrolls
+    else if (cap) { box.classList.add('pf-fix'); box.style.height = Math.min(cap, H - 40) + 'px'; }
+    var g = document.createElement('i'); g.className = 'pf-grip'; g.title = '끌어서 옮기기'; box.insertBefore(g, box.firstChild);
+    var k = pfKind(ov), xy = pfXY()[k]; if (xy) pfClamp(box, +xy[0] || 0, +xy[1] || 0);
+    box.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return; var t = e.target, r = box.getBoundingClientRect();
+      if (t !== g && (e.clientY - r.top > 46 || (t.closest && t.closest('button, a, input, select, textarea, label, [data-pid], [role=tab], .seg')))) return;
+      e.preventDefault(); var tr = String(box.style.translate || '0px 0px').split(/\s+/), bx = parseFloat(tr[0]) || 0, by = parseFloat(tr[1]) || 0, sx = e.clientX, sy = e.clientY, last = [bx, by];
+      box.classList.add('pf-drag'); try { box.setPointerCapture(e.pointerId); } catch (er) { }
+      var mv = function (ev) { last = pfClamp(box, bx + ev.clientX - sx, by + ev.clientY - sy); };
+      var up = function () { box.removeEventListener('pointermove', mv); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); box.classList.remove('pf-drag');
+        var all = pfXY(); all[k] = [Math.round(last[0]), Math.round(last[1])]; try { localStorage.setItem('yagobi.v6.popxy', JSON.stringify(all)); } catch (er) { } };
+      box.addEventListener('pointermove', mv); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    });
+  }
+  try { new MutationObserver(function (L) { L.forEach(function (r) { [].forEach.call(r.addedNodes || [], pfApply); }); }).observe(document.body, { childList: true }); } catch (e) { }
+  window.addEventListener('resize', function () { [].forEach.call(document.querySelectorAll('.pf-on > .pf'), function (b) { if (b.classList.contains('pf-fix')) { var w = b.getBoundingClientRect().width, cap = w >= 900 ? 860 : 720; b.style.height = Math.min(cap, window.innerHeight - 40) + 'px'; } var tr = String(b.style.translate || '0px 0px').split(/\s+/); pfClamp(b, parseFloat(tr[0]) || 0, parseFloat(tr[1]) || 0); }); });
   poll();
   setTimeout(checkUpdate, 1500);
   setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens

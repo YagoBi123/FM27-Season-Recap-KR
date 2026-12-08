@@ -11356,3 +11356,15 @@ body.v6 #sbSlim .sbh-wp { display: none; }
 .dk-wslot .shp6 .mx-p .mx-t b { display: block; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .dk-wslot .shp6 .mx-p .mx-t small { display: none; }
 .dk-wslot .shp6 .mx-p[data-on]::after { content: '↺ ' attr(data-on) ' 교체'; font-size: 12px; font-weight: 700; color: #cfe8ff; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.7); white-space: nowrap; }
+/* pop-fix-v1 (jacob 12-08 '디폴트를 정해놓고 드레그를해서 움직이든' · '모든곳에'): one size per pop-up window, content scrolls inside,
+   the ✕ stays in reach, a grip on top to drag it (app.js pfApply) */
+body.v6 .pf-on > .pf { position: relative; }
+body.v6 .pf-on > .pf.pf-fix { max-height: none; overflow: auto; overscroll-behavior: contain; }
+body.v6 .pf-on > .pf.pf-fix > .tw-x { position: sticky; top: 0; float: right; margin: -14px -12px 0 10px; }
+body.v6 .pf-on > .pf > .pf-grip { position: absolute; top: 7px; left: 50%; width: 46px; height: 5px; margin-left: -23px; border-radius: 3px; background: var(--line); cursor: grab; z-index: 3; }
+body.v6 .pf-on > .pf > .pf-grip:hover { background: var(--muted); }
+body.v6 .pf-on > .pf.pf-drag, body.v6 .pf-on > .pf.pf-drag * { cursor: grabbing !important; user-select: none; }
+/* 비서 한마디 keeps one size too: the board line is one line (full text on hover), the pop-up keeps a fixed text box that scrolls */
+body.v6 #sbSlim .sbh-co { flex-wrap: nowrap; height: 38px; box-sizing: border-box; align-items: center; overflow: hidden; }
+body.v6 #sbSlim .sbh-co span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.v6 .co-toast .co-b > p:not(.co-htp) { height: 4.35em; overflow: auto; overscroll-behavior: contain; margin-top: 2px; }
