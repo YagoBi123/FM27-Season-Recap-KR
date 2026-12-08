@@ -19653,7 +19653,7 @@
       //   rside-v1 (jacob 12-08 14:39 KST '이것도 같이 생각해서'): 교체 체크 is the one you act on, so when it has rows it leads and xG folds to one line;
       //   with no checks the xG chart fills the slot. The slot keeps one height either way (CSS), so nothing jumps.
       var nW = ((dW || '').match(/class="msl/g) || []).length, hasW = nW >= 3, xgU = mcSt(m, !!mineHome, 'ExpectedGoals'), xgT = mcSt(m, !mineHome, 'ExpectedGoals');
-      var xgLine = xgU != null && xgT != null ? '<div class="dk-xgl"><span>누적 xG</span><b>우리 ' + num(xgU, 2) + '</b><em>상대 ' + num(xgT, 2) + '</em></div>' : '';
+      var xgLine = xgU != null && xgT != null ? '<div class="dk-xgl"><span>누적 xG</span> <b>우리 ' + num(xgU, 2) + '</b> <em>상대 ' + num(xgT, 2) + '</em></div>' : '';
       var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + (hasW ? xgLine + dW : (dX ? '<div class="dk-xgr' + (nW ? ' sm' : '') + '">' + dX + '</div>' : '') + dW) + '</div></div>';
       return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, coB && !hts && state.coHideTxt !== coTxt ? '<div class="sbx-co">' + coB + '</div>' : '', L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
         + dSrc + '<div class="mtc-desk"><div class="dk-col dk-a">' + dA + '</div><div class="dk-col dk-b">' + dB + '</div><div class="dk-col dk-c">' + dCm + '</div><div class="dk-col dk-d">' + dD + '</div></div>' + (hts ? '</details>' : '') + '</div>';
