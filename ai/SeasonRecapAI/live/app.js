@@ -17782,16 +17782,16 @@
       }
       if (p.yellow && min < 88) {
         var f = +p.fouls || 0, def = /^(CB|CDM|LB|RB|LWB|RWB|SW)$/.test(ps);
-        if (f >= 3 || (f >= 2 && def)) add('card:' + nm, f >= 3 ? 74 : 64, 'bad', '퇴장 위험', eun(p) + ' 경고 1장에 파울이 벌써 ' + f + '개예요. 퇴장 위험이 커요. ' + (diff >= 2 ? '점수에 여유가 있으니 교체가 안전해요.' : '교체하거나 개별 지시로 태클을 약하게 해 주세요.'), N(p) + ' 경고+파울 ' + f + '. 퇴장 위험.', ['경고 1', '파울 ' + f]);
-        else if (def || f >= 1) add('card1:' + nm, 36, 'bad', '경고 관리', iga(p) + ' 경고를 받았어요. 개별 지시에서 태클을 약하게 두면 안전해요.', N(p) + ' 경고. 태클 약하게.', ['경고 1']);
+        if (f >= 3 || (f >= 2 && def)) add('card:' + nm, f >= 3 ? 74 : 64, 'bad', '퇴장 위험', eun(p) + ' 경고 1장에 파울이 벌써 ' + f + '개예요. 퇴장 위험이 커요. ' + (diff >= 2 ? '점수에 여유가 있으니 교체가 안전해요.' : '교체하거나 개인 지침으로 태클을 약하게 해 주세요.'), N(p) + ' 경고+파울 ' + f + '. 퇴장 위험.', ['경고 1', '파울 ' + f]);
+        else if (def || f >= 1) add('card1:' + nm, 36, 'bad', '경고 관리', iga(p) + ' 경고를 받았어요. 개인 지침에서 태클을 약하게 두면 안전해요.', N(p) + ' 경고. 태클 약하게.', ['경고 1']);
       }
       // on-min-v1 (블랙번 찰턴전 68': 'Baradji 고립 · 68분 동안 패스 0개' for a man on since 63'): these lines count his own minutes on the pitch
       var pm = min - (p._cameOn || p.on > 0 ? mcOnMin(p, m) || 0 : 0);   // a starter counts from kick-off even when 야고비 opened mid-match
-      if (/^(LW|RW|LM|RM|CAM|ST)$/.test(ps) && p.lost >= (pm >= 60 ? 12 : 10) && pm >= 30 && !(p.rating >= 7.2) && !p.goals && !p.assists) add('lost:' + nm, 48, 'bad', '돌파가 막힘', iga(p) + ' 공을 ' + p.lost + '번 잃었어요. 돌파가 계속 끊기고 있어요. 개별 지시로 드리블을 줄이고 패스를 빨리 하게 해 보세요.', N(p) + ' 볼 뺏김 ' + p.lost + '. 드리블 줄이기.', ['볼 뺏김 ' + p.lost].concat(p.dribbles != null ? ['드리블 성공 ' + p.dribbles] : []));
+      if (/^(LW|RW|LM|RM|CAM|ST)$/.test(ps) && p.lost >= (pm >= 60 ? 12 : 10) && pm >= 30 && !(p.rating >= 7.2) && !p.goals && !p.assists) add('lost:' + nm, 48, 'bad', '돌파가 막힘', iga(p) + ' 공을 ' + p.lost + '번 잃었어요. 돌파가 계속 끊기고 있어요. 개인 지침으로 드리블을 줄이고 패스를 빨리 하게 해 보세요.', N(p) + ' 볼 뺏김 ' + p.lost + '. 드리블 줄이기.', ['볼 뺏김 ' + p.lost].concat(p.dribbles != null ? ['드리블 성공 ' + p.dribbles] : []));
       if (ps === 'ST' && pm >= 40 && (+p.shots || 0) === 0 && p.passes != null && p.passes <= pm / 6) add('alone:' + nm, 47, 'bad', '공격수 고립', iga(p) + ' 고립돼 있어요. ' + (pm < min ? '들어온 뒤 ' + pm : pm) + '분 동안 슈팅 0개, 패스 ' + p.passes + '개예요. 미드필더를 한 칸 올리거나 공격수에게 더 빨리 붙여 주세요.', N(p) + ' 고립. 지원 필요.', ['슈팅 0', '패스 ' + p.passes]);
     });
     // yel-all-v1 (밀월: Wright만 경고 관리를 말하고 Lund는 빠짐 → Lund 두 번째 경고 퇴장): every booked man on the pitch in one line
-    try { var bk = mine.filter(function (p) { return p.yellow && !p.red; }); if (bk.length >= 2 && min < 88) add('yel-all', 64, 'bad', '경고 ' + bk.length + '명', '경고를 받은 선수가 ' + bk.length + '명이에요: ' + bk.map(function (p) { return N(p) + ((+p.fouls || 0) ? '(파울 ' + p.fouls + ')' : ''); }).join(', ') + '. 모두 개별 지시에서 태클을 약하게 두고, 파울이 많은 선수부터 교체를 생각해요.', bk.map(N).join('·') + ' 경고. 모두 태클 약하게.', ['경고 ' + bk.length]); } catch (e) { }
+    try { var bk = mine.filter(function (p) { return p.yellow && !p.red; }); if (bk.length >= 2 && min < 88) add('yel-all', 64, 'bad', '경고 ' + bk.length + '명', '경고를 받은 선수가 ' + bk.length + '명이에요: ' + bk.map(function (p) { return N(p) + ((+p.fouls || 0) ? '(파울 ' + p.fouls + ')' : ''); }).join(', ') + '. 모두 개인 지침에서 태클을 약하게 두고, 파울이 많은 선수부터 교체를 생각해요.', bk.map(N).join('·') + ' 경고. 모두 태클 약하게.', ['경고 ' + bk.length]); } catch (e) { }
     // ── rest the regulars when the game is won and the next one is close ──
     var nx = coachNextGame(d, m);
     if (nx && diff >= 2 && min >= 60 && nx.dd >= 1 && nx.dd <= 4) {
@@ -18254,11 +18254,13 @@
     return '<button type="button" class="co-twk' + (on ? ' on' : '') + (small ? ' sm' : '') + '" data-twk="' + k + '" title="' + (on ? 'FM에 켜져 있어요 · 누르면 꺼요' : 'FM 전술 조정에 바로 켜요') + '">' + (on ? '✓ ' : '') + esc(lab) + (small ? '' : on ? ' · 켜짐' : ' · 바로 적용') + '</button>'; } catch (e) { return ''; } }
   // fm-path-v1 (브라이튼 첼시전: '크로스 스타일을 채찍 같은 크로스로' — FM 어디서 바꾸는지 없음): where the advice lives in FM. Shows the way only; 야고비 changes nothing in FM.
   // fm-oi-v1 (블랙번 찰턴전 61': 'Campbell 밀착 마크 + 강한 압박' had no menu line): one opponent's man → 상대 지시 (FM27 KR)
-  var FM_PATH = [[/밀착\s*마크|대인\s*마크|상대\s*지시|(마크|압박)[^.]{0,12}(붙|걸)/, '', '상대 지시 › 해당 선수'], [/크로스\s*(를\s*)?막|크로스\s*차단/, '공 미소유 시', '크로스 플레이'], [/오프사이드|라인\s*행동/, '공 미소유 시', '수비 라인 행동'], [/트랩/, '공 미소유 시', '압박 트랩'], [/태클/, '공 미소유 시', '태클'], [/수비\s*라인|라인\s*(을\s*)?(올|내|높|낮)/, '공 미소유 시', '수비 라인'], [/압박\s*(시작|라인|기준)|블록/, '공 미소유 시', '압박 기준선'],
+  // pi-path-v1 (PC 12-09 카디프 25': '개인 지침에서 태클을 약하게' pointed at 팀 지침 › 공 미소유 시 › 태클, which softens the whole team): advice for one
+  // player names that player's 개인 지침 first (same word as the lab's FM steps)
+  var FM_PATH = [[/개별\s*지시|개인\s*지침/, '', '해당 선수 › 개인 지침'], [/밀착\s*마크|대인\s*마크|상대\s*지시|(마크|압박)[^.]{0,12}(붙|걸)/, '', '상대 지시 › 해당 선수'], [/크로스\s*(를\s*)?막|크로스\s*차단/, '공 미소유 시', '크로스 플레이'], [/오프사이드|라인\s*행동/, '공 미소유 시', '수비 라인 행동'], [/트랩/, '공 미소유 시', '압박 트랩'], [/태클/, '공 미소유 시', '태클'], [/수비\s*라인|라인\s*(을\s*)?(올|내|높|낮)/, '공 미소유 시', '수비 라인'], [/압박\s*(시작|라인|기준)|블록/, '공 미소유 시', '압박 기준선'],
     [/역압박|카운터\s*프레스|재압박|수비\s*전환|재정비/, '공 미소유 시', '수비 전환'], [/역습|공격\s*전환/, '공 소유 시', '공격 전환'], [/골킥/, '공 소유 시', '골킥'], [/골키퍼|배급/, '공 소유 시', '골키퍼 배급'], [/압박/, '공 미소유 시', '압박 실행'],
     [/크로스/, '공 소유 시', '크로스 스타일'], [/빌드업/, '공 소유 시', '빌드업 전술'], [/패스/, '공 소유 시', '패스 방식'], [/템포/, '공 소유 시', '템포'], [/공격\s*폭|폭을|넓게|좁게/, '공 소유 시', '공격 폭'], [/드리블/, '공 소유 시', '드리블'], [/중거리/, '공 소유 시', '중거리 슛'], [/침착/, '공 소유 시', '침착성'], [/창조|자유롭게/, '공 소유 시', '창조성'], [/시간\s*(을\s*)?끌|시간\s*보내/, '공 소유 시', '시간 보내기'], [/침투|뒷공간|롱볼|전진/, '공 소유 시', '전진'],
     [/마인드|마음가짐|플레이\s*성향|공격적으로|수비적으로|잠그/, '', '플레이 성향']];
-  function fmPath(txt) { try { var t = String(txt || '').replace(/<[^>]+>/g, ''); if (!/(바꿔|바꾸|해\s*봐|해\s*줘|올려|내려|켜|꺼|넣어|하자|로\s*가|가자|주문|지시|추천)/.test(t)) return ''; for (var i = 0; i < FM_PATH.length; i++) if (FM_PATH[i][0].test(t)) return 'FM: 전술 › ' + (FM_PATH[i][1] ? '팀 지침 › ' + FM_PATH[i][1] + ' › ' : '') + FM_PATH[i][2]; } catch (e) { } return ''; }
+  function fmPath(txt) { try { var t = String(txt || '').replace(/<[^>]+>/g, ''); if (!/(바꿔|바꾸|해\s*봐|해\s*줘|올려|내려|켜|꺼|넣어|하자|로\s*가|가자|주문|지시|지침|추천)/.test(t)) return ''; for (var i = 0; i < FM_PATH.length; i++) if (FM_PATH[i][0].test(t)) return 'FM: 전술 › ' + (FM_PATH[i][1] ? '팀 지침 › ' + FM_PATH[i][1] + ' › ' : '') + FM_PATH[i][2]; } catch (e) { } return ''; }
   try { document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('co-more')) state.coMore = t.open; }, true); } catch (e) { }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-codone]'); if (!b) return; var id = b.getAttribute('data-comid'), k = b.getAttribute('data-codone'); if (!state.coDone || state.coDone.id !== id) state.coDone = { id: id, k: {} }; state.coDone.k[k] = 1; var li = b.closest('li');
     // tip-log-v1 (블랙번 3/9: 용병술 장부 HT 줄에 '✓ 했어요'로 한 조언도 남기기): FM's tactic cannot be read, so what the user marked done is kept per match
