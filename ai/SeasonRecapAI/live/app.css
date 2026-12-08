@@ -11389,3 +11389,6 @@ html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(e
 /* out-bench-v1: the men taken off sit below the eleven, under their own small heading (same look as 후보) */
 .mtc-men .mtc-outh { margin: 8px 0 4px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 800; color: var(--muted); }
 .mtc-men .mtc-outh small { font-weight: 600; margin-left: 4px; }
+/* cond-drop-v1: how much condition fell since first seen this match, beside the % */
+.mtc-man .cd s.cdd { text-decoration: none; font-weight: 700; font-size: 12px; color: var(--muted); margin-left: 4px; } .mtc-man .cd s.cdd.big { color: var(--warn); }
+.mtc-men.qs-on > .mtc-man:not(.sh), .mtc-men.qs-on > .mtc-mh:not(.sh) { --cdw: 78px; } .mtc-men.qs-on > .mtc-man.sh, .mtc-men.qs-on > .mtc-mh.sh { --cdw: 122px; }
