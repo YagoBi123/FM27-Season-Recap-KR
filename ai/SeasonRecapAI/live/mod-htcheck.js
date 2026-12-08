@@ -71,21 +71,26 @@
       if (ru > rt && gf < ga) add('bad', (11 - ru + rt) + '명이지만 한 골이 필요해요', '공격수는 빼지 말고 미드필더 한 줄을 좁혀서 버텨요. 압박은 한 단계 낮춰 체력을 아끼고, 역습과 세트피스에는 사람을 올려요. 70분까지 그대로면 그때 한 명 더 올려요.', '선수 교체 · 전술 › 포메이션');   // red-chase-v1 (PC 링컨전 HT: 10명 · 지는 중인데 '공격수 빼고 4-4-1'만 나옴)
       else if (ru > rt) add('bad', (11 - ru + rt) + '명으로 싸워요', '공격수 한 명을 빼고 미드필더를 넣어 4-4-1로 간격을 좁혀요. ' + (gf >= ga ? '지키는 게 먼저예요. 템포를 낮추고 역습만 노려요.' : '쫓아가야 하면 측면 크로스와 세트피스로 기회를 만들어요.'), '선수 교체 · 전술 › 포메이션');
       else if (rt > ru) add('ok', '상대가 ' + (rt - ru) + '명 적어요', '폭을 넓게 쓰고 공을 오래 가지면 상대가 먼저 지쳐요.', '팀 지침 › 공 소유 시 › 폭'); } catch (e) { }
+    // ht-chase-v1 (PC 12/8 웨스트햄 1-0 HT: header '후반에 뒤집자!!' and 후반 운영 '따라갈 때', but the 전술 card said 'drop the line and the
+    // pressing line a notch' from shots/xG against): one goal down the late-gear table chases, so a defensive tip says how to chase
+    // without leaving the back open, never 'go deeper' (two down = 🧊 버티기 keeps the deeper tip)
+    var chase = ga - gf === 1, CHASE = '지금은 한 골을 따라가야 해요. 수비 라인은 지금 높이 그대로 두고, 수비형 미드필더 한 명은 뒤에 남겨 두고 풀백은 한쪽만 올려서 역습 한 방에 대비해요.', CHASE_FM = '선수 역할 · 팀 지침 › 공 소유 시 › 풀백 공격 가담';
+    var deep = function (def) { return chase ? CHASE : ((Y.htDeep && Y.htDeep(d)) || def); }, deepFm = function (fm) { return chase ? CHASE_FM : fm; };
     // the style's own promise first
     if (S && poss) {
       if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.' + (poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : ''), '팀 지침 › 공 소유 시 › 템포 · 패스 방식');
       else if (S[2] === 'counter' && poss.a > 58) add('warn', '역습형인데 점유 ' + Math.round(poss.a) + '%', '상대가 내려앉아 뒷공간이 없어요. 라인을 조금 올리거나 측면을 넓혀 보세요.', '팀 지침 › 공 소유 시 › 공격 폭 · 공 미소유 시 › 수비 라인');
-      else if (S[2] === 'block' && ch && ch.b >= 5) add('bad', '낮은 블록인데 상대 기회 ' + ch.b, '박스 앞이 열려요. ' + ((Y.htDeep && Y.htDeep(d)) || '수비 라인과 압박 기준선을 한 칸 내려 보세요.'), '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
+      else if (S[2] === 'block' && ch && ch.b >= 5) add('bad', '낮은 블록인데 상대 기회 ' + ch.b, '박스 앞이 열려요. ' + deep('수비 라인과 압박 기준선을 한 칸 내려 보세요.'), deepFm('팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선'));
     }
     if (xg && sh) {
-      if (xg.a + 0.5 <= xg.b) add('bad', 'xG ' + n1(xg.a, 2) + ' : ' + n1(xg.b, 2) + ' 밀려요', '기회의 질에서 지고 있어요. ' + ((Y.htDeep && Y.htDeep(d)) || '수비 라인을 한 칸 내리고 압박 기준선도 한 칸 낮춰서 박스 앞 공간을 먼저 막아요.'), '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 실행');
+      if (xg.a + 0.5 <= xg.b) add('bad', 'xG ' + n1(xg.a, 2) + ' : ' + n1(xg.b, 2) + ' 밀려요', '기회의 질에서 지고 있어요. ' + deep('수비 라인을 한 칸 내리고 압박 기준선도 한 칸 낮춰서 박스 앞 공간을 먼저 막아요.'), deepFm('팀 지침 › 공 미소유 시 › 수비 라인 · 압박 실행'));
       else if (sh.a >= 6 && xg.a / Math.max(sh.a, 1) < 0.08) add('warn', '슈팅 ' + sh.a + '개, 슈팅당 xG ' + (xg.a / sh.a).toFixed(2), '먼 거리 슈팅이 많아요. 박스 안으로 더 들어가게 침착하게 · 짧은 패스를 권해요.', '팀 지침 › 공 소유 시 › 중거리 슛 · 침착성');
       else if (gf === 0 && xg.a >= 1.0) add('ok', 'xG ' + n1(xg.a, 2) + '인데 무득점', '기회는 만들고 있어요. 전술은 그대로 두고 마무리만 기다려도 돼요.', '-');
     }
     // ht-shots-v1: shots against count, not only xG ('그대로' at 3 : 11 shots)
     // ht-lose-v1 (블랙번 버밍엄전 HT 0-2: '슈팅 3:6 → 수비 라인 내리기' with our xG 0.69 : 0.35, beside the 비서's '60분 전에 공격 카드'): behind
     // on the score with the better chances, the shots-against line does not ask for a deeper block
-    if (sh && ((sh.b >= 2 * sh.a && sh.b - sh.a >= 4) || (on && on.b - on.a >= 3)) && !tips.some(function (x) { return x.c === 'bad'; }) && !(gf < ga && xg && xg.a >= xg.b)) add('bad', '슈팅 ' + sh.a + ' : ' + sh.b + (on ? ' · 유효 ' + on.a + ' : ' + on.b : '') + ' 밀려요', (Y.htXgLead ? Y.htXgLead(xg ? xg.a : null, xg ? xg.b : null) : '') + '슈팅을 너무 많이 줘요. ' + ((Y.htDeep && Y.htDeep(d)) || '수비 라인을 한 칸 내리고 압박 기준선을 낮춰 박스 앞부터 막아요.'), '팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선');
+    if (sh && ((sh.b >= 2 * sh.a && sh.b - sh.a >= 4) || (on && on.b - on.a >= 3)) && !tips.some(function (x) { return x.c === 'bad'; }) && !(gf < ga && xg && xg.a >= xg.b)) add('bad', '슈팅 ' + sh.a + ' : ' + sh.b + (on ? ' · 유효 ' + on.a + ' : ' + on.b : '') + ' 밀려요', (Y.htXgLead ? Y.htXgLead(xg ? xg.a : null, xg ? xg.b : null) : '') + '슈팅을 너무 많이 줘요. ' + deep('수비 라인을 한 칸 내리고 압박 기준선을 낮춰 박스 앞부터 막아요.'), deepFm('팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선'));
     if (on && sh && sh.a >= 5 && on.a <= 1) add('warn', '유효 슈팅 ' + on.a + ' / ' + sh.a, '골문으로 가는 슈팅이 거의 없어요. 먼 거리 슈팅을 줄이고 박스 안 기회를 기다리게 해 보세요.', '팀 지침 › 공 소유 시 › 중거리 슛 (줄이기) · 침착성');
     if (tk && tk.b - tk.a >= 6) add('warn', '태클 성공 ' + tk.a + ' : ' + tk.b, '상대가 더 많이 따내요. 중원 싸움을 한 번 보세요.', '팀 지침 › 공 미소유 시 › 태클 · 압박 실행');
     if (gf > ga && !tips.some(function (x) { return x.c === 'bad'; })) add('ok', gf + '-' + ga + ' 앞서는 중', '지금 흐름 유지. 시간을 쓰려면 후반 중반에 템포를 낮춰도 돼요.', '팀 지침 › 공 소유 시 › 템포 · 시간 보내기');

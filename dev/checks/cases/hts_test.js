@@ -45,8 +45,14 @@ const CT0 = Date.now() / 1000; fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON
     const c = H.build(d0, m, mh); out.tip = c && c.tips && c.tips[0] ? c.tips[0].h + ' | ' + c.tips[0].p : '';
     const h = H.sheet(d0, m, mh, null, null) || ''; const cards = h.split('class="hts-a ').slice(1).map(x => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()); out.sub = (cards[1] || '').slice(0, 160); out.none = /교체는 아직 필요 없어요/.test(h);
     m.hs = mh ? 1 : 0; m.as = mh ? 0 : 1; const c2 = H.build(d0, m, mh); out.tipLead = c2 && c2.tips && c2.tips[0] ? c2.tips[0].h + ' | ' + c2.tips[0].p : '';
+    // ht-chase-v1 (PC 웨스트햄 1-0 HT): one down with shots/xG against → no 'drop the line' tip; two down keeps it
+    men[9].red = false; const us = mh ? 'hStats' : 'aStats', th = mh ? 'aStats' : 'hStats'; m[us] = Object.assign({}, m[us] || {}, { TotalPossession: 45, TotalShots: 3, ShotsOnTarget: 1, ExpectedGoals: 0.2, ChancesCreated: 1 }); m[th] = Object.assign({}, m[th] || {}, { TotalPossession: 55, TotalShots: 11, ShotsOnTarget: 5, ExpectedGoals: 1.1, ChancesCreated: 6 });
+    m.hs = mh ? 0 : 1; m.as = mh ? 1 : 0; const c3 = H.build(d0, m, mh); out.chase = (c3 && c3.tips || []).map(x => x.h + ' | ' + x.p).join(' // ');
+    m.hs = mh ? 0 : 2; m.as = mh ? 2 : 0; const c4 = H.build(d0, m, mh); out.two = (c4 && c4.tips || []).map(x => x.h + ' | ' + x.p).join(' // ');
     return out;
   });
+  ok('H10', /따라가야/.test(X.chase) && !/(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/.test(X.chase) && !/순서가 중요/.test(X.chase), '0-1 · 슈팅/xG 밀림: 라인 내리기 없이 따라가는 법: ' + X.chase.slice(0, 220));
+  ok('H11', /(내리|낮춰|낮아요)/.test(X.two) && /버티기/.test(X.two), '0-2: 버티기 + 수비 정리 그대로: ' + X.two.slice(0, 160));
   ok('H7', X.subs.length === 2 && X.subs.indexOf('Henriksson>Borodji') >= 0 && !X.subs.some(s => /Henriksson>Fevrier/.test(s)), '같은 자리 벤치 선수가 먼저: ' + X.subs.join(', '));
   ok('H8', /10명이지만 한 골이 필요해요/.test(X.tip) && /공격수는 빼지 말고/.test(X.tip) && /10명으로 싸워요/.test(X.tipLead) && /지키는 게 먼저/.test(X.tipLead), '10명: 지고 있으면 "' + X.tip.slice(0, 40) + '…", 이기고 있으면 "' + X.tipLead.slice(0, 30) + '…"');
   ok('H9', !X.none && /60분쯤 공격 카드를 준비해요/.test(X.sub), '퇴장 뒤 지는 중: 교체 카드가 "' + X.sub.slice(0, 70) + '"');
