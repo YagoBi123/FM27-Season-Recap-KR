@@ -16032,13 +16032,22 @@
   }
   // the chance of each result from here: goals left as Poisson, each side's rate from its xG pace blended with a normal 1.3 a game
   function flPlace(d, m, mh, us, ts) {   // our league place for a final score us-ts, the other games as they stand
-    var lm = d.liveMatch || {}; if (!(lm.table || []).length) return null; var T = gmLiveTable(d).map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; return o; });
-    var B = {}; (d.table || []).forEach(function (r) { if (r && r.team) B[r.team] = r; }); var me = T.filter(function (r) { return r.mine; })[0]; if (!me || !B[me.team]) return null;
-    var oppN = mh ? m.away : m.home, op = T.filter(function (r) { return r.team === oppN; })[0];
-    var set = function (r, gf, ga) { var b = B[r.team]; if (!b) return; var w = gf > ga, dr = gf === ga; r.points = (+b.points || 0) + (w ? 3 : dr ? 1 : 0); r.gf = (+b.gf || 0) + gf; r.ga = (+b.ga || 0) + ga; };
+    // place-pc-v1 (PC stage 112: the overlay's 순위 page never showed in a real league match): same fall-backs as the live table desk
+    // (race-pc-v1): an empty live table falls back to d.table, rows without a pos take their place in the list, and our row (and each
+    // row's base row) is found by 'mine', then by crest id, then by a loose name
+    var lm = d.liveMatch || {}, T0 = gmLiveTable(d); if (!T0 || !T0.length) T0 = d.table || []; if (T0.length < 4) return null;
+    var T = T0.filter(Boolean).map(function (r, i) { var o = {}; for (var k in r) o[k] = r[k]; if (o.pos == null || o.pos === '') o.pos = i + 1; return o; });
+    var nk = function (x) { return String(x || '').toLowerCase().replace(/[\s.'’-]+/g, ''); }, BT = (d.table || []).filter(Boolean), B = {}, BL = {}, BN = {};
+    BT.forEach(function (r, i) { var o = {}; for (var k in r) o[k] = r[k]; if (o.pos == null || o.pos === '') o.pos = i + 1; if (r.team) { B[r.team] = o; BN[nk(r.team)] = o; } if (r.logo != null && r.logo !== '') BL[r.logo] = o; });
+    var baseOf = function (r) { return B[r.team] || (r.logo != null && r.logo !== '' ? BL[r.logo] : null) || BN[nk(r.team)] || null; };
+    var myLogo = m && m.mineHome != null ? (m.mineHome ? m.homeLogo : m.awayLogo) : null, opLogo = m && m.mineHome != null ? (m.mineHome ? m.awayLogo : m.homeLogo) : null, myN = nk(d.club);
+    var me = T.filter(function (r) { return r.mine; })[0] || (myLogo != null ? T.filter(function (r) { return r.logo === myLogo; })[0] : null) || (myN ? T.filter(function (r) { return nk(r.team) === myN; })[0] : null);
+    if (!me) return null; var bm = baseOf(me); if (!bm) return null;
+    var oppN = mh ? m.away : m.home, op = T.filter(function (r) { return r !== me && r.team === oppN; })[0] || (opLogo != null ? T.filter(function (r) { return r !== me && r.logo === opLogo; })[0] : null) || T.filter(function (r) { return r !== me && nk(r.team) === nk(oppN); })[0];
+    var set = function (r, gf, ga) { var b = baseOf(r); if (!b) return; var w = gf > ga, dr = gf === ga; r.points = (+b.points || 0) + (w ? 3 : dr ? 1 : 0); r.gf = (+b.gf || 0) + gf; r.ga = (+b.ga || 0) + ga; };
     set(me, us, ts); if (op) set(op, ts, us);
-    T.sort(function (a, b) { return (b.points - a.points) || (((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))) || ((b.gf || 0) - (a.gf || 0)) || ((a.pos || 99) - (b.pos || 99)); });
-    var i = T.indexOf(me), base = B[me.team].pos; return { pos: i + 1, mv: base ? base - (i + 1) : 0, gap: i === 0 ? (T[1] ? me.points - T[1].points : 0) : T[i - 1].points - me.points, lead: i === 0 };
+    T.sort(function (a, b) { return ((+b.points || 0) - (+a.points || 0)) || (((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))) || ((b.gf || 0) - (a.gf || 0)) || ((a.pos || 99) - (b.pos || 99)); });
+    var i = T.indexOf(me), base = bm.pos; return { pos: i + 1, mv: base ? base - (i + 1) : 0, gap: i === 0 ? (T[1] ? me.points - T[1].points : 0) : T[i - 1].points - me.points, lead: i === 0 };
   }
   // idle-QA 12-04 (EFL컵 경기에 리그 '이대로 끝나면'): only a league match moves the league table. A cup tie (or any match whose
   // competition is not our division) shows no league stakes.
