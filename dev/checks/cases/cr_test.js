@@ -15,6 +15,8 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const pg = await b.newPage();
+  // cid-gen-v1: what 야고비 tells the mod (which restart generation to file under); the mock answers ok
+  const GEN = []; await pg.route('**/api/career-link', rt => { try { const j = JSON.parse(rt.request().postData() || '{}'); if (j.action === 'gen') GEN.push(j.gen); } catch (e) { } rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await pg.goto('http://127.0.0.1:' + PORT + '/api/version');
   await pg.evaluate(a => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1');
     // the old career's own match archive (as 야고비 kept it while it was played)
@@ -40,11 +42,13 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   // the OLD save is opened again → its results agree with the old archive → old records back
   ctl({ gdate: '2026-09-02', bump: 4, patch: { recent: rec(OLD), lastMatch: null, liveMatch: { scores: [] } } });
   ok('setupD', await ready('2026-09-02'), 'old save again');
+  ok('gen-B', GEN.includes('#r2026-07-13'), 'mod told the new generation: ' + JSON.stringify(GEN));
   ok('D', (await cid()) === CAREER, 'old save reopened → old records: ' + await cid());
   // and the new one again
   ctl({ gdate: '2026-08-10', bump: 5, patch: { recent: rec([['2026-08-08', '노츠 카운티', true, 0, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
   ok('setupE', await ready('2026-08-10'), 'new save again');
   ok('E', (await cid()) === CAREER + '#r2026-07-13', 'new save reopened → new records: ' + await cid());
+  await sleep(1500); ok('gen-D', GEN.lastIndexOf('') > GEN.indexOf('#r2026-07-13'), 'old save → mod back to the first generation: ' + JSON.stringify(GEN));
   ok('reg', await E(() => { const R = JSON.parse(localStorage.getItem('yagobi.crestart') || '{}'); const k = Object.keys(R)[0]; return R[k] && R[k].gens.length === 2; }), 'two generations, nothing deleted');
   // the OLD save loaded back to its first days (no result yet): '예전 커리어 이어서' joins it back, and it stays joined the next day
   await E(() => { localStorage.removeItem('yagobi.crestart'); });
