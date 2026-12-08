@@ -17835,6 +17835,7 @@
     // ── how we attack ──
     var lng = g('LongShots', 1), blk = g('ShotsBlockedDefending', 0), fired = false;
     if (sh >= 6 && lng != null && lng / sh >= 0.5) { fired = true; add('long', 55, 'bad', '중거리만 때림', '슈팅 ' + sh + '개 중 ' + lng + '개가 중거리예요. "박스 안까지 공 운반"을 켜고 슈팅을 아끼게 해 주세요.', '중거리 ' + lng + '/' + sh + '. 박스 안으로.', ['중거리 ' + lng + '/' + sh]); }
+    var sotB = g('ShotsOnTarget', 1); if (blk != null && (blk > sh || (sotB != null && blk > sh - sotB))) blk = null;   // blk-sane-v1 (PC 12-09 스토크 '6개 중 9개' · 볼턴 '6개 중 4개' with 6 of 7 on target): FM's block count is not ours to quote then
     if (sh >= 6 && blk != null && blk >= 4 && blk / sh >= 0.35) { fired = true; add('blocked', 58, 'bad', '상대 수비에 막힘', '슈팅 ' + sh + '개 중 ' + blk + '개가 수비수 몸에 막혔어요. 상대 수비가 잘 버티고 있어요. 폭을 넓혀 수비를 벌리고, 슈팅 전에 한 번 더 내주게 하죠.', '슈팅 ' + blk + '개 블록. 넓게 벌리기.', ['블록당함 ' + blk + '/' + sh]); }
     if (!fired && sh >= 8 && sot != null && sot / sh <= 0.25) add('aim', 50, 'bad', '유효 슈팅 부족', '슈팅 ' + sh + '개 중 유효 슈팅이 ' + sot + '개뿐이에요. 무리한 슈팅이 많아요. 슈팅을 아끼고 더 좋은 자리를 만들게 해 주세요.', '유효 ' + sot + '/' + sh + '. 슈팅 아끼기.', ['유효 ' + sot + '/' + sh]);
     var ca = g('CrossAttempts', 1), cc = g('CrossesCompleted', 1);
