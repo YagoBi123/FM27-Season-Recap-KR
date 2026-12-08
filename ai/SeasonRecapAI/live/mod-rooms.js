@@ -231,7 +231,7 @@
       if (c.n || c.w) { if (!n) { n = document.createElement('i'); n.className = 'v6n'; b.insertBefore(n, b.querySelector('small')); } n.textContent = c.w || (c.n > 99 ? '99+' : c.n); n.classList.toggle('w', !!c.w); n.title = c.t; }
       else if (n) n.remove();
     });
-    news(live); slim(); fmt();
+    news(live); slim(); fmt(); nfold();
     var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
     if (!r) { bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }
@@ -275,6 +275,29 @@
       if (w) o.w += x; else o.n += x; o.t += (o.t ? ' · ' : '') + t[1] + ' ' + x;
     });
     return o;
+  }
+  // nfold-v1 (jacob 12-08 14:43 KST '이런 것들 … 그 빈자리에 알람들같은걸'): the notice bars stacked above 홈's first card
+  //   (지난 경기 뒤 바뀐 것 · 클럽하우스 소식 · 지난번 여기까지 · 경기 전 점검 · 숫자 고정 …) fold into ONE line '알림 N ▾' above the room;
+  //   (a right-hand column was weighed: with fit-v1 zoom a spare side strip only exists past ~2600px, so it is not built). Nothing is moved: each module keeps
+  //   its own element where it puts it; only a class is set, so no module fights over the first slot.
+  var NF = { mo: null, t: 0 };
+  function nfold() {
+    var v = $('view-now'), bar = $('v6alerts');
+    var list = [];
+    if (v && S.view === 'now') {
+      var stop = v.querySelector(':scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief');
+      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && !e.hidden && (e.textContent || '').trim()) list.push(e);
+      [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
+      if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
+    }
+    if (list.length < 2) { list.forEach(function (x) { x.classList.remove('nf'); }); if (bar) bar.remove(); document.body.classList.remove('nf-has'); return; }
+    list.forEach(function (x) { if (!x.classList.contains('nf')) x.classList.add('nf'); });
+    var lab = list.map(function (x) { var h = x.querySelector('b, h4, h3, .yq-sec, strong'); return String((h || x).textContent || '').replace(/^[^\wㄱ-힣]+/, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).map(function (t) { return t.length > 20 ? t.slice(0, 19) + '…' : t; }).slice(0, 3).join(' · ');
+    var html = '<span class="nf-n">알림 <b>' + list.length + '</b></span><span class="nf-l">' + esc(lab) + '</span><span class="nf-c">' + (document.body.classList.contains('nf-open') ? '접기 ▴' : '펼치기 ▾') + '</span>';
+    if (!bar) { bar = document.createElement('button'); bar.type = 'button'; bar.id = 'v6alerts'; bar.onclick = function () { document.body.classList.toggle('nf-open'); nfold(); }; }
+    if (bar.parentNode !== v.parentNode || bar.nextSibling !== v) v.parentNode.insertBefore(bar, v);
+    if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
+    document.body.classList.add('nf-has');
   }
   // 클럽하우스 소식: one quiet line on 홈 > 오늘, only when something is waiting (never a toast, never during our match)
   function news(live) {
