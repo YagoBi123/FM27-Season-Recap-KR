@@ -149,6 +149,7 @@ def run_profile(args):
         init = "try{localStorage.setItem('yagobi.theme','%s');%s}catch(e){}" % (opts['theme'], ("localStorage.setItem('yagobi.zoom','%s');" % opts['zoom']) if opts['zoom'] else '')
         if os.environ.get('V6'): init = init.replace('}catch', "localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.v6.tour','1');" + ("localStorage.setItem('yagobi.layout','lite');" if os.environ.get('LITE') else '') + "}catch")
         if not opts['csszoom']: init += "window.__yagobiZoom=true;"   # 새 Yagobi.exe 처럼: 페이지는 CSS zoom 을 쓰지 않는다
+        if os.environ.get('YG_INIT'): init += os.environ['YG_INIT']   # ui-skin-v1: 예) YG_INIT="localStorage.setItem('yagobi.uiskin','test-a');" — 스킨을 켠 채 같은 점검
         ctx.add_init_script(init)
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append('script error: ' + str(e)[:140]))

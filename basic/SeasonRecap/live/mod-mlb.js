@@ -17,7 +17,7 @@
     + '.mlb-pr{display:grid;grid-template-columns:minmax(74px,96px) minmax(0,1fr) 28px 44px;gap:8px;align-items:center;height:21px;font-size:12.5px}.mlb-pr span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mlb-pr b{text-align:right;font-weight:800}.mlb-pr b.hi{color:var(--acc)}.mlb-pr em{font-style:normal;text-align:right;color:var(--faint);font-size:11.5px}'
     + '.mlb-tr{height:7px;background:var(--soft);position:relative;border-radius:2px;overflow:hidden}.mlb-tr i{position:absolute;left:0;top:0;bottom:0;background:var(--acc)}'
     + '.mlb-tb{width:100%;border-collapse:collapse;font-size:12.5px}.mlb-tb th{font-size:11px;color:var(--faint);font-weight:700;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.mlb-tb td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.mlb-tb th:first-child,.mlb-tb td:first-child{text-align:left;padding-left:0}.mlb-tb tr.me td{font-weight:800}.mlb-tb .c{padding:1px 5px;border-radius:3px}.mlb-tb .dim{color:var(--faint)}'
-    + '.mlb .up{color:#3fbf7f}.mlb .dn{color:#e5604f}html[data-theme="light"] .mlb .up{color:#14603a}html[data-theme="light"] .mlb .dn{color:#a3241a}'
+    + '.mlb .up{color:var(--uic5_14_1, #3fbf7f)}.mlb .dn{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .mlb .up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .mlb .dn{color:var(--uic1_9_2, #a3241a)}'
     + '.mlb-sw{font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--line)}.mlb-sw i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}'
     + '.mlb-two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}.mlb-wrap{container-type:inline-size}@container (max-width:640px){.mlb-two{grid-template-columns:minmax(0,1fr)}}'
     + '.mlb-hb{height:8px;background:var(--soft);position:relative;border-radius:2px}.mlb-hb i{position:absolute;top:0;bottom:0;border-radius:2px}'
@@ -121,7 +121,7 @@
     try { if (Y.mcOurSubs) Y.mcOurSubs(m, mineHome).forEach(function (q) { marks.push({ t: q.t, sub: 1, tip: esc(q.t + "' 교체 · " + q.who + (q.out ? ' ↔ ' + q.out : '')) }); }); } catch (e) { }   // fl-sub-v1
     var pc = function (v) { var r = Math.round(v * 100); return r <= 0 && v > 0 ? '<1%' : r >= 100 && v < 1 ? '>99%' : r + '%'; };   // PC 12-04: no hard 0% while the ball is still live
     var h = '<div class="mlb mlb-wp">' + wpSvg(S, m.live, last ? last.t : 0, marks)
-      + '<div class="key"><span><i style="background:rgba(var(--acc-rgb),.7)"></i>우리 승 <b>' + pc(now[0]) + '</b></span><span><i style="background:rgba(140,150,165,.4)"></i>무 <b>' + pc(now[1]) + '</b></span><span><i style="background:rgba(' + THEM + ',.6)"></i>상대 승 <b>' + pc(now[2]) + '</b></span><span style="margin-left:auto">킥오프 ' + pc(pre[0]) + ' · 최저 ' + pc(lo) + ' · 최고 ' + pc(hi) + '</span></div>'
+      + '<div class="key"><span><i style="background:rgba(var(--acc-rgb),.7)"></i>우리 승 <b>' + pc(now[0]) + '</b></span><span><i style="background:rgba(var(--uin27r, 140, 150, 165), .4)"></i>무 <b>' + pc(now[1]) + '</b></span><span><i style="background:rgba(' + THEM + ',.6)"></i>상대 승 <b>' + pc(now[2]) + '</b></span><span style="margin-left:auto">킥오프 ' + pc(pre[0]) + ' · 최저 ' + pc(lo) + ' · 최고 ' + pc(hi) + '</span></div>'
       + '<p class="mlb-note">점수 · 시간 · 퇴장 · 지금까지 xG와 경기 전 전력으로 야고비가 계산한 값이에요 (FM 내부 값 아님).</p></div>';
     WPC.k = key; WPC.h = h; return h;
   }

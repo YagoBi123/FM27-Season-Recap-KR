@@ -268,7 +268,7 @@
       + '.yb-own{font-size:11px;color:var(--warn);padding:0 6px;font-weight:700}'
       + '.yb-more{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}.yb-more b{color:var(--acc)}'
       + '.yb-fold{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer}.yb-fold:hover{color:var(--ink,#fff)}'
-      + '.yb-folded{padding-bottom:8px}.yb-fl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.yb-fl button{border:1px solid var(--line);background:var(--soft);color:var(--ink,#e6ebf2);font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}.yb-fl button:hover{border-color:var(--accent,#f2c14e)}'
+      + '.yb-folded{padding-bottom:8px}.yb-fl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.yb-fl button{border:1px solid var(--line);background:var(--soft);color:var(--ink,var(--uin38, #e6ebf2));font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}.yb-fl button:hover{border-color:var(--accent,var(--uic3_17_1, #f2c14e))}'
       + '.yb-x{flex:none;border:0;background:none;color:var(--faint);font-size:14px;padding:2px 6px;border-radius:6px}.yb-x:hover{color:var(--ink);background:var(--soft)}'
       + '.yb-cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
       + '.yb-welcome .yb-c small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}@container (max-width:700px){.yb-welcome .yb-cs{grid-template-columns:1fr}}'
@@ -278,13 +278,13 @@
       + '.yb-face{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:var(--panel)}'
       + '.yb-c>span{display:flex;flex-direction:column;min-width:0}.yb-c b{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yb-c small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.yb-c em,.yb-list em{font-style:normal;font-size:12px;font-weight:800;padding:1px 6px;border-radius:5px;margin-left:4px;vertical-align:2px}'
-      + '.yb-c em.bad,.yb-list em.bad{background:rgba(229,96,79,.16);color:var(--bad)}.yb-c em.ok,.yb-list em.ok{background:rgba(63,191,127,.15);color:var(--ok)}.yb-c em.gold,.yb-list em.gold{background:rgba(242,193,78,.16);color:#f2c14e}'
+      + '.yb-c em.bad,.yb-list em.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .16);color:var(--bad)}.yb-c em.ok,.yb-list em.ok{background:rgba(var(--uic5_14_1r, 63, 191, 127), .15);color:var(--ok)}.yb-c em.gold,.yb-list em.gold{background:rgba(var(--uic3_17_1r, 242, 193, 78), .16);color:var(--uic3_17_1, #f2c14e)}'
       + '.yb-c b.up,.yb-list b.up{color:var(--ok)}.yb-c b.dn,.yb-list b.dn{color:var(--bad)}'
       + '.yb-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}'
       + '.yb-list button{display:flex;align-items:baseline;gap:8px;border:0;background:none;color:var(--ink);text-align:left;padding:4px 6px;border-radius:6px;min-width:0}.yb-list button:hover{background:var(--soft)}'
       + '.yb-list i{font-style:normal}.yb-list b{font-weight:700;white-space:nowrap}.yb-list small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '#subs .sub .yb-dot{width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:auto;margin-right:6px;flex:none;font-style:normal}'
-      + '#subs .sub .yb-dot.n{width:auto;height:auto;min-width:17px;padding:1px 5px;border-radius:9px;background:#e5534b;color:#fff;font-size:10px;font-weight:800;line-height:1.4;text-align:center}'
+      + '#subs .sub .yb-dot.n{width:auto;height:auto;min-width:17px;padding:1px 5px;border-radius:9px;background:var(--uic1_13_2, #e5534b);color:#fff;font-size:10px;font-weight:800;line-height:1.4;text-align:center}'
       + '@media (max-width:1180px){.yb-hd>small{display:none}.yb-cs{grid-template-columns:1fr}}';
     document.head.appendChild(c);
   }

@@ -38,7 +38,7 @@
     'body.v6 .fmt .tg{font-size:10.5px;font-weight:700;margin-left:6px}',
     'body.v6 .fmt td.rs b{display:inline-block;min-width:44px;text-align:center;font-weight:800;padding:1px 0;border-radius:3px;color:#fff}',
     'body.v6 .fmt .rt{display:inline-block;min-width:32px;text-align:center;font-weight:750;padding:1px 0;border-radius:3px;background:var(--soft)}',
-    'body.v6 .fmt .rt.g{color:var(--ok)}body.v6 .fmt .rt.h{background:var(--ok);color:#06140c}',
+    'body.v6 .fmt .rt.g{color:var(--ok)}body.v6 .fmt .rt.h{background:var(--ok);color:var(--uin7, #06140c)}',
     'body.v6 .fmt-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted);padding:7px 2px 0}',
     'body.v6 .fmt-n span{display:inline-flex;align-items:center;gap:5px}body.v6 .fmt-n i{display:inline-block;width:3px;height:11px;border-radius:2px}',
     'body.v6 .fmt-n b{color:var(--ink)}body.v6 .fmt-n .r{margin-left:auto}',

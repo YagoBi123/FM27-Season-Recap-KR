@@ -184,7 +184,7 @@
   function css() {
     if (document.getElementById('yf-css')) return;
     var s = document.createElement('style'); s.id = 'yf-css';
-    s.textContent = '.yf-ov{position:fixed;inset:0;z-index:9500;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(3,6,12,.55);backdrop-filter:blur(2px);animation:yfIn .12s ease-out}'
+    s.textContent = '.yf-ov{position:fixed;inset:0;z-index:9500;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(var(--uin5r, 3, 6, 12), .55);backdrop-filter:blur(2px);animation:yfIn .12s ease-out}'
       + '@keyframes yfIn{from{opacity:0}to{opacity:1}}'
       + '.yf-box{width:min(640px,calc(100vw - 32px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}'
       + '.yf-q{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:16px}'
@@ -202,7 +202,7 @@
       + '.yf-t small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.yf-t mark{background:rgba(var(--acc-rgb),.28);color:inherit;border-radius:3px;padding:0 1px}'
       + '.yf-go{font-style:normal;font-size:12px;color:var(--muted);flex:none}'
-      + '.yf-pr{font-style:normal;font-size:12px;font-weight:800;color:#f2c14e;display:flex;align-items:center;gap:4px;flex:none}'
+      + '.yf-pr{font-style:normal;font-size:12px;font-weight:800;color:var(--uic3_17_1, #f2c14e);display:flex;align-items:center;gap:4px;flex:none}'
       + '.yf-empty{padding:26px 12px;text-align:center;color:var(--muted)}.yf-empty small{display:block;margin-top:4px;color:var(--faint)}'
       + '.yf-foot{display:flex;gap:14px;margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint)}.yf-foot span{display:flex;gap:4px;align-items:center}.yf-n{margin-left:auto}'
       + '.yf-btn{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:12.5px;font-weight:700}'

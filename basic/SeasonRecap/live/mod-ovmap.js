@@ -128,17 +128,17 @@
   });
   if (!document.getElementById('om-css')) {
     var st = document.createElement('style'); st.id = 'om-css';
-    st.textContent = '.om-mods{font-size:12.5px;margin:2px 0 8px;color:var(--ink2,#b8c6da)}.om-mods small{opacity:.75;margin-left:4px}.om{container-type:inline-size;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}'
+    st.textContent = '.om-mods{font-size:12.5px;margin:2px 0 8px;color:var(--ink2,var(--uin33, #b8c6da))}.om-mods small{opacity:.75;margin-left:4px}.om{container-type:inline-size;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}'
       + '.om-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.om-h b{font-size:13.5px}.om-h small{color:var(--muted);font-size:11.5px}.om-h span{margin-left:auto;display:flex;gap:6px}'
       + '.om-g{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:14px;align-items:start}@container (max-width:640px){.om-g{grid-template-columns:1fr}}'
-      + '.om-map{position:relative;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(180deg,#2c5a34,#23492a);overflow:hidden;border:1px solid var(--line)}'
+      + '.om-map{position:relative;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(180deg,var(--uic5_8_1, #2c5a34),var(--uic5_7_0, #23492a));overflow:hidden;border:1px solid var(--line)}'
       + '.om-b{position:absolute;border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}.om-b span{font-size:10px;line-height:1.15;padding:1px 3px;font-weight:700}'
-      + '.om-z{background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 6px,rgba(0,0,0,.3) 6px 12px);color:#e6e6e6;border:1px dashed rgba(255,255,255,.35)}'
-      + '.om-w{cursor:pointer;color:#fff;border:2px solid #fff;background:rgba(79,143,247,.75)}.om-cap{background:rgba(229,83,61,.75)}.om-goal{background:rgba(242,193,78,.55);color:#222;border-style:dashed}.om-gs{background:rgba(34,197,94,.7)}'
-      + '.om-w.bad{border-color:#ff4d4d;box-shadow:0 0 0 2px rgba(255,77,77,.5)}.om-w.soft{border-color:#f2c14e}.om-z.soft{background:rgba(0,0,0,.28);border-style:dotted}.om-w.on{outline:2px solid var(--acc);outline-offset:1px;z-index:2}'
-      + '.om-rows{display:grid;gap:6px}.om-r{display:grid;gap:4px;padding:6px 9px;border-radius:7px;background:rgba(127,127,127,.08)}.om-r.on{background:rgba(127,127,127,.16)}.om-r>b{font-size:12.5px;cursor:pointer}'
+      + '.om-z{background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 6px,rgba(0,0,0,.3) 6px 12px);color:var(--uin37, #e6e6e6);border:1px dashed rgba(255,255,255,.35)}'
+      + '.om-w{cursor:pointer;color:#fff;border:2px solid #fff;background:rgba(var(--uic9_13_2r, 79, 143, 247), .75)}.om-cap{background:rgba(var(--uic1_13_2r, 229, 83, 61), .75)}.om-goal{background:rgba(var(--uic3_17_1r, 242, 193, 78), .55);color:var(--uin10, #222);border-style:dashed}.om-gs{background:rgba(var(--uic5_14_2r, 34, 197, 94), .7)}'
+      + '.om-w.bad{border-color:var(--uic1_13_2, #ff4d4d);box-shadow:0 0 0 2px rgba(var(--uic1_13_2r, 255, 77, 77), .5)}.om-w.soft{border-color:var(--uic3_17_1, #f2c14e)}.om-z.soft{background:rgba(0,0,0,.28);border-style:dotted}.om-w.on{outline:2px solid var(--acc);outline-offset:1px;z-index:2}'
+      + '.om-rows{display:grid;gap:6px}.om-r{display:grid;gap:4px;padding:6px 9px;border-radius:7px;background:rgba(var(--uin24r, 127, 127, 127), .08)}.om-r.on{background:rgba(var(--uin24r, 127, 127, 127), .16)}.om-r>b{font-size:12.5px;cursor:pointer}'
       + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:11.5px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
-      + '.om-r em{font-style:normal;font-size:11.5px}.om-r em.ok{color:var(--ok,#3bb273)}.om-r em.soft{color:#e0a422}.om-r em.bad{color:#ff6b5b;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:11.5px}'
+      + '.om-r em{font-style:normal;font-size:11.5px}.om-r em.ok{color:var(--ok,var(--uic5_14_1, #3bb273))}.om-r em.soft{color:var(--uic3_15_1, #e0a422)}.om-r em.bad{color:var(--uic1_14_2, #ff6b5b);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:11.5px}'
       + '.om-note,.om-none{margin:2px 0 0;font-size:11.5px;color:var(--muted)}';
     document.head.appendChild(st);
   }

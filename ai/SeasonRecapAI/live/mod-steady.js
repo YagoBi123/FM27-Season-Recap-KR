@@ -46,7 +46,7 @@
   }
   function tip(x, y) {
     var el = document.getElementById('sty-tip');
-    if (!el) { el = document.createElement('div'); el.id = 'sty-tip'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;padding:6px 10px;border-radius:8px;background:#111827;color:#f3f4f6;font-size:12.5px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .25s'; document.body.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'sty-tip'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--uin8, #111827);color:var(--uin39, #f3f4f6);font-size:12.5px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .25s'; document.body.appendChild(el); }
     el.textContent = '화면이 움직여서 이 클릭은 막았어요 · 다시 눌러 주세요';
     el.style.left = Math.max(8, Math.min(window.innerWidth - 330, x - 150)) + 'px'; el.style.top = Math.max(8, y - 44) + 'px'; el.style.opacity = '1';
     clearTimeout(el._t); el._t = setTimeout(function () { el.style.opacity = '0'; }, 1600);
