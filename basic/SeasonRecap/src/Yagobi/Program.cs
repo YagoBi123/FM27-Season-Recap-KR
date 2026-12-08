@@ -86,7 +86,7 @@ namespace Yagobi
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · 창 " + MainForm.WinNote + " · " + UiStack(ui)); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + UiStack(ui)); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                             // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
                             if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
@@ -1179,7 +1179,7 @@ namespace Yagobi
             Controls.Add(_web);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
-            Activated += (s, e) => { try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
+            Activated += (s, e) => { UiOp.Note("main activate"); try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
             try
@@ -1580,7 +1580,7 @@ namespace Yagobi
             _noteWanted = on;
             try
             {
-                if (!on) { if (_note != null && !_note.Moving) { var old = _note; _note = null; old.Close(); old.Dispose(); YLog.Write("선수 노트 창 끔"); } return; }
+                if (!on) { if (_note != null && !_note.Moving) { UiOp.Note("note close"); var old = _note; _note = null; old.Close(); old.Dispose(); YLog.Write("선수 노트 창 끔"); } return; }
                 if (_note != null && _note.IsDisposed) _note = null;
                 if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } return; }
                 if (_environment == null || _noteStarting) return;
@@ -2257,6 +2257,30 @@ window.yUninstall=function(r){document.getElementById('dn').innerHTML=r=='ok'?'�
 
     /// <summary>v5.19.2: the message the window's thread is dispatching now. A stall's stack ends in DispatchMessageW
     /// (a native window procedure, e.g. WebView2's), so the window class and message say which one waits.</summary>
+    // stall-op-v1 (12-08: the window stood still 3–16 s some 50 times in one afternoon, always inside the screen engine's own work on
+    // the window thread, FM untouched): the last few things this program asked of its windows (overlay show/hide/size/shape, a
+    // window made or closed, the main window activated) are kept in memory and written only into the [멈춤] line, so the next
+    // stall names what was asked just before it. Nothing is logged otherwise.
+    internal static class UiOp
+    {
+        private static readonly string[] _what = new string[6]; private static readonly long[] _at = new long[6]; private static int _n;
+        public static void Note(string what) { try { int i = (System.Threading.Interlocked.Increment(ref _n) & 0x7fffffff) % 6; _what[i] = what; System.Threading.Interlocked.Exchange(ref _at[i], DateTime.UtcNow.Ticks); } catch (Exception) { } }
+        public static string Describe()
+        {
+            try
+            {
+                var now = DateTime.UtcNow; var list = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<double, string>>();
+                for (int i = 0; i < 6; i++) { long t = System.Threading.Interlocked.Read(ref _at[i]); string w = _what[i]; if (t == 0 || w == null) continue; list.Add(new System.Collections.Generic.KeyValuePair<double, string>((now - new DateTime(t, DateTimeKind.Utc)).TotalSeconds, w)); }
+                if (list.Count == 0) return "창 작업 없음";
+                list.Sort((x, y) => x.Key.CompareTo(y.Key));
+                var sb = new System.Text.StringBuilder("창 작업");
+                foreach (var p in list) sb.Append(" [" + p.Value + " " + p.Key.ToString("0.0", CultureInfo.InvariantCulture) + "초 전]");
+                return sb.ToString();
+            }
+            catch (Exception) { return "창 작업 ?"; }
+        }
+    }
+
     internal sealed class LastMessage : IMessageFilter
     {
         private static IntPtr _hwnd; private static int _msg; private static long _at;

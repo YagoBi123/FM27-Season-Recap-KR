@@ -91,7 +91,7 @@ namespace Yagobi
             // the window's own background stays keyed so whatever the web view leaves clear shows the game.
             bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
             if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
-            _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; // v5.19.2: the goal pop-up over the 3D match
+            _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; UiOp.Note("overlay window new " + (url != null && url.Length > 12 ? url.Substring(url.Length - 12) : url)); // v5.19.2: the goal pop-up over the 3D match
             _noteWin = url != null && url.IndexOf("note=1", StringComparison.Ordinal) >= 0; // pnote-v1: the player note (see-through, mouse on hover)
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
@@ -225,6 +225,7 @@ namespace Yagobi
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
         private bool _capWin, _goalWin;
         // pnote-v1: the note window is see-through as a whole (jacob: 반투명) and takes the mouse only under the pointer
+        private string Kind { get { return _goalWin ? "goal" : _noteWin ? "note" : _capWin ? "cap" : "chat"; } }   // stall-op-v1
         private bool _noteWin, _noteHover; private double _noteOp = 0.86;   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
         /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
         public event Action MoveAllWanted;
@@ -336,13 +337,13 @@ namespace Yagobi
             {
                 // v5.18.5b: the 비서 caption's own outline (photo circle, name, bubbles), so only those show over the game.
                 string sh = message.Substring(9); if (sh.Length > 4000) sh = sh.Substring(0, 4000);
-                if (sh != _shape) { _shape = sh.Length == 0 ? null : sh; Round(); }
+                if (sh != _shape) { _shape = sh.Length == 0 ? null : sh; UiOp.Note(Kind + " shape"); Round(); }
                 return;
             }
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             if (message == "ov:moveall") { if (_noteWin) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
-            if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
+            if (message == "ov:hide") { if (_moving) return; if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             var parts = message.Substring(8).Split('x');
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
@@ -350,6 +351,7 @@ namespace Yagobi
             float scale = DeviceDpi / 96f;
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : 400, h)) * scale));
             bool first = !_shown;
+            if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true;
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
             else Place();
