@@ -168,21 +168,24 @@
       try { alignCols(cols, stacks); } catch (e) { }
     });
   }
+  // sw-fast-v1 (jacob 12-08 "매치센터에서 선수단 넘어갈때 너무 오래걸려"): the page is measured once and the stretching is worked
+  //   out on those numbers (a card grown by px pushes the cards under it in its column down by px), then written in one go.
+  //   Before, every stretch was followed by a fresh measure, so the browser laid the whole room out again up to 8 times.
   function alignCols(cols, stacks) {
     var groups = colGroups(cols, stacks); if (groups.length < 2) return;
-    var cardsOf = function (g) { var L = []; g.stacks.forEach(function (st) { [].forEach.call(st.children, function (c) { if (c.offsetHeight > 0) L.push(c); }); }); return L; };
-    var grow = function (c, px) { if (!c || px <= 1 || /\bnb-info\b/.test(c.className)) return; var h = c.getBoundingClientRect().height; c.style.minHeight = Math.round(h + px) + 'px'; c.setAttribute('data-alh', '1'); };
+    var G = groups.map(function (g) { var L = []; g.stacks.forEach(function (st) { [].forEach.call(st.children, function (c) { if (c.offsetHeight > 0) { var r = c.getBoundingClientRect(); L.push({ c: c, st: st, top: r.top, h: r.height, add: 0 }); } }); }); return L; });
+    var grow = function (gi, k, px) { var x = G[gi][k]; if (!x || px <= 1 || /\bnb-info\b/.test(x.c.className)) return false; x.add += px; for (var j = k + 1; j < G[gi].length; j++) G[gi][j].top += px; return true; };
     // start lines: a card that starts a little lower than one beside it pulls that column's card above it down
     for (var pass = 0; pass < 4; pass++) {
-      var all = []; groups.forEach(function (g, gi) { cardsOf(g).forEach(function (c, i, arr) { all.push({ c: c, g: gi, prev: i ? arr[i - 1] : null, top: c.getBoundingClientRect().top }); }); });
       var moved = false;
-      all.forEach(function (x) { all.forEach(function (y) { if (moved || x.g === y.g || !y.prev) return; var dt = x.top - y.top; if (dt > 2 && dt < 90 && y.prev.parentNode === y.c.parentNode) { grow(y.prev, dt); moved = true; } }); });
+      G.forEach(function (gx, xg) { gx.forEach(function (x) { G.forEach(function (gy, yg) { gy.forEach(function (y, k) { if (moved || xg === yg || !k) return; var prev = gy[k - 1], dt = x.top - y.top; if (dt > 2 && dt < 90 && prev.st === y.st) { grow(yg, k - 1, dt); moved = true; } }); }); }); });
       if (!moved) break;
     }
     // bottoms: every column ends on the same line (only when the gap is small enough to look intended)
-    var bottoms = groups.map(function (g) { var L = cardsOf(g); return L.length ? L[L.length - 1] : null; }), maxB = 0;
-    bottoms.forEach(function (c) { if (c) maxB = Math.max(maxB, c.getBoundingClientRect().bottom); });
-    bottoms.forEach(function (c) { if (!c) return; var gap = maxB - c.getBoundingClientRect().bottom; if (gap > 1 && gap < 360 && gap <= Math.max(60, c.getBoundingClientRect().height * 0.35)) grow(c, gap); });
+    var maxB = 0, bot = function (x) { return x.top + x.h + x.add; };
+    G.forEach(function (L) { if (L.length) maxB = Math.max(maxB, bot(L[L.length - 1])); });
+    G.forEach(function (L, gi) { if (!L.length) return; var x = L[L.length - 1], gap = maxB - bot(x); if (gap > 1 && gap < 360 && gap <= Math.max(60, (x.h + x.add) * 0.35)) grow(gi, L.length - 1, gap); });
+    G.forEach(function (L) { L.forEach(function (x) { if (x.add > 1) { x.c.style.minHeight = Math.round(x.h + x.add) + 'px'; x.c.setAttribute('data-alh', '1'); } }); });
   }
   var balanceTimer = null;
   function balanceSoon(ms) { clearTimeout(balanceTimer); balanceTimer = setTimeout(function () { try { var v = document.querySelector('.view.on'); if (v) balanceCols(v); } catch (e) { } }, ms || 60); }
@@ -848,8 +851,16 @@
   function viewRenderers() { return [['now', renderNow, '현황을'], ['game', renderGame, '경기 화면을'], ['predict', renderPredict, '예측을'], ['squad', renderSquad, '스쿼드를'], ['stats', renderStatsRoom, '선수 기록을'],
       ['records', renderRecords, '기록을'], ['market', renderMarket, '이적 정보를'], ['ach', renderAch, '업적을'], ['yach', renderYach, 'Y코인 업적을'], ['story', renderStory, '스토리를'], ['diary', renderDiary, '다이어리를'], ['trophy', renderTrophy, '트로피룸을'], ['youth', renderYouth, '유소년 정보를'], ['cards', renderCards, '카드를'], ['deck', renderDeck, '시즌 덱을'], ['lab', renderLab, 'Data Lab을'], ['fans', renderFans, '팬 투표를'], ['club', renderClub, '기자회견을'], ['desk', renderDesk, '영입 데스크를'], ['tactic', renderTactic, '전술 연구실을'], ['scout', renderScout, '스카우팅을'], ['matches', renderMatches, '지난 경기 기록을'], ['training', renderTraining, '훈련 정보를'], ['recap', renderRecap, '시즌 리캡을'], ['rival', renderRival, '라이벌을'], ['review', renderReview, '시즌 결산을']]; }
   // Draws one screen that new data arrived for while it was hidden.
+  var SW_LIVE = { game: 1, now: 1, predict: 1, review: 1 };
+  function swSlow(view, now) {
+    var at = state.swAt || (state.swAt = {}), d = state.data, wait = 5000 - (Date.now() - (at[view] || 0));
+    if (now || SW_LIVE[view] || !d || !gameLive(d) || wait <= 0) { at[view] = Date.now(); return false; }
+    if (!state.swTimer) state.swTimer = setTimeout(function () { state.swTimer = null; try { renderDirty(state.view); } catch (e) { } }, wait + 30);
+    return true;
+  }
   function renderDirty(view) {
     if (!state.data || !state.dirty || !state.dirty[view]) return;
+    if (state.swAt) state.swAt[view] = Date.now();
     var t = viewRenderers().filter(function (x) { return x[0] === view; })[0]; if (!t) return;
     state.dirty[view] = false;
     try { t[1](state.data); balanceCols($('view-' + view)); }
@@ -1050,6 +1061,9 @@
       // v5.17.8: the first data draws only the screen on show too (setMode → showView draws it); the other screens
       // wait until opened. Drawing all 25 at start put ~25,000 hidden elements on the page.
       if (t[0] !== state.view && !(t[0] === 'review' && state.mode === 'report')) { state.dirty[t[0]] = true; return; }
+      // sw-fast-v1: during a match the data comes every second; a room that shows no live numbers (선수단, 기록실…) is drawn
+      //   again at most every 5 s, so clicks there stay quick. 매치센터 · 홈 · 예측 keep every tick.
+      if (swSlow(t[0], first || phaseChanged)) { state.dirty[t[0]] = true; return; }
       state.dirty[t[0]] = false;
       // A note being typed is not wiped by new data: that tab is drawn again next time.
       var typing = document.activeElement && /input|textarea/i.test(document.activeElement.tagName) && document.activeElement.value && $('view-' + t[0]).contains(document.activeElement);

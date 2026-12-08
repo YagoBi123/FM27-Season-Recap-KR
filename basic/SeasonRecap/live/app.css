@@ -10881,3 +10881,5 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .np-spread.v2 .np-board .np-bh { grid-column: 1 / -1; }
 .np-spread.v2 .np-board span.lead { padding: 0; flex-direction: row; }   /* the global .lead card rule (padding, column) hit the leader's cell */
 .np-spread.v2 .np-board span b { flex: 0 0 auto; padding-left: 4px; }
+/* sw-fast-v1: a card's foil shine plays in the card rooms (카드 · 덱) and under the mouse; on other screens (선수단 · 홈…) it stands still, so the page is not painted again 60 times a second */
+.view:not(#view-cards):not(#view-deck) .ycard:not(:hover)::after { animation-play-state: paused; }
