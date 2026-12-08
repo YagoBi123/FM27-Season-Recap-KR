@@ -3531,7 +3531,7 @@
           + opt('자막 시간', '한마디가 떠 있는 시간', seg('data-stov="hold" data-v', [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], oc.hold))
           + opt('다른 창 위에', '게임 볼 때만: 다른 창이 FM을 가리면 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
           + opt('보이는 때', '경기 중 계속: 하이라이트 사이에도 보여요', seg('data-stov="when" data-v', [['3d', '3D 장면에서만'], ['match', '경기 중 계속']], oc.when))
-        + opt('FM 위 창 진하기', '채팅 · 비서 · 중계 노트 같이', seg('data-stov="op" data-v', [[70, '연하게'], [86, '보통'], [100, '진하게']], oc.op)) + '</div>')
+        + opt('FM 위 창 진하기', '채팅 · 비서 · 중계 노트 같이 · 유리처럼: 바탕만 비치고 글씨는 또렷하게', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
         // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): shown only when the game side answers /api/perf.
         + fold('perf', '경기 중 끊김 줄이기 (성능)', '게임에서 읽는 양 · ' + (window.__v6no2d ? 4 : 5) + '개', '<div class="st-grid st-opts">' + opt('읽는 양', '가벼움: 프레임 우선 · 숫자가 조금 늦게 바뀌어요 · 풍부: ' + (window.__v6no2d ? '' : '2D 피치도 켜고 ') + '가장 부드럽게', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
         + '<div class="st-grid">' + tog('data-nsperft="live"', true, '📡', '경기 중 Live 전체', '끄면 경기 중에 게임을 전혀 읽지 않아요 · 프레임 끊김이 야고비 때문인지 알아볼 때 좋아요 · 점수와 기록은 경기가 끝난 뒤 채워져요')
@@ -17979,7 +17979,7 @@
   }
   // ov3-v1: on a 2560-wide screen the 비서's default photo and words are one step bigger (PC 12-07: too small to read); a size the user picked stays
   function ovBig() { try { return window.screen && screen.width >= 2400; } catch (e) { return false; } }
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and FMJH show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and FMJH show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
@@ -18185,6 +18185,9 @@
   function fmAway(now) { return !!(fmFlFresh(now) && (state.fmAwN || 0) >= 2); }
   function fmOn3d(now) { var f = fmFlFresh(now); return !!(f && f.h === 1 && f.o !== 1); }
   function fmFlTick() { var f = state.fmFl || {}, now = Date.now(); state.fmAwN = f.h === 0 && f.p === 0 && f.r !== 1 ? (state.fmAwN || 0) + 1 : 0; if (!isOverlay) return; var sig = [f.h, f.o, f.p, fmAway(now) ? 1 : 0].join('/'); if (sig !== state.fmSig) { state.fmSig = sig; if (state.data) overlayTick(state.data); } }
+  // glass-v1 (jacob 12-08 "왼쪽 뜨는 것처럼 불투명도 맞출 수 있어? 내 팝업들도"): 진하기 '유리처럼'. The host (an exe that sets __ovGlass) keys
+  // the window and puts a 72 % dark sheet behind it; the page then paints no panel background, so only the panel is see-through.
+  function ovGlassSync() { try { if (isCap || isGoalW || !isOverlay) return; var on = !!window.__ovGlass && ovCfg().glass === true; if (state.ovGl === on) return; state.ovGl = on; document.documentElement.classList.toggle('ov-glass', on); hostMessage('ov:glass:' + (on ? 72 : 0)); } catch (e) { } }
   function gsLiveOn() { var c = loadJson('yagobi.overlay', {}) || {}; return c.gstrip !== false && c.gslive !== false && !labOn('pnote'); }   // the 선수 메모 lab shares this window and keeps it
   function gsLive(d, now) {
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !gsLiveOn()) return null;
@@ -18265,7 +18268,7 @@
   function gsZoom() { var w = gsScrW(); return w >= 2400 ? 1.25 : w >= 1880 ? 1 : w >= 1560 ? 0.95 : 0.93; }   // ov3-v1: 2560 step (the strip stays inside FM's top bar height)
   function gsMax() { return Math.min(680, Math.round(gsScrW() * 0.36 / gsZoom())); }
   function gsWinTick(d) {
-    var root = $('ovRoot'), now = Date.now(), mv = !!state.ovMove, c = null;
+    var root = $('ovRoot'), now = Date.now(), mv = !!state.ovMove, c = null; ovGlassSync();
     if (!document.getElementById('gs-css')) { var st = document.createElement('style'); st.id = 'gs-css'; st.textContent = GS_CSS; document.head.appendChild(st);
       // gs-dot-v1 (jacob 12-08 "밑에 원 같은 거 누르면 전에 꺼 볼 수 있게"): a click on a page dot shows that page and holds it for 12 s
       document.addEventListener('click', function (e) { try { var t = e.target && e.target.closest ? e.target.closest('[data-gp],[data-gnav]') : null, C = state.gslC; if (!t || !C || state.ovMove) return; var n = (C.pages || []).length, k = t.hasAttribute('data-gnav') ? n ? ((C.i || 0) + (+t.getAttribute('data-gnav')) + n) % n : -1 : +t.getAttribute('data-gp'); if (!(k >= 0 && k < (C.pages || []).length)) return; C.i = k; C.pAt = Date.now(); C.hold = Date.now() + 12000; gsWinTick(state.data); } catch (x) { } }); }
@@ -18558,7 +18561,7 @@
     // v5.18.4 probe: which screen-state values the game gives on each FM screen (tactics vs match view), kept briefly for a fix
     if (live) { try { var fk = [m.overview, m.highlight, m.replay, m.playing].join('/'); if (state.ovFk !== fk) { state.ovFk = fk; var FL = loadJson('yagobi.ovflags', []) || []; FL.push({ t: new Date().toTimeString().slice(0, 8), clk: m.time, f: fk }); saveJson('yagobi.ovflags', FL.slice(-60)); } } catch (e) { } }
     var now = Date.now(), mv = !!state.ovMove, away = !!(live && !mv && fmAway(now)), on3d = live && !away && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmOn3d(now));   // hide-fast-v1
-    if (away) state.ov3dAt = 0;
+    if (away) state.ov3dAt = 0; ovGlassSync();
     // The game drops out of the 3D scene for a moment between highlights: wait a little before hiding.
     if (on3d) state.ov3dAt = now;
     // v5.18.5 (jacob: the panel sat over FM's team talk list): '경기 중 계속' means while the match is played; when the clock

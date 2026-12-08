@@ -124,6 +124,15 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('V1', NV.c1 === (NV.c0 + 1) % NV.n && NV.c2 === NV.c0 && NV.bg === 'rgb(22, 18, 31)' && NV.bw >= 18 && NV.bh >= 30, '‹ › 버튼으로 다음 · 이전 쪽 (' + [NV.c0, NV.c1, NV.c2].join(' → ') + '), 바탕은 FM 팝업 결 ' + NV.bg);
   const SK = await ov.evaluate(() => getComputedStyle(document.getElementById('ovRoot')).backgroundColor);
   ok('V2', SK === 'rgb(22, 18, 31)', '팬 채팅 창 바탕도 같은 색: ' + SK);
+  // glass-v1: 진하기 '유리처럼' = 새 exe(__ovGlass)에서만, 바탕을 안 칠함
+  const gl = await open('/?overlay=1', async p => { await p.evaluate(f => { localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true, op: 1 })); localStorage.setItem('yagobi.fcfeed', JSON.stringify(f)); }, feed); await p.addInitScript(() => { window.__ovGlass = 1; const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'yagobi.fcfeed') return; return o.call(this, k, v); }; }); });
+  await gl.waitForSelector('.ov-fan .ovf-list .fc-m', { timeout: 15000 }).catch(() => { });
+  const old = await open('/?overlay=1', async p => { await p.evaluate(f => { localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true, op: 1 })); localStorage.setItem('yagobi.fcfeed', JSON.stringify(f)); }, feed); await p.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'yagobi.fcfeed') return; return o.call(this, k, v); }; }); });
+  await old.waitForSelector('.ov-fan .ovf-list .fc-m', { timeout: 15000 }).catch(() => { });
+  const gq = p => p.evaluate(() => ({ cls: document.documentElement.classList.contains('ov-glass'), body: getComputedStyle(document.body).backgroundColor, root: getComputedStyle(document.getElementById('ovRoot')).backgroundColor, op: YG.ov3.cfg().op, glass: YG.ov3.cfg().glass }));
+  const G1 = await gq(gl), G0 = await gq(old);
+  ok('Q1', G1.cls && G1.body === 'rgba(0, 0, 0, 0)' && G1.root === 'rgba(0, 0, 0, 0)' && G1.op === 100, "'유리처럼': 창 바탕을 칠하지 않음 (글씨는 그대로 진하게) " + JSON.stringify(G1));
+  ok('Q2', !G0.cls && G0.root === 'rgb(22, 18, 31)' && G0.op === 100, "예전 Yagobi.exe에서는 '유리처럼'을 골라도 진하게로 보임 (바탕이 사라지지 않음)");
   // ov-rest-v1: 아무것도 안 보이는 창은 쉼
   const rs = await open('/?overlay=1&cap=1', async p => { await p.evaluate(() => localStorage.setItem('yagobi.overlay', JSON.stringify({ when: '3d', on: true, cap: true }))); });
   let nl = 0, cnt = false; rs.on('request', r => { if (cnt && /\/api\/live/.test(r.url())) nl++; }); await sleep(5000); cnt = true; await sleep(10000); cnt = false;
