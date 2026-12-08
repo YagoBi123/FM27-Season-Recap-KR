@@ -10909,3 +10909,27 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 #ovFan > .ov-fan:not(.ovf-chip) .ovf-list{overflow:hidden;min-height:0;-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
 #ovFan .ov-fan .fc-m{flex:none;line-height:1.62}
 #ovFan .ov-fan .fc-m .fc-emo ~ .fc-emo{display:none}#ovFan .ov-fan .fc-emo{opacity:.85}
+
+/* mtc-rep-v1 (jacob 12-08): position order, a sub right under the man he replaced (🔄 + minute), the replaced man dimmed in his own slot */
+.mtc-man.gone.inl { border-top: 0; margin-top: 0; padding-top: 4px; border-bottom-style: dashed; }
+.mtc-man.rep { padding-left: 14px !important; position: relative; background: linear-gradient(90deg, rgba(34,197,94,.07), transparent 60%); }
+.mtc-man.rep::before { content: '🔄'; position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 10px; line-height: 1; }
+
+/* ca-rep-v1 (jacob 12-08 "너무 읽기힘들다 보기좋게 사이즈조절해"): 선수별 한 줄 = one FM-order list, a sub right under the man he replaced,
+   bigger type (name 15 · line 14), two chips, columns that never split a starter from his sub */
+.mtc-review.cr .cr-pls.cr-cols { display: block; columns: 2 400px; column-gap: 10px; max-width: 1240px; }
+.cr-pair { break-inside: avoid; display: grid; gap: 2px; margin-bottom: 5px; }
+.cr-pair.sw { border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(127,140,160,.22); padding: 2px; }
+.mtc-review.cr .cr-pl { grid-template-columns: 38px minmax(0, 1fr) auto !important; grid-template-areas: "f mid r" "f cps r" !important; row-gap: 3px; padding: 8px 10px 8px 12px !important; }
+.mtc-review.cr .cr-pl.rep { margin-left: 18px; }
+.mtc-review.cr .cr-pl .cr-f, .mtc-review.cr .cr-pl .initials.cr-f { width: 38px; height: 38px; font-size: 12.5px; }
+.mtc-review.cr .cr-mid b { font-size: 15px; }
+.mtc-review.cr .cr-mid b em.ps { font-size: 11px; min-width: 34px; }
+.mtc-review.cr .cr-mid b small.io { font-size: 11px; }
+.mtc-review.cr .cr-mid .say { font-size: 14px; line-height: 1.35; white-space: normal; overflow: visible; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mtc-review.cr .cr-pl .cps { justify-content: flex-start; }
+.mtc-review.cr .cr-pl .cps i { font-size: 12px; padding: 2px 8px; }
+.mtc-review.cr .cr-r .cr-rt { min-width: 46px; font-size: 16px; padding: 4px 7px; }
+.mtc-review.cr .cr-r small { font-size: 11.5px; }
+.mtc-review.cr .cr-pl.gone { opacity: .78; }
+.mtc-review.cr .cr-grp h6 { font-size: 12.5px; }
