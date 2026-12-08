@@ -278,3 +278,7 @@ body.v6 .pitch-cols { align-items: start; }
 @media (min-width: 1101px) and (min-height: 960px) { body.v6 .pitch-cols > .pitch-card { position: sticky; top: 82px; } }
 /* tidy-1208 선수단: 전술·훈련 help lines capped at a readable width (were ~1650px wide at 1920) */
 body.v6 .tl-hint, body.v6 .trl-path, body.v6 .trn-intro, body.v6 .trl-guide ul { max-width: 72em; }
+/* tidy-1208 이적시장: 이적 장부 card no longer stretches next to the taller column (143px empty at 1920) */
+body.v6 .xf-main { align-items: start; }
+/* tidy-1208 이적시장: scouting / market / 이적 help lines capped at a readable width (were 1220–1700px wide at 1920) */
+body.v6 .sc-guide, body.v6 .sc-cmpl, body.v6 .yk-ok, body.v6 .xf-note { max-width: 72em; }
