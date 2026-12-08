@@ -500,7 +500,7 @@
       L.forEach(function (r) {
         var f = formOfStr(r.form); if (!FORMS[f]) return;
         var h = r.mineHome != null ? !!r.mineHome : r.home === d.club, a = h ? r.hStats : r.aStats, b = h ? r.aStats : r.hStats;
-        var o = by[f] || (by[f] = { f: f, n: 0, xn: 0, xd: 0, gf: 0, ga: 0 }); o.n++; o.gf += +(h ? r.hs : r['as']) || 0; o.ga += +(h ? r['as'] : r.hs) || 0;
+        var o = by[f] || (by[f] = { f: f, n: 0, xn: 0, xd: 0, gf: 0, ga: 0, w: 0, dr: 0, l: 0 }), g1 = +(h ? r.hs : r['as']) || 0, g2 = +(h ? r['as'] : r.hs) || 0; o.n++; o.gf += g1; o.ga += g2; if (g1 > g2) o.w++; else if (g1 < g2) o.l++; else o.dr++;
         if (a && b && a.ExpectedGoals != null && b.ExpectedGoals != null) { o.xn++; o.xd += (+a.ExpectedGoals || 0) - (+b.ExpectedGoals || 0); }
       });
       Object.keys(by).forEach(function (k) { var o = by[k]; o.x = o.xn ? o.xd / o.xn : null; o.adj = o.xn >= 3 ? Math.max(-10, Math.min(10, Math.round(o.x * 12 * Math.min(1, o.xn / 6)))) : 0; });
@@ -1173,6 +1173,7 @@
   function pfHide(ms) { clearTimeout(PF.t); PF.t = setTimeout(function () { if (PF.el) PF.el.style.display = 'none'; PF.key = null; PF.pin = false; }, ms || 0); }
   document.addEventListener('mouseover', function (e) { var b = e.target.closest && e.target.closest('[data-lbinfo]'); if (b && !PF.pin) { clearTimeout(PF.t); PF.t = setTimeout(function () { pfShow(b, false); }, 120); } });
   document.addEventListener('mouseout', function (e) { var b = e.target.closest && e.target.closest('[data-lbinfo]'); if (b && !PF.pin && !(e.relatedTarget && PF.el && PF.el.contains(e.relatedTarget))) pfHide(220); });
+  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('.te-kbtn[data-tlmine]')) { e.preventDefault(); e.target.click(); } });   // shape-use-v1: KPI button by keyboard
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && PF.el && PF.el.style.display === 'block') pfHide(0); });
   document.addEventListener('click', function (e) { if (!PF.el || PF.el.style.display !== 'block') return; var f = e.target.closest && e.target.closest('[data-lbfull]'); if (f) { pfHide(0); try { Y.openPlayer(f.getAttribute('data-lbfull')); } catch (er) { } return; } if (!PF.el.contains(e.target) && !(e.target.closest && e.target.closest('[data-lbinfo]'))) pfHide(0); }, true);
   function bookCopy(d, s) {
@@ -1264,10 +1265,11 @@
   //   A comparison sentence only when both sides have 540+ minutes and 8+ chances, and 'more / fewer' only from a 30% gap.
   function fmShapes(d) {
     var S0 = d && d.stats && d.stats.shapes; if (!S0) return null;
-    var prep = function (L) { return (L || []).filter(function (x) { return x && x.f && x.min != null; }).map(function (x) { var k = formOfStr(x.f); return { f: x.f, k: FORMS[k] ? k : '', st: x.st, min: +x.min || 0, ch: x.ch == null ? null : +x.ch, pct: x.pct, p90: x.ch != null && x.min > 0 ? x.ch / x.min * 90 : null }; }).sort(function (a, b) { return b.min - a.min; }); };
+    var dg = function (x) { var m = String(x || '').match(/\d(?:\s*-\s*\d){2,4}/); return m ? m[0].replace(/\s/g, '') : ''; };   // exact digits: no 3-4-2-1 → 3-4-3 folding (Fable 빌드 검수 2)
+    var prep = function (L) { return (L || []).filter(function (x) { return x && x.f && x.min != null; }).map(function (x) { var k = dg(x.f); return { f: x.f, k: FORMS[k] ? k : '', dg: k, st: x.st, min: +x.min || 0, ch: x.ch == null ? null : +x.ch, pct: x.pct, p90: x.ch != null && x.min > 0 ? x.ch / x.min * 90 : null }; }).sort(function (a, b) { return b.min - a.min; }); };
     var ip = prep(S0.ip), oop = prep(S0.oop); if (!ip.length && !oop.length) return null;
-    var cnt = {}; ip.forEach(function (x) { if (x.k) cnt[x.k] = (cnt[x.k] || 0) + 1; }); ip.forEach(function (x) { x.one = !!x.k && cnt[x.k] === 1; });
-    var now = formOf(d); ip.forEach(function (x) { x.now = x.one && x.k === now; });
+    var cnt = {}; ip.forEach(function (x) { if (x.dg) cnt[x.dg] = (cnt[x.dg] || 0) + 1; }); ip.forEach(function (x) { x.one = !!x.k && cnt[x.dg] === 1; });
+    var now = dg(d.formation); ip.forEach(function (x) { x.now = !!now && x.one && x.dg === now; });
     return { ip: ip, oop: oop, now: ip.filter(function (x) { return x.now; })[0] || null };
   }
   function shapeCmp(F) {
@@ -1276,28 +1278,28 @@
     var ok = function (x) { return x.min >= 540 && x.ch != null && x.ch >= 8; };
     if (!ok(F.now) || !ok(other)) return { wait: 1, other: other };
     var r = F.now.p90 / (other.p90 || 1e-9), w = r >= 1.3 ? '더 많아요' : r <= 1 / 1.3 ? '더 적어요' : '비슷해요';
-    return { other: other, w: w, short: w === '비슷해요' ? '전 모양과 기회 비슷' : '전 모양보다 기회 ' + (r >= 1.3 ? '많음' : '적음') };
+    return { now: F.now, other: other, w: w, short: w === '비슷해요' ? '다른 모양과 기회 비슷' : '다른 모양보다 기회 ' + (r >= 1.3 ? '많음' : '적음') };
   }
   function every(x) { return x.ch ? Math.round(x.min / x.ch) + '분마다' : '–'; }
   function mineHtml(d, s, t, E) {
-    var F = fmShapes(d), R = resOf(d), v = S.mineV || (F ? 'shape' : 'name'), C = shapeCmp(F);
+    var F = fmShapes(d), R = resOf(d), v = S.mineV || 'shape', C = shapeCmp(F);
     var seg = '<div class="tl-mseg"><button type="button" data-tlminev="shape" class="' + (v === 'shape' ? 'on' : '') + '">모양별</button><button type="button" data-tlminev="name" class="' + (v === 'name' ? 'on' : '') + '">이름별 (야고비 기록)</button></div>';
     var say = '';
-    if (F && F.now) say = C && !C.wait ? '지금 <b>' + esc(F.now.f) + '</b>은 완벽한 득점 기회 <b>90분당 ' + F.now.p90.toFixed(2) + '번</b>이에요. 전에 쓴 ' + esc(C.other.f) + '(90분당 ' + C.other.p90.toFixed(2) + '번)과 비교하면 <b>' + C.w + '</b>.'
+    if (F && F.now) say = C && !C.wait ? '지금 <b>' + esc(F.now.f) + '</b>은 완벽한 득점 기회 <b>90분당 ' + F.now.p90.toFixed(2) + '번</b>이에요. 가장 오래 쓴 다른 모양 ' + esc(C.other.f) + '(90분당 ' + C.other.p90.toFixed(2) + '번)과 비교하면 <b>' + C.w + '</b>.'
       : '지금 <b>' + esc(F.now.f) + '</b> · ' + F.now.min + '분 · 완벽한 득점 기회 ' + (F.now.ch == null ? '–' : F.now.ch + '번') + '. 다른 모양과 비교는 두 모양 모두 6경기(540분) · 기회 8번을 넘으면 알려 드려요.';
     else if (F && F.ip.length) say = '지금 FM 전술 모양(' + esc(formOf(d) || '–') + ')과 딱 맞는 줄이 FM 목록에 없어서 표만 보여 드려요.';
     var body = '';
     if (v === 'shape' && F && F.ip.length) {
       var big = F.ip.filter(function (x) { return x.min >= 90; }), small = F.ip.filter(function (x) { return x.min < 90; });
       var row = function (x) { var o = x.one && R[x.k]; return '<tr class="' + (x.now ? 'cur' : '') + '"><td><b>' + esc(x.f) + '</b>' + (x.now ? ' <em class="tl-xi">지금</em>' : '') + '</td>'
-        + '<td>' + (o ? o.n : '–') + '</td><td>' + (o ? o.gf + '-' + o.ga : '–') + '</td><td>' + (o && o.xn ? (o.x >= 0 ? '+' : '') + o.x.toFixed(2) : '–') + '</td>'
+        + '<td>' + (o ? o.n + '<small>' + o.w + '-' + o.dr + '-' + o.l + '</small>' : '–') + '</td><td>' + (o ? o.gf + '-' + o.ga : '–') + '</td><td>' + (o && o.xn ? (o.x >= 0 ? '+' : '') + o.x.toFixed(2) : '–') + '</td>'
         + '<td class="fmc">' + (x.st == null ? '–' : x.st) + '</td><td class="fmc">' + x.min + '분' + (x.pct != null ? ' <small>' + x.pct + '%</small>' : '') + '</td><td class="fmc"><b>' + (x.p90 == null ? '–' : x.p90.toFixed(2)) + '</b><small>' + every(x) + '</small></td></tr>'; };
-      var head = '<thead><tr><th>공 있을 때 모양</th><th title="야고비가 본 경기 (시작 모양 기준)">경기</th><th>득-실</th><th title="경기당 xG 차이 (야고비 기록)">xG차</th><th class="fmc" title="FM이 센 선발 횟수"><i>FM</i> 시작</th><th class="fmc" title="경기 중 바꾼 시간까지"><i>FM</i> 쓴 시간</th><th class="fmc" title="90분마다 만든 완벽한 득점 기회 (FM 데이터 허브)"><i>FM</i> 완벽한 득점 기회<small>90분당</small></th></tr></thead>';
+      var head = '<thead><tr><th>공 있을 때 모양</th><th title="야고비가 본 경기 (시작 모양 기준)">경기<small>승-무-패</small></th><th>득-실</th><th title="경기당 xG 차이 (야고비 기록)">xG차</th><th class="fmc" title="FM이 센 선발 횟수"><i>FM</i> 시작</th><th class="fmc" title="경기 중 바꾼 시간까지"><i>FM</i> 쓴 시간</th><th class="fmc" title="90분마다 만든 완벽한 득점 기회 (FM 데이터 허브)"><i>FM</i> 완벽한 득점 기회<small>90분당</small></th></tr></thead>';
       body = '<table class="tl-tab sm tl-mine">' + head + '<tbody>' + big.map(row).join('') + '</tbody></table>'
         + (small.length ? '<details class="tl-pfold"><summary>90분 안 쓴 모양 ' + small.length + '개</summary><table class="tl-tab sm tl-mine">' + head + '<tbody>' + small.map(row).join('') + '</tbody></table></details>' : '');
       if (F.oop.length === 1) { var o0 = F.oop[0]; body += '<p class="tl-msay">공 없을 때는 <b>' + esc(o0.f) + '</b> 하나로 ' + o0.min + '분 · 상대 완벽한 득점 기회 <b>90분당 ' + (o0.p90 == null ? '–' : o0.p90.toFixed(2)) + '번</b> <small>(' + every(o0) + ' · 적을수록 좋아요)</small></p>'; }
       else if (F.oop.length > 1) body += '<table class="tl-tab sm tl-mine"><thead><tr><th>공 없을 때 모양</th><th class="fmc"><i>FM</i> 쓴 시간</th><th class="fmc"><i>FM</i> 상대 완벽한 득점 기회<small>90분당 · 적을수록 좋아요</small></th></tr></thead><tbody>' + F.oop.map(function (x) { return '<tr><td><b>' + esc(x.f) + '</b></td><td class="fmc">' + x.min + '분</td><td class="fmc"><b>' + (x.p90 == null ? '–' : x.p90.toFixed(2)) + '</b><small>' + every(x) + '</small></td></tr>'; }).join('') + '</tbody></table>';
-      body += '<p class="tl-hint"><i class="fmi">FM</i> = FM 데이터 허브 값 (경기 중 바꾼 시간까지 셈) · 나머지 = 야고비가 본 경기 · 상대와 경기 상황이 달라서 참고만 (쫓아갈 때 쓴 모양이 유리해 보일 수 있어요)</p>';
+      body += '<p class="tl-hint"><i class="fmi">FM</i> = FM 데이터 허브 값 (경기 중 바꾼 시간까지 셈) · 나머지 = 야고비가 본 경기 (– = 그 모양으로 시작한 경기가 없거나 모양 이름이 딱 맞지 않음) · 상대와 경기 상황이 달라서 참고만 (쫓아갈 때 쓴 모양이 유리해 보일 수 있어요)</p>';
     } else if (v === 'shape') body = (Y.modPiece ? Y.modPiece('insight', 'forms', [d]) : '');
     else body = cardHtml(d, s, t, E);
     return '<div class="card tl-minec" data-tlminec="1"><h4>📊 써 본 전술 성적<small>지금 전술과 전에 쓴 전술 · ' + (F ? 'FM 데이터 허브 + ' : '') + '야고비 경기 기록</small></h4>' + (say ? '<p class="tl-msay">' + say + '</p>' : '') + seg + body + '</div>';
@@ -1970,7 +1972,7 @@
     var wk = E.weak.map(function (r) { return posKo(r.s.lab); }).filter(function (x, i, a) { return a.indexOf(x) === i; });
     var k3 = o && o.xn >= 3 ? ['<b class="' + (o.x >= 0 ? 'good' : 'bad') + '">' + resTxt(o) + '</b><em class="' + (o.x >= 0 ? 'good' : 'bad') + '">' + (o.x >= 0.2 ? '좋음' : o.x <= -0.2 ? '나쁨' : '비슷') + '</em>', o.xn + '경기 · 기회 차이(xG차)']
       : ['<b class="t3">아직</b>', o && o.n ? o.n + '경기 · 3경기부터 보여요' : '이 모양으로 뛰면 쌓여요'];
-    var k3c = ''; try { var C3 = shapeCmp(fmShapes(d)); if (C3 && !C3.wait && o && o.xn >= 3) k3c = C3.short; } catch (e) { }   // shape-use-v1: only past the Fable bar
+    var k3c = ''; try { var C3 = shapeCmp(fmShapes(d)); if (C3 && !C3.wait && o && o.xn >= 3 && C3.now && C3.now.k === t.form) k3c = C3.short; } catch (e) { }   // shape-use-v1: only past the Fable bar
     var kpi = '<div class="te-kpis"><div title="선수 능력치(보이는 값)가 각 자리 역할에 맞는 정도의 평균"><span>우리 선수와 맞는 정도</span><b class="' + fl + '">' + fit + '</b><em class="' + fl + '">' + EZ_LV[fl] + '</em><small>100점 · 58 넘으면 좋아요</small></div>'
       + '<div><span>약한 자리</span><b class="' + (wk.length ? 'lo' : 'hi') + '">' + (wk.length ? wk.length + '곳' : '없음') + '</b><small>' + (wk.length ? esc(wk.slice(0, 3).join(' · ')) : '모든 자리를 지금 선수로 채워요') + '</small></div>'
       + '<div class="te-kbtn" role="button" tabindex="0" data-tlmine="1" title="이번 시즌 이 모양(' + esc(t.form) + ')으로 뛴 경기의 경기당 xG 차이 · 누르면 📊 써 본 전술 성적"><span>써 본 결과</span>' + k3[0] + '<small>' + k3[1] + (k3c ? ' · ' + k3c : '') + '</small></div></div>';
