@@ -15819,8 +15819,9 @@
     return { w: w, u: h == null ? null : mh ? h : a, t: h == null ? null : mh ? a : h, txt: '승부차기' + (h != null ? ' ' + (mh ? h + '-' + a : a + '-' + h) : '') + (w ? ' ' + (w === 'W' ? '승' : '패') : '') };
   } catch (e) { return null; } }
   function mcIsFT(m) { return !!m && (!!m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || ''))); }
-  var MC_BARS = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['PassCompletionPercentage', '패스 성공', '%'],
-    ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['FoulsMade', '파울'], ['Offsides', '오프사이드'], ['TackleCompleted', '태클 성공']];
+  var MC_BARS = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2],
+    // fm-order-v1 (jacob 12-08 '정보순위는 에펨이랑 같게'): FM's own match-stats order — 슈팅 · xG, then 기회 · 코너킥 · 패스, then 반칙; ours-only rows after
+    ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['PassCompletionPercentage', '패스 성공', '%'], ['FoulsMade', '파울'], ['Offsides', '오프사이드'], ['TackleCompleted', '태클 성공']];
   // 5.23.2 (QA: a match just played missing from 경기 기록 until F5): FM's own date can lag a minute behind the match it
   // has already handed over; the record of that match was then set aside as 'later than the save' on every read.
   // The date that counts is FM's date, or the date of the match FM names as played, whichever is later.
