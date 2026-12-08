@@ -285,6 +285,7 @@ namespace SeasonReview
                 {
                     _json = json;
                     _version = version;
+                    if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;
                     _division = data.Division;
                     // Another save (another club): the last stats belong to it no more.

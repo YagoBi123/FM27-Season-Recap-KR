@@ -1007,6 +1007,7 @@ namespace SeasonReview
             }
         }
 
+        private DateTime _busySince = DateTime.UtcNow, _busyNoted = DateTime.MinValue;   // fm-day-v2
         private bool TryLiveRefresh()
         {
             try
@@ -1016,6 +1017,7 @@ namespace SeasonReview
                 NoteGameEvents(bindings);
                 if (BusyInGame(bindings) || GameBusy())
                 {
+                    if (!InMatch(bindings) && DateTime.UtcNow - _busySince > TimeSpan.FromMinutes(3) && DateTime.UtcNow - _busyNoted > TimeSpan.FromMinutes(3)) { _busyNoted = DateTime.UtcNow; Plugin.L.LogInfo("Yagobi refresh held " + (int)(DateTime.UtcNow - _busySince).TotalMinutes + " min: " + (GameReader.Peek(bindings, "GameProcessing") == "True" ? "game processing" : "reader busy")); }   // fm-day-v2
                     // For a problem report: why "지금 갱신" waits (once a minute at most).
                     if (LiveHub.RefreshPending && DateTime.UtcNow - _waitNoted > TimeSpan.FromSeconds(60))
                     {
@@ -1024,6 +1026,7 @@ namespace SeasonReview
                     }
                     return false;
                 }
+                _busySince = DateTime.UtcNow;   // fm-day-v2: not held now
                 DateTime? day = GameText.TryParseGameDate(GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
                 if (!LiveHub.WantsRefresh(day))
                 {
