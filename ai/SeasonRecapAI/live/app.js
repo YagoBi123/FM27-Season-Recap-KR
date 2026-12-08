@@ -3488,7 +3488,7 @@
     var html = ''
       + sec('look', '⭐', '기본', '처음에 가장 많이 바꾸는 것',
         '<div class="st-grid st-quick">' + opt('화면 테마', '', '<div class="ns-themes">' + [['dark', '🌙', '다크', '기본 · 남색 톤'], ['black', '⚫', '블랙', '완전한 검정'], ['light', '☀️', '화이트', '밝은 화면']].map(function (x) { return '<button type="button" data-nstheme="' + x[0] + '" class="' + (themeNow() === x[0] ? 'on' : '') + '"><i class="ns-sw-' + x[0] + '"></i><b>' + x[1] + ' ' + x[2] + '</b><small>' + x[3] + '</small></button>'; }).join('') + '</div>')
-        + opt('글자 크기', '', seg('data-nszoom', [90, 100, 110, 120, 130].map(function (z) { return [z, z + '%']; }), zoomNow()))
+        + opt('글자 크기', window.__yagobiZoom ? '자동 = 창이 넓으면 기본 화면을 그대로 크게 보여 줘요' : '', seg('data-nszoom', (window.__yagobiZoom ? [['auto', '자동']] : []).concat([90, 100, 110, 120, 130].map(function (z) { return [z, z + '%']; })), zoomAuto() ? 'auto' : zoomNow()))
         + opt('🔊 소리', '', seg('data-stsnd3', [['on', '켜기'], ['alert', '알림음만 끄기'], ['off', '🔇 다 끄기']], sndMode()))
         + opt('🔔 팝업 양', popPreTxt(popPre), seg('data-stpop', [['all', '다 보기'], ['mid', '✨ 알맞게']].concat([['quiet', '🤫 조용히']]).concat(popPre === 'custom' ? [['custom', '✏️ 내가 고름']] : []), popPre), 'st-popq' + (autoUpdHost() ? '' : ' st-wide'))
         + (autoUpdHost() ? tog('data-nsauto="1"', autoUpdOn(), '⬆️', '자동 업데이트', hotUpdOn() ? '새 버전을 알아서 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로' : 'FM이 꺼져 있을 때만 새 버전 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로') : '')
@@ -3798,7 +3798,16 @@
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   function themeNow() { try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
-  function zoomNow() { try { var z = +localStorage.getItem('yagobi.zoom'); return z >= 90 && z <= 130 ? z : 100; } catch (e) { return 100; } }
+  // fit-v1 (jacob 12-08 14:26–14:29 KST '큰화면들은 양쪽가로를 다 줄여서 … 모두 디폴트화면으로 보게'): under 야고비 6 the 글자 크기 default is 자동 —
+  //   every window is laid out as the ~1520px default screen and a bigger window shows that same screen larger (Yagobi.exe WebView2 zoom),
+  //   so wide/fullscreen windows no longer stretch boxes edge to edge with tiny text. A fixed 90–130% choice still wins.
+  var FITZ = { cur: 100, t: 0 };
+  //   Fable review (fit/fable/검수-결과.md): only the main window (not the overlay, mini or note windows), never below 100% (1280/1600 unchanged),
+  //   at most 130%, the smaller of the width and height fits, and the 자동 value itself is never saved (only the choice '자동' is).
+  function zoomAuto() { var v = null; try { v = localStorage.getItem('yagobi.zoom'); } catch (e) { } return (v == null || v === 'auto') && !!window.__yagobiZoom && !isMini && !/[?&](overlay|note|mini|win)=/.test(location.search) && (function () { try { return v6On(); } catch (e) { return false; } })(); }
+  function zoomFit() { var k = FITZ.cur / 100, zw = window.innerWidth * k / 1520, zh = window.innerHeight * k / 860, z = Math.floor(Math.min(zw, zh) * 20) * 5; return Math.max(100, Math.min(130, z)); }
+  function zoomNow() { if (zoomAuto()) return zoomFit(); try { var z = +localStorage.getItem('yagobi.zoom'); return z >= 90 && z <= 130 ? z : 100; } catch (e) { return 100; } }
+  try { window.addEventListener('resize', function () { if (!zoomAuto()) return; clearTimeout(FITZ.t); FITZ.t = setTimeout(function () { if (zoomFit() !== FITZ.cur) { try { applyLook(); } catch (e) { } } }, 400); }); } catch (e) { }
   // 12-03 해상도 · 배율: Yagobi.exe 가 WebView2 자체 배율을 맡으면(window.__yagobiZoom) 페이지는 CSS zoom 을 쓰지 않는다.
   // 그러면 창 폭 · 미디어 쿼리 · 100vh 가 글자 크기를 반영해서, 120% 에서도 레이아웃과 팝업이 화면 안에 맞는다.
   function zoomCss() { if (/[?&]overlay=1/.test(location.search)) return 100; return window.__yagobiZoom ? 100 : zoomNow(); }
@@ -3831,7 +3840,7 @@
     var ff = fontFamilyNow(); try { document.body.style.fontFamily = ff && fontHas(ff) ? '"' + ff + '", ' + FONT_BASE : ''; document.body.classList.toggle('font-custom', !!(ff && fontHas(ff))); } catch (e) { }
     var t = themeNow(), root = document.documentElement;
     if (t === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
-    if (window.__yagobiZoom && !/[?&]overlay=1/.test(location.search)) hostMessage('zoom:' + zoomNow());
+    if (window.__yagobiZoom && !/[?&]overlay=1/.test(location.search)) { var zN = zoomNow(); hostMessage('zoom:' + zN); FITZ.cur = zN; }
     var z = zoomCss(); document.body.style.zoom = z === 100 ? '' : (z / 100);   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
     zoomNarrow();
     themeAccent();
@@ -16481,13 +16490,14 @@
     return '<div class="mpc"><div class="mxg-h"><b>' + (o.title || '15분 구간 슈팅') + '</b><span class="us">우리 ' + su + '</span><span class="them">상대 ' + st + '</span></div><div class="mpc-p">' + B.map(col).join('') + '</div></div>';
   }
   // mc-desk-v3: the 경기 기록 rows the big board does not already show (점유율 · 슈팅 · 유효 슈팅 · xG are on it)
-  function mcBarsRest(m) {
-    var rows = MC_BARS.slice(4).map(function (b) {
+  function mcBarsRest(m, all) {
+    var rows = MC_BARS.slice(all ? 0 : 4).map(function (b) {
       var u = mcSt(m, true, b[0]), t = mcSt(m, false, b[0]); if (u == null && t == null) return '';
-      u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : num(v, 0); };
+      u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : num(v, b[2] === 2 ? 2 : 0); };
       return '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
-    return rows ? '<h4>경기 기록</h4><div class="mtc-bars sbh-bars">' + rows + '</div>' : '';
+    // st-move-v1: with all rows (점유율 · 슈팅 · xG on top) the card names both sides, home left like the board
+    return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd"><b class="h">' + esc(m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars">' + rows + '</div>' : '';
   }
   function mcBars(m, mineHome) {
     // Same order as the big scoreboard: home on the left, away on the right. Our side carries the club colour.
@@ -19248,14 +19258,19 @@
       var dSum = ''; try { var on11 = (mine || []).filter(function (p) { return p && !(p.off != null && !isNaN(p.off)) && !p.red; }), rt = on11.filter(function (p) { return p.rating != null; }), avg = rt.length ? rt.reduce(function (a, p) { return a + (+p.rating || 0); }, 0) / rt.length : null, tired = on11.filter(function (p) { return p.cond != null && p.cond <= 72; }), best = rt.slice().sort(function (a, b) { return b.rating - a.rating; })[0], usedS = (mine || []).filter(function (p) { return p && p.on != null && !isNaN(p.on); }).length;
         dSum = '<div class="dk-msum">' + (avg != null ? '<span>평균 평점 <b>' + avg.toFixed(1) + '</b></span>' : '') + (best ? '<span>오늘 최고 <b>' + esc(lastName(best.name)) + ' ' + (+best.rating).toFixed(1) + '</b></span>' : '') + '<span' + (tired.length ? ' class="warn"' : '') + '>지친 선수(72% 이하) <b>' + tired.length + '명</b></span><span>교체 <b>' + usedS + '명</b> 했어요</span></div>'; } catch (e) { dSum = ''; }
       dM = '<h4><span>지금 평점' + (m.live && !mcIsFT(m) ? '<i class="mtc-lv" title="경기 진행 중"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>' : '') + '</span><small>' + mcXgToggle() + '</small></h4>' + dSum + (menOld ? '<p class="mtc-old">⏸ ' + (m._menOld ? esc(m._menOld) + ' 기준 · ' : '') + '게임이 선수 기록을 잠깐 안 보여 줘서 마지막 기록을 보여 줘요</p>' : '') + (m.live && !m.done && !(state.coPrev && state.coPrev.over) && labOn() ? subsBar(d, m, mineHome) : '') + '<div class="mtc-men' + (m.live ? ' qs-on' : '') + '">' + mcMenHead() + mcMen(mine, 16, d, +(mineHome ? m['as'] : m.hs) || 0, +(mineHome ? m.hs : m['as']) || 0, m.live) + '</div>' + mcBenchHtml(d, m, mineHome) + mcMenFoot();
-      var dFlow = ('<h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true)), dMore = dk(dX) + dk(dZ) + dk(dC) + dk(slot) + dk(slotTop);
+      var dFlow = ('<h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true)), dMore = dk(dZ) + dk(dC) + dk(slot) + dk(slotTop);
       // jacob 12-08 00:35/00:48 KST: 왼쪽 = 순위표(맨 위) · 이대로 · 다른 경기 · TOP 3 | 가운데 = 경기 기록 + 채팅 | 오른쪽 = 선수 · 타임라인 | 점수판 왼쪽 = 경기 흐름, 오른쪽 = 교체 체크
       var dA = dk(dR) + dk(dG) + dk(dS) + dk(pMom ? '<div class="ypt-alt">' + pMom + '</div>' : ''), dTl = dk('<h4 class="mtc-subh"><span>경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>');
-      var dBr = ''; try { dBr = mcBarsRest(m); } catch (e) { dBr = ''; }
+      var dBr = ''; try { dBr = mcBarsRest(m, true); } catch (e) { dBr = ''; }
       var dB = dk(dBr) + dMore, dCm = '<div class="dk-card mtc-col dk-men mtc-c-men">' + dM + '</div>' + dTl, dD = modPiece('fanchat', 'panel', [d]);
       /* jacob 12-08 00:48 KST: 경기 기록 = 가운데 채팅 위 · 경기 흐름 = 점수판 왼쪽 · 순위표 = 왼쪽 맨 위 */
       // the big board (outside this view) copies these two into its empty flanks: 경기 기록 left of the home side, 교체 체크 right of the away side
-      var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + dW + '</div></div>';
+      // xg-right-v1 (jacob 12-08 14:34 KST '브래드포드 오른쪽에 xg를 옮길까'): 누적 xG sits on the board's right (mirrors 경기 흐름 on the left), 교체 체크 under it
+      //   rside-v1 (jacob 12-08 14:39 KST '이것도 같이 생각해서'): 교체 체크 is the one you act on, so when it has rows it leads and xG folds to one line;
+      //   with no checks the xG chart fills the slot. The slot keeps one height either way (CSS), so nothing jumps.
+      var nW = ((dW || '').match(/class="msl/g) || []).length, hasW = nW >= 3, xgU = mcSt(m, !!mineHome, 'ExpectedGoals'), xgT = mcSt(m, !mineHome, 'ExpectedGoals');
+      var xgLine = xgU != null && xgT != null ? '<div class="dk-xgl"><span>누적 xG</span><b>우리 ' + num(xgU, 2) + '</b><em>상대 ' + num(xgT, 2) + '</em></div>' : '';
+      var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + (hasW ? xgLine + dW : (dX ? '<div class="dk-xgr' + (nW ? ' sm' : '') + '">' + dX + '</div>' : '') + dW) + '</div></div>';
       return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, coB && !hts && state.coHideTxt !== coTxt ? '<div class="sbx-co">' + coB + '</div>' : '', L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
         + dSrc + '<div class="mtc-desk"><div class="dk-col dk-a">' + dA + '</div><div class="dk-col dk-b">' + dB + '</div><div class="dk-col dk-c">' + dCm + '</div><div class="dk-col dk-d">' + dD + '</div></div>' + (hts ? '</details>' : '') + '</div>';
     }

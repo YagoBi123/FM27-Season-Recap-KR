@@ -400,3 +400,31 @@ body.v6 .paper .pp-rate .best p{font-weight:600}
 body.v6 .pk-absl{font-size:13px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 body.v6 .pk-absi small{opacity:.85;font-size:12px}
 body.v6 .pack-box .pack-tip{color:#c3ccd8}
+/* st-move-v1 · xg-right-v1 · co-one-v1 (jacob 12-08 14:33–14:35 KST): 경기 기록 names both sides; 누적 xG on the board's right;
+   비서 speaks once — the strip in the board (centred), no photo pop-up over the 평점 table while the big board shows */
+body.v6 .mtc-bhd{display:flex;justify-content:space-between;gap:12px;margin:-2px 0 8px;font-size:13px}
+body.v6 .mtc-bhd b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
+body.v6 .mtc-bhd b.h{border-left:3px solid var(--sbhb,#4c8dff);padding-left:7px}
+body.v6 .mtc-bhd b.a{border-right:3px solid var(--sbab,#cfd6e0);padding-right:7px;text-align:right}
+body.v6 .mtc-bhd small{font-size:12px;font-weight:600;color:#4fd6dc}
+body.v6 .sbh-fl.r .dk-xgr h4{margin:0 0 4px}
+body.v6 .sbh-fl.r .dk-xgr svg{max-height:120px;width:100%}
+body.v6 .sbh-fl.r .dk-xgr + *{margin-top:8px}
+body.sbhero .co-toast{display:none!important}
+body.v6 #sbSlim .sbh-co{justify-content:center;text-align:center}
+body.v6 .sbh-wp .ln span.me b{color:var(--ink)}
+/* rside-v1 · gs-top-v1: 점수판 오른쪽 칸은 높이 고정 (교체 체크 ↔ xG 그래프가 바뀌어도 판이 안 움직임), 골 띠는 맨 위 줄 가운데 */
+body.v6 #sbSlim .sbh-main.sbhx .sbh-fl.r{height:236px;overflow:hidden;align-self:center;display:flex;flex-direction:column}
+body.v6 #sbSlim .sbh-un .sbh-fl.r{max-height:236px;overflow:hidden}
+body.v6 #sbSlim .sbh-fl.r .mtc-subl{overflow:hidden}
+body.v6 .dk-xgl{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;padding:6px 10px;border-radius:8px;background:var(--soft,#1a2331);font-size:13px}
+body.v6 .dk-xgl span{color:var(--muted);font-weight:600;margin-right:auto}
+body.v6 .dk-xgl b{color:var(--ink)}body.v6 .dk-xgl em{font-style:normal;color:var(--muted)}
+body.v6 #sbSlim .sbh-meta{min-height:52px}
+body.v6 #sbSlim .sbh-gs{flex:1;min-width:0;display:flex;justify-content:center}
+body.v6 #sbSlim .sbh-gs .gs{margin:0!important;max-width:640px}
+body.sbhero #view-game .gs-mc{display:none!important}
+/* fit-v1 · wide-cap (one rule for every room, merges the fix thread's 1920 cap): after 글자 크기 자동 (≤130%) any width left over
+   is centred — the room, the big scoreboard above it and its 비서 strip share one column and one centre line */
+body.v6 #main .content > .view, body.v6 #main .content > #sbSlim, body.v6 #main .content > .sbs-bigt{max-width:1920px;margin-left:auto;margin-right:auto}
+body.v6 .sbh-fl.r .dk-xgr.sm svg{max-height:96px}
