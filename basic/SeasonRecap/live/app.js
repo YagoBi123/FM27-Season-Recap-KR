@@ -6836,7 +6836,7 @@
         if (c.kind !== 'p' && c.kind !== 't') return; var left = c.rec - c.now + 1; if (left < 1 || c.pct < 0.6 || left > (c.u === '경기' || c.u === '연승' ? 5 : 4)) return;
         if (c.id === 'unb' || c.id === 'win') runIds[c.id] = 1;
         var lab = c.id === 'unb' ? '무패 기록' : c.id === 'win' ? '연승 기록' : c.t, u = c.u === '연승' ? '승' : c.u;
-        add({ cat: 'r', w: left * 0.9, left: left, u: u === '경기' && c.id === 'unb' ? '경기' : u, t: (c.kind === 'p' && c.by ? '<b>' + esc(lastName(c.by)) + '</b> ' : '') + esc(lab) + ' 경신까지', sub: '기록 ' + c.rec + c.u + (c.holder ? ' · ' + c.holder : ''), n: c.kind === 'p' ? c.by : null });
+        add({ cat: 'r', w: left * 0.9, left: left, u: u === '경기' && c.id === 'unb' ? '경기' : u, t: (c.kind === 'p' && c.by ? '<b>' + esc(lastName(c.by)) + '</b> ' : '') + esc(lab) + ' 경신까지', sub: '기록 ' + c.rec + c.u + (c.holder ? ' · ' + c.holder : ''), n: c.kind === 'p' ? c.by : null, id: c.kind === 'p' ? ((d.squad || []).filter(function (p) { return cleanName(p.name) === cleanName(c.by); })[0] || {}).id : null });
       });
     } catch (e) { } }
     if (s.winRun >= 2 && !runIds.win) add({ cat: 's', w: 0.6, left: 1, u: '승', t: '<b>' + (s.winRun + 1) + '연승</b>까지', sub: '지금 ' + s.winRun + '연승' });
@@ -6854,7 +6854,8 @@
     // mix: the closest club record, career mark and team row always make the first six, then the closest of the rest
     var pick = [], seen = {}; items.forEach(function (x) { var g = x.cat + (x.n && x.cat === 's' ? 'p' : ''); if (g !== 'sp' && !seen[g]) { seen[g] = 1; pick.push(x); } });
     items.forEach(function (x) { if (pick.indexOf(x) < 0) pick.push(x); });
-    var top = pick.slice(0, 6).sort(function (a, b) { return (a.left == null ? 99 : a.left) - (b.left == null ? 99 : b.left) || a.w - b.w; });
+    var rk = function (x) { return (x.left == null ? 9 : x.left) - (x.cat === 'r' ? 3 : x.cat === 'c' ? 1.5 : x.n ? 0 : 0.5); };   // a club record first when it is close: it is the headline when the card is folded
+    var top = pick.slice(0, 6).sort(function (a, b) { return rk(a) - rk(b) || a.w - b.w; });
     items = top.concat(pick.slice(6));
     CD_MEMO = { k: mk, v: items };
     return items;
