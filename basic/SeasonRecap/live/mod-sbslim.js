@@ -196,7 +196,9 @@
     if (hb === ab) ab = 'var(--sbh-neu,#cfd6e0)';
     var tag = fin ? 'FT' : ht ? '하프타임' : (min != null ? (base ? base + "'+" + (min - base) : min + "'") : ''), sub = fin ? (pk ? ' <em>' + (pk.u != null ? pk.u + '-' + pk.t + ' ' : '') + 'PK</em>' : '') : ht ? '' : min != null ? ' <em>' + (min > 45 && !/first|1st/i.test(String(m.period || '')) ? '후반' : '전반') + '</em>' : '';
     var tb = opts.tab || {}, fm = function (f) { f = String(f || '').toUpperCase().replace(/[^WDL]/g, '').slice(-5); return f ? '<span class="sbh-fm">' + f.split('').map(function (c) { return '<i class="' + c + '">' + ({ W: '승', D: '무', L: '패' })[c] + '</i>'; }).join('') + '</span>' : ''; };
-    var subsN = function (s) { return (m[s + 'Men'] || []).filter(function (p) { return p && p.on; }).length; };
+    // sub-n-v1 (PC 단계 112: HT 교체 Ayling ↔ Phillips 뒤에도 '교체 0 명'): FM gives no 'on' minute on a man who came on — the app marks him
+    // from MatchTime (mcMarkCopy / mcOnAt, the same count the 평점 list uses); 'on' alone is the mock's shape
+    var subsN = function (s) { try { if (Y.mcOurSubs) return Y.mcOurSubs(m, s === 'h').length; } catch (e) { } return (m[s + 'Men'] || []).filter(function (p) { return p && p.on; }).length; };
     var cd = function (s) { var c = cards(m, s); return '경고 <b>' + c.y + '</b> · 퇴장 <b>' + c.r + '</b> · 교체 <b>' + subsN(s) + '</b>명'; };
     var scl = function (s) { var by = {}, order = []; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = last(g.p) || '?'; if (!by[n]) { by[n] = []; order.push(n); } by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
       return order.map(function (n) { return '<div>⚽ <b>' + esc(n) + '</b> ' + by[n].join(' ') + '</div>'; }).join(''); };
@@ -263,7 +265,7 @@
       if (e.k === 'goal' || e.k === 'og') { host.classList.remove('sbs-pulse'); void host.offsetWidth; host.classList.add('sbs-pulse'); }   // one 0.6 s flash, then still
     }
     if (!S.strip || (S.strip.k !== 'goal' && S.strip.k !== 'og')) S.lastW = wNow;
-    var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo], opts && opts.hero ? 'H' + JSON.stringify(opts.tab || '') + (opts.line || '') + (opts.pause || '') + JSON.stringify(opts.co || '') + (opts.fl || '') + (opts.fr || '') + Math.round((host.clientWidth || 0) / 40) : ''].join('|');
+    var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, (m.hMen || []).length, (m.aMen || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo], opts && opts.hero ? 'H' + JSON.stringify(opts.tab || '') + (opts.line || '') + (opts.pause || '') + JSON.stringify(opts.co || '') + (opts.fl || '') + (opts.fr || '') + Math.round((host.clientWidth || 0) / 40) : ''].join('|');
     sig += '|' + ((opts && opts.gs) || '').length + ((opts && opts.gs) || '').slice(-60);   // gs-top-v1
     if (sig === S.sig) return; S.sig = sig;
     var H = opts && opts.hero; if (H) { hcss(); opts._w = host.clientWidth || 1200; }
