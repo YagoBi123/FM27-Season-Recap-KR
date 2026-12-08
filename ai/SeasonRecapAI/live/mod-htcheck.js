@@ -204,6 +204,9 @@
   function fixLog(d) { var o = Y.loadJson(fixKey(d), null); return o && Array.isArray(o.L) ? o : { v: 1, L: [] }; }
   // late-gear-v1: the second half of today's score row of the 막판 운영표 (app.js lateGear, one table for the tips, this sheet and the lab)
   function lateRow(d, diff) { try { if (!Y.lateGear) return ''; var dd = Math.max(-2, Math.min(2, diff)), C = [[65, '60~75'], [80, '75~85'], [88, '85~']].map(function (x) { var g = Y.lateGear(d, dd, x[0]); return '<span class="hts-lg ' + g.k + '"><small>' + x[1] + '분</small><b>' + g.ic + ' ' + esc(g.n) + '</b>' + esc(g.mind) + '</span>'; }).join('');
+    if (dd <= -2) {   // ht-late-2-v1 (PC 12-09 사우샘프턴 0-2 HT: three '버티기' cells read as giving up next to '한 골씩만 따라가자'): at two down the plan is one goal first, so the row after it shows too
+      var C1 = [[65, '60~75'], [80, '75~85'], [88, '85~']].map(function (x) { var g = Y.lateGear(d, -1, x[0]); return '<span class="hts-lg ' + g.k + '"><small>' + x[1] + '분</small><b>' + g.ic + ' ' + esc(g.n) + '</b>' + esc(g.mind) + '</span>'; }).join('');
+      return '<div class="hts-late hts-late-x"><em>⏱ 후반 운영 <small>' + Math.abs(diff) + '골 차 그대로면 · 서두르지 않기</small></em>' + C + '</div><div class="hts-late hts-late-x hts-late2"><em>⏱ 한 골 따라가면 <small>그때부터 올려요</small></em>' + C1 + '</div>'; }
     return '<div class="hts-late"><em>⏱ 후반 운영 <small>스코어 그대로면</small></em>' + C + '</div>'; } catch (e) { return ''; } }
   function fixLab(fm) { return String(fm || '').split('›').pop().replace(/\s*\([^)]*\)/g, '').trim(); }
   var HTS_T = 0;
@@ -336,6 +339,7 @@
       + '.hts2 .hts-r2 span{display:block;height:9px;border-radius:5px;background:var(--uin27, #8a96a8);overflow:hidden}.hts2 .hts-r2 span i{display:block;height:100%;background:var(--acc,var(--uic1_13_2, #e5533d))}'
       + '.hts2 .hts-men h5{font-size:13px;color:var(--ink);opacity:.75;margin:0 0 2px}.hts2 .hts-men li{font-size:14.5px;padding:5px 0;border-top:0}.hts2 .hts-men li span{font-size:13.5px;color:var(--ink);opacity:.86}.hts2 .hts-men li span.lo,.hts2 .hts-men li span.am{opacity:1}.hts2 .hts-men p{font-size:13.5px;color:var(--ink);opacity:.85}'
       + '.hts2 .hts-what small{font-size:13px;color:var(--ink);opacity:.85}.hts2 .hts-what b{font-size:18px;white-space:nowrap}.hts2 .hts-what span{font-size:13px;color:var(--ink);opacity:.8}.hts2 .hts-what em{font-size:13.5px}.hts2 .hts-what div{padding:9px 11px;border-left-width:4px;border-radius:9px}'
+      + '.hts2 .hts-late.hts-late-x>em{display:block;grid-column:1/-1;font-size:12px;color:var(--muted)}.hts2 .hts-late.hts-late-x>em small{font-weight:600;margin-left:6px}'   // ht-late-2-v1
       + '.hts2 .hts-late{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px;font-size:13px}.hts2 .hts-late>em{display:none}.hts2 .hts-late .hts-lg{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;max-width:none;margin:0;padding:5px 8px;border-radius:8px;font-size:13px;font-weight:500;line-height:1.35;color:var(--ink)}.hts2 .hts-late .hts-lg small{font-size:13px;opacity:.75}.hts2 .hts-late .hts-lg b{font-size:14px;white-space:nowrap}'
       + '.hts2 .hts-stk .hts-what span{display:none}.hts2 .hts-stk .hts-what div{padding:6px 10px}.hts2 .hts-stk .hts-what b{font-size:17px}'
       + '.hts2 .hts-nt{margin:8px 0 0;font-size:13px;color:var(--ink);opacity:.75}.hts2 .hts-one{margin:0;font-size:15px;line-height:1.55;color:var(--ink)}'
