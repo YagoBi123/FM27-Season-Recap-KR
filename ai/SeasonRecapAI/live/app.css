@@ -10976,3 +10976,6 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 
 /* one-dot-v1 (PC 12-08: dots tiny on the window's bottom edge): in the combined window the board is a little taller and its dots bigger and off the edge */
 #ovOne .gs.gs-live{height:82px;padding-bottom:6px}#ovOne .gs.gs-live .pg{bottom:8px;gap:9px}#ovOne .gs.gs-live .pg i{width:8px;height:8px}
+
+/* more-pages-v1: chips with words stay on one line */
+.gs-mid .gm-chip{white-space:nowrap;min-width:0;overflow:hidden}.gs-mid .gm-chip em{flex:none}.gs-mid .gm-chips:has(.gm-chip:nth-child(3)) .gm-chip b{font-size:15px}.gs-mid .gm-chips:has(.gm-chip:nth-child(3)) .gm-chip.on b{font-size:17px}
