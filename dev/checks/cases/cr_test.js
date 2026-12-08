@@ -104,8 +104,8 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ctl({ gdate: '2026-08-30', bump: 11, patch: { recent: rec([['2026-08-08', '노츠 카운티', false, 2, 2], ['2026-08-15', '피터버러', true, 1, 0], ['2026-08-29', '플리머스', false, 0, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
   await pg.reload(); ok('setupL', await ready('2026-08-30'), 'shared-fixture career loaded'); await sleep(9000);
   r = await E(a => { const fk = localStorage.getItem('yagobi.gk.fk'), F = JSON.parse(localStorage.getItem(fk) || '{}'), R = (JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a]) || {};
-    return { gen1: !!R.gen1, left: !!localStorage.getItem('yagobi.genfixpay'), paidNew: Date.now() - ((F.paid || {})[Object.keys(F.paid || {}).filter(k => /^2026-08-29/.test(k))[0]] || 0) < 600e3, gain: ((F.shop || {}).earned || 0) - +localStorage.getItem('yagobi.gk.e0'), fix: ((F.shop || {}).log || []).filter(x => x.fix).length }; }, CAREER);
-  ok('L', r.gen1 && !r.left && r.paidNew && r.gain === 300000 && r.fix === 1, 'old career paid mark → this career settled once (avg 300,000): ' + JSON.stringify(r));
+    return { gen1: !!R.gen1, left: !!localStorage.getItem('yagobi.genfixpay'), paidNew: Date.now() - ((F.paid || {})[Object.keys(F.paid || {}).filter(k => /^2026-08-29/.test(k))[0]] || 0) < 600e3, gain: ((F.shop || {}).earned || 0) - +localStorage.getItem('yagobi.gk.e0'), fix: ((F.shop || {}).log || []).filter(x => x.fix).length, pot: Object.keys((F.shop || {}).pot || {}).reduce((t, k) => t + (F.shop.pot[k] || 0), 0) }; }, CAREER);
+  ok('L', r.gen1 && !r.left && r.paidNew && r.gain === 0 && r.fix === 0 && r.pot >= 300000, 'old career paid mark → this career settled once (yc-quiet-v1: avg 300,000 into the season record jar, not the wallet): ' + JSON.stringify(r));
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
