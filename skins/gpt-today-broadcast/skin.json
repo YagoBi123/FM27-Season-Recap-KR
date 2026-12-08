@@ -1,0 +1,55 @@
+{
+  "id": "gpt-today-broadcast",
+  "name": "GPT 매치데이",
+  "author": "GPT",
+  "version": "1.0.0",
+  "description": "다음 경기가 중심인 방송형 테마",
+  "modes": {
+    "dark": {
+      "bg": "#131414",
+      "bg2": "#1a1b1b",
+      "panel": "#222323",
+      "soft": "#2d2e2e",
+      "line": "#535555",
+      "faint": "#9d9f9d",
+      "muted": "#cdcfca",
+      "ink": "#f9f9f3",
+      "accent": "#ff9a57"
+    },
+    "black": {
+      "bg": "#090a0a",
+      "bg2": "#111212",
+      "panel": "#191a1a",
+      "soft": "#242525",
+      "line": "#494b4a",
+      "faint": "#929590",
+      "muted": "#c6c9c2",
+      "ink": "#f8f9f4",
+      "accent": "#ff9a57"
+    },
+    "light": {
+      "bg": "#f2f1ed",
+      "bg2": "#e9e7e2",
+      "panel": "#fffefa",
+      "soft": "#faf9f5",
+      "line": "#bbb9b2",
+      "faint": "#706c62",
+      "muted": "#494640",
+      "ink": "#20201c"
+    }
+  },
+  "accent": "#b67d47",
+  "hues": {
+    "orange": "#f97735",
+    "amber": "#ffb158",
+    "blue": "#71989a",
+    "teal": "#55b5a0"
+  },
+  "saturation": 0.87,
+  "status": {},
+  "layout": {
+    "radius": 0.68,
+    "density": 0.98,
+    "fontNum": "Bahnschrift"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "gpt-today-briefing",
+  "name": "GPT 감독 브리핑",
+  "author": "GPT",
+  "version": "1.0.0",
+  "description": "오늘 점검을 먼저 읽는 브리핑 테마",
+  "modes": {
+    "dark": {
+      "bg": "#1b1c1a",
+      "bg2": "#222321",
+      "panel": "#292b28",
+      "soft": "#333531",
+      "line": "#575a52",
+      "faint": "#9cae96",
+      "muted": "#c9d9c4",
+      "ink": "#f0f7eb",
+      "accent": "#a7d8b3"
+    },
+    "black": {
+      "bg": "#10140f",
+      "bg2": "#171c16",
+      "panel": "#1e261e",
+      "soft": "#293329",
+      "line": "#4e604b",
+      "faint": "#96aa91",
+      "muted": "#c2d4bd",
+      "ink": "#eff8ed",
+      "accent": "#a7d8b3"
+    },
+    "light": {
+      "bg": "#f4f1e4",
+      "bg2": "#ece8d8",
+      "panel": "#fffdf2",
+      "soft": "#f8f5e8",
+      "line": "#c2bda9",
+      "faint": "#746e57",
+      "muted": "#524e3d",
+      "ink": "#23271e"
+    }
+  },
+  "accent": "#925172",
+  "hues": {
+    "amber": "#ac8b44",
+    "orange": "#bf815f",
+    "purple": "#9885a2",
+    "pink": "#b67482",
+    "indigo": "#808bab",
+    "teal": "#568a78"
+  },
+  "saturation": 0.76,
+  "status": {},
+  "layout": {
+    "radius": 0.42,
+    "density": 1.05,
+    "fontHead": "Malgun Gothic"
+  }
+}

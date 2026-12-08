@@ -1196,6 +1196,42 @@
     } catch (e) { }
   }
   window.addEventListener('resize', function () { clearTimeout(window.__fitMid); window.__fitMid = setTimeout(fitMidCol, 200); });
+
+  // gpt-today-v1 (GPT 스킨 3종, jacob 12-09 "gpt는 문제없으면 그냥 적용"): GPT 매치데이 · 감독 브리핑 · 운영 콘솔 스킨을 고르면 홈 카드 순서만 바꿔요 (같은 카드 · 같은 데이터)
+  function gptTodayTheme() {
+    var id = document.documentElement.getAttribute('data-uiskin');
+    return /^gpt-today-(broadcast|briefing|console)$/.test(id || '') && v6On() ? id.slice(10) : '';
+  }
+  function arrangeGptToday(html, mode, cards) {
+    if (!mode) return html;
+    function take(card) {
+      if (!card) return '';
+      var at = html.indexOf(card);
+      if (at < 0) return '';
+      html = html.slice(0, at) + html.slice(at + card.length);
+      return card;
+    }
+    var alerts = take(cards.live) + take(cards.deadline);
+    var fixture = take(cards.match) || take(cards.feature) || take(cards.next);
+    var brief = take(cards.brief);
+    var form = take(cards.form);
+    var season = take(cards.season);
+    var standings = mode === 'console' ? take(cards.standings) : '';
+    var main = mode === 'broadcast' ? fixture || brief : brief || fixture;
+    var side = mode === 'broadcast' ? (main === brief ? '' : brief) : (main === fixture ? '' : fixture);
+    var summary = mode === 'broadcast' ? season + form : form + season;
+    function region(name, content) {
+      return content ? '<div class="gpt-' + name + '">' + content + '</div>' : '';
+    }
+    return '<div class="gpt-home gpt-' + mode + '">' + region('alerts', alerts)
+      + region('main', main) + region('side', side + standings) + region('summary', summary)
+      + '</div>' + html;
+  }
+  window.addEventListener('yagobi:uiskin', function () {
+    var now = $('view-now');
+    if (now && state.data && now.classList.contains('on')
+        && (gptTodayTheme() || now.querySelector('.gpt-home'))) renderNow(state.data);
+  });
   function renderNow(d) {
     var s = d.status || {}, v = $('view-now');
     var mineRow = (d.table || []).filter(function (r) { return r.mine; })[0];
@@ -1291,7 +1327,10 @@
     var briefHtml = colA || nxR ? '' : topLead || topB ? '<div class="now-top">' + topLead + topB + '</div>' : '';
     var xiNext = ''; if (colA && colA === mdayHtml && infoLow && infoLow === nextCard) { colB = (kpRow ? kL : '') + mdayHtml + topB; xiNext = nextCard; infoLow = ''; colA = ''; }
     var thHtml = '';   // thermo-v1 strip → side-cards-v1 (jacob 12-08): 내 자리 온도 is a small card under the menu now
-    html = tdHtml + thHtml + (gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); })) + safeCard(function () { return deadlineCard(d); }) + html + (matchToday ? mdayHtml : '') + safeCard(function () { return bigMatchCard(d); });
+    var liveToday = gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); });
+    var deadlineToday = safeCard(function () { return deadlineCard(d); });
+    var featureToday = safeCard(function () { return bigMatchCard(d); });
+    html = tdHtml + thHtml + liveToday + deadlineToday + html + (matchToday ? mdayHtml : '') + featureToday;
 
     // pol-home-v2 (Fable U2 '3440 너비에서는 가운데 절반만 써요'): very wide windows under 6 get a 4th column for the cup cards
     //   (they leave the bottom row), and the page may grow past the usual 2560px cap (v6-base.css body.now4).
@@ -1299,10 +1338,17 @@
     var now4 = false; try { now4 = false && (document.body.classList.contains('v6') || localStorage.getItem('yagobi.v6') !== '0') && window.matchMedia('(min-width: 2900px)').matches && !document.body.classList.contains('zoom-narrow') && (d.cupRuns || []).length > 0; } catch (e) { }
     if (document.body.classList.contains('now4') !== now4) document.body.classList.toggle('now4', now4);
     var cups4 = now4 ? safeCard(function () { return cupRunsHtml(d); }) : '';
-    html += '<div class="cols now3' + (cups4 ? ' c4' : '') + '"><div class="stack">' + safeCard(function () { return tableCard(d); }) + (v6On() ? '' : (safeCard(function () { return modPiece('hubx', 'pred', [d]); }) || (skel0 ? skelCard('predw', '시즌 예측', 'table', '몇 경기 치르면 순위 확률이 나와요') : '')) + safeCard(function () { return milestonesCard(d); })) + '</div><div class="now-side">' + (kpRow && !colA && !nxR && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
-      + colA + (motmUp6 ? monthHtml : '') + (safeCard(function () { return nowXiCard(d); }) || ('<div class="card nx-card skel sk-one"><h3>⭐ 시즌 베스트 11</h3><p class="empty" style="padding:2px 0 0">' + (skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : '시즌 초반이에요 · ' + xiMinApps(d) + '경기 이상 뛴 선수가 자리마다 모이면 나와요') + '</p></div>')   /* xi-one-v1 (jacob 12-08: a big box of grey dots before there is data) */   /* pr122-i */) + xiNext + (motmUp6 ? '' : monthHtml) + safeCard(function () { return formCard(d); }) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + (moneyChip || moneyKpi || v6Side ? '' : safeCard(function () { return moneyCard(d); })) + (/약속/.test(state.bfFull || '') ? '' : safeCard(function () { return roomBrief(d); })) + safeCard(function () { return notesCard(d); }) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
+    var standingsToday = safeCard(function () { return tableCard(d); });
+    var formToday = safeCard(function () { return formCard(d); });
+    html += '<div class="cols now3' + (cups4 ? ' c4' : '') + '"><div class="stack">' + standingsToday + (v6On() ? '' : (safeCard(function () { return modPiece('hubx', 'pred', [d]); }) || (skel0 ? skelCard('predw', '시즌 예측', 'table', '몇 경기 치르면 순위 확률이 나와요') : '')) + safeCard(function () { return milestonesCard(d); })) + '</div><div class="now-side">' + (kpRow && !colA && !nxR && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
+      + colA + (motmUp6 ? monthHtml : '') + (safeCard(function () { return nowXiCard(d); }) || ('<div class="card nx-card skel sk-one"><h3>⭐ 시즌 베스트 11</h3><p class="empty" style="padding:2px 0 0">' + (skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : '시즌 초반이에요 · ' + xiMinApps(d) + '경기 이상 뛴 선수가 자리마다 모이면 나와요') + '</p></div>')   /* xi-one-v1 (jacob 12-08: a big box of grey dots before there is data) */   /* pr122-i */) + xiNext + (motmUp6 ? '' : monthHtml) + formToday + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + (moneyChip || moneyKpi || v6Side ? '' : safeCard(function () { return moneyCard(d); })) + (/약속/.test(state.bfFull || '') ? '' : safeCard(function () { return roomBrief(d); })) + safeCard(function () { return notesCard(d); }) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div>' + (cups4 ? '<div class="stack now-cups">' + cups4 + '</div>' : '') + '</div>'
       + (cups4 ? '' : safeCard(function () { return cupRunsHtml(d); }));
+    html = arrangeGptToday(html, gptTodayTheme(), {
+      live: liveToday, deadline: deadlineToday, match: mdayHtml, feature: featureToday,
+      next: nextCard, brief: bfParts.main, form: formToday, season: tdHtml,
+      standings: standingsToday
+    });
     setView(v, html); try { homeTblFold(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };

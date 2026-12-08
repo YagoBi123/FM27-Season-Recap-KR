@@ -1817,18 +1817,6 @@ html[data-uiskin="gpt-paper"] body.v6 .card:not(.paper) > h3{ border-bottom: 1px
 html[data-uiskin="gpt-paper"] body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .bm-grid > div, .gl-top3, .cg-g, .co-strip, .motm-main, .md-pane .card.scout){ background: transparent; border: 0; border-top: 1px solid var(--ink); border-radius: 0; }
 
 
-html[data-uiskin="gpt-paper"] body.v6 #view-now :is(.brief, .mday, .formc, .ltable) > h3{ font-size: clamp(16px, 1.45vw, 23px); padding-bottom: 10px; border-bottom: 3px double var(--ink); }
-html[data-uiskin="gpt-paper"] body.v6 #view-now .today.slim{ background: transparent; border: 0; border-top: 4px double var(--ink); border-bottom: 4px double var(--ink); border-radius: 0; }
-html[data-uiskin="gpt-paper"] body.v6 #view-now .brief .bf-row{ border-radius: 0; border-bottom: 1px solid var(--line); }
-html[data-uiskin="gpt-paper"] body.v6 #view-now .cols.now3:not(.c4){ grid-template-columns: minmax(0, 1fr) !important; }
-html[data-uiskin="gpt-paper"] body.v6 #view-now .cols.now3 > .now-side{ grid-column: 1 / -1; grid-row: 1; }
-html[data-uiskin="gpt-paper"] body.v6 #view-now .cols.now3 > .stack{ grid-column: 1 / -1; }
-html[data-uiskin="gpt-paper"] body.v6 #view-now .cols.now3 > .now-side{ grid-template-columns: minmax(0, 1fr) !important; }
-@media (min-width: 1500px) { html[data-uiskin="gpt-paper"] body.v6:not(.zoom-narrow) #view-now{ max-width: 1240px; margin-inline: auto; } }
-@media (min-width: 1150px) {
-  html[data-uiskin="gpt-paper"] body.v6:not(.zoom-narrow) #view-now .now-top{ display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-}
-
 html[data-uiskin="gpt-paper"] #main{ background-image: linear-gradient(rgba(27, 28, 26, .8), rgba(27, 28, 26, .8)), var(--uitex-paper); }
 html[data-uiskin="gpt-paper"][data-theme="black"] #main{ background-image: linear-gradient(rgba(16, 20, 15, .93), rgba(16, 20, 15, .93)), var(--uitex-paper); }
 html[data-uiskin="gpt-paper"][data-theme="light"] #main{ background-image: linear-gradient(rgba(244, 241, 228, .55), rgba(244, 241, 228, .55)), var(--uitex-paper); }
