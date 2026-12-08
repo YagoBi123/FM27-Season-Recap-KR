@@ -9839,6 +9839,17 @@
   // ── Cards: collected like stickers and trading cards, earned by playing ──
   // Rarity like a trading-card set; types like the special items of football card games.
   var RAR = [null, ['일반', '◆'], ['고급', '◆'], ['희귀', '◆'], ['영웅', '◆'], ['전설', '◆'], ['신화', '💎']];   // rar-name-v1 (jacob 12-08 15:28 KST card A): 6 grades like the fan-chat tiers; saved cards keep their number, only the word changes   // v5.21: rarity is a word (and a share) now; stars are the card's level
+  // pk-rar-v1 (jacob 12-08 '여기도 희귀도 테이블 있으면 좋을듯'): one small strip under the pack title, the 6 grades in order with how many of
+  // this pack's cards are in each; hover = what the grade means and how many card kinds have it (kinds, not a drop rate: cards come from match events)
+  function packRarHtml(cards) {
+    var n = [0, 0, 0, 0, 0, 0, 0], kinds = [0, 0, 0, 0, 0, 0, 0], all = 0;
+    (cards || []).forEach(function (c) { var t = CARD_T[c.t]; if (t) n[Math.min(6, t.rar + (c.shiny ? 1 : 0))]++; });
+    Object.keys(CARD_T).forEach(function (k) { var r = CARD_T[k].rar; if (r >= 1 && r <= 6) { kinds[r]++; all++; } });
+    var say = ['', '자주 나와요', '조금 드물어요', '드물어요', '아주 드물어요', '시즌에 몇 번', '거의 안 나와요'];
+    return '<div class="pk-rar"><b>희귀도</b>' + [1, 2, 3, 4, 5, 6].map(function (r) {
+      return '<span class="' + (n[r] ? 'on' : '') + '" data-mctip="' + esc('<b><i class="rg g' + r + '">◆</i> ' + RAR[r][0] + '</b><br>' + say[r] + ' · 카드 종류 ' + kinds[r] + '개' + (all ? ' (전체 ' + Math.round(kinds[r] / all * 100) + '%)' : '') + (n[r] ? '<br>이번 팩 ' + n[r] + '장' : '')) + '"><i class="rg g' + r + '">◆</i>' + RAR[r][0] + (n[r] ? '<em>×' + n[r] + '</em>' : '') + '</span>';
+    }).join('<u>›</u>') + '</div>';
+  }
   var CARD_T = {
     midweek: { ko: '미드위크 히어로', g: '경기', rar: 2, icon: '🌙', boost: 1, how: '화·수·목요일 경기에서 골' },
     firstwin: { ko: '첫 승의 주역', g: '경기', rar: 3, icon: '🥇', boost: 2, how: '그 시즌 팀 첫 승리 경기의 팀 최고 평점' },
@@ -11090,7 +11101,7 @@
     if (popOn('walk')) { var best0 = cards.slice().sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0]; shown = [best0].concat(shown.filter(function (c) { return c !== best0; })); }
     var box = document.createElement('div'); box.className = 'celebrate packpop';
     box.innerHTML = '<div class="pack-box r' + Math.min(6, top) + (pk ? ' pk-' + pk : '') + '"><button type="button" class="cb-x" aria-label="닫기">✕</button><span class="cb-kicker">' + (pk ? MR_PACK[pk][0] + ' ' + MR_PACK[pk][1] + (rwL.mvs ? ' · ' + esc(rwL.mvs) : '') : '🎴 새 카드 팩') + '</span><h2>' + cards.length + '장의 카드가 나왔어요</h2><p class="pack-tip">카드를 눌러 한 장씩 뒤집어 보세요' + (top >= 4 ? ' · ✨ 빛나는 카드가 있어요!' : '') + '</p>'
-      + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + (CARD_WEEKLY[c.t] ? ' wk' : '') + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
+      + packRarHtml(cards) + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + (CARD_WEEKLY[c.t] ? ' wk' : '') + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
       + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '') + absHtml
       + '<div class="sum-acts"><button type="button" class="ghost pack-later">나중에 열기</button><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
     var close = function () { box._gone = true; packShutAdd(pkSig); if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
@@ -16796,7 +16807,7 @@
   function mcSplitRow(b, u, t, f) {
     var tot = u + t, pu = tot > 0 ? Math.round(u / tot * 100) : 50, lo = !!MC_LOWER[b[0]], hu = u !== t && (lo ? u < t : u > t), ht = u !== t && !hu;
     return '<div class="mtc-bar sp' + (lo ? ' lo' : '') + '"><b class="h' + (hu ? ' mlead' : '') + '">' + f(u) + '</b><em>' + b[1] + '</em><b class="a' + (ht ? ' mlead' : '') + '">' + f(t) + '</b>'
-      + '<span class="spb"><i class="h' + (ht ? ' dim' : '') + '" style="width:' + pu + '%"></i><i class="a' + (hu ? ' dim' : '') + '" style="width:' + (100 - pu) + '%"></i></span></div>';
+      + (tot > 0 ? '<span class="spb"><i class="h' + (ht ? ' dim' : '') + '" style="width:' + pu + '%"></i><i class="a' + (hu ? ' dim' : '') + '" style="width:' + (100 - pu) + '%"></i></span>' : '<span class="spb z"></span>') + '</div>';   // tc-bar-v1: 0:0 = one dim empty track
   }
   // mc-desk-v3: the 경기 기록 rows the big board does not already show (점유율 · 슈팅 · 유효 슈팅 · xG are on it)
   function mcBarsRest(m, all) {
@@ -19693,7 +19704,10 @@
       // jacob 12-08 00:35/00:48 KST: 왼쪽 = 순위표(맨 위) · 이대로 · 다른 경기 · TOP 3 | 가운데 = 경기 기록 + 채팅 | 오른쪽 = 선수 · 타임라인 | 점수판 왼쪽 = 경기 흐름, 오른쪽 = 교체 체크
       var dA = dk(dR) + dk(dG) + dk(dS) + dk(pMom ? '<div class="ypt-alt">' + pMom + '</div>' : ''), dTl = dk('<h4 class="mtc-subh"><span>경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>');
       var dBr = ''; try { dBr = mcBarsRest(m, true); } catch (e) { dBr = ''; }
-      var dB = dk(dBr) + dMore, dCm = '<div class="dk-card mtc-col dk-men mtc-c-men">' + dM + '</div>' + dTl, dD = modPiece('fanchat', 'panel', [d]);
+      // chat-col-v1 (jacob 12-08 '채팅 너무 짧아' · '이대로 끝나면을 경기기록 밑으로'): the chat takes the whole left column; 이대로 끝나면 sits right
+      // under 경기 기록, then the rest of the old left column (TOP3 / 경기 끝 카드 · 시즌 득점 · 큰 기회)
+      var dB = dk(dBr) + dk(dR) + dMore + dk(dG) + dk(dS) + dk(pMom ? '<div class="ypt-alt">' + pMom + '</div>' : ''); dA = '';
+      var dCm = '<div class="dk-card mtc-col dk-men mtc-c-men">' + dM + '</div>' + dTl, dD = modPiece('fanchat', 'panel', [d]);
       /* jacob 12-08 00:48 KST: 경기 기록 = 가운데 채팅 위 · 경기 흐름 = 점수판 왼쪽 · 순위표 = 왼쪽 맨 위 */
       // the big board (outside this view) copies these two into its empty flanks: 경기 기록 left of the home side, 교체 체크 right of the away side
       // xg-right-v1 (jacob 12-08 14:34 KST '브래드포드 오른쪽에 xg를 옮길까'): 누적 xG sits on the board's right (mirrors 경기 흐름 on the left), 교체 체크 under it
@@ -19703,7 +19717,7 @@
       var xgLine = xgU != null && xgT != null ? '<div class="dk-xgl"><span>누적 xG</span> <b>우리 ' + num(xgU, 2) + '</b> <em>상대 ' + num(xgT, 2) + '</em></div>' : '';
       var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + (hasW ? xgLine + dW : (dX ? '<div class="dk-xgr' + (nW ? ' sm' : '') + '">' + dX + '</div>' : '') + dW) + '</div></div>';
       return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, coB && !hts && state.coHideTxt !== coTxt ? '<div class="sbx-co">' + coB + '</div>' : '', L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
-        + dSrc + '<div class="mtc-desk"><div class="dk-col dk-a">' + dA + '</div><div class="dk-col dk-b">' + dB + '</div><div class="dk-col dk-c">' + dCm + '</div><div class="dk-col dk-d">' + dD + '</div></div>' + (hts ? '</details>' : '') + '</div>';
+        + dSrc + '<div class="mtc-desk' + (dD ? '' : ' nochat') + '">' + (dA ? '<div class="dk-col dk-a">' + dA + '</div>' : '') + '<div class="dk-col dk-b">' + dB + '</div><div class="dk-col dk-c">' + dCm + '</div><div class="dk-col dk-d">' + dD + '</div></div>' + (hts ? '</details>' : '') + '</div>';
     }
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
     return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB && !hts && state.coHideTxt !== coTxt ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev)

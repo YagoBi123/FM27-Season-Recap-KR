@@ -426,7 +426,8 @@ body.v6 .sbh-fl.r .dk-xgr + *{margin-top:8px}
 body.v6 #sbSlim .sbh-co{justify-content:center;text-align:center}
 body.v6 .sbh-wp .ln span.me b{color:var(--ink)}
 /* rside-v1 · gs-top-v1: 점수판 오른쪽 칸은 높이 고정 (교체 체크 ↔ xG 그래프가 바뀌어도 판이 안 움직임), 골 띠는 맨 위 줄 가운데 */
-body.v6 #sbSlim .sbh-main.sbhx .sbh-fl.r{height:236px;overflow:hidden auto;scrollbar-width:thin;align-self:center;display:flex;flex-direction:column}
+/* fl-1800-v1: the flank shows in the board row only where the board has flank columns (≥1800); below, it lives in .sbh-un (it used to wrap into a stray row) */
+@media (min-width:1800px){body.v6 #sbSlim .sbh-main.sbhx .sbh-fl.r{height:236px;overflow:hidden auto;scrollbar-width:thin;align-self:center;display:flex;flex-direction:column}}
 body.v6 #sbSlim .sbh-un .sbh-fl.r{max-height:236px;overflow:hidden auto;scrollbar-width:thin}
 
 body.v6 .dk-xgl{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;padding:6px 10px;border-radius:8px;background:var(--soft,#1a2331);font-size:13px}
@@ -502,8 +503,9 @@ body.v6 .mtc-bar.sp>b.mlead{color:var(--ink);font-weight:800}
 body.v6 .mtc-bar.sp>em{grid-area:l;text-align:center;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 body.v6 .mtc-bar.sp .spb{grid-area:s;display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--soft)}
 body.v6 .mtc-bar.sp .spb i{display:block;height:100%;min-width:2px}
-body.v6 .mtc-bar.sp .spb i.h{background:var(--sbhb,#4c8dff)!important}
-body.v6 .mtc-bar.sp .spb i.a{background:var(--sbab,#cfd6e0)!important}
+body.v6 .mtc-bar.sp .spb i.h{background:var(--sbhc,var(--sbhb,#4c8dff))!important}
+body.v6 .mtc-bar.sp .spb i.a{background:var(--sbac,var(--sbab,#cfd6e0))!important}
+body.v6 .mtc-bar.sp .spb.z{opacity:.45}
 body.v6 .mtc-bar.sp .spb i.dim{opacity:.38}
 body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4px;row-gap:3px}
 body.v6 .ypt-inl-stats .mtc-bar.sp>b{font-size:12.5px}
