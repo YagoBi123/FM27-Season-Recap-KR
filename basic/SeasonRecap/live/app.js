@@ -19415,7 +19415,7 @@
   }
   // race-full-v1 (jacob 12-08 '경기기록 대신 … 풀 순위표는어때'): under 6 the desk shows the whole league table as it stands now
   //   ('전체') or the top · our part · the bottom three ('우리 근처', default on narrow/short windows); 이대로 끝나면 lives in it
-  function raceMode() { var v = ''; try { v = localStorage.getItem('yagobi.v6.race') || ''; } catch (e) { } return v === 'all' || v === 'near' ? v : (window.innerWidth >= 1500 && window.innerHeight >= 860 ? 'all' : 'near'); }
+  function raceMode() { var v = ''; try { v = localStorage.getItem('yagobi.v6.race') || ''; } catch (e) { } return v === 'near' ? 'near' : 'all'; }   // tbl-chat-v1: the table has the whole left column now, so 전체 is the default at every size
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-raceset]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.v6.race', b.getAttribute('data-raceset')); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
   // tbl-chat-v1: which of 순위표 / 채팅 the desk's left column shows (table by default)
   function lcolMode() { var v = ''; try { v = localStorage.getItem('yagobi.v6.lcol') || ''; } catch (e) { } return v === 'chat' ? 'chat' : 'table'; }
@@ -19690,7 +19690,9 @@
       var dLt = '', lcol = lcolMode(), wSlot = false;
       if (!mcIsFT(m)) { var dRf = ''; try { dRf = gmRaceHtml(d, true); } catch (e) { dRf = ''; }
         if (dRf) { dLt = '<div class="dk-ltab" role="tablist"><button type="button" data-lcol="table" class="' + (lcol === 'table' ? 'on' : '') + '">순위표</button><button type="button" data-lcol="chat" class="' + (lcol === 'chat' ? 'on' : '') + '">채팅</button></div>'; if (lcol === 'table') { dLt += '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>'; dR = ''; } }
-        if (dW) { wSlot = true; dBr = '<div class="dk-pair">' + dk(dBr) + dk('<div class="dk-wslot">' + dW + '</div>') + '</div>'; } else if (dBr) dBr = '<div class="dk-pair one">' + dk(dBr) + '</div>'; }
+        // pair-wp-v1 (jacob 12-08 '교체 체크 말고 더 좋은거 · 빈자리없게'): beside 경기 기록 goes the 이기면 · 비기면 · 지면 card (what each result does
+        //   to our place, the same story as the table on the left); 교체 체크 goes back to the board's right flank. Both cards fill the row's height.
+        if (dBr && dG) { dBr = '<div class="dk-pair">' + dk(dBr) + dk('<div class="dk-wslot">' + dG + '</div>') + '</div>'; dG = ''; } else if (dBr) dBr = '<div class="dk-pair one">' + dk(dBr) + '</div>'; }
       // chat-col-v1 (jacob 12-08 '채팅 너무 짧아' · '이대로 끝나면을 경기기록 밑으로'): the chat takes the whole left column; 이대로 끝나면 sits right
       // under 경기 기록, then the rest of the old left column (TOP3 / 경기 끝 카드 · 시즌 득점 · 큰 기회)
       var dB = (/^<div class="dk-pair/.test(dBr) ? dBr : dk(dBr)) + dk(dR) + dMore + dk(dG) + dk(dS) + dk(pMom ? '<div class="ypt-alt">' + pMom + '</div>' : ''); dA = '';
@@ -21007,6 +21009,7 @@
     Object.keys(out).forEach(function (k) { out[k] = out[k].n >= 3 ? out[k].s / out[k].n : null; });
     return out;
   }
+  document.addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('[data-cr6]'); if (!r || (e.target.closest && e.target.closest('[data-pid]'))) return; var x = r.nextElementSibling; if (x && x.classList.contains('cr6x')) { x.hidden = !x.hidden; r.classList.toggle('open', !x.hidden); } });   // rate-tbl-v1
   function caSheet(d, r, R) {
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, list = ((mh ? r.hMen : r.aMen) || []).filter(function (p) { return p && p.name; });
     try { mcMarkMt(list); } catch (e) { }
@@ -21039,6 +21042,25 @@
     // ca-rep-v1: one list; each starter with the men who came on for him is one block that never splits across the two columns
     var G = [], gi = {}; rows.forEach(function (x) { var r0 = x.root || x, k = r0.m.p.name; if (gi[k] == null) { gi[k] = G.length; G.push([]); } G[gi[k]].push(x); });
     var nIn = rows.filter(function (x) { return x.came; }).length;
+    // rate-tbl-v1 (jacob 12-08 '이것들 보는거 너무 어지럽다'): under 6 one row per player (자리 · 이름 · 오늘 핵심 기록 · 평점 · 평소 대비),
+    //   a sub is one ↳ row right under the man he replaced (no box in a box), the one-line verdict and chips open on a click of the row
+    if (v6On()) {
+      // rate-slot-v1 (jacob 12-08 '그냥 그 자리로 들어간대신 교체로 들어갔다는 표시'): like FM's team sheet, the man on at the end holds the slot
+      //   (with a 교체 mark and who he replaced); the men taken off move to a 나간 선수 block at the bottom
+      var six = function (x, out, slotPs) {
+        var m = x.m, p = m.p, u = U[cleanName(p.name)], df = m.rt != null && u != null ? m.rt - u : null, say = caVerdict(m, ctx, used), ch = caChips(m, ctx);
+        var key = (ch.match(/<i[^>]*>[^<]*<\/i>/g) || []).map(function (t) { return t.replace(/<[^>]+>/g, '').replace(/^⚽\s*/, '골 ').replace(/^🅰️\s*/, '도움 '); }).slice(0, 2).join(' · ');
+        var inn = !out && x.came, mn = inn ? p.on : out ? p.off : null, mt = mn != null && !isNaN(mn) ? ' ' + mn + "'" : '';
+        var tag = inn ? '<small class="io in" title="' + esc((x.forW ? lastName(x.forW.m.p.name) + ' 대신 ' : '') + '교체로 들어왔어요') + '">교체' + mt + '</small>' : out ? '<small class="io out">나감' + mt + '</small>' : '';
+        return '<div class="cr6' + (inn ? ' in' : '') + (out ? ' out' : '') + '" data-cr6="1"><span class="p">' + esc(slotPs || m.ps || '–') + '</span><span class="n"><b data-pid="' + esc(p.name) + '">' + esc(lastName(p.name)) + '</b>' + (p.red ? '<i class="c r" title="퇴장"></i>' : p.yellow ? '<i class="c" title="경고"></i>' : '') + tag + '</span><span class="k">' + esc(key) + '</span>'
+          + '<span class="cr-rt ' + (m.rt != null ? rtClass(m.rt) : '') + '">' + (m.rt != null ? num(m.rt, 1) : '–') + '</span><span class="d' + (df != null && df >= 0.3 ? ' up' : df != null && df <= -0.3 ? ' dn' : '') + '" title="' + (u != null ? esc('평소 평점 ' + num(u, 1)) : '') + '">' + (df == null ? '' : df >= 0.3 ? '▲' + num(df, 1) : df <= -0.3 ? '▼' + num(-df, 1) : '–') + '</span></div>'
+          + '<div class="cr6x" hidden>' + (inn && x.forW ? '<em>' + esc(lastName(x.forW.m.p.name)) + ' 대신 · </em>' : '') + (out && x.byW ? '<em>' + esc(lastName(x.byW.m.p.name)) + '와 교체 · </em>' : '') + esc(say) + (ch ? '<span class="cps">' + ch + '</span>' : '') + (u != null ? '<small>평소 ' + num(u, 1) + '</small>' : '') + '</div>';
+      };
+      var slots = '', gone = '';
+      G.forEach(function (g) { var hold = g[g.length - 1], ps0 = g[0].m.ps; slots += six(hold, false, ps0); g.slice(0, -1).forEach(function (x) { gone += six(x, true); }); });
+      return '<div class="cr-grp cr6g"><h6>경기 끝 선발 11' + (nIn ? ' · 교체로 들어온 선수는 그 자리에' : '') + '<small>줄을 누르면 한 줄 평 · 평소 대비 ±0.3 안쪽은 –</small></h6><div class="cr6-tbl">' + slots + '</div>'
+        + (gone ? '<h6 class="cr6-gh">나간 선수</h6><div class="cr6-tbl gone">' + gone + '</div>' : '') + '</div>';
+    }
     return '<div class="cr-grp"><h6>선발 11' + (nIn ? ' · 교체 ' + nIn + '명은 나간 선수 바로 아래' : '') + '</h6><div class="cr-pls cr-cols">' + G.map(function (g) { return '<div class="cr-pair' + (g.length > 1 ? ' sw' : '') + '">' + g.map(one).join('') + '</div>'; }).join('') + '</div></div>';
   }
   // "다음 경기를 위해" as tiles: the next match, the opponent, then what to decide (rotation, who to drop, who is hot).
