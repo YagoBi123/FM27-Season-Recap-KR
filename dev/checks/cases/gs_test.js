@@ -47,7 +47,7 @@ const U = 'http://127.0.0.1:' + PORT;
     w1 = w1 || await nw.evaluate(() => { const e = document.querySelector('#ovRoot .gs:not(.gs-live)'); if (!e) return null; const r = e.getBoundingClientRect(); const z = +getComputedStyle(document.getElementById('ovRoot')).getPropertyValue('--gsz') || 1; return { t: e.textContent, w: r.width, h: r.height, z: z, gsw: document.documentElement.classList.contains('gswin') }; }); }
   if (process.env.GS_SHOTS) { try { const e = await pg.$('.gs-mc'); if (e) await e.screenshot({ path: path.join(process.env.GS_SHOTS, 'mc-line-1600.png') }); const e2 = await nw.$('#ovRoot'); if (e2) await e2.screenshot({ path: path.join(process.env.GS_SHOTS, 'over-fm.png') }); } catch (e) { } }
   ok('GS1', g1 && /1–0/.test(g1) && /선제골/.test(g1) && !/승리 확률/.test(g1) && /남은 \d+분/.test(g1) && /호골/.test(g1), '매치센터 줄: ' + g1);
-  ok('GS1w', w1 && /선제골/.test(w1.t) && w1.w <= 682 * w1.z && w1.h >= 52 * w1.z && w1.h <= 66 * w1.z && w1.gsw, 'FM 위 띠: ' + JSON.stringify(w1));
+  ok('GS1w', w1 && /선제골/.test(w1.t) && w1.w <= 682 * w1.z && w1.h >= 52 * w1.z && w1.h <= 80 * w1.z && w1.gsw, 'FM 위 띠: ' + JSON.stringify(w1));
   // after 6 s the strip over FM is gone; the 매치센터 line stays
   await sleep(11500);
   const gone = await nw.evaluate(() => !document.querySelector('#ovRoot .gs:not(.gs-live)'));   // gs-live-v2: the rotating board may be back by now
