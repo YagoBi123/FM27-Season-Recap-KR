@@ -284,3 +284,41 @@ body.v6 .xf-main { align-items: start; }
 body.v6 .sc-guide, body.v6 .sc-cmpl, body.v6 .yk-ok, body.v6 .xf-note { max-width: 72em; }
 /* tidy-1208 매치센터·기록실: 지난 경기 기록 and CSV help lines capped at a readable width (were ~1670px wide at 1920) */
 body.v6 .tz-note, body.v6 .yk-sub { max-width: 72em; }
+/* size-v2 (jacob 12-08 PC 사진 "너무 다 커서 눈에 안 들어오는데"): one size step down for the big board and the half-time sheet,
+   so the score and the first thing to do stand out and the rest reads as detail */
+body.v6:not(.hts-on) #sbSlim .sbh-sc{font-size:84px!important;gap:16px!important}
+body.v6:not(.hts-on) #sbSlim .sbh-sc b{font-size:40px!important}
+body.v6:not(.hts-on) #sbSlim .sbh-sc u{min-width:56px!important}
+body.v6:not(.hts-on) #sbSlim .sbh-sc u:after{bottom:-6px;height:3px}
+body.v6:not(.hts-on) #sbSlim .sbh-nm{font-size:24px!important;white-space:nowrap!important;display:block!important;-webkit-line-clamp:unset!important;overflow:hidden;text-overflow:ellipsis;word-break:normal!important}
+body.v6:not(.hts-on) #sbSlim .sbh-cr,body.v6:not(.hts-on) #sbSlim .sbh-cr img{width:64px!important;height:64px!important}
+body.v6:not(.hts-on) #sbSlim .sbh-cr .ini{width:58px!important;height:58px!important;font-size:22px!important}
+body.v6:not(.hts-on) #sbSlim .sbh-main{gap:20px!important}
+body.v6.hts-on .hts-lead h3{font-size:20px}
+body.v6.hts-on .hts-lead p,body.v6.hts-on .hts-lead small{font-size:13px}
+body.v6.hts-on .hts-a{padding:10px 14px 12px;border-top-width:3px}
+body.v6.hts-on .hts-a h5{font-size:13px;margin-bottom:6px}
+body.v6.hts-on .hts-a>b{font-size:17px}
+body.v6.hts-on .hts-a>p{font-size:13.5px;line-height:1.45}
+body.v6.hts-on .hts-acts>.hts-a:first-child>b{font-size:20px}
+body.v6.hts-on .hts-acts>.hts-a:not(:first-child){border-top-color:var(--line)}
+body.v6.hts-on .hts-acts>.hts-a:not(:first-child) h5 u{background:#3a4558;color:#e8edf5}
+/* the ⋯ menu: a small two-column panel instead of a tall list over the board's right side */
+body.v6 #v6morep{min-width:0!important;width:300px;display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important;padding:6px!important;font-size:12.5px}
+body.v6 #v6morep[hidden]{display:none!important}
+body.v6 #v6morep>*{min-width:0}
+body.v6 #v6morep>.v6lay,body.v6 #v6morep>:nth-child(2),body.v6 #v6morep>:nth-child(3),body.v6 #v6morep>:nth-child(4){grid-column:1/-1}
+body.v6 #v6morep button{padding:5px 8px!important;font-size:12.5px!important;min-height:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v6:not(.hts-on) #sbSlim .sbh-sc{font-size:72px!important}
+body.v6:not(.hts-on) #sbSlim .sbh-wp{margin-top:8px;width:360px}
+body.v6:not(.hts-on) #sbSlim .sbh-wp .bb{height:6px}
+body.v6:not(.hts-on) #sbSlim .sbh-wp .ln{font-size:12px;margin-top:4px}
+body.v6:not(.hts-on) #sbSlim .sbh-wp .ln b{font-size:13px}
+body.v6:not(.hts-on) #sbSlim .sbh-sl{font-size:13px;margin-top:4px}
+body.v6:not(.hts-on) #sbSlim .sbh-tl{margin-top:4px}
+body.v6:not(.hts-on) #sbSlim .sbh-st{margin-top:4px;padding-top:8px}
+body.v6:not(.hts-on) #sbSlim .sbh-s .lb{margin-bottom:3px}
+body.v6:not(.hts-on) #sbSlim .sbh-s .lb b{font-size:14px}
+body.v6:not(.hts-on) #sbSlim .sbh-s .lb span{font-size:12px}
+body.v6:not(.hts-on) #sbSlim .sbh-s .bb{height:5px}
+body.v6:not(.hts-on) #sbSlim .sbh-co{margin-top:8px;padding:6px 12px;font-size:13px}
