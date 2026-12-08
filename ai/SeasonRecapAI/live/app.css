@@ -10874,3 +10874,10 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 /* cid-restart-v1 (브래드퍼드 새 커리어: '시즌 페이스' alone as a 90px box under an empty table): one tile in the strip takes the whole row */
 .kpis.kp3s.c1 { display: grid; grid-template-columns: minmax(0, 1fr) !important; }
 .kpis.kp3s.c1 > .kpi { grid-column: 1 / -1 !important; width: auto; }
+/* np-fit-v1 (브래드퍼드 새 커리어 8.7 경기 전날판, 1456 폭: 'Adam Phil…' with room left, '마틴 크레인 1' cut at the right edge) */
+.np-man b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+.np-man small { white-space: normal; line-height: 1.35; }
+.np-spread.v2 .np-board { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.np-spread.v2 .np-board .np-bh { grid-column: 1 / -1; }
+.np-spread.v2 .np-board span.lead { padding: 0; flex-direction: row; }   /* the global .lead card rule (padding, column) hit the leader's cell */
+.np-spread.v2 .np-board span b { flex: 0 0 auto; padding-left: 4px; }
