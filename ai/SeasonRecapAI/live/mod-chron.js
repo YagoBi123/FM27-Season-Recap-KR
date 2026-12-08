@@ -119,7 +119,7 @@
     + '.gr{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:var(--soft)}.gr summary{cursor:pointer;font-weight:800;font-size:13px}.gr summary small{font-weight:600;color:var(--muted);margin-left:6px}.gr[open] summary{margin-bottom:6px}'
     + '.gr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:2px 18px}.gr-r{display:grid;grid-template-columns:84px 170px 1fr;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}'
     + '.gr-l{color:var(--muted);font-weight:700}.gr-sp{width:170px;height:34px}.gr-sp path{fill:none;stroke:var(--acc);stroke-width:2}.gr-sp circle{fill:var(--acc)}.gr-dv{stroke:var(--faint);stroke-dasharray:2 3}'
-    + '.gr-v{font-variant-numeric:tabular-nums;min-width:0}.gr-v small{color:var(--faint)}.gr-v b.up{color:var(--good,#4cc38a)}.gr-v b.dn{color:var(--bad,#ff6b6b)}.gr-n{margin:6px 0 0;font-size:11.5px;color:var(--faint)}'
+    + '.gr-v{font-variant-numeric:tabular-nums;min-width:0}.gr-v small{color:var(--faint)}.gr-v b.up{color:var(--good,var(--uic5_15_1, #4cc38a))}.gr-v b.dn{color:var(--bad,var(--uic1_14_2, #ff6b6b))}.gr-n{margin:6px 0 0;font-size:11.5px;color:var(--faint)}'
     + '.chr-band{display:flex;height:30px;border-radius:7px;overflow:hidden;background:var(--soft)}'
     + '.chr-band>div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;border-right:2px solid var(--panel);min-width:0}'
     + '.chr-band>div:last-child{border-right:0}.chr-band .gap{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)}'
@@ -131,13 +131,13 @@
     + '.chr-hd b{font-size:15px}.chr-hd small{color:var(--faint);font-size:12px;width:100%}'
     + '.chr-rec{display:flex;gap:6px}.chr-rec>div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}'
     + '.chr-rec small{display:block;font-size:11px;color:var(--faint)}.chr-rec b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}'
-    + '.chr-pp{background:#efe9dc;color:#1b1b1b;border-radius:6px;padding:7px 9px}.chr-pp em{display:block;font-style:normal;font:900 9.5px Georgia,serif;letter-spacing:1.5px;border-bottom:1px solid #1b1b1b;padding-bottom:2px;margin-bottom:3px;text-transform:uppercase}'
-    + '.chr-pp b{display:block;font:900 15px/1.2 Georgia,"Pretendard",serif}.chr-pp span{display:block;font-size:11.5px;margin-top:2px;color:#3a3a3a}'
+    + '.chr-pp{background:var(--uin37, #efe9dc);color:var(--uin9, #1b1b1b);border-radius:6px;padding:7px 9px}.chr-pp em{display:block;font-style:normal;font:900 9.5px Georgia,serif;letter-spacing:1.5px;border-bottom:1px solid var(--uin9, #1b1b1b);padding-bottom:2px;margin-bottom:3px;text-transform:uppercase}'
+    + '.chr-pp b{display:block;font:900 15px/1.2 Georgia,"Pretendard",serif}.chr-pp span{display:block;font-size:11.5px;margin-top:2px;color:var(--uin14, #3a3a3a)}'
     + '.chr-ln{display:flex;gap:7px;align-items:baseline;font-size:12.5px;min-width:0}.chr-ln u{text-decoration:none;flex:none;font-size:11px;font-weight:750;padding:1px 7px;border-radius:9px;background:var(--panel);color:var(--muted)}'
     + '.chr-ln span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '.chr-ft{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.chr-ft button{font-size:12px;padding:4px 9px}'
     + '.chr-ss{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.chr-ss span{display:flex;gap:8px;font-variant-numeric:tabular-nums}.chr-ss b{color:var(--ink);font-weight:650;min-width:58px}'
-    + '.chr-say{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-size:13px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--acc,#34c38f);border-radius:8px;padding:7px 10px}'
+    + '.chr-say{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-size:13px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--acc,var(--uic5_15_1, #34c38f));border-radius:8px;padding:7px 10px}'
     + '.chr-more{margin-top:8px}';
   function css() { if (document.getElementById('chr-css')) return; var s = document.createElement('style'); s.id = 'chr-css'; s.textContent = CSS; document.head.appendChild(s); }
 

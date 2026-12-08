@@ -5,15 +5,15 @@
 /* only when yagobi.layout = lite (body.v6.yl) */
 /* ── 야고비 Lite (FM 느낌) ───────────────────────────────────── */
 html:not([data-theme="light"]) body.v6.yl {
-  --bg: #23272e; --bg2: #262a31; --panel: #2c3139; --soft: #333942; --line: #3b414a; --hair: rgba(255,255,255,.07);
-  --ink: #e9ebee; --muted: #b9bfc7; --faint: #8f969f;
+  --bg: var(--uin11, #23272e); --bg2: var(--uin11, #262a31); --panel: var(--uin12, #2c3139); --soft: var(--uin14, #333942); --line: var(--uin15, #3b414a); --hair: rgba(255,255,255,.07);
+  --ink: var(--uin38, #e9ebee); --muted: var(--uin32, #b9bfc7); --faint: var(--uin27, #8f969f);
 }
-html[data-theme="light"] body.v6.yl { --bg: #eef0f3; --panel: #ffffff; --soft: #f1f3f6; --line: #cfd5dd; }
+html[data-theme="light"] body.v6.yl { --bg: var(--uin38, #eef0f3); --panel: var(--uin40, #ffffff); --soft: var(--uin39, #f1f3f6); --line: var(--uin35, #cfd5dd); }
 /* green "up" marks on slate need a lighter green to keep contrast ≥3 */
-html:not([data-theme="light"]) body.v6.yl :is(.up, i.lk, .ss-c.up b, .ss-c.up u) { color: #6fdc9f; }
+html:not([data-theme="light"]) body.v6.yl :is(.up, i.lk, .ss-c.up b, .ss-c.up u) { color: var(--uic5_16_1, #6fdc9f); }
 body.v6.yl { --r: 2px; }
-body.v6.yl .top { background: #1c2026; }
-html[data-theme="light"] body.v6.yl .top { background: #d9dde3; }
+body.v6.yl .top { background: var(--uin10, #1c2026); }
+html[data-theme="light"] body.v6.yl .top { background: var(--uin36, #d9dde3); }
 /* panel title band, like a classic manager-game panel */
 body.v6.yl .card { padding: 0 12px 10px; overflow: hidden; }
 body.v6.yl .card > h3:first-child, body.v6.yl .card > h4:first-child {
@@ -25,6 +25,6 @@ body.v6.yl .badge, body.v6.yl .ch-pick, body.v6.yl .mode, body.v6.yl .side { bor
 /* denser tables, zebra rows */
 body.v6.yl table td { padding-top: 4px; padding-bottom: 4px; }
 body.v6.yl table tbody tr:nth-child(even) td { background: rgba(255,255,255,.025); }
-html[data-theme="light"] body.v6.yl table tbody tr:nth-child(even) td { background: rgba(15,23,42,.03); }
+html[data-theme="light"] body.v6.yl table tbody tr:nth-child(even) td { background: rgba(var(--uin8r, 15, 23, 42), .03); }
 /* room menu: selected = solid slate block with a light edge */
 body.v6.yl #v6rooms .sub.on { background: var(--soft); box-shadow: inset 3px 0 0 var(--ink); border-radius: 2px; }

@@ -40,7 +40,7 @@
       '.yk-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r,10px);padding:12px 14px;margin:0 0 14px}',
       '.yk-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13.5px;font-weight:800}.yk-h small{color:var(--muted);font-weight:600;font-size:12px}.yk-h .yk-r{margin-left:auto;display:flex;gap:6px;align-items:center}',
       '.yk-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;border:1px solid var(--line);font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap}',
-      '.yk-t-r{color:#ff8a8d;border-color:rgba(229,72,77,.45)}.yk-t-a{color:#f5b740;border-color:rgba(245,183,64,.45)}.yk-t-b{color:#8fb8f0;border-color:rgba(91,156,245,.45)}.yk-t-g{color:#5fd39a;border-color:rgba(61,214,140,.4)}',
+      '.yk-t-r{color:var(--uic1_15_1, #ff8a8d);border-color:rgba(var(--uic1_13_2r, 229, 72, 77), .45)}.yk-t-a{color:var(--uic3_16_1, #f5b740);border-color:rgba(var(--uic3_16_1r, 245, 183, 64), .45)}.yk-t-b{color:var(--uic9_15_1, #8fb8f0);border-color:rgba(var(--uic9_14_1r, 91, 156, 245), .45)}.yk-t-g{color:var(--uic5_16_1, #5fd39a);border-color:rgba(var(--uic5_16_2r, 61, 214, 140), .4)}',
       '.yk-av{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px}.yk-col>p{margin:0 0 2px;font-size:11.5px;font-weight:800}',
       '.yk-it{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px;min-width:0}.yk-it:last-child{border:0}.yk-it b{white-space:nowrap}.yk-it span{color:var(--muted);min-width:0}',
       '.yk-ok{font-size:12.5px;color:var(--muted)}.yk-ok b{color:var(--ink)}',
@@ -58,10 +58,10 @@
       '#yk-offer{margin-bottom:12px}.yk-offs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.yk-off{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft,transparent);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}.yk-off small{color:var(--muted);font-size:11px}.yk-off i{font-style:normal;color:var(--acc);font-weight:700;margin-left:4px}.yk-off:hover{border-color:var(--acc)}',
       '#yk-fin,#yk-exp{container-type:inline-size}#yk-exp{margin-top:14px}.yk-ex button[disabled]{opacity:.45;cursor:default}',
       // ⑥ 보기 편하게
-      'html[data-theme="light"] .yk-t-r{color:#b42318;border-color:rgba(180,35,24,.4)}html[data-theme="light"] .yk-t-a{color:#8a5a00;border-color:rgba(138,90,0,.4)}html[data-theme="light"] .yk-t-b{color:#1d4ed8;border-color:rgba(29,78,216,.35)}html[data-theme="light"] .yk-t-g{color:#15803d;border-color:rgba(21,128,61,.35)}',
-      'body.yk-cb{--win:#2f7fd8;--ok:#3b8ee8;--good:#3b8ee8;--loss:#e8833a;--bad:#e8833a}',
+      'html[data-theme="light"] .yk-t-r{color:var(--uic1_10_2, #b42318);border-color:rgba(var(--uic1_10_2r, 180, 35, 24), .4)}html[data-theme="light"] .yk-t-a{color:var(--uic2_10_1, #8a5a00);border-color:rgba(var(--uic2_10_1r, 138, 90, 0), .4)}html[data-theme="light"] .yk-t-b{color:var(--uic9_10_2, #1d4ed8);border-color:rgba(var(--uic9_10_2r, 29, 78, 216), .35)}html[data-theme="light"] .yk-t-g{color:var(--uic5_11_1, #15803d);border-color:rgba(var(--uic5_11_1r, 21, 128, 61), .35)}',
+      'body.yk-cb{--win:var(--uic8_12_1, #2f7fd8);--ok:var(--uic8_13_1, #3b8ee8);--good:var(--uic8_13_1, #3b8ee8);--loss:var(--uic2_14_1, #e8833a);--bad:var(--uic2_14_1, #e8833a)}',
       '/* results that use fixed greens/reds */body.yk-cb :is(.tg-form b,.sf-ms i,.rc-mo i,.rc-wdl *,.ys-dots i,.fmt .fm *,.yq-dot,.yq-f,.yq-r,.ys-res,.tl-f).W,body.yk-cb :is(.rr-f,.ts-wdl,.sf-wdl,.hx-odds,.md-fif) .w{background:#3b8ee8!important}body.yk-cb :is(.tg-form b,.sf-ms i,.rc-mo i,.rc-wdl *,.ys-dots i,.fmt .fm *,.yq-dot,.yq-f,.yq-r,.ys-res,.tl-f).L,body.yk-cb :is(.rr-f,.ts-wdl,.sf-wdl,.hx-odds,.md-fif) .l{background:#e8833a!important}',
-      'body.yk-cb .yk-t-r{color:#f0a060;border-color:rgba(232,131,58,.5)}body.yk-cb .yk-t-g{color:#7fb2f0;border-color:rgba(59,142,232,.5)}',
+      'body.yk-cb .yk-t-r{color:var(--uic2_15_1, #f0a060);border-color:rgba(var(--uic2_14_1r, 232, 131, 58), .5)}body.yk-cb .yk-t-g{color:var(--uic8_15_1, #7fb2f0);border-color:rgba(var(--uic8_13_1r, 59, 142, 232), .5)}',
       'body.yk-rm *,body.yk-rm *::before,body.yk-rm *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}'
     ].join('\n');
     document.head.appendChild(s);
@@ -107,7 +107,7 @@
     var sp = (d.squad || []).filter(function (p) { return p.name === FIN.sell; })[0], sw = sp ? +sp.wage || 0 : 0;
     var after = w + buy - sw, room = wb - after;
     var tag = room < 0 ? '<span class="yk-tag yk-t-r">예산 넘음</span>' : room < wb * 0.03 ? '<span class="yk-tag yk-t-a">빠듯</span>' : '<span class="yk-tag yk-t-g">여유 있음</span>';
-    return '영입 뒤 주급 <b>' + money(after) + '</b> / ' + money(wb) + ' · 남는 여유 <b style="color:' + (room < 0 ? '#ff8a8d' : '#5fd39a') + '">' + money(room) + '/주</b> ' + tag
+    return '영입 뒤 주급 <b>' + money(after) + '</b> / ' + money(wb) + ' · 남는 여유 <b style="color:' + (room < 0 ? 'var(--uic1_15_1, #ff8a8d)' : 'var(--uic5_16_1, #5fd39a)') + '">' + money(room) + '/주</b> ' + tag
       + (sp ? '<div class="yk-sub">' + esc(last(sp.name)) + '를 팔면 ' + money(sw) + '/주가 비고, ' + (GN[posGroup(sp.pos)] || '같은 자리') + ' 선수가 ' + Math.max(0, depth(d, sp) - 1) + '명 남아요.</div>' : '');
   }
   function depth(d, p) { var g = posGroup(p.pos); return (d.squad || []).filter(function (x) { return posGroup(x.pos) === g; }).length; }
