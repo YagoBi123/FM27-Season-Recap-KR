@@ -832,7 +832,7 @@
     var col = 'hsl(' + hue(w.nick) + ' 72% 66%)';
     if (w.staff) return '<i class="fc-bd ' + w.staff + '">' + (w.staff === 'bj' ? 'BJ' : w.staff === 'me' ? (shTitle() ? shTitle().icon + ' ' + esc(shTitle().name) : '감독') : '매니저') + '</i><b class="fc-n st-' + w.staff + '">' + esc(w.nick) + '</b>';
     var tr = tierOf(w), f = FC && FC.fans[w.nick], lv = f ? lvOf(f) : 0;
-    var badge = (tr ? '<i class="fc-tier ' + tr[2] + '">' + tr[0] + '</i>' : '') + (w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '') + (lv >= 5 ? '<i class="fc-lv l' + (lv >= 40 ? 4 : lv >= 20 ? 3 : lv >= 10 ? 2 : 1) + '">' + lv + '</i>' : '');
+    var badge = (tr ? '<i class="fc-tier ' + tr[2] + '">' + tr[0] + '</i>' : '') + (w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '') + (w.sub ? '<i class="fc-mo' + (w.sub >= 12 ? ' y1' : '') + '">' + w.sub + '개월</i>' : '')   /* chat-b-v1: the month badge of the overlay chat (hidden elsewhere) */ + (lv >= 5 ? '<i class="fc-lv l' + (lv >= 40 ? 4 : lv >= 20 ? 3 : lv >= 10 ? 2 : 1) + '">' + lv + '</i>' : '');
     var tip = f && (tr || w.sub || lv >= 5) && Y.scTip ? ' data-mctip="' + Y.scTip((tr ? tr[0] + ' ' : '') + w.nick, [tr ? tr[1] : null, 'Lv.' + lv, f.don ? '보낸 ' + CUR.name + ' ' + wonT(f.don) : null, w.sub ? '구독 ' + w.sub + '개월' : null, '함께한 경기 ' + f.n, f.since ? '처음 온 날 ' + f.since : null, f.fav ? '최애 ' + f.fav : null].filter(Boolean).join(' · ')) + '"' : '';
     return badge + '<b class="fc-n' + (tr ? ' t-' + tr[2] : '') + '" style="--nc:' + col + '"' + tip + '>' + esc(w.nick) + '</b>';
   }

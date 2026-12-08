@@ -10948,3 +10948,23 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 html.ov-glass #ovOne .gs.gs-live{background:rgba(13,10,20,.55)}
 /* one-hot-v1: a host that can take clicks on the board shows its ‹ › in the combined window too */
 html.ov-hot #ovOne .gs.gs-live .gn{display:flex}html.ov-hot #ovOne .gs.gs-live.has-nav .tx{padding-left:32px;padding-right:32px}html.ov-hot #ovOne .gs.gs-live .pg i{cursor:pointer}
+
+/* chat-b-v1 (jacob 12-08 18:31 KST "채팅 형식 soop이나 트위치 학습해서 그런 식으로" · "치지직도", card pick B '깔끔한 줄 + 후원 카드'): the overlay chat reads
+   like a live-stream chat. Round month badges, staff lines marked by their badge only (no colour box), a donation as a slim card with
+   an amount chip (two lines high), a subscription as one soft line. Layout cues only, our own drawing. */
+.fc-mo{display:none}
+#ovFan .ov-fan .fc-mo{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;border-radius:999px;padding:0 7px;margin-right:5px;vertical-align:1px;background:rgba(157,78,221,.28);color:#e0b3ff;border:1px solid rgba(199,125,255,.5)}
+#ovFan .ov-fan .fc-mo.y1{background:#7b2cbf;color:#fff;border-color:#7b2cbf}
+#ovFan .ov-fan .fc-n{font-weight:700!important;margin-right:8px}
+#ovFan .ov-fan .ovf-rl .fc-m.st-bj,#ovFan .ov-fan .ovf-rl .fc-m.st-mgr{display:block!important;white-space:nowrap!important;-webkit-line-clamp:none;background:none!important;border:0!important;padding:0!important;border-radius:0;line-height:1.62!important}
+#ovFan .ov-fan .fc-bd.bj,#ovFan .ov-fan .fc-bd.mgr{border-radius:999px!important;padding:0 7px!important;font-size:10.5px!important;line-height:16px!important;font-weight:800!important;margin-right:5px!important}
+#ovFan .ov-fan .ovf-rl .fc-m.don{display:block!important;margin:4px 0!important;padding:5px 10px 6px!important;border-radius:9px!important;background:linear-gradient(90deg,rgba(251,191,36,.2),rgba(251,191,36,.07))!important;border:1px solid rgba(251,191,36,.45)!important;box-shadow:none!important;color:#fde68a!important;line-height:1.4!important;white-space:normal!important}
+#ovFan .ov-fan .ovf-rl .fc-m.don.big{border-color:#c084fc!important;background:linear-gradient(90deg,rgba(192,132,252,.24),rgba(251,191,36,.1))!important}
+#ovFan .ov-fan .ovf-rl .fc-m.don .fc-dh{display:flex!important;align-items:center;gap:6px;margin:0!important;font-size:13.5px;white-space:nowrap;overflow:hidden}
+#ovFan .ov-fan .ovf-rl .fc-m.don .fc-dh .fc-n{color:#fde68a!important;margin-right:0;overflow:hidden;text-overflow:ellipsis}
+#ovFan .ov-fan .ovf-rl .fc-m.don .fc-dh .fc-mo,#ovFan .ov-fan .ovf-rl .fc-m.don .fc-dh .fc-tier{display:none!important}
+#ovFan .ov-fan .ovf-rl .fc-m.don .fc-dh em{margin-left:auto;flex:none;font-style:normal;font-weight:900;font-size:13px;color:#1a1200;background:#fbbf24;border-radius:999px;padding:0 9px;line-height:20px}
+#ovFan .ov-fan .ovf-rl .fc-m.don .fc-t{display:block!important;margin:2px 0 0!important;font-size:15px;color:#fff!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ovFan .ov-fan .ovf-rl .fc-m.subm{margin:3px 0;padding:1px 9px;border-radius:8px;background:rgba(157,78,221,.16);font-size:14px!important;color:#e5dcf5}
+#ovFan .ov-fan .ovf-rl .fc-m.subm .fc-n{color:#e0b3ff!important}#ovFan .ov-fan .ovf-rl .fc-m.subm .fc-t{color:#e5dcf5}
+html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.subm{background:#1c1230}
