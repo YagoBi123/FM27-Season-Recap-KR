@@ -20687,6 +20687,9 @@
   try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); }, review: function () { openSeasonReview(state.data, 'live'); } }; } catch (e) { }
   function openMonthPopup(d, m, onClose) {
     var old = document.querySelector('.mon-ov'); if (old) old.remove();
+    // mon-big-v1 (jacob 12-09 '이 창도 키워서 한눈에볼수있게'): under 6 the month report opens near-full window in three columns
+    //   (lists | 베스트 11 | 이달 경기) so it reads without scrolling; '보통 크기' goes back to the old window (yagobi.v6.monbig '0').
+    var big = false; try { big = v6On() && localStorage.getItem('yagobi.v6.monbig') !== '0'; } catch (e) { }
     var M = monthSummary(d, m), on = coachOn('app'), sq = d.squad || [];
     var who = function (n) { return sq.filter(function (x) { return cleanName(x.name) === cleanName(n); })[0] || {}; };
     var face = function (n) { var p = who(n); return faceHtml(p.id, n, 'face xs', 'me'); };
@@ -20725,11 +20728,11 @@
     var xiT = '⭐ ' + esc(yrLabel(m)) + ' 베스트 11'; monXiCtx = { d: d, G: G, title: xiT };
     var xi = B ? mxBlock(d, G, xiT, 0.4, 'month') : '';
     var body = xi
-      ? '<div class="mon-main"><div class="mon-side">' + (secs.join('') || '<p class="mon-empty">훈련 기록은 며칠 쌓이면 보여요</p>') + (secs.length < 3 ? gSec : '') + '</div><div class="mon-xi">' + xi + '</div></div>'
+      ? '<div class="mon-main"><div class="mon-side">' + (secs.join('') || '<p class="mon-empty">훈련 기록은 며칠 쌓이면 보여요</p>') + (secs.length < 3 && !big ? gSec : '') + '</div><div class="mon-xi">' + xi + '</div>' + (big && gSec ? '<div class="mon-gcol">' + gSec + '</div>' : '') + '</div>'
       : secs.length ? '<div class="mon-grid n' + secs.length + '">' + secs.join('') + '</div>' : '';
     var yr = M.yr && M.yr.head && M.yr.head.length ? '<div class="mon-yr"><span class="initials">총괄</span><div><b>유소년 총괄 보고</b><p>' + esc(M.yr.head.slice(0, 2).join(' ')) + '</p></div><button type="button" class="ghost" data-mongo="youth">📬 전체 보고</button></div>' : '';
-    var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box' + (xi ? ' wide' : '') + '"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
-      + '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2>' + esc(yrLabel(m)) + ' 정리</h2></div>'
+    var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box' + (xi ? ' wide' : '') + (big ? ' big' : '') + '"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
+      + '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2>' + esc(yrLabel(m)) + ' 정리</h2>' + (v6On() ? '<button type="button" class="ghost mon-sz" data-monbig="1" title="' + (big ? '예전 크기 창으로' : '화면 거의 전체로 크게') + '">' + (big ? '보통 크기' : '크게 보기') + '</button>' : '') + '</div>'
       + '<div class="mon-ks">' + kpis + '</div>'
       + '<div class="mon-coach">' + (on ? coachAv() : '<span class="initials">비서</span>') + '<div><b>' + esc(on ? coachName() : '비서') + '</b><ul>' + lines.map(function (x) { return '<li><i>' + x[0] + '</i><span>' + x[1] + '</span></li>'; }).join('') + '</ul></div></div>'
       + body + yr
@@ -20738,6 +20741,7 @@
     ov.addEventListener('click', function (e) {
       var g = e.target.closest('[data-mongo]');
       var done = function () { monDone(); };
+      if (e.target.closest('[data-monbig]')) { try { localStorage.setItem('yagobi.v6.monbig', big ? '0' : '1'); } catch (er) { } document.removeEventListener('keydown', monKey); ov.remove(); openMonthPopup(d, m, onClose); return; }
       if (g) { var to = g.getAttribute('data-mongo'); done(); if (to === 'youth') { state.youthTab = 'report'; state.yrMonth = m; } try { showView(to); } catch (er) { } return; }
       if (e.target === ov || e.target.closest('.tw-x')) done();
       else if (e.target.closest('[data-pid]')) setTimeout(done, 0);
@@ -20747,6 +20751,12 @@
     var monDone = function () { document.removeEventListener('keydown', monKey); if (!ov.isConnected) return; ov.remove(); try { if (onClose) onClose(); } catch (er) { } };
     document.addEventListener('keydown', monKey);
     document.body.appendChild(ov);
+    // mon-big-v1: the big window's pitch shrinks to the room its column has (tops scaled the same way), so nothing is cut or scrolls
+    if (big) { var monFit = function () { try { var col = ov.querySelector('.mon-xi'), pt = col && col.querySelector('.mx-pitch'); if (!pt) return; var ps = pt.querySelectorAll('.mx-p');
+        if (!pt.getAttribute('data-h0')) { pt.setAttribute('data-h0', parseFloat(pt.style.height) || pt.getBoundingClientRect().height); [].forEach.call(ps, function (c) { c.setAttribute('data-t0', parseFloat(c.style.top) || 0); }); }
+        var h0 = +pt.getAttribute('data-h0'), cr = col.getBoundingClientRect(), room = cr.bottom - pt.getBoundingClientRect().top - 12, below = 0; for (var n = pt.nextElementSibling; n; n = n.nextElementSibling) below += n.getBoundingClientRect().height;
+        var k = Math.max(0.62, Math.min(1, (room - below) / h0)); pt.classList.toggle('fit-tight', k < 0.94); pt.style.height = Math.round(h0 * k) + 'px'; [].forEach.call(ps, function (c) { c.style.top = Math.round(+c.getAttribute('data-t0') * k) + 'px'; }); } catch (e) { } };
+      monFit(); var monRs = function () { if (!ov.isConnected) { window.removeEventListener('resize', monRs); return; } monFit(); }; window.addEventListener('resize', monRs); }
   }
   function trCandDone(x) { return trFocusIs(x.t.focus, x.foc); }
   function trCandStaff(x) { return x.t && x.t.staff === true; }
