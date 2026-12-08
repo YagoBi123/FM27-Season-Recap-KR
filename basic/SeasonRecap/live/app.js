@@ -16592,7 +16592,7 @@
     var div = String(((d && d.liveMatch) || {}).division || (d && d.division) || '').trim(), n = function (x) { return x.replace(/\s+/g, '').toLowerCase(); };
     if (div && (n(c) === n(div) || n(c).indexOf(n(div)) >= 0 || n(div).indexOf(n(c)) >= 0)) return true;
     if (/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이오프|play-?off|shield|실드|친선|friendl/i.test(c)) return false;
-    return !div;
+    return true;   // race-pc-v1: a comp that is not a cup / europe / friendly is our league even when FM names the division differently
   }
   // v6-num-v1 (야고비 6 · 숫자 하나로): the ONE win-chance model, here in app.js. Kick-off rates come from matchOdds (team strength),
   // so the pre-match card, the 경기 중 %, '이대로' and the 승리 확률 chart all start from the same number. mod-mlb.js uses these too.
@@ -19420,10 +19420,18 @@
   // tbl-chat-v1: which of 순위표 / 채팅 the desk's left column shows (table by default)
   function lcolMode() { var v = ''; try { v = localStorage.getItem('yagobi.v6.lcol') || ''; } catch (e) { } return v === 'chat' ? 'chat' : 'table'; }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lcol]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.v6.lcol', b.getAttribute('data-lcol')); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
+  function raceWhy(full, w) { if (!full || state.raceWhyK === w) return; state.raceWhyK = w; try { diagNote('race-empty ' + w); } catch (e) { } }   // race-pc-v1: one log line per reason, for the PC check
   function gmRaceHtml(d, full) {
-    if (!mcLeagueMatch(d, (d.liveMatch || {}).match)) return '';
-    var lm = d.liveMatch || {}, T = gmLiveTable(d); T = T.filter(function (r) { return r && r.pos != null; }).slice().sort(function (a, b) { return a.pos - b.pos; });
-    var me = T.filter(function (r) { return r.mine; })[0]; if (!me || T.length < 4) return '';
+    if (!mcLeagueMatch(d, (d.liveMatch || {}).match)) { raceWhy(full, 'cup ' + (((d.liveMatch || {}).match || {}).comp || '') + ' / div ' + ((d.liveMatch || {}).division || d.division || '')); return ''; }
+    // race-pc-v1 (PC stage 110 ❌, Middlesbrough 0-0 Norwich: no table at all though FM showed its live table): rows without a pos take their
+    //   place in the list, and our row is found by 'mine', then by our crest id, then by our club name; an empty live table falls back to d.table
+    var lm = d.liveMatch || {}, T = gmLiveTable(d); if (!T || !T.length) T = d.table || [];
+    T = T.filter(Boolean).map(function (r, i) { if (r.pos != null && r.pos !== '') return r; var o = {}; for (var k in r) o[k] = r[k]; o.pos = i + 1; return o; }).sort(function (a, b) { return a.pos - b.pos; });
+    var me = T.filter(function (r) { return r.mine; })[0];
+    if (!me) { var mm0 = lm.match || {}, myLogo = mm0.mineHome != null ? (mm0.mineHome ? mm0.homeLogo : mm0.awayLogo) : null, nk = function (x) { return String(x || '').toLowerCase().replace(/[\s.'’-]+/g, ''); }, myN = nk(d.club);
+      me = (myLogo != null ? T.filter(function (r) { return r.logo === myLogo; })[0] : null) || (myN ? T.filter(function (r) { return nk(r.team) === myN; })[0] : null) || null;
+      if (me) { T = T.map(function (r) { if (r !== me) return r; var o = {}; for (var k in r) o[k] = r[k]; o.mine = true; return o; }); me = T.filter(function (r) { return r.mine; })[0]; } }
+    if (!me || T.length < 4) { raceWhy(full, 'rows ' + T.length + ' mine ' + !!me + ' live ' + ((lm.table || []).length) + ' base ' + ((d.table || []).length)); return ''; }
     var i = T.indexOf(me), from = Math.max(0, Math.min(i - 2, T.length - 5)), rows = T.slice(from, from + 5);
     if (me.pos > 3 && from > 0) rows = [T[0]].concat(rows.slice(1));
     var rm = full ? raceMode() : '';
