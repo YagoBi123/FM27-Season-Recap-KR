@@ -26,7 +26,9 @@
     + '.lgx-box{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);margin-top:8px}.lgx-box h5{margin:0 0 6px;font-size:13px}.lgx-box h5 small{font-weight:600;color:var(--muted);margin-left:6px;font-size:11.5px}'
     + '.lgx-sb{display:flex;gap:8px;align-items:flex-end;height:96px}.lgx-sb div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}.lgx-sb div i{display:block;background:var(--uic5_14_1, #3fbf7f);border-radius:5px 5px 0 0;min-height:4px}.lgx-sb div.old i{background:var(--uic5_11_1, #2a8a5c)}.lgx-sb div.pre i{background:var(--line)}.lgx-sb small{font-size:11px;color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.lgx-bdg{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}.lgx-bdg span{font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}.lgx-note{font-size:12px;color:var(--faint);margin:8px 0 0;line-height:1.5}'
-    + 'html[data-theme="light"] .lgx-chk em.y,html[data-theme="light"] .lgx-tg.good,html[data-theme="light"] .lgx-hab .ok i{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lgx-chk em.n,html[data-theme="light"] .lgx-tg.bad,html[data-theme="light"] .lgx-hab .no i{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .lgx-tg.miss{color:var(--uic10_9_2, #5b3fb0)}';
+    + 'html[data-theme="light"] .lgx-chk em.y,html[data-theme="light"] .lgx-tg.good,html[data-theme="light"] .lgx-hab .ok i{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lgx-chk em.n,html[data-theme="light"] .lgx-tg.bad,html[data-theme="light"] .lgx-hab .no i{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .lgx-tg.miss{color:var(--uic10_9_2, #5b3fb0)}'
+    // sold-tag-v1: the verdict box on a sale (잘 팔았다 · 본전 · 아쉽다 + the funny line + 근거)
+    + '.lgx-vd{display:grid;gap:2px;margin:0 0 10px}.lgx-vd>b{font-size:14px;font-weight:900;color:var(--ink)}.lgx-vd p,.lgx-vd small{margin:0;font-size:12.5px;color:var(--muted)}.lgx-vd small{font-size:12px}.lgx-vd.good{border-color:rgba(var(--uic5_14_1r, 63, 191, 127), .45)}.lgx-vd.good>b{color:var(--uic5_14_1, #3fbf7f)}.lgx-vd.bad{border-color:rgba(var(--uic1_13_2r, 229, 96, 79), .45)}.lgx-vd.bad>b{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .lgx-vd.good>b{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lgx-vd.bad>b{color:var(--uic1_9_2, #a3241a)}';
   function css() { if (document.getElementById('lgx-css')) return; var s = document.createElement('style'); s.id = 'lgx-css'; s.textContent = CSS; document.head.appendChild(s); }
   var UI = { f: 'all', sel: null };
   var PTS = { S: 4.5, A: 2.5, B: 0.5, C: -1.5, D: -3 }, DKG = { jackpot: 'S', hit: 'A', ok: 'B', miss: 'C', flop: 'D', wait: 'W' };
@@ -60,7 +62,7 @@
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
       out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
-        tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.t || '지켜보는 중', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
+        tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.v || '지켜보는 중', fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
     ((d.youth && d.youth.players) || []).filter(function (p) { return p.onLoan; }).forEach(function (p) {
@@ -142,7 +144,7 @@
   function pass(r) { var f = UI.f; return f === 'all' ? r.t !== 'miss' : f === 'wait' ? r.gr === 'W' && (r.t === 'in' || r.t === 'loan') : /^sea:/.test(f) ? r.t === 'in' && r.sea === f.slice(4) : f === 'in' ? r.t === 'in' || r.t === 'past' : r.t === f; }
   function tag(r) {
     if (r.t === 'miss') return '<span class="lgx-tg miss">' + (r.fol ? '★ 팔로우' : '놓침') + '</span>';
-    if (r.t === 'out') return '<span class="lgx-tg ' + (r.tone || '') + '">' + esc(r.tag) + '</span>';
+    if (r.t === 'out') return '<span class="lgx-tg ' + (r.tone || '') + '"' + (r.fun ? ' title="' + esc(r.fun) + '"' : '') + '>' + esc(r.tag) + '</span>';   // sold-tag-v1: plain 잘 팔았다 · 본전 · 아쉽다
     if (r.t === 'loan') return r.gr === 'W' ? '<span class="lgx-tg">임대 중</span>' : '<span class="lgx-tg good">임대 ' + r.gr + '</span>';
     if (r.gr === 'W') return '<span class="lgx-tg">평가 대기</span>';
     return '<span class="lgx-g ' + r.gr + '">' + r.gr + '</span>';
@@ -209,8 +211,9 @@
     var n = r.now || {}, h = '<div class="lgx-hd">' + face(r.id, r.n) + '<h4>' + esc(r.n) + '</h4>' + tag(r) + '<small>' + esc(sub(r)) + '</small>' + (r.gr && r.t !== 'out' && r.t !== 'miss' ? '<span class="lgx-g big ' + r.gr + '">' + (r.gr === 'W' ? '…' : r.gr) + '</span>' : '') + shot(r) + '</div>';
     if (r.t === 'out') {
       var u = r.us || {};
-      return h + '<div class="lgx-cols"><div><div class="lgx-lab"><b>그때</b>떠나기 전 우리 팀 기록</div>' + cells([['우리 팀 출전', (u.apps || 0) + '경기'], ['골', String(u.goals || 0)], ['받은 돈', r.amt ? esc(M(d, r.amt)) : '0']]) + (r.why ? '<div class="lgx-box" style="margin-top:0">' + esc(r.why) + '</div>' : '') + '</div>'
-        + '<div><div class="lgx-lab"><b style="color:var(--uic9_13_2, #4f8dff)">지금</b>' + esc(r.to || '?') + '</div>' + cells([['출전', n.a + '경기'], ['골 · 도움', n.g + ' · ' + n.x], ['평점', n.r ? num(n.r, 2) : '–']]) + (r.line ? '<p class="lgx-note">' + esc(r.line) + '</p>' : '') + '</div></div>';
+      var vb = r.fun || r.why ? '<div class="lgx-box lgx-vd ' + (r.tone || '') + '">' + (r.fun ? '<b>' + esc(r.fun) + '</b>' : '') + (r.why ? '<p>' + esc(r.why) + '</p>' : '') + '<small>' + esc([r.cmp, r.line].filter(Boolean).join(' · ') || '평점 · 가치 정보가 쌓이면 근거가 나와요') + '</small></div>' : '';
+      return h + vb + '<div class="lgx-cols"><div><div class="lgx-lab"><b>그때</b>떠나기 전 우리 팀 기록</div>' + cells([['우리 팀 출전', (u.apps || 0) + '경기 · ' + (u.goals || 0) + '골'], ['평점', u.rating && u.apps >= 1 ? num(u.rating, 2) : '–'], ['받은 돈', r.amt ? esc(M(d, r.amt)) : '0']]) + '</div>'
+        + '<div><div class="lgx-lab"><b style="color:var(--uic9_13_2, #4f8dff)">지금</b>' + esc(r.to || '?') + '</div>' + cells([['출전', n.a + '경기'], ['골 · 도움', n.g + ' · ' + n.x], ['평점', n.r ? num(n.r, 2) : '–', u.rating && n.r && n.a >= 5 ? (n.r - u.rating >= 0.3 ? 'var(--uic1_16_1, #ff9c8e)' : n.r - u.rating <= -0.2 ? 'var(--ok)' : '') : '']]) + '<p class="lgx-note">평점은 5경기 넘게 뛰어야 비교해요. 거기서 0.3 넘게 오르면 아쉽다 쪽, 0.2 넘게 떨어지면 잘 팔았다 쪽으로 기울어요.</p></div></div>';
     }
     if (r.t === 'miss') {
       var a = r.a0, x = r.now;
