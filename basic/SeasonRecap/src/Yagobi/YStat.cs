@@ -22,15 +22,16 @@ namespace Yagobi
     /// </summary>
     internal static class YStat
     {
-        public const string Version = "1.5.0";
+        public const string Version = "1.5.1";
         // FM27 27.1.x original simatch.fmf (Steam build 26797085).
         private const string Stock = "6FC7B8A856B08D485D90A4287340A02324E39921415D38D3A1C38D80AE05C745";
         private static readonly string[][] Presets =
         {
-            // 1.5 (12-07): defenders lose more for conceding and for lost duels / tackles, GK mistake penalty eased
-            new[] { "salty", "6DBD69015FF4A1495BE66CA4F1579ECED09EE8CF0CDAF706354F92B80BEFB2E0", "salty15" },
-            new[] { "base", "3DD723F66FEF646878B693F8D04361F1A6BB025D3377436D95A236B0EDF53BBA", "base15" },
-            new[] { "generous", "4EC93DB442920D69273DEA1366379A95166FD9EFE6669C6597934EF88F4D227A", "generous15" },
+            // 1.5.1 (12-08): defenders judged more on the result (goals for/against) and less on volume (headers, possession won,
+            // passes); lost duels / tackles cost more; goal-mistake penalty eased for GK and defenders
+            new[] { "salty", "CD6C744C07DB2CD6A2FE9AE4182B0B3DE29EBF79CE657BA5CE0388F17BF4C5B4", "salty15" },
+            new[] { "base", "D1A9AEAD8D31BF1E9DF72786C400593303FF9CF9B1F7592C7A56527F5AD63D4A", "base15" },
+            new[] { "generous", "A2D5C7696B95E794AFD57B763F5D786ECAA49FB679230C9081AECEDDAEC53EAF", "generous15" },
         };
         // Earlier private test builds (1.0-1.3): ours, so we may switch away from them (with a stock backup).
         private static readonly string[] Old =
@@ -42,6 +43,9 @@ namespace Yagobi
             // 1.4 (salty, base, generous)
             "4958B9AC4366C1CE2462447E1E2255045EDA9957518B4E1DDE65AB95EC540829", "578281E06CCF416F86FF1B07C115ABFFFE1013A2785239328E1527F55F3B9271",
             "A54EEC3C3CFD94B05964AEA70118EF4CC1831B71A4139FFD634380AA255D6369",
+            // 1.5 test build (12-07)
+            "6DBD69015FF4A1495BE66CA4F1579ECED09EE8CF0CDAF706354F92B80BEFB2E0", "3DD723F66FEF646878B693F8D04361F1A6BB025D3377436D95A236B0EDF53BBA",
+            "4EC93DB442920D69273DEA1366379A95166FD9EFE6669C6597934EF88F4D227A",
         };
         // Files we know but never touch. Personal "야고비 AI 선발" builds (AI team-picking weights + a Yagobi Stat
         // table, made for one PC): shown by name, rated with the table inside. Other rating mods: shown as such.
@@ -49,6 +53,7 @@ namespace Yagobi
         {
             new[] { "7A8B2E4A3CD77C3FAA643B8CF18EE05D2C70C97C9C973CDB932A51F2B3975EB1", "aisel", "generous14" },
             new[] { "B52AB742E462BC993774ECBA922C5E368D08955528CA7EBBBE1FDA71C5E01879", "aisel", "generous15" },
+            new[] { "6592EB836CE8F61BB5C2DA781DDA2C5D05A4141E0953AB4EBAEB0C7C8451441F", "aisel", "generous15" },
             new[] { "2FD9A198C2C7B786C3ACFF3BBEFC37BA75A296B62BEB217C7BC74B60DACD5131", "rf", "" },   // Realistic Football 1.7
         };
         // Steam build of the FM27 the stock SHA belongs to: a different build means FM was updated (not a mod).
