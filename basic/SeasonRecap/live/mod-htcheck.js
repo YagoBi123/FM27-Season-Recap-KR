@@ -57,8 +57,9 @@
   function build(d, m, mineHome) {
     var u = function (k) { return st(m, mineHome, k); }, t = function (k) { return st(m, !mineHome, k); };
     var gf = +(mineHome ? m.hs : m['as']) || 0, ga = +(mineHome ? m['as'] : m.hs) || 0;
+    // ht-live-shape-v1 (미들즈브러 HT: FM ran the lab 3-4-3, the sheet said '4-2-3-1 · 달라'): the men on the pitch decide, not FM's season record
     var tac = tacOf(d), S = tac && STY[tac.st] ? STY[tac.st] : null, skip = '';
-    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls && !isOn(d, tac)) skip = fs + '|' + ls; if (skip) S = null; }
+    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls && !isOn(d, tac) && shape(Y.liveShape ? Y.liveShape(d) : '') !== ls) skip = fs + '|' + ls; if (skip) S = null; }
     var R = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['TackleCompleted', '태클 성공']]
       .map(function (r) { var a = u(r[0]), b = t(r[0]); return a == null && b == null ? null : { k: r[0], n: r[1], f: r[2], a: a || 0, b: b || 0 }; }).filter(Boolean);
     if (R.length < 3) return null;

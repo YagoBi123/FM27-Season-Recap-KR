@@ -47,6 +47,13 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   const X = await p.evaluate(() => { const c = document.querySelector('#view-tactic .t3-fmf'), x = YG.mods.tactic.xi(); return (c && !/추천 선발/.test(c.textContent) ? '' : '') + x.replace(/<[^>]+>/g, ''); });   // the mock can't write the file (app window only) → read the same line the 'ok' card shows
   const xi = /추천 선발: ([^<]*)/.exec(X);
   ok('T7', !!(xi && xi[1].split(' · ').length >= 9), 'FM 파일 카드: ' + (xi ? '추천 선발 ' + xi[1].split(' · ').length + '명' : X ? X.slice(0, 80) : '카드 안 뜸 (목업)'));
+  // rec-shape-v1: a record counts under the shape our men actually played (FM's d.formation is the season's most-used one)
+  const RS = await p.evaluate(() => { const d = YG.state.data, L = (YG.mcSeason ? YG.mcSeason(d) : []) || [], out = L.map(r => YG.recShape(d, r));
+    // a finished 3-4-3 (GK · 3 CB · 2 WB · 2 CM · LW RW · ST) with one sub off: positions are FM's bit masks
+    const B = { GK: 1, CB: 16, RWB: 32, LWB: 64, CM: 1024, RW: 2048, LW: 4096, ST: 16384 }, mk = (ps, o) => Object.assign({ name: 'p' + Math.random(), x: { Position: B[ps] } }, o || {});
+    const men = ['GK', 'CB', 'CB', 'CB', 'RWB', 'LWB', 'CM', 'CM', 'RW', 'LW', 'ST'].map(x => mk(x)).concat([mk('ST', { off: 70 })]);
+    return { n: L.length, got: out.filter(Boolean), syn: YG.recShape(d, { shape: '3-4-3' }), built: YG.recShape(d, { mineHome: true, hMen: men, aMen: [] }), bad: YG.recShape(d, { mineHome: true, hMen: men.slice(0, 9), aMen: [] }) }; });
+  ok('T8', RS.syn === '3-4-3' && RS.built === '3-4-3' && RS.bad === null && RS.got.every(x => /^\d(-\d){2,4}$/.test(x)), '경기 기록 모양: 저장된 모양 그대로 · 선수 자리로 읽으면 ' + RS.built + ' · 9명이면 ' + RS.bad + ' · 이번 시즌 ' + RS.n + '경기 중 선수 자리로 읽은 ' + RS.got.length + '경기 ' + [...new Set(RS.got)].join(' · '));
   ok('T6', !errs.length, '페이지 오류 ' + errs.length + (errs.length ? ': ' + errs[0].slice(0, 160) : ''));
   await p.screenshot({ path: path.join(process.env.TL_SHOTS || RUN, 'tl-test.png') });
   await b.close(); srv.kill(); console.log(pass + '/' + n); process.exit(pass === n ? 0 : 1);

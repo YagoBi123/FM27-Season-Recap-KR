@@ -498,7 +498,7 @@
     return memo(d, 'res', function () {
       var by = {}, L = []; try { L = Y.mcSeason ? Y.mcSeason(d) : []; } catch (e) { L = []; }
       L.forEach(function (r) {
-        var f = formOfStr(r.form); if (!FORMS[f]) return;
+        var f = formOfStr((Y.recShape && Y.recShape(d, r)) || r.form); if (!FORMS[f]) f = formOfStr(r.form); if (!FORMS[f]) return;   // rec-shape-v1: the shape played, else FM's record
         var h = r.mineHome != null ? !!r.mineHome : r.home === d.club, a = h ? r.hStats : r.aStats, b = h ? r.aStats : r.hStats;
         var o = by[f] || (by[f] = { f: f, n: 0, xn: 0, xd: 0, gf: 0, ga: 0, w: 0, dr: 0, l: 0 }), g1 = +(h ? r.hs : r['as']) || 0, g2 = +(h ? r['as'] : r.hs) || 0; o.n++; o.gf += g1; o.ga += g2; if (g1 > g2) o.w++; else if (g1 < g2) o.l++; else o.dr++;
         if (a && b && a.ExpectedGoals != null && b.ExpectedGoals != null) { o.xn++; o.xd += (+a.ExpectedGoals || 0) - (+b.ExpectedGoals || 0); }
