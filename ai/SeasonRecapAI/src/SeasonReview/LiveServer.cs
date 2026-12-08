@@ -455,6 +455,14 @@ namespace SeasonReview
                 SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8");
                 return;
             }
+            // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
+            // so every v6 rule was missing on the PC (white unstyled buttons on 홈 and 매치센터); the dev mock server served them.
+            if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/v6-[a-z0-9-]{1,30}\\.css$"))
+            {
+                SendFile(stream, path.Substring(1), "text/css; charset=utf-8");
+                return;
+            }
             switch (path)
             {
                 case "/":

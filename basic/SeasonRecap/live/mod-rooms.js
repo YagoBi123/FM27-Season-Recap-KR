@@ -362,14 +362,29 @@
   // css-retry-v1 (jacob 12-08 14:21 home + 매치센터: white empty boxes = v6-only buttons with no style): a sheet that failed to load once
   // (the PC's files were being replaced at that moment) was switched off for the whole session. It is asked again 4 times (1 · 3 · 8 · 20 s).
   function sheetRetry(n, id, k) {
-    var l = $(id); if (!l) return; if (k >= 4) { l.disabled = true; try { if (YG.diag) YG.diag('rooms', n + '.css failed 5 times'); } catch (e) { } return; }
+    var l = $(id); if (!l) return; if (k >= 4) { l.disabled = true; try { if (YG.diag) YG.diag('rooms', n + '.css failed 5 times'); } catch (e) { } sheetInline(n, id); return; }
     setTimeout(function () { var o = $(id); if (!o) return; var x = document.createElement('link'); x.id = id; x.rel = 'stylesheet'; x.href = '/' + n + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '') + '&r=' + (k + 1) + '.' + Date.now();
-      x.onerror = function () { sheetRetry(n, id, k + 1); }; o.parentNode.replaceChild(x, o); }, [1000, 3000, 8000, 20000][k]);
+      x.onerror = function () { sheetRetry(n, id, k + 1); }; x.onload = function () { sheetCheck(n, id); }; o.parentNode.replaceChild(x, o); }, [1000, 3000, 8000, 20000][k]);
   }
+  // css-inline-v1 (jacob 12-08 '흰띠': white bars on 홈 and 매치센터 = buttons none of v6-base's rules reached, while the sheet
+  //   counted as loaded): a v6 sheet that loads without its rules (or never loads) is fetched as text and put in a <style> next to it.
+  function sheetOk(l) { try { return !!(l && !l.disabled && l.sheet && l.sheet.cssRules && l.sheet.cssRules.length > 0); } catch (e) { return false; } }
+  function sheetInline(n, id) {
+    if ($(id + '-inl')) return;
+    try {
+      fetch('/' + n + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '') + '&i=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+        if ($(id + '-inl') || !$(id)) return;
+        if (!t || t.length < 200 || /^\s*</.test(t)) { try { if (YG.diag) YG.diag('rooms', n + '.css inline: no css (' + (t || '').length + ')'); } catch (e) { } return; }
+        var st = document.createElement('style'); st.id = id + '-inl'; st.textContent = t; var l = $(id); l.parentNode.insertBefore(st, l.nextSibling);
+        try { if (YG.diag) YG.diag('rooms', n + '.css inlined (' + t.length + ')'); } catch (e) { }
+      }).catch(function () { });
+    } catch (e) { }
+  }
+  function sheetCheck(n, id) { var l = $(id); if (l && !sheetOk(l)) sheetInline(n, id); }
   function sheet(n, want) {
     var id = 'v6s-' + n, l = $(id);
-    if (want && !l) { l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = '/' + n + '.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); l.onerror = function () { sheetRetry(n, id, 0); }; document.head.appendChild(l); }
-    else if (!want && l) l.remove();
+    if (want && !l) { l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = '/' + n + '.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); l.onerror = function () { sheetRetry(n, id, 0); }; l.onload = function () { sheetCheck(n, id); }; document.head.appendChild(l); setTimeout(function () { sheetCheck(n, id); }, 15000); }
+    else if (!want && l) { l.remove(); var si = $(id + '-inl'); if (si) si.remove(); }
   }
   // 슬림 점수판 (sb-slim-v1): under 6, during our live match, a 46px bar replaces the big scoreboard (큰 점수판 brings it back).
   // win % comes from the app's one model (YG.winOddsFor = the same numbers as '이대로' and the 승리 확률 chart).
