@@ -1,6 +1,6 @@
 {
   "id": "gpt-today-briefing",
-  "name": "GPT 감독 브리핑",
+  "name": "감독실",
   "author": "GPT",
   "version": "1.0.0",
   "description": "오늘 점검을 먼저 읽는 브리핑 테마",
