@@ -46,6 +46,7 @@ namespace Yagobi
         public event Action GripWanted;
         // grip-v1: where the page drew the ✥ button (CSS px inside the window); the mouse over it takes the click, nothing else does.
         private Rectangle _grip; private bool _gripHot;
+        private Rectangle[] _hots = new Rectangle[0];   // one-hot-v1: a part of the chat window that takes clicks itself (the info board's ‹ › and dots in the combined window)
 
         // Alt held over the panel: it takes the mouse so it can be dragged; otherwise clicks go to the game.
         private readonly Timer _altTimer = new Timer { Interval = 40 };
@@ -153,12 +154,25 @@ namespace Yagobi
                 bool grip = !alt && Opacity > 0.05 && GripWanted != null && GripRect().Contains(cursor);
                 if (grip != _gripHot) { _gripHot = grip; GripHint(grip); }
                 if (want != _altOn) { _altOn = want; AltHint(want); }
-                if ((want || grip) == _clickThrough) ClickThrough(!(want || grip));
+                bool hot = !alt && !grip && Opacity > 0.05 && HotAt(cursor);   // one-hot-v1
+                if ((want || grip || hot) == _clickThrough) ClickThrough(!(want || grip || hot));
                 if (grip && left && !_leftBefore) { _gripHot = false; GripHint(false); try { GripWanted?.Invoke(); } catch (Exception) { } }
                 if (want && left && !_leftBefore) { _drag = true; _dragOffset = new Point(cursor.X - Left, cursor.Y - Top); }
                 else if (want && right && !_rightBefore) { try { SettingsWanted?.Invoke(); } catch (Exception) { } }
             }
             _leftBefore = left; _rightBefore = right;
+        }
+
+        // fit-75-v1 (Fable review 12-08: the taller chat window ran over FM's bottom rows at 1080p with 150 % scaling and on 1366x768): the
+        // height limit is 760 CSS px or three quarters of FM's screen, whichever is smaller; the page reads it as __ovMax and fits its lines.
+        private int HCap() { try { float sc = DeviceDpi / 96f; int h = (int)(GameArea().Height * 0.75f / sc); return Math.Max(300, Math.Min(760, h)); } catch (Exception) { return 560; } }
+
+        private bool HotAt(Point cursor)
+        {
+            var hs = _hots; if (hs.Length == 0) return false;
+            try { float sc = DeviceDpi / 96f; var o = new Point(0, 0); ClientToScreen(Handle, ref o); foreach (var h in hs) if (new Rectangle(o.X + (int)(h.X * sc), o.Y + (int)(h.Y * sc), (int)(h.Width * sc), (int)(h.Height * sc)).Contains(cursor)) return true; }
+            catch (Exception) { }
+            return false;
         }
 
         private Rectangle GripRect()
@@ -294,9 +308,9 @@ namespace Yagobi
                 if (++misses > 5) { YLog.Write("오버레이 페이지를 열지 못했어요 (" + e.WebErrorStatus + ")"); return; }
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=760;"); } catch (Exception) { }   // lines-plus3b-v1: same height limit as the AI edition (was 400 here)
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=" + HCap().ToString(CultureInfo.InvariantCulture) + ";"); } catch (Exception) { }   // lines-plus3b-v1: same height limit as the AI edition (was 400 here)
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
             core.Navigate(_url);
         }
 
@@ -308,6 +322,18 @@ namespace Yagobi
             if (message == "ov:undo") { if (UndoAsked != null) UndoAsked(); else EndMove(); return; }
             if (message == "ov:movedone") { if (_moving && !_moveAck) return; /* goal-move-v2 */ EndMove(); return; }
             if (message == "ov:moving") { _moveAck = true; return; }
+            if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, up to 4 small spots), "ov:hot:" = none
+            {
+                var list = new System.Collections.Generic.List<Rectangle>();
+                foreach (var part in message.Substring(7).Split(';'))
+                {
+                    var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= 4) continue; var hn = new int[4]; bool okq = true;
+                    for (int i = 0; i < 4; i++) okq &= int.TryParse(hq[i], NumberStyles.None, CultureInfo.InvariantCulture, out hn[i]);
+                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(160, hn[2]), Math.Min(60, hn[3])));
+                }
+                _hots = list.ToArray();
+                return;
+            }
             if (message.StartsWith("ov:grip:", StringComparison.Ordinal))   // grip-v1: "ov:grip:x:y:w:h" (CSS px), all 0 = no button
             {
                 var g = message.Substring(8).Split(':'); var n = new int[4];
@@ -350,7 +376,7 @@ namespace Yagobi
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
             float scale = DeviceDpi / 96f;
-            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : 760, h)) * scale));
+            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : HCap(), h)) * scale));
             bool first = !_shown;
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true;

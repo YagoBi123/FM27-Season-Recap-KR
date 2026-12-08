@@ -3595,7 +3595,7 @@
         + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이 들어가면 3D 화면 가운데에 4초 동안 · 장착한 스코어보드 스킨 모양', ' st-mini')
         + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '골이 나면 FM 위쪽 가운데에 6초 동안 · 시간 · 점수 · 골의 뜻 · 시즌 몇 호골 · 승리 확률 변화 (FMJH 골 카드에 없는 것만)', ' st-mini')
         + tog('data-stovt="gslive"', gsLiveOn(), '📈', '경기 정보 돌려 보기', '3D 장면 동안 위쪽 가운데에 계속 · 승리 확률 · 기대 득점과 슈팅 · 최근 10분 흐름 · 이대로 끝나면 몇 위가 4~5초마다 바뀌어요 · Alt를 누른 채 끌면 자리를 옮길 수 있어요', ' st-mini')   // gs-live-v2
-        + tog('data-stovt="one"', (loadJson('yagobi.overlay', {}) || {}).one === true, '🧩', '한 창으로 합치기', '위쪽 정보창을 팬 채팅 창 맨 아래에 넣어요 · 숫자 띠 → 비서 → 채팅 → 정보판 순서 · 골 · 퇴장 띠는 그대로 위쪽 가운데에 잠깐 떠요', ' st-mini')   // ov-one-v1
+        + tog('data-stovt="one"', (loadJson('yagobi.overlay', {}) || {}).one === true, '🧩', '한 창으로 합치기', '위쪽 정보창을 팬 채팅 창 맨 아래에 넣어요 (숫자 · 팬 채팅이 켜져 있어야 해요) · 숫자 띠 → 비서 → 채팅 → 정보판 순서 · 골 · 퇴장 띠는 그대로 위쪽 가운데에 잠깐 떠요', ' st-mini')   // ov-one-v1
         + tog('data-stovt="cap"', oc.cap, '💬', '비서 자막', 'FM 화면 위에 비서 한마디 · 사진 · 말투 · 크기는 비서 설정에서', ' st-mini') + '</div>' + (v6On() ? modPiece('ovmap', 'html', []) : '') + '</div>'   // ov-map-v1
         + (v6On() ? '<div class="st-grid st-opts">' + opt('📺 FMJH 경기 전 방송과 같이 쓰기', '켜면 다음 경기 프리뷰에서 방송에도 나오는 숫자(최근 폼 · 맞대결 · 득실)를 접고, 야고비에만 있는 승부 예측 · 상대 분석을 위에 둬요 · 자동 = FMJH 방송 플러그인이 보이면 켜요', seg('data-stpm="fmjh" data-v', [['auto', '자동'], ['on', '켜기'], ['off', '끄기']], fmjhPref()), 'st-wide') + '</div>' : '')   // fmjh-v1 (ideas8 #11) (ideas8 #10): under 6 the 자리 지도 holds ✥ 옮기기 · ↺ 처음 자리
         + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기와 자리') + '</div>'
@@ -18342,10 +18342,12 @@
   // ov-one-v1 (jacob 12-08 18:15 KST "이거 셋 다 합한 버전도 만들어줘"): 설정 '한 창으로 합치기'. The info board is drawn inside the chat window
   // (숫자 띠 → 비서 → 채팅 → 정보판; jacob 18:18 KST "아래가 더 보기 좋은 듯") and the window at the top keeps only the goal / red-card strips. With the numbers row on, the board
   // leaves out its 기대 득점 · 슈팅 page (the same numbers stand right above it).
-  function ovOneOn() { var c = loadJson('yagobi.overlay', {}) || {}; return c.one === true && ovCfg().on && gsLiveOn(); }
+  function ovOneOn() { var c = loadJson('yagobi.overlay', {}) || {}, fc = loadJson('yagobi.fanchat', null) || {}; return c.one === true && ovCfg().on && fc.on !== false && fc.ov !== false && gsLiveOn(); }
+  // one-fall-v1 (Fable review 12-08): the chat window says each second that it is drawing the board; when it does not (no chat box up: no lines yet, the feed stopped, the 'back soon' chip) the window at the top draws the board as before, so it never shows nowhere
+  function ovOneUp() { try { return Date.now() - (+localStorage.getItem('yagobi.ovoneup') || 0) < 3000; } catch (e) { return false; } }
   function gsLive(d, now, one) {
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !gsLiveOn()) return null;
-    if (!one && isNoteW && ovOneOn()) return null;
+    if (!one && isNoteW && ovOneOn() && ovOneUp()) return null;
     if (/^FullTime$/i.test(String(m.period || '')) || /pen|shoot/i.test(String(m.period || '')) || (m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) return null;
     var min = mcMinute(m); if (min == null || /^\s*0?0:0\d/.test(String(m.time || ''))) return null;   // before the clock runs FM's (or another mod's) pre-match screen is up
     var mh = mnMineHome(d, m), sp = spoilSc(m), u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0, g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); };
@@ -18437,11 +18439,13 @@
   // 1920 = 1 · 1600 = .95 · 1280 = .93 (line 2 stays ≥ 13 px); the width stays inside FM's empty top-bar middle (≤ 36% of the screen)
   function gsZoom() { var w = gsScrW(); return w >= 2400 ? 1.25 : w >= 1880 ? 1 : w >= 1560 ? 0.95 : 0.93; }   // ov3-v1: 2560 step (the strip stays inside FM's top bar height)
   function gsMax() { return Math.min(680, Math.round(gsScrW() * 0.36 / gsZoom())); }
+  // gs-dot-v1 / one-hot-v1: one click listener for the board's dots and ‹ ›, in the top window and in the combined chat window
+  function gsClickOn() { if (state.gsClk) return; state.gsClk = 1; document.addEventListener('click', function (e) { try { var t = e.target && e.target.closest ? e.target.closest('[data-gp],[data-gnav]') : null, C = state.gslC; if (!t || !C || state.ovMove) return; var n = (C.pages || []).length, k = t.hasAttribute('data-gnav') ? n ? ((C.i || 0) + (+t.getAttribute('data-gnav')) + n) % n : -1 : +t.getAttribute('data-gp'); if (!(k >= 0 && k < (C.pages || []).length)) return; C.i = k; C.pAt = Date.now(); C.hold = Date.now() + 12000; if (isNoteW) gsWinTick(state.data); else overlayTick(state.data); } catch (x) { } }); }
   function gsWinTick(d) {
     var root = $('ovRoot'), now = Date.now(), mv = !!state.ovMove, c = null; ovGlassSync();
     if (!document.getElementById('gs-css')) { var st = document.createElement('style'); st.id = 'gs-css'; st.textContent = GS_CSS; document.head.appendChild(st);
       // gs-dot-v1 (jacob 12-08 "밑에 원 같은 거 누르면 전에 꺼 볼 수 있게"): a click on a page dot shows that page and holds it for 12 s
-      document.addEventListener('click', function (e) { try { var t = e.target && e.target.closest ? e.target.closest('[data-gp],[data-gnav]') : null, C = state.gslC; if (!t || !C || state.ovMove) return; var n = (C.pages || []).length, k = t.hasAttribute('data-gnav') ? n ? ((C.i || 0) + (+t.getAttribute('data-gnav')) + n) % n : -1 : +t.getAttribute('data-gp'); if (!(k >= 0 && k < (C.pages || []).length)) return; C.i = k; C.pAt = Date.now(); C.hold = Date.now() + 12000; gsWinTick(state.data); } catch (x) { } }); }
+      gsClickOn(); }
     try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) c = null;   // gs-off-v1 (블랙번 웨스트햄전: strip off in the 1st half, on at HT → the 23' pen shown as '46′ 추가 실점')
     var sh = c && !c.old && now - c.at < GS_MS ? c : null;   // gs-old-v1 (PC stage 18: the 1-1 strip came while FM already showed 2-1): an overtaken strip goes
     try { var gx = gsOn() ? gxTrack(d) : null; if (gx && now - gx.at < GS_MS && (!sh || gx.at > sh.at)) sh = gx; } catch (e) { }
@@ -18798,7 +18802,9 @@
     // steps away, and never before the clock has run
     var chipOk = true; try { if (fanHtml || mv) state.ovChipAt = 0; else if (!state.ovChipAt) state.ovChipAt = now; chipOk = !!state.ovChipAt && now - state.ovChipAt < 8000 && (mcMinute(m) || 0) >= 1; } catch (e) { }
     try { if (!fanHtml && !mv && live && m && !m.done && !preKo && chipOk && !away) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:#b8c4d8;background:#141c2b;border:1px solid #2a3550;border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
-    var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { var oneE2 = $('ovOne'); if (oneE2) { if (fe.nextSibling !== oneE2) root.insertBefore(oneE2, fe.nextSibling); set(oneE2, fanHtml && fanHtml.indexOf('ovf-chip') < 0 ? state.ovOneHtml || '' : ''); } } catch (e) { } ovFanSet(fe, fanHtml); try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
+    var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { var oneE2 = $('ovOne'); if (oneE2) { if (fe.nextSibling !== oneE2) root.insertBefore(oneE2, fe.nextSibling); set(oneE2, fanHtml && fanHtml.indexOf('ovf-chip') < 0 ? state.ovOneHtml || '' : ''); } } catch (e) { } ovFanSet(fe, fanHtml);
+    try { var oneE3 = $('ovOne'), oneB = oneE3 && oneE3.firstElementChild; if (oneB && now - (state.ovOneUpAt || 0) > 1000) { state.ovOneUpAt = now; localStorage.setItem('yagobi.ovoneup', String(now)); }
+      if (window.__ovHot) { var hm = 'ov:hot:'; if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
     if (window.__ovGrip) { var gb = mv ? null : fe.querySelector('.ovf-grip'), gm = 'ov:grip:0:0:0:0'; if (gb) { var gr = gb.getBoundingClientRect(); if (gr.width > 0) gm = 'ov:grip:' + Math.max(0, Math.round(gr.left)) + ':' + Math.max(0, Math.round(gr.top)) + ':' + Math.round(gr.width) + ':' + Math.round(gr.height); } if (gm !== state.ovGripSent) { state.ovGripSent = gm; hostMessage(gm); } }   // grip-v1
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
