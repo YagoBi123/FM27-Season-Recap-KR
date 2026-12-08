@@ -51,7 +51,7 @@
     squad: ['스쿼드: 평점 · 득점 · 베스트 11', '전술 · 훈련 · 아카데미: 팀 만들기', '스쿼드 플랜 · 계약: 재계약과 방출 정리 (안쪽 탭)'],
     buy: ['스카우팅: 후보 찾기 · 비교', '시장 현황: 지금 나온 선수와 들어온 제의', '이적 장부: 사고판 기록 · 성적표 · 이적 일기'],
     rec: ['시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 한 시즌 정리'],
-    play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 · 목표 · 업적으로 Y코인 모으기', '상점에서 꾸미기']
+    play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
   var HOWSEEN = {}, HOWF = {}; try { HOWF = JSON.parse(localStorage.getItem('yagobi.v6.how') || '{}') || {}; } catch (e) { HOWF = {}; }
   var LAST = {}; try { LAST = JSON.parse(localStorage.getItem('yagobi.v6.last') || '{}') || {}; } catch (e) { LAST = {}; }
@@ -310,7 +310,7 @@
     }
     if (!live && S.view === 'now') {
       try { var g = (d.next || [])[0], t0 = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate), t1 = g && Date.parse(g.date); if (g && t1 - t0 >= 0 && t1 - t0 <= 864e5) items.push('<button type="button" data-npopen="1">📰 내일 경기 신문 도착</button>'); } catch (e) { }
-      try { var a = window.YG.shop && window.YG.shop.achFresh ? window.YG.shop.achFresh() : 0; if (a) items.push('<button type="button" data-v6tab="yach">🪙 Y코인 업적<i>' + a + '</i></button>'); } catch (e) { }
+      // yc-quiet-v1: coins stay inside 클럽하우스 (its own badge), not on 홈
       try { var tl = Y.mods && Y.mods.tale && Y.mods.tale.newsItems ? Y.mods.tale.newsItems(d) : []; (tl || []).slice(0, 2).forEach(function (x) { if (typeof x === 'string' && x) items.push(x); }); } catch (e) { } // 재미 2탄 마일스톤 (mod-tale)
       try { var c = document.querySelector('#subs .sub[data-view="cards"] .nv-new'); if (c) items.push('<button type="button" data-v6tab="cards">🎴 새 카드<i>' + esc(c.textContent) + '</i></button>'); } catch (e) { }
     }

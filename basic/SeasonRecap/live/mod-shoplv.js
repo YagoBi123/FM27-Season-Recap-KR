@@ -90,7 +90,7 @@
 
   // ── 🎚 스킨 레벨 (스코어보드 스타일) ──────────────────────
   var LV = [null, { n: '지금 모습', d: '산 그대로의 모양 · 움직임 · 골 연출' },
-    { n: '기록 카운터', d: '스코어보드 구석에 이 스킨으로 본 골 · 승리 수 (끄고 켤 수 있어요)', o: [['m', 3, '경기'], ['w', 2, '승리'], ['g', 5, '골']], pc: 4 },
+    { n: '기록 카운터', d: '스코어보드 구석에 이 꾸미기로 본 골 · 승리 수 (끄고 켤 수 있어요)', o: [['m', 3, '경기'], ['w', 2, '승리'], ['g', 5, '골']], pc: 4 },
     { n: '갈래 + 승리 피니셔', d: '성격을 둘 중 하나 골라요 (모양 · 골 반응 · 종료 마무리가 달라져요)', o: [['m', 10, '경기'], ['cs', 3, '무실점'], ['aw', 3, '원정 승리'], ['late', 1, '90분 이후 결승골']], pc: 5 },
     { n: '크로마', d: '모양 · 효과는 그대로, 색만 3가지 (흑백 · 황금 · 한밤)', o: [['m', 25, '경기'], ['w', 12, '승리'], ['cb', 1, '역전승'], ['big', 3, '3골 이상 경기']], pc: 6 }];
   var CHR = [['', '기본'], ['gray', '흑백'], ['gold', '황금'], ['night', '한밤']];
@@ -165,7 +165,7 @@
           + (on ? '' : '<em>' + (has ? (r.br ? '바꿔 입기' : '이걸로 고르기') : '열기 <i class="ycn"></i>' + X.wonN(cost)) + '</em>') + '</button>'; }).join('') + '</div>' : '';
     var opt = own && L >= 2 ? '<div class="yl-opt"><label><input type="checkbox" data-ylctr="' + esc(k) + '"' + (r.ctr !== 0 ? ' checked' : '') + '> 기록 카운터 보이기 <small>⚽ ' + (r.g || 0) + ' · ' + (r.w || 0) + '승</small></label>'
       + (L >= 4 ? '<span class="yl-chr">' + CHR.map(function (x) { return '<button type="button" data-ylchr="' + esc(k) + '|' + x[0] + '" class="c-' + (x[0] || 'base') + ((r.chr || '') === x[0] ? ' on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span>' : '') + '</div>' : '';
-    return '<div class="yl-lvp"><h6>🎚 스킨 레벨' + (own ? ' <b>Lv' + L + '</b><small>이 스킨을 입고 뛴 경기로 올라가요 · 친선 제외</small>' : '<small>사면 Lv1부터 · 입고 뛴 경기와 미션으로 올라가요</small>') + '</h6><div class="yl-sts">' + steps + '</div>' + brH + opt + '</div>';
+    return '<div class="yl-lvp"><h6>🎚 꾸미기 레벨' + (own ? ' <b>Lv' + L + '</b><small>이 꾸미기를 쓰고 뛴 경기로 올라가요 · 친선 제외</small>' : '<small>사면 Lv1부터 · 입고 뛴 경기와 미션으로 올라가요</small>') + '</h6><div class="yl-sts">' + steps + '</div>' + brH + opt + '</div>';
   }
   function brPick(v) {
     var z = v.split('|'), k = z[0], b = z[1], p = k.split('.'), s = S(); if (!s || !BR[b] || lvOf(k) < 3 || !X.own(p[0], p[1])) return;
@@ -178,7 +178,7 @@
     var p = k.split('.'), s = S(), L = lvOf(k); if (!s || L >= 4 || !X.own(p[0], p[1])) return;
     var cost = lvCost(p[0], p[1], L + 1); if (X.wallet() < cost) return;
     s.spent += cost; rec(k).buy = L + 1; try { X.save(); } catch (e) { } lvcSync(); X.draw();
-    var it = X.item(p[0], p[1]); quiet('🎚', (it ? it[1] : '스킨') + ' Lv' + (L + 1), LV[L + 1].n + ' · ' + LV[L + 1].d);
+    var it = X.item(p[0], p[1]); quiet('🎚', (it ? it[1] : '꾸미기') + ' Lv' + (L + 1), LV[L + 1].n + ' · ' + LV[L + 1].d);
   }
 
   document.addEventListener('click', function (e) {

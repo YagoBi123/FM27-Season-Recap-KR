@@ -2193,6 +2193,23 @@ body.tinymode main { padding: 6px 8px; }
 .ycard.sm .yc-name { font-size: 12.5px; } .ycard.sm .yc-kind { font-size: 10px; } .ycard.sm .yc-st { display: none; } .ycard.sm .yc-foot { font-size: 8.5px; } .ycard.sm .yc-ty { font-size: 12px; } .ycard.sm .yc-stage { top: 20px; font-size: 12px; }
 .ycard.empty { cursor: default; justify-content: center; gap: 6px; background: rgba(var(--ov, 255, 255, 255), .04); box-shadow: inset 0 0 0 2px rgba(var(--ov, 255, 255, 255), .12); border: 2px dashed rgba(var(--ov, 255, 255, 255), .15); color: var(--muted); }
 .ycard.empty span { font-size: 30px; font-weight: 900; opacity: .5; } .ycard.empty b { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ycard.empty small { font-size: 10px; }
+.ycard .yc-nw { position: absolute; top: 30%; left: 5px; z-index: 6; font: 900 9.5px/1 system-ui, sans-serif; font-style: normal; padding: 3px 6px; border-radius: 6px; background: #ef4444; color: #fff; letter-spacing: .04em; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.ycard .yc-nw.up { background: #f59e0b; color: #1b1405; }
+/* album-v1 ① sticker: the season album holds die-cut stickers (white edge, a slight tilt, a lifted corner) */
+.cd-stk .cd-slot > .ycard:not(.empty) { box-shadow: 0 0 0 3px #f8fafc, 0 6px 14px rgba(0, 0, 0, .45); }
+.cd-stk .cd-slot:nth-child(3n+1) > .ycard:not(.empty) { transform: rotate(-1.2deg); } .cd-stk .cd-slot:nth-child(3n+2) > .ycard:not(.empty) { transform: rotate(.9deg); }
+.cd-stk .cd-slot > .ycard:not(.empty)::before { content: ''; position: absolute; right: 0; bottom: 0; z-index: 7; width: 14px; height: 14px; border-radius: 0 0 10px 0; background: linear-gradient(135deg, transparent 50%, rgba(226, 232, 240, .9) 50%); pointer-events: none; }
+.cd-stk .cd-slot > .ycard:not(.empty):hover { transform: translateY(-3px) rotate(0); }
+/* album-v1 ② trading: special cards get a chrome edge */
+.cd-chr .ycard { box-shadow: 0 0 0 2px #cbd5e1, 0 0 0 3px #475569, 0 8px 18px rgba(0, 0, 0, .5); }
+.cd-chr .ycard.r4, .cd-chr .ycard.r5, .cd-chr .ycard.r6 { box-shadow: 0 0 0 2px #fde68a, 0 0 0 3px #92400e, 0 8px 20px rgba(0, 0, 0, .55); }
+.cd-nw { border: 1px solid rgba(var(--uic3_17_2r, 250, 204, 21), .3); } .cd-nw h3 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .cd-nw .cd-nwgo { margin-left: auto; }
+.cd-nwrow { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 6px; }
+.cd-nwc { display: grid; justify-items: center; gap: 5px; width: 124px; flex: none; text-align: center; } .cd-nwc small { font-size: 11px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cd-nwup { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); } .cd-nwup b { color: var(--text); }
+.yc-cb { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--soft); } .yc-cb > b { font-size: 12.5px; }
+.yc-cb table { width: 100%; border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; font-size: 13px; } .yc-cb th { font-size: 11px; color: var(--muted); font-weight: 700; text-align: center; } .yc-cb td { text-align: center; font-weight: 800; padding-top: 2px; }
+.yc-cb small { display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
 .cd-kpis { margin-bottom: 12px; } .cd-tabs { margin-bottom: 12px; flex-wrap: wrap; }
 .cd-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px 8px; justify-items: center; }
 .cd-slot { display: grid; justify-items: center; gap: 3px; } .cd-slot > i { font-style: normal; font-size: 10.5px; color: var(--muted); font-weight: 800; }

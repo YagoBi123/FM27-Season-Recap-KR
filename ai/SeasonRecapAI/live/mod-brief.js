@@ -70,7 +70,7 @@
     if (b.codex > a.codex) out.push({ pr: 74, ic: '🏅', h: '업적 <em class="gold">+' + (b.codex - a.codex) + '</em>', s: '도감 ' + b.codex + '개', go: 'ach' });
     if (b.lvl > a.lvl && a.lvl) out.push({ pr: 76, ic: '🎖️', h: '감독 <em class="gold">Lv.' + b.lvl + '</em>', s: esc((d.level || {}).title || ''), go: 'now' });
     // coins
-    if (a.coin != null && b.coin != null && b.coin > a.coin) out.push({ pr: 42, ic: '🪙', h: '<em class="gold">+' + num(b.coin - a.coin) + ' Y</em>', s: '지갑 ' + num(b.coin) + ' Y코인', go: 'shop' });
+    if (false && a.coin != null && b.coin != null && b.coin > a.coin) out.push(   /* yc-quiet-v1: coins stay in 클럽하우스 */{ pr: 42, ic: '🪙', h: '<em class="gold">+' + num(b.coin - a.coin) + ' Y</em>', s: '지갑 ' + num(b.coin) + ' Y코인', go: 'shop' });
     // board · fans
     // brief-board-v1 (idle QA 10:40 '…기뻐하고 있습니다.에서 바뀜'): the board's sentence without its full stop, the old one quoted.
     var bq = function (t) { return String(t || '').trim().replace(/[.。]+$/, ''); };

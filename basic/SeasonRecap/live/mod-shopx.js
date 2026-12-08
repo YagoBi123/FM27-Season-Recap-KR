@@ -32,6 +32,7 @@
   function dat() { return Y.state && Y.state.data; }
   function seaKey() { var d = dat(); return String((d && d.season) || String((d && d.gameDate) || '').slice(0, 4) || '?'); }
   function toast(i, t, b) { try { Y.toast(i, t, b); } catch (e) { } }
+  function qtoast(i, t, b) { if (!X.quiet) toast(i, t, b); }   // yc-quiet-v1: automatic shop notices wait in 클럽하우스
   function itemOk(c, id) { return id === 'base' || X.own(c, id); }
 
   // ══ 👕 내 룩 ══════════════════════════════════════════════
@@ -47,7 +48,7 @@
     var eq = {}; Object.keys(s.eq || {}).forEach(function (c) { var g = X.cat(c); if (g && g.multi) eq[c] = s.eq[c]; });   // multi kinds (방송 장비…) are not part of a look
     Object.keys(o.eq).forEach(function (c) { var v = o.eq[c], g = X.cat(c); if (!g || g.multi) return; eq[c] = itemOk(c, v) ? v : 'base'; });
     s.eq = eq; L.cur = k; save(s); try { X.apply(); } catch (e) { } if (X.isOpen()) X.draw();
-    if (why) toast('🔥', why, LOOK.filter(function (x) { return x[0] === k; })[0][1] + ' 룩을 입었어요'); return true; }
+    if (why) qtoast('🔥', why, LOOK.filter(function (x) { return x[0] === k; })[0][1] + ' 룩을 입었어요'); return true; }
   function looksBar() {
     var L = looks(); if (!L) return '';
     var ch = LOOK.map(function (x, i) { var o = L.L[x[0]], n = lookN(x[0]); return '<button type="button" class="shx-lk' + (L.cur === x[0] ? ' on' : '') + (o ? '' : ' empty') + '" data-shxlook="' + x[0] + '" title="' + (o ? '이 룩으로 갈아입기' : '지금 차림을 이 룩으로 저장') + '">' + x[2] + ' ' + x[1] + '<small>' + (o ? n + '개' : '＋ 저장') + '</small><kbd>Alt ' + (i + 1) + '</kbd></button>'; }).join('');
@@ -94,8 +95,8 @@
   function dexAll() { var o = 0, t = 0; dexCats().forEach(function (g) { var k = dexCount(g); o += k[0]; t += k[1]; }); return [o, t]; }
   function dexGive() {   // give the titles that were earned (tick); a toast for each new one
     var s = S(); if (!s) return; s.dex = s.dex || {}; var A = dexAll(), pc = A[1] ? A[0] / A[1] * 100 : 0, changed = false;
-    dexCats().forEach(function (g) { var k = dexCount(g), id = 'dx_' + g.cat; if (k[1] && k[0] >= k[1] && !s.dex[id]) { s.dex[id] = Date.now(); changed = true; if (Y.shop.give) Y.shop.give('title', id); toast('📖', '도감 완성 · ' + g.name.replace(/^\S+\s/, ''), '칭호 「' + (DEX_NAME[g.cat] || '컬렉터') + '」를 받았어요'); } });
-    DEX_STEP.forEach(function (x) { if (pc >= x[0] && !s.dex[x[1]]) { s.dex[x[1]] = Date.now(); changed = true; if (Y.shop.give) Y.shop.give('title', x[1]); toast(x[3], '꾸미기 ' + x[0] + '% 모음', '칭호 「' + x[2] + '」를 받았어요'); } });
+    dexCats().forEach(function (g) { var k = dexCount(g), id = 'dx_' + g.cat; if (k[1] && k[0] >= k[1] && !s.dex[id]) { s.dex[id] = Date.now(); changed = true; if (Y.shop.give) Y.shop.give('title', id); qtoast('📖', '도감 완성 · ' + g.name.replace(/^\S+\s/, ''), '칭호 「' + (DEX_NAME[g.cat] || '컬렉터') + '」를 받았어요'); } });
+    DEX_STEP.forEach(function (x) { if (pc >= x[0] && !s.dex[x[1]]) { s.dex[x[1]] = Date.now(); changed = true; if (Y.shop.give) Y.shop.give('title', x[1]); qtoast(x[3], '꾸미기 ' + x[0] + '% 모음', '칭호 「' + x[2] + '」를 받았어요'); } });
     if (changed) save(s);
   }
   var PL = { br: 'br', sv: 'sv', gd: 'gd', lg: 'lg' };
@@ -127,7 +128,7 @@
     var first = !E.got[kind]; E.got[kind] = 1;
     if (kind === 'lg' && st.lost === 0) { E.got.unb = 1; }
     save(S()); engrVar();
-    if (first && !OV) toast('🏆', '각인 아이템이 열렸어요', (kind === 'cup' ? '컵 우승 · 리본 명판' : '리그 우승 · 방패 명판') + ' · 상점 「⚽ 경기 화면」에서 살 수 있어요');
+    if (first && !OV) qtoast('🏆', '각인 아이템이 열렸어요', (kind === 'cup' ? '컵 우승 · 리본 명판' : '리그 우승 · 방패 명판') + ' · 상점 「⚽ 경기 화면」에서 살 수 있어요');
   }
   (function () { var o = Y.shop.trophy; if (typeof o !== 'function' || o.__x) return;
     Y.shop.trophy = function (name, comp) { var r = o.apply(this, arguments); try { var d = dat(), div = String((d && d.division) || ''), cs = String(comp || name || ''), lg = div && (cs.indexOf(div) >= 0 || div.indexOf(cs) >= 0 || /리그|League|Division|Championship|Liga|Serie|Bundesliga/i.test(cs) && !/컵|Cup|Trophy|Shield|Copa|Coppa|Pokal/i.test(cs)); engrAdd(lg ? 'lg' : 'cup', cs, d); } catch (e) { } return r; }; Y.shop.trophy.__x = 1; })();
@@ -246,6 +247,7 @@
       if ((window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(g.comp) : /친선|friendl/i.test(String(g.comp || ''))) || seen[day]) { Q.done[k] = 0; ch = 1; return; }
       var E = X.econ(d, { comp: g.comp, live: false }), T = E && E.T || 0, res = g.res === 'W' ? 1.05 : g.res === 'L' ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, +g.gf || 0);
       var pay = Math.round(T * res * gl * QR_PCT / 1000) * 1000; Q.done[k] = pay; ch = 1; if (!(pay > 0)) return;
+      if (X.quiet) { X.potAdd(s, sea, pay); return; }   // yc-quiet-v1: into the season jar, quietly
       s.earned = (s.earned || 0) + pay; s.sea = s.sea || {}; s.sea[sea] = (s.sea[sea] || 0) + pay;
       s.log = s.log || []; s.log.unshift({ day: day, opp: g.opp, sc: (+g.gf || 0) + '-' + (+g.ga || 0), comp: '⚡ 즉결 · ' + String(g.comp || ''), don: 0, settle: pay, total: pay, qr: 1 }); if (s.log.length > 60) s.log.length = 60;
       var y = Math.round(pay / X.CUR.per).toLocaleString('ko-KR');
