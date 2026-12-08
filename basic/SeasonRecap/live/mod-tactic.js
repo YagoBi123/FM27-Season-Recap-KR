@@ -293,7 +293,8 @@
     s.chatV = 1; s.chat = s.chat.slice(-30); s.chat.forEach(function (m) { if (!m.at) m.at = gd; }); Y.saveJson(key(d), s); }
   // tl-chat-v1 (QA 3/20 블랙번): a message counts as this week's talk when it was said within 7 days of FM's date
   function chatFresh(d, m) { var gd = String(d && d.gameDate || '').slice(0, 10), a = m && m.at; if (!a || a === 'old' || !gd) return false; var t = (Date.parse(gd) - Date.parse(a)) / 864e5; return t >= 0 && t <= 7; }
-  function formOf(d) { var m = String(d.formation || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
+  function formOf(d) { return formOfStr(d.formation); }
+  function formOfStr(x) { var m = String(x || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
 
   // ── players: our squad, the scouting pool and the academy, one shape ──
   // fm-names-v1 (jacob 12-06 "인사이드 윙어는 IW"; PC capture idea-6/fm-names): FM27's own short names where we have seen them
@@ -489,12 +490,30 @@
     if (best) out.push(['good', '가장 잘 맞는 자리', Y.lastName(best.cur.pl.name) + ' · ' + best.s.lab + ' ' + roleName(best.r.ip, 1) + ' ' + Math.round(best.cur.x.f) + '점.']);
     return out;
   }
-  // The 비서's pick for the squad: every style × formation, the eleven's fit and the style's fit together.
+  // res-v1 (jacob 12-08 '결과(xG차)로 점수 매기는 추천'): the fit says what should work, this says what did. Per shape FM filed
+  // with each of our competitive matches this season (Y.mcSeason, the same filter the 기록실 uses), the average xG difference;
+  // 3+ games before it counts, full weight at 6, at most ±10 points (fit scores sit around 55–70). xG, not goals: less luck.
+  function resOf(d) {
+    return memo(d, 'res', function () {
+      var by = {}, L = []; try { L = Y.mcSeason ? Y.mcSeason(d) : []; } catch (e) { L = []; }
+      L.forEach(function (r) {
+        var f = formOfStr(r.form); if (!FORMS[f]) return;
+        var h = r.mineHome != null ? !!r.mineHome : r.home === d.club, a = h ? r.hStats : r.aStats, b = h ? r.aStats : r.hStats;
+        var o = by[f] || (by[f] = { f: f, n: 0, xn: 0, xd: 0, gf: 0, ga: 0 }); o.n++; o.gf += +(h ? r.hs : r['as']) || 0; o.ga += +(h ? r['as'] : r.hs) || 0;
+        if (a && b && a.ExpectedGoals != null && b.ExpectedGoals != null) { o.xn++; o.xd += (+a.ExpectedGoals || 0) - (+b.ExpectedGoals || 0); }
+      });
+      Object.keys(by).forEach(function (k) { var o = by[k]; o.x = o.xn ? o.xd / o.xn : null; o.adj = o.xn >= 3 ? Math.max(-10, Math.min(10, Math.round(o.x * 12 * Math.min(1, o.xn / 6)))) : 0; });
+      return by;
+    });
+  }
+  function resAdj(d, f) { var o = resOf(d)[f]; return o ? o.adj : 0; }
+  function resTxt(o) { return (o.x >= 0 ? '+' : '−') + Math.abs(o.x).toFixed(2); }
+  // The 비서's pick for the squad: every style × formation, the eleven's fit and the style's fit together (+ res-v1 real results).
   function recommend(d) {
     if (S.rec && S.rec.d === d) return S.rec.list;
     var list = [];
     STYLE_ORDER.forEach(function (st) {
-      Object.keys(FORMS).forEach(function (f) { if (STYLES[st].forms && STYLES[st].forms.indexOf(f) < 0) return; var t = newTactic(f, st), E = evaluate(d, t), sf = styleFit(E, st); if (sf == null) return; list.push({ st: st, form: f, team: E.team, sf: sf, score: E.team * 0.6 + sf * 0.4, weak: E.weak.length }); });
+      Object.keys(FORMS).forEach(function (f) { if (STYLES[st].forms && STYLES[st].forms.indexOf(f) < 0) return; var t = newTactic(f, st), E = evaluate(d, t), sf = styleFit(E, st); if (sf == null) return; list.push({ st: st, form: f, team: E.team, sf: sf, res: resAdj(d, f), score: E.team * 0.6 + sf * 0.4 + resAdj(d, f), weak: E.weak.length }); });
     });
     list.sort(function (a, b) { return b.score - a.score; });
     S.rec = { d: d, list: list };
@@ -513,7 +532,7 @@
     if (t.my) L.push('감독님 스타일대로 짰어요. 선수단과 안 맞는 곳은 <b>🎨 내 스타일 우선</b> 카드에 조언으로만 적어 뒀어요.');
     var rec = recommend(d)[0];
     var swc = s && s.use && rec && rec.form !== s.use.form ? switchCost(famOf(d, s)) : 3;   // tl-long-v1: a new shape must beat the familiarity it throws away
-    if (!t.my && rec && (rec.st !== t.st || rec.form !== t.form) && rec.score > E.team * 0.6 + (styleFit(E, t.st) || 0) * 0.4 + swc) L.push('우리 선수들 능력치로만 보면 <b>' + rec.form + ' ' + STYLES[rec.st].n + '</b>이 제일 잘 맞아요 (' + Math.round(rec.team) + '점). <button type="button" class="tl-link" data-tlrec="' + rec.form + '|' + rec.st + '">그걸로 바꿔 보기</button>');
+    if (!t.my && rec && (rec.st !== t.st || rec.form !== t.form) && rec.score > curScore(E, t, d) + swc) L.push('우리 선수들 능력치로만 보면 <b>' + rec.form + ' ' + STYLES[rec.st].n + '</b>이 제일 잘 맞아요 (' + Math.round(rec.team) + '점). <button type="button" class="tl-link" data-tlrec="' + rec.form + '|' + rec.st + '">그걸로 바꿔 보기</button>');
     return L;
   }
 
@@ -1210,14 +1229,14 @@
   function fmShapeLog(d, s) { try { var f = formOf(d), gd = String(d.gameDate || '').slice(0, 10); if (!FORMS[f] || !gd) return; s.fmf = Array.isArray(s.fmf) ? s.fmf : []; var l = s.fmf[s.fmf.length - 1]; if (!l || l.f !== f) { s.fmf.push({ at: gd, f: f }); s.fmf = s.fmf.slice(-12); save(d, s); } } catch (e) { } }
   function famOf(d, s) { var u = s.use; if (!u) return null; var dd = Math.max(0, days(u.from, d.gameDate) || 0), gp = (tally(d, s).filter(function (x) { return x.n === u.name; })[0] || { p: 0 }).p; return { fam: Math.min(100, Math.round(dd * 1.6 + gp * 7 + (u.base || 0))), dd: dd, gp: gp }; }
   function switchCost(F) { return 3 + Math.round((F ? F.fam : 0) / 12); }   // 3 (nothing learned yet) … 11 (fully learned) fit points
-  function curScore(E, t) { return E.team * 0.6 + (styleFit(E, t.st) || 0) * 0.4; }
+  function curScore(E, t, d) { return E.team * 0.6 + (styleFit(E, t.st) || 0) * 0.4 + (d ? resAdj(d, t.form) : 0); }
   function htFixes(d, t) { var o = Y.loadJson(Y.careerKey(d, 'htfix'), null), nm = String(t.name || '').replace(/ · 수정$/, '').slice(0, 40); var L = (o && Array.isArray(o.L) ? o.L : []).filter(function (x) { return String(x.t || '').replace(/ · 수정$/, '') === nm; }).slice(-8), by = {};
     L.forEach(function (x) { var b = by[x.f] || (by[x.f] = { f: x.f, p: x.p, n: 0, h: [] }); b.n++; if (x.h) b.h.push(x.h); }); return { n: L.length, R: Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n; }) }; }
   function longCard(d, s, t, E) {
     fmShapeLog(d, s);
     var gd = String(d.gameDate || '').slice(0, 10), F = famOf(d, s), sw = (s.fmf || []).filter(function (x, i) { return i > 0 && (days(x.at, gd) || 0) <= 56; });
     var chain = sw.length ? [(s.fmf[s.fmf.indexOf(sw[0]) - 1] || {}).f].concat(sw.map(function (x) { return x.f; })).filter(Boolean).join(' → ') : '';
-    var churn = 2 * Math.min(3, Math.max(0, sw.length - 1)), rec = recommend(d)[0], cost = switchCost(F) + churn, gap = rec && rec.form !== t.form ? rec.score - curScore(E, t) : 0, ti = tiOf(t, E);
+    var churn = 2 * Math.min(3, Math.max(0, sw.length - 1)), rec = recommend(d)[0], cost = switchCost(F) + churn, gap = rec && rec.form !== t.form ? rec.score - curScore(E, t, d) : 0, ti = tiOf(t, E);
     var tv = function (g, nm) { var r = (ti[g] || []).filter(function (x) { return x[0] === nm; })[0]; return r ? String(r[1]).split(' · ')[0].split(' (')[0] : ''; };
     var m0 = fmMind(t.mind || STYLES[t.st].mind).split(' (')[0].trim(), up = mindStep(m0, 1) === '극단적 공격형' ? m0 : mindStep(m0, 1);
     var gears = [['⚙️', '기본', '처음부터', [m0, tv('oop', '압박 기준선') ? '압박 기준선 ' + tv('oop', '압박 기준선') : '', tv('ip', '템포') ? '템포 ' + tv('ip', '템포') : ''].filter(Boolean).join(' · ')],
@@ -1494,6 +1513,21 @@
       L.sort(function (a, b) { return b.fin - a.fin; }); return L.slice(0, 3);
     });
   }
+  // res-v1: one line per card: what this shape really did this season (xG difference per game), and what it added to the score
+  function resLine(d, x) {
+    var o = resOf(d)[x.form];
+    if (!o || !o.n) return '<span class="t3-res na">이번 시즌 이 모양은 안 써 봤어요</span>';
+    if (o.xn < 3) return '<span class="t3-res na">실전 ' + o.n + '경기 · 3경기부터 점수에 섞어요</span>';
+    return '<span class="t3-res ' + (o.adj > 0 ? 'pos' : o.adj < 0 ? 'neg' : 'na') + '" title="이번 시즌 공식 경기 중 FM이 이 모양(' + esc(x.form) + ')으로 기록한 경기의 경기당 xG 차이 · 6경기부터 전부 반영 · 최대 ±10점 · ' + o.gf + '득 ' + o.ga + '실">실전 xG차 <em class="v">' + resTxt(o) + '</em> · ' + o.xn + '경기 → <em class="v">' + (o.adj > 0 ? '+' : o.adj < 0 ? '−' : '±') + Math.abs(o.adj) + '점</em></span>';
+  }
+  function jb(w) { var j = Y.jos ? Y.jos(w, '이', '가') : w + '이(가)'; return '<b>' + esc(w) + '</b>' + esc(String(j).slice(String(w).length)); }
+  function resNote(d, L) {
+    var R = resOf(d), used = Object.keys(R).filter(function (k) { return R[k].xn >= 3; });
+    if (!used.length) return '<p class="t3-resn">점수 = 선수 적합 60% + 스타일 궁합 40%. 이번 시즌 한 모양으로 3경기를 넘게 뛰면 그 모양의 <b>실제 결과(xG차)</b>도 점수에 섞어요.</p>';
+    var top = L[0], nr = function (c) { return c.x.score - c.x.res - c.pen; }, flip = L.slice(1).filter(function (c) { return nr(c) > nr(top) + 0.01; }).sort(function (a, b) { return nr(b) - nr(a); })[0];
+    return '<p class="t3-resn">실제 결과도 섞었어요: ' + used.map(function (k) { var o = R[k]; return '<b>' + esc(k) + '</b> ' + resTxt(o) + ' (' + o.xn + '경기)'; }).join(' · ')
+      + (flip ? '. 능력치로만 보면 ' + jb(flip.x.form + ' ' + STYLES[flip.x.st].n) + ' 1위였지만, 실제로 뛴 결과까지 보면 ' + jb(top.x.form + ' ' + STYLES[top.x.st].n) + ' 나아요.' : '.') + '</p>';
+  }
   function way1Html(d, s) {
     var L = w1Top(d); if (!L.length) return '<p class="empty">선수 능력치를 받으면 추천이 나와요.</p>';
     var top = L[0], H = heatOf(top.E), ch = heatChips(H), cur = s.cur;
@@ -1502,7 +1536,7 @@
     var card = function (c, i) {
       var x = c.x, on = cur.form === x.form && cur.st === x.st && !cur.my && !cur.fx && !cur.plan && !cur.own, key = c.E.rows.filter(function (r) { return r.cur; }).sort(function (a, b) { return b.cur.x.f - a.cur.x.f; }).slice(0, 3);
       var good = c.C.filter(function (k) { return k[0] === 'good'; })[0], why = c.w[0] ? '⚠️ ' + c.w[0][1] + (/못 나와서/.test(c.w[0][1]) && c.w[0][2] ? ' · ' + String(c.w[0][2]).split('. ')[0] : '') /* tl-miss-v2: the card names who */ + (c.w.length > 1 ? ' 외 ' + (c.w.length - 1) : '') : good ? '✅ ' + good[1] : '';
-      return '<div class="t3-top' + (i === 0 ? ' best' : '') + (on ? ' on' : '') + '"><div class="t3-tt">' + miniForm(x.form) + '<div><small>' + (i + 1) + '위' + (i === 0 ? ' · 추천' : '') + '</small><b>' + x.form + ' ' + STYLES[x.st].ic + ' ' + esc(STYLES[x.st].n) + '</b><span class="t3-sc"><strong class="' + lv(c.fin) + '">' + Math.round(c.fin) + '</strong> 선수 ' + Math.round(x.team) + ' · 궁합 ' + Math.round(x.sf) + (c.pen ? ' · 약점 −' + c.pen : '') + '</span></div></div>'
+      return '<div class="t3-top' + (i === 0 ? ' best' : '') + (on ? ' on' : '') + '"><div class="t3-tt">' + miniForm(x.form) + '<div><small>' + (i + 1) + '위' + (i === 0 ? ' · 추천' : '') + '</small><b>' + x.form + ' ' + STYLES[x.st].ic + ' ' + esc(STYLES[x.st].n) + '</b><span class="t3-sc"><strong class="' + lv(c.fin) + '">' + Math.round(c.fin) + '</strong> 선수 ' + Math.round(x.team) + ' · 궁합 ' + Math.round(x.sf) + (c.pen ? ' · 약점 −' + c.pen : '') + '</span>' + resLine(d, x) + '</div></div>'
         + '<div class="t3-sbar" title="선수 적합 60% + 스타일 궁합 40% − 약점 감점"><i class="a" style="width:' + (x.team * 0.6).toFixed(1) + '%"></i><i class="b" style="width:' + (x.sf * 0.4).toFixed(1) + '%"></i>' + (c.pen ? '<i class="c" style="width:' + c.pen + '%"></i>' : '') + '</div>'
         + '<p class="t3-key">핵심 ' + key.map(function (r) { return esc(Y.lastName(r.cur.pl.name)) + ' <em>' + esc(r.s.lab) + '</em>' + (r.cur.na ? ' <em class="t3-na">⚠ ' + esc(r.cur.na) + '</em>' : ''); }).join(' · ') + '</p>' + (why ? '<p class="t3-why">' + esc(why) + '</p>' : '')
         + '<button type="button" class="' + (on ? 'ghost' : 'primary') + ' sm" data-tlrec="' + x.form + '|' + x.st + '"' + (on ? ' disabled' : '') + '>' + (on ? '✓ 지금 전술' : '이걸로 만들기') + '</button></div>';
@@ -1511,7 +1545,7 @@
     var weak = top.E.weak.slice(0, 3);
     return '<div class="t3-w1"><div class="t3-box"><h5>우리 선수 장단점 <small>주전 11명 평균 · 12 = 보통</small></h5>' + heat
       + '<div class="t3-chs">' + (ch.hi.length ? '<span>강점</span>' + ch.hi.map(function (x) { return chip(x, 'hi'); }).join('') : '') + '</div><div class="t3-chs">' + (ch.lo.length ? '<span>약점</span>' + ch.lo.map(function (x) { return chip(x, 'lo'); }).join('') : '<span>약점</span><em class="hi">눈에 띄는 약점 없음</em>') + '</div></div>'
-      + '<div class="t3-tops">' + L.map(card).join('') + '</div></div>'
+      + '<div class="t3-tops">' + L.map(card).join('') + resNote(d, L) + '</div></div>'
       + '<div class="t3-w1b"><div class="t3-box"><h5>약점 때문에 바꾼 지침 <small>1위 ' + esc(top.x.form + ' ' + STYLES[top.x.st].n) + ' 기준</small></h5>' + (fx.length ? fx.slice(0, 5).map(function (x) { return '<p class="t3-fx"><span><b>' + esc(fmTiName(x[0], String(x[1]))) + '</b> <s>' + esc(x[2]) + '</s> → <b>' + esc(x[1]) + '</b></span><small>' + esc(x[3]) + '</small></p>'; }).join('') : '<p class="tl-ok2">✓ 바꿀 지침 없이 그대로 맞아요</p>') + '</div>'
       + '<div class="t3-box"><h5>약한 자리 → 영입 <small>이 자리엔 이런 선수가 필요해요</small></h5>' + (weak.length ? weak.map(function (r) { return '<p class="t3-fx"><span><b class="tl-lab">' + esc(r.s.lab) + '</b> ' + esc(roleName(r.r.ip, 1)) + (r.cur ? ' · 지금 ' + esc(Y.lastName(r.cur.pl.name)) + ' ' + Math.round(r.cur.x.f) : ' · 맞는 선수 없음') + '</span><small>필요: ' + esc(rcText(r, top.E.team)) + '</small>' + (C0().recruit ? '<button type="button" class="ghost sm" data-tl3rc="' + top.x.form + '|' + top.x.st + '|' + esc(r.s.id) + '">🧑‍💼 이적시장에서 찾기</button>' : '') + '</p>'; }).join('') : '<p class="tl-ok2">✓ 모든 자리를 지금 선수로 채울 수 있어요</p>') + '</div></div>';
   }
@@ -2104,7 +2138,7 @@
       '.t3-heat{border-collapse:separate;border-spacing:3px;font-size:12px;width:100%}.t3-heat th{font-size:11px;color:var(--muted);font-weight:700;text-align:center;white-space:nowrap}.t3-heat tbody th{text-align:left;padding-right:4px}.t3-heat td{text-align:center;border-radius:6px;padding:4px 2px;font-weight:800;font-variant-numeric:tabular-nums}.t3-heat td.hi{background:rgba(63,191,127,.32)}.t3-heat td.ok{background:rgba(155,211,90,.22)}.t3-heat td.mid{background:rgba(240,178,60,.22)}.t3-heat td.lo{background:rgba(229,96,79,.32)}.t3-heat td.na{color:var(--faint)}',
       '.t3-chs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px}.t3-chs>span{font-size:11px;font-weight:800;color:var(--muted);width:30px}.t3-chs em{font-style:normal;border-radius:999px;padding:2px 8px;border:1px solid var(--line)}.t3-chs em.hi{border-color:rgba(63,191,127,.6)}.t3-chs em.lo{border-color:rgba(229,96,79,.7)}',
       '.t3-tops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.t3-top{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 10px;display:grid;gap:6px;align-content:start;min-width:0}.t3-top.best{border-color:rgba(var(--acc-rgb),.75)}.t3-top.on{outline:2px solid rgba(63,191,127,.5)}',
-      '.t3-tt{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;align-items:center}.t3-tt small{font-size:11px;color:var(--acc);font-weight:800}.t3-tt b{display:block;font-size:13px;line-height:1.25}.t3-sc{font-size:11.5px;color:var(--muted)}.t3-sc strong{font-size:17px;font-weight:900;margin-right:4px;font-variant-numeric:tabular-nums}',
+      '.t3-tt{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;align-items:center}.t3-tt small{font-size:11px;color:var(--acc);font-weight:800}.t3-tt b{display:block;font-size:13px;line-height:1.25}.t3-sc{font-size:11.5px;color:var(--muted)}.t3-res{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}.t3-res em.v{font-style:normal;font-weight:800;color:var(--ink)}.t3-res.pos em.v{color:var(--ok)}.t3-res.neg em.v{color:var(--bad,#e5534b)}.t3-res.na{color:var(--faint)}.t3-resn{grid-column:1/-1;margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.5}.t3-resn b{color:var(--ink)}.t3-sc strong{font-size:17px;font-weight:900;margin-right:4px;font-variant-numeric:tabular-nums}',
       '.t3-mini{width:46px;height:46px}.t3-mini rect{fill:#1a4831;stroke:#24593f}.t3-mini line{stroke:rgba(255,255,255,.25);stroke-width:1}.t3-mini circle{fill:#fff;opacity:.9}',
       '.t3-sbar{display:flex;height:7px;border-radius:4px;background:var(--hair);overflow:hidden}.t3-sbar i{display:block;height:100%}.t3-sbar .a{background:var(--acc)}.t3-sbar .b{background:#3fbf7f}.t3-sbar .c{background:#e5604f;margin-left:-1px}',
       '.t3-key,.t3-why{margin:0;font-size:12px;color:var(--muted)}.t3-key em{font-style:normal;font-size:10.5px;color:var(--faint)}.t3-why{color:var(--ink)}.t3-top button{justify-self:start}',
