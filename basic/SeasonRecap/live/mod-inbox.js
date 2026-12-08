@@ -97,7 +97,7 @@
   function mount() {
     var subs = document.getElementById('subs');
     // Only once the mod answered: an older mod (or the basic edition) has no inbox, and then no menu entry shows.
-    if (subs && S.st && !subs.querySelector('[data-view="inbox"]')) {
+    if (subs && S.st && !subs.querySelector('[data-view="inbox"]') && !(document.body && document.body.classList.contains('v6'))) {   // inbox-off-v1: no menu entry under 야고비 6
       var b = document.createElement('button'); b.type = 'button'; b.className = 'sub'; b.setAttribute('data-view', 'inbox');
       b.innerHTML = '<i>📬</i><span>받은 편지함</span>';
       var after = subs.querySelector('[data-view="now"]');

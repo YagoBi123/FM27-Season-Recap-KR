@@ -450,6 +450,9 @@ body.v6:not(.nf-open) #view-now > .nf{display:none!important}
 body.v6:not(.sbhero) #view-game .dk-src[hidden]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 14px}
 body.v6:not(.sbhero) #view-game .dk-src > div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
 body.v6:not(.sbhero) #view-game .dk-src > div:empty{display:none}
+/* desk-ft-v1 (jacob 12-08 '채팅 안올라가고'): without the big board (full time · small board) the desk comes right under the score, chat top-left; 흐름 · xG go under it */
+body.v6:not(.sbhero) #view-game .mtc-live.mtc-dk{display:flex;flex-direction:column}
+body.v6:not(.sbhero) #view-game .mtc-dk>.dk-src{order:5;margin:14px 0 0}
 /* light theme: the fixed light colours of this pass */
 html[data-theme="light"] body.v6 .mtc-bhd small{color:#0b7a80}
 html[data-theme="light"] body.v6 .pack-box .pack-tip{color:var(--muted)}
@@ -464,3 +467,43 @@ html[data-theme="light"] body.v6 .pack-box .pack-tip{color:var(--muted)}
 .ltable .ltxg-btn:hover { border-color: var(--acc); }
 .ltable .ltxg-say { flex: 1 1 260px; max-width: 60ch; color: var(--ink); }
 .ltable .ltxg small { color: var(--muted); font-size: 11px; }
+/* one-sheet-v1 (jacob 12-08): 홈 경기 전 점검 = one line; the full check sits in the match-day sheet */
+body.v6 .ys-ok1{font-size:13px;color:var(--muted);margin-right:8px;white-space:nowrap}
+body.v6 #ys-check .ys-fold{padding:9px 12px}
+.mp .ys-one{border-color:rgba(255,255,255,.08);background:#131a26;padding:10px 12px 12px}
+.mp .ys-one .ys-hd b{font-size:15px}
+/* set-v6-v1 (jacob 12-08 '설정 머가먼지모르겠어'): task-named menu with a one-line sub, 비서 한마디 place as four pictures */
+body.v6 .st-nav .st-nsub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px;white-space:normal;line-height:1.35}
+body.v6 .st-nav button{align-items:start;height:auto;min-height:40px;padding:8px 10px}
+body.v6 .st-nav button>i{margin-top:1px}
+.st-capc{background:var(--panel2,#1a2331);border:1px solid var(--line,#263042);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.st-capt b{font-size:14px;display:block}.st-capt small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.st-capg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.st-capg button{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:2px;padding:8px;border:1px solid var(--line,#263042);border-radius:10px;background:var(--panel,#131a26);color:inherit;cursor:pointer}
+.st-capg button.on{border-color:#4fd6dc;box-shadow:0 0 0 1px #4fd6dc}
+.st-capg button b{font-size:13.5px;margin-top:6px}.st-capg button small{font-size:12px;color:var(--muted);line-height:1.4}
+.st-capg .cv{position:relative;display:block;height:78px;border-radius:6px;background:#2b4a2e;overflow:hidden}
+.st-capg .cv u{position:absolute;display:none;text-decoration:none}
+.st-capg .cv .fm{display:block;left:0;right:0;bottom:0;height:14px;background:#0e1420}
+.st-capg .cv-pin .ch,.st-capg .cv-line .ch{display:block;right:6px;top:6px;width:54px;height:56px;background:#101827e6;border-radius:4px;padding:3px}
+.st-capg .cv .ch u{position:static;display:block;height:4px;margin:4px 2px;background:#4a5568;border-radius:2px}
+.st-capg .cv-line .ch u:nth-child(3){background:#4fd6dc}
+.st-capg .cv-pin .pn{display:block;right:6px;top:6px;width:54px;height:11px;background:#4fd6dc;border-radius:3px}
+.st-capg .cv-a .bb{display:block;left:50%;transform:translateX(-50%);bottom:20px;width:110px;height:16px;background:#fff;border-radius:9px}
+.st-capg .cv-c .cc{display:block;right:6px;top:6px;width:64px;height:26px;background:#131a26;border:1px solid #4fd6dc;border-radius:5px}
+@media (max-width:1100px){.st-capg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html[data-theme="light"] .st-capg button.on{border-color:#0b7a80;box-shadow:0 0 0 1px #0b7a80}
+/* split-bar-v1: 경기 기록 = numbers + label on one line, one split bar below; side behind fades (jacob 12-08 시안 A) */
+body.v6 .mtc-bar.sp{display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr) minmax(52px,auto);grid-template-areas:"h l a" "s s s";column-gap:8px;row-gap:5px;align-items:baseline;padding:6px 0 8px}
+body.v6 .mtc-bar.sp>b{font-size:14px;font-weight:600;color:var(--muted)}
+body.v6 .mtc-bar.sp>b.h{grid-area:h;text-align:left}
+body.v6 .mtc-bar.sp>b.a{grid-area:a;text-align:right}
+body.v6 .mtc-bar.sp>b.mlead{color:var(--ink);font-weight:800}
+body.v6 .mtc-bar.sp>em{grid-area:l;text-align:center;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+body.v6 .mtc-bar.sp .spb{grid-area:s;display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--soft)}
+body.v6 .mtc-bar.sp .spb i{display:block;height:100%;min-width:2px}
+body.v6 .mtc-bar.sp .spb i.h{background:var(--sbhb,#4c8dff)!important}
+body.v6 .mtc-bar.sp .spb i.a{background:var(--sbab,#cfd6e0)!important}
+body.v6 .mtc-bar.sp .spb i.dim{opacity:.38}
+body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4px;row-gap:3px}
+body.v6 .ypt-inl-stats .mtc-bar.sp>b{font-size:12.5px}
