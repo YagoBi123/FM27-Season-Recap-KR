@@ -11142,3 +11142,9 @@ body.v6 .td-sides .tsl-bot > em { flex: 1 1 100%; min-width: 0; white-space: now
 /* t3-narrow-v1: in a narrow TOP 3 card the leader's face gives its room to the name */
 body.v6 .td-top3 { container-type: inline-size; }
 @container (max-width: 420px) { body.v6 .td-top3 .t3-lead > img.face { display: none !important; } body.v6 .td-top3 .t3-lead { padding-left: 8px; } }
+/* shop-big-v1 (jacob 12-08 '상점 크기 좀더 키워도될듯'): on wide windows the 꾸미기 상점 takes ~92% of the window; more item columns, preview panel grows with it */
+@media (min-width: 1400px) {
+  body #ysk-shop { width: min(1760px, 92vw) !important; height: min(1080px, calc(100vh - 40px)) !important; }
+  body #ysk-shop .sh-split { grid-template-columns: minmax(0, 1fr) clamp(380px, 27%, 470px) !important; }
+  body #ysk-shop .sh-items { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)) !important; }
+}

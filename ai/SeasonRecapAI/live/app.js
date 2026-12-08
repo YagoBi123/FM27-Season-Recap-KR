@@ -20412,7 +20412,7 @@
     var key = which === 'fm' ? 'fmA' : 'ysA', best = xiBest(X, key), bands = {}, nDiff = 0;
     X.forEach(function (s, i) { var t = mxBandOf(s); (bands[t] = bands[t] || []).push({ s: s, i: i, w: mxWide(s) }); });
     var tiers = Object.keys(bands).map(Number).sort(function (a, b) { return b - a; }), nT = tiers.length;
-    var TOP = cmp ? 46 : 52, GAP = cmp ? 96 : 106, BOT = cmp ? 48 : 58, h = Math.max(cmp ? 360 : 440, TOP + (nT - 1) * GAP + BOT);
+    var TOP = cmp ? 46 : 52, GAP = cmp ? 96 : 106, BOT = cmp ? 60 : 58, h = Math.max(cmp ? 360 : 440, TOP + (nT - 1) * GAP + BOT);
     var place = [], sd = sidesOf(X), game = X.some(function (s) { return s.side != null; }) && sd.every(function (v) { return v >= -2 && v <= 2; }) && sd.some(function (v) { return v !== 0; }); // {c, x, y}
     tiers.forEach(function (t, r) {
       var y = nT === 1 ? h / 2 : TOP + r * (h - TOP - BOT) / (nT - 1), row = bands[t];
