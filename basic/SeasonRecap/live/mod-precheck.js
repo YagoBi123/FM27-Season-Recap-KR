@@ -129,7 +129,7 @@
       }
       // ③ knockout cup only (YG.pkX keeps the rule: no league, no group stage, no first leg)
       var s3 = ''; try { var pk = Y.pkX ? Y.pkX(d, g, OUT) : ''; if (pk) s3 = '<div class="pc-sec pc-s3">' + pk + '</div>'; } catch (e) { }
-      var when = pre ? '킥오프 전 · FM이 고른 선발 기준' : g && g.date && d.gameDate ? (function () { var k = dnum(g.date) - dnum(d.gameDate); return k === 0 ? '오늘 경기' : k === 1 ? '내일 경기' : k > 1 ? 'D-' + k : ''; })() : '';
+      var when = pre ? '킥오프 전 · FM이 고른 선발 기준' : g && g.date && d.gameDate ? (function () { var k = dnum(g.date) - dnum(Y.topDate ? Y.topDate(d) : d.gameDate);   /* pc-day-v1: the same day count as the 다음 경기 header */ return k === 0 ? '오늘 경기' : k === 1 ? '내일 경기' : k > 1 ? 'D-' + k : ''; })() : '';
       return '<div class="card gmd-c gmd-pc pc-card' + (pre ? ' pc-pre' : '') + '"><h4>✅ 경기 전 확인<small>' + esc(when) + (g && g.opp ? ' · ' + esc(cn(g.opp)) + '전' : '') + ' · 보기만, FM에서 정해요</small></h4><div class="pc-body' + (s3 ? ' has3' : '') + '">' + s1 + s2 + s3 + '</div></div>';
     } catch (e) { try { Y.diag && Y.diag('precheck', e); } catch (er) { } return ''; }
   }

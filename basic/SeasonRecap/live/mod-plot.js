@@ -225,18 +225,28 @@
         if (S.last && unsaved(S.last.date || S.last.g, S.last.opp)) { delete S.last; ch = true; }
         if (last && !last.prov && unsaved(last.date, last.opp)) { var L2 = L.filter(function (x) { return !unsaved(x.date, x.opp); }); last = L2[L2.length - 1]; }
       } } catch (e) { }
+    // plot-unsaved-v2 (PC 12-09 미들즈브러: the unsaved Birmingham 0-2 ending stayed after the real 1-0 at the same fixture was played and saved):
+    //   FM's list (or our own record) has the ending's fixture with another score → the ending was of a play that was not saved. It is written
+    //   again from the real result when its stories are kept, else it goes.
+    try { if (S.last && !S.last.prov && S.last.g) { var gR = (d.recent || []).filter(function (r) { return r && r.res && gKey(r) === S.last.g; })[0] || (last && !last.prov && gKey(last) === S.last.g ? last : null);
+      if (gR && gR.gf != null && gR.ga != null && (+gR.gf !== +S.last.gf || +gR.ga !== +S.last.ga)) {
+        var gr = { date: String(gR.date).slice(0, 10), opp: gR.opp, home: !!gR.home, gf: +gR.gf, ga: +gR.ga, res: gR.res || (+gR.gf > +gR.ga ? 'W' : +gR.gf < +gR.ga ? 'L' : 'D') };
+        if (S.last.st && S.last.st.length) { S.last.e = S.last.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, gr) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; }); S.last.gf = gr.gf; S.last.ga = gr.ga; S.last.res = gr.res; }
+        else delete S.last;
+        ch = true;
+      } } } catch (e) { }
     // plot-prov-v1 (블랙번 왓포드 5/01 FT: '기록은 다음 경기로 그대로 10골' · '20위 → 20위' while Jørgensen's 11th and 18th place were on screen):
     // endings written from the live score are provisional; once FM lists the result (goals, table moved on) they are written again
     if (S.last && S.last.prov && S.last.st && last && !last.prov && gKey(last) === S.last.g) {
       S.last.e = S.last.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, last) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; });
-      S.last.gf = last.gf; S.last.ga = last.ga; S.last.res = last.res; delete S.last.prov; delete S.last.st; ch = true;
+      S.last.gf = last.gf; S.last.ga = last.ga; S.last.res = last.res; delete S.last.prov; ch = true;   /* plot-unsaved-v2: st kept (a later replay of the fixture rewrites from it) */
       var top1 = S.last.e[0]; if (top1 && top1.c === 'ok') note('🎬', '줄거리 결말 · ' + top1.t, last.opp + ' ' + last.gf + '-' + last.ga, 'game');
     }
     // the game the stories were for has been played: write the endings once
     if (S.cur && last && S.cur.g === gKey(last) && (!S.last || S.last.g !== S.cur.g)) {
       var E = S.cur.st.map(function (s) { var e = ['nx', '다음 화', '', '']; try { e = ending(d, s, last) || e; } catch (er) { } return { c: e[0], l: e[1], t: e[2], s: e[3] }; });
       S.last = { club: d.club, g: S.cur.g, opp: last.opp, home: !!last.home, gf: last.gf, ga: last.ga, res: last.res, date: last.date, e: E };
-      if (last.prov) { S.last.prov = 1; S.last.st = S.cur.st; }
+      S.last.st = S.cur.st; if (last.prov) S.last.prov = 1;   // plot-unsaved-v2: the stories stay with the ending
       S.hist.push({ g: S.cur.g, k: S.cur.st.map(function (s) { return s.key; }) }); if (S.hist.length > 6) S.hist = S.hist.slice(-6);
       var top = E[0]; if (top && top.c === 'ok' && !last.prov) note('🎬', '줄거리 결말 · ' + top.t, last.opp + ' ' + last.gf + '-' + last.ga, 'game');
       S.cur = null; ch = true;

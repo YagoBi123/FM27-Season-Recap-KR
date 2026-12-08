@@ -155,7 +155,7 @@
       var P = M.P[n], o = {}, age = function (x) { return (Date.parse(md0) - Date.parse(x.at)) / 864e5; };
       if (P.ill && age(P.ill) <= 6 && !appeared(n, P.ill.at) && !(TR[n] && TR[n].injured === false && age(P.ill) > 2)) o.ill = P.ill;
       if (P.sus && played(P.sus.at) < (P.sus.n || 1) && age(P.sus) <= 60) o.sus = P.sus;
-      if (P.intl && age(P.intl) <= 45 && !appeared(n, P.intl.at)) { var rt = TR[n] && TR[n].intReturn ? pDate(TR[n].intReturn) : ''; if (!(rt && rt !== '?' && rt < md0)) o.intl = P.intl; }
+      if (P.intl && age(P.intl) <= 45 && !appeared(n, P.intl.at)) { var rt = TR[n] && TR[n].intReturn ? pDate(TR[n].intReturn) : ''; if (!(rt && rt !== '?' && rt < md0) && !(TR[n] && !TR[n].intReturn && age(P.intl) >= 2)) o.intl = P.intl; }   /* intl-back-v1 (PC 12-09 울브스전: 4 men still '대표팀 차출' after the break): FM's training list has him with no return date = back */
       if (P.talk && age(P.talk) <= 10) o.talk = P.talk;
       if (P.board && age(P.board) <= 35) o.board = P.board;
       if (Object.keys(o).length) out[n] = o;

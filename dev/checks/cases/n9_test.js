@@ -25,13 +25,22 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
     YG.loadMod('plot', () => { try {
       const P = YG.mods.plot; P.tick(d); const a = JSON.parse(localStorage.getItem(k) || '{}');
       // control: an ending FM already lists as played stays
-      const d2 = Object.assign({}, d, { career: (d.career || 'c') + '-ctl' }), k2 = YG.careerKey(d2, 'plot');   // another key (the module caches its store per key)
+      const d2 = Object.assign({}, d, { career: (d.career || 'c') + '-ctl', season: (d.season || '') + '~' }), k2 = YG.careerKey(d2, 'plot');   // another key (the module caches its store per key)
       localStorage.setItem(k2, JSON.stringify({ hist: [], last: { club: d.club, e: E, g: '2027-10-13|밀월', opp: '밀월', home: true, gf: 0, ga: 0, res: 'D', date: '2027-10-13' } })); P.tick(d2);
-      const c = JSON.parse(localStorage.getItem(k2) || '{}'); res({ gone: !a.last, kept: !!(c.last && c.last.g === '2027-10-13|밀월') });
+      const c = JSON.parse(localStorage.getItem(k2) || '{}');
+      // plot-unsaved-v2: the same fixture later played for real (1-0) and saved → the old 0-2 ending is rewritten from it (stories kept) or dropped
+      const d3 = Object.assign({}, d, { career: (d.career || 'c') + '-v2', gameDate: '2027-10-21', next: (d.next || []).slice(1), recent: [{ date: gd, opp: opp, comp: '챔피언십', home: false, league: true, res: 'W', gf: 1, ga: 0 }].concat(d.recent), lastMatch: { done: true, date: gd, home: opp, away: d.club, hs: '0', as: '1' } }), k3 = YG.careerKey(d3, 'plot');
+      localStorage.setItem(k3, JSON.stringify({ hist: [], last: { club: d.club, e: E, st: [{ key: 's1', kind: 'season', tag: '', title: 't', meta: { pos: 13 } }], g: gd + '|' + opp, opp: opp, home: false, gf: 0, ga: 2, res: 'L', date: gd } })); P.tick(d3);
+      const v2 = JSON.parse(localStorage.getItem(k3) || '{}').last || null;
+      const d4 = Object.assign({}, d3, { career: (d.career || 'c') + '-v2b', season: (d3.season || '') + '·' }), k4 = YG.careerKey(d4, 'plot');
+      localStorage.setItem(k4, JSON.stringify({ hist: [], last: { club: d.club, e: E, g: gd + '|' + opp, opp: opp, home: false, gf: 0, ga: 2, res: 'L', date: gd } })); P.tick(d4);
+      const v2b = JSON.parse(localStorage.getItem(k4) || '{}').last || null;
+      res({ gone: !a.last, kept: !!(c.last && c.last.g === '2027-10-13|밀월'), v2: v2 && v2.gf + '-' + v2.ga + ' ' + v2.res, v2b: v2b ? 'kept' : 'dropped' });
     } catch (e) { res({ err: String(e) }); } });
   }));
   ok('unsaved', r1.gone, "an unsaved 0-2 on FM's own match day (still listed as next) is not '지난 경기 결말': " + JSON.stringify(r1));
   ok('kept', r1.kept, 'an ending FM lists as played stays');
+  ok('replayed', r1.v2 === '1-0 W' && r1.v2b === 'dropped', 'same fixture played again for real (1-0): ending rewritten from it, or dropped without stories: ' + JSON.stringify(r1));
   const r2 = await pg.evaluate(() => {
     const B = { GK: 1, CB: 16, RB: 4, LB: 8, RWB: 32, LWB: 64, CDM: 128, RM: 256, LM: 512, CM: 1024, RW: 2048, LW: 4096, CAM: 8192, ST: 16384 };
     const men = ps => ps.map((p, i) => ({ name: 'P' + i, x: { Position: B[p] } }));
