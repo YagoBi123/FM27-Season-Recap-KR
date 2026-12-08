@@ -11533,3 +11533,6 @@ body.v6 .gn-deal small { font-size: 12px; }
 .gn-deal .gn-v { display: inline-block; font-size: 12px; font-weight: 900; padding: 1px 7px; margin-right: 6px; border-radius: 6px; background: var(--line); color: var(--ink); }
 .gn-deal.k-good .gn-v { background: rgba(var(--uic5_14_1r, 63, 191, 127), .2); }
 .gn-deal.k-regret .gn-v { background: rgba(var(--uic1_13_2r, 229, 96, 79), .2); }
+
+/* pm-cc-hold-v1: the 비서 talk bubble stays out of sight while a post-match pop-up is open */
+body.pm-open .toast.cc-t{display:none!important}

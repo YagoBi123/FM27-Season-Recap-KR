@@ -4124,6 +4124,7 @@
     // settle-one-v1 (idle QA 4/14: West Ham's 정산 twice, Wolves' a match late): one 정산 card waits at a time, the newest
     if (x && x.kind === 'settle') { var nots = function (y) { return !(y && y.kind === 'settle' && !y._seen); }; celebrateQueue = celebrateQueue.filter(nots); if (PMS && PMS.items) PMS.items = PMS.items.filter(function (y) { return nots(y) || y === PMS.cur; }); }
     if (PMS && pmStyle() === 'sum' && !pmIsPack(x)) { PMS.items.push(x); pmsPaint(); return; }   // pm-sum-v1: joins the open summary
+    try { if (x && typeof x === 'object' && PM.on && Date.now() - PM.at < 10000) x._pmB = PM.b; } catch (e) { }   // pm-count-v2: what comes in the first 10 s joins the open batch
     celebrateQueue.push(x); try { pmPaint(); if (PMS && pmIsPack(x)) pmsPaint(); } catch (e) { }   // pm-count-v1 · pm-order-v1: the summary's 'pack waiting' line
     if (celebrating) return;
     clearTimeout(celebrateTimer); celebrateTimer = setTimeout(function () { if (!celebrating) nextCelebration(); }, 400);
@@ -4161,8 +4162,10 @@
       p.onclick = function () { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('now'); window.scrollTo(0, 0); p.remove(); setTimeout(function () { if (window.YG && YG.pmSettleGo) YG.pmSettleGo(); if (!celebrating) nextCelebration(); }, 200); }; }
     var h = '🔔 경기 뒤 소식 <b>' + n + '</b>개 · 보기'; if (p.innerHTML !== h) p.innerHTML = h; }
   // pm-count-v1: the bar is drawn from what is open and what still waits, every time either changes
-  function pmBar(box, item) { if (!box) return; if (window.YG && YG.pmBase) { PM.n = Math.max(PM.n, YG.pmBase); YG.pmBase = 0; } PM.n++; PM.box = box; PM.item = item; pmPaint(); }
-  function pmPaint() { var box = PM.box; if (!box || !box.parentNode) return; var q = pmQ(), tot = PM.n + q, b = box.querySelector('.pm-bar'); if (tot < 2 && !b) return;
+  // pm-count-v2 (PC 12/5 open: '경기 뒤 소식 1/2' turned 2/3 while reading, a 라이벌전 특집 joined late): the total is fixed when the queue
+  // opens; what is waiting then (or comes in the first 10 s) is the batch, anything later waits for its own turn after it
+  function pmBar(box, item) { if (!box) return; if (!PM.on) { PM.on = true; PM.b = (PM.b || 0) + 1; PM.at = Date.now(); celebrateQueue.forEach(function (y) { if (y && typeof y === 'object') y._pmB = PM.b; }); } if (window.YG && YG.pmBase) { PM.n = Math.max(PM.n, YG.pmBase); YG.pmBase = 0; } PM.n++; PM.box = box; PM.item = item; pmPaint(); }
+  function pmPaint() { var box = PM.box; if (!box || !box.parentNode) return; var q = pmQ(PM.on ? PM.b : 0), tot = PM.n + q, b = box.querySelector('.pm-bar'); if (tot < 2 && !b) return;
     if (!b) { b = document.createElement('div'); b.className = 'pm-bar'; var host = box.querySelector('.cb-card,.lab-popc,.sum-card,.pack-box') || box.firstElementChild || box; host.insertBefore(b, host.firstChild);
       b.onclick = function (e) { var all = e.target.closest('.pm-all'), nx = e.target.closest('.pm-next'); if (!all && !nx) return; e.stopPropagation(); if (all) celebrateQueue.length = 0; var it = PM.item;
         if (it && it.close) { try { it.close(); return; } catch (er) { } } var x = box.querySelector('.cb-x,.tw-x'); if (x) x.click(); else { box.remove(); nextCelebration(); } }; }
@@ -4173,11 +4176,18 @@
   var pmGo = null; document.addEventListener('click', function (e) { var t = e.target, box = t && t.closest && t.closest('.celebrate,#ysk-settle,.pm-sum,.cb-ov'); if (!box || (t.closest && t.closest('.cb-x,.tw-x,.pm-bar,.pm-next,.pm-all'))) return; pmGo = { box: box, at: Date.now() }; }, true);
   window.addEventListener('yagobi:view', function () { try { var g = pmGo; pmGo = null; if (g && Date.now() - g.at < 1500 && g.box.isConnected) { var x = g.box.querySelector('.cb-x,.tw-x,.diag-x'); if (x) x.click(); else g.box.remove(); } } catch (e) { } });
   window.addEventListener('yagobi:view', function () { try { pmPill(); if (pmHome() && celebrateQueue.length && !celebrating) nextCelebration(); } catch (e) { } });
-  setInterval(function () { if (document.hidden) return; /* cons-tick-v1: a hidden window keeps its pop-ups for when you come back */ try { pmPill(); pmPaint(); if (pmHome() && celebrateQueue.length && !celebrating && !document.querySelector('.celebrate')) nextCelebration(); } catch (e) { } }, 2000);
+  setInterval(function () { if (document.hidden) return; /* cons-tick-v1: a hidden window keeps its pop-ups for when you come back */ try { pmOldOpen(); document.body.classList.toggle('pm-open', !!document.querySelector('.celebrate:not(.out),#ysk-settle')); pmPill(); pmPaint(); if (pmHome() && celebrateQueue.length && !celebrating && !document.querySelector('.celebrate')) nextCelebration(); } catch (e) { } }, 2000);
   function pmPreMatch() { try { var d = state.data || {}, g = String(d.gameDate || '').slice(0, 10), nx = (d.next || [])[0], lm = d.liveMatch && d.liveMatch.match; if (!g || !nx || String(nx.date || '').slice(0, 10) !== g) return false; if (lm && (lm.done || lm.live)) return false; return !((d.recent || [])[0] && String(d.recent[0].date || '').slice(0, 10) === g); } catch (e) { return false; } }
   // pk-res-v1 (버밍엄 FA컵 3R: 승부차기 승이 결과 칸에 '무'): a shootout shows as PK승 / PK패
   function resKo(g) { return g && g.penWin ? 'PK승' : g && g.penLoss ? 'PK패' : ({ W: '승', D: '무', L: '패' }[g && g.res] || ''); }
   function pmLastGame() { try { var g = ((state.data || {}).recent || [])[0]; return g && g.date ? String(g.date).slice(0, 10) : ''; } catch (e) { return ''; } }
+  // pm-miss-v1 (PC 12/5: the 11/24 스완지 0-2 card was dropped without a word): a result passed over for a newer one says so, quietly
+  var pmMiss = []; function pmDropNote(L) { try { L = pmMiss.concat((L || []).filter(function (y) { return y && y.lab; }).map(function (y) { return y.lab; })); pmMiss = []; if (!L.length || !(window.YG && YG.onNote)) return; YG.onNote('📋', '지나간 경기 결과 ' + L.length + '개는 경기 리포트에 있어요', L.join(' · '), 'now'); } catch (e) { } }
+  // pm-old-open-v1 (PC 12/5: the 11/21 브리스톨 3-2 card popped while FM was in front and sat behind it for two matches, then came first
+  // on the next look, ahead of the newer one): an open result card is closed once a newer result waits, or after 7 FM days
+  function pmOldOpen() { try { var gdN = String((state.data || {}).gameDate || '').slice(0, 10), q = celebrateQueue.filter(function (y) { return y && y.gd && y.custom && y.custom.classList && y.custom.classList.contains('matchres'); }).map(function (y) { return y.gd; }).sort().pop() || '';
+    [].forEach.call(document.querySelectorAll('.celebrate.matchres:not(.out)'), function (b) { if (b.closest('.pms-slot')) return; var g = b.getAttribute('data-gd') || ''; if (!g) return; if (!((q && q > g) || (gdN && daysBetween(g, gdN) > 7))) return;
+      diagNote('pm-old-open: closed the ' + g + ' result card'); if (b.getAttribute('data-lab')) pmMiss.push(b.getAttribute('data-lab')); if (PM.box === b) { PM.n = 0; PM.box = null; PM.on = false; } var x = b.querySelector('.cb-x'); if (x) x.click(); else { b.remove(); celebOpen = Math.max(0, celebOpen - 1); nextCelebration(); } }); } catch (e) { } }
   function nextCelebration() {
     // pm-stale-v1 (블랙번 4/3: the 3/20 '경기 뒤 소식' and its card pack popped two weeks later, the first time 야고비 was looked at): each
     // waiting pop-up remembers the FM day it came; one more than 7 days old no longer pops (its record, cards and coins are already kept)
@@ -4187,7 +4197,7 @@
     try { var lg0 = pmLastGame(); if (lg0) celebrateQueue = celebrateQueue.filter(function (y) { return !(y && y.kind === 'pack' && y.gd && y.gd < lg0); }); } catch (e) { }   // pack-old-v1: a pack from an older match no longer pops
     // pm-any-v1: with two results waiting (one missed), only the newest pops; the older one is in 경기 리포트 already
     try { var isR = function (y) { return y && y.gd && y.custom && y.custom.classList && y.custom.classList.contains('matchres'); }, rg = celebrateQueue.filter(isR).map(function (y) { return y.gd; }).sort().pop();
-      if (rg) celebrateQueue = celebrateQueue.filter(function (y) { return !(isR(y) && y.gd < rg); }); } catch (e) { }
+      if (rg) { var mrDrop = celebrateQueue.filter(function (y) { return isR(y) && y.gd < rg; }); celebrateQueue = celebrateQueue.filter(function (y) { return !(isR(y) && y.gd < rg); }); pmDropNote(mrDrop); } else pmDropNote([]); } catch (e) { }
     if (PMS) { if (PMS.cur && PMS.cur.custom && !PMS.cur.custom.isConnected) pmsBack(true); pmsJoin(); return; }   // pm-sum-v1: a notice opened inside the summary closed
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
@@ -4199,7 +4209,8 @@
     if (!celebrateQueue.length || celebOpen) { } else if (!pmHome()) { celebrating = false; pmPill(); return; }
     pmPackFirst(); pmBoxSync();   // pm-sum-v1: the card pack first, before the settlement
     if (celebrateQueue.length && !celebOpen && !pmIsPack(celebrateQueue[0]) && (pmPackGrace() || (window.YG && YG.pmSettleHold && YG.pmSettleHold()))) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 1500); return; }   // pm-flow-v2: the settlement is step 1   // pm-flow-v1: not over another screen
-    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; PM.box = null; }
+    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; PM.box = null; PM.on = false; }
+    else if (PM.on && !celebOpen && !document.querySelector('.celebrate:not(.out)') && !celebrateQueue.some(function (y) { return y && y._pmB === PM.b; })) { PM.n = 0; PM.box = null; PM.on = false; }   // pm-count-v2: the batch is done, a latecomer counts from 1
     if (celebrateQueue.length && document.getElementById('ysk-settle')) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 3000); return; }
     if (celebrateQueue.length && !pmIsPack(celebrateQueue[0])) { var pmIts = pmsTake(); if (pmsWant(pmIts)) { pmsOpen(pmIts); return; } pmIts.forEach(function (x) { celebrateQueue.push(x); }); pmPackFirst(); }   // pm-sum-v1
     var room = celebRoom();
@@ -4367,7 +4378,7 @@
     } catch (er) { }
   }, true);
   (function () { if (document.getElementById('pm-sum-css')) return; var st = document.createElement('style'); st.id = 'pm-sum-css'; st.textContent = PMS_CSS; document.head.appendChild(st); })();
-  function pmQ() { var sw = (window.YG && YG.pmSettleWaiting && YG.pmSettleWaiting()) ? 1 : 0; if (pmStyle() !== 'sum') { var n = 0, run = false; celebrateQueue.forEach(function (x) { if (x.custom || x.onGo) { n++; run = false; } else if (!run) { n++; run = true; } }); return n + sw; } var np = celebrateQueue.filter(function (x) { return !pmIsPack(x); }).length; return celebrateQueue.length - np + ((np || sw) ? 1 : 0); }   /* pm-sum-v1: pop-ups, not items */
+  function pmQ(bt) { var sw = (window.YG && YG.pmSettleWaiting && YG.pmSettleWaiting()) ? 1 : 0, Q = bt ? celebrateQueue.filter(function (x) { return x && x._pmB === bt; }) : celebrateQueue; if (bt) sw = 0; if (pmStyle() !== 'sum') { var n = 0, run = false; Q.forEach(function (x) { if (x.custom || x.onGo) { n++; run = false; } else if (!run) { n++; run = true; } }); return n + sw; } var np = Q.filter(function (x) { return !pmIsPack(x); }).length; return Q.length - np + ((np || sw) ? 1 : 0); }   /* pm-sum-v1: pop-ups, not items */
   function celebRoom() { return 1; /* pm-flow-v1: one at a time (the bar says how many follow) */ try { var w = window.innerWidth / (zoomCss() / 100); return document.body.classList.contains('mini') ? 1 : w >= 1700 ? 3 : w >= 1150 ? 2 : 1; } catch (e) { return 1; } }
   // A pop-up that arrives while others are open takes a free place beside them.
   function celebKick() {
@@ -5391,7 +5402,8 @@
     box.innerHTML = mcCardHtml(prev, d, g);
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d); } };
-    celebrateQueue.unshift({ custom: box, close: close, gd: String(g && g.date || '').slice(0, 10) });   // pm-any-v1: the result's day
+    box.setAttribute('data-gd', String(g && g.date || '').slice(0, 10)); box.setAttribute('data-lab', (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga);   // pm-old-open-v1
+    celebrateQueue.unshift({ custom: box, close: close, gd: String(g && g.date || '').slice(0, 10), lab: (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga });   // pm-any-v1: the result's day · pm-miss-v1 label
     celebKick();
     playTone(g.res === 'W' || g.penWin ? 'win' : g.res === 'L' || g.penLoss ? 'loss' : 'draw');
     return box;
@@ -23338,7 +23350,7 @@
   function ccToast(line, kind) {   // qa522b-v1: kind 'bet' closes at kickoff
     if (!toastOn('coach')) return;
     // season-pop-v1: the 비서 talk bubble waits while a pop-up is open (it never joined the queue), up to ~3 min
-    try { if (popBusy() && (ccToast.w || 0) < 45) { ccToast.w = (ccToast.w || 0) + 1; clearTimeout(ccToast.t); ccToast.t = setTimeout(function () { ccToast(line, kind); }, 4000); return; } ccToast.w = 0; } catch (e) { }
+    try { if (popBusy() && ((ccToast.w || 0) < 45 || document.querySelector('.celebrate:not(.out),#ysk-settle'))) {   /* pm-cc-hold-v1 (PC 12/5: '새 이야기 9개' on top of 경기 뒤 소식): no time limit while a post-match pop-up is open */ ccToast.w = (ccToast.w || 0) + 1; clearTimeout(ccToast.t); ccToast.t = setTimeout(function () { ccToast(line, kind); }, 4000); return; } ccToast.w = 0; } catch (e) { }
     try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && lmT.live && !lmT.done) return; } catch (e) { }   // qa522d-v1: no talk pop-up during our match (it waits in the 비서 chat)
     var box = toastStack(), t = box.querySelector('.toast.cc-t'), n = state.ccNew || 1, txt = String(line || '');
     if (txt.length > 90) txt = txt.slice(0, 88) + '…';
