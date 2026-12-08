@@ -103,12 +103,13 @@ namespace Yagobi
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { try { _altTimer.Stop(); _altTimer.Dispose(); } catch (Exception) { } }
+            if (disposing) { try { _altTimer.Stop(); _altTimer.Dispose(); } catch (Exception) { } try { if (_back != null) { _back.Close(); _back.Dispose(); _back = null; } } catch (Exception) { } }
             base.Dispose(disposing);
         }
 
         private async void AltHint(bool on)
         {
+            if (_glass) KeyOff(on);   // glass-v1
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovAlt&&window.__ovAlt(" + (on ? "true" : "false") + ")"); } catch (Exception) { }
         }
 
@@ -168,6 +169,7 @@ namespace Yagobi
         }
         private async void GripHint(bool on)
         {
+            if (_glass) KeyOff(on);   // glass-v1
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovGripHot&&window.__ovGripHot(" + (on ? "true" : "false") + ")"); } catch (Exception) { }
         }
 
@@ -226,12 +228,13 @@ namespace Yagobi
         private bool _noteWin, _noteHover; private double _noteOp = 0.86;   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
         /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
         public event Action MoveAllWanted;
-        private async void NoteHover(bool on) { try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
+        private async void NoteHover(bool on) { if (_glass) KeyOff(on);   /* glass-v1 */ try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
         private void ApplyOpacity()
         {
             // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while
             // CreateParams keeps WS_EX_LAYERED, so a window without a colour key turns fully see-through. Such windows stop at 0.99.
-            try { double op = _goalWin ? 1.0 : _noteOp; if (op > 0.99 && TransparencyKey.IsEmpty) op = 0.99; Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? op : 0; } catch (Exception) { }
+            try { double op = _goalWin || _glass ? 1.0 : _noteOp; if (op > 0.99 && TransparencyKey.IsEmpty) op = 0.99; Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? op : 0; } catch (Exception) { }
+            GlassSync();
         }
 
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
@@ -291,7 +294,7 @@ namespace Yagobi
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
             core.Navigate(_url);
         }
 
@@ -338,6 +341,7 @@ namespace Yagobi
             }
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             if (message == "ov:moveall") { if (_noteWin) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
+            if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
             if (message == "ov:hide") { if (_moving) return; _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             var parts = message.Substring(8).Split('x');
@@ -383,7 +387,7 @@ namespace Yagobi
             try
             {
                 int r = (int)(12 * DeviceDpi / 96f) * 2;
-                if (_shape != null && !_moving && ShapePath(out var shaped)) { using (shaped) { var o = Region; Region = new Region(shaped); if (o != null) o.Dispose(); } return; }
+                if (_shape != null && !_moving && ShapePath(out var shaped)) { using (shaped) { var o = Region; Region = new Region(shaped); if (o != null) o.Dispose(); } GlassRegion(); return; }
                 using (var path = new GraphicsPath())
                 {
                     path.AddArc(0, 0, r, r, 180, 90); path.AddArc(Width - r, 0, r, r, 270, 90);
@@ -391,6 +395,7 @@ namespace Yagobi
                     path.CloseFigure();
                     var old = Region; Region = new Region(path); if (old != null) old.Dispose();
                 }
+                GlassRegion();
             }
             catch (Exception) { }
         }
@@ -449,7 +454,51 @@ namespace Yagobi
         }
         // goal-move-v2: the caption / goal windows let the game show through a key colour, and Windows then passes every
         // click through as well; while moving they get a plain dark back so the sample can be grabbed.
-        private void KeyOff(bool off) { if (!_capWin) return; try { if (off) { TransparencyKey = Color.Empty; BackColor = Color.FromArgb(13, 18, 28); } else { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; } } catch (Exception) { } }
+        private void KeyOff(bool off) { if (!_capWin && !_glass) return; try { _keySolid = off; if (off) { TransparencyKey = Color.Empty; BackColor = _glass ? Color.FromArgb(22, 18, 31) : Color.FromArgb(13, 18, 28); } else { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; } } catch (Exception) { } GlassSync(); }
+
+        // glass-v1 (jacob 12-08 15:37 KST, beside the Match Portraits GOAL card: "왼쪽 뜨는 것처럼 불투명도 맞출 수 있어? 내 팝업들도"):
+        // the window's own Opacity fades the text together with the panel. In glass mode the window is colour-keyed like the caption
+        // window (the page paints no panel background, so the text stays solid) and a plain dark form of the same shape sits right
+        // behind it at 72 %: the stadium shows through the panel, not through the letters. A keyed window lets every click fall
+        // through, so while the mouse needs it (Alt, hover on the info board, the grip, moving) the key is taken off for a moment.
+        private bool _glass, _keySolid; private double _glassOp = 0.72; private Form _back; private Rectangle _backAt; private bool _backUp;
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        private sealed class BackForm : Form
+        {
+            public BackForm() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; BackColor = Color.FromArgb(22, 18, 31); Opacity = 0; Bounds = new Rectangle(-32000, -32000, 10, 10); }
+            protected override bool ShowWithoutActivation => true;
+            protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x20 | 0x80000 | 0x08000000 | 0x80; return p; } }
+        }
+        private void SetGlass(int percent)
+        {
+            if (_capWin || _goalWin || IsDisposed) return;
+            bool on = percent > 0; if (on) _glassOp = Math.Max(0.4, Math.Min(0.9, percent / 100.0));
+            if (on == _glass) { GlassSync(); return; }
+            _glass = on; _keySolid = false;
+            try
+            {
+                if (on) { if (_back == null || _back.IsDisposed) { _back = new BackForm(); _back.Show(); } _backUp = false; BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _web.DefaultBackgroundColor = Color.Transparent; GlassRegion(); }
+                else { TransparencyKey = Color.Empty; BackColor = Color.FromArgb(13, 18, 28); _web.DefaultBackgroundColor = BackColor; if (_back != null) { try { _back.Close(); _back.Dispose(); } catch (Exception) { } _back = null; } }
+            }
+            catch (Exception) { }
+            ApplyOpacity();
+        }
+        private void GlassRegion() { try { var b = _back; if (!_glass || b == null || b.IsDisposed) return; var old = b.Region; b.Region = Region != null ? Region.Clone() : null; if (old != null) old.Dispose(); } catch (Exception) { } }
+        private void GlassSync()
+        {
+            try
+            {
+                var b = _back; if (!_glass || b == null || b.IsDisposed) return;
+                if (_backAt != Bounds) { _backAt = Bounds; b.Bounds = Bounds; }
+                bool up = Opacity > 0.05 && !_keySolid; double op = up ? _glassOp : 0;
+                if (Math.Abs(b.Opacity - op) > 0.005) b.Opacity = op;
+                if (up && !_backUp) SetWindowPos(b.Handle, Handle, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // right behind this window, no activation
+                _backUp = up;
+            }
+            catch (Exception) { }
+        }
+        protected override void OnLocationChanged(EventArgs e) { base.OnLocationChanged(e); GlassSync(); }
+        protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); GlassSync(); }
 
         private async void EndMove()
         {

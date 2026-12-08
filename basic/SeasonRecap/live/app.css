@@ -10916,3 +10916,11 @@ html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):no
 #ovFan .ov-fan .fc-m.ovf-capln{background:rgba(0,0,0,.34);border-left-color:#c77dff}#ovFan .ov-fan .fc-m.ovf-capln .fc-bd.cap{background:#7b2cbf;color:#fff}#ovFan .ov-fan .fc-m.ovf-capln .con{color:#e0b3ff}
 #ovFan .ovf-alrow > .ovf-al .fc-al{background:rgba(0,0,0,.34)!important;border-color:rgba(255,255,255,.24)!important;box-shadow:none!important}
 #ovFan .ovf-grip{border:1px solid rgba(255,255,255,.32);border-radius:6px;background:rgba(0,0,0,.3);color:#e5e7eb}
+
+/* glass-v1 (jacob 12-08): 진하기 '유리처럼'. The host shows a dark see-through sheet behind the window; the page paints no panel background.
+   The class is repeated to win over the shared palette (mod-ovuni) and the strip window's own sheet. Inner cards stay solid. */
+html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass,html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass body,html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass #ovRoot:not(.cap){background:transparent!important}
+html.ov-glass .gs{background:transparent}html.ov-glass .gs .min{background:#0d0a14}
+html.ov-glass .gs,html.ov-glass #ovFan .fc-m .fc-t,html.ov-glass .gs-mid .gm-tm,html.ov-glass .gs-mid em{text-shadow:0 1px 2px #000}
+html.ov-glass #ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:#0d0a14!important}
+html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFan .ovf-grip,html.ov-glass #ovFan .ov-fan .fc-m.ovf-capln,html.ov-glass #ovFan .ovf-alrow > .ovf-al .fc-al{background:#0d0a14!important}
