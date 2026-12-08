@@ -115,7 +115,7 @@
   var V6EMO = /^(?:[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{25A0}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}\u{3297}\u{3299}\u{FE0F}\u{200D}\u{20E3}]|\s)+/u;
   function v6Unemoji(v) {
     if (!v || !v6On() || !v.querySelectorAll) return;
-    [].forEach.call(v.querySelectorAll('h2, h3, h4, .sec-title, summary, .seg > button, .ytabs > button, .cd-tabs > button'), function (h) {
+    [].forEach.call(v.querySelectorAll('h2, h3, h4, h5, .sec-title, summary, .seg > button, .ytabs > button, .cd-tabs > button, .bk-tabs > button'), function (h) {
       var n = h.firstChild; while (n && n.nodeType === 1 && !/^(IMG|svg|I|INPUT|SELECT)$/i.test(n.nodeName)) n = n.firstChild;
       if (!n || n.nodeType !== 3) return; var t = n.nodeValue, m = t.match(V6EMO);
       if (m && m[0].length && /[^\s]/.test(m[0]) && (m[0].length < t.length || n.nextSibling)) n.nodeValue = t.slice(m[0].length);
@@ -7103,6 +7103,7 @@
     var old = document.querySelector('.pp-ov'); if (old) old.remove();
     var ov = el('<div class="tw-ov pp-ov"><div class="tw-box pp-box-ov"><button type="button" class="tw-x" aria-label="닫기">✕</button>' + html + '</div></div>').firstChild;
     document.body.appendChild(ov);
+    try { v6Unemoji(ov); } catch (e) { }   // np-v6: the big paper gets the same no-emoji headings
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
     var onKey = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
@@ -7980,25 +7981,25 @@
     var sd = seedOf(gm.date + gm.opp), used = {}, pk = function (list, salt) { for (var i = 0; i < list.length; i++) { var t = list[(sd + salt * 7 + i) % list.length]; if (!used[t]) { used[t] = 1; return t; } } return null; };
     var clean = gm.ga === 0, rows = gm.ps.filter(function (x) { return x.r; }).sort(function (a, b) { return b.r - a.r; });
     // v5.17.1: what each man actually did in this match (the match centre kept it), so a line can name it.
-    var men = {}; try { var rec = mcStore(d).list.filter(function (r) { return r && r.date === gm.date; })[0]; if (rec) { var mh = rec.mineHome != null ? rec.mineHome : rec.home === d.club; ((mh ? rec.hMen : rec.aMen) || []).forEach(function (m) { if (m && m.name) men[cleanName(m.name)] = m; }); } } catch (e) { }
+    var men = {}, menIx = {}; try { var rec = mcStore(d).list.filter(function (r) { return r && r.date === gm.date; })[0]; if (rec) { var mh = rec.mineHome != null ? rec.mineHome : rec.home === d.club; ((mh ? rec.hMen : rec.aMen) || []).forEach(function (m, k) { if (m && m.name) { men[cleanName(m.name)] = m; menIx[cleanName(m.name)] = k; } }); } } catch (e) { }
     var statLine = function (x, s0) {
-      var m = men[x.n]; if (!m) return null; var grp = cardGroupOf(x.pos), pp = m.passes >= 25 ? Math.round((m.passesOk || 0) / m.passes * 100) : null, km = m.km != null ? +m.km : null;
+      var m = men[x.n]; if (!m) return null; var good = x.r >= 6.8, grp = cardGroupOf(x.pos), pp = m.passes >= 25 ? Math.round((m.passesOk || 0) / m.passes * 100) : null, km = m.km != null ? +m.km : null;
       var C = [];
-      if (grp === 'G' && m.saves >= 5) C.push(['선방 ' + m.saves + '개. 오늘 골문은 벽이었다.', '선방 ' + m.saves + '개로 동료들의 실수를 지웠다.']);
-      if (m.keyPasses >= 3) C.push(['키패스 ' + m.keyPasses + '개. 동료들이 넣어 주기만 하면 됐다.', '찬스를 ' + m.keyPasses + '번 만들었다. 마무리가 아쉬울 뿐.']);
+      if (good && grp === 'G' && m.saves >= 5) C.push(['선방 ' + m.saves + '개. 오늘 골문은 벽이었다.', '선방 ' + m.saves + '개로 동료들의 실수를 지웠다.']);
+      if (good && m.keyPasses >= 3) C.push(['키패스 ' + m.keyPasses + '개. 동료들이 넣어 주기만 하면 됐다.', '찬스를 ' + m.keyPasses + '번 만들었다. 마무리가 아쉬울 뿐.']);
       if (m.shots >= 5 && !x.g) C.push(['슈팅 ' + m.shots + '개, 골은 0. 골대와 사이가 안 좋았다.', m.shots + '번 때렸지만 그물은 끝내 흔들리지 않았다.']);
-      if (m.tackles >= 4) C.push(['태클 ' + m.tackles + '개. 상대 공격의 길목마다 서 있었다.', '태클 ' + m.tackles + '번. 오늘 잔디 깎는 사람은 이 선수였다.']);
-      if (m.interceptions >= 3) C.push(['가로채기 ' + m.interceptions + '번. 상대 패스를 먼저 읽었다.', '패스 길을 ' + m.interceptions + '번 끊었다. 눈이 좋은 수비.']);
-      if (m.dribbles >= 4) C.push(['돌파 ' + m.dribbles + '번 성공. 수비수 한 명은 오늘 밤 꿈에 나올 듯.', m.dribbles + '번 제치고 나갔다. 공을 주면 일이 생겼다.']);
-      if (pp != null && pp >= 92 && m.passes >= 40) C.push(['패스 ' + m.passes + '개 중 ' + pp + '% 성공. 거의 실수가 없었다.', '패스 성공률 ' + pp + '%. 공이 이 선수를 거치면 편해졌다.']);
+      if (good && m.tackles >= 4) C.push(['태클 ' + m.tackles + '개. 상대 공격의 길목마다 서 있었다.', '태클 ' + m.tackles + '번. 오늘 잔디 깎는 사람은 이 선수였다.']);
+      if (good && m.interceptions >= 3) C.push(['가로채기 ' + m.interceptions + '번. 상대 패스를 먼저 읽었다.', '패스 길을 ' + m.interceptions + '번 끊었다. 눈이 좋은 수비.']);
+      if (good && m.dribbles >= 4) C.push(['돌파 ' + m.dribbles + '번 성공. 수비수 한 명은 오늘 밤 꿈에 나올 듯.', m.dribbles + '번 제치고 나갔다. 공을 주면 일이 생겼다.']);
+      if (good && pp != null && pp >= 92 && m.passes >= 40) C.push(['패스 ' + m.passes + '개 중 ' + pp + '% 성공. 거의 실수가 없었다.', '패스 성공률 ' + pp + '%. 공이 이 선수를 거치면 편해졌다.']);
       if (pp != null && pp < 70 && x.r < 6.8) C.push(['패스 성공률 ' + pp + '%. 공이 자꾸 상대에게 갔다.', '패스 ' + m.passes + '개 중 ' + (m.passes - (m.passesOk || 0)) + '개를 잃었다.']);
-      if (km != null && km >= 12) C.push([num(km, 1) + 'km를 뛰었다. 경기장 어디에나 있었다.', '뛴 거리 ' + num(km, 1) + 'km. 체력은 무한인가.']);
+      if (good && km != null && km >= 12) C.push([num(km, 1) + 'km를 뛰었다. 경기장 어디에나 있었다.', '뛴 거리 ' + num(km, 1) + 'km. 체력은 무한인가.']);
       if (m.yellow && x.r < 7) C.push(['경고 하나에 마음이 급했다.', '옐로카드 이후 몸을 사렸다.']);
       // One template is used once per issue, even with other numbers in it.
       for (var i = 0; i < C.length; i++) { var ci = (sd + s0 + i) % C.length, L2 = C[ci]; for (var j = 0; j < L2.length; j++) { var tj = (sd + s0 + j) % L2.length, tag = 'tpl|' + L2[tj].replace(/[\d.]+/g, '#'); if (!used[tag]) { used[tag] = 1; used[L2[tj]] = 1; return L2[tj]; } } }
       return null;
     };
-    var line = function (x, i) { var s0 = i + 1, t = null; try { t = lineBase(x, s0); } catch (e) { t = null; } return t || pk(['오늘 경기의 조연.', '숫자로는 다 담기 어려운 하루.', '다음 경기에서 다시 보자.', '조용히 90분을 채웠다.', '오늘 기록지엔 별말이 없다.', '팀이 필요로 한 만큼은 했다.'], s0) || '오늘 경기의 한 조각.'; };
+    var line = function (x, i) { var s0 = i + 1, t = null; if (x.m && x.m < 20 && !x.g && !x.a) return '짧게 뛰어 평가는 다음 경기로.'; try { t = lineBase(x, s0); } catch (e) { t = null; } return t || pk(['오늘 경기의 조연.', '숫자로는 다 담기 어려운 하루.', '다음 경기에서 다시 보자.', '조용히 90분을 채웠다.', '오늘 기록지엔 별말이 없다.', '팀이 필요로 한 만큼은 했다.'], s0) || '오늘 경기의 한 조각.'; };
     var lineBase = function (x, s0) {
       var grp = cardGroupOf(x.pos);
       if (x.g >= 3) return pk(['해트트릭. 경기 공은 집에 가져가도 된다.', '세 골. 상대 수비는 오늘 밤 잠을 설친다.'], s0);
@@ -8007,12 +8008,13 @@
       if (x.r >= 9) { var s9 = pk(['오늘은 혼자 다른 종목을 하고 있었다.', '평점 10점이 모자라 보인 하루.', '경기를 사실상 혼자 끝냈다.', '월드클래스가 뭔지 보여 줬다.', '이 경기만 보면 발롱도르 후보.'], s0) || statLine(x, s0); if (s9) return s9; }
       if (x.g >= 2) return pk(['두 골. 골문 앞에서는 망설임이 없었다.', '멀티골로 스코어보드를 직접 썼다.'], s0);
       if (grp === 'G' && clean && x.r >= 7) return pk(['실점 0. 골키퍼에게 그 이상의 칭찬은 없다.', '장갑이 깨끗한 채로 퇴근했다.'], s0);
+      if (grp === 'G' && clean) return pk(['실점 0으로 마쳤다. 크게 시험받을 일은 없었다.', '무실점. 골문은 끝까지 조용했다.'], s0);
       if (grp === 'G' && gm.ga >= 3) return pk(['공을 골문에서 세 번 넘게 꺼냈다. 혼자만의 잘못은 아니다.', '바쁜 하루였고, 좋은 의미는 아니었다.'], s0);
       if (x.r >= 8.3) { var s83 = statLine(x, s0) || pk(['경기장에서 제일 바빴고 제일 정확했다.', '공이 필요한 곳에 늘 먼저 가 있었다.', '오늘 경기의 기준점.', '이 선수가 공을 잡으면 관중이 일어났다.', '상대 감독이 가장 싫어했을 이름.', '오늘 같으면 몸값을 다시 매겨야 한다.'], s0); if (s83) return s83; }
       if (x.g === 1) return pk(['골로 할 말을 대신했다.', '한 번의 기회를 놓치지 않았다.', '득점 하나로 평점을 챙겼다.'], s0);
       if (x.a >= 1) return pk(['마지막 패스가 좋았다.', '남 좋은 일을 제일 잘했다.', '도움 하나, 기여는 그 이상.'], s0);
       var sl = statLine(x, s0); if (sl) return sl;
-      if (x.r >= 7.5) return pk(['제 몫 이상을 했다.', '믿고 맡길 만했다.', '조용히 팀을 받쳤다.', '실수가 거의 없었다.', '팀이 흔들릴 때마다 중심을 잡았다.', '감독이 웃으며 교체할 수 있었던 선수.'], s0);
+      if (x.r >= 7.5) return pk(['제 몫 이상을 했다.', '믿고 맡길 만했다.', '조용히 팀을 받쳤다.', '실수가 거의 없었다.', '팀이 흔들릴 때마다 중심을 잡았다.', '끝까지 집중력을 잃지 않았다.'], s0);
       if (x.r >= 7) return pk(['무난했다. 흠잡을 데는 없었다.', '맡은 일은 다 했다.', '튀지는 않았지만 필요한 자리에 있었다.', '평균은 했다.', '나쁘지 않았다. 딱 거기까지.', '안정적이었다. 한 방이 없었을 뿐.', '할 일 목록은 다 지웠다.'], s0);
       if (x.r >= 6.5) return pk(['있는 듯 없는 듯한 하루.', '평범했다. 더 보여 줄 수 있는 선수다.', '기억에 남는 장면이 적었다.', '공을 만진 횟수에 비해 한 일이 적었다.', '존재감이 희미했다.', '하이라이트 영상에 한 번도 안 나왔다.', '오늘은 보조 역할에 머물렀다.', '열심히는 뛰었다. 결과물이 없었다.'], s0);
       if (x.r >= 6) return pk(['오늘은 공이 발에 잘 안 붙었다.', '뭔가 해 보려 했지만 뜻대로 되지 않았다.', '몸이 무거워 보였다.', '판단이 반 박자씩 늦었다.', '오늘은 상대가 한 수 위였다.', '실수 하나가 계속 마음에 걸린 듯했다.'], s0);
@@ -8021,13 +8023,26 @@
     // Season record per player: how many S/A grades so far and how the last three games went.
     var hist = {}; try { perfAll(d).games.filter(function (g) { return !g.multi && g.date && g.date <= gm.date; }).slice(0, 40).forEach(function (g) { (g.ps || []).forEach(function (y) { if (!y.r) return; (hist[y.n] = hist[y.n] || []).push(y.r); }); }); } catch (e) { }
     var wk = null; try { var t0 = new Date(gm.date) - 7 * 864e5, wb = {}; perfAll(d).games.filter(function (g) { return !g.multi && g.date && g.date <= gm.date && new Date(g.date) >= t0; }).forEach(function (g) { (g.ps || []).forEach(function (y) { if (!y.r || (y.m && y.m < 30)) return; var b = wb[y.n] = wb[y.n] || { s: 0, n: 0 }; b.s += y.r; b.n++; }); }); wk = Object.keys(wb).sort(function (a, b) { return wb[b].s / wb[b].n - wb[a].s / wb[a].n; })[0] || null; } catch (e) { }
-    return { gm: gm, week: wk, rows: rows.map(function (x, i) { var h = hist[x.n] || [], sN = h.filter(function (r) { return r >= 9; }).length, aN = h.filter(function (r) { return r >= 8.5 && r < 9; }).length, l3 = h.slice(0, 3), tr = l3.length >= 3 ? (l3[0] - l3[2] >= 0.6 ? 'up' : l3[2] - l3[0] >= 0.6 ? 'dn' : '') : ''; return { x: x, grade: rateGrade(x.r), line: line(x, i), sN: sN, aN: aN, tr: tr, l3: l3 }; }) };
+    return { gm: gm, week: wk, men: men, menIx: menIx, rows: rows.map(function (x, i) { var h = hist[x.n] || [], sN = h.filter(function (r) { return r >= 9; }).length, aN = h.filter(function (r) { return r >= 8.5 && r < 9; }).length, l3 = h.slice(0, 3), tr = l3.length >= 3 ? (l3[0] - l3[2] >= 0.6 ? 'up' : l3[2] - l3[0] >= 0.6 ? 'dn' : '') : ''; return { x: x, grade: rateGrade(x.r), line: line(x, i), sN: sN, aN: aN, tr: tr, l3: l3 }; }) };
+  }
+  // rate-order-v1 (jacob 12-08 14:20 KST): 선발 11명은 GK → 수비 → 미드 → 공격 순, 교체로 들어온 선수는 바꿔 준 선발 바로 밑 (🔄 몇 분)
+  function rateOrder(mr) {
+    // the game lists the eleven starters first, then each man who came on (see mcMarkMt); minutes come from the match record
+    var men = mr.men || {}, ix = mr.menIx || {}, GO = { G: 0, D: 1, M: 2, A: 3 }, st = [], sub = [];
+    var all = mr.rows.map(function (q, i) { return { x: q.x, grade: q.grade, sN: q.sN, aN: q.aN, tr: q.tr, l3: q.l3, line: q.line, i: i }; });
+    if (!Object.keys(ix).length) return all;
+    all.forEach(function (o) { var k = ix[o.x.n]; if (k != null && k >= 11) { var on = null; try { on = mcOnAt(men[o.x.n]); } catch (e) { } o.on = on != null ? on : (o.x.m ? Math.max(1, 90 - o.x.m) : null); sub.push(o); } else st.push(o); });
+    st.sort(function (a, b) { return (GO[cardGroupOf(a.x.pos)] - GO[cardGroupOf(b.x.pos)]) || ((ix[a.x.n] != null ? ix[a.x.n] : 99) - (ix[b.x.n] != null ? ix[b.x.n] : 99)); });
+    sub.sort(function (a, b) { return (a.on || 99) - (b.on || 99); });
+    var out = st.slice(), left = [];
+    sub.forEach(function (s) { var k = -1, best = 99; out.forEach(function (o, j) { if (o.on != null || o.paired || !o.x.m || o.x.m >= 90 || s.on == null) return; var dd = Math.abs(o.x.m - s.on); if (dd <= 3 && dd < best) { best = dd; k = j; } }); if (k < 0) { left.push(s); return; } out[k].paired = 1; var at = k + 1; while (out[at] && out[at].on != null) at++; out.splice(at, 0, s); });
+    return out.concat(left);
   }
   function paperRatingsHtml(d) {
     var mr = matchReview(d); if (!mr) return '';
     var gm = mr.gm, axt = null; try { var m0 = window.YG && YG.mods && YG.mods.ai; axt = m0 && m0.paperRateLines ? m0.paperRateLines(d, mr) : null; } catch (e) { axt = null; } // v5.18: the AI's one-liners
-    return '<h5 class="pp-h">📋 선수 평점표 <small>' + esc(md(gm.date)) + ' ' + (gm.home ? '홈 ' : '원정 ') + esc(gm.opp) + ' ' + gm.gf + '-' + gm.ga + (axt ? ' · 기자의 한 줄 평 (AI · 가상)' : ' · 기자의 한 줄 평 (가상)') + ' · 등급 S ~ F</small></h5><div class="pp-rate">' + mr.rows.map(function (q, i) { var x = q.x;
-      return '<div' + (i === 0 ? ' class="best"' : '') + '><b class="r ' + rtClass(x.r) + (q.grade === 'S' ? ' gS' : '') + '">' + q.grade + '<small>' + num(x.r, 1) + '</small></b><span><b>' + esc(lastName(x.n)) + '</b><em>' + esc(posName(x.pos) || '') + (x.m && x.m < 90 ? ' · ' + x.m + '분' : '') + (x.g ? ' · ⚽' + (x.g > 1 ? '×' + x.g : '') : '') + (x.a ? ' · 👟' + (x.a > 1 ? '×' + x.a : '') : '') + '</em>' + (function () { var b = []; if (mr.week && mr.week === x.n) b.push('<i class="pr-wk" title="최근 7일 평균 평점 1위">⭐ 이 주의 선수</i>'); if (q.sN) b.push('<i class="pr-s" title="이번 시즌 S 등급(9.0 이상) 받은 경기 수">S×' + q.sN + '</i>'); else if (q.aN >= 2) b.push('<i class="pr-a" title="이번 시즌 A+ 등급 받은 경기 수">A+×' + q.aN + '</i>'); if (q.tr) b.push('<i class="pr-tr ' + q.tr + '" title="최근 3경기 평점 ' + q.l3.slice().reverse().map(function (r) { return num(r, 1); }).join(' → ') + '">' + (q.tr === 'up' ? '▲ 상승세' : '▼ 하락세') + '</i>'); return b.length ? '<span class="pr-bd">' + b.slice(0, 2).join('') + '</span>' : ''; })() + '</span><p>' + esc(axt && axt[x.n] || q.line) + '</p></div>'; }).join('') + '</div>';
+    return '<h5 class="pp-h">📋 선수 평점표 <small>' + esc(md(gm.date)) + ' ' + (gm.home ? '홈 ' : '원정 ') + esc(gm.opp) + ' ' + gm.gf + '-' + gm.ga + (axt ? ' · 기자의 한 줄 평 (AI · 가상)' : ' · 기자의 한 줄 평 (가상)') + ' · 등급 S ~ F</small></h5><div class="pp-rate">' + rateOrder(mr).map(function (q) { var x = q.x, i = q.i, cam = x.m && x.m < 20 && !x.g && !x.a, inM = q.on != null ? q.on : null;
+      return '<div class="' + (i === 0 ? 'best' : '') + (inM != null ? ' rsub' : '') + '"><b class="r ' + (cam ? 'rn' : rtClass(x.r)) + (q.grade === 'S' && !cam ? ' gS' : '') + '"' + (cam ? ' title="20분 미만 · 등급 없음"' : '') + '>' + (cam ? '–' : q.grade) + '<small>' + num(x.r, 1) + '</small></b><span><b>' + esc(lastName(x.n)) + '</b><em>' + esc(posName(x.pos) || '') + (inM != null ? ' · 🔄 ' + inM + '분 투입' : x.m && x.m < 90 ? ' · ' + x.m + '분' : '') + (x.g ? ' · ⚽' + (x.g > 1 ? '×' + x.g : '') : '') + (x.a ? ' · 👟' + (x.a > 1 ? '×' + x.a : '') : '') + '</em>' + (function () { var b = []; if (mr.week && mr.week === x.n) b.push('<i class="pr-wk" title="최근 7일 평균 평점 1위">⭐ 이 주의 선수</i>'); if (q.sN) b.push('<i class="pr-s" title="이번 시즌 S 등급(9.0 이상) 받은 경기 수">S×' + q.sN + '</i>'); else if (q.aN >= 2) b.push('<i class="pr-a" title="이번 시즌 A+ 등급 받은 경기 수">A+×' + q.aN + '</i>'); if (q.tr) b.push('<i class="pr-tr ' + q.tr + '" title="최근 3경기 평점 ' + q.l3.slice().reverse().map(function (r) { return num(r, 1); }).join(' → ') + '">' + (q.tr === 'up' ? '▲ 상승세' : '▼ 하락세') + '</i>'); return b.length ? '<span class="pr-bd">' + b.slice(0, 2).join('') + '</span>' : ''; })() + '</span><p>' + esc(axt && axt[x.n] || q.line) + '</p></div>'; }).join('') + '</div>';
   }
   // The short version for the result card: the best three and the worst one.
   function matchReviewMini(d, g) {
@@ -10887,6 +10902,8 @@
       var cw = 164, ch = 284, g = 18, best = 0.55;
       for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
       best = Math.min(best, 2.2);
+      // pk-read-v1 (jacob 12-08 14:24 KST '글씨가 안 보여'): never shrink cards below their own size to fit the height; the popup scrolls instead
+      if (best < 1.1) { var cN = Math.min(n, 5); best = Math.max(1, Math.min(1.5, (W - (cN - 1) * g) / (cN * cw))); }
       var v = best.toFixed(2); if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v);
       // legends QA 12-03 (jacob: a 6-card pack's second row ran off the screen): the sum above trusts the window height,
       // but the pop-up box is shorter (its own max-height, the window taller than the screen). Measure what really fits
