@@ -453,3 +453,14 @@ body.v6:not(.sbhero) #view-game .dk-src > div:empty{display:none}
 /* light theme: the fixed light colours of this pass */
 html[data-theme="light"] body.v6 .mtc-bhd small{color:#0b7a80}
 html[data-theme="light"] body.v6 .pack-box .pack-tip{color:var(--muted)}
+/* dh-xg-v1: FM xG columns in the league table, hidden until '▾ xG 보기' (JS-toggled class, no :has()) */
+.ltable .xgc { display: none; }
+.ltable.xgon .xgc { display: table-cell; }
+.ltable.xgon .formcol, .ltable.xgon .gfa { display: none; }
+.ltable .xgc.xgp { color: var(--win); font-weight: 700; }
+.ltable .xgc.xgm { color: var(--loss); font-weight: 700; }
+.ltable .ltxg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; font-size: 12.5px; line-height: 1.45; }
+.ltable .ltxg-btn { padding: 3px 10px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
+.ltable .ltxg-btn:hover { border-color: var(--acc); }
+.ltable .ltxg-say { flex: 1 1 260px; max-width: 60ch; color: var(--ink); }
+.ltable .ltxg small { color: var(--muted); font-size: 11px; }

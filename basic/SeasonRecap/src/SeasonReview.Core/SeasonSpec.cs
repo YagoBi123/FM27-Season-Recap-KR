@@ -139,6 +139,7 @@ namespace SeasonReview
         public static readonly int[] TeamStatTypes = { 28, 34, 35, 100, 101, 24, 25, 49 };
         public const string TeamStatPrefix = "TeamStat:";
         public const string TeamStatTeams = "TeamStatTeams";
+        public const string LeagueXg = "LeagueXg";
 
         // v5.18.5: every league team's own fixture list (as the team's Fixtures screen shows it), read only when the
         // table moved on since the last such read, so the table's last-5 column is exact for every team from the start.
@@ -168,6 +169,11 @@ namespace SeasonReview
                 spec.Object(Division, new Spec().Context("Type", type).Context("Stage", 0)
                     .Value("TeamStats.StatValueHeader", "TeamStats.ContextStatValueHeader1", "TeamStats.ContextStatValueHeader2")
                     .List("TeamStats.Teams", teamRow, 30, TeamStatTeams), TeamStatPrefix + type);
+            // dh-xg-v1 (FM 데이터 허브 › xG 표): every league team's real vs expected goals for / against / points, the numbers
+            // FM's own xG table shows. Optional: rows the game does not answer just leave d.stats.xg out (the card stays as it was).
+            spec.List(Division + ".XGStats", new Spec().Value("Team.Name", "Team.Club.UniqueId", "Position", "XGPosition",
+                "XGGoals.ActualValue", "XGGoals.EstimatedValue", "XGGoalsAgainst.ActualValue", "XGGoalsAgainst.EstimatedValue",
+                "XGPoints.ActualValue", "XGPoints.EstimatedValue"), 30, LeagueXg);
             // The league's transfer window per club (Yagobi's transfer room). Optional: an empty list just hides it.
             spec.List(Division + ".TransfersTeamActivityList", new Spec().Value("Team.Name", "Team.Club.UniqueId",
                 "TransferWindowIncomingCash", "TransferWindowOutgoingCash", "TransferWindowNetCash",

@@ -217,6 +217,11 @@
       { lab: '점유율', v: function (t) { return tm[t.team] ? tm[t.team].poss : null; }, unit: '%', good: 0, note: '스타일 · 좋고 나쁨 없음' },
       { lab: '패스 성공률', v: function (t) { return tm[t.team] ? tm[t.team].pass : null; }, unit: '%', good: 0, note: '스타일 · 좋고 나쁨 없음' },
       { lab: '헤더 성공률', v: function (t) { return tm[t.team] ? tm[t.team].air : null; }, unit: '%', good: 1, note: '공중볼 경합에서 이긴 비율' }];
+    // dh-xg-v1 (Fable 검수-결과-데이터허브 3): FM's own league xG table, one row 득점 − xG (FM's goals and FM's xG, one source).
+    //   Colour only from 10 games and a gap of 3 goals (a rank alone says nothing about luck); no row when FM gave no table.
+    var xg = {}; ((d.stats && d.stats.xg) || []).forEach(function (x) { if (x && x.team && x.xgf != null && x.gf != null) xg[x.team] = x.gf - x.xgf; });
+    if (Object.keys(xg).length >= 4) rows.splice(3, 0, { lab: '득점 − xG', v: function (t) { return xg[t.team]; }, d: 1, good: 1, note: 'FM xG 표 · +면 기대보다 많이',
+      cls: function (v) { return (+me.played || 0) < 10 ? '' : v >= 3 ? 'good' : v <= -3 ? 'bad' : ''; }, sgn: 1 });
     var body = rows.map(function (R) { return stripRow(R, T, me, opp, ded, snap); }).filter(Boolean).join('');
     var joined = joinedThisSeason(d);
     var anyDed = T.some(ded);
@@ -261,11 +266,11 @@
       var ov = Object.keys(snap.o).map(function (n) { return { n: n, v: snap.o[n][R.mv] }; }), myo = snap.o[me.team];
       if (myo && ov.length >= 4) { var was = rankOf(ov.map(function (z) { return z.v; }), myo[R.mv], !inv).rk, dlt = was - rk.rk; mv = '<small class="sfa-mv ' + (dlt > 0 ? 'up' : dlt < 0 ? 'dn' : '') + '" title="지난달 순위표(' + esc(snap.m) + ') 기준">지난달 ' + was + '위' + (dlt ? (dlt > 0 ? ' ▲' : ' ▼') + Math.abs(dlt) : ' –') + '</small>'; }
     }
-    var cls = R.good ? (rk.rk <= Math.max(3, Math.round(pts.length / 6)) ? 'good' : rk.rk > pts.length - Math.max(3, Math.round(pts.length / 6)) ? 'bad' : '') : '';
+    var cls = R.cls ? R.cls(mine.v) : R.good ? (rk.rk <= Math.max(3, Math.round(pts.length / 6)) ? 'good' : rk.rk > pts.length - Math.max(3, Math.round(pts.length / 6)) ? 'bad' : '') : '';
     return '<div class="sfa-row"><span class="lab">' + R.lab + (R.note ? '<small>' + R.note + '</small>' : '') + '</span><div class="sfa-trk">' + dots + '<u style="left:' + X(avg).toFixed(1) + '%" title="리그 평균 ' + fmt(R, avg) + '"></u></div>'
       + '<span class="val"><b>' + fmt(R, mine.v) + '</b><em class="' + cls + '">' + (rk.tie ? '공동 ' : '') + rk.rk + '위' + (rk.table ? ' <small>순위표</small>' : '') + '</em>' + mv + (oppRk ? '<small class="sfa-opp">⚔️ ' + esc(shortName(opp)) + ' ' + oppRk.rk + '위</small>' : '') + '<small class="sfa-pick" hidden></small></span></div>';
   }
-  function fmt(R, v) { return R.unit ? Math.round(v) + R.unit : (+v).toFixed(R.d || 0); }
+  function fmt(R, v) { return R.unit ? Math.round(v) + R.unit : (R.sgn && v > 0 ? '+' : '') + (+v).toFixed(R.d || 0); }
   function shortName(n) { n = String(n || ''); return n.length > 7 ? n.slice(0, 6) + '…' : n; }
 
   // ════ 🎯 기대 대비 결과 ════
