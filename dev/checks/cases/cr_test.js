@@ -22,7 +22,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   await pg.goto('http://127.0.0.1:' + PORT + '/');
   const E = (fn, arg) => pg.evaluate(fn, arg);
   const ready = async gd => { for (let i = 0; i < 40; i++) { await sleep(500); const r = await E(a => !!(window.YG && YG.state && YG.state.data && YG.state.data.gameDate === a), gd).catch(() => false); if (r) return true; } return false; };
-  const cid = () => E(() => YG.state.data.career);
+  const cid = () => E(() => YG.state.data.career); const a0 = CAREER;
   ok('setup', await ready('2026-09-02'), 'old career loaded');
   ok('A', (await cid()) === CAREER, 'old career keeps its id: ' + await cid());
   // a NEW game of the same club: same name, same start day, back in July, no results yet
@@ -57,6 +57,17 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ctl({ gdate: '2026-07-14', bump: 7, patch: { recent: [], lastMatch: null, liveMatch: { scores: [] } } });
   ok('setupG', await ready('2026-07-14'), 'next day');
   ok('G', (await cid()) === CAREER && !(await E(() => !!document.getElementById('yg-crnew'))), 'stays the old career the next day, no bar: ' + await cid());
+  // cid-restart-v2: the old career already reached a later season, so the DLL calls the new game a 과거 세이브 (archive) → still a new game here
+  await E(() => { localStorage.removeItem('yagobi.crestart'); });
+  ctl({ gdate: '2026-07-13', bump: 8, patch: { recent: [], lastMatch: null, liveMatch: { scores: [] }, archive: true, latestSeason: '2029/30' } });
+  await pg.reload(); ok('setupH', await ready('2026-07-13'), 'restart after the old career reached 2029/30');
+  await sleep(1500);
+  r = await E(() => ({ id: YG.state.data.career, ar: YG.state.data.archive, bn: !!document.querySelector('.arch-bn') }));
+  ok('H', /#r2026-07-13$/.test(r.id) && r.ar === false && !r.bn, 'new game, not a 과거 세이브: ' + JSON.stringify(r));
+  ctl({ gdate: '2026-09-02', bump: 9, patch: { recent: rec(OLD), lastMatch: null, liveMatch: { scores: [] }, archive: true, latestSeason: '2029/30' } });
+  ok('setupI', await ready('2026-09-02'), 'an older save of the OLD career (archive visit)');
+  r = await E(() => ({ id: YG.state.data.career, ar: YG.state.data.archive }));
+  ok('I', r.id === a0 && r.ar === true, "the old career's older save stays a 과거 세이브: " + JSON.stringify(r));
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
