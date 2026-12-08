@@ -62,7 +62,7 @@
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
       out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
-        tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.v || '지켜보는 중', fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
+        tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.k === 'unk' || !dl.v ? '지켜보는 중' : dl.v, fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
     ((d.youth && d.youth.players) || []).filter(function (p) { return p.onLoan; }).forEach(function (p) {
@@ -213,7 +213,7 @@
       var u = r.us || {};
       var vb = r.fun || r.why ? '<div class="lgx-box lgx-vd ' + (r.tone || '') + '">' + (r.fun ? '<b>' + esc(r.fun) + '</b>' : '') + (r.why ? '<p>' + esc(r.why) + '</p>' : '') + '<small>' + esc([r.cmp, r.line].filter(Boolean).join(' · ') || '평점 · 가치 정보가 쌓이면 근거가 나와요') + '</small></div>' : '';
       return h + vb + '<div class="lgx-cols"><div><div class="lgx-lab"><b>그때</b>떠나기 전 우리 팀 기록</div>' + cells([['우리 팀 출전', (u.apps || 0) + '경기 · ' + (u.goals || 0) + '골'], ['평점', u.rating && u.apps >= 1 ? num(u.rating, 2) : '–'], ['받은 돈', r.amt ? esc(M(d, r.amt)) : '0']]) + '</div>'
-        + '<div><div class="lgx-lab"><b style="color:var(--uic9_13_2, #4f8dff)">지금</b>' + esc(r.to || '?') + '</div>' + cells([['출전', n.a + '경기'], ['골 · 도움', n.g + ' · ' + n.x], ['평점', n.r ? num(n.r, 2) : '–', u.rating && n.r && n.a >= 5 ? (n.r - u.rating >= 0.3 ? 'var(--uic1_16_1, #ff9c8e)' : n.r - u.rating <= -0.2 ? 'var(--ok)' : '') : '']]) + '<p class="lgx-note">평점은 5경기 넘게 뛰어야 비교해요. 거기서 0.3 넘게 오르면 아쉽다 쪽, 0.2 넘게 떨어지면 잘 팔았다 쪽으로 기울어요.</p></div></div>';
+        + '<div><div class="lgx-lab"><b style="color:var(--uic9_13_2, #4f8dff)">지금</b>' + esc(r.to || '?') + '</div>' + cells([['출전', n.a + '경기'], ['골 · 도움', n.g + ' · ' + n.x], ['평점', n.r ? num(n.r, 2) : '–', u.rating && u.apps >= 5 && n.r && n.a >= 5 ? (n.r - u.rating >= 0.3 ? 'var(--bad, var(--uic1_13_2, #e5604f))' : n.r - u.rating <= -0.2 ? 'var(--ok)' : '') : '']]) + '<p class="lgx-note">평점은 양쪽 다 5경기 이상 뛰어야 비교해요. 거기서 0.3 이상 오르면 아쉽다 쪽, 0.2 이상 떨어지면 잘 팔았다 쪽으로 기울어요.</p></div></div>';
     }
     if (r.t === 'miss') {
       var a = r.a0, x = r.now;

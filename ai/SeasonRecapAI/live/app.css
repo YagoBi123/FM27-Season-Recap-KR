@@ -11526,6 +11526,7 @@ html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(e
 .miles-card.cd-one .cd-more { display: block; margin: 8px 0 0 auto; font-size: 12px; }
 html[data-theme="light"] .miles-card.cd-one .cd-c.r { color: var(--uic3_9_1, #7a5300); }
 html[data-theme="light"] .miles-card.cd-one .cd-c.c { color: var(--uic9_9_2, #1f4fae); }
+body.v6 .gn-deal small { font-size: 12px; }
 .gn-deal .gn-v { display: inline-block; font-size: 12px; font-weight: 900; padding: 1px 7px; margin-right: 6px; border-radius: 6px; background: var(--line); color: var(--ink); }
 .gn-deal.k-good .gn-v { background: rgba(var(--uic5_14_1r, 63, 191, 127), .2); }
 .gn-deal.k-regret .gn-v { background: rgba(var(--uic1_13_2r, 229, 96, 79), .2); }

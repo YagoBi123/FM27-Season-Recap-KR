@@ -6816,7 +6816,7 @@
   function cdItems(d) {
     var tl = window.YG && YG.mods && YG.mods.tale && YG.mods.tale._ ? YG.mods.tale._ : null;
     var mk = [d.version, d.gameDate, d.club, d.season, (d.squad || []).length, tl ? 1 : 0].join('|');
-    if (CD_MEMO.k === mk && CD_MEMO.v) return CD_MEMO.v;
+    if (CD_MEMO.v && (CD_MEMO.k === mk || matchOnNow())) return CD_MEMO.v;   // never re-read the ledger / records during a match
     var items = [], steps = [5, 10, 15, 20, 25, 30, 40, 50];
     function nextStep(v, list) { for (var i = 0; i < list.length; i++) if (list[i] > v) return list[i]; return null; }
     var add = function (o) { items.push(o); };
@@ -6836,16 +6836,17 @@
         if (c.kind !== 'p' && c.kind !== 't') return; var left = c.rec - c.now + 1; if (left < 1 || c.pct < 0.6 || left > (c.u === '경기' || c.u === '연승' ? 5 : 4)) return;
         if (c.id === 'unb' || c.id === 'win') runIds[c.id] = 1;
         var lab = c.id === 'unb' ? '무패 기록' : c.id === 'win' ? '연승 기록' : c.t, u = c.u === '연승' ? '승' : c.u;
-        add({ cat: 'r', w: left * 0.9, left: left, u: u === '경기' && c.id === 'unb' ? '경기' : u, t: (c.kind === 'p' && c.by ? '<b>' + esc(lastName(c.by)) + '</b> ' : '') + esc(lab) + ' 경신까지', sub: '기록 ' + c.rec + c.u + (c.holder ? ' · ' + c.holder : ''), n: c.kind === 'p' ? c.by : null, id: c.kind === 'p' ? ((d.squad || []).filter(function (p) { return cleanName(p.name) === cleanName(c.by); })[0] || {}).id : null });
+        add({ cat: 'r', w: left * 0.9, left: left, u: u, t: (c.kind === 'p' && c.by ? '<b>' + esc(lastName(c.by)) + '</b> ' : '') + esc(lab) + ' 경신까지', sub: '기록 ' + c.rec + c.u + (c.holder ? ' · ' + c.holder : ''), n: c.kind === 'p' ? c.by : null, id: c.kind === 'p' ? ((d.squad || []).filter(function (p) { return cleanName(p.name) === cleanName(c.by); })[0] || {}).id : null });
       });
     } catch (e) { } }
     if (s.winRun >= 2 && !runIds.win) add({ cat: 's', w: 0.6, left: 1, u: '승', t: '<b>' + (s.winRun + 1) + '연승</b>까지', sub: '지금 ' + s.winRun + '연승' });
-    if (s.unbeatenRun >= 4 && !runIds.unb) add({ cat: 's', w: 2.5, left: null, t: '<b>' + s.unbeatenRun + '경기 무패</b> 진행 중', sub: '구단 기록은 야고비가 두 시즌째 모으면 나와요' });
+    if (s.unbeatenRun >= 4 && !runIds.unb) { var ub = null; try { ub = tl && tl.chases ? tl.chases(d).filter(function (c) { return c.id === 'unb'; })[0] : null; } catch (e) { }
+      add({ cat: 's', w: 2.5, left: null, t: '<b>' + s.unbeatenRun + '경기 무패</b> 진행 중', sub: ub ? (ub.now > ub.rec ? '구단 신기록 진행 중 (이전 ' + ub.rec + '경기)' : '구단 기록 ' + ub.rec + '경기') : tl ? '야고비가 본 경기만 세요' : '' }); }
     // club career (구단 통산): every 50 games, every 25 goals
     try {
       var sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = p; });
       lgAll(d).forEach(function (p) {
-        var me = sq[cleanName(p.n)]; if (!me || !(p.apps > 0)) return;
+        var me = sq[cleanName(p.n)]; if (!me || !(p.apps > 0) || (p.apps <= (me.apps || 0) && p.goals <= (me.goals || 0))) return;   // first season here: the season row already says it
         var na = (Math.floor(p.apps / 50) + 1) * 50; if (na - p.apps <= 3) add({ cat: 'c', w: 1 + (na - p.apps) * 0.8, left: na - p.apps, u: '경기', t: '<b>' + esc(lastName(p.n)) + '</b> 구단 통산 ' + na + '경기까지', sub: '지금 ' + p.apps + '경기', id: me.id, n: me.name });
         if (p.goals > 0) { var ng = (Math.floor(p.goals / 25) + 1) * 25; if (ng - p.goals <= 3) add({ cat: 'c', w: 0.9 + (ng - p.goals) * 0.8, left: ng - p.goals, u: '골', t: '<b>' + esc(lastName(p.n)) + '</b> 구단 통산 ' + ng + '호골까지', sub: '지금 ' + p.goals + '골', id: me.id, n: me.name }); }
       });
@@ -6863,7 +6864,7 @@
   var CD_CAT = { s: ['시즌', 's'], r: ['구단 기록', 'r'], c: ['통산', 'c'] };
   function milestonesCard(d, raw) {
     var tl = window.YG && YG.mods && YG.mods.tale;
-    if (!tl && !raw && !matchOnNow() && !state.cdTaleAsk) { state.cdTaleAsk = 1; try { loadMod('tale', function () { CD_MEMO.k = ''; var c = document.querySelector('#view-now .miles-card'); if (c && state.data) { var t = document.createElement('div'); t.innerHTML = milestonesCard(state.data); if (t.firstChild) c.replaceWith(t.firstChild); } }); } catch (e) { } }
+    if (!tl && !raw && !matchOnNow() && !state.cdTaleAsk) { state.cdTaleAsk = 1; try { loadMod('tale', function () { CD_MEMO.k = ''; var c = document.querySelector('#view-now .miles-card'), lt = document.querySelector('#view-now .now3 > .stack > .ltable'); if ((c || lt) && state.data) { var t = document.createElement('div'); t.innerHTML = milestonesCard(state.data); if (t.firstChild) { if (c) c.replaceWith(t.firstChild); else if (v6On()) lt.insertAdjacentElement('afterend', t.firstChild); } } }); } catch (e) { } }
     var items = cdItems(d);
     if (raw) return items.map(function (x) { return { w: x.w, t: x.t + (x.left != null ? ' <em>' + x.left + x.u + '</em>' : ''), id: x.id, n: x.n }; });
     if (!items.length) return '';
@@ -6872,7 +6873,7 @@
       var C = CD_CAT[x.cat];
       return '<div class="mile"' + (x.n ? ' data-pid="' + esc(x.n) + '"' : '') + '>' + (x.n ? faceHtml(x.id, x.n) : '<span class="initials">' + (x.cat === 'r' ? '▲' : '🎯') + '</span>') + '<span class="cd-t"><i class="cd-c ' + C[1] + '">' + C[0] + '</i>' + x.t + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>'
         + (x.left != null ? '<span class="cd-n"><b>' + x.left + '</b>' + esc(x.u) + '</span>' : '<span class="cd-n go">진행 중</span>') + '</div>';
-    }).join('') + '</div>' + (nr || (tl && tl._) ? '<button type="button" class="linkbtn cd-more" data-v6tab="records">기록실 › 기록 추격전 전체 ›</button>' : '') + '</div>';
+    }).join('') + '</div>' + (v6On() && (nr || (tl && tl._)) ? '<button type="button" class="linkbtn cd-more" data-v6tab="records">기록실 팀 기록에서 전체 보기 ›</button>' : '') + '</div>';
   }
 
   // ── 🎯 목표 (merge K, next major): every "to do / to reach" in one list — 추천 목표 · 시즌 미션 · 챌린지 · 감독 공약 ·
@@ -22378,7 +22379,8 @@
     freeBad: [['🎁', '공짜로 보물 선물', '공짜로 보냈는데 {club}에서 주전이에요. 감사 편지라도 와야 해요.'], ['💸', '0원의 후회', '자유 이적으로 보냈는데 거기서 잘나가요. 계약 연장할 걸 그랬어요.']],
     freeOk: [['🧹', '깔끔한 정리', '공짜로 보냈고 거기서도 자리를 못 잡았어요. 서로를 위한 선택이었어요.'], ['👋', '아름다운 이별', '공짜로 보냈지만 아쉬울 건 없었어요.']],
     wait: [['⏳', '숙성 중', '떠난 지 {days}일. 와인도 이적도 숙성이 필요해요.'], ['🍿', '팝콘 준비', '떠난 지 {days}일. 아직은 지켜보는 중이에요.']],
-    better: [['📈', '거기서 꽃폈어요', '평점이 우리 때 {ur}에서 {nr}로 올랐어요. 우리랑은 궁합이 안 맞았나 봐요.'], ['🌸', '떠나고 나서 만개', '우리 때 {ur}, 지금 {nr}. 이적료로는 본전인데 실력은 거기서 늘었어요.']],
+    better: [['📈', '거기서 꽃폈어요', '평점이 우리 때 {ur}에서 {nr}로 올랐어요. 우리랑은 궁합이 안 맞았나 봐요.'], ['🌸', '떠나고 나서 만개', '우리 때 {ur}, 지금 {nr}. 실력은 거기서 늘었어요.']],
+    mixed: [['⚖️', '득실 반반', '몸값과 거기서의 평점이 서로 반대로 갔어요. 이건 비긴 거래예요.'], ['🤷', '반은 맞고 반은 아쉽고', '돈으로 보면 한쪽, 평점으로 보면 다른 쪽이에요. 본전으로 쳐요.']],
     worse: [['🏆', '우리 때가 전성기', '우리 때 평점 {ur}, 지금은 {nr}. 제일 좋을 때 보냈어요.'], ['🧭', '타이밍 장인', '우리 때 {ur}였는데 지금은 {nr}. 내리막 직전에 잘 보냈어요.']]
   };
   // sold-tag-v1 (idea ⑧ 팔고 후회 기록, jacob 12-09): every sale gets one plain tag — 잘 팔았다 · 본전 · 아쉽다 — from the fee against
@@ -22390,10 +22392,10 @@
     var days = e.date && d.gameDate ? lfDays(e.date, d.gameDate) : null, good = mood && (mood[0] === 'hot' || mood[0] === 'ok'), weak = mood && (mood[0] === 'bench' || mood[0] === 'quiet');
     var valTxt = n.v1 && n.v2 && n.v1 !== n.v2 ? n.v1 + ' – ' + n.v2 : n.v2 || n.v1 || null;
     var line = (e.free ? '자유 이적' : e.fee ? e.fee + '에 판매' : '이적') + (valTxt ? ' → 지금 가치 ' + valTxt : '');
-    var ur = us && (us.apps || 0) >= 5 && us.rating > 0 ? +us.rating : null, nr = (n.a || 0) >= 5 && n.r > 0 ? +n.r : null, dr = ur != null && nr != null ? nr - ur : null;
+    var ur = us && (us.apps || 0) >= 5 && us.rating > 0 ? +us.rating : null, hl = (function () { var ks = Object.keys(e.h || {}).filter(function (k) { var h = e.h[k]; return h && h[1] >= 5 && h[4] > 0; }).sort(function (a, b) { return seasonSortKey(b) - seasonSortKey(a); }); return ks.length ? e.h[ks[0]] : null; })(), nr = (n.a || 0) >= 5 && n.r > 0 ? +n.r : hl ? +hl[4] : null, dr = ur != null && nr != null ? nr - ur : null;
     var cmp = ur != null || nr != null ? '평점 우리 때 ' + (ur != null ? num(ur, 2) : '–') + ' → ' + (n.c ? n.c + ' ' : '지금 ') + (nr != null ? num(nr, 2) : n.a > 0 ? n.a + '경기째라 아직' : '–') : '';
     var r = val != null && fee > 0 ? val / fee : null, seed = 0; String(e.n || '').split('').forEach(function (c) { seed += c.charCodeAt(0); });
-    var mk = function (k, set) { var x = GN_DEAL[set][seed % GN_DEAL[set].length]; return { k: k, v: GN_V[k], ic: x[0], t: x[1], line: line, cmp: cmp, dr: dr, why: x[2].replace('{pct}', r != null ? Math.round(r * 100) : '').replace('{r}', r != null ? num(r, 1) : '').replace('{club}', n.c || e.to || '그 팀').replace('{days}', days).replace('{ur}', ur != null ? num(ur, 2) : '–').replace('{nr}', nr != null ? num(nr, 2) : '–') }; };
+    var mk = function (k, set) { var x = GN_DEAL[set][seed % GN_DEAL[set].length]; return { k: k, v: k === 'good' && (e.free || fee === 0) ? '잘 보냈다' : GN_V[k], ic: x[0], t: x[1], line: line, cmp: cmp, dr: dr, why: x[2].replace('{pct}', r != null ? Math.round(r * 100) : '').replace('{r}', r != null ? num(r, 1) : '').replace('{club}', n.c || e.to || '그 팀').replace('{days}', days).replace('{ur}', ur != null ? num(ur, 2) : '–').replace('{nr}', nr != null ? num(nr, 2) : '–') }; };
     if (days != null && days < 75 && nr == null) return mk('wait', 'wait');
     if (mood && mood[0] === 'quiet') return { k: 'unk', v: GN_V.unk, ic: '🌫️', t: '행방불명', line: line, cmp: cmp, why: '어디서 뭘 하는지 소식이 없어요.' };
     if (fee == null || (val == null && !weak && !good && dr == null)) return { k: 'unk', v: GN_V.unk, ic: '❔', t: '판단 보류', line: line, cmp: cmp, why: '지금 가치를 알 수 없어요.' };
@@ -22406,7 +22408,7 @@
     else if (r != null && r >= 1.25 && good) { ms = -1; set = 'meh'; }
     else { ms = 0; set = 'fair'; }
     var rs = dr == null ? 0 : dr >= 0.3 ? -1 : dr <= -0.2 ? 1 : 0, sc = ms + rs, k = sc >= 1 ? 'good' : sc <= -1 ? 'regret' : 'fair';
-    if (k === 'regret' && ms === 0) set = 'better'; else if (k === 'good' && ms === 0) set = 'worse'; else if (k === 'fair' && ms !== 0) set = 'fair';
+    if (k === 'regret' && ms === 0) set = 'better'; else if (k === 'good' && ms === 0) set = 'worse'; else if (k === 'fair' && ms !== 0) set = 'mixed';
     return mk(k, set);
   }
   function gnList(d) {
