@@ -11407,3 +11407,9 @@ body.v6 #sbSlim .sbh-wp { display: none; }
 .dk-wslot .shp6 .mx-p .mx-t b { display: block; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .dk-wslot .shp6 .mx-p .mx-t small { display: none; }
 .dk-wslot .shp6 .mx-p[data-on]::after { content: '↺ ' attr(data-on) ' 교체'; font-size: 12px; font-weight: 700; color: var(--uin37, #cfe8ff); line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.7); white-space: nowrap; }
+
+/* wrap2-v1 (jacob 12-09 00:03 KST "자막 2줄들 짤린다"): a long chat line wraps onto a second line instead of ending in …; a third line would still be cut */
+#ovFan .ov-fan .ovf-rl .fc-m,#ovFan .ov-fan .ovf-rl .fc-m.st-bj,#ovFan .ov-fan .ovf-rl .fc-m.st-mgr{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;white-space:normal!important;overflow:hidden;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
+#ovFan .ov-fan .ovf-rl .fc-m.don{display:block!important;-webkit-line-clamp:none!important}#ovFan .ov-fan .ovf-rl .fc-m.don .fc-t{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+/* other-fit-v1: a chip never spills sideways: its words shrink with … before the number does */
+.gs-mid .gm-chip em{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-mid .gm-chip b{flex:none}
