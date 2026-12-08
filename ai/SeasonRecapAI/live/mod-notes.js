@@ -38,7 +38,14 @@
       avail: function () { var a = window.__yagobiAuto; return !!(a && a.hot !== undefined && a.on !== false && window.chrome && window.chrome.webview); },
       done: function () { return !!(window.__yagobiAuto && window.__yagobiAuto.hotChosen); },
       cur: function () { return window.__yagobiAuto && window.__yagobiAuto.hot === false ? 'off' : 'on'; },
-      set: function (v) { if (window.__yagobiAuto) { window.__yagobiAuto.hot = v === 'on'; window.__yagobiAuto.hotChosen = true; } host('set:hot:' + (v === 'on' ? 1 : 0)); } }
+      set: function (v) { if (window.__yagobiAuto) { window.__yagobiAuto.hot = v === 'on'; window.__yagobiAuto.hotChosen = true; } host('set:hot:' + (v === 'on' ? 1 : 0)); } },
+    // fit-v1 (Fable 12-08: '자동' changes the layout for 1920 users, so it is picked here, not switched on silently)
+    { id: 'fitzoom', icon: '🔍', title: '넓은 화면은 자동으로 키우기', where: '설정 › 기본 › 글자 크기',
+      desc: '창이 넓으면 기본 화면 배치를 그대로 두고 글자와 카드를 함께 키워요 (최대 130%). 1280 · 1600 화면은 그대로예요. 언제든 글자 크기에서 바꿀 수 있어요.',
+      opts: [['auto', '켜기', '추천 · 큰 화면에서 잘 보여요'], ['keep', '지금처럼', '100% 그대로']],
+      avail: function () { var z = null; try { z = localStorage.getItem('yagobi.zoom'); } catch (e) { } return !!window.__yagobiZoom && document.body.classList.contains('v6') && z == null; },
+      cur: function () { return 'auto'; },
+      set: function (v) { try { localStorage.setItem('yagobi.zoom', v === 'auto' ? 'auto' : '100'); window.dispatchEvent(new StorageEvent('storage', { key: 'yagobi.zoom' })); } catch (e) { } } }
   ];
   function choicesDue(d) { return CHOICES.filter(function (c) { try { return c.avail(d) && !get('yagobi.choice.' + c.id) && !(c.done && c.done()); } catch (e) { return false; } }); }
   function pick(c, v) { try { c.set(v); } catch (e) { } put('yagobi.choice.' + c.id, v); }

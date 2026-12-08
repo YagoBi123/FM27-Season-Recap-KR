@@ -1204,7 +1204,8 @@
 
     // pol-home-v2 (Fable U2 '3440 너비에서는 가운데 절반만 써요'): very wide windows under 6 get a 4th column for the cup cards
     //   (they leave the bottom row), and the page may grow past the usual 2560px cap (v6-base.css body.now4).
-    var now4 = false; try { now4 = (document.body.classList.contains('v6') || localStorage.getItem('yagobi.v6') !== '0') && window.matchMedia('(min-width: 2900px)').matches && !document.body.classList.contains('zoom-narrow') && (d.cupRuns || []).length > 0; } catch (e) { }
+    // fit-v1 (Fable 12-08): under the one 1860px room cap a 4th column would be squeezed, so now4 stays off (kept for a later wide layout)
+    var now4 = false; try { now4 = false && (document.body.classList.contains('v6') || localStorage.getItem('yagobi.v6') !== '0') && window.matchMedia('(min-width: 2900px)').matches && !document.body.classList.contains('zoom-narrow') && (d.cupRuns || []).length > 0; } catch (e) { }
     if (document.body.classList.contains('now4') !== now4) document.body.classList.toggle('now4', now4);
     var cups4 = now4 ? safeCard(function () { return cupRunsHtml(d); }) : '';
     html += '<div class="cols now3' + (cups4 ? ' c4' : '') + '"><div class="stack">' + safeCard(function () { return tableCard(d); }) + (v6On() ? '' : (safeCard(function () { return modPiece('hubx', 'pred', [d]); }) || (skel0 ? skelCard('predw', '시즌 예측', 'table', '몇 경기 치르면 순위 확률이 나와요') : '')) + safeCard(function () { return milestonesCard(d); })) + '</div><div class="now-side">' + (kpRow && !colA && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
@@ -3804,10 +3805,10 @@
   var FITZ = { cur: 100, t: 0 };
   //   Fable review (fit/fable/검수-결과.md): only the main window (not the overlay, mini or note windows), never below 100% (1280/1600 unchanged),
   //   at most 130%, the smaller of the width and height fits, and the 자동 value itself is never saved (only the choice '자동' is).
-  function zoomAuto() { var v = null; try { v = localStorage.getItem('yagobi.zoom'); } catch (e) { } return (v == null || v === 'auto') && !!window.__yagobiZoom && !isMini && !/[?&](overlay|note|mini|win)=/.test(location.search) && (function () { try { return v6On(); } catch (e) { return false; } })(); }
+  function zoomAuto() { var v = null; try { v = localStorage.getItem('yagobi.zoom'); } catch (e) { } return v === 'auto' && !!window.__yagobiZoom && !isMini && !/[?&](overlay|note|mini|win)=/.test(location.search) && (function () { try { return v6On(); } catch (e) { return false; } })(); }
   function zoomFit() { var k = FITZ.cur / 100, zw = window.innerWidth * k / 1520, zh = window.innerHeight * k / 860, z = Math.floor(Math.min(zw, zh) * 20) * 5; return Math.max(100, Math.min(130, z)); }
   function zoomNow() { if (zoomAuto()) return zoomFit(); try { var z = +localStorage.getItem('yagobi.zoom'); return z >= 90 && z <= 130 ? z : 100; } catch (e) { return 100; } }
-  try { window.addEventListener('resize', function () { if (!zoomAuto()) return; clearTimeout(FITZ.t); FITZ.t = setTimeout(function () { if (zoomFit() !== FITZ.cur) { try { applyLook(); } catch (e) { } } }, 400); }); } catch (e) { }
+  try { window.addEventListener('resize', function () { if (!zoomAuto()) return; var sz = window.outerWidth + 'x' + window.outerHeight; if (sz === FITZ.sz) return; clearTimeout(FITZ.t); FITZ.t = setTimeout(function () { FITZ.sz = sz; if (zoomFit() !== FITZ.cur) { try { applyLook(); } catch (e) { } } }, 400); }); } catch (e) { }
   // 12-03 해상도 · 배율: Yagobi.exe 가 WebView2 자체 배율을 맡으면(window.__yagobiZoom) 페이지는 CSS zoom 을 쓰지 않는다.
   // 그러면 창 폭 · 미디어 쿼리 · 100vh 가 글자 크기를 반영해서, 120% 에서도 레이아웃과 팝업이 화면 안에 맞는다.
   function zoomCss() { if (/[?&]overlay=1/.test(location.search)) return 100; return window.__yagobiZoom ? 100 : zoomNow(); }
@@ -8051,7 +8052,7 @@
     var mr = matchReview(d); if (!mr) return '';
     var gm = mr.gm, axt = null; try { var m0 = window.YG && YG.mods && YG.mods.ai; axt = m0 && m0.paperRateLines ? m0.paperRateLines(d, mr) : null; } catch (e) { axt = null; } // v5.18: the AI's one-liners
     return '<h5 class="pp-h">📋 선수 평점표 <small>' + esc(md(gm.date)) + ' ' + (gm.home ? '홈 ' : '원정 ') + esc(gm.opp) + ' ' + gm.gf + '-' + gm.ga + (axt ? ' · 기자의 한 줄 평 (AI · 가상)' : ' · 기자의 한 줄 평 (가상)') + ' · 등급 S ~ F</small></h5><div class="pp-rate">' + rateOrder(mr).map(function (q) { var x = q.x, i = q.i, cam = x.m && x.m < 20 && !x.g && !x.a, inM = q.on != null ? q.on : null;
-      return '<div class="' + (i === 0 ? 'best' : '') + (inM != null ? ' rsub' : '') + '"><b class="r ' + (cam ? 'rn' : rtClass(x.r)) + (q.grade === 'S' && !cam ? ' gS' : '') + '"' + (cam ? ' title="20분 미만 · 등급 없음"' : '') + '>' + (cam ? '–' : q.grade) + '<small>' + num(x.r, 1) + '</small></b><span><b>' + esc(lastName(x.n)) + '</b><em>' + esc(posName(x.pos) || '') + (inM != null ? ' · 🔄 ' + inM + '분 투입' : x.m && x.m < 90 ? ' · ' + x.m + '분' : '') + (x.g ? ' · ⚽' + (x.g > 1 ? '×' + x.g : '') : '') + (x.a ? ' · 👟' + (x.a > 1 ? '×' + x.a : '') : '') + '</em>' + (function () { var b = []; if (mr.week && mr.week === x.n) b.push('<i class="pr-wk" title="최근 7일 평균 평점 1위">⭐ 이 주의 선수</i>'); if (q.sN) b.push('<i class="pr-s" title="이번 시즌 S 등급(9.0 이상) 받은 경기 수">S×' + q.sN + '</i>'); else if (q.aN >= 2) b.push('<i class="pr-a" title="이번 시즌 A+ 등급 받은 경기 수">A+×' + q.aN + '</i>'); if (q.tr) b.push('<i class="pr-tr ' + q.tr + '" title="최근 3경기 평점 ' + q.l3.slice().reverse().map(function (r) { return num(r, 1); }).join(' → ') + '">' + (q.tr === 'up' ? '▲ 상승세' : '▼ 하락세') + '</i>'); return b.length ? '<span class="pr-bd">' + b.slice(0, 2).join('') + '</span>' : ''; })() + '</span><p>' + esc(axt && axt[x.n] || q.line) + '</p></div>'; }).join('') + '</div>';
+      return '<div class="' + (i === 0 ? 'best' : '') + (inM != null ? ' rsub' : '') + '"><b class="r ' + (cam ? 'rn' : rtClass(x.r)) + (q.grade === 'S' && !cam ? ' gS' : '') + '"' + (cam ? ' title="20분 미만 · 등급 없음"' : '') + '>' + (cam ? '–' : q.grade) + '<small>' + (cam ? '짧게' : num(x.r, 1)) + '</small></b><span><b>' + esc(lastName(x.n)) + '</b><em>' + esc(posName(x.pos) || '') + (inM != null ? ' · 🔄 ' + inM + '분 투입' : x.m && x.m < 90 ? ' · ' + x.m + '분' : '') + (x.g ? ' · ⚽' + (x.g > 1 ? '×' + x.g : '') : '') + (x.a ? ' · 👟' + (x.a > 1 ? '×' + x.a : '') : '') + '</em>' + (function () { var b = []; if (mr.week && mr.week === x.n) b.push('<i class="pr-wk" title="최근 7일 평균 평점 1위">⭐ 이 주의 선수</i>'); if (q.sN) b.push('<i class="pr-s" title="이번 시즌 S 등급(9.0 이상) 받은 경기 수">S×' + q.sN + '</i>'); else if (q.aN >= 2) b.push('<i class="pr-a" title="이번 시즌 A+ 등급 받은 경기 수">A+×' + q.aN + '</i>'); if (q.tr) b.push('<i class="pr-tr ' + q.tr + '" title="최근 3경기 평점 ' + q.l3.slice().reverse().map(function (r) { return num(r, 1); }).join(' → ') + '">' + (q.tr === 'up' ? '▲ 상승세' : '▼ 하락세') + '</i>'); return b.length ? '<span class="pr-bd">' + b.slice(0, 2).join('') + '</span>' : ''; })() + '</span><p>' + esc(axt && axt[x.n] || q.line) + '</p></div>'; }).join('') + '</div>';
   }
   // The short version for the result card: the best three and the worst one.
   function matchReviewMini(d, g) {
@@ -10680,7 +10681,7 @@
       + '<div class="yc-top"><b class="yc-ovr">' + shownOvr + '</b>' + pips + '<span class="yc-pos">' + esc(c.pos || '') + '</span><i class="yc-ty" title="' + ty[1] + '">' + ty[0] + '</i>' + stage + '</div>'
       + '<div class="yc-face">' + faceHtml(c.id, c.n, 'face') + (c.ed1 ? '<i class="yc-ed1">1st</i>' : '') + (function () { var lt = loanTag(c.n); return lt ? '<i class="yc-loan ' + lt + '" title="' + (lt === 'now' ? '지금 우리 팀에 임대 와 있는 선수' : '임대로 함께했던 선수 · 임대 시절 카드') + '">' + (lt === 'now' ? '임대' : '임대 시절') + '</i>' : ''; })() + '</div>'
       + '<i class="yc-medal">' + T.icon + '</i><div class="yc-plate"><div class="yc-name">' + esc(lastName(c.n)) + '</div>' + (medH || '<div class="yc-kind">' + esc(T.ko) + (c.shiny ? ' ✨' : '') + '</div>') + starRow + '</div>' + stats
-      + '<i class="yc-famx"></i><i class="yc-fam" title="' + FAM_INFO[fam][1] + '">' + FAM_INFO[fam][0] + '</i><div class="yc-foot"><span class="yc-rar g' + rar + '">' + (c.cp && MR_PACK[c.cp] ? MR_PACK[c.cp][0] + ' ' : '') + RAR[rar][0] + (pctR ? '<i class="yc-pct"> · ' + pctR + '</i>' : '') + '</span><span class="yc-sea">' + esc(String(c.sea || '').replace(/^20(\d\d)\s*\/\s*(\d\d)$/, '$1/$2')) + '</span>' + (c.ser ? '<span>#' + c.ser + '</span>' : '') + '</div></div>';
+      + '<i class="yc-famx"></i><i class="yc-fam" title="' + FAM_INFO[fam][1] + '">' + FAM_INFO[fam][0] + '</i><div class="yc-foot"><span class="yc-rar g' + rar + '">' + (c.cp && MR_PACK[c.cp] ? MR_PACK[c.cp][0] + ' ' : '') + '<i class="yc-rk">희귀도: </i>' + RAR[rar][0] + '</span><span class="yc-sea">' + esc(String(c.sea || '').replace(/^20(\d\d)\s*\/\s*(\d\d)$/, '$1/$2')) + '</span>' + (c.ser ? '<span>#' + c.ser + '</span>' : '') + '</div></div>';
   }
   // ══ v5.22 카드 정리 (jacob 2026-12-03 "끝나고 카드가 왜 이렇게 많이 나와"): one pack per match day, at most five cards,
   // one card per player (his other cards that day feed his card as experience), record cards become 훈장 on the player
@@ -10912,7 +10913,10 @@
       for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
       best = Math.min(best, 2.2);
       // pk-read-v1 (jacob 12-08 14:24 KST '글씨가 안 보여'): never shrink cards below their own size to fit the height; the popup scrolls instead
-      if (best < 1.1) { var cN = Math.min(n, 5); best = Math.max(1, Math.min(1.5, (W - (cN - 1) * g) / (cN * cw))); }
+      // pk-big-v1 (jacob 12-08 15:13 KST '카드 크기 좀더 키워도될듯'): up to 5 cards a line at least 1.3× when the width allows,
+      // and the height loop below never shrinks them under that floor (the popup scrolls instead)
+      var cN = Math.min(n, 5), wz = (W - (cN - 1) * g) / (cN * cw), floor = Math.max(1, Math.min(1.3, wz));
+      if (best < floor) best = floor;
       var v = best.toFixed(2); if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v);
       // legends QA 12-03 (jacob: a 6-card pack's second row ran off the screen): the sum above trusts the window height,
       // but the pop-up box is shorter (its own max-height, the window taller than the screen). Measure what really fits
@@ -10921,7 +10925,7 @@
       for (var k = 0; k < 4; k++) {
         var over = Math.max(bx.scrollHeight - bx.clientHeight, inner.scrollHeight - inner.clientHeight, inner.getBoundingClientRect().bottom - limit, bx.getBoundingClientRect().bottom - limit);   // v5.22: the pack box scrolls inside itself, measure that too
         if (over <= 2) break;
-        var rh = row.offsetHeight || 1, z2 = Math.max(0.5, (+row.style.getPropertyValue('--pz') || best) * Math.max(0.5, (rh - over - 6) / rh));
+        var rh = row.offsetHeight || 1, z2 = Math.max(floor, (+row.style.getPropertyValue('--pz') || best) * Math.max(0.5, (rh - over - 6) / rh));
         row.style.setProperty('--pz', z2.toFixed(2));
       }
     } catch (e) { }
