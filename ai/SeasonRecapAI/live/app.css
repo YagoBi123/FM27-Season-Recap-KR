@@ -10968,3 +10968,5 @@ html.ov-hot #ovOne .gs.gs-live .gn{display:flex}html.ov-hot #ovOne .gs.gs-live.h
 #ovFan .ov-fan .ovf-rl .fc-m.subm{margin:3px 0;padding:1px 9px;border-radius:8px;background:rgba(157,78,221,.16);font-size:14px!important;color:#e5dcf5}
 #ovFan .ov-fan .ovf-rl .fc-m.subm .fc-n{color:#e0b3ff!important}#ovFan .ov-fan .ovf-rl .fc-m.subm .fc-t{color:#e5dcf5}
 html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.subm{background:#1c1230}
+/* badge-12-v1 (Fable review 12-08: 10.5px badges were under the 12px floor) */
+#ovFan .ov-fan .fc-mo,#ovFan .ov-fan .fc-bd.bj,#ovFan .ov-fan .fc-bd.mgr{font-size:12px!important;line-height:17px!important;padding:0 7px!important}
