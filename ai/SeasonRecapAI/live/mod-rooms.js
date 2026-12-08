@@ -217,11 +217,11 @@
   }
   function draw() {
     window.__v6no2d = on();
-    if (!on()) { document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-lite', false); tg(); return; }
+    if (!on()) { document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); tg(); return; }
     build(); document.body.classList.add('v6'); tg();
     var fo = folded(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo); var eg2 = $('v6edge'); if (eg2) eg2.title = fo ? '메뉴 펼치기' : '메뉴 접기'; var fb = document.querySelector('#v6rooms .v6fold'); if (fb) { fb.title = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)'; fb.setAttribute('aria-expanded', fo ? 'false' : 'true'); }
     // 레이아웃 (6 only): yagobi.layout 'yg' (default) | 'lite' → body.v6.yl; 색·모양 (yagobi.look) is a separate setting
-    var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-lite', lay === 'lite');
+    var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite');
     var key = curKey(), r = roomOf(key), live = false;
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
     [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {
@@ -231,7 +231,7 @@
       if (c.n || c.w) { if (!n) { n = document.createElement('i'); n.className = 'v6n'; b.insertBefore(n, b.querySelector('small')); } n.textContent = c.w || (c.n > 99 ? '99+' : c.n); n.classList.toggle('w', !!c.w); n.title = c.t; }
       else if (n) n.remove();
     });
-    news(live); slim(); fmt();
+    news(live); slim(); fmt(); nfold();
     var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
     if (!r) { bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }
@@ -275,6 +275,29 @@
       if (w) o.w += x; else o.n += x; o.t += (o.t ? ' · ' : '') + t[1] + ' ' + x;
     });
     return o;
+  }
+  // nfold-v1 (jacob 12-08 14:43 KST '이런 것들 … 그 빈자리에 알람들같은걸'): the notice bars stacked above 홈's first card
+  //   (지난 경기 뒤 바뀐 것 · 클럽하우스 소식 · 지난번 여기까지 · 경기 전 점검 · 숫자 고정 …) fold into ONE line '알림 N ▾' above the room;
+  //   (a right-hand column was weighed: with fit-v1 zoom a spare side strip only exists past ~2600px, so it is not built). Nothing is moved: each module keeps
+  //   its own element where it puts it; only a class is set, so no module fights over the first slot.
+  var NF = { mo: null, t: 0 };
+  function nfold() {
+    var v = $('view-now'), bar = $('v6alerts');
+    var list = [];
+    if (v && S.view === 'now') {
+      var stop = v.querySelector(':scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief');
+      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && !e.hidden && (e.textContent || '').trim()) list.push(e);
+      [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
+      if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
+    }
+    if (list.length < 2) { list.forEach(function (x) { x.classList.remove('nf'); }); if (bar) bar.remove(); document.body.classList.remove('nf-has'); return; }
+    list.forEach(function (x) { if (!x.classList.contains('nf')) x.classList.add('nf'); });
+    var lab = list.map(function (x) { var h = x.querySelector('b, h4, h3, .yq-sec, strong'); return String((h || x).textContent || '').replace(/^[^\wㄱ-힣]+/, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).map(function (t) { return t.length > 20 ? t.slice(0, 19) + '…' : t; }).slice(0, 3).join(' · ');
+    var html = '<span class="nf-n">알림 <b>' + list.length + '</b></span><span class="nf-l">' + esc(lab) + '</span><span class="nf-c">' + (document.body.classList.contains('nf-open') ? '접기 ▴' : '펼치기 ▾') + '</span>';
+    if (!bar) { bar = document.createElement('button'); bar.type = 'button'; bar.id = 'v6alerts'; bar.onclick = function () { document.body.classList.toggle('nf-open'); nfold(); }; }
+    if (bar.parentNode !== v.parentNode || bar.nextSibling !== v) v.parentNode.insertBefore(bar, v);
+    if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
+    document.body.classList.add('nf-has');
   }
   // 클럽하우스 소식: one quiet line on 홈 > 오늘, only when something is waiting (never a toast, never during our match)
   function news(live) {
@@ -379,9 +402,12 @@
       var gd = String(d.gameDate || m.date || '').replace(/-/g, '.'); op.line = (gd ? gd + ' · ' : '') + (m.mineHome ? '홈' : '원정');
       try { var gp = v.querySelector('.gm-pause'); if (gp) op.pause = (gp.firstChild && gp.firstChild.nodeType === 3 ? gp.firstChild.nodeValue : gp.textContent).replace(/[^\uAC00-\uD7A3\s]/g, '').trim() || '일시정지'; } catch (e) { }
       try { var fl = v.querySelector('.dk-srcl'), fr = v.querySelector('.dk-srcr'); if (fl && fl.innerHTML) op.fl = fl.innerHTML; if (fr && fr.innerHTML) op.fr = fr.innerHTML; } catch (e) { }   // mc-desk-v3: 점수판 양옆 = 경기 기록 · 교체 체크
+      try { var gsm = v.querySelector('.gs-mc'); op.gs = gsm ? gsm.innerHTML : ''; } catch (e) { }   // gs-top-v1: the goal strip rides in the board's top row
       try { var cb = v.querySelector('.mtc-sb .sbx-co .co-b'), cp = cb && cb.querySelector('p'), ct = cb && cb.querySelector('b small'); if (cp && cp.textContent.trim()) op.co = [ct ? ct.textContent.trim() : '', cp.textContent.trim()]; } catch (e) { }
     }
     try { Y.sbSlim.render(host, m, op); } catch (e) { }
+    // co-one-v2 (Fable 12-08): the 비서 photo pop-up goes only when it says what the board's 비서 strip already says; other lines still pop up
+    try { if (op.co && op.co[1]) { var k0 = op.co[1].replace(/\s+/g, '').slice(0, 24); [].forEach.call(document.querySelectorAll('.co-toast'), function (t) { if (k0 && (t.textContent || '').replace(/\s+/g, '').indexOf(k0) >= 0) t.remove(); }); } } catch (e) { }
   }
   function go(key) { if (key === '@report') { var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
   function openRoom(k) {

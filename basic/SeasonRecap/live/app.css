@@ -9426,6 +9426,10 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .ycard .yc-foot .yc-rar { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cd-legend .rg.g1 { color: #9ca3af; }
 .yc-rar .yc-pct { font-style: normal; } .ycard.sm .yc-rar .yc-pct { display: none; }
+/* rar-lbl-v1 (jacob 12-08): '희귀도: 흔함' on the card face, no %; small cards keep the word only */
+.yc-rar .yc-rk { font-style: normal; opacity: .78; } .ycard.sm .yc-rar .yc-rk { display: none; }
+/* pk-big-v1: bigger cards may make the pack scroll; the buttons stay in sight at the bottom */
+.packpop .pack-box > .sum-acts { position: sticky; bottom: -1px; z-index: 3; padding: 12px 0 14px; margin-bottom: 0; background: linear-gradient(to bottom, rgba(14,19,29,0), rgba(14,19,29,.96) 28%); }
 .ycard.r1:not(.lv3):not(.lv4):not(.lv5) .yc-foot .yc-rar, .ycard.r1:not(.lv3):not(.lv4):not(.lv5) .yc-foot .yc-sea { color: #374151; }
 .ycard .yc-st span { white-space: nowrap; }
 .ycard.lv2 .yc-st, .ycard.lv3 .yc-st, .ycard.lv4 .yc-st, .ycard.lv5 .yc-st { column-gap: 4px; }
@@ -10972,9 +10976,7 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .card.nx-card.sk-one { padding-bottom: 12px; } .card.nx-card.sk-one h3 { margin-bottom: 4px; }
 /* css-retry-v1: the 6 hub button keeps its look even before v6-base.css arrives */
 .md-go6 { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: #4fd6dc; font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
-/* wide-ratio-v1 (jacob 12-08 "차라리 전체적으로 가로비율들을 정리하든"): on very wide screens (2560) a page stays the width of a 1920 screen,
-   centred, so rows, bars and boxes keep the proportions they were laid out at instead of stretching across the whole monitor */
-body.v6 .content main > .view { max-width: 1860px; }
+/* wide-ratio-v1 → one wide-cap rule lives in v6-base.css (design 3e6dc621, 1860) */
 /* note-alt-v1: Alt held over the top info window: it shows that it can be dragged */
 #ovRoot.alt .gs{outline:2px dashed #f2c94c;outline-offset:-2px;cursor:move}
 

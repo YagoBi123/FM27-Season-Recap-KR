@@ -335,3 +335,121 @@ body.v6 .u21-row p{margin:6px 0 0;max-width:78ch;color:var(--ink)}
 body.v6 .u21-row p.u21-how{color:var(--muted);font-size:12.5px}
 body.v6 .u21-row p.u21-ft{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:none;color:var(--faint);font-size:12px}
 body.v6 .u21-row p.u21-ft button{flex:none;font-size:12px;padding:4px 10px}
+/* np-v6 (jacob 12-08 '신문 글씨나 이런것 보기 너무 어지럽다 · 폰트 정리 · 구조 정리'): one type scale for the paper —
+   serif only in the masthead · kicker 12 · headline 26 · sub-head 16 · body 15/1.75 · meta 12.5; no italics, no emoji, no tinted boxes;
+   one red (kickers only); text tabs; reading column ≤ 70 글자; items split by hairlines, not cards */
+body.v6 .card.paper{background:#f4f0e6;color:#1f1a14;border-color:#d8cfbb}
+body.v6 .pp-box-ov{width:min(1040px,100%)}
+body.v6 .paper .pp-mast{border-bottom:2px solid #1f1a14;padding-bottom:8px;margin-bottom:14px}
+body.v6 .paper .pp-mast b{font-size:22px;font-weight:800;letter-spacing:0}
+body.v6 .paper .pp-mast span{font-size:12.5px;color:#6b6152}
+body.v6 .paper .book .bk-tabs{gap:0;border-bottom:1px solid #d8cfbb;margin-bottom:14px}
+body.v6 .paper .book .bk-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#6b6152;padding:8px 14px;font-size:13.5px;font-weight:700}
+body.v6 .paper .book .bk-tabs button.on{background:transparent;color:#1f1a14;border-bottom-color:#1f1a14}
+body.v6 .paper .pp-kick{padding:0;background:none;color:#a3261c;font-size:12px;font-weight:700;letter-spacing:.02em}
+body.v6 .paper .pp-tr.out .pp-kick{background:none;color:#6b6152}
+body.v6 .paper .pp-h,body.v6 .paper .pp-news span,body.v6 .paper .pp-rumors span{display:block;margin:22px 0 8px;padding-top:10px;border-top:1px solid #1f1a14;font-size:12px;font-weight:700;letter-spacing:.02em;color:#a3261c}
+body.v6 .paper .pp-news span,body.v6 .paper .pp-rumors span{margin:0 0 4px;padding:0;border:0}
+body.v6 .paper .pp-h small{font-size:12px;font-weight:500;color:#6b6152}
+body.v6 .paper h2{margin:8px 0 8px;font-size:26px;line-height:1.3;font-weight:800;letter-spacing:-.01em}
+body.v6 .paper .pp-sub{font-size:15px;font-weight:600;color:#3c342a;margin:0 0 10px}
+body.v6 .paper .pp-by,body.v6 .paper .pp-end,body.v6 .paper .pp-signoff,body.v6 .paper .pp-pundit p,body.v6 .paper blockquote,body.v6 .paper .pp-toon p,body.v6 .paper .pp-letters p{font-style:normal}
+body.v6 .paper .pp-by{font-size:12.5px;color:#6b6152;border:0;padding:0;margin:0 0 14px}
+body.v6 .paper p{font-size:15px;line-height:1.75;color:#2b241c;margin:0 0 12px}
+body.v6 .paper .pp-lead{font-weight:600}
+body.v6 .paper .pp-body>p.pp-lead::first-letter{float:none;font-size:inherit;line-height:inherit;font-weight:inherit;margin:0;font-family:inherit;color:inherit}
+body.v6 .paper .pp-body{max-width:70ch}
+body.v6 .pp-box-ov .paper .pp-cols{grid-template-columns:minmax(0,1fr) 240px;gap:32px}
+body.v6 .paper blockquote{margin:16px 0;padding:2px 0 2px 14px;border-left:2px solid #1f1a14;background:none;font-size:16px;font-weight:600}
+body.v6 .paper cite{font-size:12.5px}
+body.v6 .paper .pp-box{background:none;border-top:2px solid #1f1a14;padding:8px 0 0}
+body.v6 .paper .pp-box h4{font-family:inherit;font-size:13px;font-weight:700}
+body.v6 .paper .pp-box div{border-bottom:1px solid #e2d9c6}
+body.v6 .paper .pp-box span{font-size:12px;font-weight:500}
+body.v6 .paper .pp-box b{font-size:15px}
+body.v6 .paper .pp-pundit{grid-template-columns:1fr;margin:0;padding:12px 0;border-radius:0;background:none;border-bottom:1px solid #e2d9c6}
+body.v6 .paper .pp-pic{display:none}
+body.v6 .paper .pp-pundit b{font-size:15px}
+body.v6 .paper .pp-pundit b em{font-size:12.5px;color:#6b6152}
+body.v6 .paper .pp-pundit p{margin:4px 0 0;font-size:15px}
+body.v6 .paper .pp-debate{padding:0;background:none;border-radius:0}
+body.v6 .paper .pp-topic{font-size:18px;font-weight:800;margin:4px 0 12px}
+body.v6 .paper .pp-votes>div{font-size:14px;line-height:1.6}
+body.v6 .paper .pp-votes span b{font-size:14px}
+body.v6 .paper .pp-verdict{font-size:14px;border-top:1px solid #d8cfbb}
+body.v6 .paper .pp-grades>div,body.v6 .paper .pp-calls>div{background:none;border-radius:0;border-top-width:2px}
+body.v6 .paper .pp-grades b{font-family:inherit;font-size:24px;font-weight:800}
+body.v6 .paper .pp-grades span,body.v6 .paper .pp-grades small,body.v6 .paper .pp-calls small{font-size:12.5px;font-weight:500}
+body.v6 .paper .pp-rumors{gap:0 32px}
+body.v6 .paper .pp-rumors>div{padding:12px 0;border-radius:0;background:none;border-left:0;border-bottom:1px solid #e2d9c6}
+body.v6 .paper .pp-rumors b,body.v6 .paper .pp-news b{font-size:16px;font-weight:700;margin:0 0 4px}
+body.v6 .paper .pp-rumors p,body.v6 .paper .pp-news p{font-size:14px;line-height:1.65}
+body.v6 .paper .pp-rumors em{font-size:12.5px}
+body.v6 .paper .pp-news{border-top:1px solid #1f1a14;gap:12px 32px}
+body.v6 .paper .pp-letters>div{padding:12px 0;border-bottom:1px solid #e2d9c6}
+body.v6 .paper .pp-letters p{font-family:inherit;font-size:15px;line-height:1.7}
+body.v6 .paper .pp-letters b,body.v6 .paper .pp-letters em{font-size:12.5px}
+body.v6 .paper .pp-toon p{font-family:inherit;font-size:14px}
+body.v6 .paper .pp-tr h3{font-size:16px}
+body.v6 .paper .pp-tr p{font-size:15px}
+body.v6 .paper .bk-nav{border-top:1px solid #d8cfbb}
+body.v6 .paper .bk-nav button{border-radius:6px;font-weight:700;font-size:13.5px;padding:6px 12px}
+body.v6 .paper .pp-mast + .pp-h,body.v6 .paper .pp-mast + div > .pp-h:first-child,body.v6 .paper .pp-mast + .pp-rumors-h{border-top:0;padding-top:0;margin-top:4px}body.v6 .paper .pp-mast + .pp-studio{margin-top:0;padding-top:0}
+/* nm-wrap-v1: 팀 이름은 단어 중간에서 끊지 않음 (브래드포/드 시티 → 브래드포드 / 시티) */
+body.v6 .sbh-nm,body.v6 .sbs-tm{word-break:keep-all!important;overflow-wrap:normal!important}
+body.v6:not(.hts-on) #sbSlim .sbh-nm{word-break:keep-all!important}
+/* rate-v6: 신문 평점표 — 등급 | 이름·포지션 한 줄 + 그 밑에 한 줄 평 (이름과 평 사이 빈칸 없앰), 교체 선수는 들여쓰기 */
+body.v6 .paper .pp-rate{display:block;columns:2;column-gap:32px}body.v6 .paper .pp-rate>div{break-inside:avoid}
+body.v6 .paper .pp-rate>div{grid-template-columns:40px minmax(0,1fr);gap:2px 12px;align-items:start;padding:8px 0;border-bottom:1px solid rgba(60,48,30,.14)}
+body.v6 .paper .pp-rate>div>span{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}
+body.v6 .paper .pp-rate span b{display:inline;font-size:15px}
+body.v6 .paper .pp-rate span em{font-size:12px}
+body.v6 .paper .pp-rate>div>p{grid-column:2;font-family:inherit;font-size:14px;line-height:1.5}
+body.v6 .paper .pp-rate>div>b.r{grid-row:1 / span 2;font-family:inherit;font-size:16px;border-radius:6px}
+body.v6 .paper .pp-rate>div.rsub{padding-left:18px}
+body.v6 .paper .pp-rate .r.rn{background:#b9b0a0}
+body.v6 .paper .pp-rate .best p{font-weight:600}
+/* pk-read-v1: 카드 팩 아래 글씨 (경험치 흡수 · 레벨업 줄) 12–13px, 흐린 글씨 진하게 */
+body.v6 .pk-absl{font-size:13px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+body.v6 .pk-absi small{opacity:.85;font-size:12px}
+body.v6 .pack-box .pack-tip{color:#c3ccd8}
+/* st-move-v1 · xg-right-v1 · co-one-v1 (jacob 12-08 14:33–14:35 KST): 경기 기록 names both sides; 누적 xG on the board's right;
+   비서 speaks once — the strip in the board (centred), no photo pop-up over the 평점 table while the big board shows */
+body.v6 .mtc-bhd{display:flex;justify-content:space-between;gap:12px;margin:-2px 0 8px;font-size:13px}
+body.v6 .mtc-bhd b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
+body.v6 .mtc-bhd b.h{border-left:3px solid var(--sbhb,#4c8dff);padding-left:7px}
+body.v6 .mtc-bhd b.a{border-right:3px solid var(--sbab,#cfd6e0);padding-right:7px;text-align:right}
+body.v6 .mtc-bhd small{font-size:12px;font-weight:600;color:#4fd6dc}
+body.v6 .sbh-fl.r .dk-xgr h4{margin:0 0 4px}
+body.v6 .sbh-fl.r .dk-xgr svg{max-height:120px;width:100%}
+body.v6 .sbh-fl.r .dk-xgr + *{margin-top:8px}
+body.v6 #sbSlim .sbh-co{justify-content:center;text-align:center}
+body.v6 .sbh-wp .ln span.me b{color:var(--ink)}
+/* rside-v1 · gs-top-v1: 점수판 오른쪽 칸은 높이 고정 (교체 체크 ↔ xG 그래프가 바뀌어도 판이 안 움직임), 골 띠는 맨 위 줄 가운데 */
+body.v6 #sbSlim .sbh-main.sbhx .sbh-fl.r{height:236px;overflow:hidden auto;scrollbar-width:thin;align-self:center;display:flex;flex-direction:column}
+body.v6 #sbSlim .sbh-un .sbh-fl.r{max-height:236px;overflow:hidden auto;scrollbar-width:thin}
+
+body.v6 .dk-xgl{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;padding:6px 10px;border-radius:8px;background:var(--soft,#1a2331);font-size:13px}
+body.v6 .dk-xgl span{color:var(--muted);font-weight:600;margin-right:auto}
+body.v6 .dk-xgl b{color:var(--ink)}body.v6 .dk-xgl em{font-style:normal;color:var(--muted)}
+body.v6 #sbSlim .sbh-meta{min-height:52px}
+body.v6 #sbSlim .sbh-gs{flex:1;min-width:0;display:flex;justify-content:center}
+body.v6 #sbSlim .sbh-gs .gs{margin:0!important;max-width:640px}
+body.sbhero #view-game .gs-mc{display:none!important}
+/* fit-v1 · wide-cap (ONE rule for every room: same selector + number as the fix thread's 1860 cap, now also the big board and the 알림 line): after 글자 크기 자동 (≤130%) any width left over
+   is centred — the room, the big scoreboard above it and its 비서 strip share one column and one centre line */
+body.v6 .content main > .view, body.v6 .content main > #sbSlim, body.v6 .content main > #v6alerts, body.v6 .content main > .sbs-bigt{max-width:1860px;margin-left:auto;margin-right:auto}
+body.v6 .sbh-fl.r .dk-xgr.sm svg{max-height:96px}
+/* nfold-v1: 홈 위쪽 알림 띠 → '알림 N' 한 줄 (펼치면 그대로 보임). 넓은 창은 자동 배율 (fit-v1) 덕에 남는 옆자리가 거의 없어서 오른쪽 칸은 만들지 않음 */
+body.v6 #v6alerts{display:flex;align-items:center;gap:12px;width:100%;margin:0 auto 10px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+body.v6 #v6alerts .nf-n{flex:none;font-weight:700}body.v6 #v6alerts .nf-n b{color:#4fd6dc;margin-left:2px}
+body.v6 #v6alerts .nf-l{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v6 #v6alerts .nf-c{flex:none;color:var(--muted);font-size:12.5px;font-weight:600}
+body.v6:not(.nf-open) #view-now > .nf{display:none!important}
+/* sb-small-v1 (Fable 12-08): with the small scoreboard (or no board flanks) 경기 흐름 · 누적 xG · 교체 체크 show as cards in the room */
+body.v6:not(.sbhero) #view-game .dk-src[hidden]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 14px}
+body.v6:not(.sbhero) #view-game .dk-src > div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+body.v6:not(.sbhero) #view-game .dk-src > div:empty{display:none}
+/* light theme: the fixed light colours of this pass */
+html[data-theme="light"] body.v6 .mtc-bhd small{color:#0b7a80}
+html[data-theme="light"] body.v6 .pack-box .pack-tip{color:var(--muted)}
