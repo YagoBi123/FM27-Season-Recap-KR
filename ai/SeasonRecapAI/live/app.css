@@ -10869,9 +10869,18 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 #ovFan > .ov-fan:not(.ovf-chip){box-sizing:border-box;display:flex;flex-direction:column;height:min(calc(var(--ovn,10) * 19px + 46px), var(--ovmx, 400px));overflow:hidden}
 #ovFan > .ov-fan:not(.ovf-chip) > .ovf-h{flex:none}#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin{flex:none;margin-bottom:8px;background:#1c2538;box-shadow:0 1px 0 #0b101a}
 #ovFan > .ov-fan:not(.ovf-chip) > .ovf-row{flex:1 1 0;min-height:0!important;overflow:hidden}
-#ovFan > .ov-fan:not(.ovf-chip) .ovf-list{overflow:hidden;min-height:0;-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
+#ovFan > .ov-fan:not(.ovf-chip) .ovf-list{overflow:hidden;min-height:0}
 #ovFan .ov-fan .fc-m{flex:none;line-height:1.62}
 #ovFan .ov-fan .fc-m .fc-emo ~ .fc-emo{display:none}#ovFan .ov-fan .fc-emo{opacity:.85}
 
 /* note-alt-v1: Alt held over the top info window: it shows that it can be dragged */
 #ovRoot.alt .gs{outline:2px dashed #f2c94c;outline-offset:-2px;cursor:move}
+
+/* chat-glide-v1 (jacob 12-08 "번쩍번쩍이라 어지럽다"): lines ride one strip that glides up; no fade-in, no blink on new lines, pins or alerts */
+.ovf-rows{flex:1 1 0;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
+.ovf-rl{flex:none;min-width:0;will-change:transform}
+#ovFan .ov-fan .ovf-rl .fc-m,#ovFan .ov-fan .ovf-rl .fc-m *,#ovFan .ov-fan .ovf-capln,#ovFan .ov-fan .ovf-pin.fresh,#ovFan .ov-fan .ovf-al .fc-al{animation:none!important;transition:none!important}
+/* gs-crest-v1: small crests beside the club names on the info board */
+.gs-mid .gm-tm{display:flex;align-items:center;gap:6px}.gs-mid .gm-tm.r{justify-content:flex-end}.gs-mid .gm-tm u{text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gs-mid .gm-cr{flex:none;width:18px;height:18px;object-fit:contain}
+.gs-mid .gm-top{align-items:center;gap:6px}.gs-mid .gm-big{grid-template-columns:52px auto 52px;gap:8px}.gs-mid .gm-cr{width:16px;height:16px}.gs-mid .gm-tm{gap:5px}
