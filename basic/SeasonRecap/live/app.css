@@ -10946,3 +10946,5 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 #ovOne .gs.gs-live .side{display:none!important}#ovOne .gs.gs-live{box-shadow:none!important;border-left:0!important;border-right:0!important;border-bottom:0!important}#ovOne .gs.gs-live .gn{display:none}#ovOne .gs.gs-live.has-nav .tx{padding-left:14px;padding-right:14px}
 #ovOne .gs.gs-live .pg i{cursor:default}
 html.ov-glass #ovOne .gs.gs-live{background:rgba(13,10,20,.55)}
+/* one-hot-v1: a host that can take clicks on the board shows its ‹ › in the combined window too */
+html.ov-hot #ovOne .gs.gs-live .gn{display:flex}html.ov-hot #ovOne .gs.gs-live.has-nav .tx{padding-left:32px;padding-right:32px}html.ov-hot #ovOne .gs.gs-live .pg i{cursor:pointer}
