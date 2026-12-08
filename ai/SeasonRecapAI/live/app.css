@@ -11315,3 +11315,27 @@ html[data-theme="light"] .cr6 .n small.io.in, html[data-theme="light"] .cr6 .d.u
 /* ft-nowp-v2 (PC 단계 112: 경기 끝 'FT' 점수판에 아직 승·무·패 %와 일시정지 Space): the board root carries .done at FT — hide both there too,
    so a finished match never shows a win chance or a pause button even if the board was drawn by an older copy of the module */
 .sbh.done .sbh-wp,.sbh.done .sbh-meta [data-sbh="pause"]{display:none!important}
+/* np-fill-v1 (jacob 12-08 '공간이 너무 많이 남는느낌', 클럽하우스 신문): the paper takes ~70%, the AI 매치 리포트 column ~30% and only as tall
+   as what it holds; inside the paper the article no longer stops at 70ch with a gap before '숫자로 보는' — it fills the width and, when
+   there is room, runs in two newspaper columns (each ≥ 340px, so a line stays well under ~110 characters) */
+@media (min-width: 1101px) { body.v6 .st-top { grid-template-columns: minmax(0, 2.4fr) minmax(300px, 1fr); } }
+body.v6 .st-top > .stack { align-self: start; }
+body.v6 .st-top > .stack .ainews { height: auto; }
+body.v6 .paper .pp-cols .pp-body { max-width: none; columns: 340px 2; column-gap: 30px; column-rule: 1px solid #e2d9c6; }
+body.v6 .paper .pp-cols .pp-body > * { break-inside: avoid; }
+body.v6 .paper .pp-cols .pp-body > p:first-child { margin-top: 0; }
+body.v6 .paper .pp-cols { grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; }
+body.v6 .st-top > .stack h3 { flex-wrap: wrap; }
+body.v6 .st-top > .stack h3 > small { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
+/* wdl-bar-v1 (jacob 12-08 '승무패 … 업그레이드시켜보 보기좋게'): 승·무·패 as three coloured numbers in fixed little columns over a thin
+   split bar; the column grows 44 → 58px and the team name column gives the room, so the table is no wider */
+.gm-race .gm-rr { grid-template-columns: 20px 22px 18px minmax(0, 1fr) 32px 24px 58px 28px 26px; }
+.gm-race .gm-rr .gr-wdl .wd6, .gm-race .gm-rr .gr-wdl.wd6 { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 2px; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 1.15; }
+.gm-race .gm-rr .gr-wdl .w { color: var(--ink); } .gm-race .gm-rr .gr-wdl .d, .gm-race .gm-rr .gr-wdl .l { color: var(--muted); }   /* numbers stay calm; the bar carries the colour */
+.gm-race .gm-rr .gr-wdl.wd6 span { color: var(--muted); }
+.gm-race .gm-rr .gr-wdl .z { opacity: .35; }
+.gm-race .gm-rr .gr-wdl.wd6 span { font-size: 12px; font-weight: 600; }
+.gm-race .gm-rr .gr-wdl .wdb { grid-column: 1 / -1; display: flex; height: 3px; margin-top: 2px; border-radius: 2px; overflow: hidden; background: var(--soft); }
+.gm-race .gm-rr .gr-wdl .wdb u { display: block; height: 100%; text-decoration: none; }
+.gm-race .gm-rr .gr-wdl .wdb u.w { background: #2fbf71; } .gm-race .gm-rr .gr-wdl .wdb u.d { background: var(--faint, #939ba6); } .gm-race .gm-rr .gr-wdl .wdb u.l { background: #e5534b; }
+html[data-theme="light"] .gm-race .gm-rr .gr-wdl .wdb u.w { background: #15803d; } html[data-theme="light"] .gm-race .gm-rr .gr-wdl .wdb u.l { background: #c0352b; }
