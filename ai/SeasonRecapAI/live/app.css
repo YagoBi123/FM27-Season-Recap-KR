@@ -11079,3 +11079,10 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 .pk-rar span.on { opacity: 1; color: var(--ink); font-weight: 700; border-color: var(--line); background: rgba(255,255,255,.06); }
 .pk-rar span .rg { font-style: normal; } .pk-rar span em { font-style: normal; font-weight: 800; }
 .pk-rar u { text-decoration: none; opacity: .4; }
+
+/* ov-one-v1 (jacob 12-08 18:15 KST "이거 셋 다 합한 버전도 만들어줘", 18:18 KST "아래가 더 보기 좋은 듯": 숫자 띠 → 비서 → 채팅 → 정보판): the info board inside the chat window, under the lines */
+#ovOne:empty{display:none}#ovRoot.pop #ovOne{order:4}
+#ovOne .gs.gs-live{display:flex;width:auto;max-width:none;height:74px;border:0;border-radius:0;border-top:1px solid rgba(255,255,255,.14);background:rgba(199,125,255,.07)}
+#ovOne .gs.gs-live .side{display:none!important}#ovOne .gs.gs-live{box-shadow:none!important;border-left:0!important;border-right:0!important;border-bottom:0!important}#ovOne .gs.gs-live .gn{display:none}#ovOne .gs.gs-live.has-nav .tx{padding-left:14px;padding-right:14px}
+#ovOne .gs.gs-live .pg i{cursor:default}
+html.ov-glass #ovOne .gs.gs-live{background:rgba(13,10,20,.55)}

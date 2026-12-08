@@ -91,6 +91,14 @@ const U = 'http://127.0.0.1:' + PORT;
   // al-slim-v1: 큰 후원(레전더리 등급)도 오버레이에서는 얇은 한 줄
   const alH = await st.evaluate(() => { const a = document.querySelector('#ovFan .ovf-al'); if (!a) return [-1]; const out = []; ['yt5', 'yt4', 'yt3', 'ach ac3'].forEach(c => { a.innerHTML = '<div class="fc-al don ' + c + '"><u class="ysh"></u><u class="yrn"><i class="ycn"></i></u><i class="ycn ybig"></i><div><small>LEGENDARY</small><b>real퇴근하자마자달려옴ㅠ</b><em>421</em><span>가자</span></div></div>'; out.push(Math.round(a.getBoundingClientRect().height)); }); return out; });
   ok('A5', alH.length === 4 && alH.every(h => h > 20 && h <= 34), '큰 후원 · 업적 알림도 채팅 위 얇은 한 줄 (' + alH.join(', ') + 'px)');
+  // ov-one-v1: '한 창으로 합치기' → 정보판이 채팅 창 맨 아래, 숫자 줄이 켜져 있으면 기대 득점 쪽은 뺌, 위쪽 창은 정보판을 안 그림
+  const one = await open('/?overlay=1', async p => { await p.evaluate(([f]) => { localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true, cap: true, capStyle: 'pin', one: true, strip: true })); localStorage.setItem('yagobi.fcfeed', JSON.stringify(Object.assign({}, f, { al: null }))); }, [feed]); await p.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'yagobi.fcfeed') return; return o.call(this, k, v); }; }); });
+  await one.waitForSelector('#ovOne .gs', { timeout: 15000 }).catch(() => { });
+  const oneR = await one.evaluate(async () => { const b = document.querySelector('#ovOne .gs'), f = document.querySelector('#ovFan > .ov-fan'); if (!b || !f) return { no: 1 }; const d = await (await fetch('/api/live')).json(), sh = YG.ov3.gsLive(d, Date.now(), true), sep = YG.ov3.gsLive(d, Date.now()); return { below: b.getBoundingClientRect().top >= f.getBoundingClientRect().bottom - 1, h: Math.round(b.getBoundingClientRect().height), stat: sh.pages.some(x => x.t === 'stat'), sepStat: !!sep && sep.pages.some(x => x.t === 'stat'), nav: [].slice.call(b.querySelectorAll('.gn')).some(x => getComputedStyle(x).display !== 'none') }; });
+  ok('O1', !oneR.no && oneR.below && oneR.h === 74 && !oneR.stat && !oneR.nav, '한 창으로 합치기: 정보판이 채팅 바로 아래 (' + oneR.h + 'px), 위 숫자 줄과 겹치는 기대 득점 쪽은 빠짐 ' + JSON.stringify(oneR));
+  const noteOne = await open('/?overlay=1&note=1', async p => { await p.evaluate(() => { localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true, one: true })); }); });
+  await sleep(5000); const nb = await noteOne.evaluate(() => !!document.querySelector('.gs.gs-live'));
+  ok('O2', !nb, '합친 동안 위쪽 창은 정보판을 따로 그리지 않음 (골 · 퇴장 띠만)');
   // hide-fast-v1: FM이 경기 화면을 떠나면(장면 없음 + 멈춤) 바로 숨고, 돌아오면 바로 나옴
   const vis = () => ov.evaluate(() => !!document.querySelector('#ovFan .ov-fan .fc-m'));
   await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(); YG.ov3.gsLive(d, Date.now()); });   // a clip was on just now
@@ -109,7 +117,7 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('S1', GL.first === 0 && GL.n1 === 4 && GL.n2 === 5 && GL.n3 === 6 && GL.same, '새 글 3개가 한꺼번에 와도 한 줄씩 들어옴 (' + [GL.n1, GL.n2, GL.n3].join(' → ') + '줄), 있던 줄은 그대로');
   ok('S2', GL.tf === '[["transform"],["transform"]]' && GL.dur > 0 && GL.dur <= 200 && GL.inRl && GL.rowAnim === 'none', '움직임은 위로 미는 것 하나뿐 (' + GL.dur + 'ms), 줄마다 번쩍이는 효과 없음 (' + GL.rowAnim + ')' + (GL.tf ? '' : JSON.stringify(GL.dbg)));
   ok('S3', GL.n4 === 14 && GL.an4 === 0, '처음 채울 때나 한꺼번에 많이 올 때는 움직임 없이 바로');
-  ok('S4', GL.ovn === 21, '채팅 줄 수 기본 21 (전보다 3줄 더): ' + GL.ovn);
+  ok('S4', GL.ovn === 24, '채팅 줄 수 기본 24 (21에서 3줄 더): ' + GL.ovn);
   const CRT = await st.evaluate(() => YG.ov3.gsLiveHtml({ pages: [{ mid: { a: 1.2, b: 0.4, k: '기대 득점', d: 2, cells: [] }, cls: '' }], i: 0, tm: { us: '블랙번', th: '사우샘프턴', lu: '/img/club/12', lt: 'javascript:alert(1)' } }));
   ok('I1', (CRT.match(/class="gm-cr"/g) || []).length === 1 && CRT.indexOf('src="/img/club/12"') > 0 && CRT.indexOf('javascript') < 0, '위쪽 정보창 구단 이름 옆 엠블럼 (우리 그림 주소만 받음)');
   // gs-graph-v1 · gs-dot-v1 · gs-name-v1: 막대 그래프 쪽, 점을 누르면 그 쪽, 긴 이름, 0분 점유
