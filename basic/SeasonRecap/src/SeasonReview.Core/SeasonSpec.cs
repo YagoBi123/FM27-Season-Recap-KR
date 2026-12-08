@@ -140,6 +140,7 @@ namespace SeasonReview
         public const string TeamStatPrefix = "TeamStat:";
         public const string TeamStatTeams = "TeamStatTeams";
         public const string LeagueXg = "LeagueXg";
+        public const string ShapeUse = "ShapeUse", ShapeIp = "ShapeIp", ShapeOop = "ShapeOop";
 
         // v5.18.5: every league team's own fixture list (as the team's Fixtures screen shows it), read only when the
         // table moved on since the last such read, so the table's last-5 column is exact for every team from the start.
@@ -174,6 +175,14 @@ namespace SeasonReview
             spec.List(Division + ".XGStats", new Spec().Value("Team.Name", "Team.Club.UniqueId", "Position", "XGPosition",
                 "XGGoals.ActualValue", "XGGoals.EstimatedValue", "XGGoalsAgainst.ActualValue", "XGGoalsAgainst.EstimatedValue",
                 "XGPoints.ActualValue", "XGPoints.EstimatedValue"), 30, LeagueXg);
+            // shape-use-v1 (FM 데이터 허브 › 사용한 포메이션, jacob 12-08 '내가 쓰는 전술 vs 다른 전술'): our own shapes in and out of
+            // possession with the minutes FM counted (in-match changes included) and the clear-cut chances made / allowed per shape.
+            // Read with the weekly stats read only; the report context is our own team (the screen asks it that way).
+            var shape = new Spec().Value("FormationType", "FormationStarted", "FormationTotalGames", "FormationUsedPercentage", "FormationUsedMinutes",
+                "ChancesCreated", "FormationChancesFrequency");
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("TeamRequestingReport", Spec.Self)
+                .List("ExpectedFormations.FormationsUsed.InPossessionFormations", shape, 10, ShapeIp)
+                .List("ExpectedFormations.FormationsUsed.OutPossessionFormations", shape, 10, ShapeOop), ShapeUse);
             // The league's transfer window per club (Yagobi's transfer room). Optional: an empty list just hides it.
             spec.List(Division + ".TransfersTeamActivityList", new Spec().Value("Team.Name", "Team.Club.UniqueId",
                 "TransferWindowIncomingCash", "TransferWindowOutgoingCash", "TransferWindowNetCash",

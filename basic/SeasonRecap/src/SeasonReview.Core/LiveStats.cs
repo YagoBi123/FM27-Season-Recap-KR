@@ -31,6 +31,16 @@ namespace SeasonReview
             public List<Club> transfers;
             public List<TeamBoard> teams = new();
             public List<XgRow> xg;
+            public Shapes shapes;
+        }
+
+        /// <summary>shape-use-v1: FM's 사용한 포메이션 (our shapes in / out of possession).</summary>
+        internal sealed class Shapes { public List<ShapeRow> ip, oop; }
+        internal sealed class ShapeRow
+        {
+            public string f, every;
+            public int? st, gp, min, ch;
+            public double? pct;
         }
 
         /// <summary>dh-xg-v1: one team in FM's league xG table (real and expected goals for, against, points).</summary>
@@ -195,8 +205,34 @@ namespace SeasonReview
             try { ReadTransfers(r, result); } catch (Exception) { /* optional */ }
             try { ReadTeamStats(r, result); } catch (Exception) { /* optional */ }
             try { ReadXg(r, result); } catch (Exception) { /* optional */ }
+            try { ReadShapes(r, result); } catch (Exception) { /* optional */ }
             LastTeamBoards = result.teams.Count;
             return JsonSerializer.Serialize(result, Options);
+        }
+
+        private static void ReadShapes(GameRecord r, Result result)
+        {
+            var holder = r.Items(SeasonSpec.ShapeUse).FirstOrDefault(); if (holder == null) return;
+            int? I(GameRecord item, string path) { var v = SeasonDataBuilder.Number(item.Get(path + ".PropertyValue")) ?? SeasonDataBuilder.Number(item.Get(path)) ?? Leading(SeasonDataBuilder.Text(item.Get(path))); return v is double d && d >= 0 && d < 100000 ? (int?)Math.Round(d) : null; }
+            List<ShapeRow> Read(string key)
+            {
+                var list = new List<ShapeRow>();
+                foreach (var item in holder.Items(key))
+                {
+                    string f = SeasonDataBuilder.Text(item.Get("FormationType"));
+                    if (string.IsNullOrWhiteSpace(f)) continue;
+                    var pct = SeasonDataBuilder.Number(item.Get("FormationUsedPercentage")) ?? Leading(SeasonDataBuilder.Text(item.Get("FormationUsedPercentage")));
+                    list.Add(new ShapeRow
+                    {
+                        f = f.Trim(), st = I(item, "FormationStarted"), gp = I(item, "FormationTotalGames"), min = I(item, "FormationUsedMinutes"), ch = I(item, "ChancesCreated"),
+                        pct = pct is double p && p >= 0 && p <= 100 ? Math.Round(p, 1) : (double?)null,
+                        every = SeasonDataBuilder.Text(item.Get("FormationChancesFrequency")),
+                    });
+                }
+                return list.Count > 0 ? list : null;
+            }
+            var s = new Shapes { ip = Read(SeasonSpec.ShapeIp), oop = Read(SeasonSpec.ShapeOop) };
+            if (s.ip != null || s.oop != null) result.shapes = s;
         }
 
         private static void ReadXg(GameRecord r, Result result)
