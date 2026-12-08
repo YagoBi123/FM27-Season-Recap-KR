@@ -1554,7 +1554,7 @@
   // ② 원하는 대로: presets, 63 keywords (✓ / ✓✓), what the 비서 understood from words, a style map and four meters
   var PRESETS = [['티키타카', ['possess', 'patient', 'narrow', 'cpress', 'high', 'free', 'lcross']], ['게겐프레싱', ['press', 'cpress', 'tempo', 'direct', 'high', 'pmore', 'tackle']], ['역습 축구', ['mid', 'counter', 'runs', 'direct', 'tempo', 'stand']],
     ['측면 크로스', ['cross', 'width', 'fbatt', 'trad', 'hcross']], ['롱볼 · 세컨드 볼', ['long', 'gk_long', 'tackle', 'hcross', 'simple']], ['수비 후 역습', ['block', 'counter', 'runs', 'wdef', 'stand']],
-    ['검증 메타 × 야고비', ['m_att', 'direct', 'narrow', '!tempo', 'drib', 'regroup', 'holdshape', 'press', 'pmore', 'low', 'cinvite', 'back5', 'lcross']]];
+    ['많이 이긴 전술', ['m_att', 'direct', 'narrow', '!tempo', 'drib', 'regroup', 'holdshape', 'press', 'pmore', 'low', 'cinvite', 'back5', 'lcross']]];
   var MXY = { possess: [-2, 0], patient: [-1, 0], slow: [-1, 0], workin: [-1, 0], gk_short: [-1, 0], tempo: [1, 0], direct: [2, 0], long: [3, 0], gk_long: [1, 0], counter: [2, -1], runs: [1, 0], simple: [1, 0], press: [0, 2], high: [0, 1], pmore: [0, 1], cpress: [0, 1], offside: [0, 1], block: [0, -2], low: [0, -1], hold: [-1, -1], regroup: [0, -1], pless: [0, -1], m_att2: [0, 1], m_cau: [0, -1], fbdef: [0, -1], back5: [0, -1] };
   function kwSel(s) { if (!S.kw) { S.kw = s.cur.my ? s.cur.my.k.slice() : []; S.kwS = s.cur.my && s.cur.my.s ? s.cur.my.s.slice() : []; } S.kwS = (S.kwS || []).filter(function (id) { return S.kw.indexOf(id) >= 0; }); return S.kw; }
   function kwPreview(d, s) {
@@ -1628,7 +1628,7 @@
   function fxBuild(d, form, adj) {
     var LV = fxLv(d).k;
     return memo(d, 'fx|' + form + '|' + (adj ? 1 : 0) + '|' + LV, function () {
-      var t = newTactic(form, 'meta', '검증 메타 × 야고비 · ' + form), E = evaluate(d, t), ti = {}, ch = [];
+      var t = newTactic(form, 'meta', '많이 이긴 전술 · ' + form), E = evaluate(d, t), ti = {}, ch = [];
       ['ip', 'tr', 'oop'].forEach(function (g) { ti[g] = STYLES.meta.ti[g].map(function (x) { return [x[0], x[1]]; }); }); t.mind = '공격적';
       if (adj) {
         var set = function (g, n, v, why) { var r = ti[g].filter(function (x) { return x[0] === n; })[0]; if (!r || r[1] === v) return; ch.push({ n: n, from: r[1], to: v || '빼기', why: why }); if (v == null) ti[g] = ti[g].filter(function (x) { return x !== r; }); else { r[1] = v; r[3] = why; } };
@@ -1876,9 +1876,9 @@
   var EZ_GL = [['맞는 정도', '선수 능력치(보이는 값)가 그 자리 역할에 맞는 정도예요. 100점 만점, 58점 넘으면 좋아요.'], ['약한 자리', '맞는 정도가 낮아서 상대가 노리기 쉬운 자리예요.'], ['써 본 결과 (xG차)', '이번 시즌 그 모양으로 뛴 경기에서 우리가 만든 득점 기회(xG)에서 내준 기회를 뺀 값이에요. +면 좋아요.'],
     ['공 있을 때 · 공 없을 때', 'FM27 전술 화면의 두 판이에요. 공을 가졌을 때와 뺏겼을 때 선수 위치·역할이 달라요.'], ['많이 이긴 전술 (검증 메타)', '상위 전술 테스트 · 테스트 사이트 · 지침 실험 · 국내 커뮤니티 · 해외 가이드, 다섯 곳에서 많이 이긴 설정을 모은 거예요.'],
     ['의견 갈림', '다섯 곳 중 어딘가는 반대하는 지침이에요. 우리 선수에 맞게 고르면 돼요.'], ['테스트 점수', '4백 전술 중 그 지침을 쓴 쪽이 안 쓴 쪽보다 테스트에서 평균 몇 점 높았는지예요.'], ['역할 줄임말', 'FM 영어판 역할 이름이에요 (예: BCB = 볼 플레잉 센터백). 그림 아래 ‘한글’을 누르면 한글로 보여요.'], ['💡 줄', '비서가 우리 선수에 맞게 바꿔 둔 지침이에요. 마우스를 올리면 이유가 보여요.']];
-  function ezTop(d, s, t) {
+  function ezTop(d, s, t, E0) {
     var L = w1Top(d); if (!L.length) return '<p class="te-empty">선수 능력치를 받으면 추천이 나와요.</p>';
-    var R = resOf(d), E0 = evaluate(d, t), gap = L[0].fin - curScore(E0, t, d), isTop = t.form === L[0].x.form && t.st === L[0].x.st && !t.my && !t.fx && !t.plan && !t.own, keep = !isTop && gap < 5;
+    var R = resOf(d); E0 = E0 || evaluate(d, t); var gap = L[0].fin - curScore(E0, t, d), isTop = t.form === L[0].x.form && t.st === L[0].x.st && !t.my && !t.fx && !t.plan && !t.own, keep = !isTop && gap < 5;
     var ban = keep ? '<p class="te-keep">✓ <b>지금 전술 그대로가 좋아요.</b> 1위와 ' + Math.max(0, Math.round(gap)) + '점 차이라 바꿔도 크게 안 달라지고, 바꾸면 익숙해지는 데 몇 경기 걸려요.</p>' : '';
     return ban + '<table class="te-t"><thead><tr><th>전술</th><th class="r" title="선수와 맞는 정도 60% + 스타일 궁합 40% − 약점 + 써 본 결과">점수</th><th class="r">써 본 결과</th><th></th></tr></thead><tbody>' + L.map(function (c, i) {
       var x = c.x, on = t.form === x.form && t.st === x.st && !t.my && !t.fx && !t.plan && !t.own, o = R[x.form];
@@ -1886,9 +1886,9 @@
       return '<tr class="' + (on ? 'now' : '') + '"><td><b>' + x.form + ' ' + esc(STYLES[x.st].n) + '</b>' + (i === 0 ? '<i class="te-tag ht">추천</i>' : '') + (on ? '<i class="te-tag">지금</i>' : '') + '</td><td class="r"><b class="' + lv(c.fin) + '">' + Math.round(c.fin) + '</b></td><td class="r">' + res + '</td><td class="r">' + (on ? '<span class="t3">쓰는 중</span>' : '<button type="button" class="ghost sm" data-tlrec="' + x.form + '|' + x.st + '" title="야고비 계획만 바뀌어요 · FM에는 ③에서 옮겨요">' + (keep ? '그래도 이걸로' : '이걸로') + '</button>') + '</td></tr>';
     }).join('') + '</tbody></table><p class="te-fine">점수 = 선수와 맞는 정도 + 스타일 궁합에, 써 본 결과가 좋으면 올리고 나쁘면 내려요. ‘안 써 봄’은 능력치로만 본 점수라 덜 확실해요.</p>';
   }
-  function ezStep1(d, s, t, ti, W3, wOpen) {
+  function ezStep1(d, s, t, ti, W3, wOpen, E) {
     var body = '';
-    if (W3 === 0) body = ezTop(d, s, t);
+    if (W3 === 0) body = ezTop(d, s, t, E);
     else if (W3 === 1) body = '<p class="te-p">' + (t.my ? '지금 고른 키워드: <b>' + esc(t.my.k.map(function (id) { return KWI[id] ? KWI[id].n : id; }).slice(0, 6).join(' · ')) + '</b>' : '원하는 축구를 <b>키워드</b>로 누르거나 말로 적으면, 비서가 우리 선수에 맞춰 전술을 만들어요.') + '</p>';
     else {
       var n = FX_ROWS.filter(function (r) { return r[5](t, ti); }).length, lk = fxLvGet(d), la = fxLvAuto(d), lvk = lk === 'auto' ? la.k : lk;
@@ -1937,7 +1937,7 @@
     var head = '<div class="card tl-head te-head"><div class="tl-ttl"><span class="tl-kick">전술 연구실</span><h2>' + esc(t.name) + '</h2>'
       + '<p class="te-guide">처음이면 이렇게: <i><u>1</u>시작할 전술 고르기</i><span>→</span><i><u>2</u>바꾸면 좋은 것 보기</i><span>→</span><i><u>3</u>FM에 넣기</i><span class="t3">야고비는 FM을 직접 바꾸지 않아요</span></p>'
       + '<p class="tl-stsum">플레이 성향 <b>' + esc(fmMind(t.mind || ST.mind)) + '</b> · ' + (t.my ? t.my.k.map(function (id) { return KWI[id] ? KWI[id].n + ((t.my.s || []).indexOf(id) >= 0 ? '✓✓' : '') : id; }) : ST.chips).slice(0, 6).map(function (c) { return esc(c); }).join(' · ') + '</p></div>' + kpi + '</div>';
-    var st1 = '<div class="card te-step"><h3><i>1</i>시작할 전술 고르기</h3>' + ezStep1(d, s, t, ti, W3, wOpen) + own + '</div>';
+    var st1 = '<div class="card te-step"><h3><i>1</i>시작할 전술 고르기</h3>' + ezStep1(d, s, t, ti, W3, wOpen, E) + own + '</div>';
     var st2 = '<div class="card te-step"><h3><i>2</i>바꾸면 좋은 것</h3>' + ezStep2(d, s, t, E, ti, W3) + '</div>';
     var st3 = '<div class="card te-step"><h3><i>3</i>FM에 넣기<button type="button" class="ghost tl-hcfg t3-cfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></h3>'
       + '<button type="button" class="primary te-big" data-tlfmf="1" title="FM이 만든 가장 가까운 전술 파일을 FM 전술 폴더에 넣어요 · FM에서 불러오기만 하면 돼요">⚡ FM에 전술 파일 넣기</button>'
@@ -1981,7 +1981,7 @@
     var ff = function (id, title, sub, fn) { return ezFold(id, title, sub, S.fo[id] ? (function () { try { return fn(); } catch (e) { Y.diag && Y.diag('tactic.fold.' + id, e); return '<p class="empty">이 칸을 그리지 못했어요.</p>'; } })() : ' '); };
     var anyOpen = ['ti', 'run', 'rows', 'opp', 'gl'].some(function (k) { return S.fo[k]; });
     var folds = '<div class="te-folds"><div class="te-fh"><b>더 보기</b><span>필요할 때 펼쳐요 · 펼친 폴더는 다음에도 펼쳐져 있어요</span><button type="button" class="te-link" data-tlfoall="' + (anyOpen ? 0 : 1) + '">' + (anyOpen ? '모두 접기' : '모두 펼치기') + '</button></div>'
-      + ff('ti', '팀 지침 전체', '공 있을 때 · 전환 · 공 없을 때 · 💡 = 비서가 바꾼 줄 · 공격·수비 막대', function () { return resultMeters(t, E, ti) + tiCards(t, ti); })
+      + ff('ti', '팀 지침 전체', (t.my ? '내 스타일 조언 전부 · ' : '') + '공 있을 때 · 전환 · 공 없을 때 · 💡 = 비서가 바꾼 줄 · 공격·수비 막대', function () { return (t.my ? myCard(t, E) : '') + resultMeters(t, E, ti) + tiCards(t, ti); })
       + ff('rows', '선수 · 경기 준비 · 기록', '자리별 선수와 개인 지침 · 역할 추천 · 교체 플랜 · 라인업 북 · 세트피스 · 실전 검증 · FM 메타', rows)
       + ff('run', '경기 중 운영', '한 전술 오래 쓰기 · 하프타임에 자주 고친 것 · 막판 운영표', function () { return lg; })
       + ff('opp', '다음 상대 · 세 방식 비교', '상대 맞춤 · 세 방식으로 만들면 어떻게 다른지', function () { return opp + cmp3Html(d, s); })
