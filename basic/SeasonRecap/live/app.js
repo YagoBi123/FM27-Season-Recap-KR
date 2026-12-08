@@ -9273,6 +9273,17 @@
           diagNote('cid-restart-v3: ' + nm + ' shelved rows of another career (' + forn.length + ' clash with FM days) → ' + oid);
         }
       } } catch (e) { diagNote('crs3 ' + e); }
+    // cid-restart-v3b (jacob 12-08 홈 시즌 흐름: 8월 5-3-1 and a 9월 tile 0-1-0 on FM's 8/22 = the old career's season log): the result log
+    //   ('yagobi.matchlog.<id>') of the generation in use gives each '#o' generation its own lines: a line whose day and opponent is one of
+    //   that generation's matches, and that neither this generation's records nor FM's results know, moves there
+    try { var cg2 = R.cur || base; R.gens.filter(function (g) { return g !== cg2 && /#o\d{4}-/.test(g); }).forEach(function (og) {
+        var LK = 'yagobi.matchlog.' + cg2, LG = loadJson(LK, null); if (!Array.isArray(LG) || !LG.length) return;
+        var kOf = function (t, o) { return String(t || '').slice(0, 10) + '|' + cleanName(o || ''); }, rowK = function (r) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club; return kOf(r.date, mh ? r.away : r.home); };
+        var OLD = {}, NEW = {}; crMatches(og).forEach(function (r) { if (r) OLD[rowK(r)] = 1; }); crMatches(cg2).forEach(function (r) { if (r) NEW[rowK(r)] = 1; }); (d.recent || []).forEach(function (x) { if (x && x.date) NEW[kOf(x.date, x.opp)] = 1; });
+        var mv = LG.filter(function (m) { var k = m && kOf(m.date, m.opp); return k && OLD[k] && !NEW[k]; }); if (!mv.length) return;
+        var OK3 = 'yagobi.matchlog.' + og, OL = loadJson(OK3, []) || [], oh = {}; OL.forEach(function (m) { oh[kOf(m.date, m.opp)] = 1; });
+        saveJson(OK3, OL.concat(mv.filter(function (m) { return !oh[kOf(m.date, m.opp)]; }))); saveJson(LK, LG.filter(function (m) { return mv.indexOf(m) < 0; }));
+        diagNote('cid-restart-v3b: ' + mv.length + ' season-log lines → ' + og); }); } catch (e) { diagNote('crs3b ' + e); }
     var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
     var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0); })[0], made = false;
     var cs = careerStartYmd(d), days = cs ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null, early = days != null && days >= 0 && days <= 60;
@@ -14337,7 +14348,10 @@
     var yd = (d.youth || {}).intakeDays, yHtml = '';
     if (yd != null && yd >= 0) { var yt = tn + yd * 864e5; if (yt <= t1) yHtml = '<div class="tl-y" style="left:' + ((yt - t0) / (t1 - t0) * 100).toFixed(2) + '%" data-tltip="' + esc('유스 입단 D-' + yd + ' (FM 기준)') + '">🌱</div>'; }
     var nx = fut[0], left = fut.length, cups = fut.filter(function (g) { return cupRe.test(g.comp || ''); }).length;
-    var cap = '<div class="tl-cap"><strong>' + played.length + '경기 지남</strong> · 남은 ' + left + '경기' + (cups ? ' (컵 ' + cups + ')' : '') + (nx ? ' · 다음 ' + md(nx.date) + ' ' + esc(cleanName(nx.opp)) : '') + '</div>';
+    // tl-left-v1 (jacob 12-08 '남은 8경기' in a 46-game league): FM lists only its next few fixtures, so the league's own count is used
+    //   (2 × (teams − 1) − our played); the listed fixtures are named as such when there is no table
+    var lgLeft = null; try { var TB = (d.table || []).filter(function (r) { return r && r.team; }), myR = TB.filter(function (r) { return r.mine; })[0]; if (TB.length >= 6 && myR && myR.played != null) lgLeft = Math.max(0, 2 * (TB.length - 1) - +myR.played); } catch (e) { }
+    var cap = '<div class="tl-cap"><strong>' + played.length + '경기 지남</strong>' + (lgLeft != null ? ' · 리그 남은 ' + lgLeft + '경기' + (cups ? ' · 컵 ' + cups + '경기 잡힘' : '') : ' · 일정에 ' + left + '경기' + (cups ? ' (컵 ' + cups + ')' : '')) + (nx ? ' · 다음 ' + md(nx.date) + ' ' + esc(cleanName(nx.opp)) : '') + '</div>';
     return '<div class="td-tl" data-go="matches" role="button" tabindex="0" aria-label="일정 · 리포트 열기">' + cap + '<div class="tl-bar"><div class="tl-done" style="width:' + x(today).toFixed(2) + '%"></div>' + marks + yHtml + '<div class="tl-now" style="left:' + x(today).toFixed(2) + '%" data-tltip="' + esc('오늘 ' + md(today)) + '"></div></div><div class="tl-ends"><div>' + md((played[0] || fut[0]).date) + '</div><div>' + md((fut.length ? fut[fut.length - 1] : played[played.length - 1]).date) + '</div></div><div class="tl-tip" aria-live="polite"></div></div>';
   }
   // The next three matches beside the briefing: opponent, home or away, date, days to go and the rest between games.
