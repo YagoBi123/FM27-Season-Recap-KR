@@ -10863,3 +10863,12 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .ov-fan .fc-m.ovf-capln{white-space:normal!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;background:rgba(251,191,36,.12);border-left:3px solid #fbbf24;border-radius:4px;padding:2px 6px 2px 7px;margin:2px 0}
 .ov-fan .fc-m.ovf-capln .fc-bd.cap{display:inline-block!important;font-style:normal;font-size:11.5px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:5px;background:#fbbf24;color:#1a1200;vertical-align:1px;margin-right:2px}
 .ov-fan .fc-m.ovf-capln .fc-t{font-weight:600}.ov-fan .fc-m.ovf-capln .con{font-style:normal;color:#fde68a;font-weight:800}.ov-fan .fc-m.ovf-capln .cl-t{font-style:normal;font-size:12px;color:#9aa7ba;margin-left:6px}
+
+/* ov-steady-v1 (jacob 12-08): the chat over FM keeps one size. The 비서 card and the alert take their room from the lines inside the box,
+   so the window never grows or shrinks when they come and go; the oldest lines fade out at the top. */
+#ovFan > .ov-fan:not(.ovf-chip){box-sizing:border-box;display:flex;flex-direction:column;height:min(calc(var(--ovn,10) * 19px + 46px), var(--ovmx, 400px));overflow:hidden}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-h{flex:none}#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin{flex:none;margin-bottom:8px;background:#1c2538;box-shadow:0 1px 0 #0b101a}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-row{flex:1 1 0;min-height:0!important;overflow:hidden}
+#ovFan > .ov-fan:not(.ovf-chip) .ovf-list{overflow:hidden;min-height:0;-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
+#ovFan .ov-fan .fc-m{flex:none;line-height:1.62}
+#ovFan .ov-fan .fc-m .fc-emo ~ .fc-emo{display:none}#ovFan .ov-fan .fc-emo{opacity:.85}
