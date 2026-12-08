@@ -17754,6 +17754,9 @@
   function ovOneOn() { var c = loadJson('yagobi.overlay', {}) || {}, fc = loadJson('yagobi.fanchat', null) || {}; return c.one !== false /* one-def-v1: jacob 12-08 19:13 KST, combined is the default */ && ovCfg().on && fc.on !== false && fc.ov !== false && gsLiveOn(); }
   // one-fall-v1 (Fable review 12-08): the chat window says each second that it is drawing the board; when it does not (no chat box up: no lines yet, the feed stopped, the 'back soon' chip) the window at the top draws the board as before, so it never shows nowhere
   function ovOneUp() { try { return Date.now() - (+localStorage.getItem('yagobi.ovoneup') || 0) < 3000; } catch (e) { return false; } }
+  function pnH() { var Y = window.YG; if (Y && !Y.pnoteH) Y.pnoteH = { loadJson: loadJson, saveJson: saveJson, esc: esc, cleanName: cleanName, perfAll: perfAll, posName: posName, faceHtml: faceHtml, jos: jos, labOn: labOn, mineHome: mnMineHome, mcId: mcId, mcMinute: mcMinute, spoilSc: spoilSc, host: hostMessage, moving: function () { return !!state.ovMove; }, mvBtns: ovMvBtns, fg: function () { return ovCfg().top === 'any' ? 'any' : 'game'; } }; }
+  /* note-board-v1: the 중계 노트 cards (mod-pnote, 62 kinds) feed the info board; the module is loaded once, only in an overlay window with a live match */
+  function gsNoteMod(d) { var Y = window.YG; if (!Y) return null; var M = Y.mods && Y.mods.pnote; if (!M || !M.board) { if (!state.pnLd) { state.pnLd = 1; try { pnH(); loadMod('pnote', function () { }); } catch (e) { } } return null; } pnH(); try { M.board(d, 'feed'); } catch (e) { } return M; }
   function gsLive(d, now, one) {
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !gsLiveOn()) return null;
     if (!one && isNoteW && ovOneOn() && ovOneUp()) return null;
@@ -17775,14 +17778,22 @@
     // highlight opens on ONE page, the one that fits the moment: a goal since the last clip → 승리 확률; from 75' in a league match → 순위;
     // a real chance since the last clip (xG +0.08) → 기대 득점; a strong last ten minutes → 흐름; otherwise simply the next page, so two
     // clips in a row never show the same one. Only a clip longer than 12 s moves on once. ‹ › and the dots still pick by hand (12 s hold).
-    var turn = function () { var n = C.pages.length; if (!n) { C.i = 0; return; }
+    var PNm = null; try { PNm = gsNoteMod(d); } catch (e) { PNm = null; }
+    var turn = function () { var n = C.pages.length; if (!n && !(PNm && (C.t == null || fresh))) { C.i = 0; return; }
       var ord = ['win', 'stat', 'flow', 'rank'], idx = function (ty) { for (var k = 0; k < n; k++) if (C.pages[k].t === ty) return k; return -1; }, next = function () { var s0 = idx(C.t); return C.pages[(s0 + 1 + n) % n].t; };   /* more-pages-v1: simply the next page that exists, so every page gets its turn */
-      if (now < (C.hold || 0)) { C.i = Math.min(C.i || 0, n - 1); C.t = C.pages[C.i].t; return; }
+      if (n && now < (C.hold || 0)) { C.i = Math.min(C.i || 0, n - 1); C.t = C.pages[C.i].t; return; }
       if (C.t == null || fresh) { var sc = u + '-' + t, xs = xu + xt, want = '';
-        /* rand-pick-v1 (jacob 12-08 22:26 KST "그때그때 랜덤으로 바뀌게 · 경기 초반이랑 막바지만 고정"): each new highlight opens on a random page, never the one just shown; the first 15 minutes stay on 오늘 걸린 기록, from 75' on 이대로 끝나면 순위 (league); a goal still opens on the table page */
-        if (C.pSc != null && C.pSc !== sc && (idx('rank') >= 0 || idx('stat') >= 0)) want = idx('rank') >= 0 ? 'rank' : 'stat'; else if (min >= 75 && idx('rank') >= 0) want = 'rank'; else if (min < 15 && idx('stake') >= 0) want = 'stake';
-        else { var pool = C.pages.filter(function (x) { return x.t !== C.t; }); if (pool.length) want = pool[Math.floor(Math.random() * pool.length)].t; }
+        /* rand-pick-v1 (jacob 12-08 22:26 KST "그때그때 랜덤으로 바뀌게 · 경기 초반이랑 막바지만 고정") + note-board-v1 (card A '상황 먼저 + 나머지 무작위'):
+           1) a goal · sub · card of ours → the 중계 노트 card for it; 2) after a goal the table page; 3) from 75' every other clip the table page;
+           4) else a 중계 노트 card (always in the first 15' and from 75', otherwise 6 in 10) or a random page of the board, never the one just shown */
+        var nk = null; try { if (PNm) nk = PNm.board(d, 'sit'); } catch (e) { nk = null; }
+        if (!nk) { if (C.pSc != null && C.pSc !== sc && (idx('rank') >= 0 || idx('stat') >= 0)) want = idx('rank') >= 0 ? 'rank' : 'stat'; else if (min >= 75 && idx('rank') >= 0 && C.t !== 'rank') want = 'rank';
+          else { if (PNm && (min < 15 || min >= 75 || n < 2 || Math.random() < 0.6)) { try { nk = PNm.board(d, 'any'); } catch (e) { nk = null; } }
+            if (!nk) { if (min < 15 && idx('stake') >= 0 && C.t !== 'stake') want = 'stake'; else { var pool = C.pages.filter(function (x) { return x.t !== C.t && x.t !== 'note'; }); if (pool.length) want = pool[Math.floor(Math.random() * pool.length)].t; } } } }
+        if (nk) { C.note = nk; C.pages = C.pages.filter(function (x) { return x.t !== 'note'; }).concat([{ t: 'note', nk: nk, cls: ' even', l1: nk.l1, l2: nk.l2 }]); n = C.pages.length; want = 'note'; }
+        if (!n) { C.i = 0; return; }
         C.t = want || next(); C.pSc = sc; C.pXg = xs; C.pAt = now; }
+      else if (!n) { C.i = 0; return; }
       else if (now - (C.pAt || 0) >= GSL_LONG) { C.t = next(); C.pAt = now; }
       var k0 = idx(C.t); if (k0 < 0) { C.t = next(); k0 = idx(C.t); } C.i = k0 < 0 ? 0 : k0; };
     if (C.key === key) { turn(); return { kind: 'live', pages: C.pages, i: C.i, tm: C.tm }; }
@@ -17816,8 +17827,9 @@
     try { var h45 = null; C.hist.forEach(function (h) { if (h.min <= 45) h45 = h; });
       if (h45 && h45.min >= 40 && min >= 55 && su != null && st != null && h45.su != null && h45.st != null) { var a2 = Math.max(0, su - h45.su), b2 = Math.max(0, st - h45.st), x2 = Math.max(0, xu - h45.xu) - Math.max(0, xt - h45.xt) + (a2 - b2) * 0.08, w2 = x2 > 0.15 ? '우리가 앞서요' : x2 < -0.15 ? '상대가 앞서요' : '팽팽해요';
         if (a2 + b2 > 0) P.push({ t: 'half', bar: { k: '후반만 보면 · <b>' + w2 + '</b>', a: '<small>슈팅</small> ' + a2, b: '<small>슈팅</small> ' + b2, seg: [a2 + Math.max(0, xu - h45.xu) * 2, 0, b2 + Math.max(0, xt - h45.xt) * 2], mid: '' }, cls: x2 > 0.15 ? '' : x2 < -0.15 ? ' bad' : ' even', l1: '후반만 보면 <b>' + w2 + '</b>', l2: '' }); } } catch (e) { }
+    if (C.note) P.push({ t: 'note', nk: C.note, cls: ' even', l1: C.note.l1, l2: C.note.l2 });
     if (one && ovCfg().strip) P = P.filter(function (x) { return x.t !== 'stat'; });   /* one-nodup-v2 (PC 12-08 R2): never the same numbers as the row right above, even when it is the only page */
-    C.pages = P; turn(); return { kind: 'live', pages: P, i: C.i, tm: C.tm };
+    C.pages = P; turn(); return { kind: 'live', pages: C.pages, i: C.i, tm: C.tm };
   }
   function gsLiveHtml(c) {
     var P = c.pages || []; if (!P.length) return ''; var i = c.i >= 0 && c.i < P.length ? c.i : 0, p = P[i], T = c.tm || {};
@@ -17833,6 +17845,7 @@
     var tmL = '<span class="gm-tm">' + cr(T.lu) + '<u>' + esc(nm(T.us)) + '</u></span>', tmR = '<span class="gm-tm r"><u>' + esc(nm(T.th)) + '</u>' + cr(T.lt) + '</span>', open = function (x) { return '<div class="gs gs-live gs-mid' + x + p.cls + (P.length > 1 ? ' has-nav' : '') + '"' + cvs + '><span class="side"' + col(T.cu) + '></span><span class="tx">'; }, nav = P.length > 1 ? '<i class="gn l" data-gnav="-1">‹</i><i class="gn r" data-gnav="1">›</i>' : '', close = '</span><span class="side sr"' + col(T.ct) + '></span>' + pg + nav + '</div>';   // fm-skin-v1 (jacob 12-08, FM's own pop-up: "UI나 그런 것도 학습해 봐"): ‹ › like FM's pager
     var gb = function (seg, mid, thin) { var t = (+seg[0] || 0) + (+seg[1] || 0) + (+seg[2] || 0), w = t > 0 ? seg.map(function (v) { return Math.max(0, +v || 0) / t * 100; }) : [50, 0, 50], pc = function (v) { return v.toFixed(1) + '%'; }; return '<span class="gb' + (thin ? ' thin' : '') + '">' + (w[0] > 0 ? '<i class="a" style="width:' + pc(w[0]) + '"></i>' : '') + (w[1] > 0 ? '<i class="d" style="width:' + pc(w[1]) + '">' + (!thin && w[1] >= 17 ? mid || '' : '') + '</i>' : '') + (w[2] > 0 ? '<i class="b" style="width:' + pc(w[2]) + '"></i>' : '') + '</span>'; };
     var spark = function (a) { if (!a || a.length < 3) return ''; var n = a.length, lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), sp = Math.max(0.15, hi - lo), mdl = (lo + hi) / 2, pts = a.map(function (v, k) { return (k / (n - 1) * 44).toFixed(1) + ',' + (7 - ((+v || 0) - mdl) / sp * 12).toFixed(1); }).join(' '); return '<svg width="44" height="14" viewBox="0 0 44 14" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>'; };
+    if (p.nk) { var N = p.nk, nlen = String(N.l1 || '').replace(/<[^>]+>/g, '').length; return open(' gs-note') + '<span class="gm-top">' + tmL + '<span class="gm-k">' + N.tag + (N.t ? ' · <b>' + N.t + '</b>' : '') + '</span><span class="gm-tm r"></span></span><span class="gm-note' + (nlen > 17 ? ' lg' : '') + '"><b>' + N.l1 + '</b>' + (N.l2 && nlen <= 17 ? '<i>' + N.l2 + '</i>' : '') + '</span>' + close; }   /* note-board-v1 */
     if (p.bar) { var B = p.bar; return open(' gs-bar') + '<span class="gm-top">' + tmL + '<span class="gm-k">' + B.k + spark(B.sp) + '</span>' + tmR + '</span><span class="gm-bar"><b>' + B.a + '</b>' + gb(B.seg, B.mid) + '<b>' + B.b + '</b></span>' + close; }
     if (p.chips) { return open(' gs-chips') + '<span class="gm-top">' + tmL + '<span class="gm-k">' + (p.ck || '경기 뒤 순위') + '</span><span class="gm-tm r"></span></span><span class="gm-chips">' + p.chips.map(function (x) { return '<span class="gm-chip' + (x.on ? ' on' : '') + '"><em>' + x.k + '</em><b>' + x.v + '</b></span>'; }).join('') + '</span>' + close; }
     if (p.mid) { var M = p.mid, xb = (+M.a || 0) + (+M.b || 0) > 0 ? gb([M.a, 0, M.b], '', 1) : ''; return open('') + '<span class="gm-top">' + tmL + duo(M, 1) + tmR + '</span>' + xb + (M.cells.length ? '<span class="gm-cells' + (xb ? ' nb' : '') + '">' + M.cells.map(function (x) { return duo(x, 0); }).join('') + '</span>' : '') + close; }
@@ -17891,7 +17904,7 @@
   function pnTick(d) {   // pnote-v1
     try { if (gsWinTick(d)) return; } catch (e) { modDiag('gstrip', e); }   // gstrip-v1: the goal strip owns the window while it shows
     if (!labOn('pnote')) return;
-    var Y = window.YG; if (!Y.pnoteH) Y.pnoteH = { loadJson: loadJson, saveJson: saveJson, esc: esc, cleanName: cleanName, perfAll: perfAll, posName: posName, faceHtml: faceHtml, jos: jos, labOn: labOn, mineHome: mnMineHome, mcId: mcId, mcMinute: mcMinute, spoilSc: spoilSc, host: hostMessage, moving: function () { return !!state.ovMove; }, mvBtns: ovMvBtns, fg: function () { return ovCfg().top === 'any' ? 'any' : 'game'; } };
+    var Y = window.YG; pnH();
     loadMod('pnote', function () { try { Y.mods.pnote.tick(state.data || d); } catch (e) { modDiag('pnote', e); } });
   }
   function gwTick(d) {
