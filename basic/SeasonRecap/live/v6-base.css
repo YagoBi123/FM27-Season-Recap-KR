@@ -282,3 +282,5 @@ body.v6 .tl-hint, body.v6 .trl-path, body.v6 .trn-intro, body.v6 .trl-guide ul {
 body.v6 .xf-main { align-items: start; }
 /* tidy-1208 이적시장: scouting / market / 이적 help lines capped at a readable width (were 1220–1700px wide at 1920) */
 body.v6 .sc-guide, body.v6 .sc-cmpl, body.v6 .yk-ok, body.v6 .xf-note { max-width: 72em; }
+/* tidy-1208 매치센터·기록실: 지난 경기 기록 and CSV help lines capped at a readable width (were ~1670px wide at 1920) */
+body.v6 .tz-note, body.v6 .yk-sub { max-width: 72em; }
