@@ -582,6 +582,7 @@
     if (st) { DK.st = st; DK.fin = !!final; }
     st = DK.st && (S.run || DK.fin) ? DK.st : null; final = !!st && DK.fin && !S.run;
     var cur = (st && st.date) || (function () { var g = d.gameDate; try { var Ys = Y.state; if (Ys && Ys.fmDate && Date.now() - (Ys.fmDateAt || 0) < 120000 && Ys.fmDate > String(g || '').slice(0, 10)) g = Ys.fmDate; } catch (e) { } return String(g || '').slice(0, 10); })();
+    try { var gNow = String((Y.topDate ? Y.topDate(d) : d.gameDate) || '').slice(0, 10); if (gNow && (!cur || gNow > cur)) cur = gNow; } catch (e) { }   // yc-day-v1 (PC 12-09 볼턴전 날 '다음 D-1'): a finished run's date is never older than FM's own date
     var nx = next(d, cur), dd = nx ? days(cur, nx.date) : null;
     var curItems = st ? annot(st.items) : [], view = A.prev.concat(curItems);
     if (final && st) { feedAdd(view); }

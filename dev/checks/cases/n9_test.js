@@ -62,6 +62,12 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   const pn = fs.readFileSync(path.join(LIVE, 'mod-pnote.js'), 'utf8'), hx = fs.readFileSync(path.join(LIVE, 'mod-hubx.js'), 'utf8'), ap = fs.readFileSync(path.join(LIVE, 'app.js'), 'utf8');
   ok('round', /Math\.round\(\+S0\.change/.test(pn), "영입 가성비 % rounded");
   ok('onecount', !/'신문 D-'/.test(ap) && !/'다음 경기까지 ' \+ gap/.test(hx), 'no second/third day count (신문 D-N, 다음 경기까지 N일 = gap after it)');
+  // intret-v1: FM's packed GameDate in training.players[].intReturn ("GameDate { Data1 = N … }") is read as a date
+  const r4 = await pg.evaluate(() => new Promise(res => YG.loadMod('sched', () => { try {
+    const d = JSON.parse(JSON.stringify(YG.state.data)); d.gameDate = '2027-10-23'; d.next = [{ date: '2027-10-23', opp: '볼턴', comp: 'EFL 챔피언십', home: false, league: true }];
+    d.training = { players: [{ name: 'Back Man', intReturn: 'GameDate { Data1 = 265752832, Type = FmdateSiDate }' }, { name: 'Away Man', intReturn: 'GameDate { Data1 = 265760512, Type = FmdateSiDate }' }] };
+    res(YG.sched.intlOf(d)); } catch (e) { res({ err: String(e) }); } })));
+  ok('intret', !Object.keys(r4).some(k => /back/i.test(k)) && Object.keys(r4).some(k => /away/i.test(k) && r4[k] === '2027-10-30'), 'packed return date 9/30 = back, 10/30 = still away: ' + JSON.stringify(r4));
   const src = fs.readFileSync(path.join(LIVE, 'mod-fanchat.js'), 'utf8');
   ok('nostale', !/f: d\.formation/.test(src) && !/s\.f \|\| '4-2-3-1'/.test(src), "fan chat no longer falls back to d.formation / '4-2-3-1'");
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
