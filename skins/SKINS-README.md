@@ -116,7 +116,9 @@ YG_INIT="localStorage.setItem('yagobi.uiskin','gpt-stadium');" V6=1 python3 dev/
 - 야고비 6 화면은 `body.v6` 아래에 있어요. 자주 쓰는 큰 틀: `aside.side`(왼쪽 메뉴) · `#v6rooms`(방 버튼) · `header.top`(위 줄) · `#v6bar`(방 안 탭 줄) · `.card` · `.card h3` · `.kpi` · `.seg`(선택 버튼 묶음) · `table` · `.st-ov`(설정 창) · `.tw-ov`(팝업) · `#toasts`(알림) · `body.yl`(야고비 Lite 레이아웃) · `html[data-theme="light"]`(화이트 테마).
 - 색은 되도록 `var(--panel)` · `var(--ink)` · `var(--acc)` 같은 토큰으로 써요. 새 고정 색을 쓰면 테마마다 따로 맞춰야 해요.
 
-**금지 (검사기가 막아요)**: `@import` · `@font-face`(글꼴 내려받기) · 인터넷/파일 그림 `url()`(작은 `data:image/svg+xml` 무늬 2KB까지만 OK) · `display:none` · `visibility:hidden` · `opacity:0` · `position:fixed` · `zoom` · `content` 로 글자 넣기 · 12px 미만 글자 · 스크립트. `@keyframes` 이름은 `<id>-` 로 시작. 파일은 40KB 이하.
+**금지 (검사기가 막아요)**: `@import` · `@font-face`(글꼴 내려받기) · 인터넷/파일 그림 `url()`(작은 `data:image/svg+xml` 무늬 2KB, 그리고 아래 질감 그림만 OK) · `display:none` · `visibility:hidden` · `opacity:0` · `position:fixed` · `zoom` · `content` 로 글자 넣기 · 12px 미만 글자 · 스크립트. `@keyframes` 이름은 `<id>-` 로 시작. 파일은 40KB 이하.
+
+**질감 그림 (tex-*.webp, 12-09)**: 나뭇결 · 칠판 · 종이 · 색 번짐처럼 CSS 로 못 내는 바탕은 스킨 폴더에 `tex-이름.webp` 를 두고 `url("tex:tex-이름.webp")` 로 불러요. 빌드가 CSS 안에 한 번만 넣어(변수 `--uitex-이름`) 그 스킨을 고를 때만 같이 불러와요. 한 장 50KB · 스킨 하나 합계 120KB 까지, webp 만. 글자 뒤 바탕으로만 쓰고(겹치는 반투명 색으로 글자 대비 유지), 원본 큰 그림은 저장소 · 배포에 넣지 않아요 (라이선스: 바탕 같은 보조 요소로만). 지금 쓰는 것: 트로피룸 원목 · 금속, 유리 색 번짐, 작전판 칠판, 여백 신문지 (Magnific 스톡, 출처 목록은 프로젝트 파일 skins/textures/SOURCES.md).
 **스킨은 모양만 바꿔요. 기능 · 글자 · 숫자를 숨기거나 옮기거나 새로 만들지 않아요.**
 
 ---

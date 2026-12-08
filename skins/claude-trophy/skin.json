@@ -1,0 +1,59 @@
+{
+  "id": "claude-trophy",
+  "name": "트로피룸",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "나무 진열장 · 금빛 단추 · 트로피 방 같은 묵직한 화면",
+  "modes": {
+    "dark": {
+      "bg": "#24130b",
+      "bg2": "#2a160c",
+      "panel": "#3a1f10",
+      "soft": "#452614",
+      "line": "#6e3f20",
+      "faint": "#b49a7c",
+      "muted": "#dcc6a6",
+      "ink": "#fff4e2",
+      "accent": "#f2b33d"
+    },
+    "black": {
+      "bg": "#120905",
+      "bg2": "#170b06",
+      "panel": "#24130a",
+      "soft": "#2e180c",
+      "line": "#55301a",
+      "faint": "#ad9375",
+      "muted": "#d8c2a2",
+      "ink": "#fff4e2",
+      "accent": "#f2b33d"
+    },
+    "light": {
+      "bg": "#efe3c8",
+      "bg2": "#e8d9b8",
+      "panel": "#fbf4e2",
+      "soft": "#f4e9cf",
+      "line": "#c9ad7c",
+      "faint": "#7a5f3c",
+      "muted": "#5a4226",
+      "ink": "#2a1a0b",
+      "accent": "#9a5d0c"
+    }
+  },
+  "accent": "#f2b33d",
+  "hues": {
+    "blue": "#6fa3d8",
+    "green": "#7fbf5a",
+    "red": "#e0623e",
+    "purple": "#b07ad6",
+    "teal": "#4fb7a2"
+  },
+  "saturation": 1.0,
+  "status": {},
+  "layout": {
+    "radius": 1.1,
+    "density": 1.02,
+    "font": "",
+    "fontHead": "Batang",
+    "fontNum": "Georgia"
+  }
+}

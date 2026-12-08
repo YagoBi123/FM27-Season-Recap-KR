@@ -2,8 +2,8 @@
   "id": "gpt-paper",
   "name": "여백",
   "author": "GPT",
-  "version": "1.0.1",
-  "description": "종이와 먹빛, 각진 표로 기록을 훑어보는 스킨",
+  "version": "1.2.0",
+  "description": "목차형 메뉴와 세로 지면, 모눈 전술 도면",
   "modes": {
     "dark": {
       "bg": "#1b1c1a",
@@ -50,8 +50,9 @@
   "saturation": 0.76,
   "status": {},
   "layout": {
-    "radius": 0.42,
-    "density": 1.05,
-    "fontHead": "Malgun Gothic"
+    "radius": 0.15,
+    "density": 1.1,
+    "fontHead": "Batang",
+    "fontNum": "Georgia"
   }
 }

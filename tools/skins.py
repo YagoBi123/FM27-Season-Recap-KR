@@ -16,8 +16,10 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 6            # jacob 12-08 22:38: 기본 + 6개 (Claude 2 · GPT 4)
+MAX_SKINS = 8            # jacob 12-09: 기본 + 8개 (Claude 4 · GPT 4), 컨셉부터 다른 스킨
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
+MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
+MAX_TEX_ALL = 120 * 1024 # 한 스킨의 질감 그림 합계 한도
 TOKENS = ['bg', 'bg2', 'panel', 'soft', 'line', 'faint', 'muted', 'ink']
 STATUS = ['win', 'draw', 'loss', 'ok', 'warn', 'bad']
 HUES = collections.OrderedDict([('red', '#ef4444'), ('orange', '#f97316'), ('amber', '#f59e0b'), ('yellow', '#eab308'), ('lime', '#84cc16'), ('green', '#22c55e'),
@@ -178,8 +180,17 @@ def load(d):
     if os.path.exists(cssp):
         css = open(cssp, encoding='utf-8').read()
         E += css_rules(css, s.get('id', sid))
+    used = set(re.findall(r'tex:(tex-[\w-]+\.webp)', css)); tot = 0
     for f in os.listdir(d):
-        if f not in ('skin.json', 'skin.css', 'README.md', 'preview.png'): W.append('%s 는 쓰지 않는 파일이에요 (빌드에 안 들어가요)' % f)
+        if re.fullmatch(r'tex-[\w-]+\.webp', f):
+            n = os.path.getsize(os.path.join(d, f)); tot += n
+            if n > MAX_TEX: E.append('%s 가 %d KB 보다 커요 (질감은 작게 줄여서)' % (f, MAX_TEX // 1024))
+            if open(os.path.join(d, f), 'rb').read(12)[8:12] != b'WEBP': E.append('%s 는 webp 그림이 아니에요' % f)
+            if f not in used: W.append('%s 는 skin.css 에서 안 써요' % f)
+        elif f not in ('skin.json', 'skin.css', 'README.md', 'preview.png'): W.append('%s 는 쓰지 않는 파일이에요 (빌드에 안 들어가요)' % f)
+    for f in used:
+        if not os.path.exists(os.path.join(d, f)): E.append('skin.css 가 부르는 %s 가 폴더에 없어요' % f)
+    if tot > MAX_TEX_ALL: E.append('질감 그림 합계가 %d KB 보다 커요' % (MAX_TEX_ALL // 1024))
     s['_css'] = css; s['_dir'] = d
     return (None if E else s), E, W
 
@@ -189,7 +200,7 @@ def css_rules(css, sid):
     body = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     if body.count('{') != body.count('}'): E.append('skin.css 의 { } 짝이 안 맞아요')
     for pat, why in ((r'@import', '@import 금지 (다른 파일을 부르지 않아요)'), (r'@font-face', '@font-face 금지 (글꼴은 내려받지 않아요 · layout.font 로 PC 글꼴만)'),
-                     (r'url\(\s*["\']?(?!data:image/svg\+xml)', 'url() 은 작은 data:image/svg+xml 무늬만 (인터넷 · 파일 그림 X)'),
+                     (r'url\(\s*(?!["\']?(?:data:image/svg\+xml|tex:tex-[\w-]+\.webp))', 'url() 은 작은 data:image/svg+xml 무늬나 이 폴더의 질감 url("tex:tex-이름.webp") 만 (인터넷 · 다른 파일 X)'),
                      (r'display\s*:\s*none', 'display:none 금지 (스킨은 모양만 · 기능을 숨기면 안 돼요)'), (r'visibility\s*:\s*hidden', 'visibility:hidden 금지'),
                      (r'(?<![\w-])opacity\s*:\s*0?\.?0*\s*[;}!]', 'opacity:0 금지'), (r'position\s*:\s*fixed', 'position:fixed 금지 (화면 위에 새 층을 만들지 않아요)'),
                      (r'(?<![\w-])content\s*:\s*["\'][^"\']{2,}', 'content 로 글자를 넣지 않아요 (::before/after 꾸밈은 빈 "" 만)'), (r'expression\(|javascript:|behavior\s*:', '스크립트 금지'),
@@ -356,6 +367,12 @@ def build_css(skin, live):
     if dv: H.append('/* 모서리 · 간격 (layout.radius %g · density %g) */\n' % (rad, den) + dv)
     if skin.get('_css', '').strip():
         css = skin['_css']; rules = []
+        # 질감 그림 (tex-*.webp) 은 CSS 안에 넣어요: 이 스킨을 고를 때만 같이 불러와요 (따로 파일 길 X)
+        # 그림 하나는 한 번만 넣고 (변수 --uitex-이름) 쓰는 곳은 var() 로 불러요
+        import base64
+        texs = sorted(set(re.findall(r'tex:(tex-[\w-]+)\.webp', css)))
+        css = re.sub(r'url\(\s*["\']?tex:(tex-[\w-]+)\.webp["\']?\s*\)', lambda m: 'var(--ui%s)' % m.group(1), css)
+        if texs: css = ':root {\n' + ''.join('  --ui%s: url("data:image/webp;base64,%s");\n' % (t, base64.b64encode(open(os.path.join(skin['_dir'], t + '.webp'), 'rb').read()).decode()) for t in texs) + '}\n' + css
         # 스킨이 쓴 규칙도 이 스킨이 켜져 있을 때만 (선택자 앞에 html[data-uiskin] 을 붙임)
         def wrap(t):
             o, i, n = [], 0, len(t)

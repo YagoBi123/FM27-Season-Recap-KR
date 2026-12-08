@@ -19566,6 +19566,7 @@
   function gameAutoTick(prev, d) {
     var was = gameLive(prev), now = gameLive(d);
     try { var b = document.querySelector('#subs .sub-game'); if (b) b.classList.toggle('live', now); } catch (e) { }
+    try { document.documentElement.classList.toggle('yg-live', !!now); } catch (e) { }   // skin-shape-v1: skins switch off hover motion while a match is live
     if (!gameAutoOn()) return;
     // ga-any-v1 (PC 12-07 stage 8: 야고비 stayed on 결산 the whole match, so the goal lines never showed): kick-off — or the first read
     // of a match already running (start / F5) — opens 매치센터 from ANY mode or room. Not again in a match the user left on purpose.
