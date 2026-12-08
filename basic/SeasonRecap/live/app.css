@@ -11046,3 +11046,10 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 /* race-wdl-v1 (jacob 12-08 '실시간 순위 승무패도'): 승·무·패 column, live; same card width (team name gives way) */
 .gm-race .gm-rr { grid-template-columns: 20px 22px 18px minmax(0, 1fr) 32px 24px 44px 28px 26px; gap: 5px; }
 .gm-race .gm-rr .gr-wdl { color: var(--muted); font-weight: 600; font-size: 11.5px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+/* pk-rar-v1: 희귀도 strip in the card-pack popup (small; the cards stay the focus) */
+.pk-rar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: -4px auto 12px; font-size: 13px; color: var(--muted); }
+.pk-rar > b { font-weight: 700; margin-right: 4px; color: var(--muted); }
+.pk-rar span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid transparent; opacity: .55; cursor: help; }
+.pk-rar span.on { opacity: 1; color: var(--ink); font-weight: 700; border-color: var(--line); background: rgba(255,255,255,.06); }
+.pk-rar span .rg { font-style: normal; } .pk-rar span em { font-style: normal; font-weight: 800; }
+.pk-rar u { text-decoration: none; opacity: .4; }

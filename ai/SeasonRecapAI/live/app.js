@@ -9817,6 +9817,17 @@
   // ── Cards: collected like stickers and trading cards, earned by playing ──
   // Rarity like a trading-card set; types like the special items of football card games.
   var RAR = [null, ['일반', '◆'], ['고급', '◆'], ['희귀', '◆'], ['영웅', '◆'], ['전설', '◆'], ['신화', '💎']];   // rar-name-v1 (jacob 12-08 15:28 KST card A): 6 grades like the fan-chat tiers; saved cards keep their number, only the word changes   // v5.21: rarity is a word (and a share) now; stars are the card's level
+  // pk-rar-v1 (jacob 12-08 '여기도 희귀도 테이블 있으면 좋을듯'): one small strip under the pack title, the 6 grades in order with how many of
+  // this pack's cards are in each; hover = what the grade means and how many card kinds have it (kinds, not a drop rate: cards come from match events)
+  function packRarHtml(cards) {
+    var n = [0, 0, 0, 0, 0, 0, 0], kinds = [0, 0, 0, 0, 0, 0, 0], all = 0;
+    (cards || []).forEach(function (c) { var t = CARD_T[c.t]; if (t) n[Math.min(6, t.rar + (c.shiny ? 1 : 0))]++; });
+    Object.keys(CARD_T).forEach(function (k) { var r = CARD_T[k].rar; if (r >= 1 && r <= 6) { kinds[r]++; all++; } });
+    var say = ['', '자주 나와요', '조금 드물어요', '드물어요', '아주 드물어요', '시즌에 몇 번', '거의 안 나와요'];
+    return '<div class="pk-rar"><b>희귀도</b>' + [1, 2, 3, 4, 5, 6].map(function (r) {
+      return '<span class="' + (n[r] ? 'on' : '') + '" data-mctip="' + esc('<b><i class="rg g' + r + '">◆</i> ' + RAR[r][0] + '</b><br>' + say[r] + ' · 카드 종류 ' + kinds[r] + '개' + (all ? ' (전체 ' + Math.round(kinds[r] / all * 100) + '%)' : '') + (n[r] ? '<br>이번 팩 ' + n[r] + '장' : '')) + '"><i class="rg g' + r + '">◆</i>' + RAR[r][0] + (n[r] ? '<em>×' + n[r] + '</em>' : '') + '</span>';
+    }).join('<u>›</u>') + '</div>';
+  }
   var CARD_T = {
     midweek: { ko: '미드위크 히어로', g: '경기', rar: 2, icon: '🌙', boost: 1, how: '화·수·목요일 경기에서 골' },
     firstwin: { ko: '첫 승의 주역', g: '경기', rar: 3, icon: '🥇', boost: 2, how: '그 시즌 팀 첫 승리 경기의 팀 최고 평점' },
@@ -11068,7 +11079,7 @@
     if (popOn('walk')) { var best0 = cards.slice().sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar; })[0]; shown = [best0].concat(shown.filter(function (c) { return c !== best0; })); }
     var box = document.createElement('div'); box.className = 'celebrate packpop';
     box.innerHTML = '<div class="pack-box r' + Math.min(6, top) + (pk ? ' pk-' + pk : '') + '"><button type="button" class="cb-x" aria-label="닫기">✕</button><span class="cb-kicker">' + (pk ? MR_PACK[pk][0] + ' ' + MR_PACK[pk][1] + (rwL.mvs ? ' · ' + esc(rwL.mvs) : '') : '🎴 새 카드 팩') + '</span><h2>' + cards.length + '장의 카드가 나왔어요</h2><p class="pack-tip">카드를 눌러 한 장씩 뒤집어 보세요' + (top >= 4 ? ' · ✨ 빛나는 카드가 있어요!' : '') + '</p>'
-      + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + (CARD_WEEKLY[c.t] ? ' wk' : '') + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
+      + packRarHtml(cards) + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + (CARD_WEEKLY[c.t] ? ' wk' : '') + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
       + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '') + absHtml
       + '<div class="sum-acts"><button type="button" class="ghost pack-later">나중에 열기</button><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
     var close = function () { box._gone = true; packShutAdd(pkSig); if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
