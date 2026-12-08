@@ -419,7 +419,8 @@
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
       try { careerAlias(d); } catch (e) { diagNote('cid ' + e); }   // cons-cid-v1: after careerSplit (cid-club-v1), before anything builds a key from d.career; pkGate below asks with the final id
-      try { careerRestart(d); } catch (e) { diagNote('crs ' + e); }   // cid-restart-v1: the same club started over under the same name
+      try { careerRestart(d); } catch (e) { diagNote('crs ' + e); }
+      try { if (!state.genFixed) { state.genFixed = 1; setTimeout(function () { try { if (state.data) genFix(state.data); } catch (e) { } }, 4000); } } catch (e) { }   // gen-fix-v1: once per page, after the album and stores are up   // cid-restart-v1: the same club started over under the same name
       if (state.noClub && d && d.next && d.next.length) d.next = [];   // no-club-v2: no club = no next match (its card, D-day and the prediction ask go)
       try { clubJoin(d); } catch (e) { diagNote('cjoin ' + e); }   // club-join-v1
       // pk-id-v1 (v6 이사 시험 12-05): the 세이브 창고 keeps a save under the id its records use ('<career>#<club>' for a new career of
@@ -9284,6 +9285,40 @@
     try { if (!d || !d.career || !id) return false; var raw = String(d.career), base = raw.replace(/#[ro]\d{4}-\d{2}-\d{2}$/, ''), R = (loadJson('yagobi.crestart', {}) || {})[base]; if (!R || !R.gens || R.gens.length < 2) return false;
       var has = function (g) { return crMatches(g).some(function (r) { return r && r.id === id; }); }; if (has(raw)) return false;
       return R.gens.some(function (g) { return g !== raw && has(g); }); } catch (e) { return false; }
+  }
+  // gen-fix-v1 (jacob 12-08, read-only PC check 15:36: the new 브래드퍼드 career's 8/29 · 9/01 had no 정산 (the old career's fan club 'paid'
+  //   marks of the same ids), the album's pack mark was the old one, 8/29 sat twice in the per-match ratings, the fan vote and the shown
+  //   marks named the old 3-1): once per career that has an '#o' generation, every fixture both careers played is cleaned up on the side
+  //   of the generation in use. The new career's start is the first fan-club 'paid' time of a match only it played; marks older than that
+  //   are the old career's. Nothing of the new career is removed; the missing 정산 and pack are given once.
+  function genFix(d) {
+    try { if (!d || !d.career || !d.club) return; var raw = String(d.career), base = raw.replace(/#[ro]\d{4}-\d{2}-\d{2}$/, ''), REG = loadJson('yagobi.crestart', {}) || {}, R = REG[base];
+      if (!R || !R.gens || R.gen1 || !R.gens.some(function (g) { return /#o\d{4}-/.test(g); })) return;
+      var cur = crMatches(raw), old = []; R.gens.forEach(function (g) { if (g !== raw && /#o\d{4}-/.test(g)) old = old.concat(crMatches(g)); }); if (!cur.length || !old.length) return;
+      var oldId = {}; old.forEach(function (r) { if (r && r.id) oldId[r.id] = r; });
+      var both = cur.filter(function (r) { return r && r.id && oldId[r.id]; }), only = cur.filter(function (r) { return r && r.id && !oldId[r.id]; });
+      var FCk = (function (c) { var p = String(c).split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return 'yagobi.fanclub.' + p.join('|'); })(raw);   // = mod-fanchat fcKeyOf
+      var FC = FCk ? loadJson(FCk, null) : null, paid = (FC && FC.paid) || {}, t0 = 0;
+      only.forEach(function (r) { var t = +paid[r.id] || 0; if (t && (!t0 || t < t0)) t0 = t; }); if (t0) t0 -= 6 * 3600000;
+      var res = function (r) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']), th = +(mh ? r['as'] : r.hs); return { us: us, th: th, sc: us + '-' + th, opp: cleanName(mh ? r.away : r.home), day: String(r.date || '').slice(0, 10), r: us > th ? 'W' : us < th ? 'L' : 'D' }; };
+      var M = {}; both.forEach(function (r) { M[r.id] = res(r); }); var n = { perf: 0, vote: 0, shown: 0, co: 0, pack: 0, pay: 0 };
+      // per-match ratings: one block per fixture, the one with this career's result
+      try { var P = perfAll(d), seen = {}, G2 = (P.games || []).filter(function (g) { if (!g || !g.date) return true; var hit = null; Object.keys(M).forEach(function (id) { var q = M[id]; if (q.day === String(g.date).slice(0, 10) && cleanName(g.opp || '') === q.opp) hit = q; }); if (!hit) return true;
+          var k = hit.day + '|' + hit.opp, mine = g.res === hit.r && String(g.gf) === String(hit.us) && String(g.ga) === String(hit.th); if (!mine || seen[k]) { n.perf++; return false; } seen[k] = 1; return true; });
+        if (n.perf) { P.games = G2; saveJson(perfKey(d), P); } } catch (e) { }
+      // fan votes and the result card's 'shown' marks that name the other score
+      try { var V = votesAll(d), vc = false; ['mom', 'poll'].forEach(function (w) { Object.keys(V[w] || {}).forEach(function (k) { var e = V[w][k], q = String(k).split('|'); if (q[0] !== d.club) return; Object.keys(M).forEach(function (id) { var h = M[id]; if (q[1] === h.day && cleanName(q.slice(2).join('|')) === h.opp && e && e.title && String(e.title).slice(-h.sc.length - 1) !== ' ' + h.sc) { delete V[w][k]; vc = true; n.vote++; } }); }); }); if (vc) saveJson(votesKey(d), V); } catch (e) { }
+      try { var shK = saveKey(d, 'mshown'), shL = loadJson(shK, []) || [], sh2 = shL.filter(function (x) { var q = String(x).split('|'), keep = true; Object.keys(M).forEach(function (id) { var h = M[id]; if (q[0] === h.day && cleanName(q[1] || '') === h.opp && q.length > 2 && q[q.length - 1] !== h.us + '-' + h.th) keep = false; }); if (!keep) n.shown++; return keep; }); if (n.shown) saveJson(shK, sh2); } catch (e) { }
+      try { var A = coCards(d), A2 = A.filter(function (c) { var h = c && M[c.id]; if (h && (+c.us !== h.us || +c.ts !== h.th)) { n.co++; return false; } return true; }); if (n.co) saveJson(careerKey(d, 'cocards'), A2); } catch (e) { }
+      // fixtures the old career had settled before this one began: this career's 정산 (fan chat) and pack were skipped
+      var miss = t0 ? both.filter(function (r) { var t = +paid[r.id] || 0; return t && t < t0 && !isFriendlyComp(r.comp); }) : [];
+      if (miss.length) {
+        try { saveJson('yagobi.genfixpay', { fc: FCk, t0: t0, ids: miss.map(function (r) { var h = M[r.id]; return { id: r.id, day: h.day, opp: h.opp, sc: h.sc, w: h.r }; }) }); n.pay = miss.length; loadMod('fanchat', function () { try { if (window.YG.fcGenFixPay) window.YG.fcGenFixPay(state.data || d); } catch (e) { } }); } catch (e) { }
+        try { var S = cardsLoad(d, null); if (S && S.seen) { miss.forEach(function (r) { var k = 'mrw|' + d.club + '|' + r.id; if (S.seen[k]) { delete S.seen[k]; } }); saveJson(cardsKey(d), S); miss.forEach(function (r) { try { if (mrGive(d, r)) n.pack++; } catch (e) { } }); if (n.pack) try { packQueue(d); } catch (e) { } } } catch (e) { }
+      }
+      R.gen1 = Date.now(); REG[base] = R; saveJson('yagobi.crestart', REG);
+      diagNote('gen-fix: ' + both.length + ' shared fixtures · perf −' + n.perf + ' · votes −' + n.vote + ' · shown −' + n.shown + ' · cocards −' + n.co + ' · 정산 ' + n.pay + ' · packs ' + n.pack);
+    } catch (e) { diagNote('genfix ' + e); }
   }
   function careerRestart(d) {
     if (!d || !d.career || !d.club) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;

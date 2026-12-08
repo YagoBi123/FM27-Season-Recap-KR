@@ -510,9 +510,22 @@
       pl: (function () { var lo = rated.filter(function (p) { return !(+p.goals) && !(+p.assists) && p.rating < 6.8 && last(p.name) !== (lg && lg.who ? last(lg.who) : ''); }); return lo.length ? last(rnd(lo).name) : ''; })(), ph: best ? last(best.name) : '',   // qa522b-v1
       p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh, pso: psoOf(m, mh) || (function () { try { var q = Y.psoOf && Y.psoOf(null, m); return q && q.w ? (q.w === 'W' ? 1 : -1) : 0; } catch (e) { return 0; } })(), so: !!(function () { try { return Y.psoOf && Y.psoOf(null, m); } catch (e) { return null; } })() || (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }) || /pen|shoot|승부|penalt/i.test(String(m.period || '')), per: String(m.period || '') };
   }
+  // gen-fix-v1 (app.js genFix): fixtures the old same-name career had settled → this career's skipped 정산, paid once at the average of
+  //   the latest settled matches (the live chat that sets the real amount is gone), each with a '정산 보충' line in the shop log
+  function genFixPay(d) {
+    try { var J = Y.loadJson('yagobi.genfixpay', null); if (!J || !J.ids || !J.fc) return; if (fcKeyOf(d) !== J.fc) return; if (!FC || FC_KEY !== J.fc) fcLoad(d); var sh = shop(); if (!FC || !sh) return;
+      var L = (sh.log || []).filter(function (x) { return x && !x.fix && x.total > 0 && !/친선/.test(String(x.comp || '')); }).slice(0, 8), avg = L.length ? Math.round(L.reduce(function (t, x) { return t + x.total; }, 0) / L.length / 1000) * 1000 : 0, got = 0, nn = 0;
+      FC.paid = FC.paid || {}; FC.pres = FC.pres || {};
+      J.ids.forEach(function (x) { if (!x || !x.id || (FC.paid[x.id] && FC.paid[x.id] >= J.t0)) return; FC.paid[x.id] = Date.now(); FC.pres[x.id] = x.w === 'W' ? 'w' : x.w === 'L' ? 'l' : 'd'; nn++;
+        if (avg > 0) { sh.earned += avg; got += avg; sh.log = sh.log || []; sh.log.unshift({ day: x.day, opp: x.opp, sc: x.sc, comp: '정산 보충', don: 0, settle: avg, total: avg, fix: 1 }); } });
+      if (sh.log && sh.log.length > 60) sh.log.length = 60; fcSave(true); try { localStorage.removeItem('yagobi.genfixpay'); } catch (e) { }
+      if (nn) try { if (Y.onNote) Y.onNote('🪙', '빠진 경기 정산을 채웠어요', nn + '경기 · +' + Math.round(got / CUR.per).toLocaleString('ko-KR') + ' ' + CUR.name + ' (예전 커리어 기록에 막혀 정산이 안 됐던 경기예요. 최근 경기 평균으로 넣었어요)', ''); } catch (e) { }
+    } catch (e) { }
+  }
+  Y.fcGenFixPay = genFixPay;
   function tick(d) {
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
-    if (!m || !m.live) { aiPre(d); if (C && !C.over && C.prev) finish(); if (C && C.qf) qfTry(d); return; }
+    if (!m || !m.live) { genFixPay(d); aiPre(d); if (C && !C.over && C.prev) finish(); if (C && C.qf) qfTry(d); return; }
     if (!c.on) return;
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
     // rep-ft-v1 (PC log 12-04 17:33-17:35, 카디프): after our settle FM keeps the match 'live' on its post-match screen (clock 90:00) for
