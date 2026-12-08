@@ -337,6 +337,7 @@
       if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
       state.fails = 0; state.lastOk = Date.now(); try { if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
+      try { if (isOverlay && !(v.version > 0)) ovGone(); } catch (e) { }   // ov-gone-v1: a freshly started FM with no save read yet
       if (v.html != null) state.htmlVersion = v.html;
       // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
@@ -351,6 +352,7 @@
       if (!state.data) overlayNoSave();
     }).catch(function () {
       state.fails++;
+      try { if (isOverlay && state.fails > 1) ovGone(); } catch (e) { }
       setLive(state.fails > 1 ? 'off' : 'wait');
       try { if (state.fails > 1 && !isOverlay && ovSent !== 'overlay:off' && window.chrome && window.chrome.webview) { ovSent = 'overlay:off'; hostMessage('overlay:off'); } } catch (e) { } // the game went away: no panel left behind
       if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)'); }
@@ -4290,7 +4292,7 @@
   function ovFitMsg(text) {
     var mm = /^ov:show:(\d+)x(\d+)$/.exec(String(text || '')); if (!mm || !/[?&]overlay=1/.test(location.search)) return text;
     if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
-    OVW = { w: +mm[1], h: +mm[2], at: Date.now() };
+    OVW = { w: +mm[1], h: +mm[2], at: Date.now(), iw: window.innerWidth, ih: window.innerHeight, pw: OVW ? OVW.w : 0, ph: OVW ? OVW.h : 0 };
     if (!ovFitMsg.t) ovFitMsg.t = setInterval(ovFitLearn, 700);
     return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
   }
@@ -4298,8 +4300,17 @@
     try {
       if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
       var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < 555 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
-      if (cx && Math.abs(1 - ex) > 0.03) { OVK.x = Math.max(0.5, Math.min(3, OVK.x * ex)); ch = true; }
-      if (cy && Math.abs(1 - ey) > 0.03) { OVK.y = Math.max(0.5, Math.min(3, OVK.y * ey)); ch = true; }
+      // ov-fit-v2 (jacob 12-08 17:16 KST "밑에 남는공간은 머지": the chat window stood about 65px taller than its content). Two holes: a factor
+      // learned too big was never unlearned once the asked size reached the host's cap, and while the host stood still for a few
+      // seconds the page compared its new wish with the old window and learned a wrong factor. Now a window that is BIGGER than
+      // asked always corrects the factor down, and nothing is learned unless the window answered this message (its size moved) or
+      // the same size was asked twice in a row.
+      var rx = window.innerWidth !== OVW.iw || OVW.pw === OVW.w, ry = window.innerHeight !== OVW.ih || OVW.ph === OVW.h;
+      if (rx && ((cx && ex > 1.03) || (ex < 0.97 && OVW.w >= 200 && OVK.x > 0.76))) { OVK.x = Math.max(ex < 1 ? 0.75 : 0.5, Math.min(3, OVK.x * ex)); ch = true; }
+      if (ry && ((cy && ey > 1.03) || (ey < 0.97 && OVW.h >= 200 && OVK.y > 0.76))) { OVK.y = Math.max(ey < 1 ? 0.75 : 0.5, Math.min(3, OVK.y * ey)); ch = true; }
+      // band-fill-v1: if the window still stands taller than the chat after the factor is right (the host keeps its own size), the
+      // chat box grows into the spare room, so the space holds chat lines and never an empty band
+      try { var ff = document.getElementById('ovFan'), bx = ff && ff.firstElementChild; if (!ch && ry && bx && bx.classList.contains('ov-fan') && !bx.classList.contains('ovf-chip') && OVW.h >= 200 && window.innerHeight - OVW.h > 8) { ovFitMsg.tall = (ovFitMsg.tall || 0) + 1; if (ovFitMsg.tall >= 5) { ovFitMsg.tall = 0; ff.style.setProperty('--ovfl', Math.round(bx.offsetHeight + window.innerHeight - OVW.h) + 'px'); } } else ovFitMsg.tall = 0; } catch (e) { }
       if (!ch) return;
       try { localStorage.setItem('yagobi.ovk', JSON.stringify(OVK)); } catch (e) { }
       var w0 = OVW.w, h0 = OVW.h; hostMessage('ov:show:' + w0 + 'x' + h0);
@@ -18303,6 +18314,11 @@
   // hide-fast-v1 (jacob 12-08, FM's tactics screen at 69': "가려지기는 하는데 너무 늦게 없어져"): the overlays waited for the big match
   // read (and 4-8 s of grace) before stepping aside. FM's own screen flags come with every version answer, so two reads in a row of
   // 'no 3D clip and the match stopped' hide them at once, and 'clip on' / 'playing' brings them back without waiting. No new timer or request.
+  // ov-gone-v1 (jacob 12-08 17:24 KST: FM closed in the middle of a match and started again; the top info board stayed over FM's
+  // fixtures screen until F5): a window over FM kept its last live match when the game stopped answering, and a restarted FM
+  // with no save read yet gave nothing new to replace it. When the game is gone (two failed asks) or answers with no data, the
+  // windows over FM drop the live match at once and read everything again when the game is back.
+  function ovGone() { var d = state.data; if (!d || !d.liveMatch) return; var c = {}, k; for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) c[k] = d[k]; c.liveMatch = null; state.data = c; state.seenVersion = 0; state.fmFl = null; state.fmAwN = 0; overlayTick(c); }
   function fmFlFresh(now) { var f = state.fmFl; return f && now - (state.fmFlAt || 0) < 2500 ? f : null; }
   function fmAway(now) { return !!(fmFlFresh(now) && (state.fmAwN || 0) >= 2); }
   function fmOn3d(now) { var f = fmFlFresh(now); return !!(f && f.h === 1 && f.o !== 1); }

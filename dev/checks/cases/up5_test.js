@@ -88,6 +88,9 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('T2', s1.box && s1.kept === s0.n && s1.n === 8 && s2.kept === s1.n && s3.kept >= s2.n - 1, '새 글이 오면 새 줄만 덧붙임 (있던 줄은 그대로 둠): ' + [s1.kept + '/' + s0.n, s2.kept + '/' + s1.n, s3.kept + '/' + s2.n].join(' · '));
   ok('T3', s3.pin && s3.avKept, '비서 말이 바뀌어도 사진은 다시 그리지 않음');
   ok('T4', [s0, s1, s2, s3].every(x => x.bottom >= 0 && x.bottom <= 20), '글은 늘 창 아래쪽에 붙어 있음 (아래 빈 공간 ' + [s0, s1, s2, s3].map(x => x.bottom).join(', ') + 'px)');
+  // al-slim-v1: 큰 후원(레전더리 등급)도 오버레이에서는 얇은 한 줄
+  const alH = await st.evaluate(() => { const a = document.querySelector('#ovFan .ovf-al'); if (!a) return [-1]; const out = []; ['yt5', 'yt4', 'yt3', 'ach ac3'].forEach(c => { a.innerHTML = '<div class="fc-al don ' + c + '"><u class="ysh"></u><u class="yrn"><i class="ycn"></i></u><i class="ycn ybig"></i><div><small>LEGENDARY</small><b>real퇴근하자마자달려옴ㅠ</b><em>421</em><span>가자</span></div></div>'; out.push(Math.round(a.getBoundingClientRect().height)); }); return out; });
+  ok('A5', alH.length === 4 && alH.every(h => h > 20 && h <= 34), '큰 후원 · 업적 알림도 채팅 위 얇은 한 줄 (' + alH.join(', ') + 'px)');
   // hide-fast-v1: FM이 경기 화면을 떠나면(장면 없음 + 멈춤) 바로 숨고, 돌아오면 바로 나옴
   const vis = () => ov.evaluate(() => !!document.querySelector('#ovFan .ov-fan .fc-m'));
   await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(); YG.ov3.gsLive(d, Date.now()); });   // a clip was on just now

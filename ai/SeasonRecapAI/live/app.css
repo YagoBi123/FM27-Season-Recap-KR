@@ -11058,3 +11058,17 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 .who-box .who-ft { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 .bf-k[data-bfwho], .bf-more[data-bfwho] { cursor: pointer; } .bf-k[data-bfwho]:hover, .bf-more[data-bfwho]:hover { text-decoration: underline; text-underline-offset: 3px; }
 .who-box .who-list .bf-inj .who-pos { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--hair); border-radius: 5px; padding: 0 5px; margin-left: 2px; }
+/* al-slim-v1 (jacob 12-08 17:16 KST "너무 가린다": a big donation card filled the overlay chat. The fan chat module gives the high donation
+   tiers a tall card (min-height 74–190px, column layout) and that min-height beat the bar's max-height): inside the overlay every alert
+   kind (any donation tier, subscription, achievement) is one slim line. */
+#ovFan .ov-fan .ovf-alrow > .ovf-al{position:static!important;width:auto!important;flex:none!important;display:block!important;height:auto!important;min-height:0!important;max-height:34px!important;overflow:hidden!important}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al{position:static!important;inset:auto!important;display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;text-align:left!important;gap:8px!important;height:32px!important;min-height:0!important;max-height:32px!important;padding:0 10px!important;margin:0!important;width:auto!important;box-sizing:border-box!important;overflow:hidden!important;border-width:1px!important;border-radius:8px!important;animation:none!important}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al::before,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al::after{display:none!important}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > i,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al .ybig{flex:none!important;width:18px!important;height:18px!important;margin:0!important;font-size:16px!important;line-height:18px!important;animation:none!important}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > i:not(.ycn){width:auto!important}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > div{display:flex!important;flex-direction:row!important;align-items:baseline!important;gap:7px!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al b,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al em{display:inline!important;font-size:14px!important;line-height:1.3!important;margin:0!important;text-shadow:none!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al em{flex:none}
+#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al span,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al small,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > u,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al u{display:none!important}
+/* band-fill-v1: the chat box grows into a window that the host keeps taller than asked (no empty band under the lines) */
+#ovFan > .ov-fan:not(.ovf-chip){height:max(var(--ovfl,0px),min(calc(var(--ovn,10) * 19px + 46px), var(--ovmx, 400px)))}
