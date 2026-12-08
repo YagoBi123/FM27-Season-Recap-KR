@@ -2771,6 +2771,7 @@
     var v = $('view-records'), r = d.records, html = '';
     function gameLine(g) { return g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b>' : '–'; }
     if (d.clubJoined && d.clubJoinSea) html += modPiece('tale', 'joinCmp', [d]);   // join-cmp-v1 (A1): the season he came in mid-way
+    if (v6On() && d.club) html += modPiece('sfa', 'style', [d]);   // sfa-v1: 🎨 우리 팀 색깔 (mod-sfa.js, lazy)
     if (r) {
       html += '<div class="kpis">' + kpi('최다 연승', (r.longestWin || 0) + '연승', '모든 대회') + kpi('최장 무패', (r.longestUnbeaten || 0) + '경기', '모든 대회')
         + kpi('무실점', r.cleanSheets + '경기', '무실점 경기') + kpi('무득점', r.failedToScore + '경기', '골을 못 넣은 경기')
@@ -2793,7 +2794,7 @@
         ['최다 득점', function (t) { return t.gf; }, false, '골'], ['최소 실점', function (t) { return t.ga; }, true, '실점'],
         ['최다 승리', function (t) { return t.won; }, false, '승'], ['최소 패배', function (t) { return t.lost; }, true, '패'],
         ['득실차', function (t) { return t.gd; }, false, ''], ['경기당 득점', function (t) { return t.played ? t.gf / t.played : 0; }, false, '']];
-      html += '<div class="card" style="margin-top:14px"><h3>리그 팀 기록<small>' + esc(d.division || '') + ' · 우리 팀 순위 표시</small></h3><div class="tboards">' + boards.map(function (b) {
+      var tbH = '<div class="card" style="margin-top:14px"><h3>리그 팀 기록<small>' + esc(d.division || '') + ' · 우리 팀 순위 표시</small></h3><div class="tboards">' + boards.map(function (b) {
         var sorted = table.slice().sort(function (x, y) { return b[2] ? b[1](x) - b[1](y) : b[1](y) - b[1](x); });
         var mine = 0; sorted.forEach(function (t, i) { if (t.mine) mine = i + 1; });
         var fmt = function (t) { var val = b[1](t); return (b[0] === '득실차' && val > 0 ? '+' : '') + (b[0] === '경기당 득점' ? num(val, 2) : val) + b[3]; };
@@ -2801,6 +2802,7 @@
           return '<div class="lrow' + (t.mine ? ' me' : '') + (i === 0 ? ' first' : '') + '"><span class="lr">' + (i + 1) + '</span><span class="team">' + (t.logo != null ? '<img src="' + logoSrc(t.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + esc(t.team) + '</span><b>' + fmt(t) + '</b></div>';
         }).join('') + '</div>';
       }).join('') + '</div></div>';
+      html += v6On() ? modPiece('sfa', 'league', [d, tbH]) : tbH;   // sfa-v1: 📊 리그 속 우리 팀 (점줄) · TOP 3 stays as its second view
     }
     if (v6On()) html += '<p class="note">부문별 TOP 3는 <b>선수단 → 스쿼드</b>, 리그 전체 순위는 <b>기록실 → 선수 기록</b>에 있어요.</p>';   // dup-v1 (K2): one place for our leaders
     else html += '<div class="sec-title">우리 팀 선수 기록<small>선수를 누르면 상세 정보</small></div>' + leadersHtml(d.squad || [])
@@ -2824,7 +2826,7 @@
 
   // ── Stats room (Opta-style): our players and the league's leaders ──
   var statCats = [
-    { k: 'att', t: '공격', lead: ['xg', 'shots', 'gmx'], cols: [
+    { k: 'att', t: '공격', lead: ['xg', 'shots', 'conv'], cols: [
       { k: 'mins', t: '출전', f: 'int', raw: 1 }, { k: 'goals', t: '골', sq: 1 }, { k: 'xg', t: 'xG', d: 2 }, { k: 'npxg', t: 'npxG', d: 2 },
       { k: 'gmx', t: '골-xG', d: 2, calc: function (p) { return p.s.xg != null ? p.goals - p.s.xg : null; }, sign: 1, noPer: 1 },
       { k: 'shots', t: '슈팅' }, { k: 'sot', t: '유효슈팅' },
@@ -2922,6 +2924,7 @@
       return '<tr class="click" data-pid="' + esc(r.name) + '"><td><span class="player">' + faceHtml(r.id, r.name) + '<span>' + esc(r.name) + '<em class="pmeta">' + esc(r.pos || '') + '</em></span></span></td>'
         + cat.cols.map(function (c) { var x = statValue(r, c, q.per90); return '<td class="r num' + (x != null && x >= best[c.k] && x > 0 ? ' topv' : '') + '">' + statText(x, c, q.per90) + '</td>'; }).join('') + '</tr>';
     }).join('');
+    if (v6On() && (cat.k === 'att' || cat.k === 'cre')) cards = modPiece('sfa', 'xpect', [d, cat.k]) + cards;   // sfa-v1: 🎯 기대 대비 결과 follows the 공격 / 패스·창의성 tab
     v.innerHTML = head + tools + cards + '<div class="squad-wrap"><table class="squad stats"><thead>' + thead + '</thead><tbody>' + (body || '<tr><td class="empty" colspan="12">이 분류에 해당하는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
       + '<p class="note">' + (q.per90 ? '90분당 기록은 270분 이상 뛴 선수만 리더 카드에 나와요. ' : '') + 'xG·xA는 게임이 계산한 xG·기대 도움이에요. 초록 글씨는 그 항목 팀 내 TOP 3.</p>';
     wireStats(v);
@@ -8428,7 +8431,7 @@
     var v6s = v6On();   // dup-v1 (N2): under 6 the paper room keeps paper · press · story cards; 라이벌 · 이정표 · MVP · 날씨 · 주가 · 트로피 each live in their own room
     var games = J(v6s ? [jinxCard(d)] : [rivalCard(d), jinxCard(d), milestonesCard(d)]);
     var season = J([sc(function () { return aiDocuCard(d); }), sc(function () { return seasonReviewCard(d); })].concat(v6s ? [] : [mvpCard(d), weatherCard(d), stocksCard(d)]));
-    var ident = J([personaCard('팀 컬러', d.extras && d.extras.style), personaCard('감독 유형', d.extras && d.extras.manager), v6s ? '' : trophyCard(d), sc(function () { return albumCard(d); })]);
+    var ident = J([personaCard('팀 성향', d.extras && d.extras.style), personaCard('감독 유형', d.extras && d.extras.manager), v6s ? '' : trophyCard(d), sc(function () { return albumCard(d); })]);
     var sec = function (t, body, cls) { return body ? '<div class="pg-sec"><h2 class="pg-sh">' + t + '</h2><div class="' + cls + '">' + body + '</div></div>' : ''; };
     var top = paper || press ? '<div class="cols st-top">' + (paper ? '<div class="stack">' + paper + '</div>' : '') + (press ? '<div class="stack">' + press + '</div>' : '') + '</div>' : '<div class="card"><p class="empty">시즌이 조금 진행되면 기사와 팬 반응이 나와요.</p></div>';
     v.innerHTML = '<div class="story-bar"><div><b>스토리</b><span>시즌 결산의 이야기들을 지금 시점으로 · 날짜가 바뀌면 갱신돼요</span></div><button type="button" class="ghost" id="rewindBtn">📸 시즌 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 시즌 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드 저장</button></div>'
@@ -11136,7 +11139,7 @@
   // The league table as it stood at the first read of each month, so "the table since then" can be worked out.
   // next major Data Lab: 6 cards from the goals and line-ups of the games Yagobi filed (지난 경기 기록).
   function labEvCards(d, add, logoOf) {
-    var M = mcStore(d).list.filter(function (r) { return r && r.hs != null && !isFriendlyComp(r.comp) && (!d.season || !r.date || true); }); if (M.length < 3) return;
+    var M = mcThisSeason(d).slice().reverse(); if (M.length < 3) return;   // sfa-v1: this club · this season only (was every season, '|| true')
     var sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = p; });
     var face = function (n) { var p = sq[cleanName(n)]; return p ? faceHtml(p.id, p.name, 'face xs', 'me') : ''; };
     var G = M.map(function (r) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club; return { r: r, mh: mh, us: +(mh ? r.hs : r['as']) || 0, th: +(mh ? r['as'] : r.hs) || 0, men: mcMarkCopy((mh ? r.hMen : r.aMen) || []), goals: (r.ev || []).filter(function (e) { return e && e.k === 'goal'; }).sort(function (a, b) { return (+a.t || 0) - (+b.t || 0); }) }; });
@@ -11316,8 +11319,7 @@
     if (ft.length) add({ id: 'form', kick: '최근 5경기만 보면', title: '요즘 순위표', sub: '최근 5경기 승점 순', rows: ft.slice(0, 10).concat(ft.filter(function (z, i) { return z.r.mine && i >= 10; })).map(function (z, i) { return { pic: z.r.logo != null ? clubLogo(z.r.logo) : '<i class="logo"></i>', name: z.r.team, small: z.w + '승 ' + z.d + '무 ' + z.l + '패 · 실제 ' + z.r.pos + '위', val: z.pts + '점', mine: z.r.mine }; }) });
     var L = labPlayers(d), squadTop = function (id, key, title, kick, unit, dec) { var l = L.filter(function (x) { return x.v[key] != null && x.v[key] > 0; }).sort(function (a, b) { return b.v[key] - a.v[key]; }).slice(0, 10); if (l.length >= 3) add({ id: id, kick: kick, title: title, sub: '90분당 · 180분 이상 뛴 선수', rows: l.map(function (x) { return { pic: faceHtml(x.p.id, x.p.name, 'face xs', 'me'), name: cleanName(x.p.name), small: posName(x.p.pos) || '', val: num(x.v[key], dec == null ? 2 : dec) + (unit || ''), pid: x.p.name, mine: false }; }) }); };
     squadTop('cc', 'cc', '기회를 만드는 선수', '우리 팀', '', 2); squadTop('xg', 'xg', '골 냄새를 맡는 선수', '우리 팀 · xG', '', 2); squadTop('drb', 'drb', '드리블 장인', '우리 팀', '', 2); squadTop('tkc', 'tkc', '태클 머신', '우리 팀', '', 2);
-    var fin = L.filter(function (x) { return x.v.xg != null && (x.p.goals || 0) >= 2; }).map(function (x) { var xgTot = x.v.xg * x.p.minutes / 90; return { x: x, d: (x.p.goals || 0) - xgTot, xg: xgTot }; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 10);
-    if (fin.length >= 3) add({ id: 'fin', kick: '우리 팀 · 골 − xG', title: '결정력 순위', sub: '기대보다 더 넣은 골', rows: fin.map(function (z) { return { pic: faceHtml(z.x.p.id, z.x.p.name, 'face xs', 'me'), name: cleanName(z.x.p.name), small: z.x.p.goals + '골 · 기대 ' + num(z.xg, 1), val: (z.d > 0 ? '+' : '') + num(z.d, 1), pid: z.x.p.name }; }) });
+    // sfa-v1: '결정력 순위' (골 − xG) moved into 기록실 › 선수 기록 › 🎯 기대 대비 결과 (mod-sfa.js), which also shows 0-goal players
     var sl = (d.seasonLines || []).filter(function (x) { return x && x.played > 0 && x.points != null; });
     if (sl.length >= 3) add({ id: 'seasons', kick: '이 세이브의 역대 시즌', title: '경기당 승점이 높았던 시즌', sub: '리그 기준', rows: sl.map(function (x) { return { x: x, v: x.points / x.played }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6).map(function (z) { return { pic: '<i class="lc-pos">' + (z.x.pos || '–') + '</i>', name: z.x.season + ' · ' + (z.x.club || ''), small: (z.x.division || '') + ' · ' + z.x.won + '승 ' + z.x.drawn + '무 ' + z.x.lost + '패', val: num(z.v, 2), mine: z.x.season === d.season }; }) });
     try { labMoreCards(d, add, logoOf); } catch (e) { }
@@ -12739,7 +12741,7 @@
      xG, xGA, shots, possession, each with ▲▼. From the match records already kept; with fewer than 4 + 3 matches nothing shows. */
   function formTrend(d) {
     if (held('form-trend')) return '';
-    var L = []; try { L = mcStore(d).list.filter(function (r) { return r && r.hStats && r.aStats && !isFriendlyComp(r.comp); }); } catch (e) { L = []; }
+    var L = []; try { L = mcThisSeason(d).filter(function (r) { return r.hStats && r.aStats; }).reverse(); } catch (e) { L = []; }   // sfa-v1: this club · this season, newest first
     var a = L.slice(0, 5), b = L.slice(5, 10); if (a.length < 4 || b.length < 3) return '';
     var avg = function (G, k, opp) { var n = 0, t = 0; G.forEach(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, v = mcSt(r, opp ? !mh : mh, k); if (v != null) { t += v; n++; } }); return n ? t / n : null; };
     var M = [['xG', 'ExpectedGoals', 0, 2, 1], ['xGA', 'ExpectedGoals', 1, 2, -1], ['슈팅', 'TotalShots', 0, 1, 1], ['점유 %', 'TotalPossession', 0, 0, 0]];
@@ -15544,6 +15546,19 @@
   function mcStoreFresh(d) { var k = careerKey(d, 'matches'), U = state.mcUnsaved; if (U && U.k === k && U.s) return U.s; var s = loadJson(k, {}) || {}; if (!Array.isArray(s.list)) s.list = []; return s; }
   // mc-cache-v1: one parse of the match archive per task (it was parsed up to 45 times per screen switch)
   var MCC = { k: null, s: null, t: 0 };
+  /* sfa-v1 (Fable 검수 2-1): one filter for "this club · this season · competitive" match records. mcStore is career-wide (70 cap, no
+     season/club field), so last season and a previous club mix in without it. Moved here from mod-deep seasonArchive (same rules). */
+  function mcThisSeason(d) {
+    var D10 = function (x) { return String(x || '').slice(0, 10); }, J = D10(d && d.clubJoined), log = [];
+    try { log = (recordMatches(d) || []).filter(function (m) { return m && m.date && (!m.club || m.club === d.club) && (!d.season || !m.season || m.season === d.season); }); } catch (e) { log = []; }
+    var first = log.length ? log.map(function (m) { return D10(m.date); }).sort()[0] : '', L = []; try { L = (mcStore(d).list || []).slice(); } catch (e) { L = []; }
+    return L.filter(function (r) {
+      if (!r || !r.date || r.hs == null || isFriendlyComp(r.comp)) return false;
+      var dt = D10(r.date); if (J && dt < J) return false; if (first && dt < first) return false;
+      if (r.season && d.season && r.season !== d.season) return false;
+      var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club; return (mh ? r.home : r.away) === d.club || !d.club;
+    }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  }
   function mcStore(d) { var k = careerKey(d, 'matches'); if (MCC.s && MCC.k === k) return MCC.s; var s = mcStoreFresh(d); MCC.k = k; MCC.s = s; if (!MCC.t) MCC.t = setTimeout(function () { MCC.t = 0; MCC.s = null; }, 0); return s; }
   function mcId(m) { return [m.date || '', m.home || '', m.away || ''].join('|'); }
   // A running clock ("12:21") is in its 13th minute, the way the game and broadcasts name it; "71'" is already a minute.
@@ -22243,7 +22258,7 @@
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, winRates: winRates, winAt: winAt, psoOf: psoOf, winOddsFor: flOddsFor, mcIncKind: mcIncKind, mcIncMin: mcIncMin, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
     cleanName: cleanName, resKo: resKo, mcOurSubs: mcOurSubs, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, htDraw: htDraw, htDeep: htDeep, lateGear: lateGear, lateTable: lateTable, htXgLead: htXgLead, tieOf: tieOf, fmPath: fmPath, recentTransfers: recentTransfers, transferNewsHtml: transferNewsHtml, pendOut: pendOut, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcMarkMt: mcMarkMt, mcMarkCopy: mcMarkCopy, mcOnAt: mcOnAt, formUse: formUse, compTier: compTier, rtClass: rtClass, popOn: popOn, popBusy: popBusy, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, rivalOf: rivalOf, recordMatches: recordMatches, teamLogo: teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); },
     ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, gwOn: function () { return gwOn(); }, gsOn: function () { return gsOn(); }, ovCfg: function () { return ovCfg(); },   // ov-map-v1
-    mcStore: mcStore, mcFlow: mcFlow, mcMinute: mcMinute, spoilSc: spoilSc, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, needLine: needLine, wrWindow: function (d) { return wrWindow(d); }, pendOutSet: pendOutSet, leaveSet: leaveSet, unregSet: unregSet, compSet: compSet, regInfo: regInfo, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, vizPlan: vizPlan, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
+    mcStore: mcStore, mcSeason: mcThisSeason, mcFlow: mcFlow, mcMinute: mcMinute, spoilSc: spoilSc, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, needLine: needLine, wrWindow: function (d) { return wrWindow(d); }, pendOutSet: pendOutSet, leaveSet: leaveSet, unregSet: unregSet, compSet: compSet, regInfo: regInfo, scFace: scFace, scVerdict: scVerdict, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, vizPlan: vizPlan, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   try { window.YG.ov3 = { gsLive: gsLive, gsLiveHtml: gsLiveHtml, gxTrack: gxTrack, gxHtml: gxHtml, gsBusy: gsBusy, shapeOf: oppShapeOf, shapeTip: oppShapeTip, cat: coCat, catOf: coCatOf, cfg: function () { return ovCfg(); }, zoom: gsZoom, rest: function () { return { rest: ovrRest(), vis: OVR.vis }; }, gsHtml: gsHtml, wrap: coachWrap, tips: coachTips, fanOv: fanOvHtml, mcId: mcId }; } catch (e) { }   // for dev/checks/cases/ov3_test.js
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu
   window.YG.logoSrc = logoSrc;   // crest-src-v1: big boards use the same crest source as the rest of the app (own club → /img/crest)

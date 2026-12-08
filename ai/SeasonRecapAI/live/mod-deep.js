@@ -25,6 +25,7 @@
 
   // ── this club, this season, competitive: the match archive (line-ups + goal minutes) ──
   function seasonArchive(d) {
+    if (Y.mcSeason) return Y.mcSeason(d);   // sfa-v1: the same filter now lives next to mcStore (app.js); this copy stays for an older app.js
     var J = joinDay(d), log = [];
     try { log = (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && (!m.club || m.club === d.club) && (!d.season || !m.season || m.season === d.season); }); } catch (e) { log = []; }
     var first = log.length ? log.map(function (m) { return D10(m.date); }).sort()[0] : '';
