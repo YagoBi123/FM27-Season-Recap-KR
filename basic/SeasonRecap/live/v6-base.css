@@ -272,3 +272,9 @@ body.v6 #view-training.view.on>:nth-child(-n+2),body.v6 #view-training.view.on>.
 body.v6 #view-training .trn-ks[hidden]{display:none!important}
 /* fan-sub-wrap-v1 (screens 1280@150%: fan-name-v1's longer subtitle was cut to 170/427 px): the 민심 card's subtitle wraps */
 body.v6 .fv-moodc h3 small{white-space:normal;overflow:visible;text-overflow:clip}
+/* tidy-1208 선수단 (daily structure pass): 시즌 베스트 11 pitch card no longer stretches to the long 라커룸 column (1223px of empty card at 1920) */
+body.v6 .pitch-cols { align-items: start; }
+/* tidy-1208 선수단 (only when the window is tall enough to show the whole pitch): 시즌 베스트 11 stays in view while the 라커룸 column scrolls past */
+@media (min-width: 1101px) and (min-height: 960px) { body.v6 .pitch-cols > .pitch-card { position: sticky; top: 82px; } }
+/* tidy-1208 선수단: 전술·훈련 help lines capped at a readable width (were ~1650px wide at 1920) */
+body.v6 .tl-hint, body.v6 .trl-path, body.v6 .trn-intro, body.v6 .trl-guide ul { max-width: 72em; }
