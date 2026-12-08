@@ -10667,6 +10667,8 @@
     saveJson(cardsKey(d), S);
     if (first && made.length && !isMini && !CARD_QUIET && !(document.body.classList.contains('v6') && (function () { var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return m && m.live && !m.done; })())) toast('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards');
     if (!first && !CARD_QUIET) grown.forEach(function (c) { toast(c.stage === 3 ? '🌳' : '🌿', '퓨처 스타 진화! · ' + lastName(c.n), (c.stage === 3 ? '최종 진화' : '2단계 진화') + ' · 카드 숫자 ' + c.ovr, 'cards'); });
+    // album-v1: quiet notes go to the 🔔 알림함 only (no toast): the album opening once, then each match's new cards.
+    if (CARD_QUIET && !isMini) try { var qnote = window.YG && window.YG.onNote; if (qnote) { if (first && made.length) qnote('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards'); else if (!first && fresh.length) qnote('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 클럽하우스 › 카드', 'cards'); } } catch (eQn) { }
     if (CARD_QUIET) { var qn = 0; if (!first && fresh.length) qn += fresh.length; if (!first && grown.length) qn += grown.length; if (!first && lvr && lvr.ups && lvr.ups.length) qn += lvr.ups.length; if (packNow || packStale) { S.packs = []; S.packAt = ''; } S.lvq = []; S.momq = null; saveJson(cardsKey(d), S); if (qn) cardQuietAdd(d, qn); }
     else if (!first && noPop && fresh.length && packNow) toast('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 카드 탭에서 팩을 열 수 있어요', 'cards');
     else if (packNow) packQueue(d);
