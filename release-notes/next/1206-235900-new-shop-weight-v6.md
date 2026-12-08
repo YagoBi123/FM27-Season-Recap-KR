@@ -1,5 +1,5 @@
 ---
-type: improve
+type: better
 icon: ⚡
 title: 상점 무게 표시가 야고비 6에도
 ---
