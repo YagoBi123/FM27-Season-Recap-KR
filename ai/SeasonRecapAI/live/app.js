@@ -17762,8 +17762,11 @@
     var xu = +g('ExpectedGoals', 1) || 0, xt = +g('ExpectedGoals', 0) || 0, id = mcId(m), key = id + '|' + min + '|' + u + '-' + t, C = state.gslC;
     if (!C || C.id !== id) C = state.gslC = { id: id, key: '', hist: [], pages: [] };
     // 3D 장면 동안은 항상; 그 밖(FM 정보 화면)은 다른 두 오버레이와 같은 '보이는 때' 설정을 따름 (기본 = 3D 장면만). 2.5 s of grace: FM's flag blinks between clips
-    if (fmAway(now)) return null;   // hide-fast-v1
-    var on3 = m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmOn3d(now); var fresh = on3 && C.at3 && now - C.at3 > 2500; if (on3) C.at3 = now;   // a new clip opens on a new page with a full turn
+    // pause-keep-v1 (jacob 12-08 15:48 KST, FM's quick tactic change over the 3D view: "전술 변화 중에 없어지네"): FM gives the same flags for that
+    // panel and for its full tactics screen, so the chat still steps aside at once, but this board (top centre, over nothing of FM's) stays
+    // through a pause for up to two minutes after the last clip; not at half-time or full time.
+    var awayG = fmAway(now), hold3 = awayG && C.at3 && now - C.at3 < 120000 && !gmBreak(d); if (awayG && !hold3) return null;   // hide-fast-v1
+    var on3r = !awayG && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmOn3d(now)), on3 = on3r || hold3; var fresh = on3r && C.at3 && now - C.at3 > 2500; if (on3r) C.at3 = now;   // a new clip opens on a new page with a full turn
     if (!on3 && ovCfg().when !== 'match' && !(m.overview !== 'True' && now - (C.at3 || 0) < 2500)) return null;
     // a new page every 5 s, picked at random, never the one just shown (jacob "몇 초마다 한 번씩 랜덤으로")
     var turn = function () { var n = C.pages.length; if (!n) { C.i = 0; return; } if (C.i == null || C.i >= n) { C.i = Math.floor(Math.random() * n); C.pAt = now; } else if (now < (C.hold || 0)) { } else if (fresh || now - (C.pAt || 0) >= ((C.pages[C.i] || {}).ms || GSL_MS)) { if (n > 1) { var j = Math.floor(Math.random() * (n - 1)); C.i = j >= C.i ? j + 1 : j; } C.pAt = now; } };
