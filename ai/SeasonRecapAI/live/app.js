@@ -9205,7 +9205,7 @@
   // the one that agrees most wins; none to compare (pre-season) = the one in use. A save whose date is in the first 60 days and BEFORE
   // matches the generation in use already holds, with no result to tell, is taken as a new game (a quiet bar offers '이어서' back).
   // Nothing is moved or deleted.
-  function crMatches(id) { try { return (loadJson('yagobi.matches.' + id, {}) || {}).list || []; } catch (e) { return []; } }
+  function crMatches(id) { try { return mdRecs(loadJson('yagobi.matches.' + id, {}) || {}); } catch (e) { return []; } }   // cid-restart-v2: with the 'later' shelf (records after FM's date, set aside when an older save was opened)
   function crFit(d, id) {
     var L = crMatches(id), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0;
     L.forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (!t) return; (by[t] = by[t] || []).push(r); if (t > gd) fut++; });
@@ -9216,9 +9216,17 @@
       if (x.gf != null && x.ga != null && !isNaN(us) && !isNaN(th) && (us !== +x.gf || th !== +x.ga)) clash++; else agree++; });
     return { agree: agree, clash: clash, fut: fut, n: L.length };
   }
+  // cid-restart-v2 (release thread 12-08: the DLL's 과거 세이브 check (arch-club-v1) keeps one newest season per name + start + club, so a
+  // restart after the old career reached a later season came in as an archive visit): a restart generation keeps its own newest season
+  // here, and the DLL's flag only stands for the first generation. Returns the archive flag used (null = DLL's own, untouched).
+  function crArch(d, R, REG, id, base) {
+    if (id === base) return null; var y = parseInt(String(d.season || '').slice(0, 4), 10); if (!(y > 1900)) return null;
+    R.lat = R.lat || {}; var hi = +R.lat[id] || 0; if (y > hi) { R.lat[id] = y; REG[base] = R; saveJson('yagobi.crestart', REG); hi = y; }
+    var ar = y < hi; d.archive = ar; if (!ar) d.latestSeason = null; else d.latestSeason = hi + '/' + String(hi + 1).slice(2); return ar;
+  }
   function careerRestart(d) {
-    if (!d || !d.career || !d.club || d.archive) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
-    var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { if (state.crMemo.id !== base) d.career = state.crMemo.id; return; }   // one look per FM day (the match archive is not parsed on every read)
+    if (!d || !d.career || !d.club) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
+    var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { if (state.crMemo.id !== base) d.career = state.crMemo.id; if (state.crMemo.ar != null) { d.archive = state.crMemo.ar; if (!d.archive) d.latestSeason = null; } return; }   // one look per FM day (the match archive is not parsed on every read)
     var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[base] || { gens: [base], cur: base, keep: {} }; if (!R.gens || !R.gens.length) R.gens = [base]; R.keep = R.keep || {};
     var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
     var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0); })[0], made = false;
@@ -9230,7 +9238,7 @@
       diagNote('cid-restart: ' + base + ' → ' + nid + (ok.length ? ' (records after ' + gd + ')' : ' (results differ)'));
     }
     if (R.cur !== pick.g || made || !REG[base]) { R.cur = pick.g; REG[base] = R; saveJson('yagobi.crestart', REG); }
-    if (pick.g !== base) d.career = pick.g; state.crMemo = { k: mk, id: pick.g };
+    if (pick.g !== base) d.career = pick.g; state.crMemo = { k: mk, id: pick.g, ar: crArch(d, R, REG, pick.g, base) };
     state.crNew = pick.g !== base && R.from && R.from[pick.g] && !pick.f.n && !R.keep['seen|' + pick.g] ? { base: base, id: pick.g, from: R.from[pick.g], gd: gd } : null;
   }
   // the quiet bar of a new generation: '예전 커리어 이어서' (the old save was loaded back to its first days) undoes the split for that day
