@@ -20,14 +20,18 @@ const CT0 = Date.now() / 1000; fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON
     ok('H3-' + p._w, o && o.on && !o.how && !o.q15 && !o.pause && o.top <= 270 && (p._w === 1280 || o.bottom <= o.vh), '리포트가 위에서 시작(' + (o && o.top) + ')하고 ' + (p._w === 1280 ? '' : '화면 안에 들어감(' + (o && o.bottom) + '/' + (o && o.vh) + ') · ') + '안내 줄 · 15분 표 · 일시정지 줄은 비킴');
   }
   // the user's own choice wins: opening the 15-minute table at HT shows it
-  await P[0].click('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'); await sleep(1200);
-  ok('H4', await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight); }), '하프타임에 15분 점수판을 직접 누르면 펴짐');
-  // ls15-keep-v1: F5 at half-time keeps the 15-minute cells
-  const cells = () => P[0].evaluate(() => [...document.querySelectorAll('.sbs-open td')].map(x => x.textContent.trim()).join('|'));
-  const c0 = await P[0].evaluate(() => { try { const v = JSON.parse(localStorage.getItem('yagobi.sbq15')); v.T.h[2] = 7; localStorage.setItem('yagobi.sbq15', JSON.stringify(v)); return v.k || ''; } catch (e) { return ''; } }); await P[0].reload(); for (let k = 0; k < 30; k++) { await sleep(700); if (await P[0].evaluate(() => !!document.querySelector('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'))) break; } await sleep(1500);
-  if (!(await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight); }))) { await P[0].click('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'); await sleep(1000); }
-  const c1 = await cells(); ok('H6', c0.length > 3 && /^[^|]+\|–\|–\|7\|/.test(c1), '새로고침 뒤에도 15분 표가 저장된 숫자를 이어 씀 (30–45 칸 7): ' + c1.slice(0, 70));
-  if (await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight) && !!document.querySelector('.sbd-wrap.uo'); })) { await P[0].click('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'); await sleep(600); }
+  // ls15-off-v1 (jacob 12-08 '그냥 빼자'): the big board has no 15분 점수판 any more; the slim board keeps its own (checked only there)
+  if (!(await P[0].$('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'))) ok('H4', !(await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight); })), '큰 점수판: 15분 표 버튼 없음 · 하프타임에도 안 펴짐');
+  else {
+    await P[0].click('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'); await sleep(1200);
+    ok('H4', await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight); }), '하프타임에 15분 점수판을 직접 누르면 펴짐');
+    // ls15-keep-v1: F5 at half-time keeps the 15-minute cells
+    const cells = () => P[0].evaluate(() => [...document.querySelectorAll('.sbs-open td')].map(x => x.textContent.trim()).join('|'));
+    const c0 = await P[0].evaluate(() => { try { const v = JSON.parse(localStorage.getItem('yagobi.sbq15')); v.T.h[2] = 7; localStorage.setItem('yagobi.sbq15', JSON.stringify(v)); return v.k || ''; } catch (e) { return ''; } }); await P[0].reload(); for (let k = 0; k < 30; k++) { await sleep(700); if (await P[0].evaluate(() => !!document.querySelector('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'))) break; } await sleep(1500);
+    if (!(await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight); }))) { await P[0].click('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'); await sleep(1000); }
+    const c1 = await cells(); ok('H6', c0.length > 3 && /^[^|]+\|–\|–\|7\|/.test(c1), '새로고침 뒤에도 15분 표가 저장된 숫자를 이어 씀 (30–45 칸 7): ' + c1.slice(0, 70));
+    if (await P[0].evaluate(() => { const e = document.querySelector('.sbs-open'); return !!(e && e.offsetHeight) && !!document.querySelector('.sbd-wrap.uo'); })) { await P[0].click('#sbSlim .sbs-bar, #sbSlim .sbh-meta .ls'); await sleep(600); }
+  }
   // sub-same-first-v1 · red-chase-v1 · red-sub-v1 (PC 웨스트햄 · 링컨전 HT)
   await P[0].waitForFunction(() => window.YG && YG.mods && YG.mods.htcheck && YG.mods.htcheck._subPick && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 20000 });
   const X = await P[0].evaluate(() => {
