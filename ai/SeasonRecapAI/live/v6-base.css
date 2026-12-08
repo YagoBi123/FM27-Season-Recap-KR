@@ -450,6 +450,9 @@ body.v6:not(.nf-open) #view-now > .nf{display:none!important}
 body.v6:not(.sbhero) #view-game .dk-src[hidden]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 14px}
 body.v6:not(.sbhero) #view-game .dk-src > div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
 body.v6:not(.sbhero) #view-game .dk-src > div:empty{display:none}
+/* desk-ft-v1 (jacob 12-08 '채팅 안올라가고'): without the big board (full time · small board) the desk comes right under the score, chat top-left; 흐름 · xG go under it */
+body.v6:not(.sbhero) #view-game .mtc-live.mtc-dk{display:flex;flex-direction:column}
+body.v6:not(.sbhero) #view-game .mtc-dk>.dk-src{order:5;margin:14px 0 0}
 /* light theme: the fixed light colours of this pass */
 html[data-theme="light"] body.v6 .mtc-bhd small{color:#0b7a80}
 html[data-theme="light"] body.v6 .pack-box .pack-tip{color:var(--muted)}
