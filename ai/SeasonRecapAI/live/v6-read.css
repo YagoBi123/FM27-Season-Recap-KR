@@ -1206,6 +1206,7 @@
 .td-wx .td-wxr strong.wx-ps sup,
 .td-wx small .wx-now,
 .td-wxk,
+.te-seg button small,
 .ten-tip,
 .ten.sm,
 .tf2 .tf-top > i small,
@@ -1219,6 +1220,8 @@
 .tk-y,
 .tl-abs .tl-ip,
 .tl-abs .tl-oop,
+.tl-abs.full .tl-ip,
+.tl-abs.full .tl-oop,
 .tl-abt button,
 .tl-bands small,
 .tl-card2 h4 small,
@@ -1296,10 +1299,10 @@
 .today .td-sides small .ts-all,
 .today .td-top3 em.kt-ap,
 .today .tg-form b,
-.today .tg-ow > .tg-odds span,
+.today .tg-ow > .tg-odds span { font-size: 12px }
 .today .tg-riv .rr-r b,
 .today .tg-riv .rr-r b u,
-.today .tg-riv > em { font-size: 12px }
+.today .tg-riv > em,
 .today .tg-riv > span,
 .today .tg-riv > span .rr-swap,
 .today .tn-c b,
@@ -1396,10 +1399,10 @@
 .wr-dim,
 .wr-empty,
 .wr-fit em,
-.wr-h small,
+.wr-h small { font-size: 12px }
 .wr-in,
 .wr-money small,
-.wr-money span { font-size: 12px }
+.wr-money span,
 .wr-more,
 .wr-need > small,
 .wr-note,
@@ -1496,10 +1499,10 @@
 .ygr-row strong small,
 .ygr-row>small,
 .ygr-sim h5 small,
-.ygr-st small,
+.ygr-st small { font-size: 12px }
 .ygr-st.hd,
 .yk-col>p,
-.yk-deal th { font-size: 12px }
+.yk-deal th,
 .yk-kpi em,
 .yk-off small,
 .ykpi em,
@@ -1596,10 +1599,10 @@
 .zt-say,
 [data-fc] .fc-al.yt5 small,
 aside.side .sub-group,
-button.trl-st,
+button.trl-st { font-size: 12px }
 h2 .aip-tag,
 i.wr-slot,
-span.tr-cl { font-size: 12px }
+span.tr-cl,
 th.zh small { font-size: 12px }
 }
 /* grey-v1: secondary text one step brighter on the dark themes (contrast >= 4.5 on panels); light keeps its own darker greys */
