@@ -786,7 +786,7 @@
     var tg = e.target.closest ? e.target.closest('#toolsBtn') : null;
     if (tg) { var m = $('sideMore'); if (m) { m.hidden = !m.hidden; tg.setAttribute('aria-expanded', m.hidden ? 'false' : 'true'); tg.classList.toggle('on', !m.hidden); } }
   });
-  setInterval(function () { try { var bar = $('hubbar'); if (bar && !bar.hidden && state.view === 'now') hubSync(); else hubBadge(); var pd = document.querySelector('#plugBtn .plug-dot'), td = document.querySelector('#toolsBtn .tools-dot'); if (pd && td) td.hidden = pd.hidden; } catch (e) { } }, 5000);
+  setInterval(function () { try { var bar = $('hubbar'); if (bar && !bar.hidden && state.view === 'now') { hubSync(); cardBadge(); } else hubBadge(); var pd = document.querySelector('#plugBtn .plug-dot'), td = document.querySelector('#toolsBtn .tools-dot'); if (pd && td) td.hidden = pd.hidden; } catch (e) { } }, 5000);
   function navShop() { loadMod('fanchat', function () { try { window.YG.shop.open(''); } catch (e) { toast('🛍', '상점을 열지 못했어요', '야고비를 다시 켜 보세요'); } }); }
   // Y코인 업적 (the coin achievements, kept by the fan-chat module) as a 야고비 screen
   function renderYach(d) {
