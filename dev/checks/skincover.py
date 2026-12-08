@@ -38,7 +38,7 @@ COVER = r"""
   out.miss = out.miss.slice(0, 60);
   return out;
 }"""
-EXEMPT_JS = r'[\s.](ysk-|sbx|bxv?-|bx\b|sk-|ycard|yc-|yflip|gw-|np-|pp-|paper|sh-sbst|sh-emos|sh-qm|cv-|rc-|tier-|rar-|crest|face|initials|logo)|#(ovgoal|gw)'
+EXEMPT_JS = r'[\s.](ysk-|sbx|bxv?-|bx\b|sk-|ycard|yc-|yflip|gw-|np-|pp-|paper|sh-sbst|sh-emos|sh-qm|cv-|rc-|tier-|rar-|crest|face|initials|logo)|#(ovgoal|gw|ysk-shop)'
 
 def literals(live):
     """every literal colour the app's code writes (the default look's colours)"""

@@ -2,18 +2,19 @@
   "id": "gpt-paper",
   "name": "여백",
   "author": "GPT",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "종이와 먹빛, 각진 표로 기록을 훑어보는 스킨",
   "modes": {
     "dark": {
-      "bg": "#1c211c",
-      "bg2": "#232a23",
-      "panel": "#2a3229",
-      "soft": "#343e33",
-      "line": "#566753",
+      "bg": "#1b1c1a",
+      "bg2": "#222321",
+      "panel": "#292b28",
+      "soft": "#333531",
+      "line": "#575a52",
       "faint": "#9cae96",
       "muted": "#c9d9c4",
-      "ink": "#f0f7eb"
+      "ink": "#f0f7eb",
+      "accent": "#a7d8b3"
     },
     "black": {
       "bg": "#10140f",
@@ -23,13 +24,14 @@
       "line": "#4e604b",
       "faint": "#96aa91",
       "muted": "#c2d4bd",
-      "ink": "#eff8ed"
+      "ink": "#eff8ed",
+      "accent": "#a7d8b3"
     },
     "light": {
       "bg": "#f4f1e4",
       "bg2": "#ece8d8",
       "panel": "#fffdf2",
-      "soft": "#faf7e9",
+      "soft": "#f8f5e8",
       "line": "#c2bda9",
       "faint": "#746e57",
       "muted": "#524e3d",
@@ -49,9 +51,7 @@
   "status": {},
   "layout": {
     "radius": 0.42,
-    "density": 0.95,
-    "font": "Segoe UI",
-    "fontHead": "Malgun Gothic",
-    "fontNum": "Consolas"
+    "density": 1.05,
+    "fontHead": "Malgun Gothic"
   }
 }

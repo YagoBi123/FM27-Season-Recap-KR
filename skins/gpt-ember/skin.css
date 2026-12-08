@@ -5,16 +5,17 @@ body.v6 :is(header.top, #v6bar) { border-bottom-color: var(--line); }
 body.v6 #v6rooms .sub.on {
   background: color-mix(in srgb, var(--gpt-focus) 13%, var(--soft));
   box-shadow: inset 3px 0 var(--gpt-focus);
-  border-radius: 8px;
+  border-radius: var(--r);
 }
-#view-now :is(.ys-band, .mday), :is(.overlay-card, .fb-pop) {
+#view-now :is(.ys-band, .mday) {
   border-inline-start: 3px solid var(--gpt-focus);
-  border-radius: 14px;
+  border-radius: var(--r);
 }
+:is(.overlay-card, .fb-pop) { border-radius: var(--r); }
 #view-now .ys-btn[data-ysone] {
   background: var(--acc);
   color: var(--on-acc);
-  border-radius: 8px;
+  border-radius: var(--r);
   font-weight: 750;
 }
 :is(.tw-box, .st-box) { box-shadow: 0 16px 42px rgb(0 0 0 / 27%); }
@@ -31,14 +32,6 @@ body.v6 #v6rooms .sub.on {
 .overlay-card :is(h2, p), .view .empty, .view .skel p {
   overflow-wrap: anywhere;
 }
-.overlay-card :is(button, p), .view :is(.empty, .skel p), .st-box .ns-row.st-tog small,
-.st-box .ns-legal p, #view-now :is(.ys-sub, .ys-ok1, .ys-why, .ys-btn),
-.view :is(.ltable, .mday, .brief, .nx-card) > h3 > small,
-.view .ltable :is(th, td), #v6rooms .sub .v6n, #v6bar .v6rep .v6new,
-.ov-rest :is(.ovf-h, .ovf-rl, .ovf-tip, .ov-tag, .ov-undo) {
-  font-size: max(12px, 1em);
-  line-height: 1.45;
-}
 :is(.tw-box, .st-box, .overlay-card, .fb-pop) {
   border-color: var(--line);
 }
@@ -47,10 +40,4 @@ body.v6 #v6rooms .sub.on {
 }
 .view .ltable :is(td, th) {
   font-variant-numeric: tabular-nums;
-}
-html:not([data-theme="light"]) body:not(#uisk) {
-  --acc: var(--gpt-focus);
-  --acc-rgb: var(--gpt-focus-rgb);
-  --acc-t: var(--gpt-focus);
-  --on-acc: #201922;
 }

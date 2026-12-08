@@ -2,7 +2,7 @@
   "id": "gpt-ember",
   "name": "잔불",
   "author": "GPT",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "자두빛 표면과 잔불색 강조로 경기 흐름을 읽는 스킨",
   "modes": {
     "dark": {
@@ -13,7 +13,8 @@
       "line": "#60505b",
       "faint": "#a68d9d",
       "muted": "#dbc4d0",
-      "ink": "#fff3f0"
+      "ink": "#fff3f0",
+      "accent": "#f8be95"
     },
     "black": {
       "bg": "#0f0b10",
@@ -23,13 +24,14 @@
       "line": "#58434f",
       "faint": "#a28797",
       "muted": "#d7bfc9",
-      "ink": "#fff2ef"
+      "ink": "#fff2ef",
+      "accent": "#f8be95"
     },
     "light": {
-      "bg": "#f8ecec",
-      "bg2": "#f0e0e3",
+      "bg": "#f3e9e4",
+      "bg2": "#eadcd6",
       "panel": "#fffafa",
-      "soft": "#fcf2f3",
+      "soft": "#f6ece8",
       "line": "#d0aeb7",
       "faint": "#89626f",
       "muted": "#643d4c",
@@ -48,9 +50,6 @@
   "status": {},
   "layout": {
     "radius": 1.65,
-    "density": 1.07,
-    "font": "Malgun Gothic",
-    "fontHead": "Malgun Gothic",
-    "fontNum": "Segoe UI"
+    "density": 1.03
   }
 }
