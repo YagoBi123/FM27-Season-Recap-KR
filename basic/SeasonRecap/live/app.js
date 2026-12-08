@@ -3522,7 +3522,7 @@
         + '<div class="st-ovr">' + tog('data-stovt="on"', oc.on, '📊', '숫자 · 팬 채팅', 'FM 화면 위 숫자 패널과 팬 채팅 · 클릭은 게임으로 통과해요', ' st-mini')
         + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이 들어가면 3D 화면 가운데에 4초 동안 · 장착한 스코어보드 스킨 모양', ' st-mini')
         + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '골이 나면 FM 위쪽 가운데에 6초 동안 · 시간 · 점수 · 골의 뜻 · 시즌 몇 호골 · 승리 확률 변화 (FMJH 골 카드에 없는 것만)', ' st-mini')
-        + tog('data-stovt="gslive"', gsLiveOn(), '📈', '경기 정보 돌려 보기', '3D 장면 동안 위쪽 가운데에 계속 · 승리 확률 · 기대 득점과 슈팅 · 최근 10분 흐름 · 이대로 끝나면 몇 위가 4~5초마다 바뀌어요', ' st-mini')   // gs-live-v2
+        + tog('data-stovt="gslive"', gsLiveOn(), '📈', '경기 정보 돌려 보기', '3D 장면 동안 위쪽 가운데에 계속 · 승리 확률 · 기대 득점과 슈팅 · 최근 10분 흐름 · 이대로 끝나면 몇 위가 4~5초마다 바뀌어요 · Alt를 누른 채 끌면 자리를 옮길 수 있어요', ' st-mini')   // gs-live-v2
         + tog('data-stovt="cap"', oc.cap, '💬', '비서 자막', 'FM 화면 위에 비서 한마디 · 사진 · 말투 · 크기는 비서 설정에서', ' st-mini') + '</div>' + (v6On() ? modPiece('ovmap', 'html', []) : '') + '</div>'   // ov-map-v1
         + (v6On() ? '<div class="st-grid st-opts">' + opt('📺 FMJH 경기 전 방송과 같이 쓰기', '켜면 다음 경기 프리뷰에서 방송에도 나오는 숫자(최근 폼 · 맞대결 · 득실)를 접고, 야고비에만 있는 승부 예측 · 상대 분석을 위에 둬요 · 자동 = FMJH 방송 플러그인이 보이면 켜요', seg('data-stpm="fmjh" data-v', [['auto', '자동'], ['on', '켜기'], ['off', '끄기']], fmjhPref()), 'st-wide') + '</div>' : '')   // fmjh-v1 (ideas8 #11) (ideas8 #10): under 6 the 자리 지도 holds ✥ 옮기기 · ↺ 처음 자리
         + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기와 자리') + '</div>'
