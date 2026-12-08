@@ -17718,7 +17718,10 @@
     // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
     try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null) || (hs0 && hs0.offsetParent !== null)) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
     var old = document.querySelector('.co-toast'); if (old) old.remove();
-    var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips); (toastStack() || document.body).appendChild(el);
+    var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips);
+    // co-x-v1 (jacob 12-08 '오른쪽밑 비서 팝업 바로 끌 수 있게 오른쪽위 x'): one tap closes it (it stays in 🔔 알림함)
+    var cx = document.createElement('button'); cx.type = 'button'; cx.className = 'co-x'; cx.setAttribute('aria-label', '닫기'); cx.title = '닫기 (알림함에 남아요)'; cx.textContent = '✕';
+    cx.addEventListener('click', function (e) { e.stopPropagation(); el.remove(); }); el.appendChild(cx); (toastStack() || document.body).appendChild(el);
     setTimeout(function () { if (el.parentNode) el.remove(); }, ovHoldMs(ev) || 30000);
   }
   function coachSecondHalfOn(m) { return mcHalf(m) === '2h' && m.overview !== 'True' && m.playing !== 'False'; }   // half-v1

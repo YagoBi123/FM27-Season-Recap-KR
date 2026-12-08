@@ -11029,3 +11029,9 @@ html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):no
 #ovFan .ov-fan .fc-m.ovf-capln{background:rgba(0,0,0,.34);border-left-color:#c77dff}#ovFan .ov-fan .fc-m.ovf-capln .fc-bd.cap{background:#7b2cbf;color:#fff}#ovFan .ov-fan .fc-m.ovf-capln .con{color:#e0b3ff}
 #ovFan .ovf-alrow > .ovf-al .fc-al{background:rgba(0,0,0,.34)!important;border-color:rgba(255,255,255,.24)!important;box-shadow:none!important}
 #ovFan .ovf-grip{border:1px solid rgba(255,255,255,.32);border-radius:6px;background:rgba(0,0,0,.3);color:#e5e7eb}
+
+/* co-x-v1: close button on the 비서 popup (in #toasts the toast is static → make it the button's box) */
+#toasts > .co-toast { position: relative; }
+.co-toast { padding-right: 38px; }
+.co-toast > .co-x { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: rgba(0,0,0,.28); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; z-index: 3; }
+.co-toast > .co-x:hover, .co-toast > .co-x:focus-visible { background: rgba(239,91,107,.85); outline: none; }
