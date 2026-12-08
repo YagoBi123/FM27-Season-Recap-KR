@@ -11211,3 +11211,6 @@ body.v6 .td-top3 { container-type: inline-size; }
   body #ysk-shop .sh-items { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)) !important; }
 }
 .wx-svg { display: inline-block; vertical-align: -.12em; overflow: visible; }
+
+/* win-out-v1: the small word before a count on the last-ten-minutes page */
+.gs-live .gm-bar b small { font-size: .56em; font-weight: 700; opacity: .8; }
