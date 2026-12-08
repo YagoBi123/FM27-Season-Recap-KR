@@ -11214,3 +11214,98 @@ body.v6 .td-top3 { container-type: inline-size; }
 
 /* win-out-v1: the small word before a count on the last-ten-minutes page */
 .gs-live .gm-bar b small { font-size: .56em; font-weight: 700; opacity: .8; }
+/* race-full-v1 (jacob 12-08 '풀 순위표'): the whole live league table in the 6 desk, compact rows, our row lit, 전체 / 우리 근처 switch */
+.gm-race.full h4 { align-items: center; }
+.gm-race.full h4 > span:first-child { font-size: 15px; font-weight: 800; }
+.gm-race.full .gr-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+.gm-race.full .gr-sw { display: flex; gap: 4px; }
+.gm-race.full .gr-sw button { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+.gm-race.full .gr-sw button.on { color: var(--ink); border-color: #4fd6dc; background: rgba(79,214,220,.08); }
+html[data-theme="light"] .gm-race.full .gr-sw button.on { border-color: #0e7490; }
+.gm-race.full .gr-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--soft, rgba(255,255,255,.04)); font-size: 13px; }
+.gm-race.full .gr-top b { font-size: 15px; font-weight: 900; } .gm-race.full .gr-top b.up { color: #22c55e; } .gm-race.full .gr-top b.dn { color: #ef4444; }
+.gm-race.full .gr-top em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--muted); }
+.gm-race.full .gm-rr { padding-top: 2px; padding-bottom: 2px; min-height: 24px; }
+.gm-race.full .gm-rr + .gm-rr { margin-top: 1px; }
+/* tbl-chat-v1 (jacob 12-08 '채팅대신' 풀 순위표 + '경기기록도 너무 큰데'): left column tab 순위표 | 채팅, 경기 기록 half width beside 교체 체크 */
+.dk-ltab { display: flex; gap: 4px; margin: 0 0 8px; }
+.dk-ltab button { font: inherit; font-size: 13px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line, #2b3648); background: none; color: var(--muted); cursor: pointer; }
+.dk-ltab button.on { color: var(--ink); border-color: #4fd6dc; background: rgba(79,214,220,.08); }
+html[data-theme="light"] .dk-ltab button.on { border-color: #0e7490; }
+.dk-d > .dk-tbl { flex: 1; }
+.dk-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; grid-column: 1 / -1; }
+.dk-pair.one { grid-template-columns: minmax(0, 1fr); }
+.dk-pair > .dk-card { padding: 12px 12px; }
+.dk-pair .mtc-bars .mtc-bar, .dk-pair .mtc-bars > div { min-height: 0; }
+.dk-pair .sbh-bars { font-size: 13px; }
+.dk-pair .mtc-bhd { font-size: 12px; }
+.dk-pair .mtc-bhd small { display: none; }
+.dk-wslot > .mtc-subh:first-child, .dk-wslot > h4:first-child { margin-top: 0 !important; }
+@media (max-width: 999px) { .dk-pair { grid-template-columns: minmax(0, 1fr); } }
+.dk-pair .dk-card .mtc-bar.sp { padding: 3px 0 4px; row-gap: 3px; }
+.dk-pair .dk-card .mtc-bar.sp > b { font-size: 13px; }
+.dk-pair .dk-card .mtc-bar.sp > em { font-size: 12px; }
+.dk-pair .dk-card .mtc-bar.sp .spb { height: 6px; }
+/* wx-four-v1 (jacob 12-08 '날씨 3~4개정도만 · 지나간건 드레그해서 · 가로 줄이고'): the 날씨 view shows the latest 4 months, older ones by drag/wheel
+   (newest at the right edge, the row already scrolls); the season dot strip beside it is dropped there (it made the cards tall and its text was cut) */
+body.v6 .td-wx .td-wxr.sf-wx > .td-tl { display: none !important; }
+body.v6 .td-wx .td-wxr.sf-wx > span { flex: 0 0 calc((100% - 18px) / 4) !important; min-width: 0 !important; max-width: none !important; padding: 7px 0 6px !important; }
+body.v6 .td-wx .td-wxr.sf-wx { gap: 6px !important; align-items: flex-start; }
+body.v6 .td-wx .td-wxr.sf-wx:has(> span:nth-of-type(5)) { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px); mask-image: linear-gradient(to right, transparent 0, #000 28px); }
+/* td-w-v2 (jacob 12-08 '줄어든 가로만큼 얘들을 비율맞게 늘리고'): 시즌 흐름 narrower, 시즌 목표 and 홈 요새 · 원정 군단 take the room */
+@media (min-width: 1700px) { body.v6:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx.hasgoal { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.09fr) minmax(0, .83fr) minmax(0, 1.12fr); } }   /* td-w-v3 (jacob 12-08 19:55 '날씨 10퍼 더 줄이고 홈원정 키우자') */
+body.v6 .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) { direction: ltr; flex-direction: row-reverse !important; justify-content: flex-end !important; }
+/* rate-tbl-v1 (jacob 12-08 '이것들 보는거 너무 어지럽다'): 경기 리포트 선수별 평점 = one row per player, subs as ↳ rows, verdict on click */
+.cr6g h6 small { font-weight: 500; color: var(--muted); margin-left: 8px; font-size: 12px; }
+.cr6-tbl { columns: 2 460px; column-gap: 28px; }
+.cr6 { break-inside: avoid; border-bottom: 1px solid var(--line); }
+.cr6.open { border-bottom-color: transparent; }
+.cr6x { break-inside: avoid; }
+.cr6 { display: grid; grid-template-columns: 40px minmax(0, auto) minmax(0, 1fr) 44px 46px; align-items: center; gap: 0 8px; min-height: 34px; padding: 0 6px; font-size: 14px; cursor: pointer; border-radius: 6px; }
+.cr6:hover { background: rgba(127,127,127,.07); }
+.cr6.open { background: var(--soft, rgba(255,255,255,.05)); border-radius: 6px 6px 0 0; }
+.cr6 .p { font-size: 12px; font-weight: 700; color: var(--muted); }
+.cr6 .n { min-width: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.cr6 .n b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .cr6 .n > i, .cr6 .n > small { flex: none; }
+.cr6 .n b { font-weight: 700; cursor: pointer; }
+.cr6 .n small { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+.cr6 .n i.c { display: inline-block; width: 8px; height: 11px; border-radius: 2px; background: #eab308; margin-left: 5px; vertical-align: -1px; } .cr6 .n i.c.r { background: #ef4444; }
+.cr6 .n small.io { display: inline-block; font-size: 12px; font-weight: 800; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; }
+.cr6 .n small.io.in { color: #22c55e; background: rgba(34,197,94,.14); }
+.cr6 .n small.io.out { color: var(--muted); background: rgba(127,127,127,.14); }
+.cr6.out { opacity: .78; }
+.cr6g h6.cr6-gh { margin-top: 12px; }
+.cr6 .k { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.cr6 .cr-rt { justify-self: end; min-width: 40px; text-align: center; font-weight: 800; border-radius: 6px; padding: 2px 0; font-size: 14px; background: var(--soft, #232e40) !important; color: var(--ink) !important; box-shadow: none !important; border: 0 !important; }
+.cr6 .cr-rt.r7, .cr6 .cr-rt.r8, .cr6 .cr-rt.r9 { background: #16a34a !important; color: #fff !important; }
+.cr6 .cr-rt.r0 { background: #b91c1c !important; color: #fff !important; }
+.cr6 .d { text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .cr6 .d.up { color: #22c55e; } .cr6 .d.dn { color: #ef4444; }
+.cr6x { padding: 2px 10px 10px 54px; font-size: 13px; color: var(--ink); background: var(--soft, rgba(255,255,255,.05)); border-radius: 0 0 6px 6px; }
+.cr6x em { font-style: normal; color: var(--muted); }
+.cr6x .cps { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .cr6x .cps i { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(127,127,127,.15); }
+.cr6x small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+/* pair-wp-v1: both cards of the pair fill the row, the 이대로 card's chart takes the spare height */
+.dk-pair > .dk-card { display: flex; flex-direction: column; }
+.dk-pair > .dk-card > .dk-wslot { flex: 1; display: flex; flex-direction: column; }
+.dk-pair > .dk-card > .dk-wslot > * { flex: 1; display: flex; flex-direction: column; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+/* pair-wp-v1: in the half-width slot the three results stack as rows (이기면 / 비기면 / 지면 → 확률 · 순위), filling the card's height */
+.dk-wslot .mgm .fl-b { flex: 1; display: flex !important; flex-direction: column; gap: 8px; }
+.dk-wslot .mgm .fl-out { flex: 1; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: 1fr; gap: 6px !important; width: 100% !important; }
+.dk-wslot .mgm .fl-o { display: grid !important; grid-template-columns: 70px minmax(0, 1fr) auto; grid-template-areas: "e b s" "r r r"; align-items: center; column-gap: 10px; row-gap: 6px; width: auto !important; padding: 8px 12px !important; text-align: left !important; }
+.dk-wslot .mgm .fl-o > em { grid-area: e; white-space: nowrap; } .dk-wslot .mgm .fl-o > em br { display: none; }
+.dk-wslot .mgm .fl-o > b { grid-area: b; font-size: 22px !important; }
+.dk-wslot .mgm .fl-o > small { grid-area: s; justify-self: end; font-size: 13px !important; }
+.dk-wslot .mgm .fl-o > .bar { grid-area: r; width: 100% !important; margin: 0 !important; }
+.dk-wslot .mgm > svg, .dk-wslot .mgm .fl-b > svg { display: none; }
+.dk-wslot .mgm .fl-o > b { justify-self: start; margin: 0 !important; } .dk-wslot .mgm .fl-o > small { margin: 0 !important; white-space: nowrap; }
+.dk-wslot .mgm .fl-ft { display: none !important; }
+.dk-wslot .mgm .fl-o > b { width: auto !important; min-width: 0 !important; white-space: nowrap; }
+.dk-wslot .mgm .fl-o { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "e s" "b b" "r r" !important; row-gap: 2px !important; }
+.dk-wslot .mgm .fl-o > small { position: static !important; }
+.dk-wslot .mgm .fl-o > b { position: static !important; line-height: 1.1; }
+@media (min-width: 1700px) { body.v6:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx.hasgoal .td-wx .wx-now { display: none; } }   /* td-w-v3: the narrower 시즌 흐름 header keeps only its tabs (지금 N위 is on the cards and the sidebar) */
+/* fable 12-08 fixes: half-width 이대로 card labels/tabs at 12px, its header note hidden (no room), 기록 tab rows wrap to two lines; light theme greens */
+.dk-wslot .mgm .fl-o > em, .dk-wslot .fl-tabs button { font-size: 12px !important; }
+.dk-wslot .mgm-win { display: none !important; }
+.dk-wslot .fl-r, .dk-wslot .fl-r * { white-space: normal !important; }
+html[data-theme="light"] .cr6 .n small.io.in, html[data-theme="light"] .cr6 .d.up { color: #15803d; }
