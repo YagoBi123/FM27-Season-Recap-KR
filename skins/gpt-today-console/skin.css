@@ -1,0 +1,52 @@
+
+body.v6 .gpt-home { display: grid; gap: 12px; margin-bottom: 16px; min-width: 0; }
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts) {
+  display: grid; gap: 12px; min-width: 0; align-content: start;
+}
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts) > * {
+  min-width: 0; margin-block: 0;
+}
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts):empty { display: contents; }
+body.v6 .gpt-home .table-wrap { overflow: auto; }
+body.v6 .gpt-home .gpt-alerts { grid-area: alerts; }
+body.v6 .gpt-home .gpt-main { grid-area: main; }
+body.v6 .gpt-home .gpt-side { grid-area: side; }
+body.v6 .gpt-home .gpt-summary { grid-area: summary; }
+body.v6 .gpt-home {
+  grid-template-areas: 'alerts' 'main' 'side' 'summary';
+  grid-template-columns: minmax(0, 1fr);
+}
+body.v6 :is(.overlay-card, .st-box, .tw-box, .fb-pop, .modal.on > .box, dialog, [role="dialog"]) {
+  border-color: var(--line);
+  box-shadow: 0 16px 42px rgb(0 0 0 / 26%);
+}
+body.v6 :is(#toasts :is(.toast, .co-toast, .tf-pill), .overlay-card, .st-box, .tw-box, .fb-pop) {
+  border-inline-start: 3px solid var(--acc);
+}
+body.v6 :is(.view, header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop, .modal.on > .box, dialog, [role="dialog"], #toasts)
+  :is(button, a[href], select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--acc); outline-offset: 2px;
+}
+body.v6 :is(.toast, .overlay-card, .st-box, .tw-box, .fb-pop) { overflow-wrap: anywhere; }
+body.v6 :is(.live-dot, .md-h, .num, .ltable) { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  body.v6 :is(.toast, .live-dot i, .overlay-card) { animation-duration: .01ms; transition-duration: .01ms; }
+}
+
+body.v6 :is(.view .card, .overlay-card, .st-box, .tw-box, #toasts :is(.toast, .co-toast, .tf-pill)) { border-radius: 4px; }
+body.v6 .gpt-home :is(.brief, .mday, .nb-next, .ltable, .formc) > h3 {
+  border-inline-start: 3px solid var(--acc); padding-inline-start: 8px;
+}
+body.v6 .gpt-home .bf-row { border-radius: 3px; border-bottom: 1px solid var(--line); }
+body.v6 :is(#view-game, .mtc-live) .card > h3 { border-inline-start: 3px solid var(--acc); padding-inline-start: 8px; }
+@media (min-width: 1200px) {
+  body.v6:not(.zoom-narrow) .gpt-home {
+    grid-template-areas: 'alerts alerts' 'main side' 'summary summary';   /* Claude: 시즌 판은 좁은 칸에서 잘려서 전체 폭 */
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr; align-items: start;
+  }
+}
+/* Claude: 옆 칸이 좁을 때 다음 경기 머리줄(탭)이 잘리지 않게 줄바꿈 */
+body.v6 .gpt-home .gpt-side .md-h { flex-wrap: wrap; row-gap: 6px; }
+body.v6 .gpt-home .gpt-side .md-h > .seg { flex: 0 0 auto; max-width: 100%; }
+body.v6 .gpt-home .gpt-side .md-h :is(small, .md-op) { white-space: normal; overflow: visible; text-overflow: clip; }

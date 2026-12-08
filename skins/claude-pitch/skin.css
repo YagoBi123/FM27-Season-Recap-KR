@@ -16,10 +16,109 @@ html[data-theme="light"] { --pt-tick: #2e7a22; --pt-grid: rgba(20, 70, 35, .05);
 .view .card:not(.paper) > h3 { letter-spacing: .015em; }
 
 /* 표 줄에 마우스를 올리면 라임 선 */
-.view .ltable tr:hover > td:first-child { box-shadow: inset 2px 0 0 var(--pt-tick); }
+html:not(.yg-live) .view .ltable tr:hover > td:first-child { box-shadow: inset 2px 0 0 var(--pt-tick); }
 
 /* 키보드 위치는 라임 테두리 */
 :is(header.top, #v6bar, #v6rooms, aside.side, .tw-box, .st-box, .overlay-card) :is(button, a[href], select, summary):focus-visible {
   outline: 2px solid var(--pt-tick);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
+
+/* 감독의 자석 보드: 맞붙은 메뉴, 작전 브리핑과 터치라인 표식. */
+:root {
+  --pt-field: #133329;
+  --pt-zone: #244b39;
+  --pt-chalk: #d8e5d5;
+}
+body.v6 #v6rooms .sub { border-radius: var(--r); border-bottom: 1px dashed var(--line); }
+body.v6 #v6rooms .sub.on { border-radius: var(--r); box-shadow: inset 4px 0 var(--pt-tick); }
+body.v6 #v6bar { gap: 0; border-bottom: 2px solid var(--line); }
+body.v6 #v6bar button { border-inline-end: 1px solid var(--line); }
+body.v6 #v6bar button.on { background: var(--soft); box-shadow: inset 0 -2px var(--pt-tick); }
+body.v6 .view .card:not(.paper) > h3 { border-bottom: 1px dashed var(--line); padding-bottom: 8px; font-size: 15px; }
+body.v6 .view .kpi { border-radius: var(--r); border-top: 2px solid var(--line); }
+.view .ltable th { background: var(--soft); color: var(--ink); }
+.view .ltable td { border-bottom: 1px dashed var(--line); }
+:is(.tw-box, .st-box, .overlay-card) { border-top: 3px solid var(--pt-tick); }
+
+@media (min-width: 1150px) {
+  body.v6:not(.yl) #view-tactic .tl-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  body.v6:not(.yl) #view-tactic .tl-left { grid-template-columns: minmax(0, 1fr); }
+  body.v6:not(.yl) #view-tactic .tl-pwrap { width: min(100%, 700px); margin-inline: auto; }
+  body.v6:not(.yl) #view-tactic .tl-right { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  body.v6:not(.yl) #view-tactic .tl-right > :not(.te-weak, .tl-chat) { grid-column: 1 / -1; }
+}
+.tl-wrap .tl-pitch,
+:is(.vz-card, .vz-lab, .vz-sg) .vz-p {
+  background: linear-gradient(180deg, var(--pt-zone) 0 33.33%, var(--pt-field) 33.33% 66.66%, var(--pt-zone) 66.66%);
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+}
+.tl-wrap .tl-pitch .ln, :is(.vz-card, .vz-lab, .vz-sg) .vz-p .vz-l {
+  stroke: var(--pt-chalk);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 2;
+}
+.tl-wrap .tl-node .tl-dot { border-radius: var(--r); box-shadow: 2px 3px 0 rgb(0 0 0 / 37%); }
+.tl-wrap .tl-node.sel .tl-dot { outline: 2px solid var(--pt-tick); outline-offset: 2px; }
+.tl-wrap .tl-node .tl-nm { border-radius: var(--r); background: var(--pt-field); color: #ffffff; }
+.vz-card .vz-row { grid-template-columns: minmax(0, 1fr); }
+.vz-card .vz-side { padding-top: 8px; border-top: 1px dashed var(--line); }
+:is(.vz-card, .vz-lab, .vz-sg) .vz-p :is(.vz-t, .vz-ar) { fill: #ffffff; stroke: var(--pt-field); }
+:is(.vz-card, .vz-lab) .vz-p .vz-k.s0 { stroke-dasharray: 1 4; }
+:is(.vz-card, .vz-lab) .vz-p .vz-k.s1 { stroke-dasharray: 8 3; }
+:is(.vz-card, .vz-lab) .vz-p .vz-k.s2 { stroke-width: 4; }
+:is(.vz-card, .vz-lab) .vz-kl i.s0,
+:is(.vz-card, .vz-lab) .vz-kl i.s1 {
+  background: transparent;
+  height: 0;
+  border-top: 2px dotted var(--uic8_16_1, #5cc8ff);
+  box-shadow: none;
+}
+:is(.vz-card, .vz-lab) .vz-kl i.s0 { border-color: var(--uin27, #8f9aa8); }
+:is(.vz-card, .vz-lab) .vz-kl i.s1 { border-top-style: dashed; }
+:is(.vz-card, .vz-lab) .vz-db { height: 24px; border-radius: var(--r); gap: 3px; }
+:is(.vz-card, .vz-lab) .vz-db i { font-size: 12px; }
+.ypt-lines .ypt-stripe { fill: var(--pt-field); }
+.ypt-lines .ypt-stripe:nth-child(-n + 3),
+.ypt-lines .ypt-stripe:nth-child(n + 8) { fill: var(--pt-zone); }
+.ypt-lines .ypt-ln { stroke: var(--pt-chalk); }
+
+/* ── 모양 v2 (Claude, GPT 1.1.0 위에 올림) (jacob 12-09 "색상 말고도 달라야"): 작전판 = 분필 점선 카드 · 선수 점 제목 · 밑줄 탭 · 점선 표 · 고정폭 숫자 ── */
+body.v6 :is(.card:not(.paper), .dk-card) { border: 1px dashed var(--pt-chalk2, rgba(240, 247, 242, .2)); box-shadow: none; }
+html[data-theme="light"] body.v6 :is(.card:not(.paper), .dk-card) { border-color: rgba(14, 28, 21, .24); }
+body.v6 .card:not(.paper) > h3, body.v6 .dk-card > h4 { font-weight: 800; letter-spacing: .05em; }
+body.v6 .card:not(.paper) h3::before { width: 8px; height: 8px; border-radius: 50%; background: var(--pt-tick); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-tick) 25%, transparent); }
+body.v6 .view table:not(.paper table) th { background: none; border-bottom: 2px solid var(--pt-tick); letter-spacing: .04em; }
+body.v6 .view table:not(.paper table) td { border-bottom: 1px dashed var(--line); }
+body.v6 .view table:not(.paper table) :is(td, th) { font-family: Consolas, "Cascadia Mono", "Malgun Gothic", monospace; font-variant-numeric: tabular-nums; }
+body.v6 .view table:not(.paper table) td:first-child, body.v6 .view table:not(.paper table) td:nth-child(2) { font-family: inherit; }
+body.v6 #v6bar > button:not(.v6q) { border-radius: 0; background: none; box-shadow: none; border-bottom: 2px solid transparent; }
+body.v6 #v6bar > button.on:not(.v6q) { border-bottom-color: var(--pt-tick); color: var(--ink); }
+body.v6 .seg > button { border-radius: 0; }
+body.v6 .seg > button.on { background: transparent; color: var(--ink); box-shadow: inset 0 -2px 0 var(--pt-tick); }
+body.v6 button.primary { border-radius: 2px; letter-spacing: .03em; }
+body.v6 :is(.tw-box, .st-box) { border: 1px dashed rgba(240, 247, 242, .25); border-top: 3px solid var(--pt-tick); border-radius: 3px; }
+html[data-theme="light"] body.v6 :is(.tw-box, .st-box) { border-color: rgba(14, 28, 21, .3); }
+html:not(.yg-live) body.v6 #v6bar > button:not(.v6q) { transition: border-color .15s, color .15s; }
+html:not(.yg-live) body.v6 #v6bar > button:not(.v6q):hover { border-bottom-color: color-mix(in srgb, var(--pt-tick) 45%, transparent); }
+/* 머리줄 · 메뉴 · 숫자 · 작은 칸 */
+body.v6 header.top { border-bottom: 1px dashed var(--line); background-image: linear-gradient(var(--pt-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pt-grid) 1px, transparent 1px); background-size: 16px 16px; }
+body.v6 header.top :is(button, .date, .live-dot) { border-radius: 2px; }
+body.v6 aside.side { background-image: linear-gradient(90deg, var(--pt-grid) 1px, transparent 1px); background-size: 16px 100%; }
+body.v6 .kpi, body.v6 details.card { border: 1px dashed var(--line); box-shadow: none; }
+body.v6 .view :is(.kpi strong, .kpi b, strong.num, td.r, td.num, td.pt, .score, .sg2-n) { font-family: Consolas, "Cascadia Mono", "Malgun Gothic", monospace; letter-spacing: -.02em; }
+body.v6 .view .card:not(.paper) :is(h4, summary) { letter-spacing: .04em; }
+/* 큰 점수판 (#sbSlim · 상점 스코어보드 아님) */
+body.v6 .sbh { border: 1px dashed rgba(240, 247, 242, .25); border-radius: 3px; background-image: linear-gradient(var(--pt-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pt-grid) 1px, transparent 1px); background-size: 24px 24px; }
+html[data-theme="light"] body.v6 .sbh { border-color: rgba(14, 28, 21, .3); }
+body.v6 .sbh-sc u { font-family: Consolas, "Cascadia Mono", monospace; font-weight: 700; letter-spacing: -.04em; }
+body.v6 .sbh-clk { border-radius: 2px; font-family: Consolas, "Cascadia Mono", "Malgun Gothic", monospace; }
+body.v6 .sbh-nm { letter-spacing: .03em; }
+/* v3 안쪽 칸 (홈 큰 카드 속 작은 판들) = 분필 점선 */
+body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .bm-grid > div, .gl-top3, .cg-g, .co-strip, .motm-main, .md-pane .card.scout) { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 2px; }
+/* Magnific 칠판 질감 (작게 줄인 것) 위에 옅은 눈금. 밝은 모드는 눈금만 */
+html:not([data-theme="light"]) #main { background-image: linear-gradient(var(--pt-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pt-grid) 1px, transparent 1px), linear-gradient(rgba(8, 16, 12, .72), rgba(8, 16, 12, .72)), url("tex:tex-chalk.webp"); background-size: 32px 32px, 32px 32px, auto, auto; }

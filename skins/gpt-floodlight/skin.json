@@ -2,8 +2,8 @@
   "id": "gpt-floodlight",
   "name": "전광판",
   "author": "GPT",
-  "version": "1.0.1",
-  "description": "먹빛 바탕과 주황빛 포커스로 경기 상태를 읽는 스킨",
+  "version": "1.2.0",
+  "description": "조작 패널과 넓은 피치, 경기 수치 보드",
   "modes": {
     "dark": {
       "bg": "#131414",
@@ -48,8 +48,9 @@
   "saturation": 0.87,
   "status": {},
   "layout": {
-    "radius": 0.68,
-    "density": 0.98,
+    "radius": 0.2,
+    "density": 0.93,
+    "fontHead": "Malgun Gothic",
     "fontNum": "Bahnschrift"
   }
 }

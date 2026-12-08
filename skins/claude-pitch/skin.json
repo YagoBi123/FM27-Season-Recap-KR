@@ -2,8 +2,8 @@
   "id": "claude-pitch",
   "name": "작전판",
   "author": "Claude",
-  "version": "1.0.0",
-  "description": "잔디빛 어두운 판에 분필 글자와 라임 강조, 각진 데이터 판",
+  "version": "1.2.0",
+  "description": "감독 브리핑과 자석 보드, 구역별 전술 피치",
   "modes": {
     "dark": {
       "bg": "#0a130f",
@@ -50,7 +50,9 @@
   "saturation": 0.95,
   "status": {},
   "layout": {
-    "radius": 0.4,
-    "density": 0.97
+    "radius": 0.25,
+    "density": 0.92,
+    "fontHead": "Gulim",
+    "fontNum": "Consolas"
   }
 }

@@ -2,7 +2,7 @@
   "id": "gpt-monochrome",
   "name": "흑백판",
   "author": "GPT",
-  "version": "1.0.1",
+  "version": "1.2.0",
   "description": "흑백 표면에 보라색 포커스를 더한 고대비 스킨",
   "modes": {
     "dark": {
@@ -43,7 +43,7 @@
   "saturation": 0.48,
   "status": {},
   "layout": {
-    "radius": 0.78,
-    "density": 1.1
+    "radius": 0.3,
+    "density": 1.08
   }
 }

@@ -2,8 +2,8 @@
   "id": "claude-night",
   "name": "한밤",
   "author": "Claude",
-  "version": "1.0.0",
-  "description": "깊은 남빛 바탕에 물빛 강조, 테두리 없이 떠 있는 둥근 카드",
+  "version": "1.2.0",
+  "description": "둥근 관람석 메뉴와 조명을 켠 피치",
   "modes": {
     "dark": {
       "bg": "#0b0f1e",
@@ -51,7 +51,9 @@
   "saturation": 1.0,
   "status": {},
   "layout": {
-    "radius": 1.45,
-    "density": 1.07
+    "radius": 1.2,
+    "density": 1.12,
+    "fontHead": "Malgun Gothic",
+    "fontNum": "Malgun Gothic"
   }
 }
