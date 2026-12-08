@@ -229,7 +229,7 @@ namespace SeasonReview
         {
             lock (Gate)
             {
-                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
+                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) { _version++; /* fm-day-v3: the page fetches on a new version, so fmDay reaches it now */ } if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
                 // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
                 if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;

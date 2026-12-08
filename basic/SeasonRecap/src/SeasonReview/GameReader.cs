@@ -822,6 +822,44 @@ namespace SeasonReview
             return null;
         }
 
+        // fm-day-v3 (PC 12/5 · 11/21: the page's day ran ~2.5 min behind FM after each day jump, fmDay never showed and the log never had
+        // 'is past the last full read'): Peek reads a node's cached value, and FM only keeps a node fresh while someone is bound to it.
+        // CurrentGameDate was bound only during a full read, so between reads the peek kept the last read's day and the day-change trigger
+        // never fired (only the 90 s timer did). One lasting subscription keeps FM's day fresh for the peek.
+        // Same pattern as ContinueWriter.WatchDate (which found the same thing for 야고비 진행): bound on the game node, rebound when a save is loaded.
+        private static IntPtr _dayTree, _dayGame;
+        private static Bindings.ValueChangedCallback _dayCb;
+        private static Bindings.Key _dayKey;
+        private static int _dayFail;
+        private static Il2CppSystem.Object _dayOwner;   // its own owner (like ContinueWriter), so no read's cleanup touches it
+        /// <summary>FM's day from a lasting subscription (null on the first frame after (re)binding, or when it failed).</summary>
+        public static string KeepDay(Bindings bindings, Il2CppSystem.Object owner)
+        {
+            if (bindings == null || owner == null || _dayFail >= 3) return null;
+            try
+            {
+                var game = FindGameNode(bindings);
+                Il2CppSystem.Object g = null;
+                try { g = game?.Value?.Get(); } catch (Exception) { }
+                if (game == null || g == null) return null;
+                if (bindings.Pointer != _dayTree || g.Pointer != _dayGame || !_dayKey.IsValid())
+                {
+                    try { if (_dayKey.IsValid() && _dayTree == bindings.Pointer) { var k = _dayKey; bindings.Unbind(ref k, _dayCb); } } catch (Exception) { }
+                    _dayCb = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+                    var root = game.Key;
+                    var span = Il2CppMemory.AsSpan("CurrentGameDate");
+                    _dayOwner = new Il2CppSystem.Object();
+                    _dayKey = bindings.Bind(ref root, ref span, _dayOwner, _dayCb);
+                    _dayTree = bindings.Pointer; _dayGame = g.Pointer;
+                    Plugin.L.LogInfo("Yagobi: FM day subscription on");
+                    return null;   // fills on a later frame
+                }
+                var key = _dayKey;
+                return bindings.Get(ref key)?.AsString();
+            }
+            catch (Exception e) { _dayFail++; Plugin.L.LogWarning("Yagobi: FM day subscription failed: " + e.Message); return null; }
+        }
+
         /// <summary>
         /// Reads an already-bound path under the game's "game" node.
         /// </summary>

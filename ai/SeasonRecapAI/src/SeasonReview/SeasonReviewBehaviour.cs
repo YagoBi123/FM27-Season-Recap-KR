@@ -1114,7 +1114,8 @@ namespace SeasonReview
                     return false;
                 }
                 _busySince = DateTime.UtcNow;   // fm-day-v2: not held now
-                DateTime? day = GameText.TryParseGameDate(GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
+                // fm-day-v3: FM keeps CurrentGameDate fresh only while it is bound; the lasting subscription first, the old peek as a fallback
+                DateTime? day = GameText.TryParseGameDate(GameReader.KeepDay(bindings, _owner) ?? GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
                 if (!LiveHub.WantsRefresh(day))
                 {
                     // Player stats and league leaders: their own lighter read, every week of game time.
