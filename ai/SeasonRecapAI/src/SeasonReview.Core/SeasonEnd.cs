@@ -88,7 +88,7 @@ namespace SeasonReview
                 if (close > 1)
                 {
                     // cid-gen-v1: a restart generation written after the quoted name ("\"Manager - Club\"#r2026-07-13") stays.
-                    var gen = Regex.Match(name.Substring(close + 1), @"^#r\d{4}-\d\d-\d\d");
+                    var gen = Regex.Match(name.Substring(close + 1), @"^#[ro]\d{4}-\d\d-\d\d");
                     return name.Substring(0, close + 1) + (gen.Success ? gen.Value : "");
                 }
             }

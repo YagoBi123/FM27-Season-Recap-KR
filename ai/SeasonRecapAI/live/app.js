@@ -8526,7 +8526,7 @@
   // start + club + season too, so a new game of the same club wrote over the old career's): the mod is told which generation is
   // loaded and files it under '<save>#r<day>' (old files untouched). Sent when it changes; retried while the mod has no save yet.
   function crGenSend(base, id) {
-    var g = id && id.indexOf(base) === 0 ? id.slice(base.length) : ''; if (g && !/^#r\d{4}-\d\d-\d\d$/.test(g)) g = '';
+    var g = id && id.indexOf(base) === 0 ? id.slice(base.length) : ''; if (g && !/^#[ro]\d{4}-\d\d-\d\d$/.test(g)) g = '';
     var k = base + '|' + g, now = Date.now(); if (state.crGen === k || (state.crGenTry && state.crGenTry.k === k && now - state.crGenTry.t < 30000)) return;
     state.crGenTry = { k: k, t: now };
     try { linkPost('gen', [], function (j) { if (j && j.ok) { state.crGen = k; diagNote('cid-gen: mod files ' + (g || 'first generation')); } }, undefined, { gen: g }); } catch (e) { }
@@ -8535,6 +8535,23 @@
     if (!d || !d.career || !d.club) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
     var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { crGenSend(base, state.crMemo.id); if (state.crMemo.id !== base) d.career = state.crMemo.id; if (state.crMemo.ar != null) { d.archive = state.crMemo.ar; if (!d.archive) d.latestSeason = null; } return; }   // one look per FM day (the match archive is not parsed on every read)
     var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[base] || { gens: [base], cur: base, keep: {} }; if (!R.gens || !R.gens.length) R.gens = [base]; R.keep = R.keep || {};
+    // cid-restart-v3 (jacob 12-08 PC: the new 브래드퍼드 career began before v1 was in, so its matches went into the old store, the old
+    //   career's 10 rows sat on its 'later' shelf and FM's results AGREED with the list → no split; the old 8/21 웬즈데이 1-1 has the same
+    //   id as tonight's fixture): a shelved row on a day FM played someone else is another career's. When 2+ such rows sit on the
+    //   shelf of the generation in use, the whole shelf moves to a generation of its own ('#o<first day>'), kept for that save.
+    try { var cg = R.cur || base, CK = 'yagobi.matches.' + cg, CS = loadJson(CK, null), fmDay = {};
+      (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10); if (t && x.opp) (fmDay[t] = fmDay[t] || []).push(x.opp); });
+      if (CS && Array.isArray(CS.later) && CS.later.length) {
+        var forn = CS.later.filter(function (r) { var t = String(r && r.date || '').slice(0, 10), O = fmDay[t]; if (!O || t > gd) return false; var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, op = mh ? r.away : r.home; return !O.some(function (o) { return sameTeam(o, op); }); });
+        if (forn.length >= 2) {
+          var first = CS.later.map(function (r) { return String(r && r.date || '').slice(0, 10); }).filter(Boolean).sort()[0] || gd, oid = base + '#o' + first, OK2 = 'yagobi.matches.' + oid, OS = loadJson(OK2, null) || { list: [], live: null };
+          var have = {}; (OS.list || []).forEach(function (r) { if (r && r.id) have[r.id] = 1; });
+          OS.list = (OS.list || []).concat(CS.later.filter(function (r) { return r && !have[r.id]; })).sort(function (x, y) { return String(y.date || '').localeCompare(String(x.date || '')); });
+          saveJson(OK2, OS); var nm = CS.later.length; CS.later = []; saveJson(CK, CS);
+          if (R.gens.indexOf(oid) < 0) R.gens.push(oid); REG[base] = R; saveJson('yagobi.crestart', REG); state.crMemo = null;
+          diagNote('cid-restart-v3: ' + nm + ' shelved rows of another career (' + forn.length + ' clash with FM days) → ' + oid);
+        }
+      } } catch (e) { diagNote('crs3 ' + e); }
     var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
     var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0); })[0], made = false;
     var cs = careerStartYmd(d), days = cs ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null, early = days != null && days >= 0 && days <= 60;
