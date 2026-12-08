@@ -27,7 +27,7 @@
     + '.mlb-note{font-size:11px;color:var(--faint);margin:8px 0 0}'
     // turn-v1 (GPT 아이디어 ④, jacob 12-08): 경기가 바뀐 순간 3줄 — 누르면 흐름 그래프의 그 구간 · 타임라인 줄이 켜진다
     + '.mlb-tn{display:flex;flex-direction:column;gap:4px}.mlb-tn button{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--ink);background:var(--soft);border:1px solid transparent;border-left:3px solid var(--line);border-radius:6px;padding:6px 8px;cursor:pointer}'
-    + '.mlb-tn button.us{border-left-color:var(--acc)}.mlb-tn button.th{border-left-color:rgba(' + THEM + ',.9)}.mlb-tn button:hover,.mlb-tn button.on{border-color:var(--acc)}.mlb-tn b{font-weight:800;white-space:nowrap}.mlb-tn span{min-width:0;color:var(--muted)}.mlb-tn span em{font-style:normal;color:var(--ink);font-weight:700}.mlb-tn u{text-decoration:none;font-size:11.5px;color:var(--acc);white-space:nowrap}'
+    + '.mlb-tn button.us{border-left-color:var(--acc)}.mlb-tn button.th{border-left-color:rgba(' + THEM + ',.9)}.mlb-tn button:hover,.mlb-tn button.on{border-color:var(--acc)}.mlb-tn b{font-weight:800;white-space:nowrap}.mlb-tn span{min-width:0;color:var(--muted)}.mlb-tn span em{font-style:normal;color:var(--ink);font-weight:700}.mlb-tn u{text-decoration:none;font-size:12px;color:var(--acc);white-space:nowrap}'
     + '.mtc-ev.mlb-hl{background:rgba(var(--acc-rgb),.16);border-radius:4px}';
   function css() { if (document.getElementById('mlb-css')) return; var s = document.createElement('style'); s.id = 'mlb-css'; s.textContent = CSS; document.head.appendChild(s); }
   css();
@@ -96,21 +96,25 @@
     var at = function (t, k) { var v = 0; for (var i = 0; i < pts.length; i++) { if ((+pts[i].t || 0) <= t) v = +pts[i][k] || 0; else break; } return v; };
     var uk = mh ? 'hh' : 'ah', tk = mh ? 'ah' : 'hh', ux = mh ? 'hx' : 'ax', tx = mh ? 'ax' : 'hx';
     var win = function (a, b) { return { su: at(b, uk) - at(a, uk), st: at(b, tk) - at(a, tk), xu: at(b, ux) - at(a, ux), xt: at(b, tx) - at(a, tx) }; };
-    var covers = function (a, b) { return has && t0 <= a + 2 && tEnd >= Math.min(b, 90) - 2; };
+    var covers = function (a, b) { return has && t0 <= a + 2 && tEnd >= Math.min(b, a >= 90 ? 120 : 90) - 2; };
     (M || []).forEach(function (x) {
       var who = x.e.who ? cleanName(x.e.who) : (x.ours ? '우리' : '상대'), what = x.e.k === 'goal' ? '골' : '퇴장', pc = function (v) { return Math.round(v * 100); };
       out.push({ a: Math.max(0, x.t - 3), b: x.t + 2, t: x.t, lab: x.t + "'", us: x.dW >= 0, s: Math.abs(x.dW), kind: 'ev',
-        txt: '<em>' + esc(who) + ' ' + what + '</em>' + (x.ours ? '' : ' (상대)') + ' · 승리 확률 ' + pc(x.b[0]) + '→' + pc(x.a[0]) + '%' });
+        txt: '<em>' + esc(who) + ' ' + what + '</em>' + (x.ours || !x.e.who ? '' : ' (상대)') + ' · 승리 확률 ' + pc(x.b[0]) + '→' + pc(x.a[0]) + '%' });
     });
-    [0, 15, 30, 45, 60, 75].forEach(function (a) {
-      var b = a === 75 ? Math.max(90, tEnd) : a + 15; if (!covers(a, b)) return;
+    var ET = tEnd >= 100;   // 연장전: 75–90 다음에 90–105 · 105–120 (75 구간이 120분까지 늘어나지 않게)
+    [0, 15, 30, 45, 60, 75].concat(ET ? [90, 105] : []).forEach(function (a) {
+      var b = a === 75 ? (ET ? 90 : Math.max(90, tEnd)) : a >= 105 ? Math.max(120, tEnd) : a + 15; if (!covers(a, b)) return;
       var w = win(a, b), dS = w.su - w.st, dX = w.xu - w.xt;
       if (!((Math.abs(dS) >= 3 && Math.max(w.su, w.st) >= 4) || Math.abs(dX) >= 0.5)) return;
       var us = dS > 0 || (dS === 0 && dX > 0);
-      out.push({ a: a, b: b, t: a, lab: a + '–' + (a === 75 ? 90 : b) + "'", us: us, s: Math.min(0.32, 0.05 * Math.abs(dS) + 0.22 * Math.abs(dX)), kind: 'run',
+      out.push({ a: a, b: b, t: a, lab: a + '–' + (a === 75 ? 90 : a >= 105 ? 120 : b) + "'", us: us, s: Math.min(0.32, 0.05 * Math.abs(dS) + 0.22 * Math.abs(dX)), kind: 'run',
         txt: (us ? '<em>우리가 몰아붙인 구간</em>' : '<em>상대가 몰아붙인 구간</em>') + ' · 슈팅 ' + w.su + ' : ' + w.st + (Math.abs(dX) >= 0.3 ? ' · xG ' + w.xu.toFixed(2) + ' : ' + w.xt.toFixed(2) : '') });
     });
-    var subs = (r.ev || []).filter(function (e) { return e && e.k === 'sub' && e.t != null && !!e.home === !!mh; }).sort(function (a, b) { return a.t - b.t; }), grp = [];
+    // Fable 검수: 저장된 ev에는 교체가 거의 없다 (타임라인도 명단에서 그때그때 만든다) → 같은 명단 계산(YG.mcOurSubs) + ev의 교체, 같은 사람 2분 안은 하나로
+    var subs = (r.ev || []).filter(function (e) { return e && e.k === 'sub' && e.t != null && !!e.home === !!mh; }).map(function (e) { return { t: +e.t, who: e.who || '' }; });
+    try { (Y.mcOurSubs ? Y.mcOurSubs(r, mh) : []).forEach(function (x) { var L0 = H.lastName ? H.lastName(cleanName(x.who || '')) : x.who; if (!subs.some(function (e) { return Math.abs(e.t - x.t) <= 2 && (H.lastName ? H.lastName(cleanName(e.who || '')) : e.who) === L0; })) subs.push({ t: +x.t, who: x.who }); }); } catch (e) { }
+    subs.sort(function (a, b) { return a.t - b.t; }); var grp = [];
     subs.forEach(function (e) { var g = grp[grp.length - 1]; if (g && e.t - g.t <= 2) g.n.push(e); else grp.push({ t: +e.t, n: [e] }); });
     grp.forEach(function (g) {
       var t = g.t; if (t < 15 || t > 80 || !covers(t - 15, t + 15)) return;
@@ -145,7 +149,7 @@
       rc.setAttribute('fill', 'rgba(250,204,21,.16)'); rc.setAttribute('stroke', 'rgba(250,204,21,.85)'); rc.setAttribute('stroke-dasharray', '4 3'); rc.setAttribute('vector-effect', 'non-scaling-stroke');
       svg.appendChild(rc);
     }
-    [].forEach.call(wrap.querySelectorAll('.gmd-tl .mtc-ev'), function (row) { var t = parseInt((row.querySelector('b') || {}).textContent, 10); if (!isNaN(t) && t >= A && t <= B) row.classList.add('mlb-hl'); });
+    [].forEach.call(wrap.querySelectorAll('.gmd-tl .mtc-ev'), function (row) { var mt = String((row.querySelector('b') || {}).textContent || '').match(/\d+/), t = mt ? +mt[0] : NaN; if (!isNaN(t) && t >= A && t <= B) row.classList.add('mlb-hl'); });
     if (fl) { try { fl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (er) { } }
   });
 
@@ -250,7 +254,7 @@
     var wpa = names.length ? names.map(function (k) { var v = C[k].v; return '<div class="mlb-pr" style="grid-template-columns:minmax(70px,110px) minmax(0,1fr) 44px"><span>' + esc(H.lastName ? H.lastName(k) : k) + '</span><div class="mlb-hb"><i style="left:0;width:' + Math.min(100, Math.abs(v) / mx * 100).toFixed(0) + '%;background:var(--acc)"></i></div><b>' + (v >= 0 ? '+' : '') + num(v, 2) + '</b></div>'; }).join('') : '<p class="mlb-note">골에 관여한 우리 선수가 없어요.</p>';
     return '<div class="card gmd-c mlb mlb-wrap"><h4><span>⚡ 승부의 순간</span><small style="margin-left:10px">흥분도 ' + Math.round(exc * 100) + (rank && n >= 3 ? ' · 이번 시즌 ' + n + '경기 중 ' + rank + '번째로 짜릿' : '')   /* mlb-rank-v1 (PC 12-06: '시즌 4/22위' read like the league table) */ + '</small></h4>'
       + (ls ? '<div class="mlb-lb">라인스코어 <i>15분 구간별 골 · 아래는 구간 끝 승리 확률</i></div><div style="overflow-x:auto">' + ls + '</div>' : '')
-      + '<div class="mlb-two"><div><div class="mlb-lb">' + (T.length ? '경기가 바뀐 순간 <i>누르면 흐름 그래프에서 보여요</i>' : '결정적 순간 <i>우리 승리 확률 전 → 후 · %p</i>') + '</div>' + km + '</div><div><div class="mlb-lb">기여 승점 <i>골 70% · 도움 30%</i></div>' + wpa + '</div></div>'
+      + '<div class="mlb-two"><div><div class="mlb-lb">' + (T.length ? '경기가 바뀐 순간 <i>누르면 흐름 그래프에서 보여요 · 교체 줄은 앞뒤 15분 비교(원인이라는 뜻은 아니에요)</i>' : '결정적 순간 <i>우리 승리 확률 전 → 후 · %p</i>') + '</div>' + km + '</div><div><div class="mlb-lb">기여 승점 <i>골 70% · 도움 30%</i></div>' + wpa + '</div></div>'
       + '<p class="mlb-note">기여 승점 = 그 골로 늘어난 기대 승점(승 3 · 무 1). 실점·선방은 누가 관여했는지 읽지 못해 빠져요.</p></div>';
   }
 

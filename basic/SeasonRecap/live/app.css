@@ -11317,7 +11317,7 @@ html[data-theme="light"] .cr6 .n small.io.in, html[data-theme="light"] .cr6 .d.u
 .nt-pl { cursor: pointer; color: var(--acc-t, var(--acc)); font-weight: 700; }
 .pd-memo .nt-list { margin-bottom: 4px; }
 .bf-memo b[data-pid] { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 700; }
-.bf-memo .bf-nd { margin-left: 4px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; font: inherit; font-size: 11px; line-height: 1; padding: 2px 6px; cursor: pointer; }
+.bf-memo .bf-nd { margin-left: 4px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; font: inherit; font-size: 12px; line-height: 1; padding: 2px 6px; cursor: pointer; }
 .bf-memo .bf-nd:hover { color: var(--ok, #3fbf7f); border-color: var(--ok, #3fbf7f); }
 .pd-memo .nt-add { flex-wrap: wrap; }
 .pd-memo .nt-add input[type=text] { flex: 1 1 100%; }
@@ -11325,12 +11325,13 @@ html[data-theme="light"] .cr6 .n small.io.in, html[data-theme="light"] .cr6 .d.u
 /* xi-why-v1 (GPT 아이디어 ⑤): 베스트 11 왜 뽑혔나 */
 .nxw { margin: 8px 0 0; font-size: 12.5px; }
 .nxw summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 4px 0; }
-.nxw summary small { font-weight: 500; color: var(--faint); margin-left: 6px; }
+.nxw summary small { font-weight: 500; color: var(--faint); margin-left: 6px; font-size: 12px; }
 .nxw-t { width: 100%; border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.nxw-t th { font-size: 11px; color: var(--faint); font-weight: 700; text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
-.nxw-t td { padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.nxw-t td i { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--faint); }
-.nxw-t td small { color: var(--faint); margin-left: 5px; font-size: 11px; }
+.nxw-t th { font-size: 12px; color: var(--faint); font-weight: 700; text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.nxw-t td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.nxw-t td b, .nxw-t td small { white-space: nowrap; }
+.nxw-t td i { font-style: normal; font-size: 12px; font-weight: 800; color: var(--faint); }
+.nxw-t td small { color: var(--faint); margin-left: 5px; font-size: 12px; }
 .nxw-t td[data-pid] { cursor: pointer; }
 .nxw-t .nxw-gap { text-align: right; color: var(--ok, #3fbf7f); font-weight: 700; }
 .nxw-t .nxw-no { color: var(--faint); }
