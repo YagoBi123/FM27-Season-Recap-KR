@@ -9252,6 +9252,14 @@
     state.crGenTry = { k: k, t: now };
     try { linkPost('gen', [], function (j) { if (j && j.ok) { state.crGen = k; diagNote('cid-gen: mod files ' + (g || 'first generation')); } }, undefined, { gen: g }); } catch (e) { }
   }
+  // gen-mark-v1 (jacob 12-08 '이번경기는 불러오기 안 했는데': a new same-club career's 8/2x match was called 'already settled' because the
+  //   OLD career paid the same fixture id): a mark keyed by match id (paid, pack seen) belongs to another generation when that id is one
+  //   of a sibling generation's matches and not one of this generation's own
+  function crOtherGen(d, id) {
+    try { if (!d || !d.career || !id) return false; var raw = String(d.career), base = raw.replace(/#[ro]\d{4}-\d{2}-\d{2}$/, ''), R = (loadJson('yagobi.crestart', {}) || {})[base]; if (!R || !R.gens || R.gens.length < 2) return false;
+      var has = function (g) { return crMatches(g).some(function (r) { return r && r.id === id; }); }; if (has(raw)) return false;
+      return R.gens.some(function (g) { return g !== raw && has(g); }); } catch (e) { return false; }
+  }
   function careerRestart(d) {
     if (!d || !d.career || !d.club) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
     var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { crGenSend(base, state.crMemo.id); if (state.crMemo.id !== base) d.career = state.crMemo.id; if (state.crMemo.ar != null) { d.archive = state.crMemo.ar; if (!d.archive) d.latestSeason = null; } return; }   // one look per FM day (the match archive is not parsed on every read)
@@ -20627,7 +20635,7 @@
   function mrGive(d, r) {
     if (isFriendlyComp(r && r.comp)) return null;
     var S = cardsLoad(d, null); if (!S || !Array.isArray(S.list) || !S.seen) return null; // the album opens first (cardsTick)
-    var key = 'mrw|' + (d.club || '') + '|' + r.id; if (S.seen[key]) return null;
+    var key = 'mrw|' + (d.club || '') + '|' + r.id; if (S.seen[key] && !crOtherGen(d, r.id)) return null;   // gen-mark-v1
     var mrD = state.mrDone || (state.mrDone = {}); if (mrD[key]) return null;   // pack-shut-v1: never twice in one window, even when the album could not be saved
     var mrAge = r.date && d.gameDate ? daysBetween(String(r.date).slice(0, 10), String(d.gameDate).slice(0, 10)) : 0;   // an earlier save loaded, or a record filed late
     var mineHome = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mineHome ? r.hs : r['as']) || 0, ts = +(mineHome ? r['as'] : r.hs) || 0, res = us > ts ? 'W' : us < ts ? 'L' : 'D';
@@ -22584,6 +22592,7 @@
   window.YG.ledger = { habits: function (d) { var m = window.YG.mods.ledger; if (!m) { loadMod('ledger'); return null; } try { return m.habits(d || state.data); } catch (e) { return null; } } };
   window.YG.recordMatches = recordMatches; window.YG.lgAll = lgAll; window.YG.teamLogo = teamLogo;   // tale-v1
   window.YG.chronSeasons = chronSeasons; window.YG.seasonSortKey = seasonSortKey; window.YG.chHeadline = chHeadline;   // plot-v1
+  window.YG.crOtherGen = crOtherGen;   // gen-mark-v1
   window.YG.hubs = HUBS; window.YG.showView = showView; window.YG.hubSync = hubSync; window.YG.navMark = navMark; window.YG.openPlayer = function (n) { state.player = n; openPlayer(n); }; // ideasPack: 찾기 · 브리핑 · 공약 · 영입 센터 · 시즌 트랙
   window.YG.muted = muted;   // mute-all-v1
   window.YG.isFriendlyComp = isFriendlyComp;   // cons-friendly-v1: one rule for 친선 · 프리시즌 · 테스티모니얼 (modules had /친선|friendly/ only)
