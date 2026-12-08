@@ -482,3 +482,17 @@ body.v6 .st-nav button>i{margin-top:1px}
 .st-capg .cv-c .cc{display:block;right:6px;top:6px;width:64px;height:26px;background:#131a26;border:1px solid #4fd6dc;border-radius:5px}
 @media (max-width:1100px){.st-capg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 html[data-theme="light"] .st-capg button.on{border-color:#0b7a80;box-shadow:0 0 0 1px #0b7a80}
+/* split-bar-v1: 경기 기록 = numbers + label on one line, one split bar below; side behind fades (jacob 12-08 시안 A) */
+body.v6 .mtc-bar.sp{display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr) minmax(52px,auto);grid-template-areas:"h l a" "s s s";column-gap:8px;row-gap:5px;align-items:baseline;padding:6px 0 8px}
+body.v6 .mtc-bar.sp>b{font-size:14px;font-weight:600;color:var(--muted)}
+body.v6 .mtc-bar.sp>b.h{grid-area:h;text-align:left}
+body.v6 .mtc-bar.sp>b.a{grid-area:a;text-align:right}
+body.v6 .mtc-bar.sp>b.mlead{color:var(--ink);font-weight:800}
+body.v6 .mtc-bar.sp>em{grid-area:l;text-align:center;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+body.v6 .mtc-bar.sp .spb{grid-area:s;display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--soft)}
+body.v6 .mtc-bar.sp .spb i{display:block;height:100%;min-width:2px}
+body.v6 .mtc-bar.sp .spb i.h{background:var(--sbhb,#4c8dff)!important}
+body.v6 .mtc-bar.sp .spb i.a{background:var(--sbab,#cfd6e0)!important}
+body.v6 .mtc-bar.sp .spb i.dim{opacity:.38}
+body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4px;row-gap:3px}
+body.v6 .ypt-inl-stats .mtc-bar.sp>b{font-size:12.5px}
