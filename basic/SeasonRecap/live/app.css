@@ -11502,3 +11502,14 @@ html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(e
 .gt .gt-g .nx-bw{display:flex;flex-direction:column;align-items:center;gap:3px}.gt .gt-g .nx-bw .nx-sp{height:32px}.gt .gt-g .nx-bw span{font-size:13px;color:var(--uin31, #b9b3c7);white-space:nowrap}
 .gt .gt-mid.hp+.gt-side{width:auto;max-width:176px}.gt .gt-mid.hp+.gt-side .nx-rk{min-width:120px}.gt.nar .gt-v.xs{font-size:15px}
 .gt .gt-v.xs{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;overflow:hidden}
+/* mon-big-v1: 월간 보고 near-full window, three columns, nothing scrolls the whole box (each column scrolls inside if it must) */
+.mon-head .mon-sz { margin-left: auto; margin-right: 44px; font-size: 12px; padding: 5px 12px; align-self: center; }
+.mon-box.big { width: min(1800px, calc(100vw - 40px)) !important; height: min(1040px, calc(100vh - 40px)) !important; max-height: none !important; display: flex; flex-direction: column; overflow: hidden; }
+.mon-box.big > * { flex: none; }
+.mon-box.big .mon-main { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+.mon-box.big .mon-side, .mon-box.big .mon-gcol { min-height: 0; overflow-y: auto; }
+.mon-box.big .mon-gcol { display: flex; flex-direction: column; } .mon-box.big .mon-gcol .mon-sec { flex: 1; }
+.mon-box.big .mon-xi { min-height: 0; overflow-y: auto; }
+.mon-box.big .mon-xi .bx-h { flex-wrap: wrap; row-gap: 6px; } .mon-box.big .mon-xi .bx-h button, .mon-box.big .mon-xi .bx-h h4 { white-space: nowrap; }
+@media (max-height: 760px) { .mon-box.big .mon-ks .mon-k small { display: none; } .mon-box.big .mon-coach { padding: 6px 12px; margin: 8px 0; } }
+.mon-box.big .mon-xi .srv-pitch .sr-pl { width: 84px; } .mon-box.big .mon-xi .srv-pitch .sr-pl b, .mon-box.big .mon-xi .srv-pitch .sr-pl small { max-width: 84px; }
