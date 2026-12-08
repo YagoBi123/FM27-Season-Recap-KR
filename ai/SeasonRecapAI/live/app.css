@@ -11458,3 +11458,37 @@ body.v6 #sbSlim .sbh-wp { display: none; }
 .st-gsx{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;font-size:12.5px;font-weight:700;color:var(--muted)}.st-gsx .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.st-gsx .seg button{padding:5px 10px;font-size:12.5px;cursor:pointer}.st-gsx small{font-size:12px;font-weight:500}
 .gsroot.gt-on .gs:not(.gs-live) .min{color:var(--uic3_17_1, #f2c14e)!important}
 .gt.nar .gt-side{width:150px}.gt.nar .gt-v{font-size:21px}.gt.nar .gt-v.sm{font-size:17px}.gt.nar .gt-tab{width:60px}
+.dk-wslot .shp6 .mx-p[data-on]::after { content: '↺ ' attr(data-on) ' 교체'; font-size: 12px; font-weight: 700; color: var(--uin37, #cfe8ff); line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.7); white-space: nowrap; }
+/* pop-fix-v1 (jacob 12-08 '디폴트를 정해놓고 드레그를해서 움직이든' · '모든곳에'): one size per pop-up window, content scrolls inside,
+   the ✕ stays in reach, a grip on top to drag it (app.js pfApply) */
+body.v6 .pf-on > .pf { position: relative; }
+body.v6 .pf-on > .pf.pf-fix { max-height: none; overflow: auto; overscroll-behavior: contain; }
+body.v6 .pf-on > .pf.pf-fix > .tw-x { position: sticky; top: 0; float: right; margin: -14px -12px 0 10px; }
+body.v6 .pf-on > .pf > .pf-grip { position: absolute; top: 7px; left: 50%; width: 46px; height: 5px; margin-left: -23px; border-radius: 3px; background: var(--line); cursor: grab; z-index: 3; }
+body.v6 .pf-on > .pf > .pf-grip:hover { background: var(--muted); }
+body.v6 .pf-on > .pf.pf-drag, body.v6 .pf-on > .pf.pf-drag * { cursor: grabbing !important; user-select: none; }
+/* 비서 한마디 keeps one size too: the board line is one line (full text on hover), the pop-up keeps a fixed text box that scrolls */
+body.v6 #sbSlim .sbh-co { flex-wrap: nowrap; height: 38px; box-sizing: border-box; align-items: center; overflow: hidden; }
+body.v6 #sbSlim .sbh-co span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.v6 .co-toast .co-b > p:not(.co-htp) { height: 4.35em; overflow: auto; overscroll-behavior: contain; margin-top: 2px; }
+/* tbl-space-v1 (jacob 12-08 '간격 정리 좀더해서 보기편하게'): the full live table — even column widths, each header over its own
+   numbers (all centred, 차이 right), a little more row height and soft zebra rows; the table is no wider (team column gives) */
+.gm-race.full .gm-rr { grid-template-columns: 24px 24px 20px minmax(0, 1fr) 40px 30px 66px 34px 34px; column-gap: 6px; min-height: 28px; padding: 3px 8px; }
+.gm-race.full .gm-rr + .gm-rr { margin-top: 0; }
+.gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(255, 255, 255, .03); }
+html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(0, 0, 0, .035); }
+.gm-race.full .gm-rr > b, .gm-race.full .gm-rr > em, .gm-race.full .gm-rr > strong, .gm-race.full .gm-rr > .gr-hc { text-align: center; justify-self: stretch; }
+.gm-race.full .gm-rr > .gr-lv { justify-self: center; }
+.gm-race.full .gm-rr > small { text-align: right; justify-self: stretch; }
+.gm-race.full .gm-rr.gr-hd { min-height: 24px; font-size: 12px; }
+.gm-race.full .gm-rr .gr-wdl .wd6, .gm-race.full .gm-rr .gr-wdl.wd6 { column-gap: 4px; }
+.gm-race.full .gm-rr .gr-wdl.wd6 span, .gm-race.full .gm-rr .gr-wdl .wd6 > span { text-align: center; }
+/* pos-badge-v1 (jacob 12-08 '포지션은 사진 왼쪽위로 올리면'): on the 홈 베스트 11 and the in-match shape the position is a small tag on the
+   photo's top-left; under the name only goals · assists (no line when there are none) */
+.mx-p .mx-f .mx-pos { position: absolute; left: -12px; top: -6px; z-index: 2; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 5px; background: rgba(var(--uin6r, 8, 12, 20), .88); color: var(--uin38, #e6ecf4); border: 1px solid rgba(255, 255, 255, .22); letter-spacing: .2px; }
+.dk-wslot .shp6 .mx-p .mx-f { position: relative; }
+.dk-wslot .shp6 .mx-p .mx-f .mx-pos { display: none; }   /* the half-width match card is too tight for a tag (they overlap the next man); the spot says the position */
+.mx-pitch.cmp .mx-p { transform: translate(-50%, -40px); }   /* pos-badge-v1: anchored on the photo, so a man with no goals/assists line sits level with his row */
+/* out-bench-v1: the men taken off sit below the eleven, under their own small heading (same look as 후보) */
+.mtc-men .mtc-outh { margin: 8px 0 4px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 800; color: var(--muted); }
+.mtc-men .mtc-outh small { font-weight: 600; margin-left: 4px; }
