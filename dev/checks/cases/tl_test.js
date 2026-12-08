@@ -54,6 +54,13 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
     const men = ['GK', 'CB', 'CB', 'CB', 'RWB', 'LWB', 'CM', 'CM', 'RW', 'LW', 'ST'].map(x => mk(x)).concat([mk('ST', { off: 70 })]);
     return { n: L.length, got: out.filter(Boolean), syn: YG.recShape(d, { shape: '3-4-3' }), built: YG.recShape(d, { mineHome: true, hMen: men, aMen: [] }), bad: YG.recShape(d, { mineHome: true, hMen: men.slice(0, 9), aMen: [] }) }; });
   ok('T8', RS.syn === '3-4-3' && RS.built === '3-4-3' && RS.bad === null && RS.got.every(x => /^\d(-\d){2,4}$/.test(x)), '경기 기록 모양: 저장된 모양 그대로 · 선수 자리로 읽으면 ' + RS.built + ' · 9명이면 ' + RS.bad + ' · 이번 시즌 ' + RS.n + '경기 중 선수 자리로 읽은 ' + RS.got.length + '경기 ' + [...new Set(RS.got)].join(' · '));
+  // rec-shape-v2 (PC 12-09 볼턴): men without FM's position masks → today's match reads FM's own line-up (4-1-1 under three AMs = 4-2-3-1)
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 0.5, start: 20, date: '2027-10-20' })); await sleep(6000);
+  const LS = await p.evaluate(() => { const d = YG.state.data, m = d.liveMatch && d.liveMatch.match; return { live: !!(m && m.live), pos: ((m && m.hMen) || []).some(x => x && x.x && x.x.Position), lu: (d.lineup || []).length, sh: YG.liveShape(d), old: YG.recShape(d, { mineHome: true, hMen: (m && m.hMen) || [], aMen: [] }) }; });
+  ok('T9', LS.live && (LS.pos || (LS.lu === 11 && LS.sh === '4-2-3-1')) && (LS.pos || LS.old === null), '경기 중 모양: ' + LS.sh + ' (선수 자리 마스크 ' + (LS.pos ? '있음' : '없음 → FM 라인업 ' + LS.lu + '명') + ') · 지난 기록은 라인업으로 안 읽음 ' + LS.old);
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, date: '2027-10-20', res: [2, 1] })); await sleep(9000);
+  const RC = await p.evaluate(() => { const d = YG.state.data, S = YG.mcStore(d), r = (S.list || [])[0]; return r ? { id: r.id, shape: r.shape || null, form: r.form || null } : null; });
+  ok('T10', !!(RC && RC.shape === '4-2-3-1'), '끝난 경기 기록에 뛴 모양: ' + JSON.stringify(RC));
   ok('T6', !errs.length, '페이지 오류 ' + errs.length + (errs.length ? ': ' + errs[0].slice(0, 160) : ''));
   await p.screenshot({ path: path.join(process.env.TL_SHOTS || RUN, 'tl-test.png') });
   await b.close(); srv.kill(); console.log(pass + '/' + n); process.exit(pass === n ? 0 : 1);
