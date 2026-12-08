@@ -25,6 +25,9 @@
   function loadH(k) { try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
   function presetFor(d, r) {
     var k = histKey(d), H = loadH(k), cur = preset(), gd = String(d.gameDate || '').slice(0, 10);
+    // yx-hist-v2 (jacob 12-08: a new career of the same club and manager read the OLD career's '1.3 · 후함' entries): entries dated after
+    // FM's date come from another timeline (restart, older save) and are dropped
+    if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var H0 = H.length; H = H.filter(function (h) { return !h.from || h.from <= gd; }); if (H.length !== H0) { try { localStorage.setItem(k, JSON.stringify(H)); } catch (e) { } } }
     if ((!H.length || H[H.length - 1].p !== cur) && /^\d{4}-\d{2}-\d{2}$/.test(gd)) { H.push({ p: cur, from: gd }); try { localStorage.setItem(k, JSON.stringify(H.slice(-40))); } catch (e) { } }
     var md = String(r.date || '').slice(0, 10), hit = null;
     H.forEach(function (h) { if (md && md > h.from) hit = h.p; });
@@ -97,9 +100,13 @@
   // Parts are grouped the way a fan reads them: what he did well, what cost him, and what came from the result
   // (team goals, clean sheet) plus the game's inner bonuses that are not in the archive (decisive goal, good goal…).
   var RES = { 'Team Goals For': 1, 'Team Goals Conceded': 1, 'Clean Sheet': 1 };
+  // yx-css-v2 (jacob 12-08 '여기도 에러': names one letter per line, every split open = a card without its rules): the style tag carries
+  //   its version and is made again when it is another copy's or lost its rules (file swapped without F5); a split starts hidden
+  var CSSV = '2';
   function css() {
-    if (document.getElementById('yx-css')) return;
-    var s = document.createElement('style'); s.id = 'yx-css';
+    var o = document.getElementById('yx-css');
+    if (o) { var ok = o.getAttribute('data-v') === CSSV; try { ok = ok && o.sheet && o.sheet.cssRules.length > 5; } catch (e) { } if (ok) return; o.remove(); }
+    var s = document.createElement('style'); s.id = 'yx-css'; s.setAttribute('data-v', CSSV);
     s.textContent = '.yx-wrap{min-width:0;max-width:100%}.yx-wrap h4{display:flex;justify-content:space-between;align-items:center;gap:8px}'
       + '.yx-hd{display:grid;grid-template-columns:34px minmax(0,1fr) 38px minmax(90px,150px);gap:8px;font-size:11px;opacity:.6;padding:0 6px 4px;border-bottom:1px solid rgba(127,127,127,.18)}.yx-hd .c{display:flex;justify-content:space-between}'
       + '.yx-row{display:block;min-width:0;border-bottom:1px solid rgba(127,127,127,.12);cursor:pointer}.yx-row:last-of-type{border-bottom:0}.yx-row:hover,.yx-row.on{background:rgba(127,127,127,.07)}'
@@ -158,7 +165,7 @@
       + '<span class="yx-rt' + (r >= 7.5 ? ' hi' : r < 6.5 ? ' lo' : '') + '">' + r.toFixed(1) + '</span>'
       + '<span class="yx-sp" title="빨강 = 깎은 것 ' + f2(S.M) + ' · 초록 = 잘한 것 ' + f2(S.P) + ' · 파랑 = 결과 · 보너스 ' + f2(S.R) + '"><i class="m" style="width:' + mw.toFixed(1) + '%"></i><i class="p" style="width:' + (pw - bw).toFixed(1) + '%"></i>'
       + (bw > 0 ? '<i class="b" style="left:' + (50 + pw - bw).toFixed(1) + '%;width:' + bw.toFixed(1) + '%"></i>' : '') + '</span></div>'
-      + '<div class="yx-det">' + detHtml(e) + '</div></div>';
+      + '<div class="yx-det" hidden>' + detHtml(e) + '</div></div>';
   }
   // What is in the game file now, asked once from Yagobi.exe (another rating mod = "other": we warn, since our
   // numbers then use FM's stock weights).
@@ -193,7 +200,7 @@
     if (!e.target.closest) return;
     var mb = e.target.closest('.yx-more'); if (mb) { var w = mb.closest('.yx-wrap'); [].forEach.call(w.querySelectorAll('.yx-x'), function (x) { x.hidden = false; }); mb.remove(); return; }
     if (e.target.closest('.yx-det')) return;
-    var row = e.target.closest('.yx-row'); if (row) row.classList.toggle('on');
+    var row = e.target.closest('.yx-row'); if (row) { var on = row.classList.toggle('on'), dt = row.querySelector('.yx-det'); if (dt) dt.hidden = !on; }
   });
   Y.mods.ystat = { card: card, explain: explain, preset: preset };
 })();

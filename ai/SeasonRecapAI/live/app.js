@@ -15898,6 +15898,7 @@
     // match records
     var n0 = S.list.length; S.list = S.list.filter(function (r) { var mh = r && (r.mineHome != null ? r.mineHome : r.home === d.club); return !(r && isBad(r.date, mh ? r.away : r.home)); });
     if (S.live && bad.some(function (b) { return b.id && S.live.id === b.id; })) S.live = null;
+    if (S.fin && bad.some(function (b) { return b.id && S.fin.id === b.id; })) { if (state.mcFinal && state.mcFinal.id === S.fin.id) state.mcFinal = null; if (state.mcSeenLive && state.mcSeenLive.id === S.fin.id) state.mcSeenLive = null; try { ftLog('kept final ' + S.fin.id + ' dropped with the unsaved match'); } catch (e) { } delete S.fin; }   // ft-keep-v2
     saveJson(careerKey(d, 'matches'), S);
     // rb-v2 (5.23.2): the season's result log too (시즌 날씨 · 시즌 흐름 · 비서's '지난번 ○○전'), which kept the dropped result
     try { var mlK = matchLogKey(d), ml = loadJson(mlK, null); if (Array.isArray(ml)) { var ml2 = ml.filter(function (m) { return !(m && isBad(m.date, m.opp)); }); if (ml2.length !== ml.length) saveJson(mlK, ml2); } } catch (e) { }
@@ -16003,6 +16004,12 @@
     try {
       // ft-keep-v1 (6단계 8 PC 생테티엔: after F5 the just-finished match was gone for ~80 s, until FM's next full read): the final live view
       // is kept with the archive (S.fin), so a reloaded page files the match from it at once; FM's own report still replaces it later
+      // ft-keep-v2 (jacob 12-08 셰필드 웬즈데이 8/21: FT, then the save loaded again from before kick-off, then F5 brought the lost
+      //   match's FT back): a kept final dated after FM's date is from a play that was not saved and goes; one FM lists again as to
+      //   come is dropped with the match itself by rbTick (FM can also list a just-played match as next for a while)
+      if (S.fin && S.fin.m && (function (t, g) { return !!t && /^\d{4}-\d{2}-\d{2}$/.test(g) && t > g; })(String(S.fin.m.date || '').slice(0, 10), mcGd(d))) {
+        try { ftLog('kept final ' + S.fin.id + ' dropped · dated after FM date ' + mcGd(d)); } catch (e) { }
+        if (state.mcFinal && state.mcFinal.id === S.fin.id) state.mcFinal = null; if (state.mcSeenLive && state.mcSeenLive.id === S.fin.id && !(lm && lm.live)) state.mcSeenLive = null; delete S.fin; ch = true; }
       if (!state.mcSeenLive && S.fin && S.fin.id && S.fin.m && !(lm && lm.live) && Date.now() - (S.fin.at || 0) < 6 * 3600000 && !S.list.some(function (r) { return r.id === S.fin.id; })) {
         state.mcSeenLive = { id: S.fin.id, m: S.fin.m, at: Math.min(S.fin.at || 0, Date.now() - 91000) }; state.mcFinal = { id: S.fin.id, m: S.fin.m }; try { ftLog('restored ' + S.fin.id + ' from storage after a reload'); } catch (e) { } }
       if (S.fin && (Date.now() - (S.fin.at || 0) > 6 * 3600000 || S.list.some(function (r) { return r.id === S.fin.id && !r.fromLive; }))) { delete S.fin; ch = true; }
@@ -16127,7 +16134,7 @@
     var svg = pts.length >= 3 ? '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><clipPath id="' + id + 'u"><rect x="0" y="0" width="' + W + '" height="' + mid + '"/></clipPath><clipPath id="' + id + 't"><rect x="0" y="' + mid + '" width="' + W + '" height="' + mid + '"/></clipPath>'
       + '<linearGradient id="' + id + 'gu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="su0"/><stop offset="1" class="su1"/></linearGradient><linearGradient id="' + id + 'gt" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="st0"/><stop offset="1" class="st1"/></linearGradient></defs>'
       + '<path d="' + area + '" fill="url(#' + id + 'gu)" clip-path="url(#' + id + 'u)"/><path d="' + area + '" fill="url(#' + id + 'gt)" clip-path="url(#' + id + 't)"/>'
-      + '<path d="' + path + '" class="ln us" clip-path="url(#' + id + 'u)" vector-effect="non-scaling-stroke"/><path d="' + path + '" class="ln them" clip-path="url(#' + id + 't)" vector-effect="non-scaling-stroke"/></svg>' : '<p class="mfl-wait">' + (m.live ? (pts[0] && pts[0].t > 10 ? "야고비가 " + pts[0].t + "'부터 이 경기를 읽기 시작했어요. 조금 뒤부터 흐름이 그려져요." : '경기가 진행되면 여기에 흐름이 그려져요.') : '이 경기는 흐름이 기록되지 않았어요. 경기 중에 야고비를 켜 두면 그려져요.') + '</p>';
+      + '<path d="' + path + '" class="ln us" clip-path="url(#' + id + 'u)" vector-effect="non-scaling-stroke"/><path d="' + path + '" class="ln them" clip-path="url(#' + id + 't)" vector-effect="non-scaling-stroke"/></svg>' : '<p class="mfl-wait">' + (m.live ? (pts[0] && pts[0].t > 10 ? "야고비가 " + pts[0].t + "'부터 이 경기를 읽기 시작했어요. 조금 뒤부터 흐름이 그려져요." : '경기가 진행되면 여기에 흐름이 그려져요.') : '이 경기는 흐름이 기록되지 않았어요. 즉결(바로 결과)로 끝냈거나 경기 중에 야고비가 꺼져 있었으면 흐름이 없어요.') + '</p>';
     var grid = [15, 30, 45, 60, 75, 90].filter(function (t) { return t <= maxT; }).map(function (t) { return '<i class="gl' + (t === 45 ? ' ht' : '') + '" style="left:' + (t / maxT * 100).toFixed(1) + '%"></i><u style="left:' + (t / maxT * 100).toFixed(1) + '%">' + (t === 45 ? 'HT' : t + "'") + '</u>'; }).join('');
     var label = function (e) { var team = e.home ? m.home : m.away; return (e.t != null ? mcEvT(e) + "' " : '') + (e.k === 'goal' ? '골 · ' + team + (e.sc ? ' (' + e.sc + ')' : '') : (e.who || team) + (e.k === 'red' ? ' 퇴장' : ' 경고')); };
     var marks = ev.filter(function (e) { return e.t != null; }).map(function (e) { var ours = e.home === mineHome; return '<b class="mk ' + e.k + (ours ? ' us' : ' them') + '" style="left:' + pct(e.t) + '%" data-mctip="' + esc(mcTipHtml(m, e, ev, mineHome)) + '">' + (e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + '</b>'; }).join('');
@@ -16144,6 +16151,9 @@
       var tip = esc(label(e) + (e.k === 'goal' && e.who ? ' · ' + e.who : '') + (e.ast ? ' (도움 ' + e.ast + ')' : ''));
       return '<div class="tl-row ' + (e.k === 'goal' ? 'g' : 'c') + ' ' + (ours ? 'us' : 'them') + '" title="' + tip + '"><div class="tl-l">' + (ours ? body : '') + '</div><div class="tl-t">' + tm + '</div><div class="tl-r">' + (ours ? '' : body) + '</div></div>'; }).join('');
     if (feed) feed = '<div class="tl-head"><span>' + esc(mineHome ? m.home : m.away) + '</span><span></span><span>' + esc(mineHome ? m.away : m.home) + '</span></div>' + feed;
+    // fl-none-v1 (jacob 12-08: '흐름이 기록되지 않았어요' was drawn over the empty chart's centre line and markers): with no curve the
+    //   box is just that line, no axis, marks or caption
+    if (!/^<svg/.test(svg)) return '<div class="mfl mfl-none">' + svg + '</div>' + (noFeed || !feed ? '' : '<div class="mfl-tl">' + feed + '</div>');
     return '<div class="mfl"><div class="mfl-side"><span class="us">우리</span><span class="them">상대</span></div><div class="mfl-plot">' + grid + svg + '<i class="mfl-mid"></i>' + marks + now + '</div></div>'
       + (noFeed ? '' : '<div class="mfl-tl">' + (feed || '<span class="none">아직 큰 장면이 없어요</span>') + '</div>') + '<p class="mfl-cap">위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)</p>';
   }
@@ -19054,7 +19064,9 @@
     if (!G.at) { G.at = now; return; }
     if (now - G.at < 12000) return; if (!G.hid) gmWaitBar(true);
     if (G.told) return; G.told = 1;
-    try { toast('⏸', 'FM이 멈춰 있어요', 'FM 화면에 확인 창(예/아니요)이나 전술 화면이 떠 있을 수 있어요 · FM에서 답하거나 닫으면 경기가 이어져요'); } catch (e) { }
+    // fm-wait-v5 (jacob 12-08 '여기도 에러': the toast sat over the report's TOP 5 card and said the same as the bar on top): the bar is the
+    //   notice; the 🔔 알림함 keeps one line, no pop-up
+    try { if (window.YG && YG.onNote) YG.onNote('⏸', 'FM이 멈춰 있어요', 'FM 화면에 확인 창(예/아니요)이나 전술 화면이 떠 있을 수 있어요 · FM에서 답하거나 닫으면 경기가 이어져요', ''); } catch (e) { }
   }
   // fm-wait-v2 (QA 4/17 렉섬 78': after a shout and a goal FM asked '조정 확정 · 이번 득점 이후에도 조정을 적용?' and sat 2+ min; the one
   // toast was buried under other notices): while FM stays stopped a bar sits at the top until play goes on. It only shows; FM is not touched.

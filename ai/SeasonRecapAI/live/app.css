@@ -10977,3 +10977,7 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 body.v6 .content main > .view { max-width: 1860px; }
 /* note-alt-v1: Alt held over the top info window: it shows that it can be dragged */
 #ovRoot.alt .gs{outline:2px dashed #f2c94c;outline-offset:-2px;cursor:move}
+
+/* fl-none-v1: no flow curve → one quiet line instead of an empty chart */
+.mfl.mfl-none { display: block; height: auto; min-height: 0; padding: 14px 12px; border: 1px dashed rgba(127,127,127,.28); border-radius: 10px; }
+.mfl.mfl-none .mfl-wait { height: auto; display: block; text-align: left; font-size: 13px; line-height: 1.5; color: var(--muted); }
