@@ -166,7 +166,8 @@
       if (p.cond != null && p.cond <= 75) { why.push('체력 ' + p.cond + '%'); sc += 100 - p.cond; }
       if (p.rating != null && p.rating < 6.3) { why.push('평점 ' + (+p.rating).toFixed(1)); sc += (6.3 - p.rating) * 40; }
       if (p.yellow && (+p.fouls || 0) >= 2) { why.push('🟨 경고 · 파울 ' + p.fouls); sc += 30; }
-      if (/GK/.test(String(p.pos || '')) && !(p.cond != null && p.cond <= 60) && !p.inj) return;
+      var gk = /GK/.test(String(p.pos || '')); try { if (!gk && Y.mcGkMan) gk = Y.mcGkMan(d, p); } catch (e) { }
+      if (gk && !p.inj && !p._inj) return;   // ht-gk-v1 (PC 12-09 스완지 HT 2순위 'Vitek → Brynn (평점 6.2)'): a keeper is changed only when hurt; FM's live man often has no 'GK' pos
       if (why.length) cand.push({ p: p, why: why, sc: sc, t: p.cond != null && p.cond <= 75 });
     });
     cand.sort(function (a, b) { return (b.t - a.t) || (b.sc - a.sc); });   // the most tired first, the same order as the 비서's ≤75% line
