@@ -16910,7 +16910,11 @@
     var booked = opp.filter(function (p) { return p.yellow && /^(CB|LB|RB|LWB|RWB|CDM)$/.test(pos(p)); })[0];
     if (booked && min < 85) add('booked:' + cleanName(booked.name), 38, 'good', '상대 경고', '상대 ' + iga(booked) + ' 경고를 받았어요. 그 선수 쪽으로 드리블 돌파를 시키면 함부로 태클을 못 해요.', '상대 ' + N(booked) + ' 경고. 그쪽 돌파.', ['경고 1']);
     // one line per player: the most pressing reason wins
-    var seenWho = {}; return T.sort(function (a, b) { return b.pr - a.pr; }).filter(function (t) { var i = t.id.indexOf(':'); if (i < 0) return true; var w = t.id.slice(i + 1); if (subOut[w] && /^(tired|poor):/.test(t.id)) return false;   /* late-sub-v1: already named in the protect / chase sub */ if (seenWho[w]) return false; seenWho[w] = 1; return true; });
+    var seenWho = {}; T = T.sort(function (a, b) { return b.pr - a.pr; }).filter(function (t) { var i = t.id.indexOf(':'); if (i < 0) return true; var w = t.id.slice(i + 1); if (subOut[w] && /^(tired|poor):/.test(t.id)) return false;   /* late-sub-v1: already named in the protect / chase sub */ if (seenWho[w]) return false; seenWho[w] = 1; return true; });
+    /* tired-group-v1 (audit 12-09: a dozen '체력 교체' lines in three minutes when many men drop under 65 % together): three or more tired men become one line; a man at 55 % or under keeps his own */
+    try { var tw = T.filter(function (t) { return /^tired:/.test(t.id) && t.pr < 90; }); if (tw.length >= 3) { var tn = tw.map(function (t) { var nm0 = t.id.slice(6), pp = mine.filter(function (p) { return p.name === nm0; })[0]; return { n: lastName(nm0), c: pp && pp.cond != null ? pp.cond : 99 }; }).sort(function (a, b) { return a.c - b.c; }), top3 = tn.slice(0, 3).map(function (o) { return esc(o.n) + ' ' + o.c + '%'; }).join(', ');
+      T = T.filter(function (t) { return tw.indexOf(t) < 0; }); T.push({ id: 'tiredmany', pr: 82, cls: 'bad', title: '체력 교체', text: '체력이 65% 아래로 내려간 선수가 ' + tn.length + '명이에요. 가장 낮은 순서로 ' + top3 + '예요. 교체 카드는 낮은 선수부터 쓰고, 남는 선수는 압박을 덜 하게 해 주세요.', short: '체력 65%↓ ' + tn.length + '명. ' + top3 + '.', chips: tn.slice(0, 3).map(function (o) { return o.n + ' ' + o.c + '%'; }), k: 'tired' }); T.sort(function (a, b) { return b.pr - a.pr; }); } } catch (e) { }
+    return T;
   }
   // Watches our match and returns a new line when something happens (at most one per answer from the game).
   var COACH_SRC = Math.random().toString(36).slice(2);
@@ -17011,7 +17015,7 @@
     var run = men.filter(function (p) { return p.km != null; }).sort(function (a, b) { return b.km - a.km; })[0];
     if (run && run.km >= 7 && min >= 55) add('km', 44, [iga(run) + ' 오늘 제일 많이 뛰었어요(' + num(run.km, 1) + 'km). 보이지 않는 데서 팀을 살리고 있어요.'], nm(run) + ' ' + num(run.km, 1) + 'km.', '몸놀림');
     var heavy = rated.length >= 8 && min >= 30 ? rated[rated.length - 1] : null;
-    if (heavy && heavy.rating <= 6.3 && heavy !== best) add('heavy', 50, [eun(heavy) + ' 오늘 몸이 좀 무거워 보여요(평점 ' + num(heavy.rating, 1) + '). 조금 더 지켜보죠.'], nm(heavy) + ' ' + num(heavy.rating, 1) + ' 부진.', '몸놀림');
+    if (heavy && heavy.rating <= 6.3 && heavy !== best && !(cur.tipSaid && cur.tipSaid['poor:' + heavy.name] != null) /* heavy-after-poor-v1: not '조금 더 지켜보죠' about a man she already said to take off */) add('heavy', 50, [eun(heavy) + ' 오늘 몸이 좀 무거워 보여요(평점 ' + num(heavy.rating, 1) + '). 조금 더 지켜보죠.'], nm(heavy) + ' ' + num(heavy.rating, 1) + ' 부진.', '몸놀림');
     var cs = men.filter(function (p) { return p.cond != null; }).sort(function (a, b) { return a.cond - b.cond; }), tired = cs[0];
     if (tired && tired.cond > 65 && tired.cond <= 80 && min >= 35) add('cond', 58, [nm(tired) + ' 체력이 ' + tired.cond + '%까지 내려왔어요. 아직 괜찮지만 눈여겨보고 있을게요.'], nm(tired) + ' 체력 ' + tired.cond + '%.', '컨디션');
     else if (cs.length >= 8 && cs[0].cond >= 85 && min >= 60) add('cond', 46, [min + '분인데 선수들 체력이 다 넉넉해요(가장 낮은 선수가 ' + cs[0].cond + '%). 끝까지 밀어붙여도 돼요.'], '전원 체력 양호.', '컨디션');
