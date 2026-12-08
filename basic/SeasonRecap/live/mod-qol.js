@@ -217,7 +217,8 @@
       return { big: deb + '명', sub: '이번 시즌 1군 데뷔 · 유스 ' + n + '명' };
     }]
   };
-  var PIN_ORDER = ['odds', 'rank', 'next', 'money', 'inj', 'cond', 'scorer', 'contract', 'coin', 'notes', 'goal', 'youth'];
+  delete PINS.coin;   // yc-quiet-v1: coins stay in 클럽하우스 (a saved 'coin' pin is skipped by pins())
+  var PIN_ORDER = ['odds', 'rank', 'next', 'money', 'inj', 'cond', 'scorer', 'contract', 'notes', 'goal', 'youth'];
   function pins(d) { var p = lget(ck(d, 'pins'), null); return Array.isArray(p) ? p.filter(function (k) { return PINS[k]; }).slice(0, 4) : null; }
   function pinCard(d, k) {
     var P = PINS[k], v = null; try { v = P[3](d); } catch (e) { v = null; }
@@ -361,7 +362,7 @@
       + '<div class="yq-kp"><div><i>📅</i><small>게임 날짜</small><b>' + (days != null ? '+' + days + '일' : '–') + '</b><em>' + md(S.to) + ' 까지</em></div>'
       + '<div><i>⚽</i><small>경기</small><b>' + S.n + '</b><em>' + S.w + '승 ' + S.dr + '무 ' + S.l + '패</em></div>'
       + '<div><i>📊</i><small>순위</small><b>' + (S.pos1 || '–') + (S.pos1 ? '<span>위</span>' : '') + '</b>' + (dpos ? '<em class="' + (dpos > 0 ? 'up' : 'dn') + '">' + (dpos > 0 ? '▲' : '▼') + Math.abs(dpos) + ' (' + S.pos0 + '위에서)</em>' : '<em>변화 없음</em>') + '</div>'
-      + '<div><i class="yq-coin"></i><small>Y코인</small><b>' + (S.coin != null ? (S.coin >= 0 ? '+' : '') + num(S.coin) : '–') + '</b><em>이번에 모은 코인</em></div></div>'
+      + (function () { var gf = 0, ga = 0; S.games.forEach(function (g) { gf += +g.gf || 0; ga += +g.ga || 0; }); return '<div><i>🥅</i><small>득점 · 실점</small><b>' + gf + '<span>·</span>' + ga + '</b><em>' + (S.n ? (gf - ga >= 0 ? '+' : '') + (gf - ga) + ' 득실' : '경기 없음') + '</em></div></div>'; })()   /* yc-quiet-v1 */
       // matches
       + (S.games.length ? '<div class="yq-cd"><h4>⚽ 오늘 치른 경기 <small>' + S.games.length + '경기 · 색 = 대회</small></h4><div class="yq-gcs-row" style="grid-template-columns:repeat(' + Math.max(3, Math.min(6, S.games.length)) + ',minmax(0,1fr))">' + S.games.slice(-6).map(function (g) { return gameCard(d, g, M); }).join('') + '</div></div>' : '')
       // star · rank · scenes

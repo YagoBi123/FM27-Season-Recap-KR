@@ -777,7 +777,8 @@
     return out.length ? '<div class="hb-chips">' + out.join('') + '</div>' : '';
   }
   // A dot on 업적 for coin achievements not looked at yet.
-  function hubBadge() { try { var b = document.querySelector('#subs .sub[data-view="ach"]'), Sh = window.YG && window.YG.shop, n = Sh && Sh.achFresh ? Sh.achFresh() : 0; if (!b) return; var dot = b.querySelector('.nv-new'); if (n && state.view !== 'yach') { if (!dot) { dot = document.createElement('b'); dot.className = 'nv-new'; b.insertBefore(dot, b.querySelector('kbd')); } dot.textContent = n > 9 ? '9+' : n; } else if (dot) dot.remove(); } catch (e) { } }
+  function cardBadge() { try { var b = document.querySelector('#subs .sub[data-view="cards"]'); if (!b || !state.data) return; var o = loadJson('yagobi.cqnew', null), n = o && o.k === cardsKey(state.data) ? +o.n || 0 : 0; if (n && state.view === 'cards') { saveJson('yagobi.cqnew', null); n = 0; } var dot = b.querySelector('.nv-new'); if (n) { if (!dot) { dot = document.createElement('b'); dot.className = 'nv-new'; b.insertBefore(dot, b.querySelector('kbd')); } dot.textContent = n > 9 ? '9+' : n; } else if (dot) dot.remove(); } catch (e) { } }   // yc-quiet-v1
+  function hubBadge() { cardBadge(); try { var b = document.querySelector('#subs .sub[data-view="ach"]'), Sh = window.YG && window.YG.shop, n = Sh && Sh.achFresh ? Sh.achFresh() : 0; if (!b) return; var dot = b.querySelector('.nv-new'); if (n && state.view !== 'yach') { if (!dot) { dot = document.createElement('b'); dot.className = 'nv-new'; b.insertBefore(dot, b.querySelector('kbd')); } dot.textContent = n > 9 ? '9+' : n; } else if (dot) dot.remove(); } catch (e) { } }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-hub]') : null;
     if (b) { var k = b.getAttribute('data-hub'); if (k === 'shop') navShop(); else navGo(k); return; }
@@ -10144,6 +10145,10 @@
   ART_OF.halfmvp = 'laurel'; ART_OF.renew = 'paper'; ART_OF.topwage = 'gem'; ART_OF.benchwarm = 'rain';
   var CARD_ORDER = Object.keys(CARD_T);
   function cardsKey(d) { return careerKey(d, 'cards'); }
+  // yc-quiet-v1 (jacob 12-08 21:43 KST 조용한 수집 공간): new cards, level-ups and 올해의 순간 go into the album with no pack pop-up and no
+  // toast; a small count waits on 클럽하우스 › 카드 (and the room's badge) until that tab is opened.
+  var CARD_QUIET = true;
+  function cardQuietAdd(d, n) { try { var k = cardsKey(d), o = loadJson('yagobi.cqnew', null); if (!o || o.k !== k) o = { k: k, n: 0 }; o.n = Math.min(99, (+o.n || 0) + n); saveJson('yagobi.cqnew', o); } catch (e) { } }
   // 5.24.6: a card kind this version doesn't know (made by a newer or test build, then the PC went back to an older one)
   // gets a stand-in entry, so no screen breaks on it; the card itself is kept as it is and shows again in that build.
   var CARD_UNK = { ko: '새 버전 카드', g: '경기', rar: 2, icon: '🎴', boost: 0, how: '더 새로운 버전에서 받은 카드예요', hidden: true, unk: true };
@@ -10630,20 +10635,21 @@
     var fresh = made.filter(function (c) { return CARD_T[c.t].rar >= 2 || c.shiny; });
     // v5.22: the first run after an update is catch-up (new card kinds over the games already played): album only, no pack.
     var catchup = !first && S.cv !== CARD_V; S.cv = CARD_V;
-    if (catchup) { if (fresh.length && !isMini) toast('🎴', '새 카드 종류 · ' + fresh.length + '장', '지난 경기 기록으로 앨범에 조용히 넣었어요 (팩 없이)', 'cards'); fresh = []; }
+    if (catchup) { if (fresh.length && !isMini && !CARD_QUIET) toast('🎴', '새 카드 종류 · ' + fresh.length + '장', '지난 경기 기록으로 앨범에 조용히 넣었어요 (팩 없이)', 'cards'); fresh = []; }
     if (!first && fresh.length) { if (!(S.packs || []).length) S.packAt = d.gameDate || ''; S.packs = (S.packs || []).concat(fresh.map(function (c) { return c.k; })).slice(-40); }
     // Cards that come between matches (the weekly team) wait for the next match's pack; a week without a match: album only.
     var packNow = !first && (S.packs || []).length && lvr && lvr.fresh, packStale = !first && (S.packs || []).length && !packNow && S.packAt && d.gameDate && daysBetween(S.packAt, d.gameDate) >= 7;
-    if (packStale) { toast('🎴', '카드 ' + S.packs.length + '장이 앨범에 들어갔어요', '한 주 동안 경기가 없어서 팩 없이 넣었어요', 'cards'); S.packs = []; S.packAt = ''; }
+    if (packStale) { if (!CARD_QUIET) toast('🎴', '카드 ' + S.packs.length + '장이 앨범에 들어갔어요', '한 주 동안 경기가 없어서 팩 없이 넣었어요', 'cards'); S.packs = []; S.packAt = ''; }
     saveJson(cardsKey(d), S);
-    if (first && made.length && !isMini && !(document.body.classList.contains('v6') && (function () { var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return m && m.live && !m.done; })())) toast('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards');
-    if (!first) grown.forEach(function (c) { toast(c.stage === 3 ? '🌳' : '🌿', '퓨처 스타 진화! · ' + lastName(c.n), (c.stage === 3 ? '최종 진화' : '2단계 진화') + ' · 카드 숫자 ' + c.ovr, 'cards'); });
-    if (!first && noPop && fresh.length && packNow) toast('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 카드 탭에서 팩을 열 수 있어요', 'cards');
+    if (first && made.length && !isMini && !CARD_QUIET && !(document.body.classList.contains('v6') && (function () { var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return m && m.live && !m.done; })())) toast('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards');
+    if (!first && !CARD_QUIET) grown.forEach(function (c) { toast(c.stage === 3 ? '🌳' : '🌿', '퓨처 스타 진화! · ' + lastName(c.n), (c.stage === 3 ? '최종 진화' : '2단계 진화') + ' · 카드 숫자 ' + c.ovr, 'cards'); });
+    if (CARD_QUIET) { var qn = 0; if (!first && fresh.length) qn += fresh.length; if (!first && grown.length) qn += grown.length; if (!first && lvr && lvr.ups && lvr.ups.length) qn += lvr.ups.length; if (packNow || packStale) { S.packs = []; S.packAt = ''; } S.lvq = []; S.momq = null; saveJson(cardsKey(d), S); if (qn) cardQuietAdd(d, qn); }
+    else if (!first && noPop && fresh.length && packNow) toast('🎴', '새 카드 ' + fresh.length + '장', fresh.map(function (c) { return CARD_T[c.t].ko + ' · ' + lastName(c.n); }).slice(0, 3).join(', ') + ' — 카드 탭에서 팩을 열 수 있어요', 'cards');
     else if (packNow) packQueue(d);
     // lv-more-v1 (블랙번 QPR전: the pack said '카드 레벨업 7장 · +51', the toast right after '13장 · +112'): the toast counts only what no
     // strip has shown yet, and says '더' when this match's pack already showed some
     else if (!first && lvr && lvr.ups.length && (S.lvq || []).length) { var lq = S.lvq, lqy = lq.reduce(function (t, u) { return t + (u.y || 0); }, 0), more = S.lvShown && S.lvShown === (d.gameDate || ''); toast('⬆️', '카드 레벨업 ' + lq.length + '장' + (more ? ' 더' : '') + (lqy ? ' · +' + num(lqy) + ' Y코인' : ''), lq.slice(0, 3).map(function (u) { return lastName(u.n) + ' ' + CARD_T[u.t].ko + ' ' + CLV_NAME[u.to]; }).join(', '), 'cards'); S.lvq = []; saveJson(cardsKey(d), S); }
-    if (!first && S.momq && !noPop && !momReveal.wait) { momReveal.wait = 1; setTimeout(function () { momReveal.wait = 0; try { momReveal(state.data || d); } catch (e) { } }, 3200); }
+    if (!first && !CARD_QUIET && S.momq && !noPop && !momReveal.wait) { momReveal.wait = 1; setTimeout(function () { momReveal.wait = 0; try { momReveal(state.data || d); } catch (e) { } }, 3200); }
   }
   // ══ v5.21 카드 레벨업 (jacob 2026-12-03): the same card again no longer piles up as a copy. It feeds the card it
   // already is, and every match the player plays after getting a card makes that card grow. Common cards need a lot,
@@ -22608,8 +22614,8 @@
     A.push({ id: id, date: String(m.date || d.gameDate || '').slice(0, 10), season: d.season || '', opp: cleanName(mh ? m.away : m.home), home: !!mh, comp: m.comp || '', big: coBig(d, m), us: us, ts: ts, res: res, xg: [ux == null ? null : +(+ux).toFixed(2), tx == null ? null : +(+tx).toFixed(2)], q: q, hit: hit, n: n, mvp: mvp ? { n: cleanName(mvp.name), r: +mvp.rating } : null, coin: (pay.byMatch || {})[id] || 0 });
     if (A.length > 400) A = A.slice(-400); saveJson(careerKey(d, 'cocards'), A);
     // a pack on trial loses one of its free matches at each final whistle (the main window counts it)
-    if (!isOverlay) { var tr = toneTrial(); if (tr) { tr.left = Math.max(0, (+tr.left || 0) - 1); saveJson('yagobi.tonetrial', tr); if (!tr.left) try { toast('🎙️', '말투 팩 맛보기가 끝났어요', 'Y코인 상점에서 사면 계속 쓸 수 있어요.', false); } catch (e) { } } }
-    if (!isOverlay) try { toast('🃏', '오늘의 한마디 카드가 생겼어요', coachName() + ': ' + String(q).replace(/<[^>]+>/g, ''), false); } catch (e) { }
+    if (!isOverlay) { var tr = toneTrial(); if (tr) { tr.left = Math.max(0, (+tr.left || 0) - 1); saveJson('yagobi.tonetrial', tr); if (!tr.left && !CARD_QUIET) try { toast('🎙️', '말투 팩 맛보기가 끝났어요', 'Y코인 상점에서 사면 계속 쓸 수 있어요.', false); } catch (e) { } } }
+    if (!isOverlay && !CARD_QUIET) try { toast('🃏', '오늘의 한마디 카드가 생겼어요', coachName() + ': ' + String(q).replace(/<[^>]+>/g, ''), false); } catch (e) { }
   }
   var ADV_PAY = { hit: 100, big: 200, cap: 300, bigCap: 600 };
   function advPay(d, m, mh) {
