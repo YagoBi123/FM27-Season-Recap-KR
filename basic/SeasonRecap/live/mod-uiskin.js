@@ -15,6 +15,9 @@
   var SLOTS = [['Claude', 4], ['GPT', 7]];   // 비어 있는 자리 표시용
   var TH = [['dark', '다크'], ['black', '블랙'], ['light', '화이트']], VW = [['home', '홈'], ['live', '경기 중'], ['pop', '팝업']];
   var UI = { sel: null, th: null, vw: 'home', prev: null };
+  // usk-prev-v1 (PC 12-09: '↶ 바로 전' was gone after F5 / 다시 켜기): the previous skin is kept in localStorage, not only in memory
+  function prevGet() { try { var v = localStorage.getItem('yagobi.uiskin.prev') || ''; return v && byId(v).id === v ? v : null; } catch (e) { return null; } }
+  function prevSet(v) { UI.prev = v; try { localStorage.setItem('yagobi.uiskin.prev', v); } catch (e) { } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function all() { return [DEF].concat(SKINS); }
   function byId(id) { return all().filter(function (s) { return s.id === id; })[0] || DEF; }
@@ -65,7 +68,7 @@
   }
   function paint(host) {
     if (!host) return;
-    var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; if (!UI.th) UI.th = theme();
+    var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; if (!UI.prev) UI.prev = prevGet(); if (!UI.th) UI.th = theme();
     var h = '';
     all().forEach(function (s) { h += card(s, c, b); });
     SLOTS.forEach(function (sl) { var n = SKINS.filter(function (s) { return s.author === sl[0]; }).length; for (var i = n; i < sl[1]; i++) h += empty(sl[0], i + 1); });
@@ -128,7 +131,7 @@
   }
   function apply(host, id) {
     var was = cur(); if (id === was) return;
-    UI.prev = was; UI.sel = id; host._msg = id === 'default' ? '' : '바꾸는 중…'; paint(host);
+    prevSet(was); UI.sel = id; host._msg = id === 'default' ? '' : '바꾸는 중…'; paint(host);
     try { Y.uiSkin(id); } catch (e) { }
     if (id === 'default') { host._msg = '✓ 기본 스킨으로 돌아왔어요'; paint(host); }
   }
