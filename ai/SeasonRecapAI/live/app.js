@@ -1280,6 +1280,7 @@
     if (low >= 3) add(58, '사기가 낮은 선수가 ' + low + '명이에요. 팀 미팅이나 칭찬으로 분위기를 올려 보죠.', '사기 낮음 ' + low + '명. 분위기 관리.');
     (d.injuries || []).forEach(function (i) { var p = (d.squad || []).filter(function (x) { return x.name === i.player; })[0]; if (p && (p.starts >= 5 || p.apps >= 8) && i.days != null && i.days > 0 && i.days <= 7) add(36, who(i.player, '이', '가') + ' 약 ' + i.days + '일 뒤 돌아와요. 복귀 첫 경기는 교체로 쓰죠.', ln(i.player) + ' 복귀 D-' + i.days + '.', i.player); });
     try { gnCoachTips(d, add); } catch (e) { }
+    try { u21Tip(d, add); } catch (e) { }   // u21-inv-v1
     return T.sort(function (a, b) { return b.pr - a.pr; });
   }
   function coachDayKpi(d, side) {
@@ -5752,7 +5753,7 @@
     var loans = list.filter(function (p) { return p.onLoan; });
     var risers = list.filter(function (p) { return p.first != null && p.ovr - p.first > 0; }).sort(function (a, b) { return (b.ovr - b.first) - (a.ovr - a.first); });
     var expiring = list.filter(function (p) { return p.contract && contractClass(p.contract, d.gameDate); });
-    var html = '<div class="yroom-kpis">'
+    var html = (function () { try { return u21Row(d); } catch (e) { return ''; } })() + '<div class="yroom-kpis">'
       + ykpi('⭐ 집중 육성', stars.length + '명', stars.length ? '별표한 선수' : '명단에서 ☆를 눌러 추가')
       + ykpi('🔥 1군 영건', regulars.length + '명', '이미 1군에서 뛰는 어린 선수')
       + ykpi('🚀 1군 기회 후보', chance.length + '명', '승격·1군 훈련 추천 (육성 중)')
@@ -21593,6 +21594,44 @@
     ov.addEventListener('click', function (ev) { if (ev.target === ov || ev.target.closest('.tw-x') || ev.target.closest('[data-pid]')) setTimeout(function () { ov.remove(); }, 0); });
   }
   // A line now and then for the coach's daily word and the monthly report.
+  // u21-inv-v1 (FM 버그 조사 12-08, jacob 'ㅇㅇ'): in England FM gives a club's U21 team a league (PL2 / PDL) only when a place opens there,
+  // so a promoted club without a U21 team, or a new U21 team, can go a season or more with friendlies only (SI tracker FM20–FM26, still in 27.2).
+  // Read and guide only: one quiet home line for a short while (A 3 weeks, B 2 weeks) + one row in 선수단 › 아카데미 › 지금. Nothing goes to FM.
+  var U21RX = /U-?2[0-3](\D|$)|2[0-3]세|under[- ]?2[0-3]|reserve|리저브|2군/i;
+  function u21Info(d) {
+    if (!d || state.noClub || held('u21-inv') || !v6On()) return null;
+    var y = d.youth, names = y ? [y.team1, y.team2].filter(Boolean) : [];
+    if (!names.length || leagueNation(d) !== '잉글랜드') return null;
+    var u21 = names.filter(function (n) { return U21RX.test(n); })[0] || '', st = d.status || {}, yr = function (s) { return parseInt(String(s || ''), 10) || 0; };
+    var cs = (d.careerSeasons || []).filter(function (c) { return c && c.club === d.club; });
+    var cur = cs.filter(function (c) { return c.current || c.season === d.season; })[0], prev = cs.filter(function (c) { return c !== cur && yr(c.season) === yr(d.season) - 1; })[0];
+    var mine = (d.table || []).filter(function (r) { return r.mine; })[0] || {};
+    var upNow = !!(cur && /승격|promot/i.test(cur.outcome || '')) || (mine.zone === 'up' && st.remaining === 0);
+    var upLast = !!(prev && prev.division && d.division && prev.division !== d.division && !/강등|relegat/i.test(prev.outcome || '')) && (st.played || 0) < 8;
+    if (!u21) return upNow || upLast ? { kind: 'A', up: upNow ? '이번 시즌' : '지난 시즌', to: upLast ? d.division : '' } : null;
+    if ((st.played || 0) < 4) return null;
+    var from = yr(d.season) + '-07-01', same = function (t) { return t === u21 || yTeamShort(t) === yTeamShort(u21); };
+    var G = (y.matches || []).concat(y.next || []).filter(function (m) { return m && same(m.team) && String(m.date || '') >= from; });
+    if (G.some(function (m) { return !isFriendlyComp(m.comp); })) return null;
+    return { kind: 'B', team: yTeamShort(u21), friendlies: G.length };
+  }
+  function u21Text(I, short) {
+    if (I.kind === 'A') return short ? '승격 · U21 팀 없음' : I.up + ' 승격했는데 U21 팀이 없어요. FM 이사회 요청에서 U21 팀을 만들어 두면 U21 리그 초청 대상이 돼요. 다만 FM은 리그에 빈자리가 날 때만 새 팀을 넣어서 한두 시즌 걸릴 수 있어요.';
+    return short ? 'U21 리그 초청 없음' : esc(I.team) + ' 팀이 이번 시즌 리그에 못 들어갔어요' + (I.friendlies ? '(친선경기만 ' + I.friendlies + '경기)' : '') + '. FM은 리그에 빈자리가 날 때만 새 팀을 넣어서 몇 시즌 걸릴 수 있어요. 그동안 친선경기나 임대로 뛸 시간을 챙겨요.';
+  }
+  function u21Tip(d, add) {
+    var I = u21Info(d); if (!I) return;
+    var k = careerKey(d, 'u21inv'), S = loadJson(k, null), today = String(d.gameDate || '').slice(0, 10);
+    if (!S || S.s !== d.season) S = { s: d.season };
+    if (!S[I.kind]) { S[I.kind] = today; try { localStorage.setItem(k, JSON.stringify(S)); } catch (e) { } }
+    var age = daysBetween(S[I.kind], today);
+    if (age != null && age >= 0 && age <= (I.kind === 'A' ? 21 : 14)) add(I.kind === 'A' ? 68 : 48, I.kind === 'A' ? I.up + ' 승격했는데 U21 팀이 없어요. ' + (I.to ? '지금 FM 이사회 요청으로 만들어 두면 다음 시즌부터 초청 대상이에요' : '시즌이 끝나기 전에 FM 이사회 요청으로 만들어 두죠') + '. 이유는 선수단 › 아카데미.' : esc(I.team) + ' 팀이 이번 시즌 리그 초청을 못 받았어요(친선경기만). 이유와 할 일은 선수단 › 아카데미.', u21Text(I, true) + '.');
+  }
+  function u21Row(d) {
+    var I = u21Info(d); if (!I) return '';
+    return '<details class="u21-row"><summary><b>⚠️ ' + (I.kind === 'A' ? 'U21 팀이 없어요' : 'U21 리그 초청이 없어요') + '</b><span>' + (I.kind === 'A' ? I.up + ' 승격 · 이사회 요청으로 만들기' : '친선경기만 잡혀 있어요') + '</span><u>왜?</u></summary>'
+      + '<p>' + u21Text(I) + '</p><p class="u21-how">할 수 있는 것: ① ' + (I.kind === 'A' ? 'FM 이사회 요청에서 U21 팀 만들기 ' + (I.to ? '(이번 시즌은 늦었지만 다음 시즌 초청 대상이 돼요)' : '(시즌 끝나기 전이 좋아요)') : 'U21 팀은 그대로 두기 (빈자리가 나면 시즌 전에 초청이 와요)') + ' · ② 유스 시설 · 유스 영입 수준 올리기 · ③ U21 선수 11명 이상 두기 · ④ 그동안 친선경기 · 임대로 경기 시간 챙기기. 야고비는 읽기만 하고 FM에 아무것도 보내지 않아요.</p></details>';
+  }
   function gnCoachTips(d, add) {
     var G = gnList(d); if (!G.length) return;
     var nx = (d.next || [])[0], dd = nx && nx.date && topDate(d) ? daysBetween(topDate(d), nx.date) : null;
