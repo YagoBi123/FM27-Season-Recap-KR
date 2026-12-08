@@ -11210,3 +11210,4 @@ body.v6 .td-top3 { container-type: inline-size; }
   body #ysk-shop .sh-split { grid-template-columns: minmax(0, 1fr) clamp(380px, 27%, 470px) !important; }
   body #ysk-shop .sh-items { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)) !important; }
 }
+.wx-svg { display: inline-block; vertical-align: -.12em; overflow: visible; }
