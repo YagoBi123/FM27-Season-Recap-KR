@@ -795,11 +795,12 @@
 .nt-ai .ai-ask,
 .nt-body span,
 .nx-bar div,
+.nx-bw span,
 .nx-c > b,
 .nx-c > em,
 .nx-c > span,
-.nx-c > u,
-.nx-dots i { font-size: 12px }
+.nx-c > u { font-size: 12px }
+.nx-dots i,
 .nx-end small,
 .nx-meta em,
 .nx-meta i,
@@ -898,8 +899,8 @@
 .pl-meta q,
 .pl-opts button small,
 .pl-pf small,
-.pl-qs button em,
-.pl-qs small { font-size: 12px }
+.pl-qs button em { font-size: 12px }
+.pl-qs small,
 .pl-rg small,
 .pl-srcbar i,
 .pl-sv i,
@@ -998,8 +999,8 @@
 .sc-dt-score small,
 .sc-facts small,
 .sc-form i,
-.sc-hm span.h,
-.sc-hm span.n { font-size: 12px }
+.sc-hm span.h { font-size: 12px }
+.sc-hm span.n,
 .sc-legend,
 .sc-r2 .mo small,
 .sc-slot > em,
@@ -1098,8 +1099,8 @@
 .sp-t small,
 .sq-chip i,
 .sq-legend .sq-chip,
-.sq-presets > small,
-.sq-scope small { font-size: 12px }
+.sq-presets > small { font-size: 12px }
+.sq-scope small,
 .sq-sel label,
 .sq-why em,
 .squad-wrap .ten,
@@ -1198,8 +1199,8 @@
 .td-top3 .t3-xr > em,
 .td-top3 .t3-xr > span,
 .td-top3 .t3x .t3-ft,
-.td-top3 .t3x .t3-n,
-.td-top3 .t3x .t3-none { font-size: 12px }
+.td-top3 .t3x .t3-n { font-size: 12px }
+.td-top3 .t3x .t3-none,
 .td-wx .td-wxr b,
 .td-wx .td-wxr em,
 .td-wx .td-wxr strong.wx-ps small,
@@ -1298,8 +1299,8 @@
 .tl-tw small,
 .tl-tw2>small,
 .tl-type h4 em,
-.tl-xi,
-.tl-zo em { font-size: 12px }
+.tl-xi { font-size: 12px }
+.tl-zo em,
 .today .td-sides small .ts-all,
 .today .td-top3 em.kt-ap,
 .today .tg-form b,
@@ -1398,8 +1399,8 @@
 .walk-pack small,
 .walk-skip,
 .who em,
-.who-box .who-list .bf-inj .who-pos,
-.wk-eral { font-size: 12px }
+.who-box .who-list .bf-inj .who-pos { font-size: 12px }
+.wk-eral,
 .wk-page sup,
 .wr-c small,
 .wr-dim,
@@ -1498,8 +1499,8 @@
 .yg-tip small,
 .ygp-foot,
 .ygp-r .mv,
-.ygp-r.hd,
-.ygp-side h5 small { font-size: 12px }
+.ygp-r.hd { font-size: 12px }
+.ygp-side h5 small,
 .ygr-h small,
 .ygr-kpi em,
 .ygr-row strong small,
@@ -1598,8 +1599,8 @@
 .yx-nm small,
 .yx-sum span,
 .zb span small,
-.zt td.na,
-.zt td.t { font-size: 12px }
+.zt td.na { font-size: 12px }
+.zt td.t,
 .zt th,
 .zt-pb,
 .zt-say,
