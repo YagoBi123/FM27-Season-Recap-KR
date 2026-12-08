@@ -15,6 +15,8 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const pg = await b.newPage();
+  // cid-gen-v1: what 야고비 tells the mod (which restart generation to file under); the mock answers ok
+  const GEN = []; await pg.route('**/api/career-link', rt => { try { const j = JSON.parse(rt.request().postData() || '{}'); if (j.action === 'gen') GEN.push(j.gen); } catch (e) { } rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await pg.goto('http://127.0.0.1:' + PORT + '/api/version');
   await pg.evaluate(a => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1');
     // the old career's own match archive (as 야고비 kept it while it was played)
@@ -40,11 +42,13 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   // the OLD save is opened again → its results agree with the old archive → old records back
   ctl({ gdate: '2026-09-02', bump: 4, patch: { recent: rec(OLD), lastMatch: null, liveMatch: { scores: [] } } });
   ok('setupD', await ready('2026-09-02'), 'old save again');
+  ok('gen-B', GEN.includes('#r2026-07-13'), 'mod told the new generation: ' + JSON.stringify(GEN));
   ok('D', (await cid()) === CAREER, 'old save reopened → old records: ' + await cid());
   // and the new one again
   ctl({ gdate: '2026-08-10', bump: 5, patch: { recent: rec([['2026-08-08', '노츠 카운티', true, 0, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
   ok('setupE', await ready('2026-08-10'), 'new save again');
   ok('E', (await cid()) === CAREER + '#r2026-07-13', 'new save reopened → new records: ' + await cid());
+  await sleep(1500); ok('gen-D', GEN.lastIndexOf('') > GEN.indexOf('#r2026-07-13'), 'old save → mod back to the first generation: ' + JSON.stringify(GEN));
   ok('reg', await E(() => { const R = JSON.parse(localStorage.getItem('yagobi.crestart') || '{}'); const k = Object.keys(R)[0]; return R[k] && R[k].gens.length === 2; }), 'two generations, nothing deleted');
   // the OLD save loaded back to its first days (no result yet): '예전 커리어 이어서' joins it back, and it stays joined the next day
   await E(() => { localStorage.removeItem('yagobi.crestart'); });
@@ -68,6 +72,15 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('setupI', await ready('2026-09-02'), 'an older save of the OLD career (archive visit)');
   r = await E(() => ({ id: YG.state.data.career, ar: YG.state.data.archive }));
   ok('I', r.id === a0 && r.ar === true, "the old career's older save stays a 과거 세이브: " + JSON.stringify(r));
+  // cid-restart-v3 (jacob 12-08 PC): the new career began before the split existed, so its rows went into the old store's list and the
+  // old career's rows sit on the 'later' shelf; FM's results agree with the list → the shelf moves to a generation of its own
+  await E(a => { localStorage.removeItem('yagobi.crestart'); const C = a.club, R = (d, o, h, x, y) => ({ id: d + '|' + (h ? C : o) + '|' + (h ? o : C), date: d, home: h ? C : o, away: h ? o : C, hs: h ? x : y, as: h ? y : x, comp: '리그 원', mineHome: h });
+    localStorage.setItem('yagobi.matches.' + a.c, JSON.stringify({ list: [R('2026-08-18', '로더럼', false, 1, 0), R('2026-08-08', '노츠 카운티', false, 2, 2)], live: null, later: [R('2026-08-21', '셰필드 웬즈데이', false, 1, 1), R('2026-08-18', '뉴캐슬 U21', true, 2, 0), R('2026-08-08', '위건', true, 3, 0)] })); }, { c: CAREER, club: CLUB });
+  ctl({ gdate: '2026-08-20', bump: 19, patch: { recent: rec([['2026-08-08', '노츠 카운티', false, 2, 2], ['2026-08-18', '로더럼', false, 1, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
+  ok('setupK', await ready('2026-08-20'), 'mixed store loaded'); await sleep(1200);
+  r = await E(a => { const S = JSON.parse(localStorage.getItem('yagobi.matches.' + a) || '{}'), O = JSON.parse(localStorage.getItem('yagobi.matches.' + a + '#o2026-08-08') || '{}'), G = (JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a] || {}).gens || [];
+    return { id: YG.state.data.career, list: (S.list || []).length, later: (S.later || []).length, old: (O.list || []).length, gens: G.length }; }, CAREER);
+  ok('K', r.id === CAREER && r.list === 2 && r.later === 0 && r.old === 3 && r.gens === 2, 'old career shelf moved to its own generation, new rows stay: ' + JSON.stringify(r));
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
