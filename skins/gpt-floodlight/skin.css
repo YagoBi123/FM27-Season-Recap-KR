@@ -1,0 +1,48 @@
+/* Keep the retail scoreboard and broadcast effects separate from the app frame. */
+:root { --gpt-focus: #ff9a57; --gpt-focus-rgb: 255, 154, 87; }
+html[data-theme="light"] { --gpt-focus: #8e3c19; }
+#view-now > .gm-ban {
+  border-color: var(--line);
+  border-inline-start: 3px solid var(--gpt-focus);
+  background: var(--panel);
+}
+#view-now > .gm-ban > em {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+#view-now > .gm-ban:is(:hover, :focus-visible) {
+  outline: 2px solid var(--gpt-focus);
+  outline-offset: 2px;
+}
+#view-game .mtc-sb > .tm > b { font-size: clamp(14px, 1.1vw, 20px); }
+#view-game .mtc-sb > .tm > b, #view-game .mtc-subh {
+  line-height: 1.35;
+}
+@media (max-width: 900px) {
+  #view-now > .gm-ban { flex-wrap: wrap; gap: 10px; }
+  #view-now > .gm-ban > em { white-space: normal; }
+}
+
+/* Use existing landmarks so the tab sequence and popup actions follow the app. */
+:is(header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop) :is(button, a[href], select):focus-visible,
+.view :is(.card > h3 button, .tfold-btn, .ys-btn):focus-visible {
+  outline: 2px solid var(--gpt-focus);
+  outline-offset: 2px;
+}
+:is(header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop) :is(button:disabled, button[aria-disabled="true"]) {
+  cursor: default;
+}
+.overlay-card :is(h2, p), .view .empty, .view .skel p {
+  overflow-wrap: anywhere;
+}
+:is(.tw-box, .st-box, .overlay-card, .fb-pop) {
+  border-color: var(--line);
+}
+.view :is(.ltable, .brief, .mday, .today) > h3 {
+  line-height: 1.4;
+}
+.view .ltable :is(td, th) {
+  font-variant-numeric: tabular-nums;
+}

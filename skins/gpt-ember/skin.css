@@ -1,0 +1,43 @@
+/* Luminous edge, generous spacing and softly rounded match controls. */
+:root { --gpt-focus: #f8be95; --gpt-focus-rgb: 248, 190, 149; }
+html[data-theme="light"] { --gpt-focus: #8c492c; }
+body.v6 :is(header.top, #v6bar) { border-bottom-color: var(--line); }
+body.v6 #v6rooms .sub.on {
+  background: color-mix(in srgb, var(--gpt-focus) 13%, var(--soft));
+  box-shadow: inset 3px 0 var(--gpt-focus);
+  border-radius: var(--r);
+}
+#view-now :is(.ys-band, .mday) {
+  border-inline-start: 3px solid var(--gpt-focus);
+  border-radius: var(--r);
+}
+:is(.overlay-card, .fb-pop) { border-radius: var(--r); }
+#view-now .ys-btn[data-ysone] {
+  background: var(--acc);
+  color: var(--on-acc);
+  border-radius: var(--r);
+  font-weight: 750;
+}
+:is(.tw-box, .st-box) { box-shadow: 0 16px 42px rgb(0 0 0 / 27%); }
+
+/* Use existing landmarks so the tab sequence and popup actions follow the app. */
+:is(header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop) :is(button, a[href], select):focus-visible,
+.view :is(.card > h3 button, .tfold-btn, .ys-btn):focus-visible {
+  outline: 2px solid var(--gpt-focus);
+  outline-offset: 2px;
+}
+:is(header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop) :is(button:disabled, button[aria-disabled="true"]) {
+  cursor: default;
+}
+.overlay-card :is(h2, p), .view .empty, .view .skel p {
+  overflow-wrap: anywhere;
+}
+:is(.tw-box, .st-box, .overlay-card, .fb-pop) {
+  border-color: var(--line);
+}
+.view :is(.ltable, .brief, .mday, .today) > h3 {
+  line-height: 1.4;
+}
+.view .ltable :is(td, th) {
+  font-variant-numeric: tabular-nums;
+}

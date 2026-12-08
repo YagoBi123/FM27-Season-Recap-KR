@@ -81,7 +81,7 @@ YG_INIT="localStorage.setItem('yagobi.uiskin','gpt-stadium');" V6=1 python3 dev/
 | `version` | ✅ | 예: `1.0.0` |
 | `description` | ✅ | 한 줄 소개 (44자 이하) |
 | `modes.dark` | ✅ | 다크 테마 색 8개 (아래 표). `black` · `light` 는 선택 |
-| `accent` | | `"club"` (기본: 내 클럽 색을 따라감) 또는 `"#rrggbb"` (스킨 고정 색). 고정 색은 panel 과 대비 3.0 이상 |
+| `accent` | | `"club"` (기본: 내 클럽 색을 따라감) 또는 `"#rrggbb"` (스킨 고정 색). 고정 색은 panel 과 대비 3.0 이상. 테마마다 다르게 하려면 `modes.<테마>.accent` 에 따로 적어요 (skin.css 에서 `--acc` 를 덮어쓰지 말 것: 검사 · 고르기 미리보기와 어긋나요) |
 | `hues` | | 색 계열별 새 색: `red orange amber yellow lime green teal cyan sky blue indigo purple pink`. 안 준 계열은 그대로 |
 | `saturation` | | 전체 진하기 0.3~1.4 (1 = 그대로) |
 | `status` | | `win draw loss ok warn bad` 고정 색 (승 · 무 · 패 · 좋음 · 주의 · 나쁨). 안 주면 hues 로 계산. panel 과 대비 3.0 이상 |
@@ -107,6 +107,8 @@ YG_INIT="localStorage.setItem('yagobi.uiskin','gpt-stadium');" V6=1 python3 dev/
 ---
 
 ## 4. skin.css (선택) — 모양 다듬기
+
+> 하지 말 것 (검수에서 걸린 것): `font-size: max(12px, 1em)` 처럼 여러 칸의 글자 크기를 한꺼번에 바꾸기 (em 은 부모 크기라 칸마다 크기가 바뀌고 표 줄 높이가 틀어져요) · 모서리를 `14px` 같은 숫자로 박기 (`var(--r)` 를 쓰면 layout.radius 를 따라가요) · 글꼴 이름을 Windows 에 한글이 없는 글꼴(Segoe UI, Consolas)로 정하기.
 
 색 칸만으로 부족한 "그 스킨만의 모양"(제목 글자 모양, 카드 테두리 두께, 탭 모양, 표 줄무늬…)은 `skin.css` 에 적어요.
 

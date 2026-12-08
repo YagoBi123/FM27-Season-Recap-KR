@@ -1,0 +1,25 @@
+/* 작전판 (Claude): 감독 작전판 느낌 — 아주 옅은 칸 눈금, 분필 같은 글자, 라임 강조, 각진 모서리.
+   색은 skin.json 이 바꾸고, 여기선 눈금 · 숫자 정렬 · 키보드 위치 표시만 다듬어요. */
+:root { --pt-tick: #c3ef5c; --pt-grid: rgba(255, 255, 255, .026); }
+html[data-theme="light"] { --pt-tick: #2e7a22; --pt-grid: rgba(20, 70, 35, .05); }
+
+/* 바탕에 옅은 작전판 눈금 (글자 뒤에서 거의 안 보일 만큼) */
+#main {
+  background-image: linear-gradient(var(--pt-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pt-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* 숫자는 자리 맞춰 (표 · KPI) */
+.view :is(table, .kpi, .ltable) { font-variant-numeric: tabular-nums; }
+
+/* 카드 제목: 살짝 벌린 글자 */
+.view .card:not(.paper) > h3 { letter-spacing: .015em; }
+
+/* 표 줄에 마우스를 올리면 라임 선 */
+.view .ltable tr:hover > td:first-child { box-shadow: inset 2px 0 0 var(--pt-tick); }
+
+/* 키보드 위치는 라임 테두리 */
+:is(header.top, #v6bar, #v6rooms, aside.side, .tw-box, .st-box, .overlay-card) :is(button, a[href], select, summary):focus-visible {
+  outline: 2px solid var(--pt-tick);
+  outline-offset: 2px;
+}

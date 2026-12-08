@@ -1,0 +1,57 @@
+{
+  "id": "gpt-paper",
+  "name": "여백",
+  "author": "GPT",
+  "version": "1.0.1",
+  "description": "종이와 먹빛, 각진 표로 기록을 훑어보는 스킨",
+  "modes": {
+    "dark": {
+      "bg": "#1b1c1a",
+      "bg2": "#222321",
+      "panel": "#292b28",
+      "soft": "#333531",
+      "line": "#575a52",
+      "faint": "#9cae96",
+      "muted": "#c9d9c4",
+      "ink": "#f0f7eb",
+      "accent": "#a7d8b3"
+    },
+    "black": {
+      "bg": "#10140f",
+      "bg2": "#171c16",
+      "panel": "#1e261e",
+      "soft": "#293329",
+      "line": "#4e604b",
+      "faint": "#96aa91",
+      "muted": "#c2d4bd",
+      "ink": "#eff8ed",
+      "accent": "#a7d8b3"
+    },
+    "light": {
+      "bg": "#f4f1e4",
+      "bg2": "#ece8d8",
+      "panel": "#fffdf2",
+      "soft": "#f8f5e8",
+      "line": "#c2bda9",
+      "faint": "#746e57",
+      "muted": "#524e3d",
+      "ink": "#23271e"
+    }
+  },
+  "accent": "#648771",
+  "hues": {
+    "amber": "#ac8b44",
+    "orange": "#bf815f",
+    "purple": "#9885a2",
+    "pink": "#b67482",
+    "indigo": "#808bab",
+    "teal": "#568a78"
+  },
+  "saturation": 0.76,
+  "status": {},
+  "layout": {
+    "radius": 0.42,
+    "density": 1.05,
+    "fontHead": "Malgun Gothic"
+  }
+}

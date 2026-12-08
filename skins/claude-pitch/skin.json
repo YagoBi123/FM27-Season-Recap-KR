@@ -1,0 +1,56 @@
+{
+  "id": "claude-pitch",
+  "name": "작전판",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "잔디빛 어두운 판에 분필 글자와 라임 강조, 각진 데이터 판",
+  "modes": {
+    "dark": {
+      "bg": "#0a130f",
+      "bg2": "#0e1914",
+      "panel": "#12201a",
+      "soft": "#192a22",
+      "line": "#2d4437",
+      "faint": "#85a193",
+      "muted": "#b6ccbf",
+      "ink": "#f0f7f2",
+      "accent": "#c3ef5c"
+    },
+    "black": {
+      "bg": "#050b08",
+      "bg2": "#09120d",
+      "panel": "#0e1812",
+      "soft": "#15231b",
+      "line": "#283c30",
+      "faint": "#809b8d",
+      "muted": "#b1c7ba",
+      "ink": "#eef6f1",
+      "accent": "#c3ef5c"
+    },
+    "light": {
+      "bg": "#e9f1eb",
+      "bg2": "#e0eae3",
+      "panel": "#ffffff",
+      "soft": "#f3f8f4",
+      "line": "#c2d3c7",
+      "faint": "#5b7064",
+      "muted": "#3a4d42",
+      "ink": "#0e1c15",
+      "accent": "#2e7a22"
+    }
+  },
+  "accent": "#2e7a22",
+  "hues": {
+    "green": "#47c167",
+    "lime": "#b5e04a",
+    "teal": "#39b59c",
+    "blue": "#4aa3d6",
+    "sky": "#5bb8e0"
+  },
+  "saturation": 0.95,
+  "status": {},
+  "layout": {
+    "radius": 0.4,
+    "density": 0.97
+  }
+}

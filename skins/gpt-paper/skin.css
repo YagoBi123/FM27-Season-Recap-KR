@@ -1,0 +1,37 @@
+/* Straight edges, fine rules and tabular figures for quick comparisons. */
+:root { --gpt-focus: #a7d8b3; --gpt-focus-rgb: 167, 216, 179; }
+html[data-theme="light"] { --gpt-focus: #365a42; }
+body.v6 :is(header.top, #v6bar) { border-bottom-color: var(--line); }
+body.v6 #v6rooms .sub.on {
+  background: var(--soft);
+  box-shadow: inset 2px 0 var(--gpt-focus);
+  border-radius: var(--r);
+}
+.view .ltable th { border-bottom: 2px solid var(--line); }
+body.v6 :is(.overlay-card, .st-box, .tw-box, .fb-pop) {
+  border-radius: var(--r);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+#view-now .ys-btn[data-ysone] { border-color: var(--gpt-focus); font-weight: 700; }
+
+/* Use existing landmarks so the tab sequence and popup actions follow the app. */
+:is(header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop) :is(button, a[href], select):focus-visible,
+.view :is(.card > h3 button, .tfold-btn, .ys-btn):focus-visible {
+  outline: 2px solid var(--gpt-focus);
+  outline-offset: 2px;
+}
+:is(header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop) :is(button:disabled, button[aria-disabled="true"]) {
+  cursor: default;
+}
+.overlay-card :is(h2, p), .view .empty, .view .skel p {
+  overflow-wrap: anywhere;
+}
+:is(.tw-box, .st-box, .overlay-card, .fb-pop) {
+  border-color: var(--line);
+}
+.view :is(.ltable, .brief, .mday, .today) > h3 {
+  line-height: 1.4;
+}
+.view .ltable :is(td, th) {
+  font-variant-numeric: tabular-nums;
+}

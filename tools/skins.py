@@ -16,7 +16,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 4            # jacob 12-08: 기본 + 4개 (Claude 2 · GPT 2)
+MAX_SKINS = 6            # jacob 12-08 22:38: 기본 + 6개 (Claude 2 · GPT 4)
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
 TOKENS = ['bg', 'bg2', 'panel', 'soft', 'line', 'faint', 'muted', 'ink']
 STATUS = ['win', 'draw', 'loss', 'ok', 'warn', 'bad']
@@ -116,7 +116,7 @@ def load(d):
             try: hex_rgb(str(tk.get(k, '')))
             except Exception: E.append('modes.%s.%s: #rrggbb 색이 필요해요' % (m, k)); bad = True
         for k in tk:
-            if k not in TOKENS: W.append('modes.%s.%s 는 쓰지 않는 칸이에요 (무시)' % (m, k))
+            if k not in TOKENS and k != 'accent': W.append('modes.%s.%s 는 쓰지 않는 칸이에요 (무시)' % (m, k))
         if bad: continue
         c = {k: hex_rgb(tk[k]) for k in TOKENS}
         dark = m != 'light'
@@ -133,16 +133,18 @@ def load(d):
                 r = contrast(c[fg], c[b])
                 if r < need: E.append('modes.%s: %s 글자와 %s 바탕 대비 %.1f (최소 %.1f)' % (m, fg, b, r, need))
         if contrast(c['line'], c['panel']) < 1.25: W.append('modes.%s: line 이 panel 과 거의 같아 칸 경계가 안 보일 수 있어요' % m)
-    acc = s.get('accent', 'club')
-    if acc != 'club':
+    # accent: 전체 하나 (accent) + 테마마다 따로 (modes.<테마>.accent, 있으면 그게 먼저)
+    for m in [None] + [x for x in ('dark', 'black', 'light') if isinstance(modes.get(x), dict)]:
+        acc = s.get('accent', 'club') if m is None else modes[m].get('accent')
+        if acc is None or acc == 'club': continue
         try:
             a = hex_rgb(acc)
-            for m in modes:
-                if m in ('dark', 'black', 'light') and isinstance(modes[m], dict) and all(k in modes[m] for k in TOKENS):
+            for mm in ([x for x in ('dark', 'black', 'light') if isinstance(modes.get(x), dict) and not modes[x].get('accent')] if m is None else [m]):
+                if all(k in modes[mm] for k in TOKENS):
                     try:
-                        if contrast(a, hex_rgb(modes[m]['panel'])) < 3.0: E.append('accent 와 %s panel 대비가 3.0 미만이에요' % m)
+                        if contrast(a, hex_rgb(modes[mm]['panel'])) < 3.0: E.append('accent 와 %s panel 대비가 3.0 미만이에요' % mm)
                     except Exception: pass
-        except Exception: E.append('accent 는 "club"(클럽 색, 기본) 또는 #rrggbb')
+        except Exception: E.append('accent 는 "club"(클럽 색, 기본) 또는 #rrggbb' + ('' if m is None else ' (modes.%s.accent)' % m))
     st = s.get('status', {}) or {}
     if not isinstance(st, dict): E.append('status 는 { win, draw, loss, ok, warn, bad } 형식'); st = {}
     for k, v in st.items():
@@ -315,11 +317,11 @@ def build_css(skin, live):
     H = ['/* 야고비 화면 스킨 "%s" (%s) · %s · v%s — tools/skins.py 가 skins/%s/ 에서 만든 파일이에요. 여기를 고치지 말고 skins/%s/ 를 고친 뒤 build. */'
          % (skin['name'], sid, skin['author'], skin['version'], sid, sid)]
     sels = {'dark': ':not([data-theme])', 'black': '[data-theme="black"]', 'light': '[data-theme="light"]'}
-    acc = skin.get('accent', 'club'); st = skin.get('status', {}) or {}
+    acc = skin.get('accent', 'club'); st = skin.get('status', {}) or {}; all_vals = []
     for mode in ('dark', 'black', 'light'):
         r = slot_vals(skin, mode, slots, rgbs)
         if not r: continue
-        vals, tok = r
+        vals, tok = r; all_vals.extend(vals)
         H.append('html[data-uiskin="%s"]%s{%s}' % (sid, sels[mode], ';'.join(vals)))
         core = ['--%s:%s' % (k, tok[k]) for k in TOKENS]
         hp = oklab(hex_rgb(tok['ink']))[0] > 0.5
@@ -330,6 +332,7 @@ def build_css(skin, live):
             if v: core.append('--%s:%s' % (k, v))
             else:
                 c = hex_rgb(ds[k]); core.append('--%s:%s' % (k, rgb_hex(map_chroma(c, hue_map(skin), float(skin.get('saturation', 1.0))) if lch(c)[1] >= 0.06 else map_neutral(c, anchors(mode, tok)))))
+        acc = (skin['modes'].get(mode) or {}).get('accent') or skin.get('accent', 'club')
         if acc != 'club':
             a = hex_rgb(acc); onacc = '#ffffff' if contrast(a, (255, 255, 255)) >= contrast(a, (20, 16, 10)) else '#14100a'
             core += ['--acc:%s' % acc, '--acc-rgb:%d,%d,%d' % a, '--on-acc:%s' % onacc]
@@ -371,6 +374,10 @@ def build_css(skin, live):
                 i = k
             return ''.join(o)
         H.append('/* skin.css */\n' + wrap(re.sub(r'/\*.*?\*/', '', css, flags=re.S)).strip())
+    # Y코인 상점 창은 기본 모양 그대로 (어두운 상점 바탕 + 수집품 카드가 한 벌로 디자인돼 있어서, 색 이름표만 바꾸면 글자가 안 보임).
+    # 이름표 값을 initial 로 비우면 var(--ui…, #원래색) 의 원래 색이 쓰인다.
+    names = sorted({v.split(':', 1)[0] for v in all_vals})
+    if names: H.append('html[data-uiskin="%s"] #ysk-shop{%s}' % (sid, ';'.join(n + ':initial' for n in names)))
     H.append('html[data-uiskin="%s"]{--uiskin-ok:%s}' % (sid, sid))   # 끝 표시: 야고비가 이 값을 보고 파일이 끝까지 읽혔는지 확인
     return '\n'.join(H) + '\n'
 
@@ -379,7 +386,7 @@ def preview(skin):
     out = {}
     for m in ('dark', 'black', 'light'):
         t = skin['modes'].get(m) or (skin['modes']['dark'] if m == 'black' else None)
-        if t: out[m] = [t['bg'], t['panel'], t['soft'], t['line'], t['ink'], t['muted'], skin.get('accent') if skin.get('accent', 'club') != 'club' else '']
+        if t: out[m] = [t['bg'], t['panel'], t['soft'], t['line'], t['ink'], t['muted'], (lambda a: a if a != 'club' else '')(t.get('accent') or skin.get('accent', 'club'))]
     return out
 def list_js(skins):
     arr = [{'id': s['id'], 'name': s['name'], 'author': s['author'], 'ver': s['version'], 'desc': s['description'], 'modes': sorted(k for k in s['modes']), 'pv': preview(s),
