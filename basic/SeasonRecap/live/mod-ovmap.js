@@ -61,7 +61,16 @@
     goal: [['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']],
     gs: [['tc0', '맨 위 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
   };
-  var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출', gs: '⚽ 골 순간 띠' };
+  var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출', gs: '⚽ 위쪽 정보창 · 골 띠' };
+  // om-off-v1 (jacob 12-09 02:25 KST "골 연출 못 끄나?" · "끄고 싶을 수도 있으니까" · "채팅이나 비서 말은?"): every window has 끄기 / 켜기 right here.
+  // It writes the same switches as the toggles above the map (yagobi.overlay on · cap · goal · gstrip), so the two always agree.
+  var ALL = ['chat', 'cap', 'goal', 'gs'], KEY = { chat: 'on', cap: 'cap', goal: 'goal', gs: 'gstrip' }, OFFN = { chat: '숫자 줄과 팬 채팅이 FM 위에 안 떠요', cap: '비서 한마디가 FM 위에 안 떠요', goal: '골이 들어가도 가운데 연출이 안 떠요', gs: '위쪽 정보판과 골 · 퇴장 띠가 안 떠요' };
+  function setOn(w, on) {
+    var c = lj('yagobi.overlay', {}) || {}, pc = null; try { pc = Y.ovCfg ? !!Y.ovCfg().cap : null; } catch (e) { pc = null; } c[KEY[w]] = !!on; if (w === 'chat' && c.cap == null && pc != null) c.cap = pc; /* the 비서 switch follows the chat switch while unset: keep it as it was */ sj('yagobi.overlay', c);
+    if (w === 'chat' && on) { var fc = lj('yagobi.fanchat', {}) || {}; if (fc.on === false || fc.ov === false) { fc.on = true; fc.ov = true; sj('yagobi.fanchat', fc); } }
+    try { var cb = document.querySelector('[data-stovt="' + KEY[w] + '"]'); if (cb && 'checked' in cb) cb.checked = !!on; } catch (e) { }
+    try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
+  }
   function rectOf(w, place) {
     var s = SZ[w], W = s[0], H = s[1], m = String(place || ''), M = 0.008, T = 0.078;
     var f = m.match(/^free:([\d.]+):([\d.]+)$/); if (f) return { x: +f[1], y: +f[2], w: W, h: H };
@@ -83,7 +92,7 @@
     if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid';
     var gsOn = true; try { gsOn = Y.gsOn ? !!Y.gsOn() : false; } catch (e) { }   // gstrip-v1: it lives in the note window (yagobi.ovnote)
     var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : 'tc0';
-    return { P: out, pinIn: capOn && pin && chatOn };
+    return { P: out, pinIn: capOn && pin && chatOn, on: { chat: chatOn, cap: capOn, goal: goalOn, gs: gsOn } };
   }
   function save(w, place) {
     var f = String(place).match(/^free:([\d.]+):([\d.]+)$/);
@@ -109,20 +118,25 @@
     scan();
     var map = zones().map(function (z) { return box(z, 'om-z' + (z.hard ? '' : ' soft'), esc(z.n)); }).join('')
       + ws.map(function (w) { var cl = clashes(w, P[w], P), bad = cl.some(function (c) { return c.hard; }) ? ' bad' : cl.length ? ' soft' : ''; return box(rectOf(w, P[w]), 'om-w om-' + w + bad + (w === sel ? ' on' : ''), NAME[w], ' data-omsel="' + w + '"'); }).join('');
-    var rows = ws.map(function (w) {
+    var offBtn = function (w) { return '<button type="button" class="om-off" data-omoff="' + w + '" title="' + OFFN[w] + '">끄기</button>'; };
+    var rows = ALL.map(function (w) {
+      if (!C.on[w]) return '<div class="om-r off"><b>' + NAME[w] + '</b><span class="om-ch"><i class="om-st">꺼져 있어요</i><button type="button" class="om-onb" data-omon="' + w + '">켜기</button></span></div>';
+      if (!P[w]) return '<div class="om-r"><b>' + NAME[w] + '</b><span class="om-ch"><i class="om-st">팬 채팅 안 📌에 붙어 있어요 (자막 스타일에서 바꿔요)</i>' + offBtn(w) + '</span></div>';
       var cl = clashes(w, P[w], P), hard = cl.filter(function (c) { return c.hard; }), fix = cl.length ? dodge(w, P) : null, nm = function (L) { return esc(L.map(function (c) { return c.n; }).join(' · ')); };
       return '<div class="om-r' + (w === sel ? ' on' : '') + '"><b data-omsel="' + w + '">' + NAME[w] + '</b>'
-        + '<span class="om-ch">' + SPOTS[w].map(function (s) { return '<button type="button" data-omput="' + w + '|' + s[0] + '" class="' + (P[w] === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + (/^free:/.test(P[w]) && !SPOTS[w].some(function (s) { return s[0] === P[w]; }) ? '<i class="on">✥ 직접 옮긴 자리</i>' : '') + '</span>'
+        + '<span class="om-ch">' + SPOTS[w].map(function (s) { return '<button type="button" data-omput="' + w + '|' + s[0] + '" class="' + (P[w] === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + (/^free:/.test(P[w]) && !SPOTS[w].some(function (s) { return s[0] === P[w]; }) ? '<i class="on">✥ 직접 옮긴 자리</i>' : '') + offBtn(w) + '</span>'
         + (hard.length ? '<em class="bad">⚠ ' + nm(hard) + '을 가려요' + (fix ? ' <button type="button" class="primary sm" data-omput="' + w + '|' + fix + '">비키기</button>' : '') + '</em>'
           : cl.length ? '<em class="soft">△ ' + nm(cl) + ' 위 · FM 위젯 보기 때만' + (fix ? ' <button type="button" class="ghost sm" data-omput="' + w + '|' + fix + '">비키기</button>' : w === 'chat' ? ' · 우리 팀 패널 반대쪽이 좋아요 (홈 경기면 오른쪽, 원정이면 왼쪽)' : '') + '</em>' : '<em class="ok">✓ 안 겹쳐요</em>') + '</div>';
     }).join('');
     return '<div class="om"><div class="om-h"><b>🗺️ FM 화면 자리 지도</b><small>FM 경기 화면(위젯 보기) 기준 · 빗금 = 가리면 안 되는 곳 · 점선 = FM 위젯 · 색 상자 = 야고비 창 (대략적인 크기)</small><span><button type="button" class="ghost sm" data-stmove="1" title="FM 화면 위 점선 상자를 직접 끌어서 옮겨요">✥ 직접 옮기기</button><button type="button" class="ghost sm" data-streset="1">↺ 처음 자리</button></span></div>' + modsLine()
-      + '<div class="om-g"><div class="om-map" aria-label="FM 화면 자리 지도">' + map + '</div><div class="om-rows">' + (rows || '<p class="om-none">FM 위에 띄우는 창이 모두 꺼져 있어요.</p>') + (C.pinIn ? '<p class="om-note">🧢 비서 자막은 팬 채팅 안 📌에 붙어 있어요 (자막 스타일에서 바꿔요).</p>' : '') + '</div></div></div>';
+      + '<div class="om-g"><div class="om-map" aria-label="FM 화면 자리 지도">' + map + '</div><div class="om-rows">' + rows + '</div></div></div>';
   }
   var S = { sel: null };
   function redraw() { var el = document.querySelector('.om'); if (!el) return; var t = document.createElement('div'); t.innerHTML = html(); el.parentNode.replaceChild(t.firstChild, el); }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('.om')) return; var b;
+    if ((b = t.closest('[data-omoff]'))) { setOn(b.getAttribute('data-omoff'), false); redraw(); return; }
+    if ((b = t.closest('[data-omon]'))) { setOn(b.getAttribute('data-omon'), true); S.sel = b.getAttribute('data-omon'); redraw(); return; }
     if ((b = t.closest('[data-omput]'))) { var p = b.getAttribute('data-omput').split('|'); save(p[0], p[1]); S.sel = p[0]; redraw(); return; }
     if ((b = t.closest('[data-omsel]'))) { S.sel = b.getAttribute('data-omsel'); redraw(); }
   });
@@ -139,6 +153,7 @@
       + '.om-rows{display:grid;gap:6px}.om-r{display:grid;gap:4px;padding:6px 9px;border-radius:7px;background:rgba(var(--uin24r, 127, 127, 127), .08)}.om-r.on{background:rgba(var(--uin24r, 127, 127, 127), .16)}.om-r>b{font-size:12.5px;cursor:pointer}'
       + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:11.5px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
       + '.om-r em{font-style:normal;font-size:11.5px}.om-r em.ok{color:var(--ok,var(--uic5_14_1, #3bb273))}.om-r em.soft{color:var(--uic3_15_1, #e0a422)}.om-r em.bad{color:var(--uic1_14_2, #ff6b5b);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:11.5px}'
+      + '.om-ch .om-off{margin-left:auto;border-color:rgba(var(--uic1_14_2r, 255, 107, 91), .6);color:var(--uic1_15_1, #ff8a7a);font-size:12px}.om-ch .om-off:hover{background:rgba(var(--uic1_14_2r, 255, 107, 91), .15)}.om-ch .om-onb{background:var(--acc);border-color:var(--acc);color:#fff;font-size:12px;font-weight:700}.om-ch .om-st{border:0;padding-left:0;color:var(--muted);cursor:default;font-size:12px}.om-r.off>b{opacity:.6;cursor:default}'
       + '.om-note,.om-none{margin:2px 0 0;font-size:11.5px;color:var(--muted)}';
     document.head.appendChild(st);
   }
