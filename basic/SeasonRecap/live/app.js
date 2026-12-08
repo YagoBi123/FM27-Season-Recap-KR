@@ -53,7 +53,7 @@
     function isOv(n) { if (!n || n.nodeType !== 1) return false; for (var i = 0; i < n.classList.length; i++) if (tokOv.test(n.classList[i])) return true; return false; }
     function key(e) { if (!e || !e.attributes) return null; for (var i = 0; i < e.attributes.length; i++) { var a = e.attributes[i]; if (/^data-/.test(a.name) && a.value.length < 80) return [a.name, a.value]; } return e.id ? ['id', e.id] : null; }
     function vis(e) { return !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length); }
-    document.addEventListener('pointerdown', function (e) { lastPtr = null; try { for (var q = e.target; q && q !== document.body; q = q.parentElement) { if (q.matches('button,a,summary,[role="button"],[tabindex]') || [].some.call(q.attributes, function (x) { return /^data-/.test(x.name); })) { lastPtr = q; break; } } } catch (er) { } }, true);
+    document.addEventListener('pointerdown', function (e) { lastPtr = null; try { for (var q = e.target; q && q !== document.body; q = q.parentElement) { if (q.matches('button,a,summary,[role="button"],[tabindex]') || [].some.call(q.attributes, function (x) { return /^data-/.test(x.name); })) { lastPtr = q; break; } } } catch (er) { } var mine = lastPtr; if (mine) setTimeout(function () { if (lastPtr === mine) lastPtr = null; }, 1500); }, true);   // short-lived: a kept element would keep a whole old screen alive
     function opened(ov) {
       if (ov._dlg) return; ov._dlg = 1;
       var a = document.activeElement, op = a && a !== document.body && !ov.contains(a) ? a : lastPtr;
@@ -68,7 +68,7 @@
     function closed(ov) {
       var i = LIVE.indexOf(ov); if (i < 0) return; LIVE.splice(i, 1); ov._dlg = 0;
       var a = document.activeElement; if (a && a !== document.body && a.isConnected && !ov.contains(a)) return;   // the user already moved on
-      var op = ov._op, k = ov._opk;
+      var op = ov._op, k = ov._opk; ov._op = null;
       if ((!op || !op.isConnected || !vis(op)) && k) { try { op = k[0] === 'id' ? document.getElementById(k[1]) : document.querySelector('[' + k[0] + '="' + (window.CSS && CSS.escape ? CSS.escape(k[1]) : k[1]) + '"]'); } catch (e) { op = null; } }
       var top = LIVE[LIVE.length - 1];
       if (top && top.isConnected) { var b = top.querySelector('[role="dialog"]') || top; try { b.focus({ preventScroll: true }); } catch (e) { } return; }
