@@ -16716,9 +16716,9 @@
   // v5.18.2 fix (jacob: "3d일때 비서 안보여"): goals and half-time alone left whole spells silent, so every piece of
   // advice and the flow calls (press / on top) come up too; only the small talk stays out of the caption.
   // cap-talk-v1 (FM코리아 5.25.10: "예전엔 다음 경기 7일 남았으니 다 쏟아라, 3일 뒤라 체력 안배하라고 해줬는데 간략해졌다"): those
-  // lines are the 비서's talk (다음 경기 · 순위 경쟁 · 하프타임 반응), shown in the fan chat panel. With the panel off, the caption is
-  // the only place the 비서 speaks, so it shows the talk too.
-  function capWorthy(ev) { return !!ev && (ev.k !== 'chat' || !ovCfg().on) && !!(ev.text || '').trim(); }
+  // lines are the 비서's talk (다음 경기 · 순위 경쟁 · 하프타임 반응). Since capchat-v1 the fan chat panel no longer lists the 비서's
+  // lines once the caption is on (A · C · 채팅 한 줄 · 채팅창 고정), so the caption is the only place the 비서 speaks and shows the talk too.
+  function capWorthy(ev) { return !!ev && !!(ev.text || '').trim(); }
   function capAlive() { try { return Date.now() - (+localStorage.getItem('yagobi.capalive') || 0) < 15000; } catch (e) { return false; } }
   // v5.18.7 (jacob: "처음에 맨날 이 말만 해?"): the quiet line before the 비서's first word of the match, picked once a
   // match from what is true today (opponent, big match, home or away, recent form, the hour), in the chosen tone.
