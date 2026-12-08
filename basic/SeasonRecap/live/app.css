@@ -11536,3 +11536,12 @@ body.v6 .gn-deal small { font-size: 12px; }
 
 /* pm-cc-hold-v1: the 비서 talk bubble stays out of sight while a post-match pop-up is open */
 body.pm-open .toast.cc-t{display:none!important}
+/* gt-slim-v1 (PC 12-09: the Match Portraits MILESTONE card starts 76px below the top of a 1440p screen and our 97px board covered its label):
+   with Match Portraits · Player Stats · FMJH installed the board is two lines (60px), the small third line rides after the title */
+.gsroot.gt-slim .gs.gs-live.gt{height:60px!important}.gsroot.gt-slim .gt .gt-s{display:none}.gsroot.gt-slim .gt .gt-ks{color:var(--uin31, #b9b3c7);font-weight:500}.gsroot.gt-slim .gt .gt-ks em{font-style:normal;color:#fff}
+.gsroot.gt-slim .gt .gt-mid{padding:2px 12px 3px 14px}.gsroot.gt-slim .gt .gt-v{font-size:21px;line-height:1.15}.gsroot.gt-slim .gt .gt-v.sm{font-size:17px;line-height:1.2}.gsroot.gt-slim .gt .gt-v.xs{font-size:14px;line-height:1.15}
+.gsroot.gt-slim .gt .gt-tab{width:60px}.gsroot.gt-slim .gt .gt-tab i{font-size:18px}.gsroot.gt-slim .gt.pin .gt-tab i{font-size:14px}.gsroot.gt-slim .gt.pin .gt-tab{padding-top:3px}.gsroot.gt-slim .gt.pin .gt-tab u{bottom:1px}
+.gsroot.gt-slim .gt .gt-side{padding:2px 12px 2px 0;gap:2px}.gsroot.gt-slim .gt .gt-tb{line-height:1.35}.gsroot.gt-slim .gt .gt-cs span{line-height:1.3}.gsroot.gt-slim .gt .gt-ot{gap:0;line-height:1.3}
+.gsroot.gt-slim .gt .gt-g{max-height:56px;padding:2px}.gsroot.gt-slim .gt .gt-g .nx-ph,.gsroot.gt-slim .gt .gt-mid .nx-ph{width:40px;height:40px}.gsroot.gt-slim .gt .gt-g .nx-sp{height:34px}.gsroot.gt-slim .gt .gt-g .nx-bw .nx-sp{height:32px;transform:scaleY(.62);transform-origin:center bottom;margin-top:-12px}.gsroot.gt-slim .gt .gt-g .nx-bw span{line-height:1.2}.gsroot.gt-slim .gt .gt-g .nx-bw{gap:2px}.gsroot.gt-slim .gt .gt-g svg{max-height:52px}
+.gsroot.gt-on.gt-slim .gs:not(.gs-live){min-height:60px}.gsroot.gt-on.gt-slim .gs:not(.gs-live) .min{font-size:20px}.gsroot.gt-on.gt-slim .gs:not(.gs-live) .l1{font-size:17px}
+.gt .gt-tb b{width:auto;min-width:14px;white-space:nowrap}
