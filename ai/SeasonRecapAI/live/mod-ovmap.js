@@ -66,9 +66,9 @@
   // It writes the same switches as the toggles above the map (yagobi.overlay on · cap · goal · gstrip), so the two always agree.
   var ALL = ['chat', 'cap', 'goal', 'gs'], KEY = { chat: 'on', cap: 'cap', goal: 'goal', gs: 'gstrip' }, OFFN = { chat: '숫자 줄과 팬 채팅이 FM 위에 안 떠요', cap: '비서 한마디가 FM 위에 안 떠요', goal: '골이 들어가도 가운데 연출이 안 떠요', gs: '위쪽 정보판과 골 · 퇴장 띠가 안 떠요' };
   function setOn(w, on) {
-    var c = lj('yagobi.overlay', {}) || {}, pc = null; try { pc = Y.ovCfg ? !!Y.ovCfg().cap : null; } catch (e) { pc = null; } c[KEY[w]] = !!on; if (w === 'chat' && c.cap == null && pc != null) c.cap = pc; /* the 비서 switch follows the chat switch while unset: keep it as it was */ sj('yagobi.overlay', c);
+    var c = lj('yagobi.overlay', {}) || {}, pc = false; try { pc = Y.ovCfg ? Y.ovCfg().cap === true : false; } catch (e) { pc = false; } c[KEY[w]] = !!on; if (w === 'chat' && c.cap == null && pc) c.cap = true;   /* a 비서 that was on stays on when the chat goes off */ sj('yagobi.overlay', c);
     if (w === 'chat' && on) { var fc = lj('yagobi.fanchat', {}) || {}; if (fc.on === false || fc.ov === false) { fc.on = true; fc.ov = true; sj('yagobi.fanchat', fc); } }
-    try { var cb = document.querySelector('[data-stovt="' + KEY[w] + '"]'); if (cb && 'checked' in cb) cb.checked = !!on; } catch (e) { }
+    try { [].forEach.call(document.querySelectorAll('[data-stovt]'), function (cb) { var k = cb.getAttribute('data-stovt'), oc = Y.ovCfg ? Y.ovCfg() : null; if (!('checked' in cb)) return; if (k === KEY[w]) cb.checked = !!on; else if (k === 'cap' && oc) cb.checked = !!oc.cap; }); } catch (e) { }
     try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
   }
   function rectOf(w, place) {
@@ -84,17 +84,21 @@
   function cur() {
     var c = lj('yagobi.overlay', {}) || {}, fc = lj('yagobi.fanchat', {}) || {}, cap = lj('yagobi.ovcap', {}) || {}, gk = lj('yagobi.ovgoal', {}) || {};
     var oc = null; try { oc = Y.ovCfg ? Y.ovCfg() : null; } catch (e) { oc = null; }   // the same reading as the toggles above
-    var chatOn = (oc ? !!oc.on : (c.on != null ? c.on === true : fc.ov !== false)) && fc.on !== false && fc.ov !== false, capOn = oc ? !!oc.cap : c.cap !== false, cs = oc ? oc.capStyle : c.capStyle, pin = !cs || cs === 'pin';
+    var chatOn = (oc ? !!oc.on : (c.on != null ? c.on === true : fc.ov !== false)) && fc.on !== false && fc.ov !== false, cs = oc ? oc.capStyle : c.capStyle, pin = !cs || cs === 'pin' || cs === 'line';
+    var inChat = chatOn && c.cap == null && !(oc && oc.cap);   /* cap-off-v1: never switched by hand = the 비서 talks inside the chat window */
+    var capOn = oc ? !!oc.cap || inChat : c.cap !== false;
     var out = {};
     if (chatOn) out.chat = c.place === 'free' && c.fx != null ? 'free:' + (+c.fx).toFixed(4) + ':' + (+c.fy).toFixed(4) : (c.place || 'tr');
-    if (capOn && !(pin && chatOn)) out.cap = /^(tl|tr|bl|br|bc)$/.test(cap.at || '') ? cap.at : cap.fx != null && cap.fx >= 0 ? 'free:' + (+cap.fx).toFixed(4) + ':' + (+cap.fy).toFixed(4) : 'br';
+    if (capOn && !(pin && chatOn) && !inChat) out.cap = /^(tl|tr|bl|br|bc)$/.test(cap.at || '') ? cap.at : cap.fx != null && cap.fx >= 0 ? 'free:' + (+cap.fx).toFixed(4) + ':' + (+cap.fy).toFixed(4) : 'br';
     var goalOn = true; try { goalOn = Y.gwOn ? !!Y.gwOn() : true; } catch (e) { }
     if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid';
     var gsOn = true; try { gsOn = Y.gsOn ? !!Y.gsOn() : false; } catch (e) { }   // gstrip-v1: it lives in the note window (yagobi.ovnote)
     var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : 'tc0';
-    return { P: out, pinIn: capOn && pin && chatOn, on: { chat: chatOn, cap: capOn, goal: goalOn, gs: gsOn } };
+    var mine = lj('yagobi.ovmine', {}) || {}, M = {}; ['chat', 'cap', 'goal', 'gs'].forEach(function (w) { var k = mine[w]; if (k && k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1) M[w] = 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4); });   /* place-keep-v1 */
+    return { P: out, M: M, pinIn: capOn && pin && chatOn, on: { chat: chatOn, cap: capOn, goal: goalOn, gs: gsOn } };
   }
   function save(w, place) {
+    try { if (Y.ovMineSeed) Y.ovMineSeed(); } catch (e) { }   /* place-keep-v1: the dragged place is kept before a chip replaces it */
     var f = String(place).match(/^free:([\d.]+):([\d.]+)$/);
     if (w === 'chat') { var c = lj('yagobi.overlay', {}) || {}; if (f) { c.place = 'free'; c.fx = +f[1]; c.fy = +f[2]; } else { c.place = place; delete c.fx; delete c.fy; } sj('yagobi.overlay', c); }
     else if (w === 'cap') sj('yagobi.ovcap', f ? { fx: +f[1], fy: +f[2] } : { at: place });
@@ -120,11 +124,11 @@
       + ws.map(function (w) { var cl = clashes(w, P[w], P), bad = cl.some(function (c) { return c.hard; }) ? ' bad' : cl.length ? ' soft' : ''; return box(rectOf(w, P[w]), 'om-w om-' + w + bad + (w === sel ? ' on' : ''), NAME[w], ' data-omsel="' + w + '"'); }).join('');
     var offBtn = function (w) { return '<button type="button" class="om-off" data-omoff="' + w + '" title="' + OFFN[w] + '">끄기</button>'; };
     var rows = ALL.map(function (w) {
-      if (!C.on[w]) return '<div class="om-r off"><b>' + NAME[w] + '</b><span class="om-ch"><i class="om-st">꺼져 있어요</i><button type="button" class="om-onb" data-omon="' + w + '">켜기</button></span></div>';
+      if (!C.on[w]) return '<div class="om-r off"><b>' + NAME[w] + '</b><span class="om-ch"><i class="om-st">꺼져 있어요 · ' + OFFN[w] + '</i><button type="button" class="om-onb" data-omon="' + w + '">켜기</button></span></div>';
       if (!P[w]) return '<div class="om-r"><b>' + NAME[w] + '</b><span class="om-ch"><i class="om-st">팬 채팅 안 📌에 붙어 있어요 (자막 스타일에서 바꿔요)</i>' + offBtn(w) + '</span></div>';
       var cl = clashes(w, P[w], P), hard = cl.filter(function (c) { return c.hard; }), fix = cl.length ? dodge(w, P) : null, nm = function (L) { return esc(L.map(function (c) { return c.n; }).join(' · ')); };
       return '<div class="om-r' + (w === sel ? ' on' : '') + '"><b data-omsel="' + w + '">' + NAME[w] + '</b>'
-        + '<span class="om-ch">' + SPOTS[w].map(function (s) { return '<button type="button" data-omput="' + w + '|' + s[0] + '" class="' + (P[w] === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + (/^free:/.test(P[w]) && !SPOTS[w].some(function (s) { return s[0] === P[w]; }) ? '<i class="on">✥ 직접 옮긴 자리</i>' : '') + offBtn(w) + '</span>'
+        + '<span class="om-ch">' + SPOTS[w].map(function (s) { return '<button type="button" data-omput="' + w + '|' + s[0] + '" class="' + (P[w] === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + (C.M[w] && C.M[w] !== P[w] && !SPOTS[w].some(function (s) { return s[0] === C.M[w]; }) ? '<button type="button" class="om-mine" data-omput="' + w + '|' + C.M[w] + '" title="전에 직접 끌어서 놓은 자리로 돌아가요">↩ 내가 옮긴 자리</button>' : /^free:/.test(P[w]) && !SPOTS[w].some(function (s) { return s[0] === P[w]; }) ? '<i class="on">✥ 직접 옮긴 자리</i>' : '') + offBtn(w) + '</span>'
         + (hard.length ? '<em class="bad">⚠ ' + nm(hard) + '을 가려요' + (fix ? ' <button type="button" class="primary sm" data-omput="' + w + '|' + fix + '">비키기</button>' : '') + '</em>'
           : cl.length ? '<em class="soft">△ ' + nm(cl) + ' 위 · FM 위젯 보기 때만' + (fix ? ' <button type="button" class="ghost sm" data-omput="' + w + '|' + fix + '">비키기</button>' : w === 'chat' ? ' · 우리 팀 패널 반대쪽이 좋아요 (홈 경기면 오른쪽, 원정이면 왼쪽)' : '') + '</em>' : '<em class="ok">✓ 안 겹쳐요</em>') + '</div>';
     }).join('');
@@ -135,15 +139,19 @@
   function redraw() { var el = document.querySelector('.om'); if (!el) return; var t = document.createElement('div'); t.innerHTML = html(); el.parentNode.replaceChild(t.firstChild, el); }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('.om')) return; var b;
+    if (t.closest('[data-streset]')) { setTimeout(redraw, 50); return; }   /* place-keep-v1: the map shows the reset at once, with ↩ 내가 옮긴 자리 */
     if ((b = t.closest('[data-omoff]'))) { setOn(b.getAttribute('data-omoff'), false); redraw(); return; }
     if ((b = t.closest('[data-omon]'))) { setOn(b.getAttribute('data-omon'), true); S.sel = b.getAttribute('data-omon'); redraw(); return; }
     if ((b = t.closest('[data-omput]'))) { var p = b.getAttribute('data-omput').split('|'); save(p[0], p[1]); S.sel = p[0]; redraw(); return; }
     if ((b = t.closest('[data-omsel]'))) { S.sel = b.getAttribute('data-omsel'); redraw(); }
   });
+  /* om-sync-v1 (Fable review 12-09): the switches above the map redraw the map */
+  document.addEventListener('click', function (e) { var t = e.target; if (t && t.closest && t.closest('[data-gspl]') && document.querySelector('.om')) setTimeout(redraw, 50); });
+  document.addEventListener('change', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-stovt') && document.querySelector('.om')) setTimeout(redraw, 0); });
   if (!document.getElementById('om-css')) {
     var st = document.createElement('style'); st.id = 'om-css';
     st.textContent = '.om-mods{font-size:12.5px;margin:2px 0 8px;color:var(--ink2,var(--uin33, #b8c6da))}.om-mods small{opacity:.75;margin-left:4px}.om{container-type:inline-size;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}'
-      + '.om-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.om-h b{font-size:13.5px}.om-h small{color:var(--muted);font-size:11.5px}.om-h span{margin-left:auto;display:flex;gap:6px}'
+      + '.om-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.om-h b{font-size:13.5px}.om-h small{color:var(--muted);font-size:12px}.om-h span{margin-left:auto;display:flex;gap:6px}'
       + '.om-g{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:14px;align-items:start}@container (max-width:640px){.om-g{grid-template-columns:1fr}}'
       + '.om-map{position:relative;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(180deg,var(--uic5_8_1, #2c5a34),var(--uic5_7_0, #23492a));overflow:hidden;border:1px solid var(--line)}'
       + '.om-b{position:absolute;border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}.om-b span{font-size:10px;line-height:1.15;padding:1px 3px;font-weight:700}'
@@ -151,10 +159,11 @@
       + '.om-w{cursor:pointer;color:#fff;border:2px solid #fff;background:rgba(var(--uic9_13_2r, 79, 143, 247), .75)}.om-cap{background:rgba(var(--uic1_13_2r, 229, 83, 61), .75)}.om-goal{background:rgba(var(--uic3_17_1r, 242, 193, 78), .55);color:var(--uin10, #222);border-style:dashed}.om-gs{background:rgba(var(--uic5_14_2r, 34, 197, 94), .7)}'
       + '.om-w.bad{border-color:var(--uic1_13_2, #ff4d4d);box-shadow:0 0 0 2px rgba(var(--uic1_13_2r, 255, 77, 77), .5)}.om-w.soft{border-color:var(--uic3_17_1, #f2c14e)}.om-z.soft{background:rgba(0,0,0,.28);border-style:dotted}.om-w.on{outline:2px solid var(--acc);outline-offset:1px;z-index:2}'
       + '.om-rows{display:grid;gap:6px}.om-r{display:grid;gap:4px;padding:6px 9px;border-radius:7px;background:rgba(var(--uin24r, 127, 127, 127), .08)}.om-r.on{background:rgba(var(--uin24r, 127, 127, 127), .16)}.om-r>b{font-size:12.5px;cursor:pointer}'
-      + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:11.5px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
-      + '.om-r em{font-style:normal;font-size:11.5px}.om-r em.ok{color:var(--ok,var(--uic5_14_1, #3bb273))}.om-r em.soft{color:var(--uic3_15_1, #e0a422)}.om-r em.bad{color:var(--uic1_14_2, #ff6b5b);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:11.5px}'
+      + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:12px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
+      + '.om-r em{font-style:normal;font-size:12px}.om-r em.ok{color:var(--ok,var(--uic5_14_1, #3bb273))}.om-r em.soft{color:var(--uic3_15_1, #e0a422)}.om-r em.bad{color:var(--uic1_14_2, #ff6b5b);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:12px}'
       + '.om-ch .om-off{margin-left:auto;border-color:rgba(var(--uic1_14_2r, 255, 107, 91), .6);color:var(--uic1_15_1, #ff8a7a);font-size:12px}.om-ch .om-off:hover{background:rgba(var(--uic1_14_2r, 255, 107, 91), .15)}.om-ch .om-onb{background:var(--acc);border-color:var(--acc);color:#fff;font-size:12px;font-weight:700}.om-ch .om-st{border:0;padding-left:0;color:var(--muted);cursor:default;font-size:12px}.om-r.off>b{opacity:.6;cursor:default}'
-      + '.om-note,.om-none{margin:2px 0 0;font-size:11.5px;color:var(--muted)}';
+      + '.om-ch .om-mine{border-style:dashed;border-color:var(--acc)}'
+      + '.om-note,.om-none{margin:2px 0 0;font-size:12px;color:var(--muted)}';
     document.head.appendChild(st);
   }
   Y.mods = Y.mods || {}; Y.mods.ovmap = { html: html, _rect: rectOf, _clash: clashes };
