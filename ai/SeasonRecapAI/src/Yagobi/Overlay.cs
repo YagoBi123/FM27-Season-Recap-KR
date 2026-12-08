@@ -51,6 +51,10 @@ namespace Yagobi
         // Alt held over the panel: it takes the mouse so it can be dragged; otherwise clicks go to the game.
         private readonly Timer _altTimer = new Timer { Interval = 40 };
         private bool _altOn, _drag, _leftBefore, _rightBefore;
+        // drag-keep-v1 (jacob 12-09 "골 연출 옮기면 기억하게 해줘" · "모든 오버레이가"): a window that hid while it was being Alt-dragged
+        // (the goal pop-up lasts 4.6 s, the chat and the top window hide when FM leaves the match picture) dropped the drag without
+        // saving, so it came back at the old place. Now the hide waits for the drop, and a drag never ends unsaved.
+        private bool _hideHeld;
         private Point _dragOffset;
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
@@ -119,7 +123,7 @@ namespace Yagobi
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
-            if (!_shown || _moving) { if (_gripHot) { _gripHot = false; GripHint(false); } if (_altOn) { _altOn = false; _drag = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
+            if (!_shown || _moving) { if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             // note-alt-v1 (jacob 12-08 "상단 정보도 alt 누르면 옮길 수 있게"): with Alt held over it (or while it is being dragged) the top info
             // window moves like the fan chat (the code below); without Alt it keeps its own hover handling (✕ and hover-pause)
             if (_noteWin)
@@ -145,7 +149,7 @@ namespace Yagobi
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, cursor.Y - _dragOffset.Y));
                     if (Left != nx || Top != ny) Location = new Point(nx, ny);
                 }
-                else { _drag = false; SavePlace(); }
+                else { _drag = false; SavePlace(); if (_hideHeld) { _hideHeld = false; if (_shown) UiOp.Note(Kind + " hide (after drag)"); _shown = false; ApplyOpacity(); } }
             }
             else
             {
@@ -371,7 +375,7 @@ namespace Yagobi
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             if (message == "ov:moveall") { if (_noteWin) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
-            if (message == "ov:hide") { if (_moving) return; if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); return; }
+            if (message == "ov:hide") { if (_moving) return; if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             var parts = message.Substring(8).Split('x');
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
@@ -380,7 +384,7 @@ namespace Yagobi
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min(_capWin ? 700 : HCap(), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             bool first = !_shown;
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
-            _shown = true;
+            _shown = true; _hideHeld = false;
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
             else Place();
             ApplyOpacity();
