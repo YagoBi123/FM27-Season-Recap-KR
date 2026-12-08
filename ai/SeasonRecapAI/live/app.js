@@ -498,7 +498,8 @@
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
-      try { doneGate(d); } catch (e) { }   // done-gate-v1 (jacob 12-08 노츠 카운티: '경기 종료' at kick-off, chat ended, card stuck all match)
+      try { doneGate(d); } catch (e) { }
+      try { var lmD = d.liveMatch && d.liveMatch.match, dD = lmD && lmD.live && String(lmD.date || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(dD || '')) { state.fmDate = dD; state.fmDateAt = Date.now(); } } catch (e) { }   // live-day-v1 (PC 12-09 카디프 10/17: top bar 10.16): during our match FM's day is the match's day even when FM's full read is a day behind   // done-gate-v1 (jacob 12-08 노츠 카운티: '경기 종료' at kick-off, chat ended, card stuck all match)
       try { nextDone(d); } catch (e) { }   // nx-done-v1
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
@@ -2398,7 +2399,7 @@
   function paperBtn(d, g) {
     if (!g || !g.date) return '';
     var dt = lfDays(topDate(d), g.date); if (dt == null || dt < 0) return '';
-    return '<button type="button" class="np-open' + (dt <= 1 ? ' out' : '') + '" data-npopen="1" title="' + (dt <= 1 ? '내일 경기 신문이 나왔어요' : '신문은 경기 전날 나와요 · 지금은 미리 보기') + '">📰 ' + (dt <= 1 ? '신문 도착' : '신문 D-' + (dt - 1)) + '</button>';
+    return '<button type="button" class="np-open' + (dt <= 1 ? ' out' : '') + '" data-npopen="1" title="' + (dt <= 1 ? '내일 경기 신문이 나왔어요' : '신문은 경기 전날 나와요 · 지금은 미리 보기') + '">📰 ' + (dt <= 1 ? '신문 도착' : '신문 미리 보기') + '</button>';
   }
   // pv-cache-v1 (블랙번 볼턴전 날: after F5 on match day the preview sat on '순위표를 새로 받는 중' with no odds; FM hands its table over
   // only after it leaves the match screens): the preview uses the last saved table of this career and season meanwhile, and says so
@@ -18882,7 +18883,7 @@
     return '<div class="gs' + (c.ours ? '' : ' bad') + (sample ? ' smp' : '') + '"><span class="side"></span><span class="min">' + esc(c.min || '') + '</span><span class="tx"><span class="l1">' + l1 + '</span>' + (l2 ? '<span class="l2">' + l2 + '</span>' : '') + '</span></div>';
   }
   // 매치센터: the line on top of the live view (main window only)
-  function gsLine(d) { var c = null; try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) return '';   /* gs-off-v1: the tracker runs while the strip is off, so turning it on shows no old goal */ if (!c || c.old || Date.now() - c.at > GS_KEEP) return ''; return '<div class="gs-mc">' + gsHtml(c) + '</div>'; }
+  function gsLine(d) { var c = null; try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) return ''; try { var lmG = d.liveMatch && d.liveMatch.match; if (!lmG || !lmG.live || mcIsFT(lmG)) return ''; } catch (e) { }   /* gs-ft-v1 (PC 12-09 카디프: "74' 실점 · 남은 16분" stayed beside the FT score) */   /* gs-off-v1: the tracker runs while the strip is off, so turning it on shows no old goal */ if (!c || c.old || Date.now() - c.at > GS_KEEP) return ''; return '<div class="gs-mc">' + gsHtml(c) + '</div>'; }
   // the note window over FM
   var GS_CSS = 'html.gswin,html.gswin body{background:var(--uin8, #16121f)!important;margin:0;overflow:hidden}html.gswin body>*:not(#ovRoot){display:none!important}html.gswin #ovRoot::before,html.gswin #ovRoot::after,html.gswin body::before,html.gswin body::after{display:none!important}'
     + 'html.gswin #ovRoot{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important;width:auto!important;max-width:none!important;min-height:0!important;position:fixed;left:0;top:0;display:inline-block;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;zoom:var(--gsz,1)}'

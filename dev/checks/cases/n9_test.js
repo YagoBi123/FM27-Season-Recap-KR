@@ -54,6 +54,14 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
     };
   });
   ok('shape', r2.a343 === '3-4-3' && r2.a4231 === '4-2-3-1' && r2.a433 === '4-3-3' && r2.a442 === '4-4-2' && r2.red === null, 'live shape named like FM: ' + JSON.stringify(r2));
+  // live-day-v1: FM's full read a day behind during our match → the top bar takes the match's day
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 0.5, start: 30, date: '2027-10-20', gdate: '2027-10-19' }));
+  await sleep(5000);
+  const r3 = await pg.evaluate(() => ({ gd: YG.state.data.gameDate, top: YG.topDate(YG.state.data), bar: (document.getElementById('gameDate') || {}).textContent }));
+  ok('liveday', String(r3.top).slice(0, 10) === '2027-10-20' && /10\.20/.test(r3.bar || ''), 'top bar = the live match day: ' + JSON.stringify(r3));
+  const pn = fs.readFileSync(path.join(LIVE, 'mod-pnote.js'), 'utf8'), hx = fs.readFileSync(path.join(LIVE, 'mod-hubx.js'), 'utf8'), ap = fs.readFileSync(path.join(LIVE, 'app.js'), 'utf8');
+  ok('round', /Math\.round\(\+S0\.change/.test(pn), "영입 가성비 % rounded");
+  ok('onecount', !/'신문 D-'/.test(ap) && !/'다음 경기까지 ' \+ gap/.test(hx), 'no second/third day count (신문 D-N, 다음 경기까지 N일 = gap after it)');
   const src = fs.readFileSync(path.join(LIVE, 'mod-fanchat.js'), 'utf8');
   ok('nostale', !/f: d\.formation/.test(src) && !/s\.f \|\| '4-2-3-1'/.test(src), "fan chat no longer falls back to d.formation / '4-2-3-1'");
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));

@@ -75,7 +75,7 @@
     var F = N.slice(0, 5);
     if (F.length > 1) {
       var gap = days(F[0].date, F[1].date);
-      h += '<div class="hx-cap">앞으로 ' + F.length + '경기 · 색 = 우리 승리 확률<span>' + (gap != null && gap > 0 ? '다음 경기까지 ' + gap + '일' : '') + '</span></div><div class="hx-fx">' + F.map(function (x) {
+      h += '<div class="hx-cap">앞으로 ' + F.length + '경기 · 색 = 우리 승리 확률<span>' + (gap != null && gap > 0 ? '그다음 경기는 ' + gap + '일 뒤' : '') + '</span></div><div class="hx-fx">' + F.map(function (x) {
         var q = odds(d, x), w = q ? q.win : null, c = w == null ? 'var(--line)' : w >= 0.5 ? '#1d9152' : w >= 0.33 ? '#c9a106' : '#c8352a';
         var row = (d.table || []).filter(function (r) { return r.team === x.opp; })[0];
         return '<div style="--c:' + c + '" title="' + esc((x.comp || '') + (x.stage ? ' · ' + x.stage : '')) + '"><small>' + md(x.date) + ' · ' + (x.home ? '홈' : '원정') + '</small><b>' + esc(x.opp) + '</b><em>' + (row ? row.pos + '위 · ' : '') + (w != null ? '승 ' + Math.round(w * 100) + '%' : esc(x.comp || '')) + '</em></div>';
