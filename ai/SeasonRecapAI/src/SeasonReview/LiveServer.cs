@@ -455,6 +455,14 @@ namespace SeasonReview
                 SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8");
                 return;
             }
+            // v6css-v1: 야고비 6 look layers (v6-base / v6-read / v6-lite.css). Without this route they were 404 on the real app,
+            // so every rule in them only ever ran on the mock server (PC stage 94: white boxes, double goal strip, bare 경기 기록).
+            if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/v6-[a-z0-9-]{1,30}\\.css$"))
+            {
+                SendFile(stream, path.Substring(1), "text/css; charset=utf-8");
+                return;
+            }
             switch (path)
             {
                 case "/":
