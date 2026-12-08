@@ -133,10 +133,55 @@ namespace SeasonReview
             foreach (var f in new[] { "NoTacticError", "NoUpcomingMatchError", "NoLineupWarning", "IncompleteLineupWarning", "PlayerBelowThresholdWarning", "MultiplePlayersBelowThresholdWarning" })
                 us.Value("Tactic.TacticalEffectiveness.StatusFlags." + f);
 
+            // ── 데이터 허브 (jacob 12-08 15:30 KST "데이터허브 여기도 학습해서"): season team analysis + the hub's own views ──
+            us.Context("IsTeamVisuals", true);
+            string[] times = { "OneToFifteenMinutes", "SixteenToThirtyMinutes", "ThirtyOneToFortyFiveMinutes", "FortySixToSixtyMinutes", "SixtyOneToSeventyFiveMinutes", "SeventySixToNinetyMinutes", "NinetyPlusMinutes" };
+            string[] assist = { "AssistLocationInsideBox", "AssistLocationOutsideBoxCentral", "AssistLocationOutsideBoxLeft", "AssistLocationOutsideBoxRight", "AssistLocationOwnHalf" };
+            string[] posns = { "GoalKeeper", "DefenceLeft", "DefenceCentre", "DefenceRight", "WBLeft", "WBRight", "DefensiveMid", "MidfieldLeft", "MidfieldCentre", "MidfieldRight",
+                "AttackingMidfieldLeft", "AttackingMidfieldCentre", "AttackingMidfieldRight", "Striker" };
+            var shotType = new Spec().Value("ShotType", "SubjectStatValue");
+            foreach (var g in new[] { "GoalAnalysisScoring", "GoalAnalysisConceding" })
+            {
+                foreach (var t in times) us.Value(g + ".GoalTimes." + t, g + ".GoalTimes." + t + ".SubjectStatValue");
+                foreach (var z in Zones) us.Value(g + ".ShotLocationPitch." + z + ".SubjectStatValue");
+                us.List(g + ".ShotTypeList", shotType, 8, g + ":ShotTypes");
+                us.List(g + ".SummaryStrings", asDelivered, 8, g + ":Summary");
+            }
+            foreach (var a in new[] { "AssistAnalysisScoring", "AssistAnalysisConceding" })
+            {
+                foreach (var z in assist) us.Value(a + ".AssistLocations." + z, a + ".AssistLocations." + z + ".SubjectStatValue");
+                us.List(a + ".AssistTypeDataList", asDelivered, 10, a + ":Types");
+                us.List(a + ".SummaryStrings", asDelivered, 8, a + ":Summary");
+            }
+            foreach (var g in new[] { "AnalysisScoringPositions", "AnalysisConcedingPositions" })
+                foreach (var ps in posns) us.Value(g + "." + ps, g + "." + ps + ".SubjectStatValue");
+            us.Value("SetPieceAnalysis", "LastFiveMatchAnalysisProCount", "LastFiveMatchAnalysisConCount", "CanViewDataHub", "DataAnalystLevelInfo.AnalystLevelDescription");
+            var segment = new Spec().Value("StatNameLabel", "StatNameLabelShort", "SubjectStatValue", "ComparisonStatValue", "MinStatValue", "MaxStatValue", "IsNegativeVariableType",
+                "DisplayString", "PropertyValue", "MaxValue", "Highlight", "GraphPointX", "GraphPointY", "TGPText");
+            us.Value("KeyFindingsVisuals.PerformanceSummary", "GeneralPerformanceVisual.PerformanceSummary", "GeneralPerformanceVisual.PerformanceSummaryExtended");
+            foreach (var v in new[] { "KeyFindingsVisuals.OffensivePerformanceVisual", "KeyFindingsVisuals.DefensivePerformanceVisual", "KeyFindingsVisuals.GeneralPerformanceVisual", "GeneralPerformanceVisual" })
+            {
+                us.Value(v + ".PerformanceSummary", v + ".PerformanceSummaryExtended", v + ".GraphType");
+                us.List(v + ".DataPointList", segment, 16, v + ":Points");
+            }
+            us.List("KeyFindingsVisuals.SubjectRecordList", segment, 16, "KeyFindings:Subject");
+            us.List("TeamReportGeneralPerformance", segment, 16, "TeamReportGeneralPerformance");
+            // The hub's own list of views for the team (names/categories of every graph FM offers).
+            var view = new Spec().Value("GraphType", "PerformanceSummary", "PerformanceSummaryExtended", "VisualisationCategory", "VisualisationSubCategory", "AnalysisPointString", "TimeFrame",
+                "PitchZoneIntensityBarMax", "XaxisData.StatNameLabel", "YaxisData.StatNameLabel")
+                .List("DataPointList", segment, 16, "Points").List("PitchZonesList", new Spec().Value("PitchZoneIntensity", "SubjectStatValue"), 40, "Zones");
+            us.List("VisualisationDropDownData", view, 40, "TeamViews");
+            // A player of ours: the hub's player views (radar with FM's summary line).
+            us.List("Players", new Spec().Context("human", Spec.Human).Value("Name", "AnalysisVisualisations.NoDataString", "AnalysisVisualisations.DefaultObservation.PerformanceSummary",
+                    "AnalysisVisualisations.DefaultObservation.PerformanceSummaryExtended", "AnalysisVisualisations.DefaultObservation.GraphType")
+                .List("AnalysisVisualisations.DefaultObservation.DataPointList", segment, 16, "Points")
+                .List("AnalysisVisualisations.ObservationsList", view, 20, "Views"), 2, "PlayersHub");
+
             var spec = new Spec().Value("CurrentGameDate", "IsDuringMatch", "GameProcessing");
             // The "human" context wants the manager (a person): read him first so the lists below find him.
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = "Human", Item = new Spec { CaptureHuman = true }.Value("Name"), MaxItems = 1 });
             spec.Object(SeasonSpec.Team, us, "Us");
+            spec.Object(SeasonSpec.Division, new Spec().Value("Name").List("XGStats", new Spec().Value("Team.Name", "ActualValue", "EstimatedValue", "ActualValue.PropertyValue", "EstimatedValue.PropertyValue"), 30, "XGStats"), "League");
             return spec;
         }
 
