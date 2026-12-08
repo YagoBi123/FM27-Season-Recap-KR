@@ -219,17 +219,22 @@
   }
   function face(p) { try { return Y.faceHtml(p.id, p.name, 'ys-face'); } catch (e) { return '<i class="ys-face"></i>'; } }
   function row(x) { return '<div class="ys-row">' + (x.club ? '<i class="ys-ic">🏛</i>' : face(x.p) + '<i class="ys-pos">' + esc(GN[grpOf(x.p)] || '') + '</i>') + '<span><b>' + esc(ln(x.p.name)) + '</b><small>' + esc(x.t) + '</small></span><em>' + x.v + '</em></div>'; }
-  function checkHtml(d) {
+  // one-sheet-v1 (jacob 12-08 15:21 KST '다른 것들이랑 합쳐서 팝업으로'): under 야고비 6 the 홈 band is ONE line; the full check rides
+  // inside the match-day programme (mod-matchday '킥오프 전 한 장') — one pop-up, no second one. Without the programme: old fold/unfold.
+  function oneOn() { return !!(document.body && document.body.classList.contains('v6') && Y.mday && Y.mday.program); }
+  function checkHtml(d, one) {
     // chk-done-v1 (버밍엄 볼턴전: after full time the card still said '오늘 · 볼턴'): a match with a result (or FM's finished live match) is over
     var lmD = d.liveMatch && d.liveMatch.match, lmDay = lmD && (lmD.done || /^FullTime$/i.test(String(lmD.period || ''))) ? day(lmD.date || gd(d)) : '';
     var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today && !f.r && f.d !== lmDay; }), nx = up[0]; if (!nx) return '';
     var C = cfg(); if (!C.friendly && compKind(nx.c) === 'fr') return '';
     var chk = check(d), sw = swaps(d, chk, up), pw = power(d), dd = dnum(nx.d) - dnum(today);
-    var open = S.open != null ? S.open : (C.auto && dd === 0);
+    var open = one ? true : oneOn() ? false : S.open != null ? S.open : (C.auto && dd === 0);
     var head = '<div class="ys-hd"><b>🧾 경기 전 점검</b><span class="ys-sub">' + (dd === 0 ? '오늘' : '내일') + ' · ' + (nx.h ? '🏠 홈' : '✈ 원정') + ' · ' + esc(nx.o || '') + ' <i class="ys-cp" style="--c:' + CK[compKind(nx.c)][1] + '">' + esc(stageTxt(nx)) + '</i></span>'
       + '<span class="ys-n r">🔴 ' + chk.r.length + '</span><span class="ys-n y">🟡 ' + chk.y.length + '</span><span class="ys-n g">🟢 ' + chk.g.length + '</span><span class="ys-sp"></span><small class="ys-why">선발은 FM에서 · 이건 확인용</small>'
-      + '<button type="button" class="ys-btn" data-ysopen>' + (open ? '접기 ▴' : '펼치기 ▾') + '</button></div>';
+      + (oneOn() ? '<small class="ys-ok1">' + (chk.r.length ? '지금 해결할 것 ' + chk.r.length + '개' : chk.y.length ? '확인할 것 ' + chk.y.length + '개' : '문제 없어요') + '</small><button type="button" class="ys-btn" data-ysone>경기 전 한 장 열기 ›</button>' : '<button type="button" class="ys-btn" data-ysopen>' + (open ? '접기 ▴' : '펼치기 ▾') + '</button>') + '</div>';
+    if (one) head = '<div class="ys-hd"><b>우리 쪽 점검</b><span class="ys-n r">🔴 ' + chk.r.length + '</span><span class="ys-n y">🟡 ' + chk.y.length + '</span><span class="ys-n g">🟢 ' + chk.g.length + '</span><span class="ys-sp"></span><small class="ys-why">선발은 FM에서 · 이건 확인용</small></div>';
     if (!open) return '<div class="ys-band ys-fold">' + head + '</div>';
+    if (one && !chk.r.length && !chk.y.length) return '<div class="ys-band ys-one ys-fold">' + head.replace('<span class="ys-sp"></span>', '<span class="ys-ok1">문제 없어요 · 컨디션 · 부상 · 경고 모두 괜찮아요</span><span class="ys-sp"></span>') + '</div>';
     var c1 = '<div class="ys-cd"><h4>🚦 우리 쪽 문제 <small>급한 것부터</small></h4>'
       + (chk.r.length ? '<div class="ys-sec r">🔴 지금 해결</div>' + chk.r.slice(0, 5).map(row).join('') : '')
       + (chk.y.length ? '<div class="ys-sec y">🟡 확인</div>' + chk.y.slice(0, 4).map(row).join('') : '')
@@ -243,9 +248,9 @@
       + '<div class="ys-cd"><h4>🔄 아낄 선수 → 대신 뛸 선수 <small>같은 포지션 · 컨디션 높은 순</small></h4>' + (sw.length ? sw.map(function (s) { return '<div class="ys-sw"><i class="ys-pos">' + esc(s.g) + '</i><b>' + esc(ln(s.a.name)) + ' ' + (s.inj ? '🩹' : s.a.cond != null ? Math.round(s.a.cond) + '%' : '') + '</b><span>→</span><b>' + esc(ln(s.b.name)) + (s.b.cond != null ? ' ' + Math.round(s.b.cond) + '%' : '') + '</b><em class="' + (s.inj ? 'r' : '') + '">' + esc(s.when) + '</em></div>'; }).join('') : '<p class="ys-ok">바꿀 만한 선수가 없어요.</p>')
       + '<p class="ys-note">야고비는 고르지 않아요. 선발은 FM에서 직접.</p></div></div>';
     var c3 = '<div class="ys-col"><div class="ys-cd"><h4>🔋 포지션별 힘 <small>주전 평균 컨디션</small></h4>' + (pw.length ? pw.map(function (x) { var c = x[1] < 78 ? 'var(--bad)' : x[1] < 88 ? 'var(--warn)' : 'var(--ok)'; return '<div class="ys-pw"><b>' + x[0] + '</b><i class="ys-mb w"><i style="width:' + x[1] + '%;background:' + c + '"></i></i><em' + (x[1] < 78 ? ' class="bd"' : '') + '>' + x[1] + '</em></div>'; }).join('') : '<p class="ys-ok">컨디션 숫자를 아직 못 읽었어요.</p>') + '</div>'
-      + '<div class="ys-cd"><h4>⚙️ 점검표</h4><label class="ys-ck"><input type="checkbox" data-yscfg="auto"' + (C.auto ? ' checked' : '') + '> 경기 날 저절로 펼치기</label><label class="ys-ck"><input type="checkbox" data-yscfg="friendly"' + (C.friendly ? ' checked' : '') + '> 친선 경기에도</label>'
+      + '<div class="ys-cd"><h4>⚙️ 점검표</h4>' + (one ? '' : '<label class="ys-ck"><input type="checkbox" data-yscfg="auto"' + (C.auto ? ' checked' : '') + '> 경기 날 저절로 펼치기</label>') + '<label class="ys-ck"><input type="checkbox" data-yscfg="friendly"' + (C.friendly ? ' checked' : '') + '> 친선 경기에도</label>'
       + '<label class="ys-ck">컨디션 기준 <select data-yscfg="cond">' + [70, 75, 80, 85].map(function (v) { return '<option' + (v === C.cond ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select>%</label></div></div>';
-    return '<div class="ys-band">' + head + '<div class="ys-grid">' + c1 + c2 + c3 + '</div></div>';
+    return '<div class="ys-band' + (one ? ' ys-one' : '') + '">' + head + '<div class="ys-grid">' + c1 + c2 + c3 + '</div></div>';
   }
   var bandObs = null;
   function bandPaint() {
@@ -345,6 +350,7 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !S.d) return; var b;
+    if (t.closest('[data-ysone]')) { try { Y.mday.program(S.d); } catch (er) { } return; }
     if (t.closest('[data-ysopen]')) { var o = document.querySelector('#ys-check .ys-grid'); S.open = !o; bandPaint(); return; }
     if ((b = t.closest('[data-ysmon]'))) { var m = b.getAttribute('data-ysmon'); if (m) { S.mon = m; calPaint(); } return; }
     if ((b = t.closest('[data-ysfil]'))) { S.fil = b.getAttribute('data-ysfil'); calPaint(); return; }
@@ -409,5 +415,5 @@
     if (v === (v6() ? 'matches' : 'training') || document.getElementById('ys-cal')) calPaint();
   }
   Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort, amLearn: amLearn, amAgo: amAgo, amOf: amOf, intlOf: intlOf, check: check, swaps: swaps };   // intlOf: pre-check-v1 (매치센터 ✅ 경기 전 확인)
-  Y.mods.sched = { tick: tick };
+  Y.mods.sched = { tick: tick, oneHtml: function (d) { try { css(); return checkHtml(d || S.d, true) || ''; } catch (e) { return ''; } } };
 })();

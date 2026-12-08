@@ -440,3 +440,8 @@ body.v6:not(.sbhero) #view-game .dk-src > div:empty{display:none}
 /* light theme: the fixed light colours of this pass */
 html[data-theme="light"] body.v6 .mtc-bhd small{color:#0b7a80}
 html[data-theme="light"] body.v6 .pack-box .pack-tip{color:var(--muted)}
+/* one-sheet-v1 (jacob 12-08): 홈 경기 전 점검 = one line; the full check sits in the match-day sheet */
+body.v6 .ys-ok1{font-size:13px;color:var(--muted);margin-right:8px;white-space:nowrap}
+body.v6 #ys-check .ys-fold{padding:9px 12px}
+.mp .ys-one{border-color:rgba(255,255,255,.08);background:#131a26;padding:10px 12px 12px}
+.mp .ys-one .ys-hd b{font-size:15px}
