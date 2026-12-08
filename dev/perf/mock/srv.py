@@ -47,7 +47,7 @@ def match(c):
     oxg = 0.05 * mn / 10 + (0.38 if mn >= 31 else 0) + (0.4 if mn >= 66 else 0)
     if c.get('flip'): xg, oxg = xg * 0.4, oxg * 2.2   # ctl 'flip': the other side dominates (half-time advice checks)
     r = {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
-            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93, 'mineHome': True,
+            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93 or bool(c.get('fakedone')), 'mineHome': True,   # fakedone: FM's stale HasResult at kick-off (done-gate-v1)
             'overview': 'True' if ht else 'False', 'playing': 'False' if ht else 'True', 'highlight': 'True',
             'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': (mn // 9 if c.get('flip') else mn // 6), 'TotalPossession': (38 if c.get('flip') else 57)}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': (mn // 3 if c.get('flip') else mn // 9), 'TotalPossession': (62 if c.get('flip') else 43)},
             'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
