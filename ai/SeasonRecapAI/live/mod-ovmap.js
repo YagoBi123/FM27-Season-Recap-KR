@@ -139,7 +139,12 @@
   function redraw() { var el = document.querySelector('.om'); if (!el) return; var t = document.createElement('div'); t.innerHTML = html(); el.parentNode.replaceChild(t.firstChild, el); }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('.om')) return; var b;
-    if (t.closest('[data-streset]')) { setTimeout(redraw, 50); return; }   /* place-keep-v1: the map shows the reset at once, with ↩ 내가 옮긴 자리 */
+    if (t.closest('[data-streset]')) { setTimeout(redraw, 50); return; }
+    /* om-snap-v1 (for PC checks, not shown): Alt+click on the map's title keeps every saved place in yagobi.ovsnap, Shift+click puts them back */
+    if ((b = t.closest('.om-h b')) && (e.altKey || e.shiftKey)) { var KS = ['yagobi.ovgoal', 'yagobi.ovnote', 'yagobi.ovcap', 'yagobi.ovmine'], sn, oc0 = lj('yagobi.overlay', {}) || {};
+      if (e.altKey) { sn = { at: Date.now(), place: oc0.place == null ? null : oc0.place, fx: oc0.fx == null ? null : oc0.fx, fy: oc0.fy == null ? null : oc0.fy, k: {} }; KS.forEach(function (k) { var v = null; try { v = localStorage.getItem(k); } catch (x) { } sn.k[k] = v; }); sj('yagobi.ovsnap', sn); b.textContent = '🗺️ 자리 보관함에 담았어요'; }
+      else { sn = lj('yagobi.ovsnap', null); if (!sn || !sn.k) { b.textContent = '🗺️ 담아 둔 자리가 없어요'; return; } ['place', 'fx', 'fy'].forEach(function (k) { if (sn[k] == null) delete oc0[k]; else oc0[k] = sn[k]; }); sj('yagobi.overlay', oc0); KS.forEach(function (k) { try { if (sn.k[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, sn.k[k]); } catch (x) { } }); try { if (Y.ovApply) Y.ovApply(); } catch (x) { } setTimeout(function () { redraw(); var nb = document.querySelector('.om-h b'); if (nb) nb.textContent = '🗺️ 담아 둔 자리로 되돌렸어요'; }, 50); }
+      return; }   /* place-keep-v1: the map shows the reset at once, with ↩ 내가 옮긴 자리 */
     if ((b = t.closest('[data-omoff]'))) { setOn(b.getAttribute('data-omoff'), false); redraw(); return; }
     if ((b = t.closest('[data-omon]'))) { setOn(b.getAttribute('data-omon'), true); S.sel = b.getAttribute('data-omon'); redraw(); return; }
     if ((b = t.closest('[data-omput]'))) { var p = b.getAttribute('data-omput').split('|'); save(p[0], p[1]); S.sel = p[0]; redraw(); return; }
