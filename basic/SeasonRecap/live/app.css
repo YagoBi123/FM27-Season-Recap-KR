@@ -11154,3 +11154,37 @@ body.v6 .td-top3 { container-type: inline-size; }
   body #ysk-shop .sh-items { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)) !important; }
 }
 .wx-svg { display: inline-block; vertical-align: -.12em; overflow: visible; }
+/* race-full-v1 (jacob 12-08 '풀 순위표'): the whole live league table in the 6 desk, compact rows, our row lit, 전체 / 우리 근처 switch */
+.gm-race.full h4 { align-items: center; }
+.gm-race.full h4 > span:first-child { font-size: 15px; font-weight: 800; }
+.gm-race.full .gr-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+.gm-race.full .gr-sw { display: flex; gap: 4px; }
+.gm-race.full .gr-sw button { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+.gm-race.full .gr-sw button.on { color: var(--ink); border-color: #4fd6dc; background: rgba(79,214,220,.08); }
+html[data-theme="light"] .gm-race.full .gr-sw button.on { border-color: #0e7490; }
+.gm-race.full .gr-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--soft, rgba(255,255,255,.04)); font-size: 13px; }
+.gm-race.full .gr-top b { font-size: 15px; font-weight: 900; } .gm-race.full .gr-top b.up { color: #22c55e; } .gm-race.full .gr-top b.dn { color: #ef4444; }
+.gm-race.full .gr-top em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--muted); }
+.gm-race.full .gm-rr { padding-top: 2px; padding-bottom: 2px; min-height: 24px; }
+.gm-race.full .gm-rr + .gm-rr { margin-top: 1px; }
+/* tbl-chat-v1 (jacob 12-08 '채팅대신' 풀 순위표 + '경기기록도 너무 큰데'): left column tab 순위표 | 채팅, 경기 기록 half width beside 교체 체크 */
+.dk-ltab { display: flex; gap: 4px; margin: 0 0 8px; }
+.dk-ltab button { font: inherit; font-size: 13px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line, #2b3648); background: none; color: var(--muted); cursor: pointer; }
+.dk-ltab button.on { color: var(--ink); border-color: #4fd6dc; background: rgba(79,214,220,.08); }
+html[data-theme="light"] .dk-ltab button.on { border-color: #0e7490; }
+.dk-d > .dk-tbl { flex: 1; }
+.dk-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; grid-column: 1 / -1; }
+.dk-pair.one { grid-template-columns: minmax(0, 1fr); }
+.dk-pair > .dk-card { padding: 12px 12px; }
+.dk-pair .mtc-bars .mtc-bar, .dk-pair .mtc-bars > div { min-height: 0; }
+.dk-pair .sbh-bars { font-size: 13px; }
+.dk-pair .mtc-bhd { font-size: 12px; }
+.dk-pair .mtc-bhd small { display: none; }
+.dk-wslot > .mtc-subh:first-child, .dk-wslot > h4:first-child { margin-top: 0 !important; }
+@media (max-width: 999px) { .dk-pair { grid-template-columns: minmax(0, 1fr); } }
+.dk-pair .dk-card .mtc-bar.sp { padding: 3px 0 4px; row-gap: 3px; }
+.dk-pair .dk-card .mtc-bar.sp > b { font-size: 13px; }
+.dk-pair .dk-card .mtc-bar.sp > em { font-size: 12px; }
+.dk-pair .dk-card .mtc-bar.sp .spb { height: 6px; }
+.dk-wslot .msl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n t" "w w" "a a"; }
+.dk-wslot .msl .why { white-space: normal; overflow: visible; }
