@@ -9247,7 +9247,7 @@
   // start + club + season too, so a new game of the same club wrote over the old career's): the mod is told which generation is
   // loaded and files it under '<save>#r<day>' (old files untouched). Sent when it changes; retried while the mod has no save yet.
   function crGenSend(base, id) {
-    var g = id && id.indexOf(base) === 0 ? id.slice(base.length) : ''; if (g && !/^#r\d{4}-\d\d-\d\d$/.test(g)) g = '';
+    var g = id && id.indexOf(base) === 0 ? id.slice(base.length) : ''; if (g && !/^#[ro]\d{4}-\d\d-\d\d$/.test(g)) g = '';
     var k = base + '|' + g, now = Date.now(); if (state.crGen === k || (state.crGenTry && state.crGenTry.k === k && now - state.crGenTry.t < 30000)) return;
     state.crGenTry = { k: k, t: now };
     try { linkPost('gen', [], function (j) { if (j && j.ok) { state.crGen = k; diagNote('cid-gen: mod files ' + (g || 'first generation')); } }, undefined, { gen: g }); } catch (e) { }

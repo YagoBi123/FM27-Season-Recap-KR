@@ -54,9 +54,9 @@ namespace SeasonReview
             }
             catch (Exception) { return ""; }
         }
-        private static bool IsGen(string g) => g != null && System.Text.RegularExpressions.Regex.IsMatch(g, @"^#r\d{4}-\d\d-\d\d$");
+        private static bool IsGen(string g) => g != null && System.Text.RegularExpressions.Regex.IsMatch(g, @"^#[ro]\d{4}-\d\d-\d\d$");
         /// <summary>cid-gen-v1: a name without its restart generation.</summary>
-        internal static string BaseName(string name) => name == null ? null : System.Text.RegularExpressions.Regex.Replace(name, @"#r\d{4}-\d\d-\d\d$", "");
+        internal static string BaseName(string name) => name == null ? null : System.Text.RegularExpressions.Regex.Replace(name, @"#[ro]\d{4}-\d\d-\d\d$", "");
         /// <summary>Records + trophy room join; achievements, level and Y코인 start fresh (the default).</summary>
         public const string Trophies = "trophies";
         /// <summary>Achievements and level join too (shown as earned in the other save; never Y코인).</summary>
