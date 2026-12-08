@@ -384,7 +384,7 @@
     if (host && b.parentNode !== host) host.insertBefore(b, host.firstChild); else if (!host && !b.parentNode) document.body.appendChild(b);
     if (b.__h !== h) { b.innerHTML = h; b.__h = h; }
   }
-  setInterval(function () { try { ncTick(); } catch (e) { } }, 5000);
+  setInterval(function () { try { ncTick(); } catch (e) { } try { crBar(); } catch (e) { } }, 5000);
   setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('연결 확인이 멈춰서 다시 시작'); poll(pollGen); } }, 10000);
 
   // hot-v1 (FM 켠 채 업데이트): the game switched to a newer 야고비 core while this page is open. The page's own files
@@ -416,6 +416,7 @@
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
       try { careerAlias(d); } catch (e) { diagNote('cid ' + e); }   // cons-cid-v1: after careerSplit (cid-club-v1), before anything builds a key from d.career; pkGate below asks with the final id
+      try { careerRestart(d); } catch (e) { diagNote('crs ' + e); }   // cid-restart-v1: the same club started over under the same name
       if (state.noClub && d && d.next && d.next.length) d.next = [];   // no-club-v2: no club = no next match (its card, D-day and the prediction ask go)
       try { clubJoin(d); } catch (e) { diagNote('cjoin ' + e); }   // club-join-v1
       // pk-id-v1 (v6 이사 시험 12-05): the 세이브 창고 keeps a save under the id its records use ('<career>#<club>' for a new career of
@@ -9195,6 +9196,53 @@
     var lastRec = ''; try { ((loadJson('yagobi.matches.' + raw, {}) || {}).list || []).forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (t > lastRec) lastRec = t; }); } catch (x) { }
     if (lastRec && gd && gd >= lastRec) { e.moves = e.moves || {}; if (!e.moves[club]) { e.moves[club] = gd; saveJson('yagobi.csplit', S); diagNote('cid-move: ' + club + ' after ' + e.home + ' (same career)'); } return; }
     if (days != null && days >= 0 && days <= 60) { e.split = e.split || {}; e.split[club] = 1; saveJson('yagobi.csplit', S); d.career = raw + '#' + club; diagNote('cid-club: new career ' + club + ' split from ' + e.home); }
+  }
+  // cid-restart-v1 (jacob 12-08 PC: a NEW 브래드퍼드 career on 2026.7.13 showed the old 브래드퍼드 career's last match 케임브리지 1-1 (9.1),
+  // 3위→6위, 7경기 지남, the 8월 5-1-0 and 시즌 트랙 Lv.10): FM names a new game after the manager and starts it on the same day, so the
+  // same club again gets the same d.career, and cid-club-v1 only splits ANOTHER club. Each 'generation' of a career id keeps its own
+  // records ('<id>#r<first day>', registry 'yagobi.crestart' = { <id>: { gens: [...], cur, keep: {} } }). Which one a save belongs to is
+  // read from FM's own results: a generation whose stored match on a date FM also played has another opponent or score is not this save;
+  // the one that agrees most wins; none to compare (pre-season) = the one in use. A save whose date is in the first 60 days and BEFORE
+  // matches the generation in use already holds, with no result to tell, is taken as a new game (a quiet bar offers '이어서' back).
+  // Nothing is moved or deleted.
+  function crMatches(id) { try { return (loadJson('yagobi.matches.' + id, {}) || {}).list || []; } catch (e) { return []; } }
+  function crFit(d, id) {
+    var L = crMatches(id), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0;
+    L.forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (!t) return; (by[t] = by[t] || []).push(r); if (t > gd) fut++; });
+    (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10), R = by[t]; if (!R || !x.opp) return;
+      var hit = R.filter(function (r) { return sameTeam(r.home, x.opp) || sameTeam(r.away, x.opp); })[0];
+      if (!hit) { clash++; return; }
+      var mh = hit.mineHome != null ? !!hit.mineHome : !sameTeam(hit.home, x.opp), us = +(mh ? hit.hs : hit['as']), th = +(mh ? hit['as'] : hit.hs);
+      if (x.gf != null && x.ga != null && !isNaN(us) && !isNaN(th) && (us !== +x.gf || th !== +x.ga)) clash++; else agree++; });
+    return { agree: agree, clash: clash, fut: fut, n: L.length };
+  }
+  function careerRestart(d) {
+    if (!d || !d.career || !d.club || d.archive) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
+    var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { if (state.crMemo.id !== base) d.career = state.crMemo.id; return; }   // one look per FM day (the match archive is not parsed on every read)
+    var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[base] || { gens: [base], cur: base, keep: {} }; if (!R.gens || !R.gens.length) R.gens = [base]; R.keep = R.keep || {};
+    var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
+    var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0); })[0], made = false;
+    var cs = careerStartYmd(d), days = cs ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null, early = days != null && days >= 0 && days <= 60;
+    if (pick && pick.f.agree && R.keep[pick.g]) { delete R.keep[pick.g]; REG[base] = R; saveJson('yagobi.crestart', REG); }   // that career played on: a later new game splits again
+    if (!pick || (!pick.f.agree && pick.f.fut && early && !R.keep[pick.g])) {
+      var nid = base + '#r' + gd; if (R.gens.indexOf(nid) < 0) R.gens.push(nid); pick = { g: nid, f: crFit(d, nid) }; made = true;
+      R.from = R.from || {}; R.from[nid] = (F.filter(function (x) { return x.g === R.cur; })[0] || F[0]).g;
+      diagNote('cid-restart: ' + base + ' → ' + nid + (ok.length ? ' (records after ' + gd + ')' : ' (results differ)'));
+    }
+    if (R.cur !== pick.g || made || !REG[base]) { R.cur = pick.g; REG[base] = R; saveJson('yagobi.crestart', REG); }
+    if (pick.g !== base) d.career = pick.g; state.crMemo = { k: mk, id: pick.g };
+    state.crNew = pick.g !== base && R.from && R.from[pick.g] && !pick.f.n && !R.keep['seen|' + pick.g] ? { base: base, id: pick.g, from: R.from[pick.g], gd: gd } : null;
+  }
+  // the quiet bar of a new generation: '예전 커리어 이어서' (the old save was loaded back to its first days) undoes the split for that day
+  var YG_CR = function (act) { var c = state.crNew; if (!c) return; var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[c.base]; if (!R) return; R.keep = R.keep || {};
+    if (act === 'old') { R.keep[c.from] = 1; R.gens = R.gens.filter(function (g) { return g !== c.id || crMatches(g).length; }); R.cur = c.from; }
+    R.keep['seen|' + c.id] = 1; REG[c.base] = R; saveJson('yagobi.crestart', REG); state.crNew = null; state.crMemo = null; try { var b = document.getElementById('yg-crnew'); if (b) b.remove(); } catch (e) { } if (act === 'old') { try { location.reload(); } catch (e) { } } };
+  function crBar() {
+    var c = state.crNew, b = document.getElementById('yg-crnew'); if (!c) { if (b) b.remove(); return; } if (b) return;
+    var host = document.getElementById('main'); if (!host) return; b = document.createElement('div'); b.id = 'yg-crnew'; b.setAttribute('role', 'status');
+    b.innerHTML = '<b>🆕 새 커리어로 보고 기록을 따로 시작했어요</b><span>같은 클럽 · 같은 이름이라도 예전 커리어 기록과 섞이지 않아요 · 예전 기록은 그대로 있어요</span><button type="button" data-cr="old">예전 커리어 이어서</button><button type="button" class="x" data-cr="ok" title="닫기">✕</button>';
+    b.addEventListener('click', function (e) { var t = e.target.closest('[data-cr]'); if (t) YG_CR(t.getAttribute('data-cr')); });
+    host.insertBefore(b, host.firstChild);
   }
   // cons-cid-v1 (6.0.1, 전수조사): d.career is FM's save FILE name, so 'save as … (v03)' looked like a new career and 업적 · 카드 · 덱 ·
   // 경기 기록 · 일기 started over (only Y코인 and 백업 knew better, each with its own copy of this rule). Now one rule for every key:
