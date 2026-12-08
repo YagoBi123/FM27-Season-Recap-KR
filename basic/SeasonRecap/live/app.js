@@ -9243,9 +9243,18 @@
     R.lat = R.lat || {}; var hi = +R.lat[id] || 0; if (y > hi) { R.lat[id] = y; REG[base] = R; saveJson('yagobi.crestart', REG); hi = y; }
     var ar = y < hi; d.archive = ar; if (!ar) d.latestSeason = null; else d.latestSeason = hi + '/' + String(hi + 1).slice(2); return ar;
   }
+  // cid-gen-v1 (12-08: the mod's own files - league position every day, season files at the season end - are keyed by save name +
+  // start + club + season too, so a new game of the same club wrote over the old career's): the mod is told which generation is
+  // loaded and files it under '<save>#r<day>' (old files untouched). Sent when it changes; retried while the mod has no save yet.
+  function crGenSend(base, id) {
+    var g = id && id.indexOf(base) === 0 ? id.slice(base.length) : ''; if (g && !/^#r\d{4}-\d\d-\d\d$/.test(g)) g = '';
+    var k = base + '|' + g, now = Date.now(); if (state.crGen === k || (state.crGenTry && state.crGenTry.k === k && now - state.crGenTry.t < 30000)) return;
+    state.crGenTry = { k: k, t: now };
+    try { linkPost('gen', [], function (j) { if (j && j.ok) { state.crGen = k; diagNote('cid-gen: mod files ' + (g || 'first generation')); } }, undefined, { gen: g }); } catch (e) { }
+  }
   function careerRestart(d) {
     if (!d || !d.career || !d.club) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
-    var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { if (state.crMemo.id !== base) d.career = state.crMemo.id; if (state.crMemo.ar != null) { d.archive = state.crMemo.ar; if (!d.archive) d.latestSeason = null; } return; }   // one look per FM day (the match archive is not parsed on every read)
+    var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { crGenSend(base, state.crMemo.id); if (state.crMemo.id !== base) d.career = state.crMemo.id; if (state.crMemo.ar != null) { d.archive = state.crMemo.ar; if (!d.archive) d.latestSeason = null; } return; }   // one look per FM day (the match archive is not parsed on every read)
     var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[base] || { gens: [base], cur: base, keep: {} }; if (!R.gens || !R.gens.length) R.gens = [base]; R.keep = R.keep || {};
     var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
     var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0); })[0], made = false;
@@ -9258,6 +9267,7 @@
     }
     if (R.cur !== pick.g || made || !REG[base]) { R.cur = pick.g; REG[base] = R; saveJson('yagobi.crestart', REG); }
     if (pick.g !== base) d.career = pick.g; state.crMemo = { k: mk, id: pick.g, ar: crArch(d, R, REG, pick.g, base) };
+    crGenSend(base, pick.g);
     state.crNew = pick.g !== base && R.from && R.from[pick.g] && !pick.f.n && !R.keep['seen|' + pick.g] ? { base: base, id: pick.g, from: R.from[pick.g], gd: gd } : null;
   }
   // the quiet bar of a new generation: '예전 커리어 이어서' (the old save was loaded back to its first days) undoes the split for that day

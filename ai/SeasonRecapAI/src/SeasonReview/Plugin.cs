@@ -176,6 +176,7 @@ namespace SeasonReview
                 "Your own wishes for the AI's writing, e.g. 'more jokes', 'polite tone', 'write like an English tabloid'. Empty = the default style.");
             AiEdition.ExtraRequest = AiExtraRequest.Value;
             try { AiEdition.Root = ReportFolder(); } catch (Exception) { }
+            try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
 
             if (!Enabled.Value)
             {
