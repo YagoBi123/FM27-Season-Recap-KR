@@ -1394,12 +1394,13 @@
 .walk-pack small,
 .walk-skip,
 .who em,
+.who-box .who-list .bf-inj .who-pos,
 .wk-eral,
 .wk-page sup,
 .wr-c small,
 .wr-dim,
-.wr-empty,
-.wr-fit em { font-size: 12px }
+.wr-empty { font-size: 12px }
+.wr-fit em,
 .wr-h small,
 .wr-in,
 .wr-money small,
@@ -1498,8 +1499,8 @@
 .ygr-h small,
 .ygr-kpi em,
 .ygr-row strong small,
-.ygr-row>small,
-.ygr-sim h5 small { font-size: 12px }
+.ygr-row>small { font-size: 12px }
+.ygr-sim h5 small,
 .ygr-st small,
 .ygr-st.hd,
 .yk-col>p,
@@ -1598,8 +1599,8 @@
 .zt th,
 .zt-pb,
 .zt-say,
-[data-fc] .fc-al.yt5 small,
-aside.side .sub-group { font-size: 12px }
+[data-fc] .fc-al.yt5 small { font-size: 12px }
+aside.side .sub-group,
 button.trl-st,
 h2 .aip-tag,
 i.wr-slot,
