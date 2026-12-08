@@ -55,6 +55,7 @@ namespace Yagobi
         // (the goal pop-up lasts 4.6 s, the chat and the top window hide when FM leaves the match picture) dropped the drag without
         // saving, so it came back at the old place. Now the hide waits for the drop, and a drag never ends unsaved.
         private bool _hideHeld;
+        private Point _moveFrom; private bool _moveFromSet;   // drag-keep-v2: where the sample stood, so an untouched window does not count as dragged
         private Point _dragOffset;
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
@@ -386,7 +387,7 @@ namespace Yagobi
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true; _hideHeld = false;
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
-            else Place();
+            else { Place(); if (_moving && !_moveFromSet) { _moveFromSet = true; _moveFrom = Location; } }
             ApplyOpacity();
         }
 
@@ -451,7 +452,7 @@ namespace Yagobi
         {
             try
             {
-                _moving = true; _moveAck = false;
+                _moving = true; _moveAck = false; _hideHeld = false; _moveFromSet = _shown && Left > -30000; _moveFrom = Location;
                 KeyOff(true); ClickThrough(false); ApplyOpacity();   // goal-move-v2: a keyed window takes no mouse
                 // The page may still be loading: ask a few times (asking twice does no harm).
                 foreach (int wait in new[] { 0, 1200, 2500, 4000 })
@@ -548,7 +549,7 @@ namespace Yagobi
                 _place = "free";
                 YLog.Write("오버레이 위치 저장: " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
                 if (_web.CoreWebView2 != null)
-                    await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoved&&window.__ovMoved(" + _fx.ToString("0.0000", CultureInfo.InvariantCulture) + "," + _fy.ToString("0.0000", CultureInfo.InvariantCulture) + ")");
+                    await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoved&&window.__ovMoved(" + _fx.ToString("0.0000", CultureInfo.InvariantCulture) + "," + _fy.ToString("0.0000", CultureInfo.InvariantCulture) + (_moveFromSet && Location == _moveFrom ? ",0" : ",1") + ")");
             }
             catch (Exception e) { YLog.Write("오버레이 위치 저장 실패: " + e.Message); }
             try { MoveDone?.Invoke(); } catch (Exception) { }

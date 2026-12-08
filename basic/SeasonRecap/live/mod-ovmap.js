@@ -66,7 +66,7 @@
   // It writes the same switches as the toggles above the map (yagobi.overlay on · cap · goal · gstrip), so the two always agree.
   var ALL = ['chat', 'cap', 'goal', 'gs'], KEY = { chat: 'on', cap: 'cap', goal: 'goal', gs: 'gstrip' }, OFFN = { chat: '숫자 줄과 팬 채팅이 FM 위에 안 떠요', cap: '비서 한마디가 FM 위에 안 떠요', goal: '골이 들어가도 가운데 연출이 안 떠요', gs: '위쪽 정보판과 골 · 퇴장 띠가 안 떠요' };
   function setOn(w, on) {
-    var c = lj('yagobi.overlay', {}) || {}; c[KEY[w]] = !!on; sj('yagobi.overlay', c);
+    var c = lj('yagobi.overlay', {}) || {}, pc = false; try { pc = Y.ovCfg ? Y.ovCfg().cap === true : false; } catch (e) { pc = false; } c[KEY[w]] = !!on; if (w === 'chat' && c.cap == null && pc) c.cap = true;   /* a 비서 that was on stays on when the chat goes off */ sj('yagobi.overlay', c);
     if (w === 'chat' && on) { var fc = lj('yagobi.fanchat', {}) || {}; if (fc.on === false || fc.ov === false) { fc.on = true; fc.ov = true; sj('yagobi.fanchat', fc); } }
     try { [].forEach.call(document.querySelectorAll('[data-stovt]'), function (cb) { var k = cb.getAttribute('data-stovt'), oc = Y.ovCfg ? Y.ovCfg() : null; if (!('checked' in cb)) return; if (k === KEY[w]) cb.checked = !!on; else if (k === 'cap' && oc) cb.checked = !!oc.cap; }); } catch (e) { }
     try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
@@ -146,11 +146,12 @@
     if ((b = t.closest('[data-omsel]'))) { S.sel = b.getAttribute('data-omsel'); redraw(); }
   });
   /* om-sync-v1 (Fable review 12-09): the switches above the map redraw the map */
+  document.addEventListener('click', function (e) { var t = e.target; if (t && t.closest && t.closest('[data-gspl]') && document.querySelector('.om')) setTimeout(redraw, 50); });
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-stovt') && document.querySelector('.om')) setTimeout(redraw, 0); });
   if (!document.getElementById('om-css')) {
     var st = document.createElement('style'); st.id = 'om-css';
     st.textContent = '.om-mods{font-size:12.5px;margin:2px 0 8px;color:var(--ink2,#b8c6da)}.om-mods small{opacity:.75;margin-left:4px}.om{container-type:inline-size;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}'
-      + '.om-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.om-h b{font-size:13.5px}.om-h small{color:var(--muted);font-size:11.5px}.om-h span{margin-left:auto;display:flex;gap:6px}'
+      + '.om-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.om-h b{font-size:13.5px}.om-h small{color:var(--muted);font-size:12px}.om-h span{margin-left:auto;display:flex;gap:6px}'
       + '.om-g{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:14px;align-items:start}@container (max-width:640px){.om-g{grid-template-columns:1fr}}'
       + '.om-map{position:relative;aspect-ratio:16/9;border-radius:8px;background:linear-gradient(180deg,#2c5a34,#23492a);overflow:hidden;border:1px solid var(--line)}'
       + '.om-b{position:absolute;border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}.om-b span{font-size:10px;line-height:1.15;padding:1px 3px;font-weight:700}'
@@ -158,11 +159,11 @@
       + '.om-w{cursor:pointer;color:#fff;border:2px solid #fff;background:rgba(79,143,247,.75)}.om-cap{background:rgba(229,83,61,.75)}.om-goal{background:rgba(242,193,78,.55);color:#222;border-style:dashed}.om-gs{background:rgba(34,197,94,.7)}'
       + '.om-w.bad{border-color:#ff4d4d;box-shadow:0 0 0 2px rgba(255,77,77,.5)}.om-w.soft{border-color:#f2c14e}.om-z.soft{background:rgba(0,0,0,.28);border-style:dotted}.om-w.on{outline:2px solid var(--acc);outline-offset:1px;z-index:2}'
       + '.om-rows{display:grid;gap:6px}.om-r{display:grid;gap:4px;padding:6px 9px;border-radius:7px;background:rgba(127,127,127,.08)}.om-r.on{background:rgba(127,127,127,.16)}.om-r>b{font-size:12.5px;cursor:pointer}'
-      + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:11.5px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
-      + '.om-r em{font-style:normal;font-size:11.5px}.om-r em.ok{color:var(--ok,#3bb273)}.om-r em.soft{color:#e0a422}.om-r em.bad{color:#ff6b5b;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:11.5px}'
+      + '.om-ch{display:flex;flex-wrap:wrap;gap:4px}.om-ch button,.om-ch i{font:inherit;font-size:12px;font-style:normal;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.om-ch .on{background:var(--acc);border-color:var(--acc);color:#fff}'
+      + '.om-r em{font-style:normal;font-size:12px}.om-r em.ok{color:var(--ok,#3bb273)}.om-r em.soft{color:#e0a422}.om-r em.bad{color:#ff6b5b;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.om-r em .primary{padding:1px 9px;font-size:12px}'
       + '.om-ch .om-off{margin-left:auto;border-color:rgba(255,107,91,.6);color:#ff8a7a;font-size:12px}.om-ch .om-off:hover{background:rgba(255,107,91,.15)}.om-ch .om-onb{background:var(--acc);border-color:var(--acc);color:#fff;font-size:12px;font-weight:700}.om-ch .om-st{border:0;padding-left:0;color:var(--muted);cursor:default;font-size:12px}.om-r.off>b{opacity:.6;cursor:default}'
       + '.om-ch .om-mine{border-style:dashed;border-color:var(--acc)}'
-      + '.om-note,.om-none{margin:2px 0 0;font-size:11.5px;color:var(--muted)}';
+      + '.om-note,.om-none{margin:2px 0 0;font-size:12px;color:var(--muted)}';
     document.head.appendChild(st);
   }
   Y.mods = Y.mods || {}; Y.mods.ovmap = { html: html, _rect: rectOf, _clash: clashes };
