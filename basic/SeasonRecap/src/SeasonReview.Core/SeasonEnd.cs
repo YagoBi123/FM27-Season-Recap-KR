@@ -62,11 +62,14 @@ namespace SeasonReview
         /// (the full season read includes them too).
         /// </summary>
         public static string KeyOf(GameRecord r) => string.Join("|",
-            CareerName(SeasonDataBuilder.Text(r.Get("GameName"))) ?? "-",
+            GenName(CareerName(SeasonDataBuilder.Text(r.Get("GameName"))), SeasonDataBuilder.Text(r.Get("GameStartDate"))) ?? "-",
             SeasonDataBuilder.Text(r.Get("GameStartDate")) ?? "-",
             SeasonDataBuilder.Text(r.Get(SeasonSpec.Team + ".Name")) ?? "-",
             SeasonDataBuilder.Text(r.Get(SeasonSpec.Division + ".Name")) ?? "-",
             SeasonDataBuilder.Text(r.Get(SeasonSpec.Division + ".SeasonName")) ?? "-");
+
+        /// <summary>cid-gen-v1: the save name with its restart generation (a new game of the same club and manager name).</summary>
+        private static string GenName(string name, string start) => name == null ? null : name + CareerLinks.GenOf(name, start);
 
         /// <summary>
         /// The career's save name without the game's save counter. The game names the career
@@ -82,7 +85,12 @@ namespace SeasonReview
             if (name.Length > 2 && name[0] == '"')
             {
                 int close = name.IndexOf('"', 1);
-                if (close > 1) return name.Substring(0, close + 1);
+                if (close > 1)
+                {
+                    // cid-gen-v1: a restart generation written after the quoted name ("\"Manager - Club\"#r2026-07-13") stays.
+                    var gen = Regex.Match(name.Substring(close + 1), @"^#r\d{4}-\d\d-\d\d");
+                    return name.Substring(0, close + 1) + (gen.Success ? gen.Value : "");
+                }
             }
             // Unquoted (not seen in game): drop a trailing "(… 12 …)" with a number and a space.
             var counter = Regex.Match(name, @"^(.*\S)\s*\((?=[^()]*\d)(?=[^()]*\s)[^()]*\)$");
