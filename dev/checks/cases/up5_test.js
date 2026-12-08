@@ -88,6 +88,26 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('T2', s1.box && s1.kept === s0.n && s1.n === 8 && s2.kept === s1.n && s3.kept >= s2.n - 1, '새 글이 오면 새 줄만 덧붙임 (있던 줄은 그대로 둠): ' + [s1.kept + '/' + s0.n, s2.kept + '/' + s1.n, s3.kept + '/' + s2.n].join(' · '));
   ok('T3', s3.pin && s3.avKept, '비서 말이 바뀌어도 사진은 다시 그리지 않음');
   ok('T4', [s0, s1, s2, s3].every(x => x.bottom >= 0 && x.bottom <= 20), '글은 늘 창 아래쪽에 붙어 있음 (아래 빈 공간 ' + [s0, s1, s2, s3].map(x => x.bottom).join(', ') + 'px)');
+  // hide-fast-v1: FM이 경기 화면을 떠나면(장면 없음 + 멈춤) 바로 숨고, 돌아오면 바로 나옴
+  const vis = () => ov.evaluate(() => !!document.querySelector('#ovFan .ov-fan .fc-m'));
+  const v0 = await vis(), f1 = await ov.evaluate(() => YG.ov3.fl({ n: 9001, t: '69:10', o: 0, h: 0, r: 0, p: 0 })), v1 = await vis(), f2 = await ov.evaluate(() => YG.ov3.fl({ n: 9002, t: '69:10', o: 0, h: 0, r: 0, p: 0 })), v2 = await vis();
+  const gsAway = await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(); return YG.ov3.gsLive(d, Date.now()); });
+  const f3 = await ov.evaluate(() => YG.ov3.fl({ n: 9003, t: '69:10', o: 0, h: 1, r: 0, p: 1 })), v3 = await vis();
+  ok('F1', v0 && !f1.away && v1 && f2.away && !v2 && gsAway == null, 'FM 전술 화면으로 가면 두 번째 신호에서 바로 숨음 (한 번 깜박인 신호로는 안 숨음), 위쪽 정보창도 같이');
+  ok('F2', !f3.away && f3.on3d && v3, '경기 화면으로 돌아오면 기다리지 않고 바로 다시 나옴');
+  // chat-glide-v1: 새 줄은 한 줄씩, 띠 전체가 부드럽게 밀려 올라감 (깜박임 없음)
+  const GL = await st.evaluate(async () => { const mk = n => { let h = ''; for (let i = 0; i < n; i++) h += '<div class="fc-m"><b class="fc-n">팬' + i + '</b> <span class="fc-t">말 ' + i + '</span></div>'; return '<div class="ov-fan" style="--ovn:21"><div class="ovf-h"></div><div class="ovf-row ovf-alrow"><div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + h + '</div></div></div></div></div>'; };
+    const fe = document.createElement('div'); fe.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px;display:block'; (document.getElementById('ovRoot') || document.body).appendChild(fe); window.__dbg = [getComputedStyle(fe).display, fe.offsetHeight]; const nRows = () => fe.querySelectorAll('.ovf-rl .fc-m').length, rl = () => fe.querySelector('.ovf-rl'), w = ms => new Promise(r => setTimeout(r, ms));
+    YG.ov3.fanSet(fe, mk(3)); const first = rl().getAnimations().length; const keepEl = rl().firstElementChild; YG.ov3.fanSet(fe, mk(6)); const n1 = nRows(), an = rl().getAnimations(), tf = an.length ? JSON.stringify(an[0].effect.getKeyframes().map(k => Object.keys(k).filter(x => !/^(offset|easing|composite|computedOffset)$/.test(x)))) : '', dur = an.length ? an[0].effect.getTiming().duration : 0; await w(260); const n2 = nRows(); await w(500); const n3 = nRows(), same = rl().firstElementChild === keepEl;
+    YG.ov3.fanSet(fe, mk(14)); const n4 = nRows(), an4 = rl().getAnimations().length; fe.remove();
+    const row = document.querySelector('#ovFan .ovf-rl .fc-m'), cs = row ? getComputedStyle(row) : null;
+    return { first, n1, tf, dur, n2, n3, same, n4, an4, rowAnim: cs ? cs.animationName : '?', dbg: window.__dbg.concat([document.documentElement.className, matchMedia('(prefers-reduced-motion: reduce)').matches]), inRl: !!row, ovn: (JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}')).ovn }; });
+  ok('S1', GL.first === 0 && GL.n1 === 4 && GL.n2 === 5 && GL.n3 === 6 && GL.same, '새 글 3개가 한꺼번에 와도 한 줄씩 들어옴 (' + [GL.n1, GL.n2, GL.n3].join(' → ') + '줄), 있던 줄은 그대로');
+  ok('S2', GL.tf === '[["transform"],["transform"]]' && GL.dur > 0 && GL.dur <= 200 && GL.inRl && GL.rowAnim === 'none', '움직임은 위로 미는 것 하나뿐 (' + GL.dur + 'ms), 줄마다 번쩍이는 효과 없음 (' + GL.rowAnim + ')' + (GL.tf ? '' : JSON.stringify(GL.dbg)));
+  ok('S3', GL.n4 === 14 && GL.an4 === 0, '처음 채울 때나 한꺼번에 많이 올 때는 움직임 없이 바로');
+  ok('S4', GL.ovn === 21, '채팅 줄 수 기본 21 (전보다 3줄 더): ' + GL.ovn);
+  const CRT = await st.evaluate(() => YG.ov3.gsLiveHtml({ pages: [{ mid: { a: 1.2, b: 0.4, k: '기대 득점', d: 2, cells: [] }, cls: '' }], i: 0, tm: { us: '블랙번', th: '사우샘프턴', lu: '/img/club/12', lt: 'javascript:alert(1)' } }));
+  ok('I1', (CRT.match(/class="gm-cr"/g) || []).length === 1 && CRT.indexOf('src="/img/club/12"') > 0 && CRT.indexOf('javascript') < 0, '위쪽 정보창 구단 이름 옆 엠블럼 (우리 그림 주소만 받음)');
   // ov-rest-v1: 아무것도 안 보이는 창은 쉼
   const rs = await open('/?overlay=1&cap=1', async p => { await p.evaluate(() => localStorage.setItem('yagobi.overlay', JSON.stringify({ when: '3d', on: true, cap: true }))); });
   let nl = 0, cnt = false; rs.on('request', r => { if (cnt && /\/api\/live/.test(r.url())) nl++; }); await sleep(5000); cnt = true; await sleep(10000); cnt = false;
