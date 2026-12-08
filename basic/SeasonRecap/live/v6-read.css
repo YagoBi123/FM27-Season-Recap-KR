@@ -1372,6 +1372,7 @@
 .tz-note,
 .tz-paper span,
 .tz-yr,
+.ub-card small,
 .v6fmt-b .fmt-h,
 .v6fmt>summary small,
 .vz-abt td small,
@@ -1398,8 +1399,8 @@
 .walk-skip,
 .who em,
 .who-box .who-list .bf-inj .who-pos,
-.wk-eral,
-.wk-page sup { font-size: 12px }
+.wk-eral { font-size: 12px }
+.wk-page sup,
 .wr-c small,
 .wr-dim,
 .wr-empty,
@@ -1498,8 +1499,8 @@
 .ygp-foot,
 .ygp-r .mv,
 .ygp-r.hd,
-.ygp-side h5 small,
-.ygr-h small { font-size: 12px }
+.ygp-side h5 small { font-size: 12px }
+.ygr-h small,
 .ygr-kpi em,
 .ygr-row strong small,
 .ygr-row>small,
@@ -1598,8 +1599,8 @@
 .yx-sum span,
 .zb span small,
 .zt td.na,
-.zt td.t,
-.zt th { font-size: 12px }
+.zt td.t { font-size: 12px }
+.zt th,
 .zt-pb,
 .zt-say,
 [data-fc] .fc-al.yt5 small,
