@@ -47,3 +47,6 @@ body.v6 :is(#view-game, .mtc-live) .card > h3 { border-bottom: 3px double var(--
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   }
 }
+/* Claude: 옆 칸이 좁을 때 다음 경기 머리줄(탭)이 잘리지 않게 줄바꿈 */
+body.v6 .gpt-home .gpt-side .md-h { flex-wrap: wrap; row-gap: 6px; }
+body.v6 .gpt-home .gpt-side .md-h > .seg { flex: 0 0 auto; max-width: 100%; }
