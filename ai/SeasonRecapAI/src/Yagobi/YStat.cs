@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -22,14 +22,17 @@ namespace Yagobi
     /// </summary>
     internal static class YStat
     {
-        public const string Version = "1.4.0";
+        public const string Version = "1.5.2";
         // FM27 27.1.x original simatch.fmf (Steam build 26797085).
         private const string Stock = "6FC7B8A856B08D485D90A4287340A02324E39921415D38D3A1C38D80AE05C745";
         private static readonly string[][] Presets =
         {
-            new[] { "salty", "4958B9AC4366C1CE2462447E1E2255045EDA9957518B4E1DDE65AB95EC540829", "salty14" },
-            new[] { "base", "578281E06CCF416F86FF1B07C115ABFFFE1013A2785239328E1527F55F3B9271", "base14" },
-            new[] { "generous", "A54EEC3C3CFD94B05964AEA70118EF4CC1831B71A4139FFD634380AA255D6369", "generous14" },
+            // 1.5.2 (12-08, after an independent review of 77 matches): defenders back to FM's line average and result
+            // slope, volume (headers, possession won, passes, clearances) one step closer to FM, one goal-mistake penalty
+            // (about -0.5) for every line, GK line bonus .45 -> .25
+            new[] { "salty", "E45407B360BA8E816AE45468C97E38BD30D74D25AAAAA7E773D76D81174A44F3", "salty152" },
+            new[] { "base", "B41C0E2F2EDFCBD14A3162E2C0075184406743C6C97FDD3F3AF8337C413EC7C1", "base152" },
+            new[] { "generous", "20EE6A8626F44BB30CDE2F13FD81D75D7B3942D8AC045517DEAD7023EDFFD1DF", "generous152" },
         };
         // Earlier private test builds (1.0-1.3): ours, so we may switch away from them (with a stock backup).
         private static readonly string[] Old =
@@ -38,7 +41,27 @@ namespace Yagobi
             "23568A86B157E9C5E122F845C2747B2E07D909EEAD98BFB17636233758432317", "869174E4D1A1963784EDC14205765E891CED9F0A0B811FBA948DA1A9A4EAB654",
             "5558CB825211EAEC2516DDEEEB94B25B7FEEDB2860F68715A2C59742689B1A09", "4476B56369D60A5921F9A40A4D78766CD135C6C4109E49F08EF91B9618B6AE01",
             "785D6782548B3B446CCE0C9DF726B545C5A106396DF7578E775CE08EF66ADF59",
+            // 1.4 (salty, base, generous)
+            "4958B9AC4366C1CE2462447E1E2255045EDA9957518B4E1DDE65AB95EC540829", "578281E06CCF416F86FF1B07C115ABFFFE1013A2785239328E1527F55F3B9271",
+            "A54EEC3C3CFD94B05964AEA70118EF4CC1831B71A4139FFD634380AA255D6369",
+            // 1.5 test build (12-07), 1.5.1 (12-08)
+            "CD6C744C07DB2CD6A2FE9AE4182B0B3DE29EBF79CE657BA5CE0388F17BF4C5B4", "D1A9AEAD8D31BF1E9DF72786C400593303FF9CF9B1F7592C7A56527F5AD63D4A",
+            "A2D5C7696B95E794AFD57B763F5D786ECAA49FB679230C9081AECEDDAEC53EAF",
+            "6DBD69015FF4A1495BE66CA4F1579ECED09EE8CF0CDAF706354F92B80BEFB2E0", "3DD723F66FEF646878B693F8D04361F1A6BB025D3377436D95A236B0EDF53BBA",
+            "4EC93DB442920D69273DEA1366379A95166FD9EFE6669C6597934EF88F4D227A",
         };
+        // Files we know but never touch. Personal "야고비 AI 선발" builds (AI team-picking weights + a Yagobi Stat
+        // table, made for one PC): shown by name, rated with the table inside. Other rating mods: shown as such.
+        private static readonly string[][] Known =
+        {
+            new[] { "7A8B2E4A3CD77C3FAA643B8CF18EE05D2C70C97C9C973CDB932A51F2B3975EB1", "aisel", "generous14" },
+            new[] { "B52AB742E462BC993774ECBA922C5E368D08955528CA7EBBBE1FDA71C5E01879", "aisel", "generous15" },
+            new[] { "6592EB836CE8F61BB5C2DA781DDA2C5D05A4141E0953AB4EBAEB0C7C8451441F", "aisel", "generous151" },
+            new[] { "29B3AA8F62344F0C6795FC3F827F90E6C35D7FFF7E781461A5A2BBAE182DF68D", "aisel", "generous152" },
+            new[] { "2FD9A198C2C7B786C3ACFF3BBEFC37BA75A296B62BEB217C7BC74B60DACD5131", "rf", "" },   // Realistic Football 1.7
+        };
+        // Steam build of the FM27 the stock SHA belongs to: a different build means FM was updated (not a mod).
+        private const string StockBuild = "26797085";
 
         private static readonly object Gate = new object();
         private static string _err = "", _done = "";
@@ -283,12 +306,44 @@ namespace Yagobi
             catch (Exception e) { YLog.Write("[Yagobi Stat] 삭제 중 되돌리기 실패: " + e.Message); }
         }
 
-        /// <summary>State for the 실험 기능 card: {"cur":..,"want":..,"pending":..,"fm":..,"err":..,"done":..,"ver":..}.</summary>
+        /// <summary>Steam's build id for FM27 (appmanifest next to steamapps\common), or null. Read only for an unknown file.</summary>
+        private static string _buildDir, _buildVal;
+        private static string SteamBuild(string game)
+        {
+            try
+            {
+                if (game == _buildDir) return _buildVal;
+                _buildDir = game; _buildVal = null;
+                var common = Directory.GetParent(game); var apps = common == null ? null : common.Parent;
+                if (apps == null || !apps.Exists) return null;
+                string inst = Path.GetFileName(game.TrimEnd('\\', '/'));
+                foreach (var f in Directory.GetFiles(apps.FullName, "appmanifest_*.acf"))
+                {
+                    string t = File.ReadAllText(f);
+                    var mi = System.Text.RegularExpressions.Regex.Match(t, "\"installdir\"\\s+\"([^\"]*)\"");
+                    if (!mi.Success || !string.Equals(mi.Groups[1].Value, inst, StringComparison.OrdinalIgnoreCase)) continue;
+                    var mb = System.Text.RegularExpressions.Regex.Match(t, "\"buildid\"\\s+\"(\\d+)\"");
+                    if (mb.Success) _buildVal = mb.Groups[1].Value;
+                    break;
+                }
+                return _buildVal;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>State for the 실험 기능 card: {"cur":..,"oth":..(other: aisel/rf/mod/fmupdate),"rate":..,"want":..,"pending":..,"fm":..,"err":..,"done":..,"ver":..}.</summary>
         public static string Json()
         {
             string game = Updater.GameDir(), want = Want, cur = game == null ? "nogame" : Kind(FileSha(Simatch(game)));
             bool pending = want != null && cur != want && cur != "other" && cur != "none" && cur != "nogame";
-            return "{\"cur\":\"" + cur + "\",\"want\":\"" + (want ?? "") + "\",\"pending\":" + (pending ? "true" : "false")
+            string oth = "", rate = "";
+            if (cur == "other")
+            {
+                string sha = FileSha(Simatch(game));
+                foreach (var k in Known) if (k[0] == sha) { oth = k[1]; rate = k[2]; }
+                if (oth == "") { string b = SteamBuild(game); oth = b != null && b != StockBuild ? "fmupdate" : "mod"; }
+            }
+            return "{\"cur\":\"" + cur + "\",\"oth\":\"" + oth + "\",\"rate\":\"" + rate + "\",\"want\":\"" + (want ?? "") + "\",\"pending\":" + (pending ? "true" : "false")
                 + ",\"fm\":" + (FmRunning() ? "true" : "false") + ",\"err\":\"" + _err + "\",\"done\":\"" + _done + "\",\"ver\":\"" + Version + "\"}";
         }
     }
