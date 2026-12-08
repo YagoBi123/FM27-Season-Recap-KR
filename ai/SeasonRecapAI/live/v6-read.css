@@ -387,6 +387,7 @@
 .fx-cell span,
 .ga-who small,
 .ghost.tiny,
+.gm-race .gm-rr .gr-wdl,
 .gm-race .gm-rr.gr-hd,
 .gm-rr em,
 .gm-rr small,
@@ -398,8 +399,8 @@
 .gmd .preview.compact .cmp-note,
 .gmd-co .cr-man .cr-tx,
 .gmd-opp h4 small,
-.gmd-stake h4 small,
-.gn-deal small { font-size: 12px }
+.gmd-stake h4 small { font-size: 12px }
+.gn-deal small,
 .gn-foot,
 .gn-from small,
 .gn-mood,
@@ -498,8 +499,8 @@
 .kpis.k7 .form b,
 .kpv-od,
 .kpv-t em,
-.lab-prob th,
-.lab-wheel .lw-l { font-size: 12px }
+.lab-prob th { font-size: 12px }
+.lab-wheel .lw-l,
 .lab-wheel .lw-v,
 .lb-al,
 .lb-b .initials,
@@ -598,8 +599,8 @@
 .md-x h4 small,
 .mday > h3.md-h .md-tabs button,
 .mem-p small,
-.mfl-cap,
-.mfl-feed small { font-size: 12px }
+.mfl-cap { font-size: 12px }
+.mfl-feed small,
 .mfl-feed.v2 .ev-n small,
 .mfl-plot .mk.red,
 .mfl-plot .mk.yellow,
@@ -698,8 +699,8 @@
 .mtc-bh span b,
 .mtc-bn .ps,
 .mtc-bn b small,
-.mtc-chips span,
-.mtc-col h4 small { font-size: 12px }
+.mtc-chips span { font-size: 12px }
+.mtc-col h4 small,
 .mtc-cols .mtc-row .nm small,
 .mtc-cols .mtc-row .res,
 .mtc-ev span em,
@@ -798,8 +799,8 @@
 .nx-end small,
 .nx-meta em,
 .nx-meta i,
-.nx-meta i.nx-df,
-.nx-nm small { font-size: 12px }
+.nx-meta i.nx-df { font-size: 12px }
+.nx-nm small,
 .nx-note,
 .nx-pie,
 .nx-sd i,
@@ -898,8 +899,8 @@
 .pl-rg small,
 .pl-srcbar i,
 .pl-sv i,
-.pl-tr b,
-.pl-tr small { font-size: 12px }
+.pl-tr b { font-size: 12px }
+.pl-tr small,
 .pl-y small,
 .pmeta,
 .pn-askr small,
@@ -998,8 +999,8 @@
 .sc-legend,
 .sc-r2 .mo small,
 .sc-slot > em,
-.sc-slot > i,
-.sc-slot > small { font-size: 12px }
+.sc-slot > i { font-size: 12px }
+.sc-slot > small,
 .sc-src .sc-cap,
 .sc-src button b,
 .sc-srcb i,
@@ -1098,8 +1099,8 @@
 .sq-chip i,
 .sq-legend .sq-chip,
 .sq-presets > small,
-.sq-scope small,
-.sq-sel label { font-size: 12px }
+.sq-scope small { font-size: 12px }
+.sq-sel label,
 .sq-why em,
 .squad-wrap .ten,
 .sr-award small,
@@ -1198,8 +1199,8 @@
 .td-top3 .t3-xr > span,
 .td-top3 .t3x .t3-ft,
 .td-top3 .t3x .t3-n,
-.td-top3 .t3x .t3-none,
-.td-wx .td-wxr b { font-size: 12px }
+.td-top3 .t3x .t3-none { font-size: 12px }
+.td-wx .td-wxr b,
 .td-wx .td-wxr em,
 .td-wx .td-wxr strong.wx-ps small,
 .td-wx .td-wxr strong.wx-ps sup,
@@ -1298,8 +1299,8 @@
 .today .tg-ow > .tg-odds span,
 .today .tg-riv .rr-r b,
 .today .tg-riv .rr-r b u,
-.today .tg-riv > em,
-.today .tg-riv > span { font-size: 12px }
+.today .tg-riv > em { font-size: 12px }
+.today .tg-riv > span,
 .today .tg-riv > span .rr-swap,
 .today .tn-c b,
 .today .ts-c .ts-f .fb,
@@ -1398,8 +1399,8 @@
 .wr-h small,
 .wr-in,
 .wr-money small,
-.wr-money span,
-.wr-more { font-size: 12px }
+.wr-money span { font-size: 12px }
+.wr-more,
 .wr-need > small,
 .wr-note,
 .wr-nums em,
@@ -1498,8 +1499,8 @@
 .ygr-st small,
 .ygr-st.hd,
 .yk-col>p,
-.yk-deal th,
-.yk-kpi em { font-size: 12px }
+.yk-deal th { font-size: 12px }
+.yk-kpi em,
 .yk-off small,
 .ykpi em,
 .yl-br b small,
@@ -1598,7 +1599,7 @@ aside.side .sub-group,
 button.trl-st,
 h2 .aip-tag,
 i.wr-slot,
-span.tr-cl,
+span.tr-cl { font-size: 12px }
 th.zh small { font-size: 12px }
 }
 /* grey-v1: secondary text one step brighter on the dark themes (contrast >= 4.5 on panels); light keeps its own darker greys */

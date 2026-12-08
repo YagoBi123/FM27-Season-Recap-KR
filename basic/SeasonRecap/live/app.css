@@ -11042,3 +11042,7 @@ html.ov-glass .gs{background:transparent}html.ov-glass .gs .min{background:#0d0a
 html.ov-glass .gs,html.ov-glass #ovFan .fc-m .fc-t,html.ov-glass .gs-mid .gm-tm,html.ov-glass .gs-mid em{text-shadow:0 1px 2px #000}
 html.ov-glass #ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:#0d0a14!important}
 html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFan .ovf-grip,html.ov-glass #ovFan .ov-fan .fc-m.ovf-capln,html.ov-glass #ovFan .ovf-alrow > .ovf-al .fc-al{background:#0d0a14!important}
+
+/* race-wdl-v1 (jacob 12-08 '실시간 순위 승무패도'): 승·무·패 column, live; same card width (team name gives way) */
+.gm-race .gm-rr { grid-template-columns: 20px 22px 18px minmax(0, 1fr) 32px 24px 44px 28px 26px; gap: 5px; }
+.gm-race .gm-rr .gr-wdl { color: var(--muted); font-weight: 600; font-size: 11.5px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
