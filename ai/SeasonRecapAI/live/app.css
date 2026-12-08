@@ -10871,3 +10871,6 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 #yg-crnew b { flex: none; } #yg-crnew span { color: var(--muted); min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #yg-crnew button { flex: none; border: 1px solid var(--acc); background: transparent; color: var(--ink); border-radius: 8px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
 #yg-crnew button.x { border: 0; color: var(--muted); padding: 2px 6px; }
+/* cid-restart-v1 (브래드퍼드 새 커리어: '시즌 페이스' alone as a 90px box under an empty table): one tile in the strip takes the whole row */
+.kpis.kp3s.c1 { display: grid; grid-template-columns: minmax(0, 1fr) !important; }
+.kpis.kp3s.c1 > .kpi { grid-column: 1 / -1 !important; width: auto; }
