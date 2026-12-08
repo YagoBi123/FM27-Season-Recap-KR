@@ -37,7 +37,7 @@
     { id: 'ga', short: function (n) { return n + '실점 이하'; }, ic: '🧱', name: function (n) { return '리그 실점 ' + n + '골 이하'; }, tip: '리그 실점',
       base: function (d) { var l = lastLine(d); return l ? l.ga / l.played * games(d) : games(d) * 1.35; },
       t: { easy: 1.1, normal: 0.95, bold: 0.78 }, kind: 'le', val: function (d) { return +st(d).goalsAgainst || 0; }, pace: true },
-    { id: 'pos', short: function (n) { return n + '위 이내'; }, ic: '📈', name: function (n) { return '리그 ' + n + '위 이내'; }, tip: '최종 순위',
+    { id: 'pos', short: function (n) { return n + '위 이내'; }, ic: '📈', name: function (n) { return '리그 ' + n + '위 이내'; }, tip: '리그 순위',
       base: function (d) { var l = lastLine(d), z = +st(d).size || 20; return l && l.division === d.division ? l.pos : Math.round(z * 0.5); },
       t: { easy: 2, normal: 0, bold: -3 }, add: true, kind: 'le', val: function (d) { return +st(d).position || 0; } },
     { id: 'cs', short: function (n) { return n + '회'; }, ic: '🧤', name: function (n) { return '무실점 ' + n + '경기'; }, tip: '시즌 무실점 경기 (모든 대회)',
@@ -77,7 +77,10 @@
     } else if (P.kind === 'le') {
       if (P.money) { out.txt = v <= 0 ? '지키는 중' : (Y.money ? Y.money(v) : '£' + num(Math.round(v / 1e5) / 10, 1) + 'M') + ' 넘음'; out.pct = v <= 0 ? 1 : 0.3; out.state = v <= 0 ? (final ? 'ok' : 'on') : final ? 'fail' : 'risk'; }
       else if (P.pace && pl) { var pj = v / pl * g; out.txt = num(v) + (P.id === 'ga' ? '실점' : '') + ' (끝까지 ' + num(Math.round(pj)) + ')'; out.pct = Math.max(0, Math.min(1, 1 - (pj - n) / Math.max(1, n))); out.state = final ? (v <= n ? 'ok' : 'fail') : v > n ? 'fail' : pj <= n ? 'on' : 'risk'; out.note = '한계 ' + n + ' · 경기당 ' + (left ? ((n - v) / left).toFixed(2) : '0') + ' 이하'; }
-      else { var vv = P.dec ? v.toFixed(1) : v; out.txt = (P.id === 'pos' ? vv + '위' : vv + (P.id === 'age' ? '세' : '')); out.pct = v <= n ? 1 : Math.max(0.15, 1 - (v - n) / Math.max(2, n)); out.state = final ? (v <= n ? 'ok' : 'fail') : v <= n ? 'on' : 'risk'; if (P.id === 'pos' && v > n) out.note = n + '위까지 ' + (v - n) + '계단'; }
+      else { var vv = P.dec ? v.toFixed(1) : v; out.txt = (P.id === 'pos' ? vv + '위' : vv + (P.id === 'age' ? '세' : '')); out.pct = v <= n ? 1 : Math.max(0.15, 1 - (v - n) / Math.max(2, n)); out.state = final ? (v <= n ? 'ok' : 'fail') : v <= n ? 'on' : 'risk';
+        // pl-pos-now-v1 (jacob 12-08 '최종 순위 · 8위' with a full bar after one league game): until the season ends the place is today's,
+        // the bar is the part of the season held so far, and the line says it is judged on the final table
+        if (P.id === 'pos' && !final) { out.txt = '지금 ' + vv + '위'; if (v <= n) out.pct = Math.max(0.06, Math.min(1, pl / Math.max(1, g))); out.note = (v > n ? n + '위까지 ' + (v - n) + '계단 · ' : '') + '시즌 끝 순위로 판정'; } if (P.id === 'pos' && v > n) out.note = n + '위까지 ' + (v - n) + '계단'; }
     } else { // keep
       var need = P.need ? P.need(d, p) : 1;
       out.txt = v > 0 ? v + '패' : need ? need + '경기 무패' : '아직 경기 전'; out.pct = v > 0 ? 0 : 1;

@@ -10933,3 +10933,13 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .mtc-review.cr .cr-r small { font-size: 11.5px; }
 .mtc-review.cr .cr-pl.gone { opacity: .78; }
 .mtc-review.cr .cr-grp h6 { font-size: 12.5px; }
+/* home-fit-v1 (jacob 12-08 home): 비서 line shows up to 4 lines (was cut at 3 in the narrow tile) · checklist rows never push a 4th child into the icon column · long chips end with … */
+.kpi-coach.cs-solo.kc-wm .cs-line { -webkit-line-clamp: 4; font-size: 13px; line-height: 1.4; transform: translateY(-46%); }
+.bf-row > :nth-child(n+4) { grid-column: 2 / -1; writing-mode: horizontal-tb; }
+.bf-v { min-width: 0; } .bf-v > .bf-inj { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.nx-card.sk-one { padding-bottom: 12px; } .card.nx-card.sk-one h3 { margin-bottom: 4px; }
+/* css-retry-v1: the 6 hub button keeps its look even before v6-base.css arrives */
+.md-go6 { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: #4fd6dc; font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+/* wide-ratio-v1 (jacob 12-08 "차라리 전체적으로 가로비율들을 정리하든"): on very wide screens (2560) a page stays the width of a 1920 screen,
+   centred, so rows, bars and boxes keep the proportions they were laid out at instead of stretching across the whole monitor */
+body.v6 .content main > .view { max-width: 1860px; }
