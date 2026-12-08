@@ -19678,6 +19678,39 @@
     return '<div class="gm-race"><h4><span>📋 이대로 끝나면</span><small>' + (moved > 0 ? '<b class="up">▲' + moved + '</b> ' : moved < 0 ? '<b class="dn">▼' + (-moved) + '</b> ' : '') + me.pos + '위' + (gap ? ' · ' + gap[0] + ' ' + (gap[1] ? gap[1] + '점 차' : '승점 같음') : '') + '</small></h4>' + bar + hd
       + raceRows() + '</div>';
   }
+  // shape-rt-v1 (jacob 12-08 '이거대신 포메랑 평점나오게할까'): in the desk's slot beside 경기 기록, our eleven on a pitch as they stand now —
+  //   each starter's place, a man who came on takes it (with the minute), one live FM rating chip each, ★ on today's best. Read from the
+  //   match data the desk already has (no timer, no fetch); the pitch is the 홈 베스트 11 one (mxHtml), so shapes draw the same way.
+  function mcShapeHtml(d, m, mineHome) {
+    var L = mcMarkCopy(mineHome ? m.hMen : m.aMen).filter(Boolean); if (L.length < 11) return '';
+    var st = L.slice(0, 11), by = {}; L.forEach(function (q) { if (q._for && q._for.name) by[cleanName(q._for.name)] = q; });
+    var lu = d.lineup || [], li = {}; lu.forEach(function (x, i) { if (x && x.name) li[cleanName(x.name)] = i; });
+    var sqp = {}; (d.squad || []).forEach(function (x) { if (x && x.name) sqp[cleanName(x.name)] = x; });
+    var useLu = st.filter(function (q) { return li[cleanName(q.name)] != null; }).length >= 9, sdL = sidesOf(lu), nSub = 0;
+    var X = st.map(function (s0, i) {
+      var cur = s0, n = 0; while (by[cleanName(cur.name)] && n++ < 4) cur = by[cleanName(cur.name)];
+      var k = li[cleanName(s0.name)], sl = useLu && k != null ? lu[k] : null, sq = sqp[cleanName(cur.name)] || {};
+      var pos = (sl && sl.pos) || mcBitPos(s0) || mcBitPos(cur) || String(sqp[cleanName(s0.name)] && sqp[cleanName(s0.name)].pos || '').split(/[ ,/]/)[0] || 'CM';
+      var on = cur !== s0 ? mcOnAt(cur) : null; if (cur !== s0) nSub++;
+      var rt = cur.rating != null && +cur.rating > 0 ? +cur.rating : null;
+      var RAW = { LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', LM: 'ML', RM: 'MR', LW: 'AML', RW: 'AMR' };   // FM's own side code, so mxWide puts wide men on the wings
+      return { pos: posName(pos), raw: (sl && sl.raw) || RAW[String(pos).toUpperCase()] || String(pos), line: sl ? sl.line : undefined, side: sl ? sdL[k] : undefined, index: sl ? sl.index : undefined, role: MR_ROLE[posName(pos)] || mrRoleOf(pos), on: on,
+        b: { k: cleanName(cur.name), n: 1, fmA: rt, ysA: rt, g: +cur.goals || 0, a: +cur.assists || 0, p: { name: cur.name, id: cur.id != null ? cur.id : sq.id, number: null, goals: +cur.goals || 0, assists: +cur.assists || 0 } } };
+    });
+    if (!useLu) X.forEach(function (x) { delete x.line; delete x.side; delete x.index; });
+    var h = ''; try { h = mxHtml({ fm: X, ys: X, formation: d.formation || '', games: 1 }, 'fm', true); } catch (e) { h = ''; } if (!h) return '';
+    h = h.replace(/<p class="bx-note">[\s\S]*<\/p>$/, '');
+    // the 홈 pitch is laid out in px for its own height; here it fills the card, so every top becomes a share of that height
+    var hm = h.match(/class="mx-pitch" style="height:(\d+)px"/), H0 = hm ? +hm[1] : 0;
+    if (H0) {
+      // a row of four or more on a half-width card: the two wide men step up a little so their names don't touch the centre pair
+      var cnt = {}; h.replace(/top:(\d+)px/g, function (a, y) { cnt[y] = (cnt[y] || 0) + 1; return a; });
+      h = h.replace(hm[0], 'class="mx-pitch shp-p"').replace(/left:([\d.]+)%;top:(\d+)px/g, function (a, x, y) { var t = Math.max(7, Math.min(91, +y * 100 / H0)); if (cnt[y] >= 4 && (+x <= 16 || +x >= 84)) t -= 8; return 'left:' + Math.max(16, Math.min(84, +x)) + '%;top:' + Math.round(t * 10) / 10 + '%'; });
+    }
+    X.forEach(function (x) { if (x.on != null) h = h.replace('data-pid="' + esc(x.b.p.name) + '"', 'data-pid="' + esc(x.b.p.name) + '" data-on="' + Math.round(x.on) + '\'"'); });
+    var rs = X.map(function (x) { return x.b.fmA; }).filter(function (v) { return v != null; }), av = rs.length ? rs.reduce(function (a, b) { return a + b; }, 0) / rs.length : null;
+    return '<div class="mgm shp6"><div class="mxg-h"><b>우리 포메이션 · 지금 평점</b><small>' + [d.formation || '', av != null ? '평균 ' + num(av, 1) : '', '교체 ' + nSub + '명'].filter(Boolean).map(esc).join(' · ') + '</small></div>' + h + '</div>';
+  }
   // mc-desk-v2: the grouped live layout runs only under 6 + 큰 점수판 2, once its CSS (mod-sbslim) is in
   function mcDeskOn(m) { try { return !!window.__v6no2d && !!(window.YG && YG.sbSlim) && document.getElementById('sbh-css') && localStorage.getItem('yagobi.v6.sbstyle') !== 'slim' && localStorage.getItem('yagobi.v6.sbbig') !== '1' && m && m.live; }   /* desk-ft-v1 (jacob 12-08 15:49 KST '채팅 안올라가고'): full time keeps the same desk (chat top-left), no fallback to the old grid */ catch (e) { return false; } }
   function gmScoresHtml(d) {
@@ -19915,9 +19948,10 @@
       //   (pair-wp-v1 below). Cup games keep the chat column; full time: as before.
       var dLt = '', lcol = lcolMode(), wSlot = false;   // wSlot: 교체 체크 is no longer moved off the board (kept false)
       if (!mcIsFT(m)) { var dRf = ''; try { dRf = gmRaceHtml(d, true); } catch (e) { dRf = ''; }
-        if (dRf) { dLt = '<div class="dk-ltab" role="tablist"><button type="button" data-lcol="table" class="' + (lcol === 'table' ? 'on' : '') + '">순위표</button><button type="button" data-lcol="chat" class="' + (lcol === 'chat' ? 'on' : '') + '">채팅</button></div>'; if (lcol === 'table') { dLt += '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' + dk(dS); dR = ''; dS = ''; } }   /* 같은 시간 다른 경기 under the table (fills the left column) */
+        if (dRf) { lcol = 'table'; dLt = ''; if (lcol === 'table') {   /* chat-off-v1 (jacob 12-08 '채팅창 빼는거 아니였어? · 난 3d하이라이트에 켜있는데'): no 순위표 | 채팅 tab — the chat lives in the FM overlay */ dLt += '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' + dk(dS); dR = ''; dS = ''; } }   /* 같은 시간 다른 경기 under the table (fills the left column) */
         // pair-wp-v1 (jacob 12-08 '교체 체크 말고 더 좋은거 · 빈자리없게'): beside 경기 기록 goes the 이기면 · 비기면 · 지면 card (what each result does
         //   to our place, the same story as the table on the left); 교체 체크 goes back to the board's right flank. Both cards fill the row's height.
+        var dSh = ''; try { dSh = mcShapeHtml(d, m, mineHome); } catch (e) { dSh = ''; } if (dSh) dG = dSh;   // shape-rt-v1: our shape + live ratings instead of 이기면 · 비기면 · 지면
         if (dBr && dG) { dBr = '<div class="dk-pair">' + dk(dBr) + dk('<div class="dk-wslot">' + dG + '</div>') + '</div>'; dG = ''; } else if (dBr) dBr = '<div class="dk-pair one">' + dk(dBr) + '</div>'; }
       // chat-col-v1 (jacob 12-08 '채팅 너무 짧아' · '이대로 끝나면을 경기기록 밑으로'): the chat takes the whole left column; 이대로 끝나면 sits right
       // under 경기 기록, then the rest of the old left column (TOP3 / 경기 끝 카드 · 시즌 득점 · 큰 기회)
@@ -20054,8 +20088,9 @@
   // column above 경기 기록 (the 2D pitch), 'flow' = beside the 경기 흐름 / 누적 xG charts. Nothing registered = no gap.
   var LIVE_SLOTS = [];
   // mlb-v1 (jacob 12-04 "추천 3개 먼저"): the 경기 흐름 box switches between 흐름 and 📉 승리 확률 (mod-mlb.js, loaded on first use). Choice is remembered.
-  function mlbFlm() { try { return localStorage.getItem('yagobi.flowmode') === 'wp' ? 'wp' : 'flow'; } catch (e) { return 'flow'; } }
+  function mlbFlm() { try { if (v6On()) return 'flow'; return localStorage.getItem('yagobi.flowmode') === 'wp' ? 'wp' : 'flow'; } catch (e) { return 'flow'; } }   // wp-off-v1: no win-chance view under 6
   function mlbFlowHead() { var w = mlbFlm() === 'wp', bt = function (k, t, on) { return '<button type="button" data-flm="' + k + '" style="font:inherit;font-size:11px;font-weight:700;padding:0 7px;line-height:18px;border-radius:5px;cursor:pointer;background:transparent;border:1px solid ' + (on ? 'var(--acc)' : 'var(--line)') + ';color:' + (on ? 'var(--ink)' : 'var(--faint)') + '">' + t + '</button>'; };
+    if (v6On()) return '경기 흐름';   // wp-off-v1 (jacob 12-08: no win %): no 흐름 | 승리 확률 toggle under 6
     return (w ? '📉 승리 확률' : '📈 경기 흐름') + '<span style="display:inline-flex;gap:3px;margin-left:8px;vertical-align:1px">' + bt('flow', '흐름', !w) + bt('wp', '승리 확률', w) + '</span>'; }
   function mlbFlowBody(d, m, pts, mh, ev, noFeed) { if (mlbFlm() === 'wp') return modPiece('mlb', 'wp', [d, m, pts, mh, ev]); return mcFlow(m, pts, mh, ev, noFeed); }
   function liveSlotHtml(d, m, mineHome, where) {
