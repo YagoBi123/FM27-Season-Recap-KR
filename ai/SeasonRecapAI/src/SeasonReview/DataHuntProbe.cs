@@ -119,10 +119,19 @@ namespace SeasonReview
                 us.List(side + ".ExpectedTacticalStyle.OutOfPossessionInstructionList", asDelivered, 12, side + ":OOPInstructions");
                 var chances = new Spec().Value("FormationType", "FormationStarted", "FormationTotalGames", "FormationTotalUsedOrFaced", "FormationUsedPercentage",
                     "FormationUsedMinutes", "ChancesCreated", "FormationChancesFrequency");
-                us.List(side + ".ExpectedFormations.FormationsUsed", chances, 8, side + ":FormationsUsed");
+                // v4: FormationsUsed is a FormationAnalysis (In/OutPossessionFormations lists of FormationChances), not a list
+                foreach (var ph in new[] { "InPossessionFormations", "OutPossessionFormations" })
+                    us.List(side + ".ExpectedFormations.FormationsUsed." + ph, chances, 8, side + ":Used:" + ph);
                 us.List(side + ".SetPieceDataInsights.SetPiecesAttackingInsights", asDelivered, 8, side + ":SetPiecesAttacking");
                 us.List(side + ".SetPieceDataInsights.SetPiecesDefensiveInsights", asDelivered, 8, side + ":SetPiecesDefensive");
             }
+
+            // ── v4 (jacob 12-08 '내가 쓰는 전술 vs 다른 전술'): our own 데이터 허브 › 사용한/상대한 포메이션 screen ──
+            var ours = new Spec().Value("FormationType", "FormationStarted", "FormationTotalGames", "FormationTotalUsedOrFaced", "FormationUsedPercentage",
+                "FormationUsedMinutes", "ChancesCreated", "FormationChancesFrequency");
+            foreach (var grp in new[] { "FormationsUsed", "FormationsFaced" })
+                foreach (var ph in new[] { "InPossessionFormations", "OutPossessionFormations" })
+                    us.List("ExpectedFormations." + grp + "." + ph, ours, 10, "Us:" + grp + ":" + ph);
 
             // ── ③ 전술 익숙함 (the tactic in FM now) ──
             us.Value("Tactic.CurrentTacticSlotName", "Tactic.FormationName", "Tactic.HasTactic", "Tactic.RecommendedIPFormations", "Tactic.RecommendedOOPFormations");
