@@ -6,6 +6,7 @@
 #ftip .yt-l li,
 #ovFan .ov-fan .fc-mo,
 #subs .sub .nv-new,
+#v6sidec .v6c-cr,
 #view-inbox .ib-f button,
 #view-inbox .ib-f button i,
 #view-inbox .ib-r .ib-rh .ib-tags span,
@@ -98,8 +99,8 @@
 .bd-du small,
 .bd-duel>em,
 .bd-ev b,
-.bd-evs span,
-.bd-f.xs>* { font-size: 12px }
+.bd-evs span { font-size: 12px }
+.bd-f.xs>*,
 .bd-gh,
 .bd-hb span,
 .bd-help,
@@ -198,8 +199,8 @@
 .cc-foot small,
 .cc-m.co small,
 .cc-me-list .ccm-ach span,
-.cc-me-list .ccm-prof .lock b,
-.cc-me-list .ccm-prof span { font-size: 12px }
+.cc-me-list .ccm-prof .lock b { font-size: 12px }
+.cc-me-list .ccm-prof span,
 .cc-memb,
 .cc-rel .cc-memb,
 .cc-src,
@@ -298,8 +299,8 @@
 .dp-gap td,
 .dp-hc b,
 .dp-hm.n1 .dp-c,
-.dp-hm.n1 .dp-hc b,
-.dp-hm.n2 .dp-c.a { font-size: 12px }
+.dp-hm.n1 .dp-hc b { font-size: 12px }
+.dp-hm.n2 .dp-c.a,
 .dp-hn small,
 .dp-jt,
 .dp-key .dp-c,
@@ -398,8 +399,8 @@
 .gmd .mtc-leg,
 .gmd .preview .cmp .cl span,
 .gmd .preview .cmp .cl span small,
-.gmd .preview.compact .cmp-note,
-.gmd-co .cr-man .cr-tx { font-size: 12px }
+.gmd .preview.compact .cmp-note { font-size: 12px }
+.gmd-co .cr-man .cr-tx,
 .gmd-opp h4 small,
 .gmd-stake h4 small,
 .gn-deal small,
@@ -498,8 +499,8 @@
 .kpi.kt3 .kt-r u,
 .kpi.kt3 em.kt-ap,
 .kpis .fk-c.kc b,
-.kpis.k7 .form b,
-.kpv-od { font-size: 12px }
+.kpis.k7 .form b { font-size: 12px }
+.kpv-od,
 .kpv-t em,
 .lab-prob th,
 .lab-wheel .lw-l,
@@ -598,8 +599,8 @@
 .mct-h u img,
 .md-cl em,
 .md-cl u,
-.md-rc i,
-.md-x h4 small { font-size: 12px }
+.md-rc i { font-size: 12px }
+.md-x h4 small,
 .mday > h3.md-h .md-tabs button,
 .mem-p small,
 .mfl-cap,
@@ -698,8 +699,8 @@
 .msr2-l h5,
 .msr2-r .initials,
 .msr2-r > em,
-.msr2-r > i,
-.mtc-bh span b { font-size: 12px }
+.msr2-r > i { font-size: 12px }
+.mtc-bh span b,
 .mtc-bn .ps,
 .mtc-bn b small,
 .mtc-chips span,
@@ -798,8 +799,8 @@
 .nx-c > em,
 .nx-c > span,
 .nx-c > u,
-.nx-dots i,
-.nx-end small { font-size: 12px }
+.nx-dots i { font-size: 12px }
+.nx-end small,
 .nx-meta em,
 .nx-meta i,
 .nx-meta i.nx-df,
@@ -898,8 +899,8 @@
 .pl-opts button small,
 .pl-pf small,
 .pl-qs button em,
-.pl-qs small,
-.pl-rg small { font-size: 12px }
+.pl-qs small { font-size: 12px }
+.pl-rg small,
 .pl-srcbar i,
 .pl-sv i,
 .pl-tr b,
@@ -998,8 +999,8 @@
 .sc-facts small,
 .sc-form i,
 .sc-hm span.h,
-.sc-hm span.n,
-.sc-legend { font-size: 12px }
+.sc-hm span.n { font-size: 12px }
+.sc-legend,
 .sc-r2 .mo small,
 .sc-slot > em,
 .sc-slot > i,
@@ -1016,19 +1017,15 @@
 .sdot .sname,
 .sdot i,
 .sdot u,
-.sf-avg small,
 .sf-bars > span > b small,
-.sf-bars > span > i em,
 .sf-bl b,
 .sf-bl em,
 .sf-mb b,
 .sf-mb em,
-.sf-ms i,
 .sf-sw button,
 .sf-tag,
 .sf-tbl th,
 .sf-tile > span > b small,
-.sf-tile > span > em,
 .sf-v s,
 .sfa-cap small,
 .sfa-chips small,
@@ -1099,10 +1096,10 @@
 .sp-man small,
 .sp-rs i,
 .sp-t small,
-.sq-chip i { font-size: 12px }
+.sq-chip i,
 .sq-legend .sq-chip,
 .sq-presets > small,
-.sq-scope small,
+.sq-scope small { font-size: 12px }
 .sq-sel label,
 .sq-why em,
 .squad-wrap .ten,
@@ -1199,10 +1196,10 @@
 .td-top3 .t3-st > span,
 .td-top3 .t3-xc h5,
 .td-top3 .t3-xr > em,
-.td-top3 .t3-xr > span { font-size: 12px }
+.td-top3 .t3-xr > span,
 .td-top3 .t3x .t3-ft,
 .td-top3 .t3x .t3-n,
-.td-top3 .t3x .t3-none,
+.td-top3 .t3x .t3-none { font-size: 12px }
 .td-wx .td-wxr b,
 .td-wx .td-wxr em,
 .td-wx .td-wxr strong.wx-ps small,
@@ -1299,10 +1296,10 @@
 .tl-tic div s,
 .tl-tic div small,
 .tl-tw small,
-.tl-tw2>small { font-size: 12px }
+.tl-tw2>small,
 .tl-type h4 em,
 .tl-xi,
-.tl-zo em,
+.tl-zo em { font-size: 12px }
 .today .td-sides small .ts-all,
 .today .td-top3 em.kt-ap,
 .today .tg-form b,
@@ -1399,10 +1396,10 @@
 .walk-chip small,
 .walk-pack small,
 .walk-skip,
-.who em { font-size: 12px }
+.who em,
 .who-box .who-list .bf-inj .who-pos,
 .wk-eral,
-.wk-page sup,
+.wk-page sup { font-size: 12px }
 .wr-c small,
 .wr-dim,
 .wr-empty,
@@ -1499,10 +1496,10 @@
 .yg-tip em,
 .yg-tip small,
 .ygp-foot,
-.ygp-r .mv { font-size: 12px }
+.ygp-r .mv,
 .ygp-r.hd,
 .ygp-side h5 small,
-.ygr-h small,
+.ygr-h small { font-size: 12px }
 .ygr-kpi em,
 .ygr-row strong small,
 .ygr-row>small,
@@ -1599,10 +1596,10 @@
 .yx-it em,
 .yx-nm small,
 .yx-sum span,
-.zb span small { font-size: 12px }
+.zb span small,
 .zt td.na,
 .zt td.t,
-.zt th,
+.zt th { font-size: 12px }
 .zt-pb,
 .zt-say,
 [data-fc] .fc-al.yt5 small,

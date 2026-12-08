@@ -11110,3 +11110,103 @@ html.ov-hot #ovOne .gs.gs-live .gn{display:flex}html.ov-hot #ovOne .gs.gs-live.h
 html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.subm{background:#1c1230}
 /* badge-12-v1 (Fable review 12-08: 10.5px badges were under the 12px floor) */
 #ovFan .ov-fan .fc-mo,#ovFan .ov-fan .fc-bd.bj,#ovFan .ov-fan .fc-bd.mgr{font-size:12px!important;line-height:17px!important;padding:0 7px!important}
+/* td-w-v1 (jacob 12-08 '이거 두개 가로 10퍼씩 늘리고 2번째를 가로 줄이는거'): 시즌 목표 and 시즌 흐름 +10% each, 홈 요새 · 원정 군단 gives the room */
+@media (min-width: 1700px) { body.v6:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx.hasgoal { grid-template-columns: minmax(0, 1.05fr) minmax(0, .84fr) minmax(0, 1.23fr) minmax(0, 1.12fr); } }
+/* side-cards-v1 (jacob 12-08 '이대로 만들기'): 다음 경기 · 내 자리 온도 · 이적 예산 under the 6 menu */
+#v6sidec{display:none}
+body.v6 #v6sidec{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding:10px 0 0;flex:none}
+body.v6 #v6sidec + .side-tools{margin-top:8px!important}
+#v6sidec .v6c{background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-size:12px;color:var(--ink);cursor:pointer;min-width:0}
+#v6sidec .v6c:hover{border-color:var(--acc,#4fd6dc)}
+#v6sidec .v6c-m{display:none}
+#v6sidec .v6c-nx{display:grid;grid-template-columns:20px auto minmax(0,1fr) auto;column-gap:6px;row-gap:2px;align-items:center}
+#v6sidec .v6c-cr{grid-row:1/3;width:20px;height:20px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;border-radius:50%;background:var(--line);overflow:hidden}
+#v6sidec .v6c-cr img{width:20px;height:20px;object-fit:contain}
+#v6sidec .v6c-cr.lg{background:none}
+#v6sidec .v6c-dd{font-size:13px;font-weight:800;color:#4fd6dc;white-space:nowrap}
+#v6sidec .v6c-nx.now .v6c-dd{color:#ff5a3c}
+#v6sidec .v6c-cp{grid-column:3/5;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v6sidec .v6c-rk{grid-column:4;grid-row:2;font-size:12px;color:var(--muted);white-space:nowrap;font-weight:700}
+#v6sidec .v6c-op{grid-column:2/4;grid-row:2;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v6sidec .v6c-th{padding:0;border:0;background:none}
+#v6sidec .ths{background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line);border-radius:10px;padding:8px 9px;cursor:pointer}
+#v6sidec .ths:hover{border-color:var(--acc,#4fd6dc)}
+#v6sidec .ths.hot{box-shadow:inset 3px 0 0 var(--bad,#e5534b)}
+#v6sidec .ths-h{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+#v6sidec .ths-h u{text-decoration:none;color:#4fd6dc}
+#v6sidec .ths-s{font-size:15px;font-weight:800;margin:2px 0 6px;white-space:nowrap}
+#v6sidec .ths-s small{font-size:13px;color:var(--ink);font-weight:700}
+#v6sidec .up{color:var(--good,#3fb978)}#v6sidec .mid{color:var(--warn,#f0b23c)}#v6sidec .dn{color:var(--bad,#e5534b)}
+#v6sidec .ths-s.up{color:#4fd6dc}
+#v6sidec .th-g{position:relative;height:7px;border-radius:4px;background:linear-gradient(90deg,#3fb978 0%,#8fc35a 35%,#f0b23c 62%,#e5534b 100%)}
+#v6sidec .th-g i{position:absolute;top:-3px;width:5px;height:13px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px var(--panel,#11161f)}
+#v6sidec .ths-l{display:flex;justify-content:space-between;gap:4px;margin-top:4px;white-space:nowrap}
+#v6sidec .ths-l span{color:var(--muted)}
+#v6sidec .ths-l b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#v6sidec .ths-sp{margin-top:5px}
+#v6sidec .ths-sp svg{display:block;width:100%;height:20px}
+#v6sidec .ths-sp small{font-size:12px;color:var(--faint,#939ba6)}
+#v6sidec .th-sp .th-hot{stroke:rgba(229,83,75,.45);stroke-width:1;stroke-dasharray:2 3}#v6sidec .th-sp .th-lb{fill:none;stroke:#4f8ff7;stroke-width:1.8;vector-effect:non-scaling-stroke}#v6sidec .th-sp .th-ls{fill:none;stroke:var(--faint,#8a93a6);stroke-width:1.3;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}#v6sidec .th-sp .th-dot{display:none}
+#v6sidec .v6c-h{font-size:12px;color:var(--muted);font-weight:600}
+#v6sidec .v6c-big{display:block;font-size:17px;font-weight:800;margin:1px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v6sidec .v6c-sub{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v6sidec .v6c-bar{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:5px}#v6sidec .v6c-bar u{display:block;height:100%;border-radius:2px;background:#3fb978}
+html[data-theme="light"] #v6sidec .th-g i{background:#1b2330}
+/* short windows: graph and extra lines go first, then budget, then the thermo card folds to one line; 다음 경기 stays */
+@media (max-height:900px){#v6sidec .ths-sp{display:none}}
+@media (max-height:800px){#v6sidec .ths-l,#v6sidec .v6c-sub,#v6sidec .v6c-bar{display:none}#v6sidec .ths-s{margin:1px 0 4px;font-size:14px}#v6sidec .v6c-bd{display:flex;justify-content:space-between;align-items:baseline;gap:6px}#v6sidec .v6c-big{font-size:13px}}
+@media (max-height:700px){#v6sidec .ths-h{display:none}#v6sidec .v6c-bd{padding:6px 9px}}
+@media (max-height:620px){#v6sidec .v6c-th{display:none}}
+/* side-cards-v1b (Fable 12-08): light theme — cyan text becomes a dark teal, LIVE/today orange kept */
+html[data-theme="light"] #v6sidec .v6c-dd,html[data-theme="light"] #v6sidec .ths-h u,html[data-theme="light"] #v6sidec .ths-s.up,html[data-theme="light"] body.v6 #v6sidec .v6c-nx .v6c-m{color:#0e7490}
+html[data-theme="light"] body.v6 .sf-line.v6l .sf-mb b strong.now{color:#0e7490}
+html[data-theme="light"] #v6sidec .v6c:hover,html[data-theme="light"] #v6sidec .ths:hover{border-color:#0e7490}
+html[data-theme="light"] #v6sidec .v6c-nx.now .v6c-dd,html[data-theme="light"] body.v6 #v6sidec .v6c-nx.now .v6c-m{color:#d9431f}
+/* folded menu: icon + number only */
+body.v6.v6mini #v6sidec .v6c>*:not(.v6c-m),body.v6.v6mini #v6sidec .ths{display:none}
+body.v6.v6mini #v6sidec .v6c{display:block!important;padding:6px 2px;text-align:center;background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line)}
+body.v6.v6mini #v6sidec .v6c-m{display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:12px;font-weight:800;line-height:1.3}
+body.v6.v6mini #v6sidec .v6c-m u{text-decoration:none;font-size:12px;font-weight:600;color:var(--muted)}
+body.v6.v6mini #v6sidec .v6c-nx .v6c-m{color:#4fd6dc}body.v6.v6mini #v6sidec .v6c-nx.now .v6c-m{color:#ff5a3c}
+@media (max-width:1150px){body.v6 #v6sidec .v6c>*:not(.v6c-m),body.v6 #v6sidec .ths{display:none}body.v6 #v6sidec .v6c{display:block!important;padding:6px 2px;text-align:center;background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line)}body.v6 #v6sidec .v6c-m{display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:12px;font-weight:800;line-height:1.3}body.v6 #v6sidec .v6c-m u{text-decoration:none;font-size:12px;font-weight:600;color:var(--muted)}body.v6 #v6sidec .v6c-nx .v6c-m{color:#4fd6dc}body.v6 #v6sidec .v6c-nx.now .v6c-m{color:#ff5a3c}}
+/* sf-v6-v1 (jacob 12-08 '여기있는것들도 더 다듬어'): 시즌 흐름 tabs under 6 — rank axis + gridlines, result dots, labelled W-D-L, no cut subtitle */
+body.v6 .td-wx.sfx > small > u { display: none; }
+body.v6 .td-wx.sfx .td-wxk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.v6 .sf-line.v6l .sf-plot { margin-left: 30px; overflow: visible; min-height: 96px; background: none; border-radius: 0; border-left: 1px solid rgba(var(--ov, 255,255,255), .12); }
+body.v6 .sf-line.v6l .sf-z { opacity: .7; }
+body.v6 .sf-gl { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgba(var(--ov, 255,255,255), .07); text-decoration: none; }
+body.v6 .sf-gl small { position: absolute; right: calc(100% + 5px); top: -8px; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.v6 .sf-line.v6l .sf-ln path { stroke: #e8edf3; stroke-width: 2; }
+html[data-theme="light"] body.v6 .sf-line.v6l .sf-ln path { stroke: #1b2330; }
+body.v6 .sf-line.v6l .sf-dot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: #8a94a6; box-shadow: 0 0 0 2px var(--panel, #11161f); z-index: 1; }
+body.v6 .sf-line.v6l .sf-dot.w { background: #22c55e; } body.v6 .sf-line.v6l .sf-dot.l { background: #ef4444; } body.v6 .sf-line.v6l .sf-dot.o { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; box-shadow: none; }
+body.v6 .sf-line.v6l .sf-mb { margin-left: 30px; }
+body.v6 .sf-line.v6l .sf-mb > span { padding: 4px 5px 5px; }
+body.v6 .sf-line.v6l .sf-mb b { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+body.v6 .sf-line.v6l .sf-mb b strong { color: var(--ink); font-size: 13px; font-weight: 900; } body.v6 .sf-line.v6l .sf-mb b strong.now { color: #4fd6dc; }
+body.v6 .sf-line.v6l .sf-mb b s { text-decoration: none; font-size: 12px; margin-left: 2px; }
+body.v6 .sf-wdl2 { display: flex; gap: 2px; height: 18px; margin-top: 4px; border-radius: 4px; overflow: hidden; }
+body.v6 .sf-wdl2 i { min-width: 22px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; }
+body.v6 .sf-wdl2 i.w { background: #22c55e; color: #052e16; } body.v6 .sf-wdl2 i.d { background: #4b5563; color: #e5e7eb; } body.v6 .sf-wdl2 i.l { background: #ef4444; color: #fff; }
+body.v6 .sf-tile > span { padding: 5px 5px 6px; gap: 4px; }
+body.v6 .sf-tile > span > em { order: -2; font-size: 12px; } body.v6 .sf-tile > span > b { order: -1; }
+body.v6 .sf-ms { flex: none; } body.v6 .sf-ms i { flex: none; height: 18px; max-height: none; font-size: 12px; }
+body.v6 .sf-avg small { left: auto; right: 0; bottom: 2px; font-size: 12px; background: none; }
+body.v6 .sf-bars > span > i em { font-size: 12px; }
+body.v6 .sf-avg small { display: none; } body.v6 .sf-avgt { font-size: 12px; color: var(--muted); text-align: right; }
+body.v6 .sf-avgt { font-weight: 500; }
+/* sides-v6-v1 (jacob 12-08 홈 요새·원정 군단 narrower): title and 경기당 on two lines, the next-grade line above the last results, nothing cut */
+body.v6 .td-sides .tsl-top { flex-wrap: wrap; row-gap: 0; }
+body.v6 .td-sides .tsl-top > b { flex: 1 1 100%; min-width: 0; overflow: visible; white-space: nowrap; }
+body.v6 .td-sides .tsl-top > em { flex: 1 1 auto; margin-left: 0; text-align: left; overflow: visible; font-size: 12px; }
+body.v6 .td-sides .tsl-bot { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; }
+body.v6 .td-sides .tsl-bot > em { flex: 1 1 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+/* t3-narrow-v1: in a narrow TOP 3 card the leader's face gives its room to the name */
+body.v6 .td-top3 { container-type: inline-size; }
+@container (max-width: 420px) { body.v6 .td-top3 .t3-lead > img.face { display: none !important; } body.v6 .td-top3 .t3-lead { padding-left: 8px; } }
+/* shop-big-v1 (jacob 12-08 '상점 크기 좀더 키워도될듯'): on wide windows the 꾸미기 상점 takes ~92% of the window; more item columns, preview panel grows with it */
+@media (min-width: 1400px) {
+  body #ysk-shop { width: min(1760px, 92vw) !important; height: min(1080px, calc(100vh - 40px)) !important; }
+  body #ysk-shop .sh-split { grid-template-columns: minmax(0, 1fr) clamp(380px, 27%, 470px) !important; }
+  body #ysk-shop .sh-items { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)) !important; }
+}

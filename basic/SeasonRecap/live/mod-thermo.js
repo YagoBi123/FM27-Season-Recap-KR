@@ -59,12 +59,11 @@
       + '@media (max-width:760px){.th-card{grid-template-columns:1fr auto}.th-card .th-gw{grid-column:1/-1}}';
     document.head.appendChild(c);
   }
-  function card(d) {
-    try {
-      if (!d || !d.club) return '';
-      var B = d.board || {}, Su = d.supporters || {}; if (!B.overall && !Su.overall) return '';
-      css();
-      var b = lvl(B.overall), s = lvl(Su.overall), sc = score(b, s); if (sc == null) return '';
+  // th-side-v1 (jacob 12-08 card '이대로 만들기'): the same reading as a small card under the 6 menu (every room); the 홈 strip goes away
+  function calc(d) {
+      if (!d || !d.club) return null;
+      var B = d.board || {}, Su = d.supporters || {}; if (!B.overall && !Su.overall) return null;
+      var b = lvl(B.overall), s = lvl(Su.overall), sc = score(b, s); if (sc == null) return null;
       var L = rows(d), W = weeks(L, d.gameDate), why = [], adj = 0;
       // FM's own table: the bottom three of a league is the place boards sack from
       var me = ((d.table || []).filter(function (r) { return r && r.mine; })[0]), n = (d.table || []).length;
@@ -81,6 +80,25 @@
       if (B.matches) { var bm = lvl(B.matches); if (bm != null && bm <= 35) why.push(['dn', '⚽ 경기 결과에 \'' + word(bm) + '\'']); }
       var st = temp >= 75 ? ['dn', '🔥 뜨거워요', '경질 위험 높음'] : temp >= 55 ? ['dn', '♨️ 따끈해요', '조심할 때'] : temp >= 35 ? ['mid', '🌤 미지근해요', '괜찮지만 지켜봐요'] : ['up', '❄️ 시원해요', '자리 안전'];
       var calm = temp < 35 && !fall, hot = temp >= 55;
+      return { B: B, Su: Su, b: b, s: s, W: W, L: L, why: why, fall: fall, bw: bw, temp: temp, st: st, calm: calm, hot: hot };
+  }
+  function side(d) {
+    try {
+      var C = calc(d); if (!C) return '';
+      var sp = C.W.length >= 2 ? spark(C.W).replace('class="th-sp"', 'class="th-sp" preserveAspectRatio="none"').replace(/ width="\d+" height="\d+"/, '') : '';
+      var ln = function (k, v, n) { return v == null ? '' : '<div class="ths-l"><span>' + k + '</span><b class="' + tone(v) + '">' + esc(word(v)) + (n >= 2 ? ' ' + n + '주' : '') + '</b></div>'; };
+      return '<div class="ths' + (C.hot ? ' hot' : '') + '" data-thgo="1" title="' + esc('이사회: ' + (C.B.overall || '–') + ' · 서포터: ' + (C.Su.overall || '–') + ' · 누르면 평가 전체') + '">'
+        + '<div class="ths-h"><span>🌡️ 내 자리 온도</span><u>평가 ›</u></div><div class="ths-s ' + C.st[0] + '">' + C.st[1] + ' <small>' + C.temp + '°</small></div>'
+        + '<div class="th-g"><i style="left:' + C.temp + '%"></i></div>' + ln('이사회', C.b, C.bw) + ln('서포터', C.s, 0)
+        + (sp ? '<div class="ths-sp">' + sp + '<small>최근 ' + C.W.length + '주</small></div>' : '') + '</div>';
+    } catch (e) { try { Y.diag && Y.diag('thermo', e); } catch (er) { } return ''; }
+  }
+  function mini(d) { try { var C = calc(d); return C ? { icon: C.st[1].split(' ')[0], temp: C.temp, tone: C.st[0], word: C.st[1] } : null; } catch (e) { return null; } }
+  function card(d) {
+    try {
+      var C = calc(d); if (!C) return '';
+      css();
+      var B = C.B, Su = C.Su, b = C.b, s = C.s, W = C.W, L = C.L, why = C.why, fall = C.fall, bw = C.bw, temp = C.temp, st = C.st, calm = C.calm, hot = C.hot;
       var tip = '이사회: ' + (B.overall || '–') + (B.matches ? ' / 경기: ' + B.matches : '') + (B.squad ? ' / 선수단: ' + B.squad : '') + (B.transfers ? ' / 이적: ' + B.transfers : '') + ' · 서포터: ' + (Su.overall || '–');
       var gauge = '<div class="th-gw" title="' + esc(tip) + '"><div class="th-g"><i style="left:' + temp + '%"></i></div><div class="th-gl"><span>시원 · 안전</span><span>자리 온도 ' + temp + '°</span><span>뜨거움 · 경질 위험</span></div></div>';
       var sp = W.length >= 2 ? '<div class="th-spw">' + spark(W) + '<div class="th-leg"><span><i></i>이사회</span><span><i class="s"></i>서포터</span><span>최근 ' + W.length + '주 · 빨간 점선 아래 = 불만</span></div></div>' : '<div class="th-spw th-new">주마다 선이 생겨요<br>' + (L.length ? L.length + '일째 기록 중' : '오늘부터 기록해요') + '</div>';
@@ -90,5 +108,5 @@
     } catch (e) { try { Y.diag && Y.diag('thermo', e); } catch (er) { } return ''; }
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-thgo]'); if (!b) return; try { Y.navGo('fans'); } catch (er) { } });
-  Y.mods.thermo = { card: card, lvl: lvl };
+  Y.mods.thermo = { card: card, lvl: lvl, side: side, mini: mini };
 })();
