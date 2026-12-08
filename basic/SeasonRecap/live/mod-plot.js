@@ -213,6 +213,18 @@
         var mh = sm(lm.home, d.club), opp = mh ? lm.away : lm.home, gf = +(mh ? lm.hs : lm['as']) || 0, ga = +(mh ? lm['as'] : lm.hs) || 0;
         if ((mh || sm(lm.away, d.club)) && sm(opp, cg[1])) last = { date: cg[0], opp: cg[1], home: mh, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', prov: 1 };
       } } } catch (e) { }
+    // plot-unsaved-v1 (night test 12-09 미들즈브러: a Birmingham 0-2 played and NOT saved, FM loaded back to 9/19, stayed '지난 경기 결말' next to
+    //   지난 경기 = 밀월 0-0): an ending (or a logged game) dated after FM's own newest played match, on a day FM still lists as to come or
+    //   after FM's date, is a play that was not saved; it goes (same rule as rbTick; a match this window is following live is kept).
+    try { var gd0 = String(d.gameDate || '').slice(0, 10), fl0 = String(((d.recent || [])[0] || {}).date || '').slice(0, 10), lmF = d.lastMatch && d.lastMatch.done ? String(d.lastMatch.date || '').slice(0, 10) : '';
+      if (lmF > fl0) fl0 = lmF;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(gd0) && fl0) {
+        var cn = function (x) { return String(x || '').replace(/\s+/g, '').toLowerCase(); }, todo = {}; (d.next || []).forEach(function (g) { if (g && g.date) todo[String(g.date).slice(0, 10) + '|' + cn(g.opp)] = 1; });
+        var P0 = Y.state && Y.state.mcProt, prot = function (dt, opp) { if (!P0) return false; var q = String(P0.id).split('|'); return q[0].slice(0, 10) === dt && (cn(q[1]) === cn(opp) || cn(q[2]) === cn(opp)); };
+        var unsaved = function (dt, opp) { dt = String(dt || '').slice(0, 10); return !!dt && dt > fl0 && (dt > gd0 || !!todo[dt + '|' + cn(opp)]) && !prot(dt, opp); };
+        if (S.last && unsaved(S.last.date || S.last.g, S.last.opp)) { delete S.last; ch = true; }
+        if (last && !last.prov && unsaved(last.date, last.opp)) { var L2 = L.filter(function (x) { return !unsaved(x.date, x.opp); }); last = L2[L2.length - 1]; }
+      } } catch (e) { }
     // plot-prov-v1 (블랙번 왓포드 5/01 FT: '기록은 다음 경기로 그대로 10골' · '20위 → 20위' while Jørgensen's 11th and 18th place were on screen):
     // endings written from the live score are provisional; once FM lists the result (goals, table moved on) they are written again
     if (S.last && S.last.prov && S.last.st && last && !last.prov && gKey(last) === S.last.g) {
