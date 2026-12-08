@@ -32,7 +32,14 @@ def match(c):
              'assists': sum(1 for e in ev if e[0] <= mn and e[4] == n), 'cond': 90 - mn // 3}
         if i == 6 and mn >= 38: p['yellow'] = True
         if c.get('more') and mn >= 3: p.update(shots=(i * 3 + mn // 20) % 4 if i > 4 else 0, passes=20 + (i * 7 + mn) % 30, passesOk=16 + (i * 5 + mn) % 22, keyPasses=(i + mn // 30) % 3, tackles=(i * 2 + mn // 15) % 5, saves=(mn // 25) if i == 0 else 0)
-        if i >= 11 and not (i == 11 and mn >= 62): continue
+        if c.get('subs'):   # ctl 'subs' (mtc-rep-v1): 10 off at 62 for 11; 11 off at 78 for 12 (a sub taken off); 3 off at 70 for 13
+            if i == 10 and mn >= 62: p['off'] = 62
+            if i == 11 and mn >= 78: p['off'] = 78
+            if i == 3 and mn >= 70: p['off'] = 70
+            if (i == 12 and mn < 78) or (i == 13 and mn < 70) or i > 13: continue
+            if i == 12: p['on'] = 78
+            if i == 13: p['on'] = 70
+        if i >= 11 and not (i == 11 and mn >= 62) and not (c.get('subs') and i in (12, 13)): continue
         if i == 11: p['on'] = 62
         men.append(p)
     them = [{'name': n, 'rating': 6.8, 'goals': 1 if (n == opp[9] and mn >= 31) else 0, 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]

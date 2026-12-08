@@ -118,7 +118,20 @@ namespace Yagobi
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_gripHot) { _gripHot = false; GripHint(false); } if (_altOn) { _altOn = false; _drag = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
-            if (_noteWin) { bool hv = Opacity > 0.05 && Bounds.Contains(Cursor.Position); if (hv != _noteHover) { _noteHover = hv; ClickThrough(!hv); NoteHover(hv); } return; }   // pnote-v1: ✕ and hover-pause
+            // note-alt-v1 (jacob 12-08 "상단 정보도 alt 누르면 옮길 수 있게"): with Alt held over it (or while it is being dragged) the top info
+            // window moves like the fan chat (the code below); without Alt it keeps its own hover handling (✕ and hover-pause)
+            if (_noteWin)
+            {
+                bool altN = Opacity > 0.05 && GetAsyncKeyState(0x12) < 0 && Bounds.Contains(Cursor.Position);
+                if (!_drag && !altN)
+                {
+                    if (_altOn) { _altOn = false; AltHint(false); }
+                    bool hv = Opacity > 0.05 && Bounds.Contains(Cursor.Position); if (hv != _noteHover) { _noteHover = hv; ClickThrough(!hv); NoteHover(hv); }   // pnote-v1: ✕ and hover-pause
+                    _leftBefore = GetAsyncKeyState(0x01) < 0; _rightBefore = GetAsyncKeyState(0x02) < 0;
+                    return;
+                }
+                if (_noteHover) { _noteHover = false; NoteHover(false); }
+            }
             bool alt = GetAsyncKeyState(0x12) < 0, left = GetAsyncKeyState(0x01) < 0, right = GetAsyncKeyState(0x02) < 0;
             var cursor = Cursor.Position;
             if (_drag)

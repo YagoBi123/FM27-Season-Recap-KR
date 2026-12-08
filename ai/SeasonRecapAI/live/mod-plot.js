@@ -47,6 +47,7 @@
   var CSS = [
     '.stx-dir{padding:14px 16px 12px}.stx-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}.stx-hd h3{margin:0;font-size:16px;font-weight:800}',
     '.stx-k{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--acc-t,var(--acc))}.stx-m{margin-left:auto;color:var(--faint);font-size:12px;white-space:nowrap}',
+    '.stx-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));column-gap:28px}',
     '.stx-row{display:grid;grid-template-columns:24px minmax(0,1fr) 84px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}',
     '.stx-n{width:22px;height:22px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12px;font-weight:800}',
     '.stx-t{min-width:0}.stx-t b{display:block;font-size:14.5px;line-height:1.35}.stx-t small{display:block;color:var(--faint);font-size:12px;margin-top:1px}',
@@ -131,7 +132,7 @@
     try {
       var m = me(d);
       if (m && (+m.points || 0) < 0) push({ key: 'pen|' + d.season, kind: 'season', tag: '시즌', cls: 'ss', title: '승점 −' + Math.abs(m.points) + '에서 출발, 0점 돌파까지 ' + Math.ceil(-m.points / 3) + '승', sub: '감점 · 지금 ' + m.pos + '위', w: 76, meta: { pos: m.pos, pts: m.points } });
-      else if (m && isLg(g)) { var pw = posIf(d, 3), pl = posIf(d, 0), plw = Math.max(pl, posWorst(d)); if (pw && pl && plw - pw >= 4) push({ key: 'swing|' + d.season + '|' + (m.played || 0), kind: 'season', tag: '시즌', cls: 'ss', title: '이기면 ' + pw + '위, 지면 ' + (plw > pl ? '최대 ' + plw + '위' + zoneAt(d, plw) : pl + '위'), sub: '지금 ' + m.pos + '위 · 승점 ' + m.points, w: 38 + (plw - pw) * 2, meta: { pos: m.pos } }); }
+      else if (m && isLg(g) && (+m.played || 0) >= 6) { /* swing-early-v1 (jacob 12-08: '이기면 1위, 지면 최대 24위' after two games) */ var pw = posIf(d, 3), pl = posIf(d, 0), plw = Math.max(pl, posWorst(d)); if (pw && pl && plw - pw >= 4) push({ key: 'swing|' + d.season + '|' + (m.played || 0), kind: 'season', tag: '시즌', cls: 'ss', title: '이기면 ' + pw + '위, 지면 ' + (plw > pl ? '최대 ' + plw + '위' + zoneAt(d, plw) : pl + '위'), sub: '지금 ' + m.pos + '위 · 승점 ' + m.points, w: 38 + (plw - pw) * 2, meta: { pos: m.pos } }); }
     } catch (e) { }
     return out.sort(function (a, b) { return b.w - a.w; });
   }
@@ -199,7 +200,7 @@
         return [s.kind === 'arc' ? 'nx' : 'ok', s.kind === 'arc' ? '다음 화' : '달성', s.kind === 'mile' ? n + ' ' + s.meta.a + '번째 경기' : s.kind === 'deb' ? n + ' 데뷔' : n + '의 다음 장', (rt + ga).replace(/^ · /, '')];
       default:
         var m = me(d); if (!m || s.meta.pos == null) return ['nx', '다음 화', '순위 싸움은 계속', sc];
-        return [m.pos < s.meta.pos ? 'ok' : m.pos > s.meta.pos ? 'no' : 'nx', m.pos < s.meta.pos ? '올라감' : m.pos > s.meta.pos ? '내려감' : '그대로', s.meta.pos + '위 → ' + m.pos + '위', sc + (s.meta.pts < 0 ? ' · 승점 ' + String(m.points).replace('-', '−') : '')];
+        return [m.pos < s.meta.pos ? 'ok' : m.pos > s.meta.pos ? 'no' : 'nx', m.pos < s.meta.pos ? '올라감' : m.pos > s.meta.pos ? '내려감' : '그대로', s.meta.pos + '위 → ' + m.pos + '위 (경기 직후)', sc +   /* plot-pos-at-v1 (jacob 12-08: '12위 → 11위' beside today's 8위: the line is that day's table, other results moved it since) */ (s.meta.pts < 0 ? ' · 승점 ' + String(m.points).replace('-', '−') : '')];
     }
   }
   function tick(d) {
@@ -257,6 +258,7 @@
     var P = pick(d, g); if (!P.main.length) { var e1 = endHtml(d); return e1 ? '<div class="card stx-dir"><div class="stx-hd"><span class="stx-k">STORY</span><h3>오늘의 줄거리</h3><span class="stx-m">vs ' + esc(g.opp) + '</span></div>' + e1 + '</div>' : ''; }
     var top = P.main[0].w, V = voices(d, g, P.main[0]);
     var rows = P.main.map(function (s, i) { return '<div class="stx-row"><span class="stx-n">' + (i + 1) + '</span><div class="stx-t"><b><span class="stx-tag ' + s.cls + '">' + esc(s.tag) + '</span>' + esc(s.title) + '</b><small>' + esc(s.sub) + '</small></div>' + meter(s.w, top) + '</div>'; }).join('');
+    rows = '<div class="stx-rows">' + rows + '</div>';   // wide-ratio-v1 (jacob 12-08 "가로비율들을 정리"): two columns of stories on a wide card
     var wait = P.rest.length ? '<p class="stx-wait">다음 화로 미룸: ' + P.rest.map(function (s) { return '<b>' + esc(s.title) + '</b>'; }).join(' · ') + '</p>' : '';
     var vo = V ? '<div class="stx-vo"><div><em>📰 내일 신문 1면</em>' + esc(V.paper) + '</div><div><em>🎙 비서</em>' + esc(V.biseo) + '</div></div>' : '';
     return '<div class="card stx-dir" data-pl="dir"><div class="stx-hd"><span class="stx-k">STORY</span><h3>오늘의 줄거리</h3><span class="stx-m">' + esc(g.opp) + (g.home ? ' · 홈' : ' · 원정') + (g.comp ? ' · ' + esc(g.comp) : '') + ' · ' + md(g.date) + '</span></div>'

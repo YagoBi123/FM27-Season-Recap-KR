@@ -172,6 +172,7 @@
     // brief-old-v1 (블랙번 7/2: '지난 경기 뒤 바뀐 것 · 왓퍼드 2-0 (5/01)' and 'Barrett 계약 얼마 안 남았어요' two months on, Barrett gone 6/30): a band
     // older than 14 game days is not news any more
     if (B.day && d && d.gameDate && Date.parse(d.gameDate) - Date.parse(B.day) > 14 * 864e5) return '';
+    if (B.day && d && d.gameDate && String(B.day).slice(0, 10) > String(d.gameDate).slice(0, 10)) return '';   // brief-future-v1 (브래드퍼드 새 커리어 7/13: the 9/01 케임브리지 band of a later day stayed): a band from after FM's date is another save's
     var r = B.res || {}, resTxt = r.opp ? esc(r.opp) + (r.home ? ' 홈' : ' 원정') + ' <b class="r' + (r.res || '') + '">' + r.gf + '-' + r.ga + ' ' + ({ W: '승', D: '무', L: '패' }[r.res] || '') + '</b>' : '';
     var cards = B.top.map(function (x) {
       var f = ''; if (x.face && x.face.id != null) { try { f = Y.faceHtml(x.face.id, x.face.name, 'yb-face'); } catch (e) { } }

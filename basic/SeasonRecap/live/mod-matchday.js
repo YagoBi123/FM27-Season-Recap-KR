@@ -155,7 +155,7 @@
     return '<div class="mp-bar"><b class="' + (aw2 ? 'hi' : '') + '">' + fmt(a) + '</b><span class="l"><i style="width:' + aw.toFixed(0) + '%"></i></span><em>' + lab + '</em><span class="r"><i style="width:' + bw.toFixed(0) + '%"></i></span><b class="' + (!aw2 ? 'hi' : '') + '">' + fmt(b) + '</b></div>';
   }
   function stake(d, g) {
-    if (!isLeague(d, g.comp, g) || !me(d)) return null; var cur = me(d).pos, w = posIf(d, 3, 1, 1), l = posIf(d, 0, -1, 0), T = d.table || [];
+    if (!isLeague(d, g.comp, g) || !me(d) || (+me(d).played || 0) < 6) return null;   // swing-early-v1 var cur = me(d).pos, w = posIf(d, 3, 1, 1), l = posIf(d, 0, -1, 0), T = d.table || [];
     var above = T.filter(function (r) { return r.pos === w; })[0], my = me(d);
     var txt = w < cur ? '이기면 ' + w + '위' + (zoneName(zoneOf(d, w)) && zoneName(zoneOf(d, w)) !== zoneName(zoneOf(d, cur)) ? ' · ' + zoneName(zoneOf(d, w)) : '') : '이기면 ' + w + '위 유지';
     if (above && w !== cur && above.team && !above.mine) { var gap = (above.points || 0) - ((my.points || 0) + 3); if (gap >= 0 && gap <= 3) txt = '이기면 ' + w + '위 ' + esc(above.team) + '와 ' + gap + '점 차'; }

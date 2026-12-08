@@ -31,7 +31,32 @@ namespace SeasonReview
             /// <summary>설정 › 지난 기록: "야고비 연결 이전 기록 불러오기". Null until the person answered the dashboard's question:
             /// nothing of the past is read before a yes (jacob 12-03 "불러오기전에 확실히").</summary>
             public bool? pastOn { get; set; }
+            /// <summary>cid-gen-v1 (12-08, jacob's new 브래드퍼드 career): save name + "\n" + start → the restart generation
+            /// 야고비 found for the save being played ("#r2026-07-13"). FM gives a new game of the same club under the same
+            /// manager name the same save name and start, so without it the new career wrote into the old career's
+            /// files (league positions every day, season files at the season end). Absent = the first generation.</summary>
+            public Dictionary<string, string> gens { get; set; } = new(StringComparer.Ordinal);
         }
+        /// <summary>cid-gen-v1: the archive folder (set by the plugin at start), so <see cref="GenOf"/> works before the first read.</summary>
+        public static string Root;
+        private static Dictionary<string, string> _gens;
+        /// <summary>cid-gen-v1: the restart generation of this save ("" for the first). Cached; never throws.</summary>
+        public static string GenOf(string save, string start)
+        {
+            try
+            {
+                if (save == null || start == null) return "";
+                lock (Gate)
+                {
+                    if (_gens == null) { var dir = _dir ?? Root; if (dir == null) return ""; _gens = Load(dir).gens ?? new Dictionary<string, string>(StringComparer.Ordinal); }
+                    return _gens.TryGetValue(Key(save, start), out var g) && IsGen(g) ? g : "";
+                }
+            }
+            catch (Exception) { return ""; }
+        }
+        private static bool IsGen(string g) => g != null && System.Text.RegularExpressions.Regex.IsMatch(g, @"^#[ro]\d{4}-\d\d-\d\d$");
+        /// <summary>cid-gen-v1: a name without its restart generation.</summary>
+        internal static string BaseName(string name) => name == null ? null : System.Text.RegularExpressions.Regex.Replace(name, @"#[ro]\d{4}-\d\d-\d\d$", "");
         /// <summary>Records + trophy room join; achievements, level and Y코인 start fresh (the default).</summary>
         public const string Trophies = "trophies";
         /// <summary>Achievements and level join too (shown as earned in the other save; never Y코인).</summary>
@@ -71,6 +96,8 @@ namespace SeasonReview
                     PastRecords.Enabled = links.pastOn == true;
                     d.PastAsk = links.pastOn == null && StartYear(d.CareerStart) is int sy && SeasonYearOf(d.Season) > sy;
                     if (links.map.TryGetValue(Key(d.SaveName, d.CareerStart), out var primary) && !string.IsNullOrEmpty(primary)) d.Career = primary;
+                    _gens = links.gens ?? new Dictionary<string, string>(StringComparer.Ordinal);
+                    if (links.gens != null && links.gens.TryGetValue(Key(d.SaveName, d.CareerStart), out var gen) && IsGen(gen)) d.Career += gen;   // cid-gen-v1
                     var group = Key(d.Career, d.CareerStart);
                     if (links.imported.TryGetValue(group, out var seasons) && seasons.Count > 0)
                     {
@@ -115,7 +142,11 @@ namespace SeasonReview
             {
                 if (directory == null || save == null || start == null) return save;
                 lock (Gate)
-                    return Load(directory).map.TryGetValue(Key(save, start), out var p) && !string.IsNullOrEmpty(p) ? p : save;
+                {
+                    var links = Load(directory);
+                    string g = links.gens != null && links.gens.TryGetValue(Key(save, start), out var x) && IsGen(x) ? x : "";   // cid-gen-v1
+                    return (links.map.TryGetValue(Key(save, start), out var p) && !string.IsNullOrEmpty(p) ? p : save) + g;
+                }
             }
             catch (Exception) { return save; }
         }
@@ -128,6 +159,7 @@ namespace SeasonReview
             {
                 string theirs = links.map.TryGetValue(Key(m.name, start), out var p) ? p : m.name;
                 if (theirs == group || m.name == group) continue; // already one archive
+                if (BaseName(m.name) == BaseName(save)) continue; // cid-gen-v1: a restart of the same name is another career
                 if (links.declined.Contains(save + "\n" + start + "\n" + m.name)) continue;
                 if (!m.clubs.Contains(club)) continue;
                 var seasons = m.seasons.Select(s => s.Season).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList();
@@ -174,6 +206,22 @@ namespace SeasonReview
                         links.pastOn = on; PastRecords.Enabled = on;
                         Save(_dir, links);
                         return "{\"ok\":true,\"past\":" + (on ? "true" : "false") + "}";
+                    }
+                    if (action == "gen")
+                    {
+                        // cid-gen-v1: 야고비 tells which restart generation of this save is loaded ("" = the first one).
+                        string g = doc.RootElement.TryGetProperty("gen", out var ge) ? ge.GetString() ?? "" : "";
+                        if (g != "" && !IsGen(g)) return "{\"ok\":false,\"error\":\"bad gen\"}";
+                        links.gens ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                        string had = links.gens.TryGetValue(Key(_save, _start), out var h) ? h : "";
+                        if (had != g)
+                        {
+                            if (g == "") links.gens.Remove(Key(_save, _start)); else links.gens[Key(_save, _start)] = g;
+                            Save(_dir, links);
+                            warn?.Invoke($"Career generation: \"{_save}\" now files under \"{_save}{g}\".");
+                        }
+                        _gens = links.gens;
+                        return "{\"ok\":true,\"gen\":" + JsonSerializer.Serialize(g) + "}";
                     }
                     if (action == "unlink")
                     {

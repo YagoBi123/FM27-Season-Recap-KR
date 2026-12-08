@@ -5562,6 +5562,17 @@ i.pl-sp.none { display: block; width: 54px; height: 18px; background: linear-gra
 .pl-srcbar i { font-style: normal; display: flex; align-items: center; justify-content: center; min-width: 38px; font-size: 11.5px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; }
 .pl-srcbar i.sb-list { background: #16a34a; } .pl-srcbar i.sb-scouted { background: #0284c7; } .pl-srcbar i.sb-search { background: #7c3aed; } .pl-srcbar i.sb-mem { background: #64748b; }
 .pl-pos { display: grid; gap: 5px; }
+/* lg-map-v1: 풀 구성 › 리그별 칸 */
+.pl-mix h3 .pl-mixv { margin-left: auto; }
+.pl-lgm { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+.pl-lt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), calc(var(--a, .1) * .45)); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.pl-lt:hover:not(:disabled) { border-color: var(--acc); } .pl-lt.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } .pl-lt:disabled { cursor: default; opacity: .8; }
+.pl-lt .t { font-size: 12px; font-weight: 700; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-lt .t em { font-style: normal; font-size: 10.5px; color: var(--acc); }
+.pl-lt b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.pl-lt small { font-size: 11px; color: var(--faint); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
+.pl-lgs { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; } .pl-lgs b { font-weight: 800; }
+.pl-lgx { margin-left: 8px; font-size: 11.5px; padding: 1px 8px; }
 .pl-pr { display: grid; grid-template-columns: 74px minmax(0, 1fr) 26px; align-items: center; gap: 8px; padding: 2px 4px 2px 6px; border-left: 3px solid #22c55e; border-radius: 0 6px 6px 0; cursor: pointer; }
 .pl-pr:hover { background: rgba(var(--ov, 255, 255, 255), .04); } .pl-pr.bad { border-left-color: #ef4444; } .pl-pr.warn { border-left-color: #f59e0b; } .pl-pr:not(.bad):not(.warn):not(.good) { border-left-color: var(--line); }
 .pl-pr span { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pl-pr b { font-size: 12.5px; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
@@ -10762,6 +10773,27 @@ html[data-theme="light"] .today .ts-c .ts-run.hot { color: #15803d; } html[data-
 .sc-guide { margin: 0 0 10px; padding: 6px 12px; border-left: 3px solid rgba(var(--acc-rgb), .8); border-radius: 4px; background: var(--panel); color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .sc-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 15px; font-weight: 800; } .sc-h small { font-size: 12px; font-weight: 500; color: var(--muted); }
 .sc-anss { margin-bottom: 12px; }
+/* lg-base-v1: 리그 평균과 비교 (이적시장 › 오늘의 답 위 한 줄 묶음) */
+.lgb { margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.lgb-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.lgb-h b { font-size: 13.5px; font-weight: 800; }
+.lgb-h small { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.lgb-h i { display: inline-block; font-style: normal; }
+.lgb-h i.u { width: 2px; height: 11px; background: var(--warn); }
+.lgb-h i.m { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); margin-left: 6px; }
+.lgb-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 18px; }
+.lgb-r { display: grid; grid-template-columns: 112px minmax(60px, 1fr) auto; align-items: center; gap: 8px; font-size: 12.5px; min-width: 0; }
+.lgb-r .l { color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lgb-r .bar { position: relative; height: 8px; border-radius: 4px; background: var(--soft); }
+.lgb-r .bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--warn); }
+.lgb-r .bar b { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ink); }
+.lgb-r.bad .bar b { background: var(--bad); } .lgb-r.good .bar b { background: var(--ok); }
+.lgb-r .v { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lgb-r .v b { font-weight: 800; } .lgb-r.bad .v b { color: var(--bad); } .lgb-r.good .v b { color: var(--ok); }
+.lgb-r .v small { color: var(--faint); font-size: 11.5px; }
+.lgb-say { margin: 7px 0 0; font-size: 12.5px; color: var(--ink); line-height: 1.5; }
+.lgb-say b { font-weight: 800; }
+.sc-ans .chips .sc-ch.lgb-ch { display: inline-block; flex: none; }
 .sc-ansg { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
 .sc-ans { display: flex; gap: 10px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); border-top: 3px solid var(--faint); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; min-width: 0; }
 .sc-ans:hover { border-color: rgba(var(--acc-rgb), .6); }
@@ -10870,3 +10902,130 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 
 /* ov-rest-v1: a window over FM that shows nothing draws nothing */
 html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !important; transition: none !important; }
+/* cid-restart-v1: new career of the same club, quiet bar at the top of the page */
+#main > #yg-crnew { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--panel, #1b2230); color: var(--ink, #e8ecf3); border: 1px solid var(--line, #2a3446); font-size: 13px; }
+#yg-crnew b { flex: none; } #yg-crnew span { color: var(--muted); min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#yg-crnew button { flex: none; border: 1px solid var(--acc); background: transparent; color: var(--ink); border-radius: 8px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
+#yg-crnew button.x { border: 0; color: var(--muted); padding: 2px 6px; }
+/* cid-restart-v1 (브래드퍼드 새 커리어: '시즌 페이스' alone as a 90px box under an empty table): one tile in the strip takes the whole row */
+.kpis.kp3s.c1 { display: grid; grid-template-columns: minmax(0, 1fr) !important; }
+.kpis.kp3s.c1 > .kpi { grid-column: 1 / -1 !important; width: auto; }
+/* np-fit-v1 (브래드퍼드 새 커리어 8.7 경기 전날판, 1456 폭: 'Adam Phil…' with room left, '마틴 크레인 1' cut at the right edge) */
+.np-man b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+.np-man small { white-space: normal; line-height: 1.35; }
+.np-spread.v2 .np-board { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.np-spread.v2 .np-board .np-bh { grid-column: 1 / -1; }
+.np-spread.v2 .np-board span.lead { padding: 0; flex-direction: row; }   /* the global .lead card rule (padding, column) hit the leader's cell */
+.np-spread.v2 .np-board span b { flex: 0 0 auto; padding-left: 4px; }
+/* sw-fast-v1: a card's foil shine plays in the card rooms (카드 · 덱) and under the mouse; on other screens (선수단 · 홈…) it stands still, so the page is not painted again 60 times a second */
+.view:not(#view-cards):not(#view-deck) .ycard:not(:hover)::after { animation-play-state: paused; }
+
+/* gs-mid-v1 (jacob 12-08, 시안 A): the live board is centred; two-sided numbers around a centred label */
+.gs.gs-live{min-height:72px}.gs.gs-live .tx{padding:4px 16px 11px;text-align:center;align-self:center}.gs.gs-live .l1,.gs.gs-live .l2{display:block;text-align:center}
+.gs.gs-live .pg{right:auto;top:auto;left:50%;bottom:4px;transform:translateX(-50%);flex-direction:row;gap:4px}
+.gs.gs-mid .side{background:var(--gc,#4fd6dc)!important}.gs.gs-mid .side.sr{background:var(--gc,#94a3b8)!important}
+.gs-mid .gm-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:10px}
+.gs-mid .gm-tm{font-size:13px;font-weight:700;color:#aeb9c9;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.gs-mid .gm-tm.r{text-align:right}
+.gs-mid .gm-big{display:grid;grid-template-columns:74px auto 74px;align-items:baseline;gap:10px}.gs-mid .gm-big b{font-size:21px;font-weight:800;color:#fff;line-height:1.1}.gs-mid .gm-big b:first-child{text-align:right}.gs-mid .gm-big b:last-child{text-align:left}
+.gs-mid em{font-style:normal;font-size:13px;font-weight:600;color:#aeb9c9;white-space:nowrap}
+.gs-mid .gm-cells{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:3px;padding-top:3px;border-top:1px solid #222c3d;line-height:1.2}
+.gs-mid .gm-c{display:grid;grid-template-columns:1fr auto 1fr;gap:7px;align-items:baseline;padding:0 8px}.gs-mid .gm-c+.gm-c{border-left:1px solid #222c3d}.gs-mid .gm-c b{font-size:15.5px;font-weight:800;color:#fff}.gs-mid .gm-c b:first-child{text-align:right}.gs-mid .gm-c b:last-child{text-align:left}
+.gs-mid b.lo{color:#93a1b5!important;font-weight:700!important}
+
+/* cap-line-in-v1: 비서 '채팅 한 줄' inside the fan chat: one chat line (two at most), same width as the others */
+.ov-fan .fc-m.ovf-capln{white-space:normal!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;background:rgba(251,191,36,.12);border-left:3px solid #fbbf24;border-radius:4px;padding:2px 6px 2px 7px;margin:2px 0}
+.ov-fan .fc-m.ovf-capln .fc-bd.cap{display:inline-block!important;font-style:normal;font-size:11.5px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:5px;background:#fbbf24;color:#1a1200;vertical-align:1px;margin-right:2px}
+.ov-fan .fc-m.ovf-capln .fc-t{font-weight:600}.ov-fan .fc-m.ovf-capln .con{font-style:normal;color:#fde68a;font-weight:800}.ov-fan .fc-m.ovf-capln .cl-t{font-style:normal;font-size:12px;color:#9aa7ba;margin-left:6px}
+
+/* ov-steady-v1 (jacob 12-08): the chat over FM keeps one size. The 비서 card and the alert take their room from the lines inside the box,
+   so the window never grows or shrinks when they come and go; the oldest lines fade out at the top. */
+#ovFan > .ov-fan:not(.ovf-chip){box-sizing:border-box;display:flex;flex-direction:column;height:min(calc(var(--ovn,10) * 19px + 46px), var(--ovmx, 400px));overflow:hidden}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-h{flex:none}#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin{flex:none;margin-bottom:8px;background:#1c2538;box-shadow:0 1px 0 #0b101a}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-row{flex:1 1 0;min-height:0!important;overflow:hidden}
+#ovFan > .ov-fan:not(.ovf-chip) .ovf-list{overflow:hidden;min-height:0}
+#ovFan .ov-fan .fc-m{flex:none;line-height:1.62}
+#ovFan .ov-fan .fc-m .fc-emo ~ .fc-emo{display:none}#ovFan .ov-fan .fc-emo{opacity:.85}
+
+/* mtc-rep-v1 (jacob 12-08): position order, a sub right under the man he replaced (🔄 + minute), the replaced man dimmed in his own slot */
+.mtc-man.gone.inl { border-top: 0; margin-top: 0; padding-top: 4px; border-bottom-style: dashed; }
+.mtc-man.rep { padding-left: 14px !important; position: relative; background: linear-gradient(90deg, rgba(34,197,94,.07), transparent 60%); }
+.mtc-man.rep::before { content: '🔄'; position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 10px; line-height: 1; }
+
+/* ca-rep-v1 (jacob 12-08 "너무 읽기힘들다 보기좋게 사이즈조절해"): 선수별 한 줄 = one FM-order list, a sub right under the man he replaced,
+   bigger type (name 15 · line 14), two chips, columns that never split a starter from his sub */
+.mtc-review.cr .cr-pls.cr-cols { display: block; columns: 2 400px; column-gap: 10px; max-width: 1240px; }
+.cr-pair { break-inside: avoid; display: grid; gap: 2px; margin-bottom: 5px; }
+.cr-pair.sw { border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(127,140,160,.22); padding: 2px; }
+.mtc-review.cr .cr-pl { grid-template-columns: 38px minmax(0, 1fr) auto !important; grid-template-areas: "f mid r" "f cps r" !important; row-gap: 3px; padding: 8px 10px 8px 12px !important; }
+.mtc-review.cr .cr-pl.rep { margin-left: 18px; }
+.mtc-review.cr .cr-pl .cr-f, .mtc-review.cr .cr-pl .initials.cr-f { width: 38px; height: 38px; font-size: 12.5px; }
+.mtc-review.cr .cr-mid b { font-size: 15px; }
+.mtc-review.cr .cr-mid b em.ps { font-size: 11px; min-width: 34px; }
+.mtc-review.cr .cr-mid b small.io { font-size: 11px; }
+.mtc-review.cr .cr-mid .say { font-size: 14px; line-height: 1.35; white-space: normal; overflow: visible; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mtc-review.cr .cr-pl .cps { justify-content: flex-start; }
+.mtc-review.cr .cr-pl .cps i { font-size: 12px; padding: 2px 8px; }
+.mtc-review.cr .cr-r .cr-rt { min-width: 46px; font-size: 16px; padding: 4px 7px; }
+.mtc-review.cr .cr-r small { font-size: 11.5px; }
+.mtc-review.cr .cr-pl.gone { opacity: .78; }
+.mtc-review.cr .cr-grp h6 { font-size: 12.5px; }
+/* home-fit-v1 (jacob 12-08 home): 비서 line shows up to 4 lines (was cut at 3 in the narrow tile) · checklist rows never push a 4th child into the icon column · long chips end with … */
+.kpi-coach.cs-solo.kc-wm .cs-line { -webkit-line-clamp: 4; font-size: 13px; line-height: 1.4; transform: translateY(-46%); }
+.bf-row > :nth-child(n+4) { grid-column: 2 / -1; writing-mode: horizontal-tb; }
+.bf-v { min-width: 0; } .bf-v > .bf-inj { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.nx-card.sk-one { padding-bottom: 12px; } .card.nx-card.sk-one h3 { margin-bottom: 4px; }
+/* css-retry-v1: the 6 hub button keeps its look even before v6-base.css arrives */
+.md-go6 { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: #4fd6dc; font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+/* wide-ratio-v1 → one wide-cap rule lives in v6-base.css (design 3e6dc621, 1860) */
+/* note-alt-v1: Alt held over the top info window: it shows that it can be dragged */
+#ovRoot.alt .gs{outline:2px dashed #f2c94c;outline-offset:-2px;cursor:move}
+
+/* fl-none-v1: no flow curve → one quiet line instead of an empty chart */
+.mfl.mfl-none { display: block; height: auto; min-height: 0; padding: 14px 12px; border: 1px dashed rgba(127,127,127,.28); border-radius: 10px; }
+.mfl.mfl-none .mfl-wait { height: auto; display: block; text-align: left; font-size: 13px; line-height: 1.5; color: var(--muted); }
+/* chat-glide-v1 (jacob 12-08 "번쩍번쩍이라 어지럽다"): lines ride one strip that glides up; no fade-in, no blink on new lines, pins or alerts */
+.ovf-rows{flex:1 1 0;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
+.ovf-rl{flex:none;min-width:0;will-change:transform}
+#ovFan .ov-fan .ovf-rl .fc-m,#ovFan .ov-fan .ovf-rl .fc-m *,#ovFan .ov-fan .ovf-capln,#ovFan .ov-fan .ovf-pin.fresh,#ovFan .ov-fan .ovf-al .fc-al{animation:none!important;transition:none!important}
+/* gs-crest-v1: small crests beside the club names on the info board */
+.gs-mid .gm-tm{display:flex;align-items:center;gap:6px}.gs-mid .gm-tm.r{justify-content:flex-end}.gs-mid .gm-tm u{text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gs-mid .gm-cr{flex:none;width:18px;height:18px;object-fit:contain}
+.gs-mid .gm-top{align-items:center;gap:6px}.gs-mid .gm-big{grid-template-columns:52px auto 52px;gap:8px}.gs-mid .gm-cr{width:16px;height:16px}.gs-mid .gm-tm{gap:5px}
+
+/* gs-graph-v1 · gs-dot-v1 · gs-name-v1 (jacob 12-08): bars instead of empty room on the info board, clickable page dots, room for names */
+.gs.gs-live{width:min(520px,var(--gsmax,440px))}.gs-mid b{white-space:nowrap}
+.gs-mid .gm-k{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:#aeb9c9;white-space:nowrap}.gs-mid .gm-k b{font-size:15px;font-weight:800;color:#fff}.gs-mid .gm-k svg{flex:none;opacity:.9}
+.gs-mid .gm-bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-top:5px}.gs-mid .gm-bar>b{font-size:21px;font-weight:800;color:#fff;line-height:1.1;min-width:46px}.gs-mid .gm-bar>b:first-child{text-align:right}.gs-mid .gm-bar>b:last-child{text-align:left}
+.gs-mid .gb{display:flex;gap:2px;height:20px;border-radius:5px;overflow:hidden;min-width:0}
+.gs-mid .gb i{display:block;min-width:0;font-style:normal;font-size:13px;font-weight:700;line-height:20px;text-align:center;color:#e2e8f0;white-space:nowrap;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.gs-mid .gb .a{background:var(--cu,#4fd6dc)}.gs-mid .gb .d{background:#3a4558}.gs-mid .gb .b{background:var(--ct,#94a3b8)}
+.gs-mid .gb.thin{height:4px;border-radius:2px;margin-top:4px}.gs-mid .gb.thin i{box-shadow:none}.gs-mid .gm-cells.nb{border-top:0;margin-top:2px}
+.gs-mid .gm-chips{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:5px}
+.gs-mid .gm-chip{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:1px 6px;border-radius:6px;background:#161d2b}.gs-mid .gm-chip b{font-size:16px;font-weight:800;color:#cbd5e1}.gs-mid .gm-chip.on{background:#243049;box-shadow:inset 0 0 0 1px #3b4a66}.gs-mid .gm-chip.on b{font-size:19px;color:#fff}
+.gs.gs-live .pg{gap:7px}.gs.gs-live .pg i{position:relative;width:6px;height:6px;cursor:pointer}.gs.gs-live .pg i::after{content:"";position:absolute;left:-4px;right:-4px;top:-7px;bottom:-5px}.gs.gs-live .pg i:hover{background:#cbd5e1}
+.gs.gs-live{height:78px;min-height:0;box-sizing:border-box}.gs-mid .gb.thin{margin-top:2px}.gs-mid .gm-cells.nb{margin-top:1px;padding-top:1px}
+
+/* race-head-v1: 이대로 끝나면 = header row + 경기 column */
+.gm-race .gm-rr { grid-template-columns: 22px 24px 20px minmax(0, 1fr) 34px 28px 32px 30px; }
+.gm-race .gm-rr .gr-pl { color: var(--muted); font-weight: 600; }
+.gm-race .gm-rr.gr-hd { padding-top: 2px; padding-bottom: 2px; font-size: 10.5px; font-weight: 700; color: var(--muted); background: none; box-shadow: none; border-bottom: 1px solid rgba(127,127,127,.18); border-radius: 0; margin-bottom: 2px; }
+.gm-race .gm-rr.gr-hd > *, .gm-race .gm-rr.gr-hd strong, .gm-race .gm-rr.gr-hd small { color: inherit; font-size: inherit; font-weight: inherit; }
+.gm-race .gm-rr.gr-hd .gr-hc { font-style: normal; text-align: center; }
+/* fm-skin-v1 (jacob 12-08 15:02 KST, FM27's own in-match pop-up '벤치 32분'; picked "FM 느낌으로 바꾸기" on the card): the three overlays wear
+   the same look as FM's pop-up: dark purple glass, a thin light edge, purple for the key number and the minute, square outlined buttons,
+   ‹ › to page. Text sizes and the 진하기 setting stay as they were. Our own drawing; nothing is taken from FM's files. */
+.gs{background:#16121f;border-color:rgba(255,255,255,.3)}.gs .min{background:rgba(0,0,0,.28);color:#c77dff}
+.gs.gs-live .side{width:4px!important}.gs-mid .gm-bar>b:first-child,.gs-mid .gm-chip.on b{color:#c77dff}.gs-mid .gm-k{color:#e5e7eb}
+.gs-mid .gb .d{background:rgba(255,255,255,.2)}.gs-mid .gm-chip{background:rgba(0,0,0,.3)}.gs-mid .gm-chip.on{background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.gs-mid .gm-cells,.gs-mid .gm-c+.gm-c{border-color:rgba(255,255,255,.14)}
+.gs.gs-live.has-nav .tx{padding-left:32px;padding-right:32px}
+.gs.gs-live .gn{position:absolute;top:50%;margin-top:-17px;width:20px;height:34px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:17px;line-height:1;color:#e5e7eb;border:1px solid rgba(255,255,255,.32);border-radius:6px;background:rgba(0,0,0,.3);cursor:pointer}
+.gs.gs-live .gn.l{left:8px}.gs.gs-live .gn.r{right:8px}.gs.gs-live .gn:hover{background:rgba(199,125,255,.28);border-color:#c77dff}
+html.overlay #ovRoot:not(.cap):not(.gsroot){background:#16121f}
+#ovFan > .ov-fan:not(.ovf-chip){box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.24);box-shadow:none}
+html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):not(.goalwin):not(.gswin) body{background:#16121f!important}
+#ovFan .ovf-pin .op-h em{font-style:normal;font-weight:800;color:#c77dff}
+#ovFan .ov-fan .fc-m.ovf-capln{background:rgba(0,0,0,.34);border-left-color:#c77dff}#ovFan .ov-fan .fc-m.ovf-capln .fc-bd.cap{background:#7b2cbf;color:#fff}#ovFan .ov-fan .fc-m.ovf-capln .con{color:#e0b3ff}
+#ovFan .ovf-alrow > .ovf-al .fc-al{background:rgba(0,0,0,.34)!important;border-color:rgba(255,255,255,.24)!important;box-shadow:none!important}
+#ovFan .ovf-grip{border:1px solid rgba(255,255,255,.32);border-radius:6px;background:rgba(0,0,0,.3);color:#e5e7eb}

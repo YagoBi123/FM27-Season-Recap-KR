@@ -322,6 +322,19 @@ body.v6:not(.hts-on) #sbSlim .sbh-s .lb b{font-size:14px}
 body.v6:not(.hts-on) #sbSlim .sbh-s .lb span{font-size:12px}
 body.v6:not(.hts-on) #sbSlim .sbh-s .bb{height:5px}
 body.v6:not(.hts-on) #sbSlim .sbh-co{margin-top:8px;padding:6px 12px;font-size:13px}
+/* u21-inv-v1: one folded row above 아카데미 › 지금 (read only; 💡 = a choice, ⚠️ = no league) */
+body.v6 .u21-row{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--soft);box-shadow:inset 3px 0 0 var(--warn,#e9b44c);font-size:13px;line-height:1.5;color:var(--ink)}
+body.v6 .u21-row.tip{box-shadow:inset 3px 0 0 var(--acc)}
+body.v6 .u21-row summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;min-width:0}
+body.v6 .u21-row summary::-webkit-details-marker{display:none}
+body.v6 .u21-row summary b{flex:none;color:var(--ink)}
+body.v6 .u21-row summary span{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v6 .u21-row summary u{flex:none;text-decoration:underline;text-underline-offset:3px;font-size:12.5px;font-weight:700;color:var(--ink)}
+body.v6 .u21-row[open] summary u{visibility:hidden}
+body.v6 .u21-row p{margin:6px 0 0;max-width:78ch;color:var(--ink)}
+body.v6 .u21-row p.u21-how{color:var(--muted);font-size:12.5px}
+body.v6 .u21-row p.u21-ft{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:none;color:var(--faint);font-size:12px}
+body.v6 .u21-row p.u21-ft button{flex:none;font-size:12px;padding:4px 10px}
 /* np-v6 (jacob 12-08 '신문 글씨나 이런것 보기 너무 어지럽다 · 폰트 정리 · 구조 정리'): one type scale for the paper —
    serif only in the masthead · kicker 12 · headline 26 · sub-head 16 · body 15/1.75 · meta 12.5; no italics, no emoji, no tinted boxes;
    one red (kickers only); text tabs; reading column ≤ 70 글자; items split by hairlines, not cards */
