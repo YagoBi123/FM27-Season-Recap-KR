@@ -11059,7 +11059,7 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 #v6sidec{display:none}
 body.v6 #v6sidec{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding:10px 0 0;flex:none}
 body.v6 #v6sidec + .side-tools{margin-top:8px!important}
-#v6sidec .v6c{background:var(--panel2,#151c27);border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-size:12px;color:var(--ink);cursor:pointer;min-width:0}
+#v6sidec .v6c{background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-size:12px;color:var(--ink);cursor:pointer;min-width:0}
 #v6sidec .v6c:hover{border-color:var(--acc,#4fd6dc)}
 #v6sidec .v6c-m{display:none}
 #v6sidec .v6c-nx{display:grid;grid-template-columns:20px auto minmax(0,1fr) auto;column-gap:6px;row-gap:2px;align-items:center}
@@ -11072,7 +11072,7 @@ body.v6 #v6sidec + .side-tools{margin-top:8px!important}
 #v6sidec .v6c-rk{grid-column:4;grid-row:2;font-size:12px;color:var(--muted);white-space:nowrap;font-weight:700}
 #v6sidec .v6c-op{grid-column:2/4;grid-row:2;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v6sidec .v6c-th{padding:0;border:0;background:none}
-#v6sidec .ths{background:var(--panel2,#151c27);border:1px solid var(--line);border-radius:10px;padding:8px 9px;cursor:pointer}
+#v6sidec .ths{background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line);border-radius:10px;padding:8px 9px;cursor:pointer}
 #v6sidec .ths:hover{border-color:var(--acc,#4fd6dc)}
 #v6sidec .ths.hot{box-shadow:inset 3px 0 0 var(--bad,#e5534b)}
 #v6sidec .ths-h{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
@@ -11098,15 +11098,20 @@ html[data-theme="light"] #v6sidec .th-g i{background:#1b2330}
 /* short windows: graph and extra lines go first, then budget, then the thermo card folds to one line; 다음 경기 stays */
 @media (max-height:900px){#v6sidec .ths-sp{display:none}}
 @media (max-height:800px){#v6sidec .ths-l,#v6sidec .v6c-sub,#v6sidec .v6c-bar{display:none}#v6sidec .ths-s{margin:1px 0 4px;font-size:14px}#v6sidec .v6c-bd{display:flex;justify-content:space-between;align-items:baseline;gap:6px}#v6sidec .v6c-big{font-size:13px}}
-@media (max-height:700px){#v6sidec .v6c-bd{display:none}#v6sidec .ths-h{display:none}}
+@media (max-height:700px){#v6sidec .ths-h{display:none}#v6sidec .v6c-bd{padding:6px 9px}}
 @media (max-height:620px){#v6sidec .v6c-th{display:none}}
+/* side-cards-v1b (Fable 12-08): light theme — cyan text becomes a dark teal, LIVE/today orange kept */
+html[data-theme="light"] #v6sidec .v6c-dd,html[data-theme="light"] #v6sidec .ths-h u,html[data-theme="light"] #v6sidec .ths-s.up,html[data-theme="light"] body.v6 #v6sidec .v6c-nx .v6c-m{color:#0e7490}
+html[data-theme="light"] body.v6 .sf-line.v6l .sf-mb b strong.now{color:#0e7490}
+html[data-theme="light"] #v6sidec .v6c:hover,html[data-theme="light"] #v6sidec .ths:hover{border-color:#0e7490}
+html[data-theme="light"] #v6sidec .v6c-nx.now .v6c-dd,html[data-theme="light"] body.v6 #v6sidec .v6c-nx.now .v6c-m{color:#d9431f}
 /* folded menu: icon + number only */
 body.v6.v6mini #v6sidec .v6c>*:not(.v6c-m),body.v6.v6mini #v6sidec .ths{display:none}
-body.v6.v6mini #v6sidec .v6c{display:block!important;padding:6px 2px;text-align:center;background:var(--panel2,#151c27);border:1px solid var(--line)}
+body.v6.v6mini #v6sidec .v6c{display:block!important;padding:6px 2px;text-align:center;background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line)}
 body.v6.v6mini #v6sidec .v6c-m{display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:12px;font-weight:800;line-height:1.3}
 body.v6.v6mini #v6sidec .v6c-m u{text-decoration:none;font-size:12px;font-weight:600;color:var(--muted)}
 body.v6.v6mini #v6sidec .v6c-nx .v6c-m{color:#4fd6dc}body.v6.v6mini #v6sidec .v6c-nx.now .v6c-m{color:#ff5a3c}
-@media (max-width:1150px){body.v6 #v6sidec .v6c>*:not(.v6c-m),body.v6 #v6sidec .ths{display:none}body.v6 #v6sidec .v6c{display:block!important;padding:6px 2px;text-align:center;background:var(--panel2,#151c27);border:1px solid var(--line)}body.v6 #v6sidec .v6c-m{display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:12px;font-weight:800;line-height:1.3}body.v6 #v6sidec .v6c-m u{text-decoration:none;font-size:12px;font-weight:600;color:var(--muted)}body.v6 #v6sidec .v6c-nx .v6c-m{color:#4fd6dc}}
+@media (max-width:1150px){body.v6 #v6sidec .v6c>*:not(.v6c-m),body.v6 #v6sidec .ths{display:none}body.v6 #v6sidec .v6c{display:block!important;padding:6px 2px;text-align:center;background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line)}body.v6 #v6sidec .v6c-m{display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:12px;font-weight:800;line-height:1.3}body.v6 #v6sidec .v6c-m u{text-decoration:none;font-size:12px;font-weight:600;color:var(--muted)}body.v6 #v6sidec .v6c-nx .v6c-m{color:#4fd6dc}body.v6 #v6sidec .v6c-nx.now .v6c-m{color:#ff5a3c}}
 /* sf-v6-v1 (jacob 12-08 '여기있는것들도 더 다듬어'): 시즌 흐름 tabs under 6 — rank axis + gridlines, result dots, labelled W-D-L, no cut subtitle */
 body.v6 .td-wx.sfx > small > u { display: none; }
 body.v6 .td-wx.sfx .td-wxk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

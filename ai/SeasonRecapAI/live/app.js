@@ -21248,26 +21248,29 @@
     var side = document.querySelector('aside.side'); if (!side) return;
     var box = $('v6sidec'), on = v6On() && d && d.club && !state.noClub;
     if (!on) { if (box) box.remove(); sideCk.h = null; return; }
+    // side-cards-v1b (Fable): in a match only the next-match line stays (no thermo work in-match); otherwise redo only when the data changed
+    var inM = gameLive(d), ck = (d.version || '') + '|' + (d.gameDate || '') + '|' + inM + '|' + !!(window.YG && YG.mods && YG.mods.thermo); if (box && ck === sideCk.k) return; sideCk.k = ck;
     var g = (d.next || [])[0], s = d.status || {}, mk = d.market || {}, h = '';
     if (g && g.opp && d.gameDate) {
       var dd = daysBetween(d.gameDate, g.date), lm = d.liveMatch && d.liveMatch.match, live = !!(lm && lm.live && !lm.done);
       if (dd != null && dd >= 0) {
         var dl = live ? 'LIVE' : dd === 0 ? '오늘' : 'D-' + dd, rk = s.position ? s.position + '위' : '';
-        var cs = String(g.comp || ''), cn = /프리미어/.test(cs) ? '프리미어' : /챔피언스/.test(cs) ? 'UCL' : /유로파/.test(cs) ? 'UEL' : /컨퍼런스/.test(cs) ? 'UECL' : /챔피언십/.test(cs) ? '챔피언십' : /리그 ?원|League One/i.test(cs) ? '리그 원' : /리그 ?투|League Two/i.test(cs) ? '리그 투' : /트로피|Trophy/i.test(cs) ? 'EFL 트로피' : /FA ?컵|FA Cup/i.test(cs) ? 'FA컵' : /카라바오|EFL ?컵|리그 ?컵|League Cup/i.test(cs) ? '리그컵' : /친선/.test(cs) ? '친선' : cs.replace(/^(스카이 ?벳|Sky ?Bet)\s*/i, '').slice(0, 8);
+        var cs = String(g.comp || ''), cn = /프리미어/.test(cs) ? '프리미어' : /챔피언스/.test(cs) ? 'UCL' : /유로파/.test(cs) ? 'UEL' : /컨퍼런스/.test(cs) ? 'UECL' : /챔피언십/.test(cs) ? '챔피언십' : /리그 ?원|League One/i.test(cs) ? '리그 원' : /리그 ?투|League Two/i.test(cs) ? '리그 투' : /트로피|Trophy/i.test(cs) ? 'EFL 트로피' : /FA ?컵|FA Cup/i.test(cs) ? 'FA컵' : /카라바오|EFL ?컵|리그 ?컵|League Cup/i.test(cs) ? '리그컵' : /친선|friendly/i.test(cs) ? '친선' : /라리가|La ?Liga/i.test(cs) ? '라리가' : /분데스/.test(cs) ? '분데스리가' : /세리에/.test(cs) ? '세리에 A' : /리그 ?1|Ligue 1/i.test(cs) ? '리그 1' : /K ?리그/i.test(cs) ? 'K리그' : /에레디비시/.test(cs) ? '에레디비시' : /스코티시|Scottish/i.test(cs) ? '스코틀랜드' : /슈퍼컵|Super Cup/i.test(cs) ? '슈퍼컵' : /플레이오프|play-?off/i.test(cs) ? '플레이오프' : cs.replace(/^(스카이 ?벳|Sky ?Bet|시네치|Cinch)\s*/i, '').split(/\s+/).slice(0, 2).join(' ').slice(0, 10);
         h += '<div class="v6c v6c-nx' + (dd === 0 || live ? ' now' : '') + '" data-go="game" title="' + esc('다음 경기 · ' + (g.date || '') + ' · ' + (g.home ? '홈' : '원정') + ' ' + g.opp + (g.comp ? ' · ' + g.comp : '') + (rk ? ' · 우리 ' + rk : '') + ' · 누르면 매치센터') + '">'
           + (function () { var lg = teamLogo(d, g.opp, 'v6c-lg'); return '<i class="v6c-cr' + (lg ? ' lg' : '') + '">' + (lg || esc(String(g.opp).slice(0, 1))) + '</i>'; })() + '<b class="v6c-dd">' + dl + '</b><small class="v6c-cp">' + esc(cn) + '</small><small class="v6c-rk">' + esc(rk) + '</small><span class="v6c-op">' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '</span>'
           + '<em class="v6c-m"><u>다음</u>' + dl + '</em></div>';
       }
     }
-    var TH = window.YG && YG.mods && YG.mods.thermo;
-    if (TH && TH.side) { var ts = ''; try { ts = TH.side(d); } catch (e) { } var tm = null; try { tm = TH.mini(d); } catch (e) { }
+    var TH = !inM && window.YG && YG.mods && YG.mods.thermo;
+    if (inM) { }
+    else if (TH && TH.side) { var ts = ''; try { ts = TH.side(d); } catch (e) { } var tm = null; try { tm = TH.mini(d); } catch (e) { }
       if (ts) h += '<div class="v6c v6c-th">' + ts + (tm ? '<em class="v6c-m" data-thgo="1"><u>' + tm.icon + '</u><b class="' + tm.tone + '">' + tm.temp + '°</b></em>' : '') + '</div>'; }
     else if (!sideCk.thLoad) { sideCk.thLoad = true; try { loadMod('thermo', function () { try { v6SideCards(state.data); } catch (e) { } }); } catch (e) { } }
-    if (mk.transferBudget != null) {
+    if (!inM && (mk.transferBudget != null || mk.wageLeft || mk.wages)) {   // side-cards-v1b: a save without a transfer budget still shows its wage room
       var tbP = mk.transferBudgetRaw != null && mk.transferBudgetStartRaw > 0 ? Math.max(0, Math.min(1, mk.transferBudgetRaw / mk.transferBudgetStartRaw)) : null, over = mk.wageLeftRaw < 0;
-      var short = String(mk.transferBudget).replace(/\.\d+(?=[MK억만])/, '').replace(/\s*원$/, '');
+      var short = String(mk.transferBudget != null ? mk.transferBudget : (mk.wageLeft || mk.wages || '')).replace(/\.\d+(?=[MK억만])/, '').replace(/\s*원$/, '');
       h += '<div class="v6c v6c-bd" data-go="market" title="' + esc('이적 예산 ' + mk.transferBudget + (mk.transferBudgetStart ? ' (시즌 시작 ' + mk.transferBudgetStart + ')' : '') + ' · 주급 ' + (mk.wages || '–') + (mk.wageBudget ? ' / ' + mk.wageBudget : '') + ' · 누르면 이적시장') + '">'
-        + '<div class="v6c-h"><span>🪙 이적 예산</span></div><b class="v6c-big num">' + esc(mk.transferBudget) + '</b>'
+        + '<div class="v6c-h"><span>🪙 ' + (mk.transferBudget != null ? '이적 예산' : '주급') + '</span></div><b class="v6c-big num">' + esc(mk.transferBudget != null ? mk.transferBudget : (mk.wageLeft ? (mk.wageLeftRaw < 0 ? '초과 ' : '여유 ') + String(mk.wageLeft).replace(/^-/, '') : mk.wages)) + '</b>'
         + (mk.wageLeft ? '<small class="v6c-sub">' + (over ? '<b class="dn">주급 초과 ' + esc(String(mk.wageLeft).replace(/^-/, '')) + '</b>' : '주급 여유 ' + esc(mk.wageLeft)) + '</small>' : '')
         + (tbP != null ? '<i class="v6c-bar"><u style="width:' + Math.round(tbP * 100) + '%"></u></i>' : '')
         + '<em class="v6c-m"><u>🪙</u><b>' + esc(short) + '</b></em></div>';
