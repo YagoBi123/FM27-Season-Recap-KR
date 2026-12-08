@@ -49,3 +49,4 @@ body.v6 :is(#view-game, .mtc-live) .card > h3 { border-inline-start: 3px solid v
 /* Claude: 옆 칸이 좁을 때 다음 경기 머리줄(탭)이 잘리지 않게 줄바꿈 */
 body.v6 .gpt-home .gpt-side .md-h { flex-wrap: wrap; row-gap: 6px; }
 body.v6 .gpt-home .gpt-side .md-h > .seg { flex: 0 0 auto; max-width: 100%; }
+body.v6 .gpt-home .gpt-side .md-h :is(small, .md-op) { white-space: normal; overflow: visible; text-overflow: clip; }
