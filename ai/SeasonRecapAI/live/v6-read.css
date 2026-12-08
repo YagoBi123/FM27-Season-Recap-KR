@@ -387,6 +387,7 @@
 .fx-cell span,
 .ga-who small,
 .ghost.tiny,
+.gm-race .gm-rr.gr-hd,
 .gm-rr em,
 .gm-rr small,
 .gm-s em,
@@ -398,8 +399,8 @@
 .gmd-co .cr-man .cr-tx,
 .gmd-opp h4 small,
 .gmd-stake h4 small,
-.gn-deal small,
-.gn-foot { font-size: 12px }
+.gn-deal small { font-size: 12px }
+.gn-foot,
 .gn-from small,
 .gn-mood,
 .gn-nums small,
@@ -498,8 +499,8 @@
 .kpv-od,
 .kpv-t em,
 .lab-prob th,
-.lab-wheel .lw-l,
-.lab-wheel .lw-v { font-size: 12px }
+.lab-wheel .lw-l { font-size: 12px }
+.lab-wheel .lw-v,
 .lb-al,
 .lb-b .initials,
 .lb-b .lb-rm,
@@ -544,6 +545,7 @@
 .lg-tier.sm,
 .lg-tro i,
 .lg-tro small,
+.lgb-r .v small,
 .lgx-bdg span,
 .lgx-box h5 small,
 .lgx-c small,
@@ -597,9 +599,9 @@
 .mday > h3.md-h .md-tabs button,
 .mem-p small,
 .mfl-cap,
-.mfl-feed small,
+.mfl-feed small { font-size: 12px }
 .mfl-feed.v2 .ev-n small,
-.mfl-plot .mk.red { font-size: 12px }
+.mfl-plot .mk.red,
 .mfl-plot .mk.yellow,
 .mfl-plot .now em,
 .mfl-plot u,
@@ -697,9 +699,9 @@
 .mtc-bn .ps,
 .mtc-bn b small,
 .mtc-chips span,
-.mtc-col h4 small,
+.mtc-col h4 small { font-size: 12px }
 .mtc-cols .mtc-row .nm small,
-.mtc-cols .mtc-row .res { font-size: 12px }
+.mtc-cols .mtc-row .res,
 .mtc-ev span em,
 .mtc-ev span small,
 .mtc-flow .mk,
@@ -729,6 +731,9 @@
 .mtc-pn b,
 .mtc-pn small,
 .mtc-review.cr .cr-head > .ca-grade small,
+.mtc-review.cr .cr-mid b em.ps,
+.mtc-review.cr .cr-mid b small.io,
+.mtc-review.cr .cr-r small,
 .mtc-row .nm small,
 .mtc-row .res,
 .mtc-row .xg,
@@ -794,12 +799,12 @@
 .nx-meta em,
 .nx-meta i,
 .nx-meta i.nx-df,
-.nx-nm small,
+.nx-nm small { font-size: 12px }
 .nx-note,
 .nx-pie,
 .nx-sd i,
 .nx-sd span,
-.nx-tag { font-size: 12px }
+.nx-tag,
 .nx-when em,
 .nx2 .x2r,
 .nx2.xi2 .sr-pl.x2 b,
@@ -881,6 +886,9 @@
 .pl-dd,
 .pl-dsum small,
 .pl-k small,
+.pl-lgx,
+.pl-lt .t em,
+.pl-lt small,
 .pl-meta > em,
 .pl-meta q,
 .pl-opts button small,
@@ -891,7 +899,7 @@
 .pl-srcbar i,
 .pl-sv i,
 .pl-tr b,
-.pl-tr small,
+.pl-tr small { font-size: 12px }
 .pl-y small,
 .pmeta,
 .pn-askr small,
@@ -899,7 +907,7 @@
 .pn-meta i,
 .pn-rv small,
 .pn-seg button i,
-.pn-sum i { font-size: 12px }
+.pn-sum i,
 .pp em,
 .pp-box span,
 .pp-kick,
@@ -991,7 +999,7 @@
 .sc-r2 .mo small,
 .sc-slot > em,
 .sc-slot > i,
-.sc-slot > small,
+.sc-slot > small { font-size: 12px }
 .sc-src .sc-cap,
 .sc-src button b,
 .sc-srcb i,
@@ -999,7 +1007,7 @@
 .sc-stat span,
 .sc-tabs button small,
 .sc-tags em,
-.sc-tbl { font-size: 12px }
+.sc-tbl,
 .sc-tot small,
 .sdot .sname,
 .sdot i,
@@ -1091,7 +1099,7 @@
 .sq-legend .sq-chip,
 .sq-presets > small,
 .sq-scope small,
-.sq-sel label,
+.sq-sel label { font-size: 12px }
 .sq-why em,
 .squad-wrap .ten,
 .sr-award small,
@@ -1099,7 +1107,7 @@
 .sr-fans span,
 .sr-pl small,
 .sr-pl.x2 small,
-.sr-studio small { font-size: 12px }
+.sr-studio small,
 .sr-txt small,
 .srv-ach span,
 .srv-aw em,
@@ -1157,6 +1165,7 @@
 .t3-lvh small,
 .t3-mt div,
 .t3-pre>small,
+.t3-res,
 .t3-rmap b,
 .t3-rmap small,
 .t3-sb,
@@ -1190,7 +1199,7 @@
 .td-top3 .t3x .t3-ft,
 .td-top3 .t3x .t3-n,
 .td-top3 .t3x .t3-none,
-.td-wx .td-wxr b,
+.td-wx .td-wxr b { font-size: 12px }
 .td-wx .td-wxr em,
 .td-wx .td-wxr strong.wx-ps small,
 .td-wx .td-wxr strong.wx-ps sup,
@@ -1199,7 +1208,7 @@
 .ten-tip,
 .ten.sm,
 .tf2 .tf-top > i small,
-.tf2 .tf-top > span em { font-size: 12px }
+.tf2 .tf-top > span em,
 .th-ttl small,
 .th-ttl span,
 .tk-how small,
@@ -1290,7 +1299,7 @@
 .today .tg-riv .rr-r b,
 .today .tg-riv .rr-r b u,
 .today .tg-riv > em,
-.today .tg-riv > span,
+.today .tg-riv > span { font-size: 12px }
 .today .tg-riv > span .rr-swap,
 .today .tn-c b,
 .today .ts-c .ts-f .fb,
@@ -1299,7 +1308,7 @@
 .top.tf2 #wnBtn .pn-badge,
 .tr-medal em,
 .tr-rooms small,
-.tr-sy em { font-size: 12px }
+.tr-sy em,
 .tr-years span,
 .tr-ytag,
 .trl-age em b,
@@ -1390,7 +1399,7 @@
 .wr-in,
 .wr-money small,
 .wr-money span,
-.wr-more,
+.wr-more { font-size: 12px }
 .wr-need > small,
 .wr-note,
 .wr-nums em,
@@ -1399,7 +1408,7 @@
 .wr-pr,
 .wr-sl .wr-more,
 .wr-sl h4 small,
-.wr-slot { font-size: 12px }
+.wr-slot,
 .wr-t em,
 .wr-t small,
 .wrow .face,
@@ -1490,7 +1499,7 @@
 .ygr-st.hd,
 .yk-col>p,
 .yk-deal th,
-.yk-kpi em,
+.yk-kpi em { font-size: 12px }
 .yk-off small,
 .ykpi em,
 .yl-br b small,
@@ -1499,7 +1508,7 @@
 .yl-brq,
 .yl-checks span,
 .yl-chr button,
-.yl-dec small { font-size: 12px }
+.yl-dec small,
 .yl-lvp h6 small,
 .yl-nd,
 .yl-pg em,
