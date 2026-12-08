@@ -11188,3 +11188,12 @@ html[data-theme="light"] .dk-ltab button.on { border-color: #0e7490; }
 .dk-pair .dk-card .mtc-bar.sp .spb { height: 6px; }
 .dk-wslot .msl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n t" "w w" "a a"; }
 .dk-wslot .msl .why { white-space: normal; overflow: visible; }
+/* wx-four-v1 (jacob 12-08 '날씨 3~4개정도만 · 지나간건 드레그해서 · 가로 줄이고'): the 날씨 view shows the latest 4 months, older ones by drag/wheel
+   (newest at the right edge, the row already scrolls); the season dot strip beside it is dropped there (it made the cards tall and its text was cut) */
+body.v6 .td-wx .td-wxr.sf-wx > .td-tl { display: none !important; }
+body.v6 .td-wx .td-wxr.sf-wx > span { flex: 0 0 calc((100% - 18px) / 4) !important; min-width: 0 !important; max-width: none !important; padding: 7px 0 6px !important; }
+body.v6 .td-wx .td-wxr.sf-wx { gap: 6px !important; align-items: flex-start; }
+body.v6 .td-wx .td-wxr.sf-wx:has(> span:nth-of-type(5)) { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px); mask-image: linear-gradient(to right, transparent 0, #000 28px); }
+/* td-w-v2 (jacob 12-08 '줄어든 가로만큼 얘들을 비율맞게 늘리고'): 시즌 흐름 narrower, 시즌 목표 and 홈 요새 · 원정 군단 take the room */
+@media (min-width: 1700px) { body.v6:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx.hasgoal { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .92fr) minmax(0, 1.12fr); } }
+body.v6 .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) { direction: ltr; flex-direction: row-reverse !important; justify-content: flex-end !important; }
