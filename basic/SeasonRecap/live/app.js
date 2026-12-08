@@ -16487,6 +16487,7 @@
       state.mcSeenLive = { id: id, m: lm, at: Date.now() }; // v5.18.5: the just-played card until FM hands over the report
       if (!state.mcProt || state.mcProt.id !== id) { state.mcProt = { id: id, ver: +d.version || 0 }; var fm0 = d.lastMatch; state.mcFm0 = fm0 && fm0.home ? mcId(fm0) + ' ' + fm0.hs + '-' + fm0['as'] : ''; }   // late-rec-v1 (rbTick); ft-flash-v1: FM's report as it stood at kick-off
       var L = S.live, last = L.pts[L.pts.length - 1], min = mcMinute(lm);
+      try { if (!L.shape || (min != null && min <= 46)) { var lsh = menShape(d, lm, true); if (lsh && lsh !== L.shape) { L.shape = lsh; ch = true; } } } catch (eSh) { }   // rec-shape-v2: the shape we started in (first half), kept with the match
       // The clock went far back: what we had was left over from before kick-off, so start again.
       // flow-keep-v1: only a real restart (the clock back near kick-off at 0-0); any other clock that reads far back is a misread minute.
       if (last && min != null && min < last.t - 20) { if (min <= 5 && !(+lm.hs) && !(+lm['as'])) { S.live = L = { id: id, pts: [], ev: [], seen: {} }; last = null; ch = true; } else min = null; }
@@ -16573,7 +16574,7 @@
       if (!S.list.some(function (r) { return r.id === fid; })) {
         var rec = { id: fid, date: fm.date, home: fm.home, away: fm.away, hs: fm.hs, as: fm['as'], comp: fm.comp, stage: fm.stage, mineHome: fm.mineHome != null ? !!fm.mineHome : fm.home === d.club, homeLogo: fm.homeLogo, awayLogo: fm.awayLogo,
           att: fm.att, potm: fm.potm, potmRating: fm.potmRating, scorers: fm.scorers, hStats: fm.hStats || null, aStats: fm.aStats || null, hMen: (fm.hMen || []).slice(0, 20), aMen: (fm.aMen || []).slice(0, 20), form: d.formation || undefined };
-        try { var rsh = menShape(d, rec); if (rsh) { rec.shape = rsh; } } catch (eS) { }   // rec-shape-v1: the shape actually played (form stays FM's record)
+        try { var rsh = menShape(d, rec, false) || (S.live && S.live.id === fid && S.live.shape) || menShape(d, rec, true) || null; if (rsh) { rec.shape = rsh; } } catch (eS) { }   // rec-shape-v1: the shape actually played (form stays FM's record)
         if (S.live && S.live.id === fid) { rec.pts = S.live.pts; rec.ev = S.live.ev; }
         try { ftLog('record ' + fid + ' · flow ' + ((rec.pts || []).length) + (S.live ? (S.live.id === fid ? '' : ' · live was ' + S.live.id) : ' · no live')); } catch (e) { }   // ft-diag-v1 (6단계 5 노리치전: 흐름 없음)
         try { if (mrGive(d, rec)) packQueue(state.data || d); } catch (e1) { diagNote('mr ' + e1); }
@@ -17714,20 +17715,32 @@
   //   attacking midfielders with no AMC count as forwards, one DM with two CMs is a 3-man midfield). Null when it cannot tell (red card, no positions).
   function liveShape(d) {
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live) return null;
-    return menShape(d, m);
+    return menShape(d, m, true);
   }
   // rec-shape-v1 (night test 12-09 미들즈브러: a win in the lab's 3-4-3 counted as '안 써 봄', since a record's form is FM's season-most-used
-  //   d.formation): the shape of OUR men on the pitch at the end of a match (live or recorded), same naming as liveShape; null when unknown.
-  function menShape(d, m) {
-    var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, M0 = (mh ? m.hMen : m.aMen) || [], L = m.live ? mcOnPitch(M0) : M0.filter(function (p) { return p && !p.gone && !(p.off != null && !isNaN(p.off)); }), c = {}, n = 0, bad = false;
-    L.forEach(function (p) { var ps = mcBitPos(p); if (ps === 'GK') return; if (!ps) { bad = true; return; } c[ps] = (c[ps] || 0) + 1; n++; });
+  //   d.formation): the shape of OUR men, same naming as liveShape; null when unknown.
+  // rec-shape-v2 (PC 12-09 볼턴: still '4-2-3-1 · 달라' at HT and '안 써 봄' after 3 games in 3-4-3): v1 read only FM's per-man position masks and
+  //   needed exactly 10 outfield men on the pitch. Now: (a) men on the pitch, (b) the starting eleven (no 'on' minute), each by its mask, then
+  //   (c) when the match is today's (live, or the record being written at full time), the positions of FM's own line-up (d.lineup).
+  function shapeOfPos(P) {
+    var c = {}, n = 0, bad = false;
+    P.forEach(function (ps) { if (ps === 'GK') return; if (!ps) { bad = true; return; } c[ps] = (c[ps] || 0) + 1; n++; });
     if (bad || n !== 10) return null; var g = function (k) { return c[k] || 0; };
     var cb = g('CB') + g('SW'), wb = g('LWB') + g('RWB'), D = cb + g('LB') + g('RB'), DM = g('CDM'), M = g('CM') + g('LM') + g('RM'), AM = g('CAM'), W = g('LW') + g('RW'), F = g('ST');
     if (cb >= 3) M += wb; else D += wb;
     if (!AM) F += W; else AM += W;
     if (DM === 1 && M === 2 && !g('LM') && !g('RM')) { M += 1; DM = 0; }
+    if (DM === 1 && M === 1 && !g('LM') && !g('RM') && AM) { DM = 2; M = 0; }   // one holder + one CM under three AMs = FM's 4-2-3-1 double pivot
     if (D < 3 || D > 5) return null;
     return [D, DM, M, AM, F].filter(function (v) { return v > 0; }).join('-');
+  }
+  function menShape(d, m, today) {
+    var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, M0 = ((mh ? m.hMen : m.aMen) || []).filter(Boolean);
+    var onP = m.live ? mcOnPitch(M0) : M0.filter(function (p) { return !p.gone && !(p.off != null && !isNaN(p.off)); });   // a record is read, never marked
+    var st = M0.filter(function (p) { return !(p.on != null && !isNaN(p.on)); }).slice(0, 11);
+    var r = shapeOfPos(onP.map(mcBitPos)) || shapeOfPos(st.map(mcBitPos));
+    if (!r && today) { var lu = ((d && d.lineup) || []).slice(0, 11); if (lu.length === 11) r = shapeOfPos(lu.map(function (x) { return posName(x && x.pos) || ''; })); }
+    return r || null;
   }
   function oppShapeTip(m, opp, min) {
     var id = mcId(m), S = state.oppSh, now = Date.now(); if (!S || S.id !== id) S = state.oppSh = { id: id, base: null, cand: null, at: 0, n: 0, tip: null, tipMin: 0 };
