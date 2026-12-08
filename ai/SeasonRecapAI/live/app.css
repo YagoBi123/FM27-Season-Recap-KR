@@ -11046,3 +11046,15 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 /* race-wdl-v1 (jacob 12-08 '실시간 순위 승무패도'): 승·무·패 column, live; same card width (team name gives way) */
 .gm-race .gm-rr { grid-template-columns: 20px 22px 18px minmax(0, 1fr) 32px 24px 44px 28px 26px; gap: 5px; }
 .gm-race .gm-rr .gr-wdl { color: var(--muted); font-weight: 600; font-size: 11.5px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+/* who-pop-v1 (jacob 12-08 '이거 누르면 팝업뜨게해줘 누구인지'): every man of a 'N명' line, one per row */
+.who-box { width: min(460px, 94vw); max-height: 80vh; overflow: auto; }
+.who-box .who-h { margin: 0 44px 10px 0; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.who-box .who-h small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.who-box .who-h.lv-bad small { color: #f87171; } .who-box .who-h.lv-warn small { color: #eab308; }
+.who-box .who-list { display: flex; flex-direction: column; gap: 4px; }
+.who-box .who-list .bf-inj { display: flex; align-items: center; margin: 0; padding: 6px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
+.who-box .who-list .bf-inj em { margin-left: auto; font-size: 12.5px; font-weight: 500; text-align: right; }
+.who-box .who-list .bf-inj .face, .who-box .who-list .bf-inj .initials { margin-left: -4px; }
+.who-box .who-ft { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.bf-k[data-bfwho], .bf-more[data-bfwho] { cursor: pointer; } .bf-k[data-bfwho]:hover, .bf-more[data-bfwho]:hover { text-decoration: underline; text-underline-offset: 3px; }
+.who-box .who-list .bf-inj .who-pos { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--hair); border-radius: 5px; padding: 0 5px; margin-left: 2px; }

@@ -154,6 +154,7 @@
       'body:not(.v6) #v6how{display:none!important}',
       '#v6how .v6st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding-right:12px;margin-right:2px;border-right:1px solid var(--hair);max-width:min(560px,60vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '#v6how .v6st:only-child{border-right:0}',
+      '#v6how .v6st.v6st-who{cursor:pointer;border-radius:6px}#v6how .v6st.v6st-who:hover b{text-decoration:underline;text-underline-offset:3px}',   // who-pop-v1
       '#v6how .v6st b{font-size:12.5px}',
       '#v6how .v6st.lv-bad b{color:#f87171}#v6how .v6st.lv-warn b{color:#eab308}',
       '#v6how .v6st em{font-style:normal;color:var(--muted)}',
@@ -259,7 +260,7 @@
     try {
       var HL = r.k === 'today' && key === 'now' && !welc ? Y.homeLine : null;
       if (HL) {
-        var st = '<span class="v6st lv-' + esc(HL.lv || 'none') + '"><b>' + esc(HL.ic) + ' ' + esc(HL.t) + '</b>' + (HL.u ? ' · ' + esc(HL.u) : '') + (HL.fm ? ' · <em>' + esc(HL.fm) + '</em>' : '') + (HL.go ? ' <button type="button" class="v6st-go" data-v6tab="' + esc(HL.go) + '">' + esc(HL.gn) + ' ›</button>' : '') + '</span>';
+        var st = '<span class="v6st lv-' + esc(HL.lv || 'none') + (HL.who ? ' v6st-who" data-bfwho="' + esc(HL.ic) + '" role="button" tabindex="0" title="눌러서 누구인지 보기' : '') + '"><b>' + esc(HL.ic) + ' ' + esc(HL.t) + '</b>' + (HL.u ? ' · ' + esc(HL.u) : '') + (HL.fm ? ' · <em>' + esc(HL.fm) + '</em>' : '') + (HL.go ? ' <button type="button" class="v6st-go" data-v6tab="' + esc(HL.go) + '">' + esc(HL.gn) + ' ›</button>' : '') + '</span>';
         hh = hh ? hh.replace('<b>' + esc(r.n) + '에서 할 수 있는 것</b>', st + '<b class="v6st-sep">' + esc(r.n) + '에서 할 수 있는 것</b>') : st;
       }
     } catch (e) { }
