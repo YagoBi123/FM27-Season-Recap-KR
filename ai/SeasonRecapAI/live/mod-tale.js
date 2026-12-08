@@ -293,7 +293,8 @@
     });
     if (S.ch.done.length > 20) S.ch.done = S.ch.done.slice(-20);
   }
-  function chaseNews(d) { var c = chases(d).filter(function (c) { return c.kind !== 'chance' && c.kind !== 'own' && c.rec - c.now >= 0 && c.rec - c.now <= 2; }).sort(function (a, b) { return (a.rec - a.now) - (b.rec - b.now); })[0]; return c ? '<button type="button" data-v6tab="records">▲ ' + esc(c.t + ' ' + gapTxt(c)) + '</button>' : ''; }
+  function chaseNews(d) { if (document.body && document.body.classList.contains('v6')) return '';   // cd-one-v1: under 6 the home 이정표 카운트다운 card shows the chase (one number, '경신까지')
+    var c = chases(d).filter(function (c) { return c.kind !== 'chance' && c.kind !== 'own' && c.rec - c.now >= 0 && c.rec - c.now <= 2; }).sort(function (a, b) { return (a.rec - a.now) - (b.rec - b.now); })[0]; return c ? '<button type="button" data-v6tab="records">▲ ' + esc(c.t + ' ' + gapTxt(c)) + '</button>' : ''; }
 
   // ══ ✎ 3. 선수 서사 ═══════════════════════════════════════
   // Per player this season: games in order (perf log), each {date, opp, m, r, g, a}. Arc = a pattern of those.
