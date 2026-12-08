@@ -17887,6 +17887,7 @@
     else { k = ''; v = p.l1 || ''; sub = p.l2 || ''; }
     var vl = plain(v).length, vc = vl > 22 ? ' xs' : vl > 15 ? ' sm' : '', W = Math.min(580, gsMax()), pin = !!c.pin;
     if (!side) vc = vl > 30 ? ' xs' : vl > 22 ? ' sm' : '';
+    if (ph && side) vc = vl > 19 ? ' xs' : vl > 11 ? ' sm' : '';   /* photo-fit-v1 (Fable review 12-09): the photo takes 59px of the text column, so the big line steps down one size earlier */
     return '<div class="gs gs-live gt' + (p.cls || '') + (pin ? ' pin' : '') + (side ? '' : ' wide') + (W < 520 ? ' nar' : '') + '" data-gk="' + esc(p.t + (p.nk && p.nk.id ? ':' + p.nk.id : '')) + '" style="' + cv + 'width:' + W + 'px">'
       + '<span class="gt-tab" data-gpin="1" title="누르면 이 쪽에 고정"><i>' + ic + '</i><b>' + esc(lb) + '</b>' + (pin ? '<u>📌 고정</u>' : '') + '</span>'
       + '<span class="gt-mid' + (ph ? ' hp' : '') + '" data-gpin="1">' + ph + '<span class="gt-bx">' + (k ? '<span class="gt-k">' + k + '</span>' : '') + '<span class="gt-v' + vc + '">' + v + '</span>' + (sub ? '<span class="gt-s">' + sub + '</span>' : '') + '</span></span>'
