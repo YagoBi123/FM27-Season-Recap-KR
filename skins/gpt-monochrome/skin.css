@@ -55,7 +55,7 @@ body.v6 header.top { border-bottom: 2px solid var(--ink); }
 body.v6 header.top :is(button, .date, .live-dot) { border: 2px solid var(--line); border-radius: 3px; }
 body.v6 aside.side { border-right: 1px solid var(--ink); }
 body.v6 .kpi, body.v6 details.card { border: 2px solid var(--line); box-shadow: none; border-radius: 3px; }
-body.v6 .view :is(b, strong):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"]) *) { font-weight: 800; }
+body.v6 .view :is(b, strong):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"], .bx, .sk, .yc, .rc, .tier, .rar, .mtc-sb) *) { font-weight: 800; }
 body.v6 .view a[href] { text-decoration: underline; }
 /* 큰 점수판 */
 body.v6 .sbh { border: 2px solid var(--ink); border-radius: 3px; background-image: none; box-shadow: none; }
@@ -78,8 +78,8 @@ body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .bm-grid > div, .gl-top3, .cg-g, .co
 body.v6 #view-now { --today-signal: var(--ink); }
 body.v6 #view-now :is(.brief, .mday, .formc, .ltable) > h3 { border-inline-start: 4px solid var(--today-signal); padding-inline-start: 8px; }
 body.v6 #view-now .bf-row:focus-within { outline: 2px solid var(--today-signal); outline-offset: -2px; }
-@media (min-width: 1250px) {
-  body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4) { grid-template-columns: minmax(0, 2.35fr) minmax(0, 1fr) !important; align-items: start; }
+@media (min-width: 1500px) {
+  body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4) { grid-template-columns: minmax(0, 1.7fr) minmax(440px, 1fr) !important; align-items: start; }
   body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4) > .now-side { grid-column: 1; grid-row: 1; }
   body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4) > .stack { grid-column: 2; grid-row: 1; }
 }

@@ -86,8 +86,8 @@ body.v6 .view .kpi {
 
 /* ── 모양 v3 (Claude, 키트 k01 그라데이션 · k03/k10 다크 뉴모피즘 · k12/k13 네온 네이비를 공부해서):
    한밤 = 보랏빛 가는 테두리 판 · 튀어나온 깊이 그림자 · 고른 탭은 물빛→보라 그라데이션 · 숫자도 그라데이션 · 점선 목록 ── */
-:root { --nt-grad: linear-gradient(120deg, #3ee0d0, #6f8cff 50%, #b06cff); --nt-lav: rgba(120, 132, 200, .42); --nt-deep: 6px 6px 16px rgba(0, 0, 0, .55), -4px -4px 12px rgba(120, 130, 255, .05); }
-html[data-theme="light"] { --nt-grad: linear-gradient(120deg, #0b8f86, #3e5be0 50%, #7d3fd6); --nt-lav: rgba(90, 70, 200, .28); --nt-deep: 6px 6px 16px rgba(40, 40, 110, .16), -6px -6px 14px rgba(255, 255, 255, .9); }
+:root { --nt-grad: linear-gradient(120deg, #0f7d8f, #4a5fe0 50%, #8a4fe0); --nt-gtext: linear-gradient(120deg, #3ee0d0, #6f8cff 50%, #b06cff); --nt-lav: rgba(120, 132, 200, .42); --nt-deep: 6px 6px 16px rgba(0, 0, 0, .55), -4px -4px 12px rgba(120, 130, 255, .05); }
+html[data-theme="light"] { --nt-grad: linear-gradient(120deg, #0b7068, #3e5be0 50%, #7d3fd6); --nt-gtext: linear-gradient(120deg, #0b7068, #3e5be0 50%, #7d3fd6); --nt-lav: rgba(90, 70, 200, .28); --nt-deep: 6px 6px 16px rgba(40, 40, 110, .16), -6px -6px 14px rgba(255, 255, 255, .9); }
 #main { background-image: radial-gradient(900px 420px at 0% 0%, rgba(62, 224, 208, .08), transparent 65%), radial-gradient(900px 460px at 100% 0%, rgba(176, 108, 255, .12), transparent 65%); }
 body.v6 .view .card:not(.paper), body.v6 .dk-card, body.v6 .kpi, body.v6 details.card {
   border: 1px solid var(--nt-lav); box-shadow: var(--nt-deep), inset 0 1px 0 rgba(255, 255, 255, .05);
@@ -116,14 +116,14 @@ body.v6 #v6rooms .sub { border-radius: 12px; }
 body.v6 #v6rooms .sub.on { background: var(--nt-grad); color: #ffffff; box-shadow: 0 0 20px -6px rgba(111, 140, 255, .9); }
 body.v6 #v6rooms .sub.on :is(span, i, b, small) { color: #ffffff; }
 /* 숫자 = 그라데이션 글자 */
-body.v6 .view :is(.kpi strong, .kpi b, strong.num) { background: var(--nt-grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+body.v6 .view :is(.kpi strong, .kpi b, strong.num) { background: var(--nt-gtext); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
 /* 팝업 */
 body.v6 :is(.tw-box, .st-box, .overlay-card) { border-radius: 22px; border: 1px solid var(--nt-lav); box-shadow: 0 0 0 1px rgba(111, 140, 255, .15), 0 30px 70px -20px rgba(0, 0, 0, .85), 0 0 60px -20px rgba(176, 108, 255, .45); }
 html:not(.yg-live) body.v6 :is(.card:not(.paper), .dk-card) { transition: box-shadow .2s ease, border-color .2s ease; }
 html:not(.yg-live) body.v6 :is(.card:not(.paper), .dk-card):hover { border-color: rgba(111, 140, 255, .7); }
 /* 큰 점수판 = 네온 */
 body.v6 .sbh { border: 1px solid var(--nt-lav); border-radius: 22px; box-shadow: var(--nt-deep), 0 0 40px -16px rgba(111, 140, 255, .7); }
-body.v6 .sbh-sc u { background: var(--nt-grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+body.v6 .sbh-sc u { background: var(--nt-gtext); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
 body.v6 .sbh-clk { border-radius: 10px; background: var(--nt-grad); color: #ffffff; }
 /* 안쪽 칸 = 움푹 파인 네온 판 */
 body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .bm-grid > div, .gl-top3, .cg-g, .co-strip, .motm-main, .md-pane .card.scout) { background: var(--bg); border: 1px solid var(--nt-lav); border-radius: 14px; box-shadow: inset 4px 4px 10px rgba(0, 0, 0, .45), inset -2px -2px 8px rgba(120, 130, 255, .05); }

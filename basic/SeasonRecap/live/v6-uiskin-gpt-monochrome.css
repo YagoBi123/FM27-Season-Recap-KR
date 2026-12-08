@@ -1764,7 +1764,7 @@ html[data-uiskin="gpt-monochrome"] body.v6 header.top :is(button, .date, .live-d
 html[data-uiskin="gpt-monochrome"] body.v6 aside.side{ border-right: 1px solid var(--ink); }
 html[data-uiskin="gpt-monochrome"] body.v6 .kpi,
 html[data-uiskin="gpt-monochrome"] body.v6 details.card{ border: 2px solid var(--line); box-shadow: none; border-radius: 3px; }
-html[data-uiskin="gpt-monochrome"] body.v6 .view :is(b, strong):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"]) *){ font-weight: 800; }
+html[data-uiskin="gpt-monochrome"] body.v6 .view :is(b, strong):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"], .bx, .sk, .yc, .rc, .tier, .rar, .mtc-sb) *){ font-weight: 800; }
 html[data-uiskin="gpt-monochrome"] body.v6 .view a[href]{ text-decoration: underline; }
 
 html[data-uiskin="gpt-monochrome"] body.v6 .sbh{ border: 2px solid var(--ink); border-radius: 3px; background-image: none; box-shadow: none; }
@@ -1789,8 +1789,8 @@ html[data-uiskin="gpt-monochrome"] body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .
 html[data-uiskin="gpt-monochrome"] body.v6 #view-now{ --today-signal: var(--ink); }
 html[data-uiskin="gpt-monochrome"] body.v6 #view-now :is(.brief, .mday, .formc, .ltable) > h3{ border-inline-start: 4px solid var(--today-signal); padding-inline-start: 8px; }
 html[data-uiskin="gpt-monochrome"] body.v6 #view-now .bf-row:focus-within{ outline: 2px solid var(--today-signal); outline-offset: -2px; }
-@media (min-width: 1250px) {
-  html[data-uiskin="gpt-monochrome"] body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4){ grid-template-columns: minmax(0, 2.35fr) minmax(0, 1fr) !important; align-items: start; }
+@media (min-width: 1500px) {
+  html[data-uiskin="gpt-monochrome"] body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4){ grid-template-columns: minmax(0, 1.7fr) minmax(440px, 1fr) !important; align-items: start; }
   html[data-uiskin="gpt-monochrome"] body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4) > .now-side{ grid-column: 1; grid-row: 1; }
   html[data-uiskin="gpt-monochrome"] body.v6:not(.zoom-narrow) #view-now .cols.now3:not(.c4) > .stack{ grid-column: 2; grid-row: 1; }
 }

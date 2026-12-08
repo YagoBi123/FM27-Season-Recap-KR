@@ -7,8 +7,8 @@ html[data-uiskin="claude-pitch"][data-theme="light"]{--uic0_5_0:#391018;--uic0_8
 html[data-uiskin="claude-pitch"][data-theme="light"] body:not(#uisk){--bg:#e9f1eb;--bg2:#e0eae3;--panel:#ffffff;--soft:#f3f8f4;--line:#c2d3c7;--faint:#5b7064;--muted:#3a4d42;--ink:#0e1c15;--hair:rgba(15,23,42,.08);--win:#327d45;--draw:#5d7266;--loss:#bd3e30;--ok:#327d45;--warn:#9f6316;--bad:#bd3e30;--acc:#2e7a22;--acc-rgb:46,122,34;--on-acc:#ffffff;--acc-t:#2e7a22}
 html[data-uiskin="claude-pitch"] body:not(#uisk){--r:3px}
 html[data-uiskin="claude-pitch"] body.v6:not(#uisk){--r:1.5px}
-html[data-uiskin="claude-pitch"] :is(h1,h2,h3,h4,.card h3,.st-h b){font-family:"Gulim","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
-html[data-uiskin="claude-pitch"] :is(.num,.kpi b,.kpi strong,td.num){font-family:"Consolas","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
+html[data-uiskin="claude-pitch"] :is(h1,h2,h3,h4,.card h3,.st-h b):not(:is(.ycard,.pp,.paper,.sbx,.np,.gw,[class*="ysk"],.bx,.sk,.yc,.rc,.tier,.rar,.mtc-sb) *){font-family:"Gulim","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
+html[data-uiskin="claude-pitch"] :is(.num,.kpi b,.kpi strong,td.num):not(:is(.ycard,.pp,.paper,.sbx,.np,.gw,[class*="ysk"],.bx,.sk,.yc,.rc,.tier,.rar,.mtc-sb) *){font-family:"Consolas","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
 /* 모서리 · 간격 (layout.radius 0.25 · density 0.92) */
 html[data-uiskin="claude-pitch"] .ghost{border-radius:2px}
 html[data-uiskin="claude-pitch"] .banner button{padding:6.4px 12.9px;border-radius:2px}
@@ -1723,7 +1723,7 @@ html[data-uiskin="claude-pitch"] .view :is(table, .kpi, .ltable){ font-variant-n
 html[data-uiskin="claude-pitch"] .view .card:not(.paper) > h3{ letter-spacing: .015em; }
 
 
-html[data-uiskin="claude-pitch"] .view .ltable tr:hover > td:first-child{ box-shadow: inset 2px 0 0 var(--pt-tick); }
+html[data-uiskin="claude-pitch"]:not(.yg-live) .view .ltable tr:hover > td:first-child{ box-shadow: inset 2px 0 0 var(--pt-tick); }
 
 
 html[data-uiskin="claude-pitch"] :is(header.top, #v6bar, #v6rooms, aside.side, .tw-box, .st-box, .overlay-card) :is(button, a[href], select, summary):focus-visible{

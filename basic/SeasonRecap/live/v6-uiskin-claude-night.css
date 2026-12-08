@@ -7,8 +7,8 @@ html[data-uiskin="claude-night"][data-theme="light"]{--uic0_5_0:#3a0f18;--uic0_8
 html[data-uiskin="claude-night"][data-theme="light"] body:not(#uisk){--bg:#eceffa;--bg2:#e3e7f6;--panel:#ffffff;--soft:#f5f7fd;--line:#c9cfe6;--faint:#5e6788;--muted:#3c4465;--ink:#111632;--hair:rgba(15,23,42,.08);--win:#15803d;--draw:#60698a;--loss:#c0392b;--ok:#15803d;--warn:#a16207;--bad:#c0392b;--acc:#0b7f76;--acc-rgb:11,127,118;--on-acc:#ffffff;--acc-t:#0b7f76}
 html[data-uiskin="claude-night"] body:not(#uisk){--r:14.4px}
 html[data-uiskin="claude-night"] body.v6:not(#uisk){--r:7.2px}
-html[data-uiskin="claude-night"] :is(h1,h2,h3,h4,.card h3,.st-h b){font-family:"Malgun Gothic","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
-html[data-uiskin="claude-night"] :is(.num,.kpi b,.kpi strong,td.num){font-family:"Malgun Gothic","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
+html[data-uiskin="claude-night"] :is(h1,h2,h3,h4,.card h3,.st-h b):not(:is(.ycard,.pp,.paper,.sbx,.np,.gw,[class*="ysk"],.bx,.sk,.yc,.rc,.tier,.rar,.mtc-sb) *){font-family:"Malgun Gothic","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
+html[data-uiskin="claude-night"] :is(.num,.kpi b,.kpi strong,td.num):not(:is(.ycard,.pp,.paper,.sbx,.np,.gw,[class*="ysk"],.bx,.sk,.yc,.rc,.tier,.rar,.mtc-sb) *){font-family:"Malgun Gothic","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
 /* 모서리 · 간격 (layout.radius 1.2 · density 1.12) */
 html[data-uiskin="claude-night"] .ghost{border-radius:9.6px}
 html[data-uiskin="claude-night"] .banner button{padding:7.8px 15.7px;border-radius:9.6px}
@@ -1789,8 +1789,8 @@ html[data-uiskin="claude-night"] .ypt-lines .ypt-stripe.o{ fill: var(--nt-light)
 html[data-uiskin="claude-night"] .ypt-lines .ypt-ln{ stroke: var(--nt-mark); }
 
 
-html[data-uiskin="claude-night"]{ --nt-grad: linear-gradient(120deg, #3ee0d0, #6f8cff 50%, #b06cff); --nt-lav: rgba(120, 132, 200, .42); --nt-deep: 6px 6px 16px rgba(0, 0, 0, .55), -4px -4px 12px rgba(120, 130, 255, .05); }
-html[data-uiskin="claude-night"][data-theme="light"]{ --nt-grad: linear-gradient(120deg, #0b8f86, #3e5be0 50%, #7d3fd6); --nt-lav: rgba(90, 70, 200, .28); --nt-deep: 6px 6px 16px rgba(40, 40, 110, .16), -6px -6px 14px rgba(255, 255, 255, .9); }
+html[data-uiskin="claude-night"]{ --nt-grad: linear-gradient(120deg, #0f7d8f, #4a5fe0 50%, #8a4fe0); --nt-gtext: linear-gradient(120deg, #3ee0d0, #6f8cff 50%, #b06cff); --nt-lav: rgba(120, 132, 200, .42); --nt-deep: 6px 6px 16px rgba(0, 0, 0, .55), -4px -4px 12px rgba(120, 130, 255, .05); }
+html[data-uiskin="claude-night"][data-theme="light"]{ --nt-grad: linear-gradient(120deg, #0b7068, #3e5be0 50%, #7d3fd6); --nt-gtext: linear-gradient(120deg, #0b7068, #3e5be0 50%, #7d3fd6); --nt-lav: rgba(90, 70, 200, .28); --nt-deep: 6px 6px 16px rgba(40, 40, 110, .16), -6px -6px 14px rgba(255, 255, 255, .9); }
 html[data-uiskin="claude-night"] #main{ background-image: radial-gradient(900px 420px at 0% 0%, rgba(62, 224, 208, .08), transparent 65%), radial-gradient(900px 460px at 100% 0%, rgba(176, 108, 255, .12), transparent 65%); }
 html[data-uiskin="claude-night"] body.v6 .view .card:not(.paper),
 html[data-uiskin="claude-night"] body.v6 .dk-card,
@@ -1824,14 +1824,14 @@ html[data-uiskin="claude-night"] body.v6 #v6rooms .sub{ border-radius: 12px; }
 html[data-uiskin="claude-night"] body.v6 #v6rooms .sub.on{ background: var(--nt-grad); color: #ffffff; box-shadow: 0 0 20px -6px rgba(111, 140, 255, .9); }
 html[data-uiskin="claude-night"] body.v6 #v6rooms .sub.on :is(span, i, b, small){ color: #ffffff; }
 
-html[data-uiskin="claude-night"] body.v6 .view :is(.kpi strong, .kpi b, strong.num){ background: var(--nt-grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+html[data-uiskin="claude-night"] body.v6 .view :is(.kpi strong, .kpi b, strong.num){ background: var(--nt-gtext); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
 
 html[data-uiskin="claude-night"] body.v6 :is(.tw-box, .st-box, .overlay-card){ border-radius: 22px; border: 1px solid var(--nt-lav); box-shadow: 0 0 0 1px rgba(111, 140, 255, .15), 0 30px 70px -20px rgba(0, 0, 0, .85), 0 0 60px -20px rgba(176, 108, 255, .45); }
 html[data-uiskin="claude-night"]:not(.yg-live) body.v6 :is(.card:not(.paper), .dk-card){ transition: box-shadow .2s ease, border-color .2s ease; }
 html[data-uiskin="claude-night"]:not(.yg-live) body.v6 :is(.card:not(.paper), .dk-card):hover{ border-color: rgba(111, 140, 255, .7); }
 
 html[data-uiskin="claude-night"] body.v6 .sbh{ border: 1px solid var(--nt-lav); border-radius: 22px; box-shadow: var(--nt-deep), 0 0 40px -16px rgba(111, 140, 255, .7); }
-html[data-uiskin="claude-night"] body.v6 .sbh-sc u{ background: var(--nt-grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+html[data-uiskin="claude-night"] body.v6 .sbh-sc u{ background: var(--nt-gtext); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
 html[data-uiskin="claude-night"] body.v6 .sbh-clk{ border-radius: 10px; background: var(--nt-grad); color: #ffffff; }
 
 html[data-uiskin="claude-night"] body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .bm-grid > div, .gl-top3, .cg-g, .co-strip, .motm-main, .md-pane .card.scout){ background: var(--bg); border: 1px solid var(--nt-lav); border-radius: 14px; box-shadow: inset 4px 4px 10px rgba(0, 0, 0, .45), inset -2px -2px 8px rgba(120, 130, 255, .05); }

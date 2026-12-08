@@ -85,8 +85,8 @@ body.v6 header.top #club { font-family: "Batang", "바탕", serif; font-size: 1.
 body.v6 header.top :is(button, .date, .live-dot) { border-radius: 0; }
 body.v6 aside.side { border-right: 1px solid var(--ink); }
 body.v6 .kpi, body.v6 details.card { background: transparent; border: 0; border-top: 1px solid var(--ink); border-radius: 0; box-shadow: none; }
-body.v6 .view :is(h2, h3, h4, summary, b, strong):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"]) *) { font-family: "Batang", "바탕", serif; }
-body.v6 .view :is(.kpi strong, .kpi b, strong.num, td.r, td.num, td.pt, .score):not(.paper *) { font-family: Georgia, "Batang", serif; }
+body.v6 .view :is(h2, h3, h4, summary, b, strong):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"], .bx, .sk, .yc, .rc, .tier, .rar, .mtc-sb) *) { font-family: "Batang", "바탕", serif; }
+body.v6 .view :is(.kpi strong, .kpi b, strong.num, td.r, td.num, td.pt, .score):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"], .bx, .sk, .yc, .rc, .tier, .rar, .mtc-sb) *) { font-family: Georgia, "Batang", serif; }
 /* 큰 점수판 = 신문 1면 점수 */
 body.v6 .sbh { border: 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); border-radius: 0; box-shadow: none; }
 body.v6 .sbh-sc u { font-family: Georgia, "Batang", serif; font-weight: 400; }
@@ -112,10 +112,14 @@ body.v6 #view-now .brief .bf-row { border-radius: 0; border-bottom: 1px solid va
 body.v6 #view-now .cols.now3:not(.c4) { grid-template-columns: minmax(0, 1fr) !important; }
 body.v6 #view-now .cols.now3 > .now-side { grid-column: 1 / -1; grid-row: 1; }
 body.v6 #view-now .cols.now3 > .stack { grid-column: 1 / -1; }
+body.v6 #view-now .cols.now3 > .now-side { grid-template-columns: minmax(0, 1fr) !important; }
+@media (min-width: 1500px) { body.v6:not(.zoom-narrow) #view-now { max-width: 1240px; margin-inline: auto; } }
 @media (min-width: 1150px) {
   body.v6:not(.zoom-narrow) #view-now .now-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 }
 /* Magnific 신문지 결 (작게 줄인 것) */
-#main { background-image: linear-gradient(rgba(27, 28, 26, .9), rgba(27, 28, 26, .9)), url("tex:tex-paper.webp"); }
+#main { background-image: linear-gradient(rgba(27, 28, 26, .8), rgba(27, 28, 26, .8)), url("tex:tex-paper.webp"); }
 html[data-theme="black"] #main { background-image: linear-gradient(rgba(16, 20, 15, .93), rgba(16, 20, 15, .93)), url("tex:tex-paper.webp"); }
 html[data-theme="light"] #main { background-image: linear-gradient(rgba(244, 241, 228, .55), rgba(244, 241, 228, .55)), url("tex:tex-paper.webp"); }
+/* 제목 옆 작은 설명은 본문 글꼴 (명조는 넓어서 잘려요) */
+body.v6 .view h3 > small { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }

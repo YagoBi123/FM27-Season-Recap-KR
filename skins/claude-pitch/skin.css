@@ -16,7 +16,7 @@ html[data-theme="light"] { --pt-tick: #2e7a22; --pt-grid: rgba(20, 70, 35, .05);
 .view .card:not(.paper) > h3 { letter-spacing: .015em; }
 
 /* 표 줄에 마우스를 올리면 라임 선 */
-.view .ltable tr:hover > td:first-child { box-shadow: inset 2px 0 0 var(--pt-tick); }
+html:not(.yg-live) .view .ltable tr:hover > td:first-child { box-shadow: inset 2px 0 0 var(--pt-tick); }
 
 /* 키보드 위치는 라임 테두리 */
 :is(header.top, #v6bar, #v6rooms, aside.side, .tw-box, .st-box, .overlay-card) :is(button, a[href], select, summary):focus-visible {

@@ -200,7 +200,7 @@ def css_rules(css, sid):
     body = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     if body.count('{') != body.count('}'): E.append('skin.css 의 { } 짝이 안 맞아요')
     for pat, why in ((r'@import', '@import 금지 (다른 파일을 부르지 않아요)'), (r'@font-face', '@font-face 금지 (글꼴은 내려받지 않아요 · layout.font 로 PC 글꼴만)'),
-                     (r'url\(\s*(?!["\']?(?:data:image/svg\+xml|tex:tex-[\w-]+\.webp))', 'url() 은 작은 data:image/svg+xml 무늬나 이 폴더의 질감 url("tex:tex-이름.webp") 만 (인터넷 · 다른 파일 X)'),
+                     (r'url\((?!\s*["\']?(?:data:image/svg\+xml|tex:tex-[\w-]+\.webp["\']?\s*\)))', 'url() 은 작은 data:image/svg+xml 무늬나 이 폴더의 질감 url("tex:tex-이름.webp") 만 (인터넷 · 다른 파일 X)'),
                      (r'display\s*:\s*none', 'display:none 금지 (스킨은 모양만 · 기능을 숨기면 안 돼요)'), (r'visibility\s*:\s*hidden', 'visibility:hidden 금지'),
                      (r'(?<![\w-])opacity\s*:\s*0?\.?0*\s*[;}!]', 'opacity:0 금지'), (r'position\s*:\s*fixed', 'position:fixed 금지 (화면 위에 새 층을 만들지 않아요)'),
                      (r'(?<![\w-])content\s*:\s*["\'][^"\']{2,}', 'content 로 글자를 넣지 않아요 (::before/after 꾸밈은 빈 "" 만)'), (r'expression\(|javascript:|behavior\s*:', '스크립트 금지'),
@@ -360,8 +360,8 @@ def build_css(skin, live):
     if rad != 1: H.append('html[data-uiskin="%s"] body.v6:not(#uisk){--r:%gpx}' % (sid, round(6 * rad, 1)))
     fonts = []
     if lay.get('font'): fonts.append('html[data-uiskin="%s"] body:not(#uisk){font-family:"%s",%s}' % (sid, lay['font'], FONT_BASE))
-    if lay.get('fontHead'): fonts.append('html[data-uiskin="%s"] :is(h1,h2,h3,h4,.card h3,.st-h b){font-family:"%s",%s}' % (sid, lay['fontHead'], FONT_BASE))
-    if lay.get('fontNum'): fonts.append('html[data-uiskin="%s"] :is(.num,.kpi b,.kpi strong,td.num){font-family:"%s",%s}' % (sid, lay['fontNum'], FONT_BASE))
+    if lay.get('fontHead'): fonts.append('html[data-uiskin="%s"] :is(h1,h2,h3,h4,.card h3,.st-h b):not(:is(.ycard,.pp,.paper,.sbx,.np,.gw,[class*="ysk"],.bx,.sk,.yc,.rc,.tier,.rar,.mtc-sb) *){font-family:"%s",%s}' % (sid, lay['fontHead'], FONT_BASE))
+    if lay.get('fontNum'): fonts.append('html[data-uiskin="%s"] :is(.num,.kpi b,.kpi strong,td.num):not(:is(.ycard,.pp,.paper,.sbx,.np,.gw,[class*="ysk"],.bx,.sk,.yc,.rc,.tier,.rar,.mtc-sb) *){font-family:"%s",%s}' % (sid, lay['fontNum'], FONT_BASE))
     H += fonts
     dv = derived(live, sid, rad, den)
     if dv: H.append('/* 모서리 · 간격 (layout.radius %g · density %g) */\n' % (rad, den) + dv)

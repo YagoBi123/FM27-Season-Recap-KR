@@ -2,18 +2,18 @@
    흰 머리카락 테두리, 큰 둥근 모서리, 색 그림자, 파랑→하늘 알약 단추. 무거운 backdrop-filter 는 안 써요 (fps). */
 :root {
   --gl-a: #5b8cff; --gl-b: #59b8ff; --gl-c: #a78bfa; --gl-d: #f28bd0;
-  --gl-pane: color-mix(in srgb, var(--panel) 62%, transparent);
-  --gl-hair: rgba(255, 255, 255, .14);
+  --gl-pane: color-mix(in srgb, #ffffff 9%, color-mix(in srgb, var(--panel) 40%, transparent));
+  --gl-hair: rgba(255, 255, 255, .26);
   --gl-top: rgba(255, 255, 255, .22);
   --gl-shadow: 0 18px 40px -18px rgba(40, 80, 200, .55), 0 2px 8px -4px rgba(0, 0, 0, .4);
-  --gl-pill: linear-gradient(135deg, #38cff0, #4a7cf7 55%, #5b4ff0);
+  --gl-pill: linear-gradient(135deg, #2a6fd8, #3f5be2);
 }
 html[data-theme="light"] {
   --gl-pane: color-mix(in srgb, #ffffff 74%, transparent);
   --gl-hair: rgba(255, 255, 255, .9);
   --gl-top: rgba(255, 255, 255, 1);
   --gl-shadow: 0 16px 36px -18px rgba(60, 90, 200, .35), 0 2px 6px -3px rgba(40, 60, 120, .15);
-  --gl-pill: linear-gradient(135deg, #1aa3c8, #3366e6 55%, #4b3fe0);
+  --gl-pill: linear-gradient(135deg, #2160c8, #3a4fd6);
 }
 
 /* 바탕 = 색 번짐 (화면 고정 배경 아님, 스크롤과 같이 움직여요) */
