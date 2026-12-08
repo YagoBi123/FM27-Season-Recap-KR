@@ -3224,7 +3224,11 @@
   //   clear it, so the match was 'over' from 0': quick result 0-0, fan chat settled, the 경기 종료 card stayed over the live match. A live
   //   match whose clock is under 80' and whose period is not full time / extra time / penalties is not over: done waits (m._doneRaw keeps FM's flag).
   function doneGate(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.done || !m.live) return; var per = String(m.period || '');
-    if (/full|extra|penalt|shoot|승부|연장|종료/i.test(per)) return; var mn = mcMinute(m); if (mn == null || mn >= 80) return;
+    if (/full|extra|penalt|shoot|승부|연장|종료/i.test(per)) return; var mn = mcMinute(m); if (mn == null) return;
+    // done-gate-v2 (jacob 12-08 23:23 KST 브래드포드 3-1 MK 돈스: '경기 뒤 소식' + fan-chat '경기 끝' at 91:29 with 5' added still to play):
+    //   from 80' a stale done flag was trusted. Now, while the clock is still moving (m.time changed in the last 15 s), the match is not over.
+    var id = mcId(m), t = String(m.time || ''), G = state.dgClk; if (!G || G.id !== id || G.t !== t) G = state.dgClk = { id: id, t: t, at: Date.now() };
+    if (mn >= 80 && Date.now() - G.at >= 15000) return;
     m.done = false; m._doneRaw = 1; if (!state.dgLog || state.dgLog !== mcId(m)) { state.dgLog = mcId(m); try { ftLog('done flag ignored at ' + mn + "' (live, " + (per || 'no period') + ')'); } catch (e) { } } }
   function ftWatch(d) { var mdLm = d && d.liveMatch && d.liveMatch.match, nx0 = (d && (d.nextRaw || d.next) || [])[0];   // nx-done-v1: today's fixture even after it left 'next'
     try { if (state.ftAt && mdLm && mdLm.live && !mdLm.done && !/full|extra|penalt|shoot/i.test(String(mdLm.period || '')) && Date.now() - state.ftAt > 120000 && (mcMinute(mdLm) || 0) < 85) { state.ftAt = 0; state.ftFast = null; ftLog('final whistle taken back · live at ' + mcMinute(mdLm) + "'"); } } catch (e) { }   // done-gate-v1
@@ -18627,7 +18631,7 @@
     var l1 = '⚽ ' + (c.ours ? '' : '실점 · ') + esc(c.home) + ' ' + c.hs + '–' + c.as + ' ' + esc(c.away) + '<em>' + esc(c.mean) + '</em>';
     var who = c.who ? '<b>' + esc(c.smp ? c.who : lastName(c.who) || c.who) + '</b>' + (c.ours && c.n ? ' 시즌 ' + c.n + '호골' : c.today >= 2 ? ' 오늘 ' + c.today + '골' : '') : '';
     var pr = c.p0 != null && c.p1 != null ? '승리 확률 ' + gsPct(c.p0) + '% → ' + gsPct(c.p1) + '%' + (dlt ? ' <span class="' + (dlt > 0 ? 'up' : 'dn') + '">' + (dlt > 0 ? '▲' : '▼') + Math.abs(dlt) + '</span>' : '') : '';
-    if (pr && !dlt) { var mnL = 90 - (parseInt(c.min, 10) || 0); pr = mnL > 0 ? '남은 ' + mnL + '분' : ''; }   // gs-flat-v1 (PC 12-07 '승리 확률 1% → 1%'): an unchanged number says nothing
+    if (pr) { var mnL = 90 - (parseInt(c.min, 10) || 0); pr = mnL > 0 ? '남은 ' + mnL + '분' : ''; }   // gs-nowp-v1 (jacob 12-08: 승리 확률 out everywhere — goal strip too); was gs-flat-v1 (PC 12-07 '승리 확률 1% → 1%'): an unchanged number says nothing
     var l2 = [who, pr, c.fr ? '친선 경기' : ''].filter(Boolean).join(' · ');
     return '<div class="gs' + (c.ours ? '' : ' bad') + (sample ? ' smp' : '') + '"><span class="side"></span><span class="min">' + esc(c.min || '') + '</span><span class="tx"><span class="l1">' + l1 + '</span>' + (l2 ? '<span class="l2">' + l2 + '</span>' : '') + '</span></div>';
   }

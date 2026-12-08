@@ -46,7 +46,7 @@ const U = 'http://127.0.0.1:' + PORT;
     g1 = g1 || await pg.evaluate(() => { const e = document.querySelector('.gs-mc .gs'); return e ? e.textContent : null; });
     w1 = w1 || await nw.evaluate(() => { const e = document.querySelector('#ovRoot .gs:not(.gs-live)'); if (!e) return null; const r = e.getBoundingClientRect(); const z = +getComputedStyle(document.getElementById('ovRoot')).getPropertyValue('--gsz') || 1; return { t: e.textContent, w: r.width, h: r.height, z: z, gsw: document.documentElement.classList.contains('gswin') }; }); }
   if (process.env.GS_SHOTS) { try { const e = await pg.$('.gs-mc'); if (e) await e.screenshot({ path: path.join(process.env.GS_SHOTS, 'mc-line-1600.png') }); const e2 = await nw.$('#ovRoot'); if (e2) await e2.screenshot({ path: path.join(process.env.GS_SHOTS, 'over-fm.png') }); } catch (e) { } }
-  ok('GS1', g1 && /1–0/.test(g1) && /선제골/.test(g1) && /승리 확률 \d+% → \d+%/.test(g1) && /호골/.test(g1), '매치센터 줄: ' + g1);
+  ok('GS1', g1 && /1–0/.test(g1) && /선제골/.test(g1) && !/승리 확률/.test(g1) && /남은 \d+분/.test(g1) && /호골/.test(g1), '매치센터 줄: ' + g1);
   ok('GS1w', w1 && /선제골/.test(w1.t) && w1.w <= 682 * w1.z && w1.h >= 52 * w1.z && w1.h <= 66 * w1.z && w1.gsw, 'FM 위 띠: ' + JSON.stringify(w1));
   // after 6 s the strip over FM is gone; the 매치센터 line stays
   await sleep(11500);
@@ -59,7 +59,7 @@ const U = 'http://127.0.0.1:' + PORT;
   // gs-one-v1: the strip's 승리 확률 = the report's 결정적 순간 (goal minute, no xG: YG.winRates + YG.winAt, as mod-mlb moments)
   const exp = await pg.evaluate(() => { const d = YG.state.data, m = d.liveMatch.match, mh = m.home === d.club || m.mineHome === true, R = YG.winRates(d, m, mh), P = v => Math.round(v * 100), W = (t, u, th) => YG.winAt(R, t, u, th, 0, 0, null, null)[0];
     return { a: P(W(11.99, 0, 0)) + '% → ' + P(W(12, 1, 0)) + '%', b: P(W(30.99, 1, 0)) + '% → ' + P(W(31, 1, 1)) + '%' }; });
-  ok('GS-one', g1 && g2 && g1.indexOf(exp.a) >= 0 && g2.indexOf(exp.b) >= 0, '결정적 순간과 같은 숫자: ' + JSON.stringify(exp));
+  ok('GS-one', g1 && g2 && g1.indexOf(exp.a) < 0 && g2.indexOf(exp.b) < 0, 'gs-nowp-v1: 띠에 승리 확률 숫자 없음 (결정적 순간 ' + JSON.stringify(exp) + ')');
   // move mode: a sample strip to drag
   await nw.evaluate(() => { window.__ovMove(true); }); await sleep(1500);
   const smp = await nw.evaluate(() => { const e = document.querySelector('#ovRoot .gs.smp'); return e ? e.textContent : null; });

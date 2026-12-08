@@ -48,7 +48,7 @@ const U = 'http://127.0.0.1:' + PORT;
     return { flat: tx(O.gsHtml(c)), mv: tx(O.gsHtml(Object.assign({}, c, { hs: 1, as: 1, p0: 0.31, p1: 0.52, ours: true, n: 4 }))), late: tx(O.gsHtml(Object.assign({}, c, { min: "90+2'" }))) };
   });
   ok('G1', !/승리 확률/.test(G.flat) && /Armstrong · 남은 40분$/.test(G.flat), '안 바뀐 확률은 빼고 남은 시간만: ' + G.flat);
-  ok('G2', /승리 확률 31% → 52%/.test(G.mv) && /▲21/.test(G.mv) && !/승리 확률|남은/.test(G.late), '바뀐 확률은 그대로, 90분 뒤엔 둘 다 없음: ' + G.mv + ' / ' + G.late);
+  ok('G2', !/승리 확률/.test(G.mv) && /남은 \d+분/.test(G.mv) && !/승리 확률|남은/.test(G.late), 'gs-nowp-v1: 확률 없이 남은 시간만, 90분 뒤엔 없음: ' + G.mv + ' / ' + G.late);
   // ③ 큰 장면 뒤 20초
   const B = await pg.evaluate(() => {
     const F = YG.mods.fanchat, C = F._debug(), out = {}; if (!C) return { none: 1 };
