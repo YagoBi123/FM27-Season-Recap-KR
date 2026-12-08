@@ -9603,7 +9603,7 @@
 
   // ── Cards: collected like stickers and trading cards, earned by playing ──
   // Rarity like a trading-card set; types like the special items of football card games.
-  var RAR = [null, ['아주 흔함', '◆'], ['흔함', '◆'], ['보통', '◆'], ['귀함', '◆'], ['아주 귀함', '◆'], ['전설', '💎']];   // v5.21: rarity is a word (and a share) now; stars are the card's level
+  var RAR = [null, ['일반', '◆'], ['고급', '◆'], ['희귀', '◆'], ['영웅', '◆'], ['전설', '◆'], ['신화', '💎']];   // rar-name-v1 (jacob 12-08 15:28 KST card A): 6 grades like the fan-chat tiers; saved cards keep their number, only the word changes   // v5.21: rarity is a word (and a share) now; stars are the card's level
   var CARD_T = {
     midweek: { ko: '미드위크 히어로', g: '경기', rar: 2, icon: '🌙', boost: 1, how: '화·수·목요일 경기에서 골' },
     firstwin: { ko: '첫 승의 주역', g: '경기', rar: 3, icon: '🥇', boost: 2, how: '그 시즌 팀 첫 승리 경기의 팀 최고 평점' },
@@ -10353,7 +10353,7 @@
   // rare ones little. Levels show as gold stars (★ to ★★★★), the top level as a diamond 💎. Coins can't buy a level;
   // each level reached pays a little Y코인. All of it is worked out once per new match from the stored match record
   // (never during a live match), so it costs nothing while a game is on.
-  var CLV_MAX = [0, 3200, 3000, 2200, 1500, 1000, 600];      // 💎 total by rarity (아주 흔함 → 전설); numbers from the 6-season simulation
+  var CLV_MAX = [0, 3200, 3000, 2200, 1500, 1000, 600];      // 💎 total by rarity (일반 → 신화); numbers from the 6-season simulation
   var CLV_STEP = [0.12, 0.33, 0.62, 1];                       // ★★ ★★★ ★★★★ 💎 as a share of the total
   var CLV_COIN = [6, 15, 36, 120],   // card-st-v1 (패치 ③ C6): level-up coins about +20% (was 5 · 12 · 30 · 100)
       CLV_RF = [0, 0.6, 0.8, 1, 1.2, 1.5, 2], CLV_DUP = 150;
@@ -10384,7 +10384,7 @@
   // One card per card group (its latest copy): copies are experience now, not more cards on screen.
   function clvUniq(S, list) { var ix = clvIndex(S), seen = {}, out = []; for (var i = list.length - 1; i >= 0; i--) { var g = clvGrp(list[i]); if (seen[g]) continue; seen[g] = 1; out.push(ix.last[g] || list[i]); } return out.reverse(); }
   function clvCoins(rar, from, to) { var t = 0; for (var l = from; l < to; l++) t += CLV_COIN[l - 1] || 0; return Math.max(to > from ? 1 : 0, Math.round(t * (CLV_RF[rar] || 1))); }
-  // What share of this club's cards come at each rarity ("귀함 · 6%"): from the save itself once there are enough cards.
+  // What share of this club's cards come at each rarity ("영웅 · 6%"): from the save itself once there are enough cards.
   var CLV_PCT0 = [0, 18, 46, 26, 7, 2.6, 0.4];
   function clvPct(S, club, rar) {
     var key = S.list.length + '|' + club;
@@ -11655,7 +11655,7 @@
       + kpi('도감', Object.keys(types).length + ' / ' + CARD_ORDER.length, '모은 카드 종류') + kpi('샤이니 ✨', num(cnt(function (c) { return c.shiny; })), '37장 중 1장꼴로 나와요') + '</div>';
     if ((S.packs || []).length) html += '<button type="button" class="cd-pack" data-cdpack="1">🎁 열지 않은 카드 팩 · ' + S.packs.length + '장 — 눌러서 열기</button>';
     html += '<div class="seg cd-tabs">' + [['album', '📒 이번 시즌 앨범'], ['show', '🏆 진열장'], ['special', '✨ 스페셜 카드'], ['players', '👥 선수별'], ['dex', '📖 카드 도감'], ['mom', '🌟 올해의 순간'], ['bye', '👋 작별'], ['hl', '🎬 명장면']].map(function (x) { return '<button type="button" data-cdtab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + (loanCnt ? '<button type="button" data-cdloan="1" class="cd-loanf' + (state.cardLoan ? ' on' : '') + '" title="임대 온 선수(지금 · 예전)의 카드만 봐요">🔁 임대생만 · ' + loanCnt + '</button>' : '') + '</div>';
-    html = html.replace(/<div class="seg cd-tabs">([\s\S]*)$/, '<div class="cd-top"><div class="seg cd-tabs">$1') + '<div class="cd-legend"><div><b>레벨</b><span><i class="st">★</i>처음</span><span><i class="st">★★</i>실버</span><span><i class="st">★★★</i>골드</span><span><i class="st">★★★★</i>홀로</span><span><i class="dia">💎</i>MAX</span><span class="cd-lvtip">같은 카드를 또 받거나 그 선수가 뛸 때마다 경험치 · 귀한 카드일수록 빨리 커요</span></div><div><b>희귀도</b><span><i class="rg g1">◆</i>아주 흔함</span><span><i class="rg g2">◆</i>흔함</span><span><i class="rg g3">◆</i>보통</span><span><i class="rg g4">◆</i>귀함</span><span><i class="rg g5">◆</i>아주 귀함</span><span><i class="rg g6">◆</i>전설</span></div><div><b>능력치</b><span><i>PAC</i>속도</span><span><i>SHO</i>슈팅</span><span><i>PAS</i>패스</span><span><i>DRI</i>드리블</span><span><i>DEF</i>수비</span><span><i>PHY</i>피지컬</span></div><div><b>골키퍼</b><span><i>DIV</i>다이빙</span><span><i>HAN</i>핸들링</span><span><i>KIC</i>킥</span><span><i>REF</i>반사신경</span><span><i>SPD</i>스피드</span><span><i>POS</i>위치 선정</span></div></div></div>';
+    html = html.replace(/<div class="seg cd-tabs">([\s\S]*)$/, '<div class="cd-top"><div class="seg cd-tabs">$1') + '<div class="cd-legend"><div><b>레벨</b><span><i class="st">★</i>처음</span><span><i class="st">★★</i>실버</span><span><i class="st">★★★</i>골드</span><span><i class="st">★★★★</i>홀로</span><span><i class="dia">💎</i>MAX</span><span class="cd-lvtip">같은 카드를 또 받거나 그 선수가 뛸 때마다 경험치 · 귀한 카드일수록 빨리 커요</span></div><div><b>희귀도</b><span><i class="rg g1">◆</i>일반</span><span><i class="rg g2">◆</i>고급</span><span><i class="rg g3">◆</i>희귀</span><span><i class="rg g4">◆</i>영웅</span><span><i class="rg g5">◆</i>전설</span><span><i class="rg g6">◆</i>신화</span><span class="cd-lvtip">희귀도란? 카드 종류가 얼마나 특별한지예요. 오른쪽으로 갈수록 드물게 나오고 레벨이 빨리 올라요 · 별(★)은 레벨</span></div><div><b>능력치</b><span><i>PAC</i>속도</span><span><i>SHO</i>슈팅</span><span><i>PAS</i>패스</span><span><i>DRI</i>드리블</span><span><i>DEF</i>수비</span><span><i>PHY</i>피지컬</span></div><div><b>골키퍼</b><span><i>DIV</i>다이빙</span><span><i>HAN</i>핸들링</span><span><i>KIC</i>킥</span><span><i>REF</i>반사신경</span><span><i>SPD</i>스피드</span><span><i>POS</i>위치 선정</span></div></div></div>';
     if (tab === 'mom') {
       var MM = Object.keys(S.mom || {}).map(function (k) { return S.mom[k]; }).filter(function (M) { return M.club === club && M.list && M.list.length; }).sort(function (a, b) { return String(b.sea).localeCompare(String(a.sea)); });
       html += MM.length ? MM.map(function (M) { return '<div class="card"><h3>🌟 ' + esc(M.sea) + ' 올해의 순간<small>그 시즌을 만든 장면 ' + M.list.length + '장 · 경기 기록으로 골랐어요</small></h3><div class="mom-grid">' + M.list.map(function (m, i) { return momHtml(m, M.sea, i, M.list.length); }).join('') + '</div></div>'; }).join('')
@@ -11684,7 +11684,7 @@
     } else if (tab === 'special') {
       var rf = state.cardRar || 2, more = state.cardMore || 48;
       var list = mineU.filter(function (c) { return CARD_T[c.t].rar >= rf || (rf === 2 && c.shiny); }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || CARD_T[b.t].rar - CARD_T[a.t].rar; });
-      html += '<div class="card"><h3>✨ 스페셜 카드<small>' + list.length + '장 · 최근 받은 순</small></h3><div class="seg small cd-rar">' + [[2, '흔함 이상'], [3, '보통 이상'], [4, '귀함 이상'], [5, '아주 귀함 이상'], [6, '전설']].map(function (x) { return '<button type="button" data-cdrar="' + x[0] + '" class="' + (rf === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      html += '<div class="card"><h3>✨ 스페셜 카드<small>' + list.length + '장 · 최근 받은 순</small></h3><div class="seg small cd-rar">' + [[2, '고급 이상'], [3, '희귀 이상'], [4, '영웅 이상'], [5, '전설 이상'], [6, '신화']].map(function (x) { return '<button type="button" data-cdrar="' + x[0] + '" class="' + (rf === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
         + (list.length ? '<div class="cd-grid">' + list.slice(0, more).map(function (c) { return cardHtml(c, S); }).join('') + '</div>' + (list.length > more ? '<button type="button" class="ghost cd-more">더 보기 (' + (list.length - more) + '장 더)</button>' : '') : '<p class="empty">경기에서 활약하면 스페셜 카드가 나와요. 경기 MOM, 인폼, 해트트릭…</p>') + '</div>';
     } else if (tab === 'players') {
       var byP = {}; mineU.forEach(function (c) { (byP[c.n] = byP[c.n] || []).push(c); });
