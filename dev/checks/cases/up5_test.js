@@ -70,6 +70,13 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('A2', A && /로버스1875/.test(A.alTxt) && /구독 시작/.test(A.alTxt), '알림 줄 글: ' + (A && A.alTxt));
   ok('C1', A && A.tc === 'rgb(255, 255, 255)' && A.fs >= 14 && A.bd === 0 && A.tier === 1, '채팅 글은 흰색 ' + (A && A.fs) + 'px, 닉네임 옆 표시는 하나만 (등급 ' + (A && A.tier) + ' · 그 밖 ' + (A && A.bd) + ')');
   ok('C2', A && A.op === 100, '오버레이 바탕 기본 = 진하게 (' + (A && A.op) + ')');
+  // cap-line-in-v1: 비서 '채팅 한 줄'은 팬 채팅 안의 한 줄
+  const capOv = async st => { const p = await open('/?overlay=1', async p => { await p.evaluate(([f, st, id]) => { localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true, cap: true, capStyle: st })); localStorage.setItem('yagobi.fcfeed', JSON.stringify(Object.assign({}, f, { al: null }))); localStorage.setItem('yagobi.cofeed', JSON.stringify({ id: id, seq: 7, at: Date.now() + 3000, ev: { text: '공이 왼쪽으로 잘 안 가요. 왼쪽 측면 선수 패스가 15개, 오른쪽이 48개예요.', k: 'tip', when: "29'" } })); }, [feed, st, id]); await p.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'yagobi.fcfeed') return; return o.call(this, k, v); }; }); });
+    await p.waitForSelector(st === 'line' ? '.ov-fan .ovf-capln' : '.ov-fan .ovf-pin', { timeout: 15000 }).catch(() => { });
+    return p.evaluate(() => { const f = document.querySelector('.ov-fan'), cl = f && f.querySelector('.ovf-capln'), pin = f && f.querySelector('.ovf-pin'), fr = f && f.getBoundingClientRect(), cr = cl && cl.getBoundingClientRect(), ms = f ? [].slice.call(f.querySelectorAll('.ovf-list .fc-m')) : []; return { line: !!cl, pin: !!pin, inList: !!(cl && cl.parentElement.classList.contains('ovf-list')), last: !!(cl && ms[ms.length - 1] === cl), inside: !!(cr && cr.left >= fr.left && cr.right <= fr.right + 1), h: cr ? Math.round(cr.height) : 0, txt: cl ? cl.innerText.replace(/\s+/g, ' ') : '', n: ms.length, host: YG.ov3.cfg().capStyle }; }); };
+  const CL = await capOv('line'), CP = await capOv('pin');
+  ok('K1', CL.line && !CL.pin && CL.inList && CL.last && CL.inside && CL.h <= 60 && /비서/.test(CL.txt) && /48개/.test(CL.txt), "'채팅 한 줄'은 채팅 맨 아래 한 줄로, 채팅 창 폭 안에 (" + CL.h + 'px, 채팅 ' + CL.n + '줄): ' + CL.txt.slice(0, 40));
+  ok('K2', CP.pin && !CP.line, "'채팅창 고정'은 그대로 맨 위 📌");
   // ov-rest-v1: 아무것도 안 보이는 창은 쉼
   const rs = await open('/?overlay=1&cap=1', async p => { await p.evaluate(() => localStorage.setItem('yagobi.overlay', JSON.stringify({ when: '3d', on: true, cap: true }))); });
   let nl = 0, cnt = false; rs.on('request', r => { if (cnt && /\/api\/live/.test(r.url())) nl++; }); await sleep(5000); cnt = true; await sleep(10000); cnt = false;
