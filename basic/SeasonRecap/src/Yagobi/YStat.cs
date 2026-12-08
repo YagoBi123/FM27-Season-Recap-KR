@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -29,9 +29,9 @@ namespace Yagobi
         {
             // 1.5.1 (12-08): defenders judged more on the result (goals for/against) and less on volume (headers, possession won,
             // passes); lost duels / tackles cost more; goal-mistake penalty eased for GK and defenders
-            new[] { "salty", "CD6C744C07DB2CD6A2FE9AE4182B0B3DE29EBF79CE657BA5CE0388F17BF4C5B4", "salty15" },
-            new[] { "base", "D1A9AEAD8D31BF1E9DF72786C400593303FF9CF9B1F7592C7A56527F5AD63D4A", "base15" },
-            new[] { "generous", "A2D5C7696B95E794AFD57B763F5D786ECAA49FB679230C9081AECEDDAEC53EAF", "generous15" },
+            new[] { "salty", "CD6C744C07DB2CD6A2FE9AE4182B0B3DE29EBF79CE657BA5CE0388F17BF4C5B4", "salty151" },
+            new[] { "base", "D1A9AEAD8D31BF1E9DF72786C400593303FF9CF9B1F7592C7A56527F5AD63D4A", "base151" },
+            new[] { "generous", "A2D5C7696B95E794AFD57B763F5D786ECAA49FB679230C9081AECEDDAEC53EAF", "generous151" },
         };
         // Earlier private test builds (1.0-1.3): ours, so we may switch away from them (with a stock backup).
         private static readonly string[] Old =
@@ -53,7 +53,7 @@ namespace Yagobi
         {
             new[] { "7A8B2E4A3CD77C3FAA643B8CF18EE05D2C70C97C9C973CDB932A51F2B3975EB1", "aisel", "generous14" },
             new[] { "B52AB742E462BC993774ECBA922C5E368D08955528CA7EBBBE1FDA71C5E01879", "aisel", "generous15" },
-            new[] { "6592EB836CE8F61BB5C2DA781DDA2C5D05A4141E0953AB4EBAEB0C7C8451441F", "aisel", "generous15" },
+            new[] { "6592EB836CE8F61BB5C2DA781DDA2C5D05A4141E0953AB4EBAEB0C7C8451441F", "aisel", "generous151" },
             new[] { "2FD9A198C2C7B786C3ACFF3BBEFC37BA75A296B62BEB217C7BC74B60DACD5131", "rf", "" },   // Realistic Football 1.7
         };
         // Steam build of the FM27 the stock SHA belongs to: a different build means FM was updated (not a mod).
