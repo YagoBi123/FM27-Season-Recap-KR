@@ -11312,3 +11312,26 @@ html[data-theme="light"] .cr6 .n small.io.in, html[data-theme="light"] .cr6 .d.u
 
 /* one-dot-v1 (PC 12-08: dots tiny on the window's bottom edge): in the combined window the board is a little taller and its dots bigger and off the edge */
 #ovOne .gs.gs-live{height:82px;padding-bottom:6px}#ovOne .gs.gs-live .pg{bottom:8px;gap:9px}#ovOne .gs.gs-live .pg i{width:8px;height:8px}
+/* memo-pl-v1 (GPT 아이디어 ②): 선수 메모 · 홈 '다시 볼 메모' 줄 */
+.nt-add select[data-ntwhen] { flex: 0 1 auto; max-width: 46%; padding: 8px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12.5px; }
+.nt-pl { cursor: pointer; color: var(--acc-t, var(--acc)); font-weight: 700; }
+.pd-memo .nt-list { margin-bottom: 4px; }
+.bf-memo b[data-pid] { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 700; }
+.bf-memo .bf-nd { margin-left: 4px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; font: inherit; font-size: 11px; line-height: 1; padding: 2px 6px; cursor: pointer; }
+.bf-memo .bf-nd:hover { color: var(--ok, #3fbf7f); border-color: var(--ok, #3fbf7f); }
+.pd-memo .nt-add { flex-wrap: wrap; }
+.pd-memo .nt-add input[type=text] { flex: 1 1 100%; }
+.pd-memo .nt-add select[data-ntwhen] { flex: 1 1 auto; max-width: none; }
+/* xi-why-v1 (GPT 아이디어 ⑤): 베스트 11 왜 뽑혔나 */
+.nxw { margin: 8px 0 0; font-size: 12.5px; }
+.nxw summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 4px 0; }
+.nxw summary small { font-weight: 500; color: var(--faint); margin-left: 6px; }
+.nxw-t { width: 100%; border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.nxw-t th { font-size: 11px; color: var(--faint); font-weight: 700; text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.nxw-t td { padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.nxw-t td i { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--faint); }
+.nxw-t td small { color: var(--faint); margin-left: 5px; font-size: 11px; }
+.nxw-t td[data-pid] { cursor: pointer; }
+.nxw-t .nxw-gap { text-align: right; color: var(--ok, #3fbf7f); font-weight: 700; }
+.nxw-t .nxw-no { color: var(--faint); }
+.nxw-t .nxw-gap.neg { color: var(--faint); font-weight: 500; }
