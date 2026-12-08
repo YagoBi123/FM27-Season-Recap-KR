@@ -477,7 +477,7 @@
     if (!k) return null;
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }
     try { if (k._id) { var seen = H.loadJson('yagobi.pnote.seen', []) || []; seen = seen.filter(function (x) { return x !== k._id; }); seen.push(k._id); while (seen.length > 30) seen.shift(); H.saveJson('yagobi.pnote.seen', seen); } } catch (e) { }
-    return { id: k._id || '', kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2 };
+    return { id: k._id || '', kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '' };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
   }
   function tick(d) {
     H = Y.pnoteH; if (!H) return;
