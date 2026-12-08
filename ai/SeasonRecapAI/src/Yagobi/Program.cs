@@ -1405,7 +1405,7 @@ namespace Yagobi
             };
             void OnPageMessage(string message)
             {
-                if (message != null && message != "pop:keep" && message != "win:keep" && message != "glue:on" && !message.StartsWith("overlay:place", StringComparison.Ordinal)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
+                if (message != null && message != "pop:keep" && message != "win:keep" && message != "glue:on" && !message.StartsWith("overlay:place", StringComparison.Ordinal) && !SameOnAgain(message)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
@@ -1615,6 +1615,14 @@ namespace Yagobi
             var fs = new[] { _overlay, _caption, _goal, _note };
             for (int i = 0; i < fs.Length; i++) { try { if (fs[i] != null && !fs[i].IsDisposed && fs[i].Moving) fs[i].CancelMove(p != null ? p[i] : null); } catch (Exception) { } }
             MoveBack(); YLog.Write("위치 조정: 되돌림");
+        }
+        // log-once-v1 (PC check 12-09: three '[화면] …:on:…' lines every 15 s of a match): the page re-sends its on-messages as a keep-alive;
+        // the same one again is not written to the log (a change, or an off in between, is).
+        private readonly System.Collections.Generic.Dictionary<string, string> _onSeen = new System.Collections.Generic.Dictionary<string, string>();
+        private bool SameOnAgain(string m)
+        {
+            try { int i = m.IndexOf(':'); if (i <= 0) return false; string k = m.Substring(0, i); bool on = m.StartsWith(k + ":on", StringComparison.Ordinal); string last; bool same = on && _onSeen.TryGetValue(k, out last) && last == m; _onSeen[k] = m; return same; }
+            catch (Exception) { return false; }
         }
         private string _goalPlace;
         private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
